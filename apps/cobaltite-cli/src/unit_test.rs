@@ -313,6 +313,11 @@ fn run_one(all: &Lowered, case: TestCase, runner: &Runner, counting: &mut Option
     let millis = clock.elapsed().as_millis();
     let _ = out.flush();
     drop((out, errors));
+    // The points of behaviour no manual settles which the test case reached and accepted, as `cobaltite run` tells them.
+    let reached = cobaltite_interp::reached();
+    if runner.json.is_none() {
+        cobaltite_cli::unspecified::lines(&reached).iter().for_each(|l| eprintln!("{l}"));
+    }
     // Also when the test case failed or errored, as `run --coverage` writes whatever the end.
     if let Some(agent) = counting {
         let counted = crate::coverage::counted(&all.programs, &all.sources, &all.texts, &all.ids, &counts, Some(&session_of(agent, &case)));

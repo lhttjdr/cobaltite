@@ -92,6 +92,15 @@ For Micro Focus, from its Language Reference:
   - A longer item than the system area, 4 bytes, or 8 with addresses of 8 bytes, is refused before the run ([UCA022](../../unspecified-behaviour.md#registered-points)). An item with an `OCCURS DEPENDING ON` has its maximum length (HRLHLHPDF620S007); one in which the table moves what comes after it (`ODOSLIDE`) is refused, as its bytes then have no fixed places.
   - sjz1742952238557 (GUID-DE0AF376), on moving from RM/COBOL, wants a number there except with the convention 1024. It is not followed, as the Language Reference has no such rule ([evidence](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)).
   - Compiled programs do the same. Items of class `NCHAR` are done, and those with `USAGE NATIONAL` refused, as everywhere. Java refuses items of DBCS characters and object references, and descriptions which differ, before the run.
+- A `CALL` of a routine of the run-time system gives nothing for an item after `RETURNING` or `GIVING`, so it is refused before the routine does anything ([UCA040](../../unspecified-behaviour.md#registered-points)). "It is an error to specify the GIVING phrase for a called program that does not return a value" (HRLHLHPDF804). `RETURNING OMITTED` names no item and is taken.
+  - The routines for unit tests: their pages have the `CALL` without it, and no output parameter (GUID-4F11D926, GUID-E42A30E9, GUID-7412461D, GUID-655B7E7E).
+  - DL/I, `CBLTDLI` and `AIBTDLI`: the format for COBOL has none; the status is in the PCB or the AIB (IMS 10 Application Programming Guide, SC18-9698-01, pp. 45-48).
+  - SQLLIB of Pro*COBOL: what a function leaves in `RETURN-CODE` is "unpredictable" (Programmer's Guide 10.2, A-2).
+  - OpenTP1: the status code is in the first argument, and `RETURN-CODE` is not set (3000-3-D55-A0, p. 39).
+  - The MQI: "No parameter is returned as the value of the function" (IBM MQ 9.4 Developing Applications Reference, p. 201).
+  - `CALL X"AF"` has `USING` only (HRCLRHCALL6W).
+  - With `UCA040=unguaranteed` the item stays as it is, with a warning when the run ends: in `run`, `cobaltite test`, compiled programs and Java. A `CALL` of DL/I, OpenTP1 or the MQI which `calls` of the description answers gives the item what that tells.
+- An object which comes back into an object reference of a class, after `RETURNING` of a `CALL` or `INVOKE` of Micro Focus, has to be of that class or of one which inherits from it, as with `SET` (HRLHLHPDF620S008). Else the run ends there. The object is checked where the `CALL` or `INVOKE` put it, also if the program or method changed a subscript of the item. With the call convention 1024 that is the first argument (HHMXCHMIXL19). A reference for a class which is not among the sources, as one of the class library, or with `FACTORY` or `ACTIVE-CLASS` is not checked.
 - `CALL ... GIVING ADDRESS OF` sets the address of a record of the `LINKAGE SECTION` to what is in the
   system area, which has to be an address.
 - The Java translation gives back and gets all of this through the system area, except that `RETURN-CODE` from

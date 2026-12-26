@@ -5,7 +5,7 @@
 use std::io::Write;
 use std::ops::Range;
 
-use cobaltite_ir::{Argument, Expression, InProgram, Operand, Place};
+use cobaltite_ir::{Argument, Expression, InProgram, Operand, Place, Returning};
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::{Decimal, Kind, Repr};
 
@@ -67,7 +67,7 @@ impl Machine<'_> {
 
     /// Does a call of DL/I, if the description has `ims` and does not tell what the program does
     /// itself. Gives whether it was one.
-    pub(crate) fn call_dli(&mut self, name: &str, arguments: &[Argument]) -> Result1<bool> {
+    pub(crate) fn call_dli(&mut self, name: &str, arguments: &[Argument], returning: Option<&Returning>) -> Result1<bool> {
         if is_dli_call(name).is_none() {
             return Ok(false);
         }
@@ -75,6 +75,7 @@ impl Machine<'_> {
         if d.description.ims.is_none() || d.description.calls.iter().any(|c| c.program.eq_ignore_ascii_case(name)) {
             return Ok(false);
         }
+        self.returning_from(name, returning)?;
         self.eib_outside(name, false, arguments)?;
         let mut arguments = arguments;
         let mut count = None;

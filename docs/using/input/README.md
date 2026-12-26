@@ -347,7 +347,8 @@ These texts of a description go into the data of a program as the bytes of their
 Each has the name of a parameter, and either `value` for all of it, or `values` for the items
 in it. If these are not all of it, `rest` tells what is in the rest: `"spaces"`,
 `"low-values"`, `"initialized"` for zeros in numbers and spaces in all others, or `"unknown"`.
-Without that it is an error. Parameters at the end can be left out; then the program is called
+Without that it is an error. With `"spaces"` and `"initialized"` a pointer or an object
+reference is NULL. Parameters at the end can be left out; then the program is called
 without them, except for `cobaltite sql` (see below).
 
 What is `"unknown"` can only be moved on as characters; what it is moved to is then not known

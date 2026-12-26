@@ -1683,3 +1683,26 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
   - Yahoo! JAPAN：docs.rocketsoftware.com 的“Compiling RM/COBOL Programs Without DIALECT"RM"”和 amc.rocketsoftware.co.jp 的两个目录页；关于库例程只有页面 iik1742952253329；日文只有错误消息的页面；中文没有结果。
   - Bing：没有结果，或结果与 COBOL 无关。
   - Google 返回 CAPTCHA（429），DuckDuckGo 返回图片验证。两者都没有绕过。
+
+<a id="returning-of-a-call-of-a-run-time-routine"></a>
+
+## CALL 运行时例程的 RETURNING
+
+没有一族例程为 `RETURNING` 或 `GIVING` 之后的数据项返回值，所以拒绝该数据项（`UCA040`）。没有页面说明它会有什么内容。
+
+- `CALL`：
+  - HRLHLHPDF804：“It is an error to specify the GIVING phrase for a called program that does not return a value.”
+  - Enterprise COBOL 6.4 Language Reference，`CALL` 的 `RETURNING` 短语：被调用的程序也必须有 `RETURNING`，这样的 `CALL` 不设置 `RETURN-CODE`。
+- 各族例程：
+  - 单元测试例程（GUID-4F11D926、GUID-E42A30E9、GUID-7412461D、GUID-655B7E7E）：语法是带 `USING` 的 `CALL`，没有输出参数（なし）。
+  - DL/I，IMS 10 Application Programming Guide，SC18-9698-01：COBOL 的格式（第 45-48 页）没有返回值，而 C 的格式有 `rc`（第 43-44 页）。使用 `AIBTDLI` 时，返回码是 AIB 的 `AIBRETRN`。
+  - SQLLIB：`RETURN-CODE` 是“unpredictable after any SQL statement or SQLLIB function”（Pro*COBOL Programmer's Guide 10.2，A-2；8.0.5 和 8.1.5，B-3；12.2、19c 和 26ai，A.1.6）。
+  - OpenTP1，3000-3-D55-A0，第 39 页：不设置 `RETURN-CODE`，其值为“不定”；状态码在第一个实参中。
+  - MQI，IBM MQ 9.4 Developing Applications Reference，第 201 页：“No parameter is returned as the value of the function”。第 600 和 602 页对调用有相同的说明。
+  - `X"AF"`，HRCLRHCALL6W：只有 `USING`。
+- 本地手册中有 `CBLTDLI` 和 `AIBTDLI`、但没有提到返回值的页面：Enterprise Developer 11.0 的 GUID-32A6B455 和 GUID-A69C3D03，Visual COBOL 2.3 Update 2 的 GUID-F0C24B4E，FAQ ED02012，以及 CICS TS 5.3 的指南。
+- 网络，用英文、日文和中文检索 `CBLTDLI` 返回的值（其他各族由其手册确定）：
+  - publibfp.dhe.ibm.com：IMS 10 的各手册，上面的一本取自这里。
+  - Yahoo! JAPAN：日文检索有 13 个结果：UIB 的返回码、关于 IMS 应用编程的 PDF、异常终止码。ibm.com/docs 的结果返回 403。英文检索没有结果。
+  - Bing：没有结果，或结果与 DL/I 无关。
+  - 没有回答：Google（CAPTCHA，429）、DuckDuckGo（验证）、Wayback Machine（离线）。

@@ -103,7 +103,7 @@ message of an express PCB is written at `PURG`.
 | | State |
 | --- | --- |
 | PCBs as parameters: `ENTRY 'DLITCBL' USING`, `PROCEDURE DIVISION USING` | ✔ they are the PCBs of the description in their order |
-| `CALL 'CBLTDLI'` with or without the count of the arguments | ✔ |
+| `CALL 'CBLTDLI'` with or without the count of the arguments | ✔ an item after `RETURNING` is refused, as the format has none ([UCA040](../unspecified-behaviour.md#registered-points)) |
 | `CALL 'AIBTDLI'` | ✔ the PCB by its name; `AIBRETRN`, `AIBREASN`, `AIBOAUSE` and the address of the PCB in `AIBRSA1` are set |
 | `GU`, `GHU`, `GN`, `GHN`, `GNP`, `GHNP`, `ISRT`, `REPL`, `DLET` | ✔ with segment search arguments, qualified by `=`, `>=`, `<=`, `>`, `<`, `NE` and their other spellings, `*` `&` `+` `\|` |
 | Command codes `D`, `F`, `L`, `N`, `P`, `U`, `V`, `C`, `Q`, `-` | ✔ the lock class of `Q` is checked; nothing else is locked by another program |

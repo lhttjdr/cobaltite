@@ -80,7 +80,7 @@ pub fn give(name: &str, kind: &Kind, target: &mut [u8], value: &Value) -> Result
 /// which the encoding has no code for, or more than one, is refused.
 pub fn give_in(name: &str, kind: &Kind, target: &mut [u8], value: &Value, encoding: Option<&str>) -> Result<(), Wrong> {
     if let (Value::Text(t), false, false) = (value, kind.is_national(), charset::ebcdic()) {
-        if !cobaltite_core::util::is_utf8(encoding) && !t.is_ascii() && !matches!(kind, Kind::Number(_) | Kind::Floating(_) | Kind::Pointer(_)) {
+        if !cobaltite_core::util::is_utf8(encoding) && !t.is_ascii() && !matches!(kind, Kind::Number(_) | Kind::Floating(_) | Kind::Pointer(_) | Kind::Object) {
             let bytes = cobaltite_core::util::encode_with(t, encoding).map_err(|c| {
                 let encoding = encoding.unwrap_or("UTF-8");
                 Wrong::Text(format!(
@@ -313,16 +313,23 @@ pub fn fill_parameter(
     }
     if matches!(p.rest, Some(Rest::Spaces | Rest::Initialized)) {
         bytes.fill(charset::local(b' '));
-    }
-    if p.rest == Some(Rest::Initialized) {
         let is_number = |k: &Kind| matches!(k, Kind::Number(_) | Kind::Floating(_)) || k.numeric_editing().is_some();
-        for d in items.iter().filter(|d| d.parameter == Some(number) && !d.is_group && !d.redefines && is_number(d.kind)) {
+        // A pointer or an object reference holds no characters (HRLHLHPDF40Q): with either it is NULL.
+        let is_reference = |k: &Kind| matches!(k, Kind::Pointer(_) | Kind::Object);
+        for d in items.iter().filter(|d| d.parameter == Some(number) && !d.is_group && !d.redefines) {
+            if !is_reference(d.kind) && !(p.rest == Some(Rest::Initialized) && is_number(d.kind)) {
+                continue;
+            }
             let mut places = vec![d.address];
             for &(stride, max) in d.tables {
                 places = places.iter().flat_map(|a| (0..max as usize).map(move |n| a + n * stride)).collect();
             }
             for a in places {
-                move_to(d.kind, &mut bytes[a..a + d.size], Source::Figurative(&Figurative::Zero))?;
+                let place = &mut bytes[a..a + d.size];
+                match is_reference(d.kind) {
+                    true => place.fill(0),
+                    false => move_to(d.kind, place, Source::Figurative(&Figurative::Zero))?,
+                }
             }
         }
     }

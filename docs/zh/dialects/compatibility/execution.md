@@ -52,6 +52,15 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
   - 大于系统区（4 字节，地址为 8 字节时是 8 字节）的数据项在运行之前被拒绝（[UCA022](../../unspecified-behaviour.md#已登记的点)）。带 `OCCURS DEPENDING ON` 的数据项取最大长度（HRLHLHPDF620S007）；如果其中的表会移动后面的内容（`ODOSLIDE`），则被拒绝，因为各字节没有固定的位置。
   - 关于从 RM/COBOL 迁移的 sjz1742952238557（GUID-DE0AF376）要求这里是数字，约定 1024 除外。这里不遵循它，因为语言参考没有这样的规则（[证据](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）。
   - 编译后的程序相同。`NCHAR` 类的数据项可以使用，`USAGE NATIONAL` 的数据项和在别处一样被拒绝。Java 在运行之前拒绝 DBCS 字符的数据项、对象引用，以及描述不同的数据项。
+- `CALL` 运行时系统的例程不会给 `RETURNING` 或 `GIVING` 之后的数据项任何值，所以在例程做任何事之前拒绝（[UCA040](../../unspecified-behaviour.md#已登记的点)）。“It is an error to specify the GIVING phrase for a called program that does not return a value”（HRLHLHPDF804）。`RETURNING OMITTED` 没有指定数据项，可以使用。
+  - 单元测试例程：页面中的 `CALL` 没有这个短语，也没有输出参数（GUID-4F11D926、GUID-E42A30E9、GUID-7412461D、GUID-655B7E7E）。
+  - DL/I 的 `CBLTDLI` 和 `AIBTDLI`：COBOL 的格式中没有返回值；状态在 PCB 或 AIB 中（IMS 10 Application Programming Guide，SC18-9698-01，第 45-48 页）。
+  - Pro*COBOL 的 SQLLIB：函数在 `RETURN-CODE` 中留下的内容是“unpredictable”（Programmer's Guide 10.2，A-2）。
+  - OpenTP1：状态码在第一个实参中，不设置 `RETURN-CODE`（3000-3-D55-A0，第 39 页）。
+  - MQI：“No parameter is returned as the value of the function”（IBM MQ 9.4 Developing Applications Reference，第 201 页）。
+  - `CALL X"AF"` 只有 `USING`（HRCLRHCALL6W）。
+  - 使用 `UCA040=unguaranteed` 时，数据项保持不变，运行结束时给出警告：`run`、`cobaltite test`、编译后的程序和 Java 都是如此。如果描述的 `calls` 回答了 DL/I、OpenTP1 或 MQI 的某个 `CALL`，数据项得到描述所写的值。
+- 在 Micro Focus 中，`CALL` 或 `INVOKE` 的 `RETURNING` 返回到某个类的对象引用中的对象，必须属于该类或继承自它的类，与 `SET` 相同（HRLHLHPDF620S008）。否则运行在那里结束。检查的是 `CALL` 或 `INVOKE` 放入对象的位置，即使程序或方法改变了该数据项的下标。使用调用约定 1024 时，该位置就是第一个参数（HHMXCHMIXL19）。如果引用的类不在源程序之中（例如类库的类），或者引用带 `FACTORY` 或 `ACTIVE-CLASS`，则不检查。
 - `CALL ... GIVING ADDRESS OF` 将 `LINKAGE SECTION` 中某记录的地址设为系统区中的内容，该内容必须是地址。
 - Java 翻译通过系统区给出和接收以上全部内容，只有从非整数（例如 `GIVING` 之后的字母数字数据项）得到 `RETURN-CODE` 会被拒绝。
 

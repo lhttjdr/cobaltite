@@ -323,14 +323,14 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let terminal = terminal.map(|t| -> &mut dyn Terminal { t });
     let mcs = mcs.map(|m| -> &mut dyn cobaltite_mcs::Control { m });
     let loaded = programs.iter().map(|_| None).collect();
-    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: Vec::new(), again: None, given_null: Vec::new() };
+    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: Vec::new(), again: None, given_null: Vec::new(), first_returned: None };
     let outcome = Outcome::Succeeded;
     let (memory, callers) = (Vec::new(), Vec::new());
     let (started, random) = (None, Cell::new(0));
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
     let forgetting = programs.iter().map(undefined::forgetting).collect();
-    Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), pending_nulls: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, group: None, service_areas: Vec::new(), failed_inside: None }
+    Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_nulls: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, group: None, service_areas: Vec::new(), failed_inside: None }
 }
 
 impl Machine<'_> {
@@ -416,6 +416,9 @@ struct Frame<'a> {
     /// [MF] The INVOKE to execute again when this frame, the initialization of a class,
     /// comes back (11.4.2).
     again: Option<&'a cobaltite_ir::Invoke>,
+    /// [MF] With the call convention 1024: where the object reference after RETURNING of the CALL is, which is no item to
+    /// give something back to, see `Machine::returned_at`.
+    first_returned: Option<Range<usize>>,
 }
 
 /// Of the last operation which can fail.
@@ -429,6 +432,12 @@ enum Outcome {
 }
 
 struct Machine<'a> {
+    /// [MF] Where the item after RETURNING of the CALL or INVOKE which came back last is, if that was settled when it was
+    /// made ([`Machine::place_returning`], [`Machine::returned_first`]): the program or method can have changed a subscript of
+    /// the item since.
+    returned_at: Option<Range<usize>>,
+    /// For the next frame: its `Frame::first_returned`.
+    pending_returned: Option<Range<usize>>,
     /// For the next frame, from `parameters_for`: which parameters were given a null address, see `Frame::given_null`.
     pending_nulls: Vec<bool>,
     /// Coverage: what is counted (see [`run_counted`]).
@@ -993,6 +1002,7 @@ impl<'a> Machine<'a> {
         then: BlockId,
         otherwise: Option<BlockId>,
     ) -> Result1<BlockId> {
+        self.returned_at = None;
         let id = match self.callable(program)? {
             Callable::Program(id) => {
                 if !matches!(program, Operand::Item(p) if matches!(&*p.kind, Kind::Pointer(_))) {
@@ -1004,7 +1014,10 @@ impl<'a> Machine<'a> {
                 if let Some((id, start)) = self.entry_named(&name, self.is_dynamic(program))? {
                     // An ENTRY with RETURNING is refused.
                     let returning = match self.returning_first(id, false, convention, arguments, returning)? {
-                        Some(all) => all.returning(returning),
+                        Some(all) => {
+                            self.pending_returned = self.returned_first(returning);
+                            all.returning(returning)
+                        }
                         None => returning,
                     };
                     return self.call_entry(id, start, returning, then);
@@ -1024,19 +1037,19 @@ impl<'a> Machine<'a> {
                 for a in arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)) {
                     self.check_known(&[&a.place])?;
                 }
-                if self.call_unit_test(&name, arguments)? {
+                if self.call_unit_test(&name, arguments, returning)? {
                     return Ok(then);
                 }
-                if self.call_dli(&name, arguments)? {
+                if self.call_dli(&name, arguments, returning)? {
                     return Ok(then);
                 }
-                if self.call_oracle(&name, arguments)? {
+                if self.call_oracle(&name, arguments, returning)? {
                     return Ok(then);
                 }
-                if self.call_opentp1(&name, arguments)? {
+                if self.call_opentp1(&name, arguments, returning)? {
                     return Ok(then);
                 }
-                if self.call_mq(&name, arguments)? {
+                if self.call_mq(&name, arguments, returning)? {
                     return Ok(then);
                 }
                 if self.described.is_some() && self.call_described(&name, arguments, returning)? {
@@ -1047,6 +1060,7 @@ impl<'a> Machine<'a> {
             }
         };
         let with_first = self.returning_first(id, self.programs[id].has_giving, convention, arguments, returning)?;
+        self.pending_returned = with_first.as_ref().and_then(|_| self.returned_first(returning));
         let (arguments, returning) = match &with_first {
             Some(all) => (all.arguments.as_slice(), all.returning(returning)),
             None => (arguments, returning),
@@ -1070,6 +1084,16 @@ impl<'a> Machine<'a> {
             false => Vec::new(),
         };
         self.enter_program(id, parameters, copies, returning, then)
+    }
+
+    /// Before a routine of the run-time system does anything: an item after RETURNING of its CALL, for which it has no
+    /// value, ends the run, or keeps its value with the warning of the point UCA040 if a level accepts it.
+    pub(crate) fn returning_from(&self, name: &str, returning: Option<&Returning>) -> Result1<()> {
+        if let Some(Returning::Item(to)) = returning {
+            let notice = description::services::returning_from(name, &to.name, &self.programs[0].unspecified).map_err(Problem::Text)?;
+            cobaltite_rules::unspecified::note(&notice);
+        }
+        Ok(())
     }
 
     /// [MF] The arguments of a CALL with the call convention 1024, as `cobaltite_ir::returning_first`
@@ -1098,6 +1122,16 @@ impl<'a> Machine<'a> {
         then: BlockId,
     ) -> Result1<BlockId> {
         self.enter_program_at(id, parameters, copies, returning, then, self.programs[id].entry)
+    }
+
+    /// [MF] With the call convention 1024: where the object reference after RETURNING of a CALL is, for the check of what is
+    /// in it when the program comes back. It is the first argument, or is not passed (UCA018). `None` too for one which is
+    /// nowhere, whose check then says so.
+    fn returned_first(&self, returning: Option<&Returning>) -> Option<Range<usize>> {
+        match returning {
+            Some(Returning::Item(to)) if matches!(&*to.kind, Kind::Object) => self.range(to).ok(),
+            _ => None,
+        }
     }
 
     /// [MF] Where the item of RETURNING of the header is, as one more parameter (`Program::returning_storage`): in the
@@ -1144,7 +1178,7 @@ impl<'a> Machine<'a> {
             false => std::mem::take(&mut self.loaded[id].as_mut().expect("it was loaded").sticky),
             true => Vec::new(),
         };
-        let frame = Frame { program: id, base, parameters, returning, performs, then, declarative: None, copies, object: None, local, saved: Vec::new(), again: None, given_null: std::mem::take(&mut self.pending_nulls) };
+        let frame = Frame { program: id, base, parameters, returning, performs, then, declarative: None, copies, object: None, local, saved: Vec::new(), again: None, given_null: std::mem::take(&mut self.pending_nulls), first_returned: self.pending_returned.take() };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;
         Ok(start)
@@ -1336,6 +1370,12 @@ impl<'a> Machine<'a> {
         let depth = self.callers.len();
         self.not_understood.retain(|n| n.0 <= depth);
         self.came_back_to(depth);
+        // The item which `place_returning` found, and not the program's own data, which it takes if nothing in COBOL called it.
+        let settled = program.returning_storage.filter(|_| matches!(self.current.returning, Some(Returning::Nothing))).and_then(|own| {
+            let at = self.current.parameters.get(program.parameters.len())?.clone()?;
+            (at.start != self.current.local + own).then_some(at)
+        });
+        self.returned_at = settled.or_else(|| self.current.first_returned.take());
         let left = std::mem::replace(&mut self.current, caller);
         if self.programs[left.program].buckets.as_ref().is_some_and(|b| b.sticky) {
             let sticky = left.performs.into_iter().filter(|p| p.debugs.is_none()).collect();
@@ -1538,7 +1578,7 @@ impl<'a> Machine<'a> {
                     let around = self.callers.iter().rev().find(|f| f.program == program);
                     let (parameters, given_null) = around.map_or((Vec::new(), Vec::new()), |f| (f.parameters.clone(), f.given_null.clone()));
                     let local = self.local_of(program);
-                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), then, declarative: Some(last), copies: Vec::new(), object: None, local, saved: Vec::new(), again: None, given_null };
+                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), then, declarative: Some(last), copies: Vec::new(), object: None, local, saved: Vec::new(), again: None, given_null, first_returned: None };
                     self.callers.push(std::mem::replace(&mut self.current, frame));
                     first
                 }
@@ -1755,7 +1795,12 @@ impl<'a> Machine<'a> {
                 out.write_all(&text)?;
             }
             Operation::Point { to, at } => self.point(to, at)?,
-            Operation::SetObject { to, from, class } => self.set_object(to, from.as_ref(), class.as_deref())?,
+            Operation::SetObject { to, class: Some(c), returned: true, .. } => {
+                if self.class(c).is_some() {
+                    self.check_returned(to, c)?;
+                }
+            }
+            Operation::SetObject { to, from, class, .. } => self.set_object(to, from.as_ref(), class.as_deref())?,
             Operation::SetClass { to, class } => self.set_class(to, class)?,
             Operation::PointBy { pointer, by } => self.point_by(pointer, by)?,
             Operation::Allocate { size, first, pieces, to } => self.allocate(size, first.as_ref(), pieces, to)?,

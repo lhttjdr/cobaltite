@@ -3,7 +3,7 @@
 //! --compiled` (GUID-E3D17BF8 of Visual COBOL 9.0 and 11.0), and CALL of the unit test routines
 //! (GUID-D6AC86CD), as the interpreter's `call_unit_test` does them.
 
-use cobaltite_ir::{Argument, BlockId, Passing};
+use cobaltite_ir::{Argument, BlockId, Passing, Returning};
 use cobaltite_runtime::unit_test::{routine, ROUTINES};
 
 use super::Gen;
@@ -32,7 +32,7 @@ impl Gen<'_> {
     /// Before what else a CALL of a name which no program has can be: a unit test routine, if
     /// the name in `name` is one, which is found when the CALL is executed. Goes on in a new block
     /// if it is not.
-    pub(super) fn unit_call(&mut self, name: &str, length: &str, literal: Option<&str>, arguments: &[Argument], then: BlockId) {
+    pub(super) fn unit_call(&mut self, name: &str, length: &str, literal: Option<&str>, arguments: &[Argument], returning: Option<&Returning>, then: BlockId) {
         let all: Vec<usize> = (0..ROUTINES.len()).filter(|&i| literal.is_none_or(|n| routine(n).is_some_and(|r| r.name == ROUTINES[i].name))).collect();
         if all.is_empty() {
             return;
@@ -44,19 +44,20 @@ impl Gen<'_> {
         self.line(format!("switch i32 {which}, label %{none} [{cases} ]"));
         for (which, label) in all.into_iter().zip(labels) {
             self.start(&label);
-            self.unit_routine(which, name, length, arguments, then);
+            self.unit_routine(which, name, length, arguments, returning, then);
         }
         self.start(&none);
     }
 
     /// CALL of routine `which` of [`ROUTINES`], with the checks of the interpreter, in their order.
-    fn unit_routine(&mut self, which: usize, name: &str, length: &str, arguments: &[Argument], then: BlockId) {
+    fn unit_routine(&mut self, which: usize, name: &str, length: &str, arguments: &[Argument], returning: Option<&Returning>, then: BlockId) {
         let routine = &ROUTINES[which];
         self.eib_outside(false, name, length, false, arguments);
         let Some(with_length) = routine.with_length else {
             return self.fail(&routine.not_run());
         };
         self.line(format!("call void @cbl_unit_routine(ptr %ctx, i32 {which})"));
+        self.returning_from(name, length, returning);
         let args: Vec<&Argument> = arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)).collect();
         if args.len() != routine.count() || arguments.len() != routine.count() {
             return self.fail(&routine.wrong_count(arguments.len()));

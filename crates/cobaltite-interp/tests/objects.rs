@@ -4911,3 +4911,84 @@ fn micro_focus_duplicates_not_ok_at_its_place() {
     let sources: Vec<&str> = sources.iter().map(String::as_str).collect();
     reached(&outcome_in(&sources, Dialect::MicroFocus), "UOO044", "not supported: the method \"duplicatesNotOK\" of ");
 }
+
+/// [MF] An object which RETURNING of an INVOKE or a CALL gives a reference for objects of a class has to be of that class, or
+/// of one which inherits from it, as with SET (OBJECT REFERENCE, HRLHLHPDF620S008): else the run ends there, before the
+/// statements of NOT ON EXCEPTION. NULL and an object of a class which inherits from it are taken, and a class of the class
+/// library, which is not among the sources, is not checked.
+#[test]
+fn micro_focus_returned_object_is_of_the_class_of_the_reference_hrlhlhpdf620s008() {
+    let animal = mf_class_of("Animal INHERITS FROM Base", "Animal", &[("Animal", "animal"), ("Base", "base")], "", "");
+    let dog = mf_class_of("Dog INHERITS FROM Animal", "Dog", &[("Dog", "dog"), ("Animal", "animal")], "", "");
+    let classes = "ENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Animal IS CLASS \"animal\"\n    Dog IS CLASS \"dog\"\n    entryCallback IS CLASS \"entrycll\".\n";
+    let client = |statements: &str| {
+        format!(
+            "PROGRAM-ID. Zoo.\n{classes}DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE Animal.\n01 D OBJECT REFERENCE Dog.\n\
+             01 E OBJECT REFERENCE entryCallback.\n01 U OBJECT REFERENCE.\nPROCEDURE DIVISION.\n    DISPLAY \"start\"\n    {statements}\n    STOP RUN.\n"
+        )
+    };
+    let maker = |name: &str, statement: &str| {
+        format!("PROGRAM-ID. {name}.\n{classes}DATA DIVISION.\nLINKAGE SECTION.\n01 L OBJECT REFERENCE.\nPROCEDURE DIVISION RETURNING L.\n    {statement}\n    GOBACK.\n")
+    };
+    let makers = [maker("MAKEA", "INVOKE Animal \"new\" RETURNING L"), maker("MAKED", "INVOKE Dog \"new\" RETURNING L"), maker("MAKEN", "SET L TO NULL")];
+    let run = |statements: &str| {
+        let client = client(statements);
+        outcome_in(&[&client, &makers[0], &makers[1], &makers[2], &animal, &dog], Dialect::MicroFocus)
+    };
+    let after = "NOT ON EXCEPTION DISPLAY \"not on\" END-CALL";
+    for statements in [
+        "INVOKE Animal \"new\" RETURNING D DISPLAY \"no\"".to_string(),
+        "CALL \"MAKEA\" RETURNING D DISPLAY \"no\"".to_string(),
+        format!("CALL \"MAKEA\" RETURNING D ON EXCEPTION DISPLAY \"no\" {after} DISPLAY \"no\""),
+    ] {
+        let got = run(&statements);
+        assert!(got.to_uppercase().ends_with("START\nD CANNOT REFER TO AN OBJECT OF ANIMAL, WHICH IS NOT DOG AND DOES NOT INHERIT FROM IT"), "{statements}: {got}");
+    }
+    for (statements, expected) in [
+        ("INVOKE Dog \"new\" RETURNING A IF A NOT = NULL DISPLAY \"a\" END-IF".to_string(), "start\na\n"),
+        ("CALL \"MAKED\" RETURNING A IF A NOT = NULL DISPLAY \"a\" END-IF".to_string(), "start\na\n"),
+        (format!("CALL \"MAKED\" RETURNING D {after} IF D NOT = NULL DISPLAY \"d\" END-IF"), "start\nnot on\nd\n"),
+        ("CALL \"MAKEN\" RETURNING D IF D = NULL DISPLAY \"null\" END-IF".to_string(), "start\nnull\n"),
+        ("CALL \"MAKEA\" RETURNING U IF U NOT = NULL DISPLAY \"u\" END-IF".to_string(), "start\nu\n"),
+        ("INVOKE entryCallback \"new\" USING \"MAKEN\" RETURNING E IF E NOT = NULL DISPLAY \"e\" END-IF".to_string(), "start\ne\n"),
+    ] {
+        assert_eq!(run(&statements), expected, "{statements}");
+    }
+}
+
+/// [MF] The program or method changes the subscript of the item after RETURNING: the object is checked in the occurrence
+/// which the CALL or INVOKE had, as that is the item of RETURNING of the program (HRLHLHDPF602), and not where the subscript
+/// is now, out of the table or at another object (OBJECT REFERENCE, HRLHLHPDF620S008).
+#[test]
+fn micro_focus_returned_object_is_checked_where_the_call_put_it_hrlhlhpdf620s008_hrlhlhdpf602() {
+    let controls = [("Animal", "animal"), ("Dog", "dog"), ("Base", "base")];
+    let animal = mf_class_of("Animal INHERITS FROM Base", "Animal", &controls, "", "");
+    let dog = mf_class_of("Dog INHERITS FROM Animal", "Dog", &controls, "", "");
+    let linkage = "LINKAGE SECTION.\n01 N PIC 9(4).\n01 L OBJECT REFERENCE.";
+    let kennel = |class: &str, next: &str| {
+        let method = mf_method("next", linkage, " USING N RETURNING L", &format!("INVOKE {class} \"new\" RETURNING L\nMOVE {next} TO N"));
+        let controls = [&controls[..], &[("Kennel", "kennel")]].concat();
+        mf_class_of("Kennel INHERITS FROM Base", "Kennel", &controls, "", &method)
+    };
+    let head = "ENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Kennel IS CLASS \"kennel\"\n    Animal IS CLASS \"animal\"\n    Dog IS CLASS \"dog\".\nDATA DIVISION.\n";
+    let program = |class: &str, next: &str| {
+        format!("PROGRAM-ID. NEXT1.\n{head}{linkage}\nPROCEDURE DIVISION USING N RETURNING L.\n    INVOKE {class} \"new\" RETURNING L\n    MOVE {next} TO N\n    GOBACK.\n")
+    };
+    let client = |statement: &str| {
+        format!(
+            "PROGRAM-ID. Zoo.\n{head}WORKING-STORAGE SECTION.\n01 K OBJECT REFERENCE.\n01 G.\n  05 TAB OCCURS 3.\n    10 T OBJECT REFERENCE Dog.\n01 I PIC 9(4) VALUE 2.\n\
+             PROCEDURE DIVISION.\n    INVOKE Kennel \"new\" RETURNING K\n    {statement}\n    DISPLAY I\n    IF T(1) = NULL AND T(2) NOT = NULL DISPLAY \"second\" END-IF\n    STOP RUN.\n"
+        )
+    };
+    let wrong = "T CANNOT REFER TO AN OBJECT OF ANIMAL, WHICH IS NOT DOG AND DOES NOT INHERIT FROM IT";
+    for statement in ["CALL \"NEXT1\" USING I RETURNING T(I)", "INVOKE K \"next\" USING I RETURNING T(I)"] {
+        for (class, next, expected) in [("Dog", "4", "0004\nsecond\n"), ("Dog", "0", "0000\nsecond\n"), ("Dog", "1", "0001\nsecond\n"), ("Animal", "1", wrong), ("Animal", "4", wrong)] {
+            let sources = [client(statement), program(class, next), kennel(class, next), animal.clone(), dog.clone()];
+            let got = outcome_in(&sources.iter().map(String::as_str).collect::<Vec<_>>(), Dialect::MicroFocus);
+            match class {
+                "Dog" => assert_eq!(got, expected, "{statement} {next}"),
+                _ => assert!(got.to_uppercase().ends_with(expected), "{statement} {next}: {got}"),
+            }
+        }
+    }
+}

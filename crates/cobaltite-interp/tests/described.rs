@@ -111,6 +111,22 @@ fn date_and_time() {
     fails("", W, ". DISPLAY FUNCTION WHEN-COMPILED.", missing);
 }
 
+/// T0684: with `rest = "spaces"` and `"initialized"` a pointer and an object reference are NULL, in each occurrence too: they
+/// hold an address and the number of an object, not characters (HRLHLHPDF40Q, HRLHLHPDF620S008). The other items are as
+/// before, and `values` still gives a pointer its bytes.
+#[test]
+fn rest_of_a_parameter_leaves_references_null_hrlhlhpdf40q_hrlhlhpdf620s008() {
+    let data = "LINKAGE SECTION.\n01 G.\n 05 PT USAGE POINTER.\n 05 T PIC X(2).\n 05 OB OBJECT REFERENCE.\n 05 TAB OCCURS 2.\n  10 P2 USAGE POINTER.\n  10 O2 OBJECT REFERENCE.\n  10 X2 PIC X.";
+    let show = " USING G. IF PT = NULL DISPLAY 'PT' END-IF. IF OB = NULL DISPLAY 'OB' END-IF.
+        IF P2(1) = NULL AND P2(2) = NULL DISPLAY 'P2' END-IF. IF O2(1) = NULL AND O2(2) = NULL DISPLAY 'O2' END-IF. DISPLAY T X2(1) X2(2) '|'.";
+    let programs = lowered_as(&program(data, show), cobaltite_semantics::Dialect::MicroFocus);
+    for rest in ["spaces", "initialized"] {
+        let run = |values: &str| outcome_of(&programs, &mut described(&format!("[[parameters]]\nname = 'G'\nrest = '{rest}'\n{values}")));
+        assert_eq!(run(""), ("PT\nOB\nP2\nO2\n    |\n".into(), Ok(0)), "{rest}");
+        assert_eq!(run("[parameters.values]\nPT = { hex = '00000001' }\n"), ("OB\nP2\nO2\n    |\n".into(), Ok(0)), "{rest}");
+    }
+}
+
 #[test]
 fn parameters() {
     let parm = "LINKAGE SECTION.\n01 P.\n 05 L PIC S9(4) COMP.\n 05 C PIC X(100).";

@@ -454,6 +454,10 @@ impl<'a> Translator<'a> {
             }
             // A routine of the SQLLIB of Pro*COBOL, as `call_oracle` of the interpreter.
             if let Some(routine) = crate::sql::sqllib_named(self.ir, called) {
+                if let Some(text) = self.returning_from(&routine, returning.as_ref()) {
+                    self.method.line(format!("throw new IllegalStateException({});", crate::encoded::quoted_text(&text)));
+                    return Ok(Reach::No);
+                }
                 self.sqllib(&routine, arguments)?;
                 return Ok(self.phrase(body(s, "notOnException").as_ref()));
             }
@@ -473,6 +477,20 @@ impl<'a> Translator<'a> {
         self.called_as(id, !self.ir.calls_statically);
         self.call_one(id, &call)?;
         Ok(self.phrase(body(s, "notOnException").as_ref()))
+    }
+
+    /// Why the CALL of a routine of the run-time system ends the run, if an item is after its RETURNING, for which it has
+    /// no value: the point UCA040, as in the interpreter. If a level accepts it, the item keeps its value, and the runtime
+    /// tells the warning when the run ends.
+    pub(crate) fn returning_from(&mut self, routine: &str, returning: Option<&Returning>) -> Option<String> {
+        let Some(Returning::Item(to)) = returning else { return None };
+        match cobaltite_description::services::returning_from(routine, &to.name, &self.world.all[0].1.unspecified) {
+            Err(text) => Some(text),
+            Ok(notice) => {
+                self.method.line(format!("Cobol.noted({});", crate::encoded::quoted_text(&notice.text)));
+                None
+            }
+        }
     }
 
     /// A CALL of a program which is not among those translated together does what it does in the
@@ -975,6 +993,7 @@ impl<'a> Translator<'a> {
 
     pub(crate) fn call_one(&mut self, id: usize, call: &Call) -> Result<()> {
         let entering = self.entering.take();
+        self.returned_at = None;
         let interfaces = self.interfaces.clone();
         let to = &interfaces[id];
         let name = &self.world.names[id];
@@ -1037,6 +1056,7 @@ impl<'a> Translator<'a> {
         self.keeps_given = is_again;
         let mut later: Vec<String> = Vec::new();
         let (returned_to, returned) = self.give_returning(id, call, &object)?;
+        self.returned_at = returned_to.clone();
         for (a, passing, p) in &passed {
             if is_based(p) {
                 continue;

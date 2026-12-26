@@ -360,6 +360,24 @@ fn encoding_without_a_value_is_not_put_q091390_() {
     assert!(messages.contains("is no encoding") && messages.contains("q091390_"), "{messages}");
 }
 
+/// UCA040: no parameter of the MQI comes back as the value of the call (IBM MQ 9.4 Developing Applications Reference,
+/// p. 201), so an item after RETURNING (HRLHLHPDF804) is refused before MQCONN is made, compiled too. Its text at each level is
+/// tested without the C client in crates/cobaltite-description/tests/mq.rs.
+#[cfg(all(feature = "mq", target_os = "linux"))]
+#[test]
+#[ignore = "needs an IBM MQ queue manager: set COBALTITE_MQ, see tools/mq-test.sh"]
+fn returning_of_a_call_uca040_hrlhlhpdf804_p201() {
+    let (server, name, lib) = queue_manager();
+    let p = Place::new("returning");
+    p.write("in.toml", MQ);
+    let program = PUT_GET.replace("'QMGR'", &format!("'{name}'")).replace("HCONN CC RC\n    MOVE 'CONN'", "HCONN CC RC\n        RETURNING INTS\n    MOVE 'CONN'");
+    assert!(program.contains("RETURNING INTS"));
+    p.write("mqpg.cbl", &fixed(&program));
+    let (code, out, messages) = run_both(&p, &["mqpg.cbl"], &qm_env(&server, &lib));
+    assert!(code != 0 && out.is_empty(), "{out}\n{messages}");
+    assert!(messages.contains("not supported: INTS after RETURNING of CALL \"MQCONN\", a routine of the run-time system") && messages.contains("(UCA040 unspecified.calls."), "{messages}");
+}
+
 /// Hconn is PIC S9(9) BINARY in the COBOL invocation of MQCONN (IBM MQ 9.4 q101760_): the MQI
 /// writes the 4 bytes of an MQLONG there. An item of another usage is refused before the call is
 /// made.

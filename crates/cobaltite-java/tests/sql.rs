@@ -248,7 +248,7 @@ fn in_java(models: &[cobaltite_semantics::Model], utf8: bool, description: Optio
     let theirs: Result<i32, String> = match out.status.code() {
         Some(3) => {
             // As `Cobol.failed` tells it: where, then the text; the notices of the points no manual settles
-            // which the run accepted come after it (`CobolSql.tellReached`).
+            // which the run accepted come after it (`Cobol.tellReached`).
             let line = errors.lines().filter(|l| !l.starts_with("warning: ")).last().unwrap_or_default();
             let text = line.split_once(": ").filter(|(at, _)| at.starts_with("source")).map_or(line, |(_, text)| text);
             Err(text.to_string())
@@ -321,6 +321,31 @@ fn init_of_open_esql_is_refused_in_java_ibk1742952485065() {
         let texts: Vec<String> = cobaltite_java::translate(&[&model], options).map(|_| ()).err().into_iter().flatten().map(|e| e.text).collect();
         assert_eq!(texts.iter().any(|t| t.contains("not supported in Java: INIT of OpenESQL, which connects at the start of the program (ibk1742952485065")), refused, "{directive}: {texts:?}");
     }
+}
+
+/// UCA040 (HRLHLHPDF804; Pro*COBOL Programmer's Guide 10.2, A-2): where a level accepts an item after RETURNING of a CALL of
+/// SQLLIB, Java goes on and tells the warning when the run ends, as `cobaltite run` does. The refusal at the other levels is
+/// compared with the interpreter by `returning_of_a_call_of_sqllib_uca040_hrlhlhpdf804_a_2`.
+#[test]
+fn returning_of_a_call_of_sqllib_accepted_warns_uca040_hrlhlhpdf804_a_2() {
+    let source = sqllib_returning("\"SQLPRC\" USING LEN PRECISION SCALE RETURNING R");
+    let model = with_unspecified("UCA040=unguaranteed", || model_with(&source, Some(OracleOptions::default())));
+    let (_, _, out, end, errors) = in_java(&[model], true, None, "sqllib_returning_accepted");
+    assert_eq!((out.as_str(), end), ("start\n+000000007 0007\n", Ok(0)), "{errors}");
+    let mut policy = cobaltite_rules::unspecified::Policy::default();
+    policy.take("UCA040=unguaranteed").unwrap();
+    let notice = match cobaltite_rules::unspecified::registry().decide("UCA040", &policy) {
+        cobaltite_rules::unspecified::Decision::Accept { notice, .. } => notice.text,
+        d => panic!("{d:?}"),
+    };
+    assert_eq!(errors, format!("warning: {notice} (reached 1 times)\n"));
+    // A run-time error after it is told first, as `cobaltite run` does, and then the warning, once.
+    let source = source.replace("DISPLAY PRECISION ' ' R.", "CALL 'NOSUCH'.");
+    let model = with_unspecified("UCA040=unguaranteed", || model_with(&source, Some(OracleOptions::default())));
+    let (_, _, out, end, errors) = in_java(&[model], true, None, "sqllib_returning_accepted_error");
+    assert_eq!(out, "start\n", "{errors}");
+    assert!(end.is_err_and(|text| text.contains("there is no program")), "{errors}");
+    assert!(errors.ends_with(&format!("\nwarning: {notice} (reached 1 times)\n")) && errors.matches("warning: ").count() == 1, "{errors}");
 }
 
 /// The classes which go with a program of EXEC SQL (`CobolSql`, `CobolDescription`, `CobolDatabase`,
@@ -836,6 +861,25 @@ fn description_parameters_pointers_and_floating_point() {
     assert_eq!(results[4], Ok("F\n  |\n".to_string()));
     assert_eq!(results[5], Ok("ZERO\n  |\n".to_string()));
     assert_eq!(results[6], Ok("ZERO\nab|\n".to_string()));
+}
+
+/// T0684: a pointer and an object reference are NULL with `rest = "spaces"` and `"initialized"`, in each occurrence too (USAGE
+/// POINTER, HRLHLHPDF40Q; OBJECT REFERENCE, HRLHLHPDF620S008), and an object reference gets no text in Shift_JIS or EUC-JP
+/// either, whose bytes would be the number of an object: in Java as in the interpreter.
+#[test]
+fn description_parameters_references_are_null_hrlhlhpdf40q_hrlhlhpdf620s008() {
+    let linkage = "01 G.\n 05 PT USAGE POINTER.\n 05 T PIC X(2).\n 05 OB OBJECT REFERENCE.\n 05 TAB OCCURS 2.\n  10 P2 USAGE POINTER.\n  10 X2 PIC X.";
+    let show = "IF PT = NULL DISPLAY 'PT' END-IF. IF G(7:4) = LOW-VALUES DISPLAY 'OB' END-IF. IF P2(1) = NULL AND P2(2) = NULL DISPLAY 'P2' END-IF. DISPLAY T X2(1) X2(2) '|'.";
+    MICRO_FOCUS.with(|m| m.set(true));
+    let null = ["spaces", "initialized"].map(|rest| filled(linkage, "G", show, &format!("[[parameters]]\nname = 'G'\nrest = '{rest}'\n")));
+    let texts = ["Shift_JIS", "EUC-JP"].map(|encoding| encoded(encoding, || filled(linkage, "G", show, "[[parameters]]\nname = 'G'\nrest = 'spaces'\n[parameters.values]\nOB = '日'\n")));
+    MICRO_FOCUS.with(|m| m.set(false));
+    for null in null {
+        assert_eq!(null, Ok("PT\nOB\nP2\n    |\n".to_string()));
+    }
+    for text in texts {
+        assert_eq!(text, Err("in the description of the input, OB is an object reference, and cannot get a value".to_string()));
+    }
 }
 
 /// T0317: names of the program in Japanese (HRLHLHDBCS01S007) are found by the names of the description: Java had

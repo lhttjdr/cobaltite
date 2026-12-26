@@ -608,9 +608,23 @@ impl<'a> Lowerer<'a> {
                 }
             }
             let from = from.as_ref().map(|f| f.0.clone());
-            self.add(Operation::SetObject { to: place, from, class }, s);
+            self.add(Operation::SetObject { to: place, from, class, returned: false }, s);
         }
         Ok(Vec::new())
+    }
+
+    /// [MF] What checks the object reference after RETURNING of a CALL or INVOKE at `s` once it came back, if it is one for
+    /// objects of a class: the object has to be of that class or of one which inherits from it, as with SET
+    /// (HRLHLHPDF620S008). One with FACTORY or ACTIVE-CLASS is not checked, as `java_of` has no class for it.
+    pub(crate) fn returned_object(&self, returning: &Returning, s: &Tree) -> Option<Operation> {
+        let Returning::Item(to) = returning else { return None };
+        if !self.is_micro_focus_objects() || !matches!(&*to.kind, Kind::Object) {
+            return None;
+        }
+        match self.java_of(to, s) {
+            Ok(Some(Java::Class(class))) => Some(Operation::SetObject { to: to.clone(), from: Some(to.clone()), class: Some(class), returned: true }),
+            _ => None,
+        }
     }
 
     /// An object reference which can be set, if this is one.
@@ -1069,8 +1083,12 @@ impl<'a> Lowerer<'a> {
         }
         self.within_parameter_types(arguments.len(), s)?;
         let then = self.block();
+        let returned = self.returned_object(&returning, s);
         let invoke = Invoke { target, method: Some(method), arguments: Vec::new(), returning, returning_type: None, then, otherwise: None, cobol: Some(arguments) };
         self.end(End::Invoke(Box::new(invoke)), s, then);
+        if let Some(check) = returned {
+            self.add(check, s);
+        }
         self.body(then, None, then, s, context);
         Ok(())
     }

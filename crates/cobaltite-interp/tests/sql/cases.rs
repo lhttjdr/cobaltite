@@ -5486,6 +5486,53 @@ fn comp_1_and_comp_2_host_variables() {
     assert_eq!(result, Err("this is not a valid number".to_string()), "{out}");
 }
 
+/// A program with a CALL of a routine of SQLLIB with R, 7, after RETURNING.
+fn sqllib_returning(call: &str) -> String {
+    let data = "01 LEN PIC S9(9) COMP VALUE 1794. 01 PRECISION PIC S9(9) COMP. 01 SCALE PIC S9(9) COMP.
+        01 TYP PIC S9(4) COMP-5 VALUE 2. 01 BUF PIC X(80). 01 ADDR PIC S9(9) COMP. 01 R PIC 9(4) VALUE 7.";
+    let rowid = if call.contains("MY-ROWID") { "01 MY-ROWID SQL-ROWID. 01 CTX SQL-CONTEXT." } else { "" };
+    format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\n{rowid}\nPROCEDURE DIVISION.\nDISPLAY 'start'.\nCALL {call}.\nDISPLAY PRECISION ' ' R.\nSTOP RUN.\n")
+}
+
+/// UCA040: what a function of SQLLIB leaves in RETURN-CODE is "unpredictable" (Pro*COBOL Programmer's Guide 10.2, A-2), and
+/// "It is an error to specify the GIVING phrase for a called program that does not return a value" (HRLHLHPDF804): an item
+/// after RETURNING or GIVING is refused before the routine does anything, at each level but `unguaranteed`, with which the
+/// routine does its work and the item keeps its value. GIVING is only for Micro Focus: the CALL statement of IBM has
+/// RETURNING alone (`by-value = "as-described"`).
+#[test]
+fn returning_of_a_call_of_sqllib_uca040_hrlhlhpdf804_a_2() {
+    let calls = [
+        ("SQLADR", "\"SQLADR\" USING BUF ADDR RETURNING R"),
+        ("SQLPRC", "\"SQLPRC\" USING LEN PRECISION SCALE RETURNING R"),
+        ("SQLPRC", "\"SQLPRC\" USING LEN PRECISION SCALE GIVING R"),
+        ("SQLPR2", "\"SQLPR2\" USING LEN PRECISION SCALE RETURNING R"),
+        ("SQLNUL", "\"SQLNUL\" USING TYP TYP PRECISION RETURNING R"),
+        ("SQLGLM", "\"SQLGLM\" USING BUF LEN PRECISION RETURNING R"),
+        ("SQLGLS", "\"SQLGLS\" USING BUF LEN PRECISION RETURNING R"),
+        ("SQLROWIDGET", "\"SQLROWIDGET\" USING CTX MY-ROWID RETURNING R"),
+    ];
+    for level in [None, Some("measured"), Some("UCA040=measured")] {
+        for (name, call) in calls {
+            let run = || outcome_with("", &sqllib_returning(call), Some(OracleOptions::default()));
+            MICRO_FOCUS.with(|m| m.set(call.contains("GIVING")));
+            let (out, result, _) = match level {
+                None => run(),
+                Some(l) => with_unspecified(l, run),
+            };
+            MICRO_FOCUS.with(|m| m.set(false));
+            let expected = format!(
+                "not supported: R after RETURNING of CALL {name:?}, a routine of the run-time system, which gives no value back: what a function of SQLLIB leaves in RETURN-CODE is unpredictable (Pro*COBOL Programmer's Guide 10.2, A-2){}",
+                unspecified_text("UCA040", level)
+            );
+            assert_eq!((out.as_str(), result), ("start\n", Err(expected)), "{call} {level:?}");
+        }
+    }
+    let run = |phrase: &str| outcome_with("", &sqllib_returning(&format!("\"SQLPRC\" USING LEN PRECISION SCALE{phrase}")), Some(OracleOptions::default()));
+    for (out, result, _) in [run(""), with_unspecified("UCA040=unguaranteed", || run(" RETURNING R"))] {
+        assert_eq!((out.as_str(), result), ("start\n+000000007 0007\n", Ok(0)));
+    }
+}
+
 /// SQLADR, SQLPRC, SQLPR2 and SQLNUL of Pro*COBOL (G 11-10, 11-14, 11-15): precision and scale
 /// in the low and next-higher bytes of the length, the high bit of the datatype code and the NULL
 /// status, and the exceptions of SQLPR2.

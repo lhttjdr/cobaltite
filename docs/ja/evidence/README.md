@@ -1683,3 +1683,26 @@ Net Express 3.0 と Server Express 1.0 からは、マニュアルで決まっ�
   - Yahoo! JAPAN：docs.rocketsoftware.com の「Compiling RM/COBOL Programs Without DIALECT"RM"」と amc.rocketsoftware.co.jp の目次 2 件。ライブラリ ルーチンについては iik1742952253329 のページだけ。日本語ではエラー メッセージのページだけ。中国語では何もありません。
   - Bing：結果がないか、COBOL と関係のない結果。
   - Google は CAPTCHA（429）、DuckDuckGo は画像の確認を返しました。どちらも回避していません。
+
+<a id="returning-of-a-call-of-a-run-time-routine"></a>
+
+## 実行時ルーチンの CALL の RETURNING
+
+`RETURNING` または `GIVING` の後の項目に値を返すルーチンの群はないので、その項目を拒否します（`UCA040`）。項目が何を持つことになるかを述べるページはありません。
+
+- `CALL`：
+  - HRLHLHPDF804："It is an error to specify the GIVING phrase for a called program that does not return a value."
+  - Enterprise COBOL 6.4 Language Reference、`CALL` の `RETURNING` 句：呼ばれるプログラムにも `RETURNING` が必要で、そのような `CALL` は `RETURN-CODE` を設定しません。
+- それぞれの群：
+  - 単体テスト ルーチン（GUID-4F11D926、GUID-E42A30E9、GUID-7412461D、GUID-655B7E7E）：構文は `USING` の付いた `CALL` で、出力パラメータは「なし」です。
+  - DL/I、IMS 10 Application Programming Guide、SC18-9698-01：COBOL の形式（45-48 ページ）に戻り値はなく、C の形式には `rc` があります（43-44 ページ）。`AIBTDLI` では、戻りコードは AIB の `AIBRETRN` です。
+  - SQLLIB：`RETURN-CODE` は "unpredictable after any SQL statement or SQLLIB function" です（Pro*COBOL Programmer's Guide 10.2、A-2。8.0.5 と 8.1.5、B-3。12.2、19c、26ai、A.1.6）。
+  - OpenTP1、3000-3-D55-A0、39 ページ：`RETURN-CODE` は設定されず、値は不定です。ステータスコードは最初の引数にあります。
+  - MQI、IBM MQ 9.4 Developing Applications Reference、201 ページ："No parameter is returned as the value of the function"。600 ページと 602 ページにも、呼び出しについて同じことが書かれています。
+  - `X"AF"`、HRCLRHCALL6W：`USING` だけです。
+- `CBLTDLI` と `AIBTDLI` があり、戻り値について何も述べていない手元のマニュアル：Enterprise Developer 11.0 の GUID-32A6B455 と GUID-A69C3D03、Visual COBOL 2.3 Update 2 の GUID-F0C24B4E、FAQ ED02012、CICS TS 5.3 のガイド。
+- ウェブ、`CBLTDLI` が返す値について、英語、日本語、中国語で検索（ほかの群はそれぞれのマニュアルで決着しています）：
+  - publibfp.dhe.ibm.com：IMS 10 の各マニュアル。上のものはここから取りました。
+  - Yahoo! JAPAN：日本語の検索で 13 件：UIB の戻りコード、IMS アプリケーション プログラミングの PDF、異常終了コード。ibm.com/docs の結果は 403 を返します。英語の検索では 0 件。
+  - Bing：結果がないか、DL/I と関係のない結果。
+  - 回答なし：Google（CAPTCHA、429）、DuckDuckGo（確認の画面）、Wayback Machine（オフライン）。

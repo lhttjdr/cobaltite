@@ -52,6 +52,15 @@ Micro Focus については、その Language Reference によります：
   - システム領域（4 バイト、アドレスが 8 バイトなら 8 バイト）より大きい項目は実行の前に拒否します（[UCA022](../../unspecified-behaviour.md#登録済みの点)）。`OCCURS DEPENDING ON` のある項目は最大の長さになります（HRLHLHPDF620S007）。表がその後のものを動かす項目（`ODOSLIDE`）は、バイトの位置が決まらないので拒否します。
   - RM/COBOL からの移行についての sjz1742952238557（GUID-DE0AF376）は、規則 1024 のときを除き、ここに数字を求めています。言語リファレンスにそのような規則はないので、これには従いません（[証拠](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）。
   - コンパイルしたプログラムも同じです。`NCHAR` クラスの項目は使え、`USAGE NATIONAL` の項目はほかの場所と同じく拒否します。Java は、DBCS 文字の項目、オブジェクト参照、記述の異なる項目を実行の前に拒否します。
+- 実行時システムのルーチンの `CALL` は、`RETURNING` または `GIVING` の後の項目に何も返しません。そのため、ルーチンが何かをする前に拒否します（[UCA040](../../unspecified-behaviour.md#登録済みの点)）。"It is an error to specify the GIVING phrase for a called program that does not return a value"（HRLHLHPDF804）。`RETURNING OMITTED` は項目を指定しないので使えます。
+  - 単体テスト ルーチン：ページの `CALL` にこの句はなく、出力パラメータもありません（GUID-4F11D926、GUID-E42A30E9、GUID-7412461D、GUID-655B7E7E）。
+  - DL/I の `CBLTDLI` と `AIBTDLI`：COBOL の形式に戻り値はなく、状況は PCB か AIB にあります（IMS 10 Application Programming Guide、SC18-9698-01、45-48 ページ）。
+  - Pro*COBOL の SQLLIB：関数が `RETURN-CODE` に残すものは "unpredictable" です（Programmer's Guide 10.2、A-2）。
+  - OpenTP1：ステータスコードは最初の引数にあり、`RETURN-CODE` は設定されません（3000-3-D55-A0、39 ページ）。
+  - MQI："No parameter is returned as the value of the function"（IBM MQ 9.4 Developing Applications Reference、201 ページ）。
+  - `CALL X"AF"` には `USING` しかありません（HRCLRHCALL6W）。
+  - `UCA040=unguaranteed` では、項目はそのままで、実行の終わりに警告を出します。`run`、`cobaltite test`、コンパイルしたプログラム、Java のどれでも同じです。DL/I、OpenTP1、MQI の `CALL` に記述の `calls` が答えるときは、項目はそこに書かれた値になります。
+- Micro Focus の `CALL` または `INVOKE` の `RETURNING` で、あるクラスのオブジェクト参照に返るオブジェクトは、`SET` と同じく、そのクラスか、それを継承するクラスのものでなければなりません（HRLHLHPDF620S008）。そうでなければ実行はそこで終わります。検査するのは `CALL` または `INVOKE` がオブジェクトを入れた場所で、プログラムやメソッドが項目の添字を変えていても同じです。呼出し規約 1024 では、その場所は最初の引数です（HHMXCHMIXL19）。クラス ライブラリのクラスのようにソースの中にないクラスの参照と、`FACTORY` または `ACTIVE-CLASS` の付いた参照は検査しません。
 - `CALL ... GIVING ADDRESS OF` は、`LINKAGE SECTION` のレコードのアドレスを、システム領域にあるものに設定します。それはアドレスでなければなりません。
 - Java への変換は、システム領域を通してこれらすべてを与え、受け取ります。ただし、整数でないもの（`GIVING` の後の英数字項目など）から `RETURN-CODE` を得ることは拒否します。
 

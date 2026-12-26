@@ -1683,3 +1683,26 @@ What the bit does is settled: the item of `RETURNING` is the first parameter of 
   - Yahoo! JAPAN: "Compiling RM/COBOL Programs Without DIALECT"RM"" at docs.rocketsoftware.com and two tables of contents at amc.rocketsoftware.co.jp; for library routines only the page iik1742952253329; in Japanese only pages of error messages; in Chinese nothing.
   - Bing: no hits, or none about COBOL.
   - Google answered with a CAPTCHA (429), and DuckDuckGo with an image challenge. Neither was gone round.
+
+<a id="returning-of-a-call-of-a-run-time-routine"></a>
+
+## RETURNING of a CALL of a run-time routine
+
+No family of routines gives a value back for the item after `RETURNING` or `GIVING`, so the item is refused (`UCA040`). No page tells what it would hold.
+
+- The `CALL`:
+  - HRLHLHPDF804: "It is an error to specify the GIVING phrase for a called program that does not return a value."
+  - Enterprise COBOL 6.4 Language Reference, `CALL`, `RETURNING` phrase: the called program has to have `RETURNING` too, and such a `CALL` does not set `RETURN-CODE`.
+- Each family:
+  - The routines for unit tests (GUID-4F11D926, GUID-E42A30E9, GUID-7412461D, GUID-655B7E7E): the syntax is a `CALL` with `USING`, and there are no output parameters (なし).
+  - DL/I, IMS 10 Application Programming Guide, SC18-9698-01: the format for COBOL (pp. 45-48) has no returned value, while that for C has `rc` (pp. 43-44). With `AIBTDLI` the return code is `AIBRETRN` of the AIB.
+  - SQLLIB: `RETURN-CODE` is "unpredictable after any SQL statement or SQLLIB function" (Pro*COBOL Programmer's Guide 10.2, A-2; 8.0.5 and 8.1.5, B-3; 12.2, 19c and 26ai, A.1.6).
+  - OpenTP1, 3000-3-D55-A0, p. 39: `RETURN-CODE` is not set and its value is 不定 (undefined); the status code is in the first argument.
+  - The MQI, IBM MQ 9.4 Developing Applications Reference, p. 201: "No parameter is returned as the value of the function". Pages 600 and 602 have the same for calls.
+  - `X"AF"`, HRCLRHCALL6W: `USING` only.
+- Local manuals for `CBLTDLI` and `AIBTDLI` without a word on a returned value: GUID-32A6B455 and GUID-A69C3D03 of Enterprise Developer 11.0, GUID-F0C24B4E of Visual COBOL 2.3 Update 2, the FAQ ED02012 and the CICS TS 5.3 guide.
+- The web, for a value returned by `CBLTDLI`, in English, Japanese and Chinese (the other families are settled by their own manuals):
+  - publibfp.dhe.ibm.com: the books of IMS 10, from which the one above was taken.
+  - Yahoo! JAPAN: 13 hits for the Japanese query: return codes of the UIB, a PDF on IMS application programming, abend codes. The hits at ibm.com/docs answer 403. No hit for the English query.
+  - Bing: no hits, or none about DL/I.
+  - No answer: Google (CAPTCHA, 429), DuckDuckGo (challenge), the Wayback Machine (offline).
