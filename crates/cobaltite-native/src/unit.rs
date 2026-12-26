@@ -175,8 +175,8 @@ pub unsafe extern "C" fn cbl_unit_fail(ctx: *mut Ctx, which: u32, message: *cons
         _ => Ok(None),
     };
     let given = match given {
-        // UDI016 of COMP"UNPACKED", as `cobaltite run` says it.
-        Err(fault @ cobaltite_runtime::Fault::Unpacked(_)) => ctx.fault(fault),
+        // UDI016 of COMP"UNPACKED", and 16 bytes without a sign, as `cobaltite run` says it.
+        Err(fault @ (cobaltite_runtime::Fault::Unpacked(_) | cobaltite_runtime::Fault::HighestBit)) => ctx.fault(fault),
         given => given.ok().flatten(),
     };
     let Some(given) = given.and_then(|n| usize::try_from(n).ok()) else {

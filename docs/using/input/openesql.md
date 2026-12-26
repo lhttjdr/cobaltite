@@ -291,6 +291,7 @@ Host variables:
   - `SQL_LONGVARCHAR`: `PIC X(max)` or `SQL TYPE LONG-VARCHAR(max)`; `SQL_NTEXT`: `PIC X(max)` or `PIC N(max)`.
   - `SQL_DECIMAL(p,s)` and `SQL_NUMERIC(p,s)`: `PIC S9(p-s)V9(s) COMP-3`. An unsigned packed decimal is refused: "OpenESQL doesn't support using unsigned packed decimal host variables".
   - `SQL_SMALLINT`, `SQL_BIT` and `SQL_TINYINT`: `PIC S9(4) COMP-5`; `SQL_INTEGER`: `PIC S9(9) COMP-5`; `SQL_BIGINT`: `PIC S9(18) COMP-3`. With the rules of Micro Focus COMP-5 takes what its bytes hold, -32768 to 32767 in `PIC S9(4)` (HRLHLHCLANU943; T0647).
+  - A binary item of more than 8 bytes (19 digits or more, `X(9)` to `X(16)`) is refused as a host variable: `BIGINT`, the largest integer, has 8 bytes, as `PIC S9(18) COMP-5`, `PIC X(8) COMP-5` or `PIC X(8) COMP-X` (BKDBDBDTYPS008; T0660; test `binary_items_of_more_than_8_bytes_refused_by_open_esql_bkdbdbdtyps008`).
   - `SQL_REAL`: `COMP-1`; `SQL_FLOAT` and `SQL_DOUBLE`: `COMP-2`.
   - `SQL_BINARY(n)`, `SQL_VARBINARY(n)` and `SQL_LONGVARBINARY`: `SQL TYPE BINARY(n)`, `VARBINARY(n)` and `LONG-VARBINARY(max)`.
   - `SQL_DATE` and `SQL_TYPE_DATE`: `PIC X(10)` or `SQL TYPE DATE`, yyyy-mm-dd.

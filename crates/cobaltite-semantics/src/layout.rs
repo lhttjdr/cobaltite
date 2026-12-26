@@ -120,9 +120,9 @@ impl Layouter<'_> {
         if item.picture.is_none() && !item.usage.is_self_describing(self.rules) && node.has_child("pictureClause") {
             return None; // Reported when parsing the picture.
         }
-        let is_untold = |size| has_untold_boundary(&item.usage, size, self.rules);
-        if item.synchronized && size_of(item.picture.as_ref(), &item.usage, item.sign, self.rules).is_ok_and(is_untold) {
-            let place = format!("not supported: {name}, a binary item of 16 bytes with SYNCHRONIZED and IBMCOMP");
+        let size = size_of(item.picture.as_ref(), &item.usage, item.sign, self.rules).ok();
+        if let Some(size) = size.filter(|&size| item.synchronized && has_untold_boundary(&item.usage, size, self.rules)) {
+            let place = format!("not supported: {name}, a binary item of {size} bytes with SYNCHRONIZED and IBMCOMP");
             let text = self.untold("UDT051", &place);
             self.p.issue(Certainty::Sure, ids::LAYOUT_ALIGNMENT, &node, text);
             return None;
@@ -221,7 +221,7 @@ impl Layouter<'_> {
     }
 
     /// The refusal of a point of SYNCHRONIZED which no page tells and no level accepts: UDT050, where a FILLER byte goes, or
-    /// UDT051, the boundary of 16 bytes.
+    /// UDT051, the boundary of a binary item of more than 8 bytes.
     fn untold(&self, code: &str, place: &str) -> String {
         // Each code is written out, for the test which looks for the places that ask for a point.
         let decision = match code {

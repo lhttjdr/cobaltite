@@ -640,7 +640,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 不在偶数字节结束的组之后的数据项：该字节可能在这个组内，也可能在组之后。
   - 每次出现的长度为奇数、且其中有带 `SYNCHRONIZED` 的数据项的表。
   - 重定义位于奇数地址的数据项，且开头带 `SYNCHRONIZED`。
-- `UDT051`（台账 T0596，MF）：使用 `IBMCOMP` 时，`SYNCHRONIZED` 把字为 16 字节（n 为 9 到 16）的 `BINARY (n)` 等数据项放在什么边界上。页面给出的边界是 2、4 和 8 字节（HRLHLHCLANU935、HRLHLHCLANU937、HRCDRHCDIR83）。没有记录值，所以每个级别都在执行任何内容之前拒绝。
+- `UDT051`（台账 T0596，MF）：使用 `IBMCOMP` 时，`SYNCHRONIZED` 把字为 16 字节（n 为 9 到 16）的 `BINARY (n)` 等数据项、19 位及以上的 `COMP` 和 `COMP-5`，以及 `X(9)` 到 `X(16)` 的 `COMP-5` 放在什么边界上。页面给出的边界是 2、4 和 8 字节（HRLHLHCLANU935、HRLHLHCLANU937、HRCDRHCDIR83）。没有记录值，所以每个级别都在执行任何内容之前拒绝。
 - `UNC020`（台账 T0431，MF）：`FUNCTION LENGTH` 对 DBCS 字面量（`DBCS` 下的 `G"..."`、`N"..."`）或 NCHAR 字面量（`NCHAR` 下的 `N"..."`，以及到级别 15 为止只含 DBCS 字符的带引号字面量）给出什么。各级别 `LENGTH` 的 Returned Values 只提到 "alphanumeric literal" 和 "national literal"（HRLHLHPDF70O、lhpdf70o.htm），所以没有页面说明（[证据](evidence/README.md#length-nchar-t0443)）。
   - 默认拒绝。`unguaranteed` 按字符计数，与同一类别的数据项相同，并给出警告；`measured` 拒绝，因为 MF 没有可实测的来源。测试 `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ 开发版队列管理器是允许的来源，但还没有实测，所以 `measured` 仍然拒绝。

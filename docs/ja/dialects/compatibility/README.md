@@ -496,6 +496,25 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 - `COMP`、`BINARY`、`COMP-3`、`DISPLAY` は PICTURE の制限のままです。
 - 詳細とテスト：[semantic-rules.md](../../execution/semantic-rules.md)（`comp-5 = "wraps"`）。調査記録は [evidence.md](../../evidence/micro-focus.md#mf-comp5-value-storage)。
 
+#### Micro Focus の 19 から 38 桁の 2 進項目
+
+19 から 38 桁の `COMP`、`BINARY`、`COMP-5`、`COMP-X` と、`COMP-5` と `COMP-X` の `X(9)` から `X(16)` は、8 から 16 バイトです（HRLHLHCLANU935、HRLHLHCLANU943）。レイアウト、`run`、コンパイルしたプログラム、Java が対応しています（T0660）。
+
+| バージョン | 対応 | ページ |
+| --- | --- | --- |
+| Object COBOL 4.1 以前 | ✘ 拒否：18 桁まで | それ以上の記述なし |
+| Net Express 3.0 から 5.1、Server Express 2.0 から 5.1、2.1 から 2.2 Update 1 | ✔ ソースの外で `INTLEVEL"4"` 以上を指定したとき、または `P64` を指定したとき。なければ拒否 | HRLHLHCLANU943、HRCDRHCDIR3T |
+| 2.2 Update 2、2.3 とその更新 | ✔ 指令は不要 | HRCDRHCDIR3T、HRLHLHPDF40G |
+| 3.0 | ✔ 指令は不要。INTLEVEL は利用者向けではなく値の記述もありません。ただし HRLHLHCLANU943 にはまだ `INTLEVEL(4)` があります | HRCDRHCDIR3T、HRLHLHPDF40G |
+| 4.0 以降 | ✔ 指令は不要 | HRLHLHCLANU943、HRLHLHPDF40Q |
+
+Net Express、Server Express と 3.0 から 10.0 では、ほかの項目と同じく、`layout` と `run` は先に `--rules` を求めます（[dialect-versions.md](../dialect-versions.md)）。
+
+- バイト数：符号付きは 19-21 桁が 9、22-23 桁が 10、24-26 桁が 11、27-28 桁が 12、29-31 桁が 13、32-33 桁が 14、34-35 桁が 15、36-38 桁が 16。符号なしは 19 桁が 8、20-21 桁が 9、22-24 桁が 10、25-26 桁が 11、27-28 桁が 12、29-31 桁が 13、32-33 桁が 14、34-36 桁が 15、37-38 桁が 16。`IBMCOMP` では `COMP` と `COMP-5` は 16 バイトですが、符号なしの 19 桁は 8 バイトです。
+- `COMP` と `COMP-X` は最上位バイトが先で、`COMP-5` はマシンのバイト順です。`COMP` は PICTURE で切られます。`COMP-5` と `COMP-X` はバイトに収まる値を保持し、9 の数は `ON SIZE ERROR` を決めます。
+- 拒否するもの：`COMP-X` の `DISPLAY`（桁数が少なくても同じ）、符号なし 16 バイトの 2 ** 127 以上の値の読み取り、`IBMCOMP` での 8 バイトを超える `SYNCHRONIZED`（UDT051）、`BY VALUE`、Pro*COBOL（10.2、4-5）と OpenESQL（BKDBDBDTYPS008）のホスト変数、`EXEC CICS` コマンドの数値で 8 バイトを超える値。
+- テスト：`micro_focus_binary_sizes`、`micro_focus_long_binaries_by_level_hrlhlhclanu943`、`micro_focus_long_binaries_hrlhlhclanu935_hrlhlhclanu943`（レイアウト）、`binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943`（実行と Java）、`binary-38-digits-mf`（コンパイル）、`binary_items_of_more_than_8_bytes_refused_by_open_esql_bkdbdbdtyps008`（OpenESQL）、`numbers_in_items_of_more_than_8_bytes_hrlhlhclanu943`（CICS）。
+
 ### Micro Focus のパラメーター化セクション
 
 Visual COBOL と Enterprise Developer 9.0 では、セクションがパラメーターと `RETURNING` 項目を持てます（GUID-5F718DAC、HRLHLHPDF601）。`PERFORM` が引数を与え（GUID-FF194F09 の書き方 4）、関数としても使えます（GUID-7241BE36）。10.0 と 11.0 には、これらのページも `PERFORM` の書き方 4 もありません。ページには MF の印があるので、ほかの方言の `FLAG` はパラメーター、引数、`RETURNING` を報告します。`check` は次を調べます：

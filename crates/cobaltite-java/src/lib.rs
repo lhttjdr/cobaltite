@@ -24,6 +24,7 @@ pub mod smap;
 mod data;
 mod encoded;
 mod files;
+mod filled;
 mod functions;
 mod hexadecimal;
 mod keyed;
@@ -680,6 +681,10 @@ struct Translator<'a> {
     hexadecimal_value: Option<String>,
     /// What is computed has ON SIZE ERROR, which matters for powers and sums there.
     is_checked: bool,
+    /// Intermediate results with too many digits are found by tests before: see [`Translator::size_tests`].
+    tests_sizes: bool,
+    /// What an `Expression::Value` stands for is computed with such an item: see [`Translator::has_filled`].
+    value_is_filled: bool,
     /// The item with the subscript ALL, and the code for the occurrence which is meant.
     occurrence: Option<(cobaltite_semantics::ItemId, String)>,
     /// The decimals which are needed of the next quotient, if it is the whole
@@ -775,6 +780,8 @@ impl<'a> Translator<'a> {
             value_is_exact: false,
             hexadecimal_value: None,
             is_checked: false,
+            tests_sizes: false,
+            value_is_filled: false,
             occurrence: None,
             catches_zero: false,
             quotient: None,

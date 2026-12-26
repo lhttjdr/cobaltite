@@ -153,6 +153,7 @@ rows = [["SMITH"]]
   - INTEGER "is a signed, 2-byte, 4-byte, or 8-byte binary number"（10.2，4-5），并且 "you can convert a CHAR value of 1234 to a 2-byte integer. But, you cannot convert a CHAR value of 65543 (number too large)"（4-31）。
   - Micro Focus 的 COMP-5 可以存放其存储空间容得下的最大数字；9 的个数只决定是否发生 size error（HRLHLHCLANU943、gor1gbCfj_mv7KpGDb7mTQ）。NOTRUNC 对 COMP 也是如此（HRCDRHCDIR73）。
 - 适用于 SELECT INTO、FETCH、表、组、指示变量、描述符、块和 CALL。
+- 超过 8 字节的二进制项（Micro Focus 中 19 位及以上、`X(9)` 或 `COMP-5 (16)`）作为宿主变量时被拒绝：INTEGER 为 2、4 或 8 字节（10.2，4-5；测试 `binary_items_of_more_than_8_bytes_refused_4_5`）。`EXEC SQL VAR` 指定为 `INTEGER` 或 `UNSIGNED` 的也被拒绝；指定为 `RAW` 时按原样传送其字节（测试 `binary_items_of_more_than_8_bytes_in_groups_and_with_var_4_5`）。
 - 超出字节的数字会被拒绝；此时 Oracle 给出 SQLSTATE 22003（4-31，8-24 的 Table 8-4），应答可以用 `sqlcode` 和 `sqlstate` 给出。
 - 没有符号的 2 字节和 4 字节数据项接受无符号整数的数字，每种编译器的规则下都一样："unsigned comp will be treated as a 2 or 4 byte unsigned integer"（Pro*COBOL 8.0.5 的 readme，w28.htm；10.1 和 11.1 的 readme 相同）。指南（包括 19c 和 26 的）在这里只允许有符号的数据项（Table 4-6，注 4），因此新的数据项请用 `S` 声明。40000 作为 40000 发送，而不是负数。小于 0 的数字被拒绝。readme 没有提到 8 字节，因此大于有符号 INTEGER 最大值（4-5）的数字在两个方向上都被拒绝，`EXEC SQL VAR ... IS UNSIGNED` 除外。
 - 算术、DISPLAY 和 SQL 完整地使用这些数据项中的数字，run 和 Java 相同，`USQ097` 为 `unguaranteed` 时也一样；COBOL 语句向 COMP 存放时仍按 PICTURE 截断。

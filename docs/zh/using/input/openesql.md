@@ -285,6 +285,7 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
   - `SQL_LONGVARCHAR`：`PIC X(max)` 或 `SQL TYPE LONG-VARCHAR(max)`；`SQL_NTEXT`：`PIC X(max)` 或 `PIC N(max)`。
   - `SQL_DECIMAL(p,s)` 和 `SQL_NUMERIC(p,s)`：`PIC S9(p-s)V9(s) COMP-3`。无符号压缩十进制被拒绝："OpenESQL doesn't support using unsigned packed decimal host variables"。
   - `SQL_SMALLINT`、`SQL_BIT` 和 `SQL_TINYINT`：`PIC S9(4) COMP-5`；`SQL_INTEGER`：`PIC S9(9) COMP-5`；`SQL_BIGINT`：`PIC S9(18) COMP-3`。Micro Focus 的规则下 COMP-5 接受其字节放得下的数字，`PIC S9(4)` 为 -32768 到 32767（HRLHLHCLANU943；T0647）。
+  - 超过 8 字节的二进制项（19 位及以上、`X(9)` 到 `X(16)`）作为宿主变量时被拒绝：最大的整数 `BIGINT` 为 8 字节，即 `PIC S9(18) COMP-5`、`PIC X(8) COMP-5` 或 `PIC X(8) COMP-X`（BKDBDBDTYPS008；T0660；测试 `binary_items_of_more_than_8_bytes_refused_by_open_esql_bkdbdbdtyps008`）。
   - `SQL_REAL`：`COMP-1`；`SQL_FLOAT` 和 `SQL_DOUBLE`：`COMP-2`。
   - `SQL_BINARY(n)`、`SQL_VARBINARY(n)` 和 `SQL_LONGVARBINARY`：`SQL TYPE BINARY(n)`、`VARBINARY(n)` 和 `LONG-VARBINARY(max)`。
   - `SQL_DATE` 和 `SQL_TYPE_DATE`：`PIC X(10)` 或 `SQL TYPE DATE`，yyyy-mm-dd。

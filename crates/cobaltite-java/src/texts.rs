@@ -5,7 +5,7 @@ use cobaltite_runtime::{figurative_bytes, Class, Decimal, Figurative, Floating, 
 
 use crate::areas::assigned;
 use crate::data::description_of;
-use crate::numbers::{field_type, floating_constant, is_scaled, power, shown, storage, Num, Type, PRIMARY, UNARY};
+use crate::numbers::{floating_constant, is_scaled, power, shown, storage, Num, Type, PRIMARY, UNARY};
 use crate::places::{floating_of, literal, number_of};
 use crate::rules::{by_rule, has_hexadecimal_floats};
 use crate::stored::Format;
@@ -445,7 +445,7 @@ impl Translator<'_> {
         }
         if let Some(n) = self.number_as_bytes(to) {
             let text = self.text(from, to.size)?;
-            let is_digits = matches!(n, Format::Fixed(n) if n.scale == 0 && !n.signed && matches!(n.repr, Repr::Zoned(_)));
+            let is_digits = matches!(n, Format::Fixed(n, _) if n.scale == 0 && !n.signed && matches!(n.repr, Repr::Zoned(_)));
             // A number which can have any characters gets them as they are, as from a group ("Group
             // moves", p. 405 of the Language Reference of 6.4), not their value.
             let is_tested = to.item.is_some_and(|i| self.fields.areas.tested.contains(&i));
@@ -743,7 +743,7 @@ impl Translator<'_> {
         if let Some(field) = self.shown_field(&stored, p)? {
             return Ok(field.replacen("showField", "displayField", 1));
         }
-        if field_type(&stored, p.size).is_none() {
+        if self.field_type_of(&stored, p).is_none() {
             return self.no(format!("the PICTURE of {}", p.name));
         }
         let path = self.path(p)?;
@@ -760,7 +760,7 @@ impl Translator<'_> {
     /// number is shown as it is.
     fn shown_scaled(&mut self, n: &Number, p: &Place) -> Result<String> {
         let stored = storage(*n);
-        if field_type(&stored, p.size).is_none() {
+        if self.field_type_of(&stored, p).is_none() {
             return self.no(format!("the PICTURE of {}", p.name));
         }
         let mut picture = crate::numbers::shown_scaled(n, p.size);
@@ -782,7 +782,7 @@ impl Translator<'_> {
         if let Some(field) = self.shown_field(n, p)? {
             return Ok(field.replacen("showField", "displayDigitsField", 1));
         }
-        if field_type(n, p.size).is_none() {
+        if self.field_type_of(n, p).is_none() {
             return self.no(format!("the PICTURE of {}", p.name));
         }
         let picture = match n.repr {
@@ -827,7 +827,7 @@ impl Translator<'_> {
                 Some(n) if is_scaled(&n) && style(&self.ir.rules) == Style::Readable => self.shown_scaled(&n, p),
                 Some(n) if matches!(n.repr, Repr::Integer { .. }) && self.with_decimals(p).is_some() => {
                     let described = self.with_decimals(p).expect("has them");
-                    if field_type(&described, p.size).is_none() {
+                    if self.field_type_of(&described, p).is_none() {
                         return self.no(format!("the PICTURE of {}", p.name));
                     }
                     if style(&self.ir.rules) != Style::Readable {
@@ -839,7 +839,7 @@ impl Translator<'_> {
                     self.shown_as_stored(&n, p)
                 }
                 Some(n) if self.shown_field(&n, p)?.is_some() => Ok(self.shown_field(&n, p)?.expect("is there")),
-                Some(n) if field_type(&n, p.size).is_some() => {
+                Some(n) if self.field_type_of(&n, p).is_some() => {
                     let mut picture = shown(&n, p.size);
                     if n.signed && n.repr == Repr::Zoned(SignPlace::Trailing) {
                         picture = picture.replace('S', "") + "+";

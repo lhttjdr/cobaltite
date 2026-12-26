@@ -348,6 +348,9 @@ pub trait Executes {
     fn count(&self, c: &Command<Self::Parts>, name: &str) -> Result<Option<i128>, Problem> {
         match option(c, name) {
             Some(Value::Number(e)) => match self.number(e)?.to_integer() {
+                // An item of more than 8 bytes, or of more than 18 digits, can hold more than a doubleword, the largest
+                // binary number of a command; as a length it would else be cut or taken as 0.
+                Some(n) if i64::try_from(n).is_err() => wrong(format!("{name} is {n}, which is more than the 8 bytes of a doubleword hold, the largest binary number of a command")),
                 Some(n) => Ok(Some(n)),
                 None => wrong(format!("{name} is not an integer")),
             },

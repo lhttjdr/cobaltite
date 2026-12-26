@@ -640,7 +640,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 偶数バイトで終わらない集団の後の項目：そのバイトは集団の中とも後とも考えられます。
   - 各出現の長さが奇数で、その中に `SYNCHRONIZED` 付きの項目がある表。
   - 奇数アドレスにある項目の再定義で、先頭に `SYNCHRONIZED` があるもの。
-- `UDT051`（台帳 T0596、MF）：`IBMCOMP` のもとで、語が 16 バイト（n が 9 ～ 16）の `BINARY (n)` などの項目を `SYNCHRONIZED` がどの境界に置くか。ページが挙げる境界は 2、4、8 バイトです（HRLHLHCLANU935、HRLHLHCLANU937、HRCDRHCDIR83）。値が記録されていないので、どのレベルでも何も実行せずに拒否します。
+- `UDT051`（台帳 T0596、MF）：`IBMCOMP` のもとで、語が 16 バイト（n が 9 ～ 16）の `BINARY (n)` などの項目、19 桁以上の `COMP` と `COMP-5`、`X(9)` から `X(16)` の `COMP-5` を `SYNCHRONIZED` がどの境界に置くか。ページが挙げる境界は 2、4、8 バイトです（HRLHLHCLANU935、HRLHLHCLANU937、HRCDRHCDIR83）。値が記録されていないので、どのレベルでも何も実行せずに拒否します。
 - `UNC020`（台帳 T0431、MF）：DBCS 定数（`DBCS` のもとの `G"..."`、`N"..."`）または NCHAR 定数（`NCHAR` のもとの `N"..."`、およびレベル 15 までの DBCS 文字だけの引用符付き定数）に対して `FUNCTION LENGTH` が返す値。どのレベルでも `LENGTH` の Returned Values が挙げるのは "alphanumeric literal" と "national literal" だけなので（HRLHLHPDF70O、lhpdf70o.htm）、これを決めるページはありません（[証拠](evidence/README.md#length-nchar-t0443)）。
   - 既定では拒否します。`unguaranteed` は同じ字類の項目と同じく文字数を数え、警告を出します。`measured` は MF に実測できる情報源がないので拒否します。テスト `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ の開発者向けキュー・マネージャーは認められた測定元ですが、まだ何も測っていないので、`measured` でも拒否します。

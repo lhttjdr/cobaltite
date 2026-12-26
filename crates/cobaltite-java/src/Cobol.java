@@ -1435,7 +1435,9 @@ final class Cobol {
     static String displayBinary(BigDecimal value, String picture) {
         String plain = withoutSign(picture);
         BigInteger number = unscaled(value, plain);
-        String digits = digits(number, plain);
+        // A number with more digits than its PICTURE is shown with all of them.
+        String all = number.abs().toString();
+        String digits = all.length() > expand(plain).replace("V", "").length() ? all : digits(number, plain);
         int last = digits.length() - 1;
         return number.signum() >= 0 ? digits : digits.substring(0, last) + letter(digits.charAt(last), true);
     }
@@ -2202,6 +2204,39 @@ final class Cobol {
             throw new ArithmeticException("there is no room for " + value);
         }
         return value;
+    }
+
+    static BigDecimal counted(BigDecimal value, BigDecimal max) {
+        return counted(value, max.negate(), max);
+    }
+
+    /** The same for COMP-5, which has room for one more negative number than for positive ones. */
+    static int counted(int value, long min, long max) {
+        return (int) counted((long) value, min, max);
+    }
+
+    static long counted(long value, long min, long max) {
+        if (value < min || value > max) {
+            throw new ArithmeticException("there is no room for " + value);
+        }
+        return value;
+    }
+
+    static BigDecimal counted(BigDecimal value, BigDecimal min, BigDecimal max) {
+        if (value.compareTo(min) < 0 || value.compareTo(max) > 0) {
+            throw new ArithmeticException("there is no room for " + value.toPlainString());
+        }
+        return value;
+    }
+
+    /** A position or a number of a paragraph, or 0, which is none, for a number which is no {@code int}. */
+    static int intOrZero(long value) {
+        return value == (int) value ? (int) value : 0;
+    }
+
+    static int intOrZero(BigDecimal value) {
+        boolean isOne = value.signum() == 0 || value.stripTrailingZeros().scale() <= 0 && value.abs().compareTo(BigDecimal.valueOf(Integer.MAX_VALUE)) <= 0;
+        return isOne ? value.intValue() : 0;
     }
 
     /** What is left of a division which is rounded down, so that it has the sign of the divisor. */
@@ -2986,6 +3021,11 @@ final class Cobol {
         }
         if (picture.startsWith("S") && number.testBit(8 * size - 1)) {
             number = number.subtract(BigInteger.ONE.shiftLeft(8 * size));
+        }
+        if (number.bitLength() > 127) {
+            // Fault::HighestBit of cobaltite-runtime.
+            throw new IllegalStateException("not supported: the number in a binary item of 16 bytes without a sign whose highest bit is set. "
+                    + "It is 2 ** 127 or more, with 39 digits, while a PICTURE has at most 38 for Micro Focus (HRLHLHPDF40Q) and 30 for RM/COBOL");
         }
         return new BigDecimal(number, decimals(picture));
     }

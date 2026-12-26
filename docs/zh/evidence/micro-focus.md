@@ -1327,3 +1327,30 @@ sjz1742952238557 列出约 45 项需要 DIALECT"RM" 的行为。除上述以外�
 - 测试：`dialect_mf_leaves_what_its_list_does_not_name_hrcdrhcdirb7`、`dialect_mf_and_ans85_set_their_whole_lists_hrcdrhcdirb7_hrcdrhcdirb0`、`communication_of_micro_focus`、`flags_of_micro_focus_by_the_standard_of_1985`、`copybooks_from_the_current_folder_of_the_compiler`、`micro_focus_library_includes`、`micro_focus_has_these_directives_only_by_a_directive`、`micro_focus_has_the_window_syntax_with_window1`、`micro_focus_versions_of_reserved_words`、`basis_with_another_preprocessor_usr008`。
 
 检索记录见 [README.md](README.md#mf-dialect-mf-leaves-t0629)。
+
+<a id="mf-long-binaries"></a>
+
+## Micro Focus：19 到 38 位的二进制项（T0660，2026-12-26）
+
+COBOL 和 Visual COBOL 2.3 及其更新不需要指令就有最多 38 位的 `COMP`、`COMP-5` 和 `COMP-X`，之后的所有版本也是如此。到 2.2 Update 1 为止需要 `INTLEVEL"4"`。
+
+- HRLHLHCLANU935，2.1 到 11.0 相同（Server Express 4.0 SP2 和 5.1 的 lhclan，Net Express 3.0 和 Server Express 2.0 的 lrclan）：字节存储模式下最多 38 位的字节数；字存储模式下超过 18 位（无符号为 19 位）占 16 字节。
+  - 无符号 14 字节的一行印作 “23-33”。因为 29-31 位占 13 字节、34-36 位占 15 字节，这里读作 32-33。
+- 2.1 到 3.0 的 HRLHLHCLANU943，以及 Net Express 3.0 到 5.1 和 Server Express 2.0 到 5.1 的 lhclan 和 lrclan：最多 18 位，"either up to eighteen "9"s or up to eight "x"s"；使用 INTLEVEL(4) 时为 38 位，"either thirty-eight "9"s or sixteen "x"s"。从 4.0 起该页面无条件写 38 位。
+  - 2.3 Update 1 和 2 没有这一页（amc.rocketsoftware.co.jp 返回 404）；前后的 2.3 和 3.0 的页面内容相同。
+  - Object COBOL 4.1（级别 10）的 lrclan 没有这句话。
+- HRCDRHCDIR3T（INTLEVEL）：
+
+| 版本 | 内容 |
+| --- | --- |
+| Server Express 1.0 到 2.2 SP1（cyadir） | 默认 2；可为 4，从 2.0 起也可为 5（由 P64 设定）；"$SET: No" |
+| Server Express 4.0 SP2、5.0 和 5.1（cyadir，日文） | 默认 2；可为 4 或 5（由 P64 设定）；不能用于 `$SET`；新语法需要 `INTLEVEL"4"` “以上”；`ARITHMETIC"TRUNC20"` 需要 2，因此不能使用超过 18 位的数据项 |
+| 2.1、2.2、2.2 Update 1 | 默认 2；4 支持位数多的数，即超过 PIC 9(18)；5（由 P64 设定）和 6 保留；不能用于 `$SET` |
+| 2.2 Update 2、2.3、2.3 Update 1 和 2 | 默认 7；只能设为 7，其他值被忽略 |
+| 3.0 及以后 | 不供用户使用；没有列出值 |
+
+- HRLHLHPDF40G：2.1 到 11.0 中 Micro Focus 为 38 位；到 3.0 为止由 INTLEVEL 决定最大位数。
+- HRLHLHPDF40Q，`COMP-5` 和 `COMP-X` 的 X(n)：
+  - 2.1 到 3.0：1 到 8 字节，相当于 2、4、7、9、12、14、16 和 18 位。这与同一套书中 HRLHLHCLANU943 的 16 个 x 不一致；这里依据写明条件的那一页。
+  - 从 4.0 起：1 到 16 字节，却列出 17 个位数，"... 16, 18, 19, 21, 24, 26, 28, 31, 33, 36 or 38"。按 HRLHLHCLANU935，18 和 19 位都占 8 字节，所以 9 字节为 21 位。
+- 没有说明、因而拒绝的：`IBMCOMP` 下超过 8 字节的 `SYNCHRONIZED` 的边界（[UDT051](README.md)）。

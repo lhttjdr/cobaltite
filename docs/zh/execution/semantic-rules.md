@@ -375,6 +375,11 @@ Fujitsu 和 Hitachi 没有这样的规则。
   - `"wraps"` 只是字节以内存放的情况：算术语句的结果超出字节时值未定义，见下面的 `size-error-bytes`。
   - 依据：HRLHLHCLANU943（限制 COMP-5 和 COMP-X 的是存储而不是 9 的个数，TRUNC 不适用）；HRLHLHPDF40R（VALUE 在“the range of values indicated by the PICTURE clause or the USAGE clause”之内）；Server Express 4.0 SP2 的示例 `pic 99 comp-x value 255` 和 `pic 9(2) comp-x value 126`（`uisckb.htm`、`uiadis.htm`）。检索记录见 [evidence.md](../evidence/micro-focus.md#mf-comp5-value-storage)。
   - 测试 `mf_comp5_value_above_picture_fits_storage_hrlhlhclanu943`、`mf_comp5_value_decimal_above_picture_hrlhlhclanu943`、`mf_comp5_signed_value_beyond_storage_refused_hrlhlhclanu943`、`mf_compx_value_above_picture_uisckb`、`mf_comp_value_above_picture_still_refused_hrlhlhpdf40r`（解释器，`micro_focus.rs`）。
+- 16 字节、无符号且最高位为 1 的二进制项，其值不小于 2 ** 127。这个数可以存入，但读取时会被拒绝（有 `ON SIZE ERROR` 时也是如此），因为容纳不下它的 39 位数字。它绝不会是负数（T0655）。
+  - Micro Focus 可通过 `BINARY (16)` 和 `COMP-5 (16)` 得到这样的项：字节数为 1 到 16，最多 38 位数字（HRLHLHPDF40Q）；37 或 38 位数字或 `X(16)` 的 `COMP-5` 和 `COMP-X` 也会得到（HRLHLHCLANU935，T0660）。这样的项能容纳 "the largest binary number for which the allocated storage has space"（HRLHLHCLANU943）。
+  - RM/COBOL 对 19 到 30 位数字使用 16 字节；"the value is always interpreted as a positive number"（User's Guide 12，第 466-467 页）。
+  - GnuCOBOL 只有 37 或 38 位数字的 `COMP-X` 是 16 字节，这里不执行；cobc 3.2 在那里因缓冲区溢出而终止。IBM 最多 18 位数字，占 8 字节。
+  - 测试 `sixteen_bytes_without_a_sign_hrlhlhpdf40q`（运行时和解释器）、`sixteen_bytes_without_a_sign`（RM/COBOL）、`more_than_eight_bytes_hrlhlhpdf40q`（Java）、`binary-sixteen-bytes-mf`（编译）。
 - `comp-5-moves = "as-others"`：`MOVE` 到 `COMP-5` 项时，与其他语句一样存放数。
   - `TRUNC"ACU"` 使它成为 `"picture"`：数按十进制截断到图形的位数，见[兼容性](../dialects/compatibility/options.md#源程序中的选项)。
   - 其他方言也是 `"as-others"`。
@@ -408,7 +413,7 @@ Fujitsu 和 Hitachi 没有这样的规则。
   - 二进制数如果可以带符号，前面就有符号，`+` 也是如此；而 USAGE `DISPLAY` 的数字符号在末尾：`12345-`。
   - `COMP` 有其 PICTURE 的位数，`COMP-5` 多一位：`PIC S9(9)` 中的 512 为 `+000000512` 或 `+0000000512`。
   - `COMP-1` 和 `COMP-2` 带有指数：` .15000000E 01`。
-  - `PIC X(n) COMP-5` 的位数是 USAGE 子句使其等同的整数项的位数，1 到 8 字节分别为 "2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions"（Net Express 3.0 到 4.0 的 lrpdf4、HRLHLHPDF40Q），所以 `PIC X(4) COMP-5` 与 `PIC 9(9) COMP-5` 一样显示 10 位。这些位数只用于 `DISPLAY`：该数据项能容纳其字节所能容纳的全部值，因为 PIC X COMP-X 的数据项会得到状态 254 和 255（Server Express 2.0 的 pracon）。
+  - `PIC X(n) COMP-5` 的位数是 USAGE 子句使其等同的整数项的位数，1 到 8 字节分别为 "2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions"（Net Express 3.0 到 4.0 的 lrpdf4、HRLHLHPDF40Q），所以 `PIC X(4) COMP-5` 与 `PIC 9(9) COMP-5` 一样显示 10 位。这些位数只用于 `DISPLAY`：该数据项能容纳其字节所能容纳的全部值，因为 PIC X COMP-X 的数据项会得到状态 254 和 255（Server Express 2.0 的 pracon）。9 到 16 字节的位数为 21、24、26、28、31、33、36 和 38（4.0 起的 HRLHLHPDF40Q）。
 
 手册只说明了最后一项，以及符号是单独的。其余是在厂商的论坛中看到的，[MF-run](../../../crates/cobaltite-rules/rules/MF-run.toml) 注明了出处。带符号的 `COMP-3` 以及 `COMP-X` 显示什么，仍然未知。对这些数据项或对 `-1.5` 这样的字面量执行 `DISPLAY` 的程序会被拒绝（报错）。要也执行它们，请说明要显示什么：
 

@@ -2175,7 +2175,7 @@ impl<'a> Lowerer<'a> {
         // PIC X(2) COMP-X is a number with 2 bytes, which holds all they hold; DISPLAY shows 4 digits (Number::digits_shown).
         if let (Repr::Wrapped { .. }, Category::Alphanumeric) = (repr, picture.category) {
             return match picture.positions {
-                n @ 1..=8 => Ok(Kind::Number(Number { repr, digits: Number::digits_of_bytes(n as usize), scale: 0, signed: false, signs: Signs::Ascii })),
+                n @ 1..=16 => Ok(Kind::Number(Number { repr, digits: Number::digits_held(n as usize), scale: 0, signed: false, signs: Signs::Ascii })),
                 n => no(format!("is a binary number of {n} bytes")),
             };
         }

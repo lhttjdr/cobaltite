@@ -375,6 +375,11 @@ Fujitsu と Hitachi にはそのような規則はありません。
   - `"wraps"` はバイトの中に格納される場合だけです：算術文の結果がバイトを超えると値は未定義です。下の `size-error-bytes` を参照。
   - 根拠：HRLHLHCLANU943（COMP-5 と COMP-X を制限するのは 9 の数ではなく記憶域で、TRUNC は効かない）、HRLHLHPDF40R（VALUE は "the range of values indicated by the PICTURE clause or the USAGE clause" の中）、Server Express 4.0 SP2 の例 `pic 99 comp-x value 255` と `pic 9(2) comp-x value 126`（`uisckb.htm`、`uiadis.htm`）。調査記録は [evidence.md](../evidence/micro-focus.md#mf-comp5-value-storage)。
   - テスト `mf_comp5_value_above_picture_fits_storage_hrlhlhclanu943`、`mf_comp5_value_decimal_above_picture_hrlhlhclanu943`、`mf_comp5_signed_value_beyond_storage_refused_hrlhlhclanu943`、`mf_compx_value_above_picture_uisckb`、`mf_comp_value_above_picture_still_refused_hrlhlhpdf40r`（インタープリター、`micro_focus.rs`）。
+- 符号なしの 16 バイトの 2 進項目で最上位ビットが 1 のものは、2 ** 127 以上の数を持ちます。この数は格納できますが、39 桁を収める余地がないため、読み取り時に拒否します（`ON SIZE ERROR` があっても同じです）。負の数になることはありません（T0655）。
+  - Micro Focus では `BINARY (16)` と `COMP-5 (16)` で生じます。バイト数は 1 から 16、桁数は最大 38 です（HRLHLHPDF40Q）。37 桁か 38 桁、または `X(16)` の `COMP-5` と `COMP-X` でも生じます（HRLHLHCLANU935、T0660）。このような項目は "the largest binary number for which the allocated storage has space" まで保持します（HRLHLHCLANU943）。
+  - RM/COBOL は 19 から 30 桁に 16 バイトを使います。"the value is always interpreted as a positive number"（User's Guide 12、466-467 ページ）。
+  - GnuCOBOL で 16 バイトになるのは 37 桁か 38 桁の `COMP-X` だけで、これは実行しません。cobc 3.2 はそこでバッファオーバーフローにより終了します。IBM は最大 18 桁で、8 バイトです。
+  - テスト `sixteen_bytes_without_a_sign_hrlhlhpdf40q`（ランタイムとインタープリター）、`sixteen_bytes_without_a_sign`（RM/COBOL）、`more_than_eight_bytes_hrlhlhpdf40q`（Java）、`binary-sixteen-bytes-mf`（コンパイル）。
 - `comp-5-moves = "as-others"`：`COMP-5` 項目への `MOVE` は、他の文と同じように数を格納します。
   - `TRUNC"ACU"` はこれを `"picture"` にします：数は 10 進でピクチャの桁数に切り捨てられます。[互換性](../dialects/compatibility/options.md#ソース中のオプション)を参照。
   - 他の方言も `"as-others"` です。
@@ -408,7 +413,7 @@ Fujitsu と Hitachi にはそのような規則はありません。
   - 2 進数は、符号を持ちうる場合は前に符号を持ち、`+` も表示します。USAGE `DISPLAY` のものは末尾に持ちます：`12345-`。
   - `COMP` はその PICTURE の桁数を、`COMP-5` はそれより 1 つ多い桁数を持ちます：`PIC S9(9)` の 512 は `+000000512` または `+0000000512` です。
   - `COMP-1` と `COMP-2` は指数を持ちます：` .15000000E 01`。
-  - `PIC X(n) COMP-5` は、USAGE 句がそれと同じとする整数項目の桁数を持ち、1 から 8 バイトでそれぞれ "2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions" です（Net Express 3.0 から 4.0 の lrpdf4、HRLHLHPDF40Q）。したがって `PIC X(4) COMP-5` は `PIC 9(9) COMP-5` と同じく 10 桁を表示します。この桁数は `DISPLAY` にだけ使います：PIC X COMP-X の項目は状態 254 と 255 を受け取るので（Server Express 2.0 の pracon）、項目はそのバイトが保持できるすべての値を保持します。
+  - `PIC X(n) COMP-5` は、USAGE 句がそれと同じとする整数項目の桁数を持ち、1 から 8 バイトでそれぞれ "2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions" です（Net Express 3.0 から 4.0 の lrpdf4、HRLHLHPDF40Q）。したがって `PIC X(4) COMP-5` は `PIC 9(9) COMP-5` と同じく 10 桁を表示します。この桁数は `DISPLAY` にだけ使います：PIC X COMP-X の項目は状態 254 と 255 を受け取るので（Server Express 2.0 の pracon）、項目はそのバイトが保持できるすべての値を保持します。9 から 16 バイトは 21、24、26、28、31、33、36、38 桁です（4.0 からの HRLHLHPDF40Q）。
 
 マニュアルが述べているのは最後のものと、符号が独立していることだけです。残りはベンダーのフォーラムで見られたもので、[MF-run](../../../crates/cobaltite-rules/rules/MF-run.toml) にその場所があります。符号付きの `COMP-3` と `COMP-X` について何が表示されるかはまだわかっていません。これらや、`-1.5` のような定数の `DISPLAY` を持つプログラムは拒否されます。それらも実行するには、何を表示するかを指定します：
 

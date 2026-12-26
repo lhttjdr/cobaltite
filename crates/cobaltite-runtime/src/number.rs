@@ -123,6 +123,12 @@ pub enum Repr {
     Wrapped { is_little: bool },
 }
 
+/// The number which goes into a field. Only one for 16 bytes in binary can have more than an `i128` has: then the number
+/// with the same last 128 bits.
+fn lowest_bits(value: BigInt) -> i128 {
+    value.to_i128().unwrap_or_else(|| (value & BigInt::from(u128::MAX)).to_u128().expect("128 bits") as i128)
+}
+
 /// The description of a numeric item.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Number {
@@ -260,12 +266,20 @@ impl Number {
         matches!(self.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { is_little: false } | Repr::Integer { is_little: false } | Repr::Wrapped { is_little: false })
     }
 
-    /// [MF] The digits of COMP-5 or COMP-X with a picture of an alphanumeric item of 1 to 8 bytes:
+    /// [MF] The digits of COMP-5 or COMP-X with a picture of an alphanumeric item of 1 to 16 bytes:
     /// "this is equivalent to specifying an integer item with 2, 4, 7, 9, 12, 14, 16 or 18
     /// decimal digit positions respectively" (the USAGE clause, lrpdf4 of Net Express 3.0 to
-    /// 4.0, lhpdf40q of 5.0, HRLHLHPDF40Q of Enterprise Developer).
+    /// 4.0, lhpdf40q of 5.0, HRLHLHPDF40Q of Enterprise Developer 2.1 to 3.0). From 4.0 on the page goes on
+    /// with "... 18, 19, 21, 24, 26, 28, 31, 33, 36 or 38", 17 numbers for 16 sizes: 18 and 19 both have 8 bytes
+    /// (HRLHLHCLANU935), of which the 18 of the older pages is taken, and 21 have 9.
     pub fn digits_of_alphanumeric(size: usize) -> Option<u32> {
-        [2, 4, 7, 9, 12, 14, 16, 18].get(size.checked_sub(1)?).copied()
+        [2, 4, 7, 9, 12, 14, 16, 18, 21, 24, 26, 28, 31, 33, 36, 38].get(size.checked_sub(1)?).copied()
+    }
+
+    /// [MF] The digits of COMP-5 or COMP-X with a picture of an alphanumeric item, for what is stored in it: those of
+    /// all that its bytes hold, but no more than 38, the most a number has (HRLHLHPDF40Q, HRLHLHCLANU943).
+    pub fn digits_held(size: usize) -> u32 {
+        Number::digits_of_bytes(size).min(38)
     }
 
     /// The digits of the picture as `DISPLAY` counts them, for a number of so many bytes. Such an
@@ -276,7 +290,7 @@ impl Number {
     /// as these are the fewest which hold its digits.
     pub fn digits_shown(&self, size: usize) -> u32 {
         match self.repr {
-            Repr::Wrapped { .. } if self.scale == 0 && self.digits == Number::digits_of_bytes(size) => {
+            Repr::Wrapped { .. } if self.scale == 0 && self.digits == Number::digits_held(size) => {
                 Number::digits_of_alphanumeric(size).unwrap_or(self.digits)
             }
             _ => self.digits,
@@ -290,8 +304,21 @@ impl Number {
 
     pub fn form(&self) -> Form {
         // Only how many are shown is another matter for these.
-        let repr = if self.repr == Repr::WholeBinary { Repr::Native { is_little: false } } else { self.repr };
-        let digits = Number { repr, ..*self }.all_digits(if self.digits <= 4 { 2 } else if self.digits <= 9 { 4 } else { 8 });
+        let repr = match self.repr {
+            // More than 18 digits have 9 to 16 bytes, which `all_digits` counts so.
+            Repr::WholeBinary | Repr::Native { .. } if self.digits > 18 => Repr::Wrapped { is_little: false },
+            Repr::WholeBinary => Repr::Native { is_little: false },
+            repr => repr,
+        };
+        let size = match self.digits {
+            0..=4 => 2,
+            5..=9 => 4,
+            10..=18 => 8,
+            // 9(19) of Micro Focus, and X(8), whose digits are those of its bytes.
+            19 | 20 if !self.signed => 8,
+            _ => 16,
+        };
+        let digits = Number { repr, ..*self }.all_digits(size).min(38);
         Form { integer: (digits as i32 - self.scale).max(0) as u32, decimals: self.scale.max(0) as u32 }
     }
 
@@ -407,7 +434,12 @@ impl Number {
                 if self.signed {
                     i128::from_le_bytes(all) << top >> top
                 } else {
-                    i128::from_le_bytes(all)
+                    // Of 16 bytes the highest bit is no sign (RM/COBOL User's Guide 12, p. 466), and there is no room for it.
+                    let value = i128::from_le_bytes(all);
+                    if value < 0 {
+                        return Err(Fault::HighestBit);
+                    }
+                    value
                 }
             }
         };
@@ -731,7 +763,7 @@ impl Number {
                 return false;
             }
             let value = value % (BigInt::from(1) << bits);
-            self.write(bytes, value.to_i128().expect("a number which fits its field"));
+            self.write(bytes, lowest_bits(value));
             return true;
         }
         let value = if self.signed { value } else { value.abs() };
@@ -760,7 +792,7 @@ impl Number {
                 value % range
             }
         };
-        self.write(bytes, value.to_i128().expect("a number which fits its field"));
+        self.write(bytes, lowest_bits(value));
         true
     }
 
@@ -942,6 +974,71 @@ mod tests {
             assert_eq!(stored(n(repr), 2, "-12.34"), bytes, "{repr:?}");
             assert_eq!(n(repr).get(&bytes).unwrap().value, -123, "{repr:?}");
         }
+    }
+
+    /// BINARY (16) and COMP-5 (16) (HRLHLHPDF40Q): COMP-5 holds "the largest binary number for which the allocated storage
+    /// has space" (HRLHLHCLANU943), and a binary item without a sign is "always interpreted as a positive number" (RM/COBOL
+    /// User's Guide 12, p. 466). One with the highest bit set is stored, but not read as a negative number.
+    #[test]
+    fn sixteen_bytes_without_a_sign_hrlhlhpdf40q() {
+        let n = |repr, signed| Number { repr, digits: 4, scale: 0, signed, signs: Signs::Ascii };
+        let mut largest = [0xFF; 16];
+        largest[0] = 0x7F;
+        let mut top = [0; 16];
+        top[0] = 0x80;
+        for repr in [Repr::Binary, Repr::WholeBinary, Repr::Native { is_little: false }, Repr::Wrapped { is_little: false }] {
+            assert_eq!(n(repr, false).get(&largest).unwrap().value, i128::MAX, "{repr:?}");
+            for bytes in [top, [0xFF; 16]] {
+                assert_eq!(n(repr, false).get(&bytes).unwrap_err(), Fault::HighestBit, "{repr:?}");
+            }
+            assert_eq!(n(repr, true).get(&[0xFF; 16]).unwrap().value, -1, "{repr:?}");
+            assert_eq!(n(repr, true).get(&top).unwrap().value, i128::MIN, "{repr:?}");
+            assert_eq!(n(repr, false).get(&[0xFF; 15]).unwrap().value, (1 << 120) - 1, "{repr:?}");
+        }
+        let two = |power: u32, more: i32| crate::Exact::new((BigInt::from(1) << power) + more, 0);
+        let put = |repr, signed, number: crate::Exact| {
+            let mut bytes = [0; 16];
+            n(repr, signed).put(&mut bytes, number, false, false);
+            bytes
+        };
+        let mut two_more = top;
+        two_more[15] = 2;
+        for repr in [Repr::WholeBinary, Repr::Wrapped { is_little: false }] {
+            assert_eq!(put(repr, false, two(127, 2)), two_more, "{repr:?}");
+            assert_eq!(put(repr, false, two(128, 2))[..15], [0; 15], "{repr:?}");
+            // Beyond the bytes of one with a sign: the last bits.
+            assert_eq!(put(repr, true, two(127, 2)), two_more, "{repr:?}");
+        }
+        assert_eq!(put(Repr::Wrapped { is_little: false }, false, Decimal::new(-1, 0).into()), [0xFF; 16]);
+        two_more.reverse();
+        assert_eq!(put(Repr::Wrapped { is_little: true }, false, two(127, 2)), two_more);
+        assert_eq!(n(Repr::Wrapped { is_little: true }, false).get(&two_more).unwrap_err(), Fault::HighestBit);
+    }
+
+    /// The digits of X(1) to X(16) of COMP-5 and COMP-X: those which DISPLAY counts (HRLHLHPDF40Q of 2.1 and of 4.0 on), and
+    /// those which are stored, at most 38. What such a number and one of 19 to 38 digits can have in an intermediate result.
+    #[test]
+    fn digits_of_characters_hrlhlhpdf40q() {
+        let x = |size: usize| Number { repr: Repr::Wrapped { is_little: false }, digits: Number::digits_held(size), scale: 0, signed: false, signs: Signs::Ascii };
+        let shown: Vec<u32> = (1..=16).map(|n| x(n).digits_shown(n)).collect();
+        assert_eq!(shown, [2, 4, 7, 9, 12, 14, 16, 18, 21, 24, 26, 28, 31, 33, 36, 38]);
+        assert_eq!((Number::digits_of_alphanumeric(0), Number::digits_of_alphanumeric(17)), (None, None));
+        assert_eq!([1, 8, 9, 15, 16].map(|n| x(n).digits), [3, 20, 22, 37, 38]);
+        assert_eq!([8, 9, 16].map(|n| x(n).form().integer), [20, 38, 38]);
+        // The digits of a PICTURE stay those of the PICTURE.
+        for (digits, size) in [(19, 8), (21, 9), (38, 16)] {
+            let n = Number { digits, ..x(1) };
+            assert_eq!(n.digits_shown(size), digits);
+        }
+        for repr in [Repr::WholeBinary, Repr::Native { is_little: true }, Repr::Wrapped { is_little: true }] {
+            assert_eq!(Number { repr, digits: 21, signed: true, ..x(1) }.form().integer, 38, "{repr:?}");
+        }
+        assert_eq!(Number { repr: Repr::Binary, digits: 21, ..x(1) }.form().integer, 21);
+        // No value of 38 digits or fewer is a size error, one of 39 is.
+        let mut bytes = [0; 16];
+        let most = Decimal::parse(&"9".repeat(38)).unwrap();
+        assert!(x(16).put(&mut bytes, most, false, true) && x(16).get(&bytes).unwrap().compare(most).is_eq());
+        assert!(!x(16).put(&mut bytes, Decimal::new(10i128.pow(38), 0), false, true));
     }
 
     #[test]

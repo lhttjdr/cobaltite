@@ -168,6 +168,9 @@ impl Translator<'_> {
         let mut n = self.number(e)?;
         if n.kind != Type::Int {
             n.code = match n.kind {
+                // One which is no `int` is no occurrence and no position either: its last bits could be one.
+                Type::Long if self.has_filled(e) => format!("Math.toIntExact({})", n.code),
+                Type::Big if self.has_filled(e) => format!("{}.intValueExact()", n.primary()),
                 Type::Long => format!("(int) {}", n.at(UNARY)),
                 // Others than integers end the program.
                 _ if n.scale > 0 => format!("{}.intValueExact()", n.primary()),

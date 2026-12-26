@@ -666,6 +666,64 @@ fn arithmetic_not_in_set(rules: &Rules) -> bool {
 /// [MF] Why a given ARITHMETIC in the source is refused where [`arithmetic_not_in_set`].
 const ARITHMETIC_NOT_IN_SET: &str = "in the source, as its page of 2.2 and 2.2 Update 1 does not let it be in $SET (HRCDRHCDIR1A of Enterprise Developer 2.2 and 2.2 Update 1: \"$SET: 不可\")";
 
+/// [MF] Whether INTLEVEL tells how many digits there are: "2", the default, at most 18, and "4" up to 38, "PIC beyond
+/// 9(18)" (HRCDRHCDIR3T of Enterprise Developer 2.1 to 2.2 Update 1; HRLHLHCLANU943, lrclan and lhclan of Net Express and
+/// Server Express). "5", which P64 sets, and "6" have them too: the new syntax needs "INTLEVEL"4" or above", and with any
+/// value but "2" there are items of more than 18 digits (INTLEVEL and ARITHMETIC in cyadir of Server Express 4.0 SP2 to 5.1).
+/// From 2.2 Update 2 on only "7" can be set, and any other value is ignored (HRCDRHCDIR3T of 2.2 Update 2 to 2.3 Update 2). Object COBOL 4.1, level 10, has no such sentence.
+fn intlevel_counts(rules: &Rules) -> bool {
+    matches!(level_of_micro_focus(rules), Some(11..=17))
+}
+
+/// [MF] Whether this INTLEVEL gives items of more than 18 digits where [`intlevel_counts`].
+fn is_long_intlevel(value: Option<&str>) -> bool {
+    value.and_then(|n| n.parse::<u32>().ok()).is_some_and(|n| n >= 4)
+}
+
+/// [MF] The pages where INTLEVEL may not be in $SET, at each level where [`intlevel_counts`]: "$SET: No" (cyadir of Server
+/// Express 1.0 to 2.2 SP1) and "$SET: 不可" (cyadir of 4.0 SP2 to 5.1; HRCDRHCDIR3T of Enterprise Developer 2.1 to 2.2 Update
+/// 1). They do not tell what the compiler does with one: a value which gives more digits is refused, any other is taken with
+/// a warning.
+const INTLEVEL_NOT_IN_SET: &str = "its page does not let it be in $SET (HRCDRHCDIR3T of Enterprise Developer 2.1 to 2.2 Update 1, cyadir of Server Express 1.0 to 5.1)";
+
+/// [MF] The sizes of COMP and COMP-5 (HRLHLHCLANU935). `by_words`: in the word-storage mode of IBMCOMP, else in the
+/// byte-storage mode. `is_long`: with up to 38 digits, else with up to 18.
+fn binary_sizes(by_words: bool, is_long: bool) -> [(&'static str, &'static str); 4] {
+    let (signed, unsigned) = match (by_words, is_long) {
+        (true, true) => ("{ 4 = 2, 9 = 4, 18 = 8, 38 = 16 }", "{ 4 = 2, 9 = 4, 19 = 8, 38 = 16 }"),
+        (true, false) => ("{ 4 = 2, 9 = 4, 18 = 8 }", "{ 4 = 2, 9 = 4, 18 = 8 }"),
+        (false, true) => (
+            "{ 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8, 21 = 9, 23 = 10, 26 = 11, 28 = 12, 31 = 13, 33 = 14, 35 = 15, 38 = 16 }",
+            "{ 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 19 = 8, 21 = 9, 24 = 10, 26 = 11, 28 = 12, 31 = 13, 33 = 14, 36 = 15, 38 = 16 }",
+        ),
+        (false, false) => (
+            "{ 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8 }",
+            "{ 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }",
+        ),
+    };
+    [("storage.binary.signed", signed), ("storage.binary.unsigned", unsigned), ("storage.comp-5.signed", signed), ("storage.comp-5.unsigned", unsigned)]
+}
+
+/// [MF] Whether COMP-X, and so COMP and COMP-5, have more than 18 digits by these rules: IBMCOMP and NOIBMCOMP leave it so.
+fn has_long_binaries(rules: &Rules) -> bool {
+    rules.storage.comp_x_digits.as_ref().is_some_and(|s| s.get(19).is_some())
+}
+
+/// [MF] What INTLEVEL"4" or above (`is_long`) and "2" set where [`intlevel_counts`]: the sizes of COMP, COMP-5 and COMP-X, X(n)
+/// too (HRLHLHCLANU943, HRLHLHCLANU935). IBMCOMP, which COMP-X does not follow, stays in effect.
+fn intlevel(given: &Rules, is_long: bool) -> Vec<(&'static str, &'static str)> {
+    let by_words = given.storage.given_binary_bytes == Some(crate::GivenBytes::NextWord);
+    let (digits, characters) = match is_long {
+        true => (
+            "{ 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 19 = 8, 21 = 9, 24 = 10, 26 = 11, 28 = 12, 31 = 13, 33 = 14, 36 = 15, 38 = 16 }",
+            "{ 1 = 1, 2 = 2, 3 = 3, 4 = 4, 5 = 5, 6 = 6, 7 = 7, 8 = 8, 9 = 9, 10 = 10, 11 = 11, 12 = 12, 13 = 13, 14 = 14, 15 = 15, 16 = 16 }",
+        ),
+        false => ("{ 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }", "{ 1 = 1, 2 = 2, 3 = 3, 4 = 4, 5 = 5, 6 = 6, 7 = 7, 8 = 8 }"),
+    };
+    let others = [("storage.comp-x.digits", digits), ("storage.comp-x.characters", characters), ("storage.comp-5.characters", characters)];
+    [&binary_sizes(by_words, is_long)[..], &others].concat()
+}
+
 /// [MF] Why CHECKREFMOD is refused, by the page of each product (GUID-874F9C72): that of 2.3 (and the levels 16 and
 /// 17, 2.2 and 2.2 Update 1, whose list names it, HRCDRHCDIR0W) has no restriction but does not tell what a failed
 /// check does; those of 2.3 Update 1 to 5.0 support it only for managed COBOL (GUID-874F9C72 of 2.3 Update 1 and 2,
@@ -1337,7 +1395,15 @@ impl Settings {
 
     /// Takes the options of a line. Gives why some are refused.
     pub fn apply(&mut self, line: &Line, place: Place) -> Vec<String> {
-        self.apply_passing(line, place, None, &mut Vec::new())
+        self.apply_in_source(line, place).0
+    }
+
+    /// As [`Settings::apply`], for a line of the source. Gives also the warnings: [MF] of a directive which is taken here
+    /// though its page does not let it be in `$SET` ([`INTLEVEL_NOT_IN_SET`]).
+    pub fn apply_in_source(&mut self, line: &Line, place: Place) -> (Vec<String>, Vec<String>) {
+        let mut warnings = Vec::new();
+        let refused = self.apply_passing(line, place, None, &mut warnings);
+        (refused, warnings)
     }
 
     /// [MF] Takes the directives of `cobol.dir` as [`Settings::apply`] takes those from outside the source; `own` tells
@@ -1354,7 +1420,7 @@ impl Settings {
     }
 
     /// As [`Settings::apply`]; a directive which the books of the level do not have, and which `own` marks, goes to
-    /// `passed` and not to the refusals (see [`Settings::apply_cobol_dir`]).
+    /// `passed` and not to the refusals (see [`Settings::apply_cobol_dir`]), as do the warnings of [`Settings::apply_in_source`].
     fn apply_passing(&mut self, line: &Line, place: Place, own: Option<&[bool]>, passed: &mut Vec<String>) -> Vec<String> {
         // Of the others nothing is known, and their programs are not executed.
         let Some(family) = Family::of(&self.rules) else { return Vec::new() };
@@ -1366,7 +1432,7 @@ impl Settings {
         // PREPROCESS(cobsql) has options of its own and of Pro*COBOL, such as `CSQLT=ORA` and `MODE=ANSI`, which are
         // no directives of the compiler (qfm1742952511753).
         if let (Family::MicroFocus, Line::Set(_), Some((start, end))) = (family, line, crate::cobsql::find(text)) {
-            return self.apply_cobsql(text, start, end, place);
+            return self.apply_cobsql(text, start, end, place, passed);
         }
         let all = match settings(text) {
             Ok(all) => all,
@@ -1388,6 +1454,10 @@ impl Settings {
             // NOPREPROCESS ends the preprocessors (HRCDRHCDIR56); its effect otherwise is that of the default.
             if is_micro_focus && matches!(s.name.as_str(), "NOPREPROCESS" | "NOP") {
                 self.prexml = false;
+            }
+            let is_intlevel_in_set = is_micro_focus && place != Place::Outside && matches!(s.name.as_str(), "INTLEVEL" | "NOINTLEVEL") && intlevel_counts(&self.rules);
+            if is_intlevel_in_set && !s.apostrophe && !is_long_intlevel(s.argument()) {
+                passed.push(format!("the directive {} in the source is taken here, but {INTLEVEL_NOT_IN_SET}", s.text));
             }
             if is_micro_focus && s.apostrophe {
                 out.push(refused(&format!("the option {}", s.text), APOSTROPHES));
@@ -1435,6 +1505,9 @@ impl Settings {
             } else if is_micro_focus && place != Place::Outside && s.name.eq_ignore_ascii_case("ARITHMETIC") && arithmetic_not_in_set(&self.rules) {
                 // Only the one given in $SET, not one which a DIALECT there sets.
                 out.push(refused(&format!("the option {}", s.text), ARITHMETIC_NOT_IN_SET));
+            } else if is_intlevel_in_set && is_long_intlevel(s.argument()) {
+                // Only the one given in $SET, not one which P64 or a DIALECT there sets.
+                out.push(refused(&format!("the option {}", s.text), &format!("in the source, as {INTLEVEL_NOT_IN_SET}, and it changes how many digits numbers can have: give it outside the source, as with --directives")));
             } else if is_for_file(family, s) && !(family == Family::MicroFocus && place == Place::Outside) {
                 // Taken by apply_to_file; here only why it is refused. [MF] Those from outside the source are taken here.
                 match by(s, &self.rules) {
@@ -1452,7 +1525,7 @@ impl Settings {
     /// A line of `$SET` with PREPROCESS(cobsql) between `start` and `end`: the directives before it and those
     /// after ENDP are for the compiler, those up to END-COBSQL, END-C or END for COBSQL, and those up to ENDP
     /// for Pro*COBOL. Without ENDP COBSQL takes all that follows (qfm1742952511753, vso1742952352784).
-    fn apply_cobsql(&mut self, text: &str, start: usize, end: usize, place: Place) -> Vec<String> {
+    fn apply_cobsql(&mut self, text: &str, start: usize, end: usize, place: Place, passed: &mut Vec<String>) -> Vec<String> {
         // "The $SET statement cannot end with a period" (HHBUCHCOMP08 of Visual COBOL 11.0).
         if text.trim_end().ends_with('.') {
             return vec![refused(&format!("$SET {}", text.trim()), "as it ends with a period, which Micro Focus does not allow")];
@@ -1460,7 +1533,7 @@ impl Settings {
         let mut out = Vec::new();
         let before = text[..start].trim();
         if !before.is_empty() {
-            out.extend(self.apply(&Line::Set(before.to_string()), place));
+            out.extend(self.apply_passing(&Line::Set(before.to_string()), place, None, passed));
         }
         let (own, precompiler, after) = crate::cobsql::split(&text[end..]);
         if matches!(place, Place::Outside | Place::BeforeAll) {
@@ -1471,7 +1544,7 @@ impl Settings {
             out.push(refused(&format!("the option {}", &text[start..end]), "which is only allowed before the program (HRCDRHCDIR56)"));
         }
         if let Some(after) = after.map(str::trim).filter(|a| !a.is_empty()) {
-            out.extend(self.apply(&Line::Set(after.to_string()), place));
+            out.extend(self.apply_passing(&Line::Set(after.to_string()), place, None, passed));
         }
         out
     }
@@ -4470,17 +4543,13 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // on OS/VS COBOL (page 76), tells which changes count, or what they are before the first.
         ("ODOOSVS", _) if is_plain => unsettled(crate::unspecified::registry().decide("UDI014", &given.unspecified), ODOOSVS),
         // Word-storage mode (HRCDRHCDIR3M; table 5 of lhclan of Server Express 4.0 SP2, HRLHLHCLANU935): COMP and
-        // COMP-5 take 2, 4 or 8 bytes, and SYNCHRONIZED puts such an item on the boundary of its size, from the
+        // COMP-5 take 2, 4, 8 or 16 bytes, and SYNCHRONIZED puts such an item on the boundary of its size, from the
         // start of the record: "S9(5) ... would be aligned to the next nearest 4-byte boundary" (lhclan,
         // HRLHLHCLANU936, and the example of HRLHLHCLANU938). COMP-X is not changed by it (HRLHLHCLANU943). Before
         // a POINTER, PROCEDURE-POINTER or POINTER-32 with SYNC "padding bytes can be generated" (HRLHLHCLANU944,
         // 945, GUID-1DBCBAE5), and no page tells how many, nor for INDEX, COMP-1 and COMP-2. The bytes which BINARY (n)
         // gives are raised to the next word (HRLHLHPDF40Q). DIALECT"RM" sets other rules for it: RM_WORD_STORAGE.
-        ("IBMCOMP", _) if is_plain => rules(&[
-            ("storage.binary.signed", "{ 4 = 2, 9 = 4, 18 = 8 }"),
-            ("storage.binary.unsigned", "{ 4 = 2, 9 = 4, 18 = 8 }"),
-            ("storage.comp-5.signed", "{ 4 = 2, 9 = 4, 18 = 8 }"),
-            ("storage.comp-5.unsigned", "{ 4 = 2, 9 = 4, 18 = 8 }"),
+        ("IBMCOMP", _) if is_plain => rules(&[&binary_sizes(true, has_long_binaries(given))[..], &[
             ("storage.binary.given-bytes", "\"next-word\""),
             ("storage.sync.boundaries", "\"by-usage\""),
             ("storage.sync.binary", "\"size\""),
@@ -4493,13 +4562,9 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
             ("storage.sync.usage.POINTER-32", "\"unknown\""),
             ("storage.sync.usage.OBJECT-REFERENCE", "\"unknown\""),
             ("storage.sync.usage.THREAD-POINTER", "\"unknown\""),
-        ]),
+        ]].concat()),
         // Byte-storage mode, where SYNCHRONIZED is documentary only (rules/MF.toml).
-        ("NOIBMCOMP", _) if is_plain => rules(&[
-            ("storage.binary.signed", "{ 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8 }"),
-            ("storage.binary.unsigned", "{ 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }"),
-            ("storage.comp-5.signed", "{ 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8 }"),
-            ("storage.comp-5.unsigned", "{ 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }"),
+        ("NOIBMCOMP", _) if is_plain => rules(&[&binary_sizes(false, has_long_binaries(given))[..], &[
             ("storage.binary.given-bytes", "true"),
             ("storage.sync.boundaries", "\"by-usage\""),
             ("storage.sync.binary", "1"),
@@ -4512,7 +4577,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
             ("storage.sync.usage.POINTER-32", "1"),
             ("storage.sync.usage.OBJECT-REFERENCE", "1"),
             ("storage.sync.usage.THREAD-POINTER", "1"),
-        ]),
+        ]].concat()),
         ("NSYMBOL", Some("DBCS")) => Effect::DbcsForN(true),
         ("NSYMBOL", Some("NATIONAL")) => Effect::DbcsForN(false),
         // HRCDRHCDIR2B: the code (decimal) of a character in ANSI (Windows) or ASCII (UNIX), which "cannot be a valid
@@ -4865,16 +4930,18 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
             ("storage.usage.PROGRAM-POINTER", "4"),
         ]),
         ("NOP64", _) if is_plain => rules(&[("run.return-code", "\"s9(9)-comp-5\""), ("storage.address", "4"), ("storage.usage.THREAD-POINTER", "4")]),
-        ("P64", _) if is_plain && given.storage.procedure_pointer == Some(8) => {
-            rules(&[("run.return-code", p64_return_code(given)), ("storage.address", "8"), ("storage.usage.THREAD-POINTER", "8")])
+        ("P64", _) if is_plain => {
+            let mut all = vec![("run.return-code", p64_return_code(given)), ("storage.address", "8"), ("storage.usage.THREAD-POINTER", "8")];
+            if given.storage.procedure_pointer != Some(8) {
+                all.extend([("storage.procedure-pointer", "8"), ("storage.usage.PROGRAM-POINTER", "8")]);
+            }
+            // It sets INTLEVEL"5" at once (cyadir of Server Express 2.0 to 5.1, HRCDRHCDIR3T of Enterprise Developer 2.1 to 2.2
+            // Update 1); no page tells that NOP64 takes it back.
+            if intlevel_counts(given) {
+                all.extend(intlevel(given, true));
+            }
+            rules(&all)
         }
-        ("P64", _) if is_plain => rules(&[
-            ("run.return-code", p64_return_code(given)),
-            ("storage.address", "8"),
-            ("storage.usage.THREAD-POINTER", "8"),
-            ("storage.procedure-pointer", "8"),
-            ("storage.usage.PROGRAM-POINTER", "8"),
-        ]),
         // HRCDRHCDIR7K: how calls are checked against call prototypes; RELAXED and OPTIONAL, the defaults, check
         // nothing that the compiler here would refuse, whatever the severity of what they find.
         ("PROTOTYPE", Some(value)) => {
@@ -5079,6 +5146,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // The object code, the intermediate code and the compiler itself (HRCDRHCDIR31, 38, 3T, 49, 9H; GUID-33E808B1,
         // which writes a class for Java to call the program).
         ("FASTLINK" | "NOFASTLINK" | "FIXOPT" | "NOFIXOPT" | "PROGIDINTNAME" | "NOPROGIDINTNAME" | "JAVACALLABLE" | "NOJAVACALLABLE", _) if is_plain => Effect::None,
+        // Else INTLEVEL is for the intermediate code only.
+        ("INTLEVEL", Some(n)) if intlevel_counts(given) && n.parse::<u32>().is_ok() => rules(&intlevel(given, is_long_intlevel(Some(n)))),
         ("INTLEVEL" | "LOCALCOUNT", _) | ("NOINTLEVEL", None) => Effect::None,
         // TRUNCINC cuts the names of ++INCLUDE in `CopyInclude::library_include` (HRCDRHCDIRCC). The others only
         // count for what is refused in any case: several threads on SYSOUT or OUTDD (HRCDRHCDIR82), the dialects of
@@ -6722,6 +6791,96 @@ mod tests {
         }
         for syntax in ["MF:2.1", "MF:2.2U2", "MF:2.3", "MF:2.3U2", "MF:18", "MF"] {
             assert_eq!(at(syntax, "ARITHMETIC\"OSVS\"", Place::BeforeAll), [""; 0], "{syntax}");
+        }
+    }
+
+    /// INTLEVEL"4" is "support of numbers with many digits, enables PIC beyond 9(18)", and "2" the default (HRCDRHCDIR3T of
+    /// Enterprise Developer 2.1 to 2.2 Update 1), as is "5", which P64 sets ("INTLEVEL"4" or above", cyadir of Server Express
+    /// 4.0 SP2 to 5.1): 38 digits or sixteen x's in place of 18 or eight (HRLHLHCLANU943), with the
+    /// sizes of HRLHLHCLANU935, also with IBMCOMP before or after it. From 2.2 Update 2 on every value is ignored, and there are 38.
+    #[test]
+    fn micro_focus_intlevel_hrcdrhcdir3t_hrlhlhclanu943() {
+        let run = |syntax: &str, text: &str, place: Place| {
+            let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            let refused = settings.apply(&Line::Set(text.into()), place);
+            (refused, settings.rules.storage.clone())
+        };
+        // S9(19) and 9(19) COMP, S9(1) COMP-5, 9(38) COMP-X, X(16) COMP-X and COMP-5.
+        let sizes = |s: &crate::Storage| {
+            let of = |sizes: &Option<crate::Sizes>, n: u64| sizes.as_ref().unwrap().get(n);
+            [
+                of(&s.signed_binary, 19), of(&s.unsigned_binary, 19), of(&s.signed_native, 1),
+                of(&s.comp_x_digits, 38), of(&s.comp_x_characters, 16), of(&s.native_characters, 16),
+            ]
+        };
+        let short = |one: u64| [None, None, Some(one), None, None, None];
+        let long = [Some(9), Some(8), Some(1), Some(16), Some(16), Some(16)];
+        let long_words = [Some(16), Some(8), Some(2), Some(16), Some(16), Some(16)];
+        for syntax in ["MF:SX2.2", "MF:SX4.0SP2", "MF:SX5.0", "MF:NE5.1", "MF:2.1", "MF:2.2", "MF:2.2U1"] {
+            for (text, expected) in [
+                ("", short(1)),
+                ("INTLEVEL\"4\"", long),
+                ("INTLEVEL\"4\" INTLEVEL\"2\"", short(1)),
+                ("INTLEVEL\"2\"", short(1)),
+                ("INTLEVEL\"5\"", long),
+                ("INTLEVEL\"5\" INTLEVEL\"2\"", short(1)),
+                ("NOINTLEVEL", short(1)),
+                ("IBMCOMP", short(2)),
+                ("IBMCOMP INTLEVEL\"4\"", long_words),
+                ("INTLEVEL\"4\" IBMCOMP", long_words),
+                ("INTLEVEL\"4\" IBMCOMP NOIBMCOMP", long),
+                ("IBMCOMP NOIBMCOMP", short(1)),
+            ] {
+                let (refused, storage) = run(syntax, text, Place::Outside);
+                assert_eq!((refused, sizes(&storage)), (Vec::<String>::new(), expected), "{syntax} {text}");
+            }
+        }
+        for syntax in ["MF:2.2U2", "MF:2.3", "MF:2.3U2", "MF:3.0", "MF:11.0", "MF"] {
+            for (text, expected) in [("", long), ("INTLEVEL\"2\"", long), ("INTLEVEL\"4\"", long), ("IBMCOMP", long_words), ("IBMCOMP NOIBMCOMP", long)] {
+                let (refused, storage) = run(syntax, text, Place::BeforeAll);
+                assert_eq!((refused, sizes(&storage)), (Vec::<String>::new(), expected), "{syntax} {text}");
+            }
+        }
+        // P64 sets INTLEVEL"5" "at once", also in $SET, where it may be.
+        for syntax in ["MF:SX4.0SP2", "MF:2.1", "MF:2.2", "MF:2.2U1"] {
+            for place in [Place::Outside, Place::BeforeAll] {
+                for (text, expected) in [("P64", long), ("IBMCOMP P64", long_words), ("COBOL370 P64", long), ("P64 INTLEVEL\"2\"", short(1))] {
+                    let (refused, storage) = run(syntax, text, place);
+                    assert_eq!((refused, sizes(&storage)), (Vec::<String>::new(), expected), "{syntax} {text} {place:?}");
+                }
+            }
+        }
+    }
+
+    /// "$SET: No" of INTLEVEL (cyadir of Server Express 1.0 to 5.1, HRCDRHCDIR3T of Enterprise Developer 2.1 to 2.2 Update 1), at
+    /// each level from 11 to 17: a value of 4 or above, which gives numbers of more digits, is refused; a lower one and
+    /// NOINTLEVEL are taken with a warning, and outside the source without one. From 2.2 Update 2 on every value is ignored.
+    #[test]
+    fn micro_focus_intlevel_not_in_set_hrcdrhcdir3t() {
+        let run = |syntax: &str, text: &str, place: Place| {
+            let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            let (refused, warnings) = settings.apply_in_source(&Line::Set(text.into()), place);
+            (refused, warnings, settings.rules.storage.comp_x_digits.as_ref().unwrap().get(38))
+        };
+        let none = Vec::<String>::new;
+        let page = "its page does not let it be in $SET (HRCDRHCDIR3T of Enterprise Developer 2.1 to 2.2 Update 1, cyadir of Server Express 1.0 to 5.1)";
+        for syntax in ["MF:SX2.2", "MF:NE4.0", "MF:NE5.1", "MF:SX4.0SP2", "MF:SX5.0", "MF:2.1", "MF:2.2", "MF:2.2U1", "MF:11", "MF:12", "MF:16", "MF:17"] {
+            for place in [Place::BeforeAll, Place::BetweenPrograms, Place::InProgram] {
+                for text in ["INTLEVEL\"4\"", "INTLEVEL\"5\"", "INTLEVEL(4)"] {
+                    let why = format!("not supported: the option {text}, in the source, as {page}, and it changes how many digits numbers can have: give it outside the source, as with --directives");
+                    assert_eq!(run(syntax, text, place), (vec![why], none(), None), "{syntax} {text} {place:?}");
+                }
+                for text in ["INTLEVEL\"2\"", "NOINTLEVEL"] {
+                    let warning = format!("the directive {text} in the source is taken here, but {page}");
+                    assert_eq!(run(syntax, text, place), (none(), vec![warning], None), "{syntax} {text} {place:?}");
+                }
+            }
+            for text in ["INTLEVEL\"2\"", "NOINTLEVEL"] {
+                assert_eq!(run(syntax, text, Place::Outside), (none(), none(), None), "{syntax} {text}");
+            }
+        }
+        for text in ["INTLEVEL\"2\"", "INTLEVEL\"4\"", "NOINTLEVEL"] {
+            assert_eq!(run("MF:2.2U2", text, Place::BeforeAll), (none(), none(), Some(16)), "{text}");
         }
     }
 

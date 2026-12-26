@@ -9,7 +9,7 @@ use cobaltite_runtime::{figurative_bytes, Kind, Repr, SignPlace};
 
 use crate::areas::{assigned, characters_setter};
 use crate::data::{operand, place};
-use crate::numbers::{power, storage, Num, Type, ADDITIVE, PRIMARY};
+use crate::numbers::{counting_range, power, storage, Num, Type, ADDITIVE, PRIMARY, UNARY};
 use crate::places::number_of;
 use crate::statements::Reach;
 use crate::syntax::{body, unsupported, Result};
@@ -83,36 +83,64 @@ impl Translator<'_> {
     fn counted(&mut self, mut value: Num, to: &Place) -> Result<String> {
         let target = self.path(to)?;
         let (n, _, max) = self.type_of(to)?;
-        let max = crate::numbers::largest_stored(&n, max);
-        if value.max > max {
-            let suffix = if max > i32::MAX as u128 { "L" } else { "" };
-            value = Num::new(format!("Cobol.counted({}, {max}{suffix})", value.code), PRIMARY, value.kind, max, 0, value.can_be_negative);
+        let (lowest, highest) = counting_range(&n, max);
+        if value.max > highest {
+            let literal = |sign: &str, n: u128| match value.kind {
+                Type::Big => format!("new BigDecimal(\"{sign}{n}\")"),
+                _ => format!("{sign}{n}{}", if n > i32::MAX as u128 { "L" } else { "" }),
+            };
+            let range = match lowest == highest {
+                true => literal("", highest),
+                false => format!("{}, {}", literal("-", lowest), literal("", highest)),
+            };
+            value = Num::new(format!("Cobol.counted({}, {range})", value.code), PRIMARY, value.kind, lowest, 0, value.can_be_negative);
         }
         Ok(assigned(&target, &self.stored(value, to, false)?) + ";")
     }
 
-    /// The same for an item which gets larger.
+    /// The same for an item which gets larger. It is an integer, as `integer_item` of cobaltite-ir has it.
     fn counted_on(&mut self, more: &str, at_most: usize, to: &Place) -> Result<String> {
         let n = self.number(&Expression::Item(to.clone()))?;
-        if n.kind == Type::Big {
-            return self.no(format!("counting with {}, as it has too many digits", to.name));
-        }
-        let code = format!("{} + {more}", n.at(ADDITIVE));
-        self.counted(Num::new(code, ADDITIVE, n.kind, n.max + at_most as u128, 0, n.can_be_negative), to)
+        // A counter which is full, as COMP-5 can be, gets no larger number in its own type.
+        let most = n.max.saturating_add(at_most as u128);
+        let kind = Type::holding(most).max(n.kind);
+        let (code, precedence) = match kind {
+            Type::Big => (format!("{}.add(BigDecimal.valueOf({more}))", n.big()), PRIMARY),
+            _ if kind > n.kind => (format!("(long) {} + {more}", n.at(UNARY)), ADDITIVE),
+            _ => (format!("{} + {more}", n.at(ADDITIVE)), ADDITIVE),
+        };
+        self.counted(Num::new(code, precedence, kind, most, 0, n.can_be_negative), to)
     }
 
-    /// The value of a POINTER.
-    fn pointer(&mut self, p: &Place) -> Result<String> {
+    /// The value of a POINTER into a text of this size. If it can have a number which is no `int`, or which it could not
+    /// be given as one it counts with, also the test whether it is in the text: only then it is set, see `set_pointer`.
+    /// `tested`: the test is needed in any case.
+    fn pointer(&mut self, p: &Place, size: usize, tested: bool) -> Result<(String, Option<String>)> {
         let n = self.number(&Expression::Item(p.clone()))?;
-        if n.kind == Type::Int { Ok(n.code) } else { self.no(format!("the POINTER {}, as it has too many digits", p.name)) }
+        let (number, _, max) = self.type_of(p)?;
+        let (_, highest) = counting_range(&number, max);
+        if !tested && n.kind == Type::Int && (n.max <= highest || size as u128 + 1 <= highest) {
+            return Ok((n.code, None));
+        }
+        let name = self.method.names.add("position");
+        let code = if n.kind == Type::Int { n.code } else { format!("Cobol.intOrZero({})", n.code) };
+        self.method.line(format!("int {name} = {code};"));
+        let test = format!("{name} >= 1 && {name} <= {size}");
+        Ok((name, Some(test)))
     }
 
     /// A POINTER gets the position from 1 up to the one after a text of this
-    /// size, or keeps its value.
-    fn set_pointer(&mut self, code: String, size: usize, to: &Place) -> Result<()> {
+    /// size, or keeps its value. `test`: the one of `pointer`.
+    fn set_pointer(&mut self, code: String, size: usize, to: &Place, test: Option<&str>) -> Result<()> {
         let can_be_negative = number_of(to).is_some_and(|n| n.signed);
         let line = self.counted(Num::new(code, PRIMARY, Type::Int, size as u128 + 1, 0, can_be_negative), to)?;
+        if let Some(test) = test {
+            self.method.open(&format!("if ({test})"));
+        }
         self.method.line(line);
+        if test.is_some() {
+            self.method.close("");
+        }
         Ok(())
     }
 
@@ -200,7 +228,7 @@ impl Translator<'_> {
             let code = self.set_text(into, &target, &code);
             self.method.line(code + ";");
         } else {
-            let position = pointer.as_ref().map_or(Ok("1".into()), |p| self.pointer(p))?;
+            let (position, test) = pointer.as_ref().map_or(Ok(("1".into(), None)), |p| self.pointer(p, room, false))?;
             if pointer.is_some() && has_phrases {
                 // The pointer does not stay as it is.
                 fits = self.method.names.add("fits");
@@ -213,7 +241,7 @@ impl Translator<'_> {
             let code = self.moved_text(new, into)?;
             self.method.line(code + ";");
             if let Some(p) = pointer {
-                self.set_pointer(format!("Cobol.positionAfter({room}, {position}, {text})"), room, p)?;
+                self.set_pointer(format!("Cobol.positionAfter({room}, {position}, {text})"), room, p, test.as_deref())?;
             }
         }
         if !has_phrases {
@@ -281,8 +309,19 @@ impl Translator<'_> {
             let method = if *all { "atAll" } else { "at" };
             code += &format!(".{method}({})", self.characters(d, 1)?.full);
         }
+        let mut test = None;
+        // A counter which holds more than it can be given stays as it is, too, if the position is not in the text.
+        let is_full = match tally {
+            Some(t) => {
+                let (n, _, max) = self.type_of(t)?;
+                max > counting_range(&n, max).0
+            }
+            None => false,
+        };
         if let Some(p) = pointer {
-            code += &format!(".from({})", self.pointer(p)?);
+            let (position, inside) = self.pointer(p, text.size, is_full)?;
+            code += &format!(".from({position})");
+            test = inside;
         }
         let pieces = self.method.names.add("pieces");
         self.method.line(format!("Cobol.Pieces {pieces} = {code};"));
@@ -290,11 +329,18 @@ impl Translator<'_> {
             self.piece(f, &pieces, text.size, delimiters.is_empty(), &from.name)?;
         }
         if let Some(p) = pointer {
-            self.set_pointer(format!("{pieces}.position()"), text.size, p)?;
+            self.set_pointer(format!("{pieces}.position()"), text.size, p, test.as_deref())?;
         }
         if let Some(t) = tally {
             let line = self.counted_on(&format!("{pieces}.count()"), into.len(), t)?;
+            let test = test.filter(|_| is_full);
+            if let Some(test) = &test {
+                self.method.open(&format!("if ({test})"));
+            }
             self.method.line(line);
+            if test.is_some() {
+                self.method.close("");
+            }
         }
         let (failed, succeeded) = (body(s, "onOverflow"), body(s, "notOnOverflow"));
         if failed.is_none() && succeeded.is_none() {

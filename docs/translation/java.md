@@ -967,6 +967,37 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
     `INSPECT REPLACING`, a file, or a write into its group or a part of it which is not a
     number stored into all of it, and in programs with pointers or `ALTER`.
   - `BINARY`, `COMP-5` and floating point are a number with any bytes, and stay fields.
+- **`BINARY` which holds more than its `PICTURE`** has the number of all its bytes, as in the interpreter (T0650).
+  `TRUNC` of Micro Focus (HRCDRHCDIR73) and `TRUNC(STD)` of IBM cut a number when it is stored, not when it is read.
+  - Only items which something else than a stored number can set get the type and the bounds of their bytes
+    (`filled.rs`, `Program::filled`): `9(9) COMP` is then a `long`, and `9(18) COMP` a `BigDecimal`. All others keep
+    those of their `PICTURE`.
+  - They are items with `REDEFINES` or `RENAMES`, in a group which gets characters, in a record which is read, `EXTERNAL`,
+    where a pointer can point, in the `LINKAGE SECTION`, given `BY REFERENCE`, after `RETURNING`, and items without a
+    `VALUE` which can be used before they are set.
+  - By the rules of IBM an intermediate result has the digits of the `PICTURE`s. One with more is a size error, tested
+    before with `ON SIZE ERROR` (`size_tests`); without it the run ends (`HexFloat.limited`). This also holds for `ABS`,
+    `MAX`, `MIN` and other functions of such an item, and for each step of `SUM` and `RANGE` (`limited_steps`).
+  - With `ARITHMETIC"OSVS"` and `"VSC2"` of Micro Focus (HRCDRHCDIR1A) nothing is stored then, and the run goes on. With a
+    division by an item a `try` keeps the order: only a division by zero which comes first ends the run. `SUM` and
+    `RANGE` where a step can have too many digits are refused there without `ON SIZE ERROR`.
+  - `BINARY (n)` of more than 8 bytes (HRLHLHPDF40Q) is a `BigDecimal`. 16 bytes without a sign whose highest bit is set
+    end the run where they are read, as in the interpreter ([semantic rules](../execution/semantic-rules.md)), so such an
+    item of `COMP-5` is always in an area (`find_areas`), and one of `BINARY` where a `CALL` can set its bytes: a `CALL`
+    passes its characters, and does not read it.
+  - `COMP`, `COMP-5` and `COMP-X` of Micro Focus with 19 to 38 digits, and `X(9)` to `X(16)`, are the same (HRLHLHCLANU935,
+    HRLHLHCLANU943; T0660; test `binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943`).
+  - A counter of `TALLYING` ends the run where it has no room (`counting_range`): beyond the `PICTURE` for `COMP` and for
+    `COMP-5` of Micro Focus (HRLHLHCLANU943), beyond the bytes for `COMP-5` of IBM and GnuCOBOL.
+  - `POINTER` and `GO TO DEPENDING ON` take such an item: a number which is no `int` is no position and no procedure
+    (`Cobol.intOrZero`), and the pointer then stays as it is. As a subscript it ends the run (`Math.toIntExact`).
+    Any other `POINTER` with more digits than an `int` has is taken in the same way, as `PIC 9(12)` (test
+    `pointers_of_twelve_digits` in `tests/programs.rs`).
+  - What `RETURNING` of a `CALL` gives is stored as by `MOVE`, as in the interpreter, so that a larger number is cut to
+    the `PICTURE` (`take_returned` in `calls.rs`, test `filled_in_other_ways_hrcdrhcdir73`).
+  - Programs translated separately do not call each other (see "CALL of a literal name which is not among the given
+    programs"), so classes made with different levels of the point USQ097 never pass such an item.
+  - Test: `tests/filled_binaries.rs`.
 - **Numbers in a group which gets any characters**, by a `MOVE` (but of `ZERO` to zoned numbers),
   `ACCEPT`, `STRING`, `UNSTRING` or `INSPECT`, and those in a record which the program reads, are in
   a `Cobol.Area` (`items_with_any_characters` in `areas.rs`), so that they keep the characters, as in

@@ -2752,7 +2752,23 @@ impl Lowerer<'_> {
             match self.varchar(node, target, is_table)? {
                 Some(v) => Ok(Some(v)),
                 None if items[i].is_group() => Ok(None),
-                None => Ok(Some(HostValue::Item(self.place_in(Some(target), node, first(is_table))?))),
+                None => {
+                    let place = self.place_in(Some(target), node, first(is_table))?;
+                    // The binary items of Micro Focus with 19 to 38 digits, or X(9) to X(16), are no integer of a database.
+                    // VAR can give their bytes another datatype of Oracle, such as RAW.
+                    let is_binary = matches!(&*place.kind, Kind::Number(n) if n.repr == Repr::Binary || n.holds_bytes());
+                    let why = match self.external_for(target.program, i).map(|e| e.kind) {
+                        _ if self.open_esql.is_some() => Some("as the largest integer of OpenESQL, BIGINT, has 8 bytes (BKDBDBDTYPS008 of Enterprise Developer 2.2 Update 2 to 11.0)"),
+                        _ if self.oracle.is_none() => None,
+                        None | Some(ExternalType::Integer) => Some("as the INTEGER datatype, which binary items have, is of 2, 4 or 8 bytes (Pro*COBOL Programmer's Guide 10.2, 4-5; 19c, 4.1.2.8)"),
+                        Some(ExternalType::Unsigned) => Some("as VAR gives it UNSIGNED, an integer of 2 or 4 bytes (Programmer's Guide to the Oracle Precompilers 1.8, chapter 3)"),
+                        Some(_) => None,
+                    };
+                    if let Some(why) = why.filter(|_| is_binary && place.size > 8) {
+                        return error(node, format!("not supported: {written}, a binary item of {} bytes, {why}", place.size));
+                    }
+                    Ok(Some(HostValue::Item(place)))
+                }
             }
         };
         let arraylen = |i: ItemId, all: Option<u64>, parent: Option<ItemId>| -> Result<Option<ArrayLen<Place>>> {

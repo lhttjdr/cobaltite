@@ -1,0 +1,7 @@
+LARGE
+STORED
+SUM
+ 0008
+BEFORE
+!AFTER
+16 bytes without a sign whose highest bit is set

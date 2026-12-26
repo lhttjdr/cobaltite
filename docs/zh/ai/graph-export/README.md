@@ -411,7 +411,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 
 方言在该版本的存储规则未知时，图不写偏移、长度和组的大小，每个程序说明原因。`cobaltite layout` 和 `run` 拒绝这样的版本，语言服务器的悬停在那里也不显示偏移。
 
-- 哪些版本：`cobaltite_rules::STORAGE_CHECKED` 里没有读过的版本，例如 `dialect = "MF:3.0"`。Micro Focus 4.0 及以后允许 COMP-X 有 16 字节（HRLHLHPDF40Q），所以 2.x 的规则不能沿用。`cobaltite.toml` 里的 `rules` 或另一种方言给出存储规则（[dialect-versions.md](../../dialects/dialect-versions.md)）。
+- 哪些版本：`cobaltite_rules::STORAGE_CHECKED` 里没有读过的版本，例如 `dialect = "MF:3.0"`。一个版本的规则不能直接沿用：Micro Focus 到 2.2 Update 1 为止，没有 `INTLEVEL"4"` 时 COMP-X 最多 8 字节，之后为 16 字节（HRLHLHCLANU943）。`cobaltite.toml` 里的 `rules` 或另一种方言给出存储规则（[dialect-versions.md](../../dialects/dialect-versions.md)）。
 - `Program`：`storage_unknown`，原因的文本，如 "The storage rules of ... are not known ... known to hold only at MF:2.1, MF:2.2, ..."。规则已知时不写。
 - `DataItem`：没有 `offset`、`length`、`offset_varies` 和 `assumed`，代之以 `unknown: ["storage-rules"]`。名字、层号、picture、usage、OCCURS、REDEFINES 和各条边保留。
 - 方法 ID：组参数写作 `G?` 而不是 `G<字节数>`：MF:3.0 下是 `show(G?)`，MF:11.0 下是 `show(G5)`。

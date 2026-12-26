@@ -344,7 +344,7 @@ fn updates_of_sql_with_a_version() {
 
 /// `dialect = "MF:2.3U2"` is `--dialect MF:2.3U2` (T0415): `dialect = "mf"` with `syntax = "MF:2.3U2"`, in
 /// `[source]` and in an `[[override]]`; the storage rules are those of Micro Focus, and the version is that of the
-/// rules (cobaltite_rules::Rules::with_syntax), as the record layouts do not depend on it. A level, as `MF:18`
+/// rules (cobaltite_rules::Rules::with_syntax). A level, as `MF:18`
 /// (HRCDRHCDIR4E of 2.3 Update 2), stands for its product. IBM and Fujitsu alike; ISO:2002 has no storage rules.
 #[test]
 fn dialect_with_a_version() {

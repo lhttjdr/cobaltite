@@ -386,6 +386,18 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
   - occurrence が 64 個以下の表は、添字がすべて数値のところで一つずつ調べます。
   - それより大きい表の中、`REDEFINES`、`GLOBAL`、`EXTERNAL` を持つもの、`CALL` に渡されるもの、行の `ACCEPT`、`STRING`、`UNSTRING`、`INSPECT REPLACING`、ファイル、またはその集団項目やその一部への、数値を全体に格納するのではない書き込みで変更されるもの、ポインタや `ALTER` のあるプログラムの数値項目がそうです。
   - `BINARY`、`COMP-5`、浮動小数点はどのバイトでも数値なので、フィールドのままです。
+- **`PICTURE` を超える値を持つ `BINARY`** は、インタープリターと同じく全バイトの数値になります（T0650）。Micro Focus の `TRUNC`（HRCDRHCDIR73）と IBM の `TRUNC(STD)` は格納時に桁を切り捨て、読み取り時には切り捨てません。
+  - 数値の格納以外の方法で設定されうる項目だけが、バイトに基づく型と範囲を持ちます（`filled.rs`、`Program::filled`）。このとき `9(9) COMP` は `long`、`9(18) COMP` は `BigDecimal` です。ほかの項目は `PICTURE` に基づくままです。
+  - 対象は、`REDEFINES` や `RENAMES` のある項目、文字を受け取る集団の中の項目、読み込まれるレコードの中の項目、`EXTERNAL` の項目、ポインターが指しうる項目、`LINKAGE SECTION` の項目、`BY REFERENCE` で渡す項目、`RETURNING` の後の項目、`VALUE` がなく設定前に使われうる項目です。
+  - IBM の規則では、中間結果の桁数は `PICTURE` で決まります。それを超えると桁あふれです。`ON SIZE ERROR` があれば事前に検査し（`size_tests`）、なければ実行が終わります（`HexFloat.limited`）。このような項目の `ABS`、`MAX`、`MIN` などの関数でも、`SUM` と `RANGE` の各段階でも同じです（`limited_steps`）。
+  - Micro Focus の `ARITHMETIC"OSVS"` と `"VSC2"`（HRCDRHCDIR1A）では、このとき何も格納せずに実行を続けます。項目による除算も含む場合は `try` で順序を保ち、先に起きたゼロ除算だけが実行を終わらせます。そこでは、`SUM` と `RANGE` の途中の桁数が多すぎうる場合、`ON SIZE ERROR` がなければ翻訳を拒否します。
+  - 8 バイトを超える `BINARY (n)`（HRLHLHPDF40Q）は `BigDecimal` です。符号なしの 16 バイトで最上位ビットが 1 の数値は、インタープリターと同じく読み取り時に実行を終わらせます（[意味規則](../execution/semantic-rules.md)を参照）。そのため、このような `COMP-5` の項目は常に領域に置かれ（`find_areas`）、`BINARY` の項目は `CALL` がそのバイトを設定しうる場合に置かれます。`CALL` は文字を渡すだけで、数値としては読み取りません。
+  - Micro Focus の 19 から 38 桁の `COMP`、`COMP-5`、`COMP-X` と、`X(9)` から `X(16)` も同じです（HRLHLHCLANU935、HRLHLHCLANU943。T0660。テスト `binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943`）。
+  - `TALLYING` のカウンターに収まらなければ実行が終わります（`counting_range`）。`COMP` と Micro Focus の `COMP-5`（HRLHLHCLANU943）は `PICTURE` まで、IBM と GnuCOBOL の `COMP-5` はバイトまでです。
+  - `POINTER` と `GO TO DEPENDING ON` はこのような項目を受け付けます。`int` でない数値は位置でも手続きの番号でもなく（`Cobol.intOrZero`）、ポインターはそのまま残ります。添字に使うと実行が終わります（`Math.toIntExact`）。`int` より桁の多いほかの `POINTER`（`PIC 9(12)` など）も同じです（`tests/programs.rs` のテスト `pointers_of_twelve_digits`）。
+  - `CALL` の `RETURNING` が受け取る数は、インタープリターと同じく `MOVE` として格納するので、大きすぎる数は `PICTURE` で切られます（`calls.rs` の `take_returned`、テスト `filled_in_other_ways_hrcdrhcdir73`）。
+  - 別々に翻訳したプログラムは互いを呼び出しません（与えたプログラムにないリテラル名の `CALL` を参照）。そのため、USQ097 のレベルが異なるクラスの間でこのような項目が渡ることはありません。
+  - テスト：`tests/filled_binaries.rs`。
 - `MOVE`（ゾーン 10 進数への `ZERO` の `MOVE` は除く）、`ACCEPT`、`STRING`、`UNSTRING`、`INSPECT` によって任意の文字を受け取る集団項目の中の**数値**と、プログラムが読み込むレコードの中の数値は、インタプリタと同じく文字を保持するように、`Cobol.Area` に入ります（`areas.rs` の `items_with_any_characters`）。数値は使われるときにだけ調べます。ゾーン 10 進数はその文字として表示・転記され（`xxxText()`）、集団項目から数値への `MOVE` はそこに文字を入れます（`setXxxText`）。それ以外の箇所、たとえば入れ子のプログラムが読み込むレコードでは、そのような数値の中の空白は 0 になり、数字でないそれ以外の文字はプログラムを終了させます。それぞれに注記があります。
 - **OCCURS DEPENDING ON を持つ集団項目**は、常に表全体を持ちます。集団項目が全体として使われる箇所で、そのテキストだけを `substring` で切り詰めます。`INITIALIZE` は、出現数を引数とするメソッドです。
 - **Micro Focus の `USAGE NCHAR` と `JAPANESE`** は、英数字項目と同じく、そのバイトを持つフィールドです。それらを単独で使うものはすべて IR が拒否するので、それらを使うのはそれらを含む集団項目だけです（`data.rs` の `is_text`）。

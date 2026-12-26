@@ -240,13 +240,25 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, rul
     let p = picture.ok_or_else(|| NoSize::Wrong("no PICTURE".into()))?;
     let (digits, positions) = (p.digits as u64, p.positions as u64);
     let cannot_have = |u: &str| NoSize::Wrong(format!("{u} cannot have the picture {}", p.text));
+    // [MF] COMP, COMP-5 and COMP-X have more digits only with INTLEVEL"4" at these levels, see `Rules::with_syntax`.
+    let is_long = match p.category {
+        Category::Numeric => (19..=38).contains(&digits),
+        Category::Alphanumeric => (9..=16).contains(&positions),
+        _ => false,
+    } && rules.mf_level().is_some_and(|level| (11..=17).contains(&level));
+    let told = |why: NoSize| match why {
+        NoSize::Wrong(text) if is_long => NoSize::Wrong(format!(
+            "{text}: more than 18 digits, or 8 characters, need INTLEVEL\"4\" at this level of Micro Focus (HRLHLHCLANU943, HRCDRHCDIR3T)"
+        )),
+        why => why,
+    };
     let comp_x = |u: &str| {
         let (sizes, n) = match p.category {
             Category::Numeric => (&s.comp_x_digits, digits),
             Category::Alphanumeric => (&s.comp_x_characters, positions),
             _ => return Err(cannot_have(u)),
         };
-        sizes.as_ref().ok_or_else(|| unknown(u))?.get(n).ok_or_else(|| cannot_have(u))
+        sizes.as_ref().ok_or_else(|| unknown(u))?.get(n).ok_or_else(|| told(cannot_have(u)))
     };
     if let Some((size, name)) = special {
         return match size {
@@ -278,7 +290,7 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, rul
         Usage::NativeBinary if p.category == Category::Alphanumeric && s.native_characters != Some(Sizes::None) => {
             let sizes = s.native_characters.as_ref().ok_or_else(|| unknown("COMP-5 with characters"))?;
             // Those between the sizes of the table take the next one.
-            sizes.get(positions).ok_or_else(|| cannot_have("COMP-5"))?
+            sizes.get(positions).ok_or_else(|| told(cannot_have("COMP-5")))?
         }
         Usage::Binary | Usage::NativeBinary => {
             let digits = needs_numeric("COMP")?;
@@ -289,7 +301,7 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, rul
                 (_, false) => &s.unsigned_binary,
             };
             let sizes = sizes.as_ref().ok_or_else(|| unknown("binary items"))?;
-            sizes.get(digits).ok_or_else(|| NoSize::Wrong(format!("a binary item cannot have {digits} digits")))?
+            sizes.get(digits).ok_or_else(|| told(NoSize::Wrong(format!("a binary item cannot have {digits} digits"))))?
         }
         Usage::CompX if s.comp_x_digits == Some(Sizes::None) => return wrong(format!("{} has no COMP-X", rules.name)),
         Usage::CompX => comp_x("COMP-X")?,
@@ -299,12 +311,13 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, rul
     })
 }
 
-/// Whether SYNCHRONIZED puts an item of BINARY (n) of this size on a boundary which no page tells: one of 16 bytes with
-/// IBMCOMP (the point UDT051). The boundaries of its words are of 2, 4 and 8 bytes (HRLHLHCLANU935).
+/// Whether SYNCHRONIZED puts a binary item of this size on a boundary which no page tells: BINARY (n), COMP and COMP-5 of
+/// more than 8 bytes with IBMCOMP (the point UDT051). The boundaries of its words are of 2, 4 and 8 bytes (HRLHLHCLANU935).
 pub(crate) fn has_untold_boundary(usage: &Usage, size: u64, rules: &Rules) -> bool {
     let s = &rules.storage.sync;
     let by_size = s.boundaries == Some(Boundaries::ByUsage) && s.groups_unchanged.is_some() && s.binary == Some(Alignment::Size);
-    by_size && size > 8 && usage.given_bytes().is_some()
+    let is_by_words = rules.storage.given_binary_bytes == Some(GivenBytes::NextWord) && matches!(usage, Usage::Binary | Usage::NativeBinary);
+    by_size && size > 8 && (is_by_words || usage.given_bytes().is_some())
 }
 
 /// The boundary a SYNCHRONIZED item of this size is put on; `None` if it is
@@ -328,9 +341,9 @@ pub fn sync_alignment(usage: &Usage, size: u64, rules: &Rules) -> Option<u64> {
         }
         // Where the groups around such an item go is not known, nor so where the item goes.
         _ if s.groups_unchanged.is_none() => return None,
+        _ if has_untold_boundary(usage, size, rules) => return None,
         Usage::Binary | Usage::NativeBinary => s.binary.as_ref(),
         // BINARY (n) and the like are such items, of n bytes or of the next word (HRLHLHPDF40Q).
-        Usage::Other(_) if has_untold_boundary(usage, size, rules) => return None,
         Usage::Other(_) if usage.given_bytes().is_some() => s.binary.as_ref(),
         Usage::CompX => s.comp_x.as_ref(),
         Usage::Float => s.float.as_ref(),
@@ -386,6 +399,26 @@ mod tests {
             assert_eq!(size(&format!("S9({d})"), "COMP", Dialect::MicroFocus), Ok(signed[d - 1]), "S9({d})");
             assert_eq!(size(&format!("9({d})"), "COMP", Dialect::MicroFocus), Ok(unsigned[d - 1]), "9({d})");
         }
+        // 19 to 38 digits (HRLHLHCLANU935).
+        let signed = [9, 9, 9, 10, 10, 11, 11, 11, 12, 12, 13, 13, 13, 14, 14, 15, 15, 16, 16, 16];
+        let unsigned = [8, 9, 9, 10, 10, 10, 11, 11, 12, 12, 13, 13, 13, 14, 14, 15, 15, 15, 16, 16];
+        for d in 19..=38usize {
+            for usage in ["COMP", "BINARY", "COMP-4", "COMP-5"] {
+                assert_eq!(size(&format!("S9({d})"), usage, Dialect::MicroFocus), Ok(signed[d - 19]), "S9({d}) {usage}");
+                assert_eq!(size(&format!("9({d})"), usage, Dialect::MicroFocus), Ok(unsigned[d - 19]), "9({d}) {usage}");
+            }
+            assert_eq!(size(&format!("9({d})"), "COMP-X", Dialect::MicroFocus), Ok(unsigned[d - 19]), "9({d}) COMP-X");
+        }
+        for usage in ["COMP", "COMP-5", "COMP-X"] {
+            assert!(size("9(39)", usage, Dialect::MicroFocus).is_err(), "{usage}");
+        }
+        // X(1) to X(16) are as many bytes (HRLHLHPDF40Q of 4.0 on, HRLHLHCLANU943).
+        for usage in ["COMP-5", "COMP-X"] {
+            for n in 1..=16 {
+                assert_eq!(size(&format!("X({n})"), usage, Dialect::MicroFocus), Ok(n), "X({n}) {usage}");
+            }
+            assert!(size("X(17)", usage, Dialect::MicroFocus).is_err(), "{usage}");
+        }
         assert_eq!(size("X(2)", "COMP-X", Dialect::MicroFocus), Ok(2));
         assert_eq!(size("X(8)", "COMP-5", Dialect::MicroFocus), Ok(8));
         // Fewer or more bytes than the digits need.
@@ -396,6 +429,33 @@ mod tests {
         assert!(size("9(4)", "COMP(17)", Dialect::MicroFocus).is_err());
         assert!(size("9(4)", "COMP(2)", Dialect::GnuCobol).is_err());
         assert!(size("X(8)", "COMP", Dialect::MicroFocus).is_err());
+    }
+
+    /// Up to 2.2 Update 1 binary items have at most 18 digits or 8 characters by default, and the refusal names INTLEVEL"4"
+    /// (HRLHLHCLANU943, HRCDRHCDIR3T); from 2.2 Update 2 on they have 38 or 16. Of COMP-3 and NCHAR it says nothing.
+    #[test]
+    fn micro_focus_long_binaries_by_level_hrlhlhclanu943() {
+        let at = |pic: &str, usage: &str, syntax: &str| {
+            let p = Picture::parse(pic, &PictureSettings::default()).unwrap();
+            size_of(Some(&p), &Usage::from_text(usage), None, &Rules::of(Dialect::MicroFocus).with_syntax(syntax))
+        };
+        let long = [("S9(19)", "COMP", 9), ("9(19)", "BINARY", 8), ("S9(38)", "COMP-5", 16), ("9(20)", "COMP-X", 9), ("X(9)", "COMP-X", 9), ("X(16)", "COMP-5", 16)];
+        for (pic, usage, bytes) in long {
+            for syntax in ["MF:SX2.2", "MF:NE5.1", "MF:2.1", "MF:2.2", "MF:2.2U1", "MF:16", "MF:17"] {
+                let Err(NoSize::Wrong(why)) = at(pic, usage, syntax) else { panic!("{pic} {usage} {syntax}") };
+                assert!(why.contains("need INTLEVEL\"4\"") && why.contains("HRLHLHCLANU943"), "{syntax}: {why}");
+            }
+            for syntax in ["MF:2.2U2", "MF:2.3", "MF:2.3U1", "MF:2.3U2", "MF:18", "MF:3.0", "MF:11.0", "MF:12.0"] {
+                assert_eq!(at(pic, usage, syntax), Ok(bytes), "{pic} {usage} {syntax}");
+            }
+        }
+        for (pic, usage, bytes) in [("S9(18)", "COMP", 8), ("9(18)", "COMP-X", 8), ("X(8)", "COMP-X", 8), ("X(8)", "COMP-5", 8), ("S9(38)", "COMP-3", 20)] {
+            assert_eq!(at(pic, usage, "MF:2.1"), Ok(bytes), "{pic} {usage}");
+        }
+        for (pic, usage) in [("X(9)", "NCHAR"), ("9(39)", "COMP"), ("X(17)", "COMP-X")] {
+            let Err(NoSize::Wrong(why)) = at(pic, usage, "MF:2.1") else { panic!("{pic} {usage}") };
+            assert!(!why.contains("INTLEVEL"), "{why}");
+        }
     }
 
     /// HRLHLHEDBC0N, HRLHLHEDBC0O: N, B, / and 0 are characters of two bytes.

@@ -25,10 +25,11 @@ use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 
 use cobaltite_ir::{Area, End, Operand, Operation, Place};
-use cobaltite_runtime::Figurative;
+use cobaltite_runtime::{Figurative, Repr};
 use cobaltite_semantics::ItemId;
 
 use crate::data::{expression, operand, place, places, places_of_file, size_of};
+use crate::numbers::{field_type, Type};
 use crate::places::number_of;
 use crate::stored::Format;
 use crate::Translator;
@@ -70,7 +71,7 @@ enum Role {
 /// Whether these are the bytes of a number, as it would put them there itself.
 pub(crate) fn is_number(format: Format, bytes: &[u8]) -> bool {
     match format {
-        Format::Fixed(n) => n.get(bytes).ok().is_some_and(|d| {
+        Format::Fixed(n, _) => n.get(bytes).ok().is_some_and(|d| {
             let mut again = vec![0; bytes.len()];
             _ = n.put(&mut again, d, false, false);
             again == bytes
@@ -84,6 +85,7 @@ impl Translator<'_> {
     /// The numbers in records which are used, without a VALUE, whose bytes at the start are
     /// not a number, with why they have to be in an area, and those which are fields anyway as
     /// they are only used by their values (`only_by_value`), whose bytes are read as a number.
+    /// A binary number can be in both: its field then has room for all its bytes.
     /// `bases` are the addresses of records.
     pub fn unset_numbers(&self, bases: &HashMap<ItemId, Option<usize>>) -> (Vec<(ItemId, Unset)>, Vec<ItemId>) {
         let p = self.program;
@@ -112,7 +114,17 @@ impl Translator<'_> {
             // What it has at first is read as the interpreter reads it: the field has that.
             if starts.iter().all(|s| bytes(s).is_some_and(|b| format.constant(b).is_some())) && self.only_by_value(i) {
                 by_value.push(i);
-                continue;
+                // A binary one can have more than its PICTURE until it is set.
+                let Format::Fixed(n, _) = format else { continue };
+                if n.repr != Repr::Binary {
+                    continue;
+                }
+                let Some((kind, _)) = field_type(&n, size, false) else { continue };
+                let has_room = |b: &[u8]| n.get(b).is_ok_and(|d| Type::holding(d.value.unsigned_abs()) <= kind);
+                if !starts.iter().all(|s| bytes(s).is_some_and(has_room)) {
+                    out.push((i, Unset::Unknown));
+                    continue;
+                }
             }
             let is_redefined = |g: ItemId| p.items[g].redefines.is_some() || p.items.iter().any(|x| x.redefines == Some(g));
             let is_shared = |g: ItemId| p.items[g].global || p.items[g].external;

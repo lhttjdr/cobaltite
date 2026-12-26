@@ -496,6 +496,25 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 - `COMP`、`BINARY`、`COMP-3` 和 `DISPLAY` 保持 PICTURE 的限制。
 - 细节和测试：[semantic-rules.md](../../execution/semantic-rules.md)（`comp-5 = "wraps"`）；检索记录见 [evidence.md](../../evidence/micro-focus.md#mf-comp5-value-storage)。
 
+#### Micro Focus 的 19 到 38 位二进制项
+
+19 到 38 位数字的 `COMP`、`BINARY`、`COMP-5` 和 `COMP-X`，以及 `COMP-5` 和 `COMP-X` 的 `X(9)` 到 `X(16)`，占 8 到 16 字节（HRLHLHCLANU935、HRLHLHCLANU943）。布局、`run`、编译的程序和 Java 都支持（T0660）。
+
+| 版本 | 支持 | 页面 |
+| --- | --- | --- |
+| Object COBOL 4.1 及以前 | ✘ 拒绝：最多 18 位 | 没有更多位数的说明 |
+| Net Express 3.0 到 5.1、Server Express 2.0 到 5.1，以及 2.1 到 2.2 Update 1 | ✔ 需要在源程序之外给出 `INTLEVEL"4"` 或更高的值，或者给出 `P64`，否则拒绝 | HRLHLHCLANU943、HRCDRHCDIR3T |
+| 2.2 Update 2、2.3 及其更新 | ✔ 不需要指令 | HRCDRHCDIR3T、HRLHLHPDF40G |
+| 3.0 | ✔ 不需要指令：那里的 INTLEVEL 不供用户使用，也没有列出值，尽管 HRLHLHCLANU943 仍写有 `INTLEVEL(4)` | HRCDRHCDIR3T、HRLHLHPDF40G |
+| 4.0 及以后 | ✔ 不需要指令 | HRLHLHCLANU943、HRLHLHPDF40Q |
+
+在 Net Express、Server Express 和 3.0 到 10.0，`layout` 和 `run` 与对所有数据项一样，要求先给出 `--rules`（[dialect-versions.md](../dialect-versions.md)）。
+
+- 字节数：有符号时 19-21 位占 9，22-23 位占 10，24-26 位占 11，27-28 位占 12，29-31 位占 13，32-33 位占 14，34-35 位占 15，36-38 位占 16；无符号时 19 位占 8，20-21 位占 9，22-24 位占 10，25-26 位占 11，27-28 位占 12，29-31 位占 13，32-33 位占 14，34-36 位占 15，37-38 位占 16。使用 `IBMCOMP` 时 `COMP` 和 `COMP-5` 占 16 字节，但无符号的 19 位占 8 字节。
+- `COMP` 和 `COMP-X` 先存最高字节，`COMP-5` 按机器的字节序。`COMP` 按图形截断；`COMP-5` 和 `COMP-X` 容纳其字节所能容纳的值，9 的个数决定 `ON SIZE ERROR`。
+- 拒绝：`COMP-X` 的 `DISPLAY`（位数较少时也一样）；读取无符号 16 字节中 2 ** 127 及以上的值；`IBMCOMP` 下超过 8 字节的 `SYNCHRONIZED`（UDT051）；`BY VALUE`；Pro*COBOL（10.2，4-5）和 OpenESQL（BKDBDBDTYPS008）的宿主变量；`EXEC CICS` 命令的数字中超过 8 字节的值。
+- 测试：`micro_focus_binary_sizes`、`micro_focus_long_binaries_by_level_hrlhlhclanu943` 和 `micro_focus_long_binaries_hrlhlhclanu935_hrlhlhclanu943`（布局），`binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943`（运行和 Java），`binary-38-digits-mf`（编译），`binary_items_of_more_than_8_bytes_refused_by_open_esql_bkdbdbdtyps008`（OpenESQL），`numbers_in_items_of_more_than_8_bytes_hrlhlhclanu943`（CICS）。
+
 ### Micro Focus 的参数化节
 
 Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING` 数据项（GUID-5F718DAC、HRLHLHPDF601），由 `PERFORM` 给出实参（GUID-FF194F09 的格式 4），并可作为函数使用（GUID-7241BE36）。10.0 和 11.0 既没有这些页面，也没有 `PERFORM` 的格式 4。这些页面带有 MF 标记，所以其他方言的 `FLAG` 会报告参数、实参和 `RETURNING`。`check` 检查：

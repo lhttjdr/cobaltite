@@ -153,6 +153,7 @@ COMP-5 のホスト変数には、PICTURE に関係なく、そのバイトに�
   - INTEGER は "is a signed, 2-byte, 4-byte, or 8-byte binary number"（10.2、4-5）であり、"you can convert a CHAR value of 1234 to a 2-byte integer. But, you cannot convert a CHAR value of 65543 (number too large)"（4-31）とあります。
   - Micro Focus の COMP-5 は、記憶域に収まる最大の数値まで保持します。9 の個数が決めるのは桁あふれ条件だけです（HRLHLHCLANU943、gor1gbCfj_mv7KpGDb7mTQ）。NOTRUNC では COMP も同じです（HRCDRHCDIR73）。
 - SELECT INTO、FETCH、表、集団項目、標識、記述子、ブロック、CALL に当てはまります。
+- 8 バイトを超える 2 進項目（Micro Focus の 19 桁以上、`X(9)`、`COMP-5 (16)` など）は、ホスト変数としては拒否します。INTEGER は 2、4、8 バイトです（10.2、4-5。テスト `binary_items_of_more_than_8_bytes_refused_4_5`）。`EXEC SQL VAR` で `INTEGER` か `UNSIGNED` にしたものも拒否します。`RAW` ならバイトをそのまま渡します（テスト `binary_items_of_more_than_8_bytes_in_groups_and_with_var_4_5`）。
 - バイトに収まらない数値は拒否します。Oracle はそのとき SQLSTATE 22003 を返し（4-31、8-24 の Table 8-4）、応答では `sqlcode` と `sqlstate` で指定できます。
 - 符号のない 2 バイトと 4 バイトの項目は、どのコンパイラーの規則でも、符号なし整数の数値を受け取ります。"unsigned comp will be treated as a 2 or 4 byte unsigned integer"（Pro*COBOL 8.0.5 の readme、w28.htm。10.1 と 11.1 の readme も同じ）とあります。ガイドは、19c と 26 のものも、ここでは符号付きの項目だけを許しています（Table 4-6、注 4）。新しい項目は `S` を付けて宣言してください。40000 は負の数値ではなく 40000 として送ります。0 より小さい数値は拒否します。readme が挙げていない 8 バイトでは、符号付き INTEGER の最大値（4-5）より大きい数値を、受け取るときも送るときも拒否します。`EXEC SQL VAR ... IS UNSIGNED` は別です。
 - 算術、DISPLAY、SQL は、項目が持つ数値をそのまま使います。run と Java は同じで、`USQ097` が `unguaranteed` のときも同じです。COBOL の文が COMP に格納するときは、これまでどおり PICTURE で切ります。

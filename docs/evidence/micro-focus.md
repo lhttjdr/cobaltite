@@ -1328,3 +1328,30 @@ The search record is in [README.md](README.md#mf-comp-unpacked-assign-printer-t0
 - Tests: `dialect_mf_leaves_what_its_list_does_not_name_hrcdrhcdirb7`, `dialect_mf_and_ans85_set_their_whole_lists_hrcdrhcdirb7_hrcdrhcdirb0`, `communication_of_micro_focus`, `flags_of_micro_focus_by_the_standard_of_1985`, `copybooks_from_the_current_folder_of_the_compiler`, `micro_focus_library_includes`, `micro_focus_has_these_directives_only_by_a_directive`, `micro_focus_has_the_window_syntax_with_window1`, `micro_focus_versions_of_reserved_words`, `basis_with_another_preprocessor_usr008`.
 
 The search record is in [README.md](README.md#mf-dialect-mf-leaves-t0629).
+
+<a id="mf-long-binaries"></a>
+
+## Micro Focus: binary items of 19 to 38 digits (T0660, 2026-12-26)
+
+COBOL and Visual COBOL 2.3, with its updates, have `COMP`, `COMP-5` and `COMP-X` of up to 38 digits without a directive, and so have all later versions. Up to 2.2 Update 1 they need `INTLEVEL"4"`.
+
+- HRLHLHCLANU935, the same in 2.1 to 11.0 (lhclan of Server Express 4.0 SP2 and 5.1, lrclan of Net Express 3.0 and Server Express 2.0): the bytes for up to 38 digits in the byte-storage mode, 16 bytes beyond 18 digits (19 without a sign) in the word-storage mode.
+  - The row of 14 bytes without a sign is printed "23-33". It is read as 32-33, as 29-31 digits have 13 bytes and 34-36 have 15.
+- HRLHLHCLANU943 of 2.1 to 3.0, and lhclan and lrclan of Net Express 3.0 to 5.1 and Server Express 2.0 to 5.1: at most 18 digits, "either up to eighteen "9"s or up to eight "x"s"; with INTLEVEL(4) 38, "either thirty-eight "9"s or sixteen "x"s". From 4.0 on the page has 38 without a condition.
+  - It is not there for 2.3 Update 1 and 2 (404 on amc.rocketsoftware.co.jp); the pages of 2.3 and 3.0 around them say the same.
+  - lrclan of Object COBOL 4.1 (level 10) has no such sentence.
+- HRCDRHCDIR3T (INTLEVEL):
+
+| Version | What it says |
+| --- | --- |
+| Server Express 1.0 to 2.2 SP1 (cyadir) | default 2; 4, from 2.0 on also 5 (set by P64); "$SET: No" |
+| Server Express 4.0 SP2, 5.0 and 5.1 (cyadir, Japanese) | default 2; 4 or 5 (set by P64); not in `$SET`; the new syntax needs `INTLEVEL"4"` "or above"; `ARITHMETIC"TRUNC20"` needs 2, so that items of more than 18 digits cannot be used |
+| 2.1, 2.2, 2.2 Update 1 | default 2; 4 is support of numbers with many digits, beyond PIC 9(18); 5 (set by P64) and 6 are reserved; not in `$SET` |
+| 2.2 Update 2, 2.3, 2.3 Update 1 and 2 | default 7; only 7 can be set, any other value is ignored |
+| 3.0 and later | not for users; no values |
+
+- HRLHLHPDF40G: 38 digits for Micro Focus in 2.1 to 11.0; up to 3.0 INTLEVEL decides the maximum.
+- HRLHLHPDF40Q, X(n) of `COMP-5` and `COMP-X`:
+  - 2.1 to 3.0: 1 to 8 bytes, as 2, 4, 7, 9, 12, 14, 16 and 18 digits. This does not agree with the sixteen x's of HRLHLHCLANU943 of the same books; the page which names the condition is followed.
+  - From 4.0 on: 1 to 16 bytes, with 17 numbers of digits, "... 16, 18, 19, 21, 24, 26, 28, 31, 33, 36 or 38". 18 and 19 both need 8 bytes by HRLHLHCLANU935, so 9 bytes are 21 digits.
+- Not told, and refused: the boundary of `SYNCHRONIZED` for more than 8 bytes with `IBMCOMP` ([UDT051](README.md)).

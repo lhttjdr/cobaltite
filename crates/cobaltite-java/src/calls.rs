@@ -1161,7 +1161,7 @@ impl<'a> Translator<'a> {
                 let mut cases = Vec::new();
                 for (kind, g) in kinds.iter().skip(1) {
                     let g = g.as_ref().expect("an item which was given");
-                    let n = number_of(g).filter(|n| n.scale == 0 && field_type(n, g.size).is_some_and(|t| t.0 != Type::Big));
+                    let n = number_of(g).filter(|n| n.scale == 0 && field_type(n, g.size, false).is_some_and(|t| t.0 != Type::Big));
                     if kind == &comp_5 {
                         continue;
                     }
@@ -1169,7 +1169,7 @@ impl<'a> Translator<'a> {
                         return self.no(format!("RETURN-CODE from what {name} gives back, {}, which is not an integer", g.name));
                     };
                     let bytes = format!("Cobol.pointerBytes({}, {size}, {little}, \"\")", if size < 8 { format!("({area} & 0xFFFFFFFFL)") } else { area.clone() });
-                    let value = crate::stored::decoded(&n, g.size, &bytes).expect("an integer");
+                    let value = crate::stored::decoded(&n, g.size, g.size <= 4, &bytes).expect("an integer");
                     cases.push(format!("case \"{kind}\" -> (long) {value};"));
                 }
                 if !cases.is_empty() {
@@ -1232,7 +1232,7 @@ impl<'a> Translator<'a> {
             if p.name.is_none() {
                 return self.no(format!("CALL with RETURNING of {name}, which does not set what it returns"));
             }
-            let code = self.take_back(id, p, a, &object, backs.get(&p.item).cloned())?;
+            let code = self.take_returned(id, p, a, &object, backs.get(&p.item).cloned())?;
             self.method.line(code + ";");
         }
         if let (Some(Returning::Item(a)), None, None) = (call.returning, &to.returning, area) {
@@ -1350,6 +1350,12 @@ impl<'a> Translator<'a> {
         Ok(copies)
     }
 
+    /// The Java type of the field of a parameter which is a number.
+    fn parameter_type(&self, id: usize, p: &Parameter) -> Option<&'static str> {
+        let to = &self.interfaces[id];
+        Format::of_item(&to.ir.rules, to.program, p.item)?.java(p.size)
+    }
+
     /// Gives the parameter what is in an item.
     fn pass(&mut self, id: usize, p: &Parameter, a: &Place, object: &str) -> Result<String> {
         // BY CONTENT has a number as its characters.
@@ -1358,9 +1364,16 @@ impl<'a> Translator<'a> {
             Some(n) => Place { kind: Rc::new(n.kind()), ..a.clone() },
             None => a.clone(),
         };
-        if is_same_number(&self.interfaces[id], p, a) || is_same_pointer(&self.interfaces[id], p, a) {
-            let name = p.name.as_ref().expect("a parameter which is used");
-            return Ok(assigned(&format!("{object}.{name}"), &self.path(a)?));
+        let is_pointer = is_same_pointer(&self.interfaces[id], p, a);
+        if is_pointer || is_same_number(&self.interfaces[id], p, a) {
+            let there = self.parameter_type(id, p);
+            let here = self.format_of(a).and_then(|f| f.java(a.size));
+            let code = self.path(a)?;
+            let code = if is_pointer { Some(code) } else { here.zip(there).and_then(|(here, there)| as_type(code, here, there)) };
+            if let Some(code) = code {
+                let name = p.name.as_ref().expect("a parameter which is used");
+                return Ok(assigned(&format!("{object}.{name}"), &code));
+            }
         }
         let text = self.bytes_of(a)?;
         self.give(id, p, &a.name, text, object)
@@ -1371,7 +1384,7 @@ impl<'a> Translator<'a> {
         let there = Format::of_item(&self.interfaces[id].ir.rules, self.interfaces[id].program, p.item);
         match passing {
             Passing::Value(Operand::Item(from)) if is_same_pointer(&self.interfaces[id], p, from) => self.pass(id, p, from, object),
-            Passing::Value(Operand::Item(from)) if there.is_some() && there == Format::of(from) && p.size == from.size => {
+            Passing::Value(Operand::Item(from)) if there.is_some() && there.map(Format::kind) == Format::of(from).map(Format::kind) && p.size == from.size => {
                 self.pass(id, p, from, object)
             }
             Passing::Value(Operand::Item(from)) if there.is_none() && p.size == 1 && a.size == 1 => {
@@ -1450,8 +1463,15 @@ impl<'a> Translator<'a> {
         let size = p.size;
         let is_kept = from.is_some();
         let source = from.unwrap_or_else(|| format!("{object}.{}", p.name.as_ref().expect("a parameter which is used")));
-        if is_same_number(&interfaces[id], p, a) || is_same_pointer(&interfaces[id], p, a) {
+        if is_same_pointer(&interfaces[id], p, a) {
             return Ok(assigned(&self.path(a)?, &source));
+        }
+        if is_same_number(&interfaces[id], p, a) {
+            let there = self.parameter_type(id, p);
+            let here = self.format_of(a).and_then(|f| f.java(a.size));
+            if let Some(code) = there.zip(here).and_then(|(there, here)| as_type(source.clone(), there, here)) {
+                return Ok(assigned(&self.path(a)?, &code));
+            }
         }
         if a.part.is_some() {
             return self.no(format!("CALL with a part of {}, which the program changes", a.name));
@@ -1480,6 +1500,27 @@ impl<'a> Translator<'a> {
             return self.put_bytes(a, &all);
         }
         self.put_bytes(a, &code)
+    }
+
+    /// The same for RETURNING, which is a MOVE of what the program returns: a binary number is cut to the PICTURE.
+    fn take_returned(&mut self, id: usize, p: &Parameter, a: &Place, object: &str, from: Option<String>) -> Result<String> {
+        let number = number_of(a).filter(|n| n.repr == Repr::Binary && a.part.is_none());
+        let Some(number) = number else { return self.take_back(id, p, a, object, from) };
+        let item = ir::Expression::Item(a.clone());
+        if is_same_number(&self.interfaces[id], p, a) && number.scale >= 0 {
+            let there = self.parameter_type(id, p);
+            let here = self.format_of(a).and_then(|f| f.java(a.size));
+            let source = from.clone().unwrap_or_else(|| format!("{object}.{}", p.name.as_ref().expect("a parameter which is used")));
+            if let Some(code) = there.zip(here).and_then(|(there, here)| as_type(source, there, here)) {
+                let mut value = self.number(&item)?;
+                value.code = code;
+                return Ok(assigned(&self.path(a)?, &self.stored(value, a, false)?));
+            }
+        }
+        let line = self.take_back(id, p, a, object, from)?;
+        self.method.line(line + ";");
+        let value = self.number(&item)?;
+        Ok(assigned(&self.path(a)?, &self.stored(value, a, false)?))
     }
 
     pub fn cancel(&mut self, s: &Rc<Tree>) -> Result<()> {
@@ -1566,7 +1607,18 @@ fn is_same_pointer(to: &Interface, p: &Parameter, a: &Place) -> bool {
 
 fn is_same_number(to: &Interface, p: &Parameter, a: &Place) -> bool {
     let there = Format::of_item(&to.ir.rules, to.program, p.item);
-    a.part.is_none() && !p.is_area && there.is_some() && there == Format::of(a) && p.size == a.size
+    a.part.is_none() && !p.is_area && there.is_some() && there.map(Format::kind) == Format::of(a).map(Format::kind) && p.size == a.size
+}
+
+/// A value of the Java type `from` as one of `to`, both of fields for numbers which are stored in the same way: one of
+/// them can have room for all the bytes of COMP ([`Program::filled`]). `None` if it might not fit.
+fn as_type(code: String, from: &str, to: &str) -> Option<String> {
+    match (from, to) {
+        _ if from == to => Some(code),
+        ("int", "long") => Some(code),
+        ("int" | "long", "BigDecimal") => Some(format!("BigDecimal.valueOf({code})")),
+        _ => None,
+    }
 }
 
 /// What the program sets, or what others can set for it.

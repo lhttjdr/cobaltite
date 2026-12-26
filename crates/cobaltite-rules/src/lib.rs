@@ -442,6 +442,16 @@ pub enum Sizes {
 }
 
 impl Sizes {
+    /// The same sizes, but none for more than `most` digits or characters.
+    fn cut_to(&mut self, most: u64) {
+        let largest = self.get(most);
+        if let Sizes::Table(steps, more) = self {
+            steps.retain(|&(n, _)| n < most);
+            steps.extend(largest.map(|bytes| (most, bytes)));
+            *more = None;
+        }
+    }
+
     /// `None` if there are no items with so many.
     pub fn get(&self, n: u64) -> Option<u64> {
         match self {
@@ -592,7 +602,7 @@ pub const MICRO_FOCUS_PRODUCTS: &[(&str, u32)] = &[
 /// CHARSET"ASCII" (HRCDRHCDIR1T), NOMFSYNC (HRCDRHCDIR83), SYNCHRONIZED documentary under NOIBMCOMP
 /// (HRLHLHPDF40N), an object reference of 4 bytes and COMP-X of 1 to 8 bytes for 2, 4, 7, 9, 12, 14, 16, 18
 /// digits (HRLHLHPDF40Q), and the byte-storage sizes of COMP (HRLHLHCLANU935). Other versions are not known:
-/// 4.0 on lets COMP-X have 16 bytes (HRLHLHPDF40Q), and no one read the pages of the others. FUJITSU.toml is
+/// no one read the pages of the others. What needs INTLEVEL"4" up to level 17 is in [`Rules::with_syntax`]. FUJITSU.toml is
 /// the COBOL文法書 of NetCOBOL V10.2 (B1WD-1361-03Z0): 1.3.5, 5.4.12 and 5.4.15 there give its sizes and
 /// boundaries (BINARY 2, 4, 8 bytes; INDEX and POINTER 4; SYNCHRONIZED on 2 and 4 bytes, COMP-1 4, COMP-2 8).
 pub const STORAGE_CHECKED: &[&str] = &["MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:2.3U1", "MF:2.3U2", "MF:11.0", "MF:12.0", "IBM:6.4", "FUJITSU:10.2"];
@@ -694,6 +704,27 @@ impl Rules {
         let is_old = syntax.strip_prefix("MF:").is_some_and(|v| NET_EXPRESS_BYTES.iter().any(|n| n.eq_ignore_ascii_case(v)));
         if is_old && rules.run.bytes_size_errors == Some(SizeErrors::Undefined) {
             rules.run.bytes_size_errors = Some(SizeErrors::NotruncCut);
+        }
+        // [MF] COMP, COMP-5 and COMP-X have at most 18 digits or 8 characters, and 38 or 16 with INTLEVEL"4" (HRLHLHCLANU943 of
+        // Enterprise Developer 2.1 to 3.0, lrclan and lhclan of Net Express and Server Express). INTLEVEL is "2" by default up to
+        // 2.2 Update 1; from 2.2 Update 2 (level 18) on it is always "7" (HRCDRHCDIR3T), and 38 digits need nothing
+        // (HRLHLHPDF40G). Sizes which a rule file gives are left as they are.
+        if rules.mf_level().is_some_and(|level| level < 18) {
+            let built_in = &Rules::of(Dialect::MicroFocus).storage;
+            let s = &mut rules.storage;
+            for (sizes, own, most) in [
+                (&mut s.signed_binary, &built_in.signed_binary, 18),
+                (&mut s.unsigned_binary, &built_in.unsigned_binary, 18),
+                (&mut s.signed_native, &built_in.signed_native, 18),
+                (&mut s.unsigned_native, &built_in.unsigned_native, 18),
+                (&mut s.comp_x_digits, &built_in.comp_x_digits, 18),
+                (&mut s.native_characters, &built_in.native_characters, 8),
+                (&mut s.comp_x_characters, &built_in.comp_x_characters, 8),
+            ] {
+                if let Some(sizes) = sizes.as_mut().filter(|s| Some(&**s) == own.as_ref()) {
+                    sizes.cut_to(most);
+                }
+            }
         }
         Arc::new(rules)
     }

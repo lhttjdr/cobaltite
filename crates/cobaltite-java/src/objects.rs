@@ -874,6 +874,11 @@ pub(crate) fn inherit_fields(before: &[Translator], t: &mut Translator) {
         }
         t.fields.names.insert(c, format!("{prefix}{name}"));
         t.inherited.insert(c);
+        // It is one field, which both see with the same type.
+        if theirs.program.is_filled(q) || mine.is_filled(c) {
+            theirs.program.filled.borrow_mut().insert(q);
+            mine.filled.borrow_mut().insert(c);
+        }
     }
     // Its own fields have other names.
     let own: Vec<&String> = t.fields.names.iter().filter(|(i, _)| mine.has(**i) && !t.inherited.contains(i)).map(|(_, n)| n).collect();

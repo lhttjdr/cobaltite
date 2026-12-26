@@ -5337,6 +5337,76 @@ fn file_statements_reading_sqlerrd5_not_known_end_there_8_3_3_4_usq076() {
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
+/// A binary item of more than 8 bytes is no host variable of Pro*COBOL: INTEGER "is a signed, 2-byte, 4-byte, or 8-byte binary
+/// number" (Programmer's Guide 10.2, 4-5). Micro Focus has them with 19 to 38 digits, X(9) to X(16) and BINARY (n).
+#[test]
+fn binary_items_of_more_than_8_bytes_refused_4_5() {
+    for (picture, bytes) in [("S9(19) COMP", 9), ("S9(38) COMP-5", 16), ("X(9) COMP-X", 9), ("S9(4) COMP-5(16)", 16)] {
+        for sql in ["SELECT A INTO :N FROM T", "INSERT INTO T VALUES (:N)"] {
+            let source = format!(
+                "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n01 N PIC {picture}.\n\
+                 PROCEDURE DIVISION.\nDISPLAY 'BEFORE'. EXEC SQL {sql} END-EXEC. STOP RUN.\n"
+            );
+            let errors = with_micro_focus_lowered(&source);
+            assert!(errors.iter().any(|e| e.contains(&format!("a binary item of {bytes} bytes, as the INTEGER datatype")) && e.contains("4-5")), "{picture}: {errors:?}");
+        }
+    }
+}
+
+/// As [`binary_items_of_more_than_8_bytes_refused_4_5`], in a group which is named as the host variable, and with EXEC SQL VAR:
+/// INTEGER and UNSIGNED ("a binary number of 2 or 4 bytes", Programmer's Guide to the Oracle Precompilers 1.8, chapter 3) are
+/// refused, and RAW, which takes the bytes as they are, is not.
+#[test]
+fn binary_items_of_more_than_8_bytes_in_groups_and_with_var_4_5() {
+    let source = |data: &str, into: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\n\
+             PROCEDURE DIVISION.\nDISPLAY 'BEFORE'. EXEC SQL SELECT {into} FROM T END-EXEC. STOP RUN.\n"
+        )
+    };
+    let n = "01 N PIC S9(38) COMP-5.";
+    for (data, into, why) in [
+        ("01 G. 05 K PIC S9(4) COMP-5. 05 N PIC S9(19) COMP-5.".to_string(), "A, B INTO :G", "a binary item of 9 bytes, as the INTEGER datatype"),
+        (format!("{n} EXEC SQL VAR N IS INTEGER END-EXEC."), "A INTO :N", "a binary item of 16 bytes, as the INTEGER datatype"),
+        (format!("{n} EXEC SQL VAR N IS UNSIGNED END-EXEC."), "A INTO :N", "a binary item of 16 bytes, as VAR gives it UNSIGNED"),
+    ] {
+        let errors = with_micro_focus_lowered(&source(&data, into));
+        assert!(errors.iter().any(|e| e.contains(why)), "{data}: {errors:?}");
+    }
+    MICRO_FOCUS.with(|m| m.set(true));
+    let raw = lowered_with(&source(&format!("{n} EXEC SQL VAR N IS RAW(16) END-EXEC."), "A INTO :N"), Some(OracleOptions::default())).map(|_| ());
+    MICRO_FOCUS.with(|m| m.set(false));
+    assert_eq!(raw, Ok(()));
+}
+
+/// A binary item of more than 8 bytes is no host variable of OpenESQL either: BIGINT, its largest integer, "is an 8-byte integer
+/// SQL data type", with PIC S9(18) COMP-5, PIC X(8) COMP-5 or PIC X(8) COMP-X (BKDBDBDTYPS008 of Enterprise Developer 7.0 and 8.0,
+/// the same in 2.2 Update 2 to 11.0). Those of 8 bytes are taken.
+#[test]
+fn binary_items_of_more_than_8_bytes_refused_by_open_esql_bkdbdbdtyps008() {
+    let lowered = |data: &str, sql: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{OPEN_ESQL_SQLCA}\n{data}\n\
+             PROCEDURE DIVISION.\nDISPLAY 'BEFORE'. EXEC SQL {sql} END-EXEC. STOP RUN.\n"
+        );
+        MICRO_FOCUS.with(|m| m.set(true));
+        let out = open_esql(|| lowered_with(&source, None).map(|_| ()));
+        MICRO_FOCUS.with(|m| m.set(false));
+        out
+    };
+    for (picture, bytes) in [("S9(19) COMP", 9), ("S9(38) COMP-5", 16), ("X(9) COMP-X", 9), ("X(16) COMP-5", 16)] {
+        for sql in ["SELECT A INTO :N FROM T", "INSERT INTO T VALUES (:N)"] {
+            let errors = lowered(&format!("01 N PIC {picture}."), sql).unwrap_err();
+            assert!(errors.iter().any(|e| e.contains(&format!("a binary item of {bytes} bytes, as the largest integer of OpenESQL, BIGINT, has 8 bytes (BKDBDBDTYPS008"))), "{picture}: {errors:?}");
+        }
+    }
+    let errors = lowered("01 G. 05 K PIC S9(4) COMP-5. 05 N PIC X(9) COMP-X.", "SELECT A, B INTO :G FROM T").unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("a binary item of 9 bytes, as the largest integer of OpenESQL")), "{errors:?}");
+    for picture in ["S9(18) COMP-5", "X(8) COMP-5", "X(8) COMP-X"] {
+        assert_eq!(lowered(&format!("01 N PIC {picture}."), "SELECT A INTO :N FROM T"), Ok(()), "{picture}");
+    }
+}
+
 /// The errors of lowering `source` as Pro*COBOL with the rules of Micro Focus.
 fn with_micro_focus_lowered(source: &str) -> Vec<String> {
     MICRO_FOCUS.with(|m| m.set(true));
