@@ -531,9 +531,9 @@ impl CopyInclude {
             }
             _ => String::new(),
         };
-        // Which extensions were tried where COPYEXT is set (HRCDRHCDIR27), as DIALECT sets it without a word of the user: "MF" to
+        // Which extensions were tried where COPYEXT, which only Micro Focus has, is set (HRCDRHCDIR27), as DIALECT sets it without a word of the user: "MF" to
         // "cbl,CPY," (HRCDRHCDIRB7). A name with an extension is looked for with none of them.
-        let tried = match self.dialect.filter(|d| d.name == "MF").and_then(|d| d.word_directives.copy_extensions) {
+        let tried = match self.dialect.and_then(|d| d.word_directives.copy_extensions) {
             Some(list) if Path::new(&lookup_name).extension().is_none() => format!("; tried with the extensions of COPYEXT\"{list}\", which DIALECT can set too"),
             _ => String::new(),
         };
