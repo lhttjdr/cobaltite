@@ -3,6 +3,9 @@ name: Tests
 on:
   push:
     branches: [main]
+    # The agents' ledger and settings change often and are not tested; a push of them
+    # would also cancel the test of the commits before it.
+    paths-ignore: ['.claude/**', '.vscode/**']
   pull_request:
   workflow_dispatch:
 
