@@ -407,56 +407,6 @@ fn interned(text: &str) -> &'static str {
     new
 }
 
-/// What `DIALECT` sets of the directives which change the words, and of FLAG, from the page of
-/// each dialect (HRCDRHCDIR2P; HRCDRHCDIRB0 to BC of Visual COBOL 11.0, and
-/// GUID-890698BF-7D91-41D2-AFF6-356B10298198 for DOSVS). Those of MF and ANS85, whose books differ in
-/// it, are in [`mf_dialect_words`] and [`ans85_dialect_words`].
-const DIALECT_WORDS: &[(&str, &str)] = &[
-    ("BS2000", r#"NOANS85 BS2000 NOENTCOBOL FLAG"BS2000" FLAGAS"S" ISO2002 NOMF NOXOPEN NODG NOMS NOTRUNCCOPY"#),
-    ("BS2000-OFFLOAD", r#"NOANS85 BS2000 NOENTCOBOL FLAG"BS2000" FLAGAS"S" ISO2002 NOMF NOXOPEN NODG NOMS NOTRUNCCOPY"#),
-    ("COBOL370", r#"ANS85 COBOL370"2" NODOSVS NOENTCOBOL FLAG"COBOL370" FLAGAS"S" NOMF NOOS390 NOOSVS NOXOPEN NODG NOMS TRUNCCOPY"8""#),
-    ("COBOL371", r#"ANS85 COBOL370"1" NODOSVS NOENTCOBOL FLAG"COBOL370" FLAGAS"S" NOMF NOOS390 NOOSVS NOXOPEN NODG NOMS TRUNCCOPY"8""#),
-    ("COBOL372", r#"ANS85 COBOL370"2" NODOSVS NOENTCOBOL FLAG"COBOL370" FLAGAS"S" NOMF NOOS390 NOOSVS NOXOPEN NODG NOMS TRUNCCOPY"8""#),
-    ("DOSVS", r#"NOANS85 NOCOBOL370 DOSVS NOENTCOBOL FLAG"DOSVS" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA NOVSC2 NOXOPEN NODG NOMS TRUNCCOPY"8""#),
-    ("ENTCOBOL", r#"ANS85 NOCOBOL370 NODOSVS ENTCOBOL FLAG"ENTCOBOL" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA NOVSC2 NOXOPEN NODG NOMS TRUNCCOPY"8""#),
-    ("ISO2002", r#"NOANS85 NOBS2000 NOENTCOBOL FLAG"ISO2002" NOFLAGAS ISO2002 NOMF NOXOPEN NODG NOMS NOTRUNCCOPY"#),
-    ("MVS", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"MVS" FLAGAS"S" MVS NOMF NOOS390 NOOSVS NOSAA NOXOPEN NODG NOMS TRUNCCOPY"8""#),
-    ("OS390", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"OS390" FLAGAS"S" NOMF NOMVS NOOSVS OS390 NOSAA NOVSC2 NOXOPEN NODG NOMS TRUNCCOPY"8""#),
-    ("OSVS", r#"NOANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"OSVS" FLAGAS"S" NOMF NOMVS NOOS390 OSVS NOSAA NOVSC2 NOXOPEN NODG NOMS TRUNCCOPY"8""#),
-    ("VSC21", r#"NOANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"1" NOXOPEN NODG NOMS TRUNCCOPY"8""#),
-    ("VSC22", r#"NOANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"2" NOXOPEN NODG NOMS TRUNCCOPY"8""#),
-    ("VSC23", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"3" NOXOPEN NODG NOMS TRUNCCOPY"8""#),
-    ("VSC24", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"4" NOXOPEN NODG NOMS TRUNCCOPY"8""#),
-];
-
-/// The last level whose DIALECT lists are those of cyadir of Server Express 2.0 and 2.2 SP1.
-const LAST_LEVEL_OF_CYADIR: u32 = 11;
-
-/// The same for DIALECT"MF", called "ROCKET" since 11.0, at this level, `None` for the latest. From level 12 on
-/// every page has the same (rhcdirb7 of Server Express 4.0 to 5.1; HRCDRHCDIRB7 of 2.1 to 11.0;
-/// njl1742953110771 of 12.0); the lists of cyadir have no NOENTCOBOL, NOOS390 and NOPROGID-COMMENT. None has
-/// MVS, ISO2002, BS2000, COPYPATH, COPYSEARCH (GUID-FBE3DF53), TRUNCINC (HRCDRHCDIRCC), INC-FORMAT
-/// (GUID-EDF17D22), PANVALET-INCLUDES-IN-COMMENTS (GUID-5E14B067), PREPROCESS (HRCDRHCDIR56), MF-OO (cyadir
-/// of Object COBOL 4.1), nor DOTNET, ILGEN and JVMGEN, so an earlier one stays: DIALECT sets "some other
-/// directives", "to a value that overrides ... any value to which you have the directives" (HRCDRHCDIR0X).
-fn mf_dialect_words(level: Option<u32>) -> &'static str {
-    match level {
-        Some(..=LAST_LEVEL_OF_CYADIR) => "ANS85 NOCOBOL370 NOCOMS85 NODG NODOSVS NOFLAG NOFLAGAS NOFLAGSTD MF NOMS NOOSVS NOSAA NOTRUNCCOPY NOVSC2 NOXOPEN",
-        _ => "ANS85 NOCOBOL370 NOCOMS85 NODG NODOSVS NOENTCOBOL NOFLAG NOFLAGAS NOFLAGSTD MF NOMS NOOS390 NOOSVS NOPROGID-COMMENT NOSAA NOTRUNCCOPY NOVSC2 NOXOPEN",
-    }
-}
-
-/// The same for DIALECT"ANS85" (HRCDRHCDIRB0 up to 11.0, which 12.0 follows, its page not read; rhcdirb0 and
-/// cyadir): COMS85 up to 4.0, which is level 19; the
-/// lists of cyadir have no NOENTCOBOL, and NOISO2000 in place of NOISO2002.
-fn ans85_dialect_words(level: Option<u32>) -> &'static str {
-    match level {
-        Some(..=LAST_LEVEL_OF_CYADIR) => r#"ANS85 NOBS2000 COMS85 NODG NOFLAG NOFLAGAS FLAGSTD"H C2 D2 S2 R O" NOMF NOMS NOPROGID-COMMENT NOTRUNCCOPY NOXOPEN"#,
-        Some(..=19) => r#"ANS85 NOBS2000 COMS85 NODG NOENTCOBOL NOFLAG NOFLAGAS FLAGSTD"H C2 D2 S2 R O" NOISO2002 NOMF NOMS NOPROGID-COMMENT NOTRUNCCOPY NOXOPEN"#,
-        _ => r#"ANS85 NOBS2000 NODG NOENTCOBOL NOFLAG NOFLAGAS FLAGSTD"H C2 D2 S2 R O" NOISO2002 NOMF NOMS NOPROGID-COMMENT NOTRUNCCOPY NOXOPEN"#,
-    }
-}
-
 impl WordDirectives {
     const NONE: WordDirectives = WordDirectives {
         no_mf: false,
@@ -509,11 +459,12 @@ impl WordDirectives {
     /// What `$SET` with this text after `SET` does. OSVS sets NODOSVS and DOSVS
     /// sets NOOSVS, as `DIALECT"OSVS"` and `DIALECT"DOSVS"` show; VSC2 without a level is
     /// `VSC2"4"`. VSC2"3", VSC2"4", COBOL370, ENTCOBOL, MVS, OS390 and SAA"2" set ANS85
-    /// (HRCDRHCDIR18, 76). DIALECT sets them as its pages list (HRCDRHCDIRB0 to BC, and
-    /// GUID-890698BF-7D91-41D2-AFF6-356B10298198 for DOSVS), see [`DIALECT_WORDS`]. Not known
-    /// are the words of the levels of MF after 22. `level` is that of the product, `None` for the latest:
-    /// the lists of DIALECT differ by it.
-    fn set(mut self, text: &str, level: Option<u32>) -> WordDirectives {
+    /// (HRCDRHCDIR18, 76). DIALECT sets those which the list of the dialect names in the version of the
+    /// product, `None` for the latest (`cobaltite_rules::options::micro_focus_dialect_at`): HRCDRHCDIRB0 to BC, and
+    /// GUID-890698BF-7D91-41D2-AFF6-356B10298198 for DOSVS. An earlier setting of what it does not name stays: DIALECT sets
+    /// "some other directives", "to a value that overrides ... any value to which you have the directives" (HRCDRHCDIR0X).
+    /// Not known are the words of the levels of MF after 22.
+    fn set(mut self, text: &str, version: Option<&str>) -> WordDirectives {
         let parts = set_parts(text);
         // Between PREPROCESS and ENDP the directives are for the preprocessor (HRCDRHCDIR56).
         let mut in_preprocessor = false;
@@ -619,8 +570,8 @@ impl WordDirectives {
                 // Its parameter changes what it does, not its words (HRCDRHCDIR3V).
                 ("ISO2002", _) => self.iso2002 = true,
                 ("NOISO2002", _) => self.iso2002 = false,
-                ("BS2000", _) => self.bs2000 = true,
-                ("NOBS2000", _) => self.bs2000 = false,
+                ("BS2000" | "BS2000-OFFLOAD" | "BS2000OFFLOAD", _) => self.bs2000 = true,
+                ("NOBS2000" | "NOBS2000-OFFLOAD" | "NOBS2000OFFLOAD", _) => self.bs2000 = false,
                 // Each word of its column is reserved at both levels (HRLHLHARES01U005), so the level
                 // does not matter.
                 ("XOPEN", _) => self.xopen = true,
@@ -653,47 +604,12 @@ impl WordDirectives {
                 ("FOLDCOPYNAME" | "FOLD-COPY-NAME", Some(case)) if case.eq_ignore_ascii_case("LOWER") => self.fold_copy_name = Some(FoldCase::Lower),
                 ("NOFOLDCOPYNAME" | "NOFOLD-COPY-NAME", _) => self.fold_copy_name = None,
                 ("DIALECT", Some(dialect)) => {
-                    let dialect = dialect.to_ascii_uppercase();
-                    let is_mf = matches!(dialect.as_str(), "MF" | "ROCKET");
-                    let words = match dialect.as_str() {
-                        _ if is_mf => Some(mf_dialect_words(level)),
-                        "ANS85" => Some(ans85_dialect_words(level)),
-                        _ => DIALECT_WORDS.iter().find(|(d, _)| *d == dialect).map(|(_, words)| *words),
-                    };
-                    if let Some(words) = words {
-                        self = WordDirectives { mf_level: None, ..self.set(words, level) };
-                    }
-                    // COPYEXT and FOLD-COPY-NAME are not word directives, but most pages of DIALECT
-                    // set them (HRCDRHCDIR2P): COPYEXT"cbl,CPY," for MF (HRCDRHCDIRB7); the
-                    // mainframe dialects FOLDCOPYNAME"UPPER", MF NOFOLDCOPYNAME (HRCDRHCDIRB0 and on).
-                    // The pages of ACU (GUID-04C1CFF2) and RM (GUID-FFB75D4D) name no FOLDCOPYNAME, so an
-                    // earlier one stays (T0606).
-                    // The list of MF in cyadir has of these only NOFOLDCOPYNAME.
-                    let all = match level {
-                        Some(..=LAST_LEVEL_OF_CYADIR) if is_mf => Some("NOFOLDCOPYNAME"),
-                        _ => cobaltite_rules::options::micro_focus_dialect(&dialect),
-                    };
-                    if let Some(all) = all {
-                        let options = WordDirectives::NONE.set(all, level);
-                        if let Some(extensions) = options.copy_extensions {
-                            self.copy_extensions = Some(extensions);
+                    if let Some(list) = cobaltite_rules::options::micro_focus_dialect_at(dialect, version) {
+                        self = self.set(list, version);
+                        // MF is the last level of the product, NOMF none.
+                        if list.split_whitespace().any(|item| matches!(item.split('"').next(), Some("MF" | "NOMF"))) {
+                            self.mf_level = None;
                         }
-                        // Whether the page names the directive, with a value or without.
-                        let names = |n: &str| all.split_whitespace().any(|w| w.split('"').next() == Some(n));
-                        if names("FOLDCOPYNAME") || names("NOFOLDCOPYNAME") {
-                            self.fold_copy_name = options.fold_copy_name;
-                        }
-                        // Most of them set NOLIBRARIAN and NOPANVALET too (HRCDRHCDIRB0 to BC).
-                        if names("NOLIBRARIAN") {
-                            self.librarian = None;
-                        }
-                        if names("NOPANVALET") {
-                            self.panvalet = None;
-                        }
-                    }
-                    // So does DIALECT"RM" set COPYSEARCH"RM" (GUID-FBE3DF53), though it is refused itself.
-                    if dialect == "RM" {
-                        self.copy_search = Some("RM");
                     }
                 }
                 _ => {}
@@ -937,7 +853,7 @@ impl Dialect {
     /// DIALECT"ACU" and ACU set, and which is off by default (GUID-EBF6F038), as the directives
     /// from outside the source have it.
     pub fn has_underscores_as_hyphens(&self) -> bool {
-        self.name == "MF" && self.outside.is_some_and(|o| o.outside.iter().fold(false, |is, t| by_acu("ACUUNDERSCORE", t, is)))
+        self.name == "MF" && self.outside.is_some_and(|o| o.outside.iter().fold(false, |is, t| by_acu("ACUUNDERSCORE", t, is, self.version)))
     }
 
     /// Whether underscores in COBOL words are hyphens after this directive, when they were or
@@ -948,14 +864,14 @@ impl Dialect {
         }
         let Some(text) = set_text(directive) else { return before };
         let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
-        by_acu("ACUUNDERSCORE", &text, before)
+        by_acu("ACUUNDERSCORE", &text, before, self.version)
     }
 
     /// Whether a line with `|` in its indicator area is a comment line: ACUCOMMENT of Micro Focus,
     /// which DIALECT"ACU" and ACU set, and which is off by default (GUID-200F1867), as the directives
     /// from outside the source have it.
     pub fn has_pipe_comments(&self) -> bool {
-        self.name == "MF" && self.outside.is_some_and(|o| o.outside.iter().fold(false, |is, t| by_acu("ACUCOMMENT", t, is)))
+        self.name == "MF" && self.outside.is_some_and(|o| o.outside.iter().fold(false, |is, t| by_acu("ACUCOMMENT", t, is, self.version)))
     }
 
     /// Whether a line with `|` in its indicator area is a comment line after this directive, when
@@ -967,21 +883,21 @@ impl Dialect {
         }
         let Some(text) = set_text(directive) else { return before };
         let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
-        by_acu("ACUCOMMENT", &text, before)
+        by_acu("ACUCOMMENT", &text, before, self.version)
     }
 
     /// Whether a line with `*` in the first column of fixed or variable format is a comment
     /// line: the directive MFCOMMENT of Micro Focus, which is on by default (HRCDRHCDIR4F), unless
     /// the directives from outside the source turn it off.
     pub fn has_comments_by_sequence_numbers(&self) -> bool {
-        self.name == "MF" && self.outside.is_none_or(|o| o.outside.iter().fold(true, |is, t| mf_comment(t, is)))
+        self.name == "MF" && self.outside.is_none_or(|o| o.outside.iter().fold(true, |is, t| mf_comment(t, is, self.version)))
     }
 
     /// Whether a format which a copybook sets ends with it: as the standard has it, but for Micro
     /// Focus, which has it only with LOCALSOURCEFORMAT (GUID-7E443122), from outside the source
     /// here. ACU and DIALECT"ACU" set it (GUID-338E190E).
     pub fn has_local_formats(&self) -> bool {
-        self.name != "MF" || self.outside.is_some_and(|o| o.outside.iter().fold(false, |is, t| by_acu("LOCALSOURCEFORMAT", t, is)))
+        self.name != "MF" || self.outside.is_some_and(|o| o.outside.iter().fold(false, |is, t| by_acu("LOCALSOURCEFORMAT", t, is, self.version)))
     }
 
     /// The same after this directive, when it was or was not before: `$SET` with
@@ -992,7 +908,7 @@ impl Dialect {
         }
         let Some(text) = set_text(directive) else { return before };
         let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
-        by_acu("LOCALSOURCEFORMAT", &text, before)
+        by_acu("LOCALSOURCEFORMAT", &text, before, self.version)
     }
 
     /// The format of a source before its own directives: for Micro Focus as SOURCEFORMAT in the
@@ -1003,7 +919,7 @@ impl Dialect {
         if self.name != "MF" {
             return None;
         }
-        self.outside?.outside.iter().fold(None, |format, t| source_format_by(t, format))
+        self.outside?.outside.iter().fold(None, |format, t| source_format_by(t, format, self.version))
     }
 
     /// [MF] The preprocessors other than BASIS which the directives from outside the source name with PREPROCESS or
@@ -1031,14 +947,14 @@ impl Dialect {
 
     /// The format which a `$SET` of Micro Focus sets, if any: by SOURCEFORMAT, anywhere
     /// (HRCDRHCDIR63), and by DIALECT, whose directives set SOURCEFORMAT"FIXED" for all but ACU, RM,
-    /// SAA1 and SAA2 (HRCDRHCDIR2P), in their order. DIALECT is only allowed in a `$SET` before
+    /// SAA1 and SAA2 (HRCDRHCDIR2P), and at level 11 only for ANS85, BS2000 and ISO2000 (cyadir), in their order. DIALECT is only allowed in a `$SET` before
     /// the first line of COBOL code ("$SET: Initial" on its page; the meaning of Initial in cyadir
     /// of Object COBOL 4.1 and Server Express 2.0); elsewhere the options refuse it, and so the
     /// program, as they do a format which is not read here, such as TERMINAL.
     pub fn source_format_after(&self, directive: &Rc<Tree>) -> Option<SourceFormat> {
         let text = set_text(directive)?;
         let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
-        source_format_by(&text, None)
+        source_format_by(&text, None, self.version)
     }
 
     /// What some characters of a source are, before its directives: for Micro Focus NULL-ESCAPE, the default
@@ -1054,7 +970,7 @@ impl Dialect {
         // which MF without a level, the latest, is.
         let dbcs_space = self.version.and_then(cobaltite_rules::micro_focus_level).is_none_or(|l| l > 7);
         let first = Characters { ends_at_1a, null_escapes: true, tabs: Tabs::Stops(8), converts_spaces: true, dbcs_space };
-        self.outside.map_or(first, |o| o.outside.iter().fold(first, |c, t| characters_by(t, c)))
+        self.outside.map_or(first, |o| o.outside.iter().fold(first, |c, t| characters_by(t, c, self.version)))
     }
 
     /// The columns from one tab stop to the next where the dialect, and not the tab length of the
@@ -1086,7 +1002,7 @@ impl Dialect {
         }
         let Some(text) = set_text(directive) else { return before };
         let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
-        characters_by(&text, before)
+        characters_by(&text, before, self.version)
     }
 
     /// The directives of a source, with LOCALSOURCEFORMAT as this dialect has it.
@@ -1206,7 +1122,7 @@ impl Dialect {
         }
         let Some(text) = set_text(directive) else { return before };
         let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
-        mf_comment(&text, before)
+        mf_comment(&text, before, self.version)
     }
 
     /// Takes the EXEC statements of the procedure division out of the tree where IGNOREEXEC of
@@ -1650,7 +1566,7 @@ impl Dialect {
         let mut words = self.words.cloned().unwrap_or_default();
         let mut problems = Vec::new();
         for t in &found.outside {
-            word_directives = word_directives.set(t, self.micro_focus_level());
+            word_directives = word_directives.set(t, self.version);
             let this = Dialect { word_directives, ..self };
             problems.extend(this.set_words(t, &mut words));
         }
@@ -1692,7 +1608,7 @@ impl Dialect {
             let mut word_directives = self.word_directives;
             let mut words = self.words.cloned().unwrap_or_default();
             for t in &texts {
-                word_directives = word_directives.set(t, self.micro_focus_level());
+                word_directives = word_directives.set(t, self.version);
                 let this = Dialect { word_directives, ..self };
                 // What is wrong with them is told by `ReservedWords` when the source is read.
                 this.set_words(t, &mut words);
@@ -2234,7 +2150,7 @@ impl Dialect {
         for d in directives {
             let Some(text) = set_text(d) else { continue };
             let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
-            w = w.set(&text, self.micro_focus_level());
+            w = w.set(&text, self.version);
             set |= w.window1;
             if found.is_none() && both(&w) {
                 found = d.start_token().map(|t| (t, needs()));
@@ -2424,14 +2340,14 @@ fn mf_dollar_column(format: SourceFormat) -> Option<i32> {
 
 /// Whether MFCOMMENT holds after directives with this text after `SET`, when it did or did not
 /// before. SOURCEFORMAT"FREE" sets NOMFCOMMENT at the end (HRCDRHCDIR4F).
-fn mf_comment(text: &str, before: bool) -> bool {
+fn mf_comment(text: &str, before: bool, version: Option<&str>) -> bool {
     let (mut is, mut is_free) = (before, false);
-    mf_comment_within(text, &mut is, &mut is_free);
+    mf_comment_within(text, &mut is, &mut is_free, version);
     is && !is_free
 }
 
 /// What a line of directives does to MFCOMMENT, and whether the last SOURCEFORMAT in it is FREE.
-fn mf_comment_within(text: &str, is: &mut bool, is_free: &mut bool) {
+fn mf_comment_within(text: &str, is: &mut bool, is_free: &mut bool, version: Option<&str>) {
     let parts = set_parts(text);
     for (i, part) in parts.iter().enumerate() {
         let SetPart::Name(name) = part else { continue };
@@ -2446,8 +2362,8 @@ fn mf_comment_within(text: &str, is: &mut bool, is_free: &mut bool) {
             ("SOURCEFORMAT", Some(SetPart::Text(f) | SetPart::Parenthesized(f))) => *is_free = f.eq_ignore_ascii_case("FREE"),
             // A dialect which is not known is refused by the semantic analysis.
             ("DIALECT", Some(SetPart::Text(d) | SetPart::Parenthesized(d))) => {
-                if let Some(directives) = cobaltite_rules::options::micro_focus_dialect(d) {
-                    mf_comment_within(directives, is, is_free);
+                if let Some(directives) = cobaltite_rules::options::micro_focus_dialect_at(d, version) {
+                    mf_comment_within(directives, is, is_free, version);
                 }
             }
             _ => {}
@@ -2457,7 +2373,7 @@ fn mf_comment_within(text: &str, is: &mut bool, is_free: &mut bool) {
 
 /// The format after directives with this text after `SET`, when it was this before. A format
 /// which is not read here, as TERMINAL, changes nothing: the options refuse it.
-fn source_format_by(text: &str, before: Option<SourceFormat>) -> Option<SourceFormat> {
+fn source_format_by(text: &str, before: Option<SourceFormat>, version: Option<&str>) -> Option<SourceFormat> {
     let parts = set_parts(text);
     let mut format = before;
     for (i, part) in parts.iter().enumerate() {
@@ -2473,8 +2389,8 @@ fn source_format_by(text: &str, before: Option<SourceFormat>) -> Option<SourceFo
                 }
             }
             ("DIALECT", Some(SetPart::Text(d) | SetPart::Parenthesized(d))) => {
-                if let Some(directives) = cobaltite_rules::options::micro_focus_dialect(d) {
-                    format = source_format_by(directives, format);
+                if let Some(directives) = cobaltite_rules::options::micro_focus_dialect_at(d, version) {
+                    format = source_format_by(directives, format, version);
                 }
             }
             _ => {}
@@ -2484,7 +2400,7 @@ fn source_format_by(text: &str, before: Option<SourceFormat>) -> Option<SourceFo
 }
 /// Whether a directive which ACU sets, ACU-UNDERSCORE or ACUCOMMENT, by its name without hyphens,
 /// holds after directives with this text after `SET`, when it did or did not before.
-fn characters_by(text: &str, before: Characters) -> Characters {
+fn characters_by(text: &str, before: Characters, version: Option<&str>) -> Characters {
     let parts = set_parts(text);
     let mut c = before;
     for (i, part) in parts.iter().enumerate() {
@@ -2508,8 +2424,8 @@ fn characters_by(text: &str, before: Characters) -> Characters {
             ("CONVSPACE", _) => c.converts_spaces = true,
             ("NOCONVSPACE", _) => c.converts_spaces = false,
             ("DIALECT", Some(SetPart::Text(d) | SetPart::Parenthesized(d))) => {
-                if let Some(directives) = cobaltite_rules::options::micro_focus_dialect(d) {
-                    c = characters_by(directives, c);
+                if let Some(directives) = cobaltite_rules::options::micro_focus_dialect_at(d, version) {
+                    c = characters_by(directives, c, version);
                 }
             }
             // DBSPACE, which can be anywhere (HRCDRHCDIR2J), and the directives which set it.
@@ -2530,7 +2446,7 @@ fn characters_by(text: &str, before: Characters) -> Characters {
     c
 }
 
-fn by_acu(directive: &str, text: &str, before: bool) -> bool {
+fn by_acu(directive: &str, text: &str, before: bool, version: Option<&str>) -> bool {
     let parts = set_parts(text);
     let mut is = before;
     for (i, part) in parts.iter().enumerate() {
@@ -2543,8 +2459,8 @@ fn by_acu(directive: &str, text: &str, before: bool) -> bool {
             (n, _) if n == directive || n == "ACU" => is = true,
             (n, _) if n.strip_prefix("NO") == Some(directive) => is = false,
             ("DIALECT", Some(SetPart::Text(d) | SetPart::Parenthesized(d))) => {
-                if let Some(directives) = cobaltite_rules::options::micro_focus_dialect(d) {
-                    is = by_acu(directive, directives, is);
+                if let Some(directives) = cobaltite_rules::options::micro_focus_dialect_at(d, version) {
+                    is = by_acu(directive, directives, is, version);
                 }
             }
             _ => {}
@@ -4146,8 +4062,8 @@ mod tests {
         assert_eq!(set("FLAG\"rocket\"").flag, Some("MF"));
         assert_eq!(set("FLAG\"VSC2\" DIALECT\"ANS85\" DIALECT\"ROCKET\""), set("FLAG\"VSC2\" DIALECT\"ANS85\" DIALECT\"MF\""));
         assert_eq!(set("NOLANGLEVEL"), set("NOMF"));
-        assert!(!mf_comment("NOALTCOMMENT", true) && mf_comment("NOALTCOMMENT ALTCOMMENT", false));
-        assert!(!mf_comment("DIALECT\"ANS85\"", true) && mf_comment("DIALECT\"ANS85\" DIALECT\"ROCKET\"", false));
+        assert!(!mf_comment("NOALTCOMMENT", true, None) && mf_comment("NOALTCOMMENT ALTCOMMENT", false, None));
+        assert!(!mf_comment("DIALECT\"ANS85\"", true, None) && mf_comment("DIALECT\"ANS85\" DIALECT\"ROCKET\"", false, None));
     }
 
     /// DIALECT"MF" and "ROCKET" set only the directives of their list (HRCDRHCDIRB7, HRCDRHCDIR0X), so an earlier
@@ -4196,8 +4112,8 @@ mod tests {
     /// The whole of what DIALECT"MF" and DIALECT"ANS85" do to these directives, each set before to something else:
     /// every one which the list names is set, and no other changes. The lists are those of cyadir of Server
     /// Express 2.0 and 2.2 SP1 (level 11), rhcdirb7 and rhcdirb0 of Server Express 4.0 to 5.1 (12) and
-    /// HRCDRHCDIRB7 and HRCDRHCDIRB0 of 2.1 to 11.0. For 12.0 the page of MF was read (njl1742953110771); ANS85
-    /// follows 11.0, its page of 12.0 not read.
+    /// HRCDRHCDIRB7 and HRCDRHCDIRB0 of 2.1 to 11.0. Those of 12.0 (njl1742953110771, edh1742953110263) set the
+    /// same.
     #[test]
     fn dialect_mf_and_ans85_set_their_whole_lists_hrcdrhcdirb7_hrcdrhcdirb0() {
         let before = r#"VSC2"3" COBOL370 ENTCOBOL MVS OS390 SAA"2" ISO2002 BS2000 XOPEN MS DG PREPROCESS"window1" COLOR ENDP
@@ -4205,10 +4121,10 @@ mod tests {
             INC-FORMAT"MAINFRAME" MF-OO PROGID-COMMENT MF"7" FLAG"VSC2" FLAGAS"S" FLAGSTD"H" TRUNCCOPY"9" COPYEXT"abc"
             COPYSEARCH"RM" COPYPATH"abc" FOLDCOPYNAME"LOWER" COMS85 ILGEN NOMF NOANS85"#;
         for ibm in ["OSVS", "DOSVS"] {
-            for level in [Some(11), Some(12), Some(16), Some(19), Some(20), Some(24), None] {
+            for level in [Some("11"), Some("12"), Some("16"), Some("19"), Some("20"), Some("24"), None] {
                 let old = WordDirectives::NONE.set(&format!("{before} {ibm}"), level);
                 assert!(old.no_mf && old.no_ans85 && old.osvs != old.dosvs, "{old:?}");
-                let cyadir = level == Some(11);
+                let cyadir = level == Some("11");
                 let named = WordDirectives {
                     no_ans85: false,
                     dg: false,
@@ -4257,15 +4173,102 @@ mod tests {
                 };
                 assert_eq!(old.set("DIALECT\"ANS85\"", level), ans85, "{level:?}");
                 let without = old.set("NOCOMS85 DIALECT\"ANS85\"", level).coms85;
-                assert_eq!(without, level.is_some_and(|l| l <= 19), "{level:?}");
+                assert_eq!(without, matches!(level, Some("11" | "12" | "16" | "19")), "{level:?}");
             }
         }
-        // The lists of 11.0 in the rules, item by item, do the same as the words here.
-        let old = WordDirectives::NONE.set(before, None);
-        for dialect in ["MF", "ANS85"] {
-            let list = cobaltite_rules::options::micro_focus_dialect(dialect).unwrap();
-            let listed = WordDirectives { mf_level: None, ..old.set(list, None) };
-            assert_eq!(old.set(&format!("DIALECT\"{dialect}\""), None), listed, "{dialect}");
+    }
+
+    /// The whole of what the other dialects do to these directives, each set before to something else, by level: their pages
+    /// (HRCDRHCDIRB1 to BC, GUID-890698BF for DOSVS) from level 12 on, the table of cyadir of Server Express 2.2 SP1 at 11,
+    /// which has fewer. COMS85 ends with 4.0, level 19. Those of 12.0 set the same (gxw1742952236125, zrt1742953110620,
+    /// fkk1742953110986, bnb1742953111142).
+    #[test]
+    fn other_dialects_set_their_whole_lists_hrcdrhcdirb1_to_bc() {
+        let before = r#"SAA"1" MVS OS390 ENTCOBOL COBOL370"1" VSC2"1" ISO2002 BS2000 XOPEN MS DG LIBRARIAN PANVALET TRUNCINC"13" COPYSEARCH"RM"
+            PROGID-COMMENT MF"7" FLAG"MF" FLAGAS"E" FLAGSTD"H" COPYEXT"abc" FOLDCOPYNAME"LOWER""#;
+        let extensions = |text: &str| WordDirectives::NONE.set(&format!("COPYEXT\"{text}\""), None).copy_extensions;
+        let upper = Some(FoldCase::Upper);
+        // What all of them do from level 12 on; IBM those of its mainframes, which have the same but for the words of each.
+        let common = |old: WordDirectives| WordDirectives {
+            no_mf: true,
+            mf_level: None,
+            entcobol: false,
+            xopen: false,
+            dg: false,
+            ms: None,
+            librarian: None,
+            flag_std: None,
+            progid_comment: false,
+            fold_copy_name: upper,
+            ..old
+        };
+        let ibm = |old: WordDirectives| WordDirectives { flag_as: Some('S'), panvalet: None, copy_names: Some(8), copy_extensions: extensions("CPY,CBL"), os390: false, ..common(old) };
+        // Those before COBOL/370 and the ones after it end the other systems and SAA too.
+        let single = |old: WordDirectives| WordDirectives { cobol370: None, osvs: false, dosvs: false, vsc2: None, mvs: false, saa: None, ..ibm(old) };
+        for level in [Some("12"), Some("14"), Some("16"), Some("19"), Some("20"), Some("24"), None] {
+            let coms85 = matches!(level, Some("12" | "14" | "16" | "19"));
+            for system in ["OSVS", "DOSVS"] {
+                for (coms85_before, given) in [(false, "NOCOMS85"), (true, "COMS85")] {
+                    let old = WordDirectives::NONE.set(&format!("{before} {system} NOANS85 {given}"), level);
+                    let to = |dialect: &str| old.set(&format!("DIALECT\"{dialect}\""), level);
+                    let on = coms85 || coms85_before;
+                    let why = |dialect: &str| format!("{dialect} after {system} {given} at {level:?}");
+                    let bs2000 = WordDirectives { no_ans85: true, bs2000: true, iso2002: true, coms85: false, flag: Some("BS2000"), flag_as: Some('S'), copy_names: None, copy_extensions: extensions("cbl,CPY,"), ..common(old) };
+                    assert_eq!(to("BS2000"), bs2000, "{}", why("BS2000"));
+                    assert_eq!(to("BS2000-OFFLOAD"), bs2000, "{}", why("BS2000-OFFLOAD"));
+                    let iso = WordDirectives { bs2000: false, flag: Some("ISO2002"), flag_as: None, ..bs2000 };
+                    assert_eq!(to("ISO2002"), iso, "{}", why("ISO2002"));
+                    let osvs = WordDirectives { no_ans85: true, osvs: true, coms85: false, flag: Some("OSVS"), ..single(old) };
+                    assert_eq!(to("OSVS"), osvs, "{}", why("OSVS"));
+                    let dosvs = WordDirectives { no_ans85: true, dosvs: true, coms85: false, flag: Some("DOSVS"), ..single(old) };
+                    assert_eq!(to("DOSVS"), dosvs, "{}", why("DOSVS"));
+                    for (dialect, n) in [("VSC21", 1), ("VSC22", 2), ("VSC23", 3), ("VSC24", 4)] {
+                        let vsc2 = WordDirectives { no_ans85: n < 3, coms85: n > 2 && on, vsc2: Some(n), flag: Some("VSC2"), ..single(old) };
+                        assert_eq!(to(dialect), vsc2, "{}", why(dialect));
+                    }
+                    for (dialect, n) in [("COBOL370", 2), ("COBOL371", 1), ("COBOL372", 2)] {
+                        let cobol370 = WordDirectives { no_ans85: false, coms85: on, cobol370: Some(n), osvs: false, dosvs: false, flag: Some("COBOL370"), ..ibm(old) };
+                        assert_eq!(to(dialect), cobol370, "{}", why(dialect));
+                    }
+                    let entcobol = WordDirectives { no_ans85: false, coms85: on, entcobol: true, flag: Some("ENTCOBOL"), ..single(old) };
+                    assert_eq!(to("ENTCOBOL"), entcobol, "{}", why("ENTCOBOL"));
+                    let mvs = WordDirectives { no_ans85: false, coms85: on, mvs: true, flag: Some("MVS"), vsc2: old.vsc2, ..single(old) };
+                    assert_eq!(to("MVS"), mvs, "{}", why("MVS"));
+                    let os390 = WordDirectives { no_ans85: false, coms85: on, os390: true, flag: Some("OS390"), ..single(old) };
+                    assert_eq!(to("OS390"), os390, "{}", why("OS390"));
+                }
+            }
+        }
+        // Level 11: the dialects of IBM name neither FLAGSTD, PROGID-COMMENT nor the words of each other.
+        let old = WordDirectives::NONE.set(&format!("{before} NOANS85"), Some("11"));
+        let to = |dialect: &str| old.set(&format!("DIALECT\"{dialect}\""), Some("11"));
+        let ibm = WordDirectives { no_mf: true, mf_level: None, flag_as: None, copy_names: Some(8), copy_extensions: extensions("CPY,CBL"), fold_copy_name: upper, ..old };
+        assert_eq!(to("OSVS"), WordDirectives { osvs: true, flag: Some("OSVS"), ..ibm });
+        assert_eq!(to("DOSVS"), WordDirectives { dosvs: true, flag: Some("DOSVS"), ..ibm });
+        assert_eq!(to("VSC22"), WordDirectives { vsc2: Some(2), coms85: true, flag: Some("VSC2"), ..ibm });
+        assert_eq!(to("VSC23"), WordDirectives { vsc2: Some(3), no_ans85: false, coms85: true, flag: Some("VSC2"), ..ibm });
+        assert_eq!(to("COBOL370"), WordDirectives { cobol370: Some(2), no_ans85: false, coms85: true, flag: Some("COBOL370"), ..ibm });
+        let bs2000 = WordDirectives { flag_std: None, progid_comment: false, ..to("BS2000") };
+        assert_eq!((to("BS2000"), bs2000.bs2000, bs2000.flag, bs2000.flag_as), (bs2000, true, Some("BS2000"), Some('S')));
+        assert!(to("ISO2000").flag_std.is_none() && !to("ISO2000").bs2000);
+        // DIALECT"RM" (GUID-FFB75D4D) and "ACU" (GUID-04C1CFF2) name of these only COPYSEARCH and COPYEXT, and none.
+        let old = WordDirectives::NONE.set(&before.replace("COPYSEARCH\"RM\"", ""), None);
+        assert_eq!(old.set("DIALECT\"RM\"", None), WordDirectives { copy_search: Some("RM"), copy_extensions: extensions(",cbl,CBL"), ..old });
+        assert_eq!(old.set("DIALECT\"ACU\"", None), old);
+    }
+
+    /// SOURCEFORMAT and MFCOMMENT by the list of the version: the pages from level 12 on have SOURCEFORMAT"FIXED"
+    /// (HRCDRHCDIRB7, BA), the table of cyadir for MF and the dialects of IBM not.
+    #[test]
+    fn dialect_sets_the_format_by_its_version_hrcdrhcdir2p() {
+        for version in [Some("12"), Some("20"), None] {
+            for dialect in ["MF", "ANS85", "OSVS"] {
+                assert_eq!(source_format_by(&format!("DIALECT\"{dialect}\""), Some(SourceFormat::FREE), version), Some(SourceFormat::FIXED), "{dialect} {version:?}");
+            }
+        }
+        for (dialect, format) in [("MF", SourceFormat::FREE), ("OSVS", SourceFormat::FREE), ("ANS85", SourceFormat::FIXED), ("BS2000", SourceFormat::FIXED)] {
+            assert_eq!(source_format_by(&format!("DIALECT\"{dialect}\""), Some(SourceFormat::FREE), Some("11")), Some(format), "{dialect}");
+            assert_eq!(mf_comment(&format!("DIALECT\"{dialect}\""), dialect != "MF", Some("11")), dialect == "MF", "{dialect}");
         }
     }
 

@@ -121,6 +121,38 @@ fn rejected_directive_of_cobol_dir_hhbuchcomp09() {
     assert!(told(p).iter().any(|(_, t)| t.starts_with("not supported: the option ALPHALITCONT, which is no directive of level 19")), "{:?}", told(p));
 }
 
+/// FLAG with FLAGSTD where their flags are errors: "only one can be used" (HRCDRHCDIR3E). It counts what holds once the
+/// directives before the program are read: a pair of cobol.dir, or of a line, can be ended by a later NOFLAGSTD or NOFLAG.
+#[test]
+fn flag_with_flagstd_after_all_directives_hrcdrhcdir3e() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-semantic-flags-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let a = program("A", "01 B PIC 9.", "DISPLAY B");
+    let with = |cobol_dir: &str, source: &str| {
+        std::fs::write(folder.join("cobol.dir"), format!("{cobol_dir}\n")).unwrap();
+        let directives = std::sync::Arc::new(Directives::gather(&folder, None, Some(cobaltite_rules::Platform::Unix), &[]).unwrap());
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+        let results = parser.parse_string(source);
+        let m = analyze(&results.tree.unwrap(), Options { directives, ..Options::of(Dialect::MicroFocus) });
+        let all = m.programs.iter().flat_map(|p| p.issues.iter().map(|i| i.text.clone()));
+        all.filter(|t| t.contains("FLAG")).collect::<Vec<_>>()
+    };
+    let refused = |flag: &str| format!("not supported: FLAG\"{flag}\" with FLAGSTD and FLAGAS\"S\", as only one of FLAG and FLAGSTD can be used (HRCDRHCDIR3E): give NOFLAG or NOFLAGSTD");
+    let pair = "FLAG\"OSVS\" FLAGSTD\"H\" FLAGAS\"S\"";
+    // Told once, though two programs follow it.
+    let two = format!("{a}{}", program("C", "01 B PIC 9.", "DISPLAY B"));
+    assert_eq!(with(pair, &two), [refused("OSVS")]);
+    assert_eq!(with("NOALTER", &format!("      $SET {pair}\n{two}")), [refused("OSVS")]);
+    assert_eq!(with("DIALECT\"ANS85\"", &format!("      $SET FLAG\"ANS85\"\n      $SET FLAGAS\"S\"\n{a}")), [refused("ANS85")]);
+    for (cobol_dir, set) in [(pair, "NOFLAGSTD"), (pair, "NOFLAG"), ("NOALTER", "DIALECT\"ANS85\" FLAG\"ANS85\" FLAGAS\"S\" NOFLAGSTD")] {
+        assert_eq!(with(cobol_dir, &format!("      $SET {set}\n{a}")), [""; 0], "{cobol_dir} {set}");
+    }
+    // In a program FLAG is refused for its place.
+    let inside = a.replacen("       DATA DIVISION.", "      $SET FLAG\"OSVS\"\n       DATA DIVISION.", 1);
+    assert_eq!(with("FLAGSTD\"H\" FLAGAS\"S\"", &inside), ["not supported: the option FLAG\"OSVS\", which is not before a program"]);
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
 /// INTLEVEL in `$SET`, which its page does not let be there (HRCDRHCDIR3T of Enterprise Developer 2.1: "$SET: 不可"): below 4 it
 /// is taken with the remark PRT003 at the line, and nothing is refused; from 4 on, which gives numbers of more digits, it is
 /// refused. At 2.3, where every value is ignored, there is neither.

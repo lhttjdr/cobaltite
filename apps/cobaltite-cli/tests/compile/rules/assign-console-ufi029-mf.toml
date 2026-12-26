@@ -1,0 +1,5 @@
+# Micro Focus on UNIX: lines end with x"0A" (BKFHFHORGSS005).
+format = 1
+name = 'assign-console-ufi029-mf'
+extends = ['MF']
+platform = 'unix'

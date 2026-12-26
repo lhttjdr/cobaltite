@@ -1544,11 +1544,21 @@ impl Settings {
                     Effect::Unsettled(why) => out.push(refused(&format!("the option {}", s.text), &why)),
                     _ => {}
                 }
-            } else if let Err(why) = self.take(s, by(s, &self.rules), family, place) {
-                out.push(why);
+            } else {
+                out.extend(self.take(s, by(s, &self.rules), family, place).err());
             }
         }
         out
+    }
+
+    /// [MF] Why both FLAG and FLAGSTD are refused where they hold and their flags are errors: "FLAG and FLAGSTD provide similar
+    /// functionality and thus only one can be used" (HRCDRHCDIR3E). As long as the flags are no errors they change nothing
+    /// here. To be asked once all the directives before a program are taken, as a later one can end the pair.
+    pub fn flags_by_both(&self) -> Option<String> {
+        let (Some(flag), Some(_), Some(severity @ ('S' | 'E'))) = (&self.flag, &self.flag_std, self.flag_as) else { return None };
+        (Family::of(&self.rules) == Some(Family::MicroFocus)).then(|| {
+            refused(&format!("FLAG\"{flag}\" with FLAGSTD and FLAGAS\"{severity}\""), "as only one of FLAG and FLAGSTD can be used (HRCDRHCDIR3E): give NOFLAG or NOFLAGSTD")
+        })
     }
 
     /// A line of `$SET` with PREPROCESS(cobsql) between `start` and `end`: the directives before it and those
@@ -2377,6 +2387,12 @@ fn written_parameter(s: &Setting) -> Option<String> {
     let within = |v: &str, open: char, close: char| v.trim().strip_prefix(open).and_then(|v| v.strip_suffix(close)).map(|v| v.trim().to_string());
     let value = s.text.get(s.name.len()..)?;
     within(value, '"', '"').or_else(|| within(value, '(', ')').map(|v| within(&v, '"', '"').unwrap_or(v)))
+}
+
+/// Whether the value of a directive is only blanks between quotes, which `Setting::whole` has as the empty value.
+fn has_blank_value(s: &Setting) -> bool {
+    let value = s.text.get(s.name.len()..).unwrap_or_default().trim();
+    value.strip_prefix('"').and_then(|v| v.strip_suffix('"')).is_some_and(|v| !v.is_empty() && v.trim().is_empty())
 }
 
 type Reader = fn(&Setting, &Rules) -> Effect;
@@ -3896,6 +3912,92 @@ const MF_OLD_DIALECTS: &[(OldDialectBook, &str, &str)] = {
     ]
 };
 
+/// [MF] What the other dialects set in cyadir of Server Express 2.0.11 SP1 and 2.2 SP1 (level 11), as after `$SET`, in the order of
+/// its table, the names without hyphens. That of Server Express 2.0 has NOAMODE and NESTCALL too, in some of them. The settings refuse these
+/// dialects before level 16 (see [`old_dialect_list`]); [`micro_focus_dialect_at`] gives them to the grammars. Slips of the table:
+/// - NOFLAGAS"S" is kept as it is written, a NO form;
+/// - NOANSI85 of VSC21 and VSC22 is NOANS85;
+/// - DOSVS has OSVS after DOSVS, which would end it, as the pages from level 12 on have NOOSVS (rhcdirb4): it is left out.
+///
+/// SAA1 and SAA2, which only this table has, are in [`MF_DIALECTS`].
+const CYADIR_DIALECTS: &[(&str, &str)] = &[
+    ("BS2000", r#"ALIGN"8" ALPHASTART"1" ALTER NOANS85 ARITHMETIC"MF" ASSIGN"EXTERNAL" BS2000 CALLFH
+        CALLSORT"EXTSM" CANCELLBR CHARSET"EBCDIC" CHECKDIV"ANSI" NOCOMS85 COPYEXT"cbl,CPY," NOCOPYLBR
+        CURRENTDATE"MMDDYYYY" NODBCHECK NODBCS NODBCSOSSI NODBSPACE DEEDIT"2" DEFAULTBYTE"0" NODG DYNAM ECHO
+        NOEXTINDEX NOFDCLEAR FLAG"BS2000" FLAGAS"S" FLAGCD"w" NOFLAGMIG NOFLAGSTD FOLDCALLNAME"UPPER"
+        FOLDCOPYNAME"UPPER" NOHOSTNUMCOMPARE NOHOSTNUMMOVE NOIBMMS INFORETURN"U" INTLEVEL"4" IOCONV ISO2000
+        NOLIBRARIAN NOMAPNAME NOMF NOMFCOMMENT NOMS ODOSLIDE NOOLDCOPY NOOLDINDEX NOOLDNEXTSENTENCE
+        NOOLDREADINTO NOOLDSTRSUB NOOPTIONALFILE NOPC1 PERFORMTYPE"MF" NOPROGIDCOMMENT NOPROTECTLINKAGE QUAL
+        QUALPROC QUOTE NORDW RECMODE"F" REMAINDER"1" NORESEQ NORM RTNCODESIZE"4" NOSEQCHK SOURCEFORMAT"FIXED"
+        NOSPZERO NOSTICKYLINKAGE NOSTICKYPERFORM SWITCHTYPE"3" SYMBSTART"1" TRUNC NOTRUNCCOPY WARNING"3" NOXOPEN
+        ZEROLENGTHFALSE NOZEROSEQ NOZWB"#),
+    ("BS2000-OFFLOAD", r#"ALIGN"8" ALPHASTART"1" ALTER NOANS85 ARITHMETIC"MF" ASSIGN"EXTERNAL" BS2000OFFLOAD
+        CALLFH CALLSORT"EXTSM" CANCELLBR CHARSET"ASCII" CHECKDIV"ANSI" NOCOMS85 COPYEXT"cbl,CPY," NOCOPYLBR
+        CURRENTDATE"MMDDYYYY" NODBCHECK NODBCS NODBCSOSSI NODBSPACE DEEDIT"2" DEFAULTBYTE"0" NODG DYNAM ECHO
+        NOEXTINDEX NOFDCLEAR FLAG"BS2000" FLAGAS"S" FLAGCD"w" NOFLAGMIG NOFLAGSTD FOLDCALLNAME"UPPER"
+        FOLDCOPYNAME"UPPER" NOHOSTNUMCOMPARE NOHOSTNUMMOVE NOIBMMS INFORETURN"U" INTLEVEL"4" IOCONV ISO2000
+        NOLIBRARIAN NOMAPNAME NOMF NOMFCOMMENT NOMS ODOSLIDE NOOLDCOPY NOOLDINDEX NOOLDNEXTSENTENCE
+        NOOLDREADINTO NOOLDSTRSUB NOOPTIONALFILE NOPC1 PERFORMTYPE"MF" NOPROGIDCOMMENT NOPROTECTLINKAGE QUAL
+        QUALPROC QUOTE NORDW RECMODE"F" REMAINDER"1" NORESEQ NORM RTNCODESIZE"4" NOSEQCHK SOURCEFORMAT"FIXED"
+        NOSPZERO NOSTICKYLINKAGE NOSTICKYPERFORM SWITCHTYPE"2" SYMBSTART"1" TRUNC NOTRUNCCOPY WARNING"3" NOXOPEN
+        ZEROLENGTHFALSE NOZEROSEQ NOZWB"#),
+    ("ISO2000", r#"ALIGN"8" ALPHASTART"1" ALTER NOANS85 ARITHMETIC"MF" NOBS2000 CALLFH CALLSORT"EXTSM" CANCELLBR
+        CHARSET"ASCII" CHECKDIV"ANSI" NOCOMS85 COPYEXT"cbl,CPY," COPYLBR CURRENTDATE"MMDDYYYY" NODBCHECK NODBCS
+        NODBCSOSSI NODBSPACE DEEDIT"2" DEFAULTBYTE"32" NODG DYNAM ECHO NOEXTINDEX NOFDCLEAR FLAG"ISO2000"
+        NOFLAGAS FLAGCD"w" NOFLAGMIG NOFLAGSTD FOLDCALLNAME"UPPER" FOLDCOPYNAME"UPPER" NOHOSTNUMCOMPARE
+        NOHOSTNUMMOVE NOIBMMS INFORETURN"U" INTLEVEL"4" IOCONV ISO2000 NOLIBRARIAN NOMAPNAME NOMF NOMFCOMMENT
+        NOMS NOODOSLIDE NOOLDCOPY NOOLDINDEX NOOLDNEXTSENTENCE NOOLDREADINTO NOOLDSTRSUB NOOPTIONALFILE NOPC1
+        PERFORMTYPE"MF" NOPROGIDCOMMENT NOPROTECTLINKAGE QUAL QUALPROC QUOTE NORDW RECMODE"F" REMAINDER"1"
+        NORESEQ NORM NOSEQCHK SOURCEFORMAT"FIXED" NOSPZERO NOSTICKYLINKAGE NOSTICKYPERFORM SYMBSTART"1"
+        TRUNC"ANSI" NOTRUNCCOPY WARNING"3" NOXOPEN ZEROLENGTHFALSE NOZEROSEQ NOZWB"#),
+    ("VSC24", r#"APOST AREACHECK ARITHMETIC"VSC2" ASSIGN"EXTERNAL" NOBOUND BYTEMODEMOVE CHARSET"EBCDIC"
+        CHECKDIV"VSC2" COBFSTATCONV NOCOBOLDIR COMS85 COPYEXT"CPY,CBL" COPYLBR DBCS"2" DBCSSOSI"14""15"
+        DEFAULTBYTE"0" NODYNAM FDCLEAR FLAG"VSC2" NOFLAGAS"S" FLAGCD"W" FOLDCALLNAME"UPPER" FOLDCOPYNAME"UPPER"
+        FPROUNDING"VSC2" HOSTNUMCOMPARE"1" IBMCOMP INDD"SYSIN 80 L A" MAPNAME NOMF NOMFCOMMENT NATIVE"EBCDIC"
+        ODOSLIDE NOOPTIONALFILE OUTDD"SYSOUT 132 L A" PERFORMTYPE"VSC2" NOQUOTE RECMODE"VSC2" RTNCODESIZE"2"
+        NOSEG SIGN"EBCDIC" STICKYLINKAGE"2" NOTRUNC TRUNCCOPY"8" VSC2"4" WARNING"3" ZEROLENGTHFALSE ZWB"#),
+    ("VSC23", r#"APOST AREACHECK ARITHMETIC"VSC2" ASSIGN"EXTERNAL" NOBOUND BYTEMODEMOVE CHARSET"EBCDIC"
+        CHECKDIV"VSC2" COBFSTATCONV NOCOBOLDIR COMS85 COPYEXT"CPY,CBL" COPYLBR DBCS"2" DBCSSOSI"14""15"
+        DEFAULTBYTE"0" NODYNAM FDCLEAR FLAG"VSC2" NOFLAGAS"S" FLAGCD"W" FOLDCALLNAME"UPPER" FOLDCOPYNAME"UPPER"
+        FPROUNDING"VSC2" HOSTNUMCOMPARE"1" IBMCOMP INDD"SYSIN 80 L A" MAPNAME NOMF NOMFCOMMENT NATIVE"EBCDIC"
+        ODOSLIDE NOOPTIONALFILE OUTDD"SYSOUT 132 L A" PERFORMTYPE"VSC2" NOQUOTE RECMODE"VSC2" RTNCODESIZE"2"
+        NOSEG SIGN"EBCDIC" STICKYLINKAGE"2" NOTRUNC TRUNCCOPY"8" VSC2"3" WARNING"3" ZEROLENGTHFALSE ZWB"#),
+    ("VSC22", r#"NOANS85 APOST AREACHECK ARITHMETIC"VSC2" ASSIGN"EXTERNAL" NOBOUND BYTEMODEMOVE CHARSET"EBCDIC"
+        CHECKDIV"VSC2" COBFSTATCONV NOCOBOLDIR COMP COMS85 COPYEXT"CPY,CBL" COPYLBR DBCS"2" DBCSSOSI"14""15"
+        DEFAULTBYTE"0" NODYNAM FDCLEAR FLAG"VSC2" NOFLAGAS"S" FLAGCD"W" FOLDCALLNAME"UPPER" FOLDCOPYNAME"UPPER"
+        FPROUNDING"VSC2" HOSTNUMCOMPARE"1" IBMCOMP INDD"SYSIN 80 L A" MAPNAME NOMF NOMFCOMMENT NATIVE"EBCDIC"
+        ODOSLIDE NOOPTIONALFILE OUTDD"SYSOUT 132 L A" PERFORMTYPE"VSC2" NOQUOTE RECMODE"OSVS" RTNCODESIZE"2"
+        NOSEG SIGN"EBCDIC" STICKYLINKAGE"2" STICKYPERFORM NOTERMPAGE NOTRUNC TRUNCCOPY"8" VSC2"2" WARNING"3"
+        ZEROLENGTHFALSE ZWB"#),
+    ("VSC21", r#"NOANS85 APOST AREACHECK ARITHMETIC"VSC2" ASSIGN"EXTERNAL" NOBOUND BYTEMODEMOVE CHARSET"EBCDIC"
+        CHECKDIV"VSC2" COBFSTATCONV NOCOBOLDIR COMP COMS85 COPYEXT"CPY,CBL" COPYLBR DBCS"2" DBCSSOSI"14""15"
+        DEFAULTBYTE"0" NODYNAM FDCLEAR FLAG"VSC2" NOFLAGAS"S" FLAGCD"W" FOLDCALLNAME"UPPER" FOLDCOPYNAME"UPPER"
+        FPROUNDING"VSC2" HOSTNUMCOMPARE"1" IBMCOMP INDD"SYSIN 80 L A" MAPNAME NOMF NOMFCOMMENT NATIVE"EBCDIC"
+        ODOSLIDE NOOPTIONALFILE OUTDD"SYSOUT 132 L A" PERFORMTYPE"VSC2" NOQUOTE RECMODE"OSVS" RTNCODESIZE"2"
+        NOSEG SIGN"EBCDIC" STICKYLINKAGE"2" STICKYPERFORM NOTERMPAGE NOTRUNC TRUNCCOPY"8" VSC2"1" WARNING"3"
+        ZEROLENGTHFALSE ZWB"#),
+    ("OSVS", r#"NOANS85 APOST AREACHECK ARITHMETIC"OSVS" ASSIGN"EXTERNAL" NOBOUND BYTEMODEMOVE CHARSET"EBCDIC"
+        CHECKDIV"OSVS" COBFSTATCONV NOCOBOLDIR COPYEXT"CPY,CBL" COPYLBR NODBCHECK NODBCS NODBSPACE
+        DEFAULTBYTE"0" NODYNAM FDCLEAR FLAG"OSVS" NOFLAGAS"S" FLAGCD"W" FOLDCALLNAME"UPPER" FOLDCOPYNAME"UPPER"
+        FPROUNDING"OSVS" HOSTNUMCOMPARE"1" IBMCOMP INDD"SYSIN 80 L A" MAPNAME NOMF NOMFCOMMENT NATIVE"EBCDIC"
+        ODOOSVS ODOSLIDE NOOPTIONALFILE OSVS OUTDD"SYSOUT 132 L A" PERFORMTYPE"OSVS" NOQUOTE RDW RECMODE"OSVS"
+        REPORTLINE"132" RTNCODESIZE"2" SIGN"EBCDIC" STICKYLINKAGE"2" STICKYPERFORM TRACE NOTRUNC TRUNCCOPY"8"
+        WARNING"3" ZWB"#),
+    ("DOSVS", r#"NOANS85 APOST AREACHECK ARITHMETIC"OSVS" ASSIGN"EXTERNAL" NOBOUND BYTEMODEMOVE CHARSET"EBCDIC"
+        CHECKDIV"OSVS" COBFSTATCONV NOCOBOLDIR COPYEXT"CPY,CBL" COPYLBR NODBCHECK NODBCS NODBSPACE
+        DEFAULTBYTE"0" DOSVS NODYNAM FDCLEAR FLAG"DOSVS" NOFLAGAS"S" FLAGCD"W" FOLDCALLNAME"UPPER"
+        FOLDCOPYNAME"UPPER" FPROUNDING"OSVS" HOSTNUMCOMPARE"1" IBMCOMP INDD"SYSIN 80 L A" MAPNAME NOMF
+        NOMFCOMMENT NATIVE"EBCDIC" ODOOSVS ODOSLIDE NOOPTIONALFILE OUTDD"SYSOUT 132 L A" PERFORMTYPE"OSVS"
+        NOQUOTE RDW RECMODE"OSVS" REPORTLINE"132" RTNCODESIZE"2" SIGN"EBCDIC" STICKYLINKAGE"2" STICKYPERFORM
+        TRACE NOTRUNC TRUNCCOPY"8" WARNING"3" ZWB"#),
+    ("COBOL370", r#"APOST AREACHECK ARITHMETIC"VSC2" ASSIGN"EXTERNAL" NOBOUND BYTEMODEMOVE CHARSET"EBCDIC"
+        CHECKDIV"COBOL370" COBFSTATCONV COBOL370"2" NOCOBOLDIR COMS85 COPYEXT"CPY,CBL" COPYLBR DBCSSOSI"14""15"
+        DEFAULTBYTE"0" NODYNAM FDCLEAR FLAG"COBOL370" NOFLAGAS"S" FLAGCD"W" FOLDCALLNAME"UPPER"
+        FOLDCOPYNAME"UPPER" FPROUNDING"COB370" HOSTNUMCOMPARE"1" IBMCOMP INDD"SYSIN 80 L A" MAPNAME NOMF
+        NOMFCOMMENT NATIVE"EBCDIC" ODOSLIDE NOOPTIONALFILE OUTDD"SYSOUT 132 L A" PERFORMTYPE"COB370" NOQUOTE
+        RTNCODESIZE"2" NOSEG SIGN"EBCDIC" STICKYLINKAGE"2" NOTRUNC TRUNCCOPY"8" WARNING"3" ZEROLENGTHFALSE ZWB"#),
+];
+
 /// [MF] Why DIALECT is refused up to level 10: the book of the directives of Object COBOL 4.1 (cyadir, level 10) has no
 /// DIALECT, and of the levels before it no book of the directives is here; it is in those of Server Express from 1.0 on.
 const DIALECT_CAME_WITH_LEVEL_11: &str = "which is no directive of level 10: the book of the directives of Object COBOL 4.1 (cyadir) has no DIALECT, which the books of Server Express have from 1.0 on, and of the levels before 10 no book of the directives is here";
@@ -4224,13 +4326,45 @@ fn is_mixed(value: &str) -> bool {
 
 /// The directives which DIALECT sets for this dialect of Micro Focus, as after `$SET`, if they are
 /// known, by the pages of Visual COBOL 11.0; see [`MF_DIALECTS`]. Those of the product of the rules are in
-/// `micro_focus_dialect_of`. The grammars read only COPYEXT, FOLDCOPYNAME, NOLIBRARIAN, NOPANVALET, MFCOMMENT and
-/// SOURCEFORMAT of these, in which the pages of 2.1 to 10.0 do not differ (MF_DIALECT_CHANGES).
-pub fn micro_focus_dialect(dialect: &str) -> Option<&'static str> {
+/// `micro_focus_dialect_of`, and those which the grammars read in [`micro_focus_dialect_at`].
+fn micro_focus_dialect(dialect: &str) -> Option<&'static str> {
     // DIALECT"MF" is called DIALECT"ROCKET" since Visual COBOL 11.0, and both work ("What was new
     // in 11.0", page 28 of the Cumulative Changes of 12.0). So are the other values below.
     let dialect = if dialect.eq_ignore_ascii_case("ROCKET") { "MF" } else { dialect };
     MF_DIALECTS.iter().find(|(d, _)| d.eq_ignore_ascii_case(dialect)).map(|(_, directives)| *directives)
+}
+
+/// The directives which DIALECT sets for this dialect in the version of Micro Focus, a level or a product as after `MF:`,
+/// `None` for the latest; for what the grammars do with them (reserved words, FLAG, the format, COPY). Whether the
+/// dialect can be used there is told by the settings. Before level 16:
+/// - MF and ANS85 by the book of the product ([`MF_OLD_DIALECTS`]); that of Server Express 2.2 where there is none;
+/// - the others by cyadir at level 11 ([`CYADIR_DIALECTS`]), and from level 12 on by the pages of Enterprise Developer 2.1,
+///   whose directives for the grammars are those of REUZE Developer 6.0d (rhcdirb0 to bc), word for word.
+pub fn micro_focus_dialect_at(dialect: &str, version: Option<&str>) -> Option<&'static str> {
+    let of = |syntax: &str| Rules::of(crate::Dialect::MicroFocus).with_syntax(syntax);
+    let rules = version.map_or_else(|| Rules::of(crate::Dialect::MicroFocus), |v| of(&format!("MF:{v}")));
+    let dialect = match cob370_of_2x(dialect) {
+        Some(name) if dialect_book(&rules).is_some_and(|b| b <= DialectBook::Ed23U1To23U2) => name,
+        _ => dialect,
+    };
+    let dialect = match dialect.to_ascii_uppercase().as_str() {
+        "ROCKET" => "MF".to_string(),
+        "BS2000OFFLOAD" => "BS2000-OFFLOAD".to_string(),
+        name => name.to_string(),
+    };
+    let book = match old_dialect_book(&rules) {
+        Ok(None) => return micro_focus_dialect_of(&dialect, &rules),
+        Ok(Some(book)) => book,
+        Err(_) => OldDialectBook::Se22,
+    };
+    if let Some((.., list)) = MF_OLD_DIALECTS.iter().find(|(b, d, _)| *b == book && *d == dialect) {
+        return Some(list);
+    }
+    let of_cyadir = CYADIR_DIALECTS.iter().find(|(d, _)| *d == dialect).filter(|_| matches!(book, OldDialectBook::Se20 | OldDialectBook::Se22));
+    match of_cyadir {
+        Some((_, list)) => Some(list),
+        None => micro_focus_dialect_of(&dialect, &of("MF:16")),
+    }
 }
 
 /// The name in [`MF_DIALECTS`] of a dialect which [`micro_focus_dialect`] knows.
@@ -5153,6 +5287,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // The empty value: `()` in the diagrams of Object COBOL 4.1 to 2.3 and in the comments of every version, `""` in the
         // diagrams from 2.3 Update 1 on (`value_missing_at_level`), where parentheses can stand for quotes as in any
         // directive (HRCDRHCDIR0X). None of the two and no name is refused.
+        // A blank between the quotes is neither the empty value nor a name.
+        ("ASSIGNPRINTER", Some("")) if has_blank_value(s) => Refused("as it has the name of a file, or the empty value () or \"\" (HRCDRHCDIR1E)"),
         ("ASSIGNPRINTER", Some("")) => Effect::NamesPrinterFiles(true),
         ("ASSIGNPRINTER", None) if is_plain && s.text.ends_with(')') => Effect::NamesPrinterFiles(true),
         ("ASSIGNPRINTER", None) => Refused("as it has the name of a file, or the empty value () or \"\" (HRCDRHCDIR1E)"),
@@ -5160,8 +5296,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // "The filename can be fully specified, including a path-name, base-name, and extension" (sej1742953123279).
         ("ASSIGNPRINTER", Some(_)) => written_parameter(s).filter(|name| !name.is_empty()).map_or(Refused("as it has the name of a file, or the empty value () or \"\" (HRCDRHCDIR1E)"), Effect::PrinterFile),
         ("NOASSIGNPRINTER", _) if is_plain => Effect::NamesPrinterFiles(false),
-        ("PRINTEXT", Some("")) => Refused("as its value is an extension (HRCDRHCDIR58)"),
-        ("PRINTEXT", Some(_)) => Effect::PrintExtension(written_parameter(s)),
+        // Also `PRINT-EXT("")`, quotes with nothing between them within parentheses.
+        ("PRINTEXT", Some(_)) => written_parameter(s).filter(|e| !e.is_empty()).map_or(Refused("as its value is an extension (HRCDRHCDIR58)"), |e| Effect::PrintExtension(Some(e))),
         ("NOPRINTEXT", _) if is_plain => Effect::PrintExtension(None),
         ("FILETYPE", Some(t)) if t != "0" => Refused("as files are not written in other formats than the default here (HRCDRHCDIR37)"),
         ("DB2", _) => Refused("as EXEC SQL is not turned into calls of DB2 LUW here (HRCDRHCDIR7Z)"),
@@ -5998,6 +6134,30 @@ mod tests {
             let all = refusals(Dialect::MicroFocus, Line::Set(line.into()), Place::BeforeAll);
             assert!(!all.iter().any(|r| r.contains("FLAGSTD")), "{line}: {all:?}");
         }
+        // "FLAG and FLAGSTD provide similar functionality and thus only one can be used" (HRCDRHCDIR3E): refused where both hold
+        // after the whole line, in any order, and their flags are errors.
+        let both = |line: &str| {
+            let mut settings = Settings::new(Rules::of(Dialect::MicroFocus));
+            assert_eq!(settings.apply(&Line::Set(line.into()), Place::BeforeAll), [""; 0], "{line}");
+            settings.flags_by_both()
+        };
+        for (line, flag, severity) in [
+            (r#"DIALECT"ANS85" FLAG"ANS85" FLAGAS"S""#, "ANS85", 'S'),
+            (r#"FLAGAS"E" FLAGSTD"H" FLAG"OSVS""#, "OSVS", 'E'),
+            (r#"FLAG"OSVS" FLAGAS"S" FLAGSTD"H" FLAGSTD"M""#, "OSVS", 'S'),
+            (r#"FLAGSTD"H" NOFLAGSTD FLAG"OSVS" FLAGAS"S" FLAGSTD"M""#, "OSVS", 'S'),
+        ] {
+            let why = format!("not supported: FLAG\"{flag}\" with FLAGSTD and FLAGAS\"{severity}\", as only one of FLAG and FLAGSTD can be used (HRCDRHCDIR3E): give NOFLAG or NOFLAGSTD");
+            assert_eq!(both(line), Some(why), "{line}");
+        }
+        // The one is ended by NO, also after the pair, by DIALECT"MF" (HRCDRHCDIRB7), and FLAGSTD by the list of a dialect which sets FLAG (HRCDRHCDIRBA).
+        for line in [r#"FLAG"OSVS" FLAGSTD"H""#, r#"FLAG"OSVS" FLAGSTD"H" FLAGAS"W""#, r#"FLAG"OSVS" NOFLAG FLAGSTD"H" FLAGAS"S""#, r#"DIALECT"ANS85" NOFLAGSTD FLAG"ANS85" FLAGAS"S""#, r#"DIALECT"ANS85" DIALECT"MF" FLAG"ANS85" FLAGAS"S""#, r#"DIALECT"ANS85" FLAG"ANS85" FLAGAS"S" NOFLAGSTD"#, r#"FLAG"OSVS" FLAGAS"S" FLAGSTD"H" NOFLAG"#, r#"FLAG"OSVS" FLAGAS"S" FLAGSTD"H" NOFLAGAS"#] {
+            assert_eq!(both(line), None, "{line}");
+        }
+        // By the list of a dialect which is itself refused here.
+        let mut settings = Settings::new(Rules::of(Dialect::MicroFocus));
+        settings.apply(&Line::Set(r#"FLAGAS"S" FLAGSTD"H" DIALECT"OSVS""#.into()), Place::BeforeAll);
+        assert_eq!(settings.flags_by_both(), None);
     }
 
     /// The directives which the books of a level do not have (see MF_LEVELS) are refused when they are
@@ -7199,6 +7359,50 @@ mod tests {
             assert!(settings(directives).is_ok_and(|all| !all.is_empty()), "{dialect}");
             assert!(MF_DIALECTS[..i].iter().all(|(d, _)| d != dialect), "{dialect}");
         }
+        for (i, (dialect, directives)) in CYADIR_DIALECTS.iter().enumerate() {
+            assert!(settings(directives).is_ok_and(|all| all.len() >= 40), "{dialect}");
+            assert!(CYADIR_DIALECTS[..i].iter().all(|(d, _)| d != dialect), "{dialect}");
+        }
+    }
+
+    /// Which list each dialect has by the version, for the grammars: the books are those of the settings from level 16 on
+    /// (HRCDRHCDIRB0 to BC) and for MF and ANS85 before it (rhcdirb7, rhcdirb0, cyadir); the others have cyadir of Server
+    /// Express 2.2 SP1 at level 11 and the pages of Enterprise Developer 2.1 (rhcdirb0 to bc of REUZE Developer 6.0d) from 12 on.
+    #[test]
+    fn micro_focus_dialects_for_the_grammars_hrcdrhcdir2p() {
+        let has = |dialect: &str, version: Option<&str>, item: &str| {
+            micro_focus_dialect_at(dialect, version).unwrap_or_else(|| panic!("{dialect} {version:?}")).split_whitespace().any(|i| i == item)
+        };
+        // COMS85 up to 4.0.
+        for (version, coms85) in [(Some("11"), true), (Some("12"), true), (Some("14"), true), (Some("16"), true), (Some("19"), true), (Some("20"), false), (Some("24"), false), (None, false)] {
+            for dialect in ["ANS85", "COBOL370", "VSC23"] {
+                assert_eq!(has(dialect, version, "COMS85"), coms85, "{dialect} {version:?}");
+            }
+        }
+        for dialect in ["ENTCOBOL", "MVS", "OS390"] {
+            assert!(has(dialect, Some("12"), "COMS85") && !has(dialect, Some("20"), "COMS85"), "{dialect}");
+        }
+        // NOFLAGSTD and NOPROGID-COMMENT, but for the dialects of a mainframe of IBM in cyadir.
+        for dialect in ["OSVS", "DOSVS", "VSC21", "VSC24", "COBOL370"] {
+            for item in ["NOFLAGSTD", "NOPROGIDCOMMENT"] {
+                assert!(!has(dialect, Some("SX2.0"), item) && !has(dialect, Some("11"), item), "{dialect} {item}");
+                assert!(has(dialect, Some("12"), item) && has(dialect, Some("16"), item) && has(dialect, None, item), "{dialect} {item}");
+            }
+        }
+        for dialect in ["BS2000", "BS2000-OFFLOAD", "bs2000offload"] {
+            assert!(has(dialect, Some("11"), "ISO2000") && has(dialect, Some("12"), "ISO2002"), "{dialect}");
+        }
+        // The names: COB370 on the page of 2.1 to 2.3 Update 2 (HRCDRHCDIRB3), ISO2000 of cyadir, ROCKET.
+        assert_eq!(micro_focus_dialect_at("cob371", Some("18")), micro_focus_dialect_at("COBOL371", Some("18")));
+        assert!(micro_focus_dialect_at("COB371", Some("19")).is_none() && micro_focus_dialect_at("COB371", Some("11")).is_none());
+        assert!(has("ISO2000", Some("11"), "ISO2000") && micro_focus_dialect_at("ISO2000", Some("12")).is_none() && micro_focus_dialect_at("ISO2000", None).is_none());
+        for version in [Some("11"), Some("12"), Some("20"), None] {
+            assert_eq!(micro_focus_dialect_at("Rocket", version), micro_focus_dialect_at("MF", version), "{version:?}");
+            assert!(micro_focus_dialect_at("OTHER", version).is_none());
+        }
+        assert_eq!(micro_focus_dialect_at("MF", None), micro_focus_dialect("MF"));
+        assert_eq!(micro_focus_dialect_at("ANS85", Some("NE3.0")), micro_focus_dialect_at("ANS85", Some("11")));
+        assert_ne!(micro_focus_dialect_at("ANS85", Some("SX2.0")), micro_focus_dialect_at("ANS85", Some("11")));
     }
 
     /// The directives in the source which change what a program does and stay refused, each with why; what was
@@ -7725,7 +7929,10 @@ mod tests {
         assert_eq!((extension("PRINT-EXT\"Lst\" NOPRINT-EXT"), extension("NOPRINT-EXT")), (None, None));
         refused("ASSIGN-PRINTER(\"\")", "as it has the name of a file, or the empty value () or \"\" (HRCDRHCDIR1E)");
         refused("ASSIGN-PRINTER(\" \")", "as a parameter in parentheses cannot have spaces (HHBUCHCOMP08");
-        refused("PRINT-EXT\"\"", "as its value is an extension (HRCDRHCDIR58)");
+        refused("ASSIGN-PRINTER\" \"", "as it has the name of a file, or the empty value () or \"\" (HRCDRHCDIR1E)");
+        for none in ["PRINT-EXT\"\"", "PRINT-EXT\" \"", "PRINT-EXT(\"\")"] {
+            refused(none, "as its value is an extension (HRCDRHCDIR58)");
+        }
         // Both pages: "$SET: Any", so also between programs and in one.
         for place in [Place::Outside, Place::BeforeAll, Place::BetweenPrograms, Place::InProgram] {
             let mut s = Settings::new(Rules::of(Dialect::MicroFocus));

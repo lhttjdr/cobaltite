@@ -691,6 +691,120 @@ Guide for these methods (G 9-7 to 9-17), which have `EXEC ORACLE OPTION (ORACA=Y
 alike, and with an error of Oracle in the description they display the text, the file and the line
 from the ORACA, as the program of the test does.
 
+## ASSIGN
+
+For Micro Focus, the `ASSIGN` clause can say more than the name of one file.
+
+### Several names
+
+Of several names only the first counts (HRLHLHPDF209). The others are not opened or created, and need not be declared. Nothing has to be set. If the program should use another of them, put that one first.
+
+```cobol
+           SELECT CUST ASSIGN TO "cust.dat" "backup.dat".
+```
+
+The file is `cust.dat`.
+
+### A qualified name with ASSIGN"EXTERNAL"
+
+A name such as `FNAME OF PATHS` is a data item with the name of the file. With the directive `ASSIGN"EXTERNAL"` a name in the clause is one for the operating system instead, and no manual says what a qualifier does there.
+
+- Who is affected: programs with `ASSIGN"EXTERNAL"` (in `$SET`, `cobaltite.toml` or `cobol.dir`) and a name with `OF` or `IN` in `ASSIGN`.
+- The message, before anything runs:
+
+  ```
+  not supported: a file assigned to FNAME OF PATHS with ASSIGN"EXTERNAL", which makes the name one for the operating system … (UFI026 unspecified.files.assign-qualified-external, unknown: … no level accepts it)
+  ```
+
+- What to do: no setting accepts it, so the program has to say which is meant.
+- What to write, if the name is the data item: `ASSIGN"DYNAMIC"`, the default, before the program, or the word `DYNAMIC` in the clause, as `ASSIGN TO DYNAMIC FNAME OF PATHS`. Either overrides the directive of `cobaltite.toml` and `cobol.dir`. The file is then the one which the item names, here `list.prt`.
+
+  ```cobol
+        $SET ASSIGN"DYNAMIC"
+         IDENTIFICATION DIVISION.
+        * …
+             SELECT LISTING ASSIGN TO PRINTER FNAME OF PATHS.
+        * …
+         WORKING-STORAGE SECTION.
+         01  PATHS.
+             05  FNAME           PIC X(20) VALUE "list.prt".
+  ```
+
+- What to write, if the name is one for the operating system: one word without a qualifier. With `ASSIGN"EXTERNAL"` the file is `PRTLIST`.
+
+  ```cobol
+             SELECT LISTING ASSIGN TO PRINTER PRTLIST.
+  ```
+
+- How to run it. For a version whose storage rules are not known, such as `MF:SX4.0SP2`, `run` also needs `--rules MF`, or `rules = ["MF"]` under `[source]` in `cobaltite.toml`.
+
+  ```
+  cobaltite run --dialect MF PROG.cbl
+  ```
+
+### A device before the name
+
+`DISK`, `DISK FILE`, `KEYBOARD` and `DISPLAY` before a name are ignored (HRLHLHPDF209): the file is the one with that name, not the keyboard or the screen, and its organization is that of the other clauses. Nothing has to be set.
+
+```cobol
+           SELECT CUST ASSIGN TO DISK "cust.dat".
+```
+
+In older versions the manuals disagree on `KEYBOARD` and `DISPLAY`: one makes the file line sequential, the other ignores the word.
+
+- Who is affected: programs with `KEYBOARD` or `DISPLAY` and a name, for Object COBOL 4.1 or Server Express 2.0 to 5.1 (`MF:OC4.1`, `MF:SX2.0` to `MF:SX5.0`, `MF:10`, `MF:11`). Visual COBOL and Enterprise Developer are not.
+- The message, before anything runs:
+
+  ```
+  not supported: ASSIGN TO KEYBOARD or DISPLAY with the name of a file for CUST, which the language reference of this version ignores … and its chapter on devices makes line sequential … (UFI029 unspecified.files.assign-console-with-name, unknown: …)
+  ```
+
+- What `run` needs besides: a rule file, here `unix.toml`. The storage rules are not known for these versions, so it takes those of the dialect. It also names the platform, as the lines which a program writes end with x"0A" on UNIX and with x"0D0A" on Windows (BKFHFHORGSS005); for Windows write `platform = "windows"`.
+
+  ```toml
+  format = 1
+  name = "unix"
+  extends = ["MF"]
+  platform = "unix"
+  ```
+
+- What to write, if the file has lines, each ended by a line feed:
+
+  ```cobol
+             SELECT CUST ASSIGN TO KEYBOARD "cust.dat"
+                 ORGANIZATION LINE SEQUENTIAL.
+  ```
+
+  and run it:
+
+  ```
+  cobaltite run --dialect MF:SX4.0SP2 --rules unix.toml PROG.cbl
+  ```
+
+- What to write, if the file has records of a fixed length without line feeds: leave the word out, as in `ASSIGN TO "cust.dat"`.
+- What to set, if the source should not change and the files have lines. It gives a warning, as no manual guarantees it. In `cobaltite.toml`:
+
+  ```toml
+  [source]
+  dialect = "MF:SX4.0SP2"
+  rules = ["unix.toml"]
+
+  [unspecified]
+  rules = { UFI029 = "unguaranteed" }
+  ```
+
+  and run the project:
+
+  ```
+  cobaltite run --project . PROG.cbl
+  ```
+
+  or on the command line:
+
+  ```
+  cobaltite run --dialect MF:SX4.0SP2 --rules unix.toml --unspecified UFI029=unguaranteed PROG.cbl
+  ```
+
 ## Directives of Micro Focus
 
 The project files of the IDE of Micro Focus (`.cblproj`, `.mfproj`) are not read, and the

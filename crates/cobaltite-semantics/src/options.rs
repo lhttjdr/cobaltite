@@ -33,6 +33,9 @@ pub(crate) struct OptionsSoFar {
     passed_over: Vec<String>,
     /// See [`OptionsSoFar::not_in_set`].
     not_in_set: Vec<(Rc<Tree>, String)>,
+    /// [MF] The directive after which FLAG and FLAGSTD hold together, or the source where those from outside it do so; `None`
+    /// where they do not, or once it is refused: see [`OptionsSoFar::refuse_flags_by_both`].
+    flags_at: Option<Rc<Tree>>,
 }
 
 impl OptionsSoFar {
@@ -75,7 +78,8 @@ impl OptionsSoFar {
                 refused.push((source.clone(), format!("not supported: PREPROCESS(cobsql) as the directives at the start of the source give it ({here:?}) is not what was read before parsing ({before:?}), so that Pro*COBOL may have other options (qfm1742952511753, HHBUCHCOMP08)")));
             }
         }
-        OptionsSoFar { current: base.clone(), base, outside: outside.clone(), has_own: false, has_programs: false, refused, pro_cobol, leading, source: source.clone(), type_at: None, passed_over, not_in_set: Vec::new() }
+        let flags_at = base.flags_by_both().map(|_| source.clone());
+        OptionsSoFar { flags_at, current: base.clone(), base, outside: outside.clone(), has_own: false, has_programs: false, refused, pro_cobol, leading, source: source.clone(), type_at: None, passed_over, not_in_set: Vec::new() }
     }
 
     /// The directives of cobol.dir which the compiler of the level rejects and goes on without, with why.
@@ -112,6 +116,7 @@ impl OptionsSoFar {
         in_order(unit, &mut false, &mut directives, &mut names);
         let before = directives.iter().take_while(|(_, is_inside)| !is_inside).count();
         directives[..before].iter().for_each(|(d, _)| self.saw(d));
+        self.refuse_flags_by_both();
         let settings = Arc::new(self.current.clone());
         let mut assigned = Vec::new();
         let mut spaces_zero = Vec::new();
@@ -133,6 +138,14 @@ impl OptionsSoFar {
         assigned.extend(names.filter(|_| self.current != *settings).map(|(name, _)| (name, Arc::new(self.current.clone()))));
         (self.has_own, self.has_programs) = (false, true);
         (settings, assigned, spaces_zero, dbcs_space)
+    }
+
+    /// [MF] Refuses FLAG with FLAGSTD (HRCDRHCDIR3E), once for each pair: after all the directives before a program, one of
+    /// which can end what those before it or those from outside the source have set. FLAG in a program is refused in any case.
+    fn refuse_flags_by_both(&mut self) {
+        if let (Some(why), Some(at)) = (self.current.flags_by_both(), self.flags_at.take()) {
+            self.refused.push((at, why));
+        }
     }
 
     pub fn refused(&mut self) -> Vec<(Rc<Tree>, String)> {
@@ -175,7 +188,13 @@ impl OptionsSoFar {
             }
         }
         let before = self.current.cobsql.clone();
+        let had_both = self.current.flags_by_both().is_some();
         let (refused, warnings) = self.current.apply_in_source(&line, place);
+        match self.current.flags_by_both() {
+            Some(_) if !had_both => self.flags_at = Some(directive.clone()),
+            Some(_) => {}
+            None => self.flags_at = None,
+        }
         self.refused.extend(refused.into_iter().map(|why| (directive.clone(), why)));
         self.not_in_set.extend(warnings.into_iter().map(|text| (directive.clone(), text)));
         let after = &self.current.cobsql;

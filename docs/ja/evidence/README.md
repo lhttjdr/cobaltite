@@ -1575,6 +1575,38 @@ EC2 ビルド マシンでの実測（`tools/oracle-db.sh` のコンテナ、Ora
   - Google：`/sorry/`（HTTP 429）、回避せず。DuckDuckGo：画像の確認が出て、通過せず。
   - docs.rocketsoftware.com：Enterprise Developer 8.0 の BKFHFHNAMES015 は 404。
 
+<a id="mf-assign-qualified-external"></a>
+
+## Micro Focus：ASSIGN"EXTERNAL" のときの ASSIGN 句の修飾された名前
+
+`ASSIGN"EXTERNAL"` のとき `ASSIGN TO PRINTER N OF G` がどのファイルを指すかは、どのページにも書かれていません。点 `UFI026` です。
+
+- 手元のマニュアル（`reference/micro-focus/` のすべての版）で、`external-file-reference`、`外部ファイル参照`、および `OF` か `IN` の付いた `ASSIGN` を検索：
+  - Enterprise Developer 10.0 と 11.0（日本語）の HRCDRHCDIR1D：`EXTERNAL` のとき、句には外部ファイル参照があります。
+  - Enterprise Developer 11.0（日本語）の BKFHFHNAMES006：外部ファイル参照は COBOL の語で、最後のハイフンの後だけが有効です。
+  - Enterprise Developer 2.1 から 11.0 の HRLHLHPDF209 と、COBOL for UNIX 5.0 の言語リファレンス（`language-reference-29.htm`）："All data-names can be qualified"。外部ファイル参照については何も書かれていません。
+  - `OF` か `IN` の付いた `ASSIGN` 句の例はありません。
+- ブラウザー（Playwright MCP、2026-12-26）：
+  - Yahoo! JAPAN で英語、日本語、中国語、および `site:docs.rocketsoftware.com` を付けて検索：Reuze 6.0d の lhpdf209、Visual COBOL 4.0 の BKFHFHNAMES006、Server Express の fhname、cyadir、emsynt、9.0 の ASSIGN のページ。結果には既知の文しかありません。
+  - Bing：無関係なページだけ。Google：`/sorry/`（HTTP 429）、回避していません。DuckDuckGo：画像の確認、通過していません。
+
+<a id="mf-assign-console-with-name"></a>
+
+## Micro Focus：ファイル名の前の KEYBOARD と DISPLAY
+
+名前の付いた `ASSIGN TO KEYBOARD` または `DISPLAY` のファイルの編成について、Object COBOL 4.1 と Server Express 2.0 から 5.1 のページは食い違っています。点 `UFI029` です。ほかの版では語を無視します。
+
+- 行順。`:CI:` か `:CO:` になるのは名前がないときだけ：prdevc。Object COBOL 4.1 の 16.2.1、Server Express 2.0、2.2、4.0 SP1、4.0 SP2、5.0、5.1 の 15.2.3。2.2 と 4.0 SP1 のページは同じバイトです。後ろの名前で編成が変わるかどうかは、どのページにもありません。
+- 後ろに名前があれば "that keyword is ignored"。編成については何も書かれていません：
+  - Object COBOL 4.1、Server Express 1.0 から 2.2 SP1、Net Express 3.0 から 4.0 の lrpdf2。Server Express 4.0 SP1 から 5.1、Net Express 5.0 と 5.1 の lhpdf209。
+  - REUZE Developer 6.0d の lhpdf209（レベル 13 と 14 用）。
+  - 1994 年の COBOL for UNIX の `language-reference-29.htm`（3.2 用）。Enterprise Developer 2.1 から 11.0 の HRLHLHPDF209 と、12.0 のページ。
+- 検索して結果がなかったもの：COBOL 3.2、COBOL for UNIX、Net Express、Enterprise Developer、Visual COBOL のマニュアルで、prdevc か、この 2 語の編成を述べるほかのページ。すべてのマニュアルの fhorgs、BKFHFHORGS、HHFLCHFILE。
+- ミラー `https://www.amc.rocketsoftware.co.jp/manuals/`：`SE51`、`SE50`、`SE40`、`SE40SP2`、`SE22/books` には `prdevc.htm` があります。`NE`、`NE31`、`NE40`、`NE50`、`NE51` は 404 です。
+- ブラウザー（Playwright MCP、2026-12-26）：
+  - Bing で prdevc の文を検索：このミラーの Server Express 4.0 SP2 のページだけ。
+  - Yahoo! JAPAN で英語、日本語、中国語、および `site:docs.rocketsoftware.com` を付けて検索：GnuCOBOL のページと、Micro Focus のファイル名とファイル編成のページだけで、この点の記述はありません。
+
 <a id="mf-dialect-rm-storage-t0596"></a>
 
 ## RM/COBOL と DIALECT"RM"：SYNCHRONIZED の FILLER バイト（T0596、2026-12-26）

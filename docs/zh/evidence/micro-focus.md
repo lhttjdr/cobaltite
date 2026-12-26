@@ -1299,6 +1299,7 @@ sjz1742952238557 列出约 45 项需要 DIALECT"RM" 的行为。除上述以外�
   - 目标为 UNIX 时，所有版本都这样执行（T0638），没有这种页面的版本（包括 12.0）是推断；Windows 仍被拒绝。
   - `PRINTER-1` 同样是 `LPT2`（T0640）。没有页面说明 ASSIGN-PRINTER（无论带不带名称）是否给它的文件命名，这是点 `UFI023`：见 [README.md](README.md#mf-pipes-t0640)。
 - 文件名映射适用于这个名称（T0604，更正 T0597 的记录）：Visual COBOL 8.0 和 Enterprise Developer 11.0（日文）的 BKCGCGRMCIS002F004 说明，这种文件的输出由环境变量 `dd_` 加文件名重定向。COBOL 3.2 的变更说明对任何 `ASSIGN TO PRINTER` 也这样写："You can now map the output from an ASSIGN TO PRINTER by using dd_ filename mapping"。
+- `KEYBOARD` 和 `DISPLAY` 指定 "a file of records with line sequential file organization"，只有 "if no explicit filename is specified" 时名称才是 `:CI:` 或 `:CO:`；`DISK` "is purely documentary and has no effect"（prdevc，Object COBOL 4.1 的 16.2.1，Server Express 2.0、2.2、4.0 SP1、4.0 SP2、5.0 和 5.1 的 15.2.3）。后面有名称时，这些词被忽略（Enterprise Developer 2.1 到 11.0 的 HRLHLHPDF209，12.0 的页面，Object COBOL 4.1、Net Express 3.0 到 5.1、Server Express 1.0 到 5.1 的 lrpdf2 或 lhpdf209，以及 1994 年 COBOL for UNIX 的 `language-reference-29.htm`）。同一版本两种页面都有时，是点 `UFI029`：见 [README.md](README.md#mf-assign-console-with-name)。
 - 文件的种类：`ASSIGN TO PRINTER`，带名称时也一样，"equivalent to specifying LINE ADVANCING"（prdevc，Object COBOL 4.1 的 16.2.1 和 Server Express 2.0 的 15.2.3），即打印机顺序文件（Visual COBOL 8.0 的 BKFHFHORGSS006 和 HHFLCHFILE0F）。
 - 未说明并已登记为点（T0604）：取自 SELECT 的名称的大小写（`UFI016`）；带 `ASSIGN"EXTERNAL"` 时是否只有最后一个连字符之后的部分有效（`UFI017`；HRLHLHPDF209 对子句中的名称有这条规则）；`PRINT-EXT` 含句点、分隔符、冒号或空格或过长时的名称（`UFI018`）。检索记录见 [README.md](README.md#mf-assign-printer-empty-t0604)。
 
@@ -1311,8 +1312,11 @@ sjz1742952238557 列出约 45 项需要 DIALECT"RM" 的行为。除上述以外�
 `DIALECT"MF"`（11.0 起为 `"ROCKET"`）只设定其列表中的指令（HRCDRHCDIRB7）。以下六条指令先前的设定保持不变：COPYSEARCH、TRUNCINC、INC-FORMAT、PANVALET-INCLUDES-IN-COMMENTS、PREPROCESS 和 MF-OO。没有页面逐字这样说；这是对下列页面的解读，它们彼此一致。
 
 - 列表 HRCDRHCDIRB7 从 2.1 到 12.0（njl1742953110771_1）的任何版本都没有这六条，Server Express 4.0 到 5.1 和 Net Express 5.0 的 rhcdirb7 也没有。列表中有 NOLIBRARIAN、NOPANVALET、NOTRUNCCOPY、NOFOLDCOPYNAME 和 COPYEXT。
-- 每个版本的列表都有 NOFLAG、NOFLAGAS 和 NOFLAGSTD，所以先前的 FLAG、FLAGAS 或 FLAGSTD 会被重置。DIALECT"ANS85"（HRCDRHCDIRB0）在读过的每个版本（到 11.0 为止）中都有 NOFLAG、NOFLAGAS 和 `FLAGSTD"H C2 D2 S2 R O"`，到 4.0 为止还有 COMS85。12.0 沿用 11.0，其 ANS85 页面没有读过。
-- 11 级的列表（Server Express 2.0 和 2.2 SP1 的 cyadir）较短。MF 的列表没有 NOLIBRARIAN、NOPANVALET、NOPROGID-COMMENT、NOENTCOBOL、NOOS390 和 COPYEXT；ANS85 的列表没有 NOENTCOBOL，并以 NOISO2000 代替 NOISO2002。在该级别上这些指令也保持不变。
+- 每个版本的列表都有 NOFLAG、NOFLAGAS 和 NOFLAGSTD，所以先前的 FLAG、FLAGAS 或 FLAGSTD 会被重置。DIALECT"ANS85"（HRCDRHCDIRB0）从 2.1 到 12.0（edh1742953110263）的每个版本都有 NOFLAG、NOFLAGAS 和 `FLAGSTD"H C2 D2 S2 R O"`，到 4.0 为止还有 COMS85。
+- 其他方言（HRCDRHCDIRB1 到 BC，DOSVS 为 GUID-890698BF）的每个版本都有 NOFLAGSTD 和 NOPROGID-COMMENT，但 ACU 和 RM 两者都没有。COBOL370 到 372、ENTCOBOL、MVS、OS390、VSC23 和 VSC24 到 4.0 为止有 COMS85；BS2000、ISO2002、OSVS、DOSVS、VSC21 和 VSC22 有 NOCOMS85。
+- Visual COBOL 12.0 的所有方言页面（gxw1742952236125、edh1742953110263 到 bnb1742953111142、byc1742952256386）对这些指令的设定与 11.0 相同。它们使用 Rocket 名称；ENTCOBOL（zrt1742953110620）和 OSVS（fkk1742953110986）还多列几条指令，例如 DISPLAY-PICU"ANSI" 和 EXITPROGRAM"ANSI"。
+- 级别 12 到 15：REUZE Developer 6.0d 的页面（rhcdirb0 到 bc）对这些指令的设定与 Enterprise Developer 2.1 相同。
+- 11 级的列表（Server Express 2.0 和 2.2 SP1 的 cyadir）较短。MF 的列表没有 NOLIBRARIAN、NOPANVALET、NOPROGID-COMMENT、NOENTCOBOL、NOOS390 和 COPYEXT；ANS85 的列表没有 NOENTCOBOL，并以 NOISO2000 代替 NOISO2002。在该级别上这些指令也保持不变。OSVS、DOSVS、VSC21 到 VSC24 和 COBOL370 的列表既没有 FLAGSTD 和 PROGID-COMMENT，也没有 SOURCEFORMAT，并写有 `NOFLAGAS"S"`，按 NO 形式处理。
 - HRCDRHCDIR0X：使用 DIALECT 时 "some other directives are set to a value that overrides either the default, or any value to which you have the directives"。
 - HRCDRHCDIR2P："the MF dialect sets the directives to their default values" 解释的是列表中的 ALIGN。这句话从 2.3 Update 1 起才有。
 - 各指令的页面：

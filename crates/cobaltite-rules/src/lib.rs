@@ -625,6 +625,18 @@ impl Rules {
         self.mf_level().is_some_and(|l| l <= 12)
     }
 
+    /// [MF] Whether the pages of the version disagree on KEYBOARD and DISPLAY before the name of a file in ASSIGN: Object COBOL
+    /// 4.1 and Server Express 2.0 to 5.1 have a chapter on devices (prdevc) by which such a file is line sequential, and a
+    /// language reference (lrpdf2, lhpdf209) by which the word is ignored. The other versions have only the latter: COBOL for
+    /// UNIX of 1994 (for 3.2), Net Express, and Enterprise Developer and Visual COBOL (HRLHLHPDF209); a version with neither
+    /// page is as the nearest one which has it, those before 3.2 as 3.2 and level 15 as 14. The levels 13 and
+    /// 14 have that of REUZE Developer 6.0d (lhpdf209), whose table of reserved words goes up to MF14.
+    pub fn mf_console_devices_disagree(&self) -> bool {
+        let Some(version) = self.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")) else { return false };
+        let all = releases::micro_focus();
+        all.meant(version).is_some_and(|r| r.name == "OC4.1" || all.descends(r.name, "SX2.0"))
+    }
+
     /// Those of one of the [`Dialect`]s.
     pub fn of(dialect: Dialect) -> Arc<Rules> {
         static ALL: OnceLock<Vec<Arc<Rules>>> = OnceLock::new();

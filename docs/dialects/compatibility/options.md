@@ -37,7 +37,7 @@ For Micro Focus, directives also come from outside the source, in the order of i
 
 - Order: `--format` or `format` of a `cobaltite.toml` first, then the directives in the order above, `$SET` last.
 - `SOURCEFORMAT` can be given anywhere (HRCDRHCDIR63).
-- `DIALECT` sets FIXED for all dialects but ACU, RM, SAA1 and SAA2 (HRCDRHCDIR2P; RM: GUID-FFB75D4D; HRCDRHCDIR63 names ENTCOBOL). On one line it counts in its order with `SOURCEFORMAT`.
+- `DIALECT` sets FIXED for all dialects but ACU, RM, SAA1 and SAA2 (HRCDRHCDIR2P; RM: GUID-FFB75D4D; HRCDRHCDIR63 names ENTCOBOL). At level 11 only ANS85, BS2000, BS2000-OFFLOAD and ISO2000 do (cyadir of Server Express 2.2 SP1). On one line it counts in its order with `SOURCEFORMAT`.
 - `$SET DIALECT` is allowed only before the first line of COBOL code, and refused later, even where it would change no setting:
   - its page has "$SET: Initial" (HRCDRHCDIR2P);
   - "Initial" means "only allowed on a $SET statement before the first line of COBOL code" (cyadir of Object COBOL 4.1 and Server Express 2.0).
@@ -393,6 +393,14 @@ As `FLAG"SAA"`, `"MVS"` and `"BS2000"` have no icon and no manual has `FLAG"XOPE
 ## FLAGSTD, FLAGMIG and FLAGCD of Micro Focus
 
 `FLAGSTD`, which flags what is not of the given levels and optional modules of the standard of 1985 and, with `O`, its obsolete elements (HRCDRHCDIR3E), changes nothing as long as its flags are not errors, as with `DIALECT"ANS85"`, which sets it with `NOFLAGAS`.
+
+A `DIALECT` after `FLAGSTD` ends it where its list has `NOFLAGSTD`:
+
+- From level 12 on all lists have it but those of ANS85, which sets its own, ACU, RM, SAA1 and SAA2 (HRCDRHCDIRB1 to BC, GUID-890698BF; GUID-04C1CFF2, GUID-FFB75D4D).
+- At level 11 only MF, BS2000, BS2000-OFFLOAD and ISO2000 have it (cyadir of Server Express 2.2 SP1).
+- The same holds for `PROGID-COMMENT`, `COMS85` and the directives which reserve words: a `DIALECT` changes those which its list names in the version, and leaves the others.
+
+`FLAG` and `FLAGSTD` together are refused with `FLAGAS"S"` or `"E"`, where both hold once all the directives before the program are read, so a later `NOFLAG` or `NOFLAGSTD` ends the pair; the reason is that "only one can be used" (HRCDRHCDIR3E). So `DIALECT"ANS85" FLAG"ANS85" FLAGAS"S"` needs `NOFLAGSTD`. Without `FLAGAS"S"` or `"E"` the pair changes nothing.
 
 With `FLAGAS"S"` or `"E"` and the high subset, `FLAGSTD"H"`, it reports by marks taken from the standard itself (ANSI X3.23-1985: the tables of the elements of each module and the list of obsolete elements in Appendix C):
 

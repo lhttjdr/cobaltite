@@ -1827,7 +1827,15 @@ def assignToClause =
               # RM/COBOL (GUID-B364669E), which is not taken here.
               | 'CODE-SET'
               ))
-        name
+        # The data item with the name of the file can be qualified:
+        #   Micro Focus: "All data-names can be qualified" (HRLHLHPDF209). GnuCOBOL: cobc 3.2 takes it (measured).
+        #   RM/COBOL: "data-name-1 may be qualified" (p. 80 of the Language Reference 12).
+        #   ACUCOBOL-GT: file-spec is the name of a data item (p. 4-26 of the Reference Manual 8.1.3), and "a name may be
+        #   qualified even though it does not need qualification" (p. 5-11).
+        #   Fujitsu: data-name-1 is a data item (p. 116 of B1WD-3304-01ENZ0), and "a user-defined word not needing
+        #   qualification may be qualified" (p. 27).
+        # Hitachi has a data name there (p. 431 of 3020-3-D45-Q0), but no page here tells that it can be qualified.
+        name [%except(IBM ILE TANDEM HITACHI ISO) qualifier]
       )+
     )
     # Micro Focus has MULTIPLE REEL only before the names (HRLHLHPDF206 of Visual COBOL 8.0).

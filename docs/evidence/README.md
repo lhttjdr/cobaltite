@@ -1575,6 +1575,38 @@ The pages tell how a pipe is named and opened, and the status 9/042 of a write t
   - Google: `/sorry/` (HTTP 429), not bypassed. DuckDuckGo: image challenge, not passed.
   - docs.rocketsoftware.com: BKFHFHNAMES015 of Enterprise Developer 8.0: 404.
 
+<a id="mf-assign-qualified-external"></a>
+
+## Micro Focus: a qualified name in ASSIGN with ASSIGN"EXTERNAL"
+
+No page tells which file `ASSIGN TO PRINTER N OF G` names with `ASSIGN"EXTERNAL"`: the point `UFI026`.
+
+- Local manuals (`reference/micro-focus/`, all sets), for `external-file-reference`, `外部ファイル参照` and an `ASSIGN` with `OF` or `IN`:
+  - HRCDRHCDIR1D of Enterprise Developer 10.0 and 11.0 (Japanese): with `EXTERNAL` the clause has an external-file-reference.
+  - BKFHFHNAMES006 of Enterprise Developer 11.0 (Japanese): the external-file-reference is a COBOL word, of which only what is after the last hyphen counts.
+  - HRLHLHPDF209 of Enterprise Developer 2.1 to 11.0 and the language reference of COBOL for UNIX 5.0 (`language-reference-29.htm`): "All data-names can be qualified", without a word on the external-file-reference.
+  - No example of an `ASSIGN` clause with `OF` or `IN`.
+- Browser (Playwright MCP, 2026-12-26):
+  - Yahoo! JAPAN, in English, Japanese and Chinese, and with `site:docs.rocketsoftware.com`: lhpdf209 of Reuze 6.0d, BKFHFHNAMES006 of Visual COBOL 4.0, fhname, cyadir and emsynt of Server Express, the ASSIGN page of 9.0; only the known sentences in the results.
+  - Bing: only unrelated pages. Google: `/sorry/` (HTTP 429), not bypassed. DuckDuckGo: image challenge, not passed.
+
+<a id="mf-assign-console-with-name"></a>
+
+## Micro Focus: KEYBOARD or DISPLAY before the name of a file
+
+The pages of Object COBOL 4.1 and of Server Express 2.0 to 5.1 disagree on the organization of a file with `ASSIGN TO KEYBOARD` or `DISPLAY` and a name: the point `UFI029`. In the other versions the word is ignored.
+
+- Line sequential, with `:CI:` or `:CO:` only where no name is given: prdevc, 16.2.1 of Object COBOL 4.1 and 15.2.3 of Server Express 2.0, 2.2, 4.0 SP1, 4.0 SP2, 5.0 and 5.1. The page of 2.2 and that of 4.0 SP1 are the same bytes. None says whether a name after the word changes the organization.
+- "That keyword is ignored" with a name after it, without a word on the organization:
+  - lrpdf2 of Object COBOL 4.1, Server Express 1.0 to 2.2 SP1 and Net Express 3.0 to 4.0; lhpdf209 of Server Express 4.0 SP1 to 5.1 and Net Express 5.0 and 5.1.
+  - lhpdf209 of REUZE Developer 6.0d, for levels 13 and 14.
+  - `language-reference-29.htm` of COBOL for UNIX of 1994, for 3.2; HRLHLHPDF209 of Enterprise Developer 2.1 to 11.0, and the page of 12.0.
+- Searched without result: prdevc or another page which gives the two words an organization in the sets of COBOL 3.2, COBOL for UNIX, Net Express, Enterprise Developer and Visual COBOL; fhorgs, BKFHFHORGS and HHFLCHFILE of all sets.
+- The mirror `https://www.amc.rocketsoftware.co.jp/manuals/`: `SE51`, `SE50`, `SE40`, `SE40SP2` and `SE22/books` have `prdevc.htm`; `NE`, `NE31`, `NE40`, `NE50` and `NE51` answer 404.
+- Browser (Playwright MCP, 2026-12-26):
+  - Bing, with the sentence of prdevc: only the page of Server Express 4.0 SP2 on that mirror.
+  - Yahoo! JAPAN, in English, Japanese and Chinese, and with `site:docs.rocketsoftware.com`: only GnuCOBOL pages and the file name and file organization pages of Micro Focus, which say nothing of it.
+
 <a id="mf-dialect-rm-storage-t0596"></a>
 
 ## RM/COBOL and DIALECT"RM": the FILLER byte of SYNCHRONIZED (T0596, 2026-12-26)

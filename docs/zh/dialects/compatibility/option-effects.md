@@ -235,7 +235,13 @@
 - Micro Focus 的 `ASSIGN-PRINTER` 带空值时（HRCDRHCDIR1E；12.0 的 sej1742953123279），没有文件名的 `ASSIGN TO PRINTER` 的文件以其 `SELECT` 命名，自 T0604 起实现。`SELECT PRTOUT ASSIGN TO PRINTER` 写入 `PRTOUT`。
   - 写法：`ASSIGN-PRINTER()` 用于所有版本，`ASSIGN-PRINTER""` 从 2.3 Update 1 起可用；在此之前 `""` 被拒绝。
   - `PRINT-EXT"ext"`（HRCDRHCDIR58）只给这个名称加上 `.ext`，大小写照原样。`NOPRINT-EXT` 是默认值。
-  - 子句中的名称优先（HRLHLHPDF209）：文字、数据项，或不对应任何数据项的单词。此时这两个指令不起作用。有多个名称时第一个有效，其余只是注释（HRLHLHPDF209 的一般规则）。
+  - 子句中的名称优先（HRLHLHPDF209）：文字、数据项，或不对应任何数据项的单词。此时这两个指令不起作用。有多个名称时第一个有效，其余只是注释（HRLHLHPDF209 的一般规则）。没有 `PRINTER` 的子句也是如此，`EXTERNAL` 和 `DYNAMIC` 之后也一样；其余名称不必声明。
+  - 数据项可以限定，例如 `N OF G`（"All data-names can be qualified"，HRLHLHPDF209）：在 `PRINTER` 之后、其他设备之后和没有设备时都可以。
+  - 名称之前的 `DISK`、`DISK FILE`、`KEYBOARD` 和 `DISPLAY` 被忽略（HRLHLHPDF209；Object COBOL 4.1 的 lrpdf2），在 `EXTERNAL` 和 `DYNAMIC` 之后也一样，那里的 `PRINTER` 也是如此。文件的组织由其他子句和 `SEQUENTIAL` 决定。
+    - Object COBOL 4.1 和 Server Express 2.0 到 5.1（也包括级别 10 和 11）中的 `KEYBOARD` 和 `DISPLAY`：设备一章说文件是行顺序文件（prdevc），与语言参考不一致。这是点 `UFI029`：默认拒绝，`unguaranteed` 时为行顺序文件。有 `ORGANIZATION LINE SEQUENTIAL` 或 `SEQUENTIAL"LINE"` 时两者一致，可以运行。
+    - 两种页面都没有的版本，按有页面的最近版本处理：3.2 之前的版本按 3.2（其页面是 1994 年的 COBOL for UNIX），级别 15 按 14。在这些版本中该词被忽略。级别 13 和 14 有 REUZE Developer 6.0d 的页面（lhpdf209），它同样忽略该词。单独的级别 12 代表 Net Express 5.1。
+    - 被拒绝的：相对或索引文件的 `KEYBOARD`、`DISPLAY` 和 `FILE`，以及排序文件的任何设备，因为它们的格式中没有这个词（HRLHLHPDF209 的图；排序文件的格式 5 没有设备）；`EXTERNAL` 之后的限定名称，那里只能是一个 COBOL 单词（BKFHFHNAMES006）。
+    - 尚未支持：没有名称的这些词、`DISK FROM`、`LINE ADVANCING FILE` 和 `MULTIPLE REEL`。
   - `ASSIGN-PRINTER"filename"` 写入它所指定的文件，名称可以带路径和扩展名，适用于每个版本和每个平台。名称按原样使用，与写在 `PRINTER` 之后的文字相同，文件名映射也适用于它。这时两个没有名称的文件是同一个文件，与下文的 `LPT1` 一样。
   - 文件名映射（`dd_`、`COBDATA`）适用于这个名称（BKCGCGRMCIS002F004），包括其扩展名：带 `PRINT-EXT"PRN"` 的 `PRTOUT` 由 `dd_PRTOUT.PRN` 映射，而不是 `dd_PRTOUT`（HRCDRHCDIR58、BKFHFHNAMEU002）。
   - 两个指令都从其 `$SET` 起生效，也可以写在两个 `SELECT` 之间。
@@ -246,9 +252,9 @@
     - Windows：被拒绝，因为输出送到设备 `LST:`（HRCDRHCDIR1E）。
     - 平台未知：被拒绝，并说明如何指定平台。
   - `PRINTER-1` 是第二台打印机（HRLHLHPDF209），自 T0640 起支持：没有名称时，在 UNIX 上是文件 `LPT2`，由 `dd_LPT2` 映射（prdevc 的 15.2.3），在 Windows 上和平台未知时被拒绝；有名称时与 `PRINTER` 相同。没有页面说明 `ASSIGN-PRINTER` 是否也给它的文件命名，这是点 `UFI023`，`unguaranteed` 按 `PRINTER` 处理。`PRINTER-2` 不存在，它只是一个普通的名称。
-  - 被拒绝的：不带值的 `ASSIGN-PRINTER`，以及 `PRINTER` 之后的第一个名称带 `OF` 或 `IN`。
+  - 被拒绝的：不带值或引号中只有空格的 `ASSIGN-PRINTER`，值为空的 `PRINT-EXT`（例如 `PRINT-EXT("")`），以及带 `ASSIGN"EXTERNAL"` 时 `PRINTER` 之后的第一个名称带 `OF` 或 `IN`，因为没有页面说明限定词在那里的作用：这是点 `UFI026`，每一级都拒绝。
   - 有三点没有页面说明，已作为点登记：`SELECT` 的名称含小写字母时的大小写（`UFI016`；`unguaranteed` 照原样使用），带 `ASSIGN"EXTERNAL"` 时的连字符（`UFI017`），以及 `PRINT-EXT` 含句点、分隔符、冒号或空格或使名称超过 255 字节（`UFI018`）。后两点每一级都拒绝。
-  - Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests/mf_assign_printer.rs`，`crates/cobaltite-java/tests/micro_focus.rs` 的 `assign_printer_*`，`apps/cobaltite-cli` 的 `tests/compile/assign-printer-mf.cbl`、`assign-printer-case-mf.cbl`、`assign-printer-lpt1-mf.cbl` 和 `assign-printer-file-mf.cbl`。
+  - Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests/mf_assign_printer.rs`，`crates/cobaltite-java/tests/micro_focus.rs` 的 `assign_printer_*`，`apps/cobaltite-cli` 的 `tests/compile/assign-printer-mf.cbl`、`assign-printer-case-mf.cbl`、`assign-printer-lpt1-mf.cbl`、`assign-printer-file-mf.cbl`、`assign-several-mf.cbl`、`assign-device-mf.cbl` 和 `assign-console-ufi029-mf.cbl`。
 - Micro Focus 的 `DEFAULTBYTE"n"`（HRCDRHCDIR2L）：工作存储节中没有 `VALUE` 的每个字节（包括任何 `USAGE` 的数字和索引），以及有 `FDCLEAR` 时 `WRITE` 之后记录区的每个字节，都是字节 `n`（0 到 254），原样使用，与数据的字符集无关：页面说 EBCDIC 的空格用 `DEFAULTBYTE"64"`。默认是 `DEFAULTBYTE"32"`，`"0"` 时数据为 `LOW-VALUES`。规则 `run.data-without-value` 以数字的形式接受这样的字节。
 - Micro Focus 的 `DISPLAY-AT"fore back"`（GUID-3EEF8A6D）：带 `AT`（或其他指定位置的短语）、且既没有 `FOREGROUND-COLOR` 也没有 `BACKGROUND-COLOR` 的 `DISPLAY` 和 `ACCEPT` 取这两个颜色（0 到 15）。两者都指定的保持原样；不指定位置的语句和屏幕节的项不受影响。只指定其中一个时拒绝，因为页面没有说那时另一个是否取自该指令。默认的 `NODISPLAY-AT` 取消它。
 - Micro Focus 中作为无效果接受：
