@@ -1,0 +1,222 @@
+# 找不到副本时（Micro Focus）
+
+本文是英文版 [`docs/using/copybooks.md`](../../using/copybooks.md) 的翻译，以英文版为准。
+
+要让 Cobaltite 找到现有 Micro Focus 项目的副本（copybook），需要设置什么：名字的大小写、文件夹和扩展名。
+
+相关：[各方言在哪里查找副本，附依据](../dialects/compatibility/sources.md#副本在哪里查找) · [Micro Focus 的指令](input/README.md#micro-focus-的指令) · [规则文件与 `platform`](../execution/semantic-rules.md) · [文档目录](../README.md#文档目录)
+
+**最常见的情况：程序写的是 `COPY custrec.`，而文件名是小写的 `custrec.cpy`。请为整个项目设置 `FOLDCOPYNAME"LOWER"`**（[设置方法](#设置-foldcopyname)）。不设置时，Micro Focus 查找的是 `CUSTREC`。
+
+## 从消息到设置
+
+| 消息中有 | 原因 | 怎么做 |
+| --- | --- | --- |
+| `Missing copybook custrec; looked for as CUSTREC, as names without quotation marks are converted to upper case with NOFOLDCOPYNAME, the default … For files in lower case set FOLDCOPYNAME"LOWER"; …` | 文件名是小写或大小写混合，而在 UNIX 上 `CUSTREC` 是另一个名字 | [设置 `FOLDCOPYNAME"LOWER"`](#设置-foldcopyname)，或者[给名字加引号](#选哪种办法) |
+| `COPY custrec: the platform is not known …, and Micro Focus takes … on Windows … and none on UNIX …` | 没有告诉 Cobaltite 程序用于哪个系统，而这里结果因系统而异 | [设置平台](#设置平台)。平台是 UNIX，并且消息后面还有 `looked for as` 时，再设置 `FOLDCOPYNAME"LOWER"` |
+| `Missing copybook "CustRec"`（带引号），或者只有 `Missing copybook CUSTREC` | 在查找的文件夹里，没有这个名字加上所试扩展名的文件 | 先与文件名核对大小写，再检查[文件夹](#文件夹)和[扩展名](#扩展名) |
+| `Missing copybook …; tried with the extensions of COPYEXT"cbl,CPY,", which DIALECT can set too` | `DIALECT"MF"` 设置了这个 `COPYEXT`，其中没有小写的 `cpy` | [在 `DIALECT` 后面写上 `COPYEXT`](#设置-foldcopyname) |
+| `only … is there, which is not taken: a name with a folder is looked for only in that folder …` | `COPY "sub/custrec.cpy"` 不在副本路径和 COBCPY 中查找 | [带文件夹的名字](#带文件夹的名字) |
+| `not supported: the option FOLDCOPYNAME, as it needs a value, …` | `FOLDCOPYNAME` 没有写 `"LOWER"` 或 `"UPPER"`，或者写了别的值 | [写上值](#设置-foldcopyname) |
+| `… and … are both candidates …` 或 `it is … by one reading and … by the other …` | 有两个文件都符合，而手册没有说明 Micro Focus 取哪一个 | 在程序里写上扩展名，缩短 `COPYEXT`，或者去掉其中一个文件 |
+| `run` 报告 `something is missing here: COPY …`，但没有关于副本的消息 | 根本没有读取副本 | 加上 `--preprocess`；在项目中去掉 `expand = false` |
+
+要列出项目中所有找不到的副本，请运行 `cobaltite export --project . -o out`，然后打开 `out/missing-copybooks.csv`。
+
+## 按什么大小写查找
+
+**Micro Focus 把不带引号的名字转换成大写，带引号的名字则按原样使用。** `COPY … OF lib` 的库名也一样。
+
+| 程序中的写法 | 默认查找 | 设置 `FOLDCOPYNAME"LOWER"` 时 | 设置 `FOLDCOPYNAME"UPPER"` 时 |
+| --- | --- | --- | --- |
+| `COPY custrec.` 或 `COPY CUSTREC.` | `CUSTREC` | `custrec` | `CUSTREC` |
+| `COPY "CustRec".` | `CustRec` | `custrec` | `CUSTREC` |
+| `COPY custrec OF lib.` | 文件夹 `LIB` 中的 `CUSTREC` | `lib` 中的 `custrec` | `LIB` 中的 `CUSTREC` |
+
+`CUSTREC` 能否找到文件 `custrec.cpy`，取决于程序的平台，而不是运行 Cobaltite 的计算机：
+
+| 平台 | 文件是 `custrec.cpy` 时的 `COPY custrec.` |
+| --- | --- |
+| `unix` | 找不到 |
+| 未设置 | 错误，**在 Windows 上运行时也是**：Windows 上找得到，UNIX 上找不到 |
+| `windows` | 找得到；不区分大小写，什么都不用设置 |
+
+大写的文件 `CUSTREC.cpy` 在每种平台上都能找到。
+
+## 选哪种办法
+
+| 您的文件 | 设置 |
+| --- | --- |
+| 全部小写 | 为项目设置 `FOLDCOPYNAME"LOWER"` |
+| 全部大写 | 不带引号的名字什么都不用设置；如果程序中有带引号的小写名字，设置 `FOLDCOPYNAME"UPPER"` |
+| 大小写混合（`CustRec.cpy`），或者有的大写、有的小写 | 不设置 `FOLDCOPYNAME`；给这些名字加引号，写得与文件名完全一致：`COPY "CustRec".` |
+| 程序用于 Windows | [`platform = "windows"`](#设置平台) |
+
+- `FOLDCOPYNAME` 也转换带引号的名字，连同其中的文件夹和扩展名。设置 `"LOWER"` 时，`COPY "CustRec.cpy"` 查找 `custrec.cpy`，找不到 `CustRec.cpy`。
+- 请先看看您的构建是否已经设置了它。Cobaltite 会自动读取 `cobol.dir`，但不读 makefile、脚本和 IDE 的项目文件：请把其中的指令抄过来。
+- `EXEC SQL INCLUDE` 不受 `FOLDCOPYNAME` 影响。使用 Pro\*COBOL 时，它的文件夹由 [INCLUDE](input/procobol-options.md#procobol-include-option) 指定。
+
+## 设置 FOLDCOPYNAME
+
+它必须带值：`"LOWER"` 或 `"UPPER"`。只写 `FOLDCOPYNAME` 会被拒绝。写在下面任意一处即可。
+
+**项目文件** `cobaltite.toml`，用于整个项目（首选）：
+
+```toml
+[source]
+dialect = "mf"
+rules = ["unix.toml"]
+directives = ['FOLDCOPYNAME"LOWER"']
+
+[copybooks]
+paths = ["copy"]
+```
+
+```
+cobaltite check --project . src/PROG.cbl
+```
+
+**命令行**，没有项目时使用。用括号的写法意思相同，而且在任何 shell 中引号都不会丢失：
+
+```
+cobaltite check --dialect MF --rules unix.toml --preprocess -I copy --directives "FOLDCOPYNAME(LOWER)" src/PROG.cbl
+```
+
+**指令文件** `cobol.dir`，放在项目的文件夹中；没有项目时放在当前文件夹中：
+
+```
+FOLDCOPYNAME"LOWER"
+```
+
+**单个程序**，写在第一行之前，`$` 在第 7 列（自由格式在第 1 列）：
+
+```cobol
+      $SET FOLDCOPYNAME"LOWER"
+```
+
+- 后面的覆盖前面的：`cobol.dir`，然后是 `cobaltite.toml` 或命令行，最后是 `$SET`。
+- `DIALECT"…"` 也会设置 `FOLDCOPYNAME` 和 `COPYEXT`：`DIALECT"MF"` 设为不转换，大型机方言（如 `DIALECT"OSVS"`）设为 `"UPPER"`。请把您的设置写在它后面。`DIALECT"MF"` 设置的是 `COPYEXT"cbl,CPY,"`，所以在 UNIX 上，扩展名为小写 `.cpy` 的文件除了 `FOLDCOPYNAME` 还需要 `COPYEXT`：
+
+```toml
+directives = ['DIALECT"MF"', 'FOLDCOPYNAME"LOWER"', 'COPYEXT"cpy,cbl"']
+```
+
+- 只针对项目中的某些文件夹时，使用 `[[override]]`。它的 `directives` 会取代 `[source]` 的，所以这些程序仍然需要的指令要重复写上：
+
+```toml
+[[override]]
+files = "src/old/**"
+directives = ['FOLDCOPYNAME"UPPER"']
+```
+
+## 设置平台
+
+平台写在您自己的规则文件中，放在 `cobaltite.toml` 旁边。把下面的内容保存为 `unix.toml`：
+
+```toml
+format = 1
+name = "unix-mf"
+extends = ["MF"]
+platform = "unix"
+```
+
+用 `[source]` 下的 `rules = ["unix.toml"]` 或者 `--rules unix.toml` 指定它。程序用于 Windows 时，写 `platform = "windows"`。
+
+请填写程序编译所针对的系统，而不是为了让消息消失而填写：它还决定其他事情，例如文件的行尾（[全部内容](../execution/semantic-rules.md)）。
+
+## 文件夹
+
+名字中没有文件夹的副本按下面的顺序查找，取最先找到的文件。
+
+| 版本 | 第一 | 第二 | 第三 |
+| --- | --- | --- | --- |
+| 4.0 及以后，以及不带版本的 `MF` | 主程序所在的文件夹 | 各副本路径，按所写顺序 | COBCPY 的各文件夹，按所写顺序 |
+| 2.1 至 3.0 | 各副本路径 | 主程序所在的文件夹 | COBCPY |
+| 2.1 之前 | 主程序所在的文件夹 | 副本路径和 COBCPY；两者中的文件不同时，拒绝这条 `COPY` | |
+
+**Cobaltite 不从环境变量读取 COBCPY，需要由您给出。**
+
+| | 项目（`[copybooks]`） | 命令行 |
+| --- | --- | --- |
+| 副本路径 | `paths = ["copy", "../shared/copy"]` | `-I copy -I ../shared/copy` |
+| COBCPY | `cobcpy = ["copy", "../shared/copy"]` | `--cobcpy "$COBCPY"` |
+
+- 相对路径从项目的文件夹算起，在命令行上从当前文件夹算起。
+- 不查找它们的子文件夹。请写出每个存放副本的文件夹。
+- `paths` 中不存在的文件夹会被跳过，没有任何消息，所以请检查有没有写错。`-I` 指定不存在的文件夹则是错误。
+- 由副本再复制的副本，也在同样的文件夹中查找，而不是在前一个副本的旁边查找。
+- 在 `COPY custrec OF lib` 中，`lib` 是程序所在文件夹和每个副本路径下的子文件夹，而不是 COBCPY 各文件夹下的子文件夹。
+- 指令 `COPYPATH` 和 `COPYSEARCH` 会改变查找的文件夹：[详情](../dialects/compatibility/sources.md#cobcpy-与-copypath)。
+
+### 带文件夹的名字
+
+**`COPY "sub/custrec.cpy"` 只在那个文件夹中查找**，从编译器的当前文件夹（有项目时是项目的文件夹）和主程序所在的文件夹算起。副本路径和 COBCPY 都不算在内。这适用于 Object COBOL 4.1（`MF:10`）及以后的版本，以及不带版本的 `MF`。更早的版本（`MF:3.2`、`MF:1` 至 `MF:9`）在那个文件夹之后还会查找它们（[详情](../dialects/compatibility/sources.md#cobcpy-与-copypath)）。
+
+- 如果构建是在能找到 `sub` 的文件夹中编译的，请把 `cobaltite.toml` 放在那个文件夹中；没有项目时，在那里运行 Cobaltite。程序不用改。
+- 否则请修改 `COPY`，见下面的例子。
+- `\` 只有在 `platform = "windows"` 时才分隔文件夹；`/` 始终可以。
+
+**例子：文件夹只存在于副本路径之下。** 这里 `paths = ["copy"]`（或 `-I copy`）找不到 `SUB/BOOK`，消息会指出 `copy/SUB/BOOK.cpy`：
+
+```
+project/cobaltite.toml
+project/src/PROG.cbl         COPY "SUB/BOOK".
+project/copy/SUB/BOOK.cpy
+```
+
+把文件夹写成 `COPY` 的库名。库在每个副本路径之下查找，所以 `paths = ["copy"]` 不用改：
+
+```cobol
+           COPY BOOK OF "SUB".
+```
+
+如果不能修改程序，就不使用项目，在含有 `SUB` 的文件夹中运行 Cobaltite：
+
+```
+cd project/copy
+cobaltite check --dialect MF --rules ../unix.toml --preprocess ../src/PROG.cbl
+```
+
+- 不在 COBCPY 的文件夹之下查找库。如果 `copy` 写在 `cobcpy` 中，请移到 `paths`。
+- 设置了 `FOLDCOPYNAME"LOWER"` 时，文件夹也会被转换：两种写法查找的都是 `sub/book`。
+
+## 扩展名
+
+带扩展名的名字 `COPY "custrec.cpy"` 只表示那一个文件。名字没有扩展名时，依次尝试指令 `COPYEXT` 的各扩展名。
+
+| 平台 | 没有 `COPYEXT` 时 |
+| --- | --- |
+| `unix` | 无扩展名、`.cbl`、`.cpy` |
+| `windows` | `.cbl`、`.cpy`；不区分大小写 |
+| 未设置 | 两者都试；必须找到同一个文件 |
+
+**在 UNIX 上，文件是 `custrec.CPY` 或 `custrec.inc` 这类名字时，请设置 `COPYEXT`：** 扩展名也区分大小写，而 `FOLDCOPYNAME` 不改变 `COPYEXT` 中的扩展名。
+
+```toml
+directives = ['FOLDCOPYNAME"LOWER"', 'COPYEXT"cpy,CPY,inc"']
+```
+
+- 只尝试列表中的扩展名。空的一项（如 `COPYEXT",cbl,cpy"`）表示没有扩展名的名字。
+- `cobaltite.toml` 中 `[copybooks]` 的 `extensions` 对 Micro Focus 的 `COPY` 不起作用。
+
+## 完整的项目示例
+
+用于 UNIX 的程序在 `src` 中，小写的副本在 `copy` 和 `../shared/copy` 中，其中一些的扩展名是 `.inc`；`unix.toml` 与[上文](#设置平台)相同：
+
+```toml
+[project]
+sources = ["src"]
+
+[source]
+format = "fixed"
+dialect = "mf"
+rules = ["unix.toml"]
+directives = ['FOLDCOPYNAME"LOWER"', 'COPYEXT"cpy,cbl,inc"']
+
+[copybooks]
+paths = ["copy", "../shared/copy"]
+```
+
+**一个 `cobaltite.toml` 供所有命令使用**：带 `--project <文件夹>` 的 `check`、`lint`、`run`、`java`、`compile`、`export`、`find` 和 `analyze`，以及语言服务器和桌面应用程序。使用 `--project` 时，`--directives`、`--rules` 和 `-I` 等选项会被拒绝：请写在这个文件里。
+
+在 `--json` 的输出中，找不到的副本是一条诊断，`id` 为 `check.preprocessing.problem`，文本相同（[json](json.md)）。

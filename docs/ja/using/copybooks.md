@@ -1,0 +1,222 @@
+# コピーブックが見つからないとき（Micro Focus）
+
+この文書は英語版 [`docs/using/copybooks.md`](../../using/copybooks.md) の翻訳です。正式なのは英語版です。
+
+既存の Micro Focus プロジェクトのコピーブックを Cobaltite が見つけられるようにするために、何を設定するかを説明します：名前の大文字と小文字、フォルダー、拡張子。
+
+関連：[方言ごとのコピーブックを探す場所とその根拠](../dialects/compatibility/sources.md#コピーブックを探す場所) · [Micro Focus の指令](input/README.md#micro-focus-の指令) · [規則ファイルと `platform`](../execution/semantic-rules.md) · [文書の目次](../README.md#文書の目次)
+
+**最も多いのは、プログラムに `COPY custrec.` と書かれていて、ファイル名が小文字の `custrec.cpy` である場合です。プロジェクト全体に `FOLDCOPYNAME"LOWER"` を設定してください**（[設定方法](#foldcopyname-を設定する)）。設定しなければ、Micro Focus は `CUSTREC` を探します。
+
+## メッセージから設定へ
+
+| メッセージの内容 | 理由 | 対処 |
+| --- | --- | --- |
+| `Missing copybook custrec; looked for as CUSTREC, as names without quotation marks are converted to upper case with NOFOLDCOPYNAME, the default … For files in lower case set FOLDCOPYNAME"LOWER"; …` | ファイル名が小文字か大文字小文字の混在で、UNIX では `CUSTREC` は別の名前になる | [`FOLDCOPYNAME"LOWER"` を設定する](#foldcopyname-を設定する)か、[名前を引用符で囲む](#どの方法を選ぶか) |
+| `COPY custrec: the platform is not known …, and Micro Focus takes … on Windows … and none on UNIX …` | どのシステムのプログラムかが Cobaltite に伝えられておらず、ここではそれによって結果が変わる | [プラットフォームを設定する](#プラットフォームを設定する)。UNIX の場合、メッセージに `looked for as` が続いていれば `FOLDCOPYNAME"LOWER"` も設定する |
+| `Missing copybook "CustRec"`（引用符付き）、または `Missing copybook CUSTREC` だけ | 探したフォルダーに、この名前に試した拡張子を付けたファイルがない | まずファイル名と大文字小文字を比べ、次に[フォルダー](#フォルダー)と[拡張子](#拡張子)を確かめる |
+| `Missing copybook …; tried with the extensions of COPYEXT"cbl,CPY,", which DIALECT can set too` | `DIALECT"MF"` がこの `COPYEXT` を設定し、そこに小文字の `cpy` がない | [`DIALECT` の後に `COPYEXT` を書く](#foldcopyname-を設定する) |
+| `only … is there, which is not taken: a name with a folder is looked for only in that folder …` | `COPY "sub/custrec.cpy"` は、コピーブックのパスや COBCPY では探さない | [フォルダーの付いた名前](#フォルダーの付いた名前) |
+| `not supported: the option FOLDCOPYNAME, as it needs a value, …` | `FOLDCOPYNAME` に `"LOWER"` も `"UPPER"` もないか、別の値がある | [値を書く](#foldcopyname-を設定する) |
+| `… and … are both candidates …` または `it is … by one reading and … by the other …` | 2 つのファイルが当てはまり、Micro Focus がどちらを取るかをマニュアルが述べていない | プログラムに拡張子を書く、`COPYEXT` を短くする、または一方のファイルを除く |
+| `run` が `something is missing here: COPY …` と報告し、コピーブックについてのメッセージがない | コピーブックをまったく読んでいない | `--preprocess` を付ける。プロジェクトでは `expand = false` を外す |
+
+プロジェクトで見つからないコピーブックをすべて一覧にするには、`cobaltite export --project . -o out` を実行し、`out/missing-copybooks.csv` を開きます。
+
+## 大文字と小文字のどちらで探すか
+
+**Micro Focus は、引用符のない名前を大文字に変換し、引用符で囲んだ名前は書かれたとおりに使います。** `COPY … OF lib` のライブラリ名も同じです。
+
+| プログラムの記述 | 既定で探す名前 | `FOLDCOPYNAME"LOWER"` のとき | `FOLDCOPYNAME"UPPER"` のとき |
+| --- | --- | --- | --- |
+| `COPY custrec.` または `COPY CUSTREC.` | `CUSTREC` | `custrec` | `CUSTREC` |
+| `COPY "CustRec".` | `CustRec` | `custrec` | `CUSTREC` |
+| `COPY custrec OF lib.` | フォルダー `LIB` の `CUSTREC` | `lib` の `custrec` | `LIB` の `CUSTREC` |
+
+`CUSTREC` でファイル `custrec.cpy` が見つかるかどうかは、プログラムのプラットフォームで決まります。Cobaltite を動かすコンピューターでは決まりません。
+
+| プラットフォーム | ファイルが `custrec.cpy` のときの `COPY custrec.` |
+| --- | --- |
+| `unix` | 見つからない |
+| 未設定 | エラー。**Windows で動かしても同じ**：Windows なら見つかり、UNIX なら見つからないため |
+| `windows` | 見つかる。大文字と小文字は区別せず、何も設定しなくてよい |
+
+大文字のファイル `CUSTREC.cpy` は、どのプラットフォームでも見つかります。
+
+## どの方法を選ぶか
+
+| ファイル名 | 設定 |
+| --- | --- |
+| すべて小文字 | プロジェクトに `FOLDCOPYNAME"LOWER"` |
+| すべて大文字 | 引用符のない名前には何も要らない。プログラムが引用符付きの小文字で書いている場合は `FOLDCOPYNAME"UPPER"` |
+| 混在（`CustRec.cpy`）、または大文字のものと小文字のものがある | `FOLDCOPYNAME` は設定しない。そうした名前を引用符で囲み、ファイル名とまったく同じに書く：`COPY "CustRec".` |
+| プログラムが Windows 用 | [`platform = "windows"`](#プラットフォームを設定する) |
+
+- `FOLDCOPYNAME` は引用符付きの名前も、フォルダーと拡張子を含めて変換します。`"LOWER"` では、`COPY "CustRec.cpy"` は `custrec.cpy` を探し、`CustRec.cpy` を見つけません。
+- まず、お使いのビルドがすでに設定していないかを確かめてください。Cobaltite は `cobol.dir` を自動で読みます。makefile、スクリプト、IDE のプロジェクトファイルは読まないので、そこにある指令を書き写してください。
+- `EXEC SQL INCLUDE` は `FOLDCOPYNAME` に従いません。Pro\*COBOL では、そのフォルダーは [INCLUDE](input/procobol-options.md#procobol-include-option) で指定します。
+
+## FOLDCOPYNAME を設定する
+
+値 `"LOWER"` か `"UPPER"` が必要です。`FOLDCOPYNAME` だけを書くと拒否されます。次のどれか 1 か所に書きます。
+
+**プロジェクトファイル** `cobaltite.toml`。プロジェクト全体に効きます（最もよい場所です）：
+
+```toml
+[source]
+dialect = "mf"
+rules = ["unix.toml"]
+directives = ['FOLDCOPYNAME"LOWER"']
+
+[copybooks]
+paths = ["copy"]
+```
+
+```
+cobaltite check --project . src/PROG.cbl
+```
+
+**コマンドライン**。プロジェクトを使わないときに使います。括弧の書き方も意味は同じで、どのシェルでも引用符が失われません：
+
+```
+cobaltite check --dialect MF --rules unix.toml --preprocess -I copy --directives "FOLDCOPYNAME(LOWER)" src/PROG.cbl
+```
+
+**指令ファイル** `cobol.dir`。プロジェクトのフォルダーに、プロジェクトがなければ現在のフォルダーに置きます：
+
+```
+FOLDCOPYNAME"LOWER"
+```
+
+**1 つのプログラムだけ**。最初の行の前に書き、`$` は 7 桁目（自由形式では 1 桁目）に置きます：
+
+```cobol
+      $SET FOLDCOPYNAME"LOWER"
+```
+
+- 後のものが優先します：`cobol.dir`、次に `cobaltite.toml` またはコマンドライン、最後に `$SET`。
+- `DIALECT"…"` も `FOLDCOPYNAME` と `COPYEXT` を設定します。`DIALECT"MF"` は変換なしに、`DIALECT"OSVS"` などメインフレームの方言は `"UPPER"` にします。自分の設定はその後に書いてください。`DIALECT"MF"` が設定するのは `COPYEXT"cbl,CPY,"` なので、UNIX で拡張子が小文字の `.cpy` のファイルには、`FOLDCOPYNAME` のほかに `COPYEXT` も必要です：
+
+```toml
+directives = ['DIALECT"MF"', 'FOLDCOPYNAME"LOWER"', 'COPYEXT"cpy,cbl"']
+```
+
+- プロジェクトの一部のフォルダーだけに設定するには、`[[override]]` を使います。その `directives` は `[source]` のものに置き換わるので、それらのプログラムにまだ必要な指令はもう一度書いてください：
+
+```toml
+[[override]]
+files = "src/old/**"
+directives = ['FOLDCOPYNAME"UPPER"']
+```
+
+## プラットフォームを設定する
+
+プラットフォームは自分の規則ファイルに書き、`cobaltite.toml` の隣に置きます。次の内容を `unix.toml` として保存してください：
+
+```toml
+format = 1
+name = "unix-mf"
+extends = ["MF"]
+platform = "unix"
+```
+
+`[source]` の `rules = ["unix.toml"]` か、`--rules unix.toml` で指定します。Windows 用のプログラムでは `platform = "windows"` と書きます。
+
+メッセージを消すための値ではなく、プログラムをコンパイルする対象のシステムを書いてください。ファイルの行末など、ほかのこともこれで決まります（[そのすべて](../execution/semantic-rules.md)）。
+
+## フォルダー
+
+名前にフォルダーのないコピーブックは次の順に探し、最初に見つかったファイルを取ります。
+
+| バージョン | 1 番目 | 2 番目 | 3 番目 |
+| --- | --- | --- | --- |
+| 4.0 以降、およびバージョンのない `MF` | 主プログラムのフォルダー | コピーブックのパス（書いた順） | COBCPY のフォルダー（書いた順） |
+| 2.1 から 3.0 | コピーブックのパス | 主プログラムのフォルダー | COBCPY |
+| 2.1 より前 | 主プログラムのフォルダー | コピーブックのパスと COBCPY。両者に異なるファイルがあれば、その `COPY` を拒否する | |
+
+**Cobaltite は COBCPY を環境変数から読みません。指定してください。**
+
+| | プロジェクト（`[copybooks]`） | コマンドライン |
+| --- | --- | --- |
+| コピーブックのパス | `paths = ["copy", "../shared/copy"]` | `-I copy -I ../shared/copy` |
+| COBCPY | `cobcpy = ["copy", "../shared/copy"]` | `--cobcpy "$COBCPY"` |
+
+- 相対パスはプロジェクトのフォルダーから、コマンドラインでは現在のフォルダーからのものです。
+- その下のフォルダーは探しません。コピーブックのあるフォルダーをすべて書いてください。
+- `paths` にある存在しないフォルダーは、メッセージなしに飛ばされます。書き間違いがないか確かめてください。`-I` に存在しないフォルダーを指定するとエラーになります。
+- コピーブックがコピーするコピーブックも同じフォルダーで探します。コピー元のコピーブックの隣では探しません。
+- `COPY custrec OF lib` の `lib` は、プログラムのフォルダーと各コピーブックのパスの下にあるフォルダーです。COBCPY のフォルダーの下のものではありません。
+- 指令 `COPYPATH` と `COPYSEARCH` は探すフォルダーを変えます：[詳細](../dialects/compatibility/sources.md#cobcpy-と-copypath)。
+
+### フォルダーの付いた名前
+
+**`COPY "sub/custrec.cpy"` は、そのフォルダーだけで探します。** 起点は、コンパイラーの現在のフォルダー（プロジェクトではプロジェクトのフォルダー）と、主プログラムのフォルダーです。コピーブックのパスと COBCPY は使いません。これは Object COBOL 4.1（`MF:10`）以降と、バージョンのない `MF` に当てはまります。それより前（`MF:3.2`、`MF:1` から `MF:9`）では、そのフォルダーの後にそれらも探します（[詳細](../dialects/compatibility/sources.md#cobcpy-と-copypath)）。
+
+- `sub` が見つかるフォルダーでビルドがコンパイルしているなら、`cobaltite.toml` をそのフォルダーに置きます。プロジェクトがなければ、そこから Cobaltite を実行します。プログラムは変更しません。
+- そうでなければ、下の例のように `COPY` を書き換えます。
+- `\` がフォルダーを区切るのは `platform = "windows"` のときだけです。`/` はいつでも区切ります。
+
+**例：フォルダーがコピーブックのパスの下にしかない場合。** ここでは `paths = ["copy"]`（または `-I copy`）では `SUB/BOOK` が見つからず、メッセージが `copy/SUB/BOOK.cpy` を示します：
+
+```
+project/cobaltite.toml
+project/src/PROG.cbl         COPY "SUB/BOOK".
+project/copy/SUB/BOOK.cpy
+```
+
+フォルダーを `COPY` のライブラリ名にします。ライブラリは各コピーブックのパスの下で探すので、`paths = ["copy"]` はそのままで構いません：
+
+```cobol
+           COPY BOOK OF "SUB".
+```
+
+プログラムを変更できなければ、プロジェクトを使わずに、`SUB` のあるフォルダーから Cobaltite を実行します：
+
+```
+cd project/copy
+cobaltite check --dialect MF --rules ../unix.toml --preprocess ../src/PROG.cbl
+```
+
+- ライブラリは COBCPY のフォルダーの下では探しません。`copy` が `cobcpy` にあれば、`paths` に移してください。
+- `FOLDCOPYNAME"LOWER"` を設定すると、フォルダーも変換されます。どちらの書き方でも `sub/book` を探します。
+
+## 拡張子
+
+拡張子の付いた名前 `COPY "custrec.cpy"` は、そのファイルだけを指します。拡張子のない名前では、指令 `COPYEXT` の拡張子を順に試します。
+
+| プラットフォーム | `COPYEXT` がないとき |
+| --- | --- |
+| `unix` | 拡張子なし、`.cbl`、`.cpy` |
+| `windows` | `.cbl`、`.cpy`。大文字と小文字は区別しない |
+| 未設定 | 両方を試す。同じファイルが見つからなければならない |
+
+**UNIX で `custrec.CPY` や `custrec.inc` のようなファイルがあるときは、`COPYEXT` を設定してください。** 拡張子の大文字と小文字も区別し、`FOLDCOPYNAME` は `COPYEXT` の拡張子を変えません。
+
+```toml
+directives = ['FOLDCOPYNAME"LOWER"', 'COPYEXT"cpy,CPY,inc"']
+```
+
+- 試すのは一覧にある拡張子だけです。`COPYEXT",cbl,cpy"` のような空の項目は、拡張子のない名前を表します。
+- `cobaltite.toml` の `[copybooks]` の `extensions` は、Micro Focus の `COPY` には効きません。
+
+## プロジェクトの完全な例
+
+UNIX 用のプログラムが `src` に、小文字のコピーブックが `copy` と `../shared/copy` にあり、その一部は拡張子が `.inc` です。`unix.toml` は[上](#プラットフォームを設定する)と同じです：
+
+```toml
+[project]
+sources = ["src"]
+
+[source]
+format = "fixed"
+dialect = "mf"
+rules = ["unix.toml"]
+directives = ['FOLDCOPYNAME"LOWER"', 'COPYEXT"cpy,cbl,inc"']
+
+[copybooks]
+paths = ["copy", "../shared/copy"]
+```
+
+**1 つの `cobaltite.toml` がすべてのコマンドに効きます**：`--project <フォルダー>` を付けた `check`、`lint`、`run`、`java`、`compile`、`export`、`find`、`analyze`、それに言語サーバーとデスクトップアプリケーションです。`--project` を付けると、`--directives`、`--rules`、`-I` などのオプションは拒否されます。このファイルに書いてください。
+
+`--json` の出力では、見つからないコピーブックは `id` が `check.preprocessing.problem` の診断になり、テキストは同じです（[json](json.md)）。
