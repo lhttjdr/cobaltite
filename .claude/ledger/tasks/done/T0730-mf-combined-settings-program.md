@@ -1,7 +1,7 @@
 ---
 id: T0730
 title: Micro Focus and Pro*COBOL - one program set run from end to end under many settings at once
-state: ready-to-merge
+state: merged
 priority: high
 owner: runtime-engineer
 size: M
@@ -32,6 +32,8 @@ Directives are tested one by one and in small groups. Missing: a small set of pr
 - 2026-12-26 19:29 runtime-engineer: program set, test and patch written; nothing compiled or run but cobc -fsyntax-only of CALC, LOAD, NUMCHK, KANJI (it only rejects the kanji paragraph names of LOAD). Progress 60%: the code is there, its first run and the fixes after it are not.
 - 2026-12-26 19:39 runtime-engineer: on EC2 5 of 8 passed at once; two failures were the test's own (a description has to name the files under [files], docs/using/input/README.md), one is a defect of the graph (Notes for others), its assertion taken out. Now 8/8, no Skipped; check --workspace --tests 0 warnings; manual_pages 3/3. The Oracle test waits for slot task (T0686).
 - 2026-12-26 19:54 runtime-engineer: Oracle test 1/1 (run, compiled and Java, slot task); all rerun by name after the note on ec2.sh; committed 7eb4b9942; box left, its folder deleted.
+
+- 2026-12-27 02:55 pm: merged with batch 283, main d97682a06.
 
 ## Result
 

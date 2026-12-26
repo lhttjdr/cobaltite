@@ -1,14 +1,15 @@
 ---
 id: T0761
 title: Micro Focus - HRLHLHCOMP02 says a text-name is always converted to upper case; it is looked for as written (HRCDRHCDIR3G)
-state: blocked
+state: merged
 priority: high
 owner: grammar-engineer
 size: S
 estimate_h: 0.8
-actual_min: 9
-progress: 90
+actual_min: 12
+progress: 100
 depends: [T0703]
+commits: [5d46b222a, 5c9107a1c]
 ---
 
 ## Brief
@@ -18,12 +19,15 @@ On UNIX this decides which file is found. Settle by the manuals (directives COPY
 ## Time
 
 - 2026-12-26 20:26 → 20:35 (9 min) runtime-engineer
+- 2026-12-27 00:45 → 01:25 (3 min, share of a session of 40) runtime-engineer
 
 ## Log
 
 - 2026-12-26 20:24 pm: created from the report of T0703.
 - 2026-12-26 20:35 runtime-engineer: settled by the manuals, coded, needs EC2. Nothing compiled or run.
 - 2026-12-26 21:18 runtime-engineer: corrections of the review in docs (en, zh, ja) and the page IDs of FOLD-COPY-NAME in the test, in patches/T0703.patch (tree a4ddd8f6). Read by me: the page of 9.0; 10.0 to 12.0 as recorded in T0763. The message with FOLDCOPYNAME"LOWER" and the refusal without a value are in patches/T0760.patch. Time in T0760.
+
+- 2026-12-27 02:55 pm: merged with batch 283, main d97682a06.
 
 ## Result
 
@@ -73,3 +77,6 @@ For the PM: this stops programs which run on main today: a word in lower case wi
 - 2026-12-26 20:57 pm: review PASS; two corrections of the docs sent to the author; waits for the EC2 round.
 - 2026-12-26 21:08 pm: user guide and message additions sent to the author.
 - 2026-12-27 00:33 reviewer: the doc corrections are in patches/T0703.patch (tree a4ddd8f6), right in en, zh and ja: **PASS** stays. The pages of FOLD-COPY-NAME of 9.0 to 12.0 are cited from the log of T0763, not read by me.
+- 2026-12-27 00:45 pm: box up; compile, test, commit.
+- 2026-12-27 01:25 runtime-engineer: committed in 5d46b222a, as reviewed; tests green on Linux and Windows (T0703, "EC2 round").
+- 2026-12-27 01:24 pm: committed, Linux and Windows green, no change after the review.

@@ -1,13 +1,13 @@
 ---
 id: T0743
 title: OpenESQL - DATE, TIME and TIMESTAMP that come back from a PostgreSQL routine are refused as a defect of Cobaltite
-state: ready-to-merge
+state: merged
 priority: high
 owner: procobol-engineer
 size: S
 estimate_h: 0.4
 actual_min: 33
-progress: 95
+progress: 100
 depends: [T0685]
 ---
 
@@ -30,6 +30,8 @@ Defect found by T0685, on main too: `given_back` in `to_odbc.rs` refuses such a 
 - 2026-12-26 19:53 review point 3, hashes.tsv: 207 rows of SQL options change. COBALTITE_OPTIONS_DUMP text of all options with SQL in their name, before (options.rs of 43611bec6) and after, with ", detect_by_server: false" removed: only SQL(DETECTDATE=SERVER) differs (486 lines before, 864 after). Compared before the merge of d8876ecd1; written anew after it, 207 rows again.
 - 2026-12-26 19:53 commit e4592bf00, on batch282 at d8876ecd1, merged in for its fixes of dialect_questions and Unspecified.java, which failed on the older base. One expectation of directions_of_parameters_... was mine and wrong: a number for a PIC X is refused, so B gives NULL there as before.
 - 2026-12-26 19:53 tests, all on the committed tree (checksums compared with the box): see Result. progress 95: re-review.
+
+- 2026-12-27 02:55 pm: merged with batch 283, main d97682a06.
 
 ## Result
 

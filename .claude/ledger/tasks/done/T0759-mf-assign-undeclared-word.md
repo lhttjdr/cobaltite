@@ -1,14 +1,15 @@
 ---
 id: T0759
 title: Micro Focus - ASSIGN TO an undeclared word without ASSIGN"EXTERNAL" is a data item that the program sets, but run opens a file of the name of the word
-state: blocked
+state: merged
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.8
-actual_min: 42
-progress: 80
+actual_min: 70
+progress: 100
 depends: [T0754]
+commits: [354560858]
 updated: 2026-12-27
 claims:
   - crates/cobaltite-semantics/src/{assigned,build}.rs
@@ -38,6 +39,7 @@ Found by the reviewer of T0754, by reading: `crates/cobaltite-ir/src/files.rs` 6
 - 2026-12-26 20:42 → 2026-12-26 21:02 runtime-engineer (17 min; one session with T0754)
 - 2026-12-26 21:06 → 2026-12-26 21:19 runtime-engineer (14 min)
 - 2026-12-27 00:31 → 2026-12-27 00:35 runtime-engineer (6 min with the start on 2026-12-26 21:21, which was stopped)
+- 2026-12-27 00:45 → 2026-12-27 01:19 runtime-engineer (28 min; one session with T0754)
 
 ## Log
 
@@ -46,10 +48,21 @@ Found by the reviewer of T0754, by reading: `crates/cobaltite-ir/src/files.rs` 6
 - 2026-12-26 21:02 runtime-engineer: rework after RETURN written (UFI027, PRT004), not compiled. The pages of HRCDRHCDIR1D disagree by version; the first Result said otherwise and is replaced. Blocked: needs EC2.
 - 2026-12-26 21:19 runtime-engineer: the four points of the second RETURN written (advice, user guide, UFI032, order), not compiled. Blocked: needs EC2.
 - 2026-12-27 00:35 runtime-engineer: last fixes written, not compiled: the message keeps PRINTER (the literal in place of the word), EXTERNAL by version in the guide and execution.md, and a test which runs the guide. Writing it showed that three examples could not have worked: cobaltite.toml needs `--project .`, and MF:9 and 6.0 need `--rules MF` for run; the guide has both now. Blocked: needs EC2.
+- 2026-12-27 01:19 runtime-engineer: tested on EC2, committed 354560858; box folder deleted.
+
+- 2026-12-27 02:55 pm: merged with batch 283, main d97682a06.
 
 ## Result
 
-Patch C:/Users/lhttjdr/.cobaltite/patches/T0759.patch, after T0754.patch, on 190f81ac9 (checked: both apply in that order and give the worktree). Not compiled, not run, not committed.
+Commit 354560858 on t0730-combined-settings, with the rework of T0754; the patches are older than it. Tests on EC2 before the commit: cargo check --locked --workspace --tests without warnings. Related tests (java, interp, compile, graph, settings, unspecified, two_runs, project, lint, rules, semantics, ir): 2343 passed, 2 failed. One was a graph row, fixed after that run in `is_item` (assigned.rs); then cli graph/unspecified/project/settings, semantics, graph, lint and interp mf_assign_printer: 440 passed, 0 failed, and the guide test ok. The other is dialect_questions, only for cobaltite-semantics/src/lib.rs lines of the base commit, which main no longer has. After that last fix java, compile and the rest of interp did not run again. Not run: golden, NIST, Oracle, whole workspace.
+
+Changed after the review:
+- A word which is the name of a file (`SELECT F ASSIGN TO F`) is no item for the graph either; it names the file F, as the run does.
+- Unspecified.java is generated; it also gains the rows UCA030 to UCA037, which the base commit lacked and main has.
+- The version questions are methods of `Rules` (assigned_item_picture, knows_assigned_item_size, assigned_word_is_file); same behaviour.
+- Two tests corrected: Java uses LENGTH OF in place of FUNCTION LENGTH (DISPLAY of a numeric function is refused); interp uses dd_LISTING in place of COBDATA.
+
+Open, not changed: with COBDATA set, an item never set gives the folder of COBDATA with an empty name, so OPEN ends with status 37 and not with the refusal "its name is only spaces" (with_cobdata in crates/cobaltite-runtime/src/files.rs; Java not checked).
 
 What holds:
 - The word is anywhere else in the program (statement, SOURCE of a report, DYNAMIC in another SELECT): an implicit item, every version. Not set before OPEN: UFI010, as before for DYNAMIC.
@@ -116,3 +129,12 @@ Merge notes:
 - 2026-12-26 21:21 pm: paused by the user (token limit); agent stopped, work uncommitted in the worktree, may be ahead of the saved patch. Resume here.
 - 2026-12-27 00:32 pm: resumed.
 - 2026-12-27 00:35 pm: complete; waits for the EC2 round.
+- 2026-12-27 00:45 pm: box up; compile, test, commit.
+- 2026-12-27 01:20 pm: committed; short look at what changed; merge started.
+- 2026-12-27 01:21 reviewer: 354560858 **PASS** (difference to T0754.patch + T0759.patch, by reading; not compiled, not run by me).
+  - `is_item`: a word which resolves to a file is no item, as in the lowering (`assigned_item` looks at items only). `SELECT F ASSIGN TO F` gives F; the name of another file stays unknown for Micro Focus, which run refuses. Also for GnuCOBOL the graph now names the file there (it was unknown before), as run opens the word: no graph row for this, nor for the name of another file.
+  - The methods of `Rules` (assigned_item_picture, knows_assigned_item_size, assigned_word_is_file) decide as the code before.
+  - The two corrected tests keep their point: the empty name with dd_LISTING set makes no file; LENGTH OF in place of FUNCTION LENGTH.
+  - Both texts are right (literal in place of the word, PRINTER stays; EXTERNAL by version, en, zh, ja). The guide test reads the examples, table and messages from the three pages and runs them.
+  - Merge: the regenerated Unspecified.java also adds UCA030 to UCA037, which main has already: check that no row is there twice.
+- 2026-12-27 01:21 pm: PASS; two graph rows (ASSIGN TO F in GnuCOBOL, name of another file) can follow with T0779.

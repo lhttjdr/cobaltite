@@ -1,17 +1,17 @@
 ---
 id: T0703
 title: Windows - 105 failing tests of the GitHub run; find the defects of the product among them, make the run green
-state: blocked
+state: merged
 priority: high
 owner: runtime-engineer
 size: L
 estimate_h: 3.0
-actual_min: 104
-progress: 95
+actual_min: 126
+progress: 100
 depends: []
 branch: t0703-windows
-commits: [2c1ec2e37, da3b08a5e]
-updated: 2026-12-26 20:40
+commits: [5d46b222a, 5c9107a1c]
+updated: 2026-12-27 01:25
 ---
 
 ## Brief
@@ -26,6 +26,7 @@ Sort them first: a defect of cobaltite on Windows (candidates: file names of cov
 - 2026-12-26 20:14 → 20:15 (1 min) runtime-engineer
 - 2026-12-26 20:17 → 20:23 (6 min) runtime-engineer
 - 2026-12-26 20:32 → 20:35 (3 min) runtime-engineer
+- 2026-12-27 00:45 → 01:25 (22 min, share of a session of 40) runtime-engineer
 
 ## Log
 
@@ -35,6 +36,8 @@ Sort them first: a defect of cobaltite on Windows (candidates: file names of cov
 - 2026-12-26 20:12 runtime-engineer: check for T0676 (529e74716, `two_runs` on Windows 11, NTFS; interpreter and Java, no compiled programs). Alone, `many_runs_at_once_lose_nothing_bkfhfhshafs002` passed 7 of 7 times (each 10 rounds of 9 runs): the rename at CLOSE was not refused, no 30. With other programs beside it, it failed 4 times: 3 for lack of memory, 1 with its output lost, cause not known. `older_versions_look_at_other_runs_...` fails, a gap of the test: `MF:3.2` needs platform unix, else "the file-name mapping of COBOL 3.2 here is that of UNIX". `shared_between_runs_is_refused_...` failed twice (once for lack of memory, once with its output lost) and then passed. The other 10 passed.
 - 2026-12-26 20:15 runtime-engineer: blocked, needs EC2. The merge of bb79e92c7 (batch282) into t0703-windows is staged and not committed; nothing of it was compiled. Git merged configuration.rs, CobolFile.java and Cobol.java without conflicts, and what they get from the merge is line for line the change of batch282. No caller of toSystem has the old arguments. The five test files which both sides changed have the union of the fn names. Patch against bb79e92c7: C:/Users/lhttjdr/.cobaltite/patches/T0703.patch. two_runs.rs: the platform for MF:3.2 is unix on each machine (B2433-90044, ch 11, p. 51); on Linux nothing changes.
 - 2026-12-26 20:15 runtime-engineer: to run on EC2: cargo check --locked --workspace --tests; cargo +1.91.1 check --locked --workspace; cargo test --locked --no-fail-fast -p cobaltite-cli --test two_runs --test mq_mode -p cobaltite-runtime -p cobaltite-java -p cobaltite-interp; for Windows `win.sh t0703-windows build '-p cobaltite-cli --test two_runs'`, then older_versions_look_at_other_runs.
+
+- 2026-12-27 02:55 pm: merged with batch 283, main d97682a06.
 
 ## Result
 
@@ -146,3 +149,17 @@ Not compiled or run. patches/T0703.patch is overwritten (against bb79e92c7, tree
 2026-12-26 20:53 reviewer: **PASS** on the increment a5f1a10e to a2fc63e5 (by reading, nothing compiled or run). Both points of the second round are fixed; the message and the test for a copybook outside the library are right. T0761, which is in the same patch: PASS, see its file, with a correction of docs/evidence/micro-focus.md and sources.md before the commit.
 - 2026-12-26 20:57 pm: third review PASS; waits for the EC2 round.
 - 2026-12-27 00:33 reviewer: patches/T0703.patch at tree a4ddd8f6 differs from the reviewed a2fc63e5 only in the docs of T0761 and one test comment: **PASS** stays.
+- 2026-12-27 00:45 pm: box up; compile, test, commit.
+
+### EC2 round, 2026-12-27 00:45 to 01:25
+
+Committed: 5d46b222a (merge of bb79e92c7, tree a4ddd8f6 as reviewed, with T0761), then 5c9107a1c (T0760). No change of behaviour after the review.
+
+- Checks: workspace with tests 0 warnings; `cargo +1.91.1 check --workspace` passes, with one warning only that version gives, which is not from this task (unused `u`, crates/cobaltite-semantics/src/storage.rs:358).
+- Linux, both commits together: 3454 passed, 3 failed (cobol, core, runtime, parser, plsql, java, interp, backend, grammars, rules, native, 15 test files of cli with the golden sample). Two were wrong tests of T0760 (see there), one manual_pages, which had read a link that win.sh puts into the sources for the Windows build going on at the same time. All three pass in the rerun of copybooks (11) and manual_pages (3) on the final tree. The rest was not run again, as only copybooks.rs changed.
+- 5d46b222a by itself: check 0 warnings, 599 passed (rules, grammars, cobol, backend, parser issues and dialects, cli copybooks).
+- Skipped on Linux: ODBC (COBALTITE_ODBC not set) and the class library of Personal COBOL 1.1.
+- Windows, built on EC2, run here with a short-named TEMP: runtime.lib 162, parser.issues 75, cli.copybooks 11, cli.two_runs 13, java.names_in_source_encoding 18, java.files_and_calls 23, 0 failed. The compiled programs in cli.two_runs and cli.copybooks are skipped there (no clang). interp.mf_pipes has no test on Windows (`#![cfg(unix)]`).
+
+For win.sh: do not run it while tests of the same worktree run on the box (the link `crates/cobaltite-interp/tests/sql/C:`), nor start two uploads of one worktree at once (they share the folder `new`).
+- 2026-12-27 01:24 pm: committed, Linux and Windows green, no change after the review.

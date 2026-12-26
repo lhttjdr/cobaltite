@@ -1,17 +1,18 @@
 ---
 id: T0755
 title: Micro Focus - ASSIGN TO 'a' 'b' without PRINTER, a qualified name after PRINTER, PRINT-EXT("")
-state: blocked
+state: merged
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.4
-actual_min: 19
-progress: 70
+actual_min: 34
+progress: 100
 depends: [T0744]
-updated: 2026-12-27 00:38
+updated: 2026-12-27 01:16
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0721-printer-unix
 branch: t0755-assign-names
+commits: [a312588a9, cbabbc7de]
 ---
 
 ## Brief
@@ -21,6 +22,7 @@ Left by T0744: the first two are refused though HRLHLHPDF209 settles them; PRINT
 ## Time
 
 - 2026-12-26 20:04 → 2026-12-26 20:23 runtime-engineer (T0755 and T0639 together)
+- 2026-12-27 00:45 → 2026-12-27 01:16 runtime-engineer (EC2, T0755 and T0762 together, half each)
 
 ## Log
 
@@ -28,6 +30,8 @@ Left by T0744: the first two are refused though HRLHLHPDF209 settles them; PRINT
 - 2026-12-26 20:23 runtime-engineer: code, tests and docs written, patch made; blocked: needs EC2.
 
 - 2026-12-26 21:09 runtime-engineer: user guide: section "ASSIGN" of docs/using/input/README.md (en, zh, ja), several names and UFI026; T0755.patch refreshed, only these three files changed (36 files).
+
+- 2026-12-27 02:55 pm: merged with batch 283, main d97682a06.
 
 ## Result
 
@@ -87,3 +91,7 @@ Existing gap, not of this patch: `assignToClause` in Cobol.kg takes no qualifier
 - 2026-12-26 21:10 pm: user guide section ASSIGN written; join with T0759 at the merge; count the points in unspecified-behaviour.md once.
 - 2026-12-27 00:38 runtime-engineer: guide, UFI026: flat list, whole examples, how to run (--rules MF only for a version without storage rules); new test apps/cobaltite-cli/tests/guide_assign.rs runs them in the three languages. T0755.patch refreshed (37 files). EC2 besides: `-p cobaltite-cli --test guide_assign`.
 - 2026-12-27 00:38 pm: guide examples corrected, own test guide_assign.rs; waits for the EC2 round.
+- 2026-12-27 00:45 pm: box up; compile, test, commit.
+- 2026-12-27 01:16 runtime-engineer: tested on EC2, commit a312588a9. This state alone: check 0 warnings, 925/0 in 48 binaries. Changed after the review: the second call of refuse_flags_by_both after a directive in a program is gone, as no program reached it (FLAG there is refused for its place, "which is not before a program"), and its test expects that; hashes.tsv 2 new lines; rules file with platform for the compile program; in cobaltite.toml the dialect is "mf", not "MF".
+- 2026-12-27 01:16 pm: committed, tests green; short re-review of what changed.
+- 2026-12-27 01:18 pm: re-review PASS.

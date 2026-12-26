@@ -1,7 +1,7 @@
 ---
 id: T0711
 title: Pro*COBOL Java - ask the data dictionary for the direction of an argument where compiling the block does not tell
-state: blocked
+state: ready-to-merge
 priority: high
 owner: procobol-engineer
 size: S
@@ -33,6 +33,8 @@ After T0686 Java refuses a block that ran right on main: an empty OUT or IN OUT 
 - 2026-12-26 18:02 pm: created from the second review of T0686.
 - 2026-12-26 20:17 procobol-engineer: code, tests and docs written, nothing compiled; blocked: needs EC2.
 
+- 2026-12-27 02:55 pm: reviewed PASS and joined in branch batch283 (44211597d); Spot took the box 4 minutes into the full test. Waits for the full test of the next round (batch 284).
+
 ## Result
 
 Reworked with T0752 after the review; see the Result of T0752. Not compiled yet.
@@ -58,3 +60,4 @@ Right as read: remote routines and synonyms for them (DBLINK) give no mode; a mi
 
 2026-12-26 20:46 cobaltite-reviewer, by reading; nothing compiled or run. **PASS**, on condition of the runs in Result of T0752. `TO_NUMBER('0')` with a test of the pair PLS_INTEGER and NUMBER; a whole table of an unknown mode is refused before `execute()`, and the test proves by a row of an autonomous transaction that nothing ran; one question per execution for all arguments, asked by names (test on DBMS_OUTPUT); a quoted name with a whole table is pinned.
 - 2026-12-26 20:47 pm: review PASS; waits for the EC2 round.
+- 2026-12-27 00:45 pm: box up; compile, test, commit.

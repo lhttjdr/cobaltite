@@ -1,15 +1,15 @@
 ---
 id: T0666
 title: Micro Focus - one record store per path for indexed files (split piece 2; holds the research for T0666 to T0676)
-state: blocked
+state: ready-to-merge
 priority: high
 owner: runtime-engineer
 size: M
 estimate_h: 1.6
 started: 2026-12-26 12:25
-updated: 2026-12-26 20:48
+updated: 2026-12-27 02:36
 actual_min: 20
-progress: 70
+progress: 98
 depends: [T0667]
 ---
 
@@ -35,6 +35,8 @@ Two opens of one path with AUTOLOCK, FILESHARE or MS LOCKING are refused today (
 - 2026-12-26 12:38 manual-researcher: research done, Result written (rules, statement table, 14 open points, split into 7 tasks, evidence text). progress 100 is of the research only; no code written. state review.
 - 2026-12-26 20:26 runtime-engineer: started the code (code first, no box), on t0666-record-store with c94e240f4 of T0667.
 - 2026-12-26 20:32 runtime-engineer: code, tests, docs written; nothing compiled or run. state blocked: needs EC2. See "Result of the code".
+
+- 2026-12-27 02:55 pm: reviewed PASS and joined in branch batch283 (44211597d); Spot took the box 4 minutes into the full test. Waits for the full test of the next round (batch 284).
 
 ## Result
 
@@ -283,3 +285,6 @@ For T0672: the panic `expect("the record exists")` (`keyed.rs`, `rewrite_in` and
 
 New test `a_file_replaced_between_two_readers_hrlhlhcpro01u019` (T0666.patch, 2026-12-26, by reading only): **PASS**. It covers what was asked, in run, compiled and Java; the expected output follows from the code.
 - 2026-12-26 21:04 pm: review PASS; waits for the EC2 round.
+- 2026-12-27 00:45 pm: box up; compile, test, commit.
+- 2026-12-27 02:36 runtime-engineer: committed 043b96487 with T0667 and T0764; tests in the file of T0667.
+- 2026-12-27 02:36 pm: committed, tests green; short look at what changed; queued.

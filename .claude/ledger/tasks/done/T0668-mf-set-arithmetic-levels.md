@@ -1,7 +1,7 @@
 ---
 id: T0668
 title: Micro Focus - $SET ARITHMETIC refused at every level whose manual forbids it
-state: ready-to-merge
+state: merged
 priority: high
 owner: runtime-engineer
 size: S
@@ -10,7 +10,7 @@ depends: [T0660]
 started: 2026-12-26 19:14
 updated: 2026-12-26 20:03
 actual_min: 0
-progress: 90
+progress: 100
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0721-printer-unix
 branch: t0721-printer-unix
 commits: [3a48bace3]
@@ -34,6 +34,8 @@ cyadir of Server Express 4.0 SP2 says "$SET 不可" for ARITHMETIC too, but the 
 - 2026-12-26 19:29 runtime-engineer: still missing in ad5b73d12 (`arithmetic_not_in_set`, levels 16 and 17 only). Written, nothing compiled or run. blocked: needs EC2, with T0744.
 
 - 2026-12-26 20:03 runtime-engineer: findings of the review done and committed with the rest, 3a48bace3, on the tip of batch282 (d8876ecd1). Green on EC2: check without warnings; rules 226 and 1 failed in a new test (golden full), its lib then 88 of 88 after a correction of that test only; semantics and lint 271; interp 308 (8 files); java 124 (3 files); cli 52 (compile, unspecified, lint). New tests seen by name as passed. progress 90: tests done, re-review open.
+
+- 2026-12-27 02:55 pm: merged with batch 283, main d97682a06.
 
 ## Result
 

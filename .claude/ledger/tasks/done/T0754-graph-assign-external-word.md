@@ -1,16 +1,16 @@
 ---
 id: T0754
 title: Graph - the file name of ASSIGN TO EXTERNAL word is not known, so programs that share a file are not joined
-state: blocked
+state: merged
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.4
-actual_min: 33
-progress: 90
+actual_min: 39
+progress: 100
 depends: [T0730]
-commits: [190f81ac9]
-updated: 2026-12-26
+commits: [354560858]
+updated: 2026-12-27
 claims:
   - crates/cobaltite-semantics/src/assigned.rs
   - crates/cobaltite-graph/src
@@ -30,12 +30,16 @@ Defect found by T0730: ASSIGN TO EXTERNAL DATAF, or ASSIGN TO DATAF with ASSIGN"
 - 2026-12-26 19:55 → 2026-12-26 20:21 runtime-engineer (26 min)
 - 2026-12-26 20:24 → 2026-12-26 20:33 runtime-engineer (4 min; one session with T0759, split in half)
 - 2026-12-26 20:42 → 2026-12-26 21:02 runtime-engineer (3 min; one session with T0759)
+- 2026-12-27 00:45 → 2026-12-27 01:19 runtime-engineer (6 min; one session with T0759)
 
 ## Log
 
 - 2026-12-26 19:55 pm: created from the report of T0730.
 - 2026-12-26 20:21 runtime-engineer: written, run on EC2 and committed 190f81ac9; box left, its folder deleted. The first run found that GnuCOBOL makes a data item of an undeclared word, so the docs and the test say unknown there.
 - 2026-12-26 21:02 runtime-engineer: option-effects.md corrected in three languages; a qualifier after a plain name is an item. Patch written again, not compiled. Blocked: needs EC2.
+- 2026-12-27 01:19 runtime-engineer: tested and committed with T0759 in 354560858 (one commit: this part alone would need its own fixes and run). Changed after the review: for `SELECT F ASSIGN TO F` the graph names the file F, as the run opens it. Tests on EC2 before the commit: cargo check --locked --workspace --tests without warnings. Related tests (java, interp, compile, graph, settings, unspecified, two_runs, project, lint, rules, semantics, ir): 2343 passed, 2 failed. One was a graph row, fixed after that run in `is_item` (assigned.rs); then cli graph/unspecified/project/settings, semantics, graph, lint and interp mf_assign_printer: 440 passed, 0 failed, and the guide test ok. The other is dialect_questions, only for cobaltite-semantics/src/lib.rs lines of the base commit, which main no longer has. After that last fix java, compile and the rest of interp did not run again. Not run: golden, NIST, Oracle, whole workspace.
+
+- 2026-12-27 02:55 pm: merged with batch 283, main d97682a06.
 
 ## Result
 
@@ -77,3 +81,6 @@ Merge note for T0762 (its grammar gives `ASSIGN TO N OF G` a `qualifier` node af
 
 - 2026-12-26 21:05 reviewer: **PASS** (T0754.patch, by reading; not compiled, not run). The three lines of option-effects.md (en, zh, ja) say that the first name counts. A name with a qualifier is `AssignedTo::Qualified`: plain, after DYNAMIC and after PRINTER; `Other` after EXTERNAL; refused by the lowering, unknown in the graph. Untested until T0762's grammar gives the node (the author's merge note has the rows): they must come with that merge.
 - 2026-12-26 21:06 pm: second review PASS; waits for the EC2 round.
+- 2026-12-27 00:45 pm: box up; compile, test, commit.
+- 2026-12-27 01:20 pm: committed; short look at what changed; merge started.
+- 2026-12-27 01:21 pm: PASS; two graph rows (ASSIGN TO F in GnuCOBOL, name of another file) can follow with T0779.

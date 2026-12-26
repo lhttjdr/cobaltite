@@ -1,18 +1,18 @@
 ---
 id: T0769
 title: COBOL - A-(B + 1) without a colon before it is refused with "A- is not defined"
-state: blocked
+state: ready-to-merge
 priority: high
 owner: procobol-engineer
 size: S
 estimate_h: 0.8
-actual_min: 15
-progress: 80
+actual_min: 35
+progress: 95
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0686-given-tables
 branch: t0752-java-block-tables
 depends: [T0766]
 claims: [separation.rs and what splits words after COPY and REPLACE]
-commits: []
+commits: [51d8efcdb]
 ---
 
 ## Brief
@@ -25,12 +25,17 @@ Valid in every dialect: `X(A-(B + 1):1)`, `X(1:A-(B))`, COMPUTE with `A-(B)`. A 
 - 2026-12-27 00:32 → 00:37 procobol-engineer (the reading of 2026-12-26 after 21:17 is not counted: its end is not known)
 - 2026-12-27 00:39 → 00:42 procobol-engineer
 
+- 2026-12-27 00:46 → 02:43 procobol-engineer (20 min, share of one session, set by the pm)
+
 ## Log
 
 - 2026-12-26 21:03 pm: created from the review of T0766.
 - 2026-12-26 21:12 procobol-engineer: code, tests and docs written, nothing compiled or run.
 - 2026-12-27 00:37 procobol-engineer: the four review points written, T0769.patch refreshed, T0776.patch made again on it with the same changes. Nothing compiled or run.
 - 2026-12-27 00:42 procobol-engineer: second review, both refusals written; T0769.patch refreshed, T0776.patch applies unchanged. Nothing compiled or run.
+- 2026-12-27 02:42 procobol-engineer: one commit 51d8efcdb for T0752 T0737 T0711 T0757 T0765 T0766 T0769 T0776: only the whole tree was tested, not each task alone. Unit suites 173 binaries, golden full 3/3, NIST samples (run, Java), check 0 warnings (with the feature oracle too). Oracle at both sets: whole suite, then 14 affected tests again after the last fix. after the review: two tests of the cursor name; rows for a FETCH without INTO: "the database has rows" with a database, and refused also where the rows are those of the answer to OPEN (was silent).
+
+- 2026-12-27 02:55 pm: reviewed PASS and joined in branch batch283 (44211597d); Spot took the box 4 minutes into the full test. Waits for the full test of the next round (batch 284).
 
 ## Result
 
@@ -123,3 +128,9 @@ Only the change since the second round. Nothing compiled or run.
 - It is not always refused when lowered. With `DECLARE C--R` alone on its line the cursor is `C` and works as such. `FETCH C--R INTO :A` then loses its INTO and is refused only at run time, after the row is fetched (sql.rs, "has rows, but this statement does not get any"; the same in CobolSql.java). A lost USING of OPEN or EXECUTE is refused as well (sql.rs 2440 and 2501, to_database.rs 444).
 - Not blocking: with a database that message for FETCH speaks of "line 0 of the description of the input", which misleads. No test has a cursor or statement name with `--`; one for `DECLARE C--R CURSOR FOR` and one for the FETCH would pin what the notes above say.
 - 2026-12-27 00:44 pm: third look PASS; waits for the EC2 round. In the round: tests for a cursor name with -- (DECLARE on one line: refused; FETCH C--R INTO: refused at run time) and the misleading FETCH message with a real database.
+- 2026-12-27 00:45 pm: box up; compile, test, commit.
+
+### Review, the delta 33936d570..51d8efcdb (2026-12-27 02:45, by reading): PASS
+
+Nothing compiled or run.
+FETCH without INTO is refused alike in Rust and Java, tested at its place with rows from OPEN, with an answer of FETCH and with a database. Not blocking: with a cursor of no rows (`rows = []`) the message still says "has rows" (sql.rs 3571, CobolSql.java 7418), where main gave NOT FOUND; no test has it, and the docs do not state the refusal.

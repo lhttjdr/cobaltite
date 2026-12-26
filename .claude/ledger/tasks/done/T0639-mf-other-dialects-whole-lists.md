@@ -5,10 +5,10 @@ owner: runtime-engineer
 priority: high
 size: S
 estimate_h: 0.5
-actual_min: 0  # counted in T0755
-progress: 70
+actual_min: 0
+progress: 100
 updated: 2026-12-26 20:43
-state: blocked
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0721-printer-unix
 branch: t0755-assign-names
 depends: T0636
@@ -31,6 +31,8 @@ Left by T0636 (tasks/T0636-*.md, table and Open). Set each DIALECT from its own 
 ## Log
 
 - 2026-12-26 20:23 runtime-engineer: code, tests and docs written, patch made; blocked: needs EC2.
+
+- 2026-12-27 02:55 pm: merged with batch 283, main d97682a06.
 
 ## Result
 
@@ -63,3 +65,8 @@ Before the merge: reference/SHA256SUMS lacks the 15 new pages of 12.0.
 
 2026-12-26 reviewer, second pass of T0755.patch, by reading: PASS. FLAG with FLAGSTD is judged after all directives before a program, and after each line in one; a later NO form, also over cobol.dir, is tested, and the pair is told once. The 15 pages of 12.0 have their SHA256SUMS lines in T0762.patch (sums checked): merge both patches together.
 - 2026-12-26 20:50 pm: review PASS; waits for the EC2 round. Merge with T0762 together (SHA256SUMS).
+- 2026-12-27 00:45 pm: box up; compile, test, commit.
+- 2026-12-27 01:16 pm: committed, tests green; short re-review of what changed.
+
+2026-12-27 reviewer, commits a312588a9 and cbabbc7de against the reviewed patches, by reading: PASS. The check inside a program is unreachable at every level: Settings::take refuses and takes back any directive in a program which changes the settings, but for ASSIGN-PRINTER, PRINT-EXT, SPZERO and DBSPACE, none of which touches FLAG, FLAGAS or FLAGSTD; the rule has no condition on the version, and flags_by_both answers only for Micro Focus. A pair made between two programs is still told at the next one.
+- 2026-12-27 01:18 pm: re-review PASS.

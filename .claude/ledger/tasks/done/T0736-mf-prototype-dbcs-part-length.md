@@ -1,13 +1,13 @@
 ---
 id: T0736
 title: Micro Focus - a part of a DBCS item given to a prototype with a fixed length counts characters as bytes
-state: ready-to-merge
+state: merged
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.3
 actual_min: 6
-progress: 95
+progress: 100
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0663-routines-returning
 branch: t0713-mf-calls-small
 commits: [77b4e4e0a]
@@ -32,6 +32,8 @@ A length given by a level 78 name counts as known too: `C6(1:LEN)` with `78 LEN 
 - 2026-12-26 18:50 pm: created from the report of T0678.
 - 2026-12-26 19:39 runtime-engineer: was still missing in the code; code, tests and docs written, not compiled. blocked: needs EC2.
 - 2026-12-26 20:03 runtime-engineer: review findings fixed, tests green, committed 77b4e4e0a.
+
+- 2026-12-27 02:55 pm: merged with batch 283, main d97682a06.
 
 ## Result
 

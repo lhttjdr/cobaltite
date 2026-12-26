@@ -16,4 +16,4 @@
 ## Pushing
 
 - A batch whose full suite passed: fast-forward main and push to GitHub without asking.
-- Look at what is pushed first: no secrets, no stray large files. `reference/SHA256SUMS` (about 9.6 MB) is the known exception to the 2 MB check.
+- Look at what is pushed first: no secrets, no stray large files. `reference/SHA256SUMS` (about 13 MB) is the known exception to the 2 MB check.

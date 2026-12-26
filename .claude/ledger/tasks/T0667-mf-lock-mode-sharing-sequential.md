@@ -1,17 +1,17 @@
 ---
 id: T0667
 title: Micro Focus - LOCK MODE, SHARING, OPEN WITH LOCK, READ lock phrases for a file opened once (split piece 1)
-state: blocked
+state: ready-to-merge
 priority: high
 owner: runtime-engineer
 size: M
 estimate_h: 1.6
 started: 2026-12-26 12:25
-updated: 2026-12-26 21:21
-actual_min: 94
+updated: 2026-12-27 02:36
+actual_min: 148
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0667-record-locks
 branch: t0667-record-locks
-progress: 95
+progress: 98
 depends: [T0628]
 ---
 
@@ -36,6 +36,8 @@ Piece D of T0628 (Result): LOCK MODE IS, SHARING, OPEN WITH LOCK and READ WITH [
 - 2026-12-26 12:25 pm: research dispatched (no box needed).
 - 2026-12-26 12:25 manual-researcher: started; research of the manual pages (T0666 and T0667 together).
 - 2026-12-26 12:38 manual-researcher: research done; Result points to T0666. progress 100 is of the research only; no code written. state review.
+
+- 2026-12-27 02:55 pm: reviewed PASS and joined in branch batch283 (44211597d); Spot took the box 4 minutes into the full test. Waits for the full test of the next round (batch 284).
 
 ## Result
 
@@ -248,3 +250,30 @@ Sixth review, T0667b.patch of 2026-12-26 21:21 (by reading only): **PASS** for t
 - Guide: `OPEN EXTEND ... WITH LOCK` keeps other runs out for record and line sequential files, with `RM`, `RM"ANSI"` or neither; the warning about `SHARING` is right. The table and the reader advice agree with the code, in three languages.
 - Not blocking: up to level 18 (Enterprise Developer 2.3 too) a program with `RM` and `FILE STATUS`, as in the example, is refused before it runs (`crates/cobaltite-ir/src/files.rs`, HRLHLHDRMF01U923). Nothing is lost, but the guide's "with `RM`" holds from level 19; the test has only `MF:19`. One half-sentence would do. The reader advice should also name `SHARING` and `LOCK MODE IS EXCLUSIVE` of the writer, as "a clause" is defined there as `MANUAL` or `AUTOMATIC` only.
 - 2026-12-27 00:33 pm: PASS; waits for the EC2 round. Before the commit two guide wordings (en, zh, ja): with RM and FILE STATUS only from level 19; the reader advice also names SHARING and LOCK MODE IS EXCLUSIVE.
+- 2026-12-27 00:45 pm: box up; compile, test, commit.
+
+## EC2 round (runtime-engineer, 2026-12-27 02:36)
+
+Time: 2026-12-27 00:45 → 00:52 and 01:44 → 02:36 (the hour between was lost: a test of mine waited for ever).
+
+- Committed 043b96487 on t0666-record-store (T0667b, T0666, T0764 together). No behaviour changed after the review.
+- Fixed in tests: `one_which_fails_keeps_no_reader_out_...` waited for ever, as the output of its writer comes only at an ACCEPT; tests with RM need OPTIONAL and DISPLAY"CONSOLE".
+- Fixed in the guide: the example is `SELECT OPTIONAL`, as RM and RM"ANSI" set NOOPTIONAL-FILE and OPEN EXTEND is refused without it.
+- Code: UFI028 and UFI030 are asked for literally (test of the registry); setting `locks_files` in place of `is_micro_focus` in cobaltite-ir.
+- Green: check 0 warnings; runtime 187, interp 1460, java 748, cli (compile, opentp1, unspecified, json, lint) 118, two_runs 31 four times in a row under load 300 to 600.
+- Red: rules 227 of 228, `no_new_questions_for_the_dialect` for cobaltite-semantics only, from the base of the branch; main has that fixed.
+- Merge with main: conflicts in Unspecified.java (generate again), options/dump.rs and docs/unspecified-behaviour.md in three languages.
+- 2026-12-27 02:36 pm: committed, tests green; short look at what changed; queued.
+
+### Review
+
+Commit 043b96487, only the changes after the sixth review (2026-12-27, by reading only): **PASS**.
+
+- `locks_files`: same answer as `is_micro_focus` in every dialect and release. Both ask the syntax for `MF` alone or before `:`; no option changes it, and all seven places in cobaltite-ir were replaced one for one. It is in the dump, with a test over all families and releases.
+- UFI028 and UFI030 are literals at the place in `keyed.rs` (Rust and Java), with the same choice and the same statuses as before.
+- Guide example `SELECT OPTIONAL LOG-FILE`: right with `RM` and `RM"ANSI"`, equal in en, zh and ja. The test has it with the file there (00) and missing (05), in all ways. The refusal below level 19 is told too.
+- Both wordings of the sixth review are in the guide.
+
+### Review
+
+Merge 1f7173605 into batch283, the hunks resolved by hand (2026-12-27, by reading only): **PASS**. No function or test which one side added is lost, and no line which one side removed came back. `locks_files`, `prototypes_are_no_programs` and `printer_file` are all in the dump; UFI024 to UFI030 and UFI032 are in files.toml, the point list of the test, `Unspecified.java`, the inventory and the docs in three languages. The counts agree: 418 points, 672 rows, 31 of `UFI`, 58, 7 and 607 by class. The box still has to confirm that it compiles and that `Unspecified.java` is as generated.

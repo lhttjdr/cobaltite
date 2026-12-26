@@ -1,14 +1,15 @@
 ---
 id: T0682
 title: Micro Focus - directive PROTOTYPE and IS PROTOTYPE with CALL ... AS (pieces F and G)
-state: blocked
+state: merged
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 1.2
-actual_min: 37
-progress: 90
-updated: 2026-12-26 21:17
+actual_min: 56
+progress: 100
+commits: [b517bde34, 53b2341ab]
+updated: 2026-12-27 01:33
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0663-routines-returning
 branch: t0681-prototype-rest
 depends: [T0679]
@@ -27,14 +28,18 @@ Evidence, files and page IDs: tasks/T0657-mf-program-prototypes-callconv.md, Res
 - 2026-12-26 21:05 → 21:12 runtime-engineer (one session for T0681 and T0682; 4 min of it here)
 
 - 2026-12-26 21:15 → 21:17 runtime-engineer (review 3, both tasks; 3 min of it here)
+- 2026-12-27 00:46 → 01:33 runtime-engineer (EC2, one session for T0756, T0681, T0682, T0770; 19 min of it here)
 
 ## Log
 
+- 2026-12-27 01:33 runtime-engineer: tested on EC2, committed b517bde34.
 - 2026-12-26 21:17 runtime-engineer: review 3 done (wording of docs/using/calls.md; its settings and commands run in cobaltite-cli tests/unspecified.rs); T0681.patch renewed, nothing compiled; blocked: needs EC2.
 - 2026-12-26 21:12 runtime-engineer: review 2 done: docs and guide; patch renewed, nothing compiled; blocked: needs EC2.
 - 2026-12-26 21:01 runtime-engineer: five review points done; patch renewed, nothing compiled; blocked: needs EC2.
 - 2026-12-26 20:41 runtime-engineer: code, tests and docs written, nothing compiled; blocked: needs EC2.
 - 2026-12-26 12:42 pm: created from the split of T0657.
+
+- 2026-12-27 02:55 pm: merged with batch 283, main d97682a06.
 
 ## Result
 
@@ -103,3 +108,22 @@ The rest agrees with the code: values and defaults of PROTOTYPE, each directive 
 - 2026-12-26 21:21 pm: paused by the user (token limit); agent stopped, work uncommitted in the worktree, may be ahead of the saved patch. Resume here.
 - 2026-12-27 00:32 pm: resumed.
 - 2026-12-27 00:36 pm: complete; waits for the EC2 round.
+- 2026-12-27 00:45 pm: box up; compile, test, commit.
+
+### EC2, 2026-12-27 01:33
+
+Committed in b517bde34 (with T0756 and T0681). Changed on EC2 after the review:
+- Grammar: `CALL identifier AS X` took `AS X` as an object view, so an item before AS (HRLHLHPDF804) was refused. `nameBeforeAs` in Cobol.kg. So FLAG now reports `CALL ID1 AS NESTED` and `CALL PP1 AS NESTED` for the dialects without the format: eight `known:` gaps of lrpdf829.ebnf are gone, overview regenerated.
+- The guide's command line is `--directives 'PROTOTYPE"REQUIRED WARNING"'`: in parentheses a parameter cannot have spaces (HHBUCHCOMP08), which is refused as before.
+
+Tests on the final tree: check 0 warnings; rules, ir, native, parser, java, cli, interp sql and micro_focus_prototypes: 0 failed. Before the last docs and spec changes: grammars, semantics, all of interp, golden full with NIST: 0 failed (NIST Java and compiled skipped, for the merge batch).
+- 2026-12-27 01:33 pm: committed, tests green; short review of the grammar point.
+
+### Review 4
+
+2026-12-27 01:34 reviewer, b517bde34, only what changed after Review 3 (by reading): **PASS**.
+
+- Grammar: `nameBeforeAs` is used only in format 3 of CALL. INVOKE, `objectView` and `identifier` are unchanged. The dialects and FLAG values which format 3 excludes read as before; in the others an object view exists only for MF, so only MF reads differently. There `CALL x AS class` was an object view, which is no name of a program, and is now a program prototype: refused either way, with another message. The eight `known:` gaps which went are right: FLAG now sees the box of the format.
+- calls.md: `dialect`, `$SET` and the text of UCA031 are right.
+- Small: `--directives 'PROTOTYPE"REQUIRED WARNING"'` works in a POSIX shell. In cmd.exe the single quotes do not quote, and Windows PowerShell 5.1 drops the inner quotation marks. For cmd.exe: `--directives "PROTOTYPE\"REQUIRED WARNING\""`. docs/using/input/README.md has the same form, so better one task for both.
+- 2026-12-27 01:34 pm: PASS.

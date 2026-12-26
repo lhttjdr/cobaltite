@@ -1,13 +1,13 @@
 ---
 id: T0763
 title: Missing manuals, searched again with a browser
-state: blocked
+state: merged
 priority: high
 owner: manual-researcher
 size: M
 estimate_h: 2.0
 actual_min: 39
-progress: 95
+progress: 100
 depends: []
 ---
 
@@ -25,6 +25,8 @@ The user asked for it on 2026-12-26. Found: Enterprise COBOL 6.5 Programming Gui
 - 2026-12-26 20:39 pm: with the visible window www.ibm.com/docs and Google answer. English LR and PG of 6.5 fetched. Handed to manual-researcher.
 - 2026-12-26 20:44 manual-researcher: decides T0761 (first message to PM): directive FOLD-COPY-NAME on docs.rocketsoftware.com, Visual COBOL Development Hub 9.0 blf1743706002736, 10.0 zbf1743378393214, 11.0 and 12.0 kig1742953131879: "NOFOLDCOPYNAME indicates that standard COBOL rules apply: text-names and unquoted literal copy names are converted to upper case, and quoted literal copy names are left unchanged." 8.0 (hrcdrhcdir3g) and Server Express 5.1 WP2 have no such sentence. Confirms the result of T0761.
 - 2026-12-26 21:09 manual-researcher: steps 1 to 5 done; details in docs/evidence/README.md#missing-manuals-browser (en, zh, ja) and the new rows of reference/README.md.
+
+- 2026-12-27 02:55 pm: merged with batch 283, main d97682a06.
 
 ## Result
 

@@ -1,13 +1,13 @@
 ---
 id: T0752
 title: Pro*COBOL Java - a text table that a block only reads can come back from the JDBC driver with other characters (AL32UTF8)
-state: blocked
+state: ready-to-merge
 priority: high
 owner: procobol-engineer
 size: S
 estimate_h: 0.7
-actual_min: 45
-progress: 85
+actual_min: 95
+progress: 95
 depends: [T0686]
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0686-given-tables
 branch: t0752-java-block-tables
@@ -16,7 +16,7 @@ claims:
   - apps/cobaltite-cli/tests/oracle.rs, oracle_sjis.rs, oracle/, oracle-sjis/
   - docs (en, zh, ja): translation/java.md, evidence/sql.md, unspecified-behaviour.md, using/input/procobol-options.md, dialects/compatibility/README.md
   - reference/README.md, reference/SHA256SUMS
-commits: []
+commits: [51d8efcdb]
 updated: 2026-12-26 20:25
 ---
 
@@ -30,11 +30,16 @@ Measured by T0686 at a real Oracle: at AL32UTF8 the driver returns a text table 
 - 2026-12-26 20:20 → 20:25 procobol-engineer (probe of the assumptions on EC2)
 - 2026-12-26 20:27 → 20:42 procobol-engineer (rework of T0752, T0737 and T0711, then T0757)
 
+- 2026-12-27 00:46 → 02:43 procobol-engineer (50 min, share of one session, set by the pm)
+
 ## Log
 
 - 2026-12-26 19:51 pm: created from the report of T0686.
 - 2026-12-26 20:17 procobol-engineer: code, tests and docs written for T0752, T0737 and T0711, read for compile errors, nothing compiled. Progress 75: the compile, the Oracle runs and what they correct are left. State blocked: needs EC2.
 - 2026-12-26 20:25 procobol-engineer: probe at both databases done, table in the Result; 1b, 3, 6 and b2 do not hold as assumed. Rework not begun.
+- 2026-12-27 02:42 procobol-engineer: one commit 51d8efcdb for T0752 T0737 T0711 T0757 T0765 T0766 T0769 T0776: only the whole tree was tested, not each task alone. Unit suites 173 binaries, golden full 3/3, NIST samples (run, Java), check 0 warnings (with the feature oracle too). Oracle at both sets: whole suite, then 14 affected tests again after the last fix. after the review: a table read and also a target of INTO as a whole is local; a NULL element after a block with an exception handler is refused in Java (a value too long leaves NULL in a PL/SQL table); hosttab.jdbc.out; expectations of raise, t0526 and t0656 (RAW overloaded: the interpreter says PLS-00306, a gap of it).
+
+- 2026-12-27 02:55 pm: reviewed PASS and joined in branch batch283 (44211597d); Spot took the box 4 minutes into the full test. Waits for the full test of the next round (batch 284).
 
 ## Result
 
@@ -129,3 +134,14 @@ Read and found right: names of the wrap against those of the block, labels, hand
 - An incomplete character at the end of a CHARF: refused before the block where a value may come back or it is an element that goes in; tests at both character sets. The VARCHAR2 comparison is T0765.
 - The untested refusals (32767 bytes) and the longer element in the set of the database have tests now.
 - 2026-12-26 20:47 pm: review PASS; waits for the EC2 round.
+- 2026-12-27 00:45 pm: box up; compile, test, commit.
+
+### Review, the delta 33936d570..51d8efcdb (2026-12-27 02:45, by reading): PASS
+
+Nothing compiled or run.
+Read and found right: the order of the slots of `NullGiven` against the text of the wrap; a hole is not counted, only an element which exists and is NULL. No silent wrong result found. Not blocking:
+
+1. The refusal of a NULL element after a block with a handler (CobolDatabase.java 4551-4571) is tested for CHARF only (oracle.rs 3638-3642). No test has it for RAW or VARCHAR2, nor the exception for tables of numbers, which docs/translation/java.md states.
+2. It also refuses programs which main runs right in Java: a table of RAW (or of texts at JA16SJIS) whose element the block sets to NULL on purpose, in a block with a handler. Documented in java.md; the batch note should say it.
+3. `handled` looks for the word EXCEPTION, so `E EXCEPTION;` in DECLARE without a handler is refused too, with a message which speaks of a handler.
+4. hosttab.jdbc.out is new, but the list of such programs in docs/translation/java.md 422 (zh, ja 170) lacks hosttab, and rowidget-delete.
