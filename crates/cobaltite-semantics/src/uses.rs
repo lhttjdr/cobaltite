@@ -286,7 +286,7 @@ impl<'a> Finder<'a> {
                             self.add(Target { program: t.program, definition: Definition::Item(item) }, access, node, place.step);
                         }
                     }
-                    _ => self.add(t, if known { access(node) } else { Access::Any }, node, place.step),
+                    _ => self.add(t, if known { crate::prototypes::access(&self.model.programs[self.id], node, access(node)) } else { Access::Any }, node, place.step),
                 }
                 continue;
             }

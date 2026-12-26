@@ -1659,7 +1659,7 @@ What the bit does is settled: the item of `RETURNING` is the first parameter of 
   - HRLHLHPDF205 (`CALL-CONVENTION`), HRLHLHPDF804 (`CALL`) and HRLHLHDPF602 (header). With different conventions the COBOL system "may become corrupt" (`UCA019`). `GIVING` for a program which returns no value is an error (HRLHLHPDF804); only a call prototype has to have `RETURNING` where the `CALL` has it (HRLHLHDPF602).
 - Items of any type, programs without `DIALECT"RM"`: sjz1742952238557 (GUID-DE0AF376 in Japanese):
   - after `GIVING` of a `CALL`, only with 1024: "CALL statements must have a numeric RETURNING/GIVING argument. The RM/COBOL feature of any type for RETURNING/GIVING arguments is not supported except when the 1024 call-convention is specified";
-  - in a header: "Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)". In Japanese it is 文字データ項目, items of characters, so pointers and object references are not meant. Refused with 1024; prototypes are not supported yet (T0657).
+  - in a header: "Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)". In Japanese it is 文字データ項目, items of characters, so pointers and object references are not meant. Refused with 1024; a prototype is not taken for this yet.
 - A nonnumeric item of `RETURNING` in a header with the standard convention stays accepted. The sentence above is on moving from RM/COBOL, and the other pages do not agree with it:
   - HRLHLHDPF602 (`lrpdf6.htm`, `lhpdf602.htm` before), Net Express 3.1 to 5.1, Server Express 2.0 to 5.1, Mainframe Express 2.5 and 3.0, Studio Enterprise Edition 6.0, Enterprise Developer and Visual COBOL 2.1 to 11.0 (English and Japanese): the item of `RETURNING` is a level 01 or 77 of the Linkage Section without `REDEFINES`, and not one of `USING`. A class and a size (8 bytes; 4 with 32 bits in later books) are given only for the items of `BY VALUE`. More than the system area holds may corrupt the system;
   - HRLHLHPDF620S007 (`lhpdf620.htm` of Net Express 5.0): if one of the returning items is a group, the other is a group or an alphanumeric item of the same size. HRLHLHPDF620 has these rules checked for `INVOKE`, functions and a `CALL` with a program prototype; no call convention is named;
@@ -1683,3 +1683,38 @@ What the bit does is settled: the item of `RETURNING` is the first parameter of 
   - Yahoo! JAPAN: "Compiling RM/COBOL Programs Without DIALECT"RM"" at docs.rocketsoftware.com and two tables of contents at amc.rocketsoftware.co.jp; for library routines only the page iik1742952253329; in Japanese only pages of error messages; in Chinese nothing.
   - Bing: no hits, or none about COBOL.
   - Google answered with a CAPTCHA (429), and DuckDuckGo with an image challenge. Neither was gone round.
+
+<a id="mf-prototypes"></a>
+## Micro Focus: call prototypes and program prototypes
+
+Micro Focus has two kinds. A call prototype (`PROGRAM-ID. X IS EXTERNAL.`) checks and completes each `CALL` with a literal of its name or of its `ENTRY` names. A program prototype (`IS PROTOTYPE`, from level 12) is used only by `CALL ... AS` with the `REPOSITORY` paragraph.
+
+- Syntax and place: HRLHLHPDFX02, HRLHLHPDF101 (diagrams `lhpdf111`, `lhpdf112`, `lhpdf119`, `lhpdfx20` of Server Express 4.0 SP1), HRLHLHCPRO01U905. The books of Net Express 3.0 and 3.1 and of Server Express 1.0, 2.0 and 2.2 SP1 have no `IS PROTOTYPE`.
+- A prototype is never executed: HRLHLHPDF601.
+- Rules of a `CALL`: HRLHLHDPF602 (format 2), HRLHLHPDF804, HRLHLHPDF902; examples HRLHLHEXAM02 and HHCLCHCALL12 to HHCLCHCALL15 and HHCLCHCALL17; the same in 2.1 (English), 2.3 Update 2, 11.0 and 12.0.
+- `PROTOTYPE`: HRCDRHCDIR7K. `REQUIRED`, `OPTIONAL` and the severity are only on the pages from 6.0 on.
+- A mismatch is an error of level E (`*1059-E` in HHCLCHCALL12), after which code is still made (`emsynt` 2.1 of Server Express 4.0 SP2, HRERRHSERR02). No page says what that code does: `UCA030`.
+- The messages: COBCH1056 to COBCH1061 and COBCH1964 of the 12.0 book name each kind of mismatch; COBCH1064, "Illegal use of literal", has no text beyond its title.
+- Example 9 of HRLHLHEXAM02 has x"00" at the end of a `PIC X(20)` item for `DELIMITED` without `BY SIZE`; the general rule of HRLHLHDPF602 has it after the last character which is not a space. The general rule is followed.
+- The example of HHCLCHCALL14 has `caller-value pic x(4)` without `COMP`, while its text tells of `PIC X(n) COMP` items; it is read as the text says.
+
+No page settles these:
+
+- `UCA031`: a program which is not described as the prototype of its name in the same source. ISO/IEC FCD 1989:2001, 10.5.2, demands the same signature; Micro Focus says so only for functions.
+- `UCA032`, `UCA033`: two prototypes of one name which describe it differently; a prototype after a program. No page and no title of a message forbids a second prototype of a name, so equal ones count as one.
+- `UCA034`, `UCA035`: parameters of a class the rules do not name, and a numeric literal for a numeric parameter `BY REFERENCE`.
+- `UCA036`: `DELIMITED` for spaces only.
+- `UCA037`: a literal of the name of a program prototype.
+- Which kind of prototype sjz1742952238557 means for the call convention 1024.
+
+Searched without result:
+
+- Local: `lrpdfx`, `lrpdf2`, `lrpdf6` and `lrpdf8` of Server Express 1.0, 2.0 and 2.2 SP1 and of Net Express 3.1; all pages of 12.0 with "prototype"; COBCH1056 to COBCH1064, 1698, 1871, 1956, 1964, 2398, 2400 and 2401 of 12.0, most of which have no text beyond the title.
+- docs.rocketsoftware.com, search API: "program prototype PROGRAM-ID IS PROTOTYPE", "call prototype IS EXTERNAL", "COBCH1059 parameter not consistent prototype", "PROTOTYPE directive REQUIRED": only the pages above. Three more queries on the open points gave nothing readable.
+- amc.rocketsoftware.co.jp: HHCLCHCALL12 to 15 and 17 of Visual COBOL 2.3 Update 2 answer; HHCLCHCALL16 is not there. microfocus.com: `prcall` of `sx51` 404, GUID-B9DF8B87 of `vc50` 444.
+- Wayback Machine: `lhexam02`, `lhpdf101`, `lhpdf602`, `emsynt` and `prcall` of Mainframe Express 3.0, Net Express 5.0, Object COBOL 4.1 and Server Express 2.0 to 5.0 at supportline.microfocus.com, and HHCLCHCALL12 to 15 and 17, HRLHLHDPF602, HRLHLHEXAM01 and HRLHLHEXAM02 of Enterprise Developer in English at documentation.microfocus.com (2013); HHCLCHCALL16 is not there. `prcall` of Server Express 5.0 and HHCLCHCALL12 to 15 were opened: they have what the pages above have, and nothing on the open points.
+- The web, in English, Japanese and Chinese:
+  - Google answered with a CAPTCHA (429), and DuckDuckGo with an image challenge. Neither was gone round.
+  - Bing: results which have nothing to do with the query, or none about COBOL.
+  - Yahoo! JAPAN: only the known pages; in Chinese only HRLHLHEXAM01 of amc.rocketsoftware.co.jp.
+  - community.rocketsoftware.com: no readable result.

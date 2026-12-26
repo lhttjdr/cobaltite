@@ -68,13 +68,52 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
   - `CALL` 的数据项可以是任意类型（sjz1742952238557）和任意大小；
   - 调用者的 `RETURN-CODE` 保持不变，与所有 `GIVING` 相同（HRLHLHPDF804）；
   - 双方都没有 `RETURNING` 时，与标准约定没有区别。
-- 在 1024 下，首部中的数据项必须是数字、指针或对象引用。其他类型在运行前被拒绝：“Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)”（sjz1742952238557，关于不带 `DIALECT"RM"` 的程序）。尚不支持原型（T0657），而 `DIALECT"RM"` 本身被拒绝。在标准约定下不遵循该页面（[原因](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)），数据项可以是任意类：语言参考只限制 `BY VALUE` 数据项的类（HRLHLHDPF602），并且有关于 `RETURNING` 之后组项的规则（HRLHLHPDF620S007）。
+- 在 1024 下，首部中的数据项必须是数字、指针或对象引用。其他类型在运行前被拒绝：“Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)”（sjz1742952238557，关于不带 `DIALECT"RM"` 的程序）。原型在这里尚不起作用，而 `DIALECT"RM"` 本身被拒绝。在标准约定下不遵循该页面（[原因](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)），数据项可以是任意类：语言参考只限制 `BY VALUE` 数据项的类（HRLHLHDPF602），并且有关于 `RETURNING` 之后组项的规则（HRLHLHPDF620S007）。
 - 16 个位中只接受 0 和 1024。其他位，无论单独使用还是与 1024 一起使用，都在写有它们的 `CALL`、首部或 `DEFAULTCALLS` 处被拒绝。Enterprise Developer 和 Visual COBOL 2.1 之前拒绝 1024。
 - 版本：
   - 2.1 至 2.3 的手册说的是“使用 RM(GIVING) 时”的位 10（日文原文）；从 2.3 Update 1 起没有这个条件。这里对所有这些版本都按没有条件理解，因为关于这个位没有别的说明；
   - Object COBOL 4.1 和 Server Express 2.0 中位 10 是保留的（`prenvi`）。没有找到 Net Express 4.0 至 5.1 和 Server Express 4.0 至 5.1 的这一页：它在那里也是保留的，这是推断。
 - 没有页面说明的情况被拒绝：只有一方有 `RETURNING`（`UCA018`）、被调用程序的约定不同（`UCA019`）、`RETURNING ADDRESS OF`（`UCA020`）和运行时系统（`UCA021`）；见[已登记的点](../../unspecified-behaviour.md#已登记的点)。
 - Java 翻译拒绝 1024：Micro Focus 的 `DEFAULTCALLS` 只用于本机 COBOL（HRCDRHCDIR2M）。
+
+<a id="call-prototypes-of-micro-focus"></a>
+### Micro Focus 的调用原型
+
+带有调用原型（`PROGRAM-ID. X IS EXTERNAL.`，HRLHLHPDFX02）的源程序可以运行、编译和翻译成 Java：原型不执行（HRLHLHPDF601），运行从第一个不是原型的程序开始。只有原型的源程序被 `run` 拒绝。
+
+一个原型描述其 `PROGRAM-ID` 所指的程序，以及其每个 `ENTRY` 语句所指的程序（HRLHLHPDF902）。它只对同一源程序中以该名称的字面量进行的 `CALL` 起作用，不对数据项中的名称或指针的 `CALL` 起作用（HRLHLHPDF804）。
+
+`CALL` 从原型取得的内容（HRLHLHDPF602）：
+
+| `CALL` 中 | 处理 |
+| --- | --- |
+| 没有调用约定 | 用原型的约定 |
+| 实参的紧前面没有短语 | 按形参用 `BY REFERENCE` 或 `BY VALUE`，在带其他短语的实参之后也是如此 |
+| 二进制 `BY VALUE` 形参对应整数、`ZERO` 或 `LENGTH OF` | 按形参的大小传递（HRLHLHEXAM02，例 4） |
+| `BY VALUE` 的二进制数据项与形参的大小或用法不同 | 截断或扩展到形参，即默认的 `PROTOTYPE"RELAXED"`（HRCDRHCDIR7K、HHCLCHCALL14） |
+| `DELIMITED` 形参的实参 | 传递副本，x"00" 在最后一个非空格字符之后；带 `BY SIZE` 时在整个副本之后 |
+
+- HRLHLHEXAM02 的例 9 对单独的 `DELIMITED` 把 x"00" 放在数据项末尾；这里遵循 HRLHLHDPF602 的一般规则。
+- 被省略的形参传给 `DELIMITED` 形参时，仍作为省略的参数传递（HRLHLHPDF60L，一般规则 1c），不产生副本。
+- 数据流和对 `CALL` 的检查也使用原型的短语。
+
+运行之前检查的内容：约定、短语、实参个数、实参的描述、`DELIMITED`，以及 `RETURNING` 是否双方都有或都没有。
+
+- 不符合原型的 `CALL` 是未规定点 `UCA030`，默认拒绝，并给出编译器消息的编号（如果有：`COBCH1056` 至 `COBCH1061`、`COBCH1964`）。编译器给出级别 E 的错误，但仍然生成代码（HHCLCHCALL12），没有页面说明这些代码做什么。
+- `RETURNING` 的组项与具有相同数据项、相同顺序的组项相符，名称不计。
+- 长度可变的字母数字实参（计算得出的引用修改或 `OCCURS DEPENDING ON`）按其可能的最小长度计算：`MSG(1:LEN)` 符合 `PIC X DELIMITED`。如果最小长度比形参短，则拒绝该 `CALL`，除非两者描述相同。
+- 对 `ANY` 不检查描述（HHCLCHCALL13）；用原型的 `TYPEDEF` 描述的数据项符合原型（HHCLCHCALL15）。
+- 没有页面说明的情况是 `UCA031` 至 `UCA037`：见[已登记的点](../../unspecified-behaviour.md#已登记的点)。
+
+尚不支持：
+
+- `PROTOTYPE"NORMAL"`、`"STRICT"` 和 `"REQUIRED"`，以及带 `CALL ... AS` 的程序原型（`IS PROTOTYPE`）；
+- `RETURNING` 的二进制数据项与原型大小不同、描述在运行前未知或可能比形参短的实参、原型中的 `OPTIONAL` 和 `CONSTANT`、大于地址的 `BY VALUE` 二进制数据项或形参、同时为 `BY VALUE` 和 `DELIMITED` 的形参：运行之前拒绝；
+- 带 `CHARSET"EBCDIC"` 的 `DELIMITED`；
+- 通过原型在 1024 下使用首部中 `RETURNING` 的非数字数据项；
+- Java 中 `DELIMITED` 的副本和大小不同的二进制数据项的副本。
+
+测试：`crates/cobaltite-interp/tests/micro_focus_prototypes.rs`、`crates/cobaltite-semantics/tests/prototypes.rs`、`call_prototypes_hrlhlhdpf602_hrlhlhpdf804_uca030`（Java）、`call-prototypes-mf.cbl`（编译）。检索记录见[证据](../../evidence/README.md#mf-prototypes)。
 
 ### `RETURN-CODE` 和省略的参数
 

@@ -1,0 +1,153 @@
+      * Call prototypes (HRLHLHPDFX02): never executed
+      * (HRLHLHPDF601). The CALL takes from them the phrases, the
+      * size of a literal, the copy of DELIMITED (HRLHLHDPF602) and
+      * the call convention; a binary item of another size BY VALUE
+      * is cut to the parameter (HRCDRHCDIR7K). An omitted
+      * parameter is passed on as omitted (HRLHLHPDF60L).
+       PROGRAM-ID. PROTOSUB IS EXTERNAL.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 X1 PIC 9(4) COMP-5.
+       01 X2 PIC XX.
+       01 X3 PIC 9(8).
+       01 X7 PIC X.
+       PROCEDURE DIVISION USING BY VALUE X1 BY REFERENCE X2 X3.
+           DISPLAY 'NEVER'.
+           ENTRY 'PROTOTEXT' USING X7 DELIMITED ANY REPEATED.
+           ENTRY 'PROTOSIZE' USING X7 DELIMITED BY SIZE.
+           ENTRY 'PROTONUL' USING X7 DELIMITED.
+       END PROGRAM PROTOSUB.
+
+       PROGRAM-ID. PROTORM IS EXTERNAL.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SPECIAL-NAMES.
+           CALL-CONVENTION 1024 IS RMC.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 LR PIC 9(5).
+       01 LA PIC 9(3).
+       PROCEDURE DIVISION RMC USING LA RETURNING LR.
+       END PROGRAM PROTORM.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PROTOMAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC 9(4) COMP-5 VALUE 17.
+       01 B PIC X(4) VALUE 'abcd'.
+       01 C PIC 9(8) VALUE 12345678.
+       01 D PIC 9(9) COMP-5 VALUE 70000.
+       01 T PIC X(20) VALUE 'Hello'.
+       01 R PIC 9(5) VALUE 11.
+       01 N PIC 9(3) VALUE 7.
+       PROCEDURE DIVISION.
+           CALL 'PROTOSUB' USING A B C
+           DISPLAY B ' ' C
+           CALL 'PROTOSUB' USING 99 BY CONTENT B C
+           DISPLAY B ' ' C
+           CALL 'PROTOSUB' USING D B C
+           CALL 'PROTOTEXT' USING T
+           CALL 'PROTOTEXT' USING 'Hi  ' A B
+           CALL 'PROTOSIZE' USING T
+           DISPLAY T
+           CALL 'PROTOTEXT' USING T(1:N)
+           CALL 'PROTOSIZE' USING T(1:N)
+           CALL 'PROTOPASS' USING OMITTED
+           CALL 'PROTOPASS' USING T
+           CALL 'PROTORM' USING N RETURNING R
+           DISPLAY R ' ' N
+           STOP RUN.
+       END PROGRAM PROTOMAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PROTOSUB.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9(5).
+       LINKAGE SECTION.
+       01 X1 PIC 9(4) COMP-5.
+       01 X2 PIC XX.
+       01 X3 PIC 9(8).
+       PROCEDURE DIVISION USING BY VALUE X1 BY REFERENCE X2 X3.
+           MOVE X1 TO N
+           DISPLAY N ' ' X2 ' ' X3
+           MOVE 0 TO X1
+           MOVE 'zz' TO X2
+           ADD 1 TO X3
+           GOBACK.
+       END PROGRAM PROTOSUB.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PROTOTEXT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 I PIC 99.
+       LINKAGE SECTION.
+       01 L.
+         05 E PIC X OCCURS 30.
+       PROCEDURE DIVISION USING L.
+           PERFORM VARYING I FROM 1 BY 1 UNTIL E(I) = X'00'
+               CONTINUE
+           END-PERFORM
+           DISPLAY 'end at ' I
+           MOVE '*' TO E(1)
+           GOBACK.
+       END PROGRAM PROTOTEXT.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PROTOSIZE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 I PIC 99.
+       LINKAGE SECTION.
+       01 L.
+         05 E PIC X OCCURS 30.
+       PROCEDURE DIVISION USING L.
+           PERFORM VARYING I FROM 1 BY 1 UNTIL E(I) = X'00'
+               CONTINUE
+           END-PERFORM
+           DISPLAY 'size to ' I
+           GOBACK.
+       END PROGRAM PROTOSIZE.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PROTOPASS.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 P PIC X(20).
+       PROCEDURE DIVISION USING P.
+           CALL 'PROTONUL' USING P
+           GOBACK.
+       END PROGRAM PROTOPASS.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PROTONUL.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L PIC X(6).
+       PROCEDURE DIVISION USING L.
+           IF ADDRESS OF L = NULL
+               DISPLAY 'NO TEXT'
+           ELSE
+               IF L(6:1) = X'00' DISPLAY L(1:5) END-IF
+           END-IF
+           GOBACK.
+       END PROGRAM PROTONUL.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PROTORM.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SPECIAL-NAMES.
+           CALL-CONVENTION 1024 IS RMC.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 LR PIC 9(5).
+       01 LA PIC 9(3).
+       PROCEDURE DIVISION RMC USING LA RETURNING LR.
+           DISPLAY LR ' ' LA
+           MOVE 22 TO LR
+           ADD 1 TO LA
+           GOBACK.
+       END PROGRAM PROTORM.

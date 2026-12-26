@@ -86,3 +86,99 @@ class = "undefined"
 scope = "MF"
 what = "an item after RETURNING or GIVING of a CALL with the standard call convention which is not a number and is larger than the system area, which has the size of an address"
 searched = "HRLHLHDPF602 (Procedure Division header) of Visual COBOL, by which the system may become catastrophically corrupt then, and HRLHLHPDF804 (CALL), by which the value has at most the size of the system area; docs/evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26"
+
+[UCA030]
+name = "unspecified.calls.prototype-mismatch-mf"
+class = "unknown"
+scope = "MF"
+what = "a CALL with a literal which does not fit the call prototype of that name: another call convention, BY REFERENCE for BY VALUE, too few or too many arguments, another description, or RETURNING on one side only"
+searched = "docs/evidence/README.md#mf-prototypes: \"If there is an explicit mismatch, an error is given\" (HRLHLHCPRO01U905), COBCH1056 to COBCH1061 of level E (HHCLCHCALL12), after which the compiler makes code all the same (emsynt 2.1 of Server Express 4.0 SP2, HRERRHSERR02); no page tells what that code passes"
+values = ["as-written"]
+
+[UCA030.unguaranteed]
+value = "as-written"
+why = "the CALL is executed as it is written, and takes nothing from the prototype"
+
+[UCA031]
+name = "unspecified.calls.prototype-and-definition-differ-mf"
+class = "unknown"
+scope = "MF"
+what = "a program, or an ENTRY of it, which has a call prototype in the same source that describes it otherwise"
+searched = "docs/evidence/README.md#mf-prototypes: the prototype tells how a CALL is checked (HRLHLHPDFX02, HRLHLHDPF602); no page tells whether the definition is checked against it (ISO/IEC FCD 1989:2001 10.5.2 demands the same signature)"
+values = ["unchecked"]
+
+[UCA031.unguaranteed]
+value = "unchecked"
+why = "the definition is not compared with the prototype: each CALL follows the prototype, and what the program then gets is checked when it is called"
+
+[UCA032]
+name = "unspecified.calls.several-prototypes-of-a-name-mf"
+class = "unknown"
+scope = "MF"
+what = "a CALL of a name which more than one call prototype of the source has, by PROGRAM-ID or ENTRY, if they do not all describe the same"
+searched = "docs/evidence/README.md#mf-prototypes: HRLHLHPDF101 allows several prototypes, and HRLHLHDPF602 and HRLHLHPDF902 speak of the matching one; no page tells which one that is"
+values = ["first"]
+
+[UCA032.unguaranteed]
+value = "first"
+why = "the CALL follows the first of them in the source"
+
+[UCA033]
+name = "unspecified.calls.prototype-after-a-program-mf"
+class = "unknown"
+scope = "MF"
+what = "a call prototype or a program prototype after a source unit which is none"
+searched = "docs/evidence/README.md#mf-prototypes: prototypes \"must precede all other types of source units\" (HRLHLHPDF101); no page tells the message or the effect"
+values = ["as-placed"]
+
+[UCA033.unguaranteed]
+value = "as-placed"
+why = "the prototype counts for every CALL of the source, as if it came first"
+
+[UCA034]
+name = "unspecified.calls.prototype-parameter-class-mf"
+class = "unknown"
+scope = "MF"
+what = "an argument for a parameter of a call prototype which is alphabetic, national, an object reference or of another class that the rules do not name, and is not described like it"
+searched = "docs/evidence/README.md#mf-prototypes: the general rules name the classes numeric, index, pointer and alphanumeric only (HRLHLHDPF602); the classes are those of HRLHLHCLANU034"
+values = ["unchecked"]
+
+[UCA034.unguaranteed]
+value = "unchecked"
+why = "the descriptions are not compared, and the argument is passed as the phrase tells"
+
+[UCA035]
+name = "unspecified.calls.prototype-numeric-literal-mf"
+class = "unknown"
+scope = "MF"
+what = "a numeric literal, ZERO or LENGTH OF as the argument for a numeric parameter of a call prototype which is not a binary integer BY VALUE, or with a SIZE other than that of the parameter"
+searched = "docs/evidence/README.md#mf-prototypes: the example passes 99 to PIC 9(4) COMP-5 BY VALUE as \"99 size 2\" (HRLHLHEXAM02); a numeric parameter needs the same data definition (HRLHLHDPF602), which a literal has none of, and COBCH1064 \"Illegal use of literal\" has no text"
+values = ["as-literal"]
+
+[UCA035.unguaranteed]
+value = "as-literal"
+why = "the literal is passed as a CALL without a prototype passes it (HRLHLHPDF804), with the phrase of the prototype"
+
+[UCA036]
+name = "unspecified.calls.delimited-only-spaces-mf"
+class = "unknown"
+scope = "MF"
+what = "an argument of nothing but spaces for a DELIMITED parameter of a call prototype without BY SIZE: where x\"00\" is"
+searched = "docs/evidence/README.md#mf-prototypes: x\"00\" comes after the last character which is not a space (HRLHLHDPF602), and here there is none; HRLHLHEXAM02 has no such example"
+values = ["first-byte"]
+
+[UCA036.unguaranteed]
+value = "first-byte"
+why = "x\"00\" is the first character of the copy, so the text is empty"
+
+[UCA037]
+name = "unspecified.calls.literal-of-a-program-prototype-mf"
+class = "unknown"
+scope = "MF"
+what = "CALL with a literal, without AS, of a name which only a program prototype (IS PROTOTYPE) of the source has"
+searched = "docs/evidence/README.md#mf-prototypes: the check of CALL literal-1 names the programs with EXTERNAL (HRLHLHPDF804, HRLHLHPDFX02), and a program prototype is used with AS and the Repository paragraph; no page tells that the literal is not checked against it"
+values = ["unchecked"]
+
+[UCA037.unguaranteed]
+value = "unchecked"
+why = "the CALL is executed as without the prototype"

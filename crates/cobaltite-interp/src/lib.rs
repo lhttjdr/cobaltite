@@ -1263,14 +1263,18 @@ impl<'a> Machine<'a> {
     }
 
     /// [MF] Whether the operation is the copy BY CONTENT or BY VALUE of a whole formal parameter which is omitted, for a
-    /// CALL, which passes it on as omitted (see [`Self::passes_omitted`]): it is not made.
+    /// CALL, which passes it on as omitted (see [`Self::passes_omitted`]), or puts x"00" into the copy for DELIMITED of a
+    /// call prototype (HRLHLHDPF602): it is not made.
     fn copies_omitted(&self, operation: &Operation) -> bool {
         let program = &self.programs[self.current.program];
         if program.parameter_copies.is_empty() {
             return false;
         }
-        let Operation::Move { from: Operand::Item(_), to } = operation else { return false };
-        let [to] = to.as_slice() else { return false };
+        let to = match operation {
+            Operation::Move { from: Operand::Item(_), to } if to.len() == 1 => &to[0],
+            Operation::String { into, .. } => into,
+            _ => return false,
+        };
         matches!(to.area, Area::Own)
             && program.parameter_copies.iter().any(|&(at, n)| at == to.address && self.parameter(self.current.program, n).is_none() && self.parameter_address(n) != Some(true))
     }

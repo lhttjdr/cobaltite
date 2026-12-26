@@ -4,7 +4,7 @@
 //! the RETURNING item for the CALL" (HHMXCHMIXL19 of Visual COBOL 11.0, rmz1742952253454 of 12.0): the item of RETURNING
 //! or GIVING of the CALL is passed BY REFERENCE before the arguments of USING, to the item of RETURNING of the header, which
 //! is the first parameter. That of the CALL can be of any type then, that of the header only with DIALECT"RM" or a prototype,
-//! which is not taken yet (sjz1742952238557, see `check_returned_item`). RETURN-CODE of the program which calls stays
+//! which is not taken for this yet (sjz1742952238557, see `check_returned_item`). RETURN-CODE of the program which calls stays
 //! as it is, as with every GIVING (HRLHLHPDF804).
 
 use std::rc::Rc;
@@ -16,7 +16,7 @@ use cobaltite_semantics as sem;
 
 use crate::lower::Lowerer;
 use crate::programs::{find_entry, find_program};
-use crate::syntax::{below, error, text_of, unsupported, upper, Result};
+use crate::syntax::{below, error, unsupported, upper, Result};
 use crate::*;
 
 /// [MF] The call convention of a CALL.
@@ -150,26 +150,7 @@ pub fn refused_call(programs: &[Program], routine: &dyn Fn(&str, &Policy) -> Opt
     None
 }
 
-/// The mnemonic names of CALL-CONVENTION and their numbers, of the program and of those which contain it, whose
-/// SPECIAL-NAMES count for it too (HRLHLHPDF205); its own first.
-pub(crate) fn conventions_of(model: &sem::Model, id: sem::ProgramId) -> Vec<(String, String)> {
-    fn collect(node: &Rc<Tree>, out: &mut Vec<(String, String)>) {
-        for c in node.children().iter().filter(|c| c.name().is_some()) {
-            if !c.is_node_named("callConvention") {
-                collect(c, out);
-            } else if let (Some(number), Some(name)) = (c.child_named("integer"), c.child_named("mnemonicName")) {
-                out.push((upper(&name), text_of(&number)));
-            }
-        }
-    }
-    let mut out = Vec::new();
-    for i in std::iter::successors(Some(id), |&i| model.programs[i].parent) {
-        if let Some(environment) = below(&model.programs[i].node, "environmentDivision") {
-            collect(&environment, &mut out);
-        }
-    }
-    out
-}
+pub(crate) use sem::prototypes::conventions_of;
 
 impl Lowerer<'_> {
     /// Whether the call convention has bit 10, 1024: that of `named`, the mnemonic name in a CALL or a header, or that of
@@ -203,7 +184,7 @@ impl Lowerer<'_> {
     /// With the call convention 1024: the page on programs of RM/COBOL without DIALECT"RM": "Procedure Division headers that specify a nonnumeric returning or
     /// giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)"
     /// (sjz1742952238557; GUID-DE0AF376 in Japanese has 文字データ項目, data items of characters, so pointers and object
-    /// references are not meant). A prototype is not taken yet (T0657). With the standard convention the item can be of any class:
+    /// references are not meant). A prototype is not taken for this yet (T0681). With the standard convention the item can be of any class:
     /// the Language Reference has no rule on it (HRLHLHDPF602), but rules for groups (HRLHLHPDF620S007), and a sample returns a
     /// table (GUID-96D1FF11).
     pub(crate) fn check_returned_item(&self, item: &Place, node: &Tree) -> Result<()> {
@@ -215,7 +196,7 @@ impl Lowerer<'_> {
             node,
             format!(
                 "not supported: {} after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT\"RM\" that is not permitted \
-                 unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and prototypes are not supported yet",
+                 unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and a prototype is not taken for this yet",
                 item.name
             ),
         )

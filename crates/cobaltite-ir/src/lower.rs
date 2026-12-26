@@ -121,6 +121,8 @@ pub(crate) struct Lowerer<'a> {
     pub parameters: Vec<ItemId>,
     /// [MF] The copies BY CONTENT and BY VALUE of a whole formal parameter, see [`crate::Program::parameter_copies`].
     pub(crate) parameter_copies: Vec<(usize, usize)>,
+    /// See [`crate::Program::prototype_copies`].
+    pub(crate) prototype_copies: Vec<Position>,
     /// Those which are BY VALUE.
     pub by_value: Vec<ItemId>,
     /// What is after RETURNING in the header.
@@ -298,7 +300,20 @@ pub fn lower_debugging(model: &sem::Model, options: Options, debugs: bool) -> st
     });
     // Those which contain others come before these.
     let mut known: Vec<Outer> = Vec::new();
+    // [MF] Where each program of the model is in `out`: a prototype is left out, see `prototypes.rs`.
+    let mut places: Vec<Option<usize>> = Vec::new();
     for id in 0..model.programs.len() {
+        if model.programs[id].is_prototype() {
+            known.push(None);
+            places.push(None);
+            for e in crate::prototypes::errors(&model.programs[id]) {
+                if !errors.contains(&e) {
+                    errors.push(e);
+                }
+            }
+            continue;
+        }
+        places.push(Some(places.iter().flatten().count()));
         let outer = model.programs[id].parent.and_then(|p| known[p].clone());
         let mut lowerer = None;
         // What the runtime makes of constants, as the values of items, is in the characters of the program.
@@ -327,6 +342,14 @@ pub fn lower_debugging(model: &sem::Model, options: Options, debugs: bool) -> st
                     }
                 }
             }
+        }
+    }
+    if errors.is_empty() && out.is_empty() {
+        return Err(whole("there is no program, only prototypes, which are never executed (HRLHLHPDF601)"));
+    }
+    if errors.is_empty() {
+        for p in &mut out {
+            p.parent = p.parent.and_then(|parent| places[parent]);
         }
     }
     if errors.is_empty() && agree_on_files(&mut out) {
@@ -403,7 +426,7 @@ fn program<'a>(
         open_esql: p.settings.open_esql.or(model.open_esql.then(Default::default)),
         error_map: p.settings.error_map.clone(),
         id,
-        programs_named: model.programs.iter().map(|q| q.name.as_str()).collect(),
+        programs_named: model.programs.iter().filter(|q| !q.is_prototype()).map(|q| q.name.as_str()).collect(),
         nested_named: model.programs.iter().filter(|q| q.parent.is_some()).map(|q| q.name.as_str()).collect(),
         externals: outer.as_ref().map_or(Vec::new(), |o| o.externals.clone()),
         outer,
@@ -435,6 +458,7 @@ fn program<'a>(
         notices: Default::default(),
         parameters: Vec::new(),
         parameter_copies: Vec::new(),
+        prototype_copies: Vec::new(),
         by_value: Vec::new(),
         returning: None,
         returning_storage: None,
@@ -687,6 +711,7 @@ fn program<'a>(
             _ => Vec::new(),
         },
         parameter_copies: l.parameter_copies.clone(),
+        prototype_copies: std::mem::take(&mut l.prototype_copies),
         gnucobol_omitted: p.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("GC"),
         by_value,
         has_giving: l.has_giving,
@@ -751,7 +776,8 @@ fn program<'a>(
         .collect();
     program.addresses_linkage = (l.unknown.addressed.iter()).any(|&(of, i)| of == l.id && p.items[i].section == Section::Linkage);
     program.carries_undefined = crate::undefined::carries_marks(&program);
-    if id > 0 {
+    // The first which is no prototype starts the run.
+    if model.programs[..id].iter().any(|q| !q.is_prototype()) {
         crate::undefined::not_first(&mut program);
     }
     program.watched = crate::undefined::watched(&program);
@@ -852,7 +878,7 @@ fn same_by_mapname<'m>(model: &'m sem::Model, id: sem::ProgramId) -> Option<&'m 
     let p = &model.programs[id];
     let named = |q: &sem::Program| by_mapname(q, &q.name.to_uppercase());
     let changes = |q: &sem::Program| named(q) != q.name.to_uppercase();
-    let others = model.programs.iter().enumerate().filter(|(i, q)| *i != id && q.parent.is_none() && !q.is_object);
+    let others = model.programs.iter().enumerate().filter(|(i, q)| *i != id && q.parent.is_none() && !q.is_object && !q.is_prototype());
     others.map(|(_, q)| q).find(|q| (changes(p) || changes(q)) && named(q) == named(p)).map(|q| q.name.as_str())
 }
 
