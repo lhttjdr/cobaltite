@@ -68,7 +68,7 @@ How a directive of Micro Focus is written (HRCDRHCDIR0X and HHBUCHCOMP08 of Visu
 
 Each of the 369 directives which have a syntax diagram in Visual COBOL 11.0, 376 names with their synonyms (371 of its 430 pages, HRCDRHCDIR01) was compared with the options here, by its name, its `NO` form and the values of its parameter. 103 of them had no rule then (2026-12-17) and were refused as unknown, unless their default form was accepted without effect: 62 for .NET and JVM code (`IL…`, `JVM…`, `JAVA-…`, `DOTNET`, `MANAGED-FNC-PARAM-BY`), which Cobaltite does not produce, and 41 others; those which still have none are refused as unknown.
 
-**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 178 are accepted, 36 are refused in part and 63 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22, `LIBRARIAN` and `PANVALET` too, so are `HOSTARITHMETIC`, `NATIVE-FLOATING-POINT` and `SSRANGE"3"` (see the audit below), and `NCHAR` and `JAPANESE` but at level 1; `PARAMCOUNTCHECK` and `PRESERVECASE` are accepted whole since then, see "Undefined cases refused when they happen", and `KEYCHECK` and `STICKY-LINKAGE` too, see "Run-time directives, second batch", and `RWHARDPAGE`, see "Report pages and Initial directives", and `DIRECTIVES-IN-COMMENTS`, see "Directives in comment lines", and `DBSPACE"MIXED"` (from 2.3 Update 1), see "National and DBCS items of Micro Focus"). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
+**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 179 are accepted, 35 are refused in part and 63 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22, `LIBRARIAN` and `PANVALET` too, so are `HOSTARITHMETIC`, `NATIVE-FLOATING-POINT` and `SSRANGE"3"` (see the audit below), and `NCHAR` and `JAPANESE` but at level 1; `PARAMCOUNTCHECK` and `PRESERVECASE` are accepted whole since then, see "Undefined cases refused when they happen", and `KEYCHECK` and `STICKY-LINKAGE` too, see "Run-time directives, second batch", and `RWHARDPAGE`, see "Report pages and Initial directives", and `DIRECTIVES-IN-COMMENTS`, see "Directives in comment lines", and `DBSPACE"MIXED"` (from 2.3 Update 1), see "National and DBCS items of Micro Focus"). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
 
 How it was tested:
 
@@ -125,7 +125,6 @@ Refused in part (some values, or the `NO` form of a directive which is on by def
 | `NCHAR` | HRCDRHCDIR4J | `"1"` |
 | `OOCTRL` | HRCDRHCDIR4U | `-F` |
 | `PERFORM-TYPE` | HRCDRHCDIR53 | `"MVS"` |
-| `PROTOTYPE` | HRCDRHCDIR7K | `"STRICT"`, `"NORMAL"`, `"REQUIRED"` |
 | `RM` | HRCDRHCDIR5R | `"BEEP"` |
 | `SEQUENTIAL` | HRCDRHCDIR5X | `"ANSI"` |
 | `SWITCH-TYPE` | HRCDRHCDIR6V | `"3"` |

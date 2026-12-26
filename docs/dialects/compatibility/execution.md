@@ -101,7 +101,7 @@ For Micro Focus, from its Language Reference:
   - The MQI: "No parameter is returned as the value of the function" (IBM MQ 9.4 Developing Applications Reference, p. 201).
   - `CALL X"AF"` has `USING` only (HRCLRHCALL6W).
   - With `UCA040=unguaranteed` the item stays as it is, with a warning when the run ends: in `run`, `cobaltite test`, compiled programs and Java. A `CALL` of DL/I, OpenTP1 or the MQI which `calls` of the description answers gives the item what that tells.
-- An object which comes back into an object reference of a class, after `RETURNING` of a `CALL` or `INVOKE` of Micro Focus, has to be of that class or of one which inherits from it, as with `SET` (HRLHLHPDF620S008). Else the run ends there. The object is checked where the `CALL` or `INVOKE` put it, also if the program or method changed a subscript of the item. With the call convention 1024 that is the first argument (HHMXCHMIXL19). A reference for a class which is not among the sources, as one of the class library, or with `FACTORY` or `ACTIVE-CLASS` is not checked.
+- <a id="objects-after-returning"></a>An object which comes back into an object reference of a class, after `RETURNING` of a `CALL` or `INVOKE` of Micro Focus, has to be of that class or of one which inherits from it, as with `SET` (HRLHLHPDF620S008). Else the run ends there. The object is checked where the `CALL` or `INVOKE` put it, also if the program or method changed a subscript of the item. With the call convention 1024 that is the first argument (HHMXCHMIXL19). A reference for a class which is not among the sources, as one of the class library, or with `FACTORY` or `ACTIVE-CLASS` is not checked.
 - `CALL ... GIVING ADDRESS OF` sets the address of a record of the `LINKAGE SECTION` to what is in the
   system area, which has to be an address.
 - The Java translation gives back and gets all of this through the system area, except that `RETURN-CODE` from
@@ -119,7 +119,7 @@ With the call convention 1024 of Micro Focus the item of `RETURNING` or `GIVING`
   - the item of the `CALL` can be of any type (sjz1742952238557) and of any size;
   - `RETURN-CODE` of the caller stays as it is, as with every `GIVING` (HRLHLHPDF804);
   - without `RETURNING` on both sides nothing differs from the standard convention.
-- With 1024 the item in the header has to be a number, a pointer or an object reference. Others are refused before the run: "Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)" (sjz1742952238557, on programs without `DIALECT"RM"`). A prototype is not taken for this yet, and `DIALECT"RM"` is refused itself. With the standard convention that page is not followed ([why](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)), and the item can be of any class: the Language Reference limits only that of `BY VALUE` items (HRLHLHDPF602) and has rules for groups after `RETURNING` (HRLHLHPDF620S007).
+- With 1024 the item in the header has to be a number, a pointer or an object reference, unless the source has a prototype of the program, with `EXTERNAL` or with `PROTOTYPE`, whose convention is 1024: then it is of any type. Without one it is refused before the run: "Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)" (sjz1742952238557, on programs without `DIALECT"RM"`). `DIALECT"RM"` is refused itself. With the standard convention that page is not followed ([why](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)), and the item can be of any class: the Language Reference limits only that of `BY VALUE` items (HRLHLHDPF602) and has rules for groups after `RETURNING` (HRLHLHPDF620S007).
 - Of the 16 bits only 0 and 1024 are taken. The other bits, alone or with 1024, are refused where a `CALL`, a header or `DEFAULTCALLS` has them. 1024 is refused before Enterprise Developer and Visual COBOL 2.1.
 - The versions:
   - the books of 2.1 to 2.3 tell of bit 10 "when RM(GIVING) is used" (in Japanese); from 2.3 Update 1 on there is no such condition. It is read without the condition for all of them, as nothing else is told of the bit;
@@ -152,21 +152,47 @@ What is checked before anything runs: the convention, the phrase, the number of 
 
 - A `CALL` which does not fit is the point `UCA030`, refused by default, with the number of the message of the compiler where it has one (`COBCH1056` to `COBCH1061`, `COBCH1964`). The compiler gives an error of level E and makes code all the same (HHCLCHCALL12), which no page describes.
 - `RETURNING` of a group fits a group with the same items in the same order, whatever their names.
+- The class of an object reference after `RETURNING` counts, also inside a group, as the item needs the same data definition (HRLHLHDPF602): another class than in the prototype is `UCA030`. Several prototypes of a name which differ in it are `UCA032`, for which no page tells which prototype counts (HRLHLHPDF101 allows several). For arguments the class does not count.
 - An alphanumeric argument whose length varies, by a computed reference modification or `OCCURS DEPENDING ON`, counts with the least length it can have: `MSG(1:LEN)` fits `PIC X DELIMITED`. If that is shorter than the parameter, the `CALL` is refused, unless the two are described alike.
 - A start or length of a reference modification which is a constant of level 78 is known before the run. That of a DBCS item counts characters of 2 bytes.
 - With `ANY` the description is not checked (HHCLCHCALL13); items described by a `TYPEDEF` of the prototype fit it (HHCLCHCALL15).
+- `PIC N` is a DBCS item with `NSYMBOL"DBCS"`, the default (HRCDRHCDIR8A), and is compared as `PIC G`: of class alphanumeric, with 2 bytes for each character, as are the literals `N"..."` and `G"..."` (HRLHLHDBCS01S014). With `NSYMBOL"NATIONAL"` it is of class national, which fits only a parameter described in the same way: else it is `UCA034`, or `UCA030` for an alphanumeric parameter.
 - What no page settles is `UCA031` to `UCA037`: see [Registered points](../../unspecified-behaviour.md#registered-points).
+
+The directive `PROTOTYPE` (HRCDRHCDIR7K) sets how strict the check is:
+
+| Value | What is done |
+| --- | --- |
+| `RELAXED`, the default | as above |
+| `NORMAL` | a binary item `BY VALUE` or after `RETURNING` of another size or usage than in the prototype does not fit |
+| `STRICT` | as `NORMAL`, and the `CALL` takes nothing from the prototype: the phrases and the size of a literal follow the rules without one, and a `CALL` which names no call convention does not fit. An argument for a `DELIMITED` parameter is refused, as the page does not tell whether the copy is made |
+| `REQUIRED` | a `CALL` with a literal without a call prototype in the source is an error too (COBCH1956), the point `UCA030`; with `INFO` or `WARNING` it is none. `OPTIONAL` is the default |
+| `SEVERE` | what does not fit is refused at every level of `--unspecified`, as no program is made. With `INFO`, `WARNING` and `ERROR`, the default, it is `UCA030`. `UCA034` and `UCA035` follow their level with every severity, as no page tells whether they are errors |
+
+`REQUIRED`, `OPTIONAL` and the severity are taken from Visual COBOL and Enterprise Developer 6.0 (level 21) on, as the pages before have the level alone.
+
+Program prototypes (`PROGRAM-ID. X IS PROTOTYPE.`, HRLHLHPDFX02) are used by `CALL name AS X`, `CALL X` and, for a contained or common program, `CALL "name" AS NESTED` (HRLHLHPDF804), from level 12 on:
+
+- `X` is in a program-specifier (`PROGRAM X`) of the `REPOSITORY` paragraph. It stands for the program itself or one around it, a program prototype of the source, or a program before this one in the source (HRLHLHPDF206). `CALL X` calls the program of the literal after `AS` in the `PROGRAM-ID` of the prototype, or else `X`.
+- The call convention is that of the header.
+- A phrase counts for all the arguments after it. An argument without one is `BY VALUE` as the parameter is, else `BY REFERENCE`, a literal `BY CONTENT`.
+- The numbers of arguments and parameters can differ: more arguments are ignored, and a program which refers to a parameter without an argument ends there with a message (HRLHLHPDF620S001, HRLHLHPDF804).
+- `BY REFERENCE` an argument needs the same description as the parameter; where one is a group, the other is a group or an alphanumeric item, and the argument is at least as long (HRLHLHPDF620S002, HRLHLHPDF620S004).
+- `BY CONTENT` an argument of another description gets into what is described as the parameter, as by `COMPUTE` if that is numeric, else as by `MOVE` (HRLHLHPDF620S005; for `NESTED` lhpdf602 of Server Express 4.0 SP2). What a `MOVE` statement cannot move is refused before the run, as a number for `PIC A`.
+- The item after `RETURNING` conforms to that of the header (HRLHLHPDF620S006 to HRLHLHPDF620S008). An object reference follows the rules of `SET` (HRLHLHPDFC03): it is universal, or of the class of the header or a superclass. If the source does not have the classes, the object is checked when it comes back, as after [every `RETURNING`](#objects-after-returning).
+- What does not conform is an error at every level of `--unspecified`.
 
 Not supported yet:
 
-- `PROTOTYPE"NORMAL"`, `"STRICT"` and `"REQUIRED"`, and program prototypes (`IS PROTOTYPE`) with `CALL ... AS`;
+- of `CALL ... AS`: the external repository, a header with `OPTIONAL`, `REPEATED` or `DELIMITED`, parameters with `ANY LENGTH` or `OCCURS DEPENDING ON`, a pointer or an object reference `BY CONTENT` of another description, `BY VALUE` an item of another description or a literal for anything but a binary integer, national or DBCS characters which are not described alike, and an object reference after `RETURNING` with `ACTIVE-CLASS`, for an interface other than that of the header, or with `FACTORY` for a class whose superclasses the source does not tell: refused before the run;
 - `RETURNING` of a binary item of another size or usage than that of the prototype with the call convention 1024, if one of the two is larger than an address, or if a pointer tells where the item is: refused before the run;
 - an argument whose description is not known before the run or which may be shorter than the parameter, `OPTIONAL` and `CONSTANT` in a prototype, a binary item or parameter `BY VALUE` larger than an address, and a parameter which is both `BY VALUE` and `DELIMITED`: refused before the run;
 - `DELIMITED` with `CHARSET"EBCDIC"`;
-- a nonnumeric item of `RETURNING` in a header with 1024 through a prototype;
-- in Java, the copies of `DELIMITED` and of binary items of another size, `BY VALUE` and after `RETURNING`.
+- in Java, the copies of `DELIMITED`, of binary items of another size, `BY VALUE` and after `RETURNING`, and of arguments `BY CONTENT` of `CALL ... AS` which are described otherwise than the parameter, and a `CALL` with fewer arguments whose program uses a parameter without an argument where the translation has no check ([translation to Java](../../translation/java.md#programs-and-calls)).
 
-Tests: `crates/cobaltite-interp/tests/micro_focus_prototypes.rs`, `crates/cobaltite-semantics/tests/prototypes.rs`, `call_prototypes_hrlhlhdpf602_hrlhlhpdf804_uca030` (Java), `call-prototypes-mf.cbl` (compiled). The search is in [evidence](../../evidence/README.md#mf-prototypes).
+What to change or set when a `CALL` is refused: [the user guide](../../using/calls.md).
+
+Tests: `crates/cobaltite-interp/tests/micro_focus_prototypes.rs`, `crates/cobaltite-semantics/tests/prototypes.rs`, `crates/cobaltite-interp/tests/micro_focus_conventions.rs` (1024), `crates/cobaltite-interp/tests/micro_focus_dbcs.rs` (`PIC N`), `call_prototypes_hrlhlhdpf602_hrlhlhpdf804_uca030` and `call_as_hrlhlhpdf804_hrlhlhpdfx02_hrlhlhpdf620s001_hrlhlhpdf620s005` (Java), `call-prototypes-mf.cbl`, `call-prototypes-as-mf.cbl`, `call-prototypes-missing-mf.cbl` and `call-prototypes-dbcs-mf.cbl` (compiled). The search is in [evidence](../../evidence/README.md#mf-prototypes).
 
 ### `RETURN-CODE` and omitted parameters
 

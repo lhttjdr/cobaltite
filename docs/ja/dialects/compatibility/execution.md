@@ -61,7 +61,7 @@ Micro Focus については、その Language Reference によります：
   - MQI："No parameter is returned as the value of the function"（IBM MQ 9.4 Developing Applications Reference、201 ページ）。
   - `CALL X"AF"` には `USING` しかありません（HRCLRHCALL6W）。
   - `UCA040=unguaranteed` では、項目はそのままで、実行の終わりに警告を出します。`run`、`cobaltite test`、コンパイルしたプログラム、Java のどれでも同じです。DL/I、OpenTP1、MQI の `CALL` に記述の `calls` が答えるときは、項目はそこに書かれた値になります。
-- Micro Focus の `CALL` または `INVOKE` の `RETURNING` で、あるクラスのオブジェクト参照に返るオブジェクトは、`SET` と同じく、そのクラスか、それを継承するクラスのものでなければなりません（HRLHLHPDF620S008）。そうでなければ実行はそこで終わります。検査するのは `CALL` または `INVOKE` がオブジェクトを入れた場所で、プログラムやメソッドが項目の添字を変えていても同じです。呼出し規約 1024 では、その場所は最初の引数です（HHMXCHMIXL19）。クラス ライブラリのクラスのようにソースの中にないクラスの参照と、`FACTORY` または `ACTIVE-CLASS` の付いた参照は検査しません。
+- <a id="objects-after-returning"></a>Micro Focus の `CALL` または `INVOKE` の `RETURNING` で、あるクラスのオブジェクト参照に返るオブジェクトは、`SET` と同じく、そのクラスか、それを継承するクラスのものでなければなりません（HRLHLHPDF620S008）。そうでなければ実行はそこで終わります。検査するのは `CALL` または `INVOKE` がオブジェクトを入れた場所で、プログラムやメソッドが項目の添字を変えていても同じです。呼出し規約 1024 では、その場所は最初の引数です（HHMXCHMIXL19）。クラス ライブラリのクラスのようにソースの中にないクラスの参照と、`FACTORY` または `ACTIVE-CLASS` の付いた参照は検査しません。
 - `CALL ... GIVING ADDRESS OF` は、`LINKAGE SECTION` のレコードのアドレスを、システム領域にあるものに設定します。それはアドレスでなければなりません。
 - Java への変換は、システム領域を通してこれらすべてを与え、受け取ります。ただし、整数でないもの（`GIVING` の後の英数字項目など）から `RETURN-CODE` を得ることは拒否します。
 
@@ -78,7 +78,7 @@ Micro Focus の呼び出し規則 1024 では、`CALL` の `RETURNING` または
   - `CALL` の項目は任意の型と大きさにできます（sjz1742952238557）。
   - 呼んだプログラムの `RETURN-CODE` は、すべての `GIVING` と同じくそのままです（HRLHLHPDF804）。
   - どちらにも `RETURNING` がなければ、標準の規則と変わりません。
-- 1024 では、見出しの項目は数字、ポインタ、オブジェクト参照のいずれかでなければなりません。ほかは実行の前に拒否します："Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)"（sjz1742952238557、`DIALECT"RM"` のないプログラムについて）。プロトタイプはここではまだ働かず、`DIALECT"RM"` 自体も拒否します。標準の規則ではこのページに従わず（[理由](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）、項目はどの字類でもかまいません。言語リファレンスが字類を制限するのは `BY VALUE` の項目だけで（HRLHLHDPF602）、`RETURNING` の後の集団項目についての規則もあります（HRLHLHPDF620S007）。
+- 1024 では、見出しの項目は数字、ポインタ、オブジェクト参照のいずれかでなければなりません。ただし、規則が 1024 であるそのプログラムのプロトタイプ（`EXTERNAL` か `PROTOTYPE`）がソースにあれば、どの型でもかまいません。なければ、ほかの型は実行の前に拒否します："Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)"（sjz1742952238557、`DIALECT"RM"` のないプログラムについて）。`DIALECT"RM"` 自体も拒否します。標準の規則ではこのページに従わず（[理由](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）、項目はどの字類でもかまいません。言語リファレンスが字類を制限するのは `BY VALUE` の項目だけで（HRLHLHDPF602）、`RETURNING` の後の集団項目についての規則もあります（HRLHLHPDF620S007）。
 - 16 ビットのうち受け付けるのは 0 と 1024 だけです。ほかのビットは、単独でも 1024 と一緒でも、`CALL`、見出し、`DEFAULTCALLS` にある箇所で拒否します。Enterprise Developer と Visual COBOL 2.1 より前では 1024 を拒否します。
 - 版：
   - 2.1 から 2.3 の本は、ビット 10 を「RM(GIVING) を使用するとき」のこととして述べています。2.3 Update 1 からはこの条件がありません。このビットについてほかに何も書かれていないので、どの版も条件なしと読みます。
@@ -112,21 +112,47 @@ Micro Focus の呼び出し規則 1024 では、`CALL` の `RETURNING` または
 
 - プロトタイプに合わない `CALL` は未規定の点 `UCA030` で、既定では拒否し、コンパイラのメッセージの番号があれば示します（`COBCH1056` から `COBCH1061`、`COBCH1964`）。コンパイラはレベル E のエラーを出したうえでコードを作りますが（HHCLCHCALL12）、そのコードが何をするかを述べるページはありません。
 - `RETURNING` の集団項目は、同じ項目が同じ順にある集団項目に合います。名前は問いません。
+- `RETURNING` の後のオブジェクト参照は、集団項目の中でもクラスまで比べます。項目には同じデータ定義が必要だからです（HRLHLHDPF602）。クラスがプロトタイプと違えば `UCA030` です。1 つの名前のプロトタイプがいくつかあってクラスが違えば `UCA032` で、どのプロトタイプが有効かを述べるページはありません（HRLHLHPDF101 はいくつあってもよいとしています）。引数のクラスは問いません。
 - 長さの変わる英数字の引数（計算による部分参照や `OCCURS DEPENDING ON`）は、ありうる最小の長さで比べます。`MSG(1:LEN)` は `PIC X DELIMITED` に合います。それがパラメータより短ければ、両者の記述が同じでない限り `CALL` を拒否します。
 - 部分参照の開始位置や長さがレベル 78 の定数なら、実行の前にわかります。DBCS 項目の部分参照は、1 文字を 2 バイトとして数えます。
 - `ANY` では記述を検査しません（HHCLCHCALL13）。プロトタイプの `TYPEDEF` で記述した項目はプロトタイプに合います（HHCLCHCALL15）。
+- 既定の `NSYMBOL"DBCS"` では `PIC N` は DBCS 項目で（HRCDRHCDIR8A）、`PIC G` と同じように比べます。英数字の字類で、1 文字が 2 バイトです。定数 `N"..."` と `G"..."` も同じです（HRLHLHDBCS01S014）。`NSYMBOL"NATIONAL"` では各国文字の字類で、同じ記述のパラメータにだけ合います。そうでなければ `UCA034`、英数字のパラメータに対しては `UCA030` です。
 - ページが決めていないものは `UCA031` から `UCA037` です。[登録済みの点](../../unspecified-behaviour.md#登録済みの点)を参照してください。
+
+検査の厳しさは指令 `PROTOTYPE`（HRCDRHCDIR7K）で決まります。
+
+| 値 | 動作 |
+| --- | --- |
+| `RELAXED`、既定 | 上のとおり |
+| `NORMAL` | `BY VALUE` か `RETURNING` の後の 2 進項目は、大きさや用途がプロトタイプと違えば合わない |
+| `STRICT` | `NORMAL` と同じで、さらに `CALL` はプロトタイプから何も取らない。句と定数の大きさはプロトタイプのないときの規則に従い、呼び出し規則を書いていない `CALL` は合わない。`DELIMITED` のパラメータに対する引数は、複写を作るかどうかをページが述べていないので拒否 |
+| `REQUIRED` | 定数の `CALL` に対する呼び出しプロトタイプがソースにないこともエラーで（COBCH1956）、未規定の点 `UCA030`。`INFO` と `WARNING` ではエラーでない。既定は `OPTIONAL` |
+| `SEVERE` | プログラムが作られないので、合わない `CALL` を `--unspecified` のどのレベルでも拒否。`INFO`、`WARNING`、既定の `ERROR` では `UCA030`。`UCA034` と `UCA035` は、エラーかどうかを述べるページがないので、どの重大度でもそれぞれのレベルに従う |
+
+`REQUIRED`、`OPTIONAL`、重大度は、それより前のページには検査のレベルしかないので、Visual COBOL と Enterprise Developer の 6.0（レベル 21）から受け付けます。
+
+プログラム プロトタイプ（`PROGRAM-ID. X IS PROTOTYPE.`、HRLHLHPDFX02）は、`CALL 名前 AS X` と `CALL X` で使います。中に含まれるプログラムや共通プログラムには `CALL "名前" AS NESTED` を使います（HRLHLHPDF804）。レベル 12 から使えます。
+
+- `X` は `REPOSITORY` 段落のプログラム指定子（`PROGRAM X`）に書きます。それが指すのは、プログラム自身かそれを囲むプログラム、ソースのプログラム プロトタイプ、またはソースでこのプログラムより前にあるプログラムです（HRLHLHPDF206）。`CALL X` は、プロトタイプの `PROGRAM-ID` の `AS` の後の定数が示すプログラムを呼び、その定数がなければ `X` を呼びます。
+- 呼び出し規則は見出しのものです。
+- 句はその後のすべての引数に効きます。句のない引数は、パラメータが `BY VALUE` なら `BY VALUE`、そうでなければ `BY REFERENCE`、定数なら `BY CONTENT` です。
+- 引数とパラメータの数は違ってもかまいません。余分な引数は無視します。引数のないパラメータをプログラムが参照すると、実行はそこでメッセージを出して終わります（HRLHLHPDF620S001、HRLHLHPDF804）。
+- `BY REFERENCE` の引数には、パラメータと同じ記述が必要です。どちらかが集団項目なら、もう一方は集団項目か英数字項目で、引数はパラメータ以上の長さです（HRLHLHPDF620S002、HRLHLHPDF620S004）。
+- `BY CONTENT` で記述の違う引数は、パラメータと同じ記述の複写に入ります。パラメータが数字なら `COMPUTE`、そうでなければ `MOVE` のとおりです（HRLHLHPDF620S005。`NESTED` については Server Express 4.0 SP2 の lhpdf602）。`PIC A` への数字のように `MOVE` 文で転記できないものは、実行の前に拒否します。
+- `RETURNING` の後の項目は、見出しのものに適合します（HRLHLHPDF620S006 から HRLHLHPDF620S008）。オブジェクト参照は `SET` の規則に従います（HRLHLHPDFC03）。汎用の参照か、見出しのクラスまたはそのスーパークラスの参照です。ソースにそれらのクラスがなければ、[ほかの `RETURNING`](#objects-after-returning) と同じく、オブジェクトが返ったときに検査します。
+- 適合しないものは、`--unspecified` のどのレベルでもエラーです。
 
 まだサポートしていないもの：
 
-- `PROTOTYPE"NORMAL"`、`"STRICT"`、`"REQUIRED"` と、`CALL ... AS` で使うプログラム プロトタイプ（`IS PROTOTYPE`）。
+- `CALL ... AS` の次のもの：外部リポジトリ、`OPTIONAL`、`REPEATED`、`DELIMITED` のある見出し、`ANY LENGTH` や `OCCURS DEPENDING ON` のあるパラメータ、記述の違うポインタやオブジェクト参照の `BY CONTENT`、記述の違う項目の `BY VALUE`、2 進整数でないパラメータに対する定数の `BY VALUE`、記述の違う各国文字や DBCS 文字、`RETURNING` の後のオブジェクト参照のうち、`ACTIVE-CLASS` のあるもの、見出しと違うインターフェイスのもの、`FACTORY` があってスーパークラスがソースから分からないもの。実行の前に拒否します。
 - プロトタイプと大きさや用途の違う 2 進項目の `RETURNING` で、呼出し規約が 1024 のもの、どちらかがアドレスより大きいもの、または項目の場所をポインタが示すもの。実行の前に拒否します。
 - 記述が実行の前にわからないかパラメータより短くなりうる引数、プロトタイプの `OPTIONAL` と `CONSTANT`、アドレスより大きい `BY VALUE` の 2 進項目やパラメータ、`BY VALUE` と `DELIMITED` の両方があるパラメータ。実行の前に拒否します。
 - `CHARSET"EBCDIC"` での `DELIMITED`。
-- プロトタイプによる、1024 での見出しの `RETURNING` の数字でない項目。
-- Java での、`DELIMITED` の複写と、`BY VALUE` と `RETURNING` の後の大きさの違う 2 進項目の複写。
+- Java での、`DELIMITED` の複写、`BY VALUE` と `RETURNING` の後の大きさの違う 2 進項目の複写、`CALL ... AS` でパラメータと記述の違う `BY CONTENT` の引数の複写と、引数が少なく、翻訳に検査のない所でプログラムが引数のないパラメータを使う `CALL`（[Java への変換](../../translation/java.md#プログラムと呼び出し)）。
 
-テスト：`crates/cobaltite-interp/tests/micro_focus_prototypes.rs`、`crates/cobaltite-semantics/tests/prototypes.rs`、`call_prototypes_hrlhlhdpf602_hrlhlhpdf804_uca030`（Java）、`call-prototypes-mf.cbl`（コンパイル）。検索の記録は[証拠](../../evidence/README.md#mf-prototypes)にあります。
+`CALL` が拒否されたときに直すことと設定することは、[使い方のページ](../../using/calls.md)にあります。
+
+テスト：`crates/cobaltite-interp/tests/micro_focus_prototypes.rs`、`crates/cobaltite-semantics/tests/prototypes.rs`、`crates/cobaltite-interp/tests/micro_focus_conventions.rs`（1024）、`crates/cobaltite-interp/tests/micro_focus_dbcs.rs`（`PIC N`）、`call_prototypes_hrlhlhdpf602_hrlhlhpdf804_uca030` と `call_as_hrlhlhpdf804_hrlhlhpdfx02_hrlhlhpdf620s001_hrlhlhpdf620s005`（Java）、`call-prototypes-mf.cbl`、`call-prototypes-as-mf.cbl`、`call-prototypes-missing-mf.cbl`、`call-prototypes-dbcs-mf.cbl`（コンパイル）。検索の記録は[証拠](../../evidence/README.md#mf-prototypes)にあります。
 
 ### `RETURN-CODE` と省略されたパラメータ
 

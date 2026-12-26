@@ -1,6 +1,7 @@
 //! [MF] Call prototypes, `PROGRAM-ID. X IS EXTERNAL.` (HRLHLHPDFX02, HRLHLHPDF101): what is never run, how a CALL is checked
 //! against the prototype of its name (HRLHLHDPF602 format 2, HRLHLHPDF804, HRLHLHPDF902, HRLHLHCPRO01U905), what it takes
-//! from it, and the points UCA030 to UCA037 (tasks T0677 to T0679). The examples are those of HRLHLHEXAM02 and of HHCLCHCALL12 to
+//! from it, the directive PROTOTYPE (HRCDRHCDIR7K) and the points UCA030 to UCA037; and program prototypes (IS PROTOTYPE) with CALL ... AS
+//! (HRLHLHPDF804, HRLHLHPDF206, HRLHLHPDF620S001 to S008). The examples are those of HRLHLHEXAM02 and of HHCLCHCALL12 to
 //! HHCLCHCALL15. All of it is from the manuals, not compared with a compiler. Compiled programs are in tests/compile of
 //! cobaltite-cli, Java in tests/micro_focus.rs of cobaltite-java.
 
@@ -640,6 +641,59 @@ fn classes_without_a_rule_are_uca034_hrlhlhclanu034() {
     assert_eq!(accepted(&[&source("WORDS")], "UCA034"), "start\nefgh\n");
 }
 
+/// The class of an object reference is no condition of an argument, nor of a program with the name of the prototype: the rules of
+/// HRLHLHDPF602 do not name it. After RETURNING it is, so prototypes which differ in it are not the same (UCA032).
+#[test]
+fn classes_of_object_references_as_arguments_hrlhlhdpf602() {
+    let names = "ENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Animal IS CLASS \"animal\"\n    Dog IS CLASS \"dog\".\n";
+    let unit = |id: &str, linkage: &str, header: &str, body: &str| {
+        let name = id.split(' ').next().unwrap();
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {id}.\n{names}DATA DIVISION.\n{linkage}\nPROCEDURE DIVISION{header}.\n{body}END PROGRAM {name}.\n")
+    };
+    let source = |of_prototype: &str, of_program: &str| {
+        let prototype = unit("OBJ IS EXTERNAL", &format!("LINKAGE SECTION.\n01 L OBJECT REFERENCE{of_prototype}."), " USING L", "");
+        let main = unit("MAIN", "WORKING-STORAGE SECTION.\n01 D OBJECT REFERENCE Dog.", "", "    SET D TO NULL\n    CALL 'OBJ' USING D\n    STOP RUN.\n");
+        let program = unit("OBJ", &format!("LINKAGE SECTION.\n01 L OBJECT REFERENCE{of_program}."), " USING L", "    IF L = NULL DISPLAY 'null' END-IF\n    GOBACK.\n");
+        format!("{prototype}{main}{program}")
+    };
+    for (of_prototype, of_program) in [("", ""), (" Dog", " Dog"), (" Animal", " Animal"), (" Dog", " Animal"), ("", " Dog")] {
+        assert_eq!(shown(lowered(&[&source(of_prototype, of_program)], &[])), "null\n", "{of_prototype} {of_program}");
+    }
+    let giving = |class: &str| unit("OBJ IS EXTERNAL", &format!("LINKAGE SECTION.\n01 L OBJECT REFERENCE {class}."), " RETURNING L", "");
+    let main = unit("MAIN", "WORKING-STORAGE SECTION.\n01 D OBJECT REFERENCE Dog.", "", "    CALL 'OBJ' RETURNING D\n    STOP RUN.\n");
+    assert!(lowered(&[&format!("{}{}{main}", giving("Dog"), giving("Dog"))], &[]).is_ok());
+    let several = "CALL of OBJ, which 2 call prototypes in this source describe, by PROGRAM-ID or ENTRY, and not all of them in the same way (HRLHLHDPF602, HRLHLHPDF902)";
+    refused_at(&[&format!("{}{}{main}", giving("Dog"), giving("Animal"))], "", several, "UCA032");
+    // Accepted, the first of them counts: with that of Animal first, the CALL does not fit.
+    let main = main.replacen("    STOP RUN.", "    IF D = NULL DISPLAY 'null' END-IF\n    STOP RUN.", 1);
+    let program = unit("OBJ", "LINKAGE SECTION.\n01 L OBJECT REFERENCE Dog.", " RETURNING L", "    SET L TO NULL\n    GOBACK.\n");
+    assert_eq!(accepted(&[&format!("{}{}{main}", giving("Dog"), giving("Animal")), &program], "UCA032"), "null\n");
+    let errors = lowered(&[&format!("{}{}{main}", giving("Animal"), giving("Dog")), &program], &["UCA032=unguaranteed"]).map(|_| ()).unwrap_err();
+    let text = "the CALL of OBJ does not fit its call prototype: the item of RETURNING D is not described as L after RETURNING of its prototype (HRLHLHDPF602)";
+    assert!(errors.iter().any(|e| e.starts_with(text) && e.contains("(UCA030 ")), "{errors:?}");
+}
+
+/// The class of an object reference inside a group after RETURNING counts too: "the same data definition" (HRLHLHDPF602), UCA030.
+/// Accepted, the CALL is executed as it is written.
+#[test]
+fn classes_of_object_references_in_a_group_after_returning_hrlhlhdpf602() {
+    let names = "ENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Animal IS CLASS \"animal\"\n    Dog IS CLASS \"dog\".\n";
+    let unit = |id: &str, data: &str, header: &str, body: &str| {
+        let name = id.split(' ').next().unwrap();
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {id}.\n{names}DATA DIVISION.\n{data}\nPROCEDURE DIVISION{header}.\n{body}END PROGRAM {name}.\n")
+    };
+    let group = |section: &str, name: &str, class: &str| format!("{section} SECTION.\n01 {name}.\n  05 {name}-O OBJECT REFERENCE{class}.");
+    let program = unit("OBJ", &group("LINKAGE", "L", " Dog"), " RETURNING L", "    SET L-O TO NULL\n    GOBACK.\n");
+    let main = unit("MAIN", &group("WORKING-STORAGE", "D", " Dog"), "", "    CALL 'OBJ' RETURNING D\n    IF D-O = NULL DISPLAY 'null' END-IF\n    STOP RUN.\n");
+    let source = |class: &str| format!("{}{main}", unit("OBJ IS EXTERNAL", &group("LINKAGE", "L", class), " RETURNING L", ""));
+    assert_eq!(shown(lowered(&[&source(" Dog"), &program], &[])), "null\n");
+    for class in [" Animal", ""] {
+        let place = "the CALL of OBJ does not fit its call prototype: the item of RETURNING D is not described as L after RETURNING of its prototype (HRLHLHDPF602)";
+        refused_at(&[&source(class), &program], "", place, "UCA030");
+        assert_eq!(accepted(&[&source(class), &program], "UCA030"), "null\n", "{class}");
+    }
+}
+
 /// UCA035: HRLHLHEXAM02 tells of a literal for a binary integer BY VALUE only. With `unguaranteed` it is passed as without
 /// a prototype: BY REFERENCE an integer of 32 bits (HRLHLHPDF804).
 #[test]
@@ -742,4 +796,442 @@ fn binary_items_larger_than_an_address_hrlhlhpdf804_hrcdrhcdir7k_hrcdrhcdir1a() 
         refused(&source("", parameter, item), "V cannot be passed BY VALUE, as it or the parameter of the call prototype has more than 4 bytes (HRLHLHPDF804)");
     }
     refused(&source("$SET P64 ARITHMETIC\"VSC2\"\n", "PIC 9(19) COMP-5", "PIC 9(4) COMP-5"), "not supported: the parameter of the call prototype has more than 18 digits");
+}
+
+/// Refused with each of `texts`, whatever the policy says, and not as a point of the registry.
+#[track_caller]
+fn refused_always(source: &str, texts: &[&str]) {
+    for level in [&[][..], &["unguaranteed"]] {
+        let errors = lowered(&[source], level).map(|_| ()).unwrap_err();
+        for text in texts {
+            assert!(errors.iter().any(|e| e.contains(text) && !e.contains("unspecified.")), "{level:?} {text}: {errors:?}");
+        }
+    }
+}
+
+/// PROTOTYPE"NORMAL" (HRCDRHCDIR7K): binary items BY VALUE and after RETURNING need the description of the prototype, and the CALL
+/// takes the phrases, the sizes and DELIMITED from it as with RELAXED.
+#[test]
+fn prototype_normal_hrcdrhcdir7k() {
+    let source = |statements: &str| format!("$SET PROTOTYPE\"NORMAL\"\n{}", whole(statements));
+    assert_eq!(shown(lowered(&[&source("    CALL 'CALLSUB' USING C1 C2 C3\n    CALL 'CALLSUB' USING 99 C2 C3\n    CALL 'PRINTF' USING C6")], &[])), "start\n00017 ab 12345678\n00099 zz 12345678\nend at 06\n");
+    refused_at(&[&source("    CALL 'CALLSUB' USING C4 C2 C3")], "", "the CALL of CALLSUB does not fit its call prototype: C4 is not described as the parameter X1 of its prototype: a numeric parameter needs the same data definition (COBCH1059, HRLHLHDPF602)", "UCA030");
+    let prototype = "PROGRAM-ID. GIVE IS EXTERNAL.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC S9(4) COMP-5.\nPROCEDURE DIVISION RETURNING L.\nEND PROGRAM GIVE.\n";
+    let give = "IDENTIFICATION DIVISION.\nPROGRAM-ID. GIVE.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC S9(4) COMP-5.\nPROCEDURE DIVISION RETURNING L.\n    MOVE 42 TO L\n    GOBACK.\nEND PROGRAM GIVE.\n";
+    let returning = |item: &str| format!("$SET PROTOTYPE\"NORMAL\"\n{prototype}{}{give}", caller(&format!("    CALL 'GIVE' RETURNING {item}\n    MOVE {item} TO K\n    DISPLAY K")));
+    assert_eq!(shown(lowered(&[&returning("RS")], &[])), "start\n42\n");
+    refused_at(&[&returning("R")], "", "the CALL of GIVE does not fit its call prototype: the item of RETURNING R is not described as L after RETURNING of its prototype", "UCA030");
+}
+
+/// PROTOTYPE"STRICT" (HRCDRHCDIR7K): the CALL takes nothing from the prototype and is processed by the normal rules: a phrase counts for
+/// what comes after it, a literal has its own size, and the CALL has to name the call convention.
+#[test]
+fn prototype_strict_hrcdrhcdir7k_hrlhlhpdf804() {
+    let source = |statements: &str| format!("$SET PROTOTYPE\"STRICT\"\n{}", whole(statements));
+    for using in ["BY VALUE C1 BY REFERENCE C2 C3", "BY VALUE 17 SIZE 2 BY REFERENCE C2 C3"] {
+        assert_eq!(shown(lowered(&[&source(&format!("    CALL STD 'CALLSUB' USING {using}"))], &[])), "start\n00017 ab 12345678\n", "{using}");
+    }
+    let unnamed = source("    CALL 'CALLSUB' USING BY VALUE C1 BY REFERENCE C2 C3");
+    refused_at(&[&unnamed], "", "the CALL of CALLSUB does not fit its call prototype: it names no call convention, which PROTOTYPE\"STRICT\" does not take from the prototype, whose convention is 0 (HRCDRHCDIR7K) (COBCH1056, HRLHLHDPF602)", "UCA030");
+    assert_eq!(accepted(&[&unnamed], "UCA030"), "start\n00017 ab 12345678\n");
+    for (using, text) in [
+        ("C1 C2 C3", "C1 is passed BY REFERENCE, but the parameter X1 of its prototype is BY VALUE (COBCH1057, HRLHLHDPF602)"),
+        ("BY VALUE C1 C2 BY REFERENCE C3", "C2 is passed BY VALUE, but the parameter X2 of its prototype is BY REFERENCE (COBCH1057, HRLHLHDPF602)"),
+        ("BY VALUE C4 BY REFERENCE C2 C3", "C4 is not described as the parameter X1 of its prototype: a numeric parameter needs the same data definition (COBCH1059, HRLHLHDPF602)"),
+    ] {
+        refused_at(&[&source(&format!("    CALL STD 'CALLSUB' USING {using}"))], "", &format!("the CALL of CALLSUB does not fit its call prototype: {text}"), "UCA030");
+    }
+    // Without SIZE it has that of the system area, 4 bytes (HRLHLHPDF804).
+    refused_at(&[&source("    CALL STD 'CALLSUB' USING BY VALUE 99 BY REFERENCE C2 C3")], "", "the numeric literal 99 is an argument of CALL of CALLSUB for the numeric parameter X1", "UCA035");
+    // LITVAL-SIZE gives it another one (HRCDRHCDIR47).
+    let two = source("    CALL STD 'CALLSUB' USING BY VALUE 99 BY REFERENCE C2 C3").replacen("$SET ", "$SET LITVAL-SIZE\"2\" ", 1);
+    assert_eq!(shown(lowered(&[&two], &[])), "start\n00099 ab 12345678\n");
+    unsupported(&[&source("    CALL STD 'PRINTF' USING C6")], "the parameter X7 is DELIMITED, and the page of PROTOTYPE\"STRICT\", with which the attributes of a parameter are not taken from the prototype, does not tell whether the copy is made (HRCDRHCDIR7K)");
+}
+
+/// PROTOTYPE"REQUIRED" (HRCDRHCDIR7K): "COBCH1956 Prototype not declared" for a CALL of a literal without a prototype. With INFO and
+/// WARNING it is no error; with SEVERE no program is made, and what does not fit is refused at every level too.
+#[test]
+fn prototype_required_and_severity_hrcdrhcdir7k() {
+    let other = "IDENTIFICATION DIVISION.\nPROGRAM-ID. OTHER.\nPROCEDURE DIVISION.\n    DISPLAY 'other'\n    GOBACK.\nEND PROGRAM OTHER.\n";
+    let source = |value: &str, statements: &str| format!("$SET PROTOTYPE\"{value}\"\n{}{other}", whole(statements));
+    let place = "CALL of OTHER, which has no call prototype in this source, while PROTOTYPE\"REQUIRED\" asks for one (COBCH1956 Prototype not declared, HRCDRHCDIR7K)";
+    for value in ["REQUIRED", "REQUIRED ERROR", "STRICT REQUIRED"] {
+        let call = source(value, "    CALL 'OTHER'");
+        refused_at(&[&call], "", place, "UCA030");
+        assert_eq!(accepted(&[&call], "UCA030"), "start\nother\n", "{value}");
+    }
+    for value in ["REQUIRED INFO", "REQUIRED WARNING", "OPTIONAL SEVERE", "OPTIONAL"] {
+        assert_eq!(shown(lowered(&[&source(value, "    CALL 'OTHER'")], &[])), "start\nother\n", "{value}");
+    }
+    // One with a prototype, and one of a name in an item, which is not checked (HRLHLHPDF804).
+    let both = source("REQUIRED SEVERE", "    CALL 'CALLSUB' USING C1 C2 C3\n    MOVE 'OTHER' TO NAM\n    CALL NAM");
+    assert_eq!(shown(lowered(&[&both], &[])), "start\n00017 ab 12345678\nother\n");
+    let severe = ": with PROTOTYPE\"SEVERE\" that is an error of severity S, with which no program is made (HRCDRHCDIR7K)";
+    refused_always(&source("REQUIRED SEVERE", "    CALL 'OTHER'"), &[&format!("{place}{severe}")]);
+    let few = "    CALL 'CALLSUB' USING C1 C2";
+    let mismatch = "the CALL of CALLSUB does not fit its call prototype: it has 2 arguments, but its prototype has 3 (COBCH1061, HRLHLHDPF602)";
+    refused_always(&source("SEVERE", few), &[&format!("{mismatch}{severe}")]);
+    // No page tells what the code passes, whatever the severity.
+    for value in ["INFO", "WARNING", "ERROR"] {
+        refused_at(&[&source(value, few)], "", mismatch, "UCA030");
+    }
+    // Whether these are errors at all no page tells, so SEVERE does not decide them: they follow their own points.
+    let unit = |id: &str, item: &str, body: &str| format!("PROGRAM-ID. {id}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 999.\nLINKAGE SECTION.\n01 L {item}.\nPROCEDURE DIVISION USING L.\n{body}END PROGRAM {}.\n", id.split(' ').next().unwrap());
+    for (item, argument, show, code, expected) in [
+        ("PIC A(2)", "C2(1:2)", "    DISPLAY L\n    GOBACK.\n", "UCA034", "start\nab\n"),
+        ("PIC X(4) COMP-X", "5", "    MOVE L TO N\n    DISPLAY N\n    GOBACK.\n", "UCA035", "start\n005\n"),
+    ] {
+        let point = format!("$SET PROTOTYPE\"SEVERE\"\n{}{}{}", unit("PNT IS EXTERNAL", item, ""), caller(&format!("    CALL 'PNT' USING {argument}")), unit("PNT", item, show));
+        refused_at(&[&point], "", if code == "UCA034" { "C2(1:2) is an argument of CALL of PNT" } else { "the numeric literal 5 is an argument of CALL of PNT" }, code);
+        assert_eq!(accepted(&[&point], code), expected);
+    }
+}
+
+/// `definition` first, then MAIN with `specifier` in its Repository paragraph and `data` more, and then `programs`.
+fn by_header(definition: &str, specifier: &str, data: &str, statements: &str, programs: &str) -> String {
+    let main = caller(statements)
+        .replacen("CALL-CONVENTION 0 IS STD.\n", &format!("CALL-CONVENTION 0 IS STD.\nREPOSITORY.\n    {specifier}.\n"), 1)
+        .replacen("WORKING-STORAGE SECTION.\n", &format!("WORKING-STORAGE SECTION.\n{data}"), 1);
+    format!("{definition}{main}{programs}")
+}
+
+/// A program prototype with the program-id-paragraph `heading`, and a program PX, which have the same header.
+fn prototype_and_program(heading: &str, linkage: &str, header: &str, own: &str, body: &str) -> (String, String) {
+    let name = heading.split(' ').next().unwrap();
+    let prototype = format!("PROGRAM-ID. {heading}.\nDATA DIVISION.\nLINKAGE SECTION.\n{linkage}\nPROCEDURE DIVISION{header}.\nEND PROGRAM {name}.\n");
+    let program = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. PX.\nDATA DIVISION.\n{own}LINKAGE SECTION.\n{linkage}\nPROCEDURE DIVISION{header}.\n{body}\n    GOBACK.\nEND PROGRAM PX.\n");
+    (prototype, program)
+}
+
+const N_AND_T: &str = "01 N PIC 9(4) COMP-5.\n01 T PIC XX.";
+const USING_N_T: &str = " USING BY VALUE N BY REFERENCE T";
+const SHOW_N_T: &str = "    MOVE N TO K9\n    DISPLAY K9 ' ' T\n    MOVE 'zz' TO T";
+const K9: &str = "WORKING-STORAGE SECTION.\n01 K9 PIC 9(5).\n";
+const T2: &str = "01 T2 PIC XX VALUE 'ab'.\n01 G1.\n  05 G1A PIC X.\n01 NAMEPX PIC X(8) VALUE 'PX'.\n";
+
+/// Format 2 of CALL (HRLHLHPDF804): the name before AS, or without it the program prototype itself (HRLHLHPDFX02), is called by the
+/// header which the prototype has. A phrase counts for all the arguments after it; without one an argument is BY VALUE as the
+/// parameter is, else BY REFERENCE, a literal BY CONTENT.
+#[test]
+fn call_as_a_program_prototype_hrlhlhpdf804_hrlhlhpdf206_hrlhlhpdfx02() {
+    let shown_by = |heading: &str, specifier: &str, call: &str| {
+        let (prototype, program) = prototype_and_program(heading, N_AND_T, USING_N_T, K9, SHOW_N_T);
+        shown(lowered(&[&by_header(&prototype, specifier, T2, &format!("    CALL {call}\n    DISPLAY T2"), &program)], &[]))
+    };
+    for call in ["'PX' AS PX", "NAMEPX AS PX", "PX"] {
+        assert_eq!(shown_by("PX IS PROTOTYPE", "PROGRAM PX", &format!("{call} USING C1 T2")), "start\n00017 ab\nzz\n", "{call}");
+    }
+    for (using, expected) in [
+        ("BY VALUE C1 BY REFERENCE T2", "00017 ab\nzz\n"),
+        ("9 T2", "00009 ab\nzz\n"),
+        ("BY VALUE LENGTH OF C6 BY REFERENCE T2", "00020 ab\nzz\n"),
+        ("C1 BY CONTENT T2", "00017 ab\nab\n"),
+        ("C1 'cd'", "00017 cd\nab\n"),
+        // A group which is long enough, and a part of just the length (HRLHLHPDF620S002, HRLHLHPDF620S004).
+        ("C1 C2", "00017 ab\nab\n"),
+        ("C1 C6(1:2)", "00017 He\nab\n"),
+    ] {
+        assert_eq!(shown_by("PX IS PROTOTYPE", "PROGRAM PX", &format!("PX USING {using}")), format!("start\n{expected}"), "{using}");
+    }
+    // The name for the system is the literal after AS of the prototype.
+    for specifier in ["PROGRAM PY", "PROGRAM PY AS 'PX'"] {
+        assert_eq!(shown_by("PY AS 'PX' IS PROTOTYPE", specifier, "PY USING C1 T2"), "start\n00017 ab\nzz\n", "{specifier}");
+    }
+    // A program which comes before in the source does instead of a prototype (HRLHLHPDF206), and the program itself, whose specifier is ignored.
+    let start = "IDENTIFICATION DIVISION.\nPROGRAM-ID. STARTER.\nPROCEDURE DIVISION.\n    CALL 'MAIN'\n    STOP RUN.\nEND PROGRAM STARTER.\n";
+    let (_, program) = prototype_and_program("PX", N_AND_T, USING_N_T, K9, SHOW_N_T);
+    let source = by_header(&format!("{start}{program}"), "PROGRAM PX", T2, "    CALL PX USING 9 T2", "");
+    assert_eq!(shown(lowered(&[&source], &[])), "start\n00009 ab\n");
+    assert!(lowered(&[&by_header("", "PROGRAM MAIN", "", "    IF K = 99 CALL MAIN END-IF", "")], &[]).is_ok());
+}
+
+/// The numbers of arguments and parameters can differ (HRLHLHPDF620S001, HRLHLHPDF804): more arguments are ignored, and more
+/// parameters "must not be referenced": the run ends where one is.
+#[test]
+fn another_number_of_arguments_of_call_as_hrlhlhpdf620s001_hrlhlhpdf804() {
+    let linkage = "01 A PIC XX.\n01 B PIC XX.";
+    let (prototype, program) = prototype_and_program("PX IS PROTOTYPE", linkage, " USING A B", "", "    DISPLAY 'A ' A\n    IF A = 'zz' DISPLAY 'B ' B END-IF");
+    let run = |statements: &str| shown(lowered(&[&by_header(&prototype, "PROGRAM PX", T2, statements, &program)], &[]));
+    assert_eq!(run("    CALL PX USING T2\n    DISPLAY 'back'"), "start\nA ab\nback\n");
+    assert_eq!(run("    CALL PX\n    DISPLAY 'back'"), "start\nA is used, but the program was called without it");
+    assert_eq!(run("    CALL PX USING 'zz'\n    DISPLAY 'back'"), "start\nA zz\nB is used, but the program was called without it");
+    // Whatever the arguments are for which there is no parameter.
+    for more in ["C6", "K C1 C3", "'more' 9", "BY VALUE C4", "OMITTED"] {
+        assert_eq!(run(&format!("    CALL PX USING 'zz' T2 {more}\n    DISPLAY 'back'")), "start\nA zz\nB ab\nback\n", "{more}");
+    }
+    // Those which have a parameter are still compared with it.
+    refused_always(&by_header(&prototype, "PROGRAM PX", T2, "    CALL PX USING C5", &program), &["C5 cannot be passed for the parameter A in a CALL of PX by its header"]);
+}
+
+/// What does not conform to the header (HRLHLHPDF620S002 to S008, HRLHLHPDF804) is an error, at every level, and what is not compared
+/// or not made is not supported.
+#[test]
+fn arguments_of_call_as_which_do_not_conform_hrlhlhpdf620s002_hrlhlhpdf804() {
+    let source = |linkage: &str, header: &str, using: &str| {
+        let (prototype, _) = prototype_and_program("PX IS PROTOTYPE", linkage, header, "", "");
+        by_header(&prototype, "PROGRAM PX", T2, &format!("    CALL PX {using}"), "")
+    };
+    for (using, text) in [
+        ("USING C1 OMITTED", "OMITTED cannot be passed for the parameter T in a CALL of PX by its header: OMITTED needs a parameter with OPTIONAL (HRLHLHPDF804)"),
+        ("USING BY CONTENT C1 T2", "C1 cannot be passed for the parameter N in a CALL of PX by its header: the parameter is BY VALUE, and the argument is not (HRLHLHPDF804)"),
+        ("USING BY VALUE C1 T2", "T2 cannot be passed for the parameter T in a CALL of PX by its header: the argument is BY VALUE, and the parameter is not (HRLHLHPDF804)"),
+        ("USING T2 T2", "T2 cannot be passed for the parameter N in a CALL of PX by its header: an item BY VALUE has to be of class numeric, object or pointer (HRLHLHPDF804)"),
+        ("USING 'x' T2", "a literal BY VALUE has to be numeric (HRLHLHPDF804)"),
+        ("USING C1 BLANKS", "BLANKS cannot be passed for the parameter T in a CALL of PX by its header: BY REFERENCE the two need the same PICTURE, USAGE, SIGN, JUSTIFIED and BLANK clauses"),
+        ("USING C1 G1", "G1 cannot be passed for the parameter T in a CALL of PX by its header: it has 1 bytes, fewer than the 2 of the parameter (HRLHLHPDF620S002)"),
+        ("USING C1 ADDRESS OF C5", "this format of CALL does not have ADDRESS OF (HRLHLHPDF804)"),
+        ("USING BY VALUE 9 SIZE 2 BY REFERENCE T2", "SIZE 2 in a CALL of PX by its header, as this format of CALL does not have it (HRLHLHPDF804)"),
+        ("USING C1 T2 RETURNING R", "the CALL of PX has RETURNING R, but the header of its program prototype has no RETURNING (HRLHLHPDF620S006)"),
+    ] {
+        refused_always(&source(N_AND_T, USING_N_T, using), &[text]);
+    }
+    for (using, text) in [
+        ("USING C4 T2", "C4 for the parameter N in a CALL of PX by its header, as it is not described as the parameter: BY VALUE the rules of COMPUTE and SET count (HRLHLHPDF620S005)"),
+        ("USING 1.5 T2", "a number BY VALUE is passed only as an integer for a binary integer"),
+        ("USING C1 C6(1:K)", "it is not known before the run whether it is as long as the parameter (HRLHLHPDF620S004)"),
+        ("USING C1 VSHORT", "it is not known before the run whether it is at least as long as the parameter (HRLHLHPDF620S002)"),
+        ("USING C1 SPACES", "SPACES for the parameter T in a CALL of PX by its header, as what it is described as is not known here"),
+        ("USING COPY ARGS.", "COPY among the arguments of a CALL of PX by its header, as the copybook was not read"),
+    ] {
+        unsupported(&[&source(N_AND_T, USING_N_T, using)], text);
+    }
+    refused_always(&source("01 T PIC 99.", " USING T", "USING C2"), &["where one of the two is a group, the other has to be a group or an elementary alphanumeric item (HRLHLHPDF620S002)"]);
+    for (linkage, header, using, text) in [
+        ("01 T PIC XX.", " USING OPTIONAL T", "USING T2", "CALL of PX, as the header of its program prototype has OPTIONAL T, which is not followed yet"),
+        ("01 T PIC XX.", " USING T REPEATED", "USING T2", "CALL of PX, as the header of its program prototype has REPEATED"),
+        ("01 T PIC XX.", " USING T DELIMITED", "USING T2", "the parameter is DELIMITED"),
+        ("01 T PIC X ANY LENGTH.", " USING T", "USING T2", "the parameter has ANY LENGTH"),
+        ("01 T.\n  05 TN PIC 9.\n  05 TE PIC X OCCURS 1 TO 3 DEPENDING ON TN.", " USING T", "USING C2", "the parameter has OCCURS DEPENDING ON"),
+        ("01 T PIC XX.", " USING NOWHERE", "USING T2", "the description of the parameter is not known"),
+        ("01 T PIC XX.", " RETURNING NOWHERE", "RETURNING RX", "RETURNING RX of a CALL of PX by its header, as the description of the item is not known here"),
+        ("01 T PIC XX JUSTIFIED.", " USING T", "USING BY CONTENT C2", "the parameter is JUSTIFIED and shorter than the group"),
+    ] {
+        unsupported(&[&source(linkage, header, using)], text);
+    }
+}
+
+/// Which prototype or program a program-prototype-name stands for (HRLHLHPDF206): the external repository is not read.
+#[test]
+fn names_of_call_as_hrlhlhpdf206_hrlhlhpdfx02() {
+    let (prototype, program) = prototype_and_program("PX IS PROTOTYPE", N_AND_T, USING_N_T, K9, SHOW_N_T);
+    let call = "    CALL 'PX' AS PX USING C1 T2";
+    let without = by_header(&prototype, "PROGRAM PZ", T2, call, &program);
+    refused_always(&without, &["PX is used as the name of a program prototype, but no program-specifier of the Repository paragraph has it (HRLHLHPDF804, HRLHLHPDF206)"]);
+    // The program after MAIN does not count.
+    unsupported(&[&by_header("", "PROGRAM PX", T2, call, &program)], "CALL of PX, which no program prototype and no program before this one in the source describes: the external repository, which tells it then (HRLHLHPDF206), is not read");
+    unsupported(&[&by_header(&prototype, "PROGRAM PX AS 'OTHER'", T2, call, &program)], "CALL of PX, whose program-specifier has AS OTHER, while the program prototype in the source is PX for the system");
+    assert_eq!(shown(lowered(&[&by_header(&format!("{prototype}{prototype}"), "PROGRAM PX", T2, call, &program)], &[])), "start\n00017 ab\n");
+    let second = prototype.replace("PIC XX", "PIC X(3)");
+    unsupported(&[&by_header(&format!("{prototype}{second}"), "PROGRAM PX", T2, call, "")], "CALL of PX, which more than one program prototype in this source describes, and not all of them in the same way (HRLHLHPDF206)");
+}
+
+/// UCA031 counts for a program prototype as for a call prototype: no page tells what becomes of a program which it describes otherwise.
+#[test]
+fn a_program_other_than_its_program_prototype_is_uca031_hrlhlhdpf602() {
+    for (heading, specifier, name) in [("PX IS PROTOTYPE", "PROGRAM PX", "PX"), ("PY AS 'PX' IS PROTOTYPE", "PROGRAM PY", "PY")] {
+        let (prototype, program) = prototype_and_program(heading, N_AND_T, USING_N_T, K9, SHOW_N_T);
+        let program = program.replace("01 T PIC XX.", "01 T PIC 99.").replace("MOVE 'zz'", "MOVE 1");
+        let source = by_header(&prototype, specifier, T2, &format!("    CALL {name} USING C1 T2"), &program);
+        refused_at(&[&source], "", "PX is a program of this source and has a program prototype in it, which describes it otherwise: its parameter T is not described as T of the prototype (HRLHLHDPF602)", "UCA031");
+        let source = by_header(&prototype, specifier, T2, &format!("    CALL {name} USING C1 '12'"), &program);
+        assert_eq!(accepted(&[&source], "UCA031"), "start\n00017 12\n", "{name}");
+    }
+}
+
+/// BY CONTENT an argument which is not described as the parameter is given to it as by COMPUTE if the parameter is numeric, else as by
+/// MOVE (HRLHLHPDF620S005, HRLHLHDPF602).
+#[test]
+fn arguments_by_content_are_converted_hrlhlhpdf620s005_hrlhlhdpf602() {
+    let linkage = "01 P PIC S9(3)V9 COMP-3.\n01 X PIC X(4).\n01 E PIC ZZ9.";
+    let own = "WORKING-STORAGE SECTION.\n01 PE PIC -999.9.\n";
+    let (prototype, program) = prototype_and_program("PX IS PROTOTYPE", linkage, " USING P X E", own, "    MOVE P TO PE\n    DISPLAY PE '|' X '|' E '|'\n    MOVE 0 TO P\n    MOVE SPACES TO X");
+    let source = |using: &str| by_header(&prototype, "PROGRAM PX", T2, &format!("    CALL PX USING {using}\n    DISPLAY K C6"), &program);
+    for (using, expected) in [
+        ("BY CONTENT K 'ab' 7", " 005.0|ab  |  7|"),
+        ("BY CONTENT 12.34 C6 C1", " 012.3|Hell| 17|"),
+        ("BY CONTENT -1.5 'abcd' K", "-001.5|abcd|  5|"),
+        ("BY CONTENT ZERO C2 LENGTH OF C6", " 000.0|ab  | 20|"),
+    ] {
+        assert_eq!(shown(lowered(&[&source(using)], &[])), format!("start\n{expected}\n05{:<20}\n", "Hello"), "{using}");
+    }
+    refused_always(&source("BY CONTENT C5 C6 K"), &["C5 cannot be passed for the parameter P in a CALL of PX by its header: a numeric parameter gets it as by COMPUTE, which needs a number (HRLHLHPDF620S005)"]);
+    // What MOVE cannot do is refused before the run, as it is of a MOVE statement.
+    let one = |linkage: &str, argument: &str| {
+        let (prototype, program) = prototype_and_program("PX IS PROTOTYPE", linkage, " USING P", "", "    DISPLAY P '|'");
+        let data = format!("{T2}78 SEVEN VALUE 7.\n01 LETTERS PIC A(5) VALUE 'abcde'.\n01 DEC PIC 9V9 VALUE 1.5.\n");
+        by_header(&prototype, "PROGRAM PX", &data, &format!("    CALL PX USING BY CONTENT {argument}"), &program)
+    };
+    for (linkage, argument, why) in [
+        ("01 P PIC A(3).", "7", "7 is numeric, so it cannot be moved to P, which is alphabetic"),
+        ("01 P PIC A(3).", "K", "K is numeric, so it cannot be moved to P, which is alphabetic"),
+        ("01 P PIC A(3).", "SEVEN", "SEVEN is numeric, so it cannot be moved to P, which is alphabetic"),
+        ("01 P PIC ZZ9.", "LETTERS", "LETTERS is alphabetic, so it cannot be moved to P, which is numeric-edited"),
+    ] {
+        let text = format!("{argument} cannot be passed for the parameter P in a CALL of PX by its header: the parameter gets it as by MOVE, and {why} (HRLHLHPDF620S005)");
+        refused_always(&one(linkage, argument), &[&text]);
+    }
+    assert!(lowered(&[&one("01 P PIC X(3).", "DEC")], &[]).is_err());
+    assert_eq!(shown(lowered(&[&one("01 P PIC A(3).", "LETTERS")], &[])), "start\nabc|\n");
+    assert_eq!(shown(lowered(&[&one("01 P PIC ZZ9.", "C5")], &[])), "start\n  5|\n");
+    let only = |environment: &str, linkage: &str, argument: &str| {
+        let (prototype, _) = prototype_and_program("PX IS PROTOTYPE", linkage, " USING P", "", "");
+        by_header(&prototype.replacen("DATA DIVISION.", &format!("{environment}DATA DIVISION."), 1), "PROGRAM PX", T2, &format!("    CALL PX USING BY CONTENT {argument}"), "")
+    };
+    let comma = "ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n    DECIMAL-POINT IS COMMA.\n";
+    for (environment, linkage, argument, text) in [
+        ("", "01 P POINTER.", "C5", "BY CONTENT a pointer or an index data item gets it as by SET, which is not done yet (HRLHLHPDF620S005)"),
+        ("", "01 P OBJECT REFERENCE.", "C5", "BY CONTENT an object reference gets it as by SET, which is not done yet (HRLHLHPDF620S005)"),
+        ("", "01 P COMP-1.", "K", "K as an argument of CALL by the header of the program, whose parameter has USAGE"),
+        (comma, "01 P PIC ZZ9,9.", "K", "the currency sign or DECIMAL-POINT IS COMMA is not that of this program"),
+    ] {
+        unsupported(&[&only(environment, linkage, argument)], text);
+    }
+}
+
+/// CALL ... AS NESTED (HRLHLHPDF804): the header of a program directly contained in this one, or of a common one which it can call. An
+/// argument is converted as with a program-specifier (lhpdf602 of Server Express 4.0 SP2, which names NESTED in the general rules).
+#[test]
+fn call_as_nested_hrlhlhpdf804_lhpdf602() {
+    let source = |call: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 99 VALUE 7.\n01 B PIC X(3) VALUE 'abc'.\n01 NAM PIC X(5) VALUE 'INNER'.\nPROCEDURE DIVISION.\n    CALL {call}\n    DISPLAY B\n    STOP RUN.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. INNER.\nDATA DIVISION.\nLINKAGE SECTION.\n01 N PIC 99.\n01 T PIC X(3).\nPROCEDURE DIVISION USING N T.\n    DISPLAY N ' ' T\n    CALL 'COM' AS NESTED USING T\n    GOBACK.\nEND PROGRAM INNER.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. COM IS COMMON.\nDATA DIVISION.\nLINKAGE SECTION.\n01 T PIC X(3).\nPROCEDURE DIVISION USING T.\n    MOVE 'xyz' TO T\n    GOBACK.\nEND PROGRAM COM.\nEND PROGRAM MAIN.\n"
+        )
+    };
+    assert_eq!(shown(lowered(&[&source("'INNER' AS NESTED USING A B")], &[])), "07 abc\nxyz\n");
+    assert_eq!(shown(lowered(&[&source("'INNER' AS NESTED USING 8 B")], &[])), "08 abc\nxyz\n");
+    assert_eq!(shown(lowered(&[&source("'INNER' AS NESTED USING A")], &[])), "T is used, but the program was called without it");
+    assert_eq!(shown(lowered(&[&source("'INNER' AS NESTED USING A B A")], &[])), "07 abc\nxyz\n");
+    refused_always(&source("'NOONE' AS NESTED"), &["NOONE before AS NESTED is neither a program directly contained in MAIN nor a common program which it can call (HRLHLHPDF804)"]);
+    refused_always(&source("'INNER' AS NESTED USING A B").replace("COM IS COMMON", "COM"), &["COM before AS NESTED is neither a program directly contained in INNER nor a common program which it can call (HRLHLHPDF804)"]);
+    for call in ["NESTED USING A B", "NAM AS NESTED USING A B"] {
+        refused_always(&source(call), &["CALL ... AS NESTED needs a literal before AS, the name of a contained or common program (HRLHLHPDF804)"]);
+    }
+    let class = "CLASS-ID. Counter INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Counter IS CLASS \"counter\"\n    Base IS CLASS \"base\".\nOBJECT.\nMETHOD-ID. \"count\".\nPROCEDURE DIVISION.\n    CALL 'INNER' AS NESTED\n    GOBACK.\nEND METHOD \"count\".\nEND OBJECT.\nEND CLASS Counter.\n";
+    refused_always(class, &["CALL ... AS NESTED can only be in a program (HRLHLHPDF804)"]);
+}
+
+/// The item after RETURNING of CALL ... AS conforms to that of the header (HRLHLHPDF620S006, HRLHLHPDF620S007, HRLHLHPDF620S008).
+#[test]
+fn returning_of_call_as_hrlhlhpdf620s006_hrlhlhpdf620s007_hrlhlhpdf620s008() {
+    let source = |linkage: &str, body: &str, call: &str| {
+        let (prototype, program) = prototype_and_program("PX IS PROTOTYPE", linkage, " RETURNING R1", "", body);
+        by_header(&prototype, "PROGRAM PX", T2, call, &program)
+    };
+    let number = "01 R1 PIC S9(4) COMP-5.";
+    assert_eq!(shown(lowered(&[&source(number, "    MOVE 42 TO R1", "    CALL PX RETURNING RS\n    MOVE RS TO K\n    DISPLAY K")], &[])), "start\n42\n");
+    // A group and an alphanumeric item of the same size.
+    let group = "01 R1.\n  05 RA PIC XX.\n  05 RB PIC XX.";
+    assert_eq!(shown(lowered(&[&source(group, "    MOVE 'wxyz' TO R1", "    CALL PX RETURNING RX\n    DISPLAY RX")], &[])), "start\nwxyz\n");
+    // Object references as by SET (HRLHLHPDFC03): one of the class of the header, of a superclass, or a universal one.
+    let class = |name: &str, parent: &str| {
+        let (own, of) = (name.to_lowercase(), parent.to_lowercase());
+        format!("CLASS-ID. {name} INHERITS FROM {parent}.\nOBJECT SECTION.\nCLASS-CONTROL.\n    {name} IS CLASS \"{own}\"\n    {parent} IS CLASS \"{of}\".\nCLASS-OBJECT.\nEND CLASS-OBJECT.\nOBJECT.\nEND OBJECT.\nEND CLASS {name}.\n")
+    };
+    let classes = [class("Animal", "Base"), class("Dog", "Animal"), class("Cat", "Animal")];
+    let names = "ENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Animal IS CLASS \"animal\"\n    Dog IS CLASS \"dog\"\n    Cat IS CLASS \"cat\".\nDATA DIVISION.";
+    let objects = |of_header: &str, of_item: &str, made: &str| {
+        let linkage = format!("01 R1 OBJECT REFERENCE{of_header}.");
+        let (prototype, program) = prototype_and_program("PX IS PROTOTYPE", &linkage, " RETURNING R1", "", &format!("    INVOKE {made} \"new\" RETURNING R1"));
+        let main = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n    PROGRAM PX.\n{}\nWORKING-STORAGE SECTION.\n01 O OBJECT REFERENCE{of_item}.\n\
+             PROCEDURE DIVISION.\n    CALL PX RETURNING O\n    IF O NOT = NULL DISPLAY 'object' END-IF\n    STOP RUN.\nEND PROGRAM MAIN.\n",
+            names.split_once('\n').unwrap().1
+        );
+        let [prototype, program] = [prototype, program].map(|p| p.replacen("DATA DIVISION.", names, 1));
+        [format!("{prototype}{main}"), program]
+    };
+    for item in [" Dog", " Animal", ""] {
+        let [main, program] = objects(" Dog", item, "Dog");
+        // The classes in sources of their own, and in the same one.
+        assert_eq!(shown(lowered(&[&main, &program, &classes[0], &classes[1], &classes[2]], &[])), "object\n", "{item}");
+        assert_eq!(shown(lowered(&[&format!("{main}{program}{}", classes.concat())], &[])), "object\n", "{item}");
+    }
+    let place = "RETURNING O of the CALL of PX does not conform to R1 after RETURNING in the header of its program prototype (HRLHLHPDF620S007, HRLHLHPDF620S008)";
+    for (header, item) in [(" Dog", " Cat"), (" Animal", " Dog"), ("", " Dog")] {
+        let [main, program] = objects(header, item, "Dog");
+        refused_always(&format!("{main}{program}{}", classes.concat()), &[place]);
+    }
+    // Where the source does not have the classes, the object is checked when it comes back, as with SET.
+    let [main, program] = objects(" Animal", " Dog", "Cat");
+    assert_eq!(shown(lowered(&[&main, &program, &classes[0], &classes[1], &classes[2]], &[])).to_uppercase(), "O CANNOT REFER TO AN OBJECT OF CAT, WHICH IS NOT DOG AND DOES NOT INHERIT FROM IT");
+    for (linkage, call, text) in [
+        (number, "RETURNING R", "RETURNING R of the CALL of PX does not conform to R1 after RETURNING in the header of its program prototype (HRLHLHPDF620S007, HRLHLHPDF620S008)"),
+        (group, "RETURNING T2", "RETURNING T2 of the CALL of PX does not conform to R1 after RETURNING in the header of its program prototype"),
+        (number, "", "the CALL of PX has no RETURNING, but the header of its program prototype has R1 there (HRLHLHPDF620S006)"),
+    ] {
+        refused_always(&source(linkage, "", &format!("    CALL PX {call}")), &[text]);
+    }
+}
+
+/// The examples of docs/using/calls.md, which are the same in the three languages, with their messages and remedies: RETURNING of another
+/// class (HRLHLHDPF602), several prototypes (HRLHLHPDF101), a program which differs from its prototype (HRLHLHDPF602),
+/// RETURNING of text with 1024 (sjz1742952238557), and CALL ... AS NESTED which does not conform (HRLHLHPDF620S004, HRLHLHPDF620S005).
+#[test]
+fn examples_of_the_guide_on_calls_hrlhlhdpf602_hrlhlhpdf101_sjz1742952238557_hrlhlhpdf620s004() {
+    let blocks = |page: &str| -> Vec<String> { page.replace('\r', "").split("```").skip(1).step_by(2).map(str::to_string).collect() };
+    let page = include_str!("../../../docs/using/calls.md");
+    let all = blocks(page);
+    assert_eq!(all, blocks(include_str!("../../../docs/zh/using/calls.md")));
+    assert_eq!(all, blocks(include_str!("../../../docs/ja/using/calls.md")));
+    // The sources in fixed format, without the columns before the text.
+    let sources: Vec<String> = all.iter().filter_map(|b| b.strip_prefix("cobol\n")).map(|b| b.lines().map(|l| format!("{}\n", l.get(7..).unwrap_or_default())).collect()).collect();
+    let [another_class, second, differs, first, nested] = &sources[..] else { panic!("{} sources", sources.len()) };
+    // The messages, up to the text of the registry.
+    let messages: Vec<&str> = all.iter().filter_map(|b| b.strip_prefix('\n')).filter(|b| !b.starts_with("cobaltite ")).flat_map(str::lines).map(|l| l.split(" (UCA").next().unwrap()).collect();
+    let [of_class, of_several, of_program, of_text, of_nested, of_level_12, of_level_21, ..] = messages[..] else { panic!("{messages:?}") };
+
+    let getpet = |class: &str| {
+        let own = second.replacen(" IS EXTERNAL", "", 1).replace("Dog", class).replace("dog", &class.to_lowercase());
+        own.replacen("END PROGRAM", "    SET L TO NULL\n    GOBACK.\nEND PROGRAM", 1)
+    };
+    let (animal, dog) = (getpet("Animal"), getpet("Dog"));
+    refused_at(&[another_class, &animal], "", of_class, "UCA030");
+    assert_eq!(accepted(&[another_class, &animal], "UCA030"), "done\n");
+    let remedy = another_class.replacen("01 D OBJECT REFERENCE Dog.", "01 D OBJECT REFERENCE Animal.", 1);
+    assert_ne!(&remedy, another_class);
+    assert_eq!(shown(lowered(&[&remedy, &animal], &[])), "done\n");
+
+    refused_at(&[&format!("{second}{another_class}"), &dog], "", of_several, "UCA032");
+    assert_eq!(accepted(&[&format!("{second}{another_class}"), &dog], "UCA032"), "done\n");
+
+    refused_at(&[differs], "", of_program, "UCA031");
+    assert_eq!(accepted(&[differs], "UCA031"), "0007\n");
+    let remedy = differs.replacen("01 N PIC X(4).", "01 N PIC 9(4).", 1);
+    assert_ne!(&remedy, differs);
+    assert_eq!(shown(lowered(&[&remedy], &[])), "0007\n");
+
+    // The same message for IS EXTERNAL, with the other kind of prototype.
+    let external = differs.replacen("IS PROTOTYPE", "IS EXTERNAL", 1).replacen("REPOSITORY.\n    PROGRAM SHOWNUM.\n", "", 1).replacen("CALL SHOWNUM", "CALL 'SHOWNUM'", 1);
+    assert!(page.contains("has a call prototype in it"));
+    refused_at(&[&external], "", &of_program.replacen("a program prototype", "a call prototype", 1), "UCA031");
+
+    let (prototype, own) = first.split_once("END PROGRAM GETNAME.\n").unwrap();
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n    CALL-CONVENTION 1024 IS RMC.\n\
+                DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC X(5).\nPROCEDURE DIVISION.\n    CALL RMC 'GETNAME' RETURNING R\n    DISPLAY R\n    STOP RUN.\nEND PROGRAM MAIN.\n";
+    assert_eq!(shown(lowered(&[main, first], &[])), "Hanna\n");
+    refused_always(own, &[of_text]);
+    let by_directive = format!("$SET DEFAULTCALLS\"1024\"\n{}END PROGRAM GETNAME.\n{own}", prototype.replacen("DIVISION RMC", "DIVISION", 1));
+    assert_eq!(shown(lowered(&[main, &by_directive], &[])), "Hanna\n");
+
+    // Those of the version come with a level below 12 and one below 21.
+    for (version, source, message) in [("MF:10", nested.clone(), of_level_12), ("MF:2.3U2", format!("$SET PROTOTYPE\"REQUIRED\"\n{main}"), of_level_21)] {
+        let told = |rules: std::sync::Arc<Rules>| {
+            let config = ParserConfig { format: SourceFormat::FREE, dialect: cobaltite_parser::Dialect::from_name("MF"), ..Default::default() };
+            let results = CobolParser::new(config).unwrap().parse_string(&source);
+            let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(Dialect::MicroFocus) });
+            cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map(|_| ()).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>())
+        };
+        let errors = told(Rules::of(Dialect::MicroFocus).with_syntax(version)).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(message)), "{version}: {errors:?}");
+        // Not without a version.
+        let errors = told(Rules::of(Dialect::MicroFocus).clone()).err().unwrap_or_default();
+        assert!(errors.iter().all(|e| !e.contains(message)), "{version}: {errors:?}");
+    }
+
+    refused_always(nested, &[of_nested]);
+    assert_eq!(shown(lowered(&[&nested.replacen("USING SHORT-NAME", "USING BY CONTENT SHORT-NAME", 1)], &[])), "abc  .\n");
+    assert_eq!(shown(lowered(&[&nested.replacen("PIC X(3)", "PIC X(5)", 1)], &[])), "abc  .\n");
 }

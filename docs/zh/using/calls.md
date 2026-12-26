@@ -1,0 +1,279 @@
+# CALL 因原型被拒绝时（Micro Focus）
+
+Cobaltite 因调用原型（`IS EXTERNAL`）、程序原型（`IS PROTOTYPE`）或 `CALL ... AS` 拒绝某个 `CALL`、程序或指令时，应该修改或设置什么。
+
+相关：[检查的内容和依据](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus) · [手册没有确定的行为](../unspecified-behaviour.md) · [Micro Focus 的指令](input/README.md#micro-focus-的指令) · [文档目录](../README.md#文档目录)
+
+**最好的办法几乎总是修改源程序：把数据项描述成与原型相同。** 如果消息带有 `UCA030` 这样的代码，也可以[接受该点](#accept-a-point)，程序会运行并给出警告。没有代码的消息不能接受。
+
+## 从消息到办法
+
+| 消息中有 | 原因 | 办法 |
+| --- | --- | --- |
+| `the CALL of … does not fit its call prototype: …`（`UCA030`） | `CALL` 与原型不同 | [改成一致](#the-item-after-returning-is-of-another-class)，或接受 `UCA030` |
+| `CALL of …, which 2 call prototypes in this source describe, … not all of them in the same way`（`UCA032`） | 源程序中有该名称的多个原型，并且彼此不同 | [只保留一个](#several-prototypes-which-differ)，或接受 `UCA032` |
+| `… is a program of this source and has a program prototype in it, which describes it otherwise`，或 `… has a call prototype in it, …`（`UCA031`） | 程序本身与其原型不同 | [改正两者中较旧的一个](#a-program-which-differs-from-its-prototype)，或接受 `UCA031` |
+| `… after RETURNING in the PROCEDURE DIVISION header, which is not a number …` | 调用约定是 1024，而源程序中没有说明这一点的原型 | [加上原型](#returning-of-text-with-the-call-convention-1024) |
+| `… cannot be passed for the parameter … in a CALL of … by its header` | `CALL ... AS` 或 `CALL ... AS NESTED` 与程序不一致 | [改正 CALL](#call-as-which-does-not-conform) |
+| `CALL with AS or of a program prototype, which came with … (level 12)` | 所设的版本没有 `CALL ... AS` | [设置版本](#the-version) |
+| `the option PROTOTYPE"…", as REQUIRED, OPTIONAL and the severity came with … 6.0 (level 21)` | 所设的版本中 `PROTOTYPE` 只有检查级别 | [设置版本](#the-version)，或去掉该词 |
+| `…, which has no call prototype in this source, while PROTOTYPE"REQUIRED" asks for one`（`UCA030`） | 指令 `PROTOTYPE` 带有 `REQUIRED` | [修改指令](#the-directive-prototype)，或加上原型 |
+| `… with PROTOTYPE"SEVERE" that is an error of severity S` | 指令 `PROTOTYPE` 带有 `SEVERE` | 想接受 `UCA030` 时，[修改指令](#the-directive-prototype) |
+
+<a id="the-item-after-returning-is-of-another-class"></a>
+## RETURNING 之后的数据项属于另一个类
+
+**`RETURNING` 之后的对象引用必须与调用原型中的类相同，在组项之内也是如此。** `USING` 之后的实参不受此限制：那里不计类。下例中原型是 `Animal`，`CALL` 是 `Dog`：
+
+```cobol
+       PROGRAM-ID. GETPET IS EXTERNAL.
+       ENVIRONMENT DIVISION.
+       OBJECT SECTION.
+       CLASS-CONTROL.
+           Animal IS CLASS "animal".
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L OBJECT REFERENCE Animal.
+       PROCEDURE DIVISION RETURNING L.
+       END PROGRAM GETPET.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       ENVIRONMENT DIVISION.
+       OBJECT SECTION.
+       CLASS-CONTROL.
+           Animal IS CLASS "animal"
+           Dog IS CLASS "dog".
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D OBJECT REFERENCE Dog.
+       PROCEDURE DIVISION.
+           CALL "GETPET" RETURNING D
+           DISPLAY "done"
+           STOP RUN.
+       END PROGRAM MAIN.
+```
+
+```
+the CALL of GETPET does not fit its call prototype: the item of RETURNING D is not described as L after RETURNING of its prototype (HRLHLHDPF602) (UCA030 …)
+```
+
+- **办法：** 写成 `01 D OBJECT REFERENCE Animal.`；如果程序返回的确实是 `Dog`，就改原型。
+- **接受 `UCA030` 之后：** `CALL` 按所写的执行，不从原型取得任何内容，包括短语 `BY VALUE` 和调用约定。返回的对象仍然要检查：如果 `GETPET` 给 `D` 返回一个 `Animal`，并且这些类在源程序之中，运行就在那里结束。
+
+<a id="several-prototypes-which-differ"></a>
+## 多个彼此不同的原型
+
+**如果源程序中有同一名称的多个调用原型，它们的描述必须全部相同。** 否则以哪一个为准，手册没有任何一页说明。只要在 `MAIN` 之前再有一个类不同的 `GETPET` 原型，就会出现这种情况：
+
+```cobol
+       PROGRAM-ID. GETPET IS EXTERNAL.
+       ENVIRONMENT DIVISION.
+       OBJECT SECTION.
+       CLASS-CONTROL.
+           Dog IS CLASS "dog".
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L OBJECT REFERENCE Dog.
+       PROCEDURE DIVISION RETURNING L.
+       END PROGRAM GETPET.
+```
+
+```
+CALL of GETPET, which 2 call prototypes in this source describe, by PROGRAM-ID or ENTRY, and not all of them in the same way (HRLHLHDPF602, HRLHLHPDF902) (UCA032 …)
+```
+
+- **办法：** 保留正确的那个原型。也要查看副本文件，第二个原型常常来自那里。同一个副本文件复制两次没有问题。
+- **接受 `UCA032` 之后：** 以源程序中的第一个原型为准。不符合它的 `CALL` 仍然是 `UCA030`。
+
+<a id="a-program-which-differs-from-its-prototype"></a>
+## 与原型不同的程序
+
+**程序与其原型在同一源程序中时，两者的首部必须相同。** `IS PROTOTYPE` 和 `IS EXTERNAL` 都是如此。下例中形参在一处是数字，在另一处是文本：
+
+```cobol
+       PROGRAM-ID. SHOWNUM IS PROTOTYPE.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 N PIC 9(4).
+       PROCEDURE DIVISION USING N.
+       END PROGRAM SHOWNUM.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       REPOSITORY.
+           PROGRAM SHOWNUM.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 K PIC 9(4) VALUE 7.
+       PROCEDURE DIVISION.
+           CALL SHOWNUM USING K
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOWNUM.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 N PIC X(4).
+       PROCEDURE DIVISION USING N.
+           DISPLAY N
+           GOBACK.
+       END PROGRAM SHOWNUM.
+```
+
+```
+SHOWNUM is a program of this source and has a program prototype in it, which describes it otherwise: its parameter N is not described as N of the prototype (HRLHLHDPF602) (UCA031 …)
+```
+
+- **办法：** 让两者的描述相同，这里是把程序中的形参写成 `01 N PIC 9(4).`。
+- **接受 `UCA031` 之后：** 不再比较程序和原型，每个 `CALL` 按原型执行。此例显示 `0007`。
+
+<a id="returning-of-text-with-the-call-convention-1024"></a>
+## 调用约定 1024 下 RETURNING 文本
+
+**在调用约定 1024 下，只有源程序中有该程序的约定为 1024 的原型时，首部 `RETURNING` 之后的数据项才可以是文本或组项。** 没有原型时的消息是：
+
+```
+L after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of GETNAME
+```
+
+它没有可以接受的代码。把原型放在同一源程序中该程序之前，也可以放在副本文件中：
+
+```cobol
+       PROGRAM-ID. GETNAME IS EXTERNAL.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SPECIAL-NAMES.
+           CALL-CONVENTION 1024 IS RMC.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L PIC X(5).
+       PROCEDURE DIVISION RMC RETURNING L.
+       END PROGRAM GETNAME.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GETNAME.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SPECIAL-NAMES.
+           CALL-CONVENTION 1024 IS RMC.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L PIC X(5).
+       PROCEDURE DIVISION RMC RETURNING L.
+           MOVE "Hanna" TO L
+           GOBACK.
+       END PROGRAM GETNAME.
+```
+
+如果约定由指令 `DEFAULTCALLS"1024"` 给出，原型中也不需要写 `RMC`。
+
+<a id="call-as-which-does-not-conform"></a>
+## 不一致的 CALL ... AS
+
+**`CALL ... AS X`、`CALL X` 和 `CALL "…" AS NESTED` 必须与程序的首部一致。不一致的 `CALL` 在 `--unspecified` 的任何级别都不能接受，所以必须修改源程序。** 下例中实参有 3 个字符，形参有 5 个：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SHORT-NAME PIC X(3) VALUE "abc".
+       PROCEDURE DIVISION.
+           CALL "SHOWNAME" AS NESTED USING SHORT-NAME
+           STOP RUN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOWNAME.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 T PIC X(5).
+       PROCEDURE DIVISION USING T.
+           DISPLAY T "."
+           GOBACK.
+       END PROGRAM SHOWNAME.
+       END PROGRAM MAIN.
+```
+
+```
+SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its header: BY REFERENCE the two need the same PICTURE, USAGE, SIGN, JUSTIFIED and BLANK clauses, and object references the same class (HRLHLHPDF620S004)
+```
+
+- **如果程序要为调用者修改该形参：** 把实参描述成与形参相同，即 `PIC X(5)`。
+- **如果程序只读取它：** 写 `USING BY CONTENT SHORT-NAME`。值按 `MOVE` 或 `COMPUTE` 转换，此例显示 `abc  .`。
+- 实参个数可以与形参个数不同。程序使用没有实参的形参时，运行在那里结束。Java 翻译的做法相同，但形参的某些用法除外（[翻译为 Java](../translation/java.md#程序和调用)）：这时它拒绝该 `CALL`。
+
+<a id="the-version"></a>
+## 版本
+
+**`CALL ... AS` 需要 Net Express 4.0、Server Express 4.0 或更高版本（级别 12）。`PROTOTYPE` 的 `REQUIRED`、`OPTIONAL` 和严重程度需要 Visual COBOL 或 Enterprise Developer 6.0 或更高版本（级别 21）。** 消息是：
+
+```
+not supported: CALL with AS or of a program prototype, which came with Net Express 4.0 and Server Express 4.0 (level 12): the books before do not have this format of CALL (HRLHLHPDF804)
+not supported: the option PROTOTYPE"REQUIRED", as REQUIRED, OPTIONAL and the severity came with Visual COBOL and Enterprise Developer 6.0 (level 21): the pages of 2.1 to 5.0 have the level alone (HRCDRHCDIR7K)
+```
+
+- 只有设置了版本才会出现。第一条在级别低于 12 时出现，例如 `dialect = "MF:10"` 或 `--dialect MF:10`；第二条在版本低于 6.0 时出现，例如 `dialect = "MF:2.3U2"` 或 `--dialect MF:2.3U2`。请设置所用编译器的版本。
+- 不带版本的 `dialect = "mf"` 或 `--dialect MF` 全部接受。
+- 如果版本是对的，说明您的编译器没有这个词：请去掉它。单独的 `PROTOTYPE"STRICT"` 在有该指令的每个版本中都接受。
+
+<a id="the-directive-prototype"></a>
+## 指令 PROTOTYPE
+
+| 目的 | 设置 |
+| --- | --- |
+| 没有原型的 `CALL` 不给出消息 | `PROTOTYPE"OPTIONAL"`（默认），或 `PROTOTYPE"REQUIRED WARNING"` |
+| 能够接受 `UCA030` | 除 `SEVERE` 以外的任何严重程度；默认是 `ERROR` |
+| 缺少原型时报错 | `PROTOTYPE"REQUIRED"` |
+
+写在以下任一处。用于整个项目时，写在 `cobaltite.toml` 中：
+
+```toml
+[source]
+dialect = "mf"
+directives = ['PROTOTYPE"REQUIRED WARNING"']
+```
+
+只用于一个程序时，写在它的第一行之前，`$` 在第 7 列（自由格式为第 1 列）：
+
+```
+      $SET PROTOTYPE"REQUIRED WARNING"
+```
+
+在命令行上：
+
+```
+cobaltite check --dialect MF --directives 'PROTOTYPE"REQUIRED WARNING"' PROG.cbl
+```
+
+- 每个 `PROTOTYPE` 都设置全部三个部分。`PROTOTYPE"STRICT"` 之后再写 `PROTOTYPE"REQUIRED"`，就不再是 `STRICT`：请写 `PROTOTYPE"STRICT REQUIRED"`。
+- 使用 `SEVERE` 时，不符合原型的 `CALL` 在 `--unspecified` 的每个级别都被拒绝。
+
+<a id="accept-a-point"></a>
+## 接受一个点
+
+**用级别 `unguaranteed` 接受一个点：程序会运行并给出警告，但不保证 Micro Focus 的编译器也这样做。** 只用于一条命令：
+
+```
+cobaltite run --dialect MF --unspecified UCA030=unguaranteed PROG.cbl
+```
+
+用于整个项目，写在 `cobaltite.toml` 中：
+
+```toml
+[unspecified]
+rules = { UCA030 = "unguaranteed", UCA032 = "unguaranteed" }
+```
+
+只用于部分文件：
+
+```toml
+[[override]]
+files = "src/old/**"
+unspecified = { rules = { UCA031 = "unguaranteed" } }
+```
+
+`measured` 不能接受这些点，因为 Micro Focus 没有允许测量的来源。完整说明见[配置](../unspecified-behaviour.md#配置)。

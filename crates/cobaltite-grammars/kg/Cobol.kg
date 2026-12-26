@@ -5198,8 +5198,8 @@ def callStatement =
     # program named THREAD is not this.
     [%only(ACU) threadPhrase : ([IN] THREAD (%not (USING | GIVING | RETURNING | . | ON | NOT | END-CALL)))]
     
-    ( %except(IBM ILE RM TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) [ programName AS ] NESTED                                   # Format 3; [MF] lrpdf829 of 3.0
-    |   %except(IBM ILE RM TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) programName AS   programPrototypeName                     # Format 3
+    ( %except(IBM ILE RM TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) [ nameBeforeAs AS ] NESTED                                  # Format 3; [MF] lrpdf829 of 3.0
+    |   %except(IBM ILE RM TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) nameBeforeAs AS   programPrototypeName                     # Format 3
 
     | # HP NonStop: the object file which holds the program.
       %only(TANDEM) (programName: alphanumericLiteral) (IN | OF) mnemonicName
@@ -5238,6 +5238,11 @@ def callStatement =
 
   where def programName          =  ( alphanumericLiteral (concatenatedLiteral)* | %except(STDIPC2) identifier )  end
   where def programPrototypeName =  justAName                             end
+
+  # [MF] Without an object view, which would take the AS with it (HRLHLHPDF804: identifier-2 AS program-prototype-name).
+  where private def nameBeforeAs =
+      programName : ( alphanumericLiteral (concatenatedLiteral)* | %except(STDIPC2) (identifier: plainIdentifier) )
+  end
 
   where def using =
       USING ( byReference | byContent | byValue | copyStatement )+

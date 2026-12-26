@@ -16,6 +16,7 @@
 - [コマンドライン](../../README.ja.md#コマンドライン)：`cobaltite` のコマンドとよく使うオプション。
 - [デスクトップアプリケーションとプロジェクト](using/gui-features.md)：デスクトップアプリケーションのプロジェクト（`cobaltite.toml`）と、Java 版との比較。
 - [input](using/input/README.md)：`cobaltite run` のプログラムの入力と `EXEC SQL`：Pro*COBOL、Oracle データベース、PL/SQL インタープリター、OpenESQL、動的 SQL の発見、Micro Focus の指令。
+- [calls](using/calls.md)：Micro Focus の `CALL` がプロトタイプのために拒否されるとき、何を直し、何を設定するか。
 - [formatter](using/formatter.md)：レイアウトだけを変える `cobaltite format`。
 - [lint](using/lint.md)：`cobaltite lint` とそのルール、コード、抑止。
 - [json](using/json.md)：`check`、`lint`、`run`、`test` の JSON 出力。

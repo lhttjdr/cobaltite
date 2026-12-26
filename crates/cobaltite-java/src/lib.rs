@@ -29,6 +29,7 @@ mod functions;
 mod hexadecimal;
 mod keyed;
 mod markup;
+mod missing;
 mod names;
 mod nest;
 mod numbers;
@@ -375,7 +376,7 @@ fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<A
         }
         // [MF] The Java runtime makes no such copies yet (T0680).
         for position in &lowered.prototype_copies {
-            let text = "not supported in Java yet: a copy which the call prototype of a CALL asks for, DELIMITED or a binary item BY VALUE or after RETURNING of another size or usage (HRLHLHDPF602, HRCDRHCDIR7K)";
+            let text = "not supported in Java yet: a copy which the call prototype of a CALL asks for, DELIMITED or a binary item BY VALUE or after RETURNING of another size or usage, or an argument BY CONTENT of CALL ... AS which is described otherwise than the parameter (HRLHLHDPF602, HRCDRHCDIR7K)";
             errors.push(Error { position: position.clone(), text: text.into() });
         }
         if lowered.sort_return.is_some() {
@@ -663,6 +664,8 @@ struct Translator<'a> {
     entry_statements: Vec<Rc<Tree>>,
     /// [MF] The entry point which the next `call_one` calls, instead of the program.
     entering: Option<usize>,
+    /// The field with the number of arguments of the CALL, if some CALL has fewer than the program has parameters: see `missing.rs`.
+    arguments_given: Option<String>,
     /// The first and last unit of each range which is performed.
     performed: BTreeSet<(usize, usize)>,
     /// The fields of the sections of the DECLARATIVES, by their procedures.
@@ -793,6 +796,7 @@ impl<'a> Translator<'a> {
             units: Vec::new(),
             entry_statements: Vec::new(),
             entering: None,
+            arguments_given: None,
             performed: BTreeSet::new(),
             declaratives: HashMap::new(),
             first_declarative: 0,

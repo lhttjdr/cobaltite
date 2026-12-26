@@ -229,6 +229,7 @@ impl<'a> Translator<'a> {
     }
 
     fn statement_with_place(&mut self, s: &Rc<Tree>) -> Result<Reach> {
+        self.given_before(s);
         self.reach_before(s)?;
         self.undefined_before(s)?;
         self.unknown_before(s)?;
@@ -1483,6 +1484,9 @@ impl<'a> Translator<'a> {
         }
         if whens.len() > 1 {
             if let Some((subject, cases)) = self.cases(&whens)? {
+                if let Some(check) = self.given_first(whens[0].0) {
+                    self.method.line(format!("{check};"));
+                }
                 // The interpreter checks the subject at the first comparison.
                 let mut first = whens[0].0;
                 while let Condition::Or(a, _) = first {

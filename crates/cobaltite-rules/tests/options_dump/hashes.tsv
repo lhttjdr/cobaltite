@@ -98,6 +98,7 @@ mf	(none) preserves_case	5a91bf6af7627429	-	-
 mf	(none) prexml	b447d6738631ab38	-	-
 mf	(none) print_extension	af02599116823642	-	-
 mf	(none) printer_file	af02599116823642	-	-
+mf	(none) prototype	6c95d05b4f4287f8	-	-
 mf	(none) prototypes_are_no_programs	516644d17fe8790a	-	-
 mf	(none) record_words	b447d6738631ab38	-	-
 mf	(none) removes_signs	516644d17fe8790a	-	-
@@ -3759,16 +3760,16 @@ mf	PROTMODE"1"	be3fb4ef2bdaee3d	4d5f26e5bf28e1ad	b2e08178185fc6a5
 mf	PROTMODE"256"	6a48b2667832772d	5c9c9dc9e30027d5	ba2e8d648ad50425
 mf	PROTMODE"X"	4e707c437ae8b475	d29a0c9c9da8ed69	27d813c87516b265
 mf	PROTOTYPE	0a012c60dc906da7	54ae7c78c2d31ba5	fde7ad278ee22b25
-mf	PROTOTYPE"1"	733aa6f26723743f	403883f7bc978ba5	3ff06ae33a862b25
-mf	PROTOTYPE"256"	cfea9b17ae5eb7b7	a591c41b21a382e5	3fe0162364d3a725
-mf	PROTOTYPE"NORMAL"	189fd699e24a6bf1	3109aab0eb9b9385	b93a47eb6d2aa525
-mf	PROTOTYPE"OPTIONAL"	94411afe7066919d	b081060096526095	06ed48e65e37ec25
-mf	PROTOTYPE"RELAXED OPTIONAL ERROR"	94411afe7066919d	b081060096526095	06ed48e65e37ec25
-mf	PROTOTYPE"RELAXED SEVERE"	94411afe7066919d	b081060096526095	06ed48e65e37ec25
+mf	PROTOTYPE"1"	d653b5a24e40ac31	ff878a7892bd7e35	1aedb798772c0025
+mf	PROTOTYPE"256"	5e53c8946f78e34d	9808dd5b005540a5	346eb2654afdfb25
+mf	PROTOTYPE"NORMAL"	c63e77dcf64c3e25	ab8b622526663375	e70d01b30defa825
+mf	PROTOTYPE"OPTIONAL"	e05093aec067613f	b80fb066a6b1fce5	5adbbdb70204ab25
+mf	PROTOTYPE"RELAXED OPTIONAL ERROR"	3b843c780189d4cd	3f37b4981443e53d	a2431b04cb6c74a5
+mf	PROTOTYPE"RELAXED SEVERE"	1188bb793f878c75	08a9fc6272c5ed6d	7b9bb2332ac40da5
 mf	PROTOTYPE"RELAXED"	94411afe7066919d	b081060096526095	06ed48e65e37ec25
-mf	PROTOTYPE"REQUIRED"	5e3eee403c150781	84ceedf74e282b95	517ad4060e208625
-mf	PROTOTYPE"STRICT"	4c0f2d8256829915	93bab8bd11156c25	f192caa0079ab325
-mf	PROTOTYPE"X"	4649af6775a1a1c5	6468e8f86e2983bd	bdaabac1a036aba5
+mf	PROTOTYPE"REQUIRED"	7f4ee3ca6adedd25	6e0b2d3c36d0503d	d7f0b5637fe19ca5
+mf	PROTOTYPE"STRICT"	3b0c1557a33be861	fe8e9adcb3aba8e5	79aec66c1c4b6725
+mf	PROTOTYPE"X"	8c145e068e4a4fd1	712c3e518a962e65	ab44fbddac27c725
 mf	PUBLICENTRY	b4a28e76d93317bd	c878e45886a1cad5	ff05c9ebda4d5425
 mf	PUBLICENTRY"1"	796f8836daae7691	d38f8ec9839d3771	fdfe4589368e9265
 mf	PUBLICENTRY"256"	9040122e85eb720d	2f977b3163fce981	0e4b976b766ac765
@@ -4726,6 +4727,7 @@ ibm	(none) preserves_case	4e308a55b750562d	-	-
 ibm	(none) prexml	9f16d48883a23ad5	-	-
 ibm	(none) print_extension	9c4837a4e989bbb5	-	-
 ibm	(none) printer_file	9c4837a4e989bbb5	-	-
+ibm	(none) prototype	6e32acf7744e31d5	-	-
 ibm	(none) prototypes_are_no_programs	9f16d48883a23ad5	-	-
 ibm	(none) record_words	9f16d48883a23ad5	-	-
 ibm	(none) removes_signs	4e308a55b750562d	-	-
@@ -7407,6 +7409,7 @@ gc	(none) preserves_case	a485c5e166d3e465	-	-
 gc	(none) prexml	dd9fa6fbe4afc75e	-	-
 gc	(none) print_extension	09c20305f21caadb	-	-
 gc	(none) printer_file	09c20305f21caadb	-	-
+gc	(none) prototype	c2dcb20dd4437df4	-	-
 gc	(none) prototypes_are_no_programs	dd9fa6fbe4afc75e	-	-
 gc	(none) record_words	dd9fa6fbe4afc75e	-	-
 gc	(none) removes_signs	a485c5e166d3e465	-	-
@@ -9019,6 +9022,7 @@ iso	(none) preserves_case	87e9eef8f4cddcbd	-	-
 iso	(none) prexml	7a9f4c0bd82d4bf5	-	-
 iso	(none) print_extension	70a8df3be9975209	-	-
 iso	(none) printer_file	70a8df3be9975209	-	-
+iso	(none) prototype	d2936a28079200e5	-	-
 iso	(none) prototypes_are_no_programs	7a9f4c0bd82d4bf5	-	-
 iso	(none) record_words	7a9f4c0bd82d4bf5	-	-
 iso	(none) removes_signs	87e9eef8f4cddcbd	-	-

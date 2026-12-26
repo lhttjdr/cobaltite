@@ -329,7 +329,9 @@ pub(crate) fn find(model: &Model, id: ProgramId, options: &Options) -> Vec<Call>
         let Some(call) = statement.child_named("callStatement") else { continue };
         let Some(name) = call.child_named("programName") else { continue };
         let literal = name.child_named("alphanumericLiteral").filter(|_| !name.has_child("concatenatedLiteral"));
-        let to = literal.and_then(|l| unquoted(&text_of(&l))).into_iter().collect();
+        // [MF] CALL of a program prototype alone calls the program which that names (HRLHLHPDF804).
+        let by_prototype = || p.prototyped.get(&(Rc::as_ptr(&call) as usize)).and_then(|x| x.program.clone());
+        let to = literal.and_then(|l| unquoted(&text_of(&l))).or_else(by_prototype).into_iter().collect();
         let arguments = match call.child_named("using") {
             None => Some(Vec::new()),
             Some(u) if u.has_child("copyStatement") || has_skipped(&u) => None,

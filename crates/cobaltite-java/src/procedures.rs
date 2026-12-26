@@ -93,6 +93,9 @@ impl Translator<'_> {
         if self.altered.keys().any(|&p| self.segment_of(p).is_some()) {
             self.segment_field = Some(self.fields.top.add("segment"));
         }
+        if self.can_miss() {
+            self.arguments_given = Some(self.fields.top.add("argumentsGiven"));
+        }
         let mut names = Scope::default();
         for i in 0..self.units.len() {
             let name = match (self.units[i].entry, self.units[i].procedure) {

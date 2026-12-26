@@ -133,3 +133,115 @@ fn calls_without_a_prototype_hrlhlhpdf804() {
         assert!(model.programs[1].prototyped.is_empty() && model.programs[1].refused.is_empty(), "{call}: {:?}", model.programs[1].refused);
     }
 }
+
+/// With NSYMBOL"NATIONAL" (HRCDRHCDIR8A) PIC N is of class national, which the rules of prototypes do not name (HRLHLHCLANU034, UCA034),
+/// if it is not described as the parameter; for an alphanumeric parameter it is of the wrong class (UCA030, HRLHLHDPF602). With
+/// NSYMBOL"DBCS", the default, it is a DBCS item, of class alphanumeric.
+#[test]
+fn national_items_and_literals_hrcdrhcdir8a_hrlhlhclanu034() {
+    let codes = |set: &str, parameter: &str, argument: &str| {
+        let source = format!(
+            "$SET {set}\nPROGRAM-ID. S IS EXTERNAL.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L {parameter}.\nPROCEDURE DIVISION USING L.\nEND PROGRAM S.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N4 PIC N(4).\n01 N2 PIC N(2).\n01 X4 PIC X(4).\nPROCEDURE DIVISION.\n    CALL 'S' USING {argument}\n    STOP RUN.\nEND PROGRAM M.\n"
+        );
+        let refused = analyzed(&source, &[]).programs[1].refused.iter().map(|(_, why)| ["UCA030", "UCA034"].into_iter().find(|c| why.contains(&format!("({c} "))).unwrap_or(why.as_str()).to_string()).collect::<Vec<_>>();
+        refused.join(" ")
+    };
+    for (parameter, argument, national, dbcs) in [
+        ("PIC N(4)", "N4", "", ""),
+        ("PIC N(2)", "N2", "", ""),
+        ("PIC N(2)", "N4", "UCA034", ""),
+        ("PIC N(2)", "N4(1:2)", "UCA034", ""),
+        ("PIC N(2)", "X4", "UCA034", ""),
+        ("PIC N(2)", "N\"ab\"", "UCA034", ""),
+        ("PIC X(4)", "N4", "UCA030", ""),
+        ("PIC X(4)", "N\"ab\"", "UCA030", ""),
+        ("PIC N(4)", "N2", "UCA034", "UCA030"),
+    ] {
+        assert_eq!(codes("NSYMBOL\"NATIONAL\"", parameter, argument), national, "{parameter} {argument}");
+        assert_eq!(codes("NSYMBOL\"DBCS\"", parameter, argument), dbcs, "{parameter} {argument}");
+    }
+}
+
+/// CALL ... AS (HRLHLHPDF804): what it takes from the header of the program prototype, the program which it calls (HRLHLHPDFX02), and what
+/// a parameter is which gets an argument BY CONTENT that is described otherwise (HRLHLHPDF620S005).
+#[test]
+fn what_call_as_takes_hrlhlhpdf804_hrlhlhpdfx02_hrlhlhpdf620s005() {
+    let source = |statements: &str| {
+        format!(
+            "PROGRAM-ID. PY AS 'PX' IS PROTOTYPE.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L1 PIC 9(4) COMP-5.\n01 L2 PIC X(3).\nPROCEDURE DIVISION USING BY VALUE L1 BY REFERENCE L2.\nEND PROGRAM PY.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n    PROGRAM PY.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9(4) COMP-5 VALUE 1.\n01 B PIC X(3) VALUE 'b'.\n01 W PIC X(5) VALUE 'w'.\n01 D PIC N(3).\n\
+             PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\nEND PROGRAM M.\n"
+        )
+    };
+    for (call, program) in [("CALL PY USING A B", Some("PX")), ("CALL 'PX' AS PY USING A B", None)] {
+        let model = analyzed(&source(&format!("    {call}")), &[]);
+        assert!(model.programs[1].refused.is_empty(), "{:?}", model.programs[1].refused);
+        let p = taken(&model);
+        assert_eq!((p.name.as_str(), p.program.as_deref(), p.returning_is_first), ("PX", program, false));
+        assert_eq!(p.arguments.iter().map(|d| d.passing).collect::<Vec<_>>(), [Passing::Value, Passing::Reference]);
+        assert!(p.arguments.iter().all(|d| d.converted.is_none() && d.size.is_none()), "{p:?}");
+        assert_eq!(model.programs[1].calls[0].to, ["PX"], "{call}");
+    }
+    let p = taken(&analyzed(&source("    CALL PY USING 9 BY CONTENT W"), &[]));
+    assert_eq!((p.arguments[0].size, p.arguments[1].passing), (Some(2), Passing::Content));
+    assert_eq!(p.arguments[1].converted.as_ref().map(|f| (f.size, f.justified)), Some((3, false)));
+    let model = analyzed(&source("    CALL PY USING 9 BY CONTENT D"), &["unguaranteed"]);
+    let refused: Vec<&str> = model.programs[1].refused.iter().map(|(_, why)| why.as_str()).collect();
+    assert_eq!(refused, ["not supported: D for the parameter L2 in a CALL of PX by its header, as one of the two has national or DBCS characters, and they are not described alike"]);
+}
+
+/// sjz1742952238557: which programs have a prototype with the convention 1024 in the source, one with EXTERNAL or one with PROTOTYPE.
+#[test]
+fn programs_with_a_prototype_of_1024_sjz1742952238557() {
+    let source = |set: &str, kind: &str| {
+        let unit = |kind: &str| format!("PROGRAM-ID. S{kind}.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X(3).\nPROCEDURE DIVISION RETURNING L.\n");
+        format!("{set}{}END PROGRAM S.\nIDENTIFICATION DIVISION.\n{}    GOBACK.\nEND PROGRAM S.\n", unit(kind), unit(""))
+    };
+    for kind in [" IS EXTERNAL", " IS PROTOTYPE"] {
+        for (set, expected) in [("$SET DEFAULTCALLS\"1024\"\n", true), ("", false)] {
+            let model = analyzed(&source(set, kind), &[]);
+            assert_eq!(model.programs.iter().map(|p| p.has_first_prototype).collect::<Vec<_>>(), [false, expected], "{kind} {set}");
+        }
+    }
+}
+
+/// HRLHLHPDF620S008: the item after RETURNING of CALL ... AS gets that of the header as by SET (HRLHLHPDFC03, format 9): of FACTORY, ONLY and
+/// interfaces too. What is not followed is told.
+#[test]
+fn object_references_after_returning_of_call_as_hrlhlhpdf620s008_hrlhlhpdfc03() {
+    let refused = |header: &str, item: &str| {
+        let names = |dog: &str| format!("CLASS-CONTROL.\n    Animal IS CLASS \"animal\"\n    {dog} IS CLASS \"dog\"\n    Far IS CLASS \"far\".\nDATA DIVISION.\n");
+        let source = format!(
+            "PROGRAM-ID. PX IS PROTOTYPE.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n    INTERFACE Barks.\nOBJECT SECTION.\n{}LINKAGE SECTION.\n01 L OBJECT REFERENCE {header}.\nPROCEDURE DIVISION RETURNING L.\nEND PROGRAM PX.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n    PROGRAM PX\n    INTERFACE Barks.\nOBJECT SECTION.\n{}WORKING-STORAGE SECTION.\n01 O OBJECT REFERENCE {item}.\n\
+             PROCEDURE DIVISION.\n    CALL PX RETURNING O\n    STOP RUN.\nEND PROGRAM M.\n\
+             CLASS-ID. Dog INHERITS FROM Animal.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Dog IS CLASS \"dog\"\n    Animal IS CLASS \"animal\".\nOBJECT.\nEND OBJECT.\nEND CLASS Dog.\n\
+             CLASS-ID. Animal INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Animal IS CLASS \"animal\"\n    Base IS CLASS \"base\".\nOBJECT.\nEND OBJECT.\nEND CLASS Animal.\n",
+            names("Dog"),
+            names("Hound")
+        );
+        let model = analyzed(&source, &["unguaranteed"]);
+        model.programs[1].refused.iter().map(|(_, why)| why.clone()).collect::<Vec<_>>()
+    };
+    // Hound is the name of the class Dog in the program: the file tells which class it is.
+    for (header, item) in [
+        ("Dog", "Hound"), ("Dog", "Animal"), ("Dog", ""), ("Dog ONLY", "Hound"), ("Dog ONLY", "Hound ONLY"), ("FACTORY OF Dog", "FACTORY OF Animal"), ("Barks", "Barks"), ("Barks", ""),
+        // The source of Far is not here: the object is checked when it comes back.
+        ("Far", "Animal"),
+    ] {
+        assert_eq!(refused(header, item), Vec::<String>::new(), "{header} {item}");
+    }
+    let place = "RETURNING O of the CALL of PX does not conform to L after RETURNING in the header of its program prototype (HRLHLHPDF620S007, HRLHLHPDF620S008)";
+    for (header, item) in [("Animal", "Hound"), ("Animal", "Far"), ("", "Hound"), ("Dog", "Hound ONLY"), ("Dog ONLY", "Animal ONLY"), ("Dog", "FACTORY OF Hound"), ("FACTORY OF Dog", "Hound"), ("Barks", "Hound")] {
+        assert_eq!(refused(header, item), [place], "{header} {item}");
+    }
+    for (header, item, why) in [
+        ("Dog", "Barks", "whether DOG implements or inherits from the interface BARKS is not followed"),
+        ("FACTORY OF Far", "FACTORY OF Animal", "this source does not tell whether FAR inherits from ANIMAL"),
+        ("Dog", "ACTIVE-CLASS", "one of the two is described with ACTIVE-CLASS"),
+        ("Nowhere", "Animal", "the CLASS-CONTROL paragraph does not have NOWHERE or ANIMAL"),
+    ] {
+        assert_eq!(refused(header, item), [format!("not supported: RETURNING O of the CALL of PX, as {why} (HRLHLHPDF620S008, HRLHLHPDFC03)")], "{header} {item}");
+    }
+}

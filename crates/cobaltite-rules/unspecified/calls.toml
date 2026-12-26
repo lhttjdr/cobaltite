@@ -91,7 +91,7 @@ searched = "HRLHLHDPF602 (Procedure Division header) of Visual COBOL, by which t
 name = "unspecified.calls.prototype-mismatch-mf"
 class = "unknown"
 scope = "MF"
-what = "a CALL with a literal which does not fit the call prototype of that name: another call convention, BY REFERENCE for BY VALUE, too few or too many arguments, another description, or RETURNING on one side only"
+what = "a CALL with a literal which does not fit the call prototype of that name: another call convention, BY REFERENCE for BY VALUE, too few or too many arguments, another description, RETURNING on one side only, or no call prototype with PROTOTYPE\"REQUIRED\""
 searched = "docs/evidence/README.md#mf-prototypes: \"If there is an explicit mismatch, an error is given\" (HRLHLHCPRO01U905), COBCH1056 to COBCH1061 of level E (HHCLCHCALL12), after which the compiler makes code all the same (emsynt 2.1 of Server Express 4.0 SP2, HRERRHSERR02); no page tells what that code passes"
 values = ["as-written"]
 
@@ -103,7 +103,7 @@ why = "the CALL is executed as it is written, and takes nothing from the prototy
 name = "unspecified.calls.prototype-and-definition-differ-mf"
 class = "unknown"
 scope = "MF"
-what = "a program, or an ENTRY of it, which has a call prototype in the same source that describes it otherwise"
+what = "a program, or an ENTRY of it, which has a call prototype or a program prototype in the same source that describes it otherwise"
 searched = "docs/evidence/README.md#mf-prototypes: the prototype tells how a CALL is checked (HRLHLHPDFX02, HRLHLHDPF602); no page tells whether the definition is checked against it (ISO/IEC FCD 1989:2001 10.5.2 demands the same signature)"
 values = ["unchecked"]
 

@@ -6,7 +6,7 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{Decimal, Number, Repr, Signs};
 use cobaltite_semantics as sem;
-use sem::prototypes::{Binary, Delimited, Derived};
+use sem::prototypes::{Binary, Delimited, Derived, Formal};
 use sem::{Category, Certainty, Usage};
 
 use crate::calls::By;
@@ -71,6 +71,9 @@ impl Lowerer<'_> {
         }
         if let Some(binary) = &derived.binary {
             return self.binary_argument(&node, binary, s);
+        }
+        if let Some(formal) = &derived.converted {
+            return self.converted_argument(&node, formal, s);
         }
         if let Some(size) = derived.size {
             self.needs("run.by-value", &node)?;
@@ -150,6 +153,44 @@ impl Lowerer<'_> {
         };
         self.prototype_copies.push(at);
         Ok(argument)
+    }
+
+    /// An argument BY CONTENT of CALL ... AS which is not described as the parameter: what is passed is described as the
+    /// parameter, and gets the argument by a COMPUTE without ROUNDED if the parameter is numeric, else by a MOVE (HRLHLHDPF602,
+    /// general rules of formats 1 and 3; HRLHLHPDF620S005).
+    fn converted_argument(&mut self, node: &Rc<Tree>, formal: &Formal, s: &Tree) -> Result<Argument> {
+        let kind = self.kind_of_formal(formal).or_else(|why| error(node, format!("not supported: {} as an argument of CALL by the header of the program, whose parameter {why}", text_of(node))))?;
+        let is_number = matches!(kind, Kind::Number(_));
+        let Value::Operand(from) = self.value(node)? else { return unsupported(node) };
+        let place = Place { kind: Rc::new(kind), ..self.temporary(&text_of(node), formal.size as usize) };
+        self.for_the_call(&place);
+        if is_number {
+            let value = match from {
+                Operand::Figurative(Figurative::Zero) => Expression::Number(Decimal::new(0, 0)),
+                Operand::Number(n, _) => Expression::Number(n),
+                Operand::Item(p) if matches!(&*p.kind, Kind::Number(_)) => Expression::Item(p),
+                _ => return unsupported(node),
+            };
+            self.assign(place.clone(), value, s);
+        } else {
+            self.move_to(from, vec![(place.clone(), node.clone())], s)?;
+        }
+        self.prototype_copies.push(position(node));
+        Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true, null: false })
+    }
+
+    /// The kind of a parameter of another program, as `kind_of` has it for an item.
+    fn kind_of_formal(&self, formal: &Formal) -> std::result::Result<Kind, String> {
+        let Some(picture) = &formal.picture else { return Err(format!("has USAGE {:?} and no picture", formal.usage)) };
+        let repr = match formal.usage {
+            Usage::Display => Repr::Zoned(crate::lower::sign_place(formal.sign)),
+            Usage::Packed => Repr::Packed,
+            Usage::Binary | Usage::NativeBinary | Usage::CompX if !formal.blank_when_zero && self.rules.wraps_binaries => {
+                return self.kind_of_parameter(&Binary { usage: formal.usage.clone(), picture: picture.clone(), size: formal.size });
+            }
+            _ => return Err(format!("has USAGE {:?}", formal.usage)),
+        };
+        self.kind_by_picture(picture, repr, formal.blank_when_zero, formal.justified)
     }
 
     /// A binary item BY VALUE for a binary parameter of another size or usage: with PROTOTYPE"RELAXED", the default, "If the value

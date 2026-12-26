@@ -659,3 +659,78 @@ fn call_prototypes_and_uca030_hrlhlhdpf602_hrlhlhcpro01u905() {
     assert!(warnings(&run).len() == 1 && warnings(&run)[0].starts_with("Q.cbl: warning: UCA030 "), "{}", told(&run));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// The settings and commands of docs/using/calls.md as a user copies them: the directive PROTOTYPE (HRCDRHCDIR7K) in cobaltite.toml, by
+/// $SET and on the command line, and the points UCA030 and UCA031 (HRLHLHDPF602) accepted by each of the three ways.
+#[test]
+fn settings_and_commands_of_the_guide_on_calls_hrcdrhcdir7k_hrlhlhdpf602() {
+    let page = std::fs::read_to_string(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/using/calls.md")).unwrap().replace('\r', "");
+    let blocks: Vec<&str> = page.split("```").skip(1).step_by(2).collect();
+    fn of<'a>(blocks: &[&'a str], kind: &str) -> Vec<&'a str> {
+        blocks.iter().filter_map(|b| b.strip_prefix(kind)).collect()
+    }
+    let sources = of(&blocks, "cobol\n");
+    let settings = of(&blocks, "toml\n");
+    let [directive, points, of_files] = settings[..] else { panic!("the settings of the guide: {settings:?}") };
+    let commands: Vec<Vec<String>> = of(&blocks, "\ncobaltite ").iter()
+        .map(|c| c.trim().split('\'').enumerate().flat_map(|(i, part)| if i % 2 == 1 { vec![part.to_string()] } else { part.split_whitespace().map(str::to_string).collect() }).collect()).collect();
+    let [check, run] = &commands[..] else { panic!("the commands of the guide: {commands:?}") };
+    let set = of(&blocks, "\n").into_iter().find(|b| b.contains("$SET")).unwrap();
+
+    let dir = folder("guide-calls", None);
+    let ran = |args: &[String], source: &str| {
+        std::fs::write(dir.join("PROG.cbl"), source).unwrap();
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        let out = cobaltite(&dir, &args);
+        (out.status.code(), String::from_utf8_lossy(&out.stdout).replace('\r', ""), String::from_utf8_lossy(&out.stderr).into_owned())
+    };
+    let words = |text: &str| -> Vec<String> { text.split(' ').map(str::to_string).collect() };
+    let as_run = |command: &[String]| -> Vec<String> { std::iter::once("run".to_string()).chain(command[1..].iter().cloned()).collect() };
+    let project = |text: &str| std::fs::write(dir.join("cobaltite.toml"), text).unwrap();
+
+    // A CALL without a prototype: an error with REQUIRED, none with REQUIRED WARNING.
+    let other = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. MAIN.\n       PROCEDURE DIVISION.\n           CALL \"OTHER\"\n           STOP RUN.\n       END PROGRAM MAIN.\n\
+                 \x20      IDENTIFICATION DIVISION.\n       PROGRAM-ID. OTHER.\n       PROCEDURE DIVISION.\n           DISPLAY \"other\"\n           GOBACK.\n       END PROGRAM OTHER.\n";
+    let (code, _, errors) = ran(check, other);
+    assert_eq!(code, Some(0), "{errors}");
+    let required = |text: &str| text.replacen("REQUIRED WARNING", "REQUIRED", 1);
+    let (code, out, errors) = ran(&as_run(check), other);
+    assert_eq!((code, out.as_str()), (Some(0), "other\n"), "{errors}");
+    let of_required: Vec<String> = as_run(check).iter().map(|a| required(a)).collect();
+    let (code, out, errors) = ran(&of_required, other);
+    assert_eq!((code, out.as_str(), errors.contains("(UCA030 ")), (Some(1), "", true), "{errors}");
+    let (code, out, errors) = ran(&words("run --dialect MF PROG.cbl"), &format!("{}{other}", set.trim_start_matches('\n')));
+    assert_eq!((code, out.as_str()), (Some(0), "other\n"), "{errors}");
+    let (code, _, errors) = ran(&words("run --dialect MF PROG.cbl"), &format!("{}{other}", required(set.trim_start_matches('\n'))));
+    assert_eq!((code, errors.contains("(UCA030 ")), (Some(1), true), "{errors}");
+    project(directive);
+    let (code, out, errors) = ran(&words("run --project . PROG.cbl"), other);
+    assert_eq!((code, out.as_str()), (Some(0), "other\n"), "{errors}");
+    project(&required(directive));
+    let (code, _, errors) = ran(&words("run --project . PROG.cbl"), other);
+    assert_eq!((code, errors.contains("(UCA030 ")), (Some(1), true), "{errors}");
+    std::fs::remove_file(dir.join("cobaltite.toml")).unwrap();
+
+    // UCA030: the first example, with the program which it calls.
+    let getpet = sources[1].replacen(" IS EXTERNAL", "", 1).replace("Dog", "Animal").replace("dog", "animal");
+    let getpet = getpet.replacen("       END PROGRAM", "           SET L TO NULL\n           GOBACK.\n       END PROGRAM", 1);
+    let pets = format!("{}{getpet}", sources[0]);
+    let (code, _, errors) = ran(&words("run --dialect MF PROG.cbl"), &pets);
+    assert_eq!((code, errors.contains("(UCA030 ")), (Some(1), true), "{errors}");
+    let (code, out, errors) = ran(run, &pets);
+    assert_eq!((code, out.as_str(), errors.contains("warning: UCA030 ")), (Some(0), "done\n", true), "{errors}");
+    let mf = "[source]\ndialect = \"mf\"\n\n";
+    project(&format!("{mf}{points}"));
+    let (code, out, errors) = ran(&words("run --project . PROG.cbl"), &pets);
+    assert_eq!((code, out.as_str()), (Some(0), "done\n"), "{errors}");
+
+    // UCA031 for the files of a folder only.
+    project(&format!("{mf}{of_files}"));
+    std::fs::create_dir_all(dir.join("src/old")).unwrap();
+    std::fs::write(dir.join("src/old/PROG.cbl"), sources[2]).unwrap();
+    let (code, out, errors) = ran(&words("run --project . src/old/PROG.cbl"), sources[2]);
+    assert_eq!((code, out.as_str()), (Some(0), "0007\n"), "{errors}");
+    let (code, _, errors) = ran(&words("run --project . PROG.cbl"), sources[2]);
+    assert_eq!((code, errors.contains("(UCA031 ")), (Some(1), true), "{errors}");
+    let _ = std::fs::remove_dir_all(&dir);
+}

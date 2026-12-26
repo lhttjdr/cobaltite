@@ -873,6 +873,16 @@ fn by_mapname(p: &sem::Program, name: &str) -> String {
     }
 }
 
+/// Where a zoned item with this SIGN clause has its sign.
+pub(crate) fn sign_place(sign: Option<sem::Sign>) -> SignPlace {
+    match sign.map(|s| (s.leading, s.separate)) {
+        None | Some((false, false)) => SignPlace::Last,
+        Some((true, true)) => SignPlace::Leading,
+        Some((false, true)) => SignPlace::Trailing,
+        Some((true, false)) => SignPlace::First,
+    }
+}
+
 /// Another outermost program of the source to which MAPNAME gives the same name.
 fn same_by_mapname<'m>(model: &'m sem::Model, id: sem::ProgramId) -> Option<&'m str> {
     let p = &model.programs[id];
@@ -2184,18 +2194,7 @@ impl<'a> Lowerer<'a> {
             self.needs("run.comp-5", &item.node)?;
         }
         let repr = match item.usage {
-            Usage::Display => {
-                let place = match item.sign {
-                    None => SignPlace::Last,
-                    Some(s) => match (s.leading, s.separate) {
-                        (true, true) => SignPlace::Leading,
-                        (false, true) => SignPlace::Trailing,
-                        (true, false) => SignPlace::First,
-                        (false, false) => SignPlace::Last,
-                    },
-                };
-                Repr::Zoned(place)
-            }
+            Usage::Display => Repr::Zoned(sign_place(item.sign)),
             Usage::Packed => Repr::Packed,
             // The table of the signs of COMP-2 in the Reference Manual of ACUCOBOL-GT 8.1.3
             // (5-70) leaves out -Dcv, so it is not known which SIGN"VAX" gives them.

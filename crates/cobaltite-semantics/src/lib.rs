@@ -232,6 +232,8 @@ pub struct Program {
     /// [MF] What its CALL statements take from the call prototype of the name they call, by the address of the
     /// `callStatement` (`Rc::as_ptr`): see [`prototypes`].
     pub prototyped: HashMap<usize, prototypes::Prototyped>,
+    /// [MF] Whether a prototype of its name in the source specifies the call convention 1024 (sjz1742952238557).
+    pub has_first_prototype: bool,
     pub issues: Vec<Issue>,
     /// Places where definitions may be missing: COPY statements which were
     /// not expanded, and source text the grammar did not understand.

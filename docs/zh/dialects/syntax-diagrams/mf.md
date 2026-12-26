@@ -979,7 +979,7 @@ The images which only Visual COBOL and Enterprise Developer 2.1 to 10.0 have (no
 | ADD 文（ADD 语句） `lrpdf808` | HRLHLHPDF802 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF808IMG.ebnf) 2.1-12.0 | ✔ |
 | ALTER 文（ALTER 语句） `lrpdf809` | HRLHLHPDF803 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF809IMG.ebnf) 2.1-12.0 | ✔ |
 | CALL 文（CALL 语句） `lrpdf810` | HRLHLHPDF804 | [@3.0](../../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-53ED6D97-6A04-4518-98A4-86DE85FCDC2E@3.0.ebnf) 2.1-3.0 | ✔ (known: 45) |
-| CALL 文（CALL 语句） `lrpdf829` | HRLHLHPDF804 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/lrpdf829.ebnf) 2.1-3.0 | ✔ (known: 26) |
+| CALL 文（CALL 语句） `lrpdf829` | HRLHLHPDF804 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/lrpdf829.ebnf) 2.1-3.0 | ✔ (known: 18) |
 | CANCEL 文（CANCEL 语句） `lrpdf811` | HRLHLHPDF805 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF811IMG.ebnf) 2.1-12.0 | ✔ |
 | CHAIN 文（CHAIN 语句） `lrpdf812` | HRLHLHPDF806 | [@3.0](../../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-0A73140E-019E-4E5E-9D7E-3D9B2A90AF34@3.0.ebnf) 2.1-3.0 | ✔ |
 | CLOSE 文（CLOSE 语句） `lrpdf813` | HRLHLHPDF807 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF813IMG.ebnf) 2.1-12.0 | ✔ (known: 10) |

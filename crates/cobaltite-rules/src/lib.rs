@@ -631,6 +631,12 @@ impl Rules {
         self.mf_level().is_some_and(|l| l <= 12)
     }
 
+    /// [MF] Whether CALL has AS and takes a program prototype: from Net Express 4.0 and Server Express 4.0 on, level 12; the books
+    /// before do not have this format of CALL (HRLHLHPDF804).
+    pub fn mf_has_call_as(&self) -> bool {
+        !self.mf_level().is_some_and(|l| l < 12)
+    }
+
     /// [MF] Whether the pages of the version disagree on KEYBOARD and DISPLAY before the name of a file in ASSIGN: Object COBOL
     /// 4.1 and Server Express 2.0 to 5.1 have a chapter on devices (prdevc) by which such a file is line sequential, and a
     /// language reference (lrpdf2, lhpdf209) by which the word is ignored. The other versions have only the latter: COBOL for

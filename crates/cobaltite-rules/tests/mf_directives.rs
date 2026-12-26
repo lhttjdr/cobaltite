@@ -205,7 +205,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR7H", "ZEROSEQ", Accepted, &[], &["ZEROSEQ", "NOZEROSEQ"]),
     ("HRCDRHCDIR7I", "SYSPUNCH", Accepted, &[], &[r#"SYSPUNCH"132""#, r#"SYSPUNCH"133""#]),
     ("HRCDRHCDIR7J", "ADV", Accepted, &[], &["ADV", "NOADV"]),
-    ("HRCDRHCDIR7K", "PROTOTYPE", Partly, &[r#"PROTOTYPE"STRICT""#, r#"PROTOTYPE"NORMAL""#, r#"PROTOTYPE"REQUIRED""#], &[r#"PROTOTYPE"RELAXED OPTIONAL ERROR""#, r#"PROTOTYPE"RELAXED""#, r#"PROTOTYPE"OPTIONAL""#]),
+    ("HRCDRHCDIR7K", "PROTOTYPE", Accepted, &[], &[r#"PROTOTYPE"RELAXED OPTIONAL ERROR""#, r#"PROTOTYPE"RELAXED""#, r#"PROTOTYPE"OPTIONAL""#, r#"PROTOTYPE"STRICT""#, r#"PROTOTYPE"NORMAL""#, r#"PROTOTYPE"REQUIRED""#, r#"PROTOTYPE"INFO""#, r#"PROTOTYPE"WARNING""#, r#"PROTOTYPE"SEVERE""#]),
     ("HRCDRHCDIR7Z", "DB2", Whole, &["DB2"], &["NODB2"]),
     ("HRCDRHCDIR82", "SHARE-OUTDD", Accepted, &[], &["SHARE-OUTDD", "NOSHARE-OUTDD"]),
     ("HRCDRHCDIR83", "MFSYNC", Accepted, &[], &["MFSYNC", "NOMFSYNC"]),
@@ -312,7 +312,7 @@ fn apply(form: &str) -> Vec<String> {
 fn each_directive_of_the_list() {
     assert_eq!(DIRECTIVES.len(), 277);
     let count = |v: Verdict| DIRECTIVES.iter().filter(|d| d.2 == v).count();
-    assert_eq!([count(Whole), count(Partly), count(Accepted)], [63, 36, 178]);
+    assert_eq!([count(Whole), count(Partly), count(Accepted)], [63, 35, 179]);
     for &(page, name, verdict, refused, accepted) in DIRECTIVES {
         assert!(page.starts_with("HRCDRHCDIR") || page.starts_with("GUID-"), "{name}: {page}");
         assert_eq!(verdict == Accepted, refused.is_empty(), "{name} ({page})");

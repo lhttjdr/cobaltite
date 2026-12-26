@@ -52,6 +52,35 @@ pub struct SqlLogin {
     pub login: Option<String>,
 }
 
+/// PROTOTYPE of Micro Focus (HRCDRHCDIR7K): how a CALL is compared with its call prototype.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PrototypeCheck {
+    pub level: PrototypeLevel,
+    /// REQUIRED: a CALL needs a prototype.
+    pub is_required: bool,
+    /// Of the messages on what does not fit.
+    pub severity: PrototypeSeverity,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PrototypeLevel {
+    /// Binary items BY VALUE and after RETURNING can have another size than in the prototype.
+    #[default]
+    Relaxed,
+    Normal,
+    /// The attributes of the parameters are not taken from the prototype either.
+    Strict,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PrototypeSeverity {
+    Info,
+    Warning,
+    #[default]
+    Error,
+    Severe,
+}
+
 /// What a program is compiled with.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Settings {
@@ -397,6 +426,8 @@ pub struct Settings {
     /// convention which the header of the program names. Other conventions are refused, see
     /// [`call_convention_of_micro_focus`].
     pub default_returning_first: Option<bool>,
+    /// PROTOTYPE of Micro Focus.
+    pub prototype: PrototypeCheck,
     /// PRESERVECASE of Micro Focus, its default from 2.3 Update 1 on: the names of XML GENERATE keep the case of the
     /// data names. With NOPRESERVECASE, the default up to 2.3 unless DIALECT"ENTCOBOL" is set, they are upper case, "as
     /// COBOL normally does" (HRCDRHCDIRC9; see `nopreservecase_by_default`).
@@ -763,6 +794,36 @@ fn checkrefmod_refused(rules: &Rules) -> Effect {
     }
 }
 
+/// PROTOTYPE of Micro Focus (HRCDRHCDIR7K).
+fn prototype_check(value: &str, rules: &Rules) -> Effect {
+    let words: Vec<String> = value.split_whitespace().map(str::to_ascii_uppercase).collect();
+    let (mut level, mut is_required, mut severity) = (None, None, None);
+    for word in &words {
+        let is_first = match word.as_str() {
+            "RELAXED" => level.replace(PrototypeLevel::Relaxed).is_none(),
+            "NORMAL" => level.replace(PrototypeLevel::Normal).is_none(),
+            "STRICT" => level.replace(PrototypeLevel::Strict).is_none(),
+            "OPTIONAL" => is_required.replace(false).is_none(),
+            "REQUIRED" => is_required.replace(true).is_none(),
+            "INFO" => severity.replace(PrototypeSeverity::Info).is_none(),
+            "WARNING" => severity.replace(PrototypeSeverity::Warning).is_none(),
+            "ERROR" => severity.replace(PrototypeSeverity::Error).is_none(),
+            "SEVERE" => severity.replace(PrototypeSeverity::Severe).is_none(),
+            _ => false,
+        };
+        if !is_first {
+            return Refused("which takes one of RELAXED, NORMAL and STRICT, one of OPTIONAL and REQUIRED, and one of INFO, WARNING, ERROR and SEVERE (HRCDRHCDIR7K)");
+        }
+    }
+    if words.is_empty() {
+        return Refused("without a value, which its page does not have (HRCDRHCDIR7K)");
+    }
+    if (is_required.is_some() || severity.is_some()) && level_of_micro_focus(rules).is_some_and(|l| l < 21) {
+        return Refused("as REQUIRED, OPTIONAL and the severity came with Visual COBOL and Enterprise Developer 6.0 (level 21): the pages of 2.1 to 5.0 have the level alone (HRCDRHCDIR7K)");
+    }
+    Effect::Prototype(PrototypeCheck { level: level.unwrap_or_default(), is_required: is_required.unwrap_or_default(), severity: severity.unwrap_or_default() })
+}
+
 const CHECKREFMOD_UNTOLD: &str = "as the page of CHECKREFMOD of 2.3 (GUID-874F9C72 of Enterprise Developer 2.3) turns on the check of the bounds of reference modification but does not tell what a failed check does";
 
 /// [MF] Why a value or a form of a directive of Micro Focus which its product does not have is refused, where the
@@ -1061,6 +1122,8 @@ enum Effect {
     ParameterCountCheck(bool),
     /// DEFAULTCALLS, see [`Settings::default_returning_first`].
     DefaultCalls(Option<bool>),
+    /// PROTOTYPE (HRCDRHCDIR7K).
+    Prototype(PrototypeCheck),
     /// STICKY-LINKAGE"2" (HRCDRHCDIR6S).
     KeepAllLinks,
     /// SWITCH-TYPE"2" (`true`) or "1" (HRCDRHCDIR6V).
@@ -1321,6 +1384,7 @@ impl Settings {
             command_line_linkage: false,
             checks_parameter_count: true,
             default_returning_first: Some(false),
+            prototype: PrototypeCheck::default(),
             preserves_case,
             cics_linkage: true,
             cics_default_length: true,
@@ -1776,6 +1840,7 @@ impl Settings {
             Effect::CommandLineLinkage(gets) => self.command_line_linkage = gets,
             Effect::ParameterCountCheck(checks) => self.checks_parameter_count = checks,
             Effect::DefaultCalls(first) => self.default_returning_first = first,
+            Effect::Prototype(check) => self.prototype = check,
             Effect::PreserveCase(keeps) => self.preserves_case = keeps,
             Effect::CicsTranslator { linkage, length } => {
                 self.cics_linkage = linkage.unwrap_or(self.cics_linkage);
@@ -3515,7 +3580,7 @@ const GNUCOBOL_ASSIGN_EXTERNAL: [(&str, &str); 3] = [ASSIGN_EXTERNAL[0], ASSIGN_
 
 /// Those of Micro Focus which can be anywhere in a source. The others only count before the first
 /// program: "$SET" in the description of each.
-const ANYWHERE: &[&str] = &["KEYCHECK", "NOKEYCHECK", "IDXFORMAT", "SWITCHTYPE", "APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "FPROUNDING", "NOFPROUNDING", "MFCOMMENT", "NOMFCOMMENT", "ACUCOMMENT", "NOACUCOMMENT", "SAA", "NOSAA", "LOCALSOURCEFORMAT", "NOLOCALSOURCEFORMAT", "EOF1A", "NOEOF1A", "NULLESCAPE", "NONULLESCAPE", "ALPHALITCONT", "BINLIT", "LITVALSIZE", "PRESERVECASE", "NOPRESERVECASE", "SPZERO", "NOSPZERO"];
+const ANYWHERE: &[&str] = &["KEYCHECK", "NOKEYCHECK", "IDXFORMAT", "SWITCHTYPE", "APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "FPROUNDING", "NOFPROUNDING", "MFCOMMENT", "NOMFCOMMENT", "ACUCOMMENT", "NOACUCOMMENT", "SAA", "NOSAA", "LOCALSOURCEFORMAT", "NOLOCALSOURCEFORMAT", "EOF1A", "NOEOF1A", "NULLESCAPE", "NONULLESCAPE", "ALPHALITCONT", "BINLIT", "LITVALSIZE", "PRESERVECASE", "NOPRESERVECASE", "SPZERO", "NOSPZERO", "PROTOTYPE"];
 
 /// [MF] The pages in `INITIAL` with "$SET: 初期" in place of "最初の行": AUTOLOCK, BELL, CALL-RECOVERY, CHECKDIV, DATAMAP,
 /// DIALECT, IBMCOMP, RECMODE, REENTRANT and DB2.
@@ -5159,16 +5224,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
             }
             rules(&all)
         }
-        // HRCDRHCDIR7K: how calls are checked against call prototypes; RELAXED and OPTIONAL, the defaults, check
-        // nothing that the compiler here would refuse, whatever the severity of what they find.
-        ("PROTOTYPE", Some(value)) => {
-            let words: Vec<String> = value.split_whitespace().map(str::to_ascii_uppercase).collect();
-            let is_relaxed = |w: &String| matches!(w.as_str(), "RELAXED" | "OPTIONAL" | "ERROR" | "INFO" | "SEVERE" | "WARNING");
-            match words.iter().all(is_relaxed) && !words.is_empty() {
-                true => Effect::None,
-                false => Refused("as calls are not checked against call prototypes here, and none is required"),
-            }
-        }
+        // HRCDRHCDIR7K: a level, REQUIRED or OPTIONAL, and a severity, of each at most one; what is left out has its default.
+        ("PROTOTYPE", Some(value)) => prototype_check(value, given),
         // GUID-D7ABC936: how PIC U items are displayed; such items are not supported, so that neither changes anything.
         ("DISPLAYPICU", Some(f)) if f.eq_ignore_ascii_case("ANSI") || f.eq_ignore_ascii_case("UTF8") => Effect::None,
         ("NOBYTEMODEMOVE", _) if is_plain => Effect::ByteModeMove(false),
@@ -5828,10 +5885,53 @@ mod tests {
             assert!(!all.is_empty(), "{dialect}");
         }
         assert_eq!(pp("DIALECT\"MF\""), Some(4));
-        for wrong in ["EBC-COL-SEQ\"2\"", "SORTTYPE\"SYNCSORT\"", "METHODDEFAULT\"value\"", "CHECKREFMOD", "MAINFRAME-FLOATING-POINT", "FCDCAT", "PROTOTYPE\"STRICT\""] {
+        for wrong in ["EBC-COL-SEQ\"2\"", "SORTTYPE\"SYNCSORT\"", "METHODDEFAULT\"value\"", "CHECKREFMOD", "MAINFRAME-FLOATING-POINT", "FCDCAT", "PROTOTYPE\"LAX\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
+    }
+
+    /// PROTOTYPE (HRCDRHCDIR7K): a level, REQUIRED or OPTIONAL, and a severity; the default is "RELAXED OPTIONAL ERROR", and
+    /// "$SET: 任意". The pages of 2.1 to 5.0 have the level alone; the others came with 6.0 (level 21).
+    #[test]
+    fn micro_focus_prototype_hrcdrhcdir7k() {
+        use PrototypeLevel::*;
+        use PrototypeSeverity::*;
+        let check = |text: &str| set(Dialect::MicroFocus, text).prototype;
+        let of = |level, is_required, severity| PrototypeCheck { level, is_required, severity };
+        assert_eq!(Settings::new(Rules::of(Dialect::MicroFocus)).prototype, of(Relaxed, false, Error));
+        for (value, expected) in [
+            ("RELAXED OPTIONAL ERROR", of(Relaxed, false, Error)),
+            ("NORMAL", of(Normal, false, Error)),
+            ("STRICT", of(Strict, false, Error)),
+            ("REQUIRED", of(Relaxed, true, Error)),
+            ("required severe", of(Relaxed, true, Severe)),
+            ("INFO STRICT REQUIRED", of(Strict, true, Info)),
+            ("NORMAL WARNING", of(Normal, false, Warning)),
+        ] {
+            assert_eq!(check(&format!("PROTOTYPE\"{value}\"")), expected, "{value}");
+        }
+        assert_eq!(check("PROTOTYPE(REQUIRED)"), of(Relaxed, true, Error));
+        let spaced = refusals(Dialect::MicroFocus, Line::Set("PROTOTYPE(REQUIRED SEVERE)".into()), Place::BeforeAll);
+        assert_eq!(spaced, ["not supported: the option PROTOTYPE(REQUIRED SEVERE), as a parameter in parentheses cannot have spaces (HHBUCHCOMP08 of Visual COBOL 11.0)"]);
+        // Each directive tells all of it.
+        assert_eq!(check("PROTOTYPE\"STRICT\" PROTOTYPE\"REQUIRED\""), of(Relaxed, true, Error));
+        let mf = |text: &str, place: Place| refusals(Dialect::MicroFocus, Line::Set(text.into()), place);
+        assert_eq!(mf("PROTOTYPE\"STRICT\"", Place::BetweenPrograms), [""; 0]);
+        for value in ["LAX", "RELAXED STRICT", "NORMAL NORMAL", "OPTIONAL REQUIRED", "ERROR SEVERE"] {
+            let expected = format!("not supported: the option PROTOTYPE\"{value}\", which takes one of RELAXED, NORMAL and STRICT, one of OPTIONAL and REQUIRED, and one of INFO, WARNING, ERROR and SEVERE (HRCDRHCDIR7K)");
+            assert_eq!(mf(&format!("PROTOTYPE\"{value}\""), Place::BeforeAll), [expected]);
+        }
+        assert_eq!(mf("PROTOTYPE\"\"", Place::BeforeAll), ["not supported: the option PROTOTYPE\"\", without a value, which its page does not have (HRCDRHCDIR7K)"]);
+        let at = |syntax: &str, value: &str| Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax)).apply(&Line::Set(format!("PROTOTYPE\"{value}\"")), Place::BeforeAll);
+        for syntax in ["MF:2.1", "MF:5.0"] {
+            assert_eq!(at(syntax, "STRICT"), [""; 0], "{syntax}");
+            for value in ["REQUIRED", "RELAXED OPTIONAL", "RELAXED ERROR"] {
+                let refused = at(syntax, value);
+                assert!(refused.len() == 1 && refused[0].contains("came with Visual COBOL and Enterprise Developer 6.0 (level 21)"), "{syntax} {value}: {refused:?}");
+            }
+        }
+        assert_eq!(at("MF:6.0", "STRICT REQUIRED SEVERE"), [""; 0]);
     }
 
     /// TRUNCINC is "$SET: Initial" (BRiMJM_KwBhc0QKOTiep9A of Visual COBOL 12.0; "$SET: 最初の行" in

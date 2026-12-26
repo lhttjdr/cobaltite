@@ -9924,6 +9924,22 @@ fn whenever_do_call_has_the_convention_of_defaultcalls_hrcdrhcdir2m_hhmxchmixl19
     assert!(out.is_empty() && why.contains("its PROCEDURE DIVISION has RETURNING, but the CALL has none") && why.contains("(UCA018 unspecified.calls."), "{out}{why}");
 }
 
+/// WHENEVER ... DO CALL (Pro*COBOL Programmer's Guide 10.2, 8-13) with fewer arguments than the program has parameters is executed as a
+/// written CALL is (HRLHLHPDF620S001): the run ends only where the program uses the parameter without an argument.
+#[test]
+fn whenever_do_call_with_fewer_arguments_hrlhlhpdf620s001() {
+    let nested = "IDENTIFICATION DIVISION. PROGRAM-ID. SHOW. DATA DIVISION. LINKAGE SECTION. 01 L PIC X(5). 01 M PIC X(5).
+        PROCEDURE DIVISION USING L M. IF L = 'x' DISPLAY 'ONE ' L ELSE DISPLAY 'TWO ' M END-IF. END PROGRAM SHOW. END PROGRAM P.";
+    let text = format!(
+        "SQL{{WHENEVER SQLERROR DO CALL \"SHOW\" USING NAME}}. MOVE 'x' TO NAME. SQL{{DELETE FROM T1}}. DISPLAY 'AFTER'.
+        MOVE 'y' TO NAME. SQL{{DELETE FROM T1}}. DISPLAY 'NOT HERE'. STOP RUN. {nested}"
+    );
+    let (out, result, _) = outcome_for(&answer("DELETE FROM T1", "sqlcode = -1\nrepeat = true"), &source(&text), true);
+    let why = result.unwrap_err();
+    assert_eq!(out, "ONE x    \nAFTER\n");
+    assert!(why.contains("M is used, but the program was called without it"), "{why}");
+}
+
 /// WHENEVER ... DO CALL passes the name with the bytes of the source, as CALL does with a literal
 /// (Pro*COBOL Programmer's Guide 10.2, 8-13, E-68): ｱ is X'B1' in Shift_JIS, not EF BD B1 of UTF-8;
 /// ≒, which X'81E0' and X'8790' both are, is refused.
