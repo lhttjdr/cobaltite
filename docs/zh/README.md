@@ -15,6 +15,7 @@
 
 - [命令行](../../README.zh.md#命令行)：`cobaltite` 的命令及常用选项。
 - [桌面应用程序与项目](using/gui-features.md)：桌面应用程序中的项目（`cobaltite.toml`），与 Java 版本比较。
+- [copybooks](using/copybooks.md)：找不到 Micro Focus 项目的副本时要设置什么：大小写、文件夹、扩展名。
 - [input](using/input/README.md)：`cobaltite run` 的程序输入，以及 `EXEC SQL`：Pro*COBOL、Oracle 数据库、PL/SQL 解释器、OpenESQL、查找动态 SQL、Micro Focus 的指令。
 - [calls](using/calls.md)：Micro Focus 的 `CALL` 因原型被拒绝时，应该修改或设置什么。
 - [formatter](using/formatter.md)：只改变版式的 `cobaltite format`。

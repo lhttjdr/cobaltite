@@ -938,6 +938,8 @@ directives = ['DIALECT"OSVS"', 'USE"proj"']
 cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
 ```
 
+For copybooks which are not found, and where to write `FOLDCOPYNAME` and `COPYEXT`, see [copybooks](../copybooks.md).
+
 `DIRECTIVES"file"`, `DIR"file"` and `USE"file"` read a file of directives where they are. A
 file is looked for in the folder of the project (on the command line: the current folder)
 and then in the folder of the environment variable `COBDIR`; a name without an extension is

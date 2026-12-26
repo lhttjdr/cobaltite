@@ -531,6 +531,12 @@ impl CopyInclude {
             }
             _ => String::new(),
         };
+        // Which extensions were tried where COPYEXT is set (HRCDRHCDIR27), as DIALECT sets it without a word of the user: "MF" to
+        // "cbl,CPY," (HRCDRHCDIRB7). A name with an extension is looked for with none of them.
+        let tried = match self.dialect.filter(|d| d.name == "MF").and_then(|d| d.word_directives.copy_extensions) {
+            Some(list) if Path::new(&lookup_name).extension().is_none() => format!("; tried with the extensions of COPYEXT\"{list}\", which DIALECT can set too"),
+            _ => String::new(),
+        };
         // Formats 2 to 4 of Micro Focus have no dialect icon (HRLHLHCOMP02 of Visual COBOL 7.0, in
         // English, and 11.0), so they are there where their words are reserved: from MF"13" of the
         // products whose table has them (HRLHLHARES01U005), not with NOMF.
@@ -590,7 +596,7 @@ impl CopyInclude {
         let Some(copybook) = found else {
             let hint = beside().unwrap_or_default();
             let library = library_name.as_deref().map(|l| format!(" in {l}")).unwrap_or_default();
-            self.problems.push(format!("Missing copybook {text_name}{library}{folded}{hint}"));
+            self.problems.push(format!("Missing copybook {text_name}{library}{folded}{tried}{hint}"));
             return false;
         };
         // A built-in one stands in for that of the project, which the dialect does not look for there.

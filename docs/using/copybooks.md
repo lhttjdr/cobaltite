@@ -1,0 +1,220 @@
+# When a copybook is not found (Micro Focus)
+
+What to set so that Cobaltite finds the copybooks of an existing Micro Focus project: the letters of the names, the folders and the extensions.
+
+Related: [where copybooks are looked for, by dialect, with the evidence](../dialects/compatibility/sources.md#where-copybooks-are-looked-for) · [directives of Micro Focus](input/README.md#directives-of-micro-focus) · [rule files and `platform`](../execution/semantic-rules.md) · [all docs](../README.md)
+
+**The most frequent case: the programs say `COPY custrec.` and the files are named in lower case, `custrec.cpy`. Set `FOLDCOPYNAME"LOWER"` for the whole project** ([how](#set-foldcopyname)). Without it, Micro Focus looks for `CUSTREC`.
+
+## From the message to the setting
+
+| The message has | Why | What to do |
+| --- | --- | --- |
+| `Missing copybook custrec; looked for as CUSTREC, as names without quotation marks are converted to upper case with NOFOLDCOPYNAME, the default … For files in lower case set FOLDCOPYNAME"LOWER"; …` | The file is in lower or mixed case, and on UNIX `CUSTREC` is another name | [Set `FOLDCOPYNAME"LOWER"`](#set-foldcopyname), or [write the name in quotation marks](#which-remedy) |
+| `COPY custrec: the platform is not known …, and Micro Focus takes … on Windows … and none on UNIX …` | Nothing tells Cobaltite for which system the programs are, and it matters here | [Set the platform](#set-the-platform). For UNIX, also `FOLDCOPYNAME"LOWER"` if the file is in lower case |
+| `Missing copybook "CustRec"` (with quotation marks) or `Missing copybook CUSTREC` alone | No file of this name in the folders looked in, with one of the extensions tried | Compare the letters with those of the file. For files in lower case, also with `COPY CUSTREC.` in upper case, [set `FOLDCOPYNAME"LOWER"`](#set-foldcopyname). Then [the folders](#folders) and [the extensions](#extensions) |
+| `Missing copybook …; tried with the extensions of COPYEXT"cbl,CPY,", which DIALECT can set too` | `DIALECT"MF"` sets this `COPYEXT`, which has no `cpy` in lower case | [Write `COPYEXT` after `DIALECT`](#set-foldcopyname) |
+| `only … is there, which is not taken: a name with a folder is looked for only in that folder …` | `COPY "sub/custrec.cpy"` is not looked for in the copybook paths or COBCPY | [A name with a folder](#a-name-with-a-folder) |
+| `not supported: the option FOLDCOPYNAME, as it needs a value, …` | `FOLDCOPYNAME` without `"LOWER"` or `"UPPER"`, or with another value | [Write the value](#set-foldcopyname) |
+| `… and … are both candidates …` or `it is … by one reading and … by the other …` | Two files fit, and the manuals do not tell which one Micro Focus takes | Write the extension in the program, shorten `COPYEXT`, or remove one of the files |
+| `something is missing here: COPY …` from `run`, and no message about the copybook | Copybooks are not read at all | Give `--preprocess`; in a project remove `expand = false` |
+
+To list all copybooks of a project which are not found, run `cobaltite export --project . -o out` and open `out/missing-copybooks.csv`.
+
+## Which letters are looked for
+
+**Micro Focus converts a name without quotation marks to upper case, and takes a name in quotation marks as it is written.** The same holds for the library of `COPY … OF lib`.
+
+| In the program | Looked for, by default | With `FOLDCOPYNAME"LOWER"` | With `FOLDCOPYNAME"UPPER"` |
+| --- | --- | --- | --- |
+| `COPY custrec.` or `COPY CUSTREC.` | `CUSTREC` | `custrec` | `CUSTREC` |
+| `COPY "CustRec".` | `CustRec` | `custrec` | `CUSTREC` |
+| `COPY custrec OF lib.` | `CUSTREC` in the folder `LIB` | `custrec` in `lib` | `CUSTREC` in `LIB` |
+
+Whether `CUSTREC` finds the file `custrec.cpy` depends on the platform of the programs, not on the computer Cobaltite runs on:
+
+| Platform | `COPY custrec.` with the file `custrec.cpy` |
+| --- | --- |
+| `unix` | not found |
+| not set | an error, **on Windows too**: Windows would find it, UNIX would not |
+| `windows` | found; letters do not matter, and nothing has to be set |
+
+A file with its name in upper case and its extension in lower case, `CUSTREC.cpy`, is found on every platform. `CUSTREC.CPY` needs `COPYEXT"CPY,CBL"` on UNIX and without a platform ([extensions](#extensions)).
+
+## Which remedy
+
+| Your files | Set |
+| --- | --- |
+| all in lower case | `FOLDCOPYNAME"LOWER"` for the project |
+| all in upper case | for names without quotation marks nothing if the extension is in lower case (`CUSTREC.cpy`), and `COPYEXT"CPY,CBL"` for `CUSTREC.CPY` on UNIX and without a platform ([extensions](#extensions)); `FOLDCOPYNAME"UPPER"` if programs write them in quotation marks in lower case |
+| in mixed case (`CustRec.cpy`), or some in upper and some in lower case | no `FOLDCOPYNAME`; write these names in quotation marks, exactly as the files: `COPY "CustRec".` |
+| the programs are for Windows | [`platform = "windows"`](#set-the-platform) |
+
+- `FOLDCOPYNAME` converts names in quotation marks too, with their folder and extension. With `"LOWER"`, `COPY "CustRec.cpy"` looks for `custrec.cpy` and does not find `CustRec.cpy`.
+- Look first whether your build has it already. Cobaltite reads `cobol.dir` by itself. It does not read makefiles, scripts or the project files of the IDE: copy the directives from there.
+- `EXEC SQL INCLUDE` does not follow `FOLDCOPYNAME`. For Pro\*COBOL its folders are those of [INCLUDE](input/procobol-options.md#procobol-include-option).
+
+## Set FOLDCOPYNAME
+
+It needs its value: `"LOWER"` or `"UPPER"`. `FOLDCOPYNAME` alone is refused. Give it in one of these places.
+
+**Project file** `cobaltite.toml`, for a whole project (the best place):
+
+```toml
+[source]
+dialect = "mf"
+rules = ["unix.toml"]
+directives = ['FOLDCOPYNAME"LOWER"']
+
+[copybooks]
+paths = ["copy"]
+```
+
+```
+cobaltite check --project . src/PROG.cbl
+```
+
+**Command line**, without a project. The form with parentheses means the same and keeps its quotes in every shell:
+
+```
+cobaltite check --dialect MF --rules unix.toml --preprocess -I copy --directives "FOLDCOPYNAME(LOWER)" src/PROG.cbl
+```
+
+**Directives file** `cobol.dir`, in the folder of the project, or without a project in the current folder:
+
+```
+FOLDCOPYNAME"LOWER"
+```
+
+**One program**, before its first line, with the `$` in column 7 (column 1 in free format):
+
+```cobol
+      $SET FOLDCOPYNAME"LOWER"
+```
+
+- What comes later wins: `cobol.dir`, then `cobaltite.toml` or the command line, then `$SET`.
+- `DIALECT"…"` sets `FOLDCOPYNAME` and `COPYEXT` too: `DIALECT"MF"` to no conversion, those of the mainframe, such as `DIALECT"OSVS"`, to `"UPPER"`. Write yours after it. `DIALECT"MF"` sets `COPYEXT"cbl,CPY,"`, so on UNIX the files `.cpy` in lower case need `COPYEXT` as well as `FOLDCOPYNAME` (not before Server Express 4.0, where `DIALECT"MF"` does not set `COPYEXT`):
+
+```toml
+directives = ['DIALECT"MF"', 'FOLDCOPYNAME"LOWER"', 'COPYEXT"cpy,cbl"']
+```
+
+- For some folders of a project, use an `[[override]]`. Its `directives` take the place of those of `[source]`, so repeat what these programs still need:
+
+```toml
+[[override]]
+files = "src/old/**"
+directives = ['FOLDCOPYNAME"UPPER"']
+```
+
+## Set the platform
+
+The platform is in a rule file of your own, next to `cobaltite.toml`. Save this as `unix.toml`:
+
+```toml
+format = 1
+name = "unix-mf"
+extends = ["MF"]
+platform = "unix"
+```
+
+Name it with `rules = ["unix.toml"]` under `[source]`, or with `--rules unix.toml`. For programs for Windows write `platform = "windows"`.
+
+Set the system for which the programs are compiled, not the one which makes the message go away: it also decides other things, such as the ends of lines in files ([all of them](../execution/semantic-rules.md)).
+
+## Folders
+
+A copybook whose name has no folder is looked for in this order. The first file found is taken.
+
+| Version | 1st | 2nd | 3rd |
+| --- | --- | --- | --- |
+| 4.0 and later, and `MF` without a version | the folder of the main program | the copybook paths, in their order | the folders of COBCPY, in their order |
+| 2.1 to 3.0 | the copybook paths | the folder of the main program | COBCPY |
+| before 2.1 | the folder of the main program | the copybook paths and COBCPY; where these two have different files, the `COPY` is refused | |
+
+**Cobaltite does not read COBCPY from the environment. Give it.**
+
+| | Project (`[copybooks]`) | Command line |
+| --- | --- | --- |
+| Copybook paths | `paths = ["copy", "../shared/copy"]` | `-I copy -I ../shared/copy` |
+| COBCPY | `cobcpy = ["copy", "../shared/copy"]` | `--cobcpy "$COBCPY"` |
+
+- Relative folders are of the folder of the project, on the command line of the current folder.
+- Folders below these are not searched. Give each folder which has copybooks.
+- A folder in `paths` which does not exist is passed over without a message, so look for typing errors there. `-I` with such a folder is an error.
+- A copybook which another copybook copies is looked for in the same folders, not next to the copybook.
+- With `COPY custrec OF lib`, `lib` is a folder below the folder of the program and below each copybook path. It is not one below the folders of COBCPY.
+- The directives `COPYPATH` and `COPYSEARCH` change the folders: [details](../dialects/compatibility/sources.md#cobcpy-and-copypath).
+
+### A name with a folder
+
+**`COPY "sub/custrec.cpy"` is looked for only in that folder**, seen from the current folder of the compiler (in a project the folder of the project) and from the folder of the main program. The copybook paths and COBCPY do not count. This holds from Object COBOL 4.1 (`MF:10`) on and for `MF` without a version. Before it (`MF:3.2`, `MF:1` to `MF:9`) they are looked in after that folder ([details](../dialects/compatibility/sources.md#cobcpy-and-copypath)).
+
+- If the build compiles in a folder from which `sub` is found, put `cobaltite.toml` in that folder; without a project, run Cobaltite from there. The programs stay as they are.
+- Else change the `COPY`, as in the example below.
+- `\` parts folders only with `platform = "windows"`; `/` always does.
+
+**Example: the folder is only under a copybook path.** `paths = ["copy"]` (or `-I copy`) does not find `SUB/BOOK` here, and the message names `copy/SUB/BOOK.cpy`:
+
+```
+project/cobaltite.toml
+project/src/PROG.cbl         COPY "SUB/BOOK".
+project/copy/SUB/BOOK.cpy
+```
+
+Make the folder the library of the `COPY`. A library is looked for below each copybook path, so `paths = ["copy"]` stays as it is:
+
+```cobol
+           COPY BOOK OF "SUB".
+```
+
+Or, if the programs must not change, run Cobaltite without a project from the folder which has `SUB`:
+
+```
+cd project/copy
+cobaltite check --dialect MF --rules ../unix.toml --preprocess ../src/PROG.cbl
+```
+
+- The library is not looked for below the folders of COBCPY. If `copy` is in `cobcpy`, move it to `paths`.
+- With `FOLDCOPYNAME"LOWER"` the folder is converted too: both forms then look for `sub/book`.
+
+## Extensions
+
+A name with an extension, `COPY "custrec.cpy"`, is only that file. For a name without one, the extensions of the directive `COPYEXT` are tried in turn.
+
+| Platform | Without `COPYEXT` |
+| --- | --- |
+| `unix` | none, `.cbl`, `.cpy` |
+| `windows` | `.cbl`, `.cpy`; letters do not matter |
+| not set | both; they have to find the same file |
+
+**On UNIX, set `COPYEXT` for files such as `custrec.CPY` or `custrec.inc`:** the letters of the extension count too, and `FOLDCOPYNAME` does not change the extensions of `COPYEXT`.
+
+```toml
+directives = ['FOLDCOPYNAME"LOWER"', 'COPYEXT"cpy,CPY,inc"']
+```
+
+- Only the extensions of the list are tried. An empty one, as in `COPYEXT",cbl,cpy"`, is the name without an extension.
+- `extensions` of `[copybooks]` in `cobaltite.toml` does not count for `COPY` of Micro Focus.
+
+## A complete project
+
+Programs for UNIX in `src`, copybooks in lower case in `copy` and `../shared/copy`, some with the extension `.inc`; `unix.toml` as [above](#set-the-platform):
+
+```toml
+[project]
+sources = ["src"]
+
+[source]
+format = "fixed"
+dialect = "mf"
+rules = ["unix.toml"]
+directives = ['FOLDCOPYNAME"LOWER"', 'COPYEXT"cpy,cbl,inc"']
+
+[copybooks]
+paths = ["copy", "../shared/copy"]
+```
+
+**One `cobaltite.toml` serves every command**: `check`, `lint`, `run`, `java`, `compile`, `export`, `find` and `analyze`, all with `--project <folder>`, the language server and the desktop application. With `--project`, options such as `--directives`, `--rules` and `-I` are refused: write them in the file.
+
+In the output of `--json` a copybook which is not found is a diagnostic with the `id` `check.preprocessing.problem` and the same text ([json](json.md)).

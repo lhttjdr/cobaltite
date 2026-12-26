@@ -1437,6 +1437,14 @@ fn micro_focus_words_of_copy_in_upper_case_hrlhlhcomp02() {
     }
     let (_, problems) = run(unix, "FOLDCOPYNAME\"UPPER\"", "COPY low.");
     assert_eq!(problems, ["Missing copybook low"]);
+    // DIALECT"MF" sets COPYEXT"cbl,CPY," (HRCDRHCDIRB7), without the .cpy of low.cpy, and the message says so. A name with an
+    // extension is tried with none of them.
+    let after_dialect = "DIALECT\"MF\" FOLDCOPYNAME\"LOWER\"";
+    let tried = "; tried with the extensions of COPYEXT\"cbl,CPY,\", which DIALECT can set too";
+    assert_eq!(run(unix, after_dialect, "COPY LOW.").1, [format!("Missing copybook LOW{tried}")]);
+    assert_eq!(run(unix, after_dialect, "COPY NONE OF LIB.").1, [format!("Missing copybook NONE in LIB{tried}")]);
+    assert_eq!(run(unix, after_dialect, "COPY \"none.cpy\".").1, ["Missing copybook \"none.cpy\""]);
+    assert_eq!(run(unix, &format!("{after_dialect} COPYEXT\"cpy\""), "COPY LOW."), one("LOWER-LOW"));
 }
 
 /// The names of copybooks of IBM in the z/OS UNIX shell (the COPY statement under "Compiling in

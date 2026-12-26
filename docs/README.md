@@ -15,6 +15,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 
 - [Command line](../README.md#command-line): the `cobaltite` commands and their common options.
 - [Desktop application and projects](using/gui-features.md): projects (`cobaltite.toml`) in the desktop application, compared with the Java version.
+- [copybooks](using/copybooks.md): what to set when a copybook of a Micro Focus project is not found: letters, folders, extensions.
 - [input](using/input/README.md): the input of a program for `cobaltite run`, and `EXEC SQL`: Pro*COBOL, an Oracle database, the PL/SQL interpreter, OpenESQL, finding dynamic SQL, directives of Micro Focus.
 - [calls](using/calls.md): what to change or set when a `CALL` of Micro Focus is refused because of a prototype.
 - [formatter](using/formatter.md): `cobaltite format`, which changes only the layout.
