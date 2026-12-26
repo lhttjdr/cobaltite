@@ -207,6 +207,12 @@ fn assign_japanese_file_names_bkfhfhnameu002() {
     check_writes("names-assign-literal", &[&writer("\"@/データ.txt\"", "")], "UTF-8");
     check_writes("names-assign-item", &[&writer("V", "    MOVE \"@/帳票.txt\" TO V")], "UTF-8");
     for encoding in ENCODINGS {
+        // Windows has names of characters, not of bytes: the file is made.
+        if cfg!(windows) {
+            check_writes("names-assign-literal", &[&writer("\"@/データ.txt\"", "")], encoding);
+            check_writes("names-assign-item", &[&writer("V", "    MOVE \"@/帳票.txt\" TO V")], encoding);
+            continue;
+        }
         let by_literal = shown("names-assign", &[&writer("\"日本/データ.txt\"", "")], encoding);
         let by_item = shown("names-assign", &[&writer("V", "    MOVE \"日本/帳票.txt\" TO V")], encoding);
         let refused = "whose bytes go to the file system of UNIX as the program has them";
@@ -251,7 +257,10 @@ fn variables_which_the_program_sets_map_files_bkfhfhnameu002() {
     for encoding in ENCODINGS {
         let by_item = "    MOVE \"dd_FOLDER\" TO V\n    DISPLAY V UPON ENVIRONMENT-NAME\n    DISPLAY \"@\" UPON ENVIRONMENT-VALUE";
         check_writes("names-set-variable", &[&writer("\"FOLDER/a.txt\"", by_item)], encoding);
-        check_writes("names-set-cobdata", &[&writer("\"b.txt\"", &set("COBDATA", "@"))], encoding);
+        // The colon after the drive would end a path of COBDATA, which has a list of them on UNIX.
+        if !cfg!(windows) {
+            check_writes("names-set-cobdata", &[&writer("\"b.txt\"", &set("COBDATA", "@"))], encoding);
+        }
         check_writes("names-set-japanese-element", &[&writer("\"フォルダ/a.txt\"", &set("dd_フォルダ", "@"))], encoding);
     }
     let bad = "    DISPLAY \"dd_JPBAD\" UPON ENVIRONMENT-NAME\n    MOVE X\"81FD\" TO V\n    DISPLAY V UPON ENVIRONMENT-VALUE";
@@ -260,6 +269,10 @@ fn variables_which_the_program_sets_map_files_bkfhfhnameu002() {
     assert!(failed.contains(expected), "{failed}");
     check("names-set-bad", &[&writer("\"JPBAD/x.txt\"", bad)], "Shift_JIS");
     // A Japanese value in Shift_JIS: the interpreter gives its bytes to the file system, which Java does not on a JVM in UTF-8.
+    // Windows takes its characters.
+    if cfg!(windows) {
+        return check_writes("names-set-japanese", &[&writer("\"JP\"", &set("dd_JP", "@/日本.txt"))], "Shift_JIS");
+    }
     let japanese = shown("names-set-japanese", &[&writer("\"JP/x.txt\"", &set("dd_JP", "@/日本"))], "Shift_JIS");
     let refused = "not supported in Java: the value of the environment variable dd_JP, which gives the file F, ";
     assert!(japanese.contains(refused) && japanese.contains("/日本, whose bytes go to the file system of UNIX"), "{japanese}");
@@ -296,7 +309,8 @@ fn sort_files_with_japanese_names_bkfhfhnameu002() {
             path(&to)
         );
         let sorted = shown("names-sort", &[&source], encoding);
-        if encoding == "UTF-8" {
+        // Windows has names of characters, not of bytes.
+        if encoding == "UTF-8" || cfg!(windows) {
             assert_eq!(sorted, "SORTED\n");
             assert_eq!(std::fs::read(&to).unwrap(), b"abccba");
         } else {
