@@ -26,7 +26,7 @@ T0237 implemented OpenESQL GEN-SQLCA but refuses it when the program declares it
 - BKDBDBESQLS015 (MF) already describes copying values into the program's own items of the same name.
 - Answer: with GEN-SQLCA and a program-declared 01 SQLCODE / 01 SQLSTATE, what happens (the generated SQLCA is updated, and the program's own items receive copies? when? picture/usage required?). Also: does MF say anything about other SQLCA field names declared by the program?
 - Record in docs/evidence.md (en/zh/ja). Do NOT change code. Update the refusal text in input.md only if the conclusion changes it; otherwise put the conclusion in evidence.md and say in Result whether implementation is warranted.
-- Worktree from branch t0237-gen-sqlca. Commit with the trailer. No downstream wording.
+- Worktree from branch t0237-gen-sqlca. Commit with the trailer.
 
 ## Time
 

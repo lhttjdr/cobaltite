@@ -19,7 +19,7 @@ claims: crates/cobaltite-ir/src/sql.rs (ansi_number_host), CobolSql.java, interp
 
 ## Brief
 
-Seen in T0561. The guide names only COMP (10.2, 10-3, 10-4), but on byte-swapped platforms (Red Hat x86_64, the downstream system) host variables are COMP-5, and the option COMP5 converts COMP. Check what the guides (all versions, platform guides, option COMP5) say for the other host variables of descriptors (VALUE, COUNT, LENGTH, RETURNED_LENGTH) too, then accept or refuse with the page.
+Seen in T0561. The guide names only COMP (10.2, 10-3, 10-4), but on byte-swapped platforms (x86_64) host variables are COMP-5, and the option COMP5 converts COMP. Check what the guides (all versions, platform guides, option COMP5) say for the other host variables of descriptors (VALUE, COUNT, LENGTH, RETURNED_LENGTH) too, then accept or refuse with the page.
 
 ## Time
 
@@ -54,7 +54,7 @@ EC2 commands (one run for the five tasks of this worktree; filter `test result|F
 ## Notes for others
 - 2026-12-26 04:40 pm: created from T0561.
 - 2026-12-26 05:31 pm: dispatched from main 43bb80a51 in t0632-method4-indicators, code first without the box (batch 280).
-- 2026-12-26 06:01 procobol-engineer: found, not changed (from the code, not run): with Micro Focus rules a number from SQL which a COMP-5 item holds but its PICTURE does not (10000 to 32767 in PIC S9(4) COMP-5, an indicator or a column) is refused as "does not fit into", since Repr::Wrapped checks the PICTURE (runtime/src/number.rs, put; description/src/given.rs). COMP-5 of Micro Focus holds what its bytes hold (HRLHLHCLANU943). It hits the downstream platform: worth a high task.
+- 2026-12-26 06:01 procobol-engineer: found, not changed (from the code, not run): with Micro Focus rules a number from SQL which a COMP-5 item holds but its PICTURE does not (10000 to 32767 in PIC S9(4) COMP-5, an indicator or a column) is refused as "does not fit into", since Repr::Wrapped checks the PICTURE (runtime/src/number.rs, put; description/src/given.rs). COMP-5 of Micro Focus holds what its bytes hold (HRLHLHCLANU943). Worth a high task.
 - 2026-12-26 06:02 pm: written; review of the patches dispatched.
 
 ## Review

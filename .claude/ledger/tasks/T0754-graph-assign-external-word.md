@@ -1,7 +1,7 @@
 ---
 id: T0754
 title: Graph - the file name of ASSIGN TO EXTERNAL word is not known, so programs that share a file are not joined
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 size: S
@@ -63,3 +63,4 @@ Merge with 3a48bace3 (T0721) and T0755:
 - `dynamic_items` of build.rs: take the version of T0759 (it takes the first name).
 - mf_assign_printer.rs: take `the_first_of_several_names_after_printer_counts…` of T0755. option-effects.md: take the line on several names of 3a48bace3; this branch still says refused.
 - 2026-12-26 20:33 pm: patch in review; tests in the next round.
+- 2026-12-26 20:42 pm: code PASS, one docs line to correct in three languages.

@@ -97,7 +97,7 @@ For the PM or the user:
 - The deadlock above 64 KiB: a thread which reads the output of the command into a channel avoids it cheaply (some 25 lines in Rust, the same in Java), if it ends when the file is closed, so that `| yes` still gets SIGPIPE. Recommended, not required. It does not help point 3.
 
 Checked and right, by reading:
-- Pages: the three forms, modes, LINE and RECORD SEQUENTIAL, 9/042 and opening again (BKFHFHNAMES012 to 015, HRERRHRERR18, fhname from Net Express 3.0 and Server Express 1.0 on); variables only in Object COBOL 4.1; LPT2 (prdevc). 2.3 (downstream) has pipes, and dd_LPT1=">lp".
+- Pages: the three forms, modes, LINE and RECORD SEQUENTIAL, 9/042 and opening again (BKFHFHNAMES012 to 015, HRERRHRERR18, fhname from Net Express 3.0 and Server Express 1.0 on); variables only in Object COBOL 4.1; LPT2 (prdevc). 2.3 has pipes, and dd_LPT1=">lp".
 - UFI019, UFI021, UFI022 and UFI023 are unsettled; each has a test at the default and at another level, and a reason where no level accepts.
 - Nothing starts before a refusal at OPEN, nor in check, graph or compile.
 - Processes: each end of the run and CANCEL closes and waits, also after a runtime error (interpreter `finish`, native `fail`, Java `finally`); each WRITE is flushed; SIGPIPE is ignored in the run and usual in the command; other pipes are not inherited.

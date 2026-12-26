@@ -19,7 +19,7 @@ claims: the conversion of numbers into host variables (cobaltite-description/src
 
 ## Brief
 
-Seen in T0643 (its Notes), from the code only. Hits the downstream platform (Micro Focus on x86_64 with Pro*COBOL). Read the pages: Pro*COBOL on binary host variables (range by bytes or by PICTURE, ORA-01454/01455, SQLCODE), and Micro Focus on COMP-5 and TRUNC/NOTRUNC and COMP with NOTRUNC. Then accept what the item holds, by size, for S9(4), S9(9), S9(18), signed and unsigned, COMP under NOTRUNC too if the pages say so; static host variables, tables, structures, descriptors, blocks; run, Java, compiled. Oracle test, tests naming the pages, docs en/zh/ja.
+Seen in T0643 (its Notes), from the code only. Hits Micro Focus on x86_64 with Pro*COBOL. Read the pages: Pro*COBOL on binary host variables (range by bytes or by PICTURE, ORA-01454/01455, SQLCODE), and Micro Focus on COMP-5 and TRUNC/NOTRUNC and COMP with NOTRUNC. Then accept what the item holds, by size, for S9(4), S9(9), S9(18), signed and unsigned, COMP under NOTRUNC too if the pages say so; static host variables, tables, structures, descriptors, blocks; run, Java, compiled. Oracle test, tests naming the pages, docs en/zh/ja.
 
 ## Time
 
@@ -56,7 +56,7 @@ EC2 commands (one run for all tasks of this worktree; filter `test result|FAILED
 
 ## Notes for others
 - 2026-12-26 06:02 pm: created from T0643; batch 280.
-- 2026-12-26 06:09 procobol-engineer: open, for a task: COMP cut to its PICTURE (TRUNC"ANSI", the default of Micro Focus) refuses 10000 to 32767 in PIC S9(4), a column or an indicator, though Oracle writes the 2-byte integer whole (4-5, 4-31). What the program then sees needs the search of evidence.md and probably a registered point. A downstream program with COMP and no NOTRUNC or MAKESYN would meet it.
+- 2026-12-26 06:09 procobol-engineer: open, for a task: COMP cut to its PICTURE (TRUNC"ANSI", the default of Micro Focus) refuses 10000 to 32767 in PIC S9(4), a column or an indicator, though Oracle writes the 2-byte integer whole (4-5, 4-31). What the program then sees needs the search of evidence.md and probably a registered point. A program with COMP and no NOTRUNC or MAKESYN would meet it.
 - 2026-12-26 06:09 pm: written; review dispatched. TRUNC"ANSI" -> T0648.
 
 ## Review
@@ -90,7 +90,7 @@ Checked and right:
 - 2026-12-26 08:40 reviewer: rework (T0648.patch, T0647-unsigned.patch): **MUST-FIX** (2 points here, 1 in T0648). By reading only. Time counted in T0648. My earlier point is settled.
   1. Java does not translate an unsigned 8-byte COMP-5: `field_type` (cobaltite-java/src/numbers.rs:267) gives None for it, so `MOVE B TO SHOWN` with `B PIC 9(18) COMP-5` is refused ("the PICTURE of B"). The new test `unsigned_comp_is_a_2_or_4_byte_unsigned_integer_readme_8_0_5_w28_4_5` has that item and is not in NOT_YET, so it fails in cobaltite-java/tests/sql.rs; docs/using/input/sql.md says "run and Java" and lists 8 bytes. Split the 8-byte COMP-5 case into a test of its own (NOT_YET with the reason, and say so in the docs), or let Java take it.
   2. The evidence note leaves out what speaks against it. docs/evidence/sql.md (en, zh, ja) says that the 11.1 readme is later than the 10.2 guide, but note 4 "Only signed numbers (PIC S...) are allowed" stands unchanged in the guides of 19c and 26, later than all three readmes, and Table 4-6 puts it on the rows of COMP and COMP-5 ("integer (4,5,7)"). By "the later manual wins" that needs to be named, with why the readme is followed all the same.
-  My reading of the evidence: the readme says what I found cited (w28.htm, section 2, 1.b, new in 2.0.2; the Japanese ones of 10.1 and 11.1 say the same, "unsigned int型"). It is the only page which tells how such an item is treated, and the guides only say that it is not allowed, not what happens. So I do not object to 0 to 65535 and 0 to 4294967295; the PM should know that the guide of the downstream version (19c) does not allow the declaration.
+  My reading of the evidence: the readme says what I found cited (w28.htm, section 2, 1.b, new in 2.0.2; the Japanese ones of 10.1 and 11.1 say the same, "unsigned int型"). It is the only page which tells how such an item is treated, and the guides only say that it is not allowed, not what happens. So I do not object to 0 to 65535 and 0 to 4294967295; the PM should know that the guide of 19c does not allow the declaration.
   NICE:
   - Way in: 2 and 4 bytes are sent as unsigned numbers and pinned by tests (Rust, compiled; Java, see 1). In 8 bytes a number above the signed maximum is refused from Oracle but sent to it without a word; no page covers that either.
   - sql.md, descriptors: an unsigned item is still refused there by note 4, while the evidence note says that note 4 "is about declarations". One sentence on why both hold would help.

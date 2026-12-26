@@ -1,7 +1,7 @@
 ---
 id: T0759
 title: Micro Focus - ASSIGN TO an undeclared word without ASSIGN"EXTERNAL" is a data item that the program sets, but run opens a file of the name of the word
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 size: S
@@ -63,3 +63,4 @@ New tests, to be seen by name: interp `an_undeclared_word_is_an_item_which_the_p
 - Open: no local page of COBOL 3.2 and before tells the size of the item; PIC X(255) is taken, as before for DYNAMIC. No web search was done for it.
 - `run.files.assigned-name` of MF is still "assumed" in MF-run.toml (URR036), though the pages settle it.
 - 2026-12-26 20:33 pm: patch in review; tests in the next round.
+- 2026-12-26 20:42 pm: RETURN. HRCDRHCDIR1D differs by version. Decision: a word used elsewhere is an item; a word only in ASSIGN is the file name in 2.3 U1, 2.3 U2 and 6.0 (their page, with a warning), a registered point UFI027 elsewhere.

@@ -31,7 +31,7 @@ A source with a prototype (PROGRAM-ID ... IS PROTOTYPE) is refused whole ("PROTO
 
 ## Result
 
-No code, no tracked file changed, no build. Pages by ID; "2.3 U2" is `visual-cobol-2.3-u2-ja` (production is COBOL Server 2.3J U2).
+No code, no tracked file changed, no build. Pages by ID; "2.3 U2" is `visual-cobol-2.3-u2-ja`.
 
 ### Conclusion
 

@@ -51,7 +51,7 @@ EC2 commands (one run for all tasks of this worktree; filter `test result|FAILED
 6. once 1 to 5 pass: `ec2.sh t0632-method4-indicators 'tools/oracle-test.sh'`
 
 ## Notes for others
-- 2026-12-26 06:09 pm: created from T0647; batch 280. Affects downstream programs with COMP and neither NOTRUNC nor MAKESYN.
+- 2026-12-26 06:09 pm: created from T0647; batch 280. Affects programs with COMP and neither NOTRUNC nor MAKESYN.
 - 2026-12-26 08:30 pm: agent stopped by the usage limit (06:2x to 08:30, downtime); resumed.
 - 2026-12-26 08:33 procobol-engineer: for the PM, a possible defect, read and not tested: Java bounds a COMP item by the digits of its PICTURE (`field_type`, cobaltite-java/src/numbers.rs:261), so arithmetic with a COMP holding more, now possible at `unguaranteed`, could overflow a Java int. Outside the claims, not changed.
 - 2026-12-26 08:33 procobol-engineer: for the PM: pages speak against the refusal of unsigned items (see T0647, Log).
