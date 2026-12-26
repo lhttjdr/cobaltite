@@ -34,6 +34,7 @@ Micro Focus については、その Language Reference によります：
 
 - システム領域はアドレスの大きさを持ちます：4 バイト、またはアドレスが 8 バイトの規則では 8 バイトです。どちらの大きさも、インタプリタとコンパイルしたプログラムでテストしています（`apps/cobaltite-cli/tests/compile` の `giving-address-mf` と `giving-address-8-mf`。後者はアドレスが 8 バイトの規則を使います）。
 - `BY VALUE` は数字定数、`ZERO`、`LENGTH OF` を、システム領域のバイト数の符号付き `COMP-5` として、小数点を除いて渡します。パラメータはその大きさの 2 進項目で、用途と PICTURE は任意です。後に `SIZE` があれば、数字定数はそのバイト数を持ちます。バイト数は 1 から領域の大きさまでです。
+- `BY VALUE` の数字定数は、そのバイトのすべてのビットを使えます（HRLHLHPDF804）。1 バイトなら -128 から 255 までです。符号のないパラメータは 255 を 255 として、-1 も 255 として受け取り、符号のあるパラメータは最上位のビットを符号とします。もっと多くのバイトが要る定数は実行の前に拒否します。
 - 2 進項目は `COMP-5` として渡します。パラメータは用途を除いて同じ記述を持ち、用途は `BINARY`、`COMP`、`COMP-4`、`COMP-5`、`COMP-X` のいずれかでよく、バイトはその順序で入れられます。
 - その他の項目と、システム領域の大きさまでの定数は、そのまま、同じ記述を持つパラメータに渡されます。英数字定数と国別定数は、さらに 8 文字未満でなければなりません。
 - 浮動小数点の項目、それより大きい項目、および項目の一部は拒否されます。
@@ -100,6 +101,7 @@ Micro Focus の呼び出し規則 1024 では、`CALL` の `RETURNING` または
 | すぐ前に句のない引数 | パラメータと同じ `BY REFERENCE` または `BY VALUE`。別の句のある引数の後でも同じ |
 | `BY VALUE` の 2 進パラメータに対する整数、`ZERO`、`LENGTH OF` | パラメータの大きさで渡す（HRLHLHEXAM02、例 4） |
 | パラメータと大きさや用途が違う `BY VALUE` の 2 進項目 | パラメータに合わせて切り捨てか拡張。既定の `PROTOTYPE"RELAXED"` のとおり（HRCDRHCDIR7K、HHCLCHCALL14） |
+| プロトタイプと大きさや用途が違う、`RETURNING` の後の 2 進項目 | プログラムは項目の値を受け取る。返った値は、`NOT ON EXCEPTION` の文の前に、項目に合わせて切り捨てか拡張（HRCDRHCDIR7K）。プログラムが添字を変えても、項目は `CALL` のときの場所のまま（HRLHLHDPF602） |
 | `DELIMITED` のパラメータに対する引数 | 複写を渡し、空白でない最後の文字の後に x"00" を置く。`BY SIZE` では複写全体の後 |
 
 - HRLHLHEXAM02 の例 9 は、`DELIMITED` だけのときに x"00" を項目の終わりに置いています。ここでは HRLHLHDPF602 の一般規則に従います。
@@ -111,16 +113,18 @@ Micro Focus の呼び出し規則 1024 では、`CALL` の `RETURNING` または
 - プロトタイプに合わない `CALL` は未規定の点 `UCA030` で、既定では拒否し、コンパイラのメッセージの番号があれば示します（`COBCH1056` から `COBCH1061`、`COBCH1964`）。コンパイラはレベル E のエラーを出したうえでコードを作りますが（HHCLCHCALL12）、そのコードが何をするかを述べるページはありません。
 - `RETURNING` の集団項目は、同じ項目が同じ順にある集団項目に合います。名前は問いません。
 - 長さの変わる英数字の引数（計算による部分参照や `OCCURS DEPENDING ON`）は、ありうる最小の長さで比べます。`MSG(1:LEN)` は `PIC X DELIMITED` に合います。それがパラメータより短ければ、両者の記述が同じでない限り `CALL` を拒否します。
+- 部分参照の開始位置や長さがレベル 78 の定数なら、実行の前にわかります。DBCS 項目の部分参照は、1 文字を 2 バイトとして数えます。
 - `ANY` では記述を検査しません（HHCLCHCALL13）。プロトタイプの `TYPEDEF` で記述した項目はプロトタイプに合います（HHCLCHCALL15）。
 - ページが決めていないものは `UCA031` から `UCA037` です。[登録済みの点](../../unspecified-behaviour.md#登録済みの点)を参照してください。
 
 まだサポートしていないもの：
 
 - `PROTOTYPE"NORMAL"`、`"STRICT"`、`"REQUIRED"` と、`CALL ... AS` で使うプログラム プロトタイプ（`IS PROTOTYPE`）。
-- プロトタイプと大きさの違う 2 進項目の `RETURNING`、記述が実行の前にわからないかパラメータより短くなりうる引数、プロトタイプの `OPTIONAL` と `CONSTANT`、アドレスより大きい `BY VALUE` の 2 進項目やパラメータ、`BY VALUE` と `DELIMITED` の両方があるパラメータ。実行の前に拒否します。
+- プロトタイプと大きさや用途の違う 2 進項目の `RETURNING` で、呼出し規約が 1024 のもの、どちらかがアドレスより大きいもの、または項目の場所をポインタが示すもの。実行の前に拒否します。
+- 記述が実行の前にわからないかパラメータより短くなりうる引数、プロトタイプの `OPTIONAL` と `CONSTANT`、アドレスより大きい `BY VALUE` の 2 進項目やパラメータ、`BY VALUE` と `DELIMITED` の両方があるパラメータ。実行の前に拒否します。
 - `CHARSET"EBCDIC"` での `DELIMITED`。
 - プロトタイプによる、1024 での見出しの `RETURNING` の数字でない項目。
-- Java での、`DELIMITED` の複写と大きさの違う 2 進項目の複写。
+- Java での、`DELIMITED` の複写と、`BY VALUE` と `RETURNING` の後の大きさの違う 2 進項目の複写。
 
 テスト：`crates/cobaltite-interp/tests/micro_focus_prototypes.rs`、`crates/cobaltite-semantics/tests/prototypes.rs`、`call_prototypes_hrlhlhdpf602_hrlhlhpdf804_uca030`（Java）、`call-prototypes-mf.cbl`（コンパイル）。検索の記録は[証拠](../../evidence/README.md#mf-prototypes)にあります。
 

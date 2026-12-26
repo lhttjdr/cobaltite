@@ -34,6 +34,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 
 - 系统区的大小与地址相同：4 字节，在地址为 8 字节的规则下为 8 字节。两种大小在解释器和编译后的程序中都测过（`apps/cobaltite-cli/tests/compile` 中的 `giving-address-mf` 和 `giving-address-8-mf`，后者使用地址为 8 字节的规则）。
 - `BY VALUE` 将数值字面量、`ZERO` 和 `LENGTH OF` 作为带符号的 `COMP-5` 传递，其字节数与系统区相同，不带小数点。形参是该大小的二进制数据项，`USAGE` 和 PICTURE 不限。数值字面量后面有 `SIZE` 时，具有该字节数，从 1 到系统区的大小。
+- `BY VALUE` 的数值字面量可以占满其字节的所有位（HRLHLHPDF804）：1 个字节可容纳 -128 到 255。不带符号的形参得到的 255 是 255，得到的 -1 也是 255；带符号的形参把最高位作为符号。需要更多字节的字面量在运行之前被拒绝。
 - 它将二进制数据项作为 `COMP-5` 传递。形参除 `USAGE` 外描述相同，`USAGE` 可以是 `BINARY`、`COMP`、`COMP-4`、`COMP-5` 或 `COMP-X`，字节按其顺序放入。
 - 其他不超过系统区大小的数据项和字面量按原样传递，形参的描述须相同。字母数字字面量和国家字符字面量还须少于 8 个字符。
 - 浮点数据项、更大的数据项以及数据项的一部分会被拒绝。
@@ -100,6 +101,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 | 实参的紧前面没有短语 | 按形参用 `BY REFERENCE` 或 `BY VALUE`，在带其他短语的实参之后也是如此 |
 | 二进制 `BY VALUE` 形参对应整数、`ZERO` 或 `LENGTH OF` | 按形参的大小传递（HRLHLHEXAM02，例 4） |
 | `BY VALUE` 的二进制数据项与形参的大小或用法不同 | 截断或扩展到形参，即默认的 `PROTOTYPE"RELAXED"`（HRCDRHCDIR7K、HHCLCHCALL14） |
+| `RETURNING` 之后的二进制数据项与原型中的大小或用法不同 | 程序得到该数据项的值；返回的值在执行 `NOT ON EXCEPTION` 的语句之前截断或扩展到该数据项（HRCDRHCDIR7K）。即使程序改变了下标，该数据项仍在 `CALL` 时的位置（HRLHLHDPF602） |
 | `DELIMITED` 形参的实参 | 传递副本，x"00" 在最后一个非空格字符之后；带 `BY SIZE` 时在整个副本之后 |
 
 - HRLHLHEXAM02 的例 9 对单独的 `DELIMITED` 把 x"00" 放在数据项末尾；这里遵循 HRLHLHDPF602 的一般规则。
@@ -111,16 +113,18 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 - 不符合原型的 `CALL` 是未规定点 `UCA030`，默认拒绝，并给出编译器消息的编号（如果有：`COBCH1056` 至 `COBCH1061`、`COBCH1964`）。编译器给出级别 E 的错误，但仍然生成代码（HHCLCHCALL12），没有页面说明这些代码做什么。
 - `RETURNING` 的组项与具有相同数据项、相同顺序的组项相符，名称不计。
 - 长度可变的字母数字实参（计算得出的引用修改或 `OCCURS DEPENDING ON`）按其可能的最小长度计算：`MSG(1:LEN)` 符合 `PIC X DELIMITED`。如果最小长度比形参短，则拒绝该 `CALL`，除非两者描述相同。
+- 引用修改的起始位置或长度是级别 78 的常量时，在运行之前就已知。DBCS 数据项的引用修改按每个字符 2 字节计算。
 - 对 `ANY` 不检查描述（HHCLCHCALL13）；用原型的 `TYPEDEF` 描述的数据项符合原型（HHCLCHCALL15）。
 - 没有页面说明的情况是 `UCA031` 至 `UCA037`：见[已登记的点](../../unspecified-behaviour.md#已登记的点)。
 
 尚不支持：
 
 - `PROTOTYPE"NORMAL"`、`"STRICT"` 和 `"REQUIRED"`，以及带 `CALL ... AS` 的程序原型（`IS PROTOTYPE`）；
-- `RETURNING` 的二进制数据项与原型大小不同、描述在运行前未知或可能比形参短的实参、原型中的 `OPTIONAL` 和 `CONSTANT`、大于地址的 `BY VALUE` 二进制数据项或形参、同时为 `BY VALUE` 和 `DELIMITED` 的形参：运行之前拒绝；
+- 使用调用约定 1024 时、两者之一大于地址时，或数据项的位置由指针给出时，`RETURNING` 的二进制数据项与原型的大小或用法不同：运行之前拒绝；
+- 描述在运行前未知或可能比形参短的实参、原型中的 `OPTIONAL` 和 `CONSTANT`、大于地址的 `BY VALUE` 二进制数据项或形参、同时为 `BY VALUE` 和 `DELIMITED` 的形参：运行之前拒绝；
 - 带 `CHARSET"EBCDIC"` 的 `DELIMITED`；
 - 通过原型在 1024 下使用首部中 `RETURNING` 的非数字数据项；
-- Java 中 `DELIMITED` 的副本和大小不同的二进制数据项的副本。
+- Java 中 `DELIMITED` 的副本，以及 `BY VALUE` 和 `RETURNING` 之后大小不同的二进制数据项的副本。
 
 测试：`crates/cobaltite-interp/tests/micro_focus_prototypes.rs`、`crates/cobaltite-semantics/tests/prototypes.rs`、`call_prototypes_hrlhlhdpf602_hrlhlhpdf804_uca030`（Java）、`call-prototypes-mf.cbl`（编译）。检索记录见[证据](../../evidence/README.md#mf-prototypes)。
 

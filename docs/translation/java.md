@@ -724,7 +724,7 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
     integer.
   - The call convention 1024, by which the item of `RETURNING` is the first parameter (HHMXCHMIXL19), is refused: Micro
     Focus has `DEFAULTCALLS` for native COBOL only (HRCDRHCDIR2M).
-  - Call prototypes (`PROGRAM-ID. X IS EXTERNAL.`) are not translated, and a `CALL` takes `BY VALUE` or `BY REFERENCE` and the size of a literal from its prototype, as in the interpreter ([Call prototypes of Micro Focus](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus)). The copies for `DELIMITED` and for a binary item of another size are refused.
+  - Call prototypes (`PROGRAM-ID. X IS EXTERNAL.`) are not translated, and a `CALL` takes `BY VALUE` or `BY REFERENCE` and the size of a literal from its prototype, as in the interpreter ([Call prototypes of Micro Focus](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus)). The copies for `DELIMITED` and for a binary item of another size, `BY VALUE` or after `RETURNING`, are refused.
 - **Switches** are `CobolSwitches.on`, which all programs share, as all programs of a run in the interpreter
   do. It is a class of its own, made when a program uses a switch, with the values which
   `cobaltite java --switches` gives, as native code has those of `compile --switches`. `SET` changes them.

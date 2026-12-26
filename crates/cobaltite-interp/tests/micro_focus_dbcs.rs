@@ -64,6 +64,30 @@ fn lowered_with_policy(source: &str, platform: Option<Platform>, encoding: Optio
     lowered
 }
 
+/// A part of a DBCS item as an argument of a CALL with a call prototype counts characters of 2 bytes, as the parameter has
+/// (HRLHLHCLANU045F005): `D(1:2)` has the 4 bytes of PIC G(2), "at least as long as the parameter" (HRLHLHDPF602), and
+/// `D(1:1)` has 2.
+#[test]
+fn dbcs_part_and_call_prototype_hrlhlhdpf602_hrlhlhclanu045f005() {
+    let sub = |external: &str, body: &str| {
+        format!(
+            "       PROGRAM-ID. SUB{external}.\n       DATA DIVISION.\n       LINKAGE SECTION.\n       01 L PIC G(2) USAGE DISPLAY-1.\n       PROCEDURE DIVISION USING L.\n{body}       END PROGRAM SUB.\n"
+        )
+    };
+    let whole = |part: &str| {
+        let main = source("", "", "01 D PIC G(4) USAGE DISPLAY-1.", &format!("    CALL 'SUB' USING {part}"));
+        format!("      $SET DBCS\"3\"\n{}{main}       END PROGRAM T.\n{}", sub(" IS EXTERNAL", ""), sub("", "           DISPLAY 'called'\n           GOBACK.\n"))
+    };
+    for part in ["D(1:2)", "D(3:2)", "D(3:)", "D(2:)", "D"] {
+        assert_eq!(shown(&whole(part), SJIS), b"called\n", "{part}");
+    }
+    for (part, bytes) in [("D(1:1)", 2), ("D(4:)", 2)] {
+        let errors = lowered(&whole(part), Some(Platform::Windows), Some(SJIS)).map(|_| ()).unwrap_err();
+        let expected = format!("{part} has {bytes} bytes, fewer than the 4 of the parameter L of its prototype");
+        assert!(errors.iter().any(|e| e.contains(&expected)), "{part}: {errors:?}");
+    }
+}
+
 /// The bytes the program shows, or how it fails.
 #[track_caller]
 fn shown(source: &str, encoding: &str) -> Vec<u8> {

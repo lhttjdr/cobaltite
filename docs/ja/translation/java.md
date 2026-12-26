@@ -280,7 +280,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
   - 見出しに `RETURNING` があるとき、その項目は `CALL` または `INVOKE` の項目の記憶域です（HRLHLHDPF602）。Java は呼び出しの前にそれをプログラムのフィールドまたは領域へコピーし、後で戻します（`calls.rs` の `give_returning` と `take_back`）。プログラムが先に項目を設定するときは、最初のコピーを省きます。添字は呼び出しの前に局所変数に保存します。プログラムから別の名前で項目が見えるときは、パラメータと同じく両方が一つの `Cobol.Area` です（`sharing.rs`）。オブジェクト参照は常にコピーします。同じものが `INVOKE` の `USING` と `RETURNING` の両方の後にあり、メソッドが返すものを設定した後でパラメータを使う可能性があれば拒否します。
   - RETURN-CODE は与えたものの `MOVE` としてそれを受け取り、整数でないものは拒否します。
   - `RETURNING` の項目を最初のパラメータにする呼び出し規則 1024（HHMXCHMIXL19）は拒否します：Micro Focus の `DEFAULTCALLS` はネイティブ COBOL だけのものです（HRCDRHCDIR2M）。
-  - 呼び出しプロトタイプ（`PROGRAM-ID. X IS EXTERNAL.`）は変換しません。`CALL` はインタプリタと同じく、`BY VALUE` か `BY REFERENCE` か、および定数の大きさをプロトタイプから取ります（[Micro Focus の呼び出しプロトタイプ](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus)）。`DELIMITED` の複写と大きさの違う 2 進項目の複写は拒否します。
+  - 呼び出しプロトタイプ（`PROGRAM-ID. X IS EXTERNAL.`）は変換しません。`CALL` はインタプリタと同じく、`BY VALUE` か `BY REFERENCE` か、および定数の大きさをプロトタイプから取ります（[Micro Focus の呼び出しプロトタイプ](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus)）。`DELIMITED` の複写と、`BY VALUE` または `RETURNING` の後の大きさの違う 2 進項目の複写は拒否します。
 - **スイッチ**は `CobolSwitches.on` で、インタプリタで一回の実行のすべてのプログラムが共有するのと同じく、すべてのプログラムが共有します。スイッチを使うプログラムがあるときだけ作られる独立したクラスで、初期値は `cobaltite java --switches` が与えます。ネイティブコードが `compile --switches` の値を持つのと同じです。`SET` で変わります。
 
 ### ソースのエンコーディングでの名前
