@@ -1719,7 +1719,7 @@ impl<'a> Machine<'a> {
             Operation::Tally { item, phrases } => self.tally(item, phrases)?,
             Operation::Replace { item, phrases } => self.replace(item, phrases)?,
             Operation::Convert { item, from, to, region } => self.convert(item, from, to, region)?,
-            Operation::Open { file, mode, no_rewind } => self.open(*file, *mode, *no_rewind)?,
+            Operation::Open { file, mode, no_rewind, locking } => self.open(*file, *mode, *no_rewind, *locking)?,
             Operation::Alter { paragraph, to } => {
                 self.current_program().altered.insert(*paragraph, *to);
             }

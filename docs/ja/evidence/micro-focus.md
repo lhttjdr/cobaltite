@@ -1296,6 +1296,7 @@ sjz1742952238557 は DIALECT"RM" が必要な動作を約 45 項目挙げてい�
   - Object COBOL 4.1（UNIX）の fhname の 2.3："The ASSIGN TO PRINTER clause does not send output to a printer; it sends it to a file named LPT1"。COBOL 3.2 も同じです（`cbl_main.html`、1994 年の System Reference）。`dd_LPT1` で別の場所に送れます。
   - Server Express 4.0 SP2 の cgrmci："By default, this COBOL system writes all output intended for a printer to disk"。`dd_LPT1` でマップされます。Visual COBOL 8.0 と Enterprise Developer 11.0（日本語）の BKCGCGRMCIS002F004 も同じです。
   - UNIX を対象とするときは、どの版でもこのとおりに実行します（T0638）。このようなページのない版（12.0 を含む）については推定です。Windows は拒否のままです。
+  - `PRINTER-1` も同じように `LPT2` です（T0640）。ASSIGN-PRINTER() がそのファイルに名前を与えるかはどのページにも書かれておらず、点 `UFI023` です。[README.md](README.md#mf-pipes-t0640) を参照。
 - ファイル名マッピングはこの名前にも適用されます（T0604。T0597 の記述を訂正）。Visual COBOL 8.0 と Enterprise Developer 11.0（日本語）の BKCGCGRMCIS002F004 は、このようなファイルの出力を環境変数 `dd_` とファイル名で切り替えるとしています。COBOL 3.2 の変更点も、すべての `ASSIGN TO PRINTER` について同じことを述べています："You can now map the output from an ASSIGN TO PRINTER by using dd_ filename mapping"。
 - ファイルの種類：`ASSIGN TO PRINTER` は、名前があるときも "equivalent to specifying LINE ADVANCING" で（prdevc、Object COBOL 4.1 の 16.2.1 と Server Express 2.0 の 15.2.3）、プリンター順ファイルです（Visual COBOL 8.0 の BKFHFHORGSS006 と HHFLCHFILE0F）。
 - 書かれておらず、点として登録したもの（T0604）：SELECT から取った名前の大文字小文字（`UFI016`）。`ASSIGN"EXTERNAL"` のとき最後のハイフンの後だけが使われるか（`UFI017`。HRLHLHPDF209 は句の中の名前についてこの規則を持つ）。`PRINT-EXT` にピリオド、区切り、コロン、空白があるとき、または長すぎるときの名前（`UFI018`）。検索の記録は [README.md](README.md#mf-assign-printer-empty-t0604) にあります。

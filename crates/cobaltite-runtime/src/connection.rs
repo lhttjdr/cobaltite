@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::files::{self, Advance, Ending, FileRules, OpenMode, Organization, Page, SequentialFile, Status, NO_TAPE, OK};
 use crate::keyed::{Access, Direction, Key, KeyedFile, Start};
+use crate::one_path::{Locking, OnePath};
 
 /// What CLOSE does. There are no tapes, so none of it is more than this.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,6 +47,9 @@ pub struct Shape {
     pub is_optional_for_update: bool,
     pub rules: FileRules,
     pub keyed: Option<KeyedShape>,
+    /// [MF] What an OPEN does while another file of the run unit has its path open.
+    #[serde(default)]
+    pub one_path: Option<OnePath>,
 }
 
 impl Shape {
@@ -161,6 +165,14 @@ impl<S> Opened<S> {
         }
     }
 
+    /// [MF] After CLOSE: what the command of a pipe wrote, see [`SequentialFile::take_kept`].
+    pub fn take_kept(&mut self) -> Vec<(files::Device, Vec<u8>)> {
+        match self {
+            Opened::Sequential(f) => f.take_kept(),
+            _ => Vec::new(),
+        }
+    }
+
     /// Before READ: the next record of a device of input, see [`SequentialFile::feed`].
     pub fn feed(&mut self, input: &mut dyn std::io::BufRead) -> std::io::Result<()> {
         match self {
@@ -181,6 +193,29 @@ impl<S> Opened<S> {
             }
         }
         f.feed(input).map_err(|e| e.to_string())
+    }
+
+    /// [MF] Whether it is open on a process which its name started, see [`crate::pipes`]: what the run wrote before goes
+    /// to its standard streams first.
+    pub fn is_on_pipe(&mut self) -> bool {
+        match self {
+            Opened::Sequential(f) => f.is_on_pipe(),
+            _ => false,
+        }
+    }
+
+    /// [MF] After an operation: why the run is refused at it, see [`SequentialFile::take_refusal`].
+    pub fn take_refusal(&mut self) -> Option<String> {
+        match self {
+            Opened::Sequential(f) => f.take_refusal(),
+            _ => None,
+        }
+    }
+
+    fn forget_broken(&mut self) {
+        if let Opened::Sequential(f) = self {
+            f.forget_broken();
+        }
     }
 
     pub fn is_open(&self) -> bool {
@@ -323,38 +358,89 @@ pub struct Connection<S> {
     pub mode: Option<OpenMode>,
     /// CLOSE WITH LOCK was executed for it.
     pub is_locked: bool,
+    one_path: Option<OnePath>,
 }
 
 impl<S> Connection<S> {
-    pub fn new(opened: Opened<S>) -> Connection<S> {
-        Connection { opened, mode: None, is_locked: false }
+    /// Of a file with this shape, or of the work file `sort` of a SORT.
+    pub fn new(shape: &Shape, sort: Option<S>) -> Connection<S> {
+        let opened = match sort {
+            Some(work) => Opened::Sort(work),
+            None => Opened::new(shape),
+        };
+        Connection { opened, mode: None, is_locked: false, one_path: shape.one_path.clone() }
     }
 
-    /// OPEN, before LINAGE is looked at and the status is told.
-    pub fn open(&mut self, path: &Path, mode: OpenMode) -> Status {
+    /// Another program which was called has this file too, an EXTERNAL one, with the sharing `shares`.
+    pub fn is_shared_as(&mut self, shares: Option<crate::one_path::Shares>) {
+        if let Some(one_path) = &mut self.one_path {
+            one_path.also(shares);
+        }
+    }
+
+    /// OPEN of the file `name`, before LINAGE is looked at and the status is told, with `locking` if it has that. `Err`: why
+    /// it is refused.
+    pub fn open(&mut self, name: &str, path: &Path, mode: OpenMode, locking: Option<Locking>) -> Result<Status, String> {
+        self.opened.forget_broken();
         // It stays open as it was if it is already.
         if !self.opened.is_open() {
             self.mode = Some(mode);
         }
-        if self.is_locked { *b"38" } else { self.opened.open(path, mode) }
+        self.open_at(name, path, mode, locking)
     }
 
-    /// OPEN on a device of Micro Focus. Why it cannot be, if it cannot, as [`files::device_refused`] tells for a file
-    /// called `name`.
-    pub fn open_device(&mut self, name: &str, device: files::Device, mode: OpenMode) -> Result<Status, String> {
+    /// The same for a file of USING or GIVING, whose mode no declarative needs.
+    pub fn open_for_sort(&mut self, name: &str, path: &Path, mode: OpenMode) -> Result<Status, String> {
+        self.open_at(name, path, mode, None)
+    }
+
+    fn open_at(&mut self, name: &str, path: &Path, mode: OpenMode, locking: Option<Locking>) -> Result<Status, String> {
+        if self.is_locked {
+            return Ok(*b"38");
+        }
+        let Some(one_path) = self.one_path.as_ref().filter(|_| !self.opened.is_open()) else { return Ok(self.opened.open(path, mode)) };
+        let is_keyed = matches!(self.opened, Opened::Keyed(_));
+        if one_path.is_locked(name, path, mode, locking, is_keyed)? {
+            return Ok(files::FILE_LOCKED);
+        }
+        let status = self.opened.open(path, mode);
+        if self.opened.is_open() && !self.opened.is_missing() {
+            let held = one_path.hold(name, path, mode, locking, is_keyed);
+            match &mut self.opened {
+                Opened::Sequential(f) => f.hold(held),
+                Opened::Keyed(f) => f.hold(held),
+                Opened::Sort(_) => unreachable!("is not opened"),
+            }
+        }
+        Ok(status)
+    }
+
+    /// OPEN on a device of Micro Focus, or on a process which the name of the file starts. Why it cannot be, if it cannot,
+    /// as [`files::device_refused`] and [`crate::pipes`] tell for a file called `name`; `policy` is that of the program for
+    /// behaviour no manual settles.
+    pub fn open_device(&mut self, name: &str, device: files::Device, mode: OpenMode, policy: &cobaltite_rules::unspecified::Policy) -> Result<Status, String> {
+        self.opened.forget_broken();
         let (organization, keyed) = match &self.opened {
             Opened::Sequential(f) => (f.organization(), false),
             Opened::Keyed(_) => (Organization::Fixed, true),
             Opened::Sort(_) => unreachable!("is not opened"),
         };
-        if let Some(why) = files::device_refused(name, device, organization, keyed, mode) {
+        if let Some(why) = files::device_refused(name, &device, organization, keyed, mode) {
             return Err(why);
+        }
+        if let files::Device::Pipe(pipe) = &device {
+            // Nothing is started then; the status says so.
+            let is_opened = !self.opened.is_open() && !self.is_locked;
+            if let Some(why) = pipe.refused_mode(name, mode, policy).filter(|_| is_opened) {
+                return Err(why);
+            }
         }
         if !self.opened.is_open() {
             self.mode = Some(mode);
         }
-        Ok(match &mut self.opened {
-            Opened::Sequential(f) if !self.is_locked => f.open_device(device, mode),
+        Ok(match (&mut self.opened, device) {
+            (Opened::Sequential(f), files::Device::Pipe(pipe)) if !self.is_locked => f.open_pipe(name, &pipe, policy)?,
+            (Opened::Sequential(f), device) if !self.is_locked => f.open_device(device, mode),
             _ => *b"38",
         })
     }

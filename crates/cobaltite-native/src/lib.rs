@@ -256,7 +256,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     let out: Box<dyn Write> = if stdout.is_terminal() { Box::new(Characters::new(stdout)) } else { Box::new(BufWriter::new(stdout)) };
     let stderr = io::stderr();
     let errors: Box<dyn Write> = if stderr.is_terminal() { Box::new(Characters::new(stderr)) } else { Box::new(stderr) };
-    let files = meta.files.iter().map(|f| Connection::new(if f.is_for_sort { Opened::Sort(None) } else { Opened::new(&f.shape) })).collect();
+    let files = meta.files.iter().map(|f| Connection::new(&f.shape, f.is_for_sort.then_some(None))).collect();
     let count = meta.programs.len();
     let external_files = meta.external_files.len();
     let records = meta.programs.iter().flat_map(|p| &p.externals).map(|e| e.0 as usize + 1).max().unwrap_or(0);
@@ -426,6 +426,9 @@ impl Ctx {
     fn close_all(&mut self) -> io::Result<()> {
         let mut result = Ok(());
         for (c, f) in self.files.iter_mut().zip(&self.meta.files) {
+            if c.opened.is_on_pipe() {
+                result = result.and(self.out.flush()).and(self.errors.flush());
+            }
             if c.opened.is_open() && c.opened.close() != files::OK {
                 result = result.and(Err(io::Error::other(files::not_closed_text(&f.name))));
             }
@@ -1442,9 +1445,14 @@ impl Ctx {
     }
 
     /// OPEN on a device of Micro Focus; the run ends if it cannot be.
-    fn open_device(&mut self, file: u32, device: files::Device, mode: OpenMode) -> Status {
+    fn open_device(&mut self, file: u32, mut device: files::Device, mode: OpenMode) -> Status {
         let name = self.meta.files[file as usize].name.clone();
-        match self.files[file as usize].open_device(&name, device, mode) {
+        if let files::Device::Pipe(pipe) = &mut device {
+            pipe.variables = self.changed.variables();
+            self.flush_displayed();
+        }
+        let policy = &self.meta.programs[self.meta.files[file as usize].program as usize].unspecified;
+        match self.files[file as usize].open_device(&name, device, mode, policy) {
             Ok(status) => status,
             Err(why) => self.fail(&why),
         }
@@ -1452,9 +1460,28 @@ impl Ctx {
 
     /// What a file wrote to a device, to where DISPLAY writes, or DISPLAY UPON SYSERR for the standard error.
     fn pass_output(&mut self, file: u32) {
-        let Some((device, bytes)) = self.files[file as usize].opened.take_output() else { return };
-        let to = if device == files::Device::Error { &mut self.errors } else { &mut self.out };
-        if let Err(e) = to.write_all(&bytes) {
+        if let Some((device, bytes)) = self.files[file as usize].opened.take_output() {
+            let to = if device == files::Device::Error { &mut self.errors } else { &mut self.out };
+            if let Err(e) = to.write_all(&bytes) {
+                self.fail(&e.to_string());
+            }
+        }
+        // What no page tells about a pipe of Micro Focus, where it happened (UFI020 to UFI022), and a READ which waited too long.
+        if let Some(why) = self.files[file as usize].opened.take_refusal() {
+            self.fail(&why);
+        }
+    }
+
+    /// Before an operation on a file whose process has the standard streams of the run: what was displayed before goes
+    /// there first.
+    fn pass_displayed(&mut self, file: u32) {
+        if self.files[file as usize].opened.is_on_pipe() {
+            self.flush_displayed();
+        }
+    }
+
+    fn flush_displayed(&mut self) {
+        if let Err(e) = self.out.flush().and(self.errors.flush()) {
             self.fail(&e.to_string());
         }
     }
@@ -1531,7 +1558,7 @@ impl Ctx {
         if !at.is_null() {
             self.undefined.defines(at, 2);
             // SAFETY: a FILE STATUS has two bytes.
-            unsafe { bytes_mut(at, 2) }.copy_from_slice(&status.map(cobaltite_runtime::charset::local));
+            unsafe { bytes_mut(at, 2) }.copy_from_slice(&files::status_bytes(status));
         }
         let stops = at.is_null() || connection::stops_despite_status(status, self.meta.files[file as usize].rm_file_errors);
         if stops && done.is_open && self.declared.is_none() {
@@ -1650,13 +1677,18 @@ pub const EXTEND: u32 = 3;
 /// OPEN. If it gives `true` the file has LINAGE, and the program calls [`cbl_page`] and then
 /// [`cbl_open_page`], which end it.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_open(ctx: *mut Ctx, file: u32, areas: *const Areas, mode: u32, no_rewind: bool) -> bool {
+pub unsafe extern "C" fn cbl_open(ctx: *mut Ctx, file: u32, areas: *const Areas, mode: u32, no_rewind: bool, locking: u32) -> bool {
+    use cobaltite_runtime::one_path::Locking;
     let (ctx, areas) = (&mut *ctx, &*areas);
+    let locking = [None, Some(Locking::Exclusive), Some(Locking::Records)][locking as usize];
     let mode = [OpenMode::Input, OpenMode::Output, OpenMode::Both, OpenMode::Extend][mode as usize];
     let path = ctx.located(file, areas, mode == OpenMode::Output);
     ctx.check_print(file, "reading", matches!(mode, OpenMode::Output | OpenMode::Extend));
     let status = match path {
-        Ok(Ok(path)) => ctx.files[file as usize].open(&path, mode),
+        Ok(Ok(path)) => match ctx.files[file as usize].open(&ctx.meta.files[file as usize].name, &path, mode, locking) {
+            Ok(status) => status,
+            Err(why) => ctx.fail(&why),
+        },
         Ok(Err(device)) => ctx.open_device(file, device, mode),
         Err(status) => status,
     };
@@ -1716,6 +1748,7 @@ pub unsafe extern "C" fn cbl_close(ctx: *mut Ctx, file: u32, areas: *const Areas
     let (ctx, areas) = (&mut *ctx, &*areas);
     let how = [Closing::Simple, Closing::Lock, Closing::NoRewind, Closing::Reel][how as usize];
     let forgives_locked = ctx.meta.files[file as usize].shape.rules.has_gnucobol_statuses;
+    ctx.pass_displayed(file);
     let (status, how) = ctx.files[file as usize].close(how, forgives_locked);
     ctx.done("closing", file, areas, status, false);
     let has_modes = ctx.meta.files[file as usize].closed_files_have_modes;
@@ -1802,6 +1835,7 @@ pub unsafe extern "C" fn cbl_write(ctx: *mut Ctx, file: u32, areas: *const Areas
     let bytes = ctx.record_bytes(file, areas, from, length, false);
     let (area, number) = ctx.keyed_operands(file, areas, bytes.is_some());
     let has_control_byte = ctx.meta.files[file as usize].has_control_byte;
+    ctx.pass_displayed(file);
     let wrote = ctx.files[file as usize].opened.write(bytes.as_deref(), has_control_byte, advance, page, &area, number);
     if let Some(line) = wrote.line {
         ctx.set_line(file, areas, wrote.status, line);
@@ -1874,6 +1908,7 @@ pub unsafe extern "C" fn cbl_print(ctx: *mut Ctx, file: u32, areas: *const Areas
         ctx.fail("a line of a report would be above the one before it")
     };
     let text = (!ptr.is_null()).then(|| bytes(ptr, len).to_vec());
+    ctx.pass_displayed(file);
     let Opened::Sequential(f) = &mut ctx.files[file as usize].opened else { unreachable!("has reports") };
     let status = f.print(lines, text.as_deref());
     ctx.printed(file, areas, status);
@@ -1883,6 +1918,7 @@ pub unsafe extern "C" fn cbl_print(ctx: *mut Ctx, file: u32, areas: *const Areas
 #[no_mangle]
 pub unsafe extern "C" fn cbl_print_page(ctx: *mut Ctx, file: u32, areas: *const Areas, starts: bool) {
     let (ctx, areas) = (&mut *ctx, &*areas);
+    ctx.pass_displayed(file);
     let Opened::Sequential(f) = &mut ctx.files[file as usize].opened else { unreachable!("has reports") };
     let status = f.print_page(starts);
     ctx.printed(file, areas, status);
@@ -2222,7 +2258,10 @@ impl Ctx {
         let path = self.located(file, areas, mode == OpenMode::Output);
         let status = match path {
             _ if self.files[file as usize].is_locked => *b"38",
-            Ok(Ok(path)) => self.files[file as usize].opened.open(&path, mode),
+            Ok(Ok(path)) => match self.files[file as usize].open_for_sort(&self.meta.files[file as usize].name, &path, mode) {
+                Ok(status) => status,
+                Err(why) => self.fail(&why),
+            },
             Ok(Err(device)) => self.open_device(file, device, mode),
             Err(status) => status,
         };
@@ -2281,7 +2320,9 @@ pub unsafe extern "C" fn cbl_sort_using(ctx: *mut Ctx, file: u32, from: u32, are
             Err(text) => ctx.fail(&text),
         }
     }
+    ctx.pass_displayed(from);
     let status = ctx.files[from as usize].opened.close();
+    ctx.pass_output(from);
     ctx.sort_file_done("closing", from, areas, status);
 }
 
@@ -2308,6 +2349,7 @@ pub unsafe extern "C" fn cbl_sort_giving(ctx: *mut Ctx, file: u32, to: u32, area
     let whole = ctx.rules_of(to).sorts_whole_area;
     for (i, record) in records.iter().enumerate() {
         let given = (areas.length.is_there() && whole).then(|| ctx.integer_of(Some(areas), &areas.length));
+        ctx.pass_displayed(to);
         let status = sorting::give(&mut ctx.files[to as usize].opened, record, i, &lengths, given);
         ctx.pass_output(to);
         ctx.sort_file_done("writing", to, areas, status);
@@ -2315,6 +2357,7 @@ pub unsafe extern "C" fn cbl_sort_giving(ctx: *mut Ctx, file: u32, to: u32, area
     if let Some(work) = ctx.work(file) {
         work.put_back(records);
     }
+    ctx.pass_displayed(to);
     let status = ctx.files[to as usize].opened.close();
     ctx.pass_output(to);
     ctx.sort_file_done("closing", to, areas, status);

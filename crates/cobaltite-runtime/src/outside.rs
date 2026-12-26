@@ -24,6 +24,17 @@ impl Default for Changed {
     }
 }
 
+/// The text of the system with these bytes.
+#[cfg(unix)]
+fn system_text(bytes: &[u8]) -> std::ffi::OsString {
+    std::os::unix::ffi::OsStringExt::from_vec(bytes.to_vec())
+}
+
+#[cfg(not(unix))]
+fn system_text(bytes: &[u8]) -> std::ffi::OsString {
+    String::from_utf8_lossy(bytes).into_owned().into()
+}
+
 /// The names of variables are the same in any case on Windows.
 fn key(name: &[u8]) -> Vec<u8> {
     match std::str::from_utf8(name) {
@@ -104,6 +115,11 @@ impl Changed {
             Some(value) => decode(value).map(|characters| Some(os_name(value, &characters))),
             None => os_variable(name),
         }
+    }
+
+    /// The variables which programs have set, for a process which the run starts ([`crate::pipes`]).
+    pub fn variables(&self) -> Vec<(std::ffi::OsString, std::ffi::OsString)> {
+        self.variables.iter().map(|(n, v)| (system_text(n), system_text(v))).collect()
     }
 
     /// Which argument is the next one, of `all` there are: `n`, if there is one with that

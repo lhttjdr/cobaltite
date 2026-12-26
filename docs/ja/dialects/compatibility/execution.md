@@ -458,7 +458,7 @@ Micro Focus は、ファイル名（定数、データ項目の内容、また�
 サポートせず、現れたら拒否するもの：
 
 - `$$` と Fileshare サーバー。
-- `<`、`>`、`|` で始まる値（パイプ、BKFHFHNAMES012）。
+- Windows でのパイプ、またはプラットフォームがわからないときのパイプ：[Micro Focus のパイプ](#micro-focus-のパイプ)を参照。
 
 `;` を含む値は複数のパスを示し、Windows でも UNIX でも同じです（複数パス、Visual COBOL 2.3 Update 2 と 11.0 の BKFHFHNAMES009。Server Express 1.0 から 2.2 と Net Express 3.0 から 4.0 の fhname の 3.3.1。Server Express 4.0 SP2 から 5.1 と Net Express 5.0、5.1 の fhname）。要素は各パスに順に置き換えられ、名前の残りがその後に続きます。どのパスを取るかは OPEN によります：
 
@@ -616,6 +616,81 @@ COBDATA はいくつかの場所を示し、区切り文字は Windows では `;
 - JVM COBOL はデフォルトで Micro Focus のファイル ハンドラーを使い（GUID-531C23B5）、そこには `LPT2` 以降のデバイスがありません（BKDNDNMIGRS006）。`device_name_detection` はネイティブ COBOL のチューナーなので、Java はデフォルトと同じくこれらの名前をデバイスとして扱います。
 
 `cobaltite-runtime` のテスト `device_names_of_micro_focus` と `files_on_devices`、`cobaltite-interp` の `devices_of_micro_focus` と `device_name_detection`、`cobaltite-java` の `devices`、およびコンパイルしたプログラムの `devices-mf` がこれを確かめています。
+
+## Micro Focus のパイプ
+
+UNIX では、名前が `>`、`<`、`|` で始まるファイルはファイルではなく、その文字の後のコマンドで、OPEN が起動します（T0640。Visual COBOL 2.3 Update 2 の「パイプの設定」BKFHFHNAMES012。Net Express 3.0 と Server Express 1.0 以降の fhname の "Setting Up Pipes"）。
+
+| 名前 | OPEN | プログラムがすること |
+| --- | --- | --- |
+| `>command` | `OUTPUT`。`EXTEND` も同じ（Object COBOL 4.1 の fhname の 2.3.6.1） | `WRITE`：レコードはコマンドの標準入力に送られます（BKFHFHNAMES013） |
+| `<command` | `INPUT` | `READ`：レコードはコマンドの標準出力から、その終わりまで得られます（BKFHFHNAMES014） |
+| `\|command` | `I-O` | 両方（BKFHFHNAMES015） |
+
+名前の出どころ：
+
+- リテラル：名前の全体がコマンドで、その要素はマップされません。
+- 項目：同じです。ただし空白のある名前は、ほかの空白のある名前と同じく、項目の中で引用符で囲む必要があります。`'">lp -d x"'` のように書きます（HRRTRHRTCF11）。引用符がなければ `OPEN` を拒否し、何も起動しません。
+- ファイル名マッピングの環境変数の値：`dd_fname="<cmd"`（HHFLCHNAME07）。`ASSIGN TO EXTERNAL`（HHFLCHNAME08）でも、プリンターの `dd_LPT1=">lp"`（BKCGCGRMCIS002F004）と `dd_LPT2` でも使えます。
+
+動作：
+
+- コマンドは `/bin/sh -c` で実行します。COBOL 3.2 が、パイプは "set up using the UNIX popen() library routine" だと述べているためです（B2433-90044 の p. 51）。コマンドには、プログラムが設定した変数を含む実行単位の環境と、残りの標準ストリームが渡ります。プログラムが先に表示した内容は、コマンドの出力より前に出ます。
+- `WRITE` は各レコードをすぐにコマンドに渡します。`CLOSE` はコマンドの入力を終わらせ、その終了を待ちます。プログラムの終了と `CANCEL` もパイプを閉じますが、終了コードは見ません。
+- 終了したコマンドへの `WRITE` の状態は 9/042 です（HRERRHRERR18、"Attempt to write on broken pipe"）。`FILE STATUS` の 2 バイト目は数値 42 です。その後の `OPEN` は、ページが勧めるとおりコマンドをもう一度起動します。前に `CLOSE` があってもなくてもかまいません。
+- コマンドが標準出力と標準エラーに書いたものは、実行単位の標準出力と標準エラーに出ます。`run --json` と `test --json` はそれを取っておき、文書の `CLOSE` の位置に入れます。
+- 実行の終わりには、エラーの後でも、パイプを閉じてコマンドを待ちます。そのため、終わらないコマンドがあると実行も終わりません。
+- コマンドが書き終わる前に入力パイプを閉じても、コマンドの失敗にはなりません。
+- `SORT` は `USING` と `GIVING` でパイプを読み書きします。
+
+どのページにも書かれていないことは、起きた箇所で拒否します。それぞれが登録簿の点で、調査の記録は[証拠](../../evidence/README.md#mf-pipes-t0640)にあります。
+
+- `UFI019`：表と異なるモードでの `OPEN`。どのレベルも拒否します。
+- `UFI020`：コマンドが 0 以外の終了コードで終わったときの `CLOSE`。コマンドはすでに実行され、すべてのレコードを受け取っています。そのためジョブは印刷済みかもしれず、プログラムをもう一度実行すると、もう一度印刷されます。`UFI020=unguaranteed` は状態 00 で先へ進みます。
+- `UFI021`：双方向パイプへの `X"1A"` だけの行。ページは最後のレコードの後にこれを書いていますが、Windows のコマンドについてです（BKFHFHNAMES015、HHFLCHNAME09）。`unguaranteed` はこれを入力の終わりとみなすので、`| sort` は結果を返します。
+- `UFI022`：双方向パイプでの `REWRITE`。どのレベルも拒否します。
+
+次のものも拒否します。
+
+- 相対ファイル、索引ファイル、可変長のレコード：パイプは LINE SEQUENTIAL か RECORD SEQUENTIAL です（BKFHFHNAMES012）。
+- 要素が複数ある名前や `$` のある名前で、変数がプロセスを起動するもの（Object COBOL 4.1 の fhname の 2.3.6.1）。
+- Windows（そのコマンドはここでは実行しません）と、プラットフォームのない規則。
+- COBOL 3.2、Object COBOL 4.1、レベル 10：これらのページは変数によるパイプだけを認め、複数のレコードや `RECORDING MODE` のあるファイルを除いていますが、ここではそれを調べていません。レベル 10 より前は、ファイル処理がここにありません。
+
+双方向パイプについて：
+
+- プログラムは、読む前にいくつでもレコードを書けます。その間にコマンドが書いたものは取っておかれます。
+- `READ` は、コマンドが何かを書くか終わるまで待ちます。`sort` のように自分も入力の終わりを待つコマンドは、いつまでも答えません。遅いコマンドも同じに見えます。
+- ページでは `X"1A"` だけの行が入力を終わらせます（BKFHFHNAMES015。UNIX では `UFI021`）。古い例、Server Express 1.0 と 2.0 の fhname にある 1 回の `WRITE` と 1 回の `READ` の `| sort` にはマーカーがなく、そこで何が入力を終わらせるかを書いたページはありません。このプログラムはここでは待ち続けます。
+- 出力がないまま 30 秒たつと、標準エラーに警告を 1 回出し、そのこととマーカーを知らせます。
+- `COBALTITE_PIPE_WAIT=<秒数>` は無人の実行のためのもので、このような `READ` をエラーで終わらせます。設定しなければ `READ` に最長時間はありません。
+- `COBALTITE_PIPE_WARNING=<秒数>` はテストのためのもので、この警告を出すまでの時間です。設定しなければ 30 です。
+- どちらかが 1 以上の秒数でなければ、双方向パイプの `OPEN` を拒否します。
+
+Java とコンパイルしたプログラムも同じ動作をします。テスト：`crates/cobaltite-interp/tests/mf_pipes.rs`、`crates/cobaltite-java/tests/micro_focus.rs` の `pipes_*`、`apps/cobaltite-cli` の `tests/compile/pipes-mf.cbl`、`run_keeps_the_order_of_a_pipe_*`、`run_waits_for_a_two_way_pipe_*`、`run_keeps_what_a_command_writes_*`。
+
+## 1 つのパスで開いた 2 つの Micro Focus ファイル
+
+1 つの実行単位の 2 つのファイルが同じパスを同時に開けるのは、どちらも `INPUT` で開くときだけです。ほかのファイルが開いているパスに対するそれ以外の `OPEN` は、状態が 9/065 になり、ディスク上のファイルには何も起こりません。Net Express 3.0 と Server Express 1.0 から、2.3 Update 2 も含めてこうなります。`run`、コンパイルしたプログラム、Java で同じです。
+
+| 新しい OPEN \\ もう一方の開き方 | INPUT | OUTPUT | I-O | EXTEND |
+| --- | --- | --- | --- | --- |
+| INPUT | 00 | 9/065 | 9/065 | 9/065 |
+| OUTPUT | 9/065 | 9/065 | 9/065 | 9/065 |
+| I-O | 9/065 | 9/065 | 9/065 | 9/065 |
+| EXTEND | 9/065 | 9/065 | 9/065 | 9/065 |
+
+- 規則は共有モード（HRLHLHCPRO01U019、BKFHFHSHAFS002）と `OPEN` の表（HRLHLHPDFA07）によります。同じプログラムのファイル、実行単位のほかのプログラムのファイル、`SORT` と `MERGE` の `USING` と `GIVING` に適用されます。
+- 状態の 2 バイト目は数値の 65、X"41" です（BKFHFHSHAFS012）。`FILE STATUS` も宣言部分もなければ、実行は `failed with the status 9/065` で終わります。
+- 同じパスとは、ディスク上の同じファイルのことです。シンボリック リンク、UNIX のハード リンク、パスの別の書き方、名前のない 2 つのプリンターがともに `LPT1` になる場合も含みます。`/dev/null` のようなデバイスはレコードを保存しないので含みません。
+- もう一方のファイルを `CLOSE` した後、またはそのプログラムを `CANCEL` した後は、`OPEN` が成功します。`EXTERNAL` ファイルはすべてのプログラムで 1 つのファイルなので、2 度目の `OPEN` の状態は 41 です。存在しない `OPTIONAL` ファイルは、`INPUT` ではどのファイルも開いていません。`I-O` と `EXTEND` はファイルを作り、その後はほかのファイルと同じく開いています。
+- `AUTOLOCK` または `FILESHARE`（HRCDRHCDIR1F、HRCDRHCDIR36）では、`INPUT`、`I-O`、`EXTEND` で開いたファイルがパスを共有し、レコードごとにロックします。これはここでは実装していません。このとき表が許す `OPEN` は、両方が `INPUT` の場合を除き、その場所で拒否します。`OUTPUT` と、相対ファイルおよび索引ファイルの `EXTEND` は排他のままで、9/065 です。
+- 指令 `MS` では、相対ファイルと索引ファイルは `LOCKING IS AUTOMATIC` か `MANUAL` で、やはりレコードをロックします（HRLHLHDMSO01U913）。同じ `OPEN` を拒否します。`SELECT` に `LOCKING IS EXCLUSIVE` があるとき、`OPEN` に `LOCKING IS EXCLUSIVE` か `NO LOCKING` があるとき（HRLHLHDMSO01U914）、および順ファイルでは、上の表のとおりです。
+- 同じ `EXTERNAL` ファイルを持つプログラムの間で、`AUTOLOCK`、`FILESHARE`、`MS`、`LOCKING` が違っていてもかまいません。どのプログラムのものが有効かを書いたページはないので（HRCDRHCDIR1F、HRLHLHDMSO01U913）、ほかのファイルがパスを開いていて結果がそれで決まる `OPEN` を拒否します。呼び出されたあるプログラムによれば 9/065、別のプログラムによれば両方が開ける場合です。それ以外では、ファイルを開きます。
+- 実行時チューナー `intra_process_record_locking`（HRRTRHRTCF0S）と `strict_file_locking`（GUID-0DC41FD2）の既定は TRUE で、それがここに述べた動作です。FALSE は拒否します。
+- COBOL 3.2、Object COBOL 4.1、レベル 10 以前では、このような `OPEN` は検査されず、レコードがどうなるかを述べたページはありません。これは点 `UFI024` で、既定では `OPEN` で拒否します。`unguaranteed` では両方を開き、それぞれが独立して読み書きします。両方が `INPUT` のファイルはここでも許されます。
+
+調査の記録は [evidence](../../evidence/README.md#mf-one-path-t0641) にあります。
 
 ## Micro Focus の実行時構成
 
@@ -824,7 +899,7 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルをまだ読
 | 後に何かが続く、または表の中にある `OCCURS DEPENDING ON` | ✔ IBM について：後にあるものは出現数とともに移動し、出現の長さはその中にあるものの長さになる。GnuCOBOL の `-std=ibm` では後に何かが続く場合だけで、レコードに `REDEFINES` がある場合は不可（cobc 3.2 がその場合に項目を見つけないため）。その他については不可：cobc は `-std=default` ではこれを拒否し、`-std=mf` では一貫していない。レコードに `SYNCHRONIZED` の 2 進項目もある場合、`RENAMES` の中、ファイルのキーとして、報告書の中、添字 `ALL` を伴う場合は不可。そのような項目の `INITIALIZE` は IBM ではエラー |
 | `GLOBAL` のデータ、ファイル、宣言部分 | ✔ |
 | `EXTERNAL` データ | ✔ IBM では `VALUE` 付きは不可 |
-| `EXTERNAL` ファイル | ✔ すべてのプログラムが同じように記述し、その名前、キー、長さを持つ項目も `EXTERNAL` である場合 |
+| `EXTERNAL` ファイル | ✔ すべてのプログラムが同じように記述し（[パスの共有のしかた](#1-つのパスで開いた-2-つの-micro-focus-ファイル)は違っていてもかまいません）、その名前、キー、長さを持つ項目も `EXTERNAL` である場合 |
 | `EXEC SQL`。`PREPARE`、`EXECUTE`、カーソルも | ◐ `--input` 付きでのみ。それが[返すもの](../../using/input/sql.md#sql)を持つ |
 | 複数行の、または次の行以外の `FETCH`、複数行の `INSERT`、`UPDATE`、`DELETE`、ホスト変数としての表 | ◐ [`--input` 付きで](../../using/input/sql.md#複数の行と次でない行) |
 | `DESCRIBE`、`PREPARE ... INTO` | ◐ Db2 の `SQLDA` について。`INPUT` とラベルは不可 |

@@ -74,7 +74,7 @@
   - 有 `ACCEPTREFRESH` 时（HRCDRHCDIR10），在 `ACCEPT` 屏幕节的屏幕之前，`USING` 的每个数据项被移入其字段，只有 `TO` 的字段被设为空格或零。同时有 `FROM` 和 `TO` 的字段被 `run` 拒绝，因为该页没有说明以哪个为准。
   - `MS` 的颜色 0 到 15（8 到 15 在前景加高亮、在背景加闪烁）、`SPECIAL-NAMES` 中的 `PRINTER IS` 和 `SWITCH-n` 原本就已支持。不带字符的 `PROMPT` 与以前一样显示空格。`EXHIBIT`（在 `MS` 下默认是 `NAMED`）对 Micro Focus 仍被拒绝。
   - `UNLOCK` 释放 `LOCKING IS MANUAL` 的锁（Server Express 4.0 SP2 的 atamso），即运行单位在该文件上持有的所有锁（Visual COBOL 11.0 的 HRLHLHPDFC0A）；只有一个运行单位，所以它只把状态设为 `00`。文件必须已打开，否则运行结束，因为该页没有说更多。`UNLOCK` 的页面是 Micro Focus 本身的，所以没有 `MS` 时也是如此。
-  - `MS"2"`（Microsoft COBOL V2）为 `SELECT` 和 `OPEN` 加上 `LOCKING IS EXCLUSIVE`、`MANUAL` 或 `AUTOMATIC`（`NO LOCKING` 等于 `EXCLUSIVE`）；顺序文件只能有 `EXCLUSIVE`，其他值会被报告。`READ` 的 `WAIT` 以及 `START` 的 `LOCK` 和 `WAIT` 在运行时不起作用。这里同一时间只运行一个程序，所以锁定方式也不起作用。
+  - `MS"2"`（Microsoft COBOL V2）为 `SELECT` 和 `OPEN` 加上 `LOCKING IS EXCLUSIVE`、`MANUAL` 或 `AUTOMATIC`（`NO LOCKING` 等于 `EXCLUSIVE`）；顺序文件只能有 `EXCLUSIVE`，其他值会被报告。`READ` 的 `WAIT` 以及 `START` 的 `LOCK` 和 `WAIT` 在运行时不起作用。这里同一时间只运行一个程序，所以只有运行单元的两个文件打开同一路径时，锁定方式才起作用：见[同一路径上打开的两个 Micro Focus 文件](execution.md#同一路径上打开的两个-micro-focus-文件)。
   - 没有位置也没有屏幕短语的 `DISPLAY` 和 `ACCEPT` 仍是控制台的。在终端上输出相同。
   - Server Express 4.0 SP2 的“Language Reference – Additional Topics”第 11 章（`atamso.htm`，日文）有 HRLHLHDMSO01 的规则，但有两处不同：
     - 它把不超过 `S9(5)` 的 `COMP-0` 变成 `PIC S9(4) COMP`，它的消息 1213（`emsynt.htm`）也是如此；而同一级别的英文页面（Net Express 5.0 和 Server Express 4.0 SP2 的 lhdmso01）以及 Visual COBOL 3.0 到 11.0 的 HRLHLHDMSO01U906 写的是 `S9(4)`。因此五位的从级别 19（Visual COBOL 3.0）起以及没有级别时等于 `DISPLAY`，低于 19 则被拒绝：级别 12 两种说法都有，级别 13 到 18 以及 12 以下这里没有这样的页面。
@@ -237,9 +237,10 @@
   - 无论有没有名称，`ASSIGN TO PRINTER` 都使文件成为打印机顺序文件（BKFHFHORGSS006、HHFLCHFILE0F），字节与上文的 `SEQUENTIAL"ADVANCING"` 相同。排序、索引、相对和行顺序文件，以及 `LINAGE` 和 `REPORT`，与它一起使用时被拒绝。`ADV` 和 `NOADV` 没有作用（HRCDRHCDIR7J）。
   - 没有实现按操作系统上限截断过长的名称。名称在 UTF-8 中最多 128 字节（`IDENTIFIERLEN`，GUID-E0DE015B），低于 Linux 和 Windows 的 255。只有 ISO-2022-JP 的源程序中，名称因转义序列可能更长，这时被拒绝。
   - 默认的 `NOASSIGN-PRINTER` 下，没有名称的子句取决于规则的平台（T0638）：
-    - UNIX：当前目录中的文件 `LPT1`（Server Express 2.0 的 prdevc 15.2.3），由 `dd_LPT1` 和文件名映射的其他步骤映射（BKCGCGRMCIS002F004）。COBOL 3.2、Object COBOL 4.1、Server Express 2.0 和 4.0 SP2、Visual COBOL 8.0、Enterprise Developer 11.0 的页面这样说明；其他版本（包括 12.0）是由此推断的。两个没有名称的文件是同一个 `LPT1`：先后打开时，第二个的 `OPEN OUTPUT` 替换第一个写入的内容，`OPEN EXTEND` 则追加。`dd_LPT1=">lp"` 是到打印假脱机程序的管道，在 `OPEN` 时被拒绝（BKFHFHNAMES012）。`PRINT-EXT` 和用于 `DISPLAY UPON PRINTER` 的 `COBPRINTER` 不起作用。
+    - UNIX：当前目录中的文件 `LPT1`（Server Express 2.0 的 prdevc 15.2.3），由 `dd_LPT1` 和文件名映射的其他步骤映射（BKCGCGRMCIS002F004）。COBOL 3.2、Object COBOL 4.1、Server Express 2.0 和 4.0 SP2、Visual COBOL 8.0、Enterprise Developer 11.0 的页面这样说明；其他版本（包括 12.0）是由此推断的。两个没有名称的文件是同一个 `LPT1`：先后打开时，第二个的 `OPEN OUTPUT` 替换第一个写入的内容，`OPEN EXTEND` 则追加。`dd_LPT1=">lp"` 是到打印假脱机程序的管道（BKFHFHNAMES012），见 [Micro Focus 的管道](execution.md#micro-focus-的管道)。`PRINT-EXT` 和用于 `DISPLAY UPON PRINTER` 的 `COBPRINTER` 不起作用。
     - Windows：被拒绝，因为输出送到设备 `LST:`（HRCDRHCDIR1E）。
     - 平台未知：被拒绝，并说明如何指定平台。
+  - `PRINTER-1` 是第二台打印机（HRLHLHPDF209），自 T0640 起支持：没有名称时，在 UNIX 上是文件 `LPT2`，由 `dd_LPT2` 映射（prdevc 的 15.2.3），在 Windows 上和平台未知时被拒绝；有名称时与 `PRINTER` 相同。没有页面说明 `ASSIGN-PRINTER()` 是否也给它的文件命名，这是点 `UFI023`，`unguaranteed` 按 `PRINTER` 处理。`PRINTER-2` 不存在，它只是一个普通的名称。
   - 被拒绝的：`ASSIGN-PRINTER"filename"`，以及 `PRINTER` 之后有多个名称。
   - 有三点没有页面说明，已作为点登记：`SELECT` 的名称含小写字母时的大小写（`UFI016`；`unguaranteed` 照原样使用），带 `ASSIGN"EXTERNAL"` 时的连字符（`UFI017`），以及 `PRINT-EXT` 含句点、分隔符、冒号或空格或使名称超过 255 字节（`UFI018`）。后两点每一级都拒绝。
   - Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests/mf_assign_printer.rs`，`crates/cobaltite-java/tests/micro_focus.rs` 的 `assign_printer_*`，`apps/cobaltite-cli` 的 `tests/compile/assign-printer-mf.cbl`、`assign-printer-case-mf.cbl` 和 `assign-printer-lpt1-mf.cbl`。
@@ -252,7 +253,7 @@
   - 带 `RELAXED` 和 `OPTIONAL` 的 `PROTOTYPE`（无论严重级别，HRCDRHCDIR7K）。
   - `DISPLAY-PICU`（GUID-D7ABC936，8.0 起），因为 Micro Focus 从 6.0 起才有的 `PIC U` 项会被拒绝（见[那里](national-dbcs.md#utf-8-items-of-micro-focus)）。
   - 默认值 `METHODDEFAULT"reference"`、`NOCHECKREFMOD`、`NOMAINFRAME-FLOATING-POINT` 和 `NOFCDCAT`。
-  - `AUTOLOCK`、`WRITELOCK` 以及两者合一的 `FILESHARE`（HRCDRHCDIR1F、HRCDRHCDIR7C、HRCDRHCDIR36）改变的是其他程序看到的锁，`cobaltite run` 看不到它们（见上文关于锁的部分）。
+  - `AUTOLOCK`、`WRITELOCK` 以及两者合一的 `FILESHARE`（HRCDRHCDIR1F、HRCDRHCDIR7C、HRCDRHCDIR36）改变的是其他程序看到的锁，`cobaltite run` 看不到它们（见上文关于锁的部分）。`AUTOLOCK` 和 `FILESHARE` 还决定运行单元中的两个文件能否打开同一路径，见 [同一路径上打开的两个 Micro Focus 文件](execution.md#同一路径上打开的两个-micro-focus-文件)。
   - `WRITETHROUGH`（HRCDRHCDIR7D）绕过系统的缓冲区写入，只有崩溃时才看得出来。
   - `P64` 和 `NOP64` 被接受（见上文 Micro Focus 的地址）。
 - 拒绝：

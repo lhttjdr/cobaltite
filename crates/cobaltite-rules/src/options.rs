@@ -329,6 +329,9 @@ pub struct Settings {
     /// of the program, and only I/O which names a key that does not match gets 3/9 (HRCDRHCDIR3Z); see
     /// `Keyed::checks_keys` in cobaltite-ir. KEYCHECK, the default, gives 3/9 at OPEN.
     pub checks_keys: bool,
+    /// AUTOLOCK of Micro Focus, or FILESHARE, which is AUTOLOCK with WRITELOCK: files opened INPUT, I-O or EXTEND are shared
+    /// with all others (HRCDRHCDIR1F, HRCDRHCDIR36), see `one_path` in cobaltite-runtime.
+    pub shares_files: bool,
     /// IDXFORMAT of Micro Focus, if it is given: the format in which indexed files are made or opened, which wins over
     /// that of the file handler configuration file (HRCDRHCDIR3N, HRFLRHEXFH15 of Visual COBOL 2.3 Update 2). Indexed
     /// files are kept here in a format of their own, which stands for the default, "0", and for "8", which the page
@@ -977,6 +980,8 @@ enum Effect {
     IsoSwitches(bool),
     /// KEYCHECK and NOKEYCHECK (HRCDRHCDIR3Z).
     KeyCheck(bool),
+    /// AUTOLOCK and FILESHARE, and with NO (HRCDRHCDIR1F, HRCDRHCDIR36).
+    SharesFiles(bool),
     /// ASSIGN-PRINTER with the empty value, and NOASSIGN-PRINTER (HRCDRHCDIR1E).
     NamesPrinterFiles(bool),
     /// PRINT-EXT with its extension, and NOPRINT-EXT (HRCDRHCDIR58).
@@ -1211,6 +1216,7 @@ impl Settings {
             own_switches: is_micro_focus,
             iso_switches: false,
             checks_keys: true,
+            shares_files: false,
             index_format: None,
             comp_overflow_undefined: false,
             alphabet_start: 1,
@@ -1618,6 +1624,7 @@ impl Settings {
             Effect::KeepAllLinks => (self.keeps_links, self.keeps_all_links) = (Some(true), true),
             Effect::IsoSwitches(iso) => (self.own_switches, self.iso_switches) = (!iso, iso),
             Effect::KeyCheck(checks) => self.checks_keys = checks,
+            Effect::SharesFiles(shares) => self.shares_files = shares,
             Effect::NamesPrinterFiles(names) => self.names_printer_files = names,
             Effect::PrintExtension(extension) => self.print_extension = extension,
             Effect::IndexFormat(format) => self.index_format = Some(format),
@@ -4561,10 +4568,13 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // HRCDRHCDIR5P: READ waits until another program has given up the lock, which `cobaltite run`
         // does not see, see docs/dialects/compatibility/README.md.
         ("RETRYLOCK" | "NORETRYLOCK", _) if is_plain => Effect::None,
-        // HRCDRHCDIR1F, HRCDRHCDIR7C, HRCDRHCDIR36: the locks which other programs see, as above. HRCDRHCDIR7D: writes
-        // past the buffers of the system, which only a crash shows.
-        ("AUTOLOCK" | "WRITELOCK" | "FILESHARE" | "WRITETHROUGH" | "WRITETHRU", _) if is_plain => Effect::None,
-        ("NOAUTOLOCK" | "NOWRITELOCK" | "NOFILESHARE" | "NOWRITETHROUGH" | "NOWRITETHRU", _) if is_plain => Effect::None,
+        // HRCDRHCDIR1F, HRCDRHCDIR36: whether another file of the run unit can have the same path open.
+        ("AUTOLOCK" | "FILESHARE", _) if is_plain => Effect::SharesFiles(true),
+        ("NOAUTOLOCK" | "NOFILESHARE", _) if is_plain => Effect::SharesFiles(false),
+        // HRCDRHCDIR7C: the locks which other programs see, as above. HRCDRHCDIR7D: writes past the buffers of the
+        // system, which only a crash shows.
+        ("WRITELOCK" | "WRITETHROUGH" | "WRITETHRU", _) if is_plain => Effect::None,
+        ("NOWRITELOCK" | "NOWRITETHROUGH" | "NOWRITETHRU", _) if is_plain => Effect::None,
         ("SEQUENTIAL", Some("LINE")) => Effect::SequentialLines(true),
         ("SEQUENTIAL", Some("RECORD")) => Effect::SequentialLines(false),
         ("SEQUENTIAL", Some("ADVANCING")) => Effect::SequentialAdvancing,
@@ -7592,6 +7602,10 @@ mod tests {
         // HRCDRHCDIR3Z: KEYCHECK is the default; "$SET: 任意", so also between programs.
         assert!(plain.checks_keys && !set(Dialect::MicroFocus, "NOKEYCHECK").checks_keys);
         assert!(set(Dialect::MicroFocus, "NOKEYCHECK KEYCHECK").checks_keys);
+        // HRCDRHCDIR1F and HRCDRHCDIR36: AUTOLOCK, and FILESHARE, which is AUTOLOCK and WRITELOCK, share the files.
+        assert!(!plain.shares_files && !set(Dialect::MicroFocus, "WRITELOCK").shares_files);
+        assert!(set(Dialect::MicroFocus, "AUTOLOCK").shares_files && set(Dialect::MicroFocus, "FILESHARE").shares_files);
+        assert!(!set(Dialect::MicroFocus, "AUTOLOCK NOAUTOLOCK").shares_files && !set(Dialect::MicroFocus, "FILESHARE NOFILESHARE").shares_files);
         assert_eq!(mf("NOKEYCHECK", Place::BetweenPrograms), [""; 0]);
         // HRCDRHCDIR3N (Visual COBOL 2.3 Update 2): IDXFORMAT is taken with any format, also in a program without
         // indexed files; the OPEN of an indexed file with one other than 0 and 8 is refused by cobaltite-ir. A given "0"

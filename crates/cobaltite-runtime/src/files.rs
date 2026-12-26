@@ -7,6 +7,7 @@ use std::path::Path;
 
 use crate::charset;
 use crate::headed::{Headed, FILE_HEADER};
+use crate::pipes::{self, Pipe, Process, Way};
 
 /// How records are kept in a file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -84,6 +85,25 @@ const TOO_LONG: Status = *b"06";
 const WRONG_LENGTH: Status = *b"04";
 const DOES_NOT_FIT: Status = *b"39";
 const FAILED: Status = *b"30";
+/// [MF] The extended file status 9/042, whose second byte is that number: "Attempt to write on broken pipe", a record for a
+/// process which was not created properly or has ended (HRERRHRERR18; 042 of fhscod, Server Express 2.0).
+pub const BROKEN_PIPE: Status = [b'9', 42];
+/// [MF] The extended file status 9/065 of an OPEN: another one has the file (BKFHFHSHAFS012), see [`crate::one_path`].
+pub const FILE_LOCKED: Status = [b'9', 65];
+
+/// A status as FILE STATUS has it, in the characters of the run; the number of an extended one is no character.
+pub fn status_bytes(status: Status) -> Status {
+    let [first, second] = status;
+    [charset::local(first), if matches!(status, BROKEN_PIPE | FILE_LOCKED) { second } else { charset::local(second) }]
+}
+
+/// A status for a message.
+pub fn status_text(status: Status) -> String {
+    match status {
+        BROKEN_PIPE | FILE_LOCKED => format!("9/{:03}", status[1]),
+        _ => status.map(char::from).iter().collect(),
+    }
+}
 
 /// Why a file cannot be opened. 35 is for one which has to be there. If it is to be
 /// created, its directory is missing.
@@ -157,11 +177,13 @@ enum Stream {
     /// Lines opened I-O, as GnuCOBOL and Micro Focus have it: they are read, and replaced
     /// where they are.
     Lines(BufReader<Handle>),
+    /// A two-way pipe of Micro Focus: read as a file, and written at once.
+    TwoWay(BufReader<Handle>),
 }
 
 /// A device of Micro Focus which a file can be assigned to, with `device_name_detection` on (HRRTRHRTCF1S): see
 /// [`micro_focus_device`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Device {
     /// The standard input, which ACCEPT reads too.
     Input,
@@ -175,6 +197,8 @@ pub enum Device {
     Console,
     /// NUL and :BB: "Output discarded" (Table 14-1 of prdevc, Object COBOL 4.1).
     Null,
+    /// The standard input or output, or both, of a process which the name of the file starts: see [`crate::pipes`].
+    Pipe(Pipe),
 }
 
 /// What a sequential file is open on: a file, or a device, whose bytes the run gives before each READ
@@ -182,6 +206,7 @@ pub enum Device {
 /// order with what ACCEPT reads and DISPLAY writes.
 enum Handle {
     File(File),
+    Process(Process),
     Device {
         given: std::collections::VecDeque<u8>,
         /// How many bytes were read, for the position.
@@ -201,6 +226,7 @@ impl Read for Handle {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         match self {
             Handle::File(f) => f.read(buf),
+            Handle::Process(p) => p.read(buf),
             Handle::Device { given, read, .. } => {
                 let n = Read::read(given, buf)?;
                 *read += n as u64;
@@ -214,6 +240,7 @@ impl Write for Handle {
     fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
         match self {
             Handle::File(f) => f.write(buf),
+            Handle::Process(p) => p.write(buf),
             Handle::Device { discards: true, .. } => Ok(buf.len()),
             Handle::Device { written, .. } => written.write(buf),
         }
@@ -222,18 +249,20 @@ impl Write for Handle {
     fn flush(&mut self) -> io::Result<()> {
         match self {
             Handle::File(f) => f.flush(),
+            Handle::Process(p) => p.flush(),
             Handle::Device { .. } => Ok(()),
         }
     }
 }
 
 impl Seek for Handle {
-    /// A device only tells where it is: what was read, or written.
+    /// A device or a pipe only tells where it is: what was read, or written.
     fn seek(&mut self, to: SeekFrom) -> io::Result<u64> {
         match (self, to) {
             (Handle::File(f), to) => f.seek(to),
             (Handle::Device { read, written, .. }, SeekFrom::Current(0)) => Ok(*read + written.len() as u64),
-            (Handle::Device { .. }, _) => Err(io::Error::new(ErrorKind::Unsupported, "a device cannot be positioned")),
+            (Handle::Process(p), SeekFrom::Current(0)) => Ok(p.position()),
+            (Handle::Device { .. } | Handle::Process(_), _) => Err(io::Error::new(ErrorKind::Unsupported, "a device cannot be positioned")),
         }
     }
 }
@@ -260,12 +289,27 @@ struct Open {
     /// For reports: nothing was printed yet, and nothing on this page.
     is_new: bool,
     is_at_top: bool,
+    /// [MF] That it is open, for the others on its path.
+    held: Option<crate::one_path::Held>,
 }
 
 impl Open {
     fn new(stream: Stream) -> Open {
         let (last_read, page) = (None, None);
-        Open { stream, at_end: false, last_read, line_at: None, headed: Headed::of(0), in_line: false, page, line: 0, is_above: false, is_new: true, is_at_top: true }
+        Open { stream, at_end: false, last_read, line_at: None, headed: Headed::of(0), in_line: false, page, line: 0, is_above: false, is_new: true, is_at_top: true, held: None }
+    }
+
+    /// The process which it is open on, if it is on one.
+    fn process(&mut self) -> Option<&mut Process> {
+        let handle = match &mut self.stream {
+            Stream::Reader(r) | Stream::Lines(r) | Stream::TwoWay(r) => r.get_mut(),
+            Stream::Writer(w) => w.get_mut(),
+            Stream::Both(_) | Stream::Missing | Stream::Uncreated | Stream::Directory => return None,
+        };
+        match handle {
+            Handle::Process(p) => Some(p),
+            Handle::File(_) | Handle::Device { .. } => None,
+        }
     }
 }
 
@@ -309,6 +353,10 @@ pub struct SequentialFile {
     left: Vec<u8>,
     /// How many times it was opened on a device, which tells one opening from another.
     openings: u64,
+    /// Why the last operation is refused, see [`SequentialFile::take_refusal`].
+    refusal: Option<String>,
+    /// See [`SequentialFile::take_kept`].
+    kept: Vec<(Device, Vec<u8>)>,
 }
 
 impl SequentialFile {
@@ -316,7 +364,7 @@ impl SequentialFile {
     /// [`Organization::Counted`] and starts with a longer one does not fit the
     /// program.
     pub fn new(organization: Organization, largest: usize, rules: FileRules) -> SequentialFile {
-        SequentialFile { organization, largest, smallest: 0, rules, is_optional: false, is_optional_for_update: false, open: None, fits: None, device: None, left: Vec::new(), openings: 0 }
+        SequentialFile { organization, largest, smallest: 0, rules, is_optional: false, is_optional_for_update: false, open: None, fits: None, device: None, left: Vec::new(), openings: 0, refusal: None, kept: Vec::new() }
     }
 
     /// For OPTIONAL: one which is not there is opened as if it had no records,
@@ -343,6 +391,13 @@ impl SequentialFile {
         SequentialFile { fits, ..self }
     }
 
+    /// [MF] After an OPEN: until CLOSE others find that it is open, see [`crate::one_path`].
+    pub(crate) fn hold(&mut self, held: Option<crate::one_path::Held>) {
+        if let Some(open) = &mut self.open {
+            open.held = held;
+        }
+    }
+
     /// It is open, but not there.
     pub fn is_missing(&self) -> bool {
         matches!(self.open, Some(Open { stream: Stream::Missing | Stream::Uncreated, .. }))
@@ -363,6 +418,7 @@ impl SequentialFile {
             return *b"41";
         }
         let device = match (device, mode) {
+            (Device::Pipe(_), _) => unreachable!("a pipe is opened by open_pipe"),
             (Device::Console, OpenMode::Input) => Device::Input,
             (Device::Console, _) => Device::Output,
             (device, _) => device,
@@ -380,6 +436,125 @@ impl SequentialFile {
         self.open = Some(Open { is_new: mode != OpenMode::Extend, ..Open::new(stream) });
         self.openings += 1;
         OK
+    }
+
+    /// OPEN of the file `name` on a pipe of Micro Focus, in a mode which [`Pipe::refused_mode`] and [`device_refused`] allow
+    /// for it; or why the process cannot be started.
+    pub fn open_pipe(&mut self, name: &str, pipe: &Pipe, policy: &cobaltite_rules::unspecified::Policy) -> Result<Status, String> {
+        self.forget_broken();
+        if self.open.is_some() {
+            return Ok(*b"41");
+        }
+        // As a file of a printer, which OPEN I-O is not for.
+        if pipe.way == Way::Both && !matches!(self.organization, Organization::Lines | Organization::Fixed) {
+            return Ok(*b"37");
+        }
+        let handle = Handle::Process(Process::start(name, pipe, policy)?);
+        let mut stream = match pipe.way {
+            Way::Input => Stream::Reader(BufReader::new(handle)),
+            Way::Output => Stream::Writer(BufWriter::new(handle)),
+            Way::Both => Stream::TwoWay(BufReader::new(handle)),
+        };
+        if let (Organization::LineAdvancing, Stream::Writer(w)) = (self.organization, &mut stream) {
+            // It stays in the buffer until the first record.
+            if w.write_all(b"\r").is_err() {
+                return Ok(FAILED);
+            }
+        }
+        self.device = None;
+        self.open = Some(Open::new(stream));
+        Ok(OK)
+    }
+
+    /// Whether it is open on a pipe of Micro Focus.
+    pub fn is_on_pipe(&mut self) -> bool {
+        self.open.as_mut().is_some_and(|o| o.process().is_some())
+    }
+
+    /// After an operation: why the run is refused at it, which no status tells.
+    pub fn take_refusal(&mut self) -> Option<String> {
+        self.refusal.take().or_else(|| self.open.as_mut().and_then(Open::process).and_then(Process::take_refusal))
+    }
+
+    /// After CLOSE: what the command of a pipe wrote to the standard output and the standard error, where the run keeps it
+    /// ([`crate::pipes::keep_output`]).
+    pub fn take_kept(&mut self) -> Vec<(Device, Vec<u8>)> {
+        std::mem::take(&mut self.kept)
+    }
+
+    /// Before OPEN: a file whose process has ended too early, as a WRITE told by 9/042, is not open any more: "trap the
+    /// error status of the write, then open the file again" (HRERRHRERR18).
+    pub fn forget_broken(&mut self) {
+        if self.open.as_mut().and_then(Open::process).is_some_and(|p| p.is_broken) {
+            let _ = self.close();
+        }
+    }
+
+    /// After something was written: a pipe has it at once, and a broken one is told by its status.
+    fn after_writing(&mut self, done: Status) -> Status {
+        let Some(open) = self.open.as_mut() else { return done };
+        if open.process().is_none() {
+            return done;
+        }
+        let done = match &mut open.stream {
+            Stream::Writer(w) if done == OK => status(w.flush()),
+            _ => done,
+        };
+        if open.process().is_some_and(|p| p.is_broken) { BROKEN_PIPE } else { done }
+    }
+
+    /// WRITE to a two-way pipe.
+    fn write_two_way(&mut self, record: &[u8]) -> Status {
+        let record = self.as_written(record).into_owned();
+        let (is_lines, of_micro_focus) = (self.organization == Organization::Lines, self.rules.lines_of_micro_focus);
+        let Some(Open { stream: Stream::TwoWay(r), .. }) = &mut self.open else { return *b"48" };
+        let end = record.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1);
+        if is_lines && record[..end] == [0x1A] {
+            if let Handle::Process(p) = r.get_mut() {
+                self.refusal = p.end_input().err();
+            }
+            return OK;
+        }
+        let bytes = match (is_lines, of_micro_focus, self.rules.windows) {
+            (false, ..) => record,
+            (true, true, None) => return NO_PLATFORM,
+            (true, true, Some(windows)) => [&on_disk(&record)[..], line_end(windows)].concat(),
+            (true, false, _) => [&record[..end], b"\n"].concat(),
+        };
+        status(r.get_mut().write_all(&bytes))
+    }
+
+    /// CLOSE of a file on a pipe.
+    fn end_process(&mut self, mut open: Open) -> Status {
+        let broken = open.process().is_some_and(|p| p.is_broken);
+        let mut ended = Ok(());
+        if let Stream::Writer(w) = &mut open.stream {
+            if !broken {
+                let line = if open.in_line { w.write_all(b"\n") } else { Ok(()) };
+                ended = line.and_then(|_| w.flush());
+            }
+        }
+        // Only the end of a line was left, which a command that has ended does not need.
+        let ended = match ended {
+            Err(e) if e.kind() == ErrorKind::BrokenPipe => Ok(()),
+            other => other,
+        };
+        let handle = match open.stream {
+            // What a broken pipe did not take is not written any more.
+            Stream::Writer(w) => w.into_parts().0,
+            Stream::Reader(r) | Stream::Lines(r) | Stream::TwoWay(r) => r.into_inner(),
+            Stream::Both(_) | Stream::Missing | Stream::Uncreated | Stream::Directory => unreachable!("is not on a pipe"),
+        };
+        let Handle::Process(process) = handle else { unreachable!("is on a pipe") };
+        match process.end(open.at_end) {
+            Ok(done) => {
+                self.refusal = done.refusal;
+                let [output, errors] = done.written;
+                self.kept.extend([(Device::Output, output), (Device::Error, errors)].into_iter().filter(|(_, bytes)| !bytes.is_empty()));
+                status(ended)
+            }
+            Err(_) => FAILED,
+        }
     }
 
     /// Before READ: whether the file is open on the standard input and has nothing of it left to read, with which of
@@ -424,7 +599,7 @@ impl SequentialFile {
 
     /// After an operation on a file which was opened on a device: the device, and what was written to it since.
     pub fn take_output(&mut self) -> Option<(Device, Vec<u8>)> {
-        let device = self.device?;
+        let device = self.device.clone()?;
         let mut bytes = std::mem::take(&mut self.left);
         if let Some(Open { stream: Stream::Writer(w), .. }) = &mut self.open {
             // It only moves the bytes to the device.
@@ -437,6 +612,7 @@ impl SequentialFile {
     }
 
     pub fn open(&mut self, path: &Path, mode: OpenMode) -> Status {
+        self.forget_broken();
         if self.open.is_some() {
             return *b"41";
         }
@@ -538,6 +714,9 @@ impl SequentialFile {
 
     pub fn close(&mut self) -> Status {
         let Some(mut open) = self.open.take() else { return *b"42" };
+        if open.process().is_some() {
+            return self.end_process(open);
+        }
         let Stream::Writer(w) = &mut open.stream else { return OK };
         let ended = if open.in_line { w.write_all(b"\n") } else { Ok(()) };
         let flushed = status(ended.and_then(|_| w.flush()));
@@ -580,7 +759,7 @@ impl SequentialFile {
                 return AT_END;
             }
             Stream::Directory => return FAILED,
-            Stream::Lines(r) | Stream::Reader(r) if self.rules.lines_of_micro_focus && self.organization == Organization::Lines => {
+            Stream::Lines(r) | Stream::Reader(r) | Stream::TwoWay(r) if self.rules.lines_of_micro_focus && self.organization == Organization::Lines => {
                 let Ok(start) = r.stream_position() else { return FAILED };
                 let Some(windows) = self.rules.windows else { return NO_PLATFORM };
                 return match line_of_micro_focus(r, record, length, windows) {
@@ -614,7 +793,7 @@ impl SequentialFile {
                 }
                 return status;
             }
-            Stream::Reader(r) if matches!(self.organization, Organization::Lines | Organization::Print | Organization::LineAdvancing) => {
+            Stream::Reader(r) | Stream::TwoWay(r) if matches!(self.organization, Organization::Lines | Organization::Print | Organization::LineAdvancing) => {
                 return match line(r, record, length) {
                     Ok(Some(OK)) if self.rules.has_gnucobol_statuses && record.iter().any(|b| is_control(*b)) => HAS_CONTROL,
                     Ok(Some(s)) => s,
@@ -625,7 +804,7 @@ impl SequentialFile {
                     Err(_) => FAILED,
                 }
             }
-            Stream::Reader(r) => r,
+            Stream::Reader(r) | Stream::TwoWay(r) => r,
             Stream::Both(f) => f,
         };
         if matches!(self.organization, Organization::Varying | Organization::Counted) {
@@ -708,6 +887,14 @@ impl SequentialFile {
 
     /// `before`: the line is written before advancing, not after.
     pub fn write(&mut self, record: &[u8], advance: Option<(Advance, bool)>) -> Status {
+        let done = match self.open {
+            Some(Open { stream: Stream::TwoWay(_), .. }) => self.write_two_way(record),
+            _ => self.write_record(record, advance),
+        };
+        self.after_writing(done)
+    }
+
+    fn write_record(&mut self, record: &[u8], advance: Option<(Advance, bool)>) -> Status {
         let converted = self.as_written(record);
         let record = &*converted;
         let Some(Open { stream: Stream::Writer(w), in_line, headed, .. }) = &mut self.open else { return *b"48" };
@@ -783,6 +970,11 @@ impl SequentialFile {
     /// WRITE for a file with LINAGE. `next` is for the page after this one. If
     /// that is not valid nothing more can be written, or only by some rules.
     pub fn write_on_page(&mut self, record: &[u8], advance: Option<(Advance, bool)>, next: Page) -> Written {
+        let written = self.write_line_on_page(record, advance, next);
+        Written { status: self.after_writing(written.status), ..written }
+    }
+
+    fn write_line_on_page(&mut self, record: &[u8], advance: Option<(Advance, bool)>, next: Page) -> Written {
         let converted = self.as_written(record);
         let record = &*converted;
         let done = |status| Written { status, at_end_of_page: false };
@@ -862,6 +1054,11 @@ impl SequentialFile {
     /// A line of a report: so many after the one before it on the page. Without a
     /// text these are only empty lines. Spaces at the end are left out.
     pub fn print(&mut self, n: usize, text: Option<&[u8]>) -> Status {
+        let done = self.print_line(n, text);
+        self.after_writing(done)
+    }
+
+    fn print_line(&mut self, n: usize, text: Option<&[u8]>) -> Status {
         let converted = text.map(|t| self.as_written(t));
         let text = converted.as_deref();
         let whole = self.rules.report_pages_are_lines;
@@ -888,13 +1085,20 @@ impl SequentialFile {
             return OK;
         }
         (*in_line, *is_new, *is_at_top) = (false, false, true);
-        status(w.write_all(b"\x0C"))
+        let done = status(w.write_all(b"\x0C"));
+        self.after_writing(done)
     }
 
     /// Replaces the record which was read last.
     pub fn rewrite(&mut self, record: &[u8]) -> Status {
         if matches!(self.open, Some(Open { stream: Stream::Uncreated, .. })) {
             return *b"43";
+        }
+        if let Some(Open { stream: Stream::TwoWay(r), .. }) = &mut self.open {
+            if let Handle::Process(p) = r.get_mut() {
+                self.refusal = Some(p.refused_rewrite());
+            }
+            return OK;
         }
         let converted = self.as_written(record);
         let record = &*converted;
@@ -1605,10 +1809,19 @@ mod tests {
         assert_eq!(on("file2", unknown), Ok("d2".into()));
         assert_eq!(on("x/y", unknown), Ok("x/y".into()));
         assert!(matches!(on("dir/file1", unknown), Err(Unlocated::Refused(r)) if r.contains("platform is not known") && r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));
-        // Fileshare and pipes are not there; of several paths, the first, where the file is in none (BKFHFHNAMES009).
+        // Fileshare is not there; of several paths, the first, where the file is in none (BKFHFHNAMES009).
         assert!(matches!(on("$$server/x", unix), Err(Unlocated::Refused(r)) if r.contains("Fileshare")));
         assert_eq!(on("many", unix), Ok("a".into()));
-        assert!(matches!(on("pipe", unix), Err(Unlocated::Refused(r)) if r.contains("BKFHFHNAMES012")));
+        // A pipe, by an environment variable or by the name itself, which is a command whole (BKFHFHNAMES012 to
+        // BKFHFHNAMES015); not for a name of several elements, nor with $ (2.3.6.1 of fhname, Object COBOL 4.1).
+        let pipe = |way, command: &str| Err(Unlocated::Device(Device::Pipe(Pipe { way, command: command.into(), variables: Vec::new() })));
+        assert_eq!(on("pipe", unix), pipe(Way::Output, " lp"));
+        assert_eq!(on("<ls dir/$dir", unix), pipe(Way::Input, "ls dir/$dir"));
+        assert_eq!(on("| cat", unix), pipe(Way::Both, " cat"));
+        let on_platform = |windows| Mapping::MicroFocus { external: false, windows, item: false, version: MappingVersion::EveryElement, subpaths: false };
+        for (name, mapping, why) in [("pipe/x", unix, "2.3.6.1"), ("$pipe", unix, "2.3.6.1"), ("> ", unix, "without a command"), (">sort", on_platform(Some(true)), "Windows"), ("pipe", on_platform(Some(true)), "Windows"), (">sort", on_platform(None), cobaltite_rules::Platform::HOW_TO_SET)] {
+            assert!(matches!(on(name, mapping), Err(Unlocated::Refused(r)) if r.contains(why)), "{name}");
+        }
         // A name in quotes is what is in them, two of them being one (filename_quote_char, HRRTRHRTCF11, which names
         // no platform; Example 2 of BKFHFHNAMES005).
         assert_eq!(on("\"spacey  filename.dat\"", windows), Ok("spacey  filename.dat".into()));
@@ -2153,7 +2366,7 @@ mod tests {
         assert_eq!(at("stderr", &off), Ok("stderr".into()));
         assert_eq!(at("NUL", &off), Ok("NUL".into()));
         // Which files can be on a device, in which mode (16.2.2 of prdevc, Object COBOL 4.1).
-        let why = |device, organization, keyed, mode| device_refused("F", device, organization, keyed, mode);
+        let why = |device: Device, organization, keyed, mode| device_refused("F", &device, organization, keyed, mode);
         assert_eq!(why(Device::Output, Organization::Lines, false, OpenMode::Output), None);
         assert_eq!(why(Device::Output, Organization::Fixed, false, OpenMode::Extend), None);
         assert_eq!(why(Device::Input, Organization::Lines, false, OpenMode::Input), None);
@@ -2194,6 +2407,36 @@ mod tests {
         assert_eq!(n.take_output(), Some((Device::Null, Vec::new())));
     }
 
+    /// HRERRHRERR18: the status of a broken pipe is 9 and the number 42 in a byte, which a message tells as 9/042; the others
+    /// are characters.
+    #[test]
+    fn the_status_of_a_broken_pipe_hrerrhrerr18() {
+        assert_eq!((status_bytes(BROKEN_PIPE), status_text(BROKEN_PIPE)), ([b'9', 0x2A], "9/042".to_string()));
+        assert_eq!((status_bytes(FILE_LOCKED), status_text(FILE_LOCKED)), ([b'9', 0x41], "9/065".to_string()));
+        assert_eq!((status_bytes(OK), status_text(*b"35")), (*b"00", "35".to_string()));
+    }
+
+    /// A command which ends at once: the WRITE tells of the broken pipe, OPEN starts the command again, and CLOSE after such a
+    /// WRITE has the status 00 (HRERRHRERR18; BKFHFHNAMES013).
+    #[cfg(unix)]
+    #[test]
+    fn a_broken_pipe_is_opened_again_hrerrhrerr18() {
+        let policy = cobaltite_rules::unspecified::Policy::default();
+        let pipe = Pipe { way: Way::Output, command: "exit 5".into(), variables: Vec::new() };
+        let mut f = SequentialFile::new(Organization::Lines, 5, FileRules::default());
+        for _ in 0..2 {
+            assert_eq!(f.open_pipe("F", &pipe, &policy), Ok(OK));
+            assert!(f.is_on_pipe());
+            assert!((0..1_000_000).any(|_| f.write(b"ab   ", None) == BROKEN_PIPE));
+            assert_eq!(f.write(b"cd   ", None), BROKEN_PIPE);
+        }
+        assert_eq!((f.close(), f.take_refusal(), f.is_open()), (OK, None, false));
+        // One which ended without a WRITE is told by its exit code (UFI020).
+        assert_eq!(f.open_pipe("F", &pipe, &policy), Ok(OK));
+        assert_eq!(f.close(), OK);
+        assert!(f.take_refusal().is_some_and(|why| why.contains("(UFI020 ")));
+    }
+
     /// The parts of an assignment-name of IBM (p. 142 of SC27-8713-03).
     #[test]
     fn assignment_names_of_ibm() {
@@ -2231,8 +2474,7 @@ pub fn ending(status: Status) -> Ending {
 /// Why the program ends after an operation with a file, which it has neither a FILE STATUS
 /// nor a declarative for.
 pub fn failed_text(what: &str, name: &str, path: &Path, status: Status) -> String {
-    let [a, b] = status.map(char::from);
-    format!("{what} {name} ({}) failed with the status {a}{b}", path.display())
+    format!("{what} {name} ({}) failed with the status {}", path.display(), status_text(status))
 }
 
 /// Why a file which was left open could not be closed at the end.
@@ -2269,7 +2511,8 @@ pub enum Mapping {
 pub enum Unlocated {
     Status(Status),
     Refused(String),
-    /// It is no file but a device of Micro Focus ([`micro_focus_device`]).
+    /// It is no file but a device of Micro Focus ([`micro_focus_device`]), or a process which its name starts
+    /// ([`crate::pipes`]).
     Device(Device),
 }
 
@@ -2374,8 +2617,12 @@ fn device_on_windows(name: &str) -> Result<Option<Device>, String> {
 
 /// Why a file cannot be opened on a device in this mode, if it cannot. Only sequential and line sequential files
 /// can be on the standard streams (16.2.2 of prdevc, Object COBOL 4.1).
-pub fn device_refused(name: &str, device: Device, organization: Organization, keyed: bool, mode: OpenMode) -> Option<String> {
-    let why = if keyed {
+pub fn device_refused(name: &str, device: &Device, organization: Organization, keyed: bool, mode: OpenMode) -> Option<String> {
+    let is_pipe = matches!(device, Device::Pipe(_));
+    let why = if is_pipe && (keyed || matches!(organization, Organization::Headed | Organization::Varying | Organization::Counted)) {
+        "whose name starts a process: its organization has to be LINE SEQUENTIAL or RECORD SEQUENTIAL (BKFHFHNAMES012), with \
+         records of one length (2.3.6.1 of fhname, Object COBOL 4.1), as no page tells of the headers of others"
+    } else if keyed {
         "a relative or indexed file on a device: only sequential and line sequential files can be on the standard \
          streams (16.2.2 of prdevc, Object COBOL 4.1)"
     } else if matches!(organization, Organization::Headed | Organization::Varying | Organization::Counted) {
@@ -2383,6 +2630,8 @@ pub fn device_refused(name: &str, device: Device, organization: Organization, ke
          records are read from and written to it (16.2.2 of prdevc, Object COBOL 4.1)"
     } else {
         match (device, mode) {
+            // `Pipe::refused_mode` has looked at it.
+            (Device::Pipe(_), _) => return None,
             (_, OpenMode::Both) => {
                 "OPEN I-O of a device: a device is read or written (Table 14-1 of prdevc, Object COBOL 4.1), and no page \
                  tells what REWRITE does on one"
@@ -2515,6 +2764,14 @@ fn assigned_os_path_on(
             Unlocated::Refused(format!("not supported: the file {shown}, whose name is not UTF-8, which Windows needs"))
         }),
         Err(Unlocated::Refused(why)) => Err(Unlocated::Refused(shown_bytes(&why, names.shown))),
+        // The command is in the bytes of the system too.
+        Err(Unlocated::Device(Device::Pipe(pipe))) => match os(std::path::Path::new(&pipe.command)) {
+            Some(command) => Err(Unlocated::Device(Device::Pipe(Pipe { command: command.into_os_string(), ..pipe }))),
+            None => Err(Unlocated::Refused(format!(
+                "not supported: the command {}, which the name of a file starts, is not UTF-8, which Windows needs",
+                shown_bytes(&pipe.command.to_string_lossy(), names.shown)
+            ))),
+        },
         Err(other) => Err(other),
     }
 }
@@ -2672,6 +2929,11 @@ fn later_path(
     search: &Search,
 ) -> Result<std::path::PathBuf, Unlocated> {
     let refused = |why: String| Unlocated::Refused(format!("not supported: the file {name}, {why}"));
+    // A name which starts a process is a command whole: none of its elements is mapped.
+    // In Object COBOL 4.1 only an environment variable starts one (2.3.6.1 of fhname).
+    if pipes::is_pipe(name) && version != MappingVersion::ObjectCobol {
+        return Err(pipe_of(name, name, windows, version));
+    }
     let mapper = match c.mapper {
         true => external_mapper(found, read, readable).map_err(refused)?,
         false => None,
@@ -2707,6 +2969,9 @@ fn later_path(
             mapped
         }
     };
+    if mapped.pipe {
+        return Err(pipe_of(name, &mapped.paths[0], windows, version));
+    }
     let listed = mapped.is_list();
     let mapped = match listed {
         true => listed_path(name, mapped, windows, version, subpaths, search, found)?,
@@ -2722,6 +2987,22 @@ fn later_path(
         // `listed_path` has refused a list to which COBDATA could apply.
         true => Ok(mapped),
         false => with_cobdata(name, mapped, windows, subpaths, found, readable),
+    }
+}
+
+/// The process which `value`, the name of the file `name` or what an environment variable maps it to, starts, as the device
+/// of the file; or why it is refused: on Windows, whose commands are not run here, where the platform is not known, and for the
+/// levels before 10, whose pages are not here.
+fn pipe_of(name: &str, value: &str, windows: Option<bool>, version: MappingVersion) -> Unlocated {
+    let refused = |why: String| Unlocated::Refused(format!("not supported: the file {name}, whose name starts a process, {value} (BKFHFHNAMES012), {why}"));
+    if version == MappingVersion::Older {
+        return refused("in a level before 10, whose File Handling is not here".into());
+    }
+    match (windows, Pipe::of(value)) {
+        (Some(true), _) => refused("a command of Windows, which is not run here".into()),
+        (None, _) => refused(format!("a command of UNIX or of Windows, and the platform is not known: {}", cobaltite_rules::Platform::HOW_TO_SET)),
+        (Some(false), None) => refused("without a command after its first character".into()),
+        (Some(false), Some(pipe)) => Unlocated::Device(Device::Pipe(pipe)),
     }
 }
 
@@ -3326,11 +3607,13 @@ fn level10_path(
 struct Mapped {
     paths: Vec<String>,
     unlisted: Option<String>,
+    /// It is no path but starts a process (BKFHFHNAMES012), see [`pipe_of`].
+    pipe: bool,
 }
 
 impl Mapped {
     fn one(path: String) -> Mapped {
-        Mapped { paths: vec![path], unlisted: None }
+        Mapped { paths: vec![path], unlisted: None, pipe: false }
     }
 
     /// Whether it is a list, whose path [`listed_path`] chooses.
@@ -3465,6 +3748,14 @@ impl MappingVersion {
         }
     }
 
+    /// Whether the pages of the version tell that OPEN looks at the other files of the same run unit: the Sharing Mode of Net
+    /// Express 3.0 and Server Express 1.0 on (lrcpro; HRLHLHCPRO01U019). COBOL 3.2 and Object COBOL 4.1 do not look at them
+    /// on UNIX (`same_proc_excl_detection`, FALSE by default), and of older levels no page is here. See
+    /// [`crate::one_path`].
+    pub fn looks_at_one_path(self) -> bool {
+        !matches!(self, MappingVersion::ObjectCobol | MappingVersion::Cobol32 | MappingVersion::Level10 | MappingVersion::Older)
+    }
+
     /// The procedures which it can have, on Windows or on UNIX.
     fn procedures(self, windows: bool) -> &'static [Procedure] {
         use Procedure as P;
@@ -3557,9 +3848,6 @@ fn variable_of(element: &str, procedure: Procedure) -> String {
 fn listed_values(name: &str, element: &str, value: std::ffi::OsString) -> Result<(Vec<String>, bool), Unlocated> {
     let v = value.to_string_lossy().into_owned();
     let refused = |why: String| Err(Unlocated::Refused(format!("not supported: the file {name}, {why}")));
-    if v.starts_with(['<', '>', '|']) {
-        return refused(format!("whose environment variable for {element} sets up a pipe, {v} (BKFHFHNAMES012)"));
-    }
     if !v.contains(';') {
         return Ok((vec![v], false));
     }
@@ -3591,7 +3879,10 @@ fn mapping_value(name: &str, element: &str, value: std::ffi::OsString) -> Result
         return refused(format!("whose environment variable for {element} has several paths, {v} (BKFHFHNAMES009)"));
     }
     if v.starts_with(['<', '>', '|']) {
-        return refused(format!("whose environment variable for {element} sets up a pipe, {v} (BKFHFHNAMES012)"));
+        return refused(format!(
+            "whose environment variable for {element} sets up a pipe, {v}, which is not done here for Object COBOL 4.1: its page \
+             does not have it with several records or RECORDING MODE (2.3.6.1 of fhname), which are not looked at"
+        ));
     }
     Ok(v)
 }
@@ -3702,6 +3993,18 @@ fn mapped_by(
                 .or_else(|| (external || dollar).then(|| found(&variable)).flatten())
         };
         match value {
+            Some(v) if pipes::is_pipe(&v.to_string_lossy()) => {
+                // Those of Object COBOL 4.1 (2.3.6.1 of fhname), which later pages do not take back.
+                if elements.len() > 1 || dollar {
+                    return refused(format!(
+                        "whose environment variable for {bare} sets up a pipe, {}, for a name of several elements or with $: a pipe is \
+                         only for a name of one element, whose mapping is not forced (2.3.6.1 of fhname, Object COBOL 4.1; \
+                         BKFHFHNAMES012 does not tell of others)",
+                        v.to_string_lossy()
+                    ));
+                }
+                return Ok(Mapped { pipe: true, ..Mapped::one(v.to_string_lossy().into_owned()) });
+            }
             Some(v) => {
                 let (entries, trailing) = listed_values(name, bare, v)?;
                 if entries.len() == 1 && !trailing {
@@ -3724,7 +4027,7 @@ fn mapped_by(
             None => add(&mut paths, &mut unlisted, &format!("{element}{after}")),
         }
     }
-    Ok(Mapped { paths, unlisted })
+    Ok(Mapped { paths, unlisted, pipe: false })
 }
 
 /// The external name in an assignment-name which is a word, for IBM: what comes after the last hyphen, as

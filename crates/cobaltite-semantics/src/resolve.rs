@@ -737,11 +737,12 @@ impl Resolver<'_> {
 
     // -- data names ----------------------------------------------------------
 
-    /// [MF] Whether `name`, in the `diskClause` `device`, is the word after PRINTER which names no item: none is declared,
+    /// [MF] Whether `name`, in the `diskClause` `device`, is the word after PRINTER or PRINTER-1 which names no item: none is declared,
     /// or ASSIGN"EXTERNAL" makes such a name one for the operating system only (HRCDRHCDIR1D).
     fn is_word_for_printer(&self, device: &Rc<Tree>, name: &Rc<Tree>) -> bool {
         self.rules.run.variable_contents == Some(cobaltite_rules::VariableContents::MicroFocus)
-            && device.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("PRINTER"))
+            // `PRINTER-1` is two tokens, `PRINTER-` and `1`.
+            && matches!(device.child_tokens().iter().map(|t| t.text().trim().to_uppercase()).collect::<String>().as_str(), "PRINTER" | "PRINTER-1")
             && !device.has_child("qualifier")
             && (self.model.programs[self.id].rules_of_assigned(name).assign_to_items == Some(false) || self.candidates(&name_of(name), &[]).is_empty())
     }

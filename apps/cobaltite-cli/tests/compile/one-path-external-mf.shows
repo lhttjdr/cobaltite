@@ -1,0 +1,7 @@
+exit Some(3)
+IN U 00
+OPEN 00
+LOCKED
+!NOT HERE
+not supported: OPEN I-O of the file G (
+is not the same in the programs which have the EXTERNAL file F

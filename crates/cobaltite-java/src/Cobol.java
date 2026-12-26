@@ -829,6 +829,11 @@ final class Cobol {
             SET.clear();
         }
 
+        /** The variables which programs have set, for a process which the run starts: names, and values in the bytes of the program. */
+        static void forEach(java.util.function.BiConsumer<String, String> each) {
+            SET.forEach(each);
+        }
+
         /** DISPLAY UPON ENVIRONMENT-NAME. */
         static void name(String name, String... encoding) {
             chosen = name;

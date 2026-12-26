@@ -11,7 +11,7 @@
 
 use std::collections::BTreeSet;
 
-use cobaltite_runtime::connection::{Connection, Opened};
+use cobaltite_runtime::connection::Connection;
 
 use crate::meta::FileMeta;
 use crate::{Connector, Ctx};
@@ -106,7 +106,7 @@ pub(crate) struct Holders {
 }
 
 fn fresh(m: &FileMeta) -> Connector {
-    Connection::new(if m.is_for_sort { Opened::Sort(None) } else { Opened::new(&m.shape) })
+    Connection::new(&m.shape, m.is_for_sort.then_some(None))
 }
 
 impl Ctx {

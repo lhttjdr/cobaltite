@@ -53,6 +53,12 @@ class CobolFile {
 
     static final Set<CobolFile> OPEN = new LinkedHashSet<>();
 
+    /** The extended file status 9/042 of Micro Focus, a broken pipe (HRERRHRERR18): the second character has that number. */
+    private static final String BROKEN_PIPE = "9" + (char) 42;
+
+    /** The extended file status 9/065 of an OPEN: another file has the path (BKFHFHSHAFS012), see {@link #lockedOn}. */
+    static final String FILE_LOCKED = "9" + (char) 65;
+
     /** EXTERNAL files, by their names. */
     private static final java.util.Map<String, CobolFile> EXTERNALS = new java.util.HashMap<>();
 
@@ -158,6 +164,26 @@ class CobolFile {
     /** For those: where the line which was read last starts, and its length on disk without its end; or -1. */
     private long lineAt = -1;
     private int lineOnDisk;
+    /** What {@link #pipes} says, or null. */
+    private String[][] pointsOfPipes;
+    /** What {@link #onOnePath} says; null for a version whose pages tell it. */
+    private String[] pointOfOnePath;
+    /** What {@link #sharesFile} says, what {@link #locking} says for the next OPEN, or null, and how it was opened last. */
+    private final java.util.Set<Shares> sharesFile = java.util.EnumSet.noneOf(Shares.class);
+    private Shares nextLocking;
+    private java.util.Set<Shares> shares = java.util.EnumSet.of(Shares.NONE);
+    /** Where it was opened last if that was no device, and how. */
+    private Path openedAt;
+    private OpenMode openedAs;
+    /** The process which the name of the file started, while it is open, or null. */
+    private Process process;
+    /** The first character of that name, and the command after it, for messages. */
+    private char pipeWay;
+    private String pipeCommand;
+    /** A record could not be written, as the process had ended. */
+    private boolean isBroken;
+    /** It is closed as the program left it open: nobody asks how its process ended. */
+    private boolean isLeft;
 
     private CobolFile(Kind kind, String name, String assigned, int size) {
         this.kind = kind;
@@ -382,6 +408,117 @@ class CobolFile {
         return this;
     }
 
+    /**
+     * What is decided at the points of files of Micro Focus whose name starts a process (`pipes` of cobaltite-runtime): code,
+     * "accept" or "refuse", and the text of the warning or the refusal.
+     */
+    CobolFile pipes(String[][] points) {
+        pointsOfPipes = points;
+        return this;
+    }
+
+    /**
+     * What is decided at the point UFI024 (`one_path` of cobaltite-runtime): code, "accept" or "refuse", and the text, for a
+     * version whose pages do not tell what two files of a run unit do which are open on one path.
+     */
+    CobolFile onOnePath(String... point) {
+        pointOfOnePath = point;
+        return this;
+    }
+
+    /**
+     * Why a file is shared with those who write too, with a lock for each record, as `Shares` of cobaltite-runtime: AUTOLOCK
+     * or FILESHARE (HRCDRHCDIR1F, HRCDRHCDIR36), or LOCKING IS MANUAL or AUTOMATIC with MS (HRLHLHDMSO01U913).
+     */
+    enum Shares { NONE, DIRECTIVE, RECORDS }
+
+    /** By its description, of an EXTERNAL file by that of each program which was called. */
+    CobolFile sharesFile(Shares how) {
+        sharesFile.add(how);
+        return this;
+    }
+
+    /** For the next OPEN: its own LOCKING, with MS (HRLHLHDMSO01U914). */
+    final CobolFile locking(Shares how) {
+        nextLocking = how;
+        return this;
+    }
+
+    /** As `Sharing` of cobaltite-runtime. */
+    private enum Sharing { NO_OTHER, READ_ONLY, ALL_OTHER }
+
+    /** As `sharing` of cobaltite-runtime (BKFHFHSHAFS002, HRLHLHPDFA07). */
+    private Sharing sharing(Shares how) {
+        return switch (openedAs) {
+            case OUTPUT -> Sharing.NO_OTHER;
+            case INPUT -> how != Shares.NONE ? Sharing.ALL_OTHER : Sharing.READ_ONLY;
+            case BOTH -> how != Shares.NONE ? Sharing.ALL_OTHER : Sharing.NO_OTHER;
+            case EXTEND -> how != Shares.NONE && !isKeyed() ? Sharing.ALL_OTHER : Sharing.NO_OTHER;
+        };
+    }
+
+    /** As `is_normal` of cobaltite-runtime: Table 14-3 of OPEN (HRLHLHPDFA07), if the two are shared as these tell. */
+    private boolean isNormalWith(CobolFile other, Shares ownShares, Shares theirShares) {
+        Sharing own = sharing(ownShares);
+        Sharing theirs = other.sharing(theirShares);
+        if (own == Sharing.NO_OTHER || theirs == Sharing.NO_OTHER) {
+            return false;
+        } else if (own == Sharing.READ_ONLY) {
+            return other.openedAs == OpenMode.INPUT;
+        } else if (theirs == Sharing.READ_ONLY) {
+            return openedAs == OpenMode.INPUT;
+        }
+        return true;
+    }
+
+    /**
+     * Before OPEN at this path, as `OnePath::is_locked` of cobaltite-runtime: whether another file of the run unit has it
+     * open so that the status is 9/065. The run is refused where no page tells, or where it cannot be done here.
+     */
+    final boolean isLockedAt(Path path, OpenMode newMode) throws IOException {
+        openedAt = path;
+        openedAs = newMode;
+        if (!microFocus || !Files.isRegularFile(path)) {
+            return false;
+        }
+        java.util.List<CobolFile> others = new java.util.ArrayList<>();
+        for (CobolFile other : OPEN) {
+            boolean read = newMode == OpenMode.INPUT && other.openedAs == OpenMode.INPUT;
+            if (other != this && other.openedAt != null && !read && !other.isNotThere() && Files.exists(other.openedAt) && Files.isSameFile(other.openedAt, path)) {
+                others.add(other);
+            }
+        }
+        // The programs of an EXTERNAL file can differ in how it is shared: 9/065 is certain if it is so by each.
+        boolean isCertain = shares.stream().allMatch(own -> others.stream().anyMatch(other -> pointOfOnePath == null
+                && other.pointOfOnePath == null && other.shares.stream().noneMatch(theirs -> isNormalWith(other, own, theirs))));
+        if (isCertain) {
+            return true;
+        }
+        for (CobolFile other : others) {
+            String place = "not supported: OPEN " + shown(newMode) + " of the file " + name + " (" + path + "), which the file " + other.name
+                    + " of the same run unit has open " + shown(other.openedAs);
+            String[] point = pointOfOnePath != null ? pointOfOnePath : other.pointOfOnePath;
+            if (point == null) {
+                if (shares.stream().anyMatch(own -> other.shares.stream().anyMatch(theirs -> !isNormalWith(other, own, theirs)))) {
+                    throw new IllegalStateException(place + ": AUTOLOCK, FILESHARE, MS or the LOCKING clause is not the same in the programs which have"
+                            + " the EXTERNAL file " + (shares.size() > 1 ? name : other.name) + ", and no page tells which program counts; by one of them the"
+                            + " status is 9/065, by another one both can have it open (HRCDRHCDIR1F, HRLHLHDMSO01U913; HRLHLHPDFA07)");
+                }
+                String why = shares.contains(Shares.RECORDS) || other.shares.contains(Shares.RECORDS)
+                        ? "with MS a relative or indexed file has LOCKING IS AUTOMATIC or MANUAL unless it is EXCLUSIVE, so that both can have it open"
+                                + " (HRLHLHDMSO01U913; HRLHLHPDFA07)"
+                        : "with AUTOLOCK or FILESHARE both can have it open (HRCDRHCDIR1F, HRCDRHCDIR36; HRLHLHPDFA07)";
+                throw new IllegalStateException(place + ": " + why + ", with locks for each record, which are not done here");
+            }
+            decided(point, place);
+        }
+        return false;
+    }
+
+    private static String shown(OpenMode mode) {
+        return mode == OpenMode.BOTH ? "I-O" : mode.name();
+    }
+
     /** The FILE STATUS of what was done last. "00" is success, and "10" the end of the file. */
     String status() {
         return status;
@@ -500,10 +637,20 @@ class CobolFile {
     private void opening(OpenMode newMode, Runnable open) {
         // As in cobaltite run, which finds where the file is before anything else of OPEN.
         described = Cobol.describedFile(assigned);
+        // "Trap the error status of the write, then open the file again" (HRERRHRERR18).
+        if (isBroken) {
+            closing();
+        }
         boolean noRewind = isNoRewind;
         isNoRewind = false;
+        java.util.Set<Shares> locking = nextLocking != null ? java.util.EnumSet.of(nextLocking)
+                : sharesFile.isEmpty() ? java.util.EnumSet.of(Shares.NONE) : java.util.EnumSet.copyOf(sharesFile);
+        nextLocking = null;
         if (!isOpen()) {
+            shares = locking;
             mode = newMode;
+            // A device is at no path.
+            openedAt = null;
         }
         if (isLocked) {
             done("opening", "38");
@@ -676,7 +823,12 @@ class CobolFile {
         if (!microFocus || isOpen() || assigned.isEmpty() || described != null) {
             return false;
         }
-        Device device = microFocusDevice(microFocusPlace(), onWindows);
+        Mapped mapped = microFocusMappedPlace();
+        if (mapped.isPipe()) {
+            openPipe(mapped.paths().get(0), newMode);
+            return true;
+        }
+        Device device = microFocusDevice(mapped.isList() ? listedPath(mapped) : mapped.paths().get(0), onWindows);
         if (device == null) {
             return false;
         }
@@ -709,6 +861,410 @@ class CobolFile {
             done("opening", "30");
         }
         return true;
+    }
+
+    private static boolean startsProcess(String name) {
+        return name.startsWith("<") || name.startsWith(">") || name.startsWith("|");
+    }
+
+    /**
+     * OPEN of a file of Micro Focus whose name, or what an environment variable maps it to, is `value`, which starts a
+     * process: as `pipe_of`, `device_refused` and `pipes` of cobaltite-runtime.
+     */
+    private void openPipe(String value, OpenMode newMode) {
+        String place = "not supported: the file " + name + ", ";
+        String starts = "not supported: the file " + literalName() + ", whose name starts a process, " + value + " (BKFHFHNAMES012), ";
+        if (mappingVersion == MappingVersion.Older) {
+            throw new IllegalStateException(starts + "in a level before 10, whose File Handling is not here");
+        } else if (onWindows == null) {
+            throw new IllegalStateException(starts + "a command of UNIX or of Windows, and the platform is not known: " + HOW_TO_SET);
+        } else if (onWindows) {
+            throw new IllegalStateException(starts + "a command of Windows, which is not run here");
+        }
+        String command = value.substring(1);
+        if (command.isBlank()) {
+            throw new IllegalStateException(starts + "without a command after its first character");
+        }
+        if (isKeyed() || kind == Kind.HEADED || kind == Kind.VARYING || kind == Kind.COUNTED) {
+            throw new IllegalStateException(place + "whose name starts a process: its organization has to be LINE SEQUENTIAL or RECORD SEQUENTIAL"
+                    + " (BKFHFHNAMES012), with records of one length (2.3.6.1 of fhname, Object COBOL 4.1), as no page tells of the headers of"
+                    + " others");
+        }
+        pipeWay = value.charAt(0);
+        pipeCommand = command.strip();
+        String needed = pipeWay == '<' ? "INPUT (BKFHFHNAMES014)" : pipeWay == '>' ? "OUTPUT (BKFHFHNAMES013)" : "I-O (BKFHFHNAMES015)";
+        boolean isPossible = switch (newMode) {
+            case INPUT -> pipeWay == '<';
+            // OPEN EXTEND is OPEN OUTPUT (2.3.6.1 of fhname, Object COBOL 4.1).
+            case OUTPUT, EXTEND -> pipeWay == '>';
+            case BOTH -> pipeWay == '|';
+        };
+        if (!isPossible) {
+            decidePipe("UFI019", "not supported: OPEN " + (newMode == OpenMode.BOTH ? "I-O" : newMode.name()) + " of the file " + name + ", whose name starts"
+                    + " the command " + pipeCommand + ", for which it has to be opened " + needed);
+        }
+        if (pipeWay == '|' && kind != Kind.LINES && kind != Kind.FIXED) {
+            done("opening", "37");
+            return;
+        }
+        int longestWait = pipeWay == '|' ? seconds("COBALTITE_PIPE_WAIT", 0, place) : 0;
+        int warnsAfter = pipeWay == '|' ? seconds("COBALTITE_PIPE_WARNING", 30, place) : 0;
+        String shell = java.io.File.separatorChar == '/' ? "/bin/sh" : "sh";
+        ProcessBuilder builder = new ProcessBuilder(shell, "-c", command).redirectError(ProcessBuilder.Redirect.INHERIT);
+        if (pipeWay == '>') {
+            builder.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+        } else if (pipeWay == '<') {
+            builder.redirectInput(ProcessBuilder.Redirect.INHERIT);
+        }
+        // Those which the program has set, in its bytes.
+        Cobol.Environment.forEach((variable, own) -> builder.environment().put(variable, own.chars().allMatch(c -> c < 0x80) ? own : programValue(variable, own)));
+        flushDisplayed();
+        try {
+            process = builder.start();
+        } catch (IOException e) {
+            throw new IllegalStateException(place + "as " + shell + ", which has to start its command " + pipeCommand + ", cannot be started: " + e.getMessage());
+        }
+        if (pipeWay != '|') {
+            input = pipeWay == '>' ? null : new BufferedInputStream(process.getInputStream());
+            output = pipeWay == '<' ? null : new BufferedOutputStream(process.getOutputStream());
+        } else {
+            ReadAhead ahead = new ReadAhead(process.getInputStream(), longestWait, warnsAfter);
+            input = new BufferedInputStream(ahead);
+            output = new BufferedOutputStream(ahead.whileWriting(process.getOutputStream()));
+        }
+        isAtEnd = false;
+        lastRead = -1;
+        position = 0;
+        isInLine = false;
+        isFresh = true;
+        isAtTop = true;
+        OPEN.add(this);
+        String result = "00";
+        try {
+            if (output != null) {
+                // It stays in the buffer until the first record.
+                startLine();
+            }
+        } catch (IOException e) {
+            result = "30";
+        }
+        done("opening", result);
+    }
+
+    /**
+     * The seconds of a variable, or `otherwise` if it is not set: COBALTITE_PIPE_WAIT, the longest time which a READ of a two-way
+     * pipe waits for its command, which has no end without it; COBALTITE_PIPE_WARNING, for the tests, when it warns.
+     */
+    private static int seconds(String variable, int otherwise, String place) {
+        String value = System.getenv(variable);
+        if (value == null) {
+            return otherwise;
+        }
+        int seconds = value.matches("[0-9]{1,9}") ? Integer.parseInt(value) : 0;
+        if (seconds == 0) {
+            throw new IllegalStateException(place + "as " + variable + " is " + value + ", which is no number of seconds from 1 on");
+        }
+        return seconds;
+    }
+
+    /**
+     * What the process of a two-way pipe has written and the program has not read yet (`Reader` of cobaltite-runtime, pipes.rs). A
+     * thread takes it, so that a process which writes as it reads does not wait for the program while that waits for it in a WRITE.
+     */
+    private final class ReadAhead extends InputStream {
+        /** While the program is in no WRITE, no more is taken ahead than this, so that a process which writes without an end waits. */
+        private static final int MOST = 1 << 20;
+        private final java.util.ArrayDeque<byte[]> chunks = new java.util.ArrayDeque<>();
+        /** In seconds; 0 for none. */
+        private final int longestWait;
+        private int warnsAfter;
+        /** How many bytes the chunks have, and how many of the first were read. */
+        private long size;
+        private int read;
+        private boolean hasEnded;
+        private IOException failure;
+        private boolean isWriting;
+        private boolean isClosed;
+        /** The process gets no more records. */
+        private boolean isInputEnded;
+
+        ReadAhead(InputStream from, int longestWait, int warnsAfter) {
+            this.longestWait = longestWait;
+            this.warnsAfter = warnsAfter;
+            Thread thread = new Thread(() -> take(from), "pipe");
+            thread.setDaemon(true);
+            thread.start();
+        }
+
+        /** Until the end of the output, or the first of it after CLOSE; the pipe is closed then. */
+        private void take(InputStream from) {
+            IOException failed = null;
+            try (from) {
+                byte[] bytes = new byte[1 << 16];
+                while (isWanted()) {
+                    int count = from.read(bytes);
+                    if (count < 0) {
+                        break;
+                    }
+                    add(java.util.Arrays.copyOf(bytes, count));
+                }
+            } catch (IOException e) {
+                failed = e;
+            }
+            ended(failed);
+        }
+
+        /** Waits until there is room; false after CLOSE. */
+        private synchronized boolean isWanted() {
+            while (size >= MOST && !isWriting && !isClosed) {
+                try {
+                    wait();
+                } catch (InterruptedException e) {
+                    return false;
+                }
+            }
+            return !isClosed;
+        }
+
+        private synchronized void add(byte[] bytes) {
+            if (bytes.length > 0) {
+                chunks.add(bytes);
+                size += bytes.length;
+                notifyAll();
+            }
+        }
+
+        private synchronized void ended(IOException failed) {
+            hasEnded = true;
+            failure = failed;
+            notifyAll();
+        }
+
+        private synchronized void writing(boolean is) {
+            isWriting = is;
+            notifyAll();
+        }
+
+        private synchronized void endInput() {
+            isInputEnded = true;
+        }
+
+        /** The input of the process, during whose writes all of its output is taken. */
+        OutputStream whileWriting(OutputStream to) {
+            return new OutputStream() {
+                @Override
+                public void write(int b) throws IOException {
+                    write(new byte[] {(byte) b}, 0, 1);
+                }
+
+                @Override
+                public void write(byte[] bytes, int from, int count) throws IOException {
+                    writing(true);
+                    try {
+                        to.write(bytes, from, count);
+                        to.flush();
+                    } finally {
+                        writing(false);
+                    }
+                }
+
+                @Override
+                public void close() throws IOException {
+                    endInput();
+                    to.close();
+                }
+            };
+        }
+
+        @Override
+        public int read() throws IOException {
+            byte[] one = new byte[1];
+            return read(one, 0, 1) < 0 ? -1 : one[0] & 0xFF;
+        }
+
+        @Override
+        public synchronized int read(byte[] to, int from, int count) throws IOException {
+            if (count == 0) {
+                return 0;
+            }
+            long start = System.nanoTime();
+            while (chunks.isEmpty() && !hasEnded) {
+                try {
+                    wait(waitsOn((System.nanoTime() - start) / 1_000_000));
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new java.io.InterruptedIOException();
+                }
+            }
+            if (chunks.isEmpty()) {
+                if (failure != null) {
+                    throw failure;
+                }
+                return -1;
+            }
+            byte[] first = chunks.peek();
+            int taken = Math.min(count, first.length - read);
+            System.arraycopy(first, read, to, from, taken);
+            read += taken;
+            size -= taken;
+            if (read == first.length) {
+                chunks.remove();
+                read = 0;
+            }
+            notifyAll();
+            return taken;
+        }
+
+        /**
+         * Before a READ waits on, after so many milliseconds: how many more until it has something to tell, 0 for no end, as
+         * `wait_on` of cobaltite-runtime: it warns once, and only the time which the user sets ends it.
+         */
+        private long waitsOn(long waited) {
+            if (longestWait > 0 && waited >= longestWait * 1000L) {
+                throw new IllegalStateException("reading " + name + ": " + silent(longestWait) + ", the longest time which COBALTITE_PIPE_WAIT allows");
+            }
+            // One which has all its input waits for no end of it.
+            boolean warns = warnsAfter > 0 && !isInputEnded;
+            if (warns && waited >= warnsAfter * 1000L) {
+                System.err.println("warning: " + silent(warnsAfter) + "; it may wait for the end of its input, which the marker X\"1A\" gives"
+                        + " (BKFHFHNAMES015; on UNIX with UFI021=unguaranteed)");
+                System.err.flush();
+                warnsAfter = 0;
+                warns = false;
+            }
+            long next = longestWait > 0 ? longestWait * 1000L : Long.MAX_VALUE;
+            next = warns ? Math.min(next, warnsAfter * 1000L) : next;
+            return next == Long.MAX_VALUE ? 0 : next - waited;
+        }
+
+        private String silent(int seconds) {
+            return "the command " + pipeCommand + " of the file " + name + " has written nothing for " + seconds + " seconds";
+        }
+
+        /** The thread closes the pipe, by which the process ends which writes more. */
+        @Override
+        public synchronized void close() {
+            isClosed = true;
+            notifyAll();
+        }
+    }
+
+    /** What is decided at a point of these files: the warning is noted, or the run ends at `place` with the refusal. */
+    private void decidePipe(String code, String place) {
+        for (String[] point : pointsOfPipes) {
+            if (point[0].equals(code)) {
+                decided(point, place);
+                return;
+            }
+        }
+        throw new IllegalStateException(code + " is not among the points of this program, which is a defect of Cobaltite");
+    }
+
+    /** The same for the point itself: its code, whether it is accepted, and the text. */
+    private static void decided(String[] point, String place) {
+        if (point[1].equals("refuse")) {
+            throw new IllegalStateException(place + " (" + point[2] + ")");
+        }
+        noted(point[2]);
+    }
+
+    /** The points which the run reached and accepted, by their texts, each with how often. */
+    private static final java.util.Map<String, long[]> REACHED = new java.util.LinkedHashMap<>();
+
+    /** The warnings are told at the end of the run, as `cobaltite run` does. */
+    private static synchronized void noted(String text) {
+        if (REACHED.isEmpty()) {
+            Runtime.getRuntime().addShutdownHook(new Thread(CobolFile::tellReached));
+        }
+        REACHED.computeIfAbsent(text, k -> new long[1])[0]++;
+    }
+
+    private static synchronized void tellReached() {
+        System.out.flush();
+        REACHED.forEach((text, times) -> System.err.println("warning: " + text + " (reached " + times[0] + " times)"));
+        System.err.flush();
+    }
+
+    /** What was displayed goes to the standard streams, which the process has too, before it gets something to do. */
+    private static void flushDisplayed() {
+        System.out.flush();
+        System.err.flush();
+    }
+
+    /** After something was written: a pipe has it at once. */
+    private void toPipe() throws IOException {
+        if (process != null) {
+            output.flush();
+        }
+    }
+
+    /** The status of a write which failed. */
+    private String notWritten() {
+        if (process == null) {
+            return "30";
+        }
+        isBroken = true;
+        return BROKEN_PIPE;
+    }
+
+    /** CLOSE of a file on a pipe: ends the input of the process, takes no more of its output and waits for its end. */
+    private String closingPipe() {
+        flushDisplayed();
+        boolean endedEarly = input != null && !isAtEnd;
+        boolean broken = isBroken;
+        if (output != null) {
+            try {
+                if (!broken && isInLine) {
+                    output.write('\n');
+                }
+                output.close();
+            } catch (IOException e) {
+                // Only the end of a line was left, which a process that has ended does not need.
+            }
+        }
+        if (input != null) {
+            try {
+                input.close();
+            } catch (IOException e) {
+                // Nothing more is read.
+            }
+        }
+        Process ended = process;
+        process = null;
+        input = null;
+        output = null;
+        isBroken = false;
+        OPEN.remove(this);
+        int code;
+        try {
+            code = ended.waitFor();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return "30";
+        }
+        // 141 is the end by SIGPIPE, as the program did not read all.
+        if (code == 0 || broken || endedEarly && code == 141) {
+            return "00";
+        }
+        try {
+            decidePipe("UFI020", "not supported: closing the file " + name + ", whose command " + pipeCommand
+                    + ", which has done its work and does it again when the program is run again, ended with the exit code " + code);
+        } catch (IllegalStateException refused) {
+            if (!isLeft) {
+                throw refused;
+            }
+        }
+        return "00";
+    }
+
+    /** For a file which the program left open, at its end or at CANCEL. */
+    final void closeLeft() {
+        isLeft = true;
+        try {
+            close();
+        } finally {
+            isLeft = false;
+        }
     }
 
     /** The standard input, a record at a time: a line, or so many bytes as the longest record has. */
@@ -978,6 +1534,8 @@ class CobolFile {
             wasMissing = isOptional(!isNew && !isInput) && Files.notExists(path);
             if (wasMissing && isInput) {
                 isMissing = true;
+                openedAt = path;
+                openedAs = OpenMode.INPUT;
                 isAtEnd = false;
                 OPEN.add(this);
                 done("opening", "05");
@@ -985,6 +1543,10 @@ class CobolFile {
             }
             if (Files.isDirectory(path) && !(opensDirectories && isInput)) {
                 throw new AccessDeniedException(path.toString());
+            }
+            if (isLockedAt(path, mode)) {
+                done("opening", FILE_LOCKED);
+                return;
             }
             opener.open(path);
             if (isUncreated) {
@@ -1391,12 +1953,17 @@ class CobolFile {
 
     /**
      * What the mapping of a name gives, as `Mapped` of cobaltite-runtime: its path, or a path for each of several in an
-     * environment variable (BKFHFHNAMES009); `unlisted`, where that list ends with an empty entry, the name without the
+     * environment variable (BKFHFHNAMES009), or the command of a pipe; `unlisted`, where that list ends with an empty entry, the name without the
      * element which it maps, or null.
      */
-    record Mapped(java.util.List<String> paths, String unlisted) {
+    record Mapped(java.util.List<String> paths, String unlisted, boolean isPipe) {
         static Mapped one(String path) {
-            return new Mapped(java.util.List.of(path), null);
+            return new Mapped(java.util.List.of(path), null, false);
+        }
+
+        /** It is no path but starts a process (BKFHFHNAMES012). */
+        static Mapped pipe(String value) {
+            return new Mapped(java.util.List.of(value), null, true);
         }
 
         boolean isList() {
@@ -1597,6 +2164,10 @@ class CobolFile {
     /** As `micro_focus_mapped_path` of cobaltite-runtime. */
     private Mapped microFocusMappedPlace() {
         String name = literalName();
+        // A command whole; in Object COBOL 4.1 only an environment variable starts one (2.3.6.1 of fhname).
+        if (startsProcess(name) && mappingVersion != MappingVersion.ObjectCobol) {
+            return Mapped.pipe(asGiven(name));
+        }
         if (onWindows != null) {
             return microFocusMapped(name, onWindows ? '\\' : '/');
         }
@@ -1608,12 +2179,6 @@ class CobolFile {
                     + " platform is not known: " + HOW_TO_SET);
         }
         return windows;
-    }
-
-    /** The path of the mapping, chosen from a list if it is one (`listed_path` of cobaltite-runtime). */
-    private String microFocusPlace() {
-        Mapped mapped = microFocusMappedPlace();
-        return mapped.isList() ? listedPath(mapped) : mapped.paths().get(0);
     }
 
     /**
@@ -1741,9 +2306,6 @@ class CobolFile {
      */
     private static java.util.List<String> listedValues(String name, String element, String value, boolean[] trailing) {
         String refused = "not supported: the file " + name + ", ";
-        if (value.startsWith("<") || value.startsWith(">") || value.startsWith("|")) {
-            throw new IllegalStateException(refused + "whose environment variable for " + element + " sets up a pipe, " + value + " (BKFHFHNAMES012)");
-        }
         trailing[0] = false;
         if (!value.contains(";")) {
             return java.util.List.of(value);
@@ -1774,8 +2336,10 @@ class CobolFile {
         if (value.contains(";")) {
             throw new IllegalStateException(refused + "whose environment variable for " + element + " has several paths, " + value + " (BKFHFHNAMES009)");
         }
-        if (value.startsWith("<") || value.startsWith(">") || value.startsWith("|")) {
-            throw new IllegalStateException(refused + "whose environment variable for " + element + " sets up a pipe, " + value + " (BKFHFHNAMES012)");
+        if (startsProcess(value)) {
+            throw new IllegalStateException(refused + "whose environment variable for " + element + " sets up a pipe, " + value + ", which is not done"
+                    + " here for Object COBOL 4.1: its page does not have it with several records or RECORDING MODE (2.3.6.1 of fhname), which are"
+                    + " not looked at");
         }
         return value;
     }
@@ -1860,6 +2424,14 @@ class CobolFile {
                     value = setVariable(variable);
                 }
             }
+            if (value != null && startsProcess(value)) {
+                if (elements.length > 1 || dollar) {
+                    throw new IllegalStateException(refused + "whose environment variable for " + bare + " sets up a pipe, " + value + ", for a name of"
+                            + " several elements or with $: a pipe is only for a name of one element, whose mapping is not forced (2.3.6.1 of"
+                            + " fhname, Object COBOL 4.1; BKFHFHNAMES012 does not tell of others)");
+                }
+                return Mapped.pipe(value);
+            }
             if (value != null) {
                 boolean[] trailing = {false};
                 java.util.List<String> entries = listedValues(name, bare, value, trailing);
@@ -1894,7 +2466,7 @@ class CobolFile {
                 }
             }
         }
-        return new Mapped(paths.stream().map(StringBuilder::toString).toList(), unlisted == null ? null : unlisted.toString());
+        return new Mapped(paths.stream().map(StringBuilder::toString).toList(), unlisted == null ? null : unlisted.toString(), false);
     }
 
     /** As `assigned_path` of cobaltite-runtime. */
@@ -1909,6 +2481,10 @@ class CobolFile {
         if (microFocus) {
             // As `later_path` of cobaltite-runtime: a path of a list, to which COBDATA does not apply here.
             Mapped mapped = microFocusMappedPlace();
+            if (mapped.isPipe()) {
+                // For messages, as the interpreter has it.
+                return assigned;
+            }
             String path = mapped.isList() ? listedPath(mapped) : mapped.paths().get(0);
             reservedCobdata();
             return mapped.isList() ? path : withCobdata(path);
@@ -1965,6 +2541,9 @@ class CobolFile {
         if (!isOpen()) {
             return "42";
         }
+        if (process != null) {
+            return closingPipe();
+        }
         String result = "00";
         try {
             if (output != null) {
@@ -1995,7 +2574,7 @@ class CobolFile {
     /** At the end of the program: for the files which it left open. */
     static void closeAll() {
         for (CobolFile file : OPEN.toArray(new CobolFile[0])) {
-            file.close();
+            file.closeLeft();
         }
     }
 
@@ -2395,6 +2974,9 @@ class CobolFile {
         if (lines <= 0) {
             throw new IllegalStateException("a line of a report would be above the one before it");
         }
+        if (process != null) {
+            flushDisplayed();
+        }
         if (output == null) {
             done("printing a report to", "48");
             return;
@@ -2417,9 +2999,10 @@ class CobolFile {
             }
             isFresh = false;
             isAtTop = false;
+            toPipe();
             done("printing a report to", "00");
         } catch (IOException e) {
-            done("printing a report to", "30");
+            done("printing a report to", notWritten());
         }
     }
 
@@ -2437,10 +3020,14 @@ class CobolFile {
         isFresh = false;
         isAtTop = true;
         try {
+            if (process != null) {
+                flushDisplayed();
+            }
             output.write('\f');
+            toPipe();
             done("printing a report to", "00");
         } catch (IOException e) {
-            done("printing a report to", "30");
+            done("printing a report to", notWritten());
         }
     }
 
@@ -2451,6 +3038,9 @@ class CobolFile {
             return;
         }
         String text = exact(record);
+        if (process != null && pipeWay == '|' && text != null) {
+            decidePipe("UFI022", "not supported: REWRITE of a record of the file " + name + ", whose name starts the command " + pipeCommand);
+        }
         if (kind == Kind.LINES && both != null && text != null && hasMicroFocusLines) {
             rewriteMicroFocusLine(text);
             return;
@@ -2545,15 +3135,27 @@ class CobolFile {
             done("writing", "71");
             return;
         }
+        if (process != null) {
+            flushDisplayed();
+        }
         try {
+            if (process != null && pipeWay == '|' && kind == Kind.LINES && Cobol.strip(text).equals("\u001A")) {
+                // The end-of-file marker of BKFHFHNAMES015: at the point UFI021 it is not written, but ends the input.
+                decidePipe("UFI021", "not supported: writing the end-of-file marker x\"1A\" to the file " + name + ", whose name starts the command "
+                        + pipeCommand);
+                output.close();
+                done("writing", "00");
+                return;
+            }
             writer.write(bytes(text));
+            toPipe();
             // Each record of a line advancing file ends its line.
             if (kind == Kind.ADVANCING) {
                 isInLine = false;
             }
             done("writing", "00");
         } catch (IOException e) {
-            done("writing", "30");
+            done("writing", notWritten());
         }
     }
 
@@ -2595,6 +3197,9 @@ class CobolFile {
             return;
         }
         byte[] bytes = (whole ? Cobol.strip(text) : text).getBytes(StandardCharsets.ISO_8859_1);
+        if (process != null) {
+            flushDisplayed();
+        }
         try {
             if (isAbove) {
                 isAbove = false;
@@ -2609,7 +3214,7 @@ class CobolFile {
                 return;
             }
         } catch (IOException e) {
-            done("writing", "30");
+            done("writing", notWritten());
             return;
         }
         long to = !isPage && line + lines <= current.lines() ? line + lines : -1;
@@ -2625,6 +3230,7 @@ class CobolFile {
                     writeLine(bytes);
                 }
             }
+            toPipe();
         } catch (IOException e) {
             failed = e;
         }
@@ -2643,7 +3249,7 @@ class CobolFile {
             return;
         }
         boolean isInFooting = current.hasFooting() && line >= current.footing();
-        if (done("writing", failed == null ? "00" : "30", false)) {
+        if (done("writing", failed == null ? "00" : notWritten(), false)) {
             isAtEndOfPage = !isPage && (to < 0 || isInFooting);
         }
     }
@@ -2756,6 +3362,6 @@ class CobolFile {
     }
 
     final void fail(String what) {
-        throw new IllegalStateException(what + " " + name + " (" + placeOrName() + ") failed with the status " + status);
+        throw new IllegalStateException(what + " " + name + " (" + placeOrName() + ") failed with the status " + (status.equals(BROKEN_PIPE) ? "9/042" : status.equals(FILE_LOCKED) ? "9/065" : status));
     }
 }

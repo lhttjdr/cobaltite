@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 32;
+pub const VERSION: u32 = 33;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -119,6 +119,8 @@ pub struct ProgramMeta {
     /// Its EXTERNAL files, in the order of its files: which of [`Meta::external_files`], and
     /// which of the descriptions there.
     pub external_files: Vec<(u32, u32)>,
+    /// How it shares each of those with other files: which of [`Meta::files`], and `File::shares_file` of cobaltite-ir.
+    pub external_shares: Vec<(u32, Option<cobaltite_runtime::one_path::Shares>)>,
     /// Its CDs.
     pub cds: Vec<crate::communication::CdMeta>,
     /// The names of its parameters, and whether each is BY VALUE.

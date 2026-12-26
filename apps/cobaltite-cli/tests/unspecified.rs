@@ -342,3 +342,69 @@ fn run_java_and_compile_refuse_assign_printer_ufi016_hrcdrhcdir1e_ufi018_hrcdrhc
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A READ of a two-way pipe (BKFHFHNAMES015) waits as long as the command runs, and warns once that the command may wait for the
+/// end of its input, as sort does (3.4.1.3 of fhname, Server Express 1.0 and 2.0). Only COBALTITE_PIPE_WAIT, which the user sets,
+/// ends the READ; what is no number of seconds is refused before the command starts.
+#[cfg(unix)]
+#[test]
+fn run_waits_for_a_two_way_pipe_bkfhfhnames015_fhname() {
+    let dir = folder("pipe-wait", None);
+    std::fs::write(dir.join("unix.toml"), "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n").unwrap();
+    let program = |command: &str| {
+        format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       ENVIRONMENT DIVISION.\n       INPUT-OUTPUT SECTION.\n       FILE-CONTROL.\n\
+             \x20          SELECT F ASSIGN TO \"| touch started; {command}\"\n           LINE SEQUENTIAL FILE STATUS S.\n       DATA DIVISION.\n\
+             \x20      FILE SECTION.\n       FD F.\n       01 R PIC X(5).\n       WORKING-STORAGE SECTION.\n       01 S PIC XX.\n       PROCEDURE DIVISION.\n\
+             \x20          OPEN I-O F\n           WRITE R FROM 'one'\n           READ F\n           DISPLAY R S\n           CLOSE F\n           STOP RUN.\n"
+        )
+    };
+    let (slow, warning) = ("sleep 3; echo late", "has written nothing for 1 seconds; it may wait for the end of its input, which the marker X\"1A\" gives (BKFHFHNAMES015; on UNIX with UFI021=unguaranteed)");
+    let not_seconds = |variable: &str, value: &str| format!("not supported: the file F, as {variable} is {value}, which is no number of seconds from 1 on");
+    for (command, variables, code, out, told, warnings, starts) in [
+        (slow, &[][..], 0, "late 00\n", String::new(), 0, true),
+        (slow, &[("COBALTITE_PIPE_WARNING", "1")][..], 0, "late 00\n", format!("warning: the command touch started; {slow} of the file F {warning}"), 1, true),
+        ("sort", &[("COBALTITE_PIPE_WAIT", "2"), ("COBALTITE_PIPE_WARNING", "1")], 3, "", "reading F: the command touch started; sort of the file F has written nothing for 2 seconds, the longest time which COBALTITE_PIPE_WAIT allows".into(), 1, true),
+        (slow, &[("COBALTITE_PIPE_WAIT", "soon")], 3, "", not_seconds("COBALTITE_PIPE_WAIT", "soon"), 0, false),
+        (slow, &[("COBALTITE_PIPE_WARNING", "soon")], 3, "", not_seconds("COBALTITE_PIPE_WARNING", "soon"), 0, false),
+        (slow, &[("COBALTITE_PIPE_WAIT", "0")], 3, "", not_seconds("COBALTITE_PIPE_WAIT", "0"), 0, false),
+    ] {
+        let _ = std::fs::remove_file(dir.join("started"));
+        std::fs::write(dir.join("P.cbl"), program(command)).unwrap();
+        let ran = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--dialect", "mf", "--rules", "unix.toml", "P.cbl"]).current_dir(&dir).envs(variables.iter().copied()).output().unwrap();
+        let errors = String::from_utf8_lossy(&ran.stderr);
+        assert_eq!((ran.status.code(), String::from_utf8_lossy(&ran.stdout).as_ref(), dir.join("started").exists()), (Some(code), out, starts), "{command} {variables:?}: {errors}");
+        assert!(errors.contains(&told) && errors.matches(warning).count() == warnings, "{command} {variables:?}: {errors}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A file whose name starts a process on UNIX (BKFHFHNAMES013): what the command writes to the standard output comes between what
+/// the program displays before OPEN and after CLOSE. Its exit code is refused at CLOSE by default (UFI020), after what was
+/// done before; `UFI020=unguaranteed` goes on with the status 00 and gives the warning.
+#[cfg(unix)]
+#[test]
+fn run_keeps_the_order_of_a_pipe_bkfhfhnames013_ufi020() {
+    let dir = folder("pipe", None);
+    std::fs::write(dir.join("unix.toml"), "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n").unwrap();
+    let program = |command: &str| {
+        format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       ENVIRONMENT DIVISION.\n       INPUT-OUTPUT SECTION.\n       FILE-CONTROL.\n\
+             \x20          SELECT F ASSIGN TO \"{command}\"\n           LINE SEQUENTIAL FILE STATUS S.\n       DATA DIVISION.\n       FILE SECTION.\n       FD F.\n\
+             \x20      01 R PIC X(5).\n       WORKING-STORAGE SECTION.\n       01 S PIC XX.\n       PROCEDURE DIVISION.\n           DISPLAY 'BEFORE'\n\
+             \x20          OPEN OUTPUT F\n           WRITE R FROM 'PIPED'\n           CLOSE F\n           DISPLAY 'AFTER ' S\n           STOP RUN.\n"
+        )
+    };
+    for (command, level, code, out, told) in [
+        (">cat", "refuse", 0, "BEFORE\nPIPED\nAFTER 00\n", ""),
+        (">cat; exit 3", "refuse", 3, "BEFORE\nPIPED\n", "not supported: closing the file F, whose command cat; exit 3, which has done its work and does it again when the program is run again, ended with the exit code 3 (UFI020 unspecified.files.pipe-exit-status, unknown:"),
+        (">cat; exit 3", "UFI020=unguaranteed", 0, "BEFORE\nPIPED\nAFTER 00\n", "UFI020 unspecified.files.pipe-exit-status"),
+    ] {
+        std::fs::write(dir.join("P.cbl"), program(command)).unwrap();
+        let ran = cobaltite(&dir, &["run", "--dialect", "mf", "--rules", "unix.toml", "--unspecified", level, "P.cbl"]);
+        let errors = String::from_utf8_lossy(&ran.stderr);
+        assert_eq!((ran.status.code(), String::from_utf8_lossy(&ran.stdout).as_ref()), (Some(code), out), "{command} {level}: {errors}");
+        assert!(errors.contains(told), "{command} {level}: {errors}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

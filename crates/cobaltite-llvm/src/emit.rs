@@ -67,7 +67,7 @@ declare void @cbl_display_item(ptr, i32, i32, ptr, i64, i32)
 declare void @cbl_display_constant(ptr, i32)
 declare void @cbl_display_end(ptr, i32, i1 zeroext, i1 zeroext)
 declare void @cbl_accept(ptr, i32, i32, ptr, i64, i32, i64)
-declare zeroext i1 @cbl_open(ptr, i32, ptr, i32, i1 zeroext)
+declare zeroext i1 @cbl_open(ptr, i32, ptr, i32, i1 zeroext, i32)
 declare void @cbl_open_page(ptr, i32, ptr)
 declare void @cbl_page(ptr, i32, i32, i32, i32)
 declare void @cbl_sort_begin(ptr, ptr, i32, i32, ptr)
@@ -578,6 +578,7 @@ impl<'a> Gen<'a> {
                 data,
                 externals,
                 external_files,
+                external_shares: Vec::new(),
                 name: p.name.clone(),
                 rules: p.rules,
                 unspecified: p.unspecified.clone(),
@@ -628,6 +629,10 @@ impl<'a> Gen<'a> {
                     if group.is_some_and(|g| files[g].iter().any(|&(q, f)| programs[q].files[f].organization == cobaltite_runtime::files::Organization::Print)) {
                         shape.organization = cobaltite_runtime::files::Organization::Print;
                     }
+                    // Each program which has it adds its own when it is called for the first time.
+                    if let Some(one_path) = shape.one_path.as_mut().filter(|_| group.is_some()) {
+                        one_path.shares.clear();
+                    }
                     self.t.meta.files.push(FileMeta {
                         name: f.name.clone(),
                         shape,
@@ -642,6 +647,10 @@ impl<'a> Gen<'a> {
                         rm_file_errors: f.rm_file_errors,
                         mapping: f.mapping,
                     });
+                }
+                if group.is_some() {
+                    let index = self.files[&(i, id)];
+                    self.t.meta.programs[i].external_shares.push((index, f.shares_file));
                 }
             }
         }
@@ -1962,7 +1971,7 @@ impl<'a> Gen<'a> {
             Operation::SaveFrame(n) => self.line(format!("call void @cbl_save_frame(ptr %perf, ptr @m{program}, i32 {n})")),
             Operation::RestoreFrame(n) => self.line(format!("call void @cbl_restore_frame(ptr %perf, ptr @m{program}, i32 {n})")),
             Operation::ForgetException => {}
-            Operation::Open { file, mode, no_rewind } => {
+            Operation::Open { file, mode, no_rewind, locking } => {
                 let Some((index, areas)) = self.file_areas(*file) else { return };
                 let mode = match mode {
                     OpenMode::Input => cobaltite_native::INPUT,
@@ -1970,8 +1979,13 @@ impl<'a> Gen<'a> {
                     OpenMode::Both => cobaltite_native::BOTH,
                     OpenMode::Extend => cobaltite_native::EXTEND,
                 };
+                let locking = match locking {
+                    None => 0,
+                    Some(cobaltite_runtime::one_path::Locking::Exclusive) => 1,
+                    Some(cobaltite_runtime::one_path::Locking::Records) => 2,
+                };
                 let linage = self.programs[program].files[*file].linage.as_ref();
-                let pending = self.call("i1", "cbl_open", &format!("ptr %ctx, i32 {index}, ptr {areas}, i32 {mode}, i1 {no_rewind}"));
+                let pending = self.call("i1", "cbl_open", &format!("ptr %ctx, i32 {index}, ptr {areas}, i32 {mode}, i1 {no_rewind}, i32 {locking}"));
                 if let Some(l) = linage {
                     let (page, after) = (self.label(), self.label());
                     self.line(format!("br i1 {pending}, label %{page}, label %{after}"));

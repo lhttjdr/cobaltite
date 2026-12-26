@@ -55,6 +55,8 @@ fn sql(o: &Options) -> Result<ExitCode, ExitCode> {
         let mut system = crate::run::described_system(&d, all.programs.first().and_then(|p| p.source_encoding.as_deref()))?;
         let mut d = Described::recording(d);
         let mut input = std::io::stdin().lock();
+        // What the program displays is not shown, nor what its commands write.
+        let _kept = cobaltite_runtime::pipes::keep_output();
         let world = World { input: &mut input, out: &mut sink(), errors: &mut sink(), now: &cobaltite_interp::now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: system.as_mut().map(|s| s as &mut dyn cobaltite_mcs::Control), described: Some(&mut d), terminal: None };
         if let Err(e) = cobaltite_interp::run_in(&all.programs, world) {
             eprintln!("{name}: {}", all.explained(&e));

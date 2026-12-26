@@ -767,7 +767,7 @@ How an element is mapped:
 Not supported, and refused when they come:
 
 - `$$` and a Fileshare server.
-- A value which begins with `<`, `>` or `|`, which is a pipe (BKFHFHNAMES012).
+- A pipe on Windows, or where the platform is not known: see [Pipes of Micro Focus](#pipes-of-micro-focus).
 
 A value with `;` gives several paths, on Windows and on UNIX alike (複数パス, BKFHFHNAMES009 of Visual COBOL 2.3
 Update 2 and of 11.0; 3.3.1 of fhname of Server Express 1.0 to 2.2 and Net Express 3.0 to 4.0; fhname of Server Express
@@ -1068,6 +1068,100 @@ The tests `device_names_of_micro_focus` and `files_on_devices` of `cobaltite-run
 `devices_of_micro_focus` and `device_name_detection` of `cobaltite-interp`, `devices` of `cobaltite-java` and
 `devices-mf` of the compiled programs pin it.
 
+## Pipes of Micro Focus
+
+On UNIX a file whose name starts with `>`, `<` or `|` is not a file but the command after that character, which OPEN
+starts (T0640; パイプの設定, BKFHFHNAMES012 of Visual COBOL 2.3 Update 2; "Setting Up Pipes" of fhname from Net Express 3.0 and
+Server Express 1.0 on).
+
+| Name | OPEN | What the program does |
+| --- | --- | --- |
+| `>command` | `OUTPUT`; `EXTEND` is the same (2.3.6.1 of fhname, Object COBOL 4.1) | `WRITE`: a record goes to the standard input of the command (BKFHFHNAMES013) |
+| `<command` | `INPUT` | `READ`: a record comes from the standard output of the command, until its end (BKFHFHNAMES014) |
+| `\|command` | `I-O` | both (BKFHFHNAMES015) |
+
+Where the name comes from:
+
+- A literal: the whole name is the command, and none of its elements is mapped.
+- An item, in the same way; if the name has spaces it has to be in quotes in the item, `'">lp -d x"'`, as every name with spaces (HRRTRHRTCF11). Without them the `OPEN` is refused and nothing is started.
+- The value of an environment variable of the filename mapping: `dd_fname="<cmd"` (HHFLCHNAME07), also for `ASSIGN TO EXTERNAL`
+  (HHFLCHNAME08) and for the printer, `dd_LPT1=">lp"` (BKCGCGRMCIS002F004) and `dd_LPT2`.
+
+What happens:
+
+- The command is one of `/bin/sh -c`, as COBOL 3.2 says that a pipe is "set up using the UNIX popen() library routine" (p. 51
+  of B2433-90044). It has the environment of the run with the variables which the program has set, and its other standard
+  streams. What the program displayed before comes before what the command writes.
+- `WRITE` gives each record to the command at once. `CLOSE` ends its input and waits for its end. A program which ends, or
+  `CANCEL`, closes the pipe too, without a look at the exit code.
+- A `WRITE` to a command which has ended has the status 9/042 (HRERRHRERR18, "Attempt to write on broken pipe"): the second
+  byte of the `FILE STATUS` is the number 42. `OPEN` then starts the command again, as the page advises, with or without a
+  `CLOSE` before it.
+- What the command writes to the standard output and the standard error goes to those of the run. `run --json` and `test --json`
+  keep it and have it in the document, at the place of `CLOSE`.
+- Also after an error, the end of the run closes the pipes and waits for the commands, so a command which does not end holds the run.
+- An input pipe closed before the end of what the command writes is no failure of the command.
+- `SORT` reads and writes pipes with `USING` and `GIVING`.
+
+What no page tells is refused where it happens, each a point of the registry with the search in
+[evidence](../../evidence/README.md#mf-pipes-t0640):
+
+- `UFI019`: `OPEN` in another mode than that of the table. No level accepts it.
+- `UFI020`: `CLOSE` of a command which ended with another exit code than 0. The command has already run and has all the records,
+  so a job may be printed, and running the program again prints it again. `UFI020=unguaranteed` goes on with the status 00.
+- `UFI021`: on a two-way pipe, a line of only `X"1A"`, which the page has after the last record for a command of Windows
+  (BKFHFHNAMES015, HHFLCHNAME09). `unguaranteed` takes it as the end of the input, so that `| sort` gives its result.
+- `UFI022`: `REWRITE` on a two-way pipe. No level accepts it.
+
+Also refused:
+
+- Relative and indexed files, and records of varying length: a pipe is LINE SEQUENTIAL or RECORD SEQUENTIAL (BKFHFHNAMES012).
+- A variable which starts a process for a name of several elements or with `$` (2.3.6.1 of fhname, Object COBOL 4.1).
+- Windows, whose commands are not run here, and rules without a platform.
+- COBOL 3.2, Object COBOL 4.1 and level 10: their pages allow a pipe only by a variable and except files with several records
+  or `RECORDING MODE`, which is not looked at here. Levels before 10, whose file handling is not here.
+
+On a two-way pipe:
+
+- A program can write any number of records before it reads: what the command writes meanwhile is kept.
+- A `READ` waits until the command writes something or ends. A command which waits for the end of its input itself, as `sort`
+  does, then never answers; a slow one looks the same.
+- The pages end the input with a line of only `X"1A"` (BKFHFHNAMES015; `UFI021` on UNIX). The older example, `| sort` with a
+  `WRITE` and a `READ` in fhname of Server Express 1.0 and 2.0, has no marker, and no page tells what ends the input there. That
+  program waits here.
+- After 30 seconds without output one warning on the standard error says so and names the marker.
+- `COBALTITE_PIPE_WAIT=<seconds>`, for runs which nobody watches, ends such a `READ` with an error. Without it a `READ` has no
+  longest time.
+- `COBALTITE_PIPE_WARNING=<seconds>`, for tests, is the time before that warning; 30 if it is not set.
+- An `OPEN` of a two-way pipe is refused if one of the two is no number of seconds from 1 on.
+
+Java and compiled programs do the same. Tests: `crates/cobaltite-interp/tests/mf_pipes.rs`, `pipes_*` of
+`crates/cobaltite-java/tests/micro_focus.rs`, `tests/compile/pipes-mf.cbl`, `run_keeps_the_order_of_a_pipe_*`,
+`run_waits_for_a_two_way_pipe_*` and `run_keeps_what_a_command_writes_*` of `apps/cobaltite-cli`.
+
+## Two files of Micro Focus open on one path
+
+Two files of a run unit can have the same path open at once only if both are open `INPUT`. Any other `OPEN` of a path which another file has open has the status 9/065, and nothing happens to the file on the disk. This is so from Net Express 3.0 and Server Express 1.0 on, 2.3 Update 2 included, in `run`, in compiled programs and in Java.
+
+| New OPEN \\ the other file is open | INPUT | OUTPUT | I-O | EXTEND |
+| --- | --- | --- | --- | --- |
+| INPUT | 00 | 9/065 | 9/065 | 9/065 |
+| OUTPUT | 9/065 | 9/065 | 9/065 | 9/065 |
+| I-O | 9/065 | 9/065 | 9/065 | 9/065 |
+| EXTEND | 9/065 | 9/065 | 9/065 | 9/065 |
+
+- The rule is that of the sharing modes (HRLHLHCPRO01U019, BKFHFHSHAFS002) with the table of `OPEN` (HRLHLHPDFA07): it counts for files of one program, of other programs of the run unit, and for `SORT` and `MERGE` with `USING` and `GIVING`.
+- The second byte of the status is the number 65, X"41" (BKFHFHSHAFS012). Without `FILE STATUS` and a declarative the run ends with `failed with the status 9/065`.
+- The same path is the same file on the disk: a symbolic link, a hard link on UNIX, another way to write the path, and two printers without names on `LPT1` count too. A device such as `/dev/null` does not, as it holds no records.
+- After `CLOSE` of the other file, or `CANCEL` of its program, the `OPEN` succeeds. An `EXTERNAL` file is one file for all programs, so a second `OPEN` of it has the status 41. An `OPTIONAL` file which is not there is open on no file with `INPUT`; `I-O` and `EXTEND` make it, and it is then open as any other.
+- With `AUTOLOCK` or `FILESHARE` (HRCDRHCDIR1F, HRCDRHCDIR36) files open `INPUT`, `I-O` or `EXTEND` share the path, with a lock for each record. That is not done here: an `OPEN` which the table allows then, other than two for `INPUT`, is refused where it happens. `OUTPUT`, and `EXTEND` of a relative or indexed file, stay exclusive, with 9/065.
+- With the directive `MS` a relative or indexed file has `LOCKING IS AUTOMATIC`, or `MANUAL`, with locks for its records too (HRLHLHDMSO01U913), and the same `OPEN`s are refused. With `LOCKING IS EXCLUSIVE` in the `SELECT`, or `LOCKING IS EXCLUSIVE` or `NO LOCKING` in the `OPEN` (HRLHLHDMSO01U914), and for sequential files the table above holds.
+- The programs which have an `EXTERNAL` file can differ in `AUTOLOCK`, `FILESHARE`, `MS` or `LOCKING`. Which of them counts no page tells (HRCDRHCDIR1F, HRLHLHDMSO01U913), so an `OPEN` is refused if another file has the path open and the result depends on it: 9/065 by one program which was called, both open by another. Everywhere else the file is opened.
+- The run-time tunables `intra_process_record_locking` (HRRTRHRTCF0S) and `strict_file_locking` (GUID-0DC41FD2) are TRUE by default, which is what is described here; FALSE is refused.
+- In COBOL 3.2, Object COBOL 4.1 and the levels up to 10 such an `OPEN` is not checked, and no page tells what happens to the records. It is the point `UFI024`, refused by default at the `OPEN`. `unguaranteed` opens both, each on its own. Two files for `INPUT` are allowed there too.
+
+The search is in [evidence](../../evidence/README.md#mf-one-path-t0641).
+
 ## The run-time configuration of Micro Focus
 
 The run-time configuration file is read when the run starts, before the first statement, by the rule
@@ -1332,7 +1426,7 @@ code) pin it.
 | `OCCURS DEPENDING ON` with something after it or within a table | ✔ for IBM: what is after it moves with the number of occurrences, and occurrences are as long as what is in them. With `-std=ibm` of GnuCOBOL only with something after it, and not with `REDEFINES` in the record, as cobc 3.2 does not find the items then. Not for the others: cobc refuses it with `-std=default`, and is not consistent with `-std=mf`. Not where the record also has `SYNCHRONIZED` binary items, nor in `RENAMES`, as keys of a file, in reports, or with the subscript `ALL`. `INITIALIZE` of such items is an error for IBM |
 | `GLOBAL` data, files and declaratives | ✔ |
 | `EXTERNAL` data | ✔ for IBM not with a `VALUE` |
-| `EXTERNAL` files | ✔ if all programs describe them in the same way, and the items with their names, keys and lengths are `EXTERNAL` as well |
+| `EXTERNAL` files | ✔ if all programs describe them in the same way (how they [share their path](#two-files-of-micro-focus-open-on-one-path) can differ), and the items with their names, keys and lengths are `EXTERNAL` as well |
 | `EXEC SQL`, also `PREPARE`, `EXECUTE` and cursors | ◐ only with `--input`, which has [what it gives](../../using/input/sql.md#sql) |
 | `FETCH` of several rows or not of the next one, `INSERT`, `UPDATE`, `DELETE` of several rows, tables as host variables | ◐ [with `--input`](../../using/input/sql.md#several-rows-and-not-the-next-one) |
 | `DESCRIBE`, `PREPARE ... INTO` | ◐ for the `SQLDA` of Db2, without `INPUT` and labels |

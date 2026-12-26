@@ -85,7 +85,7 @@
   - `ACCEPTREFRESH` があると（HRCDRHCDIR10）、画面節の画面の `ACCEPT` の前に、`USING` の各項目がそのフィールドに転記され、`TO` だけのフィールドは空白かゼロになります。`FROM` と `TO` の両方を持つフィールドは、ページがどちらを優先するかを述べていないので `run` は拒否します。
   - `MS` の色 0 から 15（8 から 15 は前景で強調、背景で点滅）、`SPECIAL-NAMES` の `PRINTER IS` と `SWITCH-n` は以前から使えます。文字のない `PROMPT` はこれまでどおり空白を表示します。`EXHIBIT`（`MS` での既定は `NAMED`）は Micro Focus では引き続き拒否されます。
   - `UNLOCK` は `LOCKING IS MANUAL` のロック（Server Express 4.0 SP2 の atamso）、つまり実行単位がそのファイルに保持しているすべてのロック（Visual COBOL 11.0 の HRLHLHPDFC0A）を解除します。実行単位は 1 つなので、状態を `00` にするだけです。ファイルは開いていなければならず、そうでなければ実行は終わります。ページにそれ以上の記述がないからです。`UNLOCK` のページは Micro Focus 自体のものなので、`MS` がなくても同じです。
-  - `MS"2"`（Microsoft COBOL V2）は `SELECT` と `OPEN` に `LOCKING IS EXCLUSIVE`、`MANUAL`、`AUTOMATIC` を加えます（`NO LOCKING` は `EXCLUSIVE`）。順ファイルには `EXCLUSIVE` しか書けず、ほかの値は報告されます。`READ` の `WAIT`、`START` の `LOCK` と `WAIT` は実行時に何も変えません。ここでは同時に 1 つのプログラムしか動かないので、ロックの種類も何も変えません。
+  - `MS"2"`（Microsoft COBOL V2）は `SELECT` と `OPEN` に `LOCKING IS EXCLUSIVE`、`MANUAL`、`AUTOMATIC` を加えます（`NO LOCKING` は `EXCLUSIVE`）。順ファイルには `EXCLUSIVE` しか書けず、ほかの値は報告されます。`READ` の `WAIT`、`START` の `LOCK` と `WAIT` は実行時に何も変えません。ここでは同時に 1 つのプログラムしか動かないので、ロックの種類が意味を持つのは、実行単位の 2 つのファイルが同じパスを開くときだけです。[1 つのパスで開いた 2 つの Micro Focus ファイル](execution.md#1-つのパスで開いた-2-つの-micro-focus-ファイル)を参照してください。
   - 位置も画面の句もない `DISPLAY` と `ACCEPT` はコンソールのままです。端末上では出力は同じです。
   - Server Express 4.0 SP2 の「Language Reference – Additional Topics」第 11 章（`atamso.htm`、日本語）には HRLHLHDMSO01 の規則がありますが、違いが 2 つあります：
     - `S9(5)` までの `COMP-0` を `PIC S9(4) COMP` にしており、そのメッセージ 1213（`emsynt.htm`）も同じですが、同じレベルの英語のページ（Net Express 5.0 と Server Express 4.0 SP2 の lhdmso01）と Visual COBOL 3.0 から 11.0 の HRLHLHDMSO01U906 は `S9(4)` です。そのため 5 桁のものはレベル 19（Visual COBOL 3.0）以降とレベルのないときは `DISPLAY` で、19 未満では拒否します：レベル 12 には両方があり、レベル 13 から 18 と 12 未満についてはそのようなページがここにありません。
@@ -248,9 +248,10 @@
   - `ASSIGN TO PRINTER` は、名前の有無にかかわらず、ファイルをプリンター順ファイルにします（BKFHFHORGSS006、HHFLCHFILE0F）。バイトは上の `SEQUENTIAL"ADVANCING"` と同じです。整列用、索引、相対、行順の各ファイル、および `LINAGE`、`REPORT` との組み合わせは拒否します。`ADV` と `NOADV` は何もしません（HRCDRHCDIR7J）。
   - 長い名前をオペレーティングシステムの上限で切り詰める処理は実装していません。名前は UTF-8 で最大 128 バイト（`IDENTIFIERLEN`、GUID-E0DE015B）で、Linux と Windows の 255 より短くなります。ISO-2022-JP のソースでだけ、エスケープシーケンスのためにこれを超えることがあり、そのときは拒否します。
   - 既定の `NOASSIGN-PRINTER` では、名前のない句は規則のプラットフォームによります（T0638）：
-    - UNIX：現在のディレクトリのファイル `LPT1` です（Server Express 2.0 の prdevc の 15.2.3）。`dd_LPT1` とファイル名のマッピングのほかの手順でマップされます（BKCGCGRMCIS002F004）。COBOL 3.2、Object COBOL 4.1、Server Express 2.0 と 4.0 SP2、Visual COBOL 8.0、Enterprise Developer 11.0 のページに書かれています。ほかの版（12.0 を含む）は、これらからの推定です。名前のない 2 つのファイルは同じ `LPT1` です。順に開くと、2 つ目の `OPEN OUTPUT` は 1 つ目が書いた内容を置き換え、`OPEN EXTEND` は追加します。`dd_LPT1=">lp"` はスプーラーへのパイプで、`OPEN` で拒否します（BKFHFHNAMES012）。`PRINT-EXT` と、`DISPLAY UPON PRINTER` 用の `COBPRINTER` は何もしません。
+    - UNIX：現在のディレクトリのファイル `LPT1` です（Server Express 2.0 の prdevc の 15.2.3）。`dd_LPT1` とファイル名のマッピングのほかの手順でマップされます（BKCGCGRMCIS002F004）。COBOL 3.2、Object COBOL 4.1、Server Express 2.0 と 4.0 SP2、Visual COBOL 8.0、Enterprise Developer 11.0 のページに書かれています。ほかの版（12.0 を含む）は、これらからの推定です。名前のない 2 つのファイルは同じ `LPT1` です。順に開くと、2 つ目の `OPEN OUTPUT` は 1 つ目が書いた内容を置き換え、`OPEN EXTEND` は追加します。`dd_LPT1=">lp"` はスプーラーへのパイプです（BKFHFHNAMES012）。[Micro Focus のパイプ](execution.md#micro-focus-のパイプ)を参照してください。`PRINT-EXT` と、`DISPLAY UPON PRINTER` 用の `COBPRINTER` は何もしません。
     - Windows：出力が装置 `LST:` に送られるため拒否します（HRCDRHCDIR1E）。
     - プラットフォームがわからないとき：指定の方法を示して拒否します。
+  - `PRINTER-1` は 2 台目のプリンターです（HRLHLHPDF209。T0640 から対応）。名前がないとき、UNIX ではファイル `LPT2` で、`dd_LPT2` でマップされます（prdevc の 15.2.3）。Windows とプラットフォームがわからないときは拒否します。名前があるときは `PRINTER` と同じです。`ASSIGN-PRINTER()` がそのファイルにも名前を与えるかはどのページにも書かれておらず、点 `UFI023` です。`unguaranteed` は `PRINTER` と同じに扱います。`PRINTER-2` はなく、ほかと同じただの名前です。
   - 拒否するもの：`ASSIGN-PRINTER"filename"` と、`PRINTER` の後の複数の名前。
   - どのページにも書かれていない 3 つのことは、点として登録しています。`SELECT` の名前に小文字があるときの大文字小文字（`UFI016`。`unguaranteed` は書かれたとおりに使います）、`ASSIGN"EXTERNAL"` のときのハイフン（`UFI017`）、`PRINT-EXT` にピリオド、区切り、コロン、空白があるときや 255 バイトを超えるとき（`UFI018`）です。後の 2 つはどのレベルも拒否します。
   - Java とコンパイルしたプログラムも同じ動作をします。テスト：`crates/cobaltite-interp/tests/mf_assign_printer.rs`、`crates/cobaltite-java/tests/micro_focus.rs` の `assign_printer_*`、`apps/cobaltite-cli` の `tests/compile/assign-printer-mf.cbl`、`assign-printer-case-mf.cbl`、`assign-printer-lpt1-mf.cbl`。
@@ -263,7 +264,7 @@
   - `RELAXED` と `OPTIONAL` の `PROTOTYPE`（重大度は問わない、HRCDRHCDIR7K）。
   - `DISPLAY-PICU`（GUID-D7ABC936、8.0 から）。Micro Focus に 6.0 からある `PIC U` 項目は拒否するため（[そこ](national-dbcs.md#utf-8-items-of-micro-focus)を参照）。
   - デフォルトの `METHODDEFAULT"reference"`、`NOCHECKREFMOD`、`NOMAINFRAME-FLOATING-POINT`、`NOFCDCAT`。
-  - `AUTOLOCK`、`WRITELOCK`、およびその 2 つを合わせた `FILESHARE`（HRCDRHCDIR1F、HRCDRHCDIR7C、HRCDRHCDIR36）が変えるのは他のプログラムから見えるロックで、`cobaltite run` はそれを見ません（上のロックの項を参照）。
+  - `AUTOLOCK`、`WRITELOCK`、およびその 2 つを合わせた `FILESHARE`（HRCDRHCDIR1F、HRCDRHCDIR7C、HRCDRHCDIR36）が変えるのは他のプログラムから見えるロックで、`cobaltite run` はそれを見ません（上のロックの項を参照）。`AUTOLOCK` と `FILESHARE` は、実行単位の 2 つのファイルが 1 つのパスを開けるかどうかも決めます。[1 つのパスで開いた 2 つの Micro Focus ファイル](execution.md#1-つのパスで開いた-2-つの-micro-focus-ファイル)を参照。
   - `WRITETHROUGH`（HRCDRHCDIR7D）はシステムのバッファーを通さずに書き込み、それはクラッシュのときにしか分かりません。
   - `P64` と `NOP64` は受け付けます（上の Micro Focus のアドレスを参照）。
 - 拒否するもの：

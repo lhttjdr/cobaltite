@@ -154,7 +154,9 @@ impl<'a> Machine<'a> {
             let record = sorting::used(record, length, &lengths, &to, merges, &mut last, &file.name).map_err(Problem::Text)?;
             self.add(id, record)?;
         }
+        self.pass_displayed(from)?;
         let status = self.file(from).close();
+        self.pass_output(from)?;
         self.sort_file_done("closing", from, status)
     }
 
@@ -177,6 +179,7 @@ impl<'a> Machine<'a> {
                 (Some(place), true) => Some(self.integer(place)?),
                 _ => None,
             };
+            self.pass_displayed(to)?;
             let status = sorting::give(self.file(to), record, i, &lengths, given);
             self.pass_output(to)?;
             self.sort_file_done("writing", to, status)?;
@@ -184,6 +187,7 @@ impl<'a> Machine<'a> {
         if let Some(s) = self.sort(id) {
             s.put_back(records);
         }
+        self.pass_displayed(to)?;
         let status = self.file(to).close();
         self.pass_output(to)?;
         self.sort_file_done("closing", to, status)

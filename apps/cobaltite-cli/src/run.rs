@@ -465,6 +465,8 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     };
     // With --json what the program writes goes into the document.
     let (mut written, mut written_errors) = (Vec::new(), Vec::new());
+    // So does what a command writes which the name of a file starts (BKFHFHNAMES013).
+    let _kept = o.json.then(cobaltite_runtime::pipes::keep_output);
     // Whoever looks at a terminal wants to see every line at once.
     let stdout = std::io::stdout().lock();
     let mut out: Box<dyn Write + '_> = if o.json {

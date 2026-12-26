@@ -235,6 +235,18 @@ final class KeyedFile extends CobolFile {
     }
 
     @Override
+    KeyedFile onOnePath(String... point) {
+        super.onOnePath(point);
+        return this;
+    }
+
+    @Override
+    KeyedFile sharesFile(Shares how) {
+        super.sharesFile(how);
+        return this;
+    }
+
+    @Override
     KeyedFile namesIn(String... encoding) {
         super.namesIn(encoding);
         return this;
@@ -368,6 +380,9 @@ final class KeyedFile extends CobolFile {
             wasMissing = isOptional(newMode == Mode.EXTEND || newMode == Mode.BOTH) && newMode != Mode.OUTPUT && Files.notExists(path);
             isMissing = wasMissing && newMode == Mode.INPUT;
             isInDirectory = isGnuCobol && isRelative && newMode == Mode.INPUT && Files.isDirectory(path);
+            if (isLockedAt(path, OpenMode.valueOf(newMode.name()))) {
+                return FILE_LOCKED;
+            }
             if (isInDirectory || isMissing) {
                 // GnuCOBOL opens a directory for input as a relative file without records, and fails to read on.
             } else if (Files.isDirectory(path)) {

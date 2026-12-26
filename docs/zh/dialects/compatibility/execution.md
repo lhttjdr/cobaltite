@@ -458,7 +458,7 @@ Micro Focus 对文件名（常量、数据项的内容或 `ASSIGN TO EXTERNAL` �
 不支持且出现时拒绝的有：
 
 - `$$` 和 Fileshare 服务器。
-- 以 `<`、`>` 或 `|` 开头的值（管道，BKFHFHNAMES012）。
+- Windows 上或平台未知时的管道：见 [Micro Focus 的管道](#micro-focus-的管道)。
 
 含 `;` 的值给出多条路径，Windows 和 UNIX 都一样（「複数パス」，Visual COBOL 2.3 Update 2 和 11.0 的 BKFHFHNAMES009；Server Express 1.0 到 2.2 和 Net Express 3.0 到 4.0 的 fhname 3.3.1；Server Express 4.0 SP2 到 5.1 和 Net Express 5.0、5.1 的 fhname）。元素依次被每条路径替换，名字的其余部分接在后面。取哪条路径取决于 OPEN：
 
@@ -616,6 +616,81 @@ COBDATA 给出若干位置，Windows 上以 `;` 分隔，UNIX 上以 `:` 分隔�
 - JVM COBOL 默认使用 Micro Focus 的文件处理程序（GUID-531C23B5），其中没有 `LPT2` 及以后的设备（BKDNDNMIGRS006），而 `device_name_detection` 是原生 COBOL 的调节项，因此 Java 像默认值那样把这些名字当作设备。
 
 `cobaltite-runtime` 的测试 `device_names_of_micro_focus` 和 `files_on_devices`、`cobaltite-interp` 的 `devices_of_micro_focus` 和 `device_name_detection`、`cobaltite-java` 的 `devices`，以及编译程序的 `devices-mf` 固定了这些行为。
+
+## Micro Focus 的管道
+
+在 UNIX 上，名称以 `>`、`<` 或 `|` 开头的文件不是文件，而是该字符之后的命令，由 OPEN 启动（T0640；Visual COBOL 2.3 Update 2 的パイプの設定，BKFHFHNAMES012；Net Express 3.0 和 Server Express 1.0 起 fhname 的 "Setting Up Pipes"）。
+
+| 名称 | OPEN | 程序做什么 |
+| --- | --- | --- |
+| `>command` | `OUTPUT`；`EXTEND` 与之相同（Object COBOL 4.1 的 fhname 2.3.6.1） | `WRITE`：记录送到命令的标准输入（BKFHFHNAMES013） |
+| `<command` | `INPUT` | `READ`：记录来自命令的标准输出，直到结束（BKFHFHNAMES014） |
+| `\|command` | `I-O` | 两者都有（BKFHFHNAMES015） |
+
+名称的来源：
+
+- 字面量：整个名称就是命令，其中的元素都不做映射。
+- 数据项：同上；名称含空格时，与其他含空格的名称一样，必须在数据项中加引号，即 `'">lp -d x"'`（HRRTRHRTCF11）。不加引号时 `OPEN` 被拒绝，什么都不启动。
+- 文件名映射的环境变量的值：`dd_fname="<cmd"`（HHFLCHNAME07），也用于 `ASSIGN TO EXTERNAL`（HHFLCHNAME08）和打印机，即 `dd_LPT1=">lp"`（BKCGCGRMCIS002F004）和 `dd_LPT2`。
+
+行为：
+
+- 命令由 `/bin/sh -c` 执行，因为 COBOL 3.2 说明管道是 "set up using the UNIX popen() library routine"（B2433-90044 的 p. 51）。它得到运行单元的环境，包括程序设置的变量，以及其余的标准流。程序先前显示的内容出现在命令的输出之前。
+- `WRITE` 把每条记录立即交给命令。`CLOSE` 结束命令的输入并等待它结束。程序结束或 `CANCEL` 也会关闭管道，但不看退出码。
+- 向已经结束的命令 `WRITE`，状态为 9/042（HRERRHRERR18，"Attempt to write on broken pipe"）：`FILE STATUS` 的第二个字节是数字 42。之后 `OPEN` 会像该页建议的那样重新启动命令，之前有没有 `CLOSE` 都可以。
+- 命令写到标准输出和标准错误的内容去往运行单元的标准输出和标准错误。`run --json` 和 `test --json` 把它保留下来，放在文档中 `CLOSE` 的位置。
+- 运行结束时（出错之后也一样）关闭管道并等待命令，所以不结束的命令会拖住运行。
+- 在命令写完之前关闭输入管道，不算命令失败。
+- `SORT` 用 `USING` 和 `GIVING` 读写管道。
+
+没有页面说明的情况在发生处被拒绝，每一种都是登记表中的一个点，搜索记录见[证据](../../evidence/README.md#mf-pipes-t0640)：
+
+- `UFI019`：以上表之外的方式 `OPEN`。每一级都拒绝。
+- `UFI020`：命令以 0 以外的退出码结束时的 `CLOSE`。此时命令已经运行，并得到了全部记录，所以作业可能已经打印，再次运行程序会再打印一次。`UFI020=unguaranteed` 以状态 00 继续。
+- `UFI021`：在双向管道上写只有 `X"1A"` 的一行。该页在最后一条记录之后写它，但针对的是 Windows 的命令（BKFHFHNAMES015、HHFLCHNAME09）。`unguaranteed` 把它当作输入的结束，于是 `| sort` 能给出结果。
+- `UFI022`：在双向管道上 `REWRITE`。每一级都拒绝。
+
+以下也被拒绝：
+
+- 相对文件和索引文件，以及变长记录：管道是 LINE SEQUENTIAL 或 RECORD SEQUENTIAL（BKFHFHNAMES012）。
+- 对有多个元素或带 `$` 的名称，由变量启动进程（Object COBOL 4.1 的 fhname 2.3.6.1）。
+- Windows（这里不执行它的命令），以及没有指定平台的规则。
+- COBOL 3.2、Object COBOL 4.1 和级别 10：它们的页面只允许由变量设置管道，并排除有多个记录或 `RECORDING MODE` 的文件，而这里不检查这些。级别 10 之前的版本，这里没有其文件处理。
+
+对于双向管道：
+
+- 程序在读取之前可以写任意多条记录：命令在此期间写出的内容会保留下来。
+- `READ` 一直等到命令写出内容或结束。像 `sort` 这样自己也在等待输入结束的命令永远不会回答；慢的命令看起来也一样。
+- 页面用只有 `X"1A"` 的一行结束输入（BKFHFHNAMES015；UNIX 上为 `UFI021`）。较早的例子，即 Server Express 1.0 和 2.0 的 fhname 中带一次 `WRITE` 和一次 `READ` 的 `| sort`，没有标记，也没有页面说明那里是什么结束了输入。这个程序在这里会一直等待。
+- 30 秒没有输出之后，在标准错误上给出一次警告，说明这一情况并指出该标记。
+- `COBALTITE_PIPE_WAIT=<秒数>` 用于无人看管的运行，使这样的 `READ` 以错误结束。不设置时 `READ` 没有最长时间。
+- `COBALTITE_PIPE_WARNING=<秒数>` 用于测试，是给出该警告之前的时间；不设置时为 30。
+- 如果两者之一不是从 1 起的秒数，双向管道的 `OPEN` 被拒绝。
+
+Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests/mf_pipes.rs`，`crates/cobaltite-java/tests/micro_focus.rs` 的 `pipes_*`，`apps/cobaltite-cli` 的 `tests/compile/pipes-mf.cbl`、`run_keeps_the_order_of_a_pipe_*`、`run_waits_for_a_two_way_pipe_*` 和 `run_keeps_what_a_command_writes_*`。
+
+## 同一路径上打开的两个 Micro Focus 文件
+
+一个运行单元中的两个文件，只有都以 `INPUT` 打开时才能同时打开同一路径。另一个文件已打开该路径时，其他任何 `OPEN` 的状态都是 9/065，磁盘上的文件不会有任何变化。从 Net Express 3.0 和 Server Express 1.0 起都是如此，包括 2.3 Update 2；`run`、编译后的程序和 Java 相同。
+
+| 新的 OPEN \\ 另一个文件的打开方式 | INPUT | OUTPUT | I-O | EXTEND |
+| --- | --- | --- | --- | --- |
+| INPUT | 00 | 9/065 | 9/065 | 9/065 |
+| OUTPUT | 9/065 | 9/065 | 9/065 | 9/065 |
+| I-O | 9/065 | 9/065 | 9/065 | 9/065 |
+| EXTEND | 9/065 | 9/065 | 9/065 | 9/065 |
+
+- 规则来自共享模式（HRLHLHCPRO01U019、BKFHFHSHAFS002）和 `OPEN` 的表（HRLHLHPDFA07）：适用于同一程序的文件、运行单元中其他程序的文件，以及 `SORT` 和 `MERGE` 的 `USING` 和 `GIVING`。
+- 状态的第二个字节是数字 65，即 X"41"（BKFHFHSHAFS012）。没有 `FILE STATUS` 和声明部分时，运行以 `failed with the status 9/065` 结束。
+- 同一路径指磁盘上的同一文件：符号链接、UNIX 上的硬链接、路径的其他写法，以及都在 `LPT1` 上的两个无名打印机也算在内。`/dev/null` 这样的设备不算，因为它不保存记录。
+- 另一个文件 `CLOSE` 之后，或其程序被 `CANCEL` 之后，`OPEN` 成功。`EXTERNAL` 文件对所有程序是同一个文件，所以第二次 `OPEN` 的状态是 41。不存在的 `OPTIONAL` 文件以 `INPUT` 打开时没有打开任何文件；`I-O` 和 `EXTEND` 会创建它，之后它与其他文件一样处于打开状态。
+- 使用 `AUTOLOCK` 或 `FILESHARE`（HRCDRHCDIR1F、HRCDRHCDIR36）时，以 `INPUT`、`I-O` 或 `EXTEND` 打开的文件共享该路径，并对每条记录加锁。这里没有实现：此时表中允许的 `OPEN`，除两个都是 `INPUT` 的以外，在发生处被拒绝。`OUTPUT` 以及相对文件和索引文件的 `EXTEND` 仍然独占，状态为 9/065。
+- 使用指令 `MS` 时，相对文件和索引文件为 `LOCKING IS AUTOMATIC` 或 `MANUAL`，也对记录加锁（HRLHLHDMSO01U913），同样的 `OPEN` 被拒绝。`SELECT` 中有 `LOCKING IS EXCLUSIVE`，或 `OPEN` 中有 `LOCKING IS EXCLUSIVE` 或 `NO LOCKING`（HRLHLHDMSO01U914）时，以及对顺序文件，以上表为准。
+- 拥有同一 `EXTERNAL` 文件的各程序，其 `AUTOLOCK`、`FILESHARE`、`MS` 或 `LOCKING` 可以不同。没有页面说明以哪个程序为准（HRCDRHCDIR1F、HRLHLHDMSO01U913），因此当另一个文件已打开该路径，并且结果取决于此时，`OPEN` 被拒绝：按一个已调用的程序是 9/065，按另一个则两者都能打开。其他情况下文件正常打开。
+- 运行时可调参数 `intra_process_record_locking`（HRRTRHRTCF0S）和 `strict_file_locking`（GUID-0DC41FD2）默认为 TRUE，即这里所述的行为；FALSE 被拒绝。
+- 在 COBOL 3.2、Object COBOL 4.1 和级别 10 及以前，这样的 `OPEN` 不受检查，也没有页面说明记录会怎样。这是点 `UFI024`，默认在 `OPEN` 处拒绝。`unguaranteed` 让两个文件都打开，各自独立。两个都是 `INPUT` 的文件在那里也允许。
+
+搜索记录见 [evidence](../../evidence/README.md#mf-one-path-t0641)。
 
 ## Micro Focus 的运行时配置
 
@@ -824,7 +899,7 @@ JVM 翻译尚不读取文件处理器配置文件。`cobaltite-runtime` 的测�
 | 其后还有内容或位于表内的 `OCCURS DEPENDING ON` | ✔ 对 IBM：其后的内容随元素个数移动，元素的长度与其中的内容一致。对 GnuCOBOL 的 `-std=ibm`，只适用于其后还有内容的情况，且记录中不能有 `REDEFINES`，因为此时 cobc 3.2 找不到这些数据项。不适用于其他方言：cobc 在 `-std=default` 下拒绝它，在 `-std=mf` 下行为不一致。记录中还有 `SYNCHRONIZED` 二进制数据项时不行，在 `RENAMES` 中、作为文件的键、在报表中或与下标 `ALL` 一起使用时也不行。对 IBM，对这类数据项 `INITIALIZE` 是错误 |
 | `GLOBAL` 数据、文件和说明性过程 | ✔ |
 | `EXTERNAL` 数据 | ✔ 对 IBM 不能带 `VALUE` |
-| `EXTERNAL` 文件 | ✔ 前提是所有程序以同样方式描述它们，且含有其名称、键和长度的数据项也是 `EXTERNAL` |
+| `EXTERNAL` 文件 | ✔ 前提是所有程序以同样方式描述它们（[如何共享路径](#同一路径上打开的两个-micro-focus-文件)可以不同），且含有其名称、键和长度的数据项也是 `EXTERNAL` |
 | `EXEC SQL`，包括 `PREPARE`、`EXECUTE` 和游标 | ◐ 只在使用 `--input` 时，其中写明了[它给出的结果](../../using/input/sql.md#sql) |
 | 多行的或非下一行的 `FETCH`，多行的 `INSERT`、`UPDATE`、`DELETE`，作为宿主变量的表 | ◐ [使用 `--input` 时](../../using/input/sql.md#多行以及非下一行) |
 | `DESCRIBE`、`PREPARE ... INTO` | ◐ 用于 Db2 的 `SQLDA`，不含 `INPUT` 和标签 |

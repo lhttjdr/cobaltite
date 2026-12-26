@@ -1,0 +1,10 @@
+unix:exit Some(0)
+unix:THIRD 00
+unix:READ one      00
+unix:READ two      00
+unix:BACK TO CAT   00
+unix:HELD 050000
+unix:SORTED
+unix:BROKEN
+unix:CLOSED 00
+unix:LAST 00

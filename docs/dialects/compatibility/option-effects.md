@@ -207,7 +207,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - `MS"2"` (Microsoft COBOL V2) adds `LOCKING IS EXCLUSIVE`, `MANUAL` or `AUTOMATIC` to `SELECT` and `OPEN`
     (`NO LOCKING` is `EXCLUSIVE`); a sequential file can only have `EXCLUSIVE`, and other values are reported for it.
     `WAIT` of `READ` and `LOCK` and `WAIT` of `START` change nothing in a run. Only one program runs at a time here, so
-    the kind of locking changes nothing either.
+    the kind of locking counts only where two files of the run unit have one path: see
+    [Two files of Micro Focus open on one path](execution.md#two-files-of-micro-focus-open-on-one-path).
   - `DISPLAY` and `ACCEPT` without a position or screen phrase stay those of the console. On a terminal the output is
     the same.
   - Chapter 11 of the "Language Reference – Additional Topics" of Server Express 4.0 SP2 (`atamso.htm`, in Japanese)
@@ -766,10 +767,14 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
       other steps of the filename mapping (BKCGCGRMCIS002F004). Pages of COBOL 3.2, Object COBOL 4.1, Server Express 2.0
       and 4.0 SP2, Visual COBOL 8.0 and Enterprise Developer 11.0 say so; for the other versions, 12.0 included, it is
       inferred from them. Two files without a name are the same `LPT1`: opened one after the other, `OPEN OUTPUT` of the
-      second replaces what the first wrote, and `OPEN EXTEND` adds to it. `dd_LPT1=">lp"`, a pipe to the spooler,
-      is refused at `OPEN` (BKFHFHNAMES012). `PRINT-EXT` and `COBPRINTER`, which is for `DISPLAY UPON PRINTER`, do nothing.
+      second replaces what the first wrote, and `OPEN EXTEND` adds to it. `dd_LPT1=">lp"` is a pipe to the
+      spooler (BKFHFHNAMES012), see [Pipes of Micro Focus](execution.md#pipes-of-micro-focus). `PRINT-EXT` and `COBPRINTER`, which is for `DISPLAY UPON PRINTER`, do nothing.
     - Windows: refused, as the output goes to the device `LST:` (HRCDRHCDIR1E).
     - Not told: refused, with how to tell it.
+  - `PRINTER-1` is the second printer (HRLHLHPDF209), since T0640: without a name the file `LPT2` on UNIX, mapped by `dd_LPT2`
+    (15.2.3 of prdevc), and refused on Windows and without a platform; with a name as `PRINTER`. No page tells whether
+    `ASSIGN-PRINTER()` names its file too, the point `UFI023`, which `unguaranteed` takes as for `PRINTER`. There is no
+    `PRINTER-2`: that is a name as any other.
   - Refused: `ASSIGN-PRINTER"filename"`, and several names after `PRINTER`.
   - No page tells three things, which are points of the registry: the case of the letters where the `SELECT` has lower-case
     ones (`UFI016`; `unguaranteed` takes them as written), a hyphen with `ASSIGN"EXTERNAL"` (`UFI017`), and a `PRINT-EXT` with
@@ -796,6 +801,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - The defaults `METHODDEFAULT"reference"`, `NOCHECKREFMOD`, `NOMAINFRAME-FLOATING-POINT` and `NOFCDCAT`.
   - `AUTOLOCK`, `WRITELOCK` and `FILESHARE`, which is the two together (HRCDRHCDIR1F, HRCDRHCDIR7C,
     HRCDRHCDIR36), change the locks which other programs see, which `cobaltite run` does not (see the locks above).
+    `AUTOLOCK` and `FILESHARE` also decide whether two files of the run unit can have one path open, see
+    [Two files of Micro Focus open on one path](execution.md#two-files-of-micro-focus-open-on-one-path).
   - `WRITETHROUGH` (HRCDRHCDIR7D) writes past the buffers of the system, which only a crash shows.
   - `P64` and `NOP64` are taken (see the addresses of Micro Focus above).
 - Refused:

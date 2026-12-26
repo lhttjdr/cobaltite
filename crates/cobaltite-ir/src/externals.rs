@@ -29,7 +29,8 @@ pub fn not_same_file((q, first): (&Program, &File), (p, file): (&Program, &File)
     Some(format!("not supported: {what} is not the same for the EXTERNAL file {} in {} and in {}", file.name, q.name, p.name))
 }
 
-/// What is not the same in two descriptions of an EXTERNAL file, if anything.
+/// What is not the same in two descriptions of an EXTERNAL file, if anything. `File::shares_file` can differ: it counts only
+/// where another file has the path open (`OnePath` of cobaltite-runtime).
 fn difference((p, a): (&Program, &File), (q, b): (&Program, &File)) -> Option<&'static str> {
     let is_same = |x: &Place, y: &Place| match (x.area, y.area) {
         (Area::External(i), Area::External(j)) => {

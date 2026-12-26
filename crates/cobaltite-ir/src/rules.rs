@@ -83,6 +83,14 @@ pub fn shape(f: &crate::File, p: &crate::Program) -> cobaltite_runtime::connecti
         is_optional_for_update: rules.missing_for_update == cobaltite_rules::MissingForUpdate::Created && !f.is_not_optional,
         rules: file_rules(rules, f.windows),
         keyed,
+        one_path: match f.mapping {
+            cobaltite_runtime::files::Mapping::MicroFocus { version, .. } => Some(cobaltite_runtime::one_path::OnePath {
+                is_told: version.looks_at_one_path(),
+                shares: vec![f.shares_file],
+                policy: p.unspecified.clone(),
+            }),
+            _ => None,
+        },
     }
 }
 

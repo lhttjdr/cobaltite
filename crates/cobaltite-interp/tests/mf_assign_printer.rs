@@ -2,8 +2,8 @@
 //! clause the file has the name of its SELECT (HRCDRHCDIR1E of Enterprise Developer 2.1 to 11.0, sej1742953123279 of 12.0),
 //! with the extension of PRINT-EXT (HRCDRHCDIR58), and the filename mapping applies to it (BKCGCGRMCIS002F004 of Visual
 //! COBOL 8.0 and Enterprise Developer 11.0). Without ASSIGN-PRINTER() it is the file LPT1 on UNIX, which dd_LPT1 maps
-//! (BKCGCGRMCIS002F004; T0638). The file is printer sequential (BKFHFHORGSS006, HHFLCHFILE0F). What no page
-//! tells are the points UFI016 to UFI018. The programs set COBDATA (HRENRHENVV01) to a folder of their own, so that the
+//! (BKCGCGRMCIS002F004; T0638), and that of PRINTER-1 is LPT2 (15.2.3 of prdevc; T0640). The file is printer sequential (BKFHFHORGSS006, HHFLCHFILE0F). What no page
+//! tells are the points UFI016 to UFI018 and UFI023. The programs set COBDATA (HRENRHENVV01) to a folder of their own, so that the
 //! names of the files can be seen.
 
 use cobaltite_interp::{run, Failure};
@@ -296,11 +296,25 @@ fn on_unix_the_file_is_named_lpt1_prdevc() {
     }
 }
 
-/// `dd_LPT1=">lp"` sends the output to the spooler (BKCGCGRMCIS002F004, BKFHFHNAMES012). Pipes are not done here: OPEN refuses
-/// it and makes no file.
+/// `dd_LPT1=">lp"` sends the output to the spooler (BKCGCGRMCIS002F004, BKFHFHNAMES012), here to another command, which gets the
+/// bytes of a printer file; so does dd_LPT2 for PRINTER-1. The commands are those of a UNIX system.
+#[cfg(unix)]
 #[test]
-fn a_pipe_in_dd_lpt1_is_refused_bkcgcgrmcis002f004_bkfhfhnames012() {
-    for syntax in ["MF", "MF:SX2.0", "MF:OC4.1", "MF:3.2"] {
+fn a_pipe_in_dd_lpt1_gets_the_output_bkcgcgrmcis002f004_bkfhfhnames012() {
+    for syntax in ["MF", "MF:SX2.0", "MF:SX4.0SP2", "MF:2.3", "MF:2.3U2", "MF:8.0", "MF:11.0"] {
+        for (printer, variable) in [("PRINTER", "dd_LPT1"), ("PRINTER-1", "dd_LPT2")] {
+            let dir = folder(&format!("pipe-{}-{printer}", syntax.replace([':', '.'], "")));
+            let source = writes("", &format!("    SELECT PRTOUT ASSIGN TO {printer}."), &["PRTOUT"], variable, &format!(">cat > {}/spool.txt", dir.display()));
+            assert_eq!(files(lowered_at(&source, syntax, &[]), &dir), printed(&["spool.txt"]), "{syntax} {printer}");
+        }
+    }
+}
+
+/// The pipes of Object COBOL 4.1 (2.3.6.1 of fhname) and COBOL 3.2 (p. 51 of B2433-90044) are not done here: OPEN refuses one in
+/// dd_LPT1 and makes no file.
+#[test]
+fn a_pipe_in_dd_lpt1_is_refused_in_older_versions_b2433_90044() {
+    for syntax in ["MF:OC4.1", "MF:3.2"] {
         let dir = folder(&format!("pipe-{}", syntax.replace([':', '.'], "")));
         let source = also_sets(&writes("", "    SELECT PRTOUT ASSIGN TO PRINTER.", &["PRTOUT"], "COBDATA", &dir.display().to_string()), "dd_LPT1", ">lp");
         match run(&lowered_at(&source, syntax, &[]).unwrap(), &mut Vec::new(), &mut Vec::new()) {
@@ -309,6 +323,77 @@ fn a_pipe_in_dd_lpt1_is_refused_bkcgcgrmcis002f004_bkfhfhnames012() {
         }
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0, "{syntax}");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// PRINTER-1 is the second printer (HRLHLHPDF209), whose file is LPT2 on UNIX, "a filename of LPT1 or LPT2 is assumed" (15.2.3
+/// of prdevc, Server Express 2.0 and 4.0 SP2): dd_LPT2 maps it, and it is another file than that of PRINTER.
+#[test]
+fn printer_1_is_lpt2_on_unix_prdevc_hrlhlhpdf209() {
+    for (i, set) in DEFAULTS.into_iter().enumerate() {
+        let dir = folder(&format!("lpt2-{i}"));
+        let clauses = "    SELECT PRTA ASSIGN TO PRINTER.\n    SELECT PRTB ASSIGN TO PRINTER-1.";
+        let source = writes(set, clauses, &["PRTA", "PRTB"], "dd_LPT1", &dir.join("first.txt").display().to_string());
+        let source = also_sets(&source, "dd_LPT2", &dir.join("second.txt").display().to_string()).replace("OPEN OUTPUT PRTB MOVE 'AB'", "OPEN OUTPUT PRTB MOVE 'CD'");
+        assert_eq!(files(lowered(&source), &dir), [("first.txt".to_string(), PRINTED.to_string()), ("second.txt".to_string(), "\r\nCD\r".to_string())], "{set}");
+    }
+    for syntax in ["MF:3.2", "MF:OC4.1", "MF:SX2.0", "MF:SX4.0SP2", "MF:2.3", "MF:2.3U2", "MF:11.0", "MF:12.0"] {
+        let dir = folder(&format!("lpt2-{}", syntax.replace([':', '.'], "")));
+        let source = writes("", "    SELECT PRTOUT ASSIGN TO PRINTER-1.", &["PRTOUT"], "dd_LPT2", &dir.join("spool.txt").display().to_string());
+        assert_eq!(files(lowered_at(&source, syntax, &[]), &dir), printed(&["spool.txt"]), "{syntax}");
+    }
+}
+
+/// Without dd_LPT2 it is the disk file LPT2 (15.2.3 of prdevc), where the system of the test is UNIX.
+#[cfg(unix)]
+#[test]
+fn on_unix_the_file_of_printer_1_is_named_lpt2_prdevc() {
+    let dir = folder("named-lpt2");
+    let source = writes("", "    SELECT PRTOUT ASSIGN TO PRINTER-1.", &["PRTOUT"], "COBDATA", &dir.display().to_string());
+    assert_eq!(files(lowered(&source), &dir), printed(&["LPT2"]));
+}
+
+/// With the name of a file PRINTER-1 is ignored for the name, as PRINTER is (HRLHLHPDF209), also with ASSIGN-PRINTER(). There
+/// is no PRINTER-2: that is a name as any other, whose file is not one of a printer.
+#[test]
+fn a_name_after_printer_1_wins_and_printer_2_is_a_name_hrlhlhpdf209() {
+    for (i, set) in ["", "$SET ASSIGN-PRINTER()"].into_iter().enumerate() {
+        for (to, name) in [("'prseq.dat'", "prseq.dat"), ("W", "byitem.txt"), ("LISTING", "LISTING")] {
+            let dir = folder(&format!("second-wins{i}{name}"));
+            let source = writes(set, &format!("    SELECT PRTOUT ASSIGN TO PRINTER-1 {to}."), &["PRTOUT"], "COBDATA", &dir.display().to_string());
+            assert_eq!(files(lowered(&source), &dir), printed(&[name]), "{set} {to}");
+        }
+    }
+    let dir = folder("printer-2");
+    let source = writes("", "    SELECT PRTOUT ASSIGN TO PRINTER-2.", &["PRTOUT"], "COBDATA", &dir.display().to_string());
+    assert_eq!(files(lowered(&source), &dir), [("PRINTER-2".to_string(), "AB  ".to_string())]);
+}
+
+/// On Windows PRINTER-1 without a name is the printer LPT2 (15.2.3 of prdevc), which is not done here: refused, as where the
+/// platform is not known.
+#[test]
+fn on_windows_or_unknown_printer_1_is_refused_prdevc() {
+    let place = "not supported: ASSIGN TO PRINTER-1 without the name of a file, whose output goes to the device LPT2 on Windows (15.2.3 of prdevc)";
+    let source = writes("", "    SELECT PRTOUT ASSIGN TO PRINTER-1.", &["PRTOUT"], "COBDATA", "x");
+    refused(lowered_in(&source, "MF", &[], true, Some(Platform::Windows)), &[place, ", a printer, which is not done here; name the file after PRINTER-1"]);
+    refused(lowered_in(&source, "MF", &[], true, None), &[place, " and to the file LPT2 on UNIX (15.2.3 of prdevc), and the platform is not known: ", Platform::HOW_TO_SET]);
+}
+
+/// UFI023: the pages of ASSIGN-PRINTER() tell only of ASSIGN TO PRINTER (HRCDRHCDIR1E, sej1742953123279), not whether it names
+/// the file of PRINTER-1 too. Refused at the default and with `measured`, before anything runs; `unguaranteed` takes it as PRINTER.
+#[test]
+fn assign_printer_for_printer_1_ufi023_hrcdrhcdir1e() {
+    let source = |dir: &str| writes("$SET ASSIGN-PRINTER()", "    SELECT PRTOUT ASSIGN TO PRINTER-1.", &["PRTOUT"], "COBDATA", dir);
+    let place = "not supported: ASSIGN TO PRINTER-1 for PRTOUT without the name of a file, which ASSIGN-PRINTER() names after its SELECT, as its pages tell only of ASSIGN TO PRINTER (HRCDRHCDIR1E)";
+    for levels in [&[][..], &["UFI023=refuse"][..], &["UFI023=measured"][..]] {
+        refused(lowered_at(&source("x"), "MF", levels), &[place, "(UFI023 unspecified.files.assign-printer-second, unknown:", "accepts it with unguaranteed"]);
+    }
+    for level in ["UFI023=unguaranteed", "unguaranteed"] {
+        let dir = folder(&format!("second-{level}"));
+        let programs = lowered_at(&source(&dir.display().to_string()), "MF", &[level]).unwrap();
+        let noticed: Vec<&str> = programs.iter().flat_map(|p| &p.unspecified_notices).map(|n| n.code.as_str()).filter(|c| c.starts_with("UFI")).collect();
+        assert_eq!(noticed, ["UFI023"], "{level}");
+        assert_eq!(files(Ok(programs), &dir), printed(&["PRTOUT"]), "{level}");
     }
 }
 

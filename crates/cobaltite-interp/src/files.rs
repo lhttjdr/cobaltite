@@ -52,7 +52,7 @@ impl Connector<'_> {
     pub(crate) fn renew(&mut self, p: &cobaltite_ir::Program) {
         if self.file.external.is_none() {
             let organization = if self.is_print { Organization::Print } else { self.file.organization };
-            self.connection = Connection::new(opened(self.file, p, organization));
+            self.connection = connected(self.file, p, organization);
         }
     }
 }
@@ -61,11 +61,8 @@ impl Connector<'_> {
 pub(crate) type Opened = connection::Opened<Option<Sort>>;
 
 /// As it is when its program, `p`, is called anew.
-fn opened(f: &File, p: &cobaltite_ir::Program, organization: Organization) -> Opened {
-    match f.is_for_sort {
-        true => Opened::Sort(None),
-        false => Opened::new(&connection::Shape { organization, ..cobaltite_ir::shape(f, p) }),
-    }
+fn connected(f: &File, p: &cobaltite_ir::Program, organization: Organization) -> Connection<Option<Sort>> {
+    Connection::new(&connection::Shape { organization, ..cobaltite_ir::shape(f, p) }, f.is_for_sort.then_some(None))
 }
 
 use cobaltite_runtime::outside::{os_name, shown_os_name, trimmed_name};
@@ -84,14 +81,17 @@ impl<'a> Machine<'a> {
             let first = &self.files[i];
             let q = &programs[first.program];
             return match externals::not_same_file((q, first.file), (p, file)) {
-                None => Ok(i),
+                None => {
+                    self.files[i].connection.is_shared_as(file.shares_file);
+                    Ok(i)
+                }
                 Some(text) => Err(Problem::Text(text)),
             };
         }
         let is_print = |f: &File| f.organization == Organization::Print;
         let is_print = is_print(file) || programs.iter().flat_map(|p| &p.files).any(|f| is_it(f) && is_print(f));
         let organization = if is_print { Organization::Print } else { file.organization };
-        let connection = Connection::new(opened(file, p, organization));
+        let connection = connected(file, p, organization);
         self.files.push(Connector { program, file, connection, is_print, opened_at: None });
         Ok(self.files.len() - 1)
     }
@@ -112,7 +112,21 @@ impl<'a> Machine<'a> {
     /// What a file wrote to a device, to where DISPLAY writes, or DISPLAY UPON SYSERR for the standard error.
     pub(crate) fn pass_output(&mut self, id: FileId) -> Result1<()> {
         let i = self.home_at(id);
-        pass(self.files[i].connection.opened.take_output(), &mut *self.out, &mut *self.errors)?;
+        pass(&mut self.files[i].connection.opened, &mut *self.out, &mut *self.errors)?;
+        // What no page tells about a pipe of Micro Focus, where it happened (UFI020 to UFI022), and a READ which waited too long.
+        match self.files[i].connection.opened.take_refusal() {
+            Some(why) => Err(Problem::Text(why)),
+            None => Ok(()),
+        }
+    }
+
+    /// Before an operation on a file whose process has the standard streams of the run: what was displayed before goes
+    /// there first.
+    pub(crate) fn pass_displayed(&mut self, id: FileId) -> Result1<()> {
+        if self.file(id).is_on_pipe() {
+            self.out.flush()?;
+            self.errors.flush()?;
+        }
         Ok(())
     }
 
@@ -280,7 +294,7 @@ impl<'a> Machine<'a> {
         if let Some(place) = &file.status {
             let range = self.range(place)?;
             self.defines(&range);
-            self.memory[range].copy_from_slice(&status.map(cobaltite_runtime::charset::local));
+            self.memory[range].copy_from_slice(&files::status_bytes(status));
         }
         let stops = file.status.is_none() || connection::stops_despite_status(status, file.rm_file_errors);
         if stops && done.is_open && self.declared.is_none() {
@@ -289,15 +303,17 @@ impl<'a> Machine<'a> {
         Ok(())
     }
 
-    pub(crate) fn open(&mut self, id: FileId, mode: OpenMode, no_rewind: bool) -> Result1<()> {
+    pub(crate) fn open(&mut self, id: FileId, mode: OpenMode, no_rewind: bool, locking: Option<cobaltite_runtime::one_path::Locking>) -> Result1<()> {
         let path = self.located(&self.programs[self.current.program].files[id], mode == OpenMode::Output)?;
         self.check_print(id, "reading", matches!(mode, OpenMode::Output | OpenMode::Extend))?;
         let mut status = match path {
             Ok(Ok(path)) => {
                 self.not_open_elsewhere(id, &path, mode)?;
+                let programs = self.programs;
+                let name = &programs[self.current.program].files[id].name;
                 let c = self.home(id);
                 let was_open = c.connection.opened.is_open();
-                let status = c.connection.open(&path, mode);
+                let status = c.connection.open(name, &path, mode, locking).map_err(Problem::Text)?;
                 c.note_opened(was_open, path, mode);
                 status
             }
@@ -353,21 +369,30 @@ impl<'a> Machine<'a> {
     }
 
     /// OPEN on a device of Micro Focus, or why it cannot be.
-    pub(crate) fn open_device(&mut self, id: FileId, name: &str, device: files::Device, mode: OpenMode) -> Result1<Status> {
+    pub(crate) fn open_device(&mut self, id: FileId, name: &str, mut device: files::Device, mode: OpenMode) -> Result1<Status> {
+        if let files::Device::Pipe(pipe) = &mut device {
+            pipe.variables = self.changed.variables();
+            self.out.flush()?;
+            self.errors.flush()?;
+        }
+        let programs = self.programs;
+        let policy = &programs[self.current.program].unspecified;
         let c = self.home(id);
         // A device is at no path; a file which is open stays where it is.
         if !c.connection.opened.is_open() {
             c.opened_at = None;
         }
-        c.connection.open_device(name, device, mode).map_err(Problem::Text)
+        c.connection.open_device(name, device, mode, policy).map_err(Problem::Text)
     }
 
     /// OPEN of a file of USING or GIVING.
     pub(crate) fn open_file(&mut self, id: FileId, path: &Path, mode: OpenMode) -> Result1<Status> {
         self.not_open_elsewhere(id, path, mode)?;
+        let programs = self.programs;
+        let name = &programs[self.current.program].files[id].name;
         let c = self.home(id);
         let was_open = c.connection.opened.is_open();
-        let status = if c.connection.is_locked { *b"38" } else { c.connection.opened.open(path, mode) };
+        let status = c.connection.open_for_sort(name, path, mode).map_err(Problem::Text)?;
         c.note_opened(was_open, path.into(), mode);
         Ok(status)
     }
@@ -408,6 +433,7 @@ impl<'a> Machine<'a> {
 
     pub(crate) fn close(&mut self, id: FileId, how: Closing) -> Result1<()> {
         let forgives_locked = self.rules().has_gnucobol_statuses;
+        self.pass_displayed(id)?;
         let (status, how) = self.home(id).connection.close(how, forgives_locked);
         self.done("closing", id, status, false)?;
         let has_modes = self.rules().closed_files_have_modes;
@@ -485,6 +511,7 @@ impl<'a> Machine<'a> {
         let has_control_byte = file.has_control_byte && file.organization == Organization::Print;
         let bytes = self.record_bytes(id, record, false)?;
         let (area, number) = self.keyed_operands(id, bytes.is_some())?;
+        self.pass_displayed(id)?;
         let wrote = self.file(id).write(bytes.as_deref(), has_control_byte, advance.map(|a| (a, before)), page, &area, number);
         if let Some(line) = wrote.line {
             self.set_line(id, wrote.status, line)?;
@@ -505,12 +532,14 @@ impl<'a> Machine<'a> {
         let lines = self.evaluate(lines)?.to_integer().and_then(|n| usize::try_from(n).ok()).filter(|n| *n > 0);
         let lines = lines.ok_or_else(|| Problem::Text("a line of a report would be above the one before it".into()))?;
         let text = text.map(|t| self.range(t).map(|r| self.memory[r].to_vec())).transpose()?;
+        self.pass_displayed(id)?;
         let Opened::Sequential(f) = self.file(id) else { unreachable!("has reports") };
         let status = f.print(lines, text.as_deref());
         self.printed(id, status)
     }
 
     pub(crate) fn print_page(&mut self, id: FileId, starts: bool) -> Result1<()> {
+        self.pass_displayed(id)?;
         let Opened::Sequential(f) = self.file(id) else { unreachable!("has reports") };
         let status = f.print_page(starts);
         self.printed(id, status)
@@ -663,19 +692,23 @@ impl<'a> Machine<'a> {
 
 /// Closes it, if it is open, and passes on what it wrote to a device.
 fn close(c: &mut Connector, out: &mut dyn io::Write, errors: &mut dyn io::Write) -> io::Result<()> {
+    if c.connection.opened.is_on_pipe() {
+        out.flush()?;
+        errors.flush()?;
+    }
     let closed = match c.connection.opened.is_open() && c.connection.opened.close() != files::OK {
         true => Err(io::Error::other(files::not_closed_text(&c.file.name))),
         false => Ok(()),
     };
-    closed.and(pass(c.connection.opened.take_output(), out, errors))
+    closed.and(pass(&mut c.connection.opened, out, errors))
 }
 
 /// See [`Machine::pass_output`].
-fn pass(taken: Option<(files::Device, Vec<u8>)>, out: &mut dyn io::Write, errors: &mut dyn io::Write) -> io::Result<()> {
-    match taken {
-        Some((files::Device::Error, bytes)) => errors.write_all(&bytes),
-        Some((_, bytes)) => out.write_all(&bytes),
-        None => Ok(()),
-    }
+fn pass(opened: &mut Opened, out: &mut dyn io::Write, errors: &mut dyn io::Write) -> io::Result<()> {
+    let written = opened.take_output();
+    written.into_iter().chain(opened.take_kept()).try_for_each(|(device, bytes)| match device {
+        files::Device::Error => errors.write_all(&bytes),
+        _ => out.write_all(&bytes),
+    })
 }
 
