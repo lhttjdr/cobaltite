@@ -1,0 +1,6 @@
+format = 1
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "SELECT K INTO :D FROM T"
+rows = [[{ date = "2026-12-07" }]]

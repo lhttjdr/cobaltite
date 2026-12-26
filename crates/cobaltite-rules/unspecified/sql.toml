@@ -679,5 +679,70 @@ values = ["spaces"]
 value = "spaces"
 why = "the ODBC driver gives no record, so no message, after SQL_SUCCESS; the host variable gets spaces, as where an error map suppresses the message (rzl1742952189757), and the example of the page runs"
 
+[USQ098]
+name = "unspecified.sql.openesql-set-option-scope"
+class = "unknown"
+scope = "MF"
+what = "whether SET OPTION DATE, TIME, DATEDELIM, TIMEDELIM, TSTAMPSEP or DETECTDATE of OpenESQL is for the statements of its source file, as the directives of the same names are, or for those of the whole run unit"
+searched = "Visual COBOL and Enterprise Developer 12.0 and 11.0: SET OPTION zao1742952516965 (\"Enables you to set OpenESQL options\"; no scope); the same page of 3.0 to 10.0, HRDBRHESQL0X; the directives DATE gxg1742952483267, TIME lnr1742952483182, DATEDELIM erg1742952523196, TIMEDELIM ica1742952526758, TSTAMPSEP kih1742952526947 and DETECTDATE xcz1742952523748 (\"Behavior at run time: Source file\") and the page of the scopes GUID-710A224F, which are about directives; the web (docs/evidence/sql.md, points of EXEC SQL (ledger T0637): Yahoo! JAPAN in English, Japanese and Chinese only index pages of Micro Focus and the page of DETECTDATE; Bing unrelated; Google 429; DuckDuckGo a challenge)"
+values = ["source-file"]
+
+[USQ098.unguaranteed]
+value = "source-file"
+why = "the options are described by \"the equivalent SQL Compiler Directive Options topic\", and those directives have \"Behavior at run time: Source file\" (GUID-710A224F)"
+
+[USQ099]
+name = "unspecified.sql.openesql-set-option-default"
+class = "unknown"
+scope = "MF"
+what = "which format SET OPTION DATE DEFAULT or TIME DEFAULT of OpenESQL sets where the directive DATE or TIME gives another than ODBC: that of the directive or ODBC, the default of the directive"
+searched = "Visual COBOL and Enterprise Developer 12.0 and 11.0: SET OPTION zao1742952516965 (DEFAULT is only in the syntax; the parameters are those of the equivalent directives); the same page of 3.0 to 10.0, HRDBRHESQL0X; the directives DATE gxg1742952483267 and TIME lnr1742952483182 (default ODBC, no parameter DEFAULT); SET TRACELEVEL dkf1742952517148 (whose DEFAULT \"Resets the trace setting to the value set by the SQL TRACELEVEL directive\"); the web (docs/evidence/sql.md, points of EXEC SQL (ledger T0637): Yahoo! JAPAN in English, Japanese and Chinese only index pages of Micro Focus and the page of DETECTDATE; Bing unrelated; Google 429; DuckDuckGo a challenge)"
+values = ["directive"]
+
+[USQ099.unguaranteed]
+value = "directive"
+why = "DEFAULT of SET TRACELEVEL, the statement beside it, goes back to the value of its directive (dkf1742952517148), with which the program was compiled"
+
+# No choice for USQ100 (ledger T0637): the format would be made up, and the texts of the times which the program gets and sends
+# depend on it.
+[USQ100]
+name = "unspecified.sql.openesql-set-option-time-external"
+class = "unknown"
+scope = "MF"
+what = "which format SET OPTION TIME EXTERNAL of OpenESQL sets"
+searched = "Visual COBOL and Enterprise Developer 12.0 and 11.0: SET OPTION zao1742952516965 (TIME with EXTERNAL in the syntax, and the page of the directive for the parameters); the same page of 3.0 to 10.0, HRDBRHESQL0X; the directive TIME lnr1742952483182, GUID-CEFF4D8D, which has no EXTERNAL; the directive DATE gxg1742952483267, whose EXTERNAL is NLS_DATE_FORMAT and NLS_TIMESTAMP_FORMAT of Oracle, neither of them of a time; the web (docs/evidence/sql.md, points of EXEC SQL (ledger T0637): Yahoo! JAPAN in English, Japanese and Chinese only index pages of Micro Focus and the page of DETECTDATE; Bing unrelated; Google 429; DuckDuckGo a challenge)"
+
+[USQ101]
+name = "unspecified.sql.openesql-diagnostics-no-row"
+class = "unknown"
+scope = "MF"
+what = "what ROW_NUMBER, DB2_ROW_NUMBER and COLUMN_NUMBER of GET DIAGNOSTICS of OpenESQL give for a record which is of no row or no column, or for which the driver does not know them"
+searched = "Visual COBOL and Enterprise Developer 12.0: GET DIAGNOSTICS ykl1742952515265 (\"The row number associated with the diagnostic record\" and \"The column or parameter number associated with the diagnostic record\", not what they are where there is none); the same page of 2.2 to 11.0 in English and Japanese, GUID-4A30C0B6; the web (docs/evidence/sql.md, points of EXEC SQL (ledger T0637): Yahoo! JAPAN only the page above; Bing unrelated; Google 429; DuckDuckGo a challenge)"
+values = ["odbc"]
+
+[USQ101.unguaranteed]
+value = "odbc"
+why = "the items are those of SQLGetDiagField of ODBC, which gives -1 where there is no number and -2 where the driver does not know it (SQL_DIAG_ROW_NUMBER, SQL_DIAG_COLUMN_NUMBER)"
+
+# No choice for USQ102 (ledger T0637): the two name the program to the database, which may give rights or keep accounts by it.
+[USQ102]
+name = "unspecified.sql.openesql-client-given-twice"
+class = "unknown"
+scope = "MF"
+what = "which name of the application or the workstation is passed to the data source by a CONNECT of OpenESQL whose connection string has one, after SET OPTION APPLICATION or HOST"
+searched = "Visual COBOL and Enterprise Developer 12.0 and 11.0: SET OPTION zao1742952516965 (APPLICATION and HOST are passed \"to the data source when a CONNECT TO statement is executed\"), CONNECT bcj1764777205979 (the connection string); the same page of 2.1 to 10.0, HRDBRHESQL0X; the web (docs/evidence/sql.md, points of EXEC SQL (ledger T0637): Yahoo! JAPAN the page of Microsoft with the keywords APP and WSID, nothing on both; Bing unrelated; Google 429; DuckDuckGo a challenge)"
+
+[USQ103]
+name = "unspecified.sql.openesql-for-none"
+class = "unknown"
+scope = "MF"
+what = "the SQLCODE, SQLSTATE and SQLERRD(3) of a statement of OpenESQL with FOR of 0 or less, which processes no rows"
+searched = "Visual COBOL 11.0 and Enterprise Developer 2.3 (ja): ホスト配列 BKDBDBHOSTU002 (with 0 or less no rows are processed); dbhost.htm of Net Express, Server Express and Mainframe Express Reuze, \"The FOR Clause\" (the same); INSERT HRDBRHESQL0K, FETCH HRDBRHESQL0I, SELECT INTO HRDBRHESQL0T, UPDATE HRDBRHESQL11, DELETE HRDBRHESQL0B, EXECUTE HRDBRHESQL0G, CALL HRDBRHESQL04 and their pages of 12.0; the SQLCA iaf1742952518103, the SQLCODE list hqm1742952528237 (+100, no row); the web (docs/evidence/sql.md, points of EXEC SQL (ledger T0601): Yahoo! JAPAN in Japanese and English the pages above and a COBOL-IT guide which gave no text; Bing unrelated; Google 429; DuckDuckGo a challenge)"
+values = ["100"]
+
+[USQ103.unguaranteed]
+value = "100"
+why = "100, 02000 and SQLERRD(3) 0 are what an UPDATE or DELETE which changes no row and a FETCH or SELECT INTO which gets none give (hqm1742952528237, iaf1742952518103)"
+
 [retired]
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"

@@ -17,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * EXEC SQL: the rules of `cobaltite_description::sql` (crates/cobaltite-description/src/sql.rs, with given.rs and the
@@ -71,6 +72,25 @@ final class CobolSql {
             System.err.println("warning: " + e.getKey() + " (reached " + e.getValue()[0] + " times)");
         }
         System.err.flush();
+    }
+
+    /** `NO_TRACE` of sql.rs: SET TRACELEVEL 1 to 6 of OpenESQL. */
+    private static final String NO_TRACE = "SET TRACELEVEL of OpenESQL writes no trace file: Cobaltite does not write its traces (dkf1742952517148 of Visual COBOL 12.0)";
+
+    private static boolean warnedOfTraces;
+
+    /** `warn(NO_TRACE)`: told once on standard error when the run ends, as `cobaltite run` and a compiled program tell it. */
+    private static synchronized void warnOfTraces() {
+        if (!warnedOfTraces) {
+            warnedOfTraces = true;
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> System.err.println("warning: " + NO_TRACE)));
+        }
+    }
+
+    /** `asks_for_traces`: SET TRACELEVEL with a level which writes to a trace file (dkf1742952517148 of Visual COBOL 12.0). */
+    private static boolean asksForTraces(String text) {
+        List<String> w = CobolDescription.words(text);
+        return w.size() == 3 && w.get(0).equals("SET") && w.get(1).equals("TRACELEVEL") && List.of("1", "2", "3", "4", "5", "6").contains(w.get(2));
     }
 
     // -- text as the Rust has it -------------------------------------------------------------------------------
@@ -910,6 +930,61 @@ final class CobolSql {
         /** `OpenEsqlOptions::commits_each` */
         boolean commitsEach() {
             return autocommit || transactionAuto;
+        }
+
+        /** The same options, apart. */
+        OpenEsqlOptions copy() {
+            OpenEsqlOptions o = new OpenEsqlOptions();
+            o.checkSingleton = checkSingleton;
+            o.ansi92Entry = ansi92Entry;
+            o.closeOnCommit = closeOnCommit;
+            o.closeOnRollback = closeOnRollback;
+            o.checkDupCursor = checkDupCursor;
+            o.allowNullChar = allowNullChar;
+            o.date = date;
+            o.dateDelimiter = dateDelimiter;
+            o.time = time;
+            o.timeDelimiter = timeDelimiter;
+            o.timestampSeparator = timestampSeparator;
+            o.detectDate = detectDate;
+            o.testSqlstate = testSqlstate;
+            o.picxBinary = picxBinary;
+            o.unoptimized = unoptimized;
+            o.autocommit = autocommit;
+            o.transactionAuto = transactionAuto;
+            return o;
+        }
+
+        /** Whether the options of dates and times are the same. */
+        boolean sameDates(OpenEsqlOptions o) {
+            return date.equals(o.date) && time.equals(o.time) && Objects.equals(dateDelimiter, o.dateDelimiter) && Objects.equals(timeDelimiter, o.timeDelimiter)
+                    && timestampSeparator == o.timestampSeparator && detectDate == o.detectDate;
+        }
+    }
+
+    /**
+     * `date_options::DateOptions`: what SET OPTION DATE, TIME, DATEDELIM, TIMEDELIM, TSTAMPSEP and DETECTDATE of OpenESQL set instead of
+     * the directives of the same names (SET OPTION, zao1742952516965 of Visual COBOL 12.0), by the name of the option: `Iso`, `Usa` or
+     * `Eur`, `Odbc`, `Dots` or `Usa`, the character, `true` or `false`.
+     */
+    static final class DateOptions {
+        final Map<String, String> set = new HashMap<>();
+
+        /** `DateOptions::over`: the options of the directives with what is set in place of theirs. */
+        OpenEsqlOptions over(OpenEsqlOptions directives) {
+            OpenEsqlOptions o = directives.copy();
+            for (Map.Entry<String, String> e : set.entrySet()) {
+                String v = e.getValue();
+                switch (e.getKey()) {
+                    case "DATE" -> o.date = v;
+                    case "TIME" -> o.time = v;
+                    case "DATEDELIM" -> o.dateDelimiter = v.charAt(0);
+                    case "TIMEDELIM" -> o.timeDelimiter = v.charAt(0);
+                    case "TSTAMPSEP" -> o.timestampSeparator = v.charAt(0);
+                    default -> o.detectDate = v.equals("true");
+                }
+            }
+            return o;
         }
     }
 
@@ -2430,6 +2505,15 @@ final class CobolSql {
         }
         Sql s = program.statement;
         Executing x = new Executing(new Memory(places), description, SESSION, given, program);
+        // What SET OPTION set of dates and times stands in place of the directives of the source file.
+        x.directives = s.openEsql;
+        if (s.openEsql != null && !SESSION.runDates.set.isEmpty()) {
+            OpenEsqlOptions own = SESSION.sourceDates.getOrDefault(program.source, new DateOptions()).over(s.openEsql);
+            OpenEsqlOptions run = SESSION.runDates.over(s.openEsql);
+            x.runDates = run.sameDates(own) ? null : run;
+            s = s.copy();
+            s.openEsql = own;
+        }
         x.cutsAtNull = s.openEsql != null && !s.openEsql.allowNullChar;
         x.detectsDates = s.openEsql != null && s.openEsql.detectDate ? s.openEsql : null;
         x.refusesBytes = s.openEsql != null && !s.openEsql.picxBinary;
@@ -2627,6 +2711,9 @@ final class CobolSql {
         HashMap<Key, String> preparedAt = new HashMap<>();
         HashSet<Key> freed = new HashSet<>();
         HashMap<Key, Open> open = new HashMap<>();
+        /** `Session::source_dates` and `run_dates`: what SET OPTION set of dates and times in each source file, and last in any of them. */
+        final HashMap<Integer, DateOptions> sourceDates = new HashMap<>();
+        final DateOptions runDates = new DateOptions();
         /** `Session::closed`: the cursors which CLOSE closed and which were not opened again, with the database of AT of each (null for the default one). */
         HashMap<Key, String> closed = new HashMap<>();
         /** The descriptors of ANSI dynamic SQL of Pro*COBOL, by their scope (null for GLOBAL) and name. */
@@ -4409,6 +4496,9 @@ final class CobolSql {
         String parsed;
         boolean cutsAtNull;
         OpenEsqlOptions detectsDates;
+        /** `Executing::directives` and `run_dates`: the options without what SET OPTION set, and those with what it set last in any source file, where they differ from those of this one (USQ098). */
+        OpenEsqlOptions directives;
+        OpenEsqlOptions runDates;
         boolean refusesBytes;
         /** `Executing::keeps_blanks`: Pro*COBOL with PICX=CHARF, the default, sends a PIC X with its trailing blanks (4-23, 14-25). */
         boolean keepsBlanks;
@@ -5435,6 +5525,11 @@ final class CobolSql {
                 s.rows = rows;
                 s.through = null;
             }
+            Result2 none = noneProcessed(s);
+            if (none != null) {
+                endedHere(s, none);
+                return;
+            }
             CobolDescription.Description description = this.description;
             // The codes of the characters of the text which it sends (`Sql::codes`): a text of dynamic SQL has its own.
             textCodes = s.codes;
@@ -5443,6 +5538,14 @@ final class CobolSql {
             if (s.action.is("Prepare") || s.action.is("ExecuteImmediate")) {
                 textCodes = new Codes();
                 dynamic = statementText(s, s.action.from, textCodes);
+            }
+            // An answer cannot stand for SET OPTION, which sets what the statements after it go by.
+            if (dynamic != null && s.openEsql != null) {
+                List<String> w = CobolDescription.words(dynamic);
+                if (w.size() >= 2 && w.get(0).equals("SET") && w.get(1).equals("OPTION")) {
+                    throw wrong("not supported yet: " + (s.action.is("Prepare") ? "PREPARE" : "EXECUTE IMMEDIATE")
+                            + " of SET OPTION, which is done only as a static statement (SET OPTION, zao1742952516965 of Visual COBOL 12.0): " + shortly(s.text));
+                }
             }
             Long used;
             if (s.rows == null || s.action.is("Fetch")) {
@@ -5600,6 +5703,7 @@ final class CobolSql {
                     throw wrong("not supported: " + shortly(s.text) + ", " + why);
                 }
             }
+            String[] setting = dateSetting(s);
             Result2 result = answered(s, other, values);
             if (s.refusedByDatabase != null && result.ending.code >= 0) {
                 int code = result.ending.code;
@@ -5655,6 +5759,13 @@ final class CobolSql {
                 }
             }
             int code = result.ending.code;
+            if (setting != null && code >= 0) {
+                session.sourceDates.computeIfAbsent(program.source, k -> new DateOptions()).set.put(setting[0], setting[1]);
+                session.runDates.set.put(setting[0], setting[1]);
+            }
+            if (s.openEsql != null && code >= 0 && asksForTraces(s.text)) {
+                warnOfTraces();
+            }
             List<String> what0 = s.action.is("Prepare") || s.action.is("Describe") ? CobolDescription.words(s.text) : CobolDescription.words(other != null ? other : s.text);
             List<String> what = withoutCount(what0);
             boolean isInsert = !what.isEmpty() && what.get(0).equals("INSERT");
@@ -5807,6 +5918,160 @@ final class CobolSql {
             }
             SqlText at = cursor().at;
             return at != null && at.literal != null ? at.literal : null;
+        }
+
+        /**
+         * `Executing::date_setting` and `date_options::asked`: the option and the value which SET OPTION of dates and times of OpenESQL sets
+         * when it ends well (SET OPTION, zao1742952516965 of Visual COBOL 12.0), or null for another statement. Refused before anything of
+         * it runs: the points USQ099, DEFAULT where the directive gave another format than its default, and USQ100, TIME EXTERNAL; and
+         * what the pages do not have.
+         */
+        private String[] dateSetting(Sql s) {
+            if (directives == null || !s.action.is("Execute")) {
+                return null;
+            }
+            List<String> w = CobolDescription.words(s.text);
+            if (w.size() < 3 || !w.get(0).equals("SET") || !w.get(1).equals("OPTION")
+                    || !List.of("DATE", "TIME", "DATEDELIM", "TIMEDELIM", "TSTAMPSEP", "DETECTDATE").contains(w.get(2))) {
+                return null;
+            }
+            String page = "zao1742952516965 of Visual COBOL 12.0";
+            String name = w.get(2);
+            String text = shortly(s.text);
+            int from = 3;
+            while (from < w.size() && w.get(from).equals("=")) {
+                from++;
+            }
+            if (from < w.size() && w.get(from).equals(":")) {
+                throw wrong("not supported: SET OPTION " + name + " with a host variable, which its page has for APPLICATION, HOST, LOGINTIME and QUERYTIME (" + page + "): " + text);
+            }
+            String one = from + 1 == w.size() ? w.get(from) : "";
+            String value;
+            if (name.equals("DATE") || name.equals("TIME")) {
+                boolean date = name.equals("DATE");
+                switch (one) {
+                    case "ODBC", "JIS" -> value = date ? "Iso" : "Odbc";
+                    case "ISO" -> value = date ? "Iso" : "Dots";
+                    case "EUR" -> value = date ? "Eur" : "Dots";
+                    case "USA" -> value = "Usa";
+                    case "DEFAULT" -> {
+                        value = date ? directives.date : directives.time;
+                        if (!value.equals(date ? "Iso" : "Odbc")) {
+                            Unspecified.Decision d = decide("USQ099");
+                            if (d == null || !d.accepted) {
+                                throw wrong(refusedAt("USQ099", "not supported: SET OPTION " + name + " DEFAULT where the directive " + name
+                                        + " gives another format than its default ODBC, as no page says whether DEFAULT is that of the directive or ODBC (" + page + "; "
+                                        + (date ? "DATE, gxg1742952483267" : "TIME, lnr1742952483182") + "): " + text));
+                            }
+                            noted(d);
+                        }
+                    }
+                    case "EXTERNAL" -> {
+                        if (date) {
+                            throw wrong("not supported: SET OPTION DATE EXTERNAL, the format of NLS_DATE_FORMAT and NLS_TIMESTAMP_FORMAT of Oracle (DATE, gxg1742952483267 of Visual COBOL 12.0), which is no database of OpenESQL here: " + text);
+                        }
+                        throw wrong(refusedAt("USQ100", "not supported: SET OPTION TIME EXTERNAL, which the page of SET OPTION draws (" + page
+                                + ") and that of TIME does not have (lnr1742952483182), so no page says which format it is: " + text));
+                    }
+                    default -> throw wrong("not supported: SET OPTION " + name + " with a value which its page does not have (" + page + "): " + text);
+                }
+            } else if (name.equals("DETECTDATE")) {
+                switch (one) {
+                    case "CLIENT" -> value = "true";
+                    case "OFF" -> value = "false";
+                    case "SERVER" -> throw wrong("not supported yet: SET OPTION DETECTDATE SERVER, which asks the database which host variables are for columns of dates and times (DETECTDATE, xcz1742952523748 of Visual COBOL 12.0), as with the directive: " + text);
+                    default -> throw wrong("not supported: SET OPTION " + name + " with a value which its page does not have (" + page + "): " + text);
+                }
+            } else {
+                value = character(s.text, w.subList(from, w.size()));
+                if (value == null) {
+                    throw wrong("not supported: SET OPTION " + name + " with other than one character, which its page has (" + page + "): " + text);
+                }
+            }
+            return new String[] {name, value};
+        }
+
+        /** `date_options::character`: the one character of a literal, or the one as the statement writes it; null if it is not one. */
+        private static String character(String text, List<String> value) {
+            String word = String.join("", value);
+            if (word.startsWith("'") || word.startsWith("\"")) {
+                // `words` ends a literal at each of its quotes, so a doubled quote is between two words which stand together.
+                String q = word.substring(0, 1);
+                if (!text.contains(word)) {
+                    return null;
+                }
+                List<String> parts = new ArrayList<>();
+                for (String w : value) {
+                    if (w.length() < 2 || !w.startsWith(q) || !w.endsWith(q)) {
+                        return null;
+                    }
+                    parts.add(w.substring(1, w.length() - 1));
+                }
+                String inner = String.join(q, parts);
+                return inner.length() == 1 ? inner : null;
+            }
+            if (word.length() != 1) {
+                return null;
+            }
+            for (int i = text.length() - 1; i >= 0; i--) {
+                if (text.substring(i, i + 1).equalsIgnoreCase(word)) {
+                    return text.substring(i, i + 1);
+                }
+            }
+            return null;
+        }
+
+        /** `Executing::dates_of_the_source`: a date, a time or a timestamp which SET OPTION of another source file would make another, the point USQ098. */
+        private void datesOfTheSource(String name, String what) {
+            Unspecified.Decision d = decide("USQ098");
+            if (d == null || !d.accepted) {
+                throw wrong(refusedAt("USQ098", "not supported: a date, a time or a timestamp " + what + " " + (name.startsWith(":") ? name.substring(1) : name)
+                        + ", for which SET OPTION in another source file of the run unit set another DATE, TIME, DATEDELIM, TIMEDELIM, TSTAMPSEP or DETECTDATE than there is in this one,"
+                        + " as no page says whether SET OPTION is for its source file, as the directives are, or for the run unit (SET OPTION, zao1742952516965 of Visual COBOL 12.0)"));
+            }
+            noted(d);
+        }
+
+        /** What a date is shown as, or why it is not, for a comparison of the two. */
+        private static String shownOrWhy(CobolDescription.Datetime d, OpenEsqlOptions o) {
+            try {
+                return shownDatetime(d, o);
+            } catch (CobolDescription.Why why) {
+                return "why " + why.getMessage();
+            }
+        }
+
+        /**
+         * `Executing::none_processed`: OpenESQL with FOR :host_integer of 0 or less, for which no rows are processed (BKDBDBHOSTU002 of
+         * Visual COBOL 11.0), so nothing is executed; which SQLCODE it gives no page says, the point USQ103. Null where there are rows to
+         * process, and for a FETCH of a cursor which is not open.
+         */
+        private Result2 noneProcessed(Sql s) {
+            if (s.openEsql == null || s.rows == null || s.rows.wanted == null) {
+                return null;
+            }
+            if (s.action.is("Fetch")) {
+                Open o = session.open.get(cursorKey());
+                if (o == null || o.endedBy != null) {
+                    return null;
+                }
+            }
+            long n = sqlNumber(s.rows.wanted);
+            if (n > 0) {
+                return null;
+            }
+            Unspecified.Decision d = decide("USQ103");
+            if (d == null || !d.accepted) {
+                throw wrong(refusedAt("USQ103", "not supported: FOR with the value " + n + ", with which no rows are processed (BKDBDBHOSTU002 of Visual COBOL 11.0), as no page of OpenESQL gives the SQLCODE of a statement which processes none for that: "
+                        + shortly(s.text)));
+            }
+            noted(d);
+            Result2 r = new Result2();
+            r.ending.code = 100;
+            r.ending.state = "02000";
+            r.ending.rows = 0;
+            r.count = 0;
+            return r;
         }
 
         /**
@@ -6480,7 +6745,8 @@ final class CobolSql {
             if (rows.wanted != null) {
                 long k = sqlNumber(rows.wanted);
                 // OpenESQL: FOR :host_integer is "the maximum number of host array elements processed" (INSERT HRDBRHESQL0K,
-                // SELECT INTO HRDBRHESQL0T, FETCH HRDBRHESQL0I of Visual COBOL 11.0), so a larger one is the size of the tables.
+                // SELECT INTO HRDBRHESQL0T, FETCH HRDBRHESQL0I of Visual COBOL 11.0), so a larger one is the size of the tables, in
+                // each statement with FOR: the smallest of the dimensions and FOR (the page of host arrays, BKDBDBHOSTU002).
                 if (rows.most != null && s.openEsql != null) {
                     k = Math.min(k, rows.most);
                 }
@@ -8672,7 +8938,7 @@ final class CobolSql {
             if (k.is == CobolDescription.Kind.Is.FLOATING) {
                 return binaryFloating(p);
             }
-            if (k.isText() && (cutsAtNull || detectsDates != null)) {
+            if (k.isText() && (cutsAtNull || detectsDates != null || runDates != null && runDates.detectDate)) {
                 byte[] bytes = m.bytes(p);
                 int end = bytes.length;
                 if (cutsAtNull) {
@@ -8684,13 +8950,11 @@ final class CobolSql {
                     }
                 }
                 String text = sentChars(withoutBlanks(Arrays.copyOfRange(bytes, 0, end)), m.name(p));
-                if (detectsDates != null) {
-                    String d = detected(text, detectsDates);
-                    if (d != null) {
-                        return d;
-                    }
+                String d = detectsDates == null ? null : detected(text, detectsDates);
+                if (runDates != null && !Objects.equals(d, runDates.detectDate ? detected(text, runDates) : null)) {
+                    datesOfTheSource(m.name(p), "which may be in");
                 }
-                return text;
+                return d != null ? d : text;
             }
             return hostText(h.value, true);
         }
@@ -9634,6 +9898,9 @@ final class CobolSql {
                         boolean isPicx = h.external == null && h.value.isItem() && m.kind(h.value.item).isText();
                         if (!isPicx) {
                             throw wrong("not supported: " + cell.datetime.iso() + " as { date }, { time } or { timestamp } of the description of the input, as the pages of OpenESQL tell what PIC X host variables get, but " + h.name + " is not one: " + shortly(s.text));
+                        }
+                        if (runDates != null && !shownOrWhy(cell.datetime, runDates).equals(shownOrWhy(cell.datetime, o))) {
+                            datesOfTheSource(h.name, "for");
                         }
                         String text;
                         try {

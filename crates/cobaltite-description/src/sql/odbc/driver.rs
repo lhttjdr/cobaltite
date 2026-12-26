@@ -16,7 +16,14 @@ use super::{Called, Changes, Column, ColumnKind, Concurrent, Described, Diagnost
 // declare; the library of the driver manager, which odbc-sys links, has it.
 extern "system" {
     fn SQLSetCursorName(statement: HStmt, name: *const u8, length: i16) -> SqlReturn;
+    // Of ODBC 3.0 ("SQLGetDiagField", ODBC 3 reference); odbc-sys has only the one of UTF-16, which would make an application of
+    // Unicode of this one.
+    fn SQLGetDiagField(kind: HandleType, handle: Handle, record: i16, identifier: i16, value: Pointer, size: i16, length: *mut i16) -> SqlReturn;
 }
+
+/// SQL_DIAG_ROW_NUMBER, an SQLLEN, and SQL_DIAG_COLUMN_NUMBER, an SQLINTEGER, of SQLGetDiagField.
+const DIAG_ROW_NUMBER: i16 = -1248;
+const DIAG_COLUMN_NUMBER: i16 = -1247;
 
 /// The parameters of a statement, which the driver reads from where they are bound.
 struct Bound {
@@ -114,7 +121,17 @@ fn diagnostics(kind: HandleType, handle: Handle) -> Vec<Diagnostic> {
             break;
         }
         let length = (length.max(0) as usize).min(message.len() - 1);
-        out.push(Diagnostic { state: String::from_utf8_lossy(&state[..5]).into_owned(), native, message: String::from_utf8_lossy(&message[..length]).into_owned() });
+        // "If the handle type is not SQL_HANDLE_STMT", there are none.
+        let (mut row, mut column) = (None, None);
+        if kind == HandleType::Stmt {
+            let (mut r, mut c, mut n) = (0 as Len, 0i32, 0i16);
+            // SAFETY: each value has the type which its field has, a number, whose size is not looked at.
+            unsafe {
+                row = succeeded(SQLGetDiagField(kind, handle, record, DIAG_ROW_NUMBER, &mut r as *mut Len as Pointer, 0, &mut n)).then_some(r as i64);
+                column = succeeded(SQLGetDiagField(kind, handle, record, DIAG_COLUMN_NUMBER, &mut c as *mut i32 as Pointer, 0, &mut n)).then_some(i64::from(c));
+            }
+        }
+        out.push(Diagnostic { state: String::from_utf8_lossy(&state[..5]).into_owned(), native, message: String::from_utf8_lossy(&message[..length]).into_owned(), row, column });
     }
     out
 }
@@ -985,7 +1002,7 @@ mod tests {
     /// CONNECT where the driver does not take it.
     #[test]
     fn set_option_not_taken_by_the_driver_zao1742952516965() {
-        let record = |state: &str| Diagnostic { state: state.into(), native: 0, message: "No".into() };
+        let record = |state: &str| Diagnostic { state: state.into(), message: "No".into(), ..Diagnostic::default() };
         let then = "): \"The SET OPTION statement is not supported by all ODBC drivers\" (zao1742952516965 of Visual COBOL 12.0)";
         let what = "QUERYTIME 5, SQL_ATTR_QUERY_TIMEOUT";
         for (code, records, why) in [(-1, vec![record("HYC00")], "SQLSTATE HYC00, No"), (1, vec![record("01S02")], "SQLSTATE 01S02, No"), (-2, Vec::new(), "it returned -2")] {

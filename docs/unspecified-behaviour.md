@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 368 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 67, `UCI` 43, `UDI` 49, `UDT` 10, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3, `UFI` 4, `UTP` 11; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 374 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 73, `UCI` 43, `UDI` 49, `UDT` 10, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3, `UFI` 4, `UTP` 11; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -505,6 +505,12 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ092` | `unspecified.sql.openesql-get-diagnostics` | unknown | MF | refuse |
 | `USQ093` | `unspecified.sql.ansi-returned-octet-length-national` | unknown | SQL | refuse |
 | `USQ094` | `unspecified.sql.openesql-diagnostics-message` | unknown | MF | refuse, unguaranteed |
+| `USQ098` | `unspecified.sql.openesql-set-option-scope` | unknown | MF | refuse, unguaranteed |
+| `USQ099` | `unspecified.sql.openesql-set-option-default` | unknown | MF | refuse, unguaranteed |
+| `USQ100` | `unspecified.sql.openesql-set-option-time-external` | unknown | MF | refuse |
+| `USQ101` | `unspecified.sql.openesql-diagnostics-no-row` | unknown | MF | refuse, unguaranteed |
+| `USQ102` | `unspecified.sql.openesql-client-given-twice` | unknown | MF | refuse |
+| `USQ103` | `unspecified.sql.openesql-for-none` | unknown | MF | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -677,7 +683,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 ## Points of EXEC SQL
 
-26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (ledger T0380, below). `USQ051` (ledger T0387) and `USQ052` (ledger T0408) came later and have values too (below); `USQ053` (ledger T0445) came later still and has none, and `USQ054` (ledger T0445) has a value for `unguaranteed` only; `USQ055` (ledger T0144, OpenESQL through ODBC) has a value for `unguaranteed` only, as have `USQ058` and `USQ059` (ledger T0509, OpenESQL through ODBC) and `USQ063` and `USQ064` (ledger T0510, dynamic SQL of OpenESQL through ODBC; `USQ065` of the same task has none), and `USQ072` (ledger T0511, SET CONNECTION to a name of no connection), and `USQ074` and `USQ075` (ledger T0529, DESCRIBE of OpenESQL through ODBC), and `USQ076` (ledger T0532, SQLERRD(5) of Pro\*COBOL, the offset of a parse error), and `USQ079` (ledger T0545, the option of the driver which SCROLL or OPTIMISTIC of OpenESQL picks); `USQ056` (ledger T0455, a text bind cut by the PL/SQL interpreter) has a measured value. `USQ060` to `USQ062` (ledger T0508) have values measured on Oracle Database Free (below), and so has `USQ068` (ledger T0535, a national bind cut by the database). `USQ070` (ledger T0518, a RAW shorter than a fixed RAW host variable) and `USQ078` (ledger T0541, the rest of the data of a VARRAW after fewer bytes) have none, nor have `USQ081` to `USQ088` (ledger T0512, OpenESQL through ODBC), `USQ089` (ledger T0576, FETCH into host tables of OpenESQL), `USQ090` (ledger T0580, a host table in USING of OPEN of OpenESQL) and `USQ091` and `USQ092` (ledger T0624, SET of a host variable to OPTION and GET DIAGNOSTICS of OpenESQL); `USQ094` (ledger T0624, the message of GET DIAGNOSTICS after a statement which ended well) takes spaces at `unguaranteed`.
+26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (ledger T0380, below). `USQ051` (ledger T0387) and `USQ052` (ledger T0408) came later and have values too (below); `USQ053` (ledger T0445) came later still and has none, and `USQ054` (ledger T0445) has a value for `unguaranteed` only; `USQ055` (ledger T0144, OpenESQL through ODBC) has a value for `unguaranteed` only, as have `USQ058` and `USQ059` (ledger T0509, OpenESQL through ODBC) and `USQ063` and `USQ064` (ledger T0510, dynamic SQL of OpenESQL through ODBC; `USQ065` of the same task has none), and `USQ072` (ledger T0511, SET CONNECTION to a name of no connection), and `USQ074` and `USQ075` (ledger T0529, DESCRIBE of OpenESQL through ODBC), and `USQ076` (ledger T0532, SQLERRD(5) of Pro\*COBOL, the offset of a parse error), and `USQ079` (ledger T0545, the option of the driver which SCROLL or OPTIMISTIC of OpenESQL picks); `USQ056` (ledger T0455, a text bind cut by the PL/SQL interpreter) has a measured value. `USQ060` to `USQ062` (ledger T0508) have values measured on Oracle Database Free (below), and so has `USQ068` (ledger T0535, a national bind cut by the database). `USQ070` (ledger T0518, a RAW shorter than a fixed RAW host variable) and `USQ078` (ledger T0541, the rest of the data of a VARRAW after fewer bytes) have none, nor have `USQ081` to `USQ088` (ledger T0512, OpenESQL through ODBC), `USQ089` (ledger T0576, FETCH into host tables of OpenESQL), `USQ090` (ledger T0580, a host table in USING of OPEN of OpenESQL) and `USQ091` and `USQ092` (ledger T0624, SET of a host variable to OPTION and GET DIAGNOSTICS of OpenESQL); `USQ094` (ledger T0624, the message of GET DIAGNOSTICS after a statement which ended well) takes spaces at `unguaranteed`. `USQ098`, `USQ099` and `USQ101` (ledger T0637, SET OPTION of dates and times, and ROW_NUMBER of GET DIAGNOSTICS) and `USQ103` (ledger T0601, FOR of 0 or less) have a value for `unguaranteed` only; `USQ100` and `USQ102` (ledger T0637) have none.
 
 - The texts stay those of the place; the registry adds its text in brackets.
 - Rust and Java decide alike. `cobaltite-ir` puts the levels which the policy of the source file gives the `USQ` points into each statement (`Sql::unspecified`). `cobaltite-description` (interpreter and compiled programs) and `CobolSql.java` ask the registry with them.
@@ -967,6 +973,33 @@ All of them are refused before a host variable gets anything, but `WHENEVER`, wh
 - Tests: `get_diagnostics_without_a_connection_through_odbc_ykl1742952515265` (crates/cobaltite-interp/tests/sql), `message_of_get_diagnostics_after_success_ykl1742952515265` (crates/cobaltite-rules).
 - The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
 
+`USQ098`, `USQ099` and `USQ100` (ledger T0637): `SET OPTION` of dates and times of OpenESQL. The page draws `DATE`, `TIME`, `DATEDELIM`, `TIMEDELIM`, `TSTAMPSEP` and `DETECTDATE` with their values and leaves the rest to the pages of the directives (zao1742952516965 of Visual COBOL 12.0). What runs is in [openesql.md](using/input/openesql.md#set-option-of-dates-and-times).
+
+- `USQ098`: whether it is for its source file, as those directives are ("Behavior at run time: Source file"), or for the run unit. Refused where a statement gets or sends a date, a time or a timestamp which would differ, before anything of it is given; not where the two are the same. `unguaranteed`: `source-file`.
+- `USQ099`: `DATE DEFAULT` or `TIME DEFAULT` where the directive gave another format than `ODBC`. Refused before the statement runs. `unguaranteed`: `directive`, as `SET TRACELEVEL DEFAULT` "Resets the trace setting to the value set by the SQL TRACELEVEL directive" (dkf1742952517148).
+- `USQ100`: `TIME EXTERNAL`, which the page of `TIME` does not have (lnr1742952483182). No value on purpose: the format would be made up.
+- `measured` has no source (scope `MF`).
+- Tests: `set_option_in_another_source_file_zao1742952516965_usq098`, `set_option_of_dates_refused_zao1742952516965_usq099_usq100` (crates/cobaltite-interp/tests/sql, interpreter and Java), `options_diagnostics_and_for_of_openesql_zao1742952516965_bkdbdbhostu002` (crates/cobaltite-rules), as for the next three.
+- The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
+
+`USQ101` (ledger T0637): `ROW_NUMBER`, `DB2_ROW_NUMBER` and `COLUMN_NUMBER` of `GET DIAGNOSTICS` of OpenESQL for a record which has no row or no column (ykl1742952515265 of Visual COBOL 12.0).
+
+- Default: refused before a host variable gets anything; `measured` has no source (scope `MF`).
+- `unguaranteed`: `odbc`, the numbers of `SQLGetDiagField`: -1 for none, -2 where the driver does not know it, with a warning.
+- Tests: `get_diagnostics_without_a_connection_through_odbc_ykl1742952515265`, `dates_by_set_option_and_row_numbers_through_odbc_zao1742952516965_ykl1742952515265` (crates/cobaltite-interp/tests/sql).
+
+`USQ102` (ledger T0637): `CONNECT` through ODBC with a connection string which names the application or the workstation itself, after `SET OPTION APPLICATION` or `HOST` (zao1742952516965, bcj1764777205979 of Visual COBOL 12.0). No page says which of the two is passed.
+
+- Refused at every level, before the driver is asked. No value on purpose: the database may give rights or keep accounts by that name.
+- Tests: `application_of_connect_through_odbc_zao1742952516965` (crates/cobaltite-interp/tests/sql, PostgreSQL), `application_and_host_of_set_option_zao1742952516965` (crates/cobaltite-description).
+
+`USQ103` (ledger T0601): the SQLCODE of a statement of OpenESQL with `FOR` of 0 or less. "If the value of the FOR clause variable is less than or equal to zero, no rows are processed" (ホスト配列, BKDBDBHOSTU002 of Visual COBOL 11.0), but no page gives the SQLCODE of that.
+
+- Default: refused before anything is executed; `measured` has no source (scope `MF`).
+- `unguaranteed`: `100`, with SQLSTATE `02000` and `SQLERRD(3)` 0, as a statement which finds no row, with a warning. Neither the answers nor the database are asked.
+- Through ODBC without a connection it is -19701, as any other statement.
+- Tests: `for_of_zero_or_less_bkdbdbhostu002_usq103`, `for_beyond_the_tables_and_of_zero_through_odbc_bkdbdbhostu002` (crates/cobaltite-interp/tests/sql).
+
 `USQ090` (ledger T0580): a host table in `USING` of `OPEN` of OpenESQL. Host arrays are for the input of `INSERT`, `UPDATE` and `DELETE`, `INTO` of `SELECT` and `FETCH`, and "multiple CALL, EXECUTE, INSERT, or UPDATE operations" (ホスト配列, BKDBDBHOSTU002 of Visual COBOL 11.0); `OPEN` has no `FOR`, and its page does not say what a table in its `USING` does (xth1742952515813 of 12.0, HRDBRHESQL0L of 11.0).
 
 - Refused when the program is lowered, before anything runs, with a database through ODBC as without.
@@ -1076,35 +1109,37 @@ The three must do the same at every level.
 
 ## Inventory
 
-[unspecified-inventory.tsv](unspecified-inventory.tsv) has 591 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+[unspecified-inventory.tsv](unspecified-inventory.tsv) has 628 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
 
-- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 101 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503, 2 by T0529, 1 by T0532, 1 by T0535, 5 by T0543, 1 by T0541, 5 by T0589, 1 by T0603, 6 by T0607, 3 by T0604, 2 by T0596, 1 by T0545, 3 by T0624, 1 by T0575, 1 by T0561).
-- Classes are first guesses: 50 `undefined`, 7 `unspecified`, 534 `unknown`.
+- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 138 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503, 2 by T0529, 1 by T0532, 1 by T0535, 5 by T0543, 1 by T0541, 5 by T0589, 1 by T0603, 6 by T0607, 3 by T0604, 2 by T0596, 1 by T0545, 3 by T0624, 1 by T0575, 1 by T0561, 1 by T0601, 36 by T0637, 31 of them for points which had none).
+- Classes are first guesses: 53 `undefined`, 7 `unspecified`, 568 `unknown`.
+- Every registered point has a row, under its code or under the proposed one whose status names it (test `every_point_has_a_row_in_the_inventory`, crates/cobaltite-rules).
 - Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
 
 | Prefix | Rows | Classes | Measured source |
 |---|---|---|---|
 | `URR` | 49 | 4 undefined, 6 unspecified, 39 unknown | GC values for `ISO1985` only |
 | `UAR` | 11 | 4 undefined, 7 unknown | none |
-| `UDT` | 46 | 4 undefined, 42 unknown | 1 GnuCOBOL |
+| `UDT` | 50 | 6 undefined, 44 unknown | 3 GnuCOBOL |
 | `UNC` | 20 | 1 undefined, 19 unknown | none |
-| `UFI` | 17 | 6 undefined, 11 unknown | none |
+| `UFI` | 18 | 6 undefined, 12 unknown | none |
 | `UCA` | 17 | 1 undefined, 1 unspecified, 15 unknown | none |
 | `UCB` | 10 | 10 unknown | none |
-| `UDI` | 66 | 5 undefined, 61 unknown | none |
-| `USC` | 46 (12 found by T0365) | 46 unknown | 14 GnuCOBOL |
+| `UDI` | 69 | 5 undefined, 64 unknown | none |
+| `USC` | 47 (12 found by T0365) | 47 unknown | 14 GnuCOBOL |
 | `UXJ` | 28 | 28 unknown | none |
 | `UOO` | 133 | 14 undefined, 119 unknown | none |
-| `USQ` | 79 | 4 undefined, 75 unknown | 52 perhaps Oracle Free, where the database answers |
+| `USQ` | 97 | 4 undefined, 93 unknown | 52 perhaps Oracle Free, where the database answers |
 | `UMQ` | 3 | 3 unknown | IBM MQ developer queue manager |
 | `UCI` | 52 | 52 unknown | none |
 | `UDL` | 3 | 3 unknown | none |
 | `UTP` | 11 | 7 undefined, 4 unknown | none |
+| `USR` | 10 | 1 undefined, 9 unknown | none |
 
 What the inventory shows:
 
-- No point has a measured value yet.
-- The 15 GnuCOBOL points can simply be measured. They then become rules and leave the registry.
+- 13 points of the registry have a measured value: `UCA001`, `UCA002`, `UDT044` and `UDT045` on GnuCOBOL; `USQ006` to `USQ008`, `USQ051`, `USQ056`, `USQ060` to `USQ062` and `USQ068` on Oracle Database Free.
+- The 14 points of screens (`USC`) with a GnuCOBOL source can still be measured.
 - Of the 52 SQL points, those of Micro Focus OpenESQL have no source. Each Pro*COBOL point needs a check of whether the database or SQLLIB decides it; only the first can be measured.
 - MQ: the byte order of an MQLONG field where the program declares no binary item, and the COBOL declaration of MQSD, which differs from the C one.
 - PL/SQL: no point was found by the phrases. Its 136 refusals are what is not implemented yet. Its task checks them; Oracle Free is its source.

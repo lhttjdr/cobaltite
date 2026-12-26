@@ -42,13 +42,26 @@ fn decisions() -> Vec<[Option<String>; 9]> {
     all
 }
 
-/// The source of `Unspecified.java`.
+/// The source of `Unspecified.java`. The rows of each prefix, such as USQ, are in a method of their own, as the
+/// code of one Java method has a limit of 64 KB, which all of them together reach.
 fn generate() -> String {
-    let mut rows = String::new();
+    let (mut methods, mut calls): (String, Vec<String>) = Default::default();
+    let mut last = String::new();
     for d in decisions() {
+        let prefix = d[0].as_deref().unwrap()[..3].to_ascii_lowercase();
+        if prefix != last {
+            if !last.is_empty() {
+                methods.push_str("        };\n    }\n\n");
+            }
+            methods.push_str(&format!("    private static String[][] {prefix}() {{\n        return new String[][] {{\n"));
+            calls.push(format!("{prefix}()"));
+            last = prefix;
+        }
         let fields: Vec<String> = d.iter().map(|f| literal(f.as_deref())).collect();
-        rows.push_str(&format!("        {{{}}},\n", fields.join(", ")));
+        methods.push_str(&format!("        {{{}}},\n", fields.join(", ")));
     }
+    methods.push_str("        };\n    }");
+    let calls = calls.join(", ");
     format!(
         r#"// Generated from crates/cobaltite-rules/unspecified/*.toml by crates/cobaltite-java/tests/unspecified.rs
 // (COBALTITE_WRITE_UNSPECIFIED=1). Do not edit. See docs/unspecified-behaviour.md.
@@ -80,8 +93,10 @@ final class Unspecified {{
     }}
 
     /** Code, name, class, level, decision, value, source, version of the source, text. */
-    private static final String[][] DECISIONS = {{
-{rows}    }};
+    private static final String[][] DECISIONS = java.util.stream.Stream.of({calls})
+            .flatMap(java.util.Arrays::stream).toArray(String[][]::new);
+
+{methods}
 
     /** The decision at {{@code code}} for {{@code level}}: refuse, measured or unguaranteed. */
     static Decision decide(String code, String level) {{

@@ -20,6 +20,7 @@ use crate::{words, Answer, Cell, Column, Description, Ending, MapMessage, Value}
 use database::Chars;
 
 pub mod database;
+mod date_options;
 mod datetime;
 mod lob;
 mod nls;
@@ -257,6 +258,12 @@ pub struct Session<P = ()> {
     odbc_levels: Vec<(String, String)>,
     /// What SET OPTION set of LOGINTIME and QUERYTIME, also before the first CONNECT.
     odbc_waits: odbc::Waits,
+    /// What SET OPTION set of APPLICATION and HOST, for each CONNECT after it.
+    odbc_client: odbc::Client,
+    /// OpenESQL: what SET OPTION set of dates and times in each source file, and in the run unit, the last one of each
+    /// option in any source file. Which of the two a statement goes by is the point USQ098 where they differ.
+    source_dates: HashMap<usize, date_options::DateOptions>,
+    run_dates: date_options::DateOptions,
     /// The names of the connections as CONNECT wrote them, by the names of [`odbc::Odbc`].
     odbc_names: HashMap<String, String>,
     /// The diagnostic records which the driver gave to the statement which is executed.
@@ -325,6 +332,9 @@ impl<P> Default for Session<P> {
             odbc: None,
             odbc_levels: Vec::new(),
             odbc_waits: odbc::Waits::default(),
+            odbc_client: odbc::Client::default(),
+            source_dates: HashMap::new(),
+            run_dates: Default::default(),
             odbc_names: HashMap::new(),
             odbc_records: Vec::new(),
             odbc_diagnosed: None,
@@ -549,6 +559,18 @@ fn warn(what: &'static str) {
             w.push(what);
         }
     });
+}
+
+/// The warning of SET TRACELEVEL 1 to 6 of OpenESQL, once in a run, with the answers of a description as with a database.
+const NO_TRACE: &str = "SET TRACELEVEL of OpenESQL writes no trace file: Cobaltite does not write its traces (dkf1742952517148 of Visual COBOL 12.0)";
+
+/// Whether a statement of OpenESQL is SET TRACELEVEL with a level which writes to a trace file, 1 to 6; 0 and OFF turn the trace
+/// off, and DEFAULT takes the level of the directive TRACELEVEL again (SET TRACELEVEL, dkf1742952517148 of Visual COBOL 12.0).
+fn asks_for_traces(text: &str) -> bool {
+    match &words(text)[..] {
+        [set, trace, level] => set == "SET" && trace == "TRACELEVEL" && ["1", "2", "3", "4", "5", "6"].contains(&level.as_str()),
+        _ => false,
+    }
 }
 
 /// The warnings of the SQL statements which this thread executed since this was last called: `run`, and a compiled program,
@@ -1447,11 +1469,22 @@ const DEFINITIONS: [&str; 11] = ["ALTER", "ANALYZE", "AUDIT", "COMMENT", "CREATE
 /// Executes a statement.
 pub fn execute<M: Memory>(w: With<M>, program: &Program<M::Place>, s: &Sql<M::Place>) -> Done<()> {
     let With { memory, description, session, given, seen } = w;
+    // What SET OPTION set of dates and times stands in place of the directives of the source file.
+    let directives = s.open_esql;
+    let mut run_dates = None;
+    let mut set = None;
+    if let Some(o) = directives.filter(|_| session.run_dates != date_options::DateOptions::default()) {
+        let own = session.source_dates.get(&program.source).copied().unwrap_or_default().over(o);
+        let run = session.run_dates.over(o);
+        run_dates = (run != own).then_some(run);
+        set = (own != o).then(|| Sql { open_esql: Some(own), ..s.clone() });
+    }
+    let s = set.as_ref().unwrap_or(s);
     let cuts_at_null = s.open_esql.is_some_and(|o| !o.allow_null_char);
     let detects_dates = s.open_esql.filter(|o| o.detect_date);
     let refuses_bytes = s.open_esql.is_some_and(|o| !o.picx_binary);
     let keeps_blanks = s.oracle.is_some_and(|o| o.picx == Picx::Charf);
-    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, context: None, truncated: false, parsed: None, cuts_at_null, detects_dates, refuses_bytes, keeps_blanks, encoding: s.encoding.clone(), oracle: s.oracle.is_some(), changed: Default::default(), unspecified: s.unspecified.clone() };
+    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, context: None, truncated: false, parsed: None, cuts_at_null, detects_dates, directives, run_dates, refuses_bytes, keeps_blanks, encoding: s.encoding.clone(), oracle: s.oracle.is_some(), changed: Default::default(), unspecified: s.unspecified.clone() };
     let result = x.in_context(s).and_then(|()| x.oraca(s));
     x.session.executed = true;
     if let Some(out) = seen {
@@ -1480,6 +1513,11 @@ struct Executing<'a, 'b, M: Memory> {
     cuts_at_null: bool,
     /// OpenESQL with DETECTDATE, for the dates, times and timestamps in PIC X host variables which are sent.
     detects_dates: Option<OpenEsqlOptions>,
+    /// OpenESQL: the options as the directives have them, without what SET OPTION set.
+    directives: Option<OpenEsqlOptions>,
+    /// OpenESQL: the options with what SET OPTION set last in any source file of the run unit, where that is not what was set
+    /// in the source file of the statement: which of them it goes by is the point USQ098.
+    run_dates: Option<OpenEsqlOptions>,
     /// OpenESQL without PICXBINARY: a PIC X host variable which is not SQL TYPE IS BINARY gets no bytes of a
     /// binary column, as the page does not tell what it gets then (GUID-4C913416).
     refuses_bytes: bool,
@@ -2292,6 +2330,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 &through
             }
         };
+        if let Some(result) = self.none_processed(s, through_odbc)? {
+            if through_odbc {
+                // What GET DIAGNOSTICS tells of EXECUTE is that of the statement which it executes.
+                let executed = match &s.action {
+                    SqlAction::ExecutePrepared { name } => self.session.prepared.get(&(self.program.source, name.clone())).map(|(text, ..)| words(text)),
+                    _ => None,
+                };
+                self.odbc_diagnosed(s, without_count(&executed.unwrap_or_else(|| words(&s.text))), &result)?;
+            }
+            return self.ended_here(s, result);
+        }
         let description = self.description;
         // The codes of the characters of the text which it sends ([`Sql::codes`]): a text of
         // dynamic SQL has its own.
@@ -2306,6 +2355,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             _ => None,
         };
+        // With the answers of a description an answer cannot stand for SET OPTION, which sets what the statements after it go
+        // by; through ODBC `dynamic_allowed` refuses it.
+        if let Some(text) = dynamic.as_deref().filter(|_| s.open_esql.is_some() && !through_odbc) {
+            let w = words(text);
+            if w.first().is_some_and(|w| w == "SET") && w.get(1).is_some_and(|w| w == "OPTION") {
+                let verb = if matches!(s.action, SqlAction::Prepare { .. }) { "PREPARE" } else { "EXECUTE IMMEDIATE" };
+                return wrong(format!("not supported yet: {verb} of SET OPTION, which is done only as a static statement (SET OPTION, zao1742952516965 of Visual COBOL 12.0): {}", short(&s.text)));
+            }
+        }
         // For how many rows it uses tables.
         let used = match (&s.rows, &s.action) {
             (None, _) | (_, SqlAction::Fetch { .. }) => None,
@@ -2446,6 +2504,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if let Some(why) = s.open_esql.and_then(|_| self.autocommit_refused(&s.text)) {
             return wrong(format!("not supported: {}, {why}", short(&s.text)));
         }
+        let setting = self.date_setting(s)?;
         let mut result = self.answered(s, other.as_deref(), &codes, &values)?;
         if let Some(why) = s.refused_by_database.as_ref().filter(|_| result.ending.code >= 0) {
             let code = result.ending.code;
@@ -2510,6 +2569,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         }
         let code = result.ending.code;
+        if let Some(setting) = setting.filter(|_| code >= 0) {
+            self.session.source_dates.entry(self.program.source).or_default().take(setting);
+            self.session.run_dates.take(setting);
+        }
+        if s.open_esql.is_some() && code >= 0 && asks_for_traces(&s.text) {
+            warn(NO_TRACE);
+        }
         let what = match &s.action {
             SqlAction::Prepare { .. } | SqlAction::Describe { .. } => words(&s.text),
             _ => words(other.as_deref().unwrap_or(&s.text)),
@@ -2646,6 +2712,78 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             seen.ending = Some(ending);
         }
         Ok(())
+    }
+
+    /// OpenESQL: what SET OPTION of dates and times sets when it ends well (`date_options`), or `None` for another statement.
+    /// Refused before anything of it runs: the points USQ099, DEFAULT where the directive gave another format than its
+    /// default, and USQ100, TIME EXTERNAL; and what the pages do not have.
+    fn date_setting(&self, s: &Sql<M::Place>) -> Done<Option<date_options::Setting>> {
+        let Some(directives) = self.directives.filter(|_| matches!(s.action, SqlAction::Execute)) else { return Ok(None) };
+        match date_options::asked(&s.text, &directives) {
+            None => Ok(None),
+            Some(date_options::Asked::Set(setting)) => Ok(Some(setting)),
+            Some(date_options::Asked::Not(why)) => wrong(why),
+            Some(date_options::Asked::Default(setting, place)) => match self.decide("USQ099") {
+                Ok(Decision::Accept { notice, .. }) => {
+                    cobaltite_rules::unspecified::note(&notice);
+                    Ok(Some(setting))
+                }
+                decision => wrong(refused_at(decision, place)),
+            },
+            Some(date_options::Asked::External(place)) => wrong(refused_at(self.decide("USQ100"), place)),
+        }
+    }
+
+    /// OpenESQL: `name` gets or sends otherwise (`what`) a date, a time or a timestamp by what SET OPTION set in another
+    /// source file than by what is set in the source file of the statement: the point USQ098. Accepted, the source file.
+    fn dates_of_the_source(&self, name: &str, what: &str) -> Done<()> {
+        match self.decide("USQ098") {
+            Ok(Decision::Accept { notice, .. }) => {
+                cobaltite_rules::unspecified::note(&notice);
+                Ok(())
+            }
+            decision => {
+                let place = format!(
+                    "not supported: a date, a time or a timestamp {what} {}, for which SET OPTION in another source file of the run unit set another DATE, TIME, DATEDELIM, TIMEDELIM, TSTAMPSEP or DETECTDATE than there is in this one, as no page says whether SET OPTION is for its source file, as the directives are, or for the run unit (SET OPTION, zao1742952516965 of Visual COBOL 12.0)",
+                    name.trim_start_matches(':')
+                );
+                wrong(refused_at(decision, place))
+            }
+        }
+    }
+
+    /// OpenESQL: a statement with FOR :host_integer of 0 or less: "If the value of the FOR clause variable is less than or
+    /// equal to zero, no rows are processed" (ホスト配列, BKDBDBHOSTU002 of Visual COBOL 11.0 and Enterprise Developer 2.3;
+    /// dbhost.htm of Net Express and Server Express), so nothing is executed. Which SQLCODE it gives no page says, the point USQ103:
+    /// refused; accepted, 100 and 02000 with SQLERRD(3) 0. `None` where there are rows to process, and for a FETCH of a cursor
+    /// which is not open, which is refused further on. Through ODBC without a connection it is -19701 as any other.
+    fn none_processed(&mut self, s: &Sql<M::Place>, through_odbc: bool) -> Done<Option<Result2>> {
+        let Some(wanted) = s.open_esql.and(s.rows.as_ref()).and_then(|r| r.wanted.as_ref()) else { return Ok(None) };
+        if matches!(s.action, SqlAction::Fetch { .. }) && self.session.open.get(&self.cursor_key()).is_none_or(|o| o.ended_by.is_some()) {
+            return Ok(None);
+        }
+        let n = self.sql_number(wanted)?;
+        if n > 0 {
+            return Ok(None);
+        }
+        if through_odbc && self.session.odbc.as_deref().is_none_or(|o| o.names().is_empty()) {
+            let answer = self.own_code(s, -19701, "NULL connection name")?;
+            return Ok(Some(Result2 { ending: answer.ending, ..Result2::default() }));
+        }
+        match self.decide("USQ103") {
+            Ok(Decision::Accept { notice, .. }) => {
+                cobaltite_rules::unspecified::note(&notice);
+                let ending = Ending { code: 100, state: Some("02000".into()), rows: Some(0), ..Ending::default() };
+                Ok(Some(Result2 { ending, count: Some(0), ..Result2::default() }))
+            }
+            decision => {
+                let place = format!(
+                    "not supported: FOR with the value {n}, with which no rows are processed (BKDBDBHOSTU002 of Visual COBOL 11.0), as no page of OpenESQL gives the SQLCODE of a statement which processes none for that: {}",
+                    short(&s.text)
+                );
+                wrong(refused_at(decision, place))
+            }
+        }
     }
 
     /// `self.at` of the database of AT `at`, if any: its name as it is written, or the characters of its host variable,
@@ -3157,7 +3295,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let mut n = self.sql_number(n)?;
                 // OpenESQL: FOR :host_integer is "the maximum number of host array elements processed"
                 // (INSERT HRDBRHESQL0K, SELECT INTO HRDBRHESQL0T, FETCH HRDBRHESQL0I of Visual COBOL 11.0),
-                // so a larger one is the size of the tables.
+                // so a larger one is the size of the tables, in each statement with FOR: the number processed is
+                // the smallest of the dimensions and FOR (ホスト配列, BKDBDBHOSTU002). 0 or less: `none_processed`.
                 if let (Some(most), Some(_)) = (rows.most, s.open_esql) {
                     n = n.min(i64::try_from(most).unwrap_or(i64::MAX));
                 }
@@ -3952,11 +4091,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // OpenESQL without ALLOWNULLCHAR sends the characters up to the first NUL of a
                 // PIC X host variable (HRDBRHSQLO04 of Visual COBOL 11.0).
                 // With DETECTDATE a date, a time or a timestamp in it is sent as ISO 8601 has it (HRDBRHSQLO0J).
-                Kind::Text | Kind::RightText if self.cuts_at_null || self.detects_dates.is_some() => {
+                Kind::Text | Kind::RightText if self.cuts_at_null || self.detects_dates.is_some() || self.run_dates.is_some_and(|o| o.detect_date) => {
                     let bytes = self.m.bytes(p)?;
                     let end = bytes.iter().position(|&b| b == 0).filter(|_| self.cuts_at_null).unwrap_or(bytes.len());
                     let sent = self.sent_chars(&bytes[..end], self.m.name(p), true)?;
-                    Ok(Some(match self.detects_dates.and_then(|o| datetime::detected(&sent.text, &o)) {
+                    let found = self.detects_dates.and_then(|o| datetime::detected(&sent.text, &o));
+                    let in_run = self.run_dates.filter(|o| o.detect_date).and_then(|o| datetime::detected(&sent.text, &o));
+                    if self.run_dates.is_some() && in_run != found {
+                        self.dates_of_the_source(self.m.name(p), "which may be in")?;
+                    }
+                    Ok(Some(match found {
                         Some(date) => HostSent::of_text(date),
                         None => sent,
                     }))
@@ -4836,6 +4980,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     if !is_picx {
                         let from = if self.session.odbc.is_some() { "which the database gives" } else { "as { date }, { time } or { timestamp } of the description of the input" };
                         return wrong(format!("not supported: {} {from}, as the pages of OpenESQL tell what PIC X host variables get, but {} is not one: {}", d.iso(), h.name, short(&s.text)));
+                    }
+                    if self.run_dates.is_some_and(|run| datetime::shown(d, &run) != datetime::shown(d, &o)) {
+                        self.dates_of_the_source(&h.name, "for")?;
                     }
                     let text = datetime::shown(d, &o).map_err(Wrong::Text)?;
                     // Through ODBC the value is the database's, which OpenESQL would cut, with
