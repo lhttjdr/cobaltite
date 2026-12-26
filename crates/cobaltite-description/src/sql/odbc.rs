@@ -232,6 +232,26 @@ pub struct CallText {
     pub ways: Vec<Way>,
 }
 
+/// A routine of PostgreSQL as pg_proc has it ("pg_proc", PostgreSQL documentation).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Routine {
+    pub is_procedure: bool,
+    /// How many of its last parameters have a default.
+    pub defaults: usize,
+    pub parameters: Vec<Declared>,
+}
+
+/// A parameter of a [`Routine`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Declared {
+    /// Its proargmode: i, o, b (INOUT), v (VARIADIC) or t (a column of TABLE).
+    pub mode: char,
+    /// Its name, empty without one.
+    pub name: String,
+    /// Its type as SQL has it; `None` for a pseudo-type, such as anyelement.
+    pub of_type: Option<String>,
+}
+
 /// A parameter of a call as it is written.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Argument {
@@ -253,17 +273,100 @@ impl CallText {
     /// not (SQLSTATE 42809): `CALL name(...)` of a procedure, with NULL for each parameter which only comes back, and
     /// `SELECT * FROM name(...)` of a function, without them ("CALL" and "Calling Functions", PostgreSQL documentation). Both
     /// give what comes back as a row ([`Self::columns`]). So a `?` is there for each parameter which is sent, only.
-    pub fn for_postgresql(&self, is_procedure: bool) -> String {
+    /// `casts`: for each parameter the type of its value and that to which it is cast, if any.
+    pub fn for_postgresql(&self, is_procedure: bool, casts: &[Option<(&str, String)>]) -> String {
         let sent: Vec<String> = self
             .arguments
             .iter()
-            .filter(|a| is_procedure || a.way != Way::Out)
-            .map(|a| {
-                let value = if a.way == Way::Out { "NULL" } else { &a.value };
-                a.keyword.as_ref().map_or(value.to_string(), |k| format!("{k} => {value}"))
+            .enumerate()
+            .filter(|(_, a)| is_procedure || a.way != Way::Out)
+            .map(|(i, a)| {
+                let value = match casts.get(i).and_then(Option::as_ref) {
+                    _ if a.way == Way::Out => "NULL".to_string(),
+                    Some((own, declared)) => format!("CAST(CAST({} AS {own}) AS {declared})", a.value),
+                    None => a.value.clone(),
+                };
+                match &a.keyword {
+                    Some(k) => format!("{k} => {value}"),
+                    None => value,
+                }
             })
             .collect();
         format!("{} {}({})", if is_procedure { "CALL" } else { "SELECT * FROM" }, self.name, sent.join(", "))
+    }
+
+    /// The place of the `?` of each parameter which is one, among all of the call.
+    pub fn markers(&self) -> Vec<Option<usize>> {
+        let mut next = usize::from(self.has_result);
+        self.arguments
+            .iter()
+            .map(|a| {
+                let own = next;
+                next += outside(&a.value).filter(|(_, c)| *c == '?').count();
+                (a.value == "?").then_some(own)
+            })
+            .collect()
+    }
+
+    fn comes_back(&self) -> bool {
+        self.arguments.iter().any(|a| a.way != Way::In)
+    }
+
+    /// The parameter of `routine` for each one of the call, by its place or its name, when the call can be one of it: those which
+    /// are left out have defaults. A function may be called without its OUT parameters, as PostgreSQL has it ("Calling
+    /// Functions"). `None` for another number or other names, and for VARIADIC, which takes any number.
+    pub fn aligned(&self, routine: &Routine) -> Option<Vec<usize>> {
+        if self.has_result && routine.is_procedure || routine.parameters.iter().any(|p| p.mode == 'v') {
+            return None;
+        }
+        let with_out = routine.is_procedure || self.comes_back();
+        let own: Vec<usize> = (0..routine.parameters.len()).filter(|&i| matches!(routine.parameters[i].mode, 'i' | 'b') || with_out && routine.parameters[i].mode == 'o').collect();
+        let mut at = Vec::new();
+        for (i, a) in self.arguments.iter().enumerate() {
+            let found = match &a.keyword {
+                None => own.get(i).copied(),
+                Some(k) => own.iter().copied().find(|&i| routine.parameters[i].name == k.to_lowercase()),
+            };
+            at.push(found.filter(|i| !at.contains(i))?);
+        }
+        let mut left_out = own.iter().filter(|i| !at.contains(i));
+        (left_out.clone().count() <= routine.defaults && left_out.all(|&i| routine.parameters[i].mode != 'o')).then_some(at)
+    }
+
+    /// Whether what comes back of `routine` is what the call has for it, where `at` is what [`Self::aligned`] gives: else a value
+    /// would go into the host variable of another parameter, or none. An error is the difference. A function of which the call
+    /// has nothing for what comes back gives it as its result set.
+    pub fn agrees(&self, routine: &Routine, at: &[usize]) -> Result<(), String> {
+        let back = routine.parameters.iter().filter(|p| matches!(p.mode, 'o' | 'b' | 't')).count();
+        if self.has_result && back > 1 {
+            return Err(format!("the host variable of the result of {}, which gives {back} values, so that it is not known which one it gets", self.name));
+        }
+        if !routine.is_procedure && !self.comes_back() {
+            return Ok(());
+        }
+        for (a, &i) in self.arguments.iter().zip(at) {
+            let p = &routine.parameters[i];
+            let declared = match p.mode {
+                'o' => Way::Out,
+                'b' => Way::InOut,
+                _ => Way::In,
+            };
+            if a.way != declared {
+                let word = |w: Way| match w {
+                    Way::In => "IN",
+                    Way::InOut => "INOUT",
+                    Way::Out => "OUT",
+                };
+                let which = if p.name.is_empty() { (i + 1).to_string() } else { p.name.clone() };
+                return Err(format!(
+                    "the parameter {which} of {}, which is {} in the database and {} in the call, so that what comes back would not be for its host variable (CALL, iaq1742951816041 of Visual COBOL 12.0)",
+                    self.name,
+                    word(declared),
+                    word(a.way)
+                ));
+            }
+        }
+        Ok(())
     }
 
     /// The column of each value which comes back, in the order of the `?`, in the row which PostgreSQL gives for the call, whose
@@ -279,7 +382,7 @@ impl CallText {
         }));
         let found: Vec<usize> = at.iter().flatten().copied().collect();
         let is_each = found.len() == columns.len() && at.len() == columns.len() && (0..columns.len()).all(|i| found.contains(&i));
-        if !is_each || self.has_result && at.len() > 1 {
+        if !is_each {
             return Err(format!("the row in which PostgreSQL gives what comes back of {} has the columns {}, which are not those of the {} host variables for it", self.name, columns.join(", "), at.len()));
         }
         Ok(found)
@@ -359,7 +462,12 @@ pub fn call_of(text: &str, server: crate::Server) -> Result<CallText, String> {
         let way = if value == "?" { *ways.last().expect("it was put there") } else { Way::In };
         sent.push(Argument { keyword: keyword.map(str::to_string), value: value.to_string(), way });
     }
-    Ok(CallText { name: name.to_string(), has_result, arguments: sent, ways })
+    let call = CallText { name: name.to_string(), has_result, arguments: sent, ways };
+    // A function of PostgreSQL gives its OUT parameters as its result ("Calling Functions"), and a procedure has no result.
+    if server == crate::Server::PostgreSql && has_result && call.comes_back() {
+        return Err("the result of a call with a parameter which comes back too, which no function of PostgreSQL has both".into());
+    }
+    Ok(call)
 }
 
 /// The characters of a text which are in no literal and no name in quotes, with their places.
@@ -1261,7 +1369,8 @@ mod tests {
         // Literals and expressions as they are written; a comma, a parenthesis and a ? in a literal are of it.
         assert_eq!(call("CALL P('a, b)?', -4, F(1, ?), ? OUT)"), made("{call P('a, b)?', -4, F(1, ?), ?)}", &[In, Out]));
         assert_eq!(call("EXECSP P"), made("{call P()}", &[]));
-        assert_eq!(call("EXECSP ? = S.P ?, 'x' , ? OUTPUT WITH RECOMPILE"), made("{? = call S.P(?, 'x', ?)}", &[Out, In, Out]));
+        assert_eq!(call("EXECSP ? = S.P ?, 'x' , ? WITH RECOMPILE"), made("{? = call S.P(?, 'x', ?)}", &[Out, In, In]));
+        assert_eq!(call("EXECSP P 'x' , ? OUTPUT WITH RECOMPILE"), made("{call P('x', ?)}", &[Out]));
         assert_eq!(call("execsp P with recompile"), made("{call P()}", &[]));
         for (text, why) in [
             ("CALL P(?, , ?)", "a parameter which is left out"),
@@ -1286,7 +1395,7 @@ mod tests {
     #[test]
     fn calls_for_postgresql_iaq1742951816041() {
         let call = |text: &str| call_of(text, Server::PostgreSql).unwrap();
-        let both = |text: &str| (call(text).for_postgresql(true), call(text).for_postgresql(false));
+        let both = |text: &str| (call(text).for_postgresql(true, &[]), call(text).for_postgresql(false, &[]));
         assert_eq!(both("CALL S.P"), ("CALL S.P()".to_string(), "SELECT * FROM S.P()".to_string()));
         assert_eq!(both("CALL P(?, 'a, b', ? INOUT, ? OUT, F(1, ?))"), ("CALL P(?, 'a, b', ?, NULL, F(1, ?))".to_string(), "SELECT * FROM P(?, 'a, b', ?, F(1, ?))".to_string()));
         assert_eq!(both("CALL P(B = ? OUT, A = 4, C = 'X=Y')"), ("CALL P(B => NULL, A => 4, C => 'X=Y')".to_string(), "SELECT * FROM P(A => 4, C => 'X=Y')".to_string()));
@@ -1296,9 +1405,54 @@ mod tests {
         assert_eq!(columns("CALL P(?, ? INOUT, 4, ? OUT)", &["b", "t"]), Ok(vec![0, 1]));
         assert_eq!(columns("CALL P(T = ? OUT, A = ?, B = ? INOUT)", &["b", "t"]), Ok(vec![1, 0]));
         assert_eq!(columns("CALL P(? OUT, T = ? OUT, C = ? OUT)", &["b", "c", "t"]), Ok(vec![0, 2, 1]));
-        for (text, names) in [("CALL P(? OUT)", &["b", "t"][..]), ("CALL P(? OUT, ? OUT)", &["b"]), ("CALL P(X = ? OUT)", &["b"]), ("CALL P(? OUT, B = ? OUT)", &["b", "t"]), ("? = CALL P(? OUT)", &["b", "t"])] {
+        for (text, names) in [("CALL P(? OUT)", &["b", "t"][..]), ("CALL P(? OUT, ? OUT)", &["b"]), ("CALL P(X = ? OUT)", &["b"]), ("CALL P(? OUT, B = ? OUT)", &["b", "t"]), ("? = CALL P(?)", &["b", "t"])] {
             let failed = columns(text, names).unwrap_err();
             assert!(failed.starts_with("the row in which PostgreSQL gives what comes back of P has the columns b"), "{text}: {failed}");
+        }
+        let casts = [Some(("numeric", "integer".to_string())), None, Some(("real", "bigint".to_string()))];
+        assert_eq!(call("CALL P(?, ?, C = ? INOUT)").for_postgresql(true, &casts), "CALL P(CAST(CAST(? AS numeric) AS integer), ?, C => CAST(CAST(? AS real) AS bigint))");
+        assert_eq!(call("CALL P(? OUT, ?, ?)").for_postgresql(false, &casts), "SELECT * FROM P(?, CAST(CAST(? AS real) AS bigint))");
+        assert_eq!(call("? = CALL P(?, 'a?', F(?, ?), ?)").markers(), [Some(1), None, None, Some(4)]);
+        assert!(call_of("? = CALL P(? OUT)", Server::PostgreSql).unwrap_err().starts_with("the result of a call with a parameter which comes back too"));
+        assert_eq!(call_of("? = CALL P(? OUT)", Server::SqlServer).map(|c| c.escape()), Ok("{? = call P(?)}".to_string()));
+    }
+
+    /// The parameters of a call and those of a routine of PostgreSQL ("pg_proc", "Calling Functions", PostgreSQL
+    /// documentation), by place and by name, with defaults; IN, INOUT and OUT which differ are not taken (CALL,
+    /// iaq1742951816041 of Visual COBOL 12.0).
+    #[test]
+    fn calls_and_routines_of_postgresql_iaq1742951816041() {
+        let routine = |is_procedure: bool, modes: &str, defaults: usize| Routine {
+            is_procedure,
+            defaults,
+            parameters: modes.chars().zip('a'..).map(|(mode, name)| Declared { mode, name: name.to_string(), of_type: None }).collect(),
+        };
+        let call = |text: &str| call_of(text, Server::PostgreSql).unwrap();
+        let aligned = |text: &str, r: &Routine| call(text).aligned(r);
+        let p = routine(true, "ibo", 0);
+        assert_eq!(aligned("CALL P(?, ?, ?)", &p), Some(vec![0, 1, 2]));
+        assert_eq!(aligned("CALL P(?, C = ? OUT, B = ? INOUT)", &p), Some(vec![0, 2, 1]));
+        for text in ["CALL P(?, ?)", "CALL P(?, ?, ?, ?)", "CALL P(?, ?, X = ?)", "CALL P(?, ?, A = ?)", "? = CALL P(?, ?, ?)"] {
+            assert_eq!(aligned(text, &p), None, "{text}");
+        }
+        assert_eq!(aligned("CALL P(?)", &routine(true, "ii", 1)), Some(vec![0]));
+        assert_eq!(aligned("CALL P(?)", &routine(true, "iii", 1)), None);
+        assert_eq!(aligned("CALL P(?)", &routine(true, "iv", 0)), None);
+        // A function with its OUT parameters or without them, whose row is then its result set.
+        let f = routine(false, "oi", 0);
+        assert_eq!((aligned("CALL F(? OUT, ?)", &f), aligned("CALL F(?)", &f), aligned("? = CALL F(?)", &f)), (Some(vec![0, 1]), Some(vec![1]), Some(vec![1])));
+        let agrees = |text: &str, r: &Routine| call(text).agrees(r, &aligned(text, r).unwrap());
+        assert_eq!(agrees("CALL P(?, ? INOUT, ? OUT)", &p), Ok(()));
+        assert_eq!(agrees("? = CALL F(?)", &f), Ok(()));
+        assert_eq!(agrees("CALL F(?)", &routine(false, "b", 0)), Ok(()));
+        for (text, r, why) in [
+            ("CALL P(?, ?, ? OUT)", &p, "the parameter b of P, which is INOUT in the database and IN in the call"),
+            ("CALL P(? OUT, ? INOUT, ? OUT)", &p, "the parameter a of P, which is IN in the database and OUT in the call"),
+            ("CALL P(?, ? INOUT, 4)", &p, "the parameter c of P, which is OUT in the database and IN in the call"),
+            ("? = CALL F(?)", &routine(false, "ioo", 0), "the host variable of the result of F, which gives 2 values"),
+        ] {
+            let failed = agrees(text, r).unwrap_err();
+            assert!(failed.starts_with(why), "{text}: {failed}");
         }
     }
 

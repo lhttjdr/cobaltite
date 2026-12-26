@@ -2321,7 +2321,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     no_data &= c.no_data;
                     warnings.extend(c.warnings.into_iter().map(|d| d.of_row(k)));
                 }
-                Err(e) if n == 1 => {
+                // What is refused before the first one ran is no error of the driver.
+                Err(e) if n == 1 || k == 0 && matches!(e, OdbcError::Refused(_)) => {
                     self.after_written(w, Err(&e));
                     return self.called(s, Err(e), None);
                 }

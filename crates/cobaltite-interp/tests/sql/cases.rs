@@ -13451,8 +13451,10 @@ fn calls_through_odbc_iaq1742951816041() {
 /// than that of the procedure (keyword, CALL, iaq1742951816041 of Visual COBOL 12.0) each get their own value; a name with its
 /// schema, and in quotes; a function with OUT parameters, and COMP-1 and COMP-2; the bytes of a group of two items at level 49
 /// (tvg1742952540748) go to the parameter which is behind one that only comes back; the row of a cursor of a call is its result
-/// set too, and CLOSE gives its values all the same. Refused after the call: host variables which are not those that come back,
-/// and at CLOSE a function which gives other than one row for its result.
+/// set too, and CLOSE gives its values all the same; of two procedures of a name PostgreSQL finds the one. Refused before the
+/// call: IN, INOUT and OUT which are not those of the only routine that fits ("pg_proc"), whose values would come into the host
+/// variables of other parameters, and a result of a function with several. Refused after it: a row of other columns, which only
+/// the call shows, and at CLOSE a function which gives other than one row for its result.
 #[test]
 fn calls_of_postgresql_through_odbc_iaq1742951816041() {
     let Some(c) = odbc_connection("calls_of_postgresql_through_odbc_iaq1742951816041") else { return };
@@ -13465,6 +13467,11 @@ fn calls_of_postgresql_through_odbc_iaq1742951816041() {
         SQL{CREATE FUNCTION CBL_ODBC_F2(IN A NUMERIC, OUT R REAL, OUT D DOUBLE PRECISION) LANGUAGE SQL AS 'SELECT CAST(A / 2 AS REAL), CAST(A / 4 AS DOUBLE PRECISION)'}
         SQL{CREATE FUNCTION CBL_ODBC_S(A NUMERIC) RETURNS SETOF NUMERIC LANGUAGE SQL AS 'SELECT A UNION ALL SELECT A + 1 ORDER BY 1'}
         SQL{CREATE FUNCTION CBL_ODBC_E() RETURNS SETOF NUMERIC LANGUAGE SQL AS 'SELECT 1.0 WHERE FALSE'}
+        SQL{CREATE PROCEDURE CBL_ODBC_PX(INOUT A NUMERIC, IN B NUMERIC) LANGUAGE SQL AS 'SELECT COALESCE(A, 0) + 1'}
+        SQL{CREATE PROCEDURE CBL_ODBC_PO(IN A NUMERIC, OUT B NUMERIC) LANGUAGE SQL AS 'SELECT A * 3'}
+        SQL{CREATE PROCEDURE CBL_ODBC_PO(IN A TEXT, OUT B NUMERIC) LANGUAGE SQL AS 'SELECT 1.0'}
+        SQL{CREATE TYPE CBL_ODBC_T2 AS (A NUMERIC, B NUMERIC)}
+        SQL{CREATE FUNCTION CBL_ODBC_FC() RETURNS CBL_ODBC_T2 LANGUAGE SQL AS 'SELECT 1.0, 2.0'}
         MOVE 5 TO I.";
     let procedure = format!(
         "{made} SQL{{CALL CBL_ODBC_P1(T = :NAME OUT, A = 4, B = :I INOUT)}} DISPLAY SQLCODE ' ' I ' ' NAME.
@@ -13475,13 +13482,21 @@ fn calls_of_postgresql_through_odbc_iaq1742951816041() {
         SQL{{SELECT COUNT(*) INTO :N FROM (SELECT 1) AS T WHERE CAST(:FA AS REAL) = 2.5 AND CAST(:FB AS DOUBLE PRECISION) = 1.25}} DISPLAY N.
         SQL{{DECLARE C1 CURSOR FOR CALL CBL_ODBC_P1(1, :I INOUT, :NAME OUT)}} SQL{{OPEN C1}} SQL{{FETCH C1 INTO :N, :NAME}} DISPLAY SQLCODE ' ' N ' ' I.
         SQL{{FETCH C1 INTO :N, :NAME}} DISPLAY SQLCODE. SQL{{GET NEXT RESULT SET FOR C1}} DISPLAY SQLCODE. SQL{{CLOSE C1}} DISPLAY SQLCODE ' ' I.
+        MOVE 5 TO I. SQL{{CALL CBL_ODBC_PO(:I, :N OUT)}} DISPLAY SQLCODE ' ' N. SQL{{CALL CBL_ODBC_PO('X', :N OUT)}} DISPLAY SQLCODE ' ' N.
         SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
     );
     let expected = "+0000000000 +0009 T4   \n+0000000000 +0010 T1   \n+0000000000 +0008\n+0000000000 00ff \n+0000000000\n+0001\n\
-        +0000000000 +0006 +0005\n+0000000100\n+0000000100\n+0000000000 +0006\n";
+        +0000000000 +0006 +0005\n+0000000100\n+0000000100\n+0000000000 +0006\n+0000000000 +0015\n+0000000000 +0001\n";
     assert_eq!(odbc_with_data("SQL", more, &toml, &procedure), (expected.into(), Ok(0)));
     for (statements, why) in [
-        ("SQL{CALL CBL_ODBC_P1(1, :I, :NAME OUT)}", "the row in which PostgreSQL gives what comes back of CBL_ODBC_P1 has the columns b, t, which are not those of the 1 host variables for it"),
+        ("SQL{CALL CBL_ODBC_P1(1, :I, :NAME OUT)}", "not supported: the parameter b of CBL_ODBC_P1, which is INOUT in the database and IN in the call"),
+        ("SQL{CALL CBL_ODBC_PX(:N, :I OUT)}", "not supported: the parameter a of CBL_ODBC_PX, which is INOUT in the database and IN in the call"),
+        ("SQL{DECLARE C2 CURSOR FOR CALL CBL_ODBC_PX(:N INOUT, :I OUT)} SQL{OPEN C2}", "not supported: the parameter b of CBL_ODBC_PX, which is IN in the database and OUT in the call"),
+        // Host tables too, before the first set, so that it is not the point USQ087.
+        ("SQL{CALL CBL_ODBC_PX(:NUMS, :NAMES OUT)}", "not supported: the parameter a of CBL_ODBC_PX, which is INOUT in the database and IN in the call"),
+        ("SQL{:N = CALL CBL_ODBC_F2(:I)}", "not supported: the host variable of the result of CBL_ODBC_F2, which gives 2 values"),
+        ("SQL{:N = CALL CBL_ODBC_F2(:I, :NAME OUT)}", "not supported with a database through ODBC yet: the result of a call with a parameter which comes back too"),
+        ("SQL{:N = CALL CBL_ODBC_FC()}", "the row in which PostgreSQL gives what comes back of CBL_ODBC_FC has the columns a, b, which are not those of the 1 host variables for it"),
         // The type of the parameter behind the one which only comes back is asked for: a static statement, USQ110.
         ("MOVE 2 TO VG-L. MOVE X\"4142\" TO VG-T. MOVE X\"5C\" TO VG-T(1:1). SQL{CALL CBL_ODBC_P8(:NAME OUT, :VG)}", "of VG, a group of two items at level 49, in a static statement"),
         ("SQL{DECLARE C2 CURSOR FOR :N = CALL CBL_ODBC_E()} SQL{OPEN C2} SQL{CLOSE C2}", "a function which gives no row for what comes back"),
@@ -13490,8 +13505,34 @@ fn calls_of_postgresql_through_odbc_iaq1742951816041() {
     ] {
         let (out, result) = odbc_with_data("SQL", more, &toml, &format!("{made} {statements} DISPLAY 'AFTER'."));
         let failed = result.unwrap_err();
-        assert!(out.is_empty() && failed.contains(why) && failed.ends_with(PROCEDURE_ROLLED_BACK) == !why.contains("static"), "{statements}: {out}{failed}");
+        assert!(out.is_empty() && failed.contains(why) && failed.ends_with(PROCEDURE_ROLLED_BACK) == (why.starts_with("a function") || why.starts_with("the row")), "{statements}: {out}{failed}");
     }
+}
+
+/// A number goes to a parameter of any numeric type of a routine of PostgreSQL, by a procedure, a function and a cursor: the
+/// driver sends SQL_DECIMAL as `numeric`, for which PostgreSQL does not find a routine with INTEGER, SMALLINT or BIGINT (42883;
+/// "Function Type Resolution" and "pg_cast", PostgreSQL documentation), nor for COMP-1 one with NUMERIC. "The data type of the
+/// host variable" is not to be that of the parameter (uie1742952528511 of Visual COBOL 12.0; CALL, iaq1742951816041).
+#[test]
+fn numbers_for_routines_of_postgresql_through_odbc_iaq1742951816041() {
+    let Some(c) = odbc_connection("numbers_for_routines_of_postgresql_through_odbc_iaq1742951816041") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let more = "01 H PIC S9(4) COMP. 01 PV PIC S9(3)V9 COMP-3. 01 FA COMP-1.";
+    let procedure = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{CREATE PROCEDURE CBL_ODBC_PI(IN A INTEGER, OUT B INTEGER) LANGUAGE SQL AS 'SELECT A + 1'}
+        SQL{CREATE PROCEDURE CBL_ODBC_PT(IN A INTEGER, IN B SMALLINT, IN C BIGINT, IN D NUMERIC, INOUT E SMALLINT, OUT R BIGINT) LANGUAGE SQL
+            AS 'SELECT CAST(E + 1 AS SMALLINT), CAST(A + B + C + D AS BIGINT)'}
+        SQL{CREATE FUNCTION CBL_ODBC_FT(A INTEGER, B SMALLINT, C BIGINT, D NUMERIC) RETURNS BIGINT LANGUAGE SQL AS 'SELECT CAST(A + B + C + D AS BIGINT)'}
+        MOVE 7 TO H. SQL{CALL CBL_ODBC_PI(:H, :N OUT)} DISPLAY SQLCODE ' ' N.
+        MOVE 5 TO I. SQL{CALL CBL_ODBC_PT(:H, :H, :H, :H, :I INOUT, :N OUT)} DISPLAY SQLCODE ' ' I ' ' N.
+        SQL{CALL CBL_ODBC_PT(D = :H, R = :N OUT, C = :H, B = :H, A = 1, E = :I INOUT)} DISPLAY SQLCODE ' ' I ' ' N.
+        SQL{:N = CALL CBL_ODBC_FT(:H, :H, :H, :H)} DISPLAY SQLCODE ' ' N.
+        MOVE 2 TO PV. MOVE 3 TO FA. SQL{:N = CALL CBL_ODBC_FT(:PV, :PV, :PV, :FA)} DISPLAY SQLCODE ' ' N.
+        SQL{DECLARE C1 CURSOR FOR CALL CBL_ODBC_FT(:H, :H, :H, :PV)} SQL{OPEN C1} SQL{FETCH C1 INTO :N} DISPLAY SQLCODE ' ' N. SQL{CLOSE C1}
+        SQL{DECLARE C2 CURSOR FOR CALL CBL_ODBC_PI(:H, :N OUT)} SQL{OPEN C2} SQL{CLOSE C2} DISPLAY SQLCODE ' ' N.
+        SQL{ROLLBACK} SQL{CONNECT RESET}.";
+    let expected = "+0000000000 +0008\n+0000000000 +0006 +0028\n+0000000000 +0007 +0022\n+0000000000 +0028\n+0000000000 +0009\n+0000000000 +0023\n+0000000000 +0008\n";
+    assert_eq!(odbc_with_data("SQL", more, &toml, procedure), (expected.into(), Ok(0)));
 }
 
 /// CALL with host tables through ODBC calls the procedure once for each set of their elements, as many as FOR says: "The effect

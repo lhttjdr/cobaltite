@@ -372,8 +372,9 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
   - `USING` 中带表的已准备 `INSERT`、`UPDATE` 或 `DELETE` 的 `EXECUTE`，对表的每组元素各执行一次，组数为表的元素个数或 `FOR` 给出的个数，即“处理的宿主数组元素的最大个数”（EXECUTE，Visual COBOL 12.0 的 xhp1742952515067，11.0 的 HRDBRHESQL0G）。宿主数组用一条语句执行“多次 CALL、EXECUTE、INSERT 或 UPDATE 操作”（ホスト配列，11.0 的 BKDBDBHOSTU002）。`SQLERRD(3)`、100 和点 `USQ087` 与程序中直接写出的语句相同；只有一组且失败时是驱动程序的错误。测试 `execute_with_host_tables_through_odbc_xhp1742952515067`。
   - 在询问驱动程序之前被拒绝：返回结果集的已准备语句、或 `INSERT`、`UPDATE`、`DELETE` 以外的已准备语句的 `EXECUTE` 在 `USING` 中带表，以及其他语句的宿主表。`CALL` 的宿主表见下。
 - `CALL`（Visual COBOL 12.0 的 iaq1742951816041）和 `EXECSP`（gmc1742952483983）以 ODBC 的转义序列 `{? = call name(...)}` 交给驱动程序；对 PostgreSQL 则以 SQL 发送。测试 `calls_through_odbc_iaq1742951816041`、`calls_of_stored_procedures_iaq1742951816041_gmc1742952483983`。
-  - 对 PostgreSQL，过程以 `CALL name(...)` 发送，只返回的参数写为 NULL；函数以 `SELECT * FROM name(...)` 发送。psqlODBC 只把转义序列当作函数调用，过程会以 42809 失败。每次调用前在 `pg_proc` 中查询该名称是否为过程。
-  - 返回的值取自 PostgreSQL 给出的那一行，按过程声明参数的顺序或按参数名称对应。如果该行的列与接收它们的宿主变量不是一一对应，则在调用之后拒绝。测试 `calls_of_postgresql_through_odbc_iaq1742951816041`、`calls_for_postgresql_iaq1742951816041`。
+  - 对 PostgreSQL，过程以 `CALL name(...)` 发送，只返回的参数写为 NULL；函数以 `SELECT * FROM name(...)` 发送。psqlODBC 只把转义序列当作函数调用，过程会以 42809 失败。每次调用前在 `pg_proc` 中查询该名称是否为过程，以及它的参数。
+  - 按参数的个数和名称只有一个例程符合调用时：数字转换为该参数的类型，因为 PostgreSQL 不会为 `numeric` 找到参数为 `INTEGER` 的例程（42883）；`IN`、`INOUT` 和 `OUT` 必须与例程一致，否则在调用之前拒绝。有多个符合时由 PostgreSQL 按类型选择，它的错误就是该语句的错误。测试 `numbers_for_routines_of_postgresql_through_odbc_iaq1742951816041`、`calls_and_routines_of_postgresql_iaq1742951816041`。
+  - 返回的值取自 PostgreSQL 给出的那一行，按过程声明参数的顺序或按参数名称对应。如果该行的列与接收它们的宿主变量不是一一对应，则拒绝；只有从该行才能看出时，在调用之后拒绝。结果与返回的参数同时出现时，在调用之前拒绝，因为 PostgreSQL 的函数不会两者都有。测试 `calls_of_postgresql_through_odbc_iaq1742951816041`、`calls_for_postgresql_iaq1742951816041`。
   - 参数是送出的（`IN`、`INPUT` 或不写）、返回的（`OUT`、`OUTPUT`）或两者兼有的（`INOUT`）。只返回的参数和结果在调用之前不读取。NULL 通过指示变量返回；没有指示变量时被拒绝。
   - 字面量按原样送出。按名称给出的参数对 PostgreSQL 是 `name => ?`，对其他服务器因未核对而被拒绝。`WITH RECOMPILE` 被忽略。
   - 被拒绝：省略的参数、字面量之后的方向、作为参数的 `DECLARE CURSOR`，以及名称在宿主变量中的存储过程。
