@@ -4465,12 +4465,15 @@ def bareHostParameterName =  bareIdentifier ( '.' bareIdentifier )*
   end
 end
 
+# A word does not end with a hyphen (ISO/IEC FCD 1989:2001 8.3.1.1, p. 68), so in :A-:B
+# it is the sign. CICS.kg has its words from here as well.
 private def cobolWord =
     ( @WORD _ | @NUMBER _ ) ++ (
       ( @NUMBER _
       | @WORD _
       | '_'
-      | '-'
+      | '-' (%at (++ ( @WORD _ | @NUMBER _ | '_' )))
+      | '-' (%at (++ '-' ++ ( @WORD _ | @NUMBER _ | '_' )))
       )*
     )
 end

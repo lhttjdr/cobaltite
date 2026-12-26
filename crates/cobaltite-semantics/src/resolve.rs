@@ -1277,7 +1277,10 @@ impl Resolver<'_> {
                 if procedure { format!("the section or paragraph {full}") } else { full.clone() }
             )),
             Outcome::Undefined if procedure => Some(format!("there is no section or paragraph {full}")),
-            Outcome::Undefined => Some(format!("{full} is not defined")),
+            Outcome::Undefined => Some(match unfilled_after(node) {
+                Some(p) => format!("{full} is not defined; {}", cobaltite_core::placeholders::advice(&p)),
+                None => format!("{full} is not defined"),
+            }),
             // Pro*COBOL: "Qualify elementary names to avoid ambiguity", as GROUP.ITEM (Pro*COBOL
             // Programmer's Guide 10.2, 4-17 and 4-18; 12.2, 4-18 and 4-19); its message PCB-00224
             // (Error Messages 9.2 to 11.2).
@@ -1335,6 +1338,22 @@ impl Resolver<'_> {
         }
         self.references.push(Reference { name, qualifiers, node: node.clone(), outcome });
     }
+}
+
+/// The placeholder right after a name, as `(TAG)` after WS in `COMPUTE C = WS-(TAG)-X`, which COPY REPLACING or REPLACE did not fill in.
+fn unfilled_after(node: &Rc<Tree>) -> Option<String> {
+    let last = node.tokens_after_preprocessing().into_iter().rfind(counts)?;
+    let mut around = node.parent();
+    while let Some(n) = around {
+        let tokens = n.tokens_after_preprocessing();
+        let after = tokens.iter().position(|t| Rc::ptr_eq(t, &last)).map_or(&[][..], |i| &tokens[i..]);
+        if after.len() > 6 || n.name().is_some_and(|n| n.ends_with("Statement")) {
+            let is_joined = after.len() > 1 && cobaltite_core::placeholders::are_joined(&after[0], &after[1]);
+            return is_joined.then(|| cobaltite_core::placeholders::unfilled_at_start(&after[1..])).flatten();
+        }
+        around = n.parent();
+    }
+    None
 }
 
 /// Whether the qualifiers appear in the chain, in order.

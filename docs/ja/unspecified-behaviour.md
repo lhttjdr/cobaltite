@@ -792,7 +792,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
   - NLS_LANG とデータベースが同じ文字セット（どちらも AL32UTF8、またはどちらも JA16SJIS）のときは、Oracle と同じくこの点ではありません。ブロックはそのまま実行され、ブロックがそのような変数に与える値はその文字セットで項目のバイト数まで埋められます（JA16SJIS では PIC X(4) の U+30A2 は X'8341' と空白 2 つ）。
   - NLS_LANG がデータベースと異なる文字セットのとき、既定のレベルではこの点が文の前に拒否し、`measured` ではインタプリタが拒否します。そのとき Oracle が PL/SQL に与える大きいサイズを知らないからです。
   - テスト：`charf_host_variables_by_the_interpreter_guid_c6e97cc3`（cobaltite-interp、両方のレベルと両方の文字セット）、`the_interpreter_binds_a_charf_as_the_database_does_guid_c6e97cc3`（tests/oracle.rs）、`a_charf_given_a_value_with_the_interpreter_at_this_database_t0391`（tests/oracle_sjis.rs、NLS_LANG とデータベースがどちらも JA16SJIS）、`a_database_in_ja16sjis_counts_the_bytes_of_its_set_t0455`（cobaltite-description）。
-- まだのもの：Java はブロックが値を与えうるそのようなスカラーと、そのような表を、ブロックの実行前に拒否します（[java.md](translation/java.md)）。
+- Java はブロックの中で自分の CHAR と CHAR の表に入れ、同じくこの点になります。まだのもの：NLS_LANG がデータベースと違う文字セットのときは、そこでのバインドの大きさが分からないので `measured` でも拒否し、CALL がそのようなスカラーに値を与えうるときも拒否します（[java.md](translation/java.md)）。
 - 検索の記録は [evidence.md](evidence/sql.md) の「Pro\*COBOL：PL/SQL ブロックの CHARF、USQ051」にあります。
 
 `USQ052`：Pro\*COBOL の EXEC SQL のブロックの行にあるタブで、コメント行のテキストの中ではないもの。その後のテキストが何桁目になるかを書いたガイドはなく、ガイドは入力行の書式を COBOL コンパイラに委ねています（Coding Areas、GUID-776F3ADD；FORMAT、GUID-B054DAC4）。既定では行を読むときに、何も実行する前に拒否します。

@@ -416,6 +416,97 @@ fn literals_within_words_are_replaced() {
     }
 }
 
+/// A placeholder with only digits in parentheses after a hyphen, in a name which starts with one in colons (ISO/IEC FCD 1989:2001 8.3.1.1, p. 68: the
+/// hyphen belongs to the word which REPLACING makes; HRLHLHCOMP02 of Visual COBOL 11.0 has both kinds of placeholders).
+#[test]
+fn a_placeholder_of_digits_after_a_hyphen_hrlhlhcomp02() {
+    let folder = Folder::new("digits-after-hyphen", &[("A.cpy", "01 :TAG:-X-(01)-Y PIC X.\n")]);
+    let r = folder.parse(
+        "ID DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nCOPY A REPLACING ==:TAG:== BY ==P== ==(01)== BY ==Q==.\nPROCEDURE DIVISION.\nSTOP RUN.\n",
+    );
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(entries(&r), ["01 P-X-Q-Y PIC X."]);
+}
+
+/// `A-(B)-D` is a word with a placeholder only where COPY REPLACING or REPLACE has still to fill it in (HRLHLHCOMP02 and HRLHLHCOMP03 of Visual COBOL
+/// 11.0): in a copybook by itself, and in a program with REPLACE which is not preprocessed. Else both hyphens are minus signs, as a word does not end
+/// with one (ISO/IEC FCD 1989:2001 8.3.1.1, p. 68). A parse again after a change tells the two apart as well.
+#[test]
+fn a_placeholder_in_parentheses_or_a_difference_hrlhlhcomp02() {
+    let folder = Folder::new("placeholder-or-difference", &[("ONLY.cpy", "MOVE A-(B)-D TO C.\n")]);
+    let program = |before: &str| format!("ID DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n{before}COMPUTE C = A-(B)-D.\nSTOP RUN.\n");
+    let with = |preprocessing: bool| ParserConfig { format: SourceFormat::FREE, preprocessing, copybook_paths: vec![folder.path().to_path_buf()], ..Default::default() };
+    let is_word = |r: &ParseResults| {
+        assert_eq!(complaints(r), Vec::<String>::new());
+        nodes(r, "identifier").iter().any(|n| n == "A-(B)-D")
+    };
+    let replace = "REPLACE ==Q== BY ==R==.\n";
+    assert!(!is_word(&parse(&program(""), with(false))));
+    assert!(!is_word(&parse(&program(""), with(true))));
+    assert!(!is_word(&parse(&program(replace), with(true))));
+    assert!(is_word(&parse(&program(replace), with(false))));
+    // In EXEC SQL the word is no statement REPLACE: the function (SQL Language Reference 19, "REPLACE") and CREATE OR REPLACE.
+    let in_sql = [
+        "EXEC SQL SELECT REPLACE(A, 'x', 'y') INTO :C FROM T END-EXEC.\n",
+        "EXEC SQL CREATE OR REPLACE PACKAGE P AS\n  FUNCTION TWICE(N NUMBER) RETURN NUMBER;\nEND P;\nEND-EXEC.\n",
+    ];
+    for sql in in_sql {
+        assert!(!is_word(&parse(&program(sql), with(false))), "{sql}");
+        assert!(is_word(&parse(&program(&format!("{sql}{replace}")), with(false))), "{sql}");
+    }
+    let copybook = GRAMMARS.with(|g| CobolParser::with_grammars(with(false), g.clone()).unwrap().parse_file(folder.path().join("ONLY.cpy")).unwrap());
+    assert!(is_word(&copybook));
+
+    let parser = GRAMMARS.with(|g| CobolParser::with_grammars(with(false), g.clone()).unwrap());
+    let mut kept = cobaltite_parser::KeptParse::default();
+    for before in ["", replace, ""] {
+        assert_eq!(is_word(&parser.parse_again(None, &program(before), &mut kept)), !before.is_empty(), "{before}");
+    }
+}
+
+/// The words which COPY REPLACING and REPLACE compare keep a hyphen at their end, as with cobc 3.2: `==WS-==` matches in `WS-(TAG)-X`, and `==A==`
+/// does not match in `A-(B)`, as a hyphen is no separator there (HRLHLHCOMP02 and HRLHLHCOMP03 of Visual COBOL 11.0).
+#[test]
+fn replacing_compares_words_with_their_last_hyphen_hrlhlhcomp02() {
+    let folder = Folder::new("last-hyphen", &[("NAMES.cpy", "01 WS-(TAG)-X PIC X.\n"), ("SUM.cpy", "COMPUTE C = A-(B).\n")]);
+    let program = |data: &str, code: &str| format!("ID DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{code}\nSTOP RUN.\n");
+    let of = |data: &str, code: &str| {
+        let r = folder.parse(&program(data, code));
+        assert_eq!(complaints(&r), Vec::<String>::new(), "{data} {code}");
+        r
+    };
+    let by = "==WS-== BY ==AB-== ==(TAG)== BY ==Q==.";
+    assert_eq!(entries(&of(&format!("COPY NAMES REPLACING {by}"), "")), ["01 AB-Q-X PIC X."]);
+    assert_eq!(entries(&of(&format!("REPLACE {by}\n01 WS-(TAG)-X PIC X."), "")), ["01 AB-Q-X PIC X."]);
+    for code in ["COPY SUM REPLACING ==A== BY ==Z==.", "REPLACE ==A== BY ==Z==.\nCOMPUTE C = A-(B)."] {
+        let names = nodes(&of("", code), "identifier");
+        assert!(names.iter().any(|n| n == "A") && !names.iter().any(|n| n == "Z"), "{code}: {names:?}");
+    }
+}
+
+/// The example of docs/using/input/README.md, "Placeholders which nothing filled in" (HRLHLHCOMP02 of Visual COBOL 11.0), in the guide of each
+/// language; the copybook by itself is read as well.
+#[test]
+fn the_placeholder_of_the_user_guide_hrlhlhcomp02() {
+    let docs = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
+    for guide in ["using/input/README.md", "zh/using/input/README.md", "ja/using/input/README.md"] {
+        let text = std::fs::read_to_string(docs.join(guide)).unwrap();
+        let part = text.split("<a id=\"placeholders\"></a>").nth(1).and_then(|t| t.split("<a id=").next()).unwrap();
+        let copy = part.split("```cobol").nth(1).and_then(|t| t.split("```").next()).unwrap().trim();
+        let entry = part.split('`').find(|t| t.starts_with("01 ")).unwrap();
+        let folder = Folder::new("placeholder-guide", &[("REC.cpy", &format!("{entry}\n"))]);
+        let r = folder.parse(&data(copy));
+        assert_eq!(complaints(&r), Vec::<String>::new(), "{guide}");
+        assert_eq!(entries(&r), ["01 WS-A-X PIC X."], "{guide}");
+        let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+        let alone = GRAMMARS.with(|g| CobolParser::with_grammars(config, g.clone()).unwrap().parse_file(folder.path().join("REC.cpy")).unwrap());
+        assert_eq!(complaints(&alone), Vec::<String>::new(), "{guide}");
+        let advice = "(TAG) looks like a placeholder which COPY REPLACING or REPLACE fills in, and nothing filled it in: check a source which others copy through a program which copies it";
+        assert_eq!(cobaltite_core::placeholders::advice("(TAG)"), advice);
+        assert!(part.contains(advice), "{guide}");
+    }
+}
+
 fn entries(r: &ParseResults) -> Vec<String> {
     fn walk(t: &Rc<Tree>, out: &mut Vec<String>) {
         if t.is_node_named("dataDescriptionEntry") {

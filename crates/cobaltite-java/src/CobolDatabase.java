@@ -170,6 +170,8 @@ final class CobolDatabase {
         List<byte[]> got;
         /** The bytes of an element of a host table of texts which are no VARCHAR (`Bound::Table`'s `declared`, T0569), else 0. */
         int declared;
+        /** Whether it is a host table of CHARF (`TableKind::Charf`), whose elements are each a CHAR of `declared` bytes; not one of STRING or CHARZ. */
+        boolean charf;
         final String cursor;
 
         private Bound(String is, Bind one, String kind, List<String> elements, List<byte[]> sent, String cursor) {
@@ -195,6 +197,7 @@ final class CobolDatabase {
             }
             Bound b = new Bound("Table", null, kind, elements, sent, null);
             b.declared = column.isEmpty() ? 0 : column.get(0).size;
+            b.charf = kind.equals("Char") && !column.isEmpty() && column.get(0).kind.equals("Char");
             return b;
         }
 
@@ -408,6 +411,11 @@ final class CobolDatabase {
             return false;
         }
 
+        /** `Database::charsets_differ`: whether NLS_LANG is not the character set of the database of the connection now. */
+        default boolean charsetsDiffer() {
+            return false;
+        }
+
         /**
          * `Database::text_maybe_cut`: after a block or CALL, where NLS_LANG is not the database character set, the bytes of a value
          * of a text bind variable which may be one cut to the bind of the client, and the bytes of that bind (`Jdbc.cutGiven`); taken.
@@ -609,10 +617,7 @@ final class CobolDatabase {
                 out.appendCodePoint(c);
                 i += 1;
             } else if (c == ':' && i + 1 < chars.length && isName(chars[i + 1]) && chars[i + 1] != '-') {
-                int end = i + 1;
-                while (end < chars.length && (isName(chars[end]) || chars[end] == '.')) {
-                    end += 1;
-                }
+                int end = name(chars, i + 1);
                 String name = upper(new String(chars, i + 1, end - i - 1));
                 int n = block ? names.indexOf(name) + 1 : 0;
                 if (n == 0) {
@@ -621,6 +626,10 @@ final class CobolDatabase {
                 }
                 out.append(':').append(n);
                 i = host(chars, i);
+                // A range: Oracle takes `:1..:2` for no range (PLS-00103), but `:1 ..:2`.
+                if (i + 1 < chars.length && chars[i] == '.' && chars[i + 1] == '.') {
+                    out.append(' ');
+                }
             } else if (!block && depth == 0 && isWord(chars, i, "INTO")) {
                 int j = i + 4;
                 int hosts = 0;
@@ -719,9 +728,17 @@ final class CobolDatabase {
         return true;
     }
 
-    private static int name(int[] chars, int i) {
-        while (i < chars.length && (isName(chars[i]) || chars[i] == '.')) {
+    /**
+     * `host_name_end`: where the name of a host variable, qualified or not, ends which begins at `start`, after its colon. The two dots of a range do not
+     * belong to it, as in `FORALL i IN :lower..:upper` (PL/SQL Language Reference 19, Example 12-28), nor a hyphen at the end, the sign in `:A-:B`.
+     */
+    private static int name(int[] chars, int start) {
+        int i = start;
+        while (i < chars.length && (isName(chars[i]) || chars[i] == '.' && i + 1 < chars.length && isName(chars[i + 1]) && chars[i + 1] != '-')) {
             i += 1;
+        }
+        while (i > start && chars[i - 1] == '-') {
+            i -= 1;
         }
         return i;
     }
@@ -1199,7 +1216,8 @@ final class CobolDatabase {
         }
 
         /** `Database::charsets_differ` of oracle.rs: NLS_LANG (AL32UTF8 without it) is not the character set of the database now. */
-        private boolean charsetsDiffer() {
+        @Override
+        public boolean charsetsDiffer() {
             String database = charset();
             return database != null && !database.equalsIgnoreCase(clientSet == null ? "AL32UTF8" : clientSet.trim());
         }
@@ -1221,14 +1239,10 @@ final class CobolDatabase {
 
         /**
          * `textType` for the text bind variable `k` (from 1) as `sized` has its bind (T0551): one of more bytes than that of `TEXT_BIND`
-         * characters has the bytes which PL/SQL has for it (`plsqlBytes`). A CHARF host variable of more bytes than that bind
-         * (`charfSized`), which run binds to a block as a CHAR of its bytes (`Oracle::bind_one`), has those which PL/SQL has for
-         * them, at most 32767, so that a CHARF of up to 32766 bytes goes into the block as through OCI instead of ORA-06502
-         * (measured on Oracle Database Free 23.26.4: `a_shared_cursor_with_binds_of_other_lengths_t0605` of cli tests/oracle.rs).
+         * characters has the bytes which PL/SQL has for it (`plsqlBytes`). A CHARF has that of `charfBytes`.
          */
         private String textType(int k) {
-            int charf = k - 1 < charfSized.length ? charfSized[k - 1] : 0;
-            int client = charf > clientBind(clientSet) ? Math.min(charf, DPI_MAX_BASIC_BUFFER_SIZE) : k - 1 < sized.length ? sized[k - 1] : 0;
+            int client = k - 1 < sized.length ? sized[k - 1] : 0;
             if (client <= clientBind(clientSet)) {
                 return textType();
             }
@@ -1347,6 +1361,17 @@ final class CobolDatabase {
                     }
                     continue;
                 }
+                if (b.is.equals("Table") && b.charf) {
+                    // The bytes of the element, not characters, as `table_size` has them.
+                    if (b.declared > DPI_MAX_BASIC_BUFFER_SIZE) {
+                        throw Failed.refused(longElement(i + 1, 1, b.declared, DPI_MAX_BASIC_BUFFER_SIZE));
+                    }
+                    if (b.declared > DRIVER_ELEMENT && !rawRoute()) {
+                        throw Failed.refused(overDriverElement(i + 1, 1, b.declared));
+                    }
+                    s[i] = b.declared;
+                    continue;
+                }
                 if (!b.is.equals("Table") || !b.kind.equals("Varchar2")) {
                     continue;
                 }
@@ -1357,15 +1382,28 @@ final class CobolDatabase {
                         throw Failed.refused(longElement(i + 1, e + 1, n, DPI_MAX_BASIC_BUFFER_SIZE / widest * widest));
                     }
                     if (n > DRIVER_ELEMENT && !rawRoute()) {
-                        throw Failed.refused("not supported in Java yet: the element " + (e + 1) + " of the host table of the bind variable " + (i + 1)
-                                + " of a block of PL/SQL has " + n + " bytes, more than the " + DRIVER_ELEMENT + " with which the runtime binds an element"
-                                + " of a PL/SQL table through the JDBC driver (T0569)");
+                        throw Failed.refused(overDriverElement(i + 1, e + 1, n));
                     }
                     longest = Math.max(longest, n);
                 }
                 s[i] = tableChars(longest, b.declared, widest);
             }
             return s;
+        }
+
+        /** The refusal of the element `e` of the host table of the bind variable `k` (both from 1), of more bytes than the driver is asked for. */
+        private static String overDriverElement(int k, int e, long bytes) {
+            return "not supported in Java yet: the element " + e + " of the host table of the bind variable " + k
+                    + " of a block of PL/SQL has " + bytes + " bytes, more than the " + DRIVER_ELEMENT + " with which the runtime binds an element"
+                    + " of a PL/SQL table through the JDBC driver (T0569)";
+        }
+
+        /**
+         * The bytes of an element of the local table of a block (`wrapped`, "PlainTable") for the host table of VARCHAR2 of the bind variable
+         * `i` (from 0): those of the bind of run in the character set of the database; 0 for a set which is not measured (`timesIn`).
+         */
+        private int localElement(int i) {
+            return charsetsDiffer() ? Math.min(driverElement(i) * timesIn(charset()), DPI_MAX_BASIC_BUFFER_SIZE) : driverElement(i);
         }
 
         /**
@@ -1380,19 +1418,38 @@ final class CobolDatabase {
         /** What `sizes` found for the bind variables of the statement now. */
         private int[] sized = new int[0];
 
-        /** The bytes of each CHARF bind variable (0 for others) of the statement now, for its local variable in a block (`textType(k)`). */
-        private int[] charfSized = new int[0];
-
-        /** `charfSized` of `binds` (null for one which is no scalar). */
-        private int[] charfSizes(List<Bind> binds) {
-            int[] s = new int[binds.size()];
-            for (int i = 0; i < s.length; i++) {
-                Bind b = binds.get(i);
-                if (b != null && b.kind.equals("Char") && b.value != null) {
-                    s[i] = (int) Math.min(b.sent != null ? b.sent.length : bytesIn(b.value, clientSet, 1), Integer.MAX_VALUE);
-                }
+        /**
+         * The bytes of the local CHAR of a block for the CHARF host variable, or each element of the CHARF host table, of the bind variable `k` (from
+         * 1): those of the host variable, `size`, as Pro*COBOL and run bind it (Pro*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3, 6.6
+         * GUID-F737A34F). Where NLS_LANG is not the character set of the database, those of its value in that set: one of a variable
+         * which the block only reads; PL/SQL does not tell the size which a bind to which it may give a value has there.
+         */
+        private int charfBytes(int k, List<String> values, int size, Gives gives, boolean table) throws Failed {
+            if (!charsetsDiffer()) {
+                return Math.min(size, DPI_MAX_BASIC_BUFFER_SIZE);
             }
-            return s;
+            String what = "not supported in Java yet: the CHARF host " + (table ? "table" : "variable") + " of the bind variable " + k + " of a block of PL/SQL";
+            if (gives != Gives.NOT) {
+                throw Failed.refused(what + ", to which the block may give a value, with NLS_LANG in another character set than the database: run binds"
+                        + " it as a CHAR of its bytes (Pro*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3), and gets a longer value cut to them,"
+                        + " while Java has it in a CHAR of the character set of the database");
+            }
+            long bytes = -1;
+            for (String value : values) {
+                if (value == null) {
+                    continue;
+                }
+                long there = bytesIn(value, charset(), 1);
+                if (there > DPI_MAX_BASIC_BUFFER_SIZE) {
+                    throw Failed.refused(convertedOver(k, there, charset()));
+                }
+                if (bytes >= 0 && there != bytes) {
+                    throw Failed.refused(what + ", whose elements have different numbers of bytes in the character set of the database, " + bytes + " and "
+                            + there + ": the block has them in a table of CHAR of one size, which would add blanks to the shorter ones");
+                }
+                bytes = there;
+            }
+            return bytes < 0 ? Math.min(size, DPI_MAX_BASIC_BUFFER_SIZE) : (int) Math.max(bytes, 1);
         }
 
         /** The bytes of the bind of the client of the bind variable `i` (from 0) of the statement now (`sized`). */
@@ -2032,7 +2089,6 @@ final class CobolDatabase {
             maybeCut = null;
             sendable(binds, isBlock(text) || isPlsql(text));
             sized = sizes(binds);
-            charfSized = charfSizes(binds);
             if (isBlock(text)) {
                 List<Bound> bounds = new ArrayList<>();
                 for (Bind b : binds) {
@@ -2096,38 +2152,29 @@ final class CobolDatabase {
          * T0662: an empty text which a block only reads stays empty, as through OCI, where nothing comes back for it. The block has it in a
          * variable of its own (`wrapped`), and "PL/SQL treats any zero-length string as a NULL value" (PL/SQL Language Reference 19, 3), so
          * that it came back as NULL. One which the block gives a value is NULL in both. For an argument of a call the database tells whether
-         * the parameter is IN (`readsEmpty`); refused where it does not tell. For an element of a host table see below. A RAW of no bytes too, where
-         * `rawReads` could not ask before the block. `before`: what `binds` had before the block.
+         * the parameter is IN (`readsEmpty`, `told`); refused where it does not tell. For an element of a host table see below. A RAW of no bytes too, where
+         * `rawReads` could not ask before the block. `before`: what `binds` had before the block; `uses` and `in`: what `directions` found, and
+         * `gives` by them; `local`: the host tables which the block has as local tables.
          */
-        private void keepEmpty(String text, List<Bound> binds, List<CobolDescription.Pair<String, List<String>>> before) throws Failed {
-            Gives[] gives = gives(text);
+        private void keepEmpty(String text, List<Bound> binds, List<CobolDescription.Pair<String, List<String>>> before,
+                java.util.Map<String, List<Use>> uses, Gives[] gives, Boolean[] in, java.util.Set<Integer> local) throws Failed {
             // As the texts which the block gave back (`Bind.got`).
             byte[] got = rawRoute() || carriesBytes() ? new byte[0] : null;
             for (int k = 0; k < binds.size() && k < gives.length; k++) {
                 Bound b = binds.get(k);
                 List<String> elements = before.get(k).second;
-                // A table which is an argument as a whole comes back only from an OUT or IN OUT parameter: the driver fails for an IN one.
                 boolean argument = b.is.equals("Table") && gives[k] == Gives.PERHAPS && byElement(text, k + 1);
                 // The driver gives an element back as NULL only where run does too: for OUT those up to the last which gets a value, for IN OUT an
-                // empty one, and for IN it fails. A local table (`wrapped`) comes back whole, so that there the parameter counts.
-                boolean local = "Raw".equals(b.kind) || rawRoute();
-                Boolean in = null;
-                boolean asked = false;
-                int last = named(text, k + 1, valueRead(gives, before)).last();
-                if (b.is.equals("Table") && !b.kind.equals("Number") && (gives[k] == Gives.NOT || argument && local)) {
+                // empty one. A local table (`wrapped`) comes back whole, so that there the parameter counts.
+                Named named = named(text, k + 1, valueRead(gives, before));
+                if (b.is.equals("Table") && !b.kind.equals("Number") && (gives[k] == Gives.NOT || argument && local.contains(k + 1))) {
                     for (int j = 0; j < b.elements.size() && j < elements.size(); j++) {
                         if (b.elements.get(j) == null && "".equals(elements.get(j))) {
-                            if (argument && !asked) {
-                                asked = true;
-                                java.util.Map<String, List<Use>> uses = new java.util.HashMap<>();
-                                gives(text, uses);
-                                in = onlyIn(text, binds, k + 1, uses.get(String.valueOf(k + 1)));
-                            }
-                            if (argument && !Boolean.TRUE.equals(in)) {
-                                // NULL with OUT and IN OUT up to the last which the block names. One after it stays with OUT, but comes back NULL
-                                // with IN OUT (Oracle Database Free 23.26.4); where a subscript is not known, the last is not. Where compiling
-                                // the block does not tell whether the parameter is IN (`in` is null), nothing is (T0686).
-                                if (in != null && last != Integer.MAX_VALUE && j < last) {
+                            if (argument) {
+                                // NULL with OUT and IN OUT up to the last which gets a value. One after it stays with OUT, but comes back NULL
+                                // with IN OUT (Oracle Database Free 23.26.4). So only one which is not after an element of a call that surely ran
+                                // is known, and none where compiling the block does not tell whether the parameter is IN (`in` is null).
+                                if (in[k] != null && named.sure().nextSetBit(j + 1) >= 0) {
                                     continue;
                                 }
                                 throw Failed.refused(emptyArgument("the element " + (j + 1) + " of the host table of the bind variable " + (k + 1)));
@@ -2145,6 +2192,11 @@ final class CobolDatabase {
                 }
                 Boolean reads = gives[k] == Gives.NOT ? Boolean.TRUE : readsEmpty(text, binds, k);
                 if (reads == null) {
+                    List<Use> of = uses.get(String.valueOf(k + 1));
+                    told(text, pieces(text), k + 1, of);
+                    reads = of.stream().anyMatch(u -> u.gives == Gives.SURELY) ? Boolean.FALSE : of.stream().allMatch(u -> u.gives == Gives.NOT) ? Boolean.TRUE : null;
+                }
+                if (reads == null) {
                     throw Failed.refused(emptyArgument("the bind variable " + (k + 1)));
                 }
                 if (reads) {
@@ -2155,53 +2207,210 @@ final class CobolDatabase {
         }
 
         /**
-         * T0656: a host table of `hexIn` (a local table, `wrapped`) of which the block only has elements as arguments of a call, `P(:k(i))`: where
+         * T0656: a host table of `local` (a local table, `wrapped`) of which the block only has elements as arguments of a call, `P(:k(i))`: where
          * the parameter is OUT, Oracle takes the table for OUT, and the elements before the last which gets a value come back NULL, those
-         * which it did not change too; where it is IN or IN OUT they stay. The database tells IN, as in `readsEmpty`, and nothing tells the
-         * other two apart, so that then an element which is as before is not known. Not where no element which has a value is as before.
+         * which it did not change too; where it is IN OUT they stay. Where neither the data dictionary nor the text of the block tells which
+         * (`directions`), an element which is as before is not known. Not where no element which has a value is as before.
          * Those from the last which the block names (`named`) stay in each case where they have a value, so that only the ones before it are looked at,
-         * and not those which the calls surely had: each of them has what its call gave it. `before`: as for `keepEmpty`.
+         * and not those which the calls surely had: each of them has what its call gave it. `before`: as for `keepEmpty`; `hexIn`: the elements
+         * which went as hexadecimal characters.
          */
-        private void refuseTableArguments(String text, List<Bound> binds, Map<Integer, String[][]> hexIn,
-                List<CobolDescription.Pair<String, List<String>>> before) throws Failed {
-            java.util.Map<String, List<Use>> uses = new java.util.HashMap<>();
-            Gives[] gives = gives(text, uses);
-            for (Map.Entry<Integer, String[][]> table : hexIn.entrySet()) {
-                int k = table.getKey();
+        private void refuseTableArguments(String text, List<Bound> binds, java.util.Set<Integer> local, Map<Integer, String[][]> hexIn,
+                List<CobolDescription.Pair<String, List<String>>> before, java.util.Map<String, List<Use>> uses, Gives[] gives) throws Failed {
+            for (int k : local) {
                 Bound b = binds.get(k - 1);
                 if (tableUse(uses, k) != TableUse.ARGUMENT) {
                     continue;
                 }
                 Named named = named(text, k, valueRead(gives, before));
                 int last = named.last();
-                for (int j = 0; j < b.got.size() && j < table.getValue()[0].length && j < last - 1; j++) {
-                    if (named.sure().get(j + 1)) {
+                String[][] hex = hexIn.get(k);
+                List<String> elements = before.get(k - 1).second;
+                for (int j = 0; j < b.elements.size() && j < elements.size() && j < last - 1; j++) {
+                    if (named.sure().get(j + 1) || !(hex == null ? asBefore(elements.get(j), b.elements.get(j), b.kind.equals("Number")) : asBefore(hex, j, b.got.get(j)))) {
                         continue;
-                    }
-                    StringBuilder was = new StringBuilder();
-                    for (String[] part : table.getValue()) {
-                        was.append(part[j] == null ? "" : part[j]);
-                    }
-                    if (was.length() == 0 || b.got.get(j) == null || !java.util.HexFormat.of().withUpperCase().formatHex(b.got.get(j)).contentEquals(was)) {
-                        continue;
-                    }
-                    if (Boolean.TRUE.equals(onlyIn(text, binds, k, uses.get(String.valueOf(k))))) {
-                        break;
                     }
                     throw Failed.refused("not supported in Java: what the block of PL/SQL leaves in the element " + (j + 1) + " of the host table of the bind variable " + k
                             + ", whose elements it has only as arguments of a call: with an OUT parameter Oracle gives NULL for each element before the last which"
-                            + " gets a value, with an IN OUT parameter they stay, and compiling the block does not tell which of the two it is; refused after the block ran (T0656)");
+                            + " gets a value, with an IN OUT parameter they stay, and neither compiling the block nor the data dictionary tells which of the two it is;"
+                            + " refused after the block ran (T0656)");
                 }
+            }
+        }
+
+        /** Whether an element which had the value `was` still has it, `is`; not for one without a value. */
+        private static boolean asBefore(String was, String is, boolean number) throws Failed {
+            return was != null && !was.isEmpty() && is != null && (number ? number(was).compareTo(number(is)) == 0 : was.equals(is));
+        }
+
+        /** `asBefore` for the element `j` (from 0) which went as the hexadecimal characters `hex` (`tableHex`) and came back as `is`. */
+        private static boolean asBefore(String[][] hex, int j, byte[] is) {
+            StringBuilder was = new StringBuilder();
+            for (String[] part : hex) {
+                was.append(part[j] == null ? "" : part[j]);
+            }
+            return was.length() > 0 && is != null && java.util.HexFormat.of().withUpperCase().formatHex(is).contentEquals(was);
+        }
+
+        /**
+         * What the places of the host tables of the block `text` which are arguments of calls do (`Gives.PERHAPS` in `uses`), before the block:
+         * the mode of the parameter by the text of the block or the data dictionary (`told`); for elements, where that does not tell, whether
+         * the database compiles the block with expressions in their places, which only IN parameters take (`onlyIn`). What stays PERHAPS is
+         * not known; `in` gets FALSE for a host table where it is OUT or IN OUT. The same for a CHARF host variable which a CHAR of the block would
+         * change (`incomplete`). The data dictionary is asked once for all of them, and not kept for the next execution, as a routine can be
+         * replaced while the program runs. Not in the log of the database, as run asks nothing.
+         */
+        private void directions(String text, List<Bound> binds, java.util.Map<String, List<Use>> uses, Boolean[] in) throws Failed {
+            List<Piece> pieces = pieces(text);
+            modes.clear();
+            java.util.Set<Argument> asked = new java.util.LinkedHashSet<>();
+            for (int i = 0; i < binds.size(); i++) {
+                if (binds.get(i).is.equals("Table") || incomplete(binds.get(i))) {
+                    asks(text, pieces, i + 1, uses, asked);
+                }
+            }
+            if (!asked.isEmpty()) {
+                // Those which `keepEmpty` may ask for after the block, in the same question.
+                for (int i = 0; i < binds.size(); i++) {
+                    if (binds.get(i).is.equals("One") && "".equals(binds.get(i).one.value)) {
+                        asks(text, pieces, i + 1, uses, asked);
+                    }
+                }
+                storedModes(List.copyOf(asked));
+            }
+            for (int i = 0; i < binds.size(); i++) {
+                List<Use> of = uses.get(String.valueOf(i + 1));
+                if (of == null || !binds.get(i).is.equals("Table") && !incomplete(binds.get(i))) {
+                    continue;
+                }
+                told(text, pieces, i + 1, of);
+                if (binds.get(i).is.equals("One")) {
+                    if (givesOf(uses, i + 1) == Gives.PERHAPS && Boolean.TRUE.equals(readsEmpty(text, binds, i))) {
+                        of.replaceAll(u -> u.gives == Gives.PERHAPS ? new Use(Gives.NOT, true) : u);
+                    }
+                    continue;
+                }
+                if (of.stream().anyMatch(u -> u.gives == Gives.PERHAPS) && !asWhole(pieces, i + 1)) {
+                    in[i] = onlyIn(text, binds, i + 1, of);
+                    if (Boolean.TRUE.equals(in[i])) {
+                        of.replaceAll(u -> u.gives == Gives.PERHAPS ? new Use(Gives.NOT, true) : u);
+                    }
+                }
+            }
+        }
+
+        /** The modes which the data dictionary has told for the block now, by their arguments, null for one which it does not tell (`storedModes`). */
+        private final Map<Argument, String> modes = new HashMap<>();
+
+        /** Puts into `asked` the arguments of calls which the bind variable `k` (from 1) is in the block `text` and whose modes the block itself does not tell. */
+        private static void asks(String text, List<Piece> pieces, int k, java.util.Map<String, List<Use>> uses, java.util.Set<Argument> asked) {
+            List<Use> of = uses.getOrDefault(String.valueOf(k), List.of());
+            int place = 0;
+            for (int p = 0; p < pieces.size(); p++) {
+                if (!isPlace(pieces, p, k)) {
+                    continue;
+                }
+                Argument a = of.get(place++).gives == Gives.PERHAPS ? argument(text, pieces, p) : null;
+                if (a != null && modeInBlock(text, pieces, a) == null) {
+                    asked.add(a);
+                }
+            }
+        }
+
+        /** Whether `b` is a CHARF host variable whose value ends with an incomplete character of the database, which a CHAR variable of the block loses (`endsIncomplete`). */
+        private boolean incomplete(Bound b) {
+            return b.is.equals("One") && b.one.kind.equals("Char") && !charsetsDiffer() && endsIncomplete(b.one.sent, charset());
+        }
+
+        /** Puts into `of`, the places of the bind variable `k` (from 1), what the mode of its parameter tells for each which is an argument of a call. */
+        private void told(String text, List<Piece> pieces, int k, List<Use> of) throws Failed {
+            int place = 0;
+            for (int p = 0; p < pieces.size(); p++) {
+                if (!isPlace(pieces, p, k)) {
+                    continue;
+                }
+                Argument a = of.get(place).gives == Gives.PERHAPS ? argument(text, pieces, p) : null;
+                String mode = a == null ? null : mode(text, pieces, a);
+                if (mode != null) {
+                    of.set(place, mode.equals("IN") ? new Use(Gives.NOT, true) : new Use(Gives.SURELY, !mode.equals("OUT")));
+                }
+                place += 1;
+            }
+        }
+
+        /**
+         * The mode of the parameter of the argument `a`, IN, OUT or IN/OUT: of a subprogram which the block declares by its text (`declaredMode`),
+         * of a stored one by the data dictionary (`storedModes`); null where it is not known. A subprogram of an inner block and a stored one of the same
+         * name have to agree, as the scopes of inner blocks are not looked at.
+         */
+        private String mode(String text, List<Piece> pieces, Argument a) throws Failed {
+            String here = modeInBlock(text, pieces, a);
+            if (here != null) {
+                return here.isEmpty() ? null : here;
+            }
+            if (!modes.containsKey(a)) {
+                storedModes(List.of(a));
+            }
+            String declared = a.routine().size() == 1 ? declaredMode(text, pieces, a) : null;
+            String stored = modes.get(a);
+            return declared == null ? stored : stored == null || stored.equals(declared) ? declared : null;
+        }
+
+        /** The mode of the parameter of the argument `a` where the block tells it itself, an empty text where nothing can tell it, null where the data dictionary has to be asked. */
+        private static String modeInBlock(String text, List<Piece> pieces, Argument a) {
+            String declared = a.routine().size() == 1 ? declaredMode(text, pieces, a) : null;
+            if (declared == null) {
+                return namesOther(text, pieces, a.routine().get(0)) ? "" : null;
+            }
+            return declared.isEmpty() || declaresForAll(text, pieces, a.routine().get(0)) ? declared : null;
+        }
+
+        /**
+         * Puts into `modes` the mode of the parameter of each of `asked`, of stored subprograms: DBMS_UTILITY.NAME_RESOLVE (PL/SQL Packages and Types Reference 19) resolves its name
+         * as PL/SQL does (context 1), "including synonym translation", to a procedure (7), a function (8) or a package (9), and
+         * ALL_ARGUMENTS.IN_OUT (Database Reference 19, 2.72, GUID-1F535054-CABC-4321-AA2F-151DA726A2D7) has the mode. Null for a
+         * remote one, for overloaded ones whose parameters at that position or of that name have different modes, and where the
+         * database does not know it.
+         */
+        private void storedModes(List<Argument> asked) throws Failed {
+            for (Argument a : asked) {
+                modes.put(a, null);
+            }
+            try (CallableStatement statement = connection().prepareCall(storedModesBlock(asked.size()))) {
+                int at = 1;
+                for (Argument a : asked) {
+                    StringBuilder name = new StringBuilder();
+                    for (String part : a.routine()) {
+                        name.append(name.length() == 0 ? "" : ".").append('"').append(part).append('"');
+                    }
+                    statement.registerOutParameter(at, Types.VARCHAR);
+                    statement.setString(at + 1, name.toString());
+                    // By name no position: 0 is that of the value of a function.
+                    statement.setInt(at + 2, a.name() == null ? a.position() : -1);
+                    statement.setString(at + 3, a.name());
+                    at += 4;
+                }
+                statement.execute();
+                at = 1;
+                for (Argument a : asked) {
+                    modes.put(a, statement.getString(at));
+                    at += 4;
+                }
+            } catch (SQLException e) {
+                // Not known.
             }
         }
 
         /** Whether the elements of the host table `k` (from 1), at the places `uses` of the block `text`, are only arguments of IN parameters: as `readsEmpty`, null where compiling does not tell. */
         private Boolean onlyIn(String text, List<Bound> binds, int k, List<Use> uses) throws Failed {
-            List<String> kinds = new ArrayList<>();
-            for (Bound b : binds) {
-                kinds.add(b.is.equals("Table") ? "Table of " + b.kind : b.is.equals("Cursor") ? "Cursor" : b.one.kind);
-            }
-            String asked = compiledOnly(withElements(text, k, uses, binds.get(k - 1).kind.equals("Raw") ? "HEXTORAW('00')" : "'A'"), kinds, -1, "");
+            String element = switch (binds.get(k - 1).kind) {
+                case "Raw" -> "HEXTORAW('00')";
+                // Of the type of the element: 0 is a PLS_INTEGER, for which PL/SQL can choose another overloaded subprogram ("Overloaded Subprograms",
+                // PL/SQL Language Reference 19, 8).
+                case "Number" -> "TO_NUMBER('0')";
+                default -> "'A'";
+            };
+            String asked = compiledOnly(withElements(text, k, uses, element), compiledKinds(binds), -1, "");
             if (asked == null) {
                 return null;
             }
@@ -2214,25 +2423,44 @@ final class CobolDatabase {
             }
         }
 
-        /** The refusal of the host table of the bind variable `k` which the driver binds and the block only reads, for `why`. */
-        private static String onlyReadTable(int k, String why) {
-            return "not supported in Java: what the block leaves in the host table of the bind variable " + k
-                    + ", which the JDBC driver cannot give back when the block only reads it, as an IN parameter (" + why + ")";
+        /** The kinds of `binds` for `compiledOnly`. */
+        private static List<String> compiledKinds(List<Bound> binds) {
+            List<String> kinds = new ArrayList<>();
+            for (Bound b : binds) {
+                kinds.add(b.is.equals("Table") ? "Table of " + b.kind : b.is.equals("Cursor") ? "Cursor" : b.one.kind);
+            }
+            return kinds;
         }
 
-        /** Whether a host table came back as it was, an empty text as NULL. */
-        private static boolean sameElements(List<String> before, List<String> after, boolean numbers) throws Failed {
-            if (before.size() != after.size()) {
-                return false;
+        /** The refusal of the host table of the bind variable `k` which the block `text` has as a whole, as an argument whose mode is not known (`directions`), before the block. */
+        private static String unknownMode(String text, int k) {
+            List<Piece> pieces = pieces(text);
+            Argument a = null;
+            for (int p = 0; p < pieces.size() && a == null; p++) {
+                a = isPlace(pieces, p, k) ? argument(text, pieces, p) : null;
             }
-            for (int j = 0; j < before.size(); j++) {
-                String was = before.get(j) == null || before.get(j).isEmpty() ? null : before.get(j);
-                String is = after.get(j);
-                if (was == null || is == null ? was != is : numbers ? number(was).compareTo(number(is)) != 0 : !was.equals(is)) {
-                    return false;
-                }
-            }
-            return true;
+            String argument = a == null ? "an argument of a call" : "the argument " + (a.name() == null ? String.valueOf(a.position()) : a.name()) + " of " + String.join(".", a.routine());
+            // By its elements only at a database in a set which is not measured (`localElement`).
+            boolean whole = asWhole(pieces, k);
+            return "not supported in Java: the host table of the bind variable " + k + (whole ? " as a whole, " : ", ") + argument + ", in a block of PL/SQL, where neither the block nor the"
+                    + " data dictionary tells whether the parameter is IN, OUT or IN OUT, as for overloaded subprograms whose modes differ, for one of a"
+                    + " database link and for one which the user cannot see: the JDBC driver cannot give a host table back which the block only reads"
+                    + (whole ? ". Copy the elements, :" + k + "(i), in the block into a table of the type of the parameter and pass that" : "");
+        }
+
+        /** The refusal of a CHARF host variable, or the element `e` (from 1) of a host table, of the bind variable `k`, for which `endsIncomplete` tells. */
+        private static String incompleteCharf(int k, int e, byte[] bytes) {
+            return "not supported in Java yet: " + (e == 0 ? "the CHARF host variable" : "the element " + e + " of the CHARF host table") + " of the bind variable " + k
+                    + " of a block of PL/SQL" + (e == 0 ? ", to which the block may give a value," : "") + " ends with X'" + String.format("%02X", bytes[bytes.length - 1] & 0xFF)
+                    + "', an incomplete character: run sends its bytes as a CHAR (Pro*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3), but Java has it in a"
+                    + " CHAR variable of the block, from which Oracle drops such a character";
+        }
+
+        /** The refusal of the element `e` (from 1) of the host table of the bind variable `k`, NULL after a block with an exception handler. */
+        private static String nullGiven(int k, int e) {
+            return "not supported in Java: the element " + e + " of the host table of the bind variable " + k + ", which is NULL after a block of PL/SQL"
+                    + " with an exception handler: a value which is too long for it (ORA-06502) leaves NULL in the table which Java has in the block, but the"
+                    + " host variable as it was in run, and Java cannot tell that from NULL which the block gives it; refused after the block ran";
         }
 
         /** The refusal of `keepEmpty` for `what`. */
@@ -2261,16 +2489,11 @@ final class CobolDatabase {
         /**
          * Whether the block `text` only reads its bind variable `k` (from 0), an argument of a call: the database compiles it, without executing
          * it, with an expression in the place of the variable (`compiledOnly`), which no OUT or IN OUT parameter takes (PLS-00363). Null
-         * where that does not tell, as in a block with a host table. Not in the log of the database, as run asks nothing.
+         * where that does not tell, as where the block has a host table as a whole, whose type is not that of the parameter. Not in the log of the
+         * database, as run asks nothing.
          */
         private Boolean readsEmpty(String text, List<Bound> binds, int k) throws Failed {
-            List<String> kinds = new ArrayList<>();
-            for (Bound b : binds) {
-                if (b.is.equals("Table")) {
-                    return null;
-                }
-                kinds.add(b.is.equals("Cursor") ? "Cursor" : b.one.kind);
-            }
+            List<String> kinds = compiledKinds(binds);
             String asked = compiledOnly(text, kinds, k, kinds.get(k).equals("Raw") ? "HEXTORAW('00')" : "''");
             if (asked == null) {
                 return null;
@@ -2283,12 +2506,77 @@ final class CobolDatabase {
             }
         }
 
+        /**
+         * Whether the block `text` has the host table of texts or numbers of the bind variable `i` (from 0) as a local table (`wrapped`, "PlainTable",
+         * "CharPlain"), not as the bind variable of the driver: one of CHARF, as the driver binds no table of CHAR; one at more than one
+         * place, for which the driver has ORA-17041; and one which the block reads, or of which it is not known (`directions`), as the driver does not give
+         * back a table which is only read, and gives other characters then. One whose only place gets a value stays with the driver, as do
+         * a table as a whole, which has to be of the type of a parameter, but not as a target of INTO, and one at a database in a set which is not
+         * measured (`localElement`).
+         */
+        private boolean asLocal(String text, List<Bound> binds, int i, java.util.Map<String, List<Use>> uses, Boolean in) {
+            Bound b = binds.get(i);
+            List<Piece> pieces = pieces(text);
+            if (asWhole(pieces, i + 1) && (b.charf || passedWhole(pieces, i + 1)) || b.kind.equals("Char") && !b.charf || b.kind.equals("Varchar2") && localElement(i) == 0) {
+                return false;
+            }
+            long places = pieces.stream().filter(p -> p.is.equals(":" + (i + 1))).count();
+            TableUse use = tableUse(uses, i + 1);
+            return b.charf || places > 1 || use == TableUse.READ || use == TableUse.ARGUMENT && !Boolean.FALSE.equals(in);
+        }
+
+        /** Gives the driver the elements of the host table `b` of texts or numbers as a PL/SQL table, each of at most `size` bytes. */
+        private static void tableIn(CallableStatement statement, int at, Bound b, int size) throws SQLException, Failed {
+            Object values;
+            if (b.kind.equals("Number")) {
+                BigDecimal[] numbers = new BigDecimal[b.elements.size()];
+                for (int k = 0; k < numbers.length; k++) {
+                    numbers[k] = b.elements.get(k) == null ? null : number(b.elements.get(k));
+                }
+                values = numbers;
+            } else {
+                values = b.elements.toArray(new String[0]);
+            }
+            int n = b.elements.size();
+            oracle(statement, "setPlsqlIndexTable", new Class<?>[] {int.class, Object.class, int.class, int.class, int.class, int.class},
+                    at, values, n, n, b.kind.equals("Number") ? Types.NUMERIC : Types.VARCHAR, size);
+        }
+
+        /** Tells the driver that the PL/SQL table of the host table `b` comes back, as `tableIn`. */
+        private static void tableOut(CallableStatement statement, int at, Bound b, int size) throws SQLException, Failed {
+            oracle(statement, "registerIndexTableOutParameter", new Class<?>[] {int.class, int.class, int.class, int.class},
+                    at, b.elements.size(), b.kind.equals("Number") ? Types.NUMERIC : Types.VARCHAR, size);
+        }
+
+        /** The elements of a PL/SQL table which came back (`tableOut`). */
+        private static List<String> tableBack(CallableStatement statement, int at) throws SQLException, Failed {
+            List<String> elements = new ArrayList<>();
+            for (Object e : (Object[]) oracle(statement, "getPlsqlIndexTable", new Class<?>[] {int.class}, at)) {
+                elements.add(e == null ? null : e instanceof BigDecimal d ? numberText(d) : e.toString());
+            }
+            return elements;
+        }
+
+        /** Puts into `Bound.got` of a host table of texts which did not come back, as the block only reads it, the bytes of its host variables. */
+        private static void asSent(Bound b) {
+            if (b.kind.equals("Number")) {
+                return;
+            }
+            List<byte[]> bytes = new ArrayList<>();
+            for (int j = 0; j < b.elements.size(); j++) {
+                // A text without bytes of its own is ASCII (`Bound.sent`).
+                String e = b.elements.get(j);
+                byte[] own = b.sent == null ? null : b.sent.get(j);
+                bytes.add(e == null ? null : own != null ? own : e.getBytes(StandardCharsets.US_ASCII));
+            }
+            b.got = bytes;
+        }
+
         @Override
         public long executeBlock(String text, List<Bound> binds) throws Failed {
             maybeCut = null;
             sendable(binds.stream().map(b -> b.is.equals("One") ? b.one : null).toList(), true);
             sized = sizes(binds.stream().map(b -> b.is.equals("One") ? b.one : null).toList());
-            charfSized = charfSizes(binds.stream().map(b -> b.is.equals("One") ? b.one : null).toList());
             tabled = tableSizes(binds);
             // What each bind variable has before the block, for `keepEmpty`: the value of a scalar, or the elements of a host table.
             List<CobolDescription.Pair<String, List<String>>> before = new ArrayList<>();
@@ -2296,23 +2584,80 @@ final class CobolDatabase {
                 before.add(new CobolDescription.Pair<>(b.is.equals("One") ? b.one.value : null, b.is.equals("Table") ? b.elements : null));
             }
             Connection c = connection();
+            // The places of the bind variables, with what the parameters of calls do with the host tables among them (`directions`).
+            java.util.Map<String, List<Use>> uses = new java.util.HashMap<>();
+            gives(text, uses);
+            Boolean[] in = new Boolean[binds.size()];
+            if (isBlock(text)) {
+                directions(text, binds, uses, in);
+            }
+            Gives[] gives = new Gives[binds.size()];
+            for (int i = 0; i < gives.length; i++) {
+                gives[i] = givesOf(uses, i + 1);
+            }
+            // The host tables which the block has as local tables, and for the driver the bytes of an element of each host table.
+            java.util.Set<Integer> local = new java.util.TreeSet<>();
+            int[] elementSizes = new int[binds.size()];
             // A block is wrapped (`wrapped`); CALL is as it is, each bind variable in and out.
             List<Slot> plan = new ArrayList<>();
             String sent = text;
             Wrapped columns = null;
             if (isBlock(text)) {
                 List<String> kinds = new ArrayList<>();
-                for (Bound b : binds) {
-                    // CHARF ("Char") goes into a block as a text, with its blanks, as ODPI-C binds it there (`oracle::bound`).
-                    // A cursor variable at a connection of RAW_ROUTE becomes a cursor of DBMS_SQL in the block (`dbmsConverted`, T0357),
-                    // and a host table of VARCHAR2 a local table whose texts go in and out as hexadecimal characters (T0358).
-                    boolean table = b.is.equals("Table");
-                    kinds.add(b.is.equals("Cursor") && rawRoute() ? "Cursor"
-                            : table && b.kind.equals("Varchar2") && rawRoute() ? "TextTable"
-                            : table && b.kind.equals("Raw") ? "RawTable"
-                            : !b.is.equals("One") ? "Kept" : b.one.kind.equals("Char") ? "Text" : b.one.kind);
+                String[] types = new String[binds.size()];
+                // The CHARF host variables which are parameters of the block (`wrapped`).
+                java.util.Set<Integer> parameters = new java.util.HashSet<>();
+                for (int i = 0; i < types.length; i++) {
+                    Bound b = binds.get(i);
+                    if (b.is.equals("One")) {
+                        // CHARF ("Char") is a CHAR of the bytes of its host variable, with its blanks, as ODPI-C binds it there (`Oracle::bind_one`).
+                        if (b.one.kind.equals("Char")) {
+                            int size = (int) Math.min(charSize(List.of(List.of(b.one)), 0), Integer.MAX_VALUE);
+                            // One which the block only reads is a VARCHAR2 of all its bytes, from which the block has it as a parameter IN CHAR.
+                            boolean incomplete = incomplete(b);
+                            if (incomplete && gives[i] != Gives.NOT) {
+                                throw Failed.refused(incompleteCharf(i + 1, 0, b.one.sent));
+                            }
+                            if (incomplete) {
+                                parameters.add(i + 1);
+                            }
+                            types[i] = (incomplete ? " VARCHAR2(" : " CHAR(") + charfBytes(i + 1, java.util.Collections.singletonList(b.one.value), size, gives[i], false) + " BYTE)";
+                        }
+                        kinds.add(b.one.kind.equals("Char") ? "Text" : b.one.kind);
+                        continue;
+                    }
+                    // A cursor variable at a connection of RAW_ROUTE becomes a cursor of DBMS_SQL in the block (`dbmsConverted`, T0357).
+                    if (b.is.equals("Cursor")) {
+                        kinds.add(rawRoute() ? "Cursor" : "Kept");
+                        continue;
+                    }
+                    elementSizes[i] = b.kind.equals("Number") ? 22 : driverElement(i);
+                    // A host table of texts at a connection of RAW_ROUTE, or of RAW, is a local table whose elements go in and out as
+                    // hexadecimal characters (T0358).
+                    String kind = b.kind.equals("Raw") ? "RawTable" : rawRoute() && b.kind.equals("Varchar2") ? "TextTable" : rawRoute() && b.charf ? "CharTable"
+                            : asLocal(text, binds, i, uses, in[i]) ? b.charf ? "CharPlain" : "PlainTable" : "Kept";
+                    if (kind.equals("CharTable") || kind.equals("CharPlain")) {
+                        int size = charfBytes(i + 1, b.elements, b.declared, gives[i], true);
+                        for (int e = 0; e < b.sent.size() && !charsetsDiffer() && tableUse(uses, i + 1) != TableUse.GIVEN; e++) {
+                            if (endsIncomplete(b.sent.get(e), charset())) {
+                                throw Failed.refused(incompleteCharf(i + 1, e + 1, b.sent.get(e)));
+                            }
+                        }
+                        if (size > DRIVER_ELEMENT && !rawRoute()) {
+                            throw Failed.refused(overDriverElement(i + 1, 1, size));
+                        }
+                        elementSizes[i] = Math.max(size, Math.min(b.declared, DRIVER_ELEMENT));
+                        types[i] = " CHAR(" + size + " BYTE)";
+                    } else if (kind.equals("PlainTable")) {
+                        types[i] = b.kind.equals("Number") ? " NUMBER" : " VARCHAR2(" + localElement(i) + " BYTE)";
+                    }
+                    if (!kind.equals("Kept")) {
+                        local.add(i + 1);
+                    }
+                    kinds.add(kind);
                 }
-                Wrapped w = wrapped(text, kinds, rawRoute(), this::textType, k -> longInBlock(binds.get(k - 1)), k -> tabled[k - 1]);
+                Wrapped w = wrapped(text, kinds, rawRoute(), k -> types[k - 1] != null ? types[k - 1] : textType(k), k -> longInBlock(binds.get(k - 1)), k -> tabled[k - 1],
+                        k -> types[k - 1], parameters::contains, uses);
                 sent = w.text();
                 plan = w.slots();
                 columns = w;
@@ -2340,13 +2685,15 @@ final class CobolDatabase {
                     }
                 }
             }
-            // The hexadecimal characters of the bytes of the elements of each host table of the kind "TextTable" or "RawTable" (`wrapped`).
+            // The hexadecimal characters of the bytes of the elements of each host table of the kind "TextTable", "CharTable" or "RawTable" (`wrapped`).
             // After the refusals of `wrapped` and of the RAW route, which come first as before; before anything runs.
-            List<String> charf = new ArrayList<>();
-            for (Bound b : binds) {
-                charf.add(b.is.equals("One") ? b.one.kind : b.is);
+            if (!isBlock(text)) {
+                List<String> charf = new ArrayList<>();
+                for (Bound b : binds) {
+                    charf.add(b.is.equals("One") ? b.one.kind : b.is);
+                }
+                refuseCharfGiven(text, charf);
             }
-            refuseCharfGiven(text, charf);
             Map<Integer, String[][]> hexIn = new java.util.HashMap<>();
             for (Slot slot : plan) {
                 if (slot.how().equals("TableIn")) {
@@ -2378,14 +2725,18 @@ final class CobolDatabase {
                     Bound b = binds.get(slot.k() - 1);
                     switch (slot.how()) {
                         case "In", "Direct" -> bind(statement, at, b.one, heldLobs, true);
+                        case "InBytes" -> statement.setBytes(at, b.one.sent);
                         // The empty text of a bind of more than 4000 bytes in a statement of SQL of the block (`widened`).
                         case "Empty" -> bind(statement, at, new Bind(null, b.one.kind.equals("National") ? "National" : "Text"), heldLobs, true);
                         // A text as the RAW of `wrapped` at a connection of RAW_ROUTE.
                         case "Out" -> statement.registerOutParameter(at, raw && isText(b.one.kind) ? Types.VARBINARY : sqlType(b.one.kind));
-                        case "CursorNumber" -> statement.registerOutParameter(at, Types.NUMERIC);
+                        case "CursorNumber", "NullGiven" -> statement.registerOutParameter(at, Types.NUMERIC);
                         case "CursorTypes" -> statement.registerOutParameter(at, Types.VARCHAR);
                         case "CursorRows" -> statement.registerOutParameter(at, Types.REF_CURSOR);
-                        // A host table of "TextTable" or "RawTable": the hexadecimal characters of the bytes of its elements, in and out (`wrapped`).
+                        // A host table which the block has as a local table, as the driver binds it.
+                        case "PlainIn" -> tableIn(statement, at, b, elementSizes[slot.k() - 1]);
+                        case "PlainOut" -> tableOut(statement, at, b, elementSizes[slot.k() - 1]);
+                        // A host table of "TextTable", "CharTable" or "RawTable": the hexadecimal characters of the bytes of its elements, in and out (`wrapped`).
                         case "TableIn", "TableInRest", "TableInLast" -> {
                             String[] hex = hexIn.get(slot.k())[slot.how().equals("TableIn") ? 0 : slot.how().equals("TableInRest") ? 1 : 2];
                             oracle(statement, "setPlsqlIndexTable", new Class<?>[] {int.class, Object.class, int.class, int.class, int.class, int.class},
@@ -2408,28 +2759,21 @@ final class CobolDatabase {
                                 continue;
                             }
                             if (b.kind.equals("Char")) {
-                                throw Failed.refused("not supported in Java: a host table of CHARF, which Oracle maps only to a PL/SQL"
-                                        + " table of CHAR (Pro*COBOL Programmer's Guide 10.2, 6-11, Table 6-1), but which the JDBC driver"
-                                        + " binds so that Oracle takes it for a table of VARCHAR2 too");
+                                throw Failed.refused(b.charf
+                                        ? "not supported in Java: a host table of CHARF as a whole, as an argument of a routine, which Oracle maps only to a PL/SQL"
+                                                + " table of CHAR (Pro*COBOL Programmer's Guide 10.2, 6-11, Table 6-1), but which the JDBC driver"
+                                                + " binds so that Oracle takes it for a table of VARCHAR2 too"
+                                        : "not supported in Java: a host table of EXEC SQL VAR STRING or CHARZ in a block of PL/SQL, which run binds as a PL/SQL"
+                                                + " table of CHAR, but which the JDBC driver binds so that Oracle takes it for a table of VARCHAR2");
                             }
-                            // A text as `driverElement` has it (T0569); 22 bytes for a NUMBER, as in OCI.
-                            int type = b.kind.equals("Number") ? Types.NUMERIC : Types.VARCHAR;
-                            int size = b.kind.equals("Number") ? 22 : driverElement(slot.k() - 1);
-                            Object values;
-                            if (b.kind.equals("Number")) {
-                                BigDecimal[] numbers = new BigDecimal[b.elements.size()];
-                                for (int k = 0; k < numbers.length; k++) {
-                                    numbers[k] = b.elements.get(k) == null ? null : number(b.elements.get(k));
-                                }
-                                values = numbers;
-                            } else {
-                                values = b.elements.toArray(new String[0]);
+                            if (gives[slot.k() - 1] == Gives.PERHAPS && !Boolean.FALSE.equals(in[slot.k() - 1])) {
+                                throw Failed.refused(unknownMode(text, slot.k()));
                             }
-                            int n = b.elements.size();
-                            oracle(statement, "setPlsqlIndexTable", new Class<?>[] {int.class, Object.class, int.class, int.class, int.class, int.class},
-                                    at, values, n, n, type, size);
-                            oracle(statement, "registerIndexTableOutParameter", new Class<?>[] {int.class, int.class, int.class, int.class},
-                                    at, n, type, size);
+                            tableIn(statement, at, b, elementSizes[slot.k() - 1]);
+                            // One which the block only reads is IN: the driver does not give it back.
+                            if (gives[slot.k() - 1] != Gives.NOT) {
+                                tableOut(statement, at, b, elementSizes[slot.k() - 1]);
+                            }
                         }
                     }
                 }
@@ -2442,8 +2786,14 @@ final class CobolDatabase {
                     Slot slot = plan.get(p);
                     Bound b = binds.get(slot.k() - 1);
                     switch (slot.how()) {
-                        case "In", "TableIn", "TableInRest", "TableInLast", "Empty", "Direct" -> {
+                        case "In", "InBytes", "TableIn", "TableInRest", "TableInLast", "PlainIn", "Empty", "Direct" -> {
                         }
+                        case "NullGiven" -> {
+                            if (statement.getInt(at) > 0) {
+                                throw Failed.refused(nullGiven(slot.k(), statement.getInt(at)));
+                            }
+                        }
+                        case "PlainOut" -> b.elements = tableBack(statement, at);
                         case "TableOut" -> {
                             // The bytes which PL/SQL has (`wrapped`); a text only tells NULL from a value (`Bound.got`).
                             List<String> elements = new ArrayList<>();
@@ -2511,27 +2861,10 @@ final class CobolDatabase {
                                 }
                                 continue;
                             }
-                            Object got;
-                            try {
-                                got = oracle(statement, "getPlsqlIndexTable", new Class<?>[] {int.class}, at);
-                            } catch (Failed f) {
-                                // Measured with ojdbc11 23.26.4.0.0: for a table which the block only reads, an IN parameter, whose
-                                // elements stay as they are through OCI.
-                                if (f.code == null && f.getMessage().contains("NegativeArraySizeException")) {
-                                    throw Failed.refused(onlyReadTable(slot.k(), f.getMessage()));
-                                }
-                                throw f;
+                            if (gives[slot.k() - 1] == Gives.NOT) {
+                                continue;
                             }
-                            List<String> elements = new ArrayList<>();
-                            for (Object e : (Object[]) got) {
-                                elements.add(e == null ? null : e instanceof BigDecimal d ? numberText(d) : e.toString());
-                            }
-                            // Measured with the same driver for LIMIT TO_NUMBER(:k(1)): no exception, but other characters than the table has.
-                            Gives[] given = isBlock(text) ? gives(text) : new Gives[0];
-                            if (slot.k() <= given.length && given[slot.k() - 1] == Gives.NOT && !sameElements(before.get(slot.k() - 1).second, elements, b.kind.equals("Number"))) {
-                                throw Failed.refused(onlyReadTable(slot.k(), "it gives back other values than the table has"));
-                            }
-                            b.elements = elements;
+                            b.elements = tableBack(statement, at);
                         }
                     }
                 }
@@ -2539,8 +2872,14 @@ final class CobolDatabase {
                 for (Bound b : binds) {
                     ones.add(b.is.equals("One") ? b.one : null);
                 }
-                keepEmpty(text, binds, before);
-                refuseTableArguments(text, binds, hexIn, before);
+                for (int i = 0; i < gives.length; i++) {
+                    // The bytes of the host variables which stay as they are, where the connection has bytes (`Bound.got`).
+                    if (gives[i] == Gives.NOT && binds.get(i).is.equals("Table") && binds.get(i).got == null && carriesBytes()) {
+                        asSent(binds.get(i));
+                    }
+                }
+                keepEmpty(text, binds, before, uses, gives, in, local);
+                refuseTableArguments(text, binds, local, hexIn, before, uses, gives);
                 cutGiven(text, ones);
                 cutGivenElements(text, binds);
                 nationalGiven(text, ones);
@@ -3447,7 +3786,9 @@ final class CobolDatabase {
     /**
      * A bind variable of a wrapped block, in the order of the text: of the name `k` (from 1), In, Out, Kept, Empty (`widened`) or Direct (`direct`), or of a
      * host table of the kind "TextTable" TableIn and TableOut, and TableInRest and TableOutRest for one of long elements (T0569) and for each
-     * of the kind "RawTable", with TableInLast and TableOutLast (T0656); one whose elements the block only gives values has none of those which go in.
+     * of the kinds "RawTable" and "CharTable", with TableInLast and TableOutLast for a byte 32767 (T0656); of the kind "PlainTable" or "CharPlain"
+     * PlainIn and PlainOut. One whose elements the block only gives values has none of those which go in, and a plain one which it only
+     * reads none which comes back.
      */
     record Slot(int k, String how) {
     }
@@ -3455,9 +3796,10 @@ final class CobolDatabase {
     /**
      * A block as JDBC gets it: its text, its bind variables in order, the length of the declarations which go before it on its first line,
      * and each place where a mark of a bind variable became a longer text (`widened`): its line and column (from 1) in the text of the
-     * block, the length of the mark, that of what is there and of the mark in it, and the text of the block.
+     * block, the length of the mark, that of what is there and of the mark in it, and the text of the block; `called`: whether the block is
+     * the body of a local procedure (`returnsItself`, `isParameter`).
      */
-    record Wrapped(String text, List<Slot> slots, int prefix, List<int[]> inserted, String block) {
+    record Wrapped(String text, List<Slot> slots, int prefix, List<int[]> inserted, String block, boolean called) {
         /**
          * The column which run gives for an error in a statement of SQL of the block, that of Oracle for the text which was sent being `column`.
          * PL/SQL has each bind variable of such a statement as `:B1 `, numbered in the statement, and counts the column in that text (measured on
@@ -4064,6 +4406,38 @@ final class CobolDatabase {
     /** `wrapped`, with `tableChars(k)` characters for an element of the host table of the bind variable k of the kind "TextTable" (T0569). */
     static Wrapped wrapped(String text, List<String> kinds, boolean raw, java.util.function.IntFunction<String> textType,
             java.util.function.IntPredicate isLong, java.util.function.IntUnaryOperator tableChars) throws Failed {
+        java.util.Map<String, List<Use>> uses = new java.util.HashMap<>();
+        gives(text, uses);
+        return wrapped(text, kinds, raw, textType, isLong, tableChars, k -> null, k -> false, uses);
+    }
+
+    /** `wrapped` with the elements of the local tables of the types `elementType(k)`, such as " CHAR(4 BYTE)", for a test. */
+    static Wrapped wrappedTables(String text, List<String> kinds, boolean raw, java.util.function.IntUnaryOperator tableChars,
+            java.util.function.IntFunction<String> elementType) throws Failed {
+        java.util.Map<String, List<Use>> uses = new java.util.HashMap<>();
+        gives(text, uses);
+        return wrapped(text, kinds, raw, k -> null, k -> false, tableChars, elementType, k -> false, uses);
+    }
+
+    /** `wrapped` with the text bind variables of `isParameter` as parameters IN CHAR, for a test. */
+    static Wrapped wrappedParameters(String text, List<String> kinds, boolean raw, java.util.function.IntFunction<String> textType,
+            java.util.function.IntPredicate isParameter) throws Failed {
+        java.util.Map<String, List<Use>> uses = new java.util.HashMap<>();
+        gives(text, uses);
+        return wrapped(text, kinds, raw, textType, k -> false, k -> TEXT_TABLE, k -> null, isParameter, uses);
+    }
+
+    /**
+     * `wrapped`, with host tables which are local tables of elements of the type `elementType(k)`: of the kind "PlainTable" (texts and numbers),
+     * whose elements the driver gives and gets as they are, "CharPlain" (CHARF) through a table of VARCHAR2, as the driver binds no table of
+     * CHAR, and "CharTable" (CHARF at a connection of `RAW_ROUTE`, of `tableChars(k)` bytes) as hexadecimal characters. A text bind variable of
+     * `isParameter`, which the block only reads, is for the block a parameter IN CHAR of the local procedure which it becomes then: a CHAR which
+     * keeps an incomplete character at the end of its value (`endsIncomplete`), as no CHAR variable does. `uses`: the places of the bind
+     * variables, with what is known of the parameters of calls (`Jdbc.directions`).
+     */
+    private static Wrapped wrapped(String text, List<String> kinds, boolean raw, java.util.function.IntFunction<String> textType,
+            java.util.function.IntPredicate isLong, java.util.function.IntUnaryOperator tableChars, java.util.function.IntFunction<String> elementType,
+            java.util.function.IntPredicate isParameter, java.util.Map<String, List<Use>> uses) throws Failed {
         java.util.Set<Integer> wide = widened(text, isLong);
         java.util.Set<Integer> direct = direct(text, isLong);
         List<int[]> inserted = new ArrayList<>();
@@ -4098,7 +4472,7 @@ final class CobolDatabase {
                     j += 1;
                 }
                 int k = Integer.parseInt(text.substring(i + 1, j));
-                if (kinds.get(k - 1).equals("TextTable") || kinds.get(k - 1).equals("RawTable")) {
+                if (HEX_TABLES.contains(kinds.get(k - 1))) {
                     int next = j;
                     while (next < text.length() && Character.isWhitespace(text.charAt(next))) {
                         next += 1;
@@ -4155,19 +4529,35 @@ final class CobolDatabase {
         }
         // A table whose elements the block only gives values is OUT for Oracle (`TableUse`): none go in, and those before the last which it gives
         // one come back NULL, those after it not at all (T0656).
-        java.util.Map<String, List<Use>> uses = new java.util.HashMap<>();
-        gives(text, uses);
-        if (kinds.contains("TextTable") || kinds.contains("RawTable")) {
+        if (kinds.stream().anyMatch(HEX_TABLES::contains)) {
             // A hexadecimal text of the most bytes of a VARCHAR2 of PL/SQL.
-            out.append("TYPE COBALTITE_HT IS TABLE OF VARCHAR2(").append(TABLE_HEX_MOST).append(") INDEX BY BINARY_INTEGER; COBALTITE_HI PLS_INTEGER; ");
+            out.append("TYPE COBALTITE_HT IS TABLE OF VARCHAR2(").append(TABLE_HEX_MOST).append(") INDEX BY BINARY_INTEGER; ");
         }
+        if (kinds.contains("CharPlain") || kinds.stream().anyMatch(HEX_TABLES::contains)) {
+            out.append("COBALTITE_HI PLS_INTEGER; ");
+        }
+        boolean handled = pieces(text).stream().anyMatch(p -> p.is.equals("EXCEPTION"));
+        java.util.Map<Integer, Slot> firstOut = new java.util.HashMap<>();
         for (int k = 1; k <= kinds.size(); k++) {
             String kind = kinds.get(k - 1);
             boolean in = tableUse(uses, k) != TableUse.GIVEN;
-            if (!in && (kind.equals("TextTable") || kind.equals("RawTable"))) {
+            if (!in && (HEX_TABLES.contains(kind) || PLAIN_TABLES.contains(kind))) {
                 String local = letter + "" + k;
+                // A value which is too long for an element leaves a new element NULL, where a handler goes on; an element of NUMBER is not made then.
+                boolean doubtful = handled && !" NUMBER".equals(elementType.apply(k));
+                if (doubtful) {
+                    out.append("COBALTITE_N").append(k).append(" PLS_INTEGER := 0; ");
+                    firstOut.put(k, new Slot(k, "NullGiven"));
+                }
                 back.append(" IF ").append(local).append(".COUNT > 0 THEN FOR COBALTITE_HJ IN 1 .. ").append(local).append(".LAST LOOP IF NOT ").append(local)
-                        .append(".EXISTS(COBALTITE_HJ) THEN ").append(local).append("(COBALTITE_HJ) := NULL; END IF; END LOOP; END IF;");
+                        .append(".EXISTS(COBALTITE_HJ) THEN ").append(local).append("(COBALTITE_HJ) := NULL; ");
+                if (doubtful) {
+                    back.append("ELSIF ").append(local).append("(COBALTITE_HJ) IS NULL THEN COBALTITE_N").append(k).append(" := COBALTITE_HJ; ");
+                }
+                back.append("END IF; END LOOP; END IF;");
+                if (doubtful) {
+                    back.append(" :n").append(k).append(" := COBALTITE_N").append(k).append(';');
+                }
             }
             if (kind.equals("RawTable")) {
                 // A host table of RAW, which the driver binds no PL/SQL table for: "the values can be only numeric or string" (JDBC Java API
@@ -4175,6 +4565,32 @@ final class CobolDatabase {
                 // of more than 16383 bytes do, as an element which the block gives may have 32767, one byte more than two of these tables take (T0656).
                 out.append(letter).append(k).append(" COBALTITE_RT; ");
                 hexTable(out, first, firstSlots, back, k, letter + "" + k, "", "", "UTL_RAW.LENGTH(", true, in);
+                continue;
+            }
+            if (PLAIN_TABLES.contains(kind) || kind.equals("CharTable")) {
+                String local = letter + "" + k;
+                String type = elementType.apply(k);
+                out.append("TYPE COBALTITE_T").append(k).append(" IS TABLE OF").append(type).append(" INDEX BY BINARY_INTEGER; ")
+                        .append(local).append(" COBALTITE_T").append(k).append("; ");
+                if (kind.equals("CharTable")) {
+                    hexTable(out, first, firstSlots, back, k, local, "UTL_RAW.CAST_TO_VARCHAR2(", "UTL_RAW.CAST_TO_RAW(", "LENGTHB(",
+                            tableChars.applyAsInt(k) > TABLE_HEX_MOST, in);
+                    continue;
+                }
+                // What the driver binds: the table itself, or for CHARF one of VARCHAR2 of the same bytes, copied element by element.
+                String bound = local;
+                if (kind.equals("CharPlain")) {
+                    bound = "COBALTITE_H" + k;
+                    out.append("TYPE COBALTITE_V").append(k).append(" IS TABLE OF").append(type.replace(" CHAR(", " VARCHAR2(")).append(" INDEX BY BINARY_INTEGER; ")
+                            .append(bound).append(" COBALTITE_V").append(k).append("; ");
+                }
+                if (in) {
+                    first.append(bound).append(" := :h").append(k).append("; ").append(bound.equals(local) ? "" : copied(bound, local));
+                    firstSlots.add(new Slot(k, "PlainIn"));
+                }
+                if (givesOf(uses, k) != Gives.NOT) {
+                    back.append(bound.equals(local) ? "" : " " + bound + ".DELETE; " + copied(local, bound).stripTrailing()).append(" :g").append(k).append(" := ").append(bound).append(';');
+                }
                 continue;
             }
             if (kind.equals("TextTable")) {
@@ -4223,27 +4639,53 @@ final class CobolDatabase {
                 case "Raw" -> " RAW(" + DPI_MAX_BASIC_BUFFER_SIZE + ")";
                 default -> textType.apply(k) != null ? textType.apply(k) : " VARCHAR2(" + TEXT_BIND + " CHAR)";
             };
-            out.append(letter).append(k).append(type).append(" := :i").append(k).append("; ");
-            slots.add(new Slot(k, "In"));
+            // At a connection of RAW_ROUTE the driver would lose an incomplete character of a text, so the parameter gets its bytes.
+            boolean bytes = raw && isParameter.test(k);
+            out.append(letter).append(k).append(type).append(bytes ? " := UTL_RAW.CAST_TO_VARCHAR2(:i" : " := :i").append(k).append(bytes ? "); " : "; ");
+            slots.add(new Slot(k, bytes ? "InBytes" : "In"));
             if (!isLocator(kind)) {
                 // A locator of a LOB stays what it was, as `oracle::given_back` has it: no value comes back for it.
                 back.append(" :o").append(k).append(" := ").append(raw && isText(kind) ? "UTL_RAW.CAST_TO_RAW(" + letter + k + ")" : letter + "" + k).append(';');
             }
         }
-        out.append("BEGIN ").append(first);
+        // "In an anonymous block, the RETURN statement exits its own block and all enclosing blocks" (PL/SQL Language Reference 19, "RETURN
+        // Statement in Anonymous Block"), so that nothing would come back after it: a block which has one is the body of a procedure,
+        // which it leaves. So is one with a parameter of `isParameter`, which has the name of the local variable whose value it gets and hides it.
+        // Not each block, as FORMAT_CALL_STACK tells the call.
+        StringBuilder formal = new StringBuilder();
+        StringBuilder actual = new StringBuilder();
+        for (int k = 1; k <= kinds.size(); k++) {
+            if (isParameter.test(k)) {
+                formal.append(formal.isEmpty() ? "(" : ", ").append(letter).append(k).append(" IN CHAR");
+                actual.append(actual.isEmpty() ? "(" : ", ").append(letter).append(k);
+            }
+        }
+        if (!formal.isEmpty()) {
+            formal.append(')');
+            actual.append(')');
+        }
+        boolean called = !formal.isEmpty() || returnsItself(pieces(text));
+        out.append(called ? "PROCEDURE COBALTITE_RB" + formal + " IS BEGIN " : "BEGIN ").append(first);
         int prefix = out.length();
         out.append(body);
         slots.addAll(firstSlots);
         slots.addAll(kept);
         for (int k = 1; k <= kinds.size(); k++) {
             String kind = kinds.get(k - 1);
-            if (kind.equals("TextTable") || kind.equals("RawTable")) {
+            if (firstOut.containsKey(k)) {
+                slots.add(firstOut.get(k));
+            }
+            if (HEX_TABLES.contains(kind)) {
                 slots.add(new Slot(k, "TableOut"));
-                if (kind.equals("RawTable") || tableChars.applyAsInt(k) > TEXT_TABLE) {
+                if (!kind.equals("TextTable") || tableChars.applyAsInt(k) > TEXT_TABLE) {
                     slots.add(new Slot(k, "TableOutRest"));
                 }
-                if (kind.equals("RawTable")) {
+                if (kind.equals("RawTable") || kind.equals("CharTable") && tableChars.applyAsInt(k) > TABLE_HEX_MOST) {
                     slots.add(new Slot(k, "TableOutLast"));
+                }
+            } else if (PLAIN_TABLES.contains(kind)) {
+                if (givesOf(uses, k) != Gives.NOT) {
+                    slots.add(new Slot(k, "PlainOut"));
                 }
             } else if (kind.equals("Cursor")) {
                 slots.add(new Slot(k, "CursorNumber"));
@@ -4253,8 +4695,90 @@ final class CobolDatabase {
                 slots.add(new Slot(k, "Out"));
             }
         }
-        out.append(back).append(" END;");
-        return new Wrapped(out.toString(), slots, prefix, inserted, text);
+        out.append(called ? " END; BEGIN COBALTITE_RB" + actual + ";" : "").append(back).append(" END;");
+        return new Wrapped(out.toString(), slots, prefix, inserted, text, called);
+    }
+
+    /** Whether the block of `pieces` has a RETURN statement of its own, not one of a subprogram which it declares. */
+    static boolean returnsItself(List<Piece> pieces) {
+        for (int p = 0; p + 1 < pieces.size();) {
+            if (isSubprogram(pieces, p)) {
+                p = afterSubprogram(pieces, p);
+            } else if (pieces.get(p).is.equals("RETURN") && pieces.get(p + 1).is.equals(";")) {
+                return true;
+            } else {
+                p += 1;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isSubprogram(List<Piece> pieces, int p) {
+        return pieces.get(p).is.equals("PROCEDURE") || pieces.get(p).is.equals("FUNCTION");
+    }
+
+    /** The piece after the declaration or definition of the subprogram at the piece `p` (PL/SQL Language Reference 19, 14, "Function Declaration and Definition"). */
+    private static int afterSubprogram(List<Piece> pieces, int p) {
+        int depth = 0;
+        for (; p < pieces.size(); p++) {
+            String is = pieces.get(p).is;
+            if (depth == 0 && (is.equals(";") || is.equals("IS") || is.equals("AS"))) {
+                break;
+            }
+            depth += is.equals("(") ? 1 : is.equals(")") ? -1 : 0;
+        }
+        if (p >= pieces.size() || pieces.get(p).is.equals(";")) {
+            return p + 1;
+        }
+        p += 1;
+        while (p < pieces.size() && !pieces.get(p).is.equals("BEGIN")) {
+            p = isSubprogram(pieces, p) ? afterSubprogram(pieces, p) : p + 1;
+        }
+        // Each END ends a block, an IF, a LOOP or a CASE.
+        for (; p < pieces.size(); p++) {
+            String is = pieces.get(p).is;
+            if (is.equals("END")) {
+                depth -= 1;
+                if (depth == 0) {
+                    break;
+                }
+            } else if ((is.equals("BEGIN") || is.equals("IF") || is.equals("LOOP") || is.equals("CASE")) && !pieces.get(p - 1).is.equals("END")) {
+                depth += 1;
+            }
+        }
+        while (p < pieces.size() && !pieces.get(p).is.equals(";")) {
+            p += 1;
+        }
+        return p + 1;
+    }
+
+    /** Whether the block of `pieces` declares a subprogram `name` in its first declarative part, so that all of the block is in its scope. */
+    static boolean declaresForAll(String text, List<Piece> pieces, String name) {
+        if (pieces.isEmpty() || !pieces.get(0).is.equals("DECLARE")) {
+            return false;
+        }
+        for (int p = 1; p + 1 < pieces.size() && !pieces.get(p).is.equals("BEGIN");) {
+            if (!isSubprogram(pieces, p)) {
+                p += 1;
+            } else if (name.equals(nameOf(text, pieces.get(p + 1)))) {
+                return true;
+            } else {
+                p = afterSubprogram(pieces, p);
+            }
+        }
+        return false;
+    }
+
+    /** The kinds of `wrapped` of host tables whose elements go in and come back as hexadecimal characters. */
+    private static final java.util.Set<String> HEX_TABLES = java.util.Set.of("TextTable", "CharTable", "RawTable");
+
+    /** Those of host tables which are local tables whose elements go in and come back as the driver binds them. */
+    private static final java.util.Set<String> PLAIN_TABLES = java.util.Set.of("PlainTable", "CharPlain");
+
+    /** For `wrapped`: each element of the table `from` into `to`, at the same place. */
+    private static String copied(String from, String to) {
+        return "COBALTITE_HI := " + from + ".FIRST; WHILE COBALTITE_HI IS NOT NULL LOOP " + to + "(COBALTITE_HI) := " + from + "(COBALTITE_HI); COBALTITE_HI := "
+                + from + ".NEXT(COBALTITE_HI); END LOOP; ";
     }
 
     /**
@@ -4533,14 +5057,15 @@ final class CobolDatabase {
      * Refuses a CHARF host variable ("Char") of the block or CALL `text` to which it may give a value (`givenValues`). `run` binds it
      * as a CHAR of its bytes, as Pro*COBOL does (Pro*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3, 6.6 GUID-F737A34F; T0387),
      * which pads a shorter value to them and makes a longer one the point USQ051; the JDBC driver has no CHAR bind of a size in bytes,
-     * so Java would give back another value (tests/oracle-sjis `block-4182`). Not yet; before anything is executed.
+     * so Java would give back another value. A block has it in a variable of its own, a CHAR of these bytes (`wrapped`), CALL binds it as it
+     * is. Not yet; before anything is executed.
      */
     static void refuseCharfGiven(String text, List<String> kinds) throws Failed {
         boolean[] given = givenValues(text);
         for (int i = 0; i < kinds.size(); i++) {
             if (kinds.get(i).equals("Char") && (i >= given.length || given[i])) {
-                throw Failed.refused("not supported in Java yet: the CHARF host variable of the bind variable " + (i + 1) + ", to which the"
-                        + " block of PL/SQL or CALL may give a value, which Pro*COBOL binds as a CHAR of its bytes (Pro*COBOL Programmer's Guide 19c,"
+                throw Failed.refused("not supported in Java yet: the CHARF host variable of the bind variable " + (i + 1) + ", to which"
+                        + " CALL may give a value, which Pro*COBOL binds as a CHAR of its bytes (Pro*COBOL Programmer's Guide 19c,"
                         + " 4.1.2.2 GUID-C6E97CC3), as run does (T0387), but for which the JDBC driver has no CHAR bind of a size in bytes");
             }
         }
@@ -4672,6 +5197,210 @@ final class CobolDatabase {
                 + " EXCEPTION WHEN OTHERS THEN DBMS_SQL.CLOSE_CURSOR(C); RAISE; END;";
     }
 
+    /** An argument of a call: the pieces of the name of the routine, as the data dictionary has them, and its position from 1 or, by named notation, its name. */
+    record Argument(List<String> routine, int position, String name) {
+    }
+
+    /**
+     * The block of `Jdbc.storedModes` for `n` arguments, each with four bind variables: the mode, the name of the routine, the position and the name of
+     * the parameter. ALL_ARGUMENTS is asked by the names, as its OBJECT_ID is not the object number of NAME_RESOLVE for a public synonym of
+     * SYS such as DBMS_OUTPUT (Oracle Database Free 23.26.4).
+     */
+    static String storedModesBlock(int n) {
+        StringBuilder out = new StringBuilder("DECLARE FUNCTION M(N VARCHAR2, Q NUMBER, A VARCHAR2) RETURN VARCHAR2 IS S VARCHAR2(128); P VARCHAR2(128); R VARCHAR2(128);"
+                + " L VARCHAR2(128); T NUMBER; O NUMBER; V VARCHAR2(9);"
+                + " BEGIN DBMS_UTILITY.NAME_RESOLVE(N, 1, S, P, R, L, T, O); IF L IS NULL AND T IN (7, 8, 9) THEN"
+                + " SELECT CASE WHEN COUNT(DISTINCT IN_OUT) = 1 THEN MIN(IN_OUT) END INTO V FROM ALL_ARGUMENTS"
+                + " WHERE OWNER = S AND OBJECT_NAME = R AND (PACKAGE_NAME = P OR PACKAGE_NAME IS NULL AND P IS NULL)"
+                + " AND DATA_LEVEL = 0 AND (POSITION = Q OR ARGUMENT_NAME = A); END IF; RETURN V;"
+                // ORA-06564 and others: there is no such object, or not for this user.
+                + " EXCEPTION WHEN OTHERS THEN RETURN NULL; END; BEGIN");
+        for (int i = 0; i < n; i++) {
+            out.append(" :").append(4 * i + 1).append(" := M(:").append(4 * i + 2).append(", :").append(4 * i + 3).append(", :").append(4 * i + 4).append(");");
+        }
+        return out.append(" END;").toString();
+    }
+
+    /** Whether the piece `p` is a place of the bind variable `k` (from 1) as `gives` counts them: not that of a method, `:k.COUNT`. */
+    private static boolean isPlace(List<Piece> pieces, int p, int k) {
+        return pieces.get(p).is.equals(":" + k) && !(p + 1 < pieces.size() && pieces.get(p + 1).is.equals("."));
+    }
+
+    /** Whether a block of `pieces` has the host table of the bind variable `k` (from 1) somewhere as a whole, not by an element or a method. */
+    private static boolean asWhole(List<Piece> pieces, int k) {
+        for (int p = 0; p < pieces.size(); p++) {
+            if (isPlace(pieces, p, k) && !(p + 1 < pieces.size() && pieces.get(p + 1).is.equals("("))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** `asWhole`, at a place other than as a target of INTO, such as FETCH ... BULK COLLECT INTO, which takes a table of any type. */
+    private static boolean passedWhole(List<Piece> pieces, int k) {
+        for (int p = 0; p < pieces.size(); p++) {
+            if (isPlace(pieces, p, k) && !(p + 1 < pieces.size() && pieces.get(p + 1).is.equals("(")) && !isInto(pieces, p)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether the piece `p` is one of the targets after INTO, not in parentheses, as an argument is. */
+    private static boolean isInto(List<Piece> pieces, int p) {
+        int depth = 0;
+        for (int q = p - 1; q >= 0; q--) {
+            String is = pieces.get(q).is;
+            depth += is.equals(")") ? 1 : is.equals("(") ? -1 : 0;
+            if (depth < 0 || is.equals(";") || depth == 0 && is.equals("LIMIT")) {
+                return false;
+            }
+            if (depth == 0 && is.equals("INTO")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The most which the places `uses` of the bind variable `k` (from 1) give it; a method of a host table which changes it, `:k.DELETE`, gives it too. */
+    private static Gives givesOf(java.util.Map<String, List<Use>> uses, int k) {
+        for (String name : uses.keySet()) {
+            String method = name.startsWith(k + ".") ? name.substring(name.indexOf('.') + 1) : "";
+            if (!method.isEmpty() && !java.util.Set.of("COUNT", "EXISTS", "FIRST", "LAST", "NEXT", "PRIOR").contains(method)) {
+                return Gives.SURELY;
+            }
+        }
+        Gives most = Gives.NOT;
+        for (Use u : uses.getOrDefault(String.valueOf(k), List.of())) {
+            most = most.compareTo(u.gives) >= 0 ? most : u.gives;
+        }
+        return most;
+    }
+
+    /** The name which a piece is, as the data dictionary has it: a word in upper case, a quoted identifier as it is; null for another piece. */
+    private static String nameOf(String text, Piece p) {
+        if (p.is.equals("\"")) {
+            return text.substring(p.from + 1, p.to - 1);
+        }
+        return Character.isLetter(p.is.charAt(0)) ? p.is : null;
+    }
+
+    /**
+     * The argument which the bind variable at the piece `p`, or its element, is as a whole, of the innermost call around it, by positional or
+     * named notation (PL/SQL Language Reference 19, 8.7.5); null where it is only a part of an expression, and for a routine of a database
+     * link or of a name of more than three pieces.
+     */
+    static Argument argument(String text, List<Piece> pieces, int p) {
+        int after = p + 1;
+        if (after < pieces.size() && pieces.get(after).is.equals("(")) {
+            int depth = 0;
+            do {
+                depth += pieces.get(after).is.equals("(") ? 1 : pieces.get(after).is.equals(")") ? -1 : 0;
+                after += 1;
+            } while (depth > 0 && after < pieces.size());
+        }
+        if (after >= pieces.size() || !pieces.get(after).is.equals(",") && !pieces.get(after).is.equals(")")) {
+            return null;
+        }
+        String name = null;
+        int before = p - 1;
+        if (before >= 2 && pieces.get(before).is.equals(">") && pieces.get(before - 1).is.equals("=")) {
+            name = nameOf(text, pieces.get(before - 2));
+            before -= 3;
+            if (name == null) {
+                return null;
+            }
+        }
+        if (before < 0 || !pieces.get(before).is.equals("(") && !pieces.get(before).is.equals(",")) {
+            return null;
+        }
+        int position = 1;
+        int depth = 0;
+        int open = before;
+        for (; open >= 0 && !(depth == 0 && pieces.get(open).is.equals("(")); open--) {
+            String is = pieces.get(open).is;
+            depth += is.equals(")") ? 1 : is.equals("(") ? -1 : 0;
+            position += depth == 0 && is.equals(",") ? 1 : 0;
+        }
+        List<String> routine = new ArrayList<>();
+        for (int q = open - 1; q >= 0; q -= 2) {
+            String part = nameOf(text, pieces.get(q));
+            if (part == null) {
+                return null;
+            }
+            routine.add(0, part);
+            String joint = q > 0 ? pieces.get(q - 1).is : "";
+            if (joint.equals("@") || joint.equals(":")) {
+                return null;
+            }
+            if (!joint.equals(".")) {
+                return routine.size() > 3 ? null : new Argument(routine, name == null ? position : 0, name);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The mode, IN, OUT or IN/OUT, of the parameter of the argument `a` by the declarations of subprograms of its name in the block of `pieces`
+     * (PL/SQL Language Reference 19, "Formal Parameter Declaration": IN without a mode); null where there is none, and an empty text where they
+     * do not have the parameter or do not agree.
+     */
+    static String declaredMode(String text, List<Piece> pieces, Argument a) {
+        boolean found = false;
+        String mode = null;
+        for (int p = 0; p + 1 < pieces.size(); p++) {
+            if (!pieces.get(p).is.equals("PROCEDURE") && !pieces.get(p).is.equals("FUNCTION") || !a.routine().get(0).equals(nameOf(text, pieces.get(p + 1)))) {
+                continue;
+            }
+            found = true;
+            if (p + 2 >= pieces.size() || !pieces.get(p + 2).is.equals("(")) {
+                continue;
+            }
+            int position = 1;
+            int depth = 0;
+            for (int q = p + 2; q + 3 < pieces.size(); q++) {
+                String is = pieces.get(q).is;
+                boolean begins = depth == 0 || depth == 1 && is.equals(",");
+                depth += is.equals("(") ? 1 : is.equals(")") ? -1 : 0;
+                if (depth == 0) {
+                    break;
+                }
+                if (!begins) {
+                    continue;
+                }
+                if (a.name() == null ? position == a.position() : a.name().equals(nameOf(text, pieces.get(q + 1)))) {
+                    String first = pieces.get(q + 2).is;
+                    String its = first.equals("OUT") ? "OUT" : first.equals("IN") && pieces.get(q + 3).is.equals("OUT") ? "IN/OUT" : "IN";
+                    if (mode != null && !mode.equals(its)) {
+                        return "";
+                    }
+                    mode = its;
+                }
+                position += 1;
+            }
+        }
+        return found ? mode == null ? "" : mode : null;
+    }
+
+    /**
+     * Whether the block of `pieces` may have `name`, the first piece of the name of a routine, as the name of something of its own, such as a
+     * record or a cursor: it has it somewhere other than before a parenthesis, a dot or an arrow of named notation, or after CURSOR.
+     */
+    static boolean namesOther(String text, List<Piece> pieces, String name) {
+        for (int p = 0; p < pieces.size(); p++) {
+            String before = p == 0 ? "" : pieces.get(p - 1).is;
+            if (!name.equals(nameOf(text, pieces.get(p))) || before.equals(".") || before.equals("@")) {
+                continue;
+            }
+            String after = p + 1 < pieces.size() ? pieces.get(p + 1).is : "";
+            boolean arrow = after.equals("=") && p + 2 < pieces.size() && pieces.get(p + 2).is.equals(">");
+            if (before.equals("CURSOR") || !after.equals("(") && !after.equals(".") && !after.equals("@") && !arrow) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** The block `text` with `expression` for each element, `:k(i)`, which is an argument of a call by `uses`, its places. */
     private static String withElements(String text, int k, List<Use> uses, String expression) {
         StringBuilder out = new StringBuilder();
@@ -4679,7 +5408,7 @@ final class CobolDatabase {
         int from = 0;
         int place = 0;
         for (int p = 0; p < pieces.size(); p++) {
-            if (!pieces.get(p).is.equals(":" + k) || uses.get(place++).gives != Gives.PERHAPS || pieces.get(p).from < from) {
+            if (!isPlace(pieces, p, k) || uses.get(place++).gives != Gives.PERHAPS || pieces.get(p).from < from) {
                 continue;
             }
             int depth = 0;
@@ -4713,6 +5442,13 @@ final class CobolDatabase {
     /** `Gives`: whether a block gives a bind variable a value, as its text tells (`gives`), from the least; PERHAPS is an argument of a call. */
     enum Gives {
         NOT, PERHAPS, SURELY
+    }
+
+    /** Whether the block or CALL `text` may give its bind variable `k` (from 1) a value (`givesOf`). */
+    static boolean mayGive(String text, int k) {
+        java.util.Map<String, List<Use>> uses = new java.util.HashMap<>();
+        gives(text, uses);
+        return givesOf(uses, k) != Gives.NOT;
     }
 
     /** `given_values`: whether the block or CALL `text` may give each of its bind variables a value (`gives`). */
@@ -4804,10 +5540,7 @@ final class CobolDatabase {
                 int n = tokens.size();
                 boolean indicator = (n > 0 && tokens.get(n - 1).is.equals("Bind") && !Character.isWhitespace(cs[i - 1]))
                         || (n >= 2 && tokens.get(n - 1).is.equals("Word") && tokens.get(n - 1).name.equals("INDICATOR") && tokens.get(n - 2).is.equals("Bind"));
-                int end = i + 1;
-                while (end < cs.length && (isNameChar(cs[end]) || cs[end] == '.')) {
-                    end += 1;
-                }
+                int end = name(cs, i + 1);
                 tokens.add(new Token("Bind", new String(cs, i + 1, end - i - 1).toUpperCase(java.util.Locale.ROOT), indicator));
                 i = end;
             } else if (c == '(' || c == ')' || c == ';') {
@@ -4817,6 +5550,10 @@ final class CobolDatabase {
                 int end = i;
                 while (end < cs.length && (isNameChar(cs[end]) || cs[end] == '.')) {
                     end += 1;
+                }
+                // A hyphen at the end is the sign in `1-(:A)`, which is no call.
+                while (cs[end - 1] == '-') {
+                    end -= 1;
                 }
                 tokens.add(new Token("Word", new String(cs, i, end - i).toUpperCase(java.util.Locale.ROOT), false));
                 i = end;
@@ -5917,6 +6654,37 @@ final class CobolDatabase {
         return b.sent != null && b.value != null && java.util.Arrays.equals(b.value.getBytes(java.nio.charset.StandardCharsets.UTF_8), b.sent);
     }
 
+    /**
+     * Whether `bytes` in `set`, the character set of the database, end with a first byte of a character and not all of its others, which PL/SQL
+     * drops from a value which it gives a CHAR variable (Oracle Database Free 23.26.4, AL32UTF8 and JA16SJIS).
+     */
+    static boolean endsIncomplete(byte[] bytes, String set) {
+        if (bytes == null || set == null) {
+            return false;
+        }
+        if (set.startsWith("JA16SJIS")) {
+            int at = 0;
+            while (at < bytes.length) {
+                int b = bytes[at] & 0xFF;
+                boolean first = b >= 0x81 && b <= 0x9F || b >= 0xE0 && b <= 0xFC;
+                if (first && at + 1 == bytes.length) {
+                    return true;
+                }
+                at += first ? 2 : 1;
+            }
+            return false;
+        }
+        if (!set.equals("AL32UTF8") && !set.equals("UTF8")) {
+            return false;
+        }
+        int more = 0;
+        while (more < 3 && more < bytes.length && (bytes[bytes.length - 1 - more] & 0xC0) == 0x80) {
+            more += 1;
+        }
+        int b = more < bytes.length ? bytes[bytes.length - 1 - more] & 0xFF : 0;
+        return more < (b >= 0xF0 && b <= 0xF7 ? 3 : b >= 0xE0 && b <= 0xEF ? 2 : b >= 0xC0 && b <= 0xDF ? 1 : 0);
+    }
+
     /** Whether `bytes` end with the first byte of a two-byte JA16SJIS character and no second byte. */
     static boolean endsInHalf(byte[] bytes) {
         int at = 0;
@@ -6307,6 +7075,26 @@ final class CobolDatabase {
         }
     }
 
+    /**
+     * The message of an error of a block which `wrapped` has as a local procedure without its last line of ORA-06512, that of the call of the
+     * procedure, which OCI does not have; the lines go from the innermost call out. As it is where it has only one, which is not of that call.
+     */
+    static String withoutCallLine(String message) {
+        List<String> lines = new ArrayList<>(List.of(message.split("\n", -1)));
+        int last = -1;
+        int count = 0;
+        for (int i = 0; i < lines.size(); i++) {
+            if (lines.get(i).startsWith("ORA-06512:")) {
+                last = i;
+                count += 1;
+            }
+        }
+        if (count > 1) {
+            lines.remove(last);
+        }
+        return String.join("\n", lines);
+    }
+
     /** `failed`: an error of the database, ORA-, or one of the driver, which is not of the database. */
     static Failed failed(SQLException e) {
         return failed(e, null);
@@ -6314,7 +7102,8 @@ final class CobolDatabase {
 
     /**
      * `failed`, for a block which went as `wrapped` (null: as it is): a column of ORA-06550 is that of the text of the block
-     * (`Wrapped.column`), so that Java gives the same message as OCI, which executes the block as it is.
+     * (`Wrapped.column`), so that Java gives the same message as OCI, which executes the block as it is; and the line of ORA-06512 of the
+     * call of its local procedure is taken away (`Wrapped.called`).
      */
     static Failed failed(SQLException e, Wrapped wrapped) {
         String message = e.getMessage() == null ? "" : e.getMessage().stripTrailing();
@@ -6329,7 +7118,7 @@ final class CobolDatabase {
                 m.appendReplacement(out, "ORA-06550: line " + line + ", column " + (sql ? wrapped.sqlColumn(line, column) : wrapped.column(line, column)) + ":");
             }
             m.appendTail(out);
-            message = out.toString();
+            message = wrapped.called() ? withoutCallLine(out.toString()) : out.toString();
         }
         // ORA-17000 to ORA-17999 are of the driver itself, as the DPI- errors of ODPI-C are (JDBC Developer's Guide 23,
         // "JDBC Error Messages"): not of the database.
@@ -6671,6 +7460,11 @@ final class CobolDatabase {
         @Override
         public boolean carriesBytes() {
             return inner.carriesBytes();
+        }
+
+        @Override
+        public boolean charsetsDiffer() {
+            return inner.charsetsDiffer();
         }
 
         @Override

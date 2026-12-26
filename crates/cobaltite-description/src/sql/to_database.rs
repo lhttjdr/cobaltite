@@ -5,7 +5,7 @@
 use super::interpreted::Answers;
 use super::database::{Answered, Failed};
 
-use super::database::{bound, literal_end, national_chars, national_text, state_of_ora, Bind, BindKind, Bound, Chars, Database, Described, LobDone, LobInto, LobKind, LobOp, LobType, Returning, Scroll, TableKind, Texts};
+use super::database::{bound, host_name_end, literal_end, national_chars, national_text, state_of_ora, Bind, BindKind, Bound, Chars, Database, Described, LobDone, LobInto, LobKind, LobOp, LobType, Returning, Scroll, TableKind, Texts};
 use super::*;
 use crate::ItemName;
 
@@ -1872,7 +1872,7 @@ fn gives_at(text: &str, uses: &mut Vec<Use>) -> Vec<Gives> {
                 let n = tokens.len();
                 let indicator = (matches!(tokens.last(), Some(Token::Bind(..))) && i > 0 && !chars[i - 1].is_whitespace())
                     || (n >= 2 && matches!(&tokens[n - 1], Token::Word(w) if w == "INDICATOR") && matches!(tokens[n - 2], Token::Bind(..)));
-                let end = i + 1 + chars[i + 1..].iter().take_while(|&&c| is_name(c) || c == '.').count();
+                let end = host_name_end(&chars, i + 1);
                 tokens.push(Token::Bind(chars[i + 1..end].iter().collect::<String>().to_uppercase(), indicator));
                 i = end;
             }
@@ -1889,7 +1889,11 @@ fn gives_at(text: &str, uses: &mut Vec<Use>) -> Vec<Gives> {
                 i += 1;
             }
             _ if is_name(c) && c != '-' => {
-                let end = i + chars[i..].iter().take_while(|&&c| is_name(c) || c == '.').count();
+                let mut end = i + chars[i..].iter().take_while(|&&c| is_name(c) || c == '.').count();
+                // A hyphen at the end is the sign in `1-(:A)`, which is no call.
+                while chars[end - 1] == '-' {
+                    end -= 1;
+                }
                 tokens.push(Token::Word(chars[i..end].iter().collect::<String>().to_uppercase()));
                 i = end;
             }
@@ -2309,6 +2313,10 @@ mod tests {
         assert_eq!(given_values("BEGIN P(:A, UPPER(:B)); :C := F(:D); END;"), [true, false, true, true]);
         assert_eq!(given_values("BEGIN EXECUTE IMMEDIATE 'X' USING :A, OUT :B, IN OUT :C; END;"), [false, true, true]);
         assert_eq!(given_values("CALL PROC(:A)"), [true]);
+        // A range and a difference without blanks (PL/SQL Language Reference 19, Example 12-28).
+        assert_eq!(given_values("BEGIN FOR I IN :A..:B LOOP :C := :D-:A; END LOOP; END;"), [false, false, true, false]);
+        assert_eq!(given_values("BEGIN FOR I IN :1..:2 LOOP :3 := :4-:1; END LOOP; END;"), [false, false, true, false]);
+        assert_eq!(given_values("BEGIN :C := :A-(:B); :D := 1-(:A); END;"), [true, false, false, true]);
         assert_eq!(given_values("BEGIN :A := UTL_RAW.CONCAT(UTL_RAW.SUBSTR(:B, 1, 2), :C); END;"), [true, false, false]);
         assert_eq!(given_values("BEGIN :A := UTL_RAW.REVERSE(:B); :C := UTL_RAW.COMPARE(:D, UTL_RAW.BIT_XOR(:E, :F)); END;"), [true, false, true, false, false, false]);
         assert_eq!(given_values("BEGIN IF (:A = ':B := 1') THEN NULL; END IF; -- :C := 1\n /* :D := 2 */ END;"), [false]);

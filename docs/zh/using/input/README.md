@@ -202,6 +202,19 @@ Cobaltite 把字符写成源文件编码的字节时，只用解码后能回到�
 - 尚未支持：`cobaltite java`。
 - 测试文件 `crates/cobaltite-interp/tests/run_time_names_in_source_encoding.rs`（Shift_JIS 和 EUC-JP）。
 
+<a id="placeholders"></a>
+
+**没有被填入的占位符。** 程序中的 `WS-(TAG)-X` 是错误，除非 `COPY REPLACING` 或 `REPLACE` 填入 `(TAG)`：否则它读作三个名字的差。受影响的是含有这种名字、供其他程序复制、却单独作为程序检查的源文件。
+
+- 消息以 `(TAG) looks like a placeholder which COPY REPLACING or REPLACE fills in, and nothing filled it in: check a source which others copy through a program which copies it` 结尾。
+- 请用 `--preprocess` 检查复制它的程序，或给该源文件加上副本文件的扩展名（`.cpy`），因为单独的副本文件可以含有占位符。
+- `REC.cpy` 中有 `01 WS-(TAG)-X PIC X.` 时，下面的语句得到 `WS-A-X`：
+
+  ```cobol
+  COPY REC REPLACING ==(TAG)== BY ==A==.
+  ```
+- 测试：`a_placeholder_which_nothing_filled_in_hrlhlhcomp02`（crates/cobaltite-interp），`the_placeholder_of_the_user_guide_hrlhlhcomp02`（crates/cobaltite-parser）。
+
 <a id="copybook-encodings"></a>
 
 **有自己编码的 copybook。** `cobaltite.toml` 中带 `encoding` 的 `[[override]]` 也按 copybook 和成员（COPY、`-INC`、`++INCLUDE`、EXEC SQL INCLUDE）自己的路径适用，而不只适用于它列出的程序。这样的成员用它自己的编码读取，列也按该编码的字节计数。

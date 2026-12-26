@@ -797,6 +797,15 @@ P. OPEN INPUT F. READ F INTO FS. MOVE K OF F TO FS. WRITE B.
     assert_eq!(issues(source), Vec::<String>::new());
 }
 
+/// A word does not end with a hyphen (ISO/IEC FCD 1989:2001 8.3.1.1, p. 68), so A and B are the names in A-(B), in COBOL and in EXEC SQL.
+#[test]
+fn a_hyphen_before_a_parenthesis_is_in_no_name_8_3_1_1() {
+    let data = "01 X PIC X(9).\n01 A PIC 9.\n01 B PIC 9.\n01 C PIC 9.";
+    let uses = "MOVE X(A-(B + 1):1) TO X(1:A-(B)). COMPUTE C = A-(B)-B. EXEC SQL SELECT K INTO :C FROM T WHERE K = :A-(:B) END-EXEC.";
+    assert_eq!(issues(&program(data, uses)), Vec::<String>::new());
+    assert_eq!(issues(&program(data, "COMPUTE C = NONE-(B).")), ["NONE is not defined"]);
+}
+
 fn with_copybooks(source: &str) -> Model {
     let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/koopa/test/cobol/koopa/cobol/grammar/test");
     let config = ParserConfig {
@@ -861,6 +870,9 @@ fn names_in_special_places() {
         ("SET P TO Q.", "P Q"),
         ("EXEC SQL SELECT X INTO :G.A:A-1 FROM T END-EXEC.", "G A A-1"),
         ("EXEC CICS SEND FROM(T OF G (B + 1)) LENGTH(LENGTH OF A-1) END-EXEC.", "G T B A-1"),
+        // A word does not end with a hyphen (ISO/IEC FCD 1989:2001 8.3.1.1, p. 68).
+        ("EXEC CICS SEND FROM(T (A-(B))) LENGTH(A-(B)-A-1) END-EXEC.", "T A B A B A-1"),
+        ("EXEC CICS SEND FROM(G) LENGTH(A- (B)) END-EXEC.", "G A B"),
         ("EXEC CICS HANDLE CONDITION ERROR(MAIN-PARA) END-EXEC.", "MAIN-PARA"),
         ("EXEC SQL WHENEVER SQLERROR GO TO MAIN-PARA END-EXEC.", "MAIN-PARA"),
         ("EXEC CICS RETURN RESP(A) RESP2(DFHRESP(NORMAL)) END-EXEC.", "A"),

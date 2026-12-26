@@ -262,6 +262,11 @@ impl NotUnderstood {
         join(&self.tokens)
     }
 
+    /// What a message adds to it: "; " and more, or nothing.
+    pub fn advice(&self) -> String {
+        cobaltite_core::placeholders::unfilled(&self.tokens).map_or_else(String::new, |p| format!("; {}", cobaltite_core::placeholders::advice(&p)))
+    }
+
     pub fn word_count(&self) -> usize {
         self.tokens.iter().filter(|t| is_text(t)).count()
     }

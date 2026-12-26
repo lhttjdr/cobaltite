@@ -495,6 +495,8 @@ pub struct Parse<'g> {
     statements: Rc<BTreeSet<Rc<str>>>,
     /// See [`Parse::with_decimal_comma`]; `None` where the source was not read for it.
     decimal_comma: Option<Rc<DecimalComma>>,
+    /// See [`Parse::with_placeholders`].
+    placeholders: bool,
     /// The whole source, as the first of [`Parse::with_names`], [`Parse::with_statements`] and
     /// [`Parse::with_decimal_comma`] read it, for the others: each reading is kept as an `Items`
     /// which holds it, and reading that again would keep the source twice (0.7 MB for 3,000 lines).
@@ -613,6 +615,7 @@ impl<'g> Parse<'g> {
             names: None,
             statements: Rc::default(),
             decimal_comma: None,
+            placeholders: true,
             read: None,
             nowhere: Position::zero(),
         }
@@ -695,6 +698,19 @@ impl<'g> Parse<'g> {
         self.decimal_comma.as_ref().is_some_and(|d| d.sign_starts_literal)
     }
 
+    /// Whether there can be placeholders which COPY REPLACING or REPLACE has still to fill in, without this true. `find` is given the whole source,
+    /// which this reads. To be called before anything gets parsed. A rule asks for it with [`Parse::has_placeholders`].
+    pub fn with_placeholders(mut self, find: impl FnOnce(&[Data]) -> bool) -> Self {
+        let items = self.read_source();
+        self.placeholders = find(&items);
+        self
+    }
+
+    /// See [`Parse::with_placeholders`].
+    pub fn has_placeholders(&self) -> bool {
+        self.placeholders
+    }
+
     /// The whole source, which the first call reads and puts back.
     fn read_source(&mut self) -> Rc<Vec<Data>> {
         if let Some(items) = &self.read {
@@ -747,10 +763,11 @@ impl<'g> Parse<'g> {
             (Some(a), Some(b)) => a.is_same(b),
             _ => false,
         };
-        let is_same = |k: &Kept| is_same(k) && k.statements == self.statements && k.decimal_comma.is_some() == self.decimal_comma.is_some();
+        let is_same = |k: &Kept| is_same(k) && k.statements == self.statements && k.placeholders == self.placeholders && k.decimal_comma.is_some() == self.decimal_comma.is_some();
         let mut kept = before.filter(is_same).unwrap_or_default().moved_to(items.clone(), self.decimal_comma.clone());
         kept.names = self.names.clone();
         kept.statements = self.statements.clone();
+        kept.placeholders = self.placeholders;
         let items = Rc::new(items);
         self.source = Box::new(Items::new(items.clone(), source));
         self.keeper = Some(Keeper { kept, items, repeated, stack: Rc::from([]) });

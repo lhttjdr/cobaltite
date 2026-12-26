@@ -55,6 +55,11 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
 - Comments `/* ... */`, also the hints of Oracle, are comments, as in its SQL Language Reference: not in the
   text of a statement; so is `--` up to the end of the line, also a hint `--+`, as 2.2.6 "Comments" of the
   Pro\*COBOL guide (12.2, 23) has it, but after `END-EXEC`, where it is COBOL.
+- `--` right after a word starts a comment too, `:N--(note)` and `COL--note`. Inside the name of a host variable with its
+  colon, `:A--B`, it is a part of the name. So it is in a name of COBOL without a colon: the item of `VAR`, a
+  descriptor, the `INTO` of `FETCH`, a paragraph in `WHENEVER`. In the `INTO` of `SELECT`, `INTO A--B` is refused, as
+  the database would take the rest for a comment. Tests `two_hyphens_inside_a_name_without_a_colon_4_34`, `oracle_method_4`, `two_hyphens_after_a_word_start_a_comment_2_2_6` and
+  `two_hyphens_inside_the_name_of_a_host_variable_2_2_6` (run and Java).
 - `DELETE` takes a name for its table (`DELETE FROM T A WHERE A.C = :X`), the alias of E.18 "DELETE
   (Executable Embedded SQL)" of that guide.
 - With `sql = "oracle"` (`--sql oracle`), a name without a colon in the `INTO` of `SELECT` and `FETCH` is a

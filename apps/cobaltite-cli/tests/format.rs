@@ -1150,6 +1150,18 @@ fn placeholders_keep_their_colons() {
     assert_eq!(got, expected);
 }
 
+/// `A-(B)-D` stays as it is written, as two minus signs in a program (ISO/IEC FCD 1989:2001 8.3.1.1, p. 68) and as a word with a placeholder in a
+/// copybook (HRLHLHCOMP02 of Visual COBOL 11.0).
+#[test]
+fn hyphens_before_parentheses_stay() {
+    let parser = fixed();
+    let line = "           COMPUTE C = A-(B)-D.\r\n";
+    let program = format!("       IDENTIFICATION DIVISION.\r\n       PROGRAM-ID. FMT.\r\n       PROCEDURE DIVISION.\r\n{line}           STOP RUN.\r\n");
+    assert_eq!(format_text(&parser, None, &program).as_deref(), Ok(program.as_str()));
+    let copybook = "           MOVE A-(B)-D TO C.\r\n";
+    assert_eq!(format_text(&parser, Some(Path::new("SUM.cpy")), copybook).as_deref(), Ok(copybook));
+}
+
 /// VARIABLE format has no right margin: a line is not broken, however long.
 #[test]
 fn variable_format_has_no_right_margin() {

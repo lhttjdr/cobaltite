@@ -214,6 +214,13 @@ paragraph (`:TAG:-SQL-ERROR-00.`), and where it stands alone (`:CLAUSES:`) it is
 REPLACING puts there (tests `placeholder_paragraph_names` and `issue_66_and_54_replacing` in
 crates/cobaltite-parser/tests/issues.rs).
 
+A hyphen right before a parenthesis is the minus sign once `COPY REPLACING` and `REPLACE` are done: `X(A-(B + 1):1)`, `COMPUTE C = A-(B)-D`, `:A-(B)` and `:A-:B:C` in EXEC SQL, and `LENGTH(A-(B))` in EXEC CICS.
+- A word does not end with a hyphen (ISO/IEC FCD 1989:2001 8.3.1.1, p. 68); cobc 3.2 subtracts there too.
+- The words which `REPLACING` and `REPLACE` compare keep the hyphen, as with cobc 3.2: `==WS-==` matches in `WS-(TAG)-X`, and `==A==` does not match in `A-(B)`.
+- `A-(TAG)-D` is one word where the placeholder has still to be filled in: in a copybook which is read by itself, and in a program with the statement `REPLACE` which is read without `--preprocess`. Elsewhere it is an error, whose message names [the placeholder](../../using/input/README.md#placeholders).
+- Tests of these two: `replacing_compares_words_with_their_last_hyphen_hrlhlhcomp02` (crates/cobaltite-parser) and `a_placeholder_which_nothing_filled_in_hrlhlhcomp02` (crates/cobaltite-interp).
+- Tests: `a_hyphen_before_a_parenthesis_is_the_minus_sign_8_3_1_1` (run and Java), `a_placeholder_in_parentheses_or_a_difference_hrlhlhcomp02` in crates/cobaltite-parser/tests/issues.rs, `a_difference_with_a_parenthesis_8_3_1_1` and `a_difference_with_an_indicator_4_19` (SQL, run and Java), `a_difference_with_a_parenthesis_in_an_option_8_3_1_1` (CICS).
+
 `REPLACING` and `REPLACE` match text character for character, and two codes of one character are two characters (T0281).
 - Example: ≒ at X'8790' (NEC row 13) and at X'81E0' (JIS X 0208) of Shift_JIS, or 纊 at X'ED40' and X'FA5C'. Decoding gives one character of Unicode for each pair, so the reader keeps the code of each such character, and pseudo-text, words and literals with it in one code do not match library text with the other, also with `LEADING` and `TRAILING`.
 - Micro Focus: COPY (HRLHLHCOMP02) and REPLACE (HRLHLHCOMP03) match "if, and only if, ... equal, character for character"; two representations of a character are not taken as equivalent (HRLHLHDBCS01S007). IBM Enterprise COBOL 6.4 Language Reference p.702 says the same. The search is in [evidence.md](../../evidence/micro-focus.md#two-code-characters).

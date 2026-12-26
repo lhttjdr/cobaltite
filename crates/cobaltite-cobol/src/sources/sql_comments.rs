@@ -1,5 +1,6 @@
 use std::any::Any;
 
+use cobaltite_core::data::tokens::subtoken;
 use cobaltite_core::sources::{Source, Unseen};
 use cobaltite_core::{Data, Tag, TokenRef};
 
@@ -10,6 +11,11 @@ use cobaltite_core::{Data, Tag, TokenRef};
 /// Language Reference of Oracle, which also says that the database ignores a hint it does not
 /// understand. So the SQL grammar does not see them, wherever they are, nor does the text of
 /// the statement have them.
+///
+/// `--` right after a word starts a comment too, as in `:N--(note)` and `COL--note`, though the tokens have the hyphens in the word: a word of
+/// COBOL does not end with a hyphen (ISO/IEC FCD 1989:2001 8.3.1.1, p. 68), and a name of SQL has none. Inside a name of COBOL they are a part of it:
+/// one with a colon, `:A--B`, or one where a statement has such a name without a colon ([`SqlComments::has_cobol_name_after`]). The lowering refuses
+/// a text for the database which has `--` from one of these.
 pub struct SqlComments {
     source: Box<dyn Source>,
     unseen: Unseen,
@@ -19,6 +25,26 @@ pub struct SqlComments {
     in_line_comment: bool,
     /// The "*" of "/*" is next, which does not end it.
     opening: bool,
+    /// Whether what comes next can belong to a name of COBOL.
+    host: Host,
+    /// In the list after INTO, which can have more such names.
+    in_list: bool,
+    /// The first word of the statement, after AT and FOR, in upper case: BEGIN for a block of PL/SQL.
+    verb: Option<String>,
+    /// The statement starts with AT, FOR or a prefix of OpenESQL.
+    has_prefix: bool,
+    /// The last word of the statement, in upper case.
+    last_word: Option<String>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Host {
+    No,
+    /// After its colon, or a dot in it.
+    Start,
+    /// Where it has no colon.
+    Bare,
+    Name,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -31,7 +57,101 @@ enum Within {
 
 impl SqlComments {
     pub fn new(source: Box<dyn Source>) -> SqlComments {
-        SqlComments { source, unseen: Unseen::default(), within: Within::Cobol, in_comment: false, in_line_comment: false, opening: false }
+        SqlComments {
+            source,
+            unseen: Unseen::default(),
+            within: Within::Cobol,
+            in_comment: false,
+            in_line_comment: false,
+            opening: false,
+            host: Host::No,
+            in_list: false,
+            verb: None,
+            has_prefix: false,
+            last_word: None,
+        }
+    }
+
+    /// Whether a name of COBOL without a colon comes after `word`, as the grammar has it (`bareHostParameterName` and `descriptorName` of SQL.kg): the
+    /// item of VAR, the host variables of INTO in a query and in FETCH, and a descriptor. In a block of PL/SQL, and after the INTO of INSERT, MERGE
+    /// and LOG ERRORS, there is none.
+    fn has_cobol_name_after(&self, word: &str) -> bool {
+        let verb = self.verb.as_deref().unwrap_or_default();
+        match word {
+            "VAR" => verb == "VAR",
+            "INTO" => matches!(verb, "SELECT" | "WITH" | "FETCH" | "DESCRIBE" | "PREPARE"),
+            "DESCRIPTOR" => matches!(verb, "FETCH" | "OPEN" | "EXECUTE" | "DESCRIBE" | "ALLOCATE" | "DEALLOCATE" | "GET" | "SET"),
+            _ => false,
+        }
+    }
+
+    /// Whether all words are names of COBOL: the paragraphs of WHENEVER and the member of INCLUDE.
+    fn has_only_cobol_names(&self) -> bool {
+        matches!(self.verb.as_deref(), Some("WHENEVER" | "INCLUDE"))
+    }
+
+    fn take_verb(&mut self, word: &str) {
+        const PREFIXES: [&str; 5] = ["AT", "FOR", "NOPLAN", "MAINFRAME", "NODIALECT"];
+        // After a prefix, which can have a name.
+        const VERBS: [&str; 23] = [
+            "ALLOCATE", "BEGIN", "CALL", "CREATE", "DEALLOCATE", "DECLARE", "DELETE", "DESCRIBE", "EXECUTE", "FETCH", "GET", "INCLUDE", "INSERT", "MERGE", "OPEN",
+            "PREPARE", "SELECT", "SET", "UPDATE", "VALUES", "VAR", "WHENEVER", "WITH",
+        ];
+        match self.verb.as_deref() {
+            None if PREFIXES.contains(&word) => self.has_prefix = true,
+            None if !self.has_prefix || VERBS.contains(&word) => self.verb = Some(word.to_string()),
+            Some("EXECUTE") if self.last_word.as_deref() == Some("EXECUTE") && matches!(word, "BEGIN" | "DECLARE") => self.verb = Some("BEGIN".to_string()),
+            _ => {}
+        }
+    }
+
+    /// Follows the text of a statement after `token`.
+    fn follow(&mut self, token: &TokenRef) {
+        if token.has_tag(Tag::WORD) {
+            let word = token.text().to_uppercase();
+            self.host = match self.host {
+                Host::Bare if matches!(word.as_str(), "SQL" | "DESCRIPTOR" | "GLOBAL" | "LOCAL") => Host::Bare,
+                Host::No => {
+                    self.take_verb(&word);
+                    let is_next = self.has_cobol_name_after(&word);
+                    self.in_list = is_next && word == "INTO";
+                    if is_next { Host::Bare } else { Host::No }
+                }
+                _ => Host::Name,
+            };
+            self.last_word = Some(word);
+            return;
+        }
+        self.host = match (token.text(), self.host) {
+            (":", _) => Host::Start,
+            (",", _) if self.in_list => Host::Bare,
+            (".", Host::Name) => Host::Start,
+            ("-" | "_" | "$" | "#", Host::Name) => Host::Name,
+            (_, Host::Start | Host::Bare | Host::Name) if token.has_tag(Tag::NUMBER) => Host::Name,
+            (_, h @ (Host::Start | Host::Bare)) if token.has_tag(Tag::WHITESPACE) => h,
+            _ => Host::No,
+        };
+    }
+
+    /// Where a comment starts in this word of SQL, if one does.
+    fn comment_in(&mut self, word: &TokenRef) -> Option<usize> {
+        let text: Vec<char> = word.text().chars().collect();
+        let end = text.iter().rposition(|c| *c != '-').map_or(0, |i| i + 1);
+        // The hyphen of `->` is a token of its own.
+        let hyphens = text.len() - end + usize::from(end < text.len() && self.next_is("-"));
+        if self.host != Host::No || self.has_only_cobol_names() {
+            return (hyphens > 1 && !self.goes_on()).then_some(end);
+        }
+        let inside = text.windows(2).position(|w| w == ['-', '-']);
+        inside.or((hyphens > 1).then_some(end))
+    }
+
+    /// Whether a digit or an underscore is next, so that a word before it goes on.
+    fn goes_on(&mut self) -> bool {
+        let Some(next) = self.source.next() else { return false };
+        let is_part = matches!(&next, Data::Token(t) if t.has_tag(Tag::PROGRAM_TEXT_AREA) && (t.has_tag(Tag::NUMBER) || t.text() == "_"));
+        self.source.unshift(next);
+        is_part
     }
 
     /// Whether the next data is a separator of the program text with this text, right after.
@@ -49,6 +169,9 @@ impl SqlComments {
             self.in_line_comment = false;
         }
         if !token.has_tag(Tag::PROGRAM_TEXT_AREA) {
+            if token.has_tag(Tag::END_OF_LINE) && self.host == Host::Name {
+                self.host = Host::No;
+            }
             return Some(data);
         }
         let token = token.clone();
@@ -67,6 +190,7 @@ impl SqlComments {
         }
         let is_word = |w: &str| token.has_tag(Tag::WORD) && token.text().eq_ignore_ascii_case(w);
         let is_space = token.has_tag(Tag::WHITESPACE) || token.has_tag(Tag::END_OF_LINE);
+        let before = self.within;
         self.within = match self.within {
             _ if is_word("END-EXEC") => Within::Cobol,
             Within::Sql => Within::Sql,
@@ -75,6 +199,10 @@ impl SqlComments {
             _ if is_word("EXEC") => Within::Exec,
             _ => Within::Cobol,
         };
+        if self.within == Within::Sql && before != Within::Sql {
+            (self.host, self.in_list, self.verb, self.has_prefix, self.last_word) = (Host::No, false, None, false, None);
+            return Some(data);
+        }
         if self.within == Within::Sql && token.has_tag(Tag::SEPARATOR) && token.text() == "/" && self.next_is("*") {
             self.in_comment = true;
             self.opening = true;
@@ -84,7 +212,19 @@ impl SqlComments {
             self.in_line_comment = true;
             return Some(comment(&token));
         }
-        Some(data)
+        if self.within != Within::Sql {
+            return Some(data);
+        }
+        let start = if token.has_tag(Tag::WORD) { self.comment_in(&token) } else { None };
+        let Some(at) = start else {
+            self.follow(&token);
+            return Some(data);
+        };
+        let word = subtoken(&token, 0, at);
+        self.follow(&word);
+        self.unseen.push(comment(&subtoken(&token, at, token.len())));
+        self.in_line_comment = true;
+        Some(Data::Token(word))
     }
 }
 

@@ -767,6 +767,30 @@ fn host_tables_in_blocks() {
     assert_eq!(count(&r, "hostParameterName"), 5);
 }
 
+/// A range and a difference of host variables without blanks: FORALL i IN :lower..:upper (PL/SQL Language Reference 19, Example
+/// 12-28, "Anonymous Block Bulk-Binds Input Host Array"), and :A-:B, as a word of COBOL does not end with a hyphen (ISO/IEC FCD 1989:2001 8.3.1.1, p. 68).
+#[test]
+fn ranges_and_differences_of_host_variables() {
+    let r = block(
+        "BEGIN
+           FORALL I IN :LO-1..:HI-X DELETE FROM T WHERE A = :DEPTS(I);
+           FOR J IN :LO..:HI LOOP :N := :HI-:LO; END LOOP;
+         END;",
+    );
+    assert_eq!(nodes(&r, "hostParameterName"), [":LO-1", ":HI-X", ":DEPTS", ":LO", ":HI", ":N", ":HI", ":LO"]);
+    // With another colon after the difference.
+    let r = block("BEGIN P(:A-:B,:C); :N := :A-:B-:C; :S := :A-:B||':'; END;");
+    assert_eq!(nodes(&r, "hostParameterName"), [":A", ":B", ":C", ":N", ":A", ":B", ":C", ":S", ":A", ":B"]);
+    // With parentheses after the minus, in PL/SQL and in SQL. An element of a host table stays one.
+    let r = block("BEGIN :N := :A-(:B); :N := :G.A-(:B-:C)*2; :N := :T(1)-(1); DELETE FROM T WHERE K = :A-(:B); END;");
+    assert_eq!(nodes(&r, "hostParameterName"), [":N", ":A", ":B", ":N", ":G.A", ":B", ":C", ":N", ":T", ":A", ":B"]);
+    assert_eq!(nodes(&r, "plsqlArguments"), ["(1)"]);
+    // With indicators, and with a name of the block in the parentheses.
+    let r = block("BEGIN :N := :A-:B:C; :N := :A:I-:B:C; :N := :A-(X); :N := :A-(X)-:B; END;");
+    assert_eq!(nodes(&r, "hostParameterSpecification"), [":N", ":A", ":B:C", ":N", ":A:I", ":B:C", ":N", ":A", ":N", ":A", ":B"]);
+    assert_eq!(count(&r, "plsqlArguments"), 0);
+}
+
 /// The interpreter of PL/SQL (cobaltite-plsql) parses a block when it executes it, with a parser
 /// of its own; it takes nothing which this grammar does not: each block of its cases which it
 /// parses is a block here as well. Its bind variables `:1`, `:2` are host variables `:H1`, `:H2`

@@ -206,6 +206,19 @@ A name which a literal gives is the characters of the literal in the encoding of
 - Not yet: `cobaltite java`.
 - Test file `crates/cobaltite-interp/tests/run_time_names_in_source_encoding.rs` (Shift_JIS and EUC-JP).
 
+<a id="placeholders"></a>
+
+**Placeholders which nothing filled in.** `WS-(TAG)-X` in a program is an error unless `COPY REPLACING` or `REPLACE` fills in `(TAG)`: without that, it reads as a difference of three names. This concerns a source with such names which other programs copy and which is checked by itself as a program.
+
+- The message ends with `(TAG) looks like a placeholder which COPY REPLACING or REPLACE fills in, and nothing filled it in: check a source which others copy through a program which copies it`.
+- Check the program which copies it, with `--preprocess`, or give the source the extension of a copybook (`.cpy`), as a copybook by itself may have placeholders.
+- With `01 WS-(TAG)-X PIC X.` in `REC.cpy`, this gives `WS-A-X`:
+
+  ```cobol
+  COPY REC REPLACING ==(TAG)== BY ==A==.
+  ```
+- Tests: `a_placeholder_which_nothing_filled_in_hrlhlhcomp02` (crates/cobaltite-interp), `the_placeholder_of_the_user_guide_hrlhlhcomp02` (crates/cobaltite-parser).
+
 <a id="copybook-encodings"></a>
 
 **Copybooks in an encoding of their own.** An `[[override]]` of a `cobaltite.toml` with `encoding` applies to copybooks and members (COPY, `-INC`, `++INCLUDE`, EXEC SQL INCLUDE) by their own paths, not only to the programs it names. Such a member is read in its encoding, and its columns are bytes of that encoding.

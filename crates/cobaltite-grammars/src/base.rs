@@ -79,6 +79,8 @@ fn is_cobol_word_part(t: &TokenRef) -> bool {
 /// - `==TAG==NAME`;
 /// - `FLAG-(TAG)-OK`, and `(TAG)O` for the fields of a CICS map.
 ///
+/// Once nothing is left to fill in ([`may_have_placeholders`]), `A-(B)-C` has two minus signs.
+///
 /// Gives its text, or nothing if there is no such part here; then nothing is
 /// consumed either.
 fn matches_placeholder(parse: &mut Parse<'_>, word: &str) -> Option<String> {
@@ -100,7 +102,7 @@ fn placeholder(parse: &mut Parse<'_>, word: &str, taken: &mut Vec<Data>) -> Opti
             (next_text(parse, taken)? == "=").then_some(())?;
             "=="
         }
-        "(" if word.is_empty() || word.ends_with('-') => ")",
+        "(" if word.is_empty() || word.ends_with('-') && parse.has_placeholders() => ")",
         _ => return None,
     };
     let mut tag = String::new();
@@ -134,6 +136,22 @@ fn placeholder(parse: &mut Parse<'_>, word: &str, taken: &mut Vec<Data>) -> Opti
     }
     let half = if closing == "==" { "==" } else { opening.as_str() };
     Some(format!("{half}{tag}{closing}"))
+}
+
+/// Whether `source`, a program which was not preprocessed, can have placeholders ([`Parse::with_placeholders`]): with the statement REPLACE, which
+/// fills them in. In EXEC SQL the word is a function or a part of CREATE OR REPLACE. COPY REPLACING does so only in the library text, so a program
+/// without REPLACE has none, and a copybook by itself can always have some.
+pub fn may_have_placeholders(source: &[Data]) -> bool {
+    let (mut in_sql, mut after_exec) = (false, false);
+    for t in source.iter().filter_map(Data::as_token).filter(|t| t.has_tags(&[Tag::PROGRAM_TEXT_AREA, Tag::WORD])) {
+        let is = |word: &str| t.text().eq_ignore_ascii_case(word);
+        if !in_sql && is("REPLACE") {
+            return true;
+        }
+        in_sql = if in_sql { !is("END-EXEC") } else { after_exec && is("SQL") };
+        after_exec = is("EXEC") || is("EXECUTE");
+    }
+    false
 }
 
 fn next_text(parse: &mut Parse<'_>, taken: &mut Vec<Data>) -> Option<String> {

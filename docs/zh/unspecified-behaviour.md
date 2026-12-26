@@ -792,7 +792,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
   - NLS_LANG 与数据库为同一字符集（都是 AL32UTF8，或都是 JA16SJIS）时，与 Oracle 一样不属于这一点：块照常执行，块给这种变量的值按该字符集补齐到项目的字节数（JA16SJIS 下 PIC X(4) 中的 U+30A2 为 X'8341' 加两个空格）。
   - NLS_LANG 与数据库字符集不同时，默认级别下这一点在语句执行前拒绝，`measured` 时由解释器拒绝，因为它不知道 Oracle 此时给 PL/SQL 的较大尺寸。
   - 测试：`charf_host_variables_by_the_interpreter_guid_c6e97cc3`（cobaltite-interp，两个级别、两种字符集），`the_interpreter_binds_a_charf_as_the_database_does_guid_c6e97cc3`（tests/oracle.rs），`a_charf_given_a_value_with_the_interpreter_at_this_database_t0391`（tests/oracle_sjis.rs，NLS_LANG 与数据库都是 JA16SJIS），`a_database_in_ja16sjis_counts_the_bytes_of_its_set_t0455`（cobaltite-description）。
-- 尚未：块可能给这种标量赋值时以及对这种表，Java 在块执行前拒绝（[java.md](translation/java.md)）。
+- Java 在块中以自己的 CHAR 和 CHAR 的表处理，同样属于这一点。尚未：NLS_LANG 与数据库的字符集不同时它拒绝，`measured` 时也一样，因为那里绑定的大小不可知；CALL 可能给这种标量赋值时也拒绝（[java.md](translation/java.md)）。
 - 检索记录见 [evidence.md](evidence/sql.md) 的“Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051”一节。
 
 `USQ052`：Pro\*COBOL 的 EXEC SQL 块中某行含制表符，且不在注释行的文本中。没有手册说明它之后的文本在哪一列；手册把输入行的格式交给 COBOL 编译器（Coding Areas，GUID-776F3ADD；FORMAT，GUID-B054DAC4）。默认在读行时拒绝，在任何执行之前。

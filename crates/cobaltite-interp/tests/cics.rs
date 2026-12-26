@@ -254,6 +254,27 @@ fn browses() {
     check(FILE, "MOVE '03' TO K. CICS{STARTBR FILE('CUST') RIDFLD(K) EQUAL RESP(R)}. DISPLAY R.", "+00000013\n");
 }
 
+/// A hyphen right before a parenthesis is the minus sign in the value of an option too, as a word does not end with a hyphen (ISO/IEC FCD 1989:2001
+/// 8.3.1.1, p. 68): `LENGTH(A-(B))` is what `LENGTH(A - (B))` is.
+#[test]
+fn a_difference_with_a_parenthesis_in_an_option_8_3_1_1() {
+    let toml = "[cics]\nts = [{ name = 'OLD', items = ['one', 'two'] }]";
+    let data = "01 REC PIC X(5) VALUE 'abcde'. 01 ES REDEFINES REC. 05 E PIC X OCCURS 5.
+01 A PIC S9(4) COMP VALUE 5. 01 B PIC S9(4) COMP VALUE 2. 01 I PIC S9(4) COMP.";
+    let options = [
+        ("FROM(REC) LENGTH(A - (B))", "abc"),
+        ("FROM(REC) LENGTH(A-(B))", "abc"),
+        ("FROM(REC) LENGTH(A- (B))", "abc"),
+        ("FROM(REC) LENGTH(A-(B + 1))", "ab"),
+        ("FROM(REC) LENGTH(A-(B)-B)", "a"),
+        ("FROM(E(A-(B)))", "c"),
+    ];
+    for (options, written) in options {
+        let source = program("P", data, "", &format!("CICS{{WRITEQ TS QUEUE('NEW') {options} ITEM(I)}}."));
+        check_all(toml, &source, &format!("EXEC CICS WRITEQ TS QUEUE('NEW') FROM('{written}') ITEM(1)\n"));
+    }
+}
+
 #[test]
 fn queues() {
     let toml = "[cics]\nts = [{ name = 'OLD', items = ['one', 'two'] }]\n[[cics.td]]\nname = 'LOGX'\nrecords = [['ab', { hex = '00' }]]";

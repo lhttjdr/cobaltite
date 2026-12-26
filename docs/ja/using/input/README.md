@@ -202,6 +202,19 @@ Cobaltite が文字からソースのエンコーディングのバイトを書�
 - 未対応：`cobaltite java`。
 - テストファイル `crates/cobaltite-interp/tests/run_time_names_in_source_encoding.rs`（Shift_JIS と EUC-JP）。
 
+<a id="placeholders"></a>
+
+**置き換えられなかったプレースホルダー。** プログラムの中の `WS-(TAG)-X` は、`COPY REPLACING` か `REPLACE` が `(TAG)` を置き換えなければエラーです。そのままでは 3 つの名前の引き算と読まれるからです。対象になるのは、このような名前を持ち、ほかのプログラムが複写するソースを、単独でプログラムとして検査する場合です。
+
+- メッセージは `(TAG) looks like a placeholder which COPY REPLACING or REPLACE fills in, and nothing filled it in: check a source which others copy through a program which copies it` で終わります。
+- それを複写するプログラムを `--preprocess` で検査するか、ソースに登録集の拡張子（`.cpy`）を付けてください。単独の登録集はプレースホルダーを持てます。
+- `REC.cpy` に `01 WS-(TAG)-X PIC X.` があるとき、次の文で `WS-A-X` になります：
+
+  ```cobol
+  COPY REC REPLACING ==(TAG)== BY ==A==.
+  ```
+- テスト：`a_placeholder_which_nothing_filled_in_hrlhlhcomp02`（crates/cobaltite-interp）、`the_placeholder_of_the_user_guide_hrlhlhcomp02`（crates/cobaltite-parser）。
+
 <a id="copybook-encodings"></a>
 
 **独自のエンコーディングを持つ copybook。** `cobaltite.toml` の `encoding` を持つ `[[override]]` は、それが挙げるプログラムだけでなく、copybook とメンバー（COPY、`-INC`、`++INCLUDE`、EXEC SQL INCLUDE）にもそれ自身のパスで適用されます。そのメンバーは自身のエンコーディングで読まれ、桁もそのエンコーディングのバイトで数えます。

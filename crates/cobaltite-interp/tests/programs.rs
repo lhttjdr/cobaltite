@@ -2617,6 +2617,76 @@ fn a_minus_sign_with_a_space_after_it_and_zero_in_a_concatenation_for_gnucobol()
     }
 }
 
+/// A word does not end with a hyphen (ISO/IEC FCD 1989:2001 8.3.1.1, p. 68), so the hyphen right before a parenthesis is the minus sign: cobc 3.2
+/// displays the same with -std=ibm. In a program in fixed format too, with a continuation line, and in a copybook whose placeholders `:TAG:` and
+/// `(TAG)` COPY REPLACING fills in (HRLHLHCOMP02 of Visual COBOL 11.0): `(TAG)` in `WS-(TAG)-A` is a part of the word, `(B)` in `WS-A-(B)-B` is not.
+#[test]
+fn a_hyphen_before_a_parenthesis_is_the_minus_sign_8_3_1_1() {
+    let data = "01 X PIC X(9) VALUE 'ABCDEFGHI'.\n01 A PIC 9 VALUE 5.\n01 B PIC 9 VALUE 1.\n01 C PIC -9.";
+    let procedure = "DISPLAY X(1:A-(B + 1)). DISPLAY X(A-(B + 1):1). DISPLAY X(1:A-(B)). COMPUTE C = A-(B). DISPLAY C. COMPUTE C = A-(B)-B. DISPLAY C. IF A-(B) = 4 DISPLAY 'Y'. STOP RUN.";
+    check(data, procedure, "ABC\nC\nABCD\n 4\n 3\nY\n");
+
+    let folder = std::env::temp_dir().join(format!("cobaltite-differences-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("DIFF.cpy"), DIFFERENCES_COPIED).unwrap();
+    let config = ParserConfig { format: SourceFormat::FIXED, preprocessing: true, copybook_paths: vec![folder.clone()], ..Default::default() };
+    let results = CobolParser::new(config).unwrap().parse_string(DIFFERENCES);
+    std::fs::remove_dir_all(&folder).unwrap();
+    assert!(results.valid, "{:?}", results.errors);
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Default::default());
+    let mut out = Vec::new();
+    run(&cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).unwrap(), &mut out, &mut Vec::new()).unwrap();
+    assert_eq!(String::from_utf8(out).unwrap(), " 5\n 4\n 5\n");
+}
+
+/// In a picture the hyphen before a parenthesis stays the symbol which is repeated, also after another one: cobc 3.2 displays `[  -42]`.
+#[test]
+fn a_picture_with_a_hyphen_before_a_parenthesis() {
+    check("01 P PIC B-(3)9.", "MOVE -42 TO P. DISPLAY '[' P ']'. STOP RUN.", "[  -42]\n");
+}
+
+/// `WS-(TAG)-X`, whose placeholder no COPY REPLACING or REPLACE filled in (HRLHLHCOMP02 and HRLHLHCOMP03 of Visual COBOL 11.0): the message says so,
+/// where it is declared and where it is used. The message is that of docs/using/input/README.md, "Placeholders".
+#[test]
+fn a_placeholder_which_nothing_filled_in_hrlhlhcomp02() {
+    let advice = "(TAG) looks like a placeholder which COPY REPLACING or REPLACE fills in, and nothing filled it in: check a source which others copy through a program which copies it";
+    let data = "01 A PIC 9.\n01 B PIC 9.\n01 C PIC 9.";
+    for (data, procedure, before) in [
+        ("01 WS-(TAG)-X PIC X.".to_string(), "STOP RUN.", "not understood: "),
+        (data.to_string(), "COMPUTE C = WS-(TAG)-X. STOP RUN.", "WS is not defined; "),
+    ] {
+        let errors = lowered(&data, procedure).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.starts_with(before) && e.ends_with(advice)), "{errors:?}");
+    }
+    // Differences, whose names are wrong.
+    for wrong in ["NONE-(B)", "NONE - (B) - C", "A-(NONE)-B", "NONE-(1)-C"] {
+        let errors = lowered(data, &format!("COMPUTE C = {wrong}. STOP RUN.")).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e == "NONE is not defined") && !errors.iter().any(|e| e.contains("placeholder")), "{wrong}: {errors:?}");
+    }
+}
+
+/// The program of `a_hyphen_before_a_parenthesis_is_the_minus_sign_8_3_1_1`, and its copybook.
+const DIFFERENCES: &str = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. DIFFS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 WS-A PIC 9 VALUE 7.
+       01 WS-X-A PIC 9 VALUE 5.
+       01 B PIC 9 VALUE 1.
+       01 C PIC -9.
+       PROCEDURE DIVISION.
+           COPY DIFF REPLACING ==:TAG:== BY ==WS== ==(TAG)== BY ==X==.
+           COMPUTE C = WS-A-
+      -    (B + 1).
+           DISPLAY C.
+           STOP RUN.
+";
+const DIFFERENCES_COPIED: &str = "           COMPUTE C = :TAG:-A-(B)-B.
+           DISPLAY C.
+           COMPUTE C = WS-(TAG)-A-(B).
+           DISPLAY C.
+";
+
 /// T0462: [GnuCOBOL] a sign with digits right after a name starts a literal, so `E2(C+1)` has the
 /// two subscripts `C` and `+1`: cobc 3.2 displays the first element for `DISPLAY E2(C+1)` with C 1 of
 /// a table of two dimensions, and refuses `E(C+1)` of one ("'E' requires one subscript"; measured

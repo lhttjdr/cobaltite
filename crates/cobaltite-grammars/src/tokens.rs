@@ -9,7 +9,7 @@ use cobaltite_cobol::{column_rule, SourceFormat, TabStops};
 use cobaltite_core::data::{Data, Tag};
 use cobaltite_core::grammar::{Grammars, Needed};
 use cobaltite_core::parse::Parse;
-use cobaltite_core::sources::{LineSplitter, ListSource, Source, TagAll, TokenSeparator};
+use cobaltite_core::sources::{EndingHyphens, LineSplitter, ListSource, Source, TagAll, TokenSeparator};
 use cobaltite_core::trees::TreeBuilder;
 
 use crate::DIRECTIVES;
@@ -46,7 +46,7 @@ pub fn directive_parser(grammars: Arc<Grammars>) -> DirectiveParser {
 
 /// The non-preprocessing token pipeline of `CobolTokens.getNewSource`:
 /// `LineSplitter` -> `CompilerDirectives` -> `ProgramArea` ->
-/// `TokenSeparator` -> `InlineComments` -> `ContinuationOfLines`.
+/// `TokenSeparator` -> `InlineComments` -> `ContinuationOfLines` -> `EndingHyphens`.
 ///
 /// `grammars` must contain the Directives grammar (see
 /// [`crate::build_grammars`]).
@@ -63,5 +63,5 @@ pub fn cobol_tokens(
     let area = ProgramArea::new(Box::new(directives), tab_length, tab_stops);
     let tokens = TokenSeparator::new(Box::new(area));
     let comments = InlineComments::new(Box::new(tokens));
-    Box::new(ContinuationOfLines::new(Box::new(comments)))
+    Box::new(EndingHyphens::new(Box::new(ContinuationOfLines::new(Box::new(comments)))))
 }

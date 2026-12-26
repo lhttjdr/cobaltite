@@ -1681,6 +1681,27 @@ public class BlockTables {
         most[32766] = 1;
         String[][] parts = CobolDatabase.tableHex(CobolDatabase.Bound.table("Raw", List.of(new CobolDatabase.Bind(java.util.HexFormat.of().formatHex(most), "Raw"))), 1, "AL32UTF8");
         System.out.println(parts[0][0].length() + " " + parts[1][0].length() + " " + parts[2][0]);
+        // Host tables which the driver binds, and those of CHARF, as local tables.
+        plain("BEGIN :1(2) := :1(1); END;", List.of("PlainTable"), false, k -> " VARCHAR2(32000 BYTE)");
+        plain("BEGIN :2 := :1(1); END;", List.of("PlainTable", "Number"), false, k -> " NUMBER");
+        plain("BEGIN :1(2) := 'A'; END;", List.of("CharPlain"), false, k -> " CHAR(4 BYTE)");
+        plain("BEGIN :1(2) := :1(1); END;", List.of("CharPlain"), false, k -> " CHAR(4 BYTE)");
+        plain("BEGIN :1(2) := :1(1); END;", List.of("CharTable"), true, k -> " CHAR(4 BYTE)");
+        // A block which ends by RETURN.
+        plain("BEGIN BEGIN :1(2) := :1(1); RETURN; END; END;", List.of("PlainTable"), false, k -> " NUMBER");
+        // CHARF host variables which are only read and end with an incomplete character.
+        for (boolean raw : new boolean[] {false, true}) {
+            CobolDatabase.Wrapped p = CobolDatabase.wrappedParameters("BEGIN IF :1 = :3 THEN :2 := 1; END IF; END;", List.of("Text", "Number", "Text"), raw,
+                    k -> " VARCHAR2(4 BYTE)", k -> k != 2);
+            System.out.println(p.text());
+            System.out.println(p.slots() + " " + p.called());
+        }
+    }
+
+    static void plain(String text, List<String> kinds, boolean raw, java.util.function.IntFunction<String> type) throws Exception {
+        CobolDatabase.Wrapped w = CobolDatabase.wrappedTables(text, kinds, raw, k -> 4, type);
+        System.out.println(w.text());
+        System.out.println(w.slots());
     }
 }
 "#;
@@ -1713,7 +1734,7 @@ fn raw_route_host_tables_of_blocks_t0358() {
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     let lines: Vec<&str> = shown.lines().collect();
-    assert_eq!(lines.len(), 32, "{shown}");
+    assert_eq!(lines.len(), 48, "{shown}");
     assert_eq!(
         lines[0],
         "DECLARE TYPE COBALTITE_TT IS TABLE OF VARCHAR2(16000 BYTE) INDEX BY BINARY_INTEGER; \
@@ -1799,72 +1820,72 @@ fn raw_route_host_tables_of_blocks_t0358() {
     assert_eq!(lines[23], "[Slot[k=1, how=TableOut]]");
     assert_eq!(lines[24..31], ["true", "true", "false", "true", "true", "true", "false"]);
     assert_eq!(lines[31], "32766 32766 01");
+    // Texts and numbers of a table which the block reads or has more than once: a local table, which the driver gives and gets as it is.
+    assert_eq!(
+        lines[32..36],
+        [
+            "DECLARE TYPE COBALTITE_T1 IS TABLE OF VARCHAR2(32000 BYTE) INDEX BY BINARY_INTEGER; Q1 COBALTITE_T1; \
+             BEGIN Q1 := :h1; BEGIN Q1(2) := Q1(1); END; :g1 := Q1; END;",
+            "[Slot[k=1, how=PlainIn], Slot[k=1, how=PlainOut]]",
+            // One which is only read does not come back.
+            "DECLARE TYPE COBALTITE_T1 IS TABLE OF NUMBER INDEX BY BINARY_INTEGER; Q1 COBALTITE_T1; Q2 NUMBER := :i2; \
+             BEGIN Q1 := :h1; BEGIN Q2 := Q1(1); END; :o2 := Q2; END;",
+            "[Slot[k=2, how=In], Slot[k=1, how=PlainIn], Slot[k=2, how=Out]]",
+        ]
+    );
+    // CHARF: a table of CHAR of the bytes of the element (Pro*COBOL Programmer's Guide 19c, 6.6 GUID-F737A34F), copied from and to
+    // one of VARCHAR2, or at a database in JA16SJIS from and to the hexadecimal characters.
+    let copied = |from: &str, to: &str| {
+        format!(
+            "COBALTITE_HI := {from}.FIRST; WHILE COBALTITE_HI IS NOT NULL LOOP {to}(COBALTITE_HI) := {from}(COBALTITE_HI); COBALTITE_HI := {from}.NEXT(COBALTITE_HI); END LOOP;"
+        )
+    };
+    let charf = "DECLARE COBALTITE_HI PLS_INTEGER; TYPE COBALTITE_T1 IS TABLE OF CHAR(4 BYTE) INDEX BY BINARY_INTEGER; Q1 COBALTITE_T1; \
+                 TYPE COBALTITE_V1 IS TABLE OF VARCHAR2(4 BYTE) INDEX BY BINARY_INTEGER; COBALTITE_H1 COBALTITE_V1; BEGIN";
+    assert_eq!(lines[36], format!("{charf} BEGIN Q1(2) := 'A'; END; {holes} {} :g1 := COBALTITE_H1; END;", copied("Q1", "COBALTITE_H1")));
+    assert_eq!(lines[37], "[Slot[k=1, how=PlainOut]]");
+    assert_eq!(
+        lines[38],
+        format!(
+            "{charf} COBALTITE_H1 := :h1; {} BEGIN Q1(2) := Q1(1); END; COBALTITE_H1.DELETE; {} :g1 := COBALTITE_H1; END;",
+            copied("COBALTITE_H1", "Q1"),
+            copied("Q1", "COBALTITE_H1")
+        )
+    );
+    assert_eq!(lines[39], "[Slot[k=1, how=PlainIn], Slot[k=1, how=PlainOut]]");
+    assert!(
+        lines[40].contains("COBALTITE_HI PLS_INTEGER; TYPE COBALTITE_T1 IS TABLE OF CHAR(4 BYTE) INDEX BY BINARY_INTEGER; Q1 COBALTITE_T1; COBALTITE_H1 COBALTITE_HT;")
+            && lines[40].contains("Q1(COBALTITE_HI) := UTL_RAW.CAST_TO_VARCHAR2(UTL_RAW.CONCAT(HEXTORAW(COBALTITE_H1(COBALTITE_HI)),"),
+        "{}",
+        lines[40]
+    );
+    assert_eq!(lines[41], "[Slot[k=1, how=TableIn], Slot[k=1, how=TableInRest], Slot[k=1, how=TableOut], Slot[k=1, how=TableOutRest]]");
+    // "In an anonymous block, the RETURN statement exits its own block and all enclosing blocks" (PL/SQL Language Reference 19, 8, "RETURN
+    // Statement in Anonymous Block"): the block is a procedure, so that the values come back after it.
+    assert_eq!(
+        lines[42],
+        "DECLARE TYPE COBALTITE_T1 IS TABLE OF NUMBER INDEX BY BINARY_INTEGER; Q1 COBALTITE_T1; PROCEDURE COBALTITE_RB IS \
+         BEGIN Q1 := :h1; BEGIN BEGIN Q1(2) := Q1(1); RETURN; END; END; END; BEGIN COBALTITE_RB; :g1 := Q1; END;"
+    );
+    assert_eq!(lines[43], "[Slot[k=1, how=PlainIn], Slot[k=1, how=PlainOut]]");
+    // A CHARF host variable is a CHAR (Pro*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3): as a parameter IN CHAR it keeps an incomplete character
+    // at its end, and what comes back is the variable outside (`a_charf_which_ends_with_an_incomplete_character_in_a_block_guid_c6e97cc3`).
+    // At JA16SJIS, whose bytes the driver converts, it goes in as its bytes too.
+    for (line, how, given, back) in [
+        (44, "In", [":i1", ":i3"], ["Q1", "Q3"]),
+        (46, "InBytes", ["UTL_RAW.CAST_TO_VARCHAR2(:i1)", "UTL_RAW.CAST_TO_VARCHAR2(:i3)"], ["UTL_RAW.CAST_TO_RAW(Q1)", "UTL_RAW.CAST_TO_RAW(Q3)"]),
+    ] {
+        assert_eq!(
+            lines[line],
+            format!(
+                "DECLARE Q1 VARCHAR2(4 BYTE) := {}; Q2 NUMBER := :i2; Q3 VARCHAR2(4 BYTE) := {}; PROCEDURE COBALTITE_RB(Q1 IN CHAR, Q3 IN CHAR) IS \
+                 BEGIN BEGIN IF Q1 = Q3 THEN Q2 := 1; END IF; END; END; BEGIN COBALTITE_RB(Q1, Q3); :o1 := {}; :o2 := Q2; :o3 := {}; END;",
+                given[0], given[1], back[0], back[1]
+            )
+        );
+        assert_eq!(lines[line + 1], format!("[Slot[k=1, how={how}], Slot[k=2, how=In], Slot[k=3, how={how}], Slot[k=1, how=Out], Slot[k=2, how=Out], Slot[k=3, how=Out]] true"));
+    }
     let _ = std::fs::remove_dir_all(&folder);
-}
-
-/// The translation tells of a static block of Pro*COBOL which has an element of a host table as an argument of a call that may not run: with an OUT
-/// parameter an empty element is NULL in Java then (RAW, and texts at a database in JA16SJIS), which `run` leaves (T0686; at a database,
-/// `element-out-not-run` of `an_empty_text_which_a_block_only_reads_t0662` of cobaltite-cli). Host tables in blocks: Pro*COBOL Programmer's Guide
-/// 10.2, 6-10 to 6-13; what can be empty: VARCHAR2 strips the blanks of a PIC X, CHARF does not (4-23, 14-25), and STRING and
-/// CHARZ end at the first LOW-VALUE. With a subscript which is no number nothing is silently wrong, so that there is no note.
-#[test]
-fn notes_an_element_of_a_call_which_may_not_run_6_10() {
-    let notes = |block: &str, picx: cobaltite_rules::oracle::Picx| -> Vec<String> {
-        let text = source(&format!("SQL{{EXECUTE {block}}}."))
-            .replace("01 C PIC", "01 ES. 05 E PIC X(4) OCCURS 3. 05 VR PIC X(6) OCCURS 3. 05 ST PIC X(4) OCCURS 3. 05 CZ PIC X(4) OCCURS 3. 05 RW PIC X(4) OCCURS 3.\n\
-                 EXEC SQL VAR VR IS VARRAW(6) END-EXEC.\nEXEC SQL VAR ST IS STRING(4) END-EXEC.\nEXEC SQL VAR CZ IS CHARZ(4) END-EXEC.\n\
-                 EXEC SQL VAR RW IS RAW(4) END-EXEC.\n01 C PIC");
-        let model = model_with(&text, Some(OracleOptions { picx, ..Default::default() }));
-        let options = cobaltite_java::Options { utf8: true, files: vec!["source0.cbl".into()], ..Default::default() };
-        let classes = cobaltite_java::translate(&[&model], options).unwrap_or_else(|e| panic!("{block}: {:?}", e.iter().map(|e| &e.text).collect::<Vec<_>>()));
-        classes.iter().flat_map(|c| c.notes.iter().map(|n| n.text.clone())).filter(|t| t.contains("which may not run")).collect()
-    };
-    let (varchar2, charf) = (cobaltite_rules::oracle::Picx::Varchar2, cobaltite_rules::oracle::Picx::Charf);
-    let told = |name: &str| {
-        vec![format!(
-            "an element of {name} is an argument of a call which may not run: if its parameter is OUT, the call does not run and the element is empty, \
-             it comes back as NULL at a database, where `cobaltite run` leaves it empty (RAW, and texts at JA16SJIS)"
-        )]
-    };
-    for block in [
-        "BEGIN IF :N = 1 THEN P(:E(1)); END IF; END;",
-        "BEGIN IF :N = 1 THEN P(:E:NUM-INDS(1)); END IF; END;",
-        "BEGIN CASE :N WHEN 1 THEN P(:E(1)); ELSE NULL; END CASE; END;",
-        "BEGIN WHILE :N = CASE WHEN :N = 1 THEN 1 ELSE 2 END LOOP P(:E(1)); END LOOP; END;",
-        "BEGIN FOR J IN 1 .. :N LOOP P(:E(1)); END LOOP; END;",
-        "BEGIN FOR J IN 1 .. 3 LOOP EXIT WHEN J = :N; P(:E(1)); END LOOP; END;",
-        "BEGIN Q; P(:E(1)); EXCEPTION WHEN OTHERS THEN NULL; END;",
-        "BEGIN IF :N = 1 THEN RETURN; END IF; P(:E(1)); END;",
-        "BEGIN IF :N = 1 THEN :N := F(:E(1)); END IF; END;",
-        "BEGIN IF :N = 1 AND F(:E(1)) = 2 THEN NULL; END IF; END;",
-        "DECLARE PROCEDURE R IS BEGIN P(:E(1)); END; BEGIN NULL; END;",
-    ] {
-        assert_eq!(notes(block, varchar2), told("E"), "{block}");
-        assert_eq!(notes(block, charf), Vec::<String>::new(), "{block}, CHARF");
-    }
-    for name in ["VR", "ST", "CZ"] {
-        assert_eq!(notes(&format!("BEGIN IF :N = 1 THEN P(:{name}(1)); END IF; END;"), charf), told(name));
-    }
-    // A RAW of a fixed length is never empty.
-    assert_eq!(notes("BEGIN IF :N = 1 THEN P(:RW(1)); END IF; END;", varchar2), Vec::<String>::new());
-    for block in [
-        "BEGIN P(:E(1)); END;",
-        "BEGIN FOR J IN 1 .. 3 LOOP P(:E(J)); END LOOP; END;",
-        "BEGIN FOR J IN 1 .. 3 LOOP P(:E(1)); END LOOP; END;",
-        // No number as subscript: right, or refused after the block.
-        "BEGIN FOR J IN 1 .. :N LOOP P(:E(J)); END LOOP; END;",
-        "BEGIN FOR J IN 1 .. 3 LOOP EXIT WHEN J = :N; P(:E(J)); END LOOP; END;",
-        "BEGIN IF :N = 1 THEN P(:E(:N)); END IF; END;",
-        "BEGIN IF F(:E(1)) = 1 THEN NULL; END IF; END;",
-        "BEGIN IF :N = 1 THEN NULL; END IF; P(:E(1)); END;",
-        // No argument which can be OUT: a function of SQL, an assignment, a number.
-        "BEGIN IF :N = 1 THEN :N := LENGTH(:E(1)); END IF; END;",
-        "BEGIN IF :N = 1 THEN :E(1) := 'X'; END IF; END;",
-        "BEGIN IF :N = 1 THEN P(:NUMS(1)); END IF; END;",
-        "BEGIN IF :N = 1 THEN P(:NAME); END IF; END;",
-    ] {
-        assert_eq!(notes(block, varchar2), Vec::<String>::new(), "{block}");
-    }
 }
 
 /// The probe of `binds_a_block_may_give_values_in_java_guid_edb24807`.
@@ -1957,6 +1978,89 @@ public class GivenValues {
             CobolDatabase.Named named = CobolDatabase.named(t, 1, n -> n == 2 ? "3" : null);
             System.out.println("named " + (named.last() == Integer.MAX_VALUE ? "?" : String.valueOf(named.last())) + " " + named.sure());
         }
+        for (String t : new String[] {
+            "BEGIN P(:1); END;",
+            "BEGIN S.\"q\".P(F(1, 2), 3, :1(:2)); END;",
+            "BEGIN K.P(X => 1, A => :1(1)); END;",
+            "BEGIN X := F(:1(1) || 'A'); END;",
+            "BEGIN P@LINK(:1); END;",
+            "BEGIN A.B.C.D(:1); END;",
+        }) {
+            System.out.println("argument " + argument(t));
+        }
+        for (String t : new String[] {
+            "DECLARE PROCEDURE P(A OUT NUMBER, B T) AS BEGIN NULL; END; BEGIN P(1, :1); END;",
+            "DECLARE PROCEDURE P(B IN OUT NOCOPY T, A OUT NUMBER := F(1, 2)); PROCEDURE P(B IN OUT NOCOPY T, A OUT NUMBER) AS BEGIN NULL; END; BEGIN P(:1, 1); END;",
+            "DECLARE PROCEDURE P(A OUT T) AS BEGIN NULL; END; BEGIN P(A => :1); END;",
+            "DECLARE PROCEDURE P(A OUT T) AS BEGIN NULL; END; PROCEDURE P(A IN T, B DATE) AS BEGIN NULL; END; BEGIN P(:1); END;",
+            "DECLARE PROCEDURE P(A OUT T) AS BEGIN NULL; END; BEGIN P(B => :1); END;",
+            "BEGIN P(:1); END;",
+        }) {
+            String mode = CobolDatabase.declaredMode(t, CobolDatabase.pieces(t), argument(t));
+            System.out.println("declared " + (mode == null ? "nothing" : mode.isEmpty() ? "?" : mode));
+        }
+        for (String t : new String[] {
+            "BEGIN K.P(:1); K.Q(K => 1); X.K := 1; END;",
+            "DECLARE K T; BEGIN K.P(:1); END;",
+            "DECLARE CURSOR K(A NUMBER) IS SELECT 1 FROM DUAL; BEGIN OPEN K(:1); END;",
+            "BEGIN <<K>> DECLARE X T; BEGIN K.X.P(:1); END; END;",
+        }) {
+            System.out.println("other " + CobolDatabase.namesOther(t, CobolDatabase.pieces(t), "K"));
+        }
+        System.out.println("gives " + CobolDatabase.mayGive("BEGIN :1.DELETE; END;", 1) + " " + CobolDatabase.mayGive("BEGIN :2 := :1.COUNT; END;", 1)
+                + " " + CobolDatabase.mayGive("BEGIN :2 := :1.COUNT; END;", 2) + " " + CobolDatabase.mayGive("BEGIN FOR I IN :1..:2 LOOP NULL; END LOOP; END;", 1));
+        for (String t : new String[] {
+            "BEGIN BEGIN RETURN; END; END;",
+            "DECLARE FUNCTION F RETURN NUMBER; PROCEDURE P(A NUMBER := F(1)) IS BEGIN RETURN; END; BEGIN IF X THEN RETURN; END IF; END;",
+            "BEGIN X := 'RETURN;'; /* RETURN; */ END;",
+            "DECLARE PROCEDURE P IS BEGIN RETURN; END; BEGIN P; END;",
+            // Subprograms in a subprogram, and each statement with an END.
+            "DECLARE FUNCTION F(A NUMBER) RETURN NUMBER AS PROCEDURE Q IS BEGIN RETURN; END; BEGIN IF A = 1 THEN Q; END IF; LOOP EXIT; END LOOP;"
+                    + " X := CASE A WHEN 1 THEN 2 END; CASE A WHEN 1 THEN NULL; END CASE; BEGIN NULL; END; Q; RETURN 1; END F; BEGIN X := F(1); END;",
+        }) {
+            System.out.println("returns " + CobolDatabase.returnsItself(CobolDatabase.pieces(t)));
+        }
+        for (String t : new String[] {
+            "DECLARE X NUMBER; PROCEDURE Q IS BEGIN NULL; END; PROCEDURE P(A OUT NUMBER) IS BEGIN NULL; END; BEGIN P(:1); END;",
+            "DECLARE PROCEDURE Q IS PROCEDURE P(A OUT NUMBER) IS BEGIN NULL; END; BEGIN NULL; END; BEGIN P(:1); END;",
+            "BEGIN DECLARE PROCEDURE P(A OUT NUMBER) IS BEGIN NULL; END; BEGIN NULL; END; P(:1); END;",
+        }) {
+            System.out.println("for all " + CobolDatabase.declaresForAll(t, CobolDatabase.pieces(t), "P"));
+        }
+        System.out.println("range " + java.util.Arrays.toString(CobolDatabase.givenValues("BEGIN FOR I IN :A..:B LOOP :C := :D-:A; END LOOP; END;"))
+                + java.util.Arrays.toString(CobolDatabase.givenValues("BEGIN FOR I IN :1..:2 LOOP :3 := :4-:1; END LOOP; END;")));
+        CobolDescription.Pair<String, List<String>> bound = CobolDatabase.bound(
+                "BEGIN FORALL i IN :lower..:upper DELETE FROM E WHERE D = :depts(i); :R.N := :A-:B:C; :A- :B-1..9; :X--Y\n; END;");
+        System.out.println(bound.first.replace("\n", "~") + " " + bound.second);
+        bound = CobolDatabase.bound("BEGIN P(:A-:B,:C); :N := :A-:B-:C; :S := :A-:B||':'; END;");
+        System.out.println(bound.first + " " + bound.second);
+        bound = CobolDatabase.bound("BEGIN :C := :G.A-(:B); P(:G.A-(:C)); END;");
+        System.out.println(bound.first + " " + bound.second + java.util.Arrays.toString(CobolDatabase.givenValues("BEGIN :C := :A-(:B); :D := 1-(:A); END;")));
+        String modes = CobolDatabase.storedModesBlock(2);
+        System.out.println(modes.substring(modes.lastIndexOf("BEGIN")));
+        System.out.println(CobolDatabase.withoutCallLine("ORA-20001: A\nORA-06512: at line 2\nORA-06512: at line 3\nHelp: X").replace("\n", "~"));
+        System.out.println(CobolDatabase.withoutCallLine("ORA-06502: A\nORA-06512: at line 3").replace("\n", "~"));
+        for (String[] of : new String[][] {
+            {"AL32UTF8", "C2", "E3", "E381", "F09F98", "E38182", "F09F9880", "82", "FC", "41"},
+            {"JA16SJIS", "81", "9F", "E0", "FC", "8282", "80", "A0", "FD", "8181", "828141"},
+            {"JA16EUC", "A4"},
+        }) {
+            StringBuilder ends = new StringBuilder(of[0]);
+            for (int i = 1; i < of.length; i++) {
+                ends.append(' ').append(CobolDatabase.endsIncomplete(java.util.HexFormat.of().parseHex("41" + of[i]), of[0]));
+            }
+            System.out.println(ends);
+        }
+    }
+
+    static CobolDatabase.Argument argument(String t) {
+        List<CobolDatabase.Piece> pieces = CobolDatabase.pieces(t);
+        for (int p = 0; p < pieces.size(); p++) {
+            if (pieces.get(p).is().equals(":1")) {
+                return CobolDatabase.argument(t, pieces, p);
+            }
+        }
+        return null;
     }
 
     static void asked(String text, List<String> kinds) {
@@ -1968,9 +2072,11 @@ public class GivenValues {
 
 /// The bind variables to which a block of PL/SQL may give a value, in Java as in Rust (`given_values` of
 /// cobaltite-description, its test `binds_a_block_may_give_values_guid_edb24807`, the same cases): Java
-/// refuses a CHARF host variable among them before the block runs, as not yet (T0387), as `run` binds it
+/// refuses a CHARF host variable among them before a CALL, as not yet (T0387), as `run` binds it
 /// as a CHAR of its bytes (Pro*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3) and the JDBC driver
-/// has no such bind. At a database, tests/oracle-sjis `block-4182.java.out`. And the block which has the database only compile it, as
+/// has no such bind; a block has it in a CHAR of its own. At a database, tests/oracle `call-charf`. The arguments of calls whose parameters
+/// ALL_ARGUMENTS (Database Reference 19, GUID-1F535054) or a declaration of the block tells, at a database:
+/// `the_mode_of_a_parameter_by_the_data_dictionary_guid_1f535054`. And the block which has the database only compile it, as
 /// in `a_block_compiled_and_not_executed_guid_9723d6ea` of cobaltite-description (T0526).
 #[test]
 fn binds_a_block_may_give_values_in_java_guid_edb24807() {
@@ -2015,7 +2121,7 @@ fn binds_a_block_may_give_values_in_java_guid_edb24807() {
         "{shown}"
     );
     assert_eq!(lines[24], "read only: not refused");
-    assert!(lines[25].starts_with("not supported in Java yet: the CHARF host variable of the bind variable 1, to which"), "{shown}");
+    assert!(lines[25].starts_with("not supported in Java yet: the CHARF host variable of the bind variable 1, to which CALL may give a value"), "{shown}");
     let asked = |inner: &str| {
         format!(
             "DECLARE C INTEGER := DBMS_SQL.OPEN_CURSOR; BEGIN DBMS_SQL.PARSE(C, '{inner}', DBMS_SQL.NATIVE); DBMS_SQL.CLOSE_CURSOR(C); \
@@ -2040,6 +2146,54 @@ fn binds_a_block_may_give_values_in_java_guid_edb24807() {
     // The elements with which a block surely has a host table, by numbers and by a loop over them (T0686).
     let mut named = vec!["named 4 {1, 3}", "named 2 {}", "named 3 {1, 2, 3}", "named 3 {1, 2, 3}", "named 2 {1, 2}", "named 3 {3}"];
     named.resize(20, "named ? {}");
-    assert_eq!(lines[44..], named, "{shown}");
+    assert_eq!(lines[44..64], named, "{shown}");
+    // The argument of a call, by its position or its name, and the mode of its parameter by the declarations of the block.
+    assert_eq!(
+        lines[64..],
+        [
+            "argument Argument[routine=[P], position=1, name=null]",
+            "argument Argument[routine=[S, q, P], position=3, name=null]",
+            "argument Argument[routine=[K, P], position=0, name=A]",
+            "argument null",
+            "argument null",
+            "argument null",
+            "declared IN",
+            "declared IN/OUT",
+            "declared OUT",
+            "declared ?",
+            "declared ?",
+            "declared nothing",
+            "other false",
+            "other true",
+            "other true",
+            "other true",
+            "gives true false true false",
+            // A RETURN statement of the block, not of a subprogram (PL/SQL Language Reference 19, 8, "RETURN Statement in Anonymous Block").
+            "returns true",
+            "returns true",
+            "returns false",
+            "returns false",
+            "returns false",
+            // A subprogram in whose scope the whole block is.
+            "for all true",
+            "for all false",
+            "for all false",
+            // A range and a difference without blanks, as in `host_variables_are_bind_variables` and `given_values` of cobaltite-description
+            // (PL/SQL Language Reference 19, Example 12-28).
+            "range [false, false, true, false][false, false, true, false]",
+            "BEGIN FORALL i IN :1 ..:2 DELETE FROM E WHERE D = :3(i); :4 := :5-:6; :5- :7 ..9; :8~; END; [LOWER, UPPER, DEPTS, R.N, A, B, B-1, X--Y]",
+            "BEGIN P(:1-:2,:3); :4 := :1-:2-:3; :5 := :1-:2||':'; END; [A, B, C, N, S]",
+            "BEGIN :1 := :2-(:3); P(:2-(:1)); END; [C, G.A, B][true, false, false, true]",
+            // One question for all arguments.
+            "BEGIN :1 := M(:2, :3, :4); :5 := M(:6, :7, :8); END;",
+            "ORA-20001: A~ORA-06512: at line 2~Help: X",
+            "ORA-06502: A~ORA-06512: at line 3",
+            // An incomplete character at the end, which Oracle drops from a CHAR of PL/SQL.
+            "AL32UTF8 true true true true false false false false false",
+            "JA16SJIS true true true true false false false false false false",
+            "JA16EUC false",
+        ],
+        "{shown}"
+    );
     let _ = std::fs::remove_dir_all(&folder);
 }

@@ -32,7 +32,7 @@ pub(crate) fn errors(p: &sem::Program) -> Vec<Error> {
             let p = t.start();
             Position { file: p.resource().cloned(), line: p.linenumber, column: p.position_in_line, copied_at: None }
         });
-        fail(at.unwrap_or_default(), format!("not understood: {}", n.text()));
+        fail(at.unwrap_or_default(), format!("not understood: {}{}", n.text(), n.advice()));
     }
     for g in &p.gaps {
         fail(position(g), format!("something is missing here: {}", text_of(g)));

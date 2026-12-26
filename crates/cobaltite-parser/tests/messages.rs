@@ -32,6 +32,23 @@ fn the_furthest_place_with_or_without_tokens() {
     assert_eq!(errors(source, false), ["6:17"]);
 }
 
+/// The name of a paragraph with a placeholder which no COPY REPLACING or REPLACE filled in (HRLHLHCOMP02 of Visual COBOL 11.0): the message says so.
+#[test]
+fn incomplete_parse_at_a_placeholder_which_nothing_filled_in_hrlhlhcomp02() {
+    let source = "       IDENTIFICATION DIVISION.\n\
+                  \x20      PROGRAM-ID. T.\n\
+                  \x20      PROCEDURE DIVISION.\n\
+                  \x20      P-(TAG)-X.\n\
+                  \x20          DISPLAY \"A\".\n";
+    for keep_tokens in [true, false] {
+        let config = ParserConfig { format: SourceFormat::FIXED, keep_tokens, ..Default::default() };
+        let r = GRAMMARS.with(|g| CobolParser::with_grammars(config, g.clone()).unwrap().parse_string(source));
+        assert!(!r.valid);
+        let e = &r.errors[0];
+        assert!(e.text.starts_with("Incomplete parse.") && e.text.contains(" (TAG) looks like a placeholder which COPY REPLACING or REPLACE fills in"), "{}", e.text);
+    }
+}
+
 /// "Incomplete parse" is just after the last token which was matched, as in
 /// Koopa, which is the period after the name of the paragraph here; the message
 /// also tells where the text starts which could not be parsed, a line after.

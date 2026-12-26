@@ -100,10 +100,27 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
   - 块把每个文本以其包装中变量的 `UTL_RAW.CAST_TO_RAW(Qk)` 返回，即 PL/SQL 所持有的字节（GUID-E837A246；`block-4182`）。
   - 块中 VARCHAR2 的宿主表（Programmer's Guide 10.2，6-10 至 6-13）是块的包装中的局部表 `Qk`，所以其元素按字节送入和返回（T0358；`blocktable-4182`、`blocktable-8790`）：
     - 块执行前，元素由一个绑定的表取得，该表存放其字节的十六进制字符，驱动按原样发送，经 `UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW(..))`（UTL_RAW，GUID-E972F35F）转换；块执行后经 `RAWTOHEX(UTL_RAW.CAST_TO_RAW(..))`（GUID-E837A246）放回另一个绑定的表，下标不变；
-    - 元素的字节就是其宿主变量的字节，X'8790' 和 X'ED40' 也一样；元素可能超过 16383 字节时，其十六进制字符放不进 PL/SQL 的 VARCHAR2，超出的字节经 `UTL_RAW.CONCAT`（GUID-D193E419）和 `UTL_RAW.SUBSTR`（GUID-B10F57A2）用第二个表送入和返回（T0569，`blocktable-long`）；块中 CHARF（PICX 的默认值）的宿主表在任何数据库上都与以前一样被拒绝（`blocktable-charf.java.out`）；尚未像 `run` 那样绑定为元素字节数的 CHAR（T0387），因为驱动绑定的索引表 Oracle 也会当作 VARCHAR2 的表；块可能赋值的 CHARF 标量在这里也在块执行前被拒绝，因为 JDBC 没有以字节为大小的 CHAR 绑定（`block-4182.java.out`，`binds_a_block_may_give_values_in_java_guid_edb24807`）；
+    - 元素的字节就是其宿主变量的字节，X'8790' 和 X'ED40' 也一样；元素可能超过 16383 字节时，其十六进制字符放不进 PL/SQL 的 VARCHAR2，超出的字节经 `UTL_RAW.CONCAT`（GUID-D193E419）和 `UTL_RAW.SUBSTR`（GUID-B10F57A2）用第二个表送入和返回（T0569，`blocktable-long`）；
     - 局部表的元素为 8000 个双字节字符的字节数，即 16000 字节，需要更多时为 32766 字节，与 `run` 的绑定相同（T0569）；该表可以在块中出现多次；不按元素 `:k(i)` 或方法 `:k.COUNT` 而整体使用它的块在执行前被拒绝，因为局部表是自己的类型，不是参数的类型（`blocktable-whole.java.out`）。
-  - 块中 RAW、VARRAW 或 LONG VARRAW 的宿主表在任何数据库上都以同样方式处理，作为 `RAW(32767)` 的局部表，其元素的十六进制字符放在三个绑定的表中（第三个用于第 32767 个字节），因为驱动只绑定数字和文本的 PL/SQL 表（T0656；[证据](../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)）。整体使用它的块在执行之前被拒绝，`run` 则执行（`a_host_table_of_raw_in_a_block_t0656`）。
-  - 块只给元素赋值时，不向这样的局部表（文本或 RAW）送入任何内容：此时 Oracle 把表作为 OUT，最后一个得到值的元素之前的元素返回 NULL，与 `run` 相同。块中的元素只作为调用的参数时，编译该块能判断出 IN 参数，但不能区分 OUT 与 IN OUT：这时若块中最大下标之前有元素原样返回，就在块执行之后拒绝；其后有值的元素在两种情况下都保持不变（`a_host_table_which_a_block_only_gives_values_t0656`）。
+  - 块中的 CHARF 宿主变量（PICX 的默认值）在任何数据库上都是包装中的变量 `CHAR(n BYTE)`，CHARF 的宿主表是由这种元素组成的局部表，大小为数据项的字节数，与 `run` 的绑定相同（Programmer's Guide 19c，4.1.2.2 GUID-C6E97CC3，6.6 GUID-F737A34F；`block-4182`、`blocktable-charf`、`raw_route_host_tables_of_blocks_t0358`）：
+    - 驱动不能绑定 CHAR 的表：元素经由 VARCHAR2 的表送入和返回，在 JA16SJIS 的数据库上则作为十六进制字符；
+    - 块赋的值比数据项长时属于 `USQ051`，与 `run` 相同（`a_longer_value_for_a_charf_table_in_a_block_usq051`）；
+    - NLS_LANG 与数据库的字符集不同时，块只读取的变量是其值在数据库字符集中的字节数的 CHAR。块可能赋值的变量在块执行前被拒绝，`USQ051=measured` 时也一样，因为 PL/SQL 不告诉那里绑定的大小；元素在该字符集中字节数不同的表也被拒绝；
+    - 值以数据库字符集的不完整字符结尾时（例如 JA16SJIS 的 X'82'、AL32UTF8 的 X'E3'），`run` 完整送入，但 Oracle 会从 CHAR 变量中去掉该字符（`a_charf_which_ends_with_an_incomplete_character_in_a_block_guid_c6e97cc3`）。此时块只读取的宿主变量作为块的 `IN CHAR` 参数，保留该字符，比较时补空格。块可能赋值的宿主变量，以及送入块的宿主表元素，在块执行前被拒绝；
+    - 块执行前拒绝：整体使用的 CHARF 宿主表，以及 `EXEC SQL VAR` 的 STRING 或 CHARZ 的宿主表（`host_tables_of_char_which_java_refuses_in_a_block_guid_f737a34f`）。CALL 之前拒绝：CALL 可能赋值的 CHARF 宿主变量，因为 CALL 没有自己的变量，而 JDBC 没有以字节为大小的 CHAR 绑定（`a_longer_value_by_call_usq051`，`binds_a_block_may_give_values_in_java_guid_edb24807`）。
+  - 驱动能够绑定的文本或数字的宿主表，在块读取其元素或在多处使用其元素时，也是局部表，驱动按原样送入和取回其元素（`host_tables_of_limit_and_bulk_collect_t0686`，`a_host_table_which_a_block_only_gives_values_t0656`）。只被读取的表驱动无法取回：会失败，或返回与表中不同的字符；而且一个占位符它只能绑定一次（ORA-17041）。
+    - 块只读取的表完全不返回：宿主变量保持原样。
+    - 唯一的使用处得到值时，以及块整体使用该表（需要参数的类型）时，由驱动绑定表本身。只作为 INTO 的目标整体使用（如 `FETCH ... BULK COLLECT INTO`）、又在别处被读取的表是局部表。
+  - 块中 RAW、VARRAW 或 LONG VARRAW 的宿主表在任何数据库上都是 `RAW(32767)` 的局部表，其元素的十六进制字符放在三个绑定的表中（第三个用于第 32767 个字节），因为驱动只绑定数字和文本的 PL/SQL 表（T0656；[证据](../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)）。整体使用它的块在执行之前被拒绝，`run` 则执行（`a_host_table_of_raw_in_a_block_t0656`）。
+  - 块只给元素赋值时，不向这样的局部表（文本或 RAW）送入任何内容：此时 Oracle 把表作为 OUT，最后一个得到值的元素之前的元素返回 NULL，与 `run` 相同（`a_host_table_which_a_block_only_gives_values_t0656`）。
+    - 对元素来说过长的值，在块的异常处理程序继续执行时，会在局部表中留下 NULL，而 `run` 中宿主变量保持原样。因此，带异常处理程序的块执行后，元素为 NULL 时 Java 在块执行后拒绝，数字的表除外（`the_interpreter_binds_a_charf_as_the_database_does_guid_c6e97cc3`）。
+  - 对于调用的参数，Java 查明形参的模式，`run` 则不需要（`the_mode_of_a_parameter_by_the_data_dictionary_guid_1f535054`；[证据](../evidence/sql.md#jdbc-parameter-modes)）：
+    - 块中声明的子程序：按其声明；
+    - 存储的子程序：按 `DBMS_UTILITY.NAME_RESOLVE`（也解析同义词；PL/SQL Packages and Types Reference 19，GUID-4A02342B）找到的对象的 `ALL_ARGUMENTS.IN_OUT`（Database Reference 19，2.72，GUID-1F535054）。块每次执行前为其所有参数只询问一次，且仅在块自身不能说明时询问；结果不保留，因为程序运行期间例程可能被替换；
+    - 否则让数据库编译该块，这能判断出 IN 参数，但不能区分 OUT 与 IN OUT。
+  - 下列情况模式不可知：数据库链接上的例程，该位置或该名称的形参模式不同的重载例程，以及块可能用于其他对象的名称。此时 Java 拒绝：
+    - 块执行之前：整体使用的宿主表。可以在块中把其元素 `:k(i)` 复制到形参类型的表中；
+    - 块执行之后：局部表中原样返回、且位于块中最大下标之前的元素；其后有值的元素在两种情况下都保持不变。
     - `FOR J IN 1 .. 3 LOOP P(:V(J)); END LOOP` 这样的循环与数字下标一样写明了其元素，这些元素都不会被拒绝，因为每个元素的值就是其调用留下的。循环的边界须是数字或块只读取的宿主变量，并且循环和其中的调用肯定执行：它们不在 `IF`、`CASE`、其他循环或子程序中，块没有异常处理器，也没有 `EXIT`、`CONTINUE`、`GOTO` 或 `RETURN` 能离开它们。
     - 下标是其他写法 `P(:V(I))` 时，最大下标不可知，每个原样返回的元素都会被拒绝。
   - LONG 列（SQL 的任何函数都不接受它）和游标变量（其查询在打开它的块中）通过 DBMS_SQL 读取，每个文本按 PL/SQL 所持有的字节取得（T0357；`longcolumn-4182`、`curvar-4182`、`dbms-4182`；PL/SQL Packages and Types Reference 19，DBMS_SQL）：
@@ -142,9 +159,10 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 ```
 
 - 前缀放在块的第一行。所以错误的行号就是程序中块的行号，运行时给出的列号与 `run` 相同。错误在 SQL 语句中时，那是 PL/SQL 由该语句生成的文本中的列号，其中每个绑定变量写作 `:B1 `（在 Oracle Database Free 23.26.4 上实测，T0626，`the_column_of_an_error_in_sql_of_a_block_t0626`）。
+- 自身带有 RETURN 语句的块作为局部过程的主体：`PROCEDURE COBALTITE_RB IS BEGIN <块> END; BEGIN COBALTITE_RB; :o1 := Q1; END;`，因为 RETURN "exits its own block and all enclosing blocks"（PL/SQL Language Reference 19，8），否则值不会返回（`a_block_which_ends_by_return_gives_its_values_back`）。因 CHARF 以不完整字符结尾而带有 `IN CHAR` 参数的块也是如此。错误中去掉该调用的 ORA-06512 行；这种块中的 `DBMS_UTILITY.FORMAT_CALL_STACK` 比 `run` 多一行，其他块中的行与 `run` 相同（`a_block_without_return_has_the_call_stack_of_run`）。
 - `Q` 是块中没有任何名字以它加数字构成的字母；所有字母都被这样用到的块被拒绝。
 - 块设置的值只在块无错结束时取回，与 ODPI-C 相同（它只在 execute 成功后读取绑定变量）。块设置 `:N` 后出错时，`N` 保持原值（`tests/oracle/plsql.cbl` 的最后一个用例）。
-- 宿主表和游标变量照原样绑定；在块中出现多次的被拒绝。
+- 游标变量，以及不是局部表（见上文）的宿主表照原样绑定；在块中出现多次的被拒绝。
 
 **错误消息是驱动的。** 照原样记录，不做修改：
 
@@ -192,11 +210,11 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 | TIMESTAMP 或 INTERVAL 列放入字符 | 会话的 NLS 格式（Programmer's Guide 23，4.12） | 驱动自己的格式，不接受 `defineColumnType`。可用 `TO_CHAR` 转为文本 |
 | BLOB 列放入字符 | ORA-00932（SQL Language Reference 23，Table 2-9） | 驱动自己的错误 ORA-17004 |
 | `CALL` 的 IN 参数 | 绑定变量保持原值 | NULL，与例程设为 NULL 的相同：发送的值不是 NULL 时拒绝 |
-| 块只读取的空文本（长度为 0 的 VARCHAR、`PICX=VARCHAR2` 时全为空格的 PIC X）或长度为 0 的 VARRAW | 保持为空 | NULL，与 PL/SQL 中一样；块只读取它时 Java 保持其为空，调用的参数则让数据库编译该块来判断，无法判断时（例如块中有宿主表）在块之后拒绝。宿主表的元素作为 OUT 或 IN OUT 参数时，与 `run` 一样为 NULL；只有局部表（RAW，以及 JA16SJIS 下的文本）中位于块写明的最后一个元素之后的空元素，或最后一个元素不可知时的任何空元素，才在块之后拒绝，因为它在 OUT 时保持不变，在 IN OUT 时为 NULL。编译该块失败而错误没有指出该元素是 OUT 或 IN OUT 参数时，这样的元素也在块之后拒绝，例如 `P(:E(1), :T)` 的参数为 IN，而 `T` 整个传入且属于包的类型；参数为 OUT 时错误会指出它，结果为 NULL。有一处差异不会被拒绝：参数为 OUT、下标为数字而调用没有执行时，块写明的最后一个元素及其之前的空元素 `E(1)` 在 Java 中为 NULL，在 `run` 中保持为空。下标是其他写法时，例如循环中的 `P(:E(J))`，结果正确，或者在块之后拒绝该元素。调用可能不执行的位置有：`IF`、`CASE` 或循环中（上述从一个数字到另一个数字的循环除外），`AND` 或 `OR` 之后，子程序中，`RETURN`、`EXIT`、`CONTINUE` 或 `GOTO` 之后，以及有异常处理器的块中。翻译时对静态块的每个这种位置给出 note（`notes_an_element_of_a_call_which_may_not_run_6_10`）；动态 SQL 的文本此时未知，所以没有（`an_empty_text_which_a_block_only_reads_t0662`） |
+| 块只读取的空文本（长度为 0 的 VARCHAR、`PICX=VARCHAR2` 时全为空格的 PIC X）或长度为 0 的 VARRAW | 保持为空 | NULL，与 PL/SQL 中一样。块只读取它时 Java 保持其为空，调用的参数则按形参的模式（见上文）判断。宿主表的元素作为 OUT 或 IN OUT 参数时，在 `run` 为 NULL 之处也为 NULL。模式不可知时，空文本在块之后被拒绝；这种局部表的空元素也一样，除非编译该块表明形参不是 IN，且该元素或其后的某个元素肯定被调用使用（`an_empty_text_which_a_block_only_reads_t0662`） |
 | `DELETE`、`INSERT ... SELECT`、`RETURNING` 或宿主表之后的 `SQLROWIDGET` | 该行的 ROWID（`OCI_ATTR_ROWID`） | 没有 ROWID：调用时拒绝 |
 | `DESCRIBE OUTPUT` 中的 `NCHAR` 和 `NVARCHAR2`（程序 ansinat） | 按字节计的 OCTET_LENGTH（`OCI_ATTR_DATA_SIZE`；Programmer's Guide 10.2，10-12、10-13） | 不给出字节数：拒绝 |
-| 块只读取的宿主表 | 元素保持原样 | 驱动无法取回（`NegativeArraySizeException`），或返回与表中不同的字符，例如 `LIMIT TO_NUMBER(:T(1))`：在块之后拒绝（`host_tables_of_limit_and_bulk_collect_t0686`） |
-| CHARF（`PICX=CHARF`）宿主表对应 VARCHAR2 的 PL/SQL 表 | PLS-00418（Programmer's Guide 10.2，6-11，Table 6-1） | 按驱动的绑定方式被接受 |
+| 块只读取的宿主表 | 元素保持原样 | 经局部表或 IN 参数，结果相同；驱动无法取回它，所以整体使用而模式不可知的表在块执行前被拒绝（`an_empty_text_which_a_block_only_reads_t0662`） |
+| CHARF（`PICX=CHARF`）宿主表对应 VARCHAR2 的 PL/SQL 表 | PLS-00418（Programmer's Guide 10.2，6-11，Table 6-1） | 整体使用时在块之前被拒绝，因为驱动会把它绑定为 VARCHAR2 的表 |
 | 不告知行数的带宿主表的 `INSERT`、`UPDATE`、`DELETE` 或 `MERGE` | `SQLERRD(3)` | `Statement.SUCCESS_NO_INFO` |
 
 ### 数字和算术

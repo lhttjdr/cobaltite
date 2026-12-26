@@ -247,25 +247,58 @@ with why; nothing is made up in its place.
     - the bytes of an element are those of its host variable, X'8790' and X'ED40' too; where an element can have more
       than 16383 bytes, whose hexadecimal characters a VARCHAR2 of PL/SQL does not hold, the bytes after them go and
       come in a second table, by `UTL_RAW.CONCAT` (GUID-D193E419) and `UTL_RAW.SUBSTR` (GUID-B10F57A2; T0569,
-      `blocktable-long`); a host table of CHARF (the default PICX) in a block is refused at any database, as
-      before (`blocktable-charf.java.out`); not yet the CHAR of the bytes of the element which `run` binds (T0387),
-      as the driver binds an index-by table which Oracle takes for a table of VARCHAR2 too; a CHARF scalar to
-      which the block may give a value is refused too, before it runs, as JDBC has no CHAR bind of a size in bytes
-      (`block-4182.java.out`, `binds_a_block_may_give_values_in_java_guid_edb24807`);
+      `blocktable-long`);
     - the local table has elements of 16000 bytes (8000 characters of two bytes), or 32766 where they need more,
       as `run` binds them (T0569); the table may be in the block more than once, and a block which uses it whole,
       not by its elements, `:k(i)`, or its methods, `:k.COUNT`, is refused before it runs, as the local table is of
       a type of its own, not that of a parameter (`blocktable-whole.java.out`).
-  - A host table of RAW, VARRAW or LONG VARRAW in a block goes in the same way at any database, as a local table of
+  - A CHARF host variable (the default PICX) in a block is at any database a variable `CHAR(n BYTE)` of the wrap, and a host table of CHARF a
+    local table of such elements, of the bytes of the item, as `run` binds them (Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3, 6.6
+    GUID-F737A34F; `block-4182`, `blocktable-charf`, `raw_route_host_tables_of_blocks_t0358`):
+    - the driver binds no table of CHAR: the elements go in and come back by a table of VARCHAR2, or as hexadecimal characters at a
+      database in JA16SJIS;
+    - a value which the block gives and which is longer than the item is the point `USQ051`, as in `run`
+      (`a_longer_value_for_a_charf_table_in_a_block_usq051`);
+    - with NLS_LANG in another character set than the database, one which the block only reads is a CHAR of the bytes of its value in that
+      set. One to which the block may give a value is refused before it runs, with `USQ051=measured` too, as PL/SQL does not tell the size of
+      the bind there; so is a table whose elements have different numbers of bytes there;
+    - a value which ends with an incomplete character of the database, such as X'82' at JA16SJIS or X'E3' at AL32UTF8, goes in whole in `run`,
+      but Oracle drops the character from a CHAR variable (`a_charf_which_ends_with_an_incomplete_character_in_a_block_guid_c6e97cc3`). A host variable
+      which the block only reads is then a parameter `IN CHAR` of the block, which keeps the character and is compared blank-padded. One to which the block may
+      give a value, and an element of a host table which goes in, is refused before the block runs;
+    - refused before the block runs: a host table of CHARF as a whole, and one of `EXEC SQL VAR` STRING or CHARZ
+      (`host_tables_of_char_which_java_refuses_in_a_block_guid_f737a34f`). Refused before a CALL: a
+      CHARF host variable to which it may give a value, as CALL has no variable of its own and JDBC no CHAR bind of a size in bytes
+      (`a_longer_value_by_call_usq051`, `binds_a_block_may_give_values_in_java_guid_edb24807`).
+  - A host table of texts or numbers which the driver can bind is a local table too, whose elements the driver gives and gets as they are, where
+    the block reads its elements or has them at more than one place (`host_tables_of_limit_and_bulk_collect_t0686`,
+    `a_host_table_which_a_block_only_gives_values_t0656`). A table which is only read the driver
+    cannot give back: it fails, or gives other characters than the table has; and it binds a placeholder once (ORA-17041).
+    - One which the block only reads does not come back at all: the host variables stay as they are.
+    - The driver binds the table itself where its only place gets a value, and where the block has it as a whole, which needs the type of the
+      parameter. One which is only a target of INTO as a whole, as in `FETCH ... BULK COLLECT INTO`, and is read elsewhere is a local table.
+  - A host table of RAW, VARRAW or LONG VARRAW in a block is at any database a local table of
     `RAW(32767)`, with the hexadecimal characters of its elements in three bound tables, the third for the byte 32767, since the driver binds PL/SQL tables
     of numbers and texts only (T0656; [evidence](../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)). A block which uses it
     whole is refused before it runs; `run` executes it (`a_host_table_of_raw_in_a_block_t0656`).
   - Nothing goes into such a local table, of texts or of RAW, where the block only gives its elements values: Oracle has it as
-    OUT then, and the elements before the last which gets a value come back NULL, as in `run`. Where the block has the
-    elements only as arguments of a call, compiling the block tells an IN parameter, but not OUT from IN OUT: then an
-    element which comes back as it was is refused after the block, if it is before the largest subscript of the block; those
-    after it which have a value stay in both
+    OUT then, and the elements before the last which gets a value come back NULL, as in `run`
     (`a_host_table_which_a_block_only_gives_values_t0656`).
+    - A value which is too long for an element leaves NULL in the local table when a handler of the block goes on, but the host variable as it was
+      in `run`. So Java refuses, after the block ran, an element which is NULL after a block with an exception handler, except of a table of numbers
+      (`the_interpreter_binds_a_charf_as_the_database_does_guid_c6e97cc3`).
+  - For an argument of a call Java looks for the mode of the parameter, which `run` does not need
+    (`the_mode_of_a_parameter_by_the_data_dictionary_guid_1f535054`; [evidence](../evidence/sql.md#jdbc-parameter-modes)):
+    - of a subprogram which the block declares, by its declaration;
+    - of a stored one, by `ALL_ARGUMENTS.IN_OUT` (Database Reference 19, 2.72, GUID-1F535054) of the object which
+      `DBMS_UTILITY.NAME_RESOLVE` finds, a synonym too (PL/SQL Packages and Types Reference 19, GUID-4A02342B): one question before each execution
+      of a block for all its arguments, only where the block does not tell itself, and not kept, as a routine can be replaced while the program runs;
+    - else by having the database compile the block, which tells an IN parameter, but not OUT from IN OUT.
+  - Not known is the mode for a routine of a database link, for overloaded ones whose parameters at that position or of that name have different
+    modes, and for a name which the block may have for something else. Then Java refuses:
+    - before the block runs, a host table as a whole. Its elements, `:k(i)`, can be copied in the block into a table of the type of the parameter;
+    - after the block ran, an element of a local table which comes back as it was, if it is before the largest subscript of the block; those after it which have a
+      value stay in both.
     - A loop such as `FOR J IN 1 .. 3 LOOP P(:V(J)); END LOOP` names its elements as numbers do, and none of them is refused, as each has
       what its call gave it. Its bounds are numbers or a host variable which the block only reads, and the loop and the call in it
       surely run: they are in no `IF`, `CASE`, other loop or subprogram, the block has no handler, and no `EXIT`, `CONTINUE`,
@@ -366,13 +399,18 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <the block, :k as
   the runtime gives the column which `run` has. For an error in a statement of SQL that is the column in the text
   which PL/SQL makes of it, with each bind variable as `:B1 ` (measured on Oracle Database Free 23.26.4, T0626,
   `the_column_of_an_error_in_sql_of_a_block_t0626`).
+- A block with a RETURN statement of its own is the body of a local procedure, `PROCEDURE COBALTITE_RB IS BEGIN <the block> END; BEGIN COBALTITE_RB; :o1 := Q1; END;`,
+  as RETURN "exits its own block and all enclosing blocks" (PL/SQL Language Reference 19, 8), and the values would not come back
+  (`a_block_which_ends_by_return_gives_its_values_back`). So is a block with a parameter `IN CHAR` for a CHARF which ends with an incomplete character.
+  The line of ORA-06512 of the call is taken out of an error; `DBMS_UTILITY.FORMAT_CALL_STACK` in such a block has one line more than in `run`, and in
+  every other block the same lines (`a_block_without_return_has_the_call_stack_of_run`).
 - `Q` is a letter which no name of the block uses with digits after it; a block in which every letter is so used
   is refused.
 - What the block sets is given back only when it ends without an error, as through ODPI-C, which reads its
   bind variables only after a successful execute. A block which sets `:N` and then raises leaves `N` as it
   was (the last case of `tests/oracle/plsql.cbl`).
-- Host tables and cursor variables are bound as they are; one which is in the block more than once is
-  refused.
+- Cursor variables, and host tables which are no local table (above), are bound as they are; one which is in the block more
+  than once is refused.
 
 **The messages of errors are the driver's.** They are recorded as they are, not changed:
 
@@ -484,11 +522,11 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
 | A TIMESTAMP or INTERVAL column into characters | the NLS formats of the session (Programmer's Guide 23, 4.12) | the driver's own format; `defineColumnType` is not taken. `TO_CHAR` makes it a text |
 | A BLOB column into characters | ORA-00932 (SQL Language Reference 23, Table 2-9) | the driver's own error ORA-17004 |
 | An IN parameter of `CALL` | the bind variable keeps its value | NULL, as for one which the routine sets to NULL: refused when the value sent was not NULL |
-| An empty text (a VARCHAR of length 0, a PIC X of blanks with `PICX=VARCHAR2`) or a VARRAW of length 0 which a block only reads | it stays empty | NULL, as for PL/SQL; Java keeps it empty where the block only reads it, for an argument of a call by having the database compile the block, and refuses it after the block where that does not tell, as with a host table in the block. An element of a host table as an OUT or IN OUT argument is NULL as in `run`; only in a local table (RAW, and texts at JA16SJIS) an empty element after the last one which the block names, or any where that is not known, is refused after the block, as it stays with OUT and is NULL with IN OUT. Also refused after the block: such an element where compiling the block fails and does not name it as an OUT or IN OUT argument, as in `P(:E(1), :T)` with an IN parameter and `T` whole, of a type of a package; with an OUT parameter the errors name it, and it is NULL. One difference is not refused: with an OUT parameter, a number as subscript and a call which does not run, an empty `E(1)` before the last element which the block names, or that one itself, is NULL in Java, and stays empty in `run`. With any other subscript, as in `P(:E(J))` in a loop, the result is right or the element is refused after the block. A call may not run in `IF`, `CASE` or a loop (but for one from one number to another, as above), after `AND` or `OR`, in a subprogram, after `RETURN`, `EXIT`, `CONTINUE` or `GOTO`, or in a block with a handler. The translation prints a note for each such place of a static block (`notes_an_element_of_a_call_which_may_not_run_6_10`), not of dynamic SQL, whose text it does not know (`an_empty_text_which_a_block_only_reads_t0662`) |
+| An empty text (a VARCHAR of length 0, a PIC X of blanks with `PICX=VARCHAR2`) or a VARRAW of length 0 which a block only reads | it stays empty | NULL, as for PL/SQL. Java keeps it empty where the block only reads it, for an argument of a call by the mode of the parameter (above). An element of a host table as an OUT or IN OUT argument is NULL where it is in `run`. Where the mode is not known, an empty text is refused after the block; so is an empty element of such a local table, unless compiling the block tells that the parameter is not IN and a call surely had this element or one after it (`an_empty_text_which_a_block_only_reads_t0662`) |
 | `SQLROWIDGET` after `DELETE`, `INSERT ... SELECT`, `RETURNING` or host tables | the ROWID (`OCI_ATTR_ROWID`) | no ROWID: refused at the call |
 | `NCHAR` and `NVARCHAR2` in `DESCRIBE OUTPUT` (the program ansinat) | OCTET_LENGTH in bytes (`OCI_ATTR_DATA_SIZE`; Programmer's Guide 10.2, 10-12, 10-13) | no size in bytes: refused |
-| A host table which a block only reads | its elements stay as they are | the driver cannot give it back (`NegativeArraySizeException`), or gives other characters than the table has, as for `LIMIT TO_NUMBER(:T(1))`: refused after the block (`host_tables_of_limit_and_bulk_collect_t0686`) |
-| A host table of CHARF (`PICX=CHARF`) for a PL/SQL table of VARCHAR2 | PLS-00418 (Programmer's Guide 10.2, 6-11, Table 6-1) | taken, as the driver binds it |
+| A host table which a block only reads | its elements stay as they are | the same by a local table or an IN parameter; the driver cannot give it back, so one as a whole whose mode is not known is refused before the block (`an_empty_text_which_a_block_only_reads_t0662`) |
+| A host table of CHARF (`PICX=CHARF`) for a PL/SQL table of VARCHAR2 | PLS-00418 (Programmer's Guide 10.2, 6-11, Table 6-1) | as a whole it is refused before the block, as the driver would bind it as a table of VARCHAR2 |
 | `INSERT`, `UPDATE`, `DELETE` or `MERGE` with host tables whose row count is not told | `SQLERRD(3)` | `Statement.SUCCESS_NO_INFO` |
 
 ### Numbers and arithmetic
