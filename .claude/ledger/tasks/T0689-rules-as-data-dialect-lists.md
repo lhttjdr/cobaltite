@@ -1,7 +1,7 @@
 ---
 id: T0689
 title: Rules as data - the DIALECT lists of Micro Focus into rule files
-state: blocked
+state: running
 priority: high
 owner: runtime-engineer
 size: M
@@ -28,6 +28,7 @@ Raised by the user on 2026-12-26: flaws of the design are fixed early, before mo
 - 2026-12-26 17:31 → 2026-12-26 17:53 runtime-engineer: 22 min, with the script of T0697
 - 2026-12-26 18:01 → 2026-12-26 18:16 runtime-engineer: 15 min, review points, with those of T0697
 - 2026-12-26 18:20 → 2026-12-26 18:25 runtime-engineer: 5 min, second review, A to C
+- 2026-12-26 18:37 → (open) runtime-engineer: EC2: baseline, tests, commits
 
 ## Log
 

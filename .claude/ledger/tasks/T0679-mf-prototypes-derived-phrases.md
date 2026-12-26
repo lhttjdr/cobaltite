@@ -1,7 +1,7 @@
 ---
 id: T0679
 title: Micro Focus - phrases a CALL takes from its prototype (piece C)
-state: blocked
+state: running
 priority: high
 owner: runtime-engineer
 size: S
@@ -25,6 +25,7 @@ Evidence, files and page IDs: tasks/T0657-mf-program-prototypes-callconv.md, Res
 
 - 2026-12-26 17:59 → 2026-12-26 18:12 runtime-engineer (13 min)
 - 2026-12-26 18:18 → 2026-12-26 18:29 runtime-engineer (3 min)
+- 2026-12-26 18:37 → (open) runtime-engineer
 
 ## Log
 

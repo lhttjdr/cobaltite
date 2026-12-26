@@ -1,7 +1,7 @@
 ---
 id: T0703
 title: Windows - 105 failing tests of the GitHub run; find the defects of the product among them, make the run green
-state: planned
+state: running
 priority: high
 owner: runtime-engineer
 size: L

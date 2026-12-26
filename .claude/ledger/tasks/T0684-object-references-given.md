@@ -6,13 +6,13 @@ priority: medium
 owner: runtime-engineer
 size: S
 estimate_h: 0.3
-actual_min: 12
+actual_min: 18
 depends: [T0661]
 started: 2026-12-26 17:31
 progress: 75
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0663-routines-returning
 branch: t0663-routines-returning
-updated: 2026-12-26 18:23
+updated: 2026-12-26 18:37
 ---
 
 ## Brief
@@ -27,6 +27,8 @@ From "Fifth review" of tasks/T0661-*.md:
 
 - 2026-12-26 17:31 → 2026-12-26 18:04 runtime-engineer, together with T0663: 8 of 33 min booked here (split by estimate)
 - 2026-12-26 18:10 → 2026-12-26 18:20 runtime-engineer: rework after the review, with T0663: 4 min booked here (split by estimate)
+- 2026-12-26 18:23 → 2026-12-26 18:32 runtime-engineer: second rework, with T0663: 6 min booked here (split by estimate)
+- 2026-12-26 18:37 → (open) runtime-engineer
 
 ## Log
 
@@ -37,6 +39,9 @@ From "Fifth review" of tasks/T0661-*.md:
 - 2026-12-26 18:04 runtime-engineer: estimate of the rest: 0.2 h with the box. Progress 75 %, as in T0663.
 - 2026-12-26 18:20 runtime-engineer: review 3: the check looks where the CALL or INVOKE put the object, and reads no subscript again. run: `leave` keeps the place which `place_returning` found (`returned_at`). Compiled: `@returned_at`, stored just before the statement goes on. Java: the place of `give_returning`, whose subscripts are in local variables, checked right after the call. Where nothing was settled before the call (the class library, a program without RETURNING in its header) run and Java take the place at the moment when the value is put.
 - 2026-12-26 18:20 runtime-engineer: tests for a subscript changed to out of the table and to another occurrence, for CALL and INVOKE: objects.rs of cobaltite-interp and cobaltite-java, fixtures returned-object-settled-{call,invoke}-mf.
+
+- 2026-12-26 18:32 runtime-engineer: finding 7, written, not compiled. With the call convention 1024 the object is checked in the first argument. run: the place is settled before the program is entered and kept in its frame. Compiled: the pointer of the first argument goes to `@returned_at`; if it is null (an omitted parameter passed on), the check takes the item itself, which ends the run as in run. UCA018 accepted (run only): the place of the item at the CALL.
+- 2026-12-26 18:32 runtime-engineer: tests: fixtures returned-object-1024-mf (NULL before any INVOKE, right class, wrong class, changed subscript, by literal and by name) and returned-object-1024-omitted-mf; `returned_object_is_checked_in_the_first_argument_…` in micro_focus_conventions.rs of cobaltite-interp.
 
 ## Result
 

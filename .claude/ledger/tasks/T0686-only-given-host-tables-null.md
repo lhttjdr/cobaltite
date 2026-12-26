@@ -1,7 +1,7 @@
 ---
 id: T0686
 title: Pro*COBOL - elements of a host table that a block only gives values: Oracle gives NULL, our PL/SQL interpreter and the description answers keep them
-state: blocked
+state: running
 priority: high
 owner: procobol-engineer
 size: S
@@ -44,6 +44,7 @@ From the Result of tasks/T0662-*.md (measured on Oracle Database Free) and its r
 - 2026-12-26 17:31 → 17:49 (18 min) procobol-engineer
 - 2026-12-26 17:55 → 18:00 (5 min) procobol-engineer
 - 2026-12-26 18:02 → 18:03 (1 min) procobol-engineer
+- 2026-12-26 18:37 → (open) procobol-engineer
 
 ## Log
 

@@ -1,7 +1,7 @@
 ---
 id: T0676
 title: Micro Focus - two separate cobaltite runs that update one relative or indexed file lose updates silently
-state: blocked
+state: running
 priority: high
 owner: runtime-engineer
 size: M
@@ -25,6 +25,7 @@ Evidence, tables of tests and page IDs: tasks/T0666-mf-shared-record-store-locks
 - 2026-12-26 17:31 → 2026-12-26 17:45 runtime-engineer (14 min)
 - 2026-12-26 17:50 → 2026-12-26 17:58 runtime-engineer (8 min, after the review)
 - 2026-12-26 18:01 → 2026-12-26 18:02 runtime-engineer (1 min, after the second review)
+- 2026-12-26 18:37 → (open) runtime-engineer
 
 ## Log
 
