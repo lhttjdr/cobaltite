@@ -41,6 +41,7 @@ const NEVER_AS: &str = "E051-08 in Table B-2 of the SQL Language Reference 11.1,
 pub(super) const SUBSTRING: Form = form("E021-06", "SUBSTRING (only SUBSTR)", None, "E021-06 in Table B-2 of the SQL Language Reference 11.1, B-5, the same in the appendix \"Oracle and Standard SQL\" of 9.0.1 to 26", false);
 pub(super) const POSITION: Form = form("E021-11", "POSITION (only INSTR)", None, "E021-11 in Table B-2 of the SQL Language Reference 11.1, B-5, the same in the appendix \"Oracle and Standard SQL\" of 9.0.1 to 26", false);
 pub(super) const TABLE_AS: Form = form("E051-08", "AS before the alias of a table", None, NEVER_AS, false);
+const IS_DISTINCT_FROM: Form = form("T151, T152", "IS [NOT] DISTINCT FROM", None, "no such condition in Table 6-1, page 3 of chapter 6 of the SQL Language Reference 26ai, or in the SQL References from 8.0 on, and neither feature in the appendix \"Oracle and Standard SQL\" of 9.0.1 to 26", false);
 const TRIM: Form = form("E021-09", "TRIM", Some("8.1.5"), "\"TRIM\", 4-49 of the SQL Reference 8.1.5", false);
 const EXCEPT: Form = form("E071-03, F302", "EXCEPT, INTERSECT ALL and MINUS ALL", Some("20"), "Table 4-5 on 4-6 of the SQL Language Reference 20c", false);
 const DATETIME_LITERAL: Form = form("F051", "DATE and TIMESTAMP literals", Some("9.0"), "\"DATE Datatype\" and \"TIMESTAMP Datatype\", 2-18 and 2-21 of the SQL Reference 9.0.1", true);
@@ -404,6 +405,10 @@ pub(super) fn forms(statement: &Rc<Tree>) -> Vec<(TokenRef, &'static Form)> {
     };
     // The name of the call which ends with the parenthesis at j.
     let call_ending = |j: usize| opening(j).filter(|&k| k > 0).map_or("", |k| word(k - 1));
+    // Whether the FROM at i is that of IS [NOT] DISTINCT FROM, not of a clause.
+    let of_distinct = |i: usize| {
+        i >= 2 && word(i) == "FROM" && word(i - 1) == "DISTINCT" && (word(i - 2) == "IS" || (i >= 3 && word(i - 2) == "NOT" && word(i - 3) == "IS"))
+    };
     let mut places = vec![Place::Other];
     for i in 0..l.len() {
         let here = |f: &'static Form| (l[i].token.clone(), f);
@@ -420,7 +425,7 @@ pub(super) fn forms(statement: &Rc<Tree>) -> Vec<(TokenRef, &'static Form)> {
                     ")" if depth == 0 => return false,
                     ")" => depth -= 1,
                     "UNION" | "INTERSECT" | "MINUS" | "EXCEPT" if query && depth == 0 => return false,
-                    x if depth == 0 && x == w => return true,
+                    x if depth == 0 && x == w && !of_distinct(j) => return true,
                     _ => {}
                 }
             }
@@ -437,7 +442,7 @@ pub(super) fn forms(statement: &Rc<Tree>) -> Vec<(TokenRef, &'static Form)> {
             "FROM" if i > 0 && word(i - 1) == ")" && matches!(word(i + 1), "FIRST" | "LAST") && call_ending(i - 1) == "NTH_VALUE" => {
                 out.push(here(&RESPECT_NULLS))
             }
-            "FROM" | "INTO" if place == Place::SelectList => *places.last_mut().unwrap() = Place::Other,
+            "FROM" | "INTO" if place == Place::SelectList && !of_distinct(i) => *places.last_mut().unwrap() = Place::Other,
             "(" => {
                 // JSON_ARRAY ( SELECT ... ) is the query of JSON_ARRAY (23), whose own rule reports it,
                 // not a scalar subquery.
@@ -525,6 +530,7 @@ pub(super) fn forms(statement: &Rc<Tree>) -> Vec<(TokenRef, &'static Form)> {
                 out.push(here(&IS_TRUE))
             }
             "IS" if word(i + 1) == "OF" || (word(i + 1) == "NOT" && word(i + 2) == "OF") => out.push(here(&IS_OF)),
+            "IS" if of_distinct(i + 2) || of_distinct(i + 3) => out.push(here(&IS_DISTINCT_FROM)),
             "ONLY" if word(i + 1) == "(" => out.push(here(&ONLY)),
             "TREAT" if word(i + 1) == "(" => out.push(here(&TREAT)),
             "WITH" if word(i + 2) == "AS" && word(i + 3) == "(" => out.push(here(&WITH)),

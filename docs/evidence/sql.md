@@ -916,3 +916,24 @@ Not settled: Oracle's pages contradict each other in every Pro\*COBOL guide from
   - Pro\*C/C++ has no MODE=ANSI14: Table 10-1 of Pro\*C 9.2 lists only ANSI and ORACLE.
   - It cannot be measured. The behaviour is in the run time of the precompiler (SQLLIB), not in the database, and Pro\*C is not an allowed source.
 - **Searched**: the guides in `reference/oracle/`, docs.oracle.com, Yahoo! JAPAN, Bing and WebSearch. Google and DuckDuckGo showed challenges, which were not passed. See [README.md](README.md#procobol-ansi14-close-on-commit-t0574).
+
+<a id="procobol-is-distinct-from-t0646"></a>
+
+## Pro\*COBOL: IS [NOT] DISTINCT FROM in the SQL of Oracle (T0646, 2026-12-26)
+
+No SQL Reference of Oracle has the predicate, up to 26ai (G57157-02, July 30, 2026), so strict mode reports it for every version of Pro\*COBOL. Conclusion: [sql.md](../using/input/sql.md).
+
+- **Local**, searched as text, also across line ends, for `DISTINCT FROM`, `T151`, `T152` and "DISTINCT predicate":
+  - The SQL References 8.0.5, 8.1.5, 8.1.6, 8.1.7, 9.0, 9.2, 10.1, 10.2, 11.1, 11.2, 12.1, 12.2, 18, 19, 20, 21, 23 and 26, and the PL/SQL Language References 23 and 26: none has it. "distinct from" is there only in prose (the `SET` function).
+  - Table 6-1 of 26 (page 3 of chapter 6) lists the conditions: `IS [NOT] NULL|TRUE|FALSE` and `IS OF type` are there, `IS DISTINCT FROM` is not.
+- **docs.oracle.com**, release 26: Conditions, Comparison Conditions, Null Conditions, and Oracle Support for Optional Features of SQL/Foundation: 200, none has it. The last goes from T141 to T172.
+- **Error Help of 26ai**, ORA-00908 (`reference/oracle/database-error-help/ora-00908.html`): "Unexpected token string after IS or IS NOT, when expecting a predicate, like NULL or TRUE." It names NULL, TRUE, FALSE, JSON, NAN and EMPTY, not DISTINCT.
+- **The server**: a manual can lag behind it, so the test `is_distinct_from_is_refused_by_the_database_t0646` asks Oracle Database Free. Measured on 23.26.4 (2026-12-26): both forms are ORA-00908, and the same query with `DECODE` is taken. The message of strict mode speaks only of the SQL Language References.
+- **Other pages**, no manuals, which agree:
+  - modern-sql.com, `is-distinct-from`: Oracle has neither T151 nor T152; it names `DECODE(A, B, 0, 1) = 0` instead.
+  - www.cnblogs.com/xjnotxj/p/12734792.html (2020, Chinese): Oracle does not support it.
+- **Not readable**: forums.oracle.com, a post whose address is `support-is-not-distinct-from-syntax-7785`: 403.
+- **Search engines**:
+  - Yahoo! JAPAN, in English, Japanese and Chinese: the hits above; the others are on other databases.
+  - Bing, in English and Chinese: only pages on other subjects.
+  - Google (429) and DuckDuckGo asked for a check, which was not passed.

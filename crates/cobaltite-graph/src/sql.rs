@@ -5,8 +5,9 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use cobaltite_core::data::{Tag, TokenRef};
 use cobaltite_core::trees::Tree;
-use cobaltite_semantics::dataflow::{dynamic_literals, sql_tables};
+use cobaltite_semantics::dataflow::{dynamic_literals, has_literal_text, sql_tables, table_by_correlation_name, table_references};
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::Program;
 
@@ -56,9 +57,9 @@ fn table_text(name: &Rc<Tree>) -> String {
 /// PREPARE or EXECUTE IMMEDIATE names: that SQL is static for the tables and columns, although
 /// it goes through dynamic SQL. A host variable or an expression there has no tables.
 pub(crate) fn analyze(exec: &Rc<Tree>, parse_sql: &dyn Fn(&str) -> Option<Rc<Tree>>) -> Vec<Table> {
-    let mut out = analyze_one(exec);
+    let mut out = analyze_one(exec).0;
     for parsed in dynamic_literals(exec, parse_sql).into_iter().filter_map(|(_, parsed)| parsed) {
-        for t in analyze_one(&parsed) {
+        for t in analyze_one(&parsed).0 {
             if let Some(e) = out.iter_mut().find(|x| x.name == t.name) {
                 for (c, w) in t.columns {
                     if !e.columns.contains(&(c.clone(), w)) {
@@ -73,83 +74,507 @@ pub(crate) fn analyze(exec: &Rc<Tree>, parse_sql: &dyn Fn(&str) -> Option<Rc<Tre
     out
 }
 
+/// The functions of Oracle which are written without parentheses ("Functions", chapter 7 of the SQL Language
+/// Reference 26: DBTIMEZONE, ITERATION_NUMBER, LOCALTIMESTAMP, ORA_INVOKING_USER, ORA_INVOKING_USERID,
+/// SESSIONTIMEZONE, SYSTIMESTAMP). They are not reserved words, so the grammar takes them for names of columns;
+/// CURRENT_DATE, CURRENT_TIMESTAMP, SYSDATE, UID and USER are nodes of their own.
+const FUNCTIONS: &[&str] = &["DBTIMEZONE", "ITERATION_NUMBER", "LOCALTIMESTAMP", "ORA_INVOKING_USER", "ORA_INVOKING_USERID", "SESSIONTIMEZONE", "SYSTIMESTAMP"];
+
+/// The pseudocolumns of Oracle which the grammar takes for names of columns ("Pseudocolumns", chapter 3 of the same).
+/// Not COLUMN_VALUE, OBJECT_ID, OBJECT_VALUE and XMLDATA, which are plain names in other tables than those of objects.
+const PSEUDOCOLUMNS: &[&str] = &[
+    "CONNECT_BY_ISCYCLE", "CONNECT_BY_ISLEAF", "ORA_ROWSCN", "ORA_SHARDSPACE_NAME", "VERSIONS_ENDSCN", "VERSIONS_ENDTIME",
+    "VERSIONS_OPERATION", "VERSIONS_STARTSCN", "VERSIONS_STARTTIME", "VERSIONS_XID",
+];
+
+/// Words which are reserved in SQL ("Oracle SQL Reserved Words", appendix E of the SQL Language Reference 26, and
+/// "Reserved Keywords" of Transact-SQL), so never the name of a column without quotes. The grammar takes any word for
+/// one: NULL and DEFAULT as values, DISTINCT in a function which it does not know.
+const RESERVED: &[&str] = &[
+    "ALL", "AND", "ANY", "AS", "BETWEEN", "BY", "CHECK", "COLUMN", "CREATE", "CURRENT", "DEFAULT", "DELETE", "DISTINCT", "DROP", "ELSE",
+    "EXISTS", "FOR", "FROM", "GROUP", "HAVING", "IN", "INSERT", "INTERSECT", "INTO", "IS", "LIKE", "NOT", "NULL", "OF", "ON", "OR", "ORDER", "SELECT",
+    "SET", "TABLE", "THEN", "TO", "UNION", "UNIQUE", "UPDATE", "VALUES", "WHERE", "WITH",
+];
+
+/// Reserved words of the databases of OpenESQL, among them functions without parentheses ("Reserved Keywords" of
+/// Transact-SQL; "System Information Functions" and "Date/Time Functions" of PostgreSQL 17), but not of Oracle, where
+/// a column can have the name: which it is the text does not tell. So for ASC and DESC, which are reserved in both of
+/// these, but not in Db2 ("Reserved words" of the Db2 12 for z/OS SQL Reference, SC27-8859-02).
+const RESERVED_ELSEWHERE: &[&str] = &[
+    "ASC", "CASE", "CURRENT_CATALOG", "CURRENT_ROLE", "CURRENT_SCHEMA", "CURRENT_TIME", "CURRENT_USER", "DESC", "END", "ESCAPE", "LOCALTIME",
+    "SESSION_USER", "SYSTEM_USER", "WHEN",
+];
+
+/// The functions of Transact-SQL whose first argument is a datepart, a word such as DAY ("Date and time data types and
+/// functions" and "DATEADD" of Transact-SQL).
+const WITH_DATEPART: &[&str] = &["DATEADD", "DATEDIFF", "DATEDIFF_BIG", "DATENAME", "DATEPART", "DATETRUNC", "DATE_BUCKET"];
+
+/// The types without a length which CONVERT of Transact-SQL can have as its first argument ("CAST and CONVERT"). CONVERT
+/// of Oracle has a value there, so that a column can have the name.
+const TYPES: &[&str] = &[
+    "BIGINT", "BINARY", "BIT", "CHAR", "DATE", "DATETIME", "DATETIME2", "DATETIMEOFFSET", "DECIMAL", "FLOAT", "IMAGE", "INT", "INTEGER", "MONEY", "NCHAR",
+    "NTEXT", "NUMERIC", "NVARCHAR", "REAL", "SMALLDATETIME", "SMALLINT", "SMALLMONEY", "SQL_VARIANT", "TEXT", "TIME", "TINYINT", "UNIQUEIDENTIFIER",
+    "VARBINARY", "VARCHAR", "XML",
+];
+
+/// What a name which the grammar takes for a column is.
+#[derive(Clone, Debug, PartialEq)]
+enum Owner {
+    /// A column of this table.
+    Table(String),
+    /// Of no table: a function, a variable, or a column of a query, whose own columns are found in it.
+    NoTable,
+    /// The text does not tell.
+    Unknown,
+}
+
+impl From<Option<String>> for Owner {
+    fn from(table: Option<String>) -> Owner {
+        table.map_or(Owner::Unknown, Owner::Table)
+    }
+}
+
+/// The nearest node around a column with one of the names, inside the query or statement which the column is in.
+fn within(column: &Rc<Tree>, names: &[&str]) -> Option<Rc<Tree>> {
+    let mut around = column.parent();
+    while let Some(node) = around.filter(|n| !n.is_node_named("selectStatement")) {
+        if names.iter().any(|n| node.is_node_named(n)) {
+            return Some(node);
+        }
+        around = node.parent();
+    }
+    None
+}
+
+/// The function whose whole first argument is the name of the column, as DATEADD of DAY in `DATEADD(DAY, 1, D)`.
+fn function_of_first(column: &Rc<Tree>, name: &str) -> Option<String> {
+    let argument = within(column, &["functionArgument"])?;
+    let call = argument.parent().filter(|c| c.is_node_named("scalarFunctionCall"))?;
+    let is_first = call.child_named("functionArgument").is_some_and(|first| Rc::ptr_eq(&first, &argument));
+    (is_first && all_text_upper(&argument) == name).then(|| call.child_named("functionName").map(|f| table_text(&f)))?
+}
+
+/// Whether text which is not read goes on after a name with a word or a value, as in `TRIM(LEADING '0' FROM A)` or
+/// `INTERVAL 1 DAY`: the name is then rather a word of that text. COLLATE and AT TIME ZONE follow a value. In a block of
+/// PL/SQL, `%` makes the name that of a cursor.
+fn is_word_of_unread(column: &Rc<Tree>) -> bool {
+    let after = |node: &Rc<Tree>| {
+        let parent = node.parent()?;
+        parent.children().into_iter().skip_while(|c| !Rc::ptr_eq(c, node)).skip(1).find(|c| !c.all_text().trim().is_empty())
+    };
+    // The name can end an expression, after which the text goes on: `B + INTERVAL 1 DAY`.
+    let expression = || column.parent().filter(|p| p.is_node_named("extendedValueExpression"));
+    let Some(first) = after(column).or_else(|| after(&expression()?)).filter(is_unread).map(|unread| all_text_upper(&unread)) else {
+        return false;
+    };
+    let word: String = first.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+    match word.as_str() {
+        "COLLATE" | "AT" => false,
+        "" => first.starts_with(['\'', '"', ':']) || first.starts_with('%') && column.ancestor("plsqlSql").is_some(),
+        _ => true,
+    }
+}
+
+/// The table which `node` (the table of INSERT, UPDATE or DELETE) names, or that of the subquery there. None for a
+/// subquery which has several tables or gives its columns other names: whose they are is not known here.
+fn base_table(node: &Rc<Tree>) -> Option<String> {
+    if let Some(name) = node.child_named("tableName") {
+        return Some(table_text(&name));
+    }
+    let subquery = node.child_named("subquery").filter(|q| below(q, "columnAlias").is_none())?;
+    match table_references(&subquery.descendant(&["selectStatement", "from"])?).as_slice() {
+        [one] => Some(table_text(&one.child_named("tableName")?)),
+        _ => None,
+    }
+}
+
 /// The table of an INSERT, with the name of its own which the statement gives it: the columns in its list
 /// and in RETURNING are of this table, whatever the query calls its own.
 struct InsertTable {
-    table: String,
+    table: Option<String>,
     alias: Option<String>,
-}
-
-/// The table of the INSERT in `statement`. None for the tables of a multitable INSERT, nor for a subquery which
-/// has several tables or gives its columns other names: whose they are is not known here.
-fn insert_table(statement: &Rc<Tree>) -> Option<InsertTable> {
-    let insert = below(statement, "insertStatement")?;
-    let alias = insert.child_named("correlationName").map(|a| all_text_upper(&a));
-    if let Some(name) = insert.child_named("tableName") {
-        return Some(InsertTable { table: table_text(&name), alias });
-    }
-    let subquery = insert.child_named("subquery").filter(|q| below(q, "columnAlias").is_none())?;
-    let list = subquery.descendant(&["selectStatement", "from", "tableReferenceList"])?;
-    match list.children_named("tableReference").as_slice() {
-        [one] => Some(InsertTable { table: table_text(&one.child_named("tableName")?), alias }),
-        _ => None,
-    }
 }
 
 impl InsertTable {
     /// Whether the qualifier of a column names it.
     fn is_named(&self, qualifier: &str) -> bool {
-        self.alias.as_deref() == Some(qualifier) || self.table == qualifier || self.table.ends_with(&format!(".{qualifier}"))
+        self.alias.as_deref() == Some(qualifier) || self.table.as_ref().is_some_and(|t| t == qualifier || t.ends_with(&format!(".{qualifier}")))
     }
 }
 
-/// Records a table by its name, and by the last part of it, or by the name of its own, which hides those.
-/// The name of a query (no `table`) hides them as well, but is of no table.
-fn name_table(table: Option<Rc<Tree>>, alias: Option<Rc<Tree>>, names: &mut HashMap<String, Option<String>>) {
-    let table = table.map(|t| table_text(&t));
-    if let Some(t) = &table {
-        names.entry(t.clone()).or_insert_with(|| table.clone());
-        if alias.is_none() {
-            let last = t.rsplit('.').next().unwrap_or_default().to_string();
-            names.entry(last).or_insert_with(|| table.clone());
-        }
-    }
-    if let Some(a) = alias {
-        names.insert(all_text_upper(&a), table);
+/// The table of the INSERT in whose list of columns or RETURNING the column is; in a multitable INSERT that of its INTO.
+fn insert_table(column: &Rc<Tree>) -> Option<InsertTable> {
+    within(column, &["insertColumns", "returningClause"])?;
+    let changed = within(column, &["multiInsertInto", "plsqlMultiInsertInto", "insertStatement", "plsqlInsertRecord", "updateStatement", "deleteStatement", "mergeStatement", "plsqlUpdateRow"])?;
+    let alias = match changed.name().unwrap_or_default() {
+        "insertStatement" => changed.child_named("correlationName"),
+        "plsqlInsertRecord" => changed.child_named("identifier"),
+        "multiInsertInto" | "plsqlMultiInsertInto" => None,
+        _ => return None,
+    };
+    Some(InsertTable { table: base_table(&changed), alias: alias.map(|a| all_text_upper(&a)) })
+}
+
+/// The table which the UPDATE, MERGE or DELETE around a column changes: the columns which it sets are of this table.
+fn changed_table(column: &Rc<Tree>) -> Option<String> {
+    let node = within(column, &["updateStatement", "deleteStatement", "mergeStatement", "plsqlUpdateRow"])?;
+    match table_by_correlation_name(&node) {
+        Some(named) => named.map(|n| table_text(&n)),
+        None => base_table(&node.child_named("targetTable").unwrap_or(node)),
     }
 }
 
-/// The names which the tables have in `node`: of a query those of its FROM, not of the queries in it; of UPDATE and
-/// DELETE that of the table which they change; of MERGE those of the table and of what USING names. None for
-/// another node.
-fn names_in_scope(node: &Rc<Tree>) -> Option<HashMap<String, Option<String>>> {
-    fn of_from(node: &Rc<Tree>, names: &mut HashMap<String, Option<String>>) {
-        for c in node.children().iter().filter(|c| c.is_node() && !c.is_node_named("selectStatement")) {
-            if c.is_node_named("tableReference") {
-                name_table(c.child_named("tableName"), c.child_named("correlationName"), names);
-            }
-            of_from(c, names);
+/// Where a query or statement takes columns from.
+#[derive(Clone)]
+enum Source {
+    Table(String),
+    /// A query in FROM, WITH or USING, or JSON_TABLE.
+    Query(Rc<Tree>),
+    /// The rows of VALUES, which are of no table.
+    Values,
+    /// What the grammar does not read.
+    Unread,
+}
+
+/// The queries of WITH by their names.
+type Queries = HashMap<String, Rc<Tree>>;
+
+/// So many queries in each other are followed: a query of WITH can name itself.
+const DEPTH: usize = 16;
+
+impl Source {
+    /// Whose column `name` of this is. None if it surely has none of the name.
+    fn column(&self, name: &str, queries: &Queries, depth: usize) -> Option<Owner> {
+        match self {
+            Source::Table(table) => Some(Owner::Table(table.clone())),
+            Source::Query(query) => column_of_query(query, name, queries, depth),
+            Source::Values | Source::Unread => Some(Owner::Unknown),
         }
     }
-    let mut names = HashMap::new();
-    if node.is_node_named("selectStatement") {
-        of_from(&node.child_named("from")?, &mut names);
-    } else if node.is_node_named("updateStatement") || node.is_node_named("deleteStatement") {
-        // In a block of PL/SQL the name is an `identifier` (plsqlUpdate and plsqlDelete of SQL.kg).
-        let alias = node.child_named("correlationName").or_else(|| node.child_named("identifier"));
-        name_table(node.child_named("targetTable")?.child_named("tableName"), alias, &mut names);
-    } else if node.is_node_named("mergeStatement") {
-        let alias = |of: &Rc<Tree>, name: &str| of.child_named(name).and_then(|a| a.child_named("identifier"));
-        name_table(node.child_named("tableName"), alias(node, "mergeTargetCorr"), &mut names);
-        if let Some(using) = node.child_named("mergeUsing") {
-            for source in using.children().iter().filter(|c| c.is_node()) {
-                name_table(source.child_named("tableName"), alias(source, "mergeAlias"), &mut names);
+}
+
+/// What the list of a query gives.
+#[derive(Default)]
+struct Given {
+    names: Vec<String>,
+    /// For each `*` the name before it, if any.
+    all: Vec<Option<String>>,
+    /// Whether there is something without a name of its own, or which is not read.
+    unnamed: bool,
+}
+
+fn given_by(list: &Rc<Tree>) -> Given {
+    let mut given = Given::default();
+    let children = list.children();
+    for item in children.split(|c| c.token().is_some_and(|t| t.text().trim() == ",")) {
+        let parts: Vec<&Rc<Tree>> = item.iter().filter(|c| !c.all_text().trim().is_empty()).collect();
+        let identifier = |of: &Rc<Tree>| of.child_named("identifier").map(|i| all_text_upper(&i));
+        if let Some(alias) = parts.iter().find_map(|p| p.child_named("columnAlias")) {
+            given.names.push(all_text_upper(&alias));
+        } else if let Some(all) = parts.iter().find(|p| p.is_node_named("allColumns") || p.is_node_named("tableColumns")) {
+            given.all.push(identifier(all));
+        } else {
+            match parts.as_slice() {
+                [one] if one.is_node_named("columnReference") => given.names.extend(identifier(one)),
+                _ => given.unnamed = true,
             }
         }
-    } else {
-        return None;
     }
-    Some(names)
+    given
+}
+
+/// Whose column `name` of a query is: of no table if its list names it, as the columns of the list are found in it; of a
+/// table if `*` gives it from there. None if the query surely does not give it.
+fn column_of_query(query: &Rc<Tree>, name: &str, queries: &Queries, depth: usize) -> Option<Owner> {
+    if query.is_node_named("jsonTable") {
+        let columns = below(query, "jsonColumnsClause")?;
+        return columns.tokens().iter().any(|t| t.text().trim().to_uppercase() == name).then_some(Owner::NoTable);
+    }
+    let select = below(query, "selectStatement").filter(|_| depth > 0);
+    let Some((select, list)) = select.and_then(|s| s.child_named("selectList").map(|l| (s, l))) else {
+        return Some(Owner::Unknown);
+    };
+    let given = given_by(&list);
+    // WITH Q (A, B) AS (...) names them itself.
+    let own = if query.is_node_named("commonTableExpression") { query.children_named("columnReference") } else { Vec::new() };
+    if !own.is_empty() {
+        let has = own.iter().any(|c| all_text_upper(c) == name);
+        return has.then_some(if given.all.is_empty() { Owner::NoTable } else { Owner::Unknown });
+    }
+    if given.names.iter().any(|n| n == name) {
+        return Some(Owner::NoTable);
+    }
+    // After UNION the column is of the tables of each query, by its place.
+    if !given.all.is_empty() && select.has_child("setOperator") {
+        return Some(Owner::Unknown);
+    }
+    let mut owner: Option<Owner> = None;
+    if !given.all.is_empty() {
+        let Some(scope) = Scope::of(&select, queries) else {
+            return Some(Owner::Unknown);
+        };
+        for all in &given.all {
+            let sources: Vec<&Source> = match all {
+                None => scope.sources.iter().collect(),
+                Some(q) => vec![scope.names.get(q).unwrap_or(&Source::Unread)],
+            };
+            for found in sources.into_iter().filter_map(|s| s.column(name, queries, depth - 1)) {
+                if owner.as_ref().is_some_and(|o| *o != found) {
+                    return Some(Owner::Unknown);
+                }
+                owner = Some(found);
+            }
+        }
+    }
+    owner.or(given.unnamed.then_some(Owner::Unknown))
+}
+
+/// The tables and queries which a query or statement gives to the names of columns in it.
+#[derive(Default)]
+struct Scope {
+    /// By the name of the table, the last part of it, or the name of its own, which hides those.
+    names: HashMap<String, Source>,
+    sources: Vec<Source>,
+}
+
+impl Scope {
+    /// `other`: what it is where there is no table.
+    fn add(&mut self, table: Option<Rc<Tree>>, alias: Option<Rc<Tree>>, other: Source, queries: &Queries) {
+        let name = table.map(|t| table_text(&t));
+        let source = match &name {
+            Some(t) => queries.get(t).map_or_else(|| Source::Table(t.clone()), |q| Source::Query(q.clone())),
+            None => other,
+        };
+        if let Some(t) = name {
+            if alias.is_none() {
+                let last = t.rsplit('.').next().unwrap_or_default().to_string();
+                self.names.entry(last).or_insert_with(|| source.clone());
+            }
+            self.names.entry(t).or_insert_with(|| source.clone());
+        }
+        if let Some(a) = alias {
+            self.names.insert(all_text_upper(&a), source.clone());
+        }
+        self.sources.push(source);
+    }
+
+    fn add_from(&mut self, from: &Rc<Tree>, queries: &Queries) {
+        for reference in table_references(from) {
+            let query = reference.child_named("derivedTable").or_else(|| reference.child_named("jsonTable"));
+            // PIVOT and UNPIVOT give columns of their own.
+            let table = reference.child_named("tableName").filter(|_| !reference.has_child("pivotOrUnpivot"));
+            let query = query.filter(|_| !reference.has_child("pivotOrUnpivot"));
+            self.add(table, reference.child_named("correlationName"), query.map_or(Source::Unread, Source::Query), queries);
+        }
+    }
+
+    /// The tables of `node`: of a query those of its FROM, not of the queries in it; of UPDATE and DELETE the table
+    /// which they change and those of their FROM; of MERGE the table and what USING names. None for another node.
+    fn of(node: &Rc<Tree>, queries: &Queries) -> Option<Scope> {
+        let mut scope = Scope::default();
+        match node.name().unwrap_or_default() {
+            "selectStatement" => scope.add_from(&node.child_named("from")?, queries),
+            "updateStatement" | "deleteStatement" => {
+                if let Some(from) = node.child_named("fromUsingClause") {
+                    scope.add_from(&from, queries);
+                }
+                if table_by_correlation_name(node).is_none() {
+                    // In a block of PL/SQL the name is an `identifier` (plsqlUpdate and plsqlDelete of SQL.kg).
+                    let alias = node.child_named("correlationName").or_else(|| node.child_named("identifier"));
+                    let target = node.child_named("targetTable")?;
+                    let other = base_table(&target).map_or_else(|| Source::Query(target.clone()), Source::Table);
+                    scope.add(target.child_named("tableName"), alias, other, queries);
+                }
+            }
+            "plsqlUpdateRow" => scope.add(node.child_named("tableName"), node.child_named("identifier"), Source::Unread, queries),
+            "mergeStatement" => {
+                let alias = |of: &Rc<Tree>, name: &str| of.child_named(name).and_then(|a| a.child_named("identifier"));
+                scope.add(node.child_named("tableName"), alias(node, "mergeTargetCorr"), Source::Unread, queries);
+                for source in node.child_named("mergeUsing")?.children().iter().filter(|c| c.is_node()) {
+                    let other = source.child_named("subquery").map_or(Source::Values, Source::Query);
+                    scope.add(source.child_named("tableName"), alias(source, "mergeAlias"), other, queries);
+                }
+            }
+            _ => return None,
+        }
+        if skips_tables(node) {
+            scope.sources.push(Source::Unread);
+        }
+        Some(scope)
+    }
+}
+
+/// The scopes around a column, the nearest first, as far as it sees them: a query in FROM, WITH or USING does not see
+/// the tables beside it, nor a query after UNION those of the one before, in whose node it is.
+fn scopes(column: &Rc<Tree>, queries: &Queries) -> Vec<Scope> {
+    let mut out = Vec::new();
+    let mut inner = column.clone();
+    while let Some(node) = inner.parent() {
+        if ["derivedTable", "commonTableExpression", "mergeSourceValues", "targetTable", "sqlStatement"].iter().any(|n| node.is_node_named(n)) {
+            break;
+        }
+        let beside = node.is_node_named("selectStatement") && (inner.is_node_named("selectStatement") || inner.is_node_named("subquery"));
+        if !beside {
+            out.extend(Scope::of(&node, queries));
+        }
+        inner = node;
+    }
+    out
+}
+
+/// Whether the grammar did not read this: a node `unknown`, or what it skipped without one, with text in it.
+fn is_unread(node: &Rc<Tree>) -> bool {
+    let text = |t: &TokenRef| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT) && !matches!(t.text().trim(), "" | "," | ";" | ".");
+    match node.token() {
+        Some(t) => t.has_tag(Tag::WATER) && text(t),
+        None => (node.is_node_named("unknown") || node.is_water()) && node.tokens().iter().any(text),
+    }
+}
+
+/// Whether there is something in the statement which the grammar did not read, so that a table or column in it is not
+/// known. Not in INTO, which has host variables and variables of PL/SQL only.
+fn has_unread(node: &Rc<Tree>) -> bool {
+    is_unread(node)
+        || node.is_node()
+            && !node.is_node_named("unknown")
+            && !["into", "returningInto", "plsqlReturningInto"].iter().any(|n| node.is_node_named(n))
+            && node.children().iter().any(has_unread)
+}
+
+/// Whether what the grammar did not read in a query or statement, outside of the queries in it, can name a table: a
+/// column without a qualifier may then be of that one.
+fn skips_tables(scope: &Rc<Tree>) -> bool {
+    fn names_table(unread: &Rc<Tree>, of_scope: bool, in_call: bool) -> bool {
+        let mut depth = 0;
+        let mut after_distinct = false;
+        for token in unread.tokens() {
+            let word = token.text().trim().to_uppercase();
+            match word.as_str() {
+                // White space between two words.
+                "" => continue,
+                "(" => depth += 1,
+                ")" => depth -= 1,
+                "JOIN" | "APPLY" | "SELECT" => return true,
+                // Not that of IS DISTINCT FROM, nor of EXTRACT(YEAR FROM D) or TRIM(LEADING '0' FROM A).
+                "FROM" | "USING" if depth == 0 && !after_distinct && !in_call => return true,
+                // One more table after what is not read: FROM T1 (INDEX(1)), T2.
+                "," if depth == 0 && of_scope => return true,
+                _ => {}
+            }
+            after_distinct = word == "DISTINCT";
+        }
+        false
+    }
+    fn walk(node: &Rc<Tree>, of_scope: bool, in_from: bool) -> bool {
+        node.children().iter().any(|c| match c.name().unwrap_or_default() {
+            _ if is_unread(c) => in_from || names_table(c, of_scope, node.is_node_named("functionArgument")),
+            "selectStatement" | "subquery" | "into" => false,
+            "from" | "fromUsingClause" => walk(c, false, true),
+            // The condition of a join names no table.
+            "searchCondition" => walk(c, false, false),
+            _ => walk(c, false, in_from),
+        })
+    }
+    walk(scope, true, false)
+}
+
+/// The names of the columns which a query gives with AS or without, not those of the queries in it.
+fn column_aliases(node: &Rc<Tree>, out: &mut Vec<String>) {
+    for c in node.children().iter().filter(|c| c.is_node() && !c.is_node_named("selectStatement")) {
+        if c.is_node_named("columnAlias") {
+            out.push(all_text_upper(c));
+        } else {
+            column_aliases(c, out);
+        }
+    }
+}
+
+/// Whether a name in ORDER BY is that of a column which the query gives: one which its list names so, or any after
+/// UNION, where ORDER BY is of the rows of both queries.
+fn is_output_name(column: &Rc<Tree>, name: &str) -> bool {
+    let Some(query) = within(column, &["orderBy"]).and_then(|o| o.parent()) else {
+        return false;
+    };
+    let mut names = Vec::new();
+    query.children_named("selectList").iter().for_each(|l| column_aliases(l, &mut names));
+    query.has_child("setOperator") || query.parent().is_some_and(|p| p.is_node_named("selectStatement")) || names.iter().any(|n| n == name)
+}
+
+/// What the block of PL/SQL around a column declares, as far as the column sees it: (name, whether it has a value).
+/// Without a value are the names of blocks, loops, cursors and subprograms, which qualify what is in them.
+fn declared_around(column: &Rc<Tree>) -> Vec<(String, bool)> {
+    fn declared(node: &Rc<Tree>, out: &mut Vec<(String, bool)>) {
+        for c in node.children().iter().filter(|c| c.is_node()) {
+            match c.name().unwrap_or_default() {
+                "plsqlItem" | "plsqlItemSelection" | "plsqlItemDeclaration" => declared(c, out),
+                "plsqlConstantDeclaration" | "plsqlVariableDeclaration" => named(c, true, out),
+                _ => {}
+            }
+        }
+    }
+    fn named(node: &Rc<Tree>, value: bool, out: &mut Vec<(String, bool)>) {
+        out.extend(node.child_named("identifier").map(|i| (all_text_upper(&i), value)));
+    }
+    fn each(list: Option<Rc<Tree>>, name: &str, out: &mut Vec<(String, bool)>) {
+        list.iter().flat_map(|l| l.children_named(name)).for_each(|p| named(&p, true, out));
+    }
+    let mut out = Vec::new();
+    let mut around = column.parent();
+    while let Some(node) = around.filter(|n| !n.is_node_named("sqlStatement")) {
+        node.children_named("plsqlLabel").iter().for_each(|l| named(l, false, &mut out));
+        match node.name().unwrap_or_default() {
+            "plsqlBlock" | "plsqlSubprogramBody" => {
+                if let Some(section) = node.child_named("plsqlDeclareSection") {
+                    declared(&section, &mut out);
+                }
+            }
+            "plsqlProcedureDefinition" => {
+                named(&node, false, &mut out);
+                each(node.child_named("plsqlParameters"), "plsqlParameter", &mut out);
+            }
+            "plsqlFunctionDefinition" => {
+                if let Some(heading) = node.child_named("plsqlFunctionHeading") {
+                    named(&heading, false, &mut out);
+                    each(heading.child_named("plsqlParameters"), "plsqlParameter", &mut out);
+                }
+            }
+            "plsqlCursorDefinition" => {
+                named(&node, false, &mut out);
+                each(node.child_named("plsqlCursorParameters"), "plsqlCursorParameter", &mut out);
+            }
+            "plsqlForLoop" => each(node.child_named("plsqlIterator"), "plsqlIterand", &mut out),
+            "plsqlForall" => named(&node, true, &mut out),
+            _ => {}
+        }
+        around = node.parent();
+    }
+    out
+}
+
+/// Whether a block of PL/SQL around a column declares a variable or parameter of the name.
+fn is_variable(column: &Rc<Tree>, name: &str) -> bool {
+    declared_around(column).iter().any(|(n, value)| *value && n == name)
+}
+
+/// Whether a node `pseudocolumn` can be a column: UID, and LEVEL where no query around it has CONNECT BY, are words of
+/// Oracle ("Oracle SQL Reserved Words", appendix E, and "LEVEL Pseudocolumn", chapter 3 of the SQL Language Reference
+/// 26), but not reserved in Transact-SQL, and the grammar takes them so for every database.
+fn can_be_column(pseudocolumn: &Rc<Tree>) -> bool {
+    let has_hierarchy = || {
+        let mut around = pseudocolumn.ancestor("selectStatement");
+        while let Some(query) = around {
+            if query.has_child("hierarchy") {
+                return true;
+            }
+            around = query.ancestor("selectStatement");
+        }
+        false
+    };
+    match all_text_upper(pseudocolumn).as_str() {
+        "UID" => true,
+        "LEVEL" => !has_hierarchy(),
+        _ => false,
+    }
 }
 
 /// All names of the tables of a statement, for a column which no query or statement around it explains, as in a
@@ -158,6 +583,8 @@ fn names_in_statement(node: &Rc<Tree>, names: &mut HashMap<String, String>) {
     if node.is_node_named("tableReference") || node.is_node_named("targetTable") {
         if let Some(t) = node.child_named("tableName") {
             let table = table_text(&t);
+            let last = table.rsplit('.').next().unwrap_or_default().to_string();
+            names.entry(last).or_insert_with(|| table.clone());
             names.insert(table.clone(), table.clone());
             if let Some(a) = node.child_named("correlationName") {
                 names.insert(all_text_upper(&a), table);
@@ -169,112 +596,195 @@ fn names_in_statement(node: &Rc<Tree>, names: &mut HashMap<String, String>) {
     }
 }
 
-/// The table which the nearest UPDATE or MERGE around a column changes: the columns which it sets are of this table.
-fn changed_table(column: &Rc<Tree>) -> Option<String> {
-    let mut around = column.parent();
-    while let Some(node) = around {
-        if node.is_node_named("updateStatement") {
-            return Some(table_text(&node.child_named("targetTable")?.child_named("tableName")?));
-        }
-        if node.is_node_named("mergeStatement") {
-            return Some(table_text(&node.child_named("tableName")?));
-        }
-        around = node.parent();
-    }
-    None
+/// What a statement of SQL has for the names of its columns.
+struct Names {
+    queries: Queries,
+    /// Those of all its tables.
+    tables: HashMap<String, String>,
 }
 
-/// Whether the column is in an UPDATE with a FROM of its own (OpenESQL). The grammar skips that FROM, so its tables
-/// are not known, and a column without a qualifier can be of one of them. The FROM of IS DISTINCT FROM is none.
-fn has_skipped_from(column: &Rc<Tree>) -> bool {
-    let Some(update) = column.ancestor("updateStatement") else {
-        return false;
-    };
-    let mut depth = 0;
-    let mut after_distinct = false;
-    for token in update.tokens() {
-        let word = token.text().trim();
-        match word {
-            // White space between two words.
-            "" => continue,
-            "(" => depth += 1,
-            ")" => depth -= 1,
-            _ if depth == 0 && !after_distinct && word.eq_ignore_ascii_case("FROM") => return true,
-            _ => {}
+impl Names {
+    fn of(statement: &Rc<Tree>) -> Names {
+        fn collect(node: &Rc<Tree>, out: &mut Queries) {
+            for c in node.children().iter().filter(|c| c.is_node()) {
+                if c.is_node_named("cteName") {
+                    out.insert(table_text(c), node.clone());
+                }
+                collect(c, out);
+            }
         }
-        after_distinct = word.eq_ignore_ascii_case("DISTINCT");
-    }
-    false
-}
-
-/// The tables and columns of one SQL statement of an EXEC SQL statement.
-fn analyze_one(exec: &Rc<Tree>) -> Vec<Table> {
-    let mut out: Vec<Table> = sql_tables(exec).into_iter().map(|(name, verb)| Table { name: name.to_uppercase(), verb, columns: Vec::new() }).collect();
-    let stmts = statements(exec);
-    let tables: Vec<String> = out.iter().map(|t| t.name.clone()).collect();
-    for s in &stmts {
-        // Which of the columns are written: those of insertColumns and assignmentTargets.
-        let mut found: Vec<(String, String, bool)> = Vec::new();
-        let insert = insert_table(s);
+        let mut names = Names { queries: Queries::new(), tables: HashMap::new() };
+        collect(statement, &mut names.queries);
         // Those of this statement only: another one of a block can give the same name to another table.
-        let mut names: HashMap<String, String> = HashMap::new();
-        names_in_statement(s, &mut names);
-        // The table of a column, by its qualifier. `of_insert`: in the list of columns of INSERT or in RETURNING; `write`: not RETURNING.
-        let resolve = |column: &Rc<Tree>, qualifier: Option<&str>, of_insert: bool, write: bool| -> Option<String> {
-            let of_insert = insert.as_ref().filter(|_| of_insert);
-            let Some(qualifier) = qualifier else {
-                // Without a qualifier: what is written is of the table which the statement changes, or of none known
-                // here, as in a multitable INSERT; what is read has a table only if there is one in all.
-                if write {
-                    return of_insert.map(|i| i.table.clone()).or_else(|| changed_table(column));
-                }
-                return match tables.as_slice() {
-                    [one] if !has_skipped_from(column) => Some(one.clone()),
-                    _ => None,
-                };
+        names_in_statement(statement, &mut names.tables);
+        let queries = &names.queries;
+        names.tables.retain(|_, table| !queries.contains_key(table));
+        names
+    }
+
+    /// Whose column this is. `write`: in the list of INSERT or before `=` in SET.
+    fn owner(&self, column: &Rc<Tree>, name: &str, qualifier: Option<&str>, write: bool) -> Owner {
+        if PSEUDOCOLUMNS.contains(&name) {
+            return Owner::NoTable;
+        }
+        let insert = insert_table(column);
+        if let Some(qualifier) = qualifier {
+            return self.owner_by(column, name, qualifier, insert);
+        }
+        // What is written is of the table which the statement changes.
+        if write {
+            return insert.map_or_else(|| changed_table(column), |i| i.table).into();
+        }
+        let function = function_of_first(column, name);
+        let first_of = |functions: &[&str]| function.as_deref().is_some_and(|f| functions.contains(&f));
+        if RESERVED.contains(&name) || FUNCTIONS.contains(&name) || first_of(WITH_DATEPART) || first_of(&["XMLELEMENT"]) {
+            // XMLELEMENT(E, A) makes an element E ("XMLELEMENT", chapter 7 of the SQL Language Reference 26).
+            return Owner::NoTable;
+        }
+        if RESERVED_ELSEWHERE.contains(&name) || TYPES.contains(&name) && first_of(&["CONVERT", "TRY_CONVERT"]) || is_word_of_unread(column) {
+            return Owner::Unknown;
+        }
+        match insert {
+            // RETURNING of INSERT. A variable of PL/SQL can have the name of a column.
+            Some(_) if is_variable(column, name) => Owner::Unknown,
+            Some(insert) => insert.table.into(),
+            None => self.owner_of_read(column, name),
+        }
+    }
+
+    fn owner_by(&self, column: &Rc<Tree>, name: &str, qualifier: &str, insert: Option<InsertTable>) -> Owner {
+        if let Some(i) = insert.filter(|i| i.is_named(qualifier)) {
+            return i.table.into();
+        }
+        // The nearest query or statement around the column which has the name.
+        for scope in scopes(column, &self.queries) {
+            match scope.names.get(qualifier) {
+                Some(Source::Values) => return Owner::NoTable,
+                Some(source) => return source.column(name, &self.queries, DEPTH).unwrap_or(Owner::Unknown),
+                None => {}
+            }
+        }
+        // A field of a record, or what a block or subprogram declares, by its name.
+        if declared_around(column).iter().any(|(n, _)| n == qualifier) {
+            return Owner::NoTable;
+        }
+        self.tables.get(qualifier).cloned().into()
+    }
+
+    /// Whose column a name without a qualifier is which the statement reads.
+    fn owner_of_read(&self, column: &Rc<Tree>, name: &str) -> Owner {
+        // The names of the columns of a query of WITH.
+        if column.parent().is_some_and(|p| p.is_node_named("commonTableExpression")) || is_output_name(column, name) {
+            return Owner::NoTable;
+        }
+        // The values and conditions of a multitable INSERT are of "columns returned by the select list of the subquery"
+        // (conditional_insert_clause of INSERT, SQL Language Reference 26, chapter 18): what is in that list is found
+        // there, what `*` gives is not.
+        if let Some(insert) = within(column, &["multiTableInsert", "plsqlMultiTableInsert"]) {
+            let query = insert.child_named("selectStatement").or_else(|| insert.child_named("subquery"));
+            return match query.map_or(Some(Owner::Unknown), |q| column_of_query(&q, name, &self.queries, DEPTH)) {
+                Some(Owner::NoTable) => Owner::NoTable,
+                None if is_variable(column, name) => Owner::NoTable,
+                Some(owner) if !is_variable(column, name) => owner,
+                _ => Owner::Unknown,
             };
-            if let Some(i) = of_insert.filter(|i| i.is_named(qualifier)) {
-                return Some(i.table.clone());
-            }
-            // The nearest query or statement around the column which has the name.
-            let mut around = column.parent();
-            while let Some(node) = around {
-                if let Some(table) = names_in_scope(&node).and_then(|n| n.get(qualifier).cloned()) {
-                    return table;
+        }
+        // VALUES of another INSERT sees no column of a table; in MERGE it sees those of USING.
+        if within(column, &["insertValues"]).is_some() && within(column, &["mergeInsert"]).is_none() {
+            return Owner::NoTable;
+        }
+        // "If a SQL statement references a name that belongs to both a column and either a local variable or formal
+        // parameter, then the column name takes precedence" ("Column Name Precedence", appendix B of the PL/SQL
+        // Language Reference 26): which it is depends on the columns of the tables.
+        if is_variable(column, name) {
+            return Owner::Unknown;
+        }
+        let mut owners: Vec<Owner> = Vec::new();
+        for scope in scopes(column, &self.queries) {
+            let is_first = owners.is_empty();
+            for source in &scope.sources {
+                match source.column(name, &self.queries, DEPTH) {
+                    // The nearest which can have it is a query which names it.
+                    Some(Owner::NoTable) if is_first => return Owner::NoTable,
+                    Some(owner) if !owners.contains(&owner) => owners.push(owner),
+                    _ => {}
                 }
-                around = node.parent();
             }
-            let last = format!(".{qualifier}");
-            names.get(qualifier).cloned().or_else(|| tables.iter().find(|t| *t == qualifier || t.ends_with(&last)).cloned())
-        };
-        fn walk(node: &Rc<Tree>, write: bool, of_insert: bool, resolve: &dyn Fn(&Rc<Tree>, Option<&str>, bool, bool) -> Option<String>, out: &mut Vec<(String, String, bool)>) {
-            let of_insert = of_insert || node.is_node_named("insertColumns") || node.is_node_named("returningClause");
+        }
+        match owners.as_slice() {
+            [one] => one.clone(),
+            _ => Owner::Unknown,
+        }
+    }
+}
+
+/// The statements of which it is said what is missing: those which read or change rows.
+const WITH_TABLES: &[&str] = &[
+    "declareCursorStatement", "deleteStatement", "insertStatement", "intoStatement", "mergeStatement", "plsqlBlockStatement", "selectStatement", "updateStatement",
+    "withSelectStatement",
+];
+
+/// More statements which can have a query, or name a table which they change or lock.
+const WITH_QUERIES: &[&str] = &["createStatement", "explainPlanStatement", "lockTableStatement", "truncateStatement", "valuesIntoStatement"];
+
+/// The tables and columns of one SQL statement of an EXEC SQL statement, and why some of them may be missing: `sql-text`,
+/// something in it is not read, `sql-name`, whose column a name is, or which table is changed, the text does not tell.
+fn analyze_one(exec: &Rc<Tree>) -> (Vec<Table>, Vec<&'static str>) {
+    let mut out: Vec<Table> = sql_tables(exec).into_iter().map(|(name, verb)| Table { name: name.to_uppercase(), verb, columns: Vec::new() }).collect();
+    let mut names_unknown = false;
+    for s in &statements(exec) {
+        let names = Names::of(s);
+        fn walk(node: &Rc<Tree>, write: bool, visit: &mut dyn FnMut(&Rc<Tree>, bool)) {
             let write = write || node.is_node_named("insertColumns") || node.is_node_named("assignmentTargets");
             if node.is_node_named("columnReference") {
-                // By its parts: not the white space around the dot, nor the (+) of an outer join.
-                if let Some(col) = node.child_named("identifier").map(|c| all_text_upper(&c)) {
-                    let qualifier = node.child_named("tableQualifier").map(|q| all_text_upper(&q));
-                    if let Some(table) = resolve(node, qualifier.as_deref(), of_insert, write) {
-                        out.push((table, col, write));
-                    }
-                }
-                return;
+                return visit(node, write);
+            }
+            if ["updateStatement", "deleteStatement", "pseudocolumn"].iter().any(|n| node.is_node_named(n)) {
+                visit(node, write);
             }
             for c in node.children() {
-                walk(&c, write, of_insert, resolve, out);
+                walk(&c, write, visit);
             }
         }
-        walk(s, false, false, &resolve, &mut found);
-        for (table, col, write) in found {
-            if let Some(t) = out.iter_mut().find(|t| t.name == table) {
-                let column = (col, write);
-                if !t.columns.contains(&column) {
-                    t.columns.push(column);
-                }
+        walk(s, false, &mut |node, write| {
+            if node.is_node_named("pseudocolumn") {
+                names_unknown |= can_be_column(node);
+                return;
             }
-        }
+            if !node.is_node_named("columnReference") {
+                // The name of the table to change is that of a query in FROM.
+                names_unknown |= matches!(table_by_correlation_name(node), Some(None));
+                return;
+            }
+            // By its parts: not the white space around the dot, nor the (+) of an outer join.
+            let Some(name) = node.child_named("identifier").map(|c| all_text_upper(&c)) else { return };
+            let qualifier = node.child_named("tableQualifier").map(|q| all_text_upper(&q));
+            match names.owner(node, &name, qualifier.as_deref(), write) {
+                Owner::Table(table) => match out.iter_mut().find(|t| t.name == table) {
+                    Some(t) => {
+                        let column = (name, write);
+                        if !t.columns.contains(&column) {
+                            t.columns.push(column);
+                        }
+                    }
+                    None => names_unknown = true,
+                },
+                Owner::NoTable => {}
+                Owner::Unknown => names_unknown = true,
+            }
+        });
     }
-    out
+    let statement = |kinds: &[&str]| exec.child_named("sqlStatement").and_then(|s| s.children().into_iter().find(|c| kinds.iter().any(|n| c.is_node_named(n))));
+    let mut reasons = Vec::new();
+    // Text outside of the statement: all of it where the grammar knows no such statement.
+    let is_left = exec.children().iter().any(|c| !c.is_node_named("sqlStatement") && is_unread(c));
+    if is_left || statement(WITH_TABLES).or_else(|| statement(WITH_QUERIES)).is_some_and(|s| has_unread(&s)) {
+        reasons.push("sql-text");
+    }
+    if names_unknown && statement(WITH_TABLES).is_some() {
+        reasons.push("sql-name");
+    }
+    (out, reasons)
 }
 
 /// The host variables of an EXEC SQL statement, by their item: (id, read, write), from the uses
@@ -345,17 +855,27 @@ pub(crate) fn tables_of_program(p: &Program, parse_sql: &dyn Fn(&str) -> Option<
     out
 }
 
-/// The reasons `sql-dynamic` of the statements of a program, by their node: EXEC SQL PREPARE or
-/// EXECUTE IMMEDIATE, whose SQL is known only when the program runs: the text of a host variable,
-/// of an expression or one not understood. One with a literal text is analyzed as static SQL.
+/// The reasons why the statements of a program can have more tables and columns than are exported, by
+/// their node: `sql-dynamic`, EXEC SQL PREPARE or EXECUTE IMMEDIATE, whose SQL is known only when the
+/// program runs: the text of a host variable or of an expression (one with a literal text is analyzed as
+/// static SQL); `sql-text` and `sql-name` of [`analyze_one`].
 pub(crate) fn unknowns(p: &Program, parse_sql: &dyn Fn(&str) -> Option<Rc<Tree>>) -> std::collections::HashMap<*const Tree, Vec<&'static str>> {
     let mut out: std::collections::HashMap<*const Tree, Vec<&'static str>> = std::collections::HashMap::new();
     for s in &p.flow.steps {
         let Some(exec) = exec_sql(&s.kind) else { continue };
-        let dynamic = dynamic_literals(&exec, parse_sql).iter().any(|(_, parsed)| parsed.is_none());
-        if dynamic {
-            if let StepKind::Statement(t) = &s.kind {
-                out.entry(Rc::as_ptr(t)).or_default().push("sql-dynamic");
+        let mut reasons = analyze_one(&exec).1;
+        for (dynamic, parsed) in dynamic_literals(&exec, parse_sql) {
+            match parsed {
+                Some(parsed) => reasons.extend(analyze_one(&parsed).1),
+                None => reasons.push(if has_literal_text(&dynamic) { "sql-text" } else { "sql-dynamic" }),
+            }
+        }
+        if let (StepKind::Statement(t), false) = (&s.kind, reasons.is_empty()) {
+            let all = out.entry(Rc::as_ptr(t)).or_default();
+            for reason in reasons {
+                if !all.contains(&reason) {
+                    all.push(reason);
+                }
             }
         }
     }

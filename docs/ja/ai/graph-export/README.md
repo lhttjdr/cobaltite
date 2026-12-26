@@ -1,10 +1,10 @@
-# グラフ出力：制御フローとデータフローの JSON lines（形式 15）
+# グラフ出力：制御フローとデータフローの JSON lines（形式 16）
 
 `cobaltite analyze` が書く JSON lines です。各プログラムの制御フローとデータフローをグラフ データベース向けに出力します。
 
 関連：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文書の目次](../../README.md#文書の目次)
 
-状態：形式 15（2026-12-26：形式 14 で、IBM MQ の構造体のフィールドをポインタより後とオプション構造体でも区別し、フィールドの使用に `mq_version` と `implicit: true` を付け、`CALL 'MQCTL'` の行き先を見つからないプログラムではなく `routine:MQCTL` としたもの。[IBM MQ](#ibm-mq) を参照。形式 14 は 2026-12-25：形式 13 で、バージョンの記憶域規則が分からないときにオフセット、長さ、集団項目のサイズを書かないようにしたもの。[記憶域規則が分からないとき](#記憶域規則が分からないとき)を参照。形式 13 は 2026-12-23：形式 12 で、クラスのファクトリ、オブジェクト、`CLASS-OBJECT`、メソッドに固有の ID を付けたもの。[ID](#id) を参照。形式 12 は 2026-12-22：IBM MQ の呼び出しを加えた形式 11 で、`REACHES` を共有の `Definitions` 頂点経由にしたもの。[データフロー](#データフロー)を参照）、2026-12-21 実装（サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照）。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
+状態：形式 16（2026-12-26：形式 15 で、SQL 文の `unknown` に `sql-text` と `sql-name` を加え、列をそれを囲む問い合わせによって決めるようにしたもの。[不明](#不明)を参照。形式 15 は 2026-12-26：形式 14 で、IBM MQ の構造体のフィールドをポインタより後とオプション構造体でも区別し、フィールドの使用に `mq_version` と `implicit: true` を付け、`CALL 'MQCTL'` の行き先を見つからないプログラムではなく `routine:MQCTL` としたもの。[IBM MQ](#ibm-mq) を参照。形式 14 は 2026-12-25：形式 13 で、バージョンの記憶域規則が分からないときにオフセット、長さ、集団項目のサイズを書かないようにしたもの。[記憶域規則が分からないとき](#記憶域規則が分からないとき)を参照。形式 13 は 2026-12-23：形式 12 で、クラスのファクトリ、オブジェクト、`CLASS-OBJECT`、メソッドに固有の ID を付けたもの。[ID](#id) を参照。形式 12 は 2026-12-22：IBM MQ の呼び出しを加えた形式 11 で、`REACHES` を共有の `Definitions` 頂点経由にしたもの。[データフロー](#データフロー)を参照）、2026-12-21 実装（サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照）。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
 
 `cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
 
@@ -311,11 +311,22 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
   - PREPARE や EXECUTE IMMEDIATE のリテラル SQL 文字列は EXEC SQL 文の SQL として読む：その文から表と列へ `READS` と `WRITES` があり、[不明](#不明)にならない。ホスト変数や式のテキストは `sql-dynamic` のままである。
   - 選択リストが `*` のときは、列ではなく表を読むとする。
   - ホスト変数は `host` に並べ、`USES` でもつなぐ（入力は `read`、出力は `write`）。書かれるもの（INTO、VALUES、SET）は `into`、読まれるものは `from` に並べる。
-  - 複数の表がある文の限定のない列には Column の辺を出さない（どの表の列か推測しない）。Table の辺は残る。
-  - INSERT の列の並び、および UPDATE と MERGE が設定・挿入する列は、限定がなくても変更される表の列とする。`INSERT INTO T1 (A) SELECT B FROM T2` は `T1.A` を書き、`B` に辺はない。
-  - 限定名は、いちばん近い問い合わせまたは文が表に付けた名前とする（MERGE の USING も同じ）。導出表の列に辺はなく、その問い合わせの中の列にはある。
+  - 限定のない列は、それを囲む問い合わせまたは文から見えるただ一つの表の列とする。複数の表が見えるときは Column の辺を出さず（文は `unknown` に `sql-name` を持つ）、Table の辺は残る。
+  - INSERT の列の並び、および UPDATE と MERGE が設定・挿入する列は、限定がなくても変更される表の列とする。`INSERT INTO T1 (A) SELECT B FROM T2` は `T1.A` を書き、`T2.B` を読む。
+  - `INSERT ALL` と `INSERT FIRST` の各 INTO は、その表と並べた列を書く。VALUES と WHEN の名前は問い合わせの列であり、問い合わせの側で読むとする。
+  - PL/SQL ブロックのレコードによる `INSERT ... VALUES` と `UPDATE ... SET ROW` は表を書くとし、列は出さない。
+  - UPDATE と DELETE の FROM または USING の表は読むとする。`UPDATE E SET A = 1 FROM T1 AS E` のように、変更する表をそこでの別名で指すとき、辺は `E` ではなく表 `T1` のものとする。
+  - 限定名は、いちばん近い問い合わせまたは文が表に付けた名前とする（MERGE の USING も同じ）。FROM、WITH、USING の問い合わせが選択リストで名付ける列に辺はなく、その問い合わせの中の列にはある。`*` を通る列はそこの表の列とする（`SELECT S.A FROM (SELECT * FROM T1) S` の `T1.A` など）。`*` が複数の表にわたるときや UNION の中のときは辺がなく、`sql-name` を持つ。
+  - SQL Server の表ヒント（`WITH (NOLOCK)` など）は結果を変えない。
   - 一つの文が読み書きする列（`SET A = A + 1` など）は両方の辺を持つ。
-  - 未対応：`UPDATE ... FROM`（OpenESQL）の FROM。その表と列に辺はなく、この UPDATE が読む限定のない列にもない。
+  - 列でない名前に辺はない：
+    - Oracle の括弧のない関数（`SYSTIMESTAMP`、`LOCALTIMESTAMP`、`DBTIMEZONE` など）と疑似列（`ORA_ROWSCN` など）、SQL Server の `DATEADD(DAY, 1, D)` などの日付部分。
+    - `UID`、CONNECT BY のない問い合わせの `LEVEL`、`ASC`、`DESC`。Oracle の語だが、SQL Server または Db2 では列でありうる：辺はなく、`sql-name` を持つ。
+    - 予約語（`NULL` や `DEFAULT` など）と、`XMLELEMENT` の要素名。
+    - 読めないテキストの前の語（`TRIM(LEADING '0' FROM A)` の `LEADING`、`INTERVAL 1 DAY` の `INTERVAL` など）と、`CONVERT(DATETIME, A)` の型（Oracle の CONVERT ではそこに型はない）：辺はなく、`sql-name` を持つ。
+    - 問い合わせが自分の列に付けた名前（ORDER BY の中と、その問い合わせの外）。
+    - PL/SQL ブロックの変数、パラメーター、レコード。条件や SET にある限定のない変数名は列でもありえ、PL/SQL は列を優先する：辺はなく、`sql-name` を持つ。INSERT の VALUES では列ではない。
+    - `CURRENT_USER`、`SESSION_USER`、`CURRENT_TIME` など。SQL Server または PostgreSQL では関数だが、Oracle では列でありうる：辺はなく、`sql-name` を持つ。
 - **CICS：**
   - COMMAREA 付きの LINK と XCTL は `CALLS`（`via` で区別）で、COMMAREA の項目から呼ばれるプログラムの DFHCOMMAREA への `PASSES` を両方向に持つ（`back: true`）。
   - PUT、DELETE、MOVE の移す先は `Container` への `WRITES`、GET と MOVE の移す元は `READS` である（`channel/name` は字面から）。
@@ -407,7 +418,9 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 - 呼び先や対象がわからない頂点は `unknown`（理由のリスト）を持つ。`Statement` のものと、`FileDescription` の `assign` がある：
   - `call-target`：データ項目の CALL
   - `assign`：データ項目への ASSIGN（`FileDescription`）
-  - `sql-dynamic`：PREPARE または EXECUTE IMMEDIATE のテキストがホスト変数、式、または理解できないもの（リテラル文字列は静的な SQL として解析する）
+  - `sql-dynamic`：PREPARE または EXECUTE IMMEDIATE のテキストがホスト変数または式（リテラル文字列は静的な SQL として解析する）
+  - `sql-text`：SQL 文、または PREPARE や EXECUTE IMMEDIATE のリテラル文字列に、文法が読めない部分があり（全体のこともある）、その中の表や列が欠けている可能性がある（残りの部分の辺はある）
+  - `sql-name`：列がどの表のものか、またはどの表を変更するかがテキストからわからない（ほかの名前の辺はある）
   - `cics-dynamic`：PROGRAM、CHANNEL、CONTAINER、TRANSID の名前がデータ項目
   - `alter`：知られていない手続きへの ALTER
   - `not-found`：呼ばれるプログラムがプロジェクトにない CALL

@@ -920,3 +920,24 @@ OPEN と位置指定文の五つの点は拒否する。検索した Micro Focus
   - Pro\*C/C++ には MODE=ANSI14 がない：Pro\*C 9.2 の Table 10-1 は ANSI と ORACLE だけを挙げる。
   - 実測できない。この動作はデータベースではなくプリコンパイラのランタイム（SQLLIB）にあり、Pro\*C は認められた情報源ではない。
 - **探した範囲**：`reference/oracle/` のガイド、docs.oracle.com、Yahoo! JAPAN、Bing、WebSearch。Google と DuckDuckGo は認証が出て、通過しなかった。[README.md](README.md#procobol-ansi14-close-on-commit-t0574) を参照。
+
+<a id="procobol-is-distinct-from-t0646"></a>
+
+## Pro\*COBOL：Oracle の SQL の IS [NOT] DISTINCT FROM（T0646、2026-12-26）
+
+26ai（G57157-02、2026 年 7 月 30 日）まで、Oracle のどの SQL Reference にもこの述語はない。したがって厳格モードは Pro\*COBOL のすべてのバージョンで報告する。結論は [sql.md](../using/input/sql.md)。
+
+- **ローカル**。`DISTINCT FROM`、`T151`、`T152`、"DISTINCT predicate" を、行をまたぐものも含めてテキストで検索した：
+  - SQL Reference 8.0.5、8.1.5、8.1.6、8.1.7、9.0、9.2、10.1、10.2、11.1、11.2、12.1、12.2、18、19、20、21、23、26 と、PL/SQL Language Reference 23、26：どれにもない。"distinct from" は説明文（`SET` 関数）にだけ現れる。
+  - 26 の表 6-1（第 6 章 3 ページ）は条件の一覧で、`IS [NOT] NULL|TRUE|FALSE` と `IS OF type` はあるが、`IS DISTINCT FROM` はない。
+- **docs.oracle.com**、リリース 26：Conditions、Comparison Conditions、Null Conditions、Oracle Support for Optional Features of SQL/Foundation：200、どれにもない。最後のページは T141 の次が T172 である。
+- **26ai の Error Help**、ORA-00908（`reference/oracle/database-error-help/ora-00908.html`）："Unexpected token string after IS or IS NOT, when expecting a predicate, like NULL or TRUE." 挙げているのは NULL、TRUE、FALSE、JSON、NAN、EMPTY で、DISTINCT はない。
+- **サーバー**：マニュアルはサーバーより遅れることがあるので、テスト `is_distinct_from_is_refused_by_the_database_t0646` が Oracle Database Free に問い合わせる。23.26.4 での実測（2026-12-26）：どちらの形も ORA-00908 で、`DECODE` を使った同じ問合せは受け付けられる。厳格モードのメッセージは SQL Language Reference についてだけ述べる。
+- **その他のページ**。マニュアルではないが、一致する：
+  - modern-sql.com の `is-distinct-from`：Oracle には T151 も T152 もない。代わりに `DECODE(A, B, 0, 1) = 0` を挙げる。
+  - www.cnblogs.com/xjnotxj/p/12734792.html（2020、中国語）：Oracle は対応していない。
+- **読めなかったもの**：forums.oracle.com の、アドレスが `support-is-not-distinct-from-syntax-7785` の投稿：403。
+- **検索エンジン**：
+  - Yahoo! JAPAN、英語、日本語、中国語：上のページが見つかった。ほかは別のデータベースのもの。
+  - Bing、英語と中国語：無関係な話題のページだけ。
+  - Google（429）と DuckDuckGo は認証を求め、通過しなかった。

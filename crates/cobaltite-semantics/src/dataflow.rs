@@ -869,18 +869,27 @@ fn parsed_dynamic_text(parse_sql: &dyn Fn(&str) -> Option<Rc<Tree>>, text: &str)
 /// literal: the EXEC SQL statement, parsed with `parse_sql`. `None` for a host variable, an
 /// expression or a text which is not understood.
 fn literal_statement(parse_sql: &dyn Fn(&str) -> Option<Rc<Tree>>, s: &Rc<Tree>) -> Option<Rc<Tree>> {
+    parsed_dynamic_text(parse_sql, &literal_text(s)?)
+}
+
+/// Whether the text of a PREPARE or EXECUTE IMMEDIATE statement is a literal, also one which is not understood.
+pub fn has_literal_text(s: &Rc<Tree>) -> bool {
+    literal_text(s).is_some()
+}
+
+/// The literal text of a PREPARE or EXECUTE IMMEDIATE statement.
+fn literal_text(s: &Rc<Tree>) -> Option<String> {
     let mut from = s.children().into_iter().filter(|c| !c.is_node() || !["identifier", "prepareInto"].iter().any(|n| c.is_node_named(n)));
     // After FROM or IMMEDIATE; an expression has more than that one part.
     from.by_ref().find(|c| c.token().is_some_and(|t| matches!(t.text().to_uppercase().as_str(), "FROM" | "IMMEDIATE")));
     let parts: Vec<_> = from.filter(has_text_in).collect();
     let [part] = &parts[..] else { return None };
-    let text = if part.is_node_named("unquotedText") {
+    if part.is_node_named("unquotedText") {
         // Pro*COBOL: without its quotes (G E-32).
         Some(text_of(part))
     } else {
         calls::text_in(&text_of(part))
-    }?;
-    parsed_dynamic_text(parse_sql, &text)
+    }
 }
 
 /// The nodes of PREPARE and EXECUTE IMMEDIATE under an EXEC SQL statement, with the statement of
@@ -938,7 +947,12 @@ pub fn sql_tables(exec: &Rc<Tree>) -> Vec<(String, String)> {
 }
 
 fn statement_tables(s: &Rc<Tree>) -> Vec<(String, String)> {
-    let kind = s.name().unwrap_or_default().trim_end_matches("Statement");
+    let kind = match s.name().unwrap_or_default() {
+        // INSERT ... VALUES record and UPDATE ... SET ROW of PL/SQL.
+        "plsqlInsertRecord" => "insert",
+        "plsqlUpdateRow" => "update",
+        name => name.trim_end_matches("Statement"),
+    };
     let verb = match kind {
         "declareCursor" => "SELECT".to_string(),
         _ => kind.chars().flat_map(|c| if c.is_uppercase() { vec![' ', c] } else { vec![c.to_ascii_uppercase()] }).collect(),
@@ -946,6 +960,34 @@ fn statement_tables(s: &Rc<Tree>) -> Vec<(String, String)> {
     // The node of INSERT is the one with the table which it changes.
     let around = s.parent().unwrap_or_else(|| s.clone());
     tables(&around).into_iter().map(|(name, way)| (name.to_uppercase(), if matches!(way, Way::In) { "SELECT".to_string() } else { verb.clone() })).collect()
+}
+
+/// The table which UPDATE or DELETE changes, where the statement names it by the correlation name which its FROM gives
+/// the table, as SQL Server takes it: `UPDATE E SET A = 1 FROM T1 AS E` ("UPDATE" of Transact-SQL, table_alias). None
+/// where the name is that of the table itself, `Some(None)` where it is that of a query in FROM.
+pub fn table_by_correlation_name(statement: &Rc<Tree>) -> Option<Option<Rc<Tree>>> {
+    let from = statement.child_named("fromUsingClause")?;
+    // With a name of its own after it (in a block of PL/SQL an `identifier`), the name before is the table.
+    if statement.has_child("correlationName") || statement.has_child("identifier") {
+        return None;
+    }
+    let target = joined(&statement.child_named("targetTable")?.child_named("tableName")?);
+    let named = |r: &Rc<Tree>| r.child_named("correlationName").is_some_and(|c| joined(&c) == target);
+    table_references(&from).into_iter().find(named).map(|r| r.child_named("tableName"))
+}
+
+/// The table references of a FROM, those of a joined table in parentheses too, but not those of a query in it.
+pub fn table_references(from: &Rc<Tree>) -> Vec<Rc<Tree>> {
+    let mut out = Vec::new();
+    for list in from.children_named("tableReferenceList") {
+        for reference in list.children_named("tableReference") {
+            match reference.child_named("parenthesizedTableReference") {
+                Some(joined) => out.extend(table_references(&joined)),
+                None => out.push(reference),
+            }
+        }
+    }
+    out
 }
 
 /// The tables in an SQL statement. Those which WITH defines are not any.
@@ -961,7 +1003,15 @@ fn collect_tables(node: &Rc<Tree>, out: &mut Vec<(String, Way)>) {
     for c in node.children().into_iter().filter(|c| c.is_node()) {
         let way = match c.name().unwrap_or_default() {
             "tableReference" | "mergeSourceTable" => Some(Way::In),
-            "targetTable" | "insertStatement" | "mergeStatement" | "truncateStatement" => Some(Way::Out),
+            // The table which the statement changes is named by its correlation name in FROM.
+            "targetTable" if table_by_correlation_name(node).is_some() => {
+                out.extend(table_by_correlation_name(node).flatten().map(|name| (joined(&name), Way::Out)));
+                None
+            }
+            // Each INTO of a multitable INSERT names a table of its own (multi_table_insert::= of INSERT, SQL
+            // Language Reference 26, chapter 18).
+            "targetTable" | "insertStatement" | "multiInsertInto" | "plsqlMultiInsertInto" | "plsqlInsertRecord" | "plsqlUpdateRow" | "mergeStatement"
+            | "truncateStatement" => Some(Way::Out),
             // Neither: it only locks them.
             "lockTableStatement" => Some(Way::None),
             _ => None,

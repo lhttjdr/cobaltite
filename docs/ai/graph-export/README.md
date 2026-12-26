@@ -1,10 +1,10 @@
-# Graph export: control flow and data flow as JSON lines (format 15)
+# Graph export: control flow and data flow as JSON lines (format 16)
 
 The JSON lines that `cobaltite analyze` writes: control flow and data flow of each program, for a graph database.
 
 Related: [ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [all docs](../../README.md)
 
-Status: format 15 (2026-12-26: format 14 with the fields of the structures of IBM MQ told apart past the pointers and in the option structures, `mq_version` and `implicit: true` on the uses of fields, and `CALL 'MQCTL'` calling `routine:MQCTL` instead of a program not found, [IBM MQ](#ibm-mq); format 14, 2026-12-25: format 13 without offsets, lengths and group sizes where the storage rules of the version are not known, [Storage rules not known](#storage-rules-not-known); format 13, 2026-12-23: format 12 with ids of their own for the factory, the object, the `CLASS-OBJECT` and the methods of a class, [Ids](#ids); format 12, 2026-12-22: format 11, which added the calls of IBM MQ, with `REACHES` going through shared `Definitions` vertices, [Data flow](#data-flow)), implemented 2026-12-21 (size and speed: [Compression and speed](speed.md#compression-and-speed)). Each part is fixed by a test which pins its output (see
+Status: format 16 (2026-12-26: format 15 with `sql-text` and `sql-name` in the `unknown` of statements of SQL and the columns found by the queries around them, [Unknown](#unknown); format 15, 2026-12-26: format 14 with the fields of the structures of IBM MQ told apart past the pointers and in the option structures, `mq_version` and `implicit: true` on the uses of fields, and `CALL 'MQCTL'` calling `routine:MQCTL` instead of a program not found, [IBM MQ](#ibm-mq); format 14, 2026-12-25: format 13 without offsets, lengths and group sizes where the storage rules of the version are not known, [Storage rules not known](#storage-rules-not-known); format 13, 2026-12-23: format 12 with ids of their own for the factory, the object, the `CLASS-OBJECT` and the methods of a class, [Ids](#ids); format 12, 2026-12-22: format 11, which added the calls of IBM MQ, with `REACHES` going through shared `Definitions` vertices, [Data flow](#data-flow)), implemented 2026-12-21 (size and speed: [Compression and speed](speed.md#compression-and-speed)). Each part is fixed by a test which pins its output (see
 [Tests](speed.md#tests)).
 
 `cobaltite analyze` writes, for each program of a project, its statement-level control-flow graph
@@ -458,15 +458,36 @@ program (see [Units](units.md#units-keys-and-the-manifest)).
   - a `*` select list reads the table, not its columns;
   - host variables are listed in `host`, and are also joined by `USES` (`read` for input, `write` for
     output); `into` lists those written (INTO, VALUES, SET) and `from` those read;
-  - an unqualified column of a statement with several tables has no Column edge (it is not guessed
-    which table it belongs to); its Table edges remain.
+  - a column without a qualifier is of the one table which the query or statement around it sees, and of
+    none where there are several (the statement has `unknown`: `sql-name`); its Table edges remain;
   - the columns which INSERT lists and which UPDATE and MERGE set or insert are of the table changed, also
-    without a qualifier: `INSERT INTO T1 (A) SELECT B FROM T2` writes `T1.A`, and `B` has no edge;
+    without a qualifier: `INSERT INTO T1 (A) SELECT B FROM T2` writes `T1.A` and reads `T2.B`;
+  - each INTO of `INSERT ALL` and `INSERT FIRST` writes its table and the columns it lists; its VALUES and
+    WHEN name columns of the query, which are read there;
+  - `INSERT ... VALUES` of a record and `UPDATE ... SET ROW` in a block of PL/SQL write their table, without
+    columns;
+  - the tables in FROM or USING of UPDATE and DELETE are read. Where the statement names the table to change by
+    its alias there, as in `UPDATE E SET A = 1 FROM T1 AS E`, the edges are of the table `T1`, not of `E`;
   - a qualifier is the name which the nearest query or statement gives a table, in the USING of MERGE too;
-    a column of a derived table has no edge, those in its query have;
+    a column which a query in FROM, WITH or USING names in its list has no edge, those in its query have. One which
+    comes through `*` is of the table there, as `T1.A` in `SELECT S.A FROM (SELECT * FROM T1) S`; where `*` is of
+    several tables, or in a UNION, it has no edge, and `sql-name`;
+  - table hints of SQL Server, as `WITH (NOLOCK)`, change nothing;
   - a column which a statement reads and writes, as in `SET A = A + 1`, has both edges;
-  - not covered: the FROM of `UPDATE ... FROM` (OpenESQL). Its tables and their columns have no edge, nor
-    has an unqualified column which such an UPDATE reads.
+  - names which are no columns have no edge:
+    - functions without parentheses (`SYSTIMESTAMP`, `LOCALTIMESTAMP`, `DBTIMEZONE`, …) and pseudocolumns
+      (`ORA_ROWSCN`, …) of Oracle, and the date part of `DATEADD(DAY, 1, D)` and the like in SQL Server;
+    - `UID`, `LEVEL` in a query without CONNECT BY, `ASC` and `DESC`, which are words of Oracle but possible columns in
+      SQL Server or Db2: no edge, and `sql-name`;
+    - reserved words, as `NULL` and `DEFAULT`, and the name of an element in `XMLELEMENT`;
+    - a word before text which is not read, as `LEADING` in `TRIM(LEADING '0' FROM A)` or `INTERVAL` in `INTERVAL 1 DAY`,
+      and a type in `CONVERT(DATETIME, A)`, which CONVERT of Oracle does not have there: no edge, and `sql-name`;
+    - what a query names its columns, in ORDER BY and outside of the query;
+    - variables, parameters and records of a block of PL/SQL. A variable without a qualifier in a condition or
+      in SET can also be a column, which PL/SQL then takes first: no edge, and `sql-name`. In VALUES of INSERT it
+      is no column;
+    - `CURRENT_USER`, `SESSION_USER`, `CURRENT_TIME` and the like, functions in SQL Server or PostgreSQL but
+      possible columns in Oracle: no edge, and `sql-name`.
 - **CICS:**
   - LINK and XCTL with COMMAREA are `CALLS` (`via`), and `PASSES` from the COMMAREA item to the
     DFHCOMMAREA of the program called, both ways (`back: true`);
@@ -618,13 +639,17 @@ What the analysis cannot know is said so, never guessed.
   except `assign` which is on the `FileDescription`:
   - `call-target`: CALL of a data item;
   - `assign`: ASSIGN to a data item;
-  - `sql-dynamic`: PREPARE or EXECUTE IMMEDIATE whose text is a host variable, an expression or not
-    understood (a literal string is analyzed as static SQL);
+  - `sql-dynamic`: PREPARE or EXECUTE IMMEDIATE whose text is a host variable or an expression
+    (a literal string is analyzed as static SQL);
+  - `sql-text`: something in the SQL statement, or in the literal string of PREPARE or EXECUTE IMMEDIATE, or all of it, is not read by the grammar, so a table or column in it may be
+    missing. The edges of the rest are there;
+  - `sql-name`: the text does not tell which table a column is of, or which table is changed. The edges of the
+    other names are there;
   - `cics-dynamic`: PROGRAM, CHANNEL, CONTAINER or TRANSID names that are data items;
   - `alter`: ALTER of a procedure that is not known;
   - `not-found`: a CALL whose program is not in the project;
   - `mq-arguments`: a CALL of IBM MQ whose arguments are not as the parameters of its page.
-  The edges that would have been made are left out, except for `mq-arguments`: its arguments keep
+  The edges of what is not known are left out, except for `mq-arguments`: its arguments keep
   the `USES` (`update`) and `REACHES` of any CALL BY REFERENCE.
 - A `DataItem` whose place in its record cannot be told has `unknown: ["layout"]` and no `offset`
   or `length`.

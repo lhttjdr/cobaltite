@@ -1,10 +1,10 @@
-# 图导出：控制流与数据流的 JSON lines（格式 15）
+# 图导出：控制流与数据流的 JSON lines（格式 16）
 
 `cobaltite analyze` 输出的 JSON lines：每个程序的控制流和数据流，供图数据库使用。
 
 相关：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文档目录](../../README.md#文档目录)
 
-状态：格式 15（2026-12-26：在格式 14 基础上，IBM MQ 结构的字段在指针之后和选项结构中也加以区分，字段的使用带 `mq_version` 和 `implicit: true`，`CALL 'MQCTL'` 指向 `routine:MQCTL` 而不再是缺失的程序，见 [IBM MQ](#ibm-mq)；格式 14，2026-12-25：在格式 13 基础上，版本的存储规则未知时不写偏移、长度和组的大小，见[存储规则未知](#存储规则未知)；格式 13，2026-12-23：在格式 12 基础上，类的工厂、对象、`CLASS-OBJECT` 和方法有了各自的 ID，见 [ID](#id)；格式 12，2026-12-22：在加入 IBM MQ 调用的格式 11 基础上，`REACHES` 改为经过共享的 `Definitions` 顶点，见[数据流](#数据流)），2026-12-21 已实现（大小与速度见[压缩与速度](speed.md#压缩与速度)）。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
+状态：格式 16（2026-12-26：在格式 15 基础上，SQL 语句的 `unknown` 有了 `sql-text` 和 `sql-name`，列按其所在的查询确定，见[未知](#未知)；格式 15，2026-12-26：在格式 14 基础上，IBM MQ 结构的字段在指针之后和选项结构中也加以区分，字段的使用带 `mq_version` 和 `implicit: true`，`CALL 'MQCTL'` 指向 `routine:MQCTL` 而不再是缺失的程序，见 [IBM MQ](#ibm-mq)；格式 14，2026-12-25：在格式 13 基础上，版本的存储规则未知时不写偏移、长度和组的大小，见[存储规则未知](#存储规则未知)；格式 13，2026-12-23：在格式 12 基础上，类的工厂、对象、`CLASS-OBJECT` 和方法有了各自的 ID，见 [ID](#id)；格式 12，2026-12-22：在加入 IBM MQ 调用的格式 11 基础上，`REACHES` 改为经过共享的 `Definitions` 顶点，见[数据流](#数据流)），2026-12-21 已实现（大小与速度见[压缩与速度](speed.md#压缩与速度)）。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -311,11 +311,22 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - PREPARE 或 EXECUTE IMMEDIATE 中的字面量 SQL 字符串按 EXEC SQL 语句的 SQL 读取：该语句到它的表和列有 `READS` 和 `WRITES`，不标为[未知](#未知)；主变量或表达式中的文本仍是 `sql-dynamic`；
   - 选择列表为 `*` 时，读的是表而不是列；
   - 主变量列在 `host` 里，同时也用 `USES` 连接（输入为 `read`，输出为 `write`）；`into` 列出被写的（INTO、VALUES、SET），`from` 列出被读的；
-  - 语句涉及多个表时，未限定的列不连 Column 边（不猜属于哪个表），Table 边照常。
-  - INSERT 列清单中的列，以及 UPDATE、MERGE 设置或插入的列，属于被修改的表，没有限定也一样：`INSERT INTO T1 (A) SELECT B FROM T2` 写 `T1.A`，`B` 没有边；
-  - 限定名按最近一层查询或语句给表起的名字解释，MERGE 的 USING 也一样；派生表的列没有边，其查询里的列有边；
+  - 未限定的列属于其所在查询或语句能看到的唯一一个表；能看到多个表时不连 Column 边（语句带 `unknown`：`sql-name`），Table 边照常；
+  - INSERT 列清单中的列，以及 UPDATE、MERGE 设置或插入的列，属于被修改的表，没有限定也一样：`INSERT INTO T1 (A) SELECT B FROM T2` 写 `T1.A`，读 `T2.B`；
+  - `INSERT ALL` 和 `INSERT FIRST` 的每个 INTO 写它的表和列出的列；其 VALUES 和 WHEN 中的名字是查询的列，在查询处记为读取；
+  - PL/SQL 块中用记录的 `INSERT ... VALUES` 和 `UPDATE ... SET ROW` 写它们的表，不写出列；
+  - UPDATE 和 DELETE 的 FROM 或 USING 中的表是读取。语句用那里的别名指要修改的表时，如 `UPDATE E SET A = 1 FROM T1 AS E`，边属于表 `T1`，不属于 `E`；
+  - 限定名按最近一层查询或语句给表起的名字解释，MERGE 的 USING 也一样；FROM、WITH 或 USING 中的查询在选择列表里命名的列没有边，其查询里的列有边。经 `*` 得到的列属于那里的表，如 `SELECT S.A FROM (SELECT * FROM T1) S` 中的 `T1.A`；`*` 涉及多个表或在 UNION 中时没有边，带 `sql-name`；
+  - SQL Server 的表提示（如 `WITH (NOLOCK)`）不影响结果；
   - 同一语句既读又写的列（如 `SET A = A + 1`）两种边都有；
-  - 尚不支持：`UPDATE ... FROM`（OpenESQL）的 FROM。其中的表和列没有边，这种 UPDATE 读取的未限定列也没有边。
+  - 不是列的名字没有边：
+    - Oracle 的无括号函数（`SYSTIMESTAMP`、`LOCALTIMESTAMP`、`DBTIMEZONE` 等）和伪列（`ORA_ROWSCN` 等），以及 SQL Server 的 `DATEADD(DAY, 1, D)` 之类函数的日期部分；
+    - `UID`、没有 CONNECT BY 的查询中的 `LEVEL`、`ASC` 和 `DESC`，它们是 Oracle 的词，但在 SQL Server 或 Db2 中可能是列：没有边，带 `sql-name`；
+    - 保留字（如 `NULL` 和 `DEFAULT`），以及 `XMLELEMENT` 中的元素名；
+    - 没有读懂的文本之前的词，如 `TRIM(LEADING '0' FROM A)` 的 `LEADING`、`INTERVAL 1 DAY` 的 `INTERVAL`，以及 `CONVERT(DATETIME, A)` 中的类型（Oracle 的 CONVERT 在该处没有类型）：没有边，带 `sql-name`；
+    - 查询给自己的列起的名字，在 ORDER BY 中和在该查询之外；
+    - PL/SQL 块的变量、参数和记录。条件或 SET 中未限定的变量名也可能是列，而 PL/SQL 会优先取列：没有边，带 `sql-name`。在 INSERT 的 VALUES 中则不是列；
+    - `CURRENT_USER`、`SESSION_USER`、`CURRENT_TIME` 等，在 SQL Server 或 PostgreSQL 中是函数，在 Oracle 中可能是列：没有边，带 `sql-name`。
 - **CICS：**
   - 带 COMMAREA 的 LINK 和 XCTL 是 `CALLS`（看 `via`），并有从 COMMAREA 项指向被调程序 DFHCOMMAREA 的 `PASSES`，双向（`back: true`）；
   - PUT、DELETE 和 MOVE 的目标是对 `Container` 的 `WRITES`，GET 和 MOVE 的来源是 `READS`（`channel/name` 取自字面量）；
@@ -407,7 +418,9 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 - 目标或对象未知的顶点带 `unknown`，即原因列表；在 `Statement` 上，只有 `assign` 例外，它在 `FileDescription` 上：
   - `call-target`：CALL 一个数据项；
   - `assign`：ASSIGN 到数据项；
-  - `sql-dynamic`：PREPARE 或 EXECUTE IMMEDIATE 的文本是主变量、表达式或无法理解（字面量字符串按静态 SQL 分析）；
+  - `sql-dynamic`：PREPARE 或 EXECUTE IMMEDIATE 的文本是主变量或表达式（字面量字符串按静态 SQL 分析）；
+  - `sql-text`：SQL 语句（或 PREPARE、EXECUTE IMMEDIATE 的字面量字符串）有一部分或全部没有被语法读懂，其中的表或列可能缺失；其余部分的边照常；
+  - `sql-name`：从文本看不出某列属于哪个表，或修改的是哪个表；其他名字的边照常；
   - `cics-dynamic`：PROGRAM、CHANNEL、CONTAINER 或 TRANSID 的名字是数据项；
   - `alter`：ALTER 了未知的过程；
   - `not-found`：被调程序不在项目里的 CALL；
