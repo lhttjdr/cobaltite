@@ -96,3 +96,15 @@ values = ["opened"]
 [UFI024.unguaranteed]
 value = "opened"
 why = "the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own"
+
+[UFI025]
+name = "unspecified.files.output-with-sharing"
+class = "unknown"
+scope = "MF"
+what = "whether another file or run can have a file open which is open OUTPUT, or a relative or indexed one which is open EXTEND, with SHARING WITH ALL OTHER or READ ONLY"
+searched = "docs/evidence/README.md#mf-record-locks: HRLHLHPDFA07 of Visual COBOL 2.3 Update 2 tells both (Table 14-3 allows it by the words of SHARING; a general rule has such a file always exclusive), HRLHLHCPRO01U019 and BKFHFHSHAFS002 do not tell which counts"
+values = ["locked"]
+
+[UFI025.unguaranteed]
+value = "locked"
+why = "the general rule of HRLHLHPDFA07 names these files as always exclusive, so the status is 9/065"

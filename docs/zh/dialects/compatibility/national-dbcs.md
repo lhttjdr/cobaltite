@@ -294,7 +294,7 @@ COBOL 85 的 1989 年修正（ISO 1989:1985/Amd 1）的 42 个函数，就是 CO
 
 `READ PREVIOUS` 可用于 GnuCOBOL 的索引文件，适用于每个键以及重复键，在 `START` 之后、在文件两端，以及与 `READ NEXT` 交替使用时，其行为都与 cobc 3.2 相同。对相对文件它会被拒绝，因为 cobc 3.2 在那里会读到错误的记录。
 
-锁的作用只有另一个打开了同一文件的程序才能看到。`cobaltite run` 不排斥其他程序，也不注意它们的锁：`LOCK MODE`、`SHARING`、`RETRY`、与锁有关的短语以及 `UNLOCK` 对 GnuCOBOL 会被接受，但不起作用。在单个程序内，cobc 3.2 也不显示任何效果。`ALLOWING`、`MASS-UPDATE` 和 `FOR LOCK` 会被拒绝，其他方言的锁也会被拒绝。Micro Focus 有 `UNLOCK`，在 `MS` 下还有 `LOCKING`，它们同样不起作用（参见 Micro Focus 的指令）。
+锁的作用只有另一个打开了同一文件的程序才能看到。`cobaltite run` 不排斥其他程序，也不注意它们的锁：`LOCK MODE`、`SHARING`、`RETRY`、与锁有关的短语以及 `UNLOCK` 对 GnuCOBOL 会被接受，但不起作用。在单个程序内，cobc 3.2 也不显示任何效果。`ALLOWING`、`MASS-UPDATE` 和 `FOR LOCK` 会被拒绝，其他方言的锁也会被拒绝。Micro Focus 见 [Micro Focus 的 LOCK MODE 和 SHARING](execution.md#micro-focus-的-lock-mode-和-sharing)。
 
 `EXCEPTION-STATUS` 和 `EXCEPTION-FILE` 给出最近一次异常，与 cobc 3.2 在不带 `-debug` 时相同。在不知道最近一次异常是哪个的情况下，例如在没有 `ON SIZE ERROR` 而结果被截断之后，或在 `SORT` 之后，查询它会使程序出错终止。`MODULE-DATE`、`MODULE-TIME` 和 `MODULE-FORMATTED-DATE` 为程序启动的时间，与 `WHEN-COMPILED` 相同。以下函数会被拒绝，因为它们依赖于程序以外的东西：`EXCEPTION-STATEMENT` 和 `EXCEPTION-LOCATION` 依赖于 cobc 的选项，`MODULE-PATH` 和 `MODULE-SOURCE` 依赖于计算机，`LOCALE-…` 依赖于其区域设置。
 

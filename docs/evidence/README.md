@@ -1664,6 +1664,33 @@ The manuals settle it for every version: without `SHARING`, `LOCK MODE` and the 
 - What a second run gets with `AUTOLOCK`, `FILESHARE` or `MS` is settled too (record locks, status 9/068), but not done here.
 - Not told by any page, as it is of Cobaltite: the names of the files with the locks, and what happens where no lock can be made.
 
+<a id="mf-record-locks"></a>
+
+## Micro Focus: shared files and record locks (2026-12-26)
+
+The manuals settle who can open a file together with whom, by `LOCK MODE`, `SHARING`, `WITH LOCK` and the directives, which phrases for locks a `READ` can have, and when a record is locked and freed. The points which they leave open are listed below.
+
+- What tells how a file is shared:
+  - BKFHFHSHAFS002 of Visual COBOL 2.3 Update 2 (fhshaf of Server Express 4.0 SP2, 5.0 and 5.1) and HRLHLHCPRO01U019 have the order: `SHARING` of `OPEN`, `SHARING` of the `SELECT`, `WITH LOCK`, `LOCK MODE`, and the mode.
+  - HRLHLHPDFA07, table 14-3 of `OPEN`, tells which `OPEN` succeeds, and that `SHARING WITH ALL OTHER` without `INPUT` needs `LOCK MODE`.
+  - HRLHLHPDF209 (`LOCK MODE` in the `SELECT`) and HRCDRHCDIR5R (`RM`).
+- The phrases of `READ`:
+  - HRLHLHPDFB03 of Visual COBOL 2.3 Update 2, formats 1 to 5 and their syntax rules (HRLHLHPDFB02 of later versions).
+  - HRLHLHPDF611, tables 10-5 to 10-7. `READ WITH LOCK` with multiple manual locks is in it, and in Visual COBOL 12.0, while HRLHLHPDFB03 names `WITH KEPT LOCK` only. It is accepted.
+  - The messages COBCH0350 to COBCH0352: HRERRHSERR9V, HRERRHSERR9W, HRERRHSERR9X.
+- `COMMIT` and `ROLLBACK`: HRLHLHPDF808, HRLHLHPDFB06.
+- Two rules of one page which contradict each other: HRLHLHPDFA07 has a file open `OUTPUT`, and a relative or indexed one open `EXTEND`, always exclusive, and its table lets others have it with `SHARING WITH ALL OTHER` or `READ ONLY` (`UFI025`).
+- `LOCK MODE` of a line sequential file: "documentary" in HRLHLHPDF209 and in the table of HRLHLHPDF611, while the text of HRLHLHPDF611 and BKFHFHSHAFS002 speak of such files being shared. The page of the clause is followed.
+- Knowledge base (community.rocketsoftware.com): KB 4038 (`REWRITE` frees the lock of the record just read), KB 4543 and KB 7229 (9/068 inside one run unit), KB 7274 (unexpected 9/068).
+- Also read: these chapters of Enterprise Developer 6.0, 8.0 and 11.0, Visual COBOL 11.0 and 12.0; Net Express 3.1, Server Express 2.0 and 5.1 WP2; fhmusr of Object COBOL 4.1; the MPE COBOL 5.0 system reference.
+- Not settled by any of them, of the locks for records: whether `READ IGNORE LOCK` locks a free record; `UNLOCK` and the locks of another `SELECT` of the run unit; whether a failed operation frees the single lock; the `RELATIVE KEY` after 9/068; `SORT USING` over a locked record.
+- The web, 2026-12-26:
+  - WebSearch, in English, Japanese and Chinese: `9/068 READ WITH LOCK LOCK MODE IS MANUAL REWRITE releases`, `RUNITLOCKDETECT same run unit`, `レコードロック 9/068 REWRITE ロック解除`, `文件共享 记录锁 9/068`, `COBCH KEPT LOCK`. Nothing for `UNLOCK file opened twice same run unit`, `WITH LOCK versus WITH KEPT LOCK`, `IGNORE LOCK AUTOMATIC`, `line sequential LOCK MODE strict_file_locking`.
+  - Yahoo! JAPAN: one KB article and cyadir of Server Express 5.0. Bing: no useful hits.
+  - Google answered with a CAPTCHA (429) and DuckDuckGo with a bot challenge. Neither was gone round.
+  - 404 at amc.rocketsoftware.co.jp: the seven how-to pages on file sharing (VC23U2, VC110, ED60) and NX50/rhexfh1w.htm. The copies on microfocus.com deny access.
+- Not searched: the Level II manuals (PDF); `reference/microsoft` in depth.
+
 <a id="micro-focus-call-convention-1024-t0595-2026-12-26"></a>
 
 ## Micro Focus: call convention 1024 (T0595, 2026-12-26)

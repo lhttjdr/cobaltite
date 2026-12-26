@@ -2,12 +2,12 @@
 //! docs/unspecified-behaviour.md). The place which asks for UFI015 is tested in
 //! crates/cobaltite-interp/tests/run_time_names_in_source_encoding.rs and in the tests of
 //! `cobaltite_runtime::files`; those for UFI016 to UFI018 and UFI023 in crates/cobaltite-interp/tests/mf_assign_printer.rs,
-//! those for UFI019 to UFI022 in crates/cobaltite-interp/tests/mf_pipes.rs, and those for UFI024 in mf_one_path.rs there.
+//! those for UFI019 to UFI022 in crates/cobaltite-interp/tests/mf_pipes.rs, and those for UFI024 and UFI025 in mf_one_path.rs there.
 
 use cobaltite_rules::unspecified::{registry, Decision, Level, Policy, Why};
 
 /// The points of files.
-const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024"];
+const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024", "UFI025"];
 
 #[test]
 fn file_points_are_those_of_the_list() {
@@ -102,6 +102,23 @@ fn one_path_point_same_proc_excl_detection() {
         policy.take(&format!("UFI024={}", level.name())).unwrap();
         match registry().decide("UFI024", &policy) {
             Decision::Accept { value, .. } => assert!(accepted && value == "opened", "{level}: {value}"),
+            Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{}", r.text),
+        }
+    }
+}
+
+/// UFI025, SHARING of a file which is open OUTPUT or, relative or indexed, EXTEND, of which HRLHLHPDFA07 tells two things: of Micro
+/// Focus, so `measured` does not accept it; `unguaranteed` gives 9/065.
+#[test]
+fn output_with_sharing_point_hrlhlhpdfa07() {
+    let p = registry().point("UFI025").unwrap();
+    assert_eq!((p.scope.as_str(), p.name.as_str(), p.measured.is_empty()), ("MF", "unspecified.files.output-with-sharing", true));
+    assert!(p.searched.contains("HRLHLHPDFA07") && p.searched.contains("docs/evidence/README.md#mf-record-locks"));
+    for (level, accepted) in [(Level::Refuse, false), (Level::Measured, false), (Level::Unguaranteed, true)] {
+        let mut policy = Policy::default();
+        policy.take(&format!("UFI025={}", level.name())).unwrap();
+        match registry().decide("UFI025", &policy) {
+            Decision::Accept { value, .. } => assert!(accepted && value == "locked", "{level}: {value}"),
             Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{}", r.text),
         }
     }

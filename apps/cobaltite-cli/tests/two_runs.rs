@@ -392,13 +392,146 @@ fn shared_between_runs_is_refused_hrcdrhcdir1f_hrcdrhcdir36_hrlhlhdmso01u913() {
                 None => {
                     let (code, out, errors) = second.ran(&folder);
                     assert_eq!((code, out.as_str()), (Some(3), ""), "{what}: {errors}");
-                    assert!(errors.contains(&format!("not supported: OPEN {mode} of the file F (")) && errors.contains("), which another run has open: with AUTOLOCK, FILESHARE or MS both can have it open"), "{what}: {errors}");
+                    assert!(errors.contains(&format!("not supported: OPEN {mode} of the file F (")) && errors.contains("), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open"), "{what}: {errors}");
                     assert!(errors.contains("with locks for each record, which are not done here; the file was not opened"), "{what}: {errors}");
                 }
             }
             assert_eq!(fs::read(folder.join("data")).unwrap(), before, "{what}");
         }
         assert_eq!(holding.end(), "00\n");
+        assert_eq!(names(&folder), ["data"], "{i}");
+    });
+}
+
+/// LOCK MODE, SHARING and WITH LOCK between runs (HRLHLHPDF209, HRLHLHCPRO01U019; HRLHLHPDFA07): who has the file for itself keeps out
+/// readers too and is kept out by them, also INPUT, in Java and compiled as in `run`. Where both could have it the second OPEN is refused.
+#[test]
+fn lock_mode_and_sharing_between_runs_hrlhlhpdf209_hrlhlhcpro01u019_hrlhlhpdfa07() {
+    let place = Place::new("lock-mode");
+    let there = made(&place, RELATIVE, "MF");
+    let ways = ways();
+    const EXCLUSIVE: &str = "LOCK MODE IS EXCLUSIVE";
+    const AUTOMATIC: &str = "LOCK MODE IS AUTOMATIC";
+    const LOCKED: Option<&str> = Some("9/065\n");
+    // The clause of the first run and its OPEN, the same of the second, and what that one gets; none: it is refused.
+    let cases = [
+        (EXCLUSIVE, "INPUT F", "", "INPUT F", LOCKED),
+        ("", "INPUT F", EXCLUSIVE, "INPUT F", LOCKED),
+        (EXCLUSIVE, "INPUT F", AUTOMATIC, "I-O F", LOCKED),
+        ("", "INPUT F WITH LOCK", "", "INPUT F", LOCKED),
+        ("", "INPUT F", "", "INPUT SHARING WITH NO OTHER F", LOCKED),
+        (AUTOMATIC, "INPUT F", AUTOMATIC, "INPUT F", Some("00\n00\n")),
+        (EXCLUSIVE, "INPUT SHARING WITH READ ONLY F", "", "INPUT F", Some("00\n00\n")),
+        (AUTOMATIC, "I-O F", AUTOMATIC, "OUTPUT F", LOCKED),
+        (AUTOMATIC, "I-O F", EXCLUSIVE, "I-O F", LOCKED),
+        (AUTOMATIC, "I-O F", AUTOMATIC, "I-O F", None),
+        (AUTOMATIC, "I-O F", "SHARING WITH ALL OTHER", "INPUT F", None),
+        ("", "I-O SHARING WITH READ ONLY F", AUTOMATIC, "INPUT F", None),
+        // The lock tells one who shares with readers only that the other one writes.
+        (AUTOMATIC, "I-O F", "", "I-O SHARING WITH READ ONLY F", LOCKED),
+        ("", "INPUT F", "", "I-O SHARING WITH READ ONLY F", LOCKED),
+        ("", "INPUT SHARING WITH ALL OTHER F", "", "I-O SHARING WITH READ ONLY F", None),
+    ];
+    let text = |clause: &str, open: &str, then: &str| source("", &format!("{RELATIVE_IN_ORDER} {clause}"), &format!("OPEN {open} PERFORM TELL IF S1 = '0' {then} CLOSE F PERFORM TELL END-IF"));
+    let all: Vec<_> = cases.iter().enumerate().collect();
+    parallel::each(&all, || (), |_, (i, (first_clause, held, clause, open, expected))| {
+        let first = Program::new(&place, &format!("first-{i}"), &text(first_clause, held, "ACCEPT W"), "MF", ways[i % ways.len()]);
+        let folder = place.data(&format!("data-{i}"), Some(&there));
+        let holding = first.holding(&folder);
+        for way in &ways {
+            let second = Program::new(&place, &format!("second-{i}"), &text(clause, open, "CONTINUE"), "MF", *way);
+            let what = format!("{way:?}: {clause} {open} after {first_clause} {held} in {:?}", first.way);
+            match expected {
+                Some(shown) => assert_eq!(second.shown(&folder), *shown, "{what}"),
+                None => {
+                    let (code, out, errors) = second.ran(&folder);
+                    assert_eq!((code, out.as_str()), (Some(3), ""), "{what}: {errors}");
+                    assert!(errors.contains("), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open"), "{what}: {errors}");
+                }
+            }
+            assert_eq!(fs::read(folder.join("data")).unwrap(), there, "{what}");
+        }
+        assert_eq!(holding.end(), "00\n");
+        assert_eq!(names(&folder), ["data"], "{i}");
+    });
+}
+
+/// UFI025 between runs (HRLHLHPDFA07): a relative file which is open EXTEND with SHARING WITH ALL OTHER, beside one which could share it. By default
+/// it is refused, by the name of the point where the OPEN itself is such a one; `unguaranteed` gives 9/065 whichever run was first.
+#[test]
+fn extend_with_sharing_between_runs_ufi025_hrlhlhpdfa07() {
+    let place = Place::new("ufi025");
+    let there = made(&place, RELATIVE, "MF");
+    let ways = ways();
+    let text = |open: &str, then: &str| source("", &format!("{RELATIVE_IN_ORDER} LOCK MODE IS AUTOMATIC"), &format!("OPEN {open} PERFORM TELL IF S1 = '0' {then} CLOSE F PERFORM TELL END-IF"));
+    const EXTEND: &str = "EXTEND SHARING WITH ALL OTHER F";
+    let cases = [(0, "I-O F", EXTEND, None), (1, EXTEND, "I-O F", None), (2, "I-O F", EXTEND, Some("UFI025=unguaranteed")), (3, EXTEND, "I-O F", Some("UFI025=unguaranteed"))];
+    parallel::each(&cases, || (), |_, (i, held, open, level)| {
+        let levels: Vec<&str> = level.iter().copied().collect();
+        let folder = place.data(&format!("data-{i}"), Some(&there));
+        let holding = Program::by(&place, &format!("first-{i}"), &text(held, "ACCEPT W"), "MF", ways[i % ways.len()], &levels).holding(&folder);
+        for way in &ways {
+            let (code, out, errors) = Program::by(&place, &format!("second-{i}"), &text(open, "CONTINUE"), "MF", *way, &levels).ran(&folder);
+            let what = format!("{way:?}: {open} after {held} with {level:?}: {errors}");
+            match level {
+                None => {
+                    assert_eq!((code, out.as_str()), (Some(3), ""), "{what}");
+                    let why = if *open == EXTEND { "), which another run has open (UFI025 unspecified.files.output-with-sharing, unknown:" } else { "both may have it open" };
+                    assert!(errors.contains(why), "{what}");
+                }
+                Some(_) => {
+                    assert_eq!((code, out.as_str()), (Some(0), "9/065\n"), "{what}");
+                    assert_eq!(errors.contains("UFI025"), *open == EXTEND, "{what}");
+                }
+            }
+            assert_eq!(fs::read(folder.join("data")).unwrap(), there, "{what}");
+        }
+        assert_eq!(holding.end(), "00\n");
+        assert_eq!(names(&folder), ["data"], "{i}");
+    });
+}
+
+/// RM is as LOCK MODE IS AUTOMATIC for each file without a syntax for locks (HRCDRHCDIR5R): two runs with I-O could have a relative file both.
+#[test]
+fn rm_between_runs_hrcdrhcdir5r() {
+    let place = Place::new("rm");
+    let there = made(&place, RELATIVE, "MF:19");
+    let program = |name: &str, clause: &str, mode: &str, then: &str, way: Way| {
+        Program::new(&place, name, &opening("$SET RM\"ANSI\"", &format!("{RELATIVE} {clause}"), mode, then), "MF:19", way)
+    };
+    for way in ways() {
+        let folder = place.data(&format!("data-{way:?}"), Some(&there));
+        let holding = program("first", "", "I-O", "ACCEPT W", way).holding(&folder);
+        let (code, out, errors) = program("second", "", "I-O", "CONTINUE", way).ran(&folder);
+        assert_eq!((code, out.as_str()), (Some(3), ""), "{way:?}: {errors}");
+        assert!(errors.contains("with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open") && errors.contains("HRCDRHCDIR5R"), "{way:?}: {errors}");
+        assert_eq!(program("alone", "LOCK MODE IS EXCLUSIVE", "INPUT", "CONTINUE", way).shown(&folder), "9/065\n", "{way:?}");
+        assert_eq!(holding.end(), "00\n", "{way:?}");
+    }
+}
+
+/// A record sequential file which one run has for itself (LOCK MODE IS EXCLUSIVE, HRLHLHPDF209; WITH LOCK and SHARING WITH NO OTHER, HRLHLHPDFA07): another run
+/// has 9/065, with or without the clause, also for INPUT, and nothing happens to the file.
+#[test]
+fn sequential_file_for_one_run_hrlhlhpdf209_hrlhlhpdfa07() {
+    let place = Place::new("sequential");
+    let there = made(&place, "SEQUENTIAL", "MF");
+    let ways = ways();
+    const EXCLUSIVE: &str = "LOCK MODE IS EXCLUSIVE";
+    let text = |clause: &str, open: &str, then: &str| source("", &format!("SEQUENTIAL {clause}"), &format!("OPEN {open} PERFORM TELL IF S1 = '0' {then} CLOSE F PERFORM TELL END-IF"));
+    let cases = [(0, EXCLUSIVE, "INPUT F"), (1, EXCLUSIVE, "I-O F"), (2, EXCLUSIVE, "EXTEND F"), (3, "", "I-O F WITH LOCK"), (4, "", "INPUT SHARING WITH NO OTHER F")];
+    parallel::each(&cases, || (), |_, (i, first_clause, held)| {
+        let folder = place.data(&format!("data-{i}"), Some(&there));
+        let holding = Program::new(&place, &format!("first-{i}"), &text(first_clause, held, "ACCEPT W"), "MF", ways[i % ways.len()]).holding(&folder);
+        let seconds: Vec<_> = ways.iter().flat_map(|way| [(EXCLUSIVE, "INPUT F"), (EXCLUSIVE, "I-O F"), ("", "INPUT F"), ("", "OUTPUT F")].map(|(clause, open)| (*way, clause, open))).collect();
+        for (way, clause, open) in &seconds {
+            let second = Program::new(&place, &format!("second-{i}"), &text(clause, open, "CONTINUE"), "MF", *way);
+            assert_eq!(second.shown(&folder), "9/065\n", "{way:?}: {clause} {open} after {first_clause} {held}");
+            assert_eq!(fs::read(folder.join("data")).unwrap(), there, "{way:?}: {clause} {open} after {first_clause} {held}");
+        }
+        assert_eq!(holding.end(), "00\n");
+        let alone = Program::new(&place, &format!("alone-{i}"), &text(EXCLUSIVE, "I-O F", "CONTINUE"), "MF", ways[i % ways.len()]);
+        assert_eq!(alone.shown(&folder), "00\n00\n");
         assert_eq!(names(&folder), ["data"], "{i}");
     });
 }
@@ -441,7 +574,7 @@ fn a_file_of_two_closed_keeps_the_lock_bkfhfhshafs012_hrcdrhcdir1f() {
                     assert_eq!((code, out.as_str()), (Some(0), "9/065\n"), "{what}: {errors}");
                 } else {
                     assert_eq!((code, out.as_str()), (Some(3), ""), "{what}: {errors}");
-                    assert!(errors.contains("), which another run has open: with AUTOLOCK, FILESHARE or MS"), "{what}: {errors}");
+                    assert!(errors.contains("), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING"), "{what}: {errors}");
                 }
                 assert_eq!(second("INPUT").shown(&folder), "00\n00\n", "{what}");
             }
@@ -620,7 +753,7 @@ fn unknown_sharing_is_refused_hrcdrhcdir1f() {
         let holding = program("first", "ACCEPT W").holding(&folder);
         let (code, out, errors) = program("second", "CONTINUE").ran(&folder);
         assert_eq!((code, out.as_str()), (Some(3), ""), "{way:?}: {errors}");
-        assert!(errors.contains("), which another run has open: with AUTOLOCK, FILESHARE or MS"), "{way:?}: {errors}");
+        assert!(errors.contains("), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING"), "{way:?}: {errors}");
         assert_eq!(holding.end(), "00\n", "{way:?}");
         assert_eq!(fs::read(folder.join("data")).unwrap(), there, "{way:?}");
     }

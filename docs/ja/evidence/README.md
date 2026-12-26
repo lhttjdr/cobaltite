@@ -1664,6 +1664,33 @@ Net Express 3.0 と Server Express 1.0 からは、マニュアルで決まっ�
 - `AUTOLOCK`、`FILESHARE`、`MS` で 2 つ目の実行がどうなるかも決まっていますが（レコード ロック、状態 9/068）、ここでは実装していません。
 - どのページにもない、Cobaltite 自身の事柄：ロック用のファイルの名前と、ロックを作れない場合の動作。
 
+<a id="mf-record-locks"></a>
+
+## Micro Focus：共有ファイルとレコードのロック（2026-12-26）
+
+`LOCK MODE`、`SHARING`、`WITH LOCK`、指令によって誰と誰が同時にファイルを開けるか、`READ` がどのロックの句を持てるか、レコードがいつロックされ、いつ解除されるかは、マニュアルで決まっています。決まっていない点は下に挙げます。
+
+- ファイルの共有のしかた：
+  - Visual COBOL 2.3 Update 2 の BKFHFHSHAFS002（Server Express 4.0 SP2、5.0、5.1 の fhshaf）と HRLHLHCPRO01U019 に順序があります。`OPEN` の `SHARING`、`SELECT` の `SHARING`、`WITH LOCK`、`LOCK MODE`、モードの順です。
+  - HRLHLHPDFA07 の `OPEN` の表 14-3 は、どの `OPEN` が成功するかを示します。`INPUT` 以外の `SHARING WITH ALL OTHER` に `LOCK MODE` が必要なことも書いています。
+  - HRLHLHPDF209（`SELECT` の `LOCK MODE`）と HRCDRHCDIR5R（`RM`）。
+- `READ` の句：
+  - Visual COBOL 2.3 Update 2 の HRLHLHPDFB03、書き方 1 から 5 とその構文規則（以降の版では HRLHLHPDFB02）。
+  - HRLHLHPDF611 の表 10-5 から 10-7。複数レコードの手動ロックでの `READ WITH LOCK` は、このページと Visual COBOL 12.0 にありますが、HRLHLHPDFB03 は `WITH KEPT LOCK` だけを挙げています。ここでは受け付けます。
+  - メッセージ COBCH0350 から COBCH0352：HRERRHSERR9V、HRERRHSERR9W、HRERRHSERR9X。
+- `COMMIT` と `ROLLBACK`：HRLHLHPDF808、HRLHLHPDFB06。
+- 1 つのページの中で矛盾する 2 つの規則：HRLHLHPDFA07 では、`OUTPUT` で開いたファイルと、`EXTEND` で開いた相対ファイルか索引ファイルは常に排他ですが、その表は `SHARING WITH ALL OTHER` か `READ ONLY` があればほかが開くことを許します（`UFI025`）。
+- 行順ファイルの `LOCK MODE`：HRLHLHPDF209 と HRLHLHPDF611 の表では「注記」ですが、HRLHLHPDF611 の本文と BKFHFHSHAFS002 はこのようなファイルの共有に触れています。句のページに従います。
+- ナレッジベース（community.rocketsoftware.com）：KB 4038（`REWRITE` は直前に読んだレコードのロックを解除する）、KB 4543 と KB 7229（1 つの実行単位の中の 9/068）、KB 7274（予期しない 9/068）。
+- ほかに読んだもの：Enterprise Developer 6.0、8.0、11.0 と Visual COBOL 11.0、12.0 の同じ章、Net Express 3.1、Server Express 2.0 と 5.1 WP2、Object COBOL 4.1 の fhmusr、MPE COBOL 5.0 のシステム リファレンス。
+- レコードのロックについて、どのページでも決まっていないこと：`READ IGNORE LOCK` が空いているレコードをロックするか、`UNLOCK` と実行単位の別の `SELECT` のロック、失敗した操作が単一のロックを解除するか、9/068 の後の `RELATIVE KEY`、ロックされたレコードに対する `SORT USING`。
+- ウェブ、2026-12-26：
+  - WebSearch、英語、日本語、中国語：`9/068 READ WITH LOCK LOCK MODE IS MANUAL REWRITE releases`、`RUNITLOCKDETECT same run unit`、`レコードロック 9/068 REWRITE ロック解除`、`文件共享 记录锁 9/068`、`COBCH KEPT LOCK`。`UNLOCK file opened twice same run unit`、`WITH LOCK versus WITH KEPT LOCK`、`IGNORE LOCK AUTOMATIC`、`line sequential LOCK MODE strict_file_locking` では何も見つかりませんでした。
+  - Yahoo! JAPAN：ナレッジベースの記事 1 件と Server Express 5.0 の cyadir。Bing：役に立つ結果なし。
+  - Google は CAPTCHA（429）、DuckDuckGo はボットの確認を返しました。どちらも回避していません。
+  - amc.rocketsoftware.co.jp で 404：ファイル共有の操作手順の 7 ページ（VC23U2、VC110、ED60）と NX50/rhexfh1w.htm。microfocus.com の写しはアクセスを拒否します。
+- 調べていないもの：Level II のマニュアル（PDF）、`reference/microsoft` の詳細。
+
 <a id="micro-focus-call-convention-1024-t0595-2026-12-26"></a>
 
 ## Micro Focus：呼び出し規則 1024（T0595、2026-12-26）

@@ -453,7 +453,7 @@ key-in-data = true          # -s 时为 false：程序收发的记录不含键
 - **无应答的 RPC**（C = 1）也执行它，就在 CALL 处执行，所以它显示的内容总在同一位置。它没有应答区，也没有长度。
 - **一个服务组是一个单独的进程**（PCBL0114，(9)）：其程序有自己的存储、EXTERNAL 记录和文件。存储从一次服务保留到下一次，INITIAL 程序除外（PCBL0030）。它的文件在运行结束时关闭。
 - **它的主程序不执行**，也不必在源文件之中。PCBL0029 允许主程序在 CBLDCRSV('MAINLOOP') 之前初始化进程；这不会发生，进程启动时运行的消息会说明：`OpenTP1: the process of the service group SVGRP starts without its main program: …`
-- **一个进程打开着的文件**又被另一个进程打开时（包括 SORT 的 USING 与 GIVING）：双方都只读时共享。否则，Micro Focus 自 Net Express 3.0 和 Server Express 1.0 起，第二个 OPEN 的状态是 9/065，与一个运行单元之内相同（见 [execution.md](../../dialects/compatibility/execution.md)）。使用需要对每条记录加锁的 `AUTOLOCK`、`FILESHARE` 或 `MS` 时，以及在其他版本和方言中，运行在那里被拒绝。已关闭的文件对所有进程可用。
+- **一个进程打开着的文件**又被另一个进程打开时（包括 SORT 的 USING 与 GIVING）：双方都只读时共享。否则，Micro Focus 自 Net Express 3.0 和 Server Express 1.0 起，第二个 OPEN 的状态是 9/065，与一个运行单元之内相同（见 [execution.md](../../dialects/compatibility/execution.md)）。使用 `AUTOLOCK`、`FILESHARE`、`MS`、`LOCK MODE` 或 `SHARING` 且需要对每条记录加锁时，以及在其他版本和方言中，运行在那里被拒绝。已关闭的文件对所有进程可用。
 - **失败的服务程序**使运行结束，并给出其位置。OpenTP1 则会结束该进程并继续：客户端得 00307，其 `watch_time` 为无限时得 00314，带操作数 `rpc_extend_function` 时得 00378（PCBL0114，(3) 和 (7)），C = 1 时什么也得不到。在描述中给服务写 `status`，可以让客户端得到这样的状态码。
 - **事务。**作为客户端事务的一部分被调用时，它是该事务的一个分支：INFO 得 00001，BEGIN 和其他结束事务的请求得 00905，U-ROLL 得 00000，之后该事务只能回滚（PCBL0139 至 PCBL0145）。否则它在事务之外，可以有自己的事务。
 - **在已经只能回滚的事务中的 CALL** 与其他 CALL 一样执行服务并得 00000。这是我们的读法：PCBL0114 没有为此给出别的状态码。

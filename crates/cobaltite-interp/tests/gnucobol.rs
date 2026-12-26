@@ -2260,11 +2260,14 @@ fn only_for_gnucobol() {
         for name in ["EXCEPTION-STATUS", "EXCEPTION-FILE", "MODULE-ID", "MODULE-CALLER-ID", "MODULE-DATE", "MODULE-TIME", "MODULE-FORMATTED-DATE"] {
             refuses(&source("", &format!("DISPLAY FUNCTION {name}.")), &format!("FUNCTION {name}"));
         }
-        refuses(BACK, "LOCK MODE MANUAL");
+        // Micro Focus has LOCK MODE, and WITH LOCK of OPEN (HRLHLHPDF209, HRLHLHPDFA07, see tests/mf_one_path.rs).
+        if dialect == Dialect::Ibm {
+            refuses(BACK, "LOCK MODE MANUAL");
+        }
         let plain = BACK.replace(" LOCK MODE MANUAL SHARING ALL", "");
         for part in ["READ I PREVIOUS", "OPEN I-O I WITH LOCK", "UNLOCK I"] {
             // Micro Focus has UNLOCK (HRLHLHPDFC0A of Visual COBOL 11.0, see tests/micro_focus.rs).
-            if !(dialect == Dialect::MicroFocus && part == "UNLOCK I") {
+            if !(dialect == Dialect::MicroFocus && part != "READ I PREVIOUS") {
                 refuses(&plain, part);
             }
         }

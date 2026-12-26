@@ -74,7 +74,7 @@
   - 有 `ACCEPTREFRESH` 时（HRCDRHCDIR10），在 `ACCEPT` 屏幕节的屏幕之前，`USING` 的每个数据项被移入其字段，只有 `TO` 的字段被设为空格或零。同时有 `FROM` 和 `TO` 的字段被 `run` 拒绝，因为该页没有说明以哪个为准。
   - `MS` 的颜色 0 到 15（8 到 15 在前景加高亮、在背景加闪烁）、`SPECIAL-NAMES` 中的 `PRINTER IS` 和 `SWITCH-n` 原本就已支持。不带字符的 `PROMPT` 与以前一样显示空格。`EXHIBIT`（在 `MS` 下默认是 `NAMED`）对 Micro Focus 仍被拒绝。
   - `UNLOCK` 释放 `LOCKING IS MANUAL` 的锁（Server Express 4.0 SP2 的 atamso），即运行单位在该文件上持有的所有锁（Visual COBOL 11.0 的 HRLHLHPDFC0A）；只有一个运行单位，所以它只把状态设为 `00`。文件必须已打开，否则运行结束，因为该页没有说更多。`UNLOCK` 的页面是 Micro Focus 本身的，所以没有 `MS` 时也是如此。
-  - `MS"2"`（Microsoft COBOL V2）为 `SELECT` 和 `OPEN` 加上 `LOCKING IS EXCLUSIVE`、`MANUAL` 或 `AUTOMATIC`（`NO LOCKING` 等于 `EXCLUSIVE`）；顺序文件只能有 `EXCLUSIVE`，其他值会被报告。`READ` 的 `WAIT` 以及 `START` 的 `LOCK` 和 `WAIT` 在运行时不起作用。这里同一时间只运行一个程序，所以只有运行单元的两个文件打开同一路径时，锁定方式才起作用：见[同一路径上打开的两个 Micro Focus 文件](execution.md#同一路径上打开的两个-micro-focus-文件)。
+  - `MS"2"`（Microsoft COBOL V2）为 `SELECT` 和 `OPEN` 加上 `LOCKING IS EXCLUSIVE`、`MANUAL` 或 `AUTOMATIC`（`NO LOCKING` 等于 `EXCLUSIVE`）；顺序文件只能有 `EXCLUSIVE`，其他值会被报告。`READ` 和 `START` 的 `LOCK` 和 `WAIT` 在运行时不起作用。这里同一时间只运行一个程序，所以只有运行单元的两个文件打开同一路径时，锁定方式才起作用：见[同一路径上打开的两个 Micro Focus 文件](execution.md#同一路径上打开的两个-micro-focus-文件)。
   - 没有位置也没有屏幕短语的 `DISPLAY` 和 `ACCEPT` 仍是控制台的。在终端上输出相同。
   - Server Express 4.0 SP2 的“Language Reference – Additional Topics”第 11 章（`atamso.htm`，日文）有 HRLHLHDMSO01 的规则，但有两处不同：
     - 它把不超过 `S9(5)` 的 `COMP-0` 变成 `PIC S9(4) COMP`，它的消息 1213（`emsynt.htm`）也是如此；而同一级别的英文页面（Net Express 5.0 和 Server Express 4.0 SP2 的 lhdmso01）以及 Visual COBOL 3.0 到 11.0 的 HRLHLHDMSO01U906 写的是 `S9(4)`。因此五位的从级别 19（Visual COBOL 3.0）起以及没有级别时等于 `DISPLAY`，低于 19 则被拒绝：级别 12 两种说法都有，级别 13 到 18 以及 12 以下这里没有这样的页面。
@@ -167,7 +167,8 @@
   - `RM"ANSI"` 设定的相同，但为 `SEQUENTIAL"RECORD"`，不设 `DISPLAY"CRT"`，符号在尾部且不分离。`NORM` 恢复此前的符号。
   - `SEQUENTIAL"LINE"` 使组织为顺序的文件（无论是否写明）成为行顺序文件（HRCDRHCDIR5X）。
   - 有 `OLDINDEX` 时，索引和 `USAGE INDEX` 项占 2 字节，是不带符号的二进制下标，最大 65535，更长的表的索引会被拒绝（HRCDRHCDIR4P）。
-  - `RETRYLOCK` 以及 `RM` 为每个文件假定的 `LOCK MODE IS AUTOMATIC` 涉及其他程序的锁，而 `cobaltite run` 看不到这些锁（见上文关于锁的说明）。
+  - `RETRYLOCK` 涉及其他程序的锁，而 `cobaltite run` 看不到这些锁（见上文关于锁的说明）。
+  - `RM` 为每个没有锁语法的文件假定 `LOCK MODE IS AUTOMATIC`。它在两个文件打开同一路径时起作用，见 [Micro Focus 的 LOCK MODE 和 SHARING](execution.md#micro-focus-的-lock-mode-和-sharing)。
   - RM/COBOL 一章（Net Express 5.0 的 lhdrmf01，Visual COBOL 11.0 的 HRLHLHDRMF01）还讲了 `RM` 的其他行为：把字符 `MOVE` 到 `USAGE DISPLAY` 的数值项时，右对齐放入，左边补空格（HRLHLHDRMF01U917，Visual COBOL 8.0 的 BKCGCGRMCIS002F002）；移到其他数值项会被拒绝，因为这些页面只给出了 `DISPLAY`。
   - 有 `RM`（不是 `RM"ANSI"`）时，`EXIT PROGRAM` 返回调用它的程序时关闭本程序打开的文件（HRLHLHDRMF01U912）；在有 `EXTERNAL` 文件的程序中会被拒绝，因为该页面没有说是否关闭它们。
   - 下标不检查（HRLHLHDRMF01U913），这不改变什么，因为这里下标越界无论如何都会结束程序；数据部中的非数值字面量可以有 2047 个字符，不带 `RM` 时也接受。
@@ -177,7 +178,7 @@
     - Enterprise Developer 和 Visual COBOL 2.3 Update 1 之前（因此 Server Express 和 Net Express 中也一样），它不是 `DIALECT` 的值：2.1 到 2.3 的列表中没有 RM（HRCDRHCDIR2P），其页面随 2.3 Update 1 出现（GUID-FFB75D4D）。
     - 从 2.3 Update 1 起，它设定其页面的列表，并因列表中第一个被拒绝的指令而被拒绝，目前是 `FILETYPE"21"`（HRCDRHCDIR37）。列表中的 `DEFAULTCALLS"1024"` 自 T0595 起接受，`ASSIGN-PRINTER""` 自 T0604 起接受。`COMP"UNPACKED"` 自 T0603 起从 2.3 Update 2 开始接受；在 2.3 Update 1 中，其 `COMP` 的页面没有参数（HRCDRHCDIR1Z），该方言因它被拒绝。
   - 其列表在 2.3 Update 1 和 2 中为 26 个指令，含 `ALIGN"4"`，不含 `NOFASTINIT`（GUID-FFB75D4D）；3.0 到 12.0 为 27 个，含 `ALIGN"4 FIXED"` 和 `NOFASTINIT`（GUID-FFB75D4D、byc1742952256386）。列表中的 `RM"ANSI"` 只设定它自己，不带直接给出 `RM"ANSI"` 时所设的指令（HRCDRHCDIR5R）。
-  - 其页面在列表之外提到的内容中，存储方式自 T0596 起已实现（见下一项），`CALL` 的 `GIVING` 和 `RETURNING` 之后任意类型的数据项自 T0595 起通过列表中的调用约定 1024 实现（[execution.md](execution.md#the-call-convention-1024)）。一旦列表不再使该方言被拒绝，就会有测试失败。它还为所有文件设定的 `LOCK MODE IS AUTOMATIC` 与 `RM` 一样，在这里不改变什么。
+  - 其页面在列表之外提到的内容中，存储方式自 T0596 起已实现（见下一项），`CALL` 的 `GIVING` 和 `RETURNING` 之后任意类型的数据项自 T0595 起通过列表中的调用约定 1024 实现（[execution.md](execution.md#the-call-convention-1024)）。一旦列表不再使该方言被拒绝，就会有测试失败。它还为所有文件设定的 `LOCK MODE IS AUTOMATIC` 与 `RM` 一样，会在两个文件打开同一路径时起作用。
   - 其 `IBMCOMP` “only the subset of flags that cause word-storage mode for binary items in the same manner as RM/COBOL”（GUID-FFB75D4D、byc1742952256386），按 RM/COBOL 的存储方式实现。该方言仍被拒绝，所以测试从规则文件取得这种存储方式，并有测试把该文件与列表所设定的内容比较。
     - 二进制数据项 1 到 4 位占 2 字节，5 到 9 位占 4 字节，10 到 18 位占 8 字节，19 到 30 位占 16 字节（Language Reference 12 第 143 页）。`BINARY (n)` 保持 n 个字节（1 到 16），而单独的 `IBMCOMP` 会提高它（sjz1742952238557）。
     - 带 `SYNCHRONIZED` 的任何用法的数据项都从偶数字节开始。长度为奇数时，其后有一个 FILLER 字节，带 `RIGHT` 时则在其前；`INDEX` 不带该子句也是如此（sjz1742952238557；第 139–140、145 页）。重定义带 `RIGHT` 的数据项时从该字节开始（第 139 页）；Java 拒绝这种重定义。

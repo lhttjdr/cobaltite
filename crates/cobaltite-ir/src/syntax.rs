@@ -177,6 +177,11 @@ pub(crate) fn upper(node: &Tree) -> String {
     text_of(node).to_uppercase()
 }
 
+/// Whether `word`, in capitals, is one of its words.
+pub(crate) fn has_word(node: &Tree, word: &str) -> bool {
+    upper(node).split_whitespace().any(|w| w == word)
+}
+
 /// The part of a program with this name, not one of a program which it contains.
 pub(crate) fn below(unit: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
     unit.children().iter().find_map(|c| match c.name()? {

@@ -8,7 +8,7 @@
 //! replaced. The system frees the lock when the process ends, however it ends. What a killed run leaves is an empty file
 //! without a lock, which hinders nobody, and which the next run removes.
 //!
-//! The runtime of Java (`RunLock` in `KeyedFile.java`) takes the same lock on the same file. On UNIX it can only have one of
+//! The runtime of Java (`RunLock` in `CobolFile.java`) takes the same lock on the same file. On UNIX it can only have one of
 //! `fcntl`, which does not see those of `flock`, and [`File::try_lock`] is `flock` there: so it is `fcntl` here too, with locks which
 //! belong to the open file and not to the process, as those of Java are seen by them. On Windows both are `LockFileEx`.
 //!
