@@ -5,7 +5,6 @@ apps/cobaltite-cli/src/main.rs	name of a dialect compared	2
 apps/cobaltite-cli/src/reading.rs	name of a dialect compared	2
 crates/cobaltite-description/src/markup.rs	is_gnucobol	3
 crates/cobaltite-interp/src/lib.rs	is_exact	2
-crates/cobaltite-interp/src/markup.rs	is_exact	1
 crates/cobaltite-ir/src/arithmetic.rs	is_exact	6
 crates/cobaltite-ir/src/calls.rs	is_micro_focus	1
 crates/cobaltite-ir/src/calls.rs	syntax split at ':'	2
@@ -29,7 +28,6 @@ crates/cobaltite-ir/src/functions.rs	syntax split at ':'	2
 crates/cobaltite-ir/src/lower.rs	"MF:	1
 crates/cobaltite-ir/src/lower.rs	is_micro_focus	1
 crates/cobaltite-ir/src/lower.rs	syntax split at ':'	5
-crates/cobaltite-ir/src/markup.rs	is_exact	23
 crates/cobaltite-ir/src/markup.rs	is_micro_focus	21
 crates/cobaltite-ir/src/national.rs	is_exact	1
 crates/cobaltite-ir/src/national.rs	is_micro_focus	6
@@ -47,7 +45,6 @@ crates/cobaltite-java/src/numbers.rs	is_exact	2
 crates/cobaltite-java/src/rules.rs	is_exact	1
 crates/cobaltite-java/src/statements.rs	is_exact	2
 crates/cobaltite-native/src/lib.rs	is_exact	2
-crates/cobaltite-native/src/markup.rs	is_exact	1
 crates/cobaltite-parser/src/detect.rs	"ISO:	1
 crates/cobaltite-parser/src/detect.rs	name of a dialect compared	3
 crates/cobaltite-parser/src/preprocessing/basis.rs	micro_focus_level	1

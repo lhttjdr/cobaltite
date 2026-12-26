@@ -184,7 +184,7 @@ fn rules_for_executing() {
 
     // run.configuration too, which is not set for Fujitsu: its manuals were not checked for it. All
     // but run.communication, which B1WD-3304-05ENZ0 chapter 2 tells (see below).
-    assert_eq!(Rules::of(Dialect::Fujitsu).run.complete().unwrap_err().len(), 68);
+    assert_eq!(Rules::of(Dialect::Fujitsu).run.complete().unwrap_err().len(), 69);
     // Not what the manual does not tell, or where what it tells is none of the values.
     let missing = Rules::of(Dialect::MicroFocus).run.complete().unwrap_err();
     // Since Micro Focus has its own classes, run.objects is known too.
@@ -195,10 +195,25 @@ fn rules_for_executing() {
     assert!(!missing.contains(&"run.files.advancing-names"), "{missing:?}");
     // Programs which do not depend on these can be executed.
     assert_eq!(Rules::of(Dialect::MicroFocus).for_programs().unwrap().unknown, missing);
-    assert_eq!(Rules::of(Dialect::Fujitsu).for_programs().unwrap_err().len(), 68);
+    assert_eq!(Rules::of(Dialect::Fujitsu).for_programs().unwrap_err().len(), 69);
     f.write("x.toml", "format = 1\nname = 'x'\nextends = ['GC']\n[run]\ninspect = 'by-position'\n[run.sort]\nrecords = 'unknown'\n");
     let run = f.load(&["x.toml"]).unwrap().run;
     assert_eq!((run.inspects_by_phrase, run.complete()), (Some(false), Err(vec!["run.sort.records"])));
+}
+
+/// Whose JSON GENERATE, JSON PARSE, XML GENERATE and XML PARSE a dialect has (`run.json-and-xml`): those of IBM for Micro
+/// Focus too (GUID-EA039140, GUID-B0078DBA), and those of cobc 3.2 for GnuCOBOL with each value of -std.
+#[test]
+fn whose_json_and_xml() {
+    for (dialect, is_gnucobol) in [(Dialect::Ibm, Some(false)), (Dialect::MicroFocus, Some(false)), (Dialect::GnuCobol, Some(true)), (Dialect::Iso1985, Some(true)), (Dialect::Fujitsu, None)] {
+        assert_eq!(Rules::of(dialect).run.markup_is_gnucobol, is_gnucobol, "{dialect:?}");
+    }
+    let f = Folder::new("markup");
+    for std in ["GC+ACU", "GC+COBOL85", "GC+GCOS", "GC+IBM", "GC+MF", "GC+MVS", "GC+RM"] {
+        assert_eq!(f.load(&["GC", std]).unwrap().run.markup_is_gnucobol, Some(true), "{std}");
+    }
+    f.write("x.toml", "format = 1\nname = 'x'\nextends = ['GC']\n[run]\njson-and-xml = 'ibm'\n");
+    assert_eq!(f.load(&["x.toml"]).unwrap().run.markup_is_gnucobol, Some(false));
 }
 
 #[test]

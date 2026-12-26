@@ -292,7 +292,7 @@ impl<'a> Translator<'a> {
         if succeeded.is_none() && !rules.display_has_exceptions {
             succeeded = failed.as_ref().and_then(misplaced).and_then(|p| p.child_named("nestedStatements"));
         }
-        let (test, inverse) = match (is_xml, rules.is_exact()) {
+        let (test, inverse) = match (is_xml, rules.markup_is_gnucobol) {
             // The hexadecimal digits for what XML cannot have are no exception for GnuCOBOL.
             (true, true) => ("xmlCode != 0 && xmlCode != 417", "xmlCode == 0 || xmlCode == 417"),
             (true, false) => ("xmlCode != 0", "xmlCode == 0"),
@@ -308,7 +308,7 @@ impl<'a> Translator<'a> {
             Markup::Generate(g) => {
                 let statement = maker.generate(g);
                 let about = format!("{} GENERATE {} FROM {}", if g.xml.is_some() { "XML" } else { "JSON" }, g.into.name, g.from.place.name);
-                (about, "Generate", serde_json::to_string(&Generating { is_gnucobol: self.ir.rules.is_exact(), statement }))
+                (about, "Generate", serde_json::to_string(&Generating { is_gnucobol: self.ir.rules.markup_is_gnucobol, statement }))
             }
             Markup::ParseJson(p) => (format!("JSON PARSE {} INTO {}", p.text.name, p.into.place.name), "Parse", serde_json::to_string(&maker.parse(p))),
             Markup::StartXml(_) => return self.no("XML PARSE"),

@@ -37,6 +37,8 @@ display-numbers = "readable"
 display-comp-5 = "as-integer"
 whole-groups = "only-for-move"
 on-exception-after-display = "of-display"
+# Measured with cobc 3.2: crates/cobaltite-interp/tests/markup/cobc.txt.
+json-and-xml = "gnucobol"
 quote = "quotation-mark"
 integer-dates = "ansi"
 program-names = "same-case"

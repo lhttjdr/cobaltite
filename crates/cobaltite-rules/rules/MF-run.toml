@@ -198,6 +198,9 @@ display-numbers = "micro-focus"
 display-comp-5 = "as-described"
 # Only DISPLAY ... UPON ENVIRONMENT-NAME or ENVIRONMENT-VALUE has this phrase (HRLHLHPDF80D).
 on-exception-after-display = "of-call"
+# The pages of JSON GENERATE (GUID-EA039140), JSON PARSE (GUID-B0078DBA) and XML GENERATE (HRLHLHPDFC0G) have
+# the rules of IBM; where they differ, cobaltite-ir asks for Micro Focus.
+json-and-xml = "ibm"
 # Numeric literals and lengths are passed BY VALUE as COMP-5 with a sign, of the size of the
 # system area, which is that of an address (HRLHLHPDF804 for literals, and HRLHLHEXAM02, where 99
 # is passed to 9(4) COMP-5; older manuals, such as that of Net Express 3.0, tell it of integers as
@@ -381,6 +384,7 @@ tables = "by-sequence"
 "run.display-numbers" = "assumed"
 "run.display-comp-5" = "assumed"
 "run.on-exception-after-display" = "manual"
+"run.json-and-xml" = "manual"
 "run.by-value" = "manual"
 "run.pointers" = "assumed"
 "run.recursion" = "manual"

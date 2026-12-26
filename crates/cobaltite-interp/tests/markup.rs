@@ -25,3 +25,24 @@ mod micro_focus {
 
     include!("markup/micro_focus.rs");
 }
+
+/// Rules which do not tell whose JSON and XML these are (`run.json-and-xml`) refuse each of the four statements.
+#[test]
+fn without_a_rule_for_json_and_xml() {
+    let data = "01 G.\n 05 A PIC X.\n01 D PIC X(80).";
+    for statement in ["JSON GENERATE D FROM G", "JSON PARSE D INTO G", "XML GENERATE D FROM G", "XML PARSE D PROCESSING PROCEDURE P"] {
+        let mut model = model_of(&program(data, &format!("{statement}\nGOBACK.\nP. CONTINUE.")), Dialect::Ibm).unwrap();
+        assert!(lowered_from(&model).is_ok(), "{statement}");
+        for p in &mut model.programs {
+            std::sync::Arc::make_mut(&mut std::sync::Arc::make_mut(&mut p.settings).rules).run.markup_is_gnucobol = None;
+        }
+        let text = lowered_from(&model).unwrap_err();
+        assert!(text.contains("there is no rule for run.json-and-xml"), "{statement}: {text}");
+        // Those of cobc 3.2, whatever the arithmetic is: it has no PARSE.
+        for p in &mut model.programs {
+            std::sync::Arc::make_mut(&mut std::sync::Arc::make_mut(&mut p.settings).rules).run.markup_is_gnucobol = Some(true);
+        }
+        let refusal = lowered_from(&model).err();
+        assert_eq!(refusal.is_some_and(|e| e.contains("which cobc 3.2 does not execute")), statement.contains("PARSE"), "{statement}");
+    }
+}

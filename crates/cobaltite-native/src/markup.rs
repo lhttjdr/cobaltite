@@ -120,7 +120,7 @@ impl Executes for MarkupRun<'_> {
     type Parts = Located;
 
     fn is_gnucobol(&self) -> bool {
-        self.ctx().rules(self.meta.program).is_exact()
+        self.ctx().rules(self.meta.program).markup_is_gnucobol
     }
 
     fn name<'a>(&'a self, i: &'a u32) -> &'a str {

@@ -785,6 +785,9 @@ mf	(none) rules.known.run.integer-dates.value	ffecfd07c3476684	-	-
 mf	(none) rules.known.run.invalid-zoned.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.invalid-zoned.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.invalid-zoned.value	7d935c407f56c3bc	-	-
+mf	(none) rules.known.run.json-and-xml.evidence	4c024a0bae0403fc	-	-
+mf	(none) rules.known.run.json-and-xml.file	f8c74b0ca95fb734	-	-
+mf	(none) rules.known.run.json-and-xml.value	abff16196fcea780	-	-
 mf	(none) rules.known.run.length-digits.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.length-digits.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.length-digits.value	5b8ca5eb19dd4b7c	-	-
@@ -1104,6 +1107,7 @@ mf	(none) rules.run.invalid_zoned	e9468861d971732c	-	-
 mf	(none) rules.run.is_little_endian	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.length_digits	53f5fb02154a1d0c	-	-
 mf	(none) rules.run.lines_of_micro_focus	b2f32228ac65b3f8	-	-
+mf	(none) rules.run.markup_is_gnucobol	7fe82d2660d282c8	-	-
 mf	(none) rules.run.max_digits	f24bc24185395766	-	-
 mf	(none) rules.run.missing_for_update	71ff9795afc467e0	-	-
 mf	(none) rules.run.not_alone_size_errors	9563ac3bb58a0dac	-	-
@@ -5642,6 +5646,9 @@ ibm	(none) rules.known.run.integer-dates.value	af97fdb1b0ffbc45	-	-
 ibm	(none) rules.known.run.invalid-zoned.evidence	b18f9bf8edf63ea5	-	-
 ibm	(none) rules.known.run.invalid-zoned.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.invalid-zoned.value	28a62101c1f5317d	-	-
+ibm	(none) rules.known.run.json-and-xml.evidence	b223499543dc03b5	-	-
+ibm	(none) rules.known.run.json-and-xml.file	7faa22d3e8191f2d	-	-
+ibm	(none) rules.known.run.json-and-xml.value	b40e84495ecd2d85	-	-
 ibm	(none) rules.known.run.length-digits.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.run.length-digits.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.length-digits.value	82ff6ba6c4010f95	-	-
@@ -5937,6 +5944,7 @@ ibm	(none) rules.run.invalid_zoned	91125394593a38dd	-	-
 ibm	(none) rules.run.is_little_endian	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.length_digits	a7940d1c516d9235	-	-
 ibm	(none) rules.run.lines_of_micro_focus	c6abd1d5ee5a6e75	-	-
+ibm	(none) rules.run.markup_is_gnucobol	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.max_digits	6a0f5f0c468e2d35	-	-
 ibm	(none) rules.run.missing_for_update	91125394593a38dd	-	-
 ibm	(none) rules.run.not_alone_size_errors	c85d542ccc677845	-	-
@@ -8355,6 +8363,9 @@ gc	(none) rules.known.run.integer-dates.value	62e0584ba7beae26	-	-
 gc	(none) rules.known.run.invalid-zoned.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.invalid-zoned.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.invalid-zoned.value	599b46c6303f3aef	-	-
+gc	(none) rules.known.run.json-and-xml.evidence	70751e5e44b458e0	-	-
+gc	(none) rules.known.run.json-and-xml.file	0af894c3679013af	-	-
+gc	(none) rules.known.run.json-and-xml.value	3d1fbfb748cc3166	-	-
 gc	(none) rules.known.run.length-digits.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.length-digits.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.length-digits.value	1ad847d31c4f40f1	-	-
@@ -8674,6 +8685,7 @@ gc	(none) rules.run.invalid_zoned	b370f5cb8098681c	-	-
 gc	(none) rules.run.is_little_endian	1c838d37962d7bc8	-	-
 gc	(none) rules.run.length_digits	838ebca25ce7defa	-	-
 gc	(none) rules.run.lines_of_micro_focus	9697c4fe52570ad1	-	-
+gc	(none) rules.run.markup_is_gnucobol	1c838d37962d7bc8	-	-
 gc	(none) rules.run.max_digits	933f67a83f49b14b	-	-
 gc	(none) rules.run.missing_for_update	32a6b63b49222484	-	-
 gc	(none) rules.run.not_alone_size_errors	92d565326c82a021	-	-
@@ -9963,6 +9975,9 @@ iso	(none) rules.known.run.integer-dates.value	ac6a32809a235661	-	-
 iso	(none) rules.known.run.invalid-zoned.evidence	102045d8126d6ff5	-	-
 iso	(none) rules.known.run.invalid-zoned.file	46ac724f2072994d	-	-
 iso	(none) rules.known.run.invalid-zoned.value	b9622c20849110b9	-	-
+iso	(none) rules.known.run.json-and-xml.evidence	102045d8126d6ff5	-	-
+iso	(none) rules.known.run.json-and-xml.file	9ba8210ec4f562f1	-	-
+iso	(none) rules.known.run.json-and-xml.value	cd4725df44d2baa9	-	-
 iso	(none) rules.known.run.length-digits.evidence	102045d8126d6ff5	-	-
 iso	(none) rules.known.run.length-digits.file	9ba8210ec4f562f1	-	-
 iso	(none) rules.known.run.length-digits.value	4a4d6e291c98afb1	-	-
@@ -10282,6 +10297,7 @@ iso	(none) rules.run.invalid_zoned	2b02287f9bc17809	-	-
 iso	(none) rules.run.is_little_endian	0072fde69a35dad5	-	-
 iso	(none) rules.run.length_digits	24c921276df37751	-	-
 iso	(none) rules.run.lines_of_micro_focus	b2ca184bc4398399	-	-
+iso	(none) rules.run.markup_is_gnucobol	0072fde69a35dad5	-	-
 iso	(none) rules.run.max_digits	734c3ec080c45ff5	-	-
 iso	(none) rules.run.missing_for_update	2b02287f9bc17809	-	-
 iso	(none) rules.run.not_alone_size_errors	e9274e3b9bce6685	-	-

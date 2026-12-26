@@ -226,6 +226,7 @@ const OTHERS: &[(&str, &str, &str, &str)] = &[
     ("run.communication", "micro_focus", "no_communication", "NOCOMS85 (HRCDRHCDIRB7), COBCH1895"),
     ("run.configuration", "micro_focus", "run_time_configuration", "HRRTRHRTCF01, HRRTRHRTCF02, HRRTRHRTCF04, HRERRHRERR1T; 14.2 of cyconf, Server Express 4.0 SP2"),
     ("run.files.line-sequential", "micro_focus", "lines_of_micro_focus", "HRRTRHRTSW0N, BKFHFHORGSS005, HRLHLHPDFA07"),
+    ("run.json-and-xml", "markup/micro_focus", "json_of_micro_focus", "GUID-EA039140, GUID-B0078DBA, GUID-199F7690"),
     ("run.zoned-moves", "gnucobol", "zoned_moves", "by-value: the number, which run.invalid-zoned reads, so error 163 (HRRTRHRTSW0E, COBRT163)"),
 ];
 

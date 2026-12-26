@@ -652,7 +652,7 @@ The CALL statement of the 標準仕様編 (10.8.4) is still not to be had, but 2
 <a id="rm-run-rules"></a>
 ## RM/COBOL: the rules for executing programs (T0040, 2026-12-24)
 
-Six rules which every program needs are settled from the manuals of RM/COBOL 12; the other 22 are not told, and only what depends on one of them is refused ([RM-run.toml](../../crates/cobaltite-rules/rules/RM-run.toml)).
+Six rules which every program needs are settled from the manuals of RM/COBOL 12; the other 23 are not told, and only what depends on one of them is refused ([RM-run.toml](../../crates/cobaltite-rules/rules/RM-run.toml)).
 
 - **Settled** (Language Reference Manual, second edition, "LRM"; User's Guide, second edition, "UG"):
   - `run.division-by-zero = "undefined"`: a division by zero "always causes a size error condition", and without SIZE ERROR the targets "are undefined" (LRM p. 202).

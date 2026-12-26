@@ -652,7 +652,7 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO 草案和 Enterp
 <a id="rm-run-rules"></a>
 ## RM/COBOL：执行程序的规则（T0040，2026-12-24）
 
-所有程序都需要的 6 条规则已按 RM/COBOL 12 的手册确定；其余 22 条手册未说明，只拒绝依赖它们的部分（[RM-run.toml](../../../crates/cobaltite-rules/rules/RM-run.toml)）。
+所有程序都需要的 6 条规则已按 RM/COBOL 12 的手册确定；其余 23 条手册未说明，只拒绝依赖它们的部分（[RM-run.toml](../../../crates/cobaltite-rules/rules/RM-run.toml)）。
 
 - **已确定**（Language Reference Manual 第二版，“LRM”；User's Guide 第二版，“UG”）：
   - `run.division-by-zero = "undefined"`：除以零“always causes a size error condition”，没有 SIZE ERROR 时目标“are undefined”（LRM p. 202）。

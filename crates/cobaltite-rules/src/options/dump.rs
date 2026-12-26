@@ -239,7 +239,7 @@ fn write_rules(out: &mut Out, before: Option<&Rules>, after: &Rules) {
         precision division_by_zero remainder_of_stored_quotient first_value separate_signs_are_zero max_digits
         return_code cuts_binaries wraps_binaries cuts_comp_5_moves decimal_size_errors binary_size_errors
         bytes_size_errors not_alone_size_errors renews_segments invalid_zoned zoned_moves length_digits
-        has_binary_floats shown shows_native_integers only_moves_fill_groups display_has_exceptions
+        has_binary_floats shown shows_native_integers only_moves_fill_groups display_has_exceptions markup_is_gnucobol
         quote_is_apostrophe has_lilian_dates screens surroundings program_names inspects_by_phrase
         sets_varying_to_index accepts_numbers externals_can_be_shorter by_value is_little_endian pointers objects
         dbcs_environment recursion inherits_collation numbers_by_collation numval_f_signs_after debugs_by_cause

@@ -652,7 +652,7 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO の草案、Ente
 <a id="rm-run-rules"></a>
 ## RM/COBOL：プログラムを実行する規則（T0040、2026-12-24）
 
-すべてのプログラムが必要とする 6 つの規則を RM/COBOL 12 のマニュアルから決めました。残りの 22 はマニュアルになく、それに依存する部分だけを拒否します（[RM-run.toml](../../../crates/cobaltite-rules/rules/RM-run.toml)）。
+すべてのプログラムが必要とする 6 つの規則を RM/COBOL 12 のマニュアルから決めました。残りの 23 はマニュアルになく、それに依存する部分だけを拒否します（[RM-run.toml](../../../crates/cobaltite-rules/rules/RM-run.toml)）。
 
 - **決まったもの**（Language Reference Manual 第 2 版「LRM」、User's Guide 第 2 版「UG」）：
   - `run.division-by-zero = "undefined"`：ゼロ除算は「always causes a size error condition」で、SIZE ERROR がなければ受け取り側は「are undefined」です（LRM p. 202）。
