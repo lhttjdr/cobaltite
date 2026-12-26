@@ -87,7 +87,7 @@
 
 ## Micro Focus：级别 13 到 15 的内部函数
 
-没有找到级别 13 到 15（Net Express 5.1 WrapPack 2 到 6.0 SP1、Visual COBOL R1）的内部函数列表（2026-12-20）。结论：[compatibility.md](../dialects/compatibility/execution.md#执行程序)，这些级别仍按级别 12 和 16 都有的 56 个函数处理。
+没有找到级别 13 到 15（Net Express 5.1 WrapPack 2 到 6.0 SP1、Visual COBOL R1）的内部函数列表（2026-12-20）。结论：[compatibility.md](../dialects/compatibility/execution.md#执行程序)，这些级别仍按级别 12 和 16 都有的 56 个函数处理。REUZE Developer 6.0d 的语言参考（其语言为级别 14）列出同样的 56 个（`lhpdf795`；[详情](README.md#missing-manuals-browser)）。
 
 找到的内容，在 `reference/micro-focus/studio-enterprise-edition-6.0-sp1-unix/`：
 

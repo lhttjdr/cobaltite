@@ -559,7 +559,7 @@ Cobaltite writes no code for a character whose code from the encoder decodes to 
 <a id="ibm-6-5-manuals"></a>
 ## IBM Enterprise COBOL 6.5: the manuals and what changed from 6.4 (T0013, 2026-12-23)
 
-Of Enterprise COBOL for z/OS 6.5 (2025), `reference/ibm/` now has the Migration Guide in English (GC27-8715-04, 31 May 2026 update) and the Language Reference in Japanese (© 1991, 2025), both from the Wayback Machine. The English Language Reference (SC27-8713-04) could not be had by a program. The reserved words are the same as in 6.4; three context-sensitive words were added.
+Of Enterprise COBOL for z/OS 6.5 (2025), `reference/ibm/` has the Migration Guide in English (GC27-8715-04, 31 May 2026 update) and the Language Reference in Japanese (© 1991, 2025), both from the Wayback Machine, and the English Language Reference (SC27-8713-04), which only a browser window gets ([below](#missing-manuals-browser)). The reserved words are the same as in 6.4; three context-sensitive words were added.
 
 - **Where the files came from.** `publibfp.dhe.ibm.com/epubs/pdf/igy6lr50.pdf`, `igy6mg50.pdf` and `igy6pg50.pdf` answer 404 (the names of 6.4 were `igy6lr40` and so on). `www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`, `mg.pdf`, `pgmvs.pdf`, `download/cobolv6r5_en.zip` and `Local_build_files/pdfversion.html` answer curl with an "IBM notice" page (HTTP 403). The IBM Support page "Enterprise COBOL for z/OS documentation library" (`ibm.com/support/pages/node/611415`) lists these addresses and SC27-8713-04 for the Language Reference.
 - **Wayback Machine, 2026-12-23.** It has `docs/en/SS6SG3_6.5/pdf/mg.pdf` (2026-06-07), `pgmvs.pdf`, `msg.pdf` and `Ent_COBOL_zos_6_5_LPS.pdf`, and of `docs/ja/SS6SG3_6.5/pdf/` the files `lrmvs.pdf` (2026-06-08), `mg.pdf`, `pgmvs.pdf`, `cg.pdf`, `perfguide.pdf` and `msg.pdf`. It has no English `lrmvs.pdf`, under `SS6SG3_6.5` or `SS6SG3_6.5.0`, nor the zip of the documentation. The Japanese `mg.pdf` under 6.5 is the Migration Guide of 6.4 (GC27-8715-03, 2022) and was not kept. The Programming Guide was not fetched.
@@ -582,7 +582,7 @@ Reserved words, 6.4 against 6.5:
 - **`TYPEDEF` stays a potential reserved word** in 6.5, though 6.5 has the clause: Japanese Language Reference p. 786, the page online, and the Migration Guide, where `TYPEDEF` and `::` are RFD, "reserved for future development" (Appendix B, pp. 295 and 298). `TYPE`, `OPTIONAL` and `OMITTED` were reserved in 6.4 already. `STRONG` is not in the table.
 - **Context-sensitive words.** 6.4 (Table 84, p. 779) has 18. The Japanese 6.5 edition (p. 788) adds `IGNORING` (`JSON PARSE`); the page online adds `CODEPAGE` (`ENCODING` phrase) and `STRONG` (`TYPEDEF` clause) too. `CODEPAGE` and `IGNORING` are in the syntax of the 6.4 edition already, without being listed.
 
-Searched without a result: the English 6.5 Language Reference at the addresses above and in the Wayback Machine under the locales en, de, zh, es, it, ko, pt-br and zh-tw (for fr the archive was offline).
+The English 6.5 Language Reference is not to be had with curl at the addresses above, nor in the Wayback Machine under the locales en, de, zh, es, it, ko, pt-br and zh-tw (for fr the archive was offline).
 
 <a id="national-items-of-other-dialects"></a>
 
@@ -807,7 +807,7 @@ No page tells which program's `IDXFORMAT` an EXTERNAL indexed file is opened wit
 
 ## The missing Language References, searched with a browser (T0435, 2026-12-25)
 
-A search with a real browser (the Playwright MCP tools, headless Chromium) found nine manuals that the earlier searches with curl, the Wayback CDX and WebSearch had missed. They are listed in [reference/README.md](../../reference/README.md) (rows marked T0435). Nothing was found for Micro Focus levels 2 to 9 and 13 to 15, COBOL 3.2 and 3.2J, Fujitsu NetCOBOL 13 and the Hitachi 標準仕様編.
+A search with a real browser (the Playwright MCP tools, headless Chromium) found nine manuals that the earlier searches with curl, the Wayback CDX and WebSearch had missed. They are listed in [reference/README.md](../../reference/README.md) (rows marked T0435). Nothing was found for Micro Focus levels 2 to 9 and 13 to 15, COBOL 3.2 and 3.2J, Fujitsu NetCOBOL 13 and the Hitachi 標準仕様編. A browser with a window found more ([below](#missing-manuals-browser)), a Language Reference with the language of level 14 among it.
 
 Found:
 
@@ -850,7 +850,7 @@ Places opened or probed directly:
   - `microfglobal.http.internapcdn.net/…/acu/900/`: none. `supportline …/ACU/901/`: no help.
   - The CHMs of 9.0 to 9.2.4: none.
   - `www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`: none.
-- www.ibm.com, with a browser: the page `docs/en/cobol-zos/6.5.0?topic=resources-download-pdfs` and `lrmvs.pdf` answer 403 ("IBM notice: The page you requested cannot be displayed"); not bypassed.
+- www.ibm.com, with a browser: the page `docs/en/cobol-zos/6.5.0?topic=resources-download-pdfs` and `lrmvs.pdf` answer a headless browser with 403 ("IBM notice: The page you requested cannot be displayed"). One with a window gets them ([below](#missing-manuals-browser)).
 - publibfp.dhe.ibm.com: `igy3lr00`, `igy3lr20` and `igy5lr11` answer 200 (fetched). `igy5lr00`, `igy5lr01`, `igy5lr10`, `igy5lr12`, `igy5lr13`, `igy5lr21`, `igy3lr01`, `igy3lr21`, `igy6lr41`, `igy6lr5`, `igy6lr50` to `igy6lr54`, `igy65lr`: 404.
 - resources.global.fujitsu: `b1wd-1361/{07..10}z000/`: 404. `b1wd-36{90..95,99}`, `b1wd-37{00..15}` `/01z000/`: 3695 is リリース情報 V13.0.0, 3699 is the NetCOBOL Studio ユーザーズガイド V13.0, 3704 and 3708 are other products, and the rest are 404. Per リリース情報 and マニュアル体系 (B1WD-3696), the V13 manuals are online manuals read in the product ("NetCOBOLソフトウェア説明書" の "マニュアルの参照と検索方法").
 - archive.org advanced search (title "micro focus" AND cobol, "net express", "server express", "object cobol", "cobol/2", subject "micro focus"):
@@ -1318,7 +1318,7 @@ Queries on Yahoo! JAPAN, and what they gave:
 
 Places opened or probed directly:
 
-- www.ibm.com: `docs/en/ssw_ibm_i_{61,71,72,73,74,75,76}/{pdf,rzasb}/sc092539.pdf` with curl, and `docs/en/i/7.5` and `…/ssw_ibm_i_75/pdf/sc092539.pdf` with the browser: all 403 ("IBM notice: The page you requested cannot be displayed"), also for 7.3, which was fetched on 2026-12-14. Not bypassed.
+- www.ibm.com: `docs/en/ssw_ibm_i_{61,71,72,73,74,75,76}/{pdf,rzasb}/sc092539.pdf` with curl, and `docs/en/i/7.5` and `…/ssw_ibm_i_75/pdf/sc092539.pdf` with the browser: all 403 ("IBM notice: The page you requested cannot be displayed"), also for 7.3, which was fetched on 2026-12-14. A browser with a window gets the two books of 7.5 ([below](#missing-manuals-browser)).
 - public.dhe.ibm.com `systems/power/docs/systemi/`: folders v5r2, v5r3, v5r4, v6r1; `sc092539.pdf` 200 under v5r3, v5r4, v6r1, 404 under v7r1.
 - docs.rocketsoftware.com: the search API (`/api/khub/clustered-search`) and the tables of contents of the maps `_5rpVTQ1O1eamOr8WSvEng` (10.5.1), `nB056o8QN_tlVXpGJ0JQxA` (11.0), `XZsV4h7bA0F89o33e9VSfg`, `MA~LdmBdIIA1lRPg6XFJQQ`, `0jWKypVyvYO34jj8uIBTMw` (release notes 10.5.x). The reader page of a topic shows only "Skip to main content" headless; its text was taken from `/api/khub/maps/<map>/topics/<topic>/content`.
 - www.microfocus.com `documentation/extend-acucobol/acumanuals1010/` with the browser: redirects to opentext.com. Wayback CDX: `acumanuals1021` 2020, 2022, 2024; `acumanuals1011` none; `1011/` and `1021/` pages of the web help, 2023-2025.
@@ -1831,3 +1831,43 @@ Searched without result, for what `OPEN` does with an item never set, and for th
   - Google: the page of REUZE.
   - Bing: a report about GnuCOBOL, which is no evidence for Micro Focus.
   - DuckDuckGo answered with an image challenge, which was not gone round.
+
+<a id="missing-manuals-browser"></a>
+## Missing manuals, looked for with a browser window
+
+A browser with a visible window gets what a headless one and curl do not: www.ibm.com/docs answers it with 200, and Google answers its queries without a captcha. With it the English manuals of Enterprise COBOL 6.5, both books of ILE COBOL 7.5 and the whole Language Reference of REUZE Developer 6.0d are in `reference/` (rows in [reference/README.md](../../reference/README.md)).
+
+**REUZE Developer 6.0d has the language of level 14.**
+
+- Its page of MFLEVEL (`rhcdir4e`) names levels 1 to 12, default `MF"12"`. Its reserved words (`lhares01`) define MF13 and MF14 but mark no word with them.
+- 387 pages say the same as those of Net Express 5.1 WrapPack 1, 28 differ. New pages: `GROUP-USAGE` (`lhpdf40v`), `BOOLEAN-OF-INTEGER` (`lhpdf910`), `INTEGER-OF-BOOLEAN` (`lhpdf911`).
+- The new rules are those of boolean data: `USAGE BIT` (`lhpdf40q`), `PICTURE` "1" up to 64 positions and `B"…"` literals (`lhpdf40g`), `COMPUTE` (`lhpdf809`), `EVALUATE` (`lhpdf903`), `INITIALIZE` (`lhpdf90b`), `INSPECT` (`lhpdf90c`), `MOVE` (`lhpdfa02`).
+- Its function table (`lhpdf795`) has the 56 functions of levels 12 and 16. The two boolean functions have pages but no line in it.
+- Compared with Enterprise Developer 2.1 only coarsely, since 2.1 splits the pages otherwise. No Language Reference of a later 2.x was compared.
+
+**Points of Micro Focus.**
+
+- A `COPY` name without quotation marks is converted to upper case. Directive FOLD-COPY-NAME, Visual COBOL 9.0 (blf1743706002736), 10.0 (zbf1743378393214), 11.0 and 12.0 (kig1742953131879): "NOFOLDCOPYNAME indicates that standard COBOL rules apply: text-names and unquoted literal copy names are converted to upper case, and quoted literal copy names are left unchanged." 8.0 (hrcdrhcdir3g) and Server Express 5.1 WrapPack 2 do not have the sentence. REUZE (`lhcomp02`): "Text-names and unquoted external-file-name-literals are always converted to upper case."
+- `ASSIGN` to a word which is not declared: "the Compiler creates one for you, with a picture of PIC X(255). Before the OPEN statement for the file is executed, the program must give a value to the data item" (Dynamic Filename Assignment, eci1743705375553 of 9.0). What an item without a value does is not told.
+- OpenESQL, a number into `PIC X`: not settled. The data type mappings (uie1742952528511 of 11.0 and 12.0, awq1743705314014 of 9.0) give only numeric host variables for numbers. COBSQ0135 (bqn1742951931192), which calls `PIC X(n)` against SMALLINT a mismatch, is of the SQL Option for XDB; "Data Type Mapping" (btr1742952556449), which allows `PIC X(nn)`, is of the Database Connectors for Db2.
+- `lixmlrpl.cpy`: Google has only lists of files which name it, no text.
+- Visual COBOL and Enterprise Developer 13.0 are on docs.rocketsoftware.com (published 2026-10-31 to 2026-11-10). Five pages of it are here.
+
+**What the English Language Reference of Enterprise COBOL 6.5 adds** (SC27-8713-04, 5 October 2026; compared sentence by sentence with 6.4):
+
+- `TYPE SECTION`, the first section of the data division (p. 167), is not in the Japanese edition. `TYPEDEF` has `STRONG` (pp. 240-241).
+- `PUSH` and `POP` are for `CALLINTERFACE` only (pp. 745-747).
+- `JSON PARSE` with `DECIMAL-POINT IS COMMA` (pp. 405-407): comma and period change roles in JSON strings; JSON numbers always have a period.
+- `COPY` from a z/OS UNIX directory tries each extension with the member name in upper and in lower case (p. 713).
+- `WRITE ADVANCING`: `AFTER` alone gives ASA control characters, `BEFORE` alone or both give machine control characters (p. 489).
+- `COMBINED-DATETIME` is a long-precision floating-point approximation of argument-1 + argument-2 / 100000 (pp. 551-552).
+- Still undefined: a `READ` of a record shorter than the record area (pp. 439, 442). Still not told: how `XML GENERATE` writes decimals with `DECIMAL-POINT IS COMMA`; pp. 502-503 say only "explicit decimal point".
+
+Looked for and not found:
+
+- **Micro Focus levels 2 to 9 and 15.** Google: only sales, magazines, Scribd and the lending library of archive.org. microfocus.com: the index pages of net-express, server-express, studio-enterprise-edition, visual-cobol and reuze go to opentext.com, mainframe-express answers 404; `lhtocc.htm` and `lhpdf209.htm` answer 404 under `reuze/` `60`, `60sv`, `60a` to `60c`, `61`, `51`, `net-express/` `nx51ws03`, `nx51wp2`, `nx51wp02`, `nx60`, `nx60ws01`, `server-express/` `sx51wp2`, `sx60`, `sx60ws1`, and the folders of Studio Enterprise Edition 6.0, Mainframe Express 3.0 and 3.1 and Visual COBOL 2010, R1 and 1.0. supportline.microfocus.com does not answer.
+- **Hitachi COBOL2002 言語 標準仕様編.** Hitachi's list gives it as HTML help or a CD-ROM manual, without a link. The PDFs which Google finds are other books that name it.
+- **NetCOBOL V13 COBOL文法書.** Only on the product media (`cobrxl.pdf`, `cobwr32.pdf`).
+- **Enterprise COBOL 5.1.0.** IBM's documentation library page lists nothing older than 5.2; `lrmvs.pdf` under `SS6SG3_5.1.1`, `SS6SG3_5.1.0` and `SS6SG3_5.1` answers 404.
+
+Not compared: ILE COBOL 7.5 with 7.3.

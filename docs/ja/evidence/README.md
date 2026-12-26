@@ -559,7 +559,7 @@ T0200 で拒否している IBM、GnuCOBOL、OpenESQL の指令を監査した�
 <a id="ibm-6-5-manuals"></a>
 ## IBM Enterprise COBOL 6.5：マニュアルと 6.4 からの変更（T0013、2026-12-23）
 
-Enterprise COBOL for z/OS 6.5（2025）の英語の移行ガイド（GC27-8715-04、2026 年 5 月 31 日更新版）と日本語の言語解説書（© 1991, 2025）が `reference/ibm/` に入りました。どちらも Wayback Machine から取得しました。英語の言語解説書（SC27-8713-04）はプログラムでは取得できませんでした。予約語は 6.4 と同じで、文脈依存語が三つ増えています。
+Enterprise COBOL for z/OS 6.5（2025）の英語の移行ガイド（GC27-8715-04、2026 年 5 月 31 日更新版）と日本語の言語解説書（© 1991, 2025）が `reference/ibm/` にあります。どちらも Wayback Machine から取得したものです。英語の言語解説書（SC27-8713-04）もあり、これはウィンドウのあるブラウザーでだけ取得できます（[下](#missing-manuals-browser)）。予約語は 6.4 と同じで、文脈依存語が三つ増えています。
 
 - **ファイルの出所。** `publibfp.dhe.ibm.com/epubs/pdf/igy6lr50.pdf`、`igy6mg50.pdf`、`igy6pg50.pdf` は 404（6.4 のファイル名は `igy6lr40` など）。`www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`、`mg.pdf`、`pgmvs.pdf`、`download/cobolv6r5_en.zip`、`Local_build_files/pdfversion.html` は curl に「IBM notice」ページ（HTTP 403）を返します。IBM Support のページ「Enterprise COBOL for z/OS documentation library」（`ibm.com/support/pages/node/611415`）がこれらのアドレスを載せ、言語解説書を SC27-8713-04 としています。
 - **Wayback Machine、2026-12-23。** `docs/en/SS6SG3_6.5/pdf/mg.pdf`（2026-06-07）、`pgmvs.pdf`、`msg.pdf`、`Ent_COBOL_zos_6_5_LPS.pdf` と、`docs/ja/SS6SG3_6.5/pdf/` の `lrmvs.pdf`（2026-06-08）、`mg.pdf`、`pgmvs.pdf`、`cg.pdf`、`perfguide.pdf`、`msg.pdf` があります。英語の `lrmvs.pdf` は `SS6SG3_6.5` にも `SS6SG3_6.5.0` にもなく、文書一式の zip もありません。6.5 の下の日本語 `mg.pdf` は 6.4 の移行ガイド（GC27-8715-03、2022）なので保存していません。プログラミング・ガイドは取得していません。
@@ -582,7 +582,7 @@ Enterprise COBOL for z/OS 6.5（2025）の英語の移行ガイド（GC27-8715-0
 - **`TYPEDEF` は 6.5 でも潜在的予約語のままです**。6.5 にはこの句があるのにです：日本語の言語解説書 p. 786、オンラインのページ、そして移行ガイドでは `TYPEDEF` と `::` が RFD、「reserved for future development」です（付録 B、pp. 295、298）。`TYPE`、`OPTIONAL`、`OMITTED` は 6.4 ですでに予約語です。`STRONG` は表にありません。
 - **文脈依存語。** 6.4（Table 84、p. 779）は 18 語。日本語の 6.5 版（p. 788）は `IGNORING`（`JSON PARSE`）を加え、オンラインのページはさらに `CODEPAGE`（`ENCODING` 句）と `STRONG`（`TYPEDEF` 句）を加えています。`CODEPAGE` と `IGNORING` は 6.4 版の構文にすでにあり、表に載っていなかっただけです。
 
-探したが見つからなかったもの：上のアドレス、および Wayback Machine のロケール en、de、zh、es、it、ko、pt-br、zh-tw の下の英語の 6.5 言語解説書（fr はアーカイブがオフラインでした）。
+英語の 6.5 言語解説書は、curl では上のアドレスから取得できず、Wayback Machine のロケール en、de、zh、es、it、ko、pt-br、zh-tw の下にもありません（fr はアーカイブがオフラインでした）。
 
 <a id="national-items-of-other-dialects"></a>
 
@@ -807,7 +807,7 @@ CR LF と LF の両方、または単独の CR を含むソースがどの行を
 
 ## 欠けている Language Reference のブラウザーによる再調査（T0435、2026-12-25）
 
-実際のブラウザー（Playwright MCP ツール、ヘッドレス Chromium）で探し直し、これまでの curl、Wayback CDX、WebSearch による調査で見落としていたマニュアルを 9 点見つけました。[reference/README.md](../../../reference/README.md) の T0435 の行にあります。Micro Focus のレベル 2～9 と 13～15、COBOL 3.2 と 3.2J、富士通 NetCOBOL 13、日立の 標準仕様編 は見つかりませんでした。
+実際のブラウザー（Playwright MCP ツール、ヘッドレス Chromium）で探し直し、これまでの curl、Wayback CDX、WebSearch による調査で見落としていたマニュアルを 9 点見つけました。[reference/README.md](../../../reference/README.md) の T0435 の行にあります。Micro Focus のレベル 2～9 と 13～15、COBOL 3.2 と 3.2J、富士通 NetCOBOL 13、日立の 標準仕様編 は見つかりませんでした。ウィンドウのあるブラウザーではさらに見つかり（[下](#missing-manuals-browser)）、レベル 14 の言語を持つ言語リファレンスもあります。
 
 見つかったもの：
 
@@ -850,7 +850,7 @@ Yahoo! JAPAN での検索と結果：
   - `microfglobal.http.internapcdn.net/…/acu/900/`：なし。`supportline …/ACU/901/`：ヘルプなし。
   - 9.0～9.2.4 の CHM：なし。
   - `www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`：なし。
-- www.ibm.com（ブラウザー）：`docs/en/cobol-zos/6.5.0?topic=resources-download-pdfs` と `lrmvs.pdf` は 403（"IBM notice: The page you requested cannot be displayed"）。回避していません。
+- www.ibm.com（ブラウザー）：`docs/en/cobol-zos/6.5.0?topic=resources-download-pdfs` と `lrmvs.pdf` は、ヘッドレスのブラウザーには 403（"IBM notice: The page you requested cannot be displayed"）。ウィンドウのあるブラウザーでは取得できます（[下](#missing-manuals-browser)）。
 - publibfp.dhe.ibm.com：`igy3lr00`、`igy3lr20`、`igy5lr11` は 200（取得済み）。`igy5lr00`、`igy5lr01`、`igy5lr10`、`igy5lr12`、`igy5lr13`、`igy5lr21`、`igy3lr01`、`igy3lr21`、`igy6lr41`、`igy6lr5`、`igy6lr50`～`igy6lr54`、`igy65lr`：404。
 - resources.global.fujitsu：`b1wd-1361/{07..10}z000/`：404。`b1wd-36{90..95,99}`、`b1wd-37{00..15}` `/01z000/`：3695 はリリース情報 V13.0.0、3699 は NetCOBOL Studio ユーザーズガイド V13.0、3704 と 3708 は他の製品、残りは 404。リリース情報とマニュアル体系（B1WD-3696）によると、V13 のマニュアルは製品の中で読むオンラインマニュアルです（"NetCOBOLソフトウェア説明書" の "マニュアルの参照と検索方法"）。
 - archive.org の詳細検索（タイトル "micro focus" AND cobol、"net express"、"server express"、"object cobol"、"cobol/2"、主題 "micro focus"）：
@@ -1318,7 +1318,7 @@ Yahoo! JAPAN での検索と結果：
 
 直接開いたか調べた場所：
 
-- www.ibm.com：curl で `docs/en/ssw_ibm_i_{61,71,72,73,74,75,76}/{pdf,rzasb}/sc092539.pdf`、ブラウザで `docs/en/i/7.5` と `…/ssw_ibm_i_75/pdf/sc092539.pdf`：すべて 403（「IBM notice: The page you requested cannot be displayed」）。2026-12-14 に取得した 7.3 も同じ。回避していません。
+- www.ibm.com：curl で `docs/en/ssw_ibm_i_{61,71,72,73,74,75,76}/{pdf,rzasb}/sc092539.pdf`、ブラウザで `docs/en/i/7.5` と `…/ssw_ibm_i_75/pdf/sc092539.pdf`：すべて 403（「IBM notice: The page you requested cannot be displayed」）。2026-12-14 に取得した 7.3 も同じ。ウィンドウのあるブラウザーでは 7.5 の 2 冊を取得できます（[下](#missing-manuals-browser)）。
 - public.dhe.ibm.com `systems/power/docs/systemi/`：フォルダ v5r2、v5r3、v5r4、v6r1。`sc092539.pdf` は v5r3、v5r4、v6r1 で 200、v7r1 で 404。
 - docs.rocketsoftware.com：検索 API（`/api/khub/clustered-search`）と、map `_5rpVTQ1O1eamOr8WSvEng`（10.5.1）、`nB056o8QN_tlVXpGJ0JQxA`（11.0）、`XZsV4h7bA0F89o33e9VSfg`、`MA~LdmBdIIA1lRPg6XFJQQ`、`0jWKypVyvYO34jj8uIBTMw`（10.5.x のリリースノート）の目次。トピックの閲覧ページはヘッドレスでは「Skip to main content」しか出ないので、本文は `/api/khub/maps/<map>/topics/<topic>/content` から取りました。
 - www.microfocus.com `documentation/extend-acucobol/acumanuals1010/`（ブラウザ）：opentext.com へリダイレクト。Wayback CDX：`acumanuals1021` は 2020、2022、2024 年。`acumanuals1011` はなし。`1011/` と `1021/` は 2023 から 2025 年の Web ヘルプのページ。
@@ -1831,3 +1831,43 @@ Micro Focus には 2 種類あります。呼び出しプロトタイプ（`PROG
   - Google：REUZE のページ。
   - Bing：GnuCOBOL についての報告で、Micro Focus の証拠にはならない。
   - DuckDuckGo は画像による確認を返し、回避していません。
+
+<a id="missing-manuals-browser"></a>
+## 欠けているマニュアル：ウィンドウのあるブラウザーでの調査
+
+画面に見えるウィンドウのあるブラウザーなら、ヘッドレスのブラウザーや curl では得られないものを取得できます。www.ibm.com/docs は 200 を返し、Google はキャプチャなしで検索に答えます。これにより、Enterprise COBOL 6.5 の英語のマニュアル、ILE COBOL 7.5 の 2 冊、REUZE Developer 6.0d の言語リファレンス全体が `reference/` にあります（[reference/README.md](../../../reference/README.md) の各行）。
+
+**REUZE Developer 6.0d の言語はレベル 14 の言語です。**
+
+- MFLEVEL のページ（`rhcdir4e`）が挙げるのはレベル 1 から 12 で、既定は `MF"12"` です。予約語の表（`lhares01`）は MF13 と MF14 を定義していますが、そのレベルの付いた語はありません。
+- 387 ページは Net Express 5.1 WrapPack 1 と同じで、28 ページが違います。新しいページ：`GROUP-USAGE`（`lhpdf40v`）、`BOOLEAN-OF-INTEGER`（`lhpdf910`）、`INTEGER-OF-BOOLEAN`（`lhpdf911`）。
+- 新しい規則はブール データのものです：`USAGE BIT`（`lhpdf40q`）、64 桁までの `PICTURE` "1" と `B"…"` 定数（`lhpdf40g`）、`COMPUTE`（`lhpdf809`）、`EVALUATE`（`lhpdf903`）、`INITIALIZE`（`lhpdf90b`）、`INSPECT`（`lhpdf90c`）、`MOVE`（`lhpdfa02`）。
+- 関数の表（`lhpdf795`）には、レベル 12 と 16 の 56 の関数があります。ブールの 2 つの関数にはページがありますが、表に行はありません。
+- Enterprise Developer 2.1 とはページの分け方が違うため、大まかにしか比べていません。それより後の 2.x の言語リファレンスとは比べていません。
+
+**Micro Focus の各点。**
+
+- 引用符のない `COPY` の名前は大文字に変換されます。指令 FOLD-COPY-NAME、Visual COBOL 9.0（blf1743706002736）、10.0（zbf1743378393214）、11.0 と 12.0（kig1742953131879）："NOFOLDCOPYNAME indicates that standard COBOL rules apply: text-names and unquoted literal copy names are converted to upper case, and quoted literal copy names are left unchanged." 8.0（hrcdrhcdir3g）と Server Express 5.1 WrapPack 2 にはこの文がありません。REUZE（`lhcomp02`）："Text-names and unquoted external-file-name-literals are always converted to upper case."
+- 宣言されていない語への `ASSIGN`："the Compiler creates one for you, with a picture of PIC X(255). Before the OPEN statement for the file is executed, the program must give a value to the data item"（Dynamic Filename Assignment、9.0 の eci1743705375553）。値のない項目がどうなるかは書かれていません。
+- OpenESQL で数値を `PIC X` に入れること：決まりません。データ型の対応（11.0 と 12.0 の uie1742952528511、9.0 の awq1743705314014）は、数値には数字のホスト変数だけを挙げています。SMALLINT に対する `PIC X(n)` を不一致とする COBSQ0135（bqn1742951931192）は SQL Option for XDB のものです。`PIC X(nn)` を認める「Data Type Mapping」（btr1742952556449）は Db2 用の Database Connectors のものです。
+- `lixmlrpl.cpy`：Google にあるのは名前の載ったファイル一覧だけで、本文はありません。
+- Visual COBOL と Enterprise Developer 13.0 が docs.rocketsoftware.com にあります（2026-10-31 から 2026-11-10 に公開）。ここにあるのはそのうち 5 ページです。
+
+**Enterprise COBOL 6.5 の英語の言語解説書で加わったもの**（SC27-8713-04、2026 年 10 月 5 日。6.4 と文ごとに比較）：
+
+- `TYPE SECTION` はデータ部の最初の節です（p. 167）。日本語版にはありません。`TYPEDEF` には `STRONG` があります（pp. 240-241）。
+- `PUSH` と `POP` は `CALLINTERFACE` 専用です（pp. 745-747）。
+- `DECIMAL-POINT IS COMMA` のある `JSON PARSE`（pp. 405-407）：JSON の文字列ではコンマとピリオドの役割が入れ替わり、JSON の数値では常にピリオドです。
+- z/OS UNIX のディレクトリーからの `COPY` は、拡張子ごとに大文字と小文字のメンバー名を試します（p. 713）。
+- `WRITE ADVANCING`：`AFTER` だけなら ASA 制御文字、`BEFORE` だけか両方なら機械制御文字になります（p. 489）。
+- `COMBINED-DATETIME` は argument-1 + argument-2 / 100000 の長精度浮動小数点の近似値です（pp. 551-552）。
+- 未定義のまま：レコード領域より短いレコードの `READ`（pp. 439, 442）。書かれていないまま：`DECIMAL-POINT IS COMMA` のときに `XML GENERATE` が小数をどう書くか。pp. 502-503 には「explicit decimal point」とあるだけです。
+
+探したが見つからなかったもの：
+
+- **Micro Focus のレベル 2 から 9 と 15。** Google：販売、雑誌、Scribd、archive.org の貸出図書館だけ。microfocus.com：net-express、server-express、studio-enterprise-edition、visual-cobol、reuze の索引ページは opentext.com に転送され、mainframe-express は 404。`lhtocc.htm` と `lhpdf209.htm` は、`reuze/` の `60`、`60sv`、`60a` から `60c`、`61`、`51`、`net-express/` の `nx51ws03`、`nx51wp2`、`nx51wp02`、`nx60`、`nx60ws01`、`server-express/` の `sx51wp2`、`sx60`、`sx60ws1`、および Studio Enterprise Edition 6.0、Mainframe Express 3.0 と 3.1、Visual COBOL 2010、R1、1.0 のフォルダーで 404。supportline.microfocus.com は応答しません。
+- **日立 COBOL2002 言語 標準仕様編。** 日立の一覧では HTML ヘルプまたは CD-ROM マニュアルで、リンクはありません。Google で見つかる PDF は、これに触れている別のマニュアルです。
+- **NetCOBOL V13 COBOL文法書。** 製品の媒体にだけあります（`cobrxl.pdf`、`cobwr32.pdf`）。
+- **Enterprise COBOL 5.1.0。** IBM の文書ライブラリーのページに 5.2 より古い版はありません。`SS6SG3_5.1.1`、`SS6SG3_5.1.0`、`SS6SG3_5.1` の下の `lrmvs.pdf` は 404。
+
+比べていないもの：ILE COBOL 7.5 と 7.3。

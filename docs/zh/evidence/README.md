@@ -559,7 +559,7 @@ GnuCOBOL 接受 `NULL` 作为 `CALL` 的实参（`-std=cobol85` 和 `xopen` 除�
 <a id="ibm-6-5-manuals"></a>
 ## IBM Enterprise COBOL 6.5：手册，以及相对 6.4 的变化（T0013，2026-12-23）
 
-Enterprise COBOL for z/OS 6.5（2025）的英文迁移指南（GC27-8715-04，2026 年 5 月 31 日更新版）和日文语言参考（© 1991, 2025）现在都在 `reference/ibm/` 中，均取自 Wayback Machine。英文语言参考（SC27-8713-04）无法用程序取得。保留字与 6.4 相同；上下文相关字增加了三个。
+Enterprise COBOL for z/OS 6.5（2025）的英文迁移指南（GC27-8715-04，2026 年 5 月 31 日更新版）和日文语言参考（© 1991, 2025）都在 `reference/ibm/` 中，均取自 Wayback Machine；英文语言参考（SC27-8713-04）也在那里，只有带窗口的浏览器才能取得（见[下文](#missing-manuals-browser)）。保留字与 6.4 相同；上下文相关字增加了三个。
 
 - **文件的来源。** `publibfp.dhe.ibm.com/epubs/pdf/igy6lr50.pdf`、`igy6mg50.pdf` 和 `igy6pg50.pdf` 返回 404（6.4 的文件名是 `igy6lr40` 等）。`www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`、`mg.pdf`、`pgmvs.pdf`、`download/cobolv6r5_en.zip` 和 `Local_build_files/pdfversion.html` 对 curl 返回 “IBM notice” 页面（HTTP 403）。IBM Support 页面 “Enterprise COBOL for z/OS documentation library”（`ibm.com/support/pages/node/611415`）列出了这些地址，并写明语言参考为 SC27-8713-04。
 - **Wayback Machine，2026-12-23。** 有 `docs/en/SS6SG3_6.5/pdf/mg.pdf`（2026-06-07）、`pgmvs.pdf`、`msg.pdf` 和 `Ent_COBOL_zos_6_5_LPS.pdf`，以及 `docs/ja/SS6SG3_6.5/pdf/` 下的 `lrmvs.pdf`（2026-06-08）、`mg.pdf`、`pgmvs.pdf`、`cg.pdf`、`perfguide.pdf` 和 `msg.pdf`。没有英文的 `lrmvs.pdf`（`SS6SG3_6.5` 和 `SS6SG3_6.5.0` 下都没有），也没有文档的 zip。6.5 下的日文 `mg.pdf` 是 6.4 的迁移指南（GC27-8715-03，2022），没有保留。编程指南没有下载。
@@ -582,7 +582,7 @@ Enterprise COBOL for z/OS 6.5（2025）的英文迁移指南（GC27-8715-04，20
 - **`TYPEDEF` 在 6.5 中仍是潜在保留字**，尽管 6.5 已有该子句：日文语言参考 p. 786、在线页面，以及迁移指南，其中 `TYPEDEF` 和 `::` 为 RFD，即 “reserved for future development”（附录 B，pp. 295 和 298）。`TYPE`、`OPTIONAL` 和 `OMITTED` 在 6.4 中已是保留字。`STRONG` 不在表中。
 - **上下文相关字。** 6.4（Table 84，p. 779）有 18 个。日文 6.5 版（p. 788）增加了 `IGNORING`（`JSON PARSE`）；在线页面还增加了 `CODEPAGE`（`ENCODING` 短语）和 `STRONG`（`TYPEDEF` 子句）。`CODEPAGE` 和 `IGNORING` 在 6.4 版的语法中已有，只是没有列入表中。
 
-查过但没有结果：在上述地址，以及 Wayback Machine 中 en、de、zh、es、it、ko、pt-br 和 zh-tw 各语言版本下查找英文 6.5 语言参考（fr 时存档服务离线）。
+用 curl 访问上述地址，以及在 Wayback Machine 的 en、de、zh、es、it、ko、pt-br 和 zh-tw 各语言版本下，都取不到英文 6.5 语言参考（fr 时存档服务离线）。
 
 <a id="national-items-of-other-dialects"></a>
 
@@ -807,7 +807,7 @@ Micro Focus 的手册都没有说明其编译器如何处理 `IF (A OF T1) NOT =
 
 ## 用浏览器重新查找缺少的 Language Reference（T0435，2026-12-25）
 
-用真实浏览器（Playwright MCP 工具，无头 Chromium）重新查找，找到了 9 份此前用 curl、Wayback CDX 和 WebSearch 没有找到的手册，见 [reference/README.md](../../../reference/README.md) 中标 T0435 的行。Micro Focus 的级别 2～9 和 13～15、COBOL 3.2 和 3.2J、富士通 NetCOBOL 13、日立 標準仕様編仍未找到。
+用真实浏览器（Playwright MCP 工具，无头 Chromium）重新查找，找到了 9 份此前用 curl、Wayback CDX 和 WebSearch 没有找到的手册，见 [reference/README.md](../../../reference/README.md) 中标 T0435 的行。Micro Focus 的级别 2～9 和 13～15、COBOL 3.2 和 3.2J、富士通 NetCOBOL 13、日立 標準仕様編仍未找到。带窗口的浏览器又找到了一些（见[下文](#missing-manuals-browser)），其中有一本语言为级别 14 的语言参考。
 
 找到的：
 
@@ -850,7 +850,7 @@ Yahoo! JAPAN 上的查询及结果：
   - `microfglobal.http.internapcdn.net/…/acu/900/`：无。`supportline …/ACU/901/`：没有帮助。
   - 9.0～9.2.4 的 CHM：无。
   - `www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`：无。
-- www.ibm.com（浏览器）：`docs/en/cobol-zos/6.5.0?topic=resources-download-pdfs` 和 `lrmvs.pdf` 返回 403（"IBM notice: The page you requested cannot be displayed"）；未绕过。
+- www.ibm.com（浏览器）：`docs/en/cobol-zos/6.5.0?topic=resources-download-pdfs` 和 `lrmvs.pdf` 对无头浏览器返回 403（"IBM notice: The page you requested cannot be displayed"）。带窗口的浏览器可以取得（见[下文](#missing-manuals-browser)）。
 - publibfp.dhe.ibm.com：`igy3lr00`、`igy3lr20`、`igy5lr11` 返回 200（已取）。`igy5lr00`、`igy5lr01`、`igy5lr10`、`igy5lr12`、`igy5lr13`、`igy5lr21`、`igy3lr01`、`igy3lr21`、`igy6lr41`、`igy6lr5`、`igy6lr50`～`igy6lr54`、`igy65lr`：404。
 - resources.global.fujitsu：`b1wd-1361/{07..10}z000/`：404。`b1wd-36{90..95,99}`、`b1wd-37{00..15}` `/01z000/`：3695 是 リリース情報 V13.0.0，3699 是 NetCOBOL Studio ユーザーズガイド V13.0，3704 和 3708 是其他产品，其余为 404。据 リリース情報 和 マニュアル体系（B1WD-3696），V13 的手册是在产品中阅读的在线手册（"NetCOBOLソフトウェア説明書" 的 "マニュアルの参照と検索方法"）。
 - archive.org 高级搜索（标题 "micro focus" AND cobol、"net express"、"server express"、"object cobol"、"cobol/2"，主题 "micro focus"）：
@@ -1318,7 +1318,7 @@ Yahoo! JAPAN 上的查询及结果：
 
 直接打开或探测的地方：
 
-- www.ibm.com：用 curl 访问 `docs/en/ssw_ibm_i_{61,71,72,73,74,75,76}/{pdf,rzasb}/sc092539.pdf`，用浏览器访问 `docs/en/i/7.5` 和 `…/ssw_ibm_i_75/pdf/sc092539.pdf`：全部 403（“IBM notice: The page you requested cannot be displayed”），连 2026-12-14 下载过的 7.3 也是。未绕过。
+- www.ibm.com：用 curl 访问 `docs/en/ssw_ibm_i_{61,71,72,73,74,75,76}/{pdf,rzasb}/sc092539.pdf`，用浏览器访问 `docs/en/i/7.5` 和 `…/ssw_ibm_i_75/pdf/sc092539.pdf`：全部 403（“IBM notice: The page you requested cannot be displayed”），连 2026-12-14 下载过的 7.3 也是。带窗口的浏览器可以取得 7.5 的两本手册（见[下文](#missing-manuals-browser)）。
 - public.dhe.ibm.com `systems/power/docs/systemi/`：文件夹 v5r2、v5r3、v5r4、v6r1；`sc092539.pdf` 在 v5r3、v5r4、v6r1 下为 200，在 v7r1 下为 404。
 - docs.rocketsoftware.com：搜索 API（`/api/khub/clustered-search`）以及 map `_5rpVTQ1O1eamOr8WSvEng`（10.5.1）、`nB056o8QN_tlVXpGJ0JQxA`（11.0）、`XZsV4h7bA0F89o33e9VSfg`、`MA~LdmBdIIA1lRPg6XFJQQ`、`0jWKypVyvYO34jj8uIBTMw`（10.5.x 发行说明）的目录。主题的阅读页在无头模式下只显示 “Skip to main content”；正文取自 `/api/khub/maps/<map>/topics/<topic>/content`。
 - www.microfocus.com `documentation/extend-acucobol/acumanuals1010/`（浏览器）：重定向到 opentext.com。Wayback CDX：`acumanuals1021` 有 2020、2022、2024 年的；`acumanuals1011` 无；`1011/` 和 `1021/` 有 2023 至 2025 年的网页帮助页面。
@@ -1831,3 +1831,43 @@ Micro Focus 有两种原型。调用原型（`PROGRAM-ID. X IS EXTERNAL.`）检�
   - Google：REUZE 的页面。
   - Bing：一份关于 GnuCOBOL 的报告，不能作为 Micro Focus 的证据。
   - DuckDuckGo 返回图片验证，没有绕过。
+
+<a id="missing-manuals-browser"></a>
+## 缺失的手册：用有窗口的浏览器查找
+
+有可见窗口的浏览器能取得无头浏览器和 curl 取不到的内容：www.ibm.com/docs 对它返回 200，Google 不要求验证码就回答查询。由此，Enterprise COBOL 6.5 的英文手册、ILE COBOL 7.5 的两本手册和 REUZE Developer 6.0d 的完整语言参考都已在 `reference/` 中（见 [reference/README.md](../../../reference/README.md) 的各行）。
+
+**REUZE Developer 6.0d 的语言是级别 14 的语言。**
+
+- 其 MFLEVEL 页面（`rhcdir4e`）只列出级别 1 至 12，默认 `MF"12"`。其保留字表（`lhares01`）定义了 MF13 和 MF14，但没有给任何字标上这两个级别。
+- 387 个页面与 Net Express 5.1 WrapPack 1 相同，28 个不同。新页面：`GROUP-USAGE`（`lhpdf40v`）、`BOOLEAN-OF-INTEGER`（`lhpdf910`）、`INTEGER-OF-BOOLEAN`（`lhpdf911`）。
+- 新规则都与布尔数据有关：`USAGE BIT`（`lhpdf40q`）、最多 64 位的 `PICTURE` “1” 和 `B"…"` 字面量（`lhpdf40g`）、`COMPUTE`（`lhpdf809`）、`EVALUATE`（`lhpdf903`）、`INITIALIZE`（`lhpdf90b`）、`INSPECT`（`lhpdf90c`）、`MOVE`（`lhpdfa02`）。
+- 其函数表（`lhpdf795`）有级别 12 和 16 的那 56 个函数。两个布尔函数有页面，但不在表中。
+- 与 Enterprise Developer 2.1 只做了粗略比较，因为 2.1 的分页方式不同。没有与更晚的 2.x 语言参考比较。
+
+**Micro Focus 的各点。**
+
+- 不带引号的 `COPY` 名称转换为大写。指令 FOLD-COPY-NAME，Visual COBOL 9.0（blf1743706002736）、10.0（zbf1743378393214）、11.0 和 12.0（kig1742953131879）："NOFOLDCOPYNAME indicates that standard COBOL rules apply: text-names and unquoted literal copy names are converted to upper case, and quoted literal copy names are left unchanged." 8.0（hrcdrhcdir3g）和 Server Express 5.1 WrapPack 2 没有这句话。REUZE（`lhcomp02`）："Text-names and unquoted external-file-name-literals are always converted to upper case."
+- `ASSIGN` 到没有声明的字："the Compiler creates one for you, with a picture of PIC X(255). Before the OPEN statement for the file is executed, the program must give a value to the data item"（Dynamic Filename Assignment，9.0 的 eci1743705375553）。没有说明该数据项没有值时会怎样。
+- OpenESQL 把数字取到 `PIC X`：没有定论。数据类型映射（11.0 和 12.0 的 uie1742952528511，9.0 的 awq1743705314014）对数字只给出数字宿主变量。COBSQ0135（bqn1742951931192）把 `PIC X(n)` 对 SMALLINT 称为不匹配，但它属于 SQL Option for XDB；允许 `PIC X(nn)` 的 “Data Type Mapping”（btr1742952556449）属于 Db2 的 Database Connectors。
+- `lixmlrpl.cpy`：Google 只有提到它的文件列表，没有正文。
+- Visual COBOL 和 Enterprise Developer 13.0 已在 docs.rocketsoftware.com 上（2026-10-31 至 2026-11-10 发布）。这里有其中五个页面。
+
+**Enterprise COBOL 6.5 英文语言参考新增的内容**（SC27-8713-04，2026 年 10 月 5 日；与 6.4 逐句比较）：
+
+- `TYPE SECTION` 是数据部的第一个节（p. 167），日文版中没有。`TYPEDEF` 有 `STRONG`（pp. 240-241）。
+- `PUSH` 和 `POP` 只用于 `CALLINTERFACE`（pp. 745-747）。
+- 带 `DECIMAL-POINT IS COMMA` 的 `JSON PARSE`（pp. 405-407）：在 JSON 字符串中逗号和句点互换作用；JSON 数字始终用句点。
+- 从 z/OS UNIX 目录 `COPY` 时，每个扩展名都用大写和小写的成员名各试一次（p. 713）。
+- `WRITE ADVANCING`：只有 `AFTER` 时产生 ASA 控制字符，只有 `BEFORE` 或两者都有时产生机器控制字符（p. 489）。
+- `COMBINED-DATETIME` 是 argument-1 + argument-2 / 100000 的长精度浮点近似值（pp. 551-552）。
+- 仍未定义：`READ` 比记录区短的记录（pp. 439, 442）。仍未说明：`XML GENERATE` 在 `DECIMAL-POINT IS COMMA` 下怎样写小数；pp. 502-503 只说 “explicit decimal point”。
+
+查过但没有找到：
+
+- **Micro Focus 级别 2 至 9 和 15。** Google：只有出售信息、杂志、Scribd 和 archive.org 的借阅图书馆。microfocus.com：net-express、server-express、studio-enterprise-edition、visual-cobol 和 reuze 的索引页转到 opentext.com，mainframe-express 返回 404；`lhtocc.htm` 和 `lhpdf209.htm` 在 `reuze/` 的 `60`、`60sv`、`60a` 至 `60c`、`61`、`51`，`net-express/` 的 `nx51ws03`、`nx51wp2`、`nx51wp02`、`nx60`、`nx60ws01`，`server-express/` 的 `sx51wp2`、`sx60`、`sx60ws1`，以及 Studio Enterprise Edition 6.0、Mainframe Express 3.0 和 3.1、Visual COBOL 2010、R1 和 1.0 的文件夹下都返回 404。supportline.microfocus.com 没有响应。
+- **日立 COBOL2002 言語 標準仕様編。** 日立的列表把它列为 HTML 帮助或 CD-ROM 手册，没有链接。Google 找到的 PDF 是提到它的其他手册。
+- **NetCOBOL V13 COBOL文法書。** 只在产品介质上（`cobrxl.pdf`、`cobwr32.pdf`）。
+- **Enterprise COBOL 5.1.0。** IBM 的文档库页面没有早于 5.2 的版本；`SS6SG3_5.1.1`、`SS6SG3_5.1.0` 和 `SS6SG3_5.1` 下的 `lrmvs.pdf` 返回 404。
+
+没有比较：ILE COBOL 7.5 与 7.3。

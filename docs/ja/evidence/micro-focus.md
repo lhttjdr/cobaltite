@@ -126,7 +126,7 @@ HP が MPE/iX 5.0 のために再印刷した言語リファレンスを見つ�
 
 ## Micro Focus：レベル 13 から 15 の組み込み関数
 
-レベル 13 から 15（Net Express 5.1 WrapPack 2 から 6.0 SP1、Visual COBOL R1）の組み込み関数の一覧は見つかりませんでした（2026-12-20）。結論：[compatibility.md](../dialects/compatibility/execution.md#プログラムの実行)。これらのレベルは、レベル 12 と 16 がともに持つ 56 の関数を持つものとしたままです。
+レベル 13 から 15（Net Express 5.1 WrapPack 2 から 6.0 SP1、Visual COBOL R1）の組み込み関数の一覧は見つかりませんでした（2026-12-20）。結論：[compatibility.md](../dialects/compatibility/execution.md#プログラムの実行)。これらのレベルは、レベル 12 と 16 がともに持つ 56 の関数を持つものとしたままです。レベル 14 の言語を持つ REUZE Developer 6.0d の言語リファレンスには、同じ 56 の関数の一覧があります（`lhpdf795`。[詳細](README.md#missing-manuals-browser)）。
 
 見つかったもの（`reference/micro-focus/studio-enterprise-edition-6.0-sp1-unix/`）：
 

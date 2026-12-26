@@ -89,7 +89,7 @@ Searched before the Language Reference which HP reprinted for MPE/iX 5.0 was fou
 
 ## Micro Focus: intrinsic functions of levels 13 to 15
 
-No list of the intrinsic functions of levels 13 to 15 (Net Express 5.1 WrapPack 2 to 6.0 SP1, Visual COBOL R1) was found (2026-12-20). Conclusion: [compatibility.md](../dialects/compatibility/execution.md#executing-programs), where these levels keep the 56 of levels 12 and 16.
+No list of the intrinsic functions of levels 13 to 15 (Net Express 5.1 WrapPack 2 to 6.0 SP1, Visual COBOL R1) was found (2026-12-20). Conclusion: [compatibility.md](../dialects/compatibility/execution.md#executing-programs), where these levels keep the 56 of levels 12 and 16. The Language Reference of REUZE Developer 6.0d, which has the language of level 14, lists the same 56 (`lhpdf795`; [details](README.md#missing-manuals-browser)).
 
 What was found, in `reference/micro-focus/studio-enterprise-edition-6.0-sp1-unix/`:
 
