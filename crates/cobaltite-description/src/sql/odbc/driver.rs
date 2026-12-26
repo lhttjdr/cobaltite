@@ -883,8 +883,9 @@ impl Driver {
                 let (at, count) = call.columns_of(routine, at);
                 Some(Known::Columns(at, count))
             }
-            // The result of the only routine, for host variables which the call has as OUT: only their number is compared.
-            _ if fitting.is_empty() && routines.len() < 2 => None,
+            // The result of the only routine or the columns of its TABLE, for host variables which the call has as OUT: only their
+            // number is compared. An INOUT or OUT parameter of it is not for an OUT at another place.
+            _ if fitting.is_empty() && routines.len() < 2 && routines.iter().all(|r| r.parameters.iter().all(|p| !matches!(p.mode, 'b' | 'o'))) => None,
             _ => {
                 let candidates = call.candidates(&routines, &fitting, &given, is_procedure, is_cursor);
                 if let (Some(Err(why)), None, true) = (candidates.first().map(|c| &c.columns), chosen, params.is_some()) {
