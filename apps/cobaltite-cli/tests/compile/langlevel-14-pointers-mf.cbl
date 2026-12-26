@@ -1,0 +1,13 @@
+      $SET LANGLEVEL"14"
+      * LANGLEVEL"14": INITIALIZE leaves pointers as they are (HRLHLHPDF90B, GUID-71314EC2).
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 P USAGE POINTER.
+       01 R PIC X(2) VALUE "ab".
+       PROCEDURE DIVISION.
+           SET P TO ADDRESS OF R
+           INITIALIZE P
+           IF P = ADDRESS OF R DISPLAY "KEPT" END-IF
+           STOP RUN.

@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place: registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 418 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 81, `UCI` 43, `UDI` 48, `UDT` 10, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 17, `UFI` 17, `UTP` 21; see [Registered points](#registered-points)); the places that meet them ask the resolver. The [area tasks](#implementation) move the other places.
+- Status: the module is in place: registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 423 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 81, `UCI` 43, `UDI` 51, `UDT` 12, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 17, `UFI` 17, `UTP` 21; see [Registered points](#registered-points)); the places that meet them ask the resolver. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -299,6 +299,9 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDI067` | `unspecified.directives.numproc` | unknown | MF | refuse |
 | `UDI068` | `unspecified.directives.signfixup` | unknown | MF | refuse |
 | `UDI069` | `unspecified.directives.basis-before-5` | unknown | MF | refuse, unguaranteed |
+| `UDI070` | `unspecified.directives.mf-without-level` | unknown | MF | refuse, unguaranteed |
+| `UDI071` | `unspecified.directives.initialize-pointers-level-14` | unknown | MF | refuse, unguaranteed |
+| `UDI072` | `unspecified.directives.initialize-objects-up-to-level-11` | unknown | MF | refuse, unguaranteed |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
@@ -309,6 +312,8 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDT049` | `unspecified.data.display-signed-comp-unpacked-mf` | unknown | MF | refuse |
 | `UDT050` | `unspecified.data.sync-filler-in-group-rm` | unknown | RM | refuse |
 | `UDT051` | `unspecified.data.sync-boundary-of-16-bytes-mf` | unknown | MF | refuse |
+| `UDT052` | `unspecified.data.bit-table-occurrences-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT054` | `unspecified.data.aligned-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -656,6 +661,15 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `UDI067` and `UDI068`: NUMPROC (GUID-BF6AE898) and SIGN-FIXUP (HRCDRHCDIR98), which their pages call partly compatible and a limited emulation.
   - Not points: SYMBSTART with another number is taken as its page defines the parameter, "the number to use" (HRCDRHCDIR6W), and only a number above 255 is refused, a limit of Cobaltite; AUTOCLOSE stays a limit of Cobaltite (`UDI060` above). The inventory row `UNC014` is `UDI062`.
   - Tests: `more_directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir53_hrcdrhcdir2i_hrcdrhcdir4u_guid_bf6ae898` (`crates/cobaltite-interp/tests/micro_focus_defaults.rs`), `perform_types` and `symbolic_characters_from_zero_hrcdrhcdir6w` (`crates/cobaltite-interp/tests/micro_focus.rs`), `micro_focus_directives_which_stay_refused` and `micro_focus_dbspace_mixed_hrcdrhcdir2j` (`crates/cobaltite-rules/src/options.rs`).
+- `UDI070` (MF): what `MF`, `MFLEVEL` or `LANGLEVEL` without a level sets after another level, `DBCS` or `DBSPACE`. The page shows the form and does not tell it (HRCDRHCDIR4E, [evidence](evidence/micro-focus.md#mf-without-level)).
+  - Refused by default, and by `measured`, as no source may be measured for MF. `MF` alone, after `NOMF` or after the level of the release changes nothing and is taken.
+  - `unguaranteed` sets the level of the release with its `DBCS"3"` and `DBSPACE`, with a warning.
+  - Not with the products of the levels 10 and 11, where it sets `MF"10"` (cyadir).
+- `UDI071` (MF): whether `INITIALIZE` sets pointers and object references with the products of the levels 13 and 14. The books of level 14 do not agree: REUZE Developer 6.0d sets them (lhpdf90b), Studio Enterprise Edition 6.0 for UNIX leaves them below MF15 (HRLHLHPDF90B, [evidence](evidence/micro-focus.md#mf-level-effects)).
+  - Refused by default, and by `measured`, as no source may be measured for MF, for an item or a group with one, before anything runs. Not with `REPLACING` of other categories.
+  - `unguaranteed` sets them to `NULL`, with a warning, as level 12 does.
+- `UDI072` (MF): whether `INITIALIZE` sets object references with the products up to level 11, whose page names index and pointer items as not affected and not object references (lrpdf9).
+  - Refused by default and by `measured` in the same places. `unguaranteed` leaves them as they are, with a warning, as the pointers.
 - `UAR002` to `UAR007` and `UAR012` (ledger T0361, MF): places of arithmetic and DISPLAY whose result no page of Visual COBOL tells. None has a value to take, so every level refuses them, when the program is lowered, before anything runs; `measured` refuses, as no source may be measured for MF.
   - `UAR002`: DISPLAY of a numeric literal with a sign or decimal places (HRLHLHPDF402, HRLHLHCLANU014F002).
   - `UAR003`: COMP-2 with COMP2"DECIMAL" and SIGN"VAX" (GUID-01D331BD; 5-70 of the Reference Manual of ACUCOBOL-GT 8.1.3).
@@ -684,6 +698,14 @@ The points in the registry now, with the levels that can accept them. A test kee
   - A table whose occurrences have an odd length and an item with `SYNCHRONIZED` in them.
   - A redefinition of an item at an odd address, with `SYNCHRONIZED` at its start.
 - `UDT051` (ledger T0596, MF): the boundary on which `SYNCHRONIZED` puts an item of `BINARY (n)` and the like whose word is of 16 bytes (n from 9 to 16), of `COMP` and `COMP-5` with 19 digits or more, and of `COMP-5` with `X(9)` to `X(16)`, with `IBMCOMP`. The boundaries which the pages name are of 2, 4 and 8 bytes (HRLHLHCLANU935, HRLHLHCLANU937, HRCDRHCDIR83). Refused before anything runs, at every level, as no value is recorded.
+- `UDT052` (MF): where the occurrences of a table of bit data items or bit groups start, if an occurrence is not of whole bytes or the first does not start at a byte. "Aligning Bit Data Items" (HHPFCHPERF1K) does not name `OCCURS` ([evidence](evidence/micro-focus.md#mf-bit-items)).
+  - Refused by default: `check` reports an error, and neither the table, nor what follows it in its record, nor the groups around it have a place. `measured` refuses, as no source may be measured for MF.
+  - `unguaranteed` lets each occurrence start at the bit after the one before, with a warning. So the items after the table have a place; the table has none to show where its occurrences do not start at a byte.
+  - `PIC 1(8) BIT OCCURS 3` from a byte on is not concerned. `run`, `java` and `compile` refuse bit data items at every level.
+- `UDT054` (MF): where a bit data item or bit group with `ALIGNED` starts, if it would not be of whole bytes from a byte on without the clause. "Aligning Bit Data Items" (HHPFCHPERF1K) names the clause, and no page describes it ([evidence](evidence/micro-focus.md#mf-bit-items)).
+  - Refused by default: `check` reports an error, and neither the item, nor what follows it in its record, nor the groups around it have a place. `measured` refuses, as no source may be measured for MF.
+  - `unguaranteed` starts it at the first bit of the next free byte, with a warning: each occurrence of a table, and also a bit group whose first item has the clause.
+  - Not placed at any level: such an item which redefines one that does not start at a byte, and `ALIGNED` in a table whose occurrences do not start at a byte.
 - `UNC020` (ledger T0431, MF): what `FUNCTION LENGTH` gives for a DBCS literal (`G"..."`, `N"..."` under `DBCS`) or an NCHAR literal (`N"..."` under `NCHAR`, and up to level 15 a quoted literal of DBCS characters only). The Returned Values of `LENGTH` name only an "alphanumeric literal" and a "national literal" at every level (HRLHLHPDF70O, lhpdf70o.htm), so no page settles it ([evidence](evidence/README.md#length-nchar-t0443)).
   - Refused by default. `unguaranteed` counts characters, as for an item of the same class, with a warning; `measured` refuses, as no source may be measured for MF. Test `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`.
 - `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.
@@ -1269,10 +1291,10 @@ The three must do the same at every level.
 
 ## Inventory
 
-[unspecified-inventory.tsv](unspecified-inventory.tsv) has 672 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+[unspecified-inventory.tsv](unspecified-inventory.tsv) has 677 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
 
-- 447 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 183 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503, 2 by T0529, 1 by T0532, 1 by T0535, 5 by T0543, 1 by T0541, 5 by T0589, 1 by T0603, 6 by T0607, 10 by T0609, 3 by T0604, 2 by T0596, 1 by T0545, 3 by T0624, 1 by T0575, 1 by T0561, 5 by T0640, 1 by T0641, 1 by T0632, 1 by T0634, 1 by T0648, 1 by T0601, 2 by T0616, 2 by T0513, 4 by T0595, 1 by T0661, 8 for `UCA030` to `UCA037`, 1 for `UCA040`, 1 for `USQ114`, 4 for `UFI026`, `UFI027`, `UFI029` and `UFI032`, 3 for `UFI025`, `UFI028` and `UFI030`, 36 by T0637, 31 of them for points which had none).
-- Classes are first guesses: 58 `undefined`, 7 `unspecified`, 607 `unknown`.
+- 447 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 188 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503, 2 by T0529, 1 by T0532, 1 by T0535, 5 by T0543, 1 by T0541, 5 by T0589, 1 by T0603, 6 by T0607, 10 by T0609, 3 by T0604, 2 by T0596, 1 by T0545, 3 by T0624, 1 by T0575, 1 by T0561, 5 by T0640, 1 by T0641, 1 by T0632, 1 by T0634, 1 by T0648, 1 by T0601, 2 by T0616, 2 by T0513, 4 by T0595, 1 by T0661, 8 for `UCA030` to `UCA037`, 1 for `UCA040`, 1 for `USQ114`, 4 for `UFI026`, `UFI027`, `UFI029` and `UFI032`, 3 for `UFI025`, `UFI028` and `UFI030`, 3 for `UDI070` to `UDI072`, 2 for `UDT052` and `UDT054`, 36 by T0637, 31 of them for points which had none).
+- Classes are first guesses: 58 `undefined`, 7 `unspecified`, 612 `unknown`.
 - Every registered point has a row, under its code or under the proposed one whose status names it (test `every_point_has_a_row_in_the_inventory`, crates/cobaltite-rules).
 - Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
 
@@ -1280,16 +1302,16 @@ The three must do the same at every level.
 |---|---|---|---|
 | `URR` | 49 | 4 undefined, 6 unspecified, 39 unknown | GC values for `ISO1985` only |
 | `UAR` | 11 | 4 undefined, 7 unknown | none |
-| `UDT` | 50 | 6 undefined, 44 unknown | 3 GnuCOBOL |
+| `UDT` | 52 | 6 undefined, 46 unknown | 3 GnuCOBOL |
 | `UNC` | 20 | 1 undefined, 19 unknown | none |
 | `UFI` | 31 | 6 undefined, 25 unknown | 1 GnuCOBOL |
 | `UCA` | 31 | 4 undefined, 1 unspecified, 26 unknown | none |
 | `UCB` | 10 | 10 unknown | none |
-| `UDI` | 68 | 5 undefined, 63 unknown | none |
+| `UDI` | 71 | 5 undefined, 66 unknown | none |
 | `USC` | 47 (12 found by T0365) | 47 unknown | 14 GnuCOBOL |
 | `UXJ` | 28 | 28 unknown | none |
 | `UOO` | 133 | 14 undefined, 119 unknown | none |
-| `USQ` | 104 | 4 undefined, 100 unknown | 52 perhaps Oracle Free, where the database answers |
+| `USQ` | 105 | 4 undefined, 101 unknown | 52 perhaps Oracle Free, where the database answers |
 | `UMQ` | 3 | 3 unknown | IBM MQ developer queue manager |
 | `UCI` | 52 | 52 unknown | none |
 | `UDL` | 3 | 3 unknown | none |

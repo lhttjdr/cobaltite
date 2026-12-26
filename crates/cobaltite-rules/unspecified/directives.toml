@@ -357,6 +357,42 @@ values = ["as-5.0"]
 value = "as-5.0"
 why = "as from 5.0 on, the later manual where the earlier ones are silent: PREPROCESS(BASIS) or P(BASIS) from outside the source turns it on (VXx5lDb2L5_aJr7hhpO9UQ)"
 
+[UDI070]
+name = "unspecified.directives.mf-without-level"
+class = "unknown"
+scope = "MF"
+what = "what MF, MFLEVEL or LANGLEVEL without a level sets after another level, DBCS or DBSPACE, with products other than those of the levels 10 and 11"
+searched = "HRCDRHCDIR4E of 2.1 to 12.0 and rhcdir4e of Net Express 4.0 to 5.1, Server Express 5.0 and 5.1 and REUZE Developer 6.0d show the form without a level and do not tell what it sets; it sets MF\"10\" in cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1, and in the Japanese cyadir of Server Express 4.0 SP2 to 5.1, whose text is still that of level 11; docs/evidence/micro-focus.md#mf-without-level"
+values = ["default-level"]
+
+[UDI070.unguaranteed]
+value = "default-level"
+why = "the level of the release, which is the default (HRCDRHCDIR4E), with the DBCS and DBSPACE it sets, as the books of the levels 10 and 11 have it for their default"
+
+[UDI071]
+name = "unspecified.directives.initialize-pointers-level-14"
+class = "unknown"
+scope = "MF"
+what = "whether INITIALIZE sets pointers and object references with the products of the levels 13 and 14, whose books do not agree"
+searched = "lhpdf90b of REUZE Developer 6.0d (level 14) sets them without a condition, HRLHLHPDF90B of Studio Enterprise Edition 6.0 for UNIX (level 14) leaves them unless the dialect is MF15 or ISO2002 and needs INITPTR, a directive which neither book has at this level; level 12 as the former, 2.1 and later as the latter, and level 13 has no book; the web in English, Japanese and Chinese; docs/evidence/micro-focus.md#mf-level-effects"
+values = ["set-to-null"]
+
+[UDI071.unguaranteed]
+value = "set-to-null"
+why = "as in the books of level 12 (lhpdf90b of Net Express 5.1 and Server Express 5.1) and of REUZE Developer 6.0d"
+
+[UDI072]
+name = "unspecified.directives.initialize-objects-up-to-level-11"
+class = "unknown"
+scope = "MF"
+what = "whether INITIALIZE sets object references with the products up to level 11"
+searched = "lrpdf9 of Object COBOL 4.1, Net Express 3.0 and 3.1 and Server Express 1.0 to 2.2 SP1 names index and pointer data items and elementary FILLER items as not affected, and not object references; no other page of these books tells it; the web in English, Japanese and Chinese; docs/evidence/micro-focus.md#mf-level-effects"
+values = ["unchanged"]
+
+[UDI072.unguaranteed]
+value = "unchanged"
+why = "as the pointers there, which the later books treat in the same way as object references (lhpdf90b, HRLHLHPDF90B)"
+
 [retired]
 UDI012 = "INIT of OpenESQL whose connection fails: SQLCODE is -1, \"Autoconnect failure\" (SQLCODE Values, hqm1742952528237 of the messages of Visual COBOL 12.0), which is executed (T0513)"
 UDI041 = "proposed by the inventory (T0356) for a test of OLDCOPY, the same place as UDI031 (T0361)"

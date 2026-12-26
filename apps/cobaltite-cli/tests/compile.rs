@@ -588,6 +588,28 @@ fn parse_error_offset_not_known_stops_a_compiled_program_8_3_3_4_usq076() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// A bit data item of Micro Focus (HRLHLHPDF40Q) is refused when compiling, as `run` refuses it, and nothing is executed.
+#[test]
+fn bit_items_are_refused_when_compiling_as_run_does_hrlhlhpdf40q() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("refused-bits-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = work.join("bits.cbl");
+    fs::write(&source, "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. BITS.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 A PIC 1(4) USAGE BIT.\n       PROCEDURE DIVISION.\n           DISPLAY 'runs'.\n           STOP RUN.\n").unwrap();
+    let program = work.join("bits");
+    let compiled = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+    let ran = cobaltite().arg("run").args(["--dialect", "MF"]).arg(&source).output().unwrap();
+    for o in [&compiled, &ran] {
+        assert!(!o.status.success() && o.stdout.is_empty(), "{}", shown(o));
+        assert!(String::from_utf8_lossy(&o.stderr).contains("not supported: A has USAGE BIT (HRLHLHPDF40Q), and Cobaltite does not execute bit data items yet"), "{}", shown(o));
+    }
+    assert!(!program.exists());
+    fs::remove_dir_all(&work).unwrap();
+}
+
 #[test]
 fn what_is_not_supported_is_reported() {
     let options = match native::options() {

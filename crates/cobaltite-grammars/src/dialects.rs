@@ -522,7 +522,12 @@ impl WordDirectives {
                     // Levels of which the words are known; another changes nothing.
                     self.mf_level = level.parse().ok().filter(|l| (1..=24).contains(l)).or(self.mf_level);
                 }
-                ("MF" | "MFLEVEL" | "LANGLEVEL", None) => self.no_mf = false,
+                // MF"10" where its page says so (cyadir), else the words of the release; what else it does, and where that is not
+                // told, is in `Settings` of cobaltite-rules.
+                ("MF" | "MFLEVEL" | "LANGLEVEL", None) => {
+                    let (level, is_told) = cobaltite_rules::options::mf_alone(version);
+                    (self.no_mf, self.mf_level) = (false, is_told.then_some(level));
+                }
                 ("NOMF" | "NOMFLEVEL" | "NOLANGLEVEL", _) => self.no_mf = true,
                 // "MF-OO sets MF immediately" (cyadir of Object COBOL 4.1); the tables call it MFOO.
                 ("MF-OO" | "MFOO", _) => (self.mf_oo, self.no_mf) = (true, false),
@@ -969,7 +974,7 @@ impl Dialect {
         // CONVSPACE is the default (HRCDRHCDIR26), and DBSPACE where MF"integer" is above 7 (HRCDRHCDIR2J),
         // which MF without a level, the latest, is.
         let dbcs_space = self.version.and_then(cobaltite_rules::micro_focus_level).is_none_or(|l| l > 7);
-        let first = Characters { ends_at_1a, null_escapes: true, tabs: Tabs::Stops(8), converts_spaces: true, dbcs_space };
+        let first = Characters { ends_at_1a, null_escapes: true, tabs: Tabs::Stops(8), converts_spaces: true, dbcs_space, dbcs_space_given: false };
         self.outside.map_or(first, |o| o.outside.iter().fold(first, |c, t| characters_by(t, c, self.version)))
     }
 
@@ -2456,8 +2461,13 @@ fn characters_by(text: &str, before: Characters, version: Option<&str>) -> Chara
                         _ => None,
                     })
                     .collect();
-                if let Some(on) = cobaltite_rules::options::dbspace_by(other, &arguments) {
-                    c.dbcs_space = on;
+                let on = match (other, arguments.as_slice()) {
+                    // MF without a level is MF"10" or that of the release (cyadir; UDI070).
+                    ("MF" | "MFLEVEL" | "LANGLEVEL", []) => cobaltite_rules::options::dbspace_by_mf_alone(version, c.dbcs_space, c.dbcs_space_given),
+                    _ => cobaltite_rules::options::dbspace_by(other, &arguments, c.dbcs_space_given),
+                };
+                if let Some(on) = on {
+                    (c.dbcs_space, c.dbcs_space_given) = (on, true);
                 }
             }
         }

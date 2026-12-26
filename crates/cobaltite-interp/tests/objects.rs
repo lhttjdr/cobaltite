@@ -842,6 +842,31 @@ fn micro_focus_arguments_nil_and_initialize() {
     );
 }
 
+/// [MF] INITIALIZE of an object reference up to level 11, where lrpdf9 names index and pointer items as not affected and not
+/// object references: UDI072, for the item and a group with it; accepted it stays. REPLACING of another category does not come to it.
+#[test]
+fn micro_focus_initialize_objects_up_to_level_11_udi072_lrpdf9() {
+    let class = mf_class("Account INHERITS FROM Base", "", "", "");
+    let data = "01 A OBJECT REFERENCE.\n01 G.\n  05 GR OBJECT REFERENCE.\n  05 GX PIC X(2) VALUE \"gx\".";
+    let program = |statement: &str| mf_client(data, &format!("INVOKE Account \"new\" RETURNING A\nSET GR TO A\n{statement}\nIF GR = A DISPLAY \"kept \" GX END-IF"));
+    let by = |statement: &str, syntax: &str, level: &str| {
+        let mut rules = (*Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
+        rules.unspecified.take(level).unwrap();
+        lowered_by(&[&program(statement), &class], Dialect::MicroFocus, rules.into())
+    };
+    for syntax in ["MF:SX2.2", "MF:NE3.0", "MF:OC4.1"] {
+        for (statement, item, accepted) in [("INITIALIZE A", "A", "kept gx\n"), ("INITIALIZE G", "G", "kept   \n")] {
+            for level in ["refuse", "measured"] {
+                let wrong = by(statement, syntax, level).err().unwrap_or_else(|| panic!("{syntax} accepts {statement}"));
+                let expected = format!("not supported: INITIALIZE of {item}, which is or has an object reference, as the books up to level 11 do not tell whether it sets it (lrpdf9) (UDI072 unspecified.directives.initialize-objects-up-to-level-11, unknown: ");
+                assert!(wrong.contains(&expected), "{syntax} {level}: {wrong}");
+            }
+            assert_eq!(outcome_of(&by(statement, syntax, "UDI072=unguaranteed").unwrap(), ""), accepted, "{syntax} {statement}");
+        }
+        assert_eq!(outcome_of(&by("INITIALIZE G REPLACING ALPHANUMERIC BY \"yy\"", syntax, "refuse").unwrap(), ""), "kept yy\n", "{syntax}");
+    }
+}
+
 #[test]
 fn micro_focus_what_was_not_understood() {
     // "whatdidntIUnderstand" of Base: "Return the message this object did not understand. This

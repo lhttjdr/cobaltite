@@ -70,6 +70,39 @@ LINKAGE SECTION.
     check_groups_by("ptr-mf", &groups("PMF", data, &procedures), &[], Dialect::MicroFocus);
 }
 
+/// LANGLEVEL"14" of Micro Focus: INITIALIZE leaves pointers as they are, unless INITPTR is given (HRLHLHPDF90B, GUID-71314EC2);
+/// ALPHABETIC takes lower-case letters at every level, as ANS85, the default, has it (HRCDRHCDIR18).
+#[test]
+fn initialize_and_alphabetic_by_the_level_hrlhlhpdf90b_guid_71314ec2() {
+    let data = "WORKING-STORAGE SECTION.\n01 G. 05 GP USAGE POINTER. 05 GX PIC X.\n01 Q USAGE POINTER.\n01 R PIC XX VALUE 'ab'.";
+    let procedures = ["SET GP Q TO ADDRESS OF R INITIALIZE G Q IF GP = NULL AND Q = NULL DISPLAY 'NULL' END-IF
+        IF GP = ADDRESS OF R AND Q = GP DISPLAY 'KEPT' END-IF IF R ALPHABETIC DISPLAY 'LOWER' END-IF"];
+    for (name, line, expected) in [("14", "LANGLEVEL\"14\"", "KEPT\nLOWER\n"), ("14i", "LANGLEVEL\"14\" INITPTR", "NULL\nLOWER\n"), ("15", "LANGLEVEL\"15\"", "NULL\nLOWER\n"), ("2", "LANGLEVEL\"2\"", "KEPT\nLOWER\n")] {
+        let set: Vec<Vec<String>> = groups("PLEV", data, &procedures).iter().map(|g| g.iter().map(|s| format!("$SET {line}\n{s}")).collect()).collect();
+        assert_eq!(common::interpreted_by(&set[0], Dialect::MicroFocus), expected, "{line}");
+        check_groups_by(&format!("ptr-mf-level-{name}"), &set, &[], Dialect::MicroFocus);
+    }
+}
+
+/// INITIALIZE of a pointer at level 14, whose books do not agree (lhpdf90b, HRLHLHPDF90B): UDI071 in Java as in the interpreter,
+/// refused, or NULL if it is accepted.
+#[test]
+fn initialize_pointers_at_level_14_udi071_lhpdf90b() {
+    let data = "WORKING-STORAGE SECTION.\n01 G. 05 GP USAGE POINTER. 05 GX PIC X.\n01 R PIC XX VALUE 'ab'.";
+    let all = groups("PTR14", data, &["SET GP TO ADDRESS OF R INITIALIZE G IF GP = NULL DISPLAY 'NULL' END-IF"]);
+    let by = |levels: &str| {
+        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax("MF:14")).clone();
+        rules.unspecified.take(levels).unwrap();
+        rules
+    };
+    let errors = common::with_rules(by("refuse"), || translated_together(&all[0], Dialect::MicroFocus).map(|_| ())).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("(UDI071 ")), "{errors:?}");
+    common::with_rules(by("UDI071=unguaranteed"), || {
+        assert_eq!(common::interpreted_by(&all[0], Dialect::MicroFocus), "NULL\n");
+        check_groups_by("ptr-mf-14", &all, &[], Dialect::MicroFocus);
+    });
+}
+
 /// GIVING ADDRESS OF of GOBACK for Micro Focus: the CALL gets the address
 /// after GIVING (HRLHLHPDF804).
 #[test]

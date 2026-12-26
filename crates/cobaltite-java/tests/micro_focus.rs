@@ -1235,6 +1235,45 @@ fn external_indexes() {
     assert!(errors.iter().any(|e| e.text == "not supported in Java: the EXTERNAL index IX, with EXTINDEX"), "{:?}", errors.iter().map(|e| &e.text).collect::<Vec<_>>());
 }
 
+/// The figurative constant QUOTE with DIALECT"MF" of level 11 (cyadir of Server Express 2.0 and 2.2 SP1): its list has
+/// NOAPOST and QUOTE, so an APOST before it is undone and one after it counts.
+#[test]
+fn quote_with_dialect_mf_of_level_11_cyadir() {
+    for (i, syntax) in ["MF:SX2.0", "MF:SX2.2"].into_iter().enumerate() {
+        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+        rules.syntax = Some(syntax.to_string());
+        common::with_rules(rules, || {
+            for (k, (set, quote)) in [("DIALECT\"MF\"", "\"\n"), ("APOST DIALECT\"MF\"", "\"\n"), ("DIALECT\"MF\" APOST", "'\n")].into_iter().enumerate() {
+                let program = vec![format!("$SET {set}\n{}", source("QUOTEMF", "01 A PIC X.", "DISPLAY QUOTE STOP RUN."))];
+                assert_eq!(common::interpreted_by(&program, Dialect::MicroFocus), quote, "{syntax}: {set}");
+                check_groups_by(&format!("mf-dialect-mf-quote-{i}-{k}"), &[program], &[], Dialect::MicroFocus);
+            }
+        });
+    }
+}
+
+/// LANGLEVEL"10" (HRCDRHCDIR4E) in Java: a data name of 30 characters runs, and a longer one, which it cuts, is refused with the
+/// words of the interpreter.
+#[test]
+fn levels_of_micro_focus_hrcdrhcdir4e() {
+    let of = |length: usize| {
+        let name = "A".repeat(length);
+        vec![format!("$SET LANGLEVEL\"10\"\n{}", source("LEVELS", &format!("01 {name} PIC X(2) VALUE 'ok'."), &format!("DISPLAY {name} STOP RUN.")))]
+    };
+    assert_eq!(common::interpreted_by(&of(30), Dialect::MicroFocus), "ok\n");
+    check_groups_by("mf-langlevel-10", &[of(30)], &[], Dialect::MicroFocus);
+    let errors = translated_together(&of(31), Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("of which only so many count with MF, MFLEVEL or LANGLEVEL \"10\" and below (HRCDRHCDIR4E)")), "{errors:?}");
+}
+
+/// Bit data items are refused in Java with the words of the interpreter (HRLHLHPDF40Q).
+#[test]
+fn bit_items_are_refused_hrlhlhpdf40q() {
+    let program = [source("BITS", "01 G. 05 A PIC 1(4) BIT.", "DISPLAY 'runs' STOP RUN.")];
+    let errors = translated_together(&program, Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: G, as A has USAGE BIT (HRLHLHPDF40Q)")), "{errors:?}");
+}
+
 /// The arguments of NUMVAL and NUMVAL-C in each of their formats (HRLHLHPDF735IMG,
 /// HRLHLHPDF736IMG of HRLHLHPDF710; HRLHLHPDF738IMG, HRLHLHPDF739IMG of HRLHLHPDF711), which the
 /// specs of `tests/diagrams/mf` of cobaltite-parser check in the run time of the interpreter.

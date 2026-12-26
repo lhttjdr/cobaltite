@@ -1073,7 +1073,7 @@ fn least_length(p: &Program, item: ItemId, is_subscripted: bool) -> Option<u64> 
 fn class_of(item: &DataItem) -> Class {
     // "The category of a group item is alphanumeric" (HRLHLHCLANU034).
     if item.is_group() {
-        return if item.national_group { Class::Other } else { Class::Alphanumeric };
+        return if item.national_group || item.bit_group { Class::Other } else { Class::Alphanumeric };
     }
     // DBCS items are of class alphanumeric (HRLHLHCLANU034), also those of PIC N, which are DISPLAY-1 with NSYMBOL"DBCS", the default
     // (HRCDRHCDIR8A); those of class NCHAR can be wherever alphanumeric ones can (lhedbc01 of Net Express 5.0).
@@ -1142,7 +1142,7 @@ fn has_same_definition(model: &Model, a: (ProgramId, ItemId), b: (ProgramId, Ite
     let size = |i: &DataItem| i.layout.map(|l| l.size);
     // SYNCHRONIZED and REDEFINES are in the places.
     let place = |group: &DataItem, i: &DataItem| group.layout.zip(i.layout).and_then(|(g, l)| l.offset.checked_sub(g.offset));
-    x.national_group == y.national_group
+    (x.national_group, x.bit_group) == (y.national_group, y.bit_group)
         && size(x) == size(y)
         && x.children.len() == y.children.len()
         && x.children.iter().zip(&y.children).all(|(&c, &d)| {

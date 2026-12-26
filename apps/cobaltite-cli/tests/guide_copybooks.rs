@@ -253,7 +253,7 @@ fn the_messages_of_the_table_hrlhlhcomp02_hrcdrhcdir3g_hhbuchcomp0d() {
     f.tells(alone, &rows[2][1]);
     let with_directives = |given: &str| alone.replace("src/", &format!("--directives {given} src/"));
     f.finds("", &with_directives("FOLDCOPYNAME(LOWER)"), "a name in upper case with a file in lower case");
-    // Before Server Express 4.0 DIALECT"MF" sets no COPYEXT (cyadir). What else it sets there does not run, so only `check`.
+    // Before Server Express 4.0 DIALECT"MF" sets no COPYEXT (cyadir).
     let before_4_0 = with_directives("DIALECT(MF),FOLDCOPYNAME(LOWER)").replace("--dialect MF", "--dialect MF:SX2.2");
     let (code, out, errors) = f.command("", &before_4_0);
     assert!(code == Some(0) && !format!("{out}{errors}").contains("custrec"), "{before_4_0}: {code:?} {out} {errors}");

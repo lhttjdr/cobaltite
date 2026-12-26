@@ -2,7 +2,7 @@
 
 マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
 
-- 状態：モジュールは実装済みです：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。418 点を登録しています（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 81、`UCI` 43、`UDI` 48、`UDT` 10、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 17、`UFI` 17、`UTP` 21。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせます。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
+- 状態：モジュールは実装済みです：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。423 点を登録しています（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 81、`UCI` 43、`UDI` 51、`UDT` 12、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 17、`UFI` 17、`UTP` 21。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせます。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
 - 調査が先です。[evidence.md](evidence/README.md) の手順を終えて記録してから、はじめて項目が登録簿に入ります。
 
@@ -299,6 +299,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDI067` | `unspecified.directives.numproc` | unknown | MF | refuse |
 | `UDI068` | `unspecified.directives.signfixup` | unknown | MF | refuse |
 | `UDI069` | `unspecified.directives.basis-before-5` | unknown | MF | refuse, unguaranteed |
+| `UDI070` | `unspecified.directives.mf-without-level` | unknown | MF | refuse, unguaranteed |
+| `UDI071` | `unspecified.directives.initialize-pointers-level-14` | unknown | MF | refuse, unguaranteed |
+| `UDI072` | `unspecified.directives.initialize-objects-up-to-level-11` | unknown | MF | refuse, unguaranteed |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
@@ -309,6 +312,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT049` | `unspecified.data.display-signed-comp-unpacked-mf` | unknown | MF | refuse |
 | `UDT050` | `unspecified.data.sync-filler-in-group-rm` | unknown | RM | refuse |
 | `UDT051` | `unspecified.data.sync-boundary-of-16-bytes-mf` | unknown | MF | refuse |
+| `UDT052` | `unspecified.data.bit-table-occurrences-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT054` | `unspecified.data.aligned-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -656,6 +661,15 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UDI067` と `UDI068`：NUMPROC（GUID-BF6AE898）と SIGN-FIXUP（HRCDRHCDIR98）。ページは部分的な互換性、限定的なエミュレーションとしています。
   - 点でないもの：ほかの数の SYMBSTART は、ページのパラメーターの定義「使用する番号」（HRCDRHCDIR6W）のとおりに受け付け、255 を超える数だけを Cobaltite の制限として拒否します。AUTOCLOSE は Cobaltite の制限のままです（上の `UDI060`）。一覧の行 `UNC014` は `UDI062` です。
   - テスト：`more_directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir53_hrcdrhcdir2i_hrcdrhcdir4u_guid_bf6ae898`（`crates/cobaltite-interp/tests/micro_focus_defaults.rs`）、`perform_types` と `symbolic_characters_from_zero_hrcdrhcdir6w`（`crates/cobaltite-interp/tests/micro_focus.rs`）、`micro_focus_directives_which_stay_refused` と `micro_focus_dbspace_mixed_hrcdrhcdir2j`（`crates/cobaltite-rules/src/options.rs`）。
+- `UDI070`（MF）：レベルのない `MF`、`MFLEVEL`、`LANGLEVEL` が、別のレベル、`DBCS`、`DBSPACE` の後で何を設定するか。ページはこの形を示しますが、説明していません（HRCDRHCDIR4E、[証拠](evidence/micro-focus.md#mf-without-level)）。
+  - 既定では拒否します。`measured` も、MF に実測できる情報源がないので拒否します。`MF` だけの場合、`NOMF` の後、リリース自身のレベルの後では何も変わらないので受け付けます。
+  - `unguaranteed` は、リリースのレベルとその `DBCS"3"` および `DBSPACE` を設定し、警告を出します。
+  - レベル 10 と 11 の製品は対象外です。そこでは `MF"10"` を設定します（cyadir）。
+- `UDI071`（MF）：レベル 13 と 14 の製品で、`INITIALIZE` がポインタとオブジェクト参照を設定するかどうか。レベル 14 の手引きは一致しません。REUZE Developer 6.0d は設定し（lhpdf90b）、Studio Enterprise Edition 6.0 for UNIX は MF15 より下ではそのまま残します（HRLHLHPDF90B、[証拠](evidence/micro-focus.md#mf-level-effects)）。
+  - 既定では拒否します。`measured` も、MF に実測できる情報源がないので拒否します。項目そのものも、それを含む集団も、何かを実行する前に拒否します。ほかの項類の `REPLACING` では拒否しません。
+  - `unguaranteed` は、レベル 12 と同じく `NULL` にし、警告を出します。
+- `UDI072`（MF）：レベル 11 までの製品で、`INITIALIZE` がオブジェクト参照を設定するかどうか。そのページは指標とポインタの項目が影響を受けないとし、オブジェクト参照を挙げていません（lrpdf9）。
+  - 同じ箇所で、既定でも `measured` でも拒否します。`unguaranteed` は、ポインタと同じくそのまま残し、警告を出します。
 - `UAR002` ～ `UAR007` と `UAR012`（台帳 T0361、MF）：結果を Visual COBOL のどのページも述べていない算術と DISPLAY の箇所です。どれも採る値がないため、どのレベルでもプログラムを下げるときに拒否し、何も実行しません。`measured` は拒否します。MF には測定してよいソースがないためです。
   - `UAR002`：符号または小数部のある数字定数の DISPLAY（HRLHLHPDF402、HRLHLHCLANU014F002）。
   - `UAR003`：COMP2"DECIMAL" と SIGN"VAX" のもとの COMP-2（GUID-01D331BD、ACUCOBOL-GT 8.1.3 リファレンスマニュアル 5-70）。
@@ -684,6 +698,14 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 各出現の長さが奇数で、その中に `SYNCHRONIZED` 付きの項目がある表。
   - 奇数アドレスにある項目の再定義で、先頭に `SYNCHRONIZED` があるもの。
 - `UDT051`（台帳 T0596、MF）：`IBMCOMP` のもとで、語が 16 バイト（n が 9 ～ 16）の `BINARY (n)` などの項目、19 桁以上の `COMP` と `COMP-5`、`X(9)` から `X(16)` の `COMP-5` を `SYNCHRONIZED` がどの境界に置くか。ページが挙げる境界は 2、4、8 バイトです（HRLHLHCLANU935、HRLHLHCLANU937、HRCDRHCDIR83）。値が記録されていないので、どのレベルでも何も実行せずに拒否します。
+- `UDT052`（MF）：ビット項目またはビット グループの表で、1 回の出現がバイト単位でないか、最初の出現がバイトから始まらないとき、各出現がどこから始まるか。「ビット データ項目の整列」（HHPFCHPERF1K）は `OCCURS` に触れていません（[証拠](evidence/micro-focus.md#mf-bit-items)）。
+  - 既定では拒否します。`check` はエラーを報告し、その表、レコード内でその後にある項目、それを含む集団は位置を持ちません。`measured` は MF に実測できる情報源がないので拒否します。
+  - `unguaranteed` は、各出現を直前の出現の次のビットから始め、警告を出します。これで表の後の項目は位置を持ちます。各出現がバイトから始まらない表そのものには、示せる位置がありません。
+  - バイトから始まる `PIC 1(8) BIT OCCURS 3` は対象外です。`run`、`java`、`compile` はどのレベルでもビット項目を拒否します。
+- `UDT054`（MF）：`ALIGNED` のあるビット項目またはビット グループが、句がなければバイトから始まるバイト単位にならないとき、どこから始まるか。「ビット データ項目の整列」（HHPFCHPERF1K）はこの句を挙げますが、説明するページはありません（[証拠](evidence/micro-focus.md#mf-bit-items)）。
+  - 既定では拒否します。`check` はエラーを報告し、その項目、レコード内でその後にある項目、それを含む集団は位置を持ちません。`measured` は MF に実測できる情報源がないので拒否します。
+  - `unguaranteed` は、次の空いているバイトの最初のビットから始め、警告を出します。表の各出現も、最初の項目にこの句があるビット グループも同じです。
+  - どのレベルでも位置を持たないもの：バイトから始まらない項目を再定義するそのような項目と、各出現がバイトから始まらない表の中の `ALIGNED`。
 - `UNC020`（台帳 T0431、MF）：DBCS 定数（`DBCS` のもとの `G"..."`、`N"..."`）または NCHAR 定数（`NCHAR` のもとの `N"..."`、およびレベル 15 までの DBCS 文字だけの引用符付き定数）に対して `FUNCTION LENGTH` が返す値。どのレベルでも `LENGTH` の Returned Values が挙げるのは "alphanumeric literal" と "national literal" だけなので（HRLHLHPDF70O、lhpdf70o.htm）、これを決めるページはありません（[証拠](evidence/README.md#length-nchar-t0443)）。
   - 既定では拒否します。`unguaranteed` は同じ字類の項目と同じく文字数を数え、警告を出します。`measured` は MF に実測できる情報源がないので拒否します。テスト `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ の開発者向けキュー・マネージャーは認められた測定元ですが、まだ何も測っていないので、`measured` でも拒否します。
@@ -1269,10 +1291,10 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 ## 一覧
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 672 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 677 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
 
-- 447 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、183 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行、T0508 が 3 行、T0455 が 1 行、T0510 が 3 行、T0473 が 1 行、T0522 が 1 行、T0511 が 1 行、T0525 が 1 行、T0518 が 1 行、T0503 が 2 行、T0529 が 2 行、T0532 が 1 行、T0535 が 1 行、T0543 が 5 行、T0541 が 1 行、T0589 が 5 行、T0603 が 1 行、T0607 が 6 行、T0609 が 10 行、T0604 が 3 行、T0596 が 2 行、T0545 が 1 行、T0624 が 3 行、T0575 が 1 行、T0561 が 1 行、T0640 が 5 行、T0641 が 1 行、T0632 が 1 行、T0634 が 1 行、T0648 が 1 行、T0601 が 1 行、T0616 が 2 行、T0513 が 2 行、T0595 が 4 行、T0661 が 1 行、`UCA030` から `UCA037` の 8 行、`UCA040` の 1 行、`USQ114` の 1 行、`UFI026`、`UFI027`、`UFI029`、`UFI032` の 4 行、`UFI025`、`UFI028`、`UFI030` の 3 行、T0637 が 36 行で、うち 31 行はそれまで行のなかった点）です。
-- 分類は第一の見立てです：`undefined` 58、`unspecified` 7、`unknown` 607。
+- 447 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、188 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行、T0508 が 3 行、T0455 が 1 行、T0510 が 3 行、T0473 が 1 行、T0522 が 1 行、T0511 が 1 行、T0525 が 1 行、T0518 が 1 行、T0503 が 2 行、T0529 が 2 行、T0532 が 1 行、T0535 が 1 行、T0543 が 5 行、T0541 が 1 行、T0589 が 5 行、T0603 が 1 行、T0607 が 6 行、T0609 が 10 行、T0604 が 3 行、T0596 が 2 行、T0545 が 1 行、T0624 が 3 行、T0575 が 1 行、T0561 が 1 行、T0640 が 5 行、T0641 が 1 行、T0632 が 1 行、T0634 が 1 行、T0648 が 1 行、T0601 が 1 行、T0616 が 2 行、T0513 が 2 行、T0595 が 4 行、T0661 が 1 行、`UCA030` から `UCA037` の 8 行、`UCA040` の 1 行、`USQ114` の 1 行、`UFI026`、`UFI027`、`UFI029`、`UFI032` の 4 行、`UFI025`、`UFI028`、`UFI030` の 3 行、`UDI070` から `UDI072` の 3 行、`UDT052` と `UDT054` の 2 行、T0637 が 36 行で、うち 31 行はそれまで行のなかった点）です。
+- 分類は第一の見立てです：`undefined` 58、`unspecified` 7、`unknown` 612。
 - 登録済みの点にはどれも行があります。その点のコードの行か、提案したコードの行で状態の欄がその点を示すものです（テスト `every_point_has_a_row_in_the_inventory`、crates/cobaltite-rules）。
 - コードは提案です。登録簿のタスクが、一つの点である箇所（インタープリターとコンパイルしたプログラムでの同じ検査など）をまとめます。
 
@@ -1280,16 +1302,16 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 |---|---|---|---|
 | `URR` | 49 | undefined 4、unspecified 6、unknown 39 | `ISO1985` だけ GC の値 |
 | `UAR` | 11 | undefined 4、unknown 7 | なし |
-| `UDT` | 50 | undefined 6、unknown 44 | GnuCOBOL 3 |
+| `UDT` | 52 | undefined 6、unknown 46 | GnuCOBOL 3 |
 | `UNC` | 20 | undefined 1、unknown 19 | なし |
 | `UFI` | 31 | undefined 6、unknown 25 | GnuCOBOL 1 |
 | `UCA` | 31 | undefined 4、unspecified 1、unknown 26 | なし |
 | `UCB` | 10 | unknown 10 | なし |
-| `UDI` | 68 | undefined 5、unknown 63 | なし |
+| `UDI` | 71 | undefined 5、unknown 66 | なし |
 | `USC` | 47（12 行は T0365 が発見） | unknown 47 | GnuCOBOL 14 |
 | `UXJ` | 28 | unknown 28 | なし |
 | `UOO` | 133 | undefined 14、unknown 119 | なし |
-| `USQ` | 104 | undefined 4、unknown 100 | 52 はおそらく Oracle Free（データベースが返す部分） |
+| `USQ` | 105 | undefined 4、unknown 101 | 52 はおそらく Oracle Free（データベースが返す部分） |
 | `UMQ` | 3 | unknown 3 | IBM MQ の開発者向けキューマネージャー |
 | `UCI` | 52 | unknown 52 | なし |
 | `UDL` | 3 | unknown 3 | なし |

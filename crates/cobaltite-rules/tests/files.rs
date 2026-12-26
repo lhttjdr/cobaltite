@@ -254,7 +254,7 @@ fn how_rules_are_known() {
         f.write("x.toml", &format!("format = 1\nname = 'x'\nextends = ['MF']\n[evidence]\n{evidence}\n"));
         f.load(&["x.toml"]).map(|_| ()).unwrap_err()
     };
-    assert!(wrong("'storage.bit' = 'manual'").contains("there is no such rule with a value"));
+    assert!(wrong("'storage.comp-1' = 'manual'").contains("there is no such rule with a value"));
     assert!(wrong("'storage.address' = 'guessed'").contains("\"measured\", \"manual\", \"assumed\""));
     assert!(wrong("storage.address = 'manual'").contains("the key in quotes"));
 }

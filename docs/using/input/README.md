@@ -1039,3 +1039,84 @@ COBOL 8.0), and what comes later overrides what comes before it:
   the project). Bytes which are no character of it, and a character which column 72 of fixed format cuts in two,
   are refused with the line and column, not read as U+FFFD (HHBUCHCOMP08; test
   `cobsql_pre_scan_in_shift_jis_and_euc_jp_hhbuchcomp08`, cobaltite-rules).
+
+### The level: LANGLEVEL, MFLEVEL and MF
+
+`LANGLEVEL"n"`, also written `MFLEVEL"n"` or `MF"n"`, makes Micro Focus COBOL compatible with the level `n` (HRCDRHCDIR4E). Set it for a program of an older product which uses a word that was reserved later as a data name. Before 2.1 the directive is called `MFLEVEL` or `MF` only.
+
+- `n` is a number from 1 to the level of the release: 24 for `MF`, 18 for `MF:2.3`. Others are refused.
+- It chooses the reserved words up to that level. `"7"` sets `DBCS"2"`; higher levels set `DBCS"3"` and `DBSPACE`. Up to `"7"` the default is `NODBSPACE`.
+- At the levels 10 and 11 of a release (`MF:OC4.1`, `MF:SX2.2`) `"11"` is refused, as it needs `EARLY-RELEASE` (cyadir), which is not supported. So it is with `MF:NE3.0` and `MF:NE3.1`, whose book of directives was not found.
+- It has to come before the first line of code. A later `$SET` with it is refused, also `$SET MF` without a level, `$SET NOMF`, `$SET NOMFLEVEL` and `$SET NOLANGLEVEL`.
+- Below `"15"`, and with `NOMF`, which the mainframe dialects such as `DIALECT"ENTCOBOL"` set, `INITIALIZE` leaves pointers and object references as they are. From `MF:2.1` on add `INITPTR` if it has to set them to `NULL` (GUID-71314EC2); the products before have no such directive.
+- Give the number: `MF` without one after another level, `DBCS` or `DBSPACE` is refused, as no page tells what it sets. Only `MF:OC4.1`, `MF:SX2.0` and `MF:SX2.2` take it, as `MF"10"` (cyadir).
+- Up to `"10"` data names are cut to 30 characters, but not with `MF:SX2.2` and the other products of level 11. Cobaltite does not cut them, so it refuses a program with a longer one and executes nothing:
+
+```cobol
+      $SET LANGLEVEL"10"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PROG.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CUSTOMER-NAME-FOR-THE-INVOICE-2 PIC X(5) VALUE "SMITH".
+       PROCEDURE DIVISION.
+           DISPLAY CUSTOMER-NAME-FOR-THE-INVOICE-2
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF PROG.cbl
+```
+
+```
+not supported: the name CUSTOMER-NAME-FOR-THE-INVOICE-2, which has more than 30 characters, of which only so many count with MF, MFLEVEL or LANGLEVEL "10" and below (HRCDRHCDIR4E)
+```
+
+Shorten the name everywhere. If the program does not need the words of level 10, set `LANGLEVEL"11"` or higher instead: remove the line `$SET`, which overrides the project, and write in `cobaltite.toml`:
+
+```toml
+[source]
+dialect = "mf"
+directives = ['LANGLEVEL"11"']
+```
+
+With the products up to level 10, such as `MF:OC4.1` and `MF:3.2`, a name of more than 30 characters is refused with any level and without one, as a word has at most 30 characters there. The program above, without its line `$SET` (`--rules MF` gives the storage rules, which are not known for these products):
+
+```
+cobaltite run --dialect MF:OC4.1 --rules MF PROG.cbl
+```
+
+```
+not supported: the name CUSTOMER-NAME-FOR-THE-INVOICE-2, which has more than 30 characters, the most a word has in the books of the products up to level 10 (lrclan of Object COBOL 4.1)
+```
+
+Shorten the name, or choose the product which the program is compiled with today: `MF:SX2.2` takes 31 characters.
+
+`INITIALIZE` of a pointer or an object reference is refused where the books do not tell whether it becomes `NULL`: with `MF:13` and `MF:14`, whose books do not agree, and for object references with the products up to level 11 (`UDI072`), whose books do not name them:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PROG.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 P USAGE POINTER.
+       01 A PIC X.
+       PROCEDURE DIVISION.
+           SET P TO ADDRESS OF A
+           INITIALIZE P
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF:14 --rules MF PROG.cbl
+```
+
+```
+not supported: INITIALIZE of P, which is or has a pointer or an object reference, as the books of level 14 do not agree on whether it sets it (lhpdf90b, HRLHLHPDF90B) (UDI071 unspecified.directives.initialize-pointers-level-14, unknown: …)
+```
+
+Write `SET P TO NULL` if that is what the program needs. Or accept the point with a warning: `UDI071` then sets `NULL`, and `UDI072` leaves the object reference as it is ([behaviour no manual settles](../../unspecified-behaviour.md#registered-points)):
+
+```
+cobaltite run --dialect MF:14 --rules MF --unspecified UDI071=unguaranteed PROG.cbl
+```

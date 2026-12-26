@@ -36,7 +36,7 @@
 | | 5.1（`IBM:5.1`） | 变更列表 | ✔ | ✔ | ◐ | – | ◐ [5.1.1 的语言参考](https://publibfp.dhe.ibm.com/epubs/pdf/igy5lr11.pdf)（SC14-7381-02，较晚的修订级别，作为辅助证据）和 [6.4 的迁移指南](https://publibfp.dhe.ibm.com/epubs/pdf/igy6mg40.pdf)；没有 5.1.0 的（`igy5lr10` 返回 404，[evidence.md](../../evidence/README.md#browser-search-t0435)） |
 | | 5.2、6.1、6.2、6.3（`IBM:5.2` ...） | 保留字、变更列表 ¹ | ✔ | ✔ | ◐ | – | ✔ [5.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy5lr20.pdf)、[6.1](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr10.pdf)、[6.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr20.pdf)、[6.3](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr30.pdf) |
 | | 6.4（`IBM:6.4`） | 手册（部分）；变更列表 ¹ | ✔ | ✔ | ✔ | – | ✔ [语言参考](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr40.pdf) |
-| | 6.5 | 无 | ◐ | ◐ | ◐ | – | ◐ [日文语言参考](https://web.archive.org/web/20260608225319/https://www.ibm.com/docs/ja/SS6SG3_6.5/pdf/lrmvs.pdf)（2025）和[迁移指南](https://web.archive.org/web/20260607084029/https://www.ibm.com/docs/en/SS6SG3_6.5/pdf/mg.pdf)（GC27-8715-04）；没有英文语言参考（[evidence.md](../../evidence/README.md#ibm-6-5-manuals)） |
+| | 6.5 | 无 | ◐ | ◐ | ◐ | – | ✔ [语言参考](https://www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf)（SC27-8713-04，2026），另有[日文版](https://web.archive.org/web/20260608225319/https://www.ibm.com/docs/ja/SS6SG3_6.5/pdf/lrmvs.pdf)（2025）和[迁移指南](https://web.archive.org/web/20260607084029/https://www.ibm.com/docs/en/SS6SG3_6.5/pdf/mg.pdf)（GC27-8715-04）（[evidence.md](../../evidence/README.md#ibm-6-5-manuals)） |
 | COBOL for OS/390 & VM、COBOL for VSE/ESA | 2.2；1.1 | 无 | ◐ | ◐ | ◐ | – | ✔ OS/390 & VM 2.2：[语言参考](https://publibfp.dhe.ibm.com/epubs/pdf/igylr205.pdf)（SC26-9046-04）、[编程指南](https://publibfp.dhe.ibm.com/epubs/pdf/igypg205.pdf)（SC26-9049-05）、[迁移指南](https://publibfp.dhe.ibm.com/epubs/pdf/igymg202.pdf)（SC28-1939-02）；VSE/ESA 1.1：[语言参考](https://public.dhe.ibm.com/s390/zos/vse/pdf3/manuals/sc268073.pdf)（SC26-8073-02）、[编程指南](https://public.dhe.ibm.com/s390/zos/vse/pdf3/manuals/sc268072.pdf)（SC26-8072-02） |
 | ILE COBOL | IBM i 7.3 | 手册 | ✔ | ✔ | ✘ | – | ✔ [语言参考](https://www.ibm.com/docs/en/ssw_ibm_i_73/rzasb/sc092539.pdf) |
 | `ILE` | 其他 | 无 | ◐ | ◐ | ✘ | – | ◐ [1994 年的 COBOL/400](https://fenix.tecnico.ulisboa.pt/downloadFile/3779575735022/COBOL%20IBM.pdf)；[V6R1 的语言参考](https://public.dhe.ibm.com/systems/power/docs/systemi/v6r1/en_US/sc092539.pdf)（SC09-2539-06），尚未用于版本 |
@@ -415,13 +415,23 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 | 32 位 | ✔（31 位） | ✔ | ✔ | ✔ | ✘ |
 | 64 位 | ✘ | ✔ ²⁰ | ✔ | ✔ | ✔ |
 | `SYNCHRONIZED` | ✔ | ✔ ²¹ | ✔ | ✘ ²² | ✔ |
-| `USAGE BIT` | – | ✘ | ✔ | ✔ | ✔ |
+| `USAGE BIT` | – | ◐ ²³ | ✔ | ✔ | ✔ |
 
 ²⁰ 使用 `$SET P64` 或 `--directives P64` 时：`POINTER`、`PROCEDURE-POINTER` 和 `PROGRAM-POINTER` 占 8 字节（HRCDRHCDIR92；8.0 至 11.0 的 HRLHLHCLANU945），`OBJECT REFERENCE` 和 `INDEX` 仍为 4 字节（HRLHLHPDF40Q）。`P64` 设定 `RTNCODE-SIZE"8"`，即 8 字节的 `RETURN-CODE`：从级别 20 起只在 UNIX 上（HRCDRHCDIR5S），所以规则中有 `platform = "unix"` 时程序可以运行，在 Windows 上或没有 `platform` 时只有布局；级别 16 至 19 在任何平台上；级别 15 及以下只有布局。测试：`crates/cobaltite-semantics/tests/model.rs` 中的 `micro_focus_64_bits` 和 `crates/cobaltite-rules/src/options.rs` 中的 `micro_focus_run_time_directives`。
 
 ²¹ 默认（`NOIBMCOMP`）时该子句仅起说明作用（HRLHLHPDF40N）；使用 `IBMCOMP` 时，`COMP` 和 `COMP-5` 按其大小对齐。页面没有给出填充的（`IBMCOMP` 下的指针、`INDEX`、`COMP-1`、`COMP-2`；`MFSYNC`；`ACUSYNC`）为不确定，没有偏移。详情：[compatibility-notes.md](../compatibility-notes/README.md#note-21)。
 
 ²² 这类数据项被报告为不确定，且没有偏移量。
+
+²³ 部分支持：Micro Focus 的 `USAGE BIT` 从级别 14 起有布局（某些表和 `ALIGNED` 除外），但尚不执行。
+
+- 同一层级的位数据项和位组（`GROUP-USAGE BIT`）逐位相连；其他数据项都从字节开始（HHPFCHPERF1K、HRLHLHPDF40V）。`SYNCHRONIZED` 不改变这一点。
+- `1` 的 PICTURE 和位组最多 64 位（HRLHLHPDF40G、HRLHLHPDF40V）。
+- 表：各次出现为整字节且从字节开始的，有位置。没有页面说明其他表的各次出现从哪里开始，所以默认拒绝，这些表、其后的数据项以及包含它们的组都没有位置（[UDT052](../../unspecified-behaviour.md#已登记的点)）。
+- `ALIGNED`：Micro Focus 没有页面描述该子句。除非数据项没有它也是从字节开始的整字节，否则默认拒绝，在位组中也一样（[UDT054](../../unspecified-behaviour.md#已登记的点)）。
+- 级别 14 之前的手册没有这两个子句：严格模式给出警告，长度未知。
+- `run`、`java` 和 `compile` 拒绝含有这类数据项的程序："not supported: … has USAGE BIT (HRLHLHPDF40Q)"。
+- 测试：`crates/cobaltite-semantics/tests/model.rs` 的 `micro_focus_bit_items_hhpfchperf1k_hrlhlhpdf40v` 和 `crates/cobaltite-interp/tests/micro_focus_dialects.rs` 的 `bit_items_are_refused_before_the_run_hrlhlhpdf40q_hrlhlhpdf40v`。依据：[micro-focus.md](../../evidence/micro-focus.md#mf-bit-items)。
 
 ### 与方言无关的内容
 

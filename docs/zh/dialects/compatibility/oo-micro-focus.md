@@ -133,7 +133,7 @@ OOCTRL 的选项（Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR4U）：
 - `NIL`，即 "an object reference referencing a nil object"，由 Checker 插入每个程序（11.7）：它为 null，因为 "An object handle with value x"0000" always refers to the NilObject"（14.2.1）。
 - 它在 Visual COBOL 中不是保留字（HRLHLHARES01U005），所以程序中有同名数据项时用的是该数据项。
 - 对象引用一开始为 `NULL`，其他数据为空格时也是："A data item of class object is initialized to null"（lrpdf4，HRLHLHPDF40R）。
-- `INITIALIZE` 像对指针一样设置它们（HRLHLHPDF90B）：在 INITPTR 下设为 `NULL`，有 `REPLACING OBJECT-REFERENCE` 时设为 identifier-2，FASTINIT 会复制它们。
+- `INITIALIZE` 像对指针一样设置它们（HRLHLHPDF90B）：在 INITPTR（从 `LANGLEVEL"15"` 起为默认）下设为 `NULL`，有 `REPLACING OBJECT-REFERENCE` 时设为 identifier-2，FASTINIT 会复制它们。
 
 发给 null 对象引用（因而也包括 `NIL`）的消息发给 NilObject，即 "the object invoked whenever you try to invoke an object with a null object reference"（clnill00，10.6.1）：
 

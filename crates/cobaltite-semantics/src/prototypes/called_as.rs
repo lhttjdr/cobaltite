@@ -67,7 +67,7 @@ fn is_common(p: &Program) -> bool {
 /// A group, or an elementary item of category alphanumeric.
 fn is_text(item: &DataItem) -> bool {
     match &item.picture {
-        _ if item.is_group() => !item.national_group,
+        _ if item.is_group() => !item.national_group && !item.bit_group,
         Some(p) => p.category == Category::Alphanumeric && item.usage == Usage::Display,
         None => false,
     }

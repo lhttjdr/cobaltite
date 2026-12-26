@@ -1437,6 +1437,32 @@ fn no_mf_names() {
     assert_eq!(shown(Ok(lowered_as(&source("NOMF MF", 31), SourceFormat::FIXED, None).unwrap())), "OK\n");
 }
 
+/// MF"n", MFLEVEL"n" and LANGLEVEL"n" (HRCDRHCDIR4E): every level runs. Up to 10 data names are cut to 30 characters, so
+/// a longer one is refused, also that of a condition, an index and a constant; not the name of a paragraph.
+#[test]
+fn levels_of_micro_focus_hrcdrhcdir4e() {
+    let of = |length: usize| "A".repeat(length);
+    let source = |set: &str, data: &str| fixed(set, data, "    DISPLAY \"OK\"");
+    let run = |set: &str, data: &str| lowered_as(&source(set, data), SourceFormat::FIXED, None).map(|p| shown(Ok(p)));
+    for name in ["MF", "MFLEVEL", "LANGLEVEL"] {
+        for level in 1..=24 {
+            assert_eq!(run(&format!("{name}\"{level}\""), &format!("01 {} PIC X.", of(30))).unwrap(), "OK\n", "{name} {level}");
+        }
+        assert_eq!(run(&format!("{name}\"11\""), &format!("01 {} PIC X.", of(31))).unwrap(), "OK\n", "{name}");
+        for data in ["01 {} PIC X.", "01 B PIC X.\n   88 {} VALUE \"A\".", "01 T.\n   05 E PIC X OCCURS 2\n      INDEXED BY {}.", "78 {} VALUE 1."] {
+            let e = run(&format!("{name}\"10\""), &data.replace("{}", &of(31))).unwrap_err();
+            let expected = format!("not supported: the name {}, which has more than 30 characters, of which only so many count with MF, MFLEVEL or LANGLEVEL \"10\" and below (HRCDRHCDIR4E)", of(31));
+            assert!(e.iter().any(|e| e.contains(&expected)), "{name} {data}: {e:?}");
+        }
+        // Above the level of the release or no level at all nothing runs.
+        for level in ["0", "25", "X"] {
+            assert!(run(&format!("{name}\"{level}\""), "01 A PIC X.").is_err(), "{name} {level}");
+        }
+    }
+    let paragraph = fixed("MF\"10\"", "01 A PIC X.", &format!("    PERFORM P-{0}\n    STOP RUN.\nP-{0}.\n    DISPLAY \"P\"", of(29)));
+    assert_eq!(lowered_as(&paragraph, SourceFormat::FIXED, None).map(|p| shown(Ok(p))).unwrap(), "P\n");
+}
+
 /// DPC-IN-SUBSCRIPT (HRCDRHCDIRCG): with DECIMAL-POINT IS COMMA, a comma between digits in a
 /// subscript is a decimal point.
 #[test]
@@ -3289,6 +3315,14 @@ fn double_byte_spaces_of_the_source() {
     assert_eq!(run_sjis("MF:7", &[]), "A  B\n");
     assert_eq!(run("MF:7", &["NOCONVSPACE"]), "A\u{3000}B\n");
     assert_eq!(run("MF:8", &[]), "A\u{3000}B\n");
+    // So with the directive (HRCDRHCDIR4E), unless another one tells DBSPACE, before it or after it.
+    for name in ["MF", "MFLEVEL", "LANGLEVEL"] {
+        assert_eq!(run_sjis("MF", &[&format!("{name}\"7\"")]), "A  B\n", "{name}");
+        assert_eq!(run("MF", &[&format!("{name}\"8\"")]), "A\u{3000}B\n", "{name}");
+        assert_eq!(run("MF", &[&format!("DBSPACE {name}\"7\"")]), "A\u{3000}B\n", "{name}");
+        assert_eq!(run("MF", &[&format!("{name}\"7\" DBSPACE")]), "A\u{3000}B\n", "{name}");
+        assert_eq!(run("MF:7", &["NODBSPACE", &format!("{name}\"7\" DBSPACE")]), "A\u{3000}B\n", "{name}");
+    }
     assert_eq!(run("MF:7", &["DBSPACE"]), "A\u{3000}B\n");
     assert_eq!(run("MF", &["NODBSPACE", "DBSPACE"]), "A\u{3000}B\n");
     // Outside a literal too: the line is read with two single-byte spaces in place of each.
@@ -3301,6 +3335,20 @@ fn double_byte_spaces_of_the_source() {
         assert!(r.valid, "{:?}", r.errors);
         r.tree.unwrap().tokens().iter().any(|t| t.text().contains('\u{3000}'))
     };
+    // Without a level it is MF"10" with the products of level 11 (cyadir), and else that of the release where the settings take it
+    // (UDI070): both set DBSPACE.
+    for (dialect, sets, expected) in [
+        ("MF:SX2.2", "NODBSPACE", false), ("MF:SX2.2", "NODBSPACE MF", true), ("MF:SX2.2", "NODBSPACE LANGLEVEL", true), ("MF:SX2.2", "MF NODBSPACE", false),
+        ("MF", "NODBSPACE MF", true), ("MF", "NODBSPACE MFLEVEL", true), ("MF", "MF NODBSPACE", false), ("MF:7", "MF", false),
+    ] {
+        let parser = CobolParser::new(config(dialect)).unwrap();
+        let wide = in_sjis(&|| {
+            let r = parser.parse_string(&source(&[sets], outside));
+            assert!(r.valid, "{dialect} {sets}: {:?}", r.errors);
+            r.tree.unwrap().tokens().iter().filter(|t| t.text().contains('\u{3000}')).count().to_string()
+        });
+        assert_eq!(wide != "0", expected, "{dialect} {sets}");
+    }
     assert!(!has_wide(&["NODBSPACE"]));
     assert!(has_wide(&["NODBSPACE NOCONVSPACE"]));
     assert!(has_wide(&[]));

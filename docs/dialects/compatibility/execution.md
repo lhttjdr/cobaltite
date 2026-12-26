@@ -503,8 +503,13 @@ Addresses are those of the interpreter, not of a computer: a number in the bytes
 
 For Micro Focus, `INITIALIZE` with pointers:
 
-- It sets pointers to `NULL` with the directive `INITPTR`, which is on by default. With
-  `NOINITPTR` it leaves them as they are.
+- The level and the directives `INITPTR` and `NOINITPTR` tell whether it sets pointers and object references to `NULL`; otherwise it leaves them as they are:
+  - from 2.1 on by default with `LANGLEVEL"15"` and above, not below it nor with `NOMF`, as in the mainframe dialects; `INITPTR` or `NOINITPTR` counts at every level (HRLHLHPDF90B, GUID-71314EC2);
+  - with the products of level 12 always (lhpdf90b), with those up to level 11 never for pointers (lrpdf9);
+  - with the products of the levels 13 and 14 it is refused, as the two books of level 14 do not agree ([UDI071](../../unspecified-behaviour.md#registered-points)); `unguaranteed` sets them;
+  - an object reference with the products up to level 11 is refused, as lrpdf9 does not name it ([UDI072](../../unspecified-behaviour.md#registered-points)); `unguaranteed` leaves it as it is;
+  - neither is refused with `REPLACING` of other categories, which does not come to them;
+  - tests: `initialize_pointers_by_the_level_hrlhlhpdf90b_guid_71314ec2`, `initialize_pointers_at_level_14_udi071_lhpdf90b_hrlhlhpdf90b` and `micro_focus_initialize_objects_up_to_level_11_udi072_lrpdf9` (cobaltite-interp), `initialize_and_alphabetic_by_the_level_hrlhlhpdf90b_guid_71314ec2` and `initialize_pointers_at_level_14_udi071_lhpdf90b` (cobaltite-java), `langlevel-14-pointers-mf` (compiled).
 - `INITIALIZE ... REPLACING DATA-POINTER BY` or `PROGRAM-POINTER BY` an item sets
   each pointer of that kind to it, as `SET` would.
 - With the directive `FASTINIT`, which is on by default from 3.0 on (NOFASTINIT up to 2.3 Update 2; before level 16 as NOFASTINIT: no FASTINIT up to level 12, cyadir, and FILLER left alone by INITIALIZE, lrpdf9.htm of Object COBOL 4.1; levels 13 to 15 as 12 and 16; test `fastinit_default_from_3_0_guid_4addae29`), in each table

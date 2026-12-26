@@ -935,3 +935,84 @@ cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
 - 自由形式で字下げした行は指令ではありません。Koopa のテストと同じで、`EXEC SQL` ブロックの中の PL/SQL の `$` 行もそうです。このブロックの外では、どの方言でも拒否され、黙って捨てられることはありません。cobc 3.2 はこれを指令として扱い（実測）、Micro Focus にはそのコンパイラの扱いを述べたページがありません。
 - 桁の規則は cobaltite-rules の `cobsql::dollar_column` ひとつだけで、読み取り、構文解析前の `PREPROCESS(cobsql)` の検索、意味解析のすべてがこれを使います。テスト `mf_dollar_column`（cobaltite-parser）。
 - 構文解析前の検索は、指令の行をソースのエンコーディング（`--encoding` またはプロジェクトのもの）で読みます。その文字でないバイトと、固定形式の 72 桁目が二つに切る文字は、行と桁を示して拒否され、U+FFFD としては読みません（HHBUCHCOMP08、テスト `cobsql_pre_scan_in_shift_jis_and_euc_jp_hhbuchcomp08`、cobaltite-rules）。
+
+### レベル：LANGLEVEL、MFLEVEL、MF
+
+`LANGLEVEL"n"` は、`MFLEVEL"n"` や `MF"n"` とも書き、Micro Focus COBOL をレベル `n` と互換にします（HRCDRHCDIR4E）。古い製品のプログラムが、後から予約された語をデータ名に使っているときに設定します。2.1 より前では、指令の名前は `MFLEVEL` か `MF` だけです。
+
+- `n` は 1 からそのリリースのレベルまでの数です。`MF` では 24、`MF:2.3` では 18 です。それ以外は拒否します。
+- そのレベルまでの予約語を選びます。`"7"` は `DBCS"2"` を、それより上のレベルは `DBCS"3"` と `DBSPACE` を設定します。`"7"` までは `NODBSPACE` が既定です。
+- リリースのレベルが 10 と 11 のとき（`MF:OC4.1`、`MF:SX2.2`）、`"11"` は拒否します。`EARLY-RELEASE` が必要ですが（cyadir）、これはサポートしていません。指令の手引きが見つからなかった `MF:NE3.0` と `MF:NE3.1` でも拒否します。
+- 最初のコード行より前に書く必要があります。それより後の `$SET` にあるものは拒否します。レベルのない `$SET MF`、`$SET NOMF`、`$SET NOMFLEVEL`、`$SET NOLANGLEVEL` も同じです。
+- `"15"` より下と、`NOMF`（`DIALECT"ENTCOBOL"` などのメインフレーム方言が設定します）では、`INITIALIZE` はポインタとオブジェクト参照をそのまま残します。`NULL` にする必要があれば、`MF:2.1` 以降では `INITPTR` を加えます（GUID-71314EC2）。それより前の製品にこの指令はありません。
+- 数を書いてください。レベルのない `MF` は、別のレベル、`DBCS`、`DBSPACE` の後では拒否します。何を設定するかを述べたページがないからです。`MF:OC4.1`、`MF:SX2.0`、`MF:SX2.2` だけが、`MF"10"` として受け付けます（cyadir）。
+- `"10"` までは、データ名が 30 文字に切り詰められます。ただし `MF:SX2.2` など、レベル 11 の製品は除きます。Cobaltite は切り詰めないので、それより長い名前のあるプログラムを拒否し、何も実行しません：
+
+```cobol
+      $SET LANGLEVEL"10"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PROG.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CUSTOMER-NAME-FOR-THE-INVOICE-2 PIC X(5) VALUE "SMITH".
+       PROCEDURE DIVISION.
+           DISPLAY CUSTOMER-NAME-FOR-THE-INVOICE-2
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF PROG.cbl
+```
+
+```
+not supported: the name CUSTOMER-NAME-FOR-THE-INVOICE-2, which has more than 30 characters, of which only so many count with MF, MFLEVEL or LANGLEVEL "10" and below (HRCDRHCDIR4E)
+```
+
+名前をすべての箇所で短くしてください。レベル 10 の語が必要でなければ、代わりに `LANGLEVEL"11"` 以上を設定できます。プロジェクトの設定を上書きする `$SET` の行を削除し、`cobaltite.toml` に次のように書きます：
+
+```toml
+[source]
+dialect = "mf"
+directives = ['LANGLEVEL"11"']
+```
+
+レベル 10 までの製品（`MF:OC4.1` や `MF:3.2` など）では、レベルの指定があってもなくても、30 文字を超える名前を拒否します。そこでは語は 30 文字までだからです。上のプログラムから `$SET` の行を除くと、次のようになります（`--rules MF` は記憶域の規則を与えます。これらの製品の規則は分かっていません）：
+
+```
+cobaltite run --dialect MF:OC4.1 --rules MF PROG.cbl
+```
+
+```
+not supported: the name CUSTOMER-NAME-FOR-THE-INVOICE-2, which has more than 30 characters, the most a word has in the books of the products up to level 10 (lrclan of Object COBOL 4.1)
+```
+
+名前を短くするか、現在そのプログラムをコンパイルしている製品を選んでください。`MF:SX2.2` は 31 文字を受け付けます。
+
+`INITIALIZE` がポインタやオブジェクト参照を `NULL` にするかどうかを手引きが述べていない場合は拒否します。手引きが一致しない `MF:13` と `MF:14` の場合と、レベル 11 までの製品でのオブジェクト参照の場合（`UDI072`、手引きに記述がありません）です：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PROG.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 P USAGE POINTER.
+       01 A PIC X.
+       PROCEDURE DIVISION.
+           SET P TO ADDRESS OF A
+           INITIALIZE P
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF:14 --rules MF PROG.cbl
+```
+
+```
+not supported: INITIALIZE of P, which is or has a pointer or an object reference, as the books of level 14 do not agree on whether it sets it (lhpdf90b, HRLHLHPDF90B) (UDI071 unspecified.directives.initialize-pointers-level-14, unknown: …)
+```
+
+プログラムに必要なのが `NULL` なら、`SET P TO NULL` と書いてください。または、警告付きでこの項目を受け入れます。`UDI071` では `NULL` にし、`UDI072` ではオブジェクト参照をそのまま残します（[マニュアルが定めていない動作](../../unspecified-behaviour.md#登録済みの点)）：
+
+```
+cobaltite run --dialect MF:14 --rules MF --unspecified UDI071=unguaranteed PROG.cbl
+```

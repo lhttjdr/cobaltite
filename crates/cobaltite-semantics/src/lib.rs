@@ -339,6 +339,8 @@ pub struct DataItem {
     pub utf32: bool,
     /// GROUP-USAGE NATIONAL, its own or that of a group around it.
     pub national_group: bool,
+    /// [MF] GROUP-USAGE BIT, its own or that of a group around it (HRLHLHPDF40V).
+    pub bit_group: bool,
     pub justified: bool,
     pub blank_when_zero: bool,
     pub global: bool,

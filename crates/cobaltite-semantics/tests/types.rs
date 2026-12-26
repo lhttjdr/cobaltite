@@ -71,6 +71,14 @@ fn national_groups() {
     assert_eq!(found(data, "MOVE G TO X."), ["G is national, so it cannot be moved to X, which is alphanumeric"]);
 }
 
+/// [MF] A bit group is as a boolean item, of which nothing is told here, and no group (HRLHLHPDF40V).
+#[test]
+fn bit_groups_hrlhlhpdf40v() {
+    let data = "01 G GROUP-USAGE BIT.\n 05 A PIC 1(8).\n01 H.\n 05 B PIC 1(8) BIT.\n01 PT POINTER.";
+    assert_eq!(found(data, "SET G TO PT."), [""; 0]);
+    assert_eq!(found(data, "SET H TO PT."), ["~PT is a pointer, which not all compilers can move to H, which is a group"]);
+}
+
 #[test]
 fn moves_of_constants() {
     check("MOVE 'AB' TO X. MOVE 12 TO N X. MOVE '12' TO N. MOVE -1.5 TO P. MOVE ZERO TO N X P. MOVE SPACES TO X G.", &[]);

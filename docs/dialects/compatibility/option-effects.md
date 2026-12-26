@@ -929,6 +929,16 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   (Language Reference of Enterprise COBOL 6.4), and numbers with decimals in `XML GENERATE` stay refused there.
 - `NOMF` of Micro Focus (HRCDRHCDIR4E): names of more than 30 characters are refused, as the page says that
   `LANGLEVEL"10"` and below cut data names to 30 characters, but not which level `NOLANGLEVEL` is.
+- `LANGLEVEL"n"`, `MFLEVEL"n"` and `MF"n"` of Micro Focus (HRCDRHCDIR4E): every level from 1 to that of the release is taken.
+  - It chooses the reserved words; `"7"` sets `DBCS"2"`, and higher levels `DBCS"3"` and `DBSPACE`. Up to `"7"` `NODBSPACE` is the default (HRCDRHCDIR2J), which a directive that tells `DBSPACE` overrides, before or after it.
+  - Up to `"10"` a data name of more than 30 characters is refused, as the page cuts it. Not with the products of level 11, whose page does not say so (cyadir) and whose words may have 31 characters (lrclan).
+  - With the products up to level 10 a name of more than 30 characters is refused with any directives, also that of a file or a procedure: a word has "not more than 30 characters" (lrclan of Object COBOL 4.1).
+  - `INITIALIZE` sets pointers and object references to `NULL` only from `"15"` on, or with `INITPTR` ([execution](execution.md)).
+  - It does not change the class test `ALPHABETIC`: lower-case letters are alphabetic with `ANS85`, the default (HRCDRHCDIR18, cyadir). Only `--dialect MF:1` and `MF:2` do not take them, as `MF"3"` added them (compatibility-guide-90 of COBOL for UNIX for HP MPE/iX).
+  - Without a level: `MF"10"` with the products of the levels 10 and 11 (cyadir), with its reserved words and `DBSPACE`. With others it is refused after a level, `DBCS` or `DBSPACE` which it could change ([UDI070](../../unspecified-behaviour.md#registered-points)).
+  - `DIALECT` with `MF` or `NOMF` in its list takes the place of a level before it.
+  - Refused: a number which is no level of the release; `"11"` at the levels 10 and 11, as it needs `EARLY-RELEASE` (cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1), and with Net Express 3.0 and 3.1, whose book of directives was not found; the directive after the first line of code.
+  - Tests: `micro_focus_levels_hrcdrhcdir4e_hrcdrhcdir2j`, `micro_focus_without_a_level_cyadir_hrcdrhcdir4e` and `micro_focus_pointers_by_level_hrlhlhpdf90b_guid_71314ec2` (cobaltite-rules), `levels_of_micro_focus_hrcdrhcdir4e` (cobaltite-interp, cobaltite-java). What to set: [input](../../using/input/README.md#the-level-langlevel-mflevel-and-mf).
 - `FOLD-CALL-NAME"UPPER"` of Micro Focus (HRCDRHCDIR3F): the names which `CALL` and `CANCEL` use are in upper
   case, as they are without `CASE` anyway. `FOLD-CALL-NAME"LOWER"` puts those of `CALL`, `CANCEL`, `ENTRY` and
   `PROGRAM-ID` in lower case (the rule `run.program-names = "lower-case"`), so a program with it and one without

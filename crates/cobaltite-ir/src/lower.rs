@@ -998,16 +998,28 @@ impl<'a> Lowerer<'a> {
         let items = p.items.iter().filter_map(|i| Some((i.name.as_ref()?, i.name_node.as_ref()?)));
         let others = p.conditions.iter().map(|c| (&c.name, &c.name_node)).chain(p.indexes.iter().map(|i| (&i.name, &i.name_node)));
         let data_names: Vec<_> = items.chain(others).chain(p.constants.iter().map(|c| (&c.name, &c.name_node))).collect();
+        let files = p.files.iter().map(|f| (&f.name, &f.name_node));
+        let procedures = p.procedures.iter().map(|q| (&q.name, &q.name_node));
+        let names = data_names.iter().copied().chain(files).chain(procedures).chain(p.others.iter().map(|o| (&o.name, &o.name_node)));
         let mut all = Vec::new();
-        if p.settings.no_mf {
+        if p.settings.allows_only_30_characters() {
+            all.extend(names.clone().filter(|(name, _)| name.chars().count() > 30).map(|(name, node)| Error {
+                position: position(node),
+                text: format!("not supported: the name {name}, which has more than 30 characters, the most a word has in the books of the products up to level 10 (lrclan of Object COBOL 4.1)"),
+            }));
+        } else if p.settings.no_mf {
             // LANGLEVEL"10" and below cut data names to 30 characters (HRCDRHCDIR4E), but its page
             // does not say which level NOLANGLEVEL is.
             let long = data_names.iter().filter(|(name, _)| name.chars().count() > 30);
             all.extend(long.map(|(name, node)| Error { position: position(node), text: format!("not supported: the name {name}, which has more than 30 characters, with NOMF, as it is not known whether it is cut") }));
+        } else if p.settings.cuts_data_names() {
+            // Two names which are the same up to there would be one; and XML GENERATE writes the names.
+            let long = data_names.iter().filter(|(name, _)| name.chars().count() > 30);
+            all.extend(long.map(|(name, node)| Error {
+                position: position(node),
+                text: format!("not supported: the name {name}, which has more than 30 characters, of which only so many count with MF, MFLEVEL or LANGLEVEL \"10\" and below (HRCDRHCDIR4E)"),
+            }));
         }
-        let files = p.files.iter().map(|f| (&f.name, &f.name_node));
-        let procedures = p.procedures.iter().map(|q| (&q.name, &q.name_node));
-        let names = data_names.iter().copied().chain(files).chain(procedures).chain(p.others.iter().map(|o| (&o.name, &o.name_node)));
         // IDENTIFIERLEN: only so much of a name counts, so that two names which differ after it would
         // be the same. Such names are refused rather than cut. The parser takes words of any length.
         if let Some(n) = p.settings.identifier_length {
@@ -1235,6 +1247,10 @@ impl<'a> Lowerer<'a> {
                 },
                 _ => (Area::Own, self.size),
             };
+            if let Some(text) = self.bits_refused(i) {
+                self.fail(Error { position: position(&item.node), text });
+                continue;
+            }
             let Some(layout) = item.layout else {
                 let string = item.node.descendant(&["pictureClause", "pictureString"]);
                 // Why its picture is not understood.
@@ -1750,6 +1766,31 @@ impl<'a> Lowerer<'a> {
         }
         out.reverse();
         Ok(out)
+    }
+
+    /// [MF] Why the record `record` is refused if it is, or holds, a bit data item: USAGE BIT (HRLHLHPDF40Q), or an item of a
+    /// bit group (HRLHLHPDF40V). The semantics tell where it is, but no back end has items which do not start at a byte.
+    fn bits_refused(&self, record: ItemId) -> Option<String> {
+        let rules = &self.program.settings.rules;
+        if !rules.has_micro_focus_bits() {
+            return None;
+        }
+        let items = &self.program.items;
+        let name = |i: ItemId| items[i].name.clone().unwrap_or_else(|| "FILLER".into());
+        let mut todo = vec![record];
+        while let Some(i) = todo.pop() {
+            if items[i].usage == Usage::Bit && !items[i].is_group() {
+                let holds = if i == record { String::new() } else { format!("{}, as ", name(record)) };
+                // Without a rule for their place it is a level before 14, see `Rules::with_syntax`.
+                let when = match rules.storage.bit {
+                    None => ", which no book before level 14 has (REUZE Developer 6.0d)",
+                    Some(_) => ", and Cobaltite does not execute bit data items yet",
+                };
+                return Some(format!("not supported: {holds}{} has USAGE BIT (HRLHLHPDF40Q){when}", name(i)));
+            }
+            todo.extend(items[i].children.iter().rev());
+        }
+        None
     }
 
     /// Why the record `record` is refused if it is, or holds, an item with DYNAMIC LENGTH: its length varies at run

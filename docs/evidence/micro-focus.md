@@ -1108,7 +1108,7 @@ Below level 16, `DIALECT"MF"` and `DIALECT"ANS85"` follow the lists of the onlin
 | --- | --- | --- |
 | 13 to 15, level 12 given alone, Net Express 5.1 | rhcdirb7 (MF) and rhcdirb0 (ANS85) of Server Express 5.1, 5.1 WrapPack 2, Net Express 5.1 WrapPack 1, REUZE Developer 6.0d | the lists of Enterprise Developer 2.1 (HRCDRHCDIRB7, B0), word for word |
 | 12: Net Express 4.0 and 5.0, Server Express 4.0 SP1, 4.0 SP2 and 5.0 | rhcdirb7 and rhcdirb0 of Server Express 4.0, 4.0 SP2 and 5.0 and of Net Express 5.0 | the same lists, plus `NOAMODE`, without `COMP5-BYTE-ORDER"NATIVE"` (MF) and `DPC-IN-SUBSCRIPT` (ANS85) |
-| 11: Server Express 2.0 and 2.2 | cyadir of Server Express 2.0 and 2.2 SP1 | refused for what they set: `NOAPOST` (MF), `CURRENT-DATE"MMDDYYYY"` (ANS85) |
+| 11: Server Express 2.0 and 2.2 | cyadir of Server Express 2.0 and 2.2 SP1 | MF changes nothing (`NOAPOST` is `QUOTE`, also in the list; `MF"11"`: below); ANS85 is refused for `CURRENT-DATE"MMDDYYYY"` |
 | 11: Net Express 3.0 and 3.1 | none here | refused |
 | 10 and below | cyadir of Object COBOL 4.1 has no `DIALECT` | refused |
 
@@ -1118,6 +1118,9 @@ Evidence:
 - Server Express 5.1 brought `COMP5-BYTE-ORDER` (`rhcdircd`, default `NATIVE`) and `DPC-IN-SUBSCRIPT` (`rhcdircg`). They are in the 5.1 lists and not in those of 4.0 to 5.0.
 - Levels 13 to 15 have no book of their own. Level 12 (5.1), level 16 (2.1) and REUZE Developer 6.0d, whose reserved words go up to MF14, give the same lists, so those are taken.
 - The cyadir of level 11 (Server Express 2.0.11 SP1 and 2.2 SP1): MF has 66 entries, among them `MF"11"`, `NOAPOST`, `SEG`, `NOCOMP`, `TERMPAGE`, `NATIVE"ASCII"` and `SIGN"ASCII"`. ANS85 has 77, among them `CURRENT-DATE"MMDDYYYY"` and `NODBCSOSSI`. Server Express 2.0 also has `NOAMODE` in both lists and `NESTCALL` in ANS85.
+- `MF"11"` in that list contradicts the page of `MF` in the same books: its default is `MF"10"`, `MF"11"` adds the words of the Early Release syntax, and "It is not possible to set MF"11" unless EARLY-RELEASE has already been set", which the list does not set. Which of the two the compiler follows, no page tells. For a program here it makes no difference:
+  - Cobaltite reads these products with the words of level 11, with or without the directive;
+  - `DBCS"3"` and `DBSPACE`, which `MF"11"` sets, are in the list as well.
 - The Japanese cyadir of Server Express 4.0 SP2, 5.0 and 5.1 repeats the table of 2.2 SP1. Its `MF` page ends at level 11 with the default `MF"10"`, against the level-12 help of the same products, so it is not followed.
 - The English help of Server Express 5.0 (a Wayback copy) and that of Net Express 5.0 WrapPack 3 also have `NOIBMCOMP5` in MF; the amc help of Server Express 5.0 and the Wayback copy of `nx50` do not. All four pages say "Copyright (C) 2006", and none says which update added it. The code follows the amc help and `nx50`. This may change if a page dates the addition.
 - `PERFORM-TYPE` (`rhcdir53`) and `RECMODE` (`rhcdir5h`) on the level-12 pages:
@@ -1412,3 +1415,43 @@ COBOL and Visual COBOL 2.3, with its updates, have `COMP`, `COMP-5` and `COMP-X`
   - 2.1 to 3.0: 1 to 8 bytes, as 2, 4, 7, 9, 12, 14, 16 and 18 digits. This does not agree with the sixteen x's of HRLHLHCLANU943 of the same books; the page which names the condition is followed.
   - From 4.0 on: 1 to 16 bytes, with 17 numbers of digits, "... 16, 18, 19, 21, 24, 26, 28, 31, 33, 36 or 38". 18 and 19 both need 8 bytes by HRLHLHCLANU935, so 9 bytes are 21 digits.
 - Not told, and refused: the boundary of `SYNCHRONIZED` for more than 8 bytes with `IBMCOMP` ([UDT051](README.md)).
+
+<a id="mf-bit-items"></a>
+## Micro Focus: bit data items and where they are
+
+`USAGE BIT` and `GROUP-USAGE BIT` are in the books from level 14 on, and one page tells where the bits are.
+
+- Which versions: `lhpdf40q`, `lhpdf40g` and `lhpdf40v` of REUZE Developer 6.0d (level 14), HRLHLHPDF40Q, HRLHLHPDF40G and HRLHLHPDF40V of 2.1 to 12.0. The same pages of Server Express and Net Express 5.x have neither clause.
+- Alignment, "Aligning Bit Data Items" (HHPFCHPERF1K of the Japanese 4.0 to 11.0; the pages of the other versions name it, but it is not in the copies of 2.1 to 3.0 and REUZE Developer here):
+  - an elementary bit item or bit group directly after one of the same level begins at the next bit;
+  - those of level 1 and 77 begin at the first bit of a byte;
+  - filler bits come before the next item which needs a boundary, and at the end of an alphanumeric record;
+  - `SYNCHRONIZED` changes the alignment of no bit item.
+- Tables: no page tells where the occurrences start, so this is the point [UDT052](../unspecified-behaviour.md#registered-points). Searched:
+  - HHPFCHPERF1K and its English text, hyh1743705792303 of Visual COBOL 9.0: "at the next bit position" after a bit item or bit group "of the same level"; `OCCURS` is not named.
+  - Boolean Data Items (Known Issues), GUID-653C3E8B of Enterprise Developer 2.1 to 11.0 and of Visual COBOL 5.0, 8.0 and 11.0, and xyt1742952328168 of Enterprise Developer 11.0 and 12.0: there are boolean items with subscripts, and none after a table of variable length with `ODOSLIDE` (also HRCDRHCDIR4N); a bit group has at most 64 positions too; nothing on where occurrences start.
+  - HRLHLHPDF402 of 2.1, 11.0 and 12.0 and `lhpdf402` of REUZE Developer 6.0d: the format has both `OCCURS` and `GROUP-USAGE BIT`, and no rule on the two together. The other pages of `OCCURS`, `USAGE` and `GROUP-USAGE` of REUZE Developer 6.0d and Net Express 6.0 (`lhclan`, `lhpdf40q`, `lhpdf40v`, `lhpdf90b`, `lhpdf910`): nothing.
+  - The web in English, Japanese and Chinese (Bing, Google, DuckDuckGo, Yahoo! JAPAN): only the pages above.
+  - ISO/IEC 1989, no evidence for Micro Focus: 8.5.1.5.3 of the draft of 2009 has the same rules without `OCCURS`; 13.18.1, rule 2, "An ALIGNED clause specified for a multiple-occurrence data item applies to each occurrence of that item". So without the clause an occurrence starts at the next bit, which is what `unguaranteed` does.
+- `ALIGNED`: HHPFCHPERF1K names the clause ("when an ALIGNED clause is not specified"), and no page of the language reference describes it. The format of HRLHLHPDF402 does not have it, and the lists of reserved words have the word with `ISO2002` only. In ISO/IEC 1989 (13.18.1 of the draft of 2009) the item starts at "the first bit of the first available byte". Strict mode warns about it. Where it could make a difference it is the point [UDT054](../unspecified-behaviour.md#registered-points), whose `unguaranteed` does what ISO/IEC 1989 says; the group whose first item has the clause starts there too, as the two start at the same bit (8.5.1.5.3).
+
+<a id="mf-without-level"></a>
+## Micro Focus: MF, MFLEVEL and LANGLEVEL without a level
+
+What the form without a level sets is told for the levels 10 and 11 only.
+
+- Levels 10 and 11: "Specifying MF without a parameter sets MF"11" if the EARLY-RELEASE directive has already been set. Otherwise, it sets MF"10"" (cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1).
+- Level 12: `rhcdir4e` of Server Express 4.0 to 5.1, Net Express 5.0 and 5.1 and REUZE Developer 6.0d has `MF"12"` as the default and no such sentence. The Japanese cyadir of Server Express 4.0 SP2, 5.0 and 5.1 still has it, with `MF"10"` as the default: its text ends at level 11.
+- From 2.1 to 12.0 HRCDRHCDIR4E shows the form in its syntax and says nothing on it.
+- The web in English, Japanese and Chinese (Bing, Google, Yahoo! JAPAN; DuckDuckGo asked for a captcha): the pages above, GUID-D02E196B of Visual COBOL 2.3 Update 2 (resolving conflicts with reserved words; it names `MFLEVEL"nn"` only) and the COBOL manuals of HP MPE/iX on 3kranger.com (nothing). So it is the point [UDI070](../unspecified-behaviour.md#registered-points).
+
+<a id="mf-level-effects"></a>
+## Micro Focus: what a level changes besides the reserved words
+
+- `DBCS` and `DBSPACE` (HRCDRHCDIR4E, 2I, 2J), and data names cut to 30 characters up to 10. The page of `MF` of the products of the levels 10 and 11 does not have the cut (cyadir). The language reference of level 11 lets a word have 31 characters (lrclan of Net Express 3.0 and 3.1, Server Express 1.0 to 2.2 SP1), that of level 10 "not more than 30 characters" (lrclan of Object COBOL 4.1, 4.1.20 for UNIX, Developer Suite 4.1.40 and 4.2; language-reference-6 of COBOL for UNIX for HP MPE/iX).
+- `INITIALIZE` leaves out pointers and object references "except … when dialect specified is MF15 or ISO2002" (HRLHLHPDF90B from 2.1 on). `INITPTR` is "on by default for MF15 and ISO2002, off by default for the mainframe dialects" (GUID-71314EC2), so the first sentence is taken as its default, and a directive given counts at every level.
+  - Level 12 has no such condition (lhpdf90b).
+  - The books of level 14 do not agree: REUZE Developer 6.0d has none (lhpdf90b), Studio Enterprise Edition 6.0 for UNIX has it (HRLHLHPDF90B). Of level 13 there is no book. So it is the point [UDI071](../unspecified-behaviour.md#registered-points).
+  - Up to level 11 index and pointer items are not affected (lrpdf9). No page of these books names object references with `INITIALIZE`: the point [UDI072](../unspecified-behaviour.md#registered-points).
+  - The web in English, Japanese and Chinese (Bing, Google, Yahoo! JAPAN) gave the pages of Server Express 5.1, Studio Enterprise Edition 6.0 SP2 and 2.1 and later, and none of the levels up to 11 or of level 13.
+- `MF"3"` "changes behavior of ALPHABETIC test to include lower-case, provided ANS85 is on. MF"n", n>3, includes MF"3"" (compatibility-guide-90 of COBOL for UNIX for HP MPE/iX). The later pages of `ANS85`, the default, let lower case be alphabetic without a condition on the level (cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1, rhcdir18 of REUZE Developer 6.0d, HRCDRHCDIR18 of 2.1 to 11.0). The later manual counts, so only `--dialect MF:1` and `MF:2` leave it out.

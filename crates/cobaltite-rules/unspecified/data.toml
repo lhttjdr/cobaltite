@@ -101,5 +101,29 @@ scope = "MF"
 what = "the boundary on which SYNCHRONIZED puts a binary item of more than 8 bytes, of BINARY (n) and the like, of 19 to 38 digits or X(9) to X(16) of COMP-5, with IBMCOMP"
 searched = "HRLHLHCLANU935 gives words of up to 16 bytes, but boundaries of 2, 4 and 8 bytes; HRLHLHCLANU936 aligns an item to the boundary for its storage and names one of 4 only; HRLHLHCLANU937 puts records on 8; MFSYNC (HRCDRHCDIR83) names 2, 4 and 8; docs/evidence/README.md, T0596"
 
+[UDT052]
+name = "unspecified.data.bit-table-occurrences-mf"
+class = "unknown"
+scope = "MF"
+what = "where the occurrences of a table of bit data items or bit groups start, if an occurrence is not of whole bytes or the first does not start at a byte"
+searched = "Aligning Bit Data Items (HHPFCHPERF1K of 4.0 to 11.0, hyh1743705792303 of Visual COBOL 9.0) puts a bit item at the next bit after one of the same level and does not name OCCURS; HRLHLHPDF402, HRLHLHPDF40Q, HRLHLHPDF40V and the known issues of boolean data items (GUID-653C3E8B-0204-44A0-B1AE-F9FE26A5510B) allow such tables and do not tell it; docs/evidence/micro-focus.md#mf-bit-items"
+values = ["next-bit"]
+
+[UDT052.unguaranteed]
+value = "next-bit"
+why = "each occurrence starts at the bit after the one before, as ISO/IEC 1989 aligns each occurrence at a byte only with ALIGNED (13.18.1 of the draft of 2009); no page of Micro Focus tells what its compiler does"
+
+[UDT054]
+name = "unspecified.data.aligned-mf"
+class = "unknown"
+scope = "MF"
+what = "where a bit data item or bit group with ALIGNED starts, if it would not be of whole bytes from a byte on without the clause"
+searched = "Aligning Bit Data Items (HHPFCHPERF1K of 4.0 to 11.0) tells where bit data items are when an ALIGNED clause is not specified, and no page describes the clause; the format of the data description entry (HRLHLHPDF402) does not have it, and the lists of reserved words have the word with ISO2002 only; docs/evidence/micro-focus.md#mf-bit-items"
+values = ["first-byte"]
+
+[UDT054.unguaranteed]
+value = "first-byte"
+why = "the item, each occurrence of a table and the group whose first item it is start at the first bit of the first available byte, as in ISO/IEC 1989 (13.18.1 and 8.5.1.5.3 of the draft of 2009); no page of Micro Focus tells what its compiler does"
+
 [retired]
 UDT011 = "proposed by the inventory (T0356) for BINARY (n) with fewer bytes than its picture needs, which is UDT046 (T0463)"

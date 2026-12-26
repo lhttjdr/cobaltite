@@ -1428,6 +1428,10 @@ fn is_whole_table(name: &Rc<Tree>) -> bool {
 /// `None` for what we do not know enough about.
 fn kind(item: &DataItem) -> Option<Kind> {
     if item.is_group() {
+        // [MF] A bit group is as a boolean item (HRLHLHPDF40V).
+        if item.bit_group {
+            return None;
+        }
         return Some(if item.national_group { Kind::National } else { Kind::Group });
     }
     if item.incomplete || item.level == 66 {

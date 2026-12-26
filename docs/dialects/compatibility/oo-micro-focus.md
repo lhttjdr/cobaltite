@@ -135,7 +135,7 @@ The `INVOKED` phrase of a `PROCEDURE DIVISION` header belongs to a method of an 
 - `NIL`, "an object reference referencing a nil object", which the Checker inserts into each program (11.7): it is null, as "An object handle with value x"0000" always refers to the NilObject" (14.2.1).
 - It is no reserved word in Visual COBOL (HRLHLHARES01U005), so an item of that name is used instead.
 - Object references are `NULL` at first, also where the other data is spaces: "A data item of class object is initialized to null" (lrpdf4, HRLHLHPDF40R).
-- `INITIALIZE` sets them as pointers (HRLHLHPDF90B): to `NULL` with INITPTR, to identifier-2 of `REPLACING OBJECT-REFERENCE`, and FASTINIT copies them.
+- `INITIALIZE` sets them as pointers (HRLHLHPDF90B): to `NULL` with INITPTR, which is the default from `LANGLEVEL"15"` on, to identifier-2 of `REPLACING OBJECT-REFERENCE`, and FASTINIT copies them.
 
 Messages to a null object reference, and so to `NIL`, go to the NilObject, "the object invoked whenever you try to invoke an object with a null object reference" (clnill00, 10.6.1):
 

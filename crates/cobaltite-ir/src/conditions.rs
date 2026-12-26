@@ -444,6 +444,7 @@ impl Lowerer<'_> {
         }
         let class = match upper(&class).as_str() {
             "NUMERIC" => Class::Numeric,
+            "ALPHABETIC" if self.program.settings.alphabetic_is_upper_case() => Class::AlphabeticUpper,
             "ALPHABETIC" => Class::Alphabetic,
             "ALPHABETIC-LOWER" => Class::AlphabeticLower,
             "ALPHABETIC-UPPER" => Class::AlphabeticUpper,
