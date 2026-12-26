@@ -11,8 +11,8 @@ Related: [where copybooks are looked for, by dialect, with the evidence](../dial
 | The message has | Why | What to do |
 | --- | --- | --- |
 | `Missing copybook custrec; looked for as CUSTREC, as names without quotation marks are converted to upper case with NOFOLDCOPYNAME, the default … For files in lower case set FOLDCOPYNAME"LOWER"; …` | The file is in lower or mixed case, and on UNIX `CUSTREC` is another name | [Set `FOLDCOPYNAME"LOWER"`](#set-foldcopyname), or [write the name in quotation marks](#which-remedy) |
-| `COPY custrec: the platform is not known …, and Micro Focus takes … on Windows … and none on UNIX …` | Nothing tells Cobaltite for which system the programs are, and it matters here | [Set the platform](#set-the-platform). For UNIX, also `FOLDCOPYNAME"LOWER"` if the message goes on with `looked for as` |
-| `Missing copybook "CustRec"` (with quotation marks) or `Missing copybook CUSTREC` alone | No file of this name in the folders looked in, with one of the extensions tried | Compare the letters with those of the file; then [the folders](#folders) and [the extensions](#extensions) |
+| `COPY custrec: the platform is not known …, and Micro Focus takes … on Windows … and none on UNIX …` | Nothing tells Cobaltite for which system the programs are, and it matters here | [Set the platform](#set-the-platform). For UNIX, also `FOLDCOPYNAME"LOWER"` if the file is in lower case |
+| `Missing copybook "CustRec"` (with quotation marks) or `Missing copybook CUSTREC` alone | No file of this name in the folders looked in, with one of the extensions tried | Compare the letters with those of the file. For files in lower case, also with `COPY CUSTREC.` in upper case, [set `FOLDCOPYNAME"LOWER"`](#set-foldcopyname). Then [the folders](#folders) and [the extensions](#extensions) |
 | `Missing copybook …; tried with the extensions of COPYEXT"cbl,CPY,", which DIALECT can set too` | `DIALECT"MF"` sets this `COPYEXT`, which has no `cpy` in lower case | [Write `COPYEXT` after `DIALECT`](#set-foldcopyname) |
 | `only … is there, which is not taken: a name with a folder is looked for only in that folder …` | `COPY "sub/custrec.cpy"` is not looked for in the copybook paths or COBCPY | [A name with a folder](#a-name-with-a-folder) |
 | `not supported: the option FOLDCOPYNAME, as it needs a value, …` | `FOLDCOPYNAME` without `"LOWER"` or `"UPPER"`, or with another value | [Write the value](#set-foldcopyname) |
@@ -39,14 +39,14 @@ Whether `CUSTREC` finds the file `custrec.cpy` depends on the platform of the pr
 | not set | an error, **on Windows too**: Windows would find it, UNIX would not |
 | `windows` | found; letters do not matter, and nothing has to be set |
 
-Files in upper case, `CUSTREC.cpy`, are found on every platform.
+A file with its name in upper case and its extension in lower case, `CUSTREC.cpy`, is found on every platform. `CUSTREC.CPY` needs `COPYEXT"CPY,CBL"` on UNIX and without a platform ([extensions](#extensions)).
 
 ## Which remedy
 
 | Your files | Set |
 | --- | --- |
 | all in lower case | `FOLDCOPYNAME"LOWER"` for the project |
-| all in upper case | nothing for names without quotation marks; `FOLDCOPYNAME"UPPER"` if programs write them in quotation marks in lower case |
+| all in upper case | for names without quotation marks nothing if the extension is in lower case (`CUSTREC.cpy`), and `COPYEXT"CPY,CBL"` for `CUSTREC.CPY` on UNIX and without a platform ([extensions](#extensions)); `FOLDCOPYNAME"UPPER"` if programs write them in quotation marks in lower case |
 | in mixed case (`CustRec.cpy`), or some in upper and some in lower case | no `FOLDCOPYNAME`; write these names in quotation marks, exactly as the files: `COPY "CustRec".` |
 | the programs are for Windows | [`platform = "windows"`](#set-the-platform) |
 
@@ -93,7 +93,7 @@ FOLDCOPYNAME"LOWER"
 ```
 
 - What comes later wins: `cobol.dir`, then `cobaltite.toml` or the command line, then `$SET`.
-- `DIALECT"…"` sets `FOLDCOPYNAME` and `COPYEXT` too: `DIALECT"MF"` to no conversion, those of the mainframe, such as `DIALECT"OSVS"`, to `"UPPER"`. Write yours after it. `DIALECT"MF"` sets `COPYEXT"cbl,CPY,"`, so on UNIX the files `.cpy` in lower case need `COPYEXT` as well as `FOLDCOPYNAME`:
+- `DIALECT"…"` sets `FOLDCOPYNAME` and `COPYEXT` too: `DIALECT"MF"` to no conversion, those of the mainframe, such as `DIALECT"OSVS"`, to `"UPPER"`. Write yours after it. `DIALECT"MF"` sets `COPYEXT"cbl,CPY,"`, so on UNIX the files `.cpy` in lower case need `COPYEXT` as well as `FOLDCOPYNAME` (not before Server Express 4.0, where `DIALECT"MF"` does not set `COPYEXT`):
 
 ```toml
 directives = ['DIALECT"MF"', 'FOLDCOPYNAME"LOWER"', 'COPYEXT"cpy,cbl"']

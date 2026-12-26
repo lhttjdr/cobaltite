@@ -13,8 +13,8 @@
 | 消息中有 | 原因 | 怎么做 |
 | --- | --- | --- |
 | `Missing copybook custrec; looked for as CUSTREC, as names without quotation marks are converted to upper case with NOFOLDCOPYNAME, the default … For files in lower case set FOLDCOPYNAME"LOWER"; …` | 文件名是小写或大小写混合，而在 UNIX 上 `CUSTREC` 是另一个名字 | [设置 `FOLDCOPYNAME"LOWER"`](#设置-foldcopyname)，或者[给名字加引号](#选哪种办法) |
-| `COPY custrec: the platform is not known …, and Micro Focus takes … on Windows … and none on UNIX …` | 没有告诉 Cobaltite 程序用于哪个系统，而这里结果因系统而异 | [设置平台](#设置平台)。平台是 UNIX，并且消息后面还有 `looked for as` 时，再设置 `FOLDCOPYNAME"LOWER"` |
-| `Missing copybook "CustRec"`（带引号），或者只有 `Missing copybook CUSTREC` | 在查找的文件夹里，没有这个名字加上所试扩展名的文件 | 先与文件名核对大小写，再检查[文件夹](#文件夹)和[扩展名](#扩展名) |
+| `COPY custrec: the platform is not known …, and Micro Focus takes … on Windows … and none on UNIX …` | 没有告诉 Cobaltite 程序用于哪个系统，而这里结果因系统而异 | [设置平台](#设置平台)。平台是 UNIX，并且文件名是小写时，再设置 `FOLDCOPYNAME"LOWER"` |
+| `Missing copybook "CustRec"`（带引号），或者只有 `Missing copybook CUSTREC` | 在查找的文件夹里，没有这个名字加上所试扩展名的文件 | 先与文件名核对大小写。文件名是小写时，即使程序里写的是大写的 `COPY CUSTREC.`，也要[设置 `FOLDCOPYNAME"LOWER"`](#设置-foldcopyname)。再检查[文件夹](#文件夹)和[扩展名](#扩展名) |
 | `Missing copybook …; tried with the extensions of COPYEXT"cbl,CPY,", which DIALECT can set too` | `DIALECT"MF"` 设置了这个 `COPYEXT`，其中没有小写的 `cpy` | [在 `DIALECT` 后面写上 `COPYEXT`](#设置-foldcopyname) |
 | `only … is there, which is not taken: a name with a folder is looked for only in that folder …` | `COPY "sub/custrec.cpy"` 不在副本路径和 COBCPY 中查找 | [带文件夹的名字](#带文件夹的名字) |
 | `not supported: the option FOLDCOPYNAME, as it needs a value, …` | `FOLDCOPYNAME` 没有写 `"LOWER"` 或 `"UPPER"`，或者写了别的值 | [写上值](#设置-foldcopyname) |
@@ -41,14 +41,14 @@
 | 未设置 | 错误，**在 Windows 上运行时也是**：Windows 上找得到，UNIX 上找不到 |
 | `windows` | 找得到；不区分大小写，什么都不用设置 |
 
-大写的文件 `CUSTREC.cpy` 在每种平台上都能找到。
+名字大写、扩展名小写的文件 `CUSTREC.cpy` 在每种平台上都能找到。`CUSTREC.CPY` 在 UNIX 上和未设置平台时需要 `COPYEXT"CPY,CBL"`（见[扩展名](#扩展名)）。
 
 ## 选哪种办法
 
 | 您的文件 | 设置 |
 | --- | --- |
 | 全部小写 | 为项目设置 `FOLDCOPYNAME"LOWER"` |
-| 全部大写 | 不带引号的名字什么都不用设置；如果程序中有带引号的小写名字，设置 `FOLDCOPYNAME"UPPER"` |
+| 全部大写 | 对不带引号的名字：扩展名是小写（`CUSTREC.cpy`）时什么都不用设置；文件是 `CUSTREC.CPY` 时，在 UNIX 上和未设置平台时设置 `COPYEXT"CPY,CBL"`（见[扩展名](#扩展名)）。如果程序中有带引号的小写名字，设置 `FOLDCOPYNAME"UPPER"` |
 | 大小写混合（`CustRec.cpy`），或者有的大写、有的小写 | 不设置 `FOLDCOPYNAME`；给这些名字加引号，写得与文件名完全一致：`COPY "CustRec".` |
 | 程序用于 Windows | [`platform = "windows"`](#设置平台) |
 
@@ -95,7 +95,7 @@ FOLDCOPYNAME"LOWER"
 ```
 
 - 后面的覆盖前面的：`cobol.dir`，然后是 `cobaltite.toml` 或命令行，最后是 `$SET`。
-- `DIALECT"…"` 也会设置 `FOLDCOPYNAME` 和 `COPYEXT`：`DIALECT"MF"` 设为不转换，大型机方言（如 `DIALECT"OSVS"`）设为 `"UPPER"`。请把您的设置写在它后面。`DIALECT"MF"` 设置的是 `COPYEXT"cbl,CPY,"`，所以在 UNIX 上，扩展名为小写 `.cpy` 的文件除了 `FOLDCOPYNAME` 还需要 `COPYEXT`：
+- `DIALECT"…"` 也会设置 `FOLDCOPYNAME` 和 `COPYEXT`：`DIALECT"MF"` 设为不转换，大型机方言（如 `DIALECT"OSVS"`）设为 `"UPPER"`。请把您的设置写在它后面。`DIALECT"MF"` 设置的是 `COPYEXT"cbl,CPY,"`，所以在 UNIX 上，扩展名为小写 `.cpy` 的文件除了 `FOLDCOPYNAME` 还需要 `COPYEXT`（Server Express 4.0 之前的版本不需要，那里的 `DIALECT"MF"` 不设置 `COPYEXT`）：
 
 ```toml
 directives = ['DIALECT"MF"', 'FOLDCOPYNAME"LOWER"', 'COPYEXT"cpy,cbl"']

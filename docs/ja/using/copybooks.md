@@ -13,8 +13,8 @@
 | メッセージの内容 | 理由 | 対処 |
 | --- | --- | --- |
 | `Missing copybook custrec; looked for as CUSTREC, as names without quotation marks are converted to upper case with NOFOLDCOPYNAME, the default … For files in lower case set FOLDCOPYNAME"LOWER"; …` | ファイル名が小文字か大文字小文字の混在で、UNIX では `CUSTREC` は別の名前になる | [`FOLDCOPYNAME"LOWER"` を設定する](#foldcopyname-を設定する)か、[名前を引用符で囲む](#どの方法を選ぶか) |
-| `COPY custrec: the platform is not known …, and Micro Focus takes … on Windows … and none on UNIX …` | どのシステムのプログラムかが Cobaltite に伝えられておらず、ここではそれによって結果が変わる | [プラットフォームを設定する](#プラットフォームを設定する)。UNIX の場合、メッセージに `looked for as` が続いていれば `FOLDCOPYNAME"LOWER"` も設定する |
-| `Missing copybook "CustRec"`（引用符付き）、または `Missing copybook CUSTREC` だけ | 探したフォルダーに、この名前に試した拡張子を付けたファイルがない | まずファイル名と大文字小文字を比べ、次に[フォルダー](#フォルダー)と[拡張子](#拡張子)を確かめる |
+| `COPY custrec: the platform is not known …, and Micro Focus takes … on Windows … and none on UNIX …` | どのシステムのプログラムかが Cobaltite に伝えられておらず、ここではそれによって結果が変わる | [プラットフォームを設定する](#プラットフォームを設定する)。UNIX の場合、ファイル名が小文字なら `FOLDCOPYNAME"LOWER"` も設定する |
+| `Missing copybook "CustRec"`（引用符付き）、または `Missing copybook CUSTREC` だけ | 探したフォルダーに、この名前に試した拡張子を付けたファイルがない | まずファイル名と大文字小文字を比べる。ファイル名が小文字なら、プログラムが大文字の `COPY CUSTREC.` でも、[`FOLDCOPYNAME"LOWER"` を設定する](#foldcopyname-を設定する)。次に[フォルダー](#フォルダー)と[拡張子](#拡張子)を確かめる |
 | `Missing copybook …; tried with the extensions of COPYEXT"cbl,CPY,", which DIALECT can set too` | `DIALECT"MF"` がこの `COPYEXT` を設定し、そこに小文字の `cpy` がない | [`DIALECT` の後に `COPYEXT` を書く](#foldcopyname-を設定する) |
 | `only … is there, which is not taken: a name with a folder is looked for only in that folder …` | `COPY "sub/custrec.cpy"` は、コピーブックのパスや COBCPY では探さない | [フォルダーの付いた名前](#フォルダーの付いた名前) |
 | `not supported: the option FOLDCOPYNAME, as it needs a value, …` | `FOLDCOPYNAME` に `"LOWER"` も `"UPPER"` もないか、別の値がある | [値を書く](#foldcopyname-を設定する) |
@@ -41,14 +41,14 @@
 | 未設定 | エラー。**Windows で動かしても同じ**：Windows なら見つかり、UNIX なら見つからないため |
 | `windows` | 見つかる。大文字と小文字は区別せず、何も設定しなくてよい |
 
-大文字のファイル `CUSTREC.cpy` は、どのプラットフォームでも見つかります。
+名前が大文字で拡張子が小文字のファイル `CUSTREC.cpy` は、どのプラットフォームでも見つかります。`CUSTREC.CPY` には、UNIX の場合とプラットフォームが未設定の場合に `COPYEXT"CPY,CBL"` が必要です（[拡張子](#拡張子)）。
 
 ## どの方法を選ぶか
 
 | ファイル名 | 設定 |
 | --- | --- |
 | すべて小文字 | プロジェクトに `FOLDCOPYNAME"LOWER"` |
-| すべて大文字 | 引用符のない名前には何も要らない。プログラムが引用符付きの小文字で書いている場合は `FOLDCOPYNAME"UPPER"` |
+| すべて大文字 | 引用符のない名前には、拡張子が小文字（`CUSTREC.cpy`）なら何も要らない。`CUSTREC.CPY` なら、UNIX の場合とプラットフォームが未設定の場合に `COPYEXT"CPY,CBL"`（[拡張子](#拡張子)）。プログラムが引用符付きの小文字で書いている場合は `FOLDCOPYNAME"UPPER"` |
 | 混在（`CustRec.cpy`）、または大文字のものと小文字のものがある | `FOLDCOPYNAME` は設定しない。そうした名前を引用符で囲み、ファイル名とまったく同じに書く：`COPY "CustRec".` |
 | プログラムが Windows 用 | [`platform = "windows"`](#プラットフォームを設定する) |
 
@@ -95,7 +95,7 @@ FOLDCOPYNAME"LOWER"
 ```
 
 - 後のものが優先します：`cobol.dir`、次に `cobaltite.toml` またはコマンドライン、最後に `$SET`。
-- `DIALECT"…"` も `FOLDCOPYNAME` と `COPYEXT` を設定します。`DIALECT"MF"` は変換なしに、`DIALECT"OSVS"` などメインフレームの方言は `"UPPER"` にします。自分の設定はその後に書いてください。`DIALECT"MF"` が設定するのは `COPYEXT"cbl,CPY,"` なので、UNIX で拡張子が小文字の `.cpy` のファイルには、`FOLDCOPYNAME` のほかに `COPYEXT` も必要です：
+- `DIALECT"…"` も `FOLDCOPYNAME` と `COPYEXT` を設定します。`DIALECT"MF"` は変換なしに、`DIALECT"OSVS"` などメインフレームの方言は `"UPPER"` にします。自分の設定はその後に書いてください。`DIALECT"MF"` が設定するのは `COPYEXT"cbl,CPY,"` なので、UNIX で拡張子が小文字の `.cpy` のファイルには、`FOLDCOPYNAME` のほかに `COPYEXT` も必要です（Server Express 4.0 より前では不要です。その `DIALECT"MF"` は `COPYEXT` を設定しません）：
 
 ```toml
 directives = ['DIALECT"MF"', 'FOLDCOPYNAME"LOWER"', 'COPYEXT"cpy,cbl"']
