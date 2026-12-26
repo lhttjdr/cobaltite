@@ -23,6 +23,22 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::Mutex;
 
+/// The options for the JVM of `java` in the tests (see `JAVAC_FLAGS` of `common`).
+#[cfg(not(windows))]
+pub const JAVA_FLAGS: &[&str] = &["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC"];
+/// On Windows a JVM writes messages in the encoding of the system, which LC_ALL does not change, and which may not have
+/// Japanese characters; the tests read UTF-8. The names with `sun.` are those before Java 19.
+#[cfg(windows)]
+pub const JAVA_FLAGS: &[&str] = &[
+    "-XX:TieredStopAtLevel=1",
+    "-XX:+UseSerialGC",
+    "-Dfile.encoding=UTF-8",
+    "-Dstdout.encoding=UTF-8",
+    "-Dstderr.encoding=UTF-8",
+    "-Dsun.stdout.encoding=UTF-8",
+    "-Dsun.stderr.encoding=UTF-8",
+];
+
 /// The name of the class of [`SOURCE`], and of its file.
 pub const CLASS: &str = "TestCompiler";
 
@@ -112,7 +128,8 @@ impl Server {
         let stderr = dir.join(format!("compiler-{number}.err"));
         let log = std::fs::OpenOptions::new().create(true).append(true).open(&stderr).unwrap();
         let mut child = Command::new("java")
-            .args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:+DisplayVMOutputToStderr"])
+            .args(JAVA_FLAGS)
+            .arg("-XX:+DisplayVMOutputToStderr")
             .args(stray.then_some("-Dtest.compiler.stray=true"))
             .arg("-cp")
             .arg(dir)

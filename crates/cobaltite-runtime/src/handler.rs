@@ -206,7 +206,7 @@ pub fn file(
                  configuration file is (BKFHFHCNFGU002 of Visual COBOL 8.0; 6.1 of fhcnfg, Server Express 4.0 SP2)"
             ));
         }
-        there(Path::new(folder).join("etc").join("extfh.cfg"))
+        there(PathBuf::from(format!("{folder}/etc/extfh.cfg")))
     };
     match windows {
         Some(true) => match here {

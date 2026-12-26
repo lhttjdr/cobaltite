@@ -18,7 +18,9 @@ fn corpus(name: &str) -> PathBuf {
     // One with a copybook which is not there, among the others: its message comes in its place.
     let missing = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. MISSING.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           COPY NOSUCH.\n       PROCEDURE DIVISION.\n           GOBACK.\n";
     std::fs::write(dir.join("PGM0005A.pco"), missing).unwrap();
-    dir
+    // By its canonical name, which is that of the positions: the folder for temporary files of Windows may be given by a
+    // short one (`RUNNER~1`).
+    PathBuf::from(&*cobaltite_core::sources::canonical_name(&dir))
 }
 
 fn check(dir: &Path, jobs: &str, json: bool) -> Output {

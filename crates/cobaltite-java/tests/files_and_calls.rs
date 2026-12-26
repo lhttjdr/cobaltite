@@ -470,7 +470,7 @@ fn micro_focus_entry_points() {
     // free form, which `fixture` makes.
     let interpreted = common::interpreted_failure(&[fixture("entries-before-mf")], Dialect::MicroFocus);
     assert_eq!(interpreted, format!("{}:6:5: {}", common::source_name(0), before("E1")));
-    let failures = java_failures("entries-before-located", &[vec![fixture("entries-before-mf")]], Dialect::MicroFocus);
+    let failures = java_failures("entries-before-located", &[vec![fixture("entries-before-mf")]], Dialect::MicroFocus).replace("\r\n", "\n");
     assert!(failures.contains(&format!(": {interpreted}\n")), "{failures}");
     // "This directive is supported for native COBOL only" (MAPNAME, HRCDRHCDIR8X of Visual COBOL 11.0).
     let errors = translated_together(&[fixture("entries-mapname-mf")], Dialect::MicroFocus).map(|_| ()).unwrap_err();

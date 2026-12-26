@@ -688,15 +688,15 @@ final class Cobol {
      * a name to the file system only as characters, which the JVM makes bytes in its encoding of file names
      * (sun.jnu.encoding): `CobolFile` checks the parts of the name which go to the file system after the filename
      * mapping (BKFHFHNAMEU002), so that an element which an environment variable maps to a path of ASCII is no matter.
-     * `windows` tells the platform, null if the machine does: the mapping has it.
+     * Which of the two it is, the machine tells, not the platform of the rules: see {@link #toSystem}.
      */
-    static String fileName(String chars, String file, Boolean windows, String... encoding) {
+    static String fileName(String chars, String file, String... encoding) {
         return trimmedEnd(nameIn(chars, "the name to which the file " + file + " is assigned", encoding));
     }
 
-    /** Whether the run is on Windows: as `windows` tells, or the machine if it is null. */
-    static boolean onWindows(Boolean windows) {
-        return windows != null ? windows : System.getProperty("os.name", "").startsWith("Windows");
+    /** Whether the machine has Windows, whatever platform the rules tell. */
+    static boolean onWindows() {
+        return System.getProperty("os.name", "").startsWith("Windows");
     }
 
     /** The encoding in which the JVM makes bytes of names of files and of the environment. */
@@ -722,10 +722,11 @@ final class Cobol {
     /**
      * A name or path `name`, which the program has in the bytes `own` (its characters, a byte each), as Java gives it to
      * the file system, see {@link #fileName}: on UNIX those bytes, which the JVM has to make of its characters, or it is
-     * refused; on Windows its characters.
+     * refused; on Windows its characters. That is of the machine, whatever platform the rules tell (`os_name` of
+     * cobaltite-runtime).
      */
-    static String toSystem(String name, String own, String what, Boolean windows) {
-        if (onWindows(windows) || name.chars().allMatch(c -> c < 0x80)) {
+    static String toSystem(String name, String own, String what) {
+        if (onWindows() || name.chars().allMatch(c -> c < 0x80)) {
             return name;
         }
         String made = jvmBytes(name);
@@ -883,7 +884,7 @@ final class Cobol {
             if (name.isEmpty() || name.indexOf('=') >= 0 || name.indexOf('\0') >= 0) {
                 throw new IllegalStateException("\"" + name + "\" cannot be the name of an environment variable");
             }
-            if (!onWindows(null)) {
+            if (!onWindows()) {
                 bytesIn(name, "the name of the environment variable", encoding);
             }
             int nul = value.indexOf('\0');

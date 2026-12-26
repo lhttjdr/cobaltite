@@ -5,6 +5,8 @@
 //! set the variables themselves (DISPLAY UPON ENVIRONMENT-NAME and ENVIRONMENT-VALUE), which the mapping reads as those
 //! of the environment.
 
+mod unix_names;
+
 use cobaltite_interp::{run, Failure};
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 use cobaltite_rules::Platform;
@@ -50,7 +52,7 @@ fn opened(to: &str, variables: &[(&str, &str)]) -> String {
 
 /// A folder of its own, with in.txt, which holds "abc".
 fn folder(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("cobaltite-mf32-{}-{name}", std::process::id()));
+    let dir = unix_names::folder(&format!("cobaltite-mf32-{}-{name}", std::process::id()));
     std::fs::create_dir_all(dir.join("sub")).unwrap();
     std::fs::write(dir.join("in.txt"), "abc\n").unwrap();
     dir
@@ -102,8 +104,10 @@ fn refused_by_cobol_3_2_bb243390044_15145_51() {
     // Only the book of UNIX is here.
     has(opened_by("\"A32\"", &[], "INPUT", "MF:3.2", None), Platform::HOW_TO_SET);
     has(opened_by("\"A32\"", &[], "INPUT", "MF:3.2", Some(Platform::Windows)), "that of UNIX");
-    // dd_ and DD_ to different paths; an empty path for a name of one element.
-    has(opened("\"K32\"", &[("dd_K32", "a"), ("DD_K32", "b")]), "both set");
+    // dd_ and DD_ to different paths, which are one variable on Windows; an empty path for a name of one element.
+    if !cfg!(windows) {
+        has(opened("\"K32\"", &[("dd_K32", "a"), ("DD_K32", "b")]), "both set");
+    }
     has(opened("\"E32\"", &[("dd_E32", ":x")]), "empty path");
     // $: a path list, or a variable whose meaning the page does not tell.
     has(opened("\"$H32\"", &[("dd_H32", "a:b")]), "directory path list");
@@ -144,13 +148,14 @@ fn refused_by_cobol_3_2_bb243390044_15145_51() {
 #[test]
 fn cobconfig_of_cobol_3_2_bb243390046_15153_19() {
     let dir = folder("cobconfig");
-    std::fs::write(dir.join("cobconfig"), format!("setenv dd_C32 {}/in.txt\n", dir.display())).unwrap();
+    // A relative name, as a line of more than 80 characters is refused (URR043).
+    std::fs::write(dir.join("cobconfig"), "setenv dd_C32 in.txt\n").unwrap();
     let run = |syntax: &str, environment: Option<&str>| cobconfig_of_cobol_3_2(&dir, syntax, environment, None, None);
     assert_eq!(run("MF:3.2", None), "00 abc");
     let refused = run("MF:3.2", Some("elsewhere"));
     assert!(refused.starts_with("not supported: the file C32, as dd_C32 is set in the environment") && refused.contains("override values already set"), "{refused}");
     // The same value in both is no conflict.
-    assert_eq!(run("MF:3.2", Some(&format!("{}/in.txt", dir.display()))), "00 abc");
+    assert_eq!(run("MF:3.2", Some("in.txt")), "00 abc");
     let refused = run("MF:10", None);
     assert!(refused.contains("name the product, as MF:3.2 or MF:OC4.1"), "{refused}");
     // The external file mapper (HRRTRHRTCF06), turned on by the configuration of the first program of the run, of a
@@ -168,9 +173,10 @@ fn cobconfig_of_cobol_3_2_bb243390046_15153_19() {
 #[test]
 fn tunables_of_cobol_3_2_when_run_bb243390046_15153_19() {
     let dir = folder("tunables");
-    std::fs::write(dir.join("cobconfig"), format!("setenv dd_C32 {}/in.txt\n", dir.display())).unwrap();
+    // A relative name, as a line of more than 80 characters is refused (URR043).
+    std::fs::write(dir.join("cobconfig"), "setenv dd_C32 in.txt\n").unwrap();
     let run = |syntax: &str, config: &str| cobconfig_of_cobol_3_2(&dir, syntax, None, Some(config), None);
-    let config = |text: &str| format!("setenv dd_C32 {}/in.txt\n{text}", dir.display());
+    let config = |text: &str| format!("setenv dd_C32 in.txt\n{text}");
     assert_eq!(run("MF:3.2", &config("set lock_mode=2\nset isam_block_size=4096\nset program_search_order=2\nset long_filenames=TRUE\n")), "00 abc");
     // command_line_accept, done as in 11.0: the first ACCEPT would take the command line; this program has none.
     assert_eq!(run("MF:3.2", &config("set command_line_accept=FALSE\n")), "00 abc");

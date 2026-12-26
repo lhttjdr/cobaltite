@@ -416,7 +416,7 @@ fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<A
                     errors.extend(syntax::error::<()>(&described.name_node, text).err());
                     continue;
                 }
-                let named = crate::encoded::Named::File(f.windows);
+                let named = crate::encoded::Named::File;
                 if !name.is_ascii() && crate::encoded::run_time_name(lowered, "", named, &f.name).is_none() {
                     let text = format!("not supported in Java: {}", crate::encoded::no_decoder(lowered, named, &f.name));
                     errors.extend(syntax::error::<()>(&described.name_node, text).err());

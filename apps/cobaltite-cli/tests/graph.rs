@@ -325,7 +325,9 @@ fn definitions_ids_with_any_jobs_and_after_an_edit() {
     let sets = root.join("src/sets.cbl");
     let source = std::fs::read_to_string(&sets).unwrap();
     assert!(source.contains("    MOVE \"B\" TO X Y"));
-    std::fs::write(&sets, source.replace("    MOVE \"B\" TO X Y", "    DISPLAY \"NEW\"\n    MOVE \"B\" TO X Y")).unwrap();
+    // As the other lines end: a source whose lines end in two ways is refused.
+    let end = if source.contains("\r\n") { "\r\n" } else { "\n" };
+    std::fs::write(&sets, source.replace("    MOVE \"B\" TO X Y", &format!("    DISPLAY \"NEW\"{end}    MOVE \"B\" TO X Y"))).unwrap();
     let upper: Vec<PathBuf> = ["1", "4"].iter().map(|j| {
         let out = outside(&root, &format!("upper-{j}"));
         analyze_with(&root, &out, &["--base", base[0].join("manifest.json").to_str().unwrap(), "--jobs", j]);

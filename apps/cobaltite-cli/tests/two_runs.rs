@@ -85,16 +85,18 @@ struct Program {
 }
 
 /// The storage rules, which have to be told for the versions whose pages were not read for them, and the platform, on which the names
-/// of files of COBOL 3.2 depend.
+/// of files of COBOL 3.2 depend: its System Reference here is that of UNIX (B2433-90044, ch 11, p. 51), so names of another platform
+/// are refused, and it is UNIX on each machine. The others have the platform of the machine.
 fn rules(dialect: &str) -> Vec<String> {
     if !dialect.starts_with("MF:") {
         return Vec::new();
     }
-    let file = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("two-runs-platform-{}.toml", if cfg!(windows) { "windows" } else { "unix" }));
+    let platform = if cfg!(windows) && dialect != "MF:3.2" { "windows" } else { "unix" };
+    let file = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("two-runs-platform-{platform}.toml"));
     if !file.exists() {
         // Tests at the same time write the same.
         let own = file.with_extension(format!("{:?}", std::thread::current().id()));
-        fs::write(&own, format!("format = 1\nname = 'two-runs'\nextends = ['MF']\nplatform = '{}'\n", if cfg!(windows) { "windows" } else { "unix" })).unwrap();
+        fs::write(&own, format!("format = 1\nname = 'two-runs'\nextends = ['MF']\nplatform = '{platform}'\n")).unwrap();
         fs::rename(&own, &file).unwrap();
     }
     vec!["--rules".into(), file.to_str().unwrap().into()]

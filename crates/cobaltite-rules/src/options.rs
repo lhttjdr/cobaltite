@@ -5050,6 +5050,11 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("FOLDCALLNAME", Some("UPPER")) => Effect::FoldCallNames(true),
         ("FOLDCALLNAME", Some("LOWER")) => Effect::FoldCallNamesToLower,
         ("NOFOLDCALLNAME", _) if is_plain => Effect::FoldCallNames(false),
+        // The syntax has "case" after both names, never the name alone, from Object COBOL 4.1 (cyadir) to 11.0.
+        ("FOLDCALLNAME", _) => Refused("as it needs a value, FOLDCALLNAME\"UPPER\" or FOLDCALLNAME\"LOWER\" (HRCDRHCDIR3F)"),
+        // The names of copybooks, which the parser folds, see `fold_copy_name` in cobaltite-grammars.
+        ("FOLDCOPYNAME", Some("UPPER" | "LOWER")) => Effect::None,
+        ("FOLDCOPYNAME", _) => Refused("as it needs a value, FOLDCOPYNAME\"UPPER\" or FOLDCOPYNAME\"LOWER\" (HRCDRHCDIR3G)"),
         ("HOSTNUMMOVE", _) if is_plain => Effect::HostNumMove(true),
         ("NOHOSTNUMMOVE", _) if is_plain => Effect::HostNumMove(false),
         ("HOSTNUMCOMPARE", _) if is_plain => Effect::HostNumCompare(true),

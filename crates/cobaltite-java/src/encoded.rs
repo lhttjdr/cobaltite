@@ -75,9 +75,8 @@ pub(crate) enum Named {
     /// A program, without spaces and NULs at both ends, as `name_of_program` of the interpreter.
     Program,
     /// A file, without those at its end; the name of the file is given in place of that of the item.
-    /// Whether the platform is Windows, `None` if the machine tells it: on UNIX the name goes to the file
-    /// system as the bytes of the program (`Cobol.fileName`).
-    File(Option<bool>),
+    /// On UNIX the name goes to the file system as the bytes of the program (`Cobol.toSystem`).
+    File,
     /// A method, without those at its end; `Cobol.Objects` has the characters of its UTF-8.
     Method,
     /// An environment variable, without those at its end, as `name_of_variable` of the interpreter.
@@ -110,7 +109,7 @@ impl Translator<'_> {
 pub(crate) fn no_decoder(program: &ir::Program, named: Named, item: &str) -> String {
     let what = match named {
         Named::Program => "the name of the program in",
-        Named::File(_) => "the name to which is assigned the file",
+        Named::File => "the name to which is assigned the file",
         Named::Method => "the name of the method in",
         Named::Variable => "the name of the environment variable in",
     };
@@ -127,14 +126,11 @@ pub(crate) fn run_time_name(program: &ir::Program, chars: &str, named: Named, it
     decoder(program.source_encoding.as_deref())?;
     let function = match named {
         Named::Program => "programName",
-        Named::File(_) => "fileName",
+        Named::File => "fileName",
         Named::Method => "methodName",
         Named::Variable => "variableName",
     };
     let mut arguments = vec![chars.to_string(), quoted(item.as_bytes())];
-    if let Named::File(windows) = named {
-        arguments.push(windows.map_or("null", |w| if w { "Boolean.TRUE" } else { "Boolean.FALSE" }).to_string());
-    }
     arguments.extend(encoding_arguments(program));
     Some(format!("Cobol.{function}({})", arguments.join(", ")))
 }

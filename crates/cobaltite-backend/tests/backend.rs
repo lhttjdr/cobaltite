@@ -884,7 +884,8 @@ fn the_parse_of_a_file_decides_the_line_endings_usr001_usr002() {
 /// the warning of the point (HRLHLHCOMP0C to 0F; VXx5lDb2L5_aJr7hhpO9UQ of Visual COBOL 12.0).
 #[test]
 fn basis_points_follow_the_policy_of_the_settings_usr007() {
-    let dir = std::env::temp_dir().join(format!("cobaltite-backend-basis-{}", std::process::id()));
+    // Short, as the BASIS statement with the path ends in column 72.
+    let dir = std::env::temp_dir().join(format!("bb{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let subject = dir.join("SUBJ.cbl");

@@ -2217,8 +2217,7 @@ class CobolFile {
         if (value == null || value.isEmpty()) {
             return null;
         }
-        boolean windows = onWindows != null ? onWindows : System.getProperty("os.name", "").startsWith("Windows");
-        if (!windows && value.indexOf('\uFFFD') >= 0) {
+        if (!Cobol.onWindows() && value.indexOf('\uFFFD') >= 0) {
             String jnu = System.getProperty("sun.jnu.encoding", System.getProperty("file.encoding", "UTF-8"));
             throw new IllegalStateException("not supported in Java: the value of the environment variable " + variable + ", which gives the file "
                     + name + ", has bytes which are no character of " + jnu + ", in which the JVM reads it, so that Java would give other"
@@ -2235,7 +2234,7 @@ class CobolFile {
      * (U+FFFD) may be it: then the name is refused, as is a name with a character of more than one code.
      */
     private String systemVariable(String variable) {
-        if (Cobol.onWindows(null) || variable.chars().allMatch(c -> c < 0x80)) {
+        if (Cobol.onWindows() || variable.chars().allMatch(c -> c < 0x80)) {
             return System.getenv(variable);
         }
         String what = "the name of the environment variable which gives the file " + name;
@@ -2272,11 +2271,11 @@ class CobolFile {
      * is opened on a JVM of any encoding.
      */
     private String asGiven(String part) {
-        if (Cobol.onWindows(onWindows) || part.chars().allMatch(c -> c < 0x80)) {
+        if (Cobol.onWindows() || part.chars().allMatch(c -> c < 0x80)) {
             return part;
         }
         String what = "the name to which the file " + name + " is assigned";
-        return Cobol.toSystem(part, Cobol.bytesIn(part, what, encoding), what, onWindows);
+        return Cobol.toSystem(part, Cobol.bytesIn(part, what, encoding), what);
     }
 
     /**
@@ -2293,7 +2292,7 @@ class CobolFile {
         }
         String decoder = encoding.length > 0 ? encoding[0] : "UTF-8";
         String value = Cobol.nameOf(own, decoder, encoding.length > 1 ? encoding[1] : decoder, what);
-        return Cobol.toSystem(value, own, what, onWindows);
+        return Cobol.toSystem(value, own, what);
     }
 
     /** The encoding of the source of the program, as {@link Cobol#nameOf} takes it, see `Cobol.Objects.encoding`. */

@@ -2731,8 +2731,8 @@ fn rm() {
              01 L PIC X.\nPROCEDURE DIVISION USING L.\n    OPEN OUTPUT F\n    WRITE R FROM L\n    EXIT PROGRAM.\nEND PROGRAM SUB.",
             path.display()
         );
-        // On UNIX: RM makes F line sequential, whose lines end by the platform (BKFHFHORGSS005).
-        let out = shown(lowered_unix(&format!("      $SET {set}\n{}", lines(&format!("{top}{sub}"))), SourceFormat::FIXED));
+        // On UNIX: RM makes F line sequential, whose lines end by the platform (BKFHFHORGSS005). The path may be long.
+        let out = shown(lowered_unix(&format!("      $SET SOURCEFORMAT\"VARIABLE\" {set}\n{}", lines(&format!("{top}{sub}"))), SourceFormat::FIXED));
         let content = std::fs::read(&path).unwrap_or_default();
         let _ = std::fs::remove_file(&path);
         (out, content)
@@ -3937,7 +3937,7 @@ fn run_time_configuration() {
     assert_eq!(run(date), ("20010203 040506 00".to_string(), "CFGFILE"));
     // A leading 0 makes the number octal (14.3 of cyconf): 010 is 8.
     assert_eq!(run(&format!("{date}set current_month=010\n")).0, "20010803 040506 00");
-    assert_eq!(run(&format!("# a comment\nsetenv dd_CFGFILE {}\n", mapped.display())).1, "mapped");
+    assert_eq!(run("# a comment\nsetenv dd_CFGFILE mapped\n").1, "mapped");
     let wrong = run("set current_month=13\n").0;
     assert!(wrong.starts_with("error 079 (COBRT079, HRERRHRERR1T): the line \"set current_month=13\""), "{wrong}");
     assert!(wrong.contains("HRRTRHRTCF0U"), "{wrong}");
@@ -4807,7 +4807,8 @@ fn no_io_conv() {
                  OPEN INPUT F READ F INTO M DISPLAY R '[' M ']' CLOSE F\n    STOP RUN.",
             path.display()
         );
-        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        // The path may go beyond column 72.
+        let set = format!("      $SET SOURCEFORMAT\"VARIABLE\" {set}\n");
         set + &lines.lines().map(|l| format!("       {l}\n")).collect::<String>()
     };
     for (set, wanted) in [("", "0012[000012]\n"), ("NOIOCONV", "0000[0000  ]\n")] {

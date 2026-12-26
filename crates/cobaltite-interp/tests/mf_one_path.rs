@@ -5,6 +5,8 @@
 //! (HRRTRHRTCF0S) and strict_file_locking (GUID-0DC41FD2) are TRUE by default. COBOL 3.2 and Object COBOL 4.1 do not
 //! (same_proc_excl_detection), and what happens then is the point UFI024.
 
+mod unix_names;
+
 use cobaltite_interp::{run, Failure};
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 use cobaltite_rules::Platform;
@@ -33,7 +35,7 @@ fn ran_by(source: &str, dialect: Dialect, syntax: Option<&str>, levels: &[&str])
 fn ran_together(sources: &[&str], dialect: Dialect, syntax: Option<&str>, levels: &[&str]) -> Ran {
     static RUNS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let n = RUNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("cobaltite-mf-one-path-{}-{n}", std::process::id()));
+    let dir = unix_names::folder(&format!("cobaltite-mf-one-path-{}-{n}", std::process::id()));
     std::fs::create_dir_all(dir.join("sub")).unwrap();
     std::fs::write(dir.join("there"), THERE).unwrap();
     #[cfg(unix)]
@@ -42,7 +44,9 @@ fn ran_together(sources: &[&str], dialect: Dialect, syntax: Option<&str>, levels
         std::fs::hard_link(dir.join("there"), dir.join("hard")).unwrap();
     }
     let mut rules = (*Rules::of(dialect)).clone();
-    rules.platform = Some(if cfg!(windows) { Platform::Windows } else { Platform::Unix });
+    // The System Reference of COBOL 3.2 here is that of UNIX.
+    let is_old = matches!(syntax, Some("MF:3.2" | "MF:10" | "MF:9"));
+    rules.platform = Some(if cfg!(windows) && !is_old { Platform::Windows } else { Platform::Unix });
     if let Some(syntax) = syntax {
         rules.syntax = Some(syntax.to_string());
     }

@@ -1400,8 +1400,9 @@ impl Dialect {
     ///   "When the compiler searches for a copy member in a z/OS UNIX directory ... with the
     ///   following extensions").
     ///
-    /// Micro Focus folds the name by FOLD-COPY-NAME (see [`Dialect::fold_copy_name`]); the
-    /// others look for it as written. A name from an environment variable is given as a literal.
+    /// Micro Focus folds the name by FOLD-COPY-NAME, or else if it is a word (see
+    /// [`Dialect::fold_copy_name`]); the others look for it as written. A name from an environment
+    /// variable is given as a literal.
     pub fn copy_lookup(&self, text_name: &str, explicit: &[String]) -> (String, Extensions) {
         if self.name != "IBM" {
             return (self.fold_copy_name(text_name), self.copy_extensions_with(explicit));
@@ -1418,15 +1419,31 @@ impl Dialect {
         }
     }
 
-    /// The name of a copybook, or of its library, as FOLD-COPY-NAME of Micro Focus has it looked
-    /// for: converted to upper or lower case, whether it is a word or a literal; as written
-    /// without it (HRCDRHCDIR3G; cyadir of Server Express 4.0 SP2).
+    /// The name of a copybook, or of its library, as written in the statement (a word, or a literal
+    /// with its quotes), as Micro Focus looks for it:
+    /// - With FOLD-COPY-NAME in its case, whether it is a word or a literal (HRCDRHCDIR3G; cyadir of
+    ///   Server Express 4.0 SP2).
+    /// - Else a name without quotation marks in upper case, that of a library too: "If NOFOLDCOPYNAME
+    ///   is set, text-names and unquoted external-file-name-literals are converted to upper case"
+    ///   (the COPY statement of Visual COBOL 11.0 and 12.0, in English), "always" in the editions before
+    ///   (HRLHLHCOMP02), and "library-name-literals not inside quotation marks are always converted to
+    ///   upper case" in all. NOFOLDCOPYNAME is the default.
+    /// - Else a literal as written.
+    ///
+    /// The other dialects look for it as written.
     pub fn fold_copy_name(&self, name: &str) -> String {
         match self.word_directives.fold_copy_name {
             Some(FoldCase::Upper) => name.to_uppercase(),
             Some(FoldCase::Lower) => name.to_lowercase(),
+            None if self.folds_words_of_copy() && !name.starts_with(['"', '\'']) => name.to_uppercase(),
             None => name.to_string(),
         }
+    }
+
+    /// Whether COPY converts names without quotation marks to upper case though no directive says so
+    /// (see [`Dialect::fold_copy_name`]).
+    pub fn folds_words_of_copy(&self) -> bool {
+        self.name == "MF" && self.word_directives.fold_copy_name.is_none()
     }
 
     /// The same for `EXEC SQL INCLUDE`: Pro*COBOL tries its default extension of source files
@@ -1475,6 +1492,8 @@ impl Dialect {
     /// - COPYPATH lists the folders in place of COBCPY from 2.3 Update 2 on, when the command line
     ///   (`cobol`, `cob`) compiles; up to 2.3 Update 1 it is "無効" for UNIX and unmanaged Windows
     ///   code, as it was for .NET in Visual Studio only (HRCDRHCDIRCQ of each version).
+    /// - A name with a folder is looked for in these folders too before Object COBOL 4.1 only (system-reference-1-45 of
+    ///   COBOL for UNIX, HP MPE/iX 5.0, against 5.6.1 and 5.6.2 of cycomp of Object COBOL 4.1).
     /// - COPYSEARCH"RM" looks only in the current folder; "RM-EXPANDED" also in COBCPY, "the same
     ///   as RM" otherwise (GUID-FBE3DF53), which does not tell where the copybook paths come.
     pub fn copy_later(&self, cobcpy: &[PathBuf]) -> Later {
@@ -1482,7 +1501,7 @@ impl Dialect {
         // No version is the latest.
         let from = |v: &str| self.version.and_then(at).map_or(true, |here| at(v).is_some_and(|first| here >= first));
         match self.name {
-            "GC" => Later { folders: cobcpy.to_vec(), order: PathsOrder::AfterFirst, under_library: true, or_none: None },
+            "GC" => Later { folders: cobcpy.to_vec(), order: PathsOrder::AfterFirst, under_library: true, ..Later::default() },
             "MF" => {
                 let search = self.word_directives.copy_search;
                 if search == Some("RM") {
@@ -1499,7 +1518,7 @@ impl Dialect {
                     _ if from("2.1") => PathsOrder::BeforeFirst,
                     _ => PathsOrder::NotKnown("the manual of this version names only the folder of the program and COBCPY (6.6.1 \"Search order\" of the Compiler chapter of Server Express 4.0 SP2), so where the copybook paths come against COBCPY is not known"),
                 };
-                Later { folders, order, under_library: false, or_none }
+                Later { folders, order, under_library: false, or_none, for_names_with_folders: !from("OC4.1") }
             }
             _ => Later::default(),
         }

@@ -70,10 +70,10 @@ fn list_rules() {
     assert!(text.lines().any(|l| l.starts_with("FLW001\tlint.flow.never-executed\twarning\tcheck\t")), "{text}");
 }
 
-/// In `folder`, as the project there tells.
+/// In `folder`, as the project there tells; the paths of standard output with `/`.
 fn in_project(folder: &Path, args: &[&str]) -> (String, String, Option<i32>) {
     let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(folder).args(args).output().unwrap();
-    (String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap(), out.status.code())
+    (String::from_utf8(out.stdout).unwrap().replace('\\', "/"), String::from_utf8(out.stderr).unwrap(), out.status.code())
 }
 
 /// `[lint]` of cobaltite.toml, then that of an exception for some files, then `--rule` (docs/using/lint.md,

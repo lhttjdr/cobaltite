@@ -16,7 +16,7 @@ fn cases() {
     let mut wrong = Vec::new();
     let mut count = 0;
     for file in &files {
-        let cases = read(&fs::read_to_string(file).unwrap()).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
+        let cases = read(&fs::read_to_string(file).unwrap().replace("\r\n", "\n")).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
         for case in cases {
             // Those run with Oracle Database (cobaltite-description, the feature `oracle`).
             if case.database {

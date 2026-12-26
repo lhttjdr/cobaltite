@@ -264,7 +264,7 @@ fn every_rule_of_micro_focus_is_tested() {
         let other = OTHERS.iter().find(|(k, _, _, _)| k == key);
         assert!(probed || other.is_some(), "no test for {key} of MF-run.toml: add it to PROBES or OTHERS");
         if let Some((_, file, test, _)) = other {
-            let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("tests/{file}.rs"))).unwrap();
+            let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("tests/{file}.rs"))).unwrap().replace("\r\n", "\n");
             assert!(text.contains(&format!("#[test]\nfn {test}()")), "there is no test {test} in tests/{file}.rs for {key}");
         }
     }

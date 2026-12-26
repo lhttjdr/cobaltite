@@ -19,7 +19,7 @@ mod stack;
 
 pub use chaining::{AsReplacing, BashStyleComments, Printing, TagAll};
 pub use line_endings::LineEnding;
-pub use line_splitter::{canonical_name, LineSplitter};
+pub use line_splitter::{canonical_name, from_here, LineSplitter};
 pub use separation::{is_java_digit, is_java_letter, TokenSeparationLogic, TokenSeparator};
 pub use source_bytes::{CharCode, CharCodes, SourceBytes};
 pub use stack::StackOfSources;

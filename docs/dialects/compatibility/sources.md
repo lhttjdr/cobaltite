@@ -286,6 +286,17 @@ guides; for GnuCOBOL that is the baseline, as for executing programs.
 - With `COPYSEARCH"RM"` COBCPY is not looked in: it looks only in the current folder, and `"RM-EXPANDED"` is "the same as RM" but adds COBCPY (GUID-FBE3DF53). With `"RM-EXPANDED"` the current folder comes first; where the copybook paths come against COBCPY that page does not tell, so a copybook which the two orders find in other files is refused.
 - `EXEC SQL INCLUDE` of OpenESQL looks as `COPY` does, COBCPY too (HRDBRHESQL0J). That of Pro\*COBOL does not look in COBCPY.
 
+**Micro Focus: a copybook whose name has a folder (`COPY "sub/book.cpy"`) is looked for only in that folder, from Object COBOL 4.1 on**, not in the copybook paths or COBCPY. Before it, with `MF:3.2` and the levels 1 to 9, these come after that folder.
+
+- 2.1 to 11.0, and `MF` without a version: every edition of "Copybook search order" (HHBUCHCOMP0D).
+- Object COBOL 4.1 and Server Express 1.0 to 5.0: the compiler "only looks for the file in the directory specified in the COPY filename", and COBCPY has no effect ("Search Sequence" and "COBCPY Environment Variable" of the chapter Compiler, cycomp). Net Express, whose pages here do not tell it, follows its neighbours, which agree.
+- COBOL for UNIX (HP MPE/iX 5.0), for the versions before: the folders of COBCPY are searched too if the file is not in "a path-name incorporated in the file-name" (system-reference-1-45). The copybook paths count as for a name without a folder: where they and COBCPY have different files, the `COPY` is refused.
+- With an extension it is that file; without one those of `COPYEXT` are tried. The period of a folder (`"../copy/book"`) is no extension.
+- The folder is relative to the current one of the compiler, or to that of the main source program, which stands for the library where a `COPY` has none (6.6 of the same chapter). Where the two have different files the `COPY` is refused, naming both. With `COPYSEARCH"RM"` and `"RM-EXPANDED"` only the current one counts. With a library the folder is under it.
+- Where from Object COBOL 4.1 on only a copybook path or COBCPY has it, it is not taken, and the message names it.
+- On Windows `/` and `\` part the folders, on UNIX only `/`.
+- Tests `micro_focus_copybook_names_with_folders_hhbuchcomp0d` and `micro_focus_names_with_folders_and_cobcpy_hhbuchcomp0d`; [search record](../../evidence/micro-focus.md#mf-copy-names-with-folders).
+
 **COPYPATH lists the folders in place of COBCPY, from 2.3 Update 2 on** (HRCDRHCDIRCQ of each version): with it the compiler does not look in COBCPY.
 
 - Its folders are parted by semicolons on every platform; a folder with spaces is in quotes, `COPYPATH"cpy;'/u/my copy'"`. A relative one is of the current folder of the compiler.
@@ -328,10 +339,14 @@ The GnuCOBOL order is that of cobc 3.2, where it differs from the guides:
 the platform of the rules (`platform`, see [semantic-rules.md](../../execution/semantic-rules.md)), not by the
 computer Cobaltite runs on.
 
-- `platform = "unix"`: the whole name in its case, the extension too. By default `COPY x` does
-  not find `X.cpy`, and with Micro Focus `COPY X` does not find `X.CPY` unless `COPYEXT` lists it.
-- `platform = "windows"`: without case, as the file system matches there.
-- No platform: both have to give the same file, else the `COPY` is an error which names both.
+- `platform = "unix"`: the whole name in its case, the extension and the library of
+  `COPY x OF lib` too. With GnuCOBOL `COPY x` does not find `X.cpy`; with Micro Focus `COPY X` does not find `X.CPY` unless `COPYEXT` lists it.
+- Micro Focus and IBM convert a word to upper case before they compare it, a literal not (see "FOLD-COPY-NAME" and
+  "IBM: the names of copybooks" below).
+- `platform = "windows"`: without case, as the file system matches there, the library too.
+- No platform: both have to give the same file, else the `COPY` is an error which names both. So
+  `COPY x OF "sub"` is an error where the folder is `SUB`, on Windows too: set the platform.
+- The folders in the name of a copybook (`COPY "sub/x"`), and the path which a variable of IBM gives, count as the library does.
 - The other dialects compare names without case.
 
 IBM in the z/OS UNIX shell says so itself: "Because UNIX is case sensitive, if your file-name is
@@ -349,13 +364,24 @@ Evidence for Micro Focus:
   "(UNIX only)" (HRCDRHCDIR27 of Visual COBOL 11.0), so names on UNIX match in their case.
 - Its default on UNIX is `,cbl,cpy`, the lower case extensions (HRCDRHCDIR27; cyadir of Server
   Express 4.0 SP2).
+- The library: FOLD-COPY-NAME converts the names of libraries too (HRCDRHCDIR3G of Visual COBOL 11.0). Without it a
+  literal has to agree with the folder where the file system has case.
 
 **FOLD-COPY-NAME.** With Micro Focus, `FOLD-COPY-NAME"UPPER"` or `"LOWER"` converts the names of
 copybooks, and of their libraries, to that case before it looks for them, whether they are written
 as words or as literals; the default is `NOFOLD-COPY-NAME` (HRCDRHCDIR3G of Visual COBOL 11.0;
 cyadir of Server Express 4.0 SP2).
 
+**With `NOFOLD-COPY-NAME` a name without quotation marks is converted to upper case, and a literal is taken as written.** So on UNIX `COPY book` and `COPY x OF lib` look for `BOOK` and for `X` in the folder `LIB`; for a file in lower case write `COPY "book"` or set `FOLDCOPYNAME"LOWER"`. The message for a missing copybook says so.
+
+- "If NOFOLDCOPYNAME is set, text-names and unquoted external-file-name-literals are converted to upper case": the COPY statement of Visual COBOL 11.0 and 12.0, in English.
+- "Always" in the editions before, from COBOL for UNIX (HP MPE/iX 5.0) to Visual COBOL 7.0, and in the Japanese ones of 2.1 to 11.0 (HRLHLHCOMP02).
+- The page of FOLD-COPY-NAME says it too from Visual COBOL 9.0 on: with NOFOLDCOPYNAME "text-names and unquoted literal copy names are converted to upper case, and quoted literal copy names are left unchanged" (9.0 blf1743706002736, 10.0 zbf1743378393214, 11.0 and 12.0 kig1742953131879).
+- The names of libraries which are not in quotation marks are "always converted to upper case", in every edition.
+- Test `micro_focus_words_of_copy_in_upper_case_hrlhlhcomp02`; [search record](../../evidence/micro-focus.md#mf-copy-words-upper-case).
+
 - `FOLDCOPYNAME` without the hyphens is accepted too.
+- It needs its value: `FOLDCOPYNAME` alone, or with another one, is refused, as is `FOLDCALLNAME` (the syntax of HRCDRHCDIR3G and HRCDRHCDIR3F). Tests `foldcopyname_from_every_place_hrcdrhcdir3g` and `each_directive_of_the_list`.
 - The `DIALECT` sets of the mainframe dialects set `FOLDCOPYNAME"UPPER"`; `DIALECT"MF"` sets
   `NOFOLDCOPYNAME` (HRCDRHCDIRB0 and on; HRCDRHCDIRB7).
 - The lists of `DIALECT"ACU"` (GUID-04C1CFF2) and `DIALECT"RM"` (GUID-FFB75D4D) name neither, so an
