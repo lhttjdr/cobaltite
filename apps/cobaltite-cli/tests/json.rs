@@ -446,6 +446,24 @@ PROCEDURE DIVISION.
     assert_eq!(document["sql"], sql);
 }
 
+/// The last statement with an error is shown without its password when it is a CONNECT (CONNECT, bcj1764777205979 of Visual
+/// COBOL 12.0).
+#[test]
+fn run_shows_no_password_of_connect_bcj1764777205979() {
+    let program = "IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+    EXEC SQL CONNECT TO 'D' USER 'APP.Secret9' END-EXEC.
+    STOP RUN.
+";
+    let input = "format = 1\n[[sql]]\nstatement = \"CONNECT TO 'D' USER 'APP.Secret9'\"\nsqlcode = -19703\n";
+    let f = Folder::new("sql-password", &[("m.cob", program), ("in.toml", input)]);
+    let (document, errors, code) = run(&f.0, &["run", "--json", "--format", "FREE", "--sql", "openesql", "--input", "in.toml", "m.cob"]);
+    assert_eq!((errors.as_str(), code), ("", Some(0)), "{document}");
+    assert_eq!(document["sql"]["last_error"]["statement"], "CONNECT TO 'D' USER 'APP.***'", "{document}");
+    assert!(!document.to_string().contains("Secret9"), "{document}");
+}
+
 /// A lowering error (run.program.not-executable) in a copybook has the COPY chain too, as the
 /// errors of the statements and of check do (docs/using/json.md, Positions).
 #[test]

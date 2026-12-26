@@ -85,13 +85,6 @@ scope = "MF"
 what = "what the character of CONCAT or NOT of OpenESQL other than the default becomes in a statement"
 searched = "HRDBRHSQLO0C (CONCAT) and HRDBRHSQLO0S (NOT) of Visual COBOL; that of CONCAT gives 33, which is !, for |"
 
-[UDI012]
-name = "unspecified.directives.init-connect-fails"
-class = "unknown"
-scope = "MF"
-what = "what a program with INIT of OpenESQL gets when the connection at the start fails"
-searched = "HRDBRHSQLO0P (INIT) of Visual COBOL"
-
 [UDI013]
 name = "unspecified.directives.nosave-return-code"
 class = "unknown"
@@ -365,6 +358,7 @@ value = "as-5.0"
 why = "as from 5.0 on, the later manual where the earlier ones are silent: PREPROCESS(BASIS) or P(BASIS) from outside the source turns it on (VXx5lDb2L5_aJr7hhpO9UQ)"
 
 [retired]
+UDI012 = "INIT of OpenESQL whose connection fails: SQLCODE is -1, \"Autoconnect failure\" (SQLCODE Values, hqm1742952528237 of the messages of Visual COBOL 12.0), which is executed (T0513)"
 UDI041 = "proposed by the inventory (T0356) for a test of OLDCOPY, the same place as UDI031 (T0361)"
 UDI042 = "proposed by the inventory (T0356) for a test of CMPR2, the same place as UDI032 (T0361)"
 UDI043 = "proposed by the inventory (T0356) for a test of DE-EDIT, the same place as UDI033 (T0361)"

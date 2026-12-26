@@ -58,7 +58,7 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
                     (settings, Rc::new(assigned), Rc::new(spaces_zero), Rc::new(dbcs_space_turned))
                 }
             };
-            let mut p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, settings, assigned, encodings);
+            let mut p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, settings, assigned, encodings, Precompiler { open_esql: model.open_esql, pro_cobol: model.pro_cobol });
             p.spaces_zero = spaces_zero;
             p.dbcs_space_turned = dbcs_space_turned;
             p.refused.extend(options.refused());
@@ -105,6 +105,7 @@ fn part(unit: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
 }
 
 /// `before`: the programs of the file which come before this one. `assigned`: see [`Program::assigned`].
+#[allow(clippy::too_many_arguments)]
 fn program(
     unit: &Rc<Tree>,
     parent: Option<ProgramId>,
@@ -113,7 +114,9 @@ fn program(
     settings: Arc<Settings>,
     assigned: Rc<Vec<(Rc<Tree>, Arc<Settings>)>>,
     encodings: &FileEncodings,
+    precompiler: Precompiler,
 ) -> Program {
+    let precompiler = Precompiler { open_esql: precompiler.open_esql || settings.open_esql.is_some(), ..precompiler };
     let rules = &settings.rules.clone();
     let name = part(unit, "identificationDivision")
         .and_then(|d| first_below(&d, "programName").or_else(|| first_below(&d, "name")))
@@ -222,11 +225,11 @@ fn program(
     // [MF OO COBOL] The data of a CLASS-OBJECT comes first (HRLHLHOOXT05).
     if let Some(d) = unit.child_named("objectStorageSection").filter(|_| unit.is_node_named("classObjectDefinition")) {
         let (section, file, open, last) = (Section::Other, None, Vec::new(), None);
-        DataBuilder { p: &mut p, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false }.enter(Section::WorkingStorage, &d);
+        DataBuilder { p: &mut p, precompiler, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false }.enter(Section::WorkingStorage, &d);
     }
     if let Some(d) = part(unit, "dataDivision") {
         let (section, file, open, last) = (Section::Other, None, Vec::new(), None);
-        DataBuilder { p: &mut p, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false }.walk(&d);
+        DataBuilder { p: &mut p, precompiler, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false }.walk(&d);
         p.blank_when_zero_with_star(&d);
     }
     // [MF] The entries of a call prototype without the header of the data division or of a section:
@@ -239,7 +242,7 @@ fn program(
         let entries: Vec<Rc<Tree>> = prototype.children().iter().filter(|c| c.is_node_named("recordDescriptionEntry")).cloned().collect();
         if !entries.is_empty() {
             let (section, file, open, last) = (Section::WorkingStorage, None, Vec::new(), None);
-            let mut builder = DataBuilder { p: &mut p, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false };
+            let mut builder = DataBuilder { p: &mut p, precompiler, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false };
             for entry in &entries {
                 builder.walk(entry);
             }
@@ -248,7 +251,7 @@ fn program(
     if let Some(d) = part(unit, "procedureDivision") {
         p.collect_procedures(&d, None);
         let (section, file, open, last) = (Section::Block, None, Vec::new(), None);
-        DataBuilder { p: &mut p, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false }.block_locals(&d, None);
+        DataBuilder { p: &mut p, precompiler, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false }.block_locals(&d, None);
     }
     p.names_of_files(before);
     p
@@ -630,8 +633,16 @@ fn is_global_around(mut parent: Option<ProgramId>, before: &[Program], name: &st
     false
 }
 
+/// The precompiler whose SQL the program has, as far as it is given: by it an item `SQL TYPE IS ...` is made.
+#[derive(Clone, Copy)]
+struct Precompiler {
+    open_esql: bool,
+    pro_cobol: bool,
+}
+
 struct DataBuilder<'a> {
     p: &'a mut Program,
+    precompiler: Precompiler,
     before: &'a [Program],
     rules: &'a Rules,
     section: Section,
@@ -1465,6 +1476,10 @@ impl DataBuilder<'_> {
         // An XML AS CLOB is kept like a CLOB.
         let words = words.strip_prefix(&["XML", "AS"]).unwrap_or(&words);
         let number = || made_up("S9(9)");
+        // The precompilers of Micro Focus: OpenESQL, by the option or the directive SQL, and DB2 ECM or OpenESQL for a
+        // program in its dialect whose precompiler is not given.
+        let of_micro_focus = self.precompiler.open_esql || self.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("MF");
+        let level_of_part = if matches!(self.p.items[id].level, 1 | 2 | 77) { 3 } else { 49 };
         match words {
             [name, ..] | [.., name] if name.ends_with("LOCATOR") => {
                 self.p.items[id].picture = Some(number());
@@ -1495,22 +1510,44 @@ impl DataBuilder<'_> {
                     }
                 }
             }
+            // Neither is a type of Pro*COBOL, whose pseudotypes are SQL-CURSOR, SQL-BLOB and so on.
+            ["VARBINARY" | "LONG-VARBINARY" | "ROWID", ..] if self.precompiler.pro_cobol => self.p.gaps.push(sql),
+            // The precompiler of Db2 for z/OS makes `49 NAME-LEN PIC S9(4) USAGE BINARY` and `49 NAME-TEXT PIC X(n)`
+            // of VARBINARY(n), n up to 32704 (Table 61, Examples of BINARY and VARBINARY variable declarations for
+            // COBOL, p. 334 of the Application Programming and SQL Guide of Db2 12 for z/OS, SC27-8845-02).
+            ["VARBINARY", "(", length, ")"] if !of_micro_focus && length.parse::<u32>().is_ok_and(|n| (1..=32704).contains(&n)) => {
+                self.part_at(&clause, id, "LEN", made_up("S9(4)"), Usage::Binary, 49, None);
+                self.part_at(&clause, id, "TEXT", made_up(&format!("X({length})")), Usage::Display, 49, None);
+            }
             // OpenESQL (and DB2 ECM): VARBINARY(n) makes `49 NAME-LEN PIC S9(4) COMP-5`, `49 NAME-VAL PIC X(n)` and
             // `49 NAME-TEXT REDEFINES NAME-VAL PIC X(n)` (VARBINARY SQL 型, GUID-B5BE97B5 of Visual COBOL 11.0,
             // poo1742952542995 of 12.0); LONG-VARBINARY(n) `03 NAME-LEN PIC S9(9) COMP-5` and `03 NAME-VAL PIC X(n)`
-            // (LONG-VARBINARY SQL 型, GUID-03F56450, pbd1742952543102 of 12.0).
-            [kind @ ("VARBINARY" | "LONG-VARBINARY"), "(", length, ")"] if length.parse::<u32>().is_ok_and(|n| n > 0) => {
+            // (LONG-VARBINARY SQL 型, GUID-03F56450, pbd1742952543102 of 12.0), which is of OpenESQL only. The examples
+            // are at level 01; under an item at level 03 or deeper the items of LONG-VARBINARY and ROWID are at level
+            // 49, as a level number is higher than that of the group.
+            [kind @ ("VARBINARY" | "LONG-VARBINARY"), "(", length, ")"] if of_micro_focus && length.parse::<u32>().is_ok_and(|n| n > 0) => {
                 let bytes = made_up(&format!("X({length})"));
                 if *kind == "VARBINARY" {
                     self.part_at(&clause, id, "LEN", made_up("S9(4)"), Usage::NativeBinary, 49, None);
                     let data = self.part_at(&clause, id, "VAL", bytes.clone(), Usage::Display, 49, None);
                     self.part_at(&clause, id, "TEXT", bytes, Usage::Display, 49, Some(data));
                 } else {
-                    self.part_at(&clause, id, "LEN", number(), Usage::NativeBinary, 3, None);
-                    self.part_at(&clause, id, "VAL", bytes, Usage::Display, 3, None);
+                    self.part_at(&clause, id, "LEN", number(), Usage::NativeBinary, level_of_part, None);
+                    self.part_at(&clause, id, "VAL", bytes, Usage::Display, level_of_part, None);
                 }
             }
-            // ROWID: it makes items whose names we do not know.
+            // DB2 ECM makes `03 NAME-LEN PIC S9(4) COMP` and `03 NAME-TEXT PIC X(40)` of it; it is "Valid for DB2 ECM
+            // but only for DB2 for z/OS servers" (ROWID SQL Type, rno1742952542912, and ROWID Data Type,
+            // eqd1742952542107, of Visual COBOL 12.0; GUID-7364F441 and GUID-5960475D of 8.0).
+            ["ROWID"] if of_micro_focus => {
+                self.part_at(&clause, id, "LEN", made_up("S9(4)"), Usage::Binary, level_of_part, None);
+                self.part_at(&clause, id, "TEXT", made_up("X(40)"), Usage::Display, level_of_part, None);
+                if self.precompiler.open_esql {
+                    let text = "not supported: SQL TYPE IS ROWID with OpenESQL, as it is valid for DB2 ECM only, with servers of DB2 for z/OS (rno1742952542912, eqd1742952542107 of Visual COBOL 12.0)";
+                    self.p.refused.push((sql, text.to_string()));
+                }
+            }
+            // ROWID of another precompiler: it makes items whose names we do not know.
             _ => self.p.gaps.push(sql),
         }
     }

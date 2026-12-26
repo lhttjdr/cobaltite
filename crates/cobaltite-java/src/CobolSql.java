@@ -2526,7 +2526,7 @@ final class CobolSql {
         } finally {
             SESSION.executed = true;
             if (x.seen != null) {
-                record(s.text, x.seen);
+                record(withoutPassword(s.text), x.seen);
             }
         }
     }
@@ -3679,8 +3679,304 @@ final class CobolSql {
         };
     }
 
-    /** `short`: the start of a text, for messages. */
-    static String shortly(String text) {
+    /** `Part` of cobaltite_core::password: the password itself, the user, which can have it after `.` or `/`, or any other. */
+    private enum SecretPart { PASSWORD, LOGIN, OTHER }
+
+    /** `Kind` of cobaltite_core::password: a literal without its quotes, a word, a host variable, or `.` and `/`. */
+    private enum ConnectKind { QUOTED, WORD, HOST, SEPARATOR }
+
+    /** A token of a CONNECT: where it is and what it is. */
+    private record ConnectToken(int start, int end, ConnectKind kind) {
+    }
+
+    /** A value of a CONNECT: where it is, and how it can hold a password. */
+    private record ConnectPart(int start, int end, SecretPart part, ConnectKind kind) {
+    }
+
+    /** `word_end` of cobaltite_core::password. */
+    private static int connectWordEnd(String text, int at) {
+        int end = at;
+        while (end < text.length() && !isBlank(text.charAt(end)) && ",;'\"/.:".indexOf(text.charAt(end)) < 0) {
+            end += 1;
+        }
+        return end;
+    }
+
+    private static int afterBlanks(String text, int at) {
+        int end = at;
+        while (end < text.length() && isBlank(text.charAt(end))) {
+            end += 1;
+        }
+        return end;
+    }
+
+    /** `tokens` of cobaltite_core::password. */
+    private static List<ConnectToken> connectTokens(String text) {
+        List<ConnectToken> found = new ArrayList<>();
+        int at = 0;
+        while (at < text.length()) {
+            char c = text.charAt(at);
+            if (isBlank(c) || c == ',' || c == ';') {
+                at += 1;
+            } else if (text.startsWith("/*", at)) {
+                int end = text.indexOf("*/", at);
+                at = end < 0 ? text.length() : end + 2;
+            } else if (text.startsWith("--", at)) {
+                int end = text.indexOf('\n', at);
+                at = end < 0 ? text.length() : end;
+            } else if (c == '\'' || c == '"') {
+                // N'...' and the like: the prefix is no word of its own.
+                if (!found.isEmpty()) {
+                    ConnectToken last = found.get(found.size() - 1);
+                    if (last.kind() == ConnectKind.WORD && last.end() == at
+                            && List.of("N", "X", "NX", "G", "GX", "U", "UX", "E").contains(text.substring(last.start(), last.end()).toUpperCase(Locale.ROOT))) {
+                        found.remove(found.size() - 1);
+                    }
+                }
+                int end = text.indexOf(c, at + 1);
+                while (end >= 0 && end + 1 < text.length() && text.charAt(end + 1) == c) {
+                    end = text.indexOf(c, end + 2);
+                }
+                found.add(new ConnectToken(at + 1, end < 0 ? text.length() : end, ConnectKind.QUOTED));
+                at = end < 0 ? text.length() : end + 1;
+            } else if (c == '[') {
+                int end = text.indexOf(']', at);
+                found.add(new ConnectToken(at + 1, end < 0 ? text.length() : end, ConnectKind.QUOTED));
+                at = end < 0 ? text.length() : end + 1;
+            } else if (c == '.' || c == '/') {
+                found.add(new ConnectToken(at, at + 1, ConnectKind.SEPARATOR));
+                at += 1;
+            } else if (c == ':') {
+                // `:STRUCT.FIELD` is one host variable; a dot before another colon or a quote is a separator.
+                int end = connectWordEnd(text, afterBlanks(text, at + 1));
+                while (true) {
+                    int dot = afterBlanks(text, end);
+                    if (!text.startsWith(".", dot)) {
+                        break;
+                    }
+                    int name = afterBlanks(text, dot + 1);
+                    if (connectWordEnd(text, name) == name) {
+                        break;
+                    }
+                    end = connectWordEnd(text, name);
+                }
+                found.add(new ConnectToken(at, end, ConnectKind.HOST));
+                // The indicator, `:I` or `INDICATOR :I`.
+                int after = afterBlanks(text, end);
+                if (text.substring(after, connectWordEnd(text, after)).equalsIgnoreCase("INDICATOR")) {
+                    after = afterBlanks(text, connectWordEnd(text, after));
+                }
+                at = text.startsWith(":", after) ? connectWordEnd(text, afterBlanks(text, after + 1)) : end;
+            } else {
+                int end = connectWordEnd(text, at);
+                if (text.substring(at, end).equalsIgnoreCase("END-EXEC")) {
+                    break;
+                }
+                found.add(new ConnectToken(at, end, ConnectKind.WORD));
+                at = end;
+            }
+        }
+        return found;
+    }
+
+    /** `parts` of cobaltite_core::password: the values of a CONNECT by the rules of the grammar; none for another statement. */
+    private static List<ConnectPart> connectParts(String text) {
+        if (!text.toUpperCase(Locale.ROOT).contains("CONNECT")) {
+            return List.of();
+        }
+        List<ConnectToken> all = connectTokens(text);
+        // The words in upper case, "" for what is none, with some after the last.
+        List<String> w = new ArrayList<>();
+        for (ConnectToken t : all) {
+            w.add(t.kind() == ConnectKind.WORD ? text.substring(t.start(), t.end()).toUpperCase(Locale.ROOT) : "");
+        }
+        for (int i = 0; i < 8; i++) {
+            w.add("");
+        }
+        int at = 0;
+        if ((w.get(0).equals("EXEC") || w.get(0).equals("EXECUTE")) && w.get(1).equals("SQL")) {
+            at = w.get(2).equals("AT") ? 4 : 2;
+        }
+        if (!w.get(at).equals("CONNECT") || w.get(at + 1).equals("CURRENT") && w.get(at + 3).equals("TO")) {
+            return List.of();
+        }
+        at += 1;
+        List<ConnectPart> out = new ArrayList<>();
+        boolean isTo = w.get(at).equals("TO") || w.get(at).equals("USER") && isConnectValue(all, at + 1);
+        boolean hasPassword = false;
+        SecretPart first = null;
+        if (w.get(at).equals("TO")) {
+            at += 1;
+            first = List.of("AS", "USER").contains(w.get(at)) ? null : SecretPart.OTHER;
+        } else if (List.of("RESET", "DSN", "USING").contains(w.get(at))) {
+            at += 1;
+            first = SecretPart.OTHER;
+        } else if (at < all.size() && !isConnectValue(all, at)) {
+            // `CONNECT /`: the user of the operating system.
+            at += 1;
+        } else if (!isTo && !List.of("AS", "WITH").contains(w.get(at))) {
+            first = SecretPart.LOGIN;
+        }
+        if (first != null && isConnectValue(all, at)) {
+            out.add(new ConnectPart(all.get(at).start(), all.get(at).end(), first, all.get(at).kind()));
+            at += 1;
+        }
+        while (at < all.size()) {
+            String word = w.get(at);
+            String next = w.get(at + 1);
+            int words = 1;
+            SecretPart part = null;
+            if (all.get(at).kind() == ConnectKind.SEPARATOR) {
+                part = SecretPart.PASSWORD;
+            } else if (word.equals("IDENTIFIED")) {
+                words = next.equals("BY") ? 2 : 1;
+                part = SecretPart.PASSWORD;
+            } else if (word.equals("USING")) {
+                part = isTo ? SecretPart.PASSWORD : SecretPart.OTHER;
+            } else if (isTo && word.equals("USER")) {
+                part = List.of("WITH", "RETURNING", "IDENTIFIED", "USING").contains(next) ? null : SecretPart.LOGIN;
+            } else if (List.of("AS", "AT", "RETURNING", "IN").contains(word)) {
+                part = SecretPart.OTHER;
+            } else if (word.equals("ALTER") && next.equals("AUTHORIZATION")) {
+                words = 2;
+                part = SecretPart.PASSWORD;
+            } else if (word.equals("WITH")) {
+                words = next.equals("NO") ? 2 : 1;
+            } else if (!word.equals("PROMPT") && !word.equals("MODE")) {
+                // What none of the rules takes counts as a password.
+                words = 0;
+                part = SecretPart.PASSWORD;
+            }
+            hasPassword |= words > 0 && part == SecretPart.PASSWORD && !word.equals("ALTER") && isConnectValue(all, at + words);
+            at += words;
+            if (part != null && isConnectValue(all, at)) {
+                out.add(new ConnectPart(all.get(at).start(), all.get(at).end(), part, all.get(at).kind()));
+                at += 1;
+            }
+        }
+        if (hasPassword) {
+            out.replaceAll(p -> p.part() == SecretPart.LOGIN ? new ConnectPart(p.start(), p.end(), SecretPart.OTHER, p.kind()) : p);
+        }
+        return out;
+    }
+
+    private static boolean isConnectValue(List<ConnectToken> all, int at) {
+        return at < all.size() && all.get(at).kind() != ConnectKind.SEPARATOR;
+    }
+
+    private static boolean isBlank(char c) {
+        return Character.isWhitespace(c) || Character.isSpaceChar(c);
+    }
+
+    /** `in_connection`: where the passwords of a connection string are, as start and end. */
+    private static List<int[]> inConnection(String connection) {
+        List<int[]> out = new ArrayList<>();
+        int at = 0;
+        while (at < connection.length()) {
+            int equals = connection.indexOf('=', at);
+            if (equals < 0) {
+                break;
+            }
+            int semicolon = connection.lastIndexOf(';', equals);
+            if (semicolon >= at) {
+                at = semicolon + 1;
+                continue;
+            }
+            String key = connection.substring(at, equals).toUpperCase(Locale.ROOT);
+            int start = equals + 1;
+            int value = start;
+            while (value < connection.length() && isBlank(connection.charAt(value))) {
+                value += 1;
+            }
+            int end;
+            if (connection.startsWith("{", value)) {
+                end = connection.indexOf('}', value + 1);
+                while (end >= 0 && connection.startsWith("}", end + 1)) {
+                    end = connection.indexOf('}', end + 2);
+                }
+                end = end < 0 ? connection.length() : end + 1;
+            } else {
+                end = connection.indexOf(';', start);
+                end = end < 0 ? connection.length() : end;
+            }
+            boolean isSecret = key.contains("PWD") || key.contains("PASSW") || connection.substring(start, end).toUpperCase(Locale.ROOT).contains("PASSWORD=");
+            if (isSecret && value < end) {
+                out.add(new int[] {start, end});
+            }
+            int next = connection.indexOf(';', end);
+            at = next < 0 ? connection.length() : next + 1;
+        }
+        return out;
+    }
+
+    /** `in_part` and `hidden`: the text of a part with `***` for each password in it. */
+    private static String hidden(String value, SecretPart part) {
+        List<int[]> places = List.of();
+        if (part == SecretPart.PASSWORD) {
+            places = List.<int[]>of(new int[] {0, value.length()});
+        } else {
+            int first = 0;
+            while (first < value.length() && "./=".indexOf(value.charAt(first)) < 0) {
+                first += 1;
+            }
+            // `user.password` or `user/password`; in a connection string an `=` comes before both.
+            boolean isLogin = part == SecretPart.LOGIN && first < value.length() && value.charAt(first) != '=';
+            places = isLogin ? List.<int[]>of(new int[] {first + 1, value.length()}) : inConnection(value);
+        }
+        StringBuilder out = new StringBuilder();
+        int from = 0;
+        for (int[] p : places) {
+            boolean isEmpty = value.substring(p[0], p[1]).chars().allMatch(c -> isBlank((char) c));
+            out.append(value, from, p[0]).append(isEmpty ? value.substring(p[0], p[1]) : "***");
+            from = p[1];
+        }
+        return out.append(value, from, value.length()).toString();
+    }
+
+    /** `cobaltite_core::password::in_statement`: the text of a statement with `***` for each password in it, if it is a CONNECT. */
+    static String withoutPassword(String text) {
+        StringBuilder out = new StringBuilder();
+        int from = 0;
+        for (ConnectPart p : connectParts(text)) {
+            String value = text.substring(p.start(), p.end());
+            out.append(text, from, p.start()).append(p.kind() == ConnectKind.HOST ? value : hidden(value, p.part()));
+            from = p.end();
+        }
+        return out.append(text, from, text.length()).toString();
+    }
+
+    /** `cobaltite_core::password::in_values`: the values of the host variables of a statement, with `***` for each password in them. */
+    static List<CobolDescription.Pair<String, String>> withoutPasswords(String text, List<CobolDescription.Pair<String, String>> values) {
+        List<ConnectPart> parts = connectParts(text);
+        List<CobolDescription.Pair<String, String>> out = new ArrayList<>();
+        for (CobolDescription.Pair<String, String> v : values) {
+            String value = v.second;
+            for (ConnectPart p : parts) {
+                String host = text.substring(p.start(), p.end());
+                if (value != null && p.kind() == ConnectKind.HOST && isSameName(bareName(host), bareName(v.first))) {
+                    value = hidden(value, p.part());
+                }
+            }
+            out.add(new CobolDescription.Pair<>(v.first, value));
+        }
+        return out;
+    }
+
+    /** The name of a host variable in upper case, without its colon and its indicator. */
+    private static String bareName(String host) {
+        String name = host.replaceFirst("^:+", "");
+        int colon = name.indexOf(':');
+        return (colon < 0 ? name : name.substring(0, colon)).replaceAll("\\s", "").toUpperCase(Locale.ROOT);
+    }
+
+    /** Whether two names are of the same host variable, one of which may be without the group it is in. */
+    private static boolean isSameName(String a, String b) {
+        return a.equals(b) || a.endsWith("." + b) || b.endsWith("." + a);
+    }
+
+    /** `short`: the start of a text, for messages, with `***` for the password of a CONNECT. */
+    static String shortly(String whole) {
+        String text = withoutPassword(whole);
         if (codePoints(text) <= 100) {
             return text;
         }
@@ -5585,7 +5881,13 @@ final class CobolSql {
                         textCodes = p.codes();
                         textNotKnown = p.notKnown();
                     } else if (own.isEmpty()) {
-                        values.addAll(hostValues(q.uses, null));
+                        List<Host> read = q.uses;
+                        // The result of a stored procedure of OpenESQL, which only comes back, is not read.
+                        String result = s.openEsql != null && isOpenEsqlCall(q.text) ? resultOfCall(q.text) : null;
+                        if (result != null) {
+                            read = q.uses.stream().filter(h -> !sameIgnoringCase(withoutColons(h.name), result)).toList();
+                        }
+                        values.addAll(hostValues(read, null));
                         other = q.text;
                     } else {
                         String name = cursor().name;
@@ -5675,7 +5977,7 @@ final class CobolSql {
             seen = new Seen();
             seen.dynamic = dynamic;
             seen.executes = executes;
-            seen.values = new ArrayList<>(values);
+            seen.values = withoutPasswords(s.text, values);
             seen.partial = partial;
             if (partial) {
                 // What it does is not known: it may lock rows (`copiedInto`, T0508).
@@ -6885,7 +7187,9 @@ final class CobolSql {
             boolean dynamicBlock = (s.action.is("ExecutePrepared") || s.action.is("ExecuteImmediate")) && other != null && isPlsqlBlock(other);
             if (answer != null) {
                 CobolDescription.Answer a = answer;
-                if (!a.sets.isEmpty() && !s.action.is("Call") && !dynamicBlock) {
+                // CLOSE of the cursor of a stored procedure of OpenESQL gives what comes back (HRDBRHESQL0L of Visual COBOL 11.0).
+                boolean closesCall = s.action.is("Close") && s.openEsql != null && cursor().query.text != null && isOpenEsqlCall(cursor().query.text);
+                if (!a.sets.isEmpty() && !s.action.is("Call") && !dynamicBlock && !closesCall) {
                     throw wrong("the answer in line " + a.line + " of the description of the input has `sets`, which is only for CALL: " + shortly(s.text));
                 }
                 if (!a.opens.isEmpty() && !s.action.is("Call")) {
@@ -7186,6 +7490,13 @@ final class CobolSql {
                     return r;
                 }
                 case "Close": {
+                    if (answer != null && !answer.sets.isEmpty()) {
+                        Sql ofCall = s.copy();
+                        ofCall.uses = cursor().query.uses;
+                        if (!setByCall(ofCall, answer)) {
+                            return nullWithoutIndicator(s);
+                        }
+                    }
                     Key closeKey = cursorKey();
                     Open open = session.open.remove(closeKey);
                     Result2 closing;
@@ -8830,6 +9141,19 @@ final class CobolSql {
             return hostValue(h);
         }
 
+        /** `Executing::data_bytes`: all bytes of an item, or as many of the data as the length item tells. */
+        byte[] dataBytes(Host h) {
+            if (h.value.isItem()) {
+                return m.bytes(h.value.item);
+            }
+            int size = m.size(h.value.text);
+            BigInteger k = CobolDescription.toInteger(number(h.value.length));
+            if (k == null || k.signum() < 0 || k.compareTo(BigInteger.valueOf(size)) > 0) {
+                throw wrong("the length of " + (h.name.startsWith(":") ? h.name.substring(1) : h.name) + " is not from 0 to " + size);
+            }
+            return m.bytesPart(h.value.text, 0, k.intValue());
+        }
+
         /**
          * `Executing::host_value`: what is in a host variable, as a text; null for NULL. The elements of a host table go as a host
          * variable of their kind does: a PIC X with its trailing blanks with PICX=CHARF (14-25; T0352).
@@ -8844,6 +9168,11 @@ final class CobolSql {
             }
             if (h.external != null && h.external.kind == ExternalType.BOOLEAN) {
                 return booleanIn(h);
+            }
+            // SQL TYPE IS BINARY(n), VARBINARY(n) and LONG-VARBINARY(n) go as their bytes, which the answers compare as those of RAW
+            // (`host_value`; tkm1742952540666, tvg1742952540748 of Visual COBOL 12.0).
+            if (h.binary && h.external == null) {
+                return rawText(dataBytes(h));
             }
             if (h.external != null) {
                 External e = h.external;
@@ -10362,8 +10691,8 @@ final class CobolSql {
             }
             // SQL TYPE IS VARBINARY(n) and LONG-VARBINARY(n) of OpenESQL get the bytes as they are, the rest of the data x"00", and
             // their number in the length item, as `set_host` (Variable-length Binary Strings, tvg1742952540748 of Visual COBOL 12.0,
-            // GUID-F8175EF7 of 11.0).
-            if (h.binary && h.external == null) {
+            // GUID-F8175EF7 of 11.0). So does a group of two items at level 49 which gets a binary column (varbin-field3).
+            if ((h.binary || directives != null && value.isBytes()) && h.external == null) {
                 byte[] data;
                 if (value.isBytes()) {
                     data = value.bytes;
@@ -10556,6 +10885,29 @@ final class CobolSql {
                 }
             }
             giveAs(name, p, value, e.kind == ExternalType.UNSIGNED);
+        }
+
+        /** `is_open_esql_call`: whether the query of a cursor of OpenESQL is a call of a stored procedure. */
+        static boolean isOpenEsqlCall(String query) {
+            String t = query.stripLeading();
+            List<String> w = CobolDescription.words(t);
+            return t.startsWith(":") || !w.isEmpty() && (w.get(0).equals("CALL") || w.get(0).equals("EXECSP"));
+        }
+
+        /** `result_of_call`: the name of the host variable which gets the result of such a call, or null. */
+        static String resultOfCall(String query) {
+            String t = query.stripLeading();
+            if (t.regionMatches(true, 0, "EXECSP", 0, 6)) {
+                t = t.substring(6).stripLeading();
+            }
+            if (!t.startsWith(":")) {
+                return null;
+            }
+            int end = 1;
+            while (end < t.length() && (Character.isLetterOrDigit(t.charAt(end)) || t.charAt(end) == '-' || t.charAt(end) == '_')) {
+                end++;
+            }
+            return t.substring(1, end);
         }
 
         /** `Executing::set_by_call`: what a stored procedure sets. `false` if a NULL ends it with ORA-01405, see `give_back`. */
@@ -13911,7 +14263,8 @@ final class CobolSql {
         List<String> own = withAt.apply(written);
         List<String> uncounted = withAt.apply(withoutCount(written));
         List<String> otherWords = other == null ? null : withAt.apply(CobolDescription.words(other));
-        String shown = at == null ? s.text : at + " " + s.text;
+        String ownText = withoutPassword(s.text);
+        String shown = at == null ? ownText : at + " " + ownText;
         String sText = shortly(shown);
         boolean describes = s.describes != null || s.describesAnsi != null && !s.describesAnsiIsInput || s.describesOracle != null && !s.describesOracleIsBind;
         int otherValues = 0;
@@ -13961,7 +14314,7 @@ final class CobolSql {
         String text;
         if (found.isEmpty() && otherValues > 0) {
             List<String> parts = new ArrayList<>();
-            for (CobolDescription.Pair<String, String> v : values) {
+            for (CobolDescription.Pair<String, String> v : withoutPasswords(s.text, values)) {
                 parts.add(v.first + " = " + (v.second == null ? "NULL" : shownRaw(v.second)));
             }
             text = "the description of the input has no answer with " + String.join(", ", parts) + " for " + sText;

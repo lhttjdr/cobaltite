@@ -266,6 +266,54 @@ fn sql_types_of_db2() {
     assert_eq!(clauses, ["SQL TYPE IS DBCLOB(100)", "PIC S9(9) COMP-5", "PIC G(100) DISPLAY-1"]);
 }
 
+/// What SQL TYPE IS VARBINARY(n), LONG-VARBINARY(n) and ROWID make depends on the precompiler.
+/// - OpenESQL, and a program of Micro Focus whose precompiler is not given: VARBINARY SQL Type (GUID-B5BE97B5 of Visual COBOL
+///   8.0), LONG-VARBINARY SQL Type, "OpenESQL only" (GUID-03F56450), and ROWID SQL Type, "Valid for DB2 ECM but only for DB2 for
+///   z/OS servers" (rno1742952542912 of 12.0), which OpenESQL therefore refuses. The examples have level 01; under level 03 or
+///   deeper the items are at level 49, higher than that of the group.
+/// - Db2 for z/OS: LEN in BINARY and TEXT for VARBINARY (Table 61 of SC27-8845-02), nothing for LONG-VARBINARY.
+/// - Pro*COBOL has none of them.
+#[test]
+fn sql_types_by_precompiler_guid_03f56450_guid_b5be97b5_rno1742952542912() {
+    let made = |data: &str, options: Options| {
+        let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+        let results = CobolParser::new(config).unwrap().parse_string(&program(data, ""));
+        assert!(results.valid, "{:?}", results.errors);
+        let m = analyze(&results.tree.unwrap(), options);
+        let p = &m.programs[0];
+        let items: Vec<String> = (0..p.items.len()).map(|i| format!("{} {} {}", p.items[i].level, p.items[i].name.as_deref().unwrap_or("FILLER"), p.clauses(i))).collect();
+        (items, p.gaps.len(), p.refused.len())
+    };
+    let open_esql = || Options { open_esql: true, ..Options::of(Dialect::Ibm) };
+    let varbinary = "01 V SQL TYPE IS VARBINARY(6).";
+    let of_micro_focus = ["49 V-LEN PIC S9(4) COMP-5", "49 V-VAL PIC X(6)", "49 V-TEXT"];
+    for options in [open_esql(), Options::of(Dialect::MicroFocus)] {
+        let (items, gaps, _) = made(varbinary, options);
+        assert_eq!((items.len(), gaps), (4, 0), "{items:?}");
+        assert!(items[1..].iter().zip(of_micro_focus).all(|(i, start)| i.starts_with(start)), "{items:?}");
+    }
+    let (items, gaps, _) = made(varbinary, Options::of(Dialect::Ibm));
+    assert_eq!((items.len(), gaps), (3, 0), "{items:?}");
+    assert!(items[1].starts_with("49 V-LEN PIC S9(4)") && !items[1].contains("COMP-5") && items[2].starts_with("49 V-TEXT PIC X(6)"), "{items:?}");
+
+    let long = "01 L SQL TYPE IS LONG-VARBINARY(5). 01 G. 05 M SQL TYPE IS LONG-VARBINARY(5).";
+    let (items, gaps, _) = made(long, open_esql());
+    let starts = ["1 L", "3 L-LEN PIC S9(9) COMP-5", "3 L-VAL PIC X(5)", "1 G", "5 M", "49 M-LEN PIC S9(9) COMP-5", "49 M-VAL PIC X(5)"];
+    assert_eq!((items.len(), gaps), (starts.len(), 0), "{items:?}");
+    assert!(items.iter().zip(starts).all(|(i, start)| i.starts_with(start)), "{items:?}");
+    assert_eq!(made("01 L SQL TYPE IS LONG-VARBINARY(5).", Options::of(Dialect::Ibm)).1, 1);
+
+    let rowid = "01 R SQL TYPE IS ROWID.";
+    let (items, gaps, refused) = made(rowid, Options::of(Dialect::MicroFocus));
+    assert_eq!((items.len(), gaps, refused), (3, 0, 0), "{items:?}");
+    assert!(items[1].starts_with("3 R-LEN PIC S9(4)") && items[2].starts_with("3 R-TEXT PIC X(40)"), "{items:?}");
+    assert_eq!(made(rowid, open_esql()).2, 1);
+    for data in [varbinary, "01 L SQL TYPE IS LONG-VARBINARY(5).", rowid] {
+        let (items, gaps, _) = made(data, Options { pro_cobol: true, ..Options::of(Dialect::MicroFocus) });
+        assert_eq!((items.len(), gaps), (1, 1), "{data}");
+    }
+}
+
 #[test]
 fn micro_focus_binary_items_are_smaller() {
     assert_eq!(layouts_for("01 A PIC 99 COMP. 01 B PIC X COMP-X.", Dialect::MicroFocus), ["A 0+1", "B 0+1"]);

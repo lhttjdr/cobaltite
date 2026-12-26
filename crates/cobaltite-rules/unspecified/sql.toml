@@ -785,5 +785,41 @@ values = ["100"]
 value = "100"
 why = "100, 02000 and SQLERRD(3) 0 are what an UPDATE or DELETE which changes no row and a FETCH or SELECT INTO which gets none give (hqm1742952528237, iaf1742952518103)"
 
+# No choice for USQ110 (ledger T0616): as text the bytes would be converted or refused by the database, as bytes a VARCHAR column would not take them.
+[USQ110]
+name = "unspecified.sql.openesql-level-49-bytes"
+class = "unknown"
+scope = "MF"
+what = "whether a static statement of OpenESQL without ALLOWNULLCHAR sends a group of two items at level 49 whose bytes are no text, or which is for a binary column, as a VARCHAR or as a VARBINARY"
+searched = "Visual COBOL 12.0: Variable-length Binary Strings tvg1742952540748 (such a group as the third form for VARBINARY; dynamic SQL statements, ALLOWNULLCHAR and SQL TYPE host variables let data into binary columns), Variable-length Character Strings xmk1742952487196 (the same group for VARCHAR), SQL/COBOL Data Type Mappings uie1742952528511, VARBINARY poo1742952542995; the same pages of 11.0, GUID-F8175EF7, BKDBDBDTYPU015, HRDBRHESQL13, GUID-B5BE97B5; dbdtyp.htm and dbhost.htm of Server Express and Mainframe Express Reuze (level 49 for VARCHAR only); the web (docs/evidence/sql.md, points of EXEC SQL (ledger T0616): Yahoo! JAPAN in Japanese and English pages of Micro Focus on level 49 for VARCHAR, in Chinese nothing; Bing unrelated; Google 429; DuckDuckGo a challenge)"
+
+# No choice for USQ111 (ledger T0513): a second connection of the same name is an error, and to keep the first one or to drop it are guesses.
+[USQ111]
+name = "unspecified.sql.openesql-init-later-start"
+class = "unknown"
+scope = "MF"
+what = "what the connection is when a program with INIT of OpenESQL starts after a statement of EXEC SQL was executed, or has ENTRY"
+searched = "Visual COBOL 12.0: INIT ibk1742952485065 (for the first SQL program executed in a run unit; otherwise the program could terminate abnormally), DB njx1742952484881, PASS kwt1742952485167, Database Connections nbj1742952474252; HRDBRHSQLO0P of 3.0 to 11.0; dbesql.htm of Net Express 3.0 and 5.1; bkmc.pdf of Net Express 4.0, page 44 (INIT of Db2 in one program of an application only); the web (docs/evidence/sql.md, points of EXEC SQL (ledger T0513): Yahoo! JAPAN in English and Japanese the same pages, in Chinese nothing; Bing unrelated; Google 429; DuckDuckGo a challenge)"
+
+# No choice for USQ112 (ledger T0513): the rows could be dropped, or be an error; no page has either.
+[USQ112]
+name = "unspecified.sql.openesql-call-result-set-without-cursor"
+class = "unknown"
+scope = "MF"
+what = "what a program gets when a stored procedure gives a result set to a CALL or EXECSP of OpenESQL without a cursor"
+searched = "Visual COBOL 12.0: Working with Stored Procedures and Result Sets yiw1742952217328 (a cursor has to be declared for it first), CALL iaq1742951816041, EXECSP gmc1742952483983, GET NEXT RESULT SET qez1742952484255; BKDBDBESQLS017 and HRDBRHESQL04 of 11.0; dbesql.htm of Net Express 5.1; the web (docs/evidence/sql.md, points of EXEC SQL (ledger T0513): Yahoo! JAPAN in English and Japanese the same pages and known issues of 7.0 and 2.3 Update 1 on output host variables, in Chinese nothing; Bing unrelated; Google 429; DuckDuckGo a challenge)"
+
+[USQ113]
+name = "unspecified.sql.openesql-level-49-unknown-parameter"
+class = "unknown"
+scope = "MF"
+what = "whether dynamic SQL, or a static statement with ALLOWNULLCHAR, of OpenESQL sends a group of two items at level 49 whose bytes are text, with a backslash or a character which is not ASCII, as a VARCHAR or as a VARBINARY where the driver does not tell whether the parameter is a binary one"
+searched = "Visual COBOL 12.0: Variable-length Binary Strings tvg1742952540748 (such a group as the third form for VARBINARY; dynamic SQL statements and ALLOWNULLCHAR let data into binary columns), Variable-length Character Strings xmk1742952487196 (the same group for VARCHAR), ALLOWNULLCHAR amb1742952491182, DETECTDATE xcz1742952523748 (only DETECTDATE=SERVER is said to ask with SQLDescribeParam), DESCRIBEVARCHAR49 sub1742952523574, EXECUTE xhp1742952515067, OPEN xth1742952515813; HRDBRHSQLO0J of 2.2 to 9.0; dbodbc.htm of Server Express 2.0 (a driver which describes every parameter as SQL_VARCHAR); the web (docs/evidence/sql.md, points of EXEC SQL (ledger T0616): Yahoo! JAPAN in English and Japanese the options of the OpenESQL Assistant, DESCRIBEVARCHAR49 and a compatibility guide of Visual COBOL 8.0, in Chinese nothing; Bing nothing of OpenESQL; Google 429; DuckDuckGo a challenge)"
+values = ["varchar"]
+
+[USQ113.unguaranteed]
+value = "varchar"
+why = "the group is the form for VARCHAR (xmk1742952487196), and a static statement without ALLOWNULLCHAR sends it so; a binary column may then hold other bytes"
+
 [retired]
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"

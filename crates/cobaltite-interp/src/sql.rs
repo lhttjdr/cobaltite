@@ -356,7 +356,8 @@ impl Machine<'_> {
         let d = self.described.as_mut().expect("it is there");
         d.answers = given;
         if let (Some(all), Some(Seen { dynamic, executes, values, code, partial, ending })) = (d.statements.as_mut(), seen) {
-            let (position, text) = (position.clone(), s.text.clone());
+            // Who looks at the statements does not see the password of a CONNECT.
+            let (position, text) = (position.clone(), cobaltite_rules::password::in_statement(&s.text).into_owned());
             all.push(Statement { program: id, position, step: s.step, text, dynamic, executes, values, code, partial, ending });
         }
         result.map_err(|w| match w {

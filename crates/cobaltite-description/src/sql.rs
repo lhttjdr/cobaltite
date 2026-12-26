@@ -1363,8 +1363,9 @@ fn wrong<T>(text: String) -> Done<T> {
     Err(Wrong::Text(text))
 }
 
-/// The start of a text, for messages.
+/// The start of a text, for messages, with `***` for the password of a CONNECT.
 fn short(text: &str) -> String {
+    let text = &*cobaltite_rules::password::in_statement(text);
     let start: String = text.chars().take(100).collect();
     if start.len() < text.len() { format!("{start}...") } else { start }
 }
@@ -1480,12 +1481,18 @@ pub fn execute<M: Memory>(w: With<M>, program: &Program<M::Place>, s: &Sql<M::Pl
         set = (own != o).then(|| Sql { open_esql: Some(own), ..s.clone() });
     }
     let s = set.as_ref().unwrap_or(s);
+    // INIT is for the first SQL program of a run unit, once: "Do not set INIT for SQL programs called by other SQL programs"
+    // (ibk1742952485065 of Visual COBOL 12.0).
+    if s.init && session.executed {
+        let place = "not supported: INIT of the SQL directive in a program which starts after a statement of EXEC SQL was executed, by another program or at an earlier start of its own, as INIT is for \"the first SQL program executed in a run unit\", else it \"could cause your program to terminate abnormally\" (ibk1742952485065 of Visual COBOL 12.0), and no page says what the connection is then";
+        return wrong(refused_at(decide("USQ111", s), place.to_string()));
+    }
     let cuts_at_null = s.open_esql.is_some_and(|o| !o.allow_null_char);
     let detects_dates = s.open_esql.filter(|o| o.detect_date);
     let refuses_bytes = s.open_esql.is_some_and(|o| !o.picx_binary);
     let keeps_blanks = s.oracle.is_some_and(|o| o.picx == Picx::Charf);
-    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, context: None, truncated: false, parsed: None, cuts_at_null, detects_dates, directives, run_dates, refuses_bytes, keeps_blanks, encoding: s.encoding.clone(), oracle: s.oracle.is_some(), changed: Default::default(), unspecified: s.unspecified.clone() };
-    let result = x.in_context(s).and_then(|()| x.oraca(s));
+    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, context: None, truncated: false, parsed: None, cuts_at_null, detects_dates, directives, run_dates, refuses_bytes, keeps_blanks, encoding: s.encoding.clone(), oracle: s.oracle.is_some(), changed: Default::default(), unspecified: s.unspecified.clone(), procedure_ran: None, asked: Default::default(), to_driver: false };
+    let result = x.in_context(s).and_then(|()| x.oraca(s)).map_err(|e| x.after_procedure(e));
     x.session.executed = true;
     if let Some(out) = seen {
         *out = x.seen;
@@ -1535,6 +1542,15 @@ struct Executing<'a, 'b, M: Memory> {
     changed: std::cell::RefCell<Option<String>>,
     /// The levels other than refuse of the points of behaviour no manual settles, see [`Sql::unspecified`].
     unspecified: Vec<(String, String)>,
+    /// OpenESQL through ODBC: a stored procedure ran in the statement, or at the OPEN of the cursor which it closes, and whether
+    /// its connection commits each statement: what a refusal after it says ([`Executing::after_procedure`]).
+    procedure_ran: Option<bool>,
+    /// OpenESQL through ODBC: the error which the server had for the statement when it was asked for the types of its
+    /// parameters, and which is then the answer to the statement ([`Executing::from_odbc`]).
+    asked: std::cell::RefCell<Option<Vec<odbc::Diagnostic>>>,
+    /// OpenESQL through ODBC: the values of the statement are parameters for the driver, whose types decide what a group of two
+    /// items at level 49 sends (`param`), its bytes to a binary column.
+    to_driver: bool,
 }
 
 /// Where the guides tell which character set the text of host variables is in.
@@ -2370,7 +2386,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             (Some(_), _) if !s.into.is_empty() => None,
             (Some(_), _) => Some(self.row_count(s, None)?),
         };
-        let mut values = self.host_values(&s.uses, used)?;
+        self.to_driver = through_odbc
+            && match &s.action {
+                SqlAction::ExecutePrepared { .. } | SqlAction::Open { .. } | SqlAction::Call => true,
+                SqlAction::Execute => words(to_database::without_for(&s.text)).first().is_some_and(|w| ["SELECT", "INSERT", "UPDATE", "DELETE"].contains(&w.as_str())),
+                _ => false,
+            };
+        let mut values = match through_odbc && matches!(s.action, SqlAction::Call) {
+            true => self.call_values(s, used)?,
+            false => self.host_values(&s.uses, used)?,
+        };
         // What else it can be found by: the statement which it executes.
         let mut other = None;
         match &s.action {
@@ -2391,7 +2416,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     Query::Prepared(name) if self.unconnected(name) => {}
                     Query::Prepared(name) => (other, codes, not_known) = self.prepared(name).map(|(t, c, n)| (Some(t), c, n))?,
                     Query::Text { text, uses } if own.is_empty() => {
-                        values.extend(self.host_values(uses, None)?);
+                        // Of a stored procedure of OpenESQL, what only comes back is not read: through ODBC the result and the
+                        // parameters with OUT; with the answers the result, as `with` can have the parameters.
+                        let is_call = s.open_esql.is_some() && to_odbc::is_open_esql_call(text);
+                        values.extend(match to_odbc::result_of_call(text) {
+                            _ if is_call && through_odbc => self.call_values_of(text, uses, None)?,
+                            Some(result) if is_call => {
+                                let others: Vec<_> = uses.iter().filter(|h| !h.name.trim_start_matches(':').eq_ignore_ascii_case(result)).cloned().collect();
+                                self.host_values(&others, None)?
+                            }
+                            _ => self.host_values(uses, None)?,
+                        });
                         other = Some(text.clone());
                     }
                     // USING gives the values of the host variables of the query, one for one. A table
@@ -2478,7 +2513,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         // What it executes is only known in part, so there is no answer for it.
         let partial = other.as_ref().is_some_and(|t| t.contains(PART));
-        self.seen = Some(Seen { dynamic: dynamic.clone(), executes, values: texts_of(&values), code: None, partial, ending: None });
+        self.seen = Some(Seen { dynamic: dynamic.clone(), executes, values: cobaltite_rules::password::in_values(&s.text, texts_of(&values)), code: None, partial, ending: None });
         if partial {
             // What it does is not known: it may lock rows (`Executing::copied_into`, T0508).
             if s.oracle.is_some() {
@@ -3391,8 +3426,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let only = |ending: &Ending| Ok(Result2 { ending: ending.clone(), ..Result2::default() });
         let for_others = || Result2 { ending: description.other_sql.clone().unwrap_or_default(), is_other: true, ..Result2::default() };
         let dynamic_block = matches!(s.action, SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. }) && other.is_some_and(is_plsql_block);
+        // CLOSE of the cursor of a stored procedure of OpenESQL gives the parameters which come back and the result: OPEN
+        // (HRDBRHESQL0L of Visual COBOL 11.0) and BKDBDBESQLS017 tell of "the output host variables" that they are updated
+        // "when the cursor of a call of a stored procedure is closed".
+        let closes_call = match (&s.action, s.open_esql) {
+            (SqlAction::Close { .. }, Some(_)) => match &self.cursor().query {
+                Query::Text { text, uses } if to_odbc::is_open_esql_call(text) => Some(uses.clone()),
+                _ => None,
+            },
+            _ => None,
+        };
         if let Ok(a) = &answer {
-            if !a.sets.is_empty() && !matches!(s.action, SqlAction::Call) && !dynamic_block {
+            if !a.sets.is_empty() && !matches!(s.action, SqlAction::Call) && !dynamic_block && closes_call.is_none() {
                 let text = short(&s.text);
                 return wrong(format!("the answer in line {} of the description of the input has `sets`, which is only for CALL: {text}", a.line));
             }
@@ -3643,6 +3688,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             // The next result set, before its first row; 100 and 02000 when there is none (Visual COBOL
             // 11.0, GET NEXT RESULT SET; ストアド プロシージャおよび結果セットの操作).
             SqlAction::NextResultSet { .. } => {
+                // The driver has the result sets (`from_odbc`).
+                if description.database.as_ref().is_some_and(|d| d.server.is_odbc()) {
+                    return only(&answer?.ending);
+                }
                 if let Ok(a) = &answer {
                     if a.rows.is_some() {
                         return wrong(format!("the answer in line {} of the description of the input has rows, but the result sets of a cursor are in `result-sets` of the answer of its OPEN", a.line));
@@ -3664,6 +3713,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
             }
             SqlAction::Close { .. } => {
+                if let (Some(uses), Ok(a)) = (closes_call, &answer) {
+                    let of_call = Sql { uses, ..s.clone() };
+                    if !a.sets.is_empty() && !self.set_by_call(&of_call, a)? {
+                        return self.null_without_indicator(s);
+                    }
+                }
                 let key = self.cursor_key();
                 let open = self.session.open.remove(&key);
                 let database = open.as_ref().map(|o| o.database.clone());
@@ -3997,6 +4052,21 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if h.external.as_ref().is_some_and(|e| e.kind == ExternalType::Boolean) {
             return self.boolean_in(h).map(|b| Some(HostSent::of_text(b)));
         }
+        // SQL TYPE IS BINARY(n), VARBINARY(n) and LONG-VARBINARY(n) of OpenESQL go as their bytes, those of VARBINARY as
+        // far as the length item tells: "OpenESQL does not perform data conversion" (tkm1742952540666 and
+        // tvg1742952540748 of Visual COBOL 12.0), so that they are no characters of a code page and no NUL ends them
+        // ("Use SQL TYPE host variables", of the same pages). The answers compare them as those of RAW ([`raw_text`]);
+        // through ODBC the driver gets the bytes themselves (`param`).
+        if h.binary && h.external.is_none() {
+            return self.data_bytes(h).map(|b| Some(HostSent::of_text(raw_text(b))));
+        }
+        // The driver may get the bytes of a group of two items at level 49 (`param`, which refuses text of an unknown code page).
+        if let (true, HostValue::Varying { .. }, None) = (self.to_driver, &h.value, &h.external) {
+            let bytes = self.data_bytes(h)?;
+            if self.only_ascii(bytes, &h.name).is_err() {
+                return Ok(Some(HostSent::of_text(raw_text(bytes))));
+            }
+        }
         if let Some(e) = &h.external {
             if matches!(
                 e.kind,
@@ -4107,6 +4177,21 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 _ => self.host_sent(&h.value).map(Some),
             },
+        }
+    }
+
+    /// The bytes of the data of a host variable: all of an item, as SQL TYPE IS BINARY(n), and of VARBINARY(n),
+    /// LONG-VARBINARY(n) and a group of two items at level 49 as many as the length item tells.
+    fn data_bytes(&self, h: &Host<M::Place>) -> Done<&[u8]> {
+        match &h.value {
+            HostValue::Item(p) => self.m.bytes(p),
+            HostValue::Varying { length, text } => {
+                let size = self.m.size(text)?;
+                match self.number(length)?.to_integer().and_then(|n| usize::try_from(n).ok()).filter(|&n| n <= size) {
+                    Some(n) => self.m.bytes_part(text, 0, n),
+                    None => wrong(format!("the length of {} is not from 0 to {size}", h.name.trim_start_matches(':'))),
+                }
+            }
         }
     }
 
@@ -5496,7 +5581,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // tvg1742952540748 of Visual COBOL 12.0, GUID-F8175EF7 of 11.0);
                 // the length item their number, "the valid length" (可変長文字列, of the same form). A value longer than the
                 // data is cut before, with SQLWARN1, where the database gives it (`fitted_cell`).
-                if h.binary && h.external.is_none() {
+                // So does a group of two items at level 49 which gets a binary column: the pages have it among the forms for
+                // VARBINARY (varbin-field3).
+                if (h.binary || self.directives.is_some() && matches!(value, Value::Bytes(_))) && h.external.is_none() {
                     let data = match value {
                         Value::Bytes(b) => b.clone(),
                         Value::Text(t) => self.host_bytes(t, &h.name)?,
@@ -5780,7 +5867,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// the host variables which get NULL are left, as with FETCH. The manual does not tell what
     /// the others get then, so none is set, and they are not known.
     fn give_back(&mut self, s: &Sql<M::Place>, given: &[(Host<M::Place>, Option<Value>)]) -> Done<bool> {
-        if given.iter().any(|(_, v)| v.is_none()) && s.oracle.is_none() {
+        // Through ODBC the NULL is the database's, for a host variable with an indicator (`given_back`).
+        if given.iter().any(|(_, v)| v.is_none()) && s.oracle.is_none() && self.session.odbc.is_none() {
             return wrong(format!("not supported: {{ null = true }} in `sets`, which is for Pro*COBOL (Pro*COBOL Programmer's Guide 10.2, 6-2): {}", short(&s.text)));
         }
         if given.iter().any(|(h, v)| v.is_none() && h.indicator.is_none()) {
@@ -6251,9 +6339,10 @@ fn find_answer<'d, P>(
     let written = words(&s.text);
     let (own, uncounted) = (with_at(&written), with_at(without_count(&written)));
     let other_words = other.map(|t| with_at(&words(t)));
+    let own_text = cobaltite_rules::password::in_statement(&s.text);
     let shown = match at {
-        Some(at) => format!("{at} {}", s.text),
-        None => s.text.clone(),
+        Some(at) => format!("{at} {own_text}"),
+        None => own_text.into_owned(),
     };
     let s_text = short(&shown);
     // DESCRIBE INPUT and DESCRIBE BIND VARIABLES tell nothing of the select list: an answer with
@@ -6292,6 +6381,7 @@ fn find_answer<'d, P>(
     }
     let mut text = match all().count() {
         0 if other_values > 0 => {
+            let values = cobaltite_rules::password::in_values(&s.text, values.to_vec());
             let shown: Vec<_> = values.iter().map(|(name, v)| format!("{name} = {}", v.as_deref().map_or("NULL".to_string(), shown_raw))).collect();
             format!("the description of the input has no answer with {} for {}", shown.join(", "), s_text)
         }

@@ -3,12 +3,12 @@
 //! through ODBC"). The statements which are done so far: the forms of CONNECT, COMMIT and
 //! ROLLBACK, SET CONNECTION, SELECT INTO, INSERT, UPDATE, DELETE and the definitions, and the
 //! cursors of a query, with FETCH NEXT, PRIOR, FIRST and LAST of those which scroll; of dynamic SQL
-//! PREPARE, EXECUTE with host variables, EXECUTE IMMEDIATE and the cursors of prepared queries; and
-//! SET OPTION, SET :h = CURRENT CONNECTION and CURRENT DATABASE, SET TRACELEVEL and GET
-//! DIAGNOSTICS. The others are refused.
+//! PREPARE, EXECUTE with host variables, EXECUTE IMMEDIATE and the cursors of prepared queries; CALL and
+//! EXECSP of stored procedures, the cursors of their result sets, and GET NEXT RESULT SET; and SET OPTION,
+//! SET :h = CURRENT CONNECTION and CURRENT DATABASE, SET TRACELEVEL and GET DIAGNOSTICS. The others are refused.
 
 use super::database::bound;
-use super::odbc::{self, Called, Changes, Column, ColumnKind, Concurrent, Connect, Diagnostic, OdbcError, Opening, Orientation, Param, Raw, Reset, Scrolling};
+use super::odbc::{self, Called, Changes, Column, ColumnKind, Concurrent, Connect, Diagnostic, OdbcError, Opening, Orientation, Param, Raw, Receiving, Reset, Scrolling, Way};
 use super::*;
 use crate::Datetime;
 use cobaltite_rules::options::{Concurrency, CursorType, PicxBinding};
@@ -23,6 +23,28 @@ const AS_WRITTEN: &[&str] = &["INSERT", "UPDATE", "DELETE", "CREATE", "DROP", "A
 /// The name under which EXECUTE IMMEDIATE prepares its text for a moment, which is no name of a
 /// prepared statement (those are the number of the source and the name).
 const IMMEDIATE: &str = "EXECUTE IMMEDIATE";
+
+/// The SQL types of the parameters of a statement as SQLDescribeParam gives them, once they are asked for, or why they are
+/// not known ([`Executing::is_binary_param`]).
+type Types = std::cell::OnceCell<Result<Vec<i16>, Untold>>;
+
+/// Why it is not known whether a parameter is a binary one.
+#[derive(Clone, Debug)]
+enum Untold {
+    /// The driver does not tell it, or is not asked.
+    Unknown(String),
+    /// The server has an error for the statement itself.
+    Failed(Vec<Diagnostic>),
+}
+
+impl Untold {
+    fn why(self) -> String {
+        match self {
+            Untold::Unknown(why) => why,
+            Untold::Failed(records) => format!("SQLDescribeParam of the driver does not give it: {}", odbc::why(&OdbcError::Driver(records))),
+        }
+    }
+}
 
 /// What GET DIAGNOSTICS gives of the statement before it (ykl1742952515265 of Visual COBOL 12.0), or, where its page does
 /// not say it, after which statement that is.
@@ -59,13 +81,25 @@ enum Unconnected {
     Bind,
 }
 
-const INIT: &str = "INIT=PROT or INIT=P, which connects at the start with DB and PASS";
-
 impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// What the database of `[database]` of an ODBC kind gives to a statement of OpenESQL.
     /// `other`: the text of dynamic SQL, of PREPARE and EXECUTE IMMEDIATE, and of the prepared statement
     /// of EXECUTE and of OPEN of its cursor.
+    ///
+    /// Where a parameter needs its type ([`Self::param`]) the server reads the statement before it is executed. An error which it
+    /// has for it then is the one which it would have at the execution, so it is the answer: the program gets its SQLCODE and
+    /// SQLSTATE, and WHENEVER acts. It is not executed after that: a transaction of PostgreSQL has failed then, and would answer
+    /// 25P02 instead. For several sets of host tables it is the point USQ087, as an error of the execution is.
     pub(super) fn from_odbc(&mut self, s: &Sql<M::Place>, other: Option<&str>, values: &[(String, Option<String>)]) -> Done<Answer> {
+        let answer = self.odbc_answer(s, other, values);
+        let Some(records) = self.asked.take() else { return answer };
+        let sets = if using(s).iter().any(|h| h.occurs.is_some()) { self.row_count(s, None)? } else { 1 };
+        self.sets_done(s, &words(other.unwrap_or(&s.text)), sets as usize, |_, _| Err(OdbcError::Driver(records.clone())))
+    }
+
+    /// [`Self::from_odbc`] without an error which the server had when it was asked for the types of the parameters: then this
+    /// is an error, and `asked` has the one of the server.
+    fn odbc_answer(&mut self, s: &Sql<M::Place>, other: Option<&str>, values: &[(String, Option<String>)]) -> Done<Answer> {
         let text = short(&s.text);
         // The statement without FOR :n, which is not for the database: "the maximum number of host array
         // elements processed" (INSERT HRDBRHESQL0K, UPDATE HRDBRHESQL11, DELETE HRDBRHESQL0B, SELECT INTO
@@ -83,12 +117,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // A program which reads SQLERRD(1) or SQLERRD(2), "SQL server error number" and "SQL
         // server severity", is refused before it runs (`sqlca_area` of cobaltite-ir), with a
         // database as without one: no page says what of the diagnostics of ODBC they get.
-        // INIT=PROT and INIT=P connect at the start, to DB with PASS (ibk1742952485065 of Visual
-        // COBOL 12.0); with the database a failed one is -1, "Autoconnect failure"
-        // (hqm1742952528237). Not made yet.
-        if s.open_esql.is_some_and(|o| o.init) {
-            return refuse(INIT);
-        }
         // ALLOWNULLCHAR sends NUL in a PIC X host variable, which PostgreSQL does not take in CHAR
         // (HRDBRHSQLO04 of Visual COBOL 11.0; input.md, "A database through ODBC").
         let server = self.description.database.as_ref().map(|d| d.server);
@@ -119,6 +147,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     SqlAction::Execute => first == "SELECT" && s.into.iter().all(|h| h.occurs.is_some()),
                     // The lowering lets them be all of USING or none (`sql_rows` of cobaltite-ir).
                     SqlAction::ExecutePrepared { .. } => s.into.is_empty() && using(s).iter().all(|h| h.occurs.is_some()),
+                    // CALL and EXECSP: "if one parameter is passed as an array, then all parameters must be arrays" (Working
+                    // with Stored Procedures, yiw1742952217328 of 12.0), which the lowering sees to.
+                    SqlAction::Call => s.into.is_empty() && using(s).iter().all(|h| h.occurs.is_some()),
                     _ => false,
                 };
             tables_not_done = !done;
@@ -126,6 +157,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // The host variables of the values: those of the query of a cursor for OPEN.
         let hosts: Vec<&Host<M::Place>> = match (&s.action, self.program.cursor.map(|c| &c.query)) {
             (SqlAction::Open { .. }, Some(Query::Text { uses, .. })) if s.uses.is_empty() => uses.iter().collect(),
+            // The result of a call is a parameter too, after the others here.
+            (SqlAction::Call, _) => s.uses.iter().chain(&s.into).collect(),
             _ => s.uses.iter().collect(),
         };
         // "OpenESQL doesn't support using unsigned packed decimal host variables" (SQL Data Types,
@@ -174,16 +207,32 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return wrong(no_current(&text));
         }
         if tables_not_done {
-            return refuse("host tables other than those of INSERT, a searched UPDATE or DELETE, SELECT INTO, FETCH NEXT and EXECUTE");
+            return refuse("host tables other than those of INSERT, a searched UPDATE or DELETE, SELECT INTO, FETCH NEXT, EXECUTE and CALL");
         }
         // The parameters, one for each host variable, in the order of the text. `element`: of host
         // tables of `n` elements each, all of them tables, the element `k` (from 0), whose values
         // are the `k`-th of the `n` of each host variable; the values have one of each host variable
         // which is not a table, as that of FOR :n (`host_values`).
+        //
+        // The types of the parameters are asked for at most once, at the connection of the cursor for a positioned UPDATE
+        // or DELETE (`runs_at`), and only where a value needs them ([`Self::param`]).
+        let types: Types = Types::new();
+        let runs_at: std::cell::OnceCell<String> = std::cell::OnceCell::new();
         let params = |text: &str, element: Option<(u64, u64)>| -> Done<(String, Vec<Param>)> {
             let (t, names) = bound(text).or_else(wrong)?;
+            let t = odbc::with_markers(&t);
+            let ask = || {
+                // A call goes to the driver in a text of its own.
+                let is_call = matches!(s.action, SqlAction::Call) || is_open_esql_call(text);
+                let call = is_call.then(|| odbc::call_of(&t, server.unwrap_or(crate::Server::PostgreSql)).ok()).flatten();
+                let db = self.session.odbc.as_deref().expect("it is opened");
+                match call {
+                    Some(call) => db.described_params_of_call(&call),
+                    None => db.described_params_of(&t, runs_at.get().map(String::as_str)),
+                }
+            };
             let mut params = Vec::new();
-            for n in &names {
+            for (marker, n) in names.iter().enumerate() {
                 // The host variables of a statement, and of the query of a cursor, are those which
                 // the lowering found in its text, so each name has one: an internal error.
                 let Some(i) = hosts.iter().position(|h| h.name.trim_start_matches(':').eq_ignore_ascii_case(n)) else {
@@ -197,11 +246,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     None => (None, i),
                 };
                 let value = values.get(at).and_then(|(_, v)| v.clone());
-                params.push(self.param(one.as_ref().unwrap_or(hosts[i]), value, binding)?);
+                let is_binary = || self.is_binary_param(&types, &ask, marker);
+                params.push(self.param(one.as_ref().unwrap_or(hosts[i]), value, binding, s.open_esql.is_some_and(|o| o.allow_null_char), &is_binary)?);
             }
-            Ok((odbc::with_markers(&t), params))
+            Ok((t, params))
         };
-        let key = matches!(s.action, SqlAction::Open { .. } | SqlAction::Fetch { .. } | SqlAction::Close { .. }).then(|| self.cursor_key());
+        let key = matches!(s.action, SqlAction::Open { .. } | SqlAction::Fetch { .. } | SqlAction::Close { .. } | SqlAction::NextResultSet { .. }).then(|| self.cursor_key());
         let cursor = key.as_ref().map(|(source, name)| format!("{source} {name}"));
         let o = s.open_esql.unwrap_or_default();
         match &s.action {
@@ -297,6 +347,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // A positioned UPDATE or DELETE runs at the connection of its cursor, for the
                 // statement only ([`Self::positioned`]); the current one is chosen again after it.
                 let at = self.positioned(s, &w)?;
+                if let Some(at) = &at {
+                    let _ = runs_at.set(at.clone());
+                }
                 // With host tables it is executed once for each set of their elements (INSERT,
                 // HRDBRHESQL0K of Visual COBOL 11.0); the lowering refuses them in a positioned one, and
                 // where only some host variables are tables.
@@ -409,7 +462,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         return refuse("host tables in USING of EXECUTE of a prepared statement other than INSERT, UPDATE or DELETE without a result set");
                     }
                     let n = self.row_count(s, None)?;
-                    let sets = (0..n).map(|k| self.dynamic_params_of(s, values, binding, Some((n, k)))).collect::<Done<Vec<_>>>()?;
+                    let types = Types::new();
+                    let sets = (0..n).map(|k| self.dynamic_params_of(s, &key, &types, values, binding, Some((n, k)))).collect::<Done<Vec<_>>>()?;
                     self.commit_allowed(s, &w)?;
                     return self.sets_done(s, &w, sets.len(), |db, k| db.execute_prepared(&key, &sets[k]).map(|(c, _)| c));
                 }
@@ -427,7 +481,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     }
                     self.rows_allowed(s, columns)?;
                 }
-                let params = self.dynamic_params(s, values, binding)?;
+                let params = self.dynamic_params_of(s, &key, &Types::new(), values, binding, None)?;
                 self.commit_allowed(s, &words(dynamic))?;
                 let db = self.session.odbc.as_mut().expect("it is opened");
                 let executed = db.execute_prepared(&key, &params);
@@ -439,24 +493,39 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // its parameter markers (OPEN, xth1742952515813 of Visual COBOL 12.0, HRDBRHESQL0L
                 // of 11.0).
                 let (query, prepared) = match &c.query {
-                    Query::Text { text, .. } => (text.clone(), false),
+                    Query::Text { text, .. } => (text.clone(), None),
                     Query::Prepared(name) => {
                         let key = format!("{} {name}", self.program.source);
                         let Some((_, at)) = self.session.odbc.as_deref().and_then(|db| db.prepared(&key)) else {
                             return wrong(format!("the statement {name} is prepared, but not at the database through ODBC, which is a defect of Cobaltite: {text}"));
                         };
                         self.prepared_here(s, name, &at)?;
-                        (other.expect("the text of the prepared statement is found before it comes here (`prepared`)").to_string(), true)
+                        (other.expect("the text of the prepared statement is found before it comes here (`prepared`)").to_string(), Some(key))
                     }
                 };
+                // The result set of a stored procedure (Working with Stored Procedures and Result Sets,
+                // yiw1742952217328 of Visual COBOL 12.0), "forward only read only".
+                if prepared.is_none() && is_open_esql_call(&query) {
+                    if c.scroll_option.as_deref().is_some_and(|o| o != "FORWARD") || c.concurrency.as_deref().is_some_and(|o| !matches!(o, "READONLY" | "FASTFORWARD")) || c.sensitive.is_some() {
+                        return refuse("a cursor of a stored procedure declared with a scroll option, a concurrency or a sensitivity, as it returns \"forward only read only result sets\" (yiw1742952217328 of Visual COBOL 12.0)");
+                    }
+                    let (t, p) = params(&query, None)?;
+                    let call = odbc::call_of(&t, server.unwrap_or(crate::Server::PostgreSql)).or_else(|why| refuse_call(&why, &text))?;
+                    // CLOSE gives what comes back ([`Self::closed_call`]).
+                    let (_, names) = bound(&query).or_else(wrong)?;
+                    let (_, receiving) = self.receiving(&call, &names, &hosts, &text)?;
+                    let cursor = cursor.expect("it is a cursor");
+                    let called = self.odbc().open_call(&cursor, &call, &p, &receiving);
+                    return self.called(s, called, Some(Vec::new()));
+                }
                 // How the driver is asked to open it ([`Self::opening`]).
                 let how = self.opening(s, c, &query)?;
                 if words(&query).first().is_none_or(|w| w != "SELECT" && w != "WITH") {
                     return refuse("a cursor of other than a query");
                 }
-                let (t, p) = if prepared {
+                let (t, p) = if let Some(key) = &prepared {
                     self.markers_match(s, &query, "OPEN", "xth1742952515813 of Visual COBOL 12.0, HRDBRHESQL0L of 11.0")?;
-                    (query.clone(), self.dynamic_params(s, values, binding)?)
+                    (query.clone(), self.dynamic_params_of(s, key, &Types::new(), values, binding, None)?)
                 } else {
                     params(&query, None)?
                 };
@@ -516,12 +585,269 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     return wrong(format!("not supported: CLOSE of the cursor {}, which is not open, as the pages of OpenESQL do not give its SQLCODE: {text}", k.1));
                 }
                 let cursor = cursor.expect("it is a cursor");
+                if let Query::Text { text: query, uses } = &self.cursor().query {
+                    if is_open_esql_call(query) {
+                        let (query, uses) = (query.clone(), uses.clone());
+                        return self.closed_call(s, &cursor, &query, &uses);
+                    }
+                }
                 let db = self.session.odbc.as_mut().expect("it is opened");
                 db.close(&cursor);
                 Ok(Answer::of_database(None, Vec::new(), Ending::default()))
             }
+            // CALL and EXECSP ([`Self::called_procedure`]), once, or for each row of the host tables: "The effect of using a
+            // parameter array is the same as repeating the statement for each element of the array" (yiw1742952217328 of
+            // Visual COBOL 12.0).
+            SqlAction::Call => {
+                let sets = match tables {
+                    true => {
+                        let n = self.row_count(s, None)?;
+                        (0..n).map(|k| params(body, Some((n, k)))).collect::<Done<Vec<_>>>()?
+                    }
+                    false => vec![params(body, None)?],
+                };
+                let (_, names) = bound(body).or_else(wrong)?;
+                self.called_procedure(s, &hosts, &names, &sets, tables)
+            }
+            // GET NEXT RESULT SET (qez1742952484255 of Visual COBOL 12.0): "If additional result sets are not available,
+            // GET NEXT RESULT SET returns an SQLCODE of 100 and sets SQLSTATE to 02000". The next one is that of a stored
+            // procedure or of a DECLARE CURSOR with several queries.
+            SqlAction::NextResultSet { .. } => {
+                let k = key.expect("it is a cursor");
+                if self.session.open.get(&k).is_none_or(|o| o.ended_by.is_some()) {
+                    return wrong(format!("not supported: GET NEXT RESULT SET for the cursor {}, which is not open, as the pages of OpenESQL do not give its SQLCODE: {text}", k.1));
+                }
+                let next = self.odbc().next_results(&cursor.expect("it is a cursor"));
+                match next {
+                    Ok(c) if c.no_data => Ok(Answer::of_database(None, Vec::new(), Ending { code: 100, state: Some("02000".into()), ..Ending::default() })),
+                    next => self.called(s, next, None),
+                }
+            }
             _ => refuse("this statement"),
         }
+    }
+
+    /// CALL and EXECSP of a stored procedure (CALL, iaq1742951816041 of Visual COBOL 12.0; EXECSP, gmc1742952483983), with the
+    /// parameters `sets`, one for the whole or one for each row of the host tables (`tables`). `hosts`: those of the
+    /// statement, with the one of the result last; `names`: that of each parameter. What a parameter with OUT, OUTPUT or
+    /// INOUT and the result give goes into its host variable as a column of a row does ([`Self::cells`]), a NULL by the
+    /// indicator.
+    ///
+    /// The point USQ112: a stored procedure which gives a result set to a CALL without a cursor, as "you must first declare
+    /// it using the DECLARE CURSOR statement" (yiw1742952217328), and no page says what one without it gets. With PostgreSQL
+    /// a CALL with OUT or INOUT parameters gives their values as a row itself (CALL, PostgreSQL documentation).
+    fn called_procedure(&mut self, s: &Sql<M::Place>, hosts: &[&Host<M::Place>], names: &[String], sets: &[(String, Vec<Param>)], tables: bool) -> Done<Answer> {
+        let text = short(&s.text);
+        let server = self.description.database.as_ref().map_or(crate::Server::PostgreSql, |d| d.server);
+        let call = odbc::call_of(&sets[0].0, server).or_else(|why| refuse_call(&why, &text))?;
+        let (of, receiving) = self.receiving(&call, names, hosts, &text)?;
+        let mut gave = Vec::new();
+        let commits = self.session.odbc.as_deref().is_some_and(|o| o.current().is_some_and(|c| o.autocommits(&c)));
+        let mut answer = match tables {
+            false => match self.odbc().call(&call, &sets[0].1, &receiving) {
+                Ok(g) => {
+                    self.procedure_ran = Some(commits);
+                    let answer = self.called(s, Ok(g.called.clone()), None)?;
+                    gave.push(g);
+                    answer
+                }
+                Err(e) => return self.called(s, Err(e), None),
+            },
+            true => {
+                let w = ["CALL".to_string()];
+                let done = self.sets_done(s, &w, sets.len(), |db, k| {
+                    db.call(&call, &sets[k].1, &receiving).map(|g| {
+                        let called = g.called.clone();
+                        gave.push(g);
+                        called
+                    })
+                });
+                // Also after an error of a later one, the point USQ087.
+                self.procedure_ran = (!gave.is_empty()).then_some(commits);
+                let mut answer = done?;
+                // The rows which the driver counts are not those of the CALL.
+                answer.ending.rows = None;
+                answer
+            }
+        };
+        if answer.ending.code < 0 {
+            return Ok(answer);
+        }
+        // More than one row is a result set, of a function which returns a set also with the host variable of its result.
+        let has_own_row = server == crate::Server::PostgreSql && receiving.iter().any(Option::is_some);
+        if gave.iter().any(|g| !g.result_sets.is_empty() && !(has_own_row && g.is_one_row())) {
+            let place = format!(
+                "not supported: a stored procedure which gives a result set to a CALL without a cursor, as \"you must first declare it using the DECLARE CURSOR statement\" (yiw1742952217328 of Visual COBOL 12.0), and no page says what a program gets without one: {text}"
+            );
+            return wrong(refused_at(self.decide("USQ112"), place));
+        }
+        self.given_back(s, hosts, &of, gave, tables, &mut answer)?;
+        Ok(answer)
+    }
+
+    /// A refusal `e` of a statement in which a stored procedure ran ([`Executing::procedure_ran`]): it tells what becomes of the
+    /// changes of the procedure. With AUTOCOMMIT "each SQL statement is treated as a separate transaction and is committed
+    /// immediately upon execution" (HRDBRHSQLO06 of Visual COBOL 3.0), and it is not switched off for the call, as a procedure
+    /// which ends a transaction itself would then fail.
+    pub(super) fn after_procedure(&self, e: Wrong) -> Wrong {
+        let what = match self.procedure_ran {
+            None => return e,
+            Some(true) => "what it changed stays, as AUTOCOMMIT is on",
+            Some(false) => "what it changed is rolled back, as AUTOCOMMIT is off, but for what it committed itself",
+        };
+        match e {
+            Wrong::Text(t) => Wrong::Text(format!("{t}; the stored procedure has already run, and {what}")),
+            other => other,
+        }
+    }
+
+    /// The host variable of each parameter of a call, by its place in `hosts`, and what gets its value where it comes back,
+    /// with whether it is sent too ([`odbc::Odbc::call`]).
+    #[allow(clippy::type_complexity)]
+    fn receiving(&self, call: &odbc::CallText, names: &[String], hosts: &[&Host<M::Place>], text: &str) -> Done<(Vec<usize>, Vec<Option<(Receiving, bool)>>)> {
+        let of: Vec<usize> = names.iter().filter_map(|n| hosts.iter().position(|h| h.name.trim_start_matches(':').eq_ignore_ascii_case(n))).collect();
+        if call.ways.len() != of.len() {
+            return wrong(format!("the parameters of a call are not those of its text, which is a defect of Cobaltite: {text}"));
+        }
+        let mut receiving = Vec::new();
+        // The bytes of a binary value would come as hexadecimal digits into characters ("SQL to C: Binary", ODBC 3 reference).
+        // PostgreSQL tells its type with the row of the values; of the others the type of the parameter is asked for, and one
+        // which is not known is refused before the procedure runs.
+        let is_postgresql = self.description.database.as_ref().is_some_and(|d| d.server == crate::Server::PostgreSql);
+        let types = Types::new();
+        let ask = || self.session.odbc.as_deref().expect("it is opened").described_params_of_call(call);
+        for (marker, (way, &i)) in call.ways.iter().zip(&of).enumerate() {
+            let what = match way {
+                Way::In => None,
+                way => Some((self.receiving_of(hosts[i])?, *way == Way::InOut)),
+            };
+            receiving.push(match what {
+                Some((Receiving::Text { size, .. }, sent)) if !is_postgresql => match self.is_binary_param(&types, &ask, marker) {
+                    Ok(true) => Some((Receiving::Binary { size, fixed: false }, sent)),
+                    Ok(false) => what,
+                    Err(untold) => {
+                        return wrong(format!(
+                            "not supported: the value which the stored procedure gives back for {}, as it is not known whether the parameter is a binary one, whose bytes the driver would give as hexadecimal digits: {}: {text}",
+                            hosts[i].name.trim_start_matches(':'),
+                            untold.why()
+                        ))
+                    }
+                },
+                what => what,
+            });
+        }
+        Ok((of, receiving))
+    }
+
+    /// CLOSE of the cursor of the stored procedure `query`, with the host variables `uses`: it gives the parameters which come
+    /// back and the result, as the restriction on the page of OPEN (HRDBRHESQL0L of Visual COBOL 11.0; BKDBDBESQLS017) tells
+    /// that the output host variables are updated "when the cursor of a call of a stored procedure is closed", where the
+    /// procedure "is called with OPEN", "returns a return value, output parameters or both" and "returns a result set".
+    fn closed_call(&mut self, s: &Sql<M::Place>, cursor: &str, query: &str, uses: &[Host<M::Place>]) -> Done<Answer> {
+        let (_, names) = bound(query).or_else(wrong)?;
+        let hosts: Vec<&Host<M::Place>> = uses.iter().collect();
+        let of: Vec<usize> = names.iter().filter_map(|n| hosts.iter().position(|h| h.name.trim_start_matches(':').eq_ignore_ascii_case(n))).collect();
+        let commits = self.session.odbc.as_deref().is_some_and(|o| o.cursor_of(cursor).is_some_and(|(c, _)| o.autocommits(&c)));
+        let gave = match self.odbc().close_call(cursor) {
+            Ok(gave) => gave,
+            Err(e) => return self.called(s, Err(e), None),
+        };
+        self.procedure_ran = Some(commits);
+        let mut answer = self.called(s, Ok(Called { no_data: false, ..gave.called.clone() }), None)?;
+        // All of them are given by their names, the result among them.
+        let of_call = Sql { uses: uses.to_vec(), ..s.clone() };
+        self.given_back(&of_call, &hosts, &of, vec![gave], false, &mut answer)?;
+        Ok(answer)
+    }
+
+    /// Puts what the calls of a stored procedure gave back into `answer`: the parameters by the names of their host variables,
+    /// `NAME(k)` for those of the call `k` of host tables, and the result, whose host variable comes after those of
+    /// `s.uses`, as the only column of a row.
+    fn given_back(&self, s: &Sql<M::Place>, hosts: &[&Host<M::Place>], of: &[usize], gave: Vec<odbc::Gave>, tables: bool, answer: &mut Answer) -> Done<()> {
+        let text = short(&s.text);
+        let mut cut = false;
+        for (k, g) in gave.into_iter().enumerate() {
+            if let Some(why) = g.not_given {
+                return wrong(format!("not supported: {why}: {text}"));
+            }
+            let (mut into, mut row, mut results) = (Vec::new(), Vec::new(), Vec::new());
+            for (value, &i) in g.values.into_iter().zip(of) {
+                // Those which only are sent have none.
+                let Some(value) = value else { continue };
+                let h = hosts[i];
+                if value.value.is_none() && h.indicator.is_none() {
+                    return wrong(format!("not supported with a database through ODBC yet: NULL for {}, which has no indicator, as what OpenESQL gives then is not done yet: {text}", h.name));
+                }
+                into.push(if h.occurs.is_some() { h.occurrence(k as u64 + 1) } else { h.clone() });
+                row.push(value);
+                // The result is the one after the host variables of `uses`.
+                results.push(i >= s.uses.len());
+            }
+            let gets = Sql { into, ..s.clone() };
+            let (cells, was_cut) = self.cells(&gets, row)?;
+            cut |= was_cut;
+            for ((h, cell), is_result) in gets.into.iter().zip(cells).zip(results) {
+                if is_result {
+                    answer.rows = Some(vec![vec![cell]].into());
+                    continue;
+                }
+                let value = match cell {
+                    Cell::Null => None,
+                    Cell::Value(v) => Some(v),
+                    _ => return wrong(format!("a parameter came back as a date, a time or a truth value, which is a defect of Cobaltite: {text}")),
+                };
+                answer.sets.push((item_name(h, tables.then_some(k as u64 + 1)), value));
+            }
+        }
+        if cut {
+            self.with_cut(s, answer)?;
+        }
+        Ok(())
+    }
+
+    /// What a host variable is bound as to get the value of a parameter which comes back: as it is sent ([`Self::param`]), by
+    /// the table of SQL/COBOL Data Type Mappings (uie1742952528511 of Visual COBOL 12.0).
+    fn receiving_of(&self, h: &Host<M::Place>) -> Done<Receiving> {
+        let p = match &h.value {
+            HostValue::Varying { text, .. } => {
+                let size = self.m.size(text)?;
+                return Ok(if h.binary { Receiving::Binary { size, fixed: false } } else { Receiving::Text { size, fixed: false } });
+            }
+            HostValue::Item(p) => p,
+        };
+        let size = self.m.size(p)?;
+        Ok(match self.m.kind(p) {
+            Kind::Floating(f) if size == 4 && !f.is_hexadecimal() => Receiving::Real,
+            Kind::Floating(_) => Receiving::Double,
+            Kind::Number(n) => Receiving::Number { digits: n.digits.max(1) + n.scale.min(0).unsigned_abs(), scale: n.scale.max(0).unsigned_abs() },
+            _ if h.binary => Receiving::Binary { size, fixed: true },
+            _ => Receiving::Text { size, fixed: false },
+        })
+    }
+
+    /// The values of the host variables of CALL and EXECSP: NULL for one which only comes back (OUT and OUTPUT, and the
+    /// result), whose value before the call is not sent, so that it is not read: it may hold anything.
+    pub(super) fn call_values(&self, s: &Sql<M::Place>, rows: Option<u64>) -> Done<Values> {
+        self.call_values_of(super::to_database::without_for(&s.text), &s.uses, rows)
+    }
+
+    /// As [`Self::call_values`], of the call `text` with the host variables `uses`, also that of a cursor.
+    pub(super) fn call_values_of(&self, text: &str, uses: &[Host<M::Place>], rows: Option<u64>) -> Done<Values> {
+        let server = self.description.database.as_ref().map_or(crate::Server::PostgreSql, |d| d.server);
+        let (names, ways) = bound(text)
+            .and_then(|(t, names)| odbc::call_of(&odbc::with_markers(&t), server).map(|c| (names, c.ways)))
+            // Refused where it is executed.
+            .unwrap_or_default();
+        let mut out = Vec::new();
+        for h in uses {
+            let mut own = names.iter().zip(&ways).filter(|(n, _)| n.eq_ignore_ascii_case(h.name.trim_start_matches(':'))).map(|(_, w)| *w).peekable();
+            let only_out = own.peek().is_some() && own.all(|w| w == Way::Out);
+            match only_out {
+                true => out.extend((0..rows.filter(|_| h.occurs.is_some()).unwrap_or(1)).map(|_| (h.name.clone(), None))),
+                false => out.extend(self.host_values(std::slice::from_ref(h), rows)?),
+            }
+        }
+        Ok(out)
     }
 
     /// "OpenESQL doesn't support using unsigned packed decimal host variables" (SQL Data Types, uie1742952528511 of
@@ -720,9 +1046,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let text = short(&s.text);
         let page = "ykl1742952515265 of Visual COBOL 12.0";
         let refuse = |why: &str| wrong(format!("not supported with a database through ODBC yet: {why}: {text}"));
-        if s.open_esql.is_some_and(|o| o.init) {
-            return refuse(INIT);
-        }
         if s.at.is_some() {
             return refuse("AT");
         }
@@ -1066,8 +1389,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         let rows = (returning && !s.into.is_empty()).then(|| vec![vec![Cell::Value(Value::Text(out))]]);
                         self.called(s, Ok(called), rows)
                     }
+                    // "SQL(INIT) was used, and automatic CONNECT failed. Programs which use SQL(INIT) need to check SQLCODE
+                    // immediately on startup" (hqm1742952528237 of the messages of Visual COBOL 12.0).
+                    Err(OdbcError::Driver(_)) if s.init => self.own_code(s, -1, "Autoconnect failure"),
                     Err(OdbcError::Driver(d)) => {
-                        let why = d.first().map_or("without a diagnostic record".to_string(), |d| format!("with SQLSTATE {}, {}", d.state, d.message));
+                        let why = d.first().map_or("without a diagnostic record".to_string(), |d| {
+                            format!("with SQLSTATE {}, {}", d.state, cobaltite_rules::password::in_message(&d.message, &connection))
+                        });
                         wrong(format!(
                             "not supported: a CONNECT which the driver refused ({why}), as the pages give -10000 for an error of the driver \
                              (fne1742952527671) and -19703 \"Could not make connection\" (hqm1742952528237), and not which one a CONNECT gets: {text}"
@@ -1211,6 +1539,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let mysql = self.description.database.as_ref().is_some_and(|d| d.server == crate::Server::MySql);
         match called {
             Ok(_) if self.commits_implicitly(w) => self.odbc().committed(),
+            // A stored procedure may have changed rows, and does not say so, as a query which calls a function: the driver
+            // has noted that already.
+            Ok(_) if first == "CALL" => {}
             // CREATE and DROP of a TEMPORARY TABLE with MySQL neither commit nor can be rolled
             // back (15.3.3 of the MySQL 8.4 Reference Manual): no change which a ROLLBACK undoes.
             Ok(_) if mysql && !changes => {}
@@ -1317,22 +1648,80 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// all of its bytes, as the table of SQL/COBOL Data Type Mappings has them (uie1742952528511 of
     /// Visual COBOL 12.0, HRDBRHESQL13 of 11.0; 固定長バイナリ文字列, GUID-54084BF1 of 11.0: "OpenESQL
     /// does no data conversion"), NULL by its indicator as the others.
-    fn param(&self, h: &Host<M::Place>, value: Option<String>, binding: PicxBinding) -> Done<Param> {
+    ///
+    /// `into_binary`: the statement may insert data into binary columns from host variables which are no SQL TYPE: it is dynamic
+    /// SQL, or the program has ALLOWNULLCHAR (tvg1742952540748 of Visual COBOL 12.0). `is_binary` tells whether the parameter is
+    /// a binary one, or why that is not known ([`Self::is_binary_param`]).
+    fn param(&self, h: &Host<M::Place>, value: Option<String>, binding: PicxBinding, into_binary: bool, is_binary: &dyn Fn() -> Result<bool, Untold>) -> Done<Param> {
         let number = self.is_number(h);
         // SQL TYPE IS VARBINARY(n) and LONG-VARBINARY(n) send the bytes of the data which the length item
         // tells, as they are: "OpenESQL does no data conversion" (可変長バイナリ文字列, GUID-F8175EF7 of Visual
         // COBOL 11.0), and the length item holds "the valid length" of the data (可変長文字列, of the same
         // form of a length item and the data). NULL goes by the indicator, as for the others.
-        if let (HostValue::Varying { length, text }, true, None) = (&h.value, h.binary, &h.external) {
-            let size = self.m.size(text)?;
-            let n = self.number(length)?.to_integer().and_then(|n| usize::try_from(n).ok()).filter(|&n| n <= size);
-            let Some(n) = n else { return wrong(format!("the length of {} is not from 0 to {size}", h.name.trim_start_matches(':'))) };
+        if let (HostValue::Varying { length, .. }, true, None) = (&h.value, h.binary, &h.external) {
             // The length item of VARBINARY has 2 bytes, that of LONG-VARBINARY 4 (GUID-B5BE97B5, GUID-03F56450): they go as
             // SQL_VARBINARY and SQL_LONGVARBINARY (uie1742952528511 of Visual COBOL 12.0).
             let kind = if self.m.size(length)? == 2 { Raw::VarBinary } else { Raw::LongVarBinary };
-            let bytes = if value.is_some() { self.m.bytes_part(text, 0, n)?.to_vec() } else { Vec::new() };
+            // NULL has no data, so that its length item is not read: it may hold anything.
+            let bytes = if value.is_some() { self.data_bytes(h)?.to_vec() } else { Vec::new() };
             let raw = Some(kind(bytes));
             return Ok(Param { value, number, fixed: false, raw });
+        }
+        // A group of two items at level 49, the other form for VARBINARY (varbin-field3, tvg1742952540748 of Visual
+        // COBOL 12.0), is that for VARCHAR too: it goes as the bytes of a VARBINARY to a binary column, and as text to another.
+        // Into a binary column the page lets data by these: "Any of the following enable you to insert data into BINARY,
+        // VARBINARY or LONG-VARBINARY columns: Use dynamic SQL statements; Compile your application with the ALLOWNULLCHAR
+        // directive; Use SQL TYPE host variables". Elsewhere it is the point USQ110, as are bytes which are no text. Where the
+        // type is not known, a static statement sends the text of a VARCHAR (xmk1742952487196), as it is not one which lets data
+        // into binary columns; the others are the point USQ113 for text which a binary column may take as other bytes.
+        if let (HostValue::Varying { .. }, false, None, Some(_)) = (&h.value, h.binary, &h.external, &value) {
+            let bytes = self.data_bytes(h)?;
+            // In a source of another encoding than UTF-8 what is not ASCII is text of an unknown code page, which only the bytes
+            // of a binary column do without ([`Executing::only_ascii`]).
+            let name = h.name.trim_start_matches(':');
+            let of_known_page = self.only_ascii(bytes, name);
+            let is_text = !bytes.contains(&0) && (of_known_page.is_err() || std::str::from_utf8(bytes).is_ok());
+            // The text of ASCII without a backslash is the same bytes in a BYTEA of PostgreSQL, whose input has `\` for a
+            // byte in digits ("Binary Data Types", PostgreSQL documentation), and characters which are not ASCII are
+            // converted between the client and the server. Of the other servers none is known to keep the bytes.
+            let is_same = bytes.is_ascii() && !bytes.contains(&b'\\');
+            let is_postgresql = self.description.database.as_ref().is_some_and(|d| d.server == crate::Server::PostgreSql);
+            let of_column = if is_text && !(is_same && is_postgresql) { is_binary() } else { Ok(!is_text) };
+            let place = |why: &str| {
+                format!(
+                    "not supported: the bytes X'{}' of {}, a group of two items at level 49, {}{why}",
+                    super::nls::hex(bytes),
+                    h.name.trim_start_matches(':'),
+                    if into_binary { "" } else { "in a static statement: " }
+                )
+            };
+            match of_column {
+                Ok(true) if into_binary => {
+                    let raw = Some(Raw::VarBinary(bytes.to_vec()));
+                    return Ok(Param { value, number, fixed: false, raw });
+                }
+                Ok(true) => {
+                    let what = if is_text { "they are for a binary column" } else { "they are no text for a VARCHAR column" };
+                    let why = format!("{what}, and the page of binary columns lets data into them by dynamic SQL statements, the directive SQL(ALLOWNULLCHAR) and SQL TYPE host variables, and does not say what a static statement without them sends (tvg1742952540748 of Visual COBOL 12.0)");
+                    return wrong(refused_at(self.decide("USQ110"), place(&why)));
+                }
+                // Not executed: the error is the answer to the statement ([`Self::from_odbc`]).
+                Err(Untold::Failed(records)) => {
+                    let why = format!("for which the server has an error when it is asked for the parameter: {}", odbc::why(&OdbcError::Driver(records.clone())));
+                    self.asked.replace(Some(records));
+                    return wrong(place(&why));
+                }
+                Err(Untold::Unknown(why)) if into_binary && !is_same => match self.decide("USQ113") {
+                    Ok(Decision::Accept { notice, .. }) => cobaltite_rules::unspecified::note(&notice),
+                    decision => {
+                        let why = format!("which a binary column may take as other bytes when they go as text, and it is not known whether the parameter is a binary one: {why}; no page says what is sent then (tvg1742952540748, xmk1742952487196 of Visual COBOL 12.0), and SQL TYPE IS VARBINARY(n) sends the bytes");
+                        return wrong(refused_at(decision, place(&why)));
+                    }
+                },
+                // The text, as it is for a VARCHAR column.
+                Ok(false) | Err(_) => {}
+            }
+            of_known_page?;
         }
         if let (HostValue::Item(p), None) = (&h.value, &h.external) {
             let raw = match self.m.kind(p) {
@@ -1484,19 +1873,44 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         Ok(())
     }
 
-    /// The parameters of the host variables of USING, in their order, one for each parameter marker.
-    fn dynamic_params(&self, s: &Sql<M::Place>, values: &[(String, Option<String>)], binding: PicxBinding) -> Done<Vec<Param>> {
-        self.dynamic_params_of(s, values, binding, None)
-    }
-
-    /// As [`Self::dynamic_params`]; `element`: of host tables of `n` elements each, all of them
+    /// The parameters of the host variables of USING, in their order, one for each parameter marker of the statement
+    /// prepared as `key`, whose types go into `types`. `element`: of host tables of `n` elements each, all of them
     /// tables, the element `k` (from 0), whose values are the `k`-th of the `n` of each of them in
     /// `values` (`host_values`).
-    fn dynamic_params_of(&self, s: &Sql<M::Place>, values: &[(String, Option<String>)], binding: PicxBinding, element: Option<(u64, u64)>) -> Done<Vec<Param>> {
+    fn dynamic_params_of(&self, s: &Sql<M::Place>, key: &str, types: &Types, values: &[(String, Option<String>)], binding: PicxBinding, element: Option<(u64, u64)>) -> Done<Vec<Param>> {
         let value = |at: usize| values.get(at).and_then(|(_, v)| v.clone());
-        match element {
-            None => using(s).iter().enumerate().map(|(i, h)| self.param(h, value(i), binding)).collect(),
-            Some((n, k)) => using(s).iter().enumerate().map(|(i, h)| self.param(&h.occurrence(k + 1), value(i * n as usize + k as usize), binding)).collect(),
+        let ask = || self.session.odbc.as_deref().expect("it is opened").described_params(key);
+        let mut params = Vec::new();
+        for (i, h) in using(s).iter().enumerate() {
+            let is_binary = || self.is_binary_param(types, &ask, i);
+            params.push(match element {
+                None => self.param(h, value(i), binding, true, &is_binary),
+                Some((n, k)) => self.param(&h.occurrence(k + 1), value(i * n as usize + k as usize), binding, true, &is_binary),
+            }?);
+        }
+        Ok(params)
+    }
+
+    /// Whether the parameter `marker` (from 0) of a statement is a binary one, by what SQLDescribeParam gives, which `ask` asks
+    /// for and `types` keeps; or why that is not known. With kind = "mysql" it is not: no MySQL is checked, and there are
+    /// drivers which give SQL_VARCHAR for every parameter, as the one of Oracle does ("If the SQLDescribeParam function is
+    /// enabled, the SQL_VARCHAR data type is returned for all parameters", Oracle Database Development Guide 19c, ODBC driver).
+    ///
+    /// An error for the statement itself, which its execution has too, is told apart (`Untold::Failed`;
+    /// [`odbc::is_error_of_statement`]).
+    fn is_binary_param(&self, types: &Types, ask: &dyn Fn() -> odbc::Odbced<Vec<odbc::Described>>, marker: usize) -> Result<bool, Untold> {
+        let server = self.description.database.as_ref().map(|d| d.server);
+        if server == Some(crate::Server::MySql) {
+            return Err(Untold::Unknown("with kind = \"mysql\" what SQLDescribeParam gives is not checked".into()));
+        }
+        let types = types.get_or_init(|| match ask() {
+            Ok(described) => Ok(described.iter().map(|d| d.sql_type).collect()),
+            Err(OdbcError::Driver(records)) if odbc::is_error_of_statement(&records, server == Some(crate::Server::PostgreSql)) => Err(Untold::Failed(records)),
+            Err(e) => Err(Untold::Unknown(format!("SQLDescribeParam of the driver does not give it: {}", odbc::why(&e)))),
+        });
+        match types.as_ref().map_err(Clone::clone)?.get(marker) {
+            Some(&t) => odbc::is_binary_type(t).ok_or_else(|| Untold::Unknown(format!("SQLDescribeParam of the driver gives the SQL type {t}"))),
+            None => Err(Untold::Unknown("SQLDescribeParam of the driver gives fewer parameters".into())),
         }
     }
 
@@ -1653,10 +2067,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let name = h.name.trim_start_matches(':');
         let (p, size) = match &h.value {
             HostValue::Item(p) => (p, self.m.size(p)?),
-            // SQL TYPE IS VARBINARY(n) and LONG-VARBINARY(n): the bytes are cut as for BINARY when the data
-            // is smaller, with SQLWARN1 (可変長バイナリ文字列, GUID-F8175EF7 of Visual COBOL 11.0); `set_host`
-            // fills the rest with x"00" and puts their number into the length item.
-            HostValue::Varying { text, .. } if h.binary && h.external.is_none() => (text, self.m.size(text)?),
+            // SQL TYPE IS VARBINARY(n) and LONG-VARBINARY(n), and a group of two items at level 49, the third form for
+            // VARBINARY: the bytes are cut as for BINARY when the data is smaller, with SQLWARN1 (可変長バイナリ文字列,
+            // GUID-F8175EF7 of Visual COBOL 11.0); `set_host` fills the rest with x"00" and puts their number into the
+            // length item.
+            HostValue::Varying { text, .. } if h.external.is_none() && (h.binary || matches!(cell, Cell::Value(Value::Bytes(_)))) => (text, self.m.size(text)?),
             HostValue::Varying { .. } => return Ok(None),
         };
         let cut_refused = |what: &str| -> Done<()> {
@@ -1674,7 +2089,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     return wrong(format!("not supported: a binary column for {name}, which is neither SQL TYPE BINARY nor PIC X, as a binary column goes into those (uie1742952528511 of Visual COBOL 12.0): {text}"));
                 }
                 // Put as it is, which is the point USQ033 without PICXBINARY (`set_host`).
-                if self.refuses_bytes && !h.binary {
+                if self.refuses_bytes && !h.binary && matches!(h.value, HostValue::Item(_)) {
                     return Ok(None);
                 }
                 if b.len() > size {
@@ -1940,6 +2355,39 @@ const NO_NUMBER: i64 = -1;
 /// SQL_ROW_NUMBER_UNKNOWN and SQL_COLUMN_NUMBER_UNKNOWN: the driver cannot tell the row or the column.
 const NUMBER_UNKNOWN: i64 = -2;
 
+/// Whether the text of the query of a cursor of OpenESQL is a call of a stored procedure: CALL or EXECSP, or the host variable
+/// of its result before CALL.
+pub(super) fn is_open_esql_call(query: &str) -> bool {
+    query.trim_start().starts_with(':') || words(query).first().is_some_and(|w| w == "CALL" || w == "EXECSP")
+}
+
+/// The name of the host variable which gets the result of the call `query` of a cursor of OpenESQL: that of `:R = CALL P` or
+/// `EXECSP :R = P`.
+pub(super) fn result_of_call(query: &str) -> Option<&str> {
+    let t = query.trim_start();
+    let t = match t.get(..6) {
+        Some(w) if w.eq_ignore_ascii_case("EXECSP") => t[6..].trim_start(),
+        _ => t,
+    };
+    let name = t.strip_prefix(':')?;
+    Some(&name[..name.find(|c: char| !c.is_alphanumeric() && c != '-' && c != '_').unwrap_or(name.len())])
+}
+
+/// Refuses a call which [`odbc::call_of`] does not make.
+fn refuse_call<T>(why: &str, text: &str) -> Done<T> {
+    wrong(format!("not supported with a database through ODBC yet: {why}: {text}"))
+}
+
+/// The name of a host variable as an answer sets it, that of the element `k` for one of a host table.
+fn item_name<P>(h: &Host<P>, k: Option<u64>) -> crate::ItemName {
+    let text = h.name.trim_start_matches(':');
+    match k {
+        // `Host::occurrence` puts the number after the name.
+        Some(k) => crate::ItemName { text: text.to_string(), name: text.strip_suffix(&format!("({k})")).unwrap_or(text).to_uppercase(), groups: Vec::new(), subscripts: vec![k] },
+        None => crate::ItemName { text: text.to_string(), name: text.to_uppercase(), groups: Vec::new(), subscripts: Vec::new() },
+    }
+}
+
 /// The host variables of USING of a statement, without that of FOR, which the lowering puts last
 /// (`sql_statement` of cobaltite-ir).
 fn using<P>(s: &Sql<P>) -> &[Host<P>] {
@@ -2145,6 +2593,23 @@ fn picked<T>(pick: Result<Pick<T>, String>, text: &str, decide: impl FnOnce() ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Which queries of a cursor are calls of stored procedures (DECLARE CURSOR, vrs1742952484075 of Visual COBOL 12.0), and
+    /// the host variable of the result: `:R = CALL P` (iaq1742951816041), `EXECSP :R = P` (gmc1742952483983).
+    #[test]
+    fn the_result_of_the_call_of_a_cursor_iaq1742951816041_gmc1742952483983() {
+        for (query, is_call, result) in [
+            ("CALL P(:N OUT)", true, None),
+            (":R-1 = call P(:N)", true, Some("R-1")),
+            (":R:I = CALL P", true, Some("R")),
+            ("EXECSP P :N", true, None),
+            ("execsp :R_1= P :N", true, Some("R_1")),
+            ("SELECT A FROM CALLS WHERE B = :N", false, None),
+            ("WITH X AS (SELECT 1 AS A) SELECT A FROM X", false, None),
+        ] {
+            assert_eq!((is_open_esql_call(query), result_of_call(query)), (is_call, result), "{query}");
+        }
+    }
 
     /// The SQLCODE which GET DIAGNOSTICS gives of a record goes by its SQLSTATE (fne1742952527671 of Visual COBOL 12.0); one of
     /// class IM has none, which is the point USQ092. psqlODBC gives no such record, so it is pinned here.

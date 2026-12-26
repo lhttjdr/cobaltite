@@ -12,6 +12,7 @@ mod file;
 mod kinds;
 pub mod options;
 pub mod oracle;
+pub use cobaltite_core::password;
 pub mod probe;
 mod run;
 pub mod unspecified;

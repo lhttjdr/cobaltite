@@ -43,6 +43,15 @@ pub enum Place {
     InProgram,
 }
 
+/// DB and PASS of the SQL directive of Micro Focus, as they are written: with INIT the data source of ODBC and the login of
+/// the connection at the start (njx1742952484881, kwt1742952485167 of Visual COBOL 12.0).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SqlLogin {
+    pub source: Option<String>,
+    /// `userid.password`, `password`, or the name of a secret of the vault, `MFV_...`.
+    pub login: Option<String>,
+}
+
 /// What a program is compiled with.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Settings {
@@ -144,6 +153,8 @@ pub struct Settings {
     pub open_esql: Option<OpenEsqlOptions>,
     /// ERRORMAP of the SQL directive: the name of the error map of OpenESQL (GUID-E6B632EE).
     pub error_map: Option<String>,
+    /// DB and PASS of the SQL directive, for INIT.
+    pub sql_login: SqlLogin,
     /// ACCEPTREFRESH of Micro Focus (HRCDRHCDIR10): before ACCEPT of an item of the SCREEN
     /// SECTION, the items in it with USING get the value of their item, and those with TO are
     /// emptied. MS, IBM-MS and PC1 set it.
@@ -1160,6 +1171,7 @@ impl Settings {
             ms: false,
             open_esql: None,
             error_map: None,
+            sql_login: SqlLogin::default(),
             accept_refresh: false,
             flag: None,
             flag_as: None,
@@ -1362,7 +1374,7 @@ impl Settings {
         };
         let is_micro_focus = family == Family::MicroFocus;
         if let Some(s) = all.iter().find(|s| s.slashed && !is_micro_focus) {
-            return vec![format!("not understood as options: /{}", s.text)];
+            return vec![format!("not understood as options: /{}", crate::password::in_directive(&s.text))];
         }
         // "The $SET statement cannot end with a period" (HHBUCHCOMP08 of Visual COBOL 11.0).
         if is_micro_focus && matches!(line, Line::Set(_)) && text.trim_end().ends_with('.') {
@@ -1412,7 +1424,7 @@ impl Settings {
                 // Not of the level: only those which are given are refused so, not those which DIALECT
                 // and the like set, which are of the pages of the product (DIALECT, see micro_focus_dialect_of) or of 11.0.
                 if own.is_some_and(|own| own[at]) {
-                    passed.push(format!("the directive {} of cobol.dir is passed over: the compiler of this level rejects it, {why}, and goes on without it ({PASSES_OVER})", s.text));
+                    passed.push(format!("the directive {} of cobol.dir is passed over: the compiler of this level rejects it, {why}, and goes on without it ({PASSES_OVER})", crate::password::in_directive(&s.text)));
                 } else {
                     out.push(refused(&format!("the option {}", s.text), why));
                 }
@@ -1556,12 +1568,17 @@ impl Settings {
                 }
             }
             Effect::Ms(false) => self.ms = false,
-            Effect::OpenEsql(None) => (self.open_esql, self.error_map) = (None, None),
+            Effect::OpenEsql(None) => (self.open_esql, self.error_map, self.sql_login) = (None, None, SqlLogin::default()),
             Effect::OpenEsql(Some(options)) => {
                 let o = self.open_esql.get_or_insert_with(OpenEsqlOptions::default);
                 for option in options {
                     if let SqlOption::ErrorMap(name) = &option {
                         self.error_map = Some(name.clone());
+                    }
+                    match &option {
+                        SqlOption::Db(source) => self.sql_login.source.clone_from(source),
+                        SqlOption::Pass(login) => self.sql_login.login.clone_from(login),
+                        _ => {}
                     }
                     if let Err(why) = o.take(option) {
                         let why = match why {
@@ -1756,7 +1773,7 @@ impl Settings {
 
             Refused(why) => return Err(refused(&format!("the option {}", s.text), why)),
             Effect::Unsettled(why) => return Err(refused(&format!("the option {}", s.text), &why)),
-            Effect::Unknown => return Err(format!("there is no option {}", s.text)),
+            Effect::Unknown => return Err(format!("there is no option {}", crate::password::in_directive(&s.text))),
         }
         // NOCASE and FOLD-CALL-NAME"LOWER" together, in any order.
         match (self.folds_to_lower, self.rules.run.program_names) {
@@ -2072,6 +2089,7 @@ pub fn passes_over_rejected_in_cobol_dir(rules: &Rules) -> bool {
 }
 
 fn refused(what: &str, why: &str) -> String {
+    let what = crate::password::in_directive(what);
     format!("not supported: {what}{}{why}", if why.is_empty() { "" } else { ", " })
 }
 
@@ -2695,8 +2713,9 @@ pub struct OpenEsqlOptions {
     /// GEN-HV-FROM-GROUP: a group of groups after INTO of FETCH or a singleton SELECT is its elementary items
     /// (GUID-244188B3).
     pub gen_hv_from_group: bool,
-    /// INIT=PROT or INIT=P: a connection at the start, with DB and PASS (ibk1742952485065 of Visual COBOL 12.0,
-    /// HRDBRHSQLO0P); with the answers it changes nothing, and a database through ODBC does not make it yet.
+    /// INIT: the connection at the start of the program, with DB and PASS ([`SqlLogin`]) (ibk1742952485065 of Visual
+    /// COBOL 12.0, HRDBRHSQLO0P). INIT=PROT and INIT=P make "exit handling code only", which rolls back when the program
+    /// ends abnormally, as a run here does anyway.
     #[serde(default)]
     pub init: bool,
     /// GEN-SQLCA: the program has the SQLCA of EXEC SQL INCLUDE SQLCA without the statement (GUID-F3AFCCF2),
@@ -2867,8 +2886,12 @@ pub enum SqlOption {
     TestSqlstate(bool),
     PicxBinary(bool),
     GenHvFromGroup(bool),
-    /// INIT=PROT or INIT=P, or NOINIT.
+    /// INIT, or (`false`) INIT=PROT, INIT=P or NOINIT, which make no connection.
     Init(bool),
+    /// DB, which `Settings::sql_login` has; `None` for NODB.
+    Db(Option<String>),
+    /// PASS, the same; `None` for NOPASS.
+    Pass(Option<String>),
     GenSqlca(bool),
     /// DESCRIBEDTCHAR (`true`) or DESCRIBEDTREC: the SQLTYPE which DESCRIBE puts for a date, a time or a
     /// timestamp (GUID-158F8CE2, GUID-D9FDAD96).
@@ -2980,7 +3003,7 @@ impl OpenEsqlOptions {
             SqlOption::AllowNullChar(allows) => self.allow_null_char = allows,
             SqlOption::CursorCase(cased) => self.cursor_case = cased,
             SqlOption::PicxBinding(b) => self.picx_binding = b,
-            SqlOption::None | SqlOption::ErrorMap(_) => {}
+            SqlOption::None | SqlOption::ErrorMap(_) | SqlOption::Db(_) | SqlOption::Pass(_) => {}
         }
         Ok(())
     }
@@ -3131,9 +3154,15 @@ fn open_esql(s: &Setting, given: &Rules) -> Effect {
             // open, no page tells: the run time then needs an answer for each FETCH of them.
             ("NOAUTOCOMMIT", None) => SqlOption::Autocommit(false),
             ("AUTOCOMMIT", None) => SqlOption::Autocommit(true),
-            ("STMTCACHE" | "PREFETCH" | "CONNECTIONPOOL" | "ODBCTRACE" | "TRACELEVEL" | "DB" | "PASS", Some(_)) => SqlOption::None,
+            ("STMTCACHE" | "PREFETCH" | "CONNECTIONPOOL" | "ODBCTRACE" | "TRACELEVEL", Some(_)) => SqlOption::None,
+            // The data source and the login of INIT, and of CHECK at compile time, as they are written (njx1742952484881,
+            // kwt1742952485167 of Visual COBOL 12.0).
+            ("DB", Some(_)) => SqlOption::Db(written_value(&s.text, &name, nth())),
+            ("PASS", Some(_)) => SqlOption::Pass(written_value(&s.text, &name, nth())),
+            ("NODB", None) => SqlOption::Db(None),
+            ("NOPASS", None) => SqlOption::Pass(None),
             ("THREAD", Some("SHARE" | "ISOLATE")) => SqlOption::None,
-            ("CTRACE" | "NOCTRACE" | "HSFTRACE" | "NOHSFTRACE" | "SMFTRACE" | "NOSMFTRACE" | "FIPSFLAG" | "NOFIPSFLAG" | "CHECK" | "NOCHECK" | "NODB" | "NOPASS", None) => {
+            ("CTRACE" | "NOCTRACE" | "HSFTRACE" | "NOHSFTRACE" | "SMFTRACE" | "NOSMFTRACE" | "FIPSFLAG" | "NOFIPSFLAG" | "CHECK" | "NOCHECK", None) => {
                 SqlOption::None
             }
             // SQL Server only: the statements become stored procedures at compile time, which do the same
@@ -3177,18 +3206,17 @@ fn open_esql(s: &Setting, given: &Rules) -> Effect {
             ("NOGEN-SQLCA", None) => SqlOption::GenSqlca(false),
             // With CHECK, at compile time (GUID-5F8603A6).
             ("IGNORESCHEMAERRORS" | "NOIGNORESCHEMAERRORS", None) => SqlOption::None,
-            // PROT only makes the code which protects the database when the program ends abnormally; the database
-            // is the description here (HRDBRHSQLO0P).
-            ("NOINIT", None) => SqlOption::Init(false),
-            ("INIT", Some("PROT" | "P")) => SqlOption::Init(true),
+            // PROT only makes the code which protects the database when the program ends abnormally (HRDBRHSQLO0P):
+            // what no COMMIT ended is then rolled back, with INIT=PROT or without it.
+            ("NOINIT", None) | ("INIT", Some("PROT" | "P")) => SqlOption::Init(false),
+            // The connection at the start; one which fails gives SQLCODE -1, "Autoconnect failure" (hqm1742952528237).
+            ("INIT", None) => SqlOption::Init(true),
             // The Comments of the OpenESQL page name INIT=S and INIT=X, but they are values of the INIT of the Db2
             // preprocessor, shared and exclusive mode (pev1742952501134); the OpenESQL syntax has neither.
             ("INIT", Some("S" | "X")) => {
                 return Refused("with INIT=S or INIT=X, which are values of the INIT of the Db2 preprocessor (pev1742952501134), not of OpenESQL, whose INIT takes only PROT or P (HRDBRHSQLO0P)")
             }
-            ("INIT", _) => {
-                return unsettled(crate::unspecified::registry().decide("UDI012", &given.unspecified), "with INIT, which connects at the start with what DB and PASS tell, as its page (HRDBRHSQLO0P) does not tell what the program gets when that fails")
-            }
+            ("INIT", Some(_)) => return Refused("with a value of INIT other than PROT or P (HRDBRHSQLO0P)"),
             ("JNDI" | "JNDIENC", Some(_)) => return Refused("with JNDI or JNDIENC, which are only for DBMAN=JDBC (GUID-32A34C25), which is refused"),
             // How SQL Server sends result sets, and ODBC array binding (HRDBRHSQLO17, HRDBRHSQLO0V, HRDBRHSQLO10).
             ("MARS" | "NOMARS" | "PARAMARRAY" | "NOPARAMARRAY" | "RESULTARRAY" | "NORESULTARRAY", None) => SqlOption::None,
@@ -3244,7 +3272,9 @@ fn open_esql(s: &Setting, given: &Rules) -> Effect {
 fn written_value(text: &str, name: &str, n: usize) -> Option<String> {
     let upper = text.to_ascii_uppercase();
     let key = format!("{name}=");
-    let at = upper.match_indices(&key).nth(n - 1)?.0 + key.len();
+    // Not DB= of TARGETDB=.
+    let is_whole = |at: usize| !upper[..at].ends_with(|c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '-'));
+    let at = upper.match_indices(&key).filter(|(at, _)| is_whole(*at)).nth(n - 1)?.0 + key.len();
     let rest = &text[at..];
     let value: String = match rest.chars().next()? {
         q @ ('\'' | '"') => rest[1..].split(q).next()?.to_string(),
@@ -5218,6 +5248,29 @@ mod tests {
 
     fn set(dialect: Dialect, text: &str) -> Settings {
         with(dialect, Line::Set(text.into()))
+    }
+
+    /// INIT of OpenESQL connects at the start with DB and PASS, which are kept in the case they are written in (ibk1742952485065,
+    /// njx1742952484881, kwt1742952485167 of Visual COBOL 12.0); the last of each counts, DB= is not that of TARGETDB=, and
+    /// INIT=PROT makes no connection, "exit handling code only".
+    #[test]
+    fn init_db_and_pass_of_open_esql_ibk1742952485065_njx1742952484881_kwt1742952485167() {
+        let given = |text: &str| {
+            let s = set(Dialect::MicroFocus, text);
+            (s.open_esql.unwrap().init, s.sql_login.source, s.sql_login.login)
+        };
+        let some = |v: &str| Some(v.to_string());
+        assert_eq!(given("SQL(TARGETDB=DB2 DB=MyDsn PASS=Me.Secret INIT)"), (true, some("MyDsn"), some("Me.Secret")));
+        assert_eq!(given("SQL(DB=A DB=b INIT NODB PASS=X NOPASS)"), (true, None, None));
+        assert_eq!(given("SQL(DB=A DB=b INIT NOINIT)"), (false, some("b"), None));
+        for value in ["PROT", "P"] {
+            assert_eq!(given(&format!("SQL(INIT={value} DB=D)")), (false, some("D"), None));
+        }
+        let refused = refusals(Dialect::MicroFocus, Line::Set("SQL(INIT=Z)".into()), Place::BeforeAll);
+        assert!(refused[0].contains("with a value of INIT other than PROT or P (HRDBRHSQLO0P)"), "{refused:?}");
+        // What is refused is shown without the password.
+        let refused = refusals(Dialect::MicroFocus, Line::Set("SQL(INIT DB=D PASS=Me.Secret NIST)".into()), Place::BeforeAll);
+        assert!(refused[0].contains("PASS=*** NIST)") && !refused[0].contains("Secret"), "{refused:?}");
     }
 
     #[test]

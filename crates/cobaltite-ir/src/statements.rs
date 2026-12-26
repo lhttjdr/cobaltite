@@ -327,6 +327,7 @@ impl Lowerer<'_> {
             self.current = entry;
         }
         self.starts_program(division);
+        self.connects_at_start(division);
         self.contents(division, None);
         self.blocks[self.current].end = End::Leave { or: None, given: None };
         self.lower_reports();

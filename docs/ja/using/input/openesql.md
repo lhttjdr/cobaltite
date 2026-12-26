@@ -64,6 +64,8 @@
 | `EXECSP P :A OUTPUT` | `CALL` と同じ：`sqlcode` と `sets` |
 | `CALL`、`EXECSP`、`QUERY ODBC`、`INSERT ... OUTPUT` のカーソルの `OPEN` | `rows`。`statement` にはその文を書きます |
 | 表のある `FOR :N CALL P(:A, :B)` | 表のある `INSERT` と同じく答えは 1 つ。`with` が要素（`"A(1)"`）を、`sets` が対象の行の要素を与えます |
+| `:R = CALL P(:A OUT)` か `EXECSP` のカーソルの `CLOSE` | `sets` に、戻ってくるパラメーターと結果（`R`）。`CLOSE` が与えます（OPEN、HRDBRHESQL0L）。`OPEN` は `R` を読みません |
+| SQL 指令の `INIT` | `DB` と `PASS` から作る `CONNECT USING 'DSN=...;UID=...;PWD=...'` の答え（ibk1742952485065） |
 | `GET NEXT RESULT SET FOR C` | 要りません。最初より後の結果セットは `OPEN` の答えの `result-sets` に書きます |
 
 ```toml
@@ -163,7 +165,7 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
 
 - ほかのコードの `CONCAT` と `NOT`（そのとき文字が文の中で何になるかをページが述べておらず、`CONCAT` のページは `|` に 33、つまり `!` を挙げているので。HRDBRHSQLO0C、HRDBRHSQLO0S）。
 - SQL-INIT-FLAG の PICTURE も値もどのページも述べていない `GEN-INIT-FLAG`（HRDBRHSQLO0N）。
-- 最初に接続する `INIT`（失敗したときにプログラムが何を得るかをページが述べていないので）。
+- `DB` のない `INIT` と、`PASS` が Vault のシークレット（`MFV_...`）の `INIT`。接続についての下の説明を見てください。
 - `DBMAN=JDBC` だけの `JNDI` と `JNDIENC`（GUID-32A34C25）。
 - `ODBCV3` と同じく `ODBCVER=30` と `38`。
 - Visual COBOL 3.0 より前の動作にする `OPTIMIZECURSORS=NO`。
@@ -196,7 +198,12 @@ OpenESQL がデータベースを決める方法：
 
 - ネイティブ コードは ODBC を通ります。ネイティブ コードの既定値 `DBMAN=ODBC` は「任意の ODBC ドライバーとデータ プロバイダーを使用します」「1 つ以上の ODBC データソースに接続します」（Visual COBOL 12.0 の ivi1742952477591 と lnp1742952472170、11.0 の GUID-59EAB9A1）。OpenESQL は "supports access to relational databases using ODBC 3.0-compliant drivers" です（txg1742951277566）。
 - データベースは `CONNECT` が指すデータ ソースのものです。DSN、ODBC の接続文字列、または何も指さないときは「デフォルトの ODBC データ ソース」です（12.0 の bcj1764777205979、11.0 の HRDBRHESQL07）。
-- `INIT` があると、プログラムは開始時に `DB` が指すデータ ソースへ、`PASS` のログイン情報で接続します。
+- `INIT` があると、プログラムは開始時に `DB` が指すデータ ソースへ、`PASS` のログイン情報で接続します。最初の文の前にある、既定の接続の `CONNECT` です。テスト `init_with_answers_ibk1742952485065`、`init_db_and_pass_of_open_esql_ibk1742952485065_njx1742952484881_kwt1742952485167`。
+  - `DB` は必須です：「At run time, DB is required when you set SQL(INIT)」（12.0 の njx1742952484881）。`PASS` は `userid.password` かパスワードです。Enterprise Server の Vault のシークレットである `MFV_...`（kwt1742952485167）は拒否します。
+  - ほかのプログラムの中にあるプログラムは、開始時に接続しません。
+  - `CONNECT` のパスワードは、文法のどの形式でも `***` と表示します。メッセージ、文の記録（`run --json`、`cobaltite sql`）、`cobaltite ir`、`cobaltite analyze` のグラフ（[パスワード](../../ai/graph-export/README.md#パスワード)）、Java への変換結果のコメントのすべてで同じで、SQL 指令についてのメッセージの `PASS` も同様です。`CONNECT` のうち文法が知らない部分も隠します。答えは元のテキストと照合します。変換したプログラムは、ソースと同じくパスワードを含みます。テスト `passwords_of_connect_are_not_in_the_graph_bcj1764777205979`、 `passwords_of_connect_are_not_shown_bcj1764777205979`、`password_of_init_is_not_shown_kwt1742952485167`、`run_shows_no_password_of_connect_bcj1764777205979`、`comments_have_no_password_bcj1764777205979`。
+  - `INIT` のあるプログラムが EXEC SQL の文の実行のあとに始まるとき、または `ENTRY` を持つときは、点 `USQ111` です。テスト `init_in_a_later_program_usq111_ibk1742952485065`。
+  - `INIT=PROT` と `INIT=P` は「exit handling code only」を作るだけで、接続しません。`COMMIT` で終えていない変更は、これらがあってもなくても、実行が失敗したときにロールバックします。
   - Net Express 3.0 の OpenESQL、7.4 Database Connections：「the compiler inserts a call at the start of the program to automatically connect the program to the data source specified in the DB option of the SQL Compiler directive using the login information specified in the PASS option」（dbesql.htm）。
   - `DB` は「The name of the data source to connect to」（Net Express 3.0 から 4.0、Server Express 2.0 から 5.1 の rhsqlo0g）、ODBC ランタイムでは「ODBC DSN」（11.0 の HRDBRHSQLO0G、12.0 の njx1742952484881、12.0 の Linux/UNIX 版のマニュアルでも同じ）です。
   - `INIT` は名前を取りません。値は `INIT`、`INIT=PROT`、`INIT=P` で、「you can use it with the DB and PASS SQL compiler directive options」とあります（12.0 の ibk1742952485065、8.0 の HRDBRHSQLO0P）。
@@ -258,8 +265,8 @@ OpenESQL がデータベースを決める方法：
 - `CONNECT RESET` は、ページが `name` に挙げる `CURRENT`、`DEFAULT`、`ALL` を受け付けます。ページには「指定した接続をリセット (切断) します」とありますが、ほかの名前は拒否します。
 - `RETURNING :out` はドライバーが返す接続文字列を受け取ります。
 - OS 認証（ユーザーが `/` 1 つでパスワードが空白か省略、またはユーザーがまったくない）は「Oracle、DB2、または SQL Server を使用している場合」にだけ書かれています。`kind = "postgresql"` か `"mysql"` では拒否します。
-- このとき `[database]` の `connect` は既定のデータ ソースです。データ ソースのない `CONNECT` と `INIT` に使います。
-- データベースがあるとき、`INIT` の開始時の接続に失敗すると SQLCODE -1、"Autoconnect failure" になります（hqm1742952528237、HRDBRHESQL17）。まだ実装していません。ODBC を通したデータベースでは `INIT=PROT` と `INIT=P` を拒否し、`INIT` は今までどおり拒否します（HRDBRHSQLO0P）。これらのページは -1 の SQLSTATE を示さないので、その後で SQLSTATE を読むプログラムも拒否することになります。
+- このとき `[database]` の `connect` は既定のデータ ソースです。データ ソースのない `CONNECT` に使います。`INIT` のデータ ソースは `DB` です。
+- `INIT` の接続に失敗すると SQLCODE -1、"Autoconnect failure" になり（hqm1742952528237、HRDBRHESQL17）、プログラムは「check SQLCODE immediately on startup」が必要です。次の文は -19701 です。これらのページは -1 の SQLSTATE を示さないので、SQLSTATE を読むプログラムはそこで拒否します。テスト `init_through_odbc_hqm1742952528237`。
 - OpenESQL 自身のエラー（12.0 のメッセージの hqm1742952528237）：-19701 と -19702 は存在しない接続、-19703 は接続を確立できなかったこと、-19707 は名前の重複です。
 
 SQLCODE と SQLSTATE はドライバーの診断情報から来ます：
@@ -309,7 +316,7 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
 - `[database]` の `kind = "postgresql"`、`"sqlserver"`、`"sqlserver:V"`、`"mysql"`、`"db2"`。既定のデータ ソース `connect` はあってもなくてもかまいません。すべての文に答えるので、`sql` と `other-sql` は一緒に書けません。`plsql` と `session` は Pro\*COBOL のものです。テスト `a_description_with_a_database_through_odbc_bcj1764777205979`。
 - `CONNECT` の形式 1、2、5、6。`AS` か `AT` の名前、`WITH NO PROMPT`、`RETURNING` を含みます。`CONNECT RESET`、`RESET CURRENT`、`RESET DEFAULT`、`RESET ALL`（bcj1764777205979）。テスト `forms_of_connect_bcj1764777205979`、`connect_through_odbc_bcj1764777205979`。
   - 名前のない接続は `DEFAULT` です："If db_name is omitted, DEFAULT is assumed"。同じ名前の 2 つ目は -19707、"Duplicate connection name"、ない接続の `RESET` は -19702、どの `CONNECT` よりも前、または "after all connections have been disconnected" のときの文は -19701 です（hqm1742952528237）。
-  - 接続が要る文はすべて -19701 になります。`CALL` のようにまだ ODBC 経由でできない文も、ホスト テーブルの有無にかかわらず同じです。準備されていない文の `EXECUTE`、`DESCRIBE`、`OPEN` も、その `PREPARE` が -19701 なので同じです。プログラムは続くので、`SQLCODE` を調べるか `WHENEVER SQLERROR` が必要です。接続のない `DISCONNECT` は、`RESET` と同じく -19702 です。テスト `statements_without_a_connection_through_odbc_hqm1742952528237`。
+  - 接続が要る文はすべて -19701 になります。まだ ODBC 経由でできない文も同じです。準備されていない文の `EXECUTE`、`DESCRIBE`、`OPEN` も、その `PREPARE` が -19701 なので同じです。プログラムは続くので、`SQLCODE` を調べるか `WHENEVER SQLERROR` が必要です。接続のない `DISCONNECT` は、`RESET` と同じく -19702 です。テスト `statements_without_a_connection_through_odbc_hqm1742952528237`。
   - -19701 が誤りか推測になる文は接続を必要としません。できるものは、接続の有無にかかわらず SQLCODE が 0 です。テスト `statements_which_need_no_connection_through_odbc_zao1742952516965`、`options_and_information_through_odbc_zao1742952516965_dvh1742952516867`。
     - `SET OPTION LOGINTIME` と `QUERYTIME`：秒数で、0 は無制限です。リテラルかホスト変数で、`=` はあってもなくてもかまいません（SET OPTION、zao1742952516965）。ほかのオプションは次の各項にあります。`LOGINTIME` はそのあとの各 `CONNECT` の `SQL_ATTR_LOGIN_TIMEOUT`、`QUERYTIME` はそのあとの各文の `SQL_ATTR_QUERY_TIMEOUT` です。それより長くかかる文はドライバーのエラー、-10000 になります。`SET OPTION LOGINTIME` がなければ、`CONNECT` はページが既定とする 10 秒待ちます。それを受け付けないドライバーでは、ドライバーの時間のまま続けます。プログラムが設定した時間をそのとおりに受け付けないドライバー（"not supported by all ODBC drivers"）では、それを必要とする文でエラーになり、実行が終わります（psqlODBC はどちらも受け付けます。テスト `set_option_not_taken_by_the_driver_zao1742952516965`）。
     - `SET OPTION APPLICATION` と `HOST`：アプリケーションとワークステーションの名前で、「CONNECT TO 文の実行時に OpenESQL がデータ ソースに渡す」ものです。リテラルか文字のホスト変数で書きます。そのあとの各 `CONNECT` が、ドライバーのキーワードで渡します。
@@ -363,7 +370,23 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
   - `FETCH NEXT`（表を取る唯一の `FETCH`）は次の行を 1 行ずつ、処理する要素の数だけ取得します。`SQLERRD(3)` はこの文が「実際に取得した行の数」で、それより前の `FETCH` 文の行は含みません。行がなければ 100 と `02000` で、表は元のままです。ドライバーが行の終わりとともに返す警告は読みません。それを示すはずの場合は点 `USQ089` と `USQ092` が拒否するので、プログラムからは見えません。
   - 点 `USQ089`：行を取得したが要素より少ないもの。行の終わりによるものも、何行か取得した後のドライバーのエラーによるものも含みます。どのレベルでも、表が何かを受け取る前に拒否します。
   - `USING` にテーブルを持つ、準備済みの `INSERT`、`UPDATE`、`DELETE` の `EXECUTE` は、テーブルの要素の組ごとに 1 回実行します。組の数はテーブルの要素数か、`FOR` が示す数、「処理されるホスト配列要素の最大数」です（EXECUTE、Visual COBOL 12.0 の xhp1742952515067、11.0 の HRDBRHESQL0G）。ホスト配列は一つの文で「CALL、EXECUTE、INSERT、または UPDATE の複数操作」を実行します（ホスト配列、11.0 の BKDBDBHOSTU002）。`SQLERRD(3)`、100、点 `USQ087` はプログラムに書いた文と同じです。組が一つで失敗したときはドライバーのエラーです。テスト `execute_with_host_tables_through_odbc_xhp1742952515067`。
-  - ドライバーに尋ねる前に拒否するもの：結果セットを返す準備済みの文、または `INSERT`、`UPDATE`、`DELETE` 以外の準備済みの文の `EXECUTE` の `USING` にあるテーブル、ほかの文（まだ ODBC 経由でできない `CALL` など）のホスト テーブル。
+  - ドライバーに尋ねる前に拒否するもの：結果セットを返す準備済みの文、または `INSERT`、`UPDATE`、`DELETE` 以外の準備済みの文の `EXECUTE` の `USING` にあるテーブル、ほかの文のホスト テーブル。`CALL` のものは下にあります。
+- `CALL`（Visual COBOL 12.0 の iaq1742951816041）と `EXECSP`（gmc1742952483983）は、ODBC のエスケープ シーケンス `{? = call name(...)}` としてドライバーに渡します。PostgreSQL には SQL として渡します。テスト `calls_through_odbc_iaq1742951816041`、`calls_of_stored_procedures_iaq1742951816041_gmc1742952483983`。
+  - PostgreSQL では、プロシージャは `CALL name(...)` で、戻ってくるだけのパラメーターは NULL です。関数は `SELECT * FROM name(...)` です。psqlODBC はエスケープ シーケンスを関数の呼び出しとしてだけ扱い、プロシージャは 42809 で失敗します。名前がプロシージャのものかどうかは、呼び出しのたびに `pg_proc` で調べます。
+  - 戻ってくる値は PostgreSQL が返す行から、プロシージャがパラメーターを宣言した順か、パラメーターの名前で取ります。行の列が受け取るホスト変数と 1 対 1 でなければ、呼び出しの後で拒否します。テスト `calls_of_postgresql_through_odbc_iaq1742951816041`、`calls_for_postgresql_iaq1742951816041`。
+  - パラメーターは、送るもの（`IN`、`INPUT`、または語なし）、戻るもの（`OUT`、`OUTPUT`）、その両方（`INOUT`）です。戻るだけのものと結果は、呼び出しの前に読みません。NULL は標識変数で受け取り、なければ拒否します。
+  - リテラルは書いたとおりに送ります。名前で渡すパラメーターは PostgreSQL では `name => ?` で、確かめていないほかのサーバーでは拒否します。`WITH RECOMPILE` は無視します。
+  - 拒否するもの：省いたパラメーター、リテラルのあとの方向、パラメーターとしての `DECLARE CURSOR`、名前がホスト変数にあるプロシージャ。
+  - ホスト テーブルがあると、要素の組ごとに 1 回、`FOR` が示す数だけ呼び出します（yiw1742952217328）。複数の組の 1 つでのエラーは点 `USQ087` です。テスト `calls_with_host_tables_through_odbc_yiw1742952217328`。
+- ストアド プロシージャの結果セットには、その呼び出しのカーソルが要ります。「forward only read only」です（yiw1742952217328）。テスト `result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l`。
+  - `GET NEXT RESULT SET` は次の結果セットを使えるようにします。複数の問い合わせのカーソルでも同じです。次がなければ 100 と `02000` です（qez1742952484255）。その間にある文の行数は結果セットではないので、読み飛ばします。開いていないカーソルに対しては拒否します。
+  - 結果と戻ってくるパラメーターは、`OPEN` ではなく `CLOSE` が与えます（OPEN、11.0 の HRDBRHESQL0L）。
+    - PostgreSQL では呼び出しが返す行がそれで、`FETCH` でも読めます。関数がちょうど 1 行を返さなければ、`CLOSE` で拒否します。
+    - `AUTOCOMMIT` があると、この `CLOSE` はどのカーソルの `CLOSE` とも同じく拒否します。`OPEN` の後のコミットがカーソルを閉じたかもしれないためです。テスト `changes_of_procedures_through_odbc_hrdbrhsqlo06`。
+  - カーソルのない `CALL` への結果セットは点 `USQ112` です。PostgreSQL では、結果のホスト変数なしで関数を呼び出したときと、ホスト変数があっても関数がちょうど 1 行を返さないときも同じです。
+  - プロシージャが動いたあとの拒否は、その変更がどうなるかを述べます。`AUTOCOMMIT` があれば、「each SQL statement is treated as a separate transaction」（HRDBRHSQLO06）なので残り、なければロールバックします。呼び出しのために `AUTOCOMMIT` を切ることはないので、自分でコミットする PostgreSQL のプロシージャも動きます。テスト `changes_of_procedures_through_odbc_hrdbrhsqlo06`。
+  - 戻ってくるバイナリ値はバイナリ列として扱います。レベル 49 の 2 項目からなる集団項目と `VARBINARY` はそのバイトを受け取り、`PICXBINARY` のない `PIC X` は点 `USQ033` です。PostgreSQL では、型はそれが返す行から分かります。ほかのサーバーでは `SQLDescribeParam` から分かります。型が分からないときは、ドライバーがバイトを 16 進数字で返すかもしれないので、値が戻る `PIC X` またはレベル 49 のパラメーターを、プロシージャの実行前に拒否します。`kind = "mysql"` は、ドライバーを確かめていないので、いつも拒否します。テスト `binary_parameters_through_odbc_tvg1742952540748_guid_4c913416`。
+  - `FORWARD` 以外のスクロール オプション、読み取り専用以外の同時実行制御、または感度を持つ、呼び出しのカーソルは拒否します。
   - `OPEN` の `USING` にあるホスト テーブルは点 `USQ090` で、プログラムを中間表現にするとき、どのレベルでも拒否します。データベースがあってもなくても同じです。ホスト配列のページは `OPEN` を挙げておらず、`OPEN` には `FOR` がありません（12.0 の xth1742952515813）。テスト `host_tables_in_open_of_open_esql_usq090`。
 - `SELECT INTO`：1 行。行がなければ 100、2 行以上なら最初の行を残し、上記の `CHECKSINGLETON` の規則に従います（HRDBRHSQLO0B）。ホスト変数に入るのは最初の行だけで、2 行目はまだ行があることを示すだけです。`CHECKSINGLETON` か `ANSI92ENTRY` では 2 行以上は拒否します。そのときホスト変数が何を受け取るかをページが述べていないためです。テスト `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`、`not_done_through_odbc_yet_hrdbrhsqlo0b`。
 - 問い合わせの `DECLARE CURSOR`、`OPEN`、`FETCH`（1 行）、`CLOSE`。最後の行の後の `FETCH` は 100 です（HRDBRHESQL0I）。
@@ -390,6 +413,15 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
 - ホスト変数はテキストとしてドライバーへ渡し、NULL は標識変数によります。`COMP-1` は `SQL_REAL`、`COMP-2` は `SQL_DOUBLE`、`SQL TYPE BINARY(n)` は全バイトの `SQL_BINARY` として、そのまま渡します（Visual COBOL 12.0 の uie1742952528511、11.0 の GUID-54084BF1：「OpenESQL はデータ変換を行いません」）。テスト `floating_point_through_odbc_uie1742952528511`、`binary_columns_through_odbc_guid_54084bf1`。
   - メインフレームの 16 進形式の `COMP-1` と `COMP-2`（IBM の規則で、Micro Focus の規則がないとき）は、その値に最も近い double として `SQL_DOUBLE` で渡します。`COMP-1` の 0.1 は 0.10000002384185791015625 です。テスト `hexadecimal_floating_point_through_odbc_uie1742952528511`。
   - `SQL TYPE VARBINARY(n)`（`S9(4) COMP-5` のレベル 49 の長さとレベル 49 の値、GUID-B5BE97B5）は `SQL_VARBINARY`、`SQL TYPE LONG-VARBINARY(n)`（`S9(9) COMP-5` の長さ、GUID-03F56450）は `SQL_LONGVARBINARY` として、長さが数えるバイトを渡します。受け取るときは列のバイトを変換せずに入れ、長さを設定し、値の残りを x"00" で埋めます。それより長い列は値の長さに切り詰め、`SQLWARN1` と SQLSTATE 01004 を設定します。入力の記述にある長い回答はエラーです（12.0 の tvg1742952540748：「OpenESQL does not perform data conversion」、大きいフィールドは「padded with null (x"00") bytes」）。テスト `varbinary_host_variables_of_open_esql_tvg1742952540748`（データベースなし）と `varbinary_through_odbc_tvg1742952540748`。
+  - `BINARY`、`VARBINARY`、`LONG-VARBINARY` のバイトは、ソースが Shift_JIS でもそのまま送ります。標識が NULL なら長さは読みません。テスト `binary_host_variables_by_their_bytes_tkm1742952540666_tvg1742952540748`。
+  - レベル 49 の 2 項目からなる集団項目は tvg1742952540748 の 3 つ目の形で、`VARBINARY` と同じようにバイナリ列を受け取ります。文字の列には `VARCHAR` として、バイナリ列には `SQL_VARBINARY` として送ります。ページは動的 SQL と `ALLOWNULLCHAR` をバイナリ列にデータを入れる方法として挙げているので、`EXECUTE` と `OPEN` の `USING` と、`ALLOWNULLCHAR` があるときにそうします。ほかの静的な文では、バイナリ列と、テキストでないバイトは点 `USQ110` です。
+    - 型は `SQLDescribeParam` から分かります。PostgreSQL では、バイトが ASCII でないか逆斜線を含むときだけ尋ねます。ほかのバイトはどちらでも同じだからです。
+    - 型が分からないとき、`ALLOWNULLCHAR` のない静的な文はテキストを `VARCHAR` として送ります（xmk1742952487196）。`kind = "mysql"` は、ドライバーを確かめていないので、いつもそうです。
+    - 動的 SQL と `ALLOWNULLCHAR` のあるときは、ASCII でないバイトと逆斜線を含むバイトは点 `USQ113` です。既定では拒否し、`unguaranteed` では `VARCHAR` として送ります。ほかのテキストは `VARCHAR` として送ります。PostgreSQL 以外のサーバーのバイナリ列がそれをどう扱うかは確かめていません。テスト `level_49_text_of_unknown_type_through_odbc_usq113_xmk1742952487196`。
+    - ソースのエンコーディングが UTF-8 でないとき（Shift_JIS など）、ASCII でないバイトはバイナリ列にはそのまま送ります。文字の列に送るときは、クライアントのコードページが分からないため拒否します。テスト `level_49_group_through_odbc_tvg1742952540748`。
+    - 尋ねたときに PostgreSQL が文そのものについて返すエラー（存在しない表の 42P01 など）は、その文のエラーです。プログラムは SQLCODE -10000 とその SQLSTATE を受け取り、`WHENEVER SQLERROR` が働きます。42P18 は PostgreSQL が型を決められないとき（`:VX IS NULL`）のもので、型が分からないことだけを示します。ほかのサーバーでは、接続の切断（クラス 08）、存在しない表（42S02）、存在しない列（42S22）だけを文のエラーとします。これには単体テスト `errors_of_a_statement_which_is_described_hqm1742952528237` だけがあります。テスト `errors_of_the_server_for_level_49_text_through_odbc_hqm1742952528237`。
+    - テスト `level_49_text_into_binary_columns_through_odbc_tvg1742952540748`、 `level_49_group_gets_a_binary_column_tvg1742952540748`、`level_49_group_through_odbc_tvg1742952540748`。
+  - `VARBINARY` と `LONG-VARBINARY` の宣言は、OpenESQL を使うときと、方言 MF でプリコンパイラの指定がないときに OpenESQL の項目を作ります。ほかでは Db2 の項目を作ります（SC27-8845-02、Table 61）。`SQL TYPE IS ROWID` は「Valid for DB2 ECM but only for DB2 for z/OS servers」（rno1742952542912、eqd1742952542107）なので拒否します。テスト `sql_types_by_precompiler_guid_03f56450_guid_b5be97b5_rno1742952542912`、`rowid_of_db2_ecm_rno1742952542912_eqd1742952542107`。
   - `PIC X` のホスト変数は `PICXBINDING` のとおりに送ります（Visual COBOL 12.0 の ski1742952487030、11.0 の GUID-B62C5427）。`DEFAULT` は末尾の空白を除き、空白だけのものには空白 1 つを、固定長データ（`SQL_CHAR`）として送ります。`PAD` と `FIXED` は空白を残し、固定長データとして送ります。`TRIM` と `VARIABLE` は `DEFAULT` と同じで、可変長データ（`SQL_VARCHAR`）として送ります。`TRIMALL` は空白だけのものに空の文字列を送ります。テスト `picxbinding_through_odbc_ski1742952487030`。
   - SQL Server では、`DEFAULT` は SBCS ロケールで固定長データ、DBCS ロケールで可変長データを送ります。記述はロケールを示さないので、`DEFAULT` で `kind = "sqlserver"` のときの `PIC X` ホスト変数は拒否します。
   - 開いていないカーソル、または `COMMIT` や `ROLLBACK` が閉じたカーソルの `CLOSE` は、`FETCH` と同じく拒否します。ページにその SQLCODE がないためです。
@@ -421,6 +453,6 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
     - ODBC 経由のデータベースがなければ、`DESCRIBE BIND VARIABLES FOR` は実行時に拒否します。入力の記述の応答が記述するのは列で、パラメーターではありません。
     - `DESCRIBE` も `USING DESCRIPTOR` も `DECIMAL` の精度と位取りを SQLLEN の 2 バイトとして書き読みするので、COMP-5 の SQLLEN も BINARY と同じように使えます（テスト `describe_with_a_comp5_sqlda_hrdbrhesql18`）。
   - `FETCH`、`EXECUTE`、`OPEN` の `USING DESCRIPTOR`（と `FETCH INTO DESCRIPTOR`）は、プログラムが設定した SQLTYPE と SQLLEN に従い、SQLDATA のホスト変数と SQLIND の標識変数を使います。データベースがないときと同じです（BKDBDBDATAS020、BKDBDBDATAS021）。テスト `describe_through_odbc_hrdbrhesql0c`。
-- ドライバーに尋ねる前に拒否するもの：符号なしパック 10 進数のホスト変数（uie1742952528511）、`kind = "postgresql"` での `ALLOWNULLCHAR`（HRDBRHSQLO04）、`INIT=PROT` と `INIT=P`、`AT`、`kind = "oracle"` が要る Pro\*COBOL の文と、OpenESQL でも Pro\*COBOL でもない文、`kind = "oracle"` での OpenESQL。テスト `open_esql_through_odbc_without_a_driver_bcj1764777205979`。
+- ドライバーに尋ねる前に拒否するもの：符号なしパック 10 進数のホスト変数（uie1742952528511）、`kind = "postgresql"` での `ALLOWNULLCHAR`（HRDBRHSQLO04）、`AT`、`kind = "oracle"` が要る Pro\*COBOL の文と、OpenESQL でも Pro\*COBOL でもない文、`kind = "oracle"` での OpenESQL。テスト `open_esql_through_odbc_without_a_driver_bcj1764777205979`。
 - `INIT=S` と `INIT=X` はどの実行でも拒否します（テスト `other_options_of_open_esql`）。
-- まだなく、拒否するもの：`DESCRIBE CURSOR`、`CALL` とストアド プロシージャのほかの文、`INSERT`、探索 `UPDATE` と `DELETE`、`SELECT INTO`、`FETCH NEXT`、準備済みの `INSERT`、`UPDATE`、`DELETE` の `EXECUTE` 以外の文のホスト テーブル、`NEXT`、`PRIOR`、`FIRST`、`LAST` 以外の `FETCH`、動的 SQL の `WHERE CURRENT OF`、`AT`、`GET NEXT RESULT SET`、SQL でない OpenESQL の文（`BEGIN TRAN`、`QUERY ODBC` など）、ホスト変数の表の残り、Java への翻訳（`[database]` の ODBC の kind を、まだないとして拒否します。テスト `java_refuses_openesql_through_odbc_bcj1764777205979`）。`CONNECT` のあとのこれらの文は、ドライバーが実行する前に拒否します（テスト `not_done_through_odbc_yet_hrdbrhsqlo0b`）。
+- まだなく、拒否するもの：`DESCRIBE CURSOR`、動的 SQL の `CALL`、`INSERT`、探索 `UPDATE` と `DELETE`、`SELECT INTO`、`FETCH NEXT`、`CALL`、準備済みの `INSERT`、`UPDATE`、`DELETE` の `EXECUTE` 以外の文のホスト テーブル、`NEXT`、`PRIOR`、`FIRST`、`LAST` 以外の `FETCH`、動的 SQL の `WHERE CURRENT OF`、`AT`、SQL でない OpenESQL の文（`BEGIN TRAN`、`QUERY ODBC` など）、ホスト変数の表の残り、Java への翻訳（`[database]` の ODBC の kind を、まだないとして拒否します。テスト `java_refuses_openesql_through_odbc_bcj1764777205979`）。`CONNECT` のあとのこれらの文は、ドライバーが実行する前に拒否します（テスト `not_done_through_odbc_yet_hrdbrhsqlo0b`）。

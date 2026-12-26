@@ -28,6 +28,17 @@ if ! sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname = 'coba
     sudo -u postgres psql -qc "CREATE DATABASE cobaltite OWNER cobaltite"
 fi
 export COBALTITE_ODBC='Driver={PostgreSQL Unicode};Server=localhost;Port=5432;Database=cobaltite'
+# The data source of the tests of INIT, whose DB is the name of one: in a file of its own, not in ~/.odbc.ini.
+sources=$(mktemp)
+trap 'rm -f "$sources"' EXIT
+cat > "$sources" <<'END'
+[cobaltite]
+Driver=PostgreSQL Unicode
+Servername=localhost
+Port=5432
+Database=cobaltite
+END
+export ODBCINI="$sources" COBALTITE_ODBC_DSN=cobaltite
 failed=0
 cargo test -p cobaltite-description --features odbc --locked --lib "$@" odbc || failed=1
 cargo test -p cobaltite-interp --features odbc --test sql --locked "$@" odbc || failed=1

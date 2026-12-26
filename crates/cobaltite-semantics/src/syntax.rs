@@ -254,7 +254,11 @@ pub struct NotUnderstood {
 }
 
 impl NotUnderstood {
+    /// Its text, for what is shown: `***` in a CONNECT of EXEC SQL, as it may be a password (`cobaltite_core::password`).
     pub fn text(&self) -> String {
+        if self.within.is_node_named("connectStatement") || self.within.ancestor("connectStatement").is_some() {
+            return "***".into();
+        }
         join(&self.tokens)
     }
 
