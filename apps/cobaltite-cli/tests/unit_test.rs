@@ -296,6 +296,90 @@ fn length_of_a_message_comp_unpacked_not_valid_udi016_guid_7412461d() {
     }
 }
 
+/// UCA040: the routines for unit tests give no value back (GUID-4F11D926 MFU_ASSERT_FAIL, GUID-E42A30E9 MFU_ASSERT_FAIL_Z,
+/// GUID-7412461D MFUFMSG, GUID-655B7E7E MFUFMSGZ), and "It is an error to specify the GIVING phrase for a called program that
+/// does not return a value" (HRLHLHPDF804): with an item after RETURNING the test case ends at the CALL, before the routine
+/// does anything, compiled and in Java as in the interpreter. `unguaranteed` runs it with the warning in all three.
+#[test]
+fn returning_of_a_unit_test_routine_uca040_hrlhlhpdf804_guid_4f11d926_guid_e42a30e9_guid_7412461d_guid_655b7e7e() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let routines = [("MFU_ASSERT_FAIL", "\"Bad\"\n  by value 3"), ("MFU_ASSERT_FAIL_Z", "z\"Bad\""), ("MFUFMSG", "\"Bad\"\n  by value 3"), ("MFUFMSGZ", "z\"Bad\"")];
+    let mut compile = vec!["--compiled"];
+    compile.extend(options.iter().map(String::as_str));
+    let wrong: Vec<String> = parallel::each(&routines, || (), |_, (name, message)| {
+        let mut wrong = Vec::new();
+        let p = Place::new(&format!("returning-{name}"));
+        p.write("one.cbl", &suite(&format!("entry MFU-TC-PREFIX & \"One\".\ndisplay \"start\"\ncall \"{name}\" using\n  by reference {message}\n  returning n\ngoback.")));
+        let run = |level: &[&str], more: &[&str]| p.test(&[level, more, &["-report:noprintfile", "one.cbl"]].concat());
+        for level in [&[][..], &["--unspecified", "measured"]] {
+            let ran = run(level, &[]);
+            for how in [&compile[..], &["--java"]] {
+                let other = run(level, how);
+                if other != ran {
+                    wrong.push(format!("{name} {level:?} {}: {other:?}\ninterpreted: {ran:?}", how[0]));
+                }
+            }
+            let place = format!("not supported: n after RETURNING of CALL {name:?}, a routine of the run-time system, which gives no value back: ");
+            let is_right = ran.0 != 0 && ran.1 == "start\n" && ran.2.to_uppercase().contains(&place.to_uppercase()) && ran.2.contains("(UCA040 unspecified.calls.returning-from-run-time-routine-mf, undefined: ");
+            if !is_right || ran.2.contains("measured was asked") == level.is_empty() {
+                wrong.push(format!("{name} {level:?}: {ran:?}"));
+            }
+        }
+        let accepted = ["--unspecified", "UCA040=unguaranteed"];
+        let ran = run(&accepted, &[]);
+        if ran.0 != 1 || !ran.1.starts_with("start\nMFUT_One: failed\n  Bad\n") || !ran.2.contains("warning: UCA040 ") {
+            wrong.push(format!("{name} accepted: {ran:?}"));
+        }
+        for how in [&compile[..], &["--java"]] {
+            let other = run(&accepted, how);
+            if other != ran {
+                wrong.push(format!("{name} accepted, {}: {other:?}\ninterpreted: {ran:?}", how[0]));
+            }
+        }
+        // With --json what a process of its own wrote is in `errors` of the test case; the interpreter leaves the warning out.
+        for (how, tells) in [(&[][..], false), (&compile[..], true), (&["--java"][..], true)] {
+            let (_, out, errors) = run(&accepted, &[how, &["--json"]].concat());
+            let told = serde_json::from_str::<serde_json::Value>(&out).ok().map(|d| d["cases"][0]["errors"].as_str().unwrap_or_default().contains("warning: UCA040 "));
+            if told != Some(tells) || errors.contains("UCA040") {
+                wrong.push(format!("{name} accepted, {how:?} --json: {out}\n{errors}"));
+            }
+        }
+        wrong
+    }).into_iter().flatten().collect();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+}
+
+/// UCA040 accepted, in a test case which reaches it with a routine of SQLLIB (Pro*COBOL Programmer's Guide 10.2, A-2) and with
+/// one for unit tests (GUID-655B7E7E): one warning, with how often it was reached, interpreted, compiled and in Java. The
+/// same where the second of them ends the run with an error, as its message has no null (GUID-655B7E7E).
+#[test]
+fn warning_uca040_of_two_kinds_of_routines_is_told_once_guid_655b7e7e_a_2() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let mut compile = vec!["--compiled"];
+    compile.extend(options.iter().map(String::as_str));
+    let p = Place::new("returning-two-kinds");
+    for (name, message, outcome) in [("fails", "z\"Bad\"", "start\nMFUT_One: failed\n  Bad\n"), ("ends", "\"Bad\"", "start\nMFUT_One: errored\n")] {
+        let file = format!("{name}.cbl");
+        let calls = format!("entry MFU-TC-PREFIX & \"One\".\ndisplay \"start\"\ncall \"SQLPRC\" using len pre sca returning n\ncall \"MFUFMSGZ\" using\n  by reference {message}\n  returning n\ngoback.");
+        let data = "       01 len pic s9(9) comp value 1794.\n       01 pre pic s9(9) comp.\n       01 sca pic s9(9) comp.\n       procedure division.\n";
+        p.write(&file, &suite(&calls).replace("       procedure division.\n", data));
+        let run = |how: &[&str]| p.test(&[&["--sql", "oracle", "--unspecified", "UCA040=unguaranteed"][..], how, &["-report:noprintfile", file.as_str()]].concat());
+        let ran = run(&[]);
+        assert!(ran.0 == 1 && ran.1.starts_with(outcome), "{name}: {ran:?}");
+        let warnings: Vec<&str> = ran.2.lines().filter(|l| l.contains("warning: UCA040 ")).collect();
+        assert!(warnings.len() == 1 && warnings[0].ends_with(" (reached 2 times)"), "{name}: {ran:?}");
+        for how in [&compile[..], &["--java"]] {
+            assert_eq!(run(how), ran, "{name} {}", how[0]);
+        }
+    }
+}
+
 /// The statements of DISPLAY and CALL in the file of coverage, by session, as `session line count`.
 fn counted(file: &str) -> Vec<String> {
     let all: serde_json::Value = serde_json::from_str(file).unwrap();

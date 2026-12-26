@@ -99,6 +99,32 @@ final class Cobol {
         return "";
     }
 
+    /**
+     * The notices of the points of behaviour no manual settles which the run reached and accepted (`note` of
+     * cobaltite_rules::unspecified), by their text in the order of the first, each with how often: told on standard error when the
+     * run ends, after what the program wrote, as `cobaltite run` tells them ("warning: ... (reached n times)"). One list
+     * for all classes of the runtime, as one point can be reached in several of them.
+     */
+    private static final java.util.Map<String, long[]> REACHED = new java.util.LinkedHashMap<>();
+
+    /** The notice of an accepted point is recorded. */
+    static void noted(String text) {
+        synchronized (REACHED) {
+            if (REACHED.isEmpty()) {
+                Runtime.getRuntime().addShutdownHook(new Thread(Cobol::tellReached));
+            }
+            REACHED.computeIfAbsent(text, k -> new long[1])[0]++;
+        }
+    }
+
+    private static void tellReached() {
+        synchronized (REACHED) {
+            System.out.flush();
+            REACHED.forEach((text, times) -> System.err.println("warning: " + text + " (reached " + times[0] + " times)"));
+            System.err.flush();
+        }
+    }
+
     /** Ends the run after a run-time error, as `cobaltite run` does: it is told, and the exit code is 3. */
     static void failed(RuntimeException e) {
         String text = where(e) + (e.getMessage() == null ? e.toString() : e.getMessage());

@@ -94,7 +94,7 @@ DL/I LOG X'A1' 'text'
 | | 状態 |
 | --- | --- |
 | パラメータとしての PCB：`ENTRY 'DLITCBL' USING`、`PROCEDURE DIVISION USING` | ✔ 記述の PCB がその順で対応します |
-| 引数の個数付きまたはなしの `CALL 'CBLTDLI'` | ✔ |
+| 引数の個数付きまたはなしの `CALL 'CBLTDLI'` | ✔ `RETURNING` の後の項目は、形式にないので拒否します（[UCA040](../unspecified-behaviour.md#登録済みの点)） |
 | `CALL 'AIBTDLI'` | ✔ PCB はその名前で。`AIBRETRN`、`AIBREASN`、`AIBOAUSE`、および `AIBRSA1` の PCB のアドレスを設定します |
 | `GU`、`GHU`、`GN`、`GHN`、`GNP`、`GHNP`、`ISRT`、`REPL`、`DLET` | ✔ セグメント検索引数付き。`=`、`>=`、`<=`、`>`、`<`、`NE` とそれらの別の綴り、`*` `&` `+` `\|` による修飾を含みます |
 | コマンドコード `D`、`F`、`L`、`N`、`P`、`U`、`V`、`C`、`Q`、`-` | ✔ `Q` のロッククラスは検査します。それ以外は、ほかのプログラムによってロックされることはありません |

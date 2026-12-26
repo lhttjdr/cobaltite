@@ -993,6 +993,25 @@ fn inheritance() {
     check("oo-inheritance", free(ZOO));
 }
 
+/// The object which RETURNING of an INVOKE gives a reference for objects of a class has to be of that class, or of one which
+/// inherits from it, as with SET (OBJECT REFERENCE, HRLHLHPDF620S008): Java ends there as the interpreter, whose text is
+/// checked in tests/objects.rs of cobaltite-interp. ZOO itself puts a Dog into K, a reference for Animal.
+#[test]
+fn returned_object_of_another_class_hrlhlhpdf620s008() {
+    let wrong = "DISPLAY \"start\"\n           INVOKE Animal \"new\" RETURNING D\n           DISPLAY \"not here\"";
+    let source = ZOO.replacen("INVOKE Dog \"new\" RETURNING D", wrong, 1);
+    assert!(source.contains(wrong));
+    check("oo-returned-object-of-another-class", free(&source));
+}
+
+/// The method changes the subscript of the item after RETURNING, to one out of the table and to another occurrence: the
+/// object is checked in the occurrence which the INVOKE had (OBJECT REFERENCE, HRLHLHPDF620S008; the item of RETURNING is
+/// the one of the INVOKE, HRLHLHDPF602), in Java as in the interpreter.
+#[test]
+fn returned_object_is_checked_where_the_invoke_put_it_hrlhlhpdf620s008_hrlhlhdpf602() {
+    check("oo-returned-object-settled", fixture("returned-object-settled-invoke-mf"));
+}
+
 fn refused(source: &str) -> Vec<String> {
     match translated_together(&[free(source)], Dialect::MicroFocus) {
         Ok(_) => panic!("translated:\n{source}"),

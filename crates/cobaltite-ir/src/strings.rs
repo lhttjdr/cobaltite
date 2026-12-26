@@ -181,8 +181,8 @@ impl Lowerer<'_> {
                 }
                 match (&replacing, &objects) {
                     _ if !sets_pointers => {}
-                    (None, _) => self.add(Operation::SetObject { to: p, from: None, class: None }, s),
-                    (Some(_), Some(from)) => self.add(Operation::SetObject { to: p, from: from.clone(), class: None }, s),
+                    (None, _) => self.add(Operation::SetObject { to: p, from: None, class: None, returned: false }, s),
+                    (Some(_), Some(from)) => self.add(Operation::SetObject { to: p, from: from.clone(), class: None, returned: false }, s),
                     (Some(_), None) => {}
                 }
                 continue;
@@ -265,7 +265,7 @@ impl Lowerer<'_> {
             let kind = owner.kind_of(id)?;
             if matches!(kind, Kind::Object) {
                 let to = owner.part_of(place, id, offset, kind)?;
-                self.add(Operation::SetObject { to, from: from.clone(), class: None }, s);
+                self.add(Operation::SetObject { to, from: from.clone(), class: None, returned: false }, s);
             }
         }
         Ok(())

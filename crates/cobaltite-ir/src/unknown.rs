@@ -68,6 +68,8 @@ pub fn places<'a>(operation: &'a Operation, program: Option<&'a Program>) -> Opt
             operand(to, &mut out);
             region(r, &mut out);
         }
+        // It looks itself, where the CALL or INVOKE put the object.
+        Operation::SetObject { returned: true, .. } => {}
         Operation::SetObject { to, from, .. } => std::iter::once(to).chain(from).for_each(|p| place(p, &mut out)),
         Operation::SetClass { to, .. } => place(to, &mut out),
         Operation::Point { to, at } => {

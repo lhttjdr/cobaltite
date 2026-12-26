@@ -496,3 +496,26 @@ fn negative_data_length_is_an_error_q101830_() {
     let e = mq::execute("MQGET", &mut get, &mut fake).unwrap_err();
     assert!(e.contains("the C client gave DataLength -1, which is negative (IBM MQ 9.4 q101830_)"), "{e}");
 }
+
+/// UCA040: "No parameter is returned as the value of the function" (IBM MQ 9.4 Developing Applications Reference, p. 201), so
+/// the item after RETURNING of a CALL of the MQI gets nothing (HRLHLHPDF804): refused at each level but `unguaranteed`, whose
+/// notice names the point. The other routines of the run-time system have reasons of their own.
+#[test]
+fn returning_of_a_call_of_the_mqi_uca040_hrlhlhpdf804_p201() {
+    let of = |name: &str, level: Option<&str>| {
+        let mut policy = cobaltite_rules::unspecified::Policy::default();
+        if let Some(l) = level {
+            policy.take(l).unwrap();
+        }
+        cobaltite_description::services::returning_from(name, "R", &policy).map(|n| n.code)
+    };
+    for level in [None, Some("measured"), Some("UCA040=measured")] {
+        for name in ["MQCONN", "mqput  "] {
+            let e = of(name, level).unwrap_err();
+            let place = format!("not supported: R after RETURNING of CALL {:?}, a routine of the run-time system, which gives no value back: no parameter of the MQI comes back as the value of the call (IBM MQ 9.4 Developing Applications Reference, p. 201) (UCA040 ", name.trim().to_uppercase());
+            assert!(e.starts_with(&place), "{e}");
+            assert_eq!(e.contains("measured was asked"), level.is_some(), "{e}");
+        }
+    }
+    assert_eq!(of("MQCONN", Some("unguaranteed")), Ok("UCA040".to_string()));
+}

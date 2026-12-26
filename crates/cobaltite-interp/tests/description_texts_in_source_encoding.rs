@@ -121,6 +121,20 @@ fn description_texts_calls_set_in_the_encoding_of_the_source_hrlhlhpdf902() {
     }
 }
 
+/// T0684: an object reference (HRLHLHPDF620S008) gets no text of `returning` in these encodings either: '日' is two bytes,
+/// which would be the number of an object. In UTF-8 see `described_programs_give_items_of_any_type_with_1024_sjz1742952238557`.
+#[test]
+fn description_texts_returning_into_an_object_reference_hrlhlhpdf620s008() {
+    let main = program("01 R OBJECT REFERENCE.", "", "", "    DISPLAY \"STARTED\"\n    CALL \"BACK\" RETURNING R\n    DISPLAY \"NOT HERE\".");
+    for encoding in ENCODINGS {
+        for text in ["日", "ab"] {
+            let (out, result) = outcome(&format!("[[calls]]\nprogram = 'BACK'\nreturning = '{text}'\n"), &main, encoding);
+            let expected = "in the description of the input, R is an object reference, and cannot get a value".to_string();
+            assert_eq!((out.as_str(), result), ("STARTED\n", Err(expected)), "{encoding} {text}");
+        }
+    }
+}
+
 /// The value of an environment variable of the description (ENVIRONMENT-VALUE, HRLHLHPDF80D) is in the bytes of the
 /// encoding of the source, as the system gives it to a program on UNIX.
 #[test]

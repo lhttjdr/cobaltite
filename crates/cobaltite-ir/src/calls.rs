@@ -627,6 +627,11 @@ impl Lowerer<'_> {
                 return self.no_returning_first(s, "CALL X\"AF\", a routine of the run-time system,");
             }
             if self.call_for_screen(number, &arguments, s)? {
+                // X"AF" has USING only (HRCLRHCALL6W), so there is no value for the item.
+                if let Some(Returning::Item(to)) = &returning {
+                    let place = format!("not supported: {} after RETURNING of CALL X\"AF\", a routine of the run-time system, which gives no value back (HRCLRHCALL6W)", to.name);
+                    self.decide("UCA040", &place).or_else(|text| error(s, text))?;
+                }
                 return Ok(());
             }
             if number.eq_ignore_ascii_case(b"SQLADR") {
@@ -641,7 +646,8 @@ impl Lowerer<'_> {
             self.taken.push(phrase);
         }
         let after = self.block();
-        let then = if called.is_some() { self.block() } else { after };
+        let returned = returning.as_ref().and_then(|r| self.returned_object(r, s));
+        let then = if called.is_some() || returned.is_some() { self.block() } else { after };
         let otherwise = failed.is_some().then(|| self.block());
         self.cases = Some(crate::statements::Cases::both("exception", "not-exception"));
         let end = match &returning {
@@ -649,6 +655,14 @@ impl Lowerer<'_> {
             _ => None,
         };
         self.end(End::Call { program, arguments, returning, convention: Convention { returning_is_first, end }, then, otherwise }, s, after);
+        let mut then = then;
+        // [MF] The object which came back is checked before the statements of NOT ON EXCEPTION.
+        if let Some(check) = returned {
+            self.current = then;
+            self.add(check, s);
+            then = if called.is_some() { self.block() } else { after };
+            self.end(End::Jump(then), s, after);
+        }
         self.body(then, called, after, s, context);
         self.body(otherwise.unwrap_or(after), failed, after, s, context);
         Ok(())

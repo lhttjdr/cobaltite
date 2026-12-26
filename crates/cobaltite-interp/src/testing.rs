@@ -3,7 +3,7 @@
 //! run, and the library routines which tell that a test case failed (the unit test routines,
 //! GUID-D6AC86CD of Visual COBOL 11.0).
 
-use cobaltite_ir::{Argument, Expression, Passing, Position, Program};
+use cobaltite_ir::{Argument, Expression, Passing, Position, Program, Returning};
 
 use crate::{start, At, Coverage, Failure, Frame, Machine, Problem, Result1, World};
 
@@ -86,14 +86,14 @@ impl Machine<'_> {
     /// The first program, called again at an entry point by what runs the tests.
     fn called_by_runner(&mut self, at: cobaltite_ir::BlockId) -> Result<i32, Failure> {
         let base = self.load(0).map_err(|p| p.at(0, &Position::default()))?;
-        self.current = Frame { program: 0, base, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new(), object: None, local: base, saved: Vec::new(), again: None, given_null: Vec::new() };
+        self.current = Frame { program: 0, base, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new(), object: None, local: base, saved: Vec::new(), again: None, given_null: Vec::new(), first_returned: None };
         (self.given, self.has_stopped) = (None, false);
         self.tell_addresses().map_err(|p| p.at(0, &Position::default()))?;
         self.run_at(at)
     }
 
     /// CALL of a unit test routine (GUID-D6AC86CD of Visual COBOL 11.0). Gives whether it was one.
-    pub(crate) fn call_unit_test(&mut self, name: &str, arguments: &[Argument]) -> Result1<bool> {
+    pub(crate) fn call_unit_test(&mut self, name: &str, arguments: &[Argument], returning: Option<&Returning>) -> Result1<bool> {
         let Some(routine) = cobaltite_runtime::unit_test::routine(name) else { return Ok(false) };
         self.eib_outside(name, false, arguments)?;
         let fail = |text: String| Err(Problem::Text(text));
@@ -101,6 +101,7 @@ impl Machine<'_> {
         if !self.unit_test {
             return fail(routine.outside());
         }
+        self.returning_from(name, returning)?;
         let args: Vec<&Argument> = arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)).collect();
         if args.len() != routine.count() || arguments.len() != routine.count() {
             return fail(routine.wrong_count(arguments.len()));

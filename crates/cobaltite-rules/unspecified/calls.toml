@@ -182,3 +182,15 @@ values = ["unchecked"]
 [UCA037.unguaranteed]
 value = "unchecked"
 why = "the CALL is executed as without the prototype"
+
+[UCA040]
+name = "unspecified.calls.returning-from-run-time-routine-mf"
+class = "undefined"
+scope = "MF"
+what = "an item after RETURNING or GIVING of a CALL of a routine of the run-time system which gives no value back: those for unit tests, DL/I, the SQLLIB of Pro*COBOL, OpenTP1, the MQI, and X\"AF\""
+searched = "docs/evidence/README.md#returning-of-a-call-of-a-run-time-routine: it is an error to give GIVING for a program which returns no value (HRLHLHPDF804); no page of the routines has it in the CALL for COBOL, and those of SQLLIB and OpenTP1 leave RETURN-CODE undefined"
+values = ["kept"]
+
+[UCA040.unguaranteed]
+value = "kept"
+why = "the item keeps its value, as if the CALL had no RETURNING"

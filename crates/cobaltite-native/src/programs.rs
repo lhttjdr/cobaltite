@@ -249,6 +249,18 @@ pub unsafe extern "C" fn cbl_with_1024(ctx: &mut Ctx, name: *const u8, len: u64)
     }
 }
 
+/// Before a routine of the run-time system does anything, with the item `item`, a text, after RETURNING of its CALL, for
+/// which it has no value: the run ends, or goes on if a level accepts the point UCA040, whose warning the end of the run
+/// tells (`Ctx::exit`), as in the interpreter (`cobaltite_description::services`).
+#[no_mangle]
+pub unsafe extern "C" fn cbl_returning_from(ctx: &mut Ctx, name: *const u8, len: u64, item: u32) {
+    let name = name_in(ctx, name, len);
+    match cobaltite_description::services::returning_from(&name, ctx.text(item), &ctx.meta.programs[0].unspecified) {
+        Ok(notice) => cobaltite_rules::unspecified::note(&notice),
+        Err(text) => ctx.fail(&text),
+    }
+}
+
 /// A CALL without ON EXCEPTION of a program which is not there.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_no_program(ctx: &mut Ctx, name: *const u8, len: u64) -> ! {

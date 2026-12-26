@@ -51,27 +51,9 @@ final class CobolSql {
         return new Wrong(text);
     }
 
-    /**
-     * The notices of the points of behaviour no manual settles which the run reached and accepted (`note` of
-     * cobaltite_rules::unspecified), by their text in the order of the first, each with how often: told on standard error when the
-     * run ends, after what the program wrote, as `cobaltite run` tells them ("warning: ... (reached n times)").
-     */
-    private static final Map<String, long[]> REACHED = new LinkedHashMap<>();
-
-    /** `Decision::noted`: the notice of an accepted point is recorded. */
-    static synchronized void noted(Unspecified.Decision d) {
-        if (REACHED.isEmpty()) {
-            Runtime.getRuntime().addShutdownHook(new Thread(CobolSql::tellReached));
-        }
-        REACHED.computeIfAbsent(d.text, k -> new long[1])[0]++;
-    }
-
-    private static synchronized void tellReached() {
-        System.out.flush();
-        for (Map.Entry<String, long[]> e : REACHED.entrySet()) {
-            System.err.println("warning: " + e.getKey() + " (reached " + e.getValue()[0] + " times)");
-        }
-        System.err.flush();
+    /** `Decision::noted`: the notice of an accepted point is recorded, and told when the run ends ({@link Cobol#noted}). */
+    static void noted(Unspecified.Decision d) {
+        Cobol.noted(d.text);
     }
 
     /** `NO_TRACE` of sql.rs: SET TRACELEVEL 1 to 6 of OpenESQL. */
@@ -2202,6 +2184,15 @@ final class CobolSql {
         }
         if (given.rest == CobolDescription.Rest.SPACES || given.rest == CobolDescription.Rest.INITIALIZED) {
             java.util.Arrays.fill(bytes, (byte) ' ');
+            // A pointer or an object reference holds no characters: with either it is NULL.
+            for (Item d : items) {
+                if (d.parameter == number && !d.isGroup && !d.redefines
+                        && (d.kind().is == CobolDescription.Kind.Is.POINTER || d.kind().is == CobolDescription.Kind.Is.OBJECT)) {
+                    for (int at : places(d)) {
+                        java.util.Arrays.fill(bytes, at, at + d.size, (byte) 0);
+                    }
+                }
+            }
         }
         if (given.rest == CobolDescription.Rest.INITIALIZED) {
             for (Item d : items) {
@@ -2342,7 +2333,8 @@ final class CobolSql {
      */
     private static void give(String name, CobolDescription.Kind kind, byte[] target, CobolDescription.Value value, String[] encoding) {
         CobolDescription.Kind.Is is = kind.is;
-        boolean numeric = is == CobolDescription.Kind.Is.NUMBER || is == CobolDescription.Kind.Is.FLOATING || is == CobolDescription.Kind.Is.POINTER;
+        boolean numeric = is == CobolDescription.Kind.Is.NUMBER || is == CobolDescription.Kind.Is.FLOATING || is == CobolDescription.Kind.Is.POINTER
+                || is == CobolDescription.Kind.Is.OBJECT;
         if (value.isText() && !kind.isNational() && !numeric && !"UTF-8".equals(encoding[0]) && !CobolDescription.isAscii(value.text)) {
             byte[] bytes = textBytes(name, value.text, encoding);
             if (bytes.length > target.length) {

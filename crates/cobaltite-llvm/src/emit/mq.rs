@@ -41,7 +41,7 @@ impl Gen<'_> {
     /// A CALL of a program which is not there, which can be one of the MQI: `literal` is its name
     /// if it is not in an item. If the runtime makes it, the program goes on to `then`; if not, to
     /// what comes after this.
-    pub(super) fn mq_call(&mut self, name: &str, length: &str, literal: Option<&str>, arguments: &[cobaltite_ir::Argument], then: BlockId) {
+    pub(super) fn mq_call(&mut self, name: &str, length: &str, literal: Option<&str>, arguments: &[cobaltite_ir::Argument], returning: Option<&cobaltite_ir::Returning>, then: BlockId) {
         if literal.is_some_and(|n| mq::call(n).is_none()) {
             return;
         }
@@ -49,6 +49,7 @@ impl Gen<'_> {
         let is = self.call("i1", "cbl_is_mq_call", &format!("ptr %ctx, ptr {name}, i64 {length}"));
         self.line(format!("br i1 {is}, label %{yes}, label %{no}"));
         self.start(&yes);
+        self.returning_from(name, length, returning);
         self.eib_outside(false, name, length, false, arguments);
         let count = arguments.len();
         let n = count.max(1);
