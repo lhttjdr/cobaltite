@@ -104,6 +104,18 @@ scope = "MF"
 what = "the name of the file assigned to a data name with a qualifier, as ASSIGN TO PRINTER N OF G, with ASSIGN\"EXTERNAL\", which makes a name in the clause one for the operating system: N, G, or an error of the compiler"
 searched = "docs/evidence/README.md#mf-assign-qualified-external: HRCDRHCDIR1D of Enterprise Developer 10.0 and 11.0 (the clause has an external-file-reference), BKFHFHNAMES006 of 11.0 (it is a COBOL word), HRLHLHPDF209 of 2.1 to 11.0 (all data-names can be qualified, nothing of an external-file-reference); none has an example with OF or IN, so no reading is recorded as a choice"
 
+[UFI027]
+name = "unspecified.files.assigned-word-only"
+class = "unknown"
+scope = "MF"
+what = 'which file ASSIGN TO a word opens without EXTERNAL and ASSIGN"EXTERNAL" when the program neither declares the word nor has it anywhere else: that of the name of the word, or none, as the word is an item which the program never sets'
+searched = "docs/evidence/README.md#mf-assign-undeclared-word: HRCDRHCDIR1D of Enterprise Developer 2.1 to 11.0 and Visual COBOL 2.3 Update 2 to 11.0 (with DYNAMIC the clause has a data name or literal, but in 2.3 Update 1, 2.3 Update 2 and 6.0 an external file reference), HRLHLHPDF209 and BKFHFHNAMES005 (an item which the compiler makes and the program has to set before OPEN), fhname of Object COBOL 4.1, Net Express 3.0 to 5.1 and Server Express 1.0 to 5.1 and Dynamic File Assignment of B2433-90044 (the same); none tells what OPEN does when the program could never set it"
+values = ["as-assigned-word"]
+
+[UFI027.unguaranteed]
+value = "as-assigned-word"
+why = "the file has the name of the word as it is written, as the pages of 2.3 Update 1, 2.3 Update 2 and 6.0 have it"
+
 [UFI029]
 name = "unspecified.files.assign-console-with-name"
 class = "unknown"
@@ -115,3 +127,15 @@ values = ["line-sequential"]
 [UFI029.unguaranteed]
 value = "line-sequential"
 why = "the chapter on devices is the only page which tells of the organization of such a file, and gives a name only where none is specified"
+
+[UFI032]
+name = "unspecified.files.assigned-item-size"
+class = "unknown"
+scope = "MF"
+what = "the size of the item which the compiler makes for a word after ASSIGN TO which the program does not declare, in the levels before 10: a longer name of a file is cut to it"
+searched = "docs/evidence/README.md#mf-assign-undeclared-word: Dynamic File Assignment of B2433-90044 (COBOL 3.2) and 2.2.2 of fhname of Object COBOL 4.1, both level 10 (PIC X(65)), fhname of Net Express 3.0 and Server Express 1.0 on and BKFHFHNAMES005 (PIC X(255)), and pp. 5-11 and 7-13 of the Language Reference of LEVEL II COBOL, level 1, 09-01991-08 (implicitly defined, without a size); no manual of the levels between them is known which tells it"
+values = ["x-65"]
+
+[UFI032.unguaranteed]
+value = "x-65"
+why = "the item is PIC X(65), as in level 10, the oldest level whose pages tell it"

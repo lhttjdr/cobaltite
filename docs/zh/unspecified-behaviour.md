@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 411 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 81、`UCI` 43、`UDI` 48、`UDT` 10、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 17、`UFI` 10、`UTP` 21；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 415 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 81、`UCI` 43、`UDI` 48、`UDT` 10、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 17、`UFI` 14、`UTP` 21；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -320,7 +320,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UFI023` | `unspecified.files.assign-printer-second` | unknown | MF | refuse, unguaranteed |
 | `UFI024` | `unspecified.files.one-path-in-run-unit` | unknown | MF | refuse, unguaranteed |
 | `UFI026` | `unspecified.files.assign-qualified-external` | unknown | MF | refuse |
+| `UFI027` | `unspecified.files.assigned-word-only` | unknown | MF | refuse, unguaranteed |
 | `UFI029` | `unspecified.files.assign-console-with-name` | unknown | MF | refuse, unguaranteed |
+| `UFI032` | `unspecified.files.assigned-item-size` | unknown | MF | refuse, unguaranteed |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -745,7 +747,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UFI024`（台账 T0641，MF）：在 COBOL 3.2、Object COBOL 4.1 和级别 10 及以前，一个运行单元中的两个文件同时打开同一路径，其中一个不是 `INPUT`；这些版本的 `OPEN` 不检查同一运行单元的文件（`same_proc_excl_detection`）。默认在第二个 `OPEN` 处拒绝。`unguaranteed` 让两个都打开，各自独立。以后的版本给出 9/065：见 [同一路径上打开的两个 Micro Focus 文件](dialects/compatibility/execution.md#同一路径上打开的两个-micro-focus-文件) 和 [evidence](evidence/README.md#mf-one-path-t0641)。
   - 测试：`cobaltite-interp` 的 `letter_case_of_the_name_ufi016_hrcdrhcdir1e`、`hyphens_with_external_ufi017_hrlhlhpdf209` 和 `extensions_which_no_page_tells_ufi018_hrcdrhcdir58`（各在默认级别和 `unguaranteed` 下），`cobaltite-rules` 的 `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58`，`cobaltite-java` 的 `assign_printer_unspecified_ufi016_hrcdrhcdir1e`。
 - `UFI026`（MF）：带 `ASSIGN"EXTERNAL"`（HRCDRHCDIR1D）时，`ASSIGN` 子句中的名称带限定词，例如 `ASSIGN TO PRINTER N OF G`，此时的文件名。这时名称是外部文件引用，即一个 COBOL 单词（BKFHFHNAMES006），没有页面说明限定词对它的作用。每一级都拒绝。见 [evidence](evidence/README.md#mf-assign-qualified-external)。测试：`cobaltite-interp` 的 `a_qualified_name_after_printer_is_an_item_hrlhlhpdf209`。
+- `UFI027`（MF）：不带 `EXTERNAL` 和 `ASSIGN"EXTERNAL"` 的 `ASSIGN TO` 单词，程序既没有声明它，其他地方也没有它；适用于 2.3 Update 1、2.3 Update 2 和 6.0 以外的版本。该单词是程序从不赋值的数据项（HRLHLHPDF209、BKFHFHNAMES005），没有页面说明此时 `OPEN` 会怎样。默认在执行任何内容之前拒绝。`unguaranteed` 打开以所写单词为名的文件。改写方法见 [ASSIGN](using/input/README.md#assign)。另见 [execution.md](dialects/compatibility/execution.md) 和 [evidence](evidence/README.md#mf-assign-undeclared-word)。测试：`cobaltite-interp` 的 `a_word_which_only_assign_has_is_ufi027_hrcdrhcdir1d_hrlhlhpdf209`。
 - `UFI029`（MF）：Object COBOL 4.1 和 Server Express 2.0 到 5.1（也包括级别 10 和 11）中带文件名的 `ASSIGN TO KEYBOARD` 或 `DISPLAY`。设备一章说文件是行顺序文件（prdevc），语言参考说该词被忽略（lrpdf2、lhpdf209）。默认拒绝；`unguaranteed` 时为行顺序文件。文件本来就是行顺序文件时不涉及此点；在其他版本中该词被忽略，也不涉及。见 [evidence](evidence/README.md#mf-assign-console-with-name)。测试：`cobaltite-interp` 的 `keyboard_and_display_with_a_name_ufi029_prdevc_hrlhlhpdf209`。
+- `UFI032`（MF）：级别 10 以前，编译器为 `ASSIGN TO` 之后程序没有声明的单词生成的数据项的大小，带 `DYNAMIC` 时也一样。级别 10 是 PIC X(65)（B2433-90044，fhname 的 2.2.2），以后是 PIC X(255)（BKFHFHNAMES005）；级别 1 的手册有该数据项但不写大小（09-01991-08）。更长的名称会按它截断。默认在执行任何内容之前拒绝。`unguaranteed` 按 PIC X(65) 处理。见 [execution.md](dialects/compatibility/execution.md) 和 [evidence](evidence/README.md#mf-assign-undeclared-word)。测试：`cobaltite-interp` 的 `the_size_of_the_item_before_level_10_is_ufi032_b2433_90044_fhname`，`cobaltite-java` 的 `the_size_of_the_item_of_assign_before_level_10_ufi032_b2433_90044_fhname`。
 - `USR001` 和 `USR002`（台账 T0411）：行以 CR LF 和 LF 两种方式结束、或含有不结束行的 CR 的源程序、副本或成员；Micro Focus 方言中是 `USR001`，GC 以外的其他方言中是 `USR002`。所有行以同样方式结束的文件不是点。查找记录见[证据](evidence/README.md#源文件的换行符t04112026-12-25)。
   - 被拒绝时，`run`、`compile`、`java` 和 `test` 不执行该文件的任何部分，`check`、`lint`、`flow`、`uses` 和 `layout` 只报告拒绝；`analyze` 不为其生成图，只报告拒绝。
   - `USR001`：Micro Focus 只规定了 `SOURCEFORMAT"TERMINAL"`，其行在 CR 或换行处结束（GUID-69AC447D）；在该格式下不是点（该格式本身因不读取而被拒绝，HRCDRHCDIR63）。对其他格式，`unguaranteed` 按该页面的方式读取：CR、LF 和 CR LF 各自结束一行，警告中写明该页面。
@@ -1258,10 +1262,10 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 ## 清单
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 665 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 669 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
 
-- 447 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；176 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行，T0522 补充 1 行，T0511 补充 1 行，T0525 补充 1 行，T0518 补充 1 行，T0503 补充 2 行，T0529 补充 2 行，T0532 补充 1 行，T0535 补充 1 行，T0543 补充 5 行，T0541 补充 1 行，T0589 补充 5 行，T0603 补充 1 行，T0607 补充 6 行，T0609 补充 10 行，T0604 补充 3 行，T0596 补充 2 行，T0545 补充 1 行，T0624 补充 3 行，T0575 补充 1 行，T0561 补充 1 行，T0640 补充 5 行，T0641 补充 1 行，T0632 补充 1 行，T0634 补充 1 行，T0648 补充 1 行，T0601 补充 1 行，T0616 补充 2 行，T0513 补充 2 行，T0595 补充 4 行，T0661 补充 1 行，`UCA030` 至 `UCA037` 8 行，`UCA040` 1 行，`USQ114` 1 行，T0637 补充 36 行，其中 31 行属于此前没有行的点）。
-- 分类是初步判断：58 个 `undefined`，7 个 `unspecified`，600 个 `unknown`。
+- 447 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；180 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行，T0522 补充 1 行，T0511 补充 1 行，T0525 补充 1 行，T0518 补充 1 行，T0503 补充 2 行，T0529 补充 2 行，T0532 补充 1 行，T0535 补充 1 行，T0543 补充 5 行，T0541 补充 1 行，T0589 补充 5 行，T0603 补充 1 行，T0607 补充 6 行，T0609 补充 10 行，T0604 补充 3 行，T0596 补充 2 行，T0545 补充 1 行，T0624 补充 3 行，T0575 补充 1 行，T0561 补充 1 行，T0640 补充 5 行，T0641 补充 1 行，T0632 补充 1 行，T0634 补充 1 行，T0648 补充 1 行，T0601 补充 1 行，T0616 补充 2 行，T0513 补充 2 行，T0595 补充 4 行，T0661 补充 1 行，`UCA030` 至 `UCA037` 8 行，`UCA040` 1 行，`USQ114` 1 行，`UFI026`、`UFI027`、`UFI029` 和 `UFI032` 4 行，T0637 补充 36 行，其中 31 行属于此前没有行的点）。
+- 分类是初步判断：58 个 `undefined`，7 个 `unspecified`，604 个 `unknown`。
 - 每个已登记的点都有一行，写在它的代码下，或写在当初建议的代码下并由状态列给出它的代码（测试 `every_point_has_a_row_in_the_inventory`，crates/cobaltite-rules）。
 - 代码是建议。登记表任务会合并属于同一个点的位置，例如解释器和编译后程序中的同一项检查。
 

@@ -1191,7 +1191,7 @@ fn start() -> ExitCode {
         }
     };
     if o.project.is_some() && !matches!(command.as_str(), "check" | "lint" | "format" | "run" | "ir" | "sql" | "java" | "compile" | "export" | "find" | "analyze") {
-        eprintln!("--project is only for check, lint, format, run, ir, sql, java, compile, export, find and analyze.");
+        eprintln!("--project is only for check, lint, format, run, test, ir, sql, java, compile, export, find and analyze.");
         return ExitCode::from(2);
     }
     if (!o.lint_rules.is_empty() || o.list_rules) && command != "lint" {

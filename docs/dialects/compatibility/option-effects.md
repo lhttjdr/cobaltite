@@ -764,8 +764,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     platform. The name is taken as it is written, as a literal after `PRINTER` would be, and the filename mapping applies to it. Two
     files without a name are then the same file, as with `LPT1` below.
   - `PRINT-EXT"ext"` (HRCDRHCDIR58) adds `.ext`, as it is written, to the name from the `SELECT` only. `NOPRINT-EXT` is the default.
-  - A name in the clause wins (HRLHLHPDF209): a literal, an item, or a word that names no item. The directives then do
-    nothing. Of several names the first counts, and the others are only documentation (General Rules of HRLHLHPDF209).
+  - A name in the clause wins (HRLHLHPDF209): a literal, or an item, which the compiler makes where the program does not
+    declare it ([execution.md](execution.md)). The directives then do nothing. Of several names the first counts, and the others are only documentation (General Rules of HRLHLHPDF209).
     That holds for a clause without `PRINTER` too, also after `EXTERNAL` and `DYNAMIC`; the other names need not be declared.
   - An item can be qualified, as `N OF G` ("All data-names can be qualified", HRLHLHPDF209), after `PRINTER`, after another device and without one.
   - `DISK`, `DISK FILE`, `KEYBOARD` and `DISPLAY` before a name are ignored (HRLHLHPDF209; lrpdf2 of Object COBOL 4.1), also after
@@ -800,7 +800,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - `PRINTER-1` is the second printer (HRLHLHPDF209), since T0640: without a name the file `LPT2` on UNIX, mapped by `dd_LPT2`
     (15.2.3 of prdevc), and refused on Windows and without a platform; with a name as `PRINTER`. No page tells whether
     `ASSIGN-PRINTER` names its file too, the point `UFI023`, which `unguaranteed` takes as for `PRINTER`. There is no
-    `PRINTER-2`: that is a name as any other.
+    `PRINTER-2`: that is an item as any other.
   - Refused: `ASSIGN-PRINTER` without a value or with only blanks between the quotes, `PRINT-EXT` with an empty value, as `PRINT-EXT("")`,
     and with `ASSIGN"EXTERNAL"` a first name after `PRINTER` with `OF` or `IN`, as no page tells what the qualifier does there: the point `UFI026`, which no level accepts.
   - No page tells three things, which are points of the registry: the case of the letters where the `SELECT` has lower-case

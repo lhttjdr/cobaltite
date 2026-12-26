@@ -4,7 +4,7 @@
 
 本文是英文版 [`docs/ai/graph-export/arcadedb.md`](../../../ai/graph-export/arcadedb.md) 的翻译，以英文版为准。
 
-属于 [图导出：控制流与数据流的 JSON lines（格式 17）](README.md)。相关：[文档目录](../../README.md#文档目录)
+属于 [图导出：控制流与数据流的 JSON lines（格式 18）](README.md)。相关：[文档目录](../../README.md#文档目录)
 
 ## 导入 ArcadeDB
 

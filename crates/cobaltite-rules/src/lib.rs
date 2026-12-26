@@ -154,6 +154,12 @@ const INTRINSIC: &[&str] = &[
     "UWIDTH", "VARIANCE", "WHEN-COMPILED", "YEAR-TO-YYYY",
 ];
 
+/// The external name in an assignment-name which is a word, for IBM: what comes after the last hyphen, as
+/// `label-` and the organization `S-` or `AS-` come before it (p. 142 of SC27-8713-03), and of ASSIGN TO EXTERNAL of Micro Focus (HRLHLHPDF209). Nothing if there is none.
+pub fn external_name(word: &str) -> Option<&str> {
+    word.rsplit('-').next().filter(|name| !name.is_empty())
+}
+
 /// Whether there is an intrinsic function of this name, in upper case.
 pub fn is_intrinsic(name: &str) -> bool {
     INTRINSIC.contains(&name)
@@ -635,6 +641,30 @@ impl Rules {
         let Some(version) = self.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")) else { return false };
         let all = releases::micro_focus();
         all.meant(version).is_some_and(|r| r.name == "OC4.1" || all.descends(r.name, "SX2.0"))
+    }
+
+    /// [MF] The PICTURE of the item which the compiler makes for a word after ASSIGN TO which the program does not declare: PIC
+    /// X(255) (fhname from Net Express 3.0 and Server Express 1.0 on, BKFHFHNAMES005), and up to level 10 PIC X(65) (Dynamic File
+    /// Assignment of B2433-90044; 2.2.2 of fhname of Object COBOL 4.1).
+    pub fn assigned_item_picture(&self) -> &'static str {
+        if self.mf_level().is_some_and(|l| l <= 10) { "X(65)" } else { "X(255)" }
+    }
+
+    /// [MF] Whether a page tells the size of that item: not in the levels before 10, which is the point UFI032.
+    pub fn knows_assigned_item_size(&self) -> bool {
+        !self.mf_level().is_some_and(|l| l < 10)
+    }
+
+    /// [MF] The product, by its title, whose HRCDRHCDIR1D has an external file reference in the clause with ASSIGN"DYNAMIC", so that a
+    /// word which only ASSIGN has is the name of the file. A level alone is the latest of its products (`releases/MF.toml`).
+    pub fn assigned_word_is_file(&self) -> Option<&'static str> {
+        let version = self.syntax.as_deref()?.strip_prefix("MF:")?;
+        match releases::micro_focus().meant(version)?.name {
+            "2.3U1" => Some("Enterprise Developer 2.3 Update 1"),
+            "2.3U2" => Some("Visual COBOL and Enterprise Developer 2.3 Update 2"),
+            "6.0" => Some("Visual COBOL and Enterprise Developer 6.0"),
+            _ => None,
+        }
     }
 
     /// Those of one of the [`Dialect`]s.

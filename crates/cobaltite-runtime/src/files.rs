@@ -4030,12 +4030,7 @@ fn mapped_by(
     Ok(Mapped { paths, unlisted, pipe: false })
 }
 
-/// The external name in an assignment-name which is a word, for IBM: what comes after the last hyphen, as
-/// `label-` and the organization `S-` or `AS-` come before it (p. 142 of SC27-8713-03). Nothing if there is
-/// none.
-pub fn external_name(word: &str) -> Option<&str> {
-    word.rsplit('-').next().filter(|name| !name.is_empty())
-}
+pub use cobaltite_rules::external_name;
 
 /// Whether an assignment-name of IBM is that of a VSAM sequential file: its organization is `AS-` (p. 142 of
 /// SC27-8713-03: "For VSAM sequential files, the AS- (organization) field must be specified").

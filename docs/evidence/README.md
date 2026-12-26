@@ -1792,3 +1792,42 @@ Searched without result:
   - Bing: results which have nothing to do with the query, or none about COBOL.
   - Yahoo! JAPAN: only the known pages; in Chinese only HRLHLHEXAM01 of amc.rocketsoftware.co.jp.
   - community.rocketsoftware.com: no readable result.
+
+<a id="mf-assign-undeclared-word"></a>
+## Micro Focus: a word in ASSIGN which the program does not declare
+
+An undeclared word after `ASSIGN TO`, without `EXTERNAL` and `ASSIGN"EXTERNAL"`, is a data item which the compiler makes and the program sets. The pages of the `ASSIGN` directive disagree by version on what `ASSIGN"DYNAMIC"`, the default, makes of the word. That matters only where the program has the word nowhere else and so can never set it (`UFI027`).
+
+| Version | HRCDRHCDIR1D: with `DYNAMIC` the clause has |
+|---|---|
+| Enterprise Developer 2.1, 2.2, 2.2 Update 1 | not told ("EXTERNALまたはDYNAMIC") |
+| Enterprise Developer 2.2 Update 2, 2.3 | a data name or literal |
+| Enterprise Developer 2.3 Update 1, 2.3 Update 2; Visual COBOL 2.3 Update 2 | an external file reference |
+| Enterprise Developer and Visual COBOL 3.0, 4.0, 5.0 | a data name or literal |
+| Enterprise Developer and Visual COBOL 6.0 | an external file reference |
+| Enterprise Developer and Visual COBOL 7.0 to 9.0, 10.0, 11.0 | a data name or literal |
+
+- The pages are the Japanese ones. The English ones of 7.0 (`enterprisedeveloper_dg4_70_html` and `visualcobol_dg4_70_html` at docs-be.rocketsoftware.com) say the same as the Japanese 7.0: "DYNAMIC The ASSIGN clause contains a data name or literal", "EXTERNAL the ASSIGN clause contains an external-file-reference".
+- Older products only name the two words: cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1, rhcdir1d of REUZE Developer 6.0d, the System Reference Vol 2 of COBOL 3.2. `ASSIGN"DYNAMIC"` is the default in all.
+- The item, in every version: HRLHLHPDF209 ("your COBOL system declares it implicitly"), lhpdf209 and lrpdf2 of the older products, BKFHFHNAMES005 and fhname ("the program must give a value to the data item" before `OPEN`), Dynamic File Assignment of B2433-90044.
+
+The size of the item, to which a longer name is cut, is told from level 10 on (`UFI032` before it):
+
+| Version | Size | Page |
+|---|---|---|
+| Level 1, LEVEL II COBOL | not told: "file-identifier will be implicitly defined if it is not explicitly defined" | Language Reference 09-01991-08, pp. 5-11 and 7-13; the same rule in the edition of February 1984 |
+| Levels 2 to 9 | no manual found | |
+| Level 10, COBOL 3.2 | "an implicit definition of pic x(65)" | Dynamic File Assignment, B2433-90044 |
+| Level 10, Object COBOL 4.1 | PIC X(65) | 2.2.2 of fhname |
+| Net Express 3.0 and Server Express 1.0 on | PIC X(255) | fhname, BKFHFHNAMES005 |
+
+Searched without result, for the size in the levels before 10: the Compatibility Guide, User Guide and Language References of COBOL 3.2 and its release notes; the web in English, Japanese and Chinese for COBOL/2, COBOL 3.0 and 3.1 with "implicit definition" and PIC X(65) (Yahoo! JAPAN, Google and Bing give the page of B2433-90044, fhname of Server Express 4.0 and Visual COBOL).
+
+Searched without result, for what `OPEN` does with an item never set, and for the English pages of 2.3 Update 1, 2.3 Update 2 and 6.0:
+
+- docs-be.rocketsoftware.com: `HRCDRHCDIR1D` answers 404 in the bundles tried for 2.3, 6.0 and 12.0. microfocus.com: 404, or moved to a page about the brand. The Wayback Machine has no copy of these addresses; its search by the name of the page timed out.
+- The web, in English, Japanese and Chinese:
+  - Yahoo! JAPAN: fhname of Server Express 4.0, BKFHFHNAME, HRLHLHPDF209 and its page of REUZE, which are known; in Chinese nothing.
+  - Google: the page of REUZE.
+  - Bing: a report about GnuCOBOL, which is no evidence for Micro Focus.
+  - DuckDuckGo answered with an image challenge, which was not gone round.

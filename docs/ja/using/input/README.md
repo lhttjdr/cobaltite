@@ -716,6 +716,122 @@ Micro Focus の `ASSIGN` 句には、1 つのファイル名のほかにも書�
   cobaltite run --dialect MF:SX4.0SP2 --rules unix.toml --unspecified UFI029=unguaranteed PROG.cbl
   ```
 
+### プログラムが宣言していない語
+
+`SELECT CUST ASSIGN TO OUT-FILE` の語 `OUT-FILE` は、ファイルの名前ではありません。宣言していなくてもデータ項目で、プログラムが `OPEN` の前にファイルの名前を転記します（HRLHLHPDF209、BKFHFHNAMES005）。転記しないプログラムではファイルの名前が決まらず、そのときの動作は版によってマニュアルの記述が食い違います。
+
+- 影響を受けるプログラム：`ASSIGN TO` の後に引用符のない語があり、その語を宣言せず、ほかのどこにも書いていないもの。`ASSIGN"EXTERNAL"` を使うプログラムと、語の前に `EXTERNAL` があるプログラムは影響を受けません。語がその `SELECT` 自身の名前である場合も同じで、`SELECT CUST ASSIGN TO CUST` は `CUST` を開きます（HRCDRHCDIR1E）。
+- 2.3 Update 1、2.3 Update 2、6.0 は、語の名前のファイルを開きます。プログラムがこのどれか用なら、版を指定するだけで、プログラムの変更は要りません。このとき `check` と `lint` は、ほかの版では動作が違うため、警告 `PRT004` を出します。
+
+  ```
+  cobaltite run --dialect MF:2.3U2 PROG.cbl
+  ```
+
+  または `cobaltite.toml` で：
+
+  ```toml
+  [source]
+  dialect = "MF:2.3U2"
+  ```
+
+  ```
+  cobaltite run --project . PROG.cbl
+  ```
+
+  6.0 では記憶域規則がわかっていないため、`run` はその指定も求めます。方言の規則を使うには `--rules MF`、または `[source]` の下に `rules = ["MF"]` と書きます。
+
+  ```
+  cobaltite run --dialect MF:6.0 --rules MF PROG.cbl
+  ```
+
+- ほかのすべての版と、`MF` だけを指定したときに、何も実行しないうちに出るメッセージ：
+
+  ```
+  not supported: a file assigned to OUT-FILE, which the program neither declares nor has anywhere else, so that it never gets the name of a file: if OUT-FILE is the name, write the literal "OUT-FILE" in place of the word, else declare OUT-FILE and move the name to it before OPEN … (UFI027 unspecified.files.assigned-word-only, unknown: …)
+  ```
+
+- 語がファイルの名前である場合の書き方：同じ名前をリテラルで書きます。どの版でも有効で、ファイルも同じです。ここでは `OUT-FILE` です。置き換えるのは語だけです。前に `PRINTER` があれば、`ASSIGN TO PRINTER "OUT-FILE"` のように残します。なくすとファイルのバイトが変わります。
+
+  ```cobol
+             SELECT CUST ASSIGN TO "OUT-FILE".
+  ```
+
+- プログラムがファイルを選ぶ場合の書き方：項目を宣言し、`OPEN` の前に名前を転記します。
+
+  ```cobol
+             SELECT CUST ASSIGN TO OUT-FILE.
+        * …
+         WORKING-STORAGE SECTION.
+         01  OUT-FILE            PIC X(255).
+        * …
+             MOVE "OUT-FILE" TO OUT-FILE
+             OPEN OUTPUT CUST
+  ```
+
+- ソースを変えたくない場合の設定。語の名前のファイルを開きます。どのマニュアルも保証しないので、警告が出ます。`cobaltite.toml` では：
+
+  ```toml
+  [source]
+  dialect = "mf"
+
+  [unspecified]
+  rules = { UFI027 = "unguaranteed" }
+  ```
+
+  プロジェクトとして実行します。
+
+  ```
+  cobaltite run --project . PROG.cbl
+  ```
+
+  コマンドラインでは：
+
+  ```
+  cobaltite run --dialect MF --unspecified UFI027=unguaranteed PROG.cbl
+  ```
+
+- 語の前の `EXTERNAL` も受け付けますが、別のファイルを開くことがあります。名前は大文字になり、Net Express 3.0 と Server Express 1.0 からは最後のハイフンの後だけが有効になるためです（HRLHLHPDF209）。COBOL 3.2、Object COBOL 4.1、レベル 10 では、どのファイルになるかをマニュアルが述べていないため、ハイフンのある語は、環境変数がファイルを与えないかぎり `OPEN` で拒否します。`ASSIGN"EXTERNAL"`（HRCDRHCDIR1D）は、その後のすべての `SELECT` を同じように扱います。宣言した項目を使う `SELECT` も含まれ、項目の値は使われなくなります。
+
+  | 句（Net Express 3.0 と Server Express 1.0 から） | ファイル |
+  | --- | --- |
+  | `ASSIGN TO "OUT-FILE"` | `OUT-FILE` |
+  | `ASSIGN TO EXTERNAL OUT-FILE` | `FILE` |
+  | `ASSIGN TO "listing"` | `listing` |
+  | `ASSIGN TO EXTERNAL listing` | `LISTING` |
+
+### レベル 10 より前の、宣言していない項目の大きさ
+
+宣言していない語のためにコンパイラが作る項目は `PIC X(255)` で、COBOL 3.2 と Object COBOL 4.1 では `PIC X(65)` です。長い名前は切られます。レベル 1 から 9 については、大きさを述べたマニュアルがありません。
+
+- 影響を受けるプログラム：`--dialect MF:1` から `MF:9` を使い、`ASSIGN` に宣言していない語があるもの（`DYNAMIC` の後の語も含む）。
+- 何も実行しないうちに出るメッセージ：
+
+  ```
+  not supported: a file assigned to OUT-FILE, which the program does not declare, in a level before 10, as no page tells the size of the item which the compiler then makes, to which a longer name is cut: declare OUT-FILE … (UFI032 unspecified.files.assigned-item-size, unknown: …)
+  ```
+
+- 書き方：上の例のように、必要な大きさで項目を宣言します。
+- ソースを変えたくない場合の設定。`PIC X(65)` とし、警告を出します。これらのレベルの記憶域規則はわかっていないため、`run` にはその指定も必要です。ここでは方言の規則 `MF` を使います。`cobaltite.toml` では：
+
+  ```toml
+  [source]
+  dialect = "MF:9"
+  rules = ["MF"]
+
+  [unspecified]
+  rules = { UFI032 = "unguaranteed" }
+  ```
+
+  ```
+  cobaltite run --project . PROG.cbl
+  ```
+
+  コマンドラインでは：
+
+  ```
+  cobaltite run --dialect MF:9 --rules MF --unspecified UFI032=unguaranteed PROG.cbl
+  ```
+
 ## Micro Focus の指令
 
 Micro Focus の IDE のプロジェクトファイル（`.cblproj`、`.mfproj`）は読みません。プロジェクトのプロパティの設定も読みません（そこにある `DIALECT` など）。そのような設定が示すことは、Micro Focus の指令として書きます。指令はそれぞれ `$SET` の後ろに書くテキストで、`cobaltite.toml` かコマンドラインに書きます。方言が `mf` のときだけ使えます。

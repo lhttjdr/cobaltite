@@ -999,7 +999,42 @@ gives the same file; otherwise the program stops, saying which files the procedu
 BKFHFHNAMES005 and its example HHFLCHNAME02), mapped as the contents of other items, so by `dd_` and `DD_` but
 not by the name alone. A literal is not allowed with it (HRLHLHPDF209). Where the program does not declare the
 item, the compiler of Micro Focus makes one, PIC X(255) (BKFHFHNAMES005), and so does Cobaltite: an item of level
-77 in the working-storage section, without VALUE, which the program can move to. The sentence of HRLHLHPDF209
+77 in the working-storage section, without VALUE, which the program can move to. The same holds without `DYNAMIC`,
+also after `PRINTER`, unless `ASSIGN"EXTERNAL"` is on (HRLHLHPDF209, HRCDRHCDIR1D):
+
+- `SELECT F ASSIGN TO OUTNAME` opens the file which the program has put into `OUTNAME`, declared or not, not a file
+  `OUTNAME`.
+- The program has to give the item its value before `OPEN` (BKFHFHNAMES005). Without one the name is only spaces; no
+  page tells what is done then, and the run ends at `OPEN` with that message.
+- The size of the item, also with `DYNAMIC`:
+  - PIC X(255) from Net Express 3.0 and Server Express 1.0 on (fhname of Net Express 3.0 to 5.1 and Server Express 1.0 to
+    5.1, BKFHFHNAMES005);
+  - PIC X(65) in COBOL 3.2 (Dynamic File Assignment, System Reference Vol 1, B2433-90044) and Object COBOL 4.1 (2.2.2 of
+    fhname), which are level 10;
+  - levels 1 to 9: no page tells it, the point `UFI032`, refused by default before anything runs. `unguaranteed` takes
+    PIC X(65).
+- The file-name of the `SELECT` itself, `SELECT F ASSIGN TO F`, is the name of the file, as
+  `select filename-1 assign to printer filename-1` is (HRCDRHCDIR1E). The name of another file is refused.
+
+A word which nothing but `ASSIGN` has can never be set, and the pages disagree on it: `SELECT F ASSIGN TO OUTNAME` in a
+program which neither declares `OUTNAME` nor has it in a statement or a `SOURCE` of a report.
+
+- 2.3 Update 1, 2.3 Update 2 and 6.0: the file has the name of the word as it is written. HRCDRHCDIR1D of these versions
+  has an external file reference in the clause with `ASSIGN"DYNAMIC"`, the default. `check` and `lint` tell it with the
+  warning `PRT004`, as other versions differ.
+- All other versions: the point `UFI027`, refused by default before anything runs. HRCDRHCDIR1D has a data name there, and
+  no page tells what `OPEN` does with an item which the program could never set. `unguaranteed` opens the file of the word.
+- To open the file of the word in every version, write it as a literal, `ASSIGN TO "OUTNAME"`, or declare the item and move
+  the name to it. See [ASSIGN](../../using/input/README.md#assign).
+- `EXTERNAL` before the word and `ASSIGN"EXTERNAL"` can name another file: from Net Express 3.0 and Server Express
+  1.0 on they take what follows the last hyphen, in upper case, so `EXTERNAL OUT-FILE` is `FILE` (HRLHLHPDF209,
+  HRCDRHCDIR1D). At level 10 a word with a hyphen which no variable maps is refused at `OPEN` (p. 51 of B2433-90044, 2.3.2
+  of fhname).
+- With `DYNAMIC` before it, in this or another `SELECT`, the word is an item in every version.
+- The work file of `SORT` is not opened by its name, so its word is never refused.
+- The pages by version are in [evidence](../../evidence/README.md#mf-assign-undeclared-word).
+
+The sentence of HRLHLHPDF209
 (also lhpdf209 of Server Express 4.0 SP2 and lrpdf2 of Object COBOL 4.1) "If the DYNAMIC option is used, the word
 specified for the external file-name is interpreted as external-file-reference" goes against the same page ("the
 value of literal-1 or data-name-1 ... is the specified file's name") and BKFHFHNAMES005; the latter two are followed.

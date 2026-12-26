@@ -246,7 +246,7 @@
 - Micro Focus の `ASSIGN-PRINTER` は、空の値のとき（HRCDRHCDIR1E、12.0 の sej1742953123279）、ファイル名のない `ASSIGN TO PRINTER` のファイルに `SELECT` の名前を付けます。T0604 から実装しています。`SELECT PRTOUT ASSIGN TO PRINTER` は `PRTOUT` に書きます。
   - 書き方：`ASSIGN-PRINTER()` はすべての版、`ASSIGN-PRINTER""` は 2.3 Update 1 以降です。それより前では `""` を拒否します。
   - `PRINT-EXT"ext"`（HRCDRHCDIR58）はこの名前にだけ、書かれたとおりの `.ext` を加えます。`NOPRINT-EXT` が既定です。
-  - 句の中の名前が優先します（HRLHLHPDF209）。定数、データ項目、またはデータ項目を指さない語です。このとき 2 つの指令は何もしません。名前が複数あるときは最初のものが有効で、残りは注記です（HRLHLHPDF209 の一般規則）。`PRINTER` のない句でも、`EXTERNAL` や `DYNAMIC` の後でも同じです。残りの名前は宣言されていなくてもかまいません。
+  - 句の中の名前が優先します（HRLHLHPDF209）。定数、またはデータ項目です。プログラムが宣言していないデータ項目はコンパイラが作ります（[execution.md](execution.md)）。このとき 2 つの指令は何もしません。名前が複数あるときは最初のものが有効で、残りは注記です（HRLHLHPDF209 の一般規則）。`PRINTER` のない句でも、`EXTERNAL` や `DYNAMIC` の後でも同じです。残りの名前は宣言されていなくてもかまいません。
   - データ項目は `N OF G` のように修飾できます（"All data-names can be qualified"、HRLHLHPDF209）。`PRINTER` の後でも、ほかの装置の後でも、装置がなくても同じです。
   - 名前の前の `DISK`、`DISK FILE`、`KEYBOARD`、`DISPLAY` は無視します（HRLHLHPDF209、Object COBOL 4.1 の lrpdf2）。`EXTERNAL` や `DYNAMIC` の後でも同じで、そこでは `PRINTER` も同じです。ファイルの編成は、ほかの句と `SEQUENTIAL` で決まります。
     - Object COBOL 4.1 と Server Express 2.0 から 5.1（レベル 10 と 11 も含む）の `KEYBOARD` と `DISPLAY`：デバイスの章ではファイルが行順になり（prdevc）、言語リファレンスと食い違います。これは点 `UFI029` です。既定では拒否し、`unguaranteed` では行順にします。`ORGANIZATION LINE SEQUENTIAL` か `SEQUENTIAL"LINE"` があれば両者は一致するので、実行します。
@@ -262,7 +262,7 @@
     - UNIX：現在のディレクトリのファイル `LPT1` です（Server Express 2.0 の prdevc の 15.2.3）。`dd_LPT1` とファイル名のマッピングのほかの手順でマップされます（BKCGCGRMCIS002F004）。COBOL 3.2、Object COBOL 4.1、Server Express 2.0 と 4.0 SP2、Visual COBOL 8.0、Enterprise Developer 11.0 のページに書かれています。ほかの版（12.0 を含む）は、これらからの推定です。名前のない 2 つのファイルは同じ `LPT1` です。順に開くと、2 つ目の `OPEN OUTPUT` は 1 つ目が書いた内容を置き換え、`OPEN EXTEND` は追加します。`dd_LPT1=">lp"` はスプーラーへのパイプです（BKFHFHNAMES012）。[Micro Focus のパイプ](execution.md#micro-focus-のパイプ)を参照してください。`PRINT-EXT` と、`DISPLAY UPON PRINTER` 用の `COBPRINTER` は何もしません。
     - Windows：出力が装置 `LST:` に送られるため拒否します（HRCDRHCDIR1E）。
     - プラットフォームがわからないとき：指定の方法を示して拒否します。
-  - `PRINTER-1` は 2 台目のプリンターです（HRLHLHPDF209。T0640 から対応）。名前がないとき、UNIX ではファイル `LPT2` で、`dd_LPT2` でマップされます（prdevc の 15.2.3）。Windows とプラットフォームがわからないときは拒否します。名前があるときは `PRINTER` と同じです。`ASSIGN-PRINTER` がそのファイルにも名前を与えるかはどのページにも書かれておらず、点 `UFI023` です。`unguaranteed` は `PRINTER` と同じに扱います。`PRINTER-2` はなく、ほかと同じただの名前です。
+  - `PRINTER-1` は 2 台目のプリンターです（HRLHLHPDF209。T0640 から対応）。名前がないとき、UNIX ではファイル `LPT2` で、`dd_LPT2` でマップされます（prdevc の 15.2.3）。Windows とプラットフォームがわからないときは拒否します。名前があるときは `PRINTER` と同じです。`ASSIGN-PRINTER` がそのファイルにも名前を与えるかはどのページにも書かれておらず、点 `UFI023` です。`unguaranteed` は `PRINTER` と同じに扱います。`PRINTER-2` はなく、ほかと同じただのデータ項目です。
   - 拒否するもの：値のない、または引用符の間が空白だけの `ASSIGN-PRINTER`、`PRINT-EXT("")` のように値が空の `PRINT-EXT`、そして `ASSIGN"EXTERNAL"` のときに `PRINTER` の後の最初の名前に `OF` か `IN` が付くもの（そこで修飾語が何をするかを書いたページがないため。点 `UFI026` で、どのレベルも拒否します）。
   - どのページにも書かれていない 3 つのことは、点として登録しています。`SELECT` の名前に小文字があるときの大文字小文字（`UFI016`。`unguaranteed` は書かれたとおりに使います）、`ASSIGN"EXTERNAL"` のときのハイフン（`UFI017`）、`PRINT-EXT` にピリオド、区切り、コロン、空白があるときや 255 バイトを超えるとき（`UFI018`）です。後の 2 つはどのレベルも拒否します。
   - Java とコンパイルしたプログラムも同じ動作をします。テスト：`crates/cobaltite-interp/tests/mf_assign_printer.rs`、`crates/cobaltite-java/tests/micro_focus.rs` の `assign_printer_*`、`apps/cobaltite-cli` の `tests/compile/assign-printer-mf.cbl`、`assign-printer-case-mf.cbl`、`assign-printer-lpt1-mf.cbl`、`assign-printer-file-mf.cbl`、`assign-several-mf.cbl`、`assign-device-mf.cbl`、`assign-console-ufi029-mf.cbl`。

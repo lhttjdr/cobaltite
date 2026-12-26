@@ -1982,6 +1982,64 @@ fn printer_program(set: &str, clauses: &[(&str, &str)]) -> String {
     format!("{set}\n{}", with_files("MFPRT", &select, &files, "01 W PIC X(20) VALUE 'byitem.txt'.", &procedure))
 }
 
+/// Sets LISTING, which the program does not declare, before the file PRTWORD is opened.
+fn sets_listing(program: &str) -> String {
+    let set = program.replace("OPEN OUTPUT PRTWORD", "MOVE 'set.txt' TO LISTING OPEN OUTPUT PRTWORD");
+    assert_ne!(set, program);
+    set
+}
+
+/// A word in ASSIGN which the program does not declare is an item which the compiler makes (HRLHLHPDF209; BKFHFHNAMES005), in
+/// Java as in the interpreter: set, set again, and the file-name of the SELECT itself, which is no item (HRCDRHCDIR1E).
+#[test]
+fn an_undeclared_word_of_assign_is_an_item_hrlhlhpdf209_bkfhfhnames005() {
+    let program = printer_program("", &[("DATAF", "ASSIGN TO MADE-NAME ORGANIZATION LINE SEQUENTIAL"), ("OWNNAME", "ASSIGN TO OWNNAME ORGANIZATION LINE SEQUENTIAL")]);
+    let set = "MOVE 'one.txt' TO MADE-NAME OPEN OUTPUT DATAF MOVE 'CD' TO R0 WRITE R0 CLOSE DATAF MOVE 'two.txt' TO MADE-NAME DISPLAY LENGTH OF MADE-NAME OPEN OUTPUT DATAF";
+    let changed = program.replace("OPEN OUTPUT DATAF", set);
+    assert_ne!(changed, program);
+    common::with_rules(unix_rules(None), || check_groups_by("mf-assign-undeclared", &[vec![changed]], &[], Dialect::MicroFocus));
+}
+
+/// A word which only ASSIGN has, in Java as in the interpreter: the point UFI027 (HRCDRHCDIR1D, HRLHLHPDF209), refused before
+/// anything is translated, and the file of the word with `unguaranteed`; in 2.3 Update 2 and 6.0 that file by their page.
+#[test]
+fn a_word_which_only_assign_has_ufi027_hrcdrhcdir1d_hrlhlhpdf209() {
+    let program = printer_program("", &[("DATAF", "ASSIGN TO ONLY-HERE ORGANIZATION LINE SEQUENTIAL")]);
+    let of = |syntax: &str, level: Option<&str>| {
+        let mut rules = unix_rules(level);
+        rules.syntax = Some(syntax.to_string());
+        rules
+    };
+    for level in [None, Some("UFI027=measured")] {
+        let errors = common::with_rules(of("MF:12.0", level), || translated_together(&[program.clone()], Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.starts_with("not supported: a file assigned to ONLY-HERE, ") && e.contains("(UFI027 unspecified.files.assigned-word-only, unknown:")), "{errors:?}");
+    }
+    for (what, rules) in [("ufi027", of("MF:12.0", Some("UFI027=unguaranteed"))), ("2-3-u2", of("MF:2.3U2", None)), ("6-0", of("MF:6.0", None))] {
+        common::with_rules(rules, || check_groups_by(&format!("mf-assign-only-{what}"), &[vec![program.clone()]], &[], Dialect::MicroFocus));
+    }
+    cobaltite_rules::unspecified::take_reached();
+}
+
+/// The size of an item which the compiler makes, in the levels before 10, in Java as in the interpreter: the point UFI032
+/// (B2433-90044, 2.2.2 of fhname), refused before anything is translated, and PIC X(65) with `unguaranteed`.
+#[test]
+fn the_size_of_the_item_of_assign_before_level_10_ufi032_b2433_90044_fhname() {
+    let program = printer_program("", &[("DATAF", "ASSIGN TO MADE-NAME")]);
+    let changed = program.replace("OPEN OUTPUT DATAF MOVE 'AB' TO R0 WRITE R0 CLOSE DATAF", "MOVE 'a' TO MADE-NAME DISPLAY LENGTH OF MADE-NAME");
+    assert_ne!(changed, program);
+    let of = |level: Option<&str>| {
+        let mut rules = unix_rules(level);
+        rules.syntax = Some("MF:9".to_string());
+        rules
+    };
+    for level in [None, Some("UFI032=measured")] {
+        let errors = common::with_rules(of(level), || translated_together(&[changed.clone()], Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.starts_with("not supported: a file assigned to MADE-NAME, ") && e.contains("(UFI032 unspecified.files.assigned-item-size, unknown:")), "{errors:?}");
+    }
+    common::with_rules(of(Some("UFI032=unguaranteed")), || check_groups_by("mf-assign-item-size", &[vec![changed]], &[], Dialect::MicroFocus));
+    cobaltite_rules::unspecified::take_reached();
+}
+
 /// The rules of Micro Focus on UNIX, with this level of `--unspecified` if there is one.
 fn unix_rules(level: Option<&str>) -> cobaltite_semantics::Rules {
     let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
@@ -1999,7 +2057,7 @@ fn unix_rules(level: Option<&str>) -> cobaltite_semantics::Rules {
 fn assign_printer_names_the_file_hrcdrhcdir1e_hrcdrhcdir58() {
     let clauses = [("PRTOUT", "ASSIGN TO PRINTER"), ("PRT-TWO", "ASSIGN TO PRINTER"), ("PRTLIT", "ASSIGN TO PRINTER 'prseq.dat'"), ("PRTITEM", "ASSIGN TO PRINTER W"), ("PRTWORD", "ASSIGN TO PRINTER LISTING")];
     for (what, set) in [("name", "$SET ASSIGN-PRINTER()"), ("extension", "$SET ASSIGN-PRINTER\"\" PRINT-EXT\"PRN\"")] {
-        let group = vec![printer_program(set, &clauses)];
+        let group = vec![sets_listing(&printer_program(set, &clauses))];
         common::with_rules(unix_rules(None), || check_groups_by(&format!("mf-assign-printer-{what}"), &[group], &[], Dialect::MicroFocus));
     }
 }
@@ -2105,7 +2163,7 @@ fn assign_printer_unspecified_ufi016_hrcdrhcdir1e() {
 #[test]
 fn assign_printer_with_a_name_and_several_names_hrcdrhcdir1e_hrlhlhpdf209() {
     let clauses = [("PRTOUT", "ASSIGN TO PRINTER"), ("PRTLIT", "ASSIGN TO PRINTER 'first.dat' 'second.dat'"), ("PRTITEM", "ASSIGN TO PRINTER W 'second.dat'"), ("PRTWORD", "ASSIGN TO PRINTER LISTING SPOOLED")];
-    let group = vec![printer_program("$SET ASSIGN-PRINTER\"Out.prt\"", &clauses)];
+    let group = vec![sets_listing(&printer_program("$SET ASSIGN-PRINTER\"Out.prt\"", &clauses))];
     common::with_rules(unix_rules(None), || check_groups_by("mf-assign-printer-given", &[group], &[], Dialect::MicroFocus));
     let second = printer_program("$SET ASSIGN-PRINTER\"Out.prt\"", &[("PRTOUT", "ASSIGN TO PRINTER-1")]);
     let errors = common::with_rules(unix_rules(None), || translated_together(std::slice::from_ref(&second), Dialect::MicroFocus)).map(|_| ()).unwrap_err();
@@ -2122,6 +2180,7 @@ fn assign_to_printer_1_prdevc_hrlhlhpdf209_ufi023_hrcdrhcdir1e() {
     let second = |set: &str| printer_program(set, &[("PRTOUT", "ASSIGN TO PRINTER-1")]);
     let mapped = second("").replace("'COBDATA'", "'dd_LPT2'").replace("'@'", "'@/spool.txt'");
     let named = printer_program("", &[("PRTLIT", "ASSIGN TO PRINTER-1 'prseq.dat'"), ("PRTITEM", "ASSIGN TO PRINTER-1 W"), ("PRTWORD", "ASSIGN TO PRINTER-1 LISTING")]);
+    let named = sets_listing(&named);
     for (what, program) in [("lpt2", mapped), ("named", named)] {
         common::with_rules(unix_rules(None), || check_groups_by(&format!("mf-assign-printer-1-{what}"), &[vec![program]], &[], Dialect::MicroFocus));
     }

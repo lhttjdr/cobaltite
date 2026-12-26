@@ -17,6 +17,7 @@
 //! known for sure is left out (a `None` layout) or reported as uncertain
 //! ([`Certainty::Unsure`]), never guessed.
 
+pub mod assigned;
 mod build;
 pub mod class_body;
 pub use build::oracle_option;
@@ -579,6 +580,8 @@ pub mod remarks {
     pub const COBOL_DIR_REJECTED: &str = "lint.portability.cobol-dir-rejected";
     /// A directive in $SET whose page does not let it be there, and which changes nothing that matters.
     pub const NOT_IN_SET: &str = "lint.portability.not-in-set";
+    /// A word which only ASSIGN has and which is the name of the file, though it is a data item in other versions.
+    pub const ASSIGNED_WORD: &str = "lint.portability.assigned-word";
 
     pub const ALL: &[&str] = &[
         NEVER_EXECUTED,
@@ -600,6 +603,7 @@ pub mod remarks {
         COBSQL_TYPE,
         COBOL_DIR_REJECTED,
         NOT_IN_SET,
+        ASSIGNED_WORD,
     ];
 }
 
@@ -878,6 +882,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     }
     types::check(&mut model);
     for p in &mut model.programs {
+        p.remark_assigned_words();
         calls::check_literals(p, &p.settings.clone().rules);
         for (node, why) in p.refused.clone() {
             // The refusal of a point of behaviour no manual settles, whose code its text names (as INVOKED in a call

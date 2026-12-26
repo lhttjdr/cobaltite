@@ -1792,3 +1792,42 @@ Micro Focus 有两种原型。调用原型（`PROGRAM-ID. X IS EXTERNAL.`）检�
   - Bing：结果与查询无关，或与 COBOL 无关。
   - Yahoo! JAPAN：只有已知的页面；中文只有 amc.rocketsoftware.co.jp 的 HRLHLHEXAM01。
   - community.rocketsoftware.com：没有可读的结果。
+
+<a id="mf-assign-undeclared-word"></a>
+## Micro Focus：ASSIGN 中程序没有声明的单词
+
+不带 `EXTERNAL` 和 `ASSIGN"EXTERNAL"` 时，`ASSIGN TO` 之后没有声明的单词是由编译器生成、由程序赋值的数据项。对于默认的 `ASSIGN"DYNAMIC"` 把该单词当作什么，各版本的 `ASSIGN` 指令页面说法不一。只有当程序其他地方都没有该单词、因而永远无法赋值时，这才有影响（`UFI027`）。
+
+| 版本 | HRCDRHCDIR1D：`DYNAMIC` 时子句中是 |
+|---|---|
+| Enterprise Developer 2.1、2.2、2.2 Update 1 | 未说明（"EXTERNALまたはDYNAMIC"） |
+| Enterprise Developer 2.2 Update 2、2.3 | 数据名或文字 |
+| Enterprise Developer 2.3 Update 1、2.3 Update 2；Visual COBOL 2.3 Update 2 | 外部文件引用 |
+| Enterprise Developer 和 Visual COBOL 3.0、4.0、5.0 | 数据名或文字 |
+| Enterprise Developer 和 Visual COBOL 6.0 | 外部文件引用 |
+| Enterprise Developer 和 Visual COBOL 7.0 到 9.0、10.0、11.0 | 数据名或文字 |
+
+- 以上是日文页面。7.0 的英文页面（docs-be.rocketsoftware.com 的 `enterprisedeveloper_dg4_70_html` 和 `visualcobol_dg4_70_html`）与日文 7.0 相同："DYNAMIC The ASSIGN clause contains a data name or literal"，"EXTERNAL the ASSIGN clause contains an external-file-reference"。
+- 更早的产品只列出这两个词：Object COBOL 4.1 和 Server Express 1.0 到 5.1 的 cyadir、REUZE Developer 6.0d 的 rhcdir1d、COBOL 3.2 的 System Reference Vol 2。所有版本的默认都是 `ASSIGN"DYNAMIC"`。
+- 所有版本中的数据项：HRLHLHPDF209（"your COBOL system declares it implicitly"）、更早产品的 lhpdf209 和 lrpdf2、BKFHFHNAMES005 和 fhname（`OPEN` 之前 "the program must give a value to the data item"）、B2433-90044 的 Dynamic File Assignment。
+
+该数据项的大小（更长的名称按它截断）从级别 10 起才有说明，之前是 `UFI032`：
+
+| 版本 | 大小 | 页面 |
+|---|---|---|
+| 级别 1，LEVEL II COBOL | 未说明："file-identifier will be implicitly defined if it is not explicitly defined" | Language Reference 09-01991-08，第 5-11 和 7-13 页；1984 年 2 月的版本有同一规则 |
+| 级别 2 到 9 | 没有找到手册 | |
+| 级别 10，COBOL 3.2 | "an implicit definition of pic x(65)" | B2433-90044 的 Dynamic File Assignment |
+| 级别 10，Object COBOL 4.1 | PIC X(65) | fhname 的 2.2.2 |
+| Net Express 3.0 和 Server Express 1.0 起 | PIC X(255) | fhname、BKFHFHNAMES005 |
+
+以下检索没有找到级别 10 以前的大小：COBOL 3.2 的 Compatibility Guide、User Guide、Language Reference 及其发行说明；用英文、日文和中文在网上检索 COBOL/2、COBOL 3.0 和 3.1 与 "implicit definition"、PIC X(65)（Yahoo! JAPAN、Google 和 Bing 给出 B2433-90044 的页面、Server Express 4.0 的 fhname 和 Visual COBOL）。
+
+以下检索没有结果，检索内容是 `OPEN` 遇到从未赋值的数据项时会怎样，以及 2.3 Update 1、2.3 Update 2 和 6.0 的英文页面：
+
+- docs-be.rocketsoftware.com：在为 2.3、6.0 和 12.0 尝试的各个 bundle 中，`HRCDRHCDIR1D` 返回 404。microfocus.com：404，或转到介绍品牌的页面。Wayback Machine 没有这些地址的副本；按页面名称的检索超时。
+- 网络检索，用英文、日文和中文：
+  - Yahoo! JAPAN：Server Express 4.0 的 fhname、BKFHFHNAME、HRLHLHPDF209 及其 REUZE 的页面，都是已知的；中文没有结果。
+  - Google：REUZE 的页面。
+  - Bing：一份关于 GnuCOBOL 的报告，不能作为 Micro Focus 的证据。
+  - DuckDuckGo 返回图片验证，没有绕过。

@@ -7,6 +7,7 @@ use cobaltite_rules::{FirstValue, MissingForUpdate, RecordHeader, RecordLengths,
 use cobaltite_runtime::files::Mapping;
 use cobaltite_runtime::one_path::{Locking, Shares};
 use cobaltite_runtime::{Number, Repr};
+use cobaltite_semantics::assigned::{device_of, AssignedTo, Device, OnlyAssigned};
 use cobaltite_semantics::{Definition, ItemId, Outcome, Target, Usage};
 
 use crate::conditions::relation;
@@ -206,7 +207,7 @@ impl Lowerer<'_> {
                 "assignClause" => {
                     let word = upper(&c).rsplit(' ').next().unwrap_or_default().trim_matches(['\'', '"']).to_string();
                     is_vsam_sequential = cobaltite_runtime::files::is_vsam_sequential(&word);
-                    device = self.assigned_device(&c).map(|(device, _)| device);
+                    device = self.program.device(&c).map(|(device, _)| device);
                     let (to, externally) = self.assigned(&c, select)?;
                     (assigned, assigned_externally) = (Some(to), externally);
                 }
@@ -575,7 +576,10 @@ impl Lowerer<'_> {
     /// ASSIGN TO DYNAMIC of Micro Focus has a data item, whose value is the name of the file (HRLHLHPDF209;
     /// ファイル名の動的割り当て, BKFHFHNAMES005, and its example, HHFLCHNAME02), mapped as the contents of other
     /// data items (BKFHFHNAMEU002); a literal is not allowed with it (HRLHLHPDF209). Where the program does not
-    /// declare the item, the compiler makes one, PIC X(255) (BKFHFHNAMES005), as the semantics does here.
+    /// declare the item, the compiler makes one, PIC X(255) (BKFHFHNAMES005), as the semantics does here, also for a word
+    /// without DYNAMIC, unless ASSIGN"EXTERNAL" is on (HRLHLHPDF209, HRCDRHCDIR1D). A word which nothing else in the program has is
+    /// the name of the file where the page of the version says so, else the point UFI027:
+    /// [`cobaltite_semantics::Program::only_assigned`].
     ///
     /// Of several names of Micro Focus, also after EXTERNAL and DYNAMIC, "the first assignment takes effect", and "subsequent
     /// assignments within any one ASSIGN clause are documentary only" (HRLHLHPDF209).
@@ -586,64 +590,41 @@ impl Lowerer<'_> {
     ///
     /// ASSIGN TO PRINTER of Micro Focus: see [`Lowerer::assigned_to_printer`]. `select`: the SELECT of the clause.
     fn assigned(&self, clause: &Rc<Tree>, select: &Rc<Tree>) -> Result<(Operand, bool)> {
-        if let Some(printer) = self.printer(clause) {
-            return self.assigned_to_printer(clause, &printer, select);
-        }
-        let to = part(clause, "assignToClause")?;
-        let words: Vec<String> = parts(&to)
-            .iter()
-            .filter_map(|p| match p {
-                Part::Word(w) if w != "TO" => Some(w.clone()),
-                _ => None,
-            })
-            .collect();
-        let micro_focus = self.rules.variable_contents == VariableContents::MicroFocus;
-        let (is_external, is_dynamic) = match words.as_slice() {
-            [] => (false, false),
-            [w] if w == "EXTERNAL" => (true, false),
-            [w] if w == "DYNAMIC" && micro_focus => (false, true),
-            _ => return unsupported(clause),
-        };
-        let names = self.assigned_device(clause).map(|(_, words)| nodes(&words)).filter(|names| !names.is_empty()).unwrap_or_else(|| nodes(&to));
-        let name = match names.first() {
-            Some(first) if micro_focus => first.clone(),
-            _ => only(&to)?,
-        };
-        if let Some(qualifier) = names.get(1).filter(|n| n.is_node_named("qualifier")) {
-            if is_external {
-                return error(&name, format!("ASSIGN TO EXTERNAL {} {}, where a COBOL word names the file, not a data item with a qualifier (HRLHLHPDF209, BKFHFHNAMES006)", upper(&name), upper(qualifier)));
-            }
-            return self.assigned_qualified(&name, qualifier, is_dynamic || self.assigns_to_items(&name));
-        }
-        if is_dynamic {
-            let word = upper(&name);
-            return match name.name().unwrap_or_default() {
-                "name" | "dataName" => match self.assigned_item(&name, &word)? {
-                    Some(item) => Ok((item, false)),
-                    None => error(
-                        &name,
-                        format!(
-                            "not supported: ASSIGN TO DYNAMIC {word}, which is not declared: the compiler of Micro Focus \
-                             makes it PIC X(255) (BKFHFHNAMES005); declare it"
+        match self.program.assigned_to(clause) {
+            AssignedTo::Printer(printer) => self.assigned_to_printer(clause, &printer, select),
+            AssignedTo::Named(name) => self.assigned_name(clause, &name),
+            AssignedTo::Dynamic(name) => {
+                let word = upper(&name);
+                match name.name().unwrap_or_default() {
+                    "name" | "dataName" => match self.assigned_item(&name, &word)? {
+                        Some(item) => Ok((item, false)),
+                        None => error(
+                            &name,
+                            format!(
+                                "not supported: ASSIGN TO DYNAMIC {word}, which is not declared: the compiler of Micro Focus \
+                                 makes it PIC X(255) (BKFHFHNAMES005); declare it"
+                            ),
                         ),
-                    ),
-                },
-                "literal" => error(&name, "ASSIGN TO DYNAMIC has a data item, not a literal (HRLHLHPDF209)".to_string()),
-                _ => unsupported(clause),
-            };
+                    },
+                    "literal" => error(&name, "ASSIGN TO DYNAMIC has a data item, not a literal (HRLHLHPDF209)".to_string()),
+                    _ => unsupported(clause),
+                }
+            }
+            AssignedTo::External(name) => {
+                let text = |t: &str| -> Result<Operand> { Ok(Operand::Text(self.alphanumeric_bytes_of(t, &name)?)) };
+                let word = upper(&name);
+                match cobaltite_runtime::files::external_name(&word) {
+                    Some(_) if self.maps_whole_words() => Ok((text(&word)?, true)),
+                    Some(after) => Ok((text(after)?, true)),
+                    None => error(&name, format!("{word} has nothing after its last hyphen, which is the name (HRLHLHPDF209)")),
+                }
+            }
+            AssignedTo::Qualified { name, qualifier, is_dynamic } => self.assigned_qualified(&name, &qualifier, is_dynamic || self.assigns_to_items(&name)),
+            AssignedTo::ExternalQualified(name, qualifier) => {
+                error(&name, format!("ASSIGN TO EXTERNAL {} {}, where a COBOL word names the file, not a data item with a qualifier (HRLHLHPDF209, BKFHFHNAMES006)", upper(&name), upper(&qualifier)))
+            }
+            AssignedTo::Other(node) => unsupported(&node),
         }
-        if is_external {
-            let text = |t: &str| -> Result<Operand> { Ok(Operand::Text(self.alphanumeric_bytes_of(t, &name)?)) };
-            let whole = self.maps_whole_words();
-            let word = upper(&name);
-            return match (name.name().unwrap_or_default(), cobaltite_runtime::files::external_name(&word)) {
-                ("name" | "dataName", Some(_)) if whole => Ok((text(&word)?, true)),
-                ("name" | "dataName", Some(after)) => Ok((text(after)?, true)),
-                ("name" | "dataName", None) => error(&name, format!("{word} has nothing after its last hyphen, which is the name (HRLHLHPDF209)")),
-                _ => unsupported(clause),
-            };
-        }
-        self.assigned_name(clause, &name)
     }
 
     /// [MF] COBOL 3.2 and Object COBOL 4.1 (and level 10 alone, which is one of them) map an external name by what
@@ -658,7 +639,7 @@ impl Lowerer<'_> {
 
     /// Whether a name in an ASSIGN clause can be an item: the directive before it sets it, else it is as for the program.
     fn assigns_to_items(&self, node: &Rc<Tree>) -> bool {
-        self.program.rules_of_assigned(node).run.assigns_to_items.unwrap_or(self.rules.assigns_to_items)
+        self.program.assigns_to_items(node).unwrap_or(self.rules.assigns_to_items)
     }
 
     /// What `name` in `clause` is, a literal or a word, without EXTERNAL or DYNAMIC: see [`Lowerer::assigned`].
@@ -667,6 +648,19 @@ impl Lowerer<'_> {
         let text = |t: &str| -> Result<Operand> { Ok(Operand::Text(self.alphanumeric_bytes_of(t, name)?)) };
         let whole = self.maps_whole_words();
         let to_items = self.assigns_to_items(name);
+        let only_assigned = self.program.only_assigned(clause, name).filter(|_| to_items && matches!(name.name(), Some("name" | "dataName")));
+        if let Some(only) = only_assigned {
+            if only == OnlyAssigned::Unsettled {
+                let word = text_of(name);
+                let place = format!(
+                    "not supported: a file assigned to {word}, which the program neither declares nor has anywhere else, so that it never gets \
+                     the name of a file: if {word} is the name, write the literal \"{word}\" in place of the word, else declare {word} and move \
+                     the name to it before OPEN (HRCDRHCDIR1D, HRLHLHPDF209)"
+                );
+                self.decide("UFI027", &place).or_else(|text| error(name, text))?;
+            }
+            return Ok((text(&text_of(name))?, false));
+        }
         let operand = match name.name().unwrap_or_default() {
             // [MF] Also a DBCS literal, as its characters (HRLHLHDBCS0Q).
             "literal" => match self.name_with_dbcs(name, || self.literal(name))? {
@@ -676,6 +670,12 @@ impl Lowerer<'_> {
             // It is a dataName after a device, such as PRINTER.
             "name" | "dataName" if to_items => match self.assigned_item(name, &upper(name))? {
                 Some(item) => Ok(item),
+                // [MF] A word which nothing declares is an item too (HRLHLHPDF209), which the semantics makes. This one names
+                // something else than an item.
+                None if self.rules.variable_contents == VariableContents::MicroFocus && !self.program.assigns_own_name(clause, name) => {
+                    let word = upper(name);
+                    return error(name, format!("{word} is not a data item, which has the name of a file (HRLHLHPDF209)"));
+                }
                 None => text(&text_of(name)),
             },
             // The external name, after label- and S- or AS- (p. 142 of SC27-8713-03), and so with ASSIGN"EXTERNAL".
@@ -684,31 +684,6 @@ impl Lowerer<'_> {
             _ => unsupported(clause),
         };
         Ok((operand?, false))
-    }
-
-    /// [MF] The device in an ASSIGN clause and its `diskClause`, with names of files after it or without (HRLHLHPDF209). `None`
-    /// for LINE ADVANCING, MULTIPLE REEL or UNIT, and DISK FROM, which say something else.
-    fn assigned_device(&self, clause: &Rc<Tree>) -> Option<(Device, Rc<Tree>)> {
-        if self.rules.variable_contents != VariableContents::MicroFocus {
-            return None;
-        }
-        let words = clause.child_named("assignToClause")?.child_named("diskClause")?;
-        let device = match device_of(&words).as_str() {
-            "DISK" => Device::Disk,
-            "DISKFILE" | "FILE" => Device::DiskFile,
-            "KEYBOARD" | "DISPLAY" => Device::Console,
-            "PRINTER" | "PRINTER-1" => Device::Printer,
-            _ => return None,
-        };
-        Some((device, words))
-    }
-
-    /// [MF] The `diskClause` of ASSIGN TO PRINTER or PRINTER-1, with names of files after it or without; not after DYNAMIC or
-    /// EXTERNAL.
-    fn printer(&self, clause: &Rc<Tree>) -> Option<Rc<Tree>> {
-        let to = clause.child_named("assignToClause")?;
-        let is_alone = parts(&to).iter().all(|p| !matches!(p, Part::Word(w) if w != "TO"));
-        self.assigned_device(clause).filter(|(device, _)| is_alone && *device == Device::Printer).map(|(_, words)| words)
     }
 
     /// [MF] The item `name` with its `qualifier`, which has the name of a file: "all data-names can be qualified" (HRLHLHPDF209).
@@ -752,13 +727,6 @@ impl Lowerer<'_> {
     /// is a data item; no page tells what the qualifier does with ASSIGN"EXTERNAL", which makes the name one for the operating
     /// system (HRCDRHCDIR1D): the point UFI026.
     fn assigned_to_printer(&self, clause: &Rc<Tree>, printer: &Rc<Tree>, select: &Rc<Tree>) -> Result<(Operand, bool)> {
-        match nodes(printer).as_slice() {
-            [] => {}
-            [name, qualifier, ..] if qualifier.is_node_named("qualifier") => {
-                return self.assigned_qualified(name, qualifier, self.assigns_to_items(name));
-            }
-            [name, ..] => return self.assigned_name(clause, name),
-        }
         let settings = self.program.settings_of_assigned(printer);
         let is_second = device_of(printer) == "PRINTER-1";
         let (keyword, assumed) = if is_second { ("PRINTER-1", "LPT2") } else { ("PRINTER", "LPT1") };
@@ -825,7 +793,7 @@ impl Lowerer<'_> {
     }
 
     /// The item named `word` which a file is assigned to, of this program or GLOBAL in one around it; `None` if
-    /// there is none.
+    /// there is none. [MF] For one which the compiler makes in the levels before 10, no page tells the size: the point UFI032.
     fn assigned_item(&self, name: &Rc<Tree>, word: &str) -> Result<Option<Operand>> {
         let items = &self.program.items;
         let mut found = (0..items.len()).filter(|&i| items[i].name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(word)));
@@ -833,6 +801,15 @@ impl Lowerer<'_> {
             (Some(_), Some(_)) => return error(name, format!("{word} is ambiguous")),
             (found, _) => found.map(|i| Target { program: self.id, definition: Definition::Item(i) }),
         };
+        let is_made = matches!(own, Some(Target { definition: Definition::Item(i), .. }) if self.program.is_made_by_assign(&items[i]));
+        if is_made && !self.program.settings.rules.knows_assigned_item_size() {
+            // Its only value is the size which the semantics gives the item.
+            let place = format!(
+                "not supported: a file assigned to {word}, which the program does not declare, in a level before 10, as no page tells the size of the \
+                 item which the compiler then makes, to which a longer name is cut: declare {word} (B2433-90044, 2.2.2 of fhname)"
+            );
+            self.decide("UFI032", &place).or_else(|text| error(name, text))?;
+        }
         // It can be GLOBAL in a program around this one.
         let outer = match self.outcome(name) {
             Some(&Outcome::Resolved(t)) if t.program != self.id => Some(t),
@@ -1416,33 +1393,4 @@ impl Lowerer<'_> {
         self.add(Operation::Rewrite { file, record, handled }, s);
         self.either_key(file, s, context)
     }
-}
-
-/// [MF] The words before the name of a file in an ASSIGN clause: see [`Lowerer::assigned_device`].
-#[derive(Clone, Copy, PartialEq)]
-enum Device {
-    Disk,
-    /// DISK FILE, or FILE alone.
-    DiskFile,
-    /// KEYBOARD or DISPLAY.
-    Console,
-    /// PRINTER or PRINTER-1.
-    Printer,
-}
-
-impl Device {
-    /// The words for a message; `None` for PRINTER, which has checks of its own.
-    fn words(self) -> Option<&'static str> {
-        match self {
-            Device::Disk => Some("DISK"),
-            Device::DiskFile => Some("DISK FILE"),
-            Device::Console => Some("KEYBOARD or DISPLAY"),
-            Device::Printer => None,
-        }
-    }
-}
-
-/// The words of a `diskClause` without the names of files: `PRINTER-1` is two tokens, `PRINTER-` and `1`.
-fn device_of(clause: &Tree) -> String {
-    parts(clause).into_iter().filter_map(|p| if let Part::Word(w) = p { Some(w) } else { None }).collect()
 }

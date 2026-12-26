@@ -66,6 +66,7 @@
 | `SQL007` | `lint.sql.cobsql-type` | info | MF | `PREPROCESS(cobsql)` 最后一个 `COBSQLTYPE` 的值不对，COBSQL 改用 Oracle：即提示 CSQL-I-003 | Visual COBOL 12.0，CSQL-I-003 (xqe1742952536056)；COBSQLTYPE (pbg1742952534367) |
 | `PRT002` | `lint.portability.cobol-dir-rejected` | warning | MF | `cobol.dir` 中所选级别的编译器没有的指令；2.3 Update 1 之前的 Enterprise Developer 2.1 到 2.3 与 Server Express 4.0 SP2 的编译器跳过它继续编译，Cobaltite 也一样。其他级别拒绝这样的指令 | Enterprise Developer 2.1 到 2.3 的 HHBUCHCOMP09；Server Express 4.0 SP2 cycobc 的 10.2.6.2.1 |
 | `PRT003` | `lint.portability.not-in-set` | warning | MF | `$SET` 中其页面不允许放在那里的指令：到 2.2 Update 1 为止，小于 4 的 `INTLEVEL` 和 `NOINTLEVEL`，以及什么都不改变的 `ARITHMETIC`（如 `"MF"`）。它们被接受；4 及以上的 `INTLEVEL` 和有所改变的 `ARITHMETIC` 被拒绝 | Enterprise Developer 2.1 到 2.2 Update 1 的 HRCDRHCDIR3T，2.2、2.2 Update 1 和 Studio Enterprise Edition 6.0 SP1 的 HRCDRHCDIR1A；REUZE Developer 6.0d 的 rhcdir1a；Object COBOL 4.1 和 Server Express 1.0 到 5.1 的 cyadir |
+| `PRT004` | `lint.portability.assigned-word` | warning | MF | `ASSIGN TO` 之后、程序其他地方都没有的单词，在 2.3 Update 1、2.3 Update 2 和 6.0 中按文件名处理；在其他版本中它是数据项。请把名称写成文字，或声明该数据项并赋值，见 [ASSIGN](input/README.md#assign) | 2.3 Update 1、2.3 Update 2、6.0 的 HRCDRHCDIR1D；2.3、3.0 到 5.0、7.0 到 11.0 的 HRCDRHCDIR1D；HRLHLHPDF209 |
 
 抑制注释本身也是规则的结果：
 

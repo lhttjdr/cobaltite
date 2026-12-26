@@ -1,10 +1,10 @@
-# グラフ出力：制御フローとデータフローの JSON lines（形式 17）
+# グラフ出力：制御フローとデータフローの JSON lines（形式 18）
 
 `cobaltite analyze` が書く JSON lines です。各プログラムの制御フローとデータフローをグラフ データベース向けに出力します。
 
 関連：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文書の目次](../../README.md#文書の目次)
 
-状態：形式 17（2026-12-26：形式 16 で、`CONNECT` の `text` のパスワードを `***` としたもの。[パスワード](#パスワード)を参照。形式 16 は 2026-12-26：形式 15 で、SQL 文の `unknown` に `sql-text` と `sql-name` を加え、列をそれを囲む問い合わせによって決めるようにしたもの。[不明](#不明)を参照。形式 15 は 2026-12-26：形式 14 で、IBM MQ の構造体のフィールドをポインタより後とオプション構造体でも区別し、フィールドの使用に `mq_version` と `implicit: true` を付け、`CALL 'MQCTL'` の行き先を見つからないプログラムではなく `routine:MQCTL` としたもの。[IBM MQ](#ibm-mq) を参照。形式 14 は 2026-12-25：形式 13 で、バージョンの記憶域規則が分からないときにオフセット、長さ、集団項目のサイズを書かないようにしたもの。[記憶域規則が分からないとき](#記憶域規則が分からないとき)を参照。形式 13 は 2026-12-23：形式 12 で、クラスのファクトリ、オブジェクト、`CLASS-OBJECT`、メソッドに固有の ID を付けたもの。[ID](#id) を参照。形式 12 は 2026-12-22：IBM MQ の呼び出しを加えた形式 11 で、`REACHES` を共有の `Definitions` 頂点経由にしたもの。[データフロー](#データフロー)を参照）、2026-12-21 実装（サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照）。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
+状態：形式 18。古い形式の下層は拒否するので、`analyze -o` で新しく書くこと。サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
 
 `cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
 
@@ -101,7 +101,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 | `block` | `block:` の後に最初の文の ID。文のない段落の入口は `#0` | `block:PAYROLL//MAIN#3` |
 | `data` | `PROG/` と修飾名。いちばん外側から `.` でつなぐ。FILLER は `FILLER~n`（その集団の n 番目、1 から） | `data:PAYROLL/EMP-REC.EMP-NAME` |
 | `fd` | `PROG/` と SELECT のファイル名 | `fd:PAYROLL/EMP-FILE` |
-| `file` | ASSIGN の外部名（プログラムの書いたとおり） | `file:EMPFILE` |
+| `file` | ASSIGN の外部名。定数はプログラムの書いたとおり、語は[プログラム間](#プログラム間)のとおり | `file:EMPFILE` |
 | `table` | SQL の書いた表名。スキーマが書いてあれば付ける | `table:HR.EMPLOYEE` |
 | `column` | 表と列 | `column:HR.EMPLOYEE.SALARY` |
 | `copybook` | copybook のパス。プロジェクトからの相対パス | `copybook:copy/emprec.cpy` |
@@ -312,7 +312,14 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 - **ファイル：**
   - 各 `FileDescription` は外部名で `File` に `ASSIGNED_TO` する。
   - 同じ名前を ASSIGN する 2 つのプログラムは、その `File` 頂点を共有する。
-  - データ項目への ASSIGN は、値が実行時までわからないので[不明](#不明)とする。
+  - 名前は `cobaltite run` がファイルを開くときの名前で、環境による名前のマッピングは含まない。
+    - 定数は書いたとおり。Micro Focus は名前の前の PRINTER を無視する。
+    - Micro Focus の 1 つの ASSIGN に複数の名前があるときは、最初の名前。
+    - 外部名は、語の最後のハイフンより後を大文字にしたもの。EXTERNAL の後の語、Micro Focus で ASSIGN"EXTERNAL" を指定したときのすべての語、IBM の語がそうである。`UT-S-MASTER` は `file:MASTER` になる。
+    - Micro Focus で ASSIGN"EXTERNAL" を指定しないとき、SELECT 自身のファイル名は書いたとおり。
+    - ASSIGN にしか現れない語は、書かれたとおり：Micro Focus 2.3 Update 1、2.3 Update 2、6.0 と、プロジェクトの `[unspecified]` が `UFI027` を受け入れるほかの版（[execution.md](../../dialects/compatibility/execution.md)）。それ以外では unknown；
+  - 名前がデータ項目にあるもの（値が実行時までわからない。GnuCOBOL と、ASSIGN"EXTERNAL" を指定しない Micro Focus は、宣言のない語もデータ項目とする）、名前のない PRINTER、ほかの方言で 1 つの ASSIGN に複数の名前があるものは[不明](#不明)とする。
+  - SORT の作業ファイルの SD には、ASSIGNED_TO も `unknown` もない。
 - **SQL：**
   - `READS` と `WRITES` は EXEC SQL 文から表へ向かい、文が列を名指すときは列へも向かう。
   - PREPARE や EXECUTE IMMEDIATE のリテラル SQL 文字列は EXEC SQL 文の SQL として読む：その文から表と列へ `READS` と `WRITES` があり、[不明](#不明)にならない。ホスト変数や式のテキストは `sql-dynamic` のままである。
@@ -424,7 +431,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 
 - 呼び先や対象がわからない頂点は `unknown`（理由のリスト）を持つ。`Statement` のものと、`FileDescription` の `assign` がある：
   - `call-target`：データ項目の CALL
-  - `assign`：データ項目への ASSIGN（`FileDescription`）
+  - `assign`：データ項目への ASSIGN、または名前のわからないその他の ASSIGN（`FileDescription`、[プログラム間](#プログラム間)）
   - `sql-dynamic`：PREPARE または EXECUTE IMMEDIATE のテキストがホスト変数または式（リテラル文字列は静的な SQL として解析する）
   - `sql-text`：SQL 文、または PREPARE や EXECUTE IMMEDIATE のリテラル文字列に、文法が読めない部分があり（全体のこともある）、その中の表や列が欠けている可能性がある（残りの部分の辺はある）
   - `sql-name`：列がどの表のものか、またはどの表を変更するかがテキストからわからない（ほかの名前の辺はある）
