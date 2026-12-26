@@ -1200,3 +1200,35 @@ fn spzero_is_not_supported() {
     assert!(!program.exists());
     fs::remove_dir_all(&work).unwrap();
 }
+
+/// A CALL which does not fit its call prototype, the point UCA030 (HRLHLHDPF602, HRLHLHCPRO01U905), is not compiled at the default and with
+/// `measured`; with `unguaranteed` the program does what `run` does. What a CALL takes from its prototype in a compiled program is in
+/// `call-prototypes-mf.cbl`.
+#[test]
+fn a_mismatch_with_a_prototype_is_not_compiled_uca030_hrlhlhdpf602() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("prototypes-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let lines = ["PROGRAM-ID. S IS EXTERNAL.", "DATA DIVISION.", "LINKAGE SECTION.", "01 L PIC 9(4).", "PROCEDURE DIVISION USING L.", "END PROGRAM S.",
+        "IDENTIFICATION DIVISION.", "PROGRAM-ID. M.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 X PIC X(4) VALUE \"0034\".",
+        "PROCEDURE DIVISION.", "    DISPLAY \"start\"", "    CALL \"S\" USING X", "    STOP RUN.", "END PROGRAM M.",
+        "IDENTIFICATION DIVISION.", "PROGRAM-ID. S.", "DATA DIVISION.", "LINKAGE SECTION.", "01 L PIC 9(4).", "PROCEDURE DIVISION USING L.", "    DISPLAY L", "    GOBACK.", "END PROGRAM S."];
+    let (file, program) = (work.join("p.cbl"), work.join("p"));
+    fs::write(&file, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+    let compile = |level: &str| cobaltite().arg("compile").args(options).args(["--dialect", "MF", "--unspecified", level]).arg(&file).arg("-o").arg(&program).output().unwrap();
+    for level in ["refuse", "measured"] {
+        let o = compile(level);
+        let errors = String::from_utf8_lossy(&o.stderr);
+        assert_eq!(o.status.code(), Some(1), "{level}: {}", shown(&o));
+        assert!(errors.contains("the CALL of S does not fit its call prototype: X is not described as the parameter L") && errors.contains("(UCA030 unspecified.calls."), "{level}: {errors}");
+        assert!(!program.exists(), "{level}");
+    }
+    let o = compile("UCA030=unguaranteed");
+    assert_eq!(o.status.code(), Some(0), "{}", shown(&o));
+    let ran = Command::new(&program).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+    assert_eq!((ran.status.code(), &*ran.stdout), (Some(0), &b"start\n0034\n"[..]), "{}", shown(&ran));
+    fs::remove_dir_all(&work).unwrap();
+}

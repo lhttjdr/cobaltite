@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 401 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 80、`UCI` 43、`UDI` 48、`UDT` 10、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 8、`UFI` 10、`UTP` 21；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 409 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 80、`UCI` 43、`UDI` 48、`UDT` 10、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 16、`UFI` 10、`UTP` 21；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -199,6 +199,14 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA020` | `unspecified.calls.returning-address-1024-mf` | unknown | MF | refuse |
 | `UCA021` | `unspecified.calls.run-time-system-1024-mf` | unknown | MF | refuse |
 | `UCA022` | `unspecified.calls.returning-beyond-system-area-mf` | undefined | MF | refuse |
+| `UCA030` | `unspecified.calls.prototype-mismatch-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA031` | `unspecified.calls.prototype-and-definition-differ-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA032` | `unspecified.calls.several-prototypes-of-a-name-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA033` | `unspecified.calls.prototype-after-a-program-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA034` | `unspecified.calls.prototype-parameter-class-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA035` | `unspecified.calls.prototype-numeric-literal-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA036` | `unspecified.calls.delimited-only-spaces-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA037` | `unspecified.calls.literal-of-a-program-prototype-mf` | unknown | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -601,6 +609,16 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA021`：程序与运行时系统之间的 1024：对单元测试、DL/I、Pro*COBOL、OpenTP1、MQI 的例程或 `X"AF"` 的 `CALL`，带 `RETURNING` 的 `INVOKE`，以及首部有 `RETURNING` 的方法、CICS 程序或由 entryCallback 调用的程序。所有例程中，12.0 的页面只提到 XML Extensions 和与 RM/COBOL 兼容的例程（iik1742952253329）；sjz1742952238557 还说 `CALL "SYSTEM"` 只有在 1024 下才与 RM/COBOL 兼容。没有级别接受它。
   - 用字面量的 `CALL` 在运行之前被拒绝；用数据项中的名称或指针的 `CALL` 在执行处被拒绝。Java 拒绝所有使用约定 1024 的程序。
 - `UCA022`（台账 T0661，MF）：标准调用约定下，`CALL` 的 `RETURNING` 或 `GIVING` 之后的数据项不是数字，并且大于系统区（4 字节，地址为 8 字节时是 8 字节）。此时系统“may”变得“catastrophically corrupt”（HRLHLHDPF602），所以没有级别接受它。无论 `CALL` 调用什么，都在运行之前拒绝。可以运行的部分见 [execution.md](dialects/compatibility/execution.md#by-value-和-returning)；检索记录见[证据](evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)。
+- `UCA030` 至 `UCA037`（MF）：调用原型。可以运行的部分见 [execution.md](dialects/compatibility/execution.md#call-prototypes-of-micro-focus)；检索记录见[证据](evidence/README.md#mf-prototypes)。它们在运行之前决定；只有 `UCA036` 的实参是数据项时例外，因为其值在执行 `CALL` 时才知道。`measured` 拒绝，因为 MF 没有可以测量的来源。`unguaranteed` 给出警告，并且：
+  - `UCA030`，不符合原型的 `CALL`（HRLHLHDPF602、HRLHLHCPRO01U905）：按所写执行，不从原型取得任何内容。
+  - `UCA031`，源程序中的程序或 `ENTRY` 的描述与其原型不同：不作比较，`CALL` 按原型执行。
+  - `UCA032`，`CALL` 的名称有多个描述不同的原型：第一个起作用。描述相同的原型（例如同一个 COPY 库被复制两次）算作一个。
+  - `UCA033`，原型在其他程序之后，而原型“must precede all other types of source units”（HRLHLHPDF101）：如同放在最前面一样起作用。
+  - `UCA034`，规则没有提到的类（例如字母类或国家字符类，HRLHLHCLANU034）的形参，其实参的描述与它不同：不检查。
+  - `UCA035`，数字字面量对应的数字形参不是与它大小相同的 `BY VALUE` 二进制整数（HRLHLHEXAM02）：按没有原型时那样传递。
+  - `UCA036`，不带 `BY SIZE` 的 `DELIMITED` 形参的实参全是空格：x"00" 是它的第一个字符。
+  - `UCA037`，不带 `AS` 的字面量 `CALL`，其名称只有程序原型（`IS PROTOTYPE`）才有（HRLHLHPDF804、HRLHLHPDFX02）：不检查。
+  - 测试：`crates/cobaltite-interp/tests/micro_focus_prototypes.rs`，每个代码一个测试。
 - `UCI001` 至 `UCI052`（CICS，台账 T0368）：没有级别能接受它们，因为 CICS 没有允许的实测来源，也没有记录的选择。每一点的调查记录在 [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles)。
   - 运行时发现的点不使用程序的策略来判定，所有级别下结果都是同样的拒绝；降低（lowering）时发现的点（`UCI051`、`UCI052`）使用程序的策略。
   - 使用 `--unspecified unguaranteed`（或 `measured`）时 CICS 的点仍然拒绝：运行时发现的点给出 `refuse` 级别的文本，降低时发现的点说明请求了该级别但没有记录的选择（或没有可实测的来源），两者都以 “no level accepts it” 结尾（`cics_points_are_refused_at_every_level`）。

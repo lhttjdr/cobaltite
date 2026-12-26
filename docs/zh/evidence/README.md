@@ -1659,7 +1659,7 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
   - HRLHLHPDF205（`CALL-CONVENTION`）、HRLHLHPDF804（`CALL`）和 HRLHLHDPF602（首部）。双方约定不同时，COBOL 系统“may become corrupt”（`UCA019`）。对不返回值的程序使用 `GIVING` 是错误（HRLHLHPDF804）；只有调用原型在 `CALL` 有 `RETURNING` 时必须也有（HRLHLHDPF602）。
 - 任意类型的数据项，不带 `DIALECT"RM"` 的程序：sjz1742952238557（日文为 GUID-DE0AF376）：
   - `CALL` 的 `GIVING` 之后，只在 1024 下：“CALL statements must have a numeric RETURNING/GIVING argument. The RM/COBOL feature of any type for RETURNING/GIVING arguments is not supported except when the 1024 call-convention is specified”；
-  - 首部中：“Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)”。日文是“文字データ項目”，即字符数据项，因此不涉及指针和对象引用。在 1024 下拒绝；尚不支持原型（T0657）。
+  - 首部中：“Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)”。日文是“文字データ項目”，即字符数据项，因此不涉及指针和对象引用。在 1024 下拒绝；原型在这里尚不起作用。
 - 标准约定下，首部中 `RETURNING` 的非数字数据项仍然接受。上面这句话讲的是从 RM/COBOL 迁移，其他页面与它不一致：
   - HRLHLHDPF602（更早为 `lrpdf6.htm`、`lhpdf602.htm`），Net Express 3.1 至 5.1、Server Express 2.0 至 5.1、Mainframe Express 2.5 和 3.0、Studio Enterprise Edition 6.0、Enterprise Developer 和 Visual COBOL 2.1 至 11.0（英文和日文）：`RETURNING` 的数据项是连接节中级别 01 或 77 的项，没有 `REDEFINES`，也不是 `USING` 的项。只对 `BY VALUE` 的数据项规定了类和大小（8 字节；较新的手册中 32 位时为 4 字节）。超出系统区的大小可能损坏系统；
   - HRLHLHPDF620S007（Net Express 5.0 的 `lhpdf620.htm`）：返回项之一是组项时，另一个是相同大小的组项或字母数字项。HRLHLHPDF620 说这些规则在 `INVOKE`、函数和带程序原型的 `CALL` 处检查；没有提到调用约定；
@@ -1683,3 +1683,38 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
   - Yahoo! JAPAN：docs.rocketsoftware.com 的“Compiling RM/COBOL Programs Without DIALECT"RM"”和 amc.rocketsoftware.co.jp 的两个目录页；关于库例程只有页面 iik1742952253329；日文只有错误消息的页面；中文没有结果。
   - Bing：没有结果，或结果与 COBOL 无关。
   - Google 返回 CAPTCHA（429），DuckDuckGo 返回图片验证。两者都没有绕过。
+
+<a id="mf-prototypes"></a>
+## Micro Focus：调用原型和程序原型
+
+Micro Focus 有两种原型。调用原型（`PROGRAM-ID. X IS EXTERNAL.`）检查并补全以其名称或其 `ENTRY` 名称的字面量进行的每个 `CALL`。程序原型（`IS PROTOTYPE`，从级别 12 起）只由 `CALL ... AS` 和 `REPOSITORY` 段使用。
+
+- 语法和位置：HRLHLHPDFX02、HRLHLHPDF101（Server Express 4.0 SP1 的图 `lhpdf111`、`lhpdf112`、`lhpdf119`、`lhpdfx20`）、HRLHLHCPRO01U905。Net Express 3.0 和 3.1 以及 Server Express 1.0、2.0 和 2.2 SP1 的手册没有 `IS PROTOTYPE`。
+- 原型从不执行：HRLHLHPDF601。
+- `CALL` 的规则：HRLHLHDPF602（格式 2）、HRLHLHPDF804、HRLHLHPDF902；例子见 HRLHLHEXAM02、HHCLCHCALL12 至 HHCLCHCALL15 和 HHCLCHCALL17；2.1（英文）、2.3 Update 2、11.0 和 12.0 相同。
+- `PROTOTYPE`：HRCDRHCDIR7K。`REQUIRED`、`OPTIONAL` 和严重级别只在 6.0 起的页面上。
+- 不符合原型是级别 E 的错误（HHCLCHCALL12 中的 `*1059-E`），之后仍然生成代码（Server Express 4.0 SP2 的 `emsynt` 2.1、HRERRHSERR02）。没有页面说明这些代码做什么：`UCA030`。
+- 消息：12.0 手册的 COBCH1056 至 COBCH1061 和 COBCH1964 列出每种不符；COBCH1064“Illegal use of literal”除标题外没有正文。
+- HRLHLHEXAM02 的例 9 对不带 `BY SIZE` 的 `DELIMITED` 把 x"00" 放在 `PIC X(20)` 数据项的末尾；HRLHLHDPF602 的一般规则把它放在最后一个非空格字符之后。这里遵循一般规则。
+- HHCLCHCALL14 的例子写的是不带 `COMP` 的 `caller-value pic x(4)`，而正文说的是 `PIC X(n) COMP` 数据项；这里按正文理解。
+
+没有页面说明以下各点：
+
+- `UCA031`：程序的描述与同一源程序中同名原型不同。ISO/IEC FCD 1989:2001 的 10.5.2 要求签名相同；Micro Focus 只对函数这样说。
+- `UCA032`、`UCA033`：一个名称有两个描述不同的原型；原型在程序之后。没有页面或消息标题禁止同一名称的第二个原型，所以相同的原型算作一个。
+- `UCA034`、`UCA035`：规则没有提到的类的形参，以及数字字面量对应 `BY REFERENCE` 的数字形参。
+- `UCA036`：`DELIMITED` 对应全是空格的内容。
+- `UCA037`：字面量是程序原型的名称。
+- 对调用约定 1024，sjz1742952238557 指的是哪种原型。
+
+检索而没有结果：
+
+- 本地：Server Express 1.0、2.0 和 2.2 SP1 以及 Net Express 3.1 的 `lrpdfx`、`lrpdf2`、`lrpdf6` 和 `lrpdf8`；12.0 中所有含“prototype”的页面；12.0 的 COBCH1056 至 COBCH1064、1698、1871、1956、1964、2398、2400 和 2401，其中大多数除标题外没有正文。
+- docs.rocketsoftware.com 的搜索 API：“program prototype PROGRAM-ID IS PROTOTYPE”、“call prototype IS EXTERNAL”、“COBCH1059 parameter not consistent prototype”、“PROTOTYPE directive REQUIRED”：只有上述页面。另外三个关于未决点的查询没有可读的结果。
+- amc.rocketsoftware.co.jp：Visual COBOL 2.3 Update 2 的 HHCLCHCALL12 至 15 和 17 可以取得；没有 HHCLCHCALL16。microfocus.com：`sx51` 的 `prcall` 返回 404，`vc50` 的 GUID-B9DF8B87 返回 444。
+- Wayback Machine：supportline.microfocus.com 有 Mainframe Express 3.0、Net Express 5.0、Object COBOL 4.1 和 Server Express 2.0 至 5.0 的 `lhexam02`、`lhpdf101`、`lhpdf602`、`emsynt` 和 `prcall`；documentation.microfocus.com（2013）有 Enterprise Developer 英文版的 HHCLCHCALL12 至 15 和 17、HRLHLHDPF602、HRLHLHEXAM01 和 HRLHLHEXAM02，没有 HHCLCHCALL16。打开了 Server Express 5.0 的 `prcall` 和 HHCLCHCALL12 至 15：内容与上述页面相同，没有提到未决点。
+- 网络，英文、日文和中文：
+  - Google 返回 CAPTCHA（429），DuckDuckGo 返回图片验证。两者都没有绕过。
+  - Bing：结果与查询无关，或与 COBOL 无关。
+  - Yahoo! JAPAN：只有已知的页面；中文只有 amc.rocketsoftware.co.jp 的 HRLHLHEXAM01。
+  - community.rocketsoftware.com：没有可读的结果。

@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 401 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 80, `UCI` 43, `UDI` 48, `UDT` 10, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 8, `UFI` 10, `UTP` 21; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place: registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 409 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 80, `UCI` 43, `UDI` 48, `UDT` 10, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 16, `UFI` 10, `UTP` 21; see [Registered points](#registered-points)); the places that meet them ask the resolver. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -199,6 +199,14 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UCA020` | `unspecified.calls.returning-address-1024-mf` | unknown | MF | refuse |
 | `UCA021` | `unspecified.calls.run-time-system-1024-mf` | unknown | MF | refuse |
 | `UCA022` | `unspecified.calls.returning-beyond-system-area-mf` | undefined | MF | refuse |
+| `UCA030` | `unspecified.calls.prototype-mismatch-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA031` | `unspecified.calls.prototype-and-definition-differ-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA032` | `unspecified.calls.several-prototypes-of-a-name-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA033` | `unspecified.calls.prototype-after-a-program-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA034` | `unspecified.calls.prototype-parameter-class-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA035` | `unspecified.calls.prototype-numeric-literal-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA036` | `unspecified.calls.delimited-only-spaces-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA037` | `unspecified.calls.literal-of-a-program-prototype-mf` | unknown | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -601,6 +609,16 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `UCA021`: 1024 between a program and the run-time system: a `CALL` of a routine for unit tests, DL/I, Pro*COBOL, OpenTP1 or the MQI or of `X"AF"`, `INVOKE` with `RETURNING`, and a method, a program for CICS or one which an entryCallback calls with `RETURNING` in its header. Of all routines the page of 12.0 names only the XML Extensions and those compatible with RM/COBOL (iik1742952253329); sjz1742952238557 adds that `CALL "SYSTEM"` is compatible with RM/COBOL only with 1024. No level accepts it.
   - A `CALL` by a literal is refused before the run, one of a name in an item or of a pointer where it is executed. Java refuses every program with the convention 1024.
 - `UCA022` (ledger T0661, MF): an item after `RETURNING` or `GIVING` of a `CALL` with the standard call convention which is not a number and is larger than the system area, 4 bytes, or 8 with addresses of 8 bytes. The system "may" become "catastrophically corrupt" then (HRLHLHDPF602), so no level accepts it. It is refused before the run, whatever the `CALL` calls. What runs is in [execution.md](dialects/compatibility/execution.md#by-value-and-returning); the search is in [evidence](evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26).
+- `UCA030` to `UCA037` (MF): call prototypes. What runs is in [execution.md](dialects/compatibility/execution.md#call-prototypes-of-micro-focus); the search is in [evidence](evidence/README.md#mf-prototypes). They are decided before anything runs, but for `UCA036` with an item, whose value is known where the `CALL` is executed. `measured` refuses, as no source may be measured for MF. With `unguaranteed`, with a warning:
+  - `UCA030`, a `CALL` which does not fit its prototype (HRLHLHDPF602, HRLHLHCPRO01U905): it is executed as it is written, and takes nothing from the prototype.
+  - `UCA031`, a program or an `ENTRY` of the source which is not described as its prototype: they are not compared; the `CALL` follows the prototype.
+  - `UCA032`, several prototypes of the name which a `CALL` has and which do not all describe the same: the first counts. Those which describe the same, as of a copybook copied twice, count as one.
+  - `UCA033`, a prototype after another program, while prototypes "must precede all other types of source units" (HRLHLHPDF101): it counts as if it came first.
+  - `UCA034`, an argument for a parameter of a class which the rules do not name, such as alphabetic or national (HRLHLHCLANU034), which is not described as the parameter: it is not checked.
+  - `UCA035`, a numeric literal for a numeric parameter other than a binary integer `BY VALUE` of its size (HRLHLHEXAM02): it is passed as without a prototype.
+  - `UCA036`, an argument of nothing but spaces for a `DELIMITED` parameter without `BY SIZE`: x"00" is its first character.
+  - `UCA037`, a `CALL` with a literal, without `AS`, of a name which only a program prototype (`IS PROTOTYPE`) has (HRLHLHPDF804, HRLHLHPDFX02): it is not checked.
+  - Tests: `crates/cobaltite-interp/tests/micro_focus_prototypes.rs`, one for each code.
 - `UCI001` to `UCI052` (CICS, ledger T0368): no level accepts them, as no source may be measured for CICS and none has a recorded choice. The search of each is in [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles).
   - The places found while running decide without the policy of the program, which gives the same refusal at every level; those found when lowering (`UCI051`, `UCI052`) use it.
   - With `--unspecified unguaranteed` (or `measured`) a CICS point still refuses: a place found while running gives the text of level `refuse`, one found when lowering says that the level was asked but no choice is recorded (or no source may be measured), and both end with "no level accepts it" (`cics_points_are_refused_at_every_level`).

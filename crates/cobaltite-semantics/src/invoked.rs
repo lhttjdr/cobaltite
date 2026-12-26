@@ -17,8 +17,8 @@
 //!   external) the header is not that of a method interface definition, and no format has the phrase: an error of the
 //!   program (`check.objects.invoked-place`), so that `run` and Java refuse it before anything runs.
 //!
-//! A prototype is never run (`cobaltite_ir` lowers no unit which is not a program), so only `check` and the refusal
-//! of `run` meet the point; they meet it here, where the program is analysed.
+//! A prototype is never run (`cobaltite_ir` leaves it out, and gives what was refused in it), so only `check` and the
+//! refusal of `run` meet the point; they meet it here, where the program is analysed.
 
 use std::rc::Rc;
 
