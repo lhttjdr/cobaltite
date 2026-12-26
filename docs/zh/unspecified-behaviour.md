@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 368 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 67、`UCI` 43、`UDI` 49、`UDT` 10、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 4、`UTP` 11；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 371 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 70、`UCI` 43、`UDI` 49、`UDT` 10、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 4、`UTP` 11；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -505,6 +505,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ092` | `unspecified.sql.openesql-get-diagnostics` | unknown | MF | refuse |
 | `USQ093` | `unspecified.sql.ansi-returned-octet-length-national` | unknown | SQL | refuse |
 | `USQ094` | `unspecified.sql.openesql-diagnostics-message` | unknown | MF | refuse, unguaranteed |
+| `USQ095` | `unspecified.sql.method4-indicator-not-2-bytes` | unknown | SQL | refuse, unguaranteed |
+| `USQ096` | `unspecified.sql.block-varchar-short-length` | unknown | SQL | refuse, unguaranteed |
+| `USQ097` | `unspecified.sql.integer-beyond-picture` | unknown | SQL | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -677,7 +680,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL 的点
 
-EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记为 `USQ001` 到 `USQ047` 之间的点（台账 T0362）；`USQ013` 已退役。默认拒绝。其中只有 `USQ006` 到 `USQ008` 有 `values`，是在 Oracle Database Free 上实测的（台账 T0380，见下）。后来加入的 `USQ051`（台账 T0387）和 `USQ052`（台账 T0408）也有 `values`（见下）；更晚加入的 `USQ053`（台账 T0445）没有，`USQ054`（台账 T0445）只有 `unguaranteed` 的值；`USQ055`（台账 T0144，经 ODBC 的 OpenESQL）也只有 `unguaranteed` 的值，`USQ058` 和 `USQ059`（台账 T0509，经 ODBC 的 OpenESQL）以及 `USQ063` 和 `USQ064`（台账 T0510，经 ODBC 的 OpenESQL 动态 SQL；同一任务的 `USQ065` 没有值）以及 `USQ072`（台账 T0511，SET CONNECTION 指定不是任何连接的名称）以及 `USQ074` 和 `USQ075`（台账 T0529，经 ODBC 的 OpenESQL 的 DESCRIBE）以及 `USQ076`（台账 T0532，Pro\*COBOL 的 SQLERRD(5)，解析错误的偏移）以及 `USQ079`（台账 T0545，OpenESQL 的 SCROLL 或 OPTIMISTIC 选择的驱动程序选项）同样如此；`USQ056`（台账 T0455，PL/SQL 解释器的文本绑定截断）有实测值。`USQ060` 到 `USQ062`（台账 T0508）有在 Oracle Database Free 上实测的值（见下），`USQ068`（台账 T0535，数据库截断的国家字符绑定）也是。`USQ070`（台账 T0518，比定长 RAW 宿主变量短的 RAW）和 `USQ078`（台账 T0541，VARRAW 得到较少字节后其数据的其余部分）没有值，`USQ081` 到 `USQ088`（台账 T0512，经 ODBC 的 OpenESQL）、`USQ089`（台账 T0576，OpenESQL 放进宿主表的 FETCH）、`USQ090`（台账 T0580，OpenESQL 的 OPEN 的 USING 中的宿主表）以及 `USQ091` 和 `USQ092`（台账 T0624，OpenESQL 的宿主变量 SET OPTION 和 GET DIAGNOSTICS）也没有。`USQ094`（台账 T0624，正常结束的语句之后 GET DIAGNOSTICS 的消息）在 `unguaranteed` 时取空格。
+EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记为 `USQ001` 到 `USQ047` 之间的点（台账 T0362）；`USQ013` 已退役。默认拒绝。其中只有 `USQ006` 到 `USQ008` 有 `values`，是在 Oracle Database Free 上实测的（台账 T0380，见下）。后来加入的 `USQ051`（台账 T0387）和 `USQ052`（台账 T0408）也有 `values`（见下）；更晚加入的 `USQ053`（台账 T0445）没有，`USQ054`（台账 T0445）只有 `unguaranteed` 的值；`USQ055`（台账 T0144，经 ODBC 的 OpenESQL）也只有 `unguaranteed` 的值，`USQ058` 和 `USQ059`（台账 T0509，经 ODBC 的 OpenESQL）以及 `USQ063` 和 `USQ064`（台账 T0510，经 ODBC 的 OpenESQL 动态 SQL；同一任务的 `USQ065` 没有值）以及 `USQ072`（台账 T0511，SET CONNECTION 指定不是任何连接的名称）以及 `USQ074` 和 `USQ075`（台账 T0529，经 ODBC 的 OpenESQL 的 DESCRIBE）以及 `USQ076`（台账 T0532，Pro\*COBOL 的 SQLERRD(5)，解析错误的偏移）以及 `USQ079`（台账 T0545，OpenESQL 的 SCROLL 或 OPTIMISTIC 选择的驱动程序选项）同样如此；`USQ056`（台账 T0455，PL/SQL 解释器的文本绑定截断）有实测值。`USQ060` 到 `USQ062`（台账 T0508）有在 Oracle Database Free 上实测的值（见下），`USQ068`（台账 T0535，数据库截断的国家字符绑定）也是。`USQ070`（台账 T0518，比定长 RAW 宿主变量短的 RAW）和 `USQ078`（台账 T0541，VARRAW 得到较少字节后其数据的其余部分）没有值，`USQ081` 到 `USQ088`（台账 T0512，经 ODBC 的 OpenESQL）、`USQ089`（台账 T0576，OpenESQL 放进宿主表的 FETCH）、`USQ090`（台账 T0580，OpenESQL 的 OPEN 的 USING 中的宿主表）以及 `USQ091` 和 `USQ092`（台账 T0624，OpenESQL 的宿主变量 SET OPTION 和 GET DIAGNOSTICS）也没有。`USQ094`（台账 T0624，正常结束的语句之后 GET DIAGNOSTICS 的消息）在 `unguaranteed` 时取空格。`USQ095`（台账 T0632，不是 2 字节二进制的 Method 4 指示变量）、`USQ096`（台账 T0634，块中长度字段过短的 VARCHAR）和 `USQ097`（台账 T0648，超出 COMP 宿主变量 PICTURE 的数字）只有 `unguaranteed` 的值。
 
 - 文本保持原处的文本，登记表的文本加在括号里。
 - Rust 与 Java 的判定相同。`cobaltite-ir` 把源文件的策略给 `USQ` 各点的级别放进每条语句（`Sql::unspecified`），`cobaltite-description`（解释器和编译后的程序）与 `CobolSql.java` 用它询问登记表。
@@ -727,11 +730,11 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 测试：`tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4`（crates/cobaltite-rules），`pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4`（apps/cobaltite-cli/tests/input.rs：两个级别、measured、制表位 "8"、"4" 与 NOSOURCETABSTOP、项目、`java`、`format`）。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol-tab-in-sql-text)。
 
-`USQ053`：在小端规则下，EXEC SQL VAR ... IS VARCHAR、VARRAW、LONG VARCHAR 或 LONG VARRAW 的长度字段是 COMP、BINARY 或 COMP-4 项（在那里是大端）或位于其中；以及 Method 4 中 `CALL "SQLADR"` 的缓冲区是以这样一个 2 或 4 字节的项开头的组。SQLLIB 按机器的字节序读长度字段（Programmer's Guide 19c，F.1.2，GUID-5EBBE48C）；没有手册说明预编译器是否把这样的项变成 COMP-5，就像 `COMP-5=yes` 对 "all COMP data items (if they are potential host variables)" 所做的那样（Getting Started for Windows 10.2，2-2）。在所有级别下都在程序运行之前被拒绝。
+`USQ053`：在小端规则下，EXEC SQL VAR ... IS VARCHAR、VARRAW、LONG VARCHAR 或 LONG VARRAW 的长度字段是 COMP、BINARY 或 COMP-4 项（在那里是大端）或位于其中；以及 Method 4 中 `CALL "SQLADR"` 的缓冲区是以这样一个 2 或 4 字节的项开头的组。Method 4 的指示变量（该 CALL 把其地址放入 SELDI 或 BNDDI）是这样的项或以这样的项开头的组时也一样（10.2，11-3；台账 T0632）。SQLLIB 按机器的字节序读它们（Programmer's Guide 19c，F.1.2，GUID-5EBBE48C）；没有手册说明预编译器是否把这样的项变成 COMP-5，就像 `COMP-5=yes` 对 "all COMP data items (if they are potential host variables)" 所做的那样（Getting Started for Windows 10.2，2-2）。在所有级别下都在程序运行之前被拒绝。
 
 - `measured`：预编译器没有可实测的来源（scope `SQL`）。`unguaranteed`：没有登记值。
 - 用 COMP-5，或像附录 F 构建程序那样用 `MAKESYN "COMP-5" = "COMP"`（GUID-68A666E6），该项就是小端，程序可以运行（[sql.md](using/input/sql.md)）。
-- 测试：`var_length_field_big_endian_usq053_guid_5ebbe48c`（crates/cobaltite-interp/tests/sql/cases.rs：默认级别、`unguaranteed` 和 `measured`；BINARY、COMP-4、只占长度字段一部分的项，以及 `$SET MAKESYN "COMP-5" = "COMP"` 下的 COMP 长度项，后者可以运行）；`CALL "SQLADR"` 的缓冲区见 `oracle_method_4_length_fields`（同样三个级别）。
+- 测试：`var_length_field_big_endian_usq053_guid_5ebbe48c`（crates/cobaltite-interp/tests/sql/cases.rs：默认级别、`unguaranteed` 和 `measured`；BINARY、COMP-4、只占长度字段一部分的项，以及 `$SET MAKESYN "COMP-5" = "COMP"` 下的 COMP 长度项，后者可以运行）；`CALL "SQLADR"` 的缓冲区见 `oracle_method_4_length_fields`，指示变量（项和组，以及可以运行的 COMP-5 和 MAKESYN）见 `oracle_method_4_indicators_big_endian_usq053_11_3`（同样三个级别）。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol-var-length-field-byte-order)。
 
 `USQ054`：EXEC SQL VAR 给出 VARCHAR、VARRAW、LONG VARCHAR 或 LONG VARRAW 的组，不是“按机器字节序的 2 或 4 字节二进制长度项后跟文本”：只有一个项、有三个或更多项、第一个项不是二进制项、字节数不同或不按机器字节序。指南只描述由长度字段和文本字段组成的组（Programmer's Guide 10.2，4-35；19c，4.1.2.11，GUID-98DB158D，以及 4.1.2.19，GUID-967EC0BE）。默认在程序运行之前拒绝，IBM 和 Micro Focus 规则下相同。
@@ -977,6 +980,48 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - `measured`：计数的是 SQLLIB 而不是数据库，没有可以实测的来源（范围 `SQL`）。`unguaranteed`：没有选择。
 - FETCH 没有给出长度的项（定长类型、被截断的值）是 `USQ038`，与 RETURNED_LENGTH 相同。
 - 测试：`ansi_items_count_in_characters_or_bytes_10_12_4_20_4_7`（crates/cobaltite-interp/tests/sql/cases.rs，解释器和 Java，默认级别、`unguaranteed` 和 `measured`）。
+- 检索记录见 [evidence.md](evidence/sql.md#procobol手册未规定的-exec-sql-各点t03622026-12-24)。
+
+`USQ095`（台账 T0632）：Oracle 动态 SQL Method 4 的指示变量，由 `CALL "SQLADR"` 把其地址放入 SELDI 或 BNDDI，是数字项但不是有符号的 2 字节二进制：大小或格式不同，或没有符号（NULL 的 -1 在其中是 65535）。从 1.8 到 26 的每一版指南，“Declare the SQLDAs” 的例子都声明 `SEL-DI PIC S9(9) COMP`（Pro\*COBOL Programmer's Guide 10.2，11-18；26，GUID-6F093975）；Figure 11-1（11-4）、11-29 和 Sample Program 10（11-32、11-33）声明 `PIC S9(4) COMP`，而 "an indicator variable must be declared as a 2-byte integer"（5-3）。没有页面说明这样的表得到什么。
+
+- 默认：程序运行之前在 `CALL "SQLADR"` 处拒绝。`measured` 没有来源：读写指示变量的是 SQLLIB 而不是数据库（范围 `SQL`）。
+- `unguaranteed`：`two-bytes`，并给出警告。与其他指示变量一样，在该地址读写 2 字节，因此 NULL 时该项不是 -1。带 `FOR :n` 时下一行的指示变量在 2 字节之后，仍在同一项之内，所以各行得到错误的指示变量。
+
+  | `MOVE 0` 之后的项 | NULL | 从 n 字节截断的文本 | `OPEN` 时的 -1 或 0 |
+  |---|---|---|---|
+  | `PIC S9(9) COMP`，大端 | -65536 | n * 65536 | 读取正确 |
+  | `PIC S9(9) COMP-5`，小端 | 65535 | n | 读取正确 |
+
+- CALL 看不出声明时不会遇到该点：`PIC X` 区域，或者不是由写明名称的 `CALL "SQLADR"` 设置的地址。那里使用 2 字节。
+- 测试：`oracle_method_4_indicators_of_other_sizes_usq095_11_18`（crates/cobaltite-interp/tests/sql/cases.rs，解释器和 Java：默认级别、`measured` 和 `unguaranteed`），`method_4_indicators_which_are_not_2_bytes_11_18`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
+- 检索记录见 [evidence.md](evidence/sql.md#procobol手册未规定的-exec-sql-各点t03622026-12-24)。
+
+`USQ096`（台账 T0634）：PL/SQL 块或 CALL（包括 INTO）给 VARCHAR 宿主变量的值，比语句之前的长度字段长，但不超过声明长度。程序必须在块之前把长度字段设为最大值（Pro\*COBOL Programmer's Guide 19c，6.1.2，GUID-9F511045；6.4.3，GUID-823348E3；10.2，6-1、6-8）。没有设置时会怎样，没有页面说明。
+
+- 默认：块运行之后拒绝该语句，因为那时才知道值，但在块的宿主变量得到值之前。消息指出长度字段，并提示把声明长度放入其中。
+- `measured` 没有来源：如何绑定由 SQLLIB 决定，而不是数据库（范围 `SQL`）。
+- `unguaranteed`：`whole`，并给出警告。宿主变量得到完整的值，长度字段得到新的长度，指示变量为 0。这是一种选择，不是更可能的行为：Oracle 可能在长度字段处截断该值，或以错误结束该块。
+- 属于该点的：
+  - VARCHAR，以及由 `EXEC SQL VAR` 设为 VARCHAR、LONG VARCHAR、VARRAW 或 LONG VARRAW 的项；长度字段为 0 时也是。
+  - 静态和动态的块，以及 CALL："The concepts presented earlier for the embedded PL/SQL block holds true for the CALL statement"（10.2，6-16）。所以 INTO 的宿主变量（"which receives the result"）与其他输出变量相同。
+- 不属于该点的：
+  - 不比长度字段长的值，例如块没有改动的输入；
+  - 小于 0 或大于声明长度的长度字段，在块之前被拒绝（[输入](using/input/interpreters.md)）；
+  - 比声明长度长的值，另有规则（19c，6.1.3.2，GUID-EDB24807）；
+  - 块以外的 SELECT 和 FETCH，那里由 Pro\*COBOL 设置长度字段（4-21）。
+- 测试：`a_varchar_of_a_block_with_a_short_length_field_usq096_6_1`（crates/cobaltite-interp/tests/sql/cases.rs，解释器和 Java：默认级别、`measured` 和 `unguaranteed`）、`varchar_of_a_block_with_a_short_length_field_guid_9f511045`（crates/cobaltite-rules/tests/unspecified_sql.rs），以及连接数据库的 `a_varchar_with_a_short_length_field_usq096_t0634`（tests/oracle.rs，run 和 Java）。
+- 检索记录见 [evidence.md](evidence/sql.md)。
+
+`USQ097`（台账 T0648）：Oracle 给 Pro\*COBOL 的 COMP、BINARY 或 COMP-4 数据项的数字，其字节放得下，但 PICTURE 放不下，例如 `PIC S9(4) COMP` 中的 10000 到 32767，而 COBOL 把这样的数据项按 PICTURE 截断（IBM 的 TRUNC(STD)；Micro Focus 的 TRUNC"ANSI"，即默认值）。Oracle 把整数写到该数据项的地址（Pro\*COBOL Programmer's Guide 10.2，4-5、4-31、9-2），所以字节中有完整的数字；程序之后在该数据项中看到什么，没有页面说明。
+
+- 默认：在数据项得到该数字之前拒绝语句。消息提示 COMP-5 可以接受它。
+- `measured` 没有来源：由编译器决定，而不是数据库（范围 `SQL`）。
+- `unguaranteed`：`whole`，并给出警告。数据项的字节中有完整的数字，程序看到的就是它。编译器可能在程序使用它时按 PICTURE 截断。
+- 属于该点的：列、组、表、块、CALL 和描述符的宿主变量，以及指示变量和长度字段。
+- 不属于该点的：
+  - COMP-5，以及 NOTRUNC 或 `MAKESYN "COMP-5" = "COMP"` 下的 COMP，它们按字节处理（[输入](using/input/sql.md#procobol-的二进制宿主变量中的数字)）；
+  - 超出字节的数字，那是 Oracle 的错误（4-31）；以及没有符号的数据项中小于 0 的数字（[输入](using/input/sql.md#procobol-的二进制宿主变量中的数字)）：在每个级别都拒绝。
+- 测试：`numbers_beyond_the_picture_of_comp_usq097_4_5_4_31_9_2`（crates/cobaltite-interp/tests/sql/cases.rs，解释器和 Java：默认级别、`measured` 和 `unguaranteed`）、`integer_beyond_the_picture_of_comp_4_5_4_31_9_2_hrcdrhcdir73`（crates/cobaltite-rules/tests/unspecified_sql.rs），以及编译后的 `sql-oracle-comp-whole-mf` 和 `sql-oracle-comp-refused-mf`（apps/cobaltite-cli/tests/compile）。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol手册未规定的-exec-sql-各点t03622026-12-24)。
 
 `USQ071`：没有 DATA 的 ANSI 项，其 TYPE 为 VARRAW、RAW、LONG RAW 或 LONG VARRAW（15、23、24、95，TYPE_CODE=ANSI 时为其负值），由 GET DESCRIPTOR ... DATA 放入其他种类的宿主变量；或其他 TYPE 的项放入 `EXEC SQL VAR ... IS RAW`、`VARRAW`、`LONG RAW` 或 `LONG VARRAW` 的宿主变量。FETCH 按 TYPE 保留这种项的值，而 TYPE 应当是“宿主变量的外部类型”（Pro\*COBOL Programmer's Guide 10.2，10-12）；没有哪一页说明两者不同时 GET 给出什么（第 4-31 页表 4-9 转换的是列，不是项）。在取得任何值之前拒绝。

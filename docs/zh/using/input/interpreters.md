@@ -103,9 +103,10 @@ plsql = "interpreter"
       - 在块或 CALL 中，PICX=VARCHAR2 的 `PIC X` 的声明长度比其值长时，按声明长度绑定，最多 32767 字节（NLS_LANG 为 JA16SJIS 或 UTF8 时 32766，AL32UTF8 时 32764；T0571）：Oracle 给输出宿主变量的值最长为其声明长度（Programmer's Guide 10.2，VARCHAR2，4-7 和 4-8），而传入时不带末尾空格（4-23）。
         - 由 EXEC SQL VAR 设为没有长度字段的文本（VARCHAR2、STRING）的 `PIC X` 也一样，与 PICX 无关。
         - VARCHAR 按其长度字段中的长度绑定，程序必须在块之前把它设为声明长度（6-1、6-2、6-8）。
-        - CALL ... INTO 给宿主变量（VARCHAR 也是，与长度字段的值无关）最多 4000 字节：函数返回更长的值时是 ORA-06502，与绑定的大小无关（在 Oracle Database Free 23.26.4、MAX_STRING_SIZE=STANDARD 上实测）。
+        - CALL ... INTO 给宿主变量（VARCHAR 也是）最多 4000 字节：函数返回更长的值时是 ORA-06502，与绑定的大小无关（在 Oracle Database Free 23.26.4、MAX_STRING_SIZE=STANDARD 上实测）。MAX_STRING_SIZE=EXTENDED 时没有实测。
       - VARCHAR 的长度字段不是声明长度时，目前的行为：
-        - 较短，且块给出的值超过上面的绑定（至少 8191 个字符）：NLS_LANG 与数据库字符集不同时是 USQ056（`a_text_bind_cut_usq056_with_the_database_t0506`），相同时是 ORA-06502（`a_text_bind_of_32764_bytes_in_the_same_set_in_java_t0534`）。绑定容纳得下的值完整返回。
+        - 较短，且块或 CALL（包括 INTO）给出的值比长度字段长：点 USQ096，默认拒绝；`unguaranteed` 时得到完整的值（[未规定的行为](../../unspecified-behaviour.md)）。
+        - 较短，且值还超过上面的绑定（至少 8191 个字符）：NLS_LANG 与数据库字符集不同时先是 USQ056（`a_text_bind_cut_usq056_with_the_database_t0506`），相同时是 ORA-06502（`a_text_bind_of_32764_bytes_in_the_same_set_in_java_t0534`）。
         - 为负或大于声明长度：在块或 CALL 之前拒绝，什么都不执行。这不是策略的点（`a_length_field_out_of_range_before_a_block_t0571`，tests/oracle.rs；`a_length_field_out_of_range_before_a_block_6_1`，cobaltite-interp 和 Java）。
       - 在块或 CALL 中还有：
         - PIC N 仍按其值绑定，PL/SQL 解释器仍是 8191 个字符。

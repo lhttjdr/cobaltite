@@ -79,6 +79,7 @@
   - www.bnl.gov 上 Getting Started 8.0.4（a55974）的镜像重定向到另一主机，未跟随：它不是 Oracle 的网站。
 - **FORMAT=ANSI 时的第 73 到 80 列，2026-12-22。** 只有 8.0.5 提到它们：“You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)”（Programmer's Guide 8.0.5，3-2）。8.1.5、9.2、10.2、11.2、12.2、19、23 和 26 的指南只给出 B 区为第 12 到 72 列（10.2，2-8；26，GUID-776F3ADD），对第 73 到 80 列没有说明。Cobaltite 按 8.0.5 忽略这些列，不给出提示。
 - **ANSI 动态 SQL 与 `CALL "SQLADR"` 的缓冲区（T0500，2026-12-25）。** 重新通读 F.1.2，以及 F.1.1、F.1.3 和 F.1.4：它说的是 SQLLIB 读取的二进制数，并不只限于 EXEC SQL VAR，所以 TYPE 为 9、15、94 或 95 的 `PIC X(n)` 的 DATA，其长度字段也按同样的顺序。在 10.2 和 19c 的指南中重新检索了 "endian"、"byte order" 和 "length field"：它们给出了长度字段（10.2 的 4-21 和第 4 章的数据类型，11-12 的 Table 11-2 指向这些页，其注 2 为 "Include the n-byte length field"），但没有给出其字节序；只有 19c 的 4.13 "Platform Endianness Support" 谈到字节序，而且只针对 PIC N。以 COMP 项开头的 `CALL "SQLADR"` 缓冲区与 EXEC SQL VAR 有同样的未决问题，所以也是点 USQ053。
+- **Method 4 的指示变量（T0632，2026-12-26）。** 10.2，11-3："For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA"；21 版的 64 位图中 SEL-DI 和 BND-DI 是 COMP-5。那里的 COMP 指示变量得到什么、预编译器是否转换它，没有页面说明：与长度字段是同一个问题，所以是同一个点 USQ053。
 - **都没有说明的：** 哪些项是“potential host variables”，NO 对 COMP-5 宿主变量做什么，以及第 IRECLEN 列之后的文本会怎样。
 
 <a id="procobol-var-length-field-byte-order"></a>
@@ -806,6 +807,33 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
   - Pro\*C/C++ Programmer's Guide 18、19 和 26，“ANSI Dynamic SQL”，GET DESCRIPTOR（`docs.oracle.com/en/database/oracle/oracle-database/<version>/lnpcc/ANSI-dynamic-SQL.html`）：句子相同，没有提到字符集。
   - 计数的是 SQLLIB 而不是数据库：Oracle Database Free 无法实测（范围 `SQL`）。
   - 搜索引擎：Google `/sorry/`（429）和 DuckDuckGo（图片验证）未绕过；Bing 对英文查询只给出 “returned” 的词典页面。Yahoo! JAPAN 用英文、日文和中文做了六次查询（`"RETURNED_OCTET_LENGTH"` 加 Oracle NCHAR、Pro\*COBOL character set bytes、`site:docs.oracle.com`、各国語文字 バイト単位、国家字符集 字节 描述符）：找到上述 Pro\*COBOL 和 Pro\*C 指南，以及其他产品（Fujitsu、ECPG、GaussDB）的手册，后者不是证据。
+- **`USQ095`，T0632（2026-12-26）**：不是 2 字节二进制的 Method 4 指示变量（例如 PIC S9(9) COMP 的表）得到什么。没有页面说明。同一次检索确定了 SELDI/BNDDI 处的指示变量是 2 字节整数。
+  - Pro\*COBOL 指南 1.8（Supplement）和 8.0.3 到 26，以及现有的日文版（11.1 除外，这里没有它的 Method 4 一章）：所有版本的 “Declare the SQLDAs” 例子都写 `SEL-DI PIC S9(9) COMP`（10.2，11-18；26，GUID-6F093975）。其他地方都是 `PIC S9(4) COMP`：Figure 11-1（10.2，11-4；21 的 64 位图为 COMP-5）、11-29、Sample Program 10（11-32、11-33；GUID-C057FFDB；`procobol-samples/sample10.cbl`）。SELDI 和 BNDDI 存放 “the addresses of data buffers that store indicator-variable values”（11-8；GUID-50504330），5-3 规定 2 字节整数。
+  - Pro\*C/C++ Programmer's Guide 第 15 章，9.2、10.2、11.2、19、21、23 和 26：同一字段为 `short **I`（19，15.2.3，GUID-54CB400D），`FOR :array_size` 时为 `short` 数组（15.6.19，GUID-94EB52EA）。
+  - 发行说明、readme、Getting Started：没有提到。Error Messages 8.0.5 到 19：PCC-00024 和 PCB-00229 “Indicator variables must be defined as 2-byte integers”，只针对声明的指示变量。OCI 7.3、19 和 26：`sb2`。
+  - 长度超过 32767 时的 -2 是对指示变量说的（5-3），任何 Method 4 一章都没有提到。
+  - 读写指示变量的是 SQLLIB 而不是数据库：Oracle Database Free 无法实测（范围 `SQL`）。
+  - 网络：WebSearch 用英文和日文只找到这些指南的副本。浏览器：Bing 两次英文、一次日文、一次中文查询，都是无关页面；Google `/sorry/`（429）和 DuckDuckGo（图片验证）未绕过。GitHub 代码搜索（`SEL-DI OCCURS`、`SELDI SQLADR COMP`、`BND-DI SQLADR`）：只有 S9(4) 的程序。
+- **`USQ096`，T0634（2026-12-26）**：块或 CALL 给 VARCHAR 宿主变量的值比其长度字段长、但在声明长度之内时会怎样。没有页面说明。
+  - Pro\*COBOL Programmer's Guide 19c，6.1.2（GUID-9F511045）和 6.4.3（GUID-823348E3）：程序必须在块之前把长度字段设为最大值。6.8.2.2（10.2，6-16）：同样的概念适用于 CALL。8.0.5 到 26 的指南说法相同。
+  - 6.1.3.2（GUID-EDB24807）和 6.5.2（GUID-DB2A26EF）：截断的值不引发异常，指示变量得到原来的长度；没有说按哪个长度截断。
+  - Pro\*C/C++ 19c，5.1.4（GUID-6601390B）：对指向 VARCHAR 的指针，在 SELECT 和 FETCH 中长度成员是最大长度。7.3.3（GUID-41DF2AB2）：与 6.4.3 相同的规则，也适用于 CHARZ 和 STRING。
+  - 本地手册，按 "length field"、"length component"、"truncated"、"alen" 和 長さフィールド 检索：Pro\*COBOL 指南 8.0.3 到 26，Supplement 和 Precompilers 1.8，readme 和发行说明，Pro\*C 19，OCI 7.3、19 和 26，PL/SQL User's Guide 2.3、8.0.5 和 10.2，PL/SQL Language Reference 19 和 26，示例程序。Error Messages 8.0.5 到 21：ORA-01458、01459、01480、06502、06505 和 SQL-02xxx；没有一条关于过短的长度字段。
+  - docs.oracle.com：Pro\*C 2.2、8.0.4、8.1.5、9.2、10.2、19、21、23 和 26，OCI 8.0.4 和 8.1.7，ORA-01406、01458、01459、01460、01480、06502 和 06505 的错误说明。句子相同，没有说后果。
+  - 未能打开：`community.oracle.com/thread/536701` 和 community.hpe.com（403）、comp.nus.edu.sg 的镜像（401）。My Oracle Support 需要登录。
+  - WebSearch，英文四次、中文一次、日文一次：Oracle 的指南，以及关于 C#、JDBC 和 PHP 绑定的页面。浏览器：Yahoo! JAPAN 四次查询，Oracle 的指南和其他主题的 Ask TOM 问题；Bing 给出词典页面；Google 429 和 DuckDuckGo 的验证未绕过。
+  - 绑定什么由 SQLLIB 决定：Oracle Database Free 只能显示我们自己选择的绑定的结果（范围 `SQL`）。
+- **`USQ097`，T0648（2026-12-26）**：COBOL 按 PICTURE 截断的 COMP 宿主变量，在 Oracle 放入只有其字节放得下的数字之后，程序会看到什么。存放什么已经确定，程序看到什么没有确定。
+  - Pro\*COBOL Programmer's Guide 10.2（19c 相同）：4-5，INTEGER 是有符号的 2、4 或 8 字节二进制数；4-31，只有字节放不下的数字才是错误；9-2，Oracle "gets the addresses of the host variables so that it can read or write their values"。Database Error Messages 10.2、12.2 和 19：ORA-01455 是整数溢出，ORA-01457 是关于 COMP-3 的；没有一条提到 PICTURE。
+  - Micro Focus：TRUNC（HRCDRHCDIR73；e_tGrNvvqQi1SuyfwFUsHw；Server Express 4.0 SP2 的 cyadir.htm 和 prwrit.htm；COBOL for UNIX 5.0 的兼容性指南）说的是 COBOL 语句的存放。检索了约 961 个含有 TRUNC 的已有页面，没有一个提到 SQL，或来自外部的超出 PICTURE 的值。COBSQL（wsr1742952511382）只说明 COMP 可以变为 COMP-5。
+  - IBM：Enterprise COBOL 6.4 Programming Guide，第 419、420 页：TRUNC(STD) "applies only to USAGE BINARY receiving fields in MOVE statements and arithmetic expressions"；第 509 页，SQL 的宿主变量："the data might not be valid because of the decimal truncation rules"。CICS TS 5.3 Application Programming Guide（SC34-7401-00），第 26 页：这样的值用 COMP-5。
+  - 网络，2026-12-26：Google `/sorry/`（429）和 DuckDuckGo（图片验证），没有绕过。Bing，英文和中文：无关的页面，最后一次中文查询未能读取。Yahoo! JAPAN，日文和英文三次查询：只有 Raincode 的用户指南，说的是它自己的编译器。
+- **没有符号的数据项中的数字，T0647（2026-12-26）**：作为无符号整数，2 字节为 0 到 65535，4 字节为 0 到 4294967295。
+  - Pro\*COBOL 8.0.5 的 readme（w28.htm，"Support of additional datatypes"，从 2.0.2 起）点名了该数据项："unsigned comp will be treated as a 2 or 4 byte unsigned integer"。10.1（ch09.htm）和 11.1 的日文 readme 重复了这一点；11.1 的晚于 10.2 的指南。
+  - COBSQL（wsr1742952511382）在 Pro\*COBOL 8.x 或更高版本的类型中列出 `PIC 9(4)` 的 COMP、COMP-4、BINARY 和 COMP-5。
+  - 相反的依据：Programmer's Guide 的注 4 "Only signed numbers (PIC S...) are allowed"（10.2，4-13）在晚于这些 readme 的 19c（Table 4-6）和 26（Table 4-7）的指南中没有改变，标在 BINARY、COMP、COMP-4 和 COMP-5 的行上。因此这些指南不支持这样的声明。
+  - 为什么仍按 readme：指南没有说这样的数据项会怎样，readme 说了。两者没有给出不同的值，读过的页面也没有提到错误。Table 4-4 也有外部数据类型 UNSIGNED，"2-byte or 4-byte unsigned integer"。
+  - 8 字节：readme 只提到 2 和 4，所以最大值是有符号 INTEGER 的最大值（4-5）；超过它则拒绝，Oracle 给出的和发送的都一样。
 - **`USQ074` 和 `USQ075`，T0529 检索（2026-12-25）**：OpenESQL 的 DESCRIBE 对各列类型写入什么 SQLTYPE 和 SQLLEN，以及日期时间的默认形式。页面按名称给出 SQLTYPE 的值，SQLLEN 只给出一部分；日期的默认形式各页面说法不一。
   - SQLDA データ構造体（Visual COBOL 和 Enterprise Developer 10.0、11.0 日文版 HRDBRHESQL18；12.0 的 fnw1742952544182）：SQLDA 结构、SQLTYPE 的值（ESQL-CHAR 452 到 ESQL-PICX-VARYING 1208）、SQLLEN 为“值的长度”，DECIMAL 第一个字节为精度、第二个字节为小数位，派生列的 SQLNAMEC 为位置。
   - DESCRIBE（HRDBRHESQL0C）：默认为 DATE-RECORD、TIME-RECORD、TIMESTAMP-RECORD；BEHAVIOR=OPTIMIZED 时为字符串；“大多数驱动程序没有完全实现” DESCRIBE BIND VARIABLES。

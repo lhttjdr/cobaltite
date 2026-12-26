@@ -7,13 +7,17 @@ use cobaltite_interp::{run, run_in, Described, Failure, World};
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 
 fn lowered(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    lowered_as(source, cobaltite_semantics::Dialect::default())
+}
+
+fn lowered_as(source: &str, dialect: cobaltite_semantics::Dialect) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     thread_local! {
         static PARSER: CobolParser =
             CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
     }
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    let mut rules = (*cobaltite_semantics::Rules::of(Default::default())).clone();
+    let mut rules = (*cobaltite_semantics::Rules::of(dialect)).clone();
     rules.run.shown = Some(cobaltite_rules::Shown::Readable);
     let rules: std::sync::Arc<cobaltite_semantics::Rules> = rules.into();
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), ..Default::default() });
@@ -39,14 +43,17 @@ fn source(procedure: &str) -> String {
 
 /// What comes out, or also why it ended early.
 fn outcome(toml: &str, source: &str) -> (String, Result<i32, String>, Described) {
+    outcome_of(toml, &lowered(source).unwrap_or_else(|e| panic!("{e:?}\n{source}")))
+}
+
+fn outcome_of(toml: &str, programs: &[cobaltite_ir::Program]) -> (String, Result<i32, String>, Described) {
     let toml = format!("format = 1\n{toml}");
     let description = Description::parse(&toml, "in.toml", Path::new("")).unwrap_or_else(|e| panic!("{e}\n{toml}"));
     let mut d = Described::new(description);
     let mut out = Vec::new();
     let now = || panic!("the time of the computer is not asked for");
     let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: Some(&mut d), terminal: None };
-    let programs = lowered(source).unwrap_or_else(|e| panic!("{e:?}\n{source}"));
-    let result = run_in(&programs, world).map_err(|e| match e {
+    let result = run_in(programs, world).map_err(|e| match e {
         Failure::Program { text, .. } | Failure::Input(text) => text,
         e => panic!("{e}"),
     });
@@ -84,6 +91,22 @@ fn point(error: String, code: &str) {
 fn refused(procedure: &str, expected: &str) {
     let errors = lowered(&source(procedure)).map(|p| p[0].to_string()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+}
+
+/// EXEC CICS ASSIGN gives "a halfword binary" (TWALENG, CICS TS 5.3 Application Programming Reference, ASSIGN), which COMP-5 takes
+/// beyond its PICTURE: "USAGE COMP-5 for items where the binary value might be larger than the PICTURE clause would allow" (CICS TS
+/// 5.3 Application Programming Guide, SC34-7401-00, p. 26), also with the rules of Micro Focus, whose COMP-5 goes by its bytes
+/// (HRLHLHCLANU943; T0647).
+#[test]
+fn halfwords_beyond_the_picture_in_comp_5_sc34_7401_p26_hrlhlhclanu943() {
+    let source = program("P", "01 L PIC S9(4) COMP-5. 01 SHOWN PIC -(5)9.", "", "CICS{ASSIGN TWALENG(L)}. MOVE L TO SHOWN. DISPLAY SHOWN.");
+    for dialect in [cobaltite_semantics::Dialect::default(), cobaltite_semantics::Dialect::MicroFocus] {
+        let programs = lowered_as(&source, dialect).unwrap_or_else(|e| panic!("{e:?}"));
+        let (out, result, _) = outcome_of("[cics.assign]\nTWALENG = 32767", &programs);
+        assert_eq!((out.as_str(), result), (" 32767\n", Ok(0)));
+        let (out, result, _) = outcome_of("[cics.assign]\nTWALENG = 32768", &programs);
+        assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.contains("32768 does not fit into L")), "{out}{result:?}");
+    }
 }
 
 const FILE: &str = "[cics]\n[[cics.files]]\nname = 'CUST'\nkey = { start = 1, length = 2 }\nrecord-length = 5\nrecords = ['02bbb', '01aaa', '11ccc']\n";

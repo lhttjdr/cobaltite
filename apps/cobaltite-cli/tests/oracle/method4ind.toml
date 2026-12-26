@@ -1,0 +1,9 @@
+format = 1
+# What the guide tells of method4ind.cbl, as answers: the indicator of a cut text is its length (5-3; that this
+# holds for Method 4, in bytes, is inferred), that of a NULL -1 (Pro*COBOL Programmer's Guide 10.2, 11-8; T0632).
+environment = { NLS_LANG = "AMERICAN_AMERICA.AL32UTF8" }
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "SELECT TO_CHAR(UNISTR('\\3042\\3044\\3046')), NVL(:A, 'NULL'), NVL(:B, 'NULL'), TO_CHAR(NULL) FROM DUAL"
+rows = [["あいう", "NULL", "BB", { null = true }]]

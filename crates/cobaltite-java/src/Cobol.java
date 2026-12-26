@@ -2271,7 +2271,8 @@ final class Cobol {
 
     /** Whether there are no more digits than this before the decimal point. */
     static boolean fits(long value, int digits) {
-        return digits > 18 || Math.abs(value) < BigInteger.TEN.pow(digits).longValue();
+        // The lowest number has no absolute value in a long.
+        return digits > 18 || value != Long.MIN_VALUE && Math.abs(value) < BigInteger.TEN.pow(digits).longValue();
     }
 
     static boolean fits(BigDecimal value, int digits) {

@@ -138,6 +138,28 @@ SQL の中で Pro\*COBOL が名前として受け付けないのは PL/SQL の�
 
 プログラム中の MAXLITERAL は最初の EXEC SQL 文より前で 1 回だけ有効です："Otherwise, Pro*COBOL issues a warning message, ignores the extra or misplaced EXEC ORACLE statement"（14.7.31、GUID-EF5CB1FC）。厳格モードはそのような文を報告します。実行には影響しません。
 
+## Pro*COBOL の 2 進ホスト変数の数値
+
+COMP-5 のホスト変数には、PICTURE に関係なく、そのバイトに収まる数値が入ります。`PIC S9(4) COMP-5` は -32768 から 32767、`S9(9)` は 4 バイト、`S9(18)` は 8 バイトに収まる数値で、Micro Focus の規則でも IBM の規則でも同じです（T0647）。
+
+| ホスト変数 | 上限 |
+| --- | --- |
+| COMP-5、および `MAKESYN "COMP-5" = "COMP"` のもとの COMP | バイト |
+| Micro Focus の NOTRUNC のもとの COMP | バイト |
+| 数値が PICTURE で切られる COMP | PICTURE。バイトにだけ収まる数値は点 `USQ097` で、既定では拒否し、`unguaranteed` では数値の全部を受け取ります（[規定されていない動作](../../unspecified-behaviour.md)） |
+| 符号のない項目 | 2 バイトは 0 から 65535、4 バイトは 0 から 4294967295、8 バイトは 0 から 9223372036854775807 |
+
+- 根拠：
+  - INTEGER は "is a signed, 2-byte, 4-byte, or 8-byte binary number"（10.2、4-5）であり、"you can convert a CHAR value of 1234 to a 2-byte integer. But, you cannot convert a CHAR value of 65543 (number too large)"（4-31）とあります。
+  - Micro Focus の COMP-5 は、記憶域に収まる最大の数値まで保持します。9 の個数が決めるのは桁あふれ条件だけです（HRLHLHCLANU943、gor1gbCfj_mv7KpGDb7mTQ）。NOTRUNC では COMP も同じです（HRCDRHCDIR73）。
+- SELECT INTO、FETCH、表、集団項目、標識、記述子、ブロック、CALL に当てはまります。
+- バイトに収まらない数値は拒否します。Oracle はそのとき SQLSTATE 22003 を返し（4-31、8-24 の Table 8-4）、応答では `sqlcode` と `sqlstate` で指定できます。
+- 符号のない 2 バイトと 4 バイトの項目は、どのコンパイラーの規則でも、符号なし整数の数値を受け取ります。"unsigned comp will be treated as a 2 or 4 byte unsigned integer"（Pro*COBOL 8.0.5 の readme、w28.htm。10.1 と 11.1 の readme も同じ）とあります。ガイドは、19c と 26 のものも、ここでは符号付きの項目だけを許しています（Table 4-6、注 4）。新しい項目は `S` を付けて宣言してください。40000 は負の数値ではなく 40000 として送ります。0 より小さい数値は拒否します。readme が挙げていない 8 バイトでは、符号付き INTEGER の最大値（4-5）より大きい数値を、受け取るときも送るときも拒否します。`EXEC SQL VAR ... IS UNSIGNED` は別です。
+- 算術、DISPLAY、SQL は、項目が持つ数値をそのまま使います。run と Java は同じで、`USQ097` が `unguaranteed` のときも同じです。COBOL の文が COMP に格納するときは、これまでどおり PICTURE で切ります。
+- これらの上限は Oracle が与える数値についてです。CALL、EXEC CICS、OpenESQL が与える数値は項目そのものに従います。Micro Focus の COMP-5 はバイトに収まる数値を受け取り、`PIC 9(4) COMP-5` は 65535 も受け取ります（HRLHLHCLANU943。OpenESQL の `SQL_SMALLINT` は `PIC S9(4) COMP-5`、uie1742952528511。CICS TS 5.3 Application Programming Guide、26 ページ）。
+- Java は NOTRUNC の 2 進項目を持つプログラムを変換しません。
+- テスト：`numbers_in_comp_5_by_their_bytes_4_5_4_31_hrlhlhclanu943`（run と Java）、`numbers_in_comp_with_notrunc_by_their_bytes_4_5_4_31_hrcdrhcdir73`（run）、`numbers_beyond_the_picture_of_comp_usq097_4_5_4_31_9_2`（run と Java）、コンパイルした `sql-oracle-comp-whole-mf`、`sql-oracle-comp-refused-mf`、`sql-oracle-unsigned-ibm`、`sql-oracle-unsigned-mf`、`sql-oracle-unsigned-8-bytes-mf`。符号のない項目は `unsigned_comp_is_a_2_or_4_byte_unsigned_integer_readme_8_0_5_w28_4_5` と `unsigned_numbers_of_8_bytes_sent_4_5_readme_8_0_5_w28`（run と Java）。算術は `arithmetic_with_what_binary_items_hold_4_5_hrlhlhclanu943`（run と Java）、SQL のないものは `arithmetic_with_all_the_bytes_of_comp_5_hrlhlhclanu943`。Oracle データベース用は `tests/oracle/comp5mf.cbl` です。Pro*COBOL 以外：`numbers_of_calls_in_comp_5_of_micro_focus_hrlhlhclanu943`、`halfwords_beyond_the_picture_in_comp_5_sc34_7401_p26_hrlhlhclanu943`、`numbers_in_comp_5_of_open_esql_by_their_bytes_uie1742952528511_hrlhlhclanu943`。
+
 ## Pro*COBOL の EXEC SQL VAR と ARRAYLEN
 
 `EXEC SQL VAR` はホスト変数に Pro*COBOL の外部データ型を指定し（G 4-34 から 4-36、E-66）、送るときと受け取るときの変換を変えます。`PIC N` または `PIC G` のホスト変数には VAR を付けられません。
@@ -180,7 +202,7 @@ SQL の中で Pro\*COBOL が名前として受け付けないのは PL/SQL の�
   - テスト：`crates/cobaltite-interp/tests/sql/cases.rs` の `raw_longer_than_its_host_variable_is_cut_4_18_4_19_7_4`（run と Java）、`tests/oracle` の `rawcut.cbl`（データベースと答え：run、コンパイル、Java）。
 - 固定長の `RAW` や `LONG RAW` のホスト変数より少ないバイトの RAW またはテキスト（VARCHAR2 の列が返すものなど）は点 `USQ070` で、どのレベルでも拒否します。ホスト変数の残りが何になるかをどのページも述べていないためです（[未規定の動作](../../unspecified-behaviour.md#exec-sql-の点)。テスト `raw_shorter_than_a_fixed_raw_usq070` と `tests/oracle-refused` の `raw-shorter` と `raw-shorter-text`）。
 - データに入る量より少ないバイトを受け取った `VARRAW` や `LONG VARRAW`（`PIC X(n)` またはグループ）は、そのバイトと、長さフィールドにその数を受け取ります（4-8）。しかしデータの残りが何になるかはどのページにも書かれておらず、点 `USQ078` です（[未規定の動作](../../unspecified-behaviour.md#exec-sql-の点)）。`run` はそのバイトを不明とし、それを使うプログラムはそこで終わります。受け取ったバイトと、入力ホスト変数としての使用は既知です。コンパイルしたプログラムと Java は、フィールドの一部にそのような印を持たないので、その文を拒否します（T0541。テスト `varraw_rest_is_not_known_usq078_4_8`、`tests/oracle-refused` の `varraw-rest`）。
-- ホスト変数のために切り詰めた値の長さが標識変数（2 バイトの整数）に入らないとき、標識変数は -2 になります（10.2、4-19、5-3）。テキストも RAW も同じです。2 バイトの整数には入るが標識変数の PICTURE には入らない長さは、ホスト変数に何かが入る前に拒否します（T0544。テスト `indicator_minus_2_where_the_length_is_too_large_4_19_5_3`、run と Java。Oracle Database Free では `tests/oracle/indminus2.cbl`（LONG RAW）と `indminus2-long.cbl`（LONG）。後者は CHARF で、JDBC ドライバが 32766 文字を超える固定長の CHAR をバインドしないため、Java ではデータベースを使うと拒否します。[java.md](../../translation/java.md) を参照）。
+- ホスト変数のために切り詰めた値の長さが標識変数（2 バイトの整数）に入らないとき、標識変数は -2 になります（10.2、4-19、5-3）。テキストも RAW も同じです。2 バイトの整数には入るが標識変数の PICTURE には入らない長さは、ホスト変数に何かが入る前に拒否します。COMP では点 `USQ097` で、`unguaranteed` では受け付けます（T0544、T0648。テスト `indicator_minus_2_where_the_length_is_too_large_4_19_5_3`、run と Java。Oracle Database Free では `tests/oracle/indminus2.cbl`（LONG RAW）と `indminus2-long.cbl`（LONG）。後者は CHARF で、JDBC ドライバが 32766 文字を超える固定長の CHAR をバインドしないため、Java ではデータベースを使うと拒否します。[java.md](../../translation/java.md) を参照）。
 - 長さフィールドが 0 の `VARRAW` のグループは、ブロックでバイトなしでバインドします。Java も `run` と同じです（6-8。T0542。テスト `an_empty_varraw_group_bound_in_a_block_4_8_6_8`）。
 
 `EXEC SQL ARRAYLEN` はホスト表の長さを保持するホスト変数を指定します（G 6-12、6-13）：文はその数の要素を使い、表が短ければそれより少なく使います。
@@ -386,6 +408,12 @@ VARCHAR2（1）は、どの MODE でも `PIC X(n)` に使えます。Table 11-2 
 
 出力の項目は、`FETCH` の前に TYPE と LENGTH だけがあればよく、設定しても `DESCRIBE OUTPUT` から得てもかまいません。DATA がなければ `FETCH` は各値を TYPE と LENGTH に従って項目に保ち、`GET DESCRIPTOR ... DATA` はそれを、ほかのホスト変数と同じように自分のホスト変数にコピーします。`PIC X` には数値が文字になり、入りきらなければ切られて `SQLWARN1` が立ちます。ガイドは出力を「before doing a FETCH」設定し、「After the FETCH of the output descriptor, use GET DESCRIPTOR to access the returned data」と述べ（10-4）、ANSI の値セマンティクスは「makes a copy」、そうしないのは `REF DATA` だけです（10-5）。Sample Program 12 はこうしており（10-24、10-25）、8.1.5 から 26 のどのガイドも同じです。
 
+記述子の数値（COUNT、`VALUE` の番号、TYPE、LENGTH など）は `PIC S9(9)` か `PIC S9(4)`、標識と RETURNED_LENGTH は `PIC S9(4)` の項目で、どれも COMP か COMP-5 です（T0643）：
+
+- ガイドは COMP と書いています（10-4、10-5）。COMP-5 は Table 4-6（4-12）で "byte-swapped integer" として COMP と並び、COMP-5=yes（Getting Started for Windows 10.2、2-2）や MAKESYN "COMP-5" = "COMP"（19c、F.1.2、GUID-5EBBE48C）は COMP を COMP-5 にします；
+- 符号のない項目は拒否します。"Only signed numbers (PIC S...) are allowed"（4-13、注 4）とあるためです。ほかの用途や大きさも拒否します。このような項目を受け付ける readme は、データを持つホスト変数についてで、記述子の数値についてではありません。後者の宣言は、ガイドではどれも符号付きです（10-4、10-5）；
+- テスト `ansi_numbers_in_comp5_10_4_4_12_f_1_2`（run と Java。IBM と Micro Focus の規則、MAKESYN を使う場合）。Oracle データベース用は `tests/oracle/ansivarmf.cbl` です。
+
 項目の標識は標識変数の規則に従います（10-12。ホスト変数は `PIC S9(4) COMP`、10-4）。`REF INDICATOR` でも `GET DESCRIPTOR ... = INDICATOR` でも同じです：
 
 - 切り詰めた値では、その値の長さになります。2 バイトの整数に入らない長さなら -2 です（4-19、5-3）；
@@ -394,7 +422,7 @@ VARCHAR2（1）は、どの MODE でも `PIC X(n)` に使えます。Table 11-2 
 - NATIONAL_CHARACTER が 2 で DATA のない項目の RETURNED_OCTET_LENGTH は拒否します（点 `USQ093`）。どの文字セットのバイト数かをガイドが述べていないためです；
 - 2 バイトの整数には入るが `REF INDICATOR` の PICTURE には入らない長さは、ホスト変数に何かが入る前に拒否します；
 - `REF DATA` と `REF INDICATOR` の組は標識変数を持つホスト変数なので、MODE=ORACLE でも切り詰めはエラーになりません；
-- テスト `indicator_minus_2_in_ansi_descriptors_10_12_10_13_4_19_5_3` と `ansi_items_count_in_characters_or_bytes_10_12_4_20_4_7`（run と Java）。Oracle データベース用は `tests/oracle/indminus2-ansi.cbl` と `tests/oracle/ansinchar.cbl` です。
+- テスト `indicator_minus_2_in_ansi_descriptors_10_12_10_13_4_19_5_3` と `ansi_items_count_in_characters_or_bytes_10_12_4_20_4_7`（run と Java）。Oracle データベース用は `tests/oracle/indminus2-ansi.cbl` と `tests/oracle/ansinchar.cbl`、JA16SJIS 用は `tests/oracle-sjis/indminus2-ansi-82a0.cbl` と `ansinchar-82a0.cbl` です（T0644）。
 
 次のものは、マニュアルが述べていないので拒否されます：
 
@@ -433,8 +461,21 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
 - DESCRIBE BIND VARIABLES FOR は SQLDFND（SQLDNUM より多ければ負、11-5）、プレースホルダの名前とその長さ（標識変数の名前も同様、`:NAME:IND` と書く）を設定し、データ型コードをゼロにします（11-11）。名前が示されない `?` プレースホルダには `?` を入れます。MAX-VNAMEL より長い名前は、そのとき Oracle が何を書くかマニュアルにないため拒否されます（11-9）。RETURNING ... INTO を持つ文は拒否されます：Method 4 は DML RETURNING をサポートしません（11-1）。
 - DESCRIBE SELECT LIST FOR は SQLDFND、名前、Table 11-1 の内部データ型コード（列が NULL を許すなら最上位ビットを立てる、11-8、11-15）、SELDVLN を設定します。SELDVLN は `oracle-length`、NUMBER では次の上位バイトが精度、下位バイトが位取りです（11-7、11-14）。負の位取りの書き方はマニュアルにありません。ここでは下位バイトを 2 の補数の符号付きバイトとします。Programmer's Guide 10.1 から 26、Pro*COBOL Supplement 1.8、Pro*C/C++ Programmer's Guide 1.8 にもありません。
 - SQLPRC が「特定の SQL データ型」でゼロを返す（11-15）のは、ここでは位取りが -127 の型、つまり 11-15 の Table 11-4 の FLOAT、FLOAT(n)、REAL、DOUBLE PRECISION です。SQLPR2 はそのまま返します。
-- FETCH は文字を左詰め、数値を右詰めにし（11-28）、標識変数を NULL なら -1、それ以外は 0、テキストが切り詰められたらその長さにします（11-8）。記述の行の NUMBER は、行が列の位取りを示さないため、記述での書き方のまま文字バッファに入ります：NUMBER(7,2) の列の 482.50 はそこでは 482.5 です。
-- SELDI/BNDDI のアドレスの標識変数は 4 バイトのフルワードとして書きます：Figure 11-1（11-4）は PIC S9(4) COMP、11-18 と 11-26 の例は PIC S9(9) COMP と宣言しています。EXECUTE と FETCH の `FOR :n` では、項目 j の次の行の要素は前の要素の SELDVLN(j)/BNDDVLN(j) バイト後（11-29）、その標識変数は前の 4 バイト後で、これもマニュアルにはありません。
+- FETCH は文字を左詰め、数値を右詰めにし（11-28）、標識変数を NULL なら -1、それ以外は 0、テキストが切り詰められたらその長さにします（11-8 は "a positive integer" とだけ述べています。その意味は下記）。記述の行の NUMBER は、行が列の位取りを示さないため、記述での書き方のまま文字バッファに入ります：NUMBER(7,2) の列の 482.50 はそこでは 482.5 です。
+- テキストを切り詰めた FETCH は、ホスト変数への FETCH と同じく SQLWARN0、SQLWARN1 と SQLSTATE 01004 を設定し、WHENEVER SQLWARNING も働きます（T0645）。
+  - "This flag is set if a truncated column value was assigned to an output host variable"（10.2、8-9。8-23 の Table 8-4）。
+  - SELDI にアドレスがないときは、標識変数のないホスト変数の規則に従います。MODE=ORACLE では、4-20 がエラーとし 5-5 がエラーでないとするため拒否します。DBMS=V7 か V8 では警告付きで切り詰めますが（7-4）、`FOR :n` では拒否します（8.0.5、10-6）。
+  - NUMBER は文字のバッファに合わせて切り詰めません。"If the host variable is too short for the number, scientific notation is used"（12.2、4-8）とあるので、123456789 は 6 バイトでは 1.2E08 です。ガイドに書き方がない場合、FETCH を拒否します。
+  - テスト：`oracle_method_4_cut_text_warns_8_8_8_9_4_20`（run と Java）。データベースを使うものは `tests/oracle/method4ind.cbl`、JA16SJIS では `tests/oracle-sjis/method4ind-82a0.cbl` です。
+- SELDI/BNDDI のアドレスの標識変数は 2 バイトの整数です。`PIC S9(4) COMP`、バイトスワップのプラットフォームでは COMP-5 で、FETCH、OPEN、EXECUTE とも同じです（T0632。以前は 4 バイトで読み書きしたため、切り詰めた長さが 0 に見え、NULL のバインド変数が NULL でないものとして送られることがありました）。
+  - これは "data buffers that store indicator-variable values" であり（10.2、11-8。26、GUID-50504330）、"an indicator variable must be declared as a 2-byte integer" です（5-3）。Figure 11-1（11-4）、11-29 のホスト表、Sample Program 10（11-32、11-33。26、GUID-C057FFDB）もそう宣言しています。
+  - 切り詰めたテキストの正の整数はその長さで、32767 を超えると -2 です。どちらも推定です。5-3 が標識変数についてそう述べ、第 11 章が挙げるのは -1、0、正の整数だけです。
+  - 長さはバイト数で、これも推定です。5-3 は "in characters, instead of bytes, for multibyte Globalization Support host variables" と述べますが、それは PIC N と PIC G で（4-23）、動的 SQL はそれらを受け付けません（"No Dynamic SQL"、4-29）。したがって 5-3 との食い違いはありません。2 バイト文字のテキストを持つ `PIC X` のバッファは、静的な FETCH の `PIC X` のホスト変数と同じくバイト数を受け取ります。
+  - EXECUTE と FETCH の `FOR :n` では、項目 j の次の行の要素は前の要素の SELDVLN(j)/BNDDVLN(j) バイト後（11-29）、その標識変数は前の 2 バイト後です。Pro\*C はそこに `short` の配列を渡します（Pro\*C/C++ Programmer's Guide 19c、15.6.19、GUID-94EB52EA）。
+  - リトルエンディアンの規則（Micro Focus）で、標識変数が COMP、BINARY、COMP-4 の項目か、それで始まる集団項目なら、長さフィールドと同じく点 `USQ053` で、どのレベルでもプログラムの実行前に `CALL "SQLADR"` で拒否します。SQLLIB はマシンのバイト順で書くため、長さ 9 は 2304 に見えます。"For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA"（11-3）。COMP-5 なら動き、`MAKESYN "COMP-5" = "COMP"`（19c、F.1.1、GUID-68A666E6）のもとの COMP も動きます：テスト `oracle_method_4_indicators_big_endian_usq053_11_3`。
+  - 大きさや形式が違う、または符号のない数値項目の標識変数、たとえば 11-18 の例の `SEL-DI PIC S9(9) COMP` は点 `USQ095` で、プログラムの実行前に `CALL "SQLADR"` で拒否します（[未規定の動作](../../unspecified-behaviour.md#exec-sql-の点)）。`PIC X` の領域やほかの方法で設定したアドレスのように CALL から分からないものは拒否せず、そこでは 2 バイトを使います。
+  - アドレスが `PIC S9(18)` で SELDFILL1 と SELDFILL2 を持つ 64 ビットの SQLDA（26、Figure 11-1）も、32 ビットのものと同じように動きます。
+  - テスト：`oracle_method_4_indicators_have_2_bytes_5_3_11_4_11_8` と `oracle_method_4_indicators_of_other_sizes_usq095_11_18`（`crates/cobaltite-interp/tests/sql/cases.rs`、run と Java）。データベースを使うものは `tests/oracle/method4ind.cbl` と `method4for.cbl`（run、コンパイル、Java）です。
 - INTEGER (3) のバッファと標識変数は、規則が示すマシンのバイト順（`run.byte-order`）で読み書きします。この規則がないとプログラムは拒否されます。
   - "For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA"（10.2、11-3。26、GUID-55C667BD）。Table 11-2（11-12）もそうしたプラットフォームでは INTEGER に COMP5 を挙げています。
   - そのため IBM の規則（ビッグエンディアン）では Figure 11-1 のとおり COMP で動き、Micro Focus の規則（リトルエンディアン）ではバッファは COMP-5 です。そこで 1 を持つ COMP のバッファは 16777216 と読まれ、SQLLIB も同じように読むはずです。

@@ -15,7 +15,7 @@ fn policy(argument: &str) -> Policy {
     p
 }
 
-/// The 67 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
+/// The 70 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
 /// the database answers, MF for OpenESQL of Micro Focus, IBM for Db2. Only the nine of ORACLE can be
 /// measured, on Oracle Database Free (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16: LOB OPEN of a
 /// LOB or BFILE open already, a BFILE read without OPEN; 19c, 6.1.3.2 GUID-EDB24807: a longer value
@@ -26,12 +26,12 @@ fn policy(argument: &str) -> Policy {
 fn sql_points_and_their_scopes() {
     let codes: Vec<(&str, &str)> = sql_points().iter().map(|p| (p.code.as_str(), p.scope.as_str())).collect();
     let of = |scope: &str| codes.iter().filter(|(_, s)| *s == scope).map(|(c, _)| *c).collect::<Vec<_>>();
-    assert_eq!(codes.len(), 67);
+    assert_eq!(codes.len(), 70);
     assert_eq!(of("ORACLE"), ["USQ006", "USQ007", "USQ008", "USQ051", "USQ056", "USQ060", "USQ061", "USQ062", "USQ068"]);
     assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047", "USQ055", "USQ058", "USQ059", "USQ063", "USQ064", "USQ065", "USQ072", "USQ074", "USQ075", "USQ079", "USQ081", "USQ082", "USQ083", "USQ084", "USQ085", "USQ086", "USQ087", "USQ088", "USQ089", "USQ090", "USQ091", "USQ092", "USQ094"]);
     assert_eq!(of("IBM"), ["USQ029"]);
-    assert_eq!(of("SQL").len(), 30);
-    assert_eq!(of("SQL").last(), Some(&"USQ093"));
+    assert_eq!(of("SQL").len(), 33);
+    assert_eq!(of("SQL").last(), Some(&"USQ097"));
     // RETURNING of no row: no place reaches it (Oracle Database Free 23ai, docs/unspecified-behaviour.md).
     assert!(registry().retired.contains_key("USQ013"));
     for p in sql_points() {
@@ -49,12 +49,12 @@ fn sql_points_and_their_scopes() {
     }
 }
 
-/// No point of EXEC SQL but USQ006 to USQ008, USQ051, USQ052, USQ054, USQ055 to USQ059, USQ060 to USQ062, USQ063, USQ064, USQ067, USQ068, USQ072, USQ074, USQ075, USQ076, USQ077, USQ079, USQ080 and USQ094 (below) has values yet, so no level accepts one:
+/// No point of EXEC SQL but USQ006 to USQ008, USQ051, USQ052, USQ054, USQ055 to USQ059, USQ060 to USQ062, USQ063, USQ064, USQ067, USQ068, USQ072, USQ074, USQ075, USQ076, USQ077, USQ079, USQ080, USQ094, USQ095, USQ096 and USQ097 (below) has values yet, so no level accepts one:
 /// refuse is the default, measured has no source (SQL, MF, IBM) or no measured value (ORACLE), and
 /// unguaranteed no choice.
 #[test]
 fn sql_points_are_refused_at_every_level() {
-    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052", "USQ054", "USQ055", "USQ056", "USQ057", "USQ058", "USQ059", "USQ060", "USQ061", "USQ062", "USQ063", "USQ064", "USQ067", "USQ068", "USQ072", "USQ074", "USQ075", "USQ076", "USQ077", "USQ079", "USQ080", "USQ094"].contains(&p.code.as_str())) {
+    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052", "USQ054", "USQ055", "USQ056", "USQ057", "USQ058", "USQ059", "USQ060", "USQ061", "USQ062", "USQ063", "USQ064", "USQ067", "USQ068", "USQ072", "USQ074", "USQ075", "USQ076", "USQ077", "USQ079", "USQ080", "USQ094", "USQ095", "USQ096", "USQ097"].contains(&p.code.as_str())) {
         assert!(p.values.is_empty() && p.levels().is_empty(), "{}", p.code);
         let why = |argument: Option<&str>| match registry().decide(&p.code, &argument.map(policy).unwrap_or_default()) {
             Decision::Refuse(r) => {
@@ -419,6 +419,82 @@ fn message_of_get_diagnostics_after_success_ykl1742952515265() {
             assert!(notice.text.contains("rzl1742952189757"), "{}", notice.text);
         }
         d => panic!("USQ094 is not accepted at unguaranteed: {d:?}"),
+    }
+}
+
+/// USQ095 (ledger T0632): an indicator of Oracle dynamic SQL Method 4 which is a number but no 2-byte binary, as SEL-DI PIC
+/// S9(9) COMP of the example "Declare the SQLDAs" (Pro*COBOL Programmer's Guide 10.2, 11-18), against 5-3 and Figure 11-1
+/// (11-4). Refused by default; `measured` has no source, as SQLLIB reads and writes it (scope SQL); `unguaranteed` takes the
+/// 2 bytes at the address, with a notice which tells what a NULL is then. The place is tested in cobaltite-interp
+/// (`oracle_method_4_indicators_of_other_sizes_usq095_11_18`).
+#[test]
+fn method_4_indicators_which_are_not_2_bytes_11_18() {
+    for (policy, why) in [(Policy::default(), Why::Refused), (policy("USQ095=measured"), Why::NoSource)] {
+        match registry().decide("USQ095", &policy) {
+            Decision::Refuse(r) => {
+                assert_eq!(r.why, why, "{}", r.text);
+                assert!(r.text.contains("11-18") && r.text.contains("5-3"), "{}", r.text);
+            }
+            d => panic!("USQ095 is accepted: {d:?}"),
+        }
+    }
+    match registry().decide("USQ095", &policy("USQ095=unguaranteed")) {
+        Decision::Accept { value, notice } => {
+            assert_eq!(value, "two-bytes");
+            assert!(notice.text.contains("a NULL is not -1 in the item"), "{}", notice.text);
+        }
+        d => panic!("USQ095 is not accepted at unguaranteed: {d:?}"),
+    }
+}
+
+/// USQ096 (ledger T0634): a block of PL/SQL or CALL gives a VARCHAR a value longer than its length field was before, within its
+/// declared length: the program has to set the length field to the maximum (Pro*COBOL Programmer's Guide 19c, 6.1.2
+/// GUID-9F511045, 6.4.3 GUID-823348E3), and no page tells what happens where it did not. Refused by default; `measured` has no
+/// source, as SQLLIB decides what goes to the bind (scope SQL); `unguaranteed` takes the value whole, with a notice which
+/// tells what Oracle may do instead. The places are tested in cobaltite-interp
+/// (`a_varchar_of_a_block_with_a_short_length_field_usq096_6_1`).
+#[test]
+fn varchar_of_a_block_with_a_short_length_field_guid_9f511045() {
+    for (policy, why) in [(Policy::default(), Why::Refused), (policy("USQ096=measured"), Why::NoSource)] {
+        match registry().decide("USQ096", &policy) {
+            Decision::Refuse(r) => {
+                assert_eq!(r.why, why, "{}", r.text);
+                assert!(r.text.contains("GUID-9F511045") && r.text.contains("GUID-823348E3"), "{}", r.text);
+            }
+            d => panic!("USQ096 is accepted: {d:?}"),
+        }
+    }
+    match registry().decide("USQ096", &policy("USQ096=unguaranteed")) {
+        Decision::Accept { value, notice } => {
+            assert_eq!(value, "whole");
+            assert!(notice.text.contains("Oracle may cut the value at the length field, or end the block with an error"), "{}", notice.text);
+        }
+        d => panic!("USQ096 is not accepted at unguaranteed: {d:?}"),
+    }
+}
+
+/// USQ097 (ledger T0648): Oracle puts a number into a COMP item of Pro*COBOL which its bytes hold but not its PICTURE. It writes an
+/// integer at the address of the item (Pro*COBOL Programmer's Guide 10.2, 4-5, 4-31, 9-2), and TRUNC is about stores by COBOL
+/// (HRCDRHCDIR73; e_tGrNvvqQi1SuyfwFUsHw), so that no page tells what the program finds. Refused by default; `measured` has no
+/// source (scope SQL); `unguaranteed` stores it whole, with a notice. The places are tested in cobaltite-interp
+/// (`numbers_beyond_the_picture_of_comp_usq097_4_5_4_31_9_2`).
+#[test]
+fn integer_beyond_the_picture_of_comp_4_5_4_31_9_2_hrcdrhcdir73() {
+    for (policy, why) in [(Policy::default(), Why::Refused), (policy("USQ097=measured"), Why::NoSource)] {
+        match registry().decide("USQ097", &policy) {
+            Decision::Refuse(r) => {
+                assert_eq!(r.why, why, "{}", r.text);
+                assert!(r.text.contains("4-5") && r.text.contains("HRCDRHCDIR73"), "{}", r.text);
+            }
+            d => panic!("USQ097 is accepted: {d:?}"),
+        }
+    }
+    match registry().decide("USQ097", &policy("USQ097=unguaranteed")) {
+        Decision::Accept { value, notice } => {
+            assert_eq!(value, "whole");
+            assert!(notice.text.contains("a compiler may cut it to the PICTURE where the program uses it"), "{}", notice.text);
+        }
+        d => panic!("USQ097 is not accepted at unguaranteed: {d:?}"),
     }
 }
 

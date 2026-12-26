@@ -15,7 +15,7 @@ use crate::data::{description_of, expression, operand};
 use crate::functions::has_function_to_call_once;
 use crate::hexadecimal::divides_in_fixed_point;
 use crate::names::Scope;
-use crate::numbers::{decimals_of, field_type, is_native, is_scaled, shifted, storage, without, Num, Type, PRIMARY};
+use crate::numbers::{decimals_of, field_type, is_native, is_scaled, largest_stored, shifted, storage, without, Num, Type, PRIMARY};
 use crate::places::{floating_of, literal, number_of};
 use crate::procedures::Jump;
 use crate::stored::Format;
@@ -1125,7 +1125,7 @@ impl<'a> Translator<'a> {
             let name = self.method.names.add("result");
             self.method.line(format!("{} {name} = {};", value.kind.name(), value.code));
             let test = format!("Cobol.fits({name}, {})", digits.digits);
-            let result = Num::new(name, PRIMARY, value.kind, value.max.min(max), 0, value.can_be_negative);
+            let result = Num::new(name, PRIMARY, value.kind, value.max.min(largest_stored(&digits, max)), 0, value.can_be_negative);
             let store = assigned(&self.path(to)?, &self.stored_as(result, to, digits, kind, max, false)?) + ";";
             return Ok((test, store));
         }
@@ -1134,7 +1134,7 @@ impl<'a> Translator<'a> {
         let name = self.method.names.add("result");
         self.method.line(format!("{} {name} = {};", value.kind.name(), value.code));
         let test = format!("Cobol.fits({name}, {})", n.digits as i32 - n.scale);
-        let fitting = max / crate::numbers::power(n.scale as u32 - value.scale);
+        let fitting = largest_stored(&n, max) / crate::numbers::power(n.scale as u32 - value.scale);
         let result = Num::new(name, PRIMARY, value.kind, value.max.min(fitting), value.scale, value.can_be_negative);
         let store = assigned(&self.path(to)?, &self.stored(result, to, false)?) + ";";
         Ok((test, store))

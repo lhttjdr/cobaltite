@@ -364,11 +364,12 @@ impl Translator<'_> {
             integer(format!("Cobol.{method}({n})"), power(call.form.integer) - 1)
         };
         Ok(match call.function {
-            NumberFunction::Absolute if first.kind == Type::Big => {
-                Num::new(format!("{}.abs()", first.big()), PRIMARY, Type::Big, first.max, first.scale, false)
-            }
             NumberFunction::Absolute => {
-                Num::new(format!("Math.abs({})", first.code), PRIMARY, first.kind, first.max, 0, false)
+                let n = first.clone().widened();
+                match n.kind {
+                    Type::Big => Num::new(format!("{}.abs()", n.big()), PRIMARY, Type::Big, n.max, n.scale, false),
+                    _ => Num::new(format!("Math.abs({})", n.code), PRIMARY, n.kind, n.max, 0, false),
+                }
             }
             NumberFunction::Integer if first.scale > 0 => {
                 let code = format!("{}.setScale(0, RoundingMode.FLOOR)", first.big());

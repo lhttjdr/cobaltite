@@ -1100,12 +1100,26 @@ impl Lowerer<'_> {
 
     /// A host variable for a number of a descriptor, with these many digits: the manual has
     /// PIC S9(9) COMP or PIC S9(4) COMP for all numeric values, and PIC S9(4) COMP for
-    /// indicator and returned length values (Pro*COBOL Programmer's Guide 10.2, 10-3, 10-4).
+    /// indicator and returned length values (Pro*COBOL Programmer's Guide 10.2, 10-3, 10-4). COMP-5 is
+    /// one too: Table 4-6 (4-12) has PIC S9(n) COMP-5 beside COMP and COMP-4 for INTEGER, a "byte-swapped
+    /// integer", "on byte-swapped platforms the option COMP5 governs the use of certain COMPUTATIONAL
+    /// items" (the note before Table 14-2), and with COMP-5=yes the precompiler itself makes COMP items COMP-5 (Getting
+    /// Started for Windows 10.2, 2-2), as MAKESYN "COMP-5" = "COMP" does (19c, F.1.2, GUID-5EBBE48C).
+    /// "Only signed numbers (PIC S...) are allowed" (4-13, note 4). The number is read and written in the
+    /// order of the bytes of the item.
     fn ansi_number_host(&self, spec: &Rc<Tree>, what: &str, digits: &[u32], is_table: bool) -> Result<Host> {
         let hosts = self.host(spec)?;
         let fits = |h: &Host| match &h.value {
             HostValue::Item(p) if h.indicator.is_none() && h.occurs.is_some() == is_table => match &*p.kind {
-                Kind::Number(n) => n.scale == 0 && n.repr == Repr::Binary && digits.contains(&n.digits),
+                Kind::Number(n) => {
+                    // COMP-X of Micro Focus is `Wrapped` too, always with the high-order byte first, and not in Table 4-6.
+                    let is_binary = match n.repr {
+                        Repr::Binary | Repr::WholeBinary | Repr::Native { .. } => true,
+                        Repr::Wrapped { is_little } => is_little == self.rules.is_little_endian,
+                        _ => false,
+                    };
+                    n.scale == 0 && n.signed && is_binary && digits.contains(&n.digits)
+                }
                 _ => false,
             },
             _ => false,
@@ -1113,7 +1127,7 @@ impl Lowerer<'_> {
         match hosts.as_slice() {
             [h] if fits(h) => Ok(h.clone()),
             _ => {
-                let text = format!("not supported: {what} in {}, as it must be PIC S9({}) COMP (Pro*COBOL Programmer's Guide 10.2, 10-3, 10-4)", text_of(spec), digits.iter().map(u32::to_string).collect::<Vec<_>>().join(" or "));
+                let text = format!("not supported: {what} in {}, as it must be PIC S9({}) COMP or COMP-5 (Pro*COBOL Programmer's Guide 10.2, 10-3, 10-4, Table 4-6 on 4-12)", text_of(spec), digits.iter().map(u32::to_string).collect::<Vec<_>>().join(" or "));
                 error(spec, text)
             }
         }
@@ -1578,11 +1592,17 @@ impl Lowerer<'_> {
     /// platforms" (Getting Started for Windows 10.2, 2-2), so what happens is not told: the point
     /// USQ053, as with EXEC SQL VAR (`var_length_field`; 19c, F.1.2, GUID-5EBBE48C).
     pub(crate) fn sqladr_buffer(&self, arguments: &[Argument], s: &Rc<Tree>) -> Result<()> {
-        if self.oracle.is_none() || !self.rules.is_little_endian {
+        if self.oracle.is_none() {
             return Ok(());
         }
-        let Some(id) = arguments.first().and_then(|a| a.place.item) else { return Ok(()) };
-        let items = &self.program.items;
+        // An indicator holds no length field: `sqladr_indicator` tells of its byte order, of an item and of a group alike.
+        if self.sqladr_indicator(arguments, s)? || !self.rules.is_little_endian {
+            return Ok(());
+        }
+        let Some(buffer) = arguments.first() else { return Ok(()) };
+        let Some(id) = buffer.place.item else { return Ok(()) };
+        // Of the program which has it: a GLOBAL item can be of one around this one.
+        let items = &self.owner(&buffer.place).program.items;
         let mut first = id;
         while let Some(&child) = items[first].children.first() {
             first = child;
@@ -1602,6 +1622,68 @@ impl Lowerer<'_> {
             };
         }
         Ok(())
+    }
+
+    /// `CALL "SQLADR" USING indicator SELDI(j)` or `BNDDI(j)` of Pro*COBOL, whose first argument is, or begins
+    /// with, a number which is not a signed binary of 2 bytes in the order of the machine. `true` if the second
+    /// argument is SELDI or BNDDI. The indicators at those addresses are 2-byte integers (Pro*COBOL Programmer's Guide
+    /// 10.2, 5-3, 11-4, 11-8), -1 for a NULL, and the example of 11-18 ("Declare the SQLDAs", in every guide from 1.8 to
+    /// 26) declares SEL-DI PIC S9(9) COMP; no page tells what such a table, or an unsigned item, gets: the point
+    /// USQ095, whose only value has 2 bytes at the address, as the runtime takes them for every indicator. What
+    /// is no number, such as PIC X(2), is not looked at.
+    ///
+    /// SQLLIB reads and writes them in the order of the bytes of the machine ("For byte-swapped platforms, use COMP5
+    /// instead of COMP when declaring a SQLDA", 11-3; 19c, F.1.2, GUID-5EBBE48C), and COMP is big-endian with
+    /// little-endian rules too, where a length of 9 would show as 2304: the point USQ053, as for a length field
+    /// (`sqladr_buffer`), which asks whether the precompiler makes such an item COMP-5.
+    fn sqladr_indicator(&self, arguments: &[Argument], s: &Rc<Tree>) -> Result<bool> {
+        let [indicator, field, ..] = arguments else { return Ok(false) };
+        let (Some(id), Some(field)) = (indicator.place.item, field.place.item) else { return Ok(false) };
+        // Of the programs which have them: GLOBAL items can be of one around this one.
+        let (l, of_field) = (self.owner(&indicator.place), self.owner(&arguments[1].place));
+        let Some(named) = of_field.program.items[field].name.as_deref().filter(|n| matches!(*n, "SELDI" | "BNDDI")) else { return Ok(false) };
+        let items = &l.program.items;
+        let mut first = id;
+        while let Some(&child) = items[first].children.first() {
+            first = child;
+        }
+        let Some(size) = items[first].layout.map(|l| l.size) else { return Ok(true) };
+        // The order of its bytes, if it is a binary number, and whether it has a sign.
+        let (is_little, signed) = match l.kind_of(first) {
+            Ok(Kind::Number(n)) => (cobaltite_runtime::is_little(&n), n.signed),
+            Ok(Kind::Floating(_)) => (None, true),
+            _ => return Ok(true),
+        };
+        let name = items[first].name.as_deref().unwrap_or("FILLER");
+        if !(size == 2 && signed && is_little.is_some()) {
+            self.sqladr_indicator_of_another_kind(name, named, size, signed, s)?;
+        }
+        if self.rules.is_little_endian && is_little == Some(false) {
+            let place = format!(
+                "not supported: the indicator {name} of CALL \"SQLADR\", whose address goes into {named}, is COMP (big-endian) here: SQLLIB reads and writes it in the order of the bytes of the machine, \"Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)\" (Pro*COBOL Programmer's Guide 19c, F.1.2, GUID-5EBBE48C), so that a length would show with its bytes swapped, and \"For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA\" (10.2, 11-3); no manual tells whether the precompiler makes the item COMP-5, as COMP-5=yes does with \"all COMP data items (if they are potential host variables)\" (Pro*COBOL Getting Started for Windows 10.2, 2-2). Declare it COMP-5, or use MAKESYN \"COMP-5\" = \"COMP\" (19c, F.1.1, GUID-68A666E6)"
+            );
+            return match self.decide("USQ053", &place) {
+                Err(text) => error(s, text),
+                // USQ053 has no value, so no level accepts it: only a value added to the registry without code here.
+                Ok(value) => error(s, format!("{place} (USQ053: the value {value} cannot be taken here, which is a defect of Cobaltite)")),
+            };
+        }
+        Ok(true)
+    }
+
+    /// The point USQ095 for the indicator `name` of `size` bytes, see [`sqladr_indicator`](Self::sqladr_indicator).
+    fn sqladr_indicator_of_another_kind(&self, name: &str, named: &str, size: u64, signed: bool, s: &Rc<Tree>) -> Result<()> {
+        let place = format!(
+            "not supported: the indicator {name} of CALL \"SQLADR\", whose address goes into {named}, is no signed 2-byte binary integer: it has {size} {}{}: \"an indicator variable must be declared as a 2-byte integer\" (Pro*COBOL Programmer's Guide 10.2, 5-3), and Figure 11-1 (11-4) and Sample Program 10 (11-32) declare SEL-DI and BND-DI PIC S9(4) COMP, while the example on 11-18 has SEL-DI PIC S9(9) COMP; no page tells what such an indicator gets. Declare it PIC S9(4) COMP, or COMP-5 on a byte-swapped platform (11-3)",
+            if size == 1 { "byte" } else { "bytes" },
+            if signed { "" } else { " and no sign" }
+        );
+        match self.decide("USQ095", &place) {
+            Err(text) => error(s, text),
+            // 2 bytes at the address, which the runtime reads and writes for every indicator.
+            Ok("two-bytes") => Ok(()),
+            Ok(value) => error(s, format!("{place} (USQ095: the value {value} cannot be taken here, which is a defect of Cobaltite)")),
+        }
     }
 
     /// The text after a word in PREPARE or EXECUTE IMMEDIATE.

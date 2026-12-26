@@ -1,0 +1,11 @@
+# The most of each; `with` holds what goes back.
+format = 1
+
+[[sql]]
+statement = "SELECT A, B, C INTO :U, :W, :B FROM T"
+rows = [[65535, 4294967295, 9223372036854775807]]
+
+[[sql]]
+statement = "INSERT INTO T VALUES (:U, :W, :B)"
+with = { U = 65535, W = 4294967295, B = 9223372036854775807 }
+sqlcode = 0

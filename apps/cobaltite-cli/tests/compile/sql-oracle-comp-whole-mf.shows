@@ -1,0 +1,6 @@
+H       32767
+F -2147483648
+I       10000 AAAA
+U       32767
+USQ097 unspecified.sql.integer-beyond-picture, unknown: 
+whole is used, which no manual guarantees

@@ -1,0 +1,46 @@
+format = 1
+# What the pages say that Oracle Database gives to comp5mf.cbl, as answers: it does the same with
+# them. `with` holds what the COMP-5 items send.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "INSERT INTO CBL_COMP5MF VALUES (2, :H, :F, :D)"
+with = { H = -32768, F = 2147483647, D = 9223372036854775807 }
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "SELECT A, B, C INTO ... FROM CBL_COMP5MF WHERE ID = 1"
+rows = [[32767, 2147483647, 9223372036854775807]]
+
+[[sql]]
+statement = "SELECT A, B, C INTO ... FROM CBL_COMP5MF WHERE ID = 2"
+rows = [[-32768, 2147483647, 9223372036854775807]]
+
+[[sql]]
+statement = "SELECT A FROM CBL_COMP5MF ORDER BY ID"
+rows = [[32767], [-32768]]
+
+[[sql]]
+statement = "EXECUTE BEGIN :H := ..."
+with = { H = 1 }
+sqlcode = 0
+sets = { H = 12345 }
+
+[[sql]]
+statement = "SELECT A, B INTO ... FROM CBL_COMP5MF WHERE ID = 3"
+rows = [[65535, 4294967295]]
+
+[[sql]]
+statement = "INSERT INTO CBL_COMP5MF VALUES (4, :U, :W, 0)"
+with = { U = 40000, W = 3000000000 }
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "SELECT TO_CHAR(A) || ' ' || TO_CHAR(B) INTO ... FROM CBL_COMP5MF WHERE ID = 4"
+rows = [["40000 3000000000"]]
+
+[[sql]]
+statement = "SELECT A, B INTO ... FROM CBL_COMP5MF WHERE ID = 4"
+rows = [[40000, 3000000000]]

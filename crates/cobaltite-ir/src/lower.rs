@@ -275,6 +275,10 @@ pub fn lower_debugging(model: &sem::Model, options: Options, debugs: bool) -> st
             }
         }
     };
+    crate::operands::fill_binaries(model.pro_cobol && model.programs.iter().any(|p| {
+        use cobaltite_rules::unspecified::{registry, Decision};
+        matches!(registry().decide("USQ097", &p.settings.rules.unspecified), Decision::Accept { .. })
+    }));
     let rules = model.programs.iter().map(|p| known(&*p.settings)).collect::<std::result::Result<Vec<_>, _>>()?;
     if model.programs.is_empty() {
         return Err(whole("there is no program"));

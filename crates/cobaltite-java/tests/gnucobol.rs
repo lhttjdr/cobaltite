@@ -561,6 +561,14 @@ fn how_functions_look() {
     assert_eq!(names(c), ["CobolSql", "CobolDescription", "CobolDatabase", "Unspecified", "Cobol", "HexFloat", "Functions"]);
 }
 
+/// COMP-5 without a sign in 8 bytes, with and without decimals, holds more than a `long` of Java (T0649).
+#[test]
+fn unsigned_comp_5_of_8_bytes() {
+    let data = "01 P PIC 9(16)V99 COMP-5 VALUE 1234567890123456.78.\n01 N PIC 9(18) COMP-5 VALUE 999999999999999999.\n01 T.\n 05 E PIC 9(18) COMP-5 OCCURS 2.\n01 X PIC 9(20).";
+    let procedure = "DISPLAY P. DISPLAY N. MOVE N TO E(1) E(2). ADD 1 TO E(2). COMPUTE X = E(1) + E(2). DISPLAY X. IF E(2) > E(1) DISPLAY 'MORE'. MULTIPLY 9 BY N. ADD N TO N. MOVE N TO X. DISPLAY X. STOP RUN.";
+    check_groups_by("gc-unsigned-8", &[vec![source("UNSIGNED8", data, procedure)]], &[], Dialect::GnuCobol);
+}
+
 #[test]
 fn what_is_refused() {
     let refused = |source: String, expected: &str| {
@@ -570,7 +578,6 @@ fn what_is_refused() {
     let table = "01 T.\n02 E PIC 9 OCCURS 5.";
     refused(source("T", table, "DISPLAY T(FUNCTION INTEGER(FUNCTION RANDOM * 4) + 1:1)."), "FUNCTION RANDOM in a subscript, a position or a length");
     refused(source("T", table, "DISPLAY FUNCTION MEDIAN(E(1) FUNCTION RANDOM E(3))."), "DISPLAY of FUNCTION MEDIAN of FUNCTION RANDOM");
-    refused(source("T", "01 P PIC 9(16)V99 COMP-5.", "DISPLAY P."), "the PICTURE of P");
     let cd = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nCOMMUNICATION SECTION.\nCD O FOR OUTPUT STATUS KEY IS S.\nPROCEDURE DIVISION.\nPURGE O.";
     refused(cd.into(), "the communication module, which O is for");
     refused(source("T", "01 X PIC X.", "DISPLAY FUNCTION EXCEPTION-STATUS."), "a function for exceptions");

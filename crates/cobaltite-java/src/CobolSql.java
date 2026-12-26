@@ -2509,6 +2509,9 @@ final class CobolSql {
     record AnsiNumber(List<Long> values, Host ref) {
     }
 
+    /** `METHOD_4_INDICATOR`: the bytes of an indicator at SELDI or BNDDI of Method 4, and from one row to the next (Pro*COBOL Programmer's Guide 10.2, 5-3, 11-4, 11-8; Pro*C/C++ 19c, 15.6.19). */
+    static final int METHOD_4_INDICATOR = 2;
+
     /** `indicated_length`: what an indicator, a 2-byte integer, shows of a value cut from `length`, -2 if it is too large (10.2, 4-19, 5-3). */
     static long indicatedLength(long length) {
         return length > Short.MAX_VALUE ? -2 : length;
@@ -8584,7 +8587,7 @@ final class CobolSql {
                             Place p = h.value.item;
                             CobolDescription.Kind k = m.kind(p);
                             if (k.is == CobolDescription.Kind.Is.NUMBER) {
-                                return CobolDescription.written(number(p));
+                                return CobolDescription.written(numberSent(p, e.kind == ExternalType.UNSIGNED));
                             }
                             if (k.isHexadecimal()) {
                                 return CobolDescription.written(m.hexadecimal(p));
@@ -8664,7 +8667,7 @@ final class CobolSql {
             Place p = h.value.item;
             CobolDescription.Kind k = m.kind(p);
             if (k.is == CobolDescription.Kind.Is.NUMBER) {
-                return CobolDescription.written(number(p));
+                return CobolDescription.written(numberSent(p, false));
             }
             if (k.isHexadecimal()) {
                 return CobolDescription.written(m.hexadecimal(p));
@@ -9297,10 +9300,10 @@ final class CobolSql {
                 for (long n = 1; n <= elements; n++) {
                     String shown = rows != null ? ":" + name + "(" + n + ")" : ":" + name;
                     long at = addr + (n - 1) * len;
-                    long indAt = indAddr == 0 ? 0 : indAddr + (n - 1) * 4;
+                    long indAt = indAddr == 0 ? 0 : indAddr + (n - 1) * METHOD_4_INDICATOR;
                     boolean isNull = false;
                     if (indAt != 0) {
-                        Place p = m.atNumberAddress(indAt, 4, machineBinary(9, d.isLittle), "the indicator of a bind variable");
+                        Place p = m.atNumberAddress(indAt, METHOD_4_INDICATOR, machineBinary(4, d.isLittle), "the indicator of a bind variable");
                         isNull = sqldaValue(p).compareTo(BigInteger.valueOf(-1)) == 0;
                     }
                     String value;
@@ -9372,7 +9375,7 @@ final class CobolSql {
                 long addr = sqldaNumber(d.value.occurrence(j));
                 long indAddr = sqldaNumber(d.indicator.occurrence(j));
                 long at = addr + (nRow - 1) * len;
-                long indAt = indAddr == 0 ? 0 : indAddr + (nRow - 1) * 4;
+                long indAt = indAddr == 0 ? 0 : indAddr + (nRow - 1) * METHOD_4_INDICATOR;
                 BigInteger truncated = null;
                 if (cell.is == CobolDescription.Cell.Is.VALUE) {
                     CobolDescription.Value value = cell.value;
@@ -9397,6 +9400,14 @@ final class CobolSql {
                                 right = value.isNumber();
                                 if (value.isText()) {
                                     fetchedText(value, what);
+                                } else if (text.length() > size) {
+                                    // A number is not cut: it is written shorter, as for a host variable of characters (4-8).
+                                    try {
+                                        text = numberAsCharacters(value.number, size);
+                                    } catch (CobolDescription.Why why) {
+                                        throw wrong("not supported: the number " + text + " for " + what + ", whose buffer has room for " + size + " characters (SELDVLN(" + j + ")), as " + why.getMessage()
+                                                + " (Pro*COBOL Programmer's Guide 12.2, 4-8, which only shows 123456789 as 1.2E08 in 6): " + shortly(s.text));
+                                    }
                                 }
                                 // In the character set of the client.
                                 CobolDescription.Pair<String, Integer> cut = cutText(text, size, what);
@@ -9405,15 +9416,22 @@ final class CobolSql {
                             } else {
                                 throw wrong("not supported: bytes for " + what + ", which is of the external datatype " + code + " (Pro*COBOL Programmer's Guide 11-12)");
                             }
+                            // Cut as a column into any host variable is: with SQLWARN1 and SQLSTATE 01004 (8-8, 8-9), and with the same
+                            // refusals where there is no indicator, here no address in SELDI (4-20, 5-5; 7-4).
+                            if (length > size) {
+                                if (s.oracle != null) {
+                                    String shown = value.isChars() ? shown(value.chars) : value.text;
+                                    cutRefused(s, "the buffer of " + what + " (SELDV(" + j + "), SELDI(" + j + "))", indAt != 0, s.oracle, shown, size, "bytes", occurrence != null, false);
+                                }
+                                truncated = BigInteger.valueOf(length);
+                                this.truncated = true;
+                            }
                             byte[] bytes = new byte[size];
                             Arrays.fill(bytes, (byte) ' ');
                             if (right) {
                                 System.arraycopy(tail, 0, bytes, size - tail.length, tail.length);
                             } else {
                                 System.arraycopy(tail, 0, bytes, 0, tail.length);
-                            }
-                            if (length > size) {
-                                truncated = BigInteger.valueOf(length);
                             }
                             Place p = m.atNumberAddress(at, size, textKind(), what);
                             m.write(p, bytes);
@@ -9438,8 +9456,9 @@ final class CobolSql {
                     }
                 }
                 if (indAt != 0) {
-                    long v = cell.is == CobolDescription.Cell.Is.NULL ? -1 : truncated == null ? 0 : truncated.longValue();
-                    Place p = m.atNumberAddress(indAt, 4, machineBinary(9, d.isLittle), "the indicator of " + what);
+                    // Inferred from 5-3: the length, in bytes for these buffers, and -2 above 32767; 11-8 has only "a positive integer".
+                    long v = cell.is == CobolDescription.Cell.Is.NULL ? -1 : truncated == null ? 0 : indicatedLength(truncated.longValue());
+                    Place p = m.atNumberAddress(indAt, METHOD_4_INDICATOR, machineBinary(4, d.isLittle), "the indicator of " + what);
                     setPlace(p, whole(v));
                 } else if (cell.is == CobolDescription.Cell.Is.NULL) {
                     return false;
@@ -9677,6 +9696,67 @@ final class CobolSql {
             return true;
         }
 
+        /** `Executing::oracle`: it is a statement of Pro*COBOL; a routine of SQLLIB, such as SQLADR, has none. */
+        boolean isOracle() {
+            return program != null && program.statement.oracle != null;
+        }
+
+        /**
+         * `Executing::number_sent`: the number of a host variable which is sent. Of Pro*COBOL one without a sign has the numbers of an
+         * unsigned integer in 2 and 4 bytes only (readme of Pro*COBOL 8.0.5, w28.htm): a larger number in 8 bytes is refused.
+         */
+        BigDecimal numberSent(Place p, boolean isUnsigned) {
+            BigDecimal n = number(p);
+            CobolDescription.NumberKind k = m.kind(p).number;
+            int size = m.size(p);
+            if (isOracle() && !isUnsigned && !k.signed && (k.repr.equals("Binary") || k.holdsBytes()) && size != 2 && size != 4) {
+                CobolDescription.NumberKind signed = new CobolDescription.NumberKind("WholeBinary", k.place, k.isLittle, k.digits, k.scale, true, k.signs);
+                if (!signed.put(new byte[size], n, true)) {
+                    throw wrong("not supported: " + CobolDescription.written(n) + " from " + m.name(p) + ", which has no sign and " + size + " bytes: Pro*COBOL has an "
+                            + "unsigned integer of 2 or 4 bytes only (readme of Pro*COBOL 8.0.5, w28.htm), and INTEGER is \"a signed, 2-byte, 4-byte, or "
+                            + "8-byte binary number\" (Pro*COBOL Programmer's Guide 10.2, 4-5), so that no page tells which number Oracle gets");
+                }
+            }
+            return n;
+        }
+
+        /**
+         * `Executing::oracle_integer`: the host variable, indicator or length field `name` of Pro*COBOL, a binary number of `size` bytes,
+         * gets the number `n` of Oracle: as which kind of number it is stored, null for its own. Without a sign it takes no number below 0,
+         * and up to 65535 in 2 bytes and 4294967295 in 4 (readme of Pro*COBOL 8.0.5, w28.htm); in 8 bytes up to the most of a signed one
+         * (Pro*COBOL Programmer's Guide 10.2, 4-5), but for `EXEC SQL VAR ... IS UNSIGNED`; beyond its PICTURE but within its bytes, an item cut to its PICTURE is the point USQ097 (4-5, 4-31, 9-2).
+         */
+        CobolDescription.NumberKind oracleInteger(String name, CobolDescription.NumberKind k, int size, BigDecimal n, boolean isUnsigned) {
+            if (!k.repr.equals("Binary") && !k.holdsBytes()) {
+                return null;
+            }
+            CobolDescription.NumberKind byBytes = new CobolDescription.NumberKind("WholeBinary", k.place, k.isLittle, k.digits, k.scale, k.signed, k.signs);
+            CobolDescription.NumberKind signed = new CobolDescription.NumberKind("WholeBinary", k.place, k.isLittle, k.digits, k.scale, true, k.signs);
+            boolean held = byBytes.put(new byte[size], n, true);
+            if (!k.signed && n.signum() < 0) {
+                throw wrong("not supported: " + CobolDescription.written(n) + " into " + name + ", which has no sign: Pro*COBOL treats such an item as "
+                        + "\"a 2 or 4 byte unsigned integer\" (readme of Pro*COBOL 8.0.5, w28.htm), and no page gives it a number below 0; declare it "
+                        + "with a sign");
+            }
+            if (!k.signed && !isUnsigned && size != 2 && size != 4 && held && !signed.put(new byte[size], n, true)) {
+                throw wrong("not supported: " + CobolDescription.written(n) + " into " + name + ", which has no sign and " + size + " bytes: Pro*COBOL has an "
+                        + "unsigned integer of 2 or 4 bytes only (readme of Pro*COBOL 8.0.5, w28.htm), and INTEGER is \"a signed, 2-byte, 4-byte, or "
+                        + "8-byte binary number\" (Pro*COBOL Programmer's Guide 10.2, 4-5), so that no page gives it a number above the most of a signed one");
+            }
+            if (!k.repr.equals("Binary") || k.put(new byte[size], n, true) || !held) {
+                return null;
+            }
+            String place = "not supported: " + CobolDescription.written(n) + " into " + name + ", whose " + size + " bytes hold it but whose PICTURE is too short "
+                    + "for it: Oracle puts an integer at the address of the item (Pro*COBOL Programmer's Guide 10.2, 4-5, 4-31, 9-2), but COBOL cuts such "
+                    + "an item to its PICTURE, and no page tells what the program then finds in it; COMP-5 takes it";
+            Unspecified.Decision d = decide("USQ097");
+            if (d == null || !d.accepted) {
+                throw wrong(refusedAt("USQ097", place));
+            }
+            noted(d);
+            return byBytes;
+        }
+
         /**
          * `Executing::cut_indicated`: what the indicator of `h` gets for a value cut from `length`, that length or -2 where a 2-byte
          * integer does not hold it (Pro*COBOL Programmer's Guide 10.2, 4-19, 5-3), put before the host variable gets the value.
@@ -9740,11 +9820,14 @@ final class CobolSql {
             }
             boolean asItIs = CobolDescription.isAscii(t) || h.external != null && h.external.kind.isRaw();
             int length = chars != null ? chars.length : national ? t.length() : asItIs ? utf8Length(t) : hostBytes(t, h.name).length;
+            String unit = national ? "characters" : "bytes";
             if (length <= size) {
+                if (fromBlock || s.action.kind.equals("Call")) {
+                    shortLengthField(s, h, length, unit);
+                }
                 return null;
             }
-            String unit = national ? "characters" : "bytes";
-            cutRefused(s, h, o, t, size, unit, isTable, fromBlock);
+            cutRefused(s, h.name, h.indicator != null, o, t, size, unit, isTable, fromBlock);
             if (chars != null) {
                 return new CobolDescription.Pair<>(CobolDescription.Value.chars(Arrays.copyOf(chars, fitting(chars, size))), (long) length);
             }
@@ -9781,28 +9864,59 @@ final class CobolSql {
             Integer prefix = h.external.kind.varying();
             int size = h.value.isItem() ? Math.max(m.size(h.value.place()) - (prefix == null ? 0 : prefix), 0) : m.size(h.value.text);
             if (b.length <= size) {
+                if (fromBlock || s.action.kind.equals("Call")) {
+                    shortLengthField(s, h, b.length, "bytes");
+                }
                 return null;
             }
-            cutRefused(s, h, o, lossy(b), size, "bytes", isTable, fromBlock);
+            cutRefused(s, h.name, h.indicator != null, o, lossy(b), size, "bytes", isTable, fromBlock);
             return new CobolDescription.Pair<>(CobolDescription.Value.bytes(Arrays.copyOf(b, size)), (long) b.length);
         }
 
-        /** `Executing::cut_refused`: where a value longer than its host variable is refused instead of cut. */
-        void cutRefused(Sql s, Host h, OracleOptions o, String t, int size, String unit, boolean isTable, boolean fromBlock) {
+        /**
+         * `Executing::short_length_field`, the point USQ096: a block of PL/SQL or CALL (INTO too) gave a host variable with a length
+         * field a value which its declared length holds, but longer than the length field was before it, which the program has to set to
+         * the maximum (Pro*COBOL Programmer's Guide 19c, 6.1.2, GUID-9F511045; 6.4.3, GUID-823348E3; 10.2, 6-1, 6-8, 6-16); no page
+         * tells what happens where it did not. `unguaranteed` takes the value whole.
+         */
+        void shortLengthField(Sql s, Host h, int length, String unit) {
+            BigInteger before;
+            if (!h.value.isItem()) {
+                before = CobolDescription.toInteger(number(h.value.length));
+            } else {
+                Integer k = h.external == null ? null : h.external.kind.varying();
+                before = k == null ? null : BigInteger.valueOf(signedPrefix(m.bytesPart(h.value.item, 0, k), 0, k, h.external.littlePrefix));
+            }
+            if (before == null || before.compareTo(BigInteger.valueOf(length)) >= 0) {
+                return;
+            }
+            String place = "not supported: the block or CALL gave " + h.name + ", whose length field was " + before + " before it, a value of " + length + " " + unit
+                    + ": \"For output variables, set the length field to the maximum length allowed by the string field\" (Pro*COBOL Programmer's Guide 19c, 6.1.2"
+                    + " GUID-9F511045, 6.4.3 GUID-823348E3; 10.2, 6-1, 6-8; for CALL 6-16), and no page tells what a longer value than that becomes."
+                    + " Move the declared length to the length field before the statement: " + shortly(s.text);
+            Unspecified.Decision d = decide("USQ096");
+            if (d == null || !d.accepted) {
+                throw wrong(refusedAt("USQ096", place));
+            }
+            noted(d);
+        }
+
+        /** `Executing::cut_refused`: where a value longer than its host variable, or its buffer of Method 4, is refused instead of cut. */
+        void cutRefused(Sql s, String name, boolean hasIndicator, OracleOptions o, String t, int size, String unit, boolean isTable, boolean fromBlock) {
             // A block cuts it with no exception, and its indicator gets the length (Pro*COBOL Programmer's Guide 26, 6.1.3.2 and
             // 6.5.2; the same in 8.0.5, 10.2, 12.2 and 19); none tells whether SQLWARN1 and SQLSTATE 01004 tell it then.
             if (fromBlock) {
-                throw wrong("not supported: the block gives " + debug(t) + " to " + h.name + ", which has " + size + " " + unit + ": the Pro*COBOL Programmer's Guide (26, 6.1.3.2 "
+                throw wrong("not supported: the block gives " + debug(t) + " to " + name + ", which has " + size + " " + unit + ": the Pro*COBOL Programmer's Guide (26, 6.1.3.2 "
                         + "and 6.5.2; 8.0.5, 10.2, 12.2, 19) tells that it is cut with no exception and that the indicator gets its length, "
                         + "but not whether SQLWARN and SQLSTATE 01004 tell it: " + shortly(s.text));
             }
-            if (h.indicator == null && isTable && !o.dbms.equals("Native")) {
-                throw wrong("not supported: the description of the input has " + debug(t) + " for " + h.name + ", which has " + size + " " + unit + " and no indicator: with DBMS=V7 "
+            if (!hasIndicator && isTable && !o.dbms.equals("Native")) {
+                throw wrong("not supported: the description of the input has " + debug(t) + " for " + name + ", which has " + size + " " + unit + " and no indicator: with DBMS=V7 "
                         + "or V8 the Pro*COBOL Programmer's Guide 10.2 says on page 7-4 that a truncation is no error, while that of 8.0.5 says on "
                         + "10-6 that it stops a host table without an indicator table with ORA-01406: " + shortly(s.text));
             }
-            if (h.indicator == null && o.dbms.equals("Native") && o.mode.equals("Oracle")) {
-                throw wrong("not supported: the description of the input has " + debug(t) + " for " + h.name + ", which has " + size + " " + unit + " and no indicator: the "
+            if (!hasIndicator && o.dbms.equals("Native") && o.mode.equals("Oracle")) {
+                throw wrong("not supported: the description of the input has " + debug(t) + " for " + name + ", which has " + size + " " + unit + " and no indicator: the "
                         + "Pro*COBOL Programmer's Guide says on page 4-20 that this is an error with MODE=ORACLE, on 5-5 that it is not: " + shortly(s.text));
             }
         }
@@ -9839,6 +9953,11 @@ final class CobolSql {
 
         /** `Executing::give`: puts a value into a place, with the name for messages. */
         void give(String name, Place p, CobolDescription.Value value) {
+            giveAs(name, p, value, false);
+        }
+
+        /** `Executing::give_as`: `give`, with `isUnsigned` for a host variable of `EXEC SQL VAR ... IS UNSIGNED` (`oracleInteger`). */
+        void giveAs(String name, Place p, CobolDescription.Value value, boolean isUnsigned) {
             CobolDescription.Kind kind = m.kind(p);
             // A text of the database goes into a character item as its bytes, which have to fit (see `fitted`); into others as its
             // characters.
@@ -9867,6 +9986,12 @@ final class CobolSql {
                 CobolDescription.giveTextBytes(name, kind, target, bytes, value.text);
                 m.write(p, target);
                 return;
+            }
+            if (isOracle() && value.isNumber() && kind.is == CobolDescription.Kind.Is.NUMBER) {
+                CobolDescription.NumberKind whole = oracleInteger(name, kind.number, m.size(p), value.number, isUnsigned);
+                if (whole != null) {
+                    kind = new CobolDescription.Kind(CobolDescription.Kind.Is.NUMBER, whole, null, false);
+                }
             }
             // `bytes_mut`: what is put there is known, also where it was not.
             byte[] target = m.rawBytes(p);
@@ -10159,11 +10284,11 @@ final class CobolSql {
             if (e.scale != null && value.isNumber()) {
                 BigDecimal rounded = decimalAtScale(value.number, (int) (long) e.scale);
                 if (rounded != null) {
-                    give(name, p, CobolDescription.Value.number(rounded));
+                    giveAs(name, p, CobolDescription.Value.number(rounded), e.kind == ExternalType.UNSIGNED);
                     return;
                 }
             }
-            give(name, p, value);
+            giveAs(name, p, value, e.kind == ExternalType.UNSIGNED);
         }
 
         /** `Executing::set_by_call`: what a stored procedure sets. `false` if a NULL ends it with ORA-01405, see `give_back`. */
@@ -10296,6 +10421,12 @@ final class CobolSql {
                 }
                 return false;
             }
+            // What is refused is refused before any of them gets a value, and with the length fields as they were before the statement.
+            for (CobolDescription.Pair<Host, CobolDescription.Value> g : given) {
+                if (s.oracle != null && g.first.handle == null && g.second != null) {
+                    fitted(s, g.first, asReceived(g.first, g.second), false, true);
+                }
+            }
             for (CobolDescription.Pair<Host, CobolDescription.Value> g : given) {
                 Host h = g.first;
                 CobolDescription.Value value = g.second;
@@ -10310,9 +10441,6 @@ final class CobolSql {
                     continue;
                 }
                 value = asReceived(h, value);
-                if (s.oracle != null) {
-                    fitted(s, h, value, false, true);
-                }
                 setHost(h, value);
                 if (h.indicator != null) {
                     setPlace(h.indicator, whole(0));

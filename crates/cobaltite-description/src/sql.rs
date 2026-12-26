@@ -13,7 +13,7 @@ use cobaltite_runtime::unknown::PART;
 use cobaltite_rules::oracle::{Dbms, Mode, OracleOptions, Picx};
 use cobaltite_rules::options::OpenEsqlOptions;
 use cobaltite_rules::unspecified::{registry, Decision, Policy};
-use cobaltite_runtime::{display_as, Decimal, Floating, Kind, Number, Signs, Repr, SignPlace, Style};
+use cobaltite_runtime::{display_as, is_little, Decimal, Floating, Kind, Number, Signs, Repr, SignPlace, Style};
 
 use crate::given::{give, give_text_bytes};
 use crate::{words, Answer, Cell, Column, Description, Ending, MapMessage, Value};
@@ -3873,7 +3873,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             ) {
                 if let HostValue::Item(p) = &h.value {
                     match self.m.kind(p) {
-                        Kind::Number(_) => return Ok(Some(HostSent::of_text(written(self.number(p)?)))),
+                        Kind::Number(_) => return Ok(Some(HostSent::of_text(written(self.number_sent(p, e.kind == ExternalType::Unsigned)?)))),
                         Kind::Floating(f) if f.is_hexadecimal() => return Ok(Some(HostSent::of_text(written(self.m.hexadecimal(p)?)))),
                         Kind::Floating(_) => {
                             let shown = display_as(Style::Readable, self.m.kind(p), self.m.bytes(p)?)?;
@@ -3943,7 +3943,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         match &h.value {
             HostValue::Varying { .. } => self.host_sent(&h.value).map(Some),
             HostValue::Item(p) => match self.m.kind(p) {
-                Kind::Number(_) => Ok(Some(HostSent::of_text(written(self.number(p)?)))),
+                Kind::Number(_) => Ok(Some(HostSent::of_text(written(self.number_sent(p, false)?)))),
                 Kind::Floating(f) if f.is_hexadecimal() => Ok(Some(HostSent::of_text(written(self.m.hexadecimal(p)?)))),
                 Kind::Floating(_) => {
                     let shown = display_as(Style::Readable, self.m.kind(p), self.m.bytes(p)?)?;
@@ -3964,6 +3964,26 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 _ => self.host_sent(&h.value).map(Some),
             },
         }
+    }
+
+    /// The number of a host variable which is sent. Of Pro*COBOL one without a sign has the numbers of an unsigned integer in 2 and
+    /// 4 bytes only, as in [`Executing::oracle_integer`]: a larger number in 8 bytes is refused, as no page tells which one Oracle gets.
+    /// `is_unsigned`: it is of `EXEC SQL VAR ... IS UNSIGNED`.
+    fn number_sent(&self, p: &M::Place, is_unsigned: bool) -> Done<Decimal> {
+        let n = self.number(p)?;
+        if let (true, false, Kind::Number(k)) = (self.oracle, is_unsigned, self.m.kind(p)) {
+            let size = self.m.size(p)?;
+            if !k.signed && is_little(k).is_some() && !matches!(size, 2 | 4) && (Number { repr: Repr::WholeBinary, signed: true, ..*k }).cuts(size, n, false) {
+                return wrong(format!(
+                    "not supported: {} from {}, which has no sign and {size} bytes: Pro*COBOL has an unsigned integer of 2 or 4 bytes only (readme \
+                     of Pro*COBOL 8.0.5, w28.htm), and INTEGER is \"a signed, 2-byte, 4-byte, or 8-byte binary number\" (Pro*COBOL Programmer's \
+                     Guide 10.2, 4-5), so that no page tells which number Oracle gets",
+                    written(n),
+                    self.m.name(p)
+                ));
+            }
+        }
+        Ok(n)
     }
 
     /// The bytes which a host variable sends, and how many there are with the length field of
@@ -4514,9 +4534,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             for n in 1..=elements {
                 let shown = if rows.is_some() { format!(":{name}({n})") } else { format!(":{name}") };
                 let at = addr + (n as i64 - 1) * len;
-                let ind_at = if ind_addr == 0 { 0 } else { ind_addr + (n as i64 - 1) * 4 };
+                let ind_at = if ind_addr == 0 { 0 } else { ind_addr + (n as i64 - 1) * METHOD_4_INDICATOR };
                 let null = if ind_at != 0 {
-                    let p = self.m.at_number_address(ind_at as u64, 4, binary(9), "the indicator of a bind variable")?;
+                    let p = self.m.at_number_address(ind_at as u64, METHOD_4_INDICATOR as usize, binary(4), "the indicator of a bind variable")?;
                     self.sqlda_value(&p)? == -1
                 } else {
                     false
@@ -4593,7 +4613,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let addr = self.sqlda_number(&d.value.occurrence(j))?;
             let ind_addr = self.sqlda_number(&d.indicator.occurrence(j))?;
             let at = addr + (n_row as i64 - 1) * len;
-            let ind_at = if ind_addr == 0 { 0 } else { ind_addr + (n_row as i64 - 1) * 4 };
+            let ind_at = if ind_addr == 0 { 0 } else { ind_addr + (n_row as i64 - 1) * METHOD_4_INDICATOR };
             let mut truncated: Option<i128> = None;
             if let Cell::Value(value) = cell {
                 let Some(at) = u64::try_from(at).ok().filter(|&a| a != 0) else {
@@ -4621,6 +4641,20 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                 if matches!(value, Value::Text(_)) {
                                     self.fetched_text(&text, &what)?;
                                 }
+                                // A number is not cut: it is written shorter, as for a host variable of characters (4-8).
+                                let text = match value {
+                                    Value::Number(n) if text.len() > size => match number_as_characters(*n, size) {
+                                        Ok(shorter) => shorter,
+                                        Err(why) => {
+                                            return wrong(format!(
+                                                "not supported: the number {text} for {what}, whose buffer has room for {size} characters (SELDVLN({j})), as {why} \
+                                                 (Pro*COBOL Programmer's Guide 12.2, 4-8, which only shows 123456789 as 1.2E08 in 6): {}",
+                                                short(&s.text)
+                                            ))
+                                        }
+                                    },
+                                    _ => text,
+                                };
                                 // In the character set of the client.
                                 let (cut, length) = self.cut_text(&text, size, &what)?;
                                 (self.host_bytes(&cut, &what)?, length, right)
@@ -4629,15 +4663,27 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                 return wrong(format!("not supported: bytes for {what}, which is of the external datatype {code} (Pro*COBOL Programmer's Guide 11-12)"))
                             }
                         };
+                        // Cut as a column into any host variable is: with SQLWARN1 and SQLSTATE 01004, "if a truncated column value was
+                        // assigned to an output host variable" (8-8, 8-9; Table 8-4), and with the same refusals where there is no
+                        // indicator, here no address in SELDI (4-20, 5-5; 7-4).
+                        if length > size {
+                            if let Some(o) = s.oracle {
+                                let shown = match value {
+                                    Value::Chars(c) => self.shown(c),
+                                    Value::Text(t) => t.clone(),
+                                    _ => unreachable!("a number is not cut"),
+                                };
+                                self.cut_refused(s, &format!("the buffer of {what} (SELDV({j}), SELDI({j}))"), ind_at != 0, o, &shown, size, "bytes", occurrence.is_some(), false)?;
+                            }
+                            truncated = Some(length as i128);
+                            self.truncated = true;
+                        }
                         let (take, tail) = (tail.len(), &tail[..]);
                         let mut bytes = vec![b' '; size];
                         if right {
                             bytes[size - take..].copy_from_slice(tail);
                         } else {
                             bytes[..take].copy_from_slice(tail);
-                        }
-                        if length > size {
-                            truncated = Some(length as i128);
                         }
                         let p = self.m.at_number_address(at, size, Kind::Text, &what)?;
                         self.m.bytes_mut(&p)?.copy_from_slice(&bytes);
@@ -4668,9 +4714,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             if ind_at != 0 {
                 let value: i128 = match cell {
                     Cell::Null => -1,
-                    _ => truncated.unwrap_or(0),
+                    // Inferred from 5-3, which tells what an indicator variable gets: the length of the column, and -2 where
+                    // it is too large (above 32767); 11-8 has only "a positive integer (the value was truncated)". It is in
+                    // bytes: only that of a multibyte host variable, a PIC N (4-23), is "in characters", and dynamic SQL
+                    // does not take those ("No Dynamic SQL", 4-29).
+                    _ => indicated_length(truncated.unwrap_or(0)),
                 };
-                let p = self.m.at_number_address(ind_at as u64, 4, binary(9), &format!("the indicator of {what}"))?;
+                let p = self.m.at_number_address(ind_at as u64, METHOD_4_INDICATOR as usize, binary(4), &format!("the indicator of {what}"))?;
                 self.set_place(&p, &Value::Number(Decimal::new(value, 0)))?;
             } else if matches!(cell, Cell::Null) {
                 return Ok(false);
@@ -4892,6 +4942,55 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         Ok(true)
     }
 
+    /// The host variable, indicator or length field `name` of Pro*COBOL, a binary number of `size` bytes, gets the number `n` of
+    /// Oracle: as which kind of number it is stored, if not as its own.
+    ///
+    /// Oracle puts an INTEGER there, "a signed, 2-byte, 4-byte, or 8-byte binary number" (Pro*COBOL Programmer's Guide 10.2, 4-5),
+    /// at the address of the item (9-2). So:
+    /// - an item without a sign takes no number below 0, and up to 65535 in 2 bytes and 4294967295 in 4: "unsigned comp will be
+    ///   treated as a 2 or 4 byte unsigned integer" (readme of Pro*COBOL 8.0.5, w28.htm; those of 10.1, ch09.htm, and 11.1). In other
+    ///   sizes, 8 bytes, it takes up to the most of a signed integer (4-5), but for `EXEC SQL VAR ... IS UNSIGNED` (`is_unsigned`).
+    /// - an item whose numbers COBOL cuts to its PICTURE (`Repr::Binary`): beyond its PICTURE, but within its bytes (4-31), the number
+    ///   is the point USQ097, as no page tells what the program then sees. `unguaranteed` stores it whole.
+    fn oracle_integer(&self, name: &str, k: &Number, size: usize, n: Decimal, is_unsigned: bool) -> Done<Option<Number>> {
+        if is_little(k).is_none() {
+            return Ok(None);
+        }
+        let by_bytes = |signed: bool| Number { repr: Repr::WholeBinary, signed, ..*k };
+        let holds = |signed: bool| !by_bytes(signed).cuts(size, n, false);
+        if !k.signed && n.is_negative() {
+            return wrong(format!(
+                "not supported: {} into {name}, which has no sign: Pro*COBOL treats such an item as \"a 2 or 4 byte unsigned integer\" (readme \
+                 of Pro*COBOL 8.0.5, w28.htm), and no page gives it a number below 0; declare it with a sign",
+                written(n)
+            ));
+        }
+        if !k.signed && !is_unsigned && !matches!(size, 2 | 4) && holds(false) && !holds(true) {
+            return wrong(format!(
+                "not supported: {} into {name}, which has no sign and {size} bytes: Pro*COBOL has an unsigned integer of 2 or 4 bytes only (readme \
+                 of Pro*COBOL 8.0.5, w28.htm), and INTEGER is \"a signed, 2-byte, 4-byte, or 8-byte binary number\" (Pro*COBOL Programmer's \
+                 Guide 10.2, 4-5), so that no page gives it a number above the most of a signed one",
+                written(n)
+            ));
+        }
+        if k.repr != Repr::Binary || !k.cuts(size, n, false) || !holds(k.signed) {
+            return Ok(None);
+        }
+        let place = format!(
+            "not supported: {} into {name}, whose {size} bytes hold it but whose PICTURE is too short for it: Oracle puts an integer at the \
+             address of the item (Pro*COBOL Programmer's Guide 10.2, 4-5, 4-31, 9-2), but COBOL cuts such an item to its PICTURE, and no page \
+             tells what the program then finds in it; COMP-5 takes it",
+            written(n)
+        );
+        match self.decide("USQ097") {
+            Err(defect) => wrong(format!("{place} ({defect})")),
+            Ok(d) => match d.noted() {
+                Ok(_) => Ok(Some(by_bytes(k.signed))),
+                Err(r) => wrong(r.with(&place)),
+            },
+        }
+    }
+
     /// For Pro*COBOL, a text which is longer than its host variable of characters: as much of
     /// it as fits, and how long it is, which the indicator gets (Pro*COBOL Programmer's Guide
     /// 10.2, 4-4, 4-19, 8-9). Without an indicator the manual does not agree with itself.
@@ -4940,11 +5039,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             None if as_it_is => t.len(),
             None => self.host_bytes(t, &h.name)?.len(),
         };
+        let unit = if national { "characters" } else { "bytes" };
         if length <= size {
+            if from_block || matches!(s.action, SqlAction::Call) {
+                self.short_length_field(s, h, length, unit)?;
+            }
             return Ok(None);
         }
-        let unit = if national { "characters" } else { "bytes" };
-        self.cut_refused(s, h, o, t, size, unit, is_table, from_block)?;
+        self.cut_refused(s, &h.name, h.indicator.is_some(), o, t, size, unit, is_table, from_block)?;
         if let Some(c) = chars {
             let set = if c.0.is_ascii() { None } else { self.client_charset(false)?.map(|(_, set)| set) };
             let (n, _) = nls::fitting(set, &c.0, size);
@@ -4980,10 +5082,46 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             HostValue::Varying { text, .. } => self.m.size(text)?,
         };
         if b.len() <= size {
+            if from_block || matches!(s.action, SqlAction::Call) {
+                self.short_length_field(s, h, b.len(), "bytes")?;
+            }
             return Ok(None);
         }
-        self.cut_refused(s, h, o, &String::from_utf8_lossy(b), size, "bytes", is_table, from_block)?;
+        self.cut_refused(s, &h.name, h.indicator.is_some(), o, &String::from_utf8_lossy(b), size, "bytes", is_table, from_block)?;
         Ok(Some((Value::Bytes(b[..size].to_vec()), b.len() as i128)))
+    }
+
+    /// The point USQ096: a block of PL/SQL or CALL (INTO too) gave `h`, a VARCHAR or another host variable with a length
+    /// field, a value of `length` (in `unit`), which its declared length holds, but which is longer than the length field was
+    /// before the statement. "For output variables, set the length field to the maximum length allowed by the string field"
+    /// (Pro*COBOL Programmer's Guide 19c, 6.1.2, GUID-9F511045; 6.4.3, GUID-823348E3; 10.2, 6-1, 6-8), which holds for CALL
+    /// too (10.2, 6-16; 19c, 6.8.2.2); no page tells what a program gets which did not: the value whole, cut at the length
+    /// field, or an error. It is known only once the block has run. `unguaranteed` takes the value whole.
+    fn short_length_field(&self, s: &Sql<M::Place>, h: &Host<M::Place>, length: usize, unit: &str) -> Done<()> {
+        let before = match (&h.value, &h.external) {
+            (HostValue::Varying { length, .. }, _) => self.number(length)?.to_integer(),
+            (HostValue::Item(p), Some(e)) => match e.kind.varying() {
+                Some(k) => Some(i128::from(signed_prefix(self.m.bytes_part(p, 0, k)?, e.little_prefix))),
+                None => None,
+            },
+            _ => None,
+        };
+        let Some(before) = before.filter(|&n| n < length as i128) else { return Ok(()) };
+        let place = format!(
+            "not supported: the block or CALL gave {}, whose length field was {before} before it, a value of {length} {unit}: \"For output \
+             variables, set the length field to the maximum length allowed by the string field\" (Pro*COBOL Programmer's Guide 19c, 6.1.2 \
+             GUID-9F511045, 6.4.3 GUID-823348E3; 10.2, 6-1, 6-8; for CALL 6-16), and no page tells what a longer value than that becomes. \
+             Move the declared length to the length field before the statement: {}",
+            h.name,
+            short(&s.text)
+        );
+        match self.decide("USQ096") {
+            Err(defect) => wrong(format!("{place} ({defect})")),
+            Ok(d) => match d.noted() {
+                Ok(_) => Ok(()),
+                Err(r) => wrong(r.with(&place)),
+            },
+        }
     }
 
     /// What the indicator of `h` gets for a value which was cut from `length` (characters or bytes, see
@@ -5015,10 +5153,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
     }
 
-    /// Where a value longer than its host variable of `size` (in `unit`) is refused instead of cut,
-    /// see [`Executing::fitted`]: `t` is how the messages show it.
+    /// Where a value longer than its host variable `name` of `size` (in `unit`), or than its buffer of an SQLDA of
+    /// Method 4, is refused instead of cut, see [`Executing::fitted`]: `t` is how the messages show it.
     #[allow(clippy::too_many_arguments)]
-    fn cut_refused(&self, s: &Sql<M::Place>, h: &Host<M::Place>, o: OracleOptions, t: &str, size: usize, unit: &str, is_table: bool, from_block: bool) -> Done<()> {
+    fn cut_refused(&self, s: &Sql<M::Place>, name: &str, has_indicator: bool, o: OracleOptions, t: &str, size: usize, unit: &str, is_table: bool, from_block: bool) -> Done<()> {
         // A block cuts it with no exception, and its indicator gets the length (Pro*COBOL Programmer's
         // Guide 26, 6.1.3.2 and 6.5.2; the same in those of 8.0.5, 10.2, 12.2 and 19). None of them
         // tells whether SQLWARN1 and SQLSTATE 01004 tell it then, as they do for a column.
@@ -5027,27 +5165,27 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 "not supported: the block gives {t:?} to {}, which has {size} {unit}: the Pro*COBOL Programmer's Guide (26, 6.1.3.2 \
                  and 6.5.2; 8.0.5, 10.2, 12.2, 19) tells that it is cut with no exception and that the indicator gets its length, \
                  but not whether SQLWARN and SQLSTATE 01004 tell it: {}",
-                h.name,
+                name,
                 short(&s.text)
             ));
         }
         // With DBMS=V7 or V8 that is no error (7-4); the Guide of 8.0.5 says that a host table without
         // an indicator table stops with ORA-01406 then (10-6).
-        if h.indicator.is_none() && is_table && o.dbms != Dbms::Native {
+        if !has_indicator && is_table && o.dbms != Dbms::Native {
             return wrong(format!(
                 "not supported: the description of the input has {t:?} for {}, which has {size} {unit} and no indicator: with DBMS=V7 \
                  or V8 the Pro*COBOL Programmer's Guide 10.2 says on page 7-4 that a truncation is no error, while that of 8.0.5 says on \
                  10-6 that it stops a host table without an indicator table with ORA-01406: {}",
-                h.name,
+                name,
                 short(&s.text)
             ));
         }
         // With MODE=ANSI, ANSI14 and ANSI13 that is no error (4-20, 14-22).
-        if h.indicator.is_none() && o.dbms == Dbms::Native && o.mode == Mode::Oracle {
+        if !has_indicator && o.dbms == Dbms::Native && o.mode == Mode::Oracle {
             return wrong(format!(
                 "not supported: the description of the input has {t:?} for {}, which has {size} {unit} and no indicator: the \
                  Pro*COBOL Programmer's Guide says on page 4-20 that this is an error with MODE=ORACLE, on 5-5 that it is not: {}",
-                h.name,
+                name,
                 short(&s.text)
             ));
         }
@@ -5081,6 +5219,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// Puts a value into a place, with the name for messages.
     fn give(&mut self, name: String, p: &M::Place, value: &Value) -> Done<()> {
+        self.give_as(name, p, value, false)
+    }
+
+    /// [`Executing::give`], with `is_unsigned` for a host variable of `EXEC SQL VAR ... IS UNSIGNED` ([`Executing::oracle_integer`]).
+    fn give_as(&mut self, name: String, p: &M::Place, value: &Value, is_unsigned: bool) -> Done<()> {
         let kind = self.m.kind(p).clone();
         // A text of the database goes into a character item as its bytes, which have to fit
         // (see [`Executing::fitted`]); into others as its characters.
@@ -5100,6 +5243,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             if !t.is_ascii() && !kind.is_national() && !matches!(kind, Kind::Number(_) | Kind::Floating(_) | Kind::Pointer(_)) {
                 let bytes = self.host_bytes(t, &name)?;
                 return give_text_bytes(&name, &kind, self.m.bytes_mut(p)?, &bytes, t);
+            }
+        }
+        if let (true, Value::Number(n), Kind::Number(k)) = (self.oracle, value, &kind) {
+            let size = self.m.size(p)?;
+            if let Some(whole) = self.oracle_integer(&name, k, size, *n, is_unsigned)? {
+                return give(&name, &Kind::Number(whole), self.m.bytes_mut(p)?, value);
             }
         }
         give(&name, &kind, self.m.bytes_mut(p)?, value)
@@ -5363,10 +5512,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         if let (Some(scale), Value::Number(n)) = (e.scale, value) {
             if let Some(rounded) = decimal_at_scale(*n, scale as i32) {
-                return self.give(name.to_string(), p, &Value::Number(rounded));
+                return self.give_as(name.to_string(), p, &Value::Number(rounded), e.kind == ExternalType::Unsigned);
             }
         }
-        self.give(name.to_string(), p, value)
+        self.give_as(name.to_string(), p, value, e.kind == ExternalType::Unsigned)
     }
 
     /// The point USQ070: `n` bytes, of a RAW or of characters, for the fixed RAW or LONG RAW host
@@ -5501,6 +5650,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             return Ok(false);
         }
+        // What is refused is refused before any of them gets a value, and with the length fields as they were before the
+        // statement, also where one host variable is given twice (`Executing::short_length_field`).
+        for (h, value) in given.iter().filter(|(h, _)| s.oracle.is_some() && h.handle.is_none()) {
+            if let Some(value) = value {
+                let value = self.as_received(h, value)?;
+                self.fitted(s, h, &value, false, true)?;
+            }
+        }
         for (h, value) in given {
             let Some(value) = value else {
                 if self.put_handle_value(s, h, &Cell::Null)? {
@@ -5514,9 +5671,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 continue;
             }
             let value = &self.as_received(h, value)?;
-            if s.oracle.is_some() {
-                self.fitted(s, h, value, false, true)?;
-            }
             self.set_host(h, value)?;
             if let Some(i) = &h.indicator {
                 self.set_place(i, &Value::Number(Decimal::new(0, 0)))?;
@@ -6172,6 +6326,14 @@ impl<P> AnsiEntry<P> {
         Ok(())
     }
 }
+
+/// The bytes of an indicator whose address is in SELDI or BNDDI of the SQLDA of Oracle dynamic SQL Method 4, and
+/// from one row to the next with FOR n: these "buffers ... store indicator-variable values" (Pro*COBOL Programmer's
+/// Guide 10.2, 11-8), and "an indicator variable must be declared as a 2-byte integer" (5-3); SEL-DI and BND-DI are
+/// PIC S9(4) COMP in Figure 11-1 (11-4), the example of 11-29 and Sample Program 10 (11-32, 11-33). With FOR n they are
+/// an array of short (Pro*C/C++ Programmer's Guide 19c, 15.6.19, GUID-94EB52EA). A PIC S9(9) table, as the example of
+/// 11-18 has it, is the point USQ095, decided at CALL "SQLADR" (`sqladr_indicator` of cobaltite-ir).
+const METHOD_4_INDICATOR: i64 = 2;
 
 /// What an indicator, a 2-byte integer, shows of a value cut from `length`: the length, or -2 where it is too
 /// large for it (Pro*COBOL Programmer's Guide 10.2, 4-19, 5-3), see [`Executing::cut_indicated`].

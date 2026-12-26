@@ -82,7 +82,8 @@ impl Translator<'_> {
     /// number.
     fn counted(&mut self, mut value: Num, to: &Place) -> Result<String> {
         let target = self.path(to)?;
-        let (_, _, max) = self.type_of(to)?;
+        let (n, _, max) = self.type_of(to)?;
+        let max = crate::numbers::largest_stored(&n, max);
         if value.max > max {
             let suffix = if max > i32::MAX as u128 { "L" } else { "" };
             value = Num::new(format!("Cobol.counted({}, {max}{suffix})", value.code), PRIMARY, value.kind, max, 0, value.can_be_negative);

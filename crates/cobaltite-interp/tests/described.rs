@@ -7,6 +7,10 @@ use cobaltite_interp::{run_in, Described, Failure, World};
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 
 fn lowered(source: &str) -> Vec<cobaltite_ir::Program> {
+    lowered_as(source, cobaltite_semantics::Dialect::default())
+}
+
+fn lowered_as(source: &str, dialect: cobaltite_semantics::Dialect) -> Vec<cobaltite_ir::Program> {
     thread_local! {
         static PARSER: CobolParser =
             CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
@@ -14,7 +18,7 @@ fn lowered(source: &str) -> Vec<cobaltite_ir::Program> {
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
     // DISPLAY shows numbers so that they can be read.
-    let mut rules = (*cobaltite_semantics::Rules::of(Default::default())).clone();
+    let mut rules = (*cobaltite_semantics::Rules::of(dialect)).clone();
     rules.run.shown = Some(cobaltite_rules::Shown::Readable);
     let rules: std::sync::Arc<cobaltite_semantics::Rules> = rules.into();
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), ..Default::default() });
@@ -24,10 +28,14 @@ fn lowered(source: &str) -> Vec<cobaltite_ir::Program> {
 
 /// What a program displays, and why it ended early.
 fn outcome(source: &str, described: &mut Described) -> (String, Result<i32, String>) {
+    outcome_of(&lowered(source), described)
+}
+
+fn outcome_of(programs: &[cobaltite_ir::Program], described: &mut Described) -> (String, Result<i32, String>) {
     let mut out = Vec::new();
     let now = || panic!("the time of the computer is not asked for");
     let world = World { input: &mut &b"typed\n"[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: Some(described), terminal: None };
-    let result = run_in(&lowered(source), world).map_err(|e| match e {
+    let result = run_in(programs, world).map_err(|e| match e {
         Failure::Program { text, .. } | Failure::Input(text) => text,
         e => panic!("{e}"),
     });
@@ -213,6 +221,22 @@ fn wrong_descriptions() {
     wrong("format = 1\n[[calls]]\nprogram = 'A'\n[calls.sets]\n'A B' = 1", "in.toml, line 5: A B is not the name of an item, such as A, \"A OF B\" or \"A(1, 2)\"");
     wrong("format = 1\n[[calls]]\nprogram = 'A'\nsets = { A = true }", "in.toml, line 4: A must be a text, a number, or bytes as { hex = \"00FF\" }");
     wrong("format = 1\n[[calls]]\nprogram = 'A'\nmissing = true\nreturn-code = 1", "in.toml, line 2: A is missing, so it cannot set anything");
+}
+
+/// COMP-5 of Micro Focus holds a number "to the largest binary number for which the allocated storage has space", whatever its
+/// PICTURE is (HRLHLHCLANU943; gor1gbCfj_mv7KpGDb7mTQ): what a called program sets, and what it returns, too, 65535 in an item
+/// without a sign (T0647).
+#[test]
+fn numbers_of_calls_in_comp_5_of_micro_focus_hrlhlhclanu943() {
+    let source = program(
+        "WORKING-STORAGE SECTION. 01 N PIC S9(4) COMP-5. 01 U PIC 9(4) COMP-5. 01 R PIC S9(4) COMP-5. 01 SHOWN PIC -(5)9.",
+        ". CALL 'SUB' USING N U RETURNING R. MOVE N TO SHOWN. DISPLAY SHOWN. MOVE U TO SHOWN. DISPLAY SHOWN. MOVE R TO SHOWN. DISPLAY SHOWN.",
+    );
+    let programs = lowered_as(&source, cobaltite_semantics::Dialect::MicroFocus);
+    let run = |sets: &str, returning: i32| outcome_of(&programs, &mut described(&format!("calls = [{{ program = 'SUB', returning = {returning}, sets = {{ {sets} }} }}]")));
+    assert_eq!(run("N = 30000, U = 65535", -32768), (" 30000\n 65535\n-32768\n".to_string(), Ok(0)));
+    let (out, result) = run("N = 32768, U = 1", 1);
+    assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.contains("32768 does not fit into N")), "{out}{result:?}");
 }
 
 #[test]

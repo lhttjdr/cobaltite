@@ -48,7 +48,7 @@
              10 BNDDI-CUR-VNAMEL PIC S9(4) COMP.
              10 BNDDFCLP PIC S9(9) COMP.
              10 BNDDFCRCP PIC S9(9) COMP.
-       01 BND-DI PIC S9(9) COMP.
+       01 BND-DI PIC S9(4) COMP.
        01 BND-DV PIC X(4).
        01 BND-DH-VNAME PIC X(10).
        01 BND-DI-VNAME PIC X(10).

@@ -2,6 +2,8 @@
 //! else is a `BigDecimal`. Digits are cut off only where the value can have
 //! too many of them.
 
+use std::cell::Cell;
+
 use cobaltite_ir::{Expression, Given, NumberFunction, Operator, Place, Precision};
 use cobaltite_runtime::{Decimal, Floating, Number, Repr};
 
@@ -92,6 +94,18 @@ impl Num {
         out
     }
 
+    /// With a type which also holds the value with the other sign: the lowest number of 4 or 8 bytes has
+    /// none in `int` or `long`, where `-n` and `Math.abs(n)` leave it as it is.
+    pub fn widened(self) -> Num {
+        let kind = Type::holding(self.max).max(self.kind);
+        let (code, precedence) = match kind {
+            _ if kind == self.kind || self.literal.is_some() => return self,
+            Type::Big => (self.big(), PRIMARY),
+            _ => (format!("(long) {}", self.at(UNARY)), UNARY),
+        };
+        Num { code, precedence, kind, ..self }
+    }
+
     /// The code, in parentheses if an operator which binds like this needs it.
     pub fn at(&self, precedence: u8) -> String {
         if self.precedence >= precedence { self.code.clone() } else { format!("({})", self.code) }
@@ -177,7 +191,8 @@ pub(crate) fn constant(n: Decimal, kind: Type) -> String {
         return big_literal(n);
     }
     let n = n.to_integer().expect("an integer for an integer field");
-    format!("{n}{}", if n.unsigned_abs() > i32::MAX as u128 { "L" } else { "" })
+    // An `int` takes its lowest number as it is.
+    format!("{n}{}", if kind == Type::Long && n.unsigned_abs() > i32::MAX as u128 { "L" } else { "" })
 }
 
 /// A number which can have any value its bytes have room for.
@@ -256,22 +271,50 @@ pub(crate) fn shifted(v: Num, by: i32) -> Num {
     Num::new(code, precedence, kind, max, 0, negative)
 }
 
+thread_local! {
+    /// Whether a binary item which COBOL cuts to its PICTURE can hold more in the programs of this translation, see
+    /// [`fill_binaries`].
+    static FILLS_BINARIES: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Tells for one translation whether something else than COBOL fills the bytes of binary items beyond their PICTURE:
+/// Pro*COBOL does at the level `unguaranteed` of the point USQ097, for each item of a program and those it is given by
+/// CALL. In other programs their PICTURE bounds them.
+pub(crate) fn fill_binaries(does: bool) {
+    FILLS_BINARIES.set(does);
+}
+
+/// Whether a number has a field for all the numbers its bytes hold, not only those of its PICTURE.
+fn is_by_bytes(n: &Number, size: usize) -> bool {
+    match n.repr {
+        Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. } => true,
+        Repr::Binary => size <= 8 && FILLS_BINARIES.get(),
+        _ => false,
+    }
+}
+
+/// The largest value which a store of COBOL leaves in a field whose largest value is `max`: a binary item is
+/// cut to its PICTURE, whatever its bytes hold.
+pub(crate) fn largest_stored(n: &Number, max: u128) -> u128 {
+    if n.repr == Repr::Binary { max.min(power(n.digits) - 1) } else { max }
+}
+
 /// The type of a field, and the largest value it can have, without its
 /// decimal point. `None` if there is nothing for it in Java yet.
 pub(crate) fn field_type(n: &Number, size: usize) -> Option<(Type, u128)> {
     if n.scale < 0 || n.scale > n.digits as i32 {
         return None;
     }
-    // There is one more negative number than positive ones.
-    let max = match (n.repr, size) {
-        (Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. }, 8) if !n.signed => return None,
-        (Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. }, _) => (1u128 << (8 * size as u32 - n.signed as u32)) - !n.signed as u128,
-        _ => power(n.digits) - 1,
+    let by_bytes = is_by_bytes(n, size);
+    // There is one more negative number than positive ones. Without a sign 8 bytes hold more than a `long`.
+    let max = match by_bytes {
+        true => (1u128 << (8 * size as u32 - n.signed as u32)) - !n.signed as u128,
+        false => power(n.digits) - 1,
     };
-    let kind = match n.repr {
+    let kind = match size {
         _ if n.scale > 0 => Type::Big,
-        Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. } if n.signed && size == 4 => Type::Int,
-        Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. } if n.signed && size == 8 => Type::Long,
+        4 if by_bytes && n.signed => Type::Int,
+        8 if by_bytes && n.signed => Type::Long,
         _ => Type::holding(max),
     };
     Some((kind, max))
@@ -284,7 +327,7 @@ fn shown_digits(n: &Number, size: usize) -> u32 {
         (Repr::Native { .. }, 1) => 3,
         (Repr::Native { .. }, 2) => 5,
         (Repr::Native { .. }, 4) => 10,
-        (Repr::Native { .. }, 8) => 19,
+        (Repr::Native { .. }, 8) => 19 + !n.signed as u32,
         // As `Number::all_digits`: COMP-5 and COMP-X which wrap keep all their bytes.
         (Repr::Wrapped { .. }, size) => Number::digits_of_bytes(size),
         _ => n.digits,
@@ -475,6 +518,7 @@ impl Translator<'_> {
                 if let Some(literal) = n.literal {
                     return Ok(Num::literal(literal.negated()));
                 }
+                let n = n.widened();
                 return Ok(match n.kind {
                     Type::Big => Num::new(format!("{}.negate()", n.big()), PRIMARY, n.kind, n.max, n.scale, true),
                     _ => Num::new(format!("-{}", n.primary()), UNARY, n.kind, n.max, n.scale, true),
@@ -782,11 +826,12 @@ impl Translator<'_> {
         let is_wrapped = matches!(n.repr, Repr::Wrapped { .. });
         if v.can_be_negative && !n.signed && !is_wrapped {
             self.note(format!("{} has no sign, so a negative number loses it here", p.name));
+            v = v.widened();
             v.code = if v.kind == Type::Big { format!("{}.abs()", v.primary()) } else { format!("Math.abs({})", v.code) };
             v.precedence = PRIMARY;
         }
         let largest = v.max_with(scale);
-        let overflows = largest > max || is_wrapped && v.can_be_negative && !n.signed;
+        let overflows = largest > largest_stored(&n, max) || is_wrapped && v.can_be_negative && !n.signed;
         if overflows {
             self.note(format!("{} can lose the first digits of a large number here", p.name));
         }
