@@ -3,7 +3,7 @@
 //! with the extension of PRINT-EXT (HRCDRHCDIR58), and the filename mapping applies to it (BKCGCGRMCIS002F004 of Visual
 //! COBOL 8.0 and Enterprise Developer 11.0). Without ASSIGN-PRINTER() it is the file LPT1 on UNIX, which dd_LPT1 maps
 //! (BKCGCGRMCIS002F004; T0638), and that of PRINTER-1 is LPT2 (15.2.3 of prdevc; T0640). The file is printer sequential (BKFHFHORGSS006, HHFLCHFILE0F). What no page
-//! tells are the points UFI016 to UFI018 and UFI023. The programs set COBDATA (HRENRHENVV01) to a folder of their own, so that the
+//! tells are the points UFI016 to UFI018, UFI023 and UFI026. The programs set COBDATA (HRENRHENVV01) to a folder of their own, so that the
 //! names of the files can be seen.
 
 use cobaltite_interp::{run, Failure};
@@ -439,9 +439,67 @@ fn the_first_of_several_names_after_printer_counts_hrlhlhpdf209() {
         let source = writes("", "    SELECT PRTOUT ASSIGN TO PRINTER 'PRTA' 'PRTB'.", &["PRTOUT"], "dd_PRTA", &dir.join("first.txt").display().to_string());
         assert_eq!(files(lowered_at(&source, syntax, &[]), &dir), printed(&["first.txt"]), "{syntax}");
     }
-    // A first name with a qualifier is not done.
-    let source = group(&writes("", "    SELECT PRTOUT ASSIGN TO PRINTER N OF G 'b.prt'.", &["PRTOUT"], "COBDATA", "x"));
-    refused(lowered(&source), &["not supported: ASSIGN TO PRINTER"]);
+}
+
+/// "All data-names can be qualified" (HRLHLHPDF209): N of two groups after PRINTER and PRINTER-1. With ASSIGN"EXTERNAL"
+/// (HRCDRHCDIR1D) no page tells what the qualifier does: the point UFI026, refused at every level.
+#[test]
+fn a_qualified_name_after_printer_is_an_item_hrlhlhpdf209() {
+    let groups = |source: &str| {
+        source.replace(
+            "01 S PIC XX.",
+            "01 S PIC XX.\n01 G.\n  05 N PIC X(20) VALUE 'n.txt'.\n    88 Z VALUE 'z.txt'.\n01 H.\n  05 M.\n    10 N PIC X(20) VALUE 'h.txt'.\n  05 K PIC 9(4) COMP.",
+        )
+    };
+    let source = |set: &str, to: &str, folder: &str| groups(&writes(set, &format!("    SELECT PRTOUT ASSIGN TO {to}."), &["PRTOUT"], "COBDATA", folder));
+    for (i, (to, name)) in [("PRINTER N OF G", "n.txt"), ("PRINTER N IN M OF H 'b.prt'", "h.txt"), ("PRINTER-1 N OF H N OF G", "h.txt"), ("PRINTER W N OF G", "byitem.txt"), ("PRINTER LISTING N OF G", "LISTING")]
+        .into_iter()
+        .enumerate()
+    {
+        for (j, set) in ["", "$SET ASSIGN-PRINTER()"].into_iter().enumerate() {
+            let dir = folder(&format!("qualified{i}{j}"));
+            assert_eq!(files(lowered(&source(set, to, &dir.display().to_string())), &dir), printed(&[name]), "{set} {to}");
+        }
+    }
+    let external = source("$SET ASSIGN\"EXTERNAL\"", "PRINTER N OF G", "x");
+    for levels in [&[][..], &["UFI026=measured"][..], &["UFI026=unguaranteed"][..], &["unguaranteed"][..]] {
+        refused(
+            lowered_at(&external, "MF", levels),
+            &["not supported: a file assigned to N OF G with ASSIGN\"EXTERNAL\", which makes the name one for the operating system (HRCDRHCDIR1D), as no page tells what its qualifier does there", "(UFI026 unspecified.files.assign-qualified-external, unknown:", "; no level accepts it)"],
+        );
+    }
+    refused(lowered(&source("", "PRINTER K OF H", "x")), &["not supported: a file assigned to K OF H, which is not alphanumeric"]);
+    refused(lowered(&source("", "PRINTER Z OF G", "x")), &["Z OF G is not a data item, which has the name of a file (HRLHLHPDF209)"]);
+    refused(lowered(&source("", "PRINTER PRTOUT OF G", "x")), &["PRTOUT"]);
+}
+
+/// The same rule of HRLHLHPDF209 for a clause without PRINTER: of several names the first counts, a literal, an item or a word,
+/// also after EXTERNAL and DYNAMIC, in every version; the others can be names which nothing declares or which are ambiguous.
+#[test]
+fn the_first_of_several_names_counts_without_printer_hrlhlhpdf209() {
+    let more = |source: &str| source.replace("01 S PIC XX.", "01 S PIC XX.\n01 G.\n  05 D PIC X.\n01 H.\n  05 D PIC X.");
+    for (i, (set, to, name)) in [
+        ("", "'a.txt' 'b.txt'", "a.txt"),
+        ("", "'a.txt' W", "a.txt"),
+        ("", "W 'b.txt' SPOOLED", "byitem.txt"),
+        ("", "'a.txt' D", "a.txt"),
+        ("", "LISTING W", "LISTING"),
+        ("$SET ASSIGN\"EXTERNAL\"", "SYS-ONE W", "ONE"),
+        ("", "EXTERNAL SYS-ONE SYS-TWO", "ONE"),
+        ("", "DYNAMIC W 'b.txt'", "byitem.txt"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        for syntax in ["MF", "MF:SX2.0", "MF:2.3U2"] {
+            let dir = folder(&format!("plain{i}{}", syntax.replace([':', '.'], "")));
+            let source = more(&writes(set, &format!("    SELECT DATAF ASSIGN TO {to} ORGANIZATION LINE SEQUENTIAL."), &["DATAF"], "COBDATA", &dir.display().to_string()));
+            assert_eq!(files(lowered_at(&source, syntax, &[]), &dir), [(name.to_string(), "AB\n".to_string())], "{syntax} {set} {to}");
+        }
+    }
+    // A literal is not allowed after DYNAMIC, also before a name (HRLHLHPDF209).
+    let source = writes("", "    SELECT DATAF ASSIGN TO DYNAMIC 'a.txt' W ORGANIZATION LINE SEQUENTIAL.", &["DATAF"], "COBDATA", "x");
+    refused(lowered(&source), &["ASSIGN TO DYNAMIC has a data item, not a literal (HRLHLHPDF209)"]);
 }
 
 /// ASSIGN-PRINTER"filename" "causes the output to be directed to the filename specified. The filename can be fully specified,

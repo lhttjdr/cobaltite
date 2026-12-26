@@ -1575,6 +1575,21 @@ The pages tell how a pipe is named and opened, and the status 9/042 of a write t
   - Google: `/sorry/` (HTTP 429), not bypassed. DuckDuckGo: image challenge, not passed.
   - docs.rocketsoftware.com: BKFHFHNAMES015 of Enterprise Developer 8.0: 404.
 
+<a id="mf-assign-qualified-external"></a>
+
+## Micro Focus: a qualified name in ASSIGN with ASSIGN"EXTERNAL"
+
+No page tells which file `ASSIGN TO PRINTER N OF G` names with `ASSIGN"EXTERNAL"`: the point `UFI026`.
+
+- Local manuals (`reference/micro-focus/`, all sets), for `external-file-reference`, `外部ファイル参照` and an `ASSIGN` with `OF` or `IN`:
+  - HRCDRHCDIR1D of Enterprise Developer 10.0 and 11.0 (Japanese): with `EXTERNAL` the clause has an external-file-reference.
+  - BKFHFHNAMES006 of Enterprise Developer 11.0 (Japanese): the external-file-reference is a COBOL word, of which only what is after the last hyphen counts.
+  - HRLHLHPDF209 of Enterprise Developer 2.1 to 11.0 and the language reference of COBOL for UNIX 5.0 (`language-reference-29.htm`): "All data-names can be qualified", without a word on the external-file-reference.
+  - No example of an `ASSIGN` clause with `OF` or `IN`.
+- Browser (Playwright MCP, 2026-12-26):
+  - Yahoo! JAPAN, in English, Japanese and Chinese, and with `site:docs.rocketsoftware.com`: lhpdf209 of Reuze 6.0d, BKFHFHNAMES006 of Visual COBOL 4.0, fhname, cyadir and emsynt of Server Express, the ASSIGN page of 9.0; only the known sentences in the results.
+  - Bing: only unrelated pages. Google: `/sorry/` (HTTP 429), not bypassed. DuckDuckGo: image challenge, not passed.
+
 <a id="mf-dialect-rm-storage-t0596"></a>
 
 ## RM/COBOL and DIALECT"RM": the FILLER byte of SYNCHRONIZED (T0596, 2026-12-26)

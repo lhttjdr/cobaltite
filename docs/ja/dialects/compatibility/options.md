@@ -30,7 +30,7 @@ Micro Focus では、指令はソースの外からも来ます。順序はそ�
 
 - 順序：まず `--format` または `cobaltite.toml` の `format`、次に上の順序で各指令、最後に `$SET` です。
 - `SOURCEFORMAT` はどこでも与えられます（HRCDRHCDIR63）。
-- `DIALECT` は ACU、RM、SAA1、SAA2 以外はすべて FIXED にします（HRCDRHCDIR2P。RM は GUID-FFB75D4D。HRCDRHCDIR63 は ENTCOBOL を挙げています）。同じ行では `SOURCEFORMAT` と書かれた順に効きます。
+- `DIALECT` は ACU、RM、SAA1、SAA2 以外はすべて FIXED にします（HRCDRHCDIR2P。RM は GUID-FFB75D4D。HRCDRHCDIR63 は ENTCOBOL を挙げています）。レベル 11 でそうするのは ANS85、BS2000、BS2000-OFFLOAD、ISO2000 だけです（Server Express 2.2 SP1 の cyadir）。同じ行では `SOURCEFORMAT` と書かれた順に効きます。
 - `$SET DIALECT` は COBOL のコードの第 1 行目の前でだけ許され、それより後では、設定を何も変えない場合でも拒否します：
   - そのページには「$SET：初期」とあります（HRCDRHCDIR2P）；
   - 「Initial」は、COBOL のコードの第 1 行目の前の `$SET` 文でのみ使用可能という意味です（Object COBOL 4.1 と Server Express 2.0 の cyadir）。
@@ -384,6 +384,14 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 ## Micro Focus の FLAGSTD、FLAGMIG、FLAGCD
 
 `FLAGSTD` は 1985 年の規格の指定したレベルとオプション モジュールにない構文を、`O` があれば廃止された言語要素も報告します（HRCDRHCDIR3E）。その報告がエラーでない限り何も変えません。`NOFLAGAS` とともにこれを設定する `DIALECT"ANS85"` がそうです。
+
+`FLAGSTD` の後の `DIALECT` は、一覧に `NOFLAGSTD` があればそれを無効にします。
+
+- レベル 12 からは、自分の値を設定する ANS85 と、ACU、RM、SAA1、SAA2 を除くすべての一覧にあります（HRCDRHCDIRB1 から BC、GUID-890698BF。GUID-04C1CFF2、GUID-FFB75D4D）。
+- レベル 11 では MF、BS2000、BS2000-OFFLOAD、ISO2000 の一覧にだけあります（Server Express 2.2 SP1 の cyadir）。
+- `PROGID-COMMENT`、`COMS85`、語を予約する指令も同じです。`DIALECT` はその版の一覧にある指令だけを変え、ほかはそのまま残します。
+
+`FLAGAS"S"` または `"E"` のとき、プログラムの前の指令をすべて読んだ後で `FLAG` と `FLAGSTD` が両方有効なら拒否します。後の `NOFLAG` や `NOFLAGSTD` で一方を無効にできます。"only one can be used" とあるためです（HRCDRHCDIR3E）。したがって `DIALECT"ANS85" FLAG"ANS85" FLAGAS"S"` には `NOFLAGSTD` が必要です。`FLAGAS"S"` も `"E"` もなければ、両方あっても何も変わりません。
 
 `FLAGAS"S"` または `"E"` と高水準サブセット `FLAGSTD"H"` では、規格そのものから取ったマーク（ANSI X3.23-1985 の各モジュールの要素表と付録 C の廃止要素の一覧）により、次を報告します：
 

@@ -1575,6 +1575,21 @@ EC2 ビルド マシンでの実測（`tools/oracle-db.sh` のコンテナ、Ora
   - Google：`/sorry/`（HTTP 429）、回避せず。DuckDuckGo：画像の確認が出て、通過せず。
   - docs.rocketsoftware.com：Enterprise Developer 8.0 の BKFHFHNAMES015 は 404。
 
+<a id="mf-assign-qualified-external"></a>
+
+## Micro Focus：ASSIGN"EXTERNAL" のときの ASSIGN 句の修飾された名前
+
+`ASSIGN"EXTERNAL"` のとき `ASSIGN TO PRINTER N OF G` がどのファイルを指すかは、どのページにも書かれていません。点 `UFI026` です。
+
+- 手元のマニュアル（`reference/micro-focus/` のすべての版）で、`external-file-reference`、`外部ファイル参照`、および `OF` か `IN` の付いた `ASSIGN` を検索：
+  - Enterprise Developer 10.0 と 11.0（日本語）の HRCDRHCDIR1D：`EXTERNAL` のとき、句には外部ファイル参照があります。
+  - Enterprise Developer 11.0（日本語）の BKFHFHNAMES006：外部ファイル参照は COBOL の語で、最後のハイフンの後だけが有効です。
+  - Enterprise Developer 2.1 から 11.0 の HRLHLHPDF209 と、COBOL for UNIX 5.0 の言語リファレンス（`language-reference-29.htm`）："All data-names can be qualified"。外部ファイル参照については何も書かれていません。
+  - `OF` か `IN` の付いた `ASSIGN` 句の例はありません。
+- ブラウザー（Playwright MCP、2026-12-26）：
+  - Yahoo! JAPAN で英語、日本語、中国語、および `site:docs.rocketsoftware.com` を付けて検索：Reuze 6.0d の lhpdf209、Visual COBOL 4.0 の BKFHFHNAMES006、Server Express の fhname、cyadir、emsynt、9.0 の ASSIGN のページ。結果には既知の文しかありません。
+  - Bing：無関係なページだけ。Google：`/sorry/`（HTTP 429）、回避していません。DuckDuckGo：画像の確認、通過していません。
+
 <a id="mf-dialect-rm-storage-t0596"></a>
 
 ## RM/COBOL と DIALECT"RM"：SYNCHRONIZED の FILLER バイト（T0596、2026-12-26）

@@ -4396,18 +4396,28 @@ fn flags_of_micro_focus_by_the_standard_of_1985() {
     }
     // DIALECT"MF" sets NOFLAGSTD and NOFLAGAS (HRCDRHCDIRB7), DIALECT"ANS85" FLAGSTD"H C2 D2 S2 R O" and NOFLAGAS
     // (HRCDRHCDIRB0): with FLAGAS"S" after it ALTER is flagged, which is obsolete (O), and with FLAGSTD"H" not.
-    let alter = |set: &str| {
+    let alter_at = |version: &str, set: &str| {
         let source = format!(
             "$SET {set}\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nPROCEDURE DIVISION.\nSTART-1. GO TO MAIN. START-2. ALTER START-1 TO PROCEED TO MAIN.\n\
              MAIN.\nSTOP RUN.\n"
         );
-        objections(&source, "MF")
+        objections(&source, version)
     };
+    let alter = |set: &str| alter_at("MF", set);
     assert_eq!(alter("FLAGSTD\"H O\" FLAGAS\"S\""), ["ALTER"]);
     assert_eq!(alter("FLAGSTD\"H O\" DIALECT\"MF\" FLAGAS\"S\""), [""; 0]);
     assert_eq!(alter("FLAGSTD\"H\" FLAGAS\"S\""), [""; 0]);
     assert_eq!(alter("FLAGSTD\"H\" DIALECT\"ANS85\" FLAGAS\"S\""), ["ALTER"]);
     assert_eq!(alter("FLAGAS\"S\" DIALECT\"ANS85\""), [""; 0]);
+    // The lists of the others have NOFLAGSTD too (HRCDRHCDIRB1 to BC), but for those of the mainframe of IBM at level 11
+    // (cyadir of Server Express 2.2 SP1), where an earlier one stays.
+    for dialect in ["VSC23", "COBOL370", "BS2000", "ISO2002"] {
+        for version in ["MF", "MF:12", "MF:16", "MF:11"] {
+            let stays = version == "MF:11" && matches!(dialect, "VSC23" | "COBOL370");
+            let found = alter_at(version, &format!("FLAGSTD\"H O\" DIALECT\"{dialect}\" NOFLAG FLAGAS\"S\""));
+            assert_eq!(found, if stays { vec!["ALTER"] } else { vec![] }, "{dialect} {version}");
+        }
+    }
     // The minimum subset: level 1 of Nucleus, Sequential I-O and Inter-Program Communication,
     // without Relative and Indexed I-O, Sort-Merge and Source Text Manipulation.
     assert_eq!(with("M", "", "START-0. IF A EQUAL TO B MOVE A TO B ELSE GO TO MAIN."), [""; 0]);

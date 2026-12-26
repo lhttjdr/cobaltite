@@ -602,6 +602,57 @@ PROGRAM PROG
 
 对 Pro*COBOL，这在一个仿照实际做法写的批处理程序上试过：固定格式，有 ORACA 和 WHENEVER，方法 1、2、3 的语句用 STRING 由操作员输入拼成（测试 `pro_cobol_dynamic_sql_of_a_batch_program`）；也在 Guide 中这些方法的示例程序上试过（G 9-7 至 9-17），它们都有 `EXEC ORACLE OPTION (ORACA=YES)`。示例程序的结果相同；描述中给出 Oracle 的错误时，它们像测试中的程序一样显示 ORACA 中的文本、文件和行号。
 
+## ASSIGN
+
+对于 Micro Focus，`ASSIGN` 子句可以不只写一个文件名。
+
+### 多个名称
+
+有多个名称时，只有第一个有效（HRLHLHPDF209）。其余的既不打开也不创建，也不必声明。不需要任何设置。如果程序应当使用另一个，就把它写在第一位。
+
+```cobol
+           SELECT CUST ASSIGN TO "cust.dat" "backup.dat".
+```
+
+文件是 `cust.dat`。
+
+### 限定名称与 ASSIGN"EXTERNAL"
+
+`FNAME OF PATHS` 这样的名称是一个数据项，其中存放文件名。使用指令 `ASSIGN"EXTERNAL"` 时，子句中的名称改为给操作系统的名称，没有手册说明限定词在那里的作用。
+
+- 受影响的程序：使用 `ASSIGN"EXTERNAL"`（写在 `$SET`、`cobaltite.toml` 或 `cobol.dir` 中），并且 `ASSIGN` 中的名称带 `OF` 或 `IN`。
+- 执行任何内容之前显示的消息：
+
+  ```
+  not supported: a file assigned to FNAME OF PATHS with ASSIGN"EXTERNAL", which makes the name one for the operating system … (UFI026 unspecified.files.assign-qualified-external, unknown: … no level accepts it)
+  ```
+
+- 处理方法：没有设置可以让它通过，所以要在程序中写明是哪一种。
+- 如果名称是数据项：在程序之前写 `ASSIGN"DYNAMIC"`，即默认值。它优先于 `cobaltite.toml` 和 `cobol.dir` 中的指令。文件就是该数据项中的名称，这里是 `list.prt`。
+
+  ```cobol
+        $SET ASSIGN"DYNAMIC"
+         IDENTIFICATION DIVISION.
+        * …
+             SELECT LISTING ASSIGN TO PRINTER FNAME OF PATHS.
+        * …
+         WORKING-STORAGE SECTION.
+         01  PATHS.
+             05  FNAME           PIC X(20) VALUE "list.prt".
+  ```
+
+- 如果名称是给操作系统的：写一个不带限定词的单词。使用 `ASSIGN"EXTERNAL"` 时，文件是 `PRTLIST`。
+
+  ```cobol
+             SELECT LISTING ASSIGN TO PRINTER PRTLIST.
+  ```
+
+- 运行方法如下。如果版本的存储规则未知，例如 `MF:SX4.0SP2`，`run` 还需要 `--rules MF`，或者在 `cobaltite.toml` 的 `[source]` 下写 `rules = ["MF"]`。
+
+  ```
+  cobaltite run --dialect MF PROG.cbl
+  ```
+
 ## Micro Focus 的指令
 
 不读 Micro Focus IDE 的项目文件（`.cblproj`、`.mfproj`），也不读其项目属性中的设置，例如其中的 `DIALECT`。这类设置所表达的内容，写成 Micro Focus 的指令：每条指令是 `$SET` 之后的文本，写在 `cobaltite.toml` 或命令行中。它们只用于方言 `mf`。

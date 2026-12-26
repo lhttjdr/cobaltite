@@ -2004,6 +2004,23 @@ fn assign_printer_names_the_file_hrcdrhcdir1e_hrcdrhcdir58() {
     }
 }
 
+/// Of several names in an ASSIGN clause the first counts, and one after PRINTER can be qualified (HRLHLHPDF209), in Java as in
+/// the interpreter.
+#[test]
+fn the_first_name_of_assign_counts_hrlhlhpdf209() {
+    let clauses = [
+        ("PRTQUAL", "ASSIGN TO PRINTER N OF G 'b.prt'"),
+        ("PRTTWO", "ASSIGN TO PRINTER 'two.prt' N OF G"),
+        ("DATLIT", "ASSIGN TO 'a.txt' 'b.txt' W ORGANIZATION LINE SEQUENTIAL"),
+        ("DATITEM", "ASSIGN TO W 'b.txt' ORGANIZATION LINE SEQUENTIAL"),
+        ("DATEXT", "ASSIGN TO EXTERNAL SYS-ONE SYS-TWO ORGANIZATION LINE SEQUENTIAL"),
+    ];
+    let items = "01 W PIC X(20) VALUE 'byitem.txt'.\n01 G.\n05 N PIC X(20) VALUE 'n.txt'.\n01 H.\n05 N PIC X(20) VALUE 'h.txt'.";
+    let program = printer_program("", &clauses).replace("01 W PIC X(20) VALUE 'byitem.txt'.", items);
+    assert!(program.contains("01 H."), "{program}");
+    common::with_rules(unix_rules(None), || check_groups_by("mf-assign-several", &[vec![program]], &[], Dialect::MicroFocus));
+}
+
 /// ASSIGN TO PRINTER without a name with NOASSIGN-PRINTER, the default, in Java as in the interpreter: on UNIX the file LPT1
 /// (15.2.3 of prdevc, Server Express 2.0), which dd_LPT1 maps (BKCGCGRMCIS002F004); on Windows, the device LST: (HRCDRHCDIR1E),
 /// and where the platform is not known, refused before anything is translated.

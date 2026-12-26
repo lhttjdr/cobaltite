@@ -9,6 +9,12 @@ use crate::syntax::*;
 use crate::*;
 use crate::ids;
 
+/// The qualifier which follows `name` in `clause`, such as `OF G`.
+fn qualifier_after(clause: &Rc<Tree>, name: &Rc<Tree>) -> Option<Rc<Tree>> {
+    let next = clause.children().into_iter().skip(name.child_index() as usize + 1).find(|n| !n.is_token());
+    next.filter(|n| n.is_node_named("qualifier"))
+}
+
 /// Special registers and system names, which are not declared.
 const BUILT_IN: &[&str] = &[
     "RETURN-CODE", "SORT-RETURN", "SORT-CONTROL", "SORT-CORE-SIZE", "SORT-FILE-SIZE", "SORT-MESSAGE",
@@ -189,13 +195,14 @@ impl Resolver<'_> {
                 }
                 // The name is only for the operating system.
                 "assignToClause" if c.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("EXTERNAL")) => continue,
+                // [MF] "Subsequent assignments within any one ASSIGN clause are documentary only" (HRLHLHPDF209): only the first
+                // name stands for something.
+                "name" | "dataName" if (is("assignToClause") || is("diskClause")) && self.is_documentary(node, &c) => continue,
                 // [MF] The name after PRINTER can be a word which is only for the operating system, as in
                 // ASSIGN TO name (HRLHLHPDF209: "external-file-reference, data-name-1 or literal-1").
                 "dataName" if is("diskClause") && self.is_word_for_printer(node, &c) => continue,
                 "dataName" if is("recordKeyDefinition") || is("diskClause") => {
-                    let next = node.children().into_iter().skip(c.child_index() as usize + 1).find(|n| !n.is_token());
-                    let qualifier = next.filter(|n| n.is_node_named("qualifier"));
-                    self.data(&c, &qualifier.map(|q| q.children_named("dataName").to_vec()).unwrap_or_default(), None);
+                    self.data(&c, &qualifier_after(node, &c).map(|q| q.children_named("dataName").to_vec()).unwrap_or_default(), None);
                     continue;
                 }
                 "qualifier" if is("recordKeyDefinition") || is("diskClause") => continue,
@@ -743,8 +750,14 @@ impl Resolver<'_> {
         self.rules.run.variable_contents == Some(cobaltite_rules::VariableContents::MicroFocus)
             // `PRINTER-1` is two tokens, `PRINTER-` and `1`.
             && matches!(device.child_tokens().iter().map(|t| t.text().trim().to_uppercase()).collect::<String>().as_str(), "PRINTER" | "PRINTER-1")
-            && !device.has_child("qualifier")
+            && qualifier_after(device, name).is_none()
             && (self.model.programs[self.id].rules_of_assigned(name).assign_to_items == Some(false) || self.candidates(&name_of(name), &[]).is_empty())
+    }
+
+    /// [MF] Whether `name`, in the `assignToClause` or `diskClause` `clause`, comes after another name or literal.
+    fn is_documentary(&self, clause: &Rc<Tree>, name: &Rc<Tree>) -> bool {
+        self.rules.run.variable_contents == Some(cobaltite_rules::VariableContents::MicroFocus)
+            && clause.children().iter().take(name.child_index() as usize).any(|c| matches!(c.name(), Some("name" | "dataName" | "literal" | "nonstopFileName")) && c.is_node())
     }
 
     /// `key_of`: the table, for names in its KEY phrase.

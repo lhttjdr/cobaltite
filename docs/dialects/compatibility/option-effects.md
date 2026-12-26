@@ -766,6 +766,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - `PRINT-EXT"ext"` (HRCDRHCDIR58) adds `.ext`, as it is written, to the name from the `SELECT` only. `NOPRINT-EXT` is the default.
   - A name in the clause wins (HRLHLHPDF209): a literal, an item, or a word that names no item. The directives then do
     nothing. Of several names the first counts, and the others are only documentation (General Rules of HRLHLHPDF209).
+    That holds for a clause without `PRINTER` too, also after `EXTERNAL` and `DYNAMIC`; the other names need not be declared.
+  - An item after `PRINTER` can be qualified, as `N OF G` ("All data-names can be qualified", HRLHLHPDF209).
   - The filename mapping (`dd_`, `COBDATA`) applies to the name (BKCGCGRMCIS002F004), with its extension: `PRTOUT` with
     `PRINT-EXT"PRN"` is mapped by `dd_PRTOUT.PRN`, not by `dd_PRTOUT` (HRCDRHCDIR58, BKFHFHNAMEU002).
   - Both directives count from their `$SET` on, also between two `SELECT`s.
@@ -788,14 +790,15 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     (15.2.3 of prdevc), and refused on Windows and without a platform; with a name as `PRINTER`. No page tells whether
     `ASSIGN-PRINTER` names its file too, the point `UFI023`, which `unguaranteed` takes as for `PRINTER`. There is no
     `PRINTER-2`: that is a name as any other.
-  - Refused: `ASSIGN-PRINTER` without a value, and a first name after `PRINTER` with `OF` or `IN`.
+  - Refused: `ASSIGN-PRINTER` without a value or with only blanks between the quotes, `PRINT-EXT` with an empty value, as `PRINT-EXT("")`,
+    and with `ASSIGN"EXTERNAL"` a first name after `PRINTER` with `OF` or `IN`, as no page tells what the qualifier does there: the point `UFI026`, which no level accepts.
   - No page tells three things, which are points of the registry: the case of the letters where the `SELECT` has lower-case
     ones (`UFI016`; `unguaranteed` takes them as written), a hyphen with `ASSIGN"EXTERNAL"` (`UFI017`), and a `PRINT-EXT` with
     a period, a separator, a colon or a space, or beyond 255 bytes (`UFI018`). No level accepts the last two.
   - Java and compiled programs do the same. Tests: `crates/cobaltite-interp/tests/mf_assign_printer.rs`, `assign_printer_*` of
     `crates/cobaltite-java/tests/micro_focus.rs`, `tests/compile/assign-printer-mf.cbl`, `assign-printer-case-mf.cbl`, `assign-printer-lpt1-mf.cbl` and
     `assign-printer-file-mf.cbl` of
-    `apps/cobaltite-cli`.
+    `apps/cobaltite-cli`, and for several names without `PRINTER` `assign-several-mf.cbl` there.
 - `DEFAULTBYTE"n"` of Micro Focus (HRCDRHCDIR2L): each byte of the working-storage section without a `VALUE`, also
   in numbers of any `USAGE` and in indexes, and with `FDCLEAR` each byte of the record area after a `WRITE`, is the
   byte `n`, 0 to 254, as it is, whatever the character set of the data: the page names `DEFAULTBYTE"64"` for a space

@@ -362,7 +362,8 @@ impl Program {
         for f in 0..self.files.len() {
             let Some(assign) = self.files[f].select.as_ref().and_then(|s| first_below(s, "assignToClause")) else { continue };
             let dynamic = assign.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("DYNAMIC"));
-            let Some(node) = assign.children_named("name").last().cloned().filter(|_| dynamic) else { continue };
+            // The first name, as the others are documentary only (HRLHLHPDF209).
+            let Some(node) = assign.children_named("name").first().cloned().filter(|_| dynamic) else { continue };
             let name = name_of(&node);
             if !is_word(&name) || self.names.contains_key(&name) || is_global_around(self.parent, before, &name) {
                 continue;

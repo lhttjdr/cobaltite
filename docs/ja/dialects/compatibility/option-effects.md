@@ -246,7 +246,8 @@
 - Micro Focus の `ASSIGN-PRINTER` は、空の値のとき（HRCDRHCDIR1E、12.0 の sej1742953123279）、ファイル名のない `ASSIGN TO PRINTER` のファイルに `SELECT` の名前を付けます。T0604 から実装しています。`SELECT PRTOUT ASSIGN TO PRINTER` は `PRTOUT` に書きます。
   - 書き方：`ASSIGN-PRINTER()` はすべての版、`ASSIGN-PRINTER""` は 2.3 Update 1 以降です。それより前では `""` を拒否します。
   - `PRINT-EXT"ext"`（HRCDRHCDIR58）はこの名前にだけ、書かれたとおりの `.ext` を加えます。`NOPRINT-EXT` が既定です。
-  - 句の中の名前が優先します（HRLHLHPDF209）。定数、データ項目、またはデータ項目を指さない語です。このとき 2 つの指令は何もしません。名前が複数あるときは最初のものが有効で、残りは注記です（HRLHLHPDF209 の一般規則）。
+  - 句の中の名前が優先します（HRLHLHPDF209）。定数、データ項目、またはデータ項目を指さない語です。このとき 2 つの指令は何もしません。名前が複数あるときは最初のものが有効で、残りは注記です（HRLHLHPDF209 の一般規則）。`PRINTER` のない句でも、`EXTERNAL` や `DYNAMIC` の後でも同じです。残りの名前は宣言されていなくてもかまいません。
+  - `PRINTER` の後のデータ項目は `N OF G` のように修飾できます（"All data-names can be qualified"、HRLHLHPDF209）。
   - `ASSIGN-PRINTER"filename"` は、指定したファイルに書きます。名前にはパスと拡張子を付けられ、どの版でも、どのプラットフォームでも使えます。名前は `PRINTER` の後の定数と同じく書かれたとおりに使い、ファイル名のマッピングも適用されます。名前のない 2 つのファイルは、下の `LPT1` と同じく同じファイルになります。
   - ファイル名のマッピング（`dd_`、`COBDATA`）はこの名前にも、拡張子を含めて適用されます（BKCGCGRMCIS002F004）。`PRINT-EXT"PRN"` があるときの `PRTOUT` は、`dd_PRTOUT` ではなく `dd_PRTOUT.PRN` でマップされます（HRCDRHCDIR58、BKFHFHNAMEU002）。
   - どちらの指令も、その `$SET` から後に効きます。2 つの `SELECT` の間にも書けます。
@@ -257,7 +258,7 @@
     - Windows：出力が装置 `LST:` に送られるため拒否します（HRCDRHCDIR1E）。
     - プラットフォームがわからないとき：指定の方法を示して拒否します。
   - `PRINTER-1` は 2 台目のプリンターです（HRLHLHPDF209。T0640 から対応）。名前がないとき、UNIX ではファイル `LPT2` で、`dd_LPT2` でマップされます（prdevc の 15.2.3）。Windows とプラットフォームがわからないときは拒否します。名前があるときは `PRINTER` と同じです。`ASSIGN-PRINTER` がそのファイルにも名前を与えるかはどのページにも書かれておらず、点 `UFI023` です。`unguaranteed` は `PRINTER` と同じに扱います。`PRINTER-2` はなく、ほかと同じただの名前です。
-  - 拒否するもの：値のない `ASSIGN-PRINTER` と、`PRINTER` の後の最初の名前に `OF` か `IN` が付くもの。
+  - 拒否するもの：値のない、または引用符の間が空白だけの `ASSIGN-PRINTER`、`PRINT-EXT("")` のように値が空の `PRINT-EXT`、そして `ASSIGN"EXTERNAL"` のときに `PRINTER` の後の最初の名前に `OF` か `IN` が付くもの（そこで修飾語が何をするかを書いたページがないため。点 `UFI026` で、どのレベルも拒否します）。
   - どのページにも書かれていない 3 つのことは、点として登録しています。`SELECT` の名前に小文字があるときの大文字小文字（`UFI016`。`unguaranteed` は書かれたとおりに使います）、`ASSIGN"EXTERNAL"` のときのハイフン（`UFI017`）、`PRINT-EXT` にピリオド、区切り、コロン、空白があるときや 255 バイトを超えるとき（`UFI018`）です。後の 2 つはどのレベルも拒否します。
   - Java とコンパイルしたプログラムも同じ動作をします。テスト：`crates/cobaltite-interp/tests/mf_assign_printer.rs`、`crates/cobaltite-java/tests/micro_focus.rs` の `assign_printer_*`、`apps/cobaltite-cli` の `tests/compile/assign-printer-mf.cbl`、`assign-printer-case-mf.cbl`、`assign-printer-lpt1-mf.cbl`、`assign-printer-file-mf.cbl`。
 - Micro Focus の `DEFAULTBYTE"n"`（HRCDRHCDIR2L）：作業場所節の `VALUE` のない各バイト（任意の `USAGE` の数字と指標も含む）と、`FDCLEAR` があるときの `WRITE` 後のレコード領域の各バイトは、バイト `n`（0 から 254）をそのまま使います。データの文字セットには関係しません。ページは EBCDIC の空白に `DEFAULTBYTE"64"` を挙げています。既定は `DEFAULTBYTE"32"` で、`"0"` ではデータは `LOW-VALUES` になります。規則 `run.data-without-value` はこのバイトを数値として受け付けます。

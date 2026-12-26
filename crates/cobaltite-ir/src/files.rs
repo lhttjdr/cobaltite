@@ -558,6 +558,9 @@ impl Lowerer<'_> {
     /// data items (BKFHFHNAMEU002); a literal is not allowed with it (HRLHLHPDF209). Where the program does not
     /// declare the item, the compiler makes one, PIC X(255) (BKFHFHNAMES005), as the semantics does here.
     ///
+    /// Of several names of Micro Focus, also after EXTERNAL and DYNAMIC, "the first assignment takes effect", and "subsequent
+    /// assignments within any one ASSIGN clause are documentary only" (HRLHLHPDF209).
+    ///
     /// ASSIGN TO PRINTER of Micro Focus: see [`Lowerer::assigned_to_printer`]. `select`: the SELECT of the clause.
     fn assigned(&self, clause: &Rc<Tree>, select: &Rc<Tree>) -> Result<(Operand, bool)> {
         if let Some(printer) = self.printer(clause) {
@@ -578,7 +581,10 @@ impl Lowerer<'_> {
             [w] if w == "DYNAMIC" && micro_focus => (false, true),
             _ => return unsupported(clause),
         };
-        let name = only(&to)?;
+        let name = match nodes(&to).first() {
+            Some(first) if micro_focus => first.clone(),
+            _ => only(&to)?,
+        };
         if is_dynamic {
             let word = upper(&name);
             return match name.name().unwrap_or_default() {
@@ -682,12 +688,25 @@ impl Lowerer<'_> {
     /// name is as a literal after PRINTER; PRINT-EXT is not for it, and PRINTER-1 is the point UFI023 here too.
     ///
     /// Of several names after the word "the first assignment takes effect", and "subsequent assignments within any one ASSIGN
-    /// clause are documentary only" (HRLHLHPDF209).
+    /// clause are documentary only" (HRLHLHPDF209). "All data-names can be qualified" (the same page), so a name with a qualifier
+    /// is a data item; no page tells what the qualifier does with ASSIGN"EXTERNAL", which makes the name one for the operating
+    /// system (HRCDRHCDIR1D): the point UFI026.
     fn assigned_to_printer(&self, clause: &Rc<Tree>, printer: &Rc<Tree>, select: &Rc<Tree>) -> Result<(Operand, bool)> {
         match nodes(printer).as_slice() {
             [] => {}
-            [name, rest @ ..] if rest.first().is_none_or(|n| !n.is_node_named("qualifier")) => return self.assigned_name(clause, name),
-            _ => return unsupported(clause),
+            [name, qualifier, ..] if qualifier.is_node_named("qualifier") => {
+                let word = format!("{} {}", upper(name), upper(qualifier));
+                if !self.assigns_to_items(name) {
+                    // The point UFI026, which no level accepts.
+                    let place = format!("not supported: a file assigned to {word} with ASSIGN\"EXTERNAL\", which makes the name one for the operating system (HRCDRHCDIR1D), as no page tells what its qualifier does there");
+                    return error(name, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UFI026", &self.program.settings.rules.unspecified), &place));
+                }
+                return match self.resolved(name)? {
+                    item @ Some(Target { definition: Definition::Item(_), .. }) => Ok((self.name_in_item(item, name, &word)?, false)),
+                    _ => error(name, format!("{word} is not a data item, which has the name of a file (HRLHLHPDF209)")),
+                };
+            }
+            [name, ..] => return self.assigned_name(clause, name),
         }
         let settings = self.program.settings_of_assigned(printer);
         let is_second = device_of(printer) == "PRINTER-1";
@@ -770,10 +789,15 @@ impl Lowerer<'_> {
         };
         match own.or(outer) {
             None => Ok(None),
-            item => match self.place_in(item, name, Vec::new())? {
-                p if matches!(&*p.kind, Kind::Text) => Ok(Some(Operand::Item(p))),
-                _ => error(name, format!("not supported: a file assigned to {word}, which is not alphanumeric")),
-            },
+            item => self.name_in_item(item, name, word).map(Some),
+        }
+    }
+
+    /// The item which has the name of a file, written as `word` at `name`.
+    fn name_in_item(&self, item: Option<Target>, name: &Rc<Tree>, word: &str) -> Result<Operand> {
+        match self.place_in(item, name, Vec::new())? {
+            p if matches!(&*p.kind, Kind::Text) => Ok(Operand::Item(p)),
+            _ => error(name, format!("not supported: a file assigned to {word}, which is not alphanumeric")),
         }
     }
 

@@ -1,13 +1,13 @@
 //! The points of files in the registry of behaviour no manual settles (unspecified/files.toml,
 //! docs/unspecified-behaviour.md). The place which asks for UFI015 is tested in
 //! crates/cobaltite-interp/tests/run_time_names_in_source_encoding.rs and in the tests of
-//! `cobaltite_runtime::files`; those for UFI016 to UFI018 and UFI023 in crates/cobaltite-interp/tests/mf_assign_printer.rs,
+//! `cobaltite_runtime::files`; those for UFI016 to UFI018, UFI023 and UFI026 in crates/cobaltite-interp/tests/mf_assign_printer.rs,
 //! those for UFI019 to UFI022 in crates/cobaltite-interp/tests/mf_pipes.rs, and those for UFI024 in mf_one_path.rs there.
 
 use cobaltite_rules::unspecified::{registry, Decision, Level, Policy, Why};
 
 /// The points of files.
-const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024"];
+const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024", "UFI026"];
 
 #[test]
 fn file_points_are_those_of_the_list() {
@@ -87,6 +87,21 @@ fn pipe_points_bkfhfhnames013_bkfhfhnames015_hrcdrhcdir1e() {
                 (Decision::Refuse(r), Some(_)) => panic!("{code} refused at {level}: {}", r.text),
             }
         }
+    }
+}
+
+/// UFI026, a file assigned to a qualified name with ASSIGN"EXTERNAL" (HRCDRHCDIR1D), whose external-file-reference is a COBOL word
+/// (BKFHFHNAMES006): of Micro Focus, and refused at every level.
+#[test]
+fn qualified_external_name_point_hrcdrhcdir1d_bkfhfhnames006() {
+    let p = registry().point("UFI026").unwrap();
+    assert_eq!((p.scope.as_str(), p.name.as_str(), p.levels(), p.measured.is_empty()), ("MF", "unspecified.files.assign-qualified-external", vec![], true));
+    assert!(["HRCDRHCDIR1D", "BKFHFHNAMES006", "HRLHLHPDF209", "docs/evidence/README.md#mf-assign-qualified-external"].iter().all(|s| p.searched.contains(s)), "{}", p.searched);
+    for level in [Level::Refuse, Level::Measured, Level::Unguaranteed] {
+        let mut policy = Policy::default();
+        policy.take(&format!("UFI026={}", level.name())).unwrap();
+        let Decision::Refuse(r) = registry().decide("UFI026", &policy) else { panic!("accepted at {level}") };
+        assert!(r.level == level && r.text.starts_with("UFI026 unspecified.files.assign-qualified-external, unknown:") && r.text.ends_with("; no level accepts it"), "{}", r.text);
     }
 }
 

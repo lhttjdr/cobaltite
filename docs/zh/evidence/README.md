@@ -1575,6 +1575,21 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
   - Google：`/sorry/`（HTTP 429），未绕过。DuckDuckGo：图片验证，未通过。
   - docs.rocketsoftware.com：Enterprise Developer 8.0 的 BKFHFHNAMES015 为 404。
 
+<a id="mf-assign-qualified-external"></a>
+
+## Micro Focus：带 ASSIGN"EXTERNAL" 时 ASSIGN 中的限定名称
+
+没有页面说明带 `ASSIGN"EXTERNAL"` 时 `ASSIGN TO PRINTER N OF G` 指哪个文件：这是点 `UFI026`。
+
+- 本地手册（`reference/micro-focus/`，所有版本），查找 `external-file-reference`、`外部ファイル参照` 以及带 `OF` 或 `IN` 的 `ASSIGN`：
+  - Enterprise Developer 10.0 和 11.0（日文）的 HRCDRHCDIR1D：带 `EXTERNAL` 时，子句中是外部文件引用。
+  - Enterprise Developer 11.0（日文）的 BKFHFHNAMES006：外部文件引用是一个 COBOL 单词，只有最后一个连字符之后的部分有效。
+  - Enterprise Developer 2.1 到 11.0 的 HRLHLHPDF209，以及 COBOL for UNIX 5.0 的语言参考（`language-reference-29.htm`）："All data-names can be qualified"，没有提到外部文件引用。
+  - 没有带 `OF` 或 `IN` 的 `ASSIGN` 子句的例子。
+- 浏览器（Playwright MCP，2026-12-26）：
+  - Yahoo! JAPAN，用英文、日文和中文，并加 `site:docs.rocketsoftware.com`：Reuze 6.0d 的 lhpdf209，Visual COBOL 4.0 的 BKFHFHNAMES006，Server Express 的 fhname、cyadir 和 emsynt，9.0 的 ASSIGN 页面；结果中只有已知的句子。
+  - Bing：只有无关页面。Google：`/sorry/`（HTTP 429），没有绕过。DuckDuckGo：图片验证，没有通过。
+
 <a id="mf-dialect-rm-storage-t0596"></a>
 
 ## RM/COBOL 和 DIALECT"RM"：SYNCHRONIZED 的 FILLER 字节（T0596，2026-12-26）

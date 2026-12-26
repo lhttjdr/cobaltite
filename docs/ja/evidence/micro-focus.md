@@ -1312,8 +1312,11 @@ sjz1742952238557 は DIALECT"RM" が必要な動作を約 45 項目挙げてい�
 `DIALECT"MF"`（11.0 からは `"ROCKET"`）が設定するのは、その一覧にある指令だけです（HRCDRHCDIRB7）。次の 6 つは先の設定がそのまま残ります：COPYSEARCH、TRUNCINC、INC-FORMAT、PANVALET-INCLUDES-IN-COMMENTS、PREPROCESS、MF-OO。この言葉どおりに書いたページはありません。互いに一致する下記のページから読み取ったものです。
 
 - 一覧の HRCDRHCDIRB7 には、2.1 から 12.0（njl1742953110771_1）のどの版にもこの 6 つがありません。Server Express 4.0 から 5.1 と Net Express 5.0 の rhcdirb7 にもありません。NOLIBRARIAN、NOPANVALET、NOTRUNCCOPY、NOFOLDCOPYNAME、COPYEXT はあります。
-- どの版の一覧にも NOFLAG、NOFLAGAS、NOFLAGSTD があるので、先の FLAG、FLAGAS、FLAGSTD は元に戻ります。DIALECT"ANS85"（HRCDRHCDIRB0）には、読んだどの版（11.0 まで）にも NOFLAG、NOFLAGAS、`FLAGSTD"H C2 D2 S2 R O"` があり、4.0 までは COMS85 もあります。12.0 は 11.0 に従います。12.0 の ANS85 のページは読んでいません。
-- レベル 11 の一覧（Server Express 2.0 と 2.2 SP1 の cyadir）はもっと短く、MF の一覧には NOLIBRARIAN、NOPANVALET、NOPROGID-COMMENT、NOENTCOBOL、NOOS390、COPYEXT がありません。ANS85 の一覧には NOENTCOBOL がなく、NOISO2002 の代わりに NOISO2000 があります。このレベルではこれらもそのまま残ります。
+- どの版の一覧にも NOFLAG、NOFLAGAS、NOFLAGSTD があるので、先の FLAG、FLAGAS、FLAGSTD は元に戻ります。DIALECT"ANS85"（HRCDRHCDIRB0）には、2.1 から 12.0（edh1742953110263）のどの版にも NOFLAG、NOFLAGAS、`FLAGSTD"H C2 D2 S2 R O"` があり、4.0 までは COMS85 もあります。
+- ほかの方言（HRCDRHCDIRB1 から BC、DOSVS は GUID-890698BF）には、どの版にも NOFLAGSTD と NOPROGID-COMMENT があります。ACU と RM にはどちらもありません。COMS85 は、COBOL370 から 372、ENTCOBOL、MVS、OS390、VSC23、VSC24 に 4.0 まであります。BS2000、ISO2002、OSVS、DOSVS、VSC21、VSC22 には NOCOMS85 があります。
+- Visual COBOL 12.0 のすべての方言のページ（gxw1742952236125、edh1742953110263 から bnb1742953111142、byc1742952256386）は、これらの指令を 11.0 と同じに設定します。名前は Rocket のものです。ENTCOBOL（zrt1742953110620）と OSVS（fkk1742953110986）には、DISPLAY-PICU"ANSI" や EXITPROGRAM"ANSI" など、いくつかの指令が加わっています。
+- レベル 12 から 15：REUZE Developer 6.0d のページ（rhcdirb0 から bc）は、これらの指令を Enterprise Developer 2.1 と同じに設定します。
+- レベル 11 の一覧（Server Express 2.0 と 2.2 SP1 の cyadir）はもっと短く、MF の一覧には NOLIBRARIAN、NOPANVALET、NOPROGID-COMMENT、NOENTCOBOL、NOOS390、COPYEXT がありません。ANS85 の一覧には NOENTCOBOL がなく、NOISO2002 の代わりに NOISO2000 があります。このレベルではこれらもそのまま残ります。OSVS、DOSVS、VSC21 から VSC24、COBOL370 の一覧には FLAGSTD、PROGID-COMMENT、SOURCEFORMAT がなく、`NOFLAGAS"S"` があります。これは NO の形として扱います。
 - HRCDRHCDIR0X：DIALECT を指定すると "some other directives are set to a value that overrides either the default, or any value to which you have the directives"。
 - HRCDRHCDIR2P："the MF dialect sets the directives to their default values" は、一覧にある ALIGN の説明です。この文は 2.3 Update 1 からあります。
 - 各指令のページ：

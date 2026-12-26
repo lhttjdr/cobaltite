@@ -602,6 +602,57 @@ Pro*COBOL では、`AT` とデータベースは、答えの対象となる文�
 
 Pro*COBOL では、実務にあるようなバッチプログラムで試しました：固定形式で、ORACA と WHENEVER を使い、方法 1、2、3 の文を STRING でオペレーターの入力から組み立てます（テスト `pro_cobol_dynamic_sql_of_a_batch_program`）。Guide にあるこれらの方法のサンプルプログラム（G 9-7 から 9-17）でも試しました。これらには `EXEC ORACLE OPTION (ORACA=YES)` があります。結果は同じで、記述で Oracle のエラーを与えると、テストのプログラムと同じように ORACA のテキスト、ファイル、行を表示します。
 
+## ASSIGN
+
+Micro Focus の `ASSIGN` 句には、1 つのファイル名のほかにも書けるものがあります。
+
+### 複数の名前
+
+名前が複数あるときは、最初の名前だけが有効です（HRLHLHPDF209）。ほかの名前のファイルは開かれず、作られもしません。宣言も不要です。設定は要りません。別の名前を使わせたいときは、それを最初に書きます。
+
+```cobol
+           SELECT CUST ASSIGN TO "cust.dat" "backup.dat".
+```
+
+ファイルは `cust.dat` です。
+
+### 修飾された名前と ASSIGN"EXTERNAL"
+
+`FNAME OF PATHS` のような名前は、ファイル名の入ったデータ項目です。指令 `ASSIGN"EXTERNAL"` があると、句の中の名前はオペレーティングシステムに渡す名前になります。そこで修飾語が何をするかは、どのマニュアルにもありません。
+
+- 影響を受けるプログラム：`ASSIGN"EXTERNAL"`（`$SET`、`cobaltite.toml`、`cobol.dir` のどれか）を使い、`ASSIGN` の名前に `OF` か `IN` が付いているもの。
+- 何も実行しないうちに出るメッセージ：
+
+  ```
+  not supported: a file assigned to FNAME OF PATHS with ASSIGN"EXTERNAL", which makes the name one for the operating system … (UFI026 unspecified.files.assign-qualified-external, unknown: … no level accepts it)
+  ```
+
+- 対処：受け入れる設定はないので、どちらの意味かをプログラムに書きます。
+- 名前がデータ項目の場合：プログラムの前に `ASSIGN"DYNAMIC"`（既定値）を書きます。これは `cobaltite.toml` と `cobol.dir` の指令より優先されます。ファイルは項目の値の名前になり、ここでは `list.prt` です。
+
+  ```cobol
+        $SET ASSIGN"DYNAMIC"
+         IDENTIFICATION DIVISION.
+        * …
+             SELECT LISTING ASSIGN TO PRINTER FNAME OF PATHS.
+        * …
+         WORKING-STORAGE SECTION.
+         01  PATHS.
+             05  FNAME           PIC X(20) VALUE "list.prt".
+  ```
+
+- 名前がオペレーティングシステムに渡すものの場合：修飾語のない 1 語を書きます。`ASSIGN"EXTERNAL"` があれば、ファイルは `PRTLIST` です。
+
+  ```cobol
+             SELECT LISTING ASSIGN TO PRINTER PRTLIST.
+  ```
+
+- 実行方法は次のとおりです。`MF:SX4.0SP2` のように記憶域の規則が分かっていない版では、`run` に `--rules MF` も要ります。`cobaltite.toml` なら `[source]` の下に `rules = ["MF"]` と書きます。
+
+  ```
+  cobaltite run --dialect MF PROG.cbl
+  ```
+
 ## Micro Focus の指令
 
 Micro Focus の IDE のプロジェクトファイル（`.cblproj`、`.mfproj`）は読みません。プロジェクトのプロパティの設定も読みません（そこにある `DIALECT` など）。そのような設定が示すことは、Micro Focus の指令として書きます。指令はそれぞれ `$SET` の後ろに書くテキストで、`cobaltite.toml` かコマンドラインに書きます。方言が `mf` のときだけ使えます。

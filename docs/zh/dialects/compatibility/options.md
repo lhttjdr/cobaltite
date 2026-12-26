@@ -30,7 +30,7 @@ CICS 翻译器的选项见 [cics.md](../../execution/cics.md#翻译器选项)：
 
 - 顺序：先是 `--format` 或 `cobaltite.toml` 的 `format`，然后按上面的顺序是各指令，最后是 `$SET`。
 - `SOURCEFORMAT` 可以在任何地方给出（HRCDRHCDIR63）。
-- `DIALECT` 除 ACU、RM、SAA1 和 SAA2 外都设为 FIXED（HRCDRHCDIR2P；RM 见 GUID-FFB75D4D；HRCDRHCDIR63 提到 ENTCOBOL）。在同一行中，它与 `SOURCEFORMAT` 按先后顺序起作用。
+- `DIALECT` 除 ACU、RM、SAA1 和 SAA2 外都设为 FIXED（HRCDRHCDIR2P；RM 见 GUID-FFB75D4D；HRCDRHCDIR63 提到 ENTCOBOL）。在级别 11，只有 ANS85、BS2000、BS2000-OFFLOAD 和 ISO2000 这样做（Server Express 2.2 SP1 的 cyadir）。在同一行中，它与 `SOURCEFORMAT` 按先后顺序起作用。
 - `$SET DIALECT` 只能出现在第一行 COBOL 代码之前，之后的会被拒绝，即使它不改变任何设置：
   - 它的页面上写着“$SET：初期”（HRCDRHCDIR2P）；
   - “Initial”的意思是只能用在第一行 COBOL 代码之前的 `$SET` 语句中（Object COBOL 4.1 和 Server Express 2.0 的 cyadir）。
@@ -384,6 +384,14 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 ## Micro Focus 的 FLAGSTD、FLAGMIG 和 FLAGCD
 
 `FLAGSTD` 报告不属于 1985 年标准指定级别和可选模块的语法，加上 `O` 时还报告其废弃元素（HRCDRHCDIR3E）；只要它的报告不是错误，就不改变任何东西，`DIALECT"ANS85"` 就是这样，它同时设定 `NOFLAGAS`。
+
+`FLAGSTD` 之后的 `DIALECT`，如果其列表中有 `NOFLAGSTD`，就取消它：
+
+- 从级别 12 起，除 ANS85（它设定自己的值）、ACU、RM、SAA1 和 SAA2 外，所有列表都有它（HRCDRHCDIRB1 到 BC、GUID-890698BF；GUID-04C1CFF2、GUID-FFB75D4D）。
+- 在级别 11，只有 MF、BS2000、BS2000-OFFLOAD 和 ISO2000 有它（Server Express 2.2 SP1 的 cyadir）。
+- `PROGID-COMMENT`、`COMS85` 和保留单词的指令也是如此：`DIALECT` 改变该版本列表中列出的指令，其余保持不变。
+
+带 `FLAGAS"S"` 或 `"E"` 时，如果读完程序之前的所有指令后 `FLAG` 与 `FLAGSTD` 仍同时有效，就会被拒绝，所以后面的 `NOFLAG` 或 `NOFLAGSTD` 可以取消其中之一。原因是 "only one can be used"（HRCDRHCDIR3E）。所以 `DIALECT"ANS85" FLAG"ANS85" FLAGAS"S"` 需要 `NOFLAGSTD`。没有 `FLAGAS"S"` 或 `"E"` 时，两者同时有效不改变任何东西。
 
 加上 `FLAGAS"S"` 或 `"E"` 并选高级子集 `FLAGSTD"H"` 时，它按取自标准本身的标记（ANSI X3.23-1985 各模块的元素表和附录 C 的废弃元素列表）报告：
 

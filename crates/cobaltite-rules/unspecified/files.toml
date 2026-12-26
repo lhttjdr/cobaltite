@@ -96,3 +96,10 @@ values = ["opened"]
 [UFI024.unguaranteed]
 value = "opened"
 why = "the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own"
+
+[UFI026]
+name = "unspecified.files.assign-qualified-external"
+class = "unknown"
+scope = "MF"
+what = "the name of the file assigned to a data name with a qualifier, as ASSIGN TO PRINTER N OF G, with ASSIGN\"EXTERNAL\", which makes a name in the clause one for the operating system: N, G, or an error of the compiler"
+searched = "docs/evidence/README.md#mf-assign-qualified-external: HRCDRHCDIR1D of Enterprise Developer 10.0 and 11.0 (the clause has an external-file-reference), BKFHFHNAMES006 of 11.0 (it is a COBOL word), HRLHLHPDF209 of 2.1 to 11.0 (all data-names can be qualified, nothing of an external-file-reference); none has an example with OF or IN, so no reading is recorded as a choice"
