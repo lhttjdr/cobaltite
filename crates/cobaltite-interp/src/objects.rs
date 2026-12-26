@@ -79,13 +79,28 @@ impl<'a> Machine<'a> {
         }
     }
 
-    /// Whether an object is one of a class, or of one which inherits from it.
+    /// Whether an object is one of a class, or of one which inherits from it. [MF] One of the class library, or of a class which
+    /// inherits from Base or Dependent there, by the pages of the library (`library_superclass`).
     fn is_of(&self, object: usize, class: &str) -> Result1<bool> {
         if class == ROOT {
             return Ok(true);
         }
-        let Some(c) = self.objects[object].class else { return Ok(false) };
-        Ok(self.hierarchy(c)?.into_iter().any(|k| self.class_name(k) == class))
+        let o = &self.objects[object];
+        if let Some(l) = &o.library {
+            return Ok(l.conforms(o.is_class, class));
+        }
+        if self.is_behavior(object)? {
+            return Ok(class_object_conforms(class));
+        }
+        let Some(c) = o.class else { return Ok(false) };
+        Ok(self.hierarchy(c)?.into_iter().any(|k| self.class_name(k) == class) || library_inherits(self.root_of(c)?, class))
+    }
+
+    /// [MF] Whether it is a class object, an instance of Behavior (clbeha00): of the class library, or of a class which inherits
+    /// from Base or is the root of a hierarchy of its own, whose metaclass is Behavior too (11.3).
+    fn is_behavior(&self, object: usize) -> Result1<bool> {
+        let o = &self.objects[object];
+        Ok(o.is_class && (o.library.is_some() || o.class.map(|c| self.root_of(c)).transpose()?.is_some_and(|root| root.is_empty() || library_inherits(root, BASE))))
     }
 
     /// [MF] The instance-of condition (HRLHLHPDF60M, general rules 1 to 4): whether the object which `object` refers to
@@ -97,7 +112,8 @@ impl<'a> Machine<'a> {
     ///   instance of Behavior and Base; the page tells only of instances there, so that is refused for every class.
     /// - With FACTORY and without ONLY, rule 2 tells only of the factory of `class` itself, while rule 4 adds "and not one
     ///   of its subclasses" with ONLY: for the factory of a subclass that is refused.
-    /// - An object of the class library which is not written in COBOL: its hierarchy is not held here, so that is refused.
+    /// - An object of the class library has the hierarchy of `library_superclass`. Of a clone of an intrinsic class or of
+    ///   Association no page tells whether its objects are those of the class itself (ONLY), nor whether it is its factory.
     pub(crate) fn instance_of(&self, object: Option<&Place>, class: &str, factory: bool, only: bool) -> Result1<bool> {
         let name = object.map_or("NIL", |p| p.name.as_str());
         let refused = |why: &str| wrong(format!("not supported: {name} IS INSTANCE OF {class}, {why} (HRLHLHPDF60M)"));
@@ -116,7 +132,20 @@ impl<'a> Machine<'a> {
             return wrong(format!("{name} IS INSTANCE OF {class}: {name} refers to an object which \"finalize\" destroyed"));
         }
         if let Some(l) = &o.library {
-            return refused(&format!("as {name} refers to an object of {} of the class library, whose hierarchy is not held here", l.class()));
+            let own = l.class();
+            let is_clone = matches!(l, Library::Intrinsic(_) | Library::Value(..) | Library::Association { .. } | Library::Pair { .. });
+            return match (o.is_class, factory) {
+                (false, true) => Ok(false),
+                (true, false) => refused(&format!("as {name} refers to the class object of {own}, whose metaclass is Behavior, which inherits from Base, and without FACTORY the page tells only of instances")),
+                (false, false) if !l.conforms(false, class) => Ok(false),
+                (false, false) if !only => Ok(true),
+                (true, true) if !library_inherits(own, class) => Ok(false),
+                _ if is_clone => refused(&format!("as {name} refers to an object of {own}, which can be of a clone, and no page tells whether a clone is the class itself")),
+                (false, false) => Ok(own == class),
+                (true, true) if own == class => Ok(true),
+                (true, true) if only => Ok(false),
+                (true, true) => refused(&format!("as {name} refers to the class object of {own}, a subclass of {class}, and without ONLY the page tells only of the factory of the class itself")),
+            };
         }
         let Some(own) = o.class else { return refused(&format!("as {name} refers to an object without a class")) };
         let hierarchy = self.hierarchy(own)?;
@@ -187,7 +216,7 @@ impl<'a> Machine<'a> {
     fn check_class(&self, to: &Place, object: Option<usize>, class: Option<&str>) -> Result1<()> {
         if let (Some(o), Some(c)) = (object, class) {
             if !self.is_of(o, c)? {
-                return wrong(format!("{} cannot refer to an object of {}, which is not {c} and does not inherit from it", to.name, self.name_of_object(o)));
+                return wrong(does_not_conform(&to.name, self.name_of_object(o), self.is_behavior(o)?, c));
             }
         }
         Ok(())

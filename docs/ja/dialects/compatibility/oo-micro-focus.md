@@ -14,6 +14,10 @@ Micro Focus については、ネイティブの OO COBOL を Server Express 2.0
 - `INHERITS FROM` と `DATA IS PROTECTED`、`PRIVATE`、`RESTRICTED` 付きの `CLASS-ID`。
 - `INHERITS` のないクラスは独自の階層の根です。そのクラスオブジェクトにはメタクラス Behavior の `new` がありますが、そのオブジェクトには Base のメソッドがありません（11.3）。
 - `CLASS-CONTROL` のクラス名を値として、`INVOKE` の `USING` の後と `SET` で："It creates a data item for each class named. At run-time, these data items hold an object handle to the class object"（5.1.2）。クラスのオブジェクト参照へは設定できません。
+- あるクラスのオブジェクト参照への `SET` は、そのクラスか、それを継承するクラスのオブジェクトを受け付けます（HRLHLHPDF40Q、`FACTORY` のない参照）。そうでなければ実行はそこで終わります。
+  - クラス ライブラリのクラスは、そのページの「Superclass」のクラスを継承します。`CharacterArray` は `Array` を（clchar00）、コレクションは `Collection` を（clcoll00）、少数を除いてすべてが `Base` を継承します。
+  - `CobolPicX32` は 32 文字の `cobolpicx` データです（clpi3200）。`PicXToObject` はそのようなキーとオブジェクトの関連（clpixt00）、`CobolComp5Association` は `pic x(4) comp-5` のキーとオブジェクトの関連です（clcmpa00）。
+  - クラス オブジェクトは、どのクラスのものでも `Behavior` のオブジェクトで（clbeha00）、そのクラス自身のオブジェクトではありません。それには `FACTORY` のある参照が要ります（HRLHLHPDF40Q。クラス名の `SET` は HRLHLHPDFC03）。
 
 クラスとオブジェクトのデータ：
 
@@ -150,7 +154,7 @@ NilObject のうち拒否するもの（clnill02）：
 <a id="the-instance-of-condition"></a>
 ## INSTANCE OF 条件
 
-`object-identifier-1 IS [NOT] INSTANCE OF [FACTORY OF] class-name-1 [ONLY]` は、COBOL で書かれたクラスのオブジェクトについて HRLHLHPDF60M のとおりに実行し、ページが述べないことは拒否します（テスト `micro_focus_instance_of_hrlhlhpdf60m`）。
+`object-identifier-1 IS [NOT] INSTANCE OF [FACTORY OF] class-name-1 [ONLY]` は、COBOL で書かれたクラスとクラスライブラリのクラスのオブジェクトについて HRLHLHPDF60M のとおりに実行し、ページが述べないことは拒否します（テスト `micro_focus_instance_of_hrlhlhpdf60m`）。
 
 - そのクラスまたはサブクラスのインスタンスなら真（一般規則 1）。`ONLY` があればサブクラスは含まない（規則 3）。
 - `FACTORY` があれば、そのクラスのクラスオブジェクトなら真（規則 2 と 4）。
@@ -161,7 +165,7 @@ NilObject のうち拒否するもの（clnill02）：
 
 - `FACTORY` があり `ONLY` がないときのサブクラスのクラスオブジェクト。規則 2 はそのクラス自身のファクトリについてだけ述べ、規則 4 は「and not one of its subclasses」を加えるため。
 - `FACTORY` なしでクラスオブジェクトを任意のクラスと比べること。そのメタクラスは Base を継承する Behavior で、ページはここではインスタンスについてだけ述べるため。
-- COBOL で書かれていないクラスライブラリのオブジェクト（CharacterArray など）。その階層はここにはありません。
+- `ONLY` のときの組み込みデータのクラスや Association のデータと、`FACTORY` のときのそのクラスオブジェクトで、尋ねたクラスのものかそれを継承するもの。クローンのものかもしれず、クローンがそのクラス自身かどうかを述べるページがないためです。
 - class-name-1 としてのクラス拡張。クラスにメソッドを加えるもので、自分のオブジェクトを持ちません。
 
 プログラムの実行前に拒否：Micro Focus のレベル 12 未満。この条件は Net Express 4.0 と Server Express 4.0 からのため（Server Express 4.0 SP1 の lhpdf60m。Net Express 3.1 と Server Express 2.2 SP1 の Language Reference にはありません）。インタフェース（interface-name-1）、インタフェースは実行しないため。マネージ COBOL の instance-of-expression で、主体が任意の式か、型がクラス名でないもの（GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16）。オブジェクト参照でない主体。Java とコンパイル済みプログラムはこの条件を、そのページを示して拒否します。

@@ -1004,6 +1004,20 @@ fn returned_object_of_another_class_hrlhlhpdf620s008() {
     check("oo-returned-object-of-another-class", free(&source));
 }
 
+/// SET into references for objects of classes of the class library (HRLHLHPDF620S008), by the "Superclass" of the pages and
+/// Behavior for class objects (clbeha00): Java takes and refuses what the interpreter does, whose values are checked in
+/// tests/objects.rs of cobaltite-interp.
+#[test]
+fn set_of_library_objects_hrlhlhpdf620s008_clbeha00() {
+    let source = fixture("set-library-object-mf");
+    check("oo-set-library-object", source.clone());
+    let last = "SET ORD TO CHARS";
+    for (n, other) in ["SET CLS TO CHARS", "SET CHARS TO CLS", "SET ARR TO ORD"].iter().enumerate() {
+        assert!(source.contains(last));
+        check(&format!("oo-set-library-object-{n}"), source.replace(last, other));
+    }
+}
+
 /// The method changes the subscript of the item after RETURNING, to one out of the table and to another occurrence: the
 /// object is checked in the occurrence which the INVOKE had (OBJECT REFERENCE, HRLHLHPDF620S008; the item of RETURNING is
 /// the one of the INVOKE, HRLHLHDPF602), in Java as in the interpreter.

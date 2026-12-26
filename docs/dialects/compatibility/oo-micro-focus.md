@@ -16,6 +16,10 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
 - `CLASS-ID` with `INHERITS FROM` and `DATA IS PROTECTED`, `PRIVATE` or `RESTRICTED`.
 - A class without `INHERITS` is the root of a hierarchy of its own: its class object still has `new` of the metaclass Behavior, but its objects have no method of Base (11.3).
 - The names of the classes of `CLASS-CONTROL` as values, after `USING` of `INVOKE` and in `SET`: "It creates a data item for each class named. At run-time, these data items hold an object handle to the class object" (5.1.2); not into an object reference of a class.
+- `SET` into an object reference of a class takes an object of that class or of one which inherits from it (HRLHLHPDF40Q, the reference without `FACTORY`); else the run ends there.
+  - A class of the class library inherits from the one under "Superclass" on its page: `CharacterArray` from `Array` (clchar00), a collection from `Collection` (clcoll00), all but a few from `Base`.
+  - `CobolPicX32` is `cobolpicx` data of 32 characters (clpi3200); `PicXToObject` is an association of such a key and an object (clpixt00), `CobolComp5Association` one of a `pic x(4) comp-5` key and an object (clcmpa00).
+  - A class object is an object of `Behavior` (clbeha00), whichever class it is of, and not of its own class: that takes a reference with `FACTORY` (HRLHLHPDF40Q; `SET` of a class-name, HRLHLHPDFC03).
 
 The data of classes and objects:
 
@@ -151,7 +155,7 @@ Refused, of the NilObject (clnill02):
 
 ## The instance-of condition
 
-`object-identifier-1 IS [NOT] INSTANCE OF [FACTORY OF] class-name-1 [ONLY]` is executed as HRLHLHPDF60M tells it, for objects of classes written in COBOL; what the page does not tell is refused (test `micro_focus_instance_of_hrlhlhpdf60m`).
+`object-identifier-1 IS [NOT] INSTANCE OF [FACTORY OF] class-name-1 [ONLY]` is executed as HRLHLHPDF60M tells it, for objects of classes written in COBOL and of the class library; what the page does not tell is refused (test `micro_focus_instance_of_hrlhlhpdf60m`).
 
 - True for an instance of the class or of a subclass (general rule 1); with `ONLY` not of a subclass (rule 3).
 - With `FACTORY`, true for the class object of the class (rules 2 and 4).
@@ -162,7 +166,7 @@ Refused where it is evaluated:
 
 - the class object of a subclass with `FACTORY` and without `ONLY`: rule 2 tells only of the factory of the class itself, while rule 4 adds "and not one of its subclasses";
 - a class object tested without `FACTORY`, against any class: its metaclass is Behavior, which inherits from Base, and the page tells only of instances there;
-- an object of the class library which is not written in COBOL, such as a CharacterArray, whose hierarchy is not held here;
+- data of an intrinsic class or an Association with `ONLY`, and the class object of one with `FACTORY`, if it is of the class asked for or inherits from it: it can be of a clone, and no page tells whether a clone is the class itself;
 - a class extension as class-name-1, which adds methods to a class and has no objects of its own.
 
 Refused before the program runs: below level 12 of Micro Focus, as the condition came with Net Express 4.0 and Server Express 4.0 (lhpdf60m of Server Express 4.0 SP1; not in the Language Reference of Net Express 3.1 or Server Express 2.2 SP1); an interface (interface-name-1), as interfaces are not executed; the instance-of-expression of managed COBOL, with any expression as its subject or a type which is not the name of a class (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16); a subject which is not an object reference. Java and compiled programs refuse the condition, with its page.

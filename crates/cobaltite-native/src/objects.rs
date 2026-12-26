@@ -190,8 +190,31 @@ impl Ctx {
         if class == ROOT {
             return true;
         }
-        let Some(c) = self.objects.all[object].class else { return false };
-        self.hierarchy(c).into_iter().any(|k| self.class_name(k) == class)
+        // As `is_of` of the interpreter.
+        let o = &self.objects.all[object];
+        if let Some(l) = &o.library {
+            return l.conforms(o.is_class, class);
+        }
+        let Some(c) = o.class else { return false };
+        if self.is_behavior(object) {
+            return library::class_object_conforms(class);
+        }
+        let hierarchy = self.hierarchy(c);
+        let top = *hierarchy.last().expect("it has the class");
+        let UnitMeta::Class { parent, .. } = self.unit(top) else { unreachable!("it is a class") };
+        library::library_inherits(parent, class) || hierarchy.into_iter().any(|k| self.class_name(k) == class)
+    }
+
+    /// As `is_behavior` of the interpreter.
+    fn is_behavior(&mut self, object: usize) -> bool {
+        let o = &self.objects.all[object];
+        if !o.is_class || o.library.is_some() {
+            return o.is_class;
+        }
+        let Some(c) = o.class else { return false };
+        let top = *self.hierarchy(c).last().expect("it has the class");
+        let UnitMeta::Class { parent, .. } = self.unit(top) else { unreachable!("it is a class") };
+        parent.is_empty() || library::library_inherits(parent, BASE)
     }
 
     fn name_of_object(&self, object: usize) -> String {
@@ -1021,7 +1044,8 @@ pub unsafe extern "C" fn cbl_set_object(ctx: &mut Ctx, to: *mut u8, to_len: u64,
     if let (Some(o), true) = (object, class != crate::NONE) {
         let class = ctx.text(class).to_string();
         if !ctx.is_of(o, &class) {
-            let text = format!("{} cannot refer to an object of {}, which is not {class} and does not inherit from it", ctx.text(to_name), ctx.name_of_object(o));
+            let is_class_object = ctx.is_behavior(o);
+            let text = library::does_not_conform(ctx.text(to_name), &ctx.name_of_object(o), is_class_object, &class);
             ctx.fail(&text);
         }
     }
