@@ -6830,7 +6830,9 @@ fn a_charf_in_a_block_which_makes_a_longer_text_is_compared_blank_padded() {
         block("LITERAL", &[count, "WHERE :SP = 'AB'", longer], Some(1)),
         block("CASE", &["BEGIN SELECT COUNT(CASE K WHEN :SP THEN 1 END)", "+ 10 * SIGN(LENGTH(:SP || 'X'))", "INTO :N FROM CBL_LONGCMP; END;"], Some(11)),
         block("USING", &["BEGIN EXECUTE IMMEDIATE", "'SELECT COUNT(*) FROM CBL_LONGCMP WHERE ' ||", "'K = :A AND LENGTH(:B || ''X'') > 0'", "INTO :N USING :SP, :SP; END;"], Some(1)),
-        block("USING-RPAD", &["BEGIN EXECUTE IMMEDIATE", "'SELECT LENGTH(RPAD(:A, 32100)) FROM DUAL'", "INTO :N USING :SP; END;"], None),
+        // From the table, not DUAL: Oracle takes a statement of the shared pool which an earlier run of this test parsed with 32000 bytes also for 10,
+        // which gives 32100 in place of 4000. The table is dropped first, and its statements with it.
+        block("USING-RPAD", &["BEGIN EXECUTE IMMEDIATE", "'SELECT LENGTH(RPAD(:A, 32100)) FROM CBL_LONGCMP'", "INTO :N USING :SP; END;"], None),
         block("UPDATE", &["BEGIN UPDATE CBL_LONGCMP", "SET V = SUBSTR(:SP || 'X', 1, 2)", "WHERE K = :SP; :N := SQL%ROWCOUNT; END;"], Some(1)),
         block("MERGE-SET", &["BEGIN MERGE INTO CBL_LONGCMP USING DUAL", "ON (K = :SP) WHEN MATCHED THEN UPDATE", "SET V = SUBSTR(:SP || 'X', 1, 2);", ":N := SQL%ROWCOUNT; END;"], Some(1)),
         block("SET", &["BEGIN UPDATE CBL_LONGCMP SET L = :SP || 'X';", "SELECT LENGTH(L) INTO :N FROM CBL_LONGCMP; END;"], None),
