@@ -158,10 +158,20 @@ impl<S> Opened<S> {
         }
     }
 
-    /// What was written to a device since this was asked last, see [`SequentialFile::take_output`].
+    /// What was written to a device since this was asked last, see [`SequentialFile::take_output`]; or after CLOSE the warning of
+    /// [`KeyedFile::take_unsaved`], for the standard error.
     pub fn take_output(&mut self) -> Option<(files::Device, Vec<u8>)> {
         match self {
             Opened::Sequential(f) => f.take_output(),
+            Opened::Keyed(_) => self.take_unsaved().map(|text| (files::Device::Error, text.into_bytes())),
+            Opened::Sort(_) => None,
+        }
+    }
+
+    /// See [`KeyedFile::take_unsaved`].
+    pub fn take_unsaved(&mut self) -> Option<String> {
+        match self {
+            Opened::Keyed(f) => f.take_unsaved(),
             _ => None,
         }
     }
@@ -452,6 +462,9 @@ impl<S> Connection<S> {
     fn open_at(&mut self, name: &str, path: &Path, mode: OpenMode, locking: Option<Locking>, by_sort: bool) -> Result<Status, String> {
         if self.is_locked {
             return Ok(*b"38");
+        }
+        if let Opened::Keyed(f) = &mut self.opened {
+            f.named(name, path);
         }
         let Some(one_path) = self.one_path.as_ref().filter(|_| !self.opened.is_open()) else { return Ok(self.opened.open(path, mode)) };
         if let Opened::Keyed(f) = &mut self.opened {

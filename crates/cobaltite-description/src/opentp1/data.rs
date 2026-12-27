@@ -453,7 +453,7 @@ impl Change {
                 }
             }
             Change::Whole { path, new, is_done, .. } => {
-                std::fs::rename(new, path)?;
+                cobaltite_runtime::run_lock::replace(new, path)?;
                 *is_done = true;
             }
         }

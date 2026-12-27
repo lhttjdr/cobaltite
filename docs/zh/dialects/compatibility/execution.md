@@ -969,6 +969,9 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 - 没有锁的 `OPEN INPUT` 不警告，因为它不会丢失别人写入的内容。但它也不挡住别人，所以另一个运行写入时，读取者可能看到旧记录，或看不到记录。
 - 没有锁时，`OPEN OUTPUT` 不清空文件，因为另一个运行可能正打开着它：由 `CLOSE` 替换。
 - `CLOSE` 写出一个新文件，再用它替换旧文件。如果运行不能在文件夹中创建文件，但能写该文件本身，`CLOSE` 就在原处写入，各方言都是如此。这种方式不是原子的：中途中断时，文件可能同时含有新旧两部分内容。如果该文件也不能写，`CLOSE` 的状态为 30，文件保持原样。
+- 文件被其他程序打开时，Windows 不允许替换它，例如病毒扫描程序；对 Java 程序来说，另一个运行在 `OPEN` 时查看该文件也算。`CLOSE` 会在最多 5 秒内反复重试。如果那时文件仍被打开，`CLOSE` 的状态为 30，文件保持原样。
+- `CLOSE` 的状态为 30，或因磁盘已满而为 34 时，运行从 `OPEN` 起对该文件所做的写入、修改和删除全部丢失，尽管每个 `WRITE`、`REWRITE` 和 `DELETE` 的状态都是 00。因此程序不仅要在 `WRITE` 之后，也要在 `CLOSE` 之后检查 `FILE STATUS`。
+- 相对文件或索引文件无法保存时，标准错误上也会有一条警告，一次运行中每个文件只提示一次，各方言都是如此，程序没有关闭的文件也一样：`warning: the file F (data) could not be saved, so the changes made to it since OPEN are lost: ...`，末尾是系统给出的原因。如果同一运行中另一个可写的文件也打开着这些记录，则写作 `lost unless another file of the run which has it open saves them at its CLOSE`。状态和程序的结束方式不因这条警告而改变。
 
 测试：`apps/cobaltite-cli/tests/two_runs.rs`，以及 `crates/cobaltite-runtime` 中 `run_lock.rs` 和 `one_path.rs` 的测试。
 

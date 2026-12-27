@@ -381,7 +381,7 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
   - 其余两种的 position 为 `null`。
 - `unspecified`：运行中到达并接受的、手册没有确定的行为的点，见[手册没有确定的行为](#手册没有确定的行为)；没有时为 `[]`。
 - `sql`：执行过的 EXEC SQL 语句的结果，见下文；没有执行任何 EXEC SQL 语句时为 `null`。
-- `output`：程序显示到标准输出的内容。`errors`：UPON SYSERR（标准错误）显示的内容。
+- `output`：程序显示到标准输出的内容。`errors`：UPON SYSERR（标准错误）显示的内容，以及 `CLOSE` 无法保存文件时的警告。
   - 字节不是 UTF-8 时该字段为 `null`，字节以十六进制写在 `output_hex` 或 `errors_hex` 里。
 - 有 `--json` 时 ACCEPT 仍读标准输入；即使标准输入输出是终端，也不使用控制台。
 

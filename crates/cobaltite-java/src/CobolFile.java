@@ -2977,7 +2977,7 @@ class CobolFile {
             return e instanceof FileAlreadyExistsException || File.separatorChar == '\\' || Files.exists(path);
         }
 
-        private static void pause() {
+        static void pause() {
             try {
                 Thread.sleep(PAUSE);
             } catch (InterruptedException e) {
@@ -3083,6 +3083,22 @@ class CobolFile {
         if (unlocked != null && WARNED.add(unlockedAt)) {
             System.err.println("warning: other runs are not kept from " + fileHere() + " while it is open, so what one of them"
                     + " writes can be lost: no lock can be had at " + unlockedAt + ": " + unlocked);
+            System.err.flush();
+        }
+    }
+
+    /** What {@link #warnUnsaved} told in this run, without the reasons. */
+    private static final Set<String> UNSAVED = new HashSet<>();
+
+    /**
+     * As `take_unsaved` of cobaltite-runtime, with the same text: the program need not look at the status of CLOSE, and each WRITE before had 00.
+     * With {@code isOnly} no other file of the run which can write has the same records.
+     */
+    final void warnUnsaved(String why, boolean isOnly) {
+        String lost = isOnly ? "lost" : "lost unless another file of the run which has it open saves them at its CLOSE";
+        String text = "warning: " + fileHere() + " could not be saved, so the changes made to it since OPEN are " + lost + ": ";
+        if (UNSAVED.add(text)) {
+            System.err.println(text + why);
             System.err.flush();
         }
     }

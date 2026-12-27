@@ -341,6 +341,9 @@ impl Ctx {
             if c.opened.is_open() && c.opened.close() != cobaltite_runtime::files::OK {
                 result = result.and(Err(std::io::Error::other(cobaltite_runtime::files::not_closed_text(&self.meta.files[*f].name))));
             }
+            if let Some(text) = c.opened.take_unsaved() {
+                result = result.and(std::io::Write::write_all(&mut self.errors, text.as_bytes()));
+            }
         }
         result
     }

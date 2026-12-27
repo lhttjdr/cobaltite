@@ -173,6 +173,9 @@ impl Ctx {
             if c.opened.is_open() && c.opened.close() != files::OK {
                 result = result.and(Err(files::not_closed_text(&self.meta.files[f].name)));
             }
+            if let Some(text) = c.opened.take_unsaved() {
+                result = result.and(self.errors.write_all(text.as_bytes()).map_err(|e| e.to_string()));
+            }
         }
         if let Err(e) = result {
             // As `cobaltite run` reports what cannot be written, without a place.

@@ -398,7 +398,8 @@ These are the same with and without `--json`. `--json` with another command than
 - `sql`: what the EXEC SQL statements which were executed ended with, see below; `null` if no EXEC
   SQL statement was executed.
 - `output`: what the program displayed on standard output. `errors`: what it displayed upon
-  SYSERR (standard error). When the bytes are not UTF-8, the field is `null`, and
+  SYSERR (standard error), and the warning about a file which `CLOSE` could not save
+  ([execution.md](../dialects/compatibility/execution.md#two-runs-of-micro-focus-with-one-relative-or-indexed-file)). When the bytes are not UTF-8, the field is `null`, and
   `output_hex` or `errors_hex` has the bytes in hex.
 - With `--json`, ACCEPT still reads standard input, and the console is not used, even when standard
   input and output are a terminal.
