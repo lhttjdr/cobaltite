@@ -10,7 +10,10 @@
 //! - a table of SELECT, INSERT, UPDATE, DELETE or the query of DECLARE CURSOR (those which 14.7.54
 //!   names) which no DECLARE TABLE declares, where USERID is not given;
 //! - a column which is not one of the DECLARE TABLE of its table: qualified by the table or its alias,
-//!   or unqualified where every table of the statement is declared with its columns.
+//!   or unqualified where every table of the statement is declared with its columns. A name before a
+//!   column is that of the nearest query around it which has it in its FROM: a subquery can use an
+//!   alias again ("looking in the tables named in the subquery and then in the tables named in the
+//!   parent statement", "Using Subqueries" of the SQL Language Reference 19, page 16 of chapter 9).
 //!
 //! Not checked: the statements with AT (of which "Pro*COBOL checks only the syntax"), tables of a
 //! database link (`@`, remote too), blocks of PL/SQL (whose names may be of the block itself), MERGE
@@ -40,6 +43,9 @@ const OTHER_SOURCES: &[&str] = &[
 
 /// Those of them which stand after the table in its `tableReference`: what its alias names has other columns than the table.
 const OWN_COLUMNS: &[&str] = &["hierarchiesClause", "pivotOrUnpivot", "rowPatternClause", "correlationColumns"];
+
+/// What has tables of its own: a name before a column is looked for in these, from the column outwards.
+const SCOPES: &[&str] = &["selectStatement", "insertStatement", "updateStatement", "deleteStatement"];
 
 /// Where `tableName` names a table of the statement, as its parent.
 const TABLE_PLACES: &[&str] = &["tableReference", "targetTable", "insertStatement", "multiTableInsert", "multiInsertInto"];
@@ -104,11 +110,35 @@ pub(super) fn declared(tree: &Rc<Tree>) -> Declared {
     out
 }
 
-/// A table of the statement: its name, its alias, and its columns if DECLARE TABLE lists them.
+/// A table of the statement: its name, its alias, its columns if DECLARE TABLE lists them, and the query it is in.
 struct Source {
     table: String,
     alias: Option<String>,
     columns: Option<Vec<String>>,
+    scope: Option<Rc<Tree>>,
+}
+
+impl Source {
+    /// Whether `qualifier` before a column names it: by its alias, or by its name if it has none.
+    fn is_named(&self, qualifier: &str) -> bool {
+        self.alias.as_deref().unwrap_or(&self.table) == qualifier
+    }
+}
+
+/// The nearest query or statement around `node` which has tables of its own.
+fn scope_of(node: &Rc<Tree>) -> Option<Rc<Tree>> {
+    let mut up = node.parent();
+    while let Some(t) = up {
+        if SCOPES.iter().any(|n| t.is_node_named(n)) {
+            return Some(t);
+        }
+        up = t.parent();
+    }
+    None
+}
+
+fn same_scope(a: &Option<Rc<Tree>>, b: &Rc<Tree>) -> bool {
+    a.as_ref().is_some_and(|a| Rc::ptr_eq(a, b))
 }
 
 /// What strict mode reports of the names of `statement` (an `sqlStatement`), see the module.
@@ -125,15 +155,16 @@ pub(super) fn objections(statement: &Rc<Tree>, declared: &Declared, userid: bool
     // Unqualified columns only where every table is known by its columns.
     let mut all_known = ctes.is_empty() && OTHER_SOURCES.iter().all(|n| below(statement, n).is_empty());
     let mut sources: Vec<Source> = Vec::new();
+    // The names of what has columns which are not known here: queries, those of WITH, remote tables.
+    let mut others: Vec<(String, Option<Rc<Tree>>)> = Vec::new();
+    for alias in below(statement, "correlationName") {
+        let of_table = alias.parent().is_some_and(|p| p.has_child("tableName") || p.child_named("targetTable").is_some_and(|t| t.has_child("tableName")));
+        if !of_table {
+            others.extend(alias.child_named("identifier").map(|i| (key(&i), scope_of(&alias))));
+        }
+    }
     for table in below(statement, "tableName") {
         if !table.parent().is_some_and(|p| TABLE_PLACES.iter().any(|n| p.is_node_named(n))) {
-            continue;
-        }
-        let Some(name) = table_key(&table) else {
-            all_known = false;
-            continue;
-        };
-        if ctes.contains(&name) {
             continue;
         }
         let alias = table.parent().and_then(|p| match p.name() {
@@ -142,6 +173,16 @@ pub(super) fn objections(statement: &Rc<Tree>, declared: &Declared, userid: bool
             _ => None,
         });
         let alias = alias.and_then(|a| a.child_named("identifier")).map(|i| key(&i));
+        let scope = scope_of(&table);
+        let Some(name) = table_key(&table) else {
+            all_known = false;
+            others.extend(alias.map(|a| (a, scope)));
+            continue;
+        };
+        if ctes.contains(&name) {
+            others.push((alias.unwrap_or(name), scope));
+            continue;
+        }
         let columns = match declared.get(&name) {
             Some(columns) => columns.clone(),
             None if userid => None,
@@ -154,7 +195,7 @@ pub(super) fn objections(statement: &Rc<Tree>, declared: &Declared, userid: bool
         };
         let columns = columns.filter(|_| !table.parent().is_some_and(|p| OWN_COLUMNS.iter().any(|n| p.has_child(n))));
         all_known &= columns.is_some();
-        sources.push(Source { table: name, alias, columns });
+        sources.push(Source { table: name, alias, columns, scope });
     }
     let aliases: Vec<String> = below(statement, "columnAlias").iter().filter_map(|a| a.child_named("identifier")).map(|i| key(&i)).collect();
     for column in below(statement, "columnReference") {
@@ -168,10 +209,20 @@ pub(super) fn objections(statement: &Rc<Tree>, declared: &Declared, userid: bool
         match column.child_named("tableQualifier").and_then(|q| q.child_named("identifier")) {
             Some(qualifier) => {
                 let qualifier = key(&qualifier);
-                // By its alias, else by its name if no alias hides it; one source only.
-                let by_alias: Vec<&Source> = sources.iter().filter(|s| s.alias.as_ref() == Some(&qualifier)).collect();
-                let by_name: Vec<&Source> = sources.iter().filter(|s| s.alias.is_none() && s.table == qualifier).collect();
-                let found = if by_alias.is_empty() { by_name } else { by_alias };
+                // The nearest query which has the name, if it is that of one table only.
+                let mut found: Vec<&Source> = Vec::new();
+                let mut scope = scope_of(&column);
+                while let Some(s) = scope {
+                    if others.iter().any(|(name, of)| *name == qualifier && same_scope(of, &s)) {
+                        found.clear();
+                        break;
+                    }
+                    found = sources.iter().filter(|t| t.is_named(&qualifier) && same_scope(&t.scope, &s)).collect();
+                    if !found.is_empty() {
+                        break;
+                    }
+                    scope = scope_of(&s);
+                }
                 if let [source] = found.as_slice() {
                     let missing = source.columns.as_ref().is_some_and(|c| !c.contains(&name));
                     if missing && !NOT_COLUMNS.contains(&name.as_str()) {

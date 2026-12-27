@@ -124,7 +124,7 @@ SQL の中で Pro\*COBOL が名前として受け付けないのは PL/SQL の�
 - "When SQLCHECK=SYNTAX ... No semantic checking is done. DECLARE TABLE statements are ignored and PL/SQL blocks are not allowed"（Programmer's Guide 19c、14.7.54、GUID-314BF652。10.2、14-28。8.0.5、7-35、NONE も同じ。Precompilers 1.8 Programmer's Guide 第 6 章）。"You must specify SQLCHECK=SEMANTICS when precompiling a program with an embedded PL/SQL block"（6.1.4、GUID-10E4FE55）。CALL はブロックではないので報告しません。
 - SEMANTICS では、SELECT、INSERT、UPDATE、DELETE、DECLARE CURSOR の問合せ（14.7.54 が挙げる文）の表は、USERID がなければ DECLARE TABLE が必要です："every table referenced in a data manipulation statement or PL/SQL block must be defined in a DECLARE TABLE statement"（D.3.1.2、GUID-5667B44F）。
 - USERID があると Pro*COBOL はほかの表をデータ・ディクショナリから読みますが、厳格モードは読みません。ただし "A DECLARE TABLE definition overrides a data dictionary definition" なので、宣言した表の列は検査します（D.3、GUID-A93A8256）。
-- 列がその表の DECLARE TABLE にないと報告します。表名か別名で修飾した列、または文のすべての表が列とともに宣言されているときの修飾なしの列です。
+- 列がその表の DECLARE TABLE にないと報告します。表名か別名で修飾した列、または文のすべての表が列とともに宣言されているときの修飾なしの列です。列の前の名前は、その列を囲む問合せのうち、FROM にその名前を持つ最も内側のものの表を指します。副問合せは同じ別名をもう一度使えるからです。
 - プログラム中（EXEC ORACLE OPTION）で下げた SQLCHECK は、その位置から有効です。
 - テスト `sqlcheck_semantics_of_pro_cobol`。
 

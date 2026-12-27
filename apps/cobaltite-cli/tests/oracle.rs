@@ -2692,7 +2692,7 @@ fn host_length_with_the_database() {
     let desc = work.join("db.toml");
     fs::write(&desc, format!("format = 1\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
     let program = work.join("hostlen.cbl");
-    fs::write(&program, "IDENTIFICATION DIVISION.\nPROGRAM-ID. HOSTLEN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X(10).\n01 B PIC X(4).\n01 N PIC 9(5).\nPROCEDURE DIVISION.\n    EXEC SQL WHENEVER SQLERROR GOTO SQL-ERR END-EXEC.\n    EXEC SQL SELECT NAME, CODE, AMOUNT INTO :A, :B, :N FROM LINT_HOSTS WHERE 1 = 0 END-EXEC.\n    STOP RUN.\nSQL-ERR.\n    STOP RUN.\n").unwrap();
+    fs::write(&program, "IDENTIFICATION DIVISION.\nPROGRAM-ID. HOSTLEN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X(10).\n01 B PIC X(4).\n01 N PIC 9(5).\nPROCEDURE DIVISION.\n    EXEC SQL WHENEVER SQLERROR GOTO SQL-ERR END-EXEC.\n    EXEC SQL SELECT NAME, CODE, AMOUNT INTO :A, :B, :N FROM LINT_HOSTS WHERE 1 = 0 END-EXEC.\n    EXEC SQL SELECT NAME INTO :A FROM COBALTITE.LINT_HOSTS WHERE 1 = 0 END-EXEC.\n    EXEC SQL SELECT NAME INTO :A FROM SYS.LINT_HOSTS WHERE 1 = 0 END-EXEC.\n    STOP RUN.\nSQL-ERR.\n    STOP RUN.\n").unwrap();
     let run = |password: &str| {
         cobaltite()
             .current_dir(&work)
@@ -2714,7 +2714,9 @@ fn host_length_with_the_database() {
     let errors = String::from_utf8_lossy(&out.stderr).into_owned();
     assert_eq!((errors.as_str(), out.status.code()), ("", Some(1)), "{text}{errors}");
     let ours: Vec<&str> = text.lines().filter(|l| l.contains("[SQL006]")).collect();
-    assert_eq!(ours.len(), 2, "{text}");
+    // The third with the owner in the program; SYS has no such table.
+    assert_eq!(ours.len(), 3, "{text}");
+    assert!(ours[2].contains("host variable A has 10 characters, shorter than column COBALTITE.LINT_HOSTS.NAME: VARCHAR2 of 20 characters"), "{text}");
     assert!(ours[0].contains("host variable A has 10 characters, shorter than column LINT_HOSTS.NAME: VARCHAR2 of 20 characters"), "{text}");
     assert!(ours[1].contains("host variable B has 4 characters, shorter than column LINT_HOSTS.CODE: CHAR of 5 characters"), "{text}");
     db.execute(&"DROP TABLE LINT_HOSTS".into(), &mut []).unwrap();

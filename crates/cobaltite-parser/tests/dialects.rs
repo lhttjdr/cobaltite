@@ -7681,6 +7681,31 @@ fn sqlcheck_semantics_of_pro_cobol() {
     }
     one(at(&semantics, &with(&format!("SELECT M.N, E.JOB INTO :X, :X FROM EMP {pattern}, EMP E"))), "E.JOB: JOB is no column of the DECLARE TABLE of EMP");
     one(at(&semantics, &sql(&format!("SELECT M.N INTO :X FROM EMP {pattern}"))), "EMP: no DECLARE TABLE declares it");
+    // A name before a column is that of the nearest query which has it: a subquery can use an alias again ("Using Subqueries",
+    // chapter 9 of the SQL Language Reference 19).
+    let no_job = "E.JOB: JOB is no column of the DECLARE TABLE of EMP";
+    for query in [
+        "SELECT E.N INTO :X FROM (SELECT EMPNO N FROM EMP) E WHERE EXISTS (SELECT 1 FROM EMP E WHERE E.EMPNO = 1)",
+        "SELECT ENAME INTO :X FROM EMP E WHERE EXISTS (SELECT 1 FROM (SELECT EMPNO N FROM EMP) E WHERE E.N = 1)",
+        "SELECT E.ENAME INTO :X FROM EMP E WHERE EXISTS (SELECT 1 FROM DUAL@FAR E WHERE E.JOB = 1)",
+        "WITH Q AS (SELECT EMPNO N FROM EMP) SELECT E.ENAME INTO :X FROM EMP E WHERE EXISTS (SELECT 1 FROM Q E WHERE E.N = 1)",
+        "UPDATE EMP E SET E.ENAME = (SELECT E.N FROM (SELECT ENAME N FROM EMP) E) WHERE E.EMPNO = 1",
+        "DECLARE C CURSOR FOR SELECT E.N FROM (SELECT ENAME N FROM EMP) E UNION SELECT E.ENAME FROM EMP E",
+    ] {
+        none(at(&semantics, &with(query)));
+    }
+    for query in [
+        "SELECT E.N INTO :X FROM (SELECT EMPNO N FROM EMP) E WHERE EXISTS (SELECT 1 FROM EMP E WHERE E.JOB = 1)",
+        "SELECT E.JOB INTO :X FROM EMP E WHERE EXISTS (SELECT 1 FROM (SELECT EMPNO N FROM EMP) E WHERE E.N = 1)",
+        "SELECT E.ENAME INTO :X FROM EMP E WHERE EXISTS (SELECT 1 FROM EMP F WHERE F.EMPNO = E.JOB)",
+        "UPDATE EMP E SET E.ENAME = (SELECT F.ENAME FROM EMP F WHERE F.EMPNO = E.JOB)",
+    ] {
+        one(at(&semantics, &with(query)), no_job);
+    }
+    // The nearest of two tables with the alias.
+    let two = format!("{} {}", sql("DECLARE DEPT TABLE (DEPTNO NUMBER(2), LOC VARCHAR2(13))"), with("SELECT E.ENAME INTO :X FROM EMP E WHERE EXISTS (SELECT 1 FROM DEPT E WHERE E.LOC = 'A')"));
+    none(at(&semantics, &two));
+    one(at(&semantics, &two.replace("E.LOC", "E.ENAME")), "E.ENAME: ENAME is no column of the DECLARE TABLE of DEPT");
     // Not columns: the pseudocolumns and functions without arguments, the aliases of the list.
     none(at(&semantics, &with("SELECT ENAME, ROWNUM, SYSTIMESTAMP, ORA_ROWSCN INTO :X, :X, :X, :X FROM EMP")));
     none(at(&semantics, &with("DECLARE C CURSOR FOR SELECT ENAME N FROM EMP ORDER BY N")));

@@ -135,8 +135,10 @@ alphanumeric-edited: its `PICTURE` positions) of `SELECT ... INTO`, and of `FETC
 with the columns of the select list in order, when all are plain column references. A column is
 checked when it is `VARCHAR2` or `CHAR` and its `CHAR_LENGTH` is more than the characters of the host
 variable; `NUMBER` columns and numeric host variables are not checked yet. The lengths come from
-`ALL_TAB_COLUMNS` (`CHAR_LENGTH` and `DATA_LENGTH`, of the table in the schema of the user of the
-connection), so the rule needs the database:
+`ALL_TAB_COLUMNS` (`CHAR_LENGTH` and `DATA_LENGTH`, of the table in the schema which the program names,
+as `SCOTT.EMP`, or else in that of the user of the connection), so the rule needs the database. Not
+checked are the columns of a query in `FROM` or `WITH`, of a table of a database link (`@`), and of a
+table with `PIVOT`, `UNPIVOT`, `MATCH_RECOGNIZE`, `HIERARCHIES` or a list of names for its columns:
 
 - `cobaltite lint --sql oracle --input <desc.toml>`: `[database]` in the description has `connect`.
   Without `--input`, without `connect`, or with the rule `off`, it does nothing and connects to

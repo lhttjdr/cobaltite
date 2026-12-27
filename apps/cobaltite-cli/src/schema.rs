@@ -16,7 +16,8 @@ pub struct Oracle {
     db: Box<dyn Database>,
     /// The texts for the database, in the character set of NLS_LANG of the description.
     texts: Texts,
-    cache: HashMap<String, Vec<DbColumn>>,
+    /// By the owner, if the program names one, and the table.
+    cache: HashMap<(Option<String>, String), Vec<DbColumn>>,
     next: u64,
 }
 
@@ -59,19 +60,23 @@ pub fn open(o: &Options) -> Result<Option<Box<dyn Schema>>, Failed> {
 }
 
 impl Schema for Oracle {
-    fn columns(&mut self, table: &str) -> Result<Vec<DbColumn>, String> {
-        let key = table.to_uppercase();
+    fn columns(&mut self, owner: Option<&str>, table: &str) -> Result<Vec<DbColumn>, String> {
+        let key = (owner.map(str::to_uppercase), table.to_uppercase());
         if let Some(cols) = self.cache.get(&key) {
             return Ok(cols.clone());
         }
-        let query = "SELECT COLUMN_NAME, DATA_TYPE, TO_CHAR(CHAR_LENGTH), TO_CHAR(DATA_LENGTH) FROM ALL_TAB_COLUMNS WHERE TABLE_NAME = :1 AND OWNER = USER ORDER BY COLUMN_ID";
-        let binds = [Bind { value: Some(self.texts.put(&key)?), kind: BindKind::Text, declared: 0 }];
+        let of = if key.0.is_some() { ":2" } else { "USER" };
+        let query = format!("SELECT COLUMN_NAME, DATA_TYPE, TO_CHAR(CHAR_LENGTH), TO_CHAR(DATA_LENGTH) FROM ALL_TAB_COLUMNS WHERE TABLE_NAME = :1 AND OWNER = {of} ORDER BY COLUMN_ID");
+        let mut binds = Vec::new();
+        for name in [Some(&key.1), key.0.as_ref()].into_iter().flatten() {
+            binds.push(Bind { value: Some(self.texts.put(name)?), kind: BindKind::Text, declared: 0 });
+        }
         let texts = self.texts;
         let why = |e| why(texts, e);
         self.next += 1;
         let cursor = format!("cobaltite-lint-columns-{}", self.next);
         let locators = [false, false, false, false];
-        self.db.open(&cursor, &query.into(), &binds, false, &locators, &[], &[]).map_err(why)?;
+        self.db.open(&cursor, &query.as_str().into(), &binds, false, &locators, &[], &[]).map_err(why)?;
         let mut rows = Vec::new();
         loop {
             let fetched = self.db.fetch(&cursor, 1000, &[]).map_err(why)?;

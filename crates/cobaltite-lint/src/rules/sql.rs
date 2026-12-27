@@ -347,20 +347,41 @@ fn host_specs(into: &Rc<Tree>) -> Vec<Rc<Tree>> {
 }
 
 struct Table {
+    owner: Option<String>,
     name: String,
     alias: Option<String>,
 }
 
-/// The tables of FROM which the database can have: a name of WITH is a query, also where the schema has a table of that name.
+/// What stands after a table in FROM and gives columns of its own, so those of the table are not what the query gets.
+const OWN_COLUMNS: &[&str] = &["hierarchiesClause", "pivotOrUnpivot", "rowPatternClause", "correlationColumns"];
+
+/// The table which `tableReference` names, if the database can have it: not the name of a query of WITH, which is no table
+/// also where the schema has one of that name, nor a table of a database link (`@`).
+fn table_of(reference: &Rc<Tree>) -> Option<Table> {
+    if OWN_COLUMNS.iter().any(|n| reference.has_child(n)) {
+        return None;
+    }
+    let table = reference.child_named("tableName").filter(|t| query_of_with(t).is_none() && !t.has_child("catalogName") && !compact(t).contains('@'))?;
+    let owner = match table.child_named("schemaName") {
+        Some(schema) => Some(name_of(&schema)?),
+        None => table.child_named("module").map(|m| compact(&m).to_uppercase()),
+    };
+    Some(Table { owner, name: name_of(&table.child_named("identifier")?)?, alias: reference.child_named("correlationName").and_then(|c| name_of(&c)) })
+}
+
+/// The tables of FROM which the database can have, without those of a subquery in it.
 fn tables_of(select: &Rc<Tree>) -> Vec<Table> {
     let mut out = Vec::new();
     let Some(from) = select.child_named("from") else { return out };
     fn walk(node: &Rc<Tree>, out: &mut Vec<Table>) {
         if node.is_node_named("tableReference") {
-            if let Some(name) = node.child_named("tableName").filter(|n| query_of_with(n).is_none()).and_then(|n| name_of(&n)) {
-                let alias = node.child_named("correlationName").and_then(|c| name_of(&c));
-                out.push(Table { name, alias });
+            out.extend(table_of(node));
+            if let Some(joined) = node.child_named("parenthesizedTableReference") {
+                walk(&joined, out);
             }
+            return;
+        }
+        if node.is_node_named("selectStatement") {
             return;
         }
         for c in node.children() {
@@ -423,13 +444,14 @@ fn check_select(p: &cobaltite_semantics::Program, select: &Rc<Tree>, specs: &[Rc
     for ((qualifier, column), spec) in columns.iter().zip(specs) {
         let Some((host, host_characters)) = host_variable(p, spec) else { continue };
         let candidates: Vec<&Table> = match qualifier {
-            Some(q) => tables.iter().filter(|t| t.alias.as_deref() == Some(q.as_str()) || t.name == *q).collect(),
+            Some(q) => tables.iter().filter(|t| t.alias.as_ref().unwrap_or(&t.name) == q).collect(),
             None => tables.iter().collect(),
         };
         let mut matches: Vec<(String, DbColumn)> = Vec::new();
         for t in candidates {
-            if let Some(col) = schema.columns(&t.name)?.into_iter().find(|c| c.name.eq_ignore_ascii_case(column)) {
-                matches.push((t.name.clone(), col));
+            if let Some(col) = schema.columns(t.owner.as_deref(), &t.name)?.into_iter().find(|c| c.name.eq_ignore_ascii_case(column)) {
+                let owner = t.owner.as_ref().map(|o| format!("{o}.")).unwrap_or_default();
+                matches.push((format!("{owner}{}", t.name), col));
             }
         }
         if matches.len() != 1 {
