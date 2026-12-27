@@ -8495,3 +8495,54 @@ fn micro_focus_syntax_of_levels_20_and_21() {
         assert_eq!(reported, if clause == "IS EXTERNAL" { vec![] } else { before(20) }, "{clause}");
     }
 }
+
+/// The words which follow PROPERTY and EVENT of a field in managed COBOL are its phrases, not the name of a
+/// type: AS (GUID-AD6B1202 of 2.1 on: `property as "Field1"`), FINAL, OVERRIDE, REDEFINE and FOR (the same
+/// page of 2.3 Update 2 on), ABSTRACT (GUID-718D1097 of 12.0). NULLABLE belongs to the type before it
+/// (GUID-40C97453 of 6.0 on).
+#[test]
+fn micro_focus_phrases_of_a_field_are_no_types() {
+    let class = |member: &str| format!("CLASS-ID. C1.\n{member}\nEND CLASS C1.\n");
+    let counts = |source: &str, dialect: &str, names: &[&str]| -> Vec<usize> {
+        let r = parse(source, dialect);
+        assert!(r.valid, "{dialect}: {source}\n{:?}", r.errors);
+        let tree = r.tree.unwrap();
+        assert_eq!(skipped(&tree), 0, "{dialect}: {source}");
+        names.iter().map(|n| nodes_named(&tree, n)).collect()
+    };
+    let clauses = ["propertyClause", "eventClause", "usageClause", "typeNameTypeClause", "nullableType"];
+    for phrases in [
+        "",
+        " AS \"Property1\"",
+        " AS \"Property1\" FOR MyInterface1",
+        " AS \"Property1\" OVERRIDE",
+        " NO SET",
+        " WITH NO GET FINAL",
+        " FINAL",
+        " OVERRIDE",
+        " REDEFINE",
+        " FOR TYPE MyInterface2",
+        " FINAL ABSTRACT",
+        " NO SET REDEFINE ABSTRACT",
+        " FOR MyInterface1 ABSTRACT",
+    ] {
+        for rest in ["", " PUBLIC", " VALUE \"P1 in b\"", " ATTRIBUTE XmlAttribute(\"UpperB\")"] {
+            let source = class(&format!("01 P1 STRING PROPERTY{phrases}{rest}."));
+            assert_eq!(counts(&source, "MF", &clauses), [1, 0, 1, 0, 0], "{source}");
+        }
+    }
+    for phrases in ["", " FOR MyInterface1", " FINAL", " OVERRIDE", " REDEFINE", " OVERRIDE ABSTRACT"] {
+        let source = class(&format!("01 ChangeEvent TYPE ChangeDelegate EVENT{phrases} PUBLIC."));
+        assert_eq!(counts(&source, "MF", &clauses), [0, 1, 0, 1, 0], "{source}");
+    }
+    for data in ["01 N BINARY-LONG NULLABLE.", "01 N TYPE T1 NULLABLE.", "01 N BINARY-LONG NULLABLE PROPERTY.", "01 N BINARY-LONG NULLABLE VALUE 1."] {
+        let (property, of_type) = (usize::from(data.contains("PROPERTY")), usize::from(data.contains("TYPE")));
+        assert_eq!(counts(&class(data), "MF", &clauses), [property, 0, 1 - of_type, of_type, 1], "{data}");
+    }
+    // In a method: the type of a parameter; before AS the word is the name of the next one, as it is no
+    // reserved word before 6.0.
+    let method = |parameters: &str| class(&format!("METHOD-ID M1 ({parameters}).\nGOBACK.\nEND METHOD."));
+    let of_method = ["formalParameter", "nullableType"];
+    assert_eq!(counts(&method("A AS BINARY-LONG NULLABLE B AS STRING"), "MF", &of_method), [2, 1]);
+    assert_eq!(counts(&method("A AS BINARY-LONG NULLABLE AS STRING"), "MF:5.0", &of_method), [2, 0]);
+}

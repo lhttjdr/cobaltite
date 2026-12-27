@@ -3035,7 +3035,7 @@ private def dataDescriptionEntry_format1 =
     # [MF] CONSTANT on a field came with 2.2 Update 1 (level 17; Cumulative Changes 12.0, p. 88), on
     # native data items with 6.0 (p. 51).
     | %only(MF>=17 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [IS] CONSTANT                # [MF managed COBOL]
-    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) 'EVENT'                          # [MF managed COBOL] a field of a delegate type which is an event
+    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) eventClause
     | %only(ACU GC MF) [IS] 'SPECIAL-NAMES' (CRT STATUS | 'CURSOR' | 'EVENT' STATUS | 'SCREEN' 'CONTROL')   # [ACUCOBOL-GT], GNU Cobol
     | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2) 'INITIALIZE' ['ONLY']            # [MF managed COBOL]
     | %only(PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) COUNT [IN] dataName              # [MF] XML syntax, HRLHLHXMLS03
@@ -3727,8 +3727,20 @@ def presentWhenClause =
 end
 
 def propertyClause = %except(IBM ILE TANDEM RM ISO<2002)
-    # [MF] FINAL of a field in managed COBOL (GUID-AD6B1202 of Visual COBOL 8.0).
-    PROPERTY [ [WITH] NO (GET | SET) ] [[IS] FINAL]
+    # [MF] AS gives the external name, in the text of fields in managed COBOL (GUID-AD6B1202 of 2.1 to 12.0).
+    PROPERTY [ %only(MF) AS literal ] [ [WITH] NO (GET | SET) ] [ memberPhrase | [IS] FINAL ]
+end
+
+# [MF managed COBOL] A field of a delegate type which is an event (GUID-AD6B1202).
+def eventClause = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
+    'EVENT' [ memberPhrase ]
+end
+
+# [MF managed COBOL] How a property or an event of a field goes with those of the classes and interfaces
+# above it (GUID-AD6B1202; GUID-718D1097 of 12.0 draws ABSTRACT after them). Without this rule the words
+# would be taken for the type of the field, by the catch-alls of usageOperand.
+private def memberPhrase = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
+    ( FINAL | OVERRIDE | 'REDEFINE' | FOR typeSpecifier ) [ ABSTRACT ]
 end
 
 def recordClause =
@@ -4031,6 +4043,7 @@ def usageOperand =
     )
     [typeArguments]                         # *.NET *JVM
     (arrayRank)*                            # *.NET *JVM
+    [nullableType]                          # *.NET *JVM
 end
 
 # Oracle Pro*COBOL: its pseudotypes, which are for its precompiler, not for a compiler (Pro*COBOL
@@ -8934,7 +8947,13 @@ end
 
 private def managedTypeName =
     ['TYPE'] qualifiedWord [SIGNED | UNSIGNED]
-    [typeArguments] ['?'] (arrayRank)*
+    [typeArguments] ['?'] (arrayRank)* [nullableType]
+end
+
+# [MF managed COBOL] A value type which can be null (GUID-40C97453 of 6.0 to 12.0). Before AS it is the
+# name of the next parameter.
+def nullableType = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
+    'NULLABLE' (%not AS)
 end
 
 # [MF] ANY for each type parameter, as in TYPE OF a generic type (TYPE OF type-name[ANY ...]), came
