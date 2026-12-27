@@ -9,7 +9,7 @@ template: END CLASS.
 known: CLASS-ID TN1 STATIC . | FLAG"ISO2002" not flagged | boxed NET JVM in the CLASS-ID paragraph of the COBOL language reference (CLASSIDID2010IMG of HRLHLHPDFX03), which FLAG"ISO2002" reports; this page draws no box
 known: CLASS-ID TN1 ATTRIBUTE ATT1 . | FLAG"ISO2002" not flagged | boxed NET JVM in the CLASS-ID paragraph of the COBOL language reference (CLASSIDID2010IMG of HRLHLHPDFX03), which FLAG"ISO2002" reports; this page draws no box
 note: the picture has no SERIALIZABLE, and INHERITS takes several type specifiers. The drawing ends with a period.
-known: CLASS-ID TN1 INHERITS TS1 TS1 . | MF:19,MF:20,MF:21,MF:22,MF flagged (sourced) | the CLASS-ID paragraph of the Language Reference takes several type specifiers after INHERITS at each version (CLASSIDID2010IMG@3.0-4.0, CLASSIDID2010IMG of HRLHLHPDFX03)
+known: CLASS-ID TN1 INHERITS TS1 TS1 . | MF:19,MF:20,MF:21,MF:22,MF:11.0,MF flagged (sourced) | the CLASS-ID paragraph of the Language Reference takes several type specifiers after INHERITS at each version (CLASSIDID2010IMG@3.0-4.0, CLASSIDID2010IMG of HRLHLHPDFX03)
 ---
 CLASS-ID type-name
   [ { ABSTRACT | FINAL } ]

@@ -52,18 +52,18 @@
 | | Server Express 4.0 SP2（`MF:SX4.0SP2`） | 手册（部分）³、DIALECT 设定组（`MF`、`ANS85`；[rhcdirb7、rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)） | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 语言参考（日文），Server Express 4.0、5.0、5.1 语言参考的部分页面：参见 [reference](../../../../reference/README.md) |
 | | Net Express 5.0 和 5.1、Server Express 5.0（`MF:NE5.0`、`MF:SX5.0`、`MF:NE5.1`、`MF:12`） | 手册（部分）³、DIALECT 设定组（`MF`、`ANS85`；[rhcdirb7、rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)） | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 5.0 的语言参考，5.0 WrapPack 3 语言参考的部分页面，5.1 WrapPack 1 的保留字，Server Express 5.0 和 5.1 的语言参考（日文），Net Express 5.1 WrapPack 1 和 Server Express 5.1 WrapPack 2 的语言参考（英文）：参见 [reference](../../../../reference/README.md) |
 | | Net Express 5.1 WrapPack 2 至 6.0 SP1、Visual COBOL R1（`MF:13` 至 `MF:15`） | 各级别新增的保留字、手册（部分）³、DIALECT 设定组（`MF`、`ANS85`；由前后版本的手册推定，[rhcdirb7、rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)） | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ Net Express 6.0、Server Express 6.0 和 Studio Enterprise Edition 6.0 语言参考的部分页面：参见 [reference](../../../../reference/README.md) |
-| | Enterprise Developer 2.1、Visual COBOL 和 Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 保留字、指令默认值、DIALECT 设定组、手册 ⁷ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 2.1（英文，426 页；以及日文）和 2.2（日文）的语言参考，以及文件名映射、COBDATA、COBCONFIG_ 和 SEARCHONCREATE 的页面（[execution.md](execution.md#文件的环境变量micro-focus)）：参见 [reference](../../../../reference/README.md) |
-| | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | 手册 ⁷、保留字、指令默认值、DIALECT 设定组 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文），以及文件名映射、COBDATA、COBCONFIG_ 和 SEARCHONCREATE 的页面（[execution.md](execution.md#文件的环境变量micro-focus)）：参见 [reference](../../../../reference/README.md) |
+| | Enterprise Developer 2.1、Visual COBOL 和 Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 保留字、指令默认值、DIALECT 设定组、手册 ⁷ | 2.2 为 ✔，2.1 为 ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 2.1（英文，426 页；以及日文）和 2.2（日文）的语言参考，以及文件名映射、COBDATA、COBCONFIG_ 和 SEARCHONCREATE 的页面（[execution.md](execution.md#文件的环境变量micro-focus)）：参见 [reference](../../../../reference/README.md) |
+| | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | 手册 ⁷、保留字、指令默认值、DIALECT 设定组 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文），以及文件名映射、COBDATA、COBCONFIG_ 和 SEARCHONCREATE 的页面（[execution.md](execution.md#文件的环境变量micro-focus)）：参见 [reference](../../../../reference/README.md) |
 | | 2.2 Update 2 和 2.3（`MF:2.2U2`、`MF:2.3`） | 手册 ⁷、保留字、指令默认值、DIALECT 设定组 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文），以及文件名映射、COBDATA、COBCONFIG_ 和 SEARCHONCREATE 的页面（[execution.md](execution.md#文件的环境变量micro-focus)）：参见 [reference](../../../../reference/README.md) |
 | | 2.3 Update 1（`MF:2.3U1`） | 手册 ⁷、保留字、指令、DIALECT 设定组 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考和编译器指令（日文，amc `ED23U1`，通过索引 `manuals.asp` 找到），以及其 Visual Studio 手册中不同的页面，以及文件名映射、COBDATA、COBCONFIG_ 和 SEARCHONCREATE 的页面（[execution.md](execution.md#文件的环境变量micro-focus)）：参见 [reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
-| | 2.3 Update 2（`MF:2.3U2`、`MF:18`） | 手册 ⁷、保留字、指令、DIALECT 设定组 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 和 Visual COBOL 的语言参考和编译器指令（日文，amc `ED23U2` 和 `VC23U2`，Eclipse 版），Visual Studio 2015 手册中不同的页面，以及 Visual COBOL 的文件处理器配置（`extfh.cfg` 及其选项，[execution.md](execution.md#micro-focus-的文件处理器配置)），以及文件名映射、COBDATA、COBCONFIG_ 和 SEARCHONCREATE 的页面（[execution.md](execution.md#文件的环境变量micro-focus)）：参见 [reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
-| | 3.0 和 4.0（`MF:3.0`、`MF:4.0`、`MF:19`） | 手册 ⁷、保留字、DIALECT 设定组 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文），以及环境变量和运行时配置（Windows 上的 COBCONFIG_，[execution.md](execution.md#micro-focus-的运行时配置)）：参见 [reference](../../../../reference/README.md) |
-| | 5.0（`MF:5.0`、`MF:20`） | 手册 ⁷、保留字、DIALECT 设定组 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文），以及环境变量和运行时配置（Windows 上的 COBCONFIG_，[execution.md](execution.md#micro-focus-的运行时配置)）：参见 [reference](../../../../reference/README.md) |
-| | 6.0 和 7.0（`MF:6.0`、`MF:7.0`、`MF:21`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../../../reference/README.md) |
+| | 2.3 Update 2（`MF:2.3U2`、`MF:18`） | 手册 ⁷、保留字、指令、DIALECT 设定组 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 和 Visual COBOL 的语言参考和编译器指令（日文，amc `ED23U2` 和 `VC23U2`，Eclipse 版），Visual Studio 2015 手册中不同的页面，以及 Visual COBOL 的文件处理器配置（`extfh.cfg` 及其选项，[execution.md](execution.md#micro-focus-的文件处理器配置)），以及文件名映射、COBDATA、COBCONFIG_ 和 SEARCHONCREATE 的页面（[execution.md](execution.md#文件的环境变量micro-focus)）：参见 [reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
+| | 3.0 和 4.0（`MF:3.0`、`MF:4.0`、`MF:19`） | 手册 ⁷、保留字、DIALECT 设定组 | 4.0 为 ✔，3.0 为 ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文），以及环境变量和运行时配置（Windows 上的 COBCONFIG_，[execution.md](execution.md#micro-focus-的运行时配置)）：参见 [reference](../../../../reference/README.md) |
+| | 5.0（`MF:5.0`、`MF:20`） | 手册 ⁷、保留字、DIALECT 设定组 | ✔ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文），以及环境变量和运行时配置（Windows 上的 COBCONFIG_，[execution.md](execution.md#micro-focus-的运行时配置)）：参见 [reference](../../../../reference/README.md) |
+| | 6.0 和 7.0（`MF:6.0`、`MF:7.0`、`MF:21`） | 手册 ⁷、保留字 | 7.0 为 ✔，6.0 为 ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../../../reference/README.md) |
 | | 8.0（`MF:8.0`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) 的语言参考（日文）：参见 [reference](../../../../reference/README.md) |
-| | 9.0（`MF:9.0`、`MF:22`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../../../reference/README.md) |
+| | 9.0（`MF:9.0`、`MF:22`） | 手册 ⁷、保留字 | ✔ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../../../reference/README.md) |
 | | 10.0（`MF:10.0`、`MF:23`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文），英文版的部分页面（Qualification、Pointer Dereferencing、USAGE、OCCURS），保留字（英文）：参见 [reference](../../../../reference/README.md) |
-| | 11.0（`MF:11.0`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文），保留字（英文）：参见 [reference](../../../../reference/README.md) |
+| | 11.0（`MF:11.0`） | 手册 ⁷、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文），保留字（英文）：参见 [reference](../../../../reference/README.md) |
 | | 12.0（`MF:12.0`、`MF:24`；`MF`） | 手册 ⁷、11.0 的保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（英文）：参见 [reference](../../../../reference/README.md)；[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | 手册（部分）³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | 手册 ⁸，其 275 张[语法图](../compatibility-notes/diagrams.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [参考手册](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)，不含附录 |
@@ -127,18 +127,19 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
 
 《COBOL2002 言語 拡張仕様編》04-70（3021-3-605-60）的格式以同样的方式转写，由测试 `diagrams_of_hitachi` 检查。已转写：348 个中的 348 个（100%，2026-12-18），第 1 至 25 章。这本书只有扩展部分；标准部分《COBOL2002 言語 標準仕様編》只以 CD-ROM 发行，无法获得，所以它的格式不计入。方法以及语法从中得到的内容见 [compatibility-notes.md](../compatibility-notes/diagrams.md#hitachi-diagrams)。
 
-⁴ 12.0 为 ✔，其级别没有缺口；其他版本为 ◐。级别 12 测量了九张图（`diagrams_of_micro_focus_level_12`，[级别 12 的图](../compatibility-notes/diagrams.md#级别-12-的图)），16 之前的其他级别都没有测量。严格模式按各级别区分。语法图的测试测量级别 16 至 22（2.1 至 9.0），以及 10.0 至 12.0 的最新级别 `MF`；只有 10.0 才有的级别 23 不单独测量：每个级别必须依据规格的版本和变更列表，报告只有后来或其他版本的语法图才能构成的句子。只有最新级别能全部报告。11.0 为 ◐：它与 12.0 同为级别 24，没有单独测量，所以 `MF:11.0` 会接受 12.0 新增的语法，例如 `ULENGTH` 的 argument-2 和 argument-3（GUID-089C6A29）、`TYPE TO`（GUID-BAE7479C），以及 `ENTRY` 中 `BY REFERENCE` 之后的 `CONSTANT`（HRLHLHPDF902IMG）。10.0 为 ◐，因为没有测量它自己的级别 23。测试 `diagrams_of_micro_focus` 打印每个级别报告了多少并加以固定（`crates/cobaltite-parser/tests/diagrams.rs` 中的 `MF_STRICT`）：
+⁴ 每个测量过的方言所代表的版本（2.2、2.2 Update 1、2.3 Update 2、4.0、5.0、7.0、9.0、11.0 和 12.0）为 ✔：它们都没有缺口。同一级别中较旧的版本（2.1、2.2 Update 2 至 2.3 Update 1、3.0、6.0、8.0）和 10.0 为 ◐：它们没有单独测量，所以可能接受较新版本新增的语法。级别 12 测量了九张图（`diagrams_of_micro_focus_level_12`，[级别 12 的图](../compatibility-notes/diagrams.md#级别-12-的图)），16 之前的其他级别都没有测量。严格模式按各级别区分。语法图的测试测量级别 16 至 22（2.1 至 9.0）、`MF:11.0` 和 `MF`（即 12.0）；级别为 23 的 10.0 与 11.0 一起计算。每一项都必须依据规格的版本和变更列表，报告只有后来或其他版本的语法图才能构成的句子。11.0 和 12.0 同为级别 24，由产品的标记区分：`MF:11.0` 报告 12.0 新增的语法，例如 `ULENGTH` 的 argument-2 和 argument-3（GUID-089C6A29）、`TYPE TO`（GUID-BAE7479C），以及 `ENTRY` 中 `BY REFERENCE` 之后的 `CONSTANT`（HRLHLHPDF902IMG；测试 `micro_focus_syntax_by_product`）。11.0 有而 12.0 的图没有画出的语法不算作 12.0 的检查，因为 Cumulative Changes 12.0 没有列出 12.0 不再支持的内容（p. 148）。测试 `diagrams_of_micro_focus` 打印每个级别报告了多少并加以固定（`crates/cobaltite-parser/tests/diagrams.rs` 中的 `MF_STRICT`）：
 
 | 版本 | 级别 | 严格模式 | 已报告的检查 | 有出处的例外 | 缺口 |
 | --- | --- | --- | --- | --- | --- |
-| 2.1、2.2 | `MF:16` | ◐ | 561 / 845（66.4%） | 265 | 19 |
-| 2.2 Update 1 | `MF:17` | ◐ | 545 / 846（64.4%） | 278 | 23 |
-| 2.2 Update 2、2.3、2.3 Update 1、2.3 Update 2 | `MF:18` | ◐ | 370 / 622（59.5%） | 227 | 25 |
-| 3.0、4.0 | `MF:19` | ◐ | 316 / 530（59.6%） | 184 | 30 |
-| 5.0 | `MF:20` | ◐ | 247 / 378（65.3%） | 99 | 32 |
-| 6.0、7.0 | `MF:21` | ◐ | 168 / 339（49.6%） | 139 | 32 |
-| 8.0、9.0 | `MF:22` | ◐ | 110 / 283（38.9%） | 151 | 22 |
-| 10.0、11.0、12.0 | `MF` | 12.0 为 ✔，10.0 和 11.0 为 ◐ | 20 / 95（21.1%） | 75 | 0 |
+| 2.1、2.2 | `MF:16` | 2.2 为 ✔，2.1 为 ◐ | 577 / 845（68.3%） | 268 | 0 |
+| 2.2 Update 1 | `MF:17` | ✔ | 561 / 846（66.3%） | 285 | 0 |
+| 2.2 Update 2、2.3、2.3 Update 1、2.3 Update 2 | `MF:18` | 2.3 Update 2 为 ✔，其余为 ◐ | 387 / 622（62.2%） | 235 | 0 |
+| 3.0、4.0 | `MF:19` | 4.0 为 ✔，3.0 为 ◐ | 336 / 530（63.4%） | 194 | 0 |
+| 5.0 | `MF:20` | ✔ | 238 / 378（63.0%） | 140 | 0 |
+| 6.0、7.0 | `MF:21` | 7.0 为 ✔，6.0 为 ◐ | 183 / 339（54.0%） | 156 | 0 |
+| 8.0、9.0 | `MF:22` | 9.0 为 ✔，8.0 为 ◐ | 117 / 283（41.3%） | 166 | 0 |
+| 10.0、11.0 | `MF:11.0` | 11.0 为 ✔，10.0 为 ◐ | 52 / 195（26.7%） | 143 | 0 |
+| 12.0 | `MF` | ✔ | 20 / 95（21.1%） | 75 | 0 |
 
 - 一项检查是其他级别的版本能构成、而本级别的版本不能构成的句子；一个句子对每个级别只计一次。
 - 自 2026-12-22（T0102）起，每个级别的检查包括 3 个只有 Enterprise Developer 2.1 至 2.3 的图能构成的句子（规格 `@2.1-…`、`@2.2U2`、`@2.3`），都是有出处的例外：INHERITS 之后的多个类型说明符、FOR interface-name、NUMERIC SIGN IS TRAILING SEPARATE。2.x 的规格在 2.1 的正文指同一项时用 3.0 的操作数名称（HRLHLHPDF60B 和 60C），并按 3.0 的方式读 RM/COBOL 2.0 版一章的大括号（短语跟在 identifier-1 之后），因此没有检查只因命名或画法而不同。
@@ -148,13 +149,11 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
 - 有出处的例外是级别有意不报告的句子，其 `known:` 行注明了页面：
   - `flagged (sourced)`：该级别的其他页面、规则、示例或变更列表有其图中缺少的语法（同一版本的托管 COBOL 参考、Cumulative Changes 12.0、`CALL` 的一般规则 HRLHLHPDF804）；
   - `flagged (elsewhere)`：由分析报告（用 `::` 限定、指针解引用），或程序不写一个会被报告的句子就无法写出它（cd-name，因为通信节被拒绝）。
-- 缺口是级别接受、但其版本的任何页面都没有的语法：
-  - 只有 12.0 或 9.0 的 JVM COBOL 参考画出的托管语法（`PERFORM … UNTIL EXIT`、`PERFORM USING`），在之前的级别；
-  - `OBJECT` 的 `IMPLEMENTS` 不带句点（12.0），以及 `XML GENERATE` 的 suppress 短语中的 `CONTENT`（IBM），在之前的级别；
-  - 5.0 画出的、算术表达式之前的 `COMPUTE … EQUALS`，在级别 18 和 19：2.3 Update 2 至 4.0 只在布尔表达式之前有 `EQUALS`（GUID-DAF10DD2）。
+- 测量过的版本都没有缺口（缺口是版本接受、但其任何页面都没有的语法）。严格模式无法区分的是：
+  - 级别 18 和 19 中，单独一个数据项或函数之前的 `COMPUTE … EQUALS`：2.3 Update 2 至 4.0 只在布尔表达式之前有 `EQUALS`（GUID-DAF10DD2），而单独的操作数两者都可能是。在符号、数字或带算术运算符的操作数之前，这些级别会报告它。
 - 不计入：`FLAG` 的检查，它们属于 `FLAG` 的方言而不是级别。
 - 2.1 之前的语言参考只有一部分，语法图都只是图片，所以这些级别依据保留字、变更列表和语法的部分标记。
-- 级别没有缺口时严格模式为 ✔。数字一变测试就失败，所以本表随之更新。详情：[compatibility-notes.md](../compatibility-notes/strict-mode.md#note-4)。
+- 没有缺口的方言所代表的版本，严格模式为 ✔。数字一变测试就失败，所以本表随之更新。详情：[compatibility-notes.md](../compatibility-notes/strict-mode.md#note-4)。
 
 ⁵ 每个版本取其产品自己的保留字表（`words/mf`），`MF"n"` 选择到该级别为止的词（HRCDRHCDIR4E）。级别 1 至 9 采用 HP MPE/iX 5.0 版 COBOL for UNIX 的语言参考附录 D 的表，它给出每个词的级别；3.2 采用该表，并加上和去掉其发行说明（`changes.1`）所说的词；10.0 至 12.0 采用其语言参考的英文表，因为 amc 上 10.0 和 11.0 的表就是 8.0 的表。◐：在查过的所有手册和存档中都找不到自己的表，所以级别 13 至 15 采用 Net Express 5.0 的表，加上指南「Upgrading to Visual COBOL」列为在 14 和 15 新增的词。详情：[compatibility-notes.md](../compatibility-notes/strict-mode.md#note-5)。
 
@@ -186,8 +185,8 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
 | 7.0 | `MF:21` | ✔ | 618 / 618 | 4677 / 4759 (98.3%) | 82 | 0 | 0 |
 | 8.0 | `MF:22` | ✔ | 625 / 625 | 4779 / 4861 (98.3%) | 82 | 0 | 0 |
 | 9.0 | `MF:22` | ✔ | 631 / 631 | 4792 / 4873 (98.3%) | 81 | 0 | 0 |
-| 10.0 | `MF` | ✔ | 629 / 629 | 4794 / 4876 (98.3%) | 82 | 0 | 0 |
-| 11.0 | `MF` | ✔ | 687 / 687 | 5557 / 5646 (98.4%) | 89 | 0 | 0 |
+| 10.0 | `MF:11.0` | ✔ | 629 / 629 | 4794 / 4876 (98.3%) | 82 | 0 | 0 |
+| 11.0 | `MF:11.0` | ✔ | 687 / 687 | 5557 / 5646 (98.4%) | 89 | 0 | 0 |
 | 12.0 | `MF` | ✔ | 647 / 647 | 4914 / 4996 (98.4%) | 82 | 0 | 0 |
 
 - 自 2026-12-26 起每个版本少 36 个句子（T0564）：RM/COBOL 一章中带屏幕短语但没有 `WITH` 的句子（`ACCEPT ID1 AUTO`、`DISPLAY ID1 BLINK`；GUID-279929B9、HRLHLHDRMF07IMG）被拒绝，因为 Micro Focus 的 `WITH` 带下划线（HRLHLHPDF80D、HRLHLHPDF801），而 `DIALECT"RM"` 被拒绝。

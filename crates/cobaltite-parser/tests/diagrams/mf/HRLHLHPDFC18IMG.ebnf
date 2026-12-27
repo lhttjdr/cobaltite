@@ -16,7 +16,7 @@ known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | MF:16,MF:17,MF:18,MF:19 accept
 known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | MF:20 accepted (slip) | the same
 known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | MF:21 accepted (slip) | the same
 known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | MF:22 accepted (slip) | the same
-known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | MF accepted (slip) | the same
+known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | MF:11.0,MF accepted (slip) | the same
 known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | FLAG"ANS74" flagged | the same
 known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | FLAG"ANS85" flagged | the same
 known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | FLAG"COBOL370" flagged | the same

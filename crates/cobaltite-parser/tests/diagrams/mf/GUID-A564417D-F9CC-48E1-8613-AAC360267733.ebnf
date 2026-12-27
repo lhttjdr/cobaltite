@@ -10,11 +10,11 @@ known: DN1 ID1 | MF:16,MF:17,MF:18,MF:19 accepted (slip) | the drawing has names
 known: DN1 ID1 | MF:20 accepted (slip) | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
 known: DN1 ID1 | MF:21 accepted (slip) | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
 known: DN1 ID1 | MF:22 accepted (slip) | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
-known: DN1 ID1 | MF accepted (slip) | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
+known: DN1 ID1 | MF:11.0,MF accepted (slip) | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
 known: DN1 ID1 ID1 | MF:16,MF:17,MF:18,MF:19 accepted (slip) | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
 known: DN1 ID1 ID1 | MF:20 accepted (slip) | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
 known: DN1 ID1 ID1 | MF:21 accepted (slip) | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
 known: DN1 ID1 ID1 | MF:22 accepted (slip) | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
-known: DN1 ID1 ID1 | MF accepted (slip) | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
+known: DN1 ID1 ID1 | MF:11.0,MF accepted (slip) | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
 ---
 data-name [ [ identifier ... ] ... ]

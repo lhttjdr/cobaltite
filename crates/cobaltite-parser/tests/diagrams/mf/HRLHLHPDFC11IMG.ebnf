@@ -9,12 +9,12 @@ known: SET ADDRESS ID2 UP BY ( LENGTH ID4 ) | MF:19 accepted (slip) | the gramma
 known: SET ADDRESS ID2 UP BY ( LENGTH ID4 ) | MF:20 accepted (slip) | the same
 known: SET ADDRESS ID2 UP BY ( LENGTH ID4 ) | MF:21 accepted (slip) | the same
 known: SET ADDRESS ID2 UP BY ( LENGTH ID4 ) | MF:22 accepted (slip) | the same
-known: SET ADDRESS ID2 UP BY ( LENGTH ID4 ) | MF accepted (slip) | the same
+known: SET ADDRESS ID2 UP BY ( LENGTH ID4 ) | MF:11.0,MF accepted (slip) | the same
 known: SET ADDRESS ID2 UP BY ( LENGTH OF ID4 ) | MF:19 accepted (slip) | the same
 known: SET ADDRESS ID2 UP BY ( LENGTH OF ID4 ) | MF:20 accepted (slip) | the same
 known: SET ADDRESS ID2 UP BY ( LENGTH OF ID4 ) | MF:21 accepted (slip) | the same
 known: SET ADDRESS ID2 UP BY ( LENGTH OF ID4 ) | MF:22 accepted (slip) | the same
-known: SET ADDRESS ID2 UP BY ( LENGTH OF ID4 ) | MF accepted (slip) | the same
+known: SET ADDRESS ID2 UP BY ( LENGTH OF ID4 ) | MF:11.0,MF accepted (slip) | the same
 ---
 SET { <MF: ADDRESS [ OF ] identifier-2> | pointer-name-3 } ... { UP | DOWN }
   BY { identifier-3 | integer-1 | "(" LENGTH [ OF ] identifier-4 ")" }

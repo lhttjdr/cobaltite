@@ -930,10 +930,14 @@ def iteratorIdParagraph =
     ITERATOR-ID [.]
     # Micro Focus has neither GET PROPERTY nor FOR here (HRLHLHPDFX14, GUID-FFC2F800).
     ( %except(MF) GET PROPERTY (name | name : anyWord)
+    # [MF] SELF is in an example of 4.0 to 11.0 (iterator-id self yielding ..., GUID-A1AEE158), drawn by 12.0.
+    | %except(MF<4.0) (%at 'SELF') iteratorName [ AS literal ]
     | iteratorName [ AS literal ]
     )
     signature
-    ( [IS] modifier
+    # [MF] EXTENSION is drawn first by 12.0 (GUID-CCCCC604).
+    ( %except(MF<12.0) [IS] (%at EXTENSION) modifier
+    | [IS] modifier
     | attributeClause
     | %except(MF) FOR typeSpecifier
     # [MF] A generic iterator (the generic USING phrase, GUID-EE7AAA74, names the iterator among its
@@ -3035,7 +3039,7 @@ private def dataDescriptionEntry_format1 =
     # [MF] CONSTANT on a field came with 2.2 Update 1 (level 17; Cumulative Changes 12.0, p. 88), on
     # native data items with 6.0 (p. 51).
     | %only(MF>=17 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [IS] CONSTANT                # [MF managed COBOL]
-    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) 'EVENT'                          # [MF managed COBOL] a field of a delegate type which is an event
+    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) eventClause
     | %only(ACU GC MF) [IS] 'SPECIAL-NAMES' (CRT STATUS | 'CURSOR' | 'EVENT' STATUS | 'SCREEN' 'CONTROL')   # [ACUCOBOL-GT], GNU Cobol
     | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2) 'INITIALIZE' ['ONLY']            # [MF managed COBOL]
     | %only(PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) COUNT [IN] dataName              # [MF] XML syntax, HRLHLHXMLS03
@@ -3727,8 +3731,24 @@ def presentWhenClause =
 end
 
 def propertyClause = %except(IBM ILE TANDEM RM ISO<2002)
-    # [MF] FINAL of a field in managed COBOL (GUID-AD6B1202 of Visual COBOL 8.0).
-    PROPERTY [ [WITH] NO (GET | SET) ] [[IS] FINAL]
+    # [MF] AS gives the external name, in the text of fields in managed COBOL (GUID-AD6B1202 of 2.1 to 12.0).
+    PROPERTY [ %only(MF) AS literal ] [ [WITH] NO (GET | SET) ]
+    # FINAL is of the standard of 2002 too; what else memberPhrase has is not.
+    # [MF] FINAL from 2.3 Update 2, ABSTRACT after it from 12.0, as in memberPhrase.
+    [ %except(MF<2.3U2) [IS] FINAL [ %only(MF>=12.0) ABSTRACT ] | memberPhrase ]
+end
+
+# [MF managed COBOL] A field of a delegate type which is an event (GUID-AD6B1202).
+def eventClause = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
+    'EVENT' [ memberPhrase ]
+end
+
+# [MF managed COBOL] How a property or an event of a field goes with those of the classes and interfaces
+# above it (GUID-AD6B1202; GUID-718D1097 of 12.0 draws ABSTRACT after them). Without this rule the words
+# would be taken for the type of the field, by the catch-alls of usageOperand.
+private def memberPhrase = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
+    # [MF] FINAL, OVERRIDE, REDEFINE and FOR are in the text of 2.3 Update 2 to 12.0, not in that of 2.1 to 2.3 Update 1.
+    ( %except(MF<2.3U2) (FINAL | OVERRIDE | 'REDEFINE' | FOR typeSpecifier) ) [ %except(MF<12.0) ABSTRACT ]
 end
 
 def recordClause =
@@ -3869,9 +3889,9 @@ end
 # reference has it (TYPE type-name of simple-type-specifier, GUID-40C97453); the COBOL language
 # reference of Enterprise Developer 11.0 has no TYPE clause, so it is NET JVM for FLAG.
 # [MF] The data description entry skeleton of the English pages of Visual COBOL 12.0 draws TYPE TO
-# type-name-1 for native code too, boxed ENT (datadescentryskeleton_guid-bae7479c); level 24.
+# type-name-1 for native code too, boxed ENT (datadescentryskeleton_guid-bae7479c), which no page before has.
 def typeNameTypeClause = %except(IBM TANDEM ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2)
-    ( %except(ICONNET ICONJVM ICONENT>=24) TYPE TO typeName
+    ( %except(MF<12.0 ICONNET ICONJVM ICONENT>=24) TYPE TO typeName
     | %except(ICONNET ICONJVM) TYPE [OF] typeName
     )
 end
@@ -4031,6 +4051,7 @@ def usageOperand =
     )
     [typeArguments]                         # *.NET *JVM
     (arrayRank)*                            # *.NET *JVM
+    [nullableType]                          # *.NET *JVM
 end
 
 # Oracle Pro*COBOL: its pseudotypes, which are for its precompiler, not for a compiler (Pro*COBOL
@@ -5326,9 +5347,9 @@ def callStatement =
 
     # [IBM] The fixed-phrase of an argument BY REFERENCE or BY CONTENT (CALL statement, p. 318 of
     # SC27-8713-03; also in the Language Reference of 6.3).
-    # [MF] After an operand BY REFERENCE or BY CONTENT, boxed ROCKET ENT, in the English pages of
-    # Visual COBOL 12.0 (format 1 of CALL), whose level is that of 11.0.
-    where def fixedLength = %only(IBM>=6.3 MF>=24 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) 'AS' 'FIXED' LENGTH integer  end
+    # [MF] After an operand BY REFERENCE or BY CONTENT: the rules of HRLHLHPDF804 have it from 7.0, for a
+    # dynamic-length elementary item; format 1 of CALL draws it there, boxed ROCKET ENT, in 12.0.
+    where def fixedLength = %only(IBM>=6.3 MF>=7.0 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) 'AS' 'FIXED' LENGTH integer  end
 
     where def modifier =
         (
@@ -5448,10 +5469,16 @@ end
 def computeStatement = %except(STDNUC2)
     COMPUTE
     (((%not (qualifiedDataName memberStart)) pointableName | managedExpression) [rounded])+
-    ('=' | %except(ICONOSVS ICONVSC2 ICONMF FUJITSU<11.1) EQUAL | %only(MF>=2.3U2 FUJITSU>=11.1 ICONOSVS ICONVSC2 ICONMF) EQUALS)
+    ( '='
+    | %except(ICONOSVS ICONVSC2 ICONMF FUJITSU<11.1) EQUAL
+    | %except(MF<20) %only(MF FUJITSU>=11.1 ICONOSVS ICONVSC2 ICONMF) EQUALS (%at arithmeticStart)
+    | %only(MF>=2.3U2 FUJITSU>=11.1 ICONOSVS ICONVSC2 ICONMF) EQUALS
+    )
     # [MF] EQUALS from 2.3 Update 2: its page of the notation (HRLHLHNOTN) draws the boolean COMPUTE with it
     # (GUID-DAF10DD2), as its page of COMPUTE does from 3.0. HRLHLHPDF816IMG and the JVM format GUID-AC747432
-    # of 2.1 to 2.3 have "=" and EQUAL alone, the latter before a boolean expression too.
+    # of 2.1 to 2.3 have "=" and EQUAL alone, the latter before a boolean expression too. Before an arithmetic
+    # expression EQUALS is of 5.0 (level 20; HRLHLHPDF816IMG, lrpdf816 of 3.0 and 4.0 has EQUAL). An item or a
+    # function alone can be either, so only a number or an arithmetic operator tells it.
     # Fujitsu: "=" alone up to V11.0 (V10.2 p. 269, V11.0); EQUAL and EQUALS from V11.1 (V12.2 p. 284)
     ( arithmeticExpression (%not booleanOperator)
     | booleanExpression                # * Fujitsu, Hitachi
@@ -5474,6 +5501,18 @@ def booleanExpression = %only(FUJITSU HITACHI)
   where private def booleanFactor =
       [NOT] ( '(' booleanExpression ')' | literal | identifier )
   end
+end
+
+# What only an arithmetic expression starts with: a sign, a number, or an operand and an arithmetic operator.
+private def arithmeticStart =
+    ('(')*
+    ( '+' | '-' | floatingPoint | decimal | integerLiteral
+    | (literal | identifier) (%not booleanOfBits) moreArithmeticOp
+    )
+end
+
+private def booleanOfBits =
+    ( B-AND | B-OR | B-XOR | B-EXOR | B-SHIFT-L | B-SHIFT-R | B-SHIFT-LC | B-SHIFT-RC )
 end
 
 private def booleanOperator =
@@ -6106,9 +6145,9 @@ def entryStatement = %except(TANDEM RM ISO ICONOSVS ICONVSC2 ICONMF)    # [MF] t
             | dataName [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) DELIMITED [[BY] SIZE]]   # BY is not underlined (HRLHLHPDF902IMG)
             )
             # [MF] CONSTANT after an operand BY REFERENCE of format 2: new in the English pages of
-            # Visual COBOL 12.0 (ENTRY Statement), whose level is that of 11.0. Which of BY REFERENCE
+            # Visual COBOL 12.0 (ENTRY Statement), not of 11.0. Which of BY REFERENCE
             # and BY VALUE an operand is, is not known here, so it is taken after either.
-            [%only(MF>=24 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) CONSTANT]
+            [%only(MF>=12.0 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) CONSTANT]
           )+
           [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) REPEATED [integer TO integer]]
         ]
@@ -6770,8 +6809,9 @@ def locationPhrase =
     (identifier | literal)
     # [MF] OR from 7.0 (level 21): the pictures of HRLHLHPDF90C in 7.0 to 12.0 (GUID-47BAA2A3, GUID-EF684172,
     # GUID-3E11AFEC, GUID-542ED781) box it MF; those of 2.1 to 6.0 (HRLHLHPDF917IMG to 920IMG) and of level 12
-    # (lhpdf917) have one operand.
-    (%only(MF>=21 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) OR (identifier | literal))*
+    # (lhpdf917) have one operand. The messages of 5.0 and 6.0 have COBCH0753, "OR phrase in INSPECT BEFORE/AFTER"
+    # (HRERRHSERRJG), so the compiler reads it there, and no page says that it is an error: not reported.
+    (%only(MF>=5.0 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) OR (identifier | literal))*
 end
 
 ## #############################################################################
@@ -7000,8 +7040,8 @@ def sectionArguments = %only(MF<23 MF>=24) %except(MF<22)   # [MF] 9.0, 11.0 and
     [ RETURNING identifier ]
 end
 
-# [MF managed COBOL] For all elements of a collection. AUTO and a literal: 9.0 (GUID-0A827FF0), not 10.0,
-# and again the English pages of 11.0 and 12.0 (GUID-4FAFD785), level 24; so all levels but 23.
+# [MF managed COBOL] For all elements of a collection. A literal: 9.0 (GUID-0A827FF0), not 10.0, and again
+# the English pages of 11.0 and 12.0 (GUID-4FAFD785), level 24; no page before 9.0 has it.
 # [Fujitsu] NetCOBOL for .NET: PERFORM, format 6 (p. 645 of V12.2).
 def varyingThrough = %only(MF FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
     VARYING
@@ -7011,10 +7051,12 @@ def varyingThrough = %only(MF FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJV
     # Level 12 has identifier-8 THROUGH identifier-9 alone (lhpdfb18 of Net Express 5.1 and Server Express 5.1);
     # THRU is THROUGH, as in the other formats.
     # AUTO before a name, which it would otherwise be taken for.
-    | %except(MF<13) %only(MF<23 MF>=24) 'AUTO' dataName                         # Enterprise Developer 9.0 (GUID-0A827FF0), 11.0 and 12.0 (GUID-4FAFD785)
+    # [MF] From 7.0, 10.0 too: the examples of GUID-F371F594 of 7.0 to 11.0 and of GUID-6F526207 of Visual COBOL 8.0
+    # (perform varying auto e through ...); drawn by 9.0 (GUID-0A827FF0), 11.0 and 12.0 (GUID-4FAFD785).
+    | %except(MF<7.0) 'AUTO' dataName
     | dataName [%except(MF<13) AS typeName]
     )
-    (THROUGH | THRU) ( identifier | %except(MF<13) %only(MF<23 MF>=24) alphanumericLiteral )   # a literal: the same
+    (THROUGH | THRU) ( identifier | %except(MF<9.0) %only(MF<23 MF>=24) alphanumericLiteral )   # a literal: the same
 end
 
 # [MF managed COBOL] Disposes of the resource at the end.
@@ -7022,9 +7064,9 @@ def usingResource = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
     USING
     # [MF] From 2.2 at the latest: COBCH1660 names "the item specified in the PERFORM USING statement"
     # (GUID-2AE60433 of 2.2 to 2.3), though the pictures of PERFORM before 2.3 do not draw it.
-    ( %only(MF<23 MF>=24) 'AUTO' dataName '=' managedValue         # Enterprise Developer 9.0 (GUID-0A827FF0), 11.0 and 12.0 (GUID-4FAFD785)
+    ( %except(MF<9.0) %only(MF<23 MF>=24) 'AUTO' dataName '=' managedValue         # Enterprise Developer 9.0 (GUID-0A827FF0), 11.0 and 12.0 (GUID-4FAFD785)
     | dataName [AS typeName] ['=' managedValue]
-      ( %only(MF<23 MF>=24) dataName AS typeName '=' managedValue )*  # more of them: the same
+      ( %except(MF<9.0) %only(MF<23 MF>=24) dataName AS typeName '=' managedValue )*  # more of them: the same
     )
 end
 
@@ -7071,7 +7113,7 @@ def varying =
         (by:    BY    value                 | %except(MF ISO<2023) %at UNTIL)
         # [MF] in the PERFORM of JVM COBOL of Enterprise Developer 9.0 (GUID-0A827FF0), not 10.0, and in formats 1
         # and 3 of the English pages of 11.0 and 12.0 (GUID-1C3D56C7, GUID-4FAFD785), level 24.
-        (until: UNTIL (condition | %except(IBM<6.4 ISO<2023 MF=23) EXIT)
+        (until: UNTIL (condition | %except(IBM<6.4 ISO<2023 MF<9.0 MF=23) EXIT)
            )
     
     (after: AFTER (identifier)
@@ -7625,8 +7667,8 @@ private def setOther =
         [objectView | pointerCoercion]                   # [MF managed COBOL]; [MF] coercion
       )
     # [MF] Formats 24 and 25, SET LENGTH OF and SET SIZE OF an item UP or DOWN BY: new in the
-    # English pages of Visual COBOL 12.0 (SET Statement), boxed ROCKET, whose level is that of 11.0.
-    | %only(MF>=24 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (LENGTH | 'SIZE') [OF] identifier
+    # English pages of Visual COBOL 12.0 (SET Statement), boxed ROCKET, not of 11.0.
+    | %only(MF>=12.0 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (LENGTH | 'SIZE') [OF] identifier
       ( up:   UP    BY (identifier | integer)
       | down: DOWN  BY (identifier | integer)
       )
@@ -8134,9 +8176,9 @@ end
 def jsonGenerateStatement = %except(TANDEM RM IBM<6.1 MF<19 ILE FUJITSU ACU ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF)
     'JSON' 'GENERATE' identifier FROM identifier
     # [MF] COUNT BYTES IN and COUNT CHARACTERS IN, where 11.0 has COUNT IN: new in the English pages of
-    # Visual COBOL 12.0 (JSON GENERATE), whose level is that of 11.0.
-    [ %only(MF>=24) COUNT 'BYTES' [IN] identifier ]
-    [ COUNT [ %only(MF>=24) 'CHARACTERS' ] [IN] identifier ]
+    # Visual COBOL 12.0 (JSON GENERATE).
+    [ %only(MF>=12.0) COUNT 'BYTES' [IN] identifier ]
+    [ COUNT [ %only(MF>=12.0) 'CHARACTERS' ] [IN] identifier ]
     # [MF] INDICATING and JSON NULL came with 11.0, level 24: "They now also have NULL support (see the
     # INDICATING and IGNORING phrases, and extension of the CONVERTING phrase.)" (What's New of the
     # release notes of Visual COBOL 11.0 for Eclipse); the English pages of 11.0 and 12.0 draw them,
@@ -8625,9 +8667,9 @@ def function = %except(RM FLAGOSVS FLAGDOSVS ICONANS85)
 
     | # [MF] ULENGTH with the starting byte and the byte length of a substring, argument-2 and
       # argument-3: new in the English pages of Visual COBOL 12.0 (ULENGTH, poAmwAgp0UbxvkTMPn_7QA),
-      # whose level is that of 11.0, which draws argument-1 alone (GUID-089C6A29).
+      # while 11.0 draws argument-1 alone (GUID-089C6A29).
       ( functionName : %except(IBM<5.1 MF<18 ILE TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) 'ULENGTH' )
-      '(' argument [ %except(MF<24) (',')* argument [ (',')* argument ] ] ')'
+      '(' argument [ %except(MF<12.0) (',')* argument [ (',')* argument ] ] ')'
 
     | # Of IBM, but others may have them, too.
       ( functionName :
@@ -8864,7 +8906,9 @@ end
 private def newTable =
     'TABLE' OF
     ( (%at '(') tableContents
-    | managedTypeName ( 'SIZE' '(' (argument)+ ')' | tableContents )
+    # [MF] An arithmetic expression after SIZE is of 9.0 and 12.0 (GUID-CF0C407E of GUID-CF8F85BD); 3.0 to 8.0,
+    # 10.0 and 11.0 have an integer literal or identifier (GUID-0B8BD1F7).
+    | managedTypeName ( 'SIZE' '(' ( %only(MF<10.0 MF>=12.0) %except(MF<9.0) (%at ((literal | identifier) moreArithmeticOp)) argument | argument )+ ')' | tableContents )
     )
 end
 
@@ -8934,7 +8978,13 @@ end
 
 private def managedTypeName =
     ['TYPE'] qualifiedWord [SIGNED | UNSIGNED]
-    [typeArguments] ['?'] (arrayRank)*
+    [typeArguments] ['?'] (arrayRank)* [nullableType]
+end
+
+# [MF managed COBOL] A value type which can be null (GUID-40C97453 of 6.0 to 12.0; NULLABLE is a reserved word
+# from 6.0, HRLHLHARES01U005). Before AS it is the name of the next parameter.
+def nullableType = %only(MF>=21 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
+    'NULLABLE' (%not AS)
 end
 
 # [MF] ANY for each type parameter, as in TYPE OF a generic type (TYPE OF type-name[ANY ...]), came
@@ -9367,9 +9417,9 @@ def instanceCondition =
     ( identifier %at ([IS] [NOT] 'INSTANCE')
     # [MF] any expression: instance-of-expression (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16, image GUID-F5B0C316,
     # the same bytes from Visual COBOL 3.0 (level 19) to 11.0; the page of Enterprise Developer 2.3 does not have it);
-    # NOT from level 24, as the JVM COBOL reference of 12.0 draws it.
+    # NOT from 12.0, as the JVM COBOL reference of 12.0 draws it.
     | %only(MF>=19) arithmeticExpression
-    ) [IS] [%except(MF<24) (not: NOT)] (%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'INSTANCE' 'OF' [FACTORY OF] typeName ['ONLY'])   # [MF] HRLHLHPDF60M
+    ) [IS] [%except(MF<12.0) (not: NOT)] (%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'INSTANCE' 'OF' [FACTORY OF] typeName ['ONLY'])   # [MF] HRLHLHPDF60M
 end
 
 # [HITACHI] The database conditions of the XDM/SD simulation, formats 1, 2 and 4 (19.1.2 (12), pp. 372-373
@@ -9388,10 +9438,10 @@ end
 
 # [MF managed COBOL] expression-1 CONTAINS expression-2 (GUID-CF8F85BD).
 def containsCondition =
-    # [MF] IS and NOT before CONTAINS: new in the JVM COBOL reference of 12.0 (GUID-8A3CA9A1), level 24.
+    # [MF] IS and NOT before CONTAINS: new in the JVM COBOL reference of 12.0 (GUID-8A3CA9A1), not in that of 11.0.
     # From level 19: the page of expressions of 2.1 to 2.3 (GUID-CF8F85BD of ED21 to ED23) draws no
     # contains-expression, and no page of 2.1 uses CONTAINS so (GUID-8A3CA9A1, before: flagged).
-    relationOperand [%only(MF>=24) (%at ([IS] [NOT] 'CONTAINS')) [IS] [not: NOT]] (%only(MF>=19) 'CONTAINS' relationOperand)
+    relationOperand [%only(MF>=12.0) (%at ([IS] [NOT] 'CONTAINS')) [IS] [not: NOT]] (%only(MF>=19) 'CONTAINS' relationOperand)
 end
 
 # RM/COBOL: the pattern is a regular expression. The mark is at the keyword, as what
