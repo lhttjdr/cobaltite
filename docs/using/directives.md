@@ -1,10 +1,10 @@
 # When a directive is refused (Micro Focus)
 
-What to change or set when Cobaltite refuses a program because of a directive, or because of a value which the directive does not have in the version which is set.
+What to change or set when Cobaltite refuses a program because of a directive, because of a value which the directive does not have in the version which is set, or because a directive is missing whose default the manuals do not settle.
 
 Related: [effects of the directives](../dialects/compatibility/option-effects.md) · [differences between the versions](../dialects/dialect-versions.md) · [directives of Micro Focus](input/README.md#directives-of-micro-focus) · [all docs](../README.md)
 
-**The program is refused before it runs, and nothing of it is executed.** A message with a code, `UDI073` or `UDI074`, can be [accepted](#values-which-came-with-a-later-version), and the program then runs with a warning. No level of `--unspecified` accepts the others: the manuals settle them.
+**The program is refused before it runs, and nothing of it is executed.** A message with a code, [`UDI007`](#pic-n-and-pic-g-without-dbcs), [`UDI073` or `UDI074`](#values-which-came-with-a-later-version), can be accepted, and the program then runs with a warning. No level of `--unspecified` accepts the others: the manuals settle them.
 
 ## From the message to the remedy
 
@@ -16,6 +16,11 @@ Related: [effects of the directives](../dialects/compatibility/option-effects.md
 | `not supported: the option SSRANGE"3", which came with Visual COBOL and Enterprise Developer 3.0 …` | The version which is set is before 3.0 | [Set the version, or leave out the value](#values-which-came-with-a-later-version) |
 | `not supported: the option SSRANGE"2", as the list of values of SSRANGE up to 2.3 Update 2 has only 1 … (UDI073 …` | No page tells whether the version which is set has the value | [Set the version, leave out the value, or accept `UDI073`](#values-which-came-with-a-later-version) |
 | `not supported: the option COMP-6"3", as the page of COMP-6 up to 4.0 has only 1 and 2 … (UDI074 …` | No page tells whether the version which is set has the value | [Set the version, take the directive away, or accept `UDI074`](#values-which-came-with-a-later-version) |
+| `… on UNIX the page of DBCS gives NODBCS as the default … give DBCS or NODBCS in the program … (UDI007 …` | A program for UNIX has `PIC N`, `PIC G` or a DBCS literal, and neither `DBCS` nor `NODBCS` | [Write `DBCS"3"`](#pic-n-and-pic-g-without-dbcs) |
+| `… the page of DBCS of … gives NODBCS as the default on every platform … give DBCS or NODBCS in the program … (UDI007 …` | The same with 2.1 to 4.0, on Windows too | [Write `DBCS"3"`](#pic-n-and-pic-g-without-dbcs) |
+| `… the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX …, and the rules do not tell the platform …` | The same, and nothing tells Cobaltite for which system the program is | [Write `DBCS"3"`](#pic-n-and-pic-g-without-dbcs), or [set the platform](copybooks.md#set-the-platform) |
+| `… no page of DBCS of the products up to level 7 is here … give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals` | The same for UNIX with a version up to level 7 | [Write `DBCS"3"`](#pic-n-and-pic-g-without-dbcs) |
+| `… NODBCS is in effect, the default on UNIX at level 11 … give DBCS"3" in the program` | The same for UNIX with Server Express 2.0 or 2.2, where `NODBCS` is the default | [Write `DBCS"3"`](#pic-n-and-pic-g-without-dbcs) |
 
 ## ODOSLIDE with boolean data items
 
@@ -126,3 +131,65 @@ rules = { UDI073 = "unguaranteed", UDI074 = "unguaranteed" }
 ```
 
   If the point is accepted, nothing promises that a Micro Focus compiler of that version takes the value.
+
+## PIC N and PIC G without DBCS
+
+**A program is affected if it uses `PIC N`, `PIC G` or a DBCS literal (`N"…"`, `G"…"`) and gives neither `DBCS` nor `NODBCS`. Write `DBCS"3"`: the question then does not come up.** The pages of Micro Focus contradict each other: that of `DBCS` gives `NODBCS` as the default, and `DIALECT"MF"`, the default dialect, sets `DBCS"3"`. At levels 8 to 10 the default of `MF` does so. At level 11 the pages agree on `NODBCS`. `DBCS"3"` in the program works at every version.
+
+| Version | For UNIX | For Windows |
+| --- | --- | --- |
+| up to level 7 | refused, and not to be accepted | `DBCS"3"`, which no page settles |
+| levels 8 to 10 (COBOL 3.2, Object COBOL 4.1) | refused, or accepted as `UDI007` | `DBCS"3"`, which no page settles |
+| level 11 (Server Express 2.0 and 2.2) | `NODBCS`: refused, and not to be accepted | `DBCS"3"` |
+| levels 12 to 15 | refused, or accepted as `UDI007` | `DBCS"3"` |
+| 2.1 to 4.0 (levels 16 to 19) | refused, or accepted as `UDI007` | refused, or accepted as `UDI007` |
+| from 5.0 on, and `MF` without a version | refused, or accepted as `UDI007` | `DBCS"3"` |
+
+This program is refused with `unix.toml`, the [rule file for UNIX](copybooks.md#set-the-platform):
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NAMES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CUST-NAME PIC N(4) VALUE SPACES.
+       PROCEDURE DIVISION.
+           DISPLAY "done"
+           STOP RUN.
+```
+
+```toml
+format = 1
+name = "unix-mf"
+extends = ["MF"]
+platform = "unix"
+```
+
+```
+cobaltite run --dialect MF --encoding Shift_JIS --rules unix.toml NAMES.cbl
+```
+
+- **Remedy:** write the directive before the program:
+
+```
+      $SET DBCS"3"
+```
+
+  or for the whole project, in `cobaltite.toml`:
+
+```toml
+[source]
+dialect = "mf"
+encoding = "Shift_JIS"
+rules = ["unix.toml"]
+directives = ['DBCS"3"']
+```
+
+- **`NODBCS` settles the question too,** but it is not for a program which has these items: Cobaltite then refuses them with `NODBCS is in effect`, as no page tells what they are without `DBCS`.
+- **`DBCS` in your build:** if the compiler gets it from a file of directives or from the command line, give Cobaltite the same.
+- **The encoding is needed as well:** `Shift_JIS` or `EUC-JP`, as the DBCS space and the bytes of the literals come from it.
+- **To leave the program as it is,** accept the point. The program then runs with `DBCS"3"` and a warning, and nothing promises that your compiler does the same:
+
+```
+cobaltite run --dialect MF --encoding Shift_JIS --rules unix.toml --unspecified UDI007=unguaranteed NAMES.cbl
+```

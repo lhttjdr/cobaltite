@@ -43,7 +43,7 @@ Micro Focus 的 UTF-8 数据项（`PIC U`、`U"…"`、`UX"…"`）在每个级�
 
 - `DBCS"3"` 允许所有这些，`DBCS"2"` 只允许 `PIC G` 和 G 字面量（HRCDRHCDIR2I）。
 - 级别由程序给出，否则取默认值：Windows 上为 `DBCS"3"`，UNIX 上为 `NODBCS`（HRCDRHCDIR2I）。因此规则必须给出 `platform`（见 semantic-rules.md），否则这些数据项被拒绝。
-- 在 UNIX 上，除非程序给出 `DBCS` 或 `NODBCS`，它们默认被拒绝：这是 [unspecified-behaviour.md](../../unspecified-behaviour.md) 的点 `UDI007`。`unguaranteed` 采用 `DBCS"3"` 并给出警告。
+- 在 UNIX 上，除非程序给出 `DBCS` 或 `NODBCS`，它们默认被拒绝：这是 [unspecified-behaviour.md](../../unspecified-behaviour.md) 的点 `UDI007`。`unguaranteed` 采用 `DBCS"3"` 并给出警告。设置方法见[指令](../../using/directives.md#没有-dbcs-的-pic-n-和-pic-g)。
   - 默认方言 `DIALECT"MF"` 设置 `DBCS"3"`（HRCDRHCDIR2P、HRCDRHCDIRB7），与该页面相矛盾。
   - 这适用于级别 12 及以后，以及不带版本的 `MF`。
   - 级别 11：默认值是 `NODBCS`，不属于这个点，因为那里的默认方言 `DIALECT"ANS85"` 也有 `NODBCS`（Server Express 1.0 至 2.2 SP1 的 cyadir）。这些数据项被拒绝，与程序中写有 `NODBCS` 时一样。

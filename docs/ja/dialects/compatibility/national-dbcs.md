@@ -43,7 +43,7 @@ Micro Focus の UTF-8 項目（`PIC U`、`U"…"`、`UX"…"`）は、どのレ�
 
 - `DBCS"3"` はそのすべてを、`DBCS"2"` は `PIC G` と G 定数だけを許します（HRCDRHCDIR2I）。
 - 水準はプログラムが与えるか、既定のもので、Windows では `DBCS"3"`、UNIX では `NODBCS` です（HRCDRHCDIR2I）。そのため規則が `platform` を示す必要があり（semantic-rules.md を参照）、示さなければこれらの項目は拒否されます。
-- UNIX では、プログラムが `DBCS` か `NODBCS` を与えない限り、既定では拒否されます。これは [unspecified-behaviour.md](../../unspecified-behaviour.md) の点 `UDI007` です。`unguaranteed` は警告付きで `DBCS"3"` を採ります。
+- UNIX では、プログラムが `DBCS` か `NODBCS` を与えない限り、既定では拒否されます。これは [unspecified-behaviour.md](../../unspecified-behaviour.md) の点 `UDI007` です。`unguaranteed` は警告付きで `DBCS"3"` を採ります。設定の方法は[指令](../../using/directives.md#dbcs-のない-pic-n-と-pic-g)を参照。
   - 既定の方言 `DIALECT"MF"` は `DBCS"3"` を設定し（HRCDRHCDIR2P、HRCDRHCDIRB7）、そのページと食い違います。
   - レベル 12 以降と、バージョンのない `MF` に当てはまります。
   - レベル 11：既定値は `NODBCS` で、この点ではありません。そこでの既定の方言 `DIALECT"ANS85"` にも `NODBCS` があるためです（Server Express 1.0 から 2.2 SP1 の cyadir）。これらの項目は、プログラムに `NODBCS` があるときと同じく拒否されます。

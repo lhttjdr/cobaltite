@@ -2,11 +2,11 @@
 
 この文書は英語版 [`docs/using/directives.md`](../../using/directives.md) の翻訳です。正式なのは英語版です。
 
-指令のために、または設定したバージョンの指令にない値のために Cobaltite がプログラムを拒否したとき、何を直し、何を設定するかを説明します。
+指令のために、設定したバージョンの指令にない値のために、または省略値をマニュアルから決められない指令がないために Cobaltite がプログラムを拒否したとき、何を直し、何を設定するかを説明します。
 
 関連：[指令の効果](../dialects/compatibility/option-effects.md) · [バージョンごとの違い](../dialects/dialect-versions.md) · [Micro Focus の指令](input/README.md#micro-focus-の指令) · [文書の目次](../README.md#文書の目次)
 
-**プログラムは実行の前に拒否され、何も実行されません。** コード `UDI073` または `UDI074` の付いたメッセージは[受け入れる](#後のバージョンで加わった値)ことができ、プログラムは警告付きで実行されます。ほかの場合は、`--unspecified` のどのレベルでも受け入れられません。マニュアルに定めがあるからです。
+**プログラムは実行の前に拒否され、何も実行されません。** コード [`UDI007`](#dbcs-のない-pic-n-と-pic-g)、[`UDI073` または `UDI074`](#後のバージョンで加わった値) の付いたメッセージは受け入れることができ、プログラムは警告付きで実行されます。ほかの場合は、`--unspecified` のどのレベルでも受け入れられません。マニュアルに定めがあるからです。
 
 ## メッセージから対処へ
 
@@ -18,6 +18,11 @@
 | `not supported: the option SSRANGE"3", which came with Visual COBOL and Enterprise Developer 3.0 …` | 設定したバージョンが 3.0 より前です | [バージョンを設定するか、値を外す](#後のバージョンで加わった値) |
 | `not supported: the option SSRANGE"2", as the list of values of SSRANGE up to 2.3 Update 2 has only 1 … (UDI073 …` | 設定したバージョンにその値があるかどうかを述べるページがありません | [バージョンを設定するか、値を外すか、`UDI073` を受け入れる](#後のバージョンで加わった値) |
 | `not supported: the option COMP-6"3", as the page of COMP-6 up to 4.0 has only 1 and 2 … (UDI074 …` | 設定したバージョンにその値があるかどうかを述べるページがありません | [バージョンを設定するか、指令を外すか、`UDI074` を受け入れる](#後のバージョンで加わった値) |
+| `… on UNIX the page of DBCS gives NODBCS as the default … give DBCS or NODBCS in the program … (UDI007 …` | UNIX 向けのプログラムに `PIC N`、`PIC G` または DBCS 定数があり、`DBCS` も `NODBCS` もありません | [`DBCS"3"` を書く](#dbcs-のない-pic-n-と-pic-g) |
+| `… the page of DBCS of … gives NODBCS as the default on every platform … give DBCS or NODBCS in the program … (UDI007 …` | 2.1 から 4.0 で同じ場合です。Windows でも同じです | [`DBCS"3"` を書く](#dbcs-のない-pic-n-と-pic-g) |
+| `… the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX …, and the rules do not tell the platform …` | 同じ場合で、どのシステム向けのプログラムかが Cobaltite に伝えられていません | [`DBCS"3"` を書く](#dbcs-のない-pic-n-と-pic-g)か、[プラットフォームを設定する](copybooks.md#プラットフォームを設定する) |
+| `… no page of DBCS of the products up to level 7 is here … give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals` | レベル 7 までのバージョンの UNIX 向けで同じ場合です | [`DBCS"3"` を書く](#dbcs-のない-pic-n-と-pic-g) |
+| `… NODBCS is in effect, the default on UNIX at level 11 … give DBCS"3" in the program` | UNIX 向けの Server Express 2.0 または 2.2 で同じ場合です。そこでの省略値は `NODBCS` です | [`DBCS"3"` を書く](#dbcs-のない-pic-n-と-pic-g) |
 
 ## ODOSLIDE とブール項目
 
@@ -128,3 +133,65 @@ rules = { UDI073 = "unguaranteed", UDI074 = "unguaranteed" }
 ```
 
   点を受け入れた場合、そのバージョンの Micro Focus コンパイラーがその値を受け付けるという保証はありません。
+
+## DBCS のない PIC N と PIC G
+
+**対象になるのは、`PIC N`、`PIC G` または DBCS 定数（`N"…"`、`G"…"`）を使い、`DBCS` も `NODBCS` も与えないプログラムです。`DBCS"3"` を書けば、この問題は起こりません。** Micro Focus のページは互いに矛盾しています。`DBCS` のページは省略値を `NODBCS` とし、省略時の方言 `DIALECT"MF"` は `DBCS"3"` を設定します。レベル 8 から 10 では `MF` の省略値がそう設定します。レベル 11 ではどのページも `NODBCS` としています。プログラムに `DBCS"3"` を書けば、どのバージョンでも使えます。
+
+| バージョン | UNIX 向け | Windows 向け |
+| --- | --- | --- |
+| レベル 7 まで | 拒否（受け入れ不可） | `DBCS"3"`（定めるページはありません） |
+| レベル 8 から 10（COBOL 3.2、Object COBOL 4.1） | 拒否、または `UDI007` として受け入れ | `DBCS"3"`（定めるページはありません） |
+| レベル 11（Server Express 2.0 と 2.2） | `NODBCS`：拒否（受け入れ不可） | `DBCS"3"` |
+| レベル 12 から 15 | 拒否、または `UDI007` として受け入れ | `DBCS"3"` |
+| 2.1 から 4.0（レベル 16 から 19） | 拒否、または `UDI007` として受け入れ | 拒否、または `UDI007` として受け入れ |
+| 5.0 以降と、バージョンのない `MF` | 拒否、または `UDI007` として受け入れ | `DBCS"3"` |
+
+次のプログラムは、`unix.toml`（[UNIX 用の規則ファイル](copybooks.md#プラットフォームを設定する)）を使うと拒否されます：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NAMES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CUST-NAME PIC N(4) VALUE SPACES.
+       PROCEDURE DIVISION.
+           DISPLAY "done"
+           STOP RUN.
+```
+
+```toml
+format = 1
+name = "unix-mf"
+extends = ["MF"]
+platform = "unix"
+```
+
+```
+cobaltite run --dialect MF --encoding Shift_JIS --rules unix.toml NAMES.cbl
+```
+
+- **対処：** プログラムの前に指令を書きます：
+
+```
+      $SET DBCS"3"
+```
+
+  またはプロジェクト全体について `cobaltite.toml` に書きます：
+
+```toml
+[source]
+dialect = "mf"
+encoding = "Shift_JIS"
+rules = ["unix.toml"]
+directives = ['DBCS"3"']
+```
+
+- **`NODBCS` でもこの問題はなくなりますが、** これらの項目があるプログラムには向きません。`DBCS` がないときにそれらが何であるかを述べるページがないため、Cobaltite は `NODBCS is in effect` としてそれらを拒否します。
+- **ビルドで与える `DBCS`：** コンパイラーが指令ファイルやコマンド行から受け取っているなら、同じ指令を Cobaltite にも与えてください。
+- **エンコーディングも必要です：** `Shift_JIS` または `EUC-JP`。DBCS の空白と定数のバイトはこれで決まります。
+- **プログラムを変えないときは、** 点を受け入れます。プログラムは `DBCS"3"` で警告付きで実行されますが、お使いのコンパイラーが同じように動くという保証はありません：
+
+```
+cobaltite run --dialect MF --encoding Shift_JIS --rules unix.toml --unspecified UDI007=unguaranteed NAMES.cbl
+```

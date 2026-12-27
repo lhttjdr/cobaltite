@@ -2,11 +2,11 @@
 
 本文是英文版 [`docs/using/directives.md`](../../using/directives.md) 的翻译，以英文版为准。
 
-Cobaltite 因某个指令，或因所设版本的指令没有某个值而拒绝程序时，应该修改或设置什么。
+Cobaltite 因某个指令、因所设版本的指令没有某个值，或因缺少一个手册未能确定其默认值的指令而拒绝程序时，应该修改或设置什么。
 
 相关：[指令的效果](../dialects/compatibility/option-effects.md) · [各版本之间的差异](../dialects/dialect-versions.md) · [Micro Focus 的指令](input/README.md#micro-focus-的指令) · [文档目录](../README.md#文档目录)
 
-**程序在运行之前被拒绝，其中任何部分都不会执行。** 带有代码 `UDI073` 或 `UDI074` 的消息可以[接受](#较晚版本才有的值)，程序随后带警告运行。其他情形不能用 `--unspecified` 的任何级别接受：手册对它们已有规定。
+**程序在运行之前被拒绝，其中任何部分都不会执行。** 带有代码 [`UDI007`](#没有-dbcs-的-pic-n-和-pic-g)、[`UDI073` 或 `UDI074`](#较晚版本才有的值) 的消息可以接受，程序随后带警告运行。其他情形不能用 `--unspecified` 的任何级别接受：手册对它们已有规定。
 
 ## 从消息到办法
 
@@ -18,6 +18,11 @@ Cobaltite 因某个指令，或因所设版本的指令没有某个值而拒绝�
 | `not supported: the option SSRANGE"3", which came with Visual COBOL and Enterprise Developer 3.0 …` | 所设版本早于 3.0 | [设置版本，或去掉该值](#较晚版本才有的值) |
 | `not supported: the option SSRANGE"2", as the list of values of SSRANGE up to 2.3 Update 2 has only 1 … (UDI073 …` | 没有页面说明所设版本是否有该值 | [设置版本、去掉该值，或接受 `UDI073`](#较晚版本才有的值) |
 | `not supported: the option COMP-6"3", as the page of COMP-6 up to 4.0 has only 1 and 2 … (UDI074 …` | 没有页面说明所设版本是否有该值 | [设置版本、去掉该指令，或接受 `UDI074`](#较晚版本才有的值) |
+| `… on UNIX the page of DBCS gives NODBCS as the default … give DBCS or NODBCS in the program … (UDI007 …` | 面向 UNIX 的程序使用 `PIC N`、`PIC G` 或 DBCS 字面量，却既没有 `DBCS` 也没有 `NODBCS` | [写上 `DBCS"3"`](#没有-dbcs-的-pic-n-和-pic-g) |
+| `… the page of DBCS of … gives NODBCS as the default on every platform … give DBCS or NODBCS in the program … (UDI007 …` | 同上，版本为 2.1 至 4.0，在 Windows 上也一样 | [写上 `DBCS"3"`](#没有-dbcs-的-pic-n-和-pic-g) |
+| `… the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX …, and the rules do not tell the platform …` | 同上，并且没有告诉 Cobaltite 程序用于哪个系统 | [写上 `DBCS"3"`](#没有-dbcs-的-pic-n-和-pic-g)，或[设置平台](copybooks.md#设置平台) |
+| `… no page of DBCS of the products up to level 7 is here … give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals` | 同上，用于 UNIX，版本为级别 7 及以前 | [写上 `DBCS"3"`](#没有-dbcs-的-pic-n-和-pic-g) |
+| `… NODBCS is in effect, the default on UNIX at level 11 … give DBCS"3" in the program` | 同上，用于 UNIX，版本为 Server Express 2.0 或 2.2，那里的默认值是 `NODBCS` | [写上 `DBCS"3"`](#没有-dbcs-的-pic-n-和-pic-g) |
 
 ## ODOSLIDE 与布尔数据项
 
@@ -128,3 +133,65 @@ rules = { UDI073 = "unguaranteed", UDI074 = "unguaranteed" }
 ```
 
   接受该点后，不能保证该版本的 Micro Focus 编译器接受该值。
+
+## 没有 DBCS 的 PIC N 和 PIC G
+
+**受影响的程序使用 `PIC N`、`PIC G` 或 DBCS 字面量（`N"…"`、`G"…"`），却既没有 `DBCS` 也没有 `NODBCS`。请写上 `DBCS"3"`，这个问题就不再出现。** Micro Focus 的页面互相矛盾：`DBCS` 的页面给出的默认值是 `NODBCS`，而默认方言 `DIALECT"MF"` 设置 `DBCS"3"`。在级别 8 至 10 中，这样设置的是 `MF` 的默认值。在级别 11 中，各页面一致给出 `NODBCS`。程序中写 `DBCS"3"` 适用于所有版本。
+
+| 版本 | 用于 UNIX | 用于 Windows |
+| --- | --- | --- |
+| 级别 7 及以前 | 拒绝，不能接受 | `DBCS"3"`，没有页面能确定 |
+| 级别 8 至 10（COBOL 3.2、Object COBOL 4.1） | 拒绝，或作为 `UDI007` 接受 | `DBCS"3"`，没有页面能确定 |
+| 级别 11（Server Express 2.0 和 2.2） | `NODBCS`：拒绝，不能接受 | `DBCS"3"` |
+| 级别 12 至 15 | 拒绝，或作为 `UDI007` 接受 | `DBCS"3"` |
+| 2.1 至 4.0（级别 16 至 19） | 拒绝，或作为 `UDI007` 接受 | 拒绝，或作为 `UDI007` 接受 |
+| 从 5.0 起，以及不带版本的 `MF` | 拒绝，或作为 `UDI007` 接受 | `DBCS"3"` |
+
+使用 `unix.toml`（[用于 UNIX 的规则文件](copybooks.md#设置平台)）时，下面的程序被拒绝：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NAMES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CUST-NAME PIC N(4) VALUE SPACES.
+       PROCEDURE DIVISION.
+           DISPLAY "done"
+           STOP RUN.
+```
+
+```toml
+format = 1
+name = "unix-mf"
+extends = ["MF"]
+platform = "unix"
+```
+
+```
+cobaltite run --dialect MF --encoding Shift_JIS --rules unix.toml NAMES.cbl
+```
+
+- **办法：** 在程序前面写上该指令：
+
+```
+      $SET DBCS"3"
+```
+
+  或者在 `cobaltite.toml` 中为整个项目设置：
+
+```toml
+[source]
+dialect = "mf"
+encoding = "Shift_JIS"
+rules = ["unix.toml"]
+directives = ['DBCS"3"']
+```
+
+- **`NODBCS` 也能解决这个问题，** 但它不适合含有这些数据项的程序：Cobaltite 随后会以 `NODBCS is in effect` 拒绝它们，因为没有页面说明没有 `DBCS` 时它们是什么。
+- **构建中的 `DBCS`：** 如果编译器从指令文件或命令行得到它，请把同样的指令也给 Cobaltite。
+- **还需要编码：** `Shift_JIS` 或 `EUC-JP`，因为 DBCS 空格和字面量的字节都取决于它。
+- **如果不想改动程序，** 可以接受该点。程序随后以 `DBCS"3"` 运行并给出警告，但不能保证你的编译器也这样做：
+
+```
+cobaltite run --dialect MF --encoding Shift_JIS --rules unix.toml --unspecified UDI007=unguaranteed NAMES.cbl
+```
