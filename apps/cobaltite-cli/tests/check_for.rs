@@ -305,3 +305,19 @@ fn a_refusal_of_java_has_its_file() {
     assert!(errors.lines().any(|l| l.starts_with("B.cbl:") && l.contains("there are several programs X")), "{errors}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// What only all classes of the run together tell, a method with the name of a PRIVATE one of the superclass (UDT058,
+/// HRLHLHPDFX06), is told once, by all three commands, in the source which has the method and not in the first one.
+#[test]
+fn a_refusal_of_all_classes_together_has_its_file_udt058_hrlhlhpdfx06() {
+    let text = std::fs::read_to_string(format!("{}/tests/compile/oo-method-private-mf.cbl", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    let (program, classes) = text.split_at(text.find("       CLASS-ID. Account").unwrap());
+    let line = classes.lines().position(|l| l.contains("METHOD-ID. \"Own\".")).unwrap() + 1;
+    let dir = folder("classes", &[("P.cbl", program), ("C.cbl", classes)]);
+    let (all, code) = check(&dir, "run,compile,java", &["P.cbl", "C.cbl"]);
+    let told = refusals(&all);
+    assert_eq!((code, told.len()), (Some(1), 1), "{all}");
+    assert_eq!((&told[0]["id"], &told[0]["position"]["file"], &told[0]["position"]["line"]), (&json!("UDT058"), &json!("C.cbl"), &json!(line)), "{all}");
+    assert_eq!(told[0]["refused_by"], json!(["run", "compile", "java"]), "{all}");
+    let _ = std::fs::remove_dir_all(&dir);
+}

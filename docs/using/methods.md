@@ -6,7 +6,7 @@ Related: [methods and INVOKE, with the evidence](../dialects/compatibility/oo-mi
 
 **What Cobaltite cannot execute is refused before anything runs, by `run`, `compile` and `java`.** Change the source; only for a method with the name of a `PRIVATE` one there is [a setting](#private).
 
-- `check` does not report these refusals: a source without errors in `check` can still be refused by the three.
+- `check` alone does not report these refusals: a source without errors in it can still be refused by the three. `check --json --for run,compile,java` reports them ([json.md](json.md#what-run-compile-and-java-refuse)).
 - `ABSTRACT` and `PRIVATE` methods are checked among the sources given to the command. A superclass which is not among them is not checked, so give all classes together.
 
 **Executed:** `ABSTRACT`, `GET PROPERTY` and `SET PROPERTY`. The program invokes the methods of a property by `GET` or `SET` and the name of the property in upper case: `INVOKE A "GETSIZE"` for `METHOD-ID. GET PROPERTY Size.`

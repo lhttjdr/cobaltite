@@ -310,7 +310,13 @@ fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<A
         }
     }
     if !faults.errors.is_empty() {
-        return Err(faults.errors.into_iter().map(|(_, e)| e).collect());
+        let mut refused = Vec::new();
+        for (k, e) in faults.errors {
+            let mut told = [e];
+            in_file(&mut told, options.files.get(k));
+            refused.extend(told);
+        }
+        return Err(refused);
     }
     let mut programs = Vec::new();
     // The source file of each program.

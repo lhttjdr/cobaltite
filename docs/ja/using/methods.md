@@ -8,7 +8,7 @@
 
 **Cobaltite が実行できないものは、`run`、`compile`、`java` のどれも、何も実行する前に拒否します。** ソースを直してください。[設定](#private)があるのは、`PRIVATE` メソッドと同じ名前のメソッドだけです。
 
-- `check` はこれらの拒否を報告しません。`check` でエラーのないソースも、この 3 つのコマンドでは拒否されることがあります。
+- `check` だけではこれらの拒否を報告しません。そこでエラーのないソースも、この 3 つのコマンドでは拒否されることがあります。`check --json --for run,compile,java` は報告します（[json.md](json.md#runcompilejava-が拒否するもの)）。
 - `ABSTRACT` と `PRIVATE` のメソッドは、コマンドに渡したソースの間で検査します。その中にないスーパークラスは検査しないので、すべてのクラスを一緒に渡してください。
 
 **実行するもの：** `ABSTRACT`、`GET PROPERTY`、`SET PROPERTY`。プロパティのメソッドは、`GET` または `SET` と大文字のプロパティ名で呼び出します。`METHOD-ID. GET PROPERTY Size.` なら `INVOKE A "GETSIZE"` です。

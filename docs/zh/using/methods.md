@@ -8,7 +8,7 @@ Cobaltite 因 `METHOD-ID` 中的短语拒绝某个类时，应该改写成什么
 
 **Cobaltite 不能执行的，`run`、`compile` 和 `java` 都在执行任何东西之前拒绝。** 请修改源程序；只有与 `PRIVATE` 方法同名的方法有[设置](#private)。
 
-- `check` 不报告这些拒绝：在 `check` 中没有错误的源程序，仍可能被这三个命令拒绝。
+- 单独的 `check` 不报告这些拒绝：在其中没有错误的源程序，仍可能被这三个命令拒绝。`check --json --for run,compile,java` 会报告它们（[json.md](json.md#runcompile-和-java-拒绝的内容)）。
 - `ABSTRACT` 和 `PRIVATE` 方法只在交给命令的源程序之间检查。不在其中的超类不检查，所以请把所有的类一起给出。
 
 **会执行：** `ABSTRACT`、`GET PROPERTY` 和 `SET PROPERTY`。程序用 `GET` 或 `SET` 加上大写的属性名调用属性的方法：`METHOD-ID. GET PROPERTY Size.` 对应 `INVOKE A "GETSIZE"`。
