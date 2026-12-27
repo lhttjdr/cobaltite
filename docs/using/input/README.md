@@ -842,7 +842,26 @@ A run which ends with exit code 3 and one of these messages:
 | `as it is not known whether another file of the run unit still has it locked` | no manual tells whether the lock is still there after `UNLOCK` of the other file, after a statement which failed, or after `WITH IGNORE LOCK` in a file with `LOCK MODE IS AUTOMATIC`. End the lock with `COMMIT` or `CLOSE`. Or add the code of the message, such as `--unspecified UFI036=unguaranteed`: the record then counts as free |
 | `UFI033` | the file has `SHARING` and no `LOCK MODE`: add `LOCK MODE IS MANUAL` or `AUTOMATIC` |
 | `as its RELATIVE KEY has another number` | no manual tells whether the `RELATIVE KEY` of a relative file has the number of the locked record after `READ NEXT`. If the program does not use the item then, add `--unspecified UFI037=unguaranteed`: it stays as it was. Or leave the `RELATIVE KEY` out of a file which is only read in sequence |
-| `with locks for each record, which are not done here` | there are no locks for records in this case: a sequential file, a version before Server Express 5.0 or level 13, a program translated to Java or compiled, `SORT` with `USING`, two hard links to one file on UNIX, or an indexed file which another program changed while the first file has it open. Close the first file before the second `OPEN`, or use `cobaltite run` |
+| `with locks for each record, which are not done here` | there are no locks for records in this case: a sequential file, a version before Server Express 5.0 or level 13, `SORT` with `USING`, two hard links to one file, or an indexed file which another program changed while the first file has it open. Close the first file before the second `OPEN` |
+| `the system does not tell whether these are two names, hard links, of one file` | on Windows, for a drive whose files have no index, such as some network drives: two files are open at once and one of them can be changed. Copy one of the files to a local drive and run the program with that copy |
+
+## Reading a file backwards (Micro Focus)
+
+`READ ... PREVIOUS` reads relative and indexed files backwards. At the start of the file it performs `AT END`. A program which then goes forwards with `READ NEXT` ends with exit code 3 and `not supported: READ NEXT of the file CUSTOMERS after READ PREVIOUS found no record before the first one`, as no manual tells which record that reads. There are two ways to go on:
+
+- In the program: position the file with `START` before `READ NEXT`, as here.
+- Without a change of the program: add `--unspecified UFI038=unguaranteed`. `READ NEXT` then reads the first record.
+
+```cobol
+           READ CUSTOMERS PREVIOUS
+               AT END
+                   MOVE LOW-VALUES TO CUSTOMER-ID
+                   START CUSTOMERS KEY >= CUSTOMER-ID
+           END-READ
+           READ CUSTOMERS NEXT
+```
+
+After `READ NEXT` came to the end of the file, `READ PREVIOUS` has the status 46. Use `START` with `KEY <=` first. See [READ PREVIOUS of Micro Focus](../../dialects/compatibility/execution.md#read-previous-of-micro-focus).
 
 ## A record which another file of the run deleted
 
@@ -1199,6 +1218,37 @@ The item which the compiler makes for an undeclared word is `PIC X(255)`, and `P
   cobaltite run --dialect MF:9 --rules MF --unspecified UFI032=unguaranteed PROG.cbl
   ```
 
+### An item which has no name in it yet
+
+The program has to put the name of the file into the item of `ASSIGN` before `OPEN` (BKFHFHNAMES005). Without it the name is only spaces, and no manual says what `OPEN` does then.
+
+- Who is affected: programs which open a file whose item in `ASSIGN` was never set or has only spaces, with the environment variable `COBDATA` set or not. `FILE STATUS` does not change it: the program gets no status, such as 37, to go on with.
+- The message, at the `OPEN`, which ends the run:
+
+  ```
+  not supported: opening CUST, as its name is only spaces, and it is not known what the compiler does then
+  ```
+
+- What to write: move the name to the item before every `OPEN` which can come first. No setting accepts a file without a name.
+
+  ```cobol
+             SELECT CUST ASSIGN TO CUST-NAME
+                 FILE STATUS IS CUST-STATUS.
+        * …
+         WORKING-STORAGE SECTION.
+         01  CUST-NAME           PIC X(40).
+         01  CUST-STATUS         PIC XX.
+        * …
+             MOVE "cust.dat" TO CUST-NAME
+             OPEN OUTPUT CUST
+  ```
+
+- How to run it. With `COBDATA` set, `run` needs the platform, which tells how the folders in it are separated (HRENRHENVV01): here the rule file `unix.toml` of [a device before the name](#a-device-before-the-name).
+
+  ```
+  cobaltite run --dialect MF --rules unix.toml PROG.cbl
+  ```
+
 ## Directives of Micro Focus
 
 The project files of the IDE of Micro Focus (`.cblproj`, `.mfproj`) are not read, and the
@@ -1213,8 +1263,10 @@ directives = ['DIALECT"OSVS"', 'USE"proj"']
 ```
 
 ```
-cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
+cobaltite check --dialect MF --directives "DIALECT(OSVS) USE(proj)" PROG.cbl
 ```
+
+For a value with spaces the quotation marks depend on the shell: see [quotation marks on the command line](#quotation-marks-on-the-command-line).
 
 For copybooks which are not found, and where to write `FOLDCOPYNAME` and `COPYEXT`, see [copybooks](../copybooks.md).
 
@@ -1257,6 +1309,38 @@ COBOL 8.0), and what comes later overrides what comes before it:
   the project). Bytes which are no character of it, and a character which column 72 of fixed format cuts in two,
   are refused with the line and column, not read as U+FFFD (HHBUCHCOMP08; test
   `cobsql_pre_scan_in_shift_jis_and_euc_jp_hhbuchcomp08`, cobaltite-rules).
+
+### Quotation marks on the command line
+
+**Write a directive whose value has no spaces with parentheses: that form is the same in every shell.** Parentheses mean the same as quotation marks (HRCDRHCDIR0X), but a value in them cannot have spaces (HHBUCHCOMP08).
+
+```
+cobaltite check --dialect MF --directives "FOLDCOPYNAME(LOWER)" PROG.cbl
+```
+
+A value with spaces needs the quotation marks, which each shell passes on in its own way.
+
+bash, sh, and PowerShell 7.3 or later:
+
+```
+cobaltite check --dialect MF --directives 'PROTOTYPE"REQUIRED WARNING"' PROG.cbl
+```
+
+`cmd.exe` and batch files:
+
+```
+cobaltite check --dialect MF --directives "PROTOTYPE\"REQUIRED WARNING\"" PROG.cbl
+```
+
+Windows PowerShell 5.1, with `--%` right after `cobaltite`, which passes the rest of the line on as it is, so a variable such as `$dir` in it is not replaced:
+
+```
+cobaltite --% check --dialect MF --directives "PROTOTYPE\"REQUIRED WARNING\"" PROG.cbl
+```
+
+- In `cmd.exe` and Windows PowerShell 5.1 the form of bash loses its quotation marks: a message on `PROTOTYPEREQUIRED` tells it.
+- `directives` in `cobaltite.toml`, a `cobol.dir` and `$SET` go through no shell. Use one of them where several people with different shells work on the programs.
+- Tried in sh, bash, `cmd.exe`, Windows PowerShell 5.1 and PowerShell 7.6. Not tried: zsh, and PowerShell 7.0 to 7.2.
 
 ### The level: LANGLEVEL, MFLEVEL and MF
 

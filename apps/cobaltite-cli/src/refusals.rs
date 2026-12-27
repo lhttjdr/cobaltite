@@ -122,7 +122,7 @@ struct Files {
     analysed: Option<Vec<Of<Option<Analysed>>>>,
 }
 
-/// What one file gave, with its number.
+/// What one file gave, with its number. Nothing which is bound to its thread but by `Rc` may be in it (see [`Made`]).
 struct One {
     number: usize,
     lowered: Option<Of<Each>>,

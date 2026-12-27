@@ -315,6 +315,23 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
     if !errors.is_empty() {
         return Err(errors);
     }
+    // [MF OO COBOL] What only all classes of the run together tell, as `run` refuses it or warns of it.
+    let faults = ir::check_classes(&lowered);
+    for (k, notice) in faults.notices {
+        let file = options.files.get(k).cloned().unwrap_or_default();
+        if !accepted.iter().any(|(f, a)| *f == file && a.code == notice.code) {
+            accepted.push((file, notice));
+        }
+    }
+    if !faults.errors.is_empty() {
+        let mut refused = Vec::new();
+        for (k, e) in faults.errors {
+            let mut told = [e];
+            in_file(&mut told, options.files.get(k));
+            refused.extend(told);
+        }
+        return Err(refused);
+    }
     let mut programs = Vec::new();
     // The source file of each program.
     let mut sources = Vec::new();
@@ -396,6 +413,10 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
         for position in &lowered.prototype_copies {
             let text = "not supported in Java yet: a copy which the call prototype of a CALL asks for, DELIMITED or a binary item BY VALUE or after RETURNING of another size or usage, or an argument BY CONTENT of CALL ... AS which is described otherwise than the parameter (HRLHLHDPF602, HRCDRHCDIR7K)";
             errors.push(Error { position: position.clone(), text: text.into() });
+        }
+        // [MF] The Java runtime has no places which are bits yet.
+        for (position, what) in &lowered.bit_items {
+            errors.push(Error { position: position.clone(), text: format!("not supported in Java yet: {what}") });
         }
         if lowered.sort_return.is_some() {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: SORT-RETURN").err());
@@ -947,6 +968,8 @@ impl<'a> Translator<'a> {
         // main has the runtime of EXEC SQL, whose rules the description uses.
         let uses_markup = uses("CobolMarkup.");
         let (uses_floats, uses_functions, uses_sql) = (uses_floats, uses("Functions."), uses("CobolSql.") || uses("CobolDescription.") || uses_markup);
+        // COMMIT and ROLLBACK of a program without files.
+        let calls_files = uses("CobolFile.");
         comments::javadoc(about, "", &mut lines);
         lines.push(format!("public class {}{} {{", self.class, self.entered()));
         lines.extend(without_gaps(body).into_iter().flat_map(wrap::wrapped));
@@ -961,7 +984,7 @@ impl<'a> Translator<'a> {
         Class {
             source,
             table: format!("{table_start}{} -\n", total + 1),
-            uses_files: files.clone().next().is_some(),
+            uses_files: files.clone().next().is_some() || calls_files,
             uses_keys: files.clone().any(|f| f.keyed.is_some()),
             uses_sort: files.clone().any(|f| f.is_for_sort),
             uses_floats,

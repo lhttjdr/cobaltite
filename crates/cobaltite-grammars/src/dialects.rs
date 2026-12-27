@@ -2234,13 +2234,26 @@ impl Dialect {
             );
         }
         // Do some other versions have it?
-        let term = terms.iter().find(|t| t.directive.is_none() && t.icon.is_none() && t.std.is_none() && t.dialect.name == self.name);
+        let own = terms.iter().filter(|t| t.directive.is_none() && t.icon.is_none() && t.std.is_none() && t.dialect.name == self.name);
+        // Of several terms of `%except`, as `MF<11 MF=NE5.0 MF=13`, the one which this version is.
+        let term = own.clone().find(|t| mark.except && t.covers(self)).or_else(|| own.clone().next());
         // A product of Micro Focus by its name: "Visual COBOL and Enterprise Developer 2.3 Update 1".
         let title = |v: &str| releases::vendor(self.name)?.find(v)?.title;
         let named = |v: &'static str| title(v).unwrap_or(v);
         let when = match (mark.except, term.map(|t| t.range)) {
             (true, Some(Range::Before(v))) | (false, Some(Range::Since(v))) => format!("which came with {}", named(v)),
             (true, Some(Range::Since(v))) | (false, Some(Range::Before(v))) => format!("which {} removed", named(v)),
+            // Left out by this version, as `MF=NE5.0`: the next level which has it.
+            (true, Some(Range::At(_))) if self.name == "MF" => {
+                let next = releases::micro_focus().levels().iter().find(|l| {
+                    let level = Dialect::from_name(&format!("MF:{l}"));
+                    level.is_some_and(|d| d.micro_focus_level() > self.micro_focus_level() && !own.clone().any(|t| t.covers(&d)))
+                });
+                match next {
+                    Some(level) => format!("which came again with {level}"),
+                    None => return format!("{}: {} does not have this {}.", word, self.full_title(), rule),
+                }
+            }
             (true, _) => return format!("{}: {} does not have this {}.", word, self.title, rule),
             (false, _) => {
                 // FLAG only takes syntax away: it is no dialect which has it.

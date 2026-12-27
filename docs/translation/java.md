@@ -317,8 +317,8 @@ with why; nothing is made up in its place.
     OUT then, and the elements before the last which gets a value come back NULL, as in `run`
     (`a_host_table_which_a_block_only_gives_values_t0656`).
     - A value which is too long for an element leaves NULL in the local table when a handler of the block goes on, but the host variable as it was
-      in `run`. So Java refuses, after the block ran, an element which is NULL after a block with an exception handler, except of a table of numbers
-      (`the_interpreter_binds_a_charf_as_the_database_does_guid_c6e97cc3`).
+      in `run`. So Java refuses, after the block ran, an element which is NULL after a block with an exception handler, whatever made it NULL, except of a table of numbers and of
+      one which the driver binds itself. A block which only declares an exception has no handler (`an_element_which_is_null_after_a_block_with_a_handler_in_java`, `the_interpreter_binds_a_charf_as_the_database_does_guid_c6e97cc3`).
   - For an argument of a call Java looks for the mode of the parameter, which `run` does not need
     (`the_mode_of_a_parameter_by_the_data_dictionary_guid_1f535054`; [evidence](../evidence/sql.md#jdbc-parameter-modes)):
     - of a subprogram which the block declares, by its declaration;
@@ -451,7 +451,8 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <the block, :k as
 - So the first 70 characters in `SQLERRMC` differ when the text is shorter than about 70 characters:
   `ORA-00922: missing or invalid option\n\nhttps://docs.oracle.com/error-he` through JDBC,
   `ORA-00922: missing or invalid option\nHelp: https://docs.oracle.com/err` through ODPI-C. `SQLCODE` is the
-  same. The programs where this shows are commit, forupdate, loop, plsql and subquery (their `.jdbc.out`).
+  same. The programs where this shows are commit, forupdate, hosttab, loop, plsql and subquery (their `.jdbc.out`). The `.jdbc.out` of
+  rowidget-delete is a refusal: the driver gives no ROWID after DELETE.
 - ORA-17000 to ORA-17999 are errors of the driver itself (JDBC Developer's Guide 23, "JDBC Error Messages"),
   not of the database. They are refused, as the DPI- errors of ODPI-C are.
 
@@ -1176,7 +1177,10 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   what to do: `c.at(id).find()`. A method with `try` gives false where COBOL has
   `INVALID KEY`; the one without it ends the program, or only sets the
   `FILE STATUS`. `READ PREVIOUS` (`readPrevious()`) goes on from where reading is, as in the
-  interpreter, whose states `KeyedFile.Reading` copies. `UNLOCK` only sets the `FILE STATUS`.
+  interpreter, whose states `KeyedFile.Reading` copies. For Micro Focus, `locksRecords(...)` says how the file
+  locks its records, by its `LOCK MODE` and the directives, and `reading(...)` gives a `READ` its phrase for locks.
+  `UNLOCK` (`unlock(...)`) frees those locks, and `COMMIT` and `ROLLBACK` those of all files
+  (`CobolFile.freeAllRecords()`). For GnuCOBOL there are no locks, and `UNLOCK` only sets the `FILE STATUS`.
 - **The rules for files** are each followed alone, as in the interpreter: `asGnuCobol()` for the
   statuses of GnuCOBOL (`files.status`), `counted()`, `varying()` or `headed(...)` for the length before a record
   (`files.length-of-record`), `ofMicroFocus()` for lines (`files.line-sequential`), and `over(...)` and, for a relative file, `keepsRest()` for the rest of the

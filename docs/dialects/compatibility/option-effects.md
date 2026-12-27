@@ -654,11 +654,17 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   `PERFORM` which ends there and has not come back, the last one first: each such end has a bucket which a `PERFORM`
   fills and the end takes and clears (HRCDRHCDIR6T). So a `GO TO` out of an inner `PERFORM` to the end of an outer one
   comes back from the outer one, where `"MF"`, the default, goes on. The program stops where the manuals do not tell
-  what happens: with more `PERFORM`s which end at the same place than two, one for `"RM"`; when a `PERFORM` is executed
-  again before it came back, as after a `GO TO` out of its range and back; and, but for `"RM"`, with `PERFORM`s of a
-  section and of its last paragraph at once, whose ends Server Express 2.0 calls the same point and Visual COBOL 11.0
-  different ones. `PERFORM-TYPE"MVS"`, which only the page of `DIALECT"MVS"` names (HRCDRHCDIRB8; the pages of `PERFORM-TYPE` of Visual COBOL 11.0, Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1 do not have it), is refused. Java
+  what happens: with more `PERFORM`s which end at the same place than two, one for `"RM"`; and when a `PERFORM` is executed
+  again before it came back, as after a `GO TO` out of its range and back. The ends of a section and of its last paragraph
+  are separate places from Server Express 4.0 SP2 on, so that each has its own bucket. Before (up to level 11, Net Express 4.0
+  and Server Express 4.0 SP1) they are the same place but for `"RM"`: the last `PERFORM` of either comes back at the end of the
+  paragraph ([evidence](../../evidence/micro-focus.md#mf-perform-type-section-ends)). `PERFORM-TYPE"MVS"`, which only the page of `DIALECT"MVS"` names (HRCDRHCDIRB8; the pages of `PERFORM-TYPE` of Visual COBOL 11.0, Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1 do not have it), is refused. Java
   refuses all but `"MF"`.
+- `ODOSLIDE` of Micro Focus with boolean data items in the same record as a variable-length table is refused before the run:
+  - a boolean data item after such a table (GUID-653C3E8B of 2.1 to 11.0; HRCDRHCDIR4N from 5.0 on);
+  - any data item after such a table which holds boolean data items (GUID-653C3E8B);
+  - such a table after a boolean data item, from 5.0 on (HRCDRHCDIR4N, whose page up to 4.0 has no such note).
+  - No page of a version before 2.1 speaks of boolean data items with `ODOSLIDE`. The first two rules are taken to hold there too.
 - `STICKY-PERFORM` of Micro Focus (HRCDRHCDIR6T): with `PERFORM-TYPE"OSVS"` or one like it, or `"RM"`, `EXIT PROGRAM`
   and `GOBACK` do not clear the buckets, so that what a program had not come back to is there in its next call; `CANCEL`
   clears them. With `PERFORM-TYPE"MF"` it has no effect.

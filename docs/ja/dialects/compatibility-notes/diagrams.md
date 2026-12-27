@@ -10,11 +10,11 @@
 
 ## Micro Focus：言語リファレンスと構文図
 
-Micro Focus では、文法はここにある言語リファレンス（最後の列を参照）のうち読んだ部分に従っています。アイコン付きの 586 の方言の枠と、文法が引用している規則です。3.0 から 11.0 はすべての構文図を文法と突き合わせた（下記）ので、その構文はマニュアルによります。3.0 より前は「一部」のままです。これらの行の欄が ◐ である理由は注 ⁴ から ⁶ にあります。
+Micro Focus では、文法はここにある言語リファレンス（最後の列を参照）のうち読んだ部分に従っています。アイコン付きの 586 の方言の枠と、文法が引用している規則です。3.0 から 11.0 はすべての構文図を文法と突き合わせた（下記）ので、その構文はマニュアルによります。2.1 から 2.3 Update 2 も、すべての図を仕様と突き合わせました。2.1 より前は「一部」のままです。これらの行の欄が ◐ である理由は注 ⁴ から ⁶ にあります。
 
 3.0 から 11.0 には足りない本はありません。日本語の言語リファレンスが全部あります。12.0 には英語の言語リファレンスがあります（`visual-cobol-12.0-en`、935 トピック）。
 
-2026-12-19 に確認した 3.0 より前の言語リファレンス。どの版でも構文図は GIF 画像、スキャン、または PDF 内の図で、3.0 以降のようなテキストではなく、2.1 から 2.3 Update 2 は仕様の部分的な版で（各ファミリーがそれを挙げるか、専用の仕様を持つか、`before:` を持ちます）、2.1 から 2.3 Update 2 の図は一枚ずつ読みました（下記）。ほかはまだ書き写していません：
+3.0 より前の言語リファレンス。どの版でも構文図は GIF 画像、スキャン、または PDF 内の図で、3.0 以降のようなテキストではなく、2.1 から 2.3 Update 2 の図は書き写してあります（各ファミリーがそれを挙げるか、専用の仕様を持つか、`before:` を持ちます。下記）。ほかで書き写したのはレベル 12 の九つの図だけです（[下記](#レベル-12-の図)）：
 
 - `MF:1`：LEVEL II COBOL、言語リファレンスのスキャン 2 冊（`level-ii-cobol/`：1984 年 2 月、1985 年 5 月）。図の OCR テキストは崩れています。
 - `MF:2` から `MF:9`：言語リファレンスはここにも、調べたアーカイブにもありません（`reference/` の README を参照）。T0435 のブラウザーによる検索でも見つかりませんでした（[証拠](../../evidence/README.md#browser-search-t0435)）。あるのはレベル 1 から 10 の予約語だけで、HP MPE/iX 5.0 向けに再版された COBOL for UNIX の言語リファレンス（`cobol-for-unix-hp-mpeix-5.0/`、数ページ）によります。
@@ -24,12 +24,12 @@ Micro Focus では、文法はここにある言語リファレンス（最後�
 - `MF:SX1.0`（そのレベルを述べた資料はここにありません）：`server-express-1.0/` に言語リファレンス 22 ページ、340 枚の図はどれもなし。Server Express 2.0.11 SP1：27 ページ、389 枚のうち 112 枚。
 - `MF:13` から `MF:15`：言語リファレンスはここにも、調べたアーカイブにもありません。T0435 のブラウザーによる検索でも見つかりませんでした（[証拠](../../evidence/README.md#browser-search-t0435)）。
 - `MF:2.1`、`MF:2.2`、`MF:2.2U1`、`MF:2.2U2`、`MF:2.3`（レベル 16 から 18）：日本語の言語リファレンス全体（436、436、428、425、425 ページ）と、英語の Enterprise Developer 2.1（886 ファイル）。3.0 の図の仕様 592 個のうち、267 個は五つの版すべてで 3.0 と同じ画像のバイト列、16 個は別の画像、残りは 2.x にないページか、2.x のページが参照するのにない画像です。
-- `MF:2.3U1`、`MF:2.3U2`（レベル 18。`MF:18` は 2.3U2 を表します）：Enterprise Developer 2.3 Update 1 と 2、Visual COBOL 2.3 Update 2 の日本語の言語リファレンス（456、457、464 ページ。`enterprise-developer-2.3-u1-ja`、`enterprise-developer-2.3-u2-ja`、`visual-cobol-2.3-u2-ja`、[根拠](../../evidence/micro-focus.md)）。ほとんどのページは 2.3 の図を、一部は 3.0 の図を示し、3.0 の仕様がそれを記します（T0392）。文法で区別が要るところでは、その印が製品を名指しします（`MF<2.3U1` など、[strict-mode.md](strict-mode.md#micro-focus-2x)）。
+- `MF:2.3U1`、`MF:2.3U2`（レベル 18。`MF:18` は 2.3U2 を表します）：Enterprise Developer 2.3 Update 1 と 2、Visual COBOL 2.3 Update 2 の日本語の言語リファレンス（456、457、464 ページ。`enterprise-developer-2.3-u1-ja`、`enterprise-developer-2.3-u2-ja`、`visual-cobol-2.3-u2-ja`、[根拠](../../evidence/micro-focus.md)）。ほとんどのページは 2.3 の図を、一部は 3.0 の図を示し、3.0 の仕様がそれを記します。文法で区別が要るところでは、その印が製品を名指しします（`MF<2.3U1` など、[strict-mode.md](strict-mode.md#micro-focus-2x)）。
 
-したがって 3.0 より前の Syntax のセルは ◐（「一部」）のままで、3.0 より前の各レベルの厳格モードも ◐ のままです。例外は 2.1 から 2.3 Update 2 の Syntax のセルです。その図は一枚ずつ仕様と照合しました（2.3、2.3 Update 1 と 2：T0433、2.1、2.2、2.2 Update 1 と 2：T0434、2026-12-25）。
+したがって 2.1 より前の Syntax のセルは ◐（「一部」）のままで、厳格モードはすべてのレベルで ◐ のままです。2.1 から 2.3 Update 2 の図はすべて仕様と照合し、その文は後の版と同じくカバー率に数えます。2.3 にはサイトが提供しない図が 1 枚あります（GUID-F6C97724）。
 
-- ページがその図を描く版は、ファミリーの仕様がその版を挙げます。部分的な版の前と後の版を挙げながらその版を挙げないファミリーがあると、テスト `diagrams_of_micro_focus` は失敗します。また、各部分的な版を挙げるファミリーの数（2.1 と 2.2 は 678 個中 549 個、2.2 Update 1 は 560 個、2.2 Update 2 は 566 個、2.3 は 574 個、2.3 Update 1 は 576 個、2.3 Update 2 は 578 個）、後の版から始まるファミリーの数、その前に終わったファミリーの数を出力します。
-- ほかのファミリー（T0433 の時点で 106、102、100 個、T0434 の後は 103、101、99 個）はすべて後の版から始まり、`before:` を持ちます。ED23U2 と VC23U2 でのそのページは、ないか（65、うち一つ GUID-A20DC585 はサイトにあります）、3.0 と同じバイト列の図を示すか（20）、2.x のマネージドの式のページ（GUID-CF8F85BD、17）で、`before:` がそのページを挙げています。
+- ページがその図を描く版は、ファミリーの仕様がその版を挙げます。この七つの版のどれかの前と後の版を挙げながらその版を挙げないファミリーがあると、テスト `diagrams_of_micro_focus` は失敗します。また、それぞれの版を挙げるファミリーの数（2.1 と 2.2 は 678 個中 549 個、2.2 Update 1 は 560 個、2.2 Update 2 は 566 個、2.3 は 574 個、2.3 Update 1 は 576 個、2.3 Update 2 は 578 個）、後の版から始まるファミリーの数、その前に終わったファミリーの数を出力します。
+- ほかのファミリー（2.3、2.3 Update 1、2 で 103、101、99 個）はすべて後の版から始まり、`before:` を持ちます。ED23U2 と VC23U2 でのそのページは、ないか（65、うち一つ GUID-A20DC585 はサイトにあります）、3.0 と同じバイト列の図を示すか（20）、2.x のマネージドの式のページ（GUID-CF8F85BD、17）で、`before:` がそのページを挙げています。
 - 2.1、2.2、2.2 Update 1、2.2 Update 2 でも、ほかのファミリー（129、129、118、112 個）は後の版から始まります。サイトにその版のページがないか（すべてのページを問い合わせ、2026-12-25）、ページが 3.0 の同じページと同じものを示してファミリーが 3.0 より後に始まるか、その版を挙げるほかのファミリーの図を示すか図がありません（マネージドの式のページ、RM/COBOL のページ、XML GENERATE、用語集）。下の描き直しを除き、この四冊のどの図も、その版を挙げない仕様のバイト列を持ちません。
 - サイトへのページごとの問い合わせ（2.1 から 2.3 Update 2）で、フォルダーになかったページが三つ見つかりました。PERFORM の JVM のページ GUID-A20DC585 は 2.1 から 3.0 で 4.0 と同じバイト列の GUID-F6C97724 を描くので（ED23 は図を提供しません）、その仕様は 2.1 から 4.0 を挙げます。2.3 の ATTACH と DETACH のページは 3.0 と同じバイト列の GUID-75666983 と GUID-DB8D444E を描くので、その仕様は 2.3 を挙げます。HRLHLHPDF60F は 2.1 から 2.2 Update 1 では図がなく、2.2 Update 2 からは 3.0 の gif で、HRLHLHPDF607IMG の `before:` のとおりです。
 - RM/COBOL バージョン 2.0 の章の VALUE OF LABEL 句（HRLHLHDRMF01U906 の `HRLHLHDRMF03IMG`、2026-12-25 に取得）は独立したファミリーで、2.2 Update 2 で終わります。2.3 にはこのページがありません。`lists/old.tsv` に載せました。
@@ -345,6 +345,23 @@ Enterprise Developer と Visual COBOL 3.0 から 10.0 にしかない図（第�
 
 3.0 だけが 4.0 と違うところ（行順ファイルの書き方全体を ISO2002 でも囲む `lrpdf207`、COMP-5 を MF、XOPEN、OS390 で囲む）は、レベル 19 が 4.0 でもあるので、`FLAG` は 4.0 に従います。
 
+### レベル 12 の図
+
+レベル 12 の九つの図は、後の版の図より描いている構文が少ないです。これらは独立した本として書き写してあり（`crates/cobaltite-parser/tests/diagrams/mf12`、テスト `diagrams_of_micro_focus_level_12`）、厳格モードはこれらにない構文をレベル 12 で報告します（テスト `micro_focus_level_12_reports_what_its_pictures_do_not_draw`）。NE 5.1 は Net Express 5.1 WrapPack 1 で、その図は Server Express 5.1 WrapPack 2 の図とバイトが同じです。
+
+| ページ | 図 | レベル 12 にあるもの | そこで報告するもの |
+| --- | --- | --- | --- |
+| `lhpdf804`、`CALL` | `lhpdf810`（NE 5.1） | `BY VALUE integer-1 [SIZE IS integer-2]`。算術式はない | なし。同じページの書き方 2（`lhpdf829`）に算術式がある |
+| `lhpdf40q`、`USAGE` | `lhpdf413`（NE 5.1） | 2.1 から 3.0 の書き方 | `POINTER TO`、`POINTER-32`、`UTF-8`、バイト数。それらが入る前のほかのレベルと同じ |
+| `lhpdfb01`、`PERFORM` | `lhpdfb18`（NE 5.1） | `VARYING identifier-8 THROUGH identifier-9` | `KEY`、`VALUE`、`AS`、`AUTO`、`THROUGH` の後の定数、`PERFORM USING`。`VARYING ... FROM` の `AS` も |
+| `lhpdfc03`、`SET` | `lhpdfc50` から `lhpdfc53`（NE 5.1） | `TO`。`SET CONTENT` では定数だけ | `=` と、`SET CONTENT` の一意名と式。複数の受取り側項目は書き方 6 と 9 にあるので報告しない（`lhpdfc12`、`lhpdfc35`） |
+| `lhpdfx03`、`CLASS-ID` | `lhpdfx03`（NE 5.1） | `AS`、`PARTIAL`、`FINAL`、`ABSTRACT`、`INHERITS`、`USING` と、終止符の後の `CUSTOM-ATTRIBUTE` | `STATIC`、アクセス修飾子、`IMPLEMENTS`、`ATTRIBUTE`。ほかのレベルでは終止符の後の `CUSTOM-ATTRIBUTE` |
+| `lhxmls01`、XML 構文の `SELECT` | `lhxmls01`（Server Express 4.0 SP2 と 5.0、NE 5.1） | `CHECK VALIDITY` は 5.0 から、`[NOT] LINE ADVANCING` は 5.1 から | それぞれその版より前で報告。名前または定数の前の `LINE ADVANCING` は、どのファイルの `ASSIGN` にもあるので報告しない（`lhpdf206`） |
+
+- レベル 13 から 15 の図はここにないので、レベル 12 にない構文のうち、`CLASS-ID` のもの、`PERFORM USING`、`PERFORM VARYING` の `AS` は、そこでは報告しません。固有のレベルを持つものは報告します：`PERFORM VARYING` の `KEY` と `VALUE`（16 から）、`AUTO`（7.0 から）、`THROUGH` の後の定数（9.0 から）、`SET` の `=`（18 から）。12 より前のレベルはレベル 12 と同じです。
+- `lhpdf80d` の書き方 4 の `DISPLAY SUBWINDOW` と `DISPLAY WINDOW`（`lhpdf830`）は受け付けません。この書き方を描くのは Net Express 5.1 WrapPack 1 だけで、そのページに規則はなく、図の波かっこも閉じていないため、どの指定を省けるのか分からないからです。`PREPROCESS"window1"` の `DISPLAY WINDOW` は別の構文で（BKUIUIWNSYS003F003）、受け付けます（テスト `display_subwindow_of_lhpdf830_is_not_taken`）。
+- レベル 12 のほかの図はまだ書き写していません。
+
 ### JVM COBOL リファレンス
 
 11.0 の JVM COBOL リファレンスの 84 の図から Micro Focus に取り入れたもの：
@@ -358,7 +375,7 @@ Enterprise Developer と Visual COBOL 3.0 から 10.0 にしかない図（第�
 - 型、`STATIC`、アクセス修飾子、属性を持つレベル 78（GUID-AD6B1202、GUID-F371F594）。
 - 式：型のない、または `SIZE` のある `TABLE OF`、名前付き引数の前の `PARAM`/`PARAMETER` とプロパティ初期化子の前の `PROP`/`PROPERTY`、`NAME OF TYPE ...`（メンバーだけの `NAME OF` は修飾されたデータ名のまま）、`CONTAINS`、`AWAIT` と `INVOKE AWAIT`（NET）、`RUN` と `METHOD`（GUID-CF8F85BD）。
 
-Enterprise Developer 9.0 にあり 10.0 で消えたもの：`PERFORM VARYING AUTO`、`THROUGH` 定数、`VARYING ...UNTIL EXIT`、複数の宣言または `AUTO` を持つ `USING`（GUID-0A827FF0）、関数として呼ぶ節の `BY REFERENCE`、`VALUE`、`CONTENT`（GUID-507DB86F）、パラメーター化セクション全体（9.0 の GUID-5F718DAC、GUID-7241BE36、GUID-B798A606。10.0 にはこれらのページがありません）。11.0 と 12.0 の英語のページがまた描いているので（GUID-4FAFD785、GUID-1C3D56C7、GUID-B01D26E1、GUID-BDFEB990）、レベル 24 では受け付け、レベル 23（10.0）だけが報告します（印 `MF<23 MF>=24` と `MF=23`）。テスト：`micro_focus_by_the_jvm_cobol_reference`、`by_value_is_no_subscript`。
+Enterprise Developer 9.0 にあり 10.0 で消えたもの：`PERFORM` の `THROUGH` 定数、`VARYING ...UNTIL EXIT`、複数の宣言または `AUTO` を持つ `USING`（GUID-0A827FF0）、関数として呼ぶ節の `BY REFERENCE`、`VALUE`、`CONTENT`（GUID-507DB86F）、パラメーター化セクション全体（9.0 の GUID-5F718DAC、GUID-7241BE36、GUID-B798A606。10.0 にはこれらのページがありません）。11.0 と 12.0 の英語のページがまた描いているので（GUID-4FAFD785、GUID-1C3D56C7、GUID-B01D26E1、GUID-BDFEB990）、レベル 24 では受け付け、レベル 23（10.0）と 9.0 より前のレベルが報告します（印 `MF<23 MF>=24` と `MF=23`）。テスト：`micro_focus_by_the_jvm_cobol_reference`、`by_value_is_no_subscript`。GUID-0A827FF0 が描くもう一つの `PERFORM VARYING AUTO` は、7.0 から例にあり、10.0 も同じです（GUID-F371F594）。
 
 - `IF` の `OTHERWISE`（GUID-59F456BD）は `OSVS`、`DOSVS`、`VSC2"1"`、`"2"` がなければ取りません：これらだけがこの語を予約し（HRLHLHARES01U005、マネージ COBOL は予約しません）、語を必要とする構文はその語が予約されている場合にだけあるからです（HRLHLHNOTN）。
 - ブール項目の `COMPUTE`（HRLHLHPDF809 の書き方 2）は、算術式のブール演算子ですでに取り入れられていました。
@@ -398,6 +415,8 @@ Enterprise Developer 9.0 にあり 10.0 で消えたもの：`PERFORM VARYING AU
 - レベル 18（2.2 Update 2、84 ページ）から：`XML GENERATE` の `NAME`、`TYPE`、`SUPPRESS`。
 - レベル 19（3.0、68 ページ）から：失敗すると null になるキャスト `AS IF`（GUID-CF8F85BD の cast-expression の本文にあり、図にはありません）。
 - レベル 20（5.0、57 ページ）から：ISO 2002 の条件付きコンパイル `>>DEFINE`、`>>IF`、`>>ELSE`、`>>END-IF`、`>>EVALUATE`、`>>WHEN`、`>>END-EVALUATE`（3.0 と 4.0 に GUID-2C559AC9 はありません）。
+  - レベル 11 と 12 は、`>>DEFINE` を除くこれらの指令と `>>REPOSITORY UPDATE` を受け付けます。このレベルの古いマニュアルに載っているためです：Net Express 3.0 から 4.0 と Server Express 1.0 から 4.0 の `lrcomp`、Server Express 4.0 SP1 の lhcomp04、lhcomp09、lhcomp0b、日本語版の 4.0 SP2。
+  - `MF:NE5.0` と `MF:SX5.0` は指摘します。この二つの製品のマニュアルには載っていないためです。Net Express 5.1 のマニュアルにもありませんが、`MF:NE5.1` は `MF:12` と同じ版なので受け付けます。
 - レベル 22 から、8.0（41 ページ）が持ち込んだもの：`JSON GENERATE` と `JSON PARSE` の `NAME` の `OMITTED`、`SUPPRESS` の `WHEN` 指定、`CONVERTING`（8.0 の GUID-EA039140、GUID-B0078DBA が最初に描きます）、JVM COBOL の `NAME OF` 式（このレベルからは、ほかの名前で修飾された名前より先に試します：`NAME OF TYPE ...`、メンバーの `NAME OF`）。
 - レベル 22 から、9.0（37 ページ）が持ち込んだもの：パラメーター付きのセクション、それへの `PERFORM`、関数として呼ぶセクション、指令 `>>JAVA-CALLABLE` と `>>JAVA-SHAREABLE`。
 - レベル 23（10.0、32 ページ）から：
@@ -423,7 +442,7 @@ Enterprise Developer 9.0 にあり 10.0 で消えたもの：`PERFORM VARYING AU
 
 マネージド COBOL のレベル：
 
-- レベル 12 から：`ENUM-ID`、`DELEGATE-ID`、`VALUETYPE-ID`、`PROPERTY-ID`、修飾子 `STATIC`、`TRY`。Net Express 5.0 と Server Express 5.0 の予約語表（lhares01）が指令 `NET` でこれらの語を挙げ、それより前の表にはないためです。これは予約語の表で構文図ではなく、レベル 12 のうち 5.0 より前の製品（Net Express 4.0）は区別できません。変更一覧が 2010 R4 とするのは JVM COBOL についてだけです（103 ページ）。
+- レベル 12 から：`ENUM-ID`、`DELEGATE-ID`、`VALUETYPE-ID`、`PROPERTY-ID`、修飾子 `STATIC`（`CLASS-ID` ではレベル 13 から。[上記](#レベル-12-の図)）、`TRY`。Net Express 5.0 と Server Express 5.0 の予約語表（lhares01）が指令 `NET` でこれらの語を挙げ、それより前の表にはないためです。これは予約語の表で構文図ではなく、レベル 12 のうち 5.0 より前の製品（Net Express 4.0）は区別できません。変更一覧が 2010 R4 とするのは JVM COBOL についてだけです（103 ページ）。
 - レベル 16 から：`SHARING PARENT`、`EXTENSION`（メソッドの見出しでは `STATIC` も。3.0 と 4.0 の GUID-77E5950C。それらの `lrpdf109` はネイティブのメソッド見出し）、`SYNC` 文（それ以前の予約語表の `SYNC` は句）、`USING` の前に `GIVING` を書く `CALL`（2010 R4、103、104 ページ）、`DECLARE`、`GETTER`、`SETTER`、`INDEXER-ID`（2.0、101 ページ）、`ATTACH`、`DETACH`、委譲の `RUN`、`+` と `-` による委譲の結合（2.2、92 ページ。一覧は委譲とイベントの機能の一部が以前の版にもあったと書きますが、どれかは書いておらず、ここにあるそれより前のページにもありません）。
 - レベル 18 から：`ATTRIBUTE-ID`（2.3、81 ページ）と `VOLATILE`（2.3 Update 1、75 ページ）。
 

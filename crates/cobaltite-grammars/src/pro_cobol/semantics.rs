@@ -15,7 +15,10 @@
 //! Not checked: the statements with AT (of which "Pro*COBOL checks only the syntax"), tables of a
 //! database link (`@`, remote too), blocks of PL/SQL (whose names may be of the block itself), MERGE
 //! and the other statements; unqualified columns where the statement has a table which no DECLARE
-//! TABLE lists with its columns, a common table expression, a derived table or JSON_TABLE; the
+//! TABLE lists with its columns, a common table expression, a derived table or JSON_TABLE; columns, also
+//! qualified ones, of a table with PIVOT, UNPIVOT, MATCH_RECOGNIZE, HIERARCHIES or a list of names
+//! for its columns, whose alias is that of the result ("PIVOT", "MATCH_RECOGNIZE" and "HIERARCHIES" in
+//! table_reference::= and query_table_expression::= of SELECT, SQL Language Reference 26); the
 //! pseudocolumns and functions without arguments of the SQL Language Reference 19 (chapter 3
 //! "Pseudocolumns", and CURRENT_DATE, SYSTIMESTAMP and the others), which are no columns.
 
@@ -28,6 +31,15 @@ use cobaltite_core::trees::Tree;
 /// The statements whose names are checked (14.7.54 of the Programmer's Guide 19c: "SELECT", "INSERT",
 /// "DELETE", "UPDATE", "Body of the cursor in a DECLARE CURSOR statement").
 const CHECKED: &[&str] = &["selectStatement", "withSelectStatement", "intoStatement", "insertStatement", "updateStatement", "deleteStatement", "declareCursorStatement"];
+
+/// What gives a query columns which are not those of the tables that DECLARE TABLE declares.
+const OTHER_SOURCES: &[&str] = &[
+    "derivedTable", "lateralTable", "valuesTable", "jsonTable", "xmlTable", "tableCollection", "containersTable", "graphTable", "tableFunction",
+    "hierarchiesClause", "pivotOrUnpivot", "rowPatternClause", "correlationColumns",
+];
+
+/// Those of them which stand after the table in its `tableReference`: what its alias names has other columns than the table.
+const OWN_COLUMNS: &[&str] = &["hierarchiesClause", "pivotOrUnpivot", "rowPatternClause", "correlationColumns"];
 
 /// Where `tableName` names a table of the statement, as its parent.
 const TABLE_PLACES: &[&str] = &["tableReference", "targetTable", "insertStatement", "multiTableInsert", "multiInsertInto"];
@@ -111,7 +123,7 @@ pub(super) fn objections(statement: &Rc<Tree>, declared: &Declared, userid: bool
     }
     let ctes: Vec<String> = below(statement, "cteName").iter().filter_map(|n| n.child_named("identifier")).map(|i| key(&i)).collect();
     // Unqualified columns only where every table is known by its columns.
-    let mut all_known = ctes.is_empty() && below(statement, "derivedTable").is_empty() && below(statement, "jsonTable").is_empty();
+    let mut all_known = ctes.is_empty() && OTHER_SOURCES.iter().all(|n| below(statement, n).is_empty());
     let mut sources: Vec<Source> = Vec::new();
     for table in below(statement, "tableName") {
         if !table.parent().is_some_and(|p| TABLE_PLACES.iter().any(|n| p.is_node_named(n))) {
@@ -140,6 +152,7 @@ pub(super) fn objections(statement: &Rc<Tree>, declared: &Declared, userid: bool
                 None
             }
         };
+        let columns = columns.filter(|_| !table.parent().is_some_and(|p| OWN_COLUMNS.iter().any(|n| p.has_child(n))));
         all_known &= columns.is_some();
         sources.push(Source { table: name, alias, columns });
     }

@@ -66,8 +66,8 @@ setting:
 
 - With Pro\*COBOL, Db2 and HiRDB the precompiler already tells the database; `kind` only gives the version.
 - With OpenESQL the database has to be named apart, as the precompiler does not tell it.
-- Options which only fit the written COBOL to a compiler mostly mean nothing here. `COMP5` and
-  `FORMAT=TERMINAL` of Pro\*COBOL are refused ([COMP5 and FORMAT](../using/input/procobol-options.md#comp5-and-format)).
+- Options which only fit the written COBOL to a compiler mostly mean nothing here. `COMP5=YES` of
+  Pro\*COBOL makes COMP items COMP-5; `COMP5=NO` and `FORMAT=TERMINAL` are refused ([COMP5 and FORMAT](../using/input/procobol-options.md#comp5-and-format)).
 - Without `--sql` the statements are recognised by their form ([input.md](../using/input/README.md)), as the rowsets of Db2.
 
 ## Subsystems: the product decides, not the dialect

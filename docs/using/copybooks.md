@@ -74,7 +74,7 @@ paths = ["copy"]
 cobaltite check --project . src/PROG.cbl
 ```
 
-**Command line**, without a project. The form with parentheses means the same and keeps its quotes in every shell:
+**Command line**, without a project. The form with parentheses means the same and is the same in every shell ([values with spaces](input/README.md#quotation-marks-on-the-command-line)):
 
 ```
 cobaltite check --dialect MF --rules unix.toml --preprocess -I copy --directives "FOLDCOPYNAME(LOWER)" src/PROG.cbl

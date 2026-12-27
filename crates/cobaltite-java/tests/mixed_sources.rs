@@ -204,6 +204,21 @@ fn programs_started_from_elsewhere_need_the_same_rules_of_the_run() {
     assert!(translated(&[source(Dialect::GnuCobol, None, &called()), source(Dialect::GnuCobol, None, caller)]).is_ok());
 }
 
+/// [MF] A class whose inherited method is PRIVATE (UDT058, HRLHLHPDFX06), which only all classes of the run together
+/// tell, is refused in its own source, the second one.
+#[test]
+fn what_all_classes_together_tell_has_its_source_udt058_hrlhlhpdfx06() {
+    let class = |name: &str, above: &str, phrase: &str| {
+        format!(
+            "CLASS-ID. {name} INHERITS FROM {above}.\nOBJECT SECTION.\nCLASS-CONTROL.\n    {name} IS CLASS \"{name}\"\n    {above} IS CLASS \"{above}\".\n\
+             OBJECT.\nMETHOD-ID. \"own\"{phrase}.\nPROCEDURE DIVISION.\n    EXIT METHOD.\nEND METHOD \"own\".\nEND OBJECT.\nEND CLASS {name}.\n"
+        )
+    };
+    let sources = [source(Dialect::MicroFocus, None, &class("Account", "Base", " IS PRIVATE")), source(Dialect::MicroFocus, None, &class("Savings", "Account", ""))];
+    let told = refused_in(&sources);
+    assert!(matches!(told.as_slice(), [(file, text)] if *file == common::source_name(1) && text.contains("has a PRIVATE method of this name")), "{told:?}");
+}
+
 /// [MF] A class which a program invokes runs in the runs of that program: it is translated by the rules of the run
 /// (cobaltite-interp lib.rs:252-253), here without the check of `run.zoned-moves = "by-characters"` which its own
 /// rules have, as the program which invokes it moves zoned numbers by their value.

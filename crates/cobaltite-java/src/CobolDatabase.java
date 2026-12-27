@@ -55,6 +55,9 @@ final class CobolDatabase {
 
         /** `InText::failed`: this failure of the statement whose text was `text`, as Cobaltite gave it, and which the driver sent as it is. */
         Failed in(String text) {
+            if (!forDriver(text).equals(text)) {
+                return rewritten("the pattern of its MATCH_RECOGNIZE went in {\\ ... \\} (CobolDatabase.forDriver)");
+            }
             if (offset != null) {
                 parsed = text;
             }
@@ -1673,7 +1676,7 @@ final class CobolDatabase {
         /**
          * T0626: which CHARF bind variables of `text` go in a CAST to a CHAR (`fixed`), a bind of at most 2000 bytes, where run binds one
          * of more than 4000 (`charBytes`): 1001 to 2000 bytes which are no text of AL32UTF8, with NLS_LANG and the database in that
-         * set; and are in an expression which makes a longer text (`lengthens`), whose limit Oracle takes from the bind (`sizeBinds`).
+         * set; and are in an expression which makes a longer text (`inText`), whose limit Oracle takes from the bind (`sizeBinds`).
          * They go in an NVL with an empty text of such a bind (`asBytes`), which gives a VARCHAR2 ("NVL", SQL Language Reference 23),
          * as `||` with a VARCHAR2 and those functions do. Refused where the text is not itself an operand of them, or where the longer
          * text is compared, which run does with the blanks of a CHAR.
@@ -1684,14 +1687,15 @@ final class CobolDatabase {
                 if (fixed[i] == 0 || charBytes(charSize(rows, i)) <= SQL_TEXT) {
                     continue;
                 }
-                switch (lengthens(text, i + 1)) {
+                InText in = inText(text, i + 1);
+                switch (in.how) {
                     case NOT -> {
                     }
                     case OPERAND -> wide[i] = true;
-                    case WITHIN -> throw Failed.refused("not supported in Java yet: the CHARF of the bind variable " + (i + 1) + ", whose " + fixed[i]
+                    case WITHIN, OTHER -> throw Failed.refused("not supported in Java yet: the CHARF of the bind variable " + (i + 1) + ", whose " + fixed[i]
                             + " bytes are no text of AL32UTF8 and so go in a CAST to a CHAR, inside an expression which makes a longer text (|| or a"
                             + " function such as RPAD) other than as its operand, or compared with it: Oracle sizes that text by the bind, which is"
-                            + " one of more than 4000 bytes in run (T0626)");
+                            + " one of more than 4000 bytes in run (T0626)" + (in.form == null ? "" : "; here in " + in.form) + ". Run the program with `cobaltite run`");
                 }
             }
             return wide;
@@ -2115,8 +2119,8 @@ final class CobolDatabase {
             // RAW (`calls` of `fromDatabase`), and has refused those whose bytes characters would not keep (`asTheyAre`, T0350).
             Sent sql = plsql ? null : sent(text, List.of(binds));
             String sent = plsql ? text : sql.text;
-            try (PreparedStatement statement = plsql ? c.prepareCall(sent)
-                    : keys ? c.prepareStatement(sent, Statement.RETURN_GENERATED_KEYS) : c.prepareStatement(sent)) {
+            try (PreparedStatement statement = plsql ? c.prepareCall(forDriver(sent))
+                    : keys ? c.prepareStatement(forDriver(sent), Statement.RETURN_GENERATED_KEYS) : c.prepareStatement(forDriver(sent))) {
                 if (!plsql) {
                     sizeBinds(statement, sql, List.of(binds));
                     bindRow(statement, sql, binds);
@@ -2605,10 +2609,12 @@ final class CobolDatabase {
             if (isBlock(text)) {
                 List<String> kinds = new ArrayList<>();
                 String[] types = new String[binds.size()];
+                InBlock[] longs = new InBlock[binds.size()];
                 // The CHARF host variables which are parameters of the block (`wrapped`).
                 java.util.Set<Integer> parameters = new java.util.HashSet<>();
                 for (int i = 0; i < types.length; i++) {
                     Bound b = binds.get(i);
+                    longs[i] = longInBlock(b) ? InBlock.TEXT : InBlock.SHORT;
                     if (b.is.equals("One")) {
                         // CHARF ("Char") is a CHAR of the bytes of its host variable, with its blanks, as ODPI-C binds it there (`Oracle::bind_one`).
                         if (b.one.kind.equals("Char")) {
@@ -2621,7 +2627,13 @@ final class CobolDatabase {
                             if (incomplete) {
                                 parameters.add(i + 1);
                             }
-                            types[i] = (incomplete ? " VARCHAR2(" : " CHAR(") + charfBytes(i + 1, java.util.Collections.singletonList(b.one.value), size, gives[i], false) + " BYTE)";
+                            int bytes = charfBytes(i + 1, java.util.Collections.singletonList(b.one.value), size, gives[i], false);
+                            types[i] = (incomplete ? " VARCHAR2(" : " CHAR(") + bytes + " BYTE)";
+                            if (longs[i] == InBlock.TEXT) {
+                                // A CHAR has all its bytes, as the blanks are among them, but not while it is NULL.
+                                boolean own = b.one.value != null && gives[i] == Gives.NOT && (incomplete ? b.one.sent.length : bytes) > SQL_TEXT;
+                                longs[i] = own ? InBlock.OWN : InBlock.CHAR;
+                            }
                         }
                         kinds.add(b.one.kind.equals("Char") ? "Text" : b.one.kind);
                         continue;
@@ -2656,7 +2668,7 @@ final class CobolDatabase {
                     }
                     kinds.add(kind);
                 }
-                Wrapped w = wrapped(text, kinds, rawRoute(), k -> types[k - 1] != null ? types[k - 1] : textType(k), k -> longInBlock(binds.get(k - 1)), k -> tabled[k - 1],
+                Wrapped w = wrapped(text, kinds, rawRoute(), k -> types[k - 1] != null ? types[k - 1] : textType(k), k -> longs[k - 1], k -> tabled[k - 1],
                         k -> types[k - 1], parameters::contains, uses);
                 sent = w.text();
                 plan = w.slots();
@@ -2702,7 +2714,7 @@ final class CobolDatabase {
             }
             CallableStatement statement;
             try {
-                statement = c.prepareCall(sent);
+                statement = c.prepareCall(forDriver(sent));
             } catch (SQLException e) {
                 throw sent.equals(text) ? failed(e, columns).in(text) : failed(e, columns).rewritten("a block goes wrapped (wrapped)");
             }
@@ -2724,7 +2736,9 @@ final class CobolDatabase {
                     Slot slot = plan.get(p);
                     Bound b = binds.get(slot.k() - 1);
                     switch (slot.how()) {
-                        case "In", "Direct" -> bind(statement, at, b.one, heldLobs, true);
+                        case "In" -> bind(statement, at, b.one, heldLobs, true);
+                        // A CHARF as the fixed CHAR of a statement of SQL, which is compared blank-padded.
+                        case "Direct" -> bind(statement, at, b.one, heldLobs, !b.one.kind.equals("Char"));
                         case "InBytes" -> statement.setBytes(at, b.one.sent);
                         // The empty text of a bind of more than 4000 bytes in a statement of SQL of the block (`widened`).
                         case "Empty" -> bind(statement, at, new Bind(null, b.one.kind.equals("National") ? "National" : "Text"), heldLobs, true);
@@ -2939,7 +2953,7 @@ final class CobolDatabase {
             } catch (Failed f) {
                 return new Many(0, f);
             }
-            try (PreparedStatement statement = c.prepareStatement(sent.text)) {
+            try (PreparedStatement statement = c.prepareStatement(forDriver(sent.text))) {
                 sizeBinds(statement, sent, rows);
                 for (List<Bind> row : rows) {
                     bindRow(statement, sent, row);
@@ -2988,7 +3002,7 @@ final class CobolDatabase {
             }
             // The column of the returned rows, from 1, where each of INTO starts.
             int[] column = new int[into.size()];
-            try (PreparedStatement statement = c.prepareStatement(sent)) {
+            try (PreparedStatement statement = c.prepareStatement(forDriver(sent))) {
                 sizeBinds(statement, sql, List.of(binds));
                 bindRow(statement, sql, binds);
                 int first = sql.place(binds.size());
@@ -3096,7 +3110,7 @@ final class CobolDatabase {
                 Raw raw = raw(c, asBytes, nationals, locators, longBind(sql, binds));
                 String sent = raw == null ? asBytes : raw.text();
                 went = sent;
-                statement = scrollable ? c.prepareStatement(sent, ResultSet.TYPE_SCROLL_INSENSITIVE, ResultSet.CONCUR_READ_ONLY) : c.prepareStatement(sent);
+                statement = scrollable ? c.prepareStatement(forDriver(sent), ResultSet.TYPE_SCROLL_INSENSITIVE, ResultSet.CONCUR_READ_ONLY) : c.prepareStatement(forDriver(sent));
                 forRows(statement, nationals, raws, raw);
                 sizeBinds(statement, sql, List.of(binds));
                 bindRow(statement, sql, binds);
@@ -3129,7 +3143,7 @@ final class CobolDatabase {
             String block = "DECLARE COBALTITE_Q SYS_REFCURSOR; BEGIN OPEN COBALTITE_Q FOR " + sent.text.stripTrailing() + "\n; " + dbmsConverted("COBALTITE_Q", "1") + " END;";
             CallableStatement statement = null;
             try {
-                statement = c.prepareCall(block);
+                statement = c.prepareCall(forDriver(block));
                 sizeBinds(statement, sent, List.of(binds));
                 bindRow(statement, sent, binds);
                 int at = sent.place(binds.size());
@@ -3202,7 +3216,7 @@ final class CobolDatabase {
         @Override
         public List<Described> describe(String text) throws Failed {
             Connection c = connection();
-            try (PreparedStatement statement = c.prepareStatement(text)) {
+            try (PreparedStatement statement = c.prepareStatement(forDriver(text))) {
                 ResultSetMetaData m = statement.getMetaData();
                 List<Described> out = new ArrayList<>();
                 int n = m == null ? 0 : m.getColumnCount();
@@ -4082,9 +4096,20 @@ final class CobolDatabase {
     private static final java.util.Set<String> OF_CASE = java.util.Set.of(
             "COMPOSE", "INITCAP", "LOWER", "NLS_INITCAP", "NLS_LOWER", "NLS_UPPER", "UPPER");
 
-    /** Those of `LENGTHENING`, and other functions, which give a VARCHAR2 for a CHAR too (the same chapter; NVL). */
+    /**
+     * The functions through which a CHARF which run binds as one of more than 4000 bytes may go in a statement which makes a longer text (`inText`):
+     * those which give a VARCHAR2 for a CHAR too (SQL Language Reference 23, "Character Functions Returning Character Values", "NVL"), those which
+     * keep its type, and those which give no text. Each is in `a_charf_in_a_block_which_makes_a_longer_text_is_compared_blank_padded` of
+     * cobaltite-cli, which compares Java with run at a database; add none without a case there. CONCAT is `||`.
+     */
     private static final java.util.Set<String> OF_VARCHAR2 = java.util.Set.of(
-            "ASCIISTR", "CONCAT", "CONVERT", "LISTAGG", "LPAD", "LTRIM", "NVL", "REGEXP_REPLACE", "REGEXP_SUBSTR", "REPLACE", "RPAD", "RTRIM", "SUBSTR", "SUBSTRB", "TRANSLATE", "TRIM");
+            "ASCIISTR", "CONVERT", "LPAD", "LTRIM", "NVL", "REGEXP_REPLACE", "REGEXP_SUBSTR", "REPLACE", "RPAD", "RTRIM", "SUBSTR", "SUBSTRB", "TRANSLATE", "TRIM");
+    private static final java.util.Set<String> KEEPING = java.util.Set.of("INITCAP", "LOWER", "UPPER");
+    private static final java.util.Set<String> OF_NO_TEXT = java.util.Set.of("COUNT", "INSTR", "LENGTH", "LENGTHB");
+
+    /** The words before a parenthesis which only groups, or has a list. */
+    private static final java.util.Set<String> GROUPING = java.util.Set.of(
+            "AND", "BY", "CASE", "DISTINCT", "ELSE", "HAVING", "NOT", "ON", "OR", "RETURNING", "SELECT", "SET", "THEN", "WHEN", "WHERE");
 
     /** What compares its operands. */
     private static final java.util.Set<String> COMPARING = java.util.Set.of("=", "<", ">", "!", "^", "LIKE", "IN", "BETWEEN");
@@ -4132,34 +4157,130 @@ final class CobolDatabase {
         return false;
     }
 
-    /** How a bind variable is in an expression which makes a longer text: not at all, as an operand of it, or otherwise (`lengthens`). */
+    /**
+     * How a bind variable is in a statement of SQL which makes a longer text (`inText`): not in such a text, as an operand of it, inside of an
+     * operand, or in a form of which it is not known that Java gives what run gives.
+     */
     enum Lengthens {
-        NOT, OPERAND, WITHIN
+        NOT, OPERAND, WITHIN, OTHER
     }
 
-    /**
-     * T0626: whether the value of the bind variable `:n` of the statement of SQL `text` goes into a text which `||` or a function of
-     * `LENGTHENING` makes: OPERAND where it is itself an operand of `||` or an argument of a function of `OF_VARCHAR2` there, so that an NVL
-     * can stand in its place; WITHIN where it is there otherwise (in a CASE or a function which keeps the type CHAR), where the text of
-     * `||` is compared, or in a query in FROM of a statement which makes a longer text elsewhere.
-     */
-    static Lengthens lengthens(String text, int n) {
+    /** What `inText` finds, and the name of the form for OTHER. */
+    record InText(Lengthens how, String form) {
+        static InText other(String form) {
+            return new InText(Lengthens.OTHER, form);
+        }
+    }
+
+    /** Whether the piece `at` compares: one of `COMPARING`, but not the `=` of an assignment in SET, nor `=>` of an argument by its name. */
+    private static boolean compares(List<Piece> all, int at) {
+        String is = all.get(at).is;
+        if (!COMPARING.contains(is) || is.equals(">") && at > 0 && all.get(at - 1).is.equals("=") || is.equals("=") && at + 1 < all.size() && all.get(at + 1).is.equals(">")) {
+            return false;
+        }
+        if (!is.equals("=") || at > 0 && List.of("<", ">", "!", "^").contains(all.get(at - 1).is)) {
+            return true;
+        }
+        int depth = 0;
+        for (int i = at - 1; i >= 0; i--) {
+            String one = all.get(i).is;
+            if (one.equals(")")) {
+                depth++;
+            } else if (one.equals("(")) {
+                if (depth == 0) {
+                    return true;
+                }
+                depth--;
+            } else if (depth == 0 && one.equals("SET")) {
+                return false;
+            } else if (depth == 0 && !one.equals(",") && ENDING.contains(one)) {
+                return true;
+            }
+        }
+        return true;
+    }
+
+    /** Whether the AND at `at` is that of BETWEEN. */
+    private static boolean ofBetween(List<Piece> all, int at) {
+        int depth = 0;
+        for (int i = at - 1; i >= 0; i--) {
+            String is = all.get(i).is;
+            if (is.equals(")")) {
+                depth++;
+            } else if (is.equals("(") && --depth < 0) {
+                return false;
+            } else if (depth == 0 && is.equals("BETWEEN")) {
+                return true;
+            } else if (depth == 0 && ENDING.contains(is)) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    /** The CASE to which the THEN or ELSE at `at` belongs, and its END; null for a THEN of MERGE. */
+    private static int[] caseOf(List<Piece> all, int at) {
+        int from = at - 1;
+        for (int inner = 0; from >= 0; from--) {
+            String is = all.get(from).is;
+            if (is.equals("END")) {
+                inner++;
+            } else if (is.equals("CASE") && inner-- == 0) {
+                break;
+            }
+        }
+        int to = at + 1;
+        for (int inner = 0; to < all.size(); to++) {
+            String is = all.get(to).is;
+            if (is.equals("CASE")) {
+                inner++;
+            } else if (is.equals("END") && inner-- == 0) {
+                break;
+            }
+        }
+        return from < 0 || to == all.size() ? null : new int[] {from, to};
+    }
+
+    /** What is around an operand in a CASE. */
+    private static final java.util.Set<String> OF_CASE_EXPRESSION = java.util.Set.of("CASE", "THEN", "ELSE", "END");
+
+    /** `inText` for the bind variable `:n` of the statement of SQL `text`. */
+    static InText inText(String text, int n) {
         List<Piece> all = pieces(text);
         int at = 0;
         while (at < all.size() && !all.get(at).is.equals(":" + n)) {
             at++;
         }
-        if (at == all.size() || !lengthening(all, 0, all.size(), false) || delimiter(all, at)) {
-            return Lengthens.NOT;
+        return at == all.size() ? new InText(Lengthens.NOT, null) : inText(all, at, false);
+    }
+
+    /**
+     * T0626: whether the value of the bind variable which is the piece `at` of the statement of SQL `all` goes into a text which `||` or a function
+     * of `LENGTHENING` makes: OPERAND where it is itself an operand of `||` or an argument of a function of `OF_VARCHAR2` there, so that an NVL
+     * can stand in its place; WITHIN where it is in a CASE or a function of `KEEPING` there, with `ofCase` also in such a function alone, whose
+     * text can have more bytes; NOT where it goes into none, which is compared, or is a value of the statement, as the CHAR which it is.
+     *
+     * Only the forms are taken which are listed here and checked at a database (`OF_VARCHAR2`); each other one is OTHER, with its name, not
+     * taken for one of these: a longer text which is itself compared, as whether as a CHAR depends on how Oracle types it; a value which goes out of
+     * a subquery, wherever that is (FROM, USING of MERGE, LATERAL, APPLY, WITH), as its column may be compared or made longer elsewhere, also by
+     * JOIN ... USING and NATURAL JOIN, which have no sign for it; every other function; and COLLATE. A value of a query whose rows are compared, by a set
+     * operator, DISTINCT, GROUP BY or ORDER BY, is taken: these do not pad with blanks (measured, the test of `OF_VARCHAR2`).
+     */
+    static InText inText(List<Piece> all, int at, boolean ofCase) {
+        if (!lengthening(all, 0, all.size(), ofCase) || delimiter(all, at)) {
+            return new InText(Lengthens.NOT, null);
         }
         boolean operand = at > 0 && all.get(at - 1).is.equals("||") || at + 1 < all.size() && all.get(at + 1).is.equals("||");
         boolean longer = false;
-        // Whether the text of `||` is still itself what is there, not an argument of a function.
+        // Whether the text of `||` is what is there, as itself, in a CASE or in a function of `KEEPING`.
         boolean itself = false;
-        boolean compared = false;
+        // Whether it went through a function of `KEEPING`.
+        boolean kept = false;
+        InText compared = InText.other("a longer text which is itself compared");
         int from = at;
         int to = at;
-        for (boolean first = true;; first = false) {
+        boolean ended = false;
+        for (boolean first = true; !ended; first = false) {
             int a = from - 1;
             for (int depth = 0; a >= 0; a--) {
                 String is = all.get(a).is;
@@ -4173,7 +4294,7 @@ final class CobolDatabase {
                 } else if (depth == 0 && is.equals("||")) {
                     longer = true;
                     itself = true;
-                } else if (depth == 0 && (ENDING.contains(is) || COMPARING.contains(is))) {
+                } else if (depth == 0 && (ENDING.contains(is) || COMPARING.contains(is) || OF_CASE_EXPRESSION.contains(is))) {
                     break;
                 }
             }
@@ -4190,18 +4311,41 @@ final class CobolDatabase {
                 } else if (depth == 0 && is.equals("||")) {
                     longer = true;
                     itself = true;
-                } else if (depth == 0 && (ENDING.contains(is) || COMPARING.contains(is))) {
+                } else if (depth == 0 && is.equals("COLLATE")) {
+                    return InText.other("an expression with COLLATE");
+                } else if (depth == 0 && (ENDING.contains(is) || COMPARING.contains(is) || OF_CASE_EXPRESSION.contains(is))) {
                     break;
                 }
             }
-            boolean comparedHere = a >= 0 && COMPARING.contains(all.get(a).is) || b < all.size() && COMPARING.contains(all.get(b).is);
-            compared |= itself && comparedHere;
+            String left = a >= 0 ? all.get(a).is : "";
+            String right = b < all.size() ? all.get(b).is : "";
+            // Also the operands of a simple CASE, `CASE left WHEN right THEN`, and the last one of BETWEEN.
+            if (a >= 0 && compares(all, a) || b < all.size() && compares(all, b) || left.equals("CASE") && right.equals("WHEN")
+                    || left.equals("WHEN") && right.equals("THEN") || left.equals("AND") && ofBetween(all, a)) {
+                if (itself) {
+                    return compared;
+                }
+                // The value goes no further, and what `KEEPING` made of it neither.
+                kept = false;
+                break;
+            }
+            if (right.equals("IS")) {
+                break;
+            }
+            int[] whole = left.equals("THEN") || left.equals("ELSE") ? caseOf(all, a) : null;
+            if (whole != null) {
+                // The CASE has the value.
+                from = whole[0];
+                to = whole[1];
+                continue;
+            }
             // The parentheses around it.
             int open = from - 1;
             for (int depth = 0; open >= 0 && !(depth == 0 && all.get(open).is.equals("(")); open--) {
                 depth += all.get(open).is.equals(")") ? 1 : all.get(open).is.equals("(") ? -1 : 0;
             }
             if (open < 0) {
+                // A value of the statement itself.
                 break;
             }
             int close = to + 1;
@@ -4209,23 +4353,43 @@ final class CobolDatabase {
                 depth += all.get(close).is.equals("(") ? 1 : all.get(close).is.equals(")") ? -1 : 0;
             }
             String before = open > 0 ? all.get(open - 1).is : "";
-            boolean query = all.get(open + 1).is.equals("SELECT") || all.get(open + 1).is.equals("WITH");
-            if (query && !comparedHere && (before.equals("FROM") || before.equals(",") || before.equals("JOIN") || before.equals("AS"))) {
+            operand |= first && (OF_VARCHAR2.contains(before) || before.equals("CONCAT"));
+            if (all.get(open + 1).is.equals("SELECT") || all.get(open + 1).is.equals("WITH")) {
+                return InText.other("a subquery which gives it on");
+            } else if (open > 0 && compares(all, open - 1)) {
+                if (itself) {
+                    return compared;
+                }
+                kept = false;
+                ended = true;
+            } else if (open > 1 && all.get(open - 2).is.equals(".")) {
+                // One of a package or a schema, whatever its name, not that of SQL.
+                return InText.other("a function with a dot in its name");
+            } else if (OF_NO_TEXT.contains(before)) {
+                kept = false;
+                ended = true;
+            } else if (before.equals("DUMP") && !longer && !kept) {
+                ended = true;
+            } else if (before.equals("CONCAT")) {
                 longer = true;
-            }
-            if (COMPARING.contains(before)) {
-                compared |= itself;
-            } else if (LENGTHENING.contains(before)) {
-                longer = true;
+                itself = true;
+            } else if (OF_VARCHAR2.contains(before)) {
+                longer |= LENGTHENING.contains(before);
                 itself = false;
-            } else if (!before.isEmpty() && Character.isLetter(before.charAt(0)) && !ENDING.contains(before)) {
-                itself = false;
+            } else if (KEEPING.contains(before)) {
+                kept = true;
+            } else if (before.equals("VALUES")) {
+                if (all.subList(0, open).stream().mapToInt(p -> p.is.equals("(") ? 1 : p.is.equals(")") ? -1 : 0).sum() > 0) {
+                    return InText.other("VALUES in FROM");
+                }
+                ended = true;
+            } else if (!before.isEmpty() && (Character.isLetter(before.charAt(0)) || before.equals("\"")) && !GROUPING.contains(before)) {
+                return InText.other(before.equals("\"") ? "a function with its name in quotes" : before + "( )");
             }
-            operand |= first && OF_VARCHAR2.contains(before);
             from = open;
             to = Math.min(close, all.size() - 1);
         }
-        return !longer ? Lengthens.NOT : operand && !compared ? Lengthens.OPERAND : Lengthens.WITHIN;
+        return new InText(!longer && !(ofCase && kept) ? Lengthens.NOT : operand ? Lengthens.OPERAND : Lengthens.WITHIN, null);
     }
 
     private static final java.util.Set<String> SQL_STARTS = java.util.Set.of("DELETE", "INSERT", "MERGE", "SELECT", "UPDATE", "WITH");
@@ -4234,15 +4398,19 @@ final class CobolDatabase {
     private static final java.util.Set<String> AFTER_TARGETS = java.util.Set.of("FROM", "SELECT", "SET", "USING", "VALUES", "WHERE", "WITH");
 
     /**
-     * T0626: where in the block of PL/SQL `text` a text bind variable `:k` which run binds as one of more than 4000 bytes (`isLong`) is a
+     * T0626: where in the block of PL/SQL `text` a text bind variable `:k` which run binds as one of more than 4000 bytes (`longs`) is a
      * value in a statement of SQL which makes a longer text (`lengthening`). Oracle takes the limit of that text, 32767 or 4000 bytes, from
      * the size of the bind (`Jdbc.sizeBinds`), and PL/SQL binds the local variable of `wrapped` to the statement by its value, not by its
      * declared size (measured on Oracle Database Free 23.26.4, T0623): so `wrapped` puts it in an NVL with an empty text of a bind of the
      * client of more than 4000 bytes there, whose size the statement gets, as it gets that of the bind of run. Not a target of INTO, and
      * nothing outside of a statement of SQL, where PL/SQL has 32767 bytes for each text. Refused: such a bind variable in GROUP BY which
      * is in the statement elsewhere too, as each NVL has a bind of its own and is another expression (ORA-00979), the driver binding none twice.
+     *
+     * An NVL is a VARCHAR2, so a CHARF (`InBlock.CHAR`, `OWN`) is in one only in a longer text (`inText`), not where the value is itself compared: run
+     * binds it as a CHAR, which a CHAR is compared with blank-padded ("Blank-Padded and Nonpadded Comparison Semantics"), and so is the local
+     * variable (measured on Oracle Database Free 23.26.4). Refused: every form of the statement which `inText` does not know.
      */
-    static java.util.Set<Integer> widened(String text, java.util.function.IntPredicate isLong) throws Failed {
+    static java.util.Set<Integer> widened(String text, java.util.function.IntFunction<InBlock> longs) throws Failed {
         java.util.Set<Integer> out = new java.util.HashSet<>();
         List<Piece> all = pieces(text);
         int i = 0;
@@ -4261,6 +4429,7 @@ final class CobolDatabase {
                 }
             }
             if (lengthening(all, i, end, true)) {
+                List<Piece> statement = all.subList(i, end);
                 boolean distinct = false;
                 for (Piece one : all.subList(i, end)) {
                     distinct |= one.is.equals("DISTINCT") || one.is.equals("UNIQUE");
@@ -4269,7 +4438,9 @@ final class CobolDatabase {
                 int depth = 0;
                 // The depth of the GROUP BY clause now, or of ORDER BY with DISTINCT, or -1.
                 int group = -1;
+                // The places of each which go in an NVL, and how many it has.
                 java.util.Map<Integer, List<Integer>> places = new java.util.TreeMap<>();
+                java.util.Map<Integer, Integer> count = new java.util.HashMap<>();
                 java.util.Set<Integer> grouped = new java.util.TreeSet<>();
                 for (int j = i; j < end; j++) {
                     String is = all.get(j).is;
@@ -4288,17 +4459,22 @@ final class CobolDatabase {
                         group = -1;
                     } else if (is.length() > 1 && is.charAt(0) == ':' && Character.isDigit(is.charAt(1)) && !target) {
                         int k = Integer.parseInt(is.substring(1));
-                        if (!isLong.test(k) || j + 1 < all.size() && all.get(j + 1).is.equals(":=") || delimiter(all, j)) {
+                        InBlock as = longs.apply(k);
+                        if (as == InBlock.SHORT || j + 1 < all.size() && all.get(j + 1).is.equals(":=") || delimiter(all, j)) {
                             continue;
                         }
-                        places.computeIfAbsent(k, x -> new ArrayList<>()).add(all.get(j).from);
+                        List<Integer> there = places.computeIfAbsent(k, x -> new ArrayList<>());
+                        count.merge(k, 1, Integer::sum);
+                        if (as == InBlock.TEXT || inNvl(statement, j - i, k)) {
+                            there.add(all.get(j).from);
+                        }
                         if (group >= 0) {
                             grouped.add(k);
                         }
                     }
                 }
                 for (Map.Entry<Integer, List<Integer>> one : places.entrySet()) {
-                    if (!grouped.contains(one.getKey()) || one.getValue().size() == 1) {
+                    if (!grouped.contains(one.getKey()) || count.get(one.getKey()) == 1 || one.getValue().isEmpty()) {
                         out.addAll(one.getValue());
                     } else if (lengthening(all, i, end, false)) {
                         throw Failed.refused("not supported in Java yet: the bind variable " + one.getKey() + " in GROUP BY, or in ORDER BY with DISTINCT, and"
@@ -4313,13 +4489,36 @@ final class CobolDatabase {
     }
 
     /**
-     * T0626: where in the block of PL/SQL `text` a text bind variable `:k` which run binds as one of more than 4000 bytes (`isLong`) goes into a
+     * What the size of a bind variable of a block is for a statement of SQL in it: at most 4000 bytes in run, or no text (SHORT); more in run, which
+     * the local variable of `wrapped` has to be made (TEXT, and CHAR for a CHARF); or a CHARF whose value has more there too, as it is not NULL and
+     * the block gives it none (OWN).
+     */
+    enum InBlock {
+        SHORT, TEXT, CHAR, OWN
+    }
+
+    /** Whether the CHARF bind variable `k`, the piece `at` of the statement of SQL `all` in a block, goes in an NVL (`widened`). */
+    private static boolean inNvl(List<Piece> all, int at, int k) throws Failed {
+        InText in = inText(all, at, true);
+        if (in.how == Lengthens.OTHER) {
+            throw Failed.refused("not supported in Java yet: the CHARF of the bind variable " + k + ", which run binds as one of more than 4000 bytes, in a statement of SQL"
+                    + " of a block of PL/SQL which has || or a function such as RPAD or UPPER, here in " + in.form + ": it is not known that Java, whose block has the value in a"
+                    + " variable of its own, gives the same there. If the host variable has more than 4000 bytes, give its value to a variable which the block"
+                    + " declares, as long as the host variable, such as V CHAR(5000) := :A for a PIC X(5000), and use that in the statement. Else run the program"
+                    + " with `cobaltite run`, or with NLS_LANG in the character set of the database");
+        }
+        return in.how != Lengthens.NOT;
+    }
+
+    /**
+     * T0626: where in the block of PL/SQL `text` a text bind variable `:k` which run binds as one of more than 4000 bytes (`longs`) goes into a
      * dynamic statement by USING of EXECUTE IMMEDIATE or OPEN, which may make a longer text with it. The statement gets the size of the bind of
      * run (9000 bytes of RPAD, measured on Oracle Database Free 23.26.4), but that of the value of a local variable (4000), and also of an NVL,
      * an expression of PL/SQL. So `wrapped` has a bind of the client there, with its value and size. Not where the text of the statement is
-     * a literal which makes no longer text. Refused: one to which the block may give a value.
+     * a literal which makes no longer text. Refused: one to which the block may give a value. A CHARF which has more than 4000 bytes in the
+     * local variable (`InBlock.OWN`) stays that, a CHAR.
      */
-    static java.util.Set<Integer> direct(String text, java.util.function.IntPredicate isLong) throws Failed {
+    static java.util.Set<Integer> direct(String text, java.util.function.IntFunction<InBlock> longs) throws Failed {
         java.util.Set<Integer> out = new java.util.HashSet<>();
         java.util.Map<String, List<Use>> uses = new java.util.HashMap<>();
         gives(text, uses);
@@ -4354,7 +4553,7 @@ final class CobolDatabase {
                 boolean begins = before.equals("USING") || before.equals(",") || before.equals("IN") && (all.get(j - 2).is.equals("USING") || all.get(j - 2).is.equals(","));
                 String next = j + 1 < all.size() ? all.get(j + 1).is : ";";
                 boolean ends = next.equals(",") || next.equals(";") || next.equals("RETURNING") || next.equals("RETURN");
-                if (!begins || !ends || is.length() < 2 || is.charAt(0) != ':' || !Character.isDigit(is.charAt(1)) || !isLong.test(Integer.parseInt(is.substring(1)))) {
+                if (!begins || !ends || is.length() < 2 || is.charAt(0) != ':' || !Character.isDigit(is.charAt(1)) || longs.apply(Integer.parseInt(is.substring(1))) == InBlock.SHORT) {
                     continue;
                 }
                 if (uses.get(is.substring(1)).stream().anyMatch(u -> u.gives != Gives.NOT)) {
@@ -4362,7 +4561,9 @@ final class CobolDatabase {
                             + " a value, where the statement may make a longer text with it (|| or a function such as RPAD): Oracle sizes that text by the bind, and the block"
                             + " has the value in a variable of its own, whose size does not go to the statement (T0626)");
                 }
-                out.add(all.get(j).from);
+                if (longs.apply(Integer.parseInt(is.substring(1))) != InBlock.OWN) {
+                    out.add(all.get(j).from);
+                }
             }
         }
         return out;
@@ -4408,7 +4609,14 @@ final class CobolDatabase {
             java.util.function.IntPredicate isLong, java.util.function.IntUnaryOperator tableChars) throws Failed {
         java.util.Map<String, List<Use>> uses = new java.util.HashMap<>();
         gives(text, uses);
-        return wrapped(text, kinds, raw, textType, isLong, tableChars, k -> null, k -> false, uses);
+        return wrapped(text, kinds, raw, textType, k -> isLong.test(k) ? InBlock.TEXT : InBlock.SHORT, tableChars, k -> null, k -> false, uses);
+    }
+
+    /** `wrapped` with the size of each bind variable for a statement of SQL, `longs`, for a test. */
+    static Wrapped wrappedLongs(String text, List<String> kinds, java.util.function.IntFunction<String> textType, java.util.function.IntFunction<InBlock> longs) throws Failed {
+        java.util.Map<String, List<Use>> uses = new java.util.HashMap<>();
+        gives(text, uses);
+        return wrapped(text, kinds, false, textType, longs, k -> TEXT_TABLE, k -> null, k -> false, uses);
     }
 
     /** `wrapped` with the elements of the local tables of the types `elementType(k)`, such as " CHAR(4 BYTE)", for a test. */
@@ -4416,7 +4624,7 @@ final class CobolDatabase {
             java.util.function.IntFunction<String> elementType) throws Failed {
         java.util.Map<String, List<Use>> uses = new java.util.HashMap<>();
         gives(text, uses);
-        return wrapped(text, kinds, raw, k -> null, k -> false, tableChars, elementType, k -> false, uses);
+        return wrapped(text, kinds, raw, k -> null, k -> InBlock.SHORT, tableChars, elementType, k -> false, uses);
     }
 
     /** `wrapped` with the text bind variables of `isParameter` as parameters IN CHAR, for a test. */
@@ -4424,7 +4632,7 @@ final class CobolDatabase {
             java.util.function.IntPredicate isParameter) throws Failed {
         java.util.Map<String, List<Use>> uses = new java.util.HashMap<>();
         gives(text, uses);
-        return wrapped(text, kinds, raw, textType, k -> false, k -> TEXT_TABLE, k -> null, isParameter, uses);
+        return wrapped(text, kinds, raw, textType, k -> InBlock.SHORT, k -> TEXT_TABLE, k -> null, isParameter, uses);
     }
 
     /**
@@ -4436,10 +4644,10 @@ final class CobolDatabase {
      * variables, with what is known of the parameters of calls (`Jdbc.directions`).
      */
     private static Wrapped wrapped(String text, List<String> kinds, boolean raw, java.util.function.IntFunction<String> textType,
-            java.util.function.IntPredicate isLong, java.util.function.IntUnaryOperator tableChars, java.util.function.IntFunction<String> elementType,
+            java.util.function.IntFunction<InBlock> longs, java.util.function.IntUnaryOperator tableChars, java.util.function.IntFunction<String> elementType,
             java.util.function.IntPredicate isParameter, java.util.Map<String, List<Use>> uses) throws Failed {
-        java.util.Set<Integer> wide = widened(text, isLong);
-        java.util.Set<Integer> direct = direct(text, isLong);
+        java.util.Set<Integer> wide = widened(text, longs);
+        java.util.Set<Integer> direct = direct(text, longs);
         List<int[]> inserted = new ArrayList<>();
         int line = 1;
         int lineStart = 0;
@@ -4536,7 +4744,12 @@ final class CobolDatabase {
         if (kinds.contains("CharPlain") || kinds.stream().anyMatch(HEX_TABLES::contains)) {
             out.append("COBALTITE_HI PLS_INTEGER; ");
         }
-        boolean handled = pieces(text).stream().anyMatch(p -> p.is.equals("EXCEPTION"));
+        // Not `E EXCEPTION;`, the declaration of one (PL/SQL Language Reference 19, "Exception Handler", "Exception Declaration").
+        List<Piece> words = pieces(text);
+        boolean handled = false;
+        for (int p = 0; p + 1 < words.size(); p++) {
+            handled |= words.get(p).is.equals("EXCEPTION") && !words.get(p + 1).is.equals(";");
+        }
         java.util.Map<Integer, Slot> firstOut = new java.util.HashMap<>();
         for (int k = 1; k <= kinds.size(); k++) {
             String kind = kinds.get(k - 1);
@@ -4890,7 +5103,7 @@ final class CobolDatabase {
             return false;
         }
         boolean any = false;
-        try (PreparedStatement described = c.prepareStatement(text)) {
+        try (PreparedStatement described = c.prepareStatement(forDriver(text))) {
             ResultSetMetaData m = described.getMetaData();
             int n = m == null ? 0 : m.getColumnCount();
             for (int k = 1; k <= n; k++) {
@@ -5868,7 +6081,7 @@ final class CobolDatabase {
         int n;
         String[] types;
         long[] precisions;
-        try (PreparedStatement described = c.prepareStatement(text)) {
+        try (PreparedStatement described = c.prepareStatement(forDriver(text))) {
             ResultSetMetaData m = described.getMetaData();
             n = m == null ? 0 : m.getColumnCount();
             types = new String[n];
@@ -6478,6 +6691,114 @@ final class CobolDatabase {
             } catch (NumberFormatException e) {
                 throw Failed.refused(text + " is no RAW for the database");
             }
+        }
+        return out;
+    }
+
+    /**
+     * `text` as the JDBC driver takes it: each `PATTERN (...)` of a MATCH_RECOGNIZE with a question mark or a brace in it goes in
+     * an escape of its own with backslashes, as `?` is else a parameter and `{` the start of an escape of JDBC
+     * ("MATCH_RECOGNIZE Clause", A.4.4 of the JDBC Developer's Guide 26, which tells of `?` only).
+     */
+    static String forDriver(String text) {
+        if (!text.toUpperCase(Locale.ROOT).contains("MATCH_RECOGNIZE")) {
+            return text;
+        }
+        int[] chars = text.codePoints().toArray();
+        StringBuilder out = new StringBuilder();
+        int written = 0;
+        for (RowPattern p : rowPatterns(chars)) {
+            if (p.special) {
+                out.append(new String(chars, written, p.start - written)).append("{\\ ").append(new String(chars, p.start, p.end - p.start)).append("\\}");
+                written = p.end;
+            }
+        }
+        return written == 0 ? text : out.append(new String(chars, written, chars.length - written)).toString();
+    }
+
+    /** A `PATTERN (...)` of a MATCH_RECOGNIZE from `start` to before `end`; `special`: with a question mark or a brace in it. */
+    record RowPattern(int start, int end, boolean special) {
+    }
+
+    /** Whether `i` is in one of `patterns`, where a question mark is a quantifier and no placeholder. */
+    static boolean inPattern(List<RowPattern> patterns, int i) {
+        for (RowPattern p : patterns) {
+            if (i >= p.start && i < p.end) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * `row_patterns` of sql/database.rs: each `PATTERN (...)` of a MATCH_RECOGNIZE in the text of a statement, where `?` is a quantifier
+     * and no placeholder (row_pattern_quantifier::= of SELECT, SQL Language Reference 26, page 62 of chapter 19).
+     */
+    static List<RowPattern> rowPatterns(int[] chars) {
+        List<RowPattern> out = new ArrayList<>();
+        // The depths of the parentheses in which the PATTERN of a MATCH_RECOGNIZE is still to come.
+        java.util.ArrayDeque<Integer> awaited = new java.util.ArrayDeque<>();
+        int depth = 0;
+        // Where the word PATTERN before the parenthesis is, that parenthesis, and whether the pattern has such a character.
+        int pattern = -1;
+        int opened = 0;
+        boolean special = false;
+        String last = "";
+        int lastAt = 0;
+        for (int i = 0; i < chars.length;) {
+            int c = chars[i];
+            if (c == '\'' || c == '"') {
+                i = quoteEnd(chars, i);
+                last = "";
+                continue;
+            }
+            if (c == '-' && i + 1 < chars.length && chars[i + 1] == '-') {
+                while (i < chars.length && chars[i] != '\n') {
+                    i += 1;
+                }
+                continue;
+            }
+            if (c == '/' && i + 1 < chars.length && chars[i + 1] == '*') {
+                i += 2;
+                while (i + 1 < chars.length && !(chars[i] == '*' && chars[i + 1] == '/')) {
+                    i += 1;
+                }
+                i = Math.min(i + 2, chars.length);
+                continue;
+            }
+            if (Character.isLetter(c) || c == '_') {
+                int end = i;
+                while (end < chars.length && (Character.isLetterOrDigit(chars[end]) || chars[end] == '_' || chars[end] == '$' || chars[end] == '#')) {
+                    end += 1;
+                }
+                last = new String(chars, i, end - i).toUpperCase(Locale.ROOT);
+                lastAt = i;
+                i = end;
+                continue;
+            }
+            if (c == '(') {
+                if (last.equals("MATCH_RECOGNIZE")) {
+                    awaited.push(depth + 1);
+                } else if (last.equals("PATTERN") && pattern < 0 && !awaited.isEmpty() && awaited.peek() == depth) {
+                    awaited.pop();
+                    pattern = lastAt;
+                    opened = depth;
+                    special = false;
+                }
+                depth += 1;
+            } else if (c == ')') {
+                depth = Math.max(depth - 1, 0);
+                if (pattern >= 0 && depth == opened) {
+                    out.add(new RowPattern(pattern, i + 1, special));
+                    pattern = -1;
+                }
+            } else if (c == '?' || c == '{') {
+                special |= pattern >= 0;
+            }
+            if (!Character.isWhitespace(c)) {
+                last = "";
+            }
+            i += 1;
         }
         return out;
     }

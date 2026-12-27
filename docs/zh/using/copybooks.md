@@ -76,7 +76,7 @@ paths = ["copy"]
 cobaltite check --project . src/PROG.cbl
 ```
 
-**命令行**，没有项目时使用。用括号的写法意思相同，而且在任何 shell 中引号都不会丢失：
+**命令行**，没有项目时使用。用括号的写法意思相同，而且在所有 shell 中都一样（[值中有空格时](input/README.md#quotation-marks-on-the-command-line)）：
 
 ```
 cobaltite check --dialect MF --rules unix.toml --preprocess -I copy --directives "FOLDCOPYNAME(LOWER)" src/PROG.cbl

@@ -348,6 +348,37 @@ fn on_threads_as_one_after_the_other() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A point which is accepted while the lines are read, a tab in EXEC SQL (USQ052, GUID-776F3ADD), is told of the file which
+/// has it, also when that file cannot be parsed, and not of the next one: by run, java and check, on threads and one after
+/// the other.
+#[test]
+fn accepted_in_a_file_which_cannot_be_parsed_usq052_guid_776f3add() {
+    let next = |name: &str| program("", name, TEXTS, "           DISPLAY X.\n           STOP RUN.\n");
+    let tab = "           EXEC SQL DELETE FROM T WHERE NAME = 'A\tB' END-EXEC.\n           STOP RUN.\n";
+    let broken = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID BAD\n       XYZ.\n";
+    let files = [("A.cbl", program("", "A", TEXTS, tab) + broken), ("B.cbl", next("B")), ("C.cbl", next("C"))];
+    let dir = folder("reached", &files);
+    let options = ["--dialect", "mf", "--preprocess", "--sql", "oracle", "--unspecified", "USQ052=unguaranteed"];
+    let sources = ["A.cbl", "B.cbl", "C.cbl"];
+    for asked in [&[][..], &["--for", "run"], &["--for", "java"], &["--for", "run,compile,java"]] {
+        let of_jobs = ["1", "3"].map(|jobs| {
+            let (all, code) = document(&dir, &[&["check", "--json", "--jobs", jobs], asked, &options, &sources].concat());
+            assert_eq!(code, Some(1), "{all}");
+            let told: Vec<&Value> = all["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "USQ052").collect();
+            assert_eq!(told.iter().map(|d| (&d["severity"], &d["position"]["file"])).collect::<Vec<_>>(), [(&json!("warning"), &json!("A.cbl"))], "{asked:?} {jobs}: {all}");
+            all
+        });
+        assert_eq!(of_jobs[0], of_jobs[1], "{asked:?}");
+    }
+    for command in ["run", "check"] {
+        let out = cobaltite(&dir, &[&[command], &options[..], &sources].concat());
+        let errors = String::from_utf8_lossy(&out.stderr);
+        let told: Vec<&str> = errors.lines().filter(|l| l.contains("warning: USQ052")).collect();
+        assert!(out.status.code() == Some(1) && told.len() == 1 && told[0].starts_with("A.cbl: "), "{command}: {errors}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// One reading serves run and java but where the source asks what it is compiled to: `__jvm` and `__native` (the page of
 /// $IF of 9.0, HRLHLHCOMP0N), here in a copybook.
 #[test]
@@ -386,5 +417,21 @@ fn a_class_with_data_of_another_file_hrlhlhooxt02() {
     let (all, code) = check(&dir, "run", &["P.cbl", "Savings.cbl", "Account.cbl"]);
     assert_eq!(code, Some(1), "{all}");
     assert!(refusals(&all).iter().any(|d| d["text"].as_str().unwrap().contains("whose source does not come before it")), "{all}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// What only all classes of the run together tell, a method with the name of a PRIVATE one of the superclass (UDT058,
+/// HRLHLHPDFX06), is told once, by all three commands, in the source which has the method and not in the first one.
+#[test]
+fn a_refusal_of_all_classes_together_has_its_file_udt058_hrlhlhpdfx06() {
+    let text = std::fs::read_to_string(format!("{}/tests/compile/oo-method-private-mf.cbl", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    let (program, classes) = text.split_at(text.find("       CLASS-ID. Account").unwrap());
+    let line = classes.lines().position(|l| l.contains("METHOD-ID. \"Own\".")).unwrap() + 1;
+    let dir = folder("classes", &[("P.cbl", program), ("C.cbl", classes)]);
+    let (all, code) = check(&dir, "run,compile,java", &["P.cbl", "C.cbl"]);
+    let told = refusals(&all);
+    assert_eq!((code, told.len()), (Some(1), 1), "{all}");
+    assert_eq!((&told[0]["id"], &told[0]["position"]["file"], &told[0]["position"]["line"]), (&json!("UDT058"), &json!("C.cbl"), &json!(line)), "{all}");
+    assert_eq!(told[0]["refused_by"], json!(["run", "compile", "java"]), "{all}");
     let _ = std::fs::remove_dir_all(&dir);
 }

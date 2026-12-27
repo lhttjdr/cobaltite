@@ -1,0 +1,95 @@
+# METHOD-ID の句が拒否されるとき（Micro Focus）
+
+この文書は英語版 [`docs/using/methods.md`](../../using/methods.md) の翻訳です。正式なのは英語版です。
+
+`METHOD-ID` の句のために Cobaltite がクラスを拒否したとき、代わりに何を書くかを示します。
+
+関連：[メソッドと INVOKE、その根拠](../dialects/compatibility/oo-micro-focus.md#メソッドと-invoke) · [CALL が拒否されるとき](calls.md) · [文書の目次](../README.md#文書の目次)
+
+**Cobaltite が実行できないものは、`run`、`compile`、`java` のどれも、何も実行する前に拒否します。** ソースを直してください。[設定](#private)があるのは、`PRIVATE` メソッドと同じ名前のメソッドだけです。
+
+- `check` だけではこれらの拒否を報告しません。そこでエラーのないソースも、この 3 つのコマンドでは拒否されることがあります。`check --json --for run,compile,java` は報告します（[json.md](json.md#runcompilejava-が拒否するもの)）。
+- `ABSTRACT` と `PRIVATE` のメソッドは、コマンドに渡したソースの間で検査します。その中にないスーパークラスは検査しないので、すべてのクラスを一緒に渡してください。
+
+**実行するもの：** `ABSTRACT`、`GET PROPERTY`、`SET PROPERTY`。プロパティのメソッドは、`GET` または `SET` と大文字のプロパティ名で呼び出します。`METHOD-ID. GET PROPERTY Size.` なら `INVOKE A "GETSIZE"` です。
+
+**正しいプログラムでは何も変えないので受け入れる句：** `PUBLIC`、`PRIVATE`、`PROTECTED`、`INTERNAL`、`FINAL`、`OVERRIDE`、`SYNC`、および `CLASS-OBJECT` 段落の中の `STATIC`。
+
+- プログラムがこれらを守っているかは検査しません。別のクラスからの `PRIVATE` メソッドの `INVOKE` も実行します。
+- `SYNC` はほかのスレッドをメソッドから締め出します。Cobaltite ではプログラムのスレッドは 1 つだけで、別のスレッドを始めるものは拒否します。
+
+## メッセージから直し方へ
+
+| メッセージの文 | すること |
+| --- | --- |
+| `not supported: STATIC of a method in the OBJECT paragraph …` | メソッドを `CLASS-OBJECT` 段落に[移す](#static) |
+| `not supported: EXTENSION of a method …` | メソッドをそのクラス自身か、クラス拡張（`CLASS-ID. … EXTEND …`）に書き、最初のパラメーターの代わりに `SELF` を使う |
+| `… has a PRIVATE method of this name, and it is not known which of the two INVOKE SELF executes there …`（`UDT058`） | [どちらかのメソッドに別の名前を付ける](#private) |
+| `the class … has no method …, while that of …, which it inherits, is ABSTRACT …` | そのクラスにこの名前のメソッドを書く。オブジェクトを作らないなら、`CLASS-ID` に `IS ABSTRACT` を書く |
+| `the class … has the ABSTRACT method … and is not ABSTRACT itself …` | そのクラスの `CLASS-ID` に `IS ABSTRACT` を書く |
+| `ABSTRACT of a method in the CLASS-OBJECT paragraph …`、`not supported: ABSTRACT of the method … in the class extension …` | この語を取り除き、メソッドの中身を書く |
+| `not supported: REDEFINE of a method …` | オブジェクト参照の記述にかかわらずオブジェクトのクラスのメソッドを実行してよいなら、この語を取り除く。そうでなければメソッドに別の名前を付ける |
+| `not supported: ASYNC of a method …`、`not supported: ASYNC-VALUE of a method …`、`not supported: ASYNC-VOID of a method …` | 呼び出し側がメソッドの終わりを待ってよいなら、この語を取り除く |
+| `a method with GET PROPERTY has no USING and has RETURNING …` | 値を持つ項目を付けて `PROCEDURE DIVISION RETURNING …` と書く |
+| `a method with SET PROPERTY has one parameter after USING and no RETURNING …` | 値を受け取る項目を 1 つ付けて `PROCEDURE DIVISION USING …` と書く |
+
+## PRIVATE
+
+サブクラスに、スーパークラスの `PRIVATE` メソッドと同じ名前のメソッドがあります。サブクラスのオブジェクトに対して、スーパークラスの中の `INVOKE SELF` がどちらを実行するかを述べる Micro Focus のページはないので、既定では拒否します（[UDT058](../unspecified-behaviour.md#登録済みの点)）。
+
+- スーパークラスのメソッドのつもりなら、サブクラスのメソッドに別の名前を付けます。
+- サブクラスのメソッドのつもりなら、`PRIVATE` の代わりに `PROTECTED` と書きます。
+- ソースを変えずにサブクラスのメソッドを実行させることもできます。警告が出て、Micro Focus が同じことをする保証はありません。
+
+```sh
+cobaltite run --dialect MF --unspecified UDT058=unguaranteed PROG.cbl
+```
+
+プロジェクトでは `cobaltite.toml` に書きます。
+
+```toml
+[unspecified]
+rules = { UDT058 = "unguaranteed" }
+```
+
+## STATIC
+
+`STATIC` のあるメソッドはクラスのもので、そのオブジェクトのものではありません。次のクラスは拒否します。
+
+```cobol
+CLASS-ID. Account INHERITS FROM Base.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Account IS CLASS "account"
+    Base IS CLASS "base".
+OBJECT.
+METHOD-ID. "rate" STATIC.
+LINKAGE SECTION.
+01 L PIC 9(4).
+PROCEDURE DIVISION RETURNING L.
+    MOVE 3 TO L
+    EXIT METHOD.
+END METHOD "rate".
+END OBJECT.
+END CLASS Account.
+```
+
+次のクラスは動きます。`INVOKE Account "rate" RETURNING …` で呼び出します。
+
+```cobol
+CLASS-ID. Account INHERITS FROM Base.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Account IS CLASS "account"
+    Base IS CLASS "base".
+CLASS-OBJECT.
+METHOD-ID. "rate".
+LINKAGE SECTION.
+01 L PIC 9(4).
+PROCEDURE DIVISION RETURNING L.
+    MOVE 3 TO L
+    EXIT METHOD.
+END METHOD "rate".
+END CLASS-OBJECT.
+END CLASS Account.
+```

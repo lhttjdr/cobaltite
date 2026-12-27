@@ -361,7 +361,7 @@ fn sql_with_a_version_in_the_project() {
 fn project_option_names_its_commands() {
     let root = project("option");
     let (out, errors, code) = cobaltite(&root, &["parse", "src/MAIN.cbl"]);
-    let message = "--project is only for check, lint, format, run, test, ir, sql, java, compile, export, find and analyze.";
+    let message = "--project is only for check, lint, format, run, test, ir, sql, java, compile, export, find, analyze and rules.";
     assert_eq!((out.as_str(), errors.trim_end(), code), ("", message, Some(2)));
     let _ = std::fs::remove_dir_all(&root);
 }

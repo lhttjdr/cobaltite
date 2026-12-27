@@ -191,6 +191,14 @@ fn is_sql99_join(node: &Rc<Tree>) -> bool {
     node.is_node_named("tableReferenceList") && has_word(node, &["JOIN"]) && !in_plsql(node)
 }
 
+/// Whether a node is what CROSS APPLY or OUTER APPLY is with: a child of the `tableReference` after an `applyOperator`.
+fn is_applied(node: &Rc<Tree>) -> bool {
+    let Some(reference) = node.parent() else { return false };
+    let Some(list) = reference.parent() else { return false };
+    let nodes: Vec<Rc<Tree>> = list.children().into_iter().filter(|c| c.is_node()).collect();
+    nodes.windows(2).any(|w| Rc::ptr_eq(&w[1], &reference) && w[0].is_node_named("applyOperator"))
+}
+
 /// What came later than a version: what it is, the version, and where the manuals say so.
 struct Later {
     what: &'static str,
@@ -962,6 +970,10 @@ pub fn objections(tree: &Rc<Tree>, version: &str, options: Options) -> Vec<(Toke
         }
         if in_sql && !in_plsql && forms::is_table_as(&node) {
             out.extend(node.start_token().and_then(|t| of_form(&forms::TABLE_AS, version, options).map(|say| (t, say))));
+        }
+        // Of 12.1 after APPLY, which is reported itself.
+        if in_sql && !in_plsql && node.is_node_named("tableFunction") && !is_applied(&node) {
+            out.extend(node.start_token().and_then(|t| of_form(&forms::TABLE_FUNCTION, version, options).map(|say| (t, say))));
         }
         if let Some(alias) = node.child_named("correlationName").filter(|_| in_sql && !in_plsql && node.is_node_named("insertStatement")) {
             out.extend(alias.start_token().and_then(|t| of_form(&forms::INSERT_ALIAS, version, options).map(|say| (t, say))));

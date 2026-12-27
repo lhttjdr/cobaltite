@@ -797,7 +797,26 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
 | `as it is not known whether another file of the run unit still has it locked` | もう一方のファイルの `UNLOCK` の後、失敗した文の後、`LOCK MODE IS AUTOMATIC` のファイルでの `WITH IGNORE LOCK` の後に、ロックが残っているかを述べたマニュアルはありません。`COMMIT` か `CLOSE` でロックを解除してください。または `--unspecified UFI036=unguaranteed` のように、メッセージにあるコードを付けます。その場合、レコードはロックされていないものとします |
 | `UFI033` | ファイルに `SHARING` があり、`LOCK MODE` がありません。`LOCK MODE IS MANUAL` か `AUTOMATIC` を加えてください |
 | `as its RELATIVE KEY has another number` | `READ NEXT` の後、相対ファイルの `RELATIVE KEY` がロックされたレコードの番号になるかを述べたマニュアルはありません。その後でプログラムがこの項目を使わないなら、`--unspecified UFI037=unguaranteed` を付けてください。項目は元のままです。または、順に読むだけのファイルから `RELATIVE KEY` を外してください |
-| `with locks for each record, which are not done here` | この場合のレコードのロックはありません。順ファイル、Server Express 5.0 かレベル 13 より前の版、Java に変換またはコンパイルしたプログラム、`USING` のある `SORT`、UNIX での 1 つのファイルの 2 つのハード リンク、最初のファイルが開いている間に別のプログラムが変更した索引ファイルです。2 つ目の `OPEN` の前に最初のファイルを閉じるか、`cobaltite run` を使ってください |
+| `with locks for each record, which are not done here` | この場合のレコードのロックはありません。順ファイル、Server Express 5.0 かレベル 13 より前の版、`USING` のある `SORT`、1 つのファイルの 2 つのハード リンク、最初のファイルが開いている間に別のプログラムが変更した索引ファイルです。2 つ目の `OPEN` の前に最初のファイルを閉じてください |
+| `the system does not tell whether these are two names, hard links, of one file` | Windows で、一部のネットワーク ドライブのようにファイルのインデックスがないドライブの場合です。2 つのファイルが同時に開いていて、一方を変更できます。一方のファイルをローカル ドライブにコピーし、そのコピーでプログラムを実行してください |
+
+## ファイルを逆に読む（Micro Focus）
+
+`READ ... PREVIOUS` は相対ファイルと索引ファイルを末尾から先頭の方向へ読みます。ファイルの先頭では `AT END` を実行します。その後に `READ NEXT` で先頭から末尾の方向へ読むプログラムは、終了コード 3 と `not supported: READ NEXT of the file CUSTOMERS after READ PREVIOUS found no record before the first one` で終わります。どのレコードを読むかを述べたマニュアルがないためです。続けるには 2 つの方法があります：
+
+- プログラムを変える：次のように、`READ NEXT` の前に `START` でファイルの位置を決めます。
+- プログラムを変えない：`--unspecified UFI038=unguaranteed` を付けます。`READ NEXT` は最初のレコードを読みます。
+
+```cobol
+           READ CUSTOMERS PREVIOUS
+               AT END
+                   MOVE LOW-VALUES TO CUSTOMER-ID
+                   START CUSTOMERS KEY >= CUSTOMER-ID
+           END-READ
+           READ CUSTOMERS NEXT
+```
+
+`READ NEXT` がファイルの終わりに達した後、`READ PREVIOUS` の状態は 46 です。先に `KEY <=` の `START` を使ってください。[Micro Focus の READ PREVIOUS](../../dialects/compatibility/execution.md#micro-focus-の-read-previous) を参照。
 
 ## 同じ実行の別のファイルが削除したレコード
 
@@ -931,6 +950,7 @@ Micro Focus の `ASSIGN` 句には、1 つのファイル名のほかにも書�
   cobaltite run --dialect MF PROG.cbl
   ```
 
+<a id="a-device-before-the-name"></a>
 ### 名前の前の装置
 
 名前の前の `DISK`、`DISK FILE`、`KEYBOARD`、`DISPLAY` は無視します（HRLHLHPDF209）。ファイルはその名前のファイルで、キーボードや画面ではありません。編成はほかの句で決まります。設定は要りません。
@@ -1110,6 +1130,37 @@ Micro Focus の `ASSIGN` 句には、1 つのファイル名のほかにも書�
   cobaltite run --dialect MF:9 --rules MF --unspecified UFI032=unguaranteed PROG.cbl
   ```
 
+### まだ名前の入っていない項目
+
+プログラムは `OPEN` の前に、`ASSIGN` の項目へファイルの名前を入れる必要があります（BKFHFHNAMES005）。入れないと名前は空白だけになり、そのとき `OPEN` がどうなるかを述べたマニュアルはありません。
+
+- 影響を受けるプログラム：`ASSIGN` の項目に一度も値を入れていない、または空白だけのままファイルを開くもの。環境変数 `COBDATA` を設定していてもいなくても同じです。`FILE STATUS` があっても変わりません。37 のような状態は返らず、プログラムは先へ進めません。
+- `OPEN` で出て、実行を終わらせるメッセージ：
+
+  ```
+  not supported: opening CUST, as its name is only spaces, and it is not known what the compiler does then
+  ```
+
+- 書き方：最初に実行される可能性のある `OPEN` のそれぞれの前で、項目に名前を転記します。名前のないファイルを受け入れる設定はありません。
+
+  ```cobol
+             SELECT CUST ASSIGN TO CUST-NAME
+                 FILE STATUS IS CUST-STATUS.
+        * …
+         WORKING-STORAGE SECTION.
+         01  CUST-NAME           PIC X(40).
+         01  CUST-STATUS         PIC XX.
+        * …
+             MOVE "cust.dat" TO CUST-NAME
+             OPEN OUTPUT CUST
+  ```
+
+- 実行の仕方。`COBDATA` を設定しているとき、`run` にはプラットフォームの指定が必要です。その中のフォルダーの区切り方がプラットフォームで決まるためです（HRENRHENVV01）。ここでは[名前の前の装置](#a-device-before-the-name)の規則ファイル `unix.toml` を使います。
+
+  ```
+  cobaltite run --dialect MF --rules unix.toml PROG.cbl
+  ```
+
 ## Micro Focus の指令
 
 Micro Focus の IDE のプロジェクトファイル（`.cblproj`、`.mfproj`）は読みません。プロジェクトのプロパティの設定も読みません（そこにある `DIALECT` など）。そのような設定が示すことは、Micro Focus の指令として書きます。指令はそれぞれ `$SET` の後ろに書くテキストで、`cobaltite.toml` かコマンドラインに書きます。方言が `mf` のときだけ使えます。
@@ -1121,8 +1172,10 @@ directives = ['DIALECT"OSVS"', 'USE"proj"']
 ```
 
 ```
-cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
+cobaltite check --dialect MF --directives "DIALECT(OSVS) USE(proj)" PROG.cbl
 ```
+
+値に空白があるときの引用符の書き方は、シェルによって違います。[コマンドラインの引用符](#quotation-marks-on-the-command-line)を参照してください。
 
 コピーブックが見つからないときの対処と、`FOLDCOPYNAME` と `COPYEXT` を書く場所は、[copybooks](../copybooks.md) を参照してください。
 
@@ -1153,6 +1206,39 @@ cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
 - 自由形式で字下げした行は指令ではありません。Koopa のテストと同じで、`EXEC SQL` ブロックの中の PL/SQL の `$` 行もそうです。このブロックの外では、どの方言でも拒否され、黙って捨てられることはありません。cobc 3.2 はこれを指令として扱い（実測）、Micro Focus にはそのコンパイラの扱いを述べたページがありません。
 - 桁の規則は cobaltite-rules の `cobsql::dollar_column` ひとつだけで、読み取り、構文解析前の `PREPROCESS(cobsql)` の検索、意味解析のすべてがこれを使います。テスト `mf_dollar_column`（cobaltite-parser）。
 - 構文解析前の検索は、指令の行をソースのエンコーディング（`--encoding` またはプロジェクトのもの）で読みます。その文字でないバイトと、固定形式の 72 桁目が二つに切る文字は、行と桁を示して拒否され、U+FFFD としては読みません（HHBUCHCOMP08、テスト `cobsql_pre_scan_in_shift_jis_and_euc_jp_hhbuchcomp08`、cobaltite-rules）。
+
+<a id="quotation-marks-on-the-command-line"></a>
+### コマンドラインの引用符
+
+**値に空白のない指令は、括弧で書きます。この書き方はどのシェルでも同じです。** 括弧は引用符と同じ意味ですが（HRCDRHCDIR0X）、括弧の中の値に空白は使えません（HHBUCHCOMP08）。
+
+```
+cobaltite check --dialect MF --directives "FOLDCOPYNAME(LOWER)" PROG.cbl
+```
+
+値に空白があるときは引用符が必要で、その渡し方はシェルごとに違います。
+
+bash、sh と、PowerShell 7.3 以降：
+
+```
+cobaltite check --dialect MF --directives 'PROTOTYPE"REQUIRED WARNING"' PROG.cbl
+```
+
+`cmd.exe` とバッチファイル：
+
+```
+cobaltite check --dialect MF --directives "PROTOTYPE\"REQUIRED WARNING\"" PROG.cbl
+```
+
+Windows PowerShell 5.1：`cobaltite` のすぐ後ろに `--%` を書きます。行の残りはそのまま渡され、`$dir` のような変数も値に置き換わりません。
+
+```
+cobaltite --% check --dialect MF --directives "PROTOTYPE\"REQUIRED WARNING\"" PROG.cbl
+```
+
+- `cmd.exe` と Windows PowerShell 5.1 で bash の書き方をすると、引用符が失われます。メッセージに `PROTOTYPEREQUIRED` と出たら、これが原因です。
+- `cobaltite.toml` の `directives`、`cobol.dir`、`$SET` はシェルを通りません。使うシェルが人によって違うときは、このどれかに書いてください。
+- sh、bash、`cmd.exe`、Windows PowerShell 5.1、PowerShell 7.6 で試しました。zsh と、PowerShell 7.0 から 7.2 は試していません。
 
 ### レベル：LANGLEVEL、MFLEVEL、MF
 

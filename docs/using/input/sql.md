@@ -83,6 +83,11 @@ cursor with `SCROLL`. For Pro\*COBOL, with answers as with a database, a scrolla
 is as in the SQL Reference of Db2. That tells two things about `NEXT` after the last row and `PRIOR`
 before the first one, so a `FETCH` for which it matters needs its own entry then.
 
+A `FETCH` of Pro\*COBOL without `INTO` or `USING` is refused before the program runs, whether the cursor has rows or not: "the INTO clause and
+list of output host variables are part of the FETCH statement" (Pro\*COBOL Programmer's Guide 19c, 5-11, E-37). The message says "as it has no INTO or
+USING, which tell where the row goes". A `--` before them on the same line, as in `FETCH C--R INTO :N`, makes them a comment: rename the cursor
+(`two_hyphens_inside_the_name_of_a_cursor_2_2_6`).
+
 | | Db2: `FETCH NEXT ROWSET FROM C FOR :N ROWS INTO ...` | Oracle and HiRDB: `FETCH C INTO ...` with tables |
 | --- | --- | --- |
 | Rows | as `FOR` says, or else as many as the last rowset | as many as the shortest table has, or as `FOR :N FETCH` says |
@@ -161,6 +166,7 @@ Not checked, and why:
 - Statements with AT, as "Pro*COBOL checks only the syntax of remote data manipulation statements"; tables of a database link (`@`).
 - The names in a block of PL/SQL, which may be those of the block itself; MERGE and the other statements, which 14.7.54 does not name.
 - Unqualified columns beside a table of the data dictionary, a common table expression, a derived table or JSON_TABLE, whose columns strict mode does not know.
+- Columns, also qualified by the alias, of a table with `PIVOT`, `UNPIVOT`, `MATCH_RECOGNIZE`, `HIERARCHIES` or a list of names for its columns: the alias names the result, which has columns of its own.
 - The pseudocolumns of chapter 3 of the SQL Language Reference 19 and the functions without arguments (CURRENT_DATE, SYSTIMESTAMP and the others), and the aliases of the select list.
 - 14.7.54 and 6.1.4 also ask for USERID with a block of PL/SQL, while D.3.1.2 says a check without connecting works "as long as your program does not call any stored procedures or functions from an anonymous PL/SQL block". Strict mode cannot tell such calls from the block's own subprograms, so it does not ask for USERID.
 
@@ -208,7 +214,7 @@ The length field of `VARCHAR`, `VARRAW`, `LONG VARCHAR` and `LONG VARRAW` is rea
 - "Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)" (Programmer's Guide 19c, F.1.2, GUID-5EBBE48C; 23 and 26 the same; Getting Started for Windows 10.2, 2-2).
 - That sentence is in the appendix for Windows (Net Express). That it holds on every little-endian machine, Linux too, is an inference: the guides tell no byte order for other platforms; they name Linux and Windows little-endian and Solaris big-endian only for PIC N (23, 4.14, "Platform Endianness Support"), and the INTEGER type has "the order of the bytes in a word" platform-dependent (19c, 4.1.2.8, GUID-282854D2).
 - A host variable of `PIC X(n)` holds it in its first 2 or 4 bytes. A group holds it in its first item when that is a binary item of those bytes in the order of the machine: COMP with the rules of IBM, COMP-5 with those of Micro Focus, or COMP under `MAKESYN "COMP-5" = "COMP"`, with which Appendix F builds the programs (GUID-68A666E6). Any other group (one item, three or more, a first item which is not binary, or one of another size) is the point `USQ054`: the guides do not tell how SQLLIB takes it. It is refused by default; at `unguaranteed` the bytes of the group are taken as they are (`raw-bytes`), length field and text alike.
-- With little-endian rules a length field which is, or is in, a COMP, BINARY or COMP-4 item, which is big-endian there, is the point `USQ053`, refused at every level before the program runs: no manual tells whether the precompiler makes the item COMP-5, as `COMP-5=yes` does with "all COMP data items (if they are potential host variables)" (Getting Started for Windows 10.2, 2-2).
+- With little-endian rules a length field which is, or is in, a COMP, BINARY or COMP-4 item, which is big-endian there, is the point `USQ053`, refused at every level before the program runs: no manual tells whether the precompiler makes the item COMP-5 without the option COMP5. With [COMP5=YES](procobol-options.md#procobol-comp5) it is COMP-5 and runs (Getting Started for Windows 10.2, 2-2).
 - Tests: `var_length_fields_in_the_order_of_the_machine_guid_5ebbe48c` and `var_length_field_big_endian_usq053_guid_5ebbe48c` (with a COMP length item under `$SET MAKESYN "COMP-5" = "COMP"` and the rules of Micro Focus, which runs) and `var_group_of_another_shape_usq054` (the rules of IBM and of Micro Focus, at the default level, `measured` and `unguaranteed`) (sql/cases.rs, which the Java runtime runs too), and with a database `apps/cobaltite-cli/tests/oracle/varmf.cbl`.
 - The DATA of ANSI dynamic SQL whose TYPE is 9, 15, 94 or 95 has its length field in the same order (see "Descriptors of Pro*COBOL"; test `ansi_dynamic_length_fields_in_the_order_of_the_machine_guid_5ebbe48c`, and `apps/cobaltite-cli/tests/oracle/ansivarmf.cbl` with a database).
 
@@ -667,7 +673,7 @@ More of Method 4, as it is here:
   - The positive integer of a cut text is its length, and -2 above 32767. Both are inferred: 5-3 says them of an indicator variable, and chapter 11 names only -1, 0 and a positive integer.
   - The length is in bytes, inferred too. 5-3 has it "in characters, instead of bytes, for multibyte Globalization Support host variables", which are PIC N and PIC G (4-23), and dynamic SQL does not take those ("No Dynamic SQL", 4-29). So nothing here differs from 5-3: a `PIC X` buffer with double-byte text gets bytes, as a `PIC X` host variable of a static FETCH does.
   - With `FOR :n` of EXECUTE and FETCH, the element for the next row of item j is SELDVLN(j)/BNDDVLN(j) bytes after the one before it (11-29), and its indicator 2 bytes after the one before it: Pro\*C gives an array of `short` there (Pro\*C/C++ Programmer's Guide 19c, 15.6.19, GUID-94EB52EA).
-  - With little-endian rules (Micro Focus) an indicator in a COMP, BINARY or COMP-4 item, or a group which begins with one, is the point `USQ053`, as a length field is, refused at every level at `CALL "SQLADR"` before the program runs. SQLLIB writes it in the order of the machine, so a length of 9 would show as 2304. "For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA" (11-3). COMP-5 runs, and so does COMP under `MAKESYN "COMP-5" = "COMP"` (19c, F.1.1, GUID-68A666E6): test `oracle_method_4_indicators_big_endian_usq053_11_3`.
+  - With little-endian rules (Micro Focus) an indicator in a COMP, BINARY or COMP-4 item, or a group which begins with one, is the point `USQ053`, as a length field is, refused at every level at `CALL "SQLADR"` before the program runs. SQLLIB writes it in the order of the machine, so a length of 9 would show as 2304. "For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA" (11-3). COMP-5 runs, and so does COMP with [COMP5=YES](procobol-options.md#procobol-comp5) or under `MAKESYN "COMP-5" = "COMP"` (19c, F.1.1, GUID-68A666E6): test `oracle_method_4_indicators_big_endian_usq053_11_3`.
   - An indicator which is a number of another size or format, or has no sign, such as `SEL-DI PIC S9(9) COMP` of the example on 11-18, is the point `USQ095`, refused at `CALL "SQLADR"` before the program runs ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql)). What the CALL does not show, such as a `PIC X` area or an address set in another way, is not refused; 2 bytes are used there.
   - The 64-bit SQLDA, whose addresses are `PIC S9(18)` and which has SELDFILL1 and SELDFILL2 (26, Figure 11-1), works as the 32-bit one.
   - Tests: `oracle_method_4_indicators_have_2_bytes_5_3_11_4_11_8` and `oracle_method_4_indicators_of_other_sizes_usq095_11_18` (`crates/cobaltite-interp/tests/sql/cases.rs`, run and Java); with a database `tests/oracle/method4ind.cbl` and `method4for.cbl` (run, compiled and Java).
@@ -681,7 +687,7 @@ More of Method 4, as it is here:
   - Note 2 of Table 11-2 (11-12): "Include the n-byte length field". Pro*COBOL declares it `PIC S9(4) COMP` (10.2, 4-21).
   - With `COMP-5=yes` the items which the precompiler generates are COMP-5, and with `COMP-5=no` "precompiled files generally do not run on Intel platforms" (Getting Started for Windows 10.2, 2-2). So SQLLIB reads the length field in the order of the machine.
   - With the rules of Micro Focus the length field therefore has to be COMP-5. A buffer of `CALL "SQLADR"` which is a group beginning with a COMP, BINARY or COMP-4 item of 2 or 4 bytes is refused before the program runs, whatever it holds: read byte-swapped, 256 would be 1, and the manual does not tell what happens with `COMP-5=no`. It is the point `USQ053`, as with EXEC SQL VAR, refused at every level (test `oracle_method_4_length_fields`, at the default level, `unguaranteed` and `measured`).
-  - `PIC X(n) VARYING` makes its -LEN COMP here, as the option COMP5 is refused (see "COMP5 and FORMAT"), so under those rules a VARYING item given to `CALL "SQLADR"` is refused in the same way.
+  - `PIC X(n) VARYING` makes its -LEN COMP without the option COMP5, so under those rules a VARYING item given to `CALL "SQLADR"` is refused in the same way. With [COMP5=YES](procobol-options.md#procobol-comp5) the -LEN and the COMP length fields are COMP-5, and such buffers run (test `comp5_converts_comp_items_a96113_04_2_2`).
   - EXEC SQL VAR has its length field in the same order; there a COMP length field with little-endian rules is the point `USQ053` (see "EXEC SQL VAR and ARRAYLEN of Pro*COBOL").
 - A buffer of FLOAT (4) is COMP-1 or COMP-2 of the program (Table 11-2 on 11-12): hexadecimal with the rules of IBM, binary with those of Micro Focus (`run.floating-point`).
   - "set SELDVTYP(J) to 4 and SELDVLN(J) to the length of COMP-1 numbers on your system" (10.2, 11-14).
@@ -912,6 +918,20 @@ Not reported, as the Oracle8 SQL Reference 8.0 has them already, or they have no
 - E021-04 and E021-05, `CHARACTER_LENGTH` and `OCTET_LENGTH`, which Oracle has as `LENGTH` and `LENGTHB`
   (Table B-2 of 9.0.1 and 11.1): a call of a function, which may be one of the user.
 
+## Tables of FROM with host variables
+
+The tables of `FROM` can have host variables in them; the statement goes to the database as the program has it, in `run` and in Java. The syntax is `table_reference::=` and `join_clause::=` of SELECT (SQL Language Reference 26, pages 47 to 53 of chapter 19).
+
+- Joins: `JOIN` in all its forms, `NATURAL JOIN` also after a name of the table, `CROSS APPLY`, `OUTER APPLY`, `JOIN TO ONE (...)`, and `PARTITION BY` of an outer join.
+- Tables: a query, `LATERAL (query)`, `TABLE (...)` with or without `(+)`, `THE (query)`, a table function, `(VALUES ...)`, `XMLTABLE`, `JSON_TABLE`, `ONLY (...)`, `CONTAINERS (...)`, `SHARDS (...)` and `HIERARCHIES (...)`.
+- After a table: `PARTITION` and `SUBPARTITION` (also with `FOR`), `SAMPLE`, `AS OF`, `VERSIONS`, `PIVOT` and `UNPIVOT`.
+- `NATURAL`, `OUTER`, `LATERAL` and `APPLY` are not reserved words of Oracle: each stays a name where the join or the query does not follow.
+- `MATCH_RECOGNIZE (...)` after a table or query, with all clauses of `row_pattern_clause::=` (pages 60 to 64). A host variable can be in `DEFINE`, whose conditions are those of SQL (page 112), not in `PATTERN`, whose diagram has numbers only. One in `MEASURES` goes to the database, which decides: the list of what a measure can contain has literals, columns and functions, no host variable (page 107; 12.1, 19-45). Oracle Database Free takes one. In Java a pattern with `?` or `{` goes to the driver in its escape `{\ ... \}` (JDBC Developer's Guide 26, A.4.4, which tells of `?` only), so the offset of a parse error is not known there.
+- In dynamic SQL a `?` in that `PATTERN` is a quantifier (page 62), not a placeholder. A `?` in a text literal, a quoted name or a comment is not one either.
+- A query can begin with `WITH` wherever a query is in parentheses, and after `INSERT INTO` (`with_clause`, page 64); its queries can be `VALUES` (23) and have `SEARCH` and `CYCLE`. In a `WITH` inside another the manual has `VALUES` and recursion as unsupported, and a `WITH` inside a recursive one too (page 64); such a statement goes to the database, which decides. The names of a `WITH` hold in its own query only, also in the lists of tables and columns.
+- Not yet, as the grammar does not have them: `GRAPH_TABLE` (a language of patterns of its own), `ANALYTIC VIEW (...)`, external tables in the query (`EXTERNAL`, whose diagrams have no expression) and `FUNCTION` or `PROCEDURE` in `WITH`. With a host variable in such a text the program is refused ("not understood"); without one the text goes to the database.
+- Tests: `tables_of_from_with_host_variables`, `tables_of_from_with_host_variables_with_the_database`, `names_of_tables_in_from`, `common_sql_of_oracle_is_understood`, `columns_of_queries_as_sources`, `the_pattern_of_match_recognize_in_java`, `question_marks_of_dynamic_sql_which_are_no_placeholders`.
+
 ## Oracle's own SQL in Pro*COBOL
 
 The forms of Oracle's own SQL in the same statements are reported in the same way, before the first
@@ -933,7 +953,12 @@ release whose SQL Reference has them, by its "What's New" (to 11.2) or "Changes 
 | `WITH FUNCTION` and `PROCEDURE`; `LATERAL`; `CROSS APPLY`, `OUTER APPLY`; `OFFSET` and `FETCH FIRST` or `NEXT` in a query; `MATCH_RECOGNIZE`; `IS JSON`; `JSON_TABLE` | 12.1 (19-17; 19-22; 19-32; 19-41; 19-44; 6-21; 7-154) |
 | `WINDOW` | 20 (p. xxxii) |
 | `GRAPH_TABLE`; `SELECT` without `FROM`; `FROM` or `USING` of `UPDATE` and `DELETE`; `OLD` and `NEW` in `RETURNING`; `GROUP BY ALL` | 23 |
+| `PARTITION FOR`, `SUBPARTITION FOR` | 11.1 (17-26) |
+| `PERIOD FOR` in `AS OF` and `VERSIONS` | 12.1 (19-7) |
+| a table function in `FROM` without `TABLE` | 18 (12-56 of the PL/SQL Language Reference 18) |
+| `VALUES` as a table of `FROM` | 23 (page 48 of chapter 19) |
 | `QUALIFY` | 26 |
+| `JOIN TO ONE` | 26 (page 47 of chapter 19) |
 | `NULLS FIRST`, `NULLS LAST` of `ORDER BY` | 8.1.6 (`order_by_clause`, 7-580 of the Oracle8i SQL Reference 8.1.6) |
 | `WAIT n` of `FOR UPDATE` | 9.0 (`for_update_clause`, 17-11 of the Oracle9i SQL Reference 9.0.1) |
 | `CREATE MATERIALIZED VIEW` | 8.1.5 (`CREATE MATERIALIZED VIEW / SNAPSHOT`, 7-300 of the Oracle8i SQL Reference 8.1.5) |

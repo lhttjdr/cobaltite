@@ -15,6 +15,7 @@
 //! has it.
 //! Needs clang, as `tests/native` tells; without it the tests are skipped.
 
+mod limit;
 mod native;
 mod parallel;
 
@@ -588,51 +589,130 @@ fn parse_error_offset_not_known_stops_a_compiled_program_8_3_3_4_usq076() {
     fs::remove_dir_all(&work).unwrap();
 }
 
-/// Two files of one path which both can have it open need locks for their records (HRLHLHPDFA07), which `run` has for relative and
-/// indexed files (crates/cobaltite-interp/tests/mf_record_locks.rs) and compiled programs do not: a compiled program refuses the
-/// second OPEN with AUTOLOCK (HRCDRHCDIR1F), MS (HRLHLHDMSO01U913) and LOCK MODE (HRLHLHPDF209), and does nothing after it.
+/// The files F, LOCK MODE IS AUTOMATIC, G, MANUAL, and M, MANUAL with several locks, or with these clauses, on one path; `<F2>` in `procedure` names the second
+/// record for F, `~` displays the status, and `~F` the record area of F after it. `MADE` writes the records 01one, 02two and 03six.
+fn locking_program(name: &str, head: &str, kind: &str, clauses: [&str; 3], procedure: &str) -> String {
+    let made = "OPEN OUTPUT F <F1> MOVE '01one' TO FR WRITE FR <F2> MOVE '02two' TO FR WRITE FR <F3> MOVE '03six' TO FR WRITE FR CLOSE F\n    ";
+    let mut procedure = procedure.replace("MADE", made);
+    let (mut selects, mut files, mut numbers) = (String::new(), String::new(), String::new());
+    for (file, clauses) in ["F", "G", "M"].into_iter().zip(clauses) {
+        let key = if kind == "INDEXED" { format!("RECORD KEY {file}K") } else { format!("RELATIVE KEY {file}N") };
+        selects += &format!("    SELECT {file} ASSIGN TO \"path.dat\" ORGANIZATION {kind} ACCESS DYNAMIC {key} {clauses} FILE STATUS S.\n");
+        files += &format!("FD {file}.\n01 {file}R.\n 05 {file}K PIC XX.\n 05 {file}T PIC X(3).\n");
+        numbers += &format!("01 {file}N PIC 9(4).\n");
+        for n in 1..=5 {
+            procedure = procedure.replace(&format!("<{file}{n}>"), &format!("MOVE '0{n}' TO {file}K MOVE {n} TO {file}N"));
+        }
+        procedure = procedure.replace(&format!("~{file}"), &format!("PERFORM TELL DISPLAY {file}R"));
+    }
+    let procedure = procedure.replace('~', "PERFORM TELL");
+    format!(
+        "{head}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n{selects}DATA DIVISION.\nFILE SECTION.\n{files}\
+         WORKING-STORAGE SECTION.\n01 S.\n 02 S1 PIC X.\n 02 S2 PIC X.\n{numbers}01 W PIC X(5) VALUE 'empty'.\nPROCEDURE DIVISION.\n    {procedure}\n    GOBACK.\nTELL.\n    \
+         EVALUATE TRUE\n        WHEN S1 = '9' AND S2 = X'44' DISPLAY '9/068'\n        WHEN S1 = '9' AND S2 = X'41' DISPLAY '9/065'\n        WHEN OTHER DISPLAY S\n    END-EVALUATE.\n"
+    )
+}
+
+/// Locks for records in compiled programs, as `run` has them (crates/cobaltite-interp/tests/mf_record_locks/cases.rs has each rule): which READ locks (HRLHLHPDFB03), what
+/// frees the lock (BKFHFHSHAFS008, BKFHFHSHAFS011, HRLHLHPDFC0A, HRLHLHPDF808, HRLHLHPDFB06), 9/068 (BKFHFHSHAFS012, HRLHLHPDFB07, HRLHLHPDF80B), WRITELOCK (HRCDRHCDIR7C),
+/// LOCKING of MS and of the OPEN (HRLHLHDMSO01U914), READ PREVIOUS (HRLHLHPDFB03), and the refusals: a READ which would wait for ever (HRLHLHPDFB03, HRCDRHCDIR5P), the points UFI033 to UFI038, an EXTERNAL
+/// file which two programs lock in two ways (HRLHLHPDF409), SORT USING and sequential files (HRLHLHPDFA07).
 #[test]
-fn locks_for_records_are_refused_in_compiled_programs_hrlhlhpdfa07_hrcdrhcdir1f_hrlhlhdmso01u913_hrlhlhpdf209() {
+fn locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf409() {
     let options = match native::options() {
         Ok(o) => o,
         Err(why) => return eprintln!("Skipped: {why}."),
     };
-    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("record-locks-{}", std::process::id()));
-    fs::create_dir_all(&work).unwrap();
-    for (name, head, clause, why) in [
-        ("autolock", "$SET AUTOLOCK", "", "with AUTOLOCK or FILESHARE both can have it open"),
-        ("ms", "$SET MS\"2\"", "", "with MS a relative or indexed file has LOCKING IS AUTOMATIC or MANUAL unless it is EXCLUSIVE"),
-        ("lock-mode", "", "LOCK MODE IS AUTOMATIC", "or with SHARING both can have it open"),
-    ] {
-        let select = |file: &str| format!("SELECT {file} ASSIGN TO \"path.dat\" ORGANIZATION RELATIVE ACCESS SEQUENTIAL {clause} FILE STATUS S.\n");
-        let text = format!(
-            "{head}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n{}{}\
-             DATA DIVISION.\nFILE SECTION.\nFD F.\n01 RF PIC X(3).\nFD G.\n01 RG PIC X(3).\nWORKING-STORAGE SECTION.\n01 S PIC X(2).\n\
-             PROCEDURE DIVISION.\nOPEN OUTPUT F WRITE RF FROM \"ONE\" CLOSE F OPEN I-O F DISPLAY \"F \" S OPEN I-O G DISPLAY \"G \" S.\nSTOP RUN.\n",
-            select("F"),
-            select("G")
-        );
-        let source = work.join(format!("{name}.cbl"));
-        fs::write(&source, text).unwrap();
-        let program = work.join(name);
-        let compiled = cobaltite().arg("compile").args(options).args(["--format", "FREE", "--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
-        assert!(compiled.status.success(), "{name}: {}", shown(&compiled));
-        let folder = work.join(format!("{name}-data"));
-        fs::create_dir_all(&folder).unwrap();
-        let executed = Command::new(&program).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
-        let errors = String::from_utf8_lossy(&executed.stderr);
-        assert_eq!((executed.status.code(), String::from_utf8_lossy(&executed.stdout).replace("\r\n", "\n").as_str()), (Some(3), "F 00\n"), "{name}: {}", shown(&executed));
-        assert!(errors.contains("not supported: OPEN I-O of the file G (") && errors.contains(why) && errors.contains("with locks for each record, which are not done here"), "{name}: {errors}");
-        // `run` goes on.
-        let ran = cobaltite().args(["run", "--format", "FREE", "--dialect", "MF"]).arg(&source).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
-        assert_eq!((ran.status.code(), String::from_utf8_lossy(&ran.stdout).replace("\r\n", "\n").as_str()), (Some(0), "F 00\nG 00\n"), "{name}: {}", shown(&ran));
+    const MODES: [&str; 3] = ["LOCK MODE IS AUTOMATIC", "LOCK MODE IS MANUAL", "LOCK MODE IS MANUAL WITH LOCK ON MULTIPLE RECORDS"];
+    const UNKNOWN: &str = "as it is not known whether another file of the run unit still has it locked (UFI03";
+    let both = "MADE OPEN I-O F OPEN I-O G";
+    // The name, the directives, the clauses, the statements, the level of the points, what is displayed, and the refusal or nothing.
+    let mut cases: Vec<(&str, &str, [&str; 3], String, &str, &str, &str)> = vec![
+        ("reads", "", MODES, format!("{both} <F1> READ F ~F <G1> READ G INTO W INVALID KEY DISPLAY 'INVALID' NOT INVALID KEY DISPLAY 'NOT INVALID' END-READ ~G DISPLAY W \
+            READ G NEXT ~G REWRITE GR ~ DELETE G ~ START G ~ READ G NEXT WITH IGNORE LOCK ~ UNLOCK F <G1> READ G ~G <F1> READ F <F2> READ F <G1> READ G ~ <G2> READ G ~"), "",
+            "00 01one 9/068 01one empty 9/068 01one 9/068 9/068 00 00 00 01one 00 9/068", ""),
+        ("several", "", MODES, "MADE OPEN I-O M OPEN I-O G <M1> READ M WITH KEPT LOCK <M2> READ M WITH KEPT LOCK <G1> READ G ~ COMMIT READ G ~ <M1> READ M WITH LOCK <G1> READ G ~ ROLLBACK \
+            READ G ~ <M1> READ M WITH LOCK MOVE 'new' TO MT REWRITE MR <G1> READ G ~G CLOSE M READ G ~G".into(), "", "9/068 00 9/068 00 9/068 01new 00 01new", ""),
+        ("writelock", "$SET WRITELOCK", MODES, "MADE OPEN I-O M OPEN I-O G <M4> MOVE 'new' TO MT WRITE MR <G4> READ G ~".into(), "", "9/068", ""),
+        ("ms-manual", "$SET MS\"2\"", ["", "", ""], "MADE OPEN LOCKING IS MANUAL I-O F OPEN I-O G <F1> READ F <G1> READ G ~ <F2> READ F LOCK <F3> READ F LOCK <G2> READ G ~".into(), "", "00 9/068", ""),
+        ("ms-automatic", "$SET MS\"2\"", ["LOCKING IS MANUAL", "", ""], "MADE OPEN LOCKING IS AUTOMATIC I-O F OPEN I-O G <F1> READ F <G1> READ G ~".into(), "", "9/068", ""),
+        ("previous", "", MODES, format!("{both} READ G PREVIOUS ~ READ G PREVIOUS ~ READ G NEXT ~ <G1> START G READ G NEXT ~G READ G PREVIOUS AT END DISPLAY 'END' END-READ ~ <G3> START G READ G PREVIOUS ~G READ G PREVIOUS ~G <F1> READ F \
+            MOVE 1 TO GN READ G PREVIOUS ~G UNLOCK F READ G PREVIOUS ~G <G3> READ G READ G NEXT ~ READ G PREVIOUS ~"), "",
+            "10 46 46 00 01one END 10 00 03six 00 02two 9/068 01one 00 01one 10 46", ""),
+        ("wait", "", MODES, format!("{both} <F1> READ F ~ <G1> READ G WITH WAIT ~"), "", "00", "not supported: READ of a record of the file G WITH WAIT: another file of the same run unit has locked it"),
+        ("retry", "$SET RETRYLOCK", MODES, format!("{both} <F1> READ F ~ <G1> READ G ~"), "", "00", "with RETRYLOCK, which RM sets too, the READ is repeated until it is free"),
+    ];
+    let points = [
+        ("ufi033", ["SHARING WITH READ ONLY", "SHARING WITH ALL OTHER", ""], "MADE OPEN I-O F ~ OPEN INPUT G ~ <F1> READ F <G1> READ G ~".to_string(), "00", "00 00 00", "not supported: OPEN INPUT of the file G ("),
+        ("ufi034", MODES, format!("{both} READ F NEXT WITH IGNORE LOCK ~ <G1> MOVE 'new' TO GT REWRITE GR ~"), "00", "00 00", UNKNOWN),
+        ("ufi035", MODES, format!("{both} <F1> READ F <F5> READ F ~ <G1> READ G ~"), "23", "23 00", UNKNOWN),
+        ("ufi036", MODES, format!("{both} <F1> READ F UNLOCK G ~ <G1> DELETE G ~"), "00", "00 00", UNKNOWN),
+        ("ufi038", MODES, format!("{both} READ G PREVIOUS ~ READ G NEXT ~G"), "10", "10 00 01one", "not supported: READ NEXT of the file G after READ PREVIOUS found no record before the first one (UFI038 "),
+    ];
+    for (name, clauses, procedure, before, all, refusal) in points {
+        cases.push((name, "", clauses, procedure.clone(), "", before, refusal));
+        cases.push((name, "", clauses, procedure, "unguaranteed", all, ""));
     }
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("record-locks-{}", std::process::id()));
+    let mut programs = Vec::new();
+    for kind in ["RELATIVE", "INDEXED"] {
+        for (name, head, clauses, procedure, level, displayed, refusal) in &cases {
+            programs.push((format!("{name}-{level}-{kind}"), locking_program("T", head, kind, *clauses, procedure), *level, *displayed, *refusal));
+        }
+    }
+    let number = "not supported: READ NEXT or PREVIOUS of the file G, whose next record another file of the run unit has locked, as its RELATIVE KEY has another number (UFI037 ";
+    for (level, displayed, refusal) in [("", "00", number), ("unguaranteed", "00 9/068 0077", "")] {
+        programs.push((format!("ufi037-{level}"), locking_program("T", "", "RELATIVE", MODES, &format!("{both} <F1> READ F ~ MOVE 77 TO GN READ G NEXT ~ DISPLAY GN")), level, displayed, refusal));
+    }
+    let external = |name: &str, clause: &str, procedure: &str| locking_program(name, "", "INDEXED", [clause, MODES[1], MODES[2]], procedure).replace("FD F.", "FD F IS EXTERNAL.");
+    for (name, clause, displayed, refusal) in [
+        ("external-same", MODES[0], "00 9/068", ""),
+        ("external-other", MODES[1], "00", "and no page tells by which of them its records are locked (HRLHLHPDF409, HRLHLHPDF209)"),
+    ] {
+        let source = external("T", MODES[0], &format!("{both} ~ CALL 'U' <G1> READ G ~")) + "END PROGRAM T.\n" + &external("U", clause, "<F1> READ F") + "END PROGRAM U.\n";
+        programs.push((name.to_string(), source, "", displayed, refusal));
+    }
+    let sort = locking_program("T", "", "RELATIVE", MODES, &format!("{both} CLOSE G <F1> READ F ~ SORT WK ON ASCENDING KEY RW USING G GIVING H ~"))
+        .replace("DATA DIVISION.", "    SELECT WK ASSIGN TO \"work\".\n    SELECT H ASSIGN TO \"other.dat\".\nDATA DIVISION.")
+        .replace("WORKING-STORAGE", "SD WK.\n01 RW PIC X(5).\nFD H.\n01 RH PIC X(5).\nWORKING-STORAGE");
+    programs.push(("sort".into(), sort, "", "00", "with locks for each record, which are not done here"));
+    let sequential = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO \"path.dat\" LOCK MODE IS AUTOMATIC FILE STATUS S.\n\
+        SELECT G ASSIGN TO \"path.dat\" LOCK MODE IS AUTOMATIC FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 RF PIC X(3).\nFD G.\n01 RG PIC X(3).\nWORKING-STORAGE SECTION.\n01 S PIC X(2).\n\
+        PROCEDURE DIVISION.\nOPEN OUTPUT F WRITE RF FROM \"ONE\" CLOSE F OPEN I-O F DISPLAY S OPEN I-O G DISPLAY S.\nSTOP RUN.\n";
+    programs.push(("sequential".into(), sequential.into(), "", "00", "with locks for each record, which are not done here"));
+
+    parallel::each(&programs, || (), |_, (name, text, level, displayed, refusal)| {
+        let folder = work.join(name);
+        let (source, program) = (folder.join("t.cbl"), folder.join("t"));
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(&source, text).unwrap();
+        let mut given = vec!["--format", "FREE", "--dialect", "MF"];
+        if !level.is_empty() {
+            given.extend(["--unspecified", *level]);
+        }
+        let compiled = cobaltite().arg("compile").args(options).args(&given).arg(&source).arg("-o").arg(&program).output().unwrap();
+        assert!(compiled.status.success(), "{name}: {}\n{text}", shown(&compiled));
+        let mut run = cobaltite();
+        run.arg("run").args(&given).arg(&source);
+        let mut files = Vec::new();
+        for (way, mut command) in [("run", run), ("compiled", Command::new(&program))] {
+            let data = folder.join(way);
+            fs::create_dir_all(&data).unwrap();
+            let o = limit::output_of(command.current_dir(&data).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap());
+            let out = String::from_utf8_lossy(&o.stdout).lines().map(str::trim_end).collect::<Vec<_>>().join(" ");
+            let code = if refusal.is_empty() { 0 } else { 3 };
+            assert_eq!((o.status.code(), out.as_str()), (Some(code), *displayed), "{name}, {way}: {}\n{text}", shown(&o));
+            assert!(String::from_utf8_lossy(&o.stderr).contains(refusal), "{name}, {way}: {refusal}: {}", shown(&o));
+            files.push(fs::read(data.join("path.dat")).unwrap());
+        }
+        assert!(files[0] == files[1], "{name}: the file is not the same");
+    });
     fs::remove_dir_all(&work).unwrap();
 }
 
-/// A bit data item of Micro Focus (HRLHLHPDF40Q) is refused when compiling, as `run` refuses it, and nothing is executed.
+/// A bit data item of Micro Focus (HRLHLHPDF40Q), which `run` executes, is refused when compiling, and no program is made.
 #[test]
-fn bit_items_are_refused_when_compiling_as_run_does_hrlhlhpdf40q() {
+fn bit_items_are_refused_when_compiling_hrlhlhpdf40q() {
     let options = match native::options() {
         Ok(o) => o,
         Err(why) => return eprintln!("Skipped: {why}."),
@@ -640,15 +720,53 @@ fn bit_items_are_refused_when_compiling_as_run_does_hrlhlhpdf40q() {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("refused-bits-{}", std::process::id()));
     fs::create_dir_all(&work).unwrap();
     let source = work.join("bits.cbl");
-    fs::write(&source, "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. BITS.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 A PIC 1(4) USAGE BIT.\n       PROCEDURE DIVISION.\n           DISPLAY 'runs'.\n           STOP RUN.\n").unwrap();
+    fs::write(&source, "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. BITS.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 A PIC 1(4) USAGE BIT VALUE B\"0110\".\n       PROCEDURE DIVISION.\n           DISPLAY A.\n           STOP RUN.\n").unwrap();
     let program = work.join("bits");
     let compiled = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
     let ran = cobaltite().arg("run").args(["--dialect", "MF"]).arg(&source).output().unwrap();
-    for o in [&compiled, &ran] {
-        assert!(!o.status.success() && o.stdout.is_empty(), "{}", shown(o));
-        assert!(String::from_utf8_lossy(&o.stderr).contains("not supported: A has USAGE BIT (HRLHLHPDF40Q), and Cobaltite does not execute bit data items yet"), "{}", shown(o));
-    }
+    assert!(ran.status.success(), "{}", shown(&ran));
+    assert_eq!(String::from_utf8_lossy(&ran.stdout).trim_end(), "0110", "{}", shown(&ran));
+    assert!(!compiled.status.success() && compiled.stdout.is_empty(), "{}", shown(&compiled));
+    assert!(String::from_utf8_lossy(&compiled.stderr).contains("not supported when compiling: A has USAGE BIT (HRLHLHPDF40Q)"), "{}", shown(&compiled));
     assert!(!program.exists());
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The phrases of METHOD-ID which change what a method does (HRLHLHPDFX06; ASYNC, L~sgAzfTLui2B4yRxcgBDA of Visual COBOL 12.0) are refused when
+/// compiling, as `run` refuses them, and nothing is executed. Those which are accepted are in oo-method-modifiers-mf and
+/// oo-method-abstract-mf.
+#[test]
+fn method_modifiers_are_refused_when_compiling_as_run_does_hrlhlhpdfx06() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("refused-modifiers-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let shared = fs::read_to_string(Path::new(PROGRAMS).join("oo-method-modifiers-mf.cbl")).unwrap();
+    for (n, (phrase, expected)) in [
+        ("\"both\" STATIC", "not supported: STATIC of a method in the OBJECT paragraph"),
+        ("\"both\" EXTENSION", "not supported: EXTENSION of a method"),
+        ("\"both\" IS ABSTRACT", "has the ABSTRACT method \"both\" and is not ABSTRACT itself"),
+        ("\"both\" REDEFINE", "not supported: REDEFINE of a method"),
+        ("\"both\" ASYNC", "not supported: ASYNC of a method"),
+        ("\"both\" ASYNC-VALUE", "not supported: ASYNC-VALUE of a method"),
+        ("\"both\" ASYNC-VOID", "not supported: ASYNC-VOID of a method"),
+        ("GET PROPERTY both", "a method with GET PROPERTY has no USING and has RETURNING"),
+        ("SET PROPERTY both", "a method with SET PROPERTY has one parameter after USING and no RETURNING"),
+    ].into_iter().enumerate() {
+        let text = shared.replace("METHOD-ID. \"both\" PROTECTED INTERNAL.", &format!("METHOD-ID. {phrase}."));
+        assert_ne!(text, shared);
+        let (source, program) = (work.join(format!("m{n}.cbl")), work.join(format!("m{n}")));
+        fs::write(&source, text).unwrap();
+        let compiled = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+        let ran = cobaltite().arg("run").args(["--dialect", "MF"]).arg(&source).output().unwrap();
+        for o in [&compiled, &ran] {
+            assert!(!o.status.success() && o.stdout.is_empty(), "{phrase}: {}", shown(o));
+            assert!(String::from_utf8_lossy(&o.stderr).contains(expected), "{phrase}: {}", shown(o));
+        }
+        assert!(!program.exists(), "{phrase}");
+    }
     fs::remove_dir_all(&work).unwrap();
 }
 

@@ -224,7 +224,8 @@ fn check_finds_no_errors_guid_bc811861() {
 }
 
 /// The options of the file which CONFIG= names count as those written in `cobaltite.toml` (Programmer's Guide 26, 14.8.8): POST does the
-/// same with either. With MODE=ANSI alone in the file, the end of a cursor is 100 (14-14), which POST does not take as its end.
+/// same with either. Without END_OF_FETCH=1403 in the file, MODE=ANSI makes the SQLCODE at the end of a cursor 100 (26, Table 14-1; 10.2,
+/// 14-14), and only the line of POST which shows it differs.
 #[test]
 fn the_configuration_file_of_pro_cobol_gives_the_same_options_14_8_8() {
     let place = Place::new("config");
@@ -243,9 +244,12 @@ fn the_configuration_file_of_pro_cobol_gives_the_same_options_14_8_8() {
         Ready::new(&place, &["POST.cbl"], Way::Run).run(&folder, Some(&folder.join("mock.toml")), &[])
     };
     same("POST", &well("POST", post("procob.cfg")), &place.expected("POST.out"));
-    fs::write(place.file("ansi.cfg"), "MODE=ANSI\nINCLUDE=sql\n").unwrap();
-    let ansi = post("ansi.cfg");
-    assert!(ansi.stdout != place.expected("POST.out"), "{}", shown(&ansi));
+    fs::write(place.file("ansi.cfg"), file.replace("END_OF_FETCH=1403\n", "")).unwrap();
+    // POST.out in Shift_JIS, with another last line.
+    let mut expected = place.expected("POST.out");
+    let end = expected.windows(8).rposition(|w| w == b"END   14").unwrap();
+    expected.splice(end..end + 10, *b"END    100");
+    same("POST", &well("POST", post("ansi.cfg")), &expected);
 }
 
 /// `analyze` of the whole project: the calls of CALC, the file which LOAD and POST share by the word of ASSIGN (HRCDRHCDIR1D),

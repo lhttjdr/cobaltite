@@ -7419,11 +7419,6 @@ final class CobolSql {
                     if (open.endedBy != null) {
                         throw wrong("whether the cursor " + name + " is still open after " + open.endedBy + " depends on the database: the description of the input needs an answer for " + s.text);
                     }
-                    // Without INTO and USING, such as after a comment took them, the row would be lost.
-                    // BEFORE and AFTER, which get none, are refused below.
-                    if (s.oracle != null && s.into.isEmpty() && s.intoAnsi == null && s.intoOracle == null && !start.kind().equals("Before") && !start.kind().equals("After")) {
-                        throw wrong("the cursor " + name + " has rows, but this statement does not get any: " + shortly(s.text));
-                    }
                     // A scrollable cursor of Pro*COBOL (Programmer's Guide 23, 5.6.1.3), by OCI: rows are numbered from 1,
                     // CURRENT is RELATIVE 0, and a FETCH which does not get its row is NOT FOUND (OCI Programmer's Guide 19c,
                     // OCIStmtFetch2). SQLERRD(3) is the largest number of a row which it processed (Pro*C/C++ Programmer's Guide
@@ -9922,6 +9917,7 @@ final class CobolSql {
             char[] b = text.toCharArray();
             // The characters which `quoteEnd` looks at are ASCII, so that chars do as code points.
             int[] units = text.chars().toArray();
+            List<CobolDatabase.RowPattern> patterns = CobolDatabase.rowPatterns(units);
             List<CobolDescription.Pair<String, String>> inputs = new ArrayList<>();
             boolean strange = false;
             boolean returning = false;
@@ -9964,6 +9960,8 @@ final class CobolSql {
                         inputs.add(new CobolDescription.Pair<>(name, indicator));
                     }
                     i = end;
+                } else if (c == '?' && CobolDatabase.inPattern(patterns, i)) {
+                    i++;
                 } else if (c == '?') {
                     if (returning) {
                         strange = true;
@@ -14643,6 +14641,7 @@ final class CobolSql {
 
     static Binds bindsOf(String text) {
         int[] b = text.codePoints().toArray();
+        List<CobolDatabase.RowPattern> patterns = CobolDatabase.rowPatterns(b);
         List<String> inputs = new ArrayList<>();
         List<String> outputs = new ArrayList<>();
         boolean strange = false;
@@ -14687,6 +14686,8 @@ final class CobolSql {
                     inputs.add(name);
                 }
                 i = end;
+            } else if (c == '?' && CobolDatabase.inPattern(patterns, i)) {
+                i += 1;
             } else if (c == '?') {
                 if (into) {
                     outputs.add(null);

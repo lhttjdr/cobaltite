@@ -1,12 +1,12 @@
 # 机器可读输出（`--json`）
 
-`check`、`lint`、`run` 和 `test` 的 JSON 输出，供工具和 AI 代理使用。
+`check`、`lint`、`run`、`test` 和 `rules` 的 JSON 输出，供工具和 AI 代理使用。
 
 相关：[graph-export](../ai/graph-export/README.md) · [lint](lint.md) · [ai-loop](../ai/ai-loop.md) · [文档目录](../README.md#文档目录)
 
-`cobaltite check --json`、`cobaltite lint --json`、`cobaltite run --json` 和 `cobaltite test --json` 把结果写成一个 JSON 文档，输出到标准输出，供工具和开发 COBOL 的 AI 代理使用。位置和名字的写法与 CFG/DFD 导出相同（graph-export.md 的 "Ids" 和 "Positions" 两节），两者可以对接。
+`cobaltite check --json`、`cobaltite lint --json`、`cobaltite run --json`、`cobaltite test --json` 和 `cobaltite rules --json` 把结果写成一个 JSON 文档，输出到标准输出，供工具和开发 COBOL 的 AI 代理使用。位置和名字的写法与 CFG/DFD 导出相同（graph-export.md 的 "Ids" 和 "Positions" 两节），两者可以对接。
 
-测试在 `apps/cobaltite-cli/tests/json.rs`。
+测试在 `apps/cobaltite-cli/tests/json.rs`；rules 的测试在同一文件夹的 `input.rs`。
 
 ## check 的文档
 
@@ -156,6 +156,7 @@
 | `check.layout.length` | 数据项的长度不知道 |
 | `check.layout.alignment` | SYNCHRONIZED，对齐方式取决于编译器设置 |
 | `check.layout.bits` | 不从字节边界开始的出现 |
+| `check.layout.boolean` | 使用 ODOSLIDE 时同一记录中的布尔数据项和可变长表 |
 | `check.value.not-a-number` | 数值项的 VALUE 不是数 |
 | `check.value.unsigned` | 无符号项的负 VALUE |
 | `check.value.edited` | 数值编辑项的 VALUE 是数 |
@@ -324,7 +325,7 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
 | 2 | 命令行或描述有误；什么也没检查，没有文档 |
 | 3 | 文件无法读取，或输出无法写出；没有文档 |
 
-有无 `--json` 退出码都相同。`--json` 用于 `check`、`lint`、`run` 和 `test` 以外的命令时被拒绝，退出码 2。
+有无 `--json` 退出码都相同。`--json` 用于 `check`、`lint`、`run`、`test` 和 `rules` 以外的命令时被拒绝，退出码 2。
 
 ## lint 的文档
 
@@ -466,3 +467,36 @@ run 的退出码就是返回码，所以 1、2、3 也可能是返回码，要�
 | 1 | 有失败或出错的 | 有 |
 | 36 | 源程序有错误 | 有，含诊断，没有测试用例；读取后无法编译（`--compiled`）或翻译（`--java`）时没有 |
 | 32、34、35、38、42 | 参数无效、没有测试套件、没有该测试用例、报告无法写出、被拒绝的内容 | 没有；原因写在标准错误 |
+
+## rules 的文档
+
+方言的规则；使用 Pro\*COBOL 时还有生效的选项（[哪些选项生效](input/procobol-options.md#procobol-in-force)）。节选：
+
+```json
+{
+  "version": 1,
+  "command": "rules",
+  "rules": [{ "key": "storage.address", "value": "4", "evidence": "manual", "file": "IBM" }],
+  "missing": [],
+  "pro_cobol": "26",
+  "options": [
+    { "name": "END_OF_FETCH", "value": "100", "source": "file", "file": "home/precomp/admin/pcbcfg.cfg", "line": 2, "by_mode": "ANSI" },
+    { "name": "NESTED", "value": "NO", "source": "command-line" }
+  ],
+  "files": [
+    {
+      "file": "p.cob",
+      "pro_cobol": "26",
+      "options": [{ "name": "NESTED", "value": "NO", "source": "command-line" }],
+      "inline": [{ "name": "MAXOPENCURSORS", "value": "20", "position": { "file": "p.cob", "line": 4, "column": 12, "copy": [] } }]
+    }
+  ],
+  "exit": 0
+}
+```
+
+- `rules`：`key`、`value`（TOML 写法）、`evidence`（文件没有说明时为 `null`）和 `file`。`missing`：没有值的规则。两者只在不使用 `--project` 时才有。
+- `pro_cobol`：Pro\*COBOL 的版本；使用其他预编译器或不使用预编译器时为 `null`，此时 `options` 为空。顶层的这两项只在不使用 `--project` 时才有；`files` 中的则针对每个源程序。
+- `options`：没有给出值也没有默认值的选项，`value` 为 `null`。`source`：`default`、`file`（附 `file` 和 `line`）、`project`、`command-line` 或 `cobsql`。`by_mode`：值由 MODE 给出时 MODE 的值；此时 `source` 是 MODE 的来源。`unspecified`：手册的页面对该值说法不一时，运行时遇到的点，如 `USQ080`；此时 `value` 为 `null`。
+- `files`：给出的源程序；不使用 `--project` 时，只在使用 Pro\*COBOL 时才有内容。`inline`：其中的 `EXEC ORACLE OPTION`，`position` 的写法与其他文档相同。
+- `exit`：有源程序无法解析时为 1，此时 `inline` 可能不全；否则为 0。

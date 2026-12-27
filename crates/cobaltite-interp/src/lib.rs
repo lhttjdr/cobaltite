@@ -1337,10 +1337,10 @@ impl<'a> Machine<'a> {
     /// [`cobaltite_runtime::performs`].
     fn returned(&mut self, procedure: ProcedureId) -> Option<Performed> {
         let performs = &mut self.current.performs;
-        if self.programs[self.current.program].buckets.is_none() {
+        let Some(buckets) = &self.programs[self.current.program].buckets else {
             return performs.pop_if(|p| p.last == procedure);
-        }
-        let i = performs.iter().rposition(|p| p.last == procedure)?;
+        };
+        let i = buckets.returning(performs.iter().map(|p| p.last), procedure)?;
         Some(performs.remove(i))
     }
 
@@ -1722,14 +1722,18 @@ impl<'a> Machine<'a> {
                     {
                         return Err(Problem::Text(cobaltite_runtime::comp_overflow_text(&t.name)));
                     }
-                    self.defines(&range);
+                    // [MF] A bit item changes only its own bits: what is not known of the others of its bytes stays so.
+                    if !matches!(&*t.kind, Kind::Bits(b) if !b.is_whole()) {
+                        self.defines(&range);
+                    }
                     let byte_moves = self.programs[self.current.program].byte_moves;
                     if let (true, Operand::Item(p)) = (moved_over, from) {
                         return Err(Problem::Text(cobaltite_runtime::moved_over(&p.name)));
                     }
                     let overlap = match (byte_moves, from) {
+                        // Where it was: an earlier target can have changed a subscript of it.
                         (Some(_), Operand::Item(p)) => {
-                            let at = self.range(p)?;
+                            let at = source_at.clone().expect("an item has a place");
                             cobaltite_runtime::forward_overlap(&p.kind, at.clone(), &t.kind, range.start).map(|d| (at, d, p))
                         }
                         _ => None,

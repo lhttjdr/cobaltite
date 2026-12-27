@@ -14,6 +14,7 @@ pub mod arithmetic;
 pub mod programs;
 pub mod undefined;
 pub mod unknown;
+mod bits;
 mod calls;
 mod conventions;
 mod cics;
@@ -70,7 +71,7 @@ pub use data::Datum;
 pub use lower::{join, lower, lower_debugging, Options};
 pub use cobaltite_rules::{ByValue, Objects, Pointers, ProgramNames, Screens, Surroundings};
 pub use markup::{Element, Flag, Generate, Indicator, Markup, ParseJson, ParseXml, Role, Shape, XmlForm, XmlItems};
-pub use objects::{Invoke, Invoked, Java, Method, Sent, Unit, BASE, ROOT};
+pub use objects::{check_classes, ClassFaults, Invoke, Invoked, Java, Method, Sent, Unit, BASE, ROOT};
 pub use outside::Outside;
 pub use pointers::{Address, Based};
 pub use rules::{file_rules, shape, style, DivisionByZero, FirstValue, MissingForUpdate, Precision, RestOfArea, Rules};
@@ -159,6 +160,9 @@ pub struct Program {
     /// [MF] Where a CALL passes a copy which only its call prototype asks for: DELIMITED, or a binary item BY VALUE or after
     /// RETURNING of another size or usage than in the prototype (HRLHLHDPF602, HRCDRHCDIR7K). Java has no such copies yet.
     pub prototype_copies: Vec<Position>,
+    /// [MF] The records with a bit data item (USAGE BIT, HRLHLHPDF40Q; GROUP-USAGE BIT, HRLHLHPDF40V): where the first in each
+    /// is described, and what it is. Only the interpreter has places which are bits; the other back ends refuse them.
+    pub bit_items: Vec<(Position, String)>,
     /// [GC] By the rules of GnuCOBOL: a parameter passed on while omitted, and a null address as an argument, are the
     /// points UCA001 and UCA002, as no document of GnuCOBOL tells them.
     pub gnucobol_omitted: bool,

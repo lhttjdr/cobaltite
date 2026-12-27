@@ -209,6 +209,18 @@ In the Wayback Machine (its CDX, 2026-12-17):
 
 - The images of Object COBOL 4.1 and Net Express 3.x and 4.0 and the books of Net Express 5.0 could not be had.
 
+<a id="mf-oo-private-same-name"></a>
+
+## Micro Focus: a method with the name of a PRIVATE one of the superclass
+
+No page tells which of the two methods `INVOKE SELF` in the superclass executes for an object of the subclass (2026-12-27). Conclusion: the point UDT058 of [unspecified-behaviour.md](../unspecified-behaviour.md#registered-points).
+
+- `METHOD-ID` (HRLHLHPDFX06): a `PRIVATE` method "may be invoked only from within the containing class", and without `OVERRIDE` "no inherited method may have the same name". Whether a `PRIVATE` one is inherited it does not tell.
+- Managed COBOL, Visual COBOL 12.0: "private methods can be called only from other methods within the same type" (access modifiers, k9VLM2C8h_uoyUoj037N2Q); "Methods are virtual by default", "An abstract method cannot be private" and "You can override only virtual methods" (methods, L~sgAzfTLui2B4yRxcgBDA). Neither has the case.
+- Native OO COBOL: "A subclass always inherits all the methods of its superclass, which it can override" (opglos of Server Express 2.0). There private methods are a convention, "only intended for use from inside the object or from its subclasses" (opobmu); opobmu, opclin, opclap and opcclw of Server Express 4.0 SP2 do not know the word `PRIVATE` of `METHOD-ID`.
+- The compiler messages of Enterprise Developer and Visual COBOL 5.0 to 11.0: those on `ABSTRACT`, `OVERRIDE`, `REDEFINE` and inherited methods (COBCH0870 to 0872, 0952 to 0956, 1417 to 1419, 1731, 1758 to 1760) do not name a `PRIVATE` method and one of the same name in a subclass.
+- A web search in English, Japanese and Chinese (Bing, Yahoo! JAPAN) found only the message lists, pages of IBM and copies of these manuals. DuckDuckGo and Google gave no results to the browser.
+
 <a id="mf-oo-nilobject-storingobjects"></a>
 
 ## Micro Focus: storingObjects of the NilObject
@@ -336,7 +348,7 @@ Searched on 2026-12-21 for the strict-mode specs of levels 16 to 18.
   - 67 families reference the image of 3.0 with the same bytes in some or all of the five versions; those specs name them.
   - 17 have an image with other bytes in 2.1 to 2.2 Update 2; 2.3 has the bytes of 3.0. UNSTRING (GUID-09861D8F, 2.2 Update 1 and 2) and the list of statements (GUID-37768407) draw the same syntax, so the spec of 3.0 names them; the other 15 are transcribed as `@2.1-2.2U2` (STRING as `@2.2U1-2.2U2`).
   - What these pictures lack but the Cumulative Changes of Visual COBOL for Visual Studio 10.0 date earlier is a `known:` line of the spec of 3.0: the method signature of constructors, delegates, iterators and indexers, and CONSTANT, came with 2.2 Update 1 (p. 79); named parameters with 2.2 (p. 84); SYNC for methods with 2010 R4 (p. 95). Access modifiers and STATIC of constructors are on other pages of 2.1 (HRLHLHPDFX06, GUID-AD6B1202).
-  - The other later syntax of six families (GUID-123C80FB, 129A6E5F, 7FC564F6, 81641E74, C13D0E12, DFCD0020: collections with a literal key, INVALID KEY and the end markers; statements of a constructor without a header; a level 78 field without a type) has no earlier date: these families are in `PARTIAL_OPEN` until the grammar marks it for levels 16 and 17.
+  - The other later syntax of six families (GUID-123C80FB, 129A6E5F, 7FC564F6, 81641E74, C13D0E12, DFCD0020: collections with a literal key, INVALID KEY and the end markers; statements of a constructor without a header; a level 78 field without a type) has no earlier date: the grammar marks it for levels 16 and 17.
   - 29 have no page in some versions, or a page which draws other images. INSPECT, STRING and UNSTRING (no page before 2.2 Update 1) say `before: accepted`, as statements of the Language Reference of 2.1. ASSEMBLY-ATTRIBUTES names 2.1 and 2.2 by the text of HRLHLHPDF212 of the English 2.1. The method signature (from 2.2 Update 1, p. 79) and ATTRIBUTE-ID (from 2.3, p. 71) say `before: flagged`.
   - The page of expressions (GUID-CF8F85BD) of 2.1 to 2.3 draws only expression, unary, binary, method invocation and subscript expressions, literal and identifier; 14 expressions of 3.0 are not drawn. 10 say `before: accepted`: object property, concatenation, object-view and type of identifier by the English Language Reference of 2.1 (HRLHLHCLANU045F008, 014F006, 045F010, 045F013); TABLE OF, SIZE OF, INSTANCE OF and parentheses by examples on the managed pages of 2.1; RUN (2.2, p. 84) and METHOD (2.1, p. 88) by the Cumulative Changes. 4 say `before: flagged`, as no page of 2.1 shows them: CONTAINS, reference modification with square brackets, and the property initializers (PROP) of NEW and of a chained constructor.
 - **The managed pages are not on the Wayback Machine** (2026-12-22).
@@ -518,6 +530,52 @@ Researched on 2026-12-22 (ledger T0215). The stops of `SOURCETABSTOP` are counte
 - The same texts, unchanged: Object COBOL 4.1, Net Express 3.0 to 5.1 WP1, Server Express 1.0 to 5.1 WP2 (also the Japanese 5.0 and 5.1), Mainframe Express 2.5 SP1 and 3.0, Enterprise Developer 2.1, Visual COBOL 3.0 to 11.0 in Japanese, 11.0 and 12.0 in English; Net Express 3.1 `atdbcs.htm` from the Wayback Machine (capture 20210622004630).
 - Messages: COBCH0281 "Illegal use of DBCS field" and COBCH0215 (Visual COBOL 12.0 messages) add no rule.
 - **Not found:** what fills half a DBCS space (an odd number of bytes), so that stays refused; any knowledge base article or forum thread on this MOVE (web searches of 2026-12-22, amc.rocketsoftware.co.jp, microfocus.com, community); the conversion table of the NCHAR MOVE.
+
+<a id="mf-values-of-ssrange-and-comp-6"></a>
+
+## Micro Focus: from which version SSRANGE has 2 and 3, and COMP-6 has 3
+
+`SSRANGE"3"` came with 3.0. No page tells whether `SSRANGE"2"` is there before 3.0, or `COMP-6"3"` before 2.2 Update 2: these are the points `UDI073` and `UDI074`.
+
+| Books | Values of SSRANGE | Values of COMP-6 |
+| --- | --- | --- |
+| cyadir of Server Express 1.0 to 5.1 | none listed: "The level of SSRANGE support required" | 1, 2 |
+| rhcdir6q and rhcdir21 of Net Express 5.1 WrapPack 1, Server Express 5.1 WrapPack 2 and REUZE Developer 6.0d (English) | 1 | 1, 2 |
+| HRCDRHCDIR6Q and HRCDRHCDIR21 of 2.1 to 2.3 Update 2 (Japanese) | 1 | 1, 2 |
+| The same of Enterprise Developer 3.0 and 4.0 for Eclipse and for Visual Studio 2015 | 1 | 1, 2 |
+| The same of Visual COBOL 3.0 and 4.0; HRCDRHCDIR6Q of Enterprise Developer 3.0 and 4.0 for Visual Studio 2017 | 1, 2, 3 | 1, 2 |
+| The same of 5.0 to 11.0 | 1, 2, 3 | 1, 2, 3 |
+
+- "What was new in 3.0" of both books of Cumulative Changes (from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 69 of the file; from Net Express to Visual COBOL for Visual Studio 10.0, p. 58): "SSRANGE - this directive now has an additional option (3), which permits zero-length reference modified items at run time when bounds checking." Only 3 is new there, and neither book names SSRANGE anywhere else.
+- So a list with only 1 does not prove that 2 is missing: the pages of Enterprise Developer 3.0 and 4.0 for Eclipse are older than their product, which has 3.
+- `COMP-6"3"` is in the list of what `ACU` sets from Enterprise Developer 2.2 Update 2 on (GUID-338E190E), before the page of COMP-6 has it. Neither book of changes names a value of COMP-6.
+- Searched on the web: the Visual Studio 2012 and 2015 editions of 2.3 Update 2 and `html2/` of 2.3 and 2.3 Update 1 (www.amc.rocketsoftware.co.jp/manuals), all with 1 and with 1, 2; `html2/` of 2.1 and 2.2 answers 404. The English pages of 5.1 are at docs-be.rocketsoftware.com (`netexpress_ug_51wrappack1_html`, `serverexpress_dg_51wrappack2_html`).
+
+<a id="mf-perform-type-section-ends"></a>
+
+## Micro Focus: PERFORM-TYPE and the end of a section
+
+With `PERFORM-TYPE"OSVS"` and those like it, the end of a section and the end of its last paragraph are separate places from Server Express 4.0 SP2 on, Enterprise Developer 2.1 to 4.0 included. In the releases before they are the same place. With `"RM"` they are separate in all books.
+
+| Books | The end of a section, for the mainframe types |
+| --- | --- |
+| cyadir of Object COBOL 4.1, Object COBOL Developer Suite 4.1.40 and 4.2, Server Express 1.0, 2.0, 2.0.11 SP1 and 2.2 SP1; COBOL for UNIX 5.0 (HP MPE/iX) | the same point |
+| rhcdir53 of Server Express 4.0 (English) | the same point |
+| rhcdir53 of Server Express 4.0 SP2, Net Express 5.1 WrapPack 1, Server Express 5.1 WrapPack 2 and REUZE Developer 6.0d (English) | a separate point |
+| HRCDRHCDIR53 of the Server Express Remote Development Option, Visual COBOL 7.0 and 8.0 (English) | a separate point |
+| HRCDRHCDIR53 of Enterprise Developer and Visual COBOL 5.0 to 11.0 (Japanese) | a separate point |
+| HRCDRHCDIR53 of Enterprise Developer 2.1 to 4.0 and Visual COBOL 2.3 Update 2 to 4.0; rhcdir53 of Server Express 5.1 (Japanese) | the same point |
+| rhcdir53 of Server Express 5.0 (Japanese) | not told: it has the sentence for `"RM"` only. The release lies between 4.0 SP2 and 5.1 |
+| cyadir of Server Express 4.0 SP2, 5.0 and 5.1 (Japanese) | the same point |
+
+- What decides for 2.1 to 4.0: their Japanese sentence is word for word that of the Japanese Server Express 5.1, whose English original says "separate". The English pages before (4.0 SP2, 5.1, the Remote Development Option) and after (7.0, 8.0) agree. So the translation kept the sentence of an older release.
+- The Japanese cyadir of Server Express 4.0 SP2 to 5.1 repeats an older book and is not followed against the online help of the same products.
+- Net Express 3.0, 3.1 and 4.0 have no page of the directive here. They lie between Server Express 2.x and 4.0, whose books all have the same point, and are taken as those.
+- As one place, both ends have one bucket. At the end of the paragraph the last `PERFORM` of either comes back, and both count towards the depth of two.
+- Not found, no English page of 2.1 to 4.0:
+  - docs-be.rocketsoftware.com has Server Express 5.1 WrapPack 2, Net Express 5.1 WrapPack 1 and 7.0 and later; the bundles `dg2` and `dg4` of 3.0 to 6.0 answer 404;
+  - the English pages of 2.1, 3.0, 5.0 and 6.0 in `reference/` do not include the one of this directive;
+  - the CDX search of the Wayback Machine answered "Temporarily Offline".
 
 <a id="native-floating-point-default"></a>
 ## Micro Focus: HOSTARITHMETIC, NATIVE-FLOATING-POINT and its default
@@ -959,11 +1017,24 @@ Where DBSPACE may be in `$SET` and why CHECKREFMOD is refused follow the page of
 - DBSPACE: "$SET: Any" in `cyadir` of Object COBOL 4.1 and Server Express 2.2 SP1, "$SET 任意の行" in that of Server Express 4.0 SP2; "$SET: 任意" in HRCDRHCDIR2J of 2.1 to 2.3, "初期" from 2.3 Update 1. A later `$SET` counts for what is compiled after it (HHBUCHCOMP08 of 2.3). Since T0403 this is done for each data description and statement after it, so a DBSPACE in a program is no longer refused there.
 - CHECKREFMOD: GUID-874F9C72 of 2.3 has no restriction and does not tell what a failed check does, while HRCDRHCDIR0D of the same book says managed COBOL; this is the point `UDI008`, refused at every level of the policy (T0399). Managed COBOL only in GUID-874F9C72 of 2.3 Update 1 and 2 and HRCDRHCDIR0D of 3.0 to 5.0; JVM COBOL only in HRCDRHCDIR0D of 6.0 to 10.0 and GUID-874F9C72 of 11.0, where HRCDRHCDIR6Q compares it with SSRANGE"2" and "3".
 
-The default of `DBCS` in 2.1 to 4.0 is unclear, and is the registered point `UDI007` (T0389; [unspecified-behaviour.md](../unspecified-behaviour.md)).
+The default of `DBCS` is unclear in 2.1 to 4.0, at levels 8 to 10, on Windows at level 11 and on UNIX from level 12 on, and is the registered point `UDI007` (T0389; [unspecified-behaviour.md](../unspecified-behaviour.md)).
 
 - HRCDRHCDIR2I of 2.1 to 4.0 (`VC23U2/Eclipse/` among them): default NODBCS, with no platform. From 5.0 on: DBCS"3" on Windows, NODBCS on UNIX.
 - HRCDRHCDIR2P and HRCDRHCDIRB7: DIALECT"MF", the default dialect, sets DBCS"3".
-- So without DBCS or NODBCS a program of `MF:2.1` to `MF:4.0` (and `MF:16` to `MF:19`) that uses a DBCS item or literal is refused by default (`UDI007`); `unguaranteed` takes DBCS"3" with a warning. Tests `micro_focus_dbcs_levels` (`options.rs`) and `dbcs_default_of_2_3_hrcdrhcdir2i` (`micro_focus_dbcs.rs`).
+- Before 2.1 the page (rhcdir2i) has the platform of its product. Windows: DBCS"3" in Net Express 5.1 WrapPack 1 (level 12) and REUZE Developer 6.0d (level 14), so `MF:12` to `MF:15` take DBCS"3" on Windows. UNIX: NODBCS in Server Express 4.0, 4.0 SP2, 5.0, 5.1 and 5.1 WrapPack 2.
+- The Japanese page of 2.1 is that of Server Express 5.1, a product for UNIX, word for word; only the word "Dialect" after the default is lost. The pages of 2.3 Update 2, 3.0 and 4.0 for Visual Studio, which runs on Windows only, say NODBCS too. So on Windows the NODBCS of 2.1 to 4.0 is probably left over from the UNIX text, but no page of these releases says DBCS"3".
+- "( Dialect )" after a default marks a directive which DIALECT sets (rhcdir0x of Server Express 4.0 and REUZE 6.0d: "Directives that are set by DIALECT are indicated by ( Dialect )"). It does not tell whether the default dialect counts as set.
+- MF, whose default is above 7 in all these books, "sets DBCS"3" and DBSPACE immediately" (rhcdir4e, HRCDRHCDIR4E); the page of DBSPACE counts this default (HRCDRHCDIR2J), that of DBCS does not say.
+- The English pages of Visual COBOL 3.0 and 4.0 (`VC30/DevHub/`, `VC40/EclUNIX/`) are in the index of a web search, but could not be read: the site forwards to a 404 page and the Wayback Machine has no capture.
+- Searched without result: the English page of 2.1 to 4.0 in the Wayback Machine (documentation.microfocus.com: the infocenters of Enterprise Developer, Visual COBOL and Studio Enterprise Edition 6.0; www.microfocus.com/documentation: 2.2 to 4.0; by direct address, as its index was offline) and at docs.rocketsoftware.com, whose search gives these products from 7.0 on; the guides "Upgrading to Visual COBOL" 2.0 and 10.0 and the Cumulative Changes 10.0 and 12.0 name no change of this default. The help of the Server Express Remote Development Option leaves the default empty.
+- Level 11 on UNIX is settled: NODBCS. The page of DBCS gives it, and so does DIALECT"ANS85", the default dialect, which has NOMF as well, so that the default MF"10" with its DBCS"3" does not count (cyadir of Server Express 1.0, 2.0, 2.0.11 SP1 and 2.2 SP1: DBCS, DIALECT).
+- Level 11 on Windows is as level 10: "All default directive settings in Net Express are the same as in Object COBOL V3.4, Workbench V3.4, Object COBOL V4.0, Workbench V4.0, and Visual Object COBOL V1.0", and the default of DIALECT is NODIALECT (mcdire of Net Express 3.0, 6.1 and 6.5, and of 3.1). That chapter does not name the default of DBCS, and the full list of the directives of these two products was not found.
+- Levels 9 and 10 have no DIALECT, and there "MF" integer " where integer > 7" sets DBCS"3" immediately, against the default NODBCS: MF"9" is the default in the System Reference Volume 2 of the HP MPE/iX 5.0 reprint (B2433-90046, `system-reference-2-34` and `-38`), MF"10" in cyadir of Object COBOL 4.1, 4.1.40 and 4.2 and in the notes of 3.2 (changes.1). "Environment: All" in both, so Windows is no exception. Level 8 rests on these pages too: MF"8" is above 7, so it sets DBCS"3".
+- Up to level 7: by the pages above MF"7" sets DBCS"2", and nothing below it sets DBCS. So DBCS"3" would be wrong: refused on every platform and at every level of the policy.
+- Searched without result: in the Wayback Machine a list of the directives of Net Express 3.0 and 3.1. Help files of the products of levels 1 to 10 for DOS, Windows and OS/2 are on the web only as copies by third parties (discmaster.textfiles.com, dos-help.soulsphere.org), whose right to publish them is not known; this point does not rest on them.
+- No page speaks for NODBCS but that of DBCS itself, so `unguaranteed` takes DBCS"3", what DIALECT"MF" and the default of MF set.
+- So without DBCS or NODBCS a program that uses a DBCS item or literal is refused by default (`UDI007`): with `MF:2.1` to `MF:4.0` (and `MF:16` to `MF:19`) and levels 8 to 10 on every platform, with level 11 on Windows, and with the other versions from level 12 on UNIX. `unguaranteed` takes DBCS"3" with a warning.
+- Tests: `micro_focus_dbcs_levels` (`options.rs`), `dbcs_default_of_2_3_hrcdrhcdir2i` (`micro_focus_dbcs.rs`), and `dbcs_default_before_level_12_cyadir_dbcs_dialect_mf_b2433_90046_mcdire` (there), and `dbcs_default_on_unix_udi007_rhcdir2i_hrcdrhcdir2i_hrcdrhcdirb7` there and in `micro_focus.rs` of cobaltite-java.
 
 ## Micro Focus: the copybook search order, COBCPY and COPYPATH (T0419, 2026-12-25)
 
@@ -1197,11 +1268,21 @@ The English Language Reference of Server Express 4.0 SP1 (level 12) draws the sy
 - Without the .NET and JVM forms: lhpdf111, 114, 116, 216 and 413.
 - No spec: icons, figures, three older pictures (lhpdf307, 603, 916), two syntax pictures without the .NET and JVM forms (lhpdfx04, x09), and those of the compiler directives below.
 
+## Micro Focus: the pictures of Object COBOL 4.1 compared by bytes
+
+The Language Reference of Object COBOL 4.1 for UNIX (level 10) draws the syntax of the oldest specs, or less: of the 268 pictures in `reference/`, 164 are the same, 18 draw less than the specs, 2 differ as in Server Express 4.0 SP1 and 84 have no spec. None shows syntax which the grammar flags at level 10, except classes, which the book too switches on with a directive of their own. The rows are in [oc41-picture-reading.tsv](../../tools/mf-manuals/oc41-picture-reading.tsv).
+
+- Source: `reference/micro-focus/object-cobol-4.1`. Most pictures of the chapters are missing; the syntax summary (lrasyn) repeats them, and 92 of its own pictures are missing too, so the book is compared in part only.
+- Less than the specs: SELECT and OPEN without a sharing phrase; the procedure division header without RETURNING; INITIALIZE without FILLER, VALUE and DEFAULT; INVOKE without OMITTED and arithmetic expressions; subscripts without arithmetic expressions; REPLACE without LEADING and TRAILING; CLASS-ID without AS, FINAL and USING; EXTERNAL without AS.
+- Only here: an identifier may be qualified by a cd-name (lrasynbb).
+- Classes: the directive `MF-OO` is off by default (cyadir), which agrees with the grammar taking classes from level 11 on.
+- Compiler directives: no `>>IF` or `>>EVALUATE` in `lrcomp`.
+
 <a id="mf-conditional-compilation-before-5"></a>
 
 ## Micro Focus: >>IF and >>EVALUATE in the books before Enterprise Developer 5.0
 
-The older books of levels 11 and 12 document `>>IF`, `>>ELSE`, `>>END-IF`, `>>EVALUATE`, `>>WHEN`, `>>END-EVALUATE` and `>>REPOSITORY UPDATE`; the later ones do not, until Enterprise Developer 5.0. Cobaltite flags the conditional directives at every level below 20; the older books are not followed yet, because level 12 is shared with books that lack the directives (Net Express 5.0, Server Express 5.0).
+The older books of levels 11 and 12 document `>>IF`, `>>ELSE`, `>>END-IF`, `>>EVALUATE`, `>>WHEN`, `>>END-EVALUATE` and `>>REPOSITORY UPDATE`; the later ones do not, until Enterprise Developer 5.0. Cobaltite follows these books: strict mode takes the directives at levels 11 and 12, and reports them at the other levels below 20 and for Net Express 5.0 and Server Express 5.0 (`MF:NE5.0`, `MF:SX5.0`). `MF:NE5.1` is the same version as `MF:12` and takes them, though its book lacks them.
 
 - With them: `lrcomp` of Net Express 3.0, 3.1 and 4.0, of Server Express 1.0, 2.0, 2.0.11 SP1, 2.2, 2.2 SP1 and 4.0, of 4.0 SP1 and 4.0 SP2 in Japanese, and of Mainframe Express 2.5 SP1 and 3.0; lhcomp04, lhcomp09 and lhcomp0b of Server Express 4.0 SP1 in English; the Net Express 4.0 J Language Reference, pages 583 to 588. "The IF directive provides for 1 or 2-way conditional compilation" (Net Express 3.0).
 - Without them: `lrcomp` of Object COBOL 4.1, 4.1.20 and 4.1.40; the English pages of Server Express 4.0 SP2 in `reference/`; Net Express 5.0 and 5.1, Server Express 5.0 and 5.1, REUZE Developer 6.0d; Enterprise Developer 2.1 to 4.0.
@@ -1434,6 +1515,18 @@ COBOL and Visual COBOL 2.3, with its updates, have `COMP`, `COMP-5` and `COMP-X`
   - The web in English, Japanese and Chinese (Bing, Google, DuckDuckGo, Yahoo! JAPAN): only the pages above.
   - ISO/IEC 1989, no evidence for Micro Focus: 8.5.1.5.3 of the draft of 2009 has the same rules without `OCCURS`; 13.18.1, rule 2, "An ALIGNED clause specified for a multiple-occurrence data item applies to each occurrence of that item". So without the clause an occurrence starts at the next bit, which is what `unguaranteed` does.
 - `ALIGNED`: HHPFCHPERF1K names the clause ("when an ALIGNED clause is not specified"), and no page of the language reference describes it. The format of HRLHLHPDF402 does not have it, and the lists of reserved words have the word with `ISO2002` only. In ISO/IEC 1989 (13.18.1 of the draft of 2009) the item starts at "the first bit of the first available byte". Strict mode warns about it. Where it could make a difference it is the point [UDT054](../unspecified-behaviour.md#registered-points), whose `unguaranteed` does what ISO/IEC 1989 says; the group whose first item has the clause starts there too, as the two start at the same bit (8.5.1.5.3).
+- What they do, "Manipulating Bits" (HHPTCHPTIP05 of Visual COBOL 6.0 in Japanese and 8.0; uyr1742952957772 of Visual COBOL 11.0), with the pages of the statements:
+  - the first position is the high-order bit: `B"1000"` is "bit 1", as BOOLEAN-OF-INTEGER has the low-order digit on the right (HRLHLHPDF910);
+  - `MOVE` stores from the first position on, "padding on the right with 0's", and HRLHLHPDFA02 has "any necessary alignment and zero filling" for a boolean receiver; which categories go together is there too, where an alphanumeric item with other characters than `0` and `1` is an error;
+  - boolean items are tested for "equal or not equal" only, and one of length 1 is a condition by itself;
+  - `INITIALIZE` gives zeros (HRLHLHPDF90B), and `DISPLAY` converts to `USAGE DISPLAY` (HRLHLHPDF80D);
+  - no reference modification, no `JUSTIFIED`, and not with `CHARSET"EBCDIC"` (GUID-653C3E8B);
+  - `b""` literals are booleans by `BINLIT"BOOLEAN"`, which an item of `PICTURE 1` sets "at that point" (GUID-9B910ADC of 2.3 to 11.0). No page tells whether that counts in the next program of the source.
+- Not told, and points of the registry: a comparison of different lengths ([UDT055](../unspecified-behaviour.md#registered-points)), bit items together with alphanumeric groups ([UDT056](../unspecified-behaviour.md#registered-points)), and the first contents with `INIT-BY-TYPE` ([UDT057](../unspecified-behaviour.md#registered-points)). Searched:
+  - HRLHLHPDF60A and HRLHLHPDF60C (relation conditions; the shorter operand is extended with spaces), HRLHLHPDFA02 (`MOVE`; groups without conversion), HRLHLHPDF40V, HRLHLHPDF40Q, HRLHLHPDF40R, HRLHLHPDF903, HRLHLHPDF60I, GUID-653C3E8B and GUID-FC6FFD2F: nothing on the three.
+  - Manipulating Bits: not in the copies of Enterprise Developer 2.1, 2.3 Update 1, 4.0, 6.0 and 11.0 on amc.rocketsoftware.co.jp (404); the three versions above say nothing on the three.
+  - The web in English, Japanese and Chinese (Bing, Google, Yahoo! JAPAN), for boolean items with `MOVE`, comparisons of unequal size, `GROUP-USAGE BIT` with groups, and `INIT-BY-TYPE`: of Micro Focus only Manipulating Bits, `GROUP-USAGE` and `lhclan` of REUZE Developer.
+  - ISO/IEC 1989, no evidence for Micro Focus: 8.8.4.1.1.7 of the draft of 2009 extends the shorter boolean operand with zeros on the right, which is what `unguaranteed` of UDT055 does.
 
 <a id="mf-without-level"></a>
 ## Micro Focus: MF, MFLEVEL and LANGLEVEL without a level

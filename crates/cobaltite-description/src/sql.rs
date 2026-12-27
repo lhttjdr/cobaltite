@@ -3568,11 +3568,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         "whether the cursor {name} is still open after {by} depends on the database: the description of the input needs an answer for {}",
                         s.text
                     )),
-                    // Without INTO and USING, such as after a comment took them, the row would be lost.
-                    // BEFORE and AFTER, which get none, are refused below.
-                    Some(_) if s.oracle.is_some() && s.into.is_empty() && s.into_ansi.is_none() && s.into_oracle.is_none() && !matches!(start, Start::Before | Start::After) => {
-                        wrong(format!("the cursor {name} has rows, but this statement does not get any: {}", short(&s.text)))
-                    }
                     // A scrollable cursor of Pro*COBOL (Programmer's Guide 23, 5.6.1.3), by the OCI
                     // which its runtime uses, as the guide points there: rows are numbered from 1,
                     // CURRENT is RELATIVE 0, and a FETCH which does not get its row is NOT FOUND, OER(1403)
@@ -6701,10 +6696,12 @@ fn ansi_item_name(item: AnsiItem) -> &'static str {
 
 /// The bind variables of the text of a statement: those of the statement itself, and those after
 /// RETURNING ... INTO, which the INTO descriptor of EXECUTE and OPEN gets (10-17, 10-18). A
-/// question mark has no name. A colon in a string, in a quoted name or in a comment is not one.
+/// question mark has no name. A colon or a question mark in a string, in a quoted name or in a comment is not one, nor is
+/// the question mark of a pattern (`database::row_patterns`).
 /// The last is whether there is one between RETURNING and INTO, where the manual has none.
 fn binds(text: &str) -> (Vec<Option<String>>, Vec<Option<String>>, bool) {
     let b: Vec<char> = text.chars().collect();
+    let patterns = database::row_patterns(&b);
     let is_word = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '$' | '#' | '-');
     let mut inputs = Vec::new();
     let mut outputs = Vec::new();
@@ -6751,6 +6748,7 @@ fn binds(text: &str) -> (Vec<Option<String>>, Vec<Option<String>>, bool) {
                 }
                 i = end;
             }
+            '?' if patterns.iter().any(|p| p.contains(&i)) => i += 1,
             '?' => {
                 if into {
                     outputs.push(None);
@@ -6787,6 +6785,7 @@ fn binds(text: &str) -> (Vec<Option<String>>, Vec<Option<String>>, bool) {
 /// INTO, which Method 4 does not support (11-1).
 fn oracle_binds(text: &str) -> (Vec<(String, Option<String>)>, bool) {
     let b: Vec<char> = text.chars().collect();
+    let patterns = database::row_patterns(&b);
     let is_word = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '$' | '#' | '-');
     let is_name_start = |c: char| c.is_ascii_alphabetic() || matches!(c, '_' | '$' | '#');
     let name_from = |from: usize, b: &[char]| -> (String, usize) {
@@ -6840,6 +6839,7 @@ fn oracle_binds(text: &str) -> (Vec<(String, Option<String>)>, bool) {
                 }
                 i = end;
             }
+            '?' if patterns.iter().any(|p| p.contains(&i)) => i += 1,
             '?' => {
                 if returning {
                     strange = true;
@@ -7745,6 +7745,27 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Which `?` of a dynamic statement is a placeholder: not that of a PATTERN of MATCH_RECOGNIZE, a quantifier
+    /// (row_pattern_quantifier::= of SELECT, SQL Language Reference 26, page 62 of chapter 19), nor one in a text literal, a quoted
+    /// name or a comment ("Text Literals", "Comments"). In `run` and in Java:
+    /// `question_marks_of_dynamic_sql_which_are_no_placeholders` of cobaltite-interp.
+    #[test]
+    fn question_marks_which_are_no_placeholders() {
+        for (text, count) in [
+            ("SELECT * FROM T MATCH_RECOGNIZE (PATTERN (A? (B?? | C{2,3}?)) DEFINE A AS A.K = ?) WHERE K = ?", 2),
+            ("select * from t match_recognize (measures f(?) as n pattern /* ? */ (a?) define a as a.k = 1)", 1),
+            ("SELECT * FROM (SELECT * FROM T MATCH_RECOGNIZE (PATTERN (A?) DEFINE A AS K = ?)) MATCH_RECOGNIZE (PATTERN (B?) DEFINE B AS K = ?)", 2),
+            ("SELECT PATTERN (?) FROM T", 1),
+            ("SELECT * FROM T MATCH_RECOGNIZE (PATTERN (A) DEFINE A AS PATTERN (?) = 1)", 1),
+            ("SELECT '?', 'it''s ?', q'[it's ?]', nq'!?'!', \"?\" FROM T -- ?\nWHERE /* ? */ K = ?", 1),
+            // The parenthesis of a pattern which has no end: no pattern.
+            ("SELECT * FROM T MATCH_RECOGNIZE (PATTERN (A?", 1),
+        ] {
+            assert_eq!(binds(text), (vec![None; count], vec![], false), "{text}");
+            assert_eq!(oracle_binds(text), (vec![("?".to_string(), None); count], false), "{text}");
+        }
+    }
 
     /// A level which a statement carries and the policy does not know is refused at its place as a
     /// defect of Cobaltite, not a panic (docs/unspecified-behaviour.md); a known one is taken.

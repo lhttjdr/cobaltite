@@ -625,6 +625,10 @@ impl Lowerer<'_> {
         if from.is_node_named("corresponding") {
             for to in all {
                 for (a, b) in self.corresponding(&only(&from)?, &to, s)? {
+                    if [&a, &b].iter().any(|p| matches!(*p.kind, Kind::Bits(_))) {
+                        self.move_bits(Operand::Item(a), false, vec![(b, to.clone())], s)?;
+                        continue;
+                    }
                     if let (Kind::Pointer(_), Kind::Pointer(_)) = (&*a.kind, &*b.kind) {
                         self.point(vec![b], Address::In(a), &to, s)?;
                         continue;
@@ -640,7 +644,11 @@ impl Lowerer<'_> {
             }
             return Ok(());
         }
-        let ((from, is_dbcs_literal), all) = (self.value_or_dbcs_literal(&from)?, all.collect::<Vec<_>>());
+        let all = all.collect::<Vec<_>>();
+        if self.moves_bits(&from, &all, s)? {
+            return Ok(());
+        }
+        let (from, is_dbcs_literal) = self.value_or_dbcs_literal(&from)?;
         if let Value::Operand(Operand::Item(p)) = &from {
             if matches!(&*p.kind, Kind::Object) {
                 return error(s, format!("{} is an object reference, which is set with SET, not moved", p.name));
@@ -893,7 +901,7 @@ impl Lowerer<'_> {
     /// to be moved from it after the MOVE comes back. A number which wraps keeps its sign on
     /// the way, as it would get it even with an unsigned picture.
     #[allow(clippy::type_complexity)]
-    fn cut_comp_5(&mut self, to: Vec<(Place, Rc<Tree>)>, s: &Tree) -> Result<(Vec<(Place, Rc<Tree>)>, Vec<(Place, Place, Rc<Tree>)>)> {
+    pub(crate) fn cut_comp_5(&mut self, to: Vec<(Place, Rc<Tree>)>, s: &Tree) -> Result<(Vec<(Place, Rc<Tree>)>, Vec<(Place, Place, Rc<Tree>)>)> {
         if !self.rules.cuts_comp_5_moves {
             return Ok((to, Vec::new()));
         }
@@ -1074,6 +1082,12 @@ impl Lowerer<'_> {
             let first = self.condition_values(i)?.into_iter().next();
             let (Some(first), "true") = (first, value.name().unwrap_or_default()) else { return unsupported(s) };
             let place = self.conditional_variable(target, i)?;
+            // [MF] The boolean literal of the VALUE clause, or ZERO.
+            if let Kind::Bits(bits) = &*place.kind {
+                self.fits_bits(&first.low, *bits, target)?;
+                self.add(Operation::Move { from: first.low, to: vec![place] }, s);
+                return Ok(());
+            }
             // [MF] A DBCS literal or SPACE to an item of class DBCS, see `named_condition`.
             if matches!(*place.kind, Kind::Dbcs(Some(_), ..)) && (first.dbcs || matches!(first.low, Operand::Figurative(Figurative::Space))) {
                 self.add(Operation::Move { from: first.low, to: vec![place] }, s);
@@ -1097,6 +1111,10 @@ impl Lowerer<'_> {
 
     /// What DISPLAY shows of an item, or of what a function gives.
     fn displayed(&self, node: &Rc<Tree>) -> Result<Operand> {
+        // [MF] "converted to USAGE DISPLAY" (HRLHLHPDF80D): a character for each bit.
+        if let Some(place) = self.bits_place(node)? {
+            return Ok(Operand::Item(place));
+        }
         match self.value(node)? {
             Value::Operand(o) => {
                 self.can_show(&o, node)?;
@@ -1388,7 +1406,13 @@ impl Lowerer<'_> {
         // the group, for what is said about it.
         let place = |name: &Name, program, item, own: &sem::Program| {
             let target = sem::Target { program, definition: Definition::Item(item) };
-            let place = self.place_in(Some(target), &name.node, self.subscripts(&name.subscripts)?)?;
+            let subscripts = self.subscripts(&name.subscripts)?;
+            // [MF] Bit data items are moved; ADD and SUBTRACT, which cannot have them, refuse them.
+            let is_moved = s.is_node_named("moveStatement") && self.around(program).is_some_and(|(_, l)| l.is_bits(item));
+            let place = match is_moved {
+                true => self.bits_place_of(program, item, &name.node, subscripts)?,
+                false => self.place_in(Some(target), &name.node, subscripts)?,
+            };
             Ok(match own.items[item].name.as_deref() {
                 Some(own) => Place { name: own.to_uppercase(), ..place },
                 None => place,

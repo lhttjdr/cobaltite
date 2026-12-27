@@ -329,14 +329,43 @@ it goes to the answers of the description of the input; a statement without an a
           an NVL with an empty text of a bind of 32764 bytes, so that the statement has the same limit (T0626).
         - A dynamic statement in a block gets the size of the bind too, by `USING` of `EXECUTE IMMEDIATE` or `OPEN`.
           There Java binds the host variable itself (T0626).
+        - A CHARF stays a CHAR in both, so that it is compared blank-padded with a CHAR (SQL Language Reference 23, "Blank-Padded and
+          Nonpadded Comparison Semantics"), as NVL would give a VARCHAR2: Java puts it in an NVL only where it is an operand of
+          the longer text, not where it is itself compared.
         - Java does the same in SQL outside a block for a CHARF of 1001 to 2000 bytes which are no valid UTF-8,
           with NLS_LANG and database in AL32UTF8, which it sends in a CAST to a CHAR.
-        - Not yet in Java, and refused before anything is executed (T0626): such a CHARF inside another
-          function or a CASE of a longer text, or in a `||` which is compared; and in a block, a text in
+        - Not yet in Java, and refused before anything is executed (T0626): outside a block, such a CHARF inside another
+          function or a CASE of a longer text, or in a form which is not in the list below; in a block, a text in
           `GROUP BY`, or in `ORDER BY` with `DISTINCT`, which is also elsewhere in a statement with a longer text;
           and a text in `USING` of a dynamic statement which may make a longer text, if the block may give it a value.
+        - Also refused in Java, before the block: with `PICX=CHARF`, a host variable which run binds as more than 4000 bytes, in a
+          statement of SQL of a block which has `||` or a function such as RPAD or UPPER, in a form which is not in the list below. It is
+          not known that Java gives what run gives there.
+          - Who is affected: a `PIC X` of more than 4000 bytes; with NLS_LANG in another character set than the database, already one of more than
+            4000 bytes as run counts them (above), such as 1334 bytes with US7ASCII at a database in AL32UTF8. Shorter ones are not.
+          - The message: "not supported in Java yet: the CHARF of the bind variable 1, which run binds as one of more than 4000 bytes, in a
+            statement of SQL of a block of PL/SQL which has || or a function such as RPAD or UPPER, here in …", with the form and the way out.
+          - Taken: the variable itself, compared or as a value; `||` and CONCAT as a value, also of a query with UNION,
+            DISTINCT, GROUP BY or ORDER BY, but not compared; a CASE; and the functions
+            `ASCIISTR`, `CONVERT`, `LPAD`, `LTRIM`, `NVL`, `REGEXP_REPLACE`, `REGEXP_SUBSTR`, `REPLACE`, `RPAD`, `RTRIM`, `SUBSTR`, `SUBSTRB`, `TRANSLATE`, `TRIM`, `INITCAP`, `LOWER`, `UPPER`, `COUNT`, `INSTR`, `LENGTH`, `LENGTHB`; and `DUMP` of the variable itself.
+          - Refused, among others: `K = :A || 'X'`; a subquery which gives the value on (`FROM (SELECT :A …)`, `USING` of MERGE, LATERAL, APPLY,
+            WITH), also where it would be right; every other function, such as COALESCE or MAX; and COLLATE.
+          - The way out for a host variable of more than 4000 bytes: give the value to a variable which the block declares, as long as the
+            host variable, here a `PIC X(5000)`. Not for a shorter one, as the text made with such a variable has the limit of 4000
+            bytes, and RPAD cuts it without a message:
+
+          ```sql
+          DECLARE V CHAR(5000) := :A;
+          BEGIN
+            SELECT COUNT(*) INTO :N FROM T WHERE K || 'X' = V || 'X';
+          END;
+          ```
+
+          - The way out for a shorter one, and for a longer one too: `cobaltite run`. For a shorter one also NLS_LANG in the character set of the database.
         - Tests: `the_declared_size_of_a_text_bind_t0623` and `a_text_bind_in_sql_of_a_block_t0626`
-          (tests/oracle.rs), `a_text_bind_in_sql_of_a_block_in_java_t0626` (cobaltite-java).
+          (tests/oracle.rs), `a_text_bind_in_sql_of_a_block_in_java_t0626` (cobaltite-java);
+          for the comparison `a_charf_in_a_block_which_makes_a_longer_text_is_compared_blank_padded`
+          and `a_charf_in_sql_of_a_block_in_java_stays_a_char_where_it_is_compared`.
       - Tests: `a_shared_cursor_with_binds_of_other_lengths_t0605` and
         `a_text_in_the_set_of_the_database_t0605` (tests/oracle.rs; the second in one, two and
         three byte characters at databases in AL32UTF8 and JA16SJIS).

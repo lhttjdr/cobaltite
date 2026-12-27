@@ -70,10 +70,7 @@ pub(crate) type Opened = connection::Opened<Option<Sort>>;
 
 /// As it is when its program, `p`, is called anew.
 fn connected(f: &File, p: &cobaltite_ir::Program, organization: Organization) -> Connection<Option<Sort>> {
-    let mut shape = connection::Shape { organization, ..cobaltite_ir::shape(f, p) };
-    if let Some(one_path) = &mut shape.one_path {
-        one_path.locks.extend(f.record_locks);
-    }
+    let shape = connection::Shape { organization, ..cobaltite_ir::shape(f, p) };
     Connection::new(&shape, f.is_for_sort.then_some(None))
 }
 
@@ -481,8 +478,8 @@ impl<'a> Machine<'a> {
         let range = self.range(&file.record)?;
         let mut record = self.memory[range.clone()].to_vec();
         let number = match by {
-            Reading::Key(_) | Reading::Previous => self.record_number(id)?,
-            Reading::Next => None,
+            Reading::Key(_) => self.record_number(id)?,
+            Reading::Next | Reading::Previous => None,
         };
         self.feed(id)?;
         let (status, length, number) = self.file(id).read_locking(&mut record, by, number, lock);

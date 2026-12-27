@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.LongSupplier;
 
 /**
  * An indexed or relative file of a program which was made from COBOL.
@@ -114,6 +115,44 @@ final class KeyedFile extends CobolFile {
         long slots;
         /** The file on the disk as it was read, or written by one of them. Null for a relative file. */
         Stamp stamp;
+        /** The length of the longest record for who opened the file first. */
+        int size;
+        /** [MF] The locks on the records, by the first key or the number, as `Table` in `record_locks` of cobaltite-runtime. */
+        final Map<String, List<Lock>> locks = new HashMap<>();
+    }
+
+    /** Why it is not known whether a record is locked, as `Doubt` of cobaltite-runtime: each is a point. */
+    private enum Doubt {
+        /** READ WITH IGNORE LOCK of a file which locks at each READ. */
+        IGNORED("UFI034"),
+        /** The file locks one record, and an I/O after that failed. */
+        FAILED("UFI035"),
+        /** Another file of the run unit had UNLOCK for the same path. */
+        UNLOCKED("UFI036");
+
+        final String code;
+
+        Doubt(String code) {
+            this.code = code;
+        }
+    }
+
+    /** A lock of a file on a record. One with doubts is there or not whatever becomes of another one: a file can have several of them on one record. */
+    private static final class Lock {
+        final KeyedFile owner;
+        /** Empty if it is certain. */
+        final List<Doubt> doubts = new ArrayList<>();
+
+        Lock(KeyedFile owner, Doubt doubt) {
+            this.owner = owner;
+            if (doubt != null) {
+                doubts.add(doubt);
+            }
+        }
+
+        boolean isAs(Lock other) {
+            return owner == other.owner && doubts.equals(other.doubts);
+        }
     }
 
     private final boolean isRelative;
@@ -156,10 +195,17 @@ final class KeyedFile extends CobolFile {
     private String lastRead;
     /** What is decided at the point UFI028, or UFI030 in GnuCOBOL, or null where no other file can delete a record of this one. */
     private String[] pointOfDeleted;
+    /** [MF] What is decided at the point UFI038, or null where no program reads this file by READ PREVIOUS. */
+    private String[] pointOfFirst;
     private String lastWritten;
     private long number;
     /** The length of the next record for a file which keeps all of the area. */
     private int writtenLength;
+    /** [MF] What {@link #reading} and {@link #relativeKey} say for the READ which comes next. */
+    private ReadLock phrase = ReadLock.NONE;
+    private LongSupplier relativeKey;
+    /** [MF] The record which the last READ found locked by another file. */
+    private String lockedRecord;
     /** What {@code at} says. */
     private int wantedKey;
     private String wanted = "";
@@ -235,6 +281,12 @@ final class KeyedFile extends CobolFile {
         return this;
     }
 
+    /** [MF] What is decided at the point UFI038, in the same way, for READ NEXT after READ PREVIOUS found no record before the first one. */
+    KeyedFile beforeFirst(String... point) {
+        pointOfFirst = point;
+        return this;
+    }
+
     /** For a program which has no room for larger numbers of records. */
     KeyedFile numbersUpTo(long largest) {
         largestNumber = Math.min(largest, LARGEST_NUMBER);
@@ -280,6 +332,12 @@ final class KeyedFile extends CobolFile {
     @Override
     KeyedFile sharesFile(Shares how, String... point) {
         super.sharesFile(how, point);
+        return this;
+    }
+
+    @Override
+    KeyedFile locksRecords(Locks by, boolean isMultiple, boolean onWrite, boolean detects, boolean retries, String[]... points) {
+        super.locksRecords(by, isMultiple, onWrite, detects, retries, points);
         return this;
     }
 
@@ -426,6 +484,7 @@ final class KeyedFile extends CobolFile {
         boolean wasMissing = false;
         boolean hasOneStore = !isRelative && looksAtOnePath();
         KeyedFile other = null;
+        lockedRecord = null;
         Stamp now = null;
         try {
             path = path();
@@ -440,16 +499,14 @@ final class KeyedFile extends CobolFile {
             isMissing = wasMissing && newMode == Mode.INPUT;
             isInDirectory = isGnuCobol && isRelative && newMode == Mode.INPUT && Files.isDirectory(path);
             realPath = RunLock.resolved(path);
-            if (hasOneStore) {
-                // Before the file is read, so that a change after that is seen.
-                now = Stamp.of(realPath);
-                if (now != null && newMode != Mode.OUTPUT) {
-                    List<KeyedFile> all = withStore(now);
-                    if (all.stream().anyMatch(file -> !isDescribedAs(file) && (newMode != Mode.INPUT || isWritten(file.kept)))) {
-                        return "39";
-                    }
-                    other = all.stream().filter(this::isDescribedAs).findFirst().orElse(null);
+            // Before the file is read, so that a change after that is seen.
+            now = hasOneStore ? Stamp.of(realPath) : null;
+            if (looksAtOnePath() && !isMissing && !isInDirectory) {
+                Found found = found(now, newMode);
+                if (found.differs()) {
+                    return "39";
                 }
+                other = isRelative ? null : found.file();
             }
             if (isInDirectory || isMissing) {
                 // GnuCOBOL opens a directory for input as a relative file without records, and fails to read on.
@@ -488,6 +545,7 @@ final class KeyedFile extends CobolFile {
             other = sharer();
         }
         share(new Content());
+        kept.size = size;
         // It was made or emptied here.
         kept.stamp = hasOneStore && (wasMissing || newMode == Mode.OUTPUT) ? Stamp.of(realPath) : now;
         for (int i = 0; i < Math.max(1, keys.size()); i++) {
@@ -530,11 +588,234 @@ final class KeyedFile extends CobolFile {
     /** Another description which has the same relative file open. */
     private KeyedFile sharer() {
         for (CobolFile file : OPEN) {
-            if (file != this && file instanceof KeyedFile other && other.isRelative && isSame(other.path)) {
+            // [MF] Not by another name of the file, a hard link: see `isLockedAt`.
+            if (file != this && file instanceof KeyedFile other && other.isRelative && (looksAtOnePath() ? realPath.equals(other.realPath) : isSame(other.path))) {
                 return other;
             }
         }
         return null;
+    }
+
+    /** What an OPEN finds, as `Found` of cobaltite-runtime: the file whose records it joins, or null; or it is open with other keys or lengths, and one of the two can change it. */
+    private record Found(KeyedFile file, boolean differs) { }
+
+    /** [MF] As `store_at` of cobaltite-runtime, for the file at {@link #realPath}, whose stamp is `now`. */
+    private Found found(Stamp now, Mode newMode) {
+        if (isRelative) {
+            KeyedFile other = sharer();
+            boolean differs = other != null && other.kept.size != size && (newMode != Mode.INPUT || isWritten(other.kept));
+            return new Found(differs ? null : other, differs);
+        }
+        // Nobody else has a file which is opened OUTPUT (HRLHLHPDFA07).
+        if (now == null || newMode == Mode.OUTPUT) {
+            return new Found(null, false);
+        }
+        List<KeyedFile> all = withStore(now);
+        if (all.stream().anyMatch(file -> !isDescribedAs(file) && (newMode != Mode.INPUT || isWritten(file.kept)))) {
+            return new Found(null, true);
+        }
+        return new Found(all.stream().filter(this::isDescribedAs).findFirst().orElse(null), false);
+    }
+
+    /** As `joins` of cobaltite-runtime and what `is_locked` there does with it. */
+    @Override
+    String apartFrom(CobolFile other, Path at, OpenMode newMode) {
+        realPath = RunLock.resolved(at);
+        Found found = found(isRelative ? null : Stamp.of(realPath), Mode.valueOf(newMode.name()));
+        if (found.differs()) {
+            return "";
+        }
+        KeyedFile theirs = (KeyedFile) other;
+        if (found.file() != null && found.file().kept == theirs.kept) {
+            return null;
+        }
+        return !realPath.equals(theirs.realPath) ? "by another name, a hard link, and only files which are open by one name have their records together here"
+                : isRelative != theirs.isRelative ? "and one of the two is relative and the other one indexed"
+                : "and which something else changed on the disk after that, so that the two do not have the same records";
+    }
+
+    // -- locks for records ----------------------------------------------------
+
+    /** [MF] The READ which comes next has this phrase for locks. */
+    KeyedFile reading(ReadLock lock) {
+        phrase = lock;
+        return this;
+    }
+
+    /** [MF] For READ NEXT and PREVIOUS: the RELATIVE KEY, which is only looked at where the record is locked. What it has need not be a number. */
+    KeyedFile relativeKey(LongSupplier key) {
+        relativeKey = key;
+        return this;
+    }
+
+    /** What the record area gets of a record which the last READ found locked (BKFHFHSHAFS010). */
+    String lockedRecord() {
+        return lockedRecord;
+    }
+
+    /**
+     * As `is_locked` of `Table` in cobaltite-runtime: whether another file has locked the record. A lock which is accepted as none is gone. Where it is
+     * not known the statement is refused, and does nothing before.
+     */
+    private boolean isLockedByOther(String first, String statement) {
+        List<Lock> all = recordLocks() == null ? null : kept.locks.get(first);
+        if (all == null) {
+            return false;
+        }
+        if (all.stream().anyMatch(l -> l.owner != this && l.doubts.isEmpty())) {
+            return true;
+        }
+        String[] refused = null;
+        for (Lock l : List.copyOf(all)) {
+            if (l.owner == this) {
+                continue;
+            }
+            // One of them is enough for that it is free.
+            String[] why = null;
+            boolean isFree = false;
+            for (Doubt doubt : l.doubts) {
+                String[] point = pointOfLocks(doubt.code);
+                if (isAccepted(point)) {
+                    isFree = true;
+                    break;
+                }
+                why = why == null ? point : why;
+            }
+            if (isFree) {
+                all.remove(l);
+            } else if (refused == null) {
+                refused = why;
+            }
+        }
+        if (all.isEmpty()) {
+            kept.locks.remove(first);
+        }
+        if (refused != null) {
+            throw refusedRecord(statement, ", as it is not known whether another file of the run unit still has it locked (" + refused[2] + ")");
+        }
+        return false;
+    }
+
+    /** As `lock` there: with a doubt only if this file has not locked it for certain, and no other file has. */
+    private void lock(String first, Doubt doubt) {
+        List<Lock> all = kept.locks.computeIfAbsent(first, k -> new ArrayList<>());
+        Lock own = new Lock(this, doubt);
+        if (doubt == null) {
+            all.removeIf(l -> l.owner == this);
+        } else if (all.stream().anyMatch(l -> l.doubts.isEmpty() || l.isAs(own))) {
+            return;
+        }
+        all.add(own);
+    }
+
+    private void free(String first) {
+        List<Lock> all = kept.locks.get(first);
+        if (all != null && all.removeIf(l -> l.owner == this) && all.isEmpty()) {
+            kept.locks.remove(first);
+        }
+    }
+
+    private void freeAll() {
+        kept.locks.values().removeIf(all -> {
+            all.removeIf(l -> l.owner == this);
+            return all.isEmpty();
+        });
+    }
+
+    /** The locks of this file, or those of the others, may be free from now on. */
+    private void doubt(Doubt doubt, boolean isOwn) {
+        for (List<Lock> all : kept.locks.values()) {
+            for (Lock l : all) {
+                if ((l.owner == this) == isOwn && !l.doubts.contains(doubt)) {
+                    l.doubts.add(doubt);
+                }
+            }
+            // Two with the same doubts are one, so that a loop does not add up locks.
+            List<Lock> seen = new ArrayList<>();
+            for (Lock l : all) {
+                if (seen.stream().noneMatch(l::isAs)) {
+                    seen.add(l);
+                }
+            }
+            all.retainAll(seen);
+        }
+    }
+
+    /** After an I/O other than START: where it failed, no page tells whether the lock of a file which locks one record is still there. */
+    private String ended(String result) {
+        RecordLocks locks = recordLocks();
+        if (locks != null && !locks.isMultiple() && !result.startsWith("0")) {
+            doubt(Doubt.FAILED, true);
+        }
+        return result;
+    }
+
+    /** After a WRITE or REWRITE of the record: a file which locks one has none any more, and WRITELOCK locks it in one which locks several. */
+    private void wrote(String first) {
+        RecordLocks locks = recordLocks();
+        if (locks != null && !locks.isMultiple()) {
+            freeAll();
+        } else if (locks != null && locks.onWrite() && mode == Mode.BOTH) {
+            lock(first, null);
+        }
+    }
+
+    /** Before a READ gives this record: whether it has the status 9/068 instead of its own. */
+    private boolean meetsLock(String first) {
+        RecordLocks locks = recordLocks();
+        if (locks == null || !locks.looks(mode == Mode.BOTH, phrase) || !isLockedByOther(first, "READ")) {
+            return false;
+        }
+        if (phrase == ReadLock.WAIT) {
+            throw refusedRecord("READ", " WITH WAIT: another file of the same run unit has locked it, which cannot free it while the READ waits, so it would wait for ever (HRLHLHPDFB03)");
+        }
+        if (locks.retries()) {
+            throw refusedRecord("READ", ": another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever"
+                    + " (HRCDRHCDIR5P); with NORETRYLOCK its status is 9/068");
+        }
+        if (relativeKey != null && !isNumber(relativeKey, Long.parseLong(first))) {
+            decideNumberOfLocked();
+        }
+        return true;
+    }
+
+    private static boolean isNumber(LongSupplier key, long wanted) {
+        try {
+            return Math.max(0, key.getAsLong()) == wanted;
+        } catch (IllegalStateException | ArithmeticException | IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    /** After a READ gave the record. */
+    private void lockRead(String first) {
+        RecordLocks locks = recordLocks();
+        if (locks == null) {
+            return;
+        }
+        if (!locks.isMultiple()) {
+            freeAll();
+        }
+        if (locks.byRead(mode == Mode.BOTH, phrase)) {
+            lock(first, phrase == ReadLock.IGNORE ? Doubt.IGNORED : null);
+        }
+    }
+
+    /** Before the end of a READ. */
+    private void endPhrase() {
+        phrase = ReadLock.NONE;
+        relativeKey = null;
+    }
+
+    /** Whether the locks are meant which another file of the run unit has on the same path is the point UFI036. */
+    @Override
+    void freeRecords(boolean byUnlock) {
+        if (recordLocks() != null) {
+            freeAll();
+            if (byUnlock) {
+                doubt(Doubt.UNLOCKED, false);
+            }
+        }
     }
 
     /**
@@ -670,6 +951,7 @@ final class KeyedFile extends CobolFile {
         if (!isOpen()) {
             return "42";
         }
+        freeAll();
         mode = null;
         OPEN.remove(this);
         String result = isChanged ? save() : "00";
@@ -931,6 +1213,7 @@ final class KeyedFile extends CobolFile {
 
     private String readOn(boolean isForward) {
         lastRead = null;
+        lockedRecord = null;
         String record = null;
         String result;
         if (isReadable()) {
@@ -943,12 +1226,21 @@ final class KeyedFile extends CobolFile {
         } else if (state == Reading.LOST
                 || (isForward ? state == Reading.NOT_FOUND || state == Reading.ENDED_NEXT
                         : state == Reading.OPENED_ENDED || state == Reading.ENDED_PREVIOUS)) {
+            // [MF] After a READ which failed without being at the end nothing is read on, in either direction (HRLHLPDF613U908).
+            if (!knowsPosition()) {
+                state = Reading.LOST;
+            }
             result = "46";
         } else {
             Entry found = isForward ? after() : before();
+            // [MF] The page has READ NEXT follow then, and does not tell which record it reads (HRLHLHPDFB03).
+            if (found != null && isForward && !isGnuCobol && (state == Reading.OPENED_ENDED || state == Reading.ENDED_PREVIOUS)) {
+                decideFirst(pointOfFirst);
+            }
             if (found == null) {
                 boolean isOpened = state == Reading.OPENED || state == Reading.OPENED_ENDED;
-                state = !knowsPosition() ? Reading.LOST
+                // [MF] After READ PREVIOUS found none, READ NEXT may follow (HRLHLHPDFB03).
+                state = !knowsPosition() && isForward ? Reading.LOST
                         : isOpened && !isForward ? Reading.OPENED_ENDED
                         : isForward ? Reading.ENDED_NEXT : Reading.ENDED_PREVIOUS;
                 result = "10";
@@ -961,11 +1253,12 @@ final class KeyedFile extends CobolFile {
             } else {
                 record = take(readBy, found);
                 Entry next = orders.get(readBy).higherKey(found);
-                result = isWrongRead() ? "04"
+                result = record == null ? RECORD_LOCKED : isWrongRead() ? "04"
                         : !isGnuCobol && readBy > 0 && next != null && next.value().equals(found.value()) ? "02" : "00";
             }
         }
-        done("reading", result, true);
+        endPhrase();
+        done("reading", ended(result), true);
         return record;
     }
 
@@ -1028,6 +1321,7 @@ final class KeyedFile extends CobolFile {
         String record = null;
         String result = "47";
         lastRead = null;
+        lockedRecord = null;
         boolean wasNew = isNew && isReadable();
         if (wasNew) {
             isNew = false;
@@ -1041,12 +1335,13 @@ final class KeyedFile extends CobolFile {
             result = "23";
             if (first != null && first.value().equals(wanted)) {
                 record = take(wantedKey, first);
-                result = isWrongRead() ? "04" : !isGnuCobol && wantedKey > 0 && withValue(wantedKey, wanted).size() > 1 ? "02" : "00";
+                result = record == null ? RECORD_LOCKED : isWrongRead() ? "04" : !isGnuCobol && wantedKey > 0 && withValue(wantedKey, wanted).size() > 1 ? "02" : "00";
             } else {
                 losePosition(wantedKey, wanted);
             }
         }
-        done("reading", result, true);
+        endPhrase();
+        done("reading", ended(result), true);
         return record;
     }
 
@@ -1096,12 +1391,21 @@ final class KeyedFile extends CobolFile {
         return !isGnuCobol && lastRead != null && records.get(lastRead).length() > size;
     }
 
+    /** Null if another file has locked the record: then the position stays at it, so that READ NEXT comes to it again (BKFHFHSHAFS010, HRLHLHPDFB03). */
     private String take(int key, Entry entry) {
-        goTo(key, entry, Reading.READ);
-        lastRead = orders.get(key).get(entry);
-        number = isRelative ? Long.parseLong(lastRead) : 0;
-        lengthRead = lengthOf(lastRead);
-        return inArea(records.get(lastRead));
+        String first = orders.get(key).get(entry);
+        boolean isLocked = meetsLock(first);
+        goTo(key, entry, isLocked ? Reading.FOUND : Reading.READ);
+        number = isRelative ? Long.parseLong(first) : 0;
+        lengthRead = lengthOf(first);
+        String record = inArea(records.get(first));
+        if (isLocked) {
+            lockedRecord = record;
+            return null;
+        }
+        lockRead(first);
+        lastRead = first;
+        return record;
     }
 
     /**
@@ -1151,17 +1455,17 @@ final class KeyedFile extends CobolFile {
 
     @Override
     void write(String record) {
-        done("writing", put(full(record)));
+        done("writing", ended(put(full(record))));
     }
 
     boolean tryWrite(String record) {
-        return done("writing", put(full(record)), true);
+        return done("writing", ended(put(full(record))), true);
     }
 
     /** Writes one of several records for which nothing says their numbers. */
     @Override
     void write(long number, String record) {
-        done("writing", (isRelative ? at(number) : this).put(full(sorted(record))));
+        done("writing", ended((isRelative ? at(number) : this).put(full(sorted(record)))));
     }
 
     /** Null if it cannot have the length which the program says. */
@@ -1204,6 +1508,7 @@ final class KeyedFile extends CobolFile {
             return "22";
         }
         add(first, record);
+        wrote(first);
         lengths.put(first, writtenLength);
         lastWritten = first;
         number = isRelative ? Long.parseLong(first) : 0;
@@ -1215,11 +1520,11 @@ final class KeyedFile extends CobolFile {
     /** Replaces the record with its key, or the one which was read last if the program only goes through them. */
     @Override
     void rewrite(String record) {
-        done("rewriting", replace(full(record)));
+        done("rewriting", ended(replace(full(record))));
     }
 
     boolean tryRewrite(String record) {
-        return done("rewriting", replace(full(record)), true);
+        return done("rewriting", ended(replace(full(record))), true);
     }
 
     private String replace(String record) {
@@ -1239,6 +1544,9 @@ final class KeyedFile extends CobolFile {
         }
         String first = isDirect ? own : lastRead;
         lastRead = null;
+        if (isLockedByOther(first, "REWRITE")) {
+            return RECORD_LOCKED;
+        }
         if (!isRelative && !first.equals(own)) {
             return "21";
         }
@@ -1246,6 +1554,7 @@ final class KeyedFile extends CobolFile {
             return "22";
         }
         add(first, record);
+        wrote(first);
         isChanged = true;
         return hasDuplicates(record) ? "02" : "00";
     }
@@ -1288,11 +1597,11 @@ final class KeyedFile extends CobolFile {
 
     /** Deletes the record which {@link #at} says, or the one which was read last if the program only goes through them. */
     void delete() {
-        done("deleting from", remove());
+        done("deleting from", ended(remove()));
     }
 
     boolean tryDelete() {
-        return done("deleting from", remove(), true);
+        return done("deleting from", ended(remove()), true);
     }
 
     private String remove() {
@@ -1303,10 +1612,18 @@ final class KeyedFile extends CobolFile {
         if (result.equals("00")) {
             String first = isDirect ? wanted : lastRead;
             lastRead = null;
+            if (isLockedByOther(first, "DELETE")) {
+                return RECORD_LOCKED;
+            }
             String old = records.remove(first);
             lengths.remove(first);
             for (int i = 0; i < orders.size(); i++) {
                 orders.get(i).remove(entry(i, valueOf(i, first, old), first));
+            }
+            if (recordLocks() != null && recordLocks().isMultiple()) {
+                free(first);
+            } else if (recordLocks() != null) {
+                freeAll();
             }
             isChanged = true;
             return result;

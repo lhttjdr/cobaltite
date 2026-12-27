@@ -499,18 +499,45 @@ fn the_word_of_a_sort_file_is_not_refused_hrlhlhpdf209() {
 
 /// The item which the compiler makes has no value until the program gives it one ("the program must give a value to the data
 /// item", BKFHFHNAMES005): OPEN before that has only spaces as the name, and no page tells what is done then, so the run ends
-/// there (UFI010). No file with the name of the word is made, in no version: the program has the item, here after OPEN, or the
-/// clause has DYNAMIC.
+/// there (UFI010), also with COBDATA (HRENRHENVV01), whose folder is not opened in its place. No file with the name of the word
+/// is made, in no version: the program has the item, here after OPEN, or the clause has DYNAMIC.
 #[test]
 fn an_undeclared_word_which_is_not_set_names_no_file_bkfhfhnames005() {
-    for (i, (syntax, to)) in [("MF", "LISTING"), ("MF", "PRINTER LISTING"), ("MF", "DYNAMIC LISTING"), ("MF:2.3U2", "LISTING"), ("MF:2.3U2", "DYNAMIC LISTING"), ("MF:6.0", "LISTING")].into_iter().enumerate() {
+    let clauses = [("MF", "LISTING"), ("MF", "PRINTER LISTING"), ("MF", "DYNAMIC LISTING"), ("MF:2.3U2", "LISTING"), ("MF:2.3U2", "DYNAMIC LISTING"), ("MF:6.0", "LISTING")];
+    for (i, (syntax, to, variable)) in clauses.into_iter().flat_map(|(s, t)| [(s, t, "dd_LISTING"), (s, t, "COBDATA")]).enumerate() {
         let dir = folder(&format!("unset{i}"));
-        let source = writes("", &format!("    SELECT DATAF ASSIGN TO {to}."), &["DATAF"], "dd_LISTING", &dir.join("made").display().to_string());
+        let value = if variable == "COBDATA" { dir.clone() } else { dir.join("made") };
+        let source = writes("", &format!("    SELECT DATAF ASSIGN TO {to}."), &["DATAF"], variable, &value.display().to_string());
         let source = if to.starts_with("DYNAMIC") { source } else { source.replace("    STOP RUN.", "    DISPLAY LISTING\n    STOP RUN.") };
         let Err(Failure::Program { text, .. }) = run(&lowered_at(&source, syntax, &[]).unwrap(), &mut Vec::new(), &mut Vec::new()).map(|_| ()) else {
-            panic!("{syntax} {to}: no failure of the program")
+            panic!("{syntax} {to} {variable}: no failure of the program")
         };
-        assert!(text.contains("its name is only spaces"), "{syntax} {to}: {text}");
+        assert!(text.contains("its name is only spaces"), "{syntax} {to} {variable}: {text}");
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0, "{syntax} {to} {variable}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// An item with only spaces, and the literal of two quotes (HRRTRHRTCF11), name no file, with COBDATA (HRENRHENVV01) and
+/// without it: the same message (UFI010, BKFHFHNAMES005), and FILE STATUS gets no value to go on with. On Windows before 2.3
+/// too, where COBDATA is reserved (HRENRHENVV01 of 2.2 Update 2), without a platform, and for a relative file.
+#[test]
+fn only_spaces_name_no_file_with_cobdata_hrenrhenvv01_bkfhfhnames005() {
+    let (unix, windows) = (Some(Platform::Unix), Some(Platform::Windows));
+    let cases = [("MF", unix, "N"), ("MF", None, "N"), ("MF:2.3U2", unix, "N"), ("MF:2.2U2", windows, "N"), ("MF", unix, "N ORGANIZATION RELATIVE"), ("MF", unix, "'\"\"'")];
+    for (i, (syntax, platform, to)) in cases.into_iter().enumerate() {
+        let dir = folder(&format!("spaces{i}"));
+        let texts = ["COBDATA", "OTHER"].map(|variable| {
+            let source = writes("", &format!("    SELECT DATAF ASSIGN TO {to} FILE STATUS S."), &["DATAF"], variable, &dir.display().to_string());
+            let source = source.replace("01 S PIC XX.", "01 S PIC XX.\n01 N PIC X(20) VALUE SPACES.");
+            let mut out = Vec::new();
+            let Err(Failure::Program { text, .. }) = run(&lowered_in(&source, syntax, &[], true, platform).unwrap(), &mut out, &mut Vec::new()).map(|_| ()) else {
+                panic!("{syntax} {to} {variable}: no failure of the program")
+            };
+            text
+        });
+        assert!(texts[0].contains("its name is only spaces"), "{syntax} {to}: {}", texts[0]);
+        assert_eq!(texts[0], texts[1], "{syntax} {to}");
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0, "{syntax} {to}");
         let _ = std::fs::remove_dir_all(&dir);
     }

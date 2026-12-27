@@ -320,24 +320,22 @@ pub fn each_lowered(files: &[PathBuf], coverage: bool, shared_ids: &crate::cover
     let mut code = 0;
     for file in files {
         let Some(Source { tree, rules, utf8, encoding, hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, source_bytes, .. }) = read(file, sink)? else {
+            // Those of its lines are told of it, not of the next file.
+            tell_reached(file, sink);
             code = 1;
             continue;
         };
         // [MF OO COBOL] WITH DATA copies the data of a class of a source before it.
         if let Err(e) = cobaltite_semantics::inherited::inherit_data(&trees, &tree) {
             sink.error(&format!("{}: {e}", file.display()), "problem", ids::RUN_INHERITED_DATA, &e.to_string(), |p| p.file(file));
+            tell_reached(file, sink);
             code = 1;
             continue;
         }
         trees.push(tree.clone());
         let model = cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, source_bytes, encoding: Some(encoding), ..Default::default() });
         let lowering = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8, coverage });
-        // The points of behaviour no manual settles which lowering accepted, as warnings of the file
-        // (docs/using/json.md, "Behaviour no manual settles").
-        for (notice, _) in cobaltite_rules::unspecified::take_reached() {
-            let line = format!("{}: warning: {}", file.display(), notice.text);
-            sink.made(&line, false, |p| cobaltite_cli::unspecified::noticed(&notice, p.file(file)));
-        }
+        tell_reached(file, sink);
         match lowering {
             Ok(programs) => {
                 accepted_points(&programs, file, sink);
@@ -355,12 +353,7 @@ pub fn each_lowered(files: &[PathBuf], coverage: bool, shared_ids: &crate::cover
             }
             Err(errors) => {
                 for e in errors {
-                    let line = format!("{}:{}", place(file, &e.position), e);
-                    // A point which the policy refuses: kind `unspecified`, with its code as the ID.
-                    match e.code().and_then(|code| cobaltite_cli::unspecified::refusal_of(code, &rules.unspecified)) {
-                        Some((point, level)) => sink.made(&line, true, |p| cobaltite_cli::unspecified::refused(point, level, &e.text, json::ir_position(p, file, &e.position))),
-                        None => sink.error(&line, "not-executable", ids::RUN_NOT_EXECUTABLE, &e.text, |p| json::ir_position(p, file, &e.position)),
-                    }
+                    not_executable(&e, file, &rules.unspecified, sink);
                 }
                 code = 1;
             }
@@ -369,22 +362,58 @@ pub fn each_lowered(files: &[PathBuf], coverage: bool, shared_ids: &crate::cover
     Ok(Each { lowered, sources, models, texts, ids, code })
 }
 
+/// The points of behaviour no manual settles which were accepted while the file was read, analysed and lowered, as warnings
+/// of it (docs/using/json.md, "Behaviour no manual settles"). They wait in the thread, so this comes after each file,
+/// whatever became of it.
+fn tell_reached(file: &Path, sink: &mut Sink) {
+    for (notice, _) in cobaltite_rules::unspecified::take_reached() {
+        let line = format!("{}: warning: {}", file.display(), notice.text);
+        sink.made(&line, false, |p| cobaltite_cli::unspecified::noticed(&notice, p.file(file)));
+    }
+}
+
 /// The sources of a run together, if none of them was refused.
-pub fn lowered_together(each: Each, _sink: &mut Sink) -> Result<Lowered, ExitCode> {
-    let Each { lowered, sources, models, texts, ids, code } = each;
+pub fn lowered_together(each: Each, sink: &mut Sink) -> Result<Lowered, ExitCode> {
+    let Each { lowered, sources, models, texts, ids, mut code } = each;
+    // [MF OO COBOL] What only all classes of the run together tell.
+    if code == 0 {
+        let faults = cobaltite_ir::check_classes(&lowered);
+        for (k, (file, _)) in models.iter().enumerate() {
+            accepted_notices(faults.notices.iter().filter(|(source, _)| *source == k).map(|(_, notice)| notice), file, sink);
+        }
+        for (k, e) in &faults.errors {
+            not_executable(e, &models[*k].0, &lowered[*k][0].unspecified, sink);
+            code = 1;
+        }
+    }
     if code != 0 {
         return Err(ExitCode::from(code));
     }
     Ok(Lowered { programs: cobaltite_ir::join(lowered), sources, texts, ids, models })
 }
 
+/// Why the programs of `file` cannot be executed. A point which the policy refuses has the kind `unspecified`, with its
+/// code as the ID.
+fn not_executable(e: &cobaltite_ir::Error, file: &Path, policy: &cobaltite_rules::unspecified::Policy, sink: &mut Sink) {
+    let line = format!("{}:{}", place(file, &e.position), e);
+    match e.code().and_then(|code| cobaltite_cli::unspecified::refusal_of(code, policy)) {
+        Some((point, level)) => sink.made(&line, true, |p| cobaltite_cli::unspecified::refused(point, level, &e.text, json::ir_position(p, file, &e.position))),
+        None => sink.error(&line, "not-executable", ids::RUN_NOT_EXECUTABLE, &e.text, |p| json::ir_position(p, file, &e.position)),
+    }
+}
+
 /// The points of behaviour no manual settles which the policy accepted when the programs of `file` were
 /// lowered: a warning of kind `unspecified` each, once for the file (docs/using/json.md, "Behaviour no manual
 /// settles").
 fn accepted_points(programs: &[Program], file: &Path, sink: &mut Sink) {
+    accepted_notices(programs.iter().flat_map(|p| &p.unspecified_notices), file, sink);
+}
+
+/// The same for these notices.
+fn accepted_notices<'n>(notices: impl Iterator<Item = &'n cobaltite_rules::unspecified::Notice>, file: &Path, sink: &mut Sink) {
     use cobaltite_rules::unspecified::Decision;
     let mut seen = std::collections::HashSet::new();
-    for notice in programs.iter().flat_map(|p| &p.unspecified_notices).filter(|n| seen.insert(n.code.clone())) {
+    for notice in notices.filter(|n| seen.insert(n.code.clone())) {
         match sink {
             Sink::Text => eprintln!("{}: warning: {}", file.display(), notice.text),
             Sink::Json(paths, found) => {

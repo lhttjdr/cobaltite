@@ -52,19 +52,19 @@
 | | Server Express 4.0 SP2（`MF:SX4.0SP2`） | 手册（部分）³、DIALECT 设定组（`MF`、`ANS85`；[rhcdirb7、rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)） | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 语言参考（日文），Server Express 4.0、5.0、5.1 语言参考的部分页面：参见 [reference](../../../../reference/README.md) |
 | | Net Express 5.0 和 5.1、Server Express 5.0（`MF:NE5.0`、`MF:SX5.0`、`MF:NE5.1`、`MF:12`） | 手册（部分）³、DIALECT 设定组（`MF`、`ANS85`；[rhcdirb7、rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)） | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 5.0 的语言参考，5.0 WrapPack 3 语言参考的部分页面，5.1 WrapPack 1 的保留字，Server Express 5.0 和 5.1 的语言参考（日文），Net Express 5.1 WrapPack 1 和 Server Express 5.1 WrapPack 2 的语言参考（英文）：参见 [reference](../../../../reference/README.md) |
 | | Net Express 5.1 WrapPack 2 至 6.0 SP1、Visual COBOL R1（`MF:13` 至 `MF:15`） | 各级别新增的保留字、手册（部分）³、DIALECT 设定组（`MF`、`ANS85`；由前后版本的手册推定，[rhcdirb7、rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)） | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ Net Express 6.0、Server Express 6.0 和 Studio Enterprise Edition 6.0 语言参考的部分页面：参见 [reference](../../../../reference/README.md) |
-| | Enterprise Developer 2.1、Visual COBOL 和 Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 保留字、指令默认值、DIALECT 设定组、手册 ⁷ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 2.1（英文，426 页；以及日文）和 2.2（日文）的语言参考，以及文件名映射、COBDATA、COBCONFIG_ 和 SEARCHONCREATE 的页面（[execution.md](execution.md#文件的环境变量micro-focus)）：参见 [reference](../../../../reference/README.md) |
-| | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | 手册 ⁷、保留字、指令默认值、DIALECT 设定组 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文），以及文件名映射、COBDATA、COBCONFIG_ 和 SEARCHONCREATE 的页面（[execution.md](execution.md#文件的环境变量micro-focus)）：参见 [reference](../../../../reference/README.md) |
+| | Enterprise Developer 2.1、Visual COBOL 和 Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 保留字、指令默认值、DIALECT 设定组、手册 ⁷ | 2.2 为 ✔，2.1 为 ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 2.1（英文，426 页；以及日文）和 2.2（日文）的语言参考，以及文件名映射、COBDATA、COBCONFIG_ 和 SEARCHONCREATE 的页面（[execution.md](execution.md#文件的环境变量micro-focus)）：参见 [reference](../../../../reference/README.md) |
+| | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | 手册 ⁷、保留字、指令默认值、DIALECT 设定组 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文），以及文件名映射、COBDATA、COBCONFIG_ 和 SEARCHONCREATE 的页面（[execution.md](execution.md#文件的环境变量micro-focus)）：参见 [reference](../../../../reference/README.md) |
 | | 2.2 Update 2 和 2.3（`MF:2.2U2`、`MF:2.3`） | 手册 ⁷、保留字、指令默认值、DIALECT 设定组 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文），以及文件名映射、COBDATA、COBCONFIG_ 和 SEARCHONCREATE 的页面（[execution.md](execution.md#文件的环境变量micro-focus)）：参见 [reference](../../../../reference/README.md) |
 | | 2.3 Update 1（`MF:2.3U1`） | 手册 ⁷、保留字、指令、DIALECT 设定组 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考和编译器指令（日文，amc `ED23U1`，通过索引 `manuals.asp` 找到），以及其 Visual Studio 手册中不同的页面，以及文件名映射、COBDATA、COBCONFIG_ 和 SEARCHONCREATE 的页面（[execution.md](execution.md#文件的环境变量micro-focus)）：参见 [reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
-| | 2.3 Update 2（`MF:2.3U2`、`MF:18`） | 手册 ⁷、保留字、指令、DIALECT 设定组 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 和 Visual COBOL 的语言参考和编译器指令（日文，amc `ED23U2` 和 `VC23U2`，Eclipse 版），Visual Studio 2015 手册中不同的页面，以及 Visual COBOL 的文件处理器配置（`extfh.cfg` 及其选项，[execution.md](execution.md#micro-focus-的文件处理器配置)），以及文件名映射、COBDATA、COBCONFIG_ 和 SEARCHONCREATE 的页面（[execution.md](execution.md#文件的环境变量micro-focus)）：参见 [reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
-| | 3.0 和 4.0（`MF:3.0`、`MF:4.0`、`MF:19`） | 手册 ⁷、保留字、DIALECT 设定组 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文），以及环境变量和运行时配置（Windows 上的 COBCONFIG_，[execution.md](execution.md#micro-focus-的运行时配置)）：参见 [reference](../../../../reference/README.md) |
-| | 5.0（`MF:5.0`、`MF:20`） | 手册 ⁷、保留字、DIALECT 设定组 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文），以及环境变量和运行时配置（Windows 上的 COBCONFIG_，[execution.md](execution.md#micro-focus-的运行时配置)）：参见 [reference](../../../../reference/README.md) |
-| | 6.0 和 7.0（`MF:6.0`、`MF:7.0`、`MF:21`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../../../reference/README.md) |
+| | 2.3 Update 2（`MF:2.3U2`、`MF:18`） | 手册 ⁷、保留字、指令、DIALECT 设定组 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 和 Visual COBOL 的语言参考和编译器指令（日文，amc `ED23U2` 和 `VC23U2`，Eclipse 版），Visual Studio 2015 手册中不同的页面，以及 Visual COBOL 的文件处理器配置（`extfh.cfg` 及其选项，[execution.md](execution.md#micro-focus-的文件处理器配置)），以及文件名映射、COBDATA、COBCONFIG_ 和 SEARCHONCREATE 的页面（[execution.md](execution.md#文件的环境变量micro-focus)）：参见 [reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
+| | 3.0 和 4.0（`MF:3.0`、`MF:4.0`、`MF:19`） | 手册 ⁷、保留字、DIALECT 设定组 | 4.0 为 ✔，3.0 为 ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文），以及环境变量和运行时配置（Windows 上的 COBCONFIG_，[execution.md](execution.md#micro-focus-的运行时配置)）：参见 [reference](../../../../reference/README.md) |
+| | 5.0（`MF:5.0`、`MF:20`） | 手册 ⁷、保留字、DIALECT 设定组 | ✔ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文），以及环境变量和运行时配置（Windows 上的 COBCONFIG_，[execution.md](execution.md#micro-focus-的运行时配置)）：参见 [reference](../../../../reference/README.md) |
+| | 6.0 和 7.0（`MF:6.0`、`MF:7.0`、`MF:21`） | 手册 ⁷、保留字 | 7.0 为 ✔，6.0 为 ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../../../reference/README.md) |
 | | 8.0（`MF:8.0`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) 的语言参考（日文）：参见 [reference](../../../../reference/README.md) |
-| | 9.0（`MF:9.0`、`MF:22`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../../../reference/README.md) |
+| | 9.0（`MF:9.0`、`MF:22`） | 手册 ⁷、保留字 | ✔ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../../../reference/README.md) |
 | | 10.0（`MF:10.0`、`MF:23`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文），英文版的部分页面（Qualification、Pointer Dereferencing、USAGE、OCCURS），保留字（英文）：参见 [reference](../../../../reference/README.md) |
-| | 11.0（`MF:11.0`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文），保留字（英文）：参见 [reference](../../../../reference/README.md) |
-| | 12.0（`MF:12.0`、`MF:24`；`MF`） | 手册 ⁷、11.0 的保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（英文）：参见 [reference](../../../../reference/README.md)；[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
+| | 11.0（`MF:11.0`） | 手册 ⁷、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文），保留字（英文）：参见 [reference](../../../../reference/README.md) |
+| | 12.0（`MF:12.0`、`MF:24`；`MF`） | 手册 ⁷、11.0 的保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（英文）：参见 [reference](../../../../reference/README.md)；[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | 手册（部分）³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | 手册 ⁸，其 275 张[语法图](../compatibility-notes/diagrams.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [参考手册](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)，不含附录 |
 | | 9.0 至 10.2.1 | 发行说明；同 8.1.3（[注](../compatibility-notes/diagrams.md#acucobol-diagrams)） | ◐ | ✘ | ✘ | – | ◐ 发行说明；各版本新增的内容见 [dialect-versions.md](../dialect-versions.md)；也有 10.1.1 和 10.2.1 的发行说明，都不改变语法（[evidence.md](../../evidence/README.md#versions-and-iso-t0015)）。9.2.5、10.0、10.0.1 和 10.2 的参考手册，以及附录 B（保留字）和 F（内置函数）；10.x 的取自被截断在 5 MiB 的帮助文件，其中参考手册的页面是完整的。尚未与 8.1.3 的语法图比对，因此语法仍同 8.1.3。没有 9.0、9.1、9.2.0 至 9.2.4 和 10.1 的（[evidence.md](../../evidence/README.md#browser-search-t0435)） |
@@ -102,19 +102,24 @@
 
 各方言已转写的语法图，按其手册的各部分列出每张图的页、版本、规格以及严格模式检查的内容：[syntax-diagrams.md](../syntax-diagrams.md)。
 
-对 Micro Focus，语法依据这里有的语言参考：3.0 到 11.0 的全部语法图都已与语法对照，并写成由测试 `diagrams_of_micro_focus` 检查的规格；3.0 之前的语法图都是图片：2.1 到 2.3 Update 2 是这些规格的部分版本，它们的图都逐张读过（注 7）；3.0 之前的其他版本仍是“部分”。哪些书有或没有、各语法图改变了什么：[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)。
+对 Micro Focus，语法依据这里有的语言参考：3.0 到 11.0 的全部语法图都已与语法对照，并写成由测试 `diagrams_of_micro_focus` 检查的规格；3.0 之前的语法图都是图片：2.1 到 2.3 Update 2 的图在同一批规格中，都逐张读过（注 7）；2.1 之前的版本仍是“部分”。哪些书有或没有、各语法图改变了什么：[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)。
 
 2.1 到 11.0 的日文手册来自 amc 的索引 `manuals.asp`，Cobaltite 引用其中的 Eclipse 手册（[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus)）。
 
 - Visual Studio 手册列出相同的页面；文字不同的页面（多是 Eclipse 写 JVM 的地方写成 .NET（ILGEN））按各版本最新的 IDE 放在 `reference/` 中。
 - 2.1 到 2.3 Update 2 的指令在 `DBSPACE"MIXED"`、`NATIONAL`、`COMMAND-LINE-LINKAGE`、`EBC-COL-SEQ`、`cobol.dir`，`DBCS`、`PRESERVECASE`、`FASTINIT` 和 `SOURCE-ENCODING` 的默认值，`ARITHMETIC` 和 `DBSPACE` 的 `$SET`（前者在 2.2、2.2 Update 1 和级别 15 及以前不允许，见[表](options.md)；后者在程序中从所在行起生效，T0403）以及拒绝 `CHECKREFMOD` 的理由上按各自的页面处理。2.3 之后才有的取值（`SIGN`、`RECMODE`、`COMP`、`SOURCETABSTOP`、`DIALECT`、`CHECKDIV` 和 `PRINT-EXT` 的取值，以及 11.0 的参数 `ROCKET`）在其产品之前被拒绝（T0400）；`DIALECT` 设定的内容以及 `DIALECT`、`RECMODE` 和 `PERFORM-TYPE` 的名称 `COB370` 从 2.1 到 5.0 按各产品的页面处理（T0401）（[列表](../../evidence/micro-focus.md#mf-amc-ja-editions)）。`COMP5-BYTE-ORDER` 只在 2.1 到 2.2 Update 2 中被接受（HRCDRHCDIRCD）；级别 16 之前 `DIALECT"MF"` 和 `DIALECT"ANS85"` 设定各产品联机帮助中的列表（级别 12 到 15 依据 Server Express 4.0 到 5.1、Net Express 5.0 和 5.1、REUZE Developer 6.0d），在级别 11 因 cyadir 的表所设定的内容被拒绝，到级别 10 为止因没有 `DIALECT` 被拒绝（T0420，[dialect-versions.md](../dialect-versions.md)）。 `DIALECT"RM"` 在它出现的 2.3 Update 1 之前（GUID-FFB75D4D）被拒绝，因此在 Server Express 和 Net Express 中也被拒绝；从 2.3 Update 1 起，它设定各版本其页面的列表（2.3 Update 1 和 2 为 26 个指令，3.0 起为 27 个），并因该列表中被拒绝的指令而仍被拒绝（T0594，[option-effects.md](option-effects.md)）。`COMP"UNPACKED"` 是 2.3 Update 2 起 `COMP` 的一个值，使 `COMP` 数据项采用 RM/COBOL 12 的字节，每字节一位数字，符号字节为 0Dh 或 0Ch（T0603，[options.md](options.md)）。`ASSIGN-PRINTER` 带空值时（所有版本写作 `()`，2.3 Update 1 起也可写作 `""`），`ASSIGN TO PRINTER` 的文件以其 `SELECT` 命名，并加上 `PRINT-EXT` 的扩展名（T0604，[option-effects.md](option-effects.md)）；默认情况下，没有名称的子句在 UNIX 上写入文件 `LPT1`，由 `dd_LPT1` 映射，在 Windows 上是设备 `LST:`，因此被拒绝（T0638）。
+- `PERFORM-TYPE"OSVS"` 及同类取值：节的结尾和其最后一个段落的结尾，从 Server Express 4.0 SP2 起（包括 2.1 到 11.0）是不同处，在此之前的版本中是同一处（HRCDRHCDIR53、cyadir；[效果](option-effects.md)、[依据](../../evidence/micro-focus.md#mf-perform-type-section-ends)）。`run` 和 `compile` 两种都执行；Java 拒绝这些取值。
+- 使用 `ODOSLIDE` 时，同一记录中的布尔数据项和可变长表在页面不允许之处被拒绝，其中表在该项之后的情形只从 5.0 起（GUID-653C3E8B、HRCDRHCDIR4N；[效果](option-effects.md)）。
+- 指令的取值按产品处理：`SSRANGE"2"` 和 `"3"` 从 3.0 起，`COMP-6"3"` 从 2.2 Update 2 起（HRCDRHCDIR6Q、HRCDRHCDIR21、GUID-338E190E）。面向更早产品的项目若给出 `SSRANGE"3"`，会被拒绝并指明页面；另外两个值在那里是点 `UDI073` 和 `UDI074`，默认拒绝，用 `unguaranteed` 时接受（[列表](../dialect-versions.md)）。
 - UNIX 上启动进程的文件名（`>`、`<`、`|`；BKFHFHNAMES012）从 Net Express 3.0 和 Server Express 1.0 起执行，包括 2.3 Update 2 和 11.0；12.0 是由此推断的。COBOL 3.2、Object COBOL 4.1 和级别 10 及以前会拒绝它们。没有名称的 `ASSIGN TO PRINTER-1` 在 UNIX 上的每个版本中都是文件 `LPT2`。`ASSIGN-PRINTER"filename"` 在每个版本中都为 `ASSIGN TO PRINTER` 的文件命名（HRCDRHCDIR1E、cyadir）。见 [Micro Focus 的管道](execution.md#micro-focus-的管道)。
-- 一个运行单元中同时打开同一路径的两个文件，除非都以 `INPUT` 打开，否则状态为 9/065，从 Net Express 3.0 和 Server Express 1.0 起（HRLHLHCPRO01U019、BKFHFHSHAFS012）。COBOL 3.2、Object COBOL 4.1 和级别 10 及以前在 `OPEN` 处拒绝（`UFI024`）。使用 `AUTOLOCK`、`FILESHARE`、`MS`、`RM`、`LOCK MODE` 或 `SHARING` 时，两者可以同时打开该路径：从 Server Express 5.0 和级别 13 起，相对文件和索引文件在 `run` 中这样做，带有记录锁和状态 9/068（HRFLRHEXFH1W、BKFHFHSHAFS012）；顺序文件、UNIX 上同一文件的两个硬链接、其间在磁盘上被改动的索引文件、更早的版本、Java 和编译后的程序在 `OPEN` 处拒绝。见 [Micro Focus 的记录锁](execution.md#micro-focus-的记录锁)。对另一个文件已删除的记录执行顺序存取的 `REWRITE` 或 `DELETE` 默认会被拒绝（`UFI028`、`UFI030`）。见 [同一路径上打开的两个 Micro Focus 文件](execution.md#同一路径上打开的两个-micro-focus-文件)。
+- 一个运行单元中同时打开同一路径的两个文件，除非都以 `INPUT` 打开，否则状态为 9/065，从 Net Express 3.0 和 Server Express 1.0 起（HRLHLHCPRO01U019、BKFHFHSHAFS012）。COBOL 3.2、Object COBOL 4.1 和级别 10 及以前在 `OPEN` 处拒绝（`UFI024`）。使用 `AUTOLOCK`、`FILESHARE`、`MS`、`RM`、`LOCK MODE` 或 `SHARING` 时，两者可以同时打开该路径：从 Server Express 5.0 和级别 13 起，相对文件和索引文件这样做，带有记录锁和状态 9/068（HRFLRHEXFH1W、BKFHFHSHAFS012）；顺序文件、同一文件的两个硬链接、其间在磁盘上被改动的索引文件、更早的版本在 `OPEN` 处拒绝。见 [Micro Focus 的记录锁](execution.md#micro-focus-的记录锁)。对另一个文件已删除的记录执行顺序存取的 `REWRITE` 或 `DELETE` 默认会被拒绝（`UFI028`、`UFI030`）。见 [同一路径上打开的两个 Micro Focus 文件](execution.md#同一路径上打开的两个-micro-focus-文件)。
 - `LOCK MODE`、`SHARING`、`OPEN ... WITH LOCK`、`READ` 的锁短语、`COMMIT` 和 `ROLLBACK` 都会执行（HRLHLHPDF209、HRLHLHPDFA07、HRLHLHPDFB03），适用于每个版本，只有 `SELECT` 的 `SHARING WITH READ ONLY` 例外：级别 20 起没有它。`LOCK MODE IS EXCLUSIVE` 的文件即使以 `INPUT` 也只能打开一次；需要对记录加锁的第二个 `OPEN` 按上一项处理。要等待同一个运行中的记录的 `READ`（`WITH WAIT`，或使用 `RETRYLOCK`）在那里拒绝。`RETRY` 以及文件不能使用的短语（`COBCH0350` 到 `COBCH0352`）在执行之前拒绝。见 [Micro Focus 的 LOCK MODE 和 SHARING](execution.md#micro-focus-的-lock-mode-和-sharing)。
 - 不带 `ASSIGN"EXTERNAL"` 时，`ASSIGN TO` 之后程序没有声明的单词在所有版本中都是由程序赋值的数据项（HRLHLHPDF209、BKFHFHNAMES005）。如果程序其他地方都没有该单词，2.3 Update 1、2.3 Update 2 和 6.0 打开以它为名的文件（这些版本的 HRCDRHCDIR1D），`check` 和 `lint` 对此给出警告 `PRT004`；其他版本默认拒绝（`UFI027`）。级别 10 以前默认拒绝这样的数据项，因为没有说明其大小（`UFI032`）。见 [execution.md](execution.md)。
+- `READ PREVIOUS` 在每个版本中都对相对文件和索引文件执行（HRLHLHPDFB03；[Micro Focus 的 READ PREVIOUS](execution.md#micro-focus-的-read-previous)）。它在第一条记录之前没有找到记录之后，`READ NEXT` 默认被拒绝（`UFI038`）。
 - 同时进行的两个运行打开同一个相对文件或索引文件：除非双方都是 `INPUT`，否则第二个 `OPEN` 的状态为 9/065，对每个版本都是如此（HRLHLHCPRO01U019、BKFHFHSHAFS012）。`AUTOLOCK`、`FILESHARE`、`MS`、`RM`、`LOCK MODE` 或 `SHARING` 会允许双方都打开时，在 `OPEN` 处拒绝。顺序文件中，带 `LOCK MODE`、`SHARING` 或使用 `RM` 的同样处理，其他的尚未处理。无法加锁时，运行仍继续，会写入的运行发出警告。见 [两个运行使用同一个 Micro Focus 相对文件或索引文件](execution.md#两个运行使用同一个-micro-focus-相对文件或索引文件)。
 - 在 `NCHAR` 下，只含 DBCS 字符的带引号字面量到级别 15 为止是 NCHAR 字面量，从 2.1 起是字母数字的；这是旧产品的缺陷，在 Visual COBOL 中已修正（AMC 白皮书《Visual COBOL アプリケーション互換性ガイド》第 6.1 节第 2 项；[national-dbcs.md](national-dbcs.md)）。从 2.1 起其 `FUNCTION LENGTH` 给出字节数；到 15 为止在 `NCHAR` 下是点 `UNC020`，默认拒绝，与所有 DBCS 和 NCHAR 字面量的 `LENGTH` 相同，而 DBCS 和 NCHAR 数据项的 `LENGTH` 按字符计数（[证据](../../evidence/README.md#length-nchar-t0443)）。测试：`nchar2_quoted_dbcs_literal_white_paper_6_1_2`、`nchar2_quoted_dbcs_literal_length_white_paper_6_1_2`、`nchar2_quoted_dbcs_literal_note_by_operand_white_paper_6_1_2`、`dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`、`nchar_item_length_characters_lhedbc01_white_paper_074`、`length_dbcs_refused_mf32_language_reference_48`。
 - 调用约定 1024（`DEFAULTCALLS"1024"`、`CALL-CONVENTION 1024`）把 `RETURNING` 的数据项作为第一个参数，从 2.1（级别 16）起可以运行和编译（HHMXCHMIXL19、HRCDRHCDIR2M）。更早的版本拒绝它，因为找到的页面中位 10 是保留的；对 Net Express 4.0 至 5.1 和 Server Express 4.0 至 5.1，这是推断。首部中 `RETURNING` 的非数字数据项需要源程序中有约定为 1024 的原型（sjz1742952238557）。Java 在所有版本中都拒绝它。见[调用约定 1024](execution.md#the-call-convention-1024)。
+- `>>IF` 和 `>>EVALUATE` 见于级别 11 和 12 直到 Server Express 4.0 SP2 的手册，之后从 5.0（级别 20）起才再有：严格模式在 20 之前的其他级别以及 `MF:NE5.0`、`MF:SX5.0` 报告它们，`>>DEFINE` 则在 20 之前的每个级别都报告。见[兼容性说明](../compatibility-notes/diagrams.md)。
 - 调用原型（`PROGRAM-ID. X IS EXTERNAL.`，HRLHLHPDFX02）起作用，手册从 COBOL 3.2（级别 10）起有它：原型本身不执行；带字面量的 `CALL` 按原型检查，`CALL` 没有写明的内容取自原型（HRLHLHDPF602、HRLHLHPDF804）。程序原型（`IS PROTOTYPE`）以及使用它或 `NESTED` 的 `CALL ... AS` 从级别 12（Net Express 4.0、Server Express 4.0 SP1）起接受，因为更早的手册没有它们；不读取外部存储库（HRLHLHPDF206）。`PROTOTYPE` 的 `REQUIRED`、`OPTIONAL` 和严重级别从 6.0（级别 21）起接受（HRCDRHCDIR7K）。见 [Micro Focus 的调用原型](execution.md#call-prototypes-of-micro-focus)。
 - 标准约定下，`CALL` 的 `RETURNING` 或 `GIVING` 之后的数据项在任何版本中都不必是数字（HRLHLHPDF804），`run` 和编译后的程序如此，Java 也是，但某些种类的数据项除外。字节数超过系统区的数据项被拒绝（`UCA022`）；如果 `CALL` 的是不返回值的运行时系统例程（如 DL/I 或 SQLLIB），任何数据项都被拒绝（`UCA040`）。首部的 `RETURNING` 数据项就是该数据项的存储，数字和 `INVOKE` 也是如此（HRLHLHDPF602、HRLHLHPDF307）。见 [BY VALUE 和 RETURNING](execution.md#by-value-和-returning)。
 
@@ -122,15 +127,19 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
 
 《COBOL2002 言語 拡張仕様編》04-70（3021-3-605-60）的格式以同样的方式转写，由测试 `diagrams_of_hitachi` 检查。已转写：348 个中的 348 个（100%，2026-12-18），第 1 至 25 章。这本书只有扩展部分；标准部分《COBOL2002 言語 標準仕様編》只以 CD-ROM 发行，无法获得，所以它的格式不计入。方法以及语法从中得到的内容见 [compatibility-notes.md](../compatibility-notes/diagrams.md#hitachi-diagrams)。
 
-⁴ 所有版本均为 ◐。严格模式按各级别区分。语法图的测试测量级别 19 至 22（3.0 至 9.0），以及 10.0 至 12.0 的最新级别 `MF`；只有 10.0 才有的级别 23 不单独测量：每个级别必须依据规格的版本和变更列表，报告只有后来或其他版本的语法图才能构成的句子。3.0 至 12.0 中还没有哪个级别能全部报告。测试 `diagrams_of_micro_focus` 打印每个级别报告了多少并加以固定（`crates/cobaltite-parser/tests/diagrams.rs` 中的 `MF_STRICT`，2026-12-25）：
+⁴ 每个测量过的方言所代表的版本（2.2、2.2 Update 1、2.3 Update 2、4.0、5.0、7.0、9.0、11.0 和 12.0）为 ✔：它们都没有缺口。同一级别中较旧的版本（2.1、2.2 Update 2 至 2.3 Update 1、3.0、6.0、8.0）和 10.0 为 ◐：它们没有单独测量，所以可能接受较新版本新增的语法。级别 12 测量了九张图（`diagrams_of_micro_focus_level_12`，[级别 12 的图](../compatibility-notes/diagrams.md#级别-12-的图)），16 之前的其他级别都没有测量。严格模式按各级别区分。语法图的测试测量级别 16 至 22（2.1 至 9.0）、`MF:11.0` 和 `MF`（即 12.0）；级别为 23 的 10.0 与 11.0 一起计算。每一项都必须依据规格的版本和变更列表，报告只有后来或其他版本的语法图才能构成的句子。11.0 和 12.0 同为级别 24，由产品的标记区分：`MF:11.0` 报告 12.0 新增的语法，例如 `ULENGTH` 的 argument-2 和 argument-3（GUID-089C6A29）、`TYPE TO`（GUID-BAE7479C），以及 `ENTRY` 中 `BY REFERENCE` 之后的 `CONSTANT`（HRLHLHPDF902IMG；测试 `micro_focus_syntax_by_product`）。11.0 有而 12.0 的图没有画出的语法不算作 12.0 的检查，因为 Cumulative Changes 12.0 没有列出 12.0 不再支持的内容（p. 148）。测试 `diagrams_of_micro_focus` 打印每个级别报告了多少并加以固定（`crates/cobaltite-parser/tests/diagrams.rs` 中的 `MF_STRICT`）：
 
 | 版本 | 级别 | 严格模式 | 已报告的检查 | 有出处的例外 | 缺口 |
 | --- | --- | --- | --- | --- | --- |
-| 3.0、4.0 | `MF:19` | ◐ | 275 / 530（51.9%） | 181 | 74 |
-| 5.0 | `MF:20` | ◐ | 212 / 378（56.1%） | 95 | 71 |
-| 6.0、7.0 | `MF:21` | ◐ | 161 / 339（47.5%） | 135 | 43 |
-| 8.0、9.0 | `MF:22` | ◐ | 103 / 283（36.4%） | 147 | 33 |
-| 10.0、11.0、12.0 | `MF` | ◐ | 20 / 95（21.1%） | 66 | 9 |
+| 2.1、2.2 | `MF:16` | 2.2 为 ✔，2.1 为 ◐ | 577 / 845（68.3%） | 268 | 0 |
+| 2.2 Update 1 | `MF:17` | ✔ | 561 / 846（66.3%） | 285 | 0 |
+| 2.2 Update 2、2.3、2.3 Update 1、2.3 Update 2 | `MF:18` | 2.3 Update 2 为 ✔，其余为 ◐ | 387 / 622（62.2%） | 235 | 0 |
+| 3.0、4.0 | `MF:19` | 4.0 为 ✔，3.0 为 ◐ | 336 / 530（63.4%） | 194 | 0 |
+| 5.0 | `MF:20` | ✔ | 238 / 378（63.0%） | 140 | 0 |
+| 6.0、7.0 | `MF:21` | 7.0 为 ✔，6.0 为 ◐ | 183 / 339（54.0%） | 156 | 0 |
+| 8.0、9.0 | `MF:22` | 9.0 为 ✔，8.0 为 ◐ | 117 / 283（41.3%） | 166 | 0 |
+| 10.0、11.0 | `MF:11.0` | 11.0 为 ✔，10.0 为 ◐ | 52 / 195（26.7%） | 143 | 0 |
+| 12.0 | `MF` | ✔ | 20 / 95（21.1%） | 75 | 0 |
 
 - 一项检查是其他级别的版本能构成、而本级别的版本不能构成的句子；一个句子对每个级别只计一次。
 - 自 2026-12-22（T0102）起，每个级别的检查包括 3 个只有 Enterprise Developer 2.1 至 2.3 的图能构成的句子（规格 `@2.1-…`、`@2.2U2`、`@2.3`），都是有出处的例外：INHERITS 之后的多个类型说明符、FOR interface-name、NUMERIC SIGN IS TRAILING SEPARATE。2.x 的规格在 2.1 的正文指同一项时用 3.0 的操作数名称（HRLHLHPDF60B 和 60C），并按 3.0 的方式读 RM/COBOL 2.0 版一章的大括号（短语跟在 identifier-1 之后），因此没有检查只因命名或画法而不同。
@@ -140,32 +149,35 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
 - 有出处的例外是级别有意不报告的句子，其 `known:` 行注明了页面：
   - `flagged (sourced)`：该级别的其他页面、规则、示例或变更列表有其图中缺少的语法（同一版本的托管 COBOL 参考、Cumulative Changes 12.0、`CALL` 的一般规则 HRLHLHPDF804）；
   - `flagged (elsewhere)`：由分析报告（用 `::` 限定、指针解引用），或程序不写一个会被报告的句子就无法写出它（cd-name，因为通信节被拒绝）。
-- 缺口（未完成，见 T0489 和 T0490）是级别接受、但其版本的任何页面都没有的语法：
-  - 只有 12.0 或 9.0 的 JVM COBOL 参考画出的托管语法（`PERFORM … UNTIL EXIT`、`PERFORM USING`），在之前的级别；
-  - 7.0 的 `INSPECT … BEFORE x OR y`，在级别 19 和 20；
-  - 只有 3.0 和 4.0 画出（在 ANS85 的框中）的不带 `TO` 的 `ADD`，在级别 20 及以后；
-  - `OBJECT` 的 `IMPLEMENTS` 不带句点（12.0），以及 `XML GENERATE` 的 suppress 短语中的 `CONTENT`（IBM），在之前的级别；
-  - 5.0 画出的语法，在级别 19：`COMPUTE … EQUALS`、不带 `NAMED` 的 `EXHIBIT`、`EVALUATE` 的布尔主体、`ENTRY` 中的助记名、不带 `OF` 的 `GOBACK GIVING ADDRESS`、`XML GENERATE` 中不带 `WHEN` 的 `SUPPRESS` identifier-8；以及文件描述中的 `STATIC` 或 `VOLATILE`。
-- 不计入：`FLAG` 的检查，它们属于 `FLAG` 的方言而不是级别；部分版本的级别 16 至 18。
-- 3.0 之前的语言参考只有一部分，语法图都只是图片，所以这些级别依据保留字、变更列表和语法的部分标记。
-- 级别没有缺口时严格模式为 ✔。数字一变测试就失败，所以本表随之更新。详情：[compatibility-notes.md](../compatibility-notes/strict-mode.md#note-4)。
+- 测量过的版本都没有缺口（缺口是版本接受、但其任何页面都没有的语法）。严格模式无法区分的是：
+  - 级别 18 和 19 中，单独一个数据项或函数之前的 `COMPUTE … EQUALS`：2.3 Update 2 至 4.0 只在布尔表达式之前有 `EQUALS`（GUID-DAF10DD2），而单独的操作数两者都可能是。在符号、数字或带算术运算符的操作数之前，这些级别会报告它。
+- 不计入：`FLAG` 的检查，它们属于 `FLAG` 的方言而不是级别。
+- 2.1 之前的语言参考只有一部分，语法图都只是图片，所以这些级别依据保留字、变更列表和语法的部分标记。
+- 没有缺口的方言所代表的版本，严格模式为 ✔。数字一变测试就失败，所以本表随之更新。详情：[compatibility-notes.md](../compatibility-notes/strict-mode.md#note-4)。
 
 ⁵ 每个版本取其产品自己的保留字表（`words/mf`），`MF"n"` 选择到该级别为止的词（HRCDRHCDIR4E）。级别 1 至 9 采用 HP MPE/iX 5.0 版 COBOL for UNIX 的语言参考附录 D 的表，它给出每个词的级别；3.2 采用该表，并加上和去掉其发行说明（`changes.1`）所说的词；10.0 至 12.0 采用其语言参考的英文表，因为 amc 上 10.0 和 11.0 的表就是 8.0 的表。◐：在查过的所有手册和存档中都找不到自己的表，所以级别 13 至 15 采用 Net Express 5.0 的表，加上指南「Upgrading to Visual COBOL」列为在 14 和 15 新增的词。详情：[compatibility-notes.md](../compatibility-notes/strict-mode.md#note-5)。
 
 ⁶ `THREAD-POINTER` 与地址一样长；含 `FUNCTION-POINTER`、`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 或 `SEMAPHORE-POINTER` 的数据项被拒绝，因为没有手册给出其大小。◐：级别 1 至 9 和 13 至 15 没有自己的语言参考，采用最近版本的布局；3.2 的语言参考尚未就布局做过对照。同样为 ◐ 的是 2.1 到 2.3 Update 2、11.0 和 12.0 以外的级别：其存储相关页面尚未与 MF.toml 核对，因此 `layout` 和 `run` 要求 `--rules`（[dialect-versions.md](../dialect-versions.md)）。详情：[compatibility-notes.md](../compatibility-notes/README.md#note-6)。
 
-⁷ 3.0 至 11.0 语言参考的全部语法图都已与语法对照（2026-12-17，见[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)），只有 10 张图无法获得（Enterprise Developer 5.0 的 6 张、Visual COBOL 8.0 的 1 张，以及 3 张并非图片的）。2.1 至 2.3 Update 2 日文语言参考的图也逐张与规格对照过（2.3、2.3 Update 1 和 2：T0433；2.1、2.2、2.2 Update 1 和 2：T0434；2026-12-25）：页面画出该图的版本由家族的规格列出；其余家族或从更晚的版本开始，由其 `before:` 说明该版本的级别如何对待，或在该版本之前已结束。
+⁷ 3.0 至 11.0 语言参考的全部语法图都已与语法对照（见[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)），只有 10 张图无法获得（Enterprise Developer 5.0 的 6 张、Visual COBOL 8.0 的 1 张，以及 3 张并非图片的）。2.1 至 2.3 Update 2 日文语言参考的图也逐张与规格对照过：页面画出该图的版本由家族的规格列出；其余家族或从更晚的版本开始，由其 `before:` 说明该版本的级别如何对待，或在该版本之前已结束。
 
 - 678 个家族中画出的：2.1 和 2.2 各 549，2.2 Update 1 为 560，2.2 Update 2 为 566，2.3 为 574，2.3 Update 1 为 576，2.3 Update 2 为 578。
-- T0434 还向网站逐一查询了不列出某版本的每个家族的页面：PERFORM 的 JVM 页面（GUID-F6C97724）在 2.1 至 4.0 中都有，而不是从 4.0 起；ATTACH 和 DETACH 的页面在 2.3 中也有。
+- 对不列出某版本的每个家族，还向网站查询了它的页面：PERFORM 的 JVM 页面（GUID-F6C97724）在 2.1 至 4.0 中都有，ATTACH 和 DETACH 的页面在 2.3 中也有。
 - 未读：2.1 英文版（`enterprise-developer-2.1-en`）的约 20 张图，因为依据的是日文版。ED23 不提供图 GUID-F6C97724（404），所以 2.3 是推断列出的：其页面引用该图，而 2.2 Update 2 和 2.3 Update 1 提供的该图字节与 4.0 相同。
 - 已结束：RM/COBOL 2.0 版一章的 VALUE OF LABEL 子句（`HRLHLHDRMF03IMG`，2.1 至 2.2 Update 2），2.3 连同页面一起删去。
-- 测试 `diagrams_of_micro_focus` 在某家族列出部分版本之前和之后的版本却不列出该版本时失败。
+- 测试 `diagrams_of_micro_focus` 在某家族列出 2.1 至 2.3 Update 2 之一的之前和之后的版本却不列出该版本时失败。
 
-6.0 到 12.0 已完整：除有出处的例外外，其级别接受由其语法图生成的每个句子。3.0 到 5.0 也没有缺口，但有网站不提供的图。测试 `diagrams_of_micro_focus` 打印每个版本的覆盖率并把它固定下来（`crates/cobaltite-parser/tests/diagrams.rs` 中的 `MF_COVERAGE`，2026-12-25）：
+6.0 到 12.0 已完整：除有出处的例外外，其级别接受由其语法图生成的每个句子。2.1 到 5.0 也没有缺口；2.3 和 3.0 到 5.0 有网站不提供的图。测试 `diagrams_of_micro_focus` 打印每个版本的覆盖率并把它固定下来（`crates/cobaltite-parser/tests/diagrams.rs` 中的 `MF_COVERAGE`）：
 
 | 版本 | 级别 | 语法 | 没有缺口的语法图 | 被接受的句子 | 有出处的例外 | 缺口 | 缺失的图 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2.1 | `MF:16` | ✔ | 544 / 544 | 4055 / 4135 (98.1%) | 80 | 0 | 0 |
+| 2.2 | `MF:16` | ✔ | 544 / 544 | 4055 / 4135 (98.1%) | 80 | 0 | 0 |
+| 2.2 Update 1 | `MF:17` | ✔ | 555 / 555 | 4234 / 4318 (98.1%) | 84 | 0 | 0 |
+| 2.2 Update 2 | `MF:18` | ✔ | 561 / 561 | 4240 / 4324 (98.1%) | 84 | 0 | 0 |
+| 2.3 | `MF:18` | ◐ | 568 / 568 | 4373 / 4457 (98.1%) | 84 | 0 | 1 |
+| 2.3 Update 1 | `MF:18` | ✔ | 570 / 570 | 4385 / 4469 (98.1%) | 84 | 0 | 0 |
+| 2.3 Update 2 | `MF:18` | ✔ | 572 / 572 | 4388 / 4472 (98.1%) | 84 | 0 | 0 |
 | 3.0 | `MF:19` | ◐ | 588 / 588 | 4484 / 4568 (98.2%) | 84 | 0 | 1 |
 | 4.0 | `MF:19` | ◐ | 510 / 510 | 4050 / 4106 (98.6%) | 56 | 0 | 3 |
 | 5.0 | `MF:20` | ◐ | 601 / 601 | 4539 / 4622 (98.2%) | 83 | 0 | 6 |
@@ -173,8 +185,8 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
 | 7.0 | `MF:21` | ✔ | 618 / 618 | 4677 / 4759 (98.3%) | 82 | 0 | 0 |
 | 8.0 | `MF:22` | ✔ | 625 / 625 | 4779 / 4861 (98.3%) | 82 | 0 | 0 |
 | 9.0 | `MF:22` | ✔ | 631 / 631 | 4792 / 4873 (98.3%) | 81 | 0 | 0 |
-| 10.0 | `MF` | ✔ | 629 / 629 | 4794 / 4876 (98.3%) | 82 | 0 | 0 |
-| 11.0 | `MF` | ✔ | 687 / 687 | 5557 / 5646 (98.4%) | 89 | 0 | 0 |
+| 10.0 | `MF:11.0` | ✔ | 629 / 629 | 4794 / 4876 (98.3%) | 82 | 0 | 0 |
+| 11.0 | `MF:11.0` | ✔ | 687 / 687 | 5557 / 5646 (98.4%) | 89 | 0 | 0 |
 | 12.0 | `MF` | ✔ | 647 / 647 | 4914 / 4996 (98.4%) | 82 | 0 | 0 |
 
 - 自 2026-12-26 起每个版本少 36 个句子（T0564）：RM/COBOL 一章中带屏幕短语但没有 `WITH` 的句子（`ACCEPT ID1 AUTO`、`DISPLAY ID1 BLINK`；GUID-279929B9、HRLHLHDRMF07IMG）被拒绝，因为 Micro Focus 的 `WITH` 带下划线（HRLHLHPDF80D、HRLHLHPDF801），而 `DIALECT"RM"` 被拒绝。
@@ -313,7 +325,8 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 - `CALL "SQLROWIDGET"` 也可用于默认运行时上下文，即空地址（方言允许时的 `NULL`，如 GnuCOBOL，或 `OMITTED`）或 `BY VALUE` 的 0（G 10.2，4-27），在解释器和编译后的程序中可用，Java 尚不支持（[input.md](../../using/input/sql.md#sqlrowidget)）。
 - 语句的文本以其在 NLS_LANG 字符集中的字节发往数据库：X'8790' 原样发送，而不是 X'81E0'（4-33，GUID-372A5104），动态 SQL 用宿主变量的字节，静态 SQL 用源程序的字节。不是字符的字节被拒绝；同一文本中一个字符的两个码位只在数据库字符集与 NLS_LANG 相同时拒绝，因为那样的数据库会区分它们。数据库字符集不同时 Java 也一样，因为数据库把每个码位转换为其字符；数据库字符集与 NLS_LANG 相同时，Java 拒绝含这种码位的文本，因为 JDBC 只以 String 接收语句文本（[与数据库相同的字符集](../../using/input/sqlca.md#与数据库相同的字符集)）。
 - 静态语句的文本不从源程序编码转换：含 ASCII 以外的字符时，只有 NLS_LANG 的字节就是源程序的字节时才执行（Shift_JIS 配 JA16SJIS(TILDE)，EUC-JP 配 JA16EUC(TILDE)）；UTF8 和 AL32UTF8 时不论源程序编码都拒绝（GUID-E8EED541），其他字符集时拒绝（GUID-50BE1BB8，没有页面说明会怎样），没有 NLS_LANG 时也拒绝；解释器、编译后的程序和 Java 相同（[input.md](../../using/input/sqlca.md#与数据库相同的字符集)，T0301）。
-- 源程序和 `EXEC SQL INCLUDE` 成员的各行（COPY 的副本文件除外，GUID-0499C071）按 Pro\*COBOL 的 FORMAT 和 IRECLEN 读取：FORMAT=ANSI（默认）时只接受 FIXED 格式，FORMAT=VARIABLE（从 11.1 起）时为 VARIABLE 格式，第 IRECLEN 列之后不能有文本；否则程序不被执行。列和 IRECLEN 按 `--encoding` 的字节计数（依据是间接的，用户于 2026-12-22 决定；EUC 的半角片假名占两列，测试 `pro_cobol_columns_of_euc_and_shift_jis`）；UTF-8 的源程序从 11.1 起只能有 ASCII，注释也一样（GUID-E8EED541）。块中跨过 6/7、7/8 或 72/73 的字符和制表符被拒绝，但注释行第 7 列之后、跨过 11/12（PCB-00403）以及 SQL 注释中跨过 72/73 的除外（GUID-EA15DD4C；[块中的区边界](../../using/input/procobol-options.md#procobol-block-area-ends)）。FORMAT=TERMINAL 和 COMP5 被拒绝（[COMP5 与 FORMAT](../../using/input/procobol-options.md#comp5-与-format)；测试 `pro_cobol_format_and_ireclen`、`pro_cobol_line_rules_in_include_members` 和 `input_line_problems_by_counting`）。
+- 源程序和 `EXEC SQL INCLUDE` 成员的各行（COPY 的副本文件除外，GUID-0499C071）按 Pro\*COBOL 的 FORMAT 和 IRECLEN 读取：FORMAT=ANSI（默认）时只接受 FIXED 格式，FORMAT=VARIABLE（从 11.1 起）时为 VARIABLE 格式，第 IRECLEN 列之后不能有文本；否则程序不被执行。列和 IRECLEN 按 `--encoding` 的字节计数（依据是间接的，用户于 2026-12-22 决定；EUC 的半角片假名占两列，测试 `pro_cobol_columns_of_euc_and_shift_jis`）；UTF-8 的源程序从 11.1 起只能有 ASCII，注释也一样（GUID-E8EED541）。块中跨过 6/7、7/8 或 72/73 的字符和制表符被拒绝，但注释行第 7 列之后、跨过 11/12（PCB-00403）以及 SQL 注释中跨过 72/73 的除外（GUID-EA15DD4C；[块中的区边界](../../using/input/procobol-options.md#procobol-block-area-ends)）。FORMAT=TERMINAL 被拒绝（[COMP5 与 FORMAT](../../using/input/procobol-options.md#comp5-与-format)；测试 `pro_cobol_format_and_ireclen`、`pro_cobol_line_rules_in_include_members` 和 `input_line_problems_by_counting`）。
+- COMP5=YES，即 Windows 版 Oracle 的 `pcbcfg.cfg` 中的 `COMP-5= yes`，把可以作宿主变量的 COMP、COMP-4 和 BINARY 项变成 COMP-5；COMP5=NO、`EXEC ORACLE OPTION` 中的 COMP5，以及 COMP5=YES 时带小数位的二进制项被拒绝（Getting Started for Windows 10.2，A96113-04，2-2；wsr1742952511382；[COMP5](../../using/input/procobol-options.md#procobol-comp5)）。COMP5=YES 时，SQLCA、ORACA、SQLDA 和 SQLCODE 的字节被拒绝（`UDT053`；cpe1742952510998），`--unspecified UDT053=unguaranteed` 按 COMP-5 处理；使用 COBSQL 时它们保持 COMP。测试：`comp5_areas_of_sqllib_udt053_cpe1742952510998`、`cobsql_comp5_leaves_the_sqlca_cpe1742952510998`、`comp5_converts_comp_items_a96113_04_2_2`、`comp5_outside_the_declare_section_guid_5ebbe48c`、`comp5_refused_items_wsr1742952511382`、`pro_cobol_configuration_file_of_windows_a96113_04_2_2`。
 - 系统配置文件（ORACLE_HOME 下的 `pcbcfg.cfg`，1.8 为 `pcccob.cfg`）和 CONFIG= 的文件中的选项在所有版本中都会被读取，级别低于项目和命令行的选项（26，14.3.1、14.4.3、14.8.8；[配置文件](../../using/input/procobol-options.md#procobol-configuration-files)）。测试 `pro_cobol_configuration_files_14_3_1_14_4_3_14_8_8`。
 - COPY 副本文件中的 `EXEC SQL` 块被拒绝，成员中的副本文件也一样；SQL 语句使用的、在那里声明的宿主变量也被拒绝，因为 Pro\*COBOL 不读取副本文件；当生成的 `item IN group` 对编译器唯一地指称该条目时，那里的数据项不会使宿主变量名产生歧义，否则拒绝（README bug 634854；HRLHLHCLANU045F001）（GUID-0499C071；8.1.6，2-14；8.0.5，2-12；[input.md](../../using/input/procobol-options.md#procobol-exec-sql-in-copy)，测试 `pro_cobol_exec_sql_in_a_copybook_of_copy`、`pro_cobol_host_variables_in_a_copybook_of_copy`）。
 - `EXEC SQL VAR ... IS VARCHAR`、`VARRAW`、`LONG VARCHAR` 和 `LONG VARRAW` 的长度字段按机器的字节序读写，与 Method 4 相同，ANSI 动态 SQL 中 TYPE 为 9、15、94 或 95 的 `PIC X(n)` 的 DATA 也一样（19c，F.1.2，GUID-5EBBE48C）；在小端规则下，位于 COMP、BINARY 或 COMP-4 项中的长度字段被拒绝（`USQ053`），以这样的项开头的 `CALL "SQLADR"` 缓冲区也被拒绝，不是“二进制长度项后跟文本”的组也被拒绝（`USQ054`，IBM 和 Micro Focus 规则下相同）（[input](../../using/input/sql.md#procobol-的-exec-sql-var-与-arraylen)）。
@@ -351,7 +364,7 @@ Micro Focus 的预编译器 OpenESQL 用 `sql = "openesql"`（`--sql openesql`�
 - `$SET` 中的 `NAME=value` 现在会被读取，值和名字由多个记号组成时也一样（`csqlt=oracle8`、`declare_section=yes`）；以前这样的行被悄悄略过。语法仍然读不了的 `$SET` 作为文本保留，并作为无法理解的选项拒绝，不再丢掉。没有 PREPROCESS(cobsql) 接收 `NAME=value` 时，作为无法理解的选项拒绝；对 GnuCOBOL 这与 cobc 3.2 的行为一致（`-std=default` 和 `-std=mf` 下都报 "syntax error, unexpected ="，[evidence.md](../../evidence/sql.md#mf-cobsql)）。测试 `cobsql_options_with_values_are_read`、`cobsql_values_of_more_tokens`、`unreadable_set_is_refused`、`name_equals_value_in_set_of_gnucobol`。
 - 简写 CSQLT、CST、CSP、DEB 和 DIS，以及选项页面中给出的 NO 形式（`cobsql_short_names`，vso1742952352784）。
 - COBSQLTYPE：ORACLE、ORACLE8、不指定或错误的值都选择 Oracle；只有最后一个有效，最后一个错误时保留下来，用于 CSQL-I-003 的提示。ORA 和 ORA8 算作错误的值，因为页面只列出 ORACLE、ORACLE8、SYBASE 和 INFORMIX-NEW，尽管 PREPROCESS(cobsql) 的示例写的是 `csqlt=ora`，Oracle 的指南写的是 `CSQLT=ORA8`；它们仍然选择 Oracle。SYBASE 和 INFORMIX-NEW 被拒绝，因为这里没有它们的预编译器。测试 `cobsql_type_chooses_oracle`、`cobsql_last_type_counts`、`cobsql_sybase_informix_refused`（pbg1742952534367，xqe1742952536056，qfm1742952511753）。
-- END-C 与 ENDP 之间的选项按 `--precompiler-option` 的方式检查（[input.md](../../using/input/procobol-options.md#procobol-的选项)），因此 COMP5、FORMAT=TERMINAL、未知选项和 10000 到 65535 的 PREFETCH 被拒绝；更晚版本的选项在知道版本的地方被拒绝。测试 `cobsql_options_reach_pro_cobol`、`cobsql_prefetch_range_and_abbreviations`（qfm1742952511753）。
+- END-C 与 ENDP 之间的选项按 `--precompiler-option` 的方式检查（[input.md](../../using/input/procobol-options.md#procobol-的选项)），因此 COMP5=NO、FORMAT=TERMINAL、未知选项和 10000 到 65535 的 PREFETCH 被拒绝；更晚版本的选项在知道版本的地方被拒绝。测试 `cobsql_options_reach_pro_cobol`、`cobsql_prefetch_range_and_abbreviations`（qfm1742952511753）。
 - 在这里不起作用的选项，因为它们只影响列表、消息、调试文件或构建：DEBUGFILE、DISPLAY、HSFTRACE（SMFTRACE）、KEEPCBL、SQLBGP、SQLDEBUG、STOPCHK、TRACE、VERBOSE，以及 BELL、BRIEF、CONFIRM、LIST、WARNING。拒绝：XAID（Enterprise Server）、页面上没有的 NO 形式、带 `=` 的 LIST 和 WARNING（ysj1742952534248 没有这种形式），以及其他一切。MAKESYN 和 KEEPCOMP 被保留，供转换为 COMP-5 时使用。测试 `cobsql_options_which_do_nothing`。
 - CSTOP 和 CSP 在 Windows 上被接受，且在那里不改变任何行为：它们加载的模块在程序异常结束时回滚（kzt1742952534548），而这里的每种运行方式本来就会做这个回滚。在 UNIX 上它们的每种形式都被拒绝，因为页面的 Comments 写着 "This directive is not available on UNIX"；规则没有指明平台时也拒绝，并说明如何设置。
   - 对于“异常终止”（terminates unusually）的程序，Oracle 会回滚它没有提交的内容（Pro\*COBOL Developer's Guide 26，3.5、3.6、3.9）。使用数据库时，`run`、编译后的程序（ODPI-C）和 Java（JDBC）在结束时都不会提交；描述文件在运行结束后什么也不保留。
@@ -385,7 +398,7 @@ COBSQL 下的二进制项：没有哪个页面把到 COMP-5 的转换写得足�
 - 字节不同的原因：“MERANT Micro Focus COBOL stores binary numbers in Big Endian format. Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)”。因此需要编译器指令 `MAKESYN "COMP-5" = "COMP"`，用 COBSQL 时它“自动提供”（Pro\*COBOL Developer's Guide 26ai，G44201-03，F.1 和 F.1.2）。
 - 不转换时（NOMAKESYN 或 KEEPCOMP），在 x86 上 COMP 宿主变量 “are incompatible with the native byte order expected by Oracle”（wsr1742952511382；vue1742952535100）。这类程序同样拒绝。
 - SQLCA、ORACA 和 SQLDA 的副本文件含有 COMP 项（Server Express 4.0 SP2，`dbcsql.htm`）。按值读取其字段得到的值相同；使用其字节的程序也必须拒绝。
-- 没有页面转换 COMP-5 或其他用法。Pro\*COBOL 的 `pcbcfg.cfg` 中的 COMP5 被拒绝，无论是否使用 COBSQL（[input.md](../../using/input/procobol-options.md#comp5-与-format)）。
+- 没有页面转换 COMP-5 或其他用法。END-C 与 ENDP 之间或 Pro\*COBOL 的 `pcbcfg.cfg` 中的 COMP5=YES 被接受，COMP5=NO 被拒绝，无论是否使用 COBSQL（[COMP5](../../using/input/procobol-options.md#procobol-comp5)）。
 
 手册的内容（未另行注明的均为英文版 Visual COBOL 12.0 for Visual Studio）：
 
@@ -423,15 +436,26 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 
 ²² 这类数据项被报告为不确定，且没有偏移量。
 
-²³ 部分支持：Micro Focus 的 `USAGE BIT` 从级别 14 起有布局（某些表和 `ALIGNED` 除外），但尚不执行。
+²³ 部分支持：Micro Focus 的 `USAGE BIT` 从级别 14 起有布局（某些表和 `ALIGNED` 除外），`run` 部分执行；`java` 和 `compile` 尚不执行。
 
 - 同一层级的位数据项和位组（`GROUP-USAGE BIT`）逐位相连；其他数据项都从字节开始（HHPFCHPERF1K、HRLHLHPDF40V）。`SYNCHRONIZED` 不改变这一点。
 - `1` 的 PICTURE 和位组最多 64 位（HRLHLHPDF40G、HRLHLHPDF40V）。
 - 表：各次出现为整字节且从字节开始的，有位置。没有页面说明其他表的各次出现从哪里开始，所以默认拒绝，这些表、其后的数据项以及包含它们的组都没有位置（[UDT052](../../unspecified-behaviour.md#已登记的点)）。
 - `ALIGNED`：Micro Focus 没有页面描述该子句。除非数据项没有它也是从字节开始的整字节，否则默认拒绝，在位组中也一样（[UDT054](../../unspecified-behaviour.md#已登记的点)）。
 - 级别 14 之前的手册没有这两个子句：严格模式给出警告，长度未知。
-- `run`、`java` 和 `compile` 拒绝含有这类数据项的程序："not supported: … has USAGE BIT (HRLHLHPDF40Q)"。
-- 测试：`crates/cobaltite-semantics/tests/model.rs` 的 `micro_focus_bit_items_hhpfchperf1k_hrlhlhpdf40v` 和 `crates/cobaltite-interp/tests/micro_focus_dialects.rs` 的 `bit_items_are_refused_before_the_run_hrlhlhpdf40q_hrlhlhpdf40v`。依据：[micro-focus.md](../../evidence/micro-focus.md#mf-bit-items)。
+- `run` 在以下各处执行位数据项和位组：
+  - `VALUE` 和层级 88：布尔字面量（如 `B"1110"`）、带布尔字面量的 `ALL` 或 `ZERO`（HRLHLHPDF40G、HRLHLHPDF40R）；用 `SET` 把条件名设为 `TRUE`；
+  - `MOVE`，包括 `CORRESPONDING`：在布尔项和字母数字项之间，以及到字母数字编辑项（HRLHLHPDFA02），从第一位开始（HHPTCHPTIP05），并补零（HRLHLHPDFA02），因此补在右边；字母数字项中有 `0` 和 `1` 以外的字符时，程序停止；
+  - 关系条件，只有等于和不等于（HHPTCHPTIP05），与另一个位数据项、布尔字面量、`ZERO` 或带布尔字面量的 `ALL` 比较（HRLHLHPDF60A）；
+  - `INITIALIZE`，包括 `REPLACING BOOLEAN`（HRLHLHPDF90B）；
+  - `DISPLAY`，每一位显示一个字符 `0` 或 `1`（HRLHLHPDF80D）。
+- 没有页面说明、因此在程序执行之前拒绝的：比较中长度不同的操作数（[UDT055](../../unspecified-behaviour.md#已登记的点)）、位数据项与字母数字组一起使用（[UDT056](../../unspecified-behaviour.md#已登记的点)）以及 `INIT-BY-TYPE`（[UDT057](../../unspecified-behaviour.md#已登记的点)）。
+- 布尔数据项的已知问题（GUID-653C3E8B）不允许、因此拒绝的：引用修改、`JUSTIFIED` 和 `CHARSET"EBCDIC"`。
+- 只有 `BINLIT` 能使 `b""` 字面量成为布尔值，`PICTURE 1` 的数据项会设置它（GUID-9B910ADC，[选项](options.md)）。
+- 用一个 `MOVE` 把位数据项同时移动到组和其他数据项会被拒绝，因为只有移动到其他数据项时才转换（HRLHLHPDFA02）。
+- 尚不执行、在程序执行之前拒绝的：布尔表达式和 `COMPUTE`、把位数据项作为条件、`EVALUATE`、函数、`CALL` 及其他语句、`USAGE DISPLAY` 的 `PIC 1`，以及各次出现不从字节开始的表。
+- `java` 和 `compile` 拒绝含有这类数据项的程序："… has USAGE BIT (HRLHLHPDF40Q)"。
+- 测试：`crates/cobaltite-semantics/tests/model.rs` 的 `micro_focus_bit_items_hhpfchperf1k_hrlhlhpdf40v` 和 `crates/cobaltite-interp/tests/micro_focus_bits.rs`。依据：[micro-focus.md](../../evidence/micro-focus.md#mf-bit-items)。
 
 ### 与方言无关的内容
 
@@ -712,14 +736,14 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | 类、方法、`INVOKE`、对象引用 | ◐ Micro Focus 的用 COBOL 写的类，以及类库的 Base、Behavior、NilObject、CharacterArray、ByteArray、Dictionary、IdentityDictionary、SystemDictionary、SymbolTable、Association、CobolComp5Association、Bag、Array、OrderedCollection、SortedCollection、ValueSet、IdentitySet、COBOLComp5、SignedCobolComp5、cobolcompx、cobolpicx、CobolPicX32 和 PicXToObject，以及 Callback、entryCallback、Filename 和带 Base 的 "raiseException" 的 ExceptionManager（运行时让代码调用它们的排序方法、方法、程序和异常处理程序），与 `run` 相同；方法可以调用自身；方法的 WORKING-STORAGE（它的所有调用共享它）；类的 `PROCEDURE DIVISION`；`WITH DATA`；由 `CALL` 注册的类扩展。拒绝：方法的 WORKING-STORAGE 中的组项或区域、以 `WITH DATA` 继承的组项、表或重定义、类扩展的类 WORKING-STORAGE 或 `PROCEDURE DIVISION`、数据中有组项或表的对象的 "copy"，以及同一段落中名字只有大小写不同的两个方法。`INVOKE` 的 `ON EXCEPTION` 不在 Micro Focus 的格式中，IR 拒绝它。IBM 的 ✘：在 z/OS 上它的类是 Java 类，为它们写的 Java 代码必须适合那些类，见[翻译为 Java](../../translation/java.md) |
 | `SEQUENTIAL` 和 `LINE SEQUENTIAL` 文件，包括有多种记录布局的 | ✔ |
 | UNIX 上名称启动进程的 Micro Focus 文件（`>`、`<`、`\|`；BKFHFHNAMES012） | ✔ 与 `cobaltite run` 相同，拒绝的情况也相同：见 [Micro Focus 的管道](execution.md#micro-focus-的管道) |
-| 同一路径上打开的两个 Micro Focus 文件（HRLHLHCPRO01U019、BKFHFHSHAFS012） | ◐ 9/065 和各种拒绝与 `cobaltite run` 相同。两个相对文件或索引文件可以都打开并对记录加锁时，在第二个 `OPEN` 处拒绝，因为 Java 还没有这种锁；见 [同一路径上打开的两个 Micro Focus 文件](execution.md#同一路径上打开的两个-micro-focus-文件) |
+| 同一路径上打开的两个 Micro Focus 文件（HRLHLHCPRO01U019、BKFHFHSHAFS012） | ◐ 9/065、相对文件和索引文件的记录锁（9/068）以及各种拒绝与 `cobaltite run` 相同；见 [同一路径上打开的两个 Micro Focus 文件](execution.md#同一路径上打开的两个-micro-focus-文件) |
 | 两个运行使用同一个 Micro Focus 相对文件或索引文件（HRLHLHCPRO01U019、BKFHFHSHAFS012） | ✔ 与 `cobaltite run` 相同，与它同时运行时也是如此：9/065 或相同的拒绝，见 [两个运行使用同一个 Micro Focus 相对文件或索引文件](execution.md#两个运行使用同一个-micro-focus-相对文件或索引文件) |
 | `OPTIONAL` 文件 | ✔ 采用解释器的状态，目录缺失时也是如此 |
 | 有输入描述时文件的位置（`files`、`other-files`） | ✔ 与 `cobaltite run` 相同：由 `files` 放置；没有 `other-files` 时，打开未放置的文件会以 `run` 的消息结束运行；在程序开始前读取，没有 `EXEC SQL` 时也是如此（`files_which_the_description_places_docs_using_input`，T0479，[java.md](../../translation/java.md#exec-sql)） |
 | 每个程序的输入描述（`COBALTITE_INPUT`） | ◐ 只要给出，`main` 就在程序开始之前读取，没有 `EXEC SQL`、文件或带字面量的 STOP 时也是如此，并在那里拒绝 Java 不接受的键（`accept`、`calls`、`switches`、`tick` 等）；此时调用未给出的程序会与 `run` 一样结束运行，有 `ON EXCEPTION` 时也是如此；日期和时间是它的 `now`（停住的时刻或 `"computer"`），没有它时请求日期或时间会与 `run` 一样结束运行；不经过该 `main` 启动的程序在第一条语句之前读取（`description_without_sql_files_or_stop_docs_using_input`、`stop_with_a_literal`，T0461，[java.md](../../translation/java.md#exec-sql)） |
 | `WITH DEBUGGING MODE` 程序的调试行 | ✔ |
 | `USE FOR DEBUGGING` | ◐ 略去，与 `cobaltite run` 不带 `--debugging` 时相同：Java 中没有调试开关 |
-| `INDEXED` 和 `RELATIVE` 文件 | ✔ 与 `cobaltite run` 使用相同的文件；对 GnuCOBOL 有 `READ PREVIOUS` 和 `UNLOCK` |
+| `INDEXED` 和 `RELATIVE` 文件 | ✔ 与 `cobaltite run` 使用相同的文件；对 GnuCOBOL 和 Micro Focus 有 `READ PREVIOUS` 和 `UNLOCK` |
 | 用于文件的 `SORT` 和 `MERGE`、`RELEASE`、`RETURN` | ✔ |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
 | 长度与记录不同的 `RECORD CONTAINS` | ✔ 与 `cobaltite run` 相同：记录区与该子句一样长；所有记录都是该长度时，`WRITE` 较短的记录会把记录区的其余部分也交给文件。`SORT` 文件除外，带它时会被拒绝（IBM：SC27-8713-03，第 186-187 页；Micro Focus：HRLHLHPDF40J、HRCDRHCDIR5H） |
@@ -775,7 +799,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | `EXEC CICS` | ◐ 使用输入描述，与 `run --input` 相同；如果新链接级别上的某个程序的存储仍带有 `COMMAREA`，或其地址已被给出，`LINK` 会以不支持为由结束运行（参见 [native.md](../../translation/native.md)）；`START` 启动的任务在第一个任务之后执行，与 `run` 相同；功能传送和容器的代码页与 `run` 相同。在 `CHARSET"EBCDIC"` 下只运行字符仅为名字和 CICS 设定的文本的命令，EIB 为 EBCDIC，以及到只有描述说明的程序的 `LINK` 和 `XCTL`，其值转换为 EBCDIC 后放入；其余拒绝（[CHARSET"EBCDIC"](../../execution/cics.md#charsetebcdic)） |
 | DL/I | ◐ `EXEC DLI` 使用输入描述，与 `run --input` 相同，PCB 作为第一个程序的参数，以及 `CALL 'CBLTDLI'` 和 `CALL 'AIBTDLI'` |
 | `JSON GENERATE`、`JSON PARSE`、`XML GENERATE`、`XML PARSE` | ✔ 与 `run` 中相同 |
-| 面向对象 COBOL | ◐ Micro Focus 的用 COBOL 编写的类，带类库的 Base 和 Behavior，以及 `NIL` 和空对象引用所指的 NilObject，CharacterArray、ByteArray、各集合类和内在数据的类，还有类扩展、类的 `PROCEDURE DIVISION` 和 `WITH DATA`，以及 SortedCollection、Callback、entryCallback、Filename 和带 Base 的 "raiseException" 的 ExceptionManager（运行库调用它们的排序方法、方法、程序和异常处理程序），与 `run` 相同；执行时拒绝：Callback 或 entryCallback 的 "invoke" 的 `RETURNING` 后不是对象引用的数据项；编译时拒绝：`run` 执行的条件 `IS INSTANCE OF`（HRLHLHPDF60M）。IBM ✘ |
+| 面向对象 COBOL | ◐ Micro Focus 的用 COBOL 编写的类，带类库的 Base 和 Behavior，以及 `NIL` 和空对象引用所指的 NilObject，CharacterArray、ByteArray、各集合类和内在数据的类，还有类扩展、类的 `PROCEDURE DIVISION` 和 `WITH DATA`，以及 SortedCollection、Callback、entryCallback、Filename 和带 Base 的 "raiseException" 的 ExceptionManager（运行库调用它们的排序方法、方法、程序和异常处理程序），与 `run` 相同；与 `run` 一样拒绝：`METHOD-ID` 中 `OBJECT` 段的 `STATIC`、`EXTENSION`、`REDEFINE` 和 `ASYNC`，并默认拒绝与超类的 `PRIVATE` 方法同名的方法（[列表](oo-micro-focus.md#方法和-invoke)，HRLHLHPDFX06）；执行时拒绝：Callback 或 entryCallback 的 "invoke" 的 `RETURNING` 后不是对象引用的数据项；编译时拒绝：`run` 执行的条件 `IS INSTANCE OF`（HRLHLHPDF60M）。IBM ✘ |
 
 在 Linux 和 Windows 上测试过，参见 [native.md](../../translation/native.md#windows)。在 Linux 上，COBOL 85 测试套件中，按 `IBM` 的规则，全部 392 个程序都能编译；按 `GC` 和 `ISO:1985` 的规则，403 个中有 395 个能编译，只有通信模块的 8 个除外，它们需要输入描述；每个程序给出的报告都与 `cobaltite run` 给出的相同。
 

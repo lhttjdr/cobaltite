@@ -18,6 +18,7 @@
 //! ([`Certainty::Unsure`]), never guessed.
 
 pub mod assigned;
+mod boolean_tables;
 mod build;
 pub mod class_body;
 pub use build::oracle_option;
@@ -189,6 +190,9 @@ pub struct Program {
     /// 2.3), up to one which sets it back: a later $SET counts for what is compiled after it (HHBUCHCOMP08 of Enterprise
     /// Developer 2.3). The programs in it have the same set.
     pub dbcs_space_turned: Rc<std::collections::HashSet<usize>>,
+    /// [MF] The b"" literals, nodes `booleanLiteral`, which are booleans and not numbers, by the address of their node: BINLIT,
+    /// which an item of PICTURE 1 sets as well (GUID-9B910ADC). The programs in it have the same set.
+    pub boolean_literals: Rc<std::collections::HashSet<usize>>,
     /// Options and other directives which are not supported, and why. They are in the program, before
     /// it, or after it if it is the last one.
     pub refused: Vec<(Rc<Tree>, String)>,
@@ -397,6 +401,23 @@ pub struct Layout {
     pub moves: bool,
     /// Whether it depends on rules which are only assumed.
     pub assumed: bool,
+    /// Of an item which follows others bit by bit: which bits of these bytes it has.
+    pub bits: Option<BitSpan>,
+}
+
+/// The bits of one occurrence of a bit data item or bit group, in the bytes of its [`Layout`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BitSpan {
+    /// The first one in the first byte: 0 for the high-order one.
+    pub first: u8,
+    pub length: u8,
+}
+
+impl BitSpan {
+    /// `None` for one with more bits than Micro Focus allows by far, 64, which no other dialect needs here.
+    pub(crate) fn new(first: u64, length: u64) -> Option<BitSpan> {
+        Some(BitSpan { first: first.try_into().ok()?, length: length.try_into().ok()? })
+    }
 }
 
 impl Layout {
@@ -849,11 +870,14 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     build::programs(tree, &mut model, &options.rules, &options.directives, options.byte_order_mark, options.encoding.as_deref());
     skipped_clauses(tree, &mut model);
     cobsql::refuse(&mut model, tree, &options.directives);
+    let mut areas_comp5 = Vec::new();
     if options.pro_cobol {
         pro_cobol::included_areas(&mut model, &options.oracle);
+        areas_comp5 = pro_cobol::native_binaries(&mut model, &options.oracle);
     }
     for p in &mut model.programs {
         layout::compute(p, &p.settings.clone().rules);
+        boolean_tables::check(p, &p.settings.clone().rules);
         constant_expressions::after_layout(p);
         constant_expressions::refuse_in_data(p);
         constant_expressions::refuse_wrong_date(p);
@@ -876,6 +900,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     prototypes::check_definitions(&mut model);
     if options.pro_cobol {
         pro_cobol::check_declare_sections(&mut model, &options.oracle);
+        pro_cobol::refuse_bytes_of_areas(&mut model, &areas_comp5);
         pro_cobol::refuse_host_variables_in_copybooks(&mut model);
         pro_cobol::refuse_q_quotes(&mut model);
         pro_cobol::warn_of_mixed_values(&mut model);

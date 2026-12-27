@@ -102,7 +102,7 @@ fn manifest() {
     let out = root.join("out");
     analyze(&root, &out);
     let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
-    assert_eq!(manifest["format"], 18);
+    assert_eq!(manifest["format"], 19);
     assert_eq!(manifest["layer"], "base");
     let unit = &manifest["units"]["src/main.cbl"];
     assert_eq!(unit["programs"], serde_json::json!(["program:MAIN", "program:MAIN/INNER"]));
@@ -1172,9 +1172,10 @@ fn files_assigned_to_words_hrlhlhpdf209_hrcdrhcdir1d() {
         let toml = format!("[project]\nname = \"t\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"{dialect}\"\n{directives}");
         std::fs::write(root.join("cobaltite.toml"), toml).unwrap();
         let description = if sort { "SD" } else { "FD" };
+        let other = if assign.contains("OTHER-FILE") { "FD OTHER-FILE.\n01 Q PIC X(10).\n" } else { "" };
         let source = format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO {assign}.\n\
-             DATA DIVISION.\nFILE SECTION.\n{description} F.\n01 R PIC X(10).\nWORKING-STORAGE SECTION.\n01 WS-NAME PIC X(8).\n01 G.\n05 N PIC X(8).\nPROCEDURE DIVISION.\n    STOP RUN.\n"
+             DATA DIVISION.\nFILE SECTION.\n{description} F.\n01 R PIC X(10).\n{other}WORKING-STORAGE SECTION.\n01 WS-NAME PIC X(8).\n01 G.\n05 N PIC X(8).\nPROCEDURE DIVISION.\n    STOP RUN.\n"
         );
         std::fs::write(root.join("src/w.cbl"), source).unwrap();
         analyze(&root, &out);
@@ -1234,6 +1235,10 @@ fn files_assigned_to_words_hrlhlhpdf209_hrcdrhcdir1d() {
         ("ibm", "", "WS-NAME", Some("NAME")),
         ("gc", "", "WS-NAME", None),
         ("gc", "", "dataf", None),
+        // The file-name of the SELECT itself: cobc 3.2 opens the file F.
+        ("gc", "", "F", Some("F")),
+        // The name of another file, which `run` refuses for Micro Focus, as it is no data item (HRLHLHPDF209).
+        ("mf", "", "OTHER-FILE.\n    SELECT OTHER-FILE ASSIGN TO DYNAMIC WS-NAME", None),
         // A word which only ASSIGN has: the name of the file by the page of 2.3 Update 1, 2.3 Update 2 and 6.0, else the point UFI027,
         // which the policy of the project decides.
         ("mf:2.3U1", "", "dataf", Some("dataf")),
@@ -1627,8 +1632,10 @@ fn units_plain_and_gzip_graph() {
 /// which told offsets, lengths and group sizes where the storage rules of the version are not known (format 14); format 14, whose
 /// calls of IBM MQ did not tell the fields from ObjectRecPtr on, nor those of the option structures,
 /// nor `mq_version` (format 15); format 15, whose statements of SQL did not tell what is left out (`sql-text` and
-/// `sql-name`, format 16); and format 16, whose `text` of a CONNECT had its password (format 17); and format 17, without the names of files
-/// which ASSIGN gives as words (format 18).
+/// `sql-name`, format 16); format 16, whose `text` of a CONNECT had its password (format 17); format 17, without the names of files
+/// which ASSIGN gives as words (format 18); and format 18, whose ids of methods did not tell the type after AS, nor the
+/// parameters in the header of the method, nor the interface after FOR,
+/// nor those of indexers and iterators their parameters (format 19).
 #[test]
 fn old_base_format_is_refused() {
     let root = copy_of("incremental", "old-base");
@@ -1636,14 +1643,14 @@ fn old_base_format_is_refused() {
     analyze(&root, &base);
     let path = base.join("manifest.json");
     let upper = outside(&root, "upper");
-    for old in [1, 11, 12, 13, 14, 15, 16, 17] {
+    for old in [1, 11, 12, 13, 14, 15, 16, 17, 18] {
         let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         m["format"] = serde_json::json!(old);
         std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
         let run = cobaltite().arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
         assert_ne!(run.status.code(), Some(0));
         let err = String::from_utf8_lossy(&run.stderr);
-        assert!(err.contains(&format!("format {old},")) && err.contains("format 18") && err.contains("write a new base layer"), "{err}");
+        assert!(err.contains(&format!("format {old},")) && err.contains("format 19") && err.contains("write a new base layer"), "{err}");
     }
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&base);
@@ -2334,9 +2341,30 @@ fn names_which_are_no_columns() {
 #[test]
 fn columns_of_queries_as_sources() {
     let one = ["READS column:T1.A", "READS table:T1"];
-    let cases: [(&str, &[&str]); 7] = [
+    let beside = ["READS column:T1.K", "READS column:T2.B", "READS column:T2.K", "READS table:T1", "READS table:T2"];
+    let two = ["READS column:T1.A", "READS table:T1", "WRITES column:T2.A", "WRITES table:T2"];
+    let cases: [(&str, &[&str]); 20] = [
         ("SELECT S.A INTO :X FROM (SELECT * FROM T1) S", &one),
+        // join_to_one_clause::= of SELECT, page 47 of the same chapter.
+        ("SELECT E.A, U.B INTO :X, :X FROM T1 E JOIN TO ONE (T2 U, T3)", &["READS column:T1.A", "READS column:T2.B", "READS table:T1", "READS table:T2", "READS table:T3"]),
+        // These see the tables beside them (LATERAL and cross_outer_apply_clause of SELECT, SQL Language Reference 26,
+        // pages 72 and 86 of chapter 19).
+        ("SELECT V.B INTO :X FROM T1 T, LATERAL (SELECT U.B FROM T2 U WHERE U.K = T.K) V", &beside),
+        ("SELECT V.B INTO :X FROM T1 T CROSS APPLY (SELECT U.B FROM T2 U WHERE U.K = T.K) V", &beside),
+        ("SELECT V.B INTO :X FROM T1 T OUTER APPLY (SELECT U.B FROM T2 U WHERE U.K = T.K) V", &beside),
+        ("SELECT T.A INTO :X FROM T1 T NATURAL JOIN T2 U", &["READS column:T1.A", "READS table:T1", "READS table:T2"]),
         ("DECLARE C CURSOR FOR WITH Q AS (SELECT * FROM T1) SELECT Q.A FROM Q", &one),
+        // A WITH in parentheses: the columns are of the query after it, and its names are of that query only (with_clause and
+        // subquery_factoring_clause of SELECT, SQL Language Reference 26, pages 64 and 65 of chapter 19).
+        ("SELECT S.A INTO :X FROM (WITH Q AS (SELECT * FROM T1) SELECT * FROM Q) S", &one),
+        ("SELECT S.C INTO :X FROM (WITH Q AS (SELECT A B FROM T1) SELECT B C FROM Q) S", &one),
+        ("SELECT E.A INTO :X FROM T1 E WHERE EXISTS (WITH Q AS (SELECT T2.B FROM T2 WHERE T2.K = E.K) SELECT 1 FROM Q)", &["READS column:T1.A", "READS column:T1.K", "READS column:T2.B", "READS column:T2.K", "READS table:T1", "READS table:T2"]),
+        ("SELECT T2.B, S.A INTO :X, :X FROM T2, (WITH T2 AS (SELECT * FROM T1) SELECT * FROM T2) S", &["READS column:T1.A", "READS column:T2.B", "READS table:T1", "READS table:T2"]),
+        ("DECLARE C CURSOR FOR WITH Q AS (SELECT A FROM T1), T1 AS (SELECT A FROM Q) SELECT T1.A FROM T1", &one),
+        ("INSERT INTO T2 (A) WITH Q AS (SELECT A FROM T1) SELECT A FROM Q", &two),
+        // The variables of a pattern are rows of the table (row_pattern_clause, page 106 of the same chapter).
+        ("SELECT 1 INTO :X FROM T1 MATCH_RECOGNIZE (ORDER BY K PATTERN (B+) DEFINE B AS B.A > PREV(B.A))", &["READS column:T1.A", "READS column:T1.K", "READS table:T1"]),
+        ("SELECT 1 INTO :X FROM (SELECT * FROM T1) MATCH_RECOGNIZE (PATTERN (B+) DEFINE B AS B.A > 1)", &one),
         ("SELECT S.A INTO :X FROM (SELECT * FROM (SELECT * FROM T1) R) S", &one),
         ("SELECT A INTO :X FROM (SELECT E.* FROM T1 E, T2) S", &["READS column:T1.A", "READS table:T1", "READS table:T2"]),
         // S has only B.
@@ -2354,7 +2382,10 @@ fn columns_of_queries_as_sources() {
 /// The hints of SQL Server after a table ("Table hints", "FROM", "UPDATE" and "DELETE" of Transact-SQL) are read over.
 #[test]
 fn columns_beside_table_hints() {
-    let cases: [(&str, &[&str]); 3] = [
+    let cases: [(&str, &[&str]); 5] = [
+        // Without WITH the table stays one, with whatever hints.
+        ("SELECT T1.A INTO :X FROM T1 (HOLDLOCK)", &["READS column:T1.A", "READS table:T1"]),
+        ("SELECT E.A INTO :X FROM T1 E (NOLOCK, HOLDLOCK)", &["READS column:T1.A", "READS table:T1"]),
         ("UPDATE T1 WITH (ROWLOCK) SET A = 1 WHERE K = 1", &["READS column:T1.K", "WRITES column:T1.A", "WRITES table:T1"]),
         ("DELETE FROM T1 WITH (ROWLOCK, READPAST) WHERE K = 1", &["READS column:T1.K", "WRITES table:T1"]),
         (
@@ -2369,7 +2400,7 @@ fn columns_beside_table_hints() {
 /// a name is, or which table is changed, the text does not tell. A statement of which all is exported has neither.
 #[test]
 fn tables_and_columns_left_out() {
-    let cases: [(&str, &[&str]); 36] = [
+    let cases: [(&str, &[&str]); 41] = [
         ("SELECT A INTO :X FROM T1 WHERE K = 1", &[]),
         ("UPDATE T1 SET A = T2.B FROM T2 WHERE T1.K = T2.K", &[]),
         ("INSERT ALL INTO T1 (A) VALUES (B) SELECT B FROM T2", &[]),
@@ -2388,9 +2419,15 @@ fn tables_and_columns_left_out() {
         ("UPDATE T1 SET A = DATEADD(DAY, 1, B) WHERE K = 1", &[]),
         // Operators of Transact-SQL which the grammar does not have.
         ("UPDATE T1 SET A += 1 WHERE K = 1", &["sql-text"]),
-        ("UPDATE T1 SET A = 1 FROM T2 CROSS APPLY F(T2.K) G WHERE C = 1", &["sql-text", "sql-name"]),
+        ("UPDATE T1 SET A = 1 FROM T2 CROSS APPLY F(T2.K) G WHERE C = 1", &["sql-name"]),
         ("SELECT A INTO :X FROM T1 WITH (NOLOCK) WHERE K = 1", &[]),
         ("SELECT A INTO :X FROM T1 (INDEX(1)), T2", &["sql-text", "sql-name"]),
+        ("SELECT T1.A INTO :X FROM T1 (HOLDLOCK)", &["sql-text"]),
+        ("SELECT T1.A INTO :X FROM T1 JOIN TO ONE (T2, T3)", &[]),
+        ("SELECT S.A INTO :X FROM (WITH Q AS (SELECT * FROM T1) SELECT * FROM Q) S", &[]),
+        ("SELECT 1 INTO :X FROM T1 MATCH_RECOGNIZE (ORDER BY K MEASURES COUNT(B.*) AS N PATTERN (B+) DEFINE B AS B.A > PREV(B.A))", &[]),
+        // Which column of T1 a measure or a column of the pattern's result is, is not told.
+        ("SELECT M.N INTO :X FROM T1 MATCH_RECOGNIZE (MEASURES B.A AS N PATTERN (B) DEFINE B AS B.A > 1) M", &["sql-name"]),
         ("UPDATE T1 WITH (ROWLOCK) SET A = 1", &[]),
         // The grammar has no such UPDATE at all ("UPDATE" of Transact-SQL: TOP).
         ("UPDATE TOP (5) T1 SET A = 1", &["sql-text"]),
@@ -3048,7 +3085,7 @@ fn storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q() {
         for unit in ["t.cbl", "shows.cbl"] {
             assert_eq!(manifest["units"][unit]["errors"], serde_json::json!([]), "{dialect}: {manifest}");
         }
-        assert_eq!(manifest["format"], serde_json::json!(18));
+        assert_eq!(manifest["format"], serde_json::json!(19));
         let graph: Vec<serde_json::Value> = read_text(&out.join("graph.ndjson")).lines().map(|l| serde_json::from_str(l).unwrap()).collect();
         let _ = std::fs::remove_dir_all(&root);
         let nodes = |label: &str| -> std::collections::BTreeMap<String, serde_json::Value> {
