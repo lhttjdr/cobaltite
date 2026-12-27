@@ -1063,3 +1063,55 @@ fn data_of_another_class_hrlhlhooxt02() {
     assert_eq!(written("Atem", 2), ["ITEM is not defined"]);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// [MF] What a unit WITH DATA depends on (11.3.2.1 and 15.2.1 of "OO Programming with Object COBOL", Server Express 2.0) does
+/// not depend on what the worker has done before: classes which get data of each other, with a third one which gets data of
+/// one of them, and a class two others get data of, one of them through another class.
+#[test]
+fn sources_of_a_class_in_any_order_11_3_2_1() {
+    let dir = temp_dir("with-data-order");
+    let pairs = [("Alpha", "Zed"), ("Cara", "Zed"), ("Zed", "Alpha"), ("Account", "Root"), ("Gold", "Savings"), ("Savings", "Account"), ("Zeta", "Account"), ("Root", "")];
+    let control: String = pairs.iter().map(|(name, _)| format!("{name} IS CLASS \"{}\"\n", name.to_lowercase())).collect();
+    for (name, other) in pairs {
+        let from = if other.is_empty() { "INHERITS FROM Base".to_string() } else { format!("INHERITS FROM {other} WITH DATA") };
+        let text = format!("CLASS-ID. {name} DATA IS PROTECTED {from}.\nOBJECT SECTION.\nCLASS-CONTROL.\n{control}Base IS CLASS \"base\".\nOBJECT.\nOBJECT-STORAGE SECTION.\n01 Own-{name} PIC X.\nEND OBJECT.\nEND CLASS {name}.\n");
+        std::fs::write(dir.join(format!("{name}.cbl")), text).unwrap();
+    }
+    std::fs::write(dir.join("cobaltite.toml"), "[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    let workspace = cobaltite_project::Workspace::open(&dir).unwrap();
+    let jobs = workspace.jobs(&workspace.programs());
+    assert_eq!(jobs.len(), pairs.len());
+    let with_classes = || {
+        let b = CobaltiteBackend::new();
+        b.set_class_sources(Some(workspace.class_sources()));
+        b
+    };
+    let of = |b: &CobaltiteBackend, job: &cobaltite_api::IndexJob| {
+        let (unit, read) = b.graph_shared(job, &dir, &job.file, true, &[]);
+        let unit = unit.unwrap();
+        (unit.lines, unit.warnings.iter().map(|w| w.text.clone()).collect::<Vec<_>>(), format!("{read:?}"), read)
+    };
+    let alone: Vec<_> = jobs.iter().map(|job| of(&with_classes(), job)).collect();
+    let count = jobs.len();
+    for start in 0..count {
+        for is_backwards in [false, true] {
+            let b = with_classes();
+            for k in 0..count {
+                let i = if is_backwards { (start + count - k) % count } else { (start + k) % count };
+                let found = of(&b, &jobs[i]);
+                assert_eq!((&found.0, &found.1, &found.2), (&alone[i].0, &alone[i].1, &alone[i].2), "{} from {start}, {is_backwards}", jobs[i].file);
+            }
+        }
+    }
+    let used = |name: &str| -> Vec<String> {
+        let i = jobs.iter().position(|j| j.file.ends_with(&format!("{name}.cbl"))).unwrap();
+        let stems = alone[i].3.files.iter().filter(|f| f.ends_with(".cbl")).map(|f| std::path::Path::new(f).file_stem().unwrap().to_string_lossy().into_owned());
+        stems.filter(|s| s != name).collect::<std::collections::BTreeSet<_>>().into_iter().collect()
+    };
+    assert_eq!(used("Cara"), ["Alpha", "Zed"]);
+    assert_eq!(used("Alpha"), ["Zed"]);
+    assert_eq!(used("Zeta"), ["Account", "Root"]);
+    assert_eq!(used("Gold"), ["Account", "Root", "Savings"]);
+    assert!(used("Root").is_empty());
+    let _ = std::fs::remove_dir_all(&dir);
+}

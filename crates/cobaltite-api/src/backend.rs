@@ -1,6 +1,8 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
+use cobaltite_core::class_headings::Headings;
+
 use crate::types::*;
 
 /// Shared cancellation flag for long-running operations (batch parsing).
@@ -28,8 +30,12 @@ pub trait ClassSources: Send + Sync {
     /// Each program of the project which has a class, or may get one from a copybook, with its settings.
     fn jobs(&self) -> &[IndexJob];
 
-    /// Another one when these are other files or have other settings: what was found in a file whose classes have WITH DATA
-    /// has [`CLASS_SOURCES`] with it among the variables of its [`ReadInputs`], and is right only as long as it is the same.
+    /// What the bytes of each of them say of its classes, so that only those which can have a class are parsed for it.
+    fn headings(&self) -> &[Headings];
+
+    /// Another one when these are other files, have other settings, or say something else of their classes: what was
+    /// found in a file whose classes have WITH DATA has [`CLASS_SOURCES`] with it among the variables
+    /// of its [`ReadInputs`], and is right only as long as it is the same.
     fn fingerprint(&self) -> &str;
 }
 
