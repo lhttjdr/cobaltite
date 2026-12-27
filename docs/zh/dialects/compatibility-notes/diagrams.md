@@ -375,7 +375,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 - 带类型、`STATIC`、访问修饰符和属性的 78 层（GUID-AD6B1202、GUID-F371F594）；
 - 表达式：不带类型或带 `SIZE` 的 `TABLE OF`、命名参数前的 `PARAM`/`PARAMETER` 和属性初始化前的 `PROP`/`PROPERTY`、`NAME OF TYPE ...`（单独一个成员的 `NAME OF` 仍是限定数据名）、`CONTAINS`、`AWAIT` 和 `INVOKE AWAIT`（NET）、`RUN` 和 `METHOD`（GUID-CF8F85BD）。
 
-来自 Enterprise Developer 9.0、10.0 删掉的：`PERFORM VARYING AUTO`、`THROUGH` 字面量、`VARYING ...UNTIL EXIT`、带多个声明或 `AUTO` 的 `USING`（GUID-0A827FF0），作为函数调用的节中的 `BY REFERENCE`、`VALUE` 或 `CONTENT`（GUID-507DB86F），以及参数化节整体（9.0 的 GUID-5F718DAC、GUID-7241BE36 和 GUID-B798A606，10.0 没有这些页面）。11.0 和 12.0 的英文页面重新画出了它们（GUID-4FAFD785、GUID-1C3D56C7、GUID-B01D26E1、GUID-BDFEB990），级别 24，所以只有级别 23（10.0）报告它们（标记 `MF<23 MF>=24` 和 `MF=23`）；测试：`micro_focus_by_the_jvm_cobol_reference`、`by_value_is_no_subscript`。
+来自 Enterprise Developer 9.0、10.0 删掉的：`PERFORM VARYING AUTO`、`THROUGH` 字面量、`VARYING ...UNTIL EXIT`、带多个声明或 `AUTO` 的 `USING`（GUID-0A827FF0），作为函数调用的节中的 `BY REFERENCE`、`VALUE` 或 `CONTENT`（GUID-507DB86F），以及参数化节整体（9.0 的 GUID-5F718DAC、GUID-7241BE36 和 GUID-B798A606，10.0 没有这些页面）。11.0 和 12.0 的英文页面重新画出了它们（GUID-4FAFD785、GUID-1C3D56C7、GUID-B01D26E1、GUID-BDFEB990），级别 24，所以级别 23（10.0）报告它们（标记 `MF<23 MF>=24` 和 `MF=23`），9.0 之前的级别也报告；测试：`micro_focus_by_the_jvm_cobol_reference`、`by_value_is_no_subscript`。
 
 - `IF` 中的 `OTHERWISE`（GUID-59F456BD）没有 `OSVS`、`DOSVS` 或 `VSC2"1"`、`"2"` 时不收：只有它们保留这个词（HRLHLHARES01U005，托管 COBOL 不保留），而需要某个词的语法只在该词保留时才有（HRLHLHNOTN）。
 - 布尔项的 `COMPUTE`（HRLHLHPDF809 的书写形式 2）已经通过算术式的布尔运算符收下了。

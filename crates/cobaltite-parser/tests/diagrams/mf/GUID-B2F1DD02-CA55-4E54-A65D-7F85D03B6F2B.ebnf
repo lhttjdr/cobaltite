@@ -24,11 +24,11 @@ note: what comes before and after the paragraphs depends on which ID paragraph t
 known: PROGRAM-ID . PROG1 . REMARKS . | MF:20 accepted (with OSVS) | REMARKS is a reserved word only with OSVS and DOSVS (HRLHLHARES01U005), as its box says, and the grammar follows that; the test sets no directive
 known: PROGRAM-ID . PROG1 . REMARKS . | MF:21 accepted (with OSVS) | REMARKS is a reserved word only with OSVS and DOSVS (HRLHLHARES01U005), as its box says, and the grammar follows that; the test sets no directive
 known: PROGRAM-ID . PROG1 . REMARKS . | MF:22 accepted (with OSVS) | REMARKS is a reserved word only with OSVS and DOSVS (HRLHLHARES01U005), as its box says, and the grammar follows that; the test sets no directive
-known: PROGRAM-ID . PROG1 . REMARKS . | MF accepted (with OSVS) | REMARKS is a reserved word only with OSVS and DOSVS (HRLHLHARES01U005), as its box says, and the grammar follows that; the test sets no directive
+known: PROGRAM-ID . PROG1 . REMARKS . | MF:11.0,MF accepted (with OSVS) | REMARKS is a reserved word only with OSVS and DOSVS (HRLHLHARES01U005), as its box says, and the grammar follows that; the test sets no directive
 known: PROGRAM-ID . PROG1 . REMARKS . COMMENT1 | MF:20 accepted (with OSVS) | REMARKS is a reserved word only with OSVS and DOSVS (HRLHLHARES01U005), as its box says, and the grammar follows that; the test sets no directive
 known: PROGRAM-ID . PROG1 . REMARKS . COMMENT1 | MF:21 accepted (with OSVS) | REMARKS is a reserved word only with OSVS and DOSVS (HRLHLHARES01U005), as its box says, and the grammar follows that; the test sets no directive
 known: PROGRAM-ID . PROG1 . REMARKS . COMMENT1 | MF:22 accepted (with OSVS) | REMARKS is a reserved word only with OSVS and DOSVS (HRLHLHARES01U005), as its box says, and the grammar follows that; the test sets no directive
-known: PROGRAM-ID . PROG1 . REMARKS . COMMENT1 | MF accepted (with OSVS) | REMARKS is a reserved word only with OSVS and DOSVS (HRLHLHARES01U005), as its box says, and the grammar follows that; the test sets no directive
+known: PROGRAM-ID . PROG1 . REMARKS . COMMENT1 | MF:11.0,MF accepted (with OSVS) | REMARKS is a reserved word only with OSVS and DOSVS (HRLHLHARES01U005), as its box says, and the grammar follows that; the test sets no directive
 ---
 <omit ISO2002 MF: [ { <OSVS VSC2 MF: ID> | IDENTIFICATION } DIVISION "." ]>
 { program-id-paragraph

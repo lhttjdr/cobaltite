@@ -139,16 +139,17 @@ struct Strict {
 
 /// The strict mode of the levels of Micro Focus 2.1 to 12.0, which note 4 of the version table in
 /// docs/dialects/compatibility/README.md gives, in all three languages, with the Strict mode mark of each version
-/// (✔ where its level has no gap). A change here changes that note too. The checks of `FLAG` are not
+/// (✔ for the version which its dialect stands for, where it has no gap). A change here changes that note too. The checks of `FLAG` are not
 /// counted: they are of the dialects of `FLAG`, not of the level.
 const MF_STRICT: &[(&str, Strict)] = &[
-    ("MF:16", strict(845, 265, 19)),
-    ("MF:17", strict(846, 278, 23)),
-    ("MF:18", strict(622, 227, 25)),
-    ("MF:19", strict(530, 184, 30)),
-    ("MF:20", strict(378, 99, 32)),
-    ("MF:21", strict(339, 139, 32)),
-    ("MF:22", strict(283, 151, 22)),
+    ("MF:16", strict(845, 268, 0)),
+    ("MF:17", strict(846, 285, 0)),
+    ("MF:18", strict(622, 235, 0)),
+    ("MF:19", strict(530, 194, 0)),
+    ("MF:20", strict(378, 112, 0)),
+    ("MF:21", strict(339, 153, 0)),
+    ("MF:22", strict(283, 164, 0)),
+    ("MF:11.0", strict(195, 141, 0)),
     ("MF", strict(95, 75, 0)),
 ];
 
@@ -368,8 +369,8 @@ const VERSIONS: &[(&str, &str)] = &[
     ("7.0", "MF:21"),
     ("8.0", "MF:22"),
     ("9.0", "MF:22"),
-    ("10.0", "MF"),
-    ("11.0", "MF"),
+    ("10.0", "MF:11.0"),
+    ("11.0", "MF:11.0"),
     ("12.0", "MF"),
 ];
 
@@ -1828,6 +1829,13 @@ fn levels(spec: &Spec) -> Vec<&'static str> {
     levels
 }
 
+/// The version before, of the same MFLEVEL: 12.0 has the level of 11.0, 24, and no list of changes takes
+/// syntax of 11.0 away, so what a picture of 12.0 leaves out is no syntax to report there. 11.0 has to
+/// report what 12.0 added.
+fn goes_on_from(level: &str) -> Option<&'static str> {
+    (level == "MF").then_some("MF:11.0")
+}
+
 /// [`levels`], where a variable has its name.
 fn levels_of(spec: &Spec) -> Vec<&'static str> {
     levels(spec)
@@ -1851,7 +1859,9 @@ fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, S
             let level = spec.book.versions.iter().find(|x| x.0 == v).unwrap().1;
             // Versions share levels (3.0 and 4.0 are 19): a level which a version that makes the
             // sentence has cannot report it.
-            let made_at_level = family.iter().any(|f| makes(&f.diagram, s, &spec.file) && levels_of(f).contains(&level));
+            let made_at_level = family.iter().any(|f| {
+                makes(&f.diagram, s, &spec.file) && levels_of(f).iter().any(|l| *l == level || Some(*l) == goes_on_from(level))
+            });
             if levels.contains(&level) || made_at_level {
                 continue;
             }

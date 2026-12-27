@@ -2809,12 +2809,21 @@ fn micro_focus_2_3_updates_by_product() {
             assert!(!has(&source, version), "{class} {version}");
         }
     }
-    for statement in ["COMPUTE K EQUALS B\"1\".", "COMPUTE K EQUALS 1 + 2."] {
+    // Before a boolean expression from 2.3 Update 2; before an arithmetic one from 5.0 (HRLHLHPDF816IMG).
+    let of_5_0 = ["MF:20", "MF"];
+    for (statement, with, without) in [
+        ("COMPUTE K EQUALS B\"1\".", ["MF:2.3U2", "MF:18", "MF:19", "MF"].as_slice(), [].as_slice()),
+        ("COMPUTE K EQUALS 1 + 2.", &of_5_0, &["MF:2.3U2", "MF:18", "MF:19", "MF:4.0"]),
+        ("COMPUTE K EQUALS -1.", &of_5_0, &["MF:2.3U2", "MF:18", "MF:19", "MF:4.0"]),
+        ("COMPUTE K EQUALS (K + 1) * 2.", &of_5_0, &["MF:2.3U2", "MF:18", "MF:19", "MF:4.0"]),
+        // An item alone is either.
+        ("COMPUTE K EQUALS K.", &["MF:2.3U2", "MF:18", "MF:19", "MF"], &[]),
+    ] {
         let source = program("01 K PIC 9(4).", statement);
-        for version in ["MF:2.3U2", "MF:18", "MF:19", "MF"] {
+        for version in with {
             assert!(has(&source, version), "{statement} {version}");
         }
-        for version in ["MF:2.3U1", "MF:2.3", "MF:2.2U2", "MF:17", "MF:16"] {
+        for version in ["MF:2.3U1", "MF:2.3", "MF:2.2U2", "MF:17", "MF:16"].iter().chain(without) {
             assert!(!has(&source, version), "{statement} {version}");
         }
     }
@@ -6917,12 +6926,12 @@ fn micro_focus_level_12_reports_what_its_pictures_do_not_draw() {
         (class("IMPLEMENTS I1"), true),
         (class("ATTRIBUTE A1"), true),
         (statement("PERFORM VARYING I AS STRING THROUGH B DISPLAY A END-PERFORM."), true),
-        (statement("PERFORM VARYING AUTO A THROUGH B DISPLAY A END-PERFORM."), true),
-        (statement("PERFORM VARYING A THROUGH \"abc\" DISPLAY A END-PERFORM."), true),
+        (statement("PERFORM VARYING AUTO A THROUGH B DISPLAY A END-PERFORM."), false),
+        (statement("PERFORM VARYING A THROUGH \"abc\" DISPLAY A END-PERFORM."), false),
         (statement("PERFORM VARYING KEY A THROUGH B DISPLAY A END-PERFORM."), false),
         (statement("PERFORM VARYING N AS BINARY-LONG FROM 1 BY 1 UNTIL N = 3 DISPLAY A END-PERFORM."), true),
         (statement("PERFORM USING U AS STRING = A DISPLAY A END-PERFORM."), true),
-        (statement("PERFORM USING AUTO U = A DISPLAY A END-PERFORM."), true),
+        (statement("PERFORM USING AUTO U = A DISPLAY A END-PERFORM."), false),
         (statement("SET SIZE OF B = 5."), false),
     ] {
         for version in ["MF:NE5.0", "MF:NE5.1", "MF:12"] {
@@ -6932,7 +6941,10 @@ fn micro_focus_level_12_reports_what_its_pictures_do_not_draw() {
             let found = objections(&source, version);
             assert_eq!(found.is_empty(), before_16, "{version}: {source}: {found:?}");
         }
-        assert_eq!(objections(&source, "MF:19"), [""; 0], "{source}");
+        // AUTO and a literal after THROUGH are of 9.0 (GUID-0A827FF0).
+        let of_9_0 = source.contains(" AUTO ") || source.contains("THROUGH \"abc\"");
+        assert_eq!(objections(&source, "MF:19").is_empty(), !of_9_0, "{source}");
+        assert_eq!(objections(&source, "MF:9.0"), [""; 0], "{source}");
     }
     // CUSTOM-ATTRIBUTE after the period of CLASS-ID (lhpdfx03): the picture of 2.1 to 4.0 has none.
     let after = "CLASS-ID. C1.\nCUSTOM-ATTRIBUTE IS A1\nEND CLASS C1.\n";
@@ -8458,7 +8470,9 @@ fn micro_focus_syntax_of_levels_20_and_21() {
         ("INSPECT A REPLACING ALL \"C\" BY \"D\" BEFORE X OR \"B\" OR \"E\".", 21),
         ("INSPECT A CONVERTING \"C\" TO \"D\" AFTER \"A\" OR \"B\".", 21),
     ] {
-        assert_eq!(reported(statement), before(level), "{statement}");
+        // 6.0 has the level of 7.0, and the mark of INSPECT names the product 7.0.
+        let six = (level == 21).then(|| "6.0".to_string());
+        assert_eq!(reported(statement), before(level).into_iter().chain(six).collect::<Vec<_>>(), "{statement}");
         assert_ne!(objections(&program(data, statement), "MF:12"), [""; 0], "MF:12: {statement}");
     }
     // What the pictures before have stays at every level.
@@ -8545,4 +8559,72 @@ fn micro_focus_phrases_of_a_field_are_no_types() {
     let of_method = ["formalParameter", "nullableType"];
     assert_eq!(counts(&method("A AS BINARY-LONG NULLABLE B AS STRING"), "MF", &of_method), [2, 1]);
     assert_eq!(counts(&method("A AS BINARY-LONG NULLABLE AS STRING"), "MF:5.0", &of_method), [2, 0]);
+}
+
+/// Micro Focus syntax by the product whose page has it, where the level does not tell (11.0 and 12.0 are level 24,
+/// 6.0 and 7.0 level 21, 2.2 Update 2 to 2.3 Update 2 level 18), and managed syntax before the first version which
+/// draws it: strict mode reports it at each version from 2.1 on whose pages do not have it.
+/// - From 2.3 Update 2: FINAL, OVERRIDE, REDEFINE and FOR of a property or an event (GUID-AD6B1202).
+/// - From 3.0: ITERATOR-ID SELF (the example of 4.0 to 11.0 in GUID-A1AEE158).
+/// - From 6.0: NULLABLE (GUID-40C97453; reserved from 6.0, HRLHLHARES01U005).
+/// - 9.0, 11.0 and 12.0: AUTO, a literal after THROUGH, more than one item after USING, UNTIL EXIT (GUID-0A827FF0;
+///   GUID-4FAFD785, GUID-1C3D56C7).
+/// - 9.0 and 12.0: an arithmetic expression after SIZE of TABLE OF (GUID-CF0C407E of GUID-CF8F85BD; GUID-0B8BD1F7 of the
+///   others has an integer literal or identifier).
+/// - 12.0 alone: ABSTRACT after those phrases of a property (GUID-718D1097), EXTENSION of an iterator (GUID-CCCCC604),
+///   TYPE TO (GUID-BAE7479C), NOT INSTANCE OF and NOT CONTAINS (GUID-8A3CA9A1), arguments 2 and 3 of ULENGTH
+///   (GUID-089C6A29 of 11.0 draws one), CONSTANT in ENTRY (HRLHLHPDF902IMG), AS FIXED LENGTH of CALL (HRLHLHPDF804), SET
+///   LENGTH OF UP BY (HRLHLHPDFC03), COUNT BYTES and COUNT CHARACTERS of JSON GENERATE, and control literals.
+#[test]
+fn micro_focus_syntax_by_product() {
+    let all = ["2.1", "2.2", "2.2U1", "2.2U2", "2.3", "2.3U1", "2.3U2", "3.0", "4.0", "5.0", "6.0", "7.0", "8.0", "9.0", "10.0", "11.0", "12.0"];
+    let from = |first: &str| all[all.iter().position(|v| *v == first).unwrap()..].to_vec();
+    let class = |member: &str| format!("CLASS-ID. C1.\n{member}\nEND CLASS C1.\n");
+    let statement = |text: &str| program("01 A PIC X(9). 01 N PIC 9(4). 01 G. 05 F PIC X. 01 T USAGE OBJECT.", text);
+    let in_method = |text: &str| class(&format!("METHOD-ID M1.\nLOCAL-STORAGE SECTION.\n01 A STRING.\n01 I BINARY-LONG.\n01 L OBJECT.\nPROCEDURE DIVISION.\n{text}\nEND METHOD."));
+    let nine = vec!["9.0", "11.0", "12.0"];
+    let last = vec!["12.0"];
+    for (source, with) in [
+        (class("01 P1 STRING PROPERTY OVERRIDE."), from("2.3U2")),
+        (class("01 P1 STRING PROPERTY AS \"Q\" FINAL."), from("2.3U2")),
+        (class("01 P1 STRING PROPERTY FOR I1."), from("2.3U2")),
+        (class("01 E1 TYPE D1 EVENT REDEFINE."), from("2.3U2")),
+        (class("01 P1 STRING PROPERTY OVERRIDE ABSTRACT."), last.clone()),
+        (class("01 N BINARY-LONG NULLABLE."), from("6.0")),
+        (class("ITERATOR-ID SELF YIELDING R AS STRING.\nGOBACK.\nEND ITERATOR."), from("3.0")),
+        (class("ITERATOR-ID I1 YIELDING R AS STRING STATIC EXTENSION.\nGOBACK.\nEND ITERATOR."), last.clone()),
+        (in_method("PERFORM VARYING AUTO C THROUGH A\nCONTINUE\nEND-PERFORM."), nine.clone()),
+        (in_method("PERFORM VARYING A THROUGH \"abc\"\nCONTINUE\nEND-PERFORM."), nine.clone()),
+        (in_method("PERFORM USING X AS STRING = \"a\" Y AS STRING = \"b\"\nCONTINUE\nEND-PERFORM."), nine.clone()),
+        (in_method("PERFORM VARYING I FROM 1 BY 1 UNTIL EXIT\nEXIT PERFORM\nEND-PERFORM."), nine.clone()),
+        (in_method("SET L TO TABLE OF BINARY-LONG SIZE (I + 1)."), vec!["9.0", "12.0"]),
+        (in_method("IF L IS NOT INSTANCE OF TYPE C1 CONTINUE END-IF."), last.clone()),
+        (in_method("IF A NOT CONTAINS \"a\" CONTINUE END-IF."), last.clone()),
+        (program("01 T1 IS TYPEDEF PIC X. 01 B TYPE TO T1.", "CONTINUE."), last.clone()),
+        (statement("ENTRY \"E\" USING BY REFERENCE A CONSTANT."), last.clone()),
+        (statement("CALL \"X\" USING BY REFERENCE A AS FIXED LENGTH 4."), last.clone()),
+        (statement("SET LENGTH OF A UP BY 1."), last.clone()),
+        (statement("SET SIZE OF A DOWN BY N."), last.clone()),
+        (statement("JSON GENERATE A FROM G COUNT BYTES IN N."), last.clone()),
+        (statement("JSON GENERATE A FROM G COUNT CHARACTERS IN N."), last.clone()),
+        (statement("COMPUTE N = FUNCTION ULENGTH(A 1 2)."), last.clone()),
+        (statement("MOVE C\"a\\n\" TO A."), last.clone()),
+    ] {
+        let clean = |version: &str| {
+            let r = parse(&source, &format!("MF:{version}"));
+            r.valid && r.warnings.is_empty() && skipped(r.tree.as_ref().unwrap()) == 0
+        };
+        assert_eq!(all.iter().copied().filter(|v| clean(v)).collect::<Vec<_>>(), with, "{source}");
+    }
+    // What the same pages have at every version stays.
+    for source in [
+        class("01 P1 STRING PROPERTY AS \"Q\" NO SET."),
+        class("01 E1 TYPE D1 EVENT."),
+        in_method("PERFORM USING X AS STRING = \"a\"\nCONTINUE\nEND-PERFORM."),
+        in_method("SET L TO TABLE OF BINARY-LONG SIZE (I)."),
+    ] {
+        for version in all {
+            assert_eq!(objections(&source, &format!("MF:{version}")), [""; 0], "{version}: {source}");
+        }
+    }
 }

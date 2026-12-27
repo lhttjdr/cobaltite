@@ -375,7 +375,7 @@ Enterprise Developer と Visual COBOL 3.0 から 10.0 にしかない図（第�
 - 型、`STATIC`、アクセス修飾子、属性を持つレベル 78（GUID-AD6B1202、GUID-F371F594）。
 - 式：型のない、または `SIZE` のある `TABLE OF`、名前付き引数の前の `PARAM`/`PARAMETER` とプロパティ初期化子の前の `PROP`/`PROPERTY`、`NAME OF TYPE ...`（メンバーだけの `NAME OF` は修飾されたデータ名のまま）、`CONTAINS`、`AWAIT` と `INVOKE AWAIT`（NET）、`RUN` と `METHOD`（GUID-CF8F85BD）。
 
-Enterprise Developer 9.0 にあり 10.0 で消えたもの：`PERFORM VARYING AUTO`、`THROUGH` 定数、`VARYING ...UNTIL EXIT`、複数の宣言または `AUTO` を持つ `USING`（GUID-0A827FF0）、関数として呼ぶ節の `BY REFERENCE`、`VALUE`、`CONTENT`（GUID-507DB86F）、パラメーター化セクション全体（9.0 の GUID-5F718DAC、GUID-7241BE36、GUID-B798A606。10.0 にはこれらのページがありません）。11.0 と 12.0 の英語のページがまた描いているので（GUID-4FAFD785、GUID-1C3D56C7、GUID-B01D26E1、GUID-BDFEB990）、レベル 24 では受け付け、レベル 23（10.0）だけが報告します（印 `MF<23 MF>=24` と `MF=23`）。テスト：`micro_focus_by_the_jvm_cobol_reference`、`by_value_is_no_subscript`。
+Enterprise Developer 9.0 にあり 10.0 で消えたもの：`PERFORM VARYING AUTO`、`THROUGH` 定数、`VARYING ...UNTIL EXIT`、複数の宣言または `AUTO` を持つ `USING`（GUID-0A827FF0）、関数として呼ぶ節の `BY REFERENCE`、`VALUE`、`CONTENT`（GUID-507DB86F）、パラメーター化セクション全体（9.0 の GUID-5F718DAC、GUID-7241BE36、GUID-B798A606。10.0 にはこれらのページがありません）。11.0 と 12.0 の英語のページがまた描いているので（GUID-4FAFD785、GUID-1C3D56C7、GUID-B01D26E1、GUID-BDFEB990）、レベル 24 では受け付け、レベル 23（10.0）と 9.0 より前のレベルが報告します（印 `MF<23 MF>=24` と `MF=23`）。テスト：`micro_focus_by_the_jvm_cobol_reference`、`by_value_is_no_subscript`。
 
 - `IF` の `OTHERWISE`（GUID-59F456BD）は `OSVS`、`DOSVS`、`VSC2"1"`、`"2"` がなければ取りません：これらだけがこの語を予約し（HRLHLHARES01U005、マネージ COBOL は予約しません）、語を必要とする構文はその語が予約されている場合にだけあるからです（HRLHLHNOTN）。
 - ブール項目の `COMPUTE`（HRLHLHPDF809 の書き方 2）は、算術式のブール演算子ですでに取り入れられていました。

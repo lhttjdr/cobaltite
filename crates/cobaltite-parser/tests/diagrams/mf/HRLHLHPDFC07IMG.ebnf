@@ -11,7 +11,7 @@ known: SERVICE LABEL | MF:16,MF:17,MF:18,MF:19 accepted (with OSVS) | Micro Focu
 known: SERVICE LABEL | MF:20 accepted (with OSVS) | the same
 known: SERVICE LABEL | MF:21 accepted (with OSVS) | the same
 known: SERVICE LABEL | MF:22 accepted (with OSVS) | the same
-known: SERVICE LABEL | MF accepted (with OSVS) | the same
+known: SERVICE LABEL | MF:11.0,MF accepted (with OSVS) | the same
 known: SERVICE LABEL | FLAG"COBOL370" not flagged | the same
 known: SERVICE LABEL | FLAG"OS390" not flagged | the same
 known: SERVICE LABEL | FLAG"ENTCOBOL" not flagged | the same
@@ -19,7 +19,7 @@ known: SERVICE RELOAD ID1 | MF:16,MF:17,MF:18,MF:19 accepted (with OSVS) | the s
 known: SERVICE RELOAD ID1 | MF:20 accepted (with OSVS) | the same
 known: SERVICE RELOAD ID1 | MF:21 accepted (with OSVS) | the same
 known: SERVICE RELOAD ID1 | MF:22 accepted (with OSVS) | the same
-known: SERVICE RELOAD ID1 | MF accepted (with OSVS) | the same
+known: SERVICE RELOAD ID1 | MF:11.0,MF accepted (with OSVS) | the same
 known: SERVICE RELOAD ID1 | FLAG"COBOL370" not flagged | the same
 known: SERVICE RELOAD ID1 | FLAG"OS390" not flagged | the same
 known: SERVICE RELOAD ID1 | FLAG"ENTCOBOL" not flagged | the same

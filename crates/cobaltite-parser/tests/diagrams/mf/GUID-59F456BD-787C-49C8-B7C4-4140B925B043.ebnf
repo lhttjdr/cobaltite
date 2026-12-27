@@ -9,7 +9,7 @@ known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S1" | MF:16,MF:17,MF:18,MF:19 
 known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S1" | MF:20 accepted (with OSVS) | OTHERWISE is reserved only with OSVS, DOSVS or VSC2"1" or "2" (HRLHLHARES01U005, not managed COBOL), and syntax which needs a word is only there where it is reserved (HRLHLHNOTN); the test sets no directive
 known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S1" | MF:21 accepted (with OSVS) | OTHERWISE is reserved only with OSVS, DOSVS or VSC2"1" or "2" (HRLHLHARES01U005, not managed COBOL), and syntax which needs a word is only there where it is reserved (HRLHLHNOTN); the test sets no directive
 known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S1" | MF:22 accepted (with OSVS) | OTHERWISE is reserved only with OSVS, DOSVS or VSC2"1" or "2" (HRLHLHARES01U005, not managed COBOL), and syntax which needs a word is only there where it is reserved (HRLHLHNOTN); the test sets no directive
-known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S1" | MF accepted (with OSVS) | OTHERWISE is reserved only with OSVS, DOSVS or VSC2"1" or "2" (HRLHLHARES01U005, not managed COBOL), and syntax which needs a word is only there where it is reserved (HRLHLHNOTN); the test sets no directive
+known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S1" | MF:11.0,MF accepted (with OSVS) | OTHERWISE is reserved only with OSVS, DOSVS or VSC2"1" or "2" (HRLHLHARES01U005, not managed COBOL), and syntax which needs a word is only there where it is reserved (HRLHLHNOTN); the test sets no directive
 ---
 IF condition [ THEN ] { statement-block | NEXT SENTENCE }
   [ { ELSE | OTHERWISE } { statement-block | NEXT SENTENCE } ]
