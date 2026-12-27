@@ -5,9 +5,9 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 3
-actual_min: 151
-progress: 85
-state: running
+actual_min: 168
+progress: 88
+state: review
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0608-opentp1-mcf
 branch: t0608-opentp1-mcf
 depends: T0607
@@ -20,6 +20,7 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 
 ## Time
 - 2026-12-28 03:08 → 05:39 runtime-engineer (151 min)
+- 2026-12-28 06:52 → 07:09 runtime-engineer (17 min, review fixes)
 
 ## Log
 
@@ -40,6 +41,9 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 - 2026-12-28 05:39 runtime-engineer: added tests for OPEN/CLOSE/MAINLOOP statuses, TEMPGET/TEMPPUT format 2, SPP service program calls (72000 and SEND refused), CONTEND C status, REPLY format 2, main-program MCF calls refused, failed RPC OPEN -> UTP001, MAINLOOP in transaction, missing messages. Patch saved at C:/Users/lhttjdr/.cobaltite/patches/T0608.patch (git apply --check on main passes). Nothing compiled. state blocked, needs EC2.
 - 2026-12-28 05:52 runtime-engineer: EC2 attempt: `ec2.sh t0608-opentp1-mcf 'cargo check --locked --workspace --tests'` -> ssh connect to 35.79.226.2 port 22 timed out; `box.sh status` and aws state say stopped (User initiated, no public IP). Did not start the box (PM only); needs the box up again to compile and test.
 
+- 2026-12-28 07:03 runtime-engineer: RETURN fixes applied without the box (patch renewed, apply-check ok; nothing compiled): compile error mcf_span flattened/fixed; RECEIVE format1 capacity G-8/item 4+G, format2 G-4/item G, tests and docs updated (manual-sized W areas, F2CUT); COMMIT 70906 clears outgoing and test checks no SEND line; REPLY 72011 for non-cont app with R, ans app changed to cont in reply test plus PLAIN ans case; CBLDCTRN in MHP service refused as UTP007 (PROG0112), registry/evidence/docs/tests at levels; tempsize 1..32000 default 4096 (tests for 0/70000/default 4096, docs); UTP031 checks all page-required spaces/0 fields of RECEIVE/SEND/REPLY/TEMPGET/TEMPPUT (field tests at levels), UTP031 text/Java/evidence updated; main-program message calls return 72000 (test/docs); totals 699/631, inventory lines 414/410, UTP007/031 docs, SPP wording, tests MAINLOOP before OPEN UTP030 and SPP OPEN/CLOSE/MAINLOOP UTP007 levels added. EC2 still stopped at 07:01; needs box up to compile/test.
+- 2026-12-28 07:09 runtime-engineer: fixed the guide example and tests for the new UTP031 field checks (G=0/P clear/H, M5 numeric 0) and main-program RECEIVE 72000; reordered UTP031 field cases; patch at C:/Users/lhttjdr/.cobaltite/patches/T0608.patch refreshed and git apply --check on main ok. EC2 still stopped at 07:09. state blocked.
+
 ## Result
 
 Patch C:/Users/lhttjdr/.cobaltite/patches/T0608.patch on main a1fefba5f (worktree t0608-opentp1-mcf), not committed and not compiled.
@@ -52,3 +56,26 @@ Patch C:/Users/lhttjdr/.cobaltite/patches/T0608.patch on main a1fefba5f (worktre
 - 2026-12-26 01:29 pm: user put OpenTP1 first; dispatch as soon as T0589 passes review (branch from the T0589 tip; same file opentp1.rs: at most two pieces in parallel).
 - 2026-12-28 05:21 runtime-engineer: new files crates/cobaltite-description/src/opentp1/mcf.rs and apps/cobaltite-cli/tests/mcf/mod.rs; no other running task claims them. Edited crates/cobaltite-java/src/Unspecified.java for UTP006/007/008 and UTP030/031 (generated source); docs/unspecified-inventory.tsv rows for UTP030/031.
 - 2026-12-28 05:39 runtime-engineer: Open/Notes: interp `serve_mcf` starts MHP service programs in the run's process; tests use `[[opentp1.services]]` for the SPP path; `noansreply` not modelled; MCF SEND in an SPP service program in a transaction is refused as not executed (PCBL site docs say refused status 72000, not supported message).
+
+## Review
+
+Verdict: RETURN (not PASS). The pages (PCBL/TCPI HTML, PCBL0083 figure ZU020400, 3000-3-D52-E0 mcfaalcap -N) were checked against the patch; five code defects and one compile error, plus doc/test items for the same commit.
+
+Compile error (confirm at once):
+- crates/cobaltite-description/src/opentp1.rs:179, 187, 196, 245, 252. `mcf_span` is `Option<Option<Range>>` because `Some(span.clone())` wraps a span that is already `Option<Range>` (Entry = (&dyn TableLike, Option<Range>)). `Err((..., mcf_span.clone()))` at 249/252 expects `Option<Range>`, and `.get(i).cloned().or_else(...)` at 245 is `Option<Option<Range>>`. Use `mcf_span = span.clone();` and `mcf_message_spans.get(i).cloned().flatten().or_else(|| mcf_span.clone())` (or `and_then(|s| s.clone())`).
+
+Confirmed defects:
+- crates/cobaltite-description/src/opentp1/mcf.rs:595-598 RECEIVE. TCPI0069 figure (and PCBL0083 ZU020400, minimums 9/5, TEMPGET's G-8/G-6) says format 1 G = V(8)+W, so capacity is G-8 and id3 needs 4+G bytes; format 2 G = U(2)+V(2)+W, capacity G-4 (max W 32763), id3 needs G bytes. The code uses capacity G / min(G,32763) and requires wstart+G (12+G / 4+G). Scenario: format 1, message 10 bytes, G=10 -> manual 72013 with U=2 and W[1:2]; Cobaltite returns 00000 with U=10 and copies 8 bytes past W. A manual-sized item (W = G-8, or format 2 W = G-4) is refused UTP005 too short. apps/cobaltite-cli/tests/mcf/mod.rs:341 pins the wrong expectation (CUT 72013 0010 [ABCDEFGHIJ]); docs/using/input/README.md (RECEIVE bullet, zh, ja) says "longer than G".
+- crates/cobaltite-description/src/opentp1/mcf.rs:793-803 COMMIT. SEND/REPLY lines are drained and written to the messages before `rolls_back` is read; on rollback_only COMMIT returns 70906 and rolls back, but PROG0107 says all segments output by the UAP are then void. Scenario: noans MHP calls RECEIVE, SEND "ABC" (00000), then RPC CALL giving 00311 (rollback_only), then COMMIT -> 70906, yet "OpenTP1: MCF SEND to TERM1, 3 bytes: ABC" is printed. Clear `outgoing` without writing when `rolls_back`.
+- crates/cobaltite-description/src/opentp1/mcf.rs:739-762 REPLY. TCPI0071 72011 (non-cont application calls REPLY with the next-start application R set) is never returned. Scenario: ans application, RECEIVE, REPLY with R = a cont application -> manual 72011; code returns 00000, sets replied_next and emits the reply (R naming an ans application returns 72045 instead of 72011).
+- PROG0112 (1)(2): transaction-control functions cannot be used in an MHP service function. CBLDCTRN in an MHP service program is executed today: `('C-COMMIT')` commits the MHP transaction (00000), and `('C-ROLL')` rolls it back and sets in_transaction=false, after which end_service (mcf.rs:326-351) sees own_transaction() None and `complete` true and emits the REPLY/SEND lines although the transaction rolled back. Refuse CBLDCTRN (and TX if in scope) while `mcf.is_serving()` (PROG0112), with a registered point or a refusal that says not executed; test at the place.
+- crates/cobaltite-description/src/opentp1/mcf.rs:126-132, 145: tempsize. 3000-3-D52-E0 mcfaalcap -N tempsize is ((1,32000)), default 4096 (PCBL0096's G limits 32008/32006 confirm max 32000). Code accepts 0..=65535 and defaults an omitted tempsize to 0. Test mod.rs:877 expects the wrong range and text; docs (en/zh/ja) repeat 0 to 65535. Validate 1..=32000 and use 4096 when omitted (or require the key).
+
+Doubts / same commit:
+- UTP031 scope: the registry text says "a value which the TCP/IP pages of CBLDCMCF ask for and give no status code for", but REPLY/SEND ignore C/D blank, REPLY J/M1/L/M2/M3, G!=0, O/P/Q etc., and TEMPGET/TEMPPUT ignore G (0 for TEMPPUT; upper range 32008/32006 for TEMPGET) and C/D. Either check them via UTP031 or narrow the point; beware the guide example reuses RECEIVE's G=1024 for REPLY (so G of REPLY may be better documented as ignored, not refused).
+- Main-program message calls are refused as "not supported", while PCBL0078/0087/TCPI0068/71/73 give 72000 for calls in an MHP before RECEIVE and for non-MHP UAPs; verify whether a main-program call should return 72000. (COMMIT/ROLLBACK before RECEIVE are explicitly 72000.)
+- docs/unspecified-behaviour.md (en:1359,1362; zh:1358,1361; ja:1359,1362): row total stays 697 and class line 61/7/629, but two unknown rows were added (699 rows, 631 unknown). docs/unspecified-inventory.tsv:667-668 site lines 401/397 should be 414/410.
+- docs/using/input/README.md and zh/ja "At the call, what the run cannot do exactly" says CBLDCMCF in an SPP service program is refused; only OPEN/CLOSE/MAINLOOP (UTP007) and transactional SPP SEND are refused, the other calls return 72000 as the pages say. UTP006-011 paragraph still points only to the opentp1.rs test for MHP UTP008 (mcf test covers it).
+- Tests still to add after fixes: format 1 and format 2 RECEIVE truncation with G-8/G-4 and manual-sized items; COMMIT 70906 after SEND emits nothing; REPLY 72011 (ans with R); CBLDCTRN in MHP service; MAINLOOP after RPC OPEN but without MCF OPEN (UTP030) and CBLDCMCF OPEN/CLOSE/MAINLOOP from an SPP service program (UTP007 at PCBL0030) at levels.
+
+Checked and okay: UTP030/31 registry levels and places tested at all three levels; manual_pages_exempt removals are named by code/tests; Unspecified.java matches opentp1.toml; no vendor compiler comparison; Java/compiled refuse [opentp1] unchanged; docs en/zh/ja present, no task ids added; compatibility rows updated; MHP/SEND/REPLY/TEMP formats otherwise match TCPI0069/71/73/80/81; SPP service 72000 paths pass via Session::server state (mcf.open_called is not checked there for message calls).
