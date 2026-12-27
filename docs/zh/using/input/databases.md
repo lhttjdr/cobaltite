@@ -31,7 +31,7 @@ plsql = "database"                    # "database"、"interpreter" 或 "mock"
 - `[database.session]` 在没有数据库时给解释器提供 USER、UID 和 SYS_CONTEXT('USERENV', ...) 的值；它需要 `plsql = "interpreter"`，与 `connect` 同时出现是错误，见 [PL/SQL 解释器](interpreters.md#plsql-解释器)。
 - 测试：`a_description_with_a_database`（crates/cobaltite-description）、`a_database_for_pro_cobol`（crates/cobaltite-interp/tests/sql），以及在 Oracle Database Free 上运行的 `the_version_of_kind_is_that_of_the_server`。
 
-Oracle 客户端可能需要的 ORACLE_HOME，也会使其中 `pcbcfg.cfg` 的选项对程序生效。如果结果与没有设置它的机器不同，或 `COMP-5=` 被拒绝，见 [设置了 ORACLE_HOME 时](procobol-options.md#procobol-oracle-home)。
+Oracle 客户端可能需要的 ORACLE_HOME，也会使其中 `pcbcfg.cfg` 的选项对程序生效。如果结果与没有设置它的机器不同，或 `COMP-5= no` 被拒绝，见 [设置了 ORACLE_HOME 时](procobol-options.md#procobol-oracle-home)。
 
 `CONNECT :USR IDENTIFIED BY :PWD [USING :DB]`，或以 `user/password` 形式的 `CONNECT :USR-PWD`，按程序所写连接。数据库得到每条语句的文本，其中宿主变量作为绑定变量：数值项作为 `NUMBER`，其他作为文本，指示符为负时为 NULL。它给出的结果与答案一样放入宿主变量、SQLCA 和 `SQLSTATE`；错误 `ORA-n` 为 `SQLCODE` `-n`，带其消息，`SQLSTATE` 按 Programmer's Guide 的表 8-4。
 

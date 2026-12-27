@@ -2,7 +2,7 @@
 
 マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
 
-- 状態：モジュールは実装済みです：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。434 点を登録しています（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 81、`UCI` 43、`UDI` 51、`UDT` 12、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 17、`UFI` 22、`UTP` 27。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせます。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
+- 状態：モジュールは実装済みです：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。435 点を登録しています（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 81、`UCI` 43、`UDI` 51、`UDT` 13、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 17、`UFI` 22、`UTP` 27。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせます。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
 - 調査が先です。[evidence.md](evidence/README.md) の手順を終えて記録してから、はじめて項目が登録簿に入ります。
 
@@ -313,6 +313,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT050` | `unspecified.data.sync-filler-in-group-rm` | unknown | RM | refuse |
 | `UDT051` | `unspecified.data.sync-boundary-of-16-bytes-mf` | unknown | MF | refuse |
 | `UDT052` | `unspecified.data.bit-table-occurrences-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT053` | `unspecified.data.sql-areas-comp5-procobol` | unknown | SQL | refuse, unguaranteed |
 | `UDT054` | `unspecified.data.aligned-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
@@ -713,6 +714,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 既定では拒否します。`check` はエラーを報告し、その表、レコード内でその後にある項目、それを含む集団は位置を持ちません。`measured` は MF に実測できる情報源がないので拒否します。
   - `unguaranteed` は、各出現を直前の出現の次のビットから始め、警告を出します。これで表の後の項目は位置を持ちます。各出現がバイトから始まらない表そのものには、示せる位置がありません。
   - バイトから始まる `PIC 1(8) BIT OCCURS 3` は対象外です。`run`、`java`、`compile` はどのレベルでもビット項目を拒否します。
+- `UDT053`（Pro\*COBOL）：COMP5=YES が、SQLCA、ORACA、SQLDA、状態変数 SQLCODE の COMP の項目を COMP-5 にするかどうか。「all COMP, BINARY or COMP-4 data items」（Visual COBOL 12.0、wsr1742952511382）はこれらを含みますが、comp5=yes では「you must set the COBSQL directive MAKESYN to convert the COMP items in the SQLCA to COMP-5」とあります（cpe1742952510998）。検索の記録は[証拠](evidence/sql.md#procobol-comp5-format)にあります。
+  - 既定では、`MOVE SQLCA` や `CALL ... USING SQLCA` のように、そのバイトが意味を持つところで拒否します。値だけを使うプログラムは動きます（[影響を受けるプログラムと設定](using/input/procobol-options.md#procobol-comp5-sqlca)）。`unguaranteed` は警告を出して COMP-5 とします。プリコンパイラーの動作には測定してよい情報源がないため、`measured` は拒否します。
+  - COBSQL では点ではありません。COMP のままであることが、このページで決まります。
+  - テスト：`comp5_areas_of_sqllib_udt053_cpe1742952510998` と `comp5_outside_the_declare_section_guid_5ebbe48c`（crates/cobaltite-interp/tests/sql）、`cobsql_comp5_leaves_the_sqlca_cpe1742952510998`（crates/cobaltite-interp/tests/cobsql.rs）、`pro_cobol_comp5_and_the_sqlca_cpe1742952510998`（apps/cobaltite-cli/tests/input.rs）。
 - `UDT054`（MF）：`ALIGNED` のあるビット項目またはビット グループが、句がなければバイトから始まるバイト単位にならないとき、どこから始まるか。「ビット データ項目の整列」（HHPFCHPERF1K）はこの句を挙げますが、説明するページはありません（[証拠](evidence/micro-focus.md#mf-bit-items)）。
   - 既定では拒否します。`check` はエラーを報告し、その項目、レコード内でその後にある項目、それを含む集団は位置を持ちません。`measured` は MF に実測できる情報源がないので拒否します。
   - `unguaranteed` は、次の空いているバイトの最初のビットから始め、警告を出します。表の各出現も、最初の項目にこの句があるビット グループも同じです。
@@ -861,7 +866,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - テスト：`tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4`（crates/cobaltite-rules）、`pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4`（apps/cobaltite-cli/tests/input.rs：両レベル、measured、タブ位置 "8"、"4" と NOSOURCETABSTOP、プロジェクト、`java`、`format`）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobol-tab-in-sql-text) にあります。
 
-`USQ053`：リトルエンディアンの規則で、EXEC SQL VAR ... IS VARCHAR、VARRAW、LONG VARCHAR、LONG VARRAW の長さフィールドが COMP、BINARY、COMP-4 の項目（そこではビッグエンディアン）であるか、その中にあるものと、Method 4 の `CALL "SQLADR"` のバッファがそうした 2 または 4 バイトの項目で始まる集団項目であるもの。Method 4 の標識変数（この CALL がアドレスを SELDI か BNDDI に入れるもの）がそうした項目か、それで始まる集団項目である場合も同じです（10.2、11-3。台帳 T0632）。SQLLIB はそれらをマシンのバイト順で読みます（Programmer's Guide 19c、F.1.2、GUID-5EBBE48C）。`COMP-5=yes` が "all COMP data items (if they are potential host variables)" に対して行うように、プリコンパイラがその項目を COMP-5 にするかどうかを説明したマニュアルはありません（Getting Started for Windows 10.2、2-2）。どのレベルでも、プログラムの実行前に拒否します。
+`USQ053`：リトルエンディアンの規則で、EXEC SQL VAR ... IS VARCHAR、VARRAW、LONG VARCHAR、LONG VARRAW の長さフィールドが COMP、BINARY、COMP-4 の項目（そこではビッグエンディアン）であるか、その中にあるものと、Method 4 の `CALL "SQLADR"` のバッファがそうした 2 または 4 バイトの項目で始まる集団項目であるもの。Method 4 の標識変数（この CALL がアドレスを SELDI か BNDDI に入れるもの）がそうした項目か、それで始まる集団項目である場合も同じです（10.2、11-3）。SQLLIB はそれらをマシンのバイト順で読みます（Programmer's Guide 19c、F.1.2、GUID-5EBBE48C）。オプション COMP5 を指定しないときにプリコンパイラがその項目を COMP-5 にするかどうかを説明したマニュアルはありません。[COMP5=YES](using/input/procobol-options.md#procobol-comp5) を指定すると、その対象の項目は COMP-5 になり、動きます（Getting Started for Windows 10.2、2-2）。どのレベルでも、プログラムの実行前に拒否します。
 
 - `measured`：プリコンパイラには測ってよい情報源がありません（scope `SQL`）。`unguaranteed`：値は記録されていません。
 - COMP-5、または付録 F がプログラムをビルドするのと同じ `MAKESYN "COMP-5" = "COMP"`（GUID-68A666E6）で、その項目はリトルエンディアンになり、プログラムは動きます（[sql.md](using/input/sql.md)）。
@@ -1249,7 +1254,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - 別の点と同じもの：`USQ009` から `USQ011`（データベース上の `USQ001` から `USQ003`）、`USQ040`（`USQ039`）、`USQ042`（`USQ038`）、`USQ018` から `USQ020`（`USQ017`：リリース 21、22 から 25、8.0.5 より前の ORA-01405 のテキストで、リリース 20 のものと同じ箇所で拒否される）。
 - 点ではないもの。足りないもの（ソースのエンコーディングや入力の記述）を利用者が与えられるか、前の値が分からないため：`USQ016`、`USQ021` から `USQ023`、`USQ036`、`USQ045`。
 - 点ではないもの。Cobaltite の制限のため：`USQ024`（Cobaltite は文字で送受信する）、`USQ026`（クライアントのコードページの設定がまだない）。`USQ025` は拒否ではなくラベル、`USQ049` は 2026-12-22 の利用者の決定です。
-- まだ移していないもの：`USQ014` と `USQ015`（CALL "SQLROWIDGET" は CALL で、ポリシーを運ばない）、`USQ012`（文を知らないデコーダー）、`USQ048`（オプション COMP5。オプションを読むときに拒否する）、`USQ050`（COBSQL。`cobaltite-semantics` にある）。
+- まだ移していないもの：`USQ014` と `USQ015`（CALL "SQLROWIDGET" は CALL で、ポリシーを運ばない）、`USQ012`（文を知らないデコーダー）、`USQ048`（COMP5=NO。オプションを読むときに拒否する）、`USQ050`（COBSQL。`cobaltite-semantics` にある）。
 
 ## JSON
 
@@ -1312,10 +1317,10 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 ## 一覧
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 688 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 689 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
 
-- 447 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、199 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行、T0508 が 3 行、T0455 が 1 行、T0510 が 3 行、T0473 が 1 行、T0522 が 1 行、T0511 が 1 行、T0525 が 1 行、T0518 が 1 行、T0503 が 2 行、T0529 が 2 行、T0532 が 1 行、T0535 が 1 行、T0543 が 5 行、T0541 が 1 行、T0589 が 5 行、T0603 が 1 行、T0607 が 6 行、T0609 が 10 行、T0604 が 3 行、T0596 が 2 行、T0545 が 1 行、T0624 が 3 行、T0575 が 1 行、T0561 が 1 行、T0640 が 5 行、T0641 が 1 行、T0632 が 1 行、T0634 が 1 行、T0648 が 1 行、T0601 が 1 行、T0616 が 2 行、T0513 が 2 行、T0595 が 4 行、T0661 が 1 行、`UCA030` から `UCA037` の 8 行、`UCA040` の 1 行、`USQ114` の 1 行、`UFI026`、`UFI027`、`UFI029`、`UFI032` の 4 行、`UFI025`、`UFI028`、`UFI030` の 3 行、`UDI070` から `UDI072` の 3 行、`UDT052` と `UDT054` の 2 行、`UFI033` から `UFI037` の 5 行、`UTP024` から `UTP029` の 6 行、T0637 が 36 行で、うち 31 行はそれまで行のなかった点）です。
-- 分類は第一の見立てです：`undefined` 61、`unspecified` 7、`unknown` 620。
+- 447 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、200 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行、T0508 が 3 行、T0455 が 1 行、T0510 が 3 行、T0473 が 1 行、T0522 が 1 行、T0511 が 1 行、T0525 が 1 行、T0518 が 1 行、T0503 が 2 行、T0529 が 2 行、T0532 が 1 行、T0535 が 1 行、T0543 が 5 行、T0541 が 1 行、T0589 が 5 行、T0603 が 1 行、T0607 が 6 行、T0609 が 10 行、T0604 が 3 行、T0596 が 2 行、T0545 が 1 行、T0624 が 3 行、T0575 が 1 行、T0561 が 1 行、T0640 が 5 行、T0641 が 1 行、T0632 が 1 行、T0634 が 1 行、T0648 が 1 行、T0601 が 1 行、T0616 が 2 行、T0513 が 2 行、T0595 が 4 行、T0661 が 1 行、`UCA030` から `UCA037` の 8 行、`UCA040` の 1 行、`USQ114` の 1 行、`UFI026`、`UFI027`、`UFI029`、`UFI032` の 4 行、`UFI025`、`UFI028`、`UFI030` の 3 行、`UDI070` から `UDI072` の 3 行、`UDT052` と `UDT054` の 2 行、`UFI033` から `UFI037` の 5 行、`UTP024` から `UTP029` の 6 行、`UDT053` の 1 行、T0637 が 36 行で、うち 31 行はそれまで行のなかった点）です。
+- 分類は第一の見立てです：`undefined` 61、`unspecified` 7、`unknown` 621。
 - 登録済みの点にはどれも行があります。その点のコードの行か、提案したコードの行で状態の欄がその点を示すものです（テスト `every_point_has_a_row_in_the_inventory`、crates/cobaltite-rules）。
 - コードは提案です。登録簿のタスクが、一つの点である箇所（インタープリターとコンパイルしたプログラムでの同じ検査など）をまとめます。
 
@@ -1323,7 +1328,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 |---|---|---|---|
 | `URR` | 49 | undefined 4、unspecified 6、unknown 39 | `ISO1985` だけ GC の値 |
 | `UAR` | 11 | undefined 4、unknown 7 | なし |
-| `UDT` | 52 | undefined 6、unknown 46 | GnuCOBOL 3 |
+| `UDT` | 53 | undefined 6、unknown 47 | GnuCOBOL 3 |
 | `UNC` | 20 | undefined 1、unknown 19 | なし |
 | `UFI` | 36 | undefined 6、unknown 30 | GnuCOBOL 1 |
 | `UCA` | 31 | undefined 4、unspecified 1、unknown 26 | なし |

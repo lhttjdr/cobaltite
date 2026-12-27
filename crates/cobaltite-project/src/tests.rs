@@ -284,6 +284,37 @@ fn an_edited_configuration_file_starts_the_index_again_14_8_8() {
     assert!(settings(&w).refused.is_empty());
 }
 
+/// Each option of Pro*COBOL with where it is from (Programmer's Guide 26, 14.3.1, 14.3.3): the levels and options are those of
+/// the settings, also with PREPROCESS(cobsql) (qfm1742952511753), whose level is below the project's.
+#[test]
+fn precompiler_options_with_their_sources_14_3_3() {
+    let cobsql: &[u8] = b"      $SET P(cobsql) END-C ORACA=YES ENDP\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n";
+    let f = Folder::new("oracle-sources", &[("my.cfg", b"\nMODE=ANSI\n"), ("a.cbl", FIXED), ("cobsql.cbl", cobsql)]);
+    let project = |text: &str| Project::new(&f.0, Config::parse(text).unwrap()).unwrap();
+    let list = |options: &[&str], from: OptionSource| -> Vec<(String, OptionSource)> { options.iter().map(|o| (o.to_string(), from.clone())).collect() };
+    let line = ["PICX=CHARF".to_string()];
+    let (oracle, mf) = ("sql = \"oracle:19\"\nprecompiler-options = [\"CONFIG=my.cfg\", \"NESTED=NO\"]\n", "dialect = \"mf\"\n");
+    // The project has its folder in full.
+    let of_file = list(&["MODE=ANSI"], OptionSource::File(project("").root().join("my.cfg"), 2));
+    let (of_project, of_line) = (list(&["NESTED=NO"], OptionSource::Project), list(&["PICX=CHARF"], OptionSource::CommandLine));
+    let latest = cobaltite_grammars::pro_cobol::LATEST;
+    for (text, file, command_line, version, expected) in [
+        (oracle.to_string(), "a.cbl", &line[..], "19", vec![of_file.clone(), of_project.clone(), of_line.clone()]),
+        (oracle.to_string(), "a.cbl", &[], "19", vec![of_file, of_project]),
+        (mf.to_string(), "cobsql.cbl", &line[..], latest, vec![list(&["ORACA=YES"], OptionSource::Cobsql), of_line]),
+    ] {
+        let p = project(&format!("[source]\n{text}"));
+        let path = f.0.join(file);
+        let (found, levels) = p.precompiler_option_sources(&path, command_line).unwrap().unwrap();
+        assert_eq!((found.as_str(), levels.iter().filter(|l| !l.is_empty()).cloned().collect::<Vec<_>>()), (version, expected), "{text}");
+        let plain: Vec<Vec<String>> = levels.iter().map(|l| l.iter().map(|(o, _)| o.clone()).collect()).collect();
+        assert_eq!(plain, p.settings_with(&path, command_line).precompiler_options, "{text}");
+    }
+    assert_eq!(project(&format!("[source]\n{mf}")).precompiler_option_sources(&f.0.join("a.cbl"), &[]), Ok(None));
+    let why = project("[source]\nsql = \"oracle\"\nprecompiler-options = [\"CONFIG=none.cfg\"]\n").precompiler_option_sources(&f.0.join("a.cbl"), &[]).unwrap_err();
+    assert!(why.contains("none.cfg of Pro*COBOL: "), "{why}");
+}
+
 /// The settings are compared by what was read of a configuration file of Pro*COBOL (Programmer's Guide 26, 14.8.8), not
 /// by what it has when they are all found: one which an editor is still writing is seen at the next refresh.
 #[test]

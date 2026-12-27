@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 434 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 81、`UCI` 43、`UDI` 51、`UDT` 12、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 17、`UFI` 22、`UTP` 27；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 435 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 81、`UCI` 43、`UDI` 51、`UDT` 13、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 17、`UFI` 22、`UTP` 27；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -313,6 +313,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT050` | `unspecified.data.sync-filler-in-group-rm` | unknown | RM | refuse |
 | `UDT051` | `unspecified.data.sync-boundary-of-16-bytes-mf` | unknown | MF | refuse |
 | `UDT052` | `unspecified.data.bit-table-occurrences-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT053` | `unspecified.data.sql-areas-comp5-procobol` | unknown | SQL | refuse, unguaranteed |
 | `UDT054` | `unspecified.data.aligned-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
@@ -713,6 +714,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 默认拒绝：`check` 报告错误，该表、其记录中在它之后的数据项以及包含它的组都没有位置。`measured` 拒绝，因为 MF 没有可实测的来源。
   - `unguaranteed` 让每次出现从前一次之后的下一个位开始，并给出警告。这样表之后的数据项就有了位置；若各次出现不从字节开始，表本身没有可显示的位置。
   - 从字节开始的 `PIC 1(8) BIT OCCURS 3` 不受影响。`run`、`java` 和 `compile` 在每个级别都拒绝位数据项。
+- `UDT053`（Pro\*COBOL）：COMP5=YES 是否把 SQLCA、ORACA、SQLDA 和状态变量 SQLCODE 中的 COMP 项变成 COMP-5。“all COMP, BINARY or COMP-4 data items”（Visual COBOL 12.0，wsr1742952511382）包括它们，但 comp5=yes 时“you must set the COBSQL directive MAKESYN to convert the COMP items in the SQLCA to COMP-5”（cpe1742952510998）。检索记录见[证据](evidence/sql.md#procobol-comp5-format)。
+  - 默认在用到其字节的地方拒绝，如 `MOVE SQLCA` 和 `CALL ... USING SQLCA`；只使用其值的程序照常运行（[谁受影响、该设置什么](using/input/procobol-options.md#procobol-comp5-sqlca)）。`unguaranteed` 按 COMP-5 处理并给出警告；`measured` 拒绝，因为预编译器的行为没有可以实测的来源。
+  - 使用 COBSQL 时不是未定的点：该页面确定它们保持 COMP。
+  - 测试：`comp5_areas_of_sqllib_udt053_cpe1742952510998` 和 `comp5_outside_the_declare_section_guid_5ebbe48c`（crates/cobaltite-interp/tests/sql）、`cobsql_comp5_leaves_the_sqlca_cpe1742952510998`（crates/cobaltite-interp/tests/cobsql.rs）、`pro_cobol_comp5_and_the_sqlca_cpe1742952510998`（apps/cobaltite-cli/tests/input.rs）。
 - `UDT054`（MF）：带 `ALIGNED` 的位数据项或位组，若没有该子句就不是从字节开始的整字节，它从哪里开始。“Aligning Bit Data Items”（HHPFCHPERF1K）提到该子句，但没有页面描述它（[证据](evidence/micro-focus.md#mf-bit-items)）。
   - 默认拒绝：`check` 报告错误，该数据项、其记录中在它之后的数据项以及包含它的组都没有位置。`measured` 拒绝，因为 MF 没有可实测的来源。
   - `unguaranteed` 让它从下一个空闲字节的第一个位开始，并给出警告：表的每次出现如此，第一个数据项带该子句的位组也如此。
@@ -861,7 +866,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 测试：`tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4`（crates/cobaltite-rules），`pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4`（apps/cobaltite-cli/tests/input.rs：两个级别、measured、制表位 "8"、"4" 与 NOSOURCETABSTOP、项目、`java`、`format`）。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol-tab-in-sql-text)。
 
-`USQ053`：在小端规则下，EXEC SQL VAR ... IS VARCHAR、VARRAW、LONG VARCHAR 或 LONG VARRAW 的长度字段是 COMP、BINARY 或 COMP-4 项（在那里是大端）或位于其中；以及 Method 4 中 `CALL "SQLADR"` 的缓冲区是以这样一个 2 或 4 字节的项开头的组。Method 4 的指示变量（该 CALL 把其地址放入 SELDI 或 BNDDI）是这样的项或以这样的项开头的组时也一样（10.2，11-3；台账 T0632）。SQLLIB 按机器的字节序读它们（Programmer's Guide 19c，F.1.2，GUID-5EBBE48C）；没有手册说明预编译器是否把这样的项变成 COMP-5，就像 `COMP-5=yes` 对 "all COMP data items (if they are potential host variables)" 所做的那样（Getting Started for Windows 10.2，2-2）。在所有级别下都在程序运行之前被拒绝。
+`USQ053`：在小端规则下，EXEC SQL VAR ... IS VARCHAR、VARRAW、LONG VARCHAR 或 LONG VARRAW 的长度字段是 COMP、BINARY 或 COMP-4 项（在那里是大端）或位于其中；以及 Method 4 中 `CALL "SQLADR"` 的缓冲区是以这样一个 2 或 4 字节的项开头的组。Method 4 的指示变量（该 CALL 把其地址放入 SELDI 或 BNDDI）是这样的项或以这样的项开头的组时也一样（10.2，11-3）。SQLLIB 按机器的字节序读它们（Programmer's Guide 19c，F.1.2，GUID-5EBBE48C）；没有手册说明不给出选项 COMP5 时预编译器是否把这样的项变成 COMP-5。给出 [COMP5=YES](using/input/procobol-options.md#procobol-comp5) 时，该选项涉及的项就是 COMP-5，可以运行（Getting Started for Windows 10.2，2-2）。在所有级别下都在程序运行之前被拒绝。
 
 - `measured`：预编译器没有可实测的来源（scope `SQL`）。`unguaranteed`：没有登记值。
 - 用 COMP-5，或像附录 F 构建程序那样用 `MAKESYN "COMP-5" = "COMP"`（GUID-68A666E6），该项就是小端，程序可以运行（[sql.md](using/input/sql.md)）。
@@ -1248,7 +1253,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 与另一点相同：`USQ009` 到 `USQ011`（数据库上的 `USQ001` 到 `USQ003`）、`USQ040`（`USQ039`）、`USQ042`（`USQ038`）、`USQ018` 到 `USQ020`（`USQ017`：版本 21、22 到 25 和 8.0.5 之前的 ORA-01405 文本，与版本 20 的在同一处拒绝）。
 - 不是点，因为用户可以提供所缺的信息（源编码或输入的描述），或是之前已有值不明：`USQ016`、`USQ021` 到 `USQ023`、`USQ036`、`USQ045`。
 - 不是点，因为是 Cobaltite 的限制：`USQ024`（Cobaltite 收发的是字符）、`USQ026`（还没有客户端代码页的设置）；`USQ025` 是标签而不是拒绝；`USQ049` 是用户 2026-12-22 的决定。
-- 尚未迁移：`USQ014` 和 `USQ015`（CALL "SQLROWIDGET" 是 CALL，不携带策略）、`USQ012`（不知道语句的解码器）、`USQ048`（选项 COMP5，在读取选项时拒绝）、`USQ050`（COBSQL，在 `cobaltite-semantics` 中）。
+- 尚未迁移：`USQ014` 和 `USQ015`（CALL "SQLROWIDGET" 是 CALL，不携带策略）、`USQ012`（不知道语句的解码器）、`USQ048`（COMP5=NO，在读取选项时拒绝）、`USQ050`（COBSQL，在 `cobaltite-semantics` 中）。
 
 ## JSON
 
@@ -1311,10 +1316,10 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 ## 清单
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 688 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 689 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
 
-- 447 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；199 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行，T0522 补充 1 行，T0511 补充 1 行，T0525 补充 1 行，T0518 补充 1 行，T0503 补充 2 行，T0529 补充 2 行，T0532 补充 1 行，T0535 补充 1 行，T0543 补充 5 行，T0541 补充 1 行，T0589 补充 5 行，T0603 补充 1 行，T0607 补充 6 行，T0609 补充 10 行，T0604 补充 3 行，T0596 补充 2 行，T0545 补充 1 行，T0624 补充 3 行，T0575 补充 1 行，T0561 补充 1 行，T0640 补充 5 行，T0641 补充 1 行，T0632 补充 1 行，T0634 补充 1 行，T0648 补充 1 行，T0601 补充 1 行，T0616 补充 2 行，T0513 补充 2 行，T0595 补充 4 行，T0661 补充 1 行，`UCA030` 至 `UCA037` 8 行，`UCA040` 1 行，`USQ114` 1 行，`UFI026`、`UFI027`、`UFI029` 和 `UFI032` 4 行，`UFI025`、`UFI028` 和 `UFI030` 3 行，`UDI070` 至 `UDI072` 3 行，`UDT052` 和 `UDT054` 2 行，`UFI033` 至 `UFI037` 5 行，`UTP024` 至 `UTP029` 6 行，T0637 补充 36 行，其中 31 行属于此前没有行的点）。
-- 分类是初步判断：61 个 `undefined`，7 个 `unspecified`，620 个 `unknown`。
+- 447 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；200 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行，T0522 补充 1 行，T0511 补充 1 行，T0525 补充 1 行，T0518 补充 1 行，T0503 补充 2 行，T0529 补充 2 行，T0532 补充 1 行，T0535 补充 1 行，T0543 补充 5 行，T0541 补充 1 行，T0589 补充 5 行，T0603 补充 1 行，T0607 补充 6 行，T0609 补充 10 行，T0604 补充 3 行，T0596 补充 2 行，T0545 补充 1 行，T0624 补充 3 行，T0575 补充 1 行，T0561 补充 1 行，T0640 补充 5 行，T0641 补充 1 行，T0632 补充 1 行，T0634 补充 1 行，T0648 补充 1 行，T0601 补充 1 行，T0616 补充 2 行，T0513 补充 2 行，T0595 补充 4 行，T0661 补充 1 行，`UCA030` 至 `UCA037` 8 行，`UCA040` 1 行，`USQ114` 1 行，`UFI026`、`UFI027`、`UFI029` 和 `UFI032` 4 行，`UFI025`、`UFI028` 和 `UFI030` 3 行，`UDI070` 至 `UDI072` 3 行，`UDT052` 和 `UDT054` 2 行，`UFI033` 至 `UFI037` 5 行，`UTP024` 至 `UTP029` 6 行，`UDT053` 1 行，T0637 补充 36 行，其中 31 行属于此前没有行的点）。
+- 分类是初步判断：61 个 `undefined`，7 个 `unspecified`，621 个 `unknown`。
 - 每个已登记的点都有一行，写在它的代码下，或写在当初建议的代码下并由状态列给出它的代码（测试 `every_point_has_a_row_in_the_inventory`，crates/cobaltite-rules）。
 - 代码是建议。登记表任务会合并属于同一个点的位置，例如解释器和编译后程序中的同一项检查。
 
@@ -1322,7 +1327,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 |---|---|---|---|
 | `URR` | 49 | 4 undefined、6 unspecified、39 unknown | 只有 `ISO1985` 采用 GC 的值 |
 | `UAR` | 11 | 4 undefined、7 unknown | 无 |
-| `UDT` | 52 | 6 undefined、46 unknown | 3 个 GnuCOBOL |
+| `UDT` | 53 | 6 undefined、47 unknown | 3 个 GnuCOBOL |
 | `UNC` | 20 | 1 undefined、19 unknown | 无 |
 | `UFI` | 36 | 6 undefined、30 unknown | 1 个 GnuCOBOL |
 | `UCA` | 31 | 4 undefined、1 unspecified、26 unknown | 无 |

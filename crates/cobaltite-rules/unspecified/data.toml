@@ -113,6 +113,18 @@ values = ["next-bit"]
 value = "next-bit"
 why = "each occurrence starts at the bit after the one before, as ISO/IEC 1989 aligns each occurrence at a byte only with ALIGNED (13.18.1 of the draft of 2009); no page of Micro Focus tells what its compiler does"
 
+[UDT053]
+name = "unspecified.data.sql-areas-comp5-procobol"
+class = "unknown"
+scope = "SQL"
+what = "whether COMP5=YES of Pro*COBOL makes the COMP items of the SQLCA, the ORACA, the SQLDA and the status variable SQLCODE COMP-5"
+searched = "docs/evidence/sql.md#procobol-comp5-format: \"All COMP data items (if they are potential host variables)\" (Getting Started for Windows 10.2, A96113-04, 2-2) and \"all COMP, BINARY or COMP-4 data items\" (Visual COBOL 12.0, wsr1742952511382) against \"you must set the COBSQL directive MAKESYN to convert the COMP items in the SQLCA to COMP-5\" with comp5=yes (cpe1742952510998); the Programmer's Guides 10.2, 19 and 26 do not tell it"
+values = ["comp-5"]
+
+[UDT053.unguaranteed]
+value = "comp-5"
+why = "SQLLIB writes them in the order of the machine (Programmer's Guide 19c, F.1.2, GUID-5EBBE48C), as COMP5=YES has the host variables"
+
 [UDT054]
 name = "unspecified.data.aligned-mf"
 class = "unknown"

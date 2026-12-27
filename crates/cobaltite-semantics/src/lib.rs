@@ -849,8 +849,10 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     build::programs(tree, &mut model, &options.rules, &options.directives, options.byte_order_mark, options.encoding.as_deref());
     skipped_clauses(tree, &mut model);
     cobsql::refuse(&mut model, tree, &options.directives);
+    let mut areas_comp5 = Vec::new();
     if options.pro_cobol {
         pro_cobol::included_areas(&mut model, &options.oracle);
+        areas_comp5 = pro_cobol::native_binaries(&mut model, &options.oracle);
     }
     for p in &mut model.programs {
         layout::compute(p, &p.settings.clone().rules);
@@ -876,6 +878,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     prototypes::check_definitions(&mut model);
     if options.pro_cobol {
         pro_cobol::check_declare_sections(&mut model, &options.oracle);
+        pro_cobol::refuse_bytes_of_areas(&mut model, &areas_comp5);
         pro_cobol::refuse_host_variables_in_copybooks(&mut model);
         pro_cobol::refuse_q_quotes(&mut model);
         pro_cobol::warn_of_mixed_values(&mut model);

@@ -182,7 +182,7 @@ Pro\*COBOL 的 `FETCH` 没有 `INTO` 或 `USING` 时，无论游标有没有行�
 - "Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)"（Programmer's Guide 19c，F.1.2，GUID-5EBBE48C；23 和 26 相同；Getting Started for Windows 10.2，2-2）。
 - 这句话在 Windows（Net Express）的附录中。它在所有小端机器（包括 Linux）上都成立，是推断：指南没有给出其他平台的字节序；只有 PIC N 处写了 Linux 和 Windows 是小端、Solaris 是大端（23，4.14，“Platform Endianness Support”），而 INTEGER 类型的 “the order of the bytes in a word” 依平台而定（19c，4.1.2.8，GUID-282854D2）。
 - `PIC X(n)` 的宿主变量把它放在开头的 2 或 4 字节。组的第一个项如果是这么多字节、按机器字节序的二进制项，长度字段就是它：IBM 规则下是 COMP，Micro Focus 规则下是 COMP-5，或在 `MAKESYN "COMP-5" = "COMP"` 下的 COMP（附录 F 用它构建程序，GUID-68A666E6）。其他的组（只有一个项、有三个或更多项、第一个项不是二进制项或字节数不同）属于点 `USQ054`：指南没有说明 SQLLIB 如何处理它。默认拒绝；在 `unguaranteed` 下按组的字节原样处理（`raw-bytes`），长度字段和文本都是如此。
-- 在小端规则下，长度字段是 COMP、BINARY 或 COMP-4 项（在那里是大端）或位于其中时，属于点 `USQ053`，在所有级别下都在程序运行之前被拒绝：没有手册说明预编译器是否把该项变成 COMP-5，就像 `COMP-5=yes` 对 "all COMP data items (if they are potential host variables)" 所做的那样（Getting Started for Windows 10.2，2-2）。
+- 在小端规则下，长度字段是 COMP、BINARY 或 COMP-4 项（在那里是大端）或位于其中时，属于点 `USQ053`，在所有级别下都在程序运行之前被拒绝：没有手册说明不给出选项 COMP5 时预编译器是否把该项变成 COMP-5。给出 [COMP5=YES](procobol-options.md#procobol-comp5) 时它是 COMP-5，可以运行（Getting Started for Windows 10.2，2-2）。
 - 测试：`var_length_fields_in_the_order_of_the_machine_guid_5ebbe48c` 和 `var_length_field_big_endian_usq053_guid_5ebbe48c`（含 Micro Focus 规则下 `$SET MAKESYN "COMP-5" = "COMP"` 的 COMP 长度项，可以运行）和 `var_group_of_another_shape_usq054`（IBM 和 Micro Focus 规则，默认级别、`measured` 和 `unguaranteed`）（sql/cases.rs，Java 运行时也运行它们），以及连接数据库的 `apps/cobaltite-cli/tests/oracle/varmf.cbl`。
 - ANSI 动态 SQL 中 TYPE 为 9、15、94 或 95 的 DATA，其长度字段也按同样的顺序（见“Pro*COBOL 的描述符”；测试 `ansi_dynamic_length_fields_in_the_order_of_the_machine_guid_5ebbe48c`，以及连接数据库的 `apps/cobaltite-cli/tests/oracle/ansivarmf.cbl`）。
 
@@ -495,7 +495,7 @@ Method 4 在这里的其他做法：
   - 截断文本的那个正整数是它的长度，超过 32767 时为 -2。两者都是推断：5-3 对指示变量这样说，第 11 章只提到 -1、0 和正整数。
   - 长度以字节计，也是推断。5-3 说 "in characters, instead of bytes, for multibyte Globalization Support host variables"，那是 PIC N 和 PIC G（4-23），而动态 SQL 不接受它们（"No Dynamic SQL"，4-29）。所以这里与 5-3 没有出入：存放双字节文本的 `PIC X` 缓冲区得到字节数，与静态 FETCH 的 `PIC X` 宿主变量相同。
   - EXECUTE 和 FETCH 带 `FOR :n` 时，第 j 项下一行的元素在前一个之后 SELDVLN(j)/BNDDVLN(j) 字节处（11-29），其指示变量在前一个之后 2 字节处：Pro\*C 在那里给出 `short` 数组（Pro\*C/C++ Programmer's Guide 19c，15.6.19，GUID-94EB52EA）。
-  - 在小端规则（Micro Focus）下，指示变量是 COMP、BINARY 或 COMP-4 项，或以这样的项开头的组时，与长度字段一样是点 `USQ053`，在所有级别下都在程序运行之前于 `CALL "SQLADR"` 处拒绝。SQLLIB 按机器的字节序写入，长度 9 会显示成 2304。"For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA"（11-3）。COMP-5 可以运行，`MAKESYN "COMP-5" = "COMP"`（19c，F.1.1，GUID-68A666E6）下的 COMP 也可以：测试 `oracle_method_4_indicators_big_endian_usq053_11_3`。
+  - 在小端规则（Micro Focus）下，指示变量是 COMP、BINARY 或 COMP-4 项，或以这样的项开头的组时，与长度字段一样是点 `USQ053`，在所有级别下都在程序运行之前于 `CALL "SQLADR"` 处拒绝。SQLLIB 按机器的字节序写入，长度 9 会显示成 2304。"For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA"（11-3）。COMP-5 可以运行，给出 [COMP5=YES](procobol-options.md#procobol-comp5) 时的 COMP 以及 `MAKESYN "COMP-5" = "COMP"`（19c，F.1.1，GUID-68A666E6）下的 COMP 也都可以：测试 `oracle_method_4_indicators_big_endian_usq053_11_3`。
   - 大小或格式不同、或没有符号的数字项作指示变量，例如 11-18 的例子中的 `SEL-DI PIC S9(9) COMP`，是点 `USQ095`，在程序运行之前于 `CALL "SQLADR"` 处拒绝（[未规定的行为](../../unspecified-behaviour.md#exec-sql-的点)）。CALL 看不出来的情形，例如 `PIC X` 区域或用其他方式设置的地址，不会被拒绝，那里使用 2 字节。
   - 64 位的 SQLDA（地址为 `PIC S9(18)`，带 SELDFILL1 和 SELDFILL2；26，Figure 11-1）与 32 位的一样可用。
   - 测试：`oracle_method_4_indicators_have_2_bytes_5_3_11_4_11_8` 和 `oracle_method_4_indicators_of_other_sizes_usq095_11_18`（`crates/cobaltite-interp/tests/sql/cases.rs`，run 和 Java）；用数据库的有 `tests/oracle/method4ind.cbl` 和 `method4for.cbl`（run、编译和 Java）。
@@ -509,7 +509,7 @@ Method 4 在这里的其他做法：
   - Table 11-2（11-12）的注 2："Include the n-byte length field"。Pro*COBOL 把它声明为 `PIC S9(4) COMP`（10.2，4-21）。
   - `COMP-5=yes` 时预编译器生成的项都是 COMP-5；`COMP-5=no` 时 "precompiled files generally do not run on Intel platforms"（Getting Started for Windows 10.2，2-2）。所以 SQLLIB 按机器的字节序读长度字段。
   - 因此在 Micro Focus 规则下长度字段必须是 COMP-5。`CALL "SQLADR"` 的缓冲区如果是以 2 或 4 字节的 COMP、BINARY 或 COMP-4 项开头的组，不论其中存着什么，都在程序运行之前被拒绝：按字节交换读取时 256 会变成 1，而手册没有说明 `COMP-5=no` 时会怎样。这是点 `USQ053`，与 EXEC SQL VAR 相同，在所有级别下都被拒绝（测试 `oracle_method_4_length_fields`：默认级别、`unguaranteed` 和 `measured`）。
-  - 这里 `PIC X(n) VARYING` 的 -LEN 是 COMP，因为 COMP5 选项被拒绝（见“COMP5 与 FORMAT”），所以在这些规则下交给 `CALL "SQLADR"` 的 VARYING 项同样被拒绝。
+  - 不给出选项 COMP5 时，`PIC X(n) VARYING` 的 -LEN 是 COMP，所以在这些规则下交给 `CALL "SQLADR"` 的 VARYING 项同样被拒绝。给出 [COMP5=YES](procobol-options.md#procobol-comp5) 时，-LEN 和 COMP 的长度字段都是 COMP-5，这样的缓冲区可以运行（测试 `comp5_converts_comp_items_a96113_04_2_2`）。
   - EXEC SQL VAR 的长度字段也按这个字节序；在小端规则下 COMP 的长度字段是点 `USQ053`（见“Pro*COBOL 的 EXEC SQL VAR 与 ARRAYLEN”）。
 - FLOAT (4) 的缓冲区是程序的 COMP-1 或 COMP-2（Table 11-2，11-12）：IBM 规则下是十六进制浮点，Micro Focus 规则下是二进制浮点（`run.floating-point`）。
   - "set SELDVTYP(J) to 4 and SELDVLN(J) to the length of COMP-1 numbers on your system"（10.2，11-14）。

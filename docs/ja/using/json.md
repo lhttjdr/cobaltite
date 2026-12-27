@@ -1,12 +1,12 @@
 # 機械可読の出力（`--json`）
 
-ツールや AI エージェントのための、`check`、`lint`、`run`、`test` の JSON 出力です。
+ツールや AI エージェントのための、`check`、`lint`、`run`、`test`、`rules` の JSON 出力です。
 
 関連：[graph-export](../ai/graph-export/README.md) · [lint](lint.md) · [ai-loop](../ai/ai-loop.md) · [文書の目次](../README.md#文書の目次)
 
-`cobaltite check --json`、`cobaltite lint --json`、`cobaltite run --json`、`cobaltite test --json` は結果を 1 つの JSON 文書として標準出力に書きます。ツールや、COBOL を開発する AI エージェントのためのものです。位置と名前の書き方は CFG/DFD のエクスポート（graph-export.md の "Ids" と "Positions"）と同じなので、両者を突き合わせられます。
+`cobaltite check --json`、`cobaltite lint --json`、`cobaltite run --json`、`cobaltite test --json`、`cobaltite rules --json` は結果を 1 つの JSON 文書として標準出力に書きます。ツールや、COBOL を開発する AI エージェントのためのものです。位置と名前の書き方は CFG/DFD のエクスポート（graph-export.md の "Ids" と "Positions"）と同じなので、両者を突き合わせられます。
 
-テストは `apps/cobaltite-cli/tests/json.rs` にあります。
+テストは `apps/cobaltite-cli/tests/json.rs` にあります。rules のテストは同じフォルダーの `input.rs` にあります。
 
 ## check の文書
 
@@ -235,7 +235,7 @@ COPY の連鎖には `--preprocess` が必要です。これがないと copyboo
 | 2 | コマンド行か記述が誤っている。何も検査せず、文書はない |
 | 3 | ファイルを読めない、または出力を書けない。文書はない |
 
-`--json` の有無で終了コードは変わりません。`check`、`lint`、`run`、`test` 以外のコマンドに `--json` を付けると、コード 2 で拒否されます。
+`--json` の有無で終了コードは変わりません。`check`、`lint`、`run`、`test`、`rules` 以外のコマンドに `--json` を付けると、コード 2 で拒否されます。
 
 ## lint の文書
 
@@ -377,3 +377,36 @@ run の終了コードは戻りコードなので、1、2、3 が戻りコード
 | 1 | 失敗またはエラーが 1 つ以上 | あり |
 | 36 | ソースに誤りがある | あり。診断を含み、テスト ケースはなし。読んだあとコンパイル（`--compiled`）や翻訳（`--java`）ができないときはなし |
 | 32、34、35、38、42 | 無効な引数、テスト スイートがない、そのテスト ケースがない、レポートを書けない、拒否されるもの | なし。理由は標準エラーに書かれる |
+
+## rules の文書
+
+方言の規則と、Pro\*COBOL を使う場合は有効なオプションです（[有効なオプション](input/procobol-options.md#procobol-in-force)）。抜粋：
+
+```json
+{
+  "version": 1,
+  "command": "rules",
+  "rules": [{ "key": "storage.address", "value": "4", "evidence": "manual", "file": "IBM" }],
+  "missing": [],
+  "pro_cobol": "26",
+  "options": [
+    { "name": "END_OF_FETCH", "value": "100", "source": "file", "file": "home/precomp/admin/pcbcfg.cfg", "line": 2, "by_mode": "ANSI" },
+    { "name": "NESTED", "value": "NO", "source": "command-line" }
+  ],
+  "files": [
+    {
+      "file": "p.cob",
+      "pro_cobol": "26",
+      "options": [{ "name": "NESTED", "value": "NO", "source": "command-line" }],
+      "inline": [{ "name": "MAXOPENCURSORS", "value": "20", "position": { "file": "p.cob", "line": 4, "column": 12, "copy": [] } }]
+    }
+  ],
+  "exit": 0
+}
+```
+
+- `rules`：`key`、`value`（TOML の書き方）、`evidence`（ファイルに記述がなければ `null`）、`file`。`missing`：値のない規則。どちらも `--project` を使わないときだけあります。
+- `pro_cobol`：Pro\*COBOL のバージョン。ほかのプリコンパイラを使う場合や、プリコンパイラを使わない場合は `null` で、`options` は空です。最上位のこの 2 つは `--project` を使わないときだけあり、`files` の中のものはソースごとです。
+- `options`：値の指定も既定値もないオプションの `value` は `null` です。`source`：`default`、`file`（`file` と `line` が付く）、`project`、`command-line`、`cobsql`。`by_mode`：値が MODE によるときの MODE の値で、`source` は MODE の出どころです。`unspecified`：値についてページどうしが食い違うとき、実行時に当たる点で、`USQ080` などです。このとき `value` は `null` です。
+- `files`：指定したソース。`--project` を使わないときは、Pro\*COBOL の場合だけ入ります。`inline`：ソースの `EXEC ORACLE OPTION` で、`position` の書き方はほかの文書と同じです。
+- `exit`：解析できないソースがあれば 1 で、`inline` に欠けがあるかもしれません。それ以外は 0 です。

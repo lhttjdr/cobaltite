@@ -58,7 +58,7 @@ Cobaltite 不生成第 1 步的 COBOL：它的解释器直接执行 `EXEC SQL`�
 
 - 用 Pro\*COBOL、Db2 和 HiRDB 时，预编译器已经决定了数据库，`kind` 只用来给出版本。
 - 用 OpenESQL 时必须另外指定数据库，因为预编译器不决定它。
-- 只为让写出的 COBOL 适合某个编译器的选项，在这里大多没有意义。Pro\*COBOL 的 `COMP5` 和 `FORMAT=TERMINAL` 被拒绝（[COMP5 与 FORMAT](../using/input/procobol-options.md#comp5-与-format)）。
+- 只为让写出的 COBOL 适合某个编译器的选项，在这里大多没有意义。Pro\*COBOL 的 `COMP5=YES` 把 COMP 项变成 COMP-5；`COMP5=NO` 和 `FORMAT=TERMINAL` 被拒绝（[COMP5 与 FORMAT](../using/input/procobol-options.md#comp5-与-format)）。
 - 不给 `--sql` 时，按语句的写法识别，比如 Db2 的 rowset（[input.md](../using/input/README.md)）。
 
 ## 子系统：由产品决定，不由方言决定
