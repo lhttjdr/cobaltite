@@ -352,28 +352,18 @@ fn quote_with_dialect_mf_of_level_11_cyadir() {
     }
 }
 
-/// A program with a bit data item in a record which it has storage for is refused before anything runs: USAGE BIT (HRLHLHPDF40Q)
-/// and the items of a bit group (HRLHLHPDF40V), also if no statement names them. Before level 14 the books have no USAGE BIT.
+/// Before level 14 the books have no USAGE BIT (HRLHLHPDF40Q): a program with a bit data item in a record which it has storage
+/// for is refused before anything runs, also if no statement names it. What it does from level 14 on: micro_focus_bits.rs.
 #[test]
-fn bit_items_are_refused_before_the_run_hrlhlhpdf40q_hrlhlhpdf40v() {
-    let show = "    DISPLAY 'runs'";
-    for syntax in ["MF", "MF:14", "MF:2.3U2"] {
+fn bit_items_before_level_14_are_refused_before_the_run_hrlhlhpdf40q() {
+    for syntax in ["MF:12", "MF:13"] {
         for (data, what) in [
-            ("01 A PIC 1(4) USAGE BIT.", "not supported: A has USAGE BIT (HRLHLHPDF40Q), and Cobaltite does not execute bit data items yet"),
-            ("01 G.\n  05 X PIC X.\n  05 A PIC 1(4) BIT.", "not supported: G, as A has USAGE BIT (HRLHLHPDF40Q), and Cobaltite does not execute bit data items yet"),
-            ("01 G GROUP-USAGE BIT.\n  05 A PIC 1(4).", "not supported: G, as A has USAGE BIT (HRLHLHPDF40Q), and Cobaltite does not execute bit data items yet"),
+            ("01 A PIC 1(4) USAGE BIT.", "not supported: A has USAGE BIT (HRLHLHPDF40Q), which no book before level 14 has (REUZE Developer 6.0d)"),
+            ("01 G.\n  05 X PIC X.\n  05 A PIC 1(4) BIT.", "not supported: G, as A has USAGE BIT (HRLHLHPDF40Q), which no book before level 14 has (REUZE Developer 6.0d)"),
         ] {
-            refused(at(&fixed("", data, show), syntax), what);
+            refused(at(&fixed("", data, "    DISPLAY 'runs'"), syntax), what);
         }
     }
-    for syntax in ["MF:12", "MF:13"] {
-        refused(
-            at(&fixed("", "01 A PIC 1(4) USAGE BIT.", show), syntax),
-            "not supported: A has USAGE BIT (HRLHLHPDF40Q), which no book before level 14 has (REUZE Developer 6.0d)",
-        );
-    }
-    // A boolean item of USAGE DISPLAY is refused where it is used (HRLHLHPDF40G).
-    refused(at(&fixed("", "01 A PIC 1(4).", "    DISPLAY A"), "MF"), "not supported: A has the picture 1(4)");
 }
 
 /// GUID-FFB75D4D: DIALECT"RM" came with Enterprise Developer and Visual COBOL 2.3 Update 1; the list of DIALECT of 2.1 to 2.3

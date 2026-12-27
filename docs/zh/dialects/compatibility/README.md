@@ -423,15 +423,26 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 
 ²² 这类数据项被报告为不确定，且没有偏移量。
 
-²³ 部分支持：Micro Focus 的 `USAGE BIT` 从级别 14 起有布局（某些表和 `ALIGNED` 除外），但尚不执行。
+²³ 部分支持：Micro Focus 的 `USAGE BIT` 从级别 14 起有布局（某些表和 `ALIGNED` 除外），`run` 部分执行；`java` 和 `compile` 尚不执行。
 
 - 同一层级的位数据项和位组（`GROUP-USAGE BIT`）逐位相连；其他数据项都从字节开始（HHPFCHPERF1K、HRLHLHPDF40V）。`SYNCHRONIZED` 不改变这一点。
 - `1` 的 PICTURE 和位组最多 64 位（HRLHLHPDF40G、HRLHLHPDF40V）。
 - 表：各次出现为整字节且从字节开始的，有位置。没有页面说明其他表的各次出现从哪里开始，所以默认拒绝，这些表、其后的数据项以及包含它们的组都没有位置（[UDT052](../../unspecified-behaviour.md#已登记的点)）。
 - `ALIGNED`：Micro Focus 没有页面描述该子句。除非数据项没有它也是从字节开始的整字节，否则默认拒绝，在位组中也一样（[UDT054](../../unspecified-behaviour.md#已登记的点)）。
 - 级别 14 之前的手册没有这两个子句：严格模式给出警告，长度未知。
-- `run`、`java` 和 `compile` 拒绝含有这类数据项的程序："not supported: … has USAGE BIT (HRLHLHPDF40Q)"。
-- 测试：`crates/cobaltite-semantics/tests/model.rs` 的 `micro_focus_bit_items_hhpfchperf1k_hrlhlhpdf40v` 和 `crates/cobaltite-interp/tests/micro_focus_dialects.rs` 的 `bit_items_are_refused_before_the_run_hrlhlhpdf40q_hrlhlhpdf40v`。依据：[micro-focus.md](../../evidence/micro-focus.md#mf-bit-items)。
+- `run` 在以下各处执行位数据项和位组：
+  - `VALUE` 和层级 88：布尔字面量（如 `B"1110"`）、带布尔字面量的 `ALL` 或 `ZERO`（HRLHLHPDF40G、HRLHLHPDF40R）；用 `SET` 把条件名设为 `TRUE`；
+  - `MOVE`，包括 `CORRESPONDING`：在布尔项和字母数字项之间，以及到字母数字编辑项（HRLHLHPDFA02），从第一位开始（HHPTCHPTIP05），并补零（HRLHLHPDFA02），因此补在右边；字母数字项中有 `0` 和 `1` 以外的字符时，程序停止；
+  - 关系条件，只有等于和不等于（HHPTCHPTIP05），与另一个位数据项、布尔字面量、`ZERO` 或带布尔字面量的 `ALL` 比较（HRLHLHPDF60A）；
+  - `INITIALIZE`，包括 `REPLACING BOOLEAN`（HRLHLHPDF90B）；
+  - `DISPLAY`，每一位显示一个字符 `0` 或 `1`（HRLHLHPDF80D）。
+- 没有页面说明、因此在程序执行之前拒绝的：比较中长度不同的操作数（[UDT055](../../unspecified-behaviour.md#已登记的点)）、位数据项与字母数字组一起使用（[UDT056](../../unspecified-behaviour.md#已登记的点)）以及 `INIT-BY-TYPE`（[UDT057](../../unspecified-behaviour.md#已登记的点)）。
+- 布尔数据项的已知问题（GUID-653C3E8B）不允许、因此拒绝的：引用修改、`JUSTIFIED` 和 `CHARSET"EBCDIC"`。
+- 只有 `BINLIT` 能使 `b""` 字面量成为布尔值，`PICTURE 1` 的数据项会设置它（GUID-9B910ADC，[选项](options.md)）。
+- 用一个 `MOVE` 把位数据项同时移动到组和其他数据项会被拒绝，因为只有移动到其他数据项时才转换（HRLHLHPDFA02）。
+- 尚不执行、在程序执行之前拒绝的：布尔表达式和 `COMPUTE`、把位数据项作为条件、`EVALUATE`、函数、`CALL` 及其他语句、`USAGE DISPLAY` 的 `PIC 1`，以及各次出现不从字节开始的表。
+- `java` 和 `compile` 拒绝含有这类数据项的程序："… has USAGE BIT (HRLHLHPDF40Q)"。
+- 测试：`crates/cobaltite-semantics/tests/model.rs` 的 `micro_focus_bit_items_hhpfchperf1k_hrlhlhpdf40v` 和 `crates/cobaltite-interp/tests/micro_focus_bits.rs`。依据：[micro-focus.md](../../evidence/micro-focus.md#mf-bit-items)。
 
 ### 与方言无关的内容
 

@@ -509,7 +509,7 @@ With `IGNOREEXEC` the EXEC statements of the procedure division are comments (GU
 - Both can be in `$SET` anywhere, and come from outside the source too.
 - In fixed format a continued line with text after column 72 is refused with `"CR"`, as the page does not tell whether the literal then goes on to the end of the line; the English pages of Visual COBOL 8.0 and 9.0 and the Language Reference of NetCOBOL 12.2 (1.5.8) tell no more.
 
-`BINLIT"NUMERIC"` and `BINLIT"BOOLEAN"` (GUID-9B910ADC), whether `b""` literals are numbers or booleans, have no effect, as such literals are refused for Micro Focus with either.
+`BINLIT"NUMERIC"`, the default, and `BINLIT"BOOLEAN"` (GUID-9B910ADC) tell whether `b""` literals are numbers or booleans, from the directive on. An item of `PICTURE 1` sets `BOOLEAN` from its description on, also for a `VALUE` before its `PICTURE`. As numbers they are refused; as booleans they are taken with bit items ([note ²³](README.md)) and in a `MOVE` to alphanumeric items. Whether what an item has set still counts in the next program of the source is not told, so the literals are numbers there again. Test: `binlit_guid_9b910adc`.
 
 `SOURCE-ENCODING` (GUID-8D8BB85B) and `RUNTIME-ENCODING` (GUID-12D27CD2): the source is read as the project or `--encoding` tells, a file with the byte order mark of UTF-8 in UTF-8 ([input.md](../../using/input/README.md#byte-order-mark)), but alphanumeric data is encoded as the source is by these directives:
 

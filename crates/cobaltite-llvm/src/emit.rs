@@ -547,6 +547,15 @@ impl<'a> Gen<'a> {
             self.refuse(format_args!("{} with NOPARAMCOUNTCHECK and parameters, as compiled code does not check the number of arguments of a call (HRCDRHCDIR51)", p.name));
             self.program = before;
         }
+        // [MF] Bit data items (HRLHLHPDF40Q, HRLHLHPDF40V): compiled code has no places which are bits.
+        for (i, p) in programs.iter().enumerate() {
+            for (position, what) in &p.bit_items {
+                let (before, at) = (self.program, self.position.clone());
+                (self.program, self.position) = (i, position.clone());
+                self.refuse(what);
+                (self.program, self.position) = (before, at);
+            }
+        }
         // [MF] COMP without a value (HRCDRHCDIR1Z): the interpreter refuses a store of a number which does not fit a binary
         // item when it happens; compiled code does not check it.
         for (i, p) in programs.iter().enumerate().filter(|(_, p)| p.comp_overflow_undefined) {

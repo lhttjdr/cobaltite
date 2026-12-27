@@ -576,15 +576,26 @@ programs run with `platform = "unix"` in the rules and get layouts only on Windo
 
 ²² Such items are reported as uncertain, and have no offset.
 
-²³ In part: `USAGE BIT` of Micro Focus has a layout from level 14 on, but for some tables and `ALIGNED`, and is not executed yet.
+²³ In part: `USAGE BIT` of Micro Focus has a layout from level 14 on, but for some tables and `ALIGNED`, and `run` executes it in part; `java` and `compile` do not execute it yet.
 
 - Bit items and bit groups (`GROUP-USAGE BIT`) follow each other bit by bit at the same level; all other items begin at a byte (HHPFCHPERF1K, HRLHLHPDF40V). `SYNCHRONIZED` does not change that.
 - A picture of `1` and a bit group have at most 64 positions (HRLHLHPDF40G, HRLHLHPDF40V).
 - Tables: with occurrences of whole bytes from a byte on they have a place. No page tells where the occurrences of others start, so they are refused by default, and they, what follows them and the groups around them have no place ([UDT052](../../unspecified-behaviour.md#registered-points)).
 - `ALIGNED`: no page of Micro Focus describes the clause. Unless the item is of whole bytes from a byte on without it too, it is refused by default, in a bit group as well ([UDT054](../../unspecified-behaviour.md#registered-points)).
 - Before level 14 the books have neither clause: strict mode warns, and the length is not known.
-- `run`, `java` and `compile` refuse a program with such an item: "not supported: … has USAGE BIT (HRLHLHPDF40Q)".
-- Tests: `micro_focus_bit_items_hhpfchperf1k_hrlhlhpdf40v` in `crates/cobaltite-semantics/tests/model.rs` and `bit_items_are_refused_before_the_run_hrlhlhpdf40q_hrlhlhpdf40v` in `crates/cobaltite-interp/tests/micro_focus_dialects.rs`. Evidence: [micro-focus.md](../../evidence/micro-focus.md#mf-bit-items).
+- `run` executes bit items and bit groups in:
+  - `VALUE` and level 88: a boolean literal such as `B"1110"`, `ALL` with one, or `ZERO` (HRLHLHPDF40G, HRLHLHPDF40R); `SET` of a condition-name to `TRUE`;
+  - `MOVE`, also `CORRESPONDING`: from and to boolean and alphanumeric items, to alphanumeric-edited items (HRLHLHPDFA02), from the first position on (HHPTCHPTIP05) and with zero filling (HRLHLHPDFA02), so on the right; other characters than `0` and `1` in an alphanumeric item stop the program;
+  - relation conditions, only equal and not equal (HHPTCHPTIP05), with another bit item, a boolean literal, `ZERO` or `ALL` with a boolean literal (HRLHLHPDF60A);
+  - `INITIALIZE`, also with `REPLACING BOOLEAN` (HRLHLHPDF90B);
+  - `DISPLAY`, a character `0` or `1` for each position (HRLHLHPDF80D).
+- Refused before the program runs, as no page tells them: operands of different lengths in a comparison ([UDT055](../../unspecified-behaviour.md#registered-points)), bit items together with alphanumeric groups ([UDT056](../../unspecified-behaviour.md#registered-points)) and `INIT-BY-TYPE` ([UDT057](../../unspecified-behaviour.md#registered-points)).
+- Not allowed by the known issues of boolean data items (GUID-653C3E8B), and refused: reference modification, `JUSTIFIED`, and `CHARSET"EBCDIC"`.
+- `b""` literals are booleans only by `BINLIT`, which an item of `PICTURE 1` sets (GUID-9B910ADC, [Options](options.md)).
+- One `MOVE` of a bit item to groups and to other items is refused, as only to the others it is converted (HRLHLHPDFA02).
+- Not executed yet, and refused before the program runs: boolean expressions and `COMPUTE`, a bit item as a condition, `EVALUATE`, functions, `CALL` and the other statements, `PIC 1` with `USAGE DISPLAY`, and a table whose occurrences do not start at a byte.
+- `java` and `compile` refuse a program with such an item: "… has USAGE BIT (HRLHLHPDF40Q)".
+- Tests: `micro_focus_bit_items_hhpfchperf1k_hrlhlhpdf40v` in `crates/cobaltite-semantics/tests/model.rs` and `crates/cobaltite-interp/tests/micro_focus_bits.rs`. Evidence: [micro-focus.md](../../evidence/micro-focus.md#mf-bit-items).
 
 ### What does not depend on the dialect
 

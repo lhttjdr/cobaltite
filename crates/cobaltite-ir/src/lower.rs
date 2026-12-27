@@ -123,6 +123,12 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) parameter_copies: Vec<(usize, usize)>,
     /// See [`crate::Program::prototype_copies`].
     pub(crate) prototype_copies: Vec<Position>,
+    /// See [`crate::Program::bit_items`].
+    pub(crate) bit_items: Vec<(Position, String)>,
+    /// [MF] The bit data item or bit group whose place is being lowered as bits, see `bits.rs`; elsewhere it is refused.
+    pub(crate) bits_shown: Cell<Option<ItemId>>,
+    /// [MF] The VALUE clauses of bit data items.
+    pub(crate) bit_values: Vec<crate::bits::BitValue>,
     /// Those which are BY VALUE.
     pub by_value: Vec<ItemId>,
     /// What is after RETURNING in the header.
@@ -459,6 +465,9 @@ fn program<'a>(
         parameters: Vec::new(),
         parameter_copies: Vec::new(),
         prototype_copies: Vec::new(),
+        bit_items: Vec::new(),
+        bits_shown: Cell::new(None),
+        bit_values: Vec::new(),
         by_value: Vec::new(),
         returning: None,
         returning_storage: None,
@@ -665,6 +674,7 @@ fn program<'a>(
     for (address, bytes) in values {
         memory[address..address + bytes.len()].copy_from_slice(&bytes);
     }
+    l.put_bit_values(&mut memory);
     let mut records: Vec<_> = l.extents.iter().map(|(&start, &end)| start..end).collect();
     records.sort_by_key(|r| r.start);
     let written_name = match &unit {
@@ -712,6 +722,7 @@ fn program<'a>(
         },
         parameter_copies: l.parameter_copies.clone(),
         prototype_copies: std::mem::take(&mut l.prototype_copies),
+        bit_items: std::mem::take(&mut l.bit_items),
         gnucobol_omitted: p.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("GC"),
         by_value,
         has_giving: l.has_giving,
@@ -1247,9 +1258,19 @@ impl<'a> Lowerer<'a> {
                 },
                 _ => (Area::Own, self.size),
             };
-            if let Some(text) = self.bits_refused(i) {
-                self.fail(Error { position: position(&item.node), text });
-                continue;
+            if let Some(bits) = self.bits_in(i) {
+                let found = &p.items[bits];
+                let holds = if bits == i { String::new() } else { format!("{name}, as ") };
+                let what = format!("{holds}{} has USAGE BIT (HRLHLHPDF40Q)", found.name.as_deref().unwrap_or("FILLER"));
+                if let Some(why) = self.bits_refused() {
+                    self.fail(Error { position: position(&item.node), text: format!("not supported: {what}{why}") });
+                    continue;
+                }
+                if let Some(text) = self.justified_bits(i) {
+                    self.fail(Error { position: position(&item.node), text });
+                    continue;
+                }
+                self.bit_items.push((position(&found.node), what));
             }
             let Some(layout) = item.layout else {
                 let string = item.node.descendant(&["pictureClause", "pictureString"]);
@@ -1261,12 +1282,19 @@ impl<'a> Lowerer<'a> {
                     x.certainty == Certainty::Unsure && x.id == sem::ids::LAYOUT_ALIGNMENT && x.text.starts_with("not supported: ") && is_in_record()
                 });
                 let dynamic = self.dynamic_length_refused(i);
+                // [MF] Why it is not known where a bit data item in it is, or how long a bit group is.
+                let bits = self.bits_in(i).and_then(|_| {
+                    let is_in_record = |x: &sem::Issue| (0..p.items.len()).any(|n| Rc::ptr_eq(&p.items[n].node, &x.node) && p.record_of(n) == i);
+                    p.issues.iter().find(|x| matches!(x.id, sem::ids::LAYOUT_BITS | sem::ids::LAYOUT_LENGTH) && is_in_record(x))
+                });
                 let text = match (string.map(|p| upper(&p)), why) {
                     // PIC U DYNAMIC LENGTH as well: its length is that of DYNAMIC LENGTH, whatever its class.
                     _ if dynamic.is_some() => dynamic.expect("it is some"),
                     (Some(p), _) if p.starts_with('U') => format!("not supported: {name}, which has USAGE UTF-8: {}", self.utf8_refused()),
                     (_, Some(why)) => format!("the length of {name} is not known: {}", why.text),
                     _ if not_done.is_some() => not_done.expect("it is some").text.clone(),
+                    _ if bits.is_some_and(|x| x.text.starts_with("not supported: ") || x.text.starts_with("the length of ")) => bits.expect("it is some").text.clone(),
+                    _ if bits.is_some() => format!("the length of {name} is not known: {}", bits.expect("it is some").text),
                     _ => format!("the length of {name} is not known"),
                 };
                 self.fail(Error { position: position(&item.node), text });
@@ -1486,6 +1514,14 @@ impl<'a> Lowerer<'a> {
                 let name = item.name.clone().unwrap_or_default();
                 Err(Error { position: position(&item.node), text: format!("not supported: {name}, a USAGE INDEX item without a VALUE with INIT-BY-TYPE, as its page does not tell whether its \"index items\" are such items") })
             }
+            // The point UDT057, which no level accepts, as no value is recorded for it.
+            Usage::Bit if self.is_bits(i) => {
+                let place = format!("not supported: {}, a bit data item without a VALUE with INIT-BY-TYPE", item.name.as_deref().unwrap_or("FILLER"));
+                match self.decide("UDT057", &place) {
+                    Err(text) => Err(Error { position: position(&item.node), text }),
+                    Ok(value) => unreachable!("UDT057 has no value, so the registry accepts none: {value}"),
+                }
+            }
             Usage::ObjectReference | Usage::Float | Usage::Double => self.everywhere(i, vec![0; size]),
             ref u if self.pointer_usage(u).is_some() || is_sql_handle(u) => self.everywhere(i, vec![0; size]),
             _ => match self.kind_of(i) {
@@ -1557,7 +1593,7 @@ impl<'a> Lowerer<'a> {
     }
 
     /// The same bytes for all occurrences of an item.
-    fn everywhere(&self, id: ItemId, bytes: Vec<u8>) -> Result<Vec<(usize, Vec<u8>)>> {
+    pub(crate) fn everywhere(&self, id: ItemId, bytes: Vec<u8>) -> Result<Vec<(usize, Vec<u8>)>> {
         let layout = self.layout(id, &self.program.items[id].node)?;
         let mut addresses = vec![self.records[&self.program.record_of(id)].1 + layout.offset as usize];
         for (_, stride, max) in self.tables(id)? {
@@ -1587,6 +1623,14 @@ impl<'a> Lowerer<'a> {
                 self.fail(Error { position: position(&item.node), text: "not supported: VALUE in an EXTERNAL record".into() });
             }
             if item.value.is_none() || !is_own {
+                continue;
+            }
+            // [MF] Bit by bit, when the bytes around them are there.
+            if self.is_bits(i) {
+                match self.initial_bits(i) {
+                    Ok(values) => self.bit_values.extend(values),
+                    Err(e) => self.fail(e),
+                }
                 continue;
             }
             match self.initial_value(i) {
@@ -1768,29 +1812,15 @@ impl<'a> Lowerer<'a> {
         Ok(out)
     }
 
-    /// [MF] Why the record `record` is refused if it is, or holds, a bit data item: USAGE BIT (HRLHLHPDF40Q), or an item of a
-    /// bit group (HRLHLHPDF40V). The semantics tell where it is, but no back end has items which do not start at a byte.
-    fn bits_refused(&self, record: ItemId) -> Option<String> {
-        let rules = &self.program.settings.rules;
-        if !rules.has_micro_focus_bits() {
-            return None;
+    /// [MF] Why a record with a bit data item, USAGE BIT (HRLHLHPDF40Q) or an item of a bit group (HRLHLHPDF40V), is refused
+    /// whatever is done with it.
+    fn bits_refused(&self) -> Option<&'static str> {
+        // Without a rule for their place it is a level before 14, see `Rules::with_syntax`.
+        match self.program.settings.rules.storage.bit {
+            None => Some(", which no book before level 14 has (REUZE Developer 6.0d)"),
+            _ if self.is_ebcdic() => Some(", and boolean data items cannot be used with CHARSET\"EBCDIC\" (GUID-653C3E8B)"),
+            _ => None,
         }
-        let items = &self.program.items;
-        let name = |i: ItemId| items[i].name.clone().unwrap_or_else(|| "FILLER".into());
-        let mut todo = vec![record];
-        while let Some(i) = todo.pop() {
-            if items[i].usage == Usage::Bit && !items[i].is_group() {
-                let holds = if i == record { String::new() } else { format!("{}, as ", name(record)) };
-                // Without a rule for their place it is a level before 14, see `Rules::with_syntax`.
-                let when = match rules.storage.bit {
-                    None => ", which no book before level 14 has (REUZE Developer 6.0d)",
-                    Some(_) => ", and Cobaltite does not execute bit data items yet",
-                };
-                return Some(format!("not supported: {holds}{} has USAGE BIT (HRLHLHPDF40Q){when}", name(i)));
-            }
-            todo.extend(items[i].children.iter().rev());
-        }
-        None
     }
 
     /// Why the record `record` is refused if it is, or holds, an item with DYNAMIC LENGTH: its length varies at run
@@ -1834,6 +1864,10 @@ impl<'a> Lowerer<'a> {
         let item = &self.program.items[id];
         let name = item.name.as_deref().unwrap_or("FILLER");
         match item.layout {
+            None if self.is_bits(id) => error(
+                node,
+                format!("not supported: {name}, a bit data item, or bit group, in a table whose occurrences do not start at a byte, or whose place is not known (HHPFCHPERF1K)"),
+            ),
             None => error(node, format!("the length of {name} is not known")),
             Some(_) if item.picture.as_ref().is_some_and(|p| p.variable) => {
                 error(node, format!("not supported: the picture of {name}, which is of variable length"))
@@ -2122,7 +2156,14 @@ impl<'a> Lowerer<'a> {
         let name = item.name.as_deref().unwrap_or("FILLER");
         let no = |what: String| error(&item.node, format!("not supported: {name} {what}"));
         if let Some((first, last)) = item.renames {
-            return if first == last { self.kind_of(first) } else { Ok(Kind::Text) };
+            return match self.bits_renamed((first, last)).filter(|_| first != last) {
+                Some(why) => no(format!("here, as it {why}")),
+                None if first == last => self.kind_of(first),
+                None => Ok(Kind::Text),
+            };
+        }
+        if self.is_bits(id) {
+            return error(&item.node, self.bits_not_here(id));
         }
         if let Some(index) = self.index_bytes_shown(id) {
             let index = self.program.items[index].name.as_deref().unwrap_or("FILLER");
@@ -2424,13 +2465,18 @@ impl<'a> Lowerer<'a> {
             return error(name, text);
         }
         let layout = self.layout(id, name)?;
+        let kind = match self.is_bits(id) {
+            true if self.bits_shown.get() == Some(id) => Rc::new(Kind::Bits(self.bits_of(id, name)?)),
+            true => return error(name, self.bits_not_here(id)),
+            false => self.kind(id)?,
+        };
         let one = |((_, stride, max), value)| Subscript { value, max, stride };
         Ok(Place {
             name: text,
             area,
             address: record + layout.offset as usize,
             size: layout.size as usize,
-            kind: self.kind(id)?,
+            kind,
             subscripts: tables.into_iter().zip(subscripts).map(one).collect(),
             cut: cut.map(Box::new),
             slides: slides.map(Box::new),
@@ -2444,6 +2490,9 @@ impl<'a> Lowerer<'a> {
     pub fn whole_table(&self, id: ItemId, name: &Tree, subscripts: Vec<Expression>) -> Result<(Place, usize)> {
         let text = upper(name);
         let Some(occurs) = self.program.items[id].occurs else { return error(name, format!("{text} is not a table")) };
+        if self.is_bits(id) {
+            return error(name, self.bits_not_here(id));
+        }
         let Some(&(area, record)) = self.records.get(&self.program.record_of(id)) else {
             return error(name, format!("not supported: {text}, as it does not have storage of its own, nor is it a parameter"));
         };

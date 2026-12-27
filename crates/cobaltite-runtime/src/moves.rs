@@ -60,6 +60,7 @@ impl<'a> Source<'a> {
             Source::Item(Kind::NationalEdited(e), bytes) if e.is_numeric => e.number(&narrow(bytes)),
             Source::Literal(n, _) => Ok(n),
             Source::Figurative(Figurative::Zero) => Ok(Decimal::ZERO),
+            Source::Item(Kind::Bits(_), _) => Err(Fault::NotNumeric),
             Source::Item(kind, text) if kind.is_national() => Source::National(text).number(),
             Source::National(text) => match narrow(text) {
                 digits if digits.iter().all(u8::is_ascii_digit) => Source::Text(&digits).number(),
@@ -107,6 +108,7 @@ impl<'a> Source<'a> {
                 let text = format!("{:0width$}", n.value.unsigned_abs(), width = digits as usize);
                 text.bytes().map(charset::local).collect::<Vec<u8>>().into()
             }
+            Source::Item(Kind::Bits(bits), bytes) => bits.characters(bytes).into(),
             Source::Item(_, text) | Source::Text(text) | Source::National(text) => text.into(),
             Source::Figurative(f) => figurative_bytes(f, length).into(),
         })
@@ -280,6 +282,7 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
                 _ => target.copy_from_slice(&data),
             }
         }
+        Kind::Bits(bits) => bits.put(target, &source.characters(usize::from(bits.length))?)?,
         Kind::Pointer(p) => match source {
             Source::Item(Kind::Pointer(q), bytes) if p.put(target, q.get(bytes)) => {}
             _ => return Err(Fault::NotPointer),
@@ -481,6 +484,12 @@ pub fn compare(a: Source, b: Source, collation: Option<&Collation>) -> Result<Or
     if let (Source::Item(Kind::Dbcs(None, ..), a), Source::Item(Kind::Dbcs(None, ..), b)) = (a, b) {
         return if a.len() == b.len() { Ok(a.cmp(b)) } else { Err(Fault::DbcsSpace) };
     }
+    // [MF] The point UDT055: a shorter boolean operand has zeros after it.
+    let is_bits = |s: &Source| matches!(s, Source::Item(Kind::Bits(_), _));
+    let has_bits = is_bits(&a) || is_bits(&b);
+    let filler = charset::local(if has_bits { b'0' } else { b' ' });
+    // The order of characters is not that of bits.
+    let collation = collation.filter(|_| !has_bits);
     let (a, b) = match (a, b) {
         (Source::Figurative(_), _) => {
             let b = b.characters(1)?;
@@ -492,10 +501,9 @@ pub fn compare(a: Source, b: Source, collation: Option<&Collation>) -> Result<Or
             (a, b)
         }
     };
-    let space = charset::local(b' ');
     let n = a.len().max(b.len());
     let padded = |t: &[u8], i: usize| {
-        let c = t.get(i).copied().unwrap_or(space);
+        let c = t.get(i).copied().unwrap_or(filler);
         collation.map_or(c, |order| order.position(c))
     };
     Ok((0..n).map(|i| padded(&a, i).cmp(&padded(&b, i))).find(|o| o.is_ne()).unwrap_or(Ordering::Equal))
@@ -652,7 +660,7 @@ pub fn binary_digits(size: usize) -> usize {
 fn viewed(kind: &Kind, bytes: &[u8]) -> Vec<u8> {
     let is_characters = match kind {
         Kind::Number(n) => matches!(n.repr, Repr::Zoned(_)),
-        Kind::Floating(_) | Kind::Pointer(_) | Kind::Object => false,
+        Kind::Floating(_) | Kind::Bits(_) | Kind::Pointer(_) | Kind::Object => false,
         _ => true,
     };
     if is_characters { charset::ascii_view(bytes) } else { bytes.to_vec() }
@@ -772,6 +780,7 @@ fn display(kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fault> {
     let n = match kind {
         Kind::Number(n) => n,
         Kind::Floating(f) => return f.display(bytes).map(String::into_bytes),
+        Kind::Bits(bits) => return Ok(bits.characters(bytes)),
         _ => return Ok(bytes.to_vec()),
     };
     let (digits, negative) = match n.repr {

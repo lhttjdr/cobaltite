@@ -125,5 +125,31 @@ values = ["first-byte"]
 value = "first-byte"
 why = "the item, each occurrence of a table and the group whose first item it is start at the first bit of the first available byte, as in ISO/IEC 1989 (13.18.1 and 8.5.1.5.3 of the draft of 2009); no page of Micro Focus tells what its compiler does"
 
+[UDT055]
+name = "unspecified.data.bit-comparison-lengths-mf"
+class = "unknown"
+scope = "MF"
+what = "whether a bit data item is equal to one, or to a boolean literal, of another length"
+searched = "Comparison of Nonnumeric Operands (HRLHLHPDF60C) extends the shorter operand with spaces, which no bit data item can have; Manipulating Bits (HHPTCHPTIP05, uyr1742952957772 of Visual COBOL 11.0) tests bit data items for equal or not equal and does not name lengths; HRLHLHPDF60A, HRLHLHPDF40G, HRLHLHPDF40Q and the known issues of boolean data items (GUID-653C3E8B) do not tell it; docs/evidence/micro-focus.md#mf-bit-items"
+values = ["zeros"]
+
+[UDT055.unguaranteed]
+value = "zeros"
+why = "the shorter operand is extended with zeros on the right, as ISO/IEC 1989 compares boolean operands (8.8.4.1.1.7 of the draft of 2009) and as MOVE pads bit data items (HHPTCHPTIP05); no page of Micro Focus tells what its compiler does"
+
+[UDT056]
+name = "unspecified.data.bits-with-group-mf"
+class = "unknown"
+scope = "MF"
+what = "what a MOVE between an alphanumeric group and a bit data item which is not of whole bytes from a byte on does, or one of a boolean literal to such a group, and how a bit data item or boolean literal is compared with one"
+searched = "MOVE (HRLHLHPDFA02) moves groups without conversion, and Relation Conditions (HRLHLHPDF60A, HRLHLHPDF60C) compares them as nonnumeric operands; neither tells which bytes the bits are, and HRLHLHPDF40V, Aligning Bit Data Items (HHPFCHPERF1K), Manipulating Bits (HHPTCHPTIP05) and the known issues of boolean data items (GUID-653C3E8B) do not name groups there; docs/evidence/micro-focus.md#mf-bit-items"
+
+[UDT057]
+name = "unspecified.data.bits-by-type-mf"
+class = "unknown"
+scope = "MF"
+what = "what a bit data item without a VALUE has at the start with INIT-BY-TYPE"
+searched = "INIT-BY-TYPE (GUID-FC6FFD2F) names alphabetic, alphanumeric, edited, numeric, index and pointer items, not boolean ones; VALUE (HRLHLHPDF40R) and the known issues of boolean data items (GUID-653C3E8B) do not tell it; docs/evidence/micro-focus.md#mf-bit-items"
+
 [retired]
 UDT011 = "proposed by the inventory (T0356) for BINARY (n) with fewer bytes than its picture needs, which is UDT046 (T0463)"

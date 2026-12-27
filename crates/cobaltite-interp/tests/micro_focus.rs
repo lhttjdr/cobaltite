@@ -2971,13 +2971,14 @@ fn literals_continued_after_tabs_hrcdrhcdirce() {
     assert_eq!(run("SOURCETABSTOP\"8\"", &format!("{}DISPLAY \"[AB", " ".repeat(20))), padded);
 }
 
-/// BINLIT (GUID-9B910ADC) tells whether b"" literals are numbers or booleans; they are refused
-/// here with either, so the directive has no effect.
+/// BINLIT (GUID-9B910ADC) tells whether b"" literals are numbers, the default, which are refused, or booleans, which cannot be
+/// moved to a numeric item (HRLHLHPDFA02). More of it, with items of PICTURE 1: micro_focus_bits.rs.
 #[test]
 fn binary_literals_with_binlit() {
-    for set in ["", "BINLIT\"NUMERIC\"", "BINLIT\"BOOLEAN\""] {
+    let number = "not supported: B\"101\" as a number, which it is without BINLIT\"BOOLEAN\" or an item of PICTURE 1 before it";
+    for (set, why) in [("", number), ("BINLIT\"NUMERIC\"", number), ("BINLIT\"BOOLEAN\"", "a boolean item cannot be moved to N")] {
         let errors = lowered_as(&fixed(set, "01 N PIC 9(3).", "    MOVE B\"101\" TO N."), SourceFormat::FIXED, None).unwrap_err();
-        assert!(errors.iter().any(|e| e.contains("not supported: B\"101\"")), "{set}: {errors:?}");
+        assert!(errors.iter().any(|e| e.contains(why)), "{set}: {errors:?}");
     }
 }
 

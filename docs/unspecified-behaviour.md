@@ -314,6 +314,9 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDT051` | `unspecified.data.sync-boundary-of-16-bytes-mf` | unknown | MF | refuse |
 | `UDT052` | `unspecified.data.bit-table-occurrences-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT054` | `unspecified.data.aligned-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT055` | `unspecified.data.bit-comparison-lengths-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT056` | `unspecified.data.bits-with-group-mf` | unknown | MF | refuse |
+| `UDT057` | `unspecified.data.bits-by-type-mf` | unknown | MF | refuse |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -712,11 +715,18 @@ The points in the registry now, with the levels that can accept them. A test kee
 - `UDT052` (MF): where the occurrences of a table of bit data items or bit groups start, if an occurrence is not of whole bytes or the first does not start at a byte. "Aligning Bit Data Items" (HHPFCHPERF1K) does not name `OCCURS` ([evidence](evidence/micro-focus.md#mf-bit-items)).
   - Refused by default: `check` reports an error, and neither the table, nor what follows it in its record, nor the groups around it have a place. `measured` refuses, as no source may be measured for MF.
   - `unguaranteed` lets each occurrence start at the bit after the one before, with a warning. So the items after the table have a place; the table has none to show where its occurrences do not start at a byte.
-  - `PIC 1(8) BIT OCCURS 3` from a byte on is not concerned. `run`, `java` and `compile` refuse bit data items at every level.
+  - `PIC 1(8) BIT OCCURS 3` from a byte on is not concerned. `run` refuses a program whose record has no place, and with `unguaranteed` a use of a table whose occurrences do not start at a byte.
 - `UDT054` (MF): where a bit data item or bit group with `ALIGNED` starts, if it would not be of whole bytes from a byte on without the clause. "Aligning Bit Data Items" (HHPFCHPERF1K) names the clause, and no page describes it ([evidence](evidence/micro-focus.md#mf-bit-items)).
   - Refused by default: `check` reports an error, and neither the item, nor what follows it in its record, nor the groups around it have a place. `measured` refuses, as no source may be measured for MF.
   - `unguaranteed` starts it at the first bit of the next free byte, with a warning: each occurrence of a table, and also a bit group whose first item has the clause.
   - Not placed at any level: such an item which redefines one that does not start at a byte, and `ALIGNED` in a table whose occurrences do not start at a byte.
+- `UDT055` (MF): whether a bit data item is equal to one, or to a boolean literal, of another length. The rule for nonnumeric operands extends the shorter one with spaces (HRLHLHPDF60C), which are no boolean characters, and the page on boolean data items does not name lengths (HHPTCHPTIP05) ([evidence](evidence/micro-focus.md#mf-bit-items)).
+  - Refused by default before the program runs, also for a value of a level 88 of another length than its item. `measured` refuses, as no source may be measured for MF.
+  - `unguaranteed` extends the shorter one with zeros on the right, with a warning.
+- `UDT056` (MF): a bit data item or boolean literal together with an alphanumeric group. A group is moved without conversion (HRLHLHPDFA02) and compared by the rules of nonnumeric operands (HRLHLHPDF60A, HRLHLHPDF60C), and no page tells which bytes the bits then are ([evidence](evidence/micro-focus.md#mf-bit-items)).
+  - Refused before the program runs, at every level, as no value is recorded: a `MOVE` between a group and an item which is not of whole bytes from a byte on, a `MOVE` of a boolean literal to a group, and every comparison of the two.
+  - A `MOVE` between a group and an item of whole bytes from a byte on, as `PIC 1(8) BIT` at level 01, is not concerned: its bytes are moved.
+- `UDT057` (MF): what a bit data item without a `VALUE` has at the start with `INIT-BY-TYPE`, whose page does not name such items (GUID-FC6FFD2F) ([evidence](evidence/micro-focus.md#mf-bit-items)). Refused before the program runs, at every level, as no value is recorded.
 - `UNC020` (ledger T0431, MF): what `FUNCTION LENGTH` gives for a DBCS literal (`G"..."`, `N"..."` under `DBCS`) or an NCHAR literal (`N"..."` under `NCHAR`, and up to level 15 a quoted literal of DBCS characters only). The Returned Values of `LENGTH` name only an "alphanumeric literal" and a "national literal" at every level (HRLHLHPDF70O, lhpdf70o.htm), so no page settles it ([evidence](evidence/README.md#length-nchar-t0443)).
   - Refused by default. `unguaranteed` counts characters, as for an item of the same class, with a warning; `measured` refuses, as no source may be measured for MF. Test `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`.
 - `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.

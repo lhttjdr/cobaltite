@@ -1433,6 +1433,18 @@ COBOL 和 Visual COBOL 2.3 及其更新不需要指令就有最多 38 位的 `CO
   - 用英文、日文和中文检索网络（Bing、Google、DuckDuckGo、Yahoo! JAPAN）：只有上述页面。
   - ISO/IEC 1989（不是 Micro Focus 的依据）：2009 年草案的 8.5.1.5.3 有相同的规则，没有 `OCCURS`；13.18.1 的规则 2 为 "An ALIGNED clause specified for a multiple-occurrence data item applies to each occurrence of that item"。因此没有该子句时，每次出现从下一个位开始，`unguaranteed` 就是这样做的。
 - `ALIGNED`：HHPFCHPERF1K 提到该子句（"when an ALIGNED clause is not specified"），但语言参考中没有页面描述它。HRLHLHPDF402 的格式中没有它，保留字表中只有 `ISO2002` 有这个词。在 ISO/IEC 1989（2009 年草案的 13.18.1）中，数据项从 "the first bit of the first available byte" 开始。严格模式对它给出警告。在它可能带来差别的地方，这是登记点 [UDT054](../unspecified-behaviour.md#已登记的点)，其 `unguaranteed` 按 ISO/IEC 1989 的说法处理；第一个数据项带该子句的组也从那里开始，因为两者从同一个位开始（8.5.1.5.3）。
+- 它们的行为，“Manipulating Bits”（Visual COBOL 6.0 日文版和 8.0 的 HHPTCHPTIP05；Visual COBOL 11.0 的 uyr1742952957772）以及各语句的页面：
+  - 第一位是高位：`B"1000"` 是 "bit 1"，BOOLEAN-OF-INTEGER 的最低位数字也在右边（HRLHLHPDF910）；
+  - `MOVE` 从第一位开始存放，"padding on the right with 0's"，HRLHLHPDFA02 对布尔接收项写有 "any necessary alignment and zero filling"；哪些类别可以互相移动也在该页，其中字母数字项含有 `0` 和 `1` 以外的字符是错误；
+  - 布尔项只测试 "equal or not equal"，长度为 1 的布尔项本身就是条件；
+  - `INITIALIZE` 给出零（HRLHLHPDF90B），`DISPLAY` 转换为 `USAGE DISPLAY`（HRLHLHPDF80D）；
+  - 不能有引用修改和 `JUSTIFIED`，也不能与 `CHARSET"EBCDIC"` 一起使用（GUID-653C3E8B）；
+  - `b""` 字面量由 `BINLIT"BOOLEAN"` 成为布尔值，`PICTURE 1` 的数据项在“该处”设置它（2.3 至 11.0 的 GUID-9B910ADC）。没有页面说明它在源文件的下一个程序中是否有效。
+- 没有说明、作为登记点的：不同长度的比较（[UDT055](../unspecified-behaviour.md#已登记的点)）、位数据项与字母数字组一起使用（[UDT056](../unspecified-behaviour.md#已登记的点)），以及使用 `INIT-BY-TYPE` 时的最初内容（[UDT057](../unspecified-behaviour.md#已登记的点)）。查找过：
+  - HRLHLHPDF60A 和 HRLHLHPDF60C（关系条件；较短的操作数用空格延长）、HRLHLHPDFA02（`MOVE`；组不做转换）、HRLHLHPDF40V、HRLHLHPDF40Q、HRLHLHPDF40R、HRLHLHPDF903、HRLHLHPDF60I、GUID-653C3E8B 和 GUID-FC6FFD2F：没有说明这三点。
+  - Manipulating Bits：amc.rocketsoftware.co.jp 上 Enterprise Developer 2.1、2.3 Update 1、4.0、6.0 和 11.0 的副本中没有（404）；上述三个版本没有说明这三点。
+  - 用英文、日文和中文检索网络（Bing、Google、Yahoo! JAPAN），内容为布尔项的 `MOVE`、不同长度的比较、`GROUP-USAGE BIT` 与组，以及 `INIT-BY-TYPE`：属于 Micro Focus 的只有 Manipulating Bits、`GROUP-USAGE` 和 REUZE Developer 的 `lhclan`。
+  - ISO/IEC 1989（不是 Micro Focus 的依据）：2009 年草案的 8.8.4.1.1.7 在较短的布尔操作数右边补零，UDT055 的 `unguaranteed` 就是这样做的。
 
 <a id="mf-without-level"></a>
 ## Micro Focus：不带级别的 MF、MFLEVEL 和 LANGLEVEL

@@ -314,6 +314,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT051` | `unspecified.data.sync-boundary-of-16-bytes-mf` | unknown | MF | refuse |
 | `UDT052` | `unspecified.data.bit-table-occurrences-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT054` | `unspecified.data.aligned-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT055` | `unspecified.data.bit-comparison-lengths-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT056` | `unspecified.data.bits-with-group-mf` | unknown | MF | refuse |
+| `UDT057` | `unspecified.data.bits-by-type-mf` | unknown | MF | refuse |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -712,11 +715,18 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UDT052`（MF）：ビット項目またはビット グループの表で、1 回の出現がバイト単位でないか、最初の出現がバイトから始まらないとき、各出現がどこから始まるか。「ビット データ項目の整列」（HHPFCHPERF1K）は `OCCURS` に触れていません（[証拠](evidence/micro-focus.md#mf-bit-items)）。
   - 既定では拒否します。`check` はエラーを報告し、その表、レコード内でその後にある項目、それを含む集団は位置を持ちません。`measured` は MF に実測できる情報源がないので拒否します。
   - `unguaranteed` は、各出現を直前の出現の次のビットから始め、警告を出します。これで表の後の項目は位置を持ちます。各出現がバイトから始まらない表そのものには、示せる位置がありません。
-  - バイトから始まる `PIC 1(8) BIT OCCURS 3` は対象外です。`run`、`java`、`compile` はどのレベルでもビット項目を拒否します。
+  - バイトから始まる `PIC 1(8) BIT OCCURS 3` は対象外です。`run` は、レコードが位置を持たないプログラムを拒否し、`unguaranteed` では、各出現がバイトから始まらない表の使用を拒否します。
 - `UDT054`（MF）：`ALIGNED` のあるビット項目またはビット グループが、句がなければバイトから始まるバイト単位にならないとき、どこから始まるか。「ビット データ項目の整列」（HHPFCHPERF1K）はこの句を挙げますが、説明するページはありません（[証拠](evidence/micro-focus.md#mf-bit-items)）。
   - 既定では拒否します。`check` はエラーを報告し、その項目、レコード内でその後にある項目、それを含む集団は位置を持ちません。`measured` は MF に実測できる情報源がないので拒否します。
   - `unguaranteed` は、次の空いているバイトの最初のビットから始め、警告を出します。表の各出現も、最初の項目にこの句があるビット グループも同じです。
   - どのレベルでも位置を持たないもの：バイトから始まらない項目を再定義するそのような項目と、各出現がバイトから始まらない表の中の `ALIGNED`。
+- `UDT055`（MF）：ビット項目が、長さの異なるビット項目またはブール定数と等しいかどうか。非数字の作用対象の規則は短いほうを空白で延ばします（HRLHLHPDF60C）が、空白はブール文字ではなく、ブール項目のページは長さに触れていません（HHPTCHPTIP05）（[証拠](evidence/micro-focus.md#mf-bit-items)）。
+  - 既定では、プログラムの実行前に拒否します。レベル 88 の値の長さがその項目と異なるときも同じです。`measured` は MF に実測できる情報源がないので拒否します。
+  - `unguaranteed` は、短いほうの右に 0 を補い、警告を出します。
+- `UDT056`（MF）：ビット項目またはブール定数と英数字の集団との組み合わせ。集団は変換せずに転記し（HRLHLHPDFA02）、非数字の作用対象の規則で比較します（HRLHLHPDF60A、HRLHLHPDF60C）が、そのときビットがどのバイトになるかを述べたページはありません（[証拠](evidence/micro-focus.md#mf-bit-items)）。
+  - 値が記録されていないので、どのレベルでもプログラムの実行前に拒否します：集団と、バイトから始まるバイト単位ではない項目との間の `MOVE`、ブール定数を集団へ移す `MOVE`、両者のすべての比較。
+  - 集団と、バイトから始まるバイト単位の項目（レベル 01 の `PIC 1(8) BIT` など）との間の `MOVE` は対象外です。そのバイトを転記します。
+- `UDT057`（MF）：`INIT-BY-TYPE` のもとで、`VALUE` のないビット項目が最初に持つ内容。この指令のページはそのような項目を挙げていません（GUID-FC6FFD2F）（[証拠](evidence/micro-focus.md#mf-bit-items)）。値が記録されていないので、どのレベルでもプログラムの実行前に拒否します。
 - `UNC020`（台帳 T0431、MF）：DBCS 定数（`DBCS` のもとの `G"..."`、`N"..."`）または NCHAR 定数（`NCHAR` のもとの `N"..."`、およびレベル 15 までの DBCS 文字だけの引用符付き定数）に対して `FUNCTION LENGTH` が返す値。どのレベルでも `LENGTH` の Returned Values が挙げるのは "alphanumeric literal" と "national literal" だけなので（HRLHLHPDF70O、lhpdf70o.htm）、これを決めるページはありません（[証拠](evidence/README.md#length-nchar-t0443)）。
   - 既定では拒否します。`unguaranteed` は同じ字類の項目と同じく文字数を数え、警告を出します。`measured` は MF に実測できる情報源がないので拒否します。テスト `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ の開発者向けキュー・マネージャーは認められた測定元ですが、まだ何も測っていないので、`measured` でも拒否します。

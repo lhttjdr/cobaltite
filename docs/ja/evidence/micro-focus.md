@@ -1434,6 +1434,18 @@ COBOL と Visual COBOL の 2.3 とその更新は、指令なしで 38 桁まで
   - 英語、日本語、中国語でのウェブ検索（Bing、Google、DuckDuckGo、Yahoo! JAPAN）：上のページだけです。
   - ISO/IEC 1989（Micro Focus の根拠にはなりません）：2009 年の草案の 8.5.1.5.3 は同じ規則で、`OCCURS` はありません。13.18.1 の規則 2 は "An ALIGNED clause specified for a multiple-occurrence data item applies to each occurrence of that item" です。したがって句がなければ各出現は次のビットから始まり、`unguaranteed` はそのようにします。
 - `ALIGNED`：HHPFCHPERF1K はこの句を挙げます（"when an ALIGNED clause is not specified"）が、言語リファレンスにこれを説明するページはありません。HRLHLHPDF402 の形式にはなく、予約語の一覧でこの語があるのは `ISO2002` だけです。ISO/IEC 1989（2009 年の草案の 13.18.1）では、項目は "the first bit of the first available byte" から始まります。厳密モードは警告します。違いが出うる箇所は登録項目 [UDT054](../unspecified-behaviour.md#登録済みの点) で、その `unguaranteed` は ISO/IEC 1989 のとおりにします。最初の項目にこの句がある集団も、両者が同じビットから始まる（8.5.1.5.3）ので、そこから始まります。
+- 動作、「Manipulating Bits」（Visual COBOL 6.0 日本語版と 8.0 の HHPTCHPTIP05、Visual COBOL 11.0 の uyr1742952957772）と各文のページ：
+  - 最初の桁は上位ビットです。`B"1000"` は "bit 1" で、BOOLEAN-OF-INTEGER でも最下位の数字は右にあります（HRLHLHPDF910）。
+  - `MOVE` は最初の桁から格納し、"padding on the right with 0's" です。HRLHLHPDFA02 も、ブールの受け取り側について "any necessary alignment and zero filling" と述べます。どの項類の間で転記できるかも同じページにあり、`0` と `1` 以外の文字を持つ英数字項目はエラーです。
+  - ブール項目の検査は "equal or not equal" だけで、長さ 1 のものはそれ自体が条件になります。
+  - `INITIALIZE` は 0 を入れ（HRLHLHPDF90B）、`DISPLAY` は `USAGE DISPLAY` に変換します（HRLHLHPDF80D）。
+  - 部分参照と `JUSTIFIED` はできず、`CHARSET"EBCDIC"` とは併用できません（GUID-653C3E8B）。
+  - `b""` リテラルは `BINLIT"BOOLEAN"` でブール値になり、`PICTURE 1` の項目が「その時点で」それを設定します（2.3 から 11.0 の GUID-9B910ADC）。ソースの次のプログラムでも有効かを述べたページはありません。
+- 述べたページがなく、登録項目としたもの：長さの異なる比較（[UDT055](../unspecified-behaviour.md#登録済みの点)）、ビット項目と英数字の集団との組み合わせ（[UDT056](../unspecified-behaviour.md#登録済みの点)）、`INIT-BY-TYPE` のもとでの最初の内容（[UDT057](../unspecified-behaviour.md#登録済みの点)）。調べた箇所：
+  - HRLHLHPDF60A と HRLHLHPDF60C（比較条件。短い作用対象は空白で延ばす）、HRLHLHPDFA02（`MOVE`。集団は変換しない）、HRLHLHPDF40V、HRLHLHPDF40Q、HRLHLHPDF40R、HRLHLHPDF903、HRLHLHPDF60I、GUID-653C3E8B、GUID-FC6FFD2F：この 3 点の記述なし。
+  - Manipulating Bits：amc.rocketsoftware.co.jp にある Enterprise Developer 2.1、2.3 Update 1、4.0、6.0、11.0 の写しにはありません（404）。上の 3 つの版に、この 3 点の記述はありません。
+  - 英語、日本語、中国語でのウェブ検索（Bing、Google、Yahoo! JAPAN）。ブール項目の `MOVE`、長さの異なる比較、`GROUP-USAGE BIT` と集団、`INIT-BY-TYPE` について：Micro Focus のものは、Manipulating Bits、`GROUP-USAGE`、REUZE Developer の `lhclan` だけです。
+  - ISO/IEC 1989（Micro Focus の根拠にはなりません）：2009 年の草案の 8.8.4.1.1.7 は、短いブール作用対象の右に 0 を補います。UDT055 の `unguaranteed` はそのようにします。
 
 <a id="mf-without-level"></a>
 ## Micro Focus：レベルのない MF、MFLEVEL、LANGLEVEL

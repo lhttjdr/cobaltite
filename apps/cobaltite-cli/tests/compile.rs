@@ -630,9 +630,9 @@ fn locks_for_records_are_refused_in_compiled_programs_hrlhlhpdfa07_hrcdrhcdir1f_
     fs::remove_dir_all(&work).unwrap();
 }
 
-/// A bit data item of Micro Focus (HRLHLHPDF40Q) is refused when compiling, as `run` refuses it, and nothing is executed.
+/// A bit data item of Micro Focus (HRLHLHPDF40Q), which `run` executes, is refused when compiling, and no program is made.
 #[test]
-fn bit_items_are_refused_when_compiling_as_run_does_hrlhlhpdf40q() {
+fn bit_items_are_refused_when_compiling_hrlhlhpdf40q() {
     let options = match native::options() {
         Ok(o) => o,
         Err(why) => return eprintln!("Skipped: {why}."),
@@ -640,14 +640,14 @@ fn bit_items_are_refused_when_compiling_as_run_does_hrlhlhpdf40q() {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("refused-bits-{}", std::process::id()));
     fs::create_dir_all(&work).unwrap();
     let source = work.join("bits.cbl");
-    fs::write(&source, "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. BITS.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 A PIC 1(4) USAGE BIT.\n       PROCEDURE DIVISION.\n           DISPLAY 'runs'.\n           STOP RUN.\n").unwrap();
+    fs::write(&source, "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. BITS.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 A PIC 1(4) USAGE BIT VALUE B\"0110\".\n       PROCEDURE DIVISION.\n           DISPLAY A.\n           STOP RUN.\n").unwrap();
     let program = work.join("bits");
     let compiled = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
     let ran = cobaltite().arg("run").args(["--dialect", "MF"]).arg(&source).output().unwrap();
-    for o in [&compiled, &ran] {
-        assert!(!o.status.success() && o.stdout.is_empty(), "{}", shown(o));
-        assert!(String::from_utf8_lossy(&o.stderr).contains("not supported: A has USAGE BIT (HRLHLHPDF40Q), and Cobaltite does not execute bit data items yet"), "{}", shown(o));
-    }
+    assert!(ran.status.success(), "{}", shown(&ran));
+    assert_eq!(String::from_utf8_lossy(&ran.stdout).trim_end(), "0110", "{}", shown(&ran));
+    assert!(!compiled.status.success() && compiled.stdout.is_empty(), "{}", shown(&compiled));
+    assert!(String::from_utf8_lossy(&compiled.stderr).contains("not supported when compiling: A has USAGE BIT (HRLHLHPDF40Q)"), "{}", shown(&compiled));
     assert!(!program.exists());
     fs::remove_dir_all(&work).unwrap();
 }

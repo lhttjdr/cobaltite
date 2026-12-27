@@ -314,6 +314,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT051` | `unspecified.data.sync-boundary-of-16-bytes-mf` | unknown | MF | refuse |
 | `UDT052` | `unspecified.data.bit-table-occurrences-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT054` | `unspecified.data.aligned-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT055` | `unspecified.data.bit-comparison-lengths-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT056` | `unspecified.data.bits-with-group-mf` | unknown | MF | refuse |
+| `UDT057` | `unspecified.data.bits-by-type-mf` | unknown | MF | refuse |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -712,11 +715,18 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UDT052`（MF）：由位数据项或位组构成的表，若一次出现不是整字节，或第一次出现不从字节开始，各次出现从哪里开始。“Aligning Bit Data Items”（HHPFCHPERF1K）没有提到 `OCCURS`（[证据](evidence/micro-focus.md#mf-bit-items)）。
   - 默认拒绝：`check` 报告错误，该表、其记录中在它之后的数据项以及包含它的组都没有位置。`measured` 拒绝，因为 MF 没有可实测的来源。
   - `unguaranteed` 让每次出现从前一次之后的下一个位开始，并给出警告。这样表之后的数据项就有了位置；若各次出现不从字节开始，表本身没有可显示的位置。
-  - 从字节开始的 `PIC 1(8) BIT OCCURS 3` 不受影响。`run`、`java` 和 `compile` 在每个级别都拒绝位数据项。
+  - 从字节开始的 `PIC 1(8) BIT OCCURS 3` 不受影响。`run` 拒绝记录没有位置的程序；在 `unguaranteed` 下，拒绝使用各次出现不从字节开始的表。
 - `UDT054`（MF）：带 `ALIGNED` 的位数据项或位组，若没有该子句就不是从字节开始的整字节，它从哪里开始。“Aligning Bit Data Items”（HHPFCHPERF1K）提到该子句，但没有页面描述它（[证据](evidence/micro-focus.md#mf-bit-items)）。
   - 默认拒绝：`check` 报告错误，该数据项、其记录中在它之后的数据项以及包含它的组都没有位置。`measured` 拒绝，因为 MF 没有可实测的来源。
   - `unguaranteed` 让它从下一个空闲字节的第一个位开始，并给出警告：表的每次出现如此，第一个数据项带该子句的位组也如此。
   - 在任何级别都没有位置的：重定义了不从字节开始的数据项的此类数据项，以及各次出现不从字节开始的表中的 `ALIGNED`。
+- `UDT055`（MF）：位数据项与另一长度的位数据项或布尔字面量是否相等。非数字操作数的规则用空格延长较短的一方（HRLHLHPDF60C），而空格不是布尔字符；关于布尔数据项的页面没有提到长度（HHPTCHPTIP05）（[证据](evidence/micro-focus.md#mf-bit-items)）。
+  - 默认在程序执行之前拒绝，层级 88 的值与其数据项长度不同时也一样。`measured` 拒绝，因为 MF 没有可实测的来源。
+  - `unguaranteed` 在较短的一方右边补零，并给出警告。
+- `UDT056`（MF）：位数据项或布尔字面量与字母数字组一起使用。组的移动不做转换（HRLHLHPDFA02），比较按非数字操作数的规则进行（HRLHLHPDF60A、HRLHLHPDF60C），但没有页面说明这时各个位是哪些字节（[证据](evidence/micro-focus.md#mf-bit-items)）。
+  - 没有记录值，所以每个级别都在程序执行之前拒绝：组与不是从字节开始的整字节数据项之间的 `MOVE`、把布尔字面量移到组的 `MOVE`，以及两者的任何比较。
+  - 组与从字节开始的整字节数据项（如层级 01 的 `PIC 1(8) BIT`）之间的 `MOVE` 不受影响：移动的是其字节。
+- `UDT057`（MF）：使用 `INIT-BY-TYPE` 时，没有 `VALUE` 的位数据项最初有什么内容。该指令的页面没有提到这类数据项（GUID-FC6FFD2F）（[证据](evidence/micro-focus.md#mf-bit-items)）。没有记录值，所以每个级别都在程序执行之前拒绝。
 - `UNC020`（台账 T0431，MF）：`FUNCTION LENGTH` 对 DBCS 字面量（`DBCS` 下的 `G"..."`、`N"..."`）或 NCHAR 字面量（`NCHAR` 下的 `N"..."`，以及到级别 15 为止只含 DBCS 字符的带引号字面量）给出什么。各级别 `LENGTH` 的 Returned Values 只提到 "alphanumeric literal" 和 "national literal"（HRLHLHPDF70O、lhpdf70o.htm），所以没有页面说明（[证据](evidence/README.md#length-nchar-t0443)）。
   - 默认拒绝。`unguaranteed` 按字符计数，与同一类别的数据项相同，并给出警告；`measured` 拒绝，因为 MF 没有可实测的来源。测试 `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ 开发版队列管理器是允许的来源，但还没有实测，所以 `measured` 仍然拒绝。
