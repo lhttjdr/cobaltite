@@ -815,6 +815,31 @@ Both are executed as their pages tell them; what the pages leave open is refused
   - without either: COBOL 3.2 for HP MPE/iX 5.0 (language-reference-44), Object COBOL 4.1 and 4.1.20 for UNIX, Object COBOL Developer Suite 4.1.40 and 4.2, Net Express 3.0 and 3.1, Server Express 1.0 to 2.2 SP1, Mainframe Express 2.5 SP1 (lrpdf6: "relation, class, condition-name, switch-status, and sign conditions").
 - The NilObject: "A null object handle is always taken to refer to the NilObject" (10.6.1 of "OO Programming with Object COBOL"); its class "nil" inherits from Base (`class-id. nilobject ... inherits from base`, nil.cbl of Personal COBOL for Windows 1.1, `reference/micro-focus/personal-cobol-1.1/`).
 
+<a id="mf-cobdir-place"></a>
+## Micro Focus: where cobol.dir and cobopt are in COBDIR, and directives.mf
+
+The pages of the versions name different places. For some versions no page was found. Conclusion: [options.md](../dialects/compatibility/options.md).
+
+- `cobol.dir` in `$COBDIR`: system-reference-1-39 of COBOL for UNIX (HP MPE/iX 5.0, COBOL 3.2); cycobc of Server Express 4.0 SP2 (10.2.6.2.1), 5.0 and 5.1 (9.2.6.2.1); FAQ SX02007 of amc.rocketsoftware.co.jp for Server Express; HHBUCHCOMP09 of Enterprise Developer 2.1, 2.2, 2.2 Update 1 and 2.3.
+- `cobol.dir` in `$COBDIR/etc`: HHBUCHCOMP09 of Enterprise Developer 2.2 Update 2 and 2.3 Update 1, of Visual COBOL 2.3 Update 2 and of 3.0 to 11.0; dee1742952353017 of 12.0. So the page of 2.3 disagrees with those before and after it.
+- `cobopt`: `$COBDIR/cobopt` in system-reference-1-39; `$COBDIR/etc/cobopt` in cycobc of Server Express 4.0 SP2, 5.0 and 5.1.
+- `COBOPT` as the path of a file: cyaenv and cycobc of Server Express 4.0 SP2, system-reference-2-78; dbedb2 of Server Express 2.0.11 and 2.2 SP1 (`COBOPT=pathname/filename`).
+- `directives.mf`: a technology preview in 9.0 (GUID-F4E050FE, GUID-6CA90745, GUID-10EA0775); ocv1760453527613 of 10.0, abv1742951388503 of 11.0, yqb1776857029111, chw1776857187575 and syf1742953090009 of 12.0. Not in the Japanese contents of 8.0. The Japanese pages of 10.0 and 11.0 are not on amc.rocketsoftware.co.jp (404), and GUID-BC811861 of 11.0 in Japanese does not name it; iqb1742952353169 of 11.0 in English does.
+- Searched for a place of `cobol.dir` without result: `reference/micro-focus/` of Object COBOL 4.1, Net Express 3.0 to 5.1, Server Express 1.0 to 4.0 SP1; `cycobc.htm` and HHBUCHCOMP09 under VC21, VC22, VC22U1, VC22U2, VC23 and VC23U1 of amc.rocketsoftware.co.jp (not there). Bing gives nothing for `directives.mf` with `MFCROW_DISABLE`.
+
+<a id="mf-cobdir-list"></a>
+## Micro Focus: files of directives and a COBDIR with several paths
+
+No page tells whether `cobol.dir`, `cobopt` or a file which `USE` or `DIRECTIVES` names is looked for in each path of `COBDIR`. Conclusion: [options.md](../dialects/compatibility/options.md).
+
+- `cobol.dir`, all of one folder: "the COBOL system directory indicated by the COBDIR environment variable" (system-reference-1-39 of COBOL for UNIX, HP MPE/iX 5.0); 10.2.6.2.1 of cycobc, Server Express 4.0 SP2; HHBUCHCOMP09 of Enterprise Developer 2.1 to 11.0 and Visual COBOL 2.3 to 11.0.
+- `cobopt`: 10.2.2.1.1 of cycobc, Server Express 4.0 SP2, and system-reference-1-39 name one file, `$COBDIR/etc/cobopt` or `$COBDIR/cobopt`.
+- Files of directives: the current directory and "the COBOL system directory" (HHBUCHCOMP0A of Visual COBOL 8.0; HRCDRHCDIR2R of 2.1 to 11.0).
+- `COBDIR` itself: one path in cyaenv of Server Express 4.0 SP2 and in system-reference-2-73; a list in 1.12 of prwrit, Object COBOL 4.1 (`;`), in 2.2.1.2 of prcall, Server Express 2.0 (`:`), and in the FAQ NX03001 of amc.rocketsoftware.co.jp (`C:\NetExpress\Base\Bin;C:\Myprgs`), for called programs.
+- Looked for along the list by their own pages: `cobsql.dir` (dbcsql of Net Express 3.0; vpw1742952351254), `mfextmap.dat` (BKFHFHNAMES017), `fhredir.cfg` (18.2.1.2 of fhfsha, Object COBOL 4.1) and `mftools.cfg` (13.4 of pracon, Object COBOL 4.1). They do not tell of the files of directives.
+- Searched in `reference/micro-focus/`: the 721 pages with `COBDIR` and the 410 with `cobol.dir`, for several, multiple, 複数, colon, コロン and along near them.
+- Web, in English, Japanese and Chinese, for `cobol.dir` or `cobopt` with `COBDIR` and several paths: Bing and Yahoo! JAPAN give the pages above and the forum of Rocket Software, whose thread "COBDIR Issue" (11802) says that `COBDIR` is to be the place where the product is installed and that `cobol.dir` is recognized in the current directory and in `%COBDIR%\etc`; it tells of no list. Google gives two pages of uvsoftware.ca, which do not tell either. Bing gave nothing with `site:docs.rocketsoftware.com`.
+
 ## Micro Focus: the file handler configuration file and IDXFORMAT (T0416, 2026-12-25)
 
 The 2.3 pages give the name of the file and its options, but not where `extfh.cfg` is; that is taken from the pages which tell it ([execution.md](../dialects/compatibility/execution.md#the-file-handler-configuration-of-micro-focus)).

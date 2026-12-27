@@ -1280,13 +1280,17 @@ cobaltite-rules).
 The directives count in the order of the manual of Micro Focus (GUID-BC811861 of Visual
 COBOL 8.0), and what comes later overrides what comes before it:
 
-1. `cobol.dir`, in the current folder and then in `etc` below `COBDIR`, unless `NOCOBOLDIR`
+1. `cobol.dir`, in the current folder and then in `etc` below `COBDIR` or, [by version](../directives.md#cobol-dir-and-cobopt-by-version), in `COBDIR` itself, unless `NOCOBOLDIR`
    is given.
-2. The options `-C` in `$COBDIR/etc/cobopt`, then those in the environment variable `COBOPT`.
+2. The options `-C` in `$COBDIR/etc/cobopt`, then those in the environment variable `COBOPT`, or in the file which it names.
    The manual has these for UNIX only, so they are read only where `platform` of the rules is `"unix"`,
    whichever machine runs Cobaltite; without `platform`, either of them is an error.
 3. The directives of `cobaltite.toml` and those of the command line.
 4. `$SET` in the source.
+
+**`COBDIR` with several folders** (apart by `:` or `;`): where one of them has a `cobol.dir`, a `cobopt` or a file of `USE` which would count, the command is refused with a message that names it, as no page tells whether each folder is looked in. What to do: [COBDIR with several folders](../directives.md#cobdir-with-several-folders).
+
+**`directives.mf`**, which the compiler reads from 9.0 on, is not read: where one would count, the command is refused. What to do: [directives.mf](../directives.md#directives-mf).
 
 **How the files of directives are read.** `cobol.dir`, `$COBDIR/etc/cobopt` and the files of `USE` and `DIRECTIVES` are read in the encoding of the sources (`--encoding`), such as Shift_JIS or EUC-JP. Details: [evidence.md](../../evidence/micro-focus.md#mf-directive-files).
 

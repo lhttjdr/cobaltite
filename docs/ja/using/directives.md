@@ -2,11 +2,11 @@
 
 この文書は英語版 [`docs/using/directives.md`](../../using/directives.md) の翻訳です。正式なのは英語版です。
 
-指令のために、設定したバージョンの指令にない値のために、または省略値をマニュアルから決められない指令がないために Cobaltite がプログラムを拒否したとき、何を直し、何を設定するかを説明します。
+指令のために、設定したバージョンの指令にない値のために、省略値をマニュアルから決められない指令がないために、または使われるかもしれない指令ファイルや Cobaltite が読まない指令ファイルがあるために Cobaltite がプログラムを拒否したとき、何を直し、何を設定するかを説明します。
 
 関連：[指令の効果](../dialects/compatibility/option-effects.md) · [バージョンごとの違い](../dialects/dialect-versions.md) · [Micro Focus の指令](input/README.md#micro-focus-の指令) · [文書の目次](../README.md#文書の目次)
 
-**プログラムは実行の前に拒否され、何も実行されません。** コード [`UDI007`](#dbcs-のない-pic-n-と-pic-g)、[`UDI073` または `UDI074`](#後のバージョンで加わった値) の付いたメッセージは受け入れることができ、プログラムは警告付きで実行されます。ほかの場合は、`--unspecified` のどのレベルでも受け入れられません。マニュアルに定めがあるからです。
+**プログラムは実行の前に拒否され、何も実行されません。** コード [`UDI007`](#dbcs-のない-pic-n-と-pic-g)、[`UDI073` または `UDI074`](#後のバージョンで加わった値) の付いたメッセージは受け入れることができ、プログラムは警告付きで実行されます。ほかの場合は、`--unspecified` のどのレベルでも受け入れられません。マニュアルに定めがあるか、使うファイルを利用者が選ぶもの（[複数のフォルダ](#複数のフォルダがある-cobdir)、[バージョン](#cobol-dir-and-cobopt-by-version)、[`directives.mf`](#directives-mf)）だからです。
 
 ## メッセージから対処へ
 
@@ -24,6 +24,16 @@
 | `… DBCS"3" is not the default up to level 7 … give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals` | レベル 7 までのバージョンで同じ場合です。Windows でも同じです | [`DBCS"3"` を書く](#dbcs-のない-pic-n-と-pic-g) |
 | `… NODBCS is in effect, the default on UNIX at level 11 … give DBCS"3" in the program` | UNIX 向けの Server Express 2.0 または 2.2 で同じ場合です。そこでの省略値は `NODBCS` です | [`DBCS"3"` を書く](#dbcs-のない-pic-n-と-pic-g) |
 | `… at level 11 NODBCS is the default on UNIX …, and the rules do not tell the platform: give DBCS"3" in the program …` | レベル 11 で同じ場合で、どのシステム向けのプログラムかが Cobaltite に伝えられていません。`DBCS"3"` はどちらのシステムでも省略値ではありません | [`DBCS"3"` を書く](#dbcs-のない-pic-n-と-pic-g) |
+| `not supported: COBDIR has several paths, …, and there is …, but no page tells whether cobol.dir is looked for in each of them …` | `COBDIR` がリストで、そのフォルダのどれかに `etc/cobol.dir` があります | [ファイルを現在のフォルダに置くか、`COBDIR` を 1 つのフォルダにする](#複数のフォルダがある-cobdir) |
+| `not supported: COBDIR has several paths, …, and there is …, but no page tells whether cobopt is looked for in each of them …` | UNIX 向けで、`etc/cobopt` について同じ場合です | [`COBDIR` を 1 つのフォルダにする](#複数のフォルダがある-cobdir) |
+| `not supported: COBDIR has several paths, …, and there is …, but no page tells whether the file of directives … is looked for in each of them …` | `USE` または `DIRECTIVES` の指すファイルが、リストのフォルダにしかありません | [ファイルを現在のフォルダに置くか、完全なパスを書く](#複数のフォルダがある-cobdir) |
+| `not supported: … is there, but no version of Micro Focus is set, and up to 2.2 Update 1 the compiler looks for cobol.dir in the folder of COBDIR itself, later in its folder etc …` | `cobol.dir` が、古いコンパイラーの探す `COBDIR` のフォルダそのものにあり、バージョンの設定がありません | [バージョンを設定する](#cobol-dir-and-cobopt-by-version) |
+| `not supported: … is there, but no page was found which tells whether this version looks for cobol.dir in the folder of COBDIR itself or in its folder etc: …` | 設定したバージョンのマニュアルが見つかっていません | [ファイルを現在のフォルダに置く](#cobol-dir-and-cobopt-by-version) |
+| `not supported: … is there, but the page of 2.3 tells that cobol.dir is looked for in the folder of COBDIR itself, but those of 2.2 Update 2 and 2.3 Update 1 in its folder etc …` | `MF:2.3` を設定していて、`etc` に `cobol.dir` があります | [使われるファイルを現在のフォルダに置く](#cobol-dir-and-cobopt-by-version) |
+| `not supported: … is there, but no version of Micro Focus is set, and COBOL 3.2 reads cobopt in the folder of COBDIR itself, Server Express 4.0 SP2 and later ones in its folder etc …` | UNIX 向けで、`cobopt` が `COBDIR` のフォルダそのものにあり、バージョンの設定がありません | [バージョンを設定する](#cobol-dir-and-cobopt-by-version) |
+| `not supported: … is there, but no page was found which tells whether this version reads cobopt in the folder of COBDIR itself or in its folder etc: …` | UNIX 向けで、設定したバージョンのマニュアルが見つかっていません | [ファイルを `COBOPT` で指定する](#cobol-dir-and-cobopt-by-version) |
+| `not supported: … is there, whose directives count from 9.0 on, after those of cobol.dir, for each source which its patterns match, and Cobaltite does not read it …` | 現在のフォルダかその上のフォルダに `directives.mf` があります | [その指令を自分で与える](#directives-mf) |
+| `The environment variable COBOPT names a file with options of cob, …, which is not there …` | `COBOPT` がパスで、そのファイルがありません | [`COBOPT` を直す](#cobol-dir-and-cobopt-by-version) |
 
 ## ODOSLIDE とブール項目
 
@@ -134,6 +144,103 @@ rules = { UDI073 = "unguaranteed", UDI074 = "unguaranteed" }
 ```
 
   点を受け入れた場合、そのバージョンの Micro Focus コンパイラーがその値を受け付けるという保証はありません。
+
+## 複数のフォルダがある COBDIR
+
+**`COBDIR` がフォルダのリストで、そのどれかに指令ファイルがあり、そのファイルが使われることになる場合、コマンドは拒否されます。** フォルダの区切りは `:` または `;` です。対象のファイルは `etc/cobol.dir`、UNIX では `etc/cobopt`、それに `USE` と `DIRECTIVES` の指すファイルです。Micro Focus のページはこれらについて 1 つのフォルダしか述べていないので、お使いのコンパイラーがそのファイルを読むかどうかは Cobaltite にはわかりません。指令のないファイルは使われません。空のファイル、注記だけのファイル、`set COBCPY=…` のような行だけの `cobopt` がそうです。使われるファイルがリストのどのフォルダにもなければ、何も変わりません。
+
+ファイル `/opt/app/etc/cobol.dir` があると、このプログラムは拒否されます：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. HELLO.
+       PROCEDURE DIVISION.
+           DISPLAY "done"
+           STOP RUN.
+```
+
+```
+export COBDIR=/opt/cobol:/opt/app
+cobaltite run --dialect MF HELLO.cbl
+```
+
+```
+not supported: COBDIR has several paths, /opt/cobol:/opt/app, and there is /opt/app/etc/cobol.dir, but no page tells whether cobol.dir is looked for in each of them
+```
+
+- **`cobol.dir` をコンパイラーが読んでいるなら、** 現在のフォルダにコピーします。`--project` のときはプロジェクトのフォルダです。最初にそこを探すので、`COBDIR` はそのままでかまいません：
+
+```
+cp /opt/app/etc/cobol.dir .
+```
+
+- **`cobol.dir` をコンパイラーが読んでいないなら、** `NOCOBOLDIR` を与えます。コマンド行に書くか、`cobaltite.toml` の `[source]` の下に `directives = ["NOCOBOLDIR"]` と書きます：
+
+```
+cobaltite run --dialect MF --directives NOCOBOLDIR HELLO.cbl
+```
+
+- **`cobopt`：** Cobaltite に対しては、`COBDIR` を、コンパイラーが `etc/cobopt` を読んでいる 1 つのフォルダにします。ほかのフォルダは探さなくなるので、そのどれかの `cobol.dir` や `cobsql.dir` をコンパイラーが読んでいるなら、先に上のように現在のフォルダにコピーします：
+
+```
+export COBDIR=/opt/app
+```
+
+- **`USE` または `DIRECTIVES` の指すファイル：** 現在のフォルダに置くか、完全なパスを書きます。
+
+<a id="cobol-dir-and-cobopt-by-version"></a>
+## バージョンごとの cobol.dir と cobopt
+
+**`COBDIR` のどのフォルダの `cobol.dir` が使われるかはバージョンによるので、コンパイルに使うバージョンを設定してください。** 現在のフォルダがいつも先です。
+
+| バージョン | `cobol.dir` | `cobopt`（UNIX） |
+| --- | --- | --- |
+| COBOL 3.2 | `$COBDIR` | `$COBDIR` |
+| Server Express 4.0 SP2 ～ 5.1、2.1、2.2、2.2 Update 1、2.3 | `$COBDIR` | `$COBDIR/etc` |
+| 2.2 Update 2、2.3 Update 1 以降 | `$COBDIR/etc` | `$COBDIR/etc` |
+| 2.1 より前のほかのバージョン | ページが見つからず、どちらにあっても拒否します | Server Express 4.0 SP1 までは同じ |
+
+バージョンの設定がなければ最新のものとして扱い、もう一方の場所にあるファイルは拒否します。`MF:2.3` では、`$COBDIR/etc` の `cobol.dir` も拒否します。2.3 の前と後のバージョンがそこを探すためです。ファイル `/opt/microfocus/cobol.dir` があると、次のコマンドは拒否されます：
+
+```
+export COBDIR=/opt/microfocus
+cobaltite run --dialect MF HELLO.cbl
+```
+
+- **バージョンを設定します。** ここでは Server Express 5.0 です。`cobaltite.toml` では `[source]` の下に `dialect = "MF:SX5.0"` と `rules = ["MF"]` を書きます：
+
+```
+cobaltite run --dialect MF:SX5.0 --rules MF HELLO.cbl
+```
+
+- **`MF:2.3` と、ページが見つかっていないバージョンでは、** コンパイラーが読んでいる `cobol.dir` を現在のフォルダに置きます。`--project` のときはプロジェクトのフォルダです。`NOCOBOLDIR` を与えるのは、どれも読んでいないときだけです。その場合、どちらのファイルも読みません。
+- **ページが見つかっていないバージョンの `cobopt` では、** まず、コンパイラーが読んでいる `cobol.dir` と `cobsql.dir` を現在のフォルダに置きます。元の `COBDIR` ではもう探さなくなるためです。次に、コンパイラーが `cobopt` を読んでいるなら `COBOPT` をそのパスにし、`COBDIR` をこれらのファイルのないフォルダにします。`COBOPT` にすでにオプションがあれば、そのファイルのコピーの終わりに書き、コピーのほうを指定します。ここの `unix.toml` は [UNIX 用の規則ファイル](#dbcs-のない-pic-n-と-pic-g)です：
+
+```
+export COBOPT=/opt/microfocus/cobopt
+export COBDIR=/opt/empty
+cobaltite run --dialect MF:SX2.2 --rules unix.toml HELLO.cbl
+```
+
+`COBOPT` は、`-C TRUNC` のようなオプションか、そのようなオプションのあるファイルのパス（現在のフォルダから見たもの。例：`COBOPT=temp/options`）です。そのファイルがなければ、Cobaltite はそう伝え、何も実行しません。
+
+<a id="directives-mf"></a>
+## directives.mf
+
+**Cobaltite は `directives.mf` を読まず、それが使われることになる場合は拒否します。** Visual COBOL と Enterprise Developer は 9.0 から、現在のフォルダとその上のフォルダで、`@root` のあるものまでこれを読みます。影響を受けるのは、これらのバージョンと、バージョンのない `MF` です。指令のないファイルは使われません。`[*.{psb,PSB}]` のように `.psb`、`.dbd`、`.mfs` のファイルだけのパターンの下にある指令も使われません。次のファイルは拒否されます：
+
+```
+@root
+[*.cbl]
+trunc
+```
+
+- **その中の、ソースに当てはまる指令を** `--directives` または `cobaltite.toml` の `directives` で与え、このファイルを使わないことを `MFCROW_DISABLE` で Cobaltite に伝えます：
+
+```
+export MFCROW_DISABLE=Y
+cobaltite run --dialect MF --directives TRUNC HELLO.cbl
+```
 
 ## DBCS のない PIC N と PIC G
 

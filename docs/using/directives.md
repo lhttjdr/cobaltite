@@ -1,10 +1,10 @@
 # When a directive is refused (Micro Focus)
 
-What to change or set when Cobaltite refuses a program because of a directive, because of a value which the directive does not have in the version which is set, or because a directive is missing whose default the manuals do not settle.
+What to change or set when Cobaltite refuses a program because of a directive, because of a value which the directive does not have in the version which is set, because a directive is missing whose default the manuals do not settle, or because of a file of directives which may count or which Cobaltite does not read.
 
 Related: [effects of the directives](../dialects/compatibility/option-effects.md) · [differences between the versions](../dialects/dialect-versions.md) · [directives of Micro Focus](input/README.md#directives-of-micro-focus) · [all docs](../README.md)
 
-**The program is refused before it runs, and nothing of it is executed.** A message with a code, [`UDI007`](#pic-n-and-pic-g-without-dbcs), [`UDI073` or `UDI074`](#values-which-came-with-a-later-version), can be accepted, and the program then runs with a warning. No level of `--unspecified` accepts the others: the manuals settle them.
+**The program is refused before it runs, and nothing of it is executed.** A message with a code, [`UDI007`](#pic-n-and-pic-g-without-dbcs), [`UDI073` or `UDI074`](#values-which-came-with-a-later-version), can be accepted, and the program then runs with a warning. No level of `--unspecified` accepts the others: the manuals settle them, or you choose the file ([several folders](#cobdir-with-several-folders), [the version](#cobol-dir-and-cobopt-by-version), [`directives.mf`](#directives-mf)).
 
 ## From the message to the remedy
 
@@ -22,6 +22,16 @@ Related: [effects of the directives](../dialects/compatibility/option-effects.md
 | `… DBCS"3" is not the default up to level 7 … give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals` | The same with a version up to level 7, on Windows too | [Write `DBCS"3"`](#pic-n-and-pic-g-without-dbcs) |
 | `… NODBCS is in effect, the default on UNIX at level 11 … give DBCS"3" in the program` | The same for UNIX with Server Express 2.0 or 2.2, where `NODBCS` is the default | [Write `DBCS"3"`](#pic-n-and-pic-g-without-dbcs) |
 | `… at level 11 NODBCS is the default on UNIX …, and the rules do not tell the platform: give DBCS"3" in the program …` | The same at level 11, and nothing tells Cobaltite for which system the program is. `DBCS"3"` is the default on neither | [Write `DBCS"3"`](#pic-n-and-pic-g-without-dbcs) |
+| `not supported: COBDIR has several paths, …, and there is …, but no page tells whether cobol.dir is looked for in each of them …` | `COBDIR` is a list, and a folder of it has `etc/cobol.dir` | [Put the file in the current folder, or set `COBDIR` to one folder](#cobdir-with-several-folders) |
+| `not supported: COBDIR has several paths, …, and there is …, but no page tells whether cobopt is looked for in each of them …` | The same with `etc/cobopt`, for UNIX | [Set `COBDIR` to one folder](#cobdir-with-several-folders) |
+| `not supported: COBDIR has several paths, …, and there is …, but no page tells whether the file of directives … is looked for in each of them …` | `USE` or `DIRECTIVES` names a file which is only in a folder of the list | [Put the file in the current folder, or give its whole path](#cobdir-with-several-folders) |
+| `not supported: … is there, but no version of Micro Focus is set, and up to 2.2 Update 1 the compiler looks for cobol.dir in the folder of COBDIR itself, later in its folder etc …` | `cobol.dir` is in the folder of `COBDIR` itself, where older compilers look, and no version is set | [Set the version](#cobol-dir-and-cobopt-by-version) |
+| `not supported: … is there, but no page was found which tells whether this version looks for cobol.dir in the folder of COBDIR itself or in its folder etc: …` | The version is one whose manual was not found | [Put the file in the current folder](#cobol-dir-and-cobopt-by-version) |
+| `not supported: … is there, but the page of 2.3 tells that cobol.dir is looked for in the folder of COBDIR itself, but those of 2.2 Update 2 and 2.3 Update 1 in its folder etc …` | `MF:2.3` is set, and a `cobol.dir` is in `etc` | [Put the file which counts in the current folder](#cobol-dir-and-cobopt-by-version) |
+| `not supported: … is there, but no version of Micro Focus is set, and COBOL 3.2 reads cobopt in the folder of COBDIR itself, Server Express 4.0 SP2 and later ones in its folder etc …` | `cobopt` is in the folder of `COBDIR` itself, for UNIX, and no version is set | [Set the version](#cobol-dir-and-cobopt-by-version) |
+| `not supported: … is there, but no page was found which tells whether this version reads cobopt in the folder of COBDIR itself or in its folder etc: …` | The version is one whose manual was not found, for UNIX | [Give the file with `COBOPT`](#cobol-dir-and-cobopt-by-version) |
+| `not supported: … is there, whose directives count from 9.0 on, after those of cobol.dir, for each source which its patterns match, and Cobaltite does not read it …` | A file `directives.mf` is in the current folder or one above it | [Give its directives yourself](#directives-mf) |
+| `The environment variable COBOPT names a file with options of cob, …, which is not there …` | `COBOPT` has a path, and there is no such file | [Correct `COBOPT`](#cobol-dir-and-cobopt-by-version) |
 
 ## ODOSLIDE with boolean data items
 
@@ -132,6 +142,103 @@ rules = { UDI073 = "unguaranteed", UDI074 = "unguaranteed" }
 ```
 
   If the point is accepted, nothing promises that a Micro Focus compiler of that version takes the value.
+
+## COBDIR with several folders
+
+**A command is refused if `COBDIR` is a list of folders, one of them has a file of directives, and that file would count.** The folders are apart by `:` or `;`. The files are `etc/cobol.dir`, on UNIX `etc/cobopt`, and what `USE` and `DIRECTIVES` name. The pages of Micro Focus speak of one folder for them, so Cobaltite cannot tell whether your compiler reads the file. A file which gives no directive does not count: an empty one, one of comments, or a `cobopt` with only lines such as `set COBCPY=…`. If no folder of the list has a file which counts, nothing changes.
+
+With a file `/opt/app/etc/cobol.dir`, this program is refused:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. HELLO.
+       PROCEDURE DIVISION.
+           DISPLAY "done"
+           STOP RUN.
+```
+
+```
+export COBDIR=/opt/cobol:/opt/app
+cobaltite run --dialect MF HELLO.cbl
+```
+
+```
+not supported: COBDIR has several paths, /opt/cobol:/opt/app, and there is /opt/app/etc/cobol.dir, but no page tells whether cobol.dir is looked for in each of them
+```
+
+- **`cobol.dir`, if your compiler reads it:** copy it to the current folder, with `--project` to the folder of the project. It is looked for there first, and `COBDIR` can stay as it is:
+
+```
+cp /opt/app/etc/cobol.dir .
+```
+
+- **`cobol.dir`, if your compiler does not read it:** give `NOCOBOLDIR`, on the command line or as `directives = ["NOCOBOLDIR"]` under `[source]` in `cobaltite.toml`:
+
+```
+cobaltite run --dialect MF --directives NOCOBOLDIR HELLO.cbl
+```
+
+- **`cobopt`:** set `COBDIR`, for Cobaltite, to the one folder whose `etc/cobopt` your compiler reads. The other folders are then not looked in: if your compiler reads the `cobol.dir` or the `cobsql.dir` of one of them, copy it to the current folder first, as above:
+
+```
+export COBDIR=/opt/app
+```
+
+- **A file which `USE` or `DIRECTIVES` names:** put it in the current folder, or give its whole path.
+
+<a id="cobol-dir-and-cobopt-by-version"></a>
+## cobol.dir and cobopt by version
+
+**In which folder of `COBDIR` a `cobol.dir` counts depends on the version, so set the version which you compile with.** The current folder always comes first.
+
+| Version | `cobol.dir` | `cobopt` (UNIX) |
+| --- | --- | --- |
+| COBOL 3.2 | `$COBDIR` | `$COBDIR` |
+| Server Express 4.0 SP2 to 5.1; 2.1, 2.2, 2.2 Update 1, 2.3 | `$COBDIR` | `$COBDIR/etc` |
+| 2.2 Update 2, 2.3 Update 1 and later | `$COBDIR/etc` | `$COBDIR/etc` |
+| Other versions before 2.1 | no page found: a file in either place is refused | the same up to Server Express 4.0 SP1 |
+
+Without a version, that of the latest counts, and a file in the other place is refused. So is a `cobol.dir` in `$COBDIR/etc` with `MF:2.3`, as the versions before and after 2.3 look there. With a file `/opt/microfocus/cobol.dir`, this is refused:
+
+```
+export COBDIR=/opt/microfocus
+cobaltite run --dialect MF HELLO.cbl
+```
+
+- **Set the version**, here Server Express 5.0. In `cobaltite.toml` it is `dialect = "MF:SX5.0"` with `rules = ["MF"]` under `[source]`:
+
+```
+cobaltite run --dialect MF:SX5.0 --rules MF HELLO.cbl
+```
+
+- **For `MF:2.3`, and for a version whose page was not found,** put the `cobol.dir` which your compiler reads in the current folder, with `--project` in the folder of the project. Give `NOCOBOLDIR` only if it reads none: neither file is then read.
+- **For a `cobopt` with a version whose page was not found,** first put the `cobol.dir` and the `cobsql.dir` which your compiler reads in the current folder, as they are no longer looked for in the old `COBDIR`. Then set `COBOPT` to the path of the `cobopt` which it reads, if it reads one, and `COBDIR` to a folder without these files. If `COBOPT` has options already, write them at the end of a copy of that file, and name the copy. Here `unix.toml` is [the rule file for UNIX](#pic-n-and-pic-g-without-dbcs):
+
+```
+export COBOPT=/opt/microfocus/cobopt
+export COBDIR=/opt/empty
+cobaltite run --dialect MF:SX2.2 --rules unix.toml HELLO.cbl
+```
+
+`COBOPT` has either options, as `-C TRUNC`, or the path of a file with such options, seen from the current folder, as `COBOPT=temp/options`. If there is no such file, Cobaltite says so and runs nothing.
+
+<a id="directives-mf"></a>
+## directives.mf
+
+**Cobaltite does not read `directives.mf`, and refuses to go on where one would count.** Visual COBOL and Enterprise Developer read it from 9.0 on, in the current folder and the folders above it, up to the one marked `@root`. Affected are these versions and `MF` without a version. A file without a directive does not count, nor do directives under a pattern for `.psb`, `.dbd` or `.mfs` files alone, as `[*.{psb,PSB}]`. This one is refused:
+
+```
+@root
+[*.cbl]
+trunc
+```
+
+- **Give its directives** which are for your sources with `--directives` or as `directives` in `cobaltite.toml`, and tell Cobaltite with `MFCROW_DISABLE` that the file does not count:
+
+```
+export MFCROW_DISABLE=Y
+cobaltite run --dialect MF --directives TRUNC HELLO.cbl
+```
 
 ## PIC N and PIC G without DBCS
 

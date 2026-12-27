@@ -703,12 +703,13 @@ pub fn outside_directives(settings: &ParserSettings) -> Result<cobaltite_rules::
         folder => PathBuf::from(folder),
     };
     // COBOPT and `$COBDIR/etc/cobopt` count on the platform of the rules (GUID-BC811861).
-    let platform = rules_of(settings)?.platform;
+    let rules = rules_of(settings)?;
+    let (platform, version) = (rules.platform, &rules.syntax);
     // The files are read in the encoding of the sources: that of the settings, else that of the process
     // (cobaltite_rules::directives, T0247).
     let encoding = Some(settings.encoding.trim()).filter(|e| !e.is_empty()).map(str::to_string).or_else(cobaltite_core::util::source_encoding);
-    // The platform itself is in the key: a rule file can be changed in place to give another one. So is the encoding.
-    KEPT.get(format!("{platform:?} {encoding:?} {}", directives_key(&current, settings)), || {
+    // The platform and the version themselves are in the key: a rule file can be changed in place to give another one. So is the encoding.
+    KEPT.get(format!("{platform:?} {version:?} {encoding:?} {}", directives_key(&current, settings)), || {
         use cobaltite_core::util::{set_thread_source_encoding, thread_source_encoding};
         // The thread goes back to what it had, also to none of its own, and also after a panic.
         struct Back(Option<String>);
@@ -722,7 +723,7 @@ pub fn outside_directives(settings: &ParserSettings) -> Result<cobaltite_rules::
         let before = thread_source_encoding();
         set_thread_source_encoding(encoding.as_deref())?;
         let _back = Back(before);
-        cobaltite_rules::directives::Directives::gather(&current, cobdir.as_deref(), platform, &settings.directives)
+        cobaltite_rules::directives::Directives::gather_for(&current, cobdir.as_deref(), &rules, &settings.directives)
     })
 }
 
