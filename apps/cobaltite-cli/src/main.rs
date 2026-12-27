@@ -16,6 +16,7 @@ mod mcs;
 mod probe;
 mod project;
 mod reading;
+mod refusals;
 mod run;
 mod schema;
 mod sql;
@@ -66,6 +67,10 @@ Commands:
                                    arguments which do not fit.
                                    Uncertain ones may be due to missing
                                    copybooks or unsupported syntax.
+                                   With --json --for run,compile,java (or some
+                                   of them) also everything which these
+                                   commands refuse, without executing anything
+                                   (docs/using/json.md).
   lint <source>...                 Report what check reports, and what is legal
                                    but doubtful, each with the ID of its rule
                                    (docs/using/lint.md). --rule <id>=<severity> sets
@@ -496,6 +501,8 @@ struct Options {
     /// For lint: those of --rule, as <id>=<severity>, and whether --list-rules was given.
     lint_rules: Vec<String>,
     list_rules: bool,
+    /// For check: the commands of --for, whose refusals it tells too.
+    asked: Vec<refusals::Command>,
     /// Those of --unspecified, after those of the project (docs/unspecified-behaviour.md).
     unspecified: cobaltite_rules::unspecified::Policy,
     /// The arguments of --unspecified as they were given, which a project takes for the points met while
@@ -587,6 +594,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         project: None,
         lint_rules: Vec::new(),
         list_rules: false,
+        asked: Vec::new(),
         unspecified: Default::default(),
         unspecified_arguments: Vec::new(),
         index: None,
@@ -795,6 +803,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                 o.unspecified_arguments.push(v);
             }
             "--json" => o.json = true,
+            "--for" => o.asked = refusals::commands(&value(&mut i, a)?)?,
             "--clang" => o.clang = Some(PathBuf::from(value(&mut i, a)?)),
             "--native-lib" => o.native_lib = Some(PathBuf::from(value(&mut i, a)?)),
             "--emit-llvm" => o.emit_llvm = true,
@@ -1221,6 +1230,10 @@ fn start() -> ExitCode {
         eprintln!("--json is only for check, lint, run and test.");
         return ExitCode::from(json::exit::USAGE);
     }
+    if !o.asked.is_empty() && !(command == "check" && o.json) {
+        eprintln!("--for is only for check --json.");
+        return ExitCode::from(json::exit::USAGE);
+    }
     if (o.index.is_some() || o.no_cache) && !matches!(command.as_str(), "export" | "find") {
         eprintln!("--index and --no-cache are only for export and find.");
         return ExitCode::from(2);
@@ -1509,6 +1522,16 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
         between_lines = lines;
         shown.diagnostics.extend(more);
     }
+    let mut asked = None;
+    if !o.asked.is_empty() {
+        match refusals::add(o, &mut shown.diagnostics) {
+            Ok((document, is_refused)) => {
+                shown.failed += usize::from(is_refused);
+                asked = Some(document);
+            }
+            Err(code) => return code,
+        }
+    }
     if o.json {
         if show != Show::Lint {
             let (found, certain) = semantic::call_findings(&shown.placed_units);
@@ -1516,7 +1539,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
             shown.diagnostics.extend(found.into_iter().map(|f| semantic::json_finding(f.certainty, f.id, &f.text, f.place)));
         }
         let count = |s: &str| shown.diagnostics.iter().filter(|d| d["severity"] == s).count();
-        let document = serde_json::json!({
+        let mut document = serde_json::json!({
             "version": json::VERSION,
             "command": if show == Show::Lint { "lint" } else { "check" },
             "files": files.iter().map(|f| paths.name(&f.to_string_lossy())).collect::<Vec<_>>(),
@@ -1524,6 +1547,9 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
             "summary": { "errors": count("error"), "warnings": count("warning"), "infos": count("info") },
             "exit": if shown.failed > 0 { json::exit::FOUND } else { json::exit::SUCCESS },
         });
+        if let Some(asked) = asked {
+            document["for"] = asked;
+        }
         if json::print(&document).is_err() {
             return ExitCode::from(json::exit::IO);
         }

@@ -12,6 +12,8 @@ AI 开发 COBOL 时把 `cobaltite` 当作反馈：改代码，然后读 `check -
 [tools/ai-loop](../../../tools/ai-loop/README.md)，下面的数字来自
 [tools/ai-loop/report/report.json](../../../tools/ai-loop/report/report.json)，在 main b98159257 上用调试版运行。
 
+运行之前，`check --json --for run,compile,java` 会报告这三个命令拒绝的全部内容，每条都有代码和位置，而且什么都不执行：代理可以一起改好，不必运行一次改一个。对象 `for` 说明每个命令的列表是否完整。不加 `--for` 时，`check` 只做分析，不能执行的内容不影响退出码。见 [run、compile 和 java 拒绝的内容](../using/json.md#runcompile-和-java-拒绝的内容)。
+
 ![AI 开发闭环与增量索引](../../ai/ai-loop.svg)
 
 闭环：智能体修改项目，读取每个命令的退出码和 JSON，再查询图。`analyze --base` 只写出键与基础层不同的单元，并在 `changes.json` 中列出；键的组成见[单元、键与清单](graph-export/units.md#单元键与清单)。
@@ -188,6 +190,7 @@ EC2 构建机（c7a.32xlarge）上的调试版，单位秒；一条命令第一�
 - 错误阶段 `check --json` 给 15 条诊断、退出码 1：6 条 `check.data.picture`、6 条 `check.layout.length`、3 条
   `check.names.undefined`。其中 12 条在 `copy/ORDLINE.cpy`，12 条全有 `copy`：复制它的每个程序的 COPY 语句（如
   `ORD001.cbl` 的行列）。15 个位置都有相对路径和从 1 起的行列，每个 ID 都是 `check.<group>.<name>`。
+- 同一阶段的 `check --json --for run` 给 7 条错误：4 个程序里 `LINE-PRICE` 没有定义，另外 3 个程序各报一次无法理解的那个数据描述项。只由它们引起的 61 条拒绝计入 `withheld`。
 - `lint --json` 给出同样的 15 条、同样的 ID 和位置（`check` 的错误随 `lint` 一起报），退出码 1，`command` 为 `"lint"`。
 - `run --json` 给 `end: "not-run"`、退出码 1、61 条 `run.program.not-executable`：每个复制坏 copybook 的程序的
   lowering 错误。修复 `cobaltite-ir` 之前，其中在 `copy/ORDLINE.cpy` 的 12 条没有 `copy`；现在 12 条都有复制链，
@@ -344,6 +347,10 @@ AI 跑全部测试时，要给每个套各自调用的程序。
 | 同上，不用 `--project`（命令行选项） | | 0.74，79 MB | 1.74，85 MB | 5.22，191 MB |
 | 一个程序的 `lint --json --project .` | | 1.13 | 2.21 | 6.00 |
 | 全部程序的 `check --json --project .` | 1.77，1.6 GB | 4.09，4.5 GB（64 个程序） | 2.49，685 MB（8） | 5.72，444 MB（2） |
+| 一个程序的 `check --json --for run` | 0.91（1.8 倍） | 2.06（2.0） | 7.92（2.2） | 13.7（2.3） |
+| 一个程序的 `check --json --for run,compile,java` | 1.38（2.8） | 3.15（3.1） | 13.2（3.6） | 19.9（3.3） |
+| 全部程序的 `check --json --for run` | 1.13（2.3） | 49.7（23）（64 个） | 36.8（6.9）（8） | 21.2（3.2）（2） |
+| 全部程序的 `check --json --for run,compile,java` | 1.82（3.7） | 146（66）（64 个） | 72.4（14）（8） | 34.4（5.2）（2） |
 | 项目的 `analyze` | | 8.2，1.5 GB | 16.9，5.3 GB | 533，12.3 GB |
 | 改一个程序后的 `analyze --base` | | 1.76，238 MB | 12.8，738 MB | 529，5.1 GB |
 | 批处理的 `run --json` | 0.53 | | | |
@@ -351,6 +358,8 @@ AI 跑全部测试时，要给每个套各自调用的程序。
 | 32 个代理同时各 `check` 一个程序（最慢者） | | 1.36 | 2.29 | 5.75 |
 
 - 构建语法在每个进程里要 0.31 s 和 68 MB。测量时 `check` 和 `lint` 带 `--project` 会构建两次（第 2 项之后只构建一次）：一次在 `cmd_semantic` 中为命令行选项构建，另一次在 `reading::Reading` 的每个线程创建的 `Session::default()` 中。这就是前两行之间的 0.34 s，约占 3,000 行程序一次检查的三分之一，也是 64 个线程检查 64 个程序时的 4.5 GB。
+- 带 `--for` 的四行，括号里是用时为相同文件的普通 `check --json --project .` 的几倍。两者轮流测量，当时机器上还有其他构建和测试，所以倍数比秒数更有意义。
+- 对一个程序，`--for` 的用时是普通 check 的 2 到 4 倍。文件是逐个重新读取的，不是并行，所以检查整个项目时，倍数随程序数增长。修改之后，只写改过的程序和需要的命令即可。
 - `analyze --base` 已经只重算改过的单元；它的开销就是那个单元的图。
 - 在这台机器上，并行的代理互不拖慢。
 - 实际大小的解析内存足够：见 [performance.md](../execution/performance.md#实际大小程序的内存2026-12-22)。

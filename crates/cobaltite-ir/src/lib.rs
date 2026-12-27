@@ -63,7 +63,7 @@ use cobaltite_runtime::text::Search;
 use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Figurative, Form, Kind};
 
 pub use communication::{Communication, Direction, Ending, PathKind};
-pub use conventions::{check_called_by_system, refused_call, returning_first, Convention, ReturningFirst};
+pub use conventions::{check_called_by_system, refused_calls, returning_first, Convention, ReturningFirst};
 pub use calls::{check_main_program, check_parameter_count, check_return_codes, check_returning, is_little, is_of_type, misplaced, not_of_type, passed, returns_bytes, system_area, with_giving, Passed};
 pub use syntax::{copies, Copies};
 pub use data::Datum;
@@ -299,7 +299,7 @@ pub struct Program {
     /// if they are there. A MOVE does not carry marks into them, see [`undefined::carries`].
     pub global_storage: Vec<Range<usize>>,
     /// Whether a statement of it takes or sets the address of a LINKAGE item, see
-    /// [`undefined::refused_call`].
+    /// [`undefined::refused_calls`].
     pub addresses_linkage: bool,
     /// The points of behaviour no manual settles which the policy accepted when the program was lowered,
     /// each with its warning (docs/unspecified-behaviour.md): those of run-time rules without a value.
@@ -1222,6 +1222,15 @@ pub struct Position {
     /// which brought it in if it is in a copybook too. Coverage counts the lines of a copybook for
     /// the copybook and for the program which copied it (docs/execution/coverage.md).
     pub copied_at: Option<Rc<Position>>,
+}
+
+impl Position {
+    /// With `file`, that of the program, where the position has none, as it is not in a copybook; and so for the COPY
+    /// statements which brought its text in: for an error which is told beside those of other sources.
+    pub fn in_file(self, file: &str) -> Position {
+        let copied_at = self.copied_at.map(|c| Rc::new((*c).clone().in_file(file)));
+        Position { file: self.file.or_else(|| Some(file.into())), copied_at, line: self.line, column: self.column }
+    }
 }
 
 /// [`Position`]s of the places of a program's source which are executed: each statement, and the

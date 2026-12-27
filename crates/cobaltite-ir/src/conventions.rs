@@ -117,11 +117,13 @@ pub fn check_called_by_system(called: &Program, what: &str, policy: &Policy) -> 
     Err(crate::syntax::refused_point(registry().decide("UCA021", policy), &place))
 }
 
-/// Before the run: the first CALL of a program by a literal which [`returning_first`] refuses, or, with 1024, of a routine
+/// Before the run: each CALL of a program by a literal which [`returning_first`] refuses, or, with 1024, of a routine
 /// which `routine` refuses: the index of the program, the position and why. A CALL of a name in an item or of a pointer is
 /// checked when it is executed.
-pub fn refused_call(programs: &[Program], routine: &dyn Fn(&str, &Policy) -> Option<String>) -> Option<(usize, Position, String)> {
-    let policy = &programs.first()?.unspecified;
+pub fn refused_calls(programs: &[Program], routine: &dyn Fn(&str, &Policy) -> Option<String>) -> Vec<(usize, Position, String)> {
+    let mut out = Vec::new();
+    let Some(first) = programs.first() else { return out };
+    let policy = &first.unspecified;
     for (i, p) in programs.iter().enumerate() {
         for b in &p.blocks {
             let End::Call { program: Operand::Text(bytes), arguments, returning, convention, .. } = &b.end else { continue };
@@ -143,11 +145,11 @@ pub fn refused_call(programs: &[Program], routine: &dyn Fn(&str, &Policy) -> Opt
                 None => None,
             };
             if let Some(text) = refused {
-                return Some((i, b.end_position.clone(), text));
+                out.push((i, b.end_position.clone(), text));
             }
         }
     }
-    None
+    out
 }
 
 pub(crate) use sem::prototypes::conventions_of;

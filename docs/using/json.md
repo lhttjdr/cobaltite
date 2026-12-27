@@ -43,7 +43,8 @@ The tests are `apps/cobaltite-cli/tests/json.rs`.
 - `command`: `check` (for lint, `lint`, see [The document of lint](#the-document-of-lint)).
 - `files`: the files which were checked, as `file` of a position gives them.
 - `diagnostics`: in the order of the files. In each file, first those of the parser, then those of
-  the checks. Last come those of the calls between the files.
+  the checks. After the files come the refusals of `--for`, and last those of the calls between the files.
+- `for`: only with `--for`, see [What run, compile and java refuse](#what-run-compile-and-java-refuse).
 - `summary`: how many diagnostics there are of each severity.
 - `exit`: the exit code, which is also that of the process.
 - The document is written on one line. Nothing else is written on standard output. Standard error
@@ -61,6 +62,7 @@ The tests are `apps/cobaltite-cli/tests/json.rs`.
 | `source` | only for a remark and a finding of `lint`: where the rule comes from: `ISO`, `MF`, `IBM`, `CICS`, `Oracle`, `check`, `style` or `lint` |
 | `text` | the message, as the text output has it |
 | `position` | where it is (see below); only `file` and `copy` when it has no place in the file |
+| `refused_by` | only with `--for`: the commands which refuse it, such as `["run", "compile"]` (see [What run, compile and java refuse](#what-run-compile-and-java-refuse)) |
 
 How the kinds map to severities:
 
@@ -71,6 +73,7 @@ How the kinds map to severities:
 | `dialect` | `error` | yes | what `--strict` finds which check counts as problems |
 | `preprocessing` | `warning` | no | the preprocessor's problems, such as a missing copybook |
 | `problem` | `error` | yes | a certain problem |
+| `not-executable` | `error` | yes | what cannot be executed, compiled or translated: from `run`, and from `check` with `--for` |
 | `uncertain` | `warning` | no | a problem which may be due to missing copybooks or unsupported syntax |
 | `remark` | `info` | no | a remark |
 | `lint` | the severity of the rule | yes for `error` and `warning` | a finding of a rule of the linter (`lint --json`, see [lint.md](lint.md)) |
@@ -219,6 +222,92 @@ The code travels in the text of the error, which the resolver wrote. The interpr
 - A run which ends with a refused point has its code as `failure.id` (see the document of run); `test` gives it as `error.id`. With `--java` and `--compiled`, `error.id` is read from the failure text the same way; no point is refused there yet, so it is `null` today.
 - The points accepted while running are the list `unspecified` of the document of run: `[{"id", "name", "class", "level", "source", "count", "position"}]`, each point once, with the position of the statement where it was first reached and how often it was reached. Without `--json` each is a line `warning: ... (reached N times)` on standard error, after what the program wrote.
 
+## What run, compile and java refuse
+
+`check --json --for run,compile,java` also tells everything which these commands refuse before anything is executed. Any of the three can be named alone. Nothing is executed, and neither clang nor javac is needed.
+
+- Without `--for`, check only analyses: what cannot be executed does not change its result or its exit code.
+- With `--for`, a refusal is an `error` and gives exit code 1. An agent fixes all of them, or sets the policy ([unspecified-behaviour.md](../unspecified-behaviour.md)), before it runs the program.
+- `--for` needs `--json`.
+
+A program with two statements which no page of Micro Focus settles, `P.cbl`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. P.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC X(4) VALUE 'AB'.
+       01 Y PIC X(4) VALUE 'AB'.
+       01 N PIC 9(4).
+       PROCEDURE DIVISION.
+           IF (X) = (Y) DISPLAY 'EQ' END-IF.
+           STRING X DELIMITED BY SPACE INTO N.
+           STOP RUN.
+```
+
+```sh
+cobaltite check --json --dialect mf --for run,compile,java P.cbl
+```
+
+The parts of the document which matter here, with the texts cut:
+
+```json
+{
+  "command": "check",
+  "diagnostics": [
+    {
+      "severity": "error", "kind": "unspecified", "id": "UDT042", "level": "refuse",
+      "text": "(X) is an arithmetic expression ...",
+      "position": { "file": "P.cbl", "line": 9, "column": 15, "copy": [] },
+      "refused_by": ["run", "compile", "java"]
+    },
+    {
+      "severity": "error", "kind": "unspecified", "id": "UDT043", "level": "refuse",
+      "text": "N cannot be the target of STRING ...",
+      "position": { "file": "P.cbl", "line": 10, "column": 45, "copy": [] },
+      "refused_by": ["run", "compile", "java"]
+    }
+  ],
+  "for": {
+    "run": { "refused": 2, "withheld": 0, "complete": false },
+    "compile": { "refused": 2, "withheld": 0, "complete": false },
+    "java": { "refused": 2, "withheld": 0, "complete": false }
+  },
+  "exit": 1
+}
+```
+
+- A refusal has the kind, ID, text and place which `run --json` gives it: `unspecified` with the code of the point, else `not-executable`. The functions of the commands themselves say it. Where `compile` or `java` say the same of the same place in other words, there is one diagnostic, with the text of `run`.
+- `refused_by` has the commands which refuse it. What only one of them does not do has only its name, as `["java"]`.
+- An error which check finds itself, as a name which is not defined, is not repeated: it gets `refused_by`.
+- A point which the policy accepts is a warning, as `run` gives it, and refuses nothing.
+
+The object `for` has an entry for each command which was named:
+
+| Field | What it is |
+|---|---|
+| `refused` | how many diagnostics have the command in `refused_by` |
+| `withheld` | how many more it gives which may only follow from others, and which are not among the diagnostics |
+| `complete` | `true` when the command refuses nothing; `false` when there may be more than the list has |
+
+The list can be incomplete once something is refused. After the fixes, run the same command again until `complete` is `true`:
+
+- Of a statement only the first refusal is told. The statements in the branches of an `IF` are looked at even if its condition is refused.
+- What only `compile` or only `java` refuses is told when nothing else is refused in any of the files.
+- `withheld` counts the uses of an item whose length is not known, or which has no storage for that reason, after the item itself, or the entry which is not understood, was told. In a file with errors of check it also counts the refusals which do not name by themselves what is not done.
+
+The files are taken together, as the commands take them. What depends on more than the sources is told only by the commands themselves:
+
+- which program starts the run: a program which another one has to call can be checked alone;
+- the description of the input (`--input`), without which EXEC SQL, EXEC CICS and EXEC DLI are not executed;
+- the message control system (`--mcs`), without which a program with a COMMUNICATION SECTION is not executed;
+- the run-time configuration.
+
+Programs with different characters (`CHARSET"EBCDIC"` and `CHARSET"ASCII"`) in one run are refused by `run` alone. `compile` accepts them, and the compiled program ends at its start with the same text, before it executes a statement.
+
+The sources are read and lowered again for `run` and `compile` together, and once more for `java`, one file after the other. Name only the commands which matter for the project.
+
 ## Positions
 
 | Field | What it is |
@@ -236,7 +325,7 @@ checked.
 | Code | `check` |
 |---|---|
 | 0 | nothing counted: no certain problem, and every file could be parsed |
-| 1 | a certain problem, a `dialect` diagnostic, or a file which could not be parsed |
+| 1 | a certain problem, a `dialect` diagnostic, a file which could not be parsed, or with `--for` a refusal |
 | 2 | the command line or a description is wrong; nothing was checked, and there is no document |
 | 3 | a file could not be read, or the output could not be written; there is no document |
 
