@@ -449,8 +449,8 @@ UFI007	unknown	none	refused	crates/cobaltite-runtime/src/files.rs:147	as it is n
 UFI008	unknown	none	refused	crates/cobaltite-runtime/src/files.rs:148	as it is not known what Micro Focus does with a control character without a NUL before it
 UFI009	unknown	none	refused	crates/cobaltite-runtime/src/files.rs:149	as it is not known what Micro Focus does with REWRITE of a line by one which is shorter on disk
 UFI010	unknown	none	refused	crates/cobaltite-runtime/src/files.rs:156	as its name is only spaces, and it is not known what the compiler does then
-UFI011	unknown	none	refused	crates/cobaltite-runtime/src/files.rs:3653	not supported: the file {name}, which is {} by {} and {} by {}, and {} does not tell which of them \
-UFI012	unknown	none	refused	crates/cobaltite-runtime/src/files.rs:3935	 in Object COBOL 4.1 (2.3.2 of fhname), which does not tell what file it is
+UFI011	unknown	none	refused	crates/cobaltite-runtime/src/files.rs:3676	not supported: the file {name}, which is {} by {} and {} by {}, and {} does not tell which of them \
+UFI012	unknown	none	refused	crates/cobaltite-runtime/src/files.rs:3958	 in Object COBOL 4.1 (2.3.2 of fhname), which does not tell what file it is
 UAR009	undefined	none	refused	crates/cobaltite-runtime/src/lib.rs:273	not supported: division by zero without ON SIZE ERROR, whose result is undefined with this \
 UNC015	unknown	none	refused	crates/cobaltite-runtime/src/lib.rs:289	the equivalent double-byte character' (HRLHLHEDBC0Y), and no manual of any edition has that table: only a \
 UNC016	unknown	none	refused	crates/cobaltite-runtime/src/lib.rs:289	the equivalent double-byte character' (HRLHLHEDBC0Y), and no manual of \

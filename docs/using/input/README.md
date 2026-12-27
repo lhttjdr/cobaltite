@@ -1199,6 +1199,37 @@ The item which the compiler makes for an undeclared word is `PIC X(255)`, and `P
   cobaltite run --dialect MF:9 --rules MF --unspecified UFI032=unguaranteed PROG.cbl
   ```
 
+### An item which has no name in it yet
+
+The program has to put the name of the file into the item of `ASSIGN` before `OPEN` (BKFHFHNAMES005). Without it the name is only spaces, and no manual says what `OPEN` does then.
+
+- Who is affected: programs which open a file whose item in `ASSIGN` was never set or has only spaces, with the environment variable `COBDATA` set or not. `FILE STATUS` does not change it: the program gets no status, such as 37, to go on with.
+- The message, at the `OPEN`, which ends the run:
+
+  ```
+  not supported: opening CUST, as its name is only spaces, and it is not known what the compiler does then
+  ```
+
+- What to write: move the name to the item before every `OPEN` which can come first. No setting accepts a file without a name.
+
+  ```cobol
+             SELECT CUST ASSIGN TO CUST-NAME
+                 FILE STATUS IS CUST-STATUS.
+        * …
+         WORKING-STORAGE SECTION.
+         01  CUST-NAME           PIC X(40).
+         01  CUST-STATUS         PIC XX.
+        * …
+             MOVE "cust.dat" TO CUST-NAME
+             OPEN OUTPUT CUST
+  ```
+
+- How to run it. With `COBDATA` set, `run` needs the platform, which tells how the folders in it are separated (HRENRHENVV01): here the rule file `unix.toml` of [a device before the name](#a-device-before-the-name).
+
+  ```
+  cobaltite run --dialect MF --rules unix.toml PROG.cbl
+  ```
+
 ## Directives of Micro Focus
 
 The project files of the IDE of Micro Focus (`.cblproj`, `.mfproj`) are not read, and the

@@ -931,6 +931,7 @@ Micro Focus の `ASSIGN` 句には、1 つのファイル名のほかにも書�
   cobaltite run --dialect MF PROG.cbl
   ```
 
+<a id="a-device-before-the-name"></a>
 ### 名前の前の装置
 
 名前の前の `DISK`、`DISK FILE`、`KEYBOARD`、`DISPLAY` は無視します（HRLHLHPDF209）。ファイルはその名前のファイルで、キーボードや画面ではありません。編成はほかの句で決まります。設定は要りません。
@@ -1108,6 +1109,37 @@ Micro Focus の `ASSIGN` 句には、1 つのファイル名のほかにも書�
 
   ```
   cobaltite run --dialect MF:9 --rules MF --unspecified UFI032=unguaranteed PROG.cbl
+  ```
+
+### まだ名前の入っていない項目
+
+プログラムは `OPEN` の前に、`ASSIGN` の項目へファイルの名前を入れる必要があります（BKFHFHNAMES005）。入れないと名前は空白だけになり、そのとき `OPEN` がどうなるかを述べたマニュアルはありません。
+
+- 影響を受けるプログラム：`ASSIGN` の項目に一度も値を入れていない、または空白だけのままファイルを開くもの。環境変数 `COBDATA` を設定していてもいなくても同じです。`FILE STATUS` があっても変わりません。37 のような状態は返らず、プログラムは先へ進めません。
+- `OPEN` で出て、実行を終わらせるメッセージ：
+
+  ```
+  not supported: opening CUST, as its name is only spaces, and it is not known what the compiler does then
+  ```
+
+- 書き方：最初に実行される可能性のある `OPEN` のそれぞれの前で、項目に名前を転記します。名前のないファイルを受け入れる設定はありません。
+
+  ```cobol
+             SELECT CUST ASSIGN TO CUST-NAME
+                 FILE STATUS IS CUST-STATUS.
+        * …
+         WORKING-STORAGE SECTION.
+         01  CUST-NAME           PIC X(40).
+         01  CUST-STATUS         PIC XX.
+        * …
+             MOVE "cust.dat" TO CUST-NAME
+             OPEN OUTPUT CUST
+  ```
+
+- 実行の仕方。`COBDATA` を設定しているとき、`run` にはプラットフォームの指定が必要です。その中のフォルダーの区切り方がプラットフォームで決まるためです（HRENRHENVV01）。ここでは[名前の前の装置](#a-device-before-the-name)の規則ファイル `unix.toml` を使います。
+
+  ```
+  cobaltite run --dialect MF --rules unix.toml PROG.cbl
   ```
 
 ## Micro Focus の指令

@@ -931,6 +931,7 @@ PROGRAM PROG
   cobaltite run --dialect MF PROG.cbl
   ```
 
+<a id="a-device-before-the-name"></a>
 ### 名称之前的设备
 
 名称之前的 `DISK`、`DISK FILE`、`KEYBOARD` 和 `DISPLAY` 被忽略（HRLHLHPDF209）：文件就是该名称的文件，不是键盘或屏幕，其组织由其他子句决定。不需要任何设置。
@@ -1108,6 +1109,37 @@ PROGRAM PROG
 
   ```
   cobaltite run --dialect MF:9 --rules MF --unspecified UFI032=unguaranteed PROG.cbl
+  ```
+
+### 还没有名称的数据项
+
+程序必须在 `OPEN` 之前把文件名放入 `ASSIGN` 的数据项（BKFHFHNAMES005）。否则名称只有空格，而没有手册说明此时 `OPEN` 会怎样。
+
+- 受影响的程序：打开文件时，`ASSIGN` 的数据项从未赋值或只有空格，无论是否设置了环境变量 `COBDATA`。`FILE STATUS` 不改变这一点：程序不会得到 37 之类的状态，因此不能继续执行。
+- 在 `OPEN` 处显示并结束运行的消息：
+
+  ```
+  not supported: opening CUST, as its name is only spaces, and it is not known what the compiler does then
+  ```
+
+- 改写方法：在每个可能最先执行的 `OPEN` 之前，把名称移到该数据项。没有设置可以接受没有名称的文件。
+
+  ```cobol
+             SELECT CUST ASSIGN TO CUST-NAME
+                 FILE STATUS IS CUST-STATUS.
+        * …
+         WORKING-STORAGE SECTION.
+         01  CUST-NAME           PIC X(40).
+         01  CUST-STATUS         PIC XX.
+        * …
+             MOVE "cust.dat" TO CUST-NAME
+             OPEN OUTPUT CUST
+  ```
+
+- 运行方法。设置了 `COBDATA` 时，`run` 需要知道平台，因为平台决定其中的文件夹如何分隔（HRENRHENVV01）：这里使用[名称之前的设备](#a-device-before-the-name)中的规则文件 `unix.toml`。
+
+  ```
+  cobaltite run --dialect MF --rules unix.toml PROG.cbl
   ```
 
 ## Micro Focus 的指令

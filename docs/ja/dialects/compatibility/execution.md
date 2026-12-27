@@ -663,7 +663,7 @@ Java にはまだ 3.2 の手順がありません。`MF:3.2` や水準 10 だけ
 `ASSIGN TO DYNAMIC data-item` は、ファイルを開くときにデータ項目からファイル名を取り（HRLHLHPDF209。BKFHFHNAMES005 とその例 HHFLCHNAME02）、ほかのデータ項目の内容と同じくマップします。つまり `dd_` と `DD_` を使い、名前だけの変数は使いません。定数は指定できません（HRLHLHPDF209）。プログラムがデータ項目を宣言していないとき、Micro Focus のコンパイラは PIC X(255) のデータ項目を自動的に作り（BKFHFHNAMES005）、Cobaltite も同じようにします。作業場所節に、VALUE のないレベル 77 のデータ項目を作り、プログラムはそこへ MOVE できます。`DYNAMIC` がないときも、`PRINTER` の後でも、`ASSIGN"EXTERNAL"` を指定しない限り同じです（HRLHLHPDF209、HRCDRHCDIR1D）。
 
 - `SELECT F ASSIGN TO OUTNAME` は、宣言の有無にかかわらず、プログラムが `OUTNAME` に入れた名前のファイルを開きます。`OUTNAME` という名前のファイルではありません。
-- プログラムは `OPEN` の前に項目へ値を入れる必要があります（BKFHFHNAMES005）。値がないと名前は空白だけになり、そのときの動作を述べたページはないため、実行は `OPEN` でそのメッセージを出して終わります。
+- プログラムは `OPEN` の前に項目へ値を入れる必要があります（BKFHFHNAMES005）。値がないと名前は空白だけになり、そのときの動作を述べたページはないため、`COBDATA` を設定していてもいなくても、実行は `OPEN` でそのメッセージを出して終わります。
 - 項目の大きさは、`DYNAMIC` があるときも含めて次のとおりです。
   - Net Express 3.0 と Server Express 1.0 からは PIC X(255) です（Net Express 3.0 から 5.1 と Server Express 1.0 から 5.1 の fhname、BKFHFHNAMES005）。
   - レベル 10 の COBOL 3.2（System Reference Vol 1、B2433-90044 の Dynamic File Assignment）と Object COBOL 4.1（fhname の 2.2.2）では PIC X(65) です。

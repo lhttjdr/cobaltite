@@ -35,15 +35,15 @@ fn of(examples: &[(String, String)], language: &str) -> Vec<String> {
     examples.iter().filter(|e| e.0 == language).map(|e| e.1.clone()).collect()
 }
 
-/// The folder in which the commands run, with the program PROG.cbl.
-struct Folder(PathBuf);
+/// The folder in which the commands run, with the program PROG.cbl, and the COBDATA with which they do, if any.
+struct Folder(PathBuf, Option<&'static str>);
 
 impl Folder {
     fn new(name: &str) -> Folder {
         let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-assign-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        Folder(dir)
+        Folder(dir, None)
     }
 
     fn write(&self, name: &str, text: &str) {
@@ -67,7 +67,7 @@ impl Folder {
     fn run(&self, command: &str) -> (Option<i32>, String, Vec<(String, String)>) {
         let mut words = command.split_whitespace();
         assert_eq!(words.next(), Some("cobaltite"), "{command}");
-        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(words).current_dir(&self.0).env_remove("COBDATA").output().unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(words).current_dir(&self.0).env_remove("COBDATA").envs(self.1.map(|d| ("COBDATA", d))).output().unwrap();
         let mut made = Vec::new();
         for entry in std::fs::read_dir(&self.0).unwrap() {
             let name = entry.unwrap().file_name().into_string().unwrap();
@@ -206,4 +206,30 @@ fn a_device_before_the_name_and_ufi029_hrlhlhpdf209_prdevc_lhpdf209() {
     accepted(in_project);
     folder.write("cobaltite.toml", &accepting.replace("unguaranteed", "refuse"));
     folder.refuses(in_project, message);
+}
+
+/// An item which was never set, with FILE STATUS: the run ends at OPEN with the message, with COBDATA (HRENRHENVV01) and without
+/// it, and with the name moved to it the file is made (BKFHFHNAMES005).
+#[test]
+fn an_item_without_a_name_bkfhfhnames005_hrenrhenvv01() {
+    let all = examples(["An item which has no name in it yet", "还没有名称的数据项", "まだ名前の入っていない項目"]);
+    let (sources, texts) = (of(&all, "cobol"), of(&all, ""));
+    let ([source], [message, command]) = (&sources[..], &texts[..]) else { panic!("{all:?}") };
+    let pieces: Vec<&str> = source.split("      * …\n").collect();
+    let [select, data, opens] = &pieces[..] else { panic!("{pieces:?}") };
+    let device = examples(["A device before the name", "名称之前的设备", "名前の前の装置"]);
+    let mut folder = Folder::new("no-name");
+    folder.write("unix.toml", &of(&device, "toml")[0]);
+    let open = "           OPEN OUTPUT CUST\n";
+    assert!(opens.ends_with(open) && opens.len() > open.len(), "{opens}");
+    for cobdata in [None, Some(".")] {
+        folder.1 = cobdata;
+        folder.program(FIRST, select, "CUST", data);
+        // The run ends there, with the exit code of a program which fails, and no file is made.
+        let (code, errors, made) = folder.run(command);
+        assert!(code == Some(3) && made.is_empty() && errors.contains(message.trim()), "{cobdata:?}: {code:?} {made:?} {errors}");
+        let text = std::fs::read_to_string(folder.0.join("PROG.cbl")).unwrap();
+        folder.write("PROG.cbl", &text.replacen(open, opens, 1));
+        folder.makes(command, "cust.dat");
+    }
 }
