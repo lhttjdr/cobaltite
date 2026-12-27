@@ -1,17 +1,17 @@
 ---
 id: T0690
 title: Rules as data - the directives and their versions into rule files; options.rs split by vendor
-state: running
+state: blocked
 priority: high
 owner: runtime-engineer
 size: L
 estimate_h: 2.3
 actual_min: 30
-progress: 40
+progress: 100
 started: 2026-12-27 18:20
 depends: [T0689, T0697]
-updated: 2026-12-28 01:25
-claims: [crates/cobaltite-rules/src/options.rs, crates/cobaltite-rules/directives, crates/cobaltite-rules/src/directive_files.rs]
+updated: 2026-12-28 03:28
+claims: [crates/cobaltite-rules/src/options.rs, crates/cobaltite-rules/src/options, crates/cobaltite-rules/directives, crates/cobaltite-rules/src/directive_files.rs]
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0690-rules-steps
 branch: t0690-rules-steps
 ---
@@ -27,6 +27,7 @@ Raised by the user on 2026-12-26: flaws of the design are fixed early, before mo
 - 2026-12-27 18:20 → 2026-12-27 18:30 runtime-engineer: 10 min, step 1
 - 2026-12-27 18:45 → 2026-12-27 19:00 runtime-engineer (second author): 15 min, step 2
 - 2026-12-27 19:05 → 2026-12-27 19:10 runtime-engineer: 5 min, the two points of the review of step 2
+- 2026-12-28 01:33 → 2026-12-28 03:30 runtime-engineer: 117 min, steps 3, 4 and 5
 
 ## Log
 
@@ -82,11 +83,16 @@ On the tree of T0690-1.patch, after the tests of step 1; T0690-2.patch applies o
 5. `cargo test --locked --no-fail-fast -p cobaltite-interp --test micro_focus_defaults --test micro_focus_values --test micro_focus_dbcs`.
 6. `cargo test --locked --no-fail-fast -p cobaltite-semantics --test options -- arithmetic_in_set_cyadir_hrcdrhcdir1a intlevel_in_set_hrcdrhcdir3t`.
 
+- 2026-12-28 03:28 runtime-engineer: steps 3, 4 and 5 written, NOT COMPILED, no cargo was run; blocked: needs EC2. progress 100: all five steps of the table are written (steps 1 and 2 proved on EC2, 3 to 5 not yet). T0690-3.patch is the diff against the index tree c0d8d8415, new files included; it applies on it. Step 3: forms with nothing, refused, outside-only, unsettled point, managed and the defaults moved from options.rs into directives/MF.toml, with plain, no-value and any selectors; forms_and_defaults and wanted names/values checked against tests/options_dump/mf.txt (1,573 strings, 0 missing, hashes.tsv and mf.txt unchanged); tests/unspecified.rs reads unsettled codes from directives/*.toml too. Step 4: forms with rules and setting moved; what computes stays in options.rs by code (42 codes), plus setting_effect; tests/directive_files.rs reads outcomes and selectors, dump.rs checks every setting and code is known. Step 5: options.rs is now the root of modules reading, settings, mf, ibm, gnucobol, openesql in src/options/, moves only; dump.rs words_of reads all modules.
+- 2026-12-28 03:28 runtime-engineer: checked without Rust: a node model of the old micro_focus arms and of the new outcome lookup over 1,132 names x 118 argument lists: 128,645 comparisons, 0 differences after excluding 16 forms of arms whose union of tuples or flags the model does not read (they were checked by hand against the old arms); presence in MF.toml old against new over 47,619 checks of has, missing and untold form states: 0 differences; since keys in release order; selectors with no duplicate from the reader's twice rule. docs/unspecified-inventory.tsv sites updated to MF.toml or options/*.rs (64 rows). docs/execution/semantic-rules.md and option-effects.md in en, zh and ja updated; MF.toml header. The code is not compiled; rustfmt parsed the changed Rust files.
+- 2026-12-28 03:28 runtime-engineer: to run on EC2, on the tree of T0690-3.patch after T0693: (1) `COBALTITE_GOLDEN=full cargo test --locked -p cobaltite-rules --lib options::dump` without COBALTITE_WRITE_OPTIONS_DUMP: hashes.tsv and mf.txt unchanged; (2) `cargo check --locked --workspace --tests`: no new warnings; (3) `cargo test --locked --no-fail-fast -p cobaltite-rules` (new: outcomes_of_forms_are_read in directive_files, settings_and_codes_of_the_file_are_known in dump); (4) `cargo test --locked --no-fail-fast -p cobaltite-cli --test guide_directives --test rules --test detect --test unspecified`; (5) `cargo test --locked --no-fail-fast -p cobaltite-interp --test micro_focus_defaults --test micro_focus_values --test micro_focus_dbcs`; (6) `cargo test --locked --no-fail-fast -p cobaltite-semantics --test options -- arithmetic_in_set_cyadir_hrcdrhcdir1a intlevel_in_set_hrcdrhcdir3t`.
+
 ## Notes for others
 
 - PM: step 2 moves lines of options.rs again: 63 numbers in docs/unspecified-inventory.tsv changed. The arm of COPYPATH and `copy_path_without_effect` are untouched, for T0850.
 - PM: the message on a late ARITHMETIC says "最初の行" also at 2.1 and 2.2 Update 2 to 4.0, whose pages have "初期". Kept, as step 2 changes no behaviour. The places of the others, but DBSPACE and INTLEVEL, are by the page of 11.0 at every release.
-- PM: still in Rust: `retries_unless_rm`, `sees_record_locks`, `intlevel_counts` (effects, step 4), and the places of CICSECM, REWRITE-LS and SOURCE-ENCODING.
+- PM: still in Rust: `retries_unless_rm`, `sees_record_locks`, `intlevel_counts` (effects, step 4), and the places of CICSECM, REWRITE-LS and SOURCE-ENCODING. With steps 3 and 4 done, what is left in Rust is what computes, by code; the forms of DIALECT, and the defaults tables, are data.
+- PM: step 5 split options.rs into src/options/{reading,settings,mf,ibm,gnucobol,openesql}.rs; public items are reexported from options.rs; other tasks which name options.rs lines (tools, T0707 HOSTFD arm, open patches) must rebase on the new files. `crates/cobaltite-rules/src/options` claim added.
 
 - PM: steps 3 and 4 of T0689 (`since` in rules/*.toml with `with_syntax` and STORAGE_CHECKED; the lists of DIALECT, ACU, RM, NORM, MS) are open in its log, but the task is merged, and I found no other task for them. T0691, T0698 and T0710 build on them.
 - PM: options.rs is 243 lines shorter, so 63 places in docs/unspecified-inventory.tsv have new line numbers. Another branch which moves lines of options.rs, or changes one of the tables which went, conflicts there: its change goes into directives/MF.toml.
@@ -97,6 +103,8 @@ On the tree of T0690-1.patch, after the tests of step 1; T0690-2.patch applies o
 - 2026-12-28 01:25 pm: batch 290, code first; dispatched, the box is off.
 
 ## Result
+
+Steps 3 to 5 are code complete and unproved: C:/Users/lhttjdr/.cobaltite/patches/T0690-3.patch, diff against tree c0d8d8415 (main cee675998 with T0693 applied); it applies on it. Not compiled; needs EC2.
 
 Step 1 is code complete and unproved. C:/Users/lhttjdr/.cobaltite/patches/T0690-1.patch, from tree cd822d2ec83069f96f3edf3bf960290c36edabb6 to bdb96fd192e80a1e4c8b7a94e3270b921b1f0f36. Uncommitted in the worktree, on top of T0697.
 

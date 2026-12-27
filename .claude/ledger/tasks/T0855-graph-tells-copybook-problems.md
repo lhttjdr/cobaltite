@@ -1,15 +1,15 @@
 ---
 id: T0855
 title: Graph JSON tells why a copybook was not found or was refused
-state: running
+state: ready-to-merge
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.6
-actual_min: 57
-progress: 85
+actual_min: 67
+progress: 90
 depends: [T0850]
-updated: 2026-12-28 03:10
+updated: 2026-12-28 03:35
 claims: [graph JSON export (crates/cobaltite-graph, preprocessing problems into it), docs of the graph JSON (en, zh, ja)]
 branch: t0855-graph-copybooks
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0855-graph-copybooks
@@ -22,6 +22,7 @@ worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0855-graph-copybooks
 ## Time
 
 - 2026-12-28 01:25 → 02:22 runtime-engineer (57 min)
+- 2026-12-28 03:10 → 03:20 runtime-engineer (10 min)
 
 ## Log
 
@@ -36,6 +37,13 @@ worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0855-graph-copybooks
   Note: no FORMAT bump: warnings list shape unchanged (as when USR001 warnings were added in T0429); an old base reused keeps its warnings (documented). No commit (trailer when committed in the EC2 round: `Co-Authored-By: Claude Code <noreply@anthropic.com>`).
   Open: `code` is `check.preprocessing.problem`; UCB001/UCB006/UCB007 are proposals in docs/unspecified-inventory.tsv (T0367), not codes in the code yet.
 
+- 2026-12-28 03:20 runtime-engineer: review fixes; nothing compiled or run (blocked, needs EC2). Patch renewed: C:/Users/lhttjdr/.cobaltite/patches/T0855.patch.
+  1. units.md en/zh/ja example: removed `copy/missing.cpy` from `inputs`, so `warnings: []` and `variables: []` match the code.
+  2. units.md en/zh/ja warnings intro: "each with the shape of the diagnostic which check --json gives ... a preprocessing problem has the line and column of its statement, which check --json leaves out."
+  3. `record_problems` (cobaltite-backend/src/lib.rs) calls `inputs::variable(PREPROCESSING-PROBLEMS=<hash>)` in `index_file` (export/find `index_or_error`) and adds the hash in `index_parsed` (GUI); `graph_shared` uses the same helper inside `recorded`. New test `index_key_has_preprocessing_problems` (cli project) checks `.cobaltite/index.json` has the hash for TOTALS (missing copybook), none for MAIN, and loses it with another key when the copybook is added. Docs bullet says manifest and export/find index keep the hash alike.
+  4. Old base (format 20) without PREPROCESSING-PROBLEMS: docs add a conclusion that such a unit is reused as it is and keeps its warnings; `analyze -o` writes them all.
+  Extra EC2 command: `-p cobaltite-cli --test project index_key_has_preprocessing_problems` (and `--test project`).
+
 ## Result
 
 ## Review
@@ -47,3 +55,13 @@ Verdict: RETURNED (docs only; code read twice, nothing compiled, no code defect 
 2. `docs/ai/graph-export/units.md:123` (zh:89, ja:89): "each as the diagnostic which `check --json` gives for it" no longer holds for the preprocessing warning: its `position` has `line` and `column` (those of the COPY statement) where `check --json` gives only `file` and `copy`; the bullet at line 128 admits the difference. Say the shape of the `check --json` diagnostic, with the place added for preprocessing problems.
 
 3. `docs/ai/graph-export/units.md:22-24` and the paragraph after the list ("This is the key of the export index cache"): the new `PREPROCESSING-PROBLEMS` bullet holds for the manifest key (`graph_shared`, `crates/cobaltite-backend/src/lib.rs:395`), not for the export/find index key: `index_or_error`/`index_file` (`crates/cobaltite-backend/src/lib.rs:614-627`) take their `ReadInputs` from `parse_file` and never add the variable, so `.cobaltite/index.json` keys of units with preprocessing problems differ from the manifest keys and do not carry the hash. Either record the fingerprint there too (with a test) or scope the bullet to the manifest key in en, zh and ja.
+
+### Second look (renewed patch, 24 files)
+
+Verdict: PASS (by reading; nothing compiled).
+1. Example manifest in en/zh/ja dropped `copy/missing.cpy`, so `warnings: []` and `variables: []` match the code.
+2. `warnings` intro now says "with the shape of the diagnostic", with `line`/`column` added for preprocessing; accurate.
+3. `record_problems` (`crates/cobaltite-backend/src/lib.rs:527`) calls `inputs::variable` inside the `recorded` closure of `graph_shared` and `index_file` (via `index_or_error`), so manifest and export/find index keys carry `PREPROCESSING-PROBLEMS=<hash>`; `index_parsed` (GUI/LSP) pushes the same hash onto `retained.read_for_classes` and sorts, so it matches the others for that path too. The new test `index_key_has_preprocessing_problems` in `apps/cobaltite-cli/tests/project.rs` reaches the export cache: fixture TOTALS.cbl has COPY GONE missing (one variable for TOTALS, none for MAIN), then writes copy/GONE.cpy (same folders/extensions, so found) and checks the variable is gone and the key differs; helpers and JSON paths match `Kept::save`.
+4. Old-base paragraph is in en, zh, ja and matches the code (a base entry without the variable is reused).
+Checked again for the edit: no stolen `#[test]` (new test appended after `project_option_names_its_commands`), no unused imports, CJK spacing fine.
+Note (not a bug): `index_parsed` duplicates the push and sort of `record_problems` instead of calling a shared helper that takes a `Vec<String>`; harmless.
