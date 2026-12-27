@@ -2426,8 +2426,10 @@ def fdFileDescriptionEntry =
           dataName )+ )
     | valueOfFileId
     | valueOf
-    | %only(MF) STATIC       # [MF] HRLHLHPDF301
-    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT) volatileClause   # [MF] HRLHLHPDF301
+    # [MF] STATIC and VOLATILE of a file from 5.0 (level 20): HRLHLHPDF301IMG of 5.0 to 11.0; lrpdf301 of 2.1 to 4.0
+    # has neither.
+    | %only(MF>=20) STATIC
+    | %only(MF>=20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT) volatileClause
     ]
     ( copyStatement          # SM203A.CBL
     | (--> .)                # TODO Handle skipped.
@@ -5455,7 +5457,12 @@ def computeStatement = %except(STDNUC2)
     | booleanExpression                # * Fujitsu, Hitachi
     )
     ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2 ICONANS85) `end : END-COMPUTE       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
-    | ![onSizeError | notOnSizeError] [%except(FLAGOSVS FLAGDOSVS ICONANS85) `end : END-COMPUTE]
+    # [MF] NOT ON SIZE ERROR before ON SIZE ERROR from 5.0 (level 20): lrpdf816 of 2.1 to 4.0 draws them in one order,
+    # HRLHLHPDF816IMG of 5.0 to 11.0 in any. Only the reversed order is reported.
+    | ( %except(MF<20) (%at (notOnSizeError onSizeError)) notOnSizeError onSizeError
+      | ![onSizeError | notOnSizeError]
+      )
+      [%except(FLAGOSVS FLAGDOSVS ICONANS85) `end : END-COMPUTE]
     )
 end
 
@@ -6442,7 +6449,13 @@ def gobackStatement = %except(TANDEM MF<5 ISO<2002 ICONOSVS ICONVSC2 ICONMF)
           # - [ACU] "a numeric literal or data item" (p. 6-229, syntax rule 2);
           # - [GnuCOBOL] cobc 3.2 takes a literal of any class, a figurative constant and an identifier,
           #   and refuses 1 + 2, A + 1, A * 2, -A and (1) (measured 2026-12-23).
-          ( (%except(ACU) addressOf | identifier | integer) (%not moreArithmeticOp)
+          # [MF] ADDRESS without OF from 5.0 (level 20): lhpdf912 of level 12 and lrpdf912 of 2.1 to 4.0 underline OF,
+          # HRLHLHPDF912IMG of 5.0 to 11.0 does not.
+          ( ( %except(ACU MF<20) (%at (ADDRESS (%not OF))) addressOf
+            | %except(ACU) (%not (ADDRESS (%not OF))) addressOf
+            | identifier
+            | integer
+            ) (%not moreArithmeticOp)
           | %except(MF) numericLiteral (%not moreArithmeticOp)
           | %except(MF ACU) literal (%not moreArithmeticOp)
           | %except(MF GC ACU) arithmeticExpression
@@ -6755,7 +6768,10 @@ def locationPhrase =
     (BEFORE | AFTER)
     [INITIAL]
     (identifier | literal)
-    (%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) OR (identifier | literal))*   # [MF] HRLHLHPDF90C
+    # [MF] OR from 7.0 (level 21): the pictures of HRLHLHPDF90C in 7.0 to 12.0 (GUID-47BAA2A3, GUID-EF684172,
+    # GUID-3E11AFEC, GUID-542ED781) box it MF; those of 2.1 to 6.0 (HRLHLHPDF917IMG to 920IMG) and of level 12
+    # (lhpdf917) have one operand.
+    (%only(MF>=21 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) OR (identifier | literal))*
 end
 
 ## #############################################################################
@@ -8258,7 +8274,10 @@ def xmlGenerateStatement = %except(TANDEM RM MF<12 FUJITSU ISO FLAGOSVS FLAGDOSV
                 )
         ]
         whenPhrase
-      | identifier [whenPhrase]
+      # [MF] identifier-8 without WHEN from 5.0 (level 20), by the rules of HRLHLHPDFC0G; its page of 2.2 Update 2
+      # to 4.0 does not have SUPPRESS.
+      | %except(MF<20) (%at (identifier (%not WHEN))) identifier
+      | identifier whenPhrase
       )
   end
 

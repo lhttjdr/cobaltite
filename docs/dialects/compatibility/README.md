@@ -75,8 +75,8 @@ text which the grammar does not know is skipped and reported. How old each versi
 | | 8.0 (`MF:8.0`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ the Language References, in Japanese, of [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/): see [reference](../../../reference/README.md) |
 | | 9.0 (`MF:9.0`, `MF:22`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../../../reference/README.md) |
 | | 10.0 (`MF:10.0`, `MF:23`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ the Language Reference, in Japanese, pages of the English one (Qualification, Pointer Dereferencing, USAGE, OCCURS) and the reserved words in English: see [reference](../../../reference/README.md) |
-| | 11.0 (`MF:11.0`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese, and the reserved words in English: see [reference](../../../reference/README.md) |
-| | 12.0 (`MF:12.0`, `MF:24`; `MF`) | manual ⁷, reserved words of 11.0 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in English: see [reference](../../../reference/README.md); [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
+| | 11.0 (`MF:11.0`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese, and the reserved words in English: see [reference](../../../reference/README.md) |
+| | 12.0 (`MF:12.0`, `MF:24`; `MF`) | manual ⁷, reserved words of 11.0 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in English: see [reference](../../../reference/README.md); [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | manual, in part ³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | manual ⁸, its 275 [diagrams](../compatibility-notes/diagrams.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [reference manual](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf), without its appendices |
 | | 9.0 to 10.2.1 | release notes; as 8.1.3 ([notes](../compatibility-notes/diagrams.md#acucobol-diagrams)) | ◐ | ✘ | ✘ | – | ◐ release notes; what each version added: [dialect-versions.md](../dialect-versions.md); also those of 10.1.1 and 10.2.1, which change no syntax ([evidence.md](../../evidence/README.md#versions-and-iso-t0015)). The Reference Manuals of 9.2.5, 10.0, 10.0.1 and 10.2, with Appendices B (reserved words) and F (intrinsic functions); those of 10.x from help files cut at 5 MiB, whose Reference Manual pages are whole. Not yet compared with the 8.1.3 diagrams, so the syntax stays as 8.1.3. None of 9.0, 9.1, 9.2.0 to 9.2.4 and 10.1 ([evidence.md](../../evidence/README.md#browser-search-t0435)) |
@@ -142,18 +142,18 @@ The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS 
 
 The formats of "COBOL2002 言語 拡張仕様編" 04-70 (3021-3-605-60) are transcribed the same way and checked by the test `diagrams_of_hitachi`. Transcribed: 348 of 348 (100%, 2026-12-18), chapters 1 to 25. The book has the extensions only; the standard part, "COBOL2002 言語 標準仕様編", is issued on CD-ROM alone and is not to be had, so its formats are not counted. How, and what the grammar took from them: [compatibility-notes.md](../compatibility-notes/diagrams.md#hitachi-diagrams).
 
-⁴ ◐ for every version. Of level 12 nine pictures are measured (`diagrams_of_micro_focus_level_12`, [pictures of level 12](../compatibility-notes/diagrams.md#pictures-of-level-12)), of the other levels before 16 none. Strict mode goes by each level. The tests of the diagrams measure levels 16 to 22 (2.1 to 9.0) and `MF`, the latest level, for 10.0 to 12.0; level 23, which 10.0 alone has, is not measured apart: each level must report the sentences which only the diagrams of later or other versions make, by the versions of the specifications and the lists of changes. No level of 2.1 to 12.0 reports all of them yet. The test `diagrams_of_micro_focus` prints what each level reports and pins it (`MF_STRICT` in `crates/cobaltite-parser/tests/diagrams.rs`):
+⁴ ✔ for 11.0 and 12.0, whose level has no gap, ◐ for the others. Of level 12 nine pictures are measured (`diagrams_of_micro_focus_level_12`, [pictures of level 12](../compatibility-notes/diagrams.md#pictures-of-level-12)), of the other levels before 16 none. Strict mode goes by each level. The tests of the diagrams measure levels 16 to 22 (2.1 to 9.0) and `MF`, the latest level, for 10.0 to 12.0; level 23, which 10.0 alone has, is not measured apart: each level must report the sentences which only the diagrams of later or other versions make, by the versions of the specifications and the lists of changes. Only the latest level reports all of them; 10.0 stays ◐, as its own level 23 is not measured. The test `diagrams_of_micro_focus` prints what each level reports and pins it (`MF_STRICT` in `crates/cobaltite-parser/tests/diagrams.rs`):
 
 | Versions | Level | Strict mode | Checks reported | Sourced exceptions | Gaps |
 | --- | --- | --- | --- | --- | --- |
-| 2.1, 2.2 | `MF:16` | ◐ | 530 / 845 (62.7%) | 257 | 58 |
-| 2.2 Update 1 | `MF:17` | ◐ | 514 / 846 (60.8%) | 270 | 62 |
-| 2.2 Update 2, 2.3, 2.3 Update 1, 2.3 Update 2 | `MF:18` | ◐ | 336 / 622 (54.0%) | 219 | 67 |
-| 3.0, 4.0 | `MF:19` | ◐ | 282 / 530 (53.2%) | 176 | 72 |
-| 5.0 | `MF:20` | ◐ | 219 / 378 (57.9%) | 90 | 69 |
-| 6.0, 7.0 | `MF:21` | ◐ | 168 / 339 (49.6%) | 130 | 41 |
-| 8.0, 9.0 | `MF:22` | ◐ | 110 / 283 (38.9%) | 142 | 31 |
-| 10.0, 11.0, 12.0 | `MF` | ◐ | 20 / 95 (21.1%) | 66 | 9 |
+| 2.1, 2.2 | `MF:16` | ◐ | 561 / 845 (66.4%) | 265 | 19 |
+| 2.2 Update 1 | `MF:17` | ◐ | 545 / 846 (64.4%) | 278 | 23 |
+| 2.2 Update 2, 2.3, 2.3 Update 1, 2.3 Update 2 | `MF:18` | ◐ | 370 / 622 (59.5%) | 227 | 25 |
+| 3.0, 4.0 | `MF:19` | ◐ | 316 / 530 (59.6%) | 184 | 30 |
+| 5.0 | `MF:20` | ◐ | 247 / 378 (65.3%) | 99 | 32 |
+| 6.0, 7.0 | `MF:21` | ◐ | 168 / 339 (49.6%) | 139 | 32 |
+| 8.0, 9.0 | `MF:22` | ◐ | 110 / 283 (38.9%) | 151 | 22 |
+| 10.0, 11.0, 12.0 | `MF` | ✔, 10.0 ◐ | 20 / 95 (21.1%) | 75 | 0 |
 
 - A check is a sentence which the versions of other levels make and those of this level do not; a sentence counts once for each level.
 - Since 2026-12-22 (T0102) the checks of each level include 3 sentences which only the pictures of Enterprise Developer 2.1 to 2.3 make (the specs `@2.1-…`, `@2.2U2`, `@2.3`), all sourced exceptions: several type specifiers after INHERITS, FOR interface-name, NUMERIC SIGN IS TRAILING SEPARATE. The 2.x specs write their operands with the names of 3.0 where the text of 2.1 means the same items (HRLHLHPDF60B and 60C), and read the brace of the chapter for RM/COBOL version 2.0 as 3.0 does (the phrases follow identifier-1), so that no check differs by naming or by drawing alone.
@@ -163,12 +163,10 @@ The formats of "COBOL2002 言語 拡張仕様編" 04-70 (3021-3-605-60) are tran
 - A sourced exception is a sentence which the level does not report on purpose, with the page in its `known:` line:
   - `flagged (sourced)`: another page, a rule, an example or a list of changes of the level has the syntax which its drawing lacks (the managed COBOL reference of the same version, Cumulative Changes 12.0, the general rules of `CALL`, HRLHLHPDF804);
   - `flagged (elsewhere)`: the analysis reports it (qualification with `::`, pointer dereferencing), or the program cannot have it without a sentence which is reported (a cd-name, as the communication section is refused).
-- The gaps (open in T0489 and T0490) are syntax which the level takes, though no page of its versions has it:
+- The gaps are syntax which the level takes, though no page of its versions has it:
   - managed syntax drawn only by the JVM COBOL reference of 12.0, or of 9.0 (`PERFORM … UNTIL EXIT`, `PERFORM USING`), at the levels before;
-  - `INSPECT … BEFORE x OR y` of 7.0 at levels 16 to 20;
-  - `ADD` without `TO`, which only 3.0 and 4.0 draw (in a box of ANS85), at levels 20 and later;
   - `IMPLEMENTS` of `OBJECT` without its period (12.0), and `CONTENT` in the suppress phrase of `XML GENERATE` (IBM), at the levels before;
-  - what 5.0 draws, at levels 16 to 19 (`COMPUTE … EQUALS` and `SUPPRESS` identifier-8 at 18 and 19 alone): `COMPUTE … EQUALS`, `EXHIBIT` without `NAMED`, a boolean subject of `EVALUATE`, a mnemonic-name in `ENTRY`, `GOBACK GIVING ADDRESS` without `OF`, `SUPPRESS` identifier-8 without `WHEN` in `XML GENERATE`; and `STATIC` or `VOLATILE` in a file description.
+  - `COMPUTE … EQUALS` before an arithmetic expression, which 5.0 draws, at levels 18 and 19: 2.3 Update 2 to 4.0 have `EQUALS` before a boolean expression (GUID-DAF10DD2).
 - Not counted: the checks of `FLAG`, which are of the dialects of `FLAG`, not of the level.
 - Before 2.1 the Language References are here in part and their diagrams are images only, so the levels go by the reserved words, the lists of changes and some marks of the grammar.
 - Strict mode is ✔ where a level has no gap. The test fails when a number changes, so this table changes with it. Details: [compatibility-notes.md](../compatibility-notes/strict-mode.md#note-4).

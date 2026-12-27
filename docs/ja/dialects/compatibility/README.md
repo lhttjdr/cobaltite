@@ -63,8 +63,8 @@
 | | 8.0（`MF:8.0`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) の言語リファレンス（日本語）：[reference](../../../../reference/README.md) を参照 |
 | | 9.0（`MF:9.0`、`MF:22`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../../../reference/README.md) を参照 |
 | | 10.0（`MF:10.0`、`MF:23`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 言語リファレンス（日本語）、英語版の一部のページ（Qualification、Pointer Dereferencing、USAGE、OCCURS）、予約語（英語）：[reference](../../../../reference/README.md) を参照 |
-| | 11.0（`MF:11.0`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）、予約語（英語）：[reference](../../../../reference/README.md) を参照 |
-| | 12.0（`MF:12.0`、`MF:24`。`MF`） | マニュアル ⁷、11.0 の予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（英語）：[reference](../../../../reference/README.md) を参照。[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
+| | 11.0（`MF:11.0`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）、予約語（英語）：[reference](../../../../reference/README.md) を参照 |
+| | 12.0（`MF:12.0`、`MF:24`。`MF`） | マニュアル ⁷、11.0 の予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（英語）：[reference](../../../../reference/README.md) を参照。[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | マニュアルの一部 ³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | マニュアル ⁸、その 275 の[構文図](../compatibility-notes/diagrams.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [リファレンスマニュアル](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)、付録を除く |
 | | 9.0 から 10.2.1 | リリースノート；8.1.3 と同じ（[注](../compatibility-notes/diagrams.md#acucobol-diagrams)） | ◐ | ✘ | ✘ | – | ◐ リリースノート。各版で加わったものは [dialect-versions.md](../dialect-versions.md)。10.1.1 と 10.2.1 のものもあり、構文は変えていない（[evidence.md](../../evidence/README.md#versions-and-iso-t0015)）。9.2.5、10.0、10.0.1、10.2 のリファレンスマニュアルと付録 B（予約語）、F（組み込み関数）。10.x のものは 5 MiB で切れたヘルプ ファイルから取り出したもので、リファレンスマニュアルのページは完全。8.1.3 の構文図とはまだ照合しておらず、構文は 8.1.3 と同じまま。9.0、9.1、9.2.0 から 9.2.4、10.1 のものはなし（[evidence.md](../../evidence/README.md#browser-search-t0435)） |
@@ -122,18 +122,18 @@ IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）
 
 「COBOL2002 言語 拡張仕様編」04-70（3021-3-605-60）の形式も同じ方法で書き写し、テスト `diagrams_of_hitachi` が照合します。書き写したもの：348 のうち 348（100%、2026-12-18）、1 章から 25 章。この本は拡張仕様だけを載せています。標準の部分「COBOL2002 言語 標準仕様編」は CD-ROM でしか発行されず手に入らないので、その形式は数えません。方法と、文法がそこから取り入れたものは [compatibility-notes.md](../compatibility-notes/diagrams.md#hitachi-diagrams) を参照してください。
 
-⁴ すべての版で ◐ です。レベル 12 は九つの図を測ります（`diagrams_of_micro_focus_level_12`、[レベル 12 の図](../compatibility-notes/diagrams.md#レベル-12-の図)）。16 より前のほかのレベルは測りません。厳格モードはレベルごとに分かれます。構文図のテストが測るのは、レベル 16 から 22（2.1 から 9.0）と、10.0 から 12.0 の最新のレベル `MF` です。10.0 だけが持つレベル 23 は別には測りません。各レベルは、仕様の版と変更一覧に従い、後の版や他の版の構文図だけが作る文を報告しなければなりません。2.1 から 12.0 のどのレベルも、まだすべては報告しません。テスト `diagrams_of_micro_focus` は各レベルが報告する数を出力し、固定します（`crates/cobaltite-parser/tests/diagrams.rs` の `MF_STRICT`）。
+⁴ 11.0 と 12.0 は、そのレベルに欠落がないので ✔ です。ほかの版は ◐ です。レベル 12 は九つの図を測ります（`diagrams_of_micro_focus_level_12`、[レベル 12 の図](../compatibility-notes/diagrams.md#レベル-12-の図)）。16 より前のほかのレベルは測りません。厳格モードはレベルごとに分かれます。構文図のテストが測るのは、レベル 16 から 22（2.1 から 9.0）と、10.0 から 12.0 の最新のレベル `MF` です。10.0 だけが持つレベル 23 は別には測りません。各レベルは、仕様の版と変更一覧に従い、後の版や他の版の構文図だけが作る文を報告しなければなりません。すべてを報告するのは最新のレベルだけです。10.0 は、自分のレベル 23 を測っていないので ◐ のままです。テスト `diagrams_of_micro_focus` は各レベルが報告する数を出力し、固定します（`crates/cobaltite-parser/tests/diagrams.rs` の `MF_STRICT`）。
 
 | 版 | レベル | 厳格モード | 報告された検査 | 出典のある例外 | 欠落 |
 | --- | --- | --- | --- | --- | --- |
-| 2.1、2.2 | `MF:16` | ◐ | 530 / 845（62.7%） | 257 | 58 |
-| 2.2 Update 1 | `MF:17` | ◐ | 514 / 846（60.8%） | 270 | 62 |
-| 2.2 Update 2、2.3、2.3 Update 1、2.3 Update 2 | `MF:18` | ◐ | 336 / 622（54.0%） | 219 | 67 |
-| 3.0、4.0 | `MF:19` | ◐ | 282 / 530（53.2%） | 176 | 72 |
-| 5.0 | `MF:20` | ◐ | 219 / 378（57.9%） | 90 | 69 |
-| 6.0、7.0 | `MF:21` | ◐ | 168 / 339（49.6%） | 130 | 41 |
-| 8.0、9.0 | `MF:22` | ◐ | 110 / 283（38.9%） | 142 | 31 |
-| 10.0、11.0、12.0 | `MF` | ◐ | 20 / 95（21.1%） | 66 | 9 |
+| 2.1、2.2 | `MF:16` | ◐ | 561 / 845（66.4%） | 265 | 19 |
+| 2.2 Update 1 | `MF:17` | ◐ | 545 / 846（64.4%） | 278 | 23 |
+| 2.2 Update 2、2.3、2.3 Update 1、2.3 Update 2 | `MF:18` | ◐ | 370 / 622（59.5%） | 227 | 25 |
+| 3.0、4.0 | `MF:19` | ◐ | 316 / 530（59.6%） | 184 | 30 |
+| 5.0 | `MF:20` | ◐ | 247 / 378（65.3%） | 99 | 32 |
+| 6.0、7.0 | `MF:21` | ◐ | 168 / 339（49.6%） | 139 | 32 |
+| 8.0、9.0 | `MF:22` | ◐ | 110 / 283（38.9%） | 151 | 22 |
+| 10.0、11.0、12.0 | `MF` | ✔、10.0 は ◐ | 20 / 95（21.1%） | 75 | 0 |
 
 - 検査とは、他のレベルの版は作れてこのレベルの版は作れない文です。一つの文はレベルごとに一度だけ数えます。
 - 2026-12-22（T0102）から、各レベルの検査には Enterprise Developer 2.1 から 2.3 の図だけが作る 3 つの文が入ります（仕様 `@2.1-…`、`@2.2U2`、`@2.3`）。すべて出典のある例外で、INHERITS の後の複数の型指定子、FOR interface-name、NUMERIC SIGN IS TRAILING SEPARATE です。2.x の仕様は、2.1 の本文が同じ項目を指す場合は 3.0 の被演算子名を使い（HRLHLHPDF60B と 60C）、RM/COBOL バージョン 2.0 の章の波括弧を 3.0 と同じく読みます（句は identifier-1 の後に続く）。そのため、名前や描き方だけで異なる検査はありません。
@@ -143,12 +143,10 @@ IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）
 - 出典のある例外は、レベルが意図して報告しない文で、その `known:` 行にページを記しています。
   - `flagged (sourced)`：そのレベルの別のページ、規則、例、変更一覧に、図にない構文があります（同じ版のマネージ COBOL リファレンス、Cumulative Changes 12.0、`CALL` の一般規則 HRLHLHPDF804）。
   - `flagged (elsewhere)`：分析が報告します（`::` による修飾、ポインターの逆参照）。または、報告される文を書かずにはプログラムに書けません（cd-name。通信節は拒否されます）。
-- 欠落（未解決、T0489 と T0490）は、レベルが受け付けるのに、その版のどのページにもない構文です。
+- 欠落は、レベルが受け付けるのに、その版のどのページにもない構文です。
   - 12.0 または 9.0 の JVM COBOL リファレンスだけが描くマネージ構文（`PERFORM … UNTIL EXIT`、`PERFORM USING`）を、それより前のレベルで。
-  - 7.0 の `INSPECT … BEFORE x OR y` を、レベル 16 から 20 で。
-  - 3.0 と 4.0 だけが（ANS85 の枠の中に）描く `TO` なしの `ADD` を、レベル 20 以降で。
   - `OBJECT` の `IMPLEMENTS` のピリオドなし（12.0）と、`XML GENERATE` の suppress 指定の `CONTENT`（IBM）を、それより前のレベルで。
-  - 5.0 が描く構文を、レベル 16 から 19 で（`COMPUTE … EQUALS` と `SUPPRESS` identifier-8 は 18 と 19 だけ）：`COMPUTE … EQUALS`、`NAMED` なしの `EXHIBIT`、`EVALUATE` の真理値の選択主体、`ENTRY` の呼び名、`OF` なしの `GOBACK GIVING ADDRESS`、`XML GENERATE` の `WHEN` なしの `SUPPRESS` identifier-8。またファイル記述の `STATIC` と `VOLATILE`。
+  - 5.0 が描く、算術式の前の `COMPUTE … EQUALS` を、レベル 18 と 19 で。2.3 Update 2 から 4.0 の `EQUALS` はブール式の前だけです（GUID-DAF10DD2）。
 - 数えないもの：`FLAG` の検査（レベルではなく `FLAG` の方言のもの）。
 - 2.1 より前は言語リファレンスが一部しかなく、構文図もすべて画像なので、レベルは予約語、変更一覧、文法の一部の印に従います。
 - 欠落のないレベルで厳格モードは ✔ です。数が変わるとテストが失敗するので、この表もそれに合わせて変わります。詳細：[compatibility-notes.md](../compatibility-notes/strict-mode.md#note-4)。
