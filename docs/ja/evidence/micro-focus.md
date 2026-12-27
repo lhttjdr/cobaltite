@@ -79,6 +79,18 @@ Net Express 6.0 SP1、5.1 WrapPack 5、Studio Enterprise Edition 6.0、Visual CO
 
 - Object COBOL 4.1 と Net Express 3.x、4.0 の図、Net Express 5.0 のマニュアルは入手できませんでした。
 
+<a id="mf-oo-private-same-name"></a>
+
+## Micro Focus：スーパークラスの PRIVATE メソッドと同じ名前のメソッド
+
+サブクラスのオブジェクトに対して、スーパークラスの中の `INVOKE SELF` がどちらのメソッドを実行するかを述べるページはありません（2026-12-27）。結論：[unspecified-behaviour.md](../unspecified-behaviour.md#登録済みの点) の点 UDT058。
+
+- `METHOD-ID`（HRLHLHPDFX06）：`PRIVATE` メソッドは "may be invoked only from within the containing class"、`OVERRIDE` がなければ "no inherited method may have the same name" です。`PRIVATE` メソッドが継承されるかどうかは述べていません。
+- マネージ COBOL、Visual COBOL 12.0："private methods can be called only from other methods within the same type"（アクセス修飾子、k9VLM2C8h_uoyUoj037N2Q）。"Methods are virtual by default"、"An abstract method cannot be private"、"You can override only virtual methods"（メソッド、L~sgAzfTLui2B4yRxcgBDA）。どちらにもこの場合はありません。
+- ネイティブの OO COBOL："A subclass always inherits all the methods of its superclass, which it can override"（Server Express 2.0 の opglos）。そこでは私用メソッドは慣習にすぎず、"only intended for use from inside the object or from its subclasses" です（opobmu）。Server Express 4.0 SP2 の opobmu、opclin、opclap、opcclw には `METHOD-ID` の `PRIVATE` という語がありません。
+- Enterprise Developer と Visual COBOL 5.0 から 11.0 のコンパイラのメッセージ：`ABSTRACT`、`OVERRIDE`、`REDEFINE`、継承したメソッドについてのもの（COBCH0870 から 0872、0952 から 0956、1417 から 1419、1731、1758 から 1760）は、`PRIVATE` メソッドとサブクラスの同じ名前のメソッドには触れていません。
+- 英語、日本語、中国語でのウェブ検索（Bing、Yahoo! JAPAN）で見つかったのは、メッセージの一覧、IBM のページ、これらのマニュアルの写しだけです。DuckDuckGo と Google はブラウザーに結果を返しませんでした。
+
 <a id="mf-oo-nilobject-storingobjects"></a>
 
 ## Micro Focus：NilObject の storingObjects

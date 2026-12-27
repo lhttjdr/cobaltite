@@ -70,7 +70,7 @@ pub use data::Datum;
 pub use lower::{join, lower, lower_debugging, Options};
 pub use cobaltite_rules::{ByValue, Objects, Pointers, ProgramNames, Screens, Surroundings};
 pub use markup::{Element, Flag, Generate, Indicator, Markup, ParseJson, ParseXml, Role, Shape, XmlForm, XmlItems};
-pub use objects::{Invoke, Invoked, Java, Method, Sent, Unit, BASE, ROOT};
+pub use objects::{check_classes, ClassFaults, Invoke, Invoked, Java, Method, Sent, Unit, BASE, ROOT};
 pub use outside::Outside;
 pub use pointers::{Address, Based};
 pub use rules::{file_rules, shape, style, DivisionByZero, FirstValue, MissingForUpdate, Precision, RestOfArea, Rules};

@@ -125,5 +125,17 @@ values = ["first-byte"]
 value = "first-byte"
 why = "the item, each occurrence of a table and the group whose first item it is start at the first bit of the first available byte, as in ISO/IEC 1989 (13.18.1 and 8.5.1.5.3 of the draft of 2009); no page of Micro Focus tells what its compiler does"
 
+[UDT058]
+name = "unspecified.data.private-same-name-mf"
+class = "unknown"
+scope = "MF"
+what = "which method INVOKE SELF executes in a method of a class which has a PRIVATE method of that name, for an object of a subclass which has one of the same name too"
+searched = "METHOD-ID (HRLHLHPDFX06) and the pages of methods and access modifiers (L~sgAzfTLui2B4yRxcgBDA, k9VLM2C8h_uoyUoj037N2Q of Visual COBOL 12.0) tell from where a PRIVATE method may be invoked and not whether it is inherited; the books of native OO COBOL do not know the word, and no compiler message names the case; docs/evidence/micro-focus.md#mf-oo-private-same-name"
+values = ["subclass"]
+
+[UDT058.unguaranteed]
+value = "subclass"
+why = "the method is found by its name from the class of the object on, as any other method, so that of the subclass is executed; no page of Micro Focus tells whether a PRIVATE one is"
+
 [retired]
 UDT011 = "proposed by the inventory (T0356) for BINARY (n) with fewer bytes than its picture needs, which is UDT046 (T0463)"

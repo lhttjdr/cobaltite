@@ -34,6 +34,10 @@ fn lowered_by(sources: &[&str], dialect: Dialect, rules: std::sync::Arc<Rules>) 
         let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false });
         all.push(lowered.map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>().join("\n"))?);
     }
+    let faults = cobaltite_ir::check_classes(&all);
+    if !faults.errors.is_empty() {
+        return Err(faults.errors.into_iter().map(|(_, e)| e.text).collect::<Vec<_>>().join("\n"));
+    }
     Ok(cobaltite_ir::join(all))
 }
 
@@ -798,6 +802,197 @@ fn micro_focus_refused() {
     // That of Base, which has its own, is in micro_focus_with_data_of_base_pcw.
     refused(&[&one("Account INHERITS FROM Account WITH DATA", "")], mf, "not supported: WITH DATA of ACCOUNT with ACCOUNT, whose source does not come before it");
     refused(&[&one("Account INHERITS FROM Base", &mf_method("m", "", "", "INVOKE SELFCLASS \"x\""))], mf, "not supported: SELFCLASS in a class method");
+}
+
+/// [MF] The access modifiers, FINAL, OVERRIDE, SYNC, and STATIC in the CLASS-OBJECT paragraph change nothing in a correct program
+/// (HRLHLHPDFX06): they tell who may invoke or override a method, and a method is found by its name from the class of the
+/// object on. The method which overrides is executed, also from a method of the superclass, and SUPER has the one overridden.
+#[test]
+fn micro_focus_method_modifiers_which_change_nothing_hrlhlhpdfx06() {
+    let expected = "count 2\npublic\nprivate\ninternal\nprotected\nboth\nfinal\nsavings\naccount\n";
+    assert_eq!(outcome_in(&[&free_fixture("oo-method-modifiers-mf")], Dialect::MicroFocus), expected);
+}
+
+/// [MF] ABSTRACT methods, with an empty PROCEDURE DIVISION or none, which classes between and below override, in any case of
+/// the name; SYNC; GET PROPERTY and SET PROPERTY, whose methods are named "GET" and "SET" and the name of the property in upper
+/// case (general rule 1); and methods whose own names are "static", SYNC and GET, which are no phrases (HRLHLHPDFX06).
+#[test]
+fn micro_focus_abstract_methods_and_properties_hrlhlhpdfx06() {
+    let expected = "side 07\nshape\narea of 07\ncorners\nnamed static\nnamed SYNC\nnamed GET\n";
+    assert_eq!(outcome_in(&[&free_fixture("oo-method-abstract-mf")], Dialect::MicroFocus), expected);
+}
+
+/// [MF] An ABSTRACT method "must be overridden in every derived class that is not itself ABSTRACT", its class has ABSTRACT too,
+/// and it is not in the CLASS-OBJECT paragraph (HRLHLHPDFX06): refused before anything runs. A class extension overrides
+/// nothing.
+#[test]
+fn micro_focus_abstract_methods_refused_hrlhlhpdfx06() {
+    let mf = Dialect::MicroFocus;
+    let shared = free_fixture("oo-method-abstract-mf");
+    let changed = |from: &str, to: &str| {
+        assert_eq!(shared.matches(from).count(), 1, "{from}");
+        shared.replace(from, to)
+    };
+    let inherited = "the class SQUARE has no method \"area\", while that of SHAPE, which it inherits, is ABSTRACT and \"must be overridden in every derived class that is not itself ABSTRACT\" (HRLHLHPDFX06)";
+    let without = changed("METHOD-ID. \"AREA\" OVERRIDE.", "METHOD-ID. \"surface\".").replace("END METHOD \"AREA\".", "END METHOD.");
+    refused_ignoring_case(&[&without], inherited);
+    let extension = "CLASS-ID. More EXTEND Square.\nOBJECT SECTION.\nCLASS-CONTROL.\n    More IS CLASS \"more\"\n    Square IS CLASS \"square\".\n\
+                     OBJECT.\nMETHOD-ID. \"area\".\nPROCEDURE DIVISION.\n    EXIT METHOD.\nEND METHOD \"area\".\nEND OBJECT.\nEND CLASS More.\n";
+    refused_ignoring_case(&[&without, extension], inherited);
+    // An ABSTRACT method of a class extension, with a PROCEDURE DIVISION or without, also where the class has one of the name.
+    for method in ["METHOD-ID. \"more\" ABSTRACT.\nEND METHOD \"more\".\n", "METHOD-ID. \"area\" IS ABSTRACT.\nPROCEDURE DIVISION.\nEND METHOD \"area\".\n"] {
+        let (head, _) = extension.split_once("METHOD-ID.").unwrap();
+        let extension = format!("{head}{method}END OBJECT.\nEND CLASS More.\n");
+        let name = method.split('"').nth(1).unwrap();
+        refused_ignoring_case(&[&shared, &extension], &format!("not supported: ABSTRACT of the method \"{name}\" in the class extension MORE, "));
+    }
+    // The user guide has these messages, and that check does not tell them.
+    for page in [include_str!("../../../docs/using/methods.md"), include_str!("../../../docs/zh/using/methods.md"), include_str!("../../../docs/ja/using/methods.md")] {
+        for message in ["`the class … has no method …, while that of …, which it inherits, is ABSTRACT …`", "`the class … has the ABSTRACT method … and is not ABSTRACT itself …`", "`not supported: ABSTRACT of the method … in the class extension …`", "`check`"] {
+            assert!(page.contains(message), "{message}");
+        }
+    }
+    // The class between is no longer ABSTRACT, and has none for "area" either.
+    let between = changed("CLASS-ID. Polygon IS ABSTRACT", "CLASS-ID. Polygon");
+    refused_ignoring_case(&[&between], "the class POLYGON has no method \"area\", while that of SHAPE");
+    // Those of the classes in sources of their own, in any order.
+    let (client, classes) = shared.split_once("CLASS-ID. Shape").unwrap();
+    let (shape, rest) = classes.split_once("CLASS-ID. Polygon").unwrap();
+    let (polygon, square) = rest.split_once("CLASS-ID. Square").unwrap();
+    let [shape, polygon, square] = [format!("CLASS-ID. Shape{shape}"), format!("CLASS-ID. Polygon{polygon}"), format!("CLASS-ID. Square{square}")];
+    assert!(outcome_in(&[client, &square, &polygon, &shape], mf).starts_with("side 07\n"));
+    let square = square.replace("\"AREA\"", "\"surface\"");
+    refused_ignoring_case(&[client, &square, &polygon, &shape], inherited);
+    // A superclass which is not among the sources is not checked.
+    assert!(lowered(&[client, &square, &polygon], mf).is_ok());
+    let own = changed("CLASS-ID. Shape IS ABSTRACT", "CLASS-ID. Shape");
+    refused_ignoring_case(&[&own], "the class SHAPE has the ABSTRACT method \"area\" and is not ABSTRACT itself, while \"the ABSTRACT phrase must also be specified in the CLASS-ID paragraph of the containing class\" (HRLHLHPDFX06)");
+    let class = mf_class("Account IS ABSTRACT INHERITS FROM Base", "", &mf_method("m", "", "", "CONTINUE").replace("METHOD-ID. \"m\".", "METHOD-ID. \"m\" ABSTRACT."), "");
+    refused(&[&mf_client(MF_DATA, "DISPLAY \"runs\""), &class], mf, "ABSTRACT of a method in the CLASS-OBJECT paragraph, while it \"must not be specified in a static method\" (HRLHLHPDFX06)");
+    // Any other method needs its PROCEDURE DIVISION.
+    refused_ignoring_case(&[&changed("METHOD-ID. \"area\" IS ABSTRACT.", "METHOD-ID. \"area\".")], "has no PROCEDURE DIVISION");
+}
+
+/// [MF] That these are refused with a message which has `expected`, in any case, as the words of the source keep theirs.
+#[track_caller]
+fn refused_ignoring_case(sources: &[&str], expected: &str) {
+    let wrong = lowered(sources, Dialect::MicroFocus).err().unwrap_or_else(|| panic!("accepted: {}", sources.join("\n")));
+    assert!(wrong.to_uppercase().contains(&expected.to_uppercase()), "{wrong}\n{}", sources.join("\n"));
+}
+
+/// [MF] The headers of the methods with GET PROPERTY and SET PROPERTY (HRLHLHPDFX06): one gives the value back and takes
+/// nothing, the other takes it and gives nothing back.
+#[test]
+fn micro_focus_property_methods_refused_hrlhlhpdfx06() {
+    let start = mf_client(MF_DATA, "DISPLAY \"runs\"");
+    let data = "LINKAGE SECTION.\n01 L PIC 9.\n01 K PIC 9.";
+    for (phrase, header, expected) in [
+        ("GET PROPERTY Size1", "", "a method with GET PROPERTY has no USING and has RETURNING"),
+        ("GET PROPERTY Size1", " USING L RETURNING K", "a method with GET PROPERTY has no USING and has RETURNING"),
+        ("SET PROPERTY Size1", "", "a method with SET PROPERTY has one parameter after USING and no RETURNING"),
+        ("SET PROPERTY Size1", " USING L K", "a method with SET PROPERTY has one parameter after USING and no RETURNING"),
+        ("SET PROPERTY Size1", " USING L RETURNING K", "a method with SET PROPERTY has one parameter after USING and no RETURNING"),
+        ("GET PROPERTY Size1 AS \"size\"", " RETURNING L", "not supported: METHOD-ID"),
+    ] {
+        let method = mf_method("m", data, header, "CONTINUE").replace("METHOD-ID. \"m\".", &format!("METHOD-ID. {phrase}.")).replace("END METHOD \"m\".", "END METHOD.");
+        refused(&[&start, &mf_class("Account INHERITS FROM Base", "", "", &method)], Dialect::MicroFocus, expected);
+    }
+}
+
+/// [MF] The point UDT058: a method with the name of a PRIVATE one of a class above, in any case (HRLHLHPDFX06). Refused before
+/// anything runs by default and with `measured`; with `unguaranteed` the one of the class of the object is executed, with a
+/// notice.
+#[test]
+fn micro_focus_private_method_of_the_same_name_udt058_hrlhlhpdfx06() {
+    let source = free_fixture("oo-method-private-mf");
+    let at = |source: &str, level: Option<&str>| {
+        let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+        level.iter().for_each(|l| rules.unspecified.take(l).unwrap());
+        lowered_by(&[source], Dialect::MicroFocus, rules.into())
+    };
+    for level in [None, Some("UDT058=measured")] {
+        let wrong = at(&source, level).err().unwrap_or_else(|| panic!("{level:?} accepts it"));
+        assert!(wrong.contains("has a PRIVATE method of this name, and it is not known which of the two INVOKE SELF executes there (HRLHLHPDFX06) (UDT058 "), "{level:?}: {wrong}");
+        // OVERRIDE does not tell it either.
+        let wrong = at(&source.replace("METHOD-ID. \"Own\".", "METHOD-ID. \"Own\" OVERRIDE."), level).err().unwrap();
+        assert!(wrong.contains("(UDT058 "), "{level:?}: {wrong}");
+    }
+    // The user guide has the message and the setting.
+    for page in [include_str!("../../../docs/using/methods.md"), include_str!("../../../docs/zh/using/methods.md"), include_str!("../../../docs/ja/using/methods.md")] {
+        assert!(page.contains("has a PRIVATE method of this name, and it is not known which of the two INVOKE SELF executes there") && page.contains("--unspecified UDT058=unguaranteed"));
+    }
+    let programs = at(&source, Some("UDT058=unguaranteed")).unwrap();
+    assert_eq!(outcome_of(&programs, ""), "started\nown of account\nown of savings\n");
+    // Neither another name nor one which is not PRIVATE asks for the point.
+    for (from, to) in [("METHOD-ID. \"Own\".", "METHOD-ID. \"other\"."), ("METHOD-ID. \"own\" IS PRIVATE.", "METHOD-ID. \"own\" IS PROTECTED.")] {
+        assert!(source.contains(from));
+        assert!(at(&source.replace(from, to).replace("END METHOD \"Own\".", "END METHOD."), None).is_ok(), "{to}");
+    }
+}
+
+/// [MF] Why SYNC of a method changes nothing: a program has one thread. START of a thread (HRLHLHPDFC05) is refused before
+/// anything runs, and there is no program CBL_THREAD_CREATE; ThreadedCallback is in the tests of its pages. The SYNC statement
+/// is refused.
+#[test]
+fn micro_focus_starts_no_threads_hrlhlhpdfc05() {
+    let mf = Dialect::MicroFocus;
+    let class = mf_class("Account INHERITS FROM Base", "", "", &mf_method("m", "", "", "CONTINUE"));
+    refused(&[&mf_client(MF_DATA, "DISPLAY \"runs\"\nSTART \"WORKER\""), &class], mf, "not supported: START");
+    refused(&[&mf_client(MF_DATA, "SYNC ON A\n    DISPLAY \"runs\"\nEND-SYNC"), &class], mf, "not supported: SYNC");
+    assert_eq!(outcome_in(&[&mf_client(MF_DATA, "CALL \"CBL_THREAD_CREATE\" USING M"), &class], mf), "there is no program \"CBL_THREAD_CREATE\"");
+}
+
+/// The phrases of METHOD-ID which are refused, each with the first words of its message.
+const MF_METHOD_PHRASES: [(&str, &str); 7] = [
+    ("\"m\" STATIC", "not supported: STATIC of a method in the OBJECT paragraph"),
+    ("\"m\" EXTENSION", "not supported: EXTENSION of a method"),
+    ("\"m\" STATIC EXTENSION", "not supported: STATIC of a method in the OBJECT paragraph"),
+    ("\"m\" REDEFINE", "not supported: REDEFINE of a method"),
+    ("\"m\" ASYNC", "not supported: ASYNC of a method"),
+    ("\"m\" ASYNC-VALUE", "not supported: ASYNC-VALUE of a method"),
+    ("\"m\" PUBLIC ASYNC-VOID", "not supported: ASYNC-VOID of a method"),
+];
+
+/// [MF] The phrases of METHOD-ID which change what a method does, or how it is found, are refused before anything runs, with
+/// the name of the phrase and the page (HRLHLHPDFX06; ASYNC, L~sgAzfTLui2B4yRxcgBDA of Visual COBOL 12.0). The user guide has each message.
+#[test]
+fn micro_focus_method_modifiers_refused_hrlhlhpdfx06() {
+    let pages = [include_str!("../../../docs/using/methods.md"), include_str!("../../../docs/zh/using/methods.md"), include_str!("../../../docs/ja/using/methods.md")];
+    let start = mf_client(MF_DATA, "DISPLAY \"runs\"");
+    for (phrase, expected) in MF_METHOD_PHRASES {
+        let method = format!("METHOD-ID. {phrase}.\nPROCEDURE DIVISION.\n    DISPLAY \"in the method\"\n    EXIT METHOD.\nEND METHOD.\n");
+        let class = mf_class("Account INHERITS FROM Base", "", "", &method);
+        refused(&[&start, &class], Dialect::MicroFocus, expected);
+        let page = if phrase.contains("ASYNC") { "(L~sgAzfTLui2B4yRxcgBDA of Visual COBOL 12.0)" } else { "(HRLHLHPDFX06)" };
+        refused(&[&start, &class], Dialect::MicroFocus, page);
+        assert!(pages.iter().all(|p| p.contains(&expected.replace("not supported: ", "`not supported: "))), "{expected}");
+    }
+    // A phrase which the grammar takes in any of these headers, but which the page of METHOD-ID does not have.
+    let method = mf_method("m", "", "", "CONTINUE").replace("METHOD-ID. \"m\".", "METHOD-ID. \"m\" PARTIAL.");
+    refused(&[&start, &mf_class("Account INHERITS FROM Base", "", "", &method)], Dialect::MicroFocus, "not supported: PARTIAL in METHOD-ID");
+    // In the CLASS-OBJECT paragraph STATIC says what the method is anyway; EXTENSION stays refused.
+    let class = |phrase: &str| mf_class("Account INHERITS FROM Base", "", &mf_method("m", "", "", "DISPLAY \"in the method\"").replace("METHOD-ID. \"m\".", &format!("METHOD-ID. \"m\" {phrase}.")), "");
+    let client = mf_client(MF_DATA, "INVOKE Account \"m\"");
+    assert_eq!(outcome_in(&[&client, &class("STATIC")], Dialect::MicroFocus), "in the method\n");
+    refused(&[&client, &class("EXTENSION")], Dialect::MicroFocus, "not supported: EXTENSION of a method");
+    refused(&[&client, &class("STATIC EXTENSION")], Dialect::MicroFocus, "not supported: EXTENSION of a method");
+}
+
+/// The example of docs/using/methods.md, the same in the three languages: the class with STATIC in the OBJECT paragraph is
+/// refused, and the one with the method in the CLASS-OBJECT paragraph runs (HRLHLHPDFX06).
+#[test]
+fn example_of_the_user_guide_on_methods_hrlhlhpdfx06() {
+    let examples = |page: &str| -> Vec<String> {
+        let page = page.replace("\r\n", "\n");
+        page.split("```cobol\n").skip(1).map(|b| b.split("```").next().unwrap().to_string()).collect()
+    };
+    let english = examples(include_str!("../../../docs/using/methods.md"));
+    assert_eq!(english, examples(include_str!("../../../docs/zh/using/methods.md")));
+    assert_eq!(english, examples(include_str!("../../../docs/ja/using/methods.md")));
+    let [before, after] = english.as_slice() else { panic!("{english:?}") };
+    let client = mf_client(MF_DATA, "INVOKE Account \"rate\" RETURNING M\nDISPLAY M");
+    refused(&[&client, before], Dialect::MicroFocus, "not supported: STATIC of a method in the OBJECT paragraph");
+    assert_eq!(outcome_in(&[&client, after], Dialect::MicroFocus), "0003\n");
 }
 
 /// [MF] What a program displays with this class.

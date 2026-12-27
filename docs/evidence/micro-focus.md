@@ -209,6 +209,18 @@ In the Wayback Machine (its CDX, 2026-12-17):
 
 - The images of Object COBOL 4.1 and Net Express 3.x and 4.0 and the books of Net Express 5.0 could not be had.
 
+<a id="mf-oo-private-same-name"></a>
+
+## Micro Focus: a method with the name of a PRIVATE one of the superclass
+
+No page tells which of the two methods `INVOKE SELF` in the superclass executes for an object of the subclass (2026-12-27). Conclusion: the point UDT058 of [unspecified-behaviour.md](../unspecified-behaviour.md#registered-points).
+
+- `METHOD-ID` (HRLHLHPDFX06): a `PRIVATE` method "may be invoked only from within the containing class", and without `OVERRIDE` "no inherited method may have the same name". Whether a `PRIVATE` one is inherited it does not tell.
+- Managed COBOL, Visual COBOL 12.0: "private methods can be called only from other methods within the same type" (access modifiers, k9VLM2C8h_uoyUoj037N2Q); "Methods are virtual by default", "An abstract method cannot be private" and "You can override only virtual methods" (methods, L~sgAzfTLui2B4yRxcgBDA). Neither has the case.
+- Native OO COBOL: "A subclass always inherits all the methods of its superclass, which it can override" (opglos of Server Express 2.0). There private methods are a convention, "only intended for use from inside the object or from its subclasses" (opobmu); opobmu, opclin, opclap and opcclw of Server Express 4.0 SP2 do not know the word `PRIVATE` of `METHOD-ID`.
+- The compiler messages of Enterprise Developer and Visual COBOL 5.0 to 11.0: those on `ABSTRACT`, `OVERRIDE`, `REDEFINE` and inherited methods (COBCH0870 to 0872, 0952 to 0956, 1417 to 1419, 1731, 1758 to 1760) do not name a `PRIVATE` method and one of the same name in a subclass.
+- A web search in English, Japanese and Chinese (Bing, Yahoo! JAPAN) found only the message lists, pages of IBM and copies of these manuals. DuckDuckGo and Google gave no results to the browser.
+
 <a id="mf-oo-nilobject-storingobjects"></a>
 
 ## Micro Focus: storingObjects of the NilObject

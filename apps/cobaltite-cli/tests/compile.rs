@@ -652,6 +652,44 @@ fn bit_items_are_refused_when_compiling_as_run_does_hrlhlhpdf40q() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// The phrases of METHOD-ID which change what a method does (HRLHLHPDFX06; ASYNC, L~sgAzfTLui2B4yRxcgBDA of Visual COBOL 12.0) are refused when
+/// compiling, as `run` refuses them, and nothing is executed. Those which are accepted are in oo-method-modifiers-mf and
+/// oo-method-abstract-mf.
+#[test]
+fn method_modifiers_are_refused_when_compiling_as_run_does_hrlhlhpdfx06() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("refused-modifiers-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let shared = fs::read_to_string(Path::new(PROGRAMS).join("oo-method-modifiers-mf.cbl")).unwrap();
+    for (n, (phrase, expected)) in [
+        ("\"both\" STATIC", "not supported: STATIC of a method in the OBJECT paragraph"),
+        ("\"both\" EXTENSION", "not supported: EXTENSION of a method"),
+        ("\"both\" IS ABSTRACT", "has the ABSTRACT method \"both\" and is not ABSTRACT itself"),
+        ("\"both\" REDEFINE", "not supported: REDEFINE of a method"),
+        ("\"both\" ASYNC", "not supported: ASYNC of a method"),
+        ("\"both\" ASYNC-VALUE", "not supported: ASYNC-VALUE of a method"),
+        ("\"both\" ASYNC-VOID", "not supported: ASYNC-VOID of a method"),
+        ("GET PROPERTY both", "a method with GET PROPERTY has no USING and has RETURNING"),
+        ("SET PROPERTY both", "a method with SET PROPERTY has one parameter after USING and no RETURNING"),
+    ].into_iter().enumerate() {
+        let text = shared.replace("METHOD-ID. \"both\" PROTECTED INTERNAL.", &format!("METHOD-ID. {phrase}."));
+        assert_ne!(text, shared);
+        let (source, program) = (work.join(format!("m{n}.cbl")), work.join(format!("m{n}")));
+        fs::write(&source, text).unwrap();
+        let compiled = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+        let ran = cobaltite().arg("run").args(["--dialect", "MF"]).arg(&source).output().unwrap();
+        for o in [&compiled, &ran] {
+            assert!(!o.status.success() && o.stdout.is_empty(), "{phrase}: {}", shown(o));
+            assert!(String::from_utf8_lossy(&o.stderr).contains(expected), "{phrase}: {}", shown(o));
+        }
+        assert!(!program.exists(), "{phrase}");
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 #[test]
 fn what_is_not_supported_is_reported() {
     let options = match native::options() {

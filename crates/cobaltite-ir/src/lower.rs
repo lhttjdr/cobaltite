@@ -409,7 +409,9 @@ fn program<'a>(
     // may have a PROCEDURE DIVISION, which initializes it (11.4.2).
     let is_data = matches!(unit, Some("class" | "factory" | "object"));
     let division = below(&p.node, "procedureDivision").filter(|_| !is_data || unit == Some("class") && rules.objects == cobaltite_rules::Objects::MicroFocus);
-    if division.is_none() && !is_data {
+    // [MF] An ABSTRACT method can be without one: its "PROCEDURE DIVISION must be empty" (HRLHLHPDFX06).
+    let is_abstract = || unit == Some("method") && rules.objects == cobaltite_rules::Objects::MicroFocus && crate::objects::is_abstract_method(&heading);
+    if division.is_none() && !is_data && !is_abstract() {
         return Err(wrong(format!("{} has no PROCEDURE DIVISION", p.name)));
     }
     let says = |word: &str| unit.is_none() && parts(&heading).iter().any(|p| matches!(p, crate::syntax::Part::Word(w) if w == word));

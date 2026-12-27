@@ -307,15 +307,21 @@ pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowe
             }
             Err(errors) => {
                 for e in errors {
-                    let line = format!("{}:{}", place(file, &e.position), e);
-                    // A point which the policy refuses: kind `unspecified`, with its code as the ID.
-                    match e.code().and_then(|code| cobaltite_cli::unspecified::refusal_of(code, &rules.unspecified)) {
-                        Some((point, level)) => sink.made(&line, true, |p| cobaltite_cli::unspecified::refused(point, level, &e.text, json::ir_position(p, file, &e.position))),
-                        None => sink.error(&line, "not-executable", ids::RUN_NOT_EXECUTABLE, &e.text, |p| json::ir_position(p, file, &e.position)),
-                    }
+                    not_executable(&e, file, &rules.unspecified, sink);
                 }
                 code = 1;
             }
+        }
+    }
+    // [MF OO COBOL] What only all classes of the run together tell.
+    if code == 0 {
+        let faults = cobaltite_ir::check_classes(&lowered);
+        for (k, (file, _)) in models.iter().enumerate() {
+            accepted_notices(faults.notices.iter().filter(|(source, _)| *source == k).map(|(_, notice)| notice), file, sink);
+        }
+        for (k, e) in &faults.errors {
+            not_executable(e, &models[*k].0, &lowered[*k][0].unspecified, sink);
+            code = 1;
         }
     }
     if code != 0 {
@@ -324,13 +330,28 @@ pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowe
     Ok(Lowered { programs: cobaltite_ir::join(lowered), sources, texts, ids, models })
 }
 
+/// Why the programs of `file` cannot be executed. A point which the policy refuses has the kind `unspecified`, with its
+/// code as the ID.
+fn not_executable(e: &cobaltite_ir::Error, file: &Path, policy: &cobaltite_rules::unspecified::Policy, sink: &mut Sink) {
+    let line = format!("{}:{}", place(file, &e.position), e);
+    match e.code().and_then(|code| cobaltite_cli::unspecified::refusal_of(code, policy)) {
+        Some((point, level)) => sink.made(&line, true, |p| cobaltite_cli::unspecified::refused(point, level, &e.text, json::ir_position(p, file, &e.position))),
+        None => sink.error(&line, "not-executable", ids::RUN_NOT_EXECUTABLE, &e.text, |p| json::ir_position(p, file, &e.position)),
+    }
+}
+
 /// The points of behaviour no manual settles which the policy accepted when the programs of `file` were
 /// lowered: a warning of kind `unspecified` each, once for the file (docs/using/json.md, "Behaviour no manual
 /// settles").
 fn accepted_points(programs: &[Program], file: &Path, sink: &mut Sink) {
+    accepted_notices(programs.iter().flat_map(|p| &p.unspecified_notices), file, sink);
+}
+
+/// The same for these notices.
+fn accepted_notices<'n>(notices: impl Iterator<Item = &'n cobaltite_rules::unspecified::Notice>, file: &Path, sink: &mut Sink) {
     use cobaltite_rules::unspecified::Decision;
     let mut seen = std::collections::HashSet::new();
-    for notice in programs.iter().flat_map(|p| &p.unspecified_notices).filter(|n| seen.insert(n.code.clone())) {
+    for notice in notices.filter(|n| seen.insert(n.code.clone())) {
         match sink {
             Sink::Text => eprintln!("{}: warning: {}", file.display(), notice.text),
             Sink::Json(paths, found) => {
