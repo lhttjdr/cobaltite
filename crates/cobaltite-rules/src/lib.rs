@@ -632,6 +632,12 @@ impl Rules {
         self.mf_level().is_some_and(|l| l <= 12)
     }
 
+    /// [MF] Whether qualification with `::` is there, which came with 9.0, level 22 (Cumulative Changes 10.0, p. 22). 8.0 has that
+    /// level too, so the product tells it.
+    pub fn mf_has_qualification_with_colons(&self) -> bool {
+        !(self.level_of_micro_focus().is_some_and(|l| l < 22) || options::product_before(self, "9.0"))
+    }
+
     /// [MF] Whether bit data items and bit groups are those of Micro Focus: a picture and a group of up to 64 bits (HRLHLHPDF40G,
     /// HRLHLHPDF40V), which SYNCHRONIZED does not move (HHPFCHPERF1K).
     pub fn has_micro_focus_bits(&self) -> bool {

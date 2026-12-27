@@ -677,7 +677,7 @@ const MIXED_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and Ent
 
 /// [MF] Whether the rules are for a product of Micro Focus which came before `first` and has its level (see
 /// [`crate::micro_focus_product_before`]).
-fn product_before(rules: &Rules, first: &str) -> bool {
+pub(crate) fn product_before(rules: &Rules, first: &str) -> bool {
     rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")).is_some_and(|version| crate::micro_focus_product_before(version, first))
 }
 
