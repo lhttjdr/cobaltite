@@ -41,6 +41,7 @@ known: PERFORM VARYING VALUE LN1 AS TS1 THROUGH ID9 DISPLAY "S1" END-PERFORM | M
 known: PERFORM VARYING LN1 AS TS1 THROUGH ID9 DISPLAY "S1" END-PERFORM | MF:16,MF:17,MF:18 flagged (sourced) | the same
 known: PERFORM USING LN1 AS TS1 = 1 DISPLAY "S1" END-PERFORM | MF:16,MF:17 flagged (sourced) | 2.2 has the PERFORM USING statement: the text of COBCH1660 names "the item specified in the PERFORM USING statement" (GUID-2AE60433 of ED22, level 16, and of ED22U1, level 17), though the pictures of PERFORM of these versions do not draw it
 known: PERFORM USING LN1 AS TS1 = 1 DISPLAY "S1" END-PERFORM | MF:18 flagged (sourced) | GUID-FF194F09 of 2.2 Update 2, an English page of ED22U2, draws USING local-name AS type-specifier = expression with GUID-4FAFD785, so 2.2 Update 2 and 2.3 have it, which the spec @3.0 names by the Japanese lrpdfb18
+known: PERFORM VARYING AUTO LN1 THROUGH ID9 DISPLAY "S1" END-PERFORM | MF:21 flagged (sourced) | examples of 7.0 to 11.0 have it: perform varying auto e through type E1::values (GUID-F371F594), perform varying auto item thru items (GUID-6F526207 of Visual COBOL 8.0)
 ---
 PERFORM
 [ VARYING { identifier-8 | local-name AS type-specifier | AUTO local-name } { THROUGH | THRU } { identifier-9 | string-literal }

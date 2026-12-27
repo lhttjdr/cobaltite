@@ -931,7 +931,7 @@ def iteratorIdParagraph =
     # Micro Focus has neither GET PROPERTY nor FOR here (HRLHLHPDFX14, GUID-FFC2F800).
     ( %except(MF) GET PROPERTY (name | name : anyWord)
     # [MF] SELF is in an example of 4.0 to 11.0 (iterator-id self yielding ..., GUID-A1AEE158), drawn by 12.0.
-    | %except(MF<19) (%at 'SELF') iteratorName [ AS literal ]
+    | %except(MF<4.0) (%at 'SELF') iteratorName [ AS literal ]
     | iteratorName [ AS literal ]
     )
     signature
@@ -3732,7 +3732,10 @@ end
 
 def propertyClause = %except(IBM ILE TANDEM RM ISO<2002)
     # [MF] AS gives the external name, in the text of fields in managed COBOL (GUID-AD6B1202 of 2.1 to 12.0).
-    PROPERTY [ %only(MF) AS literal ] [ [WITH] NO (GET | SET) ] [ memberPhrase | [IS] FINAL ]
+    PROPERTY [ %only(MF) AS literal ] [ [WITH] NO (GET | SET) ]
+    # FINAL is of the standard of 2002 too; what else memberPhrase has is not.
+    # [MF] FINAL from 2.3 Update 2, ABSTRACT after it from 12.0, as in memberPhrase.
+    [ %except(MF<2.3U2) [IS] FINAL [ %only(MF>=12.0) ABSTRACT ] | memberPhrase ]
 end
 
 # [MF managed COBOL] A field of a delegate type which is an event (GUID-AD6B1202).
@@ -5344,9 +5347,9 @@ def callStatement =
 
     # [IBM] The fixed-phrase of an argument BY REFERENCE or BY CONTENT (CALL statement, p. 318 of
     # SC27-8713-03; also in the Language Reference of 6.3).
-    # [MF] After an operand BY REFERENCE or BY CONTENT, boxed ROCKET ENT, in the English pages of
-    # Visual COBOL 12.0 (format 1 of CALL), not of 11.0.
-    where def fixedLength = %only(IBM>=6.3 MF>=12.0 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) 'AS' 'FIXED' LENGTH integer  end
+    # [MF] After an operand BY REFERENCE or BY CONTENT: the rules of HRLHLHPDF804 have it from 7.0, for a
+    # dynamic-length elementary item; format 1 of CALL draws it there, boxed ROCKET ENT, in 12.0.
+    where def fixedLength = %only(IBM>=6.3 MF>=7.0 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) 'AS' 'FIXED' LENGTH integer  end
 
     where def modifier =
         (
@@ -6806,8 +6809,9 @@ def locationPhrase =
     (identifier | literal)
     # [MF] OR from 7.0 (level 21): the pictures of HRLHLHPDF90C in 7.0 to 12.0 (GUID-47BAA2A3, GUID-EF684172,
     # GUID-3E11AFEC, GUID-542ED781) box it MF; those of 2.1 to 6.0 (HRLHLHPDF917IMG to 920IMG) and of level 12
-    # (lhpdf917) have one operand.
-    (%only(MF>=7.0 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) OR (identifier | literal))*
+    # (lhpdf917) have one operand. The messages of 5.0 and 6.0 have COBCH0753, "OR phrase in INSPECT BEFORE/AFTER"
+    # (HRERRHSERRJG), so the compiler reads it there, and no page says that it is an error: not reported.
+    (%only(MF>=5.0 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) OR (identifier | literal))*
 end
 
 ## #############################################################################
@@ -7036,8 +7040,8 @@ def sectionArguments = %only(MF<23 MF>=24) %except(MF<22)   # [MF] 9.0, 11.0 and
     [ RETURNING identifier ]
 end
 
-# [MF managed COBOL] For all elements of a collection. AUTO and a literal: 9.0 (GUID-0A827FF0), not 10.0,
-# and again the English pages of 11.0 and 12.0 (GUID-4FAFD785), level 24; no page before 9.0 has them.
+# [MF managed COBOL] For all elements of a collection. A literal: 9.0 (GUID-0A827FF0), not 10.0, and again
+# the English pages of 11.0 and 12.0 (GUID-4FAFD785), level 24; no page before 9.0 has it.
 # [Fujitsu] NetCOBOL for .NET: PERFORM, format 6 (p. 645 of V12.2).
 def varyingThrough = %only(MF FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
     VARYING
@@ -7047,7 +7051,9 @@ def varyingThrough = %only(MF FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJV
     # Level 12 has identifier-8 THROUGH identifier-9 alone (lhpdfb18 of Net Express 5.1 and Server Express 5.1);
     # THRU is THROUGH, as in the other formats.
     # AUTO before a name, which it would otherwise be taken for.
-    | %except(MF<9.0) %only(MF<23 MF>=24) 'AUTO' dataName                         # Enterprise Developer 9.0 (GUID-0A827FF0), 11.0 and 12.0 (GUID-4FAFD785)
+    # [MF] From 7.0, 10.0 too: the examples of GUID-F371F594 of 7.0 to 11.0 and of GUID-6F526207 of Visual COBOL 8.0
+    # (perform varying auto e through ...); drawn by 9.0 (GUID-0A827FF0), 11.0 and 12.0 (GUID-4FAFD785).
+    | %except(MF<7.0) 'AUTO' dataName
     | dataName [%except(MF<13) AS typeName]
     )
     (THROUGH | THRU) ( identifier | %except(MF<9.0) %only(MF<23 MF>=24) alphanumericLiteral )   # a literal: the same

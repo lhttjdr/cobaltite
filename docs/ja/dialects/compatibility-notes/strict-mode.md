@@ -21,7 +21,7 @@
 ほかの場合：
 
 - `::` による修飾（9.0）は、構文解析ではなく解析が報告します（`crates/cobaltite-interp/tests/micro_focus.rs` の `qualification_with_colons`）。
-- 10.0 が 9.0 から外した構文（`PERFORM VARYING AUTO` と[上](diagrams.md#micro-focus-diagrams)に挙げるほかの構文、およびパラメーター化セクション）は、レベル 23（`MF:10.0`）で報告します。文法の印 `MF<23 MF>=24` と `MF=23`（`=` は一つのレベルだけの印です）によります。11.0 と 12.0 の英語のページ（レベル 24）がまた描いているからです。9.0 より前のレベルも、どのページにもないので報告します。
+- 10.0 が 9.0 から外した構文（`PERFORM VARYING` の `THROUGH` の後の定数と[上](diagrams.md#micro-focus-diagrams)に挙げるほかの構文、およびパラメーター化セクション）は、レベル 23（`MF:10.0`）で報告します。文法の印 `MF<23 MF>=24` と `MF=23`（`=` は一つのレベルだけの印です）によります。11.0 と 12.0 の英語のページ（レベル 24）がまた描いているからです。9.0 より前のレベルも、どのページにもないので報告します。
 - 3.0 より前の言語リファレンスは一部しかなく、構文図もすべて画像です（[上記](diagrams.md#micro-focus-diagrams)を参照）。レベル 19 より前は予約語、変更一覧（下記）、文法の印に従い、厳格モードは 2.2 より前の版では ◐ のままです。2.1 からは各レベルを測っています。各レベルが報告する数、出典のある例外、✔ の版は[版の表](../compatibility/README.md)の注 4 にあります。
 - Enterprise Developer 2.1 から 2.3 Update 2（レベル 16 から 18）は、後のレベルと同じように確かめます（[下記](#micro-focus-2x)）。
 - すべてのレベルで：`FLAG"BS2000"`、`"MVS"`、`"SAA"` を `FLAGAS"S"` または `"E"` と使うと、それを表すアイコンがないため拒否し、`FLAGCD` も拒否します。
@@ -43,13 +43,14 @@
   - レベルによる印（`Cobol.kg`、`Directives.kg`、テスト `micro_focus_2x_later_syntax_by_level`）。19 から：`ACCEPT FROM DATE-AND-TIME` と `DAY-AND-TIME`、`ACCEPT FROM ENVIRONMENT`（書き方 6）、`CHAIN` の `ON EXCEPTION` と `ON OVERFLOW`、マネージドの contains 式、`[x:y]` とプロパティの初期化、`COMPUTATIONAL(n)`、`SET` の `UP` と `DOWN` の前の `ADDRESS OF`、`INVOKE` で `OF` のない `ADDRESS` と `LENGTH`、`IS` のない `SIZE`（2.1 から 3.0 の lrpdf922 は下線を引き、4.0 は引かない）、`SET CONTENT` の値の並びの中の一意名と式（値が 1 つだけでも同じ）、`ACCEPT` と `DISPLAY` で `AT` と一緒に書く `POSITION NUMBER` と `POSITION IS`（2.1 の HRLHLHPDF804IMG、805、821、822 ではそこは `COLUMN` と `COL` だけ）、`READ` で `NOT` のない指定より前の `NOT AT END` や `NOT INVALID KEY`（順序どおりなら報告しない。2.1 から 2.3 Update 2 の HRLHLHPDFB03 と英語 2.1 の HRLHLHPDFB02 は順序を固定して描く）。18 から：手続き部の見出しのないコンストラクターの文（2.1 から 2.2 Update 2 の GUID-123C80FB は手続き部全体を描く）、コレクションの `READ` と `DELETE` で定数のキーまたは値の後の `INVALID KEY`、`NOT INVALID KEY`、終わりの標識、型も値もない定数フィールド、`SET` で `TO` の代わりの `=`、`SERIALIZABLE`、`SEPARATE` のない `NUMERIC SIGN TRAILING`、`BINARY(n)`、`COMP-4(n)`、`COMP-5(n)`。
   - レベル 20 と 21 の印（テスト `micro_focus_syntax_of_levels_20_and_21`）：
     - 20 から、5.0 から 11.0 が描き、2.1 から 4.0 が描かない構文：`COMPUTE` で `ON SIZE ERROR` の前に書く `NOT ON SIZE ERROR`（HRLHLHPDF816IMG）、`OF` のない `GOBACK GIVING ADDRESS`（HRLHLHPDF912IMG）、ファイル記述の `STATIC` と `VOLATILE`（HRLHLHPDF301IMG）、`XML GENERATE` の `SUPPRESS` 指定で `WHEN` のない identifier-8（HRLHLHPDFC0G）。
-    - 21 から：`INSPECT` の `BEFORE` と `AFTER` の後に `OR` でつなぐ複数の作用対象（7.0 からの HRLHLHPDF90C。3.0 から 6.0 の HRLHLHPDF917IMG から 920IMG は 1 つだけ）。6.0 は 7.0 と同じレベルですが、印は製品を指すので、`MF:6.0` は報告します。
+    - 20 から：`INSPECT` の `BEFORE` と `AFTER` の後に `OR` でつなぐ複数の作用対象（7.0 からの HRLHLHPDF90C）。3.0 から 6.0 の HRLHLHPDF917IMG から 920IMG の作用対象は 1 つだけですが、5.0 と 6.0 にはメッセージ COBCH0753「INSPECT BEFORE/AFTER 文内の OR 句」（HRERRHSERRJG）があり、誤りだと述べるページもないので、この 2 つの版では報告しません。
   - マネージ構文の印と製品の印（テスト `micro_focus_syntax_by_product`）：
     - 2.3 Update 2 から：プロパティまたはイベントの `FINAL`、`OVERRIDE`、`REDEFINE`、`FOR`（GUID-AD6B1202）。
-    - 3.0 から：`ITERATOR-ID SELF`（GUID-A1AEE158）。
+    - 4.0 から：`ITERATOR-ID SELF`（GUID-A1AEE158）。
     - 6.0 から：`NULLABLE`（GUID-40C97453）。
+    - 7.0 から：`PERFORM VARYING AUTO`（7.0 から 11.0 の GUID-F371F594 と Visual COBOL 8.0 の GUID-6F526207 の例）と `CALL` の `AS FIXED LENGTH`（7.0 から 11.0 の HRLHLHPDF804 の規則、12.0 の図）。
     - 9.0 と 12.0：`TABLE OF` の `SIZE` の後の算術式（GUID-CF0C407E。ほかの版が描くのは GUID-0B8BD1F7）。
-    - 12.0 だけ：`TYPE TO`（GUID-BAE7479C）、反復子の `EXTENSION`（GUID-CCCCC604）、プロパティの指定の後の `ABSTRACT`（GUID-718D1097）、`NOT INSTANCE OF` と `NOT CONTAINS`（GUID-8A3CA9A1）、`ULENGTH` の argument-2 と argument-3、`ENTRY` の `CONSTANT`、`CALL` の `AS FIXED LENGTH`、`SET LENGTH OF … UP BY`、`JSON GENERATE` の `COUNT BYTES` と `COUNT CHARACTERS`、制御リテラル。
+    - 12.0 だけ：`TYPE TO`（GUID-BAE7479C）、反復子の `EXTENSION`（GUID-CCCCC604）、プロパティの指定の後の `ABSTRACT`（GUID-718D1097）、`NOT INSTANCE OF` と `NOT CONTAINS`（GUID-8A3CA9A1）、`ULENGTH` の argument-2 と argument-3、`ENTRY` の `CONSTANT`、`SET LENGTH OF … UP BY`、`JSON GENERATE` の `COUNT BYTES` と `COUNT CHARACTERS`、制御リテラル。
   - 製品による印：2.3 Update 1 または 2 が描き、2.3 が描かない構文で、三つともレベル 18 です（テスト `micro_focus_2_3_updates_by_product`）。`MF:18` はこのレベルの最新の製品 2.3 Update 2 を表し、`MF:2.3` と `MF:2.2U2` はこれらを報告します。
     - 2.3 から：`ACCEPT` と `DISPLAY` で `AT`、`COLUMN`、`COL` の後の英数字定数、`POSITION` の前の `AT`、`ACCEPT` の `ON EXCEPTION` の後の `NEXT SENTENCE`（RM/COBOL の章、GUID-279929B9 と HRLHLHDRMF07IMG。2.1 の HRLHLHPDF805IMG と 822 にはどれもない）。`AT` のない `POSITION` は、後に定数を書く形も含めて、2.1 の章にもあります。
     - 2.3 Update 1 から：比較条件の左辺の直後で、`>=`、`<=`、`GREATER THAN OR EQUAL TO`、`LESS THAN OR EQUAL TO`、`EQUALS`、`EXCEEDS` の前の `NOT`（GUID-5654E958。2.1 から 2.3 の HRLHLHPDF605IMG にはない）。`AND` と `OR` の後の `NOT` は論理演算子で、2.1 にもあります（HRLHLHPDF60Q）。`START` には `NOT` を描く専用の図があります（HRLHLHPDFC17IMG）。

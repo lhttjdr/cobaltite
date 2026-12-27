@@ -6276,6 +6276,10 @@ fn micro_focus_by_the_jvm_cobol_reference() {
     ] {
         ok(&method(locals, statement));
     }
+    // AUTO after VARYING, which 9.0 draws, is in an example of 10.0 too (GUID-F371F594).
+    for dialect in ["MF:9.0", "MF:10.0", "MF:11.0", "MF"] {
+        assert_eq!(objections(&method(locals, "PERFORM VARYING AUTO C THROUGH A\nCONTINUE\nEND-PERFORM"), dialect), [""; 0], "{dialect}");
+    }
     // What Enterprise Developer 9.0 has, which 10.0 left out and the English pages of 11.0 and 12.0 have
     // again, level 24: the PERFORM of JVM COBOL (GUID-0A827FF0; GUID-4FAFD785, GUID-1C3D56C7) and the
     // parameterized sections (GUID-B01D26E1, GUID-BDFEB990, GUID-507DB86F): reported at level 23 alone.
@@ -6291,7 +6295,6 @@ fn micro_focus_by_the_jvm_cobol_reference() {
         assert!(!r.warnings.is_empty() || r.tree.as_ref().is_some_and(skipped_statement), "MF:10.0: {source}");
     };
     for statement in [
-        "PERFORM VARYING AUTO C THROUGH A\nCONTINUE\nEND-PERFORM",
         "PERFORM VARYING S THROUGH \"abc\"\nCONTINUE\nEND-PERFORM",
         "PERFORM VARYING I AS BINARY-LONG FROM 1 BY 1 UNTIL EXIT\nEXIT PERFORM\nEND-PERFORM",
         "PERFORM USING X AS STRING = \"a\" Y AS STRING = \"b\"\nCONTINUE\nEND-PERFORM",
@@ -6941,7 +6944,7 @@ fn micro_focus_level_12_reports_what_its_pictures_do_not_draw() {
             let found = objections(&source, version);
             assert_eq!(found.is_empty(), before_16, "{version}: {source}: {found:?}");
         }
-        // AUTO and a literal after THROUGH are of 9.0 (GUID-0A827FF0).
+        // AUTO is of 7.0 (GUID-F371F594), after USING of 9.0, as a literal after THROUGH (GUID-0A827FF0).
         let of_9_0 = source.contains(" AUTO ") || source.contains("THROUGH \"abc\"");
         assert_eq!(objections(&source, "MF:19").is_empty(), !of_9_0, "{source}");
         assert_eq!(objections(&source, "MF:9.0"), [""; 0], "{source}");
@@ -8445,8 +8448,9 @@ fn micro_focus_attribute_of_a_parameter_without_as_hrlhlhdpf602() {
 /// each level before, those of level 12 too. From 20: NOT ON SIZE ERROR before ON SIZE ERROR in COMPUTE
 /// (HRLHLHPDF816IMG; lrpdf816 of 2.1 to 4.0 has one order), ADDRESS without OF in GOBACK (HRLHLHPDF912IMG; lrpdf912 of
 /// 2.1 to 4.0 and lhpdf912 of Net Express 5.1 underline OF), identifier-8 of SUPPRESS without WHEN in XML GENERATE (the
-/// rules of HRLHLHPDFC0G from 5.0), STATIC and VOLATILE of a file (HRLHLHPDF301IMG; lrpdf301 has neither). From 21: OR
-/// after BEFORE and AFTER of INSPECT (HRLHLHPDF90C from 7.0; one operand in HRLHLHPDF917IMG to 920IMG of 3.0 to 6.0).
+/// rules of HRLHLHPDFC0G from 5.0), STATIC and VOLATILE of a file (HRLHLHPDF301IMG; lrpdf301 has neither), OR after
+/// BEFORE and AFTER of INSPECT (HRLHLHPDF90C draws it from 7.0, and one operand in HRLHLHPDF917IMG to 920IMG of 3.0 to
+/// 6.0; but 5.0 and 6.0 have the message COBCH0753, "OR phrase in INSPECT BEFORE/AFTER", HRERRHSERRJG).
 #[test]
 fn micro_focus_syntax_of_levels_20_and_21() {
     let mf = Dialect::from_name("MF").unwrap();
@@ -8465,14 +8469,12 @@ fn micro_focus_syntax_of_levels_20_and_21() {
         ("GOBACK GIVING ADDRESS A.", 20),
         ("GOBACK RETURNING ADDRESS A.", 20),
         ("XML GENERATE X FROM G SUPPRESS A.", 20),
-        ("INSPECT A TALLYING N FOR CHARACTERS BEFORE \"A\" OR \"B\".", 21),
-        ("INSPECT A TALLYING N FOR ALL \"C\" AFTER INITIAL \"A\" OR \"B\" REPLACING ALL \"D\" BY \"E\".", 21),
-        ("INSPECT A REPLACING ALL \"C\" BY \"D\" BEFORE X OR \"B\" OR \"E\".", 21),
-        ("INSPECT A CONVERTING \"C\" TO \"D\" AFTER \"A\" OR \"B\".", 21),
+        ("INSPECT A TALLYING N FOR CHARACTERS BEFORE \"A\" OR \"B\".", 20),
+        ("INSPECT A TALLYING N FOR ALL \"C\" AFTER INITIAL \"A\" OR \"B\" REPLACING ALL \"D\" BY \"E\".", 20),
+        ("INSPECT A REPLACING ALL \"C\" BY \"D\" BEFORE X OR \"B\" OR \"E\".", 20),
+        ("INSPECT A CONVERTING \"C\" TO \"D\" AFTER \"A\" OR \"B\".", 20),
     ] {
-        // 6.0 has the level of 7.0, and the mark of INSPECT names the product 7.0.
-        let six = (level == 21).then(|| "6.0".to_string());
-        assert_eq!(reported(statement), before(level).into_iter().chain(six).collect::<Vec<_>>(), "{statement}");
+        assert_eq!(reported(statement), before(level), "{statement}");
         assert_ne!(objections(&program(data, statement), "MF:12"), [""; 0], "MF:12: {statement}");
     }
     // What the pictures before have stays at every level.
@@ -8561,19 +8563,44 @@ fn micro_focus_phrases_of_a_field_are_no_types() {
     assert_eq!(counts(&method("A AS BINARY-LONG NULLABLE AS STRING"), "MF:5.0", &of_method), [2, 0]);
 }
 
+/// FINAL of the PROPERTY clause is of the standard, and its IS an optional word (13.16.40 PROPERTY clause, p. 337 of the
+/// Final Committee Draft of 2001 of ISO/IEC 1989:2002): strict mode does not report it there, with or without IS. The
+/// other phrases after PROPERTY are of Micro Focus alone (GUID-AD6B1202).
+#[test]
+fn iso_property_final() {
+    let class = |phrases: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nCLASS-ID. C1.\nIDENTIFICATION DIVISION.\nOBJECT.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 P1 PIC X(9) PROPERTY{phrases}.\nEND OBJECT.\nEND CLASS C1.\n"
+        )
+    };
+    for dialect in ["ISO:2002", "ISO:2014", "ISO"] {
+        for phrases in ["", " FINAL", " IS FINAL", " WITH NO SET FINAL", " NO GET IS FINAL"] {
+            let source = class(phrases);
+            let r = parse(&source, dialect);
+            assert!(r.valid, "{dialect}: {source}\n{:?}", r.errors);
+            assert_eq!(objections(&source, dialect), [""; 0], "{dialect}: {source}");
+            assert_eq!(nodes_named(r.tree.as_ref().unwrap(), "propertyClause"), 1, "{dialect}: {source}");
+        }
+        assert_ne!(objections(&class(" OVERRIDE"), dialect), [""; 0], "{dialect}");
+    }
+}
+
 /// Micro Focus syntax by the product whose page has it, where the level does not tell (11.0 and 12.0 are level 24,
 /// 6.0 and 7.0 level 21, 2.2 Update 2 to 2.3 Update 2 level 18), and managed syntax before the first version which
 /// draws it: strict mode reports it at each version from 2.1 on whose pages do not have it.
 /// - From 2.3 Update 2: FINAL, OVERRIDE, REDEFINE and FOR of a property or an event (GUID-AD6B1202).
-/// - From 3.0: ITERATOR-ID SELF (the example of 4.0 to 11.0 in GUID-A1AEE158).
+/// - From 4.0: ITERATOR-ID SELF (the example of 4.0 to 11.0 in GUID-A1AEE158).
 /// - From 6.0: NULLABLE (GUID-40C97453; reserved from 6.0, HRLHLHARES01U005).
-/// - 9.0, 11.0 and 12.0: AUTO, a literal after THROUGH, more than one item after USING, UNTIL EXIT (GUID-0A827FF0;
+/// - From 7.0: PERFORM VARYING AUTO (the example of 7.0 to 11.0 in GUID-F371F594, that of Visual COBOL 8.0 in
+///   GUID-6F526207), AS FIXED LENGTH of CALL (the rules of HRLHLHPDF804).
+/// - 9.0, 11.0 and 12.0: AUTO after USING, a literal after THROUGH, more than one item after USING, UNTIL EXIT (GUID-0A827FF0;
 ///   GUID-4FAFD785, GUID-1C3D56C7).
 /// - 9.0 and 12.0: an arithmetic expression after SIZE of TABLE OF (GUID-CF0C407E of GUID-CF8F85BD; GUID-0B8BD1F7 of the
 ///   others has an integer literal or identifier).
 /// - 12.0 alone: ABSTRACT after those phrases of a property (GUID-718D1097), EXTENSION of an iterator (GUID-CCCCC604),
 ///   TYPE TO (GUID-BAE7479C), NOT INSTANCE OF and NOT CONTAINS (GUID-8A3CA9A1), arguments 2 and 3 of ULENGTH
-///   (GUID-089C6A29 of 11.0 draws one), CONSTANT in ENTRY (HRLHLHPDF902IMG), AS FIXED LENGTH of CALL (HRLHLHPDF804), SET
+///   (GUID-089C6A29 of 11.0 draws one), CONSTANT in ENTRY (HRLHLHPDF902IMG), SET
 ///   LENGTH OF UP BY (HRLHLHPDFC03), COUNT BYTES and COUNT CHARACTERS of JSON GENERATE, and control literals.
 #[test]
 fn micro_focus_syntax_by_product() {
@@ -8591,9 +8618,10 @@ fn micro_focus_syntax_by_product() {
         (class("01 E1 TYPE D1 EVENT REDEFINE."), from("2.3U2")),
         (class("01 P1 STRING PROPERTY OVERRIDE ABSTRACT."), last.clone()),
         (class("01 N BINARY-LONG NULLABLE."), from("6.0")),
-        (class("ITERATOR-ID SELF YIELDING R AS STRING.\nGOBACK.\nEND ITERATOR."), from("3.0")),
+        (class("ITERATOR-ID SELF YIELDING R AS STRING.\nGOBACK.\nEND ITERATOR."), from("4.0")),
         (class("ITERATOR-ID I1 YIELDING R AS STRING STATIC EXTENSION.\nGOBACK.\nEND ITERATOR."), last.clone()),
-        (in_method("PERFORM VARYING AUTO C THROUGH A\nCONTINUE\nEND-PERFORM."), nine.clone()),
+        (in_method("PERFORM VARYING AUTO C THROUGH A\nCONTINUE\nEND-PERFORM."), from("7.0")),
+        (in_method("PERFORM USING AUTO X = \"a\"\nCONTINUE\nEND-PERFORM."), nine.clone()),
         (in_method("PERFORM VARYING A THROUGH \"abc\"\nCONTINUE\nEND-PERFORM."), nine.clone()),
         (in_method("PERFORM USING X AS STRING = \"a\" Y AS STRING = \"b\"\nCONTINUE\nEND-PERFORM."), nine.clone()),
         (in_method("PERFORM VARYING I FROM 1 BY 1 UNTIL EXIT\nEXIT PERFORM\nEND-PERFORM."), nine.clone()),
@@ -8602,7 +8630,8 @@ fn micro_focus_syntax_by_product() {
         (in_method("IF A NOT CONTAINS \"a\" CONTINUE END-IF."), last.clone()),
         (program("01 T1 IS TYPEDEF PIC X. 01 B TYPE TO T1.", "CONTINUE."), last.clone()),
         (statement("ENTRY \"E\" USING BY REFERENCE A CONSTANT."), last.clone()),
-        (statement("CALL \"X\" USING BY REFERENCE A AS FIXED LENGTH 4."), last.clone()),
+        (statement("CALL \"X\" USING BY REFERENCE A AS FIXED LENGTH 4."), from("7.0")),
+        (statement("CALL \"X\" USING BY CONTENT A AS FIXED LENGTH 4."), from("7.0")),
         (statement("SET LENGTH OF A UP BY 1."), last.clone()),
         (statement("SET SIZE OF A DOWN BY N."), last.clone()),
         (statement("JSON GENERATE A FROM G COUNT BYTES IN N."), last.clone()),
@@ -8615,6 +8644,26 @@ fn micro_focus_syntax_by_product() {
             r.valid && r.warnings.is_empty() && skipped(r.tree.as_ref().unwrap()) == 0
         };
         assert_eq!(all.iter().copied().filter(|v| clean(v)).collect::<Vec<_>>(), with, "{source}");
+    }
+    // The examples of the pages themselves: GUID-F371F594 of 7.0 to 11.0, whose program leaves out the header of the
+    // procedure division (HRLHLHPDF601 has it after PROGRAM-ID), and GUID-6F526207 of Visual COBOL 8.0, which
+    // misprints END-PERFORM as "end perform"; and
+    // what the rules of HRLHLHPDF804 of 7.0 to 11.0 ask of AS FIXED LENGTH, a dynamic-length elementary item.
+    for source in [
+        "enum-id E1.\n78 #Zero.\n78 One.\nend enum.\nprogram-id x.\nprocedure division.\n    display type E1::Zero\n    display type E1::One\n    \
+         perform varying auto e through type E1::values\n        display e\n    end-perform\nend program x.\n".to_string(),
+        "class-id synchronization public.\n01 _items list[string].\nmethod-id addItemsSafe (items as string occurs any).\n    \
+         sync on self\n        perform varying auto item thru items\n            write _items from item\n        end-perform\n    \
+         end-sync\nend method.\nend class.\n".to_string(),
+        program("01 D PIC X DYNAMIC LENGTH LIMIT 20.", "CALL \"X\" USING BY REFERENCE D AS FIXED LENGTH 10."),
+    ] {
+        for version in ["7.0", "8.0", "10.0", "11.0"] {
+            let dialect = format!("MF:{version}");
+            let r = parse(&source, &dialect);
+            assert!(r.valid, "{version}: {source}\n{:?}", r.errors);
+            assert_eq!(objections(&source, &dialect), [""; 0], "{version}: {source}");
+            assert_eq!(skipped(r.tree.as_ref().unwrap()), 0, "{version}: {source}");
+        }
     }
     // What the same pages have at every version stays.
     for source in [

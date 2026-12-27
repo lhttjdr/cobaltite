@@ -358,7 +358,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 | `lhpdfx03`，`CLASS-ID` | `lhpdfx03`（NE 5.1） | `AS`、`PARTIAL`、`FINAL`、`ABSTRACT`、`INHERITS`、`USING`，以及句点之后的 `CUSTOM-ATTRIBUTE` | `STATIC`、访问修饰符、`IMPLEMENTS` 和 `ATTRIBUTE`；在其他级别报告句点之后的 `CUSTOM-ATTRIBUTE` |
 | `lhxmls01`，XML 语法的 `SELECT` | `lhxmls01`（Server Express 4.0 SP2 和 5.0、NE 5.1） | `CHECK VALIDITY` 从 5.0 起，`[NOT] LINE ADVANCING` 从 5.1 起 | 各自在其版本之前报告；不报告名字或字面量之前的 `LINE ADVANCING`，因为任何文件的 `ASSIGN` 都有它（`lhpdf206`） |
 
-- 级别 13 到 15 在这里没有图，所以级别 12 缺少的语法中，`CLASS-ID` 的各项、`PERFORM USING`，以及 `PERFORM VARYING` 的 `AS`、`AUTO` 和 `THROUGH` 之后的字面量，在那里不报告。有自己级别的语法则报告：`PERFORM VARYING` 的 `KEY` 和 `VALUE`（从 16 起），`SET` 的 `=`（从 18 起）。12 之前的级别与级别 12 相同。
+- 级别 13 到 15 在这里没有图，所以级别 12 缺少的语法中，`CLASS-ID` 的各项、`PERFORM USING`，以及 `PERFORM VARYING` 的 `AS`，在那里不报告。有自己级别的语法则报告：`PERFORM VARYING` 的 `KEY` 和 `VALUE`（从 16 起）、`AUTO`（从 7.0 起）和 `THROUGH` 之后的字面量（从 9.0 起），`SET` 的 `=`（从 18 起）。12 之前的级别与级别 12 相同。
 - `lhpdf80d` 的格式 4 `DISPLAY SUBWINDOW` 和 `DISPLAY WINDOW`（`lhpdf830`）不接受：只有 Net Express 5.1 WrapPack 1 画了这个格式，其页面没有任何相关规则，图中的花括号也没有闭合，因此无法得知哪些短语可以省略。带 `PREPROCESS"window1"` 的 `DISPLAY WINDOW` 是另一种语法（BKUIUIWNSYS003F003），予以接受（测试 `display_subwindow_of_lhpdf830_is_not_taken`）。
 - 级别 12 的其他图尚未转写。
 
@@ -375,7 +375,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 - 带类型、`STATIC`、访问修饰符和属性的 78 层（GUID-AD6B1202、GUID-F371F594）；
 - 表达式：不带类型或带 `SIZE` 的 `TABLE OF`、命名参数前的 `PARAM`/`PARAMETER` 和属性初始化前的 `PROP`/`PROPERTY`、`NAME OF TYPE ...`（单独一个成员的 `NAME OF` 仍是限定数据名）、`CONTAINS`、`AWAIT` 和 `INVOKE AWAIT`（NET）、`RUN` 和 `METHOD`（GUID-CF8F85BD）。
 
-来自 Enterprise Developer 9.0、10.0 删掉的：`PERFORM VARYING AUTO`、`THROUGH` 字面量、`VARYING ...UNTIL EXIT`、带多个声明或 `AUTO` 的 `USING`（GUID-0A827FF0），作为函数调用的节中的 `BY REFERENCE`、`VALUE` 或 `CONTENT`（GUID-507DB86F），以及参数化节整体（9.0 的 GUID-5F718DAC、GUID-7241BE36 和 GUID-B798A606，10.0 没有这些页面）。11.0 和 12.0 的英文页面重新画出了它们（GUID-4FAFD785、GUID-1C3D56C7、GUID-B01D26E1、GUID-BDFEB990），级别 24，所以级别 23（10.0）报告它们（标记 `MF<23 MF>=24` 和 `MF=23`），9.0 之前的级别也报告；测试：`micro_focus_by_the_jvm_cobol_reference`、`by_value_is_no_subscript`。
+来自 Enterprise Developer 9.0、10.0 删掉的：`PERFORM` 中的 `THROUGH` 字面量、`VARYING ...UNTIL EXIT`、带多个声明或 `AUTO` 的 `USING`（GUID-0A827FF0），作为函数调用的节中的 `BY REFERENCE`、`VALUE` 或 `CONTENT`（GUID-507DB86F），以及参数化节整体（9.0 的 GUID-5F718DAC、GUID-7241BE36 和 GUID-B798A606，10.0 没有这些页面）。11.0 和 12.0 的英文页面重新画出了它们（GUID-4FAFD785、GUID-1C3D56C7、GUID-B01D26E1、GUID-BDFEB990），级别 24，所以级别 23（10.0）报告它们（标记 `MF<23 MF>=24` 和 `MF=23`），9.0 之前的级别也报告；测试：`micro_focus_by_the_jvm_cobol_reference`、`by_value_is_no_subscript`。GUID-0A827FF0 同样画出的 `PERFORM VARYING AUTO` 从 7.0 起就出现在示例中，10.0 也有（GUID-F371F594）。
 
 - `IF` 中的 `OTHERWISE`（GUID-59F456BD）没有 `OSVS`、`DOSVS` 或 `VSC2"1"`、`"2"` 时不收：只有它们保留这个词（HRLHLHARES01U005，托管 COBOL 不保留），而需要某个词的语法只在该词保留时才有（HRLHLHNOTN）。
 - 布尔项的 `COMPUTE`（HRLHLHPDF809 的书写形式 2）已经通过算术式的布尔运算符收下了。
