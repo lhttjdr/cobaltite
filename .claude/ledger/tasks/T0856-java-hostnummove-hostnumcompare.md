@@ -1,7 +1,7 @@
 ---
 id: T0856
 title: Java - MOVE and comparisons under HOSTNUMMOVE and HOSTNUMCOMPARE (run does them, Java refuses all, valid numbers too)
-state: review
+state: ready-to-merge
 priority: medium
 owner: java-engineer
 size: S
@@ -10,7 +10,7 @@ actual_min: 55
 progress: 85
 depends: [T0704]
 started: 2026-12-28 01:25
-updated: 2026-12-28 02:55
+updated: 2026-12-28 03:00
 claims: [crates/cobaltite-java (MOVE and comparisons under HOSTNUMMOVE and HOSTNUMCOMPARE), its tests, docs (en, zh, ja)]
 branch: t0856-java-hostnum
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0856-java-hostnum
@@ -61,3 +61,13 @@ RETURNED (2026-12-28, read only, nothing compiled)
 3. Doubt: the MOVE guard is a second copy of IR `check_moved`'s text in Java; it matches today (and SPZERO is refused in Java), but nothing in the test relates the two. Also, `statements.rs:250` skips every `Operation::Fail` in a `moveStatement` while `host_num_move` is set (safe today: `check_moved` is the only source there).
 
 Checked: no compile error found by reading (`Cobol.fail`, `quoted_text`, imports, test types); no program that compiled on main now fails or changes (both directives were refused outright before); docs en/zh/ja changed, CJK spacing fine, no task ids, old test name no longer cited; page IDs HRCDRHCDIR8U/8T named by the test; no vendor compiler comparison; no Cargo.toml/Cargo.lock change.
+
+## Review (second look)
+
+PASS (2026-12-28, read only, nothing compiled)
+
+- Point 1 fixed: `micro_focus.rs` now expects `N\n`, `Y\n`, `A1B\n` for groups HNE13-15, which match the procedures (no `DISPLAY 'BEFORE'`).
+- Point 2 fixed: `is_valid` returns `Result<Option<String>>`, `None` when `tested_text(p, &path)` is `None` (plain field, or area member without characters); all five callers updated (`texts.rs:391,396,409,431,979`). `host_num_move_guard` writes no guard then; `Condition::Class` of a number returns `true`/`false` per `negated` (Java keeps it as a number, always digits; IR allows only `Class::Numeric` on `Kind::Number`, `conditions.rs:462-466`). `zoned_move_guard` already returned `None` at its own `tested_text` test, so its new branch is unreachable and changes nothing. Types check by reading (`Test { code, precedence: SIMPLE }` is in texts.rs, same module).
+- Test: HNP18 (`HOST-NUMMOVE`, `MOVE N TO M DISPLAY M.`) and HNP19 (`HOST-NUMCOMPARE`, `IF N > 5 ...`) are `groups[18]` and `groups[19]` (i is 18 after the second loop); assertions `100\n` and `Y\n` match `run` and are checked in Java by `check_groups_by`. In Java HNP19 gives `(true || Cobol.fail(...)) && ...`, which javac accepts.
+- Docs en/zh/ja `translation/java.md` say the item Java keeps as a number has no guard and class `NUMERIC` true; CJK spacing fine, no task ids, no other doc claim left false.
+- Earlier doubt (guard text duplicated from IR `check_moved`, `Operation::Fail` skip in `moveStatement`) unchanged and safe today.
