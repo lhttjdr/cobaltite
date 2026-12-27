@@ -179,12 +179,8 @@ fn cobdir_with_several_folders_hhbuchcomp09_guid_bc811861() {
     file("/opt/app/etc/other", "");
     let project = "[project]\nsources = [\".\"]\n\n[source]\ndialect = \"mf\"\n";
     f.write("cobaltite.toml", project);
-    // The configuration files of the run are looked for in COBDIR too, where a list is a question of its own: they are named here, so
-    // that only the files of directives count.
-    f.write("handler.cfg", "");
-    f.write("run.cfg", "");
     let shows = |command: &str, cobdir: &str| {
-        let (code, out, errors) = f.command_in(command, &[("COBDIR", cobdir), ("EXTFH", "handler.cfg"), ("COBCONFIG", "run.cfg")]);
+        let (code, out, errors) = f.command_with(command, Some(cobdir));
         assert_eq!((code, out.trim()), (Some(0), "done"), "{command}, {cobdir}: {errors}");
     };
     let tells = |command: &str, cobdir: &str, message: &str| {
