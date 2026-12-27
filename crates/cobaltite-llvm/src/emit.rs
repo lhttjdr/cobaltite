@@ -677,7 +677,7 @@ impl<'a> Gen<'a> {
                 }
                 if group.is_some() {
                     let index = self.files[&(i, id)];
-                    self.t.meta.programs[i].external_shares.push((index, f.shares_file, f.record_locks));
+                    self.t.meta.programs[i].external_shares.push((index, f.shares_file, f.record_locks, f.writes_through));
                 }
             }
         }

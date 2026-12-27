@@ -1540,8 +1540,67 @@ fn path_lists_refused_bkfhfhnames009() {
 /// Where the platform is not known, the reason tells how to give it, in the words of the interpreter.
 #[test]
 fn platform_named_in_refusals() {
-    let java = include_str!("../src/CobolFile.java");
-    assert!(java.contains(&format!("\"{}\"", cobaltite_semantics::Platform::HOW_TO_SET)));
+    for java in [include_str!("../src/CobolFile.java"), include_str!("../src/Cobol.java")] {
+        assert!(java.contains(&format!("\"{}\"", cobaltite_semantics::Platform::HOW_TO_SET)));
+    }
+}
+
+/// Where the file handler configuration file is, by the platform of the rules, as `where_the_file_is_bkfhfhcnfgu002` of
+/// cobaltite-runtime: EXTFH; on UNIX `$COBDIR/etc/extfh.cfg` and then the one in the current folder, on Windows the other way
+/// round (BKFHFHCNFGU002 of Visual COBOL 8.0; 6.1 of fhcnfg, Server Express 4.0 SP2). Which is read, the value of WRITETHRU
+/// shows, which is refused (HRFLRHEXFH26). A COBDIR with several paths is refused where the file of one of them would count.
+#[test]
+fn where_the_handler_file_is_bkfhfhcnfgu002() {
+    use cobaltite_semantics::Platform::{Unix, Windows};
+    let what = "mf-handler-file";
+    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{what}-{}", std::process::id()));
+    let at = |name: &str| format!("{}/{name}", folder.display().to_string().replace('\\', "/"));
+    // The runner tells on standard error why a program stopped.
+    let run = |platform: Option<cobaltite_semantics::Platform>, files: &[&str], env: &[(&str, &str)]| {
+        for file in files {
+            let path = folder.join(file);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, "[XFH-DEFAULT]\nWRITETHRU=no\n").unwrap();
+        }
+        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+        rules.platform = platform;
+        let group = vec![source("HFILE", "", "DISPLAY 'ran' STOP RUN.")];
+        common::with_rules(rules, || common::java_run_with(what, &[group], Dialect::MicroFocus, env)).1
+    };
+    let read = |ran: String, file: &str| {
+        let told = format!("not supported: the line \"WRITETHRU=no\" of the file handler configuration file {file}, as");
+        assert!(ran.contains(&told), "{file}: {ran}");
+    };
+    let (one, two) = (at("one"), at("two"));
+    let one = one.as_str();
+    let of_one = format!("{one}/etc/extfh.cfg");
+    let both = ["extfh.cfg", "one/etc/extfh.cfg"];
+    // A folder of a test on Windows has a drive letter, whose `:` parts the paths of UNIX.
+    if cfg!(unix) {
+        read(run(Some(Unix), &both, &[("COBDIR", one)]), &of_one);
+        read(run(Some(Unix), &both[..1], &[("COBDIR", one)]), "extfh.cfg");
+    }
+    read(run(Some(Windows), &both, &[("COBDIR", one)]), "extfh.cfg");
+    read(run(Some(Windows), &both[1..], &[("COBDIR", one)]), &of_one);
+    read(run(None, &both[1..], &[("COBDIR", one)]), &of_one);
+    let failures = run(None, &both, &[("COBDIR", one)]);
+    assert!(failures.contains(&format!("not supported: there are the file handler configuration files extfh.cfg and {of_one}, and which counts depends on the platform")), "{failures}");
+    assert!(failures.contains(cobaltite_semantics::Platform::HOW_TO_SET), "{failures}");
+    // Several paths. On UNIX the file in COBDIR would come before the one here, on Windows after it.
+    let (unix, windows) = (format!("{two}:{one}"), format!("{two};{one}"));
+    let (unix, windows) = (unix.as_str(), windows.as_str());
+    let refused = |ran: String, list: &str| {
+        let told = format!("not supported: COBDIR has several paths, {list}, and there is {of_one}, but no page tells");
+        assert!(ran.contains(&told) && ran.contains("BKFHFHCNFGU002"), "{list}: {ran}");
+    };
+    if cfg!(unix) {
+        refused(run(Some(Unix), &both, &[("COBDIR", unix)]), unix);
+        read(run(Some(Unix), &both[..1], &[("COBDIR", unix)]), "extfh.cfg");
+    }
+    refused(run(Some(Windows), &both[1..], &[("COBDIR", windows)]), windows);
+    read(run(Some(Windows), &both, &[("COBDIR", windows)]), "extfh.cfg");
+    let failures = run(Some(Windows), &[], &[("COBDIR", "c:\\a;c:\\b")]);
+    assert!(failures.is_empty(), "{failures}");
 }
 
 /// ASSIGN TO DYNAMIC: the value of the data item is the name of the file (HRLHLHPDF209; BKFHFHNAMES005,

@@ -360,13 +360,16 @@ pub(crate) fn boolean_literals(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, 
 }
 
 /// The directives in a program, and whether something of it is before them. And the names in
-/// ASSIGN clauses, and their `diskClause` with the names in it, as ASSIGN TO PRINTER has it with or without one, each
-/// with the number of directives before it.
+/// ASSIGN clauses, and their `diskClause` with the names in it, as ASSIGN TO PRINTER has it with or without one, and the
+/// `selectClause` of each SELECT, each with the number of directives before it.
 fn in_order(node: &Rc<Tree>, is_inside: &mut bool, out: &mut Vec<(Rc<Tree>, bool)>, names: &mut Vec<(Rc<Tree>, usize)>) {
     for c in node.children() {
         if c.is_node_named("directive") {
             out.push((c, *is_inside));
         } else if matches!(c.name(), Some("name" | "diskClause")) && node.is_node_named("assignToClause") || c.is_node_named("dataName") && node.is_node_named("diskClause") {
+            names.push((c.clone(), out.len()));
+            in_order(&c, is_inside, out, names);
+        } else if c.is_node_named("selectClause") {
             names.push((c.clone(), out.len()));
             in_order(&c, is_inside, out, names);
         } else if c.is_node() {

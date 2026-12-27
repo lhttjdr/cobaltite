@@ -74,6 +74,9 @@ class CobolFile {
     /** The extended file status 9/068 of a READ, REWRITE or DELETE: another file has locked the record (BKFHFHSHAFS012), see {@link RecordLocks}. */
     static final String RECORD_LOCKED = "9" + (char) 68;
 
+    /** The extended file status 9/007 of a full disk (BKFHFHFSTAS008), see {@link #statusOf}. */
+    private static final String DISK_FULL = "9" + (char) 7;
+
     /** EXTERNAL files, by their names. */
     private static final java.util.Map<String, CobolFile> EXTERNALS = new java.util.HashMap<>();
 
@@ -133,6 +136,15 @@ class CobolFile {
 
     private InputStream input;
     private OutputStream output;
+    /**
+     * That of a file on the disk, and how long it was after the last change which {@link #putThrough} put there; -1 if something before could not be
+     * written.
+     */
+    private FileChannel outputChannel;
+    private long lengthOnDisk;
+    /** What {@link #writesThrough} says, and whether a SORT or MERGE writes it, whose CLOSE writes what GIVING has. */
+    private boolean writesThrough;
+    private boolean isWrittenBySort;
     /** To read and replace records. */
     private RandomAccessFile both;
     private String status = "00";
@@ -466,6 +478,92 @@ class CobolFile {
     CobolFile sharesFile(Shares how, String... point) {
         sharesFile.add(how);
         return withPointOfSharing(point);
+    }
+
+    /** [MF] By WRITETHROUGH (HRCDRHCDIR7D) of a program which has the file: each change is on the disk before its statement has ended. */
+    CobolFile writesThrough() {
+        if (!writesThrough) {
+            writesThrough = true;
+            lengthOnDisk = -1;
+            if (output != null && outputChannel != null) {
+                try {
+                    // What was written before belongs to other statements.
+                    output.flush();
+                    lengthOnDisk = outputChannel.size();
+                } catch (IOException e) {
+                    // CLOSE tells it.
+                }
+            }
+        }
+        return this;
+    }
+
+    /**
+     * [MF] Whether OPEN, WRITE, REWRITE and DELETE put what they changed on the disk before they have ended, so that they have the status if it
+     * cannot be: as `put_through` of cobaltite-runtime, by WRITETHROUGH or WRITETHRU=ON of the file handler (HRFLRHEXFH26).
+     */
+    final boolean putsThrough() {
+        return microFocus && process == null && !isWrittenBySort && (writesThrough || Cobol.handlerWritesThrough);
+    }
+
+    /** After something was written to the file. */
+    private void putThrough() throws IOException {
+        if (!putsThrough()) {
+            return;
+        }
+        if (output != null && outputChannel != null) {
+            output.flush();
+            force(outputChannel);
+            lengthOnDisk = outputChannel.size();
+        } else if (both != null) {
+            force(both.getChannel());
+        }
+    }
+
+    /** A device, as /dev/null, has nothing which could be forced to the disk. */
+    private void force(FileChannel channel) throws IOException {
+        if (Files.isRegularFile(openedAt)) {
+            channel.force(false);
+        }
+    }
+
+    /** Where the printer is, on the line and on the page. */
+    private record Printer(boolean isInLine, Page page, long line, boolean isAbove, boolean isFresh, boolean isAtTop) {
+    }
+
+    /** Where it was before the WRITE which is executed now, see {@link #takeBack}. */
+    private Printer printer;
+
+    private void rememberPrinter() {
+        printer = new Printer(isInLine, page, line, isAbove, isFresh, isAtTop);
+    }
+
+    /** After a WRITE which failed so: nothing of its record stays, neither in the buffer nor on the disk, and the printer is where it was. */
+    private void takeBack() {
+        if (putsThrough() && outputChannel != null && lengthOnDisk >= 0 && printer != null) {
+            isInLine = printer.isInLine();
+            page = printer.page();
+            line = printer.line();
+            isAbove = printer.isAbove();
+            isFresh = printer.isFresh();
+            isAtTop = printer.isAtTop();
+        }
+        if (!putsThrough() || outputChannel == null || lengthOnDisk < 0) {
+            return;
+        }
+        output = new BufferedOutputStream(java.nio.channels.Channels.newOutputStream(outputChannel));
+        try {
+            outputChannel.truncate(lengthOnDisk);
+        } catch (IOException e) {
+            // A device cannot be cut.
+        }
+    }
+
+    /** To write to a file on the disk. */
+    private OutputStream toFile(Path path, StandardOpenOption... options) throws IOException {
+        outputChannel = FileChannel.open(path, options);
+        lengthOnDisk = -1;
+        return new BufferedOutputStream(java.nio.channels.Channels.newOutputStream(outputChannel));
     }
 
     /** For the next OPEN: its own LOCKING, with MS (HRLHLHDMSO01U914), SHARING or WITH LOCK (HRLHLHPDFA07). */
@@ -1463,28 +1561,31 @@ class CobolFile {
         System.err.flush();
     }
 
-    /** After something was written: a pipe has it at once. */
+    /** After something was written: a pipe has it at once, and the disk by WRITETHROUGH. */
     private void toPipe() throws IOException {
         if (process != null) {
             output.flush();
         }
+        putThrough();
     }
 
     /**
-     * As `status` of cobaltite-runtime: 34 if the disk is full, else 30. Java has no exception for it, only the text of the system. That is in the
-     * language of the user, so it is also asked whether there is room for the bytes which are `missing` at this path.
+     * As `status` of cobaltite-runtime: if the disk is full, 9/007 for Micro Focus and 34 for the others, else 30. Java has no exception for it, only
+     * the text of the system. That is in the language of the user, so it is also asked whether there is room for the bytes which are `missing` at
+     * this path.
      */
-    static String statusOf(IOException e, Path at, long missing) {
+    final String statusOf(IOException e, Path at, long missing) {
+        String full = microFocus ? DISK_FULL : "34";
         String text = String.valueOf(e.getMessage());
         if (text.contains("No space left on device") || text.contains("not enough space on the disk")) {
-            return "34";
+            return full;
         }
         // One of these tells of the name or of who may use it.
         if (at == null || e instanceof FileSystemException) {
             return "30";
         }
         try {
-            return Files.getFileStore(at).getUsableSpace() < missing ? "34" : "30";
+            return Files.getFileStore(at).getUsableSpace() < missing ? full : "30";
         } catch (IOException unknown) {
             return "30";
         }
@@ -1493,6 +1594,7 @@ class CobolFile {
     /** The status of a write which failed. */
     private String notWritten(IOException e) {
         if (process == null) {
+            takeBack();
             return statusOf(e, openedAt, 1);
         }
         isBroken = true;
@@ -1738,7 +1840,7 @@ class CobolFile {
 
     void openingOutput() {
         open(true, path -> {
-            output = new BufferedOutputStream(Files.newOutputStream(path));
+            output = toFile(path, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
             startLine();
         });
     }
@@ -1756,7 +1858,7 @@ class CobolFile {
             StandardOpenOption[] options = wasMissing
                     ? new StandardOpenOption[] {StandardOpenOption.APPEND, StandardOpenOption.CREATE}
                     : new StandardOpenOption[] {StandardOpenOption.APPEND};
-            output = new BufferedOutputStream(Files.newOutputStream(path, options));
+            output = toFile(path, options);
             startLine();
         });
     }
@@ -1861,6 +1963,17 @@ class CobolFile {
                 done("opening", wrong);
                 return;
             }
+            openedAt = path;
+            isWrittenBySort = false;
+            if (!isInput && putsThrough()) {
+                try {
+                    putThrough();
+                } catch (IOException e) {
+                    abandon();
+                    done("opening", statusOf(e, path, 1));
+                    return;
+                }
+            }
             isAtEnd = false;
             lastRead = -1;
             position = 0;
@@ -1900,10 +2013,15 @@ class CobolFile {
         if (isNew || wasMissing) {
             isWide = size >= 4095;
             byte[] header = fileHeader(isWide, size, shortest);
-            if (both != null) {
-                both.write(header);
-            } else {
-                output.write(header);
+            try {
+                if (both != null) {
+                    both.write(header);
+                } else {
+                    output.write(header);
+                    output.flush();
+                }
+            } catch (IOException e) {
+                return statusOf(e, path, header.length);
             }
             return null;
         }
@@ -2085,6 +2203,7 @@ class CobolFile {
             try {
                 both.seek(start);
                 both.write(line);
+                putThrough();
                 readFrom(position);
                 result = "00";
             } catch (IOException e) {
@@ -2102,14 +2221,19 @@ class CobolFile {
         }
     }
 
-    private void abandon() throws IOException {
+    private void abandon() {
         for (java.io.Closeable stream : new java.io.Closeable[] {input, output, both}) {
             if (stream != null) {
-                stream.close();
+                try {
+                    stream.close();
+                } catch (IOException e) {
+                    // The header of a new file did not fit on the disk, and the status is that of its writing.
+                }
             }
         }
         input = null;
         output = null;
+        outputChannel = null;
         both = null;
     }
 
@@ -2320,7 +2444,7 @@ class CobolFile {
         // Not searched: OPEN OUTPUT, unless SEARCHONCREATE is ON, which Java does not know.
         boolean searched = mode != OpenMode.OUTPUT;
         Boolean outputSearched = outputSearched(mappingVersion);
-        String handler = searched || Boolean.TRUE.equals(outputSearched) ? null : handlerFile();
+        String handler = searched || Boolean.TRUE.equals(outputSearched) ? null : Cobol.handlerFile(onWindows);
         if (!searched && Boolean.FALSE.equals(outputSearched) && handler == null) {
             return first;
         }
@@ -2372,28 +2496,6 @@ class CobolFile {
         };
     }
 
-    /**
-     * The file handler configuration file which `cobaltite run` would read (`handler::file` of cobaltite-runtime), if one
-     * is there: that of EXTFH, `extfh.cfg` in the current folder, or the one in the folder etc of COBDIR.
-     */
-    private static String handlerFile() {
-        java.util.List<String> files = new java.util.ArrayList<>();
-        String named = System.getenv("EXTFH");
-        if (named != null && !named.isEmpty()) {
-            files.add(named);
-        }
-        files.add("extfh.cfg");
-        String cobdir = System.getenv("COBDIR");
-        if (cobdir != null && !cobdir.isEmpty()) {
-            files.add(Path.of(cobdir, "etc", "extfh.cfg").toString());
-        }
-        for (String file : files) {
-            if (Files.exists(Path.of(file))) {
-                return file;
-            }
-        }
-        return null;
-    }
 
     /** As `with_cobdata` of cobaltite-runtime: COBDATA (HRENRHENVV01; cyaenv of Server Express 4.0 SP2). */
     private String withCobdata(String mapped) {
@@ -2864,9 +2966,13 @@ class CobolFile {
             }
         } catch (IOException e) {
             result = statusOf(e, openedAt, 1);
+            if (output != null) {
+                warnUnwritten(e.getMessage());
+            }
         }
         input = null;
         output = null;
+        outputChannel = null;
         both = null;
         isMissing = false;
         isUncreated = false;
@@ -3110,7 +3216,7 @@ class CobolFile {
         }
     }
 
-    /** What {@link #warnUnsaved} told in this run, without the reasons. */
+    /** What {@link #warnUnsaved} and {@link #warnUnwritten} told in this run, without the reasons. */
     private static final Set<String> UNSAVED = new HashSet<>();
 
     /**
@@ -3119,7 +3225,15 @@ class CobolFile {
      */
     final void warnUnsaved(String why, boolean isOnly) {
         String lost = isOnly ? "lost" : "lost unless another file of the run which has it open saves them at its CLOSE";
-        String text = "warning: " + fileHere() + " could not be saved, so the changes made to it since OPEN are " + lost + ": ";
+        warnOnce("warning: " + fileHere() + " could not be saved, so the changes made to it since OPEN are " + lost + ": ", why);
+    }
+
+    /** The same for a sequential file, as `take_unsaved` in files.rs of cobaltite-runtime: CLOSE could not write what WRITE had left in the buffer. */
+    private void warnUnwritten(String why) {
+        warnOnce("warning: the end of " + fileHere() + " could not be written, so records may be missing in it although their WRITE was successful: ", why);
+    }
+
+    private static void warnOnce(String text, String why) {
         if (UNSAVED.add(text)) {
             System.err.println(text + why);
             System.err.flush();
@@ -3642,6 +3756,7 @@ class CobolFile {
 
     /** Writes one of the records of a SORT, which is the first one, the second one and so on. */
     void write(long number, String record) {
+        isWrittenBySort = true;
         String text = sorted(record);
         if (text == null) {
             done("writing", "44");
@@ -3727,6 +3842,7 @@ class CobolFile {
             return;
         }
         byte[] bytes = text == null ? null : Cobol.strip(text).getBytes(StandardCharsets.ISO_8859_1);
+        rememberPrinter();
         try {
             if (hasReportLines) {
                 newLines(bytes == null ? lines : lines - 1);
@@ -3761,6 +3877,7 @@ class CobolFile {
             done("printing a report to", "00");
             return;
         }
+        rememberPrinter();
         isInLine = false;
         isFresh = false;
         isAtTop = true;
@@ -3808,6 +3925,7 @@ class CobolFile {
                 both.seek(both.getFilePointer() - length - after);
                 both.write(bytes);
                 both.seek(both.getFilePointer() + after);
+                putThrough();
             } catch (IOException e) {
                 result = statusOf(e, openedAt, 1);
             }
@@ -3883,6 +4001,7 @@ class CobolFile {
         if (process != null) {
             flushDisplayed();
         }
+        rememberPrinter();
         try {
             if (process != null && pipeWay == '|' && kind == Kind.LINES && Cobol.strip(text).equals("\u001A")) {
                 // The end-of-file marker of BKFHFHNAMES015: at the point UFI021 it is not written, but ends the input.
@@ -3945,6 +4064,7 @@ class CobolFile {
         if (process != null) {
             flushDisplayed();
         }
+        rememberPrinter();
         try {
             if (isAbove) {
                 isAbove = false;
@@ -4109,6 +4229,6 @@ class CobolFile {
 
     final void fail(String what) {
         throw new IllegalStateException(what + " " + name + " (" + placeOrName() + ") failed with the status " + (status.equals(BROKEN_PIPE) ? "9/042" : status.equals(FILE_LOCKED) ? "9/065"
-                : status.equals(RECORD_LOCKED) ? "9/068" : status));
+                : status.equals(RECORD_LOCKED) ? "9/068" : status.equals(DISK_FULL) ? "9/007" : status));
     }
 }

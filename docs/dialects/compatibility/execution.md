@@ -1452,8 +1452,14 @@ How it is done:
 - `OPEN OUTPUT` without a lock does not empty the file, which another run can have open: `CLOSE` replaces it.
 - `CLOSE` writes a new file and puts it in the place of the old one. Where the run cannot make files in the folder but can write the file itself, `CLOSE` writes it in place, in every dialect. This way is not atomic: if it is broken off, the file can have parts of both contents. If the file cannot be written either, `CLOSE` has the status 30 and the file stays as it was.
 - Windows does not let a file be replaced which something else has open, such as a virus scanner or, for a program in Java, another run which looks at the file at `OPEN`. `CLOSE` tries again for up to 5 seconds. If the file is still open then, `CLOSE` has the status 30 and the file stays as it was.
-- When `CLOSE` has the status 30, or 34 as the disk is full, everything which the run wrote, changed or deleted in the file since `OPEN` is lost, although each `WRITE`, `REWRITE` and `DELETE` had the status 00. So a program has to check the `FILE STATUS` after `CLOSE` too, not only after `WRITE`.
+- <a id="the-status-of-a-full-disk"></a>The status of a full disk is 9/007 in Micro Focus, the character `9` and a byte with the number 7, for every organization and at each statement which writes (BKFHFHFSTAS008 of Visual COBOL 2.3 Update 2 to 11.0, hfq1742952287070 of 12.0; [the evidence](../../evidence/micro-focus.md#mf-full-disk)). The pages give `WRITE` as their example; that `REWRITE`, `DELETE`, `OPEN` and `CLOSE` have it too is our reading of their general rule. They say the same for the statuses of ANSI'74, but `NOANS85`, which asks for these, is refused here. `INVALID KEY` does not take it, a `USE` procedure does. Without `FILE STATUS` the run ends, and the message has `failed with the status 9/007` (error 007, HRERRHRERR09). In the other dialects it is 34.
+- When `CLOSE` has the status 30, or that of a full disk, everything which the run wrote, changed or deleted in the file since `OPEN` is lost, although each `WRITE`, `REWRITE` and `DELETE` had the status 00. So a program has to check the `FILE STATUS` after `CLOSE` too, not only after `WRITE`.
 - A relative or indexed file which could not be saved is also told on standard error, once in the run for each file, in every dialect and also for a file which the program left open: `warning: the file F (data) could not be saved, so the changes made to it since OPEN are lost: ...`, with the reason of the system at the end. If another file of the run has the same records open and can write them, it says `lost unless another file of the run which has it open saves them at its CLOSE`. If the program closes the file, the status tells it too. If it left the file open, at the end of the run or at `CANCEL`, no status can tell it: the run ends with the exit code 3 and `F could not be written`. `run`, compiled programs and Java do the same.
+- <a id="writing-through"></a>In Micro Focus, the directive `WRITETHROUGH` (HRCDRHCDIR7D) and `WRITETHRU=ON` of the file handler configuration file (HRFLRHEXFH26) put each change on the disk before its `OPEN`, `WRITE`, `REWRITE` or `DELETE` has ended: "Ensure that all modifications are flushed to disk before the completion of each operation that updates the file" (fhcnfg of Server Express 2.0). On a full disk that statement has 9/007, not `CLOSE`, and its change is not in the file. A `WRITE` which failed so does not move `LINAGE-COUNTER` either. After a `REWRITE` of a sequential file which failed so, it is not known whether the old or the new record is there.
+  - For a relative or indexed file each change writes the whole file, as `CLOSE` does.
+  - `SORT` and `MERGE` are one operation: the files of `GIVING` are written to the disk at their `CLOSE`.
+  - `WRITETHRU=ON` under any tag is for all files of the run, and `WRITETHROUGH` in one program is for an `EXTERNAL` file in all of them. Without it a change is written "at a later stage" (yza1742952086742), which at once is too.
+- <a id="a-full-disk-and-sequential-files"></a>`WRITE` to a sequential file leaves the record in a buffer, which goes to the disk when it is full and at `CLOSE`. So on a full disk each `WRITE` can have the status 00, and `CLOSE` that of a full disk. Micro Focus describes such buffers too (`WRITETHRU`, HRFLRHEXFH26). Which records are in the file is not known then. In every dialect it is told on standard error, once in the run for each file: `warning: the end of the file F (data) could not be written, so records may be missing in it although their WRITE was successful: ...`. A file which the program left open ends the run as above.
 
 Tests: `apps/cobaltite-cli/tests/two_runs.rs`, and those of `run_lock.rs` and `one_path.rs` in `crates/cobaltite-runtime`.
 
@@ -1480,6 +1486,10 @@ Where it is:
   same (test `where_the_file_of_cobol_3_2_is_bb243390046_15153_19` of `cobaltite-runtime`, and
   `cobconfig_of_cobol_3_2_bb243390046_15153_19` of `cobaltite-interp`).
 - Where the platform is not known, the run is refused only if one of the two is there.
+- A COBDIR with several paths is taken as in
+  [the file handler configuration](#the-file-handler-configuration-of-micro-focus): the run is refused if one of them has
+  the file, and COBCONFIG names it. Tests `a_cobdir_with_several_paths_bb243390046_15153_19` of `cobaltite-runtime` and
+  `cobconfig_with_several_paths_in_cobdir_hrrtrhrtcf01` of `cobaltite-cli`.
 - A file which is not there is no error (HRRTRHRTCF01).
 
 What it holds:
@@ -1607,7 +1617,13 @@ Where it is (pages of Visual COBOL 2.3 Update 2 unless named):
   folder, then `%COBDIR%\etc\extfh.cfg` (BKFHFHCNFGU002 of Visual COBOL 8.0).
 - The first of these which is there counts; none is no error. Where the platform is not known, the run is refused
   only if both of the last two are there.
-- A COBDIR with several paths (`;` on Windows, `:` on UNIX) is refused, as no page tells in which of them to look.
+- A COBDIR with several paths (apart by `;` on Windows, by `:` on UNIX, and by both where the platform is not known): no
+  page tells whether the file is looked for in each of them. The run is refused if one of them has `etc/extfh.cfg` and the
+  file would count; if none has it, the run goes on as without a COBDIR. EXTFH comes first, so it settles which file
+  counts. Quotes around a path of COBDIR, one or several, are not taken as part of its name, except on UNIX; no page tells
+  of them. The interpreter, native code and Java agree. Tests `where_the_file_is_bkfhfhcnfgu002` of `cobaltite-runtime`,
+  `a_cobdir_with_several_paths_bkfhfhcnfgu002` of `cobaltite-cli` and `where_the_handler_file_is_bkfhfhcnfgu002` of
+  `cobaltite-java`.
 
 What it holds:
 
@@ -1625,7 +1641,8 @@ BKFHFHCNFGS008 for striping):
 
 | Options | Taken |
 | --- | --- |
-| `COMMITFLUSH`, `FASTREAD`, `FILEPOINTERSIZE`, `FSIDXINTEGRITY`, `IDXDATBUF`, `INDEXCOUNT`, `LOADONTOHEAP`, `LOG`, `LOGFILENAME`, `NODESIZE`, `RELDATBUF`, `SEQDATBUF`, `TRACE`, `TRACEFILEEXTEND`, `TRACEFILENAME`, `WRITETHRU` (16) | any value: they change only the speed, the memory, traces, logs, Fileshare or what is on the disk |
+| `COMMITFLUSH`, `FASTREAD`, `FILEPOINTERSIZE`, `FSIDXINTEGRITY`, `IDXDATBUF`, `INDEXCOUNT`, `LOADONTOHEAP`, `LOG`, `LOGFILENAME`, `NODESIZE`, `RELDATBUF`, `SEQDATBUF`, `TRACE`, `TRACEFILEEXTEND`, `TRACEFILENAME` (15) | any value: they change only the speed, the memory, traces, logs, Fileshare or how a file is kept on the disk |
+| `WRITETHRU` | `OFF`, the default, and `ON` (HRFLRHEXFH26), under any tag for all files of the run: see [writing through](#writing-through). No page tells what another value does, `on` in small letters included, so it stops the run before it starts, in Java too |
 | `IDXFORMAT` | `0`, the default, and `8`, which `0` is the same as ("8 と同等", HRFLRHEXFH15); `17` to `21` cannot be under `[XFH-DEFAULT]` (HRFLRHEXFH15) and are refused there; another format is taken, and a run with a statement which opens an indexed file, `OPEN` or `SORT` or `MERGE` with `USING` or `GIVING`, is refused when it starts, before its first statement, unless the program has the directive `IDXFORMAT`, which wins over the file |
 | `IDXNAMETYPE`, `LSFILETERM`, `LSRECDELIM`, `RELRECDELIM` | only the default of the platform (`0`, `ON`, `0D0A`, `0D0A` on Windows; `1`, `OFF`, `0A`, `0A` on UNIX); refused where the platform is not known |
 | `C$FORMAT`, `CONVERTSTATUS`, `DATAFILE`, `FILESUFFIX`, `INDEXFILE`, `INTEROP`, `STRIPE-x` | not at all: they have no default, and what they do is not done here |
@@ -1650,7 +1667,7 @@ it is opened with. The interpreter and native code agree:
 - Searched: the EXTERNAL clause (HRLHLHPDF409) refers to the manuals of file handling, and the File Control Entry
   (HRLHLHPDF209) lists only clauses which must be the same; see [the search record](../../evidence/README.md#micro-focus-idxformat-of-external-files-t0430-2026-12-25).
 
-The JVM translation does not read the file handler configuration file yet. The tests `options_of_the_list_hrflrhexfh0p`,
+The JVM translation reads only `WRITETHRU` of the file handler configuration file yet. The tests `options_of_the_list_hrflrhexfh0p`,
 `lines_of_the_file_guid_040699e3` and `where_the_file_is_bkfhfhcnfgu002` of `cobaltite-runtime`,
 `index_format_hrcdrhcdir3n` of `cobaltite-interp`, and `extfh-idxformat-mf`, `extfh-idxformat-sort-mf`, `extfh-idxformat-none-mf`,
 `extfh-idxformat-given-mf`, the five EXTERNAL and GLOBAL cases above and `extfh-option-mf` of the compile tests of `cobaltite-cli` (the interpreter and native
@@ -1674,7 +1691,7 @@ code) pin it.
 | `BY VALUE` and `RETURNING` in `CALL` and in the header of the `PROCEDURE DIVISION`, `OMITTED` | ◐ see [below](#by-value-and-returning) |
 | The omitted-argument condition `IS OMITTED` | ◐ by the rules of Micro Focus and GnuCOBOL, see [above](#the-omitted-argument-condition) |
 | The instance-of condition `IS INSTANCE OF` of Micro Focus | ◐ of classes written in COBOL and of the class library, see [oo-micro-focus.md](oo-micro-focus.md#the-instance-of-condition) |
-| Sequential and `LINE SEQUENTIAL` files, records of different lengths, `FILE STATUS` | ✔ for Micro Focus with the headers which its manual describes, but without the time when the file was made. Short records take 8 bytes with their header, as we read it |
+| Sequential and `LINE SEQUENTIAL` files, records of different lengths, `FILE STATUS` | ✔ for Micro Focus with the headers which its manual describes, but without the time when the file was made. Short records take 8 bytes with their header, as we read it. On a full disk `CLOSE` can fail after each `WRITE` had 00: [how it is told](#a-full-disk-and-sequential-files) |
 | Indexed files, with alternate keys | ✔ kept as sequential files; those of other products are not read |
 | Relative files | ✔ kept as GnuCOBOL does it |
 | `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ |

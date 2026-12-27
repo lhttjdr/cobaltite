@@ -98,7 +98,12 @@ pub(crate) fn driver(class: &str, program: &cobaltite_ir::Program, uses_files: b
     let cast = if program.return_code.size == 8 { "(int) " } else { "" };
     let code = if crate::calls::gives(program) { "(int) program.systemArea()".to_string() } else { format!("{cast}program.returnCode") };
     let end = if uses_files { "CobolFile::closeAll" } else { "() -> { }" };
-    lines.push(format!("        CobolUnit.run(args, program::run, {enter}, () -> {code}, {end});"));
+    // [MF] WRITETHRU of the file handler configuration file, as in the main of a program (HRFLRHEXFH26).
+    let run = match program.rules.reads_configuration {
+        true => format!("() -> {{ Cobol.handlerConfiguration({}); program.run(); }}", crate::procedures::on_windows(program.windows)),
+        false => "program::run".to_string(),
+    };
+    lines.push(format!("        CobolUnit.run(args, {run}, {enter}, () -> {code}, {end});"));
     lines.push("    }".into());
     lines.push("}\n".into());
     crate::Class {

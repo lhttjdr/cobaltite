@@ -1548,3 +1548,36 @@ COBOL と Visual COBOL の 2.3 とその更新は、指令なしで 38 桁まで
   - レベル 11 までは、指標とポインタの項目は影響を受けません（lrpdf9）。これらの手引きに、`INITIALIZE` についてオブジェクト参照を挙げるページはありません。登録項目 [UDI072](../unspecified-behaviour.md#登録済みの点) です。
   - 英語、日本語、中国語でのウェブ検索（Bing、Google、Yahoo! JAPAN）で見つかったのは、Server Express 5.1、Studio Enterprise Edition 6.0 SP2、2.1 以降のページで、レベル 11 までとレベル 13 のページはありません。
 - `MF"3"` "changes behavior of ALPHABETIC test to include lower-case, provided ANS85 is on. MF"n", n>3, includes MF"3""（COBOL for UNIX for HP MPE/iX の compatibility-guide-90）。後のページは、既定の `ANS85` が小文字を英字とみなすとし、レベルの条件を付けていません（Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1 の cyadir、REUZE Developer 6.0d の rhcdir18、2.1 から 11.0 の HRCDRHCDIR18）。新しい手引きに従うので、小文字を除くのは `--dialect MF:1` と `MF:2` だけです。
+
+<a id="mf-full-disk"></a>
+## Micro Focus：ディスクがいっぱいのときのファイル状態
+
+状態は 9/007、つまり文字 `9` と 2 進数の 7 です。すべての編成に当てはまり、`ANS85` でも `NOANS85` でも同じです。34 はディスクがいっぱいのときの状態ではありません。
+
+- 「So, rather than return a generic file status, this COBOL system returns an extended file status of 9/007 … meaning "disk full"」、および「When using ANSI'74 or ANSI'85 file status codes, the run-time system returns extended file status codes if the extended file status code is more specific」。次の手引きで同じです。
+  - COBOL for UNIX for HP MPE/iX：system-reference-2-62。compatibility-guide-7 では「a hexadecimal value of X3907」で、IBM/370 は 30 です。
+  - Object COBOL 4.1（fhstat、fhscod）と 4.1.20 for UNIX（fhscod）。
+  - Net Express 3.0 と 3.1（fhfsta）、Server Express 1.0 と 2.0（fhfsta、fhscod）、4.0 SP2（fhfsta）、REUZE Developer 6.0d（fhfsta）。
+  - 日本語の Visual COBOL 2.3 Update 2 から 11.0 と Enterprise Developer 11.0（BKFHFHFSTAS008）、英語の Visual COBOL 11.0、12.0 と Enterprise Developer 12.0（hfq1742952287070）。
+- 実行時エラーは COBRT007「Disk space exhausted」です（2.3 Update 2 から 11.0 の HRERRHRERR09、12.0 の rjv1742951691955）。トラップできますが、その後プログラムは `STOP RUN` を実行しなければなりません。
+- `FILE STATUS` の項目がなければ、ランタイム システムは「displays an error number and aborts the program」とあります（fhfsta、fhstat）。
+- 編成：これらのページは編成を挙げていません。MPE/iX の手引きのコード表の章（system-reference-2-63）によれば、特に断りがなければ、コードはどの編成と呼出し法にも当てはまります。
+- 文：例は `WRITE` です。状態の項目は `OPEN`、`CLOSE`、`READ`、`WRITE`、`REWRITE`、`START`、`DELETE` の後に設定されます（fhfsta）。`REWRITE` や `CLOSE` でディスクがいっぱいのときに別の状態を挙げるページはありません。
+- 34 は、順ファイルに「beyond the externally defined boundaries」で書いたときのもので、24 は相対ファイルと索引ファイルで同じ意味です（HRFLRHFSTA01、HRLHLPDF613U906 と U907）。Object COBOL 4.1（fhscod）は 34 を RT194「File size too large」と並べています。
+
+`CONVERTSTATUS` または `COBFSTATCONV` で求める変換（BKFHFHFSTAS007、HRFLRHEXFH0V）：
+
+- Microsoft COBOL V2（`msstat`）：24 と 34 で、どちらも「Disk space full」です（HRFLRHFSTA03、Object COBOL 4.1 の fhscod）。
+- RM/COBOL（`rmstat`、`FILETYPE"21"`）：表に 9/007 の行はありません（BKCGCGRMSCS003、fhscod、system-reference-2-63）。
+- IBM（`hoststat`）：表はありません。compatibility-guide-7 は IBM/370 の 30 を挙げますが、`hoststat` が返す値は述べていません。
+
+バッファーを使わない書き込み。どの文がディスクの不足を知らせるかを決めます。
+
+- ファイル ハンドラーの `WRITETHRU=ON`：「Ensure that all modifications are flushed to disk before the completion of each operation that updates the file」。既定の `OFF`：「Flush modifications later」（Server Express 2.0 の fhcnfg）。2.3 Update 2 と 11.0 の HRFLRHEXFH26、12.0 の yza1742952086742 では「Write out all modifications to disk immediately」です。したがって `ON` のとき、失敗は `WRITE`、`REWRITE`、`DELETE` そのものに属します。
+- 指令 `WRITETHROUGH`（`WRITETHRU`）：「every write operation goes to the disk file straight away」。`CALLFH` が必要で、既定は `NOWRITETHROUGH` です。`SELECT` の前後の `$SET` で個々のファイルに指定できます（2.1 から 11.0 の HRCDRHCDIR7D、12.0 の deo1742953124871、Object COBOL 4.2 の cyadir）。
+- どちらについても、ファイル状態を合わせて述べるページはありません。
+
+検索して結果がなかったもの：
+
+- `reference/micro-focus` のすべての HTML ページを、ディスクの不足について英語と日本語で検索しました。ここにある COBOL 3.2 と 4.0.5、Personal COBOL 1.1、Net Express 4.0 から 5.1、Server Express 2.2 SP1 と 5.0 から 6.0 の写しに、9/007 を挙げるページはありません。PDF は検索していません。
+- 英語と日本語でのウェブ検索：Google、DuckDuckGo、Yahoo! JAPAN は上のページを示しました。Bing は一度 captcha を求め、別の 2 回の検索では同じページを示しました。Micro Focus のサポート サイトに「Job is failing with error code: 9/007」という題名の記事があり、「Disk space exhausted」とありますが、開いていません。ディスクの不足を 34 とする他のサイトのページは、IBM または COBOL 一般についてのものです。

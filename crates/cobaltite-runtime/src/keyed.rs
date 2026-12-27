@@ -306,8 +306,14 @@ thread_local! {
     static STORES: RefCell<HashMap<PathBuf, Vec<Weak<Store>>>> = RefCell::new(HashMap::new());
     /// The last [`Open::id`] or [`Store::id`].
     static LAST_ID: Cell<u64> = const { Cell::new(0) };
-    /// What [`KeyedFile::take_unsaved`] told in this run, without the reasons.
+    /// What [`KeyedFile::take_unsaved`] and [`SequentialFile::take_unsaved`](crate::files::SequentialFile::take_unsaved) told in this run,
+    /// without the reasons.
     static UNSAVED: RefCell<HashSet<String>> = RefCell::default();
+}
+
+/// Whether this warning, without its reason, is the first of its kind in the run.
+pub(crate) fn is_told_first(text: &str) -> bool {
+    UNSAVED.with_borrow_mut(|told| told.insert(text.into()))
 }
 
 /// At the end of a run: another one on this thread, as the next test case, tells it again.
@@ -426,6 +432,19 @@ pub struct KeyedFile {
     /// What it is called in the program, and the path of the last OPEN, for [`KeyedFile::take_unsaved`].
     called: Option<(String, PathBuf)>,
     unsaved: Option<String>,
+    /// [MF] See [`KeyedFile::put_through`].
+    puts_through: bool,
+}
+
+/// Makes the file with this content, which is on the disk when this has ended if `through`.
+fn write_new(path: &Path, content: &[u8], through: bool) -> std::io::Result<()> {
+    use std::io::Write;
+    if !through {
+        return std::fs::write(path, content);
+    }
+    let mut file = std::fs::File::create(path)?;
+    file.write_all(content)?;
+    files::synced(&file)
 }
 
 impl Open {
@@ -465,7 +484,35 @@ impl KeyedFile {
             phrase: ReadLock::None,
             called: None,
             unsaved: None,
+            puts_through: false,
         }
+    }
+
+    /// [MF] As `SequentialFile::put_through`: WRITE, REWRITE and DELETE write the whole file, as CLOSE does. One which cannot has the status,
+    /// and its change is not in the file.
+    pub(crate) fn put_through(&mut self, through: bool) {
+        self.puts_through = through;
+    }
+
+    /// Does this change so. `status` finds the status in what it gives.
+    fn through<T>(&mut self, work: impl FnOnce(&mut Self) -> T, status: impl Fn(&mut T) -> &mut Status) -> T {
+        let before = self.open.as_ref().filter(|_| self.puts_through).map(|o| {
+            let content = Content { records: o.records.clone(), others: o.others.clone(), written: o.written, slots: o.slots };
+            (content, o.last_written.clone(), o.changed)
+        });
+        let mut out = work(self);
+        let Some((content, last_written, changed)) = before.filter(|_| status(&mut out)[0] == b'0') else { return out };
+        let mut open = self.open.take().expect("is open");
+        match self.put(&open) {
+            Ok(()) => open.changed = false,
+            Err((failed, _)) => {
+                open.take(content);
+                (open.last_written, open.changed) = (last_written, changed);
+                *status(&mut out) = failed;
+            }
+        }
+        self.open = Some(open);
+        out
     }
 
     /// Before OPEN: what the messages about it name.
@@ -487,7 +534,7 @@ impl KeyedFile {
         let is_only = open.store.as_ref().is_none_or(|s| s.writers.get() <= 1);
         let lost = if is_only { "lost" } else { "lost unless another file of the run which has it open saves them at its CLOSE" };
         let text = format!("warning: the file {name} ({}) could not be saved, so the changes made to it since OPEN are {lost}: ", path.display());
-        if UNSAVED.with_borrow_mut(|told| told.insert(text.clone())) {
+        if is_told_first(&text) {
             self.unsaved = Some(format!("{text}{why}\n"));
         }
     }
@@ -987,9 +1034,9 @@ impl KeyedFile {
 
     /// See [`Self::write_here`].
     pub fn write(&mut self, area: &[u8], length: usize, number: Option<u64>) -> (Status, Option<u64>) {
-        let out = self.sharing(|f| f.write_here(area, length, number));
-        self.ended(out.0);
-        out
+        let (status, number) = self.sharing(|f| f.through(|f| f.write_here(area, length, number), |out| &mut out.0));
+        self.ended(status);
+        (status, number.filter(|_| status[0] == b'0'))
     }
 
     /// See [`Self::read_on_here`].
@@ -1013,14 +1060,14 @@ impl KeyedFile {
 
     /// See [`Self::rewrite_here`].
     pub fn rewrite(&mut self, area: &[u8], length: usize, number: Option<u64>) -> Status {
-        let status = self.sharing(|f| f.rewrite_here(area, length, number));
+        let status = self.sharing(|f| f.through(|f| f.rewrite_here(area, length, number), |out| out));
         self.ended(status);
         status
     }
 
     /// See [`Self::delete_here`].
     pub fn delete(&mut self, area: &[u8], number: Option<u64>) -> Status {
-        let status = self.sharing(|f| f.delete_here(area, number));
+        let status = self.sharing(|f| f.through(|f| f.delete_here(area, number), |out| out));
         self.ended(status);
         status
     }
@@ -1107,15 +1154,25 @@ impl KeyedFile {
         if !open.changed {
             return OK;
         }
+        match self.put(open) {
+            Ok(()) => OK,
+            Err((status, why)) => {
+                self.not_saved(open, &why);
+                status
+            }
+        }
+    }
+
+    /// The same whether it was changed or not. `Err`: the status, and why it cannot.
+    fn put(&self, open: &Open) -> Result<(), (Status, String)> {
         let Some(content) = self.content(open) else {
-            self.not_saved(open, "a record is too long for the length which is before it in the file");
-            return FAILED;
+            return Err((FAILED, "a record is too long for the length which is before it in the file".into()));
         };
         // All of it is written before it takes the place of the old one, which is not that of a symbolic link to it.
         let mut name = open.path.file_name().unwrap_or_default().to_os_string();
         name.push(format!(".{}.new", std::process::id()));
         let new = open.path.with_file_name(name);
-        let written = match std::fs::write(&new, &content) {
+        let written = match write_new(&new, &content, self.puts_through) {
             // The folder is closed to this run, but the file need not be.
             Err(e) if e.kind() == ErrorKind::PermissionDenied => write_in_place(&open.path, &content),
             written => written.and_then(|_| crate::run_lock::replace(&new, &open.path)),
@@ -1125,12 +1182,12 @@ impl KeyedFile {
                 if let Some(store) = open.store.as_ref().filter(|s| !s.is_relative) {
                     store.stamp.set(stamp(&open.path));
                 }
-                OK
+                Ok(())
             }
             Err(e) => {
                 let _ = std::fs::remove_file(&new);
-                self.not_saved(open, &e.to_string());
-                if e.kind() == ErrorKind::StorageFull { *b"34" } else { FAILED }
+                let why = e.to_string();
+                Err((self.rules.status(Err(e)), why))
             }
         }
     }

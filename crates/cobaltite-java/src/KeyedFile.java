@@ -344,6 +344,12 @@ final class KeyedFile extends CobolFile {
     }
 
     @Override
+    KeyedFile writesThrough() {
+        super.writesThrough();
+        return this;
+    }
+
+    @Override
     KeyedFile namesIn(String... encoding) {
         super.namesIn(encoding);
         return this;
@@ -986,7 +992,11 @@ final class KeyedFile extends CobolFile {
             content = (isRelative ? numbered() : inOrder()).getBytes(StandardCharsets.ISO_8859_1);
             try {
                 // All of it is written before it takes the place of the old one.
-                Files.write(next, content);
+                if (putsThrough()) {
+                    Files.write(next, content, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE, StandardOpenOption.DSYNC);
+                } else {
+                    Files.write(next, content);
+                }
             } catch (AccessDeniedException e) {
                 // The folder is closed to this run, but the file need not be.
                 written = real;
@@ -1498,17 +1508,61 @@ final class KeyedFile extends CobolFile {
 
     @Override
     void write(String record) {
-        done("writing", ended(put(full(record))));
+        done("writing", ended(through(() -> put(full(record)))));
     }
 
     boolean tryWrite(String record) {
-        return done("writing", ended(put(full(record))), true);
+        return done("writing", ended(through(() -> put(full(record)))), true);
     }
 
     /** Writes one of several records for which nothing says their numbers. */
     @Override
     void write(long number, String record) {
         done("writing", ended((isRelative ? at(number) : this).put(full(sorted(record)))));
+    }
+
+    /**
+     * [MF] A change which gives a status, as `KeyedFile::through` of cobaltite-runtime: with WRITETHROUGH the whole file is written, as CLOSE does
+     * it. If it cannot be, the statement has the status of that, and its change is not in the file.
+     */
+    private String through(java.util.function.Supplier<String> change) {
+        if (!isOpen() || !putsThrough()) {
+            return change.get();
+        }
+        TreeMap<String, String> recordsBefore = new TreeMap<>(records);
+        Map<String, Integer> lengthsBefore = new HashMap<>(lengths);
+        List<TreeMap<Entry, String>> ordersBefore = new ArrayList<>();
+        orders.forEach(order -> ordersBefore.add(new TreeMap<>(order)));
+        long slotsBefore = kept.slots;
+        long entriesBefore = kept.entries;
+        String lastBefore = lastWritten;
+        boolean wasChanged = isChanged;
+        String result = change.get();
+        if (!result.startsWith("0")) {
+            return result;
+        }
+        String saved = save();
+        if (saved.equals("00")) {
+            isChanged = false;
+            if (kept.stamp != null) {
+                kept.stamp = Stamp.of(realPath);
+            }
+            return result;
+        }
+        unsaved = null;
+        records.clear();
+        records.putAll(recordsBefore);
+        lengths.clear();
+        lengths.putAll(lengthsBefore);
+        for (int i = 0; i < orders.size(); i++) {
+            orders.get(i).clear();
+            orders.get(i).putAll(ordersBefore.get(i));
+        }
+        kept.slots = slotsBefore;
+        kept.entries = entriesBefore;
+        lastWritten = lastBefore;
+        isChanged = wasChanged;
+        return saved;
     }
 
     /** Null if it cannot have the length which the program says. */
@@ -1563,11 +1617,11 @@ final class KeyedFile extends CobolFile {
     /** Replaces the record with its key, or the one which was read last if the program only goes through them. */
     @Override
     void rewrite(String record) {
-        done("rewriting", ended(replace(full(record))));
+        done("rewriting", ended(through(() -> replace(full(record)))));
     }
 
     boolean tryRewrite(String record) {
-        return done("rewriting", ended(replace(full(record))), true);
+        return done("rewriting", ended(through(() -> replace(full(record)))), true);
     }
 
     private String replace(String record) {
@@ -1640,11 +1694,11 @@ final class KeyedFile extends CobolFile {
 
     /** Deletes the record which {@link #at} says, or the one which was read last if the program only goes through them. */
     void delete() {
-        done("deleting from", ended(remove()));
+        done("deleting from", ended(through(this::remove)));
     }
 
     boolean tryDelete() {
-        return done("deleting from", ended(remove()), true);
+        return done("deleting from", ended(through(this::remove)), true);
     }
 
     private String remove() {

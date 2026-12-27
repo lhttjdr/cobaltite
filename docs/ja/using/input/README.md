@@ -800,6 +800,36 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
 | `with locks for each record, which are not done here` | この場合のレコードのロックはありません。順ファイル、Server Express 5.0 かレベル 13 より前の版、`USING` のある `SORT`、1 つのファイルの 2 つのハード リンク、最初のファイルが開いている間に別のプログラムが変更した索引ファイルです。2 つ目の `OPEN` の前に最初のファイルを閉じてください |
 | `the system does not tell whether these are two names, hard links, of one file` | Windows で、一部のネットワーク ドライブのようにファイルのインデックスがないドライブの場合です。2 つのファイルが同時に開いていて、一方を変更できます。一方のファイルをローカル ドライブにコピーし、そのコピーでプログラムを実行してください |
 
+## ディスクがいっぱいのとき（Micro Focus）
+
+ディスクがいっぱいのとき、Micro Focus のプログラムはファイル状態 9/007 を受け取ります。文字 `9` と値 7 の 1 バイト、つまり `X"3907"` です。34 ではないので、`"34"` を調べるプログラムでは見つかりません。`AT END` と `INVALID KEY` もこれを受け取りません。`FILE STATUS` のないプログラムは終了コード 3 で終わり、`failed with the status 9/007` と表示されます。規則は[ディスクがいっぱいのときの状態](../../dialects/compatibility/execution.md#the-status-of-a-full-disk)にあります。
+
+ファイルは後でディスクに書かれるため、`WRITE` の状態が 00 で、`CLOSE` で初めて 9/007 になることがあります。プログラムが書くどのファイルについても、`CLOSE` の後にも状態を確認してください。
+
+文そのものが状態を受け取るようにするには：
+
+- **1 つのファイルについて。** 下の例のように、その `SELECT` の前に `$SET WRITETHROUGH`、後に `$SET NOWRITETHROUGH` を書きます。
+- **プログラムのすべてのファイルについて。** 指令 `WRITETHROUGH` を付けてコンパイルします。
+- **実行のすべてのファイルについて。** `extfh.cfg` の `[XFH-DEFAULT]` の下に `WRITETHRU=ON` を設定します。`ON` と `OFF` は大文字で書いてください。`on` を含むほかの値では、実行は始まる前に終了コード 3 で止まり、`not supported: the line "WRITETHRU=on" of the file handler configuration file extfh.cfg, as WRITETHRU is ON or OFF (HRFLRHEXFH26)` と表示されます。これは `SEARCHONCREATE` と同じく Cobaltite の規則です。マニュアルはこの 2 つの値だけを示し、ほかの値の働きを述べていません。
+
+**`extfh.cfg` の置き場所。** 環境変数 `EXTFH` で指定するか、カレント フォルダーか `COBDIR` の下の `etc` に置きます。`COBDIR` に複数のフォルダーがあり、そのどれかに `etc/extfh.cfg` があるときは、`EXTFH` でファイルを指定してください。指定がなければ、実行は始まる前に終了コード 3 で止まり、たとえば `not supported: COBDIR has several paths, /opt/cobol:/opt/app, and there is /opt/app/etc/extfh.cfg, but no page tells whether the file handler configuration file is looked for in each of them` と表示されます。どのフォルダーにもこのファイルがない `COBDIR` では、何も止まりません。`etc/cobconfig`（Windows では `cobopt.cfg`）も同じで、`COBCONFIG` で指定します。Java のプログラムはこのファイルを読みません。
+
+そうすると、各 `WRITE`、`REWRITE`、`DELETE` はディスクを待ちます。相対ファイルと索引ファイルでは、そのたびにファイル全体を書きます。大きなファイルをレコードごとに作るプログラムでは使わず、`CLOSE` の後に状態を確認してください。
+
+```cobol
+      $SET WRITETHROUGH
+           SELECT INVOICES ASSIGN TO "invoices.dat"
+               FILE STATUS IS INVOICE-STATUS.
+      $SET NOWRITETHROUGH
+      *> ...
+       01 INVOICE-STATUS PIC X(2).
+      *> In the PROCEDURE DIVISION:
+           WRITE INVOICE
+           IF INVOICE-STATUS = X"3907"
+               DISPLAY "no room for the invoice"
+           END-IF
+```
+
 ## ファイルを逆に読む（Micro Focus）
 
 `READ ... PREVIOUS` は相対ファイルと索引ファイルを末尾から先頭の方向へ読みます。ファイルの先頭では `AT END` を実行します。その後に `READ NEXT` で先頭から末尾の方向へ読むプログラムは、終了コード 3 と `not supported: READ NEXT of the file CUSTOMERS after READ PREVIOUS found no record before the first one` で終わります。どのレコードを読むかを述べたマニュアルがないためです。続けるには 2 つの方法があります：

@@ -535,6 +535,75 @@ fn files_left_open_at_an_error_are_saved_guid_4f11d926() {
     }
 }
 
+/// A file left open which cannot be written, as the disk is full: the test case errored, and tells it without a place, at its end and at CANCEL.
+/// After a run-time error that one is told, and after STOP RUN the runner refuses it as ever, as no page tells what it does then (GUID-E3D17BF8).
+/// Each way gives the same, also the warning that records may be missing.
+#[cfg(target_os = "linux")]
+#[test]
+fn files_left_open_which_cannot_be_written_guid_e3d17bf8() {
+    let leaves = "open output F\nwrite R from \"lost!\"\n";
+    let of_suite = |then: &str| with_file(&suite(&format!("entry MFU-TC-PREFIX & \"One\".\n{leaves}{then}")), "sequential");
+    let sub: String = format!("program-id. Sub.\ndata division.\nworking-storage section.\n01 n pic 9.\nprocedure division.\n{leaves}goback.\nend program Sub.\n").lines().map(|l| format!("       {l}\n")).collect();
+    let cancels = suite("entry MFU-TC-PREFIX & \"One\".\ncall \"Sub\"\ncancel \"Sub\"\ndisplay \"after\"\ngoback returning MFU-PASS-RETURN-CODE.") + &with_file(&sub, "sequential");
+    let not_written = "F could not be written";
+    let too_long = "the length 5 is more than the 4 bytes of";
+    let cases = [
+        ("end", of_suite("goback returning MFU-PASS-RETURN-CODE."), not_written),
+        ("cancel", cancels, not_written),
+        ("error", of_suite("call \"MFU_ASSERT_FAIL\" using by reference \"abcd\" by value 5\ngoback."), too_long),
+        ("stop", of_suite("stop run."), "STOP RUN in ENTRY"),
+    ];
+    // The reason of the system is told in other words by Java.
+    let warning = "warning: the end of the file F (data) could not be written, so records may be missing in it although their WRITE was successful: ";
+    let without_reason = |errors: &str| -> String { errors.lines().map(|l| if l.starts_with(warning) { format!("{warning}\n") } else { format!("{l}\n") }).collect() };
+    for (name, text, told) in &cases {
+        let mut first: Option<(i32, String, String)> = None;
+        for (how, arguments) in ways() {
+            let what = format!("{name}, {how}");
+            let place = Place::new(&format!("not-written-{name}-{}", how.replace(' ', "_")));
+            place.write("suite.cbl", text);
+            std::os::unix::fs::symlink("/dev/full", place.0.join("data")).unwrap();
+            let ran = |json: Option<&'static str>| {
+                let all: Vec<&str> = arguments.iter().copied().chain(json).chain(["-report:noprintfile", "suite.cbl"]).collect();
+                let (code, out, err) = place.test(&all);
+                (code, out, without_reason(&err))
+            };
+            let plain = ran(None);
+            assert_eq!(plain.2.matches(warning).count(), 1, "{what}: {plain:?}");
+            let (code, out, err) = &plain;
+            match *name {
+                "stop" => assert!(*code == 42 && err.contains(told), "{what}: {plain:?}"),
+                "error" => assert!(*code == 1 && out.contains(told) && !out.contains(not_written), "{what}: {plain:?}"),
+                _ => assert_eq!((*code, out.as_str()), (1, "MFUT_One: errored\n  F could not be written\n1 run, 0 passed, 0 failed, 1 errored\n"), "{what}: {err}"),
+            }
+            assert_eq!(&plain, first.get_or_insert_with(|| plain.clone()), "{what}");
+            let (code, out, err) = ran(Some("--json"));
+            if *name == "stop" {
+                assert!(code == 42 && err.contains(told), "{what}: {out}{err}");
+                continue;
+            }
+            let (error, errors) = errored_document(&out);
+            assert_eq!((code, errors.matches(warning).count()), (1, 1), "{what}: {out}{err}");
+            assert!(if *name == "error" { error.contains(told) } else { error == *told }, "{what}: {out}");
+        }
+    }
+}
+
+/// A test suite, too, does nothing where WRITETHRU of the file handler configuration file is neither ON nor OFF (HRFLRHEXFH26), in each way.
+#[test]
+fn a_suite_with_another_value_of_writethru_is_refused_hrflrhexfh26() {
+    let text = with_file(&suite("entry MFU-TC-PREFIX & \"One\".\nopen output F\nclose F\ngoback returning MFU-PASS-RETURN-CODE."), "sequential");
+    for (how, arguments) in ways() {
+        let place = Place::new(&format!("writethru-{}", how.replace(' ', "_")));
+        place.write("suite.cbl", &text);
+        place.write("extfh.cfg", "[XFH-DEFAULT]\nWRITETHRU=on\n");
+        let all: Vec<&str> = arguments.iter().copied().chain(["-report:noprintfile", "suite.cbl"]).collect();
+        let (code, out, err) = place.test(&all);
+        assert!(code != 0 && format!("{out}{err}").contains("as WRITETHRU is ON or OFF (HRFLRHEXFH26)"), "{how}: {code} {out}{err}");
+        assert!(!place.has("data"), "{how}");
+    }
+}
+
 /// [MF] A program which a test case calls first, and which describes an EXTERNAL record longer than the suite
 /// (HRLHLHPDF409: the same length), ends the test case with the message of the interpreter (`external_record` of
 /// cobaltite-runtime). In Java its object is made in the initializer of its class, and the runner of `--java`

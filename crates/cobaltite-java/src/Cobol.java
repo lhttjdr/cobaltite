@@ -2016,6 +2016,153 @@ final class Cobol {
         }
     }
 
+    /** How to tell the platform, as `Platform::HOW_TO_SET` of cobaltite-rules. */
+    private static final String HOW_TO_SET =
+            "set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml";
+
+    /**
+     * The file handler configuration file of Micro Focus which `cobaltite run` reads, or null if none is there, as `file` of `handler` in
+     * cobaltite-runtime: that of EXTFH, else on UNIX the one in COBDIR and then `extfh.cfg` in the current folder, and on Windows the other
+     * way round. Where the platform is not known (null), both are refused.
+     */
+    static String handlerFile(Boolean onWindows) {
+        String named = System.getenv("EXTFH");
+        if (named != null && !named.isEmpty() && isHandlerFile(named)) {
+            return named;
+        }
+        String here = isHandlerFile("extfh.cfg") ? "extfh.cfg" : null;
+        if (here != null && Boolean.TRUE.equals(onWindows)) {
+            return here;
+        }
+        String inCobdir = handlerFileInCobdir(onWindows);
+        if (here != null && inCobdir != null && onWindows == null) {
+            throw new IllegalStateException("not supported: there are the file handler configuration files " + here + " and " + inCobdir
+                    + ", and which counts depends on the platform, which is not known: on UNIX the one in COBDIR (6.1 of fhcnfg, Server Express"
+                    + " 4.0 SP2), on Windows the one in the current folder (BKFHFHCNFGU002 of Visual COBOL 8.0); " + HOW_TO_SET);
+        }
+        return inCobdir != null ? inCobdir : here;
+    }
+
+    /** The one in the folder etc of COBDIR. With several paths there it is refused, as no page tells whether it is looked for in each. */
+    private static String handlerFileInCobdir(Boolean onWindows) {
+        String cobdir = System.getenv("COBDIR");
+        if (cobdir == null || cobdir.isEmpty()) {
+            return null;
+        }
+        List<String> folders = foldersOfCobdir(cobdir, onWindows);
+        for (String folder : folders) {
+            // The quotes around a path are no part of its name but on UNIX.
+            boolean isQuoted = !Boolean.FALSE.equals(onWindows) && folder.length() > 1 && folder.startsWith("\"") && folder.endsWith("\"");
+            String plain = isQuoted ? folder.substring(1, folder.length() - 1) : folder;
+            String file = (plain.isEmpty() ? "." : plain) + "/etc/extfh.cfg";
+            if (!isName(file) || !isHandlerFile(file)) {
+                continue;
+            }
+            if (folders.size() == 1) {
+                return file;
+            }
+            throw new IllegalStateException("not supported: COBDIR has several paths, " + cobdir + ", and there is " + file + ", but no page tells"
+                    + " whether the file handler configuration file is looked for in each of them (BKFHFHCNFGU002 of Visual COBOL 8.0; 6.1 of"
+                    + " fhcnfg, Server Express 4.0 SP2): name it in EXTFH");
+        }
+        return null;
+    }
+
+    /**
+     * The paths of COBDIR, as `folders_of_cobdir` of cobaltite-runtime: apart by `;` on Windows and by `:` on UNIX, and where the platform is
+     * not known by both, but not by a `:` after a drive letter. An empty one is the current folder.
+     */
+    private static List<String> foldersOfCobdir(String value, Boolean onWindows) {
+        List<String> folders = new ArrayList<>();
+        int start = 0;
+        for (int i = 0; i <= value.length(); i++) {
+            boolean parts = i == value.length();
+            if (!parts) {
+                char c = value.charAt(i);
+                // The letter can be after a quote.
+                String letter = value.substring(start, i).replaceFirst("^\"", "");
+                boolean isDrive = letter.length() == 1 && (letter.charAt(0) >= 'A' && letter.charAt(0) <= 'Z' || letter.charAt(0) >= 'a' && letter.charAt(0) <= 'z');
+                parts = onWindows == null ? c == ';' || c == ':' && !isDrive : c == (onWindows ? ';' : ':');
+            }
+            if (parts) {
+                folders.add(i == start ? "." : value.substring(start, i));
+                start = i + 1;
+            }
+        }
+        return folders;
+    }
+
+    /** Whether it can be the name of a file here: a path of COBDIR which cannot has no file. */
+    private static boolean isName(String file) {
+        try {
+            java.nio.file.Path.of(file);
+            return true;
+        } catch (java.nio.file.InvalidPathException e) {
+            return false;
+        }
+    }
+
+    /** Whether the file is there. One of which that cannot be told is taken as there, so that reading it tells why. */
+    private static boolean isHandlerFile(String file) {
+        try {
+            java.nio.file.Path path = java.nio.file.Path.of(file);
+            // A path of COBDIR can be a library, which is no folder.
+            for (java.nio.file.Path above = path.getParent(); above != null; above = above.getParent()) {
+                if (java.nio.file.Files.isRegularFile(above)) {
+                    return false;
+                }
+            }
+            return !java.nio.file.Files.notExists(path);
+        } catch (java.nio.file.InvalidPathException e) {
+            throw new IllegalStateException("the file handler configuration file " + file + " cannot be read: " + e.getMessage());
+        }
+    }
+
+    /** [MF] WRITETHRU=ON in that file (HRFLRHEXFH26): under any tag it is for all files, as in `Handler` of cobaltite-runtime. */
+    static boolean handlerWritesThrough;
+
+    /**
+     * [MF] Reads WRITETHRU of the file handler configuration file when the run starts. What `parse` of `handler` in cobaltite-runtime refuses of
+     * it is refused here with the same words, before the program does anything. The other options are not read in Java.
+     */
+    static void handlerConfiguration(Boolean onWindows) {
+        handlerWritesThrough = false;
+        String file = handlerFile(onWindows);
+        if (file == null) {
+            return;
+        }
+        List<String> lines;
+        try {
+            lines = java.nio.file.Files.readAllLines(java.nio.file.Path.of(file), java.nio.charset.StandardCharsets.ISO_8859_1);
+        } catch (IOException e) {
+            throw new IllegalStateException("the file handler configuration file " + file + " cannot be read: " + e);
+        }
+        boolean hasTag = false;
+        for (String text : lines) {
+            String line = text.trim();
+            hasTag |= line.startsWith("[");
+            int at = line.indexOf('=');
+            String option = at < 0 || line.startsWith("[") ? "" : line.substring(0, at).trim();
+            if (!option.equalsIgnoreCase("WRITETHRU")) {
+                continue;
+            }
+            String value = line.substring(at + 1).trim();
+            String why = null;
+            if (!hasTag) {
+                why = "it is before the first tag, and no page tells to which files it applies (GUID-040699E3)";
+            } else if (!option.equals("WRITETHRU")) {
+                why = option + " is no option of the file handler configuration file of Visual COBOL 2.3 (HRFLRHEXFH0P)";
+            } else if (!value.equals("ON") && !value.equals("OFF")) {
+                why = "WRITETHRU is ON or OFF (HRFLRHEXFH26)";
+            }
+            if (why != null) {
+                throw new IllegalStateException("not supported: the line \"" + line.replace("\\", "\\\\").replace("\"", "\\\"")
+                        + "\" of the file handler configuration file " + file + ", as " + why);
+            }
+            handlerWritesThrough |= value.equals("ON");
+        }
+    }
+
     /**
      * The clock of CURRENT-DATE and ACCEPT FROM DATE. The property cobaltite.clock, such as
      * {@code 2024-02-29T06:34:05.060Z,-03:30}, makes it a fixed one, already for STARTED.

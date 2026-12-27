@@ -970,8 +970,14 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 - 没有锁时，`OPEN OUTPUT` 不清空文件，因为另一个运行可能正打开着它：由 `CLOSE` 替换。
 - `CLOSE` 写出一个新文件，再用它替换旧文件。如果运行不能在文件夹中创建文件，但能写该文件本身，`CLOSE` 就在原处写入，各方言都是如此。这种方式不是原子的：中途中断时，文件可能同时含有新旧两部分内容。如果该文件也不能写，`CLOSE` 的状态为 30，文件保持原样。
 - 文件被其他程序打开时，Windows 不允许替换它，例如病毒扫描程序；对 Java 程序来说，另一个运行在 `OPEN` 时查看该文件也算。`CLOSE` 会在最多 5 秒内反复重试。如果那时文件仍被打开，`CLOSE` 的状态为 30，文件保持原样。
-- `CLOSE` 的状态为 30，或因磁盘已满而为 34 时，运行从 `OPEN` 起对该文件所做的写入、修改和删除全部丢失，尽管每个 `WRITE`、`REWRITE` 和 `DELETE` 的状态都是 00。因此程序不仅要在 `WRITE` 之后，也要在 `CLOSE` 之后检查 `FILE STATUS`。
+- <a id="the-status-of-a-full-disk"></a>磁盘已满的状态，在 Micro Focus 中是 9/007，即字符 `9` 加上一个数值为 7 的字节，适用于所有组织方式和每条写入语句（Visual COBOL 2.3 Update 2 至 11.0 的 BKFHFHFSTAS008，12.0 的 hfq1742952287070；[证据](../../evidence/micro-focus.md#mf-full-disk)）。手册页以 `WRITE` 为例；`REWRITE`、`DELETE`、`OPEN` 和 `CLOSE` 也得到它，是我们对其一般规则的理解。手册页说 ANSI'74 的状态也是如此，但要求这种状态的 `NOANS85` 在这里被拒绝。`INVALID KEY` 不处理它，`USE` 过程会处理。没有 `FILE STATUS` 时运行结束，消息中有 `failed with the status 9/007`（错误 007，HRERRHRERR09）。其他方言中是 34。
+- `CLOSE` 的状态为 30，或为磁盘已满的状态时，运行从 `OPEN` 起对该文件所做的写入、修改和删除全部丢失，尽管每个 `WRITE`、`REWRITE` 和 `DELETE` 的状态都是 00。因此程序不仅要在 `WRITE` 之后，也要在 `CLOSE` 之后检查 `FILE STATUS`。
 - 相对文件或索引文件无法保存时，标准错误上也会有一条警告，一次运行中每个文件只提示一次，各方言都是如此，程序没有关闭的文件也一样：`warning: the file F (data) could not be saved, so the changes made to it since OPEN are lost: ...`，末尾是系统给出的原因。如果同一运行中另一个可写的文件也打开着这些记录，则写作 `lost unless another file of the run which has it open saves them at its CLOSE`。程序自己关闭文件时，状态也会说明这一点。文件若是被留着未关闭，在运行结束或 `CANCEL` 时就没有状态可以说明，运行以退出码 3 结束，并显示 `F could not be written`。`run`、编译后的程序和 Java 都一样。
+- <a id="writing-through"></a>在 Micro Focus 中，指令 `WRITETHROUGH`（HRCDRHCDIR7D）和文件处理器配置文件的 `WRITETHRU=ON`（HRFLRHEXFH26）使每次改动在其 `OPEN`、`WRITE`、`REWRITE` 或 `DELETE` 结束之前就写到磁盘上："Ensure that all modifications are flushed to disk before the completion of each operation that updates the file"（Server Express 2.0 的 fhcnfg）。磁盘已满时，得到 9/007 的是该语句而不是 `CLOSE`，它的改动也不在文件中。这样失败的 `WRITE` 也不移动 `LINAGE-COUNTER`。顺序文件的 `REWRITE` 这样失败后，文件中是旧记录还是新记录无法知道。
+  - 对相对文件或索引文件，每次改动都像 `CLOSE` 那样写出整个文件。
+  - `SORT` 和 `MERGE` 是一个操作：`GIVING` 的文件在 `CLOSE` 时写到磁盘上。
+  - `WRITETHRU=ON` 写在任何标签下都对运行的所有文件起作用；某个程序中的 `WRITETHROUGH` 对所有程序中的同一 `EXTERNAL` 文件起作用。没有它时，改动是稍后（"at a later stage"，yza1742952086742）写入的，立即写入也符合这一点。
+- <a id="a-full-disk-and-sequential-files"></a>对顺序文件的 `WRITE` 会把记录留在缓冲区里，缓冲区满时以及 `CLOSE` 时才写入磁盘。因此磁盘已满时，每个 `WRITE` 的状态都可能是 00，而 `CLOSE` 才是磁盘已满的状态。Micro Focus 的手册也讲到这样的缓冲区（`WRITETHRU`，HRFLRHEXFH26）。这时无法知道哪些记录已在文件中。各方言都会在标准错误上给出警告，一次运行中每个文件只提示一次：`warning: the end of the file F (data) could not be written, so records may be missing in it although their WRITE was successful: ...`。程序没有关闭的文件，会像上面那样结束运行。
 
 测试：`apps/cobaltite-cli/tests/two_runs.rs`，以及 `crates/cobaltite-runtime` 中 `run_lock.rs` 和 `one_path.rs` 的测试。
 
@@ -985,6 +991,7 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 - 在 Windows 上，Enterprise Developer 和 Visual COBOL 2.1 到 5.0（级别 16 到 20）用 COBCONFIG_ 指定该文件（"COBCONFIG_ (Windows) または COBCONFIG (UNIX)"，Visual COBOL 2.3 Update 2 和 Enterprise Developer 5.0 的 HRRTRHRTCF01；2.1 到 5.0 的 HRENRHENVV01）；从 6.0 起又用 COBCONFIG（6.0 到 10.0 的 HRRTRHRTCF01）。在这些版本中设置了 COBCONFIG 时，运行开始时拒绝，与 COBCONFIG_ 同时设置时也拒绝，因为没有页面说明哪个优先，而 HODD00COMP 说两者都可能导致运行时错误；平台未知时，这些级别中设置任一变量都会被拒绝。测试：`cobaltite-runtime` 的 `where_the_file_of_2_1_to_5_0_is_hrrtrhrtcf01` 和 `cobaltite-interp` 的 `cobconfig_of_2_x_on_windows_hrrtrhrtcf01`。
 - COBOL 3.2（`MF:3.2`）读的是 `$COBDIR/cobconfig`（"called $COBDIR/cobconfig if COBCONFIG is undefined"，其 System Reference 第 2 卷 B2433-90046 第 19 页）。该书是 UNIX 版，所以在 Windows 上两处有文件都拒绝。只给级别 10（`MF:10`）时，`$COBDIR/cobconfig` 与 `$COBDIR/etc/cobconfig` 不相同则拒绝（`cobaltite-runtime` 的测试 `where_the_file_of_cobol_3_2_is_bb243390046_15153_19`，以及 `cobaltite-interp` 的 `cobconfig_of_cobol_3_2_bb243390046_15153_19`）。
 - 平台未知时，只有这两个文件之一存在才拒绝运行。
+- COBDIR 含有多个路径时，处理与[文件处理器配置](#micro-focus-的文件处理器配置)相同：其中之一有该文件就拒绝运行，可用 COBCONFIG 指定文件。测试：`cobaltite-runtime` 的 `a_cobdir_with_several_paths_bb243390046_15153_19` 和 `cobaltite-cli` 的 `cobconfig_with_several_paths_in_cobdir_hrrtrhrtcf01`。
 - 文件不存在不是错误（HRRTRHRTCF01）。
 
 文件的内容：
@@ -1087,7 +1094,7 @@ COBOL 3.2（`MF:3.2`）有自己的 14 个运行时可调参数，而不是上�
 - 由 EXTFH 指定，运行时配置文件的 `setenv` 设置的 EXTFH 也算；否则为 `extfh.cfg`（BKFHFHCNFGU002）。
 - 2.3 的页面没有说明 `extfh.cfg` 在哪里。说明了的页面一致：UNIX 上先 `$COBDIR/etc/extfh.cfg`，再当前文件夹（Server Express 4.0 SP2 的 fhcnfg 6.1；Visual COBOL 8.0 的 BKFHFHCNFGU002）；Windows 上先当前文件夹，再 `%COBDIR%\etc\extfh.cfg`（Visual COBOL 8.0 的 BKFHFHCNFGU002）。
 - 使用其中第一个存在的文件；都不存在不是错误。平台未知时，只有后两者都存在才拒绝运行。
-- COBDIR 含有多个路径（Windows 上用 `;`，UNIX 上用 `:` 分隔）时拒绝，因为没有页面说明在其中哪一个里查找。
+- COBDIR 含有多个路径时（Windows 上用 `;` 分隔，UNIX 上用 `:` 分隔，平台未知时两者都算）：没有页面说明是否在每个路径里查找该文件。如果其中之一有 `etc/extfh.cfg`，而且该文件会起作用，就拒绝运行；如果都没有，则按没有 COBDIR 运行。EXTFH 最先查看，所以可用它确定使用哪个文件。COBDIR 中路径（一个或多个）两边的引号不算路径的一部分，UNIX 除外；没有页面提到引号。解释器、本机代码和 Java 一致。测试：`cobaltite-runtime` 的 `where_the_file_is_bkfhfhcnfgu002`、`cobaltite-cli` 的 `a_cobdir_with_several_paths_bkfhfhcnfgu002` 和 `cobaltite-java` 的 `where_the_handler_file_is_bkfhfhcnfgu002`。
 
 文件的内容：
 
@@ -1099,7 +1106,8 @@ COBOL 3.2（`MF:3.2`）有自己的 14 个运行时可调参数，而不是上�
 
 | 选项 | 接受 |
 | --- | --- |
-| `COMMITFLUSH`、`FASTREAD`、`FILEPOINTERSIZE`、`FSIDXINTEGRITY`、`IDXDATBUF`、`INDEXCOUNT`、`LOADONTOHEAP`、`LOG`、`LOGFILENAME`、`NODESIZE`、`RELDATBUF`、`SEQDATBUF`、`TRACE`、`TRACEFILEEXTEND`、`TRACEFILENAME`、`WRITETHRU`（16 个） | 任何值：它们只改变速度、内存、跟踪、日志、Fileshare 或磁盘上的内容 |
+| `COMMITFLUSH`、`FASTREAD`、`FILEPOINTERSIZE`、`FSIDXINTEGRITY`、`IDXDATBUF`、`INDEXCOUNT`、`LOADONTOHEAP`、`LOG`、`LOGFILENAME`、`NODESIZE`、`RELDATBUF`、`SEQDATBUF`、`TRACE`、`TRACEFILEEXTEND`、`TRACEFILENAME`（15 个） | 任何值：它们只改变速度、内存、跟踪、日志、Fileshare 或文件在磁盘上的存放方式 |
+| `WRITETHRU` | 默认值 `OFF`，以及 `ON`（HRFLRHEXFH26）；写在任何标签下都对运行的所有文件起作用：见[直接写入磁盘](#writing-through)。没有手册页说明其他值（包括小写的 `on`）的作用，因此运行在开始前就停止，Java 也一样 |
 | `IDXFORMAT` | 默认值 `0`，以及与 `0` 相同的 `8`（"8 と同等"，HRFLRHEXFH15）；`17` 到 `21` 不能在 `[XFH-DEFAULT]` 之下（HRFLRHEXFH15），在那里被拒绝；其他格式也接受，但带有打开索引文件的语句（`OPEN`，或带 `USING`、`GIVING` 的 `SORT`、`MERGE`）的运行在开始时、第一条语句之前被拒绝，除非程序带有 `IDXFORMAT` 指令，指令优先于此文件 |
 | `IDXNAMETYPE`、`LSFILETERM`、`LSRECDELIM`、`RELRECDELIM` | 只接受平台的默认值（Windows 上为 `0`、`ON`、`0D0A`、`0D0A`；UNIX 上为 `1`、`OFF`、`0A`、`0A`）；平台未知时拒绝 |
 | `C$FORMAT`、`CONVERTSTATUS`、`DATAFILE`、`FILESUFFIX`、`INDEXFILE`、`INTEROP`、`STRIPE-x` | 完全不接受：它们没有默认值，其作用这里没有实现 |
@@ -1115,7 +1123,7 @@ COBOL 3.2（`MF:3.2`）有自己的 14 个运行时可调参数，而不是上�
 - 描述中格式与其他程序不同的程序在被调用时被拒绝，与 EXTERNAL 文件描述中的其他差异相同（`external-idxformat-differs-mf`）。`"0"`、`"8"` 和没有该指令视为同一格式（`external-idxformat-same-mf`）。
 - 查找过的：EXTERNAL 子句（HRLHLHPDF409）指向文件处理的手册，File Control Entry（HRLHLHPDF209）只列出必须相同的子句；见[检索记录](../../evidence/README.md)中 T0430 一节。
 
-JVM 翻译尚不读取文件处理器配置文件。`cobaltite-runtime` 的测试 `options_of_the_list_hrflrhexfh0p`、`lines_of_the_file_guid_040699e3` 和 `where_the_file_is_bkfhfhcnfgu002`，`cobaltite-interp` 的 `index_format_hrcdrhcdir3n`，以及 `cobaltite-cli` 编译测试的 `extfh-idxformat-mf`、`extfh-idxformat-sort-mf`、`extfh-idxformat-none-mf`、`extfh-idxformat-given-mf`、上述五个 EXTERNAL 和 GLOBAL 用例以及 `extfh-option-mf`（解释器和原生代码）固定了这些行为。
+JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU`。`cobaltite-runtime` 的测试 `options_of_the_list_hrflrhexfh0p`、`lines_of_the_file_guid_040699e3` 和 `where_the_file_is_bkfhfhcnfgu002`，`cobaltite-interp` 的 `index_format_hrcdrhcdir3n`，以及 `cobaltite-cli` 编译测试的 `extfh-idxformat-mf`、`extfh-idxformat-sort-mf`、`extfh-idxformat-none-mf`、`extfh-idxformat-given-mf`、上述五个 EXTERNAL 和 GLOBAL 用例以及 `extfh-option-mf`（解释器和原生代码）固定了这些行为。
 
 ## 可以执行的内容
 
@@ -1135,7 +1143,7 @@ JVM 翻译尚不读取文件处理器配置文件。`cobaltite-runtime` 的测�
 | `CALL` 中和 `PROCEDURE DIVISION` 头部中的 `BY VALUE` 和 `RETURNING`、`OMITTED` | ◐ 参见[下文](#by-value-和-returning) |
 | 省略实参条件 `IS OMITTED` | ◐ 按 Micro Focus 和 GnuCOBOL 的规则，参见[上文](#the-omitted-argument-condition) |
 | Micro Focus 的 INSTANCE OF 条件 `IS INSTANCE OF` | ◐ 用 COBOL 编写的类和类库的类，参见 [oo-micro-focus.md](oo-micro-focus.md#the-instance-of-condition) |
-| 顺序文件和 `LINE SEQUENTIAL` 文件、长度不同的记录、`FILE STATUS` | ✔ 对 Micro Focus，带其手册所描述的头部，但不含文件的创建时间。短记录连同头部占 8 字节，这是我们对手册的理解 |
+| 顺序文件和 `LINE SEQUENTIAL` 文件、长度不同的记录、`FILE STATUS` | ✔ 对 Micro Focus，带其手册所描述的头部，但不含文件的创建时间。短记录连同头部占 8 字节，这是我们对手册的理解。磁盘已满时，即使每个 `WRITE` 都是 00，`CLOSE` 也可能失败：[如何提示](#a-full-disk-and-sequential-files) |
 | 索引文件，带备用键 | ✔ 以顺序文件形式保存；不读取其他产品的索引文件 |
 | 相对文件 | ✔ 按 GnuCOBOL 的方式保存 |
 | 用于文件的 `SORT` 和 `MERGE`、`RELEASE`、`RETURN` | ✔ |

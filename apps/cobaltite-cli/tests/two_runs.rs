@@ -293,6 +293,15 @@ impl Holding {
         rest.replace("\r\n", "\n")
     }
 
+    /// Until it has displayed this line.
+    fn waits_for(&mut self, text: &str) {
+        let mut line = String::new();
+        while line.trim_end() != text {
+            line.clear();
+            assert!(self.out.read_line(&mut line).unwrap() > 0, "it ended before {text}");
+        }
+    }
+
     fn kill(mut self) {
         self.child.kill().unwrap();
         self.child.wait().unwrap();
@@ -306,7 +315,7 @@ fn source(head: &str, organization: &str, procedure: &str) -> String {
         "{head}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    \
          SELECT F ASSIGN TO \"data\" ORGANIZATION {organization} FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R.\n 02 K PIC X(3).\n \
          02 V PIC X(3).\nWORKING-STORAGE SECTION.\n01 S.\n 02 S1 PIC X.\n 02 S2 PIC X.\n01 N PIC 9(3).\n01 W PIC X(2).\n\
-         PROCEDURE DIVISION.\n    {procedure}\n    STOP RUN.\nTELL.\n    IF S1 = '9' AND S2 = X'41' DISPLAY '9/065' ELSE DISPLAY S END-IF.\n"
+         PROCEDURE DIVISION.\n    {procedure}\n    STOP RUN.\nTELL.\n    IF S1 = '9' AND S2 = X'41' DISPLAY '9/065' ELSE IF S1 = '9' AND S2 = X'07' DISPLAY '9/007' ELSE DISPLAY S END-IF END-IF.\n"
     )
 }
 
@@ -1372,17 +1381,29 @@ fn records_of_two_files_which_cannot_be_saved_hrcdrhcdir1f() {
     }
 }
 
-/// On a full disk CLOSE has the status 34 in each way, not the 30 of another error. The file stays as
-/// it was, and it is told that the changes are lost, also for a file left open and at CANCEL. SORT ends the run, as GIVING cannot be closed.
+/// The status of a full disk: the extended one 9/007 in Micro Focus, for every organization (BKFHFHFSTAS008 of Visual COBOL 2.3 Update 2 to 11.0,
+/// hfq1742952287070 of 12.0), 34 in the others.
+#[cfg(target_os = "linux")]
+fn full(dialect: &str) -> &'static str {
+    if dialect.starts_with("MF") { "9/007" } else { "34" }
+}
+
+/// Without FILE STATUS an error ends the run.
+#[cfg(target_os = "linux")]
+fn without_status(source: &str) -> String {
+    source.replace(" FILE STATUS S.", ".")
+}
+
+/// On a full disk CLOSE has the status of it in each way, not the 30 of another error. The file stays as
+/// it was, and it is told that the changes are lost, also for a file left open and at CANCEL. SORT ends the run, as GIVING cannot be closed, and so
+/// does CLOSE without FILE STATUS, with the number 007 of Micro Focus (HRERRHRERR09).
 #[cfg(target_os = "linux")]
 #[test]
-fn a_full_disk_at_close_is_34() {
+fn a_full_disk_at_close_bkfhfhfstas008_hrerrhrerr09() {
     let place = Place::new("full");
     let cases: Vec<(&str, Way)> = ["MF", "GC"].into_iter().flat_map(|dialect| ways().into_iter().map(move |way| (dialect, way))).collect();
     let there: Vec<(&str, Vec<u8>)> = ["MF", "GC"].into_iter().map(|dialect| (dialect, made(&place, INDEXED, dialect))).collect();
-    let gives = source("", INDEXED_IN_ORDER, "SORT O ON ASCENDING KEY O-KEY USING G GIVING F DISPLAY 'SORTED'")
-        .replace("DATA DIVISION.", "    SELECT O ASSIGN TO \"work\".\n    SELECT G ASSIGN TO \"given\".\nDATA DIVISION.")
-        .replace("WORKING-STORAGE", "SD O.\n01 RO.\n 02 O-KEY PIC X(3).\n 02 O-VALUE PIC X(3).\nFD G.\n01 RG PIC X(6).\nWORKING-STORAGE");
+    let gives = giving(INDEXED_IN_ORDER);
     parallel::each(&cases, || (), |_, &(dialect, way)| {
         let what = format!("{dialect}, {way:?}");
         let there = &there.iter().find(|t| t.0 == dialect).unwrap().1;
@@ -1394,7 +1415,10 @@ fn a_full_disk_at_close_is_34() {
             ran
         };
         let (code, out, errors) = on_full("updates", &opening("", INDEXED, "I-O", &changing(1, "one")));
-        assert_eq!((code, out.as_str(), unsaved(&errors)), (Some(0), "00\n00\n00\n34\n", 1), "{what}: {errors}");
+        assert_eq!((code, out, unsaved(&errors)), (Some(0), format!("00\n00\n00\n{}\n", full(dialect)), 1), "{what}: {errors}");
+        let (code, _, errors) = on_full("without", &without_status(&source("", INDEXED, &format!("OPEN I-O F {} CLOSE F DISPLAY 'AFTER'", changing(1, "one")))));
+        assert_eq!((code, unsaved(&errors)), (Some(3), 1), "{what}, without FILE STATUS: {errors}");
+        assert!(errors.contains(&format!("closing F (data) failed with the status {}", full(dialect))), "{what}, without FILE STATUS: {errors}");
         not_closed(&on_full("left", &source("", INDEXED, &format!("OPEN I-O F PERFORM TELL {}", changing(1, "one")))), &format!("{what}, left open"));
         not_closed(&on_full("cancels", &cancelling()), &format!("{what}, CANCEL"));
         assert_eq!(&fs::read(folder.join("data")).unwrap(), there, "{what}");
@@ -1403,28 +1427,428 @@ fn a_full_disk_at_close_is_34() {
             fs::write(folder.join("given"), "003new").unwrap();
             let (code, out, errors) = Program::new("gives", &gives, dialect, way).ran_on_a_full_disk(&folder);
             assert_eq!((code, out.as_str(), unsaved(&errors)), (Some(3), "", 1), "{what}, GIVING: {errors}");
-            assert!(errors.contains("closing F ") && errors.contains("failed with the status 34"), "{what}, GIVING: {errors}");
+            assert!(errors.contains("closing F ") && errors.contains("failed with the status 9/007"), "{what}, GIVING: {errors}");
         }
     });
 }
 
-/// A sequential file on a full disk has the status 34, that of a boundary violation (HRLHLHPDFC0E), at the same statement in each way: at CLOSE, or at WRITE if that writes at once.
+/// A program which sorts the file `given` into F.
+#[cfg(target_os = "linux")]
+fn giving(organization: &str) -> String {
+    source("", organization, "SORT O ON ASCENDING KEY O-KEY USING G GIVING F DISPLAY 'SORTED'")
+        .replace("DATA DIVISION.", "    SELECT O ASSIGN TO \"work\".\n    SELECT G ASSIGN TO \"given\".\nDATA DIVISION.")
+        .replace("WORKING-STORAGE", "SD O.\n01 RO.\n 02 O-KEY PIC X(3).\n 02 O-VALUE PIC X(3).\nFD G.\n01 RG PIC X(6).\nWORKING-STORAGE")
+}
+
+/// A sequential file on a full disk has the status of it in each way: 9/007 in Micro Focus (BKFHFHFSTAS008, hfq1742952287070), 34 in GnuCOBOL. WRITE leaves its record in a
+/// buffer, which WRITETHRU tells of (HRFLRHEXFH26), so CLOSE has the status, and it is told once that records may be missing: also at the end
+/// of the run and at CANCEL, where no status can tell it, and for GIVING. A record too long for the buffer is written at once, and its WRITE
+/// has the status. The header of records of different lengths is written by OPEN.
 #[cfg(target_os = "linux")]
 #[test]
-fn a_sequential_file_on_a_full_disk_is_34_hrlhlhpdfc0e() {
+fn a_sequential_file_on_a_full_disk_bkfhfhfstas008_hfq1742952287070_hrflrhexfh26() {
     let place = Place::new("full-sequential");
-    for (dialect, organization) in [("MF", "SEQUENTIAL"), ("MF:19", "LINE SEQUENTIAL"), ("GC", "SEQUENTIAL")] {
-        let text = opening("", organization, "OUTPUT", "MOVE '003new' TO R WRITE R PERFORM TELL");
-        let shown = parallel::each(&ways(), || (), |_, way| {
-            let folder = place.data(&format!("data-{}-{}-{way:?}", dialect.replace(':', "-"), &organization[..3]), None);
-            std::os::unix::fs::symlink("/dev/full", folder.join("data")).unwrap();
-            Program::new("writes", &text, dialect, *way).ran(&folder)
-        });
-        for (code, out, errors) in &shown {
-            assert_eq!((*code, out), (Some(0), &shown[0].1), "{dialect}, {organization}: {errors}");
-            assert!(out.contains("34\n"), "{dialect}, {organization}: {out}{errors}");
+    let organizations = [("MF", "SEQUENTIAL"), ("MF:19", "LINE SEQUENTIAL"), ("MF:24", "SEQUENTIAL"), ("GC", "SEQUENTIAL"), ("GC", "LINE SEQUENTIAL")];
+    let cases: Vec<(&str, &str, Way)> = organizations.into_iter().flat_map(|(dialect, organization)| ways().into_iter().map(move |way| (dialect, organization, way))).collect();
+    let writes = "MOVE '003new' TO R WRITE R PERFORM TELL";
+    let missing = |errors: &str| errors.matches("warning: the end of the file F (data) could not be written, so records may be missing in it although their WRITE was successful: ").count();
+    parallel::each(&cases, || (), |_, &(dialect, organization, way)| {
+        let what = format!("{dialect}, {organization}, {way:?}");
+        let folder = place.data(&format!("data-{}-{}-{way:?}", dialect.replace(':', "-"), &organization[..3]), None);
+        std::os::unix::fs::symlink("/dev/full", folder.join("data")).unwrap();
+        let ran = |name: &str, text: &str| {
+            let (code, out, errors) = Program::new(name, text, dialect, way).ran(&folder);
+            let told = missing(&errors);
+            (code, out, told, errors)
+        };
+        let (code, out, told, errors) = ran("writes", &opening("", organization, "OUTPUT", writes));
+        assert_eq!((code, out, told), (Some(0), format!("00\n00\n{}\n", full(dialect)), 1), "{what}: {errors}");
+        let twice = source("", organization, &format!("PERFORM 2 TIMES OPEN EXTEND F {writes} CLOSE F PERFORM TELL END-PERFORM"));
+        let (code, out, told, errors) = ran("twice", &twice);
+        assert_eq!((code, out, told), (Some(0), format!("00\n{0}\n00\n{0}\n", full(dialect)), 1), "{what}, twice: {errors}");
+        let left = source("", organization, &format!("OPEN OUTPUT F PERFORM TELL {writes}"));
+        let cancels = within(&left, "", "CALL 'SUB' CANCEL 'SUB' DISPLAY 'AFTER'");
+        for (name, text) in [("left", &left), ("cancels", &cancels)] {
+            let (code, out, told, errors) = ran(name, text);
+            assert_eq!((code, out.as_str(), told), (Some(3), "00\n00\n", 1), "{what}, {name}: {errors}");
+            assert!(errors.lines().any(|l| l == "F could not be written"), "{what}, {name}: {errors}");
         }
+        if organization == "SEQUENTIAL" {
+            let long = opening("", organization, "OUTPUT", writes).replace(" 02 V PIC X(3).", " 02 V PIC X(9000).");
+            let (code, out, told, errors) = ran("long", &long);
+            assert_eq!((code, out, told), (Some(0), format!("00\n{}\n00\n", full(dialect)), 0), "{what}, long: {errors}");
+            let without = without_status(&source("", organization, &format!("OPEN OUTPUT F {writes} DISPLAY 'AFTER'"))).replace(" 02 V PIC X(3).", " 02 V PIC X(9000).");
+            let (code, _, told, errors) = ran("without", &without);
+            assert_eq!((code, told), (Some(3), 0), "{what}, without FILE STATUS: {errors}");
+            assert!(errors.contains(&format!("writing F (data) failed with the status {}", full(dialect))), "{what}, without FILE STATUS: {errors}");
+        }
+        if dialect == "MF" {
+            let varying = opening("", organization, "OUTPUT", writes).replace("FD F.", "FD F RECORDING MODE V.");
+            let (code, out, told, errors) = ran("varying", &varying);
+            assert_eq!((code, out.as_str(), told), (Some(0), "9/007\n", 0), "{what}, varying: {errors}");
+            fs::write(folder.join("given"), "003new").unwrap();
+            let (code, out, told, errors) = ran("gives", &giving(organization));
+            assert_eq!((code, out.as_str(), told), (Some(3), "", 1), "{what}, GIVING: {errors}");
+            assert!(errors.contains("closing F ") && errors.contains("failed with the status 9/007"), "{what}, GIVING: {errors}");
+        }
+    });
+}
+
+/// With WRITETHROUGH (HRCDRHCDIR7D, deo1742953124871) the statement which writes has the status of a full disk (BKFHFHFSTAS008), not CLOSE, and nothing
+/// is lost that had 00: so nothing is told. The same with WRITETHRU=ON of the file handler (HRFLRHEXFH26, yza1742952086742), in each way.
+#[cfg(target_os = "linux")]
+#[test]
+fn writes_through_to_a_full_disk_hrcdrhcdir7d_hrflrhexfh26() {
+    let place = Place::new("through");
+    let indexed = made(&place, INDEXED, "MF");
+    let relative = made(&place, RELATIVE, "MF");
+    let by_configuration = [false, true];
+    let cases: Vec<(bool, Way)> = by_configuration.into_iter().flat_map(|c| ways().into_iter().map(move |way| (c, way))).collect();
+    parallel::each(&cases, || (), |_, &(configured, way)| {
+        let what = format!("configured {configured}, {way:?}");
+        let head = if configured { "" } else { "$SET WRITETHROUGH" };
+        let with_configuration = |folder: PathBuf, text: &str| {
+            if configured {
+                fs::write(folder.join("extfh.cfg"), text).unwrap();
+            }
+            folder
+        };
+        let on = "[XFH-DEFAULT]\nWRITETHRU=ON\n";
+        let writes = "MOVE '003new' TO R WRITE R PERFORM TELL";
+        for (dialect, organization) in [("MF", "SEQUENTIAL"), ("MF:19", "LINE SEQUENTIAL")] {
+            let folder = with_configuration(place.data(&format!("data-{configured}-{}-{way:?}", &organization[..3]), None), on);
+            std::os::unix::fs::symlink("/dev/full", folder.join("data")).unwrap();
+            let ran = |name: &str, text: &str| Program::new(name, text, dialect, way).ran(&folder);
+            let (code, out, errors) = ran("writes", &opening(head, organization, "OUTPUT", writes));
+            assert_eq!((code, out.as_str(), errors.contains("warning:")), (Some(0), "00\n9/007\n00\n", false), "{what}, {organization}: {errors}");
+            // SORT is one operation.
+            fs::write(folder.join("given"), "003new").unwrap();
+            let gives = giving(organization).replacen("IDENTIFICATION", &format!("{head}\nIDENTIFICATION"), 1);
+            let (code, _, errors) = ran("gives", &gives);
+            assert_eq!(code, Some(3), "{what}, {organization}, GIVING: {errors}");
+            assert!(errors.contains("closing F ") && errors.contains("failed with the status 9/007"), "{what}, {organization}, GIVING: {errors}");
+        }
+        // INVALID KEY does not take it, a USE procedure does. After it the record is as it was.
+        let changes = [
+            ("REWRITE", "MOVE 'one' TO V REWRITE R INVALID KEY DISPLAY 'INVALID' END-REWRITE", "001", "00\nold\n"),
+            ("WRITE", "MOVE '003new' TO R MOVE 3 TO N WRITE R INVALID KEY DISPLAY 'INVALID' END-WRITE", "003", "USED\n23\n"),
+            ("DELETE", "DELETE F INVALID KEY DISPLAY 'INVALID' END-DELETE", "001", "00\nold\n"),
+        ];
+        let used = |text: String| {
+            text.replace("PROCEDURE DIVISION.\n", "PROCEDURE DIVISION.\nDECLARATIVES.\nDEC SECTION.\n    USE AFTER ERROR PROCEDURE ON F.\nDP.\n    DISPLAY 'USED'.\nEND DECLARATIVES.\nM SECTION.\nM1.\n")
+        };
+        for (organization, there) in [(INDEXED, &indexed), (RELATIVE, &relative)] {
+            let folder = with_configuration(place.data(&format!("data-{configured}-{}-{way:?}", &organization[..3]), Some(there)), on);
+            for (name, change, key, then) in changes {
+                let steps = format!(
+                    "MOVE 1 TO N MOVE '001' TO K READ F PERFORM TELL {change} PERFORM TELL MOVE '{key}' TO K MOVE {key} TO N READ F PERFORM TELL \
+                     IF S1 = '0' DISPLAY V END-IF"
+                );
+                let (code, out, errors) = Program::new(name, &used(opening(head, organization, "I-O", &steps)), "MF", way).ran_on_a_full_disk(&folder);
+                let expected = format!("00\n00\nUSED\n9/007\n{then}00\n");
+                assert_eq!((code, out, errors.contains("warning:")), (Some(0), expected, false), "{what}, {organization}, {name}: {errors}");
+                assert_eq!(&fs::read(folder.join("data")).unwrap(), there, "{what}, {organization}, {name}");
+            }
+        }
+    });
+}
+
+/// WRITETHRU is ON or OFF (HRFLRHEXFH26, yza1742952086742). What another value does no page tells, so each way refuses it before the run does
+/// anything, with the same words; so it is with another spelling of the name and before the first tag (HRFLRHEXFH0P, GUID-040699E3).
+#[test]
+fn another_value_of_writethru_is_refused_hrflrhexfh26_hrflrhexfh0p_guid_040699e3() {
+    let place = Place::new("through-values");
+    let cases = [
+        ("on", "[XFH-DEFAULT]\nWRITETHRU=on\n", "WRITETHRU=on", "as WRITETHRU is ON or OFF (HRFLRHEXFH26)"),
+        ("yes", "[*.dat]\nTRACE=OFF\nWRITETHRU=YES\n", "WRITETHRU=YES", "as WRITETHRU is ON or OFF (HRFLRHEXFH26)"),
+        ("none", "[XFH-DEFAULT]\nWRITETHRU=ON\nWRITETHRU=\n", "WRITETHRU=", "as WRITETHRU is ON or OFF (HRFLRHEXFH26)"),
+        ("name", "[XFH-DEFAULT]\nwritethru=ON\n", "writethru=ON", "as writethru is no option of the file handler configuration file of Visual COBOL 2.3 (HRFLRHEXFH0P)"),
+        ("tag", "WRITETHRU=ON\n", "WRITETHRU=ON", "as it is before the first tag, and no page tells to which files it applies (GUID-040699E3)"),
+    ];
+    let writes = source("", "SEQUENTIAL", "DISPLAY 'BEFORE' OPEN OUTPUT F PERFORM TELL CLOSE F");
+    let without_files = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nDISPLAY 'BEFORE'\nSTOP RUN.\n";
+    parallel::each(&ways(), || (), |_, &way| {
+        let folder = place.data(&format!("data-{way:?}"), None);
+        let programs = [Program::new("writes", &writes, "MF", way), Program::new("without files", without_files, "MF", way)];
+        for (name, text, line, why) in cases {
+            fs::write(folder.join("extfh.cfg"), text).unwrap();
+            for program in &programs {
+                let (code, out, errors) = program.ran(&folder);
+                assert_eq!((code, out.as_str()), (Some(3), ""), "{way:?}, {name}: {errors}");
+                let told = format!("not supported: the line \"{line}\" of the file handler configuration file extfh.cfg, {why}");
+                assert!(errors.contains(&told), "{way:?}, {name}: {errors}");
+            }
+            assert_eq!(names(&folder), ["extfh.cfg"], "{way:?}, {name}");
+        }
+        fs::write(folder.join("extfh.cfg"), "[XFH-DEFAULT]\nWRITETHRU=OFF\n").unwrap();
+        assert_eq!(programs[0].shown(&folder), "BEFORE\n00\n", "{way:?}");
+    });
+}
+
+/// A COBDIR with several paths, as `[;] path-name [; path-name ] ...` (1.12 of prwrit, Object COBOL 4.1): no page tells whether the file handler
+/// configuration file is looked for in each of them (BKFHFHCNFGU002 of Visual COBOL 8.0; 6.1 of fhcnfg, Server Express 4.0 SP2). Each way runs a
+/// program where none of them has the file, with the one in the current folder if it is there, and refuses it before it does anything where one
+/// has, with the same words, which the user guide has too. EXTFH comes first. MF tells no platform, so `;` and `:` both part the paths.
+#[test]
+fn a_cobdir_with_several_paths_bkfhfhcnfgu002() {
+    let place = Place::new("cobdir");
+    let writes = source("", "SEQUENTIAL", "DISPLAY 'BEFORE' OPEN OUTPUT F PERFORM TELL CLOSE F");
+    let without_files = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nDISPLAY 'BEFORE'\nSTOP RUN.\n";
+    let own = if cfg!(windows) { ';' } else { ':' };
+    let cases: Vec<(Way, &str, char)> = ways().into_iter().flat_map(|way| [("MF", ';'), ("MF", ':'), ("MF:19", own)].map(|(d, s)| (way, d, s))).collect();
+    parallel::each(&cases, || (), |_, &(way, dialect, separator)| {
+        let what = format!("{way:?}, {dialect}, {separator}");
+        let number = if separator == ';' { 1 } else { 2 };
+        let folder = place.data(&format!("data-{way:?}-{}-{number}", dialect.len()), None);
+        let (one, two) = (folder.join("one"), folder.join("two"));
+        for f in [&one, &two] {
+            fs::create_dir_all(f.join("etc")).unwrap();
+        }
+        // A path which is no folder stops nothing.
+        fs::write(folder.join("own.lbr"), "").unwrap();
+        let list = [&one, &folder.join("own.lbr"), &two].map(|f| f.display().to_string()).join(&separator.to_string());
+        let programs = [(Program::new("writes", &writes, dialect, way), "BEFORE\n00\n"), (Program::new("without files", without_files, dialect, way), "BEFORE\n")];
+        let ran = |program: &Program, cobdir: &str, extfh: Option<&str>| {
+            let mut c = program.command(&folder);
+            c.env("COBDIR", cobdir).env_remove("COBCONFIG").env_remove("COBCONFIG_").env_remove("EXTFH").envs(extfh.map(|f| ("EXTFH", f)));
+            let o = output_of(c.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap());
+            let text = |b: &[u8]| String::from_utf8_lossy(b).replace("\r\n", "\n");
+            (o.status.code(), text(&o.stdout), text(&o.stderr))
+        };
+        let runs = |cobdir: &str, extfh: Option<&str>| {
+            for (program, expected) in &programs {
+                let (code, out, errors) = ran(program, cobdir, extfh);
+                assert_eq!((code, out.as_str()), (Some(0), *expected), "{what}, {cobdir}, {extfh:?}: {errors}");
+            }
+        };
+        let refuses = |extfh: Option<&str>, told: &str| {
+            let _ = fs::remove_file(folder.join("data"));
+            for (program, _) in &programs {
+                let (code, out, errors) = ran(program, &list, extfh);
+                assert_eq!((code, out.as_str()), (Some(3), ""), "{what}, {extfh:?}: {errors}");
+                assert!(errors.contains(told), "{what}, {extfh:?}: {told}\n{errors}");
+            }
+            assert!(!folder.join("data").exists(), "{what}, {extfh:?}");
+        };
+        // None of them has the file.
+        runs(&list, None);
+        runs("c:\\a;c:\\b", None);
+        runs("\"c:\\no such a\";\"c:\\no such b\"", None);
+        runs("\"c:\\no such a\"", None);
+        // The one in the current folder counts then.
+        fs::write(folder.join("extfh.cfg"), "[XFH-DEFAULT]\nWRITETHRU=OFF\n").unwrap();
+        runs(&list, None);
+        fs::write(folder.join("extfh.cfg"), "[XFH-DEFAULT]\nWRITETHRU=no\n").unwrap();
+        refuses(None, "not supported: the line \"WRITETHRU=no\" of the file handler configuration file extfh.cfg, as WRITETHRU is ON or OFF (HRFLRHEXFH26)");
+        fs::remove_file(folder.join("extfh.cfg")).unwrap();
+        // One has it, then two.
+        for of in [&two, &one] {
+            fs::write(of.join("etc").join("extfh.cfg"), "[XFH-DEFAULT]\nWRITETHRU=ON\n").unwrap();
+            let told = format!(
+                "not supported: COBDIR has several paths, {list}, and there is {}/etc/extfh.cfg, but no page tells whether the file handler \
+                 configuration file is looked for in each of them (BKFHFHCNFGU002 of Visual COBOL 8.0; 6.1 of fhcnfg, Server Express 4.0 SP2): \
+                 name it in EXTFH",
+                of.display()
+            );
+            refuses(None, &told);
+        }
+        // The same in quotes, which are no part of a name but on UNIX.
+        if dialect == "MF" && separator == ';' {
+            let quoted = format!("\"{}\";\"{}\"", folder.join("none").display(), two.display());
+            for (program, _) in &programs {
+                let (code, out, errors) = ran(program, &quoted, None);
+                assert_eq!((code, out.as_str()), (Some(3), ""), "{what}: {errors}");
+                let told = format!("not supported: COBDIR has several paths, {quoted}, and there is {}/etc/extfh.cfg, but", two.display());
+                assert!(errors.contains(&told), "{what}: {told}\n{errors}");
+            }
+            // One path alone in quotes: its file is read.
+            let file = two.join("etc").join("extfh.cfg");
+            fs::write(&file, "[XFH-DEFAULT]\nWRITETHRU=no\n").unwrap();
+            for (program, _) in &programs {
+                let (code, out, errors) = ran(program, &format!("\"{}\"", two.display()), None);
+                assert_eq!((code, out.as_str()), (Some(3), ""), "{what}: {errors}");
+                let told = format!("of the file handler configuration file {}/etc/extfh.cfg, as WRITETHRU is ON or OFF", two.display());
+                assert!(errors.contains(&told), "{what}: {told}\n{errors}");
+            }
+        }
+        // EXTFH beside it, which is read.
+        fs::write(folder.join("own.cfg"), "[XFH-DEFAULT]\nWRITETHRU=ON\n").unwrap();
+        runs(&list, Some("own.cfg"));
+        fs::write(folder.join("own.cfg"), "[XFH-DEFAULT]\nWRITETHRU=no\n").unwrap();
+        refuses(Some("own.cfg"), "of the file handler configuration file own.cfg, as WRITETHRU is ON or OFF (HRFLRHEXFH26)");
+    });
+    for language in ["", "zh/", "ja/"] {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../docs/{language}using/input/README.md"));
+        let text = fs::read_to_string(path).unwrap();
+        assert!(text.contains("`not supported: COBDIR has several paths, /opt/cobol:/opt/app, and there is /opt/app/etc/extfh.cfg, but no page tells whether"), "{language}");
     }
+}
+
+/// The run-time configuration file with such a COBDIR (14.2 of cyconf, Server Express 4.0 SP2; 3.5.3 of fhname, Net Express 3.1): the same,
+/// with COBCONFIG to name it. It is for native COBOL (HRRTRHRTCF01), so Java runs.
+#[test]
+fn cobconfig_with_several_paths_in_cobdir_hrrtrhrtcf01() {
+    let place = Place::new("cobconfig");
+    let text = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nDISPLAY 'BEFORE'\nSTOP RUN.\n";
+    parallel::each(&ways(), || (), |_, &way| {
+        let folder = place.data(&format!("data-{way:?}"), None);
+        let (one, two) = (folder.join("one"), folder.join("two"));
+        fs::create_dir_all(two.join("etc")).unwrap();
+        let list = format!("{};{}", one.display(), two.display());
+        let program = Program::new("cobconfig", text, "MF", way);
+        let ran = |named: Option<&str>| {
+            let mut c = program.command(&folder);
+            c.env("COBDIR", &list).env_remove("COBCONFIG").env_remove("COBCONFIG_").env_remove("EXTFH").envs(named.map(|f| ("COBCONFIG", f)));
+            let o = output_of(c.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap());
+            (o.status.code(), String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n"), String::from_utf8_lossy(&o.stderr).into_owned())
+        };
+        let well = |(code, out, errors): (Option<i32>, String, String)| assert_eq!((code, out.as_str()), (Some(0), "BEFORE\n"), "{way:?}: {errors}");
+        well(ran(None));
+        fs::write(two.join("etc").join("cobconfig"), "set lock_mode=2\n").unwrap();
+        fs::write(folder.join("own.cfg"), "# nothing\n").unwrap();
+        well(ran(Some("own.cfg")));
+        if way == Way::Java {
+            return well(ran(None));
+        }
+        let (code, out, errors) = ran(None);
+        assert_eq!((code, out.as_str()), (Some(3), ""), "{way:?}: {errors}");
+        let told = format!("not supported: COBDIR has several paths, {list}, and there is {}/etc/cobconfig, but no page tells", two.display());
+        assert!(errors.contains(&told) && errors.contains("name it in COBCONFIG"), "{way:?}: {told}\n{errors}");
+    });
+}
+
+/// After a WRITE which was taken back so, the printer is where it was: LINAGE-COUNTER is as before, and CLOSE has no line to end, which
+/// would be the first thing in the file (HRCDRHCDIR7D).
+#[cfg(target_os = "linux")]
+#[test]
+fn a_line_which_was_taken_back_moves_no_page_hrcdrhcdir7d() {
+    let place = Place::new("through-page");
+    let writes = "MOVE '003new' TO R WRITE R AFTER ADVANCING 2 LINES PERFORM TELL IF LINAGE-COUNTER = 1 DISPLAY 'FIRST' END-IF";
+    let paged = opening("$SET WRITETHROUGH", "SEQUENTIAL", "OUTPUT", writes).replace("FD F.", "FD F LINAGE IS 5 LINES.");
+    let advancing = opening("$SET WRITETHROUGH", "SEQUENTIAL", "OUTPUT", "MOVE '003new' TO R WRITE R AFTER ADVANCING 2 LINES PERFORM TELL");
+    parallel::each(&ways(), || (), |_, &way| {
+        let folder = place.data(&format!("data-{way:?}"), None);
+        std::os::unix::fs::symlink("/dev/full", folder.join("data")).unwrap();
+        for (name, text, expected) in [("paged", &paged, "00\n9/007\nFIRST\n00\n"), ("advancing", &advancing, "00\n9/007\n00\n")] {
+            let (code, out, errors) = Program::new(name, text, "MF", way).ran(&folder);
+            assert_eq!((code, out.as_str(), errors.contains("warning:")), (Some(0), expected, false), "{way:?}, {name}: {errors}");
+        }
+    });
+}
+
+/// "When using ANSI'74 or ANSI'85 file status codes" a full disk is 9/007 (BKFHFHFSTAS008), so NOANS85 asks for no other status. No program with it
+/// runs here: each way refuses the directive itself (HRCDRHCDIR18), so none gets a status of ANSI'74 without a word.
+#[test]
+fn no_program_with_noans85_runs_bkfhfhfstas008_hrcdrhcdir18() {
+    let place = Place::new("noans85");
+    let cobol = place.0.join("T.cbl");
+    fs::write(&cobol, opening("$SET NOANS85", "SEQUENTIAL", "OUTPUT", "MOVE '003new' TO R WRITE R PERFORM TELL")).unwrap();
+    for way in ways() {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+        let command = match way {
+            Way::Run => "run",
+            Way::Compiled => "compile",
+            Way::Java => "java",
+        };
+        c.args([command, "--format", "FREE", "--dialect", "MF"]);
+        match way {
+            Way::Run => {}
+            Way::Compiled => {
+                c.args(native::options().unwrap()).arg("-o").arg(place.0.join("program"));
+            }
+            Way::Java => {
+                c.arg("-o").arg(place.0.join("java"));
+            }
+        }
+        let o = c.arg(&cobol).current_dir(&place.0).stdin(Stdio::null()).output().unwrap();
+        let text = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+        assert!(!o.status.success() && text.contains("not supported: the option NOANS85, as the manuals give the file statuses of ANSI'74 for few"), "{way:?}: {text}");
+        assert!(!place.0.join("data").exists(), "{way:?}");
+    }
+}
+
+/// The example of the user guide for a full disk, in its three languages: WRITE has 9/007, and without FILE STATUS the run ends with the message
+/// which the guide has (BKFHFHFSTAS008, HRCDRHCDIR7D, HRERRHRERR09).
+#[cfg(target_os = "linux")]
+#[test]
+fn the_full_disk_of_the_guide_bkfhfhfstas008_hrcdrhcdir7d_hrerrhrerr09() {
+    let place = Place::new("full-guide");
+    let guide = |language: &str| {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../docs/{language}using/input/README.md"));
+        let text = fs::read_to_string(path).unwrap().replace("\r\n", "\n");
+        let from = text.split("dialects/compatibility/execution.md#the-status-of-a-full-disk").nth(1).expect("the section on a full disk");
+        let block = from.split("```cobol\n").nth(1).unwrap().split("\n```").next().unwrap();
+        assert!(text.contains("`failed with the status 9/007`"), "{language}");
+        // The message of `another_value_of_writethru_is_refused_…`.
+        let refused = "`not supported: the line \"WRITETHRU=on\" of the file handler configuration file extfh.cfg, as WRITETHRU is ON or OFF (HRFLRHEXFH26)`";
+        assert!(text.contains(refused), "{language}");
+        block.lines().map(str::trim).collect::<Vec<_>>().join("\n")
+    };
+    let example = guide("");
+    assert!(["zh/", "ja/"].iter().all(|l| guide(l) == example));
+    let (select, rest) = example.split_once("\n*> ...\n").unwrap();
+    let (item, statements) = rest.split_once("\n*> In the PROCEDURE DIVISION:\n").unwrap();
+    let program = |select: &str, statements: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n{select}\nDATA DIVISION.\nFILE SECTION.\n             FD INVOICES.\n01 INVOICE PIC X(5).\nWORKING-STORAGE SECTION.\n{item}\nPROCEDURE DIVISION.\nOPEN OUTPUT INVOICES\nMOVE \"12345\" TO INVOICE\n{statements}\nSTOP RUN.\n"
+        )
+    };
+    parallel::each(&ways(), || (), |_, &way| {
+        let folder = place.data(&format!("data-{way:?}"), None);
+        std::os::unix::fs::symlink("/dev/full", folder.join("invoices.dat")).unwrap();
+        assert_eq!(Program::new("guide", &program(select, statements), "MF", way).shown(&folder), "no room for the invoice\n", "{way:?}");
+        let without = program(&select.replace("\nFILE STATUS IS INVOICE-STATUS.", "."), "WRITE INVOICE");
+        let (code, _, errors) = Program::new("without", &without, "MF", way).ran(&folder);
+        assert_eq!(code, Some(3), "{way:?}: {errors}");
+        assert!(errors.contains("failed with the status 9/007"), "{way:?}: {errors}");
+    });
+}
+
+/// With WRITETHROUGH each change is in the file as soon as its statement has ended, so also when the run is killed. It is for the files whose
+/// SELECT is after it: "use $SET statements in your source so that the directive is in effect only for the part of the source containing the
+/// file's SELECT statement" (deo1742953124871, HRCDRHCDIR7D). A file without it has nothing yet.
+#[test]
+fn changes_are_in_the_file_at_once_hrcdrhcdir7d_deo1742953124871() {
+    let place = Place::new("through-at-once");
+    let there = made(&place, INDEXED, "MF");
+    parallel::each(&ways(), || (), |_, &way| {
+        // It tells first that it has begun, then changes both, and tells it.
+        let steps = "OPEN I-O F PERFORM TELL OPEN OUTPUT H MOVE '001' TO K READ F MOVE 'one' TO V REWRITE R WRITE RH FROM 'abc' DISPLAY 'CHANGED' ACCEPT W";
+        let both = |first: &str, second: &str| {
+            source(first, INDEXED, steps)
+                .replace("DATA DIVISION.", &format!("{second}\n    SELECT H ASSIGN TO \"other\".\nDATA DIVISION."))
+                .replace("WORKING-STORAGE", "FD H.\n01 RH PIC X(3).\nWORKING-STORAGE")
+        };
+        for (first, second) in [("$SET WRITETHRU", "$SET NOWRITETHRU"), ("", "$SET WRITETHROUGH"), ("$SET WRITETHROUGH", "")] {
+            let what = format!("{first:?}, {second:?}, {way:?}");
+            let folder = place.data(&format!("data-{}-{}-{way:?}", first.len(), second.len()), Some(&there));
+            let mut holding = Program::new("both", &both(first, second), "MF", way).holding(&folder);
+            holding.waits_for("CHANGED");
+            let is_through = [first.contains("WRITETHR"), second.contains("SET WRITETHR") || second.is_empty()];
+            let has = |name: &str, text: &str| String::from_utf8_lossy(&fs::read(folder.join(name)).unwrap()).contains(text);
+            assert_eq!([has("data", "001one"), has("other", "abc")], is_through, "{what}");
+            holding.kill();
+        }
+    });
+}
+
+/// An EXTERNAL file is written so if one of its programs which were called has WRITETHROUGH: "later", as without it, can be at once too
+/// (yza1742952086742, HRCDRHCDIR7D).
+#[cfg(target_os = "linux")]
+#[test]
+fn an_external_file_writes_through_by_one_program_hrcdrhcdir7d_yza1742952086742() {
+    let place = Place::new("through-external");
+    parallel::each(&ways(), || (), |_, &way| {
+        let folder = place.data(&format!("data-{way:?}"), None);
+        std::os::unix::fs::symlink("/dev/full", folder.join("data")).unwrap();
+        let program = |head: &str, id: &str, procedure: &str| {
+            source(head, "SEQUENTIAL", procedure).replace("PROGRAM-ID. T.", &format!("PROGRAM-ID. {id}.")).replace("FD F.", "FD F EXTERNAL.").replace("01 S.", "01 S EXTERNAL.")
+        };
+        let first = program("", "T", "OPEN OUTPUT F PERFORM TELL MOVE '003new' TO R CALL 'SUB' WRITE R PERFORM TELL CLOSE F PERFORM TELL");
+        let second = program("$SET WRITETHROUGH", "SUB", "GOBACK") + "END PROGRAM SUB.\n";
+        let (code, out, errors) = Program::new("external", &format!("{first}END PROGRAM T.\n{second}"), "MF", way).ran(&folder);
+        assert_eq!((code, out.as_str(), errors.contains("warning:")), (Some(0), "00\n9/007\n00\n", false), "{way:?}: {errors}");
+    });
 }
 
 /// SORT opens the file of USING, so it finds that another run has it.

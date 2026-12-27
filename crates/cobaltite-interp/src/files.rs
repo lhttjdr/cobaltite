@@ -91,7 +91,7 @@ impl<'a> Machine<'a> {
             let q = &programs[first.program];
             return match externals::not_same_file((q, first.file), (p, file)) {
                 None => {
-                    self.files[i].connection.is_shared_as(&file.name, file.shares_file, file.record_locks).map_err(Problem::Text)?;
+                    self.files[i].connection.is_shared_as(&file.name, file.shares_file, file.record_locks, file.writes_through).map_err(Problem::Text)?;
                     Ok(i)
                 }
                 Some(text) => Err(Problem::Text(text)),

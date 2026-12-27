@@ -136,9 +136,9 @@ impl Ctx {
                 }
             }
         }
-        for &(file, shares, locks) in &self.meta.programs[id].external_shares {
+        for &(file, shares, locks, through) in &self.meta.programs[id].external_shares {
             // Refused if the file is open together with another one and locks its records in another way now.
-            if let Err(text) = self.files[file as usize].is_shared_as(&self.meta.files[file as usize].name, shares, locks) {
+            if let Err(text) = self.files[file as usize].is_shared_as(&self.meta.files[file as usize].name, shares, locks, through) {
                 self.fail(&text);
             }
         }

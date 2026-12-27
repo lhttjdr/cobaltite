@@ -845,6 +845,36 @@ A run which ends with exit code 3 and one of these messages:
 | `with locks for each record, which are not done here` | there are no locks for records in this case: a sequential file, a version before Server Express 5.0 or level 13, `SORT` with `USING`, two hard links to one file, or an indexed file which another program changed while the first file has it open. Close the first file before the second `OPEN` |
 | `the system does not tell whether these are two names, hard links, of one file` | on Windows, for a drive whose files have no index, such as some network drives: two files are open at once and one of them can be changed. Copy one of the files to a local drive and run the program with that copy |
 
+## A full disk (Micro Focus)
+
+When the disk is full, a program of Micro Focus gets the file status 9/007: the character `9` and a byte with the value 7, `X"3907"`. It is not 34, so a program which asks for `"34"` does not find it. `AT END` and `INVALID KEY` do not take it. A program without `FILE STATUS` ends with exit code 3 and `failed with the status 9/007`. The rules are in [the status of a full disk](../../dialects/compatibility/execution.md#the-status-of-a-full-disk).
+
+`WRITE` can have the status 00 and `CLOSE` then 9/007, as a file is written to the disk later. So ask for the status after `CLOSE` too, for each file which the program writes.
+
+To have the status at the statement itself:
+
+- **For one file.** Put `$SET WRITETHROUGH` before its `SELECT` and `$SET NOWRITETHROUGH` after it, as below.
+- **For all files of a program.** Compile it with the directive `WRITETHROUGH`.
+- **For all files of a run.** Set `WRITETHRU=ON` under `[XFH-DEFAULT]` in `extfh.cfg`. Write `ON` or `OFF` in capitals. Any other value, `on` too, stops the run before it starts, with exit code 3 and `not supported: the line "WRITETHRU=on" of the file handler configuration file extfh.cfg, as WRITETHRU is ON or OFF (HRFLRHEXFH26)`. That is a rule of Cobaltite, as for `SEARCHONCREATE`: the manual gives only these two values and does not tell what another one does.
+
+**Where `extfh.cfg` is.** Name it in the environment variable `EXTFH`, or put it in the current folder or in `etc` below `COBDIR`. If `COBDIR` has several folders and one of them has `etc/extfh.cfg`, name the file in `EXTFH`. Without that the run stops before it starts, with exit code 3 and, for example, `not supported: COBDIR has several paths, /opt/cobol:/opt/app, and there is /opt/app/etc/extfh.cfg, but no page tells whether the file handler configuration file is looked for in each of them`. A `COBDIR` whose folders have no such file stops nothing. It is the same with `etc/cobconfig` (`cobopt.cfg` on Windows), which `COBCONFIG` names; programs in Java do not read that file.
+
+Each `WRITE`, `REWRITE` and `DELETE` then waits for the disk. For a relative or indexed file each of them writes the whole file, so leave it out for a large one which a program fills record by record, and ask for the status after `CLOSE`.
+
+```cobol
+      $SET WRITETHROUGH
+           SELECT INVOICES ASSIGN TO "invoices.dat"
+               FILE STATUS IS INVOICE-STATUS.
+      $SET NOWRITETHROUGH
+      *> ...
+       01 INVOICE-STATUS PIC X(2).
+      *> In the PROCEDURE DIVISION:
+           WRITE INVOICE
+           IF INVOICE-STATUS = X"3907"
+               DISPLAY "no room for the invoice"
+           END-IF
+```
+
 ## Reading a file backwards (Micro Focus)
 
 `READ ... PREVIOUS` reads relative and indexed files backwards. At the start of the file it performs `AT END`. A program which then goes forwards with `READ NEXT` ends with exit code 3 and `not supported: READ NEXT of the file CUSTOMERS after READ PREVIOUS found no record before the first one`, as no manual tells which record that reads. There are two ways to go on:

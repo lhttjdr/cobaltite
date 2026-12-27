@@ -800,6 +800,36 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
 | `with locks for each record, which are not done here` | 这种情况下没有记录锁：顺序文件、Server Express 5.0 或级别 13 之前的版本、带 `USING` 的 `SORT`、同一文件的两个硬链接，或在第一个文件打开期间被另一个程序改动的索引文件。请在第二个 `OPEN` 之前关闭第一个文件 |
 | `the system does not tell whether these are two names, hard links, of one file` | 出现在 Windows 上文件没有索引的驱动器，例如某些网络驱动器：两个文件同时打开，并且其中一个可以被修改。请把其中一个文件复制到本地驱动器，让程序使用这个副本 |
 
+## 磁盘已满（Micro Focus）
+
+磁盘已满时，Micro Focus 的程序得到文件状态 9/007：字符 `9` 加上一个值为 7 的字节，即 `X"3907"`。它不是 34，所以检查 `"34"` 的程序发现不了它。`AT END` 和 `INVALID KEY` 也不处理它。没有 `FILE STATUS` 的程序以退出码 3 结束，消息中有 `failed with the status 9/007`。规则见[磁盘已满的状态](../../dialects/compatibility/execution.md#the-status-of-a-full-disk)。
+
+文件稍后才写入磁盘，因此 `WRITE` 的状态可能是 00，而 `CLOSE` 才是 9/007。所以对程序写入的每个文件，在 `CLOSE` 之后也要检查状态。
+
+要让语句本身就得到这个状态：
+
+- **针对一个文件。** 在它的 `SELECT` 之前写 `$SET WRITETHROUGH`，之后写 `$SET NOWRITETHROUGH`，如下例。
+- **针对一个程序的所有文件。** 用指令 `WRITETHROUGH` 编译它。
+- **针对一次运行的所有文件。** 在 `extfh.cfg` 的 `[XFH-DEFAULT]` 下设置 `WRITETHRU=ON`。`ON` 和 `OFF` 要用大写。其他任何值，包括 `on`，都会使运行在开始前停止，退出码为 3，消息是 `not supported: the line "WRITETHRU=on" of the file handler configuration file extfh.cfg, as WRITETHRU is ON or OFF (HRFLRHEXFH26)`。这是 Cobaltite 的规则，与 `SEARCHONCREATE` 相同：手册只给出这两个值，没有说明其他值的作用。
+
+**`extfh.cfg` 放在哪里。** 用环境变量 `EXTFH` 指定，或者放在当前文件夹，或放在 `COBDIR` 下的 `etc` 中。如果 `COBDIR` 有多个文件夹，而其中之一有 `etc/extfh.cfg`，请用 `EXTFH` 指定文件。否则运行在开始前停止，退出码为 3，消息例如 `not supported: COBDIR has several paths, /opt/cobol:/opt/app, and there is /opt/app/etc/extfh.cfg, but no page tells whether the file handler configuration file is looked for in each of them`。各文件夹中都没有该文件的 `COBDIR` 不会使任何运行停止。`etc/cobconfig`（Windows 上是 `cobopt.cfg`）也是如此，用 `COBCONFIG` 指定；Java 程序不读取该文件。
+
+此后每个 `WRITE`、`REWRITE` 和 `DELETE` 都会等待磁盘。对相对文件或索引文件，每条这样的语句都会写出整个文件，所以逐条写入大文件的程序不要使用它，而应在 `CLOSE` 之后检查状态。
+
+```cobol
+      $SET WRITETHROUGH
+           SELECT INVOICES ASSIGN TO "invoices.dat"
+               FILE STATUS IS INVOICE-STATUS.
+      $SET NOWRITETHROUGH
+      *> ...
+       01 INVOICE-STATUS PIC X(2).
+      *> In the PROCEDURE DIVISION:
+           WRITE INVOICE
+           IF INVOICE-STATUS = X"3907"
+               DISPLAY "no room for the invoice"
+           END-IF
+```
+
 ## 从后往前读取文件（Micro Focus）
 
 `READ ... PREVIOUS` 从后往前读取相对文件和索引文件。在文件开头，它执行 `AT END`。如果程序此后用 `READ NEXT` 从前往后读，运行会以退出码 3 结束，消息是 `not supported: READ NEXT of the file CUSTOMERS after READ PREVIOUS found no record before the first one`，因为没有手册说明它读哪条记录。有两种办法继续：

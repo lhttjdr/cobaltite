@@ -48,6 +48,9 @@ pub struct Shape {
     pub is_optional_for_update: bool,
     pub rules: FileRules,
     pub keyed: Option<KeyedShape>,
+    /// [MF] WRITETHROUGH (HRCDRHCDIR7D): each change is on the disk before its statement has ended.
+    #[serde(default)]
+    pub writes_through: bool,
     /// [MF] What an OPEN does while another file, of the run unit or of another run, has its path open.
     #[serde(default)]
     pub one_path: Option<OnePath>,
@@ -158,21 +161,31 @@ impl<S> Opened<S> {
         }
     }
 
-    /// What was written to a device since this was asked last, see [`SequentialFile::take_output`]; or after CLOSE the warning of
-    /// [`KeyedFile::take_unsaved`], for the standard error.
-    pub fn take_output(&mut self) -> Option<(files::Device, Vec<u8>)> {
+    /// [MF] Whether each WRITE, REWRITE and DELETE puts its change on the disk, and tells by its own status if it cannot.
+    fn put_through(&mut self, through: bool) {
         match self {
-            Opened::Sequential(f) => f.take_output(),
-            Opened::Keyed(_) => self.take_unsaved().map(|text| (files::Device::Error, text.into_bytes())),
-            Opened::Sort(_) => None,
+            Opened::Sequential(f) => f.put_through(through),
+            Opened::Keyed(f) => f.put_through(through),
+            Opened::Sort(_) => {}
         }
     }
 
-    /// See [`KeyedFile::take_unsaved`].
+    /// What was written to a device since this was asked last, see [`SequentialFile::take_output`]; or after CLOSE the warning of
+    /// [`Opened::take_unsaved`], for the standard error.
+    pub fn take_output(&mut self) -> Option<(files::Device, Vec<u8>)> {
+        let written = match self {
+            Opened::Sequential(f) => f.take_output(),
+            _ => None,
+        };
+        written.or_else(|| self.take_unsaved().map(|text| (files::Device::Error, text.into_bytes())))
+    }
+
+    /// See [`KeyedFile::take_unsaved`] and [`SequentialFile::take_unsaved`].
     pub fn take_unsaved(&mut self) -> Option<String> {
         match self {
+            Opened::Sequential(f) => f.take_unsaved(),
             Opened::Keyed(f) => f.take_unsaved(),
-            _ => None,
+            Opened::Sort(_) => None,
         }
     }
 
@@ -413,6 +426,8 @@ pub struct Connection<S> {
     /// CLOSE WITH LOCK was executed for it.
     pub is_locked: bool,
     one_path: Option<OnePath>,
+    /// See [`Shape::writes_through`]; of an EXTERNAL file, whether a program which was called has it so.
+    writes_through: bool,
 }
 
 impl<S> Connection<S> {
@@ -422,12 +437,18 @@ impl<S> Connection<S> {
             Some(work) => Opened::Sort(work),
             None => Opened::new(shape),
         };
-        Connection { opened, mode: None, is_locked: false, one_path: shape.one_path.clone() }
+        Connection { opened, mode: None, is_locked: false, one_path: shape.one_path.clone(), writes_through: shape.writes_through }
     }
 
     /// Another program which was called has this file `name` too, an EXTERNAL one, with the sharing `shares` and, if locks for records are done,
-    /// `locks`. `Err`: the file is open together with another one, and which locks count is not known any more.
-    pub fn is_shared_as(&mut self, name: &str, shares: Option<crate::one_path::Shares>, locks: Option<RecordLocks>) -> Result<(), String> {
+    /// `locks`, and with WRITETHROUGH if it writes `through`. `Err`: the file is open together with another one, and which locks count is not known
+    /// any more.
+    pub fn is_shared_as(&mut self, name: &str, shares: Option<crate::one_path::Shares>, locks: Option<RecordLocks>, through: bool) -> Result<(), String> {
+        // Without it changes are written "later" (yza1742952086742), which at once is too. So it counts if one of the programs has it.
+        if through && !self.writes_through {
+            self.writes_through = true;
+            self.opened.put_through(true);
+        }
         let Some(one_path) = &mut self.one_path else { return Ok(()) };
         let before = one_path.locks.len();
         one_path.also(shares, locks);
@@ -463,8 +484,15 @@ impl<S> Connection<S> {
         if self.is_locked {
             return Ok(*b"38");
         }
-        if let Opened::Keyed(f) = &mut self.opened {
-            f.named(name, path);
+        match &mut self.opened {
+            Opened::Sequential(f) => f.named(name, path),
+            Opened::Keyed(f) => f.named(name, path),
+            Opened::Sort(_) => {}
+        }
+        if !self.opened.is_open() {
+            // WRITETHRU of the file handler too. SORT and MERGE are one operation, whose CLOSE writes what GIVING has.
+            let through = self.writes_through || crate::handler::writes_through();
+            self.opened.put_through(through && self.one_path.is_some() && !by_sort);
         }
         let Some(one_path) = self.one_path.as_ref().filter(|_| !self.opened.is_open()) else { return Ok(self.opened.open(path, mode)) };
         if let Opened::Keyed(f) = &mut self.opened {

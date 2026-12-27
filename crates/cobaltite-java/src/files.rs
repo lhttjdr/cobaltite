@@ -37,6 +37,11 @@ impl Translator<'_> {
         format!(".sharesFile({})", self.shares(file.shares_file))
     }
 
+    /// [MF] `.writesThrough()` for a file with WRITETHROUGH.
+    fn writes_through(file: &File) -> &'static str {
+        if file.writes_through { ".writesThrough()" } else { "" }
+    }
+
     /// [MF] Whether the file can be open together with another one so that they lock records: only if a clause, a directive or an OPEN tells that it
     /// is shared. Of an EXTERNAL one another program can tell it.
     fn can_lock(&self, id: FileId) -> bool {
@@ -370,6 +375,7 @@ impl Translator<'_> {
                     let mut shares = if external.is_none() && file.shares_file.is_some() { self.shares_file(file) } else { String::new() };
                     if external.is_none() {
                         shares.push_str(&self.locks_records(id));
+                        shares.push_str(Self::writes_through(file));
                     }
                     let point = if version.looks_at_one_path() { String::new() } else { format!(".onOnePath({})", self.decided_point("UFI024")) };
                     format!("{made}{shares}{point}")
@@ -379,7 +385,7 @@ impl Translator<'_> {
             let made = match external {
                 Some(e) => {
                     let key = if self.ir.rules.external_files_have_case { e.to_string() } else { e.to_ascii_uppercase() };
-                    let shares = if self.shares_when_it_runs() { String::new() } else { self.shares_file(file) + &self.locks_records(id) };
+                    let shares = if self.shares_when_it_runs() { String::new() } else { self.shares_file(file) + &self.locks_records(id) + Self::writes_through(file) };
                     format!("CobolFile.external({}, () -> {made}){shares}", quoted(key.as_bytes()))
                 }
                 None => made,
@@ -397,7 +403,7 @@ impl Translator<'_> {
     /// The statements for that at the start of `run()`.
     pub fn external_shares(&self) -> Vec<String> {
         let files = self.ir.files.iter().enumerate().filter(|(_, f)| self.shares_when_it_runs() && cobaltite_ir::externals::external_name(f).is_some());
-        files.map(|(id, f)| (id, self.shares_file(f) + &self.locks_records(id))).filter(|(_, s)| !s.is_empty()).map(|(id, s)| format!("        {}{s};", self.fields.files[id])).collect()
+        files.map(|(id, f)| (id, self.shares_file(f) + &self.locks_records(id) + Self::writes_through(f))).filter(|(_, s)| !s.is_empty()).map(|(id, s)| format!("        {}{s};", self.fields.files[id])).collect()
     }
 
     /// An EXTERNAL file is one object, which the first program makes: what it

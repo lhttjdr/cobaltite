@@ -421,6 +421,8 @@ pub struct File {
     /// [MF] How a relative or indexed file locks its records, in the versions which have the files of one run unit see that (HRFLRHEXFH1W); see
     /// `record_locks` in cobaltite-runtime.
     pub record_locks: Option<cobaltite_runtime::record_locks::RecordLocks>,
+    /// [MF] WRITETHROUGH (HRCDRHCDIR7D): each change is on the disk before its statement has ended.
+    pub writes_through: bool,
     /// Whether the platform of the rules is Windows, or UNIX; `None` if they do not tell it. LINE SEQUENTIAL files of
     /// Micro Focus end their lines by it (BKFHFHORGSS005), see `FileRules::windows` in cobaltite-runtime.
     pub windows: Option<bool>,

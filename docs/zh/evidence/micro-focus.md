@@ -1547,3 +1547,36 @@ COBOL 和 Visual COBOL 2.3 及其更新不需要指令就有最多 38 位的 `CO
   - 到级别 11 为止，索引和指针数据项不受影响（lrpdf9）。这些手册中没有页面在 `INITIALIZE` 处提到对象引用：登记点 [UDI072](../unspecified-behaviour.md#已登记的点)。
   - 用英文、日文和中文检索网络（Bing、Google、Yahoo! JAPAN），只找到 Server Express 5.1、Studio Enterprise Edition 6.0 SP2 以及 2.1 及以后的页面，没有级别 11 及以下或级别 13 的页面。
 - `MF"3"` "changes behavior of ALPHABETIC test to include lower-case, provided ANS85 is on. MF"n", n>3, includes MF"3""（COBOL for UNIX for HP MPE/iX 的 compatibility-guide-90）。之后的页面说明默认的 `ANS85` 把小写字母看作字母，没有级别条件（Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir、REUZE Developer 6.0d 的 rhcdir18、2.1 至 11.0 的 HRCDRHCDIR18）。以较新的手册为准，所以只有 `--dialect MF:1` 和 `MF:2` 不包括小写字母。
+
+<a id="mf-full-disk"></a>
+## Micro Focus：磁盘已满时的文件状态
+
+状态是 9/007：字符 `9` 加二进制数 7。它适用于所有文件组织，`ANS85` 和 `NOANS85` 下都一样。34 不是磁盘已满的状态。
+
+- “So, rather than return a generic file status, this COBOL system returns an extended file status of 9/007 … meaning "disk full"”，以及 “When using ANSI'74 or ANSI'85 file status codes, the run-time system returns extended file status codes if the extended file status code is more specific”。以下手册说法相同：
+  - COBOL for UNIX for HP MPE/iX：system-reference-2-62；compatibility-guide-7 写的是 “a hexadecimal value of X3907”，而 IBM/370 为 30。
+  - Object COBOL 4.1（fhstat、fhscod）和 4.1.20 for UNIX（fhscod）。
+  - Net Express 3.0 和 3.1（fhfsta）、Server Express 1.0 和 2.0（fhfsta、fhscod）以及 4.0 SP2（fhfsta）、REUZE Developer 6.0d（fhfsta）。
+  - 日文版 Visual COBOL 2.3 Update 2 到 11.0 和 Enterprise Developer 11.0（BKFHFHFSTAS008），英文版 Visual COBOL 11.0、12.0 和 Enterprise Developer 12.0（hfq1742952287070）。
+- 运行时错误是 COBRT007，“Disk space exhausted”（2.3 Update 2 到 11.0 的 HRERRHRERR09，12.0 的 rjv1742951691955）。它可以被捕获，但程序随后必须执行 `STOP RUN`。
+- 没有 `FILE STATUS` 数据项时，运行时系统 “displays an error number and aborts the program”（fhfsta、fhstat）。
+- 文件组织：这些页面没有点名任何组织。MPE/iX 手册的代码表一章（system-reference-2-63）说，除非另有说明，代码适用于任何组织和存取方式。
+- 语句：例子是 `WRITE`。`OPEN`、`CLOSE`、`READ`、`WRITE`、`REWRITE`、`START` 和 `DELETE` 之后都会设置状态项（fhfsta）。没有页面为 `REWRITE` 或 `CLOSE` 时的磁盘已满给出别的状态。
+- 34 用于顺序文件写到 “beyond the externally defined boundaries”，24 对相对文件和索引文件含义相同（HRFLRHFSTA01、HRLHLPDF613U906 和 U907）。Object COBOL 4.1（fhscod）把 34 与 RT194 “File size too large” 列在一起。
+
+由 `CONVERTSTATUS` 或 `COBFSTATCONV` 要求的转换（BKFHFHFSTAS007、HRFLRHEXFH0V）：
+
+- Microsoft COBOL V2（`msstat`）：24 和 34，都是 “Disk space full”（HRFLRHFSTA03；Object COBOL 4.1 的 fhscod）。
+- RM/COBOL（`rmstat`、`FILETYPE"21"`）：表中没有 9/007 这一行（BKCGCGRMSCS003、fhscod、system-reference-2-63）。
+- IBM（`hoststat`）：没有表。compatibility-guide-7 说 IBM/370 为 30，没有说 `hoststat` 给出什么。
+
+不经缓冲的写入决定由哪条语句报告磁盘已满：
+
+- 文件处理程序的 `WRITETHRU=ON`：“Ensure that all modifications are flushed to disk before the completion of each operation that updates the file”；默认值 `OFF`：“Flush modifications later”（Server Express 2.0 的 fhcnfg）。2.3 Update 2 和 11.0 的 HRFLRHEXFH26 以及 12.0 的 yza1742952086742 写的是 “Write out all modifications to disk immediately”。因此为 `ON` 时，失败属于 `WRITE`、`REWRITE` 或 `DELETE` 本身。
+- 指令 `WRITETHROUGH`（`WRITETHRU`）：“every write operation goes to the disk file straight away”。它需要 `CALLFH`，默认是 `NOWRITETHROUGH`，在 `SELECT` 前后使用 `$SET` 可以只用于个别文件（2.1 到 11.0 的 HRCDRHCDIR7D，12.0 的 deo1742953124871；Object COBOL 4.2 的 cyadir）。
+- 没有页面把文件状态与这两者一起说明。
+
+检索过但没有结果：
+
+- 在 `reference/micro-focus` 的全部 HTML 页面中用英文和日文检索磁盘已满。这里的 COBOL 3.2 和 4.0.5、Personal COBOL 1.1、Net Express 4.0 到 5.1、Server Express 2.2 SP1 和 5.0 到 6.0 的副本中没有页面提到 9/007。PDF 没有检索。
+- 用英文和日文检索网络：Google、DuckDuckGo 和 Yahoo! JAPAN 给出上述页面；Bing 有一次要求验证码，另外两次查询给出相同的页面。Micro Focus 支持网站有一篇标题为 “Job is failing with error code: 9/007” 的文章，内容为 “Disk space exhausted”，没有打开。其他网站上说磁盘已满为 34 的页面讲的是 IBM 或一般的 COBOL。
