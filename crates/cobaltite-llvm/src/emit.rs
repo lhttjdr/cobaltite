@@ -245,6 +245,8 @@ impl Address {
 pub(crate) struct Gen<'a> {
     programs: &'a [Program],
     sources: &'a [String],
+    /// The first program starts the run, so that what cannot be first is refused.
+    pub first_starts: bool,
     pub errors: Vec<Error>,
     pub(crate) t: Tables,
     globals: String,
@@ -367,6 +369,7 @@ impl<'a> Gen<'a> {
         Gen {
             programs,
             sources,
+            first_starts: true,
             errors: Vec::new(),
             t: Tables::default(),
             globals: String::new(),
@@ -411,10 +414,7 @@ impl<'a> Gen<'a> {
     }
 
     fn refuse(&mut self, what: impl std::fmt::Display) {
-        let mut position = self.position.clone();
-        if position.file.is_none() {
-            position.file = Some(self.sources[self.program].as_str().into());
-        }
+        let position = self.position.clone().in_file(&self.sources[self.program]);
         let e = Error { position, text: format!("not supported when compiling: {what}") };
         if !self.errors.contains(&e) {
             self.errors.push(e);
@@ -520,23 +520,23 @@ impl<'a> Gen<'a> {
         if programs.is_empty() {
             return;
         }
-        if !matches!(programs[0].unit, Unit::Program) {
+        if self.first_starts && !matches!(programs[0].unit, Unit::Program) {
             self.refuse(format_args!("{} is not a program, and a run starts with the first program", programs[0].name));
         }
-        if let Some((program, position, text)) = cobaltite_ir::undefined::refused_call(programs) {
+        for (program, position, text) in cobaltite_ir::undefined::refused_calls(programs) {
             let (before, at) = (self.program, self.position.clone());
             (self.program, self.position) = (program, position);
             self.refuse(text);
             (self.program, self.position) = (before, at);
         }
         // [MF] The call conventions of a CALL and of what it calls (HRLHLHPDF804, HHMXCHMIXL19).
-        if let Some((program, position, text)) = cobaltite_ir::refused_call(programs, &cobaltite_native::refused_with_1024) {
+        for (program, position, text) in cobaltite_ir::refused_calls(programs, &cobaltite_native::refused_with_1024) {
             let (before, at) = (self.program, self.position.clone());
             (self.program, self.position) = (program, position);
             self.refuse(text);
             (self.program, self.position) = (before, at);
         }
-        if let Some(r) = programs[0].returned_by_header() {
+        if let Some(r) = programs[0].returned_by_header().filter(|_| self.first_starts) {
             self.refuse(format_args!("{} gives back {r} with RETURNING, so it has to be called by another program", programs[0].name));
         }
         // [MF] NOPARAMCOUNTCHECK (HRCDRHCDIR51): a call with fewer arguments, and a main program whose parameters get no

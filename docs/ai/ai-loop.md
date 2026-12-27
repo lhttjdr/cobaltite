@@ -12,6 +12,11 @@ changes. The project, its generator and the drill are in [tools/ai-loop](../../t
 and the numbers below are of [tools/ai-loop/report/report.json](../../tools/ai-loop/report/report.json),
 run on main b98159257 with the debug build.
 
+Before a run, `check --json --for run,compile,java` tells everything which these commands refuse, each with its code and
+place, without executing anything: the agent fixes them together, not one after each run. An object `for` says
+for each command whether the list is complete. Without `--for`, `check` only analyses, and what cannot be executed does not
+change its exit code. See [What run, compile and java refuse](../using/json.md#what-run-compile-and-java-refuse).
+
 ![The AI loop and the incremental index](ai-loop.svg)
 
 The loop: the agent edits the project, reads the exit code and JSON of each command, and queries the graph. `analyze --base` writes only the units whose key differs from the base, and lists them in `changes.json`; the key is explained in [Units, keys and the manifest](graph-export/units.md#units-keys-and-the-manifest).
@@ -240,6 +245,7 @@ deletion (0.61 s), and 1666 to 1805 for six or seven units (1.1 to 2.3 s).
   all 12 have `copy`: the COPY statements of each program which copies it, such as `ORD001.cbl`
   line and column. All 15 positions have a relative file, line and column from 1, and every ID is
   `check.<group>.<name>`.
+- `check --json --for run` in the same phase gives 7 errors: `LINE-PRICE` not defined in 4 programs, and the entry which is not understood, told for the 3 others. The 61 refusals which only follow from them are counted in `withheld`.
 - `lint --json` gives the same 15 with the same IDs and positions (the errors of `check` come with
   `lint`), exit 1; `command` is `"lint"`.
 - `run --json` gives `end: "not-run"`, exit 1, and 61 diagnostics of `run.program.not-executable`:
@@ -433,6 +439,10 @@ The commands, each a process (seconds; peak RSS):
 | the same without `--project` (options) | | 0.74, 79 MB | 1.74, 85 MB | 5.22, 191 MB |
 | `lint --json --project .` of one program | | 1.13 | 2.21 | 6.00 |
 | `check --json --project .` of all programs | 1.77, 1.6 GB | 4.09, 4.5 GB (64 programs) | 2.49, 685 MB (8) | 5.72, 444 MB (2) |
+| `check --json --for run` of one program | 0.91 (1.8 times) | 2.06 (2.0) | 7.92 (2.2) | 13.7 (2.3) |
+| `check --json --for run,compile,java` of one program | 1.38 (2.8) | 3.15 (3.1) | 13.2 (3.6) | 19.9 (3.3) |
+| `check --json --for run` of all programs | 1.13 (2.3) | 49.7 (23) (64) | 36.8 (6.9) (8) | 21.2 (3.2) (2) |
+| `check --json --for run,compile,java` of all programs | 1.82 (3.7) | 146 (66) (64) | 72.4 (14) (8) | 34.4 (5.2) (2) |
 | `analyze` of the project | | 8.2, 1.5 GB | 16.9, 5.3 GB | 533, 12.3 GB |
 | `analyze --base` after one program changed | | 1.76, 238 MB | 12.8, 738 MB | 529, 5.1 GB |
 | `run --json` of the batch | 0.53 | | | |
@@ -440,6 +450,8 @@ The commands, each a process (seconds; peak RSS):
 | 32 agents, each `check` of one program at once (slowest) | | 1.36 | 2.29 | 5.75 |
 
 - Building the grammars takes 0.31 s and 68 MB in each process. When this was measured, `check` and `lint` with `--project` built them twice (once since item 2): once in `cmd_semantic` for the options, and again in the `Session::default()` which each thread of `reading::Reading` makes. That is the 0.34 s between the first two rows, a third of a check of a 3,000-line program, and the 4.5 GB of a check of 64 programs on 64 threads.
+- The four rows with `--for` have in parentheses how many times as long as a plain `check --json --project .` of the same files they take. Both were measured by turns while other builds and tests ran on the machine, so the ratio says more than the seconds.
+- `--for` takes 2 to 4 times as long as a plain check of one program. The files are read again one after the other, not in parallel, so for a whole project the ratio grows with the number of programs. After an edit, name only the programs which changed and the commands which matter.
 - `analyze --base` already recomputes only the changed unit; what it costs is that unit's graph.
 - Agents in parallel do not slow each other down on this machine.
 - The memory of a parse at real size fits: see [performance.md](../execution/performance.md#memory-at-real-size-2026-12-22).

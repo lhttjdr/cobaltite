@@ -43,6 +43,16 @@ pub fn compile(programs: &[Program], sources: &[String], switches: &[bool], cove
     Ok(g.finish())
 }
 
+/// What [`compile`] refuses of the programs, for `cobaltite check --for compile`: without what it refuses only as the
+/// first of them starts the run, since these need not be a whole run.
+pub fn refused(programs: &[Program], sources: &[String]) -> Vec<Error> {
+    let mut g = emit::Gen::new(programs, sources);
+    g.first_starts = false;
+    g.t.meta.switches = vec![false; cobaltite_ir::LAST_SWITCH as usize + 1];
+    g.all();
+    std::mem::take(&mut g.errors)
+}
+
 /// What the program refers to by index, and has in [`Meta`].
 #[derive(Default)]
 pub(crate) struct Tables {

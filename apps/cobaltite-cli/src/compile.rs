@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
+use crate::json::Sink;
 use crate::run::{lowered, report_assumed, Lowered};
 use crate::terminal::complain;
 use crate::Options;
@@ -27,8 +28,27 @@ fn compile(o: &Options) -> Result<ExitCode, ExitCode> {
         return Err(wrong("--input and --mcs are for run; compiled programs do not have them.".into()));
     }
     let all = lowered(o)?;
-    report_assumed(&all, &mut crate::json::Sink::Text);
+    report_assumed(&all, &mut Sink::Text);
     build(o, &all, output).map(|()| ExitCode::SUCCESS)
+}
+
+/// Whether these programs can be compiled, whichever of them starts the run; what is refused is told to `sink`. Neither
+/// clang nor the runtime is needed for that.
+pub fn accepts(all: &Lowered, sink: &mut Sink) -> bool {
+    let sources: Vec<String> = (0..all.programs.len()).map(|i| all.file(i)).collect();
+    let errors = cobaltite_llvm::refused(&all.programs, &sources);
+    for e in &errors {
+        // The file of the program, also for a place in a copybook, as the outermost COPY statement has it.
+        let outermost = std::iter::successors(Some(&e.position), |p| p.copied_at.as_deref()).last().and_then(|p| p.file.as_deref());
+        let program = sources.iter().position(|s| Some(s.as_str()) == outermost).unwrap_or(0);
+        let refusal = cobaltite_ir::Error { position: e.position.clone(), text: e.text.clone() };
+        crate::refusals::tell(sink, &told(all, e), &refusal, Path::new(&sources[program]), &all.programs[program].unspecified);
+    }
+    errors.is_empty()
+}
+
+fn told(all: &Lowered, e: &cobaltite_llvm::Error) -> String {
+    format!("{}:{}:{}: {}", all.file_of(&e.position, ""), e.position.line, e.position.column, e.text)
 }
 
 /// Compiles the programs to the native program `output`, or to its LLVM IR with --emit-llvm.
@@ -43,7 +63,7 @@ pub fn build(o: &Options, all: &Lowered, output: &Path) -> Result<(), ExitCode> 
         Ok(ll) => ll,
         Err(errors) => {
             for e in errors {
-                complain(&format!("{}:{}:{}: {}", all.file_of(&e.position, ""), e.position.line, e.position.column, e.text));
+                complain(&told(all, &e));
             }
             return Err(ExitCode::from(1));
         }
