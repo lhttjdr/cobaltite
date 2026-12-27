@@ -8,7 +8,7 @@ size: M
 estimate_h: 1.2
 actual_min: 0
 progress: 0
-depends: [T0704, T0705, T0706, T0707]
+depends: [T0704, T0705, T0706, T0707, T0853]
 ---
 
 ## Brief

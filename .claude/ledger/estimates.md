@@ -801,3 +801,14 @@ Retro:
 - Reviews of a patch found faults which main had already (screens stopped after CONNECT, cobol.dir left out in silence). From now: the brief of a review asks for "the same fault elsewhere, on main too".
 - The connection was lost for 10 minutes (new address after a restart of the router); the test went on at the box. T0852 makes the full test independent of the connection.
 - One red test came from the JVM (T0852), none from the product.
+
+### Batch 289 (2026-12-27 21:43, main 3d3c97cf4)
+
+7 tasks closed, and parts of T0690 (steps 1 and 2 of 5, 30 min), T0844 (A and B, 87 min) and T0842 (first part, 74 min). Closed: 3.7 h estimated, 3.7 h actual, ratio 0.99; median factor 1.08, median |factor - 1| 0.79 (batch 288: 0.40), on seven small tasks. Per task: tasks/done/.
+Over the estimate: T0850 1.83 (four looks of the reviewer, a new author), T0704 3.17 (its time has the EC2 run of the whole chain T0697 to T0706; the three tasks T0704 to T0706 together 0.73). Under it: T0697 0.42, T0705, T0706.
+Box: 19:59 to 21:36, 1.6 h, Spot 1.38 USD an hour, about 2.5 USD with tax (approved: 3 h, 3-5 USD). CPU 40 % on average; 60 to 71 % from 20:15 to 20:45, under 15 % from 20:45 to 21:05.
+Retro:
+- The merged tree was built before the start and tested complete while the authors ran their lists: all failures between tasks were known 35 minutes after the start. Keep it.
+- The 20 idle minutes were the wait for one line (three PL/SQL tasks in one worktree, a probe on Oracle first). From now: tasks which wait for a probe have a worktree of their own, and the probe is run at the end of the round before.
+- The late review found a wrong error number after the tests were green. From now: what a probe changes gets its case for each measured line, before the commit.
+- The estimate of a chain in one worktree is compared as a sum, not by task.

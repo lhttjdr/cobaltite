@@ -1,7 +1,7 @@
 ---
 id: T0749
 title: Java tests - a JVM warning about /tmp/hsperfdata is taken for the answer of the compiler, so a test fails now and then
-state: planned
+state: dropped
 priority: medium
 owner: java-engineer
 size: XS
@@ -22,3 +22,5 @@ Seen in batch 282: `a_stray_line_fails_one_request` (java `--test sql`) failed o
 - 2026-12-26 19:33 pm: created from the report of the merge of batch 282.
 
 ## Result
+
+- 2026-12-27 18:20 pm: dropped, done with T0852 (same warning).

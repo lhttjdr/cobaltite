@@ -8,7 +8,7 @@ size: M
 estimate_h: 2.1
 actual_min: 0
 progress: 0
-depends: [T0688]
+depends: [T0688, T0853]
 ---
 
 ## Brief

@@ -14,6 +14,8 @@ Scripts: `C:/Users/lhttjdr/.cobaltite/ec2/`, run from Bash.
 | `box.sh sync`, then `box.sh run '<command>'` | the same for the main checkout |
 | `r.sh '<command>'` | one command, without the ulimit |
 | `box.sh up`, `down`, `destroy` | the PM only, see the skill `ec2-round`. If the box is down, stop and report it |
+| `box.sh admit` | lets this workstation in again when its address changed (an ssh timeout while the box runs) |
+| `box.sh run "bash ~/logs/fm4-latest/follow.sh <tree>"` | the result of a full merge test after a lost connection; exits 2 if the run was of another tree (`<tree>+overview` if pages were regenerated) |
 
 ## Using it
 

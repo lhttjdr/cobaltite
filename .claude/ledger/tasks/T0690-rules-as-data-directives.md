@@ -6,9 +6,14 @@ priority: high
 owner: runtime-engineer
 size: L
 estimate_h: 2.3
-actual_min: 0
-progress: 0
-depends: [T0689]
+actual_min: 30
+progress: 40
+started: 2026-12-27 18:20
+updated: 2026-12-27 20:43
+depends: [T0689, T0697]
+claims: [crates/cobaltite-rules/src/options.rs, crates/cobaltite-rules/directives, crates/cobaltite-rules/src/directive_files.rs]
+worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0697-mf-names
+branch: t0697-mf-names
 ---
 
 ## Brief
@@ -19,9 +24,125 @@ Raised by the user on 2026-12-26: flaws of the design are fixed early, before mo
 
 ## Time
 
+- 2026-12-27 18:20 → 2026-12-27 18:30 runtime-engineer: 10 min, step 1
+- 2026-12-27 18:45 → 2026-12-27 19:00 runtime-engineer (second author): 15 min, step 2
+- 2026-12-27 19:05 → 2026-12-27 19:10 runtime-engineer: 5 min, the two points of the review of step 2
+
 ## Log
 
 - 2026-12-26 17:15 pm: created on the user's request.
 - 2026-12-26 17:30 pm: scope: steps 5 to 8 of tasks/done/T0688-rules-as-data-design.md, section 6.
+- 2026-12-27 18:21 runtime-engineer: base of T0690-1.patch, the state with T0697 uncommitted, as a tree in the repository: 7a28891999e4f3620378b4f43901d24ae1e9c15c (on HEAD 07a061646).
+- 2026-12-27 18:30 runtime-engineer: split into 5 steps (below). Step 1 written, NOT COMPILED, no cargo was run; blocked: needs EC2. progress 25: 1 step of 5, the larger ones are 3 and 4.
+- 2026-12-27 18:30 runtime-engineer: checked without Rust: a node script with the old tables and conditions and one with the new records give the same reason or none at all 54 releases and levels, for the 213 directives and every value of the 22 conditions, with and without NO (557,401 comparisons); it is a model of the Rust, not the Rust. The texts were copied by script. The proof is options::dump on EC2, without writing hashes.tsv.
+- 2026-12-27 18:37 runtime-engineer: T0690-1.patch renewed on the corrected T0697: from tree cd822d2ec83069f96f3edf3bf960290c36edabb6 to bdb96fd192e80a1e4c8b7a94e3270b921b1f0f36; it applies on the result of the script. Its content is the same.
+- 2026-12-27 19:00 runtime-engineer (second author): step 2 and the two points of the review written, NOT COMPILED, no cargo was run; blocked: needs EC2. T0690-2.patch goes from tree bdb96fd192e80a1e4c8b7a94e3270b921b1f0f36 to 056bb5150b5aa515b99fb65ac1d4702d04bca880; applied on the first it gives the second.
+- 2026-12-27 19:00 runtime-engineer (second author): old and new compared by a node script, a model of the Rust and not the Rust: 54 releases, 1024 names, 212 values, 11,833,398 comparisons of place, value, untold and default. 841 differ, all in the place of 13 forms with NO: NOALPHALITCONT, NOAPOST, NOARITHMETIC, NOASSIGN, NOBINLIT, NODIALECT, NOIDXFORMAT, NOINTDATE, NOLITVALSIZE, NOPROTOTYPE, NOQUOTE, NOREMAINDER, NOSWITCHTYPE. By reading, no arm of `micro_focus()` takes them, so they are refused before the place is looked at. Each is a line of mf.txt, so options::dump decides it.
+- 2026-12-27 19:10 runtime-engineer: the two points of the review of step 2 done, NOT COMPILED: the left-over comment is gone; `apply_passing` compares ARITHMETIC, INTLEVEL and NOINTLEVEL without hyphens, before and after the first program (tests: micro_focus_arithmetic_not_in_set_with_a_hyphen_cyadir_hrcdrhcdir1a, micro_focus_intlevel_not_in_set_hrcdrhcdir3t in options.rs, intlevel_in_set_hrcdrhcdir3t in cobaltite-semantics). T0690-2.patch RENEWED: from tree bdb96fd192e80a1e4c8b7a94e3270b921b1f0f36 now to 88306cebae0bc50ea5e9011bd4251c70a0082581; it applies. That tree is the index of koopa-rs-t0704-mf-directives.
+
+### Steps
+
+Each is a patch of its own, tested by options::dump without the write variable and the tests of cobaltite-rules.
+
+| Step | What | Hours, guessed |
+| --- | --- | --- |
+| 1 | directives/MF.toml and its reader (`has`, `why`, `since`, forms): which release has which directive and value. MF_LEVELS, MF_LEVELS_16_TO_19, MF_CAME_WITH, MF_GONE_WITH and 20 texts go out of options.rs | done, unproved |
+| 2 | place in $SET (ANYWHERE, INITIAL, INITIAL_EARLY; ARITHMETIC, DBSPACE, INTLEVEL by release), values which no page tells (UDI073, UDI074), defaults by release (NOFASTINIT, NOPRESERVECASE, OEM, NODBCS), DIALECT before level 11, RM, DBSPACE"MIXED" | done, unproved |
+| 3 | forms without effect, refused, points, managed, defaults. The scans of tests/unspecified.rs must then read the data too | 0.7 |
+| 4 | forms which set rules and settings; those which compute stay Rust, by `code` | 1.0 |
+| 5 | options.rs split: reading, settings, mf, ibm, gnucobol, openesql. Moves only; needs options.rs alone | 0.3 |
+
+### Which tasks can start when
+
+| Task | After | Why |
+| --- | --- | --- |
+| T0691 | any time for `Rules::family()` and `run.markup`; step 1 for what depends on the release | it needs `since` in rules/*.toml, which is not there: the reader of step 1 (`Since`, `later` in directive_files.rs) can be used for it |
+| T0693, T0704, T0705, T0706 | step 1, if merged before step 3 starts; else after step 4 | each changes a few arms of `micro_focus()`, which steps 3 and 4 move |
+| T0707 | step 1 for the runtime, Java and native; its one arm as the line above | |
+| T0710 | T0704 to T0707, and the lists of DIALECT where they are then | steps 1 to 5 do not move the lists |
+| T0708, T0709 | T0710, T0708 (their own `depends`) | |
+
+During steps 3 to 5 options.rs is closed to others.
+
+### To run on EC2, step 1
+
+On the tree of T0697, after its own tests; T0690-1.patch applies on it.
+1. `COBALTITE_GOLDEN=full cargo test --locked -p cobaltite-rules --lib options::dump`, WITHOUT COBALTITE_WRITE_OPTIONS_DUMP: hashes.tsv is unchanged and must stay so.
+2. `cargo check --locked --workspace --tests`: no new warnings.
+3. `cargo test --locked --no-fail-fast -p cobaltite-rules` (new: --test directive_files; dialect_questions has 18 lines less; manual_pages, as docs changed).
+4. `cargo test --locked --no-fail-fast -p cobaltite-cli --test guide_directives --test rules --test detect`.
+
+### To run on EC2, step 2
+
+On the tree of T0690-1.patch, after the tests of step 1; T0690-2.patch applies on it.
+1. `COBALTITE_GOLDEN=full cargo test --locked -p cobaltite-rules --lib options::dump`, WITHOUT COBALTITE_WRITE_OPTIONS_DUMP: hashes.tsv and mf.txt are unchanged and must stay so.
+2. `cargo check --locked --workspace --tests`: no new warnings.
+3. `cargo test --locked --no-fail-fast -p cobaltite-rules` (new tests in --test directive_files and --test unspecified; dialect_questions has 3 lines less; manual_pages, as docs changed).
+4. `cargo test --locked --no-fail-fast -p cobaltite-cli --test guide_directives --test rules --test detect --test unspecified`.
+5. `cargo test --locked --no-fail-fast -p cobaltite-interp --test micro_focus_defaults --test micro_focus_values --test micro_focus_dbcs`.
+6. `cargo test --locked --no-fail-fast -p cobaltite-semantics --test options -- arithmetic_in_set_cyadir_hrcdrhcdir1a intlevel_in_set_hrcdrhcdir3t`.
+
+## Notes for others
+
+- PM: step 2 moves lines of options.rs again: 63 numbers in docs/unspecified-inventory.tsv changed. The arm of COPYPATH and `copy_path_without_effect` are untouched, for T0850.
+- PM: the message on a late ARITHMETIC says "最初の行" also at 2.1 and 2.2 Update 2 to 4.0, whose pages have "初期". Kept, as step 2 changes no behaviour. The places of the others, but DBSPACE and INTLEVEL, are by the page of 11.0 at every release.
+- PM: still in Rust: `retries_unless_rm`, `sees_record_locks`, `intlevel_counts` (effects, step 4), and the places of CICSECM, REWRITE-LS and SOURCE-ENCODING.
+
+- PM: steps 3 and 4 of T0689 (`since` in rules/*.toml with `with_syntax` and STORAGE_CHECKED; the lists of DIALECT, ACU, RM, NORM, MS) are open in its log, but the task is merged, and I found no other task for them. T0691, T0698 and T0710 build on them.
+- PM: options.rs is 243 lines shorter, so 63 places in docs/unspecified-inventory.tsv have new line numbers. Another branch which moves lines of options.rs, or changes one of the tables which went, conflicts there: its change goes into directives/MF.toml.
+- PM: five rows of tools/mf-manuals/ja-40-60-directive-changes.tsv name lines of options.rs; I did not check or change them.
+- 2026-12-27 20:09 runtime-engineer: options::dump on tree 88306ceba (T0697, steps 1 and 2) passes with COBALTITE_GOLDEN=full and without the write variable: 6 passed, no row differs. Proof of T0697 for the rules too.
+- 2026-12-27 20:43 runtime-engineer: union of the lists on EC2 (tree ab7047a42): check 0 warnings; 14 library crates and 14 test targets of the CLI; 3 failures in all, all of them tests and corrected; those three and cobaltite-rules rerun green. No correction; the patches are unchanged. In the chain their trees are 29afb9717 and a6825d0a1.
 
 ## Result
+
+Step 1 is code complete and unproved. C:/Users/lhttjdr/.cobaltite/patches/T0690-1.patch, from tree cd822d2ec83069f96f3edf3bf960290c36edabb6 to bdb96fd192e80a1e4c8b7a94e3270b921b1f0f36. Uncommitted in the worktree, on top of T0697.
+
+Differs from the design: `has = true/false` with `why` in place of `absent` and `gone`, one key for both; `why` names a text of `[why]`, as several directives share one; `only` and `on` are not there, as nothing needs them yet. A directive which all releases have has no record until steps 3 and 4.
+
+Step 2 is code complete and unproved: C:/Users/lhttjdr/.cobaltite/patches/T0690-2.patch. New keys `page`, `set`, `set-why`, `default`, and `point` in forms. `lists_of_options_are_whole` also wants the values, NO forms and defaults of the file; the reader refuses values not in capitals, and `[NOA]` with `[A]` in either order. ja-40-60-directive-changes.tsv keeps only what the manuals say; its three columns on Cobaltite are gone.
+
+## Review
+
+### Step 1, 2026-12-27
+
+2026-12-27 18:45 reviewer: **PASS** for step 1 (T0690-1.patch), with two points for step 3. By reading and by scripts; nothing compiled, so options::dump on EC2 is still the proof.
+
+Checked and right:
+- The patch applies on tree cd822d2ec and gives bdb96fd19.
+- No change of behaviour: my own model, written from the Rust and the data without the script of the author, takes the old tables, conditions and texts from options.rs and the new ones from MF.toml. Without a version and at all 53 releases and levels, each name with and without NO, 35 values: 898,128 comparisons of the whole text, 0 differ. `only_up_to_level_12` is the same for every name.
+- `MF` alone and an unknown version are the last release, as before. LEVEL-n goes by `meant`, both lines of level 12 by `since."level 12"`, as decided in the reviews of T0689.
+- options::dump sees the moved arms: every directive of the file (alone, with NO, with "1") and every value which the old arms named is a line of mf.txt, compared at each release and place with the text of the refusal. hashes.tsv and mf.txt are not in the patch.
+- Mistakes in the file are errors with their line, and a panic at first use for the built-in file. Messages and lines of the test were followed by hand. A wrong name of a directive fails lists_of_options_are_whole.
+- Compile errors: none found (borrows, closures, lifetimes, toml_edit 0.25.21).
+- unspecified-inventory.tsv: all 63 changed places point to the same line of code as before. dialect_questions.tsv has the 4 constants which are left. 213 directives is right. en, zh, ja agree, spacing is right.
+
+For step 3, before the first arm of `micro_focus()` moves:
+1. src/options/dump.rs, `lists_of_options_are_whole`: it asks for the names of the file, not for the values and NO forms of `[[X.form]]`. Today none is missing in mf.txt. But the values of `micro_focus()` are found by `words_of`, which reads Rust: each arm which goes into the data leaves this check, and a new, misspelt or lower-case value in the file is told by nothing. Add the forms of the file to `wanted`, and let the reader refuse a value which is not in capitals.
+2. src/directive_files.rs, `directive`: `[A]` and then `[NOA]` is an error, `[NOA]` and then `[A]` is not. Check both ways, with a line in the test.
+
+Format for the next tasks: good for T0853 (`Since` and `later` are generic, but private: make them pub(crate)) and for T0704 to T0707. T0698 needs more: a `page` for each record (`rules --why` shows it, today it is only inside the texts of `[why]`), the place of each statement, and a file whose name is not that of the vendor. All can be added without a change of what is there.
+
+Not of this patch: tools/mf-manuals/ja-40-60-directive-changes.tsv has old line numbers of options.rs, and says that SSRANGE"3" is taken at every level, which does not hold.
+
+### Step 2, 2026-12-27
+
+2026-12-27 19:10 reviewer: **PASS** for step 2 (T0690-2.patch, tree bdb96fd19 → 056bb5150), with two small points to do before the EC2 run. By reading and by a script; nothing compiled, so options::dump on EC2 is still the proof.
+
+To do:
+1. src/options.rs:3970: the constant DIALECT_CAME_WITH_LEVEL_11 went, its doc comment stayed and is now the start of that of `MF_11_WITHOUT_BOOK_NE_3`. Remove the two lines.
+2. src/options.rs, `apply_passing` (`s.name == "ARITHMETIC"`, and the names INTLEVEL and NOINTLEVEL) compares with the hyphens, while `micro_focus()` and the file do not count them. `$SET ARITH-METIC"MF"` after the first line of code at a release with `never` (LEVEL-1 to 15, 2.2, 2.2 Update 1): refused before by INITIAL, now taken without a word, as `late_initial` has nothing for `Never` and `does_same` holds. Older than this patch: before the first program a value which changes something (`ARITH-METIC"OSVS"`, `INT-LEVEL"4"`) is taken there in $SET. Compare without hyphens, with a test. options::dump has no such spelling.
+
+Checked and right:
+- The two points of step 1 are done, with tests: `forms_and_defaults()` is in `wanted`, values not in capitals are errors, `[NO-A]` then `[A]` is an error.
+- No other change of behaviour: my own model takes the old tables, conditions and texts from options.rs and the new ones from both MF.toml. Without a version and at all 53 releases and levels, 1587 names (with NO, with hyphens), 33 values: 2,999,646 comparisons. Missing directives, missing and untold values with their texts and codes, and the four defaults: 0 differ. Places with the text of a late one: 841 differ, all of the 13 NO forms.
+- The 13 NO forms: true on every way in. `micro_focus()` has no arm for them, with or without a value, and they are in no list of defaults or of those without effect, so each is `Refused("")`. `take` returns that before it looks at the place, for $SET, the command line, project and cobol.dir. `NOARITHMETIC` does not enter the branch for `never`. In lists of DIALECT (NOQUOTE, NOAPOST) nothing changes, as they are taken as before all.
+- DIALECT up to level 10, DIALECT"RM" and DBSPACE"MIXED" before 2.3 Update 1 are now refused in `value_missing_at_level`: values are upper case by then, no list sets them, `apply_to_file` takes only HOSTARITHMETIC, and cobol.dir does not pass them over, as before.
+- options::dump sees each moved fact: every name of the file, with NO too, every form and default is a line of mf.txt, compared at each release and place with the text; defaults are in the rows without options, DBCS by `dbcs_level_noticed`. hashes.tsv and mf.txt are not in the patch.
+- Compile errors: none found.
+- Inventory: 63 changed places, each on the same line of code as before. UDI073 and UDI074 stay at `value_untold_at_level`; the walk of tests/unspecified.rs reads their codes from directives/*.toml. dialect_questions.tsv: the 3 lines are the 3 constants which went.
+- Docs: en, zh, ja agree, spacing right, no history or task ids added.
+
+For the EC2 list: add `-p cobaltite-semantics arithmetic_in_set_cyadir_hrcdrhcdir1a`, as the place of ARITHMETIC moved. Without effect: tools/rename-mf-versions.js:78 still names NODBCS_ON_EVERY_PLATFORM.
+
+- 2026-12-27 21:43 pm: steps 1 and 2 merged with batch 289, main 3d3c97cf4; the rest is paused by the user.

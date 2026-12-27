@@ -7,6 +7,11 @@ stale: check with `pgrep` before trusting them.
 
 ## In use
 
+- 2026-12-27 20:05 merge-tester: batch289 and merge-warm (full test, Oracle slot merge)
+
+
+
+
 
 
 
@@ -842,3 +847,7 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-27 16:11 T0824 T0841 T0846 T0840 procobol-engineer used ~60 min (47489b2c6, b6b7f1cdd, c6e28c474: check 0 warnings, Oracle suite both sets, ODBC green); target/tmp deleted, box left up
 - 2026-12-27 17:37 merge-tester T0848: done with the box (16:12 to 17:37); batch 288 pushed (279f4e789, 22 tasks), one full test (Oracle lane last, 1227 s) and java sql once more; batch288 removed, merge-warm kept; box left up.
 - 2026-12-27 17:38 pm: box down. Round of batch 288: 16:10 to 17:38, 1.5 h, about 2.3 USD, CPU 39 %. The approval of 16:10 is used up. The security group admits 60.120.196.153/32 (new address of the workstation, added 17:32) and still 60.87.146.228/32. Links in ~/standard-85/w removed; merge-warm kept; / 85 % full: clean at the next start.
+- 2026-12-27 20:00 pm: box up 19:59 (approved 19:58: at most 3 h, 3-5 USD) for batch 289, 10 tasks. Cap 22:59.
+- 2026-12-27 20:57 procobol-engineer T0851 T0852 T0842: done with the box (20:00 to 20:57); 1c8ff1bdf f266ee833 e31e013c5, related tests and Oracle suite green; target/tmp and target/release removed, /dev/shm/w/t0851-to-date left; box left up.
+- 2026-12-27 21:05 procobol-engineer T0842: done with the box (21:01 to 21:05); 935e75899; target/tmp removed; box left up.
+- 2026-12-27 21:45 pm: box stopped by itself (idle) about 21:36. Round of batch 289: 19:59 to 21:36, 1.6 h, about 2.5 USD, CPU 40 %. The approval of 19:58 is used up. For the next start: remove ~/win-batch289, ~/win-batch289.json and the link ~/standard-85/w/batch289; merge-warm stays; / is 86 % full.
