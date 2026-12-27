@@ -437,3 +437,31 @@ message = [
   "PL/SQL: Statement ignored",
   "Help: https://docs.oracle.com/error-help/db/ora-06550/",
 ]
+
+[[case]]
+name = "CAST_TO_RAW and HEXTORAW take a CLOB, a RAW parameter and RAWTOHEX a BLOB"
+manual = "PTR 19, UTL_RAW, CAST_TO_RAW; SQL Language Reference 19, ch. 7, HEXTORAW: CLOBs can be passed in as arguments through implicit data conversion; PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE C CLOB := '4a'; Q NCLOB := '4b'; B BLOB := HEXTORAW('0AFF'); BEGIN :1 := RAWTOHEX(UTL_RAW.CAST_TO_RAW(C)); :2 := RAWTOHEX(UTL_RAW.CAST_TO_RAW(C || 'x')); :3 := RAWTOHEX(HEXTORAW(C)); :4 := RAWTOHEX(HEXTORAW(C || Q)); :5 := RAWTOHEX(B); :6 := UTL_RAW.LENGTH(B); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "3461" }, { value = "346178" }, { value = "4A" }, { value = "4A4B" }, { value = "0AFF" }, { value = "2" }]
+
+[[case]]
+name = "RAWTOHEX of a BLOB of more than 16380 bytes is refused"
+manual = "LR 19, ch. 2, SQL Functions in PL/SQL Expressions: BLOB values of up to 16380 bytes"
+block = "DECLARE B BLOB := HEXTORAW(RPAD('4', 32762, '1')); BEGIN :1 := RAWTOHEX(B); END;"
+binds = [{ type = "text" }]
+refused = "RAWTOHEX of a BLOB of more than 16380 bytes"
+
+[[case]]
+name = "RAWTOHEX of a BLOB without bytes is NULL"
+manual = "LR 19, ch. 2, SQL Functions in PL/SQL Expressions; measured"
+block = "BEGIN :1 := RAWTOHEX(EMPTY_BLOB()); END;"
+binds = [{ type = "text" }]
+gives = [{}]
+
+[[case]]
+name = "CAST_TO_RAW of a CLOB with a second argument is PLS-00306"
+manual = "PTR 19, UTL_RAW, CAST_TO_RAW; PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE C CLOB := 'c'; R RAW(4); BEGIN R := UTL_RAW.CAST_TO_RAW(C, 1); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 45:", "PLS-00306: wrong number or types of arguments in call to 'CAST_TO_RAW'", "..."]

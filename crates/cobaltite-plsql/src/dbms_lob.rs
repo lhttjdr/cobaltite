@@ -81,6 +81,15 @@ fn function_named(s: &str) -> Option<Function> {
     })
 }
 
+/// The other subprograms of DBMS_LOB (PL/SQL Packages and Types Reference 19, DBMS_LOB, "Summary of DBMS_LOB Subprograms"), which the
+/// package has, so that a call is no PLS-00302.
+const NOT_DONE: &[&str] = &[
+    "CLOB2FILE", "CONVERTTOBLOB", "CONVERTTOCLOB", "COPY_DBFS_LINK", "COPY_FROM_DBFS_LINK", "DBFS_LINK_GENERATE_PATH", "FILECLOSE", "FILECLOSEALL",
+    "FILEEXISTS", "FILEGETNAME", "FILEISOPEN", "FILEOPEN", "FRAGMENT_DELETE", "FRAGMENT_INSERT", "FRAGMENT_MOVE", "FRAGMENT_REPLACE", "GETCHUNKSIZE",
+    "GETCONTENTTYPE", "GETOPTIONS", "GET_DBFS_LINK", "GET_DBFS_LINK_STATE", "GET_STORAGE_LIMIT", "ISREMOTE", "ISSECUREFILE", "ISTEMPORARY",
+    "LOADBLOBFROMFILE", "LOADCLOBFROMFILE", "LOADFROMFILE", "MOVE_TO_DBFS_LINK", "SETCONTENTTYPE", "SETOPTIONS", "SET_DBFS_LINK",
+];
+
 pub(super) fn named<'n>(m: &Machine, name: &'n [Name]) -> Option<Named<'n>> {
     Some(match of_package(m, name)? {
         [] => Named::Package,
@@ -89,6 +98,8 @@ pub(super) fn named<'n>(m: &Machine, name: &'n [Name]) -> Option<Named<'n>> {
                 Named::Procedure(p)
             } else if let Some(f) = function_named(&one.text) {
                 Named::Function(f)
+            } else if NOT_DONE.contains(&one.text.as_str()) {
+                Named::NotYet("a subprogram of DBMS_LOB which this interpreter does not have")
             } else {
                 Named::Unknown(one)
             }
@@ -218,6 +229,7 @@ enum ArgClass {
     Other,
 }
 
+/// What an argument is for a parameter of a LOB type. A text goes into a CLOB and a RAW into a BLOB (PL/SQL User's Guide 10.2, Table 3-1).
 fn arg_class(m: &Machine, e: &Expr) -> ArgClass {
     if matches!(e.kind, ExprKind::Null) {
         return ArgClass::Null;
@@ -227,11 +239,14 @@ fn arg_class(m: &Machine, e: &Expr) -> ArgClass {
     }
     match composite::type_of(m, e) {
         Some(Type::Lob(k)) => ArgClass::LobK(norm(k)),
-        Some(Type::Varchar2 { .. } | Type::Char { .. }) => ArgClass::Text,
+        Some(Type::Varchar2 { .. } | Type::Char { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. }) => ArgClass::Text,
+        Some(Type::Raw { .. }) => ArgClass::LobK(LobK::Blob),
         Some(_) => ArgClass::Other,
+        None if match_type_of_expr(m, e) == MatchType::Raw => ArgClass::LobK(LobK::Blob),
         None => match family_of(m, e) {
             None => ArgClass::Null,
             Some(Family::Text) => ArgClass::Text,
+            Some(Family::Lob(k)) => ArgClass::LobK(norm(k)),
             _ => ArgClass::Other,
         },
     }
@@ -239,12 +254,19 @@ fn arg_class(m: &Machine, e: &Expr) -> ArgClass {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum BufferClass {
+    /// They convert to one another.
     Raw,
     Text,
+    /// Converts to a VARCHAR2 and not to a RAW: a CLOB, a number, a datetime, a ROWID.
+    Characters,
+    /// Converts to a RAW and not to a VARCHAR2: a BLOB.
+    Bytes,
     Unknown,
     Other,
 }
 
+/// What an argument is for a buffer or a pattern, which is a VARCHAR2 for a CLOB and a RAW for a BLOB, by the implicit conversions of
+/// PL/SQL (PL/SQL User's Guide 10.2, Table 3-1).
 fn buffer_class(m: &Machine, e: &Expr) -> BufferClass {
     if matches!(e.kind, ExprKind::Null) || matches!(&e.kind, ExprKind::Text(t) if t.is_empty()) {
         return BufferClass::Unknown;
@@ -252,21 +274,32 @@ fn buffer_class(m: &Machine, e: &Expr) -> BufferClass {
     if matches!(e.kind, ExprKind::Text(_)) {
         return BufferClass::Text;
     }
+    let of_family = |f: Family| match f {
+        Family::Text => BufferClass::Text,
+        Family::Raw => BufferClass::Raw,
+        Family::Lob(LobType::Clob | LobType::Nclob) | Family::Number | Family::Datetime | Family::YearMonth | Family::DaySecond => BufferClass::Characters,
+        Family::Lob(LobType::Blob) => BufferClass::Bytes,
+        _ => BufferClass::Other,
+    };
     match composite::type_of(m, e) {
         Some(Type::Raw { .. }) => BufferClass::Raw,
-        Some(Type::Varchar2 { .. } | Type::Char { .. }) => BufferClass::Text,
-        Some(_) => BufferClass::Other,
-        None => match family_of(m, e) {
-            Some(Family::Text) => BufferClass::Text,
-            None => BufferClass::Unknown,
-            _ => BufferClass::Other,
-        },
+        Some(Type::Rowid) => BufferClass::Characters,
+        Some(t) => of_family(t.family()),
+        None => family_of(m, e).map_or(BufferClass::Unknown, of_family),
     }
+}
+
+/// Whether the buffer of READ is a variable whose conversion from the VARCHAR2 or RAW of the parameter is not done, as no page tells how long
+/// the value of the parameter can be there.
+pub(super) fn read_into_another_type(m: &Machine, args: &[Expr]) -> bool {
+    args.get(3).and_then(|e| composite::type_of(m, e)).is_some_and(|t| !matches!(t, Type::Raw { .. } | Type::Varchar2 { .. } | Type::Char { .. }))
 }
 
 /// The kinds of LOB of the overloads of a subprogram, its LOB parameters (their index and
 /// whether they are IN OUT) and where its buffer and pattern are (if it has one).
-fn signature_proc(p: Procedure) -> (&'static [LobK], &'static [(usize, bool)], Option<(usize, Option<usize>)>) {
+type Signature = (&'static [LobK], &'static [(usize, bool)], Option<(usize, Option<usize>)>);
+
+fn signature_proc(p: Procedure) -> Signature {
     use LobK::*;
     match p {
         Procedure::CreateTemporary | Procedure::FreeTemporary | Procedure::Erase | Procedure::Trim | Procedure::Open | Procedure::Close => {
@@ -279,7 +312,7 @@ fn signature_proc(p: Procedure) -> (&'static [LobK], &'static [(usize, bool)], O
     }
 }
 
-fn signature_func(f: Function) -> (&'static [LobK], &'static [(usize, bool)], Option<(usize, Option<usize>)>) {
+fn signature_func(f: Function) -> Signature {
     use LobK::*;
     match f {
         Function::IsOpen | Function::GetLength | Function::Substr => (&[Blob, Clob, Bfile], &[(0, false)], None),
@@ -311,12 +344,12 @@ fn select(m: &Machine, least: usize, most: usize, kinds: &[LobK], lobs: &[(usize
     if cands.len() > 1 {
         if let Some((idx, _)) = buffer {
             let b = buffer_class(m, &args[idx]);
-            if b == BufferClass::Raw {
+            if matches!(b, BufferClass::Raw | BufferClass::Bytes) {
                 let kept: Vec<LobK> = cands.iter().copied().filter(|k| matches!(k, LobK::Blob | LobK::Bfile)).collect();
                 if !kept.is_empty() {
                     cands = kept;
                 }
-            } else if b == BufferClass::Text {
+            } else if matches!(b, BufferClass::Text | BufferClass::Characters) {
                 let kept: Vec<LobK> = cands.iter().copied().filter(|k| *k == LobK::Clob).collect();
                 if !kept.is_empty() {
                     cands = kept;
@@ -342,11 +375,16 @@ enum Scalar {
     Pattern,
 }
 
-fn scalar_fits(m: &Machine, e: &Expr, s: Scalar) -> bool {
+fn scalar_fits(m: &Machine, e: &Expr, s: Scalar, kind: LobK) -> bool {
     match s {
         Scalar::Number => matches!(family_of(m, e), None | Some(Family::Number | Family::Text)),
         Scalar::Boolean => matches!(family_of(m, e), None | Some(Family::Boolean)),
-        Scalar::Buffer | Scalar::Pattern => matches!(buffer_class(m, e), BufferClass::Raw | BufferClass::Text | BufferClass::Unknown),
+        Scalar::Buffer | Scalar::Pattern => match buffer_class(m, e) {
+            BufferClass::Raw | BufferClass::Text | BufferClass::Unknown => true,
+            BufferClass::Characters => kind == LobK::Clob,
+            BufferClass::Bytes => kind != LobK::Clob,
+            BufferClass::Other => false,
+        },
     }
 }
 
@@ -391,7 +429,7 @@ pub(super) fn wrong_procedure(m: &Machine, p: Procedure, args: &[Expr]) -> Optio
         Ok(k) => k,
         Err(e) => return Some(e),
     };
-    if scalar_args(p).iter().any(|&(i, s)| i < args.len() && !scalar_fits(m, &args[i], s)) {
+    if scalar_args(p).iter().any(|&(i, s)| i < args.len() && !scalar_fits(m, &args[i], s, kind)) {
         return Some(wrong_of(p.name(), Wrong::Types));
     }
     // Two LOB arguments of APPEND, COPY and COMPARE have the same kind.
@@ -413,7 +451,7 @@ pub(super) fn wrong_function(m: &Machine, f: Function, args: &[Expr]) -> Option<
         Ok(k) => k,
         Err(e) => return Some(e),
     };
-    if scalar_args_function(f).iter().any(|&(i, s)| i < args.len() && !scalar_fits(m, &args[i], s)) {
+    if scalar_args_function(f).iter().any(|&(i, s)| i < args.len() && !scalar_fits(m, &args[i], s, kind)) {
         return Some(wrong_of(f.name(), Wrong::Types));
     }
     for &(i, _) in lobs {
@@ -424,6 +462,12 @@ pub(super) fn wrong_function(m: &Machine, f: Function, args: &[Expr]) -> Option<
         }
     }
     None
+}
+
+/// A variable of another type than a LOB for a parameter IN OUT of a LOB type, which Oracle takes and changes (measured) and this interpreter not yet.
+pub(super) fn changes_no_lob(m: &Machine, p: Procedure, args: &[Expr]) -> Option<String> {
+    let e = signature_proc(p).1.iter().filter(|(_, changed)| *changed).filter_map(|(i, _)| args.get(*i)).find(|e| composite::type_of(m, e).is_some_and(|t| !matches!(t, Type::Lob(_))))?;
+    Some(format!("a variable of another type than a LOB for DBMS_LOB.{} (line {}, column {}), which changes it. Use a variable of CLOB or BLOB", p.name(), e.at.line, e.at.column))
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -453,7 +497,7 @@ fn chars_units(s: &str) -> Vec<u32> {
     s.chars().map(u32::from).collect()
 }
 
-fn units_text(units: &[u32]) -> String {
+pub(super) fn units_text(units: &[u32]) -> String {
     units.iter().filter_map(|&u| char::from_u32(u)).collect()
 }
 
@@ -472,9 +516,13 @@ fn hex_units(s: &str) -> Option<Vec<u32>> {
     Some((0..hex.len() / 2).map(|i| u32::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap_or(0)).collect())
 }
 
+/// The LOB which a procedure changes. "You cannot use the locator returned from this function as a parameter to the DBMS_LOB package" (SQL
+/// Language Reference 19, ch. 7, EMPTY_BLOB, EMPTY_CLOB): that is ORA-22275, as of a freed LOB (measured: WRITEAPPEND, WRITE, TRIM, ERASE, OPEN,
+/// APPEND and COPY). Where the LOB is only read, it is one without characters or bytes (measured: APPEND, COPY, READ, GETLENGTH, INSTR, COMPARE).
 fn require_lob(v: &Value, at: Pos) -> Done<Lob> {
     match v {
         Value::Null => Err(invalid_lob(at)),
+        Value::Lob(l) if l.valid && !l.temp => Err(freed_lob(at)),
         Value::Lob(l) => {
             if l.valid {
                 Ok(l.clone())
@@ -496,7 +544,7 @@ fn input_lob(v: &Value, at: Pos) -> Done<Lob> {
                 Err(freed_lob(at))
             }
         }
-        Value::Text(s) | Value::Char(s) => Ok(Lob { kind: LobType::Clob, units: chars_units(s), open: None, temp: true, valid: true }),
+        Value::Text(s) | Value::Char(s) | Value::NText(s) | Value::NChar(s) => Ok(Lob { kind: LobType::Clob, units: chars_units(s), open: None, temp: true, valid: true }),
         _ => Err(invalid_lob(at)),
     }
 }
@@ -507,7 +555,7 @@ fn function_lob(v: &Value, at: Pos) -> Done<Option<Lob>> {
         Value::Null => Ok(None),
         Value::Lob(l) if l.valid => Ok(Some(l.clone())),
         Value::Lob(_) => Err(freed_lob(at)),
-        Value::Text(s) | Value::Char(s) => Ok(Some(Lob { kind: LobType::Clob, units: chars_units(s), open: None, temp: true, valid: true })),
+        Value::Text(s) | Value::Char(s) | Value::NText(s) | Value::NChar(s) => Ok(Some(Lob { kind: LobType::Clob, units: chars_units(s), open: None, temp: true, valid: true })),
         _ => Err(invalid_lob(at)),
     }
 }
@@ -568,32 +616,24 @@ fn is_raw_buffer(m: &Machine, e: &Expr) -> bool {
     matches!(composite::type_of(m, e), Some(Type::Raw { .. }))
 }
 
+/// The value of a buffer or a pattern, a CLOB as a VARCHAR2 and a BLOB as a RAW.
+fn buffer_argument(v: Value, at: Pos) -> Done<Value> {
+    for_raw(for_varchar2(v, at)?, at)
+}
+
 /// The buffer as the units of the LOB: bytes of a BLOB, characters of a CLOB or NCLOB. A RAW
 /// buffer of a character LOB is its hexadecimal characters; a text buffer of a BLOB is
-/// hexadecimal characters of bytes (measured: a CLOB written with a RAW '41' gets '41').
-fn buffer_units(m: &Machine, e: &Expr, v: &Value, kind: LobType, at: Pos) -> Done<Vec<u32>> {
+/// hexadecimal characters of bytes (measured: a CLOB written with a RAW '41' gets '41'). A CLOB, a number
+/// or a datetime is its text, and a BLOB its bytes ([`buffer_class`]).
+fn buffer_units(v: &Value, kind: LobType, at: Pos) -> Done<Vec<u32>> {
+    let v = buffer_argument(v.clone(), at)?;
     if v.is_null_like() {
         return Ok(Vec::new());
     }
+    let s = as_text(&v, at)?;
     match kind {
-        LobType::Blob => {
-            let Some(s) = v.text_of() else { return Err(bad_arg(2, at)) };
-            if is_raw_buffer(m, e) {
-                // Value::Text of a RAW is its hexadecimal characters.
-                hex_units(s).ok_or_else(|| value_error(Some("hex to raw conversion error"), at))
-            } else {
-                hex_units(s).ok_or_else(|| value_error(Some("hex to raw conversion error"), at))
-            }
-        }
-        LobType::Clob | LobType::Nclob => {
-            let Some(s) = v.text_of() else { return Err(bad_arg(2, at)) };
-            if is_raw_buffer(m, e) {
-                // A RAW to a VARCHAR2 is its hexadecimal characters.
-                Ok(chars_units(s))
-            } else {
-                Ok(chars_units(s))
-            }
-        }
+        LobType::Blob => hex_units(&s).ok_or_else(|| value_error(Some("hex to raw conversion error"), at)),
+        LobType::Clob | LobType::Nclob => Ok(chars_units(&s)),
         LobType::Bfile => Err(Stop::Refused("a BFILE in DBMS_LOB, which the interpreter does not have".into())),
     }
 }
@@ -618,6 +658,18 @@ fn buffer_value(m: &Machine, e: &Expr, units: &[u32], kind: LobType, at: Pos) ->
 }
 
 impl Machine<'_> {
+    /// The value of an argument for a parameter IN of a LOB type, as a LOB where the compilation knows that it is one: a RAW, which has the
+    /// value of a text, and a `||` whose CLOB is NULL ([`arg_class`]).
+    fn lob_argument(&mut self, e: &Expr, at: Pos) -> Done<Value> {
+        let v = self.value(e)?;
+        let text = v.text_of().is_some() && !v.is_null_like();
+        match arg_class(self, e) {
+            ArgClass::LobK(LobK::Blob) if text => fitted(v, &Type::Lob(LobType::Blob), false, at),
+            ArgClass::LobK(LobK::Clob) if text => fitted(v, &Type::Lob(LobType::Clob), false, at),
+            _ => Ok(v),
+        }
+    }
+
     pub(super) fn dbms_lob_procedure(&mut self, p: Procedure, args: &[Expr], at: Pos) -> Done<()> {
         match p {
             Procedure::CreateTemporary => {
@@ -656,9 +708,6 @@ impl Machine<'_> {
                     return Ok(());
                 }
                 let mut lob = require_lob(&v, at)?;
-                if !lob.temp {
-                    return Err(invalid_lob(at));
-                }
                 lob.valid = false;
                 lob.open = None;
                 set_lob_place(self, &args[0], lob, at)
@@ -687,7 +736,7 @@ impl Machine<'_> {
                 set_lob_place(self, &args[0], lob, at)
             }
             Procedure::Read => {
-                let lob = require_lob(&place_value(self, &args[0])?, at)?;
+                let lob = input_lob(&self.lob_argument(&args[0], at)?, at)?;
                 let amount_v = place_value(self, &args[1])?;
                 let offset_v = self.value(&args[2])?;
                 if amount_v.is_null_like() || offset_v.is_null_like() {
@@ -741,7 +790,7 @@ impl Machine<'_> {
                 let amount = integer_arg(&amount_v, at)?;
                 let offset = integer_arg(&offset_v, at)?;
                 let bv = self.value(&args[3])?;
-                let units = buffer_units(self, &args[3], &bv, lob.kind, at)?;
+                let units = buffer_units(&bv, lob.kind, at)?;
                 if amount < 1 || amount > 32767 || amount as usize > units.len() {
                     return Err(bad_arg(2, at));
                 }
@@ -770,7 +819,7 @@ impl Machine<'_> {
                 }
                 let amount = integer_arg(&amount_v, at)?;
                 let bv = self.value(&args[2])?;
-                let units = buffer_units(self, &args[2], &bv, lob.kind, at)?;
+                let units = buffer_units(&bv, lob.kind, at)?;
                 if amount < 1 || amount > 32767 || amount as usize > units.len() {
                     return Err(bad_arg(2, at));
                 }
@@ -780,7 +829,7 @@ impl Machine<'_> {
             Procedure::Append => {
                 let mut dest = require_lob(&place_value(self, &args[0])?, at)?;
                 check_writable(&dest, at)?;
-                let src = input_lob(&self.value(&args[1])?, at)?;
+                let src = input_lob(&self.lob_argument(&args[1], at)?, at)?;
                 if norm(dest.kind) != norm(src.kind) {
                     return Err(bad_arg(1, at));
                 }
@@ -838,7 +887,7 @@ impl Machine<'_> {
             Procedure::Copy => {
                 let mut dest = require_lob(&place_value(self, &args[0])?, at)?;
                 check_writable(&dest, at)?;
-                let src = input_lob(&self.value(&args[1])?, at)?;
+                let src = input_lob(&self.lob_argument(&args[1], at)?, at)?;
                 if norm(dest.kind) != norm(src.kind) {
                     return Err(bad_arg(1, at));
                 }
@@ -890,19 +939,19 @@ impl Machine<'_> {
     pub(super) fn dbms_lob_function(&mut self, f: Function, args: &[Expr], at: Pos) -> Done<Value> {
         match f {
             Function::GetLength => {
-                let v = self.value(&args[0])?;
+                let v = self.lob_argument(&args[0], at)?;
                 match function_lob(&v, at)? {
                     None => Ok(Value::Null),
                     Some(lob) => Ok(Value::Number(Number::from_i32(lob.units.len() as i32))),
                 }
             }
             Function::IsOpen => {
-                let v = self.value(&args[0])?;
-                let lob = require_lob(&v, at)?;
+                let v = self.lob_argument(&args[0], at)?;
+                let lob = input_lob(&v, at)?;
                 Ok(Value::Number(Number::from_i32(if lob.open.is_some() { 1 } else { 0 })))
             }
             Function::Substr => {
-                let v = self.value(&args[0])?;
+                let v = self.lob_argument(&args[0], at)?;
                 let Some(lob) = function_lob(&v, at)? else { return Ok(Value::Null) };
                 let amount = match args.get(1) {
                     None => 32767,
@@ -939,20 +988,18 @@ impl Machine<'_> {
                 })
             }
             Function::Instr => {
-                let v = self.value(&args[0])?;
+                let v = self.lob_argument(&args[0], at)?;
                 let Some(lob) = function_lob(&v, at)? else { return Ok(Value::Null) };
-                let pv = self.value(&args[1])?;
+                let pv = buffer_argument(self.value(&args[1])?, at)?;
                 if pv.is_null_like() {
                     return Ok(Value::Null);
                 }
-                let pattern_s = pv.text_of().unwrap_or_default().to_string();
+                let pattern_s = as_text(&pv, at)?;
                 let pattern: Vec<u32> = if lob.kind == LobType::Blob {
                     match hex_units(&pattern_s) {
                         Some(b) => b,
                         None => return Ok(Value::Null),
                     }
-                } else if is_raw_buffer(self, &args[1]) {
-                    chars_units(&pattern_s)
                 } else {
                     chars_units(&pattern_s)
                 };
@@ -1001,8 +1048,8 @@ impl Machine<'_> {
                 Ok(Value::Number(Number::from_i32(answer)))
             }
             Function::Compare => {
-                let v1 = self.value(&args[0])?;
-                let v2 = self.value(&args[1])?;
+                let v1 = self.lob_argument(&args[0], at)?;
+                let v2 = self.lob_argument(&args[1], at)?;
                 let (Some(a), Some(b)) = (function_lob(&v1, at)?, function_lob(&v2, at)?) else {
                     return Ok(Value::Null);
                 };

@@ -76,6 +76,8 @@ plsql = "interpreter"
   - Or change the parameter to VARCHAR2, or compile with `PICX=CHARF`.
   - Searched: [evidence.md](../../evidence/plsql.md#plsql-char-parameters). Test: `a_char_out_parameter_of_another_type_in_the_guide` (cobaltite-interp).
 - DBMS_LOB works on the internal LOBs of a block, without the database or answers: CLOB, BLOB and NCLOB variables, temporary LOBs (CREATETEMPORARY and FREETEMPORARY), assignment of text to CLOB or NCLOB, and OPEN, CLOSE, ISOPEN, GETLENGTH, READ, WRITE, WRITEAPPEND, APPEND, ERASE, TRIM, SUBSTR, INSTR, COPY and COMPARE ([evidence.md](../../evidence/plsql.md#plsql-dbms-lob)). A locator of a LOB as a bind variable of a block is refused, as the LOB is of the description or of the database.
+- `||`, LENGTH and INSTR take a CLOB or an NCLOB, and `||` gives one, also longer than 32767 bytes. EXECUTE IMMEDIATE and OPEN FOR take a CLOB, and EMPTY_CLOB(), TO_CLOB, TO_NCLOB and TO_BLOB give a LOB ([evidence.md](../../evidence/plsql.md#plsql-dbms-lob)). A comparison of a CLOB (`C = 'abc'`) and other functions of texts, such as `UPPER(C)`, end the block with `not supported yet in PL/SQL: …`. For up to 32767 bytes use a VARCHAR2: `V := C; IF V = 'abc' THEN …`.
+- A CLOB does not convert to a number: with `N` a NUMBER, `N := C || '1'` is PLS-00382, and `(C || '1') + 1` or `ABS(C || '1')` PLS-00306, as in Oracle, also where `C` is NULL. Use a VARCHAR2: `V := C || '1'; N := V;`. A BLOB beside `||` is PLS-00306.
 - Time zones: TIMESTAMP WITH TIME ZONE and TIMESTAMP WITH LOCAL TIME ZONE variables and literals with an offset, SESSIONTIMEZONE, DBTIMEZONE, SYSDATE, CURRENT_DATE, CURRENT_TIMESTAMP, LOCALTIMESTAMP, SYSTIMESTAMP, FROM_TZ, SYS_EXTRACT_UTC, TZ_OFFSET, AT TIME ZONE and AT LOCAL, and EXTRACT of TIMEZONE_HOUR, TIMEZONE_MINUTE, TIMEZONE_REGION and TIMEZONE_ABBR ([evidence.md](../../evidence/plsql.md#plsql-time-zones)). A block reads the session's and the database's time zones from the database when its text, or that of a stored subprogram, has a word of time zones; without a database they are `+00:00`. SYSDATE and SYSTIMESTAMP are the time of the database server, so that a program gives the same with `plsql = "interpreter"` as with `"database"`; without a database they are the clock of this machine at `+00:00`. A time zone region (Europe/Paris, US/Eastern) is refused where its offset is needed, as it needs the time zone file of the database.
 - What it does not do yet, and what the manual does not tell, is refused with `not supported yet`; nothing
   is guessed ([evidence.md](../../evidence/plsql.md#plsql-number-arithmetic)).
@@ -533,8 +535,6 @@ PLS-00494 with ORA-03056 (SELECT INTO) or PLS-00597 (FETCH); an explicit cursor 
 variable with other columns is PLS-00394. An unknown table is PLS-00201 at its name
 ([evidence.md](../../evidence/plsql.md#plsql-records), `tests/cases/rowtype.toml`).
 
-RAW values in a block (SQL Language Reference 23, HEXTORAW and RAWTOHEX; PTR 23, chapter UTL_RAW):
-
 Dates in texts, with TO_DATE and TO_TIMESTAMP (SQL Language Reference 19, ch. 2, "String-to-Date Conversion Rules"):
 
 - Without FX, other punctuation goes for that of the format. The text can have more or fewer blanks and punctuation than the format: `TO_DATE('Jan  5 2024', 'Mon DD YYYY')` and `TO_DATE('Jan 5 2024', 'Mon  DD YYYY')` are 5 January 2024.
@@ -546,6 +546,8 @@ Dates in texts, with TO_DATE and TO_TIMESTAMP (SQL Language Reference 19, ch. 2,
 | `TO_DATE('31-01-24', 'DD-MM-YY')` | `YY in TO_DATE, whose century is that of the current year` | `TO_DATE('31-01-24', 'DD-MM-RR')` |
 | `TO_DATE('31-01', 'DD-MM')` | `a date without a year in TO_DATE, whose year is that of the current date` | `TO_DATE('31-01-2024', 'DD-MM-YYYY')` |
 | `TO_DATE('2024', 'YYYY')` | `a date without a month in TO_DATE, whose month is that of the current date` | `TO_DATE('2024-01', 'YYYY-MM')` |
+
+RAW values in a block (SQL Language Reference 23, HEXTORAW and RAWTOHEX; PTR 23, chapter UTL_RAW):
 
 - HEXTORAW and RAWTOHEX in expressions, and the functions of UTL_RAW (also SYS.UTL_RAW) with their
   constants BIG_ENDIAN, LITTLE_ENDIAN and MACHINE_ENDIAN: the bit, byte, compare, concatenation,
@@ -562,6 +564,7 @@ BINARY_FLOAT and BINARY_DOUBLE in a block (LR 23, ch. 3; SQL Language Reference 
 - The types, SIMPLE_FLOAT and SIMPLE_DOUBLE, the literals `1.5f` and `2d`, and the constants such as BINARY_FLOAT_NAN and BINARY_DOUBLE_INFINITY.
 - IEEE arithmetic and comparisons with NaN and the infinities, IS [NOT] NAN and IS [NOT] INFINITE.
 - Conversions to and from NUMBER, PLS_INTEGER and text in Oracle's text form (`1.5E+000`), TO_BINARY_FLOAT, TO_BINARY_DOUBLE, NANVL, TO_CHAR and TO_NUMBER, and a DATE plus a number of days.
+- ABS, CEIL, FLOOR, ROUND, TRUNC, SQRT and SIGN of one value.
 - Their variables and columns in static SQL.
 - Refused: an infinity or a value of 1.0E+126 or more into a NUMBER (Oracle makes a NUMBER which it shows as `~`), the other SQL functions of these types, a CAST of them to a text or a BOOLEAN, and BULK COLLECT of their columns ([evidence.md](../../evidence/plsql.md#plsql-binary-float)).
 - Tests: crates/cobaltite-plsql/tests/cases/binary_float.toml, checked against Oracle Database Free 23.26.4.

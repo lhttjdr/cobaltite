@@ -2085,9 +2085,25 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
             Binary::Power | Binary::Times | Binary::Divide | Binary::Plus | Binary::Minus | Binary::Modulo => {
                 arith_family(*op, family_of(m, left), family_of(m, right)).ok().flatten()
             }
-            Binary::Concat => Some(Family::Text),
+            Binary::Concat => Some(concatenated_lob(m, left, right).map_or(Family::Text, Family::Lob)),
             _ => Some(Family::Boolean),
         },
+    }
+}
+
+/// The LOB which `||` gives of these operands, or `None` for a text: "If either argument is a CLOB, the result is a temporary CLOB" (SQL Language
+/// Reference 19, ch. 4, Concatenation Operator), and an NCLOB where one is an NCLOB or a national text (ch. 7, CONCAT, "equivalent to the
+/// concatenation operator": CONCAT(CLOB, NCLOB), CONCAT(NCLOB, NCHAR), CONCAT(NCLOB, CHAR) and CONCAT(NCHAR, CLOB) return NCLOB). Of a national
+/// text which is no variable only the run knows that it is one.
+fn concatenated_lob(m: &Machine, left: &Expr, right: &Expr) -> Option<LobType> {
+    let types = [left, right].map(|x| match_type_of_expr(m, x));
+    let national = || [left, right].iter().any(|x| matches!(declared_type_of_part(m, x), Some(Type::Nvarchar2 { .. } | Type::Nchar { .. })));
+    if types.contains(&MatchType::Lob(LobType::Nclob)) {
+        Some(LobType::Nclob)
+    } else if types.contains(&MatchType::Lob(LobType::Clob)) {
+        Some(if national() { LobType::Nclob } else { LobType::Clob })
+    } else {
+        None
     }
 }
 
@@ -2257,6 +2273,11 @@ fn wrong_value(m: &Machine, value: &Expr, to: &Type) -> bool {
             }
         }
     }
+    unassignable(m, value, to)
+}
+
+/// [`wrong_value`] for a value which is no CAST to BOOLEAN.
+fn unassignable(m: &Machine, value: &Expr, to: &Type) -> bool {
     match lob_assignable(match_type_of_expr(m, value), match_type_of_type(to)) {
         Some(fits) => !fits,
         None => family_of(m, value).is_some_and(|f| !assignable(f, to.family())),
@@ -2723,8 +2744,12 @@ fn cast_taken(m: &Machine, value: &Expr, ty: &DataType, to: CastTo) -> Option<bo
         },
         (T::Other, _) => None,
         (T::Composite(_) | T::Cursor, _) => Some(false),
-        (T::Lob(LobType::Clob), CastTo::Other(T::Text)) => (ty.name[0].text == "VARCHAR2").then_some(true),
+        // A CLOB goes to a text and to a CLOB, and to no other type (measured of a variable and of `||`, also where it is NULL).
+        (T::Lob(LobType::Clob), CastTo::Other(T::Text)) => matches!(ty.name[0].text.as_str(), "VARCHAR2" | "NVARCHAR2" | "CHAR").then_some(true),
+        // Measured of `||` with an NCLOB; of a variable to VARCHAR2 it was not.
+        (T::Lob(LobType::Nclob), CastTo::Other(T::Text)) if declared_type_of_part(m, value).is_none() => matches!(ty.name[0].text.as_str(), "VARCHAR2" | "NVARCHAR2").then_some(true),
         (T::Lob(LobType::Nclob), CastTo::Other(T::Text)) => (ty.name[0].text == "NVARCHAR2").then_some(true),
+        (T::Lob(LobType::Clob), CastTo::Other(_)) => Some(false),
         (T::Lob(LobType::Blob), CastTo::Other(T::Raw)) => Some(true),
         (T::Lob(LobType::Clob | LobType::Nclob), CastTo::Clob) | (T::Lob(LobType::Blob) | T::Raw, CastTo::Blob) => Some(true),
         (T::Lob(LobType::Clob), CastTo::Integer(_) | CastTo::Whole(_) | CastTo::Number | CastTo::Binary | CastTo::Blob | CastTo::Rowid) => Some(false),
@@ -2988,7 +3013,7 @@ fn cast_value(v: Value, to: &Type, at: Pos) -> Done<Value> {
     let v = match v {
         // CAST has no length, and data_type gives RAW the length 1 then.
         Value::Lob(l) if matches!(to, Type::Raw { .. }) => return lob_value(&l, &Type::Raw { size: 32767 }, at),
-        Value::Lob(l) if !matches!(to, Type::Lob(_)) => return lob_value(&l, to, at),
+        Value::Lob(l) if !matches!(to, Type::Lob(_)) => lob_value(&l, to, at)?,
         v => v,
     };
     match to {
@@ -3635,6 +3660,7 @@ fn match_type_of_expr(m: &Machine, e: &Expr) -> MatchType {
                 (None, _) => MatchType::Number,
             }
         }
+        ExprKind::Binary { op: Binary::Concat, left, right, .. } => concatenated_lob(m, left, right).map_or(MatchType::Text, MatchType::Lob),
         _ => match_type_of_part(m, e),
     }
 }
@@ -4286,6 +4312,10 @@ impl<'a> Checker<'_, '_, 'a> {
             dbms_lob::Named::Procedure(p) => {
                 if let Some((pls, message)) = dbms_lob::wrong_procedure(self.m, p, arguments) {
                     self.errors.push(Compiled { at: name[0].at, pls, message, then: ignored });
+                } else if let Some(what) = dbms_lob::changes_no_lob(self.m, p, arguments) {
+                    self.refuse(what);
+                } else if p == dbms_lob::Procedure::Read && dbms_lob::read_into_another_type(self.m, arguments) {
+                    self.refuse(format!("DBMS_LOB.READ into a variable which is no VARCHAR2, CHAR or RAW (line {}, column {}). Read into one of these first", at.line, at.column));
                 } else {
                     // The buffer of READ is OUT, the others are IN OUT (PL/SQL Packages and Types Reference 23, DBMS_LOB).
                     let targets = p.targets().iter().filter_map(|&i| arguments.get(i).map(|a| (argument_value(a).at, !(p == dbms_lob::Procedure::Read && i == 3))));
@@ -4499,6 +4529,7 @@ impl<'a> Checker<'_, '_, 'a> {
                     && session::function_of(self.m, n).is_none()
                     && !utl_raw::is_package_name(self.m, n)
                     && dbms_lob::constant(self.m, n).is_none()
+                    && !functions::bare_empty_lob(self.m, n)
                     && matches!(dbms_lob::named(self.m, n), None | Some(dbms_lob::Named::Unknown(_)))
                     && self.m.callables(n).is_empty() =>
             {
@@ -4772,8 +4803,8 @@ impl<'a> Checker<'_, '_, 'a> {
                 if !self.operand(d, at) {
                     continue;
                 }
-                if family_of(self.m, d).is_some_and(|f| !assignable(f, t.family())) {
-                    self.errors.push(Compiled { at: d.at, pls: 306, message: format!("wrong number or types of arguments in call to '{}'", name.text), then: Then::StatementIgnored(at) });
+                if unassignable(self.m, d, t) {
+                    self.errors.push(Compiled { at: d.at, pls: 382, message: "expression is of wrong type".into(), then: Then::StatementIgnored(at) });
                 }
             }
         }
@@ -4969,8 +5000,8 @@ impl<'a> Checker<'_, '_, 'a> {
             if !self.operand(expr, s.at) {
                 return false;
             }
-            if family_of(self.m, expr).is_some_and(|f| !assignable(f, param_types[k].family())) {
-                self.errors.push(Compiled { at: s.at, pls: 306, message, then: ignored });
+            if unassignable(self.m, expr, &param_types[k]) {
+                self.errors.push(Compiled { at: cursor_name.at, pls: 306, message, then: ignored });
                 return false;
             }
             bound[k] = true;
@@ -5164,6 +5195,12 @@ impl<'a> Checker<'_, '_, 'a> {
         match &e.kind {
             ExprKind::Binary { op, left, right, op_at } => {
                 let (lf, rf) = (family_of(self.m, left), family_of(self.m, right));
+                // PL/SQL compares a CLOB as a text ("Using CLOB values with comparison operators can create temporary LOB values", LR 19, ch. 3),
+                // which is not done: a variable is refused here, and another value, as that of `||`, where it runs, unless it is NULL.
+                let as_compared = |f: Option<Family>| match f {
+                    Some(Family::Lob(LobType::Clob | LobType::Nclob)) => Some(Family::Text),
+                    f => f,
+                };
                 let name = match op {
                     Binary::Plus => "+",
                     Binary::Minus => "-",
@@ -5188,15 +5225,24 @@ impl<'a> Checker<'_, '_, 'a> {
                 let (wrong, at) = match op {
                     Binary::And | Binary::Or => (lf.is_some_and(|f| f != Family::Boolean) || rf.is_some_and(|f| f != Family::Boolean), *op_at),
                     Binary::Equal | Binary::NotEqual | Binary::Less | Binary::Greater | Binary::LessEqual | Binary::GreaterEqual => {
-                        (matches!((lf, rf), (Some(l), Some(r)) if !comparable(l, r)), *op_at)
+                        (matches!((as_compared(lf), as_compared(rf)), (Some(l), Some(r)) if !comparable(l, r)), *op_at)
                     }
-                    // Measured of a CAST to BOOLEAN: at the left operand.
-                    Binary::Concat => ([left, right].iter().any(|x| gives_boolean_cast(x) || casts_to_boolean(x)), e.at),
-                    _ => (arith_family(*op, lf, rf).is_err(), e.at),
+                    // Measured of a CAST to BOOLEAN, and of a BLOB, also one which is NULL: at the left operand.
+                    Binary::Concat => (
+                        [left, right].iter().any(|x| gives_boolean_cast(x) || casts_to_boolean(x)) || [lf, rf].iter().any(|f| matches!(f, Some(Family::Lob(LobType::Blob | LobType::Bfile)))),
+                        e.at,
+                    ),
+                    _ => (arith_family(*op, lf, rf).is_err(), begins(left)),
                 };
                 // Measured: such a CAST is converted there, + 1 gives a BINARY_DOUBLE, and = compares it with a text.
                 if wrong && !matches!(op, Binary::Concat) && (gives_boolean_cast(left) || gives_boolean_cast(right)) {
                     self.refuse(format!("a CAST to BOOLEAN beside {name}, which Oracle converts to a number or a text (line {}, column {}). Put it into a variable of the number or text first", e.at.line, e.at.column));
+                } else if !wrong
+                    && matches!(op, Binary::Equal | Binary::NotEqual | Binary::Less | Binary::Greater | Binary::LessEqual | Binary::GreaterEqual)
+                    && matches!((lf, rf), (Some(_), Some(_)))
+                    && [left, right].iter().any(|x| matches!(declared_type_of_part(self.m, x), Some(Type::Lob(LobType::Clob | LobType::Nclob))))
+                {
+                    self.refuse(format!("a CLOB or an NCLOB beside {name} (line {}, column {}). Put it into a variable of VARCHAR2 first, or use DBMS_LOB.COMPARE", op_at.line, op_at.column));
                 } else if wrong {
                     self.errors.push(Compiled { at, pls: 306, message: format!("wrong number or types of arguments in call to '{name}'"), then });
                 }
@@ -5210,8 +5256,8 @@ impl<'a> Checker<'_, '_, 'a> {
                 };
                 let wrong = match op {
                     Unary::Not => f.is_some_and(|f| f != Family::Boolean),
-                    // Only a number has a sign (measured: -INTERVAL '1' DAY is PLS-00306).
-                    _ => matches!(f, Some(Family::Boolean | Family::Datetime | Family::YearMonth | Family::DaySecond)),
+                    // Only a number has a sign (measured: -INTERVAL '1' DAY and - of a CLOB, an NCLOB or a BLOB are PLS-00306).
+                    _ => matches!(f, Some(Family::Boolean | Family::Datetime | Family::YearMonth | Family::DaySecond | Family::Lob(_))),
                 };
                 if wrong {
                     self.errors.push(Compiled { at: e.at, pls: 306, message: format!("wrong number or types of arguments in call to '{name}'"), then: then.clone() });
@@ -5321,6 +5367,7 @@ impl<'a> Checker<'_, '_, 'a> {
                         dbms_lob::Named::Unknown(n) => {
                             self.errors.push(Compiled { at: n.at, pls: 302, message: format!("component '{}' must be declared", n.text), then: then.clone() });
                         }
+                        dbms_lob::Named::NotYet(what) => self.refuse(what.into()),
                         _ => {}
                     }
                 } else if let Some(f) = functions::sql_only(name) {
@@ -5413,12 +5460,16 @@ impl<'a> Checker<'_, '_, 'a> {
                     // (measured: x := foo(1) is PLS-00201 at foo, and a function declared later
                     // PLS-00313).
                     let later = self.later.iter().rev().any(|l| l.iter().any(|n| *n == name[0].text));
-                    let (pls, message) = if later {
-                        (313, format!("'{}' not declared in this scope", name[0].text))
+                    if !later && functions::not_done(name) {
+                        self.refuse(format!("the function {} (line {}, column {})", name[0].text, e.at.line, e.at.column));
                     } else {
-                        (201, format!("identifier '{}' must be declared", name[0].text))
-                    };
-                    self.errors.push(Compiled { at: e.at, pls, message, then: then.clone() });
+                        let (pls, message) = if later {
+                            (313, format!("'{}' not declared in this scope", name[0].text))
+                        } else {
+                            (201, format!("identifier '{}' must be declared", name[0].text))
+                        };
+                        self.errors.push(Compiled { at: e.at, pls, message, then: then.clone() });
+                    }
                 }
                 for a in arguments {
                     self.op_types(a, then.clone());
@@ -5427,6 +5478,9 @@ impl<'a> Checker<'_, '_, 'a> {
             // Measured: the package alone, as a value, is PLS-00226 at its name.
             ExprKind::Name(n) if self.m.find(n).is_none() && matches!(dbms_lob::named(self.m, n), Some(dbms_lob::Named::Package)) => {
                 self.errors.push(Compiled { at: n[0].at, pls: 226, message: "package 'DBMS_LOB' used as variable reference".into(), then });
+            }
+            ExprKind::Name(n) if functions::bare_empty_lob(self.m, n) => {
+                self.refuse(format!("{0} without parentheses (line {1}, column {2}). Write {0}()", n[0].text, e.at.line, e.at.column));
             }
             // A function whose parameters are all default (or none) is its value without
             // parentheses (measured: x := f); with a parameter it needs them, PLS-00306; a
@@ -7233,7 +7287,7 @@ impl<'a> Checker<'_, '_, 'a> {
                                 let message = "REVERSE not allowed in a single expression iteration control.".into();
                                 self.errors.push(Compiled { at: c.at, pls: 857, message, then: ignored.clone() });
                             } else if self.operand(expr, s.at) {
-                                if family_of(self.m, expr).is_some_and(|f| !assignable(f, types[0].0.family())) {
+                                if unassignable(self.m, expr, &types[0].0) {
                                     let message = "The type of the iterand is not compatible with an iteration control.".into();
                                     self.errors.push(Compiled { at: c.at, pls: 862, message, then: ignored.clone() });
                                 }
@@ -7459,7 +7513,13 @@ impl<'a> Checker<'_, '_, 'a> {
                 }
                 let families = arguments.iter().map(|a| family_of(self.m, a)).collect::<Vec<_>>();
                 let number_or_text = |f: Option<Family>| matches!(f, None | Some(Family::Number | Family::Text));
-                if !number_or_text(families[0]) || !number_or_text(families[1]) || families.get(2).is_some_and(|f| f.is_some_and(|f| f != Family::Boolean)) {
+                // The message is a VARCHAR2, into which a CLOB goes (PL/SQL User's Guide 10.2, Table 3-1).
+                let message = |f: Option<Family>| number_or_text(f) || matches!(f, Some(Family::Lob(LobType::Clob | LobType::Nclob)));
+                let clob = |f: Option<&Option<Family>>| matches!(f, Some(Some(Family::Lob(LobType::Clob | LobType::Nclob))));
+                if clob(families.first()) || clob(families.get(2)) {
+                    // Measured: a CLOB as the number of the error, and as its third argument.
+                    self.errors.push(Compiled { at: s.at, pls: 306, message: "wrong number or types of arguments in call to 'RAISE_APPLICATION_ERROR'".into(), then: Then::StatementIgnored(s.at) });
+                } else if !number_or_text(families[0]) || !message(families[1]) || families.get(2).is_some_and(|f| f.is_some_and(|f| f != Family::Boolean)) {
                     self.refuse(format!("RAISE_APPLICATION_ERROR with arguments of these types (line {}, column {}), whose error was not measured", s.at.line, s.at.column));
                 }
             }
@@ -8010,6 +8070,9 @@ fn as_other(text: &Value, other: &Value, at: Pos) -> Option<Done<Value>> {
 /// The order of two values which are not NULL, with the implicit conversions of a comparison.
 fn order(x: &Value, y: &Value, at: Pos) -> Done<std::cmp::Ordering> {
     use std::cmp::Ordering;
+    if [x, y].iter().any(|v| matches!(v, Value::Lob(l) if matches!(l.kind, LobType::Clob | LobType::Nclob))) {
+        return Err(not_yet("a comparison of a CLOB or an NCLOB. Put it into a variable of VARCHAR2 first, or use DBMS_LOB.COMPARE"));
+    }
     if let Some(r) = binary::order(x, y, at) {
         return r;
     }
@@ -8158,6 +8221,47 @@ fn check_text(t: &str, size: u32, chars: bool, at: Pos) -> Done<usize> {
 /// The bytes of a CHAR or VARCHAR2 at most (LR 23, 4-23).
 const MAX_TEXT_BYTES: usize = 32767;
 
+/// `||` where an operand is a LOB: a temporary CLOB or NCLOB of the characters of both (SQL Language Reference 19, ch. 4, Concatenation
+/// Operator); "null can result only from the concatenation of two null strings". `kind` is what the compilation knows
+/// ([`concatenated_lob`], which tells when it is an NCLOB). Where each LOB is NULL, the result is the text of the other operand, which
+/// goes wherever a CLOB of the same characters does.
+fn concatenated_clob(kind: Option<LobType>, operands: [&Value; 2], at: Pos) -> Done<Value> {
+    if operands.iter().any(|v| matches!(v, Value::Lob(l) if matches!(l.kind, LobType::Blob | LobType::Bfile))) {
+        return Err(not_yet("a BLOB beside ||"));
+    }
+    let Some(kind) = kind else {
+        return Err(not_yet("a CLOB beside || which is no variable, no value of a function and no other ||. Put it into a variable of CLOB first"));
+    };
+    let national = kind == LobType::Nclob || operands.iter().any(|v| v.national() || matches!(v, Value::Lob(l) if l.kind == LobType::Nclob));
+    let kind = if national { LobType::Nclob } else { LobType::Clob };
+    let mut units = Vec::new();
+    for v in operands {
+        match v {
+            v if v.is_null_like() => {}
+            Value::Lob(l) if !l.valid => return Err(dbms_lob::freed_lob(at)),
+            Value::Lob(l) => units.extend_from_slice(&l.units),
+            v => units.extend(as_text(v, at)?.chars().map(u32::from)),
+        }
+    }
+    // A CLOB which has no characters and is not NULL beside nothing is a CLOB without characters (measured).
+    if operands.iter().all(|v| v.is_null_like()) {
+        return Ok(Value::Null);
+    }
+    Ok(Value::Lob(Lob { kind, units, open: None, temp: true, valid: true }))
+}
+
+/// The text of dynamic SQL, "string literal, string variable, or string expression" of the type "CHAR, VARCHAR2, or CLOB" (LR 19, ch. 14,
+/// "EXECUTE IMMEDIATE Statement" and "OPEN FOR Statement"). A CLOB can be longer than a VARCHAR2.
+fn dynamic_text(v: &Value, at: Pos) -> Done<String> {
+    match v {
+        Value::Lob(l) if !l.valid => Err(dbms_lob::freed_lob(at)),
+        // An NCLOB too (measured).
+        Value::Lob(l) if matches!(l.kind, LobType::Clob | LobType::Nclob) => Ok(dbms_lob::units_text(&l.units)),
+        Value::Lob(_) => Err(not_yet("a BLOB as dynamic SQL, which the PL/SQL Language Reference 19 does not name")),
+        v => as_text(v, at),
+    }
+}
+
 /// What a value becomes in a variable of a type, or the exception for it.
 /// A value which is not NULL as text by the default format of its type: as assignment to a
 /// VARCHAR2 and concatenation convert it ("When making assignments, Oracle converts the value on
@@ -8289,6 +8393,23 @@ fn lob_value(l: &Lob, to: &Type, at: Pos) -> Done<Value> {
         return Ok(Value::Char(t));
     }
     Ok(Value::text(t))
+}
+
+/// An argument for a parameter IN VARCHAR2 of a package: a CLOB or an NCLOB is converted, as for a subprogram of the block (PL/SQL Language
+/// Reference 19, ch. 9, Example 9-16, gives the text and CLOB of `||` to DBMS_OUTPUT.PUT_LINE).
+fn for_varchar2(v: Value, at: Pos) -> Done<Value> {
+    match &v {
+        Value::Lob(l) if matches!(l.kind, LobType::Clob | LobType::Nclob) => lob_value(l, &Type::Varchar2 { size: MAX_TEXT_BYTES as u32, chars: false }, at),
+        _ => Ok(v),
+    }
+}
+
+/// An argument for a parameter IN RAW of a package: a BLOB is converted (PL/SQL User's Guide 10.2, Table 3-1).
+fn for_raw(v: Value, at: Pos) -> Done<Value> {
+    match &v {
+        Value::Lob(l) if l.kind == LobType::Blob => lob_value(l, &Type::Raw { size: MAX_TEXT_BYTES as u32 }, at),
+        _ => Ok(v),
+    }
 }
 
 fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
@@ -8840,6 +8961,9 @@ impl Machine<'_> {
                     // Each operand in its text form (measured: 12 || 'a' is '12a'); a CHAR keeps its
                     // blanks; the result is a VARCHAR2.
                     let (x, y) = (self.value(a)?, self.value(b)?);
+                    if [&x, &y].iter().any(|v| matches!(v, Value::Lob(_))) {
+                        return concatenated_clob(concatenated_lob(self, a, b), [&x, &y], e.at);
+                    }
                     let left = if x.is_null_like() { String::new() } else { as_text(&x, e.at)? };
                     let right = if y.is_null_like() { String::new() } else { as_text(&y, e.at)? };
                     Value::text(format!("{left}{right}"))
@@ -8897,6 +9021,9 @@ impl Machine<'_> {
                 }
                 match (v.text_of(), p.text_of()) {
                     (Some(t), Some(pat)) => boolean(Some(like(t, pat, esc)), *not),
+                    _ if [&v, &p].iter().any(|x| matches!(x, Value::Lob(l) if matches!(l.kind, LobType::Clob | LobType::Nclob))) => {
+                        return Err(not_yet("LIKE of a CLOB or an NCLOB. Put it into a variable of VARCHAR2 first"));
+                    }
                     _ => return Err(not_yet("LIKE on operands which are not text")),
                 }
             }
@@ -9496,7 +9623,7 @@ impl Machine<'_> {
         if !(-20999..=-20000).contains(&n) {
             return Ok(Raised::new(21000, format!("ORA-21000: error number argument to raise_application_error of {n} is out of range")));
         }
-        let m = self.value(&arguments[1])?;
+        let m = for_varchar2(self.value(&arguments[1])?, at)?;
         let message = if m.is_null_like() { String::new() } else { as_text(&m, at)? };
         if message.len() > 2048 {
             return Err(not_yet("a message of RAISE_APPLICATION_ERROR of more than 2048 bytes, which the PL/SQL Language Reference 23 (12-19) does not allow"));
@@ -9909,7 +10036,7 @@ impl Machine<'_> {
             }
             OpenForQuery::Dynamic(e) => {
                 let v = self.value(e)?;
-                let text = as_text(&v, e.at)?;
+                let text = dynamic_text(&v, e.at)?;
                 check_dynamic_binds(placeholder_names(&text).len(), using.len(), at)?;
                 let binds = self.dynamic_binds(&text, using)?;
                 let db_text = rewrite_dynamic_placeholders(&text);
@@ -10141,7 +10268,7 @@ impl Machine<'_> {
     /// Statement"; ch. 8, "Native Dynamic SQL").
     fn execute_immediate(&mut self, sql: &Expr, into: &[Expr], using: &[UsingArg], returning: &[Expr], bulk: bool, returning_bulk: bool, at: Pos) -> Done<()> {
         let v = self.value(sql)?;
-        let text = as_text(&v, sql.at)?;
+        let text = dynamic_text(&v, sql.at)?;
         if is_dynamic_block(&text) {
             let unique = unique_placeholder_names(&text);
             check_dynamic_binds(unique.len(), using.len(), at)?;

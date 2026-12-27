@@ -69,6 +69,8 @@ plsql = "interpreter"
   - パラメーターを VARCHAR2 に変える、または `PICX=CHARF` でコンパイルする、という方法もあります。
   - 検索の記録：[evidence.md](../../evidence/plsql.md#plsql-char-parameters)。テスト：`a_char_out_parameter_of_another_type_in_the_guide`（cobaltite-interp）。
 - DBMS_LOB はデータベースや回答なしでブロックの内部の LOB を扱います：CLOB、BLOB、NCLOB の変数、一時 LOB（CREATETEMPORARY と FREETEMPORARY）、CLOB や NCLOB へのテキストの代入、OPEN、CLOSE、ISOPEN、GETLENGTH、READ、WRITE、WRITEAPPEND、APPEND、ERASE、TRIM、SUBSTR、INSTR、COPY、COMPARE（[evidence.md](../../evidence/plsql.md#plsql-dbms-lob)）。ブロックのバインド変数が LOB のロケータなら拒否します。その LOB は入力記述かデータベースのものだからです。
+- `||`、LENGTH、INSTR は CLOB と NCLOB を受け付け、`||` の結果も LOB です。32767 バイトを超えることもできます。EXECUTE IMMEDIATE と OPEN FOR は CLOB を受け付け、EMPTY_CLOB()、TO_CLOB、TO_NCLOB、TO_BLOB は LOB を返します（[evidence.md](../../evidence/plsql.md#plsql-dbms-lob)）。CLOB の比較（`C = 'abc'`）と、`UPPER(C)` などほかのテキストの関数では、ブロックは `not supported yet in PL/SQL: …` で終わります。32767 バイトまでなら VARCHAR2 を使ってください：`V := C; IF V = 'abc' THEN …`。
+- CLOB は数値に変換できません。`N` が NUMBER のとき、Oracle と同じく `N := C || '1'` は PLS-00382、`(C || '1') + 1` と `ABS(C || '1')` は PLS-00306 です。`C` が NULL でも同じです。VARCHAR2 を使ってください：`V := C || '1'; N := V;`。`||` に BLOB があると PLS-00306 です。
 - タイムゾーン：TIMESTAMP WITH TIME ZONE と TIMESTAMP WITH LOCAL TIME ZONE の変数とオフセットの付いたリテラル、SESSIONTIMEZONE、DBTIMEZONE、SYSDATE、CURRENT_DATE、CURRENT_TIMESTAMP、LOCALTIMESTAMP、SYSTIMESTAMP、FROM_TZ、SYS_EXTRACT_UTC、TZ_OFFSET、AT TIME ZONE、AT LOCAL、および TIMEZONE_HOUR、TIMEZONE_MINUTE、TIMEZONE_REGION、TIMEZONE_ABBR の EXTRACT（[evidence.md](../../evidence/plsql.md#plsql-time-zones)）。ブロックか保存サブプログラムのテキストにタイムゾーンの語があるとき、インタプリタはデータベースからセッションとデータベースのタイムゾーンを読みます。データベースがなければどちらも `+00:00` です。SYSDATE と SYSTIMESTAMP はデータベースサーバーの時刻なので、`plsql = "interpreter"` でも `"database"` でもプログラムの結果は同じです。データベースがなければこのマシンの時計を `+00:00` で使います。オフセットが必要な場所ではタイムゾーンの地域名（Europe/Paris、US/Eastern）を拒否します。データベースのタイムゾーンファイルが必要だからです。
 - まだしていないことと、マニュアルが書いていないことは `not supported yet` で拒否し、推測しません（[evidence.md](../../evidence/plsql.md#plsql-number-arithmetic)）。
 - エラーのメッセージは `kind` のリリースの文面です。19 と 21 には `Help:` 行がなく、23 と 26 にはあります（[evidence.md](../../evidence/plsql.md#plsql-versions)）。
@@ -204,8 +206,6 @@ plsql = "interpreter"
 
 レコードと %ROWTYPE（LR 23 第 5 章 "Using %ROWTYPE"、第 6 章 "PL/SQL Collections and Records"、第 14 章 "%ROWTYPE Attribute"、"Record Variable Declaration"）：RECORD 型とコレクションは第 6 章のとおりです。表またはビューの `T%ROWTYPE`、明示カーソルの `c%ROWTYPE`、強い REF CURSOR の `v%ROWTYPE` はレコードで、フィールドの名前と型は列（NUMBER、VARCHAR2、CHAR、DATE、TIMESTAMP、RAW、ROWID、BOOLEAN。NCHAR と NVARCHAR2 は長さを文字数で持ち、INTERVAL YEAR TO MONTH と INTERVAL DAY TO SECOND は年または日と小数秒の精度を持ちます）と同じです。弱い REF CURSOR と SYS_REFCURSOR は行型を持ちません（変数の位置に PLS-00320 で、コンパイルを終わらせます）。データベースがないときは `SELECT * FROM T` とカーソルの問合せの列を `columns` 付きの答えから取ります（上記）。なければ %ROWTYPE は理由付きで拒否します。二つの %ROWTYPE レコードとカーソル FOR ループのレコードは、フィールドの種類と順序が同じなら互換で、同じフィールドの種類の RECORD 型とも互換です。二つの TYPE RECORD 型は互換ではありません。SELECT INTO、RETURNING INTO、FETCH INTO、EXECUTE IMMEDIATE INTO は行を位置の順にレコードのフィールドに入れ、代入と同じく変換します：列がフィールドより少ないと ORA-00913（INTO リストの後のトークンの位置）、多いと ORA-00947。レコードがほかのターゲットと一緒にあると、SELECT INTO は PLS-00494 と ORA-03056、FETCH は PLS-00597。明示カーソルまたは強いカーソル変数の列が違うと PLS-00394 です。ない表は表名の位置に PLS-00201 です（[evidence.md](../../evidence/plsql.md#plsql-records)、`tests/cases/rowtype.toml`）。
 
-ブロックの RAW 値（SQL Language Reference 23 の HEXTORAW と RAWTOHEX、PTR 23 の UTL_RAW の章）：
-
 テキストの中の日付、TO_DATE と TO_TIMESTAMP（SQL Language Reference 19 第 2 章「String-to-Date Conversion Rules」）：
 
 - FX がなければ、書式の区切り記号の代わりに別の記号を使えます。テキストの空白と記号は、書式より多くても少なくてもかまいません。`TO_DATE('Jan  5 2024', 'Mon DD YYYY')` も `TO_DATE('Jan 5 2024', 'Mon  DD YYYY')` も 2024 年 1 月 5 日です。
@@ -218,6 +218,8 @@ plsql = "interpreter"
 | `TO_DATE('31-01', 'DD-MM')` | `a date without a year in TO_DATE, whose year is that of the current date` | `TO_DATE('31-01-2024', 'DD-MM-YYYY')` |
 | `TO_DATE('2024', 'YYYY')` | `a date without a month in TO_DATE, whose month is that of the current date` | `TO_DATE('2024-01', 'YYYY-MM')` |
 
+ブロックの RAW 値（SQL Language Reference 23 の HEXTORAW と RAWTOHEX、PTR 23 の UTL_RAW の章）：
+
 - 式の中の HEXTORAW と RAWTOHEX、UTL_RAW（SYS.UTL_RAW とも）の関数と定数 BIG_ENDIAN、LITTLE_ENDIAN、MACHINE_ENDIAN：ビット、バイト、比較、連結、変換、複製、上書き、範囲の関数、テキスト・BINARY_INTEGER・NUMBER・BINARY_FLOAT・BINARY_DOUBLE との変換、AL32UTF8・UTF8・WE8ISO8859P1・US7ASCII の間の CONVERT。パッケージ内のエラーには Oracle が返す SYS.UTL_RAW の行が付きます（[evidence.md](../../evidence/plsql.md#plsql-utl-raw)）。
 - 拒否するもの：UTF-8（CAST_TO_VARCHAR2）や AL16UTF16（CAST_TO_NVARCHAR2）として妥当でないバイト、NaN と無限大、その他の文字セット。
 - テスト：crates/cobaltite-plsql/tests/cases/utl_raw.toml（Oracle Database Free 23.26.4 と照合）。
@@ -227,6 +229,7 @@ plsql = "interpreter"
 - 型、SIMPLE_FLOAT と SIMPLE_DOUBLE、リテラル `1.5f` と `2d`、BINARY_FLOAT_NAN や BINARY_DOUBLE_INFINITY などの定数。
 - NaN と無限大を含む IEEE の算術と比較、IS [NOT] NAN と IS [NOT] INFINITE。
 - NUMBER、PLS_INTEGER、テキストとの Oracle のテキスト形式（`1.5E+000`）での変換、TO_BINARY_FLOAT、TO_BINARY_DOUBLE、NANVL、TO_CHAR、TO_NUMBER、DATE に日数を足すこと。
+- 一つの値の ABS、CEIL、FLOOR、ROUND、TRUNC、SQRT、SIGN。
 - 静的 SQL でのこの二つの型の変数と列。
 - 拒否するもの：無限大か 1.0E+126 以上の値を NUMBER に入れること（Oracle は `~` と表示される NUMBER にする）、この二つの型のほかの SQL 関数、テキストや BOOLEAN への CAST、その列の BULK COLLECT（[evidence.md](../../evidence/plsql.md#plsql-binary-float)）。
 - テスト：crates/cobaltite-plsql/tests/cases/binary_float.toml（Oracle Database Free 23.26.4 と照合）。

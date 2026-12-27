@@ -522,3 +522,115 @@ END;'''
 binds = []
 error = 6550
 message = ["ORA-06550: line 4, column 8:", "PLS-00226: package 'DBMS_LOB' used as variable reference", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a buffer and a pattern take what converts to a VARCHAR2, or to a RAW for a BLOB"
+manual = "PTR 19, DBMS_LOB, WRITEAPPEND, WRITE, INSTR; PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE C CLOB := 'bcd'; D CLOB := 'x'; Q NCLOB := 'g'; N NVARCHAR2(3) := 'ef'; B BLOB := HEXTORAW('01'); P BLOB := HEXTORAW('0AFF'); BEGIN DBMS_LOB.WRITEAPPEND(D, 3, C); DBMS_LOB.WRITEAPPEND(D, 2, N); DBMS_LOB.WRITEAPPEND(D, 2, 12); DBMS_LOB.WRITEAPPEND(D, 1, Q); DBMS_LOB.WRITE(D, 1, 1, C); :1 := D; DBMS_LOB.WRITEAPPEND(B, 2, P); :2 := RAWTOHEX(DBMS_LOB.SUBSTR(B, 9, 1)); :3 := DBMS_LOB.INSTR(D, C); :4 := DBMS_LOB.INSTR(B, P); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "bbcdef12g" }, { value = "010AFF" }, { value = "2" }, { value = "2" }]
+
+[[case]]
+name = "a RAW is a BLOB for a parameter IN of a LOB, and || with a CLOB a CLOB"
+manual = "PTR 19, DBMS_LOB, GETLENGTH, APPEND, ISOPEN; PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE R RAW(4) := HEXTORAW('0AFF'); B BLOB := HEXTORAW('01'); C CLOB; BEGIN :1 := DBMS_LOB.GETLENGTH(R); DBMS_LOB.APPEND(B, R); :2 := RAWTOHEX(DBMS_LOB.SUBSTR(B, 9, 1)); :3 := DBMS_LOB.ISOPEN(C || 'x'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "2" }, { value = "010AFF" }, { value = "0" }]
+
+[[case]]
+name = "READ into a CLOB is not done yet"
+manual = "PTR 19, DBMS_LOB, READ; PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE C CLOB := 'abc'; V CLOB; N INTEGER := 2; BEGIN DBMS_LOB.READ(C, N, 1, V); END;"
+refused = "DBMS_LOB.READ into a variable which is no VARCHAR2, CHAR or RAW"
+
+[[case]]
+name = "READ into an NVARCHAR2 is not done yet"
+manual = "PTR 19, DBMS_LOB, READ; PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE C CLOB := 'abc'; V NVARCHAR2(9); N INTEGER := 2; BEGIN DBMS_LOB.READ(C, N, 1, V); END;"
+refused = "DBMS_LOB.READ into a variable which is no VARCHAR2, CHAR or RAW"
+
+[[case]]
+name = "WRITEAPPEND to the locator of EMPTY_CLOB() is ORA-22275"
+manual = "SQL Language Reference 19, ch. 7, EMPTY_BLOB, EMPTY_CLOB: You cannot use the locator returned from this function as a parameter to the DBMS_LOB package; measured"
+block = "DECLARE C CLOB := EMPTY_CLOB(); D CLOB := 'd'; N NUMBER; BEGIN DBMS_LOB.WRITEAPPEND(C, 1, 'a'); END;"
+error = 22275
+message = ["ORA-22275: invalid LOB locator specified", "..."]
+
+[[case]]
+name = "APPEND from the locator of EMPTY_CLOB() adds nothing"
+manual = "SQL Language Reference 19, ch. 7, EMPTY_BLOB, EMPTY_CLOB: You cannot use the locator returned from this function as a parameter to the DBMS_LOB package; measured"
+block = "DECLARE C CLOB := EMPTY_CLOB(); D CLOB := 'd'; N NUMBER; BEGIN DBMS_LOB.APPEND(D, C); :1 := D; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "d" }]
+
+[[case]]
+name = "GETLENGTH of the locator of EMPTY_CLOB() is 0"
+manual = "SQL Language Reference 19, ch. 7, EMPTY_BLOB, EMPTY_CLOB: You cannot use the locator returned from this function as a parameter to the DBMS_LOB package; measured"
+block = "DECLARE C CLOB := EMPTY_CLOB(); D CLOB := 'd'; N NUMBER; BEGIN :1 := DBMS_LOB.GETLENGTH(C) || DBMS_LOB.ISOPEN(C) || DBMS_LOB.INSTR(C, 'a') || DBMS_LOB.COMPARE(C, C) || DBMS_LOB.COMPARE(C, D); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "0000-1" }]
+
+[[case]]
+name = "a function of DBMS_LOB which is not done yet is no PLS-00302"
+manual = "PTR 19, DBMS_LOB, ISTEMPORARY"
+block = "DECLARE C CLOB := 'c'; N NUMBER; BEGIN N := DBMS_LOB.ISTEMPORARY(C); END;"
+refused = "a subprogram of DBMS_LOB which this interpreter does not have"
+
+[[case]]
+name = "a procedure of DBMS_LOB which is not done yet is no PLS-00302"
+manual = "PTR 19, DBMS_LOB, SETOPTIONS"
+block = "DECLARE C CLOB := 'c'; BEGIN DBMS_LOB.SETOPTIONS(C, 1, 1); END;"
+refused = "a subprogram of DBMS_LOB which this interpreter does not have"
+
+[[case]]
+name = "a CLOB as the buffer for a BLOB is PLS-00306"
+manual = "PTR 19, DBMS_LOB; PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := 'bc'; B BLOB := HEXTORAW('41'); R RAW(4) := HEXTORAW('0AFF'); N NVARCHAR2(4) := 'n'; V VARCHAR2(4) := 'v'; K NUMBER; BEGIN DBMS_LOB.WRITEAPPEND(B, 2, C); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 142:", "PLS-00306: wrong number or types of arguments in call to 'WRITEAPPEND'", "..."]
+
+[[case]]
+name = "a BLOB as the pattern for a CLOB is PLS-00306"
+manual = "PTR 19, DBMS_LOB; PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := 'bc'; B BLOB := HEXTORAW('41'); R RAW(4) := HEXTORAW('0AFF'); N NVARCHAR2(4) := 'n'; V VARCHAR2(4) := 'v'; K NUMBER; BEGIN K := DBMS_LOB.INSTR(C, B); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 147:", "PLS-00306: wrong number or types of arguments in call to 'INSTR'", "..."]
+
+[[case]]
+name = "a RAW as the source of APPEND to a CLOB is PLS-00306"
+manual = "PTR 19, DBMS_LOB; PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := 'bc'; B BLOB := HEXTORAW('41'); R RAW(4) := HEXTORAW('0AFF'); N NVARCHAR2(4) := 'n'; V VARCHAR2(4) := 'v'; K NUMBER; BEGIN DBMS_LOB.APPEND(C, R); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 142:", "PLS-00306: wrong number or types of arguments in call to 'APPEND'", "..."]
+
+[[case]]
+name = "WRITEAPPEND to a RAW is not done yet"
+manual = "PTR 19, DBMS_LOB; PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE C CLOB := 'bc'; B BLOB := HEXTORAW('41'); R RAW(4) := HEXTORAW('0AFF'); N NVARCHAR2(4) := 'n'; V VARCHAR2(4) := 'v'; K NUMBER; BEGIN DBMS_LOB.WRITEAPPEND(R, 1, R); END;"
+refused = "a variable of another type than a LOB for DBMS_LOB.WRITEAPPEND"
+
+[[case]]
+name = "TRIM of an NVARCHAR2 is not done yet"
+manual = "PTR 19, DBMS_LOB; PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE C CLOB := 'bc'; B BLOB := HEXTORAW('41'); R RAW(4) := HEXTORAW('0AFF'); N NVARCHAR2(4) := 'n'; V VARCHAR2(4) := 'v'; K NUMBER; BEGIN DBMS_LOB.TRIM(N, 0); END;"
+refused = "a variable of another type than a LOB for DBMS_LOB.TRIM"
+
+[[case]]
+name = "WRITE to a VARCHAR2 is not done yet"
+manual = "PTR 19, DBMS_LOB; PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE C CLOB := 'bc'; B BLOB := HEXTORAW('41'); R RAW(4) := HEXTORAW('0AFF'); N NVARCHAR2(4) := 'n'; V VARCHAR2(4) := 'v'; K NUMBER; BEGIN DBMS_LOB.WRITE(V, 1, 1, 'a'); END;"
+refused = "a variable of another type than a LOB for DBMS_LOB.WRITE"
+
+[[case]]
+name = "READ takes a RAW as a BLOB and a text as a CLOB"
+manual = "PTR 19, DBMS_LOB, READ: lob_loc is IN; PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE R RAW(4) := HEXTORAW('0AFF'); N NVARCHAR2(4) := 'abc'; V VARCHAR2(4) := 'def'; W RAW(4); T VARCHAR2(4); K INTEGER := 1; BEGIN DBMS_LOB.READ(R, K, 2, W); :1 := RAWTOHEX(W); K := 2; DBMS_LOB.READ(N, K, 2, T); :2 := T; DBMS_LOB.READ(V, K, 1, T); :3 := T || K; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "FF" }, { value = "bc" }, { value = "de2" }]
+
+[[case]]
+name = "a CLOB as the buffer for a CLOB beside a BOOLEAN for the amount is PLS-00306"
+manual = "PTR 19, DBMS_LOB, WRITEAPPEND; PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE C CLOB := 'c'; D CLOB := 'd'; BEGIN DBMS_LOB.WRITEAPPEND(D, TRUE, C); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 45:", "PLS-00306: wrong number or types of arguments in call to 'WRITEAPPEND'", "..."]

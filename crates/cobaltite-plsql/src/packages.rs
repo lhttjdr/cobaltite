@@ -176,22 +176,22 @@ impl Procedure {
 /// GET_LINE(l), GET_LINE(l, s) with s BOOLEAN). An OUT parameter takes a variable which its
 /// value may be assigned to.
 pub(super) fn wrong(m: &Machine, p: Procedure, args: &[Expr]) -> Option<String> {
-    if p == Procedure::GetLines {
-        let lines = args.first().and_then(|a| family_of(m, a));
-        let collection = matches!(lines, Some(Family::Composite(id)) if id == CHARARR || id == LINESARRAY);
-        let number = args.get(1).is_none_or(|a| matches!(family_of(m, a), None | Some(Family::Number | Family::Text)));
-        return (!(args.len() == 2 && collection && number)).then(|| "wrong number or types of arguments in call to 'GET_LINES'".into());
-    }
     let (least, most) = p.arity();
-    let fits = |(i, a): (usize, &Expr)| match family_of(m, a) {
-        None => true,
-        Some(f) if p.is_out() => assignable(p.parameter(i), f),
-        Some(f) => f != Family::Boolean && (p.parameter(i) == Family::Text || matches!(f, Family::Number | Family::Text | Family::Raw)),
-    };
-    if args.len() < least || args.len() > most || !args.iter().enumerate().all(fits) {
+    if args.len() < least || args.len() > most || !args.iter().enumerate().all(|(i, a)| fits(m, p, i, a)) {
         return Some(format!("wrong number or types of arguments in call to '{}'", p.name()));
     }
     None
+}
+
+/// Whether a parameter of a procedure of DBMS_OUTPUT takes an argument.
+fn fits(m: &Machine, p: Procedure, i: usize, a: &Expr) -> bool {
+    match (family_of(m, a), p, i) {
+        (family, Procedure::GetLines, 0) => matches!(family, Some(Family::Composite(id)) if id == CHARARR || id == LINESARRAY),
+        (family, Procedure::GetLines, _) => matches!(family, None | Some(Family::Number | Family::Text)),
+        (None, ..) => true,
+        (Some(f), ..) if p.is_out() => assignable(p.parameter(i), f),
+        (Some(f), ..) => f != Family::Boolean && (p.parameter(i) == Family::Text || matches!(f, Family::Number | Family::Text | Family::Raw)),
+    }
 }
 
 /// The text of an argument which is no variable, where an OUT parameter wants one: PLS-00363 for
@@ -347,7 +347,7 @@ impl Machine<'_> {
             Procedure::Disable => self.session.output = Output::default(),
             _ if !enabled && p != Procedure::GetLine && p != Procedure::GetLines => {}
             Procedure::Put | Procedure::PutLine => {
-                let text = as_text(&values[0], at)?;
+                let text = as_text(&for_varchar2(values[0].clone(), at)?, at)?;
                 self.session.output.put(&text, p == Procedure::PutLine)?;
                 if p == Procedure::PutLine {
                     self.session.output.new_line();
@@ -510,10 +510,12 @@ pub(super) fn random_wrong(m: &Machine, f: RandomFunction, args: &[Expr]) -> Opt
         RandomFunction::String => "STRING",
     };
     let number_or_text = |a: &Expr| matches!(family_of(m, a), None | Some(Family::Number | Family::Text));
+    // opt is a CHAR, into which a CLOB is converted (PL/SQL User's Guide 10.2, Table 3-1).
+    let opt = |a: &Expr| number_or_text(a) || matches!(family_of(m, a), Some(Family::Lob(LobType::Clob | LobType::Nclob)));
     let fits = match f {
         RandomFunction::Value => args.is_empty() || (args.len() == 2 && args.iter().all(number_or_text)),
         RandomFunction::Normal | RandomFunction::Random => args.is_empty(),
-        RandomFunction::String => args.len() == 2 && number_or_text(&args[0]) && number_or_text(&args[1]),
+        RandomFunction::String => args.len() == 2 && opt(&args[0]) && number_or_text(&args[1]),
     };
     (!fits).then(|| format!("wrong number or types of arguments in call to '{name}'"))
 }
@@ -541,7 +543,8 @@ pub(super) fn random_procedure_wrong(m: &Machine, p: RandomProcedure, args: &[Ex
             }
             match family_of(m, &args[0]) {
                 None => Some((307, format!("too many declarations of '{name}' match this call"))),
-                Some(Family::Number | Family::Text) => None,
+                // A CLOB goes into the VARCHAR2 of one overload, and not into the BINARY_INTEGER of the other (PL/SQL User's Guide 10.2, Table 3-1).
+                Some(Family::Number | Family::Text | Family::Lob(LobType::Clob | LobType::Nclob)) => None,
                 Some(_) => Some(wrong()),
             }
         }
@@ -688,7 +691,7 @@ impl Machine<'_> {
             RandomFunction::Normal => Ok(Value::Number(self.session.random.borrow_mut().normal())),
             RandomFunction::Random => Ok(Value::Integer(self.session.random.borrow_mut().binary_integer(), false)),
             RandomFunction::String => {
-                let opt_value = self.value(&args[0])?;
+                let opt_value = for_varchar2(self.value(&args[0])?, at)?;
                 let len_value = self.value(&args[1])?;
                 let opt = if opt_value.is_null_like() { None } else { Some(as_text(&opt_value, at)?) };
                 if len_value.is_null_like() {
@@ -718,14 +721,14 @@ impl Machine<'_> {
         }
         match p {
             RandomProcedure::Seed => {
-                let v = &values[0];
+                let v = &for_varchar2(values[0].clone(), at)?;
                 if v.is_null_like() {
                     self.session.random.borrow_mut().seed_u64(0);
                     return Ok(());
                 }
                 // The overload is chosen by the type of the argument: a text seeds by its
                 // characters, a number by its value, rounded (measured: SEED(1.5) is SEED(2)).
-                if matches!(family_of(self, &args[0]), Some(Family::Text)) {
+                if matches!(family_of(self, &args[0]), Some(Family::Text | Family::Lob(_))) {
                     let text = as_text(v, at)?;
                     if text.len() > 2000 {
                         return Err(raised_in(

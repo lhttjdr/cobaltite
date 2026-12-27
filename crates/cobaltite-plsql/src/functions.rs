@@ -108,17 +108,40 @@ const FUNCTIONS: &[(&str, usize, Option<usize>)] = &[
     ("TZ_OFFSET", 1, Some(1)),
     ("FROM_TZ", 2, Some(2)),
     ("SYS_EXTRACT_UTC", 1, Some(1)),
+    ("EMPTY_CLOB", 0, Some(0)),
+    ("EMPTY_BLOB", 0, Some(0)),
+    ("TO_CLOB", 1, Some(3)),
+    ("TO_NCLOB", 1, Some(1)),
+    ("TO_BLOB", 1, Some(2)),
 ];
+
+/// Functions of SQL which PL/SQL has too (LR 19, ch. 2, "SQL Functions in PL/SQL Expressions": all but those of its list; PL/SQL User's Guide
+/// 10.2, Table 2-4, "Built-In Functions") and this interpreter not yet, so that a call is no PLS-00201.
+const NOT_DONE: &[&str] = &[
+    "BFILENAME", "CHARTOROWID", "CONVERT", "NEW_TIME", "NUMTODSINTERVAL", "NUMTOYMINTERVAL", "RAWTONHEX", "ROWIDTOCHAR", "ROWIDTONCHAR", "SCN_TO_TIMESTAMP",
+    "TIMESTAMP_TO_SCN", "TO_DSINTERVAL", "TO_MULTI_BYTE", "TO_NCHAR", "TO_SINGLE_BYTE", "TO_TIMESTAMP_TZ", "TO_YMINTERVAL", "TREAT", "USERENV",
+    "VALIDATE_CONVERSION",
+];
+
+/// Whether a name is of a function of SQL which PL/SQL has and this interpreter not yet.
+pub(super) fn not_done(name: &[Name]) -> bool {
+    matches!(name, [one] if NOT_DONE.contains(&one.text.as_str()))
+}
+
+/// EMPTY_CLOB or EMPTY_BLOB without the parentheses which its syntax has (SQL Language Reference 19, ch. 7, EMPTY_BLOB, EMPTY_CLOB).
+pub(super) fn bare_empty_lob(m: &Machine, name: &[Name]) -> bool {
+    matches!(name, [one] if matches!(one.text.as_str(), "EMPTY_CLOB" | "EMPTY_BLOB")) && m.find(name).is_none() && m.callables(name).is_empty()
+}
 
 
 /// The functions of SQL which a block may name only in a statement of SQL (LR 23, ch. 2, "SQL
-/// Functions in PL/SQL Expressions"): PLS-00204 (measured: DECODE, DUMP). The others of the list
+/// Functions in PL/SQL Expressions"): PLS-00204 (measured: DECODE, DUMP, VSIZE). The others of the list
 /// there are not known to the PL/SQL compiler of Oracle Database Free 23.26.4 at all, which says
 /// PLS-00201 "identifier 'X' must be declared" (measured: BIN_TO_NUM, LNNVL, SYS_CONNECT_BY_PATH,
-/// WIDTH_BUCKET, COLLATION, NLS_COLLATION_ID, NLS_COLLATION_NAME).
+/// WIDTH_BUCKET, ORA_HASH, STANDARD_HASH, COLLATION, NLS_COLLATION_ID, NLS_COLLATION_NAME).
 pub(super) fn sql_only(name: &[Name]) -> Option<&'static str> {
     match name {
-        [one] => ["DECODE", "DUMP"].iter().copied().find(|f| *f == one.text),
+        [one] => ["DECODE", "DUMP", "VSIZE"].iter().copied().find(|f| *f == one.text),
         _ => None,
     }
 }
@@ -329,6 +352,9 @@ pub(super) fn family(m: &Machine, name: &[Name], arguments: &[Expr]) -> Option<F
         "NANVL" | "TO_BINARY_FLOAT" | "TO_BINARY_DOUBLE" => Some(Family::Number),
         "ADD_MONTHS" | "LAST_DAY" | "NEXT_DAY" | "FROM_TZ" | "SYS_EXTRACT_UTC" => Some(Family::Datetime),
         "TZ_OFFSET" => Some(Family::Text),
+        "EMPTY_CLOB" | "TO_CLOB" => Some(Family::Lob(LobType::Clob)),
+        "TO_NCLOB" => Some(Family::Lob(LobType::Nclob)),
+        "EMPTY_BLOB" | "TO_BLOB" => Some(Family::Lob(LobType::Blob)),
         // ROUND and TRUNC of a date are a DATE, of a number a number.
         "ROUND" | "TRUNC" => match family_of(m, arguments.first()?)? {
             Family::Datetime => Some(Family::Datetime),
@@ -369,9 +395,15 @@ fn takes(f: &str, i: usize, family: Family) -> bool {
     match (f, i) {
         // A RAW which is no variable yet (SYS_GUID) is a RAW to RAWTOHEX, and to HEXTORAW it is
         // a text by implicit conversion (measured: RAWTOHEX(SYS_GUID()) is 32 hexadecimal
-        // characters).
-        ("HEXTORAW", _) => matches!(family, Family::Text | Family::Raw | Family::Number | Family::Datetime),
-        ("RAWTOHEX", _) => matches!(family, Family::Text | Family::Raw),
+        // characters). HEXTORAW takes a CLOB "through implicit data conversion" (SQL Language Reference
+        // 19, HEXTORAW), and RAWTOHEX a BLOB (LR 19, ch. 2, "SQL Functions in PL/SQL Expressions").
+        ("HEXTORAW", _) => matches!(family, Family::Text | Family::Raw | Family::Number | Family::Datetime | Family::Lob(LobType::Clob | LobType::Nclob)),
+        ("RAWTOHEX", _) => matches!(family, Family::Text | Family::Raw | Family::Lob(LobType::Blob)),
+        // Measured: TO_CLOB(TRUE), TO_BLOB(C) of a CLOB and TO_BLOB(12). What else they do not take the run refuses.
+        ("TO_CLOB" | "TO_NCLOB", _) => family != Family::Boolean,
+        ("TO_BLOB", _) => !matches!(family, Family::Boolean | Family::Number | Family::Lob(LobType::Clob | LobType::Nclob)),
+        // Measured: INSTR(B, '41') and INSTR('x', B) of a BLOB.
+        ("INSTR", 0 | 1) => !matches!(family, Family::Boolean | Family::Lob(LobType::Blob)),
         ("ADD_MONTHS" | "LAST_DAY" | "NEXT_DAY", 0) | ("MONTHS_BETWEEN", _) => matches!(family, Family::Datetime | Family::Text),
         ("ADD_MONTHS", _) => matches!(family, Family::Number | Family::Text),
         // Measured: TO_BINARY_DOUBLE(DATE '2020-01-01') and NANVL(DATE '2020-01-01', 1) are
@@ -457,10 +489,26 @@ impl Machine<'_> {
         }
         let values = args.iter().map(|a| self.value(a)).collect::<Done<Vec<Value>>>()?;
         let v = &values;
-        // The other functions of a BINARY_FLOAT or a BINARY_DOUBLE have results of those types,
-        // which are not done yet (measured: SQRT(2d) is 1.4142135623730951E+000, ROUND(2.5d) 2.0E+000).
         if v.iter().any(binary::is_binary) && !matches!(f, "TO_BINARY_FLOAT" | "TO_BINARY_DOUBLE") {
-            return Err(not_yet(&format!("{f} of a BINARY_FLOAT or a BINARY_DOUBLE")));
+            return match (f, v.as_slice()) {
+                ("ABS" | "SIGN" | "CEIL" | "FLOOR" | "ROUND" | "TRUNC" | "SQRT", [x]) => binary::math(f, x),
+                // A NUMBER, which "may give a slightly different result" (SQL Language Reference 19, ch. 7, ROUND (number)).
+                ("ROUND" | "TRUNC", [_, _]) => Err(not_yet(&format!("{f} of a BINARY_FLOAT or a BINARY_DOUBLE to a number of digits. Put it into a variable of NUMBER first"))),
+                // Not done yet. No page tells the last digits of EXP, LN, SIN and the like; those of REMAINDER, GREATEST, LEAST, NULLIF and POWER
+                // tell the type of the result, and that of REMAINDER its NaN and the sign of its zero (SQL Language Reference 19, ch. 7).
+                _ => Err(not_yet(&format!("{f} of a BINARY_FLOAT or a BINARY_DOUBLE"))),
+            };
+        }
+        if matches!(f, "EMPTY_CLOB" | "EMPTY_BLOB") {
+            // An empty LOB, which is no temporary one ("initialized, but not populated with data", SQL Language Reference 19, ch. 7).
+            let kind = if f == "EMPTY_CLOB" { LobType::Clob } else { LobType::Blob };
+            return Ok(Value::Lob(Lob { kind, units: Vec::new(), open: None, temp: false, valid: true }));
+        }
+        if matches!(f, "TO_CLOB" | "TO_NCLOB" | "TO_BLOB") {
+            return to_lob(f, v, match_type_of_expr(self, &args[0]), at);
+        }
+        if matches!(f, "LENGTH" | "INSTR") && v.iter().take(2).any(|x| matches!(x, Value::Lob(_))) {
+            return of_clob(f, v, at);
         }
         if f.starts_with("REGEXP_") {
             return self.regexp_call(f, v, at);
@@ -1411,6 +1459,69 @@ fn instr_units<T: PartialEq>(s: &[T], sub: &[T], from: i64, nth: usize) -> usize
         }
     }
     0
+}
+
+/// LENGTH of a CLOB, an NCLOB or a BLOB, and INSTR where the string or the substring is a CLOB (SQL Language Reference 19, ch. 7, LENGTH and
+/// INSTR). Measured: LENGTH of one without characters is 0 and of a BLOB its bytes, a character beyond U+FFFF counts as two, a NULL beside the
+/// CLOB gives NULL, the position 0 gives 0, an occurrence below 1 is ORA-01428 and a freed CLOB ORA-22275.
+fn of_clob(f: &str, v: &[Value], at: Pos) -> Done<Value> {
+    if v.iter().any(Value::is_null_like) {
+        return Ok(Value::Null);
+    }
+    let of_text = |s: &str| s.encode_utf16().map(u32::from).collect::<Vec<u32>>();
+    let units = |x: &Value| -> Done<Vec<u32>> {
+        Ok(match x {
+            Value::Lob(l) if !l.valid => return Err(dbms_lob::freed_lob(at)),
+            Value::Lob(l) if matches!(l.kind, LobType::Clob | LobType::Nclob) => of_text(&dbms_lob::units_text(&l.units)),
+            Value::Lob(l) => l.units.clone(),
+            x => of_text(&text(x, at)?),
+        })
+    };
+    let s = units(&v[0])?;
+    if f == "LENGTH" {
+        return Ok(count(s.len()));
+    }
+    let sub = units(&v[1])?;
+    let from = v.get(2).map(|x| integer(x, at)).transpose()?.unwrap_or(1);
+    let nth = v.get(3).map(|x| integer(x, at)).transpose()?.unwrap_or(1);
+    if nth < 1 {
+        return Err(raised(1428, &format!("ORA-01428: Argument {nth} is out of range."), at));
+    }
+    if from == 0 || s.is_empty() || sub.is_empty() {
+        return Ok(count(0));
+    }
+    Ok(count(instr_units(&s, &sub, from, nth as usize)))
+}
+
+/// TO_CLOB and TO_NCLOB of a text, a CLOB or an NCLOB, and TO_BLOB of a RAW or a BLOB (SQL Language Reference 19, ch. 7, TO_CLOB (character),
+/// TO_NCLOB, TO_BLOB (raw)): a new LOB of the same characters or bytes. "Most scalar functions return null when given a null argument"
+/// (ch. 7, Single-Row Functions). `from` is the type of the argument, as a RAW has the value of a text.
+fn to_lob(f: &str, v: &[Value], from: MatchType, at: Pos) -> Done<Value> {
+    let kind = match f {
+        "TO_CLOB" => LobType::Clob,
+        "TO_NCLOB" => LobType::Nclob,
+        _ => LobType::Blob,
+    };
+    if v.len() > 1 {
+        return Err(not_yet(&format!("{f} with a character set or a MIME type")));
+    }
+    match &v[0] {
+        x if x.is_null_like() => Ok(Value::Null),
+        // A freed LOB stays one, and the locator of EMPTY_CLOB() too (measured).
+        Value::Lob(l) if l.kind == LobType::Blob && kind == LobType::Blob || matches!(l.kind, LobType::Clob | LobType::Nclob) && kind != LobType::Blob => {
+            // Of its own type it is as an assignment, so it is as open as that CLOB; not of the other type, nor for TO_BLOB (measured).
+            let open = if kind == l.kind && kind != LobType::Blob { l.open } else { None };
+            Ok(Value::Lob(Lob { kind, open, ..l.clone() }))
+        }
+        // Measured: TO_CLOB(12) and TO_CLOB(SYSDATE), and TO_CLOB of a RAW, whose text is its hexadecimal characters; TO_BLOB of such a text.
+        x @ (Value::Number(_) | Value::Integer(..) | Value::Date(_)) if kind != LobType::Blob => fitted(Value::text(as_text(x, at)?), &Type::Lob(kind), false, at),
+        x if kind != LobType::Blob && x.text_of().is_some() => fitted(Value::text(x.text_of().unwrap_or_default().to_string()), &Type::Lob(kind), false, at),
+        x if x.text_of().is_some_and(|t| from == MatchType::Raw || t.len() % 2 == 0 && t.bytes().all(|b| b.is_ascii_hexdigit())) => {
+            let units = x.text_of().unwrap_or_default().as_bytes().chunks(2).filter_map(|h| std::str::from_utf8(h).ok().and_then(|h| u32::from_str_radix(h, 16).ok())).collect();
+            Ok(Value::Lob(Lob { kind, units, open: None, temp: true, valid: true }))
+        }
+        _ => Err(not_yet(&format!("{f} of a value of this type"))),
+    }
 }
 
 /// A CHAR as a VARCHAR2, and an NCHAR as an NVARCHAR2, as the functions of the package STANDARD

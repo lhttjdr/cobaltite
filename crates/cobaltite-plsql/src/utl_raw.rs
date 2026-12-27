@@ -278,10 +278,12 @@ fn params(f: Function) -> &'static [Param] {
     }
 }
 
+/// Whether a parameter takes a value of a family: as it is, or by an implicit conversion, which a CLOB has to a VARCHAR2 and a BLOB to a RAW
+/// (PL/SQL User's Guide 10.2, Table 3-1).
 fn accepts(kind: Kind, family: Family) -> bool {
     match kind {
-        Kind::Raw => matches!(family, Family::Text | Family::Raw),
-        Kind::Text => matches!(family, Family::Text | Family::Raw | Family::Number | Family::Datetime),
+        Kind::Raw => matches!(family, Family::Text | Family::Raw | Family::Lob(LobType::Blob)),
+        Kind::Text => matches!(family, Family::Text | Family::Raw | Family::Number | Family::Datetime | Family::Lob(LobType::Clob | LobType::Nclob)),
         Kind::Int | Kind::Float => matches!(family, Family::Number | Family::Text),
     }
 }
@@ -376,7 +378,12 @@ fn call_value(m: &mut Machine, f: Function, args: &[Expr], at: Pos) -> Done<Valu
     let mut values: Vec<Option<Value>> = vec![None; specs.len()];
     for (ai, arg) in args.iter().enumerate() {
         let Some(pi) = assigned.iter().position(|&a| a == Some(ai)) else { continue };
-        values[pi] = Some(m.value(argument_value(arg))?);
+        let v = m.value(argument_value(arg))?;
+        values[pi] = Some(match specs[pi].kind {
+            Kind::Text => for_varchar2(v, at)?,
+            Kind::Raw => for_raw(v, at)?,
+            Kind::Int | Kind::Float => v,
+        });
     }
     match f {
         Function::BitAnd | Function::BitOr | Function::BitXor => {
@@ -802,10 +809,11 @@ fn single_arg(args: &[Expr]) -> &Expr {
 }
 
 impl Machine<'_> {
-    /// HEXTORAW: hexadecimal characters to a RAW (SQL Language Reference 23, HEXTORAW).
+    /// HEXTORAW: hexadecimal characters to a RAW (SQL Language Reference 23, HEXTORAW). "CLOBs can be passed in as arguments through implicit
+    /// data conversion" (SQL Language Reference 19, HEXTORAW).
     pub(super) fn hextoraw(&mut self, args: &[Expr], at: Pos) -> Done<Value> {
         let a = single_arg(args);
-        let v = self.value(a)?;
+        let v = for_varchar2(self.value(a)?, at)?;
         if v.is_null_like() {
             return Ok(Value::Null);
         }
@@ -814,10 +822,15 @@ impl Machine<'_> {
         Ok(raw_value(bytes))
     }
 
-    /// RAWTOHEX: a RAW (or a text of hexadecimal characters) to text in upper case.
+    /// RAWTOHEX: a RAW, a text of hexadecimal characters or a BLOB to text in upper case. It takes "BLOB values of up to 16380 bytes" (LR 19,
+    /// ch. 2, "SQL Functions in PL/SQL Expressions").
     pub(super) fn rawtohex(&mut self, args: &[Expr], at: Pos) -> Done<Value> {
         let a = single_arg(args);
         let v = self.value(a)?;
+        if matches!(&v, Value::Lob(l) if l.kind == LobType::Blob && l.units.len() > 16380) {
+            return Err(not_yet("RAWTOHEX of a BLOB of more than 16380 bytes, which the PL/SQL Language Reference 19 does not allow"));
+        }
+        let v = for_raw(v, at)?;
         if v.is_null_like() {
             return Ok(Value::Null);
         }

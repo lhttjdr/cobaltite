@@ -244,6 +244,38 @@ pub(super) fn arithmetic(op: Binary, x: &Value, y: &Value, at: Pos) -> Option<Do
     })())
 }
 
+/// A function of one value of either type, whose result has its type, but SIGN (SQL Language Reference 19, ch. 7, ABS, CEIL, FLOOR,
+/// ROUND, SIGN, SQRT, TRUNC). A half goes to the even integer (measured: ROUND(2.5d) is 2.0E+000; the page has FLOOR(n + 0.5)). SIGN is
+/// -1 "if n<0" and +1 "if n>=0 or n=NaN"; SQRT of a value below 0 is NaN and of -0 it is 0 (measured), as is TRUNC of a value between -1 and 0.
+pub(super) fn math(f: &str, v: &Value) -> Done<Value> {
+    let (x, single) = match v {
+        Value::Float(x) => (f64::from(*x), true),
+        Value::Double(x) => (*x, false),
+        // No program gets here: the caller gives only a value of the two types.
+        _ => return Err(Stop::Refused("internal error: a value which is no BINARY_FLOAT or BINARY_DOUBLE as one".into())),
+    };
+    if f == "SIGN" {
+        // Measured: 1 for -0 too, although the page has "the sign bit".
+        return Ok(Value::Number(Number::from_i32(if x < 0.0 { -1 } else { 1 })));
+    }
+    // Measured: CEIL, FLOOR, ROUND and TRUNC of NaN and of the infinities are these.
+    let r = match f {
+        "ABS" => x.abs(),
+        "CEIL" => x.ceil(),
+        "FLOOR" => x.floor(),
+        "ROUND" => x.round_ties_even(),
+        // The sum makes 0 of a -0; TRUNC of -0 is -0 (measured).
+        "TRUNC" if x != 0.0 => x.trunc() + 0.0,
+        "TRUNC" => x,
+        "SQRT" if x < 0.0 => f64::NAN,
+        "SQRT" => x.sqrt() + 0.0,
+        // No program gets here: the caller gives only the seven functions.
+        _ => return Err(Stop::Refused(format!("internal error: {f} as a function of one BINARY_FLOAT or BINARY_DOUBLE"))),
+    };
+    // Each is exact in single precision or, SQRT, rounds to it as the root of a BINARY_FLOAT does.
+    Ok(if single { Value::Float(r as f32) } else { Value::Double(r) })
+}
+
 /// The order of two values one of which is of either type, as the higher of their types:
 /// NaN is above every other value and equal to itself, and -0 is 0 (measured: NaN >
 /// BINARY_DOUBLE_INFINITY, NaN = NaN, 0.1f = 0.1 but 0.1f <> 0.1d). `None` if neither is one.

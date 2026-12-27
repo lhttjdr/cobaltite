@@ -68,6 +68,8 @@ plsql = "interpreter"
   - 也可以把参数改为 VARCHAR2，或用 `PICX=CHARF` 编译。
   - 查找记录：[evidence.md](../../evidence/plsql.md#plsql-char-parameters)。测试：`a_char_out_parameter_of_another_type_in_the_guide`（cobaltite-interp）。
 - DBMS_LOB 处理块内部的 LOB，不需要数据库或答案：CLOB、BLOB 和 NCLOB 变量，临时 LOB（CREATETEMPORARY 和 FREETEMPORARY），把文本赋给 CLOB 或 NCLOB，以及 OPEN、CLOSE、ISOPEN、GETLENGTH、READ、WRITE、WRITEAPPEND、APPEND、ERASE、TRIM、SUBSTR、INSTR、COPY 和 COMPARE（[evidence.md](../../evidence/plsql.md#plsql-dbms-lob)）。块的绑定变量是 LOB 定位符时拒绝，因为该 LOB 属于输入描述或数据库。
+- `||`、LENGTH 和 INSTR 接受 CLOB 和 NCLOB，`||` 的结果也是 LOB，可以超过 32767 字节。EXECUTE IMMEDIATE 和 OPEN FOR 接受 CLOB，EMPTY_CLOB()、TO_CLOB、TO_NCLOB 和 TO_BLOB 得到 LOB（[evidence.md](../../evidence/plsql.md#plsql-dbms-lob)）。CLOB 的比较（`C = 'abc'`）和其他文本函数（如 `UPPER(C)`）会以 `not supported yet in PL/SQL: …` 终止块。不超过 32767 字节时请用 VARCHAR2：`V := C; IF V = 'abc' THEN …`。
+- CLOB 不能转换为数值：`N` 是 NUMBER 时，`N := C || '1'` 是 PLS-00382，`(C || '1') + 1` 和 `ABS(C || '1')` 是 PLS-00306，与 Oracle 相同，`C` 为 NULL 时也一样。请用 VARCHAR2：`V := C || '1'; N := V;`。`||` 旁有 BLOB 时是 PLS-00306。
 - 时区：TIMESTAMP WITH TIME ZONE 和 TIMESTAMP WITH LOCAL TIME ZONE 的变量和带偏移的字面量，SESSIONTIMEZONE、DBTIMEZONE、SYSDATE、CURRENT_DATE、CURRENT_TIMESTAMP、LOCALTIMESTAMP、SYSTIMESTAMP、FROM_TZ、SYS_EXTRACT_UTC、TZ_OFFSET、AT TIME ZONE 和 AT LOCAL，以及 TIMEZONE_HOUR、TIMEZONE_MINUTE、TIMEZONE_REGION、TIMEZONE_ABBR 的 EXTRACT（[evidence.md](../../evidence/plsql.md#plsql-time-zones)）。块或存储子程序的文本含时区字样时，解释器从数据库读取会话和数据库的时区；没有数据库时二者都是 `+00:00`。SYSDATE 和 SYSTIMESTAMP 是数据库服务器的时间，因此程序在 `plsql = "interpreter"` 和 `"database"` 下结果相同；没有数据库时是本机时钟，时区为 `+00:00`。需要偏移的地方拒绝时区区域名（Europe/Paris、US/Eastern），因为它需要数据库的时区文件。
 - 还没做的，以及手册没写的，用 `not supported yet` 拒绝，不做猜测（[evidence.md](../../evidence/plsql.md#plsql-number-arithmetic)）。
 - 错误消息用 `kind` 对应版本的文本：19 和 21 没有 `Help:` 行，23 和 26 有（[evidence.md](../../evidence/plsql.md#plsql-versions)）。
@@ -203,8 +205,6 @@ plsql = "interpreter"
 
 记录和 %ROWTYPE（LR 23 第 5 章“Using %ROWTYPE”、第 6 章“PL/SQL Collections and Records”、第 14 章“%ROWTYPE Attribute”“Record Variable Declaration”）：RECORD 类型和集合按第 6 章支持；表或视图的 `T%ROWTYPE`、显式游标的 `c%ROWTYPE` 和强 REF CURSOR 的 `v%ROWTYPE` 是记录，字段的名字和类型来自列（NUMBER、VARCHAR2、CHAR、DATE、TIMESTAMP、RAW、ROWID 和 BOOLEAN；NCHAR 和 NVARCHAR2，长度按字符计；INTERVAL YEAR TO MONTH 和 INTERVAL DAY TO SECOND，带年或日以及小数秒的精度）；弱 REF CURSOR 或 SYS_REFCURSOR 没有行类型（在变量处是 PLS-00320，并结束编译）。没有数据库时，`SELECT * FROM T` 和游标查询的列来自带 `columns` 的答案（见上）；没有时 %ROWTYPE 带着原因被拒绝。两个 %ROWTYPE 记录和游标 FOR 循环记录在字段种类和顺序相同时兼容，也与相同字段种类的 RECORD 类型兼容；两个 TYPE RECORD 类型不兼容。SELECT INTO、RETURNING INTO、FETCH INTO 和 EXECUTE IMMEDIATE INTO 按位置把一行放入记录字段，像赋值一样转换：列少于字段是 ORA-00913，位置在 INTO 列表之后；列多是 ORA-00947；记录与其他目标一起出现时，SELECT INTO 是 PLS-00494 和 ORA-03056，FETCH 是 PLS-00597；显式游标或强游标变量的列不同是 PLS-00394。未知表在表名处是 PLS-00201（[evidence.md](../../evidence/plsql.md#plsql-records)，`tests/cases/rowtype.toml`）。
 
-块中的 RAW 值（SQL Language Reference 23，HEXTORAW 和 RAWTOHEX；PTR 23，UTL_RAW 一章）：
-
 文本中的日期，TO_DATE 和 TO_TIMESTAMP（SQL Language Reference 19 第 2 章“String-to-Date Conversion Rules”）：
 
 - 不带 FX 时，可以用别的标点代替格式中的标点。文本中的空格和标点可以比格式多，也可以比格式少：`TO_DATE('Jan  5 2024', 'Mon DD YYYY')` 和 `TO_DATE('Jan 5 2024', 'Mon  DD YYYY')` 都是 2024 年 1 月 5 日。
@@ -217,6 +217,8 @@ plsql = "interpreter"
 | `TO_DATE('31-01', 'DD-MM')` | `a date without a year in TO_DATE, whose year is that of the current date` | `TO_DATE('31-01-2024', 'DD-MM-YYYY')` |
 | `TO_DATE('2024', 'YYYY')` | `a date without a month in TO_DATE, whose month is that of the current date` | `TO_DATE('2024-01', 'YYYY-MM')` |
 
+块中的 RAW 值（SQL Language Reference 23，HEXTORAW 和 RAWTOHEX；PTR 23，UTL_RAW 一章）：
+
 - 表达式中的 HEXTORAW 和 RAWTOHEX，以及 UTL_RAW（也写作 SYS.UTL_RAW）的函数和常量 BIG_ENDIAN、LITTLE_ENDIAN、MACHINE_ENDIAN：位运算、字节、比较、连接、转换、复制、覆盖和范围函数，与文本、BINARY_INTEGER、NUMBER、BINARY_FLOAT、BINARY_DOUBLE 的互转，以及 AL32UTF8、UTF8、WE8ISO8859P1、US7ASCII 之间的 CONVERT。包内的错误带有 Oracle 给出的 SYS.UTL_RAW 行号（[evidence.md](../../evidence/plsql.md#plsql-utl-raw)）。
 - 拒绝：不是合法 UTF-8（CAST_TO_VARCHAR2）或 AL16UTF16（CAST_TO_NVARCHAR2）的字节、NaN 和无穷，以及其他字符集。
 - 测试：crates/cobaltite-plsql/tests/cases/utl_raw.toml，对照 Oracle Database Free 23.26.4 检查。
@@ -226,6 +228,7 @@ plsql = "interpreter"
 - 类型、SIMPLE_FLOAT 和 SIMPLE_DOUBLE、字面量 `1.5f` 和 `2d`，以及 BINARY_FLOAT_NAN、BINARY_DOUBLE_INFINITY 等常量。
 - 带 NaN 和无穷的 IEEE 算术和比较，IS [NOT] NAN 和 IS [NOT] INFINITE。
 - 与 NUMBER、PLS_INTEGER 和文本之间以 Oracle 的文本形式（`1.5E+000`）转换，TO_BINARY_FLOAT、TO_BINARY_DOUBLE、NANVL、TO_CHAR 和 TO_NUMBER，以及 DATE 加天数。
+- 单个值的 ABS、CEIL、FLOOR、ROUND、TRUNC、SQRT 和 SIGN。
 - 静态 SQL 中的这两种类型的变量和列。
 - 拒绝：无穷或 1.0E+126 以上的值放入 NUMBER（Oracle 给出显示为 `~` 的 NUMBER）、这两种类型的其他 SQL 函数、它们到文本或 BOOLEAN 的 CAST，以及其列的 BULK COLLECT（[evidence.md](../../evidence/plsql.md#plsql-binary-float)）。
 - 测试：crates/cobaltite-plsql/tests/cases/binary_float.toml，对照 Oracle Database Free 23.26.4 检查。

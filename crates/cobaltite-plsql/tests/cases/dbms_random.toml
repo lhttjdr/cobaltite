@@ -165,3 +165,10 @@ block = "BEGIN :1 := DBMS_RANDOM.FOO(1); END;"
 binds = [{ type = "number" }]
 error = 6550
 message = ["ORA-06550: line 1, column 25:", "PLS-00302: component 'FOO' must be declared", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "SEED and STRING take a CLOB as their text"
+manual = "PTR 19, DBMS_RANDOM, SEED Procedures, STRING Function; PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE C CLOB := 'u'; A NUMBER; B NUMBER; BEGIN DBMS_RANDOM.SEED(C); A := DBMS_RANDOM.VALUE; DBMS_RANDOM.SEED('u'); B := DBMS_RANDOM.VALUE; :1 := CASE WHEN A = B THEN 'T' ELSE 'F' END; DBMS_RANDOM.SEED(C || 'x'); :2 := CASE WHEN REGEXP_LIKE(DBMS_RANDOM.STRING(C, 5), '^[A-Z]{5}$') THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "T" }, { value = "T" }]
