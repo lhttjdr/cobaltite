@@ -19,10 +19,11 @@
 | `not supported: the option SSRANGE"2", as the list of values of SSRANGE up to 2.3 Update 2 has only 1 … (UDI073 …` | 設定したバージョンにその値があるかどうかを述べるページがありません | [バージョンを設定するか、値を外すか、`UDI073` を受け入れる](#後のバージョンで加わった値) |
 | `not supported: the option COMP-6"3", as the page of COMP-6 up to 4.0 has only 1 and 2 … (UDI074 …` | 設定したバージョンにその値があるかどうかを述べるページがありません | [バージョンを設定するか、指令を外すか、`UDI074` を受け入れる](#後のバージョンで加わった値) |
 | `… on UNIX the page of DBCS gives NODBCS as the default … give DBCS or NODBCS in the program … (UDI007 …` | UNIX 向けのプログラムに `PIC N`、`PIC G` または DBCS 定数があり、`DBCS` も `NODBCS` もありません | [`DBCS"3"` を書く](#dbcs-のない-pic-n-と-pic-g) |
-| `… the page of DBCS of … gives NODBCS as the default on every platform … give DBCS or NODBCS in the program … (UDI007 …` | 2.1 から 4.0 で同じ場合です。Windows でも同じです | [`DBCS"3"` を書く](#dbcs-のない-pic-n-と-pic-g) |
+| `… the page of DBCS of … gives NODBCS as the default on every platform … give DBCS or NODBCS in the program … (UDI007 …` | 2.1 から 4.0、またはレベル 8 から 10 で同じ場合です。Windows でも同じです。Windows のレベル 11 も同じです | [`DBCS"3"` を書く](#dbcs-のない-pic-n-と-pic-g) |
 | `… the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX …, and the rules do not tell the platform …` | 同じ場合で、どのシステム向けのプログラムかが Cobaltite に伝えられていません | [`DBCS"3"` を書く](#dbcs-のない-pic-n-と-pic-g)か、[プラットフォームを設定する](copybooks.md#プラットフォームを設定する) |
-| `… no page of DBCS of the products up to level 7 is here … give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals` | レベル 7 までのバージョンの UNIX 向けで同じ場合です | [`DBCS"3"` を書く](#dbcs-のない-pic-n-と-pic-g) |
+| `… DBCS"3" is not the default up to level 7 … give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals` | レベル 7 までのバージョンで同じ場合です。Windows でも同じです | [`DBCS"3"` を書く](#dbcs-のない-pic-n-と-pic-g) |
 | `… NODBCS is in effect, the default on UNIX at level 11 … give DBCS"3" in the program` | UNIX 向けの Server Express 2.0 または 2.2 で同じ場合です。そこでの省略値は `NODBCS` です | [`DBCS"3"` を書く](#dbcs-のない-pic-n-と-pic-g) |
+| `… at level 11 NODBCS is the default on UNIX …, and the rules do not tell the platform: give DBCS"3" in the program …` | レベル 11 で同じ場合で、どのシステム向けのプログラムかが Cobaltite に伝えられていません。`DBCS"3"` はどちらのシステムでも省略値ではありません | [`DBCS"3"` を書く](#dbcs-のない-pic-n-と-pic-g) |
 
 ## ODOSLIDE とブール項目
 
@@ -136,13 +137,13 @@ rules = { UDI073 = "unguaranteed", UDI074 = "unguaranteed" }
 
 ## DBCS のない PIC N と PIC G
 
-**対象になるのは、`PIC N`、`PIC G` または DBCS 定数（`N"…"`、`G"…"`）を使い、`DBCS` も `NODBCS` も与えないプログラムです。`DBCS"3"` を書けば、この問題は起こりません。** Micro Focus のページは互いに矛盾しています。`DBCS` のページは省略値を `NODBCS` とし、省略時の方言 `DIALECT"MF"` は `DBCS"3"` を設定します。レベル 8 から 10 では `MF` の省略値がそう設定します。レベル 11 ではどのページも `NODBCS` としています。プログラムに `DBCS"3"` を書けば、どのバージョンでも使えます。
+**対象になるのは、`PIC N`、`PIC G` または DBCS 定数（`N"…"`、`G"…"`）を使い、`DBCS` も `NODBCS` も与えないプログラムです。`DBCS"3"` を書けば、この問題は起こりません。** Micro Focus のページは互いに矛盾しています。`DBCS` のページは省略値を `NODBCS` とし、省略時の方言 `DIALECT"MF"` は `DBCS"3"` を設定します。レベル 8 から 10 と、Windows のレベル 11 では、`MF` の省略値がそう設定します。UNIX のレベル 11 ではどのページも `NODBCS` としています。そのため Windows でも、2.1 から 4.0 と、レベル 11 までのすべてのバージョンでは、これらの項目があるプログラムにこの指令が必要です。プログラムに `DBCS"3"` を書けば、どのバージョンでも使えます。
 
 | バージョン | UNIX 向け | Windows 向け |
 | --- | --- | --- |
-| レベル 7 まで | 拒否（受け入れ不可） | `DBCS"3"`（定めるページはありません） |
-| レベル 8 から 10（COBOL 3.2、Object COBOL 4.1） | 拒否、または `UDI007` として受け入れ | `DBCS"3"`（定めるページはありません） |
-| レベル 11（Server Express 2.0 と 2.2） | `NODBCS`：拒否（受け入れ不可） | `DBCS"3"` |
+| レベル 7 まで | 拒否（受け入れ不可） | 拒否（受け入れ不可） |
+| レベル 8 から 10（COBOL 3.2、Object COBOL 4.1） | 拒否、または `UDI007` として受け入れ | 拒否、または `UDI007` として受け入れ |
+| レベル 11（Server Express 2.0 と 2.2、Net Express 3.0 と 3.1） | `NODBCS`：拒否（受け入れ不可） | 拒否、または `UDI007` として受け入れ |
 | レベル 12 から 15 | 拒否、または `UDI007` として受け入れ | `DBCS"3"` |
 | 2.1 から 4.0（レベル 16 から 19） | 拒否、または `UDI007` として受け入れ | 拒否、または `UDI007` として受け入れ |
 | 5.0 以降と、バージョンのない `MF` | 拒否、または `UDI007` として受け入れ | `DBCS"3"` |

@@ -27,13 +27,13 @@ mf	(none) dbcs_check	516644d17fe8790a	-	-
 mf	(none) dbcs_given	b447d6738631ab38	-	-
 mf	(none) dbcs_level_noticed() Measured None	af02599116823642	-	-
 mf	(none) dbcs_level_noticed() Measured Some(Unix)	c3454e7d5315efc6	-	-
-mf	(none) dbcs_level_noticed() Measured Some(Windows)	d49e1565b2aff297	-	-
+mf	(none) dbcs_level_noticed() Measured Some(Windows)	e51bf92b01add55c	-	-
 mf	(none) dbcs_level_noticed() Refuse None	af02599116823642	-	-
 mf	(none) dbcs_level_noticed() Refuse Some(Unix)	c3454e7d5315efc6	-	-
-mf	(none) dbcs_level_noticed() Refuse Some(Windows)	d49e1565b2aff297	-	-
-mf	(none) dbcs_level_noticed() Unguaranteed None	420d44e9b1110a0d	-	-
-mf	(none) dbcs_level_noticed() Unguaranteed Some(Unix)	d0ab96d2bc7535ea	-	-
-mf	(none) dbcs_level_noticed() Unguaranteed Some(Windows)	55aff823664e157c	-	-
+mf	(none) dbcs_level_noticed() Refuse Some(Windows)	e51bf92b01add55c	-	-
+mf	(none) dbcs_level_noticed() Unguaranteed None	3ae1b2c8f1399604	-	-
+mf	(none) dbcs_level_noticed() Unguaranteed Some(Unix)	1a79b1912a84237a	-	-
+mf	(none) dbcs_level_noticed() Unguaranteed Some(Windows)	37961771970b75bd	-	-
 mf	(none) dbcs_sosi	b447d6738631ab38	-	-
 mf	(none) dbcs_space	4d742c6f72be4d49	-	-
 mf	(none) dbcs_space_given	b447d6738631ab38	-	-
@@ -4686,7 +4686,7 @@ ibm	(none) dbcs_level_noticed() Refuse None	9c4837a4e989bbb5	-	-
 ibm	(none) dbcs_level_noticed() Refuse Some(Unix)	9c4837a4e989bbb5	-	-
 ibm	(none) dbcs_level_noticed() Refuse Some(Windows)	ebd2ac4a6589ab9d	-	-
 ibm	(none) dbcs_level_noticed() Unguaranteed None	9c4837a4e989bbb5	-	-
-ibm	(none) dbcs_level_noticed() Unguaranteed Some(Unix)	523d535d024e887d	-	-
+ibm	(none) dbcs_level_noticed() Unguaranteed Some(Unix)	fd4433ea702cc55d	-	-
 ibm	(none) dbcs_level_noticed() Unguaranteed Some(Windows)	ebd2ac4a6589ab9d	-	-
 ibm	(none) dbcs_sosi	9f16d48883a23ad5	-	-
 ibm	(none) dbcs_space	4e308a55b750562d	-	-
@@ -7376,7 +7376,7 @@ gc	(none) dbcs_level_noticed() Refuse None	09c20305f21caadb	-	-
 gc	(none) dbcs_level_noticed() Refuse Some(Unix)	09c20305f21caadb	-	-
 gc	(none) dbcs_level_noticed() Refuse Some(Windows)	0413568c06ec7a04	-	-
 gc	(none) dbcs_level_noticed() Unguaranteed None	09c20305f21caadb	-	-
-gc	(none) dbcs_level_noticed() Unguaranteed Some(Unix)	0e4b707d5788783c	-	-
+gc	(none) dbcs_level_noticed() Unguaranteed Some(Unix)	8359041dd003c824	-	-
 gc	(none) dbcs_level_noticed() Unguaranteed Some(Windows)	0413568c06ec7a04	-	-
 gc	(none) dbcs_sosi	dd9fa6fbe4afc75e	-	-
 gc	(none) dbcs_space	a485c5e166d3e465	-	-
@@ -8997,7 +8997,7 @@ iso	(none) dbcs_level_noticed() Refuse None	70a8df3be9975209	-	-
 iso	(none) dbcs_level_noticed() Refuse Some(Unix)	70a8df3be9975209	-	-
 iso	(none) dbcs_level_noticed() Refuse Some(Windows)	b897ab2cda7f0031	-	-
 iso	(none) dbcs_level_noticed() Unguaranteed None	70a8df3be9975209	-	-
-iso	(none) dbcs_level_noticed() Unguaranteed Some(Unix)	457b9cf056fc857d	-	-
+iso	(none) dbcs_level_noticed() Unguaranteed Some(Unix)	3fb8853400656ed5	-	-
 iso	(none) dbcs_level_noticed() Unguaranteed Some(Windows)	b897ab2cda7f0031	-	-
 iso	(none) dbcs_sosi	7a9f4c0bd82d4bf5	-	-
 iso	(none) dbcs_space	87e9eef8f4cddcbd	-	-

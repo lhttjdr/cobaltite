@@ -1257,7 +1257,7 @@
 04e1d1d6322bc6ac4d122617d80624e771490950da4d87668d5da525d86ad10e *./micro-focus/server-express-4.0-sp2/diintr.htm
 04e2a7ef498e96afd19b3215da9d25a3dfeda0dfe12797c1caf949620127f7e5 *./micro-focus/enterprise-developer-5.0-ja/GUID-85E9CEC5-EE5F-48E5-BD95-D111546351BA.html
 04e2a7ef498e96afd19b3215da9d25a3dfeda0dfe12797c1caf949620127f7e5 *./micro-focus/visual-cobol-5.0-ja/GUID-85E9CEC5-EE5F-48E5-BD95-D111546351BA.html
-04e36c171a4edcf67054f2e8ef8754d621719714693272a88c409ad6a10794ee *./micro-focus/net-express-3.1/sources.tsv
+2f9ce16a9db3cc3c54bea3437008ec4a094dbe8e03ec757b33ffe13c695865d5 *./micro-focus/net-express-3.1/sources.tsv
 04e433bcf66987febdc0d8d42c44848f20d84184725c465a20b09cb2f51661ce *./micro-focus/enterprise-developer-5.0-ja/GUID-75DFFA28-6E32-49F9-BDD4-60157995F0E6.html
 04e4462cdeba4cbbd0d62b5f83128866b015a59d8fb093de848cf3b4ff9437c3 *./micro-focus/visual-cobol-7.0-en/GUID-180AA399-2A42-4B41-AC8F-F84F97285AF5.html
 04e5deeb3fad49a1cb2f7dfc78f57332139cd317f93e0325e868885240436a8d *./micro-focus/visual-cobol-12.0-en/cyinbQuWI8VdmHB9ZFTJog.html
@@ -71499,7 +71499,7 @@ ef193c499dbb2761bc81101cf0b4f55143f01b7321a6aa88f415b4570a16f541 *./micro-focus/
 ef1aa8e58a9fc375e3bb1c69dcf530414453bdc4ed84b57fc1c67bca9bc0e072 *./micro-focus/visual-cobol-11.0-en/uiz1742952490883.html
 ef1d39545d47274c037969ef4ae59246d93414347bbc3c190c4bff01b9f2877b *./micro-focus/net-express-5.0/lhrwri0y.htm
 ef20335998598fa47925cfa23c37464a0242a599f4d04abd2464c32e07a7de18 *./micro-focus/server-express-4.0-sp2/classic/udoper.htm
-ef24cde33483380d77af1b7ef786f55326a22f9db1ff56c151c53cacc145b556 *./micro-focus/net-express-3.0/sources.tsv
+55df29c8195ad329832dd560b67d0173423cd98ab2a0f579829aca07b1bbdbce *./micro-focus/net-express-3.0/sources.tsv
 ef25edc4802e024a5249659f4007106300114a127fc05651b8f1fb838d731441 *./micro-focus/personal-cobol-1.1/vwindow.cbl
 ef2a77e88a247d720402ae1ae81e0e57d4e78973bfb431de5ed56f4a26274b0d *./micro-focus/visual-cobol-3.0-ja/GUID-9208FB08-A7E3-40B1-B036-85C9FE03C24A.html
 ef2e9b510ccf2900ee8ba6888a0a2bd592c0f7646d3618feba5c08ddc695188e *./micro-focus/enterprise-developer-2.2-u2-ja/GUID-A8FAAFEA-D3A0-4C1C-A13D-0BB7AA6C85FE.html
@@ -101115,3 +101115,5 @@ c21eac1eb331c0b663431072518c862c627a17e41789545c41bde954855b3696 *./micro-focus/
 fdb1203fca935cd83ee58561124d9e0cd1057b1e4ec39555043289c90a9022d9 *./micro-focus/visual-cobol-5.0-en/sources.tsv
 f8b5180e762300f5de141c82a7a3c135ba8aac5406f8f213a871ea21b5495cc8 *./micro-focus/visual-cobol-6.0-en/HRCDRHCDIR2I.html
 a3b85f8a384a4f0233d127bd816071f5ecd07a25e14286c57f9ce534ec76f7a9 *./micro-focus/visual-cobol-6.0-en/sources.tsv
+e9be5093ab4e0654221db28ad84b68b1fa3e015567db7211b644fa38e9dab090 *./micro-focus/net-express-3.1/mcdire.htm
+efcff0188ed3d8f6a65f1d5783d0df24d6473f4aec2691bb406950ded6d7caa1 *./micro-focus/net-express-3.0/mcdire.htm

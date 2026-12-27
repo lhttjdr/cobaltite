@@ -1005,7 +1005,7 @@ DBSPACE をどの `$SET` に書けるか、CHECKREFMOD をなぜ拒否するか�
 - DBSPACE：Object COBOL 4.1 と Server Express 2.2 SP1 の `cyadir` は "$SET: Any"、Server Express 4.0 SP2 のものは "$SET 任意の行"。2.1 ～ 2.3 の HRCDRHCDIR2J は "$SET: 任意"、2.3 Update 1 からは "初期"。後の `$SET` はその後にコンパイルされるものに効きます（2.3 の HHBUCHCOMP08）。T0403 から、その後の各データ記述と各文にこれを適用するので、プログラム内の DBSPACE はもう拒否しません。
 - CHECKREFMOD：2.3 の GUID-874F9C72 には制約がなく、チェックに失敗したときどうなるかも書かれていません。同じマニュアルの HRCDRHCDIR0D はマネージ COBOL と書いています。これは `UDI008` の点で、ポリシーのどのレベルでも拒否します（T0399）。2.3 Update 1 と 2 の GUID-874F9C72 と 3.0 ～ 5.0 の HRCDRHCDIR0D ではマネージ COBOL のみ、6.0 ～ 10.0 の HRCDRHCDIR0D と 11.0 の GUID-874F9C72 では JVM COBOL のみで、11.0 の HRCDRHCDIR6Q は SSRANGE"2" と "3" と比べています。
 
-`DBCS` の既定値は、2.1 ～ 4.0 と、レベル 8 ～ 10 および 12 以降の UNIX でははっきりせず、未定義動作点 `UDI007` として登録しています（T0389、[unspecified-behaviour.md](../unspecified-behaviour.md)）。
+`DBCS` の既定値は、2.1 ～ 4.0、レベル 8 ～ 10、Windows のレベル 11、12 以降の UNIX でははっきりせず、未定義動作点 `UDI007` として登録しています（T0389、[unspecified-behaviour.md](../unspecified-behaviour.md)）。
 
 - 2.1 ～ 4.0 の HRCDRHCDIR2I（`VC23U2/Eclipse/` を含む）：既定値は NODBCS で、プラットフォームの区別はありません。5.0 から：Windows では DBCS"3"、UNIX では NODBCS。
 - HRCDRHCDIR2P と HRCDRHCDIRB7：既定の方言 DIALECT"MF" は DBCS"3" を設定します。
@@ -1013,13 +1013,16 @@ DBSPACE をどの `$SET` に書けるか、CHECKREFMOD をなぜ拒否するか�
 - 2.1 の日本語のページは、UNIX の製品である Server Express 5.1 のページと一字一句同じで、既定値の後の「方言」だけが抜けています。Windows だけで動く Visual Studio 用の 2.3 Update 2、3.0、4.0 のページも NODBCS です。したがって Windows での 2.1 ～ 4.0 の NODBCS は UNIX の文の名残と思われますが、これらの版に DBCS"3" と書いたページはありません。
 - 既定値の後の "( Dialect )" は、DIALECT が設定する指令の印です（Server Express 4.0 と REUZE 6.0d の rhcdir0x："Directives that are set by DIALECT are indicated by ( Dialect )"）。既定の方言が設定に数えられるかどうかは述べていません。
 - これらの本では MF の既定値はどれも 7 より大きく、MF は "sets DBCS"3" and DBSPACE immediately" です（rhcdir4e、HRCDRHCDIR4E）。DBSPACE のページはこの既定値を数えますが（HRCDRHCDIR2J）、DBCS のページは述べていません。
+- Visual COBOL 3.0 と 4.0 の英語のページ（`VC30/DevHub/`、`VC40/EclUNIX/`）は Web 検索の索引にありますが、読めませんでした。サイトは 404 のページへ転送し、Wayback Machine に保存はありません。
 - 探して見つからなかったもの：Wayback Machine にある 2.1 ～ 4.0 の英語のページ（documentation.microfocus.com の Enterprise Developer、Visual COBOL、Studio Enterprise Edition 6.0 の infocenter、www.microfocus.com/documentation の 2.2 ～ 4.0。索引が停止していたので、アドレスを直接調べました）。docs.rocketsoftware.com の検索で出るのは、これらの製品の 7.0 以降です。"Upgrading to Visual COBOL" の 2.0 と 10.0、Cumulative Changes の 10.0 と 12.0 は、この既定値の変更に触れていません。Server Express Remote Development Option のヘルプでは既定値が空です。
-- レベル 11 は NODBCS に定まっています。DBCS のページがそう定め、既定の方言 DIALECT"ANS85" も同じです。ANS85 には NOMF もあるので、既定の MF"10" とその DBCS"3" は効きません（Server Express 1.0、2.0、2.0.11 SP1、2.2 SP1 の cyadir の DBCS と DIALECT）。Windows 用の Net Express 3.0 と 3.1 の指令の本は見つかりませんでした。
-- レベル 9 と 10 に DIALECT はなく、そこでは 7 より大きい MF がただちに DBCS"3" を設定し、既定値 NODBCS と食い違います。既定値は、HP MPE/iX 5.0 の再版の System Reference Volume 2（B2433-90046、`system-reference-2-34` と `-38`）では MF"9"、Object COBOL 4.1、4.1.40、4.2 の cyadir と 3.2 の注意書き（changes.1）では MF"10" です。レベル 8 も既定値が 7 より大きいので同じです。
-- レベル 7 までは、製品のページがここにありません。上のページでは MF"7" は DBCS"2" を設定し、それより小さい値は DBCS を設定しないので、DBCS"3" は誤りになります。方針のどのレベルでも拒否します。
+- UNIX のレベル 11 は NODBCS に定まっています。DBCS のページがそう定め、既定の方言 DIALECT"ANS85" も同じです。ANS85 には NOMF もあるので、既定の MF"10" とその DBCS"3" は効きません（Server Express 1.0、2.0、2.0.11 SP1、2.2 SP1 の cyadir の DBCS と DIALECT）。
+- Windows のレベル 11 はレベル 10 と同じです。"All default directive settings in Net Express are the same as in Object COBOL V3.4, Workbench V3.4, Object COBOL V4.0, Workbench V4.0, and Visual Object COBOL V1.0" とあり、DIALECT の既定は NODIALECT です（Net Express 3.0 の mcdire の 6.1 と 6.5、および 3.1 の mcdire）。この章は DBCS の既定値を挙げておらず、この 2 製品の指令の完全な一覧は見つかりませんでした。
+- レベル 9 と 10 に DIALECT はなく、そこでは 7 より大きい MF がただちに DBCS"3" を設定し、既定値 NODBCS と食い違います。既定値は、HP MPE/iX 5.0 の再版の System Reference Volume 2（B2433-90046、`system-reference-2-34` と `-38`）では MF"9"、Object COBOL 4.1、4.1.40、4.2 の cyadir と 3.2 の注意書き（changes.1）では MF"10" です。どちらも "Environment: All" なので、Windows も例外ではありません。レベル 8 もこれらのページを根拠とします。MF"8" は 7 より大きいので DBCS"3" を設定します。
+- レベル 7 まで：上のページでは MF"7" は DBCS"2" を設定し、それより小さい値は DBCS を設定しません。したがって DBCS"3" は誤りになり、すべてのプラットフォームで、方針のどのレベルでも拒否します。
+- 探して見つからなかったもの：Wayback Machine にある Net Express 3.0 と 3.1 の指令の一覧。レベル 1 ～ 10 の製品の DOS、Windows、OS/2 用のヘルプは、Web には第三者による複製（discmaster.textfiles.com、dos-help.soulsphere.org）しかなく、公開する権利があるかどうかは分かりません。この点はそれらを根拠にしていません。
 - DBCS のページ自身のほかに NODBCS を支持するページはないので、`unguaranteed` は DIALECT"MF" と MF の既定値が設定する DBCS"3" を採ります。
-- したがって DBCS も NODBCS もなく DBCS の項目や定数を使うプログラムは、既定では拒否します（`UDI007`）。`MF:2.1` ～ `MF:4.0`（と `MF:16` ～ `MF:19`）ではすべてのプラットフォームで、レベル 8 ～ 10 と、12 以降のほかのバージョンでは UNIX でです。`unguaranteed` では警告付きで DBCS"3" を採ります。
-- テスト：`micro_focus_dbcs_levels`（`options.rs`）、`dbcs_default_of_2_3_hrcdrhcdir2i`（`micro_focus_dbcs.rs`）、同じファイルの `dbcs_default_on_unix_before_level_12_cyadir_dbcs_dialect_mf_b2433_90046`、およびそのファイルと cobaltite-java の `micro_focus.rs` の `dbcs_default_on_unix_udi007_rhcdir2i_hrcdrhcdir2i_hrcdrhcdirb7`。
+- したがって DBCS も NODBCS もなく DBCS の項目や定数を使うプログラムは、既定では拒否します（`UDI007`）。`MF:2.1` ～ `MF:4.0`（と `MF:16` ～ `MF:19`）とレベル 8 ～ 10 ではすべてのプラットフォームで、レベル 11 では Windows で、12 以降のほかのバージョンでは UNIX でです。`unguaranteed` では警告付きで DBCS"3" を採ります。
+- テスト：`micro_focus_dbcs_levels`（`options.rs`）、`dbcs_default_of_2_3_hrcdrhcdir2i`（`micro_focus_dbcs.rs`）、同じファイルの `dbcs_default_before_level_12_cyadir_dbcs_dialect_mf_b2433_90046_mcdire`、およびそのファイルと cobaltite-java の `micro_focus.rs` の `dbcs_default_on_unix_udi007_rhcdir2i_hrcdrhcdir2i_hrcdrhcdirb7`。
 
 ## Micro Focus：コピーブックの検索順序、COBCPY と COPYPATH（T0419、2026-12-25）
 

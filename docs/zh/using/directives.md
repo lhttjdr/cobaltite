@@ -19,10 +19,11 @@ Cobaltite 因某个指令、因所设版本的指令没有某个值，或因缺�
 | `not supported: the option SSRANGE"2", as the list of values of SSRANGE up to 2.3 Update 2 has only 1 … (UDI073 …` | 没有页面说明所设版本是否有该值 | [设置版本、去掉该值，或接受 `UDI073`](#较晚版本才有的值) |
 | `not supported: the option COMP-6"3", as the page of COMP-6 up to 4.0 has only 1 and 2 … (UDI074 …` | 没有页面说明所设版本是否有该值 | [设置版本、去掉该指令，或接受 `UDI074`](#较晚版本才有的值) |
 | `… on UNIX the page of DBCS gives NODBCS as the default … give DBCS or NODBCS in the program … (UDI007 …` | 面向 UNIX 的程序使用 `PIC N`、`PIC G` 或 DBCS 字面量，却既没有 `DBCS` 也没有 `NODBCS` | [写上 `DBCS"3"`](#没有-dbcs-的-pic-n-和-pic-g) |
-| `… the page of DBCS of … gives NODBCS as the default on every platform … give DBCS or NODBCS in the program … (UDI007 …` | 同上，版本为 2.1 至 4.0，在 Windows 上也一样 | [写上 `DBCS"3"`](#没有-dbcs-的-pic-n-和-pic-g) |
+| `… the page of DBCS of … gives NODBCS as the default on every platform … give DBCS or NODBCS in the program … (UDI007 …` | 同上，版本为 2.1 至 4.0 或级别 8 至 10，在 Windows 上也一样；还有 Windows 上的级别 11 | [写上 `DBCS"3"`](#没有-dbcs-的-pic-n-和-pic-g) |
 | `… the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX …, and the rules do not tell the platform …` | 同上，并且没有告诉 Cobaltite 程序用于哪个系统 | [写上 `DBCS"3"`](#没有-dbcs-的-pic-n-和-pic-g)，或[设置平台](copybooks.md#设置平台) |
-| `… no page of DBCS of the products up to level 7 is here … give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals` | 同上，用于 UNIX，版本为级别 7 及以前 | [写上 `DBCS"3"`](#没有-dbcs-的-pic-n-和-pic-g) |
+| `… DBCS"3" is not the default up to level 7 … give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals` | 同上，版本为级别 7 及以前，在 Windows 上也一样 | [写上 `DBCS"3"`](#没有-dbcs-的-pic-n-和-pic-g) |
 | `… NODBCS is in effect, the default on UNIX at level 11 … give DBCS"3" in the program` | 同上，用于 UNIX，版本为 Server Express 2.0 或 2.2，那里的默认值是 `NODBCS` | [写上 `DBCS"3"`](#没有-dbcs-的-pic-n-和-pic-g) |
+| `… at level 11 NODBCS is the default on UNIX …, and the rules do not tell the platform: give DBCS"3" in the program …` | 同上，版本为级别 11，并且没有告诉 Cobaltite 程序用于哪个系统。`DBCS"3"` 在两个系统上都不是默认值 | [写上 `DBCS"3"`](#没有-dbcs-的-pic-n-和-pic-g) |
 
 ## ODOSLIDE 与布尔数据项
 
@@ -136,13 +137,13 @@ rules = { UDI073 = "unguaranteed", UDI074 = "unguaranteed" }
 
 ## 没有 DBCS 的 PIC N 和 PIC G
 
-**受影响的程序使用 `PIC N`、`PIC G` 或 DBCS 字面量（`N"…"`、`G"…"`），却既没有 `DBCS` 也没有 `NODBCS`。请写上 `DBCS"3"`，这个问题就不再出现。** Micro Focus 的页面互相矛盾：`DBCS` 的页面给出的默认值是 `NODBCS`，而默认方言 `DIALECT"MF"` 设置 `DBCS"3"`。在级别 8 至 10 中，这样设置的是 `MF` 的默认值。在级别 11 中，各页面一致给出 `NODBCS`。程序中写 `DBCS"3"` 适用于所有版本。
+**受影响的程序使用 `PIC N`、`PIC G` 或 DBCS 字面量（`N"…"`、`G"…"`），却既没有 `DBCS` 也没有 `NODBCS`。请写上 `DBCS"3"`，这个问题就不再出现。** Micro Focus 的页面互相矛盾：`DBCS` 的页面给出的默认值是 `NODBCS`，而默认方言 `DIALECT"MF"` 设置 `DBCS"3"`。在级别 8 至 10 以及 Windows 上的级别 11 中，这样设置的是 `MF` 的默认值。在 UNIX 上的级别 11 中，各页面一致给出 `NODBCS`。所以在 Windows 上，2.1 至 4.0 以及级别 11 及以前的所有版本中，含有这些数据项的程序也需要该指令。程序中写 `DBCS"3"` 适用于所有版本。
 
 | 版本 | 用于 UNIX | 用于 Windows |
 | --- | --- | --- |
-| 级别 7 及以前 | 拒绝，不能接受 | `DBCS"3"`，没有页面能确定 |
-| 级别 8 至 10（COBOL 3.2、Object COBOL 4.1） | 拒绝，或作为 `UDI007` 接受 | `DBCS"3"`，没有页面能确定 |
-| 级别 11（Server Express 2.0 和 2.2） | `NODBCS`：拒绝，不能接受 | `DBCS"3"` |
+| 级别 7 及以前 | 拒绝，不能接受 | 拒绝，不能接受 |
+| 级别 8 至 10（COBOL 3.2、Object COBOL 4.1） | 拒绝，或作为 `UDI007` 接受 | 拒绝，或作为 `UDI007` 接受 |
+| 级别 11（Server Express 2.0 和 2.2、Net Express 3.0 和 3.1） | `NODBCS`：拒绝，不能接受 | 拒绝，或作为 `UDI007` 接受 |
 | 级别 12 至 15 | 拒绝，或作为 `UDI007` 接受 | `DBCS"3"` |
 | 2.1 至 4.0（级别 16 至 19） | 拒绝，或作为 `UDI007` 接受 | 拒绝，或作为 `UDI007` 接受 |
 | 从 5.0 起，以及不带版本的 `MF` | 拒绝，或作为 `UDI007` 接受 | `DBCS"3"` |

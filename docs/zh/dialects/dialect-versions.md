@@ -285,7 +285,7 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026
   - `NATIONAL`、`COMMAND-LINE-LINKAGE` 和 `EBC-COL-SEQ` 从 2.3 Update 2 起才有（其指令列表 HRCDRHCDIR0W）。
   - 从 2.3 Update 1 起，`cobol.dir` 中被编译器拒绝的指令会终止编译，与 3.0 以后相同（HHBUCHCOMP09）；2.3 及以前忽略它继续。
   - `DBCS` 的页面对 Net Express 5.1 和 REUZE Developer 6.0d（Windows）给出 `DBCS"3"`，对 Server Express（UNIX）给出 `NODBCS`（rhcdir2i）；2.1 至 4.0 的页面在所有平台上给出 `NODBCS`；5.0 起 Windows 为 `DBCS"3"`、UNIX 为 `NODBCS`（HRCDRHCDIR2I）。在 UNIX 上，以及 2.1 至 4.0 在所有平台上，这与 `DIALECT"MF"` 矛盾：即 unspecified-behaviour.md 的点 `UDI007`。
-  - 级别 12 之前，在 UNIX 上：级别 11 为 `NODBCS`，因为那里默认的 `DIALECT"ANS85"` 也有它；级别 8 至 10 为 `UDI007`，因为 `MF` 的默认值设置 `DBCS"3"`（cyadir；System Reference Volume 2，B2433-90046）。
+  - 级别 12 之前：UNIX 上的级别 11 为 `NODBCS`，因为那里默认的 `DIALECT"ANS85"` 也有它；Windows 上的级别 11 和所有平台上的级别 8 至 10 为 `UDI007`，因为 `MF` 的默认值设置 `DBCS"3"`（cyadir；System Reference Volume 2，B2433-90046；Net Express 3.0 和 3.1 的 mcdire）；级别 7 及以前被拒绝。
 - 2.1 到 2.3 Update 2 的默认值按它们自己的页面（T0399；测试在 `options.rs` 和 cobaltite-interp 的 `micro_focus_defaults.rs`）：
   - 到 2.3 为止为 `NOPRESERVECASE`，2.3 Update 1 起为 `PRESERVECASE`（HRCDRHCDIRC9）；`DIALECT"ENTCOBOL"` 带来的 `PRESERVECASE` 不会出现，因为这里拒绝该方言；
   - 到 2.3 Update 2 为止为 `NOFASTINIT`，3.0 起为 `FASTINIT`（GUID-4ADDAE29）；级别 16 之前按 `NOFASTINIT`（到级别 12 为止 cyadir 中没有 `FASTINIT`，级别 13 到 15 取 12 和 16 都有的；见 evidence/micro-focus.md）；

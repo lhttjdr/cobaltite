@@ -2334,10 +2334,12 @@ impl Settings {
     /// WrapPack 2, for UNIX, whose DIALECT"MF" (rhcdirb7) sets DBCS"3"; from 5.0 on HRCDRHCDIR2I has the two platforms.
     /// Level 11 on UNIX has NODBCS: the page of DBCS and DIALECT"ANS85", the default dialect there, which has NOMF too, so that
     /// the default of MF counts for nothing (cyadir of Server Express 1.0 to 2.2 SP1).
-    /// Levels 8 to 10 on UNIX are in the point again: they have no DIALECT, and the default of MF, the level itself, sets
-    /// DBCS"3" as it is above 7, against the page of DBCS (DBCS and MF of the System Reference Volume 2, B2433-90046, MF"9";
-    /// cyadir of Object COBOL 4.1, MF"10"). Up to level 7 they are not: MF"7" sets DBCS"2" by the same pages, and nothing
-    /// below it sets DBCS, so DBCS"3" would be wrong, and no page of those products is here: refused.
+    /// Levels 8 to 10 are in the point on every platform: they have no DIALECT, and the default of MF, the level itself, sets
+    /// DBCS"3" as it is above 7, against the page of DBCS, "Environment: All" (DBCS and MF of the System Reference Volume 2,
+    /// B2433-90046, MF"9"; cyadir of Object COBOL 4.1, MF"10"). No page of the products of level 8 is used: by these pages MF"8" sets DBCS"3" too.
+    /// Level 11 on Windows, Net Express 3.0 and 3.1, is as level 10: NODIALECT is the default there, and all defaults are those
+    /// of Object COBOL 4.0 (mcdire). Up to level 7 nothing is accepted: by the same pages MF"7" sets
+    /// DBCS"2", and nothing below it sets DBCS, so DBCS"3" would be wrong.
     pub fn dbcs_level(&self) -> Result<u8, String> {
         self.dbcs_level_noticed().map(|(level, _)| level)
     }
@@ -2357,18 +2359,25 @@ impl Settings {
         };
         let dialect = "(HRCDRHCDIR2I), but DIALECT\"MF\", the default dialect, sets DBCS\"3\" (HRCDRHCDIR2P, HRCDRHCDIRB7)";
         let mf_level = level_of_micro_focus(&self.rules);
+        let of_mf = "gives NODBCS as the default on every platform, but the default of MF, above 7, sets DBCS\"3\"";
         match (self.dbcs, self.rules.platform) {
             (Some(level), _) => Ok((level, None)),
             (None, _) if nodbcs_everywhere => decided(&format!("the page of DBCS of {label} gives NODBCS as the default on every platform {dialect}")),
-            (None, Some(Platform::Windows)) => Ok((3, None)),
-            (None, Some(Platform::Unix)) if mf_level.is_some_and(|l| l < 8) => Err(String::from(
-                "as no page of DBCS of the products up to level 7 is here, and later ones have MF\"7\" set DBCS\"2\" (DBCS and MF of the System Reference Volume 2, B2433-90046): give DBCS or NODBCS in the program, DBCS\"3\" if it is to have PIC N, PIC G and DBCS literals",
+            (None, _) if mf_level.is_some_and(|l| l < 8) => Err(String::from(
+                "as DBCS\"3\" is not the default up to level 7: later pages have MF\"7\" set DBCS\"2\", and no lower level set DBCS (DBCS and MF of the System Reference Volume 2, B2433-90046): give DBCS or NODBCS in the program, DBCS\"3\" if it is to have PIC N, PIC G and DBCS literals",
             )),
-            (None, Some(Platform::Unix)) if mf_level.is_some_and(|l| l < 11) => decided(
-                "on UNIX the page of DBCS gives NODBCS as the default, but the default of MF, above 7, sets DBCS\"3\" (DBCS and MF of the System Reference Volume 2, B2433-90046, and of cyadir of Object COBOL 4.1)",
-            ),
+            (None, _) if mf_level.is_some_and(|l| l < 11) => decided(&format!(
+                "the page of DBCS of {label} {of_mf} (DBCS and MF of the System Reference Volume 2, B2433-90046, and of cyadir of Object COBOL 4.1)"
+            )),
+            (None, Some(Platform::Windows)) if mf_level == Some(11) => decided(&format!(
+                "Net Express 3.0 and 3.1 have the defaults of Object COBOL 4.0 (mcdire), and the page of DBCS of level 10 {of_mf} (cyadir of Object COBOL 4.1)"
+            )),
+            (None, Some(Platform::Windows)) => Ok((3, None)),
             (None, Some(Platform::Unix)) if mf_level == Some(11) => Ok((0, None)),
             (None, Some(Platform::Unix)) => decided(&format!("on UNIX the page of DBCS gives NODBCS as the default {dialect}")),
+            (None, None) if mf_level == Some(11) => Err(String::from(
+                "as at level 11 NODBCS is the default on UNIX (DBCS and DIALECT\"ANS85\" of cyadir of Server Express 1.0 to 2.2 SP1), on Windows the pages contradict each other (mcdire of Net Express 3.0 and 3.1, cyadir of Object COBOL 4.1), and the rules do not tell the platform: give DBCS\"3\" in the program if it is to have PIC N, PIC G and DBCS literals",
+            )),
             (None, None) => Err(format!(
                 "as the default of DBCS is DBCS\"3\" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: {}",
                 Platform::HOW_TO_SET
@@ -7843,20 +7852,30 @@ mod tests {
             assert_eq!(of_version(syntax, Some(Platform::Unix), "DBCS\"3\""), Ok(3), "{syntax}");
         }
         // Levels 8 to 10: no DIALECT, and the default of MF, MF"9" (System Reference Volume 2, B2433-90046) and MF"10" (cyadir
-        // of Object COBOL 4.1), sets DBCS"3" against the page of DBCS: UDI007.
-        for syntax in ["MF:8", "MF:9", "MF:10", "MF:3.2", "MF:OC4.1"] {
-            let why = of_version(syntax, Some(Platform::Unix), "").unwrap_err();
-            assert!(why.contains("the default of MF, above 7, sets DBCS\"3\" (DBCS and MF of the System Reference") && why.contains("give DBCS or NODBCS in the program, DBCS\"3\" if"), "{syntax}: {why}");
-            assert!(why.contains("(UDI007 unspecified.directives.dbcs-default-2x, unknown: ") && !why.contains("DIALECT\"MF\", the default dialect, sets DBCS\"3\" (HRCDRHCDIR2P"), "{syntax}: {why}");
-            assert_eq!(of_version(syntax, Some(Platform::Unix), "NODBCS"), Ok(0), "{syntax}");
-            assert_eq!(of_version(syntax, Some(Platform::Unix), "DBCS\"3\""), Ok(3), "{syntax}");
+        // of Object COBOL 4.1), sets DBCS"3" against the page of DBCS, "Environment: All": UDI007 on every platform. Level 11 on
+        // Windows has the defaults of Object COBOL 4.0, and NODIALECT (mcdire of Net Express 3.0 and 3.1): UDI007 too.
+        let every = [Some(Platform::Windows), Some(Platform::Unix), None];
+        let old = ["MF:8", "MF:9", "MF:10", "MF:3.2", "MF:OC4.1"].into_iter().flat_map(|s| every.map(|p| (s, p)));
+        for (syntax, platform) in old.chain(["MF:11", "MF:NE3.0", "MF:NE3.1"].map(|s| (s, Some(Platform::Windows)))) {
+            let why = of_version(syntax, platform, "").unwrap_err();
+            assert!(why.contains("gives NODBCS as the default on every platform, but the default of MF, above 7, sets DBCS\"3\" (") && why.contains("give DBCS or NODBCS in the program, DBCS\"3\" if"), "{syntax} {platform:?}: {why}");
+            assert!(why.contains("(UDI007 unspecified.directives.dbcs-default-2x, unknown: ") && !why.contains("DIALECT\"MF\", the default dialect, sets DBCS\"3\" (HRCDRHCDIR2P"), "{syntax} {platform:?}: {why}");
+            assert_eq!(why.contains("(mcdire), and the page of DBCS of level 10"), ["MF:11", "MF:NE3.0", "MF:NE3.1"].contains(&syntax), "{syntax}: {why}");
+            assert_eq!(of_version(syntax, platform, "NODBCS"), Ok(0), "{syntax} {platform:?}");
+            assert_eq!(of_version(syntax, platform, "DBCS\"3\""), Ok(3), "{syntax} {platform:?}");
         }
-        // Up to level 7 DBCS"3" would be wrong, as MF"7" sets DBCS"2" by the same pages.
-        for syntax in ["MF:5", "MF:7"] {
-            let why = of_version(syntax, Some(Platform::Unix), "").unwrap_err();
-            assert!(why.contains("MF\"7\" set DBCS\"2\"") && why.contains("give DBCS or NODBCS in the program, DBCS\"3\" if it is to have PIC N, PIC G and DBCS literals") && !why.contains("UDI007"), "{syntax}: {why}");
-            assert_eq!(of_version(syntax, Some(Platform::Windows), ""), Ok(3), "{syntax}");
-            assert_eq!(of_version(syntax, Some(Platform::Unix), "DBCS\"3\""), Ok(3), "{syntax}");
+        // Level 11 without a platform: DBCS"3" is the default on neither, so the platform alone does not help.
+        for syntax in ["MF:11", "MF:SX2.2", "MF:NE3.1"] {
+            let why = of_version(syntax, None, "").unwrap_err();
+            assert!(why.contains("at level 11 NODBCS is the default on UNIX") && why.contains("do not tell the platform: give DBCS\"3\" in the program") && !why.contains("DBCS\"3\" on Windows"), "{syntax}: {why}");
+            assert_eq!(of_version(syntax, None, "DBCS\"3\""), Ok(3), "{syntax}");
+        }
+        // Up to level 7 DBCS"3" would be wrong, as MF"7" sets DBCS"2" by the same pages, and nothing below it sets DBCS.
+        for (syntax, platform) in ["MF:1", "MF:5", "MF:7"].into_iter().flat_map(|s| every.map(|p| (s, p))) {
+            let why = of_version(syntax, platform, "").unwrap_err();
+            assert!(why.contains("MF\"7\" set DBCS\"2\"") && why.contains("give DBCS or NODBCS in the program, DBCS\"3\" if it is to have PIC N, PIC G and DBCS literals") && !why.contains("UDI007"), "{syntax} {platform:?}: {why}");
+            assert_eq!(of_version(syntax, platform, "NODBCS"), Ok(0), "{syntax} {platform:?}");
+            assert_eq!(of_version(syntax, platform, "DBCS\"3\""), Ok(3), "{syntax} {platform:?}");
         }
         // unguaranteed takes DBCS"3", what DIALECT"MF" sets, with the warning of UDI007; measured stays refused, as no
         // source may be measured for Micro Focus; a level given is not the point.

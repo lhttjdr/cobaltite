@@ -58,15 +58,17 @@ Which level of `DBCS` applies:
 
 - `DBCS"3"` allows all of them, `DBCS"2"` only `PIC G` and G literals (HRCDRHCDIR2I).
 - The program gives the level,
-  or the default does, which is `DBCS"3"` on Windows and `NODBCS` on UNIX (HRCDRHCDIR2I). So the rules must tell
+  or the default does, which from level 12 on is `DBCS"3"` on Windows and `NODBCS` on UNIX (HRCDRHCDIR2I). So the rules must tell
   the `platform` (see semantic-rules.md); without it these items are refused.
 - On UNIX they are refused by default unless the program gives `DBCS` or `NODBCS`: the point `UDI007` of
   [unspecified-behaviour.md](../../unspecified-behaviour.md). `unguaranteed` takes `DBCS"3"` with a warning. What to set: [directives](../../using/directives.md#pic-n-and-pic-g-without-dbcs).
   - The default dialect, `DIALECT"MF"`, sets `DBCS"3"` (HRCDRHCDIR2P, HRCDRHCDIRB7), against that page.
   - This holds from level 12 on, and for `MF` without a version.
-  - Level 11: `NODBCS` is the default, and not the point, as `DIALECT"ANS85"`, the default dialect there, has `NODBCS` too (cyadir of Server Express 1.0 to 2.2 SP1). These items are refused as with `NODBCS` in the program.
-  - Levels 8 to 10: `UDI007` again. There is no `DIALECT`, but the default of `MF`, `MF"9"` or `MF"10"`, sets `DBCS"3"` (System Reference Volume 2, B2433-90046; cyadir of Object COBOL 4.1).
-  - Up to level 7: refused at every level of the policy. No page of these products is here, and `MF"7"` sets `DBCS"2"` by the later ones, so `DBCS"3"` would be wrong.
+  - Level 11 on UNIX: `NODBCS` is the default, and not the point, as `DIALECT"ANS85"`, the default dialect there, has `NODBCS` too (cyadir of Server Express 1.0 to 2.2 SP1). These items are refused as with `NODBCS` in the program.
+- Levels 8 to 10: `UDI007` on every platform, Windows too. There is no `DIALECT`, and the page of `DBCS` gives `NODBCS`, "Environment: All", but the default of `MF`, `MF"9"` or `MF"10"`, sets `DBCS"3"` (System Reference Volume 2, B2433-90046; cyadir of Object COBOL 4.1). For level 8 this rests on the pages of 9 and 10, as `MF"8"` is above 7 too.
+- Level 11 on Windows (Net Express 3.0 and 3.1): `UDI007`, as `NODIALECT` is the default there and all defaults are those of Object COBOL 4.0 (mcdire).
+- Up to level 7: refused at every level of the policy, on every platform. By these pages `MF"7"` sets `DBCS"2"`, and nothing below it sets `DBCS`, so `DBCS"3"` would be wrong.
+- At level 11 without a `platform`: refused, with the advice to give `DBCS"3"`, as it is the default on neither.
 - With 2.1 to 4.0 (`MF:2.1` to `MF:4.0`, and `MF:16` to `MF:19`) the page of `DBCS` gives `NODBCS` on every platform, so `UDI007` holds on Windows too.
 - With `NODBCS` in the program the point does not arise, and these items are refused, as no page tells what they are then.
 - `SAA`, `VSC2"2"`, `VSC2"3"` and `MF"7"` set `DBCS"2"`; `COBOL370`, `MF"8"` and
