@@ -19,6 +19,7 @@ claims: [OpenTP1 runtime (MCF on TCP/IP), its tests and docs]
 Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes and pages) and tasks/done/T0066-*.md (Result). Builds on T0589 piece 1. Tests name the PCBL pages; docs en/zh/ja (docs/using/input/README.md#opentp1, compatibility row "Hitachi OpenTP1").
 
 ## Time
+- 2026-12-28 03:08 → (open) runtime-engineer
 
 ## Log
 
