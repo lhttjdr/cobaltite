@@ -1,6 +1,6 @@
 # When a directive is refused (Micro Focus)
 
-What to change or set when Cobaltite refuses a program because of a directive, because of a value which the directive does not have in the version which is set, because a directive is missing whose default the manuals do not settle, or because of a file of directives which may count or which Cobaltite does not read.
+What to change or set when Cobaltite refuses a program because of a directive, because of a value which the directive does not have in the version which is set, because a directive is missing whose default the manuals do not settle, or because of a file of directives which may count.
 
 Related: [effects of the directives](../dialects/compatibility/option-effects.md) · [differences between the versions](../dialects/dialect-versions.md) · [directives of Micro Focus](input/README.md#directives-of-micro-focus) · [all docs](../README.md)
 
@@ -30,8 +30,14 @@ Related: [effects of the directives](../dialects/compatibility/option-effects.md
 | `not supported: … is there, but the page of 2.3 tells that cobol.dir is looked for in the folder of COBDIR itself, but those of 2.2 Update 2 and 2.3 Update 1 in its folder etc …` | `MF:2.3` is set, and a `cobol.dir` is in `etc` | [Put the file which counts in the current folder](#cobol-dir-and-cobopt-by-version) |
 | `not supported: … is there, but no version of Micro Focus is set, and COBOL 3.2 reads cobopt in the folder of COBDIR itself, Server Express 4.0 SP2 and later ones in its folder etc …` | `cobopt` is in the folder of `COBDIR` itself, for UNIX, and no version is set | [Set the version](#cobol-dir-and-cobopt-by-version) |
 | `not supported: … is there, but no page was found which tells whether this version reads cobopt in the folder of COBDIR itself or in its folder etc: …` | The version is one whose manual was not found, for UNIX | [Give the file with `COBOPT`](#cobol-dir-and-cobopt-by-version) |
-| `not supported: … is there, whose directives count from 9.0 on, after those of cobol.dir, for each source which its patterns match, and Cobaltite does not read it …` | A file `directives.mf` is in the current folder or one above it | [Give its directives yourself](#directives-mf) |
+| `not supported: … gives directives for …, but neither it nor one in a folder above is marked @root …` | `directives.mf` has directives for the source, and no file on the way up has `@root` | [Write `@root` in the uppermost one](#directives-mf) |
+| `not supported: …directives.mf, line …: …, or give the directives with --directives, …` | A line of `directives.mf` counts for the source, and the pages do not tell what it means | [Write what the message names](#directives-mf) |
+| `directives.mf gives … other directives than …: they are taken once for all the sources given …` | Sources given together match other patterns | [Give them separately, or in a project](#directives-mf) |
+| `not supported: … has the line …, but …, and no page tells what cob makes of that …` | A copybook is looked for in COBCPY, and the last line `set COBCPY=…` of `cobopt` or `COBOPT` has a `$`, quotes, a space or a second variable | [Write the folders themselves, one variable a line](#cobol-dir-and-cobopt-by-version) |
+| `not supported: … has the line …, and no page tells whether cob, which has read its files by then, reads others by the new value …` | A line of `cobopt` sets `COBDIR` or `COBOPT` | [Take it out, and set it in the environment](#cobol-dir-and-cobopt-by-version) |
 | `The environment variable COBOPT names a file with options of cob, …, which is not there …` | `COBOPT` has a path, and there is no such file | [Correct `COBOPT`](#cobol-dir-and-cobopt-by-version) |
+| `warning: … has the line …, so the folders of COBCPY are …, not those of …` | `cobopt` or `COBOPT` sets other folders for COBCPY than `--cobcpy` or `cobaltite.toml`, and its line counts | [Take one of the two out](#cobol-dir-and-cobopt-by-version) |
+| `not supported: the option COPYPATH…, with a : in its list, which parts the folders on UNIX alone …` | Colons part the folders of `COPYPATH` only for UNIX, from 10.0 on | [Write `;` between the folders](../dialects/compatibility/sources.md#cobcpy-and-copypath), or [set the platform](copybooks.md#set-the-platform) |
 
 ## ODOSLIDE with boolean data items
 
@@ -145,7 +151,7 @@ rules = { UDI073 = "unguaranteed", UDI074 = "unguaranteed" }
 
 ## COBDIR with several folders
 
-**A command is refused if `COBDIR` is a list of folders, one of them has a file of directives, and that file would count.** The folders are apart by `:` or `;`. The files are `etc/cobol.dir`, on UNIX `etc/cobopt`, and what `USE` and `DIRECTIVES` name. The pages of Micro Focus speak of one folder for them, so Cobaltite cannot tell whether your compiler reads the file. A file which gives no directive does not count: an empty one, one of comments, or a `cobopt` with only lines such as `set COBCPY=…`. If no folder of the list has a file which counts, nothing changes.
+**A command is refused if `COBDIR` is a list of folders, one of them has a file of directives, and that file would count.** The folders are apart by `:` or `;`. The files are `etc/cobol.dir`, on UNIX `etc/cobopt`, and what `USE` and `DIRECTIVES` name. The pages of Micro Focus speak of one folder for them, so Cobaltite cannot tell whether your compiler reads the file. A file which gives no directive does not count: an empty one, one of comments, or a `cobopt` with only lines such as `set COBPATH=…` or `cobextn: …`. If no folder of the list has a file which counts, nothing changes.
 
 With a file `/opt/app/etc/cobol.dir`, this program is refused:
 
@@ -222,10 +228,23 @@ cobaltite run --dialect MF:SX2.2 --rules unix.toml HELLO.cbl
 
 `COBOPT` has either options, as `-C TRUNC`, or the path of a file with such options, seen from the current folder, as `COBOPT=temp/options`. If there is no such file, Cobaltite says so and runs nothing.
 
+**A line `set COBCPY=…` in `cobopt` or `COBOPT` gives the folders of COBCPY on UNIX**, in place of `--cobcpy` and of `cobcpy` in `cobaltite.toml`, as `cob` sets the variable for the compiler. A warning tells it where the folders differ. The last such line counts:
+
+```
+set COBCPY=/u/app/copy:/u/shared/copy
+```
+
+- Write the folders themselves, and one variable a line: a line with `$HOME`, quotes, a space or a second variable is refused, as no page tells what `cob` makes of it. It stops a `COPY` only where no folder before those of COBCPY has the copybook, and not with `COPYPATH` or `COPYSEARCH"RM"`, nor where a later line sets COBCPY.
+  - With a version before 2.1, and with `COPYSEARCH"RM-EXPANDED"`, only the first folder settles it: that of the program, or the current one with `COPYSEARCH"RM-EXPANDED"`. A copybook of `-I` or of `paths` is then refused too, as no page tells whether these come before COBCPY.
+  - Cobaltite does not see what the folders of such a line have. If a folder before them has `CUSTREC.cpy` and one of them `CUSTREC.cbl`, it takes the first without a message, where it refuses the two if it knows the folders. Write the folders themselves to have this checked.
+- Where you set `COBOPT` in a shell, use double quotes, as in `export COBOPT="set COBCPY=$HOME/copy"`: the shell then puts in the value of `$HOME`. In single quotes the `$` stays, and the line is refused.
+- A line which sets `COBDIR` or `COBOPT` is refused, unless the environment has the same value. Take the line out, and set the variable in the environment. A value with `$`, quotes or a space is refused in any case.
+- A variable set there also counts where `USE"$name"` or `directives.mf` names it. Others, such as `COBPATH` and `LANG`, change nothing in Cobaltite.
+
 <a id="directives-mf"></a>
 ## directives.mf
 
-**Cobaltite does not read `directives.mf`, and refuses to go on where one would count.** Visual COBOL and Enterprise Developer read it from 9.0 on, in the current folder and the folders above it, up to the one marked `@root`. Affected are these versions and `MF` without a version. A file without a directive does not count, nor do directives under a pattern for `.psb`, `.dbd` or `.mfs` files alone, as `[*.{psb,PSB}]`. This one is refused:
+**Cobaltite reads `directives.mf` as Visual COBOL and Enterprise Developer do from 9.0 on.** Its directives count after those of `cobol.dir` and before those of `cobopt` and `--directives`. Versions before 9.0 do not read it; `MF` without a version does. This one gives `TRUNC` to all sources with the extension `.cbl`:
 
 ```
 @root
@@ -233,7 +252,40 @@ cobaltite run --dialect MF:SX2.2 --rules unix.toml HELLO.cbl
 trunc
 ```
 
-- **Give its directives** which are for your sources with `--directives` or as `directives` in `cobaltite.toml`, and tell Cobaltite with `MFCROW_DISABLE` that the file does not count:
+- **Folders:** the current folder, with `--project` that of the project, and those above it up to the file marked `@root`. The folder of the source does not count. The directives of the uppermost file come first, so those nearest to the current folder win.
+- **Patterns:** as in `.editorconfig`, with an extension, and in the case of the file name. `[*.cbl]` matches in every folder below, `[sql/*.cbl]` only in `sql` beside the file. Each directive is on a line of its own.
+- **Variables:** `${root.dir}`, `${directives.dir}`, `${source.path}`, `${source.dir}`, `${source.basename}`, `${source.name}`, `${source.ext}`, `${env.NAME}`, `${os.ds}` and `${os.ps}`. The folders end with a separator, as in `copypath(${root.dir}cpy)`. The last two need the platform ([set the platform](copybooks.md#set-the-platform)).
+- **Several sources in one command** need the same directives. Give the others separately or in a project, where each source has its own.
+
+**Configurations** (from 11.0 on, and with `MF` without a version) are files `directives.NAME.mf` in the folder of the last `directives.mf`. They count after it if `MFCROW_CONFIG` names them, as `debug` or `debug,64`; of several, the first name wins. Write them with a comma and no space. With a file `directives.debug.mf`:
+
+```
+[*.cbl]
+constant DEBUG (1)
+```
+
+```
+export MFCROW_CONFIG=debug
+cobaltite run --dialect MF HELLO.cbl
+```
+
+**Where the pages do not tell what the compiler does, the command is refused, but only if it matters for your source.** The message names the file and the line, and what to write instead:
+
+| In the file | Write |
+| --- | --- |
+| no `@root` in any file on the way up | `@root` as the first line of the uppermost one |
+| `@root` after a pattern | `@root` as the first line |
+| another word with `@`, as `@other` or `@ROOT` | take it out, or write `@root` |
+| a directive before the first pattern | a pattern above it, as `[*.cbl]` |
+| two directives on one line | each on its own line |
+| a pattern without an extension, with `\`, a range of numbers such as `{1..3}`, or one name in braces | the names themselves, `/` between folders |
+| `[a-c]`, where the source has a `b` or a `-` there: `.editorconfig` takes these three characters, a shell a range | each character, as `[abc]` |
+| a comment after a directive with 9.0 | the comment on its own line |
+| a source which is not below the folder of the file | start Cobaltite in the folder of the source or above it |
+| a configuration in a folder above the last `directives.mf`, or with 9.0 or 10.0 | the file beside the last `directives.mf`; the version |
+| `${env.NAME}` which is not set | set the variable |
+
+- **If the file is not yours to change,** give its directives which are for your sources with `--directives` or as `directives` in `cobaltite.toml`, and turn the file off with `MFCROW_DISABLE`:
 
 ```
 export MFCROW_DISABLE=Y

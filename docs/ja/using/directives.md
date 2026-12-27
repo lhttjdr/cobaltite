@@ -2,7 +2,7 @@
 
 この文書は英語版 [`docs/using/directives.md`](../../using/directives.md) の翻訳です。正式なのは英語版です。
 
-指令のために、設定したバージョンの指令にない値のために、省略値をマニュアルから決められない指令がないために、または使われるかもしれない指令ファイルや Cobaltite が読まない指令ファイルがあるために Cobaltite がプログラムを拒否したとき、何を直し、何を設定するかを説明します。
+指令のために、設定したバージョンの指令にない値のために、省略値をマニュアルから決められない指令がないために、または使われるかもしれない指令ファイルがあるために Cobaltite がプログラムを拒否したとき、何を直し、何を設定するかを説明します。
 
 関連：[指令の効果](../dialects/compatibility/option-effects.md) · [バージョンごとの違い](../dialects/dialect-versions.md) · [Micro Focus の指令](input/README.md#micro-focus-の指令) · [文書の目次](../README.md#文書の目次)
 
@@ -32,8 +32,14 @@
 | `not supported: … is there, but the page of 2.3 tells that cobol.dir is looked for in the folder of COBDIR itself, but those of 2.2 Update 2 and 2.3 Update 1 in its folder etc …` | `MF:2.3` を設定していて、`etc` に `cobol.dir` があります | [使われるファイルを現在のフォルダに置く](#cobol-dir-and-cobopt-by-version) |
 | `not supported: … is there, but no version of Micro Focus is set, and COBOL 3.2 reads cobopt in the folder of COBDIR itself, Server Express 4.0 SP2 and later ones in its folder etc …` | UNIX 向けで、`cobopt` が `COBDIR` のフォルダそのものにあり、バージョンの設定がありません | [バージョンを設定する](#cobol-dir-and-cobopt-by-version) |
 | `not supported: … is there, but no page was found which tells whether this version reads cobopt in the folder of COBDIR itself or in its folder etc: …` | UNIX 向けで、設定したバージョンのマニュアルが見つかっていません | [ファイルを `COBOPT` で指定する](#cobol-dir-and-cobopt-by-version) |
-| `not supported: … is there, whose directives count from 9.0 on, after those of cobol.dir, for each source which its patterns match, and Cobaltite does not read it …` | 現在のフォルダかその上のフォルダに `directives.mf` があります | [その指令を自分で与える](#directives-mf) |
+| `not supported: … gives directives for …, but neither it nor one in a folder above is marked @root …` | `directives.mf` にソースのための指令があり、上のフォルダまでのどのファイルにも `@root` がありません | [いちばん上のファイルに `@root` を書く](#directives-mf) |
+| `not supported: …directives.mf, line …: …, or give the directives with --directives, …` | `directives.mf` の行がソースに効き、その意味を述べるページがありません | [メッセージのとおりに書き換える](#directives-mf) |
+| `directives.mf gives … other directives than …: they are taken once for all the sources given …` | 一緒に与えたソースが別々のパターンに合います | [別々に与えるか、プロジェクトにする](#directives-mf) |
+| `not supported: … has the line …, but …, and no page tells what cob makes of that …` | コピーブックを COBCPY で探すことになり、`cobopt` か `COBOPT` の最後の行 `set COBCPY=…` に `$`、引用符、空白、2 つ目の変数のどれかがあります | [フォルダそのものを、1 行に 1 つの変数で書く](#cobol-dir-and-cobopt-by-version) |
+| `not supported: … has the line …, and no page tells whether cob, which has read its files by then, reads others by the new value …` | `cobopt` の行が `COBDIR` か `COBOPT` を設定しています | [その行を外し、環境で設定する](#cobol-dir-and-cobopt-by-version) |
 | `The environment variable COBOPT names a file with options of cob, …, which is not there …` | `COBOPT` がパスで、そのファイルがありません | [`COBOPT` を直す](#cobol-dir-and-cobopt-by-version) |
+| `warning: … has the line …, so the folders of COBCPY are …, not those of …` | `cobopt` か `COBOPT` が COBCPY に設定するフォルダが `--cobcpy` や `cobaltite.toml` のものと違い、その行が有効です | [どちらかを外す](#cobol-dir-and-cobopt-by-version) |
+| `not supported: the option COPYPATH…, with a : in its list, which parts the folders on UNIX alone …` | コロンが `COPYPATH` のフォルダを区切るのは、UNIX 向けで 10.0 以降のときだけです | [フォルダの間に `;` を書く](../dialects/compatibility/sources.md#cobcpy-と-copypath)か、[プラットフォームを設定する](copybooks.md#プラットフォームを設定する) |
 
 ## ODOSLIDE とブール項目
 
@@ -147,7 +153,7 @@ rules = { UDI073 = "unguaranteed", UDI074 = "unguaranteed" }
 
 ## 複数のフォルダがある COBDIR
 
-**`COBDIR` がフォルダのリストで、そのどれかに指令ファイルがあり、そのファイルが使われることになる場合、コマンドは拒否されます。** フォルダの区切りは `:` または `;` です。対象のファイルは `etc/cobol.dir`、UNIX では `etc/cobopt`、それに `USE` と `DIRECTIVES` の指すファイルです。Micro Focus のページはこれらについて 1 つのフォルダしか述べていないので、お使いのコンパイラーがそのファイルを読むかどうかは Cobaltite にはわかりません。指令のないファイルは使われません。空のファイル、注記だけのファイル、`set COBCPY=…` のような行だけの `cobopt` がそうです。使われるファイルがリストのどのフォルダにもなければ、何も変わりません。
+**`COBDIR` がフォルダのリストで、そのどれかに指令ファイルがあり、そのファイルが使われることになる場合、コマンドは拒否されます。** フォルダの区切りは `:` または `;` です。対象のファイルは `etc/cobol.dir`、UNIX では `etc/cobopt`、それに `USE` と `DIRECTIVES` の指すファイルです。Micro Focus のページはこれらについて 1 つのフォルダしか述べていないので、お使いのコンパイラーがそのファイルを読むかどうかは Cobaltite にはわかりません。指令のないファイルは使われません。空のファイル、注記だけのファイル、`set COBPATH=…` や `cobextn: …` のような行だけの `cobopt` がそうです。使われるファイルがリストのどのフォルダにもなければ、何も変わりません。
 
 ファイル `/opt/app/etc/cobol.dir` があると、このプログラムは拒否されます：
 
@@ -224,10 +230,23 @@ cobaltite run --dialect MF:SX2.2 --rules unix.toml HELLO.cbl
 
 `COBOPT` は、`-C TRUNC` のようなオプションか、そのようなオプションのあるファイルのパス（現在のフォルダから見たもの。例：`COBOPT=temp/options`）です。そのファイルがなければ、Cobaltite はそう伝え、何も実行しません。
 
+**`cobopt` または `COBOPT` の行 `set COBCPY=…` は、UNIX では COBCPY のフォルダになります。** `cob` がコンパイラーのためにこの変数を設定するので、`--cobcpy` と `cobaltite.toml` の `cobcpy` の代わりになります。フォルダが違うときは警告が出ます。このような行の最後のものが有効です：
+
+```
+set COBCPY=/u/app/copy:/u/shared/copy
+```
+
+- フォルダそのものを、1 行に 1 つの変数で書いてください。`$HOME`、引用符、空白、2 つ目の変数のある行は、`cob` がどう扱うかを述べるページがないので拒否されます。`COPY` が止まるのは、COBCPY より前のフォルダのどれにもコピーブックがないときだけです。`COPYPATH` か `COPYSEARCH"RM"` があるとき、または後の行が COBCPY を設定するときは止まりません。
+  - 2.1 より前のバージョンと `COPYSEARCH"RM-EXPANDED"` では、最初のフォルダにあるときだけ止まりません。最初のフォルダはプログラムのフォルダで、`COPYSEARCH"RM-EXPANDED"` では現在のフォルダです。`-I` や `paths` のコピーブックもこのときは拒否されます。それらが COBCPY より前かどうかを述べるページがないためです。
+  - このような行のフォルダに何があるかは、Cobaltite にはわかりません。それより前のフォルダに `CUSTREC.cpy` があり、そのフォルダに `CUSTREC.cbl` があっても、メッセージなしに前者を使います。フォルダがわかっていれば、この 2 つは拒否されます。確かめるには、フォルダそのものを書いてください。
+- シェルで `COBOPT` を設定するときは、`export COBOPT="set COBCPY=$HOME/copy"` のように二重引用符を使ってください。シェルが `$HOME` の値に置き換えます。一重引用符では `$` がそのまま残り、その行は拒否されます。
+- `COBDIR` または `COBOPT` を設定する行は、環境の値と同じでなければ拒否されます。その行を外し、変数を環境で設定してください。`$`、引用符、空白のある値は常に拒否されます。
+- ここで設定した変数は、`USE"$name"` や `directives.mf` がその名前を使うときにも効きます。`COBPATH` や `LANG` などほかの変数は、Cobaltite では何も変えません。
+
 <a id="directives-mf"></a>
 ## directives.mf
 
-**Cobaltite は `directives.mf` を読まず、それが使われることになる場合は拒否します。** Visual COBOL と Enterprise Developer は 9.0 から、現在のフォルダとその上のフォルダで、`@root` のあるものまでこれを読みます。影響を受けるのは、これらのバージョンと、バージョンのない `MF` です。指令のないファイルは使われません。`[*.{psb,PSB}]` のように `.psb`、`.dbd`、`.mfs` のファイルだけのパターンの下にある指令も使われません。次のファイルは拒否されます：
+**Cobaltite は `directives.mf` を、9.0 以降の Visual COBOL と Enterprise Developer と同じように読みます。** その指令は `cobol.dir` の後、`cobopt` と `--directives` の前に効きます。9.0 より前のバージョンは読みません。バージョンのない `MF` は読みます。次のファイルは、拡張子が `.cbl` のすべてのソースに `TRUNC` を与えます：
 
 ```
 @root
@@ -235,7 +254,40 @@ cobaltite run --dialect MF:SX2.2 --rules unix.toml HELLO.cbl
 trunc
 ```
 
-- **その中の、ソースに当てはまる指令を** `--directives` または `cobaltite.toml` の `directives` で与え、このファイルを使わないことを `MFCROW_DISABLE` で Cobaltite に伝えます：
+- **フォルダ：** 現在のフォルダ（`--project` ではプロジェクトのフォルダ）と、その上のフォルダで `@root` のあるファイルまでです。ソースのあるフォルダは関係ありません。いちばん上のファイルの指令が先に来るので、現在のフォルダに近いものが優先します。
+- **パターン：** `.editorconfig` と同じ書き方で、拡張子が必要です。ファイル名の大文字と小文字は区別します。`[*.cbl]` は下のすべてのフォルダで合い、`[sql/*.cbl]` はそのファイルの隣の `sql` の中でだけ合います。指令は 1 行に 1 つです。
+- **変数：** `${root.dir}`、`${directives.dir}`、`${source.path}`、`${source.dir}`、`${source.basename}`、`${source.name}`、`${source.ext}`、`${env.NAME}`、`${os.ds}`、`${os.ps}`。`copypath(${root.dir}cpy)` のように、フォルダの終わりには区切り文字があります。最後の 2 つにはプラットフォームが必要です（[プラットフォームを設定する](copybooks.md#プラットフォームを設定する)）。
+- **1 つのコマンドに複数のソースを与えるとき** は、指令が同じでなければなりません。ほかのものは別々に与えるか、ソースごとに指令を持てるプロジェクトにしてください。
+
+**構成**（11.0 以降と、バージョンのない `MF`）は、最後の `directives.mf` のフォルダにあるファイル `directives.NAME.mf` です。`MFCROW_CONFIG` が `debug` や `debug,64` のように名前を挙げると、`directives.mf` の後に効きます。複数あるときは最初の名前が優先します。名前の間はコンマだけで、空白は入れません。例えばファイル `directives.debug.mf`：
+
+```
+[*.cbl]
+constant DEBUG (1)
+```
+
+```
+export MFCROW_CONFIG=debug
+cobaltite run --dialect MF HELLO.cbl
+```
+
+**コンパイラーの動作を述べるページがないところでは、コマンドは拒否されます。ただし、ソースに影響するときだけです。** メッセージはファイルと行、代わりに書くものを示します：
+
+| ファイルの中 | 書くもの |
+| --- | --- |
+| 上のフォルダまでのどのファイルにも `@root` がない | いちばん上のファイルの最初の行に `@root` |
+| パターンの後の `@root` | 最初の行に `@root` |
+| `@other` や `@ROOT` のような、`@` の付いたほかの語 | 取り除くか、`@root` と書く |
+| 最初のパターンより前の指令 | その上に `[*.cbl]` のようなパターン |
+| 1 行に 2 つの指令 | 指令ごとに 1 行 |
+| 拡張子のないパターン、`\`、`{1..3}` のような数の範囲、名前が 1 つだけの波かっこ | 名前そのもの。フォルダの間は `/` |
+| ソース名のその位置が `b` か `-` のときの `[a-c]`。`.editorconfig` ではこの 3 つの文字、シェルでは範囲です | `[abc]` のように 1 文字ずつ |
+| 9.0 で指令の後にある注記 | 注記だけの行 |
+| ファイルのフォルダの下にないソース | ソースのフォルダかその上で Cobaltite を起動する |
+| 最後の `directives.mf` より上のフォルダにある構成、または 9.0 か 10.0 での構成 | 最後の `directives.mf` の隣にファイルを置く。バージョンを設定する |
+| 設定されていない `${env.NAME}` | 変数を設定する |
+
+- **そのファイルを変更できないときは、** ソースに当てはまる指令を `--directives` または `cobaltite.toml` の `directives` で与え、`MFCROW_DISABLE` でこのファイルを無効にします：
 
 ```
 export MFCROW_DISABLE=Y

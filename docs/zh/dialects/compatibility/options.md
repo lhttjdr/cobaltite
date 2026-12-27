@@ -22,23 +22,32 @@ CICS 翻译器的选项见 [cics.md](../../execution/cics.md#翻译器选项)：
 对 Micro Focus 而言，指令也可以来自源程序之外，顺序按其手册（Visual COBOL 8.0 的 GUID-BC811861）。这些只用于 Micro Focus 方言，用于其他方言时会被拒绝。在项目中，当前文件夹即项目的文件夹。如何设定格式见下文。
 
 1. `cobol.dir`（在当前文件夹中，否则按版本在 `COBDIR` 的 `etc` 或 `COBDIR` 本身中；`NOCOBOLDIR` 时不读）。
-2. 仅在 UNIX 上（按规则的 `platform`）：`$COBDIR/etc/cobopt` 和 `COBOPT` 中的 `-C` 选项，在 `cobol.dir` 与下面这些之间生效。没有 `platform` 时，两者中任何一个存在都是错误。
-3. `--directives` 给出的，例如 `--directives "IBMCOMP USE(proj)"`（[各个 shell 中的引号](../../using/input/README.md#quotation-marks-on-the-command-line)），或 `cobaltite.toml` 中 `[source]` 的 `directives`，例如 `directives = ["IBMCOMP", 'USE"proj"']`。
-4. `$SET`。
+2. 从 9.0 起，当前文件夹及其上级文件夹中的 `directives.mf`，用于与其模式匹配的源程序。
+3. 仅在 UNIX 上（按规则的 `platform`）：`$COBDIR/etc/cobopt` 和 `COBOPT` 中的 `-C` 选项，在这些文件与下面各项之间生效。没有 `platform` 时，两者中任何一个存在都是错误。
+4. `--directives` 给出的，例如 `--directives "IBMCOMP USE(proj)"`（[各个 shell 中的引号](../../using/input/README.md#quotation-marks-on-the-command-line)），或 `cobaltite.toml` 中 `[source]` 的 `directives`，例如 `directives = ["IBMCOMP", 'USE"proj"']`。
+5. `$SET`。
 
-这些文件的位置，以及不读取的文件（[查找记录](../../evidence/README.md#mf-cobdir-place)、[如何设置](../../using/directives.md#cobol-dir-and-cobopt-by-version)）：
+这些文件的位置，以及被拒绝的情形（[查找记录](../../evidence/README.md#mf-cobdir-place)、[如何设置](../../using/directives.md#cobol-dir-and-cobopt-by-version)）：
 
 - `cobol.dir` 在 `COBDIR` 本身中：3.2（COBOL for UNIX 的 system-reference-1-39）、Server Express 4.0 SP2 至 5.1（cycobc），以及 2.1 至 2.2 Update 1 和 2.3（HHBUCHCOMP09）。在其 `etc` 中：2.2 Update 2、2.3 Update 1 及以后（HHBUCHCOMP09）。
 - `cobopt` 在 `COBDIR` 本身中：3.2。在其 `etc` 中：从 Server Express 4.0 SP2 起（cycobc 10.2.2.1.1；GUID-BC811861）。
 - 没有页面说明位置时，两处的文件都被拒绝；没有设定版本时，拒绝 `COBDIR` 本身中的；对 2.3，拒绝 `etc` 中的 `cobol.dir`，因为 2.2 Update 2 和 2.3 Update 1 在那里查找。
 - `COBOPT` 是选项，或含有选项的文件的路径（Server Express 4.0 SP2 的 cyaenv 和 cycobc 10.2.2.1.2）。路径所指的文件不存在则是错误。
-- `directives.mf` 从 9.0 起在 `cobol.dir` 之后起作用（9.0 的 GUID-F4E050FE；12.0 的 yqb1776857029111）。它的指令只用于与模式匹配的源程序，Cobaltite 不读取它：在它会起作用的地方拒绝，设了 `MFCROW_DISABLE`（GUID-18794181）则不拒绝。只用于 `.psb`、`.dbd` 和 `.mfs`（IMS 的源程序）的块不起作用（12.0 的 oex1742953089935）。
-- 测试（`directives.rs`）：`place_of_cobol_dir_by_version_hhbuchcomp09`、`place_of_cobopt_by_version_guid_bc811861`、`cobopt_names_a_file_cyaenv`、`directives_mf_guid_f4e050fe_yqb1776857029111`；`files_of_directives_by_version_hhbuchcomp09_guid_f4e050fe`（`guide_directives.rs`）。
+- `directives.mf`（9.0 的 GUID-F4E050FE；10.0 的 ocv1760453527613；11.0 的 abv1742951388503；12.0 的 yqb1776857029111）在 `cobol.dir` 之后、`cobopt` 之前（9.0 的 yrq1743705125260、10.0 的 kdj1743377586382、11.0 和 12.0 的 iqb1742952353169）。其中、`cobopt` 中或命令行上的 `NOCOBOLDIR` 使 `cobol.dir` 不被读取；以最后一个为准。
+  - 文件夹：从当前文件夹向上，直到标有 `@root` 的文件夹，后者的指令在先（12.0 的 syf1742953090009、9.0 的 GUID-10EA0775）。
+  - 模式、注释和变量：12.0 的 chw1776857187575、10.0 的 cdq1761133693009、9.0 的 tqm1743705955857；模式与 `.editorconfig` 相同（Visual Studio Code 扩展的 GUID-73AE92B6）。指令之后的注释：从 10.0 起。
+  - 与 `MFCROW_CONFIG` 一起使用的 `directives.CONFIG.mf`：从 11.0 起（pby1745568686328）。
+  - `MFCROW_DISABLE` 为 `Y`（9.0 的 GUID-18794181、12.0 的 omy1763463770907）或 `true`（yqb1776857029111）时关掉它。
+  - 各页面没有说明之处，在对源程序起作用时被拒绝（[列表](../../using/directives.md#directives-mf)）。
+- `cobopt` 和 `COBOPT` 中的 `set NAME=value` 为编译器设置变量（Server Express 4.0 SP2 的 cycobc 10.2.2.1.1 和 10.2.2.1.2；COBOL for UNIX 的 system-reference-1-39 和 system-reference-2-78）。它对 COBCPY、`MFCROW_DISABLE`、`MFCROW_CONFIG`，以及 `USE`、`DIRECTIVES` 和 `directives.mf` 所用的变量起作用。对 `COBDIR` 和 `COBOPT` 则拒绝，除非环境中的值相同。
+  - 每行一个变量。含有 `$`、引号或空格的值，以及一行中的第二个变量，在被读取时拒绝，因为页面只说明由 shell 代入值（cycobc 10.2.2.1.2）。对 COBCPY，只看最后一行，并且只在它之前的文件夹中都没有该副本时拒绝；副本路径与 COBCPY 的先后不明时（[sources.md](sources.md#cobcpy-与-copypath)），副本路径中的副本也被拒绝。
+  - 它给出的 COBCPY 文件夹与 `--cobcpy` 或项目的 `cobcpy` 不同时，警告说明以哪些为准。
+- 测试（`directives.rs`）：`place_of_cobol_dir_by_version_hhbuchcomp09`、`place_of_cobopt_by_version_guid_bc811861`、`cobopt_names_a_file_cyaenv`、`order_of_directives_mf_yrq1743705125260_kdj1743377586382_iqb1742952353169` 和其他 `…_of_directives_mf_…`、`configurations_pby1745568686328`、`configuration_by_cobopt_cycobc_pby1745568686328`、`mfcrow_disable_guid_18794181_omy1763463770907_yqb1776857029111`、`set_lines_of_cobopt_cycobc_system_reference_1_39_system_reference_2_78`、`cobcpy_of_cobopt_instead_of_the_one_given_cycobc_system_reference_1_39`；`copybooks_by_directives_mf_and_cobopt_chw1776857187575_avm1743378378012_1_mtq1742953117195_1_system_reference_1_39`（`copybooks.rs`）；`files_of_directives_by_version_hhbuchcomp09_cycobc` 和 `directives_mf_of_the_guide_guid_f4e050fe_chw1776857187575_pby1745568686328`（`guide_directives.rs`）。
 
 `COBDIR` 含有多个路径时，如果其中之一有这些文件中会起作用的一个，就被拒绝（[查找记录](../../evidence/README.md#mf-cobdir-list)）：
 
 - 路径用 `;`（Object COBOL 4.1 的 prwrit 1.12）或 `:`（Server Express 2.0 的 prcall 2.2.1.2）分隔。空路径是当前文件夹。
-- 没有指令的文件不起作用：空文件、只有注释的文件，或只有 `set` 和 `cobextn:` 之类行的 `cobopt`（Server Express 4.0 SP2 的 cycobc 10.2.2.1.1）。
+- 没有指令的文件不起作用：空文件、只有注释的文件，或只有 `cobextn:` 和设置此处不读取的变量的 `set` 的 `cobopt`（Server Express 4.0 SP2 的 cycobc 10.2.2.1.1）。
 - `cobol.dir`：有 `NOCOBOLDIR`，或当前文件夹中有一个（它优先，HHBUCHCOMP09）时，不拒绝。
 - `cobopt`：仅在 UNIX 上拒绝（GUID-BC811861）。
 - `DIRECTIVES` 或 `USE` 的文件：在当前文件夹中，或以完整路径给出时，不拒绝（HHBUCHCOMP0A、HRCDRHCDIR2R）。

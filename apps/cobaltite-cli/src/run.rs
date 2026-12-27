@@ -192,6 +192,7 @@ impl Reader<'_> {
                     return Err(ExitCode::from(2));
                 }
                 crate::reading::tell_encoding(project, Path::new(&*full));
+                crate::reading::tell_cobcpy(&settings);
                 if let Some(why) = settings.refused.first() {
                     complain(&format!("{}: {why}", file.display()));
                     return Err(ExitCode::from(3));

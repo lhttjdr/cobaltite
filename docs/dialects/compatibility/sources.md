@@ -271,7 +271,7 @@ guides; for GnuCOBOL that is the baseline, as for executing programs.
 
 ### COBCPY and COPYPATH
 
-**Micro Focus and GnuCOBOL look in the folders of COBCPY after the copybook paths; Cobaltite takes COBCPY only as it is given (`--cobcpy`, or `cobcpy` in `[copybooks]` of a `cobaltite.toml`), never from its own environment.** The other dialects do not look in it, as their compilers do not read it.
+**Micro Focus and GnuCOBOL look in the folders of COBCPY after the copybook paths; Cobaltite takes COBCPY only as it is given (`--cobcpy`, or `cobcpy` in `[copybooks]` of a `cobaltite.toml`), never from its own environment.** For Micro Focus on UNIX a line `set COBCPY=…` in `cobopt` or `COBOPT` comes before these, with a warning where the folders differ (10.2.2.1.2 of cycobc, Server Express 4.0 SP2; [options.md](options.md)). The other dialects do not look in it, as their compilers do not read it.
 
 - `--cobcpy <folders>` takes the value as COBCPY has it, parted as `PATH` is on the computer Cobaltite runs on (`:` on UNIX, `;` on Windows), and can be given more than once; the folders keep their order. A relative folder, and an empty one, are of the current folder of the compiler.
 - `cobcpy = ["copy", ""]` in `[copybooks]`: relative to the folder of the project; `""` is that folder, the current one of the compiler there. A folder which is not there is looked in all the same, as the compiler would.
@@ -304,8 +304,11 @@ guides; for GnuCOBOL that is the baseline, as for executing programs.
 
 **COPYPATH lists the folders in place of COBCPY, from 2.3 Update 2 on** (HRCDRHCDIRCQ of each version): with it the compiler does not look in COBCPY.
 
-- Its folders are parted by semicolons on every platform; a folder with spaces is in quotes, `COPYPATH"cpy;'/u/my copy'"`. A relative one is of the current folder of the compiler.
-- It is given outside the source only (`--directives`, `directives` in `[source]`, `cobol.dir`): its page says "$SET: なし", so `$SET COPYPATH` is refused.
+- Semicolons part its folders in every version and on every platform (HRCDRHCDIRCQ; mqm1743705986778_1 of 9.0). A folder with spaces is in quotes, `COPYPATH"cpy;'/u/my copy'"`. A relative one is of the current folder of the compiler.
+- Colons part them too on UNIX, by `platform` of the rules, from 10.0 on and without a version (avm1743378378012_1 of 10.0, mtq1742953117195_1 of 11.0 and 12.0).
+  - Elsewhere, and where the rules do not tell the platform, a colon in the list is refused. Write `;`, and put a folder whose name has a colon in quotes.
+  - A drive stays whole: `C:\copy` and `C:/copy` on every platform, `C:copy` on Windows alone. On UNIX write a folder of one letter before `:/` as `./c:/u`.
+- It is given outside the source only (`--directives`, `directives` in `[source]`, `cobol.dir`, `directives.mf`): its page says "$SET: なし", so `$SET COPYPATH` is refused.
 - Up to 2.3 Update 1 its page says it is for .NET programs in Visual Studio and "無効" (of no effect) for UNIX and unmanaged Windows code: there it changes nothing, COBCPY counts, and neither an environment variable nor an empty folder in its list is refused.
 - `COPYPATH($COBCPY)`, the default as every edition writes it, is taken as the folders of COBCPY, the same as no COPYPATH.
 - Refused from 2.3 Update 2 on, with its page named: a folder with any other environment variable, as the page says that an environment variable cannot be its parameter; an empty folder in the list, which the page does not explain; and `COPYPATH` without a list, which its syntax does not allow.

@@ -140,6 +140,7 @@ A copybook whose name has no folder is looked for in this order. The first file 
 | COBCPY | `cobcpy = ["copy", "../shared/copy"]` | `--cobcpy "$COBCPY"` |
 
 - Relative folders are of the folder of the project, on the command line of the current folder.
+- On UNIX a line `set COBCPY=…` in the `cobopt` or `COBOPT` of Micro Focus counts in place of the COBCPY given here, with a warning where the folders differ ([details](directives.md#cobol-dir-and-cobopt-by-version)).
 - Folders below these are not searched. Give each folder which has copybooks.
 - A folder in `paths` which does not exist is passed over without a message, so look for typing errors there. `-I` with such a folder is an error.
 - A copybook which another copybook copies is looked for in the same folders, not next to the copybook.

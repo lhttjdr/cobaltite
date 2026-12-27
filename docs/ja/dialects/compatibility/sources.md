@@ -153,7 +153,7 @@
 
 ### COBCPY と COPYPATH
 
-**Micro Focus と GnuCOBOL は、コピーブックのパスの後に COBCPY のフォルダーを探します。Cobaltite は、与えられた COBCPY（`--cobcpy`、または `cobaltite.toml` の `[copybooks]` の `cobcpy`）だけを使い、自分の環境変数は読みません。** ほかの方言は探しません。そのコンパイラが COBCPY を読まないためです。
+**Micro Focus と GnuCOBOL は、コピーブックのパスの後に COBCPY のフォルダーを探します。Cobaltite は、与えられた COBCPY（`--cobcpy`、または `cobaltite.toml` の `[copybooks]` の `cobcpy`）だけを使い、自分の環境変数は読みません。** UNIX の Micro Focus では、`cobopt` または `COBOPT` の行 `set COBCPY=…` がこれらより優先し、フォルダーが違うときは警告が出ます（Server Express 4.0 SP2 の cycobc 10.2.2.1.2、[options.md](options.md)）。ほかの方言は探しません。そのコンパイラが COBCPY を読まないためです。
 
 - `--cobcpy <folders>` は COBCPY と同じ形の値を取り、Cobaltite を実行するコンピューターの `PATH` と同じ区切り（UNIX は `:`、Windows は `;`）で分けます。複数回指定でき、フォルダーは順序を保ちます。相対フォルダーと空のフォルダーは、コンパイラのカレント フォルダーからです。
 - `[copybooks]` の `cobcpy = ["copy", ""]`：プロジェクトのフォルダーからの相対パスです。`""` はそのフォルダー、つまりそこでのコンパイラのカレント フォルダーです。存在しないフォルダーも、コンパイラと同じように探します。
@@ -186,8 +186,11 @@
 
 **2.3 Update 2 からは、COPYPATH が COBCPY の代わりにフォルダーを挙げます**（各バージョンの HRCDRHCDIRCQ）：「この指令を使用すると、コンパイラは COBCPY 環境変数の検索を行いません」。
 
-- フォルダーはどのプラットフォームでもセミコロンで区切ります。空白を含むフォルダーは引用符で囲みます：`COPYPATH"cpy;'/u/my copy'"`。相対フォルダーはコンパイラのカレント フォルダーからです。
-- ソースの外でだけ指定できます（`--directives`、`[source]` の `directives`、`cobol.dir`）：そのページは「$SET: なし」なので、`$SET COPYPATH` は拒否します。
+- セミコロンは、どのバージョンのどのプラットフォームでもフォルダーを区切ります（HRCDRHCDIRCQ、9.0 の mqm1743705986778_1）。空白を含むフォルダーは引用符で囲みます：`COPYPATH"cpy;'/u/my copy'"`。相対フォルダーはコンパイラのカレント フォルダーからです。
+- UNIX（規則の `platform` による）では、10.0 以降とバージョンのないときに、コロンもフォルダーを区切ります（10.0 の avm1743378378012_1、11.0 と 12.0 の mtq1742953117195_1）。
+  - それ以外のときと、規則がプラットフォームを示さないときは、リストの中のコロンを拒否します。`;` を書き、名前にコロンのあるフォルダーは引用符で囲んでください。
+  - ドライブは分けません。`C:\copy` と `C:/copy` はすべてのプラットフォームで、`C:copy` は Windows でだけそうです。UNIX で `:/` の前が 1 文字のフォルダーなら、`./c:/u` と書いてください。
+- ソースの外でだけ指定できます（`--directives`、`[source]` の `directives`、`cobol.dir`、`directives.mf`）：そのページは「$SET: なし」なので、`$SET COPYPATH` は拒否します。
 - 2.3 Update 1 までは、そのページによれば Visual Studio の .NET プログラム用で、UNIX と Windows のアンマネージ コードでは「無効」です：そこでは何も変えず、COBCPY が有効です。リストの環境変数も空のフォルダーも拒否しません。
 - `COPYPATH($COBCPY)` はどの版も既定値として書いている形で、COBCPY のフォルダーとして扱います（COPYPATH がないのと同じ）。
 - 2.3 Update 2 から、そのページを示して拒否するもの：ほかの環境変数を含むフォルダー（「環境変数はこの指令のパラメーターとして指定できません」）、リストの空のフォルダー（ページに説明がありません）、リストのない `COPYPATH`（構文が許しません）。

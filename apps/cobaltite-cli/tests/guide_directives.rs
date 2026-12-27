@@ -51,6 +51,18 @@ fn is_refusal(command: &str, code: Option<i32>) -> bool {
     (code == Some(0)) == command.starts_with("cobaltite analyze ")
 }
 
+/// That a text has this message of the guide, whose left out parts are "…". The paths in it have the separators of the system
+/// and those which the test wrote, so `\` and `/` are one here.
+#[track_caller]
+fn has_pieces(text: &str, message: &str, what: &str) {
+    let (all, message) = (text.replace('\\', "/"), message.replace('\\', "/"));
+    let mut rest = all.as_str();
+    for piece in message.split('…').map(str::trim).filter(|p| !p.is_empty()) {
+        let Some((_, after)) = rest.split_once(piece) else { panic!("{what}: {piece}: {all}") };
+        rest = after;
+    }
+}
+
 struct Folder(PathBuf);
 
 impl Folder {
@@ -79,7 +91,7 @@ impl Folder {
     fn command_in(&self, command: &str, variables: &[(&str, &str)]) -> (Option<i32>, String, String) {
         let mut words = command.split_whitespace();
         assert_eq!(words.next(), Some("cobaltite"), "{command}");
-        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(words).current_dir(&self.0).env_remove("COBDIR").env_remove("COBOPT").env_remove("MFCROW_DISABLE").envs(variables.iter().copied()).output().unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(words).current_dir(&self.0).env_remove("COBDIR").env_remove("COBOPT").env_remove("MFCROW_DISABLE").env_remove("MFCROW_CONFIG").envs(variables.iter().copied()).output().unwrap();
         (out.status.code(), String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap())
     }
 
@@ -94,11 +106,7 @@ impl Folder {
     fn tells(&self, command: &str, message: &str) {
         let (code, out, errors) = self.command(command);
         assert!(code != Some(0) && out.is_empty(), "{command}: {code:?} {out} {errors}");
-        let mut rest = errors.as_str();
-        for piece in message.split('…').map(str::trim).filter(|p| !p.is_empty()) {
-            let Some((_, after)) = rest.split_once(piece) else { panic!("{command}: {piece}: {errors}") };
-            rest = after;
-        }
+        has_pieces(&errors, message, command);
     }
 }
 
@@ -175,7 +183,7 @@ fn cobdir_with_several_folders_hhbuchcomp09_guid_bc811861() {
     f.write("windows.toml", &changed(&changed(&rules, "platform = \"unix\"", "platform = \"windows\""), "unix-mf", "windows-mf"));
     // Files without a directive, which do not count.
     file("/opt/cobol/etc/cobol.dir", "");
-    file("/opt/cobol/etc/cobopt", "set COBCPY=/opt/copy\n");
+    file("/opt/cobol/etc/cobopt", "set COBPATH=/opt/copy\n");
     file("/opt/app/etc/other", "");
     let project = "[project]\nsources = [\".\"]\n\n[source]\ndialect = \"mf\"\n";
     f.write("cobaltite.toml", project);
@@ -186,12 +194,7 @@ fn cobdir_with_several_folders_hhbuchcomp09_guid_bc811861() {
     let tells = |command: &str, cobdir: &str, message: &str| {
         let (code, out, errors) = f.command_with(command, Some(cobdir));
         assert!(is_refusal(command, code) && !out.contains("done"), "{command}, {cobdir}: {code:?} {out} {errors}");
-        let all = out + &errors;
-        let mut rest = all.as_str();
-        for piece in message.split('…').map(str::trim).filter(|p| !p.is_empty()) {
-            let Some((_, after)) = rest.split_once(piece) else { panic!("{command}, {cobdir}: {piece}: {all}") };
-            rest = after;
-        }
+        has_pieces(&(out + &errors), message, &format!("{command}, {cobdir}"));
     };
     let list = value(export);
     let in_project = "cobaltite run --project . HELLO.cbl";
@@ -252,13 +255,12 @@ fn cobdir_with_several_folders_hhbuchcomp09_guid_bc811861() {
 }
 
 /// Which file of COBDIR counts by the version (HHBUCHCOMP09; cycobc of Server Express 4.0 SP2 to 5.1), a COBOPT which names a file (cyaenv), and
-/// `directives.mf` (GUID-F4E050FE of 9.0, yqb1776857029111 of 12.0, MFCROW_DISABLE in GUID-18794181): the messages of the guide, alone and in a project, and
-/// its remedies.
+/// its lines `set` (10.2.2.1.2 of cycobc): the messages of the guide, alone and in a project, and its remedies.
 #[test]
-fn files_of_directives_by_version_hhbuchcomp09_guid_f4e050fe() {
+fn files_of_directives_by_version_hhbuchcomp09_cycobc() {
     let f = Folder::new("places");
     let rows = quoted();
-    let [no_version, no_page, of_2_3, cobopt_no_version, cobopt_no_page, common, no_file] = &rows[15..] else { panic!("{rows:?}") };
+    let [no_version, no_page, of_2_3, cobopt_no_version, cobopt_no_page, _, _, _, value, read_by_then, no_file, warning, colon] = &rows[15..] else { panic!("{rows:?}") };
     f.write("HELLO.cbl", &starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. HELLO."));
     f.write("unix.toml", &starting("format = 1\n"));
     let project = |dialect: &str| f.write("cobaltite.toml", &format!("[project]\nsources = [\".\"]\n\n[source]\ndialect = \"{dialect}\"\nrules = [\"MF\"]\n"));
@@ -269,12 +271,7 @@ fn files_of_directives_by_version_hhbuchcomp09_guid_f4e050fe() {
     let tells = |command: &str, variables: &[(&str, &str)], message: &str| {
         let (code, out, errors) = f.command_in(command, variables);
         assert!(is_refusal(command, code) && !out.contains("done"), "{command}, {variables:?}: {code:?} {out} {errors}");
-        let all = out + &errors;
-        let mut rest = all.as_str();
-        for piece in message.split('…').map(str::trim).filter(|p| !p.is_empty()) {
-            let Some((_, after)) = rest.split_once(piece) else { panic!("{command}, {variables:?}: {piece}: {all}") };
-            rest = after;
-        }
+        has_pieces(&(out + &errors), message, &format!("{command}, {variables:?}"));
     };
     let in_project = "cobaltite run --project . HELLO.cbl";
     let others = ["check", "lint", "java", "compile -o hello"].map(|c| format!("cobaltite {c} --dialect MF HELLO.cbl"));
@@ -361,22 +358,144 @@ fn files_of_directives_by_version_hhbuchcomp09_guid_f4e050fe() {
     f.write("temp/options", "-C NOSUCHDIRECTIVE\n");
     tells(of_unix, &[("COBOPT", "temp/options")], "NOSUCHDIRECTIVE");
 
-    // directives.mf: blocks for the sources of IMS alone do not count.
-    f.write("directives.mf", "@root\n[*.{psb,PSB}]\nNOLIST\n");
-    shows("cobaltite run --dialect MF HELLO.cbl", &[]);
-    f.write("directives.mf", &starting("@root\n"));
+    // The lines `set`.
+    f.write("temp/options", &starting("set COBCPY="));
+    shows(of_unix, &[("COBOPT", "temp/options")]);
+    f.write("temp/options", "set COBPATH=$HOME/lib\n");
+    shows(of_unix, &[("COBOPT", "temp/options")]);
+    project_of_unix("mf");
+    f.write("ASKS.cbl", "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. ASKS.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       COPY NOSUCH.\n       PROCEDURE DIVISION.\n           DISPLAY \"done\"\n           STOP RUN.\n");
+    for line in ["set COBCPY=$HOME/copy", "set COBCPY='/u/copy'", "set COBCPY=/u/my copy", "set LANG=C COBCPY=/u/copy"] {
+        for command in [of_unix.replace("--dialect", "--preprocess --dialect"), in_project.to_string()] {
+            tells(&command.replace("HELLO.cbl", "ASKS.cbl"), &[("COBOPT", line)], value);
+            // Not where no copybook is looked for there.
+            shows(&command, &[("COBOPT", line)]);
+        }
+    }
+    std::fs::remove_file(f.0.join("ASKS.cbl")).unwrap();
+    for line in ["set COBDIR=/opt/other", "set COBDIR=$HOME/cobol"] {
+        for command in [of_unix, in_project] {
+            tells(command, &[("COBOPT", line)], read_by_then);
+        }
+    }
+    // Other variables on such a line, which nothing reads, stop nothing.
+    shows(of_unix, &[("COBOPT", "set LANG=$HOME LC_ALL=C")]);
+    // As the shell leaves it with the quotes of the guide.
+    let quoted_line = "export COBOPT=\"set COBCPY=$HOME/copy\"";
+    assert!(PAGES.iter().all(|p| p.contains(&format!("`{quoted_line}`"))));
+    let as_set = quoted_line.split('"').nth(1).unwrap().replace("$HOME", "/home/u");
+    shows(of_unix, &[("COBOPT", as_set.as_str())]);
+    // The line counts, with a warning where --cobcpy has other folders.
+    let with_cobcpy = of_unix.replace("--dialect MF", "--dialect MF --cobcpy temp");
+    let (code, out, errors) = f.command_in(&with_cobcpy, &[("COBOPT", as_set.as_str())]);
+    assert_eq!((code, out.trim()), (Some(0), "done"), "{errors}");
+    has_pieces(&errors, warning, &with_cobcpy);
+
+    // Colons between the folders of COPYPATH: for UNIX from 10.0 on (avm1743378378012_1, mtq1742953117195_1; not in mqm1743705986778_1 of 9.0).
+    let copy_path = |dialect: &str, separator: &str| format!("cobaltite run --dialect {dialect} --rules unix.toml --directives COPYPATH(temp{separator}opt) HELLO.cbl");
+    for dialect in ["MF", "MF:10.0", "MF:12.0"] {
+        shows(&copy_path(dialect, ":"), &[]);
+    }
+    for command in [copy_path("MF:9.0", ":"), copy_path("MF", ":").replace("unix.toml", "MF")] {
+        tells(&command, &[], colon);
+        shows(&command.replace("temp:opt", "temp;opt"), &[]);
+    }
+    assert!(!f.0.join("hello").exists() && !f.0.join("hello.exe").exists());
+}
+
+/// `directives.mf` (GUID-F4E050FE of 9.0, yqb1776857029111 and chw1776857187575 of 12.0), `directives.CONFIG.mf` (pby1745568686328) and MFCROW_DISABLE
+/// (GUID-18794181), as the guide has them: every command reads them, alone and in a project, and refuses what the pages leave open.
+#[test]
+fn directives_mf_of_the_guide_guid_f4e050fe_chw1776857187575_pby1745568686328() {
+    let f = Folder::new("common");
+    let rows = quoted();
+    let [no_root, line, sources] = &rows[20..23] else { panic!("{rows:?}") };
+    f.write("HELLO.cbl", &starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. HELLO."));
+    f.write("cobaltite.toml", "[project]\nsources = [\".\"]\n\n[source]\ndialect = \"mf\"\nrules = [\"MF\"]\n");
+    let (alone, in_project) = ("cobaltite run --dialect MF HELLO.cbl", "cobaltite run --project . HELLO.cbl");
+    let all: Vec<String> = ["check", "lint", "java", "compile -o hello"]
+        .map(|c| format!("cobaltite {c} --dialect MF HELLO.cbl"))
+        .into_iter()
+        .chain([alone, in_project, "cobaltite check --project . HELLO.cbl", "cobaltite analyze --project . -o graph"].map(String::from))
+        .collect();
+    let shows = |command: &str, variables: &[(&str, &str)]| {
+        let (code, out, errors) = f.command_in(command, variables);
+        assert_eq!((code, out.trim()), (Some(0), "done"), "{command}, {variables:?}: {errors}");
+    };
+    let tells = |command: &str, variables: &[(&str, &str)], message: &str| {
+        let (code, out, errors) = f.command_in(command, variables);
+        assert!(is_refusal(command, code) && !out.contains("done"), "{command}, {variables:?}: {code:?} {out} {errors}");
+        has_pieces(&(out + &errors), message, &format!("{command}, {variables:?}"));
+    };
+    let common = starting("@root\n");
+    // Read by every command: a file of directives which is not there is refused.
+    f.write("directives.mf", &common);
+    shows(alone, &[]);
+    shows(in_project, &[]);
+    f.write("directives.mf", &changed(&common, "trunc", "use\"nowhere\""));
+    for command in &all {
+        tells(command, &[], "the file of directives nowhere is not there");
+    }
+    // Not by versions before 9.0, nor for other sources.
+    shows("cobaltite run --dialect MF:2.3U2 HELLO.cbl", &[]);
+    f.write("directives.mf", "@root\n[*.{psb,PSB}]\nuse\"nowhere\"\n");
+    shows(alone, &[]);
+
+    // The configuration.
+    f.write("directives.mf", &common);
+    f.write("directives.debug.mf", &starting("[*.cbl]\n"));
+    let example = starting("export MFCROW_CONFIG=debug\n");
+    let command = example.lines().nth(1).unwrap();
+    let debug = [("MFCROW_CONFIG", "debug")];
+    shows(command, &debug);
+    shows(in_project, &debug);
+    f.write("directives.debug.mf", "[*.cbl]\nuse\"nowhere\"\n");
+    shows(command, &[]);
+    for command in [command, in_project] {
+        tells(command, &debug, "the file of directives nowhere is not there");
+    }
+
+    // What the pages leave open, and MFCROW_DISABLE.
     let remedy = starting("export MFCROW_DISABLE=Y\n");
     let command_of_remedy = remedy.lines().nth(1).unwrap();
-    project("mf");
-    for command in [command, in_project, "cobaltite analyze --project . -o graph"].into_iter().chain(others.iter().map(String::as_str)) {
-        tells(command, &[], common);
+    for (text, row) in [(changed(&common, "@root\n", ""), no_root), (changed(&common, "[*.cbl]\n", ""), line)] {
+        f.write("directives.mf", &text);
+        for command in &all {
+            tells(command, &[], row);
+        }
+        for off in ["Y", "true"] {
+            shows(command_of_remedy, &[("MFCROW_DISABLE", off)]);
+            shows(in_project, &[("MFCROW_DISABLE", off)]);
+        }
+        tells(alone, &[("MFCROW_DISABLE", "N")], row);
     }
-    for off in ["Y", "true"] {
-        shows(command_of_remedy, &[("MFCROW_DISABLE", off)]);
-        shows(in_project, &[("MFCROW_DISABLE", off)]);
+
+    // What no page has stops a source only where a directive counts for it: attributes, a - in square brackets and a name in MFCROW_CONFIG.
+    let block = common.strip_prefix("@root\n").unwrap();
+    for attribute in ["@other", "@ROOT"] {
+        f.write("directives.mf", &format!("@root\n{attribute}\n{block}"));
+        tells(alone, &[], line);
+        tells(in_project, &[], line);
+        f.write("directives.mf", &format!("@root\n{attribute}\n[*.psb]\ntrunc\n"));
+        shows(alone, &[]);
+        shows(in_project, &[]);
     }
-    tells(command, &[("MFCROW_DISABLE", "N")], common);
-    shows("cobaltite run --dialect MF:2.3U2 HELLO.cbl", &[]);
+    f.write("directives.mf", &changed(&common, "[*.cbl]", "[[G-I]ELLO.cbl]"));
+    tells(alone, &[], line);
+    f.write("directives.mf", &changed(&common, "[*.cbl]", "[[GHI]ELLO.cbl]"));
+    shows(alone, &[]);
+    f.write("directives.mf", &common);
+    f.write("directives.debug.mf", "[*.cbl]\ntrunc\n");
+    tells(alone, &[("MFCROW_CONFIG", "debug, 64")], "not supported: MFCROW_CONFIG has the name ` 64`");
+    shows(alone, &[("MFCROW_CONFIG", "debug,64")]);
+
+    // Two sources with other directives: separately, or in a project.
+    f.write("directives.mf", &format!("{common}[*.cob]\nnotrunc\n"));
+    f.write("OTHER.cob", &changed(&starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. HELLO."), "HELLO", "OTHER"));
+    tells("cobaltite check --dialect MF HELLO.cbl OTHER.cob", &[], sources);
+    for command in ["cobaltite check --dialect MF HELLO.cbl", "cobaltite check --dialect MF OTHER.cob", "cobaltite check --project . HELLO.cbl OTHER.cob"] {
+        assert_eq!(f.command_in(command, &[]).0, Some(0), "{command}");
+    }
     assert!(!f.0.join("hello").exists() && !f.0.join("hello.exe").exists());
 }
 

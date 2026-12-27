@@ -27,25 +27,34 @@ The options of the CICS translator are in [cics.md](../../execution/cics.md#tran
 For Micro Focus, directives also come from outside the source, in the order of its manual (GUID-BC811861 of Visual COBOL 8.0). These are only for the dialect of Micro Focus; with another one they are refused. How they set the format is told below. In a project, the current folder is that of the project.
 
 1. `cobol.dir`, in the current folder or else in `etc` of `COBDIR` or in `COBDIR` itself, by version (not with `NOCOBOLDIR`).
-2. On UNIX alone, by `platform` of the rules, the options `-C` of `$COBDIR/etc/cobopt` and of `COBOPT`, which come between `cobol.dir` and the
+2. From 9.0 on, `directives.mf` in the current folder and those above it, for the sources which its patterns match.
+3. On UNIX alone, by `platform` of the rules, the options `-C` of `$COBDIR/etc/cobopt` and of `COBOPT`, which come between these files and the
    next ones. Without `platform`, either of them is an error.
-3. What `--directives` gives, as in `--directives "IBMCOMP USE(proj)"` ([quotation marks by shell](../../using/input/README.md#quotation-marks-on-the-command-line)), or `directives` in `[source]` of a
+4. What `--directives` gives, as in `--directives "IBMCOMP USE(proj)"` ([quotation marks by shell](../../using/input/README.md#quotation-marks-on-the-command-line)), or `directives` in `[source]` of a
    `cobaltite.toml`, as in `directives = ["IBMCOMP", 'USE"proj"']`.
-4. `$SET`.
+5. `$SET`.
 
-Where these files are, and what is not read ([search record](../../evidence/README.md#mf-cobdir-place), [what to set](../../using/directives.md#cobol-dir-and-cobopt-by-version)):
+Where these files are, and what is refused ([search record](../../evidence/README.md#mf-cobdir-place), [what to set](../../using/directives.md#cobol-dir-and-cobopt-by-version)):
 
 - `cobol.dir` in `COBDIR` itself: 3.2 (system-reference-1-39 of COBOL for UNIX), Server Express 4.0 SP2 to 5.1 (cycobc), and 2.1 to 2.2 Update 1 and 2.3 (HHBUCHCOMP09). In its `etc`: 2.2 Update 2, 2.3 Update 1 and later (HHBUCHCOMP09).
 - `cobopt` in `COBDIR` itself: 3.2. In its `etc`: from Server Express 4.0 SP2 on (10.2.2.1.1 of cycobc; GUID-BC811861).
 - Where no page tells the place, a file in either is refused; without a version, one in `COBDIR` itself; at 2.3, a `cobol.dir` in `etc`, where 2.2 Update 2 and 2.3 Update 1 look.
 - `COBOPT` has options or the path of a file with options (cyaenv and 10.2.2.1.2 of cycobc, Server Express 4.0 SP2). A path of a file which is not there is an error.
-- `directives.mf`, from 9.0 on after `cobol.dir` (GUID-F4E050FE of 9.0; yqb1776857029111 of 12.0), is not read, as its directives are for the sources which match a pattern: where one would count, it is refused, but not with `MFCROW_DISABLE` (GUID-18794181). Blocks for `.psb`, `.dbd` and `.mfs` alone, the sources of IMS, do not count (oex1742953089935 of 12.0).
-- Tests (`directives.rs`): `place_of_cobol_dir_by_version_hhbuchcomp09`, `place_of_cobopt_by_version_guid_bc811861`, `cobopt_names_a_file_cyaenv`, `directives_mf_guid_f4e050fe_yqb1776857029111`; `files_of_directives_by_version_hhbuchcomp09_guid_f4e050fe` (`guide_directives.rs`).
+- `directives.mf` (GUID-F4E050FE of 9.0; ocv1760453527613 of 10.0; abv1742951388503 of 11.0; yqb1776857029111 of 12.0) comes after `cobol.dir` and before `cobopt` (yrq1743705125260 of 9.0, kdj1743377586382 of 10.0, iqb1742952353169 of 11.0 and 12.0). `NOCOBOLDIR` in it, in `cobopt` or on the command line leaves out `cobol.dir`; the last one counts.
+  - Folders: from the current one up to that marked `@root`, whose directives come first (syf1742953090009 of 12.0, GUID-10EA0775 of 9.0).
+  - Patterns, comments and variables: chw1776857187575 of 12.0, cdq1761133693009 of 10.0, tqm1743705955857 of 9.0; the patterns are those of `.editorconfig` (GUID-73AE92B6 of the extension for Visual Studio Code). Comments after a directive: from 10.0 on.
+  - `directives.CONFIG.mf` with `MFCROW_CONFIG`: from 11.0 on (pby1745568686328).
+  - `MFCROW_DISABLE` as `Y` (GUID-18794181 of 9.0, omy1763463770907 of 12.0) or `true` (yqb1776857029111) turns it off.
+  - What the pages leave open is refused where it counts for the source ([list](../../using/directives.md#directives-mf)).
+- `set NAME=value` in `cobopt` and `COBOPT` sets the variable for the compiler (10.2.2.1.1 and 10.2.2.1.2 of cycobc, Server Express 4.0 SP2; system-reference-1-39 and system-reference-2-78 of COBOL for UNIX). It counts for COBCPY, for `MFCROW_DISABLE` and `MFCROW_CONFIG`, and for variables which `USE`, `DIRECTIVES` and `directives.mf` name. For `COBDIR` and `COBOPT` it is refused, unless the environment has the same.
+  - One variable a line. A value with `$`, quotes or a space, and a second variable on the line, are refused where they are read, as only the shell is told to put in values (10.2.2.1.2 of cycobc). For COBCPY that is where no folder before its own has the copybook, by its last line alone; where the order of the copybook paths and COBCPY is not known ([sources.md](sources.md#cobcpy-and-copypath)), a copybook of these paths is refused too.
+  - Where it gives other folders for COBCPY than `--cobcpy` or `cobcpy` of the project, a warning tells which count.
+- Tests (`directives.rs`): `place_of_cobol_dir_by_version_hhbuchcomp09`, `place_of_cobopt_by_version_guid_bc811861`, `cobopt_names_a_file_cyaenv`, `order_of_directives_mf_yrq1743705125260_kdj1743377586382_iqb1742952353169` and the other `…_of_directives_mf_…`, `configurations_pby1745568686328`, `configuration_by_cobopt_cycobc_pby1745568686328`, `mfcrow_disable_guid_18794181_omy1763463770907_yqb1776857029111`, `set_lines_of_cobopt_cycobc_system_reference_1_39_system_reference_2_78`, `cobcpy_of_cobopt_instead_of_the_one_given_cycobc_system_reference_1_39`; `copybooks_by_directives_mf_and_cobopt_chw1776857187575_avm1743378378012_1_mtq1742953117195_1_system_reference_1_39` (`copybooks.rs`); `files_of_directives_by_version_hhbuchcomp09_cycobc` and `directives_mf_of_the_guide_guid_f4e050fe_chw1776857187575_pby1745568686328` (`guide_directives.rs`).
 
 A `COBDIR` with several paths is refused where one of them has a file of these which would count ([search record](../../evidence/README.md#mf-cobdir-list)):
 
 - The paths are apart by `;` (1.12 of prwrit, Object COBOL 4.1) or `:` (2.2.1.2 of prcall, Server Express 2.0). An empty one is the current folder.
-- A file without a directive does not count: empty, of comments, or a `cobopt` with only lines such as `set` and `cobextn:` (10.2.2.1.1 of cycobc, Server Express 4.0 SP2).
+- A file without a directive does not count: empty, of comments, or a `cobopt` with only `cobextn:` or `set` of variables which are not read here (10.2.2.1.1 of cycobc, Server Express 4.0 SP2).
 - `cobol.dir`: not refused with `NOCOBOLDIR` or with one in the current folder, which comes first (HHBUCHCOMP09).
 - `cobopt`: refused on UNIX alone (GUID-BC811861).
 - A file of `DIRECTIVES` or `USE`: not refused if it is in the current folder or named with its whole path (HHBUCHCOMP0A, HRCDRHCDIR2R).

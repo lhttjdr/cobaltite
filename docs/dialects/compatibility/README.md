@@ -852,6 +852,7 @@ An `ELSE` or `WHEN OTHER` of Micro Focus without statements is taken as `CONTINU
 | Strict mode | `--strict` | ✔ |
 | `COPY`, `REPLACE`, `EXEC SQL INCLUDE` | `--preprocess` | ✔; which file a name stands for, by dialect: [sources.md](sources.md#cobcpy-and-copypath) |
 | COBCPY and COPYPATH, in the order of each version, see [sources.md](sources.md#cobcpy-and-copypath) | `--cobcpy`, `cobcpy` in `[copybooks]`, `COPYPATH` | ✔ Micro Focus (HHBUCHCOMP0D, HRCDRHCDIRCQ) and GnuCOBOL (cobc 3.2); not read for the others, as their compilers do not read it |
+| `directives.mf` from 9.0 on, `directives.CONFIG.mf` from 11.0 on, and `set` in `cobopt`, see [options.md](options.md) | the files, `MFCROW_CONFIG`, `MFCROW_DISABLE` | ✔ Micro Focus (yqb1776857029111, chw1776857187575, pby1745568686328 of 12.0; 10.2.2.1.2 of cycobc); what the pages leave open is refused |
 | Variables for conditional compilation | `-D` | ✘ |
 | Built-in copybooks | `--preprocess`, `--sql` | ✔ |
 | Record layouts | `layout` | ✔ |

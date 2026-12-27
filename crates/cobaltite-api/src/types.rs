@@ -153,6 +153,11 @@ pub struct ParserSettings {
     /// and COPYSEARCH"RM" of Micro Focus look for copybooks first; empty for the current one of
     /// this process.
     pub directives_folder: String,
+    /// The source which is compiled, for the patterns of the `directives.mf` of Micro Focus in `directives_folder` or above
+    /// it (GUID-F4E050FE of Visual COBOL 9.0); a project gives it where there is such a file. If empty, one which gives directives is
+    /// refused.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub directives_source: String,
     /// Whose copybooks (SQLCA...) to use if the project does not have them.
     pub sql: SqlPrecompiler,
     /// Options of Pro*COBOL, as `MODE=ANSI`, by where they were given: those of the lowest
@@ -240,6 +245,7 @@ impl Default for ParserSettings {
             syntax: String::new(),
             directives: Vec::new(),
             directives_folder: String::new(),
+            directives_source: String::new(),
             sql: SqlPrecompiler::None,
             precompiler_options: Vec::new(),
             pro_cobol: String::new(),

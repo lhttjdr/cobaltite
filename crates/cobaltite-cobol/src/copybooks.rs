@@ -271,6 +271,24 @@ pub struct Later {
     /// that folder: before Object COBOL 4.1 ("Copy Path-name", system-reference-1-45 of COBOL for UNIX, HP MPE/iX 5.0). See
     /// [`in_its_folder`].
     pub for_names_with_folders: bool,
+    /// Why it is not told which these folders are, for COBCPY of Micro Focus: refused where a copybook is in none of the folders before
+    /// them. `folders` is empty then.
+    pub untold: Option<String>,
+}
+
+impl Later {
+    /// What was found, unless it depends on folders which are not told: there is none, or only a built-in one, which comes after them,
+    /// or one of the copybook paths where it is not known which of the two come first. `in_first` is what the first folder alone gives.
+    pub(crate) fn told(&self, found: Option<PathBuf>, in_first: impl FnOnce() -> Result<Option<PathBuf>, String>) -> Result<Option<PathBuf>, String> {
+        let Some(why) = &self.untold else { return Ok(found) };
+        let Some(file) = found.as_deref().filter(|f| !is_built_in(f)) else { return Err(why.clone()) };
+        if let PathsOrder::NotKnown(order) = self.order {
+            if in_first()?.as_deref() != Some(file) {
+                return Err(format!("{why}. {} of the copybook paths is not taken, as {order}", file.display()));
+            }
+        }
+        Ok(found)
+    }
 }
 
 /// The stops of each reading of the order, in their order, each with why it is unsure (none for
@@ -524,8 +542,8 @@ pub fn locate_in_order(
     }
     let (text_name, library_name) = (text.as_str(), library.as_deref());
     let from = |start: Option<&Path>, paths: &[PathBuf], later: &Later| {
-        let readings = arranged(text_name, library_name, source_file, start, paths, later, working);
-        agreed(readings, |stops| locate_from(text_name, source_file, stops, extensions))
+        let found = |paths: &[PathBuf]| agreed(arranged(text_name, library_name, source_file, start, paths, later, working), |stops| locate_from(text_name, source_file, stops, extensions));
+        later.told(found(paths)?, || found(&[]))
     };
     match first {
         FirstFolder::OfSource => from(source_file.and_then(Path::parent), copybook_paths, later),
@@ -587,7 +605,8 @@ fn in_its_folder(
             a.display()
         )),
         (Some(found), _) | (None, Some(found)) => Ok(Some(found)),
-        (None, None) if later.for_names_with_folders => agreed(arranged(text_name, library_name, source_file, None, copybook_paths, later, working), find),
+        // The first folders have none here.
+        (None, None) if later.for_names_with_folders => later.told(agreed(arranged(text_name, library_name, source_file, None, copybook_paths, later, working), find)?, || Ok(None)),
         (None, None) => {
             // Where a name without a folder would be looked for too.
             let elsewhere = arranged(text_name, library_name, source_file, None, copybook_paths, later, working).remove(0).0;

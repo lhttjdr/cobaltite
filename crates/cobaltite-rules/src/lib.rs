@@ -7,6 +7,7 @@
 //! What no file says is `None` here: not known, and never guessed.
 
 pub mod cobsql;
+mod common_directives;
 pub mod directives;
 mod file;
 mod kinds;

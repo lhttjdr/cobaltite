@@ -659,6 +659,7 @@ Micro Focus のすべてのバージョンで、レベル 77 の基本項目の 
 | 厳格モード | `--strict` | ✔ |
 | `COPY`、`REPLACE`、`EXEC SQL INCLUDE` | `--preprocess` | ✔；名前がどのファイルを指すかは方言ごとに [sources.md](sources.md#cobcpy-と-copypath) |
 | COBCPY と COPYPATH、各バージョンの順序で。[sources.md](sources.md#cobcpy-と-copypath) を参照 | `--cobcpy`、`[copybooks]` の `cobcpy`、`COPYPATH` | ✔ Micro Focus（HHBUCHCOMP0D、HRCDRHCDIRCQ）と GnuCOBOL（cobc 3.2）。ほかの方言では読まない（そのコンパイラが読まないため） |
+| 9.0 以降の `directives.mf`、11.0 以降の `directives.CONFIG.mf`、`cobopt` の `set`。[options.md](options.md) を参照 | これらのファイル、`MFCROW_CONFIG`、`MFCROW_DISABLE` | ✔ Micro Focus（12.0 の yqb1776857029111、chw1776857187575、pby1745568686328、cycobc の 10.2.2.1.2）。ページに述べられていないことは拒否 |
 | 条件付きコンパイルの変数 | `-D` | ✘ |
 | 内蔵の登録集 | `--preprocess`、`--sql` | ✔ |
 | レコードレイアウト | `layout` | ✔ |

@@ -825,7 +825,16 @@ CR LF と LF の両方、または単独の CR を含むソースがどの行を
 - `cobopt`：system-reference-1-39 では `$COBDIR/cobopt`、Server Express 4.0 SP2、5.0、5.1 の cycobc では `$COBDIR/etc/cobopt`。
 - ファイルのパスとしての `COBOPT`：Server Express 4.0 SP2 の cyaenv と cycobc、system-reference-2-78、Server Express 2.0.11 と 2.2 SP1 の dbedb2（`COBOPT=pathname/filename`）。
 - `directives.mf`：9.0 ではテクノロジ プレビュー（GUID-F4E050FE、GUID-6CA90745、GUID-10EA0775）。10.0 の ocv1760453527613、11.0 の abv1742951388503、12.0 の yqb1776857029111、chw1776857187575、syf1742953090009。8.0 の日本語の目次にはありません。10.0 と 11.0 の日本語のページは amc.rocketsoftware.co.jp になく（404）、11.0 の日本語の GUID-BC811861 はこれに触れていません。11.0 の英語の iqb1742952353169 は触れています。
-- `cobol.dir` の場所を探して見つからなかったところ：`reference/micro-focus/` の Object COBOL 4.1、Net Express 3.0 ～ 5.1、Server Express 1.0 ～ 4.0 SP1。amc.rocketsoftware.co.jp の VC21、VC22、VC22U1、VC22U2、VC23、VC23U1 の下の `cycobc.htm` と HHBUCHCOMP09（ありません）。Bing は `directives.mf` と `MFCROW_DISABLE` では何も示しません。
+- `cobol.dir` の場所を探して見つからなかったところ：`reference/micro-focus/` の Object COBOL 4.1、Net Express 3.0 ～ 5.1、Server Express 1.0 ～ 4.0 SP1。amc.rocketsoftware.co.jp の VC21、VC22、VC22U1、VC22U2、VC23、VC23U1 の下の `cycobc.htm` と HHBUCHCOMP09（ありません）。
+- `directives.mf` のページが述べていないこと：どのフォルダにも `@root` がないとき、ブロックの後の `@root`（`mfcrown lint` は警告します。12.0 の quc1743088039063）、最初のパターンより前の指令、1 行に複数の指令、フォルダの外のソース、複数のフォルダにある構成、設定されていない変数。探して見つからなかったところ：
+  - 上に挙げた 9.0 ～ 12.0 のページと、順序（yrq1743705125260、kdj1743377586382、iqb1742952353169）、フォルダ（syf1742953090009、acq1743705956004、eab1743378350130）、書式（tqm1743705955857、cdq1761133693009、edi1742953089859、chw1776857187575）、例（oex1742953089935）、構成（11.0 と 12.0 の pby1745568686328。9.0 と 10.0 にはありません）のページ
+  - Visual Studio Code 拡張（GUID-73AE92B6：「follow the editorconfig style」）と `.editorconfig` の仕様 0.17.2
+  - Bing、Google、DuckDuckGo、Yahoo! JAPAN での `directives.mf` と `MFCROW_DISABLE`、`MFCROW_CONFIG`、`@root`。Rocket Software のフォーラム。GitHub。そこにある Rocket Software のサンプルは `@root` が先頭で、1 行に 1 つの指令です。
+- COPYPATH のフォルダを区切るもの：
+  - セミコロンだけ：2.1 ～ 11.0 の日本語の HRCDRHCDIRCQ、7.0、8.0、9.0（mqm1743705986778_1）の英語のページ、Server Express 5.1 WP2 の rhcdircq
+  - Windows ではセミコロン、UNIX ではコロン：10.0 の avm1743378378012_1、11.0 と 12.0 の mtq1742953117195_1。10.0 より前の UNIX でコロンが何になるかを述べるページはありません。
+- `cobopt` の `set`：Server Express 4.0 SP2 の cycobc 10.2.2.1.1 と 10.2.2.1.2、system-reference-1-39、system-reference-2-78。COBCPY を例にしています。`COBOPT` については、二重引用符の中ではシェルが `$COBDIR` と `$HOME` を置き換え、一重引用符の中では置き換えないと 10.2.2.1.2 が述べています。`cob` に届いた `$`、引用符、空白や、行の 2 つ目の変数を `cob` がどう扱うかを述べるものはありません。
+- MFCROW_DISABLE：12.0 の omy1763463770907 では `Y` か `N` で、省略値は `N` です。12.0 の yqb1776857029111 では `true` です。ほかの値を述べるページはありません。
 
 <a id="mf-cobdir-list"></a>
 ## Micro Focus：指令ファイルと複数のパスがある COBDIR

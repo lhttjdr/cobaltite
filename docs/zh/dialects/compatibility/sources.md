@@ -153,7 +153,7 @@
 
 ### COBCPY 与 COPYPATH
 
-**Micro Focus 和 GnuCOBOL 在副本路径之后查找 COBCPY 的文件夹；Cobaltite 只取明确给出的 COBCPY（`--cobcpy`，或 `cobaltite.toml` 的 `[copybooks]` 中的 `cobcpy`），从不读取自己的环境变量。** 其他方言不查找它，因为它们的编译器不读取 COBCPY。
+**Micro Focus 和 GnuCOBOL 在副本路径之后查找 COBCPY 的文件夹；Cobaltite 只取明确给出的 COBCPY（`--cobcpy`，或 `cobaltite.toml` 的 `[copybooks]` 中的 `cobcpy`），从不读取自己的环境变量。** 对 UNIX 上的 Micro Focus，`cobopt` 或 `COBOPT` 中的 `set COBCPY=…` 行优先于它们，文件夹不同时给出警告（Server Express 4.0 SP2 的 cycobc 10.2.2.1.2；[options.md](options.md)）。其他方言不查找它，因为它们的编译器不读取 COBCPY。
 
 - `--cobcpy <folders>` 接受 COBCPY 那样的值，按运行 Cobaltite 的计算机上 `PATH` 的分隔方式（UNIX 上是 `:`，Windows 上是 `;`），可以多次给出；文件夹保持顺序。相对文件夹和空文件夹都相对于编译器的当前文件夹。
 - `[copybooks]` 中的 `cobcpy = ["copy", ""]`：相对于项目文件夹；`""` 就是该文件夹，即那里编译器的当前文件夹。不存在的文件夹照样查找，与编译器相同。
@@ -186,8 +186,11 @@
 
 **从 2.3 Update 2 起，COPYPATH 列出的文件夹取代 COBCPY**（各版本的 HRCDRHCDIRCQ）："この指令を使用すると、コンパイラは COBCPY 環境変数の検索を行いません"。
 
-- 各平台上文件夹都用分号分隔；含空格的文件夹放在引号中，`COPYPATH"cpy;'/u/my copy'"`。相对文件夹相对于编译器的当前文件夹。
-- 只能在源程序之外给出（`--directives`、`[source]` 的 `directives`、`cobol.dir`）：其页写着 "$SET: なし"，所以 `$SET COPYPATH` 会被拒绝。
+- 在各版本和各平台上，文件夹都用分号分隔（HRCDRHCDIRCQ；9.0 的 mqm1743705986778_1）。含空格的文件夹放在引号中，`COPYPATH"cpy;'/u/my copy'"`。相对文件夹相对于编译器的当前文件夹。
+- 在 UNIX 上（按规则的 `platform`），从 10.0 起以及不带版本时，冒号也分隔文件夹（10.0 的 avm1743378378012_1，11.0 和 12.0 的 mtq1742953117195_1）。
+  - 在其他情形，以及规则没有说明平台时，列表中的冒号被拒绝。请写 `;`，名称中含有冒号的文件夹请放在引号中。
+  - 驱动器保持完整：`C:\copy` 和 `C:/copy` 在各平台上如此，`C:copy` 只在 Windows 上如此。在 UNIX 上，`:/` 之前只有一个字母的文件夹请写成 `./c:/u`。
+- 只能在源程序之外给出（`--directives`、`[source]` 的 `directives`、`cobol.dir`、`directives.mf`）：其页写着 "$SET: なし"，所以 `$SET COPYPATH` 会被拒绝。
 - 到 2.3 Update 1 为止，其页说它用于 Visual Studio 中的 .NET 程序，对 UNIX 和 Windows 非托管代码 "無効"：那里它不改变任何东西，COBCPY 照样有效，列表中的环境变量和空文件夹都不会被拒绝。
 - `COPYPATH($COBCPY)` 是各版本所写的默认值，视为 COBCPY 的文件夹，与没有 COPYPATH 相同。
 - 从 2.3 Update 2 起拒绝并注明其页：含其他环境变量的文件夹，因为 "環境変数はこの指令のパラメーターとして指定できません"；列表中的空文件夹，该页没有解释；以及没有列表的 `COPYPATH`，其语法不允许。

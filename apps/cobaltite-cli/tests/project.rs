@@ -241,9 +241,9 @@ fn index_key_has_cobol_dir_and_rule_files() {
 
 /// So has it the other places where files of directives are looked for: `cobol.dir` and `cobopt` in COBDIR itself (HHBUCHCOMP09 of 2.1,
 /// system-reference-1-39 of COBOL for UNIX), the file which COBOPT names (cyaenv) and `directives.mf` in the folder of the project and above
-/// (GUID-10EA0775 of 9.0). The new files here give no directive, so that they are not refused.
+/// (GUID-10EA0775 of 9.0), also one which gives a directive, and `directives.CONFIG.mf` with MFCROW_CONFIG (pby1745568686328 of 12.0).
 #[test]
-fn index_key_has_cobopt_and_directives_mf_guid_10ea0775() {
+fn index_key_has_cobopt_and_directives_mf_guid_10ea0775_pby1745568686328() {
     let top = std::env::temp_dir().join(format!("cobaltite-project-mf-places-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&top);
     let root = top.join("project");
@@ -266,13 +266,24 @@ fn index_key_has_cobopt_and_directives_mf_guid_10ea0775() {
     for (file, text) in [
         ("project/temp/options", "-C NOTRUNC\n"),
         ("system/cobol.dir", "& none\n"),
-        ("system/cobopt", "set COBCPY=/a\n"),
+        ("system/cobopt", "set COBPATH=/a\n"),
         ("directives.mf", "@root\n"),
         ("project/directives.mf", "[*.psb]\nNOLIST\n"),
+        ("project/directives.mf", "[*.psb]\nNOLIST\n[*.cbl]\nSOURCETABSTOP(4)\n"),
     ] {
         write(file, text);
         assert_eq!(again(), ["A.cbl"], "{file}");
         assert_eq!(again(), Vec::<String>::new(), "{file}");
+    }
+    let debug = [variables[0], variables[1], ("MFCROW_CONFIG", "debug")];
+    let again = || {
+        find_with(&root, &["callers", "C"], &debug);
+        indexed_again(&root)
+    };
+    for text in [None, Some("[*.cbl]\nSOURCETABSTOP(3)\n"), Some("[*.cbl]\nSOURCETABSTOP(2)\n")] {
+        text.iter().for_each(|t| write("project/directives.debug.mf", t));
+        assert_eq!(again(), ["A.cbl"], "{text:?}");
+        assert_eq!(again(), Vec::<String>::new(), "{text:?}");
     }
     std::fs::remove_dir_all(&top).unwrap();
 }

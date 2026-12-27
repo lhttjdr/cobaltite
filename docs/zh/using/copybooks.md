@@ -142,6 +142,7 @@ platform = "unix"
 | COBCPY | `cobcpy = ["copy", "../shared/copy"]` | `--cobcpy "$COBCPY"` |
 
 - 相对路径从项目的文件夹算起，在命令行上从当前文件夹算起。
+- 在 UNIX 上，Micro Focus 的 `cobopt` 或 `COBOPT` 中的 `set COBCPY=…` 行取代这里给出的 COBCPY，文件夹不同时给出警告（[详情](directives.md#cobol-dir-and-cobopt-by-version)）。
 - 不查找它们的子文件夹。请写出每个存放副本的文件夹。
 - `paths` 中不存在的文件夹会被跳过，没有任何消息，所以请检查有没有写错。`-I` 指定不存在的文件夹则是错误。
 - 由副本再复制的副本，也在同样的文件夹中查找，而不是在前一个副本的旁边查找。

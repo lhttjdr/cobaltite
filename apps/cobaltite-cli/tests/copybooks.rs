@@ -478,6 +478,196 @@ fn names_with_folders_and_cobcpy_by_version_hhbuchcomp0d() {
     }
 }
 
+/// Copybooks by the directives and variables of files: COPYPATH in `directives.mf` with the folder of the root, by the pattern which the source
+/// matches (chw1776857187575 and syf1742953090009 of Visual COBOL 12.0), COPYPATH with colons between its folders on UNIX from 10.0 on
+/// (avm1743378378012_1 of 10.0, mtq1742953117195_1 of 11.0 and 12.0), and `set COBCPY=...` of cobopt and COBOPT, for UNIX alone, which comes before a
+/// COBCPY given otherwise, with a warning (10.2.2.1.2 of cycobc, Server Express 4.0 SP2; system-reference-1-39 of COBOL for UNIX).
+#[test]
+fn copybooks_by_directives_mf_and_cobopt_chw1776857187575_avm1743378378012_1_mtq1742953117195_1_system_reference_1_39() {
+    let item = |value: &str| CUSTREC.replace("low", value);
+    let (one, two, both) = (item("one"), item("two"), item("own"));
+    let program = custrec("CUSTREC");
+    let f = Folder::new(
+        "directives-mf",
+        &[
+            ("a/PA.cbl", &program),
+            ("b/PB.cbl", &program),
+            ("c1/CUSTREC.cpy", &one),
+            ("c2/CUSTREC.cpy", &two),
+            ("c2/OWN.cpy", &both),
+            ("d/POWN.cbl", &custrec("OWN")),
+            ("unix.toml", UNIX),
+            ("windows.toml", &UNIX.replace("\"unix\"", "\"windows\"").replace("unix-mf", "windows-mf")),
+            ("empty/x", ""),
+            ("system/etc/x", ""),
+        ],
+    );
+    // What the last one told on standard error.
+    let warned = std::cell::RefCell::new(String::new());
+    let ran = |options: &[&str], variables: &[(&str, &str)]| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+        for name in ["COBDIR", "COBOPT", "MFCROW_DISABLE", "MFCROW_CONFIG", "ORACLE_HOME"] {
+            command.env_remove(name);
+        }
+        let out = command.envs(variables.iter().copied()).current_dir(&f.0).args(options).output().unwrap();
+        let text = |bytes: &[u8]| String::from_utf8_lossy(bytes).trim().to_string();
+        *warned.borrow_mut() = text(&out.stderr);
+        if out.status.success() { Ok(text(&out.stdout)) } else { Err(format!("{} {}", text(&out.stdout), text(&out.stderr))) }
+    };
+    let ok = |value: &str| Ok::<String, String>(value.to_string());
+    let given = |rules: &'static str, more: &[&'static str], file: &'static str| [&["run", "--preprocess", "--dialect", "MF", "--rules", rules][..], more, &[file]].concat();
+
+    // COPYPATH, its folders apart by colons and by semicolons.
+    for separator in [":", ";"] {
+        let list = format!("COPYPATH(c1{separator}c2)");
+        assert_eq!(ran(&["run", "--preprocess", "--dialect", "MF", "--rules", "unix.toml", "--directives", &list, "d/POWN.cbl"], &[]), ok("own"), "{list}");
+        assert_eq!(ran(&["run", "--preprocess", "--dialect", "MF", "--rules", "unix.toml", "--directives", &list, "a/PA.cbl"], &[]), ok("one"), "{list}");
+    }
+    for (dialect, rules, list, why) in [
+        ("MF:9.0", "unix.toml", "COPYPATH(c1:c2)", "with a : in its list, which parts the folders on UNIX alone, from 10.0 on"),
+        ("MF", "windows.toml", "COPYPATH(c1:c2)", "with a : in its list, which parts the folders on UNIX alone, from 10.0 on"),
+        ("MF", "MF", "COPYPATH(c1:c2)", "and the rules do not tell the platform"),
+        ("MF", "unix.toml", "COPYPATH(c1::c2)", "with an empty folder in its list"),
+        ("MF", "unix.toml", "COPYPATH(c1:)", "with an empty folder in its list"),
+    ] {
+        let error = ran(&["run", "--preprocess", "--dialect", dialect, "--rules", rules, "--directives", list, "a/PA.cbl"], &[]).unwrap_err();
+        assert!(error.contains("not supported: ") && error.contains(why), "{dialect} {rules} {list}: {error}");
+    }
+    assert_eq!(ran(&["run", "--preprocess", "--dialect", "MF:9.0", "--rules", "unix.toml", "--directives", "COPYPATH(c1;c2)", "d/POWN.cbl"], &[]), ok("own"));
+
+    // cobopt and COBOPT.
+    let set = |value: &str| format!("set COBCPY={value}\n");
+    f.write("system/etc/cobopt", &set("empty:c2"));
+    let system = f.0.join("system");
+    let cobdir = ("COBDIR", system.to_str().unwrap());
+    let is_warned = |by: &str| {
+        let told = warned.borrow();
+        let line = "cobopt has the line `set COBCPY=empty:c2`, so the folders of COBCPY are ";
+        told.lines().filter(|l| l.starts_with("warning: ") && l.contains(line) && l.contains(&format!("not those of {by}, "))).count() == 1
+    };
+    let is_silent = || !warned.borrow().contains("COBCPY");
+    assert_eq!(ran(&given("unix.toml", &[], "a/PA.cbl"), &[cobdir]), ok("two"));
+    assert!(is_silent());
+    assert_eq!(ran(&given("unix.toml", &["--cobcpy", "c1"], "a/PA.cbl"), &[cobdir]), ok("two"));
+    assert!(is_warned("--cobcpy"), "{}", warned.borrow());
+    assert_eq!(ran(&given("unix.toml", &["--cobcpy", "empty", "--cobcpy", "c2"], "a/PA.cbl"), &[cobdir]), ok("two"));
+    assert!(is_silent());
+    // With COPYPATH the compiler does not look in COBCPY.
+    assert_eq!(ran(&given("unix.toml", &["--cobcpy", "c1", "--directives", "COPYPATH(c1)"], "a/PA.cbl"), &[cobdir]), ok("one"));
+    assert!(is_silent());
+    assert_eq!(ran(&given("unix.toml", &[], "a/PA.cbl"), &[cobdir, ("COBOPT", "set COBCPY=c1")]), ok("one"));
+    assert_eq!(ran(&given("windows.toml", &["--cobcpy", "c1"], "a/PA.cbl"), &[cobdir]), ok("one"));
+    assert!(is_silent());
+    let help = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("--help").output().unwrap();
+    let help = String::from_utf8_lossy(&[help.stdout, help.stderr].concat()).split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(help.contains("A line `set COBCPY=...` in cobopt or COBOPT of Micro Focus on UNIX counts in place of these, with a warning."), "{help}");
+    let why = ran(&given("unix.toml", &["--cobcpy", "c1"], "a/PA.cbl"), &[("COBOPT", "set COBCPY=$HOME/c1")]).unwrap_err();
+    assert!(why.contains("COPY CUSTREC: not supported: the environment variable COBOPT has the line `set COBCPY=$HOME/c1`, but its value has a $ or quotes"), "{why}");
+    // Such a line stops only what depends on it: not where a later one sets COBCPY, where a folder before COBCPY has the copybook, where nothing is
+    // copied, nor where COBCPY is not looked in, with COPYPATH (HRCDRHCDIRCQ) and COPYSEARCH"RM" (GUID-FBE3DF53).
+    let untold = ("COBOPT", "set COBCPY=$HOME/c1");
+    f.write("untold/etc/cobopt", "set COBCPY=$HOME/c1\n");
+    let of_file = f.0.join("untold");
+    let of_file = ("COBDIR", of_file.to_str().unwrap());
+    f.write("e/CUSTREC.cpy", &item("own"));
+    f.write("e/PE.cbl", &program);
+    f.write("e/NONE.cbl", &custrec("X").replace("       COPY X.\n", CUSTREC));
+    f.write("HERE.cpy", &item("rm"));
+    f.write("e/HERE.cbl", &custrec("HERE"));
+    f.write("e/SET.cbl", &format!("      $SET COPYSEARCH\"RM\"\n{}", custrec("HERE")));
+    assert_eq!(ran(&given("unix.toml", &[], "a/PA.cbl"), &[of_file, ("COBOPT", "set COBCPY=c1")]), ok("one"));
+    for variable in [untold, of_file] {
+        for (more, file, value) in [
+            (&["--directives", "COPYPATH(c1)"][..], "a/PA.cbl", "one"),
+            (&["--directives", "COPYSEARCH\"RM\""], "e/HERE.cbl", "rm"),
+            (&[], "e/SET.cbl", "rm"),
+            (&[], "e/PE.cbl", "own"),
+            (&["-I", "c2"], "a/PA.cbl", "two"),
+            (&[], "e/NONE.cbl", "low"),
+        ] {
+            assert_eq!(ran(&given("unix.toml", more, file), &[variable]), ok(value), "{variable:?} {more:?} {file}");
+        }
+        for (more, file) in [(&[][..], "a/PA.cbl"), (&["--directives", "NOCOPYPATH"], "a/PA.cbl"), (&["--directives", "COPYSEARCH\"RM-EXPANDED\""], "a/PA.cbl")] {
+            let why = ran(&given("unix.toml", more, file), &[variable]).unwrap_err();
+            assert!(why.contains("COPY CUSTREC: not supported: ") && why.contains("has the line `set COBCPY=$HOME/c1`, but its value has a $ or quotes"), "{variable:?} {more:?}: {why}");
+        }
+    }
+    // INCLUDE of OpenESQL looks where COPY does (HRDBRHESQL0J).
+    let include = custrec("X").replace("COPY X.", "EXEC SQL INCLUDE CUSTREC END-EXEC.");
+    f.write("a/SQL.cbl", &include);
+    f.write("e/SQL.cbl", &include);
+    let why = ran(&given("unix.toml", &["--sql", "openesql"], "a/SQL.cbl"), &[untold]).unwrap_err();
+    assert!(why.contains("EXEC SQL INCLUDE CUSTREC: not supported: the environment variable COBOPT has the line"), "{why}");
+    assert_eq!(ran(&given("unix.toml", &["--sql", "openesql"], "e/SQL.cbl"), &[untold]), ok("own"));
+    // Where it is not known whether the copybook paths or COBCPY come first, one of the copybook paths is not taken: before 2.1 (6.6.1 of cycomp of
+    // Server Express 4.0 SP2), also for a name with a folder before Object COBOL 4.1 (system-reference-1-45), and with COPYSEARCH"RM-EXPANDED"
+    // (GUID-FBE3DF53). One of the first folder is.
+    f.write("c2/SUB/BOOK.cpy", &two);
+    f.write("a/SUB.cbl", &custrec("\"SUB/BOOK\""));
+    let (old, expanded) = ("the manual of this version names only the folder of the program and COBCPY", "COPYSEARCH\"RM-EXPANDED\" adds COBCPY to \"RM\"");
+    let rm = ["--directives", "COPYSEARCH\"RM-EXPANDED\""];
+    let esql = [&rm[..], &["--sql", "openesql"]].concat();
+    for (dialect, more, file, taken, order) in [
+        ("MF:SX4.0SP2", &[][..], "a/PA.cbl", "e/PE.cbl", old),
+        ("MF:3.2", &[][..], "a/SUB.cbl", "e/PE.cbl", old),
+        ("MF", &rm[..], "a/PA.cbl", "e/HERE.cbl", expanded),
+        ("MF", &esql[..], "a/SQL.cbl", "e/HERE.cbl", expanded),
+    ] {
+        let with_paths = |file: &str, variables: &[(&str, &str)]| ran(&[&["run", "--preprocess", "--dialect", dialect, "--rules", "unix.toml", "-I", "c2"][..], more, &[file]].concat(), variables);
+        assert_eq!(with_paths(file, &[]), ok("two"), "{dialect} {more:?} {file}");
+        let why = with_paths(file, &[untold]).unwrap_err();
+        assert!(why.contains("has the line `set COBCPY=$HOME/c1`, but its value has a $ or quotes") && why.contains(" of the copybook paths is not taken, as ") && why.contains(order), "{dialect} {more:?} {file}: {why}");
+        assert_eq!(with_paths(taken, &[untold]), ok(if taken == "e/PE.cbl" { "own" } else { "rm" }), "{dialect} {more:?} {taken}");
+    }
+    for file in ["SQL.cbl", "SUB.cbl"] {
+        std::fs::remove_file(f.0.join("a").join(file)).unwrap();
+    }
+    // `java` writes nothing.
+    let to_java = |file: &'static str| ["java", "--preprocess", "--dialect", "MF", "--rules", "unix.toml", file];
+    assert!(ran(&to_java("e/PE.cbl"), &[untold]).unwrap().contains("class "));
+    let why = ran(&to_java("a/PA.cbl"), &[untold]).unwrap_err();
+    assert!(why.contains("COPY CUSTREC: not supported: the environment variable COBOPT has the line `set COBCPY=$HOME/c1`") && !why.contains("class "), "{why}");
+    f.write("cobaltite.toml", "[project]\nsources = [\"a\", \"b\"]\n\n[source]\ndialect = \"mf\"\nrules = [\"unix.toml\"]\n\n[copybooks]\ncobcpy = [\"c1\"]\n");
+    let project = |command: &'static str, file: &'static str| [command, "--project", ".", file];
+    assert_eq!(ran(&project("run", "a/PA.cbl"), &[]), ok("one"));
+    assert!(is_silent());
+    assert_eq!(ran(&project("run", "a/PA.cbl"), &[cobdir]), ok("two"));
+    assert!(is_warned("`cobcpy` in cobaltite.toml"), "{}", warned.borrow());
+    // Once, whatever the number of sources.
+    for command in [&["check", "--project", ".", "a/PA.cbl", "b/PB.cbl"][..], &["analyze", "--project", ".", "-o", "graph"]] {
+        ran(command, &[cobdir]).unwrap();
+        assert!(is_warned("`cobcpy` in cobaltite.toml"), "{command:?}: {}", warned.borrow());
+    }
+    // The graph has a copybook which such a line stops as one which was not found, not that of the `cobcpy` of the project.
+    for (folder, variables, book) in [("graph-told", &[][..], "copybook:c1/CUSTREC.cpy"), ("graph-untold", &[untold][..], "copybook:?CUSTREC")] {
+        ran(&["analyze", "--project", ".", "-o", folder, "--compress", "none"], variables).unwrap();
+        let graph = std::fs::read_to_string(f.0.join(folder).join("graph.ndjson")).unwrap();
+        let books: Vec<&str> = graph.split('"').filter(|t| t.starts_with("copybook:")).collect();
+        assert!(!books.is_empty() && books.iter().all(|b| *b == book), "{folder}: {books:?}");
+    }
+
+    // directives.mf: each source by its own pattern, alone and in a project.
+    f.write("directives.mf", "@root\n[a/*.cbl]\nCOPYPATH(${root.dir}c1)\n[b/*.cbl]\nCOPYPATH(${root.dir}c2)\n");
+    for (file, value) in [("a/PA.cbl", "one"), ("b/PB.cbl", "two")] {
+        assert_eq!(ran(&given("unix.toml", &[], file), &[]), ok(value));
+        assert_eq!(ran(&project("run", file), &[]), ok(value));
+        assert_eq!(ran(&project("check", file), &[]).map(|_| ()), Ok(()));
+        // Another COPYPATH after it counts.
+        assert_eq!(ran(&given("unix.toml", &["--directives", "COPYPATH(c1)"], file), &[]), ok("one"));
+    }
+    let why = ran(&["check", "--preprocess", "--dialect", "MF", "--rules", "unix.toml", "a/PA.cbl", "b/PB.cbl"], &[]).unwrap_err();
+    assert!(why.contains("other directives than") && why.contains("so give them separately or in a project"), "{why}");
+    assert_eq!(ran(&["check", "--project", ".", "a/PA.cbl", "b/PB.cbl"], &[]).map(|_| ()), Ok(()));
+
+    // A file which only a line `set MFCROW_CONFIG` of COBOPT names is for the sources of a project by their patterns too (pby1745568686328).
+    std::fs::remove_file(f.0.join("directives.mf")).unwrap();
+    f.write("directives.debug.mf", "[a/*.cbl]\nNOLIST\n");
+    let debug = [("COBOPT", "set MFCROW_CONFIG=debug")];
+    assert_eq!(ran(&project("run", "b/PB.cbl"), &debug), ok("one"));
+    let why = ran(&project("run", "a/PA.cbl"), &debug).unwrap_err();
+    assert!(why.contains("directives.debug.mf gives directives for ") && why.contains("PA.cbl, but neither it nor one in a folder above is marked @root"), "{why}");
+}
+
 /// A program which shows what its copybook has.
 fn custrec(copy: &str) -> String {
     format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. PROG.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       COPY {copy}.\n       PROCEDURE DIVISION.\n           DISPLAY CUST-ITEM.\n           STOP RUN.\n")

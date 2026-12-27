@@ -2,13 +2,15 @@
 //! `cobol.dir`, of the project and of the command line, and those in the files which
 //! `DIRECTIVES` and `USE` name. The compiler takes them in this order, and then the `$SET`
 //! statements of the source, so that these override the others ("コンパイラ指令の処理順序",
-//! GUID-BC811861 of Visual COBOL 8.0). `$COBDIR/etc/cobopt` and `COBOPT` hold options of
-//! the command `cob`, which are read on UNIX alone, as the manual has it: on the platform of the
-//! rules, not on the machine which runs Cobaltite. All these files are read in the encoding of the
+//! GUID-BC811861 of Visual COBOL 8.0). From 9.0 on `directives.mf` comes after
+//! `cobol.dir` (`common_directives.rs`). `$COBDIR/etc/cobopt` and `COBOPT` hold options of the
+//! command `cob`, which are read on UNIX alone, as the manual has it: on the platform of the rules,
+//! not on the machine which runs Cobaltite. All these files are read in the encoding of the
 //! sources (`--encoding`).
 
 use std::path::{Path, PathBuf};
 
+use crate::common_directives;
 use crate::options::settings;
 use crate::{releases, Platform, Rules};
 
@@ -31,6 +33,42 @@ pub struct Directives {
     /// `cobol.dir` itself which they reject (HHBUCHCOMP09, see `Settings::apply_cobol_dir`); of those in the files
     /// which it names no page tells that.
     pub cobol_dir: Option<Vec<bool>>,
+    /// The folders of COBCPY where `cobopt` or `COBOPT` sets it (`set COBCPY=...`, 10.2.2.1.2 of cycobc, Server Express 4.0 SP2;
+    /// system-reference-1-39 of COBOL for UNIX): `cob` sets the variable, whatever it had. An empty one is the current folder.
+    pub cobcpy: Option<Vec<PathBuf>>,
+    /// What sets `cobcpy`: the file or COBOPT, with its line.
+    pub cobcpy_from: Option<String>,
+    /// Why the folders are not told which the last such line sets: refused where a copybook is looked for in those of COBCPY.
+    pub cobcpy_untold: Option<String>,
+    /// The environment variables which the lines `set` of `cobopt` and `COBOPT` set, in their order: the value, or why it is not told.
+    pub set: Vec<(String, Result<String, String>)>,
+}
+
+/// The source for which the directives are gathered: those of `directives.mf` are for the sources which its patterns match.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Compiled<'a> {
+    Source(&'a Path),
+    /// Nothing is compiled, so that `directives.mf` does not count.
+    Nothing,
+    /// It is not told: a `directives.mf` with directives is refused.
+    NotTold,
+}
+
+/// Whether there is a file with common directives (`directives.mf`, or one which MFCROW_CONFIG names) in the folder or above it, so
+/// that the directives may depend on the source. Whether the version reads it is not asked here. `found` are the directives
+/// gathered for one source or for none, whose `cobopt` may set MFCROW_CONFIG.
+pub fn has_common_directives_around(current: &Path, found: Option<&Directives>) -> bool {
+    let configured = match found.and_then(|d| set_by_cob(&d.set, "MFCROW_CONFIG")) {
+        Some(value) => value.ok(),
+        None => environment("MFCROW_CONFIG"),
+    };
+    common_directives::is_around(current, configured)
+}
+
+/// A variable of the environment, told to [`cobaltite_core::inputs`].
+fn environment(name: &str) -> Option<String> {
+    cobaltite_core::inputs::variable(name);
+    std::env::var(name).ok()
 }
 
 /// Files of directives may name each other; the compiler goes into each, and back (HHBUCHCOMP0A).
@@ -46,40 +84,81 @@ impl Directives {
     /// that of the rules: `$COBDIR/etc/cobopt` and `COBOPT` count on UNIX alone, whichever
     /// machine runs Cobaltite; where it is not told and either is there, that is an error.
     pub fn gather(current: &Path, cobdir: Option<&Path>, platform: Option<Platform>, lines: &[String]) -> Result<Directives, String> {
-        Self::gather_of(current, cobdir, platform, None, lines)
+        Self::gather_of(current, cobdir, platform, None, Compiled::NotTold, lines)
     }
 
     /// As [`Directives::gather`], by the platform and the version of Micro Focus of `rules`: the version tells where in the folder of
-    /// COBDIR `cobol.dir` and `cobopt` are ([`place_of_cobol_dir`], [`place_of_cobopt`]) and whether there is `directives.mf`.
-    pub fn gather_for(current: &Path, cobdir: Option<&Path>, rules: &Rules, lines: &[String]) -> Result<Directives, String> {
-        Self::gather_of(current, cobdir, rules.platform, rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")), lines)
+    /// COBDIR `cobol.dir` and `cobopt` are ([`place_of_cobol_dir`], [`place_of_cobopt`]) and whether there is `directives.mf`,
+    /// whose directives are those for `compiled`.
+    pub fn gather_for(current: &Path, cobdir: Option<&Path>, rules: &Rules, compiled: Compiled, lines: &[String]) -> Result<Directives, String> {
+        Self::gather_of(current, cobdir, rules.platform, rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")), compiled, lines)
     }
 
-    fn gather_of(current: &Path, cobdir: Option<&Path>, platform: Option<Platform>, version: Option<&str>, lines: &[String]) -> Result<Directives, String> {
+    fn gather_of(current: &Path, cobdir: Option<&Path>, platform: Option<Platform>, version: Option<&str>, compiled: Compiled, lines: &[String]) -> Result<Directives, String> {
         let cobopt = std::env::var("COBOPT").ok();
-        cobaltite_core::inputs::variable("MFCROW_DISABLE");
-        // "Y" in 9.0 (GUID-18794181), "true" from 10.0 on (yqb1776857029111 of 12.0).
-        let is_off = std::env::var("MFCROW_DISABLE").is_ok_and(|v| ["Y", "true"].iter().any(|off| v.trim().eq_ignore_ascii_case(off)));
-        Self::gather_at(&Around { current, cobdir, platform, version, cobopt: cobopt.as_deref(), reads_common: !is_off }, lines)
+        Self::gather_at(&Around { current, cobdir, platform, version, cobopt: cobopt.as_deref(), compiled, environment: &environment }, lines)
     }
 
     /// As [`Directives::gather`], with what the environment variable `COBOPT` holds in place
     /// of the variable.
     #[cfg(test)]
     fn gather_with(current: &Path, cobdir: Option<&Path>, platform: Option<Platform>, cobopt: Option<&str>, lines: &[String]) -> Result<Directives, String> {
-        Self::gather_at(&Around { current, cobdir, platform, version: None, cobopt, reads_common: true }, lines)
+        Self::gather_at(&Around { current, cobdir, platform, version: None, cobopt, compiled: Compiled::NotTold, environment: &|_| None }, lines)
     }
 
     fn gather_at(around: &Around, lines: &[String]) -> Result<Directives, String> {
-        let Around { current, cobdir, platform, version, cobopt, reads_common } = *around;
+        let Around { current, cobdir, platform, version, compiled, environment, .. } = *around;
         let paths = cobdir.map(paths_of_cobdir).unwrap_or_default();
         // An empty path is the current folder.
         let listed: Vec<PathBuf> = paths.iter().map(|p| if p.as_os_str().is_empty() { current.to_path_buf() } else { p.clone() }).collect();
         let folders: Vec<PathBuf> = std::iter::once(current.to_path_buf()).chain(cobdir.map(Path::to_path_buf)).chain(listed.iter().cloned()).collect();
-        let mut out = Directives { outside: Vec::new(), folders, cobdir_list: cobdir.filter(|_| !listed.is_empty()).map(Path::to_path_buf), cobol_dir: None };
-        // COBOLDIR cannot be in $SET (cyadir of Object COBOL 4.1), so only these lines can have it.
+        let cobdir_list = cobdir.filter(|_| !listed.is_empty()).map(Path::to_path_buf);
+        let mut out = Directives { outside: Vec::new(), folders, cobdir_list, cobol_dir: None, cobcpy: None, cobcpy_from: None, cobcpy_untold: None, set: Vec::new() };
+        // `cob` reads its options first, and sets the variables of their lines `set` for the compiler. What is wrong with them is told
+        // in their place, after the files which come before them.
+        let options = out.options_of_cob(around, &listed);
+        if let Ok(options) = &options {
+            let told = |(line, name, value): (String, String, Result<String, &'static str>), of: &OfCob| {
+                let value = match &of.untold {
+                    Some(why) => Err(format!("{} has the line `{line}`, but {why}", of.whose)),
+                    None => value.map_err(|why| of.untold_value(&line, why)),
+                };
+                (name, value)
+            };
+            out.set = options.iter().flat_map(|o| variables_of_cob(&o.text).into_iter().map(move |v| told(v, o))).collect();
+        }
+        let variable = |name: &str| set_by_cob(&out.set, name).map_or_else(|| Ok(environment(name)), |v| v.map(Some));
+        // "Y" in 9.0 (GUID-18794181), "true" from 10.0 on (yqb1776857029111 of 12.0).
+        let is_off = || -> Result<bool, String> {
+            let value = variable("MFCROW_DISABLE").map_err(|why| format!("not supported: {why}: write the value itself, or set MFCROW_DISABLE in the environment"))?;
+            Ok(value.is_some_and(|v| ["Y", "true"].iter().any(|off| v.trim().eq_ignore_ascii_case(off))))
+        };
+        let off = if compiled == Compiled::Nothing || !has_common_directives(version) { Ok(true) } else { is_off() };
+        let common = if off == Ok(true) {
+            Vec::new()
+        } else {
+            let found = common_directives::gather(&common_directives::Asked {
+                current,
+                source: match compiled {
+                    Compiled::Source(source) => Some(source),
+                    _ => None,
+                },
+                platform,
+                has_configurations: version.is_none_or(|v| crate::micro_focus_level(v).is_some_and(|l| l >= 24)),
+                has_comments_after: version.is_none_or(|v| crate::micro_focus_level(v).is_some_and(|l| l >= 23)),
+                variable: &variable,
+            });
+            // Whether it is off matters only where it gives a directive.
+            match off {
+                Err(why) if !found.as_ref().is_ok_and(Vec::is_empty) => return Err(why),
+                _ => found?,
+            }
+        };
+        // COBOLDIR cannot be in $SET (cyadir of Object COBOL 4.1). "If NOCOBOLDIR is set anywhere, the directives in this file are
+        // not processed" (iqb1742952353169 of 12.0): in directives.mf and in the options of `cob` too, before these lines.
+        let of_cob: Vec<String> = options.iter().flatten().flat_map(|o| directives_of_cob(&o.text)).collect();
         let mut reads_cobol_dir = true;
-        for line in lines {
+        for line in common.iter().chain(&of_cob).chain(lines) {
             for s in settings(line).unwrap_or_default() {
                 match s.name.replace('-', "").as_str() {
                     "COBOLDIR" => reads_cobol_dir = true,
@@ -117,36 +196,75 @@ impl Directives {
             out.outside.push(text);
             out.cobol_dir = own;
         }
-        // Then the compiler reads directives.mf, whose directives are for the sources which match a pattern: not done here.
-        if let Some(file) = (reads_common && has_common_directives(version)).then(|| common_directives(current)).flatten() {
-            return Err(format!(
-                "not supported: {} is there, whose directives count from 9.0 on, after those of cobol.dir, for each source which its patterns match, \
-                 and Cobaltite does not read it (yqb1776857029111 of Visual COBOL 12.0; GUID-F4E050FE of 9.0): give its directives with --directives, \
-                 or as `directives` in cobaltite.toml, and set the environment variable MFCROW_DISABLE to Y",
-                file.display()
-            ));
+        // Then those of directives.mf, and after them, before the lines, the directives which the options of `cob` in
+        // `$COBDIR/etc/cobopt` and in `COBOPT` give (GUID-BC811861; iqb1742952353169 of 12.0).
+        for line in &common {
+            out.outside.push(out.expand(line)?);
         }
-        // After `cobol.dir` and before the lines: the directives which the options of `cob` in
-        // `$COBDIR/etc/cobopt` and in `COBOPT` give (GUID-BC811861), on UNIX alone: the platform
-        // of the rules, not the machine which runs this.
-        let Looked { file, refused } = if platform == Some(Platform::Windows) {
-            Looked::default()
-        } else {
-            out.look(
-                cobdir,
-                &listed,
-                &SystemFile {
-                    name: "cobopt",
-                    place: place_of_cobopt(version),
-                    gives: |text| !directives_of_cob(text).is_empty(),
-                    pages: "GUID-BC811861 of Visual COBOL 8.0; 10.2.2.1.1 of cycobc, Server Express 4.0 SP2",
-                    instead_of_list: "set COBDIR to the one folder whose cobopt counts, with the cobol.dir and the cobsql.dir which count in the current folder, that of the project with --project",
-                    instead: "put the cobol.dir and the cobsql.dir which count in the current folder, that of the project with --project, set COBDIR to a folder without a cobopt, and COBOPT to the path of the cobopt which counts, if one does (where COBOPT has options already, to that of a copy of it with these at the end)",
-                },
-            )?
+        let options = options?;
+        for directive in options.iter().flat_map(|o| directives_of_cob(&o.text)) {
+            out.outside.push(out.expand(&directive)?);
+        }
+        match cobcpy_of_cob(&options, around)? {
+            Some(Ok((folders, from))) => (out.cobcpy, out.cobcpy_from) = (Some(folders), Some(from)),
+            Some(Err(why)) => out.cobcpy_untold = Some(why),
+            None => {}
+        }
+        for line in lines {
+            out.outside.push(out.expand(line)?);
+        }
+        Ok(out)
+    }
+
+    /// What to tell where a line `set` of `cobopt` or COBOPT gives other folders of COBCPY than `given`, which `by` gave: the line
+    /// counts, as `cob` sets the variable for the compiler (10.2.2.1.2 of cycobc, Server Express 4.0 SP2; system-reference-1-39 of COBOL for
+    /// UNIX: "to force the cob command to set the specified environment variable").
+    pub fn cobcpy_instead(&self, given: &[PathBuf], by: &str) -> Option<String> {
+        let set = self.cobcpy.as_deref()?;
+        let current = self.folders.first().map_or(Path::new(""), PathBuf::as_path);
+        // An empty one is the current folder. By their parts, so that a separator at the end is no difference.
+        let whole = |folders: &[PathBuf]| -> Vec<PathBuf> { folders.iter().map(|f| if f.as_os_str().is_empty() { current.to_path_buf() } else { current.join(f) }).collect() };
+        if given.is_empty() || whole(set) == whole(given) {
+            return None;
+        }
+        let shown = |folders: &[PathBuf]| match whole(folders) {
+            all if all.is_empty() => "none".to_string(),
+            all => all.iter().map(|f| f.display().to_string()).collect::<Vec<_>>().join(", "),
         };
+        Some(format!(
+            "{}, so the folders of COBCPY are {}, not those of {by}, {}: cob sets the variable for the compiler (10.2.2.1.2 of cycobc, Server Express 4.0 SP2). Take one of the two out, or give both the same folders",
+            self.cobcpy_from.as_deref().unwrap_or_default(),
+            shown(set),
+            shown(given)
+        ))
+    }
+
+    /// The texts with options of `cob`, that of `$COBDIR/etc/cobopt` and then that of `COBOPT` (GUID-BC811861). They count on UNIX
+    /// alone: on the platform of the rules, not on the machine which runs this.
+    fn options_of_cob(&self, around: &Around, listed: &[PathBuf]) -> Result<Vec<OfCob>, String> {
+        let Around { current, cobdir, platform, version, cobopt, .. } = *around;
+        if platform == Some(Platform::Windows) {
+            return Ok(Vec::new());
+        }
+        let Looked { file, refused, without } = self.look(
+            cobdir,
+            listed,
+            &SystemFile {
+                name: "cobopt",
+                place: place_of_cobopt(version),
+                gives: options_count,
+                pages: "GUID-BC811861 of Visual COBOL 8.0; 10.2.2.1.1 of cycobc, Server Express 4.0 SP2",
+                instead_of_list: "set COBDIR to the one folder whose cobopt counts, with the cobol.dir and the cobsql.dir which count in the current folder, that of the project with --project",
+                instead: "put the cobol.dir and the cobsql.dir which count in the current folder, that of the project with --project, set COBDIR to a folder without a cobopt, and COBOPT to the path of the cobopt which counts, if one does (where COBOPT has options already, to that of a copy of it with these at the end)",
+            },
+        )?;
+        // Those where it is not told whether they count, and which set only variables which few read: refused where one is read.
+        let without = without.into_iter().map(|(file, why)| Ok(OfCob { text: read(&file)?, whose: file.display().to_string(), untold: Some(why) })).collect::<Result<Vec<_>, String>>()?;
         let file = refused.as_ref().map(|(file, _)| file.clone()).or(file);
-        if platform.is_none() && (file.is_some() || cobopt.is_some()) {
+        if platform.is_none() {
+            if file.is_none() && cobopt.is_none() {
+                return Ok(without);
+            }
             return Err(format!(
                 "{} the options of cob, which count on UNIX alone (GUID-BC811861), and the rules do not tell the platform: {}",
                 match (&file, cobopt) {
@@ -157,33 +275,33 @@ impl Directives {
                 Platform::HOW_TO_SET
             ));
         }
-        if platform == Some(Platform::Unix) {
-            if let Some((_, why)) = refused {
-                return Err(why);
-            }
-            let text = file.map(|f| read(&f)).transpose()?;
-            // COBOPT has options, or the path of a file with them, as those of `cobopt`.
-            let own = match cobopt.and_then(file_of_cobopt) {
-                Some(name) => {
-                    let file = current.join(name);
-                    if !cobaltite_core::inputs::is_file(&file) {
-                        return Err(format!(
-                            "The environment variable COBOPT names a file with options of cob, {}, which is not there (COBOPT in cyaenv, Server Express 4.0 SP2: either options or such a file)",
-                            file.display()
-                        ));
-                    }
-                    Some(read(&file)?)
+        if let Some((_, why)) = refused {
+            return Err(why);
+        }
+        let mut texts = Vec::new();
+        let mut take = |text: String, whose: String| texts.push(OfCob { text, whose, untold: None });
+        if let Some(file) = file {
+            take(read(&file)?, file.display().to_string());
+        }
+        // COBOPT has options, or the path of a file with them, as those of `cobopt`.
+        match cobopt.map(|c| (c, file_of_cobopt(c))) {
+            Some((_, Some(name))) => {
+                let file = current.join(name);
+                if !cobaltite_core::inputs::is_file(&file) {
+                    return Err(format!(
+                        "The environment variable COBOPT names a file with options of cob, {}, which is not there (COBOPT in cyaenv, Server Express 4.0 SP2: either options or such a file)",
+                        file.display()
+                    ));
                 }
-                None => cobopt.map(str::to_string),
-            };
-            for directive in text.iter().chain(&own).flat_map(|t| directives_of_cob(t)) {
-                out.outside.push(out.expand(&directive)?);
+                take(read(&file)?, file.display().to_string());
             }
+            Some((options, None)) => take(options.to_string(), String::from(COBOPT)),
+            None => {}
         }
-        for line in lines {
-            out.outside.push(out.expand(line)?);
-        }
-        Ok(out)
+        // Before those of COBOPT, which count in any case.
+        let at = texts.len() - usize::from(cobopt.is_some());
+        texts.splice(at..at, without);
+        Ok(texts)
     }
 
     /// The text of a line, as after `$SET`, with the directives of the files which `DIRECTIVES`
@@ -240,13 +358,13 @@ impl Directives {
     /// it gives no directive.
     fn find(&self, name: &str) -> Result<Option<PathBuf>, String> {
         let name = match name.strip_prefix('$') {
-            Some(variable) => {
-                cobaltite_core::inputs::variable(variable);
-                match std::env::var(variable) {
-                    Ok(value) => value,
-                    Err(_) => return Ok(None),
-                }
-            }
+            Some(variable) => match set_by_cob(&self.set, variable) {
+                Some(value) => value.map_err(|why| format!("not supported: the file of directives {name} is named by a variable: {why}: write the value itself"))?,
+                None => match environment(variable) {
+                    Some(value) => value,
+                    None => return Ok(None),
+                },
+            },
             None => name.to_string(),
         };
         let path = Path::new(&name);
@@ -285,28 +403,35 @@ impl Directives {
     fn look(&self, cobdir: Option<&Path>, listed: &[PathBuf], what: &SystemFile) -> Result<Looked, String> {
         let is_giving = |file: &Path| -> Result<bool, String> { Ok(cobaltite_core::inputs::is_file(file) && (what.gives)(&read(file)?)) };
         let Some(folder) = cobdir else { return Ok(Looked::default()) };
+        let mut without = Vec::new();
         if let Some(why) = what.place.others {
             for place in Place::ALL.into_iter().filter(|p| what.place.told != Some(*p)) {
                 let file = place.of(folder, what.name);
                 if is_giving(&file)? {
                     let why = format!("not supported: {} is there, but {why}: {}{}", file.display(), what.place.settled_by, what.instead);
-                    return Ok(Looked { file: None, refused: Some((file, why)) });
+                    return Ok(Looked { file: None, refused: Some((file, why)), without });
+                }
+                if file.is_file() {
+                    without.push((file, why.to_string()));
                 }
             }
         }
         if let Some(file) = what.place.told.map(|p| p.of(folder, what.name)).filter(|f| cobaltite_core::inputs::is_file(f)) {
-            return Ok(Looked { file: Some(file), refused: None });
+            return Ok(Looked { file: Some(file), refused: None, without });
         }
         for folder in listed {
             for place in Place::ALL.into_iter().filter(|p| what.place.others.is_some() || what.place.told == Some(*p)) {
                 let file = place.of(folder, what.name);
                 if is_giving(&file)? {
                     let why = self.not_told(&file, what.name, what.pages, what.instead_of_list);
-                    return Ok(Looked { file: None, refused: Some((file, why)) });
+                    return Ok(Looked { file: None, refused: Some((file, why)), without });
+                }
+                if file.is_file() {
+                    without.push((file, format!("COBDIR has several paths, and no page tells whether {} is looked for in each of them ({})", what.name, what.pages)));
                 }
             }
         }
-        Ok(Looked::default())
+        Ok(Looked { without, ..Looked::default() })
     }
 
     /// Why `file`, which is in one of the paths of COBDIR, is refused.
@@ -329,8 +454,30 @@ struct Around<'a> {
     version: Option<&'a str>,
     /// What the environment variable has.
     cobopt: Option<&'a str>,
-    /// Not with MFCROW_DISABLE, which turns `directives.mf` off.
-    reads_common: bool,
+    compiled: Compiled<'a>,
+    /// The environment variables, but COBDIR and COBOPT.
+    environment: &'a dyn Fn(&str) -> Option<String>,
+}
+
+/// How the messages name the text of COBOPT.
+const COBOPT: &str = "the environment variable COBOPT";
+
+/// A text with options of `cob`.
+struct OfCob {
+    text: String,
+    /// The name of what has it.
+    whose: String,
+    /// Why it is not told whether it counts, for one without directives.
+    untold: Option<String>,
+}
+
+impl OfCob {
+    /// Why the value of a line `set` is not told. In double quotes around the text of COBOPT "the shell expands $COBDIR and $HOME", not in
+    /// single ones (10.2.2.1.2 of cycobc, Server Express 4.0 SP2); what `cob` does with a `$` which reaches it, no page tells.
+    fn untold_value(&self, line: &str, why: &str) -> String {
+        let shell = if self.whose == COBOPT && line.contains('$') { "; with double quotes around the text of COBOPT, not single ones, the shell puts in the values of $COBDIR and $HOME" } else { "" };
+        format!("{} has the line `{line}`, but {why}, and no page tells what cob makes of that (10.2.2.1.2 of cycobc, Server Express 4.0 SP2{shell})", self.whose)
+    }
 }
 
 /// Where in the folder of COBDIR a file of the system is.
@@ -421,11 +568,13 @@ struct SystemFile {
     instead: &'static str,
 }
 
-/// What [`Directives::look`] finds: the file which counts, or one which is refused, with the message.
+/// What [`Directives::look`] finds: the file which counts, or one which is refused, with the message; and those where it is not told
+/// whether they count, with why, which give nothing.
 #[derive(Default)]
 struct Looked {
     file: Option<PathBuf>,
     refused: Option<(PathBuf, String)>,
+    without: Vec<(PathBuf, String)>,
 }
 
 /// Whether the compiler of a version reads `directives.mf`: from 9.0 on (GUID-F4E050FE of 9.0, a technology preview there; ocv1760453527613 of 10.0,
@@ -434,40 +583,103 @@ fn has_common_directives(version: Option<&str>) -> bool {
     version.is_none_or(|v| crate::micro_focus_level(v).is_some_and(|l| l >= 22) && !crate::micro_focus_product_before(v, "9.0"))
 }
 
-/// The first `directives.mf` with a directive among those which the compiler reads: in the current folder and the ones above it, up to that which is
-/// marked `@root` (syf1742953090009 of 12.0, GUID-10EA0775 of 9.0). `#` starts a comment, `@` an attribute and `[` a pattern (chw1776857187575).
-fn common_directives(current: &Path) -> Option<PathBuf> {
-    let current = std::path::absolute(current).unwrap_or_else(|_| current.to_path_buf());
-    for file in current.ancestors().map(|f| f.join("directives.mf")) {
-        if !cobaltite_core::inputs::is_file(&file) {
-            continue;
-        }
-        // One which cannot be read as text may have directives.
-        let Ok(text) = read(&file) else { return Some(file) };
-        let (mut is_root, mut is_for_cobol) = (false, true);
-        for line in text.lines().map(|l| l.split('#').next().unwrap_or_default().trim()).filter(|l| !l.is_empty()) {
-            if line.starts_with('[') {
-                is_for_cobol = !is_pattern_of_ims(line);
-            } else if line.starts_with('@') {
-                is_root |= line.eq_ignore_ascii_case("@root");
-            } else if is_for_cobol {
-                return Some(file);
-            }
-        }
-        if is_root {
-            return None;
-        }
+/// The variables which the lines `set` of the options of `cob` set, as `set COBCPY=/usr/lib/cblcpy`: each line with its name and value,
+/// or with why the value is not told. `cob` "sets the environment variable" (10.2.2.1.1 and 10.2.2.1.2 of cycobc, Server Express 4.0 SP2;
+/// system-reference-1-39 and 2-78 of COBOL for UNIX). What `cob` does with quotes, `$` or a space there, the pages do not tell, nor what a second
+/// variable on the line is: cycobc has `set environment-variable=value`, system-reference-2-78 `SET environment-variable=value...`.
+fn variables_of_cob(text: &str) -> Vec<(String, String, Result<String, &'static str>)> {
+    let mut found = Vec::new();
+    for line in text.lines().map(str::trim) {
+        let Some(rest) = line.get(..3).filter(|w| w.eq_ignore_ascii_case("set")).map(|_| &line[3..]).filter(|r| r.starts_with(char::is_whitespace)) else { continue };
+        let (name, value) = match rest.split_once('=') {
+            Some((name, value)) => (name.trim(), Ok(value)),
+            None => (rest.split_whitespace().next().unwrap_or_default(), Err("it has no =")),
+        };
+        let value = value.and_then(|v| match v {
+            _ if name.contains(char::is_whitespace) => Err("it has something between set and the name"),
+            _ if v.contains(char::is_whitespace) => Err("its value has a space"),
+            _ if v.contains(['$', '"', '\'', '`']) => Err("its value has a $ or quotes"),
+            v => Ok(v.to_string()),
+        });
+        let name = name.split_whitespace().last().unwrap_or_default();
+        found.push((line.to_string(), name.to_string(), value));
+        // The first word after the first `=` is the end of the value.
+        let after = rest.split_once('=').and_then(|(_, after)| after.split_once(char::is_whitespace)).map_or("", |(_, after)| after);
+        let others = after.split_whitespace().filter_map(|w| w.split_once('=')).map(|(name, _)| name).filter(|n| !n.is_empty());
+        found.extend(others.map(|n| (line.to_string(), n.to_string(), Err("it sets another variable before this one"))));
     }
-    None
+    found
 }
 
-/// Whether a pattern of `directives.mf` matches only the sources of IMS, whose compilers are others, as `[*.{psb,PSB}]`, `[*.{dbd,DBD}]` and
-/// `[*.{mfs,MFS}]` in the example of 12.0 (oex1742953089935): "The file extension specifications indicate the type of code and therefore which compiler
-/// to use" (chw1776857187575).
-fn is_pattern_of_ims(pattern: &str) -> bool {
-    let Some((_, extension)) = pattern.strip_prefix('[').and_then(|p| p.strip_suffix(']')).and_then(|p| p.rsplit_once('.')) else { return false };
-    let several = extension.strip_prefix('{').and_then(|e| e.strip_suffix('}'));
-    several.unwrap_or(extension).split(',').all(|e| ["psb", "dbd", "mfs"].iter().any(|ims| e.trim().eq_ignore_ascii_case(ims)))
+/// Whether the options of `cob` give what counts here: directives, or a variable which changes where files are looked for.
+fn options_count(text: &str) -> bool {
+    const READ: [&str; 5] = ["COBCPY", "COBDIR", "COBOPT", "MFCROW_DISABLE", "MFCROW_CONFIG"];
+    !directives_of_cob(text).is_empty() || variables_of_cob(text).iter().any(|(_, name, _)| READ.contains(&name.as_str()))
+}
+
+/// The folders of COBCPY and what sets them, or why they are not told.
+type Cobcpy = Result<(Vec<PathBuf>, String), String>;
+
+/// The folders of COBCPY which the options of `cob` set; the last line counts, whatever those before it have. COBDIR and COBOPT there are
+/// refused unless they are what the environment has: no page tells whether `cob` then reads its files anew.
+fn cobcpy_of_cob(options: &[OfCob], around: &Around) -> Result<Option<Cobcpy>, String> {
+    let mut cobcpy = None;
+    // By their parts, so that a separator at the end is no difference.
+    let folders = |value: &str| -> Vec<PathBuf> {
+        let several = paths_of_cobdir(Path::new(value));
+        let all = if several.is_empty() { vec![PathBuf::from(value)] } else { several };
+        all.into_iter().map(|p| around.current.join(p)).collect()
+    };
+    for of in options {
+        let whose = &of.whose;
+        for (line, name, value) in variables_of_cob(&of.text) {
+            let is_the_same = match (name.as_str(), &value) {
+                ("COBCPY", Ok(value)) => {
+                    cobcpy = Some(Ok((folders_of_cobcpy(value, around.current), format!("{whose} has the line `{line}`"))));
+                    continue;
+                }
+                ("COBCPY", Err(why)) => {
+                    cobcpy = Some(Err(format!(
+                        "not supported: {}: write it as set COBCPY=folder:folder on a line of its own, with the folders themselves, or take the line out and give the folders with --cobcpy, or as \
+                         `cobcpy` in [copybooks] of cobaltite.toml",
+                        of.untold_value(&line, why)
+                    )));
+                    continue;
+                }
+                ("COBDIR", Ok(value)) => around.cobdir.is_some_and(|d| folders(&d.to_string_lossy()) == folders(value)),
+                ("COBOPT", Ok(value)) => around.cobopt == Some(value.as_str()),
+                ("COBDIR" | "COBOPT", Err(_)) => false,
+                _ => continue,
+            };
+            if !is_the_same {
+                // A value which is not told is refused in the environment and here alike.
+                let instead = match value {
+                    Ok(_) => format!("set {name} to this value in the environment too, or take the line out"),
+                    Err(_) => format!("take the line out, and set {name} in the environment alone"),
+                };
+                return Err(format!(
+                    "not supported: {whose} has the line `{line}`, and no page tells whether cob, which has read its files by then, reads others by the new value (10.2.2.1.1 of cycobc, Server \
+                     Express 4.0 SP2): {instead}"
+                ));
+            }
+        }
+    }
+    Ok(cobcpy)
+}
+
+/// The folders of COBCPY, relative ones of the current folder; an empty one is that folder, and stays empty, as `cobcpy` of a project has it.
+fn folders_of_cobcpy(value: &str, current: &Path) -> Vec<PathBuf> {
+    if value.is_empty() {
+        return Vec::new();
+    }
+    let several = paths_of_cobdir(Path::new(value));
+    let all = if several.is_empty() { vec![PathBuf::from(value)] } else { several };
+    all.into_iter().map(|p| if p.as_os_str().is_empty() { p } else { current.join(p) }).collect()
+}
+
+/// What the lines `set` give a variable, the last one; none if they do not set it. The error is why its value is not told.
+fn set_by_cob(set: &[(String, Result<String, String>)], name: &str) -> Option<Result<String, String>> {
+    set.iter().rev().find(|(n, _)| n == name).map(|(_, value)| value.clone())
 }
 
 /// The file which COBOPT names, if it has a path and no options (COBOPT in cyaenv and 10.2.2.1.2 of cycobc, Server Express 4.0 SP2; system-reference-2-78 of
@@ -507,6 +719,59 @@ fn paths_of_cobdir(value: &Path) -> Vec<PathBuf> {
     paths.push(path_of(&bytes[start..]));
     paths
 }
+
+/// [MF] The folders of COPYPATH"list-of-directories" as written, at a version of Micro Focus (none for the latest) and on a platform, and why
+/// the list is refused, for the message on the directive.
+///
+/// - Semicolons part them: "Use semicolons to separate the directories" (HRCDRHCDIRCQ of each version, mqm1743705986778_1 of 9.0).
+/// - From 10.0 on: "Use semicolons (Windows), or colons (UNIX)" (avm1743378378012_1 of 10.0; mtq1742953117195_1 of 11.0 and 12.0). A `:` elsewhere is
+///   refused, as it is hardly a part of the name.
+/// - Neither does in quotes, nor does the `:` of a drive, as in `C:\copy`; `C:copy` has one too, but not on UNIX.
+pub fn copy_path_parts<'a>(list: &'a str, version: Option<&str>, platform: Option<Platform>) -> (Vec<&'a str>, Option<&'static str>) {
+    let has_colons = version.is_none_or(|v| crate::micro_focus_level(v).is_some_and(|l| l >= 23));
+    // Where C:copy may be two folders on UNIX, it is no drive.
+    let is_unix = platform == Some(Platform::Unix) || platform.is_none() && has_colons;
+    let bytes = list.as_bytes();
+    let (mut parts, mut start, mut quote, mut why) = (Vec::new(), 0, None, None);
+    for (i, &b) in bytes.iter().enumerate() {
+        let is_drive = || matches!(list[start..i].trim_start().as_bytes(), [letter] if letter.is_ascii_alphabetic()) && (!is_unix || matches!(bytes.get(i + 1), Some(b'\\' | b'/')));
+        let is_end = match quote {
+            Some(q) => {
+                quote = Some(q).filter(|q| b != *q);
+                false
+            }
+            None if b == b'"' || b == b'\'' => {
+                quote = Some(b);
+                false
+            }
+            None if b == b':' && !is_drive() => match platform {
+                Some(Platform::Unix) if has_colons => true,
+                None if has_colons => {
+                    why = Some(COPYPATH_COLON_NO_PLATFORM);
+                    false
+                }
+                _ => {
+                    why = Some(COPYPATH_COLON);
+                    false
+                }
+            },
+            None => b == b';',
+        };
+        if is_end {
+            parts.push(&list[start..i]);
+            start = i + 1;
+        }
+    }
+    parts.push(&list[start..]);
+    (parts, why)
+}
+
+/// The text of `Platform::HOW_TO_SET` at its end, as the tests check.
+const COPYPATH_COLON_NO_PLATFORM: &str = "with a : in its list, which parts the folders on UNIX alone (avm1743378378012_1 of Visual COBOL 10.0, mtq1742953117195_1 of 11.0 and 12.0), and the rules do not tell the \
+     platform: write ; between the folders, or set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml";
+
+const COPYPATH_COLON: &str = "with a : in its list, which parts the folders on UNIX alone, from 10.0 on (avm1743378378012_1 of Visual COBOL 10.0; the pages before it have semicolons alone, HRCDRHCDIRCQ): write ; between the folders, \
+     and a folder whose name has a : in quotes";
 
 #[cfg(unix)]
 fn path_of(bytes: &[u8]) -> PathBuf {
@@ -613,7 +878,7 @@ fn argument_as_written(text: &str) -> Result<String, String> {
 /// options of `cob` (`$COBDIR/etc/cobopt`), in the encoding of the sources (`--encoding`,
 /// [`cobaltite_core::util::source_encoding`]): such a file has the code set of the system, as the
 /// sources have, such as Shift_JIS or EUC-JP for the literals of `CONSTANT` and for comments.
-fn read(file: &Path) -> Result<String, String> {
+pub(crate) fn read(file: &Path) -> Result<String, String> {
     let bytes = cobaltite_core::inputs::read(file).map_err(|e| format!("{}: {e}", file.display()))?;
     text_of(&bytes, cobaltite_core::util::source_encoding().as_deref()).map_err(|why| format!("{}: {why}", file.display()))
 }
@@ -870,7 +1135,7 @@ mod tests {
             let every = [None, Some(Platform::Unix), Some(Platform::Windows)];
 
             // None of them gives a directive: not there, empty, of comments, or a cobopt with other lines (10.2.2.1.1 of cycobc).
-            for (name, text) in [("etc/cobol.dir", ""), ("etc/cobol.dir", "& NOMF\n"), ("etc/cobopt", "\n"), ("etc/cobopt", "set COBCPY=/usr/lib/cblcpy\ncobextn: .AD .FD\n-v\n"), ("mine.dir", "& NOMF\n")] {
+            for (name, text) in [("etc/cobol.dir", ""), ("etc/cobol.dir", "& NOMF\n"), ("etc/cobopt", "\n"), ("etc/cobopt", "set COBPATH=/usr/lib\ncobextn: .AD .FD\n-v\n"), ("mine.dir", "& NOMF\n")] {
                 write(f.0.join("one").join(name), text);
                 for platform in every {
                     assert_eq!(gather(platform, &["OSVS"]).unwrap().outside, ["OSVS"], "{separator} {name}: {text}");
@@ -932,7 +1197,7 @@ mod tests {
     /// As [`Directives::gather_with`], for a version of Micro Focus.
     fn at_version(f: &Folder, version: Option<&str>, platform: Option<Platform>, cobopt: Option<&str>, given: &[&str]) -> Result<Directives, String> {
         let (current, cobdir) = (f.0.join("here"), f.0.join("system"));
-        Directives::gather_at(&Around { current: &current, cobdir: Some(&cobdir), platform, version, cobopt, reads_common: true }, &lines(given))
+        Directives::gather_at(&Around { current: &current, cobdir: Some(&cobdir), platform, version, cobopt, compiled: Compiled::NotTold, environment: &|_| None }, &lines(given))
     }
 
     /// Where `cobol.dir` is: in the folder of COBDIR itself by system-reference-1-39 of COBOL for UNIX 3.2, cycobc of Server Express 4.0 SP2 to 5.1 and
@@ -989,9 +1254,10 @@ mod tests {
         for version in ["SX4.0SP2", "SX5.0", "2.1", "2.3", "2.3U2", "12.0"] {
             assert_eq!(at("-C NOMF\n", "-C OSVS\n", Some(version), Platform::Unix).unwrap(), ["OSVS"], "{version}");
         }
-        assert_eq!(at("set COBCPY=/a\n", "-C OSVS\n", None, Platform::Unix).unwrap(), ["OSVS"]);
+        assert_eq!(at("set COBPATH=/a\n", "-C OSVS\n", None, Platform::Unix).unwrap(), ["OSVS"]);
         for (own, etc, version, why) in [
             ("-C NOMF\n", "-C OSVS\n", None, "no version of Micro Focus is set"),
+            ("set COBCPY=/a\n", "", None, "no version of Micro Focus is set"),
             ("-C NOMF\n", "", Some("SX2.2"), "no page was found"),
             ("", "-C OSVS\n", Some("OC4.1"), "no page was found"),
         ] {
@@ -1002,7 +1268,7 @@ mod tests {
         // In a list, by the version.
         let f = Folder::new("place-list", &[("here/x", ""), ("one/x", ""), ("two/cobol.dir", "NOMF\n")]);
         let (here, list) = (f.0.join("here"), [f.0.join("one"), f.0.join("two")].map(|p| p.to_str().unwrap().to_string()).join(";"));
-        let gather = |version: Option<&str>| Directives::gather_at(&Around { current: &here, cobdir: Some(Path::new(&list)), platform: None, version, cobopt: None, reads_common: true }, &[]);
+        let gather = |version: Option<&str>| Directives::gather_at(&Around { current: &here, cobdir: Some(Path::new(&list)), platform: None, version, cobopt: None, compiled: Compiled::NotTold, environment: &|_| None }, &[]);
         assert_eq!(gather(Some("12.0")).unwrap().outside, Vec::<String>::new());
         for version in [None, Some("SX5.0"), Some("NE5.1")] {
             assert!(gather(version).unwrap_err().starts_with("not supported: COBDIR has several paths, "), "{version:?}");
@@ -1030,49 +1296,444 @@ mod tests {
         }
     }
 
-    /// `directives.mf` counts from 9.0 on (GUID-F4E050FE of 9.0, yqb1776857029111 of Visual COBOL 12.0), in the current folder and the ones above up to that marked
-    /// `@root` (syf1742953090009): it is not read, so one with a directive is refused, and not with MFCROW_DISABLE (GUID-18794181).
-    #[test]
-    fn directives_mf_guid_f4e050fe_yqb1776857029111() {
-        let text = "@root\n# Of all\n[*.cbl] # COBOL\nsourceformat(variable)\n";
-        let at = |files: &[(&str, &str)], version: Option<&str>, reads_common: bool| {
-            let f = Folder::new("common", files);
+    /// What is around the compiler in the tests of `directives.mf`: the folder `top/here`, no COBDIR, and these variables.
+    struct Here<'a> {
+        version: Option<&'a str>,
+        platform: Option<Platform>,
+        variables: &'a [(&'a str, &'a str)],
+        cobopt: Option<&'a str>,
+    }
+
+    const LATEST: Here = Here { version: None, platform: None, variables: &[], cobopt: None };
+
+    impl Here<'_> {
+        fn gather(&self, f: &Folder, source: &str, given: &[&str]) -> Result<Vec<String>, String> {
+            let source = f.0.join(source);
+            self.gather_of(f, Compiled::Source(&source), given)
+        }
+
+        fn gather_of(&self, f: &Folder, compiled: Compiled, given: &[&str]) -> Result<Vec<String>, String> {
             let current = f.0.join("top").join("here");
             std::fs::create_dir_all(&current).unwrap();
-            Directives::gather_at(&Around { current: &current, cobdir: None, platform: None, version, cobopt: None, reads_common }, &[]).map(|d| d.outside)
+            let environment = |name: &str| self.variables.iter().find(|(n, _)| *n == name).map(|(_, value)| value.to_string());
+            let around = Around { current: &current, cobdir: None, platform: self.platform, version: self.version, cobopt: self.cobopt, compiled, environment: &environment };
+            Directives::gather_at(&around, &lines(given)).map(|d| d.outside)
+        }
+    }
+
+    /// A refusal of `directives.mf`: why, and the remedy which always helps.
+    fn is_refused(result: Result<Vec<String>, String>, why: &str) {
+        let error = result.unwrap_err();
+        assert!(error.starts_with("not supported: ") && error.contains(why), "{why}: {error}");
+        assert!(error.ends_with("or give the directives with --directives, or as `directives` in cobaltite.toml, and set the environment variable MFCROW_DISABLE to Y"), "{error}");
+    }
+
+    /// The order: cobol.dir, directives.mf, the options of `cob`, the command line (yrq1743705125260 of 9.0, kdj1743377586382 of 10.0,
+    /// iqb1742952353169 of 11.0 and 12.0), from 9.0 on (GUID-F4E050FE of 9.0, ocv1760453527613 of 10.0, abv1742951388503 of 11.0,
+    /// yqb1776857029111 of 12.0). "If NOCOBOLDIR is set anywhere, the
+    /// directives in this file are not processed".
+    #[test]
+    fn order_of_directives_mf_yrq1743705125260_kdj1743377586382_iqb1742952353169() {
+        let at = |common: &str, version: Option<&str>, cobopt: &str| {
+            let f = Folder::new("common-order", &[("top/here/cobol.dir", "NOMF\n"), ("top/here/directives.mf", common)]);
+            Here { version, platform: Some(Platform::Unix), cobopt: Some(cobopt), ..LATEST }.gather(&f, "top/here/a.cbl", &["NOTRUNC"]).unwrap()
         };
-        for file in ["top/here/directives.mf", "top/directives.mf"] {
-            for version in [None, Some("9.0"), Some("10.0"), Some("11.0"), Some("12.0"), Some("22")] {
-                let error = at(&[(file, text)], version, true).unwrap_err();
-                assert!(error.starts_with("not supported: ") && error.contains("directives.mf is there, whose directives count from 9.0 on") && error.contains("set the environment variable MFCROW_DISABLE to Y"), "{version:?}: {error}");
-            }
-            for version in ["8.0", "7.0", "2.3U2", "SX5.0"] {
-                assert_eq!(at(&[(file, text)], Some(version), true).unwrap(), Vec::<String>::new(), "{version}");
-            }
-            assert_eq!(at(&[(file, text)], None, false).unwrap(), Vec::<String>::new());
+        let text = "@root\n# Of all\n[*.cbl]\nOSVS\n";
+        for version in [None, Some("9.0"), Some("10.0"), Some("11.0"), Some("12.0"), Some("22"), Some("24")] {
+            assert_eq!(at(text, version, "-C ANS85"), ["NOMF", "OSVS", "ANS85", "NOTRUNC"], "{version:?}");
         }
-        // Without a directive, and above the root.
-        let root = ("top/here/directives.mf", "@root\n# sourceformat(variable)\n[*.cbl]\n");
-        assert_eq!(at(&[root], None, true).unwrap(), Vec::<String>::new());
-        assert_eq!(at(&[root, ("top/directives.mf", text)], None, true).unwrap(), Vec::<String>::new());
-        assert!(at(&[("top/here/directives.mf", "[*.cbl]\n"), ("top/directives.mf", text)], None, true).is_err());
-        // Blocks for the sources of IMS alone (oex1742953089935).
-        for (pattern, counts) in [
-            ("[*.{mfs,MFS}]", false),
-            ("[*.{dbd,DBD}]", false),
-            ("[*.psb] # PSB", false),
-            ("[ims/*.PSB]", false),
-            ("[*.{psb,cbl}]", true),
-            ("[*]", true),
-            ("[*.*]", true),
-            ("[mf*.cbl]", true),
-            ("[{a.cbl,b.psb}]", true),
-            ("", true),
+        for version in ["8.0", "7.0", "2.3U2", "SX5.0"] {
+            assert_eq!(at(text, Some(version), "-C ANS85"), ["NOMF", "ANS85", "NOTRUNC"], "{version}");
+        }
+        assert_eq!(at("@root\n[*.cbl]\nNOCOBOLDIR\nOSVS\n", None, "-v"), ["NOCOBOLDIR", "OSVS", "NOTRUNC"]);
+        assert_eq!(at(text, None, "-C NOCOBOLDIR"), ["OSVS", "NOCOBOLDIR", "NOTRUNC"]);
+        // The last one counts.
+        assert_eq!(at("@root\n[*.cbl]\nNOCOBOLDIR\n", None, "-C COBOLDIR"), ["NOMF", "NOCOBOLDIR", "COBOLDIR", "NOTRUNC"]);
+    }
+
+    /// The folders: from the current one up to that marked `@root`, whose directives come first (syf1742953090009 of 12.0, acq1743705956004 and
+    /// GUID-10EA0775 of 9.0, eab1743378350130 of 10.0). A file which `USE` names there is read as in the other places (HHBUCHCOMP0A).
+    #[test]
+    fn folders_of_directives_mf_syf1742953090009_guid_10ea0775() {
+        let f = Folder::new(
+            "common-folders",
+            &[
+                ("directives.mf", "[*.cbl]\nMF\"1\"\n"),
+                ("top/directives.mf", "@root\n[*.cbl]\nTRUNC\nNOLIST\n[*.{mfs,MFS}]\nIBMCOMP\n"),
+                ("top/here/directives.mf", "[*.cbl]\nNOTRUNC\n[b.cbl]\nUSE\"mine\"\n[b.CBL]\nANS85\n"),
+                ("top/here/mine.dir", "OSVS\n"),
+            ],
+        );
+        assert_eq!(LATEST.gather(&f, "top/here/a.cbl", &[]).unwrap(), ["TRUNC", "NOLIST", "NOTRUNC"]);
+        assert_eq!(LATEST.gather(&f, "top/here/b.cbl", &[]).unwrap(), ["TRUNC", "NOLIST", "NOTRUNC", "OSVS"]);
+        assert_eq!(LATEST.gather(&f, "top/here/deep/b.cbl", &[]).unwrap(), ["TRUNC", "NOLIST", "NOTRUNC", "OSVS"]);
+        // The letters have their case on every platform (chw1776857187575).
+        assert_eq!(LATEST.gather(&f, "top/here/b.CBL", &[]).unwrap(), ["ANS85"]);
+        assert_eq!(LATEST.gather(&f, "top/here/a.cob", &[]).unwrap(), Vec::<String>::new());
+        // Nothing is compiled, or it is not told what.
+        assert_eq!(LATEST.gather_of(&f, Compiled::Nothing, &[]).unwrap(), Vec::<String>::new());
+        is_refused(LATEST.gather_of(&f, Compiled::NotTold, &[]), "no source is told: name the source");
+        assert!(has_common_directives_around(&f.0.join("top").join("here"), None) && has_common_directives_around(&f.0, None));
+        // Neither a directive nor a root: nothing to refuse.
+        let f = Folder::new("common-none", &[("top/here/directives.mf", "# NOLIST\n[*.cbl]\n")]);
+        assert_eq!(LATEST.gather(&f, "top/here/a.cbl", &["OSVS"]).unwrap(), ["OSVS"]);
+        assert_eq!(LATEST.gather_of(&f, Compiled::NotTold, &[]).unwrap(), Vec::<String>::new());
+    }
+
+    /// MFCROW_DISABLE turns it off: Y in 9.0 (GUID-18794181) and 12.0 (omy1763463770907), true in 12.0 (yqb1776857029111); also where cobopt sets it
+    /// (10.2.2.1.2 of cycobc, Server Express 4.0 SP2).
+    #[test]
+    fn mfcrow_disable_guid_18794181_omy1763463770907_yqb1776857029111() {
+        let f = Folder::new("common-off", &[("top/here/directives.mf", "@root\n[*.cbl]\nOSVS\n")]);
+        for (value, is_off) in [("Y", true), ("y", true), ("true", true), ("", false), ("N", false), ("false", false)] {
+            let found = Here { variables: &[("MFCROW_DISABLE", value)], ..LATEST }.gather(&f, "top/here/a.cbl", &[]).unwrap();
+            assert_eq!(found.is_empty(), is_off, "{value}");
+        }
+        let unix = Here { platform: Some(Platform::Unix), ..LATEST };
+        assert_eq!(Here { cobopt: Some("set MFCROW_DISABLE=Y"), ..unix }.gather(&f, "top/here/a.cbl", &[]).unwrap(), Vec::<String>::new());
+        let error = Here { platform: Some(Platform::Unix), cobopt: Some("set MFCROW_DISABLE=$OFF"), ..LATEST }.gather(&f, "top/here/a.cbl", &[]).unwrap_err();
+        assert!(error.contains("the line `set MFCROW_DISABLE=$OFF`, but its value has a $ or quotes") && error.contains("set MFCROW_DISABLE in the environment"), "{error}");
+        // Where the file gives the source nothing, or is not there, that stops nothing.
+        for text in ["@root\n[*.psb]\nOSVS\n", ""] {
+            let f = Folder::new("common-off", &[("top/here/directives.mf", text)]);
+            assert_eq!(Here { cobopt: Some("set MFCROW_DISABLE=$OFF"), ..unix }.gather(&f, "top/here/a.cbl", &["OSVS"]).unwrap(), ["OSVS"]);
+        }
+    }
+
+    /// The variables of the page (chw1776857187575 of 12.0, edi1742953089859 of 11.0, cdq1761133693009 of 10.0): folders end with a separator.
+    #[test]
+    fn variables_of_directives_mf_chw1776857187575_edi1742953089859_cdq1761133693009() {
+        let one = |directive: &str, here: &Here| {
+            let f = Folder::new("common-variables", &[("top/directives.mf", "@root\n"), ("top/here/directives.mf", &format!("[*.cbl]\n{directive}\n"))]);
+            let found = here.gather(&f, "top/here/src/a.b.cbl", &[]);
+            let folder = |parts: &[&str]| parts.iter().fold(f.0.clone(), |all, p| all.join(p)).display().to_string() + std::path::MAIN_SEPARATOR_STR;
+            (found, folder(&["top"]), folder(&["top", "here"]), folder(&["top", "here", "src"]))
+        };
+        let (unix, windows) = (Here { platform: Some(Platform::Unix), ..LATEST }, Here { platform: Some(Platform::Windows), ..LATEST });
+        let (found, root, ..) = one("COPYPATH(${root.dir}cpy)", &LATEST);
+        assert_eq!(found.unwrap(), [format!("COPYPATH({root}cpy)")]);
+        let (found, _, here, _) = one("COPYPATH(${directives.dir}cpy)", &LATEST);
+        assert_eq!(found.unwrap(), [format!("COPYPATH({here}cpy)")]);
+        let (found, _, _, src) = one("COPYPATH(${source.dir}cpy)", &LATEST);
+        assert_eq!(found.unwrap(), [format!("COPYPATH({src}cpy)")]);
+        let (found, _, _, src) = one("LIST(${source.path}.lst)", &LATEST);
+        assert_eq!(found.unwrap(), [format!("LIST({src}a.b.cbl.lst)")]);
+        assert_eq!(one("LIST(${source.basename}+${source.name}+${source.ext})", &LATEST).0.unwrap(), ["LIST(a.b.cbl+a.b+.cbl)"]);
+        assert_eq!(one("COPYPATH(a${os.ps}b${os.ds}c)", &unix).0.unwrap(), ["COPYPATH(a:b/c)"]);
+        assert_eq!(one("COPYPATH(a${os.ps}b${os.ds}c)", &windows).0.unwrap(), ["COPYPATH(a;b\\c)"]);
+        let set = Here { variables: &[("LIB", "/lib")], ..unix };
+        assert_eq!(one("COPYPATH(${env.LIB}/cpy)", &set).0.unwrap(), ["COPYPATH(/lib/cpy)"]);
+        assert_eq!(one("COPYPATH(${env.LIB}/cpy)", &Here { cobopt: Some("set LIB=/own"), ..set }).0.unwrap(), ["COPYPATH(/own/cpy)"]);
+
+        is_refused(one("COPYPATH(${env.LIB}/cpy)", &LATEST).0, "${env.LIB} names an environment variable which is not set, and no page tells what it is then (chw1776857187575 of Visual COBOL 12.0): set LIB, ");
+        is_refused(one("COPYPATH(${env.LIB}/cpy)", &Here { platform: Some(Platform::Unix), cobopt: Some("set LIB=$HOME"), ..LATEST }).0, "set LIB in the environment, ");
+        is_refused(one("COPYPATH(${home}cpy)", &LATEST).0, "${home} is none of the variables of the page (chw1776857187575 of Visual COBOL 12.0): write its value, ");
+        is_refused(one("COPYPATH(${root.dir)", &LATEST).0, "a ${ without }");
+        is_refused(one("COPYPATH(a${os.ps}b)", &LATEST).0, Platform::HOW_TO_SET);
+        is_refused(one("COPYPATH(${env.LIB})", &Here { variables: &[("LIB", "a)b")], ..LATEST }).0, "has a character which would end or part the parameter");
+    }
+
+    /// `directives.CONFIG.mf` beside it, by MFCROW_CONFIG: applied back to front, so that the first name counts most (pby1745568686328 of 11.0 and
+    /// 12.0; its example has debug and 64). 9.0 and 10.0 have no such page.
+    #[test]
+    fn configurations_pby1745568686328() {
+        let files = [
+            ("top/directives.mf", "@root\n[*.cbl]\nNOLIST\n"),
+            ("top/directives.64.mf", "[*.cbl]\nP64\n"),
+            ("top/directives.debug.mf", "[*.cbl]\nconstant DEBUG (1)\n[*.cob]\nANIM\n"),
+        ];
+        let f = Folder::new("common-configurations", &files);
+        let at = |version: Option<&str>, value: &str| Here { version, variables: &[("MFCROW_CONFIG", value)], ..LATEST }.gather(&f, "top/here/a.cbl", &[]);
+        for version in [None, Some("11.0"), Some("12.0")] {
+            assert_eq!(at(version, "debug,64").unwrap(), ["NOLIST", "P64", "constant DEBUG (1)"], "{version:?}");
+            assert_eq!(at(version, "64,debug").unwrap(), ["NOLIST", "constant DEBUG (1)", "P64"]);
+            assert_eq!(at(version, "debug").unwrap(), ["NOLIST", "constant DEBUG (1)"]);
+            // One which is not there, and none.
+            assert_eq!(at(version, "release").unwrap(), ["NOLIST"]);
+            assert_eq!(at(version, "").unwrap(), ["NOLIST"]);
+            is_refused(at(version, "debug, 64"), "MFCROW_CONFIG has the name ` 64`");
+        }
+        for version in ["9.0", "10.0"] {
+            is_refused(at(Some(version), "debug,64"), "the pages of 9.0 and 10.0 do not have such files, which came with 11.0");
+            assert_eq!(at(Some(version), "release").unwrap(), ["NOLIST"], "{version}");
+        }
+        // In another folder than the last directives.mf, and without one beside it.
+        let debug = Here { variables: &[("MFCROW_CONFIG", "debug")], ..LATEST };
+        let below = ("top/here/directives.mf", "[*.cbl]\nOSVS\n");
+        let f = Folder::new("common-configurations-above", &[files[0], files[2], below]);
+        is_refused(debug.gather(&f, "top/here/a.cbl", &[]), "put the files of the configuration in the folder of the last directives.mf");
+        let own = ("top/here/directives.debug.mf", files[2].1);
+        let f = Folder::new("common-configurations-below", &[files[0], own, below]);
+        assert_eq!(debug.gather(&f, "top/here/a.cbl", &[]).unwrap(), ["NOLIST", "OSVS", "constant DEBUG (1)"]);
+        let f = Folder::new("common-configurations-alone", &[files[0], own]);
+        is_refused(debug.gather(&f, "top/here/a.cbl", &[]), "put a directives.mf there, which can be empty");
+        let f = Folder::new("common-configurations-empty", &[files[0], own, (below.0, "")]);
+        assert_eq!(debug.gather(&f, "top/here/a.cbl", &[]).unwrap(), ["NOLIST", "constant DEBUG (1)"]);
+        let f = Folder::new("common-configurations-root", &[files[0], ("top/directives.debug.mf", "@root\n[*.cbl]\nOSVS\n")]);
+        is_refused(debug.gather(&f, "top/here/a.cbl", &[]), "the attribute @root in the file of a configuration");
+        // A name which is none stops nothing where no directive counts.
+        let f = Folder::new("common-configurations-none", &[("top/here/directives.mf", "@root\n[*.psb]\nNOLIST\n")]);
+        assert_eq!(Here { variables: &[("MFCROW_CONFIG", "debug, 64")], ..LATEST }.gather(&f, "top/here/a.cbl", &[]).unwrap(), Vec::<String>::new());
+    }
+
+    /// MFCROW_CONFIG by a line `set` of cobopt (10.2.2.1.2 of cycobc, Server Express 4.0 SP2; pby1745568686328 of Visual COBOL 12.0): its value counts, also
+    /// for whether a file is around; one which is not told is refused where a file of a configuration is there.
+    #[test]
+    fn configuration_by_cobopt_cycobc_pby1745568686328() {
+        let common = ("top/here/directives.mf", "@root\n[*.cbl]\nNOLIST\n");
+        let f = Folder::new("common-configuration-set", &[common, ("top/here/directives.debug.mf", "[*.cbl]\nOSVS\n")]);
+        let unix = |cobopt: &'static str| Here { platform: Some(Platform::Unix), cobopt: Some(cobopt), ..LATEST };
+        assert_eq!(unix("set MFCROW_CONFIG=debug").gather(&f, "top/here/a.cbl", &[]).unwrap(), ["NOLIST", "OSVS"]);
+        is_refused(unix("set MFCROW_CONFIG=$MINE").gather(&f, "top/here/a.cbl", &[]), "the line `set MFCROW_CONFIG=$MINE`, but its value has a $ or quotes");
+        // 10.0 has no configurations.
+        assert_eq!(Here { version: Some("10.0"), ..unix("set MFCROW_CONFIG=$MINE") }.gather(&f, "top/here/a.cbl", &[]).unwrap(), ["NOLIST"]);
+        let f = Folder::new("common-configuration-alone", &[common]);
+        assert_eq!(unix("set MFCROW_CONFIG=$MINE").gather(&f, "top/here/a.cbl", &[]).unwrap(), ["NOLIST"]);
+
+        let f = Folder::new("common-configuration-around", &[("here/x", ""), ("here/directives.debug.mf", "[*.cbl]\nOSVS\n")]);
+        let current = f.0.join("here");
+        assert!(!has_common_directives_around(&current, None));
+        let found = Directives { set: vec![("MFCROW_CONFIG".to_string(), Ok("debug".to_string()))], ..Directives::default() };
+        assert!(has_common_directives_around(&current, Some(&found)));
+    }
+
+    /// Comments: from 10.0 on "any text after the #" (cdq1761133693009; chw1776857187575 of 12.0); the page of 9.0 has them at the start of a line alone
+    /// (tqm1743705955857).
+    #[test]
+    fn comments_of_directives_mf_tqm1743705955857_cdq1761133693009_chw1776857187575() {
+        let at = |text: &str, version: &str| {
+            let f = Folder::new("common-comments", &[("top/here/directives.mf", text)]);
+            Here { version: Some(version), ..LATEST }.gather(&f, "top/here/a.cbl", &[])
+        };
+        for text in ["@root\n[*.cbl] # COBOL\nOSVS\n", "@root\n[*.cbl]\nOSVS # old\n", "@root # top\n[*.cbl]\nOSVS\n"] {
+            assert_eq!(at(text, "10.0").unwrap(), ["OSVS"]);
+            assert_eq!(at(text, "12.0").unwrap(), ["OSVS"]);
+            is_refused(at(text, "9.0"), "(tqm1743705955857 of Visual COBOL 9.0): put the comment on a line of its own, ");
+        }
+        assert_eq!(at("# top\n@root\n[*.cbl]\n  # old\nOSVS\n", "9.0").unwrap(), ["OSVS"]);
+        is_refused(at("@root\n[*.cbl]\nCONSTANT A \"#1\"\n", "12.0"), "a # in quotes");
+    }
+
+    /// What the pages leave open (chw1776857187575, syf1742953090009, quc1743088039063 of 12.0) is refused where it counts for the source, with what to
+    /// write instead, and that is taken; where it does not count, all goes on.
+    #[test]
+    fn open_points_of_directives_mf_chw1776857187575_syf1742953090009_quc1743088039063() {
+        let at = |name: &str, text: &str| {
+            let f = Folder::new("common-open", &[("top/here/directives.mf", text)]);
+            LATEST.gather(&f, name, &[])
+        };
+        let cbl = "top/here/a.cbl";
+        for (text, why, instead) in [
+            ("[*.cbl]\nOSVS\n", "write @root as the first line of the uppermost directives.mf which counts", "@root\n[*.cbl]\nOSVS\n"),
+            ("[*.cbl]\nOSVS\n@root\n", "@root is after a block", "@root\n[*.cbl]\nOSVS\n"),
+            ("@root\nOSVS\n", "OSVS is before the first pattern", "@root\n[*.cbl]\nOSVS\n"),
+            ("@root\n@other\n[*.cbl]\nOSVS\n", "the attribute @other, of which no page tells", "@root\n[*.cbl]\nOSVS\n"),
+            ("@root\n[*.cbl]\nNOTRUNC OSVS\n[*.cbl]\nOSVS\n", "NOTRUNC OSVS has several directives", "@root\n[*.cbl]\nOSVS\n"),
+            ("@root\n[*]\nOSVS\n", "has no extension", "@root\n[*.cbl]\nOSVS\n"),
+            ("@root\n[*.cbl\nOSVS\n", "is no pattern in square brackets", "@root\n[*.cbl]\nOSVS\n"),
+            ("@root\n[*.{cbl}]\nOSVS\n", "has only one name in braces", "@root\n[*.{cbl,cob}]\nOSVS\n"),
+            ("@root\n[a{1..3}.cbl]\nOSVS\n", "has a range of numbers in braces", "@root\n[a{,1,2,3}.cbl]\nOSVS\n"),
+            ("@root\n[.\\*.cbl]\nOSVS\n", "write / between folders", "@root\n[/*.cbl]\nOSVS\n"),
+            ("@root\n[[].cbl]\nOSVS\n", "has square brackets with nothing in them", "@root\n[[abc].cbl]\nOSVS\n"),
+            ("@root\n[[a.cbl]\nOSVS\n", "has a [ without ]", "@root\n[[a].cbl]\nOSVS\n"),
+            ("@root\n[*.{cbl]\nOSVS\n", "has a { without }", "@root\n[*.{cbl,cob}]\nOSVS\n"),
+            ("@root\n[${source.name}.cbl]\nOSVS\n", "has a variable, and the page has these in directives", "@root\n[a.cbl]\nOSVS\n"),
+            ("@root\n[{a,b}{,b}{,b}{,b}{,b}{,b}{,b}{,b}{,b}{,b}{,b}.cbl]\nOSVS\n", "has too many names in braces", "@root\n[{a,b}{,b}{,b}{,b}{,b}{,b}{,b}{,b}{,b}{,b}.cbl]\nOSVS\n"),
+            ("@root\n[**/a.cbl]\nOSVS\n", "write a pattern without **/ too", "@root\n[a.cbl]\nOSVS\n"),
+            ("@ROOT\n[*.cbl]\nOSVS\n", "the attribute @ROOT, of which no page tells", "@root\n[*.cbl]\nOSVS\n"),
         ] {
-            let found = at(&[("top/here/directives.mf", &format!("@root\n{pattern}\nNOLIST\n"))], None, true);
-            assert_eq!(found.is_err(), counts, "{pattern}: {found:?}");
+            is_refused(at(cbl, text), why);
+            assert_eq!(at(cbl, instead).unwrap(), ["OSVS"], "{instead}");
         }
-        assert!(at(&[("top/here/directives.mf", "@root\n[*.psb]\nNOLIST\n[*.cbl]\nNOTRUNC\n")], None, true).is_err());
+        // The - in square brackets, where its two readings differ for the source.
+        is_refused(at("top/here/b.cbl", "@root\n[[a-c].cbl]\nOSVS\n"), "has a - in square brackets");
+        assert_eq!(at("top/here/b.cbl", "@root\n[[abc].cbl]\nOSVS\n").unwrap(), ["OSVS"]);
+        assert_eq!(at(cbl, "@root\n[[a-c].cbl]\nOSVS\n").unwrap(), ["OSVS"]);
+        // Nothing depends on it.
+        for text in [
+            "@root\n[*.cob]\nNOTRUNC OSVS\n",
+            "@root\n[.\\*.cob]\nOSVS\n",
+            "@root\n[*]\n",
+            "@root\n@other\n[*.psb]\nNOLIST\n",
+            "@other\n",
+            "@ROOT\n[*.psb]\nNOLIST\n",
+            "[*.psb]\nNOLIST\n@root\n",
+        ] {
+            assert_eq!(at(cbl, text).unwrap(), Vec::<String>::new(), "{text}");
+        }
+        // An attribute after the directive, and in a file of another folder than the directive.
+        is_refused(at(cbl, "@root\n[*.cbl]\nOSVS\n@other\n"), "line 4: the attribute @other");
+        let f = Folder::new("common-open", &[("top/directives.mf", "@root\n[*.cbl]\nOSVS\n"), ("top/here/directives.mf", "@other\n")]);
+        is_refused(LATEST.gather(&f, cbl, &[]), "line 1: the attribute @other");
+        // An @root after a block, with a directive above it which counts if it is none.
+        let f = Folder::new("common-open", &[("top/directives.mf", "@root\n[*.cbl]\nOSVS\n"), ("top/here/directives.mf", "[*.psb]\nNOLIST\n@root\n")]);
+        is_refused(LATEST.gather(&f, cbl, &[]), "@root is after a block");
+        // A source which is not below the folder of the file.
+        is_refused(at("top/other/a.cbl", "@root\n[*.cbl]\nOSVS\n"), "start Cobaltite in the folder of the source or above it");
+        assert_eq!(at("top/other/a.cbl", "@root\n[*.cob]\nOSVS\n").unwrap(), Vec::<String>::new());
+        let f = Folder::new("common-open", &[("top/directives.mf", "@root\n[other/*.cbl]\nOSVS\n"), ("top/other/a.cbl", "")]);
+        assert_eq!(LATEST.gather(&f, "top/other/a.cbl", &[]).unwrap(), ["OSVS"]);
+        // The folder by another way.
+        std::fs::create_dir_all(f.0.join("top").join("here")).unwrap();
+        assert_eq!(LATEST.gather(&f, "top/here/../other/a.cbl", &[]).unwrap(), ["OSVS"]);
+    }
+
+    /// `set COBCPY=...` in cobopt and COBOPT sets the variable for the compiler on UNIX (10.2.2.1.1 and 10.2.2.1.2 of cycobc, Server Express 4.0 SP2;
+    /// system-reference-1-39 and system-reference-2-78 of COBOL for UNIX), and the last line counts. Other variables change nothing which is read here.
+    #[test]
+    fn set_lines_of_cobopt_cycobc_system_reference_1_39_system_reference_2_78() {
+        let at = |own: &str, cobopt: Option<&str>, platform: Platform| {
+            let f = Folder::new("set-lines", &[("here/mine.dir", "OSVS\n"), ("system/etc/cobopt", own)]);
+            let found = at_version(&f, Some("SX5.0"), Some(platform), cobopt, &[]);
+            (found, f.0.join("here"), f.0.join("system"))
+        };
+        let (found, here, _) = at("set COBCPY=/a:rel:\n-C NOMF\n", None, Platform::Unix);
+        let found = found.unwrap();
+        assert_eq!((found.outside, found.cobcpy), (vec!["NOMF".to_string()], Some(vec![here.join("/a"), here.join("rel"), PathBuf::new()])));
+        assert_eq!(at("set COBCPY=/a\n", Some("set COBCPY=/b"), Platform::Unix).0.unwrap().cobcpy, Some(vec![here.join("/b")]));
+        assert_eq!(at("set COBCPY=/a\nset COBCPY=\n", None, Platform::Unix).0.unwrap().cobcpy, Some(Vec::new()));
+        assert_eq!(at("set COBCPY=/a\n", Some("set COBCPY=/b"), Platform::Windows).0.unwrap().cobcpy, None);
+        for own in ["", "-C NOMF\n", "set COBPATH=$HOME/lib\nset LANG=ja_JP.sjis\n", "settle COBCPY=/a\n"] {
+            assert_eq!(at(own, None, Platform::Unix).0.unwrap().cobcpy, None, "{own}");
+        }
+        // What the shell would do, no page tells.
+        for (line, why) in [
+            ("set COBCPY=$HOME/cpy", "its value has a $ or quotes"),
+            ("set COBCPY=\"/a\"", "its value has a $ or quotes"),
+            ("set COBCPY=/a -C NOMF", "its value has a space"),
+            ("set COBCPY=/a LANG=C", "its value has a space"),
+            ("set COBCPY /a", "it has no ="),
+            ("set only COBCPY=/a", "it has something between set and the name"),
+            // SET environment-variable=value... (system-reference-2-78).
+            ("set LANG=C COBCPY=/a", "it sets another variable before this one"),
+        ] {
+            for (own, cobopt) in [(line, None), ("", Some(line))] {
+                // Told where COBCPY is looked in (`copy_later` of cobaltite-grammars).
+                let found = at(own, cobopt, Platform::Unix).0.unwrap();
+                assert_eq!((found.cobcpy, found.cobcpy_from), (None, None));
+                let error = found.cobcpy_untold.unwrap();
+                assert!(error.starts_with("not supported: ") && error.contains(&format!("the line `{line}`, but {why}")) && error.contains("give the folders with --cobcpy, or as `cobcpy` in [copybooks]"), "{error}");
+                // Double quotes in the shell help COBOPT alone (10.2.2.1.2 of cycobc).
+                assert_eq!(error.contains("with double quotes around the text of COBOPT, not single ones, the shell puts in the values of $COBDIR and $HOME"), line.contains('$') && cobopt.is_some(), "{error}");
+                let on_windows = at(own, cobopt, Platform::Windows).0.unwrap();
+                assert_eq!((on_windows.cobcpy, on_windows.cobcpy_untold), (None, None));
+            }
+            // The last line counts, in both ways.
+            for (own, cobopt) in [(format!("{line}\nset COBCPY=/b\n"), None), (line.to_string(), Some("set COBCPY=/b"))] {
+                let found = at(&own, cobopt, Platform::Unix).0.unwrap();
+                assert_eq!((found.cobcpy, found.cobcpy_untold), (Some(vec![here.join("/b")]), None), "{own}");
+            }
+            let found = at("set COBCPY=/b\n", Some(line), Platform::Unix).0.unwrap();
+            assert!(found.cobcpy.is_none() && found.cobcpy_from.is_none() && found.cobcpy_untold.is_some(), "{line}");
+        }
+        assert_eq!(at("set LANG=C COBPATH=/a\n", None, Platform::Unix).0.unwrap().cobcpy, None);
+        // The files are read by then.
+        for (line, instead) in [
+            ("set COBDIR=/other", ": set COBDIR to this value in the environment too, or take the line out"),
+            ("set COBOPT=-v", ": set COBOPT to this value in the environment too, or take the line out"),
+            // The same in the environment would not help, as it is not told what `cob` makes of them.
+            ("set COBDIR=$HOME", ": take the line out, and set COBDIR in the environment alone"),
+            ("set COBDIR='/other'", ": take the line out, and set COBDIR in the environment alone"),
+            ("set COBOPT=-C ANS85", ": take the line out, and set COBOPT in the environment alone"),
+        ] {
+            let error = at(line, None, Platform::Unix).0.unwrap_err();
+            assert!(error.starts_with("not supported: ") && error.contains(&format!("the line `{line}`, and no page tells whether cob")) && error.ends_with(instead), "{error}");
+        }
+        let (_, _, system) = at("", None, Platform::Unix);
+        for end in ["", "/"] {
+            assert!(at(&format!("set COBDIR={}{end}\n", system.display()), None, Platform::Unix).0.is_ok(), "{end}");
+        }
+        // The name of a file of directives (HHBUCHCOMP0A).
+        assert_eq!(at("set MINE=mine.dir\n-C 'USE\"$MINE\"'\n", None, Platform::Unix).0.unwrap().outside, ["OSVS"]);
+        let error = at("set MINE=$HOME/mine.dir\n-C 'USE\"$MINE\"'\n", None, Platform::Unix).0.unwrap_err();
+        assert!(error.contains("the line `set MINE=$HOME/mine.dir`, but") && error.ends_with("write the value itself"), "{error}");
+    }
+
+    /// A cobopt of which it is not told whether it counts, with nothing but variables which are read only where a directive names them: refused where one
+    /// does (HHBUCHCOMP0A for USE"$MINE"), and passed over otherwise. A line of COBOPT, which counts in any case, comes after it (cycobc, 10.2.2.1.2).
+    #[test]
+    fn set_lines_of_a_cobopt_which_may_count_hhbuchcomp0a() {
+        let files = [("here/mine.dir", "OSVS\n"), ("one/x", ""), ("two/etc/cobopt", "set MINE=mine.dir\n"), ("system/cobopt", "set MINE=mine.dir\n")];
+        let f = Folder::new("set-untold", &files);
+        let list = PathBuf::from([f.0.join("one"), f.0.join("two")].map(|p| p.to_str().unwrap().to_string()).join(";"));
+        let here = f.0.join("here");
+        let gather = |cobdir: &Path, platform: Option<Platform>, cobopt: Option<&str>, given: &[&str]| {
+            Directives::gather_at(&Around { current: &here, cobdir: Some(cobdir), platform, version: None, cobopt, compiled: Compiled::NotTold, environment: &|_| None }, &lines(given)).map(|d| d.outside)
+        };
+        let system = f.0.join("system");
+        for (cobdir, why) in [(&list, "COBDIR has several paths, and no page tells whether cobopt is looked for in each of them"), (&system, "no version of Micro Focus is set")] {
+            for platform in [None, Some(Platform::Unix)] {
+                assert_eq!(gather(cobdir, platform, None, &["TRUNC"]).unwrap(), ["TRUNC"]);
+                let error = gather(cobdir, platform, None, &["USE\"$MINE\""]).unwrap_err();
+                assert!(error.starts_with("not supported: the file of directives $MINE is named by a variable: ") && error.contains(&format!("has the line `set MINE=mine.dir`, but {why}")), "{error}");
+            }
+            assert_eq!(gather(cobdir, Some(Platform::Unix), Some("set MINE=mine.dir"), &["USE\"$MINE\""]).unwrap(), ["OSVS"]);
+            // Not read on Windows, where the variable is not set.
+            assert_eq!(gather(cobdir, Some(Platform::Windows), None, &["USE\"$MINE\""]).unwrap_err(), "the file of directives $MINE is not there");
+        }
+    }
+
+    /// COBCPY of cobopt or COBOPT wins over the one given, as `cob` sets the variable (10.2.2.1.2 of cycobc, Server Express 4.0 SP2; system-reference-1-39 of
+    /// COBOL for UNIX), and that is told with the file and its line; not where both have the same folders.
+    #[test]
+    fn cobcpy_of_cobopt_instead_of_the_one_given_cycobc_system_reference_1_39() {
+        let f = Folder::new("cobcpy-instead", &[("here/x", ""), ("system/etc/cobopt", "-v\nset COBCPY=/a:rel:\n")]);
+        let d = at_version(&f, Some("SX5.0"), Some(Platform::Unix), None, &[]).unwrap();
+        let told = |given: &[&str]| d.cobcpy_instead(&given.iter().map(PathBuf::from).collect::<Vec<_>>(), "--cobcpy");
+        let text = told(&["/b"]).unwrap();
+        let file = f.0.join("system").join("etc").join("cobopt");
+        assert!(text.starts_with(&format!("{} has the line `set COBCPY=/a:rel:`, so the folders of COBCPY are ", file.display())), "{text}");
+        assert!(text.contains("not those of --cobcpy, ") && text.contains("(10.2.2.1.2 of cycobc, Server Express 4.0 SP2)"), "{text}");
+        assert_eq!(told(&[]), None);
+        assert_eq!(told(&["/a", "rel", ""]), None);
+        assert_eq!(told(&["/a", f.0.join("here").join("rel").to_str().unwrap(), f.0.join("here").to_str().unwrap()]), None);
+        assert!(told(&["rel", "/a", ""]).is_some());
+        let of_variable = at_version(&f, Some("SX5.0"), Some(Platform::Unix), Some("set COBCPY="), &[]).unwrap();
+        let text = of_variable.cobcpy_instead(&[PathBuf::from("/b")], "--cobcpy").unwrap();
+        assert!(text.starts_with("the environment variable COBOPT has the line `set COBCPY=`, so the folders of COBCPY are none, not those of --cobcpy, "), "{text}");
+        assert_eq!(at_version(&f, Some("SX5.0"), Some(Platform::Windows), None, &[]).unwrap().cobcpy_instead(&[PathBuf::from("/b")], "--cobcpy"), None);
+    }
+
+    /// Semicolons part the folders at every version (HRCDRHCDIRCQ; mqm1743705986778_1 of 9.0), colons on UNIX from 10.0 on (avm1743378378012_1 of 10.0;
+    /// mtq1742953117195_1 of 11.0 and 12.0: "semicolons (Windows), or colons (UNIX)"). A colon elsewhere is refused, but not that of a drive or in quotes.
+    #[test]
+    fn parts_of_copypath_hrcdrhcdircq_mqm1743705986778_1_avm1743378378012_1_mtq1742953117195_1() {
+        let (unix, windows) = (Some(Platform::Unix), Some(Platform::Windows));
+        let platforms = [None, unix, windows];
+        for version in [None, Some("12.0"), Some("11.0"), Some("10.0"), Some("23"), Some("9.0"), Some("8.0"), Some("2.3U2")] {
+            for platform in platforms {
+                for (list, parts) in [
+                    ("cpy", &["cpy"][..]),
+                    ("cpy;/u/copy", &["cpy", "/u/copy"]),
+                    ("C:\\cpy;D:/cpy", &["C:\\cpy", "D:/cpy"]),
+                    ("'/u/my:copy';\"a;b\"", &["'/u/my:copy'", "\"a;b\""]),
+                    ("a;;b", &["a", "", "b"]),
+                    ("", &[""]),
+                ] {
+                    assert_eq!(copy_path_parts(list, version, platform), (parts.to_vec(), None), "{version:?} {platform:?} {list}");
+                }
+            }
+            let has_colons = !matches!(version, Some("9.0" | "8.0" | "2.3U2"));
+            for (list, parts) in [
+                ("/a:/b;c", &["/a", "/b", "c"][..]),
+                ("C:\\cpy: D:\\cpy", &["C:\\cpy", " D:\\cpy"]),
+                ("a::b", &["a", "", "b"]),
+                ("/a:", &["/a", ""]),
+                ("./c:/u", &["./c", "/u"]),
+            ] {
+                if has_colons {
+                    assert_eq!(copy_path_parts(list, version, unix), (parts.to_vec(), None), "{version:?} {list}");
+                    assert!(copy_path_parts(list, version, None).1.unwrap().ends_with(Platform::HOW_TO_SET), "{version:?} {list}");
+                } else {
+                    assert_eq!(copy_path_parts(list, version, unix).1, Some(COPYPATH_COLON), "{version:?} {list}");
+                    assert_eq!(copy_path_parts(list, version, None).1, Some(COPYPATH_COLON), "{version:?} {list}");
+                }
+                assert_eq!(copy_path_parts(list, version, windows).1, Some(COPYPATH_COLON), "{version:?} {list}");
+            }
+            // The current folder of a drive on Windows, two folders on UNIX.
+            assert_eq!(copy_path_parts("C:cpy", version, windows), (vec!["C:cpy"], None));
+            assert_eq!(copy_path_parts("C:cpy", version, unix), if has_colons { (vec!["C", "cpy"], None) } else { (vec!["C:cpy"], Some(COPYPATH_COLON)) });
+        }
     }
 
     #[test]
