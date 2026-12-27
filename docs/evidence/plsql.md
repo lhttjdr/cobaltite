@@ -341,21 +341,28 @@ The interpreter follows chapter 8 of the PL/SQL Language Reference 23 ("Overload
 - **How a call chooses.**
   - Only PROCEDUREs are considered in a statement and only FUNCTIONs in an expression; where both have the same parameter list, `P(1);` runs the procedure and `x := P(1);` the function (measured).
   - Each overload must take the arguments by position or by name (`name => value`) with defaults for those left out. A candidate using a default competes with one which does not: `P(X NUMBER)` and `P(X NUMBER, Y NUMBER := 2)` both match `P(1)`, which is PLS-00307.
-  - Each argument has a rank for each parameter: 0 for the same type, 1 for a conversion within its family or a subtype, 2 for another implicit conversion; the overload with the lowest sum wins, and two with the same sum are PLS-00307 "too many declarations of 'P' match this call" at the call, with "PL/SQL: Statement ignored". No overload which takes the arguments is PLS-00306 "wrong number or types of arguments in call to 'P'".
-  - The ranks measured:
+  - The choice, measured for each pair of thirteen types and for pairs of overloads with two parameters (crates/cobaltite-plsql/tests/measured, test tests/overloads.rs). The manual has only that overloads differ by the "data type family" of the parameters, and that "If there is more than one match, then compile-time error PLS-00307 occurs" (PL/SQL Language Reference 19, ch. 8, "Overloaded Subprograms", "Subprogram Overload Errors").
+    - The families: the numbers, PLS_INTEGER among them; the texts with RAW and ROWID; DATE, TIMESTAMP, TIMESTAMP WITH TIME ZONE, the intervals, CLOB, BLOB and BOOLEAN each alone.
+    - An overload which converts no argument to another family goes before one which does. So a text chooses RAW, not NUMBER.
+    - Where the overloads which are left differ in a parameter by more than NUMBER and PLS_INTEGER, the call is PLS-00307 "too many declarations of 'P' match this call" at the call, with "PL/SQL: Statement ignored". So is a RAW or a text with overloads of RAW and VARCHAR2.
+    - Else the numbers choose: PLS_INTEGER for a PLS_INTEGER, NUMBER for all else, a text too. Two the same are PLS-00307.
+    - What converts to another family: a number, a datetime, an interval and a CLOB to a text and back; a datetime to another; a RAW to a BLOB and back. Nothing else does, RAW and ROWID into one another neither: PLS-00306 "wrong number or types of arguments in call to 'P'".
+  - Examples, measured:
     - `NUMBER` and `VARCHAR2`: `1` chooses NUMBER, `'a'` chooses VARCHAR2, a DATE chooses VARCHAR2, NULL is PLS-00307.
     - `PLS_INTEGER` (and `BINARY_INTEGER`) and `NUMBER`: `1` chooses PLS_INTEGER, `1.5` chooses NUMBER, `'1'` chooses NUMBER; PLS_INTEGER and INTEGER with `1` choose PLS_INTEGER.
     - `INTEGER` and `NUMBER` are one type for overloads: `1`, `1.5`, a NUMBER variable and an INTEGER variable are all PLS-00307 (measured).
     - `CHAR` and `VARCHAR2` are one type: a CHAR or VARCHAR2 variable, a literal, a number or NULL is PLS-00307 with overloads of both.
     - `DATE` and `TIMESTAMP`: a DATE literal chooses DATE, a TIMESTAMP literal TIMESTAMP, and a text `'2020-01-01'` is PLS-00307; with NUMBER and DATE a text is PLS-00307.
     - A BOOLEAN matches none of NUMBER and VARCHAR2: PLS-00306.
+  - An element of a collection, a field of a record and the value of a function have the type of their declaration, as a variable has (measured).
+  - A name with one subprogram is not overloaded: only the number and the names of the arguments choose it, and each argument is converted as in an assignment. A RAW or a ROWID for a NUMBER, a DATE or the other, and a number or a date for one of them, is PLS-00306, for OUT and IN OUT in both directions (measured).
   - Named arguments follow the names of each overload: with `P(A NUMBER, B VARCHAR2)` and `P(A VARCHAR2, B NUMBER)`, `P(A => 1, B => 'x')` and `P(B => 'x', A => 1)` choose the first; with `P(A NUMBER := 1, B NUMBER := 2)` and `P(A NUMBER, B VARCHAR2)`, `P(A => 1, B => 2)` chooses the first and `P(B => 'x', A => 1)` the second. Overloads whose parameters all have defaults make `P;` PLS-00307, while `P(2)` and `P('b')` choose NUMBER and VARCHAR2.
   - Parameter modes do not take part in the choice: overloads which differ only in mode are PLS-00307 for every call, and a literal for an OUT parameter of a chosen overload is PLS-00363 at the argument, as with one subprogram.
 - **Packages.**
   - A specification declares the overloads and the body defines each by its signature; an overload of the specification without its body is PLS-00323 at the declaration of the specification: "subprogram or cursor 'P' is declared in a package specification and must be defined in the package body". (SQL*Plus prints it as a warning with USER_ERRORS at the specification's name; a dynamic CREATE OR REPLACE PACKAGE BODY through EXECUTE IMMEDIATE raises ORA-24344, "A compilation error occurred while creating an object".)
   - A subprogram declared only in the body is private: the body and its subprograms call it, and a call from outside is PLS-00302 "component 'HIDDEN' must be declared" at the name in the package.
 - **Stored subprograms of a session.** Oracle Database keeps one standalone subprogram of a name: a second CREATE with another parameter list replaces it with OR REPLACE (one object in USER_OBJECTS) and, without OR REPLACE, is ORA-00955 "name is already used by an existing object". The interpreter keeps the overloads of different signatures in the session (CREATE OR REPLACE adds one of a new signature and replaces the one of the same signature); without OR REPLACE a name which is there is ORA-00955 as on Oracle Database. Resolution is as above.
-- **Not done yet, and refused:** the other parts of overloading not named here; NOCOPY, AUTHID, a package body without its spec, and the other refusals of subprograms.
+- **Not done yet, and refused:** a CLOB as an argument for a parameter of a text, and a RAW for one of BLOB or the reverse, which Oracle converts; the other parts of overloading not named here; NOCOPY, AUTHID, a package body without its spec, and the other refusals of subprograms.
 
 ## PL/SQL: exceptions on Oracle Database Free 23.26
 

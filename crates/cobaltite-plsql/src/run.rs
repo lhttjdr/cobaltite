@@ -642,6 +642,7 @@ fn target_text(e: &Expr) -> String {
         ExprKind::Component { base, name } => format!("{}.{}", target_text(base), name.text),
         ExprKind::Number(n) => n.clone(),
         ExprKind::Text(t) => format!("'{t}'"),
+        ExprKind::Null => " NULL".into(),
         _ => "?".into(),
     }
 }
@@ -2722,7 +2723,11 @@ enum MatchType {
     Interval(u8),
     Composite(Family),
     Raw,
+    Rowid,
+    /// A cursor variable: whether its type fits is checked with the chosen overload.
+    Cursor,
     Lob(LobType),
+    /// Not known.
     Other,
 }
 
@@ -2733,7 +2738,7 @@ fn match_type_of_type(t: &Type) -> MatchType {
         Type::Number { .. } | Type::BinaryFloat { .. } | Type::BinaryDouble { .. } => MatchType::Number,
         Type::Varchar2 { .. } | Type::Char { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. } => MatchType::Text,
         Type::Raw { .. } => MatchType::Raw,
-        Type::Rowid => MatchType::Other,
+        Type::Rowid => MatchType::Rowid,
         Type::Boolean => MatchType::Boolean,
         Type::Date => MatchType::Date,
         Type::Timestamp { .. } => MatchType::Timestamp,
@@ -2743,7 +2748,7 @@ fn match_type_of_type(t: &Type) -> MatchType {
         Type::DaySecond { .. } => MatchType::Interval(1),
         Type::Record(r) => MatchType::Composite(Family::Record { id: r.id, shape: r.shape() }),
         Type::Collection(c) => MatchType::Composite(Family::Composite(c.id)),
-        Type::RefCursor { .. } => MatchType::Other,
+        Type::RefCursor { .. } => MatchType::Cursor,
         Type::Lob(k) => MatchType::Lob(*k),
     }
 }
@@ -2782,7 +2787,7 @@ fn match_type_of_family(f: Family) -> MatchType {
         Family::DaySecond => MatchType::Interval(1),
         Family::Composite(id) => MatchType::Composite(Family::Composite(id)),
         Family::Record { id, shape } => MatchType::Composite(Family::Record { id, shape }),
-        Family::Cursor => MatchType::Other,
+        Family::Cursor => MatchType::Cursor,
         Family::Lob(k) => MatchType::Lob(k),
     }
 }
@@ -2911,7 +2916,7 @@ fn match_type_of_expr(m: &Machine, e: &Expr) -> MatchType {
         ExprKind::Bind(b) => match_type_of_type(&m.variable(m.bind(b)).data_type),
         ExprKind::Name(n) => match m.find(n) {
             Some(p) => match_type_of_type(&m.variable(p).data_type),
-            None => family_of(m, e).map(match_type_of_family).unwrap_or(MatchType::Other),
+            None => match_type_of_part(m, e),
         },
         ExprKind::Unary(Unary::Plus | Unary::Minus, v) => {
             if let ExprKind::Number(n) = &v.kind {
@@ -2923,49 +2928,76 @@ fn match_type_of_expr(m: &Machine, e: &Expr) -> MatchType {
             }
             match_type_of_expr(m, v)
         }
-        _ => family_of(m, e).map(match_type_of_family).unwrap_or(MatchType::Other),
+        _ => match_type_of_part(m, e),
     }
 }
 
-/// How well an argument of a type fits a parameter of another, as Oracle ranks them: 0 exact, 1
-/// a conversion within its family (or a subtype), 2 the other implicit conversions; `None` when
-/// it does not convert. Measured on Oracle Database Free 23.26.4: a literal 1 matches PLS_INTEGER
-/// exactly and INTEGER and NUMBER both at 1 (ambiguous); 1.5 matches NUMBER; a CHAR or
-/// VARCHAR2 matches both CHAR and VARCHAR2 at 0; NULL matches any at 0; a DATE matches VARCHAR2
-/// at 1.
-fn match_rank(actual: MatchType, param: MatchType) -> Option<u8> {
-    use MatchType::*;
-    if actual == Null {
-        return Some(0);
+/// The type of an element of a collection, a field of a record or the value of a function, by its declaration, as that of a
+/// variable: the family does not tell a RAW or a ROWID from a text, a PLS_INTEGER from a NUMBER, nor a TIMESTAMP from a DATE.
+fn match_type_of_part(m: &Machine, e: &Expr) -> MatchType {
+    if let Some(t) = composite::type_of(m, e) {
+        return match_type_of_type(&t);
     }
+    let (name, arguments): (&[Name], &[Expr]) = match &e.kind {
+        ExprKind::Name(n) if sql_function(m, n).is_none() => (n.as_slice(), &[]),
+        ExprKind::Call { name, arguments } => (name.as_slice(), arguments.as_slice()),
+        _ => (&[], &[]),
+    };
+    if !name.is_empty() && m.designate(e).is_none() {
+        let candidates = m.callables(name);
+        if !candidates.is_empty() {
+            let returned = resolve_overload(m, &candidates, arguments, true).ok().and_then(|(i, _)| candidates[i].return_type.as_ref().and_then(|t| m.declared_type(t).ok()));
+            if let Some((t, _)) = returned {
+                return match_type_of_type(&t);
+            }
+        } else if utl_raw::function_of(m, name).is_some_and(utl_raw::gives_raw) || functions::is_function(m, name) && name.last().is_some_and(|n| n.text == "HEXTORAW") {
+            return MatchType::Raw;
+        }
+    }
+    family_of(m, e).map(match_type_of_family).unwrap_or(MatchType::Other)
+}
+
+/// How an argument goes into a parameter of an overload: whether it is converted to another family of types, and how well it
+/// fits within the numbers, less is better.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Fit {
+    converts: bool,
+    rank: u64,
+}
+
+/// How an argument of a type fits a parameter of another, or `None` where it does not. By the manual overloads differ by the "data
+/// type family" of the parameters (PL/SQL Language Reference 19, "Overloaded Subprograms"). Which are one, and what converts, is measured on Oracle
+/// Database Free 23.26.4 for each pair of thirteen types (tests/measured/overloads-one.txt): NUMBER and PLS_INTEGER are one family; so are the
+/// texts, RAW and ROWID; DATE, TIMESTAMP and TIMESTAMP WITH TIME ZONE are three. NULL goes into each.
+fn fit(actual: MatchType, param: MatchType) -> Option<Fit> {
+    use MatchType::*;
+    // What a PLS_INTEGER gets which is none: any NUMBER fits better.
+    const NARROWS: u64 = 1 << 16;
+    let same = |rank| Some(Fit { converts: false, rank });
+    let other = |rank| Some(Fit { converts: true, rank });
+    let datetime = |t| matches!(t, Date | Timestamp | TimestampTz | TimestampLtz);
     match (actual, param) {
-        (PlsInteger, PlsInteger) => Some(0),
-        (PlsInteger, Number) => Some(1),
-        (PlsInteger, Text) => Some(2),
-        (Number, Number) => Some(0),
-        (Number, PlsInteger) => Some(1),
-        (Number, Text) => Some(2),
-        (Text, Text) => Some(0),
-        (Text, Number | Date | Timestamp | TimestampTz | TimestampLtz) => Some(1),
-        (Text, Interval(_)) => Some(2),
-        (Date, Date) => Some(0),
-        (Date, Timestamp | TimestampTz | TimestampLtz | Text) => Some(1),
-        (Timestamp, Timestamp) => Some(0),
-        (Timestamp, Date | Text | TimestampTz | TimestampLtz) => Some(1),
-        (TimestampTz, TimestampTz) => Some(0),
-        (TimestampTz, TimestampLtz) => Some(1),
-        (TimestampTz, Timestamp | Date | Text) => Some(1),
-        (TimestampLtz, TimestampLtz) => Some(0),
-        (TimestampLtz, TimestampTz) => Some(1),
-        (TimestampLtz, Timestamp | Date | Text) => Some(1),
-        (Boolean, Boolean) => Some(0),
-        (Interval(x), Interval(y)) if x == y => Some(0),
-        (Composite(f), Composite(g)) if f == g => Some(0),
-        (Raw, Raw) => Some(0),
-        (Lob(a), Lob(b)) if a == b || matches!((a, b), (LobType::Clob, LobType::Nclob) | (LobType::Nclob, LobType::Clob)) => Some(0),
-        (Lob(LobType::Clob | LobType::Nclob), Lob(LobType::Clob | LobType::Nclob)) => Some(0),
+        (Null, _) => same(0),
+        (Other, _) | (_, Other) => None,
+        (PlsInteger, Number) => same(1),
+        (Number, PlsInteger) => same(NARROWS),
+        (a, b) if a == b => same(0),
+        (Raw | Rowid, Text) | (Text, Raw | Rowid) => same(0),
+        (Lob(LobType::Clob | LobType::Nclob), Lob(LobType::Clob | LobType::Nclob)) => same(0),
+        (Text, PlsInteger) => other(NARROWS),
+        (Text, Number | Interval(_) | Lob(LobType::Clob | LobType::Nclob)) | (PlsInteger | Number | Interval(_) | Lob(LobType::Clob | LobType::Nclob), Text) => other(0),
+        (Raw, Lob(LobType::Blob)) | (Lob(LobType::Blob), Raw) => other(0),
+        (a, b) if datetime(a) && (datetime(b) || b == Text) || a == Text && datetime(b) => other(0),
         _ => None,
     }
+}
+
+/// Whether one of the two is RAW or ROWID and does not convert to the other: they convert to and from a text (PL/SQL User's Guide and
+/// Reference 10.2, Table 3-1, "Implicit Conversions"), and a RAW to and from a BLOB, not into one another (measured, as in `fit`).
+/// NULL goes into any type, and as an argument of an OUT parameter it is no variable, PLS-00363.
+fn binary_mismatch(from: MatchType, to: MatchType) -> bool {
+    let binary = |t: MatchType| matches!(t, MatchType::Raw | MatchType::Rowid);
+    (binary(from) || binary(to)) && ![from, to].iter().any(|t| matches!(t, MatchType::Other | MatchType::Null)) && fit(from, to).is_none()
 }
 
 /// Why a call of an overloaded name has no one subprogram.
@@ -2982,13 +3014,24 @@ enum ResolveError {
 }
 
 /// Chooses the overload of `candidates` of the kind (a FUNCTION when `want_function`) whose
-/// parameters fit the arguments best: by the argument mapping of named and positional arguments,
-/// with defaults, and the sum of the ranks of each argument; the lowest sum wins, and two the
-/// same are PLS-00307. Parameter modes do not take part (measured: overloads differing only in
-/// IN, OUT and IN OUT give PLS-00307 for every call).
+/// parameters fit the arguments best, by the argument mapping of named and positional arguments, with defaults. "If there is more
+/// than one match, then compile-time error PLS-00307 occurs" (LR 19, "Subprogram Overload Errors", Example 8-34). What that means is
+/// measured on Oracle Database Free 23.26.4 for each pair of overloads with one parameter and with two (tests/measured):
+/// - Those which convert no argument to another family go before the others.
+/// - Where those which are left differ in a parameter beyond NUMBER and PLS_INTEGER, the call is PLS-00307.
+/// - Else the numbers choose: a PLS_INTEGER for a PLS_INTEGER, and NUMBER for all else, a text too; two the same are PLS-00307.
+///
+/// Parameter modes do not take part (measured: overloads differing only in IN, OUT and IN OUT give PLS-00307 for every call).
 fn resolve_overload(m: &Machine, candidates: &[Subprogram], arguments: &[Expr], want_function: bool) -> Result<(usize, Vec<Option<usize>>), ResolveError> {
-    let mut best: Option<(u64, usize, Vec<Option<usize>>)> = None;
-    let mut ties = 0usize;
+    struct Matching {
+        candidate: usize,
+        assigned: Vec<Option<usize>>,
+        converts: bool,
+        rank: u64,
+        /// The type of the parameter of each argument, that of PLS_INTEGER as NUMBER.
+        types: Vec<(usize, MatchType)>,
+    }
+    let mut matching: Vec<Matching> = Vec::new();
     let mut syntax: Option<ResolveError> = None;
     for (ci, sub) in candidates.iter().enumerate() {
         if (sub.kind == SubprogramKind::Function) != want_function {
@@ -3010,7 +3053,7 @@ fn resolve_overload(m: &Machine, candidates: &[Subprogram], arguments: &[Expr], 
                 continue;
             }
         };
-        let mut total = 0u64;
+        let mut found = Matching { candidate: ci, assigned: Vec::new(), converts: false, rank: 0, types: Vec::new() };
         let mut fits = true;
         for (pi, p) in sub.parameters.iter().enumerate() {
             let Some(ai) = assigned[pi] else { continue };
@@ -3019,8 +3062,12 @@ fn resolve_overload(m: &Machine, candidates: &[Subprogram], arguments: &[Expr], 
                 break;
             };
             let actual = match_type_of_expr(m, argument_value(&arguments[ai]));
-            match match_rank(actual, param) {
-                Some(r) => total += u64::from(r),
+            match fit(actual, param) {
+                Some(f) => {
+                    found.converts |= f.converts;
+                    found.rank += f.rank;
+                    found.types.push((ai, if param == MatchType::PlsInteger { MatchType::Number } else { param }));
+                }
                 None => {
                     fits = false;
                     break;
@@ -3030,19 +3077,31 @@ fn resolve_overload(m: &Machine, candidates: &[Subprogram], arguments: &[Expr], 
         if !fits {
             continue;
         }
-        match &best {
-            Some((t, _, _)) if total == *t => ties += 1,
-            Some((t, _, _)) if total > *t => {}
-            _ => {
-                best = Some((total, ci, assigned));
-                ties = 1;
-            }
-        }
+        found.types.sort_by_key(|(ai, _)| *ai);
+        found.assigned = assigned;
+        matching.push(found);
     }
-    match best {
-        None => Err(syntax.unwrap_or(ResolveError::NoMatch)),
-        Some((_, _, _)) if ties > 1 => Err(ResolveError::Ambiguous),
-        Some((_, ci, assigned)) => Ok((ci, assigned)),
+    if matching.iter().any(|c| !c.converts) {
+        matching.retain(|c| !c.converts);
+    }
+    let Some(rank) = matching.iter().map(|c| c.rank).min() else { return Err(syntax.unwrap_or(ResolveError::NoMatch)) };
+    if matching.iter().any(|c| c.types != matching[0].types) {
+        return Err(ResolveError::Ambiguous);
+    }
+    let mut best = matching.into_iter().filter(|c| c.rank == rank);
+    match (best.next(), best.next()) {
+        (Some(only), None) => Ok((only.candidate, only.assigned)),
+        _ => Err(ResolveError::Ambiguous),
+    }
+}
+
+/// The subprogram which a call that the compilation took runs. One which is the only one of its kind is not overloaded, so that only the
+/// number and the names of the arguments choose it: the compilation has checked their types, or could not tell them.
+fn called(m: &Machine, candidates: &[Subprogram], arguments: &[Expr], want_function: bool) -> Option<Subprogram> {
+    let mut kinds = candidates.iter().filter(|s| (s.kind == SubprogramKind::Function) == want_function);
+    match (kinds.next(), kinds.next()) {
+        (Some(only), None) => match_arguments(only, arguments).ok().map(|_| only.clone()),
+        _ => resolve_overload(m, candidates, arguments, want_function).ok().map(|(i, _)| candidates[i].clone()),
     }
 }
 
@@ -3424,7 +3483,20 @@ impl<'a> Checker<'_, '_, 'a> {
                     matches!((want_family, have_family), (Some(w), Some(h)) if !assignable(h, w) || (p.mode != ParameterMode::In && !assignable(w, h)))
                 }
             };
-            if mismatch {
+            // The family of a RAW and of a ROWID is that of a text, so that their types tell.
+            let binary = want.as_ref().is_some_and(|w| {
+                let (have, want) = (match_type_of_expr(self.m, value), match_type_of_type(w));
+                binary_mismatch(have, want) || (p.mode != ParameterMode::In && binary_mismatch(want, have))
+            });
+            let unconverted = want.as_ref().is_some_and(|w| {
+                let (have, want) = (match_type_of_expr(self.m, value), match_type_of_type(w));
+                let ways = [(have, want), (want, have)];
+                let ways = &ways[..if p.mode == ParameterMode::In { 1 } else { 2 }];
+                ways.iter().all(|(a, b)| fit(*a, *b).is_some()) && ways.iter().any(|(a, b)| matches!((a, b), (MatchType::Lob(_), MatchType::Text | MatchType::Raw) | (MatchType::Raw, MatchType::Lob(_))))
+            });
+            if unconverted {
+                self.refuse("an argument which is a CLOB for a parameter of a text, or a RAW for one of BLOB or the reverse, whose conversion is not done yet".into());
+            } else if mismatch || binary {
                 wrong_type = true;
             }
             if p.mode != ParameterMode::In {
@@ -7783,9 +7855,8 @@ impl Machine<'_> {
             }
             ExprKind::Call { name, arguments } if !self.callables(name).is_empty() => {
                 let candidates = self.callables(name);
-                let chosen = match resolve_overload(self, &candidates, arguments, true) {
-                    Ok((i, _)) => candidates[i].clone(),
-                    Err(_) => return Err(Stop::Refused("a call of a function which the compilation refuses".into())),
+                let Some(chosen) = called(self, &candidates, arguments, true) else {
+                    return Err(Stop::Refused("a call of a function which the compilation refuses".into()));
                 };
                 match self.call_subprogram(&chosen, arguments, e.at)? {
                     Some(v) => v,
@@ -9301,6 +9372,14 @@ impl Machine<'_> {
         done
     }
 
+    /// The type of a parameter or of the value of a function: RAW, which has no length there,
+    /// takes a value of any, as VARCHAR2 does (PL/SQL Language Reference 19, "Formal Parameter Declaration"; "Formal Parameters of Constrained Subtypes").
+    fn unconstrained(&self, t: &DataType) -> Done<(Type, bool)> {
+        let (ty, not_null) = self.declared_type(t)?;
+        let raw = t.attribute.is_none() && t.sizes.is_empty() && matches!(t.name.as_slice(), [one] if one.text == "RAW");
+        Ok((if raw && matches!(ty, Type::Raw { .. }) { Type::Raw { size: 32767 } } else { ty }, not_null))
+    }
+
     /// A call of a local PROCEDURE or FUNCTION: the arguments fit as the compilation found them;
     /// IN parameters which are variables of the caller are those variables (measured: a procedure
     /// which changes an outer variable is seen through its IN parameter), others are copies; OUT
@@ -9330,21 +9409,22 @@ impl Machine<'_> {
         let mut frame = Frame::default();
         let mut outs: Vec<Out> = Vec::new();
         for (pi, p) in sub.parameters.iter().enumerate() {
-            let (ty, inherited) = self.declared_type(&p.data_type)?;
+            let (ty, inherited) = self.unconstrained(&p.data_type)?;
             let not_null = inherited || ty.not_null();
             let actual = assigned[pi].map(|i| argument_value(&arguments[i]));
             match p.mode {
                 ParameterMode::In => {
                     // A stored subprogram sees no variable of its caller, so its IN parameters are
-                    // copies.
+                    // copies; so is one whose argument is converted, as a RAW for a VARCHAR2.
+                    let same = |of: &Type| of.family() == ty.family() && match_type_of_type(of) == match_type_of_type(&ty);
                     let alias = if sub.stored || sub.package.is_some() {
                         None
                     } else {
                         actual.and_then(|a| match &a.kind {
-                            ExprKind::Name(n) => self.find(n).filter(|pl| self.variable(*pl).data_type.family() == ty.family()),
+                            ExprKind::Name(n) => self.find(n).filter(|pl| same(&self.variable(*pl).data_type)),
                             ExprKind::Bind(b) => {
                                 let pl = self.bind(b);
-                                (self.variable(pl).data_type.family() == ty.family()).then_some(pl)
+                                same(&self.variable(pl).data_type).then_some(pl)
                             }
                             _ => None,
                         })
@@ -9385,7 +9465,7 @@ impl Machine<'_> {
             }
         }
         let ret = match sub.return_type.as_ref() {
-            Some(t) => Some(self.declared_type(t)?.0),
+            Some(t) => Some(self.unconstrained(t)?.0),
             None => None,
         };
         // A stored subprogram, and one of a package, sees none of the frames of its caller; a
@@ -10351,9 +10431,8 @@ impl Machine<'_> {
             }
             StatementKind::Call { name, arguments } if !self.callables(name).is_empty() => {
                 let candidates = self.callables(name);
-                let chosen = match resolve_overload(self, &candidates, arguments, false) {
-                    Ok((i, _)) => candidates[i].clone(),
-                    Err(_) => return Err(Stop::Refused("a call of a procedure which the compilation refuses".into())),
+                let Some(chosen) = called(self, &candidates, arguments, false) else {
+                    return Err(Stop::Refused("a call of a procedure which the compilation refuses".into()));
                 };
                 self.call_subprogram(&chosen, arguments, s.at).map(|_| ())
             }

@@ -343,21 +343,28 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - **调用如何选择。**
   - 语句中只考虑 PROCEDURE，表达式中只考虑 FUNCTION；两者有同一参数列表时，`P(1);` 运行过程，`x := P(1);` 运行函数（实测）。
   - 每个重载必须能按位置或按名字（`name => value`）接受实参，省略的参数有默认值。使用默认值的候选与不使用默认值的候选同样竞争：`P(X NUMBER)` 和 `P(X NUMBER, Y NUMBER := 2)` 都匹配 `P(1)`，是 PLS-00307。
-  - 每个实参对每个参数有一个级别：0 同类型，1 同族内转换或子类型，2 其他隐式转换；总和最低的重载胜出，两个总和相同则在调用处报 PLS-00307 "too many declarations of 'P' match this call"，并报 "PL/SQL: Statement ignored"。没有一个重载能接受实参时报 PLS-00306 "wrong number or types of arguments in call to 'P'"。
-  - 实测的级别：
+  - 选择规则，已对十三种类型的每一对以及有两个参数的重载对实测（crates/cobaltite-plsql/tests/measured，测试 tests/overloads.rs）。手册只说重载按参数的 "data type family" 区分，以及 "If there is more than one match, then compile-time error PLS-00307 occurs"（PL/SQL Language Reference 19，第 8 章，"Overloaded Subprograms"、"Subprogram Overload Errors"）。
+    - 族：数字为一族，包括 PLS_INTEGER；文本与 RAW、ROWID 为一族；DATE、TIMESTAMP、TIMESTAMP WITH TIME ZONE、各种间隔、CLOB、BLOB 和 BOOLEAN 各自为一族。
+    - 不需要把实参转换到另一族的重载优先。因此文本选 RAW，而不是 NUMBER。
+    - 剩下的重载如果有参数不同，而且不只是 NUMBER 与 PLS_INTEGER 之差，则在调用处报 PLS-00307 "too many declarations of 'P' match this call"，并报 "PL/SQL: Statement ignored"。重载为 RAW 和 VARCHAR2 时，RAW 或文本就是这样。
+    - 否则由数字决定：PLS_INTEGER 选 PLS_INTEGER，其他都选 NUMBER，文本也一样。两个相同则是 PLS-00307。
+    - 可转换到另一族的：数字、日期时间、间隔和 CLOB 与文本互相转换；日期时间之间互相转换；RAW 与 BLOB 互相转换。其他都不转换，RAW 与 ROWID 之间也不转换：PLS-00306 "wrong number or types of arguments in call to 'P'"。
+  - 实测的例子：
     - `NUMBER` 和 `VARCHAR2`：`1` 选 NUMBER，`'a'` 选 VARCHAR2，DATE 选 VARCHAR2，NULL 是 PLS-00307。
     - `PLS_INTEGER`（和 `BINARY_INTEGER`）与 `NUMBER`：`1` 选 PLS_INTEGER，`1.5` 选 NUMBER，`'1'` 选 NUMBER；PLS_INTEGER 与 INTEGER 用 `1` 选 PLS_INTEGER。
     - 对重载而言 `INTEGER` 和 `NUMBER` 是同一类型：`1`、`1.5`、NUMBER 变量和 INTEGER 变量都是 PLS-00307（实测）。
     - `CHAR` 和 `VARCHAR2` 是同一类型：两者重载时 CHAR 或 VARCHAR2 变量、字面量、数值或 NULL 都是 PLS-00307。
     - `DATE` 和 `TIMESTAMP`：DATE 字面量选 DATE，TIMESTAMP 字面量选 TIMESTAMP，文本 `'2020-01-01'` 是 PLS-00307；NUMBER 和 DATE 重载时文本也是 PLS-00307。
     - BOOLEAN 不匹配 NUMBER 和 VARCHAR2：PLS-00306。
+  - 集合的元素、记录的字段和函数的值与变量一样，类型就是其声明的类型（实测）。
+  - 只有一个子程序的名称不是重载：只由参数的个数和名称选择它，每个参数像赋值一样转换。把 RAW 或 ROWID 传给 NUMBER、DATE 或彼此，或把数值、日期传给它们，都是 PLS-00306；OUT 和 IN OUT 参数按两个方向检查（实测）。
   - 命名参数按每个重载的参数名匹配：`P(A NUMBER, B VARCHAR2)` 与 `P(A VARCHAR2, B NUMBER)` 时，`P(A => 1, B => 'x')` 和 `P(B => 'x', A => 1)` 都选第一个；`P(A NUMBER := 1, B NUMBER := 2)` 与 `P(A NUMBER, B VARCHAR2)` 时，`P(A => 1, B => 2)` 选第一个，`P(B => 'x', A => 1)` 选第二个。参数都有默认值的重载使 `P;` 为 PLS-00307，而 `P(2)` 和 `P('b')` 分别选 NUMBER 和 VARCHAR2。
   - 参数模式不参与选择：只在模式上不同的重载每次调用都是 PLS-00307；被选中的重载的 OUT 参数给字面量时，在实参处报 PLS-00363，与单个子程序一样。
 - **包。**
   - 说明声明重载，体按签名定义每个重载；说明中的重载没有体时，在说明的声明处报 PLS-00323 "subprogram or cursor 'P' is declared in a package specification and must be defined in the package body"（SQL*Plus 作为警告显示，USER_ERRORS 在说明的名字处；通过 EXECUTE IMMEDIATE 动态 CREATE OR REPLACE PACKAGE BODY 抛出 ORA-24344 "A compilation error occurred while creating an object."）。
   - 只在体中声明的子程序是私有的：体及其子程序可以调用，外部调用在包中的名字处报 PLS-00302 "component 'HIDDEN' must be declared"。
 - **会话的存储子程序。** Oracle Database 对一个名字只保留一个独立子程序：换参数列表的第二次 CREATE 用 OR REPLACE 会替换它（USER_OBJECTS 中只有一个对象），没有 OR REPLACE 是 ORA-00955 "name is already used by an existing object"。解释器在会话中保留不同签名的重载（CREATE OR REPLACE 添加新签名的重载，替换同签名的重载）；没有 OR REPLACE 时已存在的名字与 Oracle Database 一样是 ORA-00955。选择规则同上。
-- **尚未实现，予以拒绝：** 这里未列出的重载其他部分、NOCOPY、AUTHID、没有说明的包体，以及子程序的其他拒绝项。
+- **尚未实现，予以拒绝：** 把 CLOB 作为实参传给文本参数，把 RAW 传给 BLOB 参数或相反，而 Oracle 会转换；这里未列出的重载其他部分、NOCOPY、AUTHID、没有说明的包体，以及子程序的其他拒绝项。
 
 ## PL/SQL：Oracle Database Free 23.26 上的异常
 

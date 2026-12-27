@@ -6076,8 +6076,7 @@ fn a_raw_in_a_block_or_call_t0526() {
 /// them or has them more than once; else the JDBC driver binds them. Where the elements are only arguments of a call, the declaration of the subprogram in the block tells the mode
 /// (PL/SQL Language Reference 19, "Formal Parameter Declaration"). Where declarations of one name do not agree ("overloaded"), Java
 /// refuses a local table after the block, if an element before the last which the block names is as it was and no call
-/// surely had it. The index of a loop which surely runs from one number to another names its elements (T0686). The interpreter of PL/SQL does as the database, and refuses an element as an argument of OUT and IN OUT,
-/// and one of a table of RAW as an argument of IN too.
+/// surely had it. The index of a loop which surely runs from one number to another names its elements (T0686). The interpreter of PL/SQL does as the database, and refuses an element as an argument of OUT and IN OUT.
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
 fn a_host_table_which_a_block_only_gives_values_t0656() {
@@ -6183,14 +6182,8 @@ fn a_host_table_which_a_block_only_gives_values_t0656() {
                         return Some(format!("{set} {kind} {how}, run:\n{}", shown(&o)));
                     }
                     let o = t0535_way(&source, &["PICX=VARCHAR2"], false, None, interpreter, work);
-                    let right = if how.starts_with("out") || how.starts_with("in-out") || how.starts_with("overloaded") && kind != "raw" {
+                    let right = if how.starts_with("out") || how.starts_with("in-out") || how.starts_with("overloaded") {
                         !o.status.success() && o.stdout == b"BEFORE\n" && String::from_utf8_lossy(&o.stderr).contains("an OUT or IN OUT argument which is a part of a record or a collection")
-                    } else if kind == "raw" && how.starts_with("overloaded") {
-                        // It does not find P(A OUT RAW) for an element of a table of RAW.
-                        String::from_utf8_lossy(&o.stdout).contains("PLS-00306: wrong number or types of arg")
-                    } else if kind == "raw" && how == "in" {
-                        // It does not find P(A IN RAW) for an element of a table of RAW.
-                        !o.status.success() && o.stdout == b"BEFORE\n" && String::from_utf8_lossy(&o.stderr).contains("a call of a procedure which the compilation refuses")
                     } else {
                         shown(&o) == all
                     };

@@ -161,3 +161,172 @@ manual = "LR 23, ch. 8, Overloading Subprogram Names; measured"
 block = "DECLARE PROCEDURE P(X PLS_INTEGER) IS BEGIN :1 := 'pls'; END; PROCEDURE P(X NUMBER) IS BEGIN :2 := 'num'; END; BEGIN P('1'); END;"
 binds = [{ type = "text" }, { type = "text" }]
 gives = [{}, { value = "num" }]
+
+# Elements, fields and values of functions have the type of their declaration, as a variable has (LR 19, ch. 8, "Overloaded Subprograms":
+# by "name, number, order, or data type family"). Not measured yet: these cases run on Oracle Database too.
+
+[[case]]
+name = "a RAW and a text are one family, so that overloads of both are PLS-00307"
+manual = "LR 19, ch. 8, Overloaded Subprograms (data type family)"
+block = """
+DECLARE
+  TYPE T IS TABLE OF RAW(4) INDEX BY PLS_INTEGER;
+  V T;
+  PROCEDURE P(X RAW) IS BEGIN NULL; END;
+  PROCEDURE P(X VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P(V(1));
+  P('4142');
+END;"""
+error = 6550
+message = ["ORA-06550: line 7, column 3:", "PLS-00307: too many declarations of 'P' match this call", "ORA-06550: line 7, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 8, column 3:", "PLS-00307: too many declarations of 'P' match this call", "ORA-06550: line 8, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "an element of a table of RAW chooses RAW, and one of ROWID ROWID"
+manual = "LR 19, ch. 8, Overloaded Subprograms"
+block = "DECLARE TYPE T IS TABLE OF RAW(4) INDEX BY PLS_INTEGER; TYPE U IS TABLE OF ROWID INDEX BY PLS_INTEGER; V T; W U; PROCEDURE P(X RAW) IS BEGIN :1 := :1 || 'a'; END; PROCEDURE P(X ROWID) IS BEGIN :2 := :2 || 'b'; END; BEGIN V(1) := HEXTORAW('4142'); W(1) := 'AAAACPAABAAAAShAAA'; P(V(1)); P(W(1)); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "a" }, { value = "b" }]
+
+[[case]]
+name = "an element of a table of RAW finds its procedure among those of other numbers of parameters"
+manual = "LR 19, ch. 8, Overloaded Subprograms"
+block = "DECLARE TYPE T IS TABLE OF RAW(4) INDEX BY PLS_INTEGER; V T; PROCEDURE P(X RAW) IS BEGIN :1 := RAWTOHEX(X); END; PROCEDURE P(X RAW, N NUMBER) IS BEGIN :2 := RAWTOHEX(X) || N; END; BEGIN V(1) := HEXTORAW('4142'); P(V(1)); P(V(1), 7); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "4142" }, { value = "41427" }]
+
+[[case]]
+name = "an element of a table of PLS_INTEGER chooses PLS_INTEGER, not NUMBER"
+manual = "LR 19, ch. 8, Overloaded Subprograms, Formal Parameters that Differ Only in Numeric Data Type"
+block = "DECLARE TYPE T IS TABLE OF PLS_INTEGER INDEX BY PLS_INTEGER; TYPE U IS TABLE OF NUMBER INDEX BY PLS_INTEGER; V T; W U; PROCEDURE P(X PLS_INTEGER) IS BEGIN :1 := :1 || 'a'; END; PROCEDURE P(X NUMBER) IS BEGIN :2 := :2 || 'b'; END; BEGIN V(1) := 1; W(1) := 1; P(V(1)); P(W(1)); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "a" }, { value = "b" }]
+
+[[case]]
+name = "an element of a table of TIMESTAMP chooses TIMESTAMP, not DATE"
+manual = "LR 19, ch. 8, Overloaded Subprograms"
+block = "DECLARE TYPE T IS TABLE OF TIMESTAMP INDEX BY PLS_INTEGER; TYPE U IS TABLE OF DATE INDEX BY PLS_INTEGER; V T; W U; PROCEDURE P(X TIMESTAMP) IS BEGIN :1 := :1 || 'a'; END; PROCEDURE P(X DATE) IS BEGIN :2 := :2 || 'b'; END; BEGIN V(1) := TIMESTAMP '2020-01-02 03:04:05'; W(1) := DATE '2020-01-02'; P(V(1)); P(W(1)); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "a" }, { value = "b" }]
+
+[[case]]
+name = "a ROWID and a text are one family, so that overloads of both are PLS-00307"
+manual = "LR 19, ch. 8, Overloaded Subprograms (data type family)"
+block = """
+DECLARE
+  TYPE T IS TABLE OF ROWID INDEX BY PLS_INTEGER;
+  V T;
+  PROCEDURE P(X ROWID) IS BEGIN NULL; END;
+  PROCEDURE P(X VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P(V(1));
+  P('AAAACPAABAAAAShAAA');
+END;"""
+error = 6550
+message = ["ORA-06550: line 7, column 3:", "PLS-00307: too many declarations of 'P' match this call", "ORA-06550: line 7, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 8, column 3:", "PLS-00307: too many declarations of 'P' match this call", "ORA-06550: line 8, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a field of a record and the value of a function of RAW choose RAW, not ROWID"
+manual = "LR 19, ch. 8, Overloaded Subprograms"
+block = "DECLARE TYPE R IS RECORD (F RAW(4)); V R; FUNCTION G RETURN RAW IS BEGIN RETURN HEXTORAW('4142'); END; PROCEDURE P(X RAW) IS BEGIN :1 := :1 || 'a'; END; PROCEDURE P(X ROWID) IS BEGIN :2 := :2 || 'b'; END; BEGIN V.F := HEXTORAW('41'); P(V.F); P(G); P(HEXTORAW('41')); P(UTL_RAW.CAST_TO_RAW('A')); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "aaaa" }, {}]
+
+[[case]]
+name = "a RAW goes into a parameter of VARCHAR2, and a text into one of RAW"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE TYPE T IS TABLE OF RAW(4) INDEX BY PLS_INTEGER; V T; R RAW(4); PROCEDURE P(X VARCHAR2) IS BEGIN :1 := :1 || X; END; PROCEDURE Q(X RAW) IS BEGIN :2 := RAWTOHEX(X); END; BEGIN V(1) := HEXTORAW('4142'); R := V(1); P(V(1)); P(R); Q('0a0b'); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "41424142" }, { value = "0A0B" }]
+
+[[case]]
+name = "a cursor variable chooses the parameter of a cursor variable"
+manual = "LR 19, ch. 8, Overloaded Subprograms"
+block = "DECLARE C SYS_REFCURSOR; PROCEDURE P(X SYS_REFCURSOR) IS BEGIN :1 := 'a'; END; PROCEDURE P(X NUMBER) IS BEGIN :2 := 'b'; END; BEGIN P(C); P(1); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "a" }, { value = "b" }]
+
+[[case]]
+name = "a text chooses RAW, which is of its family, not NUMBER"
+manual = "LR 19, ch. 8, Overloaded Subprograms (data type family); PL/SQL Users Guide 10.2, Table 3-1"
+block = "DECLARE PROCEDURE P(X RAW) IS BEGIN :1 := RAWTOHEX(X); END; PROCEDURE P(X NUMBER) IS BEGIN :1 := 'n'; END; BEGIN P('41'); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "41" }]
+
+[[case]]
+name = "a RAW goes into no parameter of NUMBER, DATE or ROWID: PLS-00306"
+manual = "PL/SQL User's Guide 10.2, Table 3-1, Implicit Conversions"
+block = """
+DECLARE
+  R RAW(4) := HEXTORAW('12');
+  PROCEDURE P(X NUMBER) IS BEGIN NULL; END;
+  PROCEDURE Q(X DATE) IS BEGIN NULL; END;
+  PROCEDURE S(X ROWID) IS BEGIN NULL; END;
+BEGIN
+  P(R);
+  Q(R);
+  S(R);
+EXCEPTION
+  WHEN OTHERS THEN NULL;
+END;"""
+error = 6550
+message = ["ORA-06550: line 7, column 3:", "PLS-00306: wrong number or types of arguments in call to 'P'", "ORA-06550: line 7, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 8, column 3:", "PLS-00306: wrong number or types of arguments in call to 'Q'", "ORA-06550: line 8, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 9, column 3:", "PLS-00306: wrong number or types of arguments in call to 'S'", "ORA-06550: line 9, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a number, a date and a ROWID go into no parameter of RAW: PLS-00306"
+manual = "PL/SQL User's Guide 10.2, Table 3-1, Implicit Conversions"
+block = """
+DECLARE
+  D DATE := DATE '2020-01-02';
+  W ROWID := 'AAAACPAABAAAAShAAA';
+  PROCEDURE P(X RAW) IS BEGIN NULL; END;
+BEGIN
+  P(1);
+  P(D);
+  P(W);
+EXCEPTION
+  WHEN OTHERS THEN NULL;
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 3:", "PLS-00306: wrong number or types of arguments in call to 'P'", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 7, column 3:", "PLS-00306: wrong number or types of arguments in call to 'P'", "ORA-06550: line 7, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 8, column 3:", "PLS-00306: wrong number or types of arguments in call to 'P'", "ORA-06550: line 8, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a parameter OUT or IN OUT of another type than RAW and ROWID: PLS-00306"
+manual = "PL/SQL User's Guide 10.2, Table 3-1, Implicit Conversions"
+block = """
+DECLARE
+  R RAW(4) := HEXTORAW('12');
+  N NUMBER := 1;
+  PROCEDURE P(X OUT RAW) IS BEGIN NULL; END;
+  PROCEDURE Q(X OUT NUMBER) IS BEGIN NULL; END;
+  PROCEDURE S(X IN OUT ROWID) IS BEGIN NULL; END;
+BEGIN
+  P(N);
+  Q(R);
+  S(R);
+EXCEPTION
+  WHEN OTHERS THEN NULL;
+END;"""
+error = 6550
+message = ["ORA-06550: line 8, column 3:", "PLS-00306: wrong number or types of arguments in call to 'P'", "ORA-06550: line 8, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 9, column 3:", "PLS-00306: wrong number or types of arguments in call to 'Q'", "ORA-06550: line 9, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 10, column 3:", "PLS-00306: wrong number or types of arguments in call to 'S'", "ORA-06550: line 10, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "NULL for a parameter OUT of RAW or IN OUT of ROWID: PLS-00363 only"
+manual = "LR 19, ch. 8, Subprogram Parameter Modes"
+block = """
+DECLARE
+  PROCEDURE P(X OUT RAW) IS BEGIN NULL; END;
+  PROCEDURE Q(X IN OUT ROWID) IS BEGIN NULL; END;
+BEGIN
+  P(NULL);
+  Q(NULL);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression ' NULL' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 6, column 5:", "PLS-00363: expression ' NULL' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a parameter IN of a converted argument is a copy, one of the same type is the variable"
+manual = "LR 19, ch. 8, Subprogram Parameter Passing Methods"
+block = "DECLARE R RAW(4) := HEXTORAW('4142'); T VARCHAR2(4) := 'a'; PROCEDURE P(X VARCHAR2) IS BEGIN R := HEXTORAW('4344'); :1 := X; END; PROCEDURE Q(X VARCHAR2) IS BEGIN T := 'b'; :2 := X; END; BEGIN P(R); Q(T); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "4142" }, { value = "b" }]

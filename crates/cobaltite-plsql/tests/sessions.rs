@@ -672,6 +672,25 @@ fn a_raw_host_table_is_a_table_of_raw_table_6_1() {
     assert!(matches!(&binds[1], BlockBind::Table { elements, .. } if elements == &[None, Some("00FFA082".to_string()), None, Some("0102".to_string())]), "{:?}", binds[1]);
 }
 
+/// An element of a host table of RAW is a RAW as an argument, also of an overloaded procedure (Pro*COBOL Programmer's Guide 10.2, 6-11, Table 6-1;
+/// PL/SQL Language Reference 19, ch. 8, "Overloaded Subprograms"), and converts to a text (PL/SQL User's Guide 10.2, Table 3-1). At a database:
+/// `a_host_table_which_a_block_only_gives_values_t0656` of cobaltite-cli.
+#[test]
+fn an_element_of_a_raw_host_table_is_a_raw_argument_table_6_1() {
+    for (procedures, length) in [
+        ("PROCEDURE P(A RAW) AS BEGIN :1 := UTL_RAW.LENGTH(A); END;", "4"),
+        ("PROCEDURE P(A RAW) AS BEGIN :1 := UTL_RAW.LENGTH(A); END; PROCEDURE P(A RAW, B NUMBER) AS BEGIN NULL; END;", "4"),
+        ("PROCEDURE P(A RAW) AS BEGIN :1 := UTL_RAW.LENGTH(A); END; PROCEDURE P(A NUMBER) AS BEGIN :1 := A; END;", "4"),
+        ("PROCEDURE P(A VARCHAR2) AS BEGIN :1 := LENGTH(A); END;", "8"),
+    ] {
+        let table = BlockBind::Table { kind: TableKind::Raw, elements: vec![Some("82A0FF00".into())] };
+        let mut binds = vec![BlockBind::One(Bind { value: None, kind: BindKind::Number }), table];
+        let text = format!("DECLARE {procedures} BEGIN P(:2(1)); END;");
+        run_block(&text, &mut binds, &mut NoSql, &mut Session::default(), &Options::default()).unwrap_or_else(|e| panic!("{text}: {e:?}"));
+        assert!(matches!(&binds[0], BlockBind::One(b) if b.value.as_deref() == Some(length)), "{text}: {:?}", binds[0]);
+    }
+}
+
 /// What the block `text` leaves in the elements of its host table `:1`, a table of texts which were `before`; `:2`, where it is there, is a number.
 fn table_after(text: &str, before: &[&str]) -> Vec<Option<String>> {
     let table = BlockBind::Table { kind: TableKind::Varchar2, elements: before.iter().map(|e| Some(e.to_string())).collect() };

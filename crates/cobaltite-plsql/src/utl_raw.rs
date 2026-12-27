@@ -143,6 +143,12 @@ pub(super) fn family(f: Function) -> Family {
     }
 }
 
+/// Whether a function of UTL_RAW gives a RAW (PL/SQL Packages and Types Reference 23, UTL_RAW, the syntax of each), which its family,
+/// that of the texts, does not tell.
+pub(super) fn gives_raw(f: Function) -> bool {
+    family(f) == Family::Text && !matches!(f, Function::CastToVarchar2 | Function::CastToNvarchar2)
+}
+
 /// The name of a function, as Oracle writes it in a message.
 pub(super) fn name_of(f: Function) -> &'static str {
     match f {

@@ -343,21 +343,28 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 - **呼び出しの選び方。**
   - 文では PROCEDURE だけ、式では FUNCTION だけを考えます。両方が同じ引数リストを持つとき、`P(1);` はプロシージャーを、`x := P(1);` は関数を実行します（実測）。
   - 各オーバーロードは、位置または名前（`name => value`）で引数を受け取り、省略した引数には既定値がなければなりません。既定値を使う候補も使わない候補と同じように競います：`P(X NUMBER)` と `P(X NUMBER, Y NUMBER := 2)` はどちらも `P(1)` に合い、PLS-00307 です。
-  - 各引数は各パラメーターに対して段階を持ちます：同じ型が 0、同じ族の中の変換またはサブタイプが 1、その他の暗黙変換が 2。合計が最も小さいオーバーロードが選ばれ、同じ合計が二つなら呼び出しの位置で PLS-00307 "too many declarations of 'P' match this call" と "PL/SQL: Statement ignored" です。どのオーバーロードも引数を受け取れないときは PLS-00306 "wrong number or types of arguments in call to 'P'" です。
-  - 実測した段階：
+  - 選び方は、十三の型のすべての組と、パラメーターが二つのオーバーロードの組で実測しました（crates/cobaltite-plsql/tests/measured、テスト tests/overloads.rs）。マニュアルにあるのは、オーバーロードがパラメーターの "data type family" で区別されることと、"If there is more than one match, then compile-time error PLS-00307 occurs" だけです（PL/SQL Language Reference 19、第 8 章、"Overloaded Subprograms"、"Subprogram Overload Errors"）。
+    - 族：数値は PLS_INTEGER も含めて一つの族、テキストは RAW、ROWID と合わせて一つの族です。DATE、TIMESTAMP、TIMESTAMP WITH TIME ZONE、間隔、CLOB、BLOB、BOOLEAN はそれぞれ別の族です。
+    - 引数を別の族に変換しないオーバーロードが優先します。そのためテキストは NUMBER ではなく RAW を選びます。
+    - 残ったオーバーロードのパラメーターに NUMBER と PLS_INTEGER 以外の違いがあれば、呼び出しの位置で PLS-00307 "too many declarations of 'P' match this call" と "PL/SQL: Statement ignored" です。RAW と VARCHAR2 のオーバーロードに RAW やテキストを渡したときがそうです。
+    - それ以外は数値が決めます。PLS_INTEGER は PLS_INTEGER を、ほかはテキストも含めて NUMBER を選びます。同じものが二つなら PLS-00307 です。
+    - 別の族への変換：数値、日時、間隔、CLOB はテキストと相互に、日時はほかの日時に、RAW は BLOB と相互に変換されます。ほかは変換されず、RAW と ROWID の間も変換されません。PLS-00306 "wrong number or types of arguments in call to 'P'" です。
+  - 実測した例：
     - `NUMBER` と `VARCHAR2`：`1` は NUMBER、`'a'` は VARCHAR2、DATE は VARCHAR2、NULL は PLS-00307。
     - `PLS_INTEGER`（および `BINARY_INTEGER`）と `NUMBER`：`1` は PLS_INTEGER、`1.5` は NUMBER、`'1'` は NUMBER。PLS_INTEGER と INTEGER に `1` は PLS_INTEGER。
     - オーバーロードでは `INTEGER` と `NUMBER` は同じ型です：`1`、`1.5`、NUMBER の変数、INTEGER の変数はすべて PLS-00307（実測）。
     - `CHAR` と `VARCHAR2` は同じ型です：両方のオーバーロードでは CHAR・VARCHAR2 の変数、リテラル、数値、NULL はすべて PLS-00307。
     - `DATE` と `TIMESTAMP`：DATE リテラルは DATE、TIMESTAMP リテラルは TIMESTAMP、テキスト `'2020-01-01'` は PLS-00307。NUMBER と DATE ではテキストは PLS-00307。
     - BOOLEAN は NUMBER にも VARCHAR2 にも合わず PLS-00306。
+  - コレクションの要素、レコードのフィールド、関数の値は、変数と同じく宣言の型を持ちます（実測）。
+  - サブプログラムが 1 つだけの名前はオーバーロードではありません。引数の数と名前だけで選ばれ、各引数は代入と同じように変換されます。RAW や ROWID を NUMBER、DATE、または互いに渡すことも、数値や日付をこれらに渡すことも PLS-00306 です。OUT と IN OUT のパラメーターでは両方向を調べます（実測）。
   - 名前付き引数は各オーバーロードのパラメーター名に従います：`P(A NUMBER, B VARCHAR2)` と `P(A VARCHAR2, B NUMBER)` では `P(A => 1, B => 'x')` も `P(B => 'x', A => 1)` も一つ目。`P(A NUMBER := 1, B NUMBER := 2)` と `P(A NUMBER, B VARCHAR2)` では `P(A => 1, B => 2)` は一つ目、`P(B => 'x', A => 1)` は二つ目です。パラメーターがすべて既定値を持つオーバーロードでは `P;` は PLS-00307 で、`P(2)` と `P('b')` は NUMBER と VARCHAR2 を選びます。
   - パラメーターのモードは選択に加わりません：モードだけが違うオーバーロードはどの呼び出しも PLS-00307 です。選ばれたオーバーロードの OUT パラメーターにリテラルを渡すと、一つのサブプログラムのときと同じく引数の位置で PLS-00363 です。
 - **パッケージ。**
   - 仕様がオーバーロードを宣言し、本体がシグネチャーでそれぞれを定義します。仕様のオーバーロードに本体がないときは、仕様の宣言の位置で PLS-00323 "subprogram or cursor 'P' is declared in a package specification and must be defined in the package body" です（SQL*Plus は警告として示し、USER_ERRORS は仕様の名前の位置です。EXECUTE IMMEDIATE による動的な CREATE OR REPLACE PACKAGE BODY は ORA-24344 "A compilation error occurred while creating an object." を投げます）。
   - 本体にだけ宣言されたサブプログラムは非公開で、本体とそのサブプログラムからは呼べますが、外から呼ぶとパッケージのメンバーの名前の位置で PLS-00302 "component 'HIDDEN' must be declared" です。
 - **セッションのストアド サブプログラム。** Oracle Database は名前ごとに一つの独立したサブプログラムを持ちます：引数リストの違う二度目の CREATE は OR REPLACE なら置き換え（USER_OBJECTS のオブジェクトは一つ）、OR REPLACE なしなら ORA-00955 "name is already used by an existing object" です。インタープリターはセッションでシグネチャーの違うオーバーロードを保ちます（CREATE OR REPLACE は新しいシグネチャーのオーバーロードを加え、同じシグネチャーのものを置き換えます）。OR REPLACE なしで既にある名前は Oracle Database と同じく ORA-00955 です。選択の規則は上と同じです。
-- **未実装で拒否するもの：** ここに挙げていないオーバーロードの他の部分、NOCOPY、AUTHID、仕様のないパッケージ本体、その他のサブプログラムの拒否。
+- **未実装で拒否するもの：** テキストのパラメーターへの CLOB の引数と、BLOB のパラメーターへの RAW の引数またはその逆（Oracle は変換します）、ここに挙げていないオーバーロードの他の部分、NOCOPY、AUTHID、仕様のないパッケージ本体、その他のサブプログラムの拒否。
 
 ## PL/SQL：Oracle Database Free 23.26 での例外
 
