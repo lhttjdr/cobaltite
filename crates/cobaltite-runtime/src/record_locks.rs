@@ -16,7 +16,7 @@
 //! reaches the record: so a program whose result does not depend on it goes on. Nor does one tell the RELATIVE KEY after a READ NEXT with 9/068:
 //! [`check_number_of_locked`].
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use cobaltite_rules::unspecified::{registry, Policy, Refusal};
 use serde::{Deserialize, Serialize};
@@ -75,6 +75,13 @@ pub(crate) enum Doubt {
 }
 
 impl Doubt {
+    const ALL: [Doubt; 3] = [Doubt::Ignored, Doubt::Failed, Doubt::Unlocked];
+
+    /// By which another run tells a set of them, see [`crate::run_records`].
+    fn bit(self) -> u8 {
+        1 << self as u8
+    }
+
     /// Without an error the record counts as not locked, which is the value of each of the three points.
     fn decide(self, policy: &Policy) -> Result<(), Refusal> {
         let decided = match self {
@@ -84,6 +91,18 @@ impl Doubt {
         };
         decided.noted().map(drop)
     }
+}
+
+/// Why it is not known whether a lock of another run is there which has the doubts of this set; none if one of them is accepted, so that it is not.
+pub(crate) fn doubted(set: u8, policy: &Policy) -> Option<Refusal> {
+    let mut why = None;
+    for doubt in Doubt::ALL.into_iter().filter(|d| set & d.bit() != 0) {
+        match doubt.decide(policy) {
+            Ok(()) => return None,
+            Err(r) => why = why.or(Some(r)),
+        }
+    }
+    why
 }
 
 /// Whether a program goes on after a READ NEXT or PREVIOUS of the relative file `name` with 9/068 whose RELATIVE KEY does not have the number of the
@@ -112,6 +131,15 @@ pub(crate) struct Table(BTreeMap<Vec<u8>, Vec<Lock>>);
 impl Table {
     pub(crate) fn is_empty(&self) -> bool {
         self.0.is_empty()
+    }
+
+    pub(crate) fn keys(&self) -> impl Iterator<Item = &[u8]> {
+        self.0.keys().map(Vec::as_slice)
+    }
+
+    /// What other runs have to know of the record: the sets of doubts of its locks, 0 for a certain one.
+    pub(crate) fn sets(&self, key: &[u8]) -> BTreeSet<u8> {
+        self.0.get(key).into_iter().flatten().map(|l| l.doubts.iter().fold(0, |set, d| set | d.bit())).collect()
     }
 
     /// Whether another file than `owner` has locked the record. A lock which is accepted as none is gone. `Err`: that is not known.
@@ -247,6 +275,25 @@ mod tests {
         let blind = RecordLocks { detects: false, ..of(Locks::Manual) };
         let looks = |l: RecordLocks| all.into_iter().filter(|&p| l.looks(OpenMode::Both, p)).collect::<Vec<_>>();
         assert_eq!((looks(of(Locks::Manual)), looks(blind)), (vec![None, NoLock, Lock, Wait], vec![Lock, Wait]));
+    }
+
+    /// What another run is told: each set of doubts once, and by one doubt which is accepted the lock is not there.
+    #[test]
+    fn sets_of_doubts_for_other_runs_ufi034_ufi035_ufi036() {
+        let mut t = Table::default();
+        assert!(t.sets(b"1").is_empty());
+        t.lock(b"1", 1, None);
+        assert_eq!((t.sets(b"1"), t.sets(b"2").len(), t.keys().count()), (BTreeSet::from([0]), 0, 1));
+        t.doubt_own(1, Doubt::Failed);
+        t.lock(b"1", 1, Some(Doubt::Ignored));
+        t.lock(b"1", 2, Some(Doubt::Ignored));
+        assert_eq!(t.sets(b"1"), BTreeSet::from([1, 2]));
+        t.doubt_others(3, Doubt::Unlocked);
+        assert_eq!(t.sets(b"1"), BTreeSet::from([5, 6]));
+        let told = |set, levels: &[&str]| doubted(set, &policy(levels)).map_or("free".into(), |r| r.code);
+        assert_eq!([1, 2, 4].map(|set| told(set, &[])), ["UFI034", "UFI035", "UFI036"]);
+        assert_eq!([told(5, &["UFI036=unguaranteed"]), told(6, &["UFI036=unguaranteed"]), told(6, &["UFI034=unguaranteed"])], ["free", "free", "UFI035"]);
+        cobaltite_rules::unspecified::take_reached();
     }
 
     /// A certain lock keeps the others out, and not its owner; one with a doubt is a point, which is asked when another file comes. If

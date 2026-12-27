@@ -881,7 +881,7 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 
 ### Micro Focus 的记录锁
 
-一个运行单元的两个相对文件、索引文件或记录顺序文件在同一路径上同时打开时，它们相互锁定记录，在 `run`、Java 和编译后的程序中都是如此。对另一个文件已锁定的记录执行 `READ`、`REWRITE` 或 `DELETE`，状态为 9/068（BKFHFHSHAFS010、BKFHFHSHAFS012）。两个运行之间、OpenTP1 的各进程之间，以及带 `USING` 的 `SORT` 或 `MERGE` 没有记录锁：需要记录锁的第二个 `OPEN` 被拒绝。
+一个运行单元的两个相对文件、索引文件或记录顺序文件在同一路径上同时打开时，它们相互锁定记录，在 `run`、Java 和编译后的程序中都是如此。对另一个文件已锁定的记录执行 `READ`、`REWRITE` 或 `DELETE`，状态为 9/068（BKFHFHSHAFS010、BKFHFHSHAFS012）。两个运行之间只有记录顺序文件有记录锁（[两个运行](#两个运行使用同一个-micro-focus-相对文件或索引文件)）。OpenTP1 的各进程之间，以及带 `USING` 的 `SORT` 或 `MERGE` 没有记录锁：需要记录锁的第二个 `OPEN` 被拒绝。
 
 以 `I-O` 打开的文件中，锁定记录的是下列语句；以 `INPUT` 打开的文件不锁定记录：
 
@@ -959,21 +959,27 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 
 - 哪个 `OPEN` 失败，由[同一路径上打开的两个 Micro Focus 文件](#同一路径上打开的两个-micro-focus-文件)中的表决定：该规则适用于所有文件连接符，不论它们在哪里（HRLHLHCPRO01U019、BKFHFHSHAFS002、HRLHLHPDFA07、BKFHFHSHAFS012）。带 `USING` 的 `SORT` 同样会失败。
 - 对每个版本都成立。COBOL 3.2、Object COBOL 4.1 和级别 10 及以前不检查自己运行单元的文件，但会检查其他运行单元的文件（[evidence](../../evidence/README.md#mf-two-runs)）。
-- 使用 `AUTOLOCK`、`FILESHARE`、`MS`、`RM`、`LOCK MODE` 或 `SHARING` 时，两个运行本可以都打开该文件，并对每条记录加锁（HRCDRHCDIR1F、HRCDRHCDIR36、HRLHLHDMSO01U913、HRCDRHCDIR5R、HRLHLHPDF209）。这里没有实现，因此第二个 `OPEN` 在发生处被拒绝，运行结束。如果只有一个运行使用它们，状态为 9/065。`OUTPUT`，以及相对文件或索引文件的 `EXTEND` 也是如此，除非带有 `SHARING WITH ALL OTHER` 或 `READ ONLY`：那是 `UFI025`。
+- 使用 `AUTOLOCK`、`FILESHARE`、`MS`、`RM`、`LOCK MODE` 或 `SHARING` 时，两个运行本可以都打开该文件，并对每条记录加锁（HRCDRHCDIR1F、HRCDRHCDIR36、HRLHLHDMSO01U913、HRCDRHCDIR5R、HRLHLHPDF209）。记录顺序文件已实现。相对文件和索引文件尚未实现，因此第二个 `OPEN` 在发生处被拒绝，运行结束。如果只有一个运行使用它们，状态为 9/065。`OUTPUT`，以及相对文件或索引文件的 `EXTEND` 也是如此，除非带有 `SHARING WITH ALL OTHER` 或 `READ ONLY`：那是 `UFI025`。
 - 使用 `LOCK MODE IS EXCLUSIVE`、`SHARING WITH NO OTHER` 或 `OPEN ... WITH LOCK` 时，运行独占该文件，`INPUT` 也是如此：另一个 `OPEN` 的状态为 9/065。
-- 第二个运行不知道第一个运行以什么 `SHARING` 打开了文件。因此使用 `SHARING` 时，有的按表应为 9/065 的情况会被拒绝：几个运行正在读取该文件，其中只有一部分带 `SHARING WITH ALL OTHER`，此时执行 `I-O SHARING WITH READ ONLY`。
-- 顺序文件与相对文件相同，只是在不需要锁定记录时，几个运行可以写同一个文件：`EXTEND`，以及行顺序文件的 `I-O`。为此两个运行都需要 `LOCK MODE IS MANUAL` 或 `AUTOMATIC`、`RM`、`AUTOLOCK` 或 `FILESHARE`；对行顺序文件只有 `AUTOLOCK` 或 `FILESHARE` 有效（HRLHLHPDF209、HRLHLHPDF611、HRCDRHCDIR1F）。
+- 第二个运行不知道第一个运行以什么 `SHARING` 打开了文件。因此使用 `SHARING` 时，有的按表应为 9/065 的情况会被拒绝：几个运行正在读取该文件，其中只有一部分带 `SHARING WITH ALL OTHER`，此时执行 `I-O SHARING WITH READ ONLY`；第一个运行以 `SHARING WITH READ ONLY` 写入时，打开与所有人共享的文件。反过来，另一个运行正在扩展与所有人共享的顺序文件时，带 `SHARING WITH READ ONLY` 的写入者得到 9/065。
+- 顺序文件与相对文件相同，只是几个运行可以写同一个文件：用 `EXTEND` 或 `I-O`。为此两个运行都需要 `LOCK MODE IS MANUAL` 或 `AUTOMATIC`、`RM`、`AUTOLOCK` 或 `FILESHARE`；对行顺序文件只有 `AUTOLOCK` 或 `FILESHARE` 有效（HRLHLHPDF209、HRLHLHPDF611、HRCDRHCDIR1F）。
   - 只读取的运行如果也使用其中之一，也可以同时打开它；不使用的读取者得到 9/065。
   - 每条记录立即完整写入文件。几个运行的记录之间没有确定的次序（HRLHLHPDFB03）。
-  - 两个这样的运行之一以 `I-O` 打开记录顺序文件时，第二个 `OPEN` 被拒绝，因为这需要记录锁。
+  - 两个这样的运行之一以 `I-O` 打开记录顺序文件时，记录按与一个运行内相同的规则锁定（[记录锁](#micro-focus-的记录锁)）：对另一个运行已锁定的记录执行 `READ` 或 `REWRITE`，状态为 9/068（BKFHFHSHAFS010、BKFHFHSHAFS012、HRLHLHPDFB07）；`UFI033`、`UFI035` 和 `UFI036` 在到达该处的运行中决定。
+  - `READ WITH WAIT`（HRLHLHPDFB03），以及使用 `RETRYLOCK` 时的每个 `READ`（HRCDRHCDIR5P），一直等到另一个运行释放记录，没有时限（"until no lock is found"，HRFLRHEXFH1T），并给出那时的记录。几个运行等待时下一个轮到谁，手册没有说明，这里不作保证。互相等待的两个运行永远不会结束。
+  - 以 `INPUT` 打开的运行能读到另一个运行后来替换的内容，已经预读的记录也是如此。任何运行都不会读到另一个运行正在写入的记录的一部分。
+  - 以下情况拒绝第二个 `OPEN`：双方对记录的描述不同；带 `USING` 的 `SORT`；没有记录锁的版本（那里 `REWRITE` 需要独占文件）；使用同一个 `EXTERNAL` 文件的程序锁定的内容不同。
 - 其他方言的程序不加锁，也不检查锁，与以前相同。
 
 实现方式：
 
-- 从 `OPEN` 到写回文件的 `CLOSE`，相对文件或索引文件都在运行的内存中。在此期间，运行持有操作系统的锁，锁加在数据旁边的空文件 `<name>.cobaltite-lock` 上；如果另一个运行也可能打开该文件，还有 `<name>.cobaltite-shared`。顺序文件还可能有 `<name>.cobaltite-writes`（可以与别人共享的运行正在写入）和 `<name>.cobaltite-reads`（只与读取者共享的运行正在读取），`OPEN` 时还会短暂地有 `<name>.cobaltite-gate`。失败的 `OPEN` 不会妨碍其他运行。最后一个打开该文件的运行会删除它们。
+- 从 `OPEN` 到写回文件的 `CLOSE`，相对文件或索引文件都在运行的内存中。在此期间，运行持有操作系统的锁，锁加在数据旁边的空文件 `<name>.cobaltite-lock` 上；如果另一个运行也可能打开该文件，还有 `<name>.cobaltite-shared`。顺序文件还可能有 `<name>.cobaltite-writes`（可以与别人共享的运行正在写入）和 `<name>.cobaltite-reads`（只与读取者共享的运行正在读取），`OPEN` 时还会短暂地有 `<name>.cobaltite-gate`。如果另一个运行也可能写入该文件，`<name>.cobaltite-records` 保存它的记录锁，并说明每个运行怎样打开它。失败的 `OPEN` 不会妨碍其他运行。最后一个打开该文件的运行会删除它们。
 - 符号链接或路径的其他写法对应同一个锁。`CLOSE` 写入链接所指的文件，链接仍是链接，各方言都是如此。
 - 与运行内部不同，硬链接在这里各算一个名称：两个运行用不同的硬链接打开同一文件时，互相发现不了。`CLOSE` 修改过的文件时，该名称得到一个新文件，另一个名称保留原来的内容。
 - 运行结束时系统释放锁，被强行终止时也是如此。这时空文件可能留下，两个读取者同时关闭时也可能留下。它不妨碍任何运行，下一个运行会删除它。
+- 如果不能使用 `<name>.cobaltite-records`，文件的锁仍然保留。记录文件的 `I-O` 独占该锁，如果另一个运行打开着文件则被拒绝；其他方式一起继续。每种情况都给出警告。
+- 较新版本的 `<name>.cobaltite-records` 可能含有尚未写入数据的修改，因此绝不删除或改动它。对它旁边的文件，任何方言的每个 `OPEN` 都被拒绝。
+- 运行通过几个硬链接打开同一文件时，按固定次序取得所有这些名称的锁，因此两个这样的运行不会永远互相等待。如果系统在 `READ` 或 `REWRITE` 中途停住一个运行，其他运行会一直等到它继续或结束。
 - 如果无法加锁，程序继续运行。`INPUT` 以外的 `OPEN` 对每个文件警告一次，指出文件名，说明其他运行没有被挡在外面。以下情况如此：运行不能在该文件夹中创建文件，文件系统不支持锁，锁文件的名称过长，该名称已被别的东西占用，或运行无法打开它。
 - 没有锁的 `OPEN INPUT` 不警告，因为它不会丢失别人写入的内容。但它也不挡住别人，所以另一个运行写入时，读取者可能看到旧记录，或看不到记录。
 - 没有锁时，`OPEN OUTPUT` 不清空文件，因为另一个运行可能正打开着它：由 `CLOSE` 替换。
@@ -988,7 +994,7 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
   - `WRITETHRU=ON` 写在任何标签下都对运行的所有文件起作用；某个程序中的 `WRITETHROUGH` 对所有程序中的同一 `EXTERNAL` 文件起作用。没有它时，改动是稍后（"at a later stage"，yza1742952086742）写入的，立即写入也符合这一点。
 - <a id="a-full-disk-and-sequential-files"></a>对顺序文件的 `WRITE` 会把记录留在缓冲区里，缓冲区满时以及 `CLOSE` 时才写入磁盘；其他运行也能扩展该文件时除外。因此磁盘已满时，每个 `WRITE` 的状态都可能是 00，而 `CLOSE` 才是磁盘已满的状态。Micro Focus 的手册也讲到这样的缓冲区（`WRITETHRU`，HRFLRHEXFH26）。这时无法知道哪些记录已在文件中。各方言都会在标准错误上给出警告，一次运行中每个文件只提示一次：`warning: the end of the file F (data) could not be written, so records may be missing in it although their WRITE was successful: ...`。程序没有关闭的文件，会像上面那样结束运行。
 
-测试：`apps/cobaltite-cli/tests/two_runs.rs`，以及 `crates/cobaltite-runtime` 中 `run_lock.rs` 和 `one_path.rs` 的测试。
+测试：`apps/cobaltite-cli/tests/two_runs.rs`，`crates/cobaltite-runtime` 中 `run_lock.rs`、`run_records.rs` 和 `one_path.rs` 的测试，以及 `crates/cobaltite-java/tests/run_records.rs`。
 
 ## Micro Focus 的运行时配置
 

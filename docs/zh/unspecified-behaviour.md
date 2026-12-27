@@ -816,7 +816,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UFI025`（MF）：以 `OUTPUT` 打开的文件，或以 `EXTEND` 打开的相对文件或索引文件，带 `SHARING WITH ALL OTHER` 或 `READ ONLY` 时，另一个文件能否打开它。`OPEN` 的一条一般规则说这样的文件始终独占，而同一页的表允许别人打开它（HRLHLHPDFA07）。默认在第二个 `OPEN` 处拒绝。`unguaranteed` 按一般规则给出 9/065。见 [Micro Focus 的 LOCK MODE 和 SHARING](dialects/compatibility/execution.md#micro-focus-的-lock-mode-和-sharing) 和 [evidence](evidence/README.md#mf-record-locks)。
 - `UFI028`（GnuCOBOL 以外的所有方言）：顺序存取的 `REWRITE` 或 `DELETE`，在 `READ` 之后该记录已被运行单元中打开同一路径的另一个文件删除时的状态。手册规定，上一次 `READ` 失败时为 43，用键指定的记录不存在时为 23；这里两者都不是。默认在该语句处拒绝，不作任何改动。两者都有可能。`unguaranteed` 给出 23，不作任何改动。见 [evidence](evidence/README.md#change-of-a-deleted-record)。
 - `UFI030`（GC）：GnuCOBOL 中相对文件的同一情形。默认拒绝。`measured` 给出 00，不作任何改动，与 `cobc` 3.2 相同。
-- `UFI033` 至 `UFI036`（MF）：一个运行单元的两个相对文件、索引文件或记录顺序文件在同一路径上同时打开时，记录是否被锁定。默认拒绝。`unguaranteed` 按记录未锁定处理。见 [Micro Focus 的记录锁](dialects/compatibility/execution.md#micro-focus-的记录锁) 和 [evidence](evidence/README.md#mf-record-locks)。
+- `UFI033` 至 `UFI036`（MF）：一个运行单元的两个相对文件、索引文件或记录顺序文件在同一路径上同时打开时，以及两个运行打开同一个记录顺序文件时（`UFI034` 除外），记录是否被锁定。默认拒绝。`unguaranteed` 按记录未锁定处理。见 [Micro Focus 的记录锁](dialects/compatibility/execution.md#micro-focus-的记录锁) 和 [evidence](evidence/README.md#mf-record-locks)。
   - `UFI033`：以 `I-O` 打开的文件只因 `SHARING` 而允许别人打开，没有 `LOCK MODE IS MANUAL` 或 `AUTOMATIC`，也没有指令时，`READ` 锁定什么。在第二个 `OPEN` 处决定。
   - `UFI034`：在 `LOCK MODE IS AUTOMATIC` 的文件中，`READ WITH IGNORE LOCK` 是否锁定记录。这一点和下面两点在另一个文件到达该记录时决定。
   - `UFI035`：只锁定一条记录的文件，在该文件的另一条语句失败之后是否仍持有锁。

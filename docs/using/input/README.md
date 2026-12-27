@@ -763,7 +763,7 @@ Who is affected with a sequential file. "Shared" is a file with `LOCK MODE IS MA
 | This run | The other run | What happens |
 | --- | --- | --- |
 | `EXTEND`, shared, such as a common log | `EXTEND` or `INPUT`, shared | 00 for both |
-| `I-O`, shared | any mode but `OUTPUT`, shared | the run which comes second ends with exit code 3 |
+| `I-O`, shared, not `LINE SEQUENTIAL` | any mode but `OUTPUT`, shared | 00 for both, with locks for records: `READ` and `REWRITE` of a record which the other run has locked have 9/068 |
 | `I-O`, `EXTEND` or `OUTPUT`, not shared | any | 9/065 for the second |
 | `INPUT`, not shared | `INPUT` | 00 for both |
 | `INPUT`, not shared | `I-O`, `EXTEND` or `OUTPUT` | 9/065 for the second |
@@ -771,7 +771,17 @@ Who is affected with a sequential file. "Shared" is a file with `LOCK MODE IS MA
 
 For a `LINE SEQUENTIAL` file `LOCK MODE` and `RM` do nothing: only `AUTOLOCK` and `FILESHARE` share it, with `I-O` too, as its records are never locked. The directive `RM` without `"ANSI"` makes every sequential file line sequential, also one with `ORGANIZATION SEQUENTIAL`. `OPEN ... WITH LOCK` works for these files too.
 
-The message at exit code 3 begins with `not supported: OPEN I-O of the file LOG-FILE (app.log), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open`. The locks for single records which this needs are not there yet between runs.
+With 9/068, `X"3944"`, nothing is written, and the next `READ` comes to the same record. What locks a record and what frees it is as for [a file which one run opens twice](#a-file-which-one-run-opens-twice-micro-focus), other than that `READ` can wait here: with `WITH WAIT`, or with `RETRYLOCK`, which `RM` sets too, it goes on when the other run has let the record go. **Two runs which wait for each other never end**: read the records in the same order in every program, or leave out what waits and ask for 9/068.
+
+A run which something stops in the middle of a `READ` or `REWRITE` of such a file, such as Ctrl+Z or a debugger, keeps the other runs which have the file open waiting, without a limit. Let it go on, or end it: then they go on too.
+
+The locks for records are in a file beside the data, `<name>.cobaltite-records`. What happens if it cannot be used, as the disk is full or something else has that name:
+
+- With `I-O` the run has the file alone and warns: `warning: no other run can have the file F (data) open until it is closed: no locks for records can be had at ...`. If another run has the file, the `OPEN` is refused with `and no locks for records can be had at` in the message.
+- With `INPUT` and `EXTEND`, and `I-O` of a `LINE SEQUENTIAL` file, the run goes on together with others and warns: `warning: the file F (data) is open without the locks between runs`. A `READ` can then give a part of a record which another run writes, or an old one.
+- If the message has `is of a later version of Cobaltite and can have changes which are not in the file yet`, for any file and in any dialect, open the file with that version. Do not delete `<name>.cobaltite-records`: the changes in it would be lost.
+
+A relative or indexed file cannot be shared between runs yet where one of them writes, as there are no locks for its records between runs. The run which comes second ends with exit code 3 and a message which begins with `not supported: OPEN I-O of the file F (data), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open`. Leave out what shares it, or open it `WITH LOCK`, so that the second run gets 9/065. The same message comes for a sequential file which `SORT` reads by `USING` while another run has it open `I-O`.
 
 What to set:
 
@@ -779,7 +789,7 @@ What to set:
 - **A file which each run needs for itself while it writes.** Open it `WITH LOCK` in each of them, and try again while the status is 9/065, as in the second example. This is safe for record sequential and line sequential files, with `RM`, `RM"ANSI"` or neither. Only leave out a `SHARING` clause, as it counts before `WITH LOCK`. The 100 tries take only a moment: if the other run keeps the file longer, end the loop by the time and not by a count.
 - **A reader which has to read while another run adds records.** Share the file in both programs, as for the common log, and open it `INPUT` and `EXTEND`. After the end of the file, close it and open it again to find more.
 - **A reader which can wait for the writer.** Open it `WITH LOCK` and try again in the same way.
-- **A file which one run changes with `REWRITE`.** No other run can have it open then. Leave out what shares it, or open it `WITH LOCK`, so that the second run gets 9/065 and does not end.
+- **A record sequential file which several runs change with `REWRITE`.** Put `LOCK MODE IS AUTOMATIC` in its `SELECT` in every program, open it `I-O`, and read each record `WITH WAIT` before the `REWRITE`, as in the third example. The `READ` locks the record, and `REWRITE` lets it go. With `LOCK MODE IS MANUAL` a `READ` without `WITH LOCK` or `WITH WAIT` locks nothing, so that another run can change the record before the `REWRITE`, and its change is lost.
 
 `OPTIONAL` lets the first run make the file (status 05); with `RM` and `RM"ANSI"`, `OPEN EXTEND` is refused without it. Below level 19 (`MF:19`), a program with `RM` or `RM"ANSI"` and `FILE STATUS` is refused before it runs.
 
@@ -812,6 +822,23 @@ What to set:
            END-PERFORM
            IF LOG-STATUS = X"3941"
                DISPLAY "app.log is in use"
+```
+
+```cobol
+       SELECT COUNTER-FILE ASSIGN TO "counter.dat"
+           ORGANIZATION SEQUENTIAL
+           LOCK MODE IS AUTOMATIC
+           FILE STATUS IS COUNTER-STATUS.
+      *> ...
+       01 COUNTER-STATUS PIC X(2).
+      *> In the PROCEDURE DIVISION:
+           OPEN I-O COUNTER-FILE
+           READ COUNTER-FILE WITH WAIT
+           IF COUNTER-STATUS = "00"
+               ADD 1 TO COUNTER
+               REWRITE COUNTER-RECORD
+           END-IF
+           CLOSE COUNTER-FILE
 ```
 
 ## A file which one run opens twice (Micro Focus)
@@ -865,6 +892,7 @@ A run which ends with exit code 3 and one of these messages:
 | `so it would wait for ever` | the `READ` has `WITH WAIT`: leave that out and ask for 9/068 |
 | `with NORETRYLOCK its status is 9/068` | set `NORETRYLOCK` |
 | `as it is not known whether another file of the run unit still has it locked` | no manual tells whether the lock is still there after `UNLOCK` of the other file, after a statement which failed, or after `WITH IGNORE LOCK` in a file with `LOCK MODE IS AUTOMATIC`. End the lock with `COMMIT` or `CLOSE`. Or add the code of the message, such as `--unspecified UFI036=unguaranteed`: the record then counts as free |
+| `as it is not known whether another run still has it locked` | the same between two runs: no manual tells whether the lock is still there after `UNLOCK` of another file of that run on the same path, or after a statement which failed. End the lock there with `COMMIT` or `CLOSE`. Or add the code of the message, such as `--unspecified UFI035=unguaranteed`, to the run which is refused: the record then counts as free |
 | `UFI033` | the file has `SHARING` and no `LOCK MODE`: add `LOCK MODE IS MANUAL` or `AUTOMATIC` |
 | `as its RELATIVE KEY has another number` | no manual tells whether the `RELATIVE KEY` of a relative file has the number of the locked record after `READ NEXT`. If the program does not use the item then, add `--unspecified UFI037=unguaranteed`: it stays as it was. Or leave the `RELATIVE KEY` out of a file which is only read in sequence |
 | `with locks for each record, which are not done here` | there are no locks for records in this case: two files of different organizations, a version before Server Express 5.0 or level 13, `SORT` with `USING`, two hard links to one file, or an indexed file which another program changed while the first file has it open. Close the first file before the second `OPEN` |
