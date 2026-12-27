@@ -707,26 +707,45 @@ LEFT 0088
 
 Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得到文件状态 9/065，或者运行在那里结束。规则见[两个运行使用同一个 Micro Focus 相对文件或索引文件](../../dialects/compatibility/execution.md#两个运行使用同一个-micro-focus-相对文件或索引文件)。状态 9/065 是字符 `9` 加一个值为 65 的字节，即 `X"3941"`。
 
-记录顺序文件的哪些程序受影响。"子句"指 `LOCK MODE IS MANUAL` 或 `AUTOMATIC`；对没有子句的文件，指令 `RM"ANSI"` 相当于 `AUTOMATIC`。
+顺序文件的哪些程序受影响。“共享”指文件带 `LOCK MODE IS MANUAL` 或 `AUTOMATIC`，或者没有任何子句而程序使用 `AUTOLOCK`、`FILESHARE` 或 `RM"ANSI"`。`SELECT` 或 `OPEN` 中的 `SHARING WITH ALL OTHER` 也共享记录顺序文件，但要写入时，文件还必须带上述两种 `LOCK MODE` 子句之一；`SHARING WITH READ ONLY` 只允许读取的运行同时打开。**两个运行打开同一个顺序文件，没有共享，并且其中一个要写入时，不能同时进行**：什么都没有设置的程序也是如此。
 
 | 本运行 | 另一个运行 | 结果 |
 | --- | --- | --- |
-| `I-O` 或 `EXTEND`，带子句，例如共用的日志 | `I-O` 或 `EXTEND`，带子句或 `AUTOLOCK` | 后打开的运行以退出码 3 结束 |
-| `INPUT`，带子句 | `I-O` 或 `EXTEND`，带子句或 `AUTOLOCK` | 相同 |
-| `INPUT`，带子句或 `SHARING` | `I-O`、`EXTEND` 或 `OUTPUT`，不带子句 | 后打开的得到 9/065 |
-| `I-O` 或 `EXTEND`，带子句 | 不带子句也不用 `AUTOLOCK` 的任何方式，包括 `INPUT` | 后打开的得到 9/065 |
+| `EXTEND`，共享，例如共用的日志 | `EXTEND` 或 `INPUT`，共享 | 双方都是 00 |
+| `I-O`，共享 | `OUTPUT` 以外的任何方式，共享 | 后打开的运行以退出码 3 结束 |
+| `I-O`、`EXTEND` 或 `OUTPUT`，不共享 | 任何 | 后打开的得到 9/065 |
+| `INPUT`，不共享 | `INPUT` | 双方都是 00 |
+| `INPUT`，不共享 | `I-O`、`EXTEND` 或 `OUTPUT` | 后打开的得到 9/065 |
 | `LOCK MODE IS EXCLUSIVE` 或 `OPEN ... WITH LOCK` | 任何 | 后打开的得到 9/065 |
-| 不带子句 | 不带子句 | 双方都是 00：目前还没有把它们隔开，一方可能覆盖另一方写入的内容 |
 
-`LOCK MODE` 对 `LINE SEQUENTIAL` 文件不起作用，所以这种文件按不带子句处理。不带 `"ANSI"` 的指令 `RM` 会把所有顺序文件变成行顺序文件，写了 `ORGANIZATION SEQUENTIAL` 的也一样。`OPEN ... WITH LOCK` 对这些文件同样有效。
+`LOCK MODE` 和 `RM` 对 `LINE SEQUENTIAL` 文件不起作用：只有 `AUTOLOCK` 和 `FILESHARE` 能让它共享，`I-O` 也可以，因为它的记录从不锁定。不带 `"ANSI"` 的指令 `RM` 会把所有顺序文件变成行顺序文件，写了 `ORGANIZATION SEQUENTIAL` 的也一样。`OPEN ... WITH LOCK` 对这些文件同样有效。
 
-退出码 3 时的消息以 `not supported: OPEN EXTEND of the file LOG-FILE (app.log), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open` 开头。这需要对单条记录加锁，顺序文件目前还没有这种锁。
+退出码 3 时的消息以 `not supported: OPEN I-O of the file LOG-FILE (app.log), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open` 开头。这需要对单条记录加锁，运行之间目前还没有这种锁。
 
 应当怎样设置：
 
-- **多个运行都要写入的日志或其他文件**。每个运行都用 `WITH LOCK` 打开，状态是 9/065 时重试，如下例。无论是记录顺序文件还是行顺序文件，无论用 `RM`、`RM"ANSI"` 还是都不用，这样都是安全的。只是不要写 `SHARING` 子句，因为它优先于 `WITH LOCK`。`OPTIONAL` 让第一个运行创建文件（状态 05）；用 `RM` 或 `RM"ANSI"` 时，没有它 `OPEN EXTEND` 会被拒绝。级别 19（`MF:19`）以下，同时用 `RM` 或 `RM"ANSI"` 和 `FILE STATUS` 的程序（如下例）在运行前就被拒绝。100 次尝试很快就会用完：如果另一个运行占用文件的时间更长，请按时间而不是按次数结束循环。
+- **多个运行都要添加记录的共用日志**。让它共享，并用 `EXTEND` 打开：在它的 `SELECT` 中写 `LOCK MODE IS AUTOMATIC`，如第一个例子；对 `LINE SEQUENTIAL` 文件，则用 `AUTOLOCK` 编译程序。打开该文件的每个程序都要这样做。每条记录都完整写入，几个运行的记录会混在一起，没有确定的次序。
+- **每个运行写入时都要独占的文件**。每个运行都用 `WITH LOCK` 打开，状态是 9/065 时重试，如第二个例子。无论是记录顺序文件还是行顺序文件，无论用 `RM`、`RM"ANSI"` 还是都不用，这样都是安全的。只是不要写 `SHARING` 子句，因为它优先于 `WITH LOCK`。100 次尝试很快就会用完：如果另一个运行占用文件的时间更长，请按时间而不是按次数结束循环。
+- **必须在另一个运行添加记录时读取的程序**。像共用日志那样在两个程序中都让文件共享，分别用 `INPUT` 和 `EXTEND` 打开。到达文件末尾后，关闭再打开文件才能读到新的记录。
 - **可以等写入方结束的读取程序**。用 `WITH LOCK` 打开，以同样的方法重试。
-- **必须在另一个运行写入时读取的程序**。只有双方都没有子句、`LOCK MODE IS EXCLUSIVE`、`SHARING`、`WITH LOCK` 和 `RM"ANSI"` 时才行；只去掉读取方的子句会得到 9/065。这样可能读到旧记录或不完整的记录。如果写入方需要锁，请让它每写一条记录就关闭文件，或者让每个运行写自己的文件。
+- **某个运行用 `REWRITE` 修改的文件**。这时其他运行不能打开它。请去掉使它共享的设置，或用 `WITH LOCK` 打开，这样后打开的运行得到 9/065，而不会结束。
+
+`OPTIONAL` 让第一个运行创建文件（状态 05）；用 `RM` 或 `RM"ANSI"` 时，没有它 `OPEN EXTEND` 会被拒绝。级别 19（`MF:19`）以下，同时用 `RM` 或 `RM"ANSI"` 和 `FILE STATUS` 的程序在运行前就被拒绝。
+
+```cobol
+       SELECT OPTIONAL LOG-FILE ASSIGN TO "app.log"
+           ORGANIZATION SEQUENTIAL
+           LOCK MODE IS AUTOMATIC
+           FILE STATUS IS LOG-STATUS.
+      *> ...
+       01 LOG-STATUS PIC X(2).
+      *> In the PROCEDURE DIVISION:
+           OPEN EXTEND LOG-FILE
+           WRITE LOG-RECORD
+           IF LOG-STATUS NOT = "00"
+               DISPLAY "app.log was not written"
+           END-IF
+```
 
 ```cobol
        SELECT OPTIONAL LOG-FILE ASSIGN TO "app.log"
@@ -746,9 +765,9 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
 
 ## 一个运行两次打开的文件（Micro Focus）
 
-一个运行可以通过两个 `SELECT` 打开同一个相对文件或索引文件，它们可以在一个程序中，也可以在两个程序中。第二个 `OPEN` 能否成功，由与锁有关的子句和指令决定。如果成功，其中一个文件锁定的记录会让另一个文件得到文件状态 9/068：字符 `9` 加一个值为 68 的字节，即 `X"3944"`。规则见 [Micro Focus 的记录锁](../../dialects/compatibility/execution.md#micro-focus-的记录锁)。
+一个运行可以通过两个 `SELECT` 打开同一个文件，它们可以在一个程序中，也可以在两个程序中。第二个 `OPEN` 能否成功，由与锁有关的子句和指令决定。如果成功，其中一个文件锁定的记录会让另一个文件得到文件状态 9/068：字符 `9` 加一个值为 68 的字节，即 `X"3944"`。规则见 [Micro Focus 的记录锁](../../dialects/compatibility/execution.md#micro-focus-的记录锁)。
 
-程序怎样运行，取决于为它的文件设置了什么。两个文件都必须允许对方，所以两边都要设置；`OUTPUT` 和 `EXTEND` 始终独占文件：
+程序怎样运行，取决于为它的文件设置了什么。两个文件都必须允许对方，所以两边都要设置；`OUTPUT`，以及相对文件或索引文件的 `EXTEND`，始终独占文件。以 `EXTEND` 打开的顺序文件不锁定任何记录，`LINE SEQUENTIAL` 文件也不锁定，对后者只有 `AUTOLOCK` 和 `FILESHARE` 有效：
 
 | 设置 | 第二个 `OPEN` | 锁定的记录 |
 | --- | --- | --- |
@@ -797,7 +816,8 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
 | `as it is not known whether another file of the run unit still has it locked` | 没有手册说明在另一个文件的 `UNLOCK` 之后、在失败的语句之后，或在 `LOCK MODE IS AUTOMATIC` 的文件中使用 `WITH IGNORE LOCK` 之后，锁是否还在。请用 `COMMIT` 或 `CLOSE` 释放锁。或者加上消息中的代码，例如 `--unspecified UFI036=unguaranteed`：这时记录按未锁定处理 |
 | `UFI033` | 文件有 `SHARING` 而没有 `LOCK MODE`：加上 `LOCK MODE IS MANUAL` 或 `AUTOMATIC` |
 | `as its RELATIVE KEY has another number` | 没有手册说明在 `READ NEXT` 之后，相对文件的 `RELATIVE KEY` 是否为已锁定记录的编号。如果程序此后不使用该数据项，请加上 `--unspecified UFI037=unguaranteed`：它保持原值。或者对只按顺序读取的文件去掉 `RELATIVE KEY` |
-| `with locks for each record, which are not done here` | 这种情况下没有记录锁：顺序文件、Server Express 5.0 或级别 13 之前的版本、带 `USING` 的 `SORT`、同一文件的两个硬链接，或在第一个文件打开期间被另一个程序改动的索引文件。请在第二个 `OPEN` 之前关闭第一个文件 |
+| `with locks for each record, which are not done here` | 这种情况下没有记录锁：组织不同的两个文件、Server Express 5.0 或级别 13 之前的版本、带 `USING` 的 `SORT`、同一文件的两个硬链接，或在第一个文件打开期间被另一个程序改动的索引文件。请在第二个 `OPEN` 之前关闭第一个文件 |
+| `the two do not describe its records in the same way` | 两个顺序文件：让两者的 `ORGANIZATION`、`RECORDING MODE` 和记录长度相同 |
 | `the system does not tell whether these are two names, hard links, of one file` | 出现在 Windows 上文件没有索引的驱动器，例如某些网络驱动器：两个文件同时打开，并且其中一个可以被修改。请把其中一个文件复制到本地驱动器，让程序使用这个副本 |
 
 ## 磁盘已满（Micro Focus）

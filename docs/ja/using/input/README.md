@@ -707,26 +707,45 @@ LEFT 0088
 
 Micro Focus のプログラムが、別の実行が開いているファイルを開くと、`OPEN` のファイル状態が 9/065 になるか、実行がそこで終わります。規則は [1 つの Micro Focus 相対ファイルまたは索引ファイルを使う 2 つの実行](../../dialects/compatibility/execution.md#1-つの-micro-focus-相対ファイルまたは索引ファイルを使う-2-つの実行)にあります。状態 9/065 は、文字 `9` と値 65 のバイトで、`X"3941"` です。
 
-レコード順ファイルで影響を受けるプログラムは次のとおりです。「句」は `LOCK MODE IS MANUAL` か `AUTOMATIC` です。句のないファイルでは、指令 `RM"ANSI"` を `AUTOMATIC` とみなします。
+順ファイルで影響を受けるプログラムは次のとおりです。「共有」は、`LOCK MODE IS MANUAL` か `AUTOMATIC` のあるファイル、または句がなく、プログラムに `AUTOLOCK`、`FILESHARE`、`RM"ANSI"` のどれかがあるファイルです。`SELECT` または `OPEN` の `SHARING WITH ALL OTHER` もレコード順ファイルを共有しますが、書き込むには、ファイルに上の 2 つの `LOCK MODE` 句のどちらかも必要です。`SHARING WITH READ ONLY` では、読むだけの実行しか同時に開けません。**2 つの実行が 1 つの順ファイルを共有せずに開き、どちらかが書く場合、同時には実行できません**。何も設定していないプログラムも同じです。
 
 | この実行 | 別の実行 | 結果 |
 | --- | --- | --- |
-| 句のある `I-O` か `EXTEND`（共通のログなど） | 句か `AUTOLOCK` のある `I-O` か `EXTEND` | 後から開いた実行が終了コード 3 で終わる |
-| 句のある `INPUT` | 句か `AUTOLOCK` のある `I-O` か `EXTEND` | 同じ |
-| 句か `SHARING` のある `INPUT` | 句のない `I-O`、`EXTEND`、`OUTPUT` | 後から開いたほうが 9/065 |
-| 句のある `I-O` か `EXTEND` | 句も `AUTOLOCK` もないすべてのモード（`INPUT` も） | 後から開いたほうが 9/065 |
+| 共有の `EXTEND`（共通のログなど） | 共有の `EXTEND` か `INPUT` | どちらも 00 |
+| 共有の `I-O` | 共有の、`OUTPUT` 以外のすべてのモード | 後から開いた実行が終了コード 3 で終わる |
+| 共有しない `I-O`、`EXTEND`、`OUTPUT` | すべて | 後から開いたほうが 9/065 |
+| 共有しない `INPUT` | `INPUT` | どちらも 00 |
+| 共有しない `INPUT` | `I-O`、`EXTEND`、`OUTPUT` | 後から開いたほうが 9/065 |
 | `LOCK MODE IS EXCLUSIVE`、または `OPEN ... WITH LOCK` | すべて | 後から開いたほうが 9/065 |
-| 句なし | 句なし | どちらも 00。まだ互いに分けていないため、一方が書いたものを他方が上書きすることがある |
 
-`LINE SEQUENTIAL` のファイルでは `LOCK MODE` は何もしないので、句のないファイルとして扱います。`"ANSI"` のない指令 `RM` は、`ORGANIZATION SEQUENTIAL` と書いたものも含め、すべての順ファイルを行順にします。`OPEN ... WITH LOCK` はこれらのファイルでも有効です。
+`LINE SEQUENTIAL` のファイルでは `LOCK MODE` も `RM` も何もしません。`AUTOLOCK` と `FILESHARE` だけがファイルを共有にします。レコードがロックされることはないので、`I-O` も共有できます。`"ANSI"` のない指令 `RM` は、`ORGANIZATION SEQUENTIAL` と書いたものも含め、すべての順ファイルを行順にします。`OPEN ... WITH LOCK` はこれらのファイルでも有効です。
 
-終了コード 3 のときのメッセージは `not supported: OPEN EXTEND of the file LOG-FILE (app.log), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open` で始まります。これにはレコードごとのロックが必要ですが、順ファイルにはまだありません。
+終了コード 3 のときのメッセージは `not supported: OPEN I-O of the file LOG-FILE (app.log), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open` で始まります。これにはレコードごとのロックが必要ですが、実行の間にはまだありません。
 
 設定のしかた：
 
-- **複数の実行が書くログなどのファイル**。それぞれの実行で `WITH LOCK` を付けて開き、下の例のように、状態が 9/065 の間はやり直します。レコード順でも行順でも、`RM` でも `RM"ANSI"` でも、どちらもない場合でも安全です。ただし `SHARING` 句は `WITH LOCK` より優先するので、書かないでください。`OPTIONAL` があると、最初の実行がファイルを作ります（状態 05）。`RM` や `RM"ANSI"` では、これがないと `OPEN EXTEND` は拒否されます。レベル 19（`MF:19`）より前では、下の例のように `RM` か `RM"ANSI"` と `FILE STATUS` があるプログラムは、実行の前に拒否されます。100 回のやり直しはすぐに終わります。別の実行がファイルをもっと長く使う場合は、回数ではなく時間でループを終えてください。
+- **複数の実行がレコードを追加する共通のログ**。ファイルを共有し、`EXTEND` で開きます。最初の例のように `SELECT` に `LOCK MODE IS AUTOMATIC` を書くか、`LINE SEQUENTIAL` のファイルではプログラムを `AUTOLOCK` でコンパイルします。そのファイルを開くすべてのプログラムで、同じようにしてください。各レコードは途切れずに書かれます。複数の実行のレコードは混ざり、順序は決まっていません。
+- **書いている間、実行が独占する必要のあるファイル**。それぞれの実行で `WITH LOCK` を付けて開き、2 つ目の例のように、状態が 9/065 の間はやり直します。レコード順でも行順でも、`RM` でも `RM"ANSI"` でも、どちらもない場合でも安全です。ただし `SHARING` 句は `WITH LOCK` より優先するので、書かないでください。100 回のやり直しはすぐに終わります。別の実行がファイルをもっと長く使う場合は、回数ではなく時間でループを終えてください。
+- **別の実行がレコードを追加している間に読むプログラム**。共通のログと同じように両方のプログラムでファイルを共有し、`INPUT` と `EXTEND` で開きます。ファイルの終わりに達した後、新しいレコードを読むには、閉じてからもう一度開きます。
 - **書く側の終わりを待てる、読むプログラム**。`WITH LOCK` を付けて開き、同じ方法でやり直します。
-- **別の実行が書いている間に読むプログラム**。どちらの実行にも句、`LOCK MODE IS EXCLUSIVE`、`SHARING`、`WITH LOCK`、`RM"ANSI"` がない場合だけ可能です。読む側の句だけを外すと 9/065 になります。古いレコードや途中までのレコードを読むこともあります。書く側にロックが必要なら、1 レコードごとにファイルを閉じるか、実行ごとに別のファイルへ書いてください。
+- **1 つの実行が `REWRITE` で変更するファイル**。その間、ほかの実行は開けません。共有にする設定を外すか、`WITH LOCK` を付けて開いてください。後から開いた実行は、終わらずに 9/065 を受け取ります。
+
+`OPTIONAL` があると、最初の実行がファイルを作ります（状態 05）。`RM` や `RM"ANSI"` では、これがないと `OPEN EXTEND` は拒否されます。レベル 19（`MF:19`）より前では、`RM` か `RM"ANSI"` と `FILE STATUS` があるプログラムは、実行の前に拒否されます。
+
+```cobol
+       SELECT OPTIONAL LOG-FILE ASSIGN TO "app.log"
+           ORGANIZATION SEQUENTIAL
+           LOCK MODE IS AUTOMATIC
+           FILE STATUS IS LOG-STATUS.
+      *> ...
+       01 LOG-STATUS PIC X(2).
+      *> In the PROCEDURE DIVISION:
+           OPEN EXTEND LOG-FILE
+           WRITE LOG-RECORD
+           IF LOG-STATUS NOT = "00"
+               DISPLAY "app.log was not written"
+           END-IF
+```
 
 ```cobol
        SELECT OPTIONAL LOG-FILE ASSIGN TO "app.log"
@@ -746,9 +765,9 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
 
 ## 1 つの実行が 2 度開くファイル（Micro Focus）
 
-1 つの実行は、1 つの相対ファイルまたは索引ファイルを 2 つの `SELECT` で開けます。1 つのプログラムの中でも、2 つのプログラムでもかまいません。2 つ目の `OPEN` が成功するかどうかは、ロックの句と指令で決まります。成功した場合、一方がロックしたレコードに対して、もう一方のファイル状態は 9/068 になります。文字 `9` と値 68 のバイトで、`X"3944"` です。規則は [Micro Focus のレコードのロック](../../dialects/compatibility/execution.md#micro-focus-のレコードのロック)にあります。
+1 つの実行は、1 つのファイルを 2 つの `SELECT` で開けます。1 つのプログラムの中でも、2 つのプログラムでもかまいません。2 つ目の `OPEN` が成功するかどうかは、ロックの句と指令で決まります。成功した場合、一方がロックしたレコードに対して、もう一方のファイル状態は 9/068 になります。文字 `9` と値 68 のバイトで、`X"3944"` です。規則は [Micro Focus のレコードのロック](../../dialects/compatibility/execution.md#micro-focus-のレコードのロック)にあります。
 
-プログラムの動きは、そのファイルに何を設定したかで決まります。どちらのファイルも相手を許す必要があるので、両方に設定してください。`OUTPUT` と `EXTEND` は常にファイルを独占します：
+プログラムの動きは、そのファイルに何を設定したかで決まります。どちらのファイルも相手を許す必要があるので、両方に設定してください。`OUTPUT` と、相対ファイルまたは索引ファイルの `EXTEND` は常にファイルを独占します。`EXTEND` で開いた順ファイルは何もロックしません。`LINE SEQUENTIAL` のファイルも同じで、これには `AUTOLOCK` と `FILESHARE` だけが有効です：
 
 | 設定 | 2 つ目の `OPEN` | ロックされるレコード |
 | --- | --- | --- |
@@ -797,7 +816,8 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
 | `as it is not known whether another file of the run unit still has it locked` | もう一方のファイルの `UNLOCK` の後、失敗した文の後、`LOCK MODE IS AUTOMATIC` のファイルでの `WITH IGNORE LOCK` の後に、ロックが残っているかを述べたマニュアルはありません。`COMMIT` か `CLOSE` でロックを解除してください。または `--unspecified UFI036=unguaranteed` のように、メッセージにあるコードを付けます。その場合、レコードはロックされていないものとします |
 | `UFI033` | ファイルに `SHARING` があり、`LOCK MODE` がありません。`LOCK MODE IS MANUAL` か `AUTOMATIC` を加えてください |
 | `as its RELATIVE KEY has another number` | `READ NEXT` の後、相対ファイルの `RELATIVE KEY` がロックされたレコードの番号になるかを述べたマニュアルはありません。その後でプログラムがこの項目を使わないなら、`--unspecified UFI037=unguaranteed` を付けてください。項目は元のままです。または、順に読むだけのファイルから `RELATIVE KEY` を外してください |
-| `with locks for each record, which are not done here` | この場合のレコードのロックはありません。順ファイル、Server Express 5.0 かレベル 13 より前の版、`USING` のある `SORT`、1 つのファイルの 2 つのハード リンク、最初のファイルが開いている間に別のプログラムが変更した索引ファイルです。2 つ目の `OPEN` の前に最初のファイルを閉じてください |
+| `with locks for each record, which are not done here` | この場合のレコードのロックはありません。編成の違う 2 つのファイル、Server Express 5.0 かレベル 13 より前の版、`USING` のある `SORT`、1 つのファイルの 2 つのハード リンク、最初のファイルが開いている間に別のプログラムが変更した索引ファイルです。2 つ目の `OPEN` の前に最初のファイルを閉じてください |
+| `the two do not describe its records in the same way` | 2 つの順ファイルです。`ORGANIZATION`、`RECORDING MODE`、レコードの長さを同じにしてください |
 | `the system does not tell whether these are two names, hard links, of one file` | Windows で、一部のネットワーク ドライブのようにファイルのインデックスがないドライブの場合です。2 つのファイルが同時に開いていて、一方を変更できます。一方のファイルをローカル ドライブにコピーし、そのコピーでプログラムを実行してください |
 
 ## ディスクがいっぱいのとき（Micro Focus）

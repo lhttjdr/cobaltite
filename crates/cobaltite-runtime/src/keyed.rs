@@ -177,7 +177,7 @@ struct Record {
 }
 
 /// Why the last READ, REWRITE or DELETE is refused, see [`KeyedFile::refused_change`].
-enum Stopped {
+pub(crate) enum Stopped {
     /// Another file deleted the record after it was read: UFI028 and UFI030.
     Deleted(cobaltite_rules::unspecified::Refusal),
     /// [MF] It is not known whether another file has locked the record: UFI034 to UFI036.
@@ -186,6 +186,25 @@ enum Stopped {
     Waits(bool),
     /// [MF] READ NEXT after READ PREVIOUS found no record before the first one: UFI038.
     First(cobaltite_rules::unspecified::Refusal),
+}
+
+impl Stopped {
+    /// The message for the `statement` with the file `name`.
+    pub(crate) fn told(self, name: &str, statement: &str) -> String {
+        let of_record = format!("not supported: {statement} of a record of the file {name}");
+        match self {
+            Stopped::Deleted(r) => r.with(&format!("not supported: {statement} of the record of the file {name} which was read last, as another file deleted it meanwhile")),
+            Stopped::Lock(r) => r.with(&format!("{of_record}, as it is not known whether another file of the run unit still has it locked")),
+            Stopped::First(r) => r.with(&format!("not supported: READ NEXT of the file {name} after READ PREVIOUS found no record before the first one")),
+            Stopped::Waits(true) => format!(
+                "{of_record} WITH WAIT: another file of the same run unit has locked it, which cannot free it while the READ waits, so it would wait for ever (HRLHLHPDFB03)"
+            ),
+            Stopped::Waits(false) => format!(
+                "{of_record}: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever \
+                 (HRCDRHCDIR5P); with NORETRYLOCK its status is 9/068"
+            ),
+        }
+    }
 }
 
 struct Open {
@@ -607,19 +626,7 @@ impl KeyedFile {
     /// record after it was read: no manual tells the status, UFI028, and UFI030 in GnuCOBOL (docs/unspecified-behaviour.md). Or it is not known whether
     /// another file has locked the record, UFI034 to UFI036, or the READ would wait for ever, or which record it reads, UFI038. Nothing was changed.
     pub fn refused_change(&mut self, name: &str, statement: &str) -> Option<String> {
-        let of_record = format!("not supported: {statement} of a record of the file {name}");
-        Some(match self.open.as_mut()?.stopped.take()? {
-            Stopped::Deleted(r) => r.with(&format!("not supported: {statement} of the record of the file {name} which was read last, as another file deleted it meanwhile")),
-            Stopped::Lock(r) => r.with(&format!("{of_record}, as it is not known whether another file of the run unit still has it locked")),
-            Stopped::First(r) => r.with(&format!("not supported: READ NEXT of the file {name} after READ PREVIOUS found no record before the first one")),
-            Stopped::Waits(true) => format!(
-                "{of_record} WITH WAIT: another file of the same run unit has locked it, which cannot free it while the READ waits, so it would wait for ever (HRLHLHPDFB03)"
-            ),
-            Stopped::Waits(false) => format!(
-                "{of_record}: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever \
-                 (HRCDRHCDIR5P); with NORETRYLOCK its status is 9/068"
-            ),
-        })
+        Some(self.open.as_mut()?.stopped.take()?.told(name, statement))
     }
 
     /// For a RELATIVE KEY with this many digits.

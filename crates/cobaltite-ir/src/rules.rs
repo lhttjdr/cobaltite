@@ -92,6 +92,7 @@ pub fn shape(f: &crate::File, p: &crate::Program) -> cobaltite_runtime::connecti
                 is_told: version.looks_at_one_path(),
                 shares: vec![f.shares_file],
                 locks: f.record_locks.into_iter().collect(),
+                is_lines: f.organization == cobaltite_runtime::files::Organization::Lines,
                 policy: p.unspecified.clone(),
             }),
             _ => None,

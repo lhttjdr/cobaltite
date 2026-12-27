@@ -34,7 +34,7 @@ pub enum Locks {
     Unknown,
 }
 
-/// How a relative or indexed file locks its records.
+/// How a file locks its records, which is not line sequential: the records of such a file cannot be locked (BKFHFHSHAFS003).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RecordLocks {
     pub by: Locks,
@@ -105,11 +105,15 @@ struct Lock {
     doubts: Vec<Doubt>,
 }
 
-/// The locks on the records of one path, by the first key or the number.
+/// The locks on the records of one path, by the first key or the number, or in a sequential file by where the record starts.
 #[derive(Debug, Default)]
 pub(crate) struct Table(BTreeMap<Vec<u8>, Vec<Lock>>);
 
 impl Table {
+    pub(crate) fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
     /// Whether another file than `owner` has locked the record. A lock which is accepted as none is gone. `Err`: that is not known.
     pub(crate) fn is_locked(&mut self, key: &[u8], owner: u64, policy: &Policy) -> Result<bool, Refusal> {
         let Some(all) = self.0.get_mut(key) else { return Ok(false) };

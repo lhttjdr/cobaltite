@@ -326,7 +326,8 @@ impl Lowerer<'_> {
             _ if settings.rm.is_some() && !is_lines => Some(Shares::LockMode),
             _ => None,
         };
-        let record_locks = (settings.sees_record_locks && (is_indexed || is_relative)).then(|| self.record_locks(&lock_mode, &locking));
+        // The records of a line sequential file cannot be locked (BKFHFHSHAFS003, HRLHLHPDF611).
+        let record_locks = (settings.sees_record_locks && !is_lines && !file.is_sort_file).then(|| self.record_locks(&lock_mode, &locking));
         // With RM the statuses are "mapped onto their RM equivalents" up to Enterprise Developer 2.1 (lhdrmf01 of
         // Net Express 5.0, HRLHLHDRMF01U923 of 2.1); the table of those (fhscod of Server Express 1.0 and 2.0) is for
         // CONVERTSTATUS"rmstat", which needs NOANS85 (fhcnfg), so which they are is not told. From 3.0 (level 19)
@@ -1134,7 +1135,7 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// [MF] How a relative or indexed file locks its records, by LOCK MODE (HRLHLHPDF209), LOCKING with MS (HRLHLHDMSO01U913), or without a clause AUTOLOCK
+    /// [MF] How a file which is not line sequential locks its records, by LOCK MODE (HRLHLHPDF209), LOCKING with MS (HRLHLHDMSO01U913), or without a clause AUTOLOCK
     /// (HRCDRHCDIR1F) and RM (HRCDRHCDIR5R); see `record_locks` of cobaltite-runtime.
     fn record_locks(&self, lock_mode: &Option<Rc<Tree>>, locking: &Option<Rc<Tree>>) -> RecordLocks {
         let settings = &self.program.settings;

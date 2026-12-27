@@ -1750,6 +1750,7 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
 - `COMMIT` 和 `ROLLBACK`：HRLHLHPDF808、HRLHLHPDFB06。
 - 同一页中互相矛盾的两条规则：HRLHLHPDFA07 说以 `OUTPUT` 打开的文件，以及以 `EXTEND` 打开的相对文件或索引文件始终独占，而它的表在有 `SHARING WITH ALL OTHER` 或 `READ ONLY` 时允许别人打开（`UFI025`）。
 - 行顺序文件的 `LOCK MODE`：HRLHLHPDF209 和 HRLHLHPDF611 的表称其为“注释”，而 HRLHLHPDF611 的正文和 BKFHFHSHAFS002 说这类文件可以共享。这里以该子句的页面为准。
+- 顺序文件：Server Express 2.0 的 lrpdf6，10.1.6.5.3 和 10.1.6.5.4，表 10-5 和 10-6（HRLHLHPDF611）：记录顺序文件以 `INPUT`、`I-O` 和 `EXTEND` 打开时都可以共享，只有 `I-O` 锁定记录（`EXTEND` 为“No lock”）；行顺序文件的记录“cannot be locked”（BKFHFHSHAFS003）。HRLHLHPDFB03 说几个运行单元可以一起扩展一个文件，记录“in unspecified order”。
 - 知识库（community.rocketsoftware.com）：KB 4038（`REWRITE` 释放刚读取的记录的锁）、KB 4543 和 KB 7229（同一运行单元内的 9/068）、KB 7274（意外的 9/068）。
 - 还阅读了：Enterprise Developer 6.0、8.0 和 11.0，Visual COBOL 11.0 和 12.0 的相同章节；Net Express 3.1、Server Express 2.0 和 5.1 WP2；Object COBOL 4.1 的 fhmusr；MPE COBOL 5.0 的系统参考。
 - 关于记录锁，各页面都没有说明的：`READ IGNORE LOCK` 是否锁定空闲的记录（`UFI034`）；`UNLOCK` 与运行单元中另一个 `SELECT` 的锁（`UFI036`）；失败的操作是否释放单个锁（`UFI035`）；只因 `SHARING` 而允许别人打开的文件锁定什么（`UFI033`；HRLHLHCPRO01U019 说在 `READ ONLY` 和 `ALL OTHER` 时记录锁“有效”，HRLHLHPDF209 说 `SHARING` 决定记录锁是否有效，但两者都没有说哪个 `READ` 会锁定）；9/068 之后的 `RELATIVE KEY`（`UFI037`，见下）；`SORT USING` 遇到已锁定的记录，其 `OPEN` 被拒绝。

@@ -297,15 +297,17 @@ fn external_files_shared_in_two_ways_hrcdrhcdir1f_hrlhlhdmso01u913() {
 }
 
 /// SORT opens the files of USING and GIVING, so it fails for a path which another file has open, but not where it only
-/// reads what the other reads.
+/// reads what the other reads, or with AUTOLOCK what the other one extends (HRCDRHCDIR1F).
 #[test]
 fn sort_using_and_giving_hrlhlhcpro01u019() {
-    let sorted = |f: &str, using: &str, giving: &str| {
-        let source = program("", "'@/there'", "'@/there'", "", &format!("OPEN {f} F PERFORM TELL SORT W ON ASCENDING KEY RW USING {using} GIVING {giving} DISPLAY 'SORTED'"));
+    let sorted_with = |head: &str, f: &str, using: &str, giving: &str| {
+        let source = program(head, "'@/there'", "'@/there'", "", &format!("OPEN {f} F PERFORM TELL SORT W ON ASCENDING KEY RW USING {using} GIVING {giving} DISPLAY 'SORTED'"));
         let source = source.replace("DATA DIVISION.", "    SELECT W ASSIGN TO 'work'.\n    SELECT H ASSIGN TO '@/other'.\nDATA DIVISION.");
         ran(&source.replace("WORKING-STORAGE", "SD W.\n01 RW PIC X(5).\nFD H.\n01 RH PIC X(5).\nWORKING-STORAGE"))
     };
+    let sorted = |f: &str, using: &str, giving: &str| sorted_with("", f, using, giving);
     assert_eq!(sorted("INPUT", "G", "H").out, "00\nSORTED\n");
+    assert_eq!(sorted_with("$SET AUTOLOCK", "EXTEND", "G", "H").out, "00\nSORTED\n");
     for (f, using, giving, what) in [("EXTEND", "G", "H", "opening G for SORT"), ("INPUT", "G", "G", "opening G for SORT")] {
         let r = sorted(f, using, giving);
         assert_eq!((r.out.as_str(), r.there.as_str()), ("00\n", THERE), "{f} {giving}");
@@ -314,26 +316,17 @@ fn sort_using_and_giving_hrlhlhcpro01u019() {
     }
 }
 
-/// AUTOLOCK, and FILESHARE, which is AUTOLOCK and WRITELOCK, share INPUT, I-O and EXTEND (HRCDRHCDIR1F, HRCDRHCDIR36): where the
-/// table allows both, the locks for each record are needed, which are not done for sequential files, so the OPEN is refused before it does
-/// anything. OUTPUT is exclusive with them too, and so is EXTEND of a relative file (HRLHLHPDFA07).
+/// AUTOLOCK, and FILESHARE, which is AUTOLOCK and WRITELOCK, share INPUT, I-O and EXTEND (HRCDRHCDIR1F, HRCDRHCDIR36), of record sequential and of line
+/// sequential files (HRLHLHPDF611). OUTPUT is exclusive with them too, and so is EXTEND of a relative file (HRLHLHPDFA07).
 #[test]
-fn autolock_and_fileshare_hrcdrhcdir1f_hrcdrhcdir36_hrlhlhpdfa07() {
-    for set in ["$SET AUTOLOCK", "$SET FILESHARE"] {
+fn autolock_and_fileshare_hrcdrhcdir1f_hrcdrhcdir36_hrlhlhpdfa07_hrlhlhpdf611() {
+    for (set, clauses) in [("$SET AUTOLOCK", ""), ("$SET FILESHARE", ""), ("$SET AUTOLOCK", "ORGANIZATION LINE SEQUENTIAL"), ("$SET FILESHARE", "ORGANIZATION LINE SEQUENTIAL")] {
         for first in MODES {
             for second in MODES {
-                let r = ran(&both(set, first, second));
-                let what = format!("{set}: {second} after {first}");
-                if first == "OUTPUT" || second == "OUTPUT" {
-                    assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "00\n9/065\n"), "{what}");
-                } else if first == "INPUT" && second == "INPUT" {
-                    assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "00\n00\n"), "{what}");
-                } else {
-                    let text = r.ended.unwrap_or_else(|| panic!("{what} ended well"));
-                    assert!(text.starts_with(&format!("not supported: OPEN {second} of the file G (")), "{text}");
-                    assert!(text.contains(&format!("which the file F of the same run unit has open {first}: with AUTOLOCK or FILESHARE")), "{text}");
-                    assert_eq!((r.out.as_str(), r.there.as_str()), ("00\n", THERE), "{what}");
-                }
+                let r = ran(&program(set, "'@/there'", "'@/there'", clauses, &format!("OPEN {first} F PERFORM TELL OPEN {second} G PERFORM TELL")));
+                let expected = if first == "OUTPUT" || second == "OUTPUT" { "00\n9/065\n" } else { "00\n00\n" };
+                assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, expected), "{set} {clauses}: {second} after {first}");
+                assert_eq!(r.there, if first == "OUTPUT" { "" } else { THERE }, "{set} {clauses}: {second} after {first}");
             }
         }
     }
@@ -428,12 +421,39 @@ fn opened(head: &str, clauses: &str, first: &str, second: &str) -> String {
     program(head, "'@/there'", "'@/there'", clauses, &format!("{made} OPEN {first} PERFORM TELL OPEN {second} PERFORM TELL"))
 }
 
-/// The OPEN of G is refused as both files could be open, by LOCK MODE or SHARING, and sequential ones have no locks for records yet.
-fn refused_for_locks(r: Ran, what: &str) {
-    let text = r.ended.unwrap_or_else(|| panic!("{what} ended well: {}", r.out));
-    assert!(text.starts_with("not supported: OPEN ") && text.contains("which the file F of the same run unit has open "), "{what}: {text}");
-    assert!(text.contains("with LOCK MODE IS MANUAL or AUTOMATIC, which RM sets too, or with SHARING both can have it open (HRLHLHPDF209, HRCDRHCDIR5R, HRLHLHCPRO01U019; HRLHLHPDFA07)"), "{what}: {text}");
-    assert!(text.ends_with("with locks for each record, which are not done here") && r.out == "00\n", "{what}: {text}: {}", r.out);
+/// A sequential file and a relative one at one path which both could be open (HRLHLHPDFA07): they do not have their records together, so that the second
+/// OPEN is refused, and the file stays as it is.
+#[test]
+fn relative_beside_sequential_is_refused_hrlhlhpdfa07() {
+    let source = opened("", "LOCK MODE IS AUTOMATIC", "I-O F", "I-O G").replacen("SELECT G ASSIGN TO '@/there'", "SELECT G ASSIGN TO '@/there' ORGANIZATION RELATIVE", 1);
+    let r = ran(&source);
+    let text = r.ended.unwrap_or_else(|| panic!("ended well: {}", r.out));
+    assert!(text.starts_with("not supported: OPEN I-O of the file G (") && text.contains("which the file F of the same run unit has open I-O: "), "{text}");
+    assert!(text.contains("with LOCK MODE IS MANUAL or AUTOMATIC, which RM sets too, or with SHARING both can have it open (HRLHLHPDF209, HRCDRHCDIR5R, HRLHLHCPRO01U019; HRLHLHPDFA07)"), "{text}");
+    assert!(text.ends_with("with locks for each record, which are not done here") && r.out == "00\n" && r.there == "one  ", "{text}: {}", r.out);
+}
+
+/// Two sequential files which both can be open at one path (HRLHLHPDFA07) but do not describe its records alike, so that one does not find where those of the
+/// other one start: the second OPEN is refused. Two which only read are no question, and neither is a shorter record in a line sequential file.
+#[test]
+fn sequential_files_described_in_two_ways_are_refused_hrlhlhpdfa07() {
+    let longer = |source: String| source.replace("01 RG PIC X(5)", "01 RG PIC X(10)");
+    let varying = |source: String| source.replace("FD G.", "FD G RECORDING MODE IS V.");
+    let lines = |source: String| source.replacen("SELECT G ASSIGN TO '@/there'", "SELECT G ASSIGN TO '@/there' ORGANIZATION LINE SEQUENTIAL", 1);
+    let automatic = |first: &str, second: &str| opened("", "LOCK MODE IS AUTOMATIC", first, second);
+    for (first, second) in [("I-O", "I-O"), ("EXTEND", "EXTEND"), ("EXTEND", "INPUT")] {
+        let source = || automatic(&format!("{first} F"), &format!("{second} G"));
+        let by_lines = lines(opened("$SET AUTOLOCK", "", &format!("{first} F"), &format!("{second} G")));
+        for source in [longer(source()), varying(source()), by_lines] {
+            let r = ran(&source);
+            let text = r.ended.unwrap_or_else(|| panic!("{second} after {first} ended well: {}\n{source}", r.out));
+            assert!(text.starts_with(&format!("not supported: OPEN {second} of the file G (")) && text.contains("and the two do not describe its records in the same way, "), "{text}");
+            assert!(text.ends_with("both can have it open (HRLHLHPDFA07), which is not done here then") && r.out == "00\n" && r.there == "one  ", "{text}: {}", r.out);
+        }
+    }
+    assert_eq!(ran(&longer(automatic("INPUT F", "INPUT G"))).out, "00\n00\n");
+    let shorter = longer(program("$SET AUTOLOCK", "'@/there'", "'@/there'", "ORGANIZATION LINE SEQUENTIAL", "OPEN EXTEND F PERFORM TELL OPEN INPUT G PERFORM TELL"));
+    assert_eq!(ran(&shorter).out, "00\n00\n");
 }
 
 /// LOCK MODE and SHARING of the SELECT (HRLHLHPDF209) with each pair of modes. EXCLUSIVE, and SHARING WITH NO OTHER, keep out every
@@ -458,11 +478,8 @@ fn lock_mode_and_sharing_of_the_select_hrlhlhpdf209_hrlhlhpdfa07_bkfhfhshafs002(
                     continue;
                 }
                 let r = opens(clauses, first, second);
-                match () {
-                    _ if both_read => assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "00\n00\n"), "{what}"),
-                    _ if first == "OUTPUT" || second == "OUTPUT" => assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "00\n9/065\n"), "{what}"),
-                    _ => refused_for_locks(r, &what),
-                }
+                let expected = if first == "OUTPUT" || second == "OUTPUT" { "00\n9/065\n" } else { "00\n00\n" };
+                assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, expected), "{what}");
             }
         }
     }
@@ -498,6 +515,11 @@ fn what_tells_how_a_file_is_shared_hrlhlhcpro01u019_hrlhlhpdfa07() {
         ("$SET AUTOLOCK", "LOCK MODE IS EXCLUSIVE", "INPUT F", "INPUT G", LOCKED),
         ("$SET AUTOLOCK", "", "I-O F WITH LOCK", "INPUT G", LOCKED),
         ("$SET AUTOLOCK", "SHARING WITH READ ONLY", "I-O F", "I-O G", LOCKED),
+        ("", "LOCK MODE IS MANUAL SHARING WITH ALL OTHER", "I-O F", "I-O G WITH LOCK", BOTH),
+        ("", "LOCK MODE IS AUTOMATIC", "EXTEND F", "INPUT G", BOTH),
+        // Only an OPEN I-O locks records, so nothing is left open without LOCK MODE here.
+        ("", "", "EXTEND SHARING WITH READ ONLY F", "INPUT SHARING WITH ALL OTHER G", BOTH),
+        ("", "SHARING WITH ALL OTHER", "EXTEND F", "EXTEND G", BOTH),
         // LOCK MODE is documentary for a line sequential file (HRLHLHPDF209).
         ("", "ORGANIZATION LINE SEQUENTIAL LOCK MODE IS EXCLUSIVE", "INPUT F", "INPUT G", BOTH),
         ("", "ORGANIZATION LINE SEQUENTIAL LOCK MODE IS AUTOMATIC", "EXTEND F", "INPUT G", LOCKED),
@@ -507,13 +529,17 @@ fn what_tells_how_a_file_is_shared_hrlhlhcpro01u019_hrlhlhpdfa07() {
         let r = ran(&opened(head, clauses, first, second));
         assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, expected), "{head} {clauses}: {first}, {second}");
     }
+    // UFI033: which records it locks is not told without LOCK MODE IS MANUAL or AUTOMATIC.
     for (clauses, first, second) in [
-        ("LOCK MODE IS MANUAL SHARING WITH ALL OTHER", "I-O F", "I-O G WITH LOCK"),
         ("", "I-O SHARING WITH READ ONLY F", "INPUT SHARING WITH ALL OTHER G"),
         ("LOCK MODE IS EXCLUSIVE", "I-O SHARING WITH ALL F", "I-O SHARING ALL OTHER G"),
-        ("LOCK MODE IS AUTOMATIC", "EXTEND F", "INPUT G"),
     ] {
-        refused_for_locks(ran(&opened("", clauses, first, second)), &format!("{clauses}: {first}, {second}"));
+        let source = opened("", clauses, first, second);
+        let r = ran(&source);
+        let text = r.ended.unwrap_or_else(|| panic!("{clauses}: {first}, {second} ended well: {}", r.out));
+        assert!(text.starts_with("not supported: OPEN ") && text.contains("(UFI033 unspecified.files.shared-without-lock-mode, unknown:") && r.out == "00\n", "{text}: {}", r.out);
+        let r = ran_by(&source, Dialect::MicroFocus, Some("MF:2.3U2"), &["UFI033=unguaranteed"]);
+        assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, BOTH), "{clauses}: {first}, {second}");
     }
     // SHARING ALL is of F alone; for G, which has no LOCK MODE, it would be refused.
     let source = program("", "'@/there'", "'@/other'", "", "OPEN INPUT SHARING WITH ALL OTHER F OUTPUT G PERFORM TELL");
@@ -528,9 +554,8 @@ fn rm_locks_automatically_hrcdrhcdir5r() {
         let source = opened("$SET RM\"ANSI\"", clauses, first, second).replace("SELECT F", "SELECT OPTIONAL F");
         ran_by(&source, Dialect::MicroFocus, Some("MF:19"), &[])
     };
-    refused_for_locks(opens("", "I-O F", "I-O G"), "RM");
-    assert_eq!(opens("ORGANIZATION RELATIVE", "I-O F", "I-O G").out, "00\n00\n");
     for clauses in ["", "ORGANIZATION RELATIVE"] {
+        assert_eq!(opens(clauses, "I-O F", "I-O G").out, "00\n00\n", "{clauses}");
         assert_eq!(opens(clauses, "INPUT F", "INPUT G").out, "00\n00\n", "{clauses}");
     }
     assert_eq!(opens("ORGANIZATION RELATIVE LOCK MODE IS EXCLUSIVE", "INPUT F", "INPUT G").out, "00\n9/065\n");

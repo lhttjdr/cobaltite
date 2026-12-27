@@ -23,7 +23,7 @@ use std::time::{Duration, Instant};
 
 /// How often something is tried again which another run is about to finish, and how long is waited before.
 pub const TRIES: usize = 20;
-const PAUSE: Duration = Duration::from_millis(10);
+pub(crate) const PAUSE: Duration = Duration::from_millis(10);
 
 /// How long [`replace`] waits for others to close the file.
 const REPLACING: Duration = Duration::from_secs(5);

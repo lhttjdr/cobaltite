@@ -1750,6 +1750,7 @@ Net Express 3.0 と Server Express 1.0 からは、マニュアルで決まっ�
 - `COMMIT` と `ROLLBACK`：HRLHLHPDF808、HRLHLHPDFB06。
 - 1 つのページの中で矛盾する 2 つの規則：HRLHLHPDFA07 では、`OUTPUT` で開いたファイルと、`EXTEND` で開いた相対ファイルか索引ファイルは常に排他ですが、その表は `SHARING WITH ALL OTHER` か `READ ONLY` があればほかが開くことを許します（`UFI025`）。
 - 行順ファイルの `LOCK MODE`：HRLHLHPDF209 と HRLHLHPDF611 の表では「注記」ですが、HRLHLHPDF611 の本文と BKFHFHSHAFS002 はこのようなファイルの共有に触れています。句のページに従います。
+- 順ファイル：Server Express 2.0 の lrpdf6 の 10.1.6.5.3 と 10.1.6.5.4、表 10-5 と 10-6（HRLHLHPDF611）。レコード順ファイルは `INPUT`、`I-O`、`EXTEND` のどれでも共有でき、レコードをロックするのは `I-O` だけです（`EXTEND` は「No lock」）。行順ファイルのレコードは「cannot be locked」です（BKFHFHSHAFS003）。HRLHLHPDFB03 では、複数の実行単位が 1 つのファイルに一緒に追加でき、レコードは「in unspecified order」です。
 - ナレッジベース（community.rocketsoftware.com）：KB 4038（`REWRITE` は直前に読んだレコードのロックを解除する）、KB 4543 と KB 7229（1 つの実行単位の中の 9/068）、KB 7274（予期しない 9/068）。
 - ほかに読んだもの：Enterprise Developer 6.0、8.0、11.0 と Visual COBOL 11.0、12.0 の同じ章、Net Express 3.1、Server Express 2.0 と 5.1 WP2、Object COBOL 4.1 の fhmusr、MPE COBOL 5.0 のシステム リファレンス。
 - レコードのロックについて、どのページでも決まっていないこと：`READ IGNORE LOCK` が空いているレコードをロックするか（`UFI034`）、`UNLOCK` と実行単位の別の `SELECT` のロック（`UFI036`）、失敗した操作が単一のロックを解除するか（`UFI035`）、`SHARING` だけによってほかが開けるファイルで何がロックされるか（`UFI033`。HRLHLHCPRO01U019 は `READ ONLY` と `ALL OTHER` でレコードのロックが「有効」だとし、HRLHLHPDF209 は `SHARING` がロックの有効性を決めるとしますが、どちらもロックする `READ` を挙げていません）、9/068 の後の `RELATIVE KEY`（`UFI037`、下記）、ロックされたレコードに対する `SORT USING`（その `OPEN` を拒否します）。

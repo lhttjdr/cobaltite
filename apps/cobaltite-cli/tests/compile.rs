@@ -616,7 +616,7 @@ fn locking_program(name: &str, head: &str, kind: &str, clauses: [&str; 3], proce
 /// Locks for records in compiled programs, as `run` has them (crates/cobaltite-interp/tests/mf_record_locks/cases.rs has each rule): which READ locks (HRLHLHPDFB03), what
 /// frees the lock (BKFHFHSHAFS008, BKFHFHSHAFS011, HRLHLHPDFC0A, HRLHLHPDF808, HRLHLHPDFB06), 9/068 (BKFHFHSHAFS012, HRLHLHPDFB07, HRLHLHPDF80B), WRITELOCK (HRCDRHCDIR7C),
 /// LOCKING of MS and of the OPEN (HRLHLHDMSO01U914), READ PREVIOUS (HRLHLHPDFB03), and the refusals: a READ which would wait for ever (HRLHLHPDFB03, HRCDRHCDIR5P), the points UFI033 to UFI038, an EXTERNAL
-/// file which two programs lock in two ways (HRLHLHPDF409), SORT USING and sequential files (HRLHLHPDFA07).
+/// file which two programs lock in two ways (HRLHLHPDF409), SORT USING (HRLHLHPDFA07); and sequential files: locks with I-O, and EXTEND of both (HRLHLHPDF611).
 #[test]
 fn locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf409() {
     let options = match native::options() {
@@ -678,8 +678,11 @@ fn locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf4
     programs.push(("sort".into(), sort, "", "00", "with locks for each record, which are not done here"));
     let sequential = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO \"path.dat\" LOCK MODE IS AUTOMATIC FILE STATUS S.\n\
         SELECT G ASSIGN TO \"path.dat\" LOCK MODE IS AUTOMATIC FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 RF PIC X(3).\nFD G.\n01 RG PIC X(3).\nWORKING-STORAGE SECTION.\n01 S PIC X(2).\n\
-        PROCEDURE DIVISION.\nOPEN OUTPUT F WRITE RF FROM \"ONE\" CLOSE F OPEN I-O F DISPLAY S OPEN I-O G DISPLAY S.\nSTOP RUN.\n";
-    programs.push(("sequential".into(), sequential.into(), "", "00", "with locks for each record, which are not done here"));
+        PROCEDURE DIVISION.\nOPEN OUTPUT F WRITE RF FROM \"ONE\" CLOSE F OPEN I-O F DISPLAY S OPEN I-O G DISPLAY S\n\
+        READ F READ G DISPLAY S REWRITE RF FROM \"TWO\" DISPLAY S READ G DISPLAY RG REWRITE RG FROM \"SIX\" DISPLAY S CLOSE F G\n\
+        OPEN EXTEND F OPEN EXTEND G DISPLAY S WRITE RG FROM \"NEW\" WRITE RF FROM \"END\" CLOSE G OPEN INPUT G PERFORM 3 TIMES READ G DISPLAY RG END-PERFORM.\nSTOP RUN.\n";
+    // 9/068 is "9D".
+    programs.push(("sequential".into(), sequential.into(), "", "00 00 9D 00 TWO 00 00 SIX NEW END", ""));
 
     parallel::each(&programs, || (), |_, (name, text, level, displayed, refusal)| {
         let folder = work.join(name);
