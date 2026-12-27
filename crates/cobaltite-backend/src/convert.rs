@@ -591,15 +591,16 @@ pub(crate) fn read_inputs(read: &Inputs) -> ReadInputs {
 
 impl Retained {
     /// Puts the data of other classes into the tree by `inherit`; what the file has itself stays in [`Retained::own_tree`].
-    /// `read` and `bytes`: what was read for it, and the codes of the characters there.
-    pub(crate) fn inherit(&mut self, read: &Inputs, bytes: &SourceBytes, inherit: impl FnOnce(&Rc<Tree>) -> Inherited) {
+    /// That gives what was read for it too, and the codes of the characters there.
+    pub(crate) fn inherit(&mut self, inherit: impl FnOnce(&Rc<Tree>) -> (Inherited, Inputs, SourceBytes)) {
         let Some(tree) = self.tree.clone() else { return };
         let own = tree.copied();
         self.number_as(&tree, &own);
-        self.inherited = Some(inherit(&tree));
+        let (inherited, read, bytes) = inherit(&tree);
+        self.inherited = Some(inherited);
         self.own = Some(own);
-        self.read_for_classes = read_inputs(read);
-        Arc::make_mut(&mut self.source_bytes).extend(bytes.clone());
+        self.read_for_classes = read_inputs(&read);
+        Arc::make_mut(&mut self.source_bytes).extend(bytes);
     }
 
     /// The nodes of a copy are where those are which it is made of.

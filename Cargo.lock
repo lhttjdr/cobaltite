@@ -560,6 +560,7 @@ dependencies = [
 name = "cobaltite-api"
 version = "0.1.0"
 dependencies = [
+ "cobaltite-core",
  "serde",
  "serde_json",
 ]

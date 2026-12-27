@@ -1515,7 +1515,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
     let paths = json::Paths::new(o.project.as_deref());
     let jobs = o.jobs.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get())).min(files.len()).max(1);
     let mut shown = Shown::default();
-    let mut classes = with_data::Classes::new(o, &shared, &config, &files);
+    let sources = with_data::Sources::new();
     let stopped = if jobs == 1 {
         let mut reading = match reading::Reading::shared(o, &shared, config.clone(), show == Show::Lint) {
             Ok(r) => r,
@@ -1524,9 +1524,10 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
                 return ExitCode::from(code);
             }
         };
-        files.iter().enumerate().find_map(|(i, file)| shown.show(semantic_of(o, &paths, &mut reading, file, show, Some((&mut classes, i)))))
+        let mut classes = with_data::Classes::new(o, &shared, &config, &files, &sources);
+        files.iter().enumerate().find_map(|(i, file)| shown.show(semantic_of(o, &paths, &mut reading, file, show, &mut classes, i)))
     } else {
-        semantic_on_threads(o, &shared, &config, &paths, &files, show, jobs, &mut classes, &mut shown)
+        semantic_on_threads(o, &shared, &config, &paths, &files, show, jobs, &sources, &mut shown)
     };
     if let Some(code) = stopped {
         return code;
@@ -1603,8 +1604,6 @@ struct Semantic {
     lint: Option<(PathBuf, lint::File)>,
     /// The file could not be read, which ends the command with this code after what came before.
     stop: Option<ExitCode>,
-    /// Nothing was found yet: a class of it gets data of another source by WITH DATA, and the thread has not got that.
-    waits: bool,
 }
 
 /// What [`cmd_semantic`] showed so far, file after file in the order they were given.
@@ -1640,28 +1639,19 @@ impl Shown {
 
 /// [`cmd_semantic`] with `jobs` threads, each with its own way of reading the files, which take
 /// them one after the other; what each finds is shown in the order of the files. The grammars are
-/// shared by all of them. A file which needs the tree of another one, which cannot leave its thread, is read here, when its
-/// turn to be shown comes.
+/// shared by all of them. The trees of the classes which others get data of cannot leave their thread, so each has its own.
 #[allow(clippy::too_many_arguments)]
-fn semantic_on_threads(o: &Options, shared: &reading::Shared, config: &ParserConfig, paths: &json::Paths, files: &[PathBuf], show: Show, jobs: usize, classes: &mut with_data::Classes, shown: &mut Shown) -> Option<ExitCode> {
-    let start = || reading::Reading::shared(o, shared, config.clone(), show == Show::Lint).map_err(|reading::Failed(e, code)| (e, code));
-    let mut here = None;
+fn semantic_on_threads(o: &Options, shared: &reading::Shared, config: &ParserConfig, paths: &json::Paths, files: &[PathBuf], show: Show, jobs: usize, sources: &with_data::Sources, shown: &mut Shown) -> Option<ExitCode> {
+    let start = || {
+        let reading = reading::Reading::shared(o, shared, config.clone(), show == Show::Lint).map_err(|reading::Failed(e, code)| (e, code));
+        reading.map(|r| (r, with_data::Classes::new(o, shared, config, files, sources)))
+    };
     cobaltite_cli::scan::on_threads(
         jobs,
         files.len(),
         start,
-        |reading, i| semantic_of(o, paths, reading, &files[i], show, None),
-        |i, found| {
-            let found = found.and_then(|found| {
-                if !found.waits {
-                    return Ok(found);
-                }
-                if here.is_none() {
-                    here = Some(start()?);
-                }
-                let reading = here.as_mut().expect("internal error: no reader");
-                Ok(semantic_of(o, paths, reading, &files[i], show, Some((&mut *classes, i))))
-            });
+        |(reading, classes), i| semantic_of(o, paths, reading, &files[i], show, classes, i),
+        |_, found| {
             let found = found.unwrap_or_else(|(e, code)| Semantic { errors: format!("{e}\n"), stop: Some(ExitCode::from(code)), ..Default::default() });
             shown.show(found)
         },
@@ -1669,8 +1659,8 @@ fn semantic_on_threads(o: &Options, shared: &reading::Shared, config: &ParserCon
 }
 
 /// Parses and analyzes one file for [`cmd_semantic`]. `classes`: where the classes are whose data it gets by WITH DATA, with
-/// the number of the file; without them such a file waits ([`Semantic::waits`]).
-fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading, file: &Path, show: Show, classes: Option<(&mut with_data::Classes, usize)>) -> Semantic {
+/// the `number` of the file.
+fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading, file: &Path, show: Show, classes: &mut with_data::Classes, number: usize) -> Semantic {
     let mut found = Semantic::default();
     let read = match reading.read(o, file) {
         Ok(r) => r,
@@ -1752,17 +1742,7 @@ fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading,
         }
     };
     // [MF OO COBOL] The data of a class of another source, by WITH DATA (HRLHLHOOXT02).
-    let inherited = match cobaltite_semantics::inherited::needs_earlier(tree) {
-        true => {
-            let Some((classes, number)) = classes else {
-                // It is read again.
-                cobaltite_rules::unspecified::take_reached();
-                return Semantic { waits: true, ..Default::default() };
-            };
-            Some(classes.inherit(number, tree))
-        }
-        false => None,
-    };
+    let inherited = cobaltite_semantics::inherited::needs_earlier(tree).then(|| classes.inherit(number, tree));
     let policy = read.semantics.rules.unspecified.clone();
     let mut model = cobaltite_semantics::analyze(tree, read.semantics);
     if let Some(inherited) = &inherited {

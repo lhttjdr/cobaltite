@@ -24,6 +24,8 @@ pub struct ProjectClasses {
 struct Found {
     headings: HashMap<String, Headings>,
     jobs: Vec<IndexJob>,
+    /// Those of `jobs`.
+    of_jobs: Vec<Headings>,
     fingerprint: String,
 }
 
@@ -54,21 +56,25 @@ impl ProjectClasses {
             (key, headings)
         };
         let headings: HashMap<String, Headings> = self.programs.iter().map(of).collect();
-        let with_classes = self.programs.iter().filter(|f| headings.get(&key(f)).is_some_and(|h| h.may_have_classes));
+        let with_classes = self.programs.iter().filter_map(|f| Some((f, headings.get(&key(f)).filter(|h| h.may_have_classes)?.clone())));
         let job = |file: &String| IndexJob { file: file.clone(), settings: self.project.settings_with(Path::new(file), &self.command_line) };
-        let jobs: Vec<IndexJob> = with_classes.map(job).collect();
+        let (jobs, of_jobs): (Vec<IndexJob>, Vec<Headings>) = with_classes.map(|(file, h)| (job(file), h)).unzip();
         // FNV-1a.
         let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-        for byte in format!("{jobs:?}").bytes() {
+        for byte in format!("{jobs:?}{of_jobs:?}").bytes() {
             hash = (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
         }
-        Found { headings, jobs, fingerprint: format!("{hash:016x}") }
+        Found { headings, jobs, of_jobs, fingerprint: format!("{hash:016x}") }
     }
 }
 
 impl ClassSources for ProjectClasses {
     fn jobs(&self) -> &[IndexJob] {
         &self.found().jobs
+    }
+
+    fn headings(&self) -> &[Headings] {
+        &self.found().of_jobs
     }
 
     fn fingerprint(&self) -> &str {

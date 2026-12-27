@@ -148,8 +148,8 @@ fn key_on(job: &IndexJob, read: &ReadInputs, tool: &Tool, kept: &Path, today: Op
             continue;
         }
         // [MF] Where a class has WITH DATA, the other class is looked for in the sources of the project which have classes
-        // (HRLHLHOOXT02, 15.2.1). They are among `files`, so that a change of one counts; that one was added, was removed or
-        // has another setting shows here.
+        // (HRLHLHOOXT02, 15.2.1). Those which were parsed for it are among `files`; that one was added or removed, has another
+        // setting, or has other classes now, so that it would be parsed too, shows here.
         if let Some(used) = variable.strip_prefix(CLASS_SOURCES) {
             (tool.classes.as_ref()?.fingerprint() == used).then_some(())?;
             part("classes", used.as_bytes());

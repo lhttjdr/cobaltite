@@ -26,9 +26,10 @@ The key of a unit is the SHA-256 of all of these:
 - [MF] where a level 78 constant uses DATE-COMPILED (HRLHLHPDF40R), the date it gave: `read.variables` then has
   `SOURCE_DATE_EPOCH` (whose value counts as that of any variable) and `DATE-COMPILED=<YYYYMMDD>`, the date the
   analysis used, which is no variable; a unit whose date is not today's has no key, so it is analysed again;
-- [MF] where a class has WITH DATA (HRLHLHOOXT02), the bytes of every program of the project which has a class, and of its
-  copybooks, and which programs these are, with their settings: `read.variables` then has `CLASS-SOURCES=<hash>`, which is
-  no variable. So a change of any class, a new one or a removed one makes the units with WITH DATA be analysed again;
+- [MF] where a class has WITH DATA (HRLHLHOOXT02), the bytes of the programs which were parsed to find that class
+  and those it gets data of itself, and of their copybooks; and which programs of the project have classes, with their settings
+  and the names of the classes: `read.variables` then has `CLASS-SOURCES=<hash>`, which is no variable. So a change of the
+  other class, and a class which is new, was removed or has another name, make the units with WITH DATA be analysed again;
 - the version of cobaltite and the hash of its executable;
 - the version of the format;
 - the names of its programs whose ids have `@<unit>` because another unit has a program of that id

@@ -351,3 +351,93 @@ fn an_incremental_graph_is_the_full_one_11_3_2_1() {
         let _ = std::fs::remove_dir_all(d);
     }
 }
+
+/// Only the sources which can have the class are parsed for it, by what CLASS-CONTROL gives each class (HRLHLHOOXT04), and
+/// where that is in a copybook the class is found too. A unit WITH DATA depends on the sources of the class and of the one
+/// that gets its data from, and on which classes there are (11.3.2.1).
+#[test]
+fn only_sources_which_can_have_the_class_hrlhlhooxt04() {
+    let toml = "[source]\nformat = \"fixed\"\ndialect = \"mf\"\n".to_string();
+    let root = |size: u32| class("Root", "DATA IS PROTECTED INHERITS FROM Base", &format!("Deep PIC X({size})"), "Deep");
+    let middle = class("Account", "DATA IS PROTECTED INHERITS FROM Root WITH DATA", "Item PIC X(5)", "Item Deep");
+    let other = |name: &str, size: u32| {
+        let text = class(name, "DATA IS PROTECTED INHERITS FROM Base", &format!("Far PIC X({size})"), "Far");
+        text.replace("           Savings IS CLASS \"savings\"\n", &format!("           {name} IS CLASS \"{}\"\n", name.to_lowercase()))
+    };
+    let mut files = vec![("Account.cbl", middle.clone()), ("Other.cbl", other("Far-1", 5)), ("Root.cbl", root(5)), ("Savings.cbl", savings("Item Deep Own")), ("cobaltite.toml", toml)];
+    files.push(("CONTROL.cpy", "           Account IS CLASS \"account\"\n".to_string()));
+    let dir = folder("needed", &files);
+    let outside = |name: &str| dir.with_file_name(format!("{}-{name}", dir.file_name().unwrap().to_str().unwrap()));
+    let analyze = |name: &str, base: Option<&Path>| -> Value {
+        let out = outside(name);
+        let _ = std::fs::remove_dir_all(&out);
+        let mut args = vec!["analyze", "--project", ".", "--jobs", "1", "--compress", "none", "--units-plain", "-o", out.to_str().unwrap()];
+        let manifest = base.map(|b| b.join("manifest.json").to_str().unwrap().to_string());
+        args.extend(manifest.iter().flat_map(|m| ["--base", m.as_str()]));
+        let (code, _, errors) = cobaltite(&dir, &args);
+        assert_eq!(code, Some(0), "{errors}");
+        document(&out.join("manifest.json"))
+    };
+    let base = analyze("base", None);
+    let inputs = |manifest: &Value, unit: &str| manifest["units"][unit]["inputs"].as_array().unwrap().iter().map(|i| i["path"].as_str().unwrap().to_string()).filter(|p| p.ends_with(".cbl")).collect::<Vec<_>>();
+    assert_eq!(inputs(&base, "Savings.cbl"), ["Savings.cbl", "Account.cbl", "Root.cbl"]);
+    assert_eq!(inputs(&base, "Account.cbl"), ["Account.cbl", "Root.cbl"]);
+    assert_eq!(inputs(&base, "Other.cbl"), ["Other.cbl"]);
+    let analyzed = || analyze("upper", Some(&outside("base")))["analyzed"].clone();
+    // A class which none of them needs, then the one at the top.
+    std::fs::write(dir.join("Other.cbl"), other("Far-1", 7)).unwrap();
+    assert_eq!(analyzed(), json!(["Other.cbl"]));
+    std::fs::write(dir.join("Other.cbl"), other("Far-2", 5)).unwrap();
+    assert_eq!(analyzed(), json!(["Account.cbl", "Other.cbl", "Savings.cbl"]));
+    std::fs::write(dir.join("Other.cbl"), other("Far-1", 5)).unwrap();
+    std::fs::write(dir.join("Root.cbl"), root(7)).unwrap();
+    assert_eq!(analyzed(), json!(["Account.cbl", "Root.cbl", "Savings.cbl"]));
+    // The name of the class is in a copybook.
+    let copied = middle.replace("           Account IS CLASS \"account\"\n", "           COPY CONTROL.\n");
+    assert!(copied.contains("COPY CONTROL"));
+    std::fs::write(dir.join("Account.cbl"), copied).unwrap();
+    std::fs::rename(dir.join("Account.cbl"), dir.join("Acct.cbl")).unwrap();
+    assert_eq!(check(&dir, &["--project", ".", "Savings.cbl", "Acct.cbl", "Other.cbl", "Root.cbl"]), (vec![], Some(0)));
+    for d in [dir.clone(), outside("base"), outside("upper")] {
+        let _ = std::fs::remove_dir_all(d);
+    }
+}
+
+/// Two classes which get data of each other, and a third one which gets data of one of them: when the circle is opened, an
+/// incremental run analyses the third one again too, and writes what a full one does, on any number of threads (15.2.1).
+#[test]
+fn an_opened_circle_15_2_1() {
+    let toml = "[source]\nformat = \"fixed\"\ndialect = \"mf\"\n".to_string();
+    let of = |name: &str, other: &str, with: &str| {
+        let text = class(name, &format!("DATA IS PROTECTED\n           INHERITS FROM {other}{with}"), &format!("Own-{name} PIC X"), &format!("Own-{name}"));
+        text.replace("           Savings IS CLASS \"savings\"\n", "           Alpha IS CLASS \"alpha\"\n           Cara IS CLASS \"cara\"\n           Zed IS CLASS \"zed\"\n")
+    };
+    let files = [("Alpha.cbl", of("Alpha", "Zed", " WITH DATA")), ("Cara.cbl", of("Cara", "Zed", " WITH DATA")), ("Zed.cbl", of("Zed", "Alpha", " WITH DATA")), ("cobaltite.toml", toml)];
+    let dir = folder("circle", &files);
+    let outside = |name: &str| dir.with_file_name(format!("{}-{name}", dir.file_name().unwrap().to_str().unwrap()));
+    let analyze = |name: &str, jobs: &str, base: Option<&str>| -> (Value, String) {
+        let out = outside(name);
+        let _ = std::fs::remove_dir_all(&out);
+        let mut args = vec!["analyze", "--project", ".", "--jobs", jobs, "--compress", "none", "--units-plain", "-o", out.to_str().unwrap()];
+        let manifest = base.map(|b| outside(b).join("manifest.json").to_str().unwrap().to_string());
+        args.extend(manifest.iter().flat_map(|m| ["--base", m.as_str()]));
+        let (code, _, errors) = cobaltite(&dir, &args);
+        assert_eq!(code, Some(0), "{errors}");
+        (document(&out.join("manifest.json")), errors)
+    };
+    let (one, errors) = analyze("one", "1", None);
+    assert_eq!(errors.matches("itself gets data back").count(), 3, "{errors}");
+    assert_eq!(analyze("threads", "3", None).0["units"], one["units"]);
+    std::fs::write(dir.join("Alpha.cbl"), of("Alpha", "Base", "")).unwrap();
+    let (upper, _) = analyze("upper", "1", Some("one"));
+    assert_eq!(upper["analyzed"], json!(["Alpha.cbl", "Cara.cbl", "Zed.cbl"]));
+    let (full, errors) = analyze("full", "3", None);
+    assert!(errors.is_empty(), "{errors}");
+    for unit in ["Alpha.cbl", "Cara.cbl", "Zed.cbl"] {
+        assert_eq!(unit_lines(&outside("upper"), unit), unit_lines(&outside("full"), unit), "{unit}");
+        assert_eq!((&upper["units"][unit]["key"], &upper["units"][unit]["inputs"]), (&full["units"][unit]["key"], &full["units"][unit]["inputs"]), "{unit}");
+    }
+    for d in [dir.clone(), outside("one"), outside("threads"), outside("upper"), outside("full")] {
+        let _ = std::fs::remove_dir_all(d);
+    }
+}
