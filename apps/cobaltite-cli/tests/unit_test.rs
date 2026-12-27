@@ -483,6 +483,58 @@ fn test_cases_count_coverage() {
     assert_eq!(compiled, serde_json::from_str::<serde_json::Value>(&interpreted).unwrap());
 }
 
+/// The same suite interpreted, in Java, and compiled where the native options are there: the arguments for each.
+fn ways() -> Vec<(&'static str, Vec<&'static str>)> {
+    let mut ways = vec![("interpreted", Vec::new()), ("in Java", vec!["--java"])];
+    match native::options() {
+        Ok(options) => ways.push(("compiled", ["--compiled"].into_iter().chain(options.iter().map(String::as_str)).collect())),
+        Err(why) => eprintln!("Skipped, compiled: {why}."),
+    }
+    ways
+}
+
+/// A program with the file F, named `data`.
+fn with_file(program: &str, organization: &str) -> String {
+    program.replace(
+        "       data division.\n",
+        &format!(
+            "       environment division.\n       input-output section.\n       file-control.\n           select F assign to \"data\"\n           organization {organization}.\n\
+             \x20      data division.\n       file section.\n       fd F.\n       01 R pic x(5).\n"
+        ),
+    )
+}
+
+/// The document of `test --json`, whose only test case errored: the text of the error, and what the test case wrote to standard error.
+fn errored_document(out: &str) -> (String, String) {
+    let document: serde_json::Value = serde_json::from_str(out).unwrap_or_else(|e| panic!("{e}: {out}"));
+    let case = &document["cases"][0];
+    assert_eq!((&document["summary"]["errored"], &document["exit"]), (&serde_json::json!(1), &serde_json::json!(1)), "{document}");
+    (case["error"]["text"].as_str().unwrap().to_string(), case["errors"].as_str().unwrap().to_string())
+}
+
+/// A run-time error in a test case, here a message longer than its item (GUID-4F11D926), ends it as a run: the files which it left open are
+/// closed, so that the records of a relative file are there after it, in each way.
+#[test]
+fn files_left_open_at_an_error_are_saved_guid_4f11d926() {
+    let procedure = "entry MFU-TC-PREFIX & \"One\".\nopen output F\nmove 1 to n\nwrite R from \"kept!\"\ncall \"MFU_ASSERT_FAIL\" using by reference \"abcd\" by value 5\ngoback.";
+    let text = with_file(&suite(procedure), "relative access dynamic relative key n");
+    let message = "the length 5 is more than the 4 bytes of";
+    for (how, arguments) in ways() {
+        let place = Place::new(&format!("left-open-{}", how.replace(' ', "_")));
+        place.write("suite.cbl", &text);
+        for json in [false, true] {
+            let _ = std::fs::remove_file(place.0.join("data"));
+            let all: Vec<&str> = arguments.iter().copied().chain(json.then_some("--json")).chain(["-report:noprintfile", "suite.cbl"]).collect();
+            let (code, out, err) = place.test(&all);
+            assert_eq!(code, 1, "{how}: {out}{err}");
+            let told = if json { errored_document(&out).0 } else { out };
+            assert!(told.contains(message), "{how}: {told}{err}");
+            let data = std::fs::read(place.0.join("data")).unwrap();
+            assert!(String::from_utf8_lossy(&data).contains("kept!"), "{how}: {data:?}");
+        }
+    }
+}
+
 /// [MF] A program which a test case calls first, and which describes an EXTERNAL record longer than the suite
 /// (HRLHLHPDF409: the same length), ends the test case with the message of the interpreter (`external_record` of
 /// cobaltite-runtime). In Java its object is made in the initializer of its class, and the runner of `--java`

@@ -44,6 +44,7 @@ final class CobolUnit {
      * COBALTITE_UNIT_RESULTS what came of each, as `cobaltite_native::unit` does: a line
      * `back <code>` or `stopped <code>` for each call, `said <call> <hex>` for each message,
      * `failed <0 or 1> <hex>` for what went wrong (1 for what Cobaltite does not do), and `done`.
+     * At the end {@code end} closes the files left open, also after an error, which is the one that is told then.
      */
     static void run(String[] args, Runnable program, IntConsumer enter, IntSupplier code, Runnable end) {
         String file = System.getenv("COBALTITE_UNIT_RESULTS");
@@ -73,20 +74,40 @@ final class CobolUnit {
             results.println("done");
         } catch (Cobol.StopRun stop) {
             tellSaid(results, calls);
-            end.run();
-            System.out.flush();
             results.println("stopped " + code.getAsInt());
+            try {
+                end.run();
+                System.out.flush();
+            } catch (RuntimeException e) {
+                failed(results, calls, e);
+            }
         } catch (RuntimeException e) {
             failed(results, calls, e);
+            endAfterError(end);
         } catch (ExceptionInInitializerError e) {
             // A program whose object is made when it is first called, and fails then (an EXTERNAL record longer than
             // before), as the generated main tells it (`Cobol.failed`).
             if (!(e.getCause() instanceof RuntimeException cause)) {
+                endAfterError(end);
                 throw e;
             }
             failed(results, calls, cause);
+            endAfterError(end);
+        } catch (Error e) {
+            // As the generated main: the JVM tells it.
+            endAfterError(end);
+            throw e;
         }
         results.close();
+    }
+
+    /** As `CobolFile.closeAllAfterError`, which is there only if a program has files. */
+    private static void endAfterError(Runnable end) {
+        try {
+            end.run();
+        } catch (RuntimeException e) {
+            // The test case has failed already.
+        }
     }
 
     /** Tells what went wrong in call `calls`. */
@@ -94,7 +115,7 @@ final class CobolUnit {
         tellSaid(results, calls);
         System.out.flush();
         String message = e.getMessage() == null ? e.toString() : e.getMessage();
-        String text = Cobol.where(e) + message;
+        String text = (e instanceof Cobol.NotClosed ? "" : Cobol.where(e)) + message;
         results.println("failed " + (message.startsWith("not supported") ? 1 : 0) + " " + hex(text.getBytes(StandardCharsets.UTF_8)));
     }
 

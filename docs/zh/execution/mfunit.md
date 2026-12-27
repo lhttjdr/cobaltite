@@ -58,6 +58,8 @@ of a test case failure"（GUID-E3D17BF8，Visual COBOL 9.0 英文版）。在该
 因此三种运行的消息相同；Java 不翻译的内容，例如调用
 未给出的程序的 `CALL`，在运行之前就被拒绝，代码为 42。
 
+测试用例结束时，它没有关闭的文件会被关闭，运行时错误之后也是如此，因此已写入的内容会保存下来。如果这样的文件无法写入，该测试用例就以 `F could not be written` 出错；如果之前已有运行时错误，则报告那个错误。三种运行都一样（测试 `files_left_open_at_an_error_are_saved_guid_4f11d926` 和 `files_left_open_which_cannot_be_written_guid_e3d17bf8`）。
+
 ## 单元测试例程
 
 单元测试例程（GUID-D6AC86CD）中的以下例程，只在 `cobaltite test` 运行的测试用例中可用：
