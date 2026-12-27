@@ -1512,6 +1512,18 @@ COBOL and Visual COBOL 2.3, with its updates, have `COMP`, `COMP-5` and `COMP-X`
   - The web in English, Japanese and Chinese (Bing, Google, DuckDuckGo, Yahoo! JAPAN): only the pages above.
   - ISO/IEC 1989, no evidence for Micro Focus: 8.5.1.5.3 of the draft of 2009 has the same rules without `OCCURS`; 13.18.1, rule 2, "An ALIGNED clause specified for a multiple-occurrence data item applies to each occurrence of that item". So without the clause an occurrence starts at the next bit, which is what `unguaranteed` does.
 - `ALIGNED`: HHPFCHPERF1K names the clause ("when an ALIGNED clause is not specified"), and no page of the language reference describes it. The format of HRLHLHPDF402 does not have it, and the lists of reserved words have the word with `ISO2002` only. In ISO/IEC 1989 (13.18.1 of the draft of 2009) the item starts at "the first bit of the first available byte". Strict mode warns about it. Where it could make a difference it is the point [UDT054](../unspecified-behaviour.md#registered-points), whose `unguaranteed` does what ISO/IEC 1989 says; the group whose first item has the clause starts there too, as the two start at the same bit (8.5.1.5.3).
+- What they do, "Manipulating Bits" (HHPTCHPTIP05 of Visual COBOL 6.0 in Japanese and 8.0; uyr1742952957772 of Visual COBOL 11.0), with the pages of the statements:
+  - the first position is the high-order bit: `B"1000"` is "bit 1", as BOOLEAN-OF-INTEGER has the low-order digit on the right (HRLHLHPDF910);
+  - `MOVE` stores from the first position on, "padding on the right with 0's", and HRLHLHPDFA02 has "any necessary alignment and zero filling" for a boolean receiver; which categories go together is there too, where an alphanumeric item with other characters than `0` and `1` is an error;
+  - boolean items are tested for "equal or not equal" only, and one of length 1 is a condition by itself;
+  - `INITIALIZE` gives zeros (HRLHLHPDF90B), and `DISPLAY` converts to `USAGE DISPLAY` (HRLHLHPDF80D);
+  - no reference modification, no `JUSTIFIED`, and not with `CHARSET"EBCDIC"` (GUID-653C3E8B);
+  - `b""` literals are booleans by `BINLIT"BOOLEAN"`, which an item of `PICTURE 1` sets "at that point" (GUID-9B910ADC of 2.3 to 11.0). No page tells whether that counts in the next program of the source.
+- Not told, and points of the registry: a comparison of different lengths ([UDT055](../unspecified-behaviour.md#registered-points)), bit items together with alphanumeric groups ([UDT056](../unspecified-behaviour.md#registered-points)), and the first contents with `INIT-BY-TYPE` ([UDT057](../unspecified-behaviour.md#registered-points)). Searched:
+  - HRLHLHPDF60A and HRLHLHPDF60C (relation conditions; the shorter operand is extended with spaces), HRLHLHPDFA02 (`MOVE`; groups without conversion), HRLHLHPDF40V, HRLHLHPDF40Q, HRLHLHPDF40R, HRLHLHPDF903, HRLHLHPDF60I, GUID-653C3E8B and GUID-FC6FFD2F: nothing on the three.
+  - Manipulating Bits: not in the copies of Enterprise Developer 2.1, 2.3 Update 1, 4.0, 6.0 and 11.0 on amc.rocketsoftware.co.jp (404); the three versions above say nothing on the three.
+  - The web in English, Japanese and Chinese (Bing, Google, Yahoo! JAPAN), for boolean items with `MOVE`, comparisons of unequal size, `GROUP-USAGE BIT` with groups, and `INIT-BY-TYPE`: of Micro Focus only Manipulating Bits, `GROUP-USAGE` and `lhclan` of REUZE Developer.
+  - ISO/IEC 1989, no evidence for Micro Focus: 8.8.4.1.1.7 of the draft of 2009 extends the shorter boolean operand with zeros on the right, which is what `unguaranteed` of UDT055 does.
 
 <a id="mf-without-level"></a>
 ## Micro Focus: MF, MFLEVEL and LANGLEVEL without a level

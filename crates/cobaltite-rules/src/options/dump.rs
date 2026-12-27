@@ -183,7 +183,7 @@ fn write_settings(out: &mut Out, before: Option<&Settings>, after: &Settings) {
         class_object_paragraph native_ebcdic ms open_esql error_map sql_login accept_refresh flag flag_as flag_std
         flag_cd zero_length_false rounds_after_floating rounds_with_floating_receiver call_names_cut
         comma_in_subscripts comma_in_xml comma_in_json return_code_comp5 no_mf given_mf_level folds_call_names folds_to_lower
-        clears_after_write acu mf_dialect displays_on_crt host_num_move host_num_compare spaces_zero perform_depth
+        clears_after_write acu mf_dialect displays_on_crt host_num_move host_num_compare spaces_zero binary_literals_are_boolean perform_depth
         sticky_perform area_check keeps_links keeps_all_links identifier_length ignores_cancel maps_names
         byte_mode_move length_from_catalog record_words native_floats traces ignores_exec source_encoding
         runtime_encoding source_unknown tab_stop report_line rm sign_before_rm sequential_lines

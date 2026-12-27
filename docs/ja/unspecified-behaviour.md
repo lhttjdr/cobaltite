@@ -2,7 +2,7 @@
 
 マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
 
-- 状態：モジュールは実装済みです：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。437 点を登録しています（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 81、`UCI` 43、`UDI` 53、`UDT` 13、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 17、`UFI` 22、`UTP` 27。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせます。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
+- 状態：モジュールは実装済みです：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。440 点を登録しています（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 81、`UCI` 43、`UDI` 53、`UDT` 16、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 17、`UFI` 22、`UTP` 27。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせます。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
 - 調査が先です。[evidence.md](evidence/README.md) の手順を終えて記録してから、はじめて項目が登録簿に入ります。
 
@@ -316,6 +316,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT051` | `unspecified.data.sync-boundary-of-16-bytes-mf` | unknown | MF | refuse |
 | `UDT052` | `unspecified.data.bit-table-occurrences-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT054` | `unspecified.data.aligned-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT055` | `unspecified.data.bit-comparison-lengths-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT056` | `unspecified.data.bits-with-group-mf` | unknown | MF | refuse |
+| `UDT057` | `unspecified.data.bits-by-type-mf` | unknown | MF | refuse |
 | `UDT058` | `unspecified.data.private-same-name-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
@@ -719,11 +722,18 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UDT052`（MF）：ビット項目またはビット グループの表で、1 回の出現がバイト単位でないか、最初の出現がバイトから始まらないとき、各出現がどこから始まるか。「ビット データ項目の整列」（HHPFCHPERF1K）は `OCCURS` に触れていません（[証拠](evidence/micro-focus.md#mf-bit-items)）。
   - 既定では拒否します。`check` はエラーを報告し、その表、レコード内でその後にある項目、それを含む集団は位置を持ちません。`measured` は MF に実測できる情報源がないので拒否します。
   - `unguaranteed` は、各出現を直前の出現の次のビットから始め、警告を出します。これで表の後の項目は位置を持ちます。各出現がバイトから始まらない表そのものには、示せる位置がありません。
-  - バイトから始まる `PIC 1(8) BIT OCCURS 3` は対象外です。`run`、`java`、`compile` はどのレベルでもビット項目を拒否します。
+  - バイトから始まる `PIC 1(8) BIT OCCURS 3` は対象外です。`run` は、レコードが位置を持たないプログラムを拒否し、`unguaranteed` では、各出現がバイトから始まらない表の使用を拒否します。
 - `UDT054`（MF）：`ALIGNED` のあるビット項目またはビット グループが、句がなければバイトから始まるバイト単位にならないとき、どこから始まるか。「ビット データ項目の整列」（HHPFCHPERF1K）はこの句を挙げますが、説明するページはありません（[証拠](evidence/micro-focus.md#mf-bit-items)）。
   - 既定では拒否します。`check` はエラーを報告し、その項目、レコード内でその後にある項目、それを含む集団は位置を持ちません。`measured` は MF に実測できる情報源がないので拒否します。
   - `unguaranteed` は、次の空いているバイトの最初のビットから始め、警告を出します。表の各出現も、最初の項目にこの句があるビット グループも同じです。
   - どのレベルでも位置を持たないもの：バイトから始まらない項目を再定義するそのような項目と、各出現がバイトから始まらない表の中の `ALIGNED`。
+- `UDT055`（MF）：ビット項目が、長さの異なるビット項目またはブール定数と等しいかどうか。非数字の作用対象の規則は短いほうを空白で延ばします（HRLHLHPDF60C）が、空白はブール文字ではなく、ブール項目のページは長さに触れていません（HHPTCHPTIP05）（[証拠](evidence/micro-focus.md#mf-bit-items)）。
+  - 既定では、プログラムの実行前に拒否します。レベル 88 の値の長さがその項目と異なるときも同じです。`measured` は MF に実測できる情報源がないので拒否します。
+  - `unguaranteed` は、短いほうの右に 0 を補い、警告を出します。
+- `UDT056`（MF）：ビット項目またはブール定数と英数字の集団との組み合わせ。集団は変換せずに転記し（HRLHLHPDFA02）、非数字の作用対象の規則で比較します（HRLHLHPDF60A、HRLHLHPDF60C）が、そのときビットがどのバイトになるかを述べたページはありません（[証拠](evidence/micro-focus.md#mf-bit-items)）。
+  - 値が記録されていないので、どのレベルでもプログラムの実行前に拒否します：集団と、バイトから始まるバイト単位ではない項目との間の `MOVE`、ブール定数を集団へ移す `MOVE`、両者のすべての比較。
+  - 集団と、バイトから始まるバイト単位の項目（レベル 01 の `PIC 1(8) BIT` など）との間の `MOVE` は対象外です。そのバイトを転記します。
+- `UDT057`（MF）：`INIT-BY-TYPE` のもとで、`VALUE` のないビット項目が最初に持つ内容。この指令のページはそのような項目を挙げていません（GUID-FC6FFD2F）（[証拠](evidence/micro-focus.md#mf-bit-items)）。値が記録されていないので、どのレベルでもプログラムの実行前に拒否します。
 - `UDT058`（MF）：クラスに `PRIVATE` メソッドがあり、サブクラスに同じ名前のメソッドがあるとき、`INVOKE SELF` がどちらを実行するか。`PRIVATE` メソッドは "may be invoked only from within the containing class"（HRLHLHPDFX06）で、継承されるかどうかを述べるページはありません（[証拠](evidence/micro-focus.md#mf-oo-private-same-name)）。
   - 既定では、何も実行する前にサブクラスの `METHOD-ID` の位置で拒否します。`OVERRIDE` があっても同じです。`measured` は MF に実測できる情報源がないので拒否します。
   - `unguaranteed` は、ほかのメソッドと同じくオブジェクトのクラスのメソッドを実行し、警告を出します。
@@ -1323,10 +1333,10 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 ## 一覧
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 691 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 694 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
 
-- 447 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、202 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行、T0508 が 3 行、T0455 が 1 行、T0510 が 3 行、T0473 が 1 行、T0522 が 1 行、T0511 が 1 行、T0525 が 1 行、T0518 が 1 行、T0503 が 2 行、T0529 が 2 行、T0532 が 1 行、T0535 が 1 行、T0543 が 5 行、T0541 が 1 行、T0589 が 5 行、T0603 が 1 行、T0607 が 6 行、T0609 が 10 行、T0604 が 3 行、T0596 が 2 行、T0545 が 1 行、T0624 が 3 行、T0575 が 1 行、T0561 が 1 行、T0640 が 5 行、T0641 が 1 行、T0632 が 1 行、T0634 が 1 行、T0648 が 1 行、T0601 が 1 行、T0616 が 2 行、T0513 が 2 行、T0595 が 4 行、T0661 が 1 行、`UCA030` から `UCA037` の 8 行、`UCA040` の 1 行、`USQ114` の 1 行、`UFI026`、`UFI027`、`UFI029`、`UFI032` の 4 行、`UFI025`、`UFI028`、`UFI030` の 3 行、`UDI070` から `UDI072` の 3 行、`UDT052`、`UDT054`、`UDT058` の 3 行、`UFI033` から `UFI037` の 5 行、`UTP024` から `UTP029` の 6 行、T0637 が 36 行で、うち 31 行はそれまで行のなかった点）です。
-- 分類は第一の見立てです：`undefined` 61、`unspecified` 7、`unknown` 623。
+- 447 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、205 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行、T0508 が 3 行、T0455 が 1 行、T0510 が 3 行、T0473 が 1 行、T0522 が 1 行、T0511 が 1 行、T0525 が 1 行、T0518 が 1 行、T0503 が 2 行、T0529 が 2 行、T0532 が 1 行、T0535 が 1 行、T0543 が 5 行、T0541 が 1 行、T0589 が 5 行、T0603 が 1 行、T0607 が 6 行、T0609 が 10 行、T0604 が 3 行、T0596 が 2 行、T0545 が 1 行、T0624 が 3 行、T0575 が 1 行、T0561 が 1 行、T0640 が 5 行、T0641 が 1 行、T0632 が 1 行、T0634 が 1 行、T0648 が 1 行、T0601 が 1 行、T0616 が 2 行、T0513 が 2 行、T0595 が 4 行、T0661 が 1 行、`UCA030` から `UCA037` の 8 行、`UCA040` の 1 行、`USQ114` の 1 行、`UFI026`、`UFI027`、`UFI029`、`UFI032` の 4 行、`UFI025`、`UFI028`、`UFI030` の 3 行、`UDI070` から `UDI074` の 5 行、`UDT052` と `UDT054` から `UDT058` の 6 行、`UFI033` から `UFI037` の 5 行、`UTP024` から `UTP029` の 6 行、T0637 が 36 行で、うち 31 行はそれまで行のなかった点）です。
+- 分類は第一の見立てです：`undefined` 61、`unspecified` 7、`unknown` 626。
 - 登録済みの点にはどれも行があります。その点のコードの行か、提案したコードの行で状態の欄がその点を示すものです（テスト `every_point_has_a_row_in_the_inventory`、crates/cobaltite-rules）。
 - コードは提案です。登録簿のタスクが、一つの点である箇所（インタープリターとコンパイルしたプログラムでの同じ検査など）をまとめます。
 
@@ -1334,7 +1344,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 |---|---|---|---|
 | `URR` | 49 | undefined 4、unspecified 6、unknown 39 | `ISO1985` だけ GC の値 |
 | `UAR` | 11 | undefined 4、unknown 7 | なし |
-| `UDT` | 53 | undefined 6、unknown 47 | GnuCOBOL 3 |
+| `UDT` | 56 | undefined 6、unknown 50 | GnuCOBOL 3 |
 | `UNC` | 20 | undefined 1、unknown 19 | なし |
 | `UFI` | 36 | undefined 6、unknown 30 | GnuCOBOL 1 |
 | `UCA` | 31 | undefined 4、unspecified 1、unknown 26 | なし |

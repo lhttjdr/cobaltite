@@ -4,6 +4,7 @@ mf	(none) acu	b447d6738631ab38	-	-
 mf	(none) allows_empty_parts	b447d6738631ab38	-	-
 mf	(none) alphabet_start	b119a6b4cbf018f0	-	-
 mf	(none) area_check	b447d6738631ab38	-	-
+mf	(none) binary_literals_are_boolean	af02599116823642	-	-
 mf	(none) byte_mode_move	b447d6738631ab38	-	-
 mf	(none) call_names_cut	af02599116823642	-	-
 mf	(none) checks_keys	516644d17fe8790a	-	-
@@ -1448,10 +1449,10 @@ mf	BELL"X"	2667f8d44f38441d	b081060096526095	06ed48e65e37ec25
 mf	BINLIT	94472d67ae69c270	fe25402392763aa5	8e3d02a1ca08fc25
 mf	BINLIT"1"	b52a71e4ed05022c	4769e292cf2d1749	0b70c09dc72c4165
 mf	BINLIT"256"	0f972c79d05767b8	0548963d0ed27221	bb8ae283c4e25be5
-mf	BINLIT"BOOLEAN"	f5ebf73344dcd0af	6fd28bab8d54b131	26020426c408b3e5
-mf	BINLIT"NUMERIC"	ef0eaed9edc8c4c8	bc991e19c10a59dd	0177281b4d17a8a5
+mf	BINLIT"BOOLEAN"	5415bb6e02297f2c	bc7aa1961f410789	75a8804c87991d65
+mf	BINLIT"NUMERIC"	8bd342ff3129e64e	b62ef91e61477da1	421d3b8ac7d1d265
 mf	BINLIT"X"	d32639db8a68d316	435e8e6b911b4369	2d005a316a1fd1e5
-mf	BINLIT(NUMERIC)	b83c5c6d9dab12f1	a830b8b2e9cbe5c9	2029bac203209ae5
+mf	BINLIT(NUMERIC)	4b2e3a7a41d38e89	ee2c87e97955b2ad	4423659f3904cda5
 mf	BOUND	394444da2ace62bd	b081060096526095	06ed48e65e37ec25
 mf	BOUND"1"	edc8e0d0b637a425	b081060096526095	06ed48e65e37ec25
 mf	BOUND"256"	5e4891e87350f23d	b081060096526095	06ed48e65e37ec25
@@ -4658,6 +4659,7 @@ ibm	(none) acu	9f16d48883a23ad5	-	-
 ibm	(none) allows_empty_parts	9f16d48883a23ad5	-	-
 ibm	(none) alphabet_start	4a121449ba5f48cd	-	-
 ibm	(none) area_check	9f16d48883a23ad5	-	-
+ibm	(none) binary_literals_are_boolean	9c4837a4e989bbb5	-	-
 ibm	(none) byte_mode_move	9f16d48883a23ad5	-	-
 ibm	(none) call_names_cut	9c4837a4e989bbb5	-	-
 ibm	(none) checks_keys	4e308a55b750562d	-	-
@@ -7348,6 +7350,7 @@ gc	(none) acu	dd9fa6fbe4afc75e	-	-
 gc	(none) allows_empty_parts	dd9fa6fbe4afc75e	-	-
 gc	(none) alphabet_start	0dc62727b426ea3a	-	-
 gc	(none) area_check	dd9fa6fbe4afc75e	-	-
+gc	(none) binary_literals_are_boolean	09c20305f21caadb	-	-
 gc	(none) byte_mode_move	dd9fa6fbe4afc75e	-	-
 gc	(none) call_names_cut	09c20305f21caadb	-	-
 gc	(none) checks_keys	a485c5e166d3e465	-	-
@@ -8969,6 +8972,7 @@ iso	(none) acu	7a9f4c0bd82d4bf5	-	-
 iso	(none) allows_empty_parts	7a9f4c0bd82d4bf5	-	-
 iso	(none) alphabet_start	ebbbee68561c1f25	-	-
 iso	(none) area_check	7a9f4c0bd82d4bf5	-	-
+iso	(none) binary_literals_are_boolean	70a8df3be9975209	-	-
 iso	(none) byte_mode_move	7a9f4c0bd82d4bf5	-	-
 iso	(none) call_names_cut	70a8df3be9975209	-	-
 iso	(none) checks_keys	87e9eef8f4cddcbd	-	-

@@ -389,6 +389,10 @@ fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<A
             let text = "not supported in Java yet: a copy which the call prototype of a CALL asks for, DELIMITED or a binary item BY VALUE or after RETURNING of another size or usage, or an argument BY CONTENT of CALL ... AS which is described otherwise than the parameter (HRLHLHDPF602, HRCDRHCDIR7K)";
             errors.push(Error { position: position.clone(), text: text.into() });
         }
+        // [MF] The Java runtime has no places which are bits yet.
+        for (position, what) in &lowered.bit_items {
+            errors.push(Error { position: position.clone(), text: format!("not supported in Java yet: {what}") });
+        }
         if lowered.sort_return.is_some() {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: SORT-RETURN").err());
         }

@@ -28,11 +28,13 @@ pub(crate) enum DbcsLiteral {
     /// A quoted literal of DBCS characters only, which `old_nchar_literal` takes for an NCHAR literal up to level 15
     /// (AMC white paper "Visual COBOL アプリケーション互換性ガイド", 6.1 item 2).
     Quoted,
+    /// No DBCS literal, but a boolean one, `B"1010"`, or the value of a level 88 of a bit data item: see `bits.rs`.
+    Boolean,
 }
 
 impl DbcsLiteral {
     pub(crate) fn is(self) -> bool {
-        self != DbcsLiteral::No
+        matches!(self, DbcsLiteral::Literal | DbcsLiteral::Quoted)
     }
 }
 

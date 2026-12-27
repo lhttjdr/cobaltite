@@ -260,6 +260,10 @@ pub struct Settings {
     /// statement compiled with it uses the value of the item (HRCDRHCDIR64). "$SET: Any", Phase Both: each statement has
     /// its own, see `Program::spaces_zero` of cobaltite-semantics.
     pub spaces_zero: bool,
+    /// BINLIT of Micro Focus, at this place of the source: `Some(true)` if b"" literals are booleans, `Some(false)` if numbers;
+    /// `None`, not given, is NUMERIC, but an item of PICTURE 1 sets BOOLEAN from there on (GUID-9B910ADC), see
+    /// `Program::boolean_literals` of cobaltite-semantics.
+    pub binary_literals_are_boolean: Option<bool>,
     /// PERFORM-TYPE of Micro Focus other than "MF": how many PERFORMs which end at the same place
     /// can be active at once, 2 for "OSVS" and those like it, 1 for "RM" (HRCDRHCDIR53). `None`
     /// with "MF", the default.
@@ -1150,6 +1154,8 @@ enum Effect {
     HostNumCompare(bool),
     /// SPZERO or NOSPZERO.
     SpacesZero(bool),
+    /// BINLIT: whether b"" literals are booleans.
+    BinaryLiterals(bool),
     PerformDepth(Option<usize>),
     StickyPerform(bool),
     AreaCheck(bool),
@@ -1407,6 +1413,7 @@ impl Settings {
             host_num_move: false,
             host_num_compare: false,
             spaces_zero: false,
+            binary_literals_are_boolean: None,
             perform_depth: None,
             sticky_perform: false,
             area_check: false,
@@ -1909,6 +1916,7 @@ impl Settings {
             Effect::HostNumMove(checks) => self.host_num_move = checks,
             Effect::HostNumCompare(checks) => self.host_num_compare = checks,
             Effect::SpacesZero(on) => self.spaces_zero = on,
+            Effect::BinaryLiterals(are_boolean) => self.binary_literals_are_boolean = Some(are_boolean),
             Effect::PerformDepth(depth) => self.perform_depth = depth,
             Effect::StickyPerform(is_sticky) => self.sticky_perform = is_sticky,
             Effect::AreaCheck(checks) => self.area_check = checks,
@@ -2165,8 +2173,10 @@ impl Settings {
         // 4.1, Server Express 2.2 SP1 and 4.0 SP2): between programs they are for the programs after them, in a program
         // for what is compiled after their $SET (HHBUCHCOMP08 of Enterprise Developer 2.3), each statement and data
         // description, see `Program::dbcs_space_turned` of cobaltite-semantics.
+        // BINLIT: each literal B"..." after it has its setting (GUID-9B910ADC), see `Program::boolean_literals` of
+        // cobaltite-semantics.
         let is_for_statements_after = is_dbspace_anywhere
-            || family == Family::MicroFocus && matches!(s.name.replace('-', "").to_uppercase().as_str(), "SPZERO" | "NOSPZERO");
+            || family == Family::MicroFocus && matches!(s.name.replace('-', "").to_uppercase().as_str(), "SPZERO" | "NOSPZERO" | "BINLIT");
         if is_late && !is_for_clauses_after(family, s) && !is_for_statements_after && (s.is_definition() || !self.does_same(&before)) {
             *self = before;
             let what = if is_for_all { "the first program" } else { "a program" };
@@ -5590,9 +5600,10 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // The source is read so, see `Dialect::line_end_literals_after` in cobaltite-grammars
         // (GUID-134D0D5E); the semantics refuse what its page does not tell.
         ("ALPHALITCONT", Some("MARGIN" | "CR")) => Effect::None,
-        // How b"" literals are taken, as numbers or as booleans (GUID-9B910ADC), matters
-        // not, as they are refused for Micro Focus in any case.
-        ("BINLIT", Some("NUMERIC" | "BOOLEAN")) => Effect::None,
+        // How b"" literals are taken, as numbers or as booleans, "$SET: Any" (GUID-9B910ADC): see
+        // `Program::boolean_literals` of cobaltite-semantics. As numbers they are refused.
+        ("BINLIT", Some("NUMERIC")) => Effect::BinaryLiterals(false),
+        ("BINLIT", Some("BOOLEAN")) => Effect::BinaryLiterals(true),
         // XOPEN reserves the words of X/Open, which the grammars do (`WordDirectives` in cobaltite-grammars),
         // sets RTNCODE-SIZE"4" at once, and at level 4 DBCS"3" (see `Settings::take_dbcs`); without a level it
         // is XOPEN"4" (HRCDRHCDIR7E).
@@ -6914,6 +6925,9 @@ mod tests {
         // ALPHA-LIT-CONT, which the parser and the semantics do, and BINLIT, anywhere.
         for line in ["ALPHA-LIT-CONT\"CR\"", "ALPHA-LIT-CONT\"margin\"", "BINLIT\"BOOLEAN\"", "BINLIT(NUMERIC)"] {
             assert_eq!(refusals(Dialect::MicroFocus, Line::Set(line.into()), Place::InProgram), [""; 0], "{line}");
+        }
+        for (line, are_boolean) in [("BINLIT\"BOOLEAN\"", Some(true)), ("BINLIT(NUMERIC)", Some(false)), ("NOSPZERO", None)] {
+            assert_eq!(with(Dialect::MicroFocus, Line::Set(line.into())).binary_literals_are_boolean, are_boolean, "{line}");
         }
         assert!(!refusals(Dialect::MicroFocus, Line::Set("ALPHA-LIT-CONT\"LF\"".into()), Place::BeforeAll).is_empty());
         // RUNTIME-ENCODING has no UTF16 (GUID-12D27CD2), and is before the program; SOURCE-ENCODING is

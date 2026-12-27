@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 437 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 81、`UCI` 43、`UDI` 53、`UDT` 13、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 17、`UFI` 22、`UTP` 27；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 440 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 81、`UCI` 43、`UDI` 53、`UDT` 16、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 17、`UFI` 22、`UTP` 27；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -316,6 +316,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT051` | `unspecified.data.sync-boundary-of-16-bytes-mf` | unknown | MF | refuse |
 | `UDT052` | `unspecified.data.bit-table-occurrences-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT054` | `unspecified.data.aligned-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT055` | `unspecified.data.bit-comparison-lengths-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT056` | `unspecified.data.bits-with-group-mf` | unknown | MF | refuse |
+| `UDT057` | `unspecified.data.bits-by-type-mf` | unknown | MF | refuse |
 | `UDT058` | `unspecified.data.private-same-name-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
@@ -719,11 +722,18 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UDT052`（MF）：由位数据项或位组构成的表，若一次出现不是整字节，或第一次出现不从字节开始，各次出现从哪里开始。“Aligning Bit Data Items”（HHPFCHPERF1K）没有提到 `OCCURS`（[证据](evidence/micro-focus.md#mf-bit-items)）。
   - 默认拒绝：`check` 报告错误，该表、其记录中在它之后的数据项以及包含它的组都没有位置。`measured` 拒绝，因为 MF 没有可实测的来源。
   - `unguaranteed` 让每次出现从前一次之后的下一个位开始，并给出警告。这样表之后的数据项就有了位置；若各次出现不从字节开始，表本身没有可显示的位置。
-  - 从字节开始的 `PIC 1(8) BIT OCCURS 3` 不受影响。`run`、`java` 和 `compile` 在每个级别都拒绝位数据项。
+  - 从字节开始的 `PIC 1(8) BIT OCCURS 3` 不受影响。`run` 拒绝记录没有位置的程序；在 `unguaranteed` 下，拒绝使用各次出现不从字节开始的表。
 - `UDT054`（MF）：带 `ALIGNED` 的位数据项或位组，若没有该子句就不是从字节开始的整字节，它从哪里开始。“Aligning Bit Data Items”（HHPFCHPERF1K）提到该子句，但没有页面描述它（[证据](evidence/micro-focus.md#mf-bit-items)）。
   - 默认拒绝：`check` 报告错误，该数据项、其记录中在它之后的数据项以及包含它的组都没有位置。`measured` 拒绝，因为 MF 没有可实测的来源。
   - `unguaranteed` 让它从下一个空闲字节的第一个位开始，并给出警告：表的每次出现如此，第一个数据项带该子句的位组也如此。
   - 在任何级别都没有位置的：重定义了不从字节开始的数据项的此类数据项，以及各次出现不从字节开始的表中的 `ALIGNED`。
+- `UDT055`（MF）：位数据项与另一长度的位数据项或布尔字面量是否相等。非数字操作数的规则用空格延长较短的一方（HRLHLHPDF60C），而空格不是布尔字符；关于布尔数据项的页面没有提到长度（HHPTCHPTIP05）（[证据](evidence/micro-focus.md#mf-bit-items)）。
+  - 默认在程序执行之前拒绝，层级 88 的值与其数据项长度不同时也一样。`measured` 拒绝，因为 MF 没有可实测的来源。
+  - `unguaranteed` 在较短的一方右边补零，并给出警告。
+- `UDT056`（MF）：位数据项或布尔字面量与字母数字组一起使用。组的移动不做转换（HRLHLHPDFA02），比较按非数字操作数的规则进行（HRLHLHPDF60A、HRLHLHPDF60C），但没有页面说明这时各个位是哪些字节（[证据](evidence/micro-focus.md#mf-bit-items)）。
+  - 没有记录值，所以每个级别都在程序执行之前拒绝：组与不是从字节开始的整字节数据项之间的 `MOVE`、把布尔字面量移到组的 `MOVE`，以及两者的任何比较。
+  - 组与从字节开始的整字节数据项（如层级 01 的 `PIC 1(8) BIT`）之间的 `MOVE` 不受影响：移动的是其字节。
+- `UDT057`（MF）：使用 `INIT-BY-TYPE` 时，没有 `VALUE` 的位数据项最初有什么内容。该指令的页面没有提到这类数据项（GUID-FC6FFD2F）（[证据](evidence/micro-focus.md#mf-bit-items)）。没有记录值，所以每个级别都在程序执行之前拒绝。
 - `UDT058`（MF）：类有 `PRIVATE` 方法、子类有同名方法时，`INVOKE SELF` 执行哪一个。`PRIVATE` 方法 "may be invoked only from within the containing class"（HRLHLHPDFX06），没有页面说明它是否被继承（[证据](evidence/micro-focus.md#mf-oo-private-same-name)）。
   - 默认在执行任何内容之前拒绝，位置是子类的 `METHOD-ID`，带 `OVERRIDE` 时也一样。`measured` 拒绝，因为 MF 没有可实测的来源。
   - `unguaranteed` 与其他方法一样，执行对象所属类的方法，并给出警告。
@@ -1322,10 +1332,10 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 ## 清单
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 691 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 694 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
 
-- 447 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；202 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行，T0522 补充 1 行，T0511 补充 1 行，T0525 补充 1 行，T0518 补充 1 行，T0503 补充 2 行，T0529 补充 2 行，T0532 补充 1 行，T0535 补充 1 行，T0543 补充 5 行，T0541 补充 1 行，T0589 补充 5 行，T0603 补充 1 行，T0607 补充 6 行，T0609 补充 10 行，T0604 补充 3 行，T0596 补充 2 行，T0545 补充 1 行，T0624 补充 3 行，T0575 补充 1 行，T0561 补充 1 行，T0640 补充 5 行，T0641 补充 1 行，T0632 补充 1 行，T0634 补充 1 行，T0648 补充 1 行，T0601 补充 1 行，T0616 补充 2 行，T0513 补充 2 行，T0595 补充 4 行，T0661 补充 1 行，`UCA030` 至 `UCA037` 8 行，`UCA040` 1 行，`USQ114` 1 行，`UFI026`、`UFI027`、`UFI029` 和 `UFI032` 4 行，`UFI025`、`UFI028` 和 `UFI030` 3 行，`UDI070` 至 `UDI072` 3 行，`UDT052`、`UDT054` 和 `UDT058` 3 行，`UFI033` 至 `UFI037` 5 行，`UTP024` 至 `UTP029` 6 行，T0637 补充 36 行，其中 31 行属于此前没有行的点）。
-- 分类是初步判断：61 个 `undefined`，7 个 `unspecified`，623 个 `unknown`。
+- 447 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；205 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行，T0522 补充 1 行，T0511 补充 1 行，T0525 补充 1 行，T0518 补充 1 行，T0503 补充 2 行，T0529 补充 2 行，T0532 补充 1 行，T0535 补充 1 行，T0543 补充 5 行，T0541 补充 1 行，T0589 补充 5 行，T0603 补充 1 行，T0607 补充 6 行，T0609 补充 10 行，T0604 补充 3 行，T0596 补充 2 行，T0545 补充 1 行，T0624 补充 3 行，T0575 补充 1 行，T0561 补充 1 行，T0640 补充 5 行，T0641 补充 1 行，T0632 补充 1 行，T0634 补充 1 行，T0648 补充 1 行，T0601 补充 1 行，T0616 补充 2 行，T0513 补充 2 行，T0595 补充 4 行，T0661 补充 1 行，`UCA030` 至 `UCA037` 8 行，`UCA040` 1 行，`USQ114` 1 行，`UFI026`、`UFI027`、`UFI029` 和 `UFI032` 4 行，`UFI025`、`UFI028` 和 `UFI030` 3 行，`UDI070` 至 `UDI074` 5 行，`UDT052` 和 `UDT054` 至 `UDT058` 6 行，`UFI033` 至 `UFI037` 5 行，`UTP024` 至 `UTP029` 6 行，T0637 补充 36 行，其中 31 行属于此前没有行的点）。
+- 分类是初步判断：61 个 `undefined`，7 个 `unspecified`，626 个 `unknown`。
 - 每个已登记的点都有一行，写在它的代码下，或写在当初建议的代码下并由状态列给出它的代码（测试 `every_point_has_a_row_in_the_inventory`，crates/cobaltite-rules）。
 - 代码是建议。登记表任务会合并属于同一个点的位置，例如解释器和编译后程序中的同一项检查。
 
@@ -1333,7 +1343,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 |---|---|---|---|
 | `URR` | 49 | 4 undefined、6 unspecified、39 unknown | 只有 `ISO1985` 采用 GC 的值 |
 | `UAR` | 11 | 4 undefined、7 unknown | 无 |
-| `UDT` | 53 | 6 undefined、47 unknown | 3 个 GnuCOBOL |
+| `UDT` | 56 | 6 undefined、50 unknown | 3 个 GnuCOBOL |
 | `UNC` | 20 | 1 undefined、19 unknown | 无 |
 | `UFI` | 36 | 6 undefined、30 unknown | 1 个 GnuCOBOL |
 | `UCA` | 31 | 4 undefined、1 unspecified、26 unknown | 无 |

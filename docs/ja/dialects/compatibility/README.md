@@ -426,15 +426,26 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 
 ²² そのような項目は不確かなものとして報告され、オフセットを持ちません。
 
-²³ 一部対応：Micro Focus の `USAGE BIT` は、一部の表と `ALIGNED` を除き、レベル 14 からレイアウトがありますが、まだ実行しません。
+²³ 一部対応：Micro Focus の `USAGE BIT` は、一部の表と `ALIGNED` を除き、レベル 14 からレイアウトがあり、`run` は一部を実行します。`java` と `compile` はまだ実行しません。
 
 - 同じレベルのビット項目とビット グループ（`GROUP-USAGE BIT`）はビット単位で続き、ほかの項目はすべてバイトから始まります（HHPFCHPERF1K、HRLHLHPDF40V）。`SYNCHRONIZED` があっても変わりません。
 - `1` の PICTURE とビット グループは最大 64 桁です（HRLHLHPDF40G、HRLHLHPDF40V）。
 - 表：各出現がバイト単位で、バイトから始まるものは位置を持ちます。それ以外の表の出現がどこから始まるかを述べたページはないので、既定では拒否し、その表、後に続く項目、それを含む集団は位置を持ちません（[UDT052](../../unspecified-behaviour.md#登録済みの点)）。
 - `ALIGNED`：この句を説明する Micro Focus のページはありません。句がなくてもバイトから始まるバイト単位になる場合を除き、ビット グループの中でも既定で拒否します（[UDT054](../../unspecified-behaviour.md#登録済みの点)）。
 - レベル 14 より前のマニュアルにはどちらの句もありません。厳密モードは警告し、長さは不明です。
-- `run`、`java`、`compile` は、このような項目のあるプログラムを拒否します："not supported: … has USAGE BIT (HRLHLHPDF40Q)"。
-- テスト：`crates/cobaltite-semantics/tests/model.rs` の `micro_focus_bit_items_hhpfchperf1k_hrlhlhpdf40v` と `crates/cobaltite-interp/tests/micro_focus_dialects.rs` の `bit_items_are_refused_before_the_run_hrlhlhpdf40q_hrlhlhpdf40v`。根拠：[micro-focus.md](../../evidence/micro-focus.md#mf-bit-items)。
+- `run` は、ビット項目とビット グループを次の箇所で実行します：
+  - `VALUE` とレベル 88：`B"1110"` のようなブール定数、ブール定数を伴う `ALL`、`ZERO`（HRLHLHPDF40G、HRLHLHPDF40R）。条件名を `TRUE` にする `SET`。
+  - `MOVE`（`CORRESPONDING` を含む）：ブール項目と英数字項目の間、および英数字編集項目へ（HRLHLHPDFA02）。最初の桁から入れ（HHPTCHPTIP05）、0 で埋めるので（HRLHLHPDFA02）、右に補うことになります。英数字項目に `0` と `1` 以外の文字があると、プログラムを停止します。
+  - 比較条件は、等しいと等しくないだけです（HHPTCHPTIP05）。相手は、ほかのビット項目、ブール定数、`ZERO`、ブール定数を伴う `ALL` です（HRLHLHPDF60A）。
+  - `INITIALIZE`（`REPLACING BOOLEAN` を含む、HRLHLHPDF90B）。
+  - `DISPLAY`：1 桁ごとに文字 `0` または `1`（HRLHLHPDF80D）。
+- 述べたページがないので、プログラムの実行前に拒否するもの：比較での長さの異なる作用対象（[UDT055](../../unspecified-behaviour.md#登録済みの点)）、ビット項目と英数字の集団との組み合わせ（[UDT056](../../unspecified-behaviour.md#登録済みの点)）、`INIT-BY-TYPE`（[UDT057](../../unspecified-behaviour.md#登録済みの点)）。
+- ブール項目の既知の問題（GUID-653C3E8B）が認めないので拒否するもの：部分参照、`JUSTIFIED`、`CHARSET"EBCDIC"`。
+- `b""` リテラルは `BINLIT` によってだけブール値になり、`PICTURE 1` の項目がそれを設定します（GUID-9B910ADC、[オプション](options.md)）。
+- 一つの `MOVE` でビット項目を集団とほかの項目の両方に転記することは拒否します。変換するのは、ほかの項目への転記だけだからです（HRLHLHPDFA02）。
+- まだ実行せず、プログラムの実行前に拒否するもの：ブール式と `COMPUTE`、条件としてのビット項目、`EVALUATE`、関数、`CALL` とその他の文、`USAGE DISPLAY` の `PIC 1`、各出現がバイトから始まらない表。
+- `java` と `compile` は、このような項目のあるプログラムを拒否します："… has USAGE BIT (HRLHLHPDF40Q)"。
+- テスト：`crates/cobaltite-semantics/tests/model.rs` の `micro_focus_bit_items_hhpfchperf1k_hrlhlhpdf40v` と `crates/cobaltite-interp/tests/micro_focus_bits.rs`。根拠：[micro-focus.md](../../evidence/micro-focus.md#mf-bit-items)。
 
 ### 方言に依存しないもの
 

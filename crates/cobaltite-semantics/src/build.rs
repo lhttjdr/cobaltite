@@ -50,21 +50,26 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
                 directives.extend(all_below(&c, "directive").into_iter().filter(|d| constant_of_directive(d).is_some()));
             }
             // Those in it are for the programs in it as well.
-            let (settings, assigned, spaces_zero, dbcs_space_turned) = match parent {
+            let (settings, assigned, spaces_zero, dbcs_space_turned, boolean_literals) = match parent {
                 Some(p) => {
                     let parent = &model.programs[p];
-                    (parent.settings.clone(), parent.assigned.clone(), parent.spaces_zero.clone(), parent.dbcs_space_turned.clone())
+                    (parent.settings.clone(), parent.assigned.clone(), parent.spaces_zero.clone(), parent.dbcs_space_turned.clone(), parent.boolean_literals.clone())
                 }
                 None => {
-                    let (settings, assigned, changes, dbcs_space) = options.of_unit(&c);
+                    let (settings, assigned, changes, dbcs_space, binary_literals) = options.of_unit(&c);
                     let spaces_zero = crate::options::statements_with_spaces_zero(&c, settings.spaces_zero, &changes);
                     let dbcs_space_turned = crate::options::turned_dbcs_space(&c, settings.dbcs_space, &dbcs_space);
-                    (settings, Rc::new(assigned), Rc::new(spaces_zero), Rc::new(dbcs_space_turned))
+                    let boolean_literals = match settings.rules.has_micro_focus_bits() {
+                        true => crate::options::boolean_literals(&c, settings.binary_literals_are_boolean == Some(true), &binary_literals),
+                        false => Default::default(),
+                    };
+                    (settings, Rc::new(assigned), Rc::new(spaces_zero), Rc::new(dbcs_space_turned), Rc::new(boolean_literals))
                 }
             };
             let mut p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, settings, assigned, encodings, Precompiler { open_esql: model.open_esql, pro_cobol: model.pro_cobol });
             p.spaces_zero = spaces_zero;
             p.dbcs_space_turned = dbcs_space_turned;
+            p.boolean_literals = boolean_literals;
             p.refused.extend(options.refused());
             // COBSQL does not take object-oriented and nested programs (COBSQL (Known Issues), qzy1742952329320;
             // Database Access Preprocessors, pda1742952467598).
@@ -143,6 +148,7 @@ fn program(
         assigned,
         spaces_zero: Rc::default(),
         dbcs_space_turned: Rc::default(),
+        boolean_literals: Rc::default(),
         refused: Vec::new(),
         items: Vec::new(),
         conditions: Vec::new(),

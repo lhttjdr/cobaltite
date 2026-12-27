@@ -1321,12 +1321,12 @@ fn levels_of_micro_focus_hrcdrhcdir4e() {
     assert!(errors.iter().any(|e| e.contains("of which only so many count with MF, MFLEVEL or LANGLEVEL \"10\" and below (HRCDRHCDIR4E)")), "{errors:?}");
 }
 
-/// Bit data items are refused in Java with the words of the interpreter (HRLHLHPDF40Q).
+/// Bit data items, which the interpreter executes, are refused in Java before anything is translated (HRLHLHPDF40Q).
 #[test]
 fn bit_items_are_refused_hrlhlhpdf40q() {
     let program = [source("BITS", "01 G. 05 A PIC 1(4) BIT.", "DISPLAY 'runs' STOP RUN.")];
     let errors = translated_together(&program, Dialect::MicroFocus).map(|_| ()).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("not supported: G, as A has USAGE BIT (HRLHLHPDF40Q)")), "{errors:?}");
+    assert!(errors.iter().any(|e| e.contains("not supported in Java yet: G, as A has USAGE BIT (HRLHLHPDF40Q)")), "{errors:?}");
 }
 
 /// The arguments of NUMVAL and NUMVAL-C in each of their formats (HRLHLHPDF735IMG,

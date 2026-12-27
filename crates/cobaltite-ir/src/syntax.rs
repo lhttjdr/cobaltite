@@ -105,7 +105,7 @@ pub(crate) fn internal<T>(node: &Tree, what: &str) -> Result<T> {
 }
 
 /// The text of a node, cut after 60 characters.
-fn shortened(node: &Tree) -> String {
+pub(crate) fn shortened(node: &Tree) -> String {
     let text = text_of(node);
     let text = cobaltite_rules::password::in_statement(&text);
     let short: String = text.chars().take(60).collect();

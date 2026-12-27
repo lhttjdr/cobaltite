@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place: registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 437 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 81, `UCI` 43, `UDI` 53, `UDT` 13, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 17, `UFI` 22, `UTP` 27; see [Registered points](#registered-points)); the places that meet them ask the resolver. The [area tasks](#implementation) move the other places.
+- Status: the module is in place: registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 440 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 81, `UCI` 43, `UDI` 53, `UDT` 16, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 17, `UFI` 22, `UTP` 27; see [Registered points](#registered-points)); the places that meet them ask the resolver. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -316,6 +316,9 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDT051` | `unspecified.data.sync-boundary-of-16-bytes-mf` | unknown | MF | refuse |
 | `UDT052` | `unspecified.data.bit-table-occurrences-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT054` | `unspecified.data.aligned-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT055` | `unspecified.data.bit-comparison-lengths-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT056` | `unspecified.data.bits-with-group-mf` | unknown | MF | refuse |
+| `UDT057` | `unspecified.data.bits-by-type-mf` | unknown | MF | refuse |
 | `UDT058` | `unspecified.data.private-same-name-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
@@ -719,11 +722,18 @@ The points in the registry now, with the levels that can accept them. A test kee
 - `UDT052` (MF): where the occurrences of a table of bit data items or bit groups start, if an occurrence is not of whole bytes or the first does not start at a byte. "Aligning Bit Data Items" (HHPFCHPERF1K) does not name `OCCURS` ([evidence](evidence/micro-focus.md#mf-bit-items)).
   - Refused by default: `check` reports an error, and neither the table, nor what follows it in its record, nor the groups around it have a place. `measured` refuses, as no source may be measured for MF.
   - `unguaranteed` lets each occurrence start at the bit after the one before, with a warning. So the items after the table have a place; the table has none to show where its occurrences do not start at a byte.
-  - `PIC 1(8) BIT OCCURS 3` from a byte on is not concerned. `run`, `java` and `compile` refuse bit data items at every level.
+  - `PIC 1(8) BIT OCCURS 3` from a byte on is not concerned. `run` refuses a program whose record has no place, and with `unguaranteed` a use of a table whose occurrences do not start at a byte.
 - `UDT054` (MF): where a bit data item or bit group with `ALIGNED` starts, if it would not be of whole bytes from a byte on without the clause. "Aligning Bit Data Items" (HHPFCHPERF1K) names the clause, and no page describes it ([evidence](evidence/micro-focus.md#mf-bit-items)).
   - Refused by default: `check` reports an error, and neither the item, nor what follows it in its record, nor the groups around it have a place. `measured` refuses, as no source may be measured for MF.
   - `unguaranteed` starts it at the first bit of the next free byte, with a warning: each occurrence of a table, and also a bit group whose first item has the clause.
   - Not placed at any level: such an item which redefines one that does not start at a byte, and `ALIGNED` in a table whose occurrences do not start at a byte.
+- `UDT055` (MF): whether a bit data item is equal to one, or to a boolean literal, of another length. The rule for nonnumeric operands extends the shorter one with spaces (HRLHLHPDF60C), which are no boolean characters, and the page on boolean data items does not name lengths (HHPTCHPTIP05) ([evidence](evidence/micro-focus.md#mf-bit-items)).
+  - Refused by default before the program runs, also for a value of a level 88 of another length than its item. `measured` refuses, as no source may be measured for MF.
+  - `unguaranteed` extends the shorter one with zeros on the right, with a warning.
+- `UDT056` (MF): a bit data item or boolean literal together with an alphanumeric group. A group is moved without conversion (HRLHLHPDFA02) and compared by the rules of nonnumeric operands (HRLHLHPDF60A, HRLHLHPDF60C), and no page tells which bytes the bits then are ([evidence](evidence/micro-focus.md#mf-bit-items)).
+  - Refused before the program runs, at every level, as no value is recorded: a `MOVE` between a group and an item which is not of whole bytes from a byte on, a `MOVE` of a boolean literal to a group, and every comparison of the two.
+  - A `MOVE` between a group and an item of whole bytes from a byte on, as `PIC 1(8) BIT` at level 01, is not concerned: its bytes are moved.
+- `UDT057` (MF): what a bit data item without a `VALUE` has at the start with `INIT-BY-TYPE`, whose page does not name such items (GUID-FC6FFD2F) ([evidence](evidence/micro-focus.md#mf-bit-items)). Refused before the program runs, at every level, as no value is recorded.
 - `UDT058` (MF): which method `INVOKE SELF` executes when a class has a `PRIVATE` method and a subclass one of the same name. A `PRIVATE` method "may be invoked only from within the containing class" (HRLHLHPDFX06), and no page tells whether it is inherited ([evidence](evidence/micro-focus.md#mf-oo-private-same-name)).
   - Refused by default before anything runs, at the `METHOD-ID` of the subclass, also with `OVERRIDE`. `measured` refuses, as no source may be measured for MF.
   - `unguaranteed` executes the method of the class of the object, as for any other method, with a warning.
@@ -1323,10 +1333,10 @@ The three must do the same at every level.
 
 ## Inventory
 
-[unspecified-inventory.tsv](unspecified-inventory.tsv) has 691 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+[unspecified-inventory.tsv](unspecified-inventory.tsv) has 694 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
 
-- 447 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 202 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503, 2 by T0529, 1 by T0532, 1 by T0535, 5 by T0543, 1 by T0541, 5 by T0589, 1 by T0603, 6 by T0607, 10 by T0609, 3 by T0604, 2 by T0596, 1 by T0545, 3 by T0624, 1 by T0575, 1 by T0561, 5 by T0640, 1 by T0641, 1 by T0632, 1 by T0634, 1 by T0648, 1 by T0601, 2 by T0616, 2 by T0513, 4 by T0595, 1 by T0661, 8 for `UCA030` to `UCA037`, 1 for `UCA040`, 1 for `USQ114`, 4 for `UFI026`, `UFI027`, `UFI029` and `UFI032`, 3 for `UFI025`, `UFI028` and `UFI030`, 3 for `UDI070` to `UDI072`, 3 for `UDT052`, `UDT054` and `UDT058`, 5 for `UFI033` to `UFI037`, 6 for `UTP024` to `UTP029`, 36 by T0637, 31 of them for points which had none).
-- Classes are first guesses: 61 `undefined`, 7 `unspecified`, 623 `unknown`.
+- 447 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 205 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503, 2 by T0529, 1 by T0532, 1 by T0535, 5 by T0543, 1 by T0541, 5 by T0589, 1 by T0603, 6 by T0607, 10 by T0609, 3 by T0604, 2 by T0596, 1 by T0545, 3 by T0624, 1 by T0575, 1 by T0561, 5 by T0640, 1 by T0641, 1 by T0632, 1 by T0634, 1 by T0648, 1 by T0601, 2 by T0616, 2 by T0513, 4 by T0595, 1 by T0661, 8 for `UCA030` to `UCA037`, 1 for `UCA040`, 1 for `USQ114`, 4 for `UFI026`, `UFI027`, `UFI029` and `UFI032`, 3 for `UFI025`, `UFI028` and `UFI030`, 5 for `UDI070` to `UDI074`, 6 for `UDT052` and `UDT054` to `UDT058`, 5 for `UFI033` to `UFI037`, 6 for `UTP024` to `UTP029`, 36 by T0637, 31 of them for points which had none).
+- Classes are first guesses: 61 `undefined`, 7 `unspecified`, 626 `unknown`.
 - Every registered point has a row, under its code or under the proposed one whose status names it (test `every_point_has_a_row_in_the_inventory`, crates/cobaltite-rules).
 - Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
 
@@ -1334,7 +1344,7 @@ The three must do the same at every level.
 |---|---|---|---|
 | `URR` | 49 | 4 undefined, 6 unspecified, 39 unknown | GC values for `ISO1985` only |
 | `UAR` | 11 | 4 undefined, 7 unknown | none |
-| `UDT` | 53 | 6 undefined, 47 unknown | 3 GnuCOBOL |
+| `UDT` | 56 | 6 undefined, 50 unknown | 3 GnuCOBOL |
 | `UNC` | 20 | 1 undefined, 19 unknown | none |
 | `UFI` | 36 | 6 undefined, 30 unknown | 1 GnuCOBOL |
 | `UCA` | 31 | 4 undefined, 1 unspecified, 26 unknown | none |

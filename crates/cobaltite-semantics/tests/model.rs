@@ -510,6 +510,21 @@ fn micro_focus_bit_items_hhpfchperf1k_hrlhlhpdf40v() {
     }
 }
 
+/// Which bits of its bytes a bit data item or bit group has (HHPFCHPERF1K, HRLHLHPDF40V): the first one, counted from the
+/// high-order bit (HHPTCHPTIP05), and how many.
+#[test]
+fn micro_focus_bits_of_an_item_hhpfchperf1k_hhptchptip05() {
+    let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+    let data = "01 G. 05 A PIC 1(3) BIT. 05 B PIC 1(2) BIT. 05 C PIC X. 05 D PIC 1(9) BIT. 05 E GROUP-USAGE BIT. 10 F PIC 1(4). 10 H PIC 1(5).";
+    let results = CobolParser::new(config).unwrap().parse_string(&program(data, ""));
+    let m = analyze(&results.tree.unwrap(), Options::of(Dialect::MicroFocus));
+    let bits = |name: &str| m.programs[0].items.iter().find(|i| i.name.as_deref() == Some(name)).unwrap().layout.unwrap().bits.map(|b| (b.first, b.length));
+    let expected = [("G", None), ("A", Some((0, 3))), ("B", Some((3, 2))), ("C", None), ("D", Some((0, 9))), ("E", Some((1, 9))), ("F", Some((1, 4))), ("H", Some((5, 5)))];
+    for (name, expected) in expected {
+        assert_eq!(bits(name), expected, "{name}");
+    }
+}
+
 /// SYNCHRONIZED of RM/COBOL, which DIALECT"RM" of Micro Focus has (sjz1742952238557), has no bit data items: where they are is not
 /// known. The dialect is refused for other directives of its list, so the rule is set here.
 #[test]
