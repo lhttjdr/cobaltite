@@ -3866,7 +3866,7 @@ fn pointer_dereferencing() {
 
 /// [MF] Format 5 of qualification, `data-name-2 :: data-name-1`, the same as `data-name-1 OF
 /// data-name-2`, the outermost name first: 9.0 (HRLHLHCLANU045F001 of 9.0; Cumulative Changes
-/// 10.0, p. 22), reported before level 22.
+/// 10.0, p. 22), reported before, at 8.0 too, which has the level of 9.0.
 #[test]
 fn qualification_with_colons() {
     let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
@@ -3879,8 +3879,10 @@ fn qualification_with_colons() {
     assert!(lowered_source(&wrong).is_err());
     let fixed: String = source.lines().map(|l| format!("       {}\n", l.trim_start())).collect();
     assert_eq!(shown(lowered_at(&fixed, "MF:22")), "ABCDEF\nCDAB\n");
-    let errors = lowered_at(&fixed, "MF:21").unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("came with 9.0, level 22")), "{errors:?}");
+    for before in ["MF:21", "MF:8.0"] {
+        let errors = lowered_at(&fixed, before).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("came with 9.0, level 22")), "{before}: {errors:?}");
+    }
     // [Fujitsu] The same words are the in-line method invocation, of an object (12.3.4.2, p. 572 of
     // NetCOBOL V12.2), never a qualification: refused, not read as N1 OF A1 OF G1.
     let tree = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap().parse_string(&fixed).tree.unwrap();

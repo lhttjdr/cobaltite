@@ -16,7 +16,7 @@ known: OB1 IS = OB2 | FLAG"ANS74" flagged | the same
 known: OB1 IS = OB2 | FLAG"ANS85" flagged | the same
 known: OB1 IS = OB2 | FLAG"ISO2002" flagged | the same
 before: accepted | the same comparison is HRLHLHPDF607IMG of the Japanese pages of 5.0 to 11.0 (HRLHLHPDF60F), and of 3.0 with identifier-1 for object-identifier-1
-known: OB1 NOT EQUALS OB2 | MF:16,MF:17 accepted | 2.1 to 2.3 draw EQUALS without NOT here (lrpdf607.gif of HRLHLHDPF608) and among the operators (HRLHLHPDF616IMG to 623IMG of the English 2.1); NOT EQUALS came with 2.3 Update 1 (GUID-5654E958)
+known: OB1 NOT EQUALS OB2 | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3 accepted | 2.1 to 2.3 draw EQUALS without NOT here (lrpdf607.gif of HRLHLHDPF608) and among the operators (HRLHLHPDF616IMG to 623IMG of the English 2.1); NOT EQUALS came with 2.3 Update 1 (GUID-5654E958)
 ---
 { object-identifier-1 | NULL }
 { IS [ NOT ] { EQUAL TO | "=" } | <MF: { IS UNEQUAL TO | IS "<>" | [ NOT ] EQUALS }> }

@@ -5,9 +5,9 @@ place: procedure
 template: XML GENERATE ID1 FROM ID2 SUPPRESS {}.
 icons: ENT MF | the line of icons of HRLHLHPDFC0G
 note: 12.0 (and the English pages of 11.0) adds CONTENT after NUMERIC and NONNUMERIC and alone; its image is named generic-suppression-phrase-xml-generate_guid-1..., cut short.
-known: EVERY NUMERIC CONTENT WHEN ZERO | MF:20,MF:21,MF:22 flagged (sourced) | the general rules of the page name the CONTENT keyword of the generic suppression phrase (HRLHLHPDFC0G of 5.0 to 9.0), though the Japanese images of 5.0 to 11.0 do not draw it
-known: EVERY NONNUMERIC CONTENT WHEN ZERO | MF:20,MF:21,MF:22 flagged (sourced) | the same
-known: EVERY CONTENT WHEN ZERO | MF:20,MF:21,MF:22 flagged (sourced) | the same
+known: EVERY NUMERIC CONTENT WHEN ZERO | MF:20,MF:6.0,MF:21,MF:8.0,MF:22,MF:10.0 flagged (sourced) | the general rules of the page name the CONTENT keyword of the generic suppression phrase (HRLHLHPDFC0G of 5.0 to 9.0), though the Japanese images of 5.0 to 11.0 do not draw it
+known: EVERY NONNUMERIC CONTENT WHEN ZERO | MF:20,MF:6.0,MF:21,MF:8.0,MF:22,MF:10.0 flagged (sourced) | the same
+known: EVERY CONTENT WHEN ZERO | MF:20,MF:6.0,MF:21,MF:8.0,MF:22,MF:10.0 flagged (sourced) | the same
 ---
 [ EVERY { NUMERIC [ { ATTRIBUTE | CONTENT | ELEMENT } ]
         | NONNUMERIC [ { ATTRIBUTE | CONTENT | ELEMENT } ]

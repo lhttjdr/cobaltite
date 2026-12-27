@@ -6,9 +6,9 @@ place: procedure
 template: {}.
 icons: ANS85 | the line of icons of HRLHLHPDF903
 note: the drawing writes "imperative statement-1" without the hyphen.
-known: EVALUATE B"1" WHEN ANY DISPLAY "S1" | MF:16,MF:17,MF:18,MF:19 flagged (sourced) | lrpdf903 draws a literal there, and B"1110" is one (HRLHLHPDF40G of the English 2.1 and of 4.0: values of boolean data in literals with the opening separator B")
-known: EVALUATE ID1 WHEN B"1" DISPLAY "S1" | MF:16,MF:17,MF:18,MF:19 flagged (sourced) | the same
-known: EVALUATE ID1 WHEN ANY ALSO B"1" DISPLAY "S1" | MF:16,MF:17,MF:18,MF:19 flagged (sourced) | the same
+known: EVALUATE B"1" WHEN ANY DISPLAY "S1" | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | lrpdf903 draws a literal there, and B"1110" is one (HRLHLHPDF40G of the English 2.1 and of 4.0: values of boolean data in literals with the opening separator B")
+known: EVALUATE ID1 WHEN B"1" DISPLAY "S1" | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the same
+known: EVALUATE ID1 WHEN ANY ALSO B"1" DISPLAY "S1" | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the same
 ---
 EVALUATE { identifier-1 | literal-1 | expression-1 | boolean-expression-1 | TRUE | FALSE }
   [ ALSO { identifier-2 | literal-2 | expression-2 | TRUE | FALSE } ] ...

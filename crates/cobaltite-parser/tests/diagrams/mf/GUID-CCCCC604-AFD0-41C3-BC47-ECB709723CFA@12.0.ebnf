@@ -8,8 +8,8 @@ template: END ITERATOR.
 template: END CLASS C1.
 note: the JVM COBOL reference of 12.0 adds self (in italics, taken as the word SELF), EXTENSION and the generic using phrase; the period is drawn without underline.
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
-known: ITERATOR-ID SELF . | MF:19,MF:20,MF:21,MF:22,MF:11.0 flagged (sourced) | an example of the page has it from 4.0 on: iterator-id self yielding ... (GUID-A1AEE158 of 4.0 to 11.0)
-known: ITERATOR-ID MB1 USING T1 . | MF:18,MF:19,MF:20,MF:21,MF:22,MF:11.0 flagged (sourced) | generic iterators came with 2.3 Update 1, level 18 (Cumulative Changes 12.0, p. 75), and the generic USING phrase names iterators among its contexts (GUID-EE7AAA74)
-known: ITERATOR-ID MB1 (PAR1 AS BINARY-LONG) . | MF:17 flagged (sourced) | specifying parameters in the method signature came with 2.2 Update 1, level 17 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 79), though the pictures of 2.2 Update 1 and 2 do not draw it
+known: ITERATOR-ID SELF . | MF:19,MF:20,MF:6.0,MF:21,MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | an example of the page has it from 4.0 on: iterator-id self yielding ... (GUID-A1AEE158 of 4.0 to 11.0)
+known: ITERATOR-ID MB1 USING T1 . | MF:2.3U1,MF:18,MF:3.0,MF:19,MF:20,MF:6.0,MF:21,MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | generic iterators came with 2.3 Update 1, level 18 (Cumulative Changes 12.0, p. 75), and the generic USING phrase names iterators among its contexts (GUID-EE7AAA74)
+known: ITERATOR-ID MB1 (PAR1 AS BINARY-LONG) . | MF:17,MF:2.2U2 flagged (sourced) | specifying parameters in the method signature came with 2.2 Update 1, level 17 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 79), though the pictures of 2.2 Update 1 and 2 do not draw it
 ---
 ITERATOR-ID { member-name | SELF } [ method-signature ] [ EXTENSION ] [ access-modifier ] [ attribute-clause ] [ generic-using-phrase ] "."

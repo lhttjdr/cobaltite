@@ -17,12 +17,12 @@ template: STOP RUN.
 icons: OSVS VSC2 | the line of icons of HRLHLHCOMP0H
 note: the `known: … accepted` lines are taken with $SET LIBRARIAN (diagrams.rs checks each exception `(with …)` so).
 known: -INC CB1 | MF:20 accepted (with LIBRARIAN) | Micro Focus has -INC only with the directive LIBRARIAN (HRLHLHCOMP0H; HRCDRHCDIR8W), which DIALECT"MF" turns off (HRCDRHCDIRB7); dialects.rs micro_focus_library_includes pins what it includes
-known: -INC CB1 | MF:21 accepted (with LIBRARIAN) | Micro Focus has -INC only with the directive LIBRARIAN (HRLHLHCOMP0H; HRCDRHCDIR8W), which DIALECT"MF" turns off (HRCDRHCDIRB7); dialects.rs micro_focus_library_includes pins what it includes
-known: -INC CB1 | MF:22 accepted (with LIBRARIAN) | Micro Focus has -INC only with the directive LIBRARIAN (HRLHLHCOMP0H; HRCDRHCDIR8W), which DIALECT"MF" turns off (HRCDRHCDIRB7); dialects.rs micro_focus_library_includes pins what it includes
-known: -INC CB1 | MF:11.0,MF accepted (with LIBRARIAN) | Micro Focus has -INC only with the directive LIBRARIAN (HRLHLHCOMP0H; HRCDRHCDIR8W), which DIALECT"MF" turns off (HRCDRHCDIRB7); dialects.rs micro_focus_library_includes pins what it includes
+known: -INC CB1 | MF:6.0,MF:21 accepted (with LIBRARIAN) | Micro Focus has -INC only with the directive LIBRARIAN (HRLHLHCOMP0H; HRCDRHCDIR8W), which DIALECT"MF" turns off (HRCDRHCDIRB7); dialects.rs micro_focus_library_includes pins what it includes
+known: -INC CB1 | MF:8.0,MF:22 accepted (with LIBRARIAN) | Micro Focus has -INC only with the directive LIBRARIAN (HRLHLHCOMP0H; HRCDRHCDIR8W), which DIALECT"MF" turns off (HRCDRHCDIRB7); dialects.rs micro_focus_library_includes pins what it includes
+known: -INC CB1 | MF:10.0,MF:11.0,MF accepted (with LIBRARIAN) | Micro Focus has -INC only with the directive LIBRARIAN (HRLHLHCOMP0H; HRCDRHCDIR8W), which DIALECT"MF" turns off (HRCDRHCDIRB7); dialects.rs micro_focus_library_includes pins what it includes
 known: -INC CB1 | FLAG"COBOL370" not flagged | Micro Focus has -INC only with the directive LIBRARIAN, which DIALECT"MF" turns off (HRCDRHCDIRB7), and the test does not set it; dialects.rs micro_focus_has_these_directives_only_by_a_directive pins the refusal
 known: -INC CB1 | FLAG"OS390" not flagged | Micro Focus has -INC only with the directive LIBRARIAN, which DIALECT"MF" turns off (HRCDRHCDIRB7), and the test does not set it; dialects.rs micro_focus_has_these_directives_only_by_a_directive pins the refusal
 known: -INC CB1 | FLAG"ENTCOBOL" not flagged | Micro Focus has -INC only with the directive LIBRARIAN, which DIALECT"MF" turns off (HRCDRHCDIRB7), and the test does not set it; dialects.rs micro_focus_has_these_directives_only_by_a_directive pins the refusal
-known: -INC CB1 | MF:16,MF:17,MF:18,MF:19 accepted (with LIBRARIAN) | Micro Focus has -INC only with the directive LIBRARIAN (HRLHLHCOMP0H; HRCDRHCDIR8W), which DIALECT"MF" turns off (HRCDRHCDIRB7); dialects.rs micro_focus_library_includes pins what it includes
+known: -INC CB1 | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 accepted (with LIBRARIAN) | Micro Focus has -INC only with the directive LIBRARIAN (HRLHLHCOMP0H; HRCDRHCDIR8W), which DIALECT"MF" turns off (HRCDRHCDIRB7); dialects.rs micro_focus_library_includes pins what it includes
 ---
 "-INC" text-name

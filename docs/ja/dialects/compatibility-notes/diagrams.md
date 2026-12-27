@@ -281,7 +281,7 @@ Enterprise Developer と Visual COBOL 3.0 から 10.0 にしかない図（第�
 
 - `GIVING` の前に `TO` のない `ADD`：3.0 と 4.0 の `lrpdf807` は「...TO」を ANS85 OSVS で囲むので、書かないのは 1974 年の規格の形で、どの版の規則も `GIVING` の前の作用対象を合計します。
 - `CALL [...AS] NESTED` と `CALL ...AS` プロトタイプ（3.0 の `lrpdf829`、ISO2002 MF）。
-- `SHARING WITH READ ONLY`（3.0 の `lrpdf206` から `209`。4.0 にはないので、レベル 19 だけ）。
+- `SHARING WITH READ ONLY`（3.0 の `lrpdf206` から `209`。4.0 以降にはない）。
 - `DATA DIVISION` の後で最初に来るときの作業場所節の見出しの省略、レベル 20 と 21 だけ（5.0 から 7.0 の GUID-CDE1F36E は、`DATA DIVISION` や `FILE SECTION` と同じくその括弧を MF で囲みます）。部の見出しもないときは、見出し部か環境部の後でだけ受け付けます（2026-12-25、T0485）。記述項の前に見出しが一つもないプログラムは、どの誤った記述項からでも始まってしまうからです。
 - メソッドで両方の見出しを省略し、記述項が `METHOD-ID` の直後に、その後に `LOCAL-STORAGE SECTION` が来るもの：レベル 10（Object COBOL 4.1）、20 と 21。レベル 10 の根拠は Personal COBOL 1.1 のクラスライブラリ（guibase.cbl のメソッド "ConvertErrorCode"）です。Object COBOL 4.1 の lrcpro03 は見出しを囲みません。後に `LOCAL-STORAGE SECTION` がなければ、その記述項はマネージド COBOL の局所データ項目です。見出しを省略したとき、定数（78）が最初の記述項になれます。
 
@@ -358,7 +358,7 @@ Enterprise Developer と Visual COBOL 3.0 から 10.0 にしかない図（第�
 | `lhpdfx03`、`CLASS-ID` | `lhpdfx03`（NE 5.1） | `AS`、`PARTIAL`、`FINAL`、`ABSTRACT`、`INHERITS`、`USING` と、終止符の後の `CUSTOM-ATTRIBUTE` | `STATIC`、アクセス修飾子、`IMPLEMENTS`、`ATTRIBUTE`。ほかのレベルでは終止符の後の `CUSTOM-ATTRIBUTE` |
 | `lhxmls01`、XML 構文の `SELECT` | `lhxmls01`（Server Express 4.0 SP2 と 5.0、NE 5.1） | `CHECK VALIDITY` は 5.0 から、`[NOT] LINE ADVANCING` は 5.1 から | それぞれその版より前で報告。名前または定数の前の `LINE ADVANCING` は、どのファイルの `ASSIGN` にもあるので報告しない（`lhpdf206`） |
 
-- レベル 13 から 15 の図はここにないので、レベル 12 にない構文のうち、`CLASS-ID` のもの、`PERFORM USING`、`PERFORM VARYING` の `AS` は、そこでは報告しません。固有のレベルを持つものは報告します：`PERFORM VARYING` の `KEY` と `VALUE`（16 から）、`AUTO`（7.0 から）、`THROUGH` の後の定数（9.0 から）、`SET` の `=`（18 から）。12 より前のレベルはレベル 12 と同じです。
+- レベル 13 から 15 の図はここにないので、レベル 12 にない構文のうち、`CLASS-ID` のものと `PERFORM VARYING` の `AS` は、そこでは報告しません。固有のレベルを持つものは報告します：`PERFORM VARYING` の `KEY` と `VALUE`（16 から）、`AUTO`（7.0 から）、`THROUGH` の後の定数（9.0 から）、`PERFORM USING`（2.2 から）、`SET` の `=`（2.3 から）。12 より前のレベルはレベル 12 と同じです。
 - `lhpdf80d` の書き方 4 の `DISPLAY SUBWINDOW` と `DISPLAY WINDOW`（`lhpdf830`）は受け付けません。この書き方を描くのは Net Express 5.1 WrapPack 1 だけで、そのページに規則はなく、図の波かっこも閉じていないため、どの指定を省けるのか分からないからです。`PREPROCESS"window1"` の `DISPLAY WINDOW` は別の構文で（BKUIUIWNSYS003F003）、受け付けます（テスト `display_subwindow_of_lhpdf830_is_not_taken`）。
 - レベル 12 のほかの図はまだ書き写していません。
 

@@ -52,17 +52,17 @@
 | | Server Express 4.0 SP2（`MF:SX4.0SP2`） | マニュアル（一部）³、DIALECT の設定（`MF`、`ANS85`。[rhcdirb7、rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)） | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 言語リファレンス（日本語）、Server Express 4.0、5.0、5.1 の言語リファレンスの一部のページ：[reference](../../../../reference/README.md) を参照 |
 | | Net Express 5.0、5.1、Server Express 5.0（`MF:NE5.0`、`MF:SX5.0`、`MF:NE5.1`、`MF:12`） | マニュアル（一部）³、DIALECT の設定（`MF`、`ANS85`。[rhcdirb7、rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)） | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 5.0 の言語リファレンス、5.0 WrapPack 3 の言語リファレンスの一部のページ、5.1 WrapPack 1 の予約語、Server Express 5.0 と 5.1 の言語リファレンス（日本語）、Net Express 5.1 WrapPack 1 と Server Express 5.1 WrapPack 2 の言語リファレンス（英語）：[reference](../../../../reference/README.md) を参照 |
 | | Net Express 5.1 WrapPack 2 から 6.0 SP1、Visual COBOL R1（`MF:13` から `MF:15`） | 各レベルで追加された予約語、マニュアル（一部）³、DIALECT の設定（`MF`、`ANS85`。前後の版の本から推定、[rhcdirb7、rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)） | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ Net Express 6.0、Server Express 6.0、Studio Enterprise Edition 6.0 の言語リファレンスの一部のページ：[reference](../../../../reference/README.md) を参照 |
-| | Enterprise Developer 2.1、Visual COBOL と Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 予約語、指令の既定値、DIALECT の設定、マニュアル ⁷ | 2.2 は ✔、2.1 は ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 2.1（英語、426 ページ、および日本語）と 2.2（日本語）の言語リファレンス、ファイル名マッピング、COBDATA、COBCONFIG_ と SEARCHONCREATE のページ（[execution.md](execution.md#ファイルの環境変数micro-focus)）：[reference](../../../../reference/README.md) を参照 |
+| | Enterprise Developer 2.1、Visual COBOL と Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 予約語、指令の既定値、DIALECT の設定、マニュアル ⁷ | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 2.1（英語、426 ページ、および日本語）と 2.2（日本語）の言語リファレンス、ファイル名マッピング、COBDATA、COBCONFIG_ と SEARCHONCREATE のページ（[execution.md](execution.md#ファイルの環境変数micro-focus)）：[reference](../../../../reference/README.md) を参照 |
 | | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | マニュアル ⁷、予約語、指令の既定値、DIALECT の設定 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス、予約語と `MFLEVEL`（日本語）、ファイル名マッピング、COBDATA、COBCONFIG_ と SEARCHONCREATE のページ（[execution.md](execution.md#ファイルの環境変数micro-focus)）：[reference](../../../../reference/README.md) を参照 |
-| | 2.2 Update 2 と 2.3（`MF:2.2U2`、`MF:2.3`） | マニュアル ⁷、予約語、指令の既定値、DIALECT の設定 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス、予約語と `MFLEVEL`（日本語）、ファイル名マッピング、COBDATA、COBCONFIG_ と SEARCHONCREATE のページ（[execution.md](execution.md#ファイルの環境変数micro-focus)）：[reference](../../../../reference/README.md) を参照 |
-| | 2.3 Update 1（`MF:2.3U1`） | マニュアル ⁷、予約語、指令、DIALECT の設定 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンスとコンパイラ指令（日本語、amc `ED23U1`、索引 `manuals.asp` から）、その Visual Studio 版の違うページ、ファイル名マッピング、COBDATA、COBCONFIG_ と SEARCHONCREATE のページ（[execution.md](execution.md#ファイルの環境変数micro-focus)）：[reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) を参照 |
+| | 2.2 Update 2 と 2.3（`MF:2.2U2`、`MF:2.3`） | マニュアル ⁷、予約語、指令の既定値、DIALECT の設定 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス、予約語と `MFLEVEL`（日本語）、ファイル名マッピング、COBDATA、COBCONFIG_ と SEARCHONCREATE のページ（[execution.md](execution.md#ファイルの環境変数micro-focus)）：[reference](../../../../reference/README.md) を参照 |
+| | 2.3 Update 1（`MF:2.3U1`） | マニュアル ⁷、予約語、指令、DIALECT の設定 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンスとコンパイラ指令（日本語、amc `ED23U1`、索引 `manuals.asp` から）、その Visual Studio 版の違うページ、ファイル名マッピング、COBDATA、COBCONFIG_ と SEARCHONCREATE のページ（[execution.md](execution.md#ファイルの環境変数micro-focus)）：[reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) を参照 |
 | | 2.3 Update 2（`MF:2.3U2`、`MF:18`） | マニュアル ⁷、予約語、指令、DIALECT の設定 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer と Visual COBOL の言語リファレンスとコンパイラ指令（日本語、amc `ED23U2` と `VC23U2`、Eclipse 版）、Visual Studio 2015 版の違うページ、Visual COBOL のファイル ハンドラー構成（`extfh.cfg` とそのオプション、[execution.md](execution.md#micro-focus-のファイル-ハンドラー構成)）、ファイル名マッピング、COBDATA、COBCONFIG_ と SEARCHONCREATE のページ（[execution.md](execution.md#ファイルの環境変数micro-focus)）：[reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) を参照 |
-| | 3.0 と 4.0（`MF:3.0`、`MF:4.0`、`MF:19`） | マニュアル ⁷、予約語、DIALECT の設定 | 4.0 は ✔、3.0 は ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 言語リファレンス（日本語）、環境変数と実行時構成（Windows の COBCONFIG_、[execution.md](execution.md#micro-focus-の実行時構成)）：[reference](../../../../reference/README.md) を参照 |
+| | 3.0 と 4.0（`MF:3.0`、`MF:4.0`、`MF:19`） | マニュアル ⁷、予約語、DIALECT の設定 | ✔ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 言語リファレンス（日本語）、環境変数と実行時構成（Windows の COBCONFIG_、[execution.md](execution.md#micro-focus-の実行時構成)）：[reference](../../../../reference/README.md) を参照 |
 | | 5.0（`MF:5.0`、`MF:20`） | マニュアル ⁷、予約語、DIALECT の設定 | ✔ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 言語リファレンス（日本語）、環境変数と実行時構成（Windows の COBCONFIG_、[execution.md](execution.md#micro-focus-の実行時構成)）：[reference](../../../../reference/README.md) を参照 |
-| | 6.0 と 7.0（`MF:6.0`、`MF:7.0`、`MF:21`） | マニュアル ⁷、予約語 | 7.0 は ✔、6.0 は ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../../../reference/README.md) を参照 |
-| | 8.0（`MF:8.0`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) の言語リファレンス（日本語）：[reference](../../../../reference/README.md) を参照 |
+| | 6.0 と 7.0（`MF:6.0`、`MF:7.0`、`MF:21`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../../../reference/README.md) を参照 |
+| | 8.0（`MF:8.0`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) の言語リファレンス（日本語）：[reference](../../../../reference/README.md) を参照 |
 | | 9.0（`MF:9.0`、`MF:22`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../../../reference/README.md) を参照 |
-| | 10.0（`MF:10.0`、`MF:23`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 言語リファレンス（日本語）、英語版の一部のページ（Qualification、Pointer Dereferencing、USAGE、OCCURS）、予約語（英語）：[reference](../../../../reference/README.md) を参照 |
+| | 10.0（`MF:10.0`、`MF:23`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 言語リファレンス（日本語）、英語版の一部のページ（Qualification、Pointer Dereferencing、USAGE、OCCURS）、予約語（英語）：[reference](../../../../reference/README.md) を参照 |
 | | 11.0（`MF:11.0`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）、予約語（英語）：[reference](../../../../reference/README.md) を参照 |
 | | 12.0（`MF:12.0`、`MF:24`。`MF`） | マニュアル ⁷、11.0 の予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（英語）：[reference](../../../../reference/README.md) を参照。[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | マニュアルの一部 ³ | ◐ | ✘ | ✘ | – | ✘ |
@@ -113,7 +113,7 @@ Micro Focus では、文法はここにある言語リファレンスに従い�
 - 指令の値は製品に従います：`SSRANGE"2"` と `"3"` は 3.0 から、`COMP-6"3"` は 2.2 Update 2 からです（HRCDRHCDIR6Q、HRCDRHCDIR21、GUID-338E190E）。それより前の製品向けのプロジェクトが `SSRANGE"3"` を指定すると、ページを示して拒否します。ほかの二つは、そこでは点 `UDI073` と `UDI074` で、既定では拒否し、`unguaranteed` では受け付けます（[一覧](../dialect-versions.md)）。
 - UNIX でプロセスを起動するファイル名（`>`、`<`、`|`。BKFHFHNAMES012）は、Net Express 3.0 と Server Express 1.0 から実行します。2.3 Update 2 と 11.0 も含みます。12.0 は推定です。COBOL 3.2、Object COBOL 4.1、レベル 10 以前では拒否します。名前のない `ASSIGN TO PRINTER-1` は、UNIX ではどの版でもファイル `LPT2` です。`ASSIGN-PRINTER"filename"` は、どの版でも `ASSIGN TO PRINTER` のファイルに名前を与えます（HRCDRHCDIR1E、cyadir）。[Micro Focus のパイプ](execution.md#micro-focus-のパイプ)を参照してください。
 - 1 つの実行単位で同じパスを同時に開いた 2 つのファイルは、両方が `INPUT` でなければ状態が 9/065 になります。Net Express 3.0 と Server Express 1.0 からです（HRLHLHCPRO01U019、BKFHFHSHAFS012）。COBOL 3.2、Object COBOL 4.1、レベル 10 以前では `OPEN` で拒否します（`UFI024`）。`AUTOLOCK`、`FILESHARE`、`MS`、`RM`、`LOCK MODE`、`SHARING` では、両方がパスを開けます。Server Express 5.0 とレベル 13 以降、相対ファイルと索引ファイルはそのとおりに動き、レコードのロックと状態 9/068 があります（HRFLRHEXFH1W、BKFHFHSHAFS012）。順ファイル、1 つのファイルの 2 つのハード リンク、その間にディスク上で変更された索引ファイル、それより前の版では `OPEN` で拒否します。[Micro Focus のレコードのロック](execution.md#micro-focus-のレコードのロック)を参照。もう一方のファイルが削除したレコードに対する順アクセスの `REWRITE` と `DELETE` は既定で拒否します（`UFI028`、`UFI030`）。[1 つのパスで開いた 2 つの Micro Focus ファイル](execution.md#1-つのパスで開いた-2-つの-micro-focus-ファイル)を参照。
-- `LOCK MODE`、`SHARING`、`OPEN ... WITH LOCK`、`READ` のロックの句、`COMMIT`、`ROLLBACK` を実行します（HRLHLHPDF209、HRLHLHPDFA07、HRLHLHPDFB03）。どの版でも同じですが、`SELECT` の `SHARING WITH READ ONLY` だけは、レベル 20 以降にありません。`LOCK MODE IS EXCLUSIVE` のファイルは、`INPUT` でも 1 度しか開けません。レコードのロックが必要になる 2 つ目の `OPEN` は、上の項目のとおりです。同じ実行のレコードを待つことになる `READ`（`WITH WAIT`、または `RETRYLOCK`）は、そこで拒否します。`RETRY` と、ファイルが持てない句（`COBCH0350` から `COBCH0352`）は実行の前に拒否します。[Micro Focus の LOCK MODE と SHARING](execution.md#micro-focus-の-lock-mode-と-sharing)を参照。
+- `LOCK MODE`、`SHARING`、`OPEN ... WITH LOCK`、`READ` のロックの句、`COMMIT`、`ROLLBACK` を実行します（HRLHLHPDF209、HRLHLHPDFA07、HRLHLHPDFB03）。どの版でも同じですが、`SELECT` の `SHARING WITH READ ONLY` だけは、4.0 以降にありません。`LOCK MODE IS EXCLUSIVE` のファイルは、`INPUT` でも 1 度しか開けません。レコードのロックが必要になる 2 つ目の `OPEN` は、上の項目のとおりです。同じ実行のレコードを待つことになる `READ`（`WITH WAIT`、または `RETRYLOCK`）は、そこで拒否します。`RETRY` と、ファイルが持てない句（`COBCH0350` から `COBCH0352`）は実行の前に拒否します。[Micro Focus の LOCK MODE と SHARING](execution.md#micro-focus-の-lock-mode-と-sharing)を参照。
 - `ASSIGN"EXTERNAL"` がないとき、`ASSIGN TO` の後の、プログラムが宣言していない語は、どの版でもプログラムが値を入れるデータ項目です（HRLHLHPDF209、BKFHFHNAMES005）。プログラムのほかの場所にその語がなければ、2.3 Update 1、2.3 Update 2、6.0 はその名前のファイルを開き（これらの版の HRCDRHCDIR1D）、`check` と `lint` が警告 `PRT004` を出します。ほかの版は既定で拒否します（`UFI027`）。レベル 10 より前では、項目の大きさが述べられていないため、このような項目を既定で拒否します（`UFI032`）。[execution.md](execution.md) を参照。
 - `READ PREVIOUS` は、どの版でも相対ファイルと索引ファイルで実行します（HRLHLHPDFB03、[Micro Focus の READ PREVIOUS](execution.md#micro-focus-の-read-previous)）。最初のレコードより前にレコードが見つからなかった後の `READ NEXT` は、既定では拒否します（`UFI038`）。
 - 同時に進む 2 つの実行が 1 つの相対ファイルまたは索引ファイルを開くと、両方が `INPUT` でなければ、2 つ目の `OPEN` の状態は 9/065 になります。どの版でも同じです（HRLHLHCPRO01U019、BKFHFHSHAFS012）。`AUTOLOCK`、`FILESHARE`、`MS`、`RM`、`LOCK MODE`、`SHARING` によって両方が開けるはずの場合は、`OPEN` で拒否します。順ファイルでは、`LOCK MODE`、`SHARING`、`RM` のあるものを同じように扱い、ほかのものはまだ扱いません。ロックできない場合も続け、書き込む実行では警告を出します。[1 つの Micro Focus 相対ファイルまたは索引ファイルを使う 2 つの実行](execution.md#1-つの-micro-focus-相対ファイルまたは索引ファイルを使う-2-つの実行)を参照。
@@ -127,19 +127,33 @@ IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）
 
 「COBOL2002 言語 拡張仕様編」04-70（3021-3-605-60）の形式も同じ方法で書き写し、テスト `diagrams_of_hitachi` が照合します。書き写したもの：348 のうち 348（100%、2026-12-18）、1 章から 25 章。この本は拡張仕様だけを載せています。標準の部分「COBOL2002 言語 標準仕様編」は CD-ROM でしか発行されず手に入らないので、その形式は数えません。方法と、文法がそこから取り入れたものは [compatibility-notes.md](../compatibility-notes/diagrams.md#hitachi-diagrams) を参照してください。
 
-⁴ 測った各方言が表す版（2.2、2.2 Update 1、2.3 Update 2、4.0、5.0、7.0、9.0、11.0、12.0）は、どれにも欠落がないので ✔ です。同じレベルの古い版（2.1、2.2 Update 2 から 2.3 Update 1、3.0、6.0、8.0）と 10.0 は ◐ です。別には測っていないので、新しい版が加えた構文を受け付けることがあります。レベル 12 は九つの図を測ります（`diagrams_of_micro_focus_level_12`、[レベル 12 の図](../compatibility-notes/diagrams.md#レベル-12-の図)）。16 より前のほかのレベルは測りません。厳格モードはレベルごとに分かれます。構文図のテストが測るのは、レベル 16 から 22（2.1 から 9.0）、`MF:11.0`、そして 12.0 である `MF` です。レベル 23 の 10.0 は 11.0 と一緒に数えます。それぞれは、仕様の版と変更一覧に従い、後の版や他の版の構文図だけが作る文を報告しなければなりません。11.0 と 12.0 は同じレベル 24 で、製品の印が両者を区別します。`MF:11.0` は 12.0 が加えた構文を報告します。たとえば `ULENGTH` の argument-2 と argument-3（GUID-089C6A29）、`TYPE TO`（GUID-BAE7479C）、`ENTRY` の `BY REFERENCE` の後の `CONSTANT`（HRLHLHPDF902IMG）です（テスト `micro_focus_syntax_by_product`）。11.0 にあって 12.0 の図が描かない構文は、12.0 の検査に数えません。Cumulative Changes 12.0 には、12.0 がサポートしなくなったものが挙がっていないからです（p. 148）。テスト `diagrams_of_micro_focus` は各レベルが報告する数を出力し、固定します（`crates/cobaltite-parser/tests/diagrams.rs` の `MF_STRICT`）。
+⁴ 2.1 からは ✔ です。どの版も単独で測り、欠落（版が受け付けるのに、そのどのページにもない構文）はありません。2.1 より前の版は ◐ です。
 
-| 版 | レベル | 厳格モード | 報告された検査 | 出典のある例外 | 欠落 |
+- 版はそれぞれ一つの方言です（`MF:3.0`）。レベル（`MF:19`）はそのレベルの最新の製品、つまり 4.0 を表します。同じレベルの版は製品の印が区別します。`MF:11.0` は 12.0 が加えた構文を報告します。たとえば `ULENGTH` の argument-2 と argument-3（GUID-089C6A29）、`TYPE TO`（GUID-BAE7479C）、`ENTRY` の `BY REFERENCE` の後の `CONSTANT`（HRLHLHPDF902IMG）です（テスト `micro_focus_syntax_by_product`）。
+- どの版も、仕様の版と変更一覧に従い、後の版や他の版の構文図だけが作る文を報告しなければなりません。11.0 にあって 12.0 の図が描かない構文は、12.0 の検査に数えません。Cumulative Changes 12.0 には、12.0 がサポートしなくなったものが挙がっていないからです（p. 148）。
+- レベル 12 は九つの図を測ります（`diagrams_of_micro_focus_level_12`、[レベル 12 の図](../compatibility-notes/diagrams.md#レベル-12-の図)）。16 より前のほかのレベルは測りません。
+
+テスト `diagrams_of_micro_focus` は各版が報告する数を出力し、固定します（`crates/cobaltite-parser/tests/diagrams.rs` の `MF_STRICT`）。
+
+| 版 | 方言 | 厳格モード | 報告された検査 | 出典のある例外 | 欠落 |
 | --- | --- | --- | --- | --- | --- |
-| 2.1、2.2 | `MF:16` | 2.2 は ✔、2.1 は ◐ | 577 / 845（68.3%） | 268 | 0 |
-| 2.2 Update 1 | `MF:17` | ✔ | 561 / 846（66.3%） | 285 | 0 |
-| 2.2 Update 2、2.3、2.3 Update 1、2.3 Update 2 | `MF:18` | 2.3 Update 2 は ✔、ほかは ◐ | 387 / 622（62.2%） | 235 | 0 |
-| 3.0、4.0 | `MF:19` | 4.0 は ✔、3.0 は ◐ | 336 / 530（63.4%） | 194 | 0 |
-| 5.0 | `MF:20` | ✔ | 238 / 378（63.0%） | 140 | 0 |
-| 6.0、7.0 | `MF:21` | 7.0 は ✔、6.0 は ◐ | 183 / 339（54.0%） | 156 | 0 |
-| 8.0、9.0 | `MF:22` | 9.0 は ✔、8.0 は ◐ | 117 / 283（41.3%） | 166 | 0 |
-| 10.0、11.0 | `MF:11.0` | 11.0 は ✔、10.0 は ◐ | 52 / 195（26.7%） | 143 | 0 |
-| 12.0 | `MF` | ✔ | 20 / 95（21.1%） | 75 | 0 |
+| 2.1 | `MF:2.1` | ✔ | 583 / 845（69.0%） | 262 | 0 |
+| 2.2 | `MF:2.2`、`MF:16` | ✔ | 572 / 845（67.7%） | 273 | 0 |
+| 2.2 Update 1 | `MF:2.2U1`、`MF:17` | ✔ | 556 / 846（65.7%） | 290 | 0 |
+| 2.2 Update 2 | `MF:2.2U2` | ✔ | 499 / 814（61.3%） | 315 | 0 |
+| 2.3 | `MF:2.3` | ✔ | 407 / 660（61.7%） | 253 | 0 |
+| 2.3 Update 1 | `MF:2.3U1` | ✔ | 394 / 650（60.6%） | 256 | 0 |
+| 2.3 Update 2 | `MF:2.3U2`、`MF:18` | ✔ | 385 / 645（59.7%） | 260 | 0 |
+| 3.0 | `MF:3.0` | ✔ | 373 / 628（59.4%） | 255 | 0 |
+| 4.0 | `MF:4.0`、`MF:19` | ✔ | 332 / 521（63.7%） | 189 | 0 |
+| 5.0 | `MF:5.0`、`MF:20` | ✔ | 238 / 378（63.0%） | 140 | 0 |
+| 6.0 | `MF:6.0` | ✔ | 199 / 376（52.9%） | 177 | 0 |
+| 7.0 | `MF:7.0`、`MF:21` | ✔ | 183 / 339（54.0%） | 156 | 0 |
+| 8.0 | `MF:8.0` | ✔ | 142 / 301（47.2%） | 159 | 0 |
+| 9.0 | `MF:9.0`、`MF:22` | ✔ | 117 / 282（41.5%） | 165 | 0 |
+| 10.0 | `MF:10.0`、`MF:23` | ✔ | 113 / 273（41.4%） | 160 | 0 |
+| 11.0 | `MF:11.0` | ✔ | 52 / 195（26.7%） | 143 | 0 |
+| 12.0 | `MF:12.0`、`MF` | ✔ | 20 / 95（21.1%） | 75 | 0 |
 
 - 検査とは、他のレベルの版は作れてこのレベルの版は作れない文です。一つの文はレベルごとに一度だけ数えます。
 - 2026-12-22（T0102）から、各レベルの検査には Enterprise Developer 2.1 から 2.3 の図だけが作る 3 つの文が入ります（仕様 `@2.1-…`、`@2.2U2`、`@2.3`）。すべて出典のある例外で、INHERITS の後の複数の型指定子、FOR interface-name、NUMERIC SIGN IS TRAILING SEPARATE です。2.x の仕様は、2.1 の本文が同じ項目を指す場合は 3.0 の被演算子名を使い（HRLHLHPDF60B と 60C）、RM/COBOL バージョン 2.0 の章の波括弧を 3.0 と同じく読みます（句は identifier-1 の後に続く）。そのため、名前や描き方だけで異なる検査はありません。
@@ -153,7 +167,7 @@ IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）
   - レベル 18 と 19 の、項目または関数だけの前の `COMPUTE … EQUALS`。2.3 Update 2 から 4.0 の `EQUALS` はブール式の前だけですが（GUID-DAF10DD2）、作用対象だけではどちらの式でもありえます。符号、数字、算術演算子の付いた作用対象の前では、これらのレベルは報告します。
 - 数えないもの：`FLAG` の検査（レベルではなく `FLAG` の方言のもの）。
 - 2.1 より前は言語リファレンスが一部しかなく、構文図もすべて画像なので、レベルは予約語、変更一覧、文法の一部の印に従います。
-- 欠落のない方言が表す版で、厳格モードは ✔ です。数が変わるとテストが失敗するので、この表もそれに合わせて変わります。詳細：[compatibility-notes.md](../compatibility-notes/strict-mode.md#note-4)。
+- 欠落のない版で、厳格モードは ✔ です。数が変わるとテストが失敗するので、この表もそれに合わせて変わります。詳細：[compatibility-notes.md](../compatibility-notes/strict-mode.md#note-4)。
 
 ⁵ 各バージョンは自分の製品の予約語の表を使い（`words/mf`）、`MF"n"` はそのレベルまでの語を選びます（HRCDRHCDIR4E）。レベル 1 から 9 は HP MPE/iX 5.0 版 COBOL for UNIX の言語リファレンスの付録 D の表を使います。この表は各語のレベルを示しています。3.2 はこの表に、そのリリースノート（`changes.1`）が加え、外す語を反映して使います。10.0 から 12.0 はその言語リファレンスの英語の表を使います。amc の 10.0 と 11.0 の表は 8.0 のものだからです。◐：調べたどのマニュアルとアーカイブにも自分の表が見つからないため、レベル 13 から 15 は Net Express 5.0 の表に、ガイド「Upgrading to Visual COBOL」が 14 と 15 で追加されたとする語を加えて使います。詳細：[compatibility-notes.md](../compatibility-notes/strict-mode.md#note-5)。
 
@@ -171,21 +185,21 @@ IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）
 
 | バージョン | レベル | 構文 | 欠けのない構文図 | 受け付ける文 | 出典のある例外 | 欠け | 欠けている画像 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2.1 | `MF:16` | ✔ | 544 / 544 | 4055 / 4135 (98.1%) | 80 | 0 | 0 |
+| 2.1 | `MF:2.1` | ✔ | 544 / 544 | 4055 / 4135 (98.1%) | 80 | 0 | 0 |
 | 2.2 | `MF:16` | ✔ | 544 / 544 | 4055 / 4135 (98.1%) | 80 | 0 | 0 |
 | 2.2 Update 1 | `MF:17` | ✔ | 555 / 555 | 4234 / 4318 (98.1%) | 84 | 0 | 0 |
-| 2.2 Update 2 | `MF:18` | ✔ | 561 / 561 | 4240 / 4324 (98.1%) | 84 | 0 | 0 |
-| 2.3 | `MF:18` | ◐ | 568 / 568 | 4373 / 4457 (98.1%) | 84 | 0 | 1 |
-| 2.3 Update 1 | `MF:18` | ✔ | 570 / 570 | 4385 / 4469 (98.1%) | 84 | 0 | 0 |
+| 2.2 Update 2 | `MF:2.2U2` | ✔ | 561 / 561 | 4240 / 4324 (98.1%) | 84 | 0 | 0 |
+| 2.3 | `MF:2.3` | ◐ | 568 / 568 | 4373 / 4457 (98.1%) | 84 | 0 | 1 |
+| 2.3 Update 1 | `MF:2.3U1` | ✔ | 570 / 570 | 4385 / 4469 (98.1%) | 84 | 0 | 0 |
 | 2.3 Update 2 | `MF:18` | ✔ | 572 / 572 | 4388 / 4472 (98.1%) | 84 | 0 | 0 |
-| 3.0 | `MF:19` | ◐ | 588 / 588 | 4484 / 4568 (98.2%) | 84 | 0 | 1 |
+| 3.0 | `MF:3.0` | ◐ | 588 / 588 | 4484 / 4568 (98.2%) | 84 | 0 | 1 |
 | 4.0 | `MF:19` | ◐ | 510 / 510 | 4050 / 4106 (98.6%) | 56 | 0 | 3 |
 | 5.0 | `MF:20` | ◐ | 601 / 601 | 4539 / 4622 (98.2%) | 83 | 0 | 6 |
-| 6.0 | `MF:21` | ✔ | 614 / 614 | 4637 / 4719 (98.3%) | 82 | 0 | 0 |
+| 6.0 | `MF:6.0` | ✔ | 614 / 614 | 4637 / 4719 (98.3%) | 82 | 0 | 0 |
 | 7.0 | `MF:21` | ✔ | 618 / 618 | 4677 / 4759 (98.3%) | 82 | 0 | 0 |
-| 8.0 | `MF:22` | ✔ | 625 / 625 | 4779 / 4861 (98.3%) | 82 | 0 | 0 |
+| 8.0 | `MF:8.0` | ✔ | 625 / 625 | 4779 / 4861 (98.3%) | 82 | 0 | 0 |
 | 9.0 | `MF:22` | ✔ | 631 / 631 | 4792 / 4873 (98.3%) | 81 | 0 | 0 |
-| 10.0 | `MF:11.0` | ✔ | 629 / 629 | 4794 / 4876 (98.3%) | 82 | 0 | 0 |
+| 10.0 | `MF:10.0` | ✔ | 629 / 629 | 4794 / 4876 (98.3%) | 82 | 0 | 0 |
 | 11.0 | `MF:11.0` | ✔ | 687 / 687 | 5557 / 5646 (98.4%) | 89 | 0 | 0 |
 | 12.0 | `MF` | ✔ | 647 / 647 | 4914 / 4996 (98.4%) | 82 | 0 | 0 |
 

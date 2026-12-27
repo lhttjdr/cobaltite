@@ -16,13 +16,13 @@
 
 - 各仕様はその構文図を画像に持つ版を挙げ、それらの版のレベルは各文を受け付けなければなりません。その構文図のほかの版のレベルは、それらの版が作れない文を報告しなければなりません。
 - 2.1 にない構文図は、最初の版より前のレベルがその構文を報告するか（変更一覧によればその版で入った構文です：Cumulative Changes 12.0 と Visual COBOL for Visual Studio 10.0 の変更一覧）、受け付けるか（ほかのページか古い画像にあります）を `before:` で示します。`before:` のない構文図があるとテストは失敗します。
-- レベルは同じレベルの版を区別せず（3.0 と 4.0 は 19、8.0 と 9.0 は 22）、マネージコードとネイティブコードも区別しません。ページが違うところでは、そのレベルはどちらかのページにある形を受け付け、仕様の `known:` 行がそうした文をページとともに一つずつ挙げます。
+- 2.1 からは、版ごとに自分の方言として測ります。同じレベルの版は製品の印が区別し（3.0 と 4.0 は 19、8.0 と 9.0 は 22）、レベルだけを書くと、そのレベルの最新の製品を表します。マネージコードとネイティブコードは区別しません。同じ版のページが違うところでは、その版はどちらかのページにある形を受け付け、仕様の `known:` 行がそうした文をページとともに一つずつ挙げます。
 
 ほかの場合：
 
 - `::` による修飾（9.0）は、構文解析ではなく解析が報告します（`crates/cobaltite-interp/tests/micro_focus.rs` の `qualification_with_colons`）。
 - 10.0 が 9.0 から外した構文（`PERFORM VARYING` の `THROUGH` の後の定数と[上](diagrams.md#micro-focus-diagrams)に挙げるほかの構文、およびパラメーター化セクション）は、レベル 23（`MF:10.0`）で報告します。文法の印 `MF<23 MF>=24` と `MF=23`（`=` は一つのレベルだけの印です）によります。11.0 と 12.0 の英語のページ（レベル 24）がまた描いているからです。9.0 より前のレベルも、どのページにもないので報告します。
-- 3.0 より前の言語リファレンスは一部しかなく、構文図もすべて画像です（[上記](diagrams.md#micro-focus-diagrams)を参照）。レベル 19 より前は予約語、変更一覧（下記）、文法の印に従い、厳格モードは 2.2 より前の版では ◐ のままです。2.1 からは各レベルを測っています。各レベルが報告する数、出典のある例外、✔ の版は[版の表](../compatibility/README.md)の注 4 にあります。
+- 3.0 より前の言語リファレンスは一部しかなく、構文図もすべて画像です（[上記](diagrams.md#micro-focus-diagrams)を参照）。レベル 19 より前は予約語、変更一覧（下記）、文法の印に従い、厳格モードは 2.1 より前の版では ◐ のままです。2.1 からは版ごとに測っています。各版が報告する数と出典のある例外は[版の表](../compatibility/README.md)の注 4 にあります。
 - Enterprise Developer 2.1 から 2.3 Update 2（レベル 16 から 18）は、後のレベルと同じように確かめます（[下記](#micro-focus-2x)）。
 - すべてのレベルで：`FLAG"BS2000"`、`"MVS"`、`"SAA"` を `FLAGAS"S"` または `"E"` と使うと、それを表すアイコンがないため拒否し、`FLAGCD` も拒否します。
 
@@ -30,22 +30,31 @@
 
 ### Enterprise Developer 2.1 から 2.3
 
-レベル 16 から 18 も後のレベルと同じように測ります：Enterprise Developer 2.1、2.2、2.2 Update 1、2.2 Update 2、2.3 と、Visual COBOL と Enterprise Developer 2.3 Update 1 と 2（レベル 16、16、17、18、18、18、18）。これらの版の図はどれも扱いが決まっています（`crates/cobaltite-parser/tests/diagrams.rs` の `MICRO_FOCUS` の `settled`）。どの図族も、その版を挙げるか、後の版から始まるか、その前に終わっています。レベルに欠落があるため、厳格モードは ◐ のままです（[注 4](../compatibility/README.md)）。
+レベル 16 から 18 も後のレベルと同じように測ります：Enterprise Developer 2.1、2.2、2.2 Update 1、2.2 Update 2、2.3 と、Visual COBOL と Enterprise Developer 2.3 Update 1 と 2（レベル 16、16、17、18、18、18、18）。これらの版の図はどれも扱いが決まっています（`crates/cobaltite-parser/tests/diagrams.rs` の `MICRO_FOCUS` の `settled`）。どの図族も、その版を挙げるか、後の版から始まるか、その前に終わっています。厳格モードは ✔ です（[注 4](../compatibility/README.md)）。
 
 - 仕様がこれらの版を名指すのは、その版のフォルダー（`reference/micro-focus/enterprise-developer-<v>-ja`）の図が、書き写した 3.0 の画像の構文を描いている場合だけです。`@2.1-…` の仕様を含めて、2.1 と 2.2 では 678 の図族のうち 549、2.2 Update 1 では 560、2.2 Update 2 では 566、2.3 では 574、2.3 Update 1 では 576、2.3 Update 2 では 578 です。テストがこの数を出力します。
   - これらの図の多くは 3.0 の画像と同じバイト列で、2.x のページ名が違う場合も同じです（たとえば `PERFORM` の `lrpdfb13.gif` は、2.x では `HRLHLHPDFB01`、3.0 では GUID-FF194F09 にあります）。
   - 残りは日本語で描き直されたものです（報告書作成機能の `atrwri01.gif` が `HRLHLHRWRI01IMG` に、リポジトリ段落の `lrpdf216.gif` がその 9 つの仕様に対応）。1 つずつ仕様と照らして読み、仕様の `#` 行に図の名前を書きました。
   - 2.1 と 2.2 のページは比較演算子の表 `Lrpdf616.gif` から `Lrpdf623.gif` にリンクしていますが、最初のダウンロードにはありませんでした。サイトは `lrpdf…` の名前で提供しており、バイト列は 3.0 の画像と同じです（reference/README.md）。
 - これらの版のレベルは、その仕様の各文を受け付け、後の版がそれを超えて描く構文を報告しなければなりません。
-- 各レベルは自分の `known:` 行を持ち、例外の根拠となる 2.1 から 2.3 Update 2 のページまたは変更一覧の項目を記します。レベル 19 の行がほかのレベルを兼ねることはありません。
+- 各版は自分の `known:` 行を持ち、例外の根拠となる 2.1 から 2.3 Update 2 のページまたは変更一覧の項目を記します。レベル 19 の行がほかのレベルを兼ねることはありません。
 - `by_level` と `before:` は 2.1 から始まります。2.x にない図族はどれも `before:` を持ち、その値は 2.1 から 2.3 Update 2 のレベルでも確認します。`before: accepted from <version>` は構文が入った版を示します：XML GENERATE の `NAME`、`TYPE`、`SUPPRESS` は 2.2 Update 2 から（GUID-117DEEB2、GUID-846684AB）、フィールドの `CONSTANT` は 2.2 Update 1 から（GUID-E062B05B）で、12.0 の Cumulative Changes の 84 ページと 88 ページによります。
 - 2.1 より後に入った構文には文法の印があります（根拠：[evidence.md](../../evidence/README.md)、「amc に残る 2.1 から 2.3 の英語の図」）。
-  - レベルによる印（`Cobol.kg`、`Directives.kg`、テスト `micro_focus_2x_later_syntax_by_level`）。19 から：`ACCEPT FROM DATE-AND-TIME` と `DAY-AND-TIME`、`ACCEPT FROM ENVIRONMENT`（書き方 6）、`CHAIN` の `ON EXCEPTION` と `ON OVERFLOW`、マネージドの contains 式、`[x:y]` とプロパティの初期化、`COMPUTATIONAL(n)`、`SET` の `UP` と `DOWN` の前の `ADDRESS OF`、`INVOKE` で `OF` のない `ADDRESS` と `LENGTH`、`IS` のない `SIZE`（2.1 から 3.0 の lrpdf922 は下線を引き、4.0 は引かない）、`SET CONTENT` の値の並びの中の一意名と式（値が 1 つだけでも同じ）、`ACCEPT` と `DISPLAY` で `AT` と一緒に書く `POSITION NUMBER` と `POSITION IS`（2.1 の HRLHLHPDF804IMG、805、821、822 ではそこは `COLUMN` と `COL` だけ）、`READ` で `NOT` のない指定より前の `NOT AT END` や `NOT INVALID KEY`（順序どおりなら報告しない。2.1 から 2.3 Update 2 の HRLHLHPDFB03 と英語 2.1 の HRLHLHPDFB02 は順序を固定して描く）。18 から：手続き部の見出しのないコンストラクターの文（2.1 から 2.2 Update 2 の GUID-123C80FB は手続き部全体を描く）、コレクションの `READ` と `DELETE` で定数のキーまたは値の後の `INVALID KEY`、`NOT INVALID KEY`、終わりの標識、型も値もない定数フィールド、`SET` で `TO` の代わりの `=`、`SERIALIZABLE`、`SEPARATE` のない `NUMERIC SIGN TRAILING`、`BINARY(n)`、`COMP-4(n)`、`COMP-5(n)`。
+  - レベルによる印（`Cobol.kg`、`Directives.kg`、テスト `micro_focus_2x_later_syntax_by_level`）：
+    - 19 から：マネージドの contains 式、`[x:y]` とプロパティの初期化、`READ` で `NOT` のない指定より前の `NOT AT END` や `NOT INVALID KEY`（順序どおりなら報告しない。2.1 から 2.3 Update 2 の HRLHLHPDFB03 と英語 2.1 の HRLHLHPDFB02 は順序を固定して描く）。
   - レベル 20 と 21 の印（テスト `micro_focus_syntax_of_levels_20_and_21`）：
     - 20 から、5.0 から 11.0 が描き、2.1 から 4.0 が描かない構文：`COMPUTE` で `ON SIZE ERROR` の前に書く `NOT ON SIZE ERROR`（HRLHLHPDF816IMG）、`OF` のない `GOBACK GIVING ADDRESS`（HRLHLHPDF912IMG）、ファイル記述の `STATIC` と `VOLATILE`（HRLHLHPDF301IMG）、`XML GENERATE` の `SUPPRESS` 指定で `WHEN` のない identifier-8（HRLHLHPDFC0G）。
     - 20 から：`INSPECT` の `BEFORE` と `AFTER` の後に `OR` でつなぐ複数の作用対象（7.0 からの HRLHLHPDF90C）。3.0 から 6.0 の HRLHLHPDF917IMG から 920IMG の作用対象は 1 つだけですが、5.0 と 6.0 にはメッセージ COBCH0753「INSPECT BEFORE/AFTER 文内の OR 句」（HRERRHSERRJG）があり、誤りだと述べるページもないので、この 2 つの版では報告しません。
   - マネージ構文の印と製品の印（テスト `micro_focus_syntax_by_product`）：
+    - 2.2 から：`PARAM` と `PARAMETER`、パラメーターの既定値（Cumulative Changes 12.0、p. 92）、`PERFORM USING`（COBCH1660、2.2 の GUID-2AE60433。2.1 のどのページにもない）。
+    - 2.3 から：コレクションの `DELETE` で定数のキーまたは値の後の `INVALID KEY`、`NOT INVALID KEY`、終わりの標識（GUID-D45B9275）、型も値もない定数フィールド（GUID-AD6B1202）、`SET` で `TO` の代わりの `=`（GUID-EB68BB01）、`SERIALIZABLE`（GUID-FCE41781）、`SEPARATE` のない `NUMERIC SIGN TRAILING`（GUID-120E9C49）、`BINARY(n)`、`COMP-4(n)`、`COMP-5(n)`（GUID-19C46888）、`ATTRIBUTE-ID` と `[ANY]`（Cumulative Changes 12.0、p. 81）。
+    - 2.3 Update 1 から：`VOLATILE` とジェネリックの反復子（Cumulative Changes 12.0、p. 75）、`ACCEPT FROM DATE-AND-TIME` と `DAY-AND-TIME`。2.3 Update 1 からの予約語の表にはどちらもあります（HRLHLHARES01U005）。2.1 から 3.0 の lrpdf802 は描きませんが、4.0 の HRLHLHPDF801 は描きます。
     - 2.3 Update 2 から：プロパティまたはイベントの `FINAL`、`OVERRIDE`、`REDEFINE`、`FOR`（GUID-AD6B1202）。
+    - 3.0 まで：`SHARING WITH READ ONLY`（3.0 の lrpdf206 から 209。テスト `micro_focus_by_the_diagrams_of_3_0`）。
+    - 4.0 から：`ACCEPT FROM ENVIRONMENT`（書き方 6）、`CHAIN` の `ON EXCEPTION` と `ON OVERFLOW`、`COMPUTATIONAL(n)`、`SET` の `UP` と `DOWN` の前の `ADDRESS OF`、`INVOKE` で `OF` のない `ADDRESS` と `LENGTH`、`IS` のない `SIZE`（2.1 から 3.0 の lrpdf922 は下線を引き、4.0 は引かない）、`SET CONTENT` の値の並びの中の一意名と式（値が 1 つだけでも同じ）、`ACCEPT` と `DISPLAY` で `AT` と一緒に書く `POSITION NUMBER` と `POSITION IS`（2.1 の HRLHLHPDF804IMG、805、821、822 ではそこは `COLUMN` と `COL` だけ）。
+    - 7.0 から：`DYNAMIC LENGTH` と `SET LENGTH OF`（HRLHLHPDFC03）、`TEST-DATE-YYYYMMDD` と `TEST-DAY-YYYYDDD`（Cumulative Changes 12.0、p. 45）。
+    - 9.0 から：`OCCURS ... COUNT IN`（HRLHLHPDF40F）。`PREPROCESS(PREXML)` があれば XML 構文なので、どの版でも受け付けます（BKDIDIXMLES007）。9.0、11.0、12.0 にあって 10.0 にない：`CONTENT-OF`（GUID-1DA1E20E）と、パラメーター化セクションおよびその引数（GUID-B01D26E1、GUID-BDFEB990）。
+    - 2.1 からのどの版にもある：`ATTACH`、`DETACH`、委譲の `RUN`、`+` と `-` による委譲の結合（英語 2.1 の HRLHLHCPRO01U944）、コレクションの `READ` で定数のキーの後の `INVALID KEY` と `END-READ`（GUID-07B98262 の例）、手続き部の見出しのないコンストラクターの文（GUID-AD6B1202 の例）。
     - 4.0 から：`ITERATOR-ID SELF`（GUID-A1AEE158）。
     - 6.0 から：`NULLABLE`（GUID-40C97453）。
     - 7.0 から：`PERFORM VARYING AUTO`（7.0 から 11.0 の GUID-F371F594 と Visual COBOL 8.0 の GUID-6F526207 の例）と `CALL` の `AS FIXED LENGTH`（7.0 から 11.0 の HRLHLHPDF804 の規則、12.0 の図）。
@@ -59,9 +68,9 @@
     - 2.3 Update 1 から：DBCS と KANJI の字類テスト（ED23U1、ED23U2、VC23U2 の HRLHLHDBCS0ZU903 が GUID-30277FCB を描き、ED21 から ED23 のこのページは「サポートされない」と書きます）。JAPANESE はそれより古く、すべてのレベルに残ります。
     - 同じく 2.3 Update 1 から：`$REGION` と `$END-REGION`。2.3 Update 1 のページには記述がないため、後のマニュアルである 12.0 の Cumulative Changes（75 ページ）によります。ED23U1 の GUID-9D3EA245 は 404 を返し、その HRLHLHCOMP0J は `$IF`、`$ELSE`、`$END`、`$DISPLAY` だけを挙げます。このページが最初にあるのは ED23U2 と VC23U2 です（GUID-C858519F）。
     - 2.3 Update 2 から：レベル 78 の項目の値 `TRUE` と `FALSE`（ED23U2 と VC23U2 の HRLHLHPDF402 が 3.0 の HRLHLHPDF310IMG を描きます）。
-  - ページ付きの `known:` 行。文法がその版の別のページから同じ語を受け付ける場合、または変更一覧が年代を示す場合です：`RECORD DELIMITER`（2.1 のファイル管理記述項の書き方 1）、算術式を伴う `CALL BY CONTENT` と `BY VALUE`（2.1 の `CALL` の書き方 2）、`USAGE BIT` と RM の章の `BINARY`、`COMP-3`、`COMP-4`、`COMP-5`（2.1 の GUID-BA7A2ACD）、ネイティブの `SET` の書き方の `=` と 18 での `(n)`（2.3 のページ）、`SET` の複数の受け取り側項目（2.1 の書き方 1）、定数を伴う `ENTRY` と `SET ... TO TRUE` の繰り返し（2.1 の英語の図）、`PERFORM VARYING` とコレクションの `READ`、`WRITE`、`REWRITE`、`DELETE` の `KEY` と `VALUE`（Cumulative Changes 12.0、p. 101）、リストの `WRITE`（2.1 の `WRITE` の書き方 1 と 3）、`VALUE` だけの定数フィールド（2.1 の書き方 4）、反復子の宣言（VS 10.0 の Cumulative Changes、p. 90）、`ITERATOR-ID` のアクセス修飾子と属性句（2.1 のマネージ COBOL リファレンスのメソッドの見出し、GUID-CCCCC604、その版だけのバイト）、`METHOD-ID` で単独の `AS`、アクセス修飾子、`OVERRIDE`、`REDEFINE`、`FINAL`、`ABSTRACT`（2.1 の `HRLHLHPDFX06`）、17 からのメソッドのシグネチャ（Cumulative Changes 12.0、pp. 87、88）、RM の章の `ACCEPT` と `DISPLAY` の `AT` 一意名、`MODE IS BLOCK`、`WITH` と画面の指定、`ON EXCEPTION`（2.1 の `ACCEPT` の書き方 5 と `DISPLAY` の書き方 3）。さらに、そこで `AT` のない `COLUMN` と `COL`（同じ書き方は一意名の前の `AT` にだけ下線を引く）、16 と 17 の `PERFORM USING`（COBCH1660、2.2 の GUID-2AE60433）、ブールの `COMPUTE` の `EQUAL`（2.1 の GUID-AC747432）、`METHOD-ID` の指定の任意の順序（`method-id Min using T static`、2.1 の GUID-C9A2889E）、コンストラクターのアクセス修飾子（2.1 の GUID-09EFFEEC）。
+  - ページ付きの `known:` 行。文法がその版の別のページから同じ語を受け付ける場合、または変更一覧が年代を示す場合です：`RECORD DELIMITER`（2.1 のファイル管理記述項の書き方 1）、算術式を伴う `CALL BY CONTENT` と `BY VALUE`（2.1 の `CALL` の書き方 2）、`USAGE BIT` と RM の章の `BINARY`、`COMP-3`、`COMP-4`、`COMP-5`（2.1 の GUID-BA7A2ACD）、ネイティブの `SET` の書き方の `=` と 2.3 からの `(n)`（2.3 のページ）、`SET` の複数の受け取り側項目（2.1 の書き方 1）、定数を伴う `ENTRY` と `SET ... TO TRUE` の繰り返し（2.1 の英語の図）、`PERFORM VARYING` とコレクションの `READ`、`WRITE`、`REWRITE`、`DELETE` の `KEY` と `VALUE`（Cumulative Changes 12.0、p. 101）、リストの `WRITE`（2.1 の `WRITE` の書き方 1 と 3）、`VALUE` だけの定数フィールド（2.1 の書き方 4）、反復子の宣言（VS 10.0 の Cumulative Changes、p. 90）、`ITERATOR-ID` のアクセス修飾子と属性句（2.1 のマネージ COBOL リファレンスのメソッドの見出し、GUID-CCCCC604、その版だけのバイト）、`METHOD-ID` で単独の `AS`、アクセス修飾子、`OVERRIDE`、`REDEFINE`、`FINAL`、`ABSTRACT`（2.1 の `HRLHLHPDFX06`）、17 からのメソッドのシグネチャ（Cumulative Changes 12.0、pp. 87、88）、RM の章の `ACCEPT` と `DISPLAY` の `AT` 一意名、`MODE IS BLOCK`、`WITH` と画面の指定、`ON EXCEPTION`（2.1 の `ACCEPT` の書き方 5 と `DISPLAY` の書き方 3）。さらに、そこで `AT` のない `COLUMN` と `COL`（同じ書き方は一意名の前の `AT` にだけ下線を引く）、2.2 から 2.2 Update 2 の `PERFORM USING`（COBCH1660、2.2 の GUID-2AE60433）、ブールの `COMPUTE` の `EQUAL`（2.1 の GUID-AC747432）、`METHOD-ID` の指定の任意の順序（`method-id Min using T static`、2.1 の GUID-C9A2889E）、コンストラクターのアクセス修飾子（2.1 の GUID-09EFFEEC）。
   - これらのレベルだけの欠けはありません。出典なしで受け付ける構文はレベル 19 も受け付け、同じ `known:` 行によります。
-  - ある版の amc サイトにだけあり、その版の読めるページが名指さない図では、レベルを早めません：2.2 Update 1 のサイトに `DATE-AND-TIME` のある図がありますが、19 からのままです。
+  - ある版の amc サイトにだけあり、その版の読めるページが名指さない図だけでは、構文の年代を決めません。
 - 3.0 と違う構文を描く 2.x の図には専用の仕様を作り、16 から 18 で必要な文法の印を付けます：通信記述名による修飾（`lrclan20.gif`、`lrclan26.gif`）、`>=` と `<=` の前の `NOT` も `NOT EQUALS` も `NOT EXCEEDS` もない比較条件（`lrpdf605.gif`）、算術式のない添え字（`lrclan24.gif`）などです。
 - どの図族も 2.1 を名指すか、2.x 用の仕様を持つか、`before:` を持ちます（2026-12-22）。2.1 の英語ページが参照する図は、2.1 のサイト（ED21）が返すものなら 2.1 の根拠になります。PM が 2026-12-25 に ED21 を認めました（T0486）。Wayback Machine が保存した 140 の図のうち 139 が保存と同じバイト列だからです。ED22U1、ED22U2、ED23 では、図のバイト列だけでは根拠にしません（T0102）。amc はこれらのバンドルで 3.0 のファイルを返すからです。バンドルの読めるページが名指し、`reference/` に保存した図は、その版の根拠になります（PM 2026-12-25、T0485）：
   - GUID-F9CE37EA、JVM COBOL の `STRING`。ED23 のページ GUID-0BD5F787 が名指します（2.3）。
@@ -105,7 +114,7 @@
 11.0 と 12.0 の英語のページにあって 11.0 の日本語のページにない 18 の構文図にも、11.0 と 12.0 の仕様があります（`lists/b12.tsv`）。文法がそこから受け付けるもの：
 
 - JSON PARSE（ENCODING、IGNORING、INDICATING、`NAME OF ... IS OMITTED`、CONVERTING）。バージョンはリリースノートによります（8.0、10.0、11.0）。indicating 指定の `IN identifier` のない `literal AND literal` はレベル 24 から。
-- `OCCURS ... COUNT IN data-name`（OCCURS の書き方 4）はレベル 22 から。最初に描くのは 9.0 の英語のページで、7.0 と 8.0 のページにはありません（The OCCURS Clause、GyHFf_dA_o7BdlHw5wlU5w、HRLHLHPDF40F）。変更の一覧には載っていません。8.0 もレベル 22 です。
+- `OCCURS ... COUNT IN data-name`（OCCURS の書き方 4）は 9.0 から。最初に描くのは 9.0 の英語のページで、7.0 と 8.0 のページにはありません（The OCCURS Clause、GyHFf_dA_o7BdlHw5wlU5w、HRLHLHPDF40F）。変更の一覧には載っていません。同じレベル 22 の `MF:8.0` は報告します。
 - PIC N DYNAMIC の `SET SIZE OF`（11.0）。`OF` は省略できます。
 - FUNCTION-ID の `ENTRY-NAME` と `ENTRY-INTERFACE` はレベル 23 から（10.0、CC 32 ページ）。英語のページの枠のとおり ENT の印を付けます。
 - 連結式の書き方 2 の `&`。NET と JVM の印を付けます。
@@ -136,7 +145,7 @@ MOVE の書き方 3、メソッド定義の書き方 2、修飾の書き方 5、
 - `LIST` と `DICTIONARY` とともに入った `CREATE`、`RESET` と、`READ`、`WRITE`、`REWRITE`、`DELETE`、`PERFORM VARYING` の `KEY` と `VALUE` 指定（2.0、CC 101 ページ。この二つは型の名前で、予約語ではありません）。
 - 角括弧の添字（2.0、CC 102 ページ）。
 - メソッドグループの前の `METHOD`（2.1、VS 88 ページ。JVM では 2.1 Update 1、CC 95 ページで、これはターゲットであって構文ではありません）。
-- 名前付き引数の前の `PARAM` と `PARAMETER`。名前と `=` だけの形は、カスタム属性が前から持っていたので残します。省略可能なパラメーター（2.2、CC 92 ページ）。
+- 名前付き引数の前の `PARAM` と `PARAMETER`。名前と `=` だけの形は、カスタム属性が前から持っていたので残します。省略可能なパラメーター（2.2、CC 92 ページ。同じレベル 16 の `MF:2.1` は報告します）。
 
 レベル 17 から：メソッド、インデクサー、反復子、コンストラクター、デリゲートの見出しのパラメーターと `RETURNING`、フィールドの `CONSTANT`（2.2 Update 1、CC 87、88 ページ）。
 

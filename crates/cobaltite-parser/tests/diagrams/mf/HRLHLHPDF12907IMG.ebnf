@@ -4,8 +4,8 @@ versions: 5.0-12.0
 place: procedure
 template: {}.
 icons: OSVS MF | the line of icons of HRLHLHPDF906
-known: EXHIBIT ID1 | MF:16,MF:17,MF:18,MF:19 flagged (sourced) | the syntax rules of HRLHLHPDF906 of 2.1 to 4.0 let it be written so (CHANGED と NAMED は、両方とも省略できる), as those of level 12 (lhpdf906: "CHANGED and NAMED can both be omitted"), though lrpdf907 draws one of them as needed
-known: EXHIBIT "LIT1" | MF:16,MF:17,MF:18,MF:19 flagged (sourced) | the same
-known: EXHIBIT ID1 "LIT1" | MF:16,MF:17,MF:18,MF:19 flagged (sourced) | the same
+known: EXHIBIT ID1 | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the syntax rules of HRLHLHPDF906 of 2.1 to 4.0 let it be written so (CHANGED と NAMED は、両方とも省略できる), as those of level 12 (lhpdf906: "CHANGED and NAMED can both be omitted"), though lrpdf907 draws one of them as needed
+known: EXHIBIT "LIT1" | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the same
+known: EXHIBIT ID1 "LIT1" | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the same
 ---
 EXHIBIT [ CHANGED ] [ NAMED ] { identifier-1 | literal-1 } ...

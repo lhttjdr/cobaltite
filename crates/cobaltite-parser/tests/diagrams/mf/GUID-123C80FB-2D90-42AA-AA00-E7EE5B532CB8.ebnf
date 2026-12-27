@@ -8,6 +8,8 @@ flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked b
 template: CLASS-ID. C1.
 template: {}
 template: END CLASS C1.
+known: METHOD-ID NEW . INVOKE SUPER::NEW() END METHOD . | MF:2.1,MF:16,MF:17,MF:2.2U2 flagged (sourced) | the example of the fields of 2.1 to 2.2 Update 2 (GUID-AD6B1202: method-id new static. set s to "Hello world" end method.) has the statements of a constructor without the header of the procedure division, though the picture there draws the whole procedure division
+known: METHOD-ID NEW . DISPLAY "S1" END METHOD . | MF:2.1,MF:16,MF:17,MF:2.2U2 flagged (sourced) | the same
 ---
 constructor-header [ local-data-item ... ] [ procedure-division-header ] [ chained-constructor ]
 [ statement-block ] END METHOD "."

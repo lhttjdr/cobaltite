@@ -64,17 +64,17 @@ text which the grammar does not know is skipped and reported. How old each versi
 | | Server Express 4.0 SP2 (`MF:SX4.0SP2`) | manual, in part ³, DIALECT sets (`MF`, `ANS85`; [rhcdirb7, rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)) | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ the Language Reference (in Japanese), pages of those of Server Express 4.0, 5.0 and 5.1: see [reference](../../../reference/README.md) |
 | | Net Express 5.0 and 5.1, Server Express 5.0 (`MF:NE5.0`, `MF:SX5.0`, `MF:NE5.1`, `MF:12`) | manual, in part ³, DIALECT sets (`MF`, `ANS85`; [rhcdirb7, rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)) | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ the Language Reference of 5.0, pages of that of 5.0 WrapPack 3, the reserved words of 5.1 WrapPack 1, the Language References of Server Express 5.0 and 5.1 (in Japanese), the Language References of Net Express 5.1 WrapPack 1 and Server Express 5.1 WrapPack 2 (in English): see [reference](../../../reference/README.md) |
 | | Net Express 5.1 WrapPack 2 to 6.0 SP1, Visual COBOL R1 (`MF:13` to `MF:15`) | reserved words added at each level, manual, in part ³, DIALECT sets (`MF`, `ANS85`; inferred from the books before and after it, [rhcdirb7, rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)) | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ pages of the Language References of Net Express 6.0, Server Express 6.0 and Studio Enterprise Edition 6.0: see [reference](../../../reference/README.md) |
-| | Enterprise Developer 2.1, Visual COBOL and Enterprise Developer 2.2 (`MF:2.1`, `MF:2.2`, `MF:16`) | reserved words, directive defaults, DIALECT sets, manual ⁷ | 2.2 ✔, 2.1 ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References of Enterprise Developer 2.1 (in English, 426 pages, and in Japanese) and 2.2 (in Japanese), and the pages of filename mapping, COBDATA, COBCONFIG_ and SEARCHONCREATE ([execution.md](execution.md#environment-variables-of-files-for-micro-focus)): see [reference](../../../reference/README.md) |
+| | Enterprise Developer 2.1, Visual COBOL and Enterprise Developer 2.2 (`MF:2.1`, `MF:2.2`, `MF:16`) | reserved words, directive defaults, DIALECT sets, manual ⁷ | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References of Enterprise Developer 2.1 (in English, 426 pages, and in Japanese) and 2.2 (in Japanese), and the pages of filename mapping, COBDATA, COBCONFIG_ and SEARCHONCREATE ([execution.md](execution.md#environment-variables-of-files-for-micro-focus)): see [reference](../../../reference/README.md) |
 | | 2.2 Update 1 (`MF:2.2U1`, `MF:17`) | manual ⁷, reserved words, directive defaults, DIALECT sets | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, the reserved words and `MFLEVEL` (in Japanese), and the pages of filename mapping, COBDATA, COBCONFIG_ and SEARCHONCREATE ([execution.md](execution.md#environment-variables-of-files-for-micro-focus)): see [reference](../../../reference/README.md) |
-| | 2.2 Update 2 and 2.3 (`MF:2.2U2`, `MF:2.3`) | manual ⁷, reserved words, directive defaults, DIALECT sets | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, the reserved words and `MFLEVEL` (in Japanese), and the pages of filename mapping, COBDATA, COBCONFIG_ and SEARCHONCREATE ([execution.md](execution.md#environment-variables-of-files-for-micro-focus)): see [reference](../../../reference/README.md) |
-| | 2.3 Update 1 (`MF:2.3U1`) | manual ⁷, reserved words, directives, DIALECT sets | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference and the compiler directives (in Japanese, amc `ED23U1`, found through the index `manuals.asp`), with the pages of its Visual Studio book which differ, and the pages of filename mapping, COBDATA, COBCONFIG_ and SEARCHONCREATE ([execution.md](execution.md#environment-variables-of-files-for-micro-focus)): see [reference](../../../reference/README.md), [dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
+| | 2.2 Update 2 and 2.3 (`MF:2.2U2`, `MF:2.3`) | manual ⁷, reserved words, directive defaults, DIALECT sets | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, the reserved words and `MFLEVEL` (in Japanese), and the pages of filename mapping, COBDATA, COBCONFIG_ and SEARCHONCREATE ([execution.md](execution.md#environment-variables-of-files-for-micro-focus)): see [reference](../../../reference/README.md) |
+| | 2.3 Update 1 (`MF:2.3U1`) | manual ⁷, reserved words, directives, DIALECT sets | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference and the compiler directives (in Japanese, amc `ED23U1`, found through the index `manuals.asp`), with the pages of its Visual Studio book which differ, and the pages of filename mapping, COBDATA, COBCONFIG_ and SEARCHONCREATE ([execution.md](execution.md#environment-variables-of-files-for-micro-focus)): see [reference](../../../reference/README.md), [dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
 | | 2.3 Update 2 (`MF:2.3U2`, `MF:18`) | manual ⁷, reserved words, directives, DIALECT sets | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References and the compiler directives of Enterprise Developer and Visual COBOL (in Japanese, amc `ED23U2` and `VC23U2`, for Eclipse), with the pages of the Visual Studio 2015 books which differ, and the file handler configuration of Visual COBOL (`extfh.cfg` and its options, [execution.md](execution.md#the-file-handler-configuration-of-micro-focus)), and the pages of filename mapping, COBDATA, COBCONFIG_ and SEARCHONCREATE ([execution.md](execution.md#environment-variables-of-files-for-micro-focus)): see [reference](../../../reference/README.md), [dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
-| | 3.0 and 4.0 (`MF:3.0`, `MF:4.0`, `MF:19`) | manual ⁷, reserved words, DIALECT sets | 4.0 ✔, 3.0 ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ the Language References, in Japanese, and the environment variables and run-time configuration (COBCONFIG_ on Windows, [execution.md](execution.md#the-run-time-configuration-of-micro-focus)): see [reference](../../../reference/README.md) |
+| | 3.0 and 4.0 (`MF:3.0`, `MF:4.0`, `MF:19`) | manual ⁷, reserved words, DIALECT sets | ✔ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ the Language References, in Japanese, and the environment variables and run-time configuration (COBCONFIG_ on Windows, [execution.md](execution.md#the-run-time-configuration-of-micro-focus)): see [reference](../../../reference/README.md) |
 | | 5.0 (`MF:5.0`, `MF:20`) | manual ⁷, reserved words, DIALECT sets | ✔ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ the Language References, in Japanese, and the environment variables and run-time configuration (COBCONFIG_ on Windows, [execution.md](execution.md#the-run-time-configuration-of-micro-focus)): see [reference](../../../reference/README.md) |
-| | 6.0 and 7.0 (`MF:6.0`, `MF:7.0`, `MF:21`) | manual ⁷, reserved words | 7.0 ✔, 6.0 ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../../../reference/README.md) |
-| | 8.0 (`MF:8.0`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ the Language References, in Japanese, of [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/): see [reference](../../../reference/README.md) |
+| | 6.0 and 7.0 (`MF:6.0`, `MF:7.0`, `MF:21`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../../../reference/README.md) |
+| | 8.0 (`MF:8.0`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ the Language References, in Japanese, of [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/): see [reference](../../../reference/README.md) |
 | | 9.0 (`MF:9.0`, `MF:22`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../../../reference/README.md) |
-| | 10.0 (`MF:10.0`, `MF:23`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ the Language Reference, in Japanese, pages of the English one (Qualification, Pointer Dereferencing, USAGE, OCCURS) and the reserved words in English: see [reference](../../../reference/README.md) |
+| | 10.0 (`MF:10.0`, `MF:23`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ the Language Reference, in Japanese, pages of the English one (Qualification, Pointer Dereferencing, USAGE, OCCURS) and the reserved words in English: see [reference](../../../reference/README.md) |
 | | 11.0 (`MF:11.0`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese, and the reserved words in English: see [reference](../../../reference/README.md) |
 | | 12.0 (`MF:12.0`, `MF:24`; `MF`) | manual ⁷, reserved words of 11.0 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in English: see [reference](../../../reference/README.md); [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | manual, in part ³ | ◐ | ✘ | ✘ | – | ✘ |
@@ -133,7 +133,7 @@ The Japanese books of 2.1 to 11.0 come from the index `manuals.asp` of amc, and 
 - Values of directives follow the product: `SSRANGE"2"` and `"3"` from 3.0 on, `COMP-6"3"` from 2.2 Update 2 on (HRCDRHCDIR6Q, HRCDRHCDIR21, GUID-338E190E). A project for an earlier product which gives `SSRANGE"3"` is refused, with the page; the other two are the points `UDI073` and `UDI074` there, refused by default and taken with `unguaranteed` ([list](../dialect-versions.md)).
 - Names of files which start a process on UNIX (`>`, `<`, `|`; BKFHFHNAMES012) are executed from Net Express 3.0 and Server Express 1.0 on, 2.3 Update 2 and 11.0 included; for 12.0 this is inferred. They are refused in COBOL 3.2, Object COBOL 4.1 and the levels up to 10. `ASSIGN TO PRINTER-1` without a name is the file `LPT2` on UNIX in every version. `ASSIGN-PRINTER"filename"` names the file of `ASSIGN TO PRINTER` in every version (HRCDRHCDIR1E, cyadir). See [Pipes of Micro Focus](execution.md#pipes-of-micro-focus).
 - Two files of a run unit which are open at once on one path get the status 9/065, unless both are open `INPUT`, from Net Express 3.0 and Server Express 1.0 on (HRLHLHCPRO01U019, BKFHFHSHAFS012). In COBOL 3.2, Object COBOL 4.1 and the levels up to 10 this is refused at the `OPEN` (`UFI024`). With `AUTOLOCK`, `FILESHARE`, `MS`, `RM`, `LOCK MODE` or `SHARING` both can have the path open: relative and indexed files do so, from Server Express 5.0 and level 13 on, with locks for their records and the status 9/068 (HRFLRHEXFH1W, BKFHFHSHAFS012); it is refused at the `OPEN` for sequential files, by two hard links to one file, for an indexed file which something else changed on the disk meanwhile, and in earlier versions. See [Locks for records of Micro Focus](execution.md#locks-for-records-of-micro-focus). `REWRITE` or `DELETE` with sequential access of a record which the other file deleted is refused by default (`UFI028`, `UFI030`). See [Two files of Micro Focus open on one path](execution.md#two-files-of-micro-focus-open-on-one-path).
-- `LOCK MODE`, `SHARING`, `OPEN ... WITH LOCK`, the phrases for locks of `READ`, `COMMIT` and `ROLLBACK` are executed (HRLHLHPDF209, HRLHLHPDFA07, HRLHLHPDFB03), in every version but for `SHARING WITH READ ONLY` of the `SELECT`, which the levels from 20 on do not have. A file with `LOCK MODE IS EXCLUSIVE` is open once also for `INPUT`; a second `OPEN` which needs locks for the records is as in the point above. A `READ` which would wait for a record of the same run, `WITH WAIT` or with `RETRYLOCK`, is refused there. `RETRY`, and phrases which the file cannot have (`COBCH0350` to `COBCH0352`), are refused before the run. See [LOCK MODE and SHARING of Micro Focus](execution.md#lock-mode-and-sharing-of-micro-focus).
+- `LOCK MODE`, `SHARING`, `OPEN ... WITH LOCK`, the phrases for locks of `READ`, `COMMIT` and `ROLLBACK` are executed (HRLHLHPDF209, HRLHLHPDFA07, HRLHLHPDFB03), in every version but for `SHARING WITH READ ONLY` of the `SELECT`, which 4.0 and later do not have. A file with `LOCK MODE IS EXCLUSIVE` is open once also for `INPUT`; a second `OPEN` which needs locks for the records is as in the point above. A `READ` which would wait for a record of the same run, `WITH WAIT` or with `RETRYLOCK`, is refused there. `RETRY`, and phrases which the file cannot have (`COBCH0350` to `COBCH0352`), are refused before the run. See [LOCK MODE and SHARING of Micro Focus](execution.md#lock-mode-and-sharing-of-micro-focus).
 - `ASSIGN TO` a word which the program does not declare, without `ASSIGN"EXTERNAL"`, is a data item which the program sets, in every version (HRLHLHPDF209, BKFHFHNAMES005). If nothing else in the program has the word, 2.3 Update 1, 2.3 Update 2 and 6.0 open the file of that name (HRCDRHCDIR1D of these), of which `check` and `lint` warn (`PRT004`), and the other versions refuse it by default (`UFI027`). The levels before 10 refuse such an item by default, as its size is not told (`UFI032`). See [execution.md](execution.md).
 - `READ PREVIOUS` is executed for relative and indexed files in every version (HRLHLHPDFB03; [READ PREVIOUS of Micro Focus](execution.md#read-previous-of-micro-focus)). A `READ NEXT` after it found no record before the first one is refused by default (`UFI038`).
 - Two runs at the same time which open one relative or indexed file: the second `OPEN` has the status 9/065, unless both are `INPUT`, in every version (HRLHLHCPRO01U019, BKFHFHSHAFS012). Where `AUTOLOCK`, `FILESHARE`, `MS`, `RM`, `LOCK MODE` or `SHARING` would let both have it open, it is refused at the `OPEN`. Of sequential files, those with `LOCK MODE`, `SHARING` or `RM` are kept apart in the same way, others not yet. Where no lock can be had, the run goes on, with a warning if it writes. See [Two runs of Micro Focus with one relative or indexed file](execution.md#two-runs-of-micro-focus-with-one-relative-or-indexed-file).
@@ -147,19 +147,33 @@ The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS 
 
 The formats of "COBOL2002 言語 拡張仕様編" 04-70 (3021-3-605-60) are transcribed the same way and checked by the test `diagrams_of_hitachi`. Transcribed: 348 of 348 (100%, 2026-12-18), chapters 1 to 25. The book has the extensions only; the standard part, "COBOL2002 言語 標準仕様編", is issued on CD-ROM alone and is not to be had, so its formats are not counted. How, and what the grammar took from them: [compatibility-notes.md](../compatibility-notes/diagrams.md#hitachi-diagrams).
 
-⁴ ✔ for the version for which each measured dialect stands (2.2, 2.2 Update 1, 2.3 Update 2, 4.0, 5.0, 7.0, 9.0, 11.0 and 12.0): none has a gap. ◐ for the older versions of the same level (2.1, 2.2 Update 2 to 2.3 Update 1, 3.0, 6.0, 8.0) and for 10.0: they are not measured apart, so they may take what the newer one added. Of level 12 nine pictures are measured (`diagrams_of_micro_focus_level_12`, [pictures of level 12](../compatibility-notes/diagrams.md#pictures-of-level-12)), of the other levels before 16 none. Strict mode goes by each level. The tests of the diagrams measure levels 16 to 22 (2.1 to 9.0), `MF:11.0` and `MF`, which is 12.0; 10.0, whose level is 23, is counted with 11.0. Each must report the sentences which only the diagrams of later or other versions make, by the versions of the specifications and the lists of changes. 11.0 and 12.0 share level 24, and marks of the product tell them apart: `MF:11.0` reports what 12.0 added, such as argument-2 and argument-3 of `ULENGTH` (GUID-089C6A29), `TYPE TO` (GUID-BAE7479C) and `CONSTANT` after `BY REFERENCE` in `ENTRY` (HRLHLHPDF902IMG; the test `micro_focus_syntax_by_product`). What a picture of 12.0 leaves out of 11.0 is no check of 12.0, as Cumulative Changes 12.0 lists nothing which 12.0 no longer supports (p. 148). The test `diagrams_of_micro_focus` prints what each level reports and pins it (`MF_STRICT` in `crates/cobaltite-parser/tests/diagrams.rs`):
+⁴ ✔ from 2.1 on: each version is measured by itself and none has a gap, that is, syntax which it takes though none of its pages has it. ◐ for the versions before 2.1.
 
-| Versions | Level | Strict mode | Checks reported | Sourced exceptions | Gaps |
+- A version is its own dialect (`MF:3.0`); a level (`MF:19`) stands for its latest product, 4.0. Marks of the product tell the versions of one level apart: `MF:11.0` reports what 12.0 added, such as argument-2 and argument-3 of `ULENGTH` (GUID-089C6A29), `TYPE TO` (GUID-BAE7479C) and `CONSTANT` after `BY REFERENCE` in `ENTRY` (HRLHLHPDF902IMG; the test `micro_focus_syntax_by_product`).
+- Each version must report the sentences which only the diagrams of later or other versions make, by the versions of the specifications and the lists of changes. What a picture of 12.0 leaves out of 11.0 is no check of 12.0, as Cumulative Changes 12.0 lists nothing which 12.0 no longer supports (p. 148).
+- Of level 12 nine pictures are measured (`diagrams_of_micro_focus_level_12`, [pictures of level 12](../compatibility-notes/diagrams.md#pictures-of-level-12)), of the other levels before 16 none.
+
+The test `diagrams_of_micro_focus` prints what each version reports and pins it (`MF_STRICT` in `crates/cobaltite-parser/tests/diagrams.rs`):
+
+| Version | Dialect | Strict mode | Checks reported | Sourced exceptions | Gaps |
 | --- | --- | --- | --- | --- | --- |
-| 2.1, 2.2 | `MF:16` | 2.2 ✔, 2.1 ◐ | 577 / 845 (68.3%) | 268 | 0 |
-| 2.2 Update 1 | `MF:17` | ✔ | 561 / 846 (66.3%) | 285 | 0 |
-| 2.2 Update 2, 2.3, 2.3 Update 1, 2.3 Update 2 | `MF:18` | 2.3 Update 2 ✔, the others ◐ | 387 / 622 (62.2%) | 235 | 0 |
-| 3.0, 4.0 | `MF:19` | 4.0 ✔, 3.0 ◐ | 336 / 530 (63.4%) | 194 | 0 |
-| 5.0 | `MF:20` | ✔ | 238 / 378 (63.0%) | 140 | 0 |
-| 6.0, 7.0 | `MF:21` | 7.0 ✔, 6.0 ◐ | 183 / 339 (54.0%) | 156 | 0 |
-| 8.0, 9.0 | `MF:22` | 9.0 ✔, 8.0 ◐ | 117 / 283 (41.3%) | 166 | 0 |
-| 10.0, 11.0 | `MF:11.0` | 11.0 ✔, 10.0 ◐ | 52 / 195 (26.7%) | 143 | 0 |
-| 12.0 | `MF` | ✔ | 20 / 95 (21.1%) | 75 | 0 |
+| 2.1 | `MF:2.1` | ✔ | 583 / 845 (69.0%) | 262 | 0 |
+| 2.2 | `MF:2.2`, `MF:16` | ✔ | 572 / 845 (67.7%) | 273 | 0 |
+| 2.2 Update 1 | `MF:2.2U1`, `MF:17` | ✔ | 556 / 846 (65.7%) | 290 | 0 |
+| 2.2 Update 2 | `MF:2.2U2` | ✔ | 499 / 814 (61.3%) | 315 | 0 |
+| 2.3 | `MF:2.3` | ✔ | 407 / 660 (61.7%) | 253 | 0 |
+| 2.3 Update 1 | `MF:2.3U1` | ✔ | 394 / 650 (60.6%) | 256 | 0 |
+| 2.3 Update 2 | `MF:2.3U2`, `MF:18` | ✔ | 385 / 645 (59.7%) | 260 | 0 |
+| 3.0 | `MF:3.0` | ✔ | 373 / 628 (59.4%) | 255 | 0 |
+| 4.0 | `MF:4.0`, `MF:19` | ✔ | 332 / 521 (63.7%) | 189 | 0 |
+| 5.0 | `MF:5.0`, `MF:20` | ✔ | 238 / 378 (63.0%) | 140 | 0 |
+| 6.0 | `MF:6.0` | ✔ | 199 / 376 (52.9%) | 177 | 0 |
+| 7.0 | `MF:7.0`, `MF:21` | ✔ | 183 / 339 (54.0%) | 156 | 0 |
+| 8.0 | `MF:8.0` | ✔ | 142 / 301 (47.2%) | 159 | 0 |
+| 9.0 | `MF:9.0`, `MF:22` | ✔ | 117 / 282 (41.5%) | 165 | 0 |
+| 10.0 | `MF:10.0`, `MF:23` | ✔ | 113 / 273 (41.4%) | 160 | 0 |
+| 11.0 | `MF:11.0` | ✔ | 52 / 195 (26.7%) | 143 | 0 |
+| 12.0 | `MF:12.0`, `MF` | ✔ | 20 / 95 (21.1%) | 75 | 0 |
 
 - A check is a sentence which the versions of other levels make and those of this level do not; a sentence counts once for each level.
 - Since 2026-12-22 (T0102) the checks of each level include 3 sentences which only the pictures of Enterprise Developer 2.1 to 2.3 make (the specs `@2.1-…`, `@2.2U2`, `@2.3`), all sourced exceptions: several type specifiers after INHERITS, FOR interface-name, NUMERIC SIGN IS TRAILING SEPARATE. The 2.x specs write their operands with the names of 3.0 where the text of 2.1 means the same items (HRLHLHPDF60B and 60C), and read the brace of the chapter for RM/COBOL version 2.0 as 3.0 does (the phrases follow identifier-1), so that no check differs by naming or by drawing alone.
@@ -173,7 +187,7 @@ The formats of "COBOL2002 言語 拡張仕様編" 04-70 (3021-3-605-60) are tran
   - `COMPUTE … EQUALS` before an item or a function alone, at levels 18 and 19: 2.3 Update 2 to 4.0 have `EQUALS` before a boolean expression only (GUID-DAF10DD2), and the operand alone can be either. Before a sign, a number or an operand with an arithmetic operator these levels report it.
 - Not counted: the checks of `FLAG`, which are of the dialects of `FLAG`, not of the level.
 - Before 2.1 the Language References are here in part and their diagrams are images only, so the levels go by the reserved words, the lists of changes and some marks of the grammar.
-- Strict mode is ✔ for the version which a dialect without a gap stands for. The test fails when a number changes, so this table changes with it. Details: [compatibility-notes.md](../compatibility-notes/strict-mode.md#note-4).
+- Strict mode is ✔ for a version without a gap. The test fails when a number changes, so this table changes with it. Details: [compatibility-notes.md](../compatibility-notes/strict-mode.md#note-4).
 
 ⁵ Each version takes the table of reserved words of its own product (`words/mf`), and `MF"n"` chooses the
 words up to that level (HRCDRHCDIR4E). Levels 1 to 9 take the table of Appendix D
@@ -206,21 +220,21 @@ The pictures of the Japanese Language References of 2.1 to 2.3 Update 2 are read
 
 | Version | Level | Syntax | Diagrams without a gap | Sentences taken | Sourced exceptions | Gaps | Images missing |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2.1 | `MF:16` | ✔ | 544 / 544 | 4055 / 4135 (98.1%) | 80 | 0 | 0 |
+| 2.1 | `MF:2.1` | ✔ | 544 / 544 | 4055 / 4135 (98.1%) | 80 | 0 | 0 |
 | 2.2 | `MF:16` | ✔ | 544 / 544 | 4055 / 4135 (98.1%) | 80 | 0 | 0 |
 | 2.2 Update 1 | `MF:17` | ✔ | 555 / 555 | 4234 / 4318 (98.1%) | 84 | 0 | 0 |
-| 2.2 Update 2 | `MF:18` | ✔ | 561 / 561 | 4240 / 4324 (98.1%) | 84 | 0 | 0 |
-| 2.3 | `MF:18` | ◐ | 568 / 568 | 4373 / 4457 (98.1%) | 84 | 0 | 1 |
-| 2.3 Update 1 | `MF:18` | ✔ | 570 / 570 | 4385 / 4469 (98.1%) | 84 | 0 | 0 |
+| 2.2 Update 2 | `MF:2.2U2` | ✔ | 561 / 561 | 4240 / 4324 (98.1%) | 84 | 0 | 0 |
+| 2.3 | `MF:2.3` | ◐ | 568 / 568 | 4373 / 4457 (98.1%) | 84 | 0 | 1 |
+| 2.3 Update 1 | `MF:2.3U1` | ✔ | 570 / 570 | 4385 / 4469 (98.1%) | 84 | 0 | 0 |
 | 2.3 Update 2 | `MF:18` | ✔ | 572 / 572 | 4388 / 4472 (98.1%) | 84 | 0 | 0 |
-| 3.0 | `MF:19` | ◐ | 588 / 588 | 4484 / 4568 (98.2%) | 84 | 0 | 1 |
+| 3.0 | `MF:3.0` | ◐ | 588 / 588 | 4484 / 4568 (98.2%) | 84 | 0 | 1 |
 | 4.0 | `MF:19` | ◐ | 510 / 510 | 4050 / 4106 (98.6%) | 56 | 0 | 3 |
 | 5.0 | `MF:20` | ◐ | 601 / 601 | 4539 / 4622 (98.2%) | 83 | 0 | 6 |
-| 6.0 | `MF:21` | ✔ | 614 / 614 | 4637 / 4719 (98.3%) | 82 | 0 | 0 |
+| 6.0 | `MF:6.0` | ✔ | 614 / 614 | 4637 / 4719 (98.3%) | 82 | 0 | 0 |
 | 7.0 | `MF:21` | ✔ | 618 / 618 | 4677 / 4759 (98.3%) | 82 | 0 | 0 |
-| 8.0 | `MF:22` | ✔ | 625 / 625 | 4779 / 4861 (98.3%) | 82 | 0 | 0 |
+| 8.0 | `MF:8.0` | ✔ | 625 / 625 | 4779 / 4861 (98.3%) | 82 | 0 | 0 |
 | 9.0 | `MF:22` | ✔ | 631 / 631 | 4792 / 4873 (98.3%) | 81 | 0 | 0 |
-| 10.0 | `MF:11.0` | ✔ | 629 / 629 | 4794 / 4876 (98.3%) | 82 | 0 | 0 |
+| 10.0 | `MF:10.0` | ✔ | 629 / 629 | 4794 / 4876 (98.3%) | 82 | 0 | 0 |
 | 11.0 | `MF:11.0` | ✔ | 687 / 687 | 5557 / 5646 (98.4%) | 89 | 0 | 0 |
 | 12.0 | `MF` | ✔ | 647 / 647 | 4914 / 4996 (98.4%) | 82 | 0 | 0 |
 

@@ -366,7 +366,7 @@ impl Resolver<'_> {
     /// but not with the OF keyword": the pointer is the outermost name. A name before `::` which is a
     /// pointer is this, not a qualifier (format 5 of HRLHLHCLANU045F001 of 9.0), as a pointer has no
     /// items; nor is one which is an object, whose members managed COBOL names so. That format came
-    /// with 9.0 and is reported before level 22. Whether it is done here.
+    /// with 9.0 and is reported before it. Whether it is done here.
     fn dereferences(&mut self, node: &Rc<Tree>, name: &Rc<Tree>, qualifiers: &[Rc<Tree>]) -> bool {
         let colons = node.child_named("qualifier").is_some_and(|q| q.child_tokens().iter().any(|t| t.text() == ":"));
         let Some(first) = qualifiers.first().filter(|_| colons) else { return false };
@@ -391,7 +391,11 @@ impl Resolver<'_> {
             self.data(first, &qualifiers[1..], None);
             return true;
         }
-        if !pointer && self.rules.level_of_micro_focus().is_some_and(|l| l < 22) {
+        // 8.0 has the level of 9.0, so the product tells it.
+        let version = self.rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:"));
+        let before_9_0 = version.is_some_and(|v| cobaltite_rules::micro_focus_product_before(v, "9.0"))
+            || self.rules.level_of_micro_focus().is_some_and(|l| l < 22);
+        if !pointer && before_9_0 {
             let text = format!("{}: qualification with :: came with 9.0, level 22 (Cumulative Changes 10.0, p. 22)", text_of(node));
             self.issues.push(Issue { id: ids::QUALIFICATION_LEVEL, certainty: Certainty::Sure, text, node: node.clone() });
         }
