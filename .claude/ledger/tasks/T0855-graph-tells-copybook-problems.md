@@ -1,7 +1,7 @@
 ---
 id: T0855
 title: Graph JSON tells why a copybook was not found or was refused
-state: planned
+state: running
 priority: high
 owner: runtime-engineer
 size: S
@@ -9,6 +9,10 @@ estimate_h: 0.6
 actual_min: 0
 progress: 0
 depends: [T0850]
+updated: 2026-12-28 01:25
+claims: [graph JSON export (crates/cobaltite-graph, preprocessing problems into it), docs of the graph JSON (en, zh, ja)]
+branch: t0855-graph-copybooks
+worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0855-graph-copybooks
 ---
 
 ## Brief
@@ -20,5 +24,7 @@ depends: [T0850]
 ## Log
 
 - 2026-12-27 pm: created from the third review of T0850.
+
+- 2026-12-28 01:25 pm: batch 290, code first; dispatched, the box is off.
 
 ## Result

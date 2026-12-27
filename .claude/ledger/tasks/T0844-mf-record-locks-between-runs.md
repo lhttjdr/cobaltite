@@ -1,7 +1,7 @@
 ---
 id: T0844
 title: Micro Focus - locks for records between two runs (processes), for record sequential, relative and indexed files
-state: planned
+state: running
 priority: high
 owner: runtime-engineer
 size: L
@@ -9,6 +9,7 @@ estimate_h: 3
 actual_min: 87
 progress: 60
 depends: [T0674]
+updated: 2026-12-28 01:25
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0844-record-locks
 branch: t0844-record-locks
 claims: [record locks in the runtimes, two_runs.rs]
@@ -55,6 +56,8 @@ Also here, from the review of T0674 (point 4): a writer with SHARING WITH READ O
 - 2026-12-27 20:48: EC2 and Windows runs green, A = b1fb5d8e9, B = ca0aadf00 (tree 171c5ec1, the one tested). A alone was built and tested too: check without warnings, runtime 201 + 7, Java run_records.
 - Linux: check --workspace --tests without warnings; runtime, java (run_records, mf_record_locks 41), rules, interp mf_record_locks 41, two_runs 61 of 61 (run, compiled, Java). Windows: runtime run_records 6 and one_path 17, Java run_records 1, two_runs 49 of 49 (run and Java, 22 minutes one at a time).
 - Corrected after the first run: READ WITH IGNORE LOCK is not for sequential files (HRLHLHPDFB03), so UFI034 cannot arise between runs here: its test case, code and claims in the docs are gone; the guide has a row of its own for `another run`; two tests had one folder name; two expected texts; a match arm.
+
+- 2026-12-28 01:25 pm: batch 290, code first; dispatched, the box is off.
 
 ## Result
 

@@ -1,7 +1,7 @@
 ---
 id: T0690
 title: Rules as data - the directives and their versions into rule files; options.rs split by vendor
-state: planned
+state: running
 priority: high
 owner: runtime-engineer
 size: L
@@ -9,11 +9,11 @@ estimate_h: 2.3
 actual_min: 30
 progress: 40
 started: 2026-12-27 18:20
-updated: 2026-12-27 20:43
 depends: [T0689, T0697]
+updated: 2026-12-28 01:25
 claims: [crates/cobaltite-rules/src/options.rs, crates/cobaltite-rules/directives, crates/cobaltite-rules/src/directive_files.rs]
-worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0697-mf-names
-branch: t0697-mf-names
+worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0690-rules-steps
+branch: t0690-rules-steps
 ---
 
 ## Brief
@@ -93,6 +93,8 @@ On the tree of T0690-1.patch, after the tests of step 1; T0690-2.patch applies o
 - PM: five rows of tools/mf-manuals/ja-40-60-directive-changes.tsv name lines of options.rs; I did not check or change them.
 - 2026-12-27 20:09 runtime-engineer: options::dump on tree 88306ceba (T0697, steps 1 and 2) passes with COBALTITE_GOLDEN=full and without the write variable: 6 passed, no row differs. Proof of T0697 for the rules too.
 - 2026-12-27 20:43 runtime-engineer: union of the lists on EC2 (tree ab7047a42): check 0 warnings; 14 library crates and 14 test targets of the CLI; 3 failures in all, all of them tests and corrected; those three and cobaltite-rules rerun green. No correction; the patches are unchanged. In the chain their trees are 29afb9717 and a6825d0a1.
+
+- 2026-12-28 01:25 pm: batch 290, code first; dispatched, the box is off.
 
 ## Result
 

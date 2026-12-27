@@ -1,7 +1,7 @@
 ---
 id: T0707
 title: Micro Focus - HOSTFD: record areas of files that are not open
-state: planned
+state: running
 priority: high
 owner: runtime-engineer
 size: L
@@ -9,10 +9,11 @@ estimate_h: 3.5
 actual_min: 11
 progress: 5
 started: 2026-12-27 19:49
-updated: 2026-12-27 20:00
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0707-mf-hostfd
 branch: t0707-mf-hostfd
 depends: [T0689, T0690]
+updated: 2026-12-28 01:25
+claims: [HOSTFD: rules settings and effects, cobaltite-ir, cobaltite-runtime, cobaltite-interp, cobaltite-native and cobaltite-llvm, cobaltite-java, tests, docs (en, zh, ja)]
 ---
 
 ## Brief
@@ -47,6 +48,8 @@ Row d of the table in section 4 of tasks/T0692-mf-entcobol-four-directives.md (w
 - On EC2 then: cargo check --locked --workspace --tests; COBALTITE_WRITE_UNSPECIFIED=1 cargo test --locked -p cobaltite-java --test unspecified (copy Unspecified.java back); options_dump; the related tests of rules, runtime, ir, interp, java, native, llvm; cobaltite-cli compile and two_runs; cobaltite-rules --test manual_pages.
 
 - 2026-12-27 20:01 pm: paused by the user after the design; estimate 2.0 to 3.5 (raw guess, larger than M). The empty worktree is removed; make a new one from main.
+
+- 2026-12-28 01:25 pm: batch 290, code first; dispatched, the box is off.
 
 ## Result
 

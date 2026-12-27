@@ -1,16 +1,17 @@
 ---
 id: T0842
 title: PL/SQL interpreter - LENGTH, INSTR and || of a CLOB, and math of binary numbers
-state: planned
+state: running
 priority: medium
 owner: procobol-engineer
 size: M
 estimate_h: 1.5
 actual_min: 74
 progress: 80
-worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0851-to-date
-branch: t0851-to-date
+worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0842-plsql-part2
+branch: t0842-plsql-part2
 depends: [T0840]
+updated: 2026-12-28 01:25
 claims: [cobaltite-plsql]
 commits: [e31e013c5, 935e75899]
 ---
@@ -60,6 +61,8 @@ From T0840: the refusals named in the docs that programs use most. The interpret
   - 7 cases: LENGTH(C, 1), SUBSTR(C, TRUE), P(C || 'x', TRUE) single and overloaded, P(C || '1') overloaded (refused), WRITEAPPEND(D, TRUE, C), CAST_TO_RAW(C, 1). probe-1 has them too, as its last 7 lines. T0842.patch renewed (23 files).
 - 2026-12-27 20:57 procobol-engineer: first part measured (patches/T0842-probe-1 to -4) and committed: no refusal as not measured is left for a CLOB; it is PLS-00382, 00306 or 00862 as in Oracle. Found by the Oracle suite and corrected: SQRT(-0) and TRUNC(-0.5) are 0, TO_CLOB of a CLOB is as open as it, PLS-00306 of a cursor call is at the name of the cursor. plsql tests and Oracle cases (both sets) green. The second part (EXP, LN, POWER, GREATEST ..., comparisons and UPPER of a CLOB) is not started, as told.
 - 2026-12-27 21:05 procobol-engineer: the point of the review of e31e013c5, in 935e75899. input_lob alone would have been wrong: FREETEMPORARY leaves the locator as it is (GETLENGTH 0 after it), and OPEN fails only with LOB_READWRITE (patches/T0842-probe-5 and -6, both sets the same). 16 cases. plsql tests, manual_pages and the Oracle cases in both sets green.
+
+- 2026-12-28 01:25 pm: batch 290, code first; dispatched, the box is off.
 
 ## Result
 
