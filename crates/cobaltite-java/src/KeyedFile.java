@@ -956,7 +956,11 @@ final class KeyedFile extends CobolFile {
         freeAll();
         mode = null;
         OPEN.remove(this);
+        unsaved = null;
         String result = isChanged ? save() : "00";
+        if (unsaved != null) {
+            warnUnsaved(unsaved, !isWritten(kept));
+        }
         if (isChanged && result.equals("00") && kept.stamp != null) {
             kept.stamp = Stamp.of(realPath);
         }
@@ -968,6 +972,9 @@ final class KeyedFile extends CobolFile {
     boolean isNotThere() {
         return isOpen() && isMissing;
     }
+
+    /** Why CLOSE could not save the file, or null. */
+    private String unsaved;
 
     private String save() {
         // Not that of a symbolic link to it, which stays one.
@@ -987,6 +994,7 @@ final class KeyedFile extends CobolFile {
             return "00";
         } catch (IOException e) {
             next.toFile().delete();
+            unsaved = e.toString();
             return "30";
         }
     }

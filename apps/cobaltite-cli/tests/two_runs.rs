@@ -243,7 +243,12 @@ impl Program {
 
     /// Starts it, and waits until it has opened the file and displayed the status, which has to be 00.
     fn holding(&self, folder: &Path) -> Holding {
-        let mut child = self.command(folder).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+        self.holding_with(folder, Stdio::inherit())
+    }
+
+    /// The same, with its standard error there.
+    fn holding_with(&self, folder: &Path, errors: Stdio) -> Holding {
+        let mut child = self.command(folder).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(errors).spawn().unwrap();
         let limit = Limit::of(&child);
         let mut out = BufReader::new(child.stdout.take().unwrap());
         let mut line = String::new();
@@ -320,6 +325,17 @@ fn with_g(source: &str) -> String {
 fn warned(errors: &str, times: usize, what: &str) {
     let found = errors.lines().filter(|l| l.starts_with("warning: other runs are not kept from the file F (") && l.contains("data.cobaltite-lock: ")).count();
     assert_eq!(found, times, "{what}: {errors}");
+}
+
+/// The program `sub`, which [`source`] made, as SUB with this attribute in another one, which only calls it as the procedure tells.
+fn within(sub: &str, attribute: &str, procedure: &str) -> String {
+    let sub = sub.replace("PROGRAM-ID. T.", &format!("PROGRAM-ID. SUB{attribute}.")).replace("STOP RUN", "GOBACK");
+    format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    {procedure} STOP RUN.\n{}\nEND PROGRAM SUB.\nEND PROGRAM T.\n", sub.trim())
+}
+
+/// How often it is told that CLOSE did not save the file: the program which does not look at the status loses its changes otherwise without a word.
+fn unsaved(errors: &str) -> usize {
+    errors.matches("warning: the file F (data) could not be saved, so the changes made to it since OPEN are lost: ").count()
 }
 
 /// The bytes of the file with the records 001 and 002, both with the value `old`.
@@ -1031,7 +1047,8 @@ fn close_while_something_has_the_file_open_bkfhfhshafs002() {
         for tried in 1.. {
             let what = format!("{way:?}, stays: {stays}, {tried}");
             let folder = place.data(&format!("data-{way:?}-{stays}-{tried}"), Some(&there));
-            let mut holding = program.holding(&folder);
+            let told = place.0.join(format!("told-{way:?}-{stays}-{tried}"));
+            let mut holding = program.holding_with(&folder, fs::File::create(&told).unwrap().into());
             // FILE_SHARE_READ and FILE_SHARE_WRITE without FILE_SHARE_DELETE, so that nobody can replace it, in whatever way.
             let looks = fs::OpenOptions::new().read(true).share_mode(3).open(folder.join("data")).unwrap();
             let start = Instant::now();
@@ -1041,6 +1058,7 @@ fn close_while_something_has_the_file_open_bkfhfhshafs002() {
                 drop(looks);
                 assert_eq!(fs::read(folder.join("data")).unwrap(), there, "{what}");
                 assert_eq!(names(&folder), ["data"], "{what}");
+                assert_eq!(unsaved(&fs::read_to_string(&told).unwrap()), 1, "{what}");
                 break;
             }
             // The new file is there when CLOSE is about to put it in its place.
@@ -1058,6 +1076,7 @@ fn close_while_something_has_the_file_open_bkfhfhshafs002() {
                 assert_eq!(shown, "00\n00\n00\n", "{what}");
                 assert!(String::from_utf8_lossy(&fs::read(folder.join("data")).unwrap()).contains("001one"), "{what}");
                 assert_eq!(names(&folder), ["data"], "{what}");
+                assert_eq!(unsaved(&fs::read_to_string(&told).unwrap()), 0, "{what}");
                 break;
             }
             assert!(tried < 20, "{what}: the machine is too busy, or CLOSE makes no new file: {shown}");
@@ -1224,7 +1243,8 @@ fn a_long_name_or_a_closed_lock_file_warns() {
 
 /// Where nothing can be made in the folder of the data there is no lock, which who writes is warned of. CLOSE writes the file in place then:
 /// one which was changed, one opened OUTPUT with a record and without, which gets shorter, also by a link in another folder, and in other
-/// dialects. A file which cannot be written either has 30 at CLOSE, and stays as it was.
+/// dialects. A file which cannot be written either has 30 at CLOSE, and stays as it was, and it is told once that the changes are lost, also
+/// where the program does not close it.
 #[cfg(unix)]
 #[test]
 fn a_folder_which_cannot_be_written() {
@@ -1265,17 +1285,63 @@ fn a_folder_which_cannot_be_written() {
             fs::write(&data, &there).unwrap();
             mode(&data, 0o444);
             seen.push((updates.ran(&folder), "00\n00\n00\n30\n", 1, "001old", "001one", fs::read(&data).unwrap()));
+            let twice = format!("PERFORM 2 TIMES OPEN I-O F PERFORM TELL {} CLOSE F PERFORM TELL END-PERFORM", changing(1, "one"));
+            let twice = Program::new("twice", &source("", INDEXED, &twice), dialect, way);
+            seen.push((twice.ran(&folder), "00\n00\n00\n30\n00\n00\n00\n30\n", 1, "001old", "001one", fs::read(&data).unwrap()));
+            // Once in the run too where the program is made anew.
+            let sub = opening("", INDEXED, "I-O", &changing(1, "one"));
+            for (name, attribute, procedure) in [("cancelled", "", "CALL 'SUB' CANCEL 'SUB' CALL 'SUB'"), ("initial", " IS INITIAL", "CALL 'SUB' CALL 'SUB'")] {
+                let calls = Program::new(name, &within(&sub, attribute, procedure), dialect, way);
+                seen.push((calls.ran(&folder), "00\n00\n00\n30\n00\n00\n00\n30\n", 1, "001old", "001one", fs::read(&data).unwrap()));
+            }
+            let left = format!("OPEN I-O F PERFORM TELL {}", changing(1, "one"));
+            let (_, out, errors) = Program::new("left", &source("", INDEXED, &left), dialect, way).ran(&folder);
+            assert_eq!((out.as_str(), unsaved(&errors)), ("00\n00\n00\n", 1), "{dialect}, {way:?}: {errors}");
             mode(&folder, 0o755);
             for (i, ((code, out, errors), shown, times, has, has_not, bytes)) in seen.into_iter().enumerate() {
                 let what = format!("{dialect}, {way:?}, {i}");
                 assert_eq!((code, out.as_str()), (Some(0), shown), "{what}: {errors}");
                 warned(&errors, warnings(times), &what);
+                assert_eq!(unsaved(&errors), usize::from(shown.contains("30\n")), "{what}: {errors}");
                 let text = String::from_utf8_lossy(&bytes);
                 assert!(text.contains(has) && !text.contains(has_not), "{what}: {text}");
             }
             assert_eq!(names(&folder), ["data"], "{dialect}, {way:?}");
             assert!(links.join("data").is_symlink() && names(&links) == ["data"], "{dialect}, {way:?}");
         }
+    }
+}
+
+/// Two files of one run which have the records of a relative file together (HRCDRHCDIR1F): when CLOSE of the first one cannot save them, the second one,
+/// which changed a record too, still can. So it is told that the changes are lost unless it does, and that they are lost when it cannot either.
+#[cfg(unix)]
+#[test]
+fn records_of_two_files_which_cannot_be_saved_hrcdrhcdir1f() {
+    use std::os::unix::fs::PermissionsExt;
+    let place = Place::new("unsaved-two");
+    let there = made(&place, RELATIVE, "MF");
+    let mode = |path: &Path, mode: u32| fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
+    let steps = format!(
+        "OPEN I-O F PERFORM TELL OPEN I-O G PERFORM TELL {} READ G PERFORM TELL MOVE 'two' TO VG REWRITE RG PERFORM TELL CLOSE F PERFORM TELL CLOSE G PERFORM TELL",
+        changing(1, "one")
+    );
+    let text = with_g(&source("$SET AUTOLOCK", RELATIVE, &steps));
+    for way in ways() {
+        let folder = place.data(&format!("data-{way:?}"), Some(&there));
+        mode(&folder.join("data"), 0o444);
+        mode(&folder, 0o555);
+        let is_closed = fs::write(folder.join("probe"), "").is_err();
+        let ran = is_closed.then(|| Program::new("both", &text, "MF", way).ran(&folder));
+        mode(&folder, 0o755);
+        let Some((code, out, errors)) = ran else { return eprintln!("Skipped: the user can write every folder.") };
+        assert_eq!((code, out.as_str()), (Some(0), "00\n00\n00\n00\n00\n00\n30\n30\n"), "{way:?}: {errors}");
+        for told in [
+            "warning: the file F (data) could not be saved, so the changes made to it since OPEN are lost unless another file of the run which has it open saves them at its CLOSE: ",
+            "warning: the file G (data) could not be saved, so the changes made to it since OPEN are lost: ",
+        ] {
+            assert_eq!(errors.matches(told).count(), 1, "{way:?}: {errors}");
+        }
+        assert_eq!(errors.matches("could not be saved").count(), 2, "{way:?}: {errors}");
     }
 }
 

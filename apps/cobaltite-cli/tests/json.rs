@@ -256,6 +256,47 @@ fn a_test_case_keeps_what_a_command_writes_bkfhfhnames013() {
     assert_eq!((errors.as_str(), code, &document["cases"][0]["output"]), ("", Some(0), &json!("before\npiped\n")), "{document}");
 }
 
+/// That CLOSE could not save a file is in the document of `run --json` and `test --json`, once, though the program does not look at the status: what
+/// it wrote is lost (docs/using/json.md).
+#[cfg(unix)]
+#[test]
+fn changes_which_close_cannot_save_are_in_the_document() {
+    use std::os::unix::fs::PermissionsExt;
+    let files = "       environment division.\n       input-output section.\n       file-control.\n           select f assign to \"kept/data\"\n\
+                 \x20          organization relative access dynamic relative key n\n           file status s.\n\
+                 \x20      data division.\n       file section.\n       fd f.\n       01 r pic x(5).\n\
+                 \x20      working-storage section.\n       01 n pic 9(3).\n       01 s pic x(2).\n";
+    let steps = "perform 2 times\n  open i-o f\n  move 1 to n\n  write r from \"piped\"\n  close f\n  display s\nend-perform";
+    let lines: String = steps.lines().map(|l| format!("           {l}\n")).collect();
+    let program = format!("       identification division.\n       program-id. p.\n{files}       procedure division.\n{lines}           stop run.\n");
+    let case = suite(&format!("entry MFU-TC-PREFIX & \"Saves\".\n{steps}\ngoback returning MFU-PASS-RETURN-CODE."))
+        .replace("       data division.\n       working-storage section.\n", files);
+    let f = Folder::new("unsaved", &[("P.cbl", &program), ("suite.cbl", &case), ("kept/data", "")]);
+    let mode = |name: &str, mode: u32| std::fs::set_permissions(f.0.join(name), std::fs::Permissions::from_mode(mode)).unwrap();
+    mode("kept/data", 0o444);
+    mode("kept", 0o555);
+    let is_closed = std::fs::write(f.0.join("kept/probe"), "").is_err();
+    let documents: Vec<Value> = [
+        &["run", "--json", "--dialect", "MF", "P.cbl"][..],
+        &["test", "--json", "-report:noprintfile", "suite.cbl"],
+        &["test", "--json", "-report:noprintfile", "--java", "suite.cbl"],
+    ]
+    .iter()
+    .filter(|_| is_closed)
+    .map(|args| run(&f.0, args).0)
+    .collect();
+    mode("kept", 0o755);
+    if !is_closed {
+        return eprintln!("Skipped: the user can write every folder.");
+    }
+    for document in documents {
+        let ran = if document["command"] == "run" { &document } else { &document["cases"][0] };
+        assert_eq!(ran["output"], "30\n30\n", "{document}");
+        let errors = ran["errors"].as_str().unwrap().to_lowercase();
+        assert_eq!(errors.matches("warning: the file f (kept/data) could not be saved, so the changes made to it since open are lost: ").count(), 1, "{document}");
+    }
+}
+
 /// Each test case: how it ended, its return code, the messages of the unit test routines, the error
 /// with its place, and what it displayed. The exit codes stay those of GUID-C5A44CCA.
 #[test]

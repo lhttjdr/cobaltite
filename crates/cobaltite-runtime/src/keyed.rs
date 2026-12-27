@@ -14,7 +14,7 @@
 //! longest.
 
 use std::cell::{Cell, RefCell};
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::ErrorKind;
 use std::ops::{Bound, Range};
 use std::path::{Path, PathBuf};
@@ -306,6 +306,13 @@ thread_local! {
     static STORES: RefCell<HashMap<PathBuf, Vec<Weak<Store>>>> = RefCell::new(HashMap::new());
     /// The last [`Open::id`] or [`Store::id`].
     static LAST_ID: Cell<u64> = const { Cell::new(0) };
+    /// What [`KeyedFile::take_unsaved`] told in this run, without the reasons.
+    static UNSAVED: RefCell<HashSet<String>> = RefCell::default();
+}
+
+/// At the end of a run: another one on this thread, as the next test case, tells it again.
+pub fn forget_unsaved() {
+    UNSAVED.with_borrow_mut(HashSet::clear);
 }
 
 impl Drop for Store {
@@ -416,6 +423,9 @@ pub struct KeyedFile {
     locks: Option<RecordLocks>,
     /// [MF] The phrase for locks of the READ which is executed.
     phrase: ReadLock,
+    /// What it is called in the program, and the path of the last OPEN, for [`KeyedFile::take_unsaved`].
+    called: Option<(String, PathBuf)>,
+    unsaved: Option<String>,
 }
 
 impl Open {
@@ -453,6 +463,32 @@ impl KeyedFile {
             has_one_store: false,
             locks: None,
             phrase: ReadLock::None,
+            called: None,
+            unsaved: None,
+        }
+    }
+
+    /// Before OPEN: what the messages about it name.
+    pub fn named(&mut self, name: &str, path: &Path) {
+        if self.open.is_none() {
+            self.called = Some((name.into(), path.into()));
+        }
+    }
+
+    /// After CLOSE: the warning that it could not save the file, once in the run for each file and path, also after CANCEL. The status tells it too,
+    /// but a program need not look at that, and each WRITE before had 00. `warnUnsaved` in `CobolFile.java` has the same text.
+    pub fn take_unsaved(&mut self) -> Option<String> {
+        self.unsaved.take()
+    }
+
+    fn not_saved(&mut self, open: &Open, why: &str) {
+        let Some((name, path)) = &self.called else { return };
+        // This one is a writer itself. Another one which has the same records writes all of them at its CLOSE, if it changes one.
+        let is_only = open.store.as_ref().is_none_or(|s| s.writers.get() <= 1);
+        let lost = if is_only { "lost" } else { "lost unless another file of the run which has it open saves them at its CLOSE" };
+        let text = format!("warning: the file {name} ({}) could not be saved, so the changes made to it since OPEN are {lost}: ", path.display());
+        if UNSAVED.with_borrow_mut(|told| told.insert(text.clone())) {
+            self.unsaved = Some(format!("{text}{why}\n"));
         }
     }
 
@@ -1067,11 +1103,14 @@ impl KeyedFile {
     }
 
     /// Writes the file if it was changed.
-    fn save(&self, open: &Open) -> Status {
+    fn save(&mut self, open: &Open) -> Status {
         if !open.changed {
             return OK;
         }
-        let Some(content) = self.content(&open) else { return FAILED };
+        let Some(content) = self.content(open) else {
+            self.not_saved(open, "a record is too long for the length which is before it in the file");
+            return FAILED;
+        };
         // All of it is written before it takes the place of the old one, which is not that of a symbolic link to it.
         let mut name = open.path.file_name().unwrap_or_default().to_os_string();
         name.push(format!(".{}.new", std::process::id()));
@@ -1090,6 +1129,7 @@ impl KeyedFile {
             }
             Err(e) => {
                 let _ = std::fs::remove_file(&new);
+                self.not_saved(open, &e.to_string());
                 if e.kind() == ErrorKind::StorageFull { *b"34" } else { FAILED }
             }
         }

@@ -355,6 +355,7 @@ impl Machine<'_> {
         let result = result.and_then(|code| self.leave_screen().map(|_| code).map_err(|p| p.at(0, &Position::default())));
         // Also after a failure, so that they have what was written before it.
         let closed = self.close_all().and(self.close_servers());
+        cobaltite_runtime::keyed::forget_unsaved();
         let code = result?;
         closed.map_err(Failure::Output)?;
         Ok(code)
