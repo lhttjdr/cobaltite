@@ -530,6 +530,52 @@ Wayback Machine で（その CDX、2026-12-17）：
 - メッセージ：COBCH0281「Illegal use of DBCS field」と COBCH0215（Visual COBOL 12.0 のメッセージ）は規則を加えません。
 - **見つからなかったもの：** DBCS の空白の半分（奇数バイト）を何で埋めるか（そのため拒否のまま）、この MOVE についてのナレッジベース記事やフォーラムのスレッド（2026-12-22 の Web 検索、amc.rocketsoftware.co.jp、microfocus.com、community）、NCHAR の MOVE の変換表。
 
+<a id="mf-values-of-ssrange-and-comp-6"></a>
+
+## Micro Focus：SSRANGE の 2 と 3、COMP-6 の 3 はどのバージョンからあるか
+
+`SSRANGE"3"` は 3.0 で加わりました。3.0 より前に `SSRANGE"2"` があるかどうか、2.2 Update 2 より前に `COMP-6"3"` があるかどうかを述べるページはありません。これらは点 `UDI073` と `UDI074` です。
+
+| 本 | SSRANGE の値 | COMP-6 の値 |
+| --- | --- | --- |
+| Server Express 1.0 から 5.1 の cyadir | 一覧なし："The level of SSRANGE support required" | 1、2 |
+| Net Express 5.1 WrapPack 1、Server Express 5.1 WrapPack 2、REUZE Developer 6.0d の rhcdir6q と rhcdir21（英語） | 1 | 1、2 |
+| 2.1 から 2.3 Update 2 の HRCDRHCDIR6Q と HRCDRHCDIR21（日本語） | 1 | 1、2 |
+| Enterprise Developer 3.0 と 4.0 の Eclipse 版と Visual Studio 2015 版の同じページ | 1 | 1、2 |
+| Visual COBOL 3.0 と 4.0 の同じページ。Enterprise Developer 3.0 と 4.0 の Visual Studio 2017 版の HRCDRHCDIR6Q | 1、2、3 | 1、2 |
+| 5.0 から 11.0 の同じページ | 1、2、3 | 1、2、3 |
+
+- 2 冊の Cumulative Changes（Server Express から Visual COBOL for Eclipse (UNIX) 12.0 へ、ファイルの 69 ページ。Net Express から Visual COBOL for Visual Studio 10.0 へ、58 ページ）の "What was new in 3.0"："SSRANGE - this directive now has an additional option (3), which permits zero-length reference modified items at run time when bounds checking." 新しいのは 3 だけで、どちらの本もほかの箇所で SSRANGE に触れていません。
+- したがって、一覧に 1 しかないことは 2 がないことの証明になりません。Enterprise Developer 3.0 と 4.0 の Eclipse 版のページは、3 を持つ製品より古い内容です。
+- `COMP-6"3"` は、Enterprise Developer 2.2 Update 2 から `ACU` が設定するものの一覧にあり（GUID-338E190E）、COMP-6 のページより先です。どちらの変更の本も COMP-6 の値に触れていません。
+- ウェブで調べたもの：2.3 Update 2 の Visual Studio 2012 版と 2015 版、2.3 と 2.3 Update 1 の `html2/`（www.amc.rocketsoftware.co.jp/manuals）は、どれも 1 と、1、2 です。2.1 と 2.2 の `html2/` は 404 を返します。5.1 の英語のページは docs-be.rocketsoftware.com にあります（`netexpress_ug_51wrappack1_html`、`serverexpress_dg_51wrappack2_html`）。
+
+<a id="mf-perform-type-section-ends"></a>
+
+## Micro Focus：PERFORM-TYPE と節の終わり
+
+`PERFORM-TYPE"OSVS"` と同類の値では、Server Express 4.0 SP2 から（Enterprise Developer 2.1 から 4.0 を含む）、節の終わりとその最後の段落の終わりは別の場所です。それより前のリリースでは同じ場所です。`"RM"` ではどの本でも別の場所です。
+
+| 本 | メインフレームの値での節の終わり |
+| --- | --- |
+| Object COBOL 4.1、Object COBOL Developer Suite 4.1.40 と 4.2、Server Express 1.0、2.0、2.0.11 SP1、2.2 SP1 の cyadir。COBOL for UNIX 5.0（HP MPE/iX） | 同じ場所 |
+| Server Express 4.0 の rhcdir53（英語） | 同じ場所 |
+| Server Express 4.0 SP2、Net Express 5.1 WrapPack 1、Server Express 5.1 WrapPack 2、REUZE Developer 6.0d の rhcdir53（英語） | 別の場所 |
+| Server Express Remote Development Option、Visual COBOL 7.0 と 8.0 の HRCDRHCDIR53（英語） | 別の場所 |
+| Enterprise Developer と Visual COBOL の 5.0 から 11.0 の HRCDRHCDIR53（日本語） | 別の場所 |
+| Enterprise Developer 2.1 から 4.0 と Visual COBOL 2.3 Update 2 から 4.0 の HRCDRHCDIR53。Server Express 5.1 の rhcdir53（日本語） | 同じ場所 |
+| Server Express 5.0 の rhcdir53（日本語） | 記述なし：この文があるのは `"RM"` だけです。このリリースは 4.0 SP2 と 5.1 の間にあります |
+| Server Express 4.0 SP2、5.0、5.1 の cyadir（日本語） | 同じ場所 |
+
+- 2.1 から 4.0 についての決め手：その日本語の文は日本語版 Server Express 5.1 と一字一句同じで、その英語の原文は「separate」としています。前（4.0 SP2、5.1、Remote Development Option）と後（7.0、8.0）の英語のページも一致します。つまり訳文に古いリリースの文が残っています。
+- Server Express 4.0 SP2 から 5.1 の日本語の cyadir は古い本の繰り返しで、同じ製品のオンラインヘルプと違うところでは従いません。
+- Net Express 3.0、3.1、4.0 のこの指令のページはここにありません。Server Express 2.x と 4.0 の間にあり、それらの本はどれも同じ場所としているので、同じに扱います。
+- 同じ場所のときは、二つの終わりに一つのバケットがあります。段落の終わりで両方の `PERFORM` のうち最後のものが戻り、深さ二つには両方を合わせて数えます。
+- 2.1 から 4.0 の英語のページは見つかりません：
+  - docs-be.rocketsoftware.com にあるのは Server Express 5.1 WrapPack 2、Net Express 5.1 WrapPack 1 と 7.0 以降です。3.0 から 6.0 の `dg2` と `dg4` は 404 を返します。
+  - `reference/` にある 2.1、3.0、5.0、6.0 の英語のページに、この指令のページはありません。
+  - Wayback Machine の CDX 検索は「Temporarily Offline」を返しました。
+
 <a id="native-floating-point-default"></a>
 ## Micro Focus：HOSTARITHMETIC、NATIVE-FLOATING-POINT とそのデフォルト
 
@@ -971,11 +1017,21 @@ DBSPACE をどの `$SET` に書けるか、CHECKREFMOD をなぜ拒否するか�
 - DBSPACE：Object COBOL 4.1 と Server Express 2.2 SP1 の `cyadir` は "$SET: Any"、Server Express 4.0 SP2 のものは "$SET 任意の行"。2.1 ～ 2.3 の HRCDRHCDIR2J は "$SET: 任意"、2.3 Update 1 からは "初期"。後の `$SET` はその後にコンパイルされるものに効きます（2.3 の HHBUCHCOMP08）。T0403 から、その後の各データ記述と各文にこれを適用するので、プログラム内の DBSPACE はもう拒否しません。
 - CHECKREFMOD：2.3 の GUID-874F9C72 には制約がなく、チェックに失敗したときどうなるかも書かれていません。同じマニュアルの HRCDRHCDIR0D はマネージ COBOL と書いています。これは `UDI008` の点で、ポリシーのどのレベルでも拒否します（T0399）。2.3 Update 1 と 2 の GUID-874F9C72 と 3.0 ～ 5.0 の HRCDRHCDIR0D ではマネージ COBOL のみ、6.0 ～ 10.0 の HRCDRHCDIR0D と 11.0 の GUID-874F9C72 では JVM COBOL のみで、11.0 の HRCDRHCDIR6Q は SSRANGE"2" と "3" と比べています。
 
-2.1 ～ 4.0 の `DBCS` の既定値ははっきりせず、未定義動作点 `UDI007` として登録しています（T0389、[unspecified-behaviour.md](../unspecified-behaviour.md)）。
+`DBCS` の既定値は、2.1 ～ 4.0 と、レベル 8 ～ 10 および 12 以降の UNIX でははっきりせず、未定義動作点 `UDI007` として登録しています（T0389、[unspecified-behaviour.md](../unspecified-behaviour.md)）。
 
 - 2.1 ～ 4.0 の HRCDRHCDIR2I（`VC23U2/Eclipse/` を含む）：既定値は NODBCS で、プラットフォームの区別はありません。5.0 から：Windows では DBCS"3"、UNIX では NODBCS。
 - HRCDRHCDIR2P と HRCDRHCDIRB7：既定の方言 DIALECT"MF" は DBCS"3" を設定します。
-- したがって DBCS も NODBCS もない `MF:2.1` ～ `MF:4.0`（と `MF:16` ～ `MF:19`）で DBCS の項目や定数を使うプログラムは既定では拒否します（`UDI007`）。`unguaranteed` では警告付きで DBCS"3" を採ります。テスト `micro_focus_dbcs_levels`（`options.rs`）と `dbcs_default_of_2_3_hrcdrhcdir2i`（`micro_focus_dbcs.rs`）。
+- 2.1 より前のページ（rhcdir2i）は、その製品のプラットフォームの既定値を書いています。Windows：Net Express 5.1 WrapPack 1（レベル 12）と REUZE Developer 6.0d（レベル 14）は DBCS"3" なので、`MF:12` ～ `MF:15` は Windows で DBCS"3" を採ります。UNIX：Server Express 4.0、4.0 SP2、5.0、5.1、5.1 WrapPack 2 は NODBCS です。
+- 2.1 の日本語のページは、UNIX の製品である Server Express 5.1 のページと一字一句同じで、既定値の後の「方言」だけが抜けています。Windows だけで動く Visual Studio 用の 2.3 Update 2、3.0、4.0 のページも NODBCS です。したがって Windows での 2.1 ～ 4.0 の NODBCS は UNIX の文の名残と思われますが、これらの版に DBCS"3" と書いたページはありません。
+- 既定値の後の "( Dialect )" は、DIALECT が設定する指令の印です（Server Express 4.0 と REUZE 6.0d の rhcdir0x："Directives that are set by DIALECT are indicated by ( Dialect )"）。既定の方言が設定に数えられるかどうかは述べていません。
+- これらの本では MF の既定値はどれも 7 より大きく、MF は "sets DBCS"3" and DBSPACE immediately" です（rhcdir4e、HRCDRHCDIR4E）。DBSPACE のページはこの既定値を数えますが（HRCDRHCDIR2J）、DBCS のページは述べていません。
+- 探して見つからなかったもの：Wayback Machine にある 2.1 ～ 4.0 の英語のページ（documentation.microfocus.com の Enterprise Developer、Visual COBOL、Studio Enterprise Edition 6.0 の infocenter、www.microfocus.com/documentation の 2.2 ～ 4.0。索引が停止していたので、アドレスを直接調べました）。docs.rocketsoftware.com の検索で出るのは、これらの製品の 7.0 以降です。"Upgrading to Visual COBOL" の 2.0 と 10.0、Cumulative Changes の 10.0 と 12.0 は、この既定値の変更に触れていません。Server Express Remote Development Option のヘルプでは既定値が空です。
+- レベル 11 は NODBCS に定まっています。DBCS のページがそう定め、既定の方言 DIALECT"ANS85" も同じです。ANS85 には NOMF もあるので、既定の MF"10" とその DBCS"3" は効きません（Server Express 1.0、2.0、2.0.11 SP1、2.2 SP1 の cyadir の DBCS と DIALECT）。Windows 用の Net Express 3.0 と 3.1 の指令の本は見つかりませんでした。
+- レベル 9 と 10 に DIALECT はなく、そこでは 7 より大きい MF がただちに DBCS"3" を設定し、既定値 NODBCS と食い違います。既定値は、HP MPE/iX 5.0 の再版の System Reference Volume 2（B2433-90046、`system-reference-2-34` と `-38`）では MF"9"、Object COBOL 4.1、4.1.40、4.2 の cyadir と 3.2 の注意書き（changes.1）では MF"10" です。レベル 8 も既定値が 7 より大きいので同じです。
+- レベル 7 までは、製品のページがここにありません。上のページでは MF"7" は DBCS"2" を設定し、それより小さい値は DBCS を設定しないので、DBCS"3" は誤りになります。方針のどのレベルでも拒否します。
+- DBCS のページ自身のほかに NODBCS を支持するページはないので、`unguaranteed` は DIALECT"MF" と MF の既定値が設定する DBCS"3" を採ります。
+- したがって DBCS も NODBCS もなく DBCS の項目や定数を使うプログラムは、既定では拒否します（`UDI007`）。`MF:2.1` ～ `MF:4.0`（と `MF:16` ～ `MF:19`）ではすべてのプラットフォームで、レベル 8 ～ 10 と、12 以降のほかのバージョンでは UNIX でです。`unguaranteed` では警告付きで DBCS"3" を採ります。
+- テスト：`micro_focus_dbcs_levels`（`options.rs`）、`dbcs_default_of_2_3_hrcdrhcdir2i`（`micro_focus_dbcs.rs`）、同じファイルの `dbcs_default_on_unix_before_level_12_cyadir_dbcs_dialect_mf_b2433_90046`、およびそのファイルと cobaltite-java の `micro_focus.rs` の `dbcs_default_on_unix_udi007_rhcdir2i_hrcdrhcdir2i_hrcdrhcdirb7`。
 
 ## Micro Focus：コピーブックの検索順序、COBCPY と COPYPATH（T0419、2026-12-25）
 
@@ -1208,6 +1264,16 @@ Server Express 4.0 SP1（レベル 12）の英語の言語リファレンスは�
 - 枠だけの違い：lhpdf903 と lhpdfb10 は MF のほかに ISO2002 を付けています。
 - .NET と JVM の書き方がないもの：lhpdf111、114、116、216、413。
 - 仕様のないもの：アイコン、図、古い図 3 枚（lhpdf307、603、916）、.NET と JVM の書き方がない構文図 2 枚（lhpdfx04、x09）、そして次に述べるコンパイラ指令の図。
+
+## Micro Focus：Object COBOL 4.1 の構文図をバイトで比べる
+
+UNIX 版 Object COBOL 4.1（レベル 10）の言語リファレンスは、最も古い仕様の構文か、それより少ない構文を描いています。`reference/` にある 268 枚のうち、164 枚が同じ、18 枚が仕様より少なく、2 枚の違いは Server Express 4.0 SP1 と同じで、84 枚には仕様がありません。文法がレベル 10 で指摘する構文を描いた図は、クラスのほかにはありません。クラスはこの本でも専用の指令で有効にします。各行は [oc41-picture-reading.tsv](../../../tools/mf-manuals/oc41-picture-reading.tsv) にあります。
+
+- 出典：`reference/micro-focus/object-cobol-4.1`。各章の図の多くは欠けています。構文の一覧（lrasyn）が同じ図を繰り返しますが、そこでも 92 枚が欠けているため、比べたのは本の一部です。
+- 仕様より少ないもの：共有の句のない SELECT と OPEN。RETURNING のない手続き部の見出し。FILLER、VALUE、DEFAULT のない INITIALIZE。OMITTED と算術式のない INVOKE。算術式のない添え字。LEADING と TRAILING のない REPLACE。AS、FINAL、USING のない CLASS-ID。AS のない EXTERNAL。
+- ここだけにあるもの：一意名を cd-name で修飾できます（lrasynbb）。
+- クラス：`MF-OO` 指令は省略時にはオフです（cyadir）。文法がレベル 11 からクラスを受け付けることと合っています。
+- コンパイラ指令：`lrcomp` に `>>IF` と `>>EVALUATE` はありません。
 
 <a id="mf-conditional-compilation-before-5"></a>
 

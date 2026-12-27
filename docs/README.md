@@ -19,6 +19,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [input](using/input/README.md): the input of a program for `cobaltite run`, and `EXEC SQL`: Pro*COBOL, an Oracle database, the PL/SQL interpreter, OpenESQL, finding dynamic SQL, directives of Micro Focus.
 - [calls](using/calls.md): what to change or set when a `CALL` of Micro Focus is refused because of a prototype.
 - [methods](using/methods.md): what to write instead when a phrase of `METHOD-ID` of Micro Focus is refused.
+- [directives](using/directives.md): what to change or set when a directive of Micro Focus, or a value of one, is refused.
 - [formatter](using/formatter.md): `cobaltite format`, which changes only the layout.
 - [lint](using/lint.md): `cobaltite lint`, its rules, codes and suppressions.
 - [json](using/json.md): the JSON output of `check`, `lint`, `run` and `test`.

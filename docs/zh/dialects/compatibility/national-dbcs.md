@@ -43,8 +43,14 @@ Micro Focus 的 UTF-8 数据项（`PIC U`、`U"…"`、`UX"…"`）在每个级�
 
 - `DBCS"3"` 允许所有这些，`DBCS"2"` 只允许 `PIC G` 和 G 字面量（HRCDRHCDIR2I）。
 - 级别由程序给出，否则取默认值：Windows 上为 `DBCS"3"`，UNIX 上为 `NODBCS`（HRCDRHCDIR2I）。因此规则必须给出 `platform`（见 semantic-rules.md），否则这些数据项被拒绝。
-- 在 UNIX 上，除非程序给出 `DBCS` 或 `NODBCS`，它们也被拒绝，因为默认方言 `DIALECT"MF"` 设置 `DBCS"3"`（HRCDRHCDIR2P、HRCDRHCDIRB7），与该页面相矛盾。
-- 在 2.1 至 4.0（`MF:2.1` 至 `MF:4.0`，以及 `MF:16` 至 `MF:19`）中，`DBCS` 的页面在所有平台上都给出 `NODBCS`，所以在 Windows 上也是如此：这是 [unspecified-behaviour.md](../../unspecified-behaviour.md) 的点 `UDI007`，默认拒绝；`unguaranteed` 采用 `DBCS"3"` 并给出警告。
+- 在 UNIX 上，除非程序给出 `DBCS` 或 `NODBCS`，它们默认被拒绝：这是 [unspecified-behaviour.md](../../unspecified-behaviour.md) 的点 `UDI007`。`unguaranteed` 采用 `DBCS"3"` 并给出警告。
+  - 默认方言 `DIALECT"MF"` 设置 `DBCS"3"`（HRCDRHCDIR2P、HRCDRHCDIRB7），与该页面相矛盾。
+  - 这适用于级别 12 及以后，以及不带版本的 `MF`。
+  - 级别 11：默认值是 `NODBCS`，不属于这个点，因为那里的默认方言 `DIALECT"ANS85"` 也有 `NODBCS`（Server Express 1.0 至 2.2 SP1 的 cyadir）。这些数据项被拒绝，与程序中写有 `NODBCS` 时一样。
+  - 级别 8 至 10：同样是 `UDI007`。那里没有 `DIALECT`，但 `MF` 的默认值 `MF"9"` 或 `MF"10"` 设置 `DBCS"3"`（System Reference Volume 2，B2433-90046；Object COBOL 4.1 的 cyadir）。
+  - 级别 7 及以前：策略的任何级别都拒绝。这里没有这些产品的页面，而按后来的页面 `MF"7"` 设置 `DBCS"2"`，所以 `DBCS"3"` 是错的。
+- 在 2.1 至 4.0（`MF:2.1` 至 `MF:4.0`，以及 `MF:16` 至 `MF:19`）中，`DBCS` 的页面在所有平台上都给出 `NODBCS`，所以 `UDI007` 在 Windows 上也适用。
+- 程序中有 `NODBCS` 时不涉及这个点，这些数据项被拒绝，因为没有页面说明此时它们是什么。
 - `SAA`、`VSC2"2"`、`VSC2"3"` 和 `MF"7"` 设置 `DBCS"2"`；`COBOL370`、`MF"8"` 及以上和 `XOPEN` 设置 `DBCS"3"`（HRCDRHCDIR2I）。
 
 字符和空格：

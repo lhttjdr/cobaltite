@@ -112,7 +112,7 @@ pub(crate) struct Lowerer<'a> {
     /// [MF] The condition being lowered is that of IF, EVALUATE or PERFORM UNTIL, whose comparisons DBSPACE"MIXED"
     /// defines (HRCDRHCDIR2J), see `Lowerer::texts`.
     pub(crate) mixed_defined: Cell<bool>,
-    /// [MF] The warning of the point UDI007 (the default of DBCS of 2.1 to 4.0, `Settings::dbcs_level`) where the
+    /// [MF] The warning of the point UDI007 (the default of DBCS, `Settings::dbcs_level`) where the
     /// policy accepted it and a DBCS item or literal needed the level.
     pub(crate) dbcs_notice: std::cell::RefCell<Option<cobaltite_rules::unspecified::Notice>>,
     /// The warnings of the other points of the registry which the policy accepted while the program was lowered
@@ -857,9 +857,10 @@ fn area_check(node: &Rc<Tree>, within: Within, (last, seen): (&mut Last, &mut (u
 /// paragraph can be the same place only with depth 2, see [`cobaltite_runtime::performs`].
 fn buckets(p: &sem::Program) -> Option<cobaltite_runtime::performs::Buckets> {
     let depth = p.settings.perform_depth?;
+    let is_one_place = depth > 1 && p.settings.rules.mf_section_ends_with_its_last_paragraph();
     let mut last_paragraphs = std::collections::BTreeMap::new();
     for (i, procedure) in p.procedures.iter().enumerate() {
-        if let (Some(section), true) = (procedure.section, depth > 1) {
+        if let (Some(section), true) = (procedure.section, is_one_place) {
             last_paragraphs.insert(section, i);
         }
     }

@@ -153,6 +153,7 @@
 | `check.layout.length` | 項目の長さが分からない |
 | `check.layout.alignment` | SYNCHRONIZED。境界合わせがコンパイラーの設定による |
 | `check.layout.bits` | バイトの境界から始まらない出現 |
+| `check.layout.boolean` | ODOSLIDE での同じレコードのブール項目と可変長テーブル |
 | `check.value.not-a-number` | 数字項目の数でない VALUE |
 | `check.value.unsigned` | 符号なし項目の負の VALUE |
 | `check.value.edited` | 数字編集項目の VALUE が数 |

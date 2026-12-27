@@ -158,6 +158,12 @@ impl Lowerer<'_> {
             })
         };
         match level? {
+            // Not given: level 11 on UNIX (`Settings::dbcs_level`).
+            0 if settings.dbcs.is_none() => {
+                return Err("as NODBCS is in effect, the default on UNIX at level 11 (DBCS and DIALECT\"ANS85\" of cyadir of Server Express 1.0 to 2.2 SP1), \
+                            and no page tells what they are then: give DBCS\"3\" in the program"
+                    .into())
+            }
             0 => return Err("as NODBCS is in effect, and no page tells what they are then (HRCDRHCDIR2I)".into()),
             1 => return Err("as DBCS\"1\" is that of older versions of the compiler, which no page here describes (HRCDRHCDIR2I)".into()),
             2 if n => return Err("as PIC N and N literals of DBCS come with DBCS\"3\" (HRCDRHCDIR2I)".into()),

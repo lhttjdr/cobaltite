@@ -62,7 +62,7 @@
 | HRLHLHCLANU935 | COMP 的字节存储大小：最多 38 位数字占 1 到 16 字节，各版本表格相同 | `storage.binary`、`storage.comp-5` |
 | HRLHLHPDF40Q | 对象引用占 4 字节；COMP-X 为 1 到 8 字节，对应 2、4、7、9、12、14、16、18 位数字；没有指定字节数的 USAGE BINARY | `storage.usage.OBJECT-REFERENCE`、`storage.comp-x` |
 | HRLHLHCLANU943、HRCDRHCDIR3T | COMP-5 和 COMP-X 最多 38 位数字或 X(16)；到 2.2 Update 1 为止需要 `INTLEVEL"4"`，否则为 18 位或 X(8)；从 2.2 Update 2 起 `INTLEVEL` 总是 7 | `storage.binary`、`storage.comp-5`、`storage.comp-x` |
-| HRCDRHCDIR4N | 默认 NOODOSLIDE | `storage.after-variable-table` |
+| HRCDRHCDIR4N | 默认 NOODOSLIDE | `storage.after-variable-table`。从 5.0 起页面有关于布尔数据项的注释，见[效果](compatibility/option-effects.md) |
 | HRLHLHEDBC0O | NCHAR 的图形字符串只含 N、B、/ 和 0；SYNCHRONIZED 被忽略 | `storage.usage.NCHAR` |
 
 `storage.binary.given-bytes` 涉及指定字节数的 USAGE BINARY，2.x 没有这种写法。
@@ -284,7 +284,8 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026
   - `CHECKREFMOD` 在 2.3 中没有限制，从 2.3 Update 1 到 5.0 只用于托管 COBOL，从 6.0 起只用于 JVM COBOL（GUID-874F9C72、HRCDRHCDIR0D）；各级别都拒绝，理由按其产品给出；到 2.3 为止，页面没有说检查失败时怎样，这是 unspecified-behaviour.md 的 `UDI008` 点。
   - `NATIONAL`、`COMMAND-LINE-LINKAGE` 和 `EBC-COL-SEQ` 从 2.3 Update 2 起才有（其指令列表 HRCDRHCDIR0W）。
   - 从 2.3 Update 1 起，`cobol.dir` 中被编译器拒绝的指令会终止编译，与 3.0 以后相同（HHBUCHCOMP09）；2.3 及以前忽略它继续。
-  - 2.1 至 4.0 的 `DBCS` 页面在所有平台上给出 `NODBCS`；5.0 起 Windows 为 `DBCS"3"`、UNIX 为 `NODBCS`（HRCDRHCDIR2I）。参见 unspecified-behaviour.md 的 `UDI007`。
+  - `DBCS` 的页面对 Net Express 5.1 和 REUZE Developer 6.0d（Windows）给出 `DBCS"3"`，对 Server Express（UNIX）给出 `NODBCS`（rhcdir2i）；2.1 至 4.0 的页面在所有平台上给出 `NODBCS`；5.0 起 Windows 为 `DBCS"3"`、UNIX 为 `NODBCS`（HRCDRHCDIR2I）。在 UNIX 上，以及 2.1 至 4.0 在所有平台上，这与 `DIALECT"MF"` 矛盾：即 unspecified-behaviour.md 的点 `UDI007`。
+  - 级别 12 之前，在 UNIX 上：级别 11 为 `NODBCS`，因为那里默认的 `DIALECT"ANS85"` 也有它；级别 8 至 10 为 `UDI007`，因为 `MF` 的默认值设置 `DBCS"3"`（cyadir；System Reference Volume 2，B2433-90046）。
 - 2.1 到 2.3 Update 2 的默认值按它们自己的页面（T0399；测试在 `options.rs` 和 cobaltite-interp 的 `micro_focus_defaults.rs`）：
   - 到 2.3 为止为 `NOPRESERVECASE`，2.3 Update 1 起为 `PRESERVECASE`（HRCDRHCDIRC9）；`DIALECT"ENTCOBOL"` 带来的 `PRESERVECASE` 不会出现，因为这里拒绝该方言；
   - 到 2.3 Update 2 为止为 `NOFASTINIT`，3.0 起为 `FASTINIT`（GUID-4ADDAE29）；级别 16 之前按 `NOFASTINIT`（到级别 12 为止 cyadir 中没有 `FASTINIT`，级别 13 到 15 取 12 和 16 都有的；见 evidence/micro-focus.md）；
@@ -297,6 +298,12 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026
   - 大型机方言还有更多项不同（`HOSTNUMMOVE"2"`、`COMS85`、`RECMODE"COB370"` 等），但因为设定 `COBFSTATCONV` 或 `NOANS85`，在所有级别仍被拒绝；`BS2000` 因它同时设定的指令 `BS2000` 被拒绝（HRCDRHCDIR1K）；
   - COBOL/370 的方言在 2.1 到 2.3 的 DIALECT 页面列表中叫 `COBOL370`（HRCDRHCDIR2P），在 2.1 到 2.3 Update 2 自己的页面上叫 `COB370`、`COB371` 和 `COB372`（HRCDRHCDIRB3）：这些版本两个名称都接受，而该方言无论用哪个名称都因设定 `COBFSTATCONV` 被拒绝；在其他级别，`COB370` 因名称被拒绝；
   - `RECMODE"COB370"` 在 2.1 到 2.3 中接受，`COBOL370` 从 2.3 Update 1 起接受（HRCDRHCDIR5H）；`PERFORM-TYPE"COB370"` 在 2.1 到 4.0 中接受，`COBOL370` 和 `OS390` 从 5.0 起接受（HRCDRHCDIR53）；在其他级别各自被拒绝。
+  - `SSRANGE"3"` 从引入它的 3.0 起接受（12.0 的 Cumulative Changes）。3.0 之前是否有 `SSRANGE"2"` 是点 `UDI073`：到 2.3 Update 2 为止页面只列出 `"1"`（HRCDRHCDIR6Q），但 3.0 的变更列表只把 `"3"` 称为新增；
+  - `COMP-6"3"` 从 2.2 Update 2 起接受，该版本的 `ACU` 列表最先提到它（GUID-338E190E）；COMP-6 的页面从 5.0 起才有它（HRCDRHCDIR21）。此前是否有它是点 `UDI074`。两个点默认都拒绝，`unguaranteed` 接受该值并给出警告（[证据](../evidence/micro-focus.md#mf-values-of-ssrange-and-comp-6)）；
+  - `DEFAULTBYTE"255"` 在所有级别被拒绝：5.0 及以后的页面说不能使用 255，之前的页面没有给出范围（HRCDRHCDIR2L）；
+  - `PROTECT-LINKAGE` 在所有级别被拒绝；5.0 起在 UNIX 上的理由是那里不支持它（HRCDRHCDIR5A）；
+  - `IDXFORMAT"16"` 从 6.0 起只作注释，页面没有说明文件此时的格式（HRCDRHCDIR3N）：用它打开索引文件在所有级别被拒绝。
+  - 测试：`options.rs` 中的 `values_by_product_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hrcdrhcdir2l_hrcdrhcdir5a`，`mf_run_time_directives.rs` 中的 `index_format_hrcdrhcdir3n`。
 - 级别 16 之前，`DIALECT"MF"` 和 `DIALECT"ANS85"` 设定各产品手册中的列表（T0420；`options.rs` 中的测试 `micro_focus_dialects_before_16_rhcdirb7_rhcdirb0` 和 cobaltite-interp 的 `micro_focus_dialects.rs` 中的 `dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0`；[证据](../evidence/micro-focus.md#mf-dialect-before-16)）；其他方言在那里仍因其设定的内容被拒绝：
   - 级别 13 到 15、单独的级别 12 和 Net Express 5.1：Server Express 5.1、5.1 WrapPack 2、Net Express 5.1 WrapPack 1 和 REUZE Developer 6.0d 的联机帮助，与 2.1 的列表逐字相同（HRCDRHCDIRB7、B0）。`DIALECT"MF"` 重新设定默认值，不设定 `FASTINIT`；`DIALECT"ANS85"` 在级别 12 被接受，从 13 起因设定 `COMS85` 被拒绝（COBCH1895）；
   - Server Express 4.0、4.0 SP1、4.0 SP2 和 5.0，Net Express 4.0 和 5.0：Server Express 4.0、4.0 SP2、5.0 和 Net Express 5.0 的联机帮助，列表相同，但多 `NOAMODE`，没有 `COMP5-BYTE-ORDER"NATIVE"` 和 `DPC-IN-SUBSCRIPT`；两个方言都被接受；
@@ -306,6 +313,7 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026
 - `RECMODE"COB370"` 和 `PERFORM-TYPE"COB370"` 以及大型机方言的其他取值（`ENTCOBOL`、`VSC2`；`MVS`、`OS390`、`VSC21`、`VSC22`、`VSC24`）随级别 12 而来（Server Express 4.0 到 5.1 和 REUZE Developer 6.0d 的 rhcdir5h、rhcdir53）：在级别 12 到 15 被接受，到级别 11 为止被拒绝（T0420；`micro_focus_dialects.rs` 中的测试 `recmode_cob370_up_to_2_3_hrcdrhcdir5h` 和 `perform_type_cob370_up_to_4_0_hrcdrhcdir53`）：
   - 到级别 11 为止的 cyadir（Object COBOL 4.1、Server Express 2.0、2.0.11 SP1 和 2.2 SP1）的 RECMODE 页面以 `F`、`V`、`OSVS` 为参数，并在 Comments 中按 rhcdir5h 的规则说明了 `VSC23`：`RECMODE"VSC23"` 在那里被接受；
   - 其 PERFORM-TYPE 页面只说明 `MF`、`OSVS` 和 `RM`；同一手册的 DIALECT 表设定 `PERFORM-TYPE"VSC2"` 和 `"COB370"`，但没有页面说明它们，因此单独给出时仍被拒绝。
+  - 使用 `OSVS` 时，节的结尾在级别 11 及以下以及 Net Express 4.0 和 Server Express 4.0 SP1 中与其最后一个段落的结尾是同一处，从 Server Express 4.0 SP2 起是不同处（[依据](../evidence/micro-focus.md#mf-perform-type-section-ends)；测试 `perform_type_ends_of_sections_hrcdrhcdir53`）。
 - `COMP5-BYTE-ORDER` 只是 2.1 到 2.2 Update 2 的指令（HRCDRHCDIRCD；`micro_focus_dialects.rs` 中的测试 `comp5_byte_order_of_2_1_to_2_2_update_2_hrcdrhcdircd`）：
   - 默认值 `NATIVE` 被接受，不改变任何东西；
   - `PORTABLE`（不论机器，COMP-5 一律为大端序）被拒绝，因为这里 COMP-5 项按机器的字节序存放；

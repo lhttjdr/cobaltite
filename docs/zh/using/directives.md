@@ -1,0 +1,130 @@
+# 指令被拒绝时（Micro Focus）
+
+本文是英文版 [`docs/using/directives.md`](../../using/directives.md) 的翻译，以英文版为准。
+
+Cobaltite 因某个指令，或因所设版本的指令没有某个值而拒绝程序时，应该修改或设置什么。
+
+相关：[指令的效果](../dialects/compatibility/option-effects.md) · [各版本之间的差异](../dialects/dialect-versions.md) · [Micro Focus 的指令](input/README.md#micro-focus-的指令) · [文档目录](../README.md#文档目录)
+
+**程序在运行之前被拒绝，其中任何部分都不会执行。** 带有代码 `UDI073` 或 `UDI074` 的消息可以[接受](#较晚版本才有的值)，程序随后带警告运行。其他情形不能用 `--unspecified` 的任何级别接受：手册对它们已有规定。
+
+## 从消息到办法
+
+| 消息中有 | 原因 | 怎么办 |
+| --- | --- | --- |
+| `…, a boolean data item after the variable-length table … in the same record, which ODOSLIDE does not allow` | 使用 `ODOSLIDE` 时表后面的数据项会移动，而布尔数据项不能移动 | [让布尔数据项单独成为一个记录](#odoslide-与布尔数据项) |
+| `…, which is after the variable-length table … in the same record, as that holds the boolean data item …, which ODOSLIDE does not allow` | 表本身含有布尔数据项 | [让表后面的内容单独成为一个记录](#odoslide-与布尔数据项) |
+| `…, a variable-length table after the boolean data item … in the same record, which ODOSLIDE does not allow` | 从 5.0 起，表也不能位于布尔数据项之后 | [让布尔数据项单独成为一个记录](#odoslide-与布尔数据项) |
+| `not supported: the option SSRANGE"3", which came with Visual COBOL and Enterprise Developer 3.0 …` | 所设版本早于 3.0 | [设置版本，或去掉该值](#较晚版本才有的值) |
+| `not supported: the option SSRANGE"2", as the list of values of SSRANGE up to 2.3 Update 2 has only 1 … (UDI073 …` | 没有页面说明所设版本是否有该值 | [设置版本、去掉该值，或接受 `UDI073`](#较晚版本才有的值) |
+| `not supported: the option COMP-6"3", as the page of COMP-6 up to 4.0 has only 1 and 2 … (UDI074 …` | 没有页面说明所设版本是否有该值 | [设置版本、去掉该指令，或接受 `UDI074`](#较晚版本才有的值) |
+
+## ODOSLIDE 与布尔数据项
+
+**受影响的程序使用 `ODOSLIDE`，并且有一个记录同时含有可变长表（`OCCURS … DEPENDING ON`）和布尔数据项（`PIC 1`）。** 没有 `ODOSLIDE`（默认）时，这样的记录可以接受。下面的程序被拒绝：
+
+```cobol
+      $SET ODOSLIDE
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. FLAGS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9 VALUE 2.
+       01 ORDER-REC.
+          05 ITEM-CODE OCCURS 1 TO 3 DEPENDING ON N PIC X.
+          05 IS-PAID PIC 1.
+       PROCEDURE DIVISION.
+           DISPLAY "done"
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF FLAGS.cbl
+```
+
+```
+not supported: IS-PAID, a boolean data item after the variable-length table ITEM-CODE in the same record, which ODOSLIDE does not allow (GUID-653C3E8B; HRCDRHCDIR4N from 5.0 on)
+```
+
+- **适用于所有版本的办法：** 把布尔数据项移出该记录，单独成为一个记录：
+
+```cobol
+       01 PAID-REC.
+          05 IS-PAID PIC 1.
+```
+
+- **4.0 及更早的版本**：布尔数据项也可以放在同一记录中的表之前。从 5.0 起，以及使用不带版本的 `MF` 时，这样也被拒绝。
+- **不用 `ODOSLIDE`：** 如果程序不需要表后面的数据项移动，请去掉该指令，或者写
+
+```
+      $SET NOODOSLIDE
+```
+
+  这时每个数据项都位于元素个数最多时的位置。记录的布局会因此改变：如果该记录要写入文件，或传给需要较短记录的程序，请不要这样做。
+
+## 较晚版本才有的值
+
+**受影响的情形是：所设的版本早于该值出现的版本。** 不带版本的 `dialect = "mf"` 或 `--dialect MF` 接受所有这些值。
+
+| 值 | 从何时起接受 | 更早的版本 |
+| --- | --- | --- |
+| `SSRANGE"3"` | 引入它的 3.0（级别 19） | 拒绝 |
+| `SSRANGE"2"` | 3.0（级别 19） | 拒绝，或作为 `UDI073` 接受 |
+| `COMP-6"3"` | 2.2 Update 2，以及级别 18 | 拒绝，或作为 `UDI074` 接受 |
+
+下面的程序被拒绝，因为 `SSRANGE"3"` 是在 2.3 Update 2 之后引入的：
+
+```cobol
+      $SET SSRANGE"3"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PART.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC X(5) VALUE "abcde".
+       01 L PIC 9 VALUE 2.
+       PROCEDURE DIVISION.
+           DISPLAY X(1:L)
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF:2.3U2 PART.cbl
+```
+
+- **如果你的编译器接受该值，** 说明版本设得太低。请在 `cobaltite.toml` 中或命令行上设置实际使用的版本：
+
+```toml
+[project]
+sources = ["."]
+
+[source]
+dialect = "MF:3.0"
+rules = ["MF"]
+```
+
+```
+cobaltite run --project . PART.cbl
+cobaltite run --dialect MF:3.0 --rules MF PART.cbl
+```
+
+  `rules = ["MF"]` 和 `--rules MF` 指定存储规则，即该方言的规则。对存储页面未读过的版本（如 3.0、4.0 和 5.0），`run` 都要求指定。
+
+- **如果版本正确，而值是 `"3"`，** 说明你的编译器没有该值。请去掉该值：
+
+```
+      $SET SSRANGE
+```
+
+  无论取哪个值，Cobaltite 都会检查数据项的部分引用。只有 `SSRANGE"3"` 允许运行时长度为 0；取其他值时，程序在该处停止。
+- **对于更早版本中的 `SSRANGE"2"` 和 `COMP-6"3"`，** 没有页面说明编译器是否有该值。在 Cobaltite 中，`SSRANGE"2"` 与 `SSRANGE` 效果相同，`COMP-6"3"` 没有效果。所以请去掉该值或该指令，或者为一条命令或整个项目接受该点：
+
+```
+cobaltite run --dialect MF:2.3U2 --unspecified UDI073=unguaranteed PART.cbl
+```
+
+```toml
+[unspecified]
+rules = { UDI073 = "unguaranteed", UDI074 = "unguaranteed" }
+```
+
+  接受该点后，不能保证该版本的 Micro Focus 编译器接受该值。

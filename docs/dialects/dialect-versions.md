@@ -60,7 +60,7 @@ The storage pages of Micro Focus 2.1 to 2.3 Update 2 (Japanese Enterprise Develo
 | HRLHLHCLANU935 | byte-storage sizes of COMP: 1 to 16 bytes for up to 38 digits, the same table in all | `storage.binary`, `storage.comp-5` |
 | HRLHLHPDF40Q | an object reference has 4 bytes; COMP-X of 1 to 8 bytes for 2, 4, 7, 9, 12, 14, 16, 18 digits; no USAGE BINARY with a number of bytes | `storage.usage.OBJECT-REFERENCE`, `storage.comp-x` |
 | HRLHLHCLANU943, HRCDRHCDIR3T | COMP-5 and COMP-X of up to 38 digits or X(16), up to 2.2 Update 1 only with `INTLEVEL"4"`, else 18 digits or X(8); from 2.2 Update 2 on `INTLEVEL` is always 7 | `storage.binary`, `storage.comp-5`, `storage.comp-x` |
-| HRCDRHCDIR4N | default NOODOSLIDE | `storage.after-variable-table` |
+| HRCDRHCDIR4N | default NOODOSLIDE | `storage.after-variable-table`. From 5.0 on the page has a note on boolean data items, see [effects](compatibility/option-effects.md) |
 | HRLHLHEDBC0O | NCHAR pictures have only N, B, / and 0; SYNCHRONIZED is ignored | `storage.usage.NCHAR` |
 
 `storage.binary.given-bytes` is about USAGE BINARY with a number of bytes, which 2.x does not have.
@@ -282,7 +282,8 @@ How the tables differ:
   - `CHECKREFMOD` has no restriction in 2.3, is for managed COBOL only from 2.3 Update 1 to 5.0, and for JVM COBOL only from 6.0 (GUID-874F9C72, HRCDRHCDIR0D); refused at every level, with the reason of its product; up to 2.3, where the page does not tell what a failed check does, it is the point `UDI008` of unspecified-behaviour.md.
   - `NATIONAL`, `COMMAND-LINE-LINKAGE` and `EBC-COL-SEQ` first in 2.3 Update 2 (its list of the directives, HRCDRHCDIR0W).
   - From 2.3 Update 1 on, a directive of `cobol.dir` which the compiler rejects stops compilation, as from 3.0 on (HHBUCHCOMP09); 2.3 and before go on without it.
-  - The page of `DBCS` of 2.1 to 4.0 gives `NODBCS` on every platform; from 5.0 on `DBCS"3"` on Windows and `NODBCS` on UNIX (HRCDRHCDIR2I). See `UDI007` in unspecified-behaviour.md.
+  - The page of `DBCS` gives `DBCS"3"` for Net Express 5.1 and REUZE Developer 6.0d (Windows) and `NODBCS` for Server Express (UNIX) (rhcdir2i); that of 2.1 to 4.0 gives `NODBCS` on every platform; from 5.0 on `DBCS"3"` on Windows and `NODBCS` on UNIX (HRCDRHCDIR2I). On UNIX, and with 2.1 to 4.0 on every platform, this is against `DIALECT"MF"`: the point `UDI007` of unspecified-behaviour.md.
+  - Before level 12, on UNIX: `NODBCS` at level 11, as `DIALECT"ANS85"`, the default there, has it too; at levels 8 to 10 `UDI007`, as the default of `MF` sets `DBCS"3"` (cyadir; System Reference Volume 2, B2433-90046).
 - The defaults of 2.1 to 2.3 Update 2 follow their own pages (T0399; tests in `options.rs` and `micro_focus_defaults.rs` of cobaltite-interp):
   - `NOPRESERVECASE` up to 2.3, `PRESERVECASE` from 2.3 Update 1 (HRCDRHCDIRC9); the `PRESERVECASE` of `DIALECT"ENTCOBOL"` does not arise, as that dialect is refused here;
   - `NOFASTINIT` up to 2.3 Update 2, `FASTINIT` from 3.0 (GUID-4ADDAE29); before level 16 as `NOFASTINIT` (no `FASTINIT` in cyadir up to level 12, levels 13 to 15 as 12 and 16; evidence/micro-focus.md);
@@ -295,6 +296,12 @@ How the tables differ:
   - the mainframe dialects differ in more items (`HOSTNUMMOVE"2"`, `COMS85`, `RECMODE"COB370"` and others) but stay refused at every level, as they set `COBFSTATCONV` or `NOANS85`; `BS2000` is refused for the directive `BS2000` it also sets (HRCDRHCDIR1K);
   - the dialects of COBOL/370 are `COBOL370` in the list of the DIALECT page of 2.1 to 2.3 (HRCDRHCDIR2P) and `COB370`, `COB371` and `COB372` on their own page in 2.1 to 2.3 Update 2 (HRCDRHCDIRB3): both names are taken there, and the dialect is refused by either, as it sets `COBFSTATCONV`; at the other levels `COB370` is refused for its name;
   - `RECMODE"COB370"` is taken in 2.1 to 2.3 and `COBOL370` from 2.3 Update 1 on (HRCDRHCDIR5H); `PERFORM-TYPE"COB370"` in 2.1 to 4.0, `COBOL370` and `OS390` from 5.0 on (HRCDRHCDIR53); each is refused at the other levels.
+  - `SSRANGE"3"` is taken from 3.0 on, which brought it (Cumulative Changes of 12.0). Whether `SSRANGE"2"` is there before 3.0 is the point `UDI073`: the page lists only `"1"` up to 2.3 Update 2 (HRCDRHCDIR6Q), but the list of changes of 3.0 names only `"3"` as new;
+  - `COMP-6"3"` is taken from 2.2 Update 2 on, whose list of `ACU` is the first to name it (GUID-338E190E); the page of COMP-6 has it from 5.0 on (HRCDRHCDIR21). Whether it is there before is the point `UDI074`. Both points are refused by default, and `unguaranteed` takes the value with a warning ([evidence](../evidence/micro-focus.md#mf-values-of-ssrange-and-comp-6));
+  - `DEFAULTBYTE"255"` is refused at every level: 5.0 and later say that 255 cannot be used, and the pages before give no range (HRCDRHCDIR2L);
+  - `PROTECT-LINKAGE` is refused at every level; from 5.0 on, for UNIX, because it is not supported there (HRCDRHCDIR5A);
+  - `IDXFORMAT"16"` is documentary from 6.0 on, without the format which the file then has (HRCDRHCDIR3N): opening an indexed file with it is refused at every level.
+  - Test: `values_by_product_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hrcdrhcdir2l_hrcdrhcdir5a` in `options.rs`, `index_format_hrcdrhcdir3n` in `mf_run_time_directives.rs`.
 - Before level 16, `DIALECT"MF"` and `DIALECT"ANS85"` set the lists of the books of their products (T0420; tests `micro_focus_dialects_before_16_rhcdirb7_rhcdirb0` in `options.rs` and `dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0` in `micro_focus_dialects.rs` of cobaltite-interp; [evidence](../evidence/micro-focus.md#mf-dialect-before-16)); the other dialects stay refused there for what they set:
   - levels 13 to 15, level 12 alone and Net Express 5.1: the online help of Server Express 5.1, 5.1 WrapPack 2, Net Express 5.1 WrapPack 1 and REUZE Developer 6.0d, word for word the lists of 2.1 (HRCDRHCDIRB7, B0). `DIALECT"MF"` sets the defaults again and no `FASTINIT`; `DIALECT"ANS85"` is taken at level 12 and refused from 13 on, as it sets `COMS85` (COBCH1895);
   - Server Express 4.0, 4.0 SP1, 4.0 SP2 and 5.0, Net Express 4.0 and 5.0: the online help of Server Express 4.0, 4.0 SP2 and 5.0 and of Net Express 5.0, the same lists with `NOAMODE` and without `COMP5-BYTE-ORDER"NATIVE"` and `DPC-IN-SUBSCRIPT`; both dialects are taken;
@@ -304,6 +311,7 @@ How the tables differ:
 - `RECMODE"COB370"` and `PERFORM-TYPE"COB370"`, and the other values of the mainframe dialects (`ENTCOBOL`, `VSC2`; `MVS`, `OS390`, `VSC21`, `VSC22`, `VSC24`), came with level 12 (rhcdir5h and rhcdir53 of Server Express 4.0 to 5.1, REUZE Developer 6.0d): they are taken at levels 12 to 15 and refused up to level 11 (T0420; tests `recmode_cob370_up_to_2_3_hrcdrhcdir5h` and `perform_type_cob370_up_to_4_0_hrcdrhcdir53` in `micro_focus_dialects.rs`):
   - the RECMODE page of cyadir up to level 11 (Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1) gives `F`, `V` and `OSVS` as parameters and describes `VSC23` under Comments, with the rule of rhcdir5h: `RECMODE"VSC23"` is taken there;
   - its PERFORM-TYPE page describes only `MF`, `OSVS` and `RM`; the DIALECT tables of the same books set `PERFORM-TYPE"VSC2"` and `"COB370"`, which none of their pages describes, so they stay refused when given.
+  - with `OSVS` the end of a section is the same place as that of its last paragraph up to level 11 and in Net Express 4.0 and Server Express 4.0 SP1, and a separate one from Server Express 4.0 SP2 on ([evidence](../evidence/micro-focus.md#mf-perform-type-section-ends); test `perform_type_ends_of_sections_hrcdrhcdir53`).
 - `COMP5-BYTE-ORDER` is a directive of 2.1 to 2.2 Update 2 only (HRCDRHCDIRCD; test `comp5_byte_order_of_2_1_to_2_2_update_2_hrcdrhcdircd` in `micro_focus_dialects.rs`):
   - `NATIVE`, its default, is taken and changes nothing;
   - `PORTABLE`, COMP-5 big-endian whatever the machine, is refused, as COMP-5 items are kept in the order of the bytes of the machine;

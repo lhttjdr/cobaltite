@@ -1102,6 +1102,17 @@ fn run_time_directives_t0216() {
     assert!(errors.iter().any(|e| *e == expected), "{errors:?}");
 }
 
+/// PERFORM-TYPE"OSVS" and those like it (HRCDRHCDIR53) are refused when the program is translated, whether the ends of a
+/// section and of its last paragraph are one place or two.
+#[test]
+fn perform_type_is_refused_hrcdrhcdir53() {
+    let program = source("PT", "01 N PIC 9 VALUE 0.", "M SECTION.\nM0.\nPERFORM S. STOP RUN.\nS SECTION.\nS1.\nPERFORM S2.\nS2.\nDISPLAY 'S2'.");
+    for value in ["OSVS", "ENTCOBOL", "RM"] {
+        let errors = translated_together(&[format!("$SET PERFORM-TYPE\"{value}\"\n{program}")], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e == "not supported in Java: PERFORM-TYPE other than \"MF\""), "{value}: {errors:?}");
+    }
+}
+
 /// COMP"UNPACKED" (T0603): `cobaltite run` refuses reading a COMP item whose digit or sign byte is not one of those of
 /// RM/COBOL where it happens (UDI016; zms1742952256573, ldo1742952238637), which Java does not check: such a program is
 /// refused when it is translated, before anything runs.
@@ -1161,6 +1172,50 @@ fn pic_n_and_call_prototypes_hrcdrhcdir8a_hrlhlhdbcs01s014() {
     cobaltite_core::util::set_thread_source_encoding(None).unwrap();
     assert!(errors.iter().any(|e| e == "not supported in Java: D, which has DBCS characters"), "{errors:?}");
     assert_eq!(shown, "two characters\n");
+}
+
+/// The point UDI007 in Java: on UNIX the page of DBCS gives NODBCS as the default (rhcdir2i of level 12, HRCDRHCDIR2I from 5.0 on),
+/// while DIALECT"MF" sets DBCS"3" (rhcdirb7, HRCDRHCDIRB7), or at level 10 the default of MF does (cyadir of Object COBOL 4.1). At
+/// level 11 NODBCS is the default (cyadir of Server Express 1.0 to 2.2 SP1, DBCS and DIALECT), and not the point. By default a DBCS literal is refused when the program is lowered, so
+/// before Java; at `unguaranteed`, and with DBCS"3" in the program at any level, Java shows what the interpreter shows; with
+/// NODBCS the question does not come up, and the literal is refused for that.
+#[test]
+fn dbcs_default_on_unix_udi007_rhcdir2i_hrcdrhcdir2i_hrcdrhcdirb7() {
+    let sub = program("DBNSUB", "01 W PIC X.", "01 L PIC X(4).", "USING L", "IF L = X\"93FA967B\" DISPLAY 'two characters' END-IF GOBACK.");
+    let main = |set: &str| format!("{set}{}", program("DBNMAIN", "01 D PIC X(8).", "", "", "CALL 'DBNSUB' USING N\"日本\" STOP RUN."));
+    let on_unix = |syntax: &str, level: Option<&str>| {
+        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
+        rules.platform = Some(cobaltite_semantics::Platform::Unix);
+        if let Some(level) = level {
+            rules.unspecified.take(level).unwrap();
+        }
+        rules
+    };
+    cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
+    let refused = |syntax: &str, level: Option<&str>, set: &str| {
+        common::with_rules(on_unix(syntax, level), || translated_together(&[main(set), sub.clone()], Dialect::MicroFocus)).map(|_| ()).unwrap_err()
+    };
+    let mut found = Vec::new();
+    let at_11 = refused("MF:SX2.2", Some("unguaranteed"), "");
+    for (i, syntax) in ["MF:3.2", "MF:12", "MF:5.0", "MF:11.0"].into_iter().enumerate() {
+        let errors = [refused(syntax, None, ""), refused(syntax, Some("UDI007=measured"), ""), refused(syntax, Some("unguaranteed"), "$SET NODBCS\n")];
+        for (j, (level, set)) in [(Some("UDI007=unguaranteed"), ""), (None, "$SET DBCS\"3\"\n")].into_iter().enumerate() {
+            let group = vec![main(set), sub.clone()];
+            let shown = common::with_rules(on_unix(syntax, level), || common::interpreted_by(&group, Dialect::MicroFocus));
+            common::with_rules(on_unix(syntax, level), || check_groups_by(&format!("mf-udi007-{i}-{j}"), &[group.clone()], &[], Dialect::MicroFocus));
+            found.push((format!("{syntax} {level:?} {set}"), shown));
+        }
+        for errors in &errors[..2] {
+            assert!(errors.iter().any(|e| e.contains("give DBCS or NODBCS in the program") && e.contains("(UDI007 unspecified.directives.dbcs-default-2x")), "{syntax}: {errors:?}");
+        }
+        assert!(errors[2].iter().any(|e| e.contains("NODBCS is in effect")) && errors[2].iter().all(|e| !e.contains("UDI007")), "{syntax}: {errors:?}");
+    }
+    cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+    cobaltite_rules::unspecified::take_reached();
+    assert!(at_11.iter().any(|e| e.contains("NODBCS is in effect, the default on UNIX at level 11")) && at_11.iter().all(|e| !e.contains("UDI007")), "{at_11:?}");
+    for (what, shown) in found {
+        assert_eq!(shown, "two characters\n", "{what}");
+    }
 }
 
 /// FUNCTION LENGTH of DBCS: Java does what the interpreter does or refuses before running

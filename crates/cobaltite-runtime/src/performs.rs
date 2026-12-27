@@ -12,10 +12,13 @@
 //! - with more PERFORMs which end at the same place than can be nested: two for "OSVS" and
 //!   those like it, one for "RM";
 //! - when a PERFORM is executed again before it came back, as with a GO TO out of its range
-//!   and back to it: whether the bucket then has one or two places is not told;
-//! - for "OSVS" and those like it, with PERFORMs of a section and of its last paragraph at
-//!   once: the end of the section "is regarded as the same point as the end of its last
-//!   paragraph" in Server Express 2.0, and "different" in Visual COBOL 11.0.
+//!   and back to it: whether the bucket then has one or two places is not told.
+//!
+//! With "OSVS" and those like it "the end of a section is regarded as a separate point from the
+//! end of its last paragraph" from Server Express 4.0 SP2 on (rhcdir53, HRCDRHCDIR53), and "as the
+//! same point" before (cyadir, and rhcdir53 of Server Express 4.0). As one place both have one
+//! bucket: at the end of the paragraph the last of the PERFORMs of either comes back. With "RM"
+//! they are separate in all releases.
 
 use serde::{Deserialize, Serialize};
 
@@ -23,7 +26,7 @@ use serde::{Deserialize, Serialize};
 pub struct Buckets {
     /// How many PERFORMs which end at the same place can be active at once.
     pub depth: usize,
-    /// Each section with its last paragraph, for those whose ends can be the same place.
+    /// Each section with its last paragraph, if their ends are the same place; empty if they are not.
     pub sections: Vec<(usize, usize)>,
     /// STICKY-PERFORM: EXIT PROGRAM, and GOBACK, which is EXIT PROGRAM in a called program,
     /// do not clear the buckets, so that what was not come back to is there in the next call.
@@ -38,16 +41,23 @@ impl Buckets {
         if active.clone().any(|(b, _)| b == by) {
             return Some("not supported: a PERFORM which is executed again before it came back, with PERFORM-TYPE other than \"MF\": the manuals do not tell where it then comes back to".into());
         }
-        let same = |l: usize| l == last || self.sections.iter().any(|&(s, p)| (s, p) == (l, last) || (p, s) == (l, last));
-        if active.clone().filter(|&(_, l)| same(l)).count() >= self.depth {
+        if active.filter(|&(_, l)| self.is_same_place(l, last)).count() >= self.depth {
             return Some(format!(
                 "not supported: more PERFORMs which end at the same place than the {} which PERFORM-TYPE lets come back",
                 self.depth
             ));
         }
-        if active.clone().any(|(_, l)| l != last && same(l)) {
-            return Some("not supported: PERFORMs of a section and of its last paragraph at once, with PERFORM-TYPE \"OSVS\" or one like it: the manuals tell their ends as the same place and as different places".into());
-        }
         None
+    }
+
+    /// Which of the PERFORMs which have not come back, each by its last procedure, comes back at the
+    /// end of `procedure`: the last of those which end there.
+    pub fn returning(&self, active: impl DoubleEndedIterator<Item = usize> + ExactSizeIterator, procedure: usize) -> Option<usize> {
+        active.enumerate().rev().find(|&(_, last)| self.is_same_place(last, procedure)).map(|(i, _)| i)
+    }
+
+    /// Whether the ends of the procedures `a` and `b` are the same place.
+    fn is_same_place(&self, a: usize, b: usize) -> bool {
+        a == b || self.sections.iter().any(|&(s, p)| (s, p) == (a, b) || (p, s) == (a, b))
     }
 }

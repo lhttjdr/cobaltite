@@ -2114,10 +2114,11 @@ fn perform_types() {
     let again = "X.\n    PERFORM P\n    STOP RUN.\nP.\n    ADD 1 TO N\n    IF N < 2 GO TO X.\n    DISPLAY \"P \" N.\nZ.";
     assert_eq!(run("", n, again), "P 2\n");
     assert!(run("PERFORM-TYPE\"VSC2\"", n, again).starts_with("not supported: a PERFORM which is executed again before it came back"));
-    // A section and its last paragraph, whose ends are the same place or not.
+    // A section and its last paragraph, whose ends are separate places, see perform_type_ends_of_sections_hrcdrhcdir53 of
+    // micro_focus_dialects.rs.
     let section = "M SECTION.\n    PERFORM S\n    STOP RUN.\nS SECTION.\nS1.\n    PERFORM S2.\nS2.\n    DISPLAY \"S2\".\nZ SECTION.\nZ1.";
     assert_eq!(run("", n, section), "S2\nS2\n");
-    assert!(run("PERFORM-TYPE\"OSVS\"", n, section).starts_with("not supported: PERFORMs of a section and of its last paragraph at once"));
+    assert_eq!(run("PERFORM-TYPE\"OSVS\"", n, section), "S2\nS2\n");
     assert_eq!(run("PERFORM-TYPE\"RM\"", n, section), "S2\nS2\n");
     let e = lowered_as(&fixed("PERFORM-TYPE\"MVS\"", n, "    DISPLAY N"), SourceFormat::FIXED, None).unwrap_err();
     assert!(e.iter().any(|e| e.contains("not supported: the option PERFORM-TYPE\"MVS\", as no page tells what it does (HRCDRHCDIRB8, HRCDRHCDIR53) (UDI061 ")), "{e:?}");
