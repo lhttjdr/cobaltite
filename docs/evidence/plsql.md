@@ -101,18 +101,19 @@ The interpreter follows the SQL Language Reference 23: Implicit Data Conversion 
 - **Datetime formats.**
   - FF without digits writes nine digits in PL/SQL, also for a TIMESTAMP(6) variable, whose value is rounded to six.
   - With FX, RR takes exactly two digits.
-  - Without FX, TO_DATE skips blanks and takes fewer digits than the element has: `'31-JAN-2'` with `DD-MON-RR` is 2002-01-31.
+  - Without FX, blanks at the start of the punctuation of the format take all the blanks of the text there. Each character of it left takes one punctuation character or blank of the text, also a sign, so `'Jan  5 2024'` fits `Mon DD YYYY` and `Mon  DD YYYY`, and `'2024 -1'` with `YYYY HH24` is 1 o'clock.
+  - The text can have fewer of them than the format (`'Jan 5 2024'` with `Mon  DD YYYY`). Where it has none, the number needs all its digits and any error is ORA-01861; where it has fewer, what does not fit is ORA-01861 too, as `'Jan 5 x'` with `Mon DD, YYYY`.
+  - Without FX, TO_DATE takes fewer digits than the element has: `'31-JAN-2'` with `DD-MON-RR` is 2002-01-31.
   - Without FX, other punctuation goes for that of the format, or none (`'31/JAN/24'`, `'31JAN24'`), and the name of a month for MM (String-to-Date Conversion Rules, ch. 2; tests/measured/dates-of-texts.txt).
-  - An element out of its range is an error at once, before what comes after it: a letter for a number is ORA-01858, for a year ORA-01841; a minus is out of every range, a plus is nothing. Where the punctuation is left out, what does not fit is ORA-01861.
-  - TO_CHAR of a text without a format is the text, of a CHAR with its blanks.
+  - An element out of its range is an error at once, before what comes after it: a letter for a number is ORA-01858, for a year ORA-01841; a minus is out of every range, a plus is nothing.
+  - TO_CHAR of a text without a format is the text, of a CHAR with its blanks; of a national text it is that text as a VARCHAR2.
+  - TO_CHAR of a text with a format is that of its number, also with a NULL format: `TO_CHAR('12', '99')` is `' 12'`. A text which is no number is ORA-06502 "character to number conversion error", and a format of dates ORA-01481.
 - **Implicit conversions.**
   - `||` writes a NUMBER as its text (`12 || 'a'` is `'12a'`).
   - A text compared with a DATE is read with `DD-MON-RR`.
   - `'1,000' + 1` and `'1 2' + 1` are ORA-06502 "character to number conversion error".
-- **Refused, as no page tells what Oracle does:**
-  - YY in TO_DATE, and a year or month missing from the text, both of which take those of the current date.
-  - A text with punctuation after a blank where the format has only one of them (`'2024 -1'` with `YYYY HH24`, where Oracle does not take the minus as a sign), and a number with fewer digits than its element after punctuation which is left out.
-  - TO_CHAR of a text with a format, and of a national text.
+- **Refused:**
+  - YY in TO_DATE, and a year or month missing from the text, as both take those of the current date.
   - An NLS_DATE_LANGUAGE other than AMERICAN.
 - **Text bind variables on the database path.** These are now bound as VARCHAR2(8191).
   - The client sizes a VARCHAR2 bind in characters of up to 4 bytes, so a bind of n takes 4n bytes (measured: a bind of 5 took 20 characters, and 21 were ORA-06502).

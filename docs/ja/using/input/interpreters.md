@@ -206,6 +206,18 @@ plsql = "interpreter"
 
 ブロックの RAW 値（SQL Language Reference 23 の HEXTORAW と RAWTOHEX、PTR 23 の UTL_RAW の章）：
 
+テキストの中の日付、TO_DATE と TO_TIMESTAMP（SQL Language Reference 19 第 2 章「String-to-Date Conversion Rules」）：
+
+- FX がなければ、書式の区切り記号の代わりに別の記号を使えます。テキストの空白と記号は、書式より多くても少なくてもかまいません。`TO_DATE('Jan  5 2024', 'Mon DD YYYY')` も `TO_DATE('Jan 5 2024', 'Mon  DD YYYY')` も 2024 年 1 月 5 日です。
+- 書式の区切り記号と空白に当たる文字がテキストに一つもないときは、その後の数字の桁がすべて必要です。`'Jan05 2024'` は `Mon DD YYYY` に合いますが、`'Jan5 2024'` は ORA-01861 です。
+- 次の場合、結果が現在の日付で決まるため、ブロックは `not supported yet in PL/SQL: …` で終わります。最後の列は使える書き方です。
+
+| ブロックが終わる書き方 | メッセージ | 代わりの書き方 |
+| --- | --- | --- |
+| `TO_DATE('31-01-24', 'DD-MM-YY')` | `YY in TO_DATE, whose century is that of the current year` | `TO_DATE('31-01-24', 'DD-MM-RR')` |
+| `TO_DATE('31-01', 'DD-MM')` | `a date without a year in TO_DATE, whose year is that of the current date` | `TO_DATE('31-01-2024', 'DD-MM-YYYY')` |
+| `TO_DATE('2024', 'YYYY')` | `a date without a month in TO_DATE, whose month is that of the current date` | `TO_DATE('2024-01', 'YYYY-MM')` |
+
 - 式の中の HEXTORAW と RAWTOHEX、UTL_RAW（SYS.UTL_RAW とも）の関数と定数 BIG_ENDIAN、LITTLE_ENDIAN、MACHINE_ENDIAN：ビット、バイト、比較、連結、変換、複製、上書き、範囲の関数、テキスト・BINARY_INTEGER・NUMBER・BINARY_FLOAT・BINARY_DOUBLE との変換、AL32UTF8・UTF8・WE8ISO8859P1・US7ASCII の間の CONVERT。パッケージ内のエラーには Oracle が返す SYS.UTL_RAW の行が付きます（[evidence.md](../../evidence/plsql.md#plsql-utl-raw)）。
 - 拒否するもの：UTF-8（CAST_TO_VARCHAR2）や AL16UTF16（CAST_TO_NVARCHAR2）として妥当でないバイト、NaN と無限大、その他の文字セット。
 - テスト：crates/cobaltite-plsql/tests/cases/utl_raw.toml（Oracle Database Free 23.26.4 と照合）。

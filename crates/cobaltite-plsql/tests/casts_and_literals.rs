@@ -275,8 +275,8 @@ fn casts_of_texts_as_measured() {
 }
 
 /// The conversion of a text with a format (SQL Language Reference 23, ch. 2, "String-to-Date Conversion Rules": other punctuation, or none where all digits are there,
-/// and the name of a month for MM): what is out of its range is an error at once, before what comes after it. Refused: a month which is that of the current date, and a
-/// sign after a blank, where Oracle takes the minus of `2024 -1` for punctuation.
+/// and the name of a month for MM): what is out of its range is an error at once, before what comes after it. Without FX "Oracle ignores extra blanks" (ch. 2, "Format Model
+/// Modifiers", FX), and fewer characters than the format has are measured. Refused: a month which is that of the current date.
 #[test]
 fn dates_of_texts_as_measured() {
     let (mut wrong, mut count, mut refused) = (Vec::new(), 0, Vec::new());
@@ -291,7 +291,35 @@ fn dates_of_texts_as_measured() {
         }
     }
     assert!(wrong.is_empty(), "{} of {count}:\n{}", wrong.len(), wrong.join("\n"));
-    assert_eq!((count, refused.join(", ").as_str()), (111, "+1 | FXDD, 2024 -1 | YYYY HH24, 2024 -5 | YYYY DDD"));
+    assert_eq!((count, refused.join(", ").as_str()), (300, "+1 | FXDD, 2024 -1 | YYYY HH24, -0 | RR"));
+}
+
+/// What TO_DATE does not do, by the table of the guide: each call ends the block with the message there, and the call beside it runs. The defaults are those of the SQL Language
+/// Reference 19, ch. 2, "Datetime Format Elements", and ch. 7, TO_DATE: the current century, year and month.
+#[test]
+fn dates_of_texts_which_the_guide_has_as_refused() {
+    let guides = [
+        include_str!("../../../docs/using/input/interpreters.md"),
+        include_str!("../../../docs/zh/using/input/interpreters.md"),
+        include_str!("../../../docs/ja/using/input/interpreters.md"),
+    ];
+    let rows = [
+        ("TO_DATE('31-01-24', 'DD-MM-YY')", "YY in TO_DATE, whose century is that of the current year", "TO_DATE('31-01-24', 'DD-MM-RR')", "2024-01-31 00:00"),
+        ("TO_DATE('31-01', 'DD-MM')", "a date without a year in TO_DATE, whose year is that of the current date", "TO_DATE('31-01-2024', 'DD-MM-YYYY')", "2024-01-31 00:00"),
+        ("TO_DATE('2024', 'YYYY')", "a date without a month in TO_DATE, whose month is that of the current date", "TO_DATE('2024-01', 'YYYY-MM')", "2024-01-01 00:00"),
+    ];
+    let result = |call: &str| given(&format!("BEGIN :1 := TO_CHAR({call}, 'YYYY-MM-DD HH24:MI'); END;"), BindKind::Text, 0);
+    for (call, message, instead, value) in rows {
+        assert!(result(call).starts_with(&format!("refused: not supported yet in PL/SQL: {message}")), "{call}: {}", result(call));
+        assert_eq!(result(instead), format!("={value}"), "{instead}");
+        for guide in guides {
+            assert!(guide.contains(&format!("| `{call}` | `{message}` | `{instead}` |")), "{call}");
+        }
+    }
+    // Each row of the guides is one of these.
+    for guide in guides {
+        assert_eq!(guide.lines().filter(|l| l.starts_with("| `TO_DATE(")).count(), rows.len());
+    }
 }
 
 /// Oracle computes a CAST which is there twice, or in a loop, once: its first use has 12.5, and the others 13 (measured at the PLSQL_OPTIMIZE_LEVEL 2 and 3). So

@@ -38,17 +38,56 @@ const NO_YEAR: &str = "ORA-01841: (full) year must be between -4713 and +9999, a
 const NO_MONTH: &str = "ORA-01843: An invalid month was specified.";
 const NO_DAY_OF_YEAR: &str = "ORA-01848: day of year must be between 1 and 365 (366 for leap year)";
 
-/// What a text has for the punctuation of the format before an element.
+/// What a text has for the punctuation and the blanks of the format before an element.
 #[derive(Clone, Copy, PartialEq)]
 enum Before {
-    /// Punctuation, or the format has none.
+    /// A character for each of them, or the format has none.
     Plain,
-    /// Nothing.
+    /// Fewer characters than the format.
+    Fewer,
+    /// None.
     Omitted,
-    /// Only a blank.
-    Blank,
-    /// Punctuation after a blank which can be meant for the format as well.
-    Mark,
+}
+
+/// How a run of punctuation and blanks of a format without FX goes with a text at `at`, which it moves (measured, tests/measured/dates-of-texts.txt;
+/// the rule that both can be left out, and that other punctuation goes for it, is in the SQL Language Reference 19, ch. 2, "String-to-Date
+/// Conversion Rules"):
+///
+/// - blanks at the start of the run take all the blanks of the text there;
+/// - each character left takes one of the text, punctuation or a blank, up to a letter or a digit; blanks before punctuation are skipped first.
+fn match_punctuation(run: &str, chars: &[char], at: &mut usize) -> Before {
+    let is_blank = |i: usize| chars.get(i) == Some(&' ');
+    let from = *at;
+    let mut mark = *at;
+    while is_blank(mark) {
+        mark += 1;
+    }
+    let has_mark = chars.get(mark).is_some_and(|c| !c.is_alphanumeric());
+    let rest = run.trim_start_matches(' ');
+    let wanted = if rest.is_empty() {
+        if !has_mark {
+            *at = mark;
+            return if mark > from { Before::Plain } else { Before::Omitted };
+        }
+        run.len()
+    } else {
+        if rest.len() < run.len() {
+            *at = mark;
+        }
+        rest.chars().count()
+    };
+    if has_mark {
+        *at = mark;
+    }
+    let start = *at;
+    while *at - start < wanted && chars.get(*at).is_some_and(|c| !c.is_alphanumeric()) {
+        *at += 1;
+    }
+    match *at - start {
+        0 => Before::Omitted,
+        n if n < wanted => Before::Fewer,
+        _ => Before::Plain,
+    }
 }
 
 fn literal_does_not_match() -> Lost {
@@ -1271,9 +1310,10 @@ pub fn parse_datetime_zone(text: &str, fmt: &str, nls: &Nls) -> Converted<(DateT
             return Err(Lost::Ora(1862, "ORA-01862: the numeric value does not match the length of the format item"));
         }
         match (count, sign) {
-            // A sign at the end of the text is 0.
+            // A sign at the end of the text is 0, or with FX a number which is too short.
             (0, Some(_)) if *at >= chars.len() && !f.fx => Ok((0, true, 0)),
-            (0, Some(_)) if f.fx => Err(Lost::NotYet("a sign without a digit where FX is in the format".into())),
+            (0, Some(_)) if *at >= chars.len() => Err(Lost::Ora(1862, "ORA-01862: the numeric value does not match the length of the format item")),
+            (0, Some(_)) if f.fx => Err(Lost::Ora(1858, "ORA-01858: A non-numeric character was found instead of a numeric character.")),
             (0, _) if year => Err(Lost::Ora(1841, NO_YEAR)),
             (0, _) => Err(Lost::Ora(1858, "ORA-01858: A non-numeric character was found instead of a numeric character.")),
             _ => Ok((v, sign == Some('-'), count)),
@@ -1281,9 +1321,11 @@ pub fn parse_datetime_zone(text: &str, fmt: &str, nls: &Nls) -> Converted<(DateT
     };
     // A number which is refused at once where it is not from `low` to `high`.
     let read_in = |at: &mut usize, most: usize, low: i64, high: i64, code: i32, message: &'static str| -> Converted<u32> {
-        let (v, negative, _) = read_num(at, most, false)?;
+        let (v, negative, count) = read_num(at, most, false)?;
         match v {
-            0 if negative && low == 0 => Err(Lost::NotYet("a 0 with a sign in the time of a text".into())),
+            // A sign alone at the end of the text is no time (measured: '10:-' with HH24:MI), and -0 is 0.
+            0 if count == 0 && low == 0 => Err(Lost::Ora(1830, "ORA-01830: Date format picture ends before converting entire input string.")),
+            0 if low == 0 => Ok(0),
             _ if negative || !(low..=high).contains(&v) => Err(Lost::Ora(code, message)),
             _ => Ok(v as u32),
         }
@@ -1291,7 +1333,8 @@ pub fn parse_datetime_zone(text: &str, fmt: &str, nls: &Nls) -> Converted<(DateT
     let read_year = |at: &mut usize, most: usize| -> Converted<(i64, usize)> {
         let (v, negative, count) = read_num(at, most, true)?;
         match v {
-            0 if negative => Err(Lost::NotYet("a year which is 0 with a sign".into())),
+            // -0 is 0: as a year it is an error, and as that of RR 2000 (measured).
+            0 => Ok((0, count)),
             _ if negative => Err(Lost::Ora(1841, NO_YEAR)),
             _ => Ok((v, count)),
         }
@@ -1306,7 +1349,9 @@ pub fn parse_datetime_zone(text: &str, fmt: &str, nls: &Nls) -> Converted<(DateT
         Some(i as u32 + 1)
     };
     let mut before = Before::Plain;
-    for item in &f.items {
+    // The punctuation and the blanks of the format since the last element or letter, which go together.
+    let mut run = String::new();
+    for (k, item) in f.items.iter().enumerate() {
         // When the input is used up, the time elements left take their defaults (measured:
         // TO_DATE('2024-01-31', 'YYYY-MM-DD HH24:MI:SS') is midnight); any other element missing
         // is ORA-01840.
@@ -1324,41 +1369,31 @@ pub fn parse_datetime_zone(text: &str, fmt: &str, nls: &Nls) -> Converted<(DateT
         }
         match item {
             DItem::Literal(t) => {
-                // Without FX, blanks before a literal are skipped (measured: '31 -JAN-24' is a
-                // date with DD-MON-RR), a blank in the format takes any blanks of the input
-                // (TO_DATE('31-JAN-24 10.20.30 AM', 'DD-MON-RR HH.MI.SS AM')), and any character
-                // which is no letter and no digit goes for the punctuation of the format, which can
-                // also be left out (SQL Language Reference 23, ch. 2, "String-to-Date Conversion
-                // Rules"). With FX they must match one for one.
-                before = Before::Plain;
-                for c in t.chars() {
-                    let from = at;
-                    skip_blanks(&mut at);
-                    let Some(&x) = chars.get(at) else {
-                        if !f.fx && c == ' ' {
+                // With FX each character has to be that of the text. Without it, only the letters and the digits, before which blanks are skipped
+                // (measured: '31 -JAN-24' is a date with DD-MON-RR), and the punctuation goes by [`match_punctuation`].
+                for (i, c) in t.char_indices() {
+                    if !f.fx && !c.is_alphanumeric() {
+                        run.push(c);
+                        let more = match t[i + c.len_utf8()..].chars().next() {
+                            Some(next) => !next.is_alphanumeric(),
+                            None => matches!(f.items.get(k + 1), Some(DItem::Literal(next)) if next.chars().next().is_none_or(|c| !c.is_alphanumeric())),
+                        };
+                        if more {
                             continue;
                         }
-                        return Err(Lost::Ora(1840, "ORA-01840: input value not long enough for date format"));
-                    };
-                    let is_mark = |c: char| !c.is_alphanumeric() && c != ' ';
-                    if f.fx || c.is_alphanumeric() {
-                        if x != c {
-                            return Err(literal_does_not_match());
-                        }
-                        at += 1;
-                    } else if c == ' ' {
-                        match (is_mark(x), at == from) {
-                            (true, true) if !matches!(x, '+' | '-') => at += 1,
-                            (true, _) => before = Before::Mark,
-                            (false, true) if before == Before::Plain => before = Before::Omitted,
-                            (false, _) => {}
-                        }
-                    } else if is_mark(x) {
-                        before = if x == c || at == from { Before::Plain } else { Before::Mark };
-                        at += 1;
-                    } else {
-                        before = if at == from { Before::Omitted } else { Before::Blank };
+                        // The sign of a time zone is no punctuation.
+                        let of_zone = matches!(f.items.get(k + 1), Some(DItem::Elem(DElem::Tzr, ..))) && i + c.len_utf8() == t.len();
+                        before = if of_zone && run.chars().all(|c| c == ' ') { Before::Plain } else { match_punctuation(&run, &chars, &mut at) };
+                        run.clear();
+                        continue;
                     }
+                    skip_blanks(&mut at);
+                    match chars.get(at) {
+                        None => return Err(Lost::Ora(1840, "ORA-01840: input value not long enough for date format")),
+                        Some(x) if *x != c => return Err(literal_does_not_match()),
+                        Some(_) => at += 1,
+                    }
+                    before = Before::Plain;
                 }
             }
             DItem::Elem(elem, case, _) => {
@@ -1496,7 +1531,8 @@ pub fn parse_datetime_zone(text: &str, fmt: &str, nls: &Nls) -> Converted<(DateT
                     }
                     Ok(())
                 })();
-                // Where the text has no punctuation for that of the format, what does not fit is ORA-01861, and the digits have to be all of those of the element.
+                // Where the text has fewer characters than the punctuation and the blanks of the format, what does not fit is ORA-01861; where it has
+                // none, the digits have to be all of those of the element.
                 let width = match elem {
                     DElem::Yyyy | DElem::Rrrr | DElem::Rr => 4,
                     DElem::Mm | DElem::Dd | DElem::Hh | DElem::Hh12 | DElem::Hh24 | DElem::Mi | DElem::Ss => 2,
@@ -1508,10 +1544,8 @@ pub fn parse_datetime_zone(text: &str, fmt: &str, nls: &Nls) -> Converted<(DateT
                 let taken = &chars[start..at];
                 let is_short = taken.iter().all(char::is_ascii_digit) && taken.len() < width && !(*elem == DElem::Rr && taken.len() == 2);
                 match (before, read) {
-                    (Before::Mark, _) if *elem != DElem::Tzr => return Err(Lost::NotYet("punctuation after a blank of a text, where the format has only one of them".into())),
-                    (Before::Omitted, Err(Lost::Ora(..))) => return Err(literal_does_not_match()),
-                    (Before::Blank, Err(Lost::Ora(..))) => return Err(Lost::NotYet("a text which does not fit its format after a blank for the punctuation".into())),
-                    (Before::Omitted | Before::Blank, Ok(())) if is_short => return Err(Lost::NotYet("a number with fewer digits than its element, before which the punctuation of the format is not in the text".into())),
+                    (Before::Omitted | Before::Fewer, Err(Lost::Ora(..))) => return Err(literal_does_not_match()),
+                    (Before::Omitted, Ok(())) if is_short => return Err(literal_does_not_match()),
                     (_, read) => read?,
                 }
                 before = Before::Plain;

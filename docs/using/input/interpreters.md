@@ -535,6 +535,18 @@ variable with other columns is PLS-00394. An unknown table is PLS-00201 at its n
 
 RAW values in a block (SQL Language Reference 23, HEXTORAW and RAWTOHEX; PTR 23, chapter UTL_RAW):
 
+Dates in texts, with TO_DATE and TO_TIMESTAMP (SQL Language Reference 19, ch. 2, "String-to-Date Conversion Rules"):
+
+- Without FX, other punctuation goes for that of the format. The text can have more or fewer blanks and punctuation than the format: `TO_DATE('Jan  5 2024', 'Mon DD YYYY')` and `TO_DATE('Jan 5 2024', 'Mon  DD YYYY')` are 5 January 2024.
+- Where the text has nothing for the punctuation and the blanks of the format, the number after them needs all its digits. `'Jan05 2024'` fits `Mon DD YYYY`; `'Jan5 2024'` is ORA-01861.
+- A block ends with `not supported yet in PL/SQL: …` in the cases below, whose result depends on the current date. The last column has a form which works.
+
+| Ends the block | Message | Write instead |
+| --- | --- | --- |
+| `TO_DATE('31-01-24', 'DD-MM-YY')` | `YY in TO_DATE, whose century is that of the current year` | `TO_DATE('31-01-24', 'DD-MM-RR')` |
+| `TO_DATE('31-01', 'DD-MM')` | `a date without a year in TO_DATE, whose year is that of the current date` | `TO_DATE('31-01-2024', 'DD-MM-YYYY')` |
+| `TO_DATE('2024', 'YYYY')` | `a date without a month in TO_DATE, whose month is that of the current date` | `TO_DATE('2024-01', 'YYYY-MM')` |
+
 - HEXTORAW and RAWTOHEX in expressions, and the functions of UTL_RAW (also SYS.UTL_RAW) with their
   constants BIG_ENDIAN, LITTLE_ENDIAN and MACHINE_ENDIAN: the bit, byte, compare, concatenation,
   translation, copy, overlay and range functions, the casts to and from texts, BINARY_INTEGER, NUMBER,

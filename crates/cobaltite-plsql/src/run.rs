@@ -9223,9 +9223,17 @@ impl Machine<'_> {
                     Value::Boolean(_) => Err(not_yet("TO_CHAR of a BOOLEAN")),
                     Value::Record(_) | Value::Collection(_) | Value::Cursor(_) => Err(Stop::Refused("TO_CHAR of a record or a collection, which the compilation refuses".into())),
                     // As it is, a CHAR with its blanks (measured on Oracle Database Free 23.26.4; SQL Language Reference 23, ch. 7, TO_CHAR (character)).
-                    Value::Text(_) | Value::Char(_) if args.len() == 1 => Ok(Value::text(v.text_of().expect("a text").to_string())),
-                    Value::Text(_) | Value::Char(_) => Err(not_yet("TO_CHAR of a text with a format")),
-                    Value::NText(_) | Value::NChar(_) => Err(not_yet("TO_CHAR of a national text")),
+                    Value::Text(_) | Value::Char(_) | Value::NText(_) | Value::NChar(_) if args.len() == 1 => Ok(Value::text(v.text_of().expect("a text").to_string())),
+                    // With a format, also one which is NULL, it is that of its number (measured: TO_CHAR('12', '99') is ' 12', TO_CHAR('a', '99') is
+                    // ORA-06502 with "character to number conversion error", and so is TO_CHAR('31-JAN-24', 'YYYY')).
+                    Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
+                        let nls = match &nls_text {
+                            Some(t) => convert::nls_params(t, false).map_err(l)?,
+                            None => Nls::default(),
+                        };
+                        let n = convert::parse_number(t, &Nls::default()).map_err(l)?;
+                        Ok(Value::text(convert::format_number(&n, fmt.as_deref().unwrap_or(""), &nls, explicit_nls).map_err(l)?))
+                    }
                     Value::Lob(_) => Err(not_yet("TO_CHAR of a LOB")),
                     Value::Null => Ok(Value::Null),
                 }
