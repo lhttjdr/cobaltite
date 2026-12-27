@@ -768,3 +768,14 @@ Sum: 23.4 h estimated, 17.3 h actual, ratio 0.74; median factor 0.66, median |fa
 (batch 282: median |factor - 1| 0.64; counting shares of shared sessions.)
 Box: 00:45 to 02:51, 2.1 h, Spot 1.38 USD an hour, about 3.2 USD with tax, for 28 tasks merged and 11 tested on their own lines (approved: 3 h, 4-9 USD). CPU 56 % on average, 5-minute values between 5 and 100. Spot took the box 4 minutes into the last full test; the early full test (d97682a06) was the version pushed.
 Retro: the early full test, run while two lines were still open, saved the round: 28 tasks are in main although the box was lost. From now: every round runs a full test as soon as most lines are in, tags it, and joins late lines after it. Loss of time: a file-lock test waited for itself for about 50 minutes, noticed late because only the total CPU was watched. From now: at each check look at the age of each line's own process; a test which waits for a lock has a time limit in the test.
+
+### Batches 284 to 286 (2026-12-27 13:10, main 91fe02e7a)
+
+49 tasks closed: 59.9 h estimated, 26.4 h actual, ratio 0.44; median factor 0.47, median |factor - 1| 0.56 (batch 283: 0.51). Per task: `estimate_h` and `actual_min` in tasks/done/.
+Over the estimate: T0752 2.26 (three review rounds), T0799 1.83 and T0813 1.38 (research which grew), T0667 1.54 (the owner of a lock on Windows), T0782 1.31, T0786 1.29. Far under it: strict-mode tasks (T0487, T0489, T0490: 0.18 to 0.30) and joined SQL tasks (0.17 to 0.25).
+Box: 09:30 to about 12:12, 2.7 h, Spot 1.38 USD an hour, about 4 USD with tax (approved: 3 h, 3-6 USD). CPU 63 % on average (batch 283: 56 %), 5-minute values between 26 and 100 until 12:00.
+Retro:
+- The usage limit cut all agents off at 12:01, a minute after the last full test; nothing was lost, but the box ran idle until it stopped itself, and the push waited an hour. From now: from the start of the last full test, only the merger and at most two others work.
+- Two of three full tests were red by a test and not by the product (a statement left in the shared pool of Oracle; a wait of 200 ms on a loaded machine). From now: reviewers ask of each new test whether it holds on a second run at the same database and on a loaded machine.
+- Main 56246a6e8 was red on GitHub's Windows machine (T0829), which no run here had shown. From now: lock and file tests are run on this workstation too, before the push, when a batch changes them.
+- Strict-mode tasks: use 0.3 x the raw guess; review of a mark needs the examples of the manuals of the versions it excludes.

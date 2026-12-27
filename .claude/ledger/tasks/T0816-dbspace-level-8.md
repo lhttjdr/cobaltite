@@ -1,0 +1,31 @@
+---
+id: T0816
+title: Micro Focus - DBSPACE at level 8 - the help of Microsoft COBOL 5.0 gives NODBSPACE, the code takes DBSPACE
+state: planned
+priority: medium
+owner: manual-researcher
+size: S
+estimate_h: 0.3
+progress: 0
+worktree: 
+branch: 
+depends: [T0813]
+claims: [default of DBSPACE]
+commits: []
+---
+
+## Brief
+
+Compare the default of DBSPACE with the pages of each level up to 11 (B2433-90046, cyadir of Object COBOL 4.1, the 5.0 help), correct it or make it a point as UDI007; tests at each level, run and Java, docs en/zh/ja.
+
+## Time
+
+## Log
+
+- 2026-12-27 pm: created from the report of T0813.
+
+## Result
+
+## Notes for others
+- 2026-12-27 10:45 manual-researcher: the user keeps the helps, so DBSPACE at level 8 may use the 5.0 help, named as what it is: "COBOL On-line Reference Version 1.3.01", (C) Micro Focus and Microsoft 1992, read in a third party's copy (tasks/T0813, "Sources").
+- Against it: cyadir of Object COBOL 4.1, DBSPACE: "If integer is greater than 7, the default is DBSPACE. Otherwise, it is NODBSPACE", which is what the code does. B2433-90046 has its page at system-reference-2-35 (not yet compared). MF Details of the 5.0 help do not name DBSPACE.
