@@ -21,12 +21,25 @@ struct Ran {
     noticed: Vec<String>,
 }
 
-/// A run of these sources, which are compiled on their own, in a folder of its own, for which `@` stands.
-fn ran_as(sources: &[String], syntax: &str, levels: &[&str]) -> Ran {
+/// A folder of its own for each.
+fn folder() -> std::path::PathBuf {
     static RUNS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let n = RUNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!("cobaltite-mf-record-locks-{}-{n}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+/// A run of these sources, which are compiled on their own, in a folder of its own.
+fn ran_as(sources: &[String], syntax: &str, levels: &[&str]) -> Ran {
+    let dir = folder();
+    let ran = ran_in(&dir, sources, syntax, levels);
+    let _ = std::fs::remove_dir_all(&dir);
+    ran
+}
+
+/// The same in the folder `dir`, for which `@` stands.
+fn ran_in(dir: &std::path::Path, sources: &[String], syntax: &str, levels: &[&str]) -> Ran {
     let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
     rules.platform = Some(if cfg!(windows) { Platform::Windows } else { Platform::Unix });
     rules.syntax = Some(syntax.to_string());
@@ -59,9 +72,7 @@ fn ran_as(sources: &[String], syntax: &str, levels: &[&str]) -> Ran {
         })
         .unwrap();
     // A panic in the thread ends the channel; its text is shown before.
-    let ran = result.recv_timeout(Duration::from_secs(300)).unwrap_or_else(|e| panic!("the run did not end well or in time ({e}):\n{all}"));
-    let _ = std::fs::remove_dir_all(&dir);
-    ran
+    result.recv_timeout(Duration::from_secs(300)).unwrap_or_else(|e| panic!("the run did not end well or in time ({e}):\n{all}"))
 }
 
 fn ran_by(source: &str, levels: &[&str]) -> Ran {
@@ -427,24 +438,36 @@ fn with_shell(source: &str, command: &str) -> String {
 
 /// F and G have two names of one file, hard links (HRLHLHCPRO01U019: "regardless of the location of the file connector"). Their records are not together, so
 /// that the second OPEN is refused unless both only read.
-#[cfg(unix)]
 #[test]
 fn two_hard_links_are_refused_hrlhlhcpro01u019_hrlhlhpdfa07() {
     for of in BOTH {
-        let source = |first: &str, second: &str, then: &str| {
-            let source = program(of, "", AUTOMATIC, AUTOMATIC, &format!("{MADE} SHELL OPEN {first} F ~ OPEN {second} G ~ {then}"));
-            with_shell(&source.replace("SELECT G ASSIGN TO '@/there'", "SELECT G ASSIGN TO '@/hard'"), "ln @/there @/hard")
+        let ran = |procedure: &str| {
+            let dir = folder();
+            let run = |procedure: &str| {
+                let source = program(of, "", AUTOMATIC, AUTOMATIC, procedure).replace("SELECT G ASSIGN TO '@/there'", "SELECT G ASSIGN TO '@/hard'");
+                ran_in(&dir, &[source], "MF:2.3U2", &[])
+            };
+            assert_eq!(run(MADE).ended, None);
+            std::fs::hard_link(dir.join("there"), dir.join("hard")).unwrap();
+            let r = run(procedure);
+            let _ = std::fs::remove_dir_all(&dir);
+            r
         };
         for (first, second) in [("I-O", "I-O"), ("I-O", "INPUT"), ("INPUT", "I-O")] {
-            let r = ran_by(&source(first, second, ""), &[]);
+            let r = ran(&format!("OPEN {first} F ~ OPEN {second} G ~"));
             let text = r.ended.unwrap_or_else(|| panic!("{of:?} {first} {second} ended well: {}", r.out));
             assert!(text.starts_with(&format!("not supported: OPEN {second} of the file G (")), "{text}");
             assert!(text.contains(&format!("which the file F of the same run unit has open {first}, by another name, a hard link")), "{text}");
-            assert!(text.ends_with("with locks for each record, which are not done here") && r.out == "done 00", "{text}: {}", r.out);
+            assert!(text.ends_with("with locks for each record, which are not done here") && r.out == "00", "{text}: {}", r.out);
         }
-        assert_eq!(shown(&source("INPUT", "INPUT", "READ F NEXT ~F READ G NEXT ~G")), "done 00 00 00 01one 00 01one", "{of:?}");
-        // After CLOSE without a change both are still names of one file.
-        assert_eq!(shown(&source("I-O", "INPUT", "").replace("OPEN INPUT G", "CLOSE F OPEN INPUT G")), "done 00 00", "{of:?}");
+        let shown = |procedure: &str| {
+            let r = ran(procedure);
+            assert_eq!(r.ended, None, "{of:?} {procedure}: {}", r.out);
+            r.out
+        };
+        assert_eq!(shown("OPEN INPUT F ~ OPEN INPUT G ~ READ F NEXT ~F READ G NEXT ~G"), "00 00 00 01one 00 01one", "{of:?}");
+        // One after the other is no question.
+        assert_eq!(shown("OPEN I-O F ~ CLOSE F OPEN INPUT G ~"), "00 00", "{of:?}");
     }
 }
 

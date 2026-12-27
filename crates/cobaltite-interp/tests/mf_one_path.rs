@@ -41,8 +41,8 @@ fn ran_together(sources: &[&str], dialect: Dialect, syntax: Option<&str>, levels
     #[cfg(unix)]
     {
         std::os::unix::fs::symlink(dir.join("there"), dir.join("link")).unwrap();
-        std::fs::hard_link(dir.join("there"), dir.join("hard")).unwrap();
     }
+    std::fs::hard_link(dir.join("there"), dir.join("hard")).unwrap();
     let mut rules = (*Rules::of(dialect)).clone();
     rules.platform = Some(if cfg!(windows) { Platform::Windows } else { Platform::Unix });
     if let Some(syntax) = syntax {
@@ -158,10 +158,10 @@ fn one_file_by_other_paths_hrlhlhcpro01u019() {
     let two = "OPEN INPUT F PERFORM TELL OPEN EXTEND G PERFORM TELL";
     assert_eq!(opened("'@/there'", "'@/sub/../there'", two), "00\n9/065\n");
     assert_eq!(opened("'@/there'", "'@/other'", &two.replace("EXTEND", "OUTPUT")), "00\n00\n");
+    assert_eq!(opened("'@/hard'", "'@/there'", two), "00\n9/065\n");
     #[cfg(unix)]
     {
         assert_eq!(opened("'@/there'", "'@/link'", two), "00\n9/065\n");
-        assert_eq!(opened("'@/hard'", "'@/there'", two), "00\n9/065\n");
         assert_eq!(opened("'/dev/null'", "'/dev/null'", &two.replace("INPUT", "OUTPUT")), "00\n00\n");
     }
     let missing = |mode: &str| ran(&program("", "'@/none'", "'@/none'", "", &format!("OPEN {mode} F PERFORM TELL OPEN OUTPUT G PERFORM TELL")).replace("SELECT F", "SELECT OPTIONAL F")).out;

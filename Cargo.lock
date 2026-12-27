@@ -871,6 +871,7 @@ dependencies = [
  "num-bigint",
  "num-traits",
  "serde",
+ "winapi-util",
 ]
 
 [[package]]
