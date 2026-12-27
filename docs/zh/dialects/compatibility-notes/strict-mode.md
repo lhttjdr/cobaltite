@@ -22,7 +22,7 @@
 
 - 用 `::` 限定（9.0）由分析报告，而不是由语法分析器报告（`crates/cobaltite-interp/tests/micro_focus.rs` 中的 `qualification_with_colons`）。
 - 10.0 从 9.0 中去掉的语法（`PERFORM VARYING AUTO` 以及[上文](diagrams.md#micro-focus-diagrams)列出的其他语法，还有参数化节）只在级别 23（`MF:10.0`）上报告，由语法的标记 `MF<23 MF>=24` 和 `MF=23`（`=` 只标一个级别）：11.0 和 12.0 的英文页面（级别 24）又画出了它们。
-- 3.0 之前的语言参考只有一部分，语法图都只是图片（见[上文](diagrams.md#micro-focus-diagrams)）：级别 19 之前依据保留字、变更列表（见下文）和语法的标记，严格模式对它们仍为 ◐。从 3.0 起每个级别都已测量，但还没有哪个为 ✔：[版本表](../compatibility/README.md)的注 4 给出每个级别报告了多少、有出处的例外和缺口。
+- 3.0 之前的语言参考只有一部分，语法图都只是图片（见[上文](diagrams.md#micro-focus-diagrams)）：级别 19 之前依据保留字、变更列表（见下文）和语法的标记，严格模式对它们仍为 ◐。从 3.0 起，除 23 外每个级别都已测量，严格模式只有 12.0 为 ✔：[版本表](../compatibility/README.md)的注 4 给出每个级别报告了多少、有出处的例外和缺口。
 - Enterprise Developer 2.1 到 2.3 Update 2（级别 16 到 18）与之后的级别一样检查（[见下文](#micro-focus-2x)）。
 - 对所有级别：`FLAG"BS2000"`、`"MVS"` 和 `"SAA"` 与 `FLAGAS"S"` 或 `"E"` 同用时被拒绝，因为没有图标代表它们；`FLAGCD` 被拒绝。
 
@@ -41,6 +41,9 @@
 - `by_level` 和 `before:` 从 2.1 开始：2.x 没有的每个图族都写了 `before:`，其值也在 2.1 到 2.3 Update 2 的级别上检查。`before: accepted from <version>` 写明语法随哪个版本出现：XML GENERATE 的 `NAME`、`TYPE` 和 `SUPPRESS` 从 2.2 Update 2 起（GUID-117DEEB2、GUID-846684AB），字段上的 `CONSTANT` 从 2.2 Update 1 起（GUID-E062B05B），依据是 12.0 的 Cumulative Changes 第 84 和 88 页。
 - 2.1 之后才有的语法在语法文件中带有标记（证据：[evidence.md](../../evidence/README.md)，“amc 上留下的 2.1 到 2.3 英文图片”）。
   - 按级别的标记（`Cobol.kg`、`Directives.kg`；测试 `micro_focus_2x_later_syntax_by_level`）。从 19 起：`ACCEPT FROM DATE-AND-TIME` 和 `DAY-AND-TIME`、`ACCEPT FROM ENVIRONMENT`（书写形式 6）、`CHAIN` 的 `ON EXCEPTION` 和 `ON OVERFLOW`、托管的 contains 表达式、`[x:y]` 和属性初始化、`COMPUTATIONAL(n)`、`SET` 中 `UP` 和 `DOWN` 之前的 `ADDRESS OF`、`INVOKE` 中不带 `OF` 的 `ADDRESS` 和 `LENGTH` 以及不带 `IS` 的 `SIZE`（2.1 到 3.0 的 lrpdf922 给它们加了下划线，4.0 没有）、`SET CONTENT` 值列表中的标识符和表达式（只有一个值时也一样）、`ACCEPT` 和 `DISPLAY` 中与 `AT` 连用的 `POSITION NUMBER` 或 `POSITION IS`（2.1 的 HRLHLHPDF804IMG、805、821、822 在那里只有 `COLUMN` 和 `COL`），以及 `READ` 中在不带 `NOT` 的短语之前的 `NOT AT END` 或 `NOT INVALID KEY`（按顺序书写时不报告；2.1 到 2.3 Update 2 的 HRLHLHPDFB03 和英文 2.1 的 HRLHLHPDFB02 画的是固定顺序）。从 18 起：不带过程部头的构造函数语句（2.1 到 2.2 Update 2 的 GUID-123C80FB 画的是完整的过程部）、集合的 `READ` 和 `DELETE` 中字面量键或值之后的 `INVALID KEY`、`NOT INVALID KEY` 和结束标记、既无类型也无值的常量字段、`SET` 中代替 `TO` 的 `=`、`SERIALIZABLE`、不带 `SEPARATE` 的 `NUMERIC SIGN TRAILING`，以及 `BINARY(n)`、`COMP-4(n)`、`COMP-5(n)`。
+  - 级别 20 和 21 的标记（测试 `micro_focus_syntax_of_levels_20_and_21`）：
+    - 从 20 起，5.0 至 11.0 画出而 2.1 至 4.0 没有画出的语法：`COMPUTE` 中写在 `ON SIZE ERROR` 之前的 `NOT ON SIZE ERROR`（HRLHLHPDF816IMG）、不带 `OF` 的 `GOBACK GIVING ADDRESS`（HRLHLHPDF912IMG）、文件描述中的 `STATIC` 和 `VOLATILE`（HRLHLHPDF301IMG），以及 `XML GENERATE` 的 `SUPPRESS` 短语中不带 `WHEN` 的 identifier-8（HRLHLHPDFC0G）。
+    - 从 21 起：`INSPECT` 的 `BEFORE` 和 `AFTER` 之后用 `OR` 连接的多个操作数（7.0 起的 HRLHLHPDF90C；3.0 至 6.0 的 HRLHLHPDF917IMG 至 920IMG 只有一个）。6.0 与 7.0 级别相同，所以 `MF:6.0` 不报告它。
   - 按产品的标记：2.3 Update 1 或 2 画出、2.3 没有画出的语法，三者同为级别 18（测试 `micro_focus_2_3_updates_by_product`）。`MF:18` 代表该级别最新的产品 2.3 Update 2；`MF:2.3` 和 `MF:2.2U2` 报告这些语法。
     - 从 2.3 起：`ACCEPT` 和 `DISPLAY` 中 `AT`、`COLUMN`、`COL` 之后的字母数字字面量、`POSITION` 之前的 `AT`，以及 `ACCEPT` 的 `ON EXCEPTION` 之后的 `NEXT SENTENCE`（RM/COBOL 一章，GUID-279929B9 和 HRLHLHDRMF07IMG；2.1 的 HRLHLHPDF805IMG 和 822 都没有）。不带 `AT` 的 `POSITION`（包括后跟字面量）在 2.1 的那一章里就有。
     - 从 2.3 Update 1 起：比较条件中紧跟在主语之后、`>=`、`<=`、`GREATER THAN OR EQUAL TO`、`LESS THAN OR EQUAL TO`、`EQUALS`、`EXCEEDS` 之前的 `NOT`（GUID-5654E958；2.1 到 2.3 的 HRLHLHPDF605IMG 没有）。`AND` 和 `OR` 之后的 `NOT` 是逻辑运算符，2.1 就有（HRLHLHPDF60Q）；`START` 有自己的图，画了它（HRLHLHPDFC17IMG）。
@@ -67,7 +70,7 @@
 
 ### Visual COBOL 12.0
 
-12.0 的级别与 11.0 相同，都是 24，所以严格模式无法区分两者：在该级别，两者中任一画出的都接受。其语言参考和 JVM COBOL 参考的每张语法图都已于 2026-12-20 与规格对照，653 个规格文件带有 12.0。它的严格模式与其级别一样为 ◐（[版本表](../compatibility/README.md)的注 4）。
+12.0 的级别与 11.0 相同，都是 24，所以严格模式无法区分两者：在该级别，两者中任一画出的都接受。其语言参考和 JVM COBOL 参考的每张语法图都已于 2026-12-20 与规格对照，653 个规格文件带有 12.0。它的严格模式为 ✔，因为其级别没有缺口；11.0 为 ◐，因为它也接受 12.0 新增的语法（[版本表](../compatibility/README.md)的注 4）。
 
 其英文语言参考与 11.0 的比较方法（按 571 张图各自的 `data-hash`）：
 

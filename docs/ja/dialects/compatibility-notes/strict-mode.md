@@ -22,7 +22,7 @@
 
 - `::` による修飾（9.0）は、構文解析ではなく解析が報告します（`crates/cobaltite-interp/tests/micro_focus.rs` の `qualification_with_colons`）。
 - 10.0 が 9.0 から外した構文（`PERFORM VARYING AUTO` と[上](diagrams.md#micro-focus-diagrams)に挙げるほかの構文、およびパラメーター化セクション）は、レベル 23（`MF:10.0`）だけで報告します。文法の印 `MF<23 MF>=24` と `MF=23`（`=` は一つのレベルだけの印です）によります。11.0 と 12.0 の英語のページ（レベル 24）がまた描いているからです。
-- 3.0 より前の言語リファレンスは一部しかなく、構文図もすべて画像です（[上記](diagrams.md#micro-focus-diagrams)を参照）。レベル 19 より前は予約語、変更一覧（下記）、文法の印に従い、厳格モードはそれらのレベルでは ◐ のままです。3.0 からは各レベルを測っていますが、まだ ✔ のレベルはありません。各レベルが報告する数、出典のある例外、欠落は[版の表](../compatibility/README.md)の注 4 にあります。
+- 3.0 より前の言語リファレンスは一部しかなく、構文図もすべて画像です（[上記](diagrams.md#micro-focus-diagrams)を参照）。レベル 19 より前は予約語、変更一覧（下記）、文法の印に従い、厳格モードはそれらのレベルでは ◐ のままです。3.0 からは 23 を除く各レベルを測っていて、厳格モードが ✔ なのは 12.0 だけです。各レベルが報告する数、出典のある例外、欠落は[版の表](../compatibility/README.md)の注 4 にあります。
 - Enterprise Developer 2.1 から 2.3 Update 2（レベル 16 から 18）は、後のレベルと同じように確かめます（[下記](#micro-focus-2x)）。
 - すべてのレベルで：`FLAG"BS2000"`、`"MVS"`、`"SAA"` を `FLAGAS"S"` または `"E"` と使うと、それを表すアイコンがないため拒否し、`FLAGCD` も拒否します。
 
@@ -41,6 +41,9 @@
 - `by_level` と `before:` は 2.1 から始まります。2.x にない図族はどれも `before:` を持ち、その値は 2.1 から 2.3 Update 2 のレベルでも確認します。`before: accepted from <version>` は構文が入った版を示します：XML GENERATE の `NAME`、`TYPE`、`SUPPRESS` は 2.2 Update 2 から（GUID-117DEEB2、GUID-846684AB）、フィールドの `CONSTANT` は 2.2 Update 1 から（GUID-E062B05B）で、12.0 の Cumulative Changes の 84 ページと 88 ページによります。
 - 2.1 より後に入った構文には文法の印があります（根拠：[evidence.md](../../evidence/README.md)、「amc に残る 2.1 から 2.3 の英語の図」）。
   - レベルによる印（`Cobol.kg`、`Directives.kg`、テスト `micro_focus_2x_later_syntax_by_level`）。19 から：`ACCEPT FROM DATE-AND-TIME` と `DAY-AND-TIME`、`ACCEPT FROM ENVIRONMENT`（書き方 6）、`CHAIN` の `ON EXCEPTION` と `ON OVERFLOW`、マネージドの contains 式、`[x:y]` とプロパティの初期化、`COMPUTATIONAL(n)`、`SET` の `UP` と `DOWN` の前の `ADDRESS OF`、`INVOKE` で `OF` のない `ADDRESS` と `LENGTH`、`IS` のない `SIZE`（2.1 から 3.0 の lrpdf922 は下線を引き、4.0 は引かない）、`SET CONTENT` の値の並びの中の一意名と式（値が 1 つだけでも同じ）、`ACCEPT` と `DISPLAY` で `AT` と一緒に書く `POSITION NUMBER` と `POSITION IS`（2.1 の HRLHLHPDF804IMG、805、821、822 ではそこは `COLUMN` と `COL` だけ）、`READ` で `NOT` のない指定より前の `NOT AT END` や `NOT INVALID KEY`（順序どおりなら報告しない。2.1 から 2.3 Update 2 の HRLHLHPDFB03 と英語 2.1 の HRLHLHPDFB02 は順序を固定して描く）。18 から：手続き部の見出しのないコンストラクターの文（2.1 から 2.2 Update 2 の GUID-123C80FB は手続き部全体を描く）、コレクションの `READ` と `DELETE` で定数のキーまたは値の後の `INVALID KEY`、`NOT INVALID KEY`、終わりの標識、型も値もない定数フィールド、`SET` で `TO` の代わりの `=`、`SERIALIZABLE`、`SEPARATE` のない `NUMERIC SIGN TRAILING`、`BINARY(n)`、`COMP-4(n)`、`COMP-5(n)`。
+  - レベル 20 と 21 の印（テスト `micro_focus_syntax_of_levels_20_and_21`）：
+    - 20 から、5.0 から 11.0 が描き、2.1 から 4.0 が描かない構文：`COMPUTE` で `ON SIZE ERROR` の前に書く `NOT ON SIZE ERROR`（HRLHLHPDF816IMG）、`OF` のない `GOBACK GIVING ADDRESS`（HRLHLHPDF912IMG）、ファイル記述の `STATIC` と `VOLATILE`（HRLHLHPDF301IMG）、`XML GENERATE` の `SUPPRESS` 指定で `WHEN` のない identifier-8（HRLHLHPDFC0G）。
+    - 21 から：`INSPECT` の `BEFORE` と `AFTER` の後に `OR` でつなぐ複数の作用対象（7.0 からの HRLHLHPDF90C。3.0 から 6.0 の HRLHLHPDF917IMG から 920IMG は 1 つだけ）。6.0 は 7.0 と同じレベルなので、`MF:6.0` では報告しません。
   - 製品による印：2.3 Update 1 または 2 が描き、2.3 が描かない構文で、三つともレベル 18 です（テスト `micro_focus_2_3_updates_by_product`）。`MF:18` はこのレベルの最新の製品 2.3 Update 2 を表し、`MF:2.3` と `MF:2.2U2` はこれらを報告します。
     - 2.3 から：`ACCEPT` と `DISPLAY` で `AT`、`COLUMN`、`COL` の後の英数字定数、`POSITION` の前の `AT`、`ACCEPT` の `ON EXCEPTION` の後の `NEXT SENTENCE`（RM/COBOL の章、GUID-279929B9 と HRLHLHDRMF07IMG。2.1 の HRLHLHPDF805IMG と 822 にはどれもない）。`AT` のない `POSITION` は、後に定数を書く形も含めて、2.1 の章にもあります。
     - 2.3 Update 1 から：比較条件の左辺の直後で、`>=`、`<=`、`GREATER THAN OR EQUAL TO`、`LESS THAN OR EQUAL TO`、`EQUALS`、`EXCEEDS` の前の `NOT`（GUID-5654E958。2.1 から 2.3 の HRLHLHPDF605IMG にはない）。`AND` と `OR` の後の `NOT` は論理演算子で、2.1 にもあります（HRLHLHPDF60Q）。`START` には `NOT` を描く専用の図があります（HRLHLHPDFC17IMG）。
@@ -67,7 +70,7 @@
 
 ### Visual COBOL 12.0
 
-12.0 のレベルは 11.0 と同じ 24 なので、厳格モードは両者を区別できず、そのレベルではどちらかが描くものを受け付けます。その言語リファレンスと JVM COBOL リファレンスの構文の画像はすべて 2026-12-20 までに仕様と突き合わせ、653 個の仕様ファイルが 12.0 を持ちます。厳格モードはそのレベルと同じく ◐ です（[版の表](../compatibility/README.md)の注 4）。
+12.0 のレベルは 11.0 と同じ 24 なので、厳格モードは両者を区別できず、そのレベルではどちらかが描くものを受け付けます。その言語リファレンスと JVM COBOL リファレンスの構文の画像はすべて 2026-12-20 までに仕様と突き合わせ、653 個の仕様ファイルが 12.0 を持ちます。厳格モードは、そのレベルに欠落がないので ✔ です。11.0 は、12.0 が加えた構文も受け付けるので ◐ です（[版の表](../compatibility/README.md)の注 4）。
 
 英語の言語リファレンスを 11.0 のものと比べた方法（571 の画像それぞれの `data-hash` による）：
 

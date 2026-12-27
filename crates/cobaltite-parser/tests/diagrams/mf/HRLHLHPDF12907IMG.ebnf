@@ -4,8 +4,8 @@ versions: 5.0-12.0
 place: procedure
 template: {}.
 icons: OSVS MF | the line of icons of HRLHLHPDF906
-known: EXHIBIT ID1 | MF:16,MF:17,MF:18,MF:19 flagged | lrpdf907 of 3.0 and 4.0 wants one of NAMED, CHANGED NAMED and CHANGED; the grammar takes EXHIBIT without them at each level, as 5.0 to 11.0 draw
-known: EXHIBIT "LIT1" | MF:16,MF:17,MF:18,MF:19 flagged | the same
-known: EXHIBIT ID1 "LIT1" | MF:16,MF:17,MF:18,MF:19 flagged | the same
+known: EXHIBIT ID1 | MF:16,MF:17,MF:18,MF:19 flagged (sourced) | the syntax rules of HRLHLHPDF906 of 2.1 to 4.0 let it be written so (CHANGED と NAMED は、両方とも省略できる), as those of level 12 (lhpdf906: "CHANGED and NAMED can both be omitted"), though lrpdf907 draws one of them as needed
+known: EXHIBIT "LIT1" | MF:16,MF:17,MF:18,MF:19 flagged (sourced) | the same
+known: EXHIBIT ID1 "LIT1" | MF:16,MF:17,MF:18,MF:19 flagged (sourced) | the same
 ---
 EXHIBIT [ CHANGED ] [ NAMED ] { identifier-1 | literal-1 } ...

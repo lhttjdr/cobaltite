@@ -8445,3 +8445,70 @@ fn micro_focus_attribute_of_a_parameter_without_as_hrlhlhdpf602() {
         assert_eq!(named(r.tree.as_ref().unwrap(), "attributeClause"), 0, "{level}");
     }
 }
+
+/// Native syntax of 5.0 (level 20) and 7.0 (level 21) which the pictures before do not draw: strict mode reports it at
+/// each level before, those of level 12 too. From 20: NOT ON SIZE ERROR before ON SIZE ERROR in COMPUTE
+/// (HRLHLHPDF816IMG; lrpdf816 of 2.1 to 4.0 has one order), ADDRESS without OF in GOBACK (HRLHLHPDF912IMG; lrpdf912 of
+/// 2.1 to 4.0 and lhpdf912 of Net Express 5.1 underline OF), identifier-8 of SUPPRESS without WHEN in XML GENERATE (the
+/// rules of HRLHLHPDFC0G from 5.0), STATIC and VOLATILE of a file (HRLHLHPDF301IMG; lrpdf301 has neither). From 21: OR
+/// after BEFORE and AFTER of INSPECT (HRLHLHPDF90C from 7.0; one operand in HRLHLHPDF917IMG to 920IMG of 3.0 to 6.0).
+#[test]
+fn micro_focus_syntax_of_levels_20_and_21() {
+    let mf = Dialect::from_name("MF").unwrap();
+    let name = |d: &Dialect| d.version.unwrap().to_string();
+    // The versions of level 16 to `level`; before 16 other marks report some of these statements anyhow.
+    let before = |level: u32| -> Vec<String> {
+        mf.all_versions().filter(|d| (16..level).contains(&d.micro_focus_level().unwrap())).map(|d| name(&d)).collect()
+    };
+    let from_16 = before(u32::MAX);
+    let data = "01 G. 05 A PIC X(9). 01 X PIC X(99). 01 N PIC 9(4). 01 P POINTER.";
+    let reported = |statement: &str| -> Vec<String> {
+        versions("MF", data, statement).into_iter().filter(|v| from_16.contains(v)).collect()
+    };
+    for (statement, level) in [
+        ("COMPUTE N = 1 NOT ON SIZE ERROR DISPLAY A ON SIZE ERROR DISPLAY X END-COMPUTE.", 20),
+        ("GOBACK GIVING ADDRESS A.", 20),
+        ("GOBACK RETURNING ADDRESS A.", 20),
+        ("XML GENERATE X FROM G SUPPRESS A.", 20),
+        ("INSPECT A TALLYING N FOR CHARACTERS BEFORE \"A\" OR \"B\".", 21),
+        ("INSPECT A TALLYING N FOR ALL \"C\" AFTER INITIAL \"A\" OR \"B\" REPLACING ALL \"D\" BY \"E\".", 21),
+        ("INSPECT A REPLACING ALL \"C\" BY \"D\" BEFORE X OR \"B\" OR \"E\".", 21),
+        ("INSPECT A CONVERTING \"C\" TO \"D\" AFTER \"A\" OR \"B\".", 21),
+    ] {
+        assert_eq!(reported(statement), before(level), "{statement}");
+        assert_ne!(objections(&program(data, statement), "MF:12"), [""; 0], "MF:12: {statement}");
+    }
+    // What the pictures before have stays at every level.
+    for statement in [
+        "COMPUTE N = 1 ON SIZE ERROR DISPLAY A NOT ON SIZE ERROR DISPLAY X END-COMPUTE.",
+        "COMPUTE N = 1 NOT ON SIZE ERROR DISPLAY A END-COMPUTE.",
+        "GOBACK GIVING ADDRESS OF A.",
+        "GOBACK GIVING N.",
+        "INSPECT A TALLYING N FOR CHARACTERS BEFORE \"A\".",
+        "INSPECT A REPLACING ALL \"C\" BY \"D\" AFTER INITIAL X.",
+        // CHANGED and NAMED can both be omitted (syntax rules of HRLHLHPDF906, 2.1 to 11.0).
+        "EXHIBIT A.",
+        // The standard of 1985 (HRLHLHNOTN).
+        "ADD 1 N GIVING N.",
+        // A function is used in an arithmetic expression (HRLHLHPDF792).
+        "COMPUTE N = FUNCTION RANDOM.",
+        // A boolean literal is a literal (HRLHLHPDF40G).
+        "EVALUATE A WHEN B\"1\" DISPLAY A END-EVALUATE.",
+    ] {
+        assert_eq!(reported(statement), Vec::<String>::new(), "{statement}");
+    }
+    // SUPPRESS itself is of 2.2 Update 2 (level 18; Cumulative Changes 12.0, p. 84).
+    assert_eq!(reported("XML GENERATE X FROM G SUPPRESS A WHEN SPACE."), before(18));
+    // A file description.
+    let file = |clause: &str| {
+        format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. INPUT-OUTPUT SECTION. FILE-CONTROL.\n\
+             SELECT F ASSIGN TO \"f\".\nDATA DIVISION. FILE SECTION. FD F {clause}. 01 R PIC X.\nPROCEDURE DIVISION.\nSTOP RUN.\n"
+        )
+    };
+    for clause in ["STATIC", "VOLATILE", "IS EXTERNAL"] {
+        let reported: Vec<String> =
+            mf.all_versions().filter(|d| !objections(&file(clause), &d.full_name()).is_empty()).map(|d| name(&d)).filter(|v| from_16.contains(v)).collect();
+        assert_eq!(reported, if clause == "IS EXTERNAL" { vec![] } else { before(20) }, "{clause}");
+    }
+}
