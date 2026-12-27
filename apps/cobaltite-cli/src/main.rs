@@ -1524,7 +1524,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
     }
     let mut asked = None;
     if !o.asked.is_empty() {
-        match refusals::add(o, &mut shown.diagnostics) {
+        match refusals::add(o, &shared, &files, &mut shown.diagnostics) {
             Ok((document, is_refused)) => {
                 shown.failed += usize::from(is_refused);
                 asked = Some(document);

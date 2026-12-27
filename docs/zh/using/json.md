@@ -302,7 +302,7 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 
 同一次运行中的程序字符集不同（`CHARSET"EBCDIC"` 和 `CHARSET"ASCII"`）时，只有 `run` 拒绝。`compile` 接受它们，编译出的程序在启动时就以同样的文本结束，不执行任何语句。
 
-源文件要为 `run` 和 `compile` 一起再读取和降级（lowering）一次，为 `java` 再来一次，逐个文件进行。只写项目需要的命令即可。
+对写出的所有命令，源文件只读取一次，线程数由 `--jobs` 决定；分析和降级（lowering）为 `run` 和 `compile` 做一次，为 `java` 做一次。使用 `--jobs 1` 时，或者有类用 `WITH DATA` 继承或扩展时，会逐个文件处理，结果相同，只是较慢。对于类，以及源文件写有 `__jvm` 或 `__native` 时，会为 Java 单独读取一次。
 
 ## 位置
 

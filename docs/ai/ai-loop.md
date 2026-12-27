@@ -439,10 +439,10 @@ The commands, each a process (seconds; peak RSS):
 | the same without `--project` (options) | | 0.74, 79 MB | 1.74, 85 MB | 5.22, 191 MB |
 | `lint --json --project .` of one program | | 1.13 | 2.21 | 6.00 |
 | `check --json --project .` of all programs | 1.77, 1.6 GB | 4.09, 4.5 GB (64 programs) | 2.49, 685 MB (8) | 5.72, 444 MB (2) |
-| `check --json --for run` of one program | 0.91 (1.8 times) | 2.06 (2.0) | 7.92 (2.2) | 13.7 (2.3) |
-| `check --json --for run,compile,java` of one program | 1.38 (2.8) | 3.15 (3.1) | 13.2 (3.6) | 19.9 (3.3) |
-| `check --json --for run` of all programs | 1.13 (2.3) | 49.7 (23) (64) | 36.8 (6.9) (8) | 21.2 (3.2) (2) |
-| `check --json --for run,compile,java` of all programs | 1.82 (3.7) | 146 (66) (64) | 72.4 (14) (8) | 34.4 (5.2) (2) |
+| `check --json --for run` of one program | 0.55 (1.0 times) | 2.95 (2.0) | 4.39 (1.9) | 12.7 (2.1) |
+| `check --json --for run,compile,java` of one program | 0.60 (1.1) | 2.39 (1.7) | 5.88 (2.6) | 20.2 (3.3) |
+| `check --json --for run` of all programs | 0.57 (1.0) | 7.52 (2.5) (64) | 5.58 (2.1) (8) | 14.4 (2.3) (2) |
+| `check --json --for run,compile,java` of all programs | 0.65 (1.2) | 9.64 (3.2) (64) | 8.09 (3.1) (8) | 20.9 (3.3) (2) |
 | `analyze` of the project | | 8.2, 1.5 GB | 16.9, 5.3 GB | 533, 12.3 GB |
 | `analyze --base` after one program changed | | 1.76, 238 MB | 12.8, 738 MB | 529, 5.1 GB |
 | `run --json` of the batch | 0.53 | | | |
@@ -451,7 +451,7 @@ The commands, each a process (seconds; peak RSS):
 
 - Building the grammars takes 0.31 s and 68 MB in each process. When this was measured, `check` and `lint` with `--project` built them twice (once since item 2): once in `cmd_semantic` for the options, and again in the `Session::default()` which each thread of `reading::Reading` makes. That is the 0.34 s between the first two rows, a third of a check of a 3,000-line program, and the 4.5 GB of a check of 64 programs on 64 threads.
 - The four rows with `--for` have in parentheses how many times as long as a plain `check --json --project .` of the same files they take. Both were measured by turns while other builds and tests ran on the machine, so the ratio says more than the seconds.
-- `--for` takes 2 to 4 times as long as a plain check of one program. The files are read again one after the other, not in parallel, so for a whole project the ratio grows with the number of programs. After an edit, name only the programs which changed and the commands which matter.
+- `--for run` takes at most about 2.5 times as long as a plain check, all three commands at most about 3.3 times, for one program and for a whole project. The files are read on threads as in a plain check, once for all commands, and analysed and lowered there, once for `run` and `compile` and once for `java`. After an edit, a whole project can be checked this way.
 - `analyze --base` already recomputes only the changed unit; what it costs is that unit's graph.
 - Agents in parallel do not slow each other down on this machine.
 - The memory of a parse at real size fits: see [performance.md](../execution/performance.md#memory-at-real-size-2026-12-22).

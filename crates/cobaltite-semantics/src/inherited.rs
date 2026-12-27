@@ -19,6 +19,17 @@ use std::rc::Rc;
 use cobaltite_core::data::{Data, NodeName};
 use cobaltite_core::trees::Tree;
 
+/// Whether [`inherit_data`] can change the tree: it has a class.
+pub fn has_classes(tree: &Rc<Tree>) -> bool {
+    !all_named(tree, "classDefinition").is_empty()
+}
+
+/// Whether [`inherit_data`] needs the trees of the sources before it: a class of it has WITH DATA.
+pub fn needs_earlier(tree: &Rc<Tree>) -> bool {
+    let headings = all_named(tree, "classDefinition").into_iter().filter_map(|class| below(&class, "classIdParagraph"));
+    headings.into_iter().any(|h| words_of(&h).windows(2).any(|w| w[0] == "WITH" && w[1] == "DATA"))
+}
+
 /// Copies into the classes of `tree` which inherit or extend WITH DATA the definitions of the
 /// data of the other class, from the trees of the sources before it, which have had the same
 /// done to them. The tokens keep the places they have in the source of that class.

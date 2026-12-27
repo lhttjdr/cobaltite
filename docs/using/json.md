@@ -306,7 +306,7 @@ The files are taken together, as the commands take them. What depends on more th
 
 Programs with different characters (`CHARSET"EBCDIC"` and `CHARSET"ASCII"`) in one run are refused by `run` alone. `compile` accepts them, and the compiled program ends at its start with the same text, before it executes a statement.
 
-The sources are read and lowered again for `run` and `compile` together, and once more for `java`, one file after the other. Name only the commands which matter for the project.
+The sources are read once for all commands which are named, on as many threads as `--jobs` gives; they are analysed and lowered once for `run` and `compile`, and once for `java`. `--jobs 1`, and a class which inherits or extends `WITH DATA`, make it go file after file, with the same result but slower. Java gets a reading of its own for a class and where the source names `__jvm` or `__native`.
 
 ## Positions
 
