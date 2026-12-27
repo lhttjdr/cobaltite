@@ -1,3 +1,19 @@
 # Behaviour no manual settles: the points of the area plsql (codes UPL000-UPL999).
 # Format and rules: docs/unspecified-behaviour.md, "The registry". A code is never reused: a point
 # which goes away moves to [retired] with the reason.
+
+[UPL001]
+name = "unspecified.plsql.out-char-length"
+class = "unknown"
+scope = "ORACLE"
+what = "the length of a parameter OUT or IN OUT of CHAR or NCHAR of a subprogram of PL/SQL whose argument is a text of another type, such as a VARCHAR2, and so to what length the value is blank-padded"
+searched = "PL/SQL User's Guide 2.3 to 10.2 and PL/SQL Language Reference 11.1 to 26 (Formal Parameter Declaration; Formal Parameters of Constrained Subtypes, Example 8-10); Pro*COBOL Programmer's Guide 10.2 and 19c; OCI and JDBC 19c; the web; docs/evidence/plsql.md, plsql-char-parameters"
+values = ["of-argument"]
+
+# The length of the argument, in its bytes or its characters; that of a host variable is the size of its bind (Oracle Database
+# Free 23.26.4, databases in AL32UTF8 and JA16SJIS).
+[[UPL001.measured]]
+source = "oracle-free"
+version = "23.26.4"
+value = "of-argument"
+test = "crates/cobaltite-description/src/sql/oracle.rs::the_length_of_a_char_parameter_out_upl001"

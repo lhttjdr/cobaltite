@@ -533,7 +533,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             None => 1,
         };
         let into_ansi = s.into_ansi.is_some();
-        self.session.database.as_mut().expect("it is opened").at(&connection);
+        let database = self.session.database.as_mut().expect("it is opened");
+        database.at(&connection);
+        database.out_char(decide_at("UPL001", &self.unspecified));
         // Bytes which would not reach a database of the character set of the client as they are
         // (GUID-372A5104), now that it is known which database that is.
         self.as_they_are()?;

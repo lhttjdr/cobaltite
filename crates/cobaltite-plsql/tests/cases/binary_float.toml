@@ -312,11 +312,18 @@ binds = [{ type = "text" }]
 refused = "SQRT of a BINARY_FLOAT or a BINARY_DOUBLE"
 
 [[case]]
-name = "CAST to BINARY_DOUBLE is not done yet"
-manual = "SQL Language Reference 23, ch. 7, CAST"
-block = "BEGIN :1 := CAST('1' AS BINARY_DOUBLE); END;"
+name = "CAST to and from BINARY_FLOAT and BINARY_DOUBLE"
+manual = "SQL Language Reference 23, ch. 7, CAST; measured"
+block = "DECLARE F BINARY_FLOAT := 2.5; BEGIN :1 := CAST('1' AS BINARY_DOUBLE); :2 := CAST(3000000000 AS BINARY_FLOAT); :3 := CAST(TRUE AS BINARY_FLOAT); :4 := CAST(F AS PLS_INTEGER); :5 := CAST(F AS INTEGER); :6 := CAST(F AS NUMBER); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "1.0E+000" }, { value = "3.0E+009" }, { value = "1.0E+000" }, { value = "2" }, { value = "3" }, { value = "2.5" }]
+
+[[case]]
+name = "CAST of a BINARY_DOUBLE to a text is not done yet"
+manual = "SQL Language Reference 23, ch. 7, CAST; not measured"
+block = "BEGIN :1 := CAST(1.5d AS VARCHAR2); END;"
 binds = [{ type = "text" }]
-refused = "CAST to BINARY_FLOAT or BINARY_DOUBLE"
+refused = "a CAST of this expression to VARCHAR2, which was not measured"
 
 [[case]]
 name = "SELECT INTO of BINARY_FLOAT and BINARY_DOUBLE columns gives their values"

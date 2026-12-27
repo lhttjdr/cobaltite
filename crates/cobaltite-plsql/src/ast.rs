@@ -393,6 +393,9 @@ pub struct Returning {
 pub struct Expr {
     pub kind: ExprKind,
     pub at: Pos,
+    /// Where each pair of parentheses around it begins, the inner one first: Oracle shows them in
+    /// messages, and a variable in them is no variable to assign to.
+    pub parentheses: Vec<Pos>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -454,10 +457,10 @@ pub enum ExprKind {
     /// value IN (list), and NOT IN.
     In { value: Box<Expr>, list: Vec<Expr>, not: bool },
     /// A DATE literal, or a TIMESTAMP literal with `timestamp`, with the offset of its time zone
-    /// in minutes for one WITH TIME ZONE.
-    Datetime { value: crate::datetime::DateTime, timestamp: bool, zone: Option<i32> },
-    /// An INTERVAL literal.
-    Interval(crate::datetime::Interval),
+    /// in minutes for one WITH TIME ZONE, and its text as it is written.
+    Datetime { value: crate::datetime::DateTime, timestamp: bool, zone: Option<i32>, text: String },
+    /// An INTERVAL literal, with its text and its fields as Oracle shows them: `1-2, YEAR TO MONTH`.
+    Interval(crate::datetime::Interval, String),
     /// value AT TIME ZONE zone, or value AT LOCAL when `zone` is None (SQL Language Reference 23,
     /// "Datetime Expressions", with AT LOCAL; measured on Oracle Database Free 23.26.4).
     AtTimeZone { value: Box<Expr>, zone: Option<Box<Expr>> },
@@ -474,8 +477,9 @@ pub enum ExprKind {
     /// Statement"): the rows processed by the iteration of the last FORALL with that index.
     SqlBulkRowcount(Box<Expr>),
     /// SQL%BULK_EXCEPTIONS.COUNT (LR 23, ch. 13, "Handling FORALL Exceptions After FORALL
-    /// Statement Completes"): how many exceptions a FORALL with SAVE EXCEPTIONS saved.
-    SqlBulkExceptionCount,
+    /// Statement Completes"): how many exceptions a FORALL with SAVE EXCEPTIONS saved, and
+    /// where COUNT is.
+    SqlBulkExceptionCount(Pos),
     /// SQL%BULK_EXCEPTIONS(index).ERROR_INDEX or .ERROR_CODE: the iteration (counted from 1)
     /// and the error code (positive, as ORA-n) of an exception which SAVE EXCEPTIONS saved.
     SqlBulkException { index: Box<Expr>, field: Name },

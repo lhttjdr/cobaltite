@@ -1,0 +1,272 @@
+# Implicit conversions between a CLOB or NCLOB and a text, and between a BLOB and a RAW (PL/SQL User's Guide and Reference 10.2, Table 3-1, "Implicit
+# Conversions"; PL/SQL Language Reference 19, ch. 3, "Implicit Conversion"), in assignments, initial values, elements, fields, RETURN and arguments. The errors
+# are those of Oracle AI Database 26ai Free 23.26.4, the same in AL32UTF8 and JA16SJIS.
+
+[[case]]
+name = "a CLOB goes into VARCHAR2, CHAR, which is padded, and NVARCHAR2"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE L CLOB := 'abc'; Q NCLOB := 'abc'; V VARCHAR2(10); C CHAR(5); U NVARCHAR2(5); BEGIN V := L; C := L; U := L; :1 := '[' || V || '][' || C || '][' || U || ']'; V := Q; U := Q; :2 := V || U; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "[abc][abc  ][abc]" }, { value = "abcabc" }]
+
+[[case]]
+name = "a CLOB which is NULL or EMPTY_CLOB is NULL as a text; a temporary one which is empty fills a CHAR with blanks"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE L CLOB; C CHAR(5) := 'x'; V VARCHAR2(5) := 'x'; PROCEDURE P(X CHAR) IS BEGIN :3 := '[' || X || ']' || LENGTH(X); END; PROCEDURE O(X OUT CHAR) IS BEGIN X := L; END; FUNCTION G(X CLOB) RETURN CHAR IS BEGIN RETURN X; END; BEGIN C := L; V := L; :1 := '[' || C || V || ']'; DBMS_LOB.CREATETEMPORARY(L, TRUE); C := L; V := L; :2 := '[' || C || V || ']'; P(L); C := NULL; O(C); :4 := '[' || C || ']'; C := NULL; C := G(L); :5 := '[' || C || ']'; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "[]" }, { value = "[]" }, { value = "[     ]" }, { value = "[     ]" }, { value = "[     ]" }]
+
+[[case]]
+name = "a CLOB in an initial value, a constant, a field, an element, the value of a function and a bind variable"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE L CLOB := 'abc'; V VARCHAR2(10) := L; C CONSTANT CHAR(5) := L; TYPE R IS RECORD (F VARCHAR2(5)); TYPE T IS TABLE OF VARCHAR2(5) INDEX BY PLS_INTEGER; X R; Y T; FUNCTION F RETURN VARCHAR2 IS BEGIN RETURN L; END; FUNCTION G RETURN CLOB IS BEGIN RETURN 'xyz'; END; BEGIN X.F := L; Y(1) := L; :1 := V || '|' || C || '|' || X.F || Y(1) || F; V := G; :2 := V; :3 := L; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "abc|abc  |abcabcabc" }, { value = "xyz" }, { value = "abc" }]
+
+[[case]]
+name = "a CLOB longer than its VARCHAR2 variable is ORA-06502 with the detail"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE L CLOB := 'abbbbbbbbbb'; V VARCHAR2(10); BEGIN V := L; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character string buffer too small", "..."]
+
+[[case]]
+name = "a CLOB longer than its CHAR variable is ORA-06502 with the detail"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE L CLOB := 'abbbbbbbbbb'; V CHAR(10); BEGIN V := L; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character string buffer too small", "..."]
+
+[[case]]
+name = "a CLOB longer than its NVARCHAR2 variable is ORA-06502 with the detail"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE L CLOB := 'abbbbbbbbbb'; V NVARCHAR2(10); BEGIN V := L; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character string buffer too small", "..."]
+
+[[case]]
+name = "blanks which are too many for the variable are an error too"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE L CLOB := RPAD('ab', 12); V VARCHAR2(10); BEGIN V := L; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character string buffer too small", "..."]
+
+[[case]]
+name = "a CLOB of 5000 characters for a shorter variable"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE L CLOB := RPAD('a', 5000, 'a'); V VARCHAR2(10); BEGIN V := L; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character string buffer too small", "..."]
+
+[[case]]
+name = "a CLOB of 32766 characters for a shorter variable"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE L CLOB := RPAD('a', 32766, 'a'); V VARCHAR2(10); BEGIN V := L; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character string buffer too small", "..."]
+
+[[case]]
+name = "a CLOB of 32767 characters for a shorter variable is ORA-06502 with the detail"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE L CLOB := RPAD('a', 32767, 'a'); V VARCHAR2(10); BEGIN V := L; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character string buffer too small", "..."]
+
+[[case]]
+name = "a CLOB of 32767 characters goes into VARCHAR2(32767)"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE L CLOB := RPAD('a', 32767, 'a'); V VARCHAR2(32767); BEGIN V := L; :1 := LENGTH(V); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "32767" }]
+
+[[case]]
+name = "a CLOB of more than 32767 characters is ORA-06502 without the detail"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; LR 19, ch. 3, VARCHAR2 Data Type"
+block = "DECLARE L CLOB := RPAD('a', 32767, 'a'); V VARCHAR2(32767); BEGIN DBMS_LOB.WRITEAPPEND(L, 1, 'b'); V := L; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "..."]
+
+[[case]]
+name = "a handler has the error of a CLOB which is too long"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE L CLOB := 'abcdef'; V VARCHAR2(5) := 'old'; BEGIN V := L; EXCEPTION WHEN VALUE_ERROR THEN :1 := 'caught ' || V; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "caught old" }]
+
+[[case]]
+name = "a CLOB is measured in bytes of the database for its variable"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; LR 19, ch. 3, VARCHAR2 Data Type"
+block = "DECLARE L CLOB := 'あああああ'; V VARCHAR2(10); C VARCHAR2(5 CHAR); BEGIN C := L; :1 := LENGTH(C); V := L; EXCEPTION WHEN VALUE_ERROR THEN :2 := 'too long'; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "5" }, { value = "too long" }]
+
+[[case]]
+name = "a CLOB of 10922 characters of three bytes goes into VARCHAR2(32767), one of 10923 does not"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; LR 19, ch. 3, VARCHAR2 Data Type"
+block = "DECLARE S VARCHAR2(300) := 'ああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ'; L CLOB := SUBSTR(S, 1, 22); V VARCHAR2(32767); BEGIN FOR K IN 1..109 LOOP DBMS_LOB.WRITEAPPEND(L, 100, S); END LOOP; V := L; :1 := LENGTH(V); DBMS_LOB.WRITEAPPEND(L, 1, S); V := L; EXCEPTION WHEN VALUE_ERROR THEN :2 := 'too long'; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "10922" }, { value = "too long" }]
+
+[[case]]
+name = "a CLOB for a type into which it does not convert is PLS-00382"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = """
+DECLARE
+  L CLOB; B BLOB; N NUMBER; I PLS_INTEGER; R RAW(4); D DATE; O BOOLEAN; W ROWID; V VARCHAR2(9);
+BEGIN
+  N := L;
+  I := L;
+  R := L;
+  D := L;
+  O := L;
+  W := L;
+  B := L;
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 8:", "PLS-00382: expression is of wrong type", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 5, column 8:", "PLS-00382: expression is of wrong type", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 6, column 8:", "PLS-00382: expression is of wrong type", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 7, column 8:", "PLS-00382: expression is of wrong type", "ORA-06550: line 7, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 8, column 8:", "PLS-00382: expression is of wrong type", "ORA-06550: line 8, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 9, column 8:", "PLS-00382: expression is of wrong type", "ORA-06550: line 9, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 10, column 8:", "PLS-00382: expression is of wrong type", "ORA-06550: line 10, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a BLOB with a text or a number, and what does not convert to a CLOB, are PLS-00382"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = """
+DECLARE
+  L CLOB; B BLOB; N NUMBER; I PLS_INTEGER; R RAW(4); D DATE; O BOOLEAN; W ROWID; V VARCHAR2(9);
+BEGIN
+  V := B;
+  L := B;
+  L := N;
+  L := D;
+  L := O;
+  L := R;
+  L := W;
+  B := V;
+  N := B;
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 8:", "PLS-00382: expression is of wrong type", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 5, column 8:", "PLS-00382: expression is of wrong type", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 6, column 8:", "PLS-00382: expression is of wrong type", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 7, column 8:", "PLS-00382: expression is of wrong type", "ORA-06550: line 7, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 8, column 8:", "PLS-00382: expression is of wrong type", "ORA-06550: line 8, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 9, column 8:", "PLS-00382: expression is of wrong type", "ORA-06550: line 9, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 10, column 8:", "PLS-00382: expression is of wrong type", "ORA-06550: line 10, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 11, column 8:", "PLS-00382: expression is of wrong type", "ORA-06550: line 11, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 12, column 8:", "PLS-00382: expression is of wrong type", "ORA-06550: line 12, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a RAW goes into a BLOB, and a BLOB into a RAW"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE B BLOB; R RAW(4) := HEXTORAW('0AFF'); S RAW(4); E RAW(4) := HEXTORAW('01'); BEGIN B := R; :1 := DBMS_LOB.GETLENGTH(B); S := B; :2 := RAWTOHEX(S); DBMS_LOB.CREATETEMPORARY(B, TRUE); E := B; :3 := RAWTOHEX(E); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "2" }, { value = "0AFF" }, {}]
+
+[[case]]
+name = "a BLOB longer than its RAW variable is ORA-06502"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE B BLOB; R RAW(5) := HEXTORAW('0102030405'); S RAW(4); BEGIN B := R; S := B; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: raw variable length too long", "..."]
+
+[[case]]
+name = "a CLOB for a parameter IN, OUT and IN OUT of a text"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; LR 19, ch. 8, Subprogram Parameter Modes"
+block = "DECLARE L CLOB := '12'; PROCEDURE P(X IN VARCHAR2) IS BEGIN L := 'zz'; :1 := :1 || X || LENGTH(X); END; PROCEDURE C(X IN CHAR) IS BEGIN :1 := :1 || '|' || X || LENGTH(X); END; PROCEDURE N(X IN NVARCHAR2) IS BEGIN :1 := :1 || '|' || X || LENGTH(X); END; PROCEDURE O(X OUT VARCHAR2) IS BEGIN X := '34'; END; PROCEDURE Q(X IN OUT NVARCHAR2) IS BEGIN X := X || '5'; END; PROCEDURE Z(X OUT VARCHAR2) IS BEGIN NULL; END; BEGIN P(L); C(L); N(L); O(L); :2 := L; Q(L); :3 := L; Z(L); :4 := CASE WHEN L IS NULL THEN 'null' ELSE 'not' END; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "122|zz2|zz2" }, { value = "34" }, { value = "345" }, { value = "null" }]
+
+[[case]]
+name = "a parameter OUT VARCHAR2 of a CLOB takes 32767 bytes"
+manual = "LR 19, ch. 8, Formal Parameters of Constrained Subtypes; PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE L CLOB; PROCEDURE P(X OUT VARCHAR2) IS BEGIN X := RPAD('a', 32767, 'a'); END; BEGIN P(L); :1 := DBMS_LOB.GETLENGTH(L); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "32767" }]
+
+[[case]]
+name = "a text for a parameter IN, OUT and IN OUT of a CLOB, and a RAW and a BLOB for one another"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE V VARCHAR2(9) := 'ab'; R RAW(4) := HEXTORAW('0AFF'); B BLOB; PROCEDURE P(X IN CLOB) IS BEGIN :1 := :1 || DBMS_LOB.GETLENGTH(X); END; PROCEDURE O(X OUT CLOB) IS BEGIN X := 'cd'; END; PROCEDURE Q(X IN OUT CLOB) IS BEGIN DBMS_LOB.WRITEAPPEND(X, 1, 'e'); END; PROCEDURE A(X IN BLOB) IS BEGIN :3 := DBMS_LOB.GETLENGTH(X); END; PROCEDURE C(X IN OUT RAW) IS BEGIN :4 := RAWTOHEX(X); X := HEXTORAW('01'); END; BEGIN P(V); P('abc'); O(V); :2 := V; Q(V); :2 := :2 || V; A(R); B := R; C(B); :5 := DBMS_LOB.GETLENGTH(B); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "23" }, { value = "2" }, { value = "0AFF" }, { value = "cdcde" }, { value = "1" }]
+
+[[case]]
+name = "a CLOB of a parameter OUT which is too long for its argument is ORA-06502"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; LR 19, ch. 8, Subprogram Parameter Modes"
+block = "DECLARE V VARCHAR2(4); PROCEDURE P(X OUT CLOB) IS BEGIN X := 'abcde'; END; BEGIN P(V); END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character string buffer too small", "..."]
+
+[[case]]
+name = "an exception in the subprogram leaves the CLOB of a parameter IN OUT as it was"
+manual = "LR 19, ch. 8, Subprogram Parameter Passing Methods"
+block = "DECLARE L CLOB := 'abc'; PROCEDURE P(X IN OUT VARCHAR2) IS BEGIN X := 'q'; RAISE NO_DATA_FOUND; END; BEGIN P(L); EXCEPTION WHEN OTHERS THEN :1 := L; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "abc" }]
+
+[[case]]
+name = "a CLOB for a parameter of NUMBER, DATE and RAW, and a BLOB for a text: PLS-00306"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = """
+DECLARE
+  L CLOB; B BLOB;
+  PROCEDURE P(X NUMBER) IS BEGIN NULL; END;
+  PROCEDURE Q(X DATE) IS BEGIN NULL; END;
+  PROCEDURE S(X RAW) IS BEGIN NULL; END;
+  PROCEDURE T(X OUT NUMBER) IS BEGIN X := 1; END;
+  PROCEDURE U(X VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P(L);
+  Q(L);
+  S(L);
+  T(L);
+  U(B);
+END;"""
+error = 6550
+message = ["ORA-06550: line 9, column 3:", "PLS-00306: wrong number or types of arguments in call to 'P'", "ORA-06550: line 9, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 10, column 3:", "PLS-00306: wrong number or types of arguments in call to 'Q'", "ORA-06550: line 10, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 11, column 3:", "PLS-00306: wrong number or types of arguments in call to 'S'", "ORA-06550: line 11, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 12, column 3:", "PLS-00306: wrong number or types of arguments in call to 'T'", "ORA-06550: line 12, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 13, column 3:", "PLS-00306: wrong number or types of arguments in call to 'U'", "ORA-06550: line 13, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a CLOB for a parameter OUT CHAR is refused before anything runs"
+manual = "LR 19, ch. 8, Formal Parameters of Constrained Subtypes; no page tells the length"
+block = "DECLARE L CLOB; PROCEDURE P(X OUT CHAR) IS BEGIN X := 'a'; END; BEGIN IF :1 IS NOT NULL THEN P(L); END IF; END;"
+binds = [{ type = "text" }]
+refused = "an OUT or IN OUT parameter of CHAR or NCHAR whose argument is no text"
+
+[[case]]
+name = "a CLOB which FREETEMPORARY freed for a VARCHAR2 is ORA-22275"
+manual = "PL/SQL Packages and Types Reference 23, DBMS_LOB, FREETEMPORARY Procedure; measured"
+block = "DECLARE L CLOB; M CLOB; V VARCHAR2(30); C CHAR(5); PROCEDURE P(X VARCHAR2) IS BEGIN V := X; END; FUNCTION Q(X CLOB) RETURN VARCHAR2 IS BEGIN RETURN X; END; BEGIN DBMS_LOB.CREATETEMPORARY(L, TRUE); DBMS_LOB.WRITEAPPEND(L, 3, 'abc'); DBMS_LOB.FREETEMPORARY(L); V := L; END;"
+error = 22275
+message = ["ORA-22275: invalid LOB locator specified", "..."]
+
+[[case]]
+name = "a CLOB which FREETEMPORARY freed for a CHAR is ORA-22275"
+manual = "PL/SQL Packages and Types Reference 23, DBMS_LOB, FREETEMPORARY Procedure; measured"
+block = "DECLARE L CLOB; M CLOB; V VARCHAR2(30); C CHAR(5); PROCEDURE P(X VARCHAR2) IS BEGIN V := X; END; FUNCTION Q(X CLOB) RETURN VARCHAR2 IS BEGIN RETURN X; END; BEGIN DBMS_LOB.CREATETEMPORARY(L, TRUE); DBMS_LOB.WRITEAPPEND(L, 3, 'abc'); DBMS_LOB.FREETEMPORARY(L); C := L; END;"
+error = 22275
+message = ["ORA-22275: invalid LOB locator specified", "..."]
+
+[[case]]
+name = "a CLOB which FREETEMPORARY freed for a parameter of VARCHAR2 is ORA-22275"
+manual = "PL/SQL Packages and Types Reference 23, DBMS_LOB, FREETEMPORARY Procedure; measured"
+block = "DECLARE L CLOB; M CLOB; V VARCHAR2(30); C CHAR(5); PROCEDURE P(X VARCHAR2) IS BEGIN V := X; END; FUNCTION Q(X CLOB) RETURN VARCHAR2 IS BEGIN RETURN X; END; BEGIN DBMS_LOB.CREATETEMPORARY(L, TRUE); DBMS_LOB.WRITEAPPEND(L, 3, 'abc'); DBMS_LOB.FREETEMPORARY(L); P(L); END;"
+error = 22275
+message = ["ORA-22275: invalid LOB locator specified", "..."]
+
+[[case]]
+name = "a CLOB which FREETEMPORARY freed through another CLOB is ORA-22275"
+manual = "PL/SQL Packages and Types Reference 23, DBMS_LOB, FREETEMPORARY Procedure; measured"
+block = "DECLARE L CLOB; M CLOB; V VARCHAR2(30); C CHAR(5); PROCEDURE P(X VARCHAR2) IS BEGIN V := X; END; FUNCTION Q(X CLOB) RETURN VARCHAR2 IS BEGIN RETURN X; END; BEGIN DBMS_LOB.CREATETEMPORARY(L, TRUE); DBMS_LOB.WRITEAPPEND(L, 3, 'abc'); DBMS_LOB.FREETEMPORARY(L); M := L; V := M; END;"
+error = 22275
+message = ["ORA-22275: invalid LOB locator specified", "..."]
+
+[[case]]
+name = "a CLOB which FREETEMPORARY freed as the value of a function is ORA-22275"
+manual = "PL/SQL Packages and Types Reference 23, DBMS_LOB, FREETEMPORARY Procedure; measured"
+block = "DECLARE L CLOB; M CLOB; V VARCHAR2(30); C CHAR(5); PROCEDURE P(X VARCHAR2) IS BEGIN V := X; END; FUNCTION Q(X CLOB) RETURN VARCHAR2 IS BEGIN RETURN X; END; BEGIN DBMS_LOB.CREATETEMPORARY(L, TRUE); DBMS_LOB.WRITEAPPEND(L, 3, 'abc'); DBMS_LOB.FREETEMPORARY(L); V := Q(L); END;"
+error = 22275
+message = ["ORA-22275: invalid LOB locator specified", "..."]
+
+[[case]]
+name = "a BLOB which FREETEMPORARY freed for a RAW is ORA-22275"
+manual = "PL/SQL Packages and Types Reference 23, DBMS_LOB, FREETEMPORARY Procedure; measured"
+block = "DECLARE B BLOB; R RAW(30); PROCEDURE P(X RAW) IS BEGIN R := X; END; BEGIN DBMS_LOB.CREATETEMPORARY(B, TRUE); DBMS_LOB.WRITEAPPEND(B, 1, HEXTORAW('41')); DBMS_LOB.FREETEMPORARY(B); R := B; END;"
+error = 22275
+message = ["ORA-22275: invalid LOB locator specified", "..."]
+
+[[case]]
+name = "a BLOB which FREETEMPORARY freed for a parameter of RAW is ORA-22275"
+manual = "PL/SQL Packages and Types Reference 23, DBMS_LOB, FREETEMPORARY Procedure; measured"
+block = "DECLARE B BLOB; R RAW(30); PROCEDURE P(X RAW) IS BEGIN R := X; END; BEGIN DBMS_LOB.CREATETEMPORARY(B, TRUE); DBMS_LOB.WRITEAPPEND(B, 1, HEXTORAW('41')); DBMS_LOB.FREETEMPORARY(B); P(B); END;"
+error = 22275
+message = ["ORA-22275: invalid LOB locator specified", "..."]

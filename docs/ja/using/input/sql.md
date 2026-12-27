@@ -193,7 +193,7 @@ COMP-5 のホスト変数には、PICTURE に関係なく、そのバイトに�
 - そのため、SELECT INTO、カーソルの FETCH、カーソル変数の最初の FETCH が RAW または LONG RAW の列をそのようなホスト変数に入れるとき、Cobaltite はその列を元の型のまま定義します。RETURNING ... INTO はそのようなホスト変数を RAW としてバインドし、バイトを受け取ります（T0516）。インタプリタ、コンパイルしたプログラム、Java で同じです。T0501 より前は 16 進文字として送り（DUMP は 23 ではなく型 1）、受け取るのも 16 進文字でした。
 - `PIC N` と同じく、カーソルの列は OPEN で一度だけ定義します。何も取り出す前に拒否するもの：同じカーソルの別の FETCH、または同じカーソル変数の最初の FETCH と違う種類のホスト変数に列を入れる FETCH（どちらの向きも）、そして別の FETCH がそのようなホスト変数に入れるカーソルから ANSI 記述子または SQLDA への FETCH。
 - 静的または動的な PL/SQL ブロックと CALL（INTO も）では、そのようなホスト変数は RAW として送られ、ブロックが与える値のバイトを受け取ります（T0526）。以前はブロックを拒否し、CALL は 16 進文字を与えていました。
-  - ホスト変数がそのまま持てない値は、ブロックの後、どのホスト変数も値を受け取る前に拒否します。ホスト変数より多いバイト（切り詰めを SQLWARN が知らせるかどうかを書いたページがないため。26、6.1.3.2、6.5.2）、固定長の `RAW` より少ないバイト（`USQ070`）、ブロックの前の `VARRAW` の長さフィールドより多いバイト（`USQ096`）です。`VARRAW` のデータより少ないバイトは後述の `USQ078` です。
+  - ホスト変数がそのまま持てない値は、ブロックの後、どのホスト変数も値を受け取る前に拒否します。ホスト変数より多いバイト（ブロックが切り詰めるとマニュアルが述べているのはテキストだけのため。26、6.1.3.2、6.5.2）、固定長の `RAW` より少ないバイト（`USQ070`）、ブロックの前の `VARRAW` の長さフィールドより多いバイト（`USQ096`）です。`VARRAW` のデータより少ないバイトは後述の `USQ078` です。
   - ブロックが読むだけのホスト変数は何も受け取らないので、`VARRAW` の長さより後のデータは元のままです。
     - これはブロックのテキストから分かります。SQL の関数と `UTL_RAW` の関数の引数でも同じです。
     - ほかのプロシージャやファンクションの引数では、長さフィールドがデータより小さいとき、Cobaltite はブロックの実行前にデータベースに尋ねます。`DBMS_SQL.PARSE` が、ホスト変数の位置を式に置き換えたブロックを、実行せずにコンパイルします。式を受け取るのは `IN` パラメータだけです（PL/SQL Packages and Types Reference 19、GUID-9723D6EA）。
@@ -218,7 +218,8 @@ COMP-5 のホスト変数には、PICTURE に関係なく、そのバイトに�
 - `VARRAW` や `LONG VARRAW` の集団項目（長さ項目とデータ、10.2、4-6、4-8。23、4.1.2.22）は、バイトを受け取り、その数を長さ項目に受け取ります。データベースでも答えの `{ hex = ... }` でも同じで、`PIC X(n)` のホスト変数と同じです（T0517。`crates/cobaltite-interp/tests/sql/cases.rs` の `varraw_groups_get_bytes_table_4_9_4_1_2_22`、run と Java、`varmf.cbl`）。
 - テスト：`apps/cobaltite-cli/tests/oracle/varmf.cbl`（SELECT INTO、カーソル、カーソル変数、RETURNING ... INTO、LONG RAW から LONG VARRAW、VARRAW の DUMP）、`tests/oracle-refused` の `raw-fetch-mixed`、`raw-variable-mixed`、`raw-variable-later`、`raw-descriptor-mixed`（run、コンパイル、Java）、`sql/oracle.rs` の `raw_columns_into_raw_host_variables_are_bytes_table_4_9`。
 - ホスト変数より長い RAW（`VARRAW` や `LONG VARRAW` のデータ部、固定長の `RAW` や `LONG RAW`）は、入るバイトまで切り詰め、エラーにしません。SQLWARN0 と SQLWARN1 は 'W'、SQLSTATE は 01004 になり、標識変数には列の値の長さが入ります（10.2、4-18、4-19。DBMS=V7 または V8 では 7-4）。テキストと同じです（T0518）。
-  - テキストと同じく拒否するもの：MODE=ORACLE で標識変数がないとき（4-20 と 5-5 が食い違う）、DBMS=V7 または V8 で標識変数の表がないホスト表（7-4 と 8.0.5 の 10-6 が食い違う）、そのようなバイトを返すブロック（26、6.1.3.2、6.5.2 は SQLWARN を述べていない）。
+  - テキストと同じく拒否するもの：MODE=ORACLE で標識変数がないとき（4-20 と 5-5 が食い違う）と、DBMS=V7 または V8 で標識変数の表がないホスト表（7-4 と 8.0.5 の 10-6 が食い違う）。
+  - そのようなバイトを返すブロックも拒否します。マニュアルは、ブロックが[テキスト](#ブロックが返すテキスト)を切り詰めると述べていますが、RAW については述べていません（26、6.1.3.2、6.5.2）。
   - テスト：`crates/cobaltite-interp/tests/sql/cases.rs` の `raw_longer_than_its_host_variable_is_cut_4_18_4_19_7_4`（run と Java）、`tests/oracle` の `rawcut.cbl`（データベースと答え：run、コンパイル、Java）。
 - 固定長の `RAW` や `LONG RAW` のホスト変数より少ないバイトの RAW またはテキスト（VARCHAR2 の列が返すものなど）は点 `USQ070` で、どのレベルでも拒否します。ホスト変数の残りが何になるかをどのページも述べていないためです（[未規定の動作](../../unspecified-behaviour.md#exec-sql-の点)。テスト `raw_shorter_than_a_fixed_raw_usq070` と `tests/oracle-refused` の `raw-shorter` と `raw-shorter-text`）。
 - データに入る量より少ないバイトを受け取った `VARRAW` や `LONG VARRAW`（`PIC X(n)` またはグループ）は、そのバイトと、長さフィールドにその数を受け取ります（4-8）。しかしデータの残りが何になるかはどのページにも書かれておらず、点 `USQ078` です（[未規定の動作](../../unspecified-behaviour.md#exec-sql-の点)）。`run` はそのバイトを不明とし、それを使うプログラムはそこで終わります。受け取ったバイトと、入力ホスト変数としての使用は既知です。コンパイルしたプログラムと Java は、フィールドの一部にそのような印を持たないので、その文を拒否します（T0541。テスト `varraw_rest_is_not_known_usq078_4_8`、`tests/oracle-refused` の `varraw-rest`）。
@@ -280,6 +281,32 @@ Pro*COBOL は `VARCHAR=YES` のときだけ、レベル 49 の二つの項目か
 - テキストは Oracle Database Error Messages 8.0.5（15-111）、11.2（3-39）、12.2（68-47）、21（72-59）のもので、どれも同じです。
 
 `BEGIN` または `DECLARE` で始まる動的 SQL のテキストは PL/SQL ブロックです。`PREPARE` と `EXECUTE ... USING` ではホスト変数はすべて USING に置き、回答は出力のホスト変数を `sets` で返し、名前は USING のホスト変数名かブロックのプレースホルダ名にできます。ブロック内の表はその中の文から見つけます（G 9-22）。
+
+## ブロックが返すテキスト
+
+PL/SQL のブロックや CALL が VARCHAR、または `PICX=VARCHAR2` の `PIC X` にその長さを超えるテキストを返すと、テキストは切り詰められ、エラーにはなりません。標識変数にはテキスト全体の長さが入ります（Pro*COBOL Programmer's Guide 26、6.1.3.2 と 6.5.2。8.0.5 から 23 も同じ）。データベース、インタープリター、記述ファイルの答えのどれでも、run、コンパイル、Java のどれでも同じです。既定の `PICX=CHARF` の `PIC X` は、代わりに点 `USQ051` です（[未規定の動作](../../unspecified-behaviour.md#exec-sql-の点)）。
+
+`PICX=VARCHAR2` のとき：
+
+```cobol
+01 NAME PIC X(5).
+01 I PIC S9(4) COMP-5.
+    EXEC SQL EXECUTE
+      BEGIN :NAME:I := 'abcdef'; END;
+    END-EXEC.
+```
+
+`NAME` は `abcde`、`I` は 6、SQLCODE は 0 です。
+
+**対応が必要なプログラム。** 列の切り詰めは SQLWARN と SQLSTATE 01004 が知らせますが、この切り詰めを知らせるかどうかを述べたマニュアルはありません。このようなブロックの後でこれらを見るプログラムはそこで停止し、メッセージにホスト変数の名前が出ます。
+
+- メッセージ："a block or CALL which gave :NAME a longer text than it holds: … tells that it is cut with no exception and that the indicator gets its length, but not whether SQLWARN and SQLSTATE 01004 tell it"。
+- 対象は、SQLWARN か SQLSTATE を読むプログラム、動作を指定した WHENEVER SQLWARNING のあるプログラム、警告のときに ORACA に文のテキストを保存させるプログラム（ORASTXTF が 2）です。
+- 対処：代わりに標識変数を読むか（切り詰めの後は 0 より大きい）、ホスト変数を十分長くしてください。次の SQL 文が SQLWARN と SQLSTATE を設定し直します。
+
+**PL/SQL が空白で埋めた CHAR。** ホスト変数に標識変数があるとき、8191 文字以上で、入る部分の後が空白だけのテキストは拒否します。長さが Cobaltite のバインドの長さになってしまうためです。標識変数を外すか、必要な長さの CHAR 変数をホスト変数に代入してください。
+
+テスト：`crates/cobaltite-interp/tests/sql/cases.rs` の `blocks_which_give_back_a_text_too_long`（run と Java）、`apps/cobaltite-cli/tests/oracle` の `textblock.cbl`（データベース、インタープリター、答え）、`tests/oracle-refused` の `text-block-warned`。
 
 ## Pro*COBOL の疑似型
 

@@ -81,3 +81,10 @@ block = "BEGIN :1 := EXTRACT(YEAR FROM NULL); END;"
 binds = [{ type = "number" }]
 error = 6550
 message = ["ORA-06550: line 1, column 21:", "PLS-00656: field 'YEAR' not available in input argument", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "ADD_MONTHS, LAST_DAY, ROUND and TRUNC of a date are a DATE for EXTRACT, for a difference and for overloads"
+manual = "SQL Language Reference 19, ch. 7, ADD_MONTHS, LAST_DAY, ROUND (date), TRUNC (date)"
+block = "DECLARE D DATE := DATE '2020-02-03'; PROCEDURE P(X NUMBER) IS BEGIN :1 := :1 || 'n'; END; PROCEDURE P(X DATE) IS BEGIN :1 := :1 || 'd'; END; BEGIN :1 := EXTRACT(YEAR FROM TRUNC(D)) || EXTRACT(MONTH FROM ADD_MONTHS(D, 1)) || EXTRACT(DAY FROM LAST_DAY(D)) || EXTRACT(DAY FROM ROUND(D)); P(D - TRUNC(D)); P(TRUNC(D)); P(TRUNC(D) - 1); P(LAST_DAY(D) - ROUND(D)); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "20203293nddn" }]

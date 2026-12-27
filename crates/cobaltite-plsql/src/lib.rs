@@ -30,7 +30,7 @@ pub mod zones;
 
 pub use charset::{DatabaseCharset, Encode};
 pub use number::Number;
-pub use run::{create, drop_object, run, run_block, BlockBind, Options, Session, TableKind, USERENV};
+pub use run::{create, drop_object, run, run_block, BlockBind, Options, OUT_CHAR, Session, TableKind, USERENV};
 // Shared with the grammars and the database, which do not depend on the interpreter.
 pub use cobaltite_plsql_base::{reserved, Answered, Bind, BindKind, Failed, LobType};
 
@@ -168,6 +168,12 @@ pub trait Sql {
     /// 23.26.4 (measured).
     fn database_timezone(&mut self) -> Answered<String> {
         Ok("+00:00".into())
+    }
+    /// SYSTIMESTAMP of the database as `YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM`: the clock and the time zone "of the system on which the
+    /// database resides" (SQL Language Reference 19, ch. 7, SYSTIMESTAMP), which is not DBTIMEZONE. `None` without a database: the clock of
+    /// this machine, in +00:00.
+    fn system_time(&mut self) -> Answered<Option<String>> {
+        Ok(None)
     }
 }
 

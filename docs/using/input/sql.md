@@ -224,7 +224,7 @@ With a database, `RAW`, `VARRAW`, `LONG RAW` and `LONG VARRAW` go as a RAW of th
 - So Cobaltite defines a RAW or LONG RAW column as it is where SELECT INTO, a FETCH of the cursor, or the first FETCH of a cursor variable puts it into such a host variable, and binds such a host variable of RETURNING ... INTO as a RAW, whose bytes it gets (T0516), in the interpreter, compiled programs and Java alike. Before T0501 they went as hexadecimal characters (DUMP gave type 1, not 23) and came as hexadecimal characters too.
 - A column is defined once for a cursor, at OPEN, as for `PIC N`. Refused, before anything is fetched: a FETCH which puts a column into another kind of host variable than another FETCH of the same cursor, or than the first FETCH of the same cursor variable, either way; and a FETCH into an ANSI descriptor or an SQLDA from a cursor which another FETCH puts into such a host variable.
 - In a block of PL/SQL, static or dynamic, and in CALL, also INTO, such a host variable goes as a RAW and gets the bytes of the value which the block gives it (T0526). Before, a block was refused, and CALL gave the hexadecimal characters.
-  - What it does not hold as it is, is refused after the block, before any host variable gets a value: more bytes than it has, as no page tells whether SQLWARN tells the cut (26, 6.1.3.2, 6.5.2); fewer than a fixed `RAW` has (`USQ070`); more than the length field of a `VARRAW` was before the block (`USQ096`). Fewer than the data of a `VARRAW` are `USQ078`, below.
+  - What it does not hold as it is, is refused after the block, before any host variable gets a value: more bytes than it has, as the guide tells only of a text that a block cuts it (26, 6.1.3.2, 6.5.2); fewer than a fixed `RAW` has (`USQ070`); more than the length field of a `VARRAW` was before the block (`USQ096`). Fewer than the data of a `VARRAW` are `USQ078`, below.
   - A host variable which the block only reads gets nothing, so the data of a `VARRAW` after its length stay as they were.
     - The text of the block tells it, also for an argument of a function of SQL or of `UTL_RAW`.
     - For an argument of another procedure or function Cobaltite asks the database before the block runs, where the length field is less than the data: `DBMS_SQL.PARSE` compiles the block, without executing it, with an expression in the place of the host variable, which only an `IN` parameter takes (PL/SQL Packages and Types Reference 19, GUID-9723D6EA).
@@ -249,7 +249,8 @@ With a database, `RAW`, `VARRAW`, `LONG RAW` and `LONG VARRAW` go as a RAW of th
 - A group under `VARRAW` or `LONG VARRAW`, a length item and the data (10.2, 4-6, 4-8; 23, 4.1.2.22), gets the bytes and their number in its length item, with the database and with `{ hex = ... }` of the answers, as a `PIC X(n)` host variable does (T0517; `varraw_groups_get_bytes_table_4_9_4_1_2_22` of `crates/cobaltite-interp/tests/sql/cases.rs`, run and Java, and `varmf.cbl`).
 - Tests: `apps/cobaltite-cli/tests/oracle/varmf.cbl` (SELECT INTO, a cursor, a cursor variable, RETURNING ... INTO, LONG RAW into LONG VARRAW, DUMP of a VARRAW), `raw-fetch-mixed`, `raw-variable-mixed`, `raw-variable-later` and `raw-descriptor-mixed` of `tests/oracle-refused` (run, compiled and Java), and `raw_columns_into_raw_host_variables_are_bytes_table_4_9` of `sql/oracle.rs`.
 - A RAW longer than its host variable (the data of a `VARRAW` or `LONG VARRAW`, a fixed `RAW` or `LONG RAW`) is cut to the bytes which fit, with no error: SQLWARN0 and SQLWARN1 are 'W', SQLSTATE is 01004, and the indicator gets the length of the column value (10.2, 4-18, 4-19; with DBMS=V7 or V8, 7-4), as for a text (T0518).
-  - Refused as for a text: no indicator with MODE=ORACLE (4-20 against 5-5), a host table without an indicator table with DBMS=V7 or V8 (7-4 against 10-6 of 8.0.5), and a block which gives such bytes (26, 6.1.3.2, 6.5.2 do not tell SQLWARN).
+  - Refused as for a text: no indicator with MODE=ORACLE (4-20 against 5-5), and a host table without an indicator table with DBMS=V7 or V8 (7-4 against 10-6 of 8.0.5).
+  - Refused also: a block which gives such bytes. The guide tells that a block cuts [a text](#texts-which-a-block-gives), not that it cuts a RAW (26, 6.1.3.2, 6.5.2).
   - Tests: `raw_longer_than_its_host_variable_is_cut_4_18_4_19_7_4` of `crates/cobaltite-interp/tests/sql/cases.rs` (run and Java), `rawcut.cbl` of `tests/oracle` (the database and the answers: run, compiled and Java).
 - A RAW, or a text such as a VARCHAR2 column gives, of fewer bytes than a fixed `RAW` or `LONG RAW` host variable is the point `USQ070`, refused at every level, as no page tells what the rest of the host variable gets ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql); tests `raw_shorter_than_a_fixed_raw_usq070`, `raw-shorter` and `raw-shorter-text` of `tests/oracle-refused`).
 - A `VARRAW` or `LONG VARRAW` (a `PIC X(n)` or a group) that gets fewer bytes than its data holds gets them and their number in its length field (4-8), but no page tells what the rest of the data gets: the point `USQ078` ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql)). `run` leaves those bytes not known, so a program that uses them ends there; the bytes it got, and the host variable as an input host variable, are known. Compiled programs and Java refuse the statement, as they keep no such marks of parts of fields (T0541; tests `varraw_rest_is_not_known_usq078_4_8`, `varraw-rest` of `tests/oracle-refused`).
@@ -313,6 +314,32 @@ Without a `message`, a statement which ends with "no data found", SQLCODE +1403 
 - The text is that of Oracle Database Error Messages 8.0.5 (15-111), 11.2 (3-39), 12.2 (68-47) and 21 (72-59), the same in all of them.
 
 A text of dynamic SQL which begins with `BEGIN` or `DECLARE` is a block of PL/SQL: in `PREPARE` and `EXECUTE ... USING`, all host variables are in USING, and the answer gives the output ones back with `sets`, named by the host variable of USING or by the placeholder of the block; the tables in the block are found from its statements (G 9-22).
+
+## Texts which a block gives
+
+A block of PL/SQL or a CALL which gives a VARCHAR, or a `PIC X` with `PICX=VARCHAR2`, a longer text than it holds cuts the text, without an error; its indicator variable gets the length of the whole text (Pro*COBOL Programmer's Guide 26, 6.1.3.2 and 6.5.2; the same in 8.0.5 to 23). This holds for the database, the interpreter and the answers of a description, in run, compiled and in Java. A `PIC X` with `PICX=CHARF`, the default, is the point `USQ051` instead ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql)).
+
+With `PICX=VARCHAR2`:
+
+```cobol
+01 NAME PIC X(5).
+01 I PIC S9(4) COMP-5.
+    EXEC SQL EXECUTE
+      BEGIN :NAME:I := 'abcdef'; END;
+    END-EXEC.
+```
+
+`NAME` is `abcde`, `I` is 6 and SQLCODE is 0.
+
+**Who has to act.** No guide tells whether SQLWARN and SQLSTATE 01004 report this cut, as they do for a column. A program which looks at them after such a block stops there, with a message which names the host variable:
+
+- It says: "a block or CALL which gave :NAME a longer text than it holds: … tells that it is cut with no exception and that the indicator gets its length, but not whether SQLWARN and SQLSTATE 01004 tell it".
+- It concerns a program which reads SQLWARN or SQLSTATE, has WHENEVER SQLWARNING with an action, or has the ORACA save the text of the statement at a warning (ORASTXTF 2).
+- What to do: read the indicator instead, which is greater than 0 after a cut, or make the host variable long enough. The next SQL statement sets SQLWARN and SQLSTATE again.
+
+**CHAR padded by PL/SQL.** A text of 8191 characters or more with only blanks after what fits is refused where the host variable has an indicator: the length would be that of Cobaltite's bind. Leave out the indicator, or give the host variable a CHAR variable of the length wanted.
+
+Tests: `blocks_which_give_back_a_text_too_long` of `crates/cobaltite-interp/tests/sql/cases.rs` (run and Java), `textblock.cbl` of `apps/cobaltite-cli/tests/oracle` (the database, the interpreter and the answers) and `text-block-warned` of `tests/oracle-refused`.
 
 ## Pseudotypes of Pro*COBOL
 

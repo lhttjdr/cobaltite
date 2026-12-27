@@ -32,8 +32,43 @@ plsql = "interpreter"
   语句与块一样执行；重载按实参类型选择（[evidence.md](../../evidence/plsql.md#plsql-stored)、
   [evidence.md](../../evidence/plsql.md#plsql-overloads)）。NOCOPY、AUTHID 以及 OR REPLACE 和 EDITIONABLE
   以外的 CREATE 子句予以拒绝。
+- 重载名称的参数在 PLS_INTEGER 与 NUMBER 上不同，而实参是对 NULL 的 NVL、GREATEST 等（`P(NVL(NULL, 5))`）时，予以拒绝：
+  `a call of the overloaded P with an argument whose type is not known before it runs, such as a CASE with results of different types, or a function whose numeric type was not measured`。请先把值放入所需类型的变量，再传该变量。
+- 子程序有 `OUT CHAR` 或 `IN OUT CHAR`（或 NCHAR）参数，而实参不是 CHAR 时，在块执行之前拒绝；存储子程序和 CALL 也一样：
+  `not supported yet in PL/SQL: an OUT or IN OUT parameter of CHAR or NCHAR whose argument is of another type, as no manual tells its length`（`UPL001`）。
+  - `--unspecified UPL001=measured` 取实参的长度，与 Oracle Database Free 相同，并给出警告（[手册未规定的行为](../../unspecified-behaviour.md#plsql-解释器的点)）。它适用于块中的变量。宿主变量至少按 8191 个字符绑定，补了空格的值比宿主变量长，因此被[截断](sql.md#块给出的文本)，`plsql = "database"` 时也一样。有指示变量时在块执行之后拒绝，因为指示变量会得到该绑定的长度：请去掉指示变量，或把所需长度的 CHAR 变量赋给宿主变量。实参不是文本时仍然拒绝。
+  - 受影响：VARCHAR2 变量，以及不是 CHAR 的宿主变量，即 `PICX=VARCHAR2` 时的 `PIC X` 和 VARCHAR。
+  - 不受影响：`PICX=CHARF`（默认）时的 `PIC X`、CHAR 变量，以及 `IN CHAR` 参数。
+  - NAME 为 `PIC X(5)` 时，下面的块在 `PICX=VARCHAR2` 下被拒绝：
+
+  ```cobol
+  EXEC SQL EXECUTE
+    DECLARE
+      PROCEDURE GIVE(X OUT CHAR) IS BEGIN X := 'AB'; END;
+    BEGIN
+      GIVE(:NAME);
+    END;
+  END-EXEC
+  ```
+
+  - 办法：传给它一个所需长度的 CHAR 变量。下面的块在两种 PICX 下都能执行：
+
+  ```cobol
+  EXEC SQL EXECUTE
+    DECLARE
+      C CHAR(5);
+      PROCEDURE GIVE(X OUT CHAR) IS BEGIN X := 'AB'; END;
+    BEGIN
+      GIVE(C);
+      :NAME := C;
+    END;
+  END-EXEC
+  ```
+
+  - 也可以把参数改为 VARCHAR2，或用 `PICX=CHARF` 编译。
+  - 查找记录：[evidence.md](../../evidence/plsql.md#plsql-char-parameters)。测试：`a_char_out_parameter_of_another_type_in_the_guide`（cobaltite-interp）。
 - DBMS_LOB 处理块内部的 LOB，不需要数据库或答案：CLOB、BLOB 和 NCLOB 变量，临时 LOB（CREATETEMPORARY 和 FREETEMPORARY），把文本赋给 CLOB 或 NCLOB，以及 OPEN、CLOSE、ISOPEN、GETLENGTH、READ、WRITE、WRITEAPPEND、APPEND、ERASE、TRIM、SUBSTR、INSTR、COPY 和 COMPARE（[evidence.md](../../evidence/plsql.md#plsql-dbms-lob)）。块的绑定变量是 LOB 定位符时拒绝，因为该 LOB 属于输入描述或数据库。
-- 时区：TIMESTAMP WITH TIME ZONE 和 TIMESTAMP WITH LOCAL TIME ZONE 的变量和带偏移的字面量，SESSIONTIMEZONE、DBTIMEZONE、CURRENT_TIMESTAMP、LOCALTIMESTAMP、SYSTIMESTAMP、FROM_TZ、SYS_EXTRACT_UTC、TZ_OFFSET、AT TIME ZONE 和 AT LOCAL，以及 TIMEZONE_HOUR、TIMEZONE_MINUTE、TIMEZONE_REGION、TIMEZONE_ABBR 的 EXTRACT（[evidence.md](../../evidence/plsql.md#plsql-time-zones)）。块的文本含时区字样时，解释器从数据库读取会话和数据库的时区；没有数据库时二者都是 `+00:00`。需要偏移的地方拒绝时区区域名（Europe/Paris、US/Eastern），因为它需要数据库的时区文件。
+- 时区：TIMESTAMP WITH TIME ZONE 和 TIMESTAMP WITH LOCAL TIME ZONE 的变量和带偏移的字面量，SESSIONTIMEZONE、DBTIMEZONE、SYSDATE、CURRENT_DATE、CURRENT_TIMESTAMP、LOCALTIMESTAMP、SYSTIMESTAMP、FROM_TZ、SYS_EXTRACT_UTC、TZ_OFFSET、AT TIME ZONE 和 AT LOCAL，以及 TIMEZONE_HOUR、TIMEZONE_MINUTE、TIMEZONE_REGION、TIMEZONE_ABBR 的 EXTRACT（[evidence.md](../../evidence/plsql.md#plsql-time-zones)）。块或存储子程序的文本含时区字样时，解释器从数据库读取会话和数据库的时区；没有数据库时二者都是 `+00:00`。SYSDATE 和 SYSTIMESTAMP 是数据库服务器的时间，因此程序在 `plsql = "interpreter"` 和 `"database"` 下结果相同；没有数据库时是本机时钟，时区为 `+00:00`。需要偏移的地方拒绝时区区域名（Europe/Paris、US/Eastern），因为它需要数据库的时区文件。
 - 还没做的，以及手册没写的，用 `not supported yet` 拒绝，不做猜测（[evidence.md](../../evidence/plsql.md#plsql-number-arithmetic)）。
 - 错误消息用 `kind` 对应版本的文本：19 和 21 没有 `Help:` 行，23 和 26 有（[evidence.md](../../evidence/plsql.md#plsql-versions)）。
 - 测试：`blocks_of_pl_sql_by_the_interpreter`（crates/cobaltite-interp/tests/sql），以及 apps/cobaltite-cli/tests/oracle/plsql（用答案加解释器，和用数据库各跑一次）。
@@ -72,7 +107,7 @@ plsql = "interpreter"
 - UPDATE 和 DELETE 中的 WHERE CURRENT OF（LR 23 第 14 章“UPDATE Statement Extensions”、“DELETE Statement Extension”；第 7 章 7-53“SELECT FOR UPDATE and FOR UPDATE Cursors”）：游标必须是声明为 FOR UPDATE 的显式游标，语句修改它上一次 FETCH 取到的行，不再次 FETCH 以及 COMMIT 或 ROLLBACK 之后也是同一行。FETCH 之前或 FETCH 没有取到行之后是 ORA-01410；游标未打开或已关闭是 ORA-01001。没有 FOR UPDATE 的游标是 PLS-00404，未声明的是 PLS-00201，游标变量是 PLS-00413，都在名字处，并带 ORA-03058 和 SQL Statement ignored。有数据库时游标查询额外选出 ROWID 列，语句中为 `ROWID = :placeholder`；用答案时游标查询给出其列，UPDATE 或 DELETE 的答案是按原样写的语句。存储子程序走同一路径（[evidence.md](../../evidence/plsql.md#plsql-static-sql)）。
 - 静态 SQL 接受 DATE、TIMESTAMP、RAW、ROWID 和 BOOLEAN 的变量和列（LR 23 第 4 章）：SELECT INTO、BULK COLLECT 和 RETURNING INTO 把它们放入这些类型的变量（DATE 或 TIMESTAMP 用数据库的默认格式；RAW 为十六进制字符，超过 2n 时是 ORA-06502 "raw variable length too long"；ROWID 为其字符；BOOLEAN），RAW、DATE 和 BOOLEAN 变量在 SQL 中按这些类型绑定。用答案时值的文本以同样方式放入变量，存储子程序也一样（[evidence.md](../../evidence/plsql.md#plsql-static-sql)）。
 - 块的文本绑定变量可容纳 8191 个字符（32764 字节）：这些字符的 `LENGTH(:1)` 为 8191，SELECT INTO 列或 ROWID 写入其中，`WHERE ROWID = :1` 是 ORA-01410，`WHERE DUMMY = :1` 是 ORA-01722，以空格补到 8191 个字符的日期文本放入 DATE 变量后等于该日期（[evidence.md](../../evidence/plsql.md#plsql-static-sql)）。
-- NCHAR 和 NVARCHAR2 变量（国家字符集 AL16UTF16，长度按字符计），以及表达式中的 SOUNDEX、COMPOSE、DECOMPOSE、NCHR 和 CAST（SQL Language Reference 23 第 7 章，表 7-1，第 61 页）。CAST 写成 `CAST(expr AS type)`，在 PL/SQL 中类型不能带长度、精度或标度；它接受的转换、结果的字符集和错误见 [evidence.md](../../evidence/plsql.md#plsql-national-functions)。
+- NCHAR 和 NVARCHAR2 变量（国家字符集 AL16UTF16，长度按字符计），以及表达式中的 SOUNDEX、COMPOSE、DECOMPOSE、NCHR 和 CAST（SQL Language Reference 23 第 7 章，表 7-1，第 61 页）。CAST 写成 `CAST(expr AS type)`，在 PL/SQL 中类型不能带长度、精度或标度；数字到 INTEGER、SMALLINT、DECIMAL 或 NUMERIC 舍入为整数，但在 Oracle 不舍入的位置，块会终止：`not supported yet in PL/SQL: a CAST of a text to INTEGER, SMALLINT, DECIMAL or NUMERIC with digits after the point, or more than 38 before it, which goes straight into a NUMBER …: Oracle does not round it there. Put it into a variable of the block first`。请在块中声明 `N NUMBER`，写成 `N := CAST(T AS INTEGER); :HV := N;`；它接受的转换、结果的字符集和错误见 [evidence.md](../../evidence/plsql.md#plsql-national-functions)。
 - NLS_UPPER、NLS_LOWER、NLS_INITCAP、NLSSORT（BINARY 和 BINARY_CI）、NLS_CHARSET_NAME、NLS_CHARSET_ID、NLS_CHARSET_DECL_LEN，以及日期时间和间隔的 EXTRACT（SQL Language Reference 23 第 7 章）；Oracle 没有的 NLS_SORT 是 ORA-06502，NLSSORT 的语言排序予以拒绝（[evidence.md](../../evidence/plsql.md#plsql-nls-functions)）。
 - 函数中 ASCII 以外的字符：UPPER、LOWER 和 INITCAP 使用 Oracle 的大小写表（按码点，分 AL32UTF8 和 AL16UTF16；数据库字符集不做使字符变长的大小写转换），ASCII 给出字节数或 UTF-16 单元数，127 以上的 CHR 给出该数在 AL32UTF8 中的字节（在字符中间结束时是 ORA-29275），切到字符中间的 SUBSTRB 为其字节补空格（NCHAR 或 NVARCHAR2 中取完整的 UTF-16 单元），NEXT_DAY 按 LOWER 的大小写读星期，日期 ROUND 或 TRUNC 的格式含 ASCII 以外的字符是 ORA-01821（[evidence.md](../../evidence/plsql.md#plsql-other-characters)）。
 - 在任何字符集中（包括 NCHAR 和 NVARCHAR2），只要 ASCII 以外的字符会被计数（在文本中，或在用到的填充字符中），LPAD 和 RPAD 就被拒绝（T0497），消息会说明是文本还是填充字符（T0568）。n 是结果在终端上显示的长度，在某些多字节字符集中与字符数不同（SQL Language Reference 19c、23ai 和 26ai 第 7 章 LPAD、RPAD），而没有手册给出字符的显示长度。
@@ -180,7 +215,7 @@ plsql = "interpreter"
 - 带 NaN 和无穷的 IEEE 算术和比较，IS [NOT] NAN 和 IS [NOT] INFINITE。
 - 与 NUMBER、PLS_INTEGER 和文本之间以 Oracle 的文本形式（`1.5E+000`）转换，TO_BINARY_FLOAT、TO_BINARY_DOUBLE、NANVL、TO_CHAR 和 TO_NUMBER，以及 DATE 加天数。
 - 静态 SQL 中的这两种类型的变量和列。
-- 拒绝：无穷或 1.0E+126 以上的值放入 NUMBER（Oracle 给出显示为 `~` 的 NUMBER）、这两种类型的其他 SQL 函数、CAST，以及其列的 BULK COLLECT（[evidence.md](../../evidence/plsql.md#plsql-binary-float)）。
+- 拒绝：无穷或 1.0E+126 以上的值放入 NUMBER（Oracle 给出显示为 `~` 的 NUMBER）、这两种类型的其他 SQL 函数、它们到文本或 BOOLEAN 的 CAST，以及其列的 BULK COLLECT（[evidence.md](../../evidence/plsql.md#plsql-binary-float)）。
 - 测试：crates/cobaltite-plsql/tests/cases/binary_float.toml，对照 Oracle Database Free 23.26.4 检查。
 
 会话函数 USER、UID、SYS_CONTEXT 和 SYS_GUID（SQL Language Reference 23 第 7 章）有 `connect` 时取数据库的值，没有时取 `[database.session]` 的值：

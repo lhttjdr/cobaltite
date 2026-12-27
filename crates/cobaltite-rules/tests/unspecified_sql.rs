@@ -149,6 +149,29 @@ fn a_national_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd() {
     }
 }
 
+/// UPL001: the length of a parameter OUT or IN OUT of CHAR of a subprogram of PL/SQL whose argument is a text of another type (PL/SQL Language
+/// Reference 19, ch. 13, "Formal Parameter Declaration"; docs/evidence/plsql.md, plsql-char-parameters). Refused by default; `measured` takes what
+/// Oracle Database Free 23.26.4 does, that of the argument, with a notice which names it; `unguaranteed` has no choice. The place is
+/// tested in crates/cobaltite-interp/tests/sql/cases.rs (`a_char_out_parameter_of_another_type_in_the_guide`).
+#[test]
+fn the_length_of_a_char_parameter_out() {
+    match registry().decide("UPL001", &Policy::default()) {
+        Decision::Refuse(r) => assert_eq!(r.why, Why::Refused, "{}", r.text),
+        d => panic!("UPL001 is accepted by default: {d:?}"),
+    }
+    match registry().decide("UPL001", &policy("UPL001=measured")) {
+        Decision::Accept { value, notice } => {
+            assert_eq!(value, "of-argument");
+            assert!(notice.text.contains("Oracle Database Free") && notice.text.contains("23.26.4"), "{}", notice.text);
+        }
+        d => panic!("UPL001 is not accepted at measured: {d:?}"),
+    }
+    match registry().decide("UPL001", &policy("UPL001=unguaranteed")) {
+        Decision::Refuse(r) => assert_eq!(r.why, Why::NoChoice, "{}", r.text),
+        d => panic!("UPL001 is accepted at unguaranteed: {d:?}"),
+    }
+}
+
 /// USQ056: a value which a block gives a text bind variable, longer than the bind of the client, with
 /// NLS_LANG in another character set than the database (OCI Programmer's Guide 19c, GUID-2A4C92CD).
 /// Refused by default; `measured` takes what Oracle Database Free 23.26.4 does, "oracle" (the value

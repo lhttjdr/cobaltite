@@ -330,7 +330,12 @@ pub(super) fn family(m: &Machine, name: &[Name], arguments: &[Expr]) -> Option<F
         "ADD_MONTHS" | "LAST_DAY" | "NEXT_DAY" | "FROM_TZ" | "SYS_EXTRACT_UTC" => Some(Family::Datetime),
         "TZ_OFFSET" => Some(Family::Text),
         // ROUND and TRUNC of a date are a DATE, of a number a number.
-        "ROUND" | "TRUNC" => family_of(m, arguments.first()?).filter(|f| matches!(f, Family::Number | Family::Datetime)),
+        "ROUND" | "TRUNC" => match family_of(m, arguments.first()?)? {
+            Family::Datetime => Some(Family::Datetime),
+            // Measured: a text is converted to a NUMBER.
+            Family::Number | Family::Text => Some(Family::Number),
+            _ => None,
+        },
         "NVL" | "COALESCE" | "NULLIF" => arguments.iter().find_map(|a| family_of(m, a)),
         "GREATEST" | "LEAST" => family_of(m, arguments.first()?),
         "NVL2" => arguments.get(1).and_then(|a| family_of(m, a)).or_else(|| arguments.get(2).and_then(|a| family_of(m, a))),

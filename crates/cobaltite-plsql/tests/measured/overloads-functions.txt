@@ -1,0 +1,1460 @@
+# Which of four overloads with one parameter, NUMBER (N), PLS_INTEGER (I), BINARY_FLOAT (F) and BINARY_DOUBLE (G), a numeric expression chooses at
+# Oracle Database Free 23.26.4, the same in AL32UTF8 and JA16SJIS. 00307 is PLS-00307, ORA an error when it runs.
+ABS(N) | N
+ABS(I) | I
+ABS(F) | F
+ABS(G) | G
+ABS(V) | N
+ABS(5) | I
+ABS(1.5) | N
+ABS(1.5f) | F
+ABS(1.5d) | G
+ABS('5') | N
+ABS(-5) | I
+ABS(VZ) | N
+SIGN(N) | I
+SIGN(I) | I
+SIGN(F) | I
+SIGN(G) | I
+SIGN(V) | I
+SIGN(5) | I
+SIGN(1.5) | I
+SIGN(1.5f) | I
+SIGN(1.5d) | I
+SIGN('5') | I
+SIGN(-5) | I
+SIGN(VZ) | I
+CEIL(N) | N
+CEIL(I) | N
+CEIL(F) | F
+CEIL(G) | G
+CEIL(V) | N
+CEIL(5) | N
+CEIL(1.5) | N
+CEIL(1.5f) | F
+CEIL(1.5d) | G
+CEIL('5') | N
+CEIL(-5) | N
+CEIL(VZ) | N
+FLOOR(N) | N
+FLOOR(I) | N
+FLOOR(F) | F
+FLOOR(G) | G
+FLOOR(V) | N
+FLOOR(5) | N
+FLOOR(1.5) | N
+FLOOR(1.5f) | F
+FLOOR(1.5d) | G
+FLOOR('5') | N
+FLOOR(-5) | N
+FLOOR(VZ) | N
+SQRT(N) | N
+SQRT(I) | N
+SQRT(F) | F
+SQRT(G) | G
+SQRT(V) | N
+SQRT(5) | N
+SQRT(1.5) | N
+SQRT(1.5f) | F
+SQRT(1.5d) | G
+SQRT('5') | N
+SQRT(-5) | ORA
+SQRT(VZ) | N
+EXP(N) | N
+EXP(I) | N
+EXP(F) | G
+EXP(G) | G
+EXP(V) | N
+EXP(5) | N
+EXP(1.5) | N
+EXP(1.5f) | G
+EXP(1.5d) | G
+EXP('5') | N
+EXP(-5) | N
+EXP(VZ) | N
+LN(N) | N
+LN(I) | N
+LN(F) | G
+LN(G) | G
+LN(V) | N
+LN(5) | N
+LN(1.5) | N
+LN(1.5f) | G
+LN(1.5d) | G
+LN('5') | N
+LN(-5) | ORA
+LN(VZ) | N
+SIN(N) | N
+SIN(I) | N
+SIN(F) | G
+SIN(G) | G
+SIN(V) | N
+SIN(5) | N
+SIN(1.5) | N
+SIN(1.5f) | G
+SIN(1.5d) | G
+SIN('5') | N
+SIN(-5) | N
+SIN(VZ) | N
+COS(N) | N
+COS(I) | N
+COS(F) | G
+COS(G) | G
+COS(V) | N
+COS(5) | N
+COS(1.5) | N
+COS(1.5f) | G
+COS(1.5d) | G
+COS('5') | N
+COS(-5) | N
+COS(VZ) | N
+TAN(N) | N
+TAN(I) | N
+TAN(F) | G
+TAN(G) | G
+TAN(V) | N
+TAN(5) | N
+TAN(1.5) | N
+TAN(1.5f) | G
+TAN(1.5d) | G
+TAN('5') | N
+TAN(-5) | N
+TAN(VZ) | N
+ASIN(N) | N
+ASIN(I) | N
+ASIN(F) | G
+ASIN(G) | G
+ASIN(V) | ORA
+ASIN(5) | ORA
+ASIN(1.5) | ORA
+ASIN(1.5f) | G
+ASIN(1.5d) | G
+ASIN('5') | ORA
+ASIN(-5) | ORA
+ASIN(VZ) | ORA
+ACOS(N) | N
+ACOS(I) | N
+ACOS(F) | G
+ACOS(G) | G
+ACOS(V) | ORA
+ACOS(5) | ORA
+ACOS(1.5) | ORA
+ACOS(1.5f) | G
+ACOS(1.5d) | G
+ACOS('5') | ORA
+ACOS(-5) | ORA
+ACOS(VZ) | ORA
+ATAN(N) | N
+ATAN(I) | N
+ATAN(F) | G
+ATAN(G) | G
+ATAN(V) | N
+ATAN(5) | N
+ATAN(1.5) | N
+ATAN(1.5f) | G
+ATAN(1.5d) | G
+ATAN('5') | N
+ATAN(-5) | N
+ATAN(VZ) | N
+SINH(N) | N
+SINH(I) | N
+SINH(F) | G
+SINH(G) | G
+SINH(V) | N
+SINH(5) | N
+SINH(1.5) | N
+SINH(1.5f) | G
+SINH(1.5d) | G
+SINH('5') | N
+SINH(-5) | N
+SINH(VZ) | N
+COSH(N) | N
+COSH(I) | N
+COSH(F) | G
+COSH(G) | G
+COSH(V) | N
+COSH(5) | N
+COSH(1.5) | N
+COSH(1.5f) | G
+COSH(1.5d) | G
+COSH('5') | N
+COSH(-5) | N
+COSH(VZ) | N
+TANH(N) | N
+TANH(I) | N
+TANH(F) | G
+TANH(G) | G
+TANH(V) | N
+TANH(5) | N
+TANH(1.5) | N
+TANH(1.5f) | G
+TANH(1.5d) | G
+TANH('5') | N
+TANH(-5) | N
+TANH(VZ) | N
+ROUND(N) | N
+ROUND(I) | I
+ROUND(F) | F
+ROUND(G) | G
+ROUND(V) | N
+ROUND(5) | I
+ROUND(1.5) | N
+ROUND(1.5f) | F
+ROUND(1.5d) | G
+ROUND('5') | N
+ROUND(-5) | I
+ROUND(VZ) | N
+TRUNC(N) | N
+TRUNC(I) | I
+TRUNC(F) | F
+TRUNC(G) | G
+TRUNC(V) | N
+TRUNC(5) | I
+TRUNC(1.5) | N
+TRUNC(1.5f) | F
+TRUNC(1.5d) | G
+TRUNC('5') | N
+TRUNC(-5) | I
+TRUNC(VZ) | N
+TO_NUMBER(N) | N
+TO_NUMBER(I) | N
+TO_NUMBER(F) | N
+TO_NUMBER(G) | N
+TO_NUMBER(V) | N
+TO_NUMBER(5) | N
+TO_NUMBER(1.5) | N
+TO_NUMBER(1.5f) | N
+TO_NUMBER(1.5d) | N
+TO_NUMBER('5') | N
+TO_NUMBER(-5) | N
+TO_NUMBER(VZ) | N
+TO_BINARY_FLOAT(N) | F
+TO_BINARY_FLOAT(I) | F
+TO_BINARY_FLOAT(F) | F
+TO_BINARY_FLOAT(G) | F
+TO_BINARY_FLOAT(V) | F
+TO_BINARY_FLOAT(5) | F
+TO_BINARY_FLOAT(1.5) | F
+TO_BINARY_FLOAT(1.5f) | F
+TO_BINARY_FLOAT(1.5d) | F
+TO_BINARY_FLOAT('5') | F
+TO_BINARY_FLOAT(-5) | F
+TO_BINARY_FLOAT(VZ) | F
+TO_BINARY_DOUBLE(N) | G
+TO_BINARY_DOUBLE(I) | G
+TO_BINARY_DOUBLE(F) | G
+TO_BINARY_DOUBLE(G) | G
+TO_BINARY_DOUBLE(V) | G
+TO_BINARY_DOUBLE(5) | G
+TO_BINARY_DOUBLE(1.5) | G
+TO_BINARY_DOUBLE(1.5f) | G
+TO_BINARY_DOUBLE(1.5d) | G
+TO_BINARY_DOUBLE('5') | G
+TO_BINARY_DOUBLE(-5) | G
+TO_BINARY_DOUBLE(VZ) | G
+ROUND(N, 1) | N
+ROUND(I, 1) | I
+ROUND(F, 1) | N
+ROUND(G, 1) | N
+ROUND(V, 1) | N
+ROUND(5, 1) | I
+ROUND(1.5, 1) | N
+ROUND(1.5f, 1) | N
+ROUND(1.5d, 1) | N
+ROUND('5', 1) | N
+ROUND(-5, 1) | I
+ROUND(VZ, 1) | N
+TRUNC(N, 1) | N
+TRUNC(I, 1) | I
+TRUNC(F, 1) | N
+TRUNC(G, 1) | N
+TRUNC(V, 1) | N
+TRUNC(5, 1) | I
+TRUNC(1.5, 1) | N
+TRUNC(1.5f, 1) | N
+TRUNC(1.5d, 1) | N
+TRUNC('5', 1) | N
+TRUNC(-5, 1) | I
+TRUNC(VZ, 1) | N
+MOD(N, N) | N
+MOD(N, I) | N
+MOD(N, F) | F
+MOD(N, G) | G
+MOD(N, V) | N
+MOD(N, 5) | N
+MOD(N, 1.5) | N
+MOD(I, N) | N
+MOD(I, I) | N
+MOD(I, F) | F
+MOD(I, G) | G
+MOD(I, V) | N
+MOD(I, 5) | N
+MOD(I, 1.5) | N
+MOD(F, N) | F
+MOD(F, I) | F
+MOD(F, F) | F
+MOD(F, G) | G
+MOD(F, V) | F
+MOD(F, 5) | F
+MOD(F, 1.5) | F
+MOD(G, N) | G
+MOD(G, I) | G
+MOD(G, F) | G
+MOD(G, G) | G
+MOD(G, V) | G
+MOD(G, 5) | G
+MOD(G, 1.5) | G
+MOD(V, N) | N
+MOD(V, I) | N
+MOD(V, F) | F
+MOD(V, G) | G
+MOD(V, V) | N
+MOD(V, 5) | N
+MOD(V, 1.5) | N
+MOD(5, N) | N
+MOD(5, I) | N
+MOD(5, F) | F
+MOD(5, G) | G
+MOD(5, V) | N
+MOD(5, 5) | N
+MOD(5, 1.5) | N
+MOD(1.5, N) | N
+MOD(1.5, I) | N
+MOD(1.5, F) | F
+MOD(1.5, G) | G
+MOD(1.5, V) | N
+MOD(1.5, 5) | N
+MOD(1.5, 1.5) | N
+REMAINDER(N, N) | N
+REMAINDER(N, I) | N
+REMAINDER(N, F) | F
+REMAINDER(N, G) | G
+REMAINDER(N, V) | N
+REMAINDER(N, 5) | N
+REMAINDER(N, 1.5) | N
+REMAINDER(I, N) | N
+REMAINDER(I, I) | N
+REMAINDER(I, F) | F
+REMAINDER(I, G) | G
+REMAINDER(I, V) | N
+REMAINDER(I, 5) | N
+REMAINDER(I, 1.5) | N
+REMAINDER(F, N) | F
+REMAINDER(F, I) | F
+REMAINDER(F, F) | F
+REMAINDER(F, G) | G
+REMAINDER(F, V) | F
+REMAINDER(F, 5) | F
+REMAINDER(F, 1.5) | F
+REMAINDER(G, N) | G
+REMAINDER(G, I) | G
+REMAINDER(G, F) | G
+REMAINDER(G, G) | G
+REMAINDER(G, V) | G
+REMAINDER(G, 5) | G
+REMAINDER(G, 1.5) | G
+REMAINDER(V, N) | N
+REMAINDER(V, I) | N
+REMAINDER(V, F) | F
+REMAINDER(V, G) | G
+REMAINDER(V, V) | N
+REMAINDER(V, 5) | N
+REMAINDER(V, 1.5) | N
+REMAINDER(5, N) | N
+REMAINDER(5, I) | N
+REMAINDER(5, F) | F
+REMAINDER(5, G) | G
+REMAINDER(5, V) | N
+REMAINDER(5, 5) | N
+REMAINDER(5, 1.5) | N
+REMAINDER(1.5, N) | N
+REMAINDER(1.5, I) | N
+REMAINDER(1.5, F) | F
+REMAINDER(1.5, G) | G
+REMAINDER(1.5, V) | N
+REMAINDER(1.5, 5) | N
+REMAINDER(1.5, 1.5) | N
+POWER(N, N) | N
+POWER(N, I) | N
+POWER(N, F) | G
+POWER(N, G) | G
+POWER(N, V) | N
+POWER(N, 5) | N
+POWER(N, 1.5) | N
+POWER(I, N) | N
+POWER(I, I) | N
+POWER(I, F) | G
+POWER(I, G) | G
+POWER(I, V) | N
+POWER(I, 5) | N
+POWER(I, 1.5) | N
+POWER(F, N) | G
+POWER(F, I) | G
+POWER(F, F) | G
+POWER(F, G) | G
+POWER(F, V) | G
+POWER(F, 5) | G
+POWER(F, 1.5) | G
+POWER(G, N) | G
+POWER(G, I) | G
+POWER(G, F) | G
+POWER(G, G) | G
+POWER(G, V) | G
+POWER(G, 5) | G
+POWER(G, 1.5) | G
+POWER(V, N) | N
+POWER(V, I) | N
+POWER(V, F) | G
+POWER(V, G) | G
+POWER(V, V) | N
+POWER(V, 5) | N
+POWER(V, 1.5) | N
+POWER(5, N) | N
+POWER(5, I) | N
+POWER(5, F) | G
+POWER(5, G) | G
+POWER(5, V) | N
+POWER(5, 5) | N
+POWER(5, 1.5) | N
+POWER(1.5, N) | N
+POWER(1.5, I) | N
+POWER(1.5, F) | G
+POWER(1.5, G) | G
+POWER(1.5, V) | N
+POWER(1.5, 5) | N
+POWER(1.5, 1.5) | N
+LOG(N, N) | N
+LOG(N, I) | N
+LOG(N, F) | G
+LOG(N, G) | G
+LOG(N, V) | N
+LOG(N, 5) | N
+LOG(N, 1.5) | N
+LOG(I, N) | N
+LOG(I, I) | N
+LOG(I, F) | G
+LOG(I, G) | G
+LOG(I, V) | N
+LOG(I, 5) | N
+LOG(I, 1.5) | N
+LOG(F, N) | G
+LOG(F, I) | G
+LOG(F, F) | G
+LOG(F, G) | G
+LOG(F, V) | G
+LOG(F, 5) | G
+LOG(F, 1.5) | G
+LOG(G, N) | G
+LOG(G, I) | G
+LOG(G, F) | G
+LOG(G, G) | G
+LOG(G, V) | G
+LOG(G, 5) | G
+LOG(G, 1.5) | G
+LOG(V, N) | N
+LOG(V, I) | N
+LOG(V, F) | G
+LOG(V, G) | G
+LOG(V, V) | N
+LOG(V, 5) | N
+LOG(V, 1.5) | N
+LOG(5, N) | N
+LOG(5, I) | N
+LOG(5, F) | G
+LOG(5, G) | G
+LOG(5, V) | N
+LOG(5, 5) | N
+LOG(5, 1.5) | N
+LOG(1.5, N) | N
+LOG(1.5, I) | N
+LOG(1.5, F) | G
+LOG(1.5, G) | G
+LOG(1.5, V) | N
+LOG(1.5, 5) | N
+LOG(1.5, 1.5) | N
+ATAN2(N, N) | N
+ATAN2(N, I) | N
+ATAN2(N, F) | G
+ATAN2(N, G) | G
+ATAN2(N, V) | N
+ATAN2(N, 5) | N
+ATAN2(N, 1.5) | N
+ATAN2(I, N) | N
+ATAN2(I, I) | N
+ATAN2(I, F) | G
+ATAN2(I, G) | G
+ATAN2(I, V) | N
+ATAN2(I, 5) | N
+ATAN2(I, 1.5) | N
+ATAN2(F, N) | G
+ATAN2(F, I) | G
+ATAN2(F, F) | G
+ATAN2(F, G) | G
+ATAN2(F, V) | G
+ATAN2(F, 5) | G
+ATAN2(F, 1.5) | G
+ATAN2(G, N) | G
+ATAN2(G, I) | G
+ATAN2(G, F) | G
+ATAN2(G, G) | G
+ATAN2(G, V) | G
+ATAN2(G, 5) | G
+ATAN2(G, 1.5) | G
+ATAN2(V, N) | N
+ATAN2(V, I) | N
+ATAN2(V, F) | G
+ATAN2(V, G) | G
+ATAN2(V, V) | N
+ATAN2(V, 5) | N
+ATAN2(V, 1.5) | N
+ATAN2(5, N) | N
+ATAN2(5, I) | N
+ATAN2(5, F) | G
+ATAN2(5, G) | G
+ATAN2(5, V) | N
+ATAN2(5, 5) | N
+ATAN2(5, 1.5) | N
+ATAN2(1.5, N) | N
+ATAN2(1.5, I) | N
+ATAN2(1.5, F) | G
+ATAN2(1.5, G) | G
+ATAN2(1.5, V) | N
+ATAN2(1.5, 5) | N
+ATAN2(1.5, 1.5) | N
+NANVL(N, N) | N
+NANVL(N, I) | N
+NANVL(N, F) | F
+NANVL(N, G) | G
+NANVL(N, V) | N
+NANVL(N, 5) | N
+NANVL(N, 1.5) | N
+NANVL(I, N) | N
+NANVL(I, I) | N
+NANVL(I, F) | F
+NANVL(I, G) | G
+NANVL(I, V) | N
+NANVL(I, 5) | N
+NANVL(I, 1.5) | N
+NANVL(F, N) | F
+NANVL(F, I) | F
+NANVL(F, F) | F
+NANVL(F, G) | G
+NANVL(F, V) | F
+NANVL(F, 5) | F
+NANVL(F, 1.5) | F
+NANVL(G, N) | G
+NANVL(G, I) | G
+NANVL(G, F) | G
+NANVL(G, G) | G
+NANVL(G, V) | G
+NANVL(G, 5) | G
+NANVL(G, 1.5) | G
+NANVL(V, N) | N
+NANVL(V, I) | N
+NANVL(V, F) | F
+NANVL(V, G) | G
+NANVL(V, V) | N
+NANVL(V, 5) | N
+NANVL(V, 1.5) | N
+NANVL(5, N) | N
+NANVL(5, I) | N
+NANVL(5, F) | F
+NANVL(5, G) | G
+NANVL(5, V) | N
+NANVL(5, 5) | N
+NANVL(5, 1.5) | N
+NANVL(1.5, N) | N
+NANVL(1.5, I) | N
+NANVL(1.5, F) | F
+NANVL(1.5, G) | G
+NANVL(1.5, V) | N
+NANVL(1.5, 5) | N
+NANVL(1.5, 1.5) | N
+BITAND(N, N) | N
+BITAND(N, I) | N
+BITAND(N, F) | N
+BITAND(N, G) | N
+BITAND(N, V) | N
+BITAND(N, 5) | N
+BITAND(N, 1.5) | N
+BITAND(I, N) | N
+BITAND(I, I) | I
+BITAND(I, F) | 00307
+BITAND(I, G) | 00307
+BITAND(I, V) | N
+BITAND(I, 5) | I
+BITAND(I, 1.5) | N
+BITAND(F, N) | N
+BITAND(F, I) | 00307
+BITAND(F, F) | N
+BITAND(F, G) | N
+BITAND(F, V) | N
+BITAND(F, 5) | 00307
+BITAND(F, 1.5) | N
+BITAND(G, N) | N
+BITAND(G, I) | 00307
+BITAND(G, F) | N
+BITAND(G, G) | N
+BITAND(G, V) | N
+BITAND(G, 5) | 00307
+BITAND(G, 1.5) | N
+BITAND(V, N) | N
+BITAND(V, I) | N
+BITAND(V, F) | N
+BITAND(V, G) | N
+BITAND(V, V) | N
+BITAND(V, 5) | N
+BITAND(V, 1.5) | N
+BITAND(5, N) | N
+BITAND(5, I) | I
+BITAND(5, F) | 00307
+BITAND(5, G) | 00307
+BITAND(5, V) | N
+BITAND(5, 5) | I
+BITAND(5, 1.5) | N
+BITAND(1.5, N) | N
+BITAND(1.5, I) | N
+BITAND(1.5, F) | N
+BITAND(1.5, G) | N
+BITAND(1.5, V) | N
+BITAND(1.5, 5) | N
+BITAND(1.5, 1.5) | N
+NVL(N, N) | N
+NVL(N, I) | N
+NVL(N, F) | F
+NVL(N, G) | G
+NVL(N, V) | N
+NVL(N, 5) | N
+NVL(N, 1.5) | N
+NVL(I, N) | N
+NVL(I, I) | I
+NVL(I, F) | F
+NVL(I, G) | G
+NVL(I, V) | N
+NVL(I, 5) | I
+NVL(I, 1.5) | N
+NVL(F, N) | F
+NVL(F, I) | F
+NVL(F, F) | F
+NVL(F, G) | G
+NVL(F, V) | F
+NVL(F, 5) | F
+NVL(F, 1.5) | F
+NVL(G, N) | G
+NVL(G, I) | G
+NVL(G, F) | G
+NVL(G, G) | G
+NVL(G, V) | G
+NVL(G, 5) | G
+NVL(G, 1.5) | G
+NVL(V, N) | N
+NVL(V, I) | N
+NVL(V, F) | N
+NVL(V, G) | N
+NVL(V, V) | N
+NVL(V, 5) | N
+NVL(V, 1.5) | N
+NVL(5, N) | N
+NVL(5, I) | I
+NVL(5, F) | F
+NVL(5, G) | G
+NVL(5, V) | N
+NVL(5, 5) | I
+NVL(5, 1.5) | N
+NVL(1.5, N) | N
+NVL(1.5, I) | N
+NVL(1.5, F) | F
+NVL(1.5, G) | G
+NVL(1.5, V) | N
+NVL(1.5, 5) | N
+NVL(1.5, 1.5) | N
+GREATEST(N, N) | N
+GREATEST(N, I) | N
+GREATEST(N, F) | F
+GREATEST(N, G) | G
+GREATEST(N, V) | N
+GREATEST(N, 5) | N
+GREATEST(N, 1.5) | N
+GREATEST(I, N) | N
+GREATEST(I, I) | I
+GREATEST(I, F) | F
+GREATEST(I, G) | G
+GREATEST(I, V) | N
+GREATEST(I, 5) | I
+GREATEST(I, 1.5) | N
+GREATEST(F, N) | F
+GREATEST(F, I) | F
+GREATEST(F, F) | F
+GREATEST(F, G) | G
+GREATEST(F, V) | F
+GREATEST(F, 5) | F
+GREATEST(F, 1.5) | F
+GREATEST(G, N) | G
+GREATEST(G, I) | G
+GREATEST(G, F) | G
+GREATEST(G, G) | G
+GREATEST(G, V) | G
+GREATEST(G, 5) | G
+GREATEST(G, 1.5) | G
+GREATEST(V, N) | N
+GREATEST(V, I) | N
+GREATEST(V, F) | N
+GREATEST(V, G) | N
+GREATEST(V, V) | N
+GREATEST(V, 5) | N
+GREATEST(V, 1.5) | N
+GREATEST(5, N) | N
+GREATEST(5, I) | I
+GREATEST(5, F) | F
+GREATEST(5, G) | G
+GREATEST(5, V) | N
+GREATEST(5, 5) | I
+GREATEST(5, 1.5) | N
+GREATEST(1.5, N) | N
+GREATEST(1.5, I) | N
+GREATEST(1.5, F) | F
+GREATEST(1.5, G) | G
+GREATEST(1.5, V) | N
+GREATEST(1.5, 5) | N
+GREATEST(1.5, 1.5) | N
+LEAST(N, N) | N
+LEAST(N, I) | N
+LEAST(N, F) | F
+LEAST(N, G) | G
+LEAST(N, V) | N
+LEAST(N, 5) | N
+LEAST(N, 1.5) | N
+LEAST(I, N) | N
+LEAST(I, I) | I
+LEAST(I, F) | F
+LEAST(I, G) | G
+LEAST(I, V) | N
+LEAST(I, 5) | I
+LEAST(I, 1.5) | N
+LEAST(F, N) | F
+LEAST(F, I) | F
+LEAST(F, F) | F
+LEAST(F, G) | G
+LEAST(F, V) | F
+LEAST(F, 5) | F
+LEAST(F, 1.5) | F
+LEAST(G, N) | G
+LEAST(G, I) | G
+LEAST(G, F) | G
+LEAST(G, G) | G
+LEAST(G, V) | G
+LEAST(G, 5) | G
+LEAST(G, 1.5) | G
+LEAST(V, N) | N
+LEAST(V, I) | N
+LEAST(V, F) | N
+LEAST(V, G) | N
+LEAST(V, V) | N
+LEAST(V, 5) | N
+LEAST(V, 1.5) | N
+LEAST(5, N) | N
+LEAST(5, I) | I
+LEAST(5, F) | F
+LEAST(5, G) | G
+LEAST(5, V) | N
+LEAST(5, 5) | I
+LEAST(5, 1.5) | N
+LEAST(1.5, N) | N
+LEAST(1.5, I) | N
+LEAST(1.5, F) | F
+LEAST(1.5, G) | G
+LEAST(1.5, V) | N
+LEAST(1.5, 5) | N
+LEAST(1.5, 1.5) | N
+COALESCE(N, N) | N
+COALESCE(N, I) | N
+COALESCE(N, F) | F
+COALESCE(N, G) | G
+COALESCE(N, V) | N
+COALESCE(N, 5) | N
+COALESCE(N, 1.5) | N
+COALESCE(I, N) | N
+COALESCE(I, I) | I
+COALESCE(I, F) | F
+COALESCE(I, G) | G
+COALESCE(I, V) | N
+COALESCE(I, 5) | I
+COALESCE(I, 1.5) | N
+COALESCE(F, N) | F
+COALESCE(F, I) | F
+COALESCE(F, F) | F
+COALESCE(F, G) | G
+COALESCE(F, V) | F
+COALESCE(F, 5) | F
+COALESCE(F, 1.5) | F
+COALESCE(G, N) | G
+COALESCE(G, I) | G
+COALESCE(G, F) | G
+COALESCE(G, G) | G
+COALESCE(G, V) | G
+COALESCE(G, 5) | G
+COALESCE(G, 1.5) | G
+COALESCE(V, N) | N
+COALESCE(V, I) | N
+COALESCE(V, F) | F
+COALESCE(V, G) | G
+COALESCE(V, V) | N
+COALESCE(V, 5) | N
+COALESCE(V, 1.5) | N
+COALESCE(5, N) | N
+COALESCE(5, I) | I
+COALESCE(5, F) | F
+COALESCE(5, G) | G
+COALESCE(5, V) | N
+COALESCE(5, 5) | I
+COALESCE(5, 1.5) | N
+COALESCE(1.5, N) | N
+COALESCE(1.5, I) | N
+COALESCE(1.5, F) | F
+COALESCE(1.5, G) | G
+COALESCE(1.5, V) | N
+COALESCE(1.5, 5) | N
+COALESCE(1.5, 1.5) | N
+NULLIF(N, N) | N
+NULLIF(N, I) | N
+NULLIF(N, F) | N
+NULLIF(N, G) | N
+NULLIF(N, V) | N
+NULLIF(N, 5) | N
+NULLIF(N, 1.5) | N
+NULLIF(I, N) | I
+NULLIF(I, I) | I
+NULLIF(I, F) | I
+NULLIF(I, G) | I
+NULLIF(I, V) | I
+NULLIF(I, 5) | I
+NULLIF(I, 1.5) | I
+NULLIF(F, N) | F
+NULLIF(F, I) | F
+NULLIF(F, F) | F
+NULLIF(F, G) | F
+NULLIF(F, V) | F
+NULLIF(F, 5) | F
+NULLIF(F, 1.5) | F
+NULLIF(G, N) | G
+NULLIF(G, I) | G
+NULLIF(G, F) | G
+NULLIF(G, G) | G
+NULLIF(G, V) | G
+NULLIF(G, 5) | G
+NULLIF(G, 1.5) | G
+NULLIF(V, N) | N
+NULLIF(V, I) | N
+NULLIF(V, F) | N
+NULLIF(V, G) | N
+NULLIF(V, V) | N
+NULLIF(V, 5) | N
+NULLIF(V, 1.5) | N
+NULLIF(5, N) | I
+NULLIF(5, I) | I
+NULLIF(5, F) | I
+NULLIF(5, G) | I
+NULLIF(5, V) | I
+NULLIF(5, 5) | I
+NULLIF(5, 1.5) | I
+NULLIF(1.5, N) | N
+NULLIF(1.5, I) | N
+NULLIF(1.5, F) | N
+NULLIF(1.5, G) | N
+NULLIF(1.5, V) | N
+NULLIF(1.5, 5) | N
+NULLIF(1.5, 1.5) | N
+GREATEST(I, I, N) | N
+GREATEST(I, N, F) | F
+GREATEST(1, 2, 3) | I
+GREATEST(I, I, I) | I
+LEAST(I, I, N) | N
+LEAST(I, N, F) | F
+LEAST(1, 2, 3) | I
+LEAST(I, I, I) | I
+COALESCE(I, I, N) | N
+COALESCE(I, N, F) | F
+COALESCE(1, 2, 3) | I
+COALESCE(I, I, I) | I
+LENGTH('abc') | I
+LENGTHB('abc') | N
+LENGTHC('abc') | I
+LENGTH2('abc') | I
+LENGTH4('abc') | I
+INSTR('abc', 'b') | I
+INSTR('abc', 'b', 1, 1) | I
+INSTRB('abc', 'b') | I
+INSTRC('abc', 'b') | I
+INSTR2('abc', 'b') | I
+INSTR4('abc', 'b') | I
+ASCII('a') | N
+MONTHS_BETWEEN(D, D) | N
+REGEXP_COUNT('abc', 'b') | I
+REGEXP_INSTR('abc', 'b') | I
+NLS_CHARSET_ID('AL32UTF8') | I
+NLS_CHARSET_DECL_LEN(4, 873) | I
+LENGTH(L) | N
+INSTR(L, 'b') | N
+SQL%ROWCOUNT | N
+TA.COUNT | I
+TA.FIRST | I
+TA.LAST | I
+TA.NEXT(1) | I
+TA.PRIOR(1) | I
+TA.LIMIT | I
+TB.COUNT | I
+SQLCODE | I
+EXTRACT(YEAR FROM D) | N
+EXTRACT(SECOND FROM SYSTIMESTAMP) | N
+EXTRACT(DAY FROM INTERVAL '1' DAY) | N
+DBMS_LOB.GETLENGTH(L) | N
+DBMS_LOB.INSTR(L, 'b') | N
+DBMS_LOB.COMPARE(L, L) | N
+DBMS_LOB.ISOPEN(L) | N
+UTL_RAW.LENGTH(R) | N
+UTL_RAW.COMPARE(R, R) | N
+UTL_RAW.CAST_TO_NUMBER(HEXTORAW('C102')) | N
+UTL_RAW.CAST_TO_BINARY_INTEGER(HEXTORAW('00000001')) | I
+D - D | N
+D - TRUNC(D) | N
+N + N | N
+N - N | N
+N * N | N
+N / N | N
+N ** N | N
+N MOD N | N
+N + I | N
+N - I | N
+N * I | N
+N / I | N
+N ** I | N
+N MOD I | N
+N + F | F
+N - F | F
+N * F | F
+N / F | F
+N ** F | G
+N MOD F | F
+N + G | G
+N - G | G
+N * G | G
+N / G | G
+N ** G | G
+N MOD G | G
+N + V | N
+N - V | N
+N * V | N
+N / V | N
+N ** V | N
+N MOD V | N
+N + 5 | N
+N - 5 | N
+N * 5 | N
+N / 5 | N
+N ** 5 | N
+N MOD 5 | N
+N + 1.5 | N
+N - 1.5 | N
+N * 1.5 | N
+N / 1.5 | N
+N ** 1.5 | N
+N MOD 1.5 | N
+N + 1f | F
+N - 1f | F
+N * 1f | F
+N / 1f | F
+N ** 1f | G
+N MOD 1f | F
+N + 1d | G
+N - 1d | G
+N * 1d | G
+N / 1d | G
+N ** 1d | G
+N MOD 1d | G
+I + N | N
+I - N | N
+I * N | N
+I / N | N
+I ** N | N
+I MOD N | N
+I + I | I
+I - I | I
+I * I | I
+I / I | N
+I ** I | N
+I MOD I | N
+I + F | F
+I - F | F
+I * F | F
+I / F | F
+I ** F | G
+I MOD F | F
+I + G | G
+I - G | G
+I * G | G
+I / G | G
+I ** G | G
+I MOD G | G
+I + V | N
+I - V | N
+I * V | N
+I / V | N
+I ** V | N
+I MOD V | N
+I + 5 | I
+I - 5 | I
+I * 5 | I
+I / 5 | N
+I ** 5 | N
+I MOD 5 | N
+I + 1.5 | N
+I - 1.5 | N
+I * 1.5 | N
+I / 1.5 | N
+I ** 1.5 | N
+I MOD 1.5 | N
+I + 1f | F
+I - 1f | F
+I * 1f | F
+I / 1f | F
+I ** 1f | G
+I MOD 1f | F
+I + 1d | G
+I - 1d | G
+I * 1d | G
+I / 1d | G
+I ** 1d | G
+I MOD 1d | G
+F + N | F
+F - N | F
+F * N | F
+F / N | F
+F ** N | G
+F MOD N | F
+F + I | F
+F - I | F
+F * I | F
+F / I | F
+F ** I | G
+F MOD I | F
+F + F | F
+F - F | F
+F * F | F
+F / F | F
+F ** F | G
+F MOD F | F
+F + G | G
+F - G | G
+F * G | G
+F / G | G
+F ** G | G
+F MOD G | G
+F + V | F
+F - V | F
+F * V | F
+F / V | F
+F ** V | G
+F MOD V | F
+F + 5 | F
+F - 5 | F
+F * 5 | F
+F / 5 | F
+F ** 5 | G
+F MOD 5 | F
+F + 1.5 | F
+F - 1.5 | F
+F * 1.5 | F
+F / 1.5 | F
+F ** 1.5 | G
+F MOD 1.5 | F
+F + 1f | F
+F - 1f | F
+F * 1f | F
+F / 1f | F
+F ** 1f | G
+F MOD 1f | F
+F + 1d | G
+F - 1d | G
+F * 1d | G
+F / 1d | G
+F ** 1d | G
+F MOD 1d | G
+G + N | G
+G - N | G
+G * N | G
+G / N | G
+G ** N | G
+G MOD N | G
+G + I | G
+G - I | G
+G * I | G
+G / I | G
+G ** I | G
+G MOD I | G
+G + F | G
+G - F | G
+G * F | G
+G / F | G
+G ** F | G
+G MOD F | G
+G + G | G
+G - G | G
+G * G | G
+G / G | G
+G ** G | G
+G MOD G | G
+G + V | G
+G - V | G
+G * V | G
+G / V | G
+G ** V | G
+G MOD V | G
+G + 5 | G
+G - 5 | G
+G * 5 | G
+G / 5 | G
+G ** 5 | G
+G MOD 5 | G
+G + 1.5 | G
+G - 1.5 | G
+G * 1.5 | G
+G / 1.5 | G
+G ** 1.5 | G
+G MOD 1.5 | G
+G + 1f | G
+G - 1f | G
+G * 1f | G
+G / 1f | G
+G ** 1f | G
+G MOD 1f | G
+G + 1d | G
+G - 1d | G
+G * 1d | G
+G / 1d | G
+G ** 1d | G
+G MOD 1d | G
+V + N | N
+V - N | N
+V * N | N
+V / N | N
+V ** N | N
+V MOD N | N
+V + I | N
+V - I | N
+V * I | N
+V / I | N
+V ** I | N
+V MOD I | N
+V + F | F
+V - F | F
+V * F | F
+V / F | F
+V ** F | G
+V MOD F | F
+V + G | G
+V - G | G
+V * G | G
+V / G | G
+V ** G | G
+V MOD G | G
+V + V | N
+V - V | N
+V * V | N
+V / V | N
+V ** V | N
+V MOD V | N
+V + 5 | N
+V - 5 | N
+V * 5 | N
+V / 5 | N
+V ** 5 | N
+V MOD 5 | N
+V + 1.5 | N
+V - 1.5 | N
+V * 1.5 | N
+V / 1.5 | N
+V ** 1.5 | N
+V MOD 1.5 | N
+V + 1f | F
+V - 1f | F
+V * 1f | F
+V / 1f | F
+V ** 1f | G
+V MOD 1f | F
+V + 1d | G
+V - 1d | G
+V * 1d | G
+V / 1d | G
+V ** 1d | G
+V MOD 1d | G
+5 + N | N
+5 - N | N
+5 * N | N
+5 / N | N
+5 ** N | N
+5 MOD N | N
+5 + I | I
+5 - I | I
+5 * I | I
+5 / I | N
+5 ** I | N
+5 MOD I | N
+5 + F | F
+5 - F | F
+5 * F | F
+5 / F | F
+5 ** F | G
+5 MOD F | F
+5 + G | G
+5 - G | G
+5 * G | G
+5 / G | G
+5 ** G | G
+5 MOD G | G
+5 + V | N
+5 - V | N
+5 * V | N
+5 / V | N
+5 ** V | N
+5 MOD V | N
+5 + 5 | I
+5 - 5 | I
+5 * 5 | I
+5 / 5 | N
+5 ** 5 | N
+5 MOD 5 | N
+5 + 1.5 | N
+5 - 1.5 | N
+5 * 1.5 | N
+5 / 1.5 | N
+5 ** 1.5 | N
+5 MOD 1.5 | N
+5 + 1f | F
+5 - 1f | F
+5 * 1f | F
+5 / 1f | F
+5 ** 1f | G
+5 MOD 1f | F
+5 + 1d | G
+5 - 1d | G
+5 * 1d | G
+5 / 1d | G
+5 ** 1d | G
+5 MOD 1d | G
+1.5 + N | N
+1.5 - N | N
+1.5 * N | N
+1.5 / N | N
+1.5 ** N | N
+1.5 MOD N | N
+1.5 + I | N
+1.5 - I | N
+1.5 * I | N
+1.5 / I | N
+1.5 ** I | N
+1.5 MOD I | N
+1.5 + F | F
+1.5 - F | F
+1.5 * F | F
+1.5 / F | F
+1.5 ** F | G
+1.5 MOD F | F
+1.5 + G | G
+1.5 - G | G
+1.5 * G | G
+1.5 / G | G
+1.5 ** G | G
+1.5 MOD G | G
+1.5 + V | N
+1.5 - V | N
+1.5 * V | N
+1.5 / V | N
+1.5 ** V | N
+1.5 MOD V | N
+1.5 + 5 | N
+1.5 - 5 | N
+1.5 * 5 | N
+1.5 / 5 | N
+1.5 ** 5 | N
+1.5 MOD 5 | N
+1.5 + 1.5 | N
+1.5 - 1.5 | N
+1.5 * 1.5 | N
+1.5 / 1.5 | N
+1.5 ** 1.5 | N
+1.5 MOD 1.5 | N
+1.5 + 1f | F
+1.5 - 1f | F
+1.5 * 1f | F
+1.5 / 1f | F
+1.5 ** 1f | G
+1.5 MOD 1f | F
+1.5 + 1d | G
+1.5 - 1d | G
+1.5 * 1d | G
+1.5 / 1d | G
+1.5 ** 1d | G
+1.5 MOD 1d | G
+1f + N | F
+1f - N | F
+1f * N | F
+1f / N | F
+1f ** N | G
+1f MOD N | F
+1f + I | F
+1f - I | F
+1f * I | F
+1f / I | F
+1f ** I | G
+1f MOD I | F
+1f + F | F
+1f - F | F
+1f * F | F
+1f / F | F
+1f ** F | G
+1f MOD F | F
+1f + G | G
+1f - G | G
+1f * G | G
+1f / G | G
+1f ** G | G
+1f MOD G | G
+1f + V | F
+1f - V | F
+1f * V | F
+1f / V | F
+1f ** V | G
+1f MOD V | F
+1f + 5 | F
+1f - 5 | F
+1f * 5 | F
+1f / 5 | F
+1f ** 5 | G
+1f MOD 5 | F
+1f + 1.5 | F
+1f - 1.5 | F
+1f * 1.5 | F
+1f / 1.5 | F
+1f ** 1.5 | G
+1f MOD 1.5 | F
+1f + 1f | F
+1f - 1f | F
+1f * 1f | F
+1f / 1f | F
+1f ** 1f | G
+1f MOD 1f | F
+1f + 1d | G
+1f - 1d | G
+1f * 1d | G
+1f / 1d | G
+1f ** 1d | G
+1f MOD 1d | G
+1d + N | G
+1d - N | G
+1d * N | G
+1d / N | G
+1d ** N | G
+1d MOD N | G
+1d + I | G
+1d - I | G
+1d * I | G
+1d / I | G
+1d ** I | G
+1d MOD I | G
+1d + F | G
+1d - F | G
+1d * F | G
+1d / F | G
+1d ** F | G
+1d MOD F | G
+1d + G | G
+1d - G | G
+1d * G | G
+1d / G | G
+1d ** G | G
+1d MOD G | G
+1d + V | G
+1d - V | G
+1d * V | G
+1d / V | G
+1d ** V | G
+1d MOD V | G
+1d + 5 | G
+1d - 5 | G
+1d * 5 | G
+1d / 5 | G
+1d ** 5 | G
+1d MOD 5 | G
+1d + 1.5 | G
+1d - 1.5 | G
+1d * 1.5 | G
+1d / 1.5 | G
+1d ** 1.5 | G
+1d MOD 1.5 | G
+1d + 1f | G
+1d - 1f | G
+1d * 1f | G
+1d / 1f | G
+1d ** 1f | G
+1d MOD 1f | G
+1d + 1d | G
+1d - 1d | G
+1d * 1d | G
+1d / 1d | G
+1d ** 1d | G
+1d MOD 1d | G
+-I | I
+-N | N
+-F | F
+-V | N
++I | I
+-5 | I
+-1.5 | N
++5 | I
+-(I + 1) | I
+-(-5) | I
+VT | I
+VT + 1 | I
+-VT | I
+VZ + 1 | N
+VI5 | N
+5000000000 | N
+2147483648 | N
+-2147483648 | N
+2147483647 | I
+VS + I | I
+VS + VT | I
+VS * VT | I
+-VS | I
+ABS(VS) | I
+CASE WHEN TRUE THEN I ELSE I END | I
+CASE WHEN TRUE THEN VB ELSE VB END | I
+CASE WHEN TRUE THEN 1 ELSE 2 END | I
+CASE WHEN TRUE THEN VP ELSE VP END | I
+CASE WHEN TRUE THEN VQ END | I
+CASE WHEN TRUE THEN I END | I
+CASE WHEN TRUE THEN 1 END | I
+CASE WHEN TRUE THEN NULL ELSE I END | I
+COALESCE(VN, VN) | I
+LENGTHC(L) | I
+INSTRC(L, 'a') | I
+REGEXP_COUNT(L, 'a') | N
+REGEXP_INSTR(L, 'a') | N
+TO_NUMBER('1', '9') | N
+MOD(5, 3) | N
+5 MOD 3 | N
+5 / 1 | N
+I * 1 | I
+I - 1 | I
+ASCII(L) | N
+TZ_OFFSET('+01:00') | ORA
+(I + 1) | I
+(VN) | I
+(-5) | I
+- (5) | I
+CAST(1 AS BINARY_INTEGER) | I
+CAST(1 AS SIMPLE_INTEGER) | I
+INSTR('a', NULL) | I
+LENGTH('') | I
+LENGTH(5) | I
+LENGTH(HEXTORAW('01')) | I

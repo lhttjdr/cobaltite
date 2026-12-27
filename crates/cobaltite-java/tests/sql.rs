@@ -26,6 +26,7 @@ const NOT_YET: &[(&str, &str)] = &[
     ("host_tables_which_a_block_only_gives_values_by_the_interpreter_6_10", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
     ("charf_host_variables_by_the_interpreter_guid_c6e97cc3", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
     ("a_text_bind_cut_usq056", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
+    ("a_char_out_parameter_of_another_type_in_the_guide", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
     ("a_text_bind_cut_once_for_each_element_usq056", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
     ("picx_charf_keeps_the_blanks_of_table_elements_in_blocks_14_25", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
     ("cursors_and_dynamic_sql_by_the_interpreter", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
@@ -146,6 +147,7 @@ const OTHER_WORDS: &[(&str, &str, &str)] = &[
     ),
     ("file_statements_reading_sqlerrd5_not_known_end_there_8_3_3_4_usq076", "ERRD5-X is used", "SQLERRD is used"),
     ("file_statements_reading_sqlerrd5_not_known_end_there_8_3_3_4_usq076", "ERRD5 is used", "SQLERRD is used"),
+    ("blocks_which_give_back_a_text_too_long", "SQLWARN0 is used", "SQLWARN is used"),
 ];
 
 /// Where the runtime is compiled, with the compiler of the tests.

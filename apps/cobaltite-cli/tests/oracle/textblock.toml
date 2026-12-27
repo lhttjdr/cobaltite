@@ -1,0 +1,18 @@
+format = 1
+# What the blocks of textblock.cbl give, as answers.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "EXECUTE BEGIN :TX := 'abcdef'; END;"
+sqlcode = 0
+sets = { TX = "abcdef" }
+
+[[sql]]
+statement = "EXECUTE BEGIN :TX:I1 := 'ABCDEFGH'; ..."
+sqlcode = 0
+sets = { TX = "ABCDEFGH", VC = "123456789" }
+
+[[sql]]
+statement = "EXECUTE BEGIN :TX:I1 := 'fit'; ..."
+sqlcode = 0
+sets = { TX = "fit", VC = "12" }

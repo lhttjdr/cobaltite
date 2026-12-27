@@ -461,6 +461,7 @@ const REFUSED_ALSO_IN_JAVA: &[&str] = &[
     "raw-variable-mixed",
     "samecharset-number",
     "sqltext-other-set",
+    "text-block-warned",
     "twocodes",
     "twocodes2",
     "varraw-rest",
@@ -2202,6 +2203,46 @@ fn t0535_way(source: &Path, options: &[&str], java: bool, level: Option<&str>, d
     cobaltite().args(["run", "--dialect", "ibm", "--sql", "oracle"]).args(&args).arg("--input").arg(database).arg(source).current_dir(work).output().unwrap()
 }
 
+/// UPL001: a parameter OUT CHAR has the length of its argument, a VARCHAR2 (docs/evidence/plsql.md, plsql-char-parameters). A PIC X(5) with
+/// PICX=VARCHAR2 is bound with at least 8191 characters, so that the block gives it a longer value, which is cut (Pro*COBOL Programmer's
+/// Guide 26, 6.1.3.2). With an indicator it is refused, as the length would be that of the bind. A VARCHAR2(5) of the block gives the five
+/// characters. The database, in run and in Java, and the interpreter with `measured` do the same.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_char_parameter_out_for_a_host_variable_upl001() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-upl001-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let mut wrong = Vec::new();
+    for (name, block, runs) in [
+        ("host", ["PROCEDURE GIVE(X OUT CHAR) IS", "BEGIN X := 'AB'; END;", "BEGIN GIVE(:NAME); END;"], true),
+        ("indicator", ["PROCEDURE GIVE(X OUT CHAR) IS", "BEGIN X := 'AB'; END;", "BEGIN GIVE(:NAME:I); END;"], false),
+        ("local", ["C VARCHAR2(5); PROCEDURE GIVE(X OUT CHAR) IS", "BEGIN X := 'AB'; END;", "BEGIN GIVE(C); :NAME := C; END;"], true),
+    ] {
+        let mut statements = vec!["    EXEC SQL EXECUTE DECLARE".to_string()];
+        statements.extend(block.map(|l| format!("    {l}")));
+        statements.extend(["    END-EXEC.", "    DISPLAY \"[\" NAME \"]\"."].map(String::from));
+        let source = work.join(format!("upl001-{name}.cbl"));
+        fs::write(&source, t0535_program("UPL001", &["01 NAME PIC X(5) VALUE \"xyz\".", "01 I PIC S9(4) COMP VALUE 0."], &statements)).unwrap();
+        for (way, java, plsql) in [("run", false, "database"), ("java", true, "database"), ("interpreter", false, "interpreter")] {
+            let database = work.join(format!("{plsql}.toml"));
+            fs::write(&database, format!("format = 1\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"{plsql}\"\n")).unwrap();
+            let o = t0535_way(&source, &["PICX=VARCHAR2"], java, Some("UPL001=measured"), &database, &work);
+            let (out, errors) = (String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned());
+            let right = if runs {
+                o.status.success() && out == "BEFORE\n[AB   ]\n" && errors.contains("UPL001") == (plsql == "interpreter")
+            } else {
+                !o.status.success() && out == "BEFORE\n" && errors.contains("the block or CALL gives :NAME, which has 5") && errors.contains("with only blanks after what fits")
+            };
+            if !right {
+                wrong.push(format!("{name} {way}:\n{}", shown(&o)));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+    let _ = fs::remove_dir_all(&work);
+}
+
 /// USQ056 for the elements of a host table (T0535): where NLS_LANG is not the database character set (US7ASCII at a
 /// database in AL32UTF8), a block which gives an element of a host table of VARCHAR2 (PIC X(8000) with PICX=VARCHAR2, bound
 /// as a PL/SQL table, Pro*COBOL Programmer's Guide 10.2, 6-10; 4-34 to 4-37) more than the 8000 characters of NLS_LANG
@@ -2286,8 +2327,7 @@ fn a_text_bind_cut_in_a_host_table_usq056_t0535() {
 /// characters of NLS_LANG have room for in 32767 bytes, and a CHARF of more than 32767, is refused before the block, at the default
 /// level and with `unguaranteed` (a limit of the client, no point of the policy).
 ///
-/// "over", a PIC X(10) which gets 9000 bytes: both get the whole value and refuse it after the block, as no guide tells whether SQLWARN tells
-/// the cut (26, 6.1.3.2; `cut_refused` of sql.rs). At the database in AL32UTF8 the JDBC driver binds the table, which it takes only once in a
+/// "over", a PIC X(10) which gets 9000 bytes: both get the whole value and cut it to the ten of the element (26, 6.1.3.2). At the database in AL32UTF8 the JDBC driver binds the table, which it takes only once in a
 /// block (ORA-17041): there a second program has it as an argument of a package, in `run` too. The driver does not take elements of 32767
 /// bytes (`the_elements_of_a_plsql_table_of_the_jdbc_driver_t0569`), which Java alone refuses.
 #[test]
@@ -2405,18 +2445,20 @@ fn an_element_of_a_host_table_sized_to_it_t0569() {
                 refuses("java", &java(level), &alone);
             }
         }
+        let mut over = Vec::new();
         if how == "over" {
-            // The whole value, 9000 bytes, and the size of the element.
-            let refusal = format!("not supported: the block gives \"c{}\" to ", "d".repeat(8999));
+            // The first and the last of its bytes.
             for level in [None, Some("unguaranteed")] {
                 let ran = runs.iter().map(|source| ("run", t0535_way(source, &[option], false, level, &database, &work)));
                 for (way, o) in ran.chain([("java", java(level))]) {
-                    refuses(way, &o, &refusal);
-                    refuses(way, &o, "which has 10 bytes: the Pro*COBOL Programmer's Guide (26, 6.1.3.2");
+                    if shown(&o) != printed("cd") {
+                        over.push(format!("{name} {how} {way} {level:?}, not {:?}:\n{}", printed("cd"), shown(&o)));
+                    }
                 }
             }
         }
         if matches!(how, "refused" | "charf" | "charf-java" | "over") {
+            wrong.append(&mut over);
             continue;
         }
         // As an argument IN OUT the elements come back with exactly the bytes of the bind, which may be cut (USQ056).
@@ -5974,7 +6016,7 @@ fn a_varchar_with_a_short_length_field_usq096_t0634() {
 ///
 /// What the block gives and the host variable does not hold as it is, is refused before any host variable gets a value, at the default
 /// level and, where it is a point, at `unguaranteed`:
-/// - more bytes than it has: cut "with no exception" (26, 6.1.3.2, 6.5.2), but no page tells whether SQLWARN tells it; no point;
+/// - more bytes than it has: the guide tells only of a text that it is cut "with no exception" (26, 6.1.3.2, 6.5.2); no point;
 /// - fewer than a fixed RAW has: USQ070, which no level accepts;
 /// - fewer than the data of a VARRAW: USQ078; Java refuses it, run marks the rest as not known;
 /// - more than the length field of a VARRAW was before: USQ096, whole at `unguaranteed`;
@@ -6184,8 +6226,7 @@ fn a_raw_in_a_block_or_call_t0526() {
 /// them or has them more than once; else the JDBC driver binds them. Where the elements are only arguments of a call, the declaration of the subprogram in the block tells the mode
 /// (PL/SQL Language Reference 19, "Formal Parameter Declaration"). Where declarations of one name do not agree ("overloaded"), Java
 /// refuses a local table after the block, if an element before the last which the block names is as it was and no call
-/// surely had it. The index of a loop which surely runs from one number to another names its elements (T0686). The interpreter of PL/SQL does as the database, and refuses an element as an argument of OUT and IN OUT,
-/// and one of a table of RAW as an argument of IN too.
+/// surely had it. The index of a loop which surely runs from one number to another names its elements (T0686). The interpreter of PL/SQL does as the database, and refuses an element as an argument of OUT and IN OUT.
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
 fn a_host_table_which_a_block_only_gives_values_t0656() {
@@ -6291,14 +6332,8 @@ fn a_host_table_which_a_block_only_gives_values_t0656() {
                         return Some(format!("{set} {kind} {how}, run:\n{}", shown(&o)));
                     }
                     let o = t0535_way(&source, &["PICX=VARCHAR2"], false, None, interpreter, work);
-                    let right = if how.starts_with("out") || how.starts_with("in-out") || how.starts_with("overloaded") && kind != "raw" {
+                    let right = if how.starts_with("out") || how.starts_with("in-out") || how.starts_with("overloaded") {
                         !o.status.success() && o.stdout == b"BEFORE\n" && String::from_utf8_lossy(&o.stderr).contains("an OUT or IN OUT argument which is a part of a record or a collection")
-                    } else if kind == "raw" && how.starts_with("overloaded") {
-                        // It does not find P(A OUT RAW) for an element of a table of RAW.
-                        String::from_utf8_lossy(&o.stdout).contains("PLS-00306: wrong number or types of arg")
-                    } else if kind == "raw" && how == "in" {
-                        // It does not find P(A IN RAW) for an element of a table of RAW.
-                        !o.status.success() && o.stdout == b"BEFORE\n" && String::from_utf8_lossy(&o.stderr).contains("a call of a procedure which the compilation refuses")
                     } else {
                         shown(&o) == all
                     };

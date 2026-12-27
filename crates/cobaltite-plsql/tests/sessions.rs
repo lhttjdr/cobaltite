@@ -4,7 +4,7 @@
 //! Free 23.26 in one session of SQL*Plus without SET SERVEROUTPUT (docs/evidence/plsql.md, "PL/SQL:
 //! DBMS_OUTPUT on Oracle Database Free 23.26").
 
-use cobaltite_plsql::{run, run_block, Bind, BindKind, BlockBind, Failed, LobType, NoSql, Options, Session, TableKind};
+use cobaltite_plsql::{create, run, run_block, Bind, BindKind, BlockBind, Failed, LobType, NoSql, Options, Session, TableKind};
 
 /// The line and the status which GET_LINE gives in a block of its own.
 fn get_line(session: &mut Session) -> (Option<String>, Option<String>) {
@@ -73,7 +73,7 @@ fn sessions_are_apart() {
 /// takes it away.
 #[test]
 fn stored_subprograms() {
-    use cobaltite_plsql::{create, drop_object};
+    use cobaltite_plsql::drop_object;
     let options = Options::default();
     let mut session = Session::default();
     create("CREATE OR REPLACE PROCEDURE ADD(A IN NUMBER, B IN OUT NUMBER) IS BEGIN B := B + A; END;", &mut NoSql, &mut session, &options).unwrap();
@@ -672,6 +672,25 @@ fn a_raw_host_table_is_a_table_of_raw_table_6_1() {
     assert!(matches!(&binds[1], BlockBind::Table { elements, .. } if elements == &[None, Some("00FFA082".to_string()), None, Some("0102".to_string())]), "{:?}", binds[1]);
 }
 
+/// An element of a host table of RAW is a RAW as an argument, also of an overloaded procedure (Pro*COBOL Programmer's Guide 10.2, 6-11, Table 6-1;
+/// PL/SQL Language Reference 19, ch. 8, "Overloaded Subprograms"), and converts to a text (PL/SQL User's Guide 10.2, Table 3-1). At a database:
+/// `a_host_table_which_a_block_only_gives_values_t0656` of cobaltite-cli.
+#[test]
+fn an_element_of_a_raw_host_table_is_a_raw_argument_table_6_1() {
+    for (procedures, length) in [
+        ("PROCEDURE P(A RAW) AS BEGIN :1 := UTL_RAW.LENGTH(A); END;", "4"),
+        ("PROCEDURE P(A RAW) AS BEGIN :1 := UTL_RAW.LENGTH(A); END; PROCEDURE P(A RAW, B NUMBER) AS BEGIN NULL; END;", "4"),
+        ("PROCEDURE P(A RAW) AS BEGIN :1 := UTL_RAW.LENGTH(A); END; PROCEDURE P(A NUMBER) AS BEGIN :1 := A; END;", "4"),
+        ("PROCEDURE P(A VARCHAR2) AS BEGIN :1 := LENGTH(A); END;", "8"),
+    ] {
+        let table = BlockBind::Table { kind: TableKind::Raw, elements: vec![Some("82A0FF00".into())] };
+        let mut binds = vec![BlockBind::One(Bind { value: None, kind: BindKind::Number }), table];
+        let text = format!("DECLARE {procedures} BEGIN P(:2(1)); END;");
+        run_block(&text, &mut binds, &mut NoSql, &mut Session::default(), &Options::default()).unwrap_or_else(|e| panic!("{text}: {e:?}"));
+        assert!(matches!(&binds[0], BlockBind::One(b) if b.value.as_deref() == Some(length)), "{text}: {:?}", binds[0]);
+    }
+}
+
 /// What the block `text` leaves in the elements of its host table `:1`, a table of texts which were `before`; `:2`, where it is there, is a number.
 fn table_after(text: &str, before: &[&str]) -> Vec<Option<String>> {
     let table = BlockBind::Table { kind: TableKind::Varchar2, elements: before.iter().map(|e| Some(e.to_string())).collect() };
@@ -739,4 +758,118 @@ fn a_charf_host_table_is_a_table_of_char_of_its_bytes_guid_f737a34f() {
     let mut binds = vec![table(TableKind::Char), number()];
     run_block("BEGIN :1(2) := 'ZZ'; :2 := LENGTH(:1(2)); END;", &mut binds, &mut NoSql, &mut Session::default(), &Options::default()).unwrap();
     assert_eq!(number_of(&binds[1]), Some("2000".into()));
+}
+
+/// The length of a parameter OUT or IN OUT of CHAR or NCHAR whose argument is a text of another type, which no manual tells
+/// (docs/evidence/plsql.md, plsql-char-parameters; PL/SQL Language Reference 19, ch. 13, "Formal Parameter Declaration"): refused before the
+/// block runs by default, and with `out_char` None that of the argument, as measured on Oracle Database Free 23.26.4, with a sign of it.
+#[test]
+fn the_length_of_a_char_parameter_out() {
+    let measured = Options { out_char: None, ..Options::default() };
+    let run_with = |options: &Options, kind: &str, mode: &str, ty: &str, value: &str| {
+        let text = format!("DECLARE V {ty}; PROCEDURE P(X {mode} {kind}) IS BEGIN :1 := LENGTH(X); X := {value}; :2 := LENGTH(X); END; BEGIN V := 'abc'; P(V); :3 := LENGTHB(V); END;");
+        let mut binds = vec![Bind { value: None, kind: BindKind::Number }; 3];
+        let mut session = Session::default();
+        let done = run(&text, &mut binds, &mut NoSql, &mut session, options).map(|_| binds.iter().map(|b| b.value.clone().unwrap_or("NULL".into())).collect::<Vec<_>>().join(" "));
+        (done, session.out_char_taken)
+    };
+    for (kind, mode, ty, value, lengths) in [
+        ("CHAR", "OUT", "VARCHAR2(10)", "'AB'", "NULL 10 10"),
+        ("CHAR", "IN OUT", "VARCHAR2(10)", "'AB'", "10 10 10"),
+        ("CHAR", "OUT", "VARCHAR2(32767)", "'AB'", "NULL 32767 32767"),
+        ("CHAR", "OUT", "VARCHAR2(10)", "'\u{3042}'", "NULL 8 10"),
+        ("CHAR", "OUT", "VARCHAR2(10 CHAR)", "'\u{3042}'", "NULL 10 12"),
+        ("CHAR", "OUT", "NVARCHAR2(7)", "'\u{3042}'", "NULL 7 14"),
+        ("NCHAR", "OUT", "VARCHAR2(10)", "'AB'", "NULL 10 10"),
+        ("NCHAR", "OUT", "NVARCHAR2(7)", "'AB'", "NULL 7 14"),
+    ] {
+        let of = format!("{kind} {mode} {ty} {value}");
+        assert_eq!(run_with(&measured, kind, mode, ty, value), (Ok(lengths.to_string()), true), "{of}");
+        let (done, taken) = run_with(&Options::default(), kind, mode, ty, value);
+        assert!(matches!(&done, Err(Failed::Refused(m)) if m.contains(cobaltite_plsql::OUT_CHAR)) && !taken, "{of}: {done:?}");
+    }
+    // Through a parameter without a length: that of the outermost argument. A longer value is ORA-06502 in the subprogram.
+    for (argument, between, value, given) in [
+        ("VARCHAR2(10)", "VARCHAR2", "'AB'", "10 10"),
+        ("NVARCHAR2(7)", "VARCHAR2", "'AB'", "7 7"),
+        ("VARCHAR2(10 CHAR)", "NVARCHAR2", "'AB'", "10 10"),
+        ("VARCHAR2(4)", "VARCHAR2", "'abcde'", "in P 4"),
+    ] {
+        let text = format!(
+            "DECLARE V {argument}; A VARCHAR2(20); PROCEDURE P(X OUT CHAR) IS BEGIN X := {value}; A := LENGTH(X); EXCEPTION WHEN VALUE_ERROR THEN A := 'in P'; X := 'z'; END; \
+             PROCEDURE O(Y OUT {between}) IS BEGIN P(Y); END; BEGIN O(V); :1 := A || ' ' || LENGTH(V); END;"
+        );
+        let mut binds = vec![Bind { value: None, kind: BindKind::Text }];
+        let mut session = Session::default();
+        run(&text, &mut binds, &mut NoSql, &mut session, &measured).unwrap_or_else(|e| panic!("{text}: {e:?}"));
+        assert_eq!((binds[0].value.as_deref(), session.out_char_taken), (Some(given), true), "{text}");
+        let refused = run(&text, &mut binds, &mut NoSql, &mut Session::default(), &Options::default());
+        assert!(matches!(&refused, Err(Failed::Refused(m)) if m.contains(cobaltite_plsql::OUT_CHAR)), "{text}: {refused:?}");
+    }
+    // An argument of the same type has a length of its own, by the manual.
+    assert_eq!(run_with(&Options::default(), "CHAR", "OUT", "CHAR(5)", "'AB'"), (Ok("NULL 5 5".into()), false));
+}
+
+/// A parameter OUT and IN OUT without a length of a stored subprogram, which it passes to another stored one, has the length of the first
+/// argument there too: LR 19, ch. 13, "Formal Parameter Declaration"; ch. 8, "Formal Parameters of Constrained Subtypes".
+#[test]
+fn the_length_of_an_argument_goes_from_one_stored_subprogram_to_another() {
+    let (mut session, options) = (Session::default(), Options::default());
+    let mut stored = |text: &str| create(text, &mut NoSql, &mut session, &options).unwrap_or_else(|e| panic!("{text}: {e:?}"));
+    stored("CREATE OR REPLACE PROCEDURE GIVE(X OUT VARCHAR2, HOW OUT VARCHAR2) IS BEGIN X := 'abcd'; HOW := 'fits'; X := 'abcde'; HOW := 'longer'; EXCEPTION WHEN VALUE_ERROR THEN X := 'v'; HOW := HOW || ' then too long'; END;");
+    stored("CREATE OR REPLACE PROCEDURE OUTER_GIVE(Y OUT VARCHAR2, HOW OUT VARCHAR2) IS BEGIN GIVE(Y, HOW); END;");
+    stored("CREATE OR REPLACE PROCEDURE PAD(X IN OUT CHAR, N OUT NUMBER) IS BEGIN X := 'q'; N := LENGTH(X); END;");
+    stored("CREATE OR REPLACE PACKAGE LENS AS PROCEDURE PASS(Y IN OUT CHAR, N OUT NUMBER); END LENS;");
+    stored("CREATE OR REPLACE PACKAGE BODY LENS AS PROCEDURE PASS(Y IN OUT CHAR, N OUT NUMBER) IS BEGIN PAD(Y, N); END; END LENS;");
+    let mut binds = vec![Bind { value: None, kind: BindKind::Text }];
+    let text = "DECLARE V VARCHAR2(4); W VARCHAR2(5); H VARCHAR2(40); C CHAR(6); N NUMBER; BEGIN OUTER_GIVE(V, H); :1 := V || ' ' || H; OUTER_GIVE(W, H); :1 := :1 || ', ' || W || ' ' || H; LENS.PASS(C, N); :1 := :1 || ', ' || N || '[' || C || ']'; END;";
+    run(text, &mut binds, &mut NoSql, &mut session, &options).unwrap();
+    assert_eq!(binds[0].value.as_deref(), Some("v fits then too long, abcde longer, 6[q     ]"));
+}
+
+/// A database whose system is at +09:00, with a session at -03:30 and DBTIMEZONE +00:00.
+struct ClockSql(&'static str);
+
+impl cobaltite_plsql::Sql for ClockSql {
+    fn parse(&mut self, text: &str) -> cobaltite_plsql::Answered<cobaltite_plsql::Checked> {
+        cobaltite_plsql::Sql::parse(&mut NoSql, text)
+    }
+    fn execute(&mut self, s: &cobaltite_plsql::Statement) -> cobaltite_plsql::Answered<cobaltite_plsql::Executed> {
+        cobaltite_plsql::Sql::execute(&mut NoSql, s)
+    }
+    fn session_timezone(&mut self) -> cobaltite_plsql::Answered<String> {
+        Ok("-03:30".into())
+    }
+    fn system_time(&mut self) -> cobaltite_plsql::Answered<Option<String>> {
+        Ok(Some(self.0.into()))
+    }
+}
+
+/// SYSDATE and SYSTIMESTAMP are the clock of the system of the database, not in DBTIMEZONE, and CURRENT_DATE, CURRENT_TIMESTAMP and
+/// LOCALTIMESTAMP the same instant in the time zone of the session (SQL Language Reference 19, ch. 7), also in a stored subprogram.
+#[test]
+fn the_time_is_that_of_the_system_of_the_database() {
+    let clock = || ClockSql("2024-03-10 01:30:59.987654321 +09:00");
+    let (mut session, options) = (Session::default(), Options::default());
+    let expression = "TO_CHAR(SYSDATE, 'YYYY-MM-DD HH24:MI:SS') || '|' || SYSTIMESTAMP || '|' || TO_CHAR(CURRENT_DATE, 'YYYY-MM-DD HH24:MI:SS') || '|' || CURRENT_TIMESTAMP || '|' || LOCALTIMESTAMP";
+    let expected = "2024-03-10 01:30:59|10-MAR-24 01.30.59.987654321 AM +09:00|2024-03-09 13:00:59|09-MAR-24 01.00.59.987654321 PM -03:30|09-MAR-24 01.00.59.987654321 PM";
+    create(&format!("CREATE FUNCTION NOWS RETURN VARCHAR2 IS BEGIN RETURN {expression}; END;"), &mut clock(), &mut session, &options).unwrap();
+    for text in [expression, "NOWS"] {
+        let mut binds = vec![Bind { value: None, kind: BindKind::Text }];
+        run(&format!("BEGIN :1 := {text}; END;"), &mut binds, &mut clock(), &mut session, &options).unwrap();
+        assert_eq!(binds[0].value.as_deref(), Some(expected), "{text}");
+    }
+}
+
+/// An answer of the database which is no time with an offset is refused, and no other time is taken for it.
+#[test]
+fn a_time_of_the_database_without_an_offset_is_refused() {
+    for answer in ["2024-03-10 01:30:59", "2024-03-10 01:30:59.000000000 Asia/Tokyo", ""] {
+        for function in ["SYSDATE", "SYSTIMESTAMP", "CURRENT_DATE"] {
+            let mut binds = vec![Bind { value: None, kind: BindKind::Text }];
+            let given = run(&format!("BEGIN :1 := {function}; END;"), &mut binds, &mut ClockSql(answer), &mut Session::default(), &Options::default());
+            let Err(Failed::Refused(why)) = given else { panic!("{answer} {function}: {given:?}") };
+            assert!(why.contains(&format!("SYSTIMESTAMP of the database as {answer}, which is no time with an offset")), "{why}");
+        }
+    }
 }

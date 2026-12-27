@@ -15,7 +15,7 @@ use crate::datetime::{days_as_seconds, nanos_as_days, DateTime};
 use crate::number::{Arithmetic, Number};
 use crate::parser::{parse, parse_create, parse_expression, Unparsed};
 use crate::reserved::plsql_reserved;
-use crate::value::{Collection, CollectionKind, CollectionType, Family, Lob, RecordType, Stamp, Type, Value};
+use crate::value::{Collection, CollectionKind, CollectionType, Family, Lob, RecordType, Stamp, Type, Value, Whole};
 use crate::zones::{self, Zone};
 use crate::{Answered, Bind, BindKind, Checked, Column, Failed, LobType, ReturnKind, SessionAsk, SessionValue, Sql, Statement as SqlCall};
 
@@ -60,11 +60,18 @@ pub struct Options {
     /// size: 32764 by default, that of a database and NLS_LANG both in AL32UTF8. The caller, which
     /// knows both character sets, sets it (cobaltite-description, `Interpreted::text_bind`; T0455).
     pub text_bind: u32,
+    /// The length of a parameter OUT or IN OUT of CHAR or NCHAR whose argument is a text of another type, which no manual tells
+    /// (docs/evidence/plsql.md, plsql-char-parameters): `Some` with why such a call is refused, `None` to take that of the argument, as
+    /// Oracle Database Free 23.26.4 does. The caller decides it (cobaltite-description, UPL001).
+    pub out_char: Option<String>,
 }
+
+/// Why a call with such a parameter is refused.
+pub const OUT_CHAR: &str = "an OUT or IN OUT parameter of CHAR or NCHAR whose argument is of another type, as no manual tells its length";
 
 impl Default for Options {
     fn default() -> Options {
-        Options { version: "26".into(), charset: None, text_bind: 32764 }
+        Options { version: "26".into(), charset: None, text_bind: 32764, out_char: Some(OUT_CHAR.into()) }
     }
 }
 
@@ -509,8 +516,8 @@ struct Machine<'s> {
     /// when the block ends.
     open_handles: Vec<u64>,
     /// The return types of the subprograms whose bodies run, the innermost last: `None` for a
-    /// procedure.
-    return_types: Vec<Option<Type>>,
+    /// procedure; with whether it is CHAR or NCHAR without a length (`of_any_length`).
+    return_types: Vec<Option<(Type, bool)>>,
     /// The columns of the queries of cursor FOR loops, by the position of the statement or cursor
     /// declaration, described at compile time.
     described: HashMap<(u32, Pos), Vec<Column>>,
@@ -522,6 +529,10 @@ struct Machine<'s> {
     /// BULK COLLECT) may give back one row in the first iteration and none in the others
     /// (measured on Oracle AI Database 26ai Free 23.26.4, see `sql`).
     forall_ordinal: Option<i32>,
+    /// Where the variables of the innermost subprogram which runs begin, its parameters left out: the frame, and the first of its variables.
+    locals: (usize, usize),
+    /// The CASTs of a text to INTEGER and the like whose value Oracle does not round where it goes ([`Machine::straight_target`]).
+    straight: Vec<Pos>,
 }
 
 /// The value of a column of the database, from what a statement of SQL gave back: NULL, a
@@ -595,14 +606,14 @@ fn fitted_from_db(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
                 }
             }
             Type::YearMonth { .. } => {
-                use crate::datetime::{interval_literal, Field, Interval};
-                if let Some(Interval::YearMonth(m)) = interval_literal(t, Field::Year, Some(Field::Month)) {
+                use crate::datetime::{interval_text, Field, Interval};
+                if let Some(Interval::YearMonth(m)) = interval_text(t, Field::Year, Some(Field::Month)) {
                     return fitted(Value::YearMonth(m), to, not_null, at);
                 }
             }
             Type::DaySecond { .. } => {
-                use crate::datetime::{interval_literal, Field, Interval};
-                if let Some(Interval::DaySecond(n)) = interval_literal(t, Field::Day, Some(Field::Second)) {
+                use crate::datetime::{interval_text, Field, Interval};
+                if let Some(Interval::DaySecond(n)) = interval_text(t, Field::Day, Some(Field::Second)) {
                     return fitted(Value::DaySecond(n), to, not_null, at);
                 }
             }
@@ -642,6 +653,7 @@ fn target_text(e: &Expr) -> String {
         ExprKind::Component { base, name } => format!("{}.{}", target_text(base), name.text),
         ExprKind::Number(n) => n.clone(),
         ExprKind::Text(t) => format!("'{t}'"),
+        ExprKind::Null => " NULL".into(),
         _ => "?".into(),
     }
 }
@@ -1780,9 +1792,18 @@ fn data_type(t: &DataType) -> Result<Type, Stop> {
     match name.text.as_str() {
         "NUMBER" | "INTEGER" | "INT" | "SMALLINT" | "DECIMAL" | "DEC" | "NUMERIC" => {
             // INTEGER, INT and SMALLINT are NUMBER(38,0) in PL/SQL; DECIMAL, DEC and NUMERIC
-            // are NUMBER with their precision and scale (LR 23, ch. 4, NUMBER Data Types).
-            let fixed = matches!(name.text.as_str(), "INTEGER" | "INT" | "SMALLINT");
-            if fixed && !t.sizes.is_empty() {
+            // are NUMBER with their precision and scale (LR 23, ch. 4, NUMBER Data Types). "The NUMERIC and DECIMAL data types can specify
+            // only fixed-point numbers. For those data types, the scale (s) defaults to 0" (SQL Language Reference 19, ch. 2, "ANSI, DB2,
+            // and SQL/DS Data Types"; measured: CAST('12.5' AS DECIMAL) is 13).
+            let whole = matches!(name.text.as_str(), "INTEGER" | "INT" | "SMALLINT");
+            let fixed = whole || t.sizes.is_empty() && name.text != "NUMBER";
+            let named = match name.text.as_str() {
+                _ if !fixed => None,
+                "INTEGER" | "INT" => Some(Whole::Integer),
+                "SMALLINT" => Some(Whole::Smallint),
+                _ => Some(Whole::Decimal),
+            };
+            if whole && !t.sizes.is_empty() {
                 return Err(not_yet("INTEGER with a size"));
             }
             if t.semantics.is_some() || t.sizes.len() > 2 {
@@ -1798,7 +1819,7 @@ fn data_type(t: &DataType) -> Result<Type, Stop> {
                 None => None,
                 Some(s) => Some(s.parse::<i32>().map_err(|_| not_yet("this scale of NUMBER"))?),
             };
-            Ok(Type::Number { precision, scale })
+            Ok(Type::Number { precision, scale, whole: named })
         }
         "PLS_INTEGER" | "BINARY_INTEGER" | "SIMPLE_INTEGER" | "NATURAL" | "NATURALN" | "POSITIVE" | "POSITIVEN" | "SIGNTYPE" => {
             if !t.sizes.is_empty() || t.semantics.is_some() {
@@ -1816,7 +1837,7 @@ fn data_type(t: &DataType) -> Result<Type, Stop> {
                 "SIGNTYPE" => (false, -1, 1, false),
                 _ => (false, i32::MIN, i32::MAX, false),
             };
-            Ok(Type::Integer { wrap, min, max, not_null })
+            Ok(Type::Integer { wrap, min, max, not_null, binary: name.text == "BINARY_INTEGER" })
         }
         "VARCHAR2" | "VARCHAR" | "STRING" | "CHAR" | "CHARACTER" => {
             // VARCHAR and STRING are subtypes of VARCHAR2, CHARACTER of CHAR (LR 23, 4-23); the
@@ -2020,7 +2041,7 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
         ExprKind::Bind(b) => Some(m.variable(m.bind(b)).data_type.family()),
         ExprKind::Call { name, arguments } if functions::is_function(m, name) => functions::family(m, name, arguments),
         ExprKind::Cast { data_type: ty, .. } => data_type(ty).ok().map(|t| t.family()),
-        ExprKind::Call { name, .. } if matches!(name.as_slice(), [one] if one.text == "TO_NUMBER") => Some(Family::Number),
+        ExprKind::Call { name, .. } if matches!(name.as_slice(), [one] if ["TO_NUMBER", "MOD"].contains(&one.text.as_str())) => Some(Family::Number),
         ExprKind::Call { .. } | ExprKind::Case { .. } => None,
         ExprKind::Association { value, .. } => family_of(m, value),
         ExprKind::Component { .. } | ExprKind::Element { .. } => None,
@@ -2031,13 +2052,14 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
             "ROWCOUNT" => Some(Family::Number),
             _ => None,
         },
-        ExprKind::SqlBulkRowcount(_) | ExprKind::SqlBulkExceptionCount | ExprKind::SqlBulkException { .. } => Some(Family::Number),
-        ExprKind::Interval(crate::datetime::Interval::YearMonth(_)) => Some(Family::YearMonth),
-        ExprKind::Interval(crate::datetime::Interval::DaySecond(_)) => Some(Family::DaySecond),
+        ExprKind::SqlBulkRowcount(_) | ExprKind::SqlBulkExceptionCount(_) | ExprKind::SqlBulkException { .. } => Some(Family::Number),
+        ExprKind::Interval(crate::datetime::Interval::YearMonth(_), _) => Some(Family::YearMonth),
+        ExprKind::Interval(crate::datetime::Interval::DaySecond(_), _) => Some(Family::DaySecond),
         ExprKind::AtTimeZone { .. } => Some(Family::Datetime),
         ExprKind::Extract { .. } => Some(Family::Number),
-        ExprKind::Unary(Unary::Not, _)
-        | ExprKind::IsNull { .. }
+        // Of another type it is an error by itself (measured: :X := NOT SYSDATE has only PLS-00306).
+        ExprKind::Unary(Unary::Not, v) => family_of(m, v).is_none_or(|f| f == Family::Boolean).then_some(Family::Boolean),
+        ExprKind::IsNull { .. }
         | ExprKind::IsNan { .. }
         | ExprKind::IsInfinite { .. }
         | ExprKind::Between { .. }
@@ -2066,6 +2088,9 @@ fn is_raise_application_error(name: &[Name]) -> bool {
 /// SQLCODE and SQLERRM, unless a variable has the name (LR 23, ch. 14, "SQLCODE Function" and
 /// "SQLERRM Function"): which of them, and its family, a NUMBER and a text.
 fn sql_function(m: &Machine, name: &[Name]) -> Option<(&'static str, Family)> {
+    if let Some(f) = time_function(m, name) {
+        return Some((f, Family::Datetime));
+    }
     let [one] = name else { return None };
     if m.find(name).is_some() {
         return None;
@@ -2073,16 +2098,25 @@ fn sql_function(m: &Machine, name: &[Name]) -> Option<(&'static str, Family)> {
     match one.text.as_str() {
         "SQLCODE" => Some(("SQLCODE", Family::Number)),
         "SQLERRM" => Some(("SQLERRM", Family::Text)),
-        // The niladic functions of time (SQL Language Reference 23, ch. 7: CURRENT_TIMESTAMP,
-        // LOCALTIMESTAMP, SYSTIMESTAMP, SESSIONTIMEZONE and DBTIMEZONE, with or without
-        // parentheses as Oracle Database Free 23.26.4 takes them, measured).
+        // With or without parentheses (SQL Language Reference 23, ch. 7; measured on Oracle Database Free 23.26.4).
         "SESSIONTIMEZONE" => Some(("SESSIONTIMEZONE", Family::Text)),
         "DBTIMEZONE" => Some(("DBTIMEZONE", Family::Text)),
-        "CURRENT_TIMESTAMP" => Some(("CURRENT_TIMESTAMP", Family::Datetime)),
-        "LOCALTIMESTAMP" => Some(("LOCALTIMESTAMP", Family::Datetime)),
-        "SYSTIMESTAMP" => Some(("SYSTIMESTAMP", Family::Datetime)),
         c => binary::constant_name(c).map(|c| (c, Family::Number)),
     }
+}
+
+/// The niladic function of time which a name is (SQL Language Reference 23, ch. 7: SYSDATE, CURRENT_DATE, CURRENT_TIMESTAMP, LOCALTIMESTAMP
+/// and SYSTIMESTAMP), with or without parentheses, and with the prefixes STANDARD and SYS.STANDARD, unless a variable or a subprogram has
+/// its name (measured on Oracle Database Free 23.26.4).
+fn time_function(m: &Machine, name: &[Name]) -> Option<&'static str> {
+    let one = match name {
+        [one] => one,
+        [s, one] if s.text == "STANDARD" => one,
+        [s, p, one] if s.text == "SYS" && p.text == "STANDARD" => one,
+        _ => return None,
+    };
+    let f = ["SYSDATE", "CURRENT_DATE", "CURRENT_TIMESTAMP", "LOCALTIMESTAMP", "SYSTIMESTAMP"].into_iter().find(|f| one.text == *f)?;
+    (m.find(&name[..1]).is_none() && m.callables(name).is_empty()).then_some(f)
 }
 
 /// Whether a value of one family can be assigned to a variable of another: a text converts into
@@ -2116,6 +2150,23 @@ fn assignable(from: Family, to: Family) -> bool {
         return false;
     }
     from == to || (from == Family::Text || to == Family::Text) && from != Family::Boolean && to != Family::Boolean
+}
+
+/// Whether a value of one type can be assigned to a variable of another, where one of them is a LOB (PL/SQL User's Guide and Reference 10.2,
+/// Table 3-1, "Implicit Conversions"; each pair measured at Oracle Database Free 23.26.4): CLOB and NCLOB to and from the texts, but not RAW
+/// and ROWID, whose family is that of the texts, and BLOB to and from RAW. `None` where neither is a LOB, or a type is not known.
+fn lob_assignable(from: MatchType, to: MatchType) -> Option<bool> {
+    let known = |t| !matches!(t, MatchType::Null | MatchType::Other);
+    let lob = |t| matches!(t, MatchType::Lob(_));
+    (known(from) && known(to) && (lob(from) || lob(to))).then(|| fit(from, to).is_some())
+}
+
+/// Whether a value cannot be assigned to a variable of a type, as far as the compiler knows it.
+fn wrong_value(m: &Machine, value: &Expr, to: &Type) -> bool {
+    match lob_assignable(match_type_of_expr(m, value), match_type_of_type(to)) {
+        Some(fits) => !fits,
+        None => family_of(m, value).is_some_and(|f| !assignable(f, to.family())),
+    }
 }
 
 /// Whether a cursor variable of one type can be assigned to one of another: a weak cursor
@@ -2342,43 +2393,249 @@ fn strong_cursor_row(ty: &Type) -> Option<Rc<RecordType>> {
     }
 }
 
-/// What a CAST can make (SQL Language Reference 23, ch. 7, CAST, Table 7-1 on p. 61; in PL/SQL
+/// The integer types as CAST tells them apart, though they are one type or its subtypes elsewhere (measured on Oracle Database Free 23.26.4,
+/// tests/measured/casts.txt).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum IntegerKind {
+    /// PLS_INTEGER, and what arithmetic gives.
+    Pls,
+    /// BINARY_INTEGER, and a literal without a sign.
+    Binary,
+    /// SIMPLE_INTEGER: as BINARY_INTEGER, but arithmetic keeps it.
+    Simple,
+    Natural,
+    Positive,
+    Sign,
+}
+
+/// What CAST tells apart in the numbers which are no binary ones, as each was measured (tests/measured/casts.txt).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum NumberKind {
+    Integer(IntegerKind),
+    Whole(Whole),
+    /// Of a precision or a scale.
+    Sized,
+    Plain,
+}
+
+fn number_kind_of_type(t: &Type) -> Option<NumberKind> {
+    Some(match t {
+        Type::Integer { wrap: true, .. } => NumberKind::Integer(IntegerKind::Simple),
+        Type::Integer { binary: true, .. } => NumberKind::Integer(IntegerKind::Binary),
+        Type::Integer { min: 0, .. } => NumberKind::Integer(IntegerKind::Natural),
+        Type::Integer { min: 1, .. } => NumberKind::Integer(IntegerKind::Positive),
+        Type::Integer { min: -1, .. } => NumberKind::Integer(IntegerKind::Sign),
+        Type::Integer { .. } => NumberKind::Integer(IntegerKind::Pls),
+        Type::Number { whole: Some(whole), .. } => NumberKind::Whole(*whole),
+        Type::Number { precision: None, scale: None, .. } => NumberKind::Plain,
+        Type::Number { .. } => NumberKind::Sized,
+        _ => return None,
+    })
+}
+
+/// The kind of an expression which is a number and no binary one, `None` where it was not measured.
+fn number_kind(m: &Machine, e: &Expr) -> Option<NumberKind> {
+    use IntegerKind::{Binary, Natural, Pls, Sign, Simple};
+    use NumberKind::{Integer, Plain, Whole as Of};
+    let ty = match_type_of_expr(m, e);
+    let simple = |x: &Expr| number_kind(m, x) == Some(Integer(Simple));
+    // Of what has one of the results as its value: PLS_INTEGER where all are, BINARY_INTEGER for the other integers and where they differ.
+    let of_all = |results: &[&Expr]| match ty {
+        MatchType::Number => results.iter().all(|r| matches!(match_type_of_expr(m, r), MatchType::Null | MatchType::PlsInteger | MatchType::Number)).then_some(Plain),
+        MatchType::PlsInteger => {
+            let kinds: Vec<_> = results.iter().filter(|r| !matches!(r.kind, ExprKind::Null)).map(|r| number_kind(m, r)).collect::<Option<_>>()?;
+            Some(Integer(if kinds.iter().all(|k| *k == Integer(Pls)) { Pls } else { Binary }))
+        }
+        _ => None,
+    };
+    match &e.kind {
+        ExprKind::Number(_) => return Some(if ty == MatchType::PlsInteger { Integer(Binary) } else { Plain }),
+        ExprKind::Unary(Unary::Plus | Unary::Minus, x) => {
+            return Some(match ty {
+                MatchType::PlsInteger if simple(x) => Integer(Simple),
+                MatchType::PlsInteger => Integer(Pls),
+                _ => Plain,
+            });
+        }
+        ExprKind::Binary { left, right, .. } => {
+            let both = [left, right].iter().all(|x| simple(x) || matches!(x.kind, ExprKind::Number(_))) && (simple(left) || simple(right));
+            return match ty {
+                MatchType::PlsInteger => Some(Integer(if both { Simple } else { Pls })),
+                MatchType::Number => Some(Plain),
+                _ => None,
+            };
+        }
+        ExprKind::Cast { data_type: ty, .. } => return data_type(ty).ok().and_then(|t| number_kind_of_type(&t)),
+        ExprKind::Case { whens, otherwise, .. } => return of_all(&whens.iter().map(|(_, r)| r).chain(otherwise.as_deref()).collect::<Vec<_>>()),
+        ExprKind::SqlBulkRowcount(_) => return Some(Of(Whole::Integer)),
+        ExprKind::Association { value, .. } => return number_kind(m, value),
+        _ => {}
+    }
+    if let Some(t) = declared_type_of_part(m, e) {
+        return number_kind_of_type(&t);
+    }
+    if method_of(m, e).is_some() {
+        return (ty == MatchType::PlsInteger).then_some(Integer(Binary));
+    }
+    if let ExprKind::Call { name, arguments } = &e.kind {
+        // The functions of DBMS_LOB, and those of STANDARD for a CLOB, give an INTEGER.
+        if dbms_lob::family(m, name).is_some() {
+            return Some(Of(Whole::Integer));
+        }
+        if let Some(f) = utl_raw::function_of(m, name) {
+            return (utl_raw::family(f) == Family::Number).then_some(if f == utl_raw::Function::CastToBinaryInteger { Integer(Binary) } else { Plain });
+        }
+        let of_lob = arguments.first().is_some_and(|a| matches!(match_type_of_expr(m, argument_value(a)), MatchType::Lob(_)));
+        match name.last().map(|n| n.text.as_str()) {
+            Some("ASCII") => return Some(Of(Whole::Integer)),
+            Some("LENGTH" | "LENGTHB" | "INSTR" | "INSTRB" | "REGEXP_COUNT" | "REGEXP_INSTR") if of_lob => return Some(Of(Whole::Integer)),
+            Some("LENGTH" | "LENGTHC" | "LENGTH2" | "LENGTH4") => return Some(Integer(Natural)),
+            Some("SIGN") => return Some(Integer(Sign)),
+            Some("NULLIF") => return number_kind(m, arguments.first()?),
+            Some("COALESCE") => return of_all(&arguments.iter().collect::<Vec<_>>()),
+            Some("ABS") if simple(arguments.first()?) => return Some(Integer(Simple)),
+            // The others of a SIMPLE_INTEGER were not measured.
+            _ if arguments.iter().any(simple) => return None,
+            _ => {}
+        }
+    }
+    match ty {
+        MatchType::PlsInteger => Some(Integer(Pls)),
+        MatchType::Number => Some(Plain),
+        _ => None,
+    }
+}
+
+/// The type of a CAST, as far as it is measured.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum CastTo {
+    Integer(IntegerKind),
+    Whole(Whole),
+    Number,
+    Binary,
+    Clob,
+    Blob,
+    Rowid,
+    /// As [`cast_allowed`] says.
+    Other(MatchType),
+}
+
+/// The type of the target of a CAST: `None` where this interpreter has no CAST to it, or it was not measured.
+fn cast_to(ty: &DataType) -> Option<CastTo> {
+    let ([name], None) = (ty.name.as_slice(), &ty.attribute) else { return None };
+    Some(match name.text.as_str() {
+        "PLS_INTEGER" => CastTo::Integer(IntegerKind::Pls),
+        "BINARY_INTEGER" => CastTo::Integer(IntegerKind::Binary),
+        "SIMPLE_INTEGER" => CastTo::Integer(IntegerKind::Simple),
+        "NATURAL" => CastTo::Integer(IntegerKind::Natural),
+        "POSITIVE" => CastTo::Integer(IntegerKind::Positive),
+        "SIGNTYPE" => CastTo::Integer(IntegerKind::Sign),
+        "INTEGER" | "INT" => CastTo::Whole(Whole::Integer),
+        "SMALLINT" => CastTo::Whole(Whole::Smallint),
+        "DECIMAL" | "DEC" | "NUMERIC" if ty.sizes.is_empty() => CastTo::Whole(Whole::Decimal),
+        "NUMBER" => CastTo::Number,
+        "BINARY_FLOAT" | "BINARY_DOUBLE" => CastTo::Binary,
+        "CLOB" => CastTo::Clob,
+        "BLOB" => CastTo::Blob,
+        "ROWID" => CastTo::Rowid,
+        _ => CastTo::Other(match data_type(ty).ok()? {
+            Type::Varchar2 { .. } | Type::Char { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. } => MatchType::Text,
+            Type::Raw { .. } => MatchType::Raw,
+            Type::Boolean => MatchType::Boolean,
+            Type::Date => MatchType::Date,
+            Type::Timestamp { .. } => MatchType::Timestamp,
+            Type::TimestampTz { .. } => MatchType::TimestampTz,
+            Type::TimestampLtz { .. } => MatchType::TimestampLtz,
+            Type::YearMonth { .. } => MatchType::Interval(0),
+            Type::DaySecond { .. } => MatchType::Interval(1),
+            _ => return None,
+        }),
+    })
+}
+
+/// Whether PL/SQL takes a CAST of this expression to this type, or PLS-00382; `None` where that was not measured. All on Oracle Database
+/// Free 23.26.4 (tests/measured/casts.txt): the types which convert to one another by a function of STANDARD go, and a type which needs none
+/// is refused, as is what is ambiguous between them.
+fn cast_taken(m: &Machine, value: &Expr, ty: &DataType, to: CastTo) -> Option<bool> {
+    use MatchType as T;
+    let from = match_type_of_expr(m, value);
+    let datetime = |t| matches!(t, T::Date | T::Timestamp | T::TimestampTz | T::TimestampLtz);
+    match (from, to) {
+        // Measured: CAST(NULL AS BOOLEAN) compiles and is NULL, as CAST(NULL AS any scalar type).
+        (T::Null, _) => Some(true),
+        (T::Other, _) => None,
+        (T::Composite(_) | T::Cursor, _) => Some(false),
+        (T::Lob(LobType::Clob), CastTo::Other(T::Text)) => (ty.name[0].text == "VARCHAR2").then_some(true),
+        (T::Lob(LobType::Nclob), CastTo::Other(T::Text)) => (ty.name[0].text == "NVARCHAR2").then_some(true),
+        (T::Lob(LobType::Blob), CastTo::Other(T::Raw)) => Some(true),
+        (T::Lob(LobType::Clob | LobType::Nclob), CastTo::Clob) | (T::Lob(LobType::Blob) | T::Raw, CastTo::Blob) => Some(true),
+        (T::Lob(LobType::Clob), CastTo::Integer(_) | CastTo::Whole(_) | CastTo::Number | CastTo::Binary | CastTo::Blob | CastTo::Rowid) => Some(false),
+        (T::Lob(_), _) => None,
+        (T::BinaryFloat | T::BinaryDouble, CastTo::Other(T::Text | T::Boolean)) => None,
+        (from, CastTo::Other(to)) => Some(cast_allowed(from, to)),
+        // The others of the types which are no number were not measured.
+        (from, _) if datetime(from) && from != T::Date || matches!(from, T::Interval(_) | T::Raw | T::Rowid) => (to == CastTo::Number).then_some(false),
+        (T::Date, _) => Some(false),
+        (from, CastTo::Clob) => Some(from == T::Text),
+        (_, CastTo::Blob | CastTo::Rowid) => Some(false),
+        (T::Text | T::BinaryFloat | T::BinaryDouble, _) | (_, CastTo::Binary) => Some(true),
+        (T::Boolean, to) => Some(to != CastTo::Integer(IntegerKind::Pls)),
+        // An integer goes to its own type, and the other numbers to each; a NUMBER with a size to no NUMBER, and one of whole numbers only to
+        // its own.
+        (T::PlsInteger | T::Number | T::AnyNumber, to) => Some(match (number_kind(m, value)?, to) {
+            (NumberKind::Integer(of), CastTo::Integer(to)) => {
+                let same = |k| if k == IntegerKind::Simple { IntegerKind::Binary } else { k };
+                same(of) == same(to)
+            }
+            (_, CastTo::Integer(_)) => true,
+            (of, CastTo::Whole(to)) => matches!(of, NumberKind::Integer(_)) || of == NumberKind::Whole(to),
+            (of, CastTo::Number) => matches!(of, NumberKind::Integer(_) | NumberKind::Plain),
+            _ => return None,
+        }),
+        _ => None,
+    }
+}
+
+/// Why a CAST ends the block whose value Oracle gives with its digits after the point, or more than 38 before it.
+const UNROUNDED: &str = "a CAST of a text to INTEGER, SMALLINT, DECIMAL or NUMERIC with digits after the point, or more than 38 before it, which goes straight into a NUMBER \
+    that is a host variable, a parameter, a variable of an outer subprogram, the value of a function or of a constructor: Oracle does not round it there. Put it into a variable of the \
+    block first";
+
+/// The CASTs whose value an expression gives as it is, as Oracle has it (measured, tests/measured/casts-targets.txt): beside the four operators and in NVL, NVL2
+/// and TO_NUMBER, not in CASE, after a minus or in the other functions. Of the operators only some values were measured without rounding, so all count.
+fn straight_casts(e: &Expr, casts: &mut Vec<Pos>) {
+    match &e.kind {
+        ExprKind::Cast { .. } => casts.push(e.at),
+        ExprKind::Unary(Unary::Plus, x) => straight_casts(x, casts),
+        ExprKind::Binary { op: Binary::Plus | Binary::Minus | Binary::Times | Binary::Divide, left, right, .. } => {
+            straight_casts(left, casts);
+            straight_casts(right, casts);
+        }
+        ExprKind::Call { name, arguments } if matches!(name.last().map(|n| n.text.as_str()), Some("NVL" | "NVL2" | "TO_NUMBER")) => {
+            for a in arguments {
+                straight_casts(a, casts);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// What a CAST can make of the types which are no number (SQL Language Reference 23, ch. 7, CAST, Table 7-1 on p. 61; in PL/SQL
 /// measured on Oracle Database Free 23.26.4, where a CAST to the same text family, to RAW, to
-/// TIMESTAMP or to INTERVAL is PLS-00382 at the operand, and PLS_INTEGER is no type of CAST).
+/// TIMESTAMP or to INTERVAL is PLS-00382 at the operand).
 fn cast_allowed(from: MatchType, to: MatchType) -> bool {
     use MatchType::*;
     match from {
-        // Measured: CAST(NULL AS BOOLEAN) compiles and is NULL, as CAST(NULL AS any scalar type).
-        Null => true,
-        PlsInteger | Number => matches!(to, Number | Text | Boolean),
-        Text => matches!(to, Number | Raw | Date | Timestamp | TimestampTz | TimestampLtz | Interval(_) | Boolean),
+        PlsInteger | Number | AnyNumber | BinaryFloat | BinaryDouble => matches!(to, Text | Boolean),
+        Text => matches!(to, Raw | Date | Timestamp | TimestampTz | TimestampLtz | Interval(_) | Boolean),
         Raw => matches!(to, Text),
         Date => matches!(to, Text | Date | Timestamp | TimestampTz | TimestampLtz),
         Timestamp => matches!(to, Text | Date | TimestampTz | TimestampLtz),
         TimestampTz => matches!(to, Text | Date | Timestamp | TimestampLtz),
         TimestampLtz => matches!(to, Text | Date | Timestamp | TimestampTz),
         Interval(_) => matches!(to, Text),
-        Boolean => matches!(to, Number | Text | Boolean),
+        Boolean => matches!(to, Text | Boolean),
         _ => false,
-    }
-}
-
-/// The type of the target of a CAST, as the compatibility check sees it: `None` where this
-/// interpreter has no CAST to it (PLS_INTEGER and the others of PL/SQL, a record or a collection).
-fn cast_target(t: &Type) -> Option<MatchType> {
-    match t {
-        Type::Number { .. } => Some(MatchType::Number),
-        Type::Varchar2 { .. } | Type::Char { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. } => Some(MatchType::Text),
-        Type::Raw { .. } => Some(MatchType::Raw),
-        Type::Rowid => None,
-        Type::Boolean => Some(MatchType::Boolean),
-        Type::Date => Some(MatchType::Date),
-        Type::Timestamp { .. } => Some(MatchType::Timestamp),
-        Type::TimestampTz { .. } => Some(MatchType::TimestampTz),
-        Type::TimestampLtz { .. } => Some(MatchType::TimestampLtz),
-        Type::YearMonth { .. } => Some(MatchType::Interval(0)),
-        Type::DaySecond { .. } => Some(MatchType::Interval(1)),
-        _ => None,
     }
 }
 
@@ -2492,11 +2749,32 @@ fn cast_value(v: Value, to: &Type, at: Pos) -> Done<Value> {
     if v.is_null_like() {
         return Ok(Value::Null);
     }
-    if binary::is_binary(&v) {
+    if binary::is_binary(&v) && !matches!(to, Type::Number { .. } | Type::Integer { .. } | Type::BinaryFloat { .. } | Type::BinaryDouble { .. }) {
         return Err(not_yet("CAST of a BINARY_FLOAT or BINARY_DOUBLE"));
     }
     let nls = Nls::default();
+    let v = match v {
+        // CAST has no length, and data_type gives RAW the length 1 then.
+        Value::Lob(l) if matches!(to, Type::Raw { .. }) => return lob_value(&l, &Type::Raw { size: 32767 }, at),
+        Value::Lob(l) if !matches!(to, Type::Lob(_)) => return lob_value(&l, to, at),
+        v => v,
+    };
     match to {
+        Type::Lob(_) => fitted(v, to, false, at),
+        // Rounded, and not held to the range of a subtype (measured: CAST('12.5' AS SIGNTYPE) is 13).
+        Type::Integer { wrap, .. } => {
+            let i = match &v {
+                Value::Integer(i, _) => *i,
+                Value::Number(n) => to_pls_integer(n, false, at)?,
+                Value::Float(_) | Value::Double(_) => binary::to_pls_integer(&v, at)?,
+                Value::Boolean(b) => i32::from(*b),
+                Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => to_pls_integer(&convert::parse_number(t, &nls).map_err(|l| lost(l, at))?, false, at)?,
+                _ => return Err(Stop::Refused("a CAST to an integer type of this value, which the compilation refuses".into())),
+            };
+            Ok(Value::Integer(i, *wrap))
+        }
+        Type::BinaryFloat { .. } => Ok(Value::Float(binary::as_float(&v, at)?)),
+        Type::BinaryDouble { .. } => Ok(Value::Double(binary::as_double(&v, at)?)),
         Type::Varchar2 { .. } | Type::Char { .. } | Type::Nchar { .. } => Ok(Value::text(cast_text(&v, at)?)),
         Type::Nvarchar2 { .. } => Ok(Value::ntext(cast_text(&v, at)?)),
         Type::Raw { .. } => {
@@ -2511,15 +2789,33 @@ fn cast_value(v: Value, to: &Type, at: Pos) -> Done<Value> {
             }
             Ok(Value::Text(hex))
         }
-        Type::Number { .. } => match &v {
-            Value::Number(n) => Ok(Value::Number(n.clone())),
-            Value::Integer(i, _) => Ok(Value::Number(Number::from_i32(*i))),
-            Value::Boolean(b) => Ok(Value::Number(Number::from_i32(if *b { 1 } else { 0 }))),
-            Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
-                convert::parse_number(t, &nls).map(Value::Number).map_err(|l| lost(l, at))
-            }
-            _ => Err(Stop::Refused("a CAST to NUMBER of this value, which the compilation refuses".into())),
-        },
+        Type::Number { scale, .. } => {
+            let n = match &v {
+                Value::Number(n) => n.clone(),
+                Value::Integer(i, _) => Number::from_i32(*i),
+                Value::Float(_) | Value::Double(_) => binary::to_number(&v, at)?,
+                Value::Boolean(b) => Number::from_i32(i32::from(*b)),
+                Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => match convert::parse_number(t, &nls) {
+                    // Oracle gives an infinite NUMBER, and 0 for INTEGER (measured: CAST('-1e126' AS NUMBER)), which this interpreter has not.
+                    Err(convert::Lost::Ora(1426, _)) => return Err(not_yet("a CAST of a text with a number beyond the range of NUMBER")),
+                    Ok(n) if !n.fits(126, 0) => return Err(not_yet("a CAST of a text with a number beyond the range of NUMBER")),
+                    n => n.map_err(|l| lost(l, at))?,
+                },
+                _ => return Err(Stop::Refused("a CAST to NUMBER of this value, which the compilation refuses".into())),
+            };
+            // INTEGER, SMALLINT, DECIMAL and NUMERIC have no digits after the point (measured: CAST('12.5' AS INTEGER) is 13).
+            let n = match scale {
+                None => n,
+                Some(_) => {
+                    let whole = n.round_scale(0);
+                    if !whole.fits(38, 0) {
+                        return Err(value_error(Some("number precision too large"), at));
+                    }
+                    whole
+                }
+            };
+            Ok(Value::Number(n))
+        }
         Type::Boolean => match &v {
             Value::Boolean(b) => Ok(Value::Boolean(*b)),
             Value::Number(n) => Ok(Value::Boolean(!n.is_zero())),
@@ -2566,7 +2862,7 @@ fn cast_value(v: Value, to: &Type, at: Pos) -> Done<Value> {
         Type::YearMonth { .. } => match &v {
             Value::YearMonth(m) => Ok(Value::YearMonth(*m)),
             Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
-                match crate::datetime::interval_literal(t, crate::datetime::Field::Year, Some(crate::datetime::Field::Month)) {
+                match crate::datetime::interval_text(t, crate::datetime::Field::Year, Some(crate::datetime::Field::Month)) {
                     Some(crate::datetime::Interval::YearMonth(m)) => Ok(Value::YearMonth(m)),
                     _ => Err(raised(1867, "ORA-01867: the interval is invalid", at)),
                 }
@@ -2576,7 +2872,7 @@ fn cast_value(v: Value, to: &Type, at: Pos) -> Done<Value> {
         Type::DaySecond { .. } => match &v {
             Value::DaySecond(n) => Ok(Value::DaySecond(*n)),
             Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
-                match crate::datetime::interval_literal(t, crate::datetime::Field::Day, Some(crate::datetime::Field::Second)) {
+                match crate::datetime::interval_text(t, crate::datetime::Field::Day, Some(crate::datetime::Field::Second)) {
                     Some(crate::datetime::Interval::DaySecond(n)) => Ok(Value::DaySecond(n)),
                     _ => Err(raised(1867, "ORA-01867: the interval is invalid", at)),
                 }
@@ -2671,12 +2967,68 @@ fn match_arguments(sub: &Subprogram, arguments: &[Expr]) -> Result<Vec<Option<us
     Ok(assigned)
 }
 
-/// The text of an argument which Oracle puts in PLS-00363 (measured: '1', 'C', 'Y', '+(1, 2)').
-fn argument_show(m: &Machine, e: &Expr) -> String {
+/// A collection method in an expression, with the expression of its collection and its arguments:
+/// `T.COUNT`, `T.NEXT(1)`, `F().COUNT`.
+fn method_of(m: &Machine, e: &Expr) -> Option<(Expr, Name, Vec<Expr>)> {
+    // A method of what a function returns, which `designate` does not have.
+    let of_function = matches!(&e.kind, ExprKind::Component { base, name } if ["COUNT", "FIRST", "LAST", "LIMIT"].contains(&name.text.as_str())
+        && matches!(&base.kind, ExprKind::Call { name, .. } if m.callables(name).iter().any(|s| s.return_type.as_ref().is_some_and(|t| matches!(m.declared_type(t), Ok((Type::Collection(_), _)))))));
+    if !of_function && !matches!(m.designate(e), Some(composite::Designated::Method { .. })) {
+        return None;
+    }
+    let named = |n: &[Name], arguments: &[Expr]| {
+        let (method, of) = n.split_last()?;
+        Some((Expr { kind: ExprKind::Name(of.to_vec()), at: e.at, parentheses: Vec::new() }, method.clone(), arguments.to_vec()))
+    };
     match &e.kind {
-        ExprKind::Number(n) => n.clone(),
+        ExprKind::Name(n) => named(n, &[]),
+        ExprKind::Call { name, arguments } => named(name, arguments),
+        ExprKind::Component { base, name } => Some(((**base).clone(), name.clone(), Vec::new())),
+        ExprKind::Element { base, arguments } => match &base.kind {
+            ExprKind::Component { base, name } => Some(((**base).clone(), name.clone(), arguments.clone())),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// The text of an argument which Oracle puts in PLS-00363 (each form measured at Oracle Database
+/// Free 23.26.4: '1', 'C', '+(1, 2)', 'F(1)', 'CASE expression', '<expression>' for AND and IN).
+/// `None` for a form which was not measured.
+fn argument_show(m: &Machine, e: &Expr) -> Option<String> {
+    let list = |all: &[Expr]| Some(all.iter().map(|a| argument_show(m, a)).collect::<Option<Vec<_>>>()?.join(", "));
+    let joined = |n: &[Name]| n.iter().map(|x| x.text.as_str()).collect::<Vec<_>>().join(".");
+    // The parentheses around a method are not shown (measured: (T.COUNT) is 'COUNT(T)').
+    if let Some((of, method, arguments)) = method_of(m, e) {
+        let of = argument_show(m, &of)?;
+        return Some(if arguments.is_empty() { format!("{}({of})", method.text) } else { format!("{}({of}, {})", method.text, list(&arguments)?) });
+    }
+    let shown = match &e.kind {
+        // Measured: 1e3 is '1E3'.
+        ExprKind::Number(n) => n.replace('e', "E"),
+        ExprKind::Text(t) if t.is_empty() => "<null>".into(),
         ExprKind::Text(t) => t.clone(),
-        ExprKind::Name(n) => n.iter().map(|x| x.text.as_str()).collect::<Vec<_>>().join("."),
+        ExprKind::Null => " NULL".into(),
+        ExprKind::Boolean(b) => if *b { "TRUE" } else { "FALSE" }.into(),
+        ExprKind::Bind(b) => format!(":{b}"),
+        // A name which is no variable is a function without arguments.
+        ExprKind::Name(n) if m.find(n).is_some() || matches!(m.designate(e), Some(composite::Designated::Path(_))) => joined(n),
+        ExprKind::Name(n) => format!("{}()", joined(n)),
+        // They are no functions (LR 23, ch. 3, "CASE Expressions": a short form of CASE).
+        ExprKind::Call { name, .. } if matches!(name.as_slice(), [one] if ["COALESCE", "NULLIF"].contains(&one.text.as_str())) && m.callables(name).is_empty() => "<expression>".into(),
+        ExprKind::Call { name, arguments } => format!("{}({})", joined(name), list(arguments)?),
+        ExprKind::Element { base, arguments } => format!("{}({})", argument_show(m, base)?, list(arguments)?),
+        ExprKind::Component { base, name } => format!("{}.{}", argument_show(m, base)?, name.text),
+        ExprKind::Association { choice: Some(choice), value } if matches!(choice.kind, ExprKind::Name(_)) => argument_show(m, value)?,
+        ExprKind::Association { .. } => return None,
+        ExprKind::Unary(op, v) => {
+            let name = match op {
+                Unary::Plus => "+",
+                Unary::Minus => "-",
+                Unary::Not => "NOT",
+            };
+            format!("{name}({})", argument_show(m, v)?)
+        }
         ExprKind::Binary { op, left, right, .. } => {
             let name = match op {
                 Binary::Power => "**",
@@ -2687,18 +3039,91 @@ fn argument_show(m: &Machine, e: &Expr) -> String {
                 Binary::Minus => "-",
                 Binary::Concat => "||",
                 Binary::Equal => "=",
-                Binary::NotEqual => "<>",
+                Binary::NotEqual => "!=",
                 Binary::Less => "<",
                 Binary::Greater => ">",
                 Binary::LessEqual => "<=",
                 Binary::GreaterEqual => ">=",
-                Binary::And => "AND",
-                Binary::Or => "OR",
+                Binary::And | Binary::Or => "",
             };
-            let _ = m;
-            format!("{name}({}, {})", argument_show(m, left), argument_show(m, right))
+            if name.is_empty() {
+                "<expression>".into()
+            } else {
+                format!("{name}({}, {})", argument_show(m, left)?, argument_show(m, right)?)
+            }
         }
-        _ => target_text(e),
+        ExprKind::Between { .. } | ExprKind::In { .. } => "<expression>".into(),
+        ExprKind::Like { value, pattern, escape, not } => {
+            let mut all = vec![argument_show(m, value)?, argument_show(m, pattern)?];
+            if let Some(escape) = escape {
+                all.push(argument_show(m, escape)?);
+            }
+            format!("{}({})", if *not { "NOT_LIKE" } else { "LIKE" }, all.join(", "))
+        }
+        ExprKind::IsNull { value, not } => format!("IS {}NULL({})", if *not { "NOT " } else { "" }, argument_show(m, value)?),
+        ExprKind::IsNan { value, not } => format!("IS {}NAN({})", if *not { "NOT " } else { "" }, argument_show(m, value)?),
+        ExprKind::IsInfinite { value, not } => format!("IS {}INFINITE({})", if *not { "NOT " } else { "" }, argument_show(m, value)?),
+        ExprKind::Case { .. } => "CASE expression".into(),
+        ExprKind::Cast { data_type, .. } if data_type.attribute.is_none() => joined(&data_type.name),
+        ExprKind::Cast { .. } => return None,
+        ExprKind::Datetime { timestamp, zone, text, .. } => {
+            let name = match (timestamp, zone) {
+                (false, _) => "SYS_LITERALTODATE",
+                (true, None) => "SYS_LITERALTOTIMESTAMP",
+                (true, Some(_)) => "SYS_LITERALTOTZTIMESTAMP",
+            };
+            format!("{name}({text})")
+        }
+        ExprKind::Interval(crate::datetime::Interval::YearMonth(_), text) => format!("SYS_LITERALTOYMINTERVAL({text})"),
+        ExprKind::Interval(crate::datetime::Interval::DaySecond(_), text) => format!("SYS_LITERALTODSINTERVAL({text})"),
+        ExprKind::AtTimeZone { value, zone } => {
+            let zone = match zone {
+                Some(z) => argument_show(m, z)?,
+                None => "SYS_LOCAL".into(),
+            };
+            format!("SYS_AT_TIME_ZONE({}, {zone})", argument_show(m, value)?)
+        }
+        ExprKind::Extract { field, value } => format!(" SYS$EXTRACT_FROM({}, {})", argument_show(m, value)?, field.text),
+        ExprKind::SqlAttribute(attribute) => format!("%{}", attribute.text),
+        ExprKind::CursorAttribute { cursor, attribute } => format!("{}%{}", joined(cursor), attribute.text),
+        ExprKind::SqlBulkRowcount(_) => "%BULK_ROWCOUNT".into(),
+        ExprKind::SqlBulkExceptionCount(_) => "COUNT(%BULK_EXCEPTIONS)".into(),
+        ExprKind::SqlBulkException { field, .. } => format!("%BULK_EXCEPTIONS.{}", field.text),
+    };
+    let n = e.parentheses.len();
+    Some(format!("{}{shown}{}", "(".repeat(n), ")".repeat(n)))
+}
+
+/// Where the text of an expression begins, its parentheses included.
+fn begins(e: &Expr) -> Pos {
+    if let Some(at) = e.parentheses.last() {
+        return *at;
+    }
+    match &e.kind {
+        ExprKind::Binary { left, .. } => begins(left),
+        ExprKind::Like { value, .. } | ExprKind::Between { value, .. } | ExprKind::In { value, .. } | ExprKind::IsNull { value, .. } | ExprKind::IsNan { value, .. } | ExprKind::IsInfinite { value, .. } | ExprKind::AtTimeZone { value, .. } => begins(value),
+        _ => e.at,
+    }
+}
+
+/// Where PLS-00363 is for an argument (measured): the operator of a comparison, the last name of a
+/// function or a method without parentheses, and of SQL%BULK_EXCEPTIONS; else where
+/// it begins.
+fn shown_at(m: &Machine, e: &Expr) -> Pos {
+    if !matches!(e.kind, ExprKind::Call { .. } | ExprKind::Element { .. }) {
+        if let Some((_, method, _)) = method_of(m, e) {
+            return method.at;
+        }
+    }
+    if !e.parentheses.is_empty() {
+        return begins(e);
+    }
+    match &e.kind {
+        ExprKind::Binary { op: Binary::Equal | Binary::NotEqual | Binary::Less | Binary::Greater | Binary::LessEqual | Binary::GreaterEqual, op_at, .. } => *op_at,
+        ExprKind::Name(n) if m.find(n).is_none() && m.designate(e).is_none() => n[n.len() - 1].at,
+        ExprKind::SqlBulkExceptionCount(at) => *at,
+        ExprKind::SqlBulkException { field, .. } => field.at,
+        _ => begins(e),
     }
 }
 
@@ -2711,6 +3136,11 @@ enum MatchType {
     Null,
     PlsInteger,
     Number,
+    /// PLS_INTEGER or NUMBER: a function or an attribute for which it was not measured which. It is as NUMBER, but does not choose between
+    /// the two.
+    AnyNumber,
+    BinaryFloat,
+    BinaryDouble,
     Text,
     Boolean,
     Date,
@@ -2722,18 +3152,23 @@ enum MatchType {
     Interval(u8),
     Composite(Family),
     Raw,
+    Rowid,
+    /// A cursor variable: whether its type fits is checked with the chosen overload.
+    Cursor,
     Lob(LobType),
+    /// Not known.
     Other,
 }
 
 fn match_type_of_type(t: &Type) -> MatchType {
     match t {
         Type::Integer { .. } => MatchType::PlsInteger,
-        // Not measured in overloads of their own: as NUMBER.
-        Type::Number { .. } | Type::BinaryFloat { .. } | Type::BinaryDouble { .. } => MatchType::Number,
+        Type::Number { .. } => MatchType::Number,
+        Type::BinaryFloat { .. } => MatchType::BinaryFloat,
+        Type::BinaryDouble { .. } => MatchType::BinaryDouble,
         Type::Varchar2 { .. } | Type::Char { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. } => MatchType::Text,
         Type::Raw { .. } => MatchType::Raw,
-        Type::Rowid => MatchType::Other,
+        Type::Rowid => MatchType::Rowid,
         Type::Boolean => MatchType::Boolean,
         Type::Date => MatchType::Date,
         Type::Timestamp { .. } => MatchType::Timestamp,
@@ -2743,7 +3178,7 @@ fn match_type_of_type(t: &Type) -> MatchType {
         Type::DaySecond { .. } => MatchType::Interval(1),
         Type::Record(r) => MatchType::Composite(Family::Record { id: r.id, shape: r.shape() }),
         Type::Collection(c) => MatchType::Composite(Family::Composite(c.id)),
-        Type::RefCursor { .. } => MatchType::Other,
+        Type::RefCursor { .. } => MatchType::Cursor,
         Type::Lob(k) => MatchType::Lob(*k),
     }
 }
@@ -2782,7 +3217,7 @@ fn match_type_of_family(f: Family) -> MatchType {
         Family::DaySecond => MatchType::Interval(1),
         Family::Composite(id) => MatchType::Composite(Family::Composite(id)),
         Family::Record { id, shape } => MatchType::Composite(Family::Record { id, shape }),
-        Family::Cursor => MatchType::Other,
+        Family::Cursor => MatchType::Cursor,
         Family::Lob(k) => MatchType::Lob(k),
     }
 }
@@ -2816,12 +3251,22 @@ fn temporal_kind_of(m: &Machine, e: &Expr) -> Option<TemporalKind> {
         ExprKind::Name(n) | ExprKind::Call { name: n, .. } if sql_function(m, n).is_some() => match sql_function(m, n)?.0 {
             "CURRENT_TIMESTAMP" | "SYSTIMESTAMP" => Some(TemporalKind::TimestampTz),
             "LOCALTIMESTAMP" => Some(TemporalKind::Timestamp),
+            "SYSDATE" | "CURRENT_DATE" => Some(TemporalKind::Date),
             _ => None,
         },
         ExprKind::Call { name, .. } if m.find(name).is_none() && matches!(name.as_slice(), [one] if one.text == "FROM_TZ") => Some(TemporalKind::TimestampTz),
         ExprKind::Call { name, .. } if m.find(name).is_none() && matches!(name.as_slice(), [one] if one.text == "SYS_EXTRACT_UTC") => Some(TemporalKind::Timestamp),
-        ExprKind::Interval(crate::datetime::Interval::YearMonth(_)) => Some(TemporalKind::YearMonth),
-        ExprKind::Interval(crate::datetime::Interval::DaySecond(_)) => Some(TemporalKind::DaySecond),
+        // Each gives a DATE, whatever its argument (SQL Language Reference 19, ch. 7, ADD_MONTHS, LAST_DAY, NEXT_DAY, ROUND (date), TRUNC (date),
+        // TO_DATE).
+        ExprKind::Call { name, .. }
+            if m.find(name).is_none()
+                && m.callables(name).is_empty()
+                && matches!(name.as_slice(), [one] if one.text == "TO_DATE" || ["ADD_MONTHS", "LAST_DAY", "NEXT_DAY", "ROUND", "TRUNC"].contains(&one.text.as_str()) && family_of(m, e) == Some(Family::Datetime)) =>
+        {
+            Some(TemporalKind::Date)
+        }
+        ExprKind::Interval(crate::datetime::Interval::YearMonth(_), _) => Some(TemporalKind::YearMonth),
+        ExprKind::Interval(crate::datetime::Interval::DaySecond(_), _) => Some(TemporalKind::DaySecond),
         ExprKind::Binary { op, left, right, .. } => {
             use Binary::{Divide, Minus, Plus, Times};
             use TemporalKind::*;
@@ -2884,6 +3329,13 @@ fn extract_field_available(kind: TemporalKind, field: &str) -> bool {
 fn match_type_of_expr(m: &Machine, e: &Expr) -> MatchType {
     match &e.kind {
         ExprKind::Null => MatchType::Null,
+        ExprKind::Number(n) if binary::is_literal(n) => {
+            if n.ends_with(['f', 'F']) {
+                MatchType::BinaryFloat
+            } else {
+                MatchType::BinaryDouble
+            }
+        }
         ExprKind::Number(n) => {
             let small = n.bytes().all(|b| b.is_ascii_digit())
                 && Number::parse(n).and_then(|v| v.as_integer()).is_some_and(|i| i <= i32::MAX as i64);
@@ -2904,68 +3356,296 @@ fn match_type_of_expr(m: &Machine, e: &Expr) -> MatchType {
                 MatchType::Timestamp
             }
         }
-        ExprKind::Interval(crate::datetime::Interval::YearMonth(_)) => MatchType::Interval(0),
-        ExprKind::Interval(crate::datetime::Interval::DaySecond(_)) => MatchType::Interval(1),
+        ExprKind::Interval(crate::datetime::Interval::YearMonth(_), _) => MatchType::Interval(0),
+        ExprKind::Interval(crate::datetime::Interval::DaySecond(_), _) => MatchType::Interval(1),
         ExprKind::AtTimeZone { .. } => MatchType::TimestampTz,
         ExprKind::Cast { data_type: ty, .. } => data_type(ty).ok().map(|t| match_type_of_type(&t)).unwrap_or(MatchType::Other),
         ExprKind::Bind(b) => match_type_of_type(&m.variable(m.bind(b)).data_type),
+        ExprKind::Case { whens, otherwise, .. } => {
+            let results: Vec<MatchType> = whens.iter().map(|(_, r)| r).chain(otherwise.as_deref()).map(|r| match_type_of_expr(m, r)).collect();
+            of_results(&results)
+        }
         ExprKind::Name(n) => match m.find(n) {
             Some(p) => match_type_of_type(&m.variable(p).data_type),
-            None => family_of(m, e).map(match_type_of_family).unwrap_or(MatchType::Other),
+            None => match_type_of_part(m, e),
         },
         ExprKind::Unary(Unary::Plus | Unary::Minus, v) => {
             if let ExprKind::Number(n) = &v.kind {
                 let integral = n.bytes().all(|b| b.is_ascii_digit());
-                let limit = if matches!(e.kind, ExprKind::Unary(Unary::Minus, _)) { 2_147_483_648i128 } else { 2_147_483_647i128 };
-                if integral && Number::parse(n).and_then(|x| x.as_integer()).is_some_and(|i| (i as i128) <= limit) {
+                // Measured: -2147483648 is a NUMBER.
+                if integral && Number::parse(n).and_then(|x| x.as_integer()).is_some_and(|i| i <= i64::from(i32::MAX)) {
                     return MatchType::PlsInteger;
                 }
             }
-            match_type_of_expr(m, v)
+            match match_type_of_expr(m, v) {
+                // It is converted.
+                MatchType::Text => MatchType::Number,
+                t => t,
+            }
         }
-        _ => family_of(m, e).map(match_type_of_family).unwrap_or(MatchType::Other),
+        // Of numbers and texts. A text is converted to NUMBER.
+        ExprKind::Binary { op: op @ (Binary::Plus | Binary::Minus | Binary::Times | Binary::Divide | Binary::Modulo | Binary::Power), left, right, .. }
+            if family_of(m, e) == Some(Family::Number) || [left, right].iter().all(|x| matches!(match_type_of_expr(m, x), t if t == MatchType::Text || t.level().is_some())) =>
+        {
+            let number = |x: &Expr| match match_type_of_expr(m, x) {
+                MatchType::Text => MatchType::Number,
+                t => t,
+            };
+            let (l, r) = (number(left), number(right));
+            match (l.max_number(r), op) {
+                // `**` of a binary number is a BINARY_DOUBLE (measured: 2f**0.5 has 17 digits).
+                (Some(MatchType::BinaryFloat), Binary::Power) => MatchType::BinaryDouble,
+                // PLS_INTEGER with PLS_INTEGER is PLS_INTEGER, whose overflow is ORA-01426 (LR 19, ch. 3, "Preventing PLS_INTEGER Overflow");
+                // `/` and `**` give a NUMBER.
+                (Some(MatchType::PlsInteger | MatchType::AnyNumber), Binary::Divide | Binary::Power | Binary::Modulo) => MatchType::Number,
+                (Some(t), _) => t,
+                (None, _) if l == MatchType::Other || r == MatchType::Other => MatchType::Other,
+                (None, _) => MatchType::Number,
+            }
+        }
+        _ => match_type_of_part(m, e),
     }
 }
 
-/// How well an argument of a type fits a parameter of another, as Oracle ranks them: 0 exact, 1
-/// a conversion within its family (or a subtype), 2 the other implicit conversions; `None` when
-/// it does not convert. Measured on Oracle Database Free 23.26.4: a literal 1 matches PLS_INTEGER
-/// exactly and INTEGER and NUMBER both at 1 (ambiguous); 1.5 matches NUMBER; a CHAR or
-/// VARCHAR2 matches both CHAR and VARCHAR2 at 0; NULL matches any at 0; a DATE matches VARCHAR2
-/// at 1.
-fn match_rank(actual: MatchType, param: MatchType) -> Option<u8> {
+/// The type of a CASE by the types of its results, without those which are NULL: of numbers, the one "with the highest numeric precedence" (SQL
+/// Language Reference 19, ch. 4, "CASE Expressions"). As arguments of overloads were measured: a number and a text, in either order, choose
+/// NUMBER, and a text and a DATE choose DATE. Not known for the others.
+fn of_results(results: &[MatchType]) -> MatchType {
     use MatchType::*;
-    if actual == Null {
-        return Some(0);
+    let mut all = Null;
+    for &result in results {
+        all = match (all, result) {
+            (Null, t) | (t, Null) => t,
+            (a, b) if a == b => a,
+            (PlsInteger | Number | AnyNumber, Text) | (Text, PlsInteger | Number | AnyNumber) => Number,
+            (Date, Text) | (Text, Date) => Date,
+            (a, b) => match a.max_number(b) {
+                Some(t) => t,
+                None => return Other,
+            },
+        };
     }
+    all
+}
+
+impl MatchType {
+    /// The place of a numeric type in the order of the manual: "PL/SQL looks for matching numeric parameters in this order: PLS_INTEGER
+    /// (or BINARY_INTEGER, an identical data type), NUMBER, BINARY_FLOAT, BINARY_DOUBLE" (LR 19, ch. 8, "Formal Parameters that Differ
+    /// Only in Numeric Data Type").
+    fn level(self) -> Option<u64> {
+        match self {
+            MatchType::PlsInteger => Some(0),
+            MatchType::Number | MatchType::AnyNumber => Some(1),
+            MatchType::BinaryFloat => Some(2),
+            MatchType::BinaryDouble => Some(3),
+            _ => None,
+        }
+    }
+
+    /// The type of the result of two numbers: the later one in that order ("Numeric Precedence", SQL Language Reference 19, ch. 2).
+    fn max_number(self, other: MatchType) -> Option<MatchType> {
+        let (a, b) = (self.level()?, other.level()?);
+        Some(if a > b || a == b && self == MatchType::Number { self } else { other })
+    }
+}
+
+/// The declared type of a variable, an element of a collection, a field of a record or the value of a subprogram.
+fn declared_type_of_part(m: &Machine, e: &Expr) -> Option<Type> {
+    if let Some(t) = composite::type_of(m, e) {
+        return Some(t);
+    }
+    let (name, arguments): (&[Name], &[Expr]) = match &e.kind {
+        ExprKind::Name(n) if sql_function(m, n).is_none() => (n.as_slice(), &[]),
+        ExprKind::Call { name, arguments } => (name.as_slice(), arguments.as_slice()),
+        _ => return None,
+    };
+    if m.designate(e).is_some() {
+        return None;
+    }
+    let candidates = m.callables(name);
+    if candidates.is_empty() {
+        return None;
+    }
+    let (i, _) = resolve_overload(m, &candidates, arguments, true).ok()?;
+    m.declared_type(candidates[i].return_type.as_ref()?).ok().map(|(t, _)| t)
+}
+
+/// The type of an element of a collection, a field of a record or the value of a function, by its declaration, as that of a
+/// variable: the family does not tell a RAW or a ROWID from a text, a PLS_INTEGER from a NUMBER, nor a TIMESTAMP from a DATE.
+fn match_type_of_part(m: &Machine, e: &Expr) -> MatchType {
+    if let Some(t) = declared_type_of_part(m, e) {
+        return match_type_of_type(&t);
+    }
+    let name: &[Name] = match &e.kind {
+        ExprKind::Name(n) if sql_function(m, n).is_none() => n,
+        ExprKind::Call { name, .. } => name,
+        _ => &[],
+    };
+    if !name.is_empty() && m.designate(e).is_none() {
+        let candidates = m.callables(name);
+        if !candidates.is_empty() {
+            // [`declared_type_of_part`] did not know it.
+        } else if let Some(t) = utl_raw::function_of(m, name).and_then(utl_raw::binary_number) {
+            return match_type_of_type(&t);
+        } else if utl_raw::function_of(m, name).is_some_and(utl_raw::gives_raw) || functions::is_function(m, name) && name.last().is_some_and(|n| n.text == "HEXTORAW") {
+            return MatchType::Raw;
+        } else if let ([one], None) = (name, m.find(name)) {
+            // By their pages (SQL Language Reference 19, ch. 7).
+            match one.text.as_str() {
+                "TO_CHAR" => return MatchType::Text,
+                "TO_DATE" => return MatchType::Date,
+                "TO_TIMESTAMP" => return MatchType::Timestamp,
+                // Of numbers, or of numbers and texts, the last in the order of the numbers, a text as a NUMBER (measured: NVL and GREATEST
+                // are as their first argument where that is a text, COALESCE is not).
+                "COALESCE" if functions::is_function(m, name) => {
+                    let ExprKind::Call { arguments, .. } = &e.kind else { return MatchType::Other };
+                    let types: Vec<MatchType> = arguments.iter().map(|a| match_type_of_expr(m, a)).filter(|t| *t != MatchType::Null).collect();
+                    if types.iter().any(|t| t.level().is_some()) && types.iter().all(|t| *t == MatchType::Text || t.level().is_some()) {
+                        let number = |t: &MatchType| if *t == MatchType::Text { MatchType::Number } else { *t };
+                        return types.iter().map(number).reduce(|a, b| a.max_number(b).unwrap_or(MatchType::Other)).unwrap_or(MatchType::Other);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    if let Some(kind) = temporal_kind_of(m, e) {
+        return match kind {
+            TemporalKind::Date => MatchType::Date,
+            TemporalKind::Timestamp => MatchType::Timestamp,
+            TemporalKind::TimestampTz => MatchType::TimestampTz,
+            TemporalKind::TimestampLtz => MatchType::TimestampLtz,
+            TemporalKind::YearMonth => MatchType::Interval(0),
+            TemporalKind::DaySecond => MatchType::Interval(1),
+        };
+    }
+    match family_of(m, e) {
+        Some(Family::Number) => number_type_of_part(m, e),
+        Some(f) => match_type_of_family(f),
+        // The days between two DATEs ("Datetime/Interval Arithmetic", SQL Language Reference 19, ch. 2).
+        None => match &e.kind {
+            ExprKind::Binary { op: Binary::Minus, left, right, .. } if [left, right].iter().all(|x| temporal_kind_of(m, x) == Some(TemporalKind::Date)) => MatchType::Number,
+            _ => MatchType::Other,
+        },
+    }
+}
+
+/// The numeric type of a constant, an attribute or a function which is no subprogram of the user, as it chooses between overloads: each is
+/// measured on Oracle Database Free 23.26.4 (tests/measured/overloads-functions.txt).
+fn number_type_of_part(m: &Machine, e: &Expr) -> MatchType {
+    use MatchType::{AnyNumber, BinaryDouble, BinaryFloat, Number, PlsInteger};
+    let (name, arguments): (&[Name], &[Expr]) = match &e.kind {
+        ExprKind::Name(n) => (n.as_slice(), &[]),
+        ExprKind::Call { name, arguments } => (name.as_slice(), arguments.as_slice()),
+        ExprKind::Extract { .. } | ExprKind::SqlAttribute(_) | ExprKind::CursorAttribute { .. } | ExprKind::SqlBulkRowcount(_) => return Number,
+        _ if method_of(m, e).is_some() => return PlsInteger,
+        _ => return AnyNumber,
+    };
+    if method_of(m, e).is_some() {
+        return PlsInteger;
+    }
+    if let Some((f, _)) = sql_function(m, name) {
+        return match f {
+            c if c.starts_with("BINARY_FLOAT") => BinaryFloat,
+            c if c.starts_with("BINARY_DOUBLE") => BinaryDouble,
+            "SQLCODE" => PlsInteger,
+            _ => AnyNumber,
+        };
+    }
+    if session::function_of(m, name) == Some(session::Function::Uid) {
+        return PlsInteger;
+    }
+    if dbms_lob::family(m, name).is_some() {
+        return Number;
+    }
+    match utl_raw::function_of(m, name) {
+        Some(utl_raw::Function::CastToBinaryInteger) => return PlsInteger,
+        Some(_) => return Number,
+        None => {}
+    }
+    if !functions::is_function(m, name) && !matches!(name, [one] if ["TO_NUMBER", "MOD"].contains(&one.text.as_str())) {
+        return AnyNumber;
+    }
+    let types: Vec<MatchType> = arguments.iter().map(|a| match_type_of_expr(m, argument_value(a))).map(|t| if t == MatchType::Text { Number } else { t }).collect();
+    let first = types.first().copied().unwrap_or(AnyNumber);
+    let of_lob = matches!(first, MatchType::Lob(_));
+    let binary = |t: &MatchType| matches!(t, BinaryFloat | BinaryDouble);
+    // Of the types of the arguments, the last in the order; not known with a NULL.
+    let widest = || types.iter().try_fold(PlsInteger, |a, b| a.max_number(*b)).unwrap_or(if types.contains(&MatchType::Null) { AnyNumber } else { MatchType::Other });
+    let at_least_number = |t: MatchType| if t == PlsInteger || t == AnyNumber { Number } else { t };
+    let f = name.last().map_or("", |n| n.text.as_str());
+    match f {
+        "TO_BINARY_FLOAT" => BinaryFloat,
+        "TO_BINARY_DOUBLE" => BinaryDouble,
+        "TO_NUMBER" | "LENGTHB" | "ASCII" | "MONTHS_BETWEEN" => Number,
+        "SIGN" | "LENGTHC" | "INSTRC" | "NLS_CHARSET_ID" | "NLS_CHARSET_DECL_LEN" => PlsInteger,
+        "LENGTH" | "LENGTH2" | "LENGTH4" | "INSTR" | "INSTRB" | "INSTR2" | "INSTR4" | "REGEXP_COUNT" | "REGEXP_INSTR" => if of_lob { Number } else { PlsInteger },
+        "ROUND" | "TRUNC" if types.len() > 1 => if first == PlsInteger { PlsInteger } else { Number },
+        "ABS" | "ROUND" | "TRUNC" | "NULLIF" => if first == MatchType::Null { AnyNumber } else { first },
+        "CEIL" | "FLOOR" | "SQRT" => at_least_number(widest()),
+        "EXP" | "LN" | "LOG" | "POWER" | "SIN" | "COS" | "TAN" | "ASIN" | "ACOS" | "ATAN" | "ATAN2" | "SINH" | "COSH" | "TANH" => if types.iter().any(binary) { BinaryDouble } else { at_least_number(widest()) },
+        "MOD" | "REMAINDER" | "NANVL" => at_least_number(widest()),
+        "BITAND" => if types.iter().all(|t| *t == PlsInteger) { PlsInteger } else { Number },
+        "NVL" | "GREATEST" | "LEAST" => widest(),
+        _ => AnyNumber,
+    }
+}
+
+/// How an argument goes into a parameter of an overload: whether it is converted to another family of types, whether to a numeric type
+/// before its own in the order of [`MatchType::level`], and how well it fits within the numbers, less is better.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Fit {
+    converts: bool,
+    narrows: bool,
+    rank: u64,
+}
+
+/// How a number fits a numeric parameter: its own type best, then those after it in the order, the nearest first, then those before it, the
+/// nearest first. A text is as a NUMBER.
+fn fit_number(from: u64, to: u64, converts: bool) -> Option<Fit> {
+    let rank = if from == to {
+        0
+    } else if to > from {
+        to
+    } else {
+        9 - to
+    };
+    Some(Fit { converts, narrows: to < from, rank })
+}
+
+/// How an argument of a type fits a parameter of another, or `None` where it does not. By the manual overloads differ by the "data
+/// type family" of the parameters (PL/SQL Language Reference 19, "Overloaded Subprograms"). Which are one, and what converts, is measured on Oracle
+/// Database Free 23.26.4 for each pair of nineteen types (tests/measured/overloads-one.txt): the four numeric types are one family; so are the
+/// texts, RAW and ROWID; each datetime is one, and each interval; CLOB and NCLOB are one. NULL goes into each.
+fn fit(actual: MatchType, param: MatchType) -> Option<Fit> {
+    use MatchType::*;
+    let same = Some(Fit { converts: false, narrows: false, rank: 0 });
+    let other = Some(Fit { converts: true, narrows: false, rank: 0 });
+    if let (Some(from), Some(to)) = (actual.level(), param.level()) {
+        return fit_number(from, to, false);
+    }
+    let datetime = |t| matches!(t, Date | Timestamp | TimestampTz | TimestampLtz);
     match (actual, param) {
-        (PlsInteger, PlsInteger) => Some(0),
-        (PlsInteger, Number) => Some(1),
-        (PlsInteger, Text) => Some(2),
-        (Number, Number) => Some(0),
-        (Number, PlsInteger) => Some(1),
-        (Number, Text) => Some(2),
-        (Text, Text) => Some(0),
-        (Text, Number | Date | Timestamp | TimestampTz | TimestampLtz) => Some(1),
-        (Text, Interval(_)) => Some(2),
-        (Date, Date) => Some(0),
-        (Date, Timestamp | TimestampTz | TimestampLtz | Text) => Some(1),
-        (Timestamp, Timestamp) => Some(0),
-        (Timestamp, Date | Text | TimestampTz | TimestampLtz) => Some(1),
-        (TimestampTz, TimestampTz) => Some(0),
-        (TimestampTz, TimestampLtz) => Some(1),
-        (TimestampTz, Timestamp | Date | Text) => Some(1),
-        (TimestampLtz, TimestampLtz) => Some(0),
-        (TimestampLtz, TimestampTz) => Some(1),
-        (TimestampLtz, Timestamp | Date | Text) => Some(1),
-        (Boolean, Boolean) => Some(0),
-        (Interval(x), Interval(y)) if x == y => Some(0),
-        (Composite(f), Composite(g)) if f == g => Some(0),
-        (Raw, Raw) => Some(0),
-        (Lob(a), Lob(b)) if a == b || matches!((a, b), (LobType::Clob, LobType::Nclob) | (LobType::Nclob, LobType::Clob)) => Some(0),
-        (Lob(LobType::Clob | LobType::Nclob), Lob(LobType::Clob | LobType::Nclob)) => Some(0),
+        (Null, _) => same,
+        (Other, _) | (_, Other) => None,
+        (a, b) if a == b => same,
+        (Raw | Rowid, Text) | (Text, Raw | Rowid) => same,
+        (Lob(LobType::Clob | LobType::Nclob), Lob(LobType::Clob | LobType::Nclob)) => same,
+        (Text, to) if to.level().is_some() => fit_number(1, to.level()?, true),
+        (from, Text) if from.level().is_some() => other,
+        (Text, Interval(_) | Lob(LobType::Clob | LobType::Nclob)) | (Interval(_) | Lob(LobType::Clob | LobType::Nclob), Text) => other,
+        (Raw, Lob(LobType::Blob)) | (Lob(LobType::Blob), Raw) => other,
+        (a, b) if datetime(a) && (datetime(b) || b == Text) || a == Text && datetime(b) => other,
         _ => None,
     }
+}
+
+/// Whether one of the two is RAW or ROWID and does not convert to the other: they convert to and from a text (PL/SQL User's Guide and
+/// Reference 10.2, Table 3-1, "Implicit Conversions"), and a RAW to and from a BLOB, not into one another (measured, as in `fit`).
+/// NULL goes into any type, and as an argument of an OUT parameter it is no variable, PLS-00363.
+fn binary_mismatch(from: MatchType, to: MatchType) -> bool {
+    let binary = |t: MatchType| matches!(t, MatchType::Raw | MatchType::Rowid);
+    (binary(from) || binary(to)) && ![from, to].iter().any(|t| matches!(t, MatchType::Other | MatchType::Null)) && fit(from, to).is_none()
 }
 
 /// Why a call of an overloaded name has no one subprogram.
@@ -2975,6 +3655,8 @@ enum ResolveError {
     NoMatch,
     /// PLS-00307: more than one does.
     Ambiguous,
+    /// The type of an argument is not known, so that it is not known which one matches.
+    Unknown,
     /// PLS-00703: a parameter given twice.
     Multiple,
     /// PLS-00312: a positional argument after a named one.
@@ -2982,13 +3664,29 @@ enum ResolveError {
 }
 
 /// Chooses the overload of `candidates` of the kind (a FUNCTION when `want_function`) whose
-/// parameters fit the arguments best: by the argument mapping of named and positional arguments,
-/// with defaults, and the sum of the ranks of each argument; the lowest sum wins, and two the
-/// same are PLS-00307. Parameter modes do not take part (measured: overloads differing only in
-/// IN, OUT and IN OUT give PLS-00307 for every call).
+/// parameters fit the arguments best, by the argument mapping of named and positional arguments, with defaults. "If there is more
+/// than one match, then compile-time error PLS-00307 occurs" (LR 19, "Subprogram Overload Errors", Example 8-34). What that means is
+/// measured on Oracle Database Free 23.26.4 for two overloads, and three, with one parameter and with two (tests/measured):
+/// - Those which convert no argument to another family go before the others.
+/// - Where those which are left differ in a parameter beyond the numeric types, the call is PLS-00307.
+/// - Else the numbers choose ("Formal Parameters that Differ Only in Numeric Data Type"): those with the fewest arguments which go into a
+///   type before their own in the order of the manual, and of these the one which fits each argument at least as well as all others.
+/// - NULL fits each parameter as well as any other, so that the other arguments choose; where they leave more than one, it is PLS-00307.
+///
+/// Parameter modes do not take part (measured: overloads differing only in IN, OUT and IN OUT give PLS-00307 for every call).
 fn resolve_overload(m: &Machine, candidates: &[Subprogram], arguments: &[Expr], want_function: bool) -> Result<(usize, Vec<Option<usize>>), ResolveError> {
-    let mut best: Option<(u64, usize, Vec<Option<usize>>)> = None;
-    let mut ties = 0usize;
+    struct Matching {
+        candidate: usize,
+        assigned: Vec<Option<usize>>,
+        converts: bool,
+        /// How many arguments go into a numeric type before their own.
+        narrows: usize,
+        /// By argument, how well it fits, and to which place in the order of the numeric types one of [`MatchType::AnyNumber`] goes.
+        ranks: Vec<(usize, u64, Option<u64>)>,
+        /// The type of the parameter of each argument which is not NULL, each numeric type as NUMBER.
+        types: Vec<(usize, MatchType)>,
+    }
+    let mut matching: Vec<Matching> = Vec::new();
     let mut syntax: Option<ResolveError> = None;
     for (ci, sub) in candidates.iter().enumerate() {
         if (sub.kind == SubprogramKind::Function) != want_function {
@@ -3010,8 +3708,9 @@ fn resolve_overload(m: &Machine, candidates: &[Subprogram], arguments: &[Expr], 
                 continue;
             }
         };
-        let mut total = 0u64;
+        let mut found = Matching { candidate: ci, assigned: Vec::new(), converts: false, narrows: 0, ranks: Vec::new(), types: Vec::new() };
         let mut fits = true;
+        let mut unknown = false;
         for (pi, p) in sub.parameters.iter().enumerate() {
             let Some(ai) = assigned[pi] else { continue };
             let Some(param) = match_type_of_param(m, p) else {
@@ -3019,8 +3718,20 @@ fn resolve_overload(m: &Machine, candidates: &[Subprogram], arguments: &[Expr], 
                 break;
             };
             let actual = match_type_of_expr(m, argument_value(&arguments[ai]));
-            match match_rank(actual, param) {
-                Some(r) => total += u64::from(r),
+            if actual == MatchType::Other {
+                unknown = true;
+                continue;
+            }
+            match fit(actual, param) {
+                Some(f) => {
+                    found.converts |= f.converts;
+                    found.narrows += usize::from(f.narrows);
+                    found.ranks.push((ai, f.rank, if actual == MatchType::AnyNumber { param.level() } else { None }));
+                    // NULL tells no family apart, so that the other arguments choose (measured, tests/measured/overloads-null.txt).
+                    if actual != MatchType::Null {
+                        found.types.push((ai, if param.level().is_some() { MatchType::Number } else { param }));
+                    }
+                }
                 None => {
                     fits = false;
                     break;
@@ -3030,19 +3741,41 @@ fn resolve_overload(m: &Machine, candidates: &[Subprogram], arguments: &[Expr], 
         if !fits {
             continue;
         }
-        match &best {
-            Some((t, _, _)) if total == *t => ties += 1,
-            Some((t, _, _)) if total > *t => {}
-            _ => {
-                best = Some((total, ci, assigned));
-                ties = 1;
-            }
+        if unknown {
+            return Err(ResolveError::Unknown);
         }
+        found.types.sort_by_key(|(ai, _)| *ai);
+        found.ranks.sort_by_key(|(ai, ..)| *ai);
+        found.assigned = assigned;
+        matching.push(found);
     }
-    match best {
-        None => Err(syntax.unwrap_or(ResolveError::NoMatch)),
-        Some((_, _, _)) if ties > 1 => Err(ResolveError::Ambiguous),
-        Some((_, ci, assigned)) => Ok((ci, assigned)),
+    if matching.iter().any(|c| !c.converts) {
+        matching.retain(|c| !c.converts);
+    }
+    let Some(narrows) = matching.iter().map(|c| c.narrows).min() else { return Err(syntax.unwrap_or(ResolveError::NoMatch)) };
+    if matching.iter().any(|c| c.types != matching[0].types) {
+        return Err(ResolveError::Ambiguous);
+    }
+    if matching.iter().any(|c| c.ranks.iter().zip(&matching[0].ranks).any(|((.., a), (.., b))| a != b)) {
+        return Err(ResolveError::Unknown);
+    }
+    matching.retain(|c| c.narrows == narrows);
+    let fits_best = |c: &Matching| matching.iter().all(|o| c.ranks.iter().zip(&o.ranks).all(|((_, a, _), (_, b, _))| a <= b));
+    let best: Vec<bool> = matching.iter().map(fits_best).collect();
+    let mut best = matching.into_iter().zip(best).filter_map(|(c, is_best)| is_best.then_some(c));
+    match (best.next(), best.next()) {
+        (Some(only), None) => Ok((only.candidate, only.assigned)),
+        _ => Err(ResolveError::Ambiguous),
+    }
+}
+
+/// The subprogram which a call that the compilation took runs. One which is the only one of its kind is not overloaded, so that only the
+/// number and the names of the arguments choose it: the compilation has checked their types, or could not tell them.
+fn called(m: &Machine, candidates: &[Subprogram], arguments: &[Expr], want_function: bool) -> Option<Subprogram> {
+    let mut kinds = candidates.iter().filter(|s| (s.kind == SubprogramKind::Function) == want_function);
+    match (kinds.next(), kinds.next()) {
+        (Some(only), None) => match_arguments(only, arguments).ok().map(|_| only.clone()),
+        _ => resolve_overload(m, candidates, arguments, want_function).ok().map(|(i, _)| candidates[i].clone()),
     }
 }
 
@@ -3389,6 +4122,13 @@ impl<'a> Checker<'_, '_, 'a> {
         } else {
             match resolve_overload(self.m, candidates, arguments, want_function) {
                 Ok((idx, assigned)) => (&candidates[idx], assigned),
+                // Where an error was found before, it may be why the type is not known, and the block has its errors: none of the call (measured
+                // for a CASE whose results do not fit one another).
+                Err(ResolveError::Unknown) if !self.errors.is_empty() => return,
+                Err(ResolveError::Unknown) => {
+                    self.refuse(format!("a call of the overloaded {shown} with an argument whose type is not known before it runs, such as a CASE with results of different types, or a function whose numeric type was not measured"));
+                    return;
+                }
                 Err(ResolveError::NoMatch) => {
                     self.errors.push(Compiled { at: call_at, pls: 306, message: format!("wrong number or types of arguments in call to '{shown}'"), then });
                     return;
@@ -3421,28 +4161,47 @@ impl<'a> Checker<'_, '_, 'a> {
                 _ => {
                     let want_family = want.as_ref().map(|t| t.family());
                     let have_family = family_of(self.m, value);
-                    matches!((want_family, have_family), (Some(w), Some(h)) if !assignable(h, w) || (p.mode != ParameterMode::In && !assignable(w, h)))
+                    let have_type = match_type_of_expr(self.m, value);
+                    let lob = want.as_ref().and_then(|w| lob_assignable(have_type, match_type_of_type(w)).map(|there| (there, lob_assignable(match_type_of_type(w), have_type))));
+                    match lob {
+                        Some((there, back)) => !there || (p.mode != ParameterMode::In && back == Some(false)),
+                        None => matches!((want_family, have_family), (Some(w), Some(h)) if !assignable(h, w) || (p.mode != ParameterMode::In && !assignable(w, h))),
+                    }
                 }
             };
-            if mismatch {
+            // The family of a RAW and of a ROWID is that of a text, so that their types tell.
+            let binary = want.as_ref().is_some_and(|w| {
+                let (have, want) = (match_type_of_expr(self.m, value), match_type_of_type(w));
+                binary_mismatch(have, want) || (p.mode != ParameterMode::In && binary_mismatch(want, have))
+            });
+            if mismatch || binary {
                 wrong_type = true;
+            } else if p.mode != ParameterMode::In && of_any_length(&p.data_type) {
+                if let (Some(w), Some(h)) = (&want, &have) {
+                    if of_argument(h, w).is_none() {
+                        self.refuse("an OUT or IN OUT parameter of CHAR or NCHAR whose argument is no text, as neither a manual nor a measurement tells its length".into());
+                    } else if let (false, Some(why)) = (same_char(h, w), self.m.options.out_char.clone()) {
+                        self.refuse(why);
+                    }
+                }
             }
             if p.mode != ParameterMode::In {
                 self.assigned_arguments.push((value.at, p.mode == ParameterMode::InOut));
                 let not_target = match &value.kind {
-                    ExprKind::Name(n) => match self.m.find(n) {
-                        Some(pl) => self.m.variable(pl).constant,
-                        None => false,
-                    },
+                    ExprKind::Name(n) if self.m.find(n).is_some() => self.m.find(n).is_some_and(|pl| self.m.variable(pl).constant),
                     ExprKind::Bind(_) => false,
-                    ExprKind::Component { .. } | ExprKind::Element { .. } => {
+                    _ if matches!(self.m.designate(value), Some(composite::Designated::Path(_))) => {
                         self.refuse("an OUT or IN OUT argument which is a part of a record or a collection".into());
                         false
                     }
                     _ => true,
                 };
-                if not_target {
-                    targets.push((value.at, argument_show(self.m, value)));
+                // A variable in parentheses is none (measured: '(N)').
+                if not_target || !value.parentheses.is_empty() {
+                    match argument_show(self.m, value) {
+                        Some(shown) => targets.push((shown_at(self.m, value), shown)),
+                        None => self.refuse("an argument of an OUT or IN OUT parameter which is no variable, and whose text in PLS-00363 was not measured".into()),
+                    }
                 }
             }
         }
@@ -3518,7 +4277,7 @@ impl<'a> Checker<'_, '_, 'a> {
             ExprKind::Association { value, .. } => self.undeclared(value),
             ExprKind::SqlBulkRowcount(i) => self.undeclared(i),
             ExprKind::SqlBulkException { index, .. } => self.undeclared(index),
-            ExprKind::SqlBulkExceptionCount => None,
+            ExprKind::SqlBulkExceptionCount(_) => None,
             _ => None,
         }
     }
@@ -3729,7 +4488,7 @@ impl<'a> Checker<'_, '_, 'a> {
                 } else {
                     self.constants(v, Then::Nothing);
                     self.op_types(v, Then::Nothing);
-                    if family_of(self.m, v).is_some_and(|f| !assignable(f, data_type.family())) {
+                    if wrong_value(self.m, v, &data_type) {
                         self.errors.push(Compiled { at: v.at, pls: 382, message: "expression is of wrong type".into(), then: Then::Nothing });
                     }
                 }
@@ -4257,14 +5016,20 @@ impl<'a> Checker<'_, '_, 'a> {
                 // Measured: a CAST which Oracle does not take is PLS-00382 "expression is of
                 // wrong type" at the operand (not at CAST), with Statement ignored at the
                 // statement: CAST(DATE '2024-01-01' AS NUMBER), CAST('a' AS VARCHAR2).
-                // CAST to BINARY_FLOAT and BINARY_DOUBLE is not done yet.
-                if matches!(data_type(ty), Ok(Type::BinaryFloat { .. } | Type::BinaryDouble { .. })) {
-                    self.refuse("CAST to BINARY_FLOAT or BINARY_DOUBLE".into());
-                }
-                let to = data_type(ty).ok().and_then(|t| cast_target(&t));
-                let from = match_type_of_expr(self.m, value);
-                if !to.is_some_and(|to| cast_allowed(from, to)) {
-                    self.errors.push(Compiled { at: value.at, pls: 382, message: "expression is of wrong type".into(), then: then.clone() });
+                let written = ty.name.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join(".");
+                match cast_to(ty).map(|to| cast_taken(self.m, value, ty, to)) {
+                    Some(Some(true)) => {}
+                    Some(Some(false)) => {
+                        // Measured: at the last name of R.A, and at CAST for CAST(NULL AS BLOB).
+                        let at = match &value.kind {
+                            ExprKind::Null => e.at,
+                            ExprKind::Name(n) if value.parentheses.is_empty() => n[n.len() - 1].at,
+                            _ => begins(value),
+                        };
+                        self.errors.push(Compiled { at, pls: 382, message: "expression is of wrong type".into(), then: then.clone() });
+                    }
+                    Some(None) => self.refuse(format!("a CAST of this expression to {written}, which was not measured")),
+                    None => self.refuse(format!("CAST to {written}")),
                 }
                 self.op_types(value, then);
             }
@@ -4378,6 +5143,12 @@ impl<'a> Checker<'_, '_, 'a> {
                     }
                 } else if let Some(message) = functions::wrong(self.m, name, arguments) {
                     self.errors.push(Compiled { at: e.at, pls: 306, message, then: then.clone() });
+                } else if functions::is_function(self.m, name) && name.last().is_some_and(|n| n.text == "BITAND") && {
+                    let types: Vec<MatchType> = arguments.iter().map(|a| match_type_of_expr(self.m, a)).collect();
+                    types.contains(&MatchType::PlsInteger) && types.iter().any(|t| matches!(t, MatchType::BinaryFloat | MatchType::BinaryDouble))
+                } {
+                    // Measured, for each of the four pairs in either order.
+                    self.errors.push(Compiled { at: e.at, pls: 307, message: "too many declarations of 'BITAND' match this call".into(), then: then.clone() });
                 } else if name.len() == 2 && self.m.session.stored.package_index(&name[0].text).is_some() {
                     self.errors.push(Compiled { at: name[1].at, pls: 302, message: format!("component '{}' must be declared", name[1].text), then: then.clone() });
                 } else if name.len() == 1
@@ -4422,6 +5193,23 @@ impl<'a> Checker<'_, '_, 'a> {
                 }
             }
             ExprKind::Case { selector, whens, otherwise } => {
+                // A number and a DATE as the two results (measured: PLS-00616 at the first of them, in either order).
+                let results: Vec<&Expr> = whens.iter().map(|(_, r)| r).chain(otherwise.as_deref()).collect();
+                if let [first, second] = results.as_slice() {
+                    let types = (match_type_of_expr(self.m, first), match_type_of_expr(self.m, second));
+                    if matches!(types, (n, MatchType::Date) | (MatchType::Date, n) if n.level().is_some()) {
+                        match argument_show(self.m, first) {
+                            Some(shown) => {
+                                let message = format!("type mismatch found at '{shown}' among result expressions in a CASE expression");
+                                self.errors.push(Compiled { at: shown_at(self.m, first), pls: 616, message, then: then.clone() });
+                            }
+                            // No program gets here: `argument_show` has no text only for a CAST to the type of a variable, which the parser does not
+                            // take, and for an argument with => after what is no name, which no function takes.
+                            None => self.refuse("internal error: a CASE of a number and a DATE whose first result has no text for PLS-00616".into()),
+                        }
+                        return;
+                    }
+                }
                 if let Some(x) = selector {
                     self.op_types(x, then.clone());
                 }
@@ -4609,8 +5397,8 @@ impl<'a> Checker<'_, '_, 'a> {
                                 if let Some(p) = self.m.find(std::slice::from_ref(&first)) {
                                     if let Type::Record(r) = &self.m.variable(p).data_type {
                                         if r.fields.iter().any(|f| f.name == second.text) {
-                                            let base = Expr { kind: ExprKind::Name(vec![first]), at: q.tokens[i].at };
-                                            let path = Expr { kind: ExprKind::Component { base: Box::new(base), name: second }, at: q.tokens[i].at };
+                                            let base = Expr { kind: ExprKind::Name(vec![first]), at: q.tokens[i].at, parentheses: Vec::new() };
+                                            let path = Expr { kind: ExprKind::Component { base: Box::new(base), name: second }, at: q.tokens[i].at, parentheses: Vec::new() };
                                             out.push(Candidate { start: i, end: i + 3, name: n, path: Some(path), binary: None });
                                             i += 3;
                                             continue;
@@ -4626,8 +5414,8 @@ impl<'a> Checker<'_, '_, 'a> {
                             if let Some(p) = self.m.find(std::slice::from_ref(&first)) {
                                 if matches!(self.m.variable(p).data_type, Type::Collection(_)) {
                                     if let Some(index) = parse_expression(&q.tokens[i + 2..close], self.m.reserved) {
-                                        let base = Expr { kind: ExprKind::Name(vec![first.clone()]), at: q.tokens[i].at };
-                                        let path = Expr { kind: ExprKind::Element { base: Box::new(base), arguments: vec![index] }, at: q.tokens[i].at };
+                                        let base = Expr { kind: ExprKind::Name(vec![first.clone()]), at: q.tokens[i].at, parentheses: Vec::new() };
+                                        let path = Expr { kind: ExprKind::Element { base: Box::new(base), arguments: vec![index] }, at: q.tokens[i].at, parentheses: Vec::new() };
                                         out.push(Candidate { start: i, end: close + 1, name: vec![first], path: Some(path), binary: None });
                                         i = close + 1;
                                         continue;
@@ -6346,7 +7134,7 @@ impl<'a> Checker<'_, '_, 'a> {
                             let mismatch = match &want {
                                 Some(want) => match composite::type_of(self.m, v) {
                                     Some(have) if matches!(want, Type::RefCursor { .. }) || matches!(have, Type::RefCursor { .. }) => !assignable_types(&have, want),
-                                    _ => family_of(self.m, v).is_some_and(|have| !assignable(have, want.family())),
+                                    _ => wrong_value(self.m, v, want),
                                 },
                                 None => false,
                             };
@@ -6371,6 +7159,16 @@ impl<'a> Checker<'_, '_, 'a> {
                     let message = format!("'{}' is not a procedure or is undefined", f.name());
                     self.errors.push(Compiled { at: name[name.len() - 1].at, pls: 221, message, then: Then::StatementIgnored(s.at) });
                     return;
+                }
+                match time_function(self.m, name) {
+                    // Measured, as those of the session.
+                    Some(f @ ("SYSDATE" | "CURRENT_DATE" | "SYSTIMESTAMP")) => {
+                        let message = format!("'{f}' is not a procedure or is undefined");
+                        self.errors.push(Compiled { at: name[name.len() - 1].at, pls: 221, message, then: Then::StatementIgnored(s.at) });
+                        return;
+                    }
+                    Some(f) => return self.refuse(format!("{f} as a statement, whose error was not measured")),
+                    None => {}
                 }
                 // RAISE_APPLICATION_ERROR (LR 23, ch. 12, "RAISE_APPLICATION_ERROR Procedure"),
                 // also as DBMS_STANDARD.RAISE_APPLICATION_ERROR (measured): two or three arguments,
@@ -6457,6 +7255,7 @@ impl<'a> Checker<'_, '_, 'a> {
                 let (to, from) = (family_of(self.m, target), family_of(self.m, value));
                 let wrong = match (composite::type_of(self.m, target), composite::type_of(self.m, value)) {
                     (Some(t), Some(v)) if matches!(t, Type::RefCursor { .. }) || matches!(v, Type::RefCursor { .. }) || raw_rowid_mismatch(&t, &v) => !assignable_types(&v, &t),
+                    (Some(t), _) => wrong_value(self.m, value, &t),
                     _ => to.is_some_and(|to| from.is_some_and(|from| !assignable(from, to))),
                 };
                 let not_null = match &target.kind {
@@ -7145,6 +7944,99 @@ fn fitted_from(v: Value, from: Option<&Type>, to: &Type, not_null: bool, at: Pos
     fitted(v, to, not_null, at)
 }
 
+/// Whether the type of a parameter or of the value of a function is CHAR or NCHAR, which has no length there (LR 19, ch. 13, "Formal Parameter
+/// Declaration"), while a variable of it has the length 1.
+fn of_any_length(t: &DataType) -> bool {
+    t.attribute.is_none() && t.sizes.is_empty() && matches!(t.name.as_slice(), [one] if matches!(one.text.as_str(), "CHAR" | "CHARACTER" | "NCHAR"))
+}
+
+/// Whether both types are CHAR, or both NCHAR, of any length.
+fn same_char(a: &Type, b: &Type) -> bool {
+    matches!((a, b), (Type::Char { .. }, Type::Char { .. }) | (Type::Nchar { .. }, Type::Nchar { .. }))
+}
+
+/// Whether the type of a parameter is VARCHAR2 or NVARCHAR2, which has no length there.
+fn varchar_of_any_length(t: &DataType) -> bool {
+    t.attribute.is_none() && t.sizes.is_empty() && matches!(t.name.as_slice(), [one] if matches!(one.text.as_str(), "VARCHAR2" | "VARCHAR" | "STRING" | "NVARCHAR2"))
+}
+
+/// The type of a parameter OUT or IN OUT of `to`, a text of any length, whose argument is of the type `from`: the length of the argument, in its bytes
+/// or its characters (measured at Oracle Database Free 23.26.4 in AL32UTF8 and JA16SJIS: VARCHAR2(10) 10 bytes, VARCHAR2(10 CHAR) and
+/// NVARCHAR2(7) that many characters). An argument which is such a parameter itself has the length of its own argument, and a longer value is ORA-06502 at
+/// the assignment in the subprogram (measured there too). `None` for an argument which is no text.
+fn of_argument(from: &Type, to: &Type) -> Option<Type> {
+    let (size, chars) = match from {
+        Type::Char { size, chars } | Type::Varchar2 { size, chars } => (*size, *chars),
+        Type::Nchar { size } | Type::Nvarchar2 { size } => (*size, true),
+        _ => return None,
+    };
+    Some(match to {
+        Type::Nchar { .. } => Type::Nchar { size },
+        Type::Nvarchar2 { .. } => Type::Nvarchar2 { size },
+        Type::Varchar2 { .. } => Type::Varchar2 { size, chars },
+        _ => Type::Char { size, chars },
+    })
+}
+
+/// The value which an IN parameter or RETURN gets, with its type: CHAR of any length has that of the value (by the manual, and measured). "RETURN datatype declares a hidden formal
+/// parameter" (LR 19, "Formal Parameters of Constrained Subtypes").
+fn passed(v: Value, ty: Type, any_length: bool, not_null: bool, at: Pos) -> Done<(Type, Value)> {
+    let v = match v {
+        // The CHAR is as long as the text, which has no characters.
+        Value::Lob(l) if any_length && l.valid && l.temp && l.units.is_empty() && matches!(ty, Type::Char { .. } | Type::Nchar { .. }) => return Ok((ty, Value::Char(String::new()))),
+        Value::Lob(_) if any_length => fitted(v, &Type::Varchar2 { size: MAX_TEXT_BYTES as u32, chars: false }, false, at)?,
+        v => v,
+    };
+    let ty = if any_length && !v.is_null_like() {
+        let t = as_text(&v, at)?;
+        match ty {
+            Type::Nchar { .. } => Type::Nchar { size: t.chars().count() as u32 },
+            _ => Type::Char { size: text_bytes(&t)? as u32, chars: false },
+        }
+    } else {
+        ty
+    };
+    let v = fitted(v, &ty, not_null, at)?;
+    Ok((ty, v))
+}
+
+/// The value of a CLOB or NCLOB as a text, or of a BLOB as a RAW, for a variable of the type `to` (measured at Oracle Database Free 23.26.4 in
+/// AL32UTF8 and JA16SJIS). One which the longest text or RAW of PL/SQL cannot have, 32767 bytes, is ORA-06502 without the detail which
+/// a shorter one has that is too long for its variable.
+fn lob_value(l: &Lob, to: &Type, at: Pos) -> Done<Value> {
+    if !l.valid {
+        return Err(dbms_lob::freed_lob(at));
+    }
+    if l.kind == LobType::Blob {
+        if !matches!(to, Type::Raw { .. }) {
+            return Err(Stop::Refused("a BLOB as another type than RAW, which the compilation refuses".into()));
+        }
+        if l.units.len() > MAX_TEXT_BYTES {
+            return Err(value_error(None, at));
+        }
+        return Ok(Value::text(l.units.iter().map(|b| format!("{b:02X}")).collect()));
+    }
+    if l.kind == LobType::Bfile || !matches!(to, Type::Varchar2 { .. } | Type::Char { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. }) {
+        return Err(Stop::Refused("a LOB as a value of another type, which the compilation refuses".into()));
+    }
+    // No text of more characters fits, so that its bytes need not be counted.
+    if l.units.len() > MAX_TEXT_BYTES {
+        return Err(value_error(None, at));
+    }
+    let Some(t) = l.units.iter().map(|c| char::from_u32(*c)).collect::<Option<String>>() else {
+        // No program gets here: the units of a CLOB are the characters of texts, which have no half of one.
+        return Err(Stop::Refused("internal error: a CLOB with a unit which is no character".into()));
+    };
+    if text_bytes(&t)? > MAX_TEXT_BYTES {
+        return Err(value_error(None, at));
+    }
+    // A temporary LOB which is empty is a text of no characters, which a CHAR fills with blanks; EMPTY_CLOB() is NULL (measured).
+    if t.is_empty() && l.temp && matches!(to, Type::Char { .. } | Type::Nchar { .. }) {
+        return Ok(Value::Char(t));
+    }
+    Ok(Value::text(t))
+}
+
 fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
     let v = match composite::fitted_composite(v, to) {
         Ok(fitted) => return Ok(fitted),
@@ -7169,6 +8061,10 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
         }
         return Ok(Value::Null);
     }
+    let v = match v {
+        Value::Lob(l) if !matches!(to, Type::Lob(_)) => return fitted(lob_value(&l, to, at)?, to, not_null, at),
+        v => v,
+    };
     let nls = Nls::default();
     match (to, v) {
         // A subtype checks its range after the PLS_INTEGER arithmetic: SIGNTYPE 1 + 1 is 2, then
@@ -7198,8 +8094,8 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
             let n = convert::parse_number(v.text_of().unwrap_or_default(), &nls).map_err(|l| lost(l, at))?;
             fitted(Value::Number(n), to, not_null, at)
         }
-        (Type::Number { precision: None, scale: None }, v @ Value::Number(_)) => Ok(v),
-        (Type::Number { precision, scale }, Value::Number(n)) => {
+        (Type::Number { precision: None, scale: None, .. }, v @ Value::Number(_)) => Ok(v),
+        (Type::Number { precision, scale, .. }, Value::Number(n)) => {
             let scale = scale.unwrap_or(0);
             let r = n.round_scale(scale);
             let precision = precision.unwrap_or(38);
@@ -7224,8 +8120,13 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
             }
             // Measured: a CLOB or NCLOB variable takes a VARCHAR2 or a text literal, as a
             // temporary LOB of its characters; a BLOB does not (PLS-00382).
-            Value::Text(t) | Value::Char(t) if matches!(kind, LobType::Clob | LobType::Nclob) => {
+            Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) if matches!(kind, LobType::Clob | LobType::Nclob) => {
                 Ok(Value::Lob(Lob { kind: *kind, units: t.chars().map(u32::from).collect(), open: None, temp: true, valid: true }))
+            }
+            // A RAW, whose value is its hexadecimal characters, as the bytes of a BLOB (measured).
+            Value::Text(t) if *kind == LobType::Blob && t.len() % 2 == 0 && t.bytes().all(|b| b.is_ascii_hexdigit()) => {
+                let units = (0..t.len()).step_by(2).map(|i| u32::from_str_radix(&t[i..i + 2], 16).expect("two hexadecimal characters")).collect();
+                Ok(Value::Lob(Lob { kind: *kind, units, open: None, temp: true, valid: true }))
             }
             _ => Err(Stop::Refused("a value of this type in a LOB variable, which the compilation refuses".into())),
         },
@@ -7395,6 +8296,14 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
     }
 }
 
+/// What the database answered, or its error as the exception of the block.
+fn asked<T>(answered: Answered<T>) -> Done<T> {
+    answered.map_err(|failed| match failed {
+        Failed::Refused(why) => Stop::Refused(why),
+        Failed::Database { code, message } => Stop::Raised(Raised::new(code, message)),
+    })
+}
+
 /// The current instant, as the clock of the machine gives it.
 fn now_utc() -> DateTime {
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as i128).unwrap_or(0);
@@ -7403,26 +8312,49 @@ fn now_utc() -> DateTime {
 
 /// The value of a niladic function of time (measured on Oracle Database Free 23.26.4: of a new
 /// session SESSIONTIMEZONE and DBTIMEZONE are +00:00; CURRENT_TIMESTAMP is in the session's
-/// time zone, LOCALTIMESTAMP without one, SYSTIMESTAMP in the database's, all with nine digits
-/// of their fraction).
+/// time zone, LOCALTIMESTAMP without one, SYSTIMESTAMP in that of the system of the database, all with nine digits
+/// of their fraction). CURRENT_DATE and SYSDATE are the same as a DATE, "in the session time zone" and "for the operating system on which the
+/// database server resides" (SQL Language Reference 19, ch. 7).
 impl Machine<'_> {
+    /// The present instant in UTC, and the offset of the system of the database.
+    fn now(&mut self) -> Done<(DateTime, i32)> {
+        let Some(text) = asked(self.sql.borrow_mut().system_time())? else { return Ok((now_utc(), 0)) };
+        let read = crate::datetime::timestamp_zone_literal(&text).and_then(|(wall, zone)| Some((wall, zones::offset_of(zone).ok()?)));
+        let (wall, offset) = read.ok_or_else(|| Stop::Refused(format!("SYSTIMESTAMP of the database as {text}, which is no time with an offset")))?;
+        Ok((zones::to_utc(wall, offset), offset))
+    }
+
     fn sql_function_value(&mut self, f: &str) -> Done<Value> {
+        // A stored subprogram may have the function where the block has no word of time zones.
+        if !matches!(f, "SYSDATE" | "SYSTIMESTAMP") && !zones::are_read() {
+            let session = asked(self.sql.borrow_mut().session_timezone())?;
+            let database = asked(self.sql.borrow_mut().database_timezone())?;
+            zones::set(zones::Zones::of_texts(&session, &database));
+        }
         match f {
+            "SYSDATE" => {
+                let (utc, o) = self.now()?;
+                Ok(Value::Date(zones::from_utc(utc, o).whole_seconds()))
+            }
+            "CURRENT_DATE" => {
+                let o = session_zone()?;
+                let (utc, _) = self.now()?;
+                Ok(Value::Date(zones::from_utc(utc, o).whole_seconds()))
+            }
             "SESSIONTIMEZONE" => Ok(Value::text(zones::session().text)),
             "DBTIMEZONE" => Ok(Value::text(zones::database().text)),
             "CURRENT_TIMESTAMP" => {
                 let o = session_zone()?;
-                let utc = now_utc();
+                let (utc, _) = self.now()?;
                 stamp_value(Stamp { at: zones::from_utc(utc, o), zone: Zone::Offset(o), digits: 9 }, Pos::default())
             }
             "LOCALTIMESTAMP" => {
                 let o = session_zone()?;
-                let utc = now_utc();
+                let (utc, _) = self.now()?;
                 stamp_value(Stamp { at: zones::from_utc(utc, o), zone: Zone::None, digits: 9 }, Pos::default())
             }
             "SYSTIMESTAMP" => {
-                let o = zones::database().offset.map_err(|why| not_yet(&why))?;
-                let utc = now_utc();
+                let (utc, o) = self.now()?;
                 stamp_value(Stamp { at: zones::from_utc(utc, o), zone: Zone::Offset(o), digits: 9 }, Pos::default())
             }
             _ => Err(Stop::Refused("a function of SQL which the compilation refuses".into())),
@@ -7451,7 +8383,7 @@ impl Machine<'_> {
             // A text literal is a CHAR for comparisons (SQL Language Reference 23, Text Literals,
             // 2-62): blank-padded against another CHAR, and not against a VARCHAR2.
             ExprKind::Text(t) => Value::Char(t.clone()),
-            ExprKind::Datetime { value, timestamp, zone } => match zone {
+            ExprKind::Datetime { value, timestamp, zone, .. } => match zone {
                 Some(o) if *timestamp => {
                     let dt = value.checked().map_err(|err| outside(err, e.at))?;
                     Value::Timestamp(Stamp { at: dt, zone: Zone::Offset(*o), digits: 9 })
@@ -7482,8 +8414,8 @@ impl Machine<'_> {
                 };
                 stamp_value(Stamp { at: zones::from_utc(utc, target), zone: Zone::Offset(target), digits: 9 }, e.at)?
             }
-            ExprKind::Interval(crate::datetime::Interval::YearMonth(m)) => Value::YearMonth(*m),
-            ExprKind::Interval(crate::datetime::Interval::DaySecond(n)) => Value::DaySecond(*n),
+            ExprKind::Interval(crate::datetime::Interval::YearMonth(m), _) => Value::YearMonth(*m),
+            ExprKind::Interval(crate::datetime::Interval::DaySecond(n), _) => Value::DaySecond(*n),
             ExprKind::Extract { field, value } => extract_value(&field.text, self.value(value)?, e.at)?,
             ExprKind::Boolean(b) => Value::Boolean(*b),
             ExprKind::Null => Value::Null,
@@ -7557,7 +8489,7 @@ impl Machine<'_> {
             // Statement Completes): COUNT, and the iteration (counted from 1) and positive ORA
             // code of each exception; measured: ORA-06531 before any FORALL, ORA-06532 outside
             // 1 to COUNT, ORA-06502 for a NULL index.
-            ExprKind::SqlBulkExceptionCount => match &self.bulk_exceptions {
+            ExprKind::SqlBulkExceptionCount(_) => match &self.bulk_exceptions {
                 None => return Err(raised(6531, "ORA-06531: Reference to uninitialized collection", e.at)),
                 Some(list) => Value::Number(Number::from_i32(list.len() as i32)),
             },
@@ -7769,6 +8701,12 @@ impl Machine<'_> {
             ExprKind::Cast { value, data_type: ty } => {
                 let v = self.value(value)?;
                 let to = data_type(ty)?;
+                if matches!(to, Type::Number { whole: Some(_), .. }) && v.text_of().is_some() && self.straight.contains(&e.at) {
+                    let Value::Number(n) = cast_value(v.clone(), &Type::NUMBER, e.at)? else { return Ok(Value::Null) };
+                    if n.round_scale(0) != n || !n.fits(38, 0) {
+                        return Err(not_yet(UNROUNDED));
+                    }
+                }
                 cast_value(v, &to, e.at)?
             }
             ExprKind::Call { name, arguments } if name.len() == 1 && name[0].text == "MOD" && arguments.len() == 2 => {
@@ -7783,9 +8721,8 @@ impl Machine<'_> {
             }
             ExprKind::Call { name, arguments } if !self.callables(name).is_empty() => {
                 let candidates = self.callables(name);
-                let chosen = match resolve_overload(self, &candidates, arguments, true) {
-                    Ok((i, _)) => candidates[i].clone(),
-                    Err(_) => return Err(Stop::Refused("a call of a function which the compilation refuses".into())),
+                let Some(chosen) = called(self, &candidates, arguments, true) else {
+                    return Err(Stop::Refused("a call of a function which the compilation refuses".into()));
                 };
                 match self.call_subprogram(&chosen, arguments, e.at)? {
                     Some(v) => v,
@@ -7918,14 +8855,12 @@ impl Machine<'_> {
     /// A session function asked of [`Sql::session`].
     fn session_ask(&mut self, ask: SessionAsk<'_>) -> Done<Value> {
         let answered = self.sql.borrow_mut().session(ask);
-        match answered {
-            Err(Failed::Refused(why)) => Err(Stop::Refused(why)),
-            Err(Failed::Database { code, message }) => Err(Stop::Raised(Raised::new(code, message))),
-            Ok(SessionValue::Null) => Ok(Value::Null),
-            Ok(SessionValue::Text(t)) => Ok(Value::text(t)),
-            Ok(SessionValue::Integer(n)) => Ok(Value::Number(Number::parse(&n.to_string()).ok_or_else(|| not_yet("an integer of the session which is no NUMBER"))?)),
-            Ok(SessionValue::Raw(bytes)) => Ok(utl_raw::raw_value(bytes.to_vec())),
-        }
+        Ok(match asked(answered)? {
+            SessionValue::Null => Value::Null,
+            SessionValue::Text(t) => Value::text(t),
+            SessionValue::Integer(n) => Value::Number(Number::parse(&n.to_string()).ok_or_else(|| not_yet("an integer of the session which is no NUMBER"))?),
+            SessionValue::Raw(bytes) => utl_raw::raw_value(bytes.to_vec()),
+        })
     }
 
     /// TO_CHAR, TO_NUMBER, TO_DATE and TO_TIMESTAMP (SQL Language Reference 23, chapter 7, p.
@@ -8095,6 +9030,32 @@ impl Machine<'_> {
         }
     }
 
+    /// Whether a value goes straight into a variable of NUMBER, a CAST of a text to INTEGER and the like not rounded: a host variable, a
+    /// parameter, or a variable of a block or subprogram around the subprogram which runs. Into a variable of its own, or of a package, it is
+    /// rounded (measured on Oracle Database Free 23.26.4, tests/measured/casts-targets.txt; the SQL Language Reference 19, ch. 2, has INTEGER as a
+    /// NUMBER without digits after the point).
+    fn straight_target(&self, p: Place, ty: &Type) -> bool {
+        *ty == Type::NUMBER
+            && match p {
+                Place::Variable { frame, at } => frame < self.locals.0 || frame == self.locals.0 && at < self.locals.1,
+                Place::Bind(_) => true,
+                Place::Package { .. } => false,
+            }
+    }
+
+    /// The value of an expression which goes `straight` where Oracle does not round a CAST.
+    fn value_for(&mut self, e: &Expr, straight: bool) -> Done<Value> {
+        if !straight {
+            return self.value(e);
+        }
+        let mut casts = Vec::new();
+        straight_casts(e, &mut casts);
+        let before = std::mem::replace(&mut self.straight, casts);
+        let v = self.value(e);
+        self.straight = before;
+        v
+    }
+
     fn place(&self, target: &Expr) -> Done<Place> {
         match &target.kind {
             ExprKind::Name(n) => self.find(n).ok_or_else(|| Stop::Refused("a name which is not declared".into())),
@@ -8151,7 +9112,7 @@ impl Machine<'_> {
         if v.is_null_like() {
             return Ok(Value::Null);
         }
-        let n = match fitted(v, &Type::Number { precision: None, scale: None }, false, e.at)? {
+        let n = match fitted(v, &Type::NUMBER, false, e.at)? {
             Value::Number(n) => n,
             Value::Integer(i, _) => Number::from_i32(i),
             _ => return Err(not_yet("this argument of SQLERRM")),
@@ -8203,7 +9164,7 @@ impl Machine<'_> {
         let n = if v.is_null_like() {
             0
         } else {
-            let n = match fitted(v, &Type::Number { precision: None, scale: None }, false, arguments[0].at)? {
+            let n = match fitted(v, &Type::NUMBER, false, arguments[0].at)? {
                 Value::Number(n) => n,
                 Value::Integer(i, _) => Number::from_i32(i),
                 _ => return Err(not_yet("this error code of RAISE_APPLICATION_ERROR")),
@@ -8258,8 +9219,8 @@ impl Machine<'_> {
                 // An element of a host table: a value as any other (measured: SELECT
                 // LENGTH(:1(2)) INTO :2 FROM DUAL reads the element).
                 Slot::Element { name, index } => {
-                    let base = Expr { kind: ExprKind::Bind(name.clone()), at: index.at };
-                    let e = Expr { kind: ExprKind::Element { base: Box::new(base), arguments: vec![index.clone()] }, at: index.at };
+                    let base = Expr { kind: ExprKind::Bind(name.clone()), at: index.at, parentheses: Vec::new() };
+                    let e = Expr { kind: ExprKind::Element { base: Box::new(base), arguments: vec![index.clone()] }, at: index.at, parentheses: Vec::new() };
                     let ty = match self.designate(&e) {
                         Some(composite::Designated::Path(p)) => p.data_type().clone(),
                         _ => return Err(not_yet("an element of a host table in a statement of SQL")),
@@ -8274,7 +9235,7 @@ impl Machine<'_> {
                     if !matches!(self.variable(p).data_type, Type::Collection(_)) {
                         return Err(not_yet("FORALL of a variable which is no collection"));
                     }
-                    let idx = Expr { kind: ExprKind::Name(vec![Name { text: index.clone(), at: Pos::default() }]), at: Pos::default() };
+                    let idx = Expr { kind: ExprKind::Name(vec![Name { text: index.clone(), at: Pos::default() }]), at: Pos::default(), parentheses: Vec::new() };
                     let Value::Integer(i, _) = self.value(&idx)? else {
                         return Err(Stop::Refused("an index of FORALL which is no integer".into()));
                     };
@@ -8287,10 +9248,10 @@ impl Machine<'_> {
                     if !present {
                         return Err(raised(22160, &format!("ORA-22160: element at index [{i}] does not exist"), Pos::default()));
                     }
-                    let base = Expr { kind: ExprKind::Name(collection.clone()), at: Pos::default() };
-                    let mut e = Expr { kind: ExprKind::Element { base: Box::new(base), arguments: vec![idx] }, at: Pos::default() };
+                    let base = Expr { kind: ExprKind::Name(collection.clone()), at: Pos::default(), parentheses: Vec::new() };
+                    let mut e = Expr { kind: ExprKind::Element { base: Box::new(base), arguments: vec![idx] }, at: Pos::default(), parentheses: Vec::new() };
                     for f in fields {
-                        e = Expr { kind: ExprKind::Component { base: Box::new(e), name: f.clone() }, at: Pos::default() };
+                        e = Expr { kind: ExprKind::Component { base: Box::new(e), name: f.clone() }, at: Pos::default(), parentheses: Vec::new() };
                     }
                     let ty = match self.designate(&e) {
                         Some(composite::Designated::Path(p)) => p.data_type().clone(),
@@ -9301,6 +10262,14 @@ impl Machine<'_> {
         done
     }
 
+    /// The type of a parameter or of the value of a function: RAW, which has no length there,
+    /// takes a value of any, as VARCHAR2 does (PL/SQL Language Reference 19, "Formal Parameter Declaration"; "Formal Parameters of Constrained Subtypes").
+    fn unconstrained(&self, t: &DataType) -> Done<(Type, bool)> {
+        let (ty, not_null) = self.declared_type(t)?;
+        let raw = t.attribute.is_none() && t.sizes.is_empty() && matches!(t.name.as_slice(), [one] if one.text == "RAW");
+        Ok((if raw && matches!(ty, Type::Raw { .. }) { Type::Raw { size: 32767 } } else { ty }, not_null))
+    }
+
     /// A call of a local PROCEDURE or FUNCTION: the arguments fit as the compilation found them;
     /// IN parameters which are variables of the caller are those variables (measured: a procedure
     /// which changes an outer variable is seen through its IN parameter), others are copies; OUT
@@ -9308,7 +10277,10 @@ impl Machine<'_> {
     /// the subprogram ends normally, and not when it raises (measured). The error stack gets the
     /// line of this call after those of the subprogram (measured).
     fn call_subprogram(&mut self, sub: &Subprogram, arguments: &[Expr], at: Pos) -> Done<Option<Value>> {
-        match self.call_subprogram_at(sub, arguments, at) {
+        let (locals, straight) = (self.locals, std::mem::take(&mut self.straight));
+        let done = self.call_subprogram_at(sub, arguments, at);
+        (self.locals, self.straight) = (locals, straight);
+        match done {
             Err(Stop::Raised(mut r)) => {
                 r.lines.push(Trace::Line(at.line));
                 Err(Stop::Raised(r))
@@ -9330,21 +10302,24 @@ impl Machine<'_> {
         let mut frame = Frame::default();
         let mut outs: Vec<Out> = Vec::new();
         for (pi, p) in sub.parameters.iter().enumerate() {
-            let (ty, inherited) = self.declared_type(&p.data_type)?;
+            let (ty, inherited) = self.unconstrained(&p.data_type)?;
             let not_null = inherited || ty.not_null();
             let actual = assigned[pi].map(|i| argument_value(&arguments[i]));
             match p.mode {
                 ParameterMode::In => {
                     // A stored subprogram sees no variable of its caller, so its IN parameters are
-                    // copies.
+                    // copies; so is one whose argument is converted, as a RAW for a VARCHAR2, or a VARCHAR2 for a CHAR, which is
+                    // compared blank-padded.
+                    let fixed = |t: &Type| matches!(t, Type::Char { .. } | Type::Nchar { .. });
+                    let same = |of: &Type| of.family() == ty.family() && match_type_of_type(of) == match_type_of_type(&ty) && fixed(of) == fixed(&ty);
                     let alias = if sub.stored || sub.package.is_some() {
                         None
                     } else {
                         actual.and_then(|a| match &a.kind {
-                            ExprKind::Name(n) => self.find(n).filter(|pl| self.variable(*pl).data_type.family() == ty.family()),
+                            ExprKind::Name(n) => self.find(n).filter(|pl| same(&self.variable(*pl).data_type)),
                             ExprKind::Bind(b) => {
                                 let pl = self.bind(b);
-                                (self.variable(pl).data_type.family() == ty.family()).then_some(pl)
+                                same(&self.variable(pl).data_type).then_some(pl)
                             }
                             _ => None,
                         })
@@ -9353,15 +10328,16 @@ impl Machine<'_> {
                         frame.aliases.push((p.name.text.clone(), pl));
                         continue;
                     }
-                    let v = match actual {
+                    let any = of_any_length(&p.data_type);
+                    let (ty, v) = match actual {
                         Some(a) => {
                             let x = self.value(a)?;
-                            fitted(x, &ty, not_null, a.at)?
+                            passed(x, ty, any, not_null, a.at)?
                         }
                         None => {
                             let e = p.value.as_ref().ok_or_else(|| Stop::Refused("a parameter without an argument, which the compilation refuses".into()))?;
                             let x = self.value(e)?;
-                            fitted(x, &ty, not_null, e.at)?
+                            passed(x, ty, any, not_null, e.at)?
                         }
                     };
                     frame.variables.push(Variable { name: p.name.text.clone(), data_type: ty, value: v, constant: false, not_null, at: p.name.at });
@@ -9373,11 +10349,27 @@ impl Machine<'_> {
                         ExprKind::Bind(b) => self.bind(b),
                         _ => return Err(not_yet("an OUT or IN OUT argument which is a part of a record or a collection")),
                     };
+                    // CHAR has no length there; the argument has.
+                    let ty = if of_any_length(&p.data_type) {
+                        let actual = self.variable(place).data_type.clone();
+                        let Some(of) = of_argument(&actual, &ty) else {
+                            return Err(Stop::Refused("an OUT or IN OUT parameter of CHAR or NCHAR whose argument is no text, which the compilation refuses".into()));
+                        };
+                        if !same_char(&actual, &ty) {
+                            self.session.out_char_taken = true;
+                        }
+                        of
+                    } else if varchar_of_any_length(&p.data_type) {
+                        of_argument(&self.variable(place).data_type, &ty).unwrap_or(ty)
+                    } else {
+                        ty
+                    };
                     let v = if p.mode == ParameterMode::InOut {
                         let x = self.variable(place).value.clone();
                         fitted(x, &ty, not_null, a.at)?
                     } else {
-                        Value::Null
+                        // A record with its fields, an associative array without elements, else NULL.
+                        self.initial(&ty)?
                     };
                     outs.push(Out { place, at: a.at, index: frame.variables.len() });
                     frame.variables.push(Variable { name: p.name.text.clone(), data_type: ty, value: v, constant: false, not_null, at: p.name.at });
@@ -9385,7 +10377,7 @@ impl Machine<'_> {
             }
         }
         let ret = match sub.return_type.as_ref() {
-            Some(t) => Some(self.declared_type(t)?.0),
+            Some(t) => Some((self.unconstrained(t)?.0, of_any_length(t))),
             None => None,
         };
         // A stored subprogram, and one of a package, sees none of the frames of its caller; a
@@ -9399,6 +10391,7 @@ impl Machine<'_> {
         if let Some(scope) = scope {
             self.frames.push(scope);
         }
+        self.locals = (self.frames.len(), frame.variables.len());
         self.frames.push(frame);
         self.return_types.push(ret);
         // The statements of SQL of a stored subprogram or package were resolved under the scope
@@ -10331,9 +11324,10 @@ impl Machine<'_> {
             StatementKind::Return(value) => {
                 let v = match value {
                     Some(e) => {
-                        let x = self.value(e)?;
+                        let straight = self.return_types.last().and_then(|t| t.as_ref()).is_some_and(|(t, _)| *t == Type::NUMBER);
+                        let x = self.value_for(e, straight)?;
                         match self.return_types.last() {
-                            Some(Some(ty)) => Some(fitted(x, ty, false, s.at)?),
+                            Some(Some((ty, any))) => Some(passed(x, ty.clone(), *any, false, s.at)?.1),
                             _ => return Err(Stop::Refused("a RETURN with a value outside a function, which the compilation refuses".into())),
                         }
                     }
@@ -10351,9 +11345,8 @@ impl Machine<'_> {
             }
             StatementKind::Call { name, arguments } if !self.callables(name).is_empty() => {
                 let candidates = self.callables(name);
-                let chosen = match resolve_overload(self, &candidates, arguments, false) {
-                    Ok((i, _)) => candidates[i].clone(),
-                    Err(_) => return Err(Stop::Refused("a call of a procedure which the compilation refuses".into())),
+                let Some(chosen) = called(self, &candidates, arguments, false) else {
+                    return Err(Stop::Refused("a call of a procedure which the compilation refuses".into()));
                 };
                 self.call_subprogram(&chosen, arguments, s.at).map(|_| ())
             }
@@ -10377,7 +11370,7 @@ impl Machine<'_> {
             StatementKind::Assign { target, value } if self.designate(target).is_some() => self.assign_composite(target, value, s.at).unwrap_or(Ok(())),
             StatementKind::Assign { target, value } => {
                 let p = self.place(target)?;
-                let v = self.value(value)?;
+                let v = self.value_for(value, self.straight_target(p, &self.variable(p).data_type))?;
                 let from = composite::type_of(self, value);
                 let var = self.variable(p);
                 let v = fitted_from(v, from.as_ref(), &var.data_type, var.not_null, s.at)?;
@@ -10483,7 +11476,7 @@ fn for_iterand(it: &Iterand, data_type: Type, not_null: bool, mutable: bool) -> 
 /// The type of a PLS_INTEGER: the implicit iterand of a stepped or single expression control, and
 /// the index of a collection which is not indexed by text (LR 23, Table 14-1).
 fn pls_integer() -> Type {
-    Type::Integer { wrap: false, min: i32::MIN, max: i32::MAX, not_null: false }
+    Type::Integer { wrap: false, min: i32::MIN, max: i32::MAX, not_null: false, binary: false }
 }
 
 /// The index type of a collection (LR 23, Table 14-1): the VARCHAR2 of its size for an
@@ -10815,6 +11808,8 @@ fn created(text: &str, sql: &mut dyn Sql, session: &mut Session, options: &Optio
                 described: HashMap::new(),
                 forall_bulk_rows: None,
                 forall_ordinal: None,
+                locals: (0, 0),
+                straight: Vec::new(),
             };
             {
                 let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, forall_index: None, refused: None, returns: Vec::new(), later: Vec::new(), package_body: false, source: Some(source.clone()), assigned_arguments: Vec::new() };
@@ -10962,6 +11957,8 @@ fn build_package_state(combined: &[Declaration], sql: &mut dyn Sql, session: &mu
         described: HashMap::new(),
         forall_bulk_rows: None,
         forall_ordinal: None,
+        locals: (0, 0),
+        straight: Vec::new(),
     };
     {
         let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, forall_index: None, refused: None, returns: Vec::new(), later: Vec::new(), package_body: true, source: None, assigned_arguments: Vec::new() };
@@ -11048,7 +12045,7 @@ pub fn drop_object(text: &str, session: &mut Session, options: &Options) -> Answ
 /// src/sql/oracle.rs, `bind_char_array_bytes` and `OracleType`).
 fn table_element(kind: TableKind) -> Type {
     match kind {
-        TableKind::Number => Type::Number { precision: None, scale: None },
+        TableKind::Number => Type::NUMBER,
         TableKind::Charf(n) => Type::Char { size: n.max(1), chars: false },
         TableKind::Char => Type::Char { size: 2000, chars: false },
         TableKind::Varchar2 => Type::Varchar2 { size: 8000, chars: false },
@@ -11140,7 +12137,7 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
                 None => Value::Null,
                 Some(t) => Value::Number(Number::parse(t.trim()).ok_or_else(|| Failed::Refused(format!("the value {t} of the bind variable :{name} is no NUMBER")))?),
             };
-            (Type::Number { precision: None, scale: None }, value)
+            (Type::NUMBER, value)
         } else if b.kind == BindKind::Date {
             // As `YYYY-MM-DD HH:MI:SS`, which Bind has.
             let value = match &b.value {
@@ -11231,6 +12228,8 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
         described: HashMap::new(),
         forall_bulk_rows: None,
         forall_ordinal: None,
+        locals: (0, 0),
+        straight: Vec::new(),
     };
     let stored_resolved = m.session.stored.resolved.clone();
     m.resolved.extend(stored_resolved);

@@ -268,13 +268,13 @@ fn of_open_esql(s: &Rc<Tree>) -> Option<String> {
 }
 
 /// The levels other than `refuse` which `policy`, that of the source file, gives the points of
-/// EXEC SQL of behaviour no manual settles (`USQ`, docs/unspecified-behaviour.md): what a
+/// EXEC SQL and of the PL/SQL interpreter of behaviour no manual settles (`USQ`, `UPL`, docs/unspecified-behaviour.md): what a
 /// statement carries to run time ([`cobaltite_runtime::sql::Sql::unspecified`]), so that the
 /// interpreter, compiled programs and Java decide alike.
 pub(crate) fn sql_levels(policy: &Policy) -> Vec<(String, String)> {
     registry()
         .points()
-        .filter(|p| p.code.starts_with("USQ"))
+        .filter(|p| p.code.starts_with("USQ") || p.code.starts_with("UPL"))
         .map(|p| (p, policy.level_of(&p.code, Some(p))))
         .filter(|(_, level)| *level != Level::Refuse)
         .map(|(p, level)| (p.code.clone(), level.name().to_string()))
@@ -3116,6 +3116,8 @@ impl Lowerer<'_> {
             // after which what it has is not known, it is marked so, and a compiled program refuses (`Executing::tell`).
             reads_offset: self.oracle.is_some()
                 && (uses("SQLCA") || referenced.iter().any(|(node, s)| matches!(s, None | Some(5)) && !only_written(node))),
+            // Not known after a block of Pro*COBOL which gave a longer text than its host variable (`Executing::tell`).
+            reads_warnings: self.oracle.is_some() && (uses("SQLCA") || self.program.references.iter().any(|r| r.name.starts_with("SQLWARN"))),
             reads_oraca_text: ["ORACA", "ORASTXT", "ORASTXTL", "ORASTXTC", "ORASFNM", "ORASFNML", "ORASFNMC", "ORASLNR"].iter().any(|n| uses(n)),
             reads_oraca_statistics: ["ORACA", "ORAHOC", "ORAMOC", "ORACOC", "ORANOR", "ORANPR", "ORANEX"].iter().any(|n| uses(n)),
             long_message: self.long_message()?,

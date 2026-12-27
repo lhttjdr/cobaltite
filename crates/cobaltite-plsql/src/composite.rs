@@ -207,7 +207,7 @@ impl Machine<'_> {
             if a.text == "ROWTYPE" {
                 return self.row_type(&t.name);
             }
-            let e = Expr { kind: ExprKind::Name(t.name.clone()), at: t.at };
+            let e = Expr { kind: ExprKind::Name(t.name.clone()), at: t.at, parentheses: Vec::new() };
             return match self.designate(&e) {
                 Some(Designated::Path(p)) => Ok((p.ty, p.not_null)),
                 // Measured: PLS-00487 of x.a%TYPE where x is, not at a as in an expression.
@@ -449,7 +449,10 @@ impl Machine<'_> {
     pub(super) fn assign_composite(&mut self, target: &Expr, value: &Expr, at: Pos) -> Option<Done<()>> {
         let Designated::Path(p) = self.designate(target)? else { return Some(Err(Stop::Refused("this target of an assignment".into()))) };
         let from = type_of(self, value);
-        Some(self.value(value).and_then(|v| fitted_from(v, from.as_ref(), &p.ty, p.not_null, at)).and_then(|v| self.change_path(&p, |place| {
+        // An element is rounded, as a variable is; a field of what is not the subprogram's own is not.
+        let element = matches!(p.steps.last(), Some(Step::Element(..)));
+        let straight = !element && self.straight_target(p.place, &p.ty);
+        Some(self.value_for(value, straight).and_then(|v| fitted_from(v, from.as_ref(), &p.ty, p.not_null, at)).and_then(|v| self.change_path(&p, |place| {
             *place = v;
             Ok(())
         })))
@@ -484,10 +487,11 @@ impl Machine<'_> {
         collections::function(c, v, &name.text, argument.as_ref(), at)
     }
 
-    fn constructed_value(&mut self, a: &Expr) -> Done<Value> {
+    fn constructed_value(&mut self, a: &Expr, to: &Type) -> Done<Value> {
+        let straight = *to == Type::NUMBER;
         match &a.kind {
-            ExprKind::Association { value, .. } => self.value(value),
-            _ => self.value(a),
+            ExprKind::Association { value, .. } => self.value_for(value, straight),
+            _ => self.value_for(a, straight),
         }
     }
 
@@ -510,10 +514,10 @@ impl Machine<'_> {
                 for (i, a) in arguments.iter().enumerate() {
                     match choice_of(a) {
                         None if i >= fields.len() => return Err(Stop::Refused("more values than fields, which the compilation refuses".into())),
-                        None => fields[i] = Some(fitted(self.constructed_value(a)?, &r.fields[i].data_type, r.fields[i].not_null, at)?),
+                        None => fields[i] = Some(fitted(self.constructed_value(a, &r.fields[i].data_type)?, &r.fields[i].data_type, r.fields[i].not_null, at)?),
                         Some(Some(Expr { kind: ExprKind::Name(n), .. })) => {
                             let k = r.fields.iter().position(|f| f.name == n[0].text).ok_or_else(|| Stop::Refused("a field which the record does not have".into()))?;
-                            fields[k] = Some(fitted(self.constructed_value(a)?, &r.fields[k].data_type, r.fields[k].not_null, at)?);
+                            fields[k] = Some(fitted(self.constructed_value(a, &r.fields[k].data_type)?, &r.fields[k].data_type, r.fields[k].not_null, at)?);
                         }
                         Some(None) => others = Some(a),
                         Some(Some(_)) => return Err(not_yet("this choice of a qualified expression of a record")),
@@ -525,7 +529,7 @@ impl Machine<'_> {
                         (Some(v), _) => v,
                         // OTHERS is converted for each field (measured: r(OTHERS => 'x') of a
                         // NUMBER field is ORA-06502 "character to number conversion error").
-                        (None, Some(o)) => fitted(self.constructed_value(o)?, &f.data_type, f.not_null, at)?,
+                        (None, Some(o)) => fitted(self.constructed_value(o, &f.data_type)?, &f.data_type, f.not_null, at)?,
                         (None, None) => match &f.value {
                             Some(e) => fitted(self.value(e)?, &f.data_type, f.not_null, e.at)?,
                             None => self.initial(&f.data_type)?,
@@ -543,7 +547,7 @@ impl Machine<'_> {
                         for a in arguments {
                             let Some(Some(i)) = choice_of(a) else { return Err(not_yet("a qualified expression of an associative array with other than index => value")) };
                             let k = collections::key(c, &self.value(&i)?, at)?;
-                            let x = element(self.constructed_value(a)?)?;
+                            let x = element(self.constructed_value(a, &c.element)?)?;
                             *collections::element_mut(c, &mut v, &k, Value::Null, at)? = x;
                         }
                         Ok(v)
@@ -556,7 +560,7 @@ impl Machine<'_> {
                         let mut others = None;
                         for a in arguments {
                             match choice_of(a) {
-                                None => values.push(Some(element(self.constructed_value(a)?)?)),
+                                None => values.push(Some(element(self.constructed_value(a, &c.element)?)?)),
                                 Some(None) => others = Some(a),
                                 Some(Some(i)) => {
                                     let k = collections::key(c, &self.value(&i)?, at)?;
@@ -568,7 +572,7 @@ impl Machine<'_> {
                                     if values.len() < k {
                                         values.resize(k, None);
                                     }
-                                    values[k - 1] = Some(element(self.constructed_value(a)?)?);
+                                    values[k - 1] = Some(element(self.constructed_value(a, &c.element)?)?);
                                 }
                             }
                         }
@@ -578,7 +582,7 @@ impl Machine<'_> {
                                 values.resize(limit as usize, None);
                             }
                             for v in values.iter_mut().filter(|v| v.is_none()) {
-                                *v = Some(element(self.constructed_value(o)?)?);
+                                *v = Some(element(self.constructed_value(o, &c.element)?)?);
                             }
                         }
                         let values = values.into_iter().collect::<Option<Vec<Value>>>().ok_or_else(|| not_yet("a qualified expression which leaves out elements"))?;
@@ -632,7 +636,7 @@ fn row_column_type(c: &Column) -> Result<Type, Stop> {
         2 => {
             let precision = c.precision.filter(|p| *p > 0).map(|p| p.min(u32::MAX as i64) as u32);
             let scale = if precision.is_some() { c.scale.map(|s| s as i32) } else { None };
-            Ok(Type::Number { precision, scale })
+            Ok(Type::Number { precision, scale, whole: None })
         }
         12 => Ok(Type::Date),
         180 => Ok(Type::Timestamp { precision: c.precision.filter(|p| (0..=9).contains(p)).unwrap_or(6) as u32 }),
@@ -954,6 +958,7 @@ impl<'a> Checker<'_, '_, 'a> {
         }
         // A target which is no variable of the block, as a bind variable: by its family
         // (measured: :1 := x of a record is PLS-00382 at x).
+        let target_type = to.clone();
         let (associative, to) = match &to {
             Some(t) => (matches!(t, Type::Collection(c) if matches!(c.kind, CollectionKind::Associative { .. })), Some(t.family())),
             None => (false, family_of(self.m, target)),
@@ -966,7 +971,10 @@ impl<'a> Checker<'_, '_, 'a> {
         // NULL; a value of another type (all measured: PLS-00382 at the value).
         let wrong = match from {
             None => not_null || associative,
-            Some(f) => !assignable(f, to),
+            Some(f) => match target_type.as_ref().and_then(|t| lob_assignable(match_type_of_expr(self.m, value), match_type_of_type(t))) {
+                Some(fits) => !fits,
+                None => !assignable(f, to),
+            },
         };
         if wrong {
             self.errors.push(Compiled { at: value.at, pls: 382, message: "expression is of wrong type".into(), then: ignored });
