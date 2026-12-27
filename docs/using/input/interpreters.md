@@ -219,9 +219,13 @@ it goes to the answers of the description of the input; a statement without an a
 - NCHAR and NVARCHAR2 variables (national character set AL16UTF16, sizes in characters) and, in
   expressions, SOUNDEX, COMPOSE, DECOMPOSE, NCHR and CAST (SQL Language Reference 23, ch. 7,
   Table 7-1 on p. 61). A CAST is `CAST(expr AS type)` with no length, precision or scale in
-  PL/SQL. A number to INTEGER, SMALLINT, DECIMAL or NUMERIC is rounded to a whole number, but where
-  Oracle does not do it the block ends: `not supported yet in PL/SQL: a CAST of a text to INTEGER, SMALLINT, DECIMAL or NUMERIC with digits after the point, or more than 38 before it, which goes straight into a NUMBER …: Oracle does not round it there. Put it into a variable of the block first`.
-  With `N NUMBER` in the block, write `N := CAST(T AS INTEGER); :HV := N;`. The
+  PL/SQL. A number to INTEGER, SMALLINT, DECIMAL or NUMERIC is rounded to a whole number. As at Oracle
+  with the default PLSQL_OPTIMIZE_LEVEL, 2 (at 0 and 1 Oracle rounds), a text is not where the CAST alone, or beside a literal which changes
+  nothing, as `+ 0`, goes straight into a numeric host variable, or is the value of a function or an argument of a
+  constructor: `:HV := CAST('12.5' AS INTEGER)` gives 12.5. For 13, with `N NUMBER` in the block, write
+  `N := CAST('12.5' AS INTEGER); :HV := N;`. In a loop, in a block with GOTO, or beside another such CAST
+  which can be of the same text, the block ends instead (`…: Oracle computes it once …`), as Oracle gives 12.5 for the first and 13 for the others. Where Oracle rounds in some cases only (into a parameter or a variable of an outer
+  subprogram; for OTHERS; with `+`, `-`, `*` or `/` and an operand which is no literal; in NVL, NVL2 or TO_NUMBER) the block ends: `not supported yet in PL/SQL: a CAST of a text to INTEGER, SMALLINT, DECIMAL or NUMERIC with digits after the point, or more than 38 before it, which goes straight into a NUMBER …: Oracle does not always round it there. Put it into a variable of the block first`. So does `RETURN NVL(N, CAST(T AS INTEGER))` where N is not NULL and T is too long or no number, or is a function of the program, also into a parameter or a variable of an outer subprogram, or with the NVL in NVL2 or TO_NUMBER, or in a constructor beside an operator or in NVL: `not supported yet in PL/SQL: a CAST of a text to INTEGER, SMALLINT, DECIMAL or NUMERIC in the second argument of NVL whose first is not NULL … with some settings Oracle converts it although it is not needed. Put it into a variable of the block first`. The
   conversions it takes, the character sets of its results and the errors are in
   [evidence.md](../../evidence/plsql.md#plsql-national-functions).
 - NLS_UPPER, NLS_LOWER, NLS_INITCAP, NLSSORT (BINARY and BINARY_CI), NLS_CHARSET_NAME,

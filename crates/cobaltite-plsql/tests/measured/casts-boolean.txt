@@ -1,0 +1,337 @@
+# What a CAST to BOOLEAN gives where its value goes straight into another type, as Oracle Database Free 23.26.4 in AL32UTF8 and in JA16SJIS. After &: where it goes, the kind of
+# the host variable, and the block, whose @ is the CAST; then the expression of the CAST, and the value after =, or the number of the error after !, for one of the compilation
+# with how many characters after the start of the CAST.
+& text host | text | DECLARE B BOOLEAN := TRUE; V VARCHAR2(20); C CHAR(7); N NUMBER; BEGIN :1 := @; END;
+'true' | =TRUE
+'TRUE' | =TRUE
+'yes' | =TRUE
+'off' | =FALSE
+'t' | =TRUE
+'0' | =FALSE
+'2' | !06502
+'x' | !06502
+'' | =
+NULL | !00382 0
+1 | =TRUE
+0 | =FALSE
+2 | =TRUE
+-1.5 | =TRUE
+B | =TRUE
+TRUE | =TRUE
+& number host | number | DECLARE B BOOLEAN := TRUE; V VARCHAR2(20); C CHAR(7); N NUMBER; BEGIN :1 := @; END;
+'true' | =1
+'TRUE' | =1
+'yes' | =1
+'off' | =0
+'t' | =1
+'0' | =0
+'2' | !06502
+'x' | !06502
+'' | =
+NULL | !00382 0
+1 | =1
+0 | =0
+2 | =1
+-1.5 | =1
+B | =1
+TRUE | =1
+& VARCHAR2 | text | DECLARE B BOOLEAN := TRUE; V VARCHAR2(20); C CHAR(7); N NUMBER; BEGIN V := @; :1 := V; END;
+'true' | =TRUE
+'TRUE' | =TRUE
+'yes' | =TRUE
+'off' | =FALSE
+'t' | =TRUE
+'0' | =FALSE
+'2' | !06502
+'x' | !06502
+'' | =
+NULL | !00382 0
+1 | =TRUE
+0 | =FALSE
+2 | =TRUE
+-1.5 | =TRUE
+B | =TRUE
+TRUE | =TRUE
+& CHAR | text | DECLARE B BOOLEAN := TRUE; V VARCHAR2(20); C CHAR(7); N NUMBER; BEGIN C := @; :1 := '[' || C || ']'; END;
+'true' | =[TRUE   ]
+'TRUE' | =[TRUE   ]
+'yes' | =[TRUE   ]
+'off' | =[FALSE  ]
+'t' | =[TRUE   ]
+'0' | =[FALSE  ]
+'2' | !06502
+'x' | !06502
+'' | =[]
+NULL | !00382 0
+1 | =[TRUE   ]
+0 | =[FALSE  ]
+2 | =[TRUE   ]
+-1.5 | =[TRUE   ]
+B | =[TRUE   ]
+TRUE | =[TRUE   ]
+& NUMBER | text | DECLARE B BOOLEAN := TRUE; V VARCHAR2(20); C CHAR(7); N NUMBER; BEGIN N := @; :1 := N; END;
+'true' | =1
+'TRUE' | =1
+'yes' | =1
+'off' | =0
+'t' | =1
+'0' | =0
+'2' | !06502
+'x' | !06502
+'' | =
+NULL | !00382 0
+1 | =1
+0 | =0
+2 | =1
+-1.5 | =1
+B | =1
+TRUE | =1
+& concatenated | text | DECLARE B BOOLEAN := TRUE; V VARCHAR2(20); C CHAR(7); N NUMBER; BEGIN :1 := '[' || @ || ']'; END;
+'true' | !00306 -7
+'TRUE' | !00306 -7
+'yes' | !00306 -7
+'off' | !00306 -7
+'t' | !00306 -7
+'0' | !00306 -7
+'2' | !00306 -7
+'x' | !00306 -7
+'' | !00306 -7
+NULL | !00306 -7
+1 | !00306 -7
+0 | !00306 -7
+2 | !00306 -7
+-1.5 | !00306 -7
+B | !00306 -7
+TRUE | !00306 -7
+& TO_CHAR | text | DECLARE B BOOLEAN := TRUE; V VARCHAR2(20); C CHAR(7); N NUMBER; BEGIN :1 := TO_CHAR(@); END;
+'true' | =TRUE
+'TRUE' | =TRUE
+'yes' | =TRUE
+'off' | =FALSE
+'t' | =TRUE
+'0' | =FALSE
+'2' | !06502
+'x' | !06502
+'' | =
+NULL | =
+1 | =TRUE
+0 | =FALSE
+2 | =TRUE
+-1.5 | =TRUE
+B | =TRUE
+TRUE | =TRUE
+& parameter | text | DECLARE B BOOLEAN := TRUE; V VARCHAR2(20); C CHAR(7); N NUMBER; FUNCTION F(P VARCHAR2) RETURN VARCHAR2 IS BEGIN RETURN P; END; BEGIN :1 := F(@); END;
+'true' | =TRUE
+'TRUE' | =TRUE
+'yes' | =TRUE
+'off' | =FALSE
+'t' | =TRUE
+'0' | =FALSE
+'2' | !06502
+'x' | !06502
+'' | =
+NULL | !00306 -2
+1 | =TRUE
+0 | =FALSE
+2 | =TRUE
+-1.5 | =TRUE
+B | =TRUE
+TRUE | =TRUE
+& assigned VARCHAR2(9) | text | DECLARE B BOOLEAN := TRUE; V VARCHAR2(9); BEGIN V := @; :1 := V; END;
+'yes' | =TRUE
+0 | =FALSE
+B | =TRUE
+NULL | !00382 0
+'x' | !06502
+& assigned CHAR(6) | text | DECLARE B BOOLEAN := TRUE; V CHAR(6); BEGIN V := @; :1 := V; END;
+'yes' | =TRUE
+0 | =FALSE
+B | =TRUE
+NULL | !00382 0
+'x' | !06502
+& assigned NVARCHAR2(9) | text | DECLARE B BOOLEAN := TRUE; V NVARCHAR2(9); BEGIN V := @; :1 := V; END;
+'yes' | =TRUE
+0 | =FALSE
+B | =TRUE
+NULL | !00382 0
+'x' | !06502
+& assigned NCHAR(6) | text | DECLARE B BOOLEAN := TRUE; V NCHAR(6); BEGIN V := @; :1 := V; END;
+'yes' | =TRUE
+0 | =FALSE
+B | =TRUE
+NULL | !00382 0
+'x' | !06502
+& assigned NUMBER | text | DECLARE B BOOLEAN := TRUE; V NUMBER; BEGIN V := @; :1 := V; END;
+'yes' | =1
+0 | =0
+B | =1
+NULL | !00382 0
+'x' | !06502
+& assigned INTEGER | text | DECLARE B BOOLEAN := TRUE; V INTEGER; BEGIN V := @; :1 := V; END;
+'yes' | =1
+0 | =0
+B | =1
+NULL | !00382 0
+'x' | !06502
+& assigned PLS_INTEGER | text | DECLARE B BOOLEAN := TRUE; V PLS_INTEGER; BEGIN V := @; :1 := V; END;
+'yes' | !00382 0
+0 | !00382 0
+B | !00382 0
+NULL | !00382 0
+'x' | !00382 0
+& assigned SIMPLE_INTEGER | text | DECLARE B BOOLEAN := TRUE; V SIMPLE_INTEGER := 0; BEGIN V := @; :1 := V; END;
+'yes' | =1
+0 | =0
+B | =1
+NULL | !00382 0
+'x' | !06502
+& assigned NATURAL | text | DECLARE B BOOLEAN := TRUE; V NATURAL; BEGIN V := @; :1 := V; END;
+'yes' | =1
+0 | =0
+B | =1
+NULL | !00382 0
+'x' | !06502
+& assigned BINARY_FLOAT | text | DECLARE B BOOLEAN := TRUE; V BINARY_FLOAT; BEGIN V := @; :1 := V; END;
+'yes' | =1.0E+000
+0 | =0
+B | =1.0E+000
+NULL | !00382 0
+'x' | !06502
+& assigned BINARY_DOUBLE | text | DECLARE B BOOLEAN := TRUE; V BINARY_DOUBLE; BEGIN V := @; :1 := V; END;
+'yes' | =1.0E+000
+0 | =0
+B | =1.0E+000
+NULL | !00382 0
+'x' | !06502
+& assigned CLOB | text | DECLARE B BOOLEAN := TRUE; V CLOB; BEGIN V := @; :1 := V; END;
+'yes' | !00382 0
+0 | !00382 0
+B | !00382 0
+NULL | !00382 0
+'x' | !00382 0
+& assigned BLOB | text | DECLARE B BOOLEAN := TRUE; V BLOB; BEGIN V := @; :1 := V; END;
+'yes' | !00382 0
+0 | !00382 0
+B | !00382 0
+NULL | !00382 0
+'x' | !00382 0
+& assigned RAW(9) | text | DECLARE B BOOLEAN := TRUE; V RAW(9); BEGIN V := @; :1 := V; END;
+'yes' | !00382 0
+0 | !00382 0
+B | !00382 0
+NULL | !00382 0
+'x' | !00382 0
+& assigned DATE | text | DECLARE B BOOLEAN := TRUE; V DATE; BEGIN V := @; :1 := V; END;
+'yes' | !00382 0
+0 | !00382 0
+B | !00382 0
+NULL | !00382 0
+'x' | !00382 0
+& assigned TIMESTAMP | text | DECLARE B BOOLEAN := TRUE; V TIMESTAMP; BEGIN V := @; :1 := V; END;
+'yes' | !00382 0
+0 | !00382 0
+B | !00382 0
+NULL | !00382 0
+'x' | !00382 0
+& assigned ROWID | text | DECLARE B BOOLEAN := TRUE; V ROWID; BEGIN V := @; :1 := V; END;
+'yes' | !00382 0
+0 | !00382 0
+B | !00382 0
+NULL | !00382 0
+'x' | !00382 0
+& assigned VARCHAR2(3) | text | DECLARE B BOOLEAN := TRUE; V VARCHAR2(3); BEGIN V := @; :1 := V; END;
+'yes' | !06502
+0 | !06502
+B | !06502
+NULL | !00382 0
+'x' | !06502
+& assigned NUMBER(3) | text | DECLARE B BOOLEAN := TRUE; V NUMBER(3); BEGIN V := @; :1 := V; END;
+'yes' | =1
+0 | =0
+B | =1
+NULL | !00382 0
+'x' | !06502
+& initial | text | DECLARE B BOOLEAN := TRUE; V VARCHAR2(9) := @; BEGIN :1 := V; END;
+'yes' | =TRUE
+0 | =FALSE
+B | =TRUE
+NULL | !00382 0
+'x' | !06502
+& returned | text | DECLARE B BOOLEAN := TRUE; FUNCTION F RETURN VARCHAR2 IS BEGIN RETURN @; END; BEGIN :1 := F; END;
+'yes' | =TRUE
+0 | =FALSE
+B | =TRUE
+NULL | !00382 0
+'x' | !06502
+& returned NUMBER | text | DECLARE B BOOLEAN := TRUE; FUNCTION F RETURN NUMBER IS BEGIN RETURN @; END; BEGIN :1 := F; END;
+'yes' | =1
+0 | =0
+B | =1
+NULL | !00382 0
+'x' | !06502
+& field | text | DECLARE B BOOLEAN := TRUE; TYPE RT IS RECORD (A VARCHAR2(9)); R RT; BEGIN R.A := @; :1 := R.A; END;
+'yes' | =TRUE
+0 | =FALSE
+B | =TRUE
+NULL | !00382 0
+'x' | !06502
+& element | text | DECLARE B BOOLEAN := TRUE; TYPE RT IS TABLE OF VARCHAR2(9) INDEX BY PLS_INTEGER; R RT; BEGIN R(1) := @; :1 := R(1); END;
+'yes' | =TRUE
+0 | =FALSE
+B | =TRUE
+NULL | !00382 0
+'x' | !06502
+& constructor | text | DECLARE B BOOLEAN := TRUE; TYPE RT IS TABLE OF VARCHAR2(9); R RT; BEGIN R := RT(@); :1 := R(1); END;
+'yes' | =TRUE
+0 | =FALSE
+B | =TRUE
+NULL | !00306 -3
+'x' | !06502
+& parameter NUMBER | text | DECLARE B BOOLEAN := TRUE; FUNCTION F(P NUMBER) RETURN VARCHAR2 IS BEGIN RETURN P; END; BEGIN :1 := F(@); END;
+'yes' | =1
+0 | =0
+B | =1
+NULL | !00306 -2
+'x' | !06502
+& in parentheses | text | DECLARE B BOOLEAN := TRUE; BEGIN :1 := (@); END;
+'yes' | =TRUE
+0 | =FALSE
+B | =TRUE
+NULL | !00382 -1
+'x' | !06502
+& NOT | text | DECLARE B BOOLEAN := TRUE; BEGIN :1 := NOT @; END;
+'yes' | =FALSE
+0 | =TRUE
+B | =FALSE
+NULL | !00382 -4
+'x' | !06502
+& UPPER | text | DECLARE B BOOLEAN := TRUE; BEGIN :1 := UPPER(@); END;
+'yes' | =TRUE
+0 | =FALSE
+B | =TRUE
+NULL | !00306 -6
+'x' | !06502
+& plus | text | DECLARE B BOOLEAN := TRUE; BEGIN :1 := @ + 1; END;
+'yes' | =2.0E+000
+0 | =1.0E+000
+B | =2.0E+000
+NULL | !00306 0
+'x' | !06502
+& CASE | text | DECLARE B BOOLEAN := TRUE; BEGIN :1 := CASE WHEN 1 = 1 THEN @ END; END;
+'yes' | =TRUE
+0 | =FALSE
+B | =TRUE
+NULL | !00382 -21
+'x' | !06502
+& NVL | text | DECLARE B BOOLEAN := TRUE; BEGIN :1 := NVL(@, FALSE); END;
+'yes' | =TRUE
+0 | =FALSE
+B | =TRUE
+NULL | !00382 -4
+'x' | !06502
+& compared with a text | text | DECLARE B BOOLEAN := TRUE; BEGIN IF @ = 'TRUE' THEN :1 := 'y'; ELSE :1 := 'n'; END IF; END;
+'yes' | =y
+0 | =n
+B | =y
+NULL | !00306 22
+'x' | !06502
