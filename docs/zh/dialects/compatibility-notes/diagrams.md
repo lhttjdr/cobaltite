@@ -398,6 +398,8 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 - 级别 18（2.2 Update 2，第 84 页）起：`XML GENERATE` 的 `NAME`、`TYPE` 和 `SUPPRESS`。
 - 级别 19（3.0，第 68 页）起：`AS IF`，失败时给出 null 的转换，GUID-CF8F85BD 的 cast-expression 的正文提到它，图中没有。
 - 级别 20（5.0，第 57 页）起：ISO 2002 的条件编译 `>>DEFINE`、`>>IF`、`>>ELSE`、`>>END-IF`、`>>EVALUATE`、`>>WHEN` 和 `>>END-EVALUATE`（3.0 和 4.0 没有 GUID-2C559AC9）。
+  - 级别 11 和 12 接受其中除 `>>DEFINE` 以外的全部指令，以及 `>>REPOSITORY UPDATE`，因为这两个级别较旧的手册写有它们：Net Express 3.0 到 4.0 和 Server Express 1.0 到 4.0 的 `lrcomp`，Server Express 4.0 SP1 的 lhcomp04、lhcomp09 和 lhcomp0b，以及日文版 4.0 SP2。
+  - `MF:NE5.0` 和 `MF:SX5.0` 报告它们，因为这两个产品的手册没有它们。Net Express 5.1 的手册也没有，但 `MF:NE5.1` 与 `MF:12` 是同一个版本，所以接受。
 - 级别 22 起，由 8.0（第 41 页）带来的：`JSON GENERATE` 和 `JSON PARSE` 的 `NAME` 中的 `OMITTED`；`SUPPRESS` 的 `WHEN` 短语和 `CONVERTING`（8.0 的 GUID-EA039140、GUID-B0078DBA 最先画出它们）；JVM COBOL 的 `NAME OF` 表达式（从这个级别起先于被另一个名字限定的名字尝试：`NAME OF TYPE ...`、`NAME OF` 成员）。
 - 级别 22 起，由 9.0（第 37 页）带来的：带参数的节、对它们的 `PERFORM` 和作为函数调用的节，以及指令 `>>JAVA-CALLABLE` 和 `>>JAVA-SHAREABLE`。
 - 级别 23（10.0，第 32 页）起：

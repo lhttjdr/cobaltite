@@ -83,8 +83,8 @@ pub fn define(b: &mut GrammarsBuilder) -> Gid {
             "sequence"
         ],
     );
-    // `ISO`, or some of its versions: `ISO<2002`, `IBM>=6.1`, `MF=23` (that one alone), `MF<2.3U1` (a
-    // product of Micro Focus, of which a level has several).
+    // `ISO`, or some of its versions: `ISO<2002`, `IBM>=6.1`, `MF=23` (that one alone), `MF<2.3U1` and
+    // `MF=NE5.0` (products of Micro Focus, of which a level has several).
     def(
         "dialect",
         els![
@@ -96,7 +96,7 @@ pub fn define(b: &mut GrammarsBuilder) -> Gid {
         "version",
         els![one_of(els![
             all(els!["number", optional(els![noskip(els!["==.==", "number"])]), optional(els![noskip(els!["word"])])]),
-            "word"
+            all(els!["word", optional(els![noskip(els!["==.==", "number"])]), optional(els![noskip(els!["word"])])])
         ])],
     );
     def("nested", els!["==(==", alternating("sequence", "==|=="), "==)=="]);

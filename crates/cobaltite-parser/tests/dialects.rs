@@ -6765,7 +6765,8 @@ fn micro_focus_by_the_list_of_changes() {
     by_level(&program(objects, "SET O1 TO O2 AS IF C1.", ""), 19);
     assert_eq!(objections(&program(objects, "SET O1 TO O2 AS C1.", ""), "MF:18"), [""; 0]);
     // Cumulative Changes 12.0, p. 57: the conditional compilation of ISO 2002 came with 5.0 (level
-    // 20); GUID-2C559AC9 is not in 3.0 and 4.0.
+    // 20); GUID-2C559AC9 is not in 3.0 and 4.0. Older books have it too, below
+    // (micro_focus_conditional_compilation_of_levels_11_and_12_lhcomp04_lhcomp09_lhcomp0b).
     for line in ["       >>DEFINE X AS 1", "       >>DEFINE X AS 1\n       >>IF X = 1\n       >>ELSE\n       >>END-IF", "       >>DEFINE X AS 1\n       >>EVALUATE X\n       >>WHEN 1\n       >>END-EVALUATE"] {
         assert_eq!(directive_warnings(line, "MF:20"), 0, "{line}");
         assert_ne!(directive_warnings(line, "MF:19"), 0, "{line}");
@@ -6774,6 +6775,67 @@ fn micro_focus_by_the_list_of_changes() {
     for line in ["       >>JAVA-CALLABLE", "       >>JAVA-SHAREABLE ON"] {
         assert_eq!(directive_warnings(line, "MF:22"), 0, "{line}");
         assert_ne!(directive_warnings(line, "MF:21"), 0, "{line}");
+    }
+}
+
+/// The conditional compilation of ISO 2002, but not >>DEFINE, and >>REPOSITORY are in the books of levels 11 and
+/// 12 up to Server Express 4.0 SP2: lrcomp.htm of Net Express 3.0 ("The IF directive provides for 1 or 2-way
+/// conditional compilation") and 4.0, lhcomp04, lhcomp09 (lhcomp20.gif, lhcomp22.gif) and lhcomp0b (lhcomp21.gif)
+/// of Server Express 4.0 SP1. The books of Object COBOL 4.1, Net Express 5.0, Server Express 5.0 and Enterprise
+/// Developer 2.1 to 4.0 do not have them. MF:12 is Net Express 5.1 (releases/MF.toml): the level has them.
+#[test]
+fn micro_focus_conditional_compilation_of_levels_11_and_12_lhcomp04_lhcomp09_lhcomp0b() {
+    let with = ["MF:NE3.0", "MF:NE3.1", "MF:SX2.0", "MF:SX2.2", "MF:11", "MF:NE4.0", "MF:SX4.0SP1", "MF:SX4.0SP2", "MF:12"];
+    let without = ["MF:3.2", "MF:OC4.1", "MF:10", "MF:NE5.0", "MF:SX5.0", "MF:13", "MF:15", "MF:16", "MF:17", "MF:2.2U2", "MF:18", "MF:3.0", "MF:19"];
+    let conditional = [
+        "       >>IF 1 = 1\n       >>ELSE\n       >>END-IF",
+        "       >>EVALUATE 1\n       >>WHEN 1\n       >>WHEN OTHER\n       >>END-EVALUATE",
+        "       >>EVALUATE TRUE\n       >>WHEN 1 = 1\n       >>END-EVALUATE",
+    ];
+    for lines in conditional {
+        for version in with {
+            assert_eq!(directive_warnings(lines, version), 0, "{lines} {version}");
+        }
+        for version in without {
+            // Each of the directives, not the first alone.
+            assert_eq!(directive_warnings(lines, version), lines.lines().count(), "{lines} {version}");
+        }
+        assert_eq!(directive_warnings(lines, "MF:20"), 0, "{lines}");
+    }
+    for line in ["       >>REPOSITORY UPDATE ON", "       >>REPOSITORY UPDATE OFF WITH CHECKING"] {
+        for version in with {
+            assert_eq!(card_warnings(line, version), 0, "{line} {version}");
+        }
+        for version in without.into_iter().chain(["MF:20", "MF"]) {
+            assert_ne!(card_warnings(line, version), 0, "{line} {version}");
+        }
+    }
+    for version in with.into_iter().chain(without) {
+        assert_ne!(directive_warnings("       >>DEFINE X AS 1", version), 0, "{version}");
+    }
+    let message = |version: &str| {
+        let source = "       >>IF 1 = 1\n       >>END-IF\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n           CONTINUE.\n";
+        let strict = Some(Dialect::from_name(version).unwrap());
+        let config = ParserConfig { preprocessing: true, strict, dialect: strict, ..Default::default() };
+        CobolParser::new(config).unwrap().parse_string(source).warnings[0].text.clone()
+    };
+    assert!(message("MF:19").contains("which came again with 20"), "{}", message("MF:19"));
+    assert!(message("MF:NE5.0").contains("Net Express 5.0") && message("MF:NE5.0").contains("which came again with 20"), "{}", message("MF:NE5.0"));
+    assert!(message("MF:10").contains("which came with 11"), "{}", message("MF:10"));
+}
+
+/// Two phrases which the pictures of Server Express 4.0 SP1, level 12, draw and those of 3.0 do not: PICTURE SYMBOL
+/// of CURRENCY SIGN (lhpdf204; the text of HRLHLHPDF205 of 3.0 describes it) and THREAD-LOCAL in a file
+/// description (lhpdf301; HRLHLHPDF40O of 3.0 allows it).
+#[test]
+fn micro_focus_picture_symbol_and_thread_local_files_lhpdf204_lhpdf301() {
+    let source = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. CONFIGURATION SECTION.\n\
+                  SPECIAL-NAMES. CURRENCY SIGN IS \"EUR\" WITH PICTURE SYMBOL \"E\".\n\
+                  INPUT-OUTPUT SECTION. FILE-CONTROL. SELECT F ASSIGN TO \"f\".\n\
+                  DATA DIVISION. FILE SECTION. FD F IS THREAD-LOCAL. 01 R PIC X.\n\
+                  PROCEDURE DIVISION.\nSTOP RUN.\n";
+    for version in ["MF:SX4.0SP1", "MF:12", "MF:16", "MF:19", "MF"] {
+        assert_eq!(objections(source, version), [""; 0], "{version}");
     }
 }
 

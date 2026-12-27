@@ -398,6 +398,8 @@ Enterprise Developer 9.0 にあり 10.0 で消えたもの：`PERFORM VARYING AU
 - レベル 18（2.2 Update 2、84 ページ）から：`XML GENERATE` の `NAME`、`TYPE`、`SUPPRESS`。
 - レベル 19（3.0、68 ページ）から：失敗すると null になるキャスト `AS IF`（GUID-CF8F85BD の cast-expression の本文にあり、図にはありません）。
 - レベル 20（5.0、57 ページ）から：ISO 2002 の条件付きコンパイル `>>DEFINE`、`>>IF`、`>>ELSE`、`>>END-IF`、`>>EVALUATE`、`>>WHEN`、`>>END-EVALUATE`（3.0 と 4.0 に GUID-2C559AC9 はありません）。
+  - レベル 11 と 12 は、`>>DEFINE` を除くこれらの指令と `>>REPOSITORY UPDATE` を受け付けます。このレベルの古いマニュアルに載っているためです：Net Express 3.0 から 4.0 と Server Express 1.0 から 4.0 の `lrcomp`、Server Express 4.0 SP1 の lhcomp04、lhcomp09、lhcomp0b、日本語版の 4.0 SP2。
+  - `MF:NE5.0` と `MF:SX5.0` は指摘します。この二つの製品のマニュアルには載っていないためです。Net Express 5.1 のマニュアルにもありませんが、`MF:NE5.1` は `MF:12` と同じ版なので受け付けます。
 - レベル 22 から、8.0（41 ページ）が持ち込んだもの：`JSON GENERATE` と `JSON PARSE` の `NAME` の `OMITTED`、`SUPPRESS` の `WHEN` 指定、`CONVERTING`（8.0 の GUID-EA039140、GUID-B0078DBA が最初に描きます）、JVM COBOL の `NAME OF` 式（このレベルからは、ほかの名前で修飾された名前より先に試します：`NAME OF TYPE ...`、メンバーの `NAME OF`）。
 - レベル 22 から、9.0（37 ページ）が持ち込んだもの：パラメーター付きのセクション、それへの `PERFORM`、関数として呼ぶセクション、指令 `>>JAVA-CALLABLE` と `>>JAVA-SHAREABLE`。
 - レベル 23（10.0、32 ページ）から：

@@ -396,6 +396,8 @@ Syntax by the release which brought it, from the lists of changes (Cumulative Ch
 - From level 18 (2.2 Update 2, p. 84): `NAME`, `TYPE` and `SUPPRESS` of `XML GENERATE`.
 - From level 19 (3.0, p. 68): `AS IF`, a cast which gives null when it fails, which the text of the cast-expression of GUID-CF8F85BD tells of and its drawing does not have.
 - From level 20 (5.0, p. 57): the conditional compilation of ISO 2002, `>>DEFINE`, `>>IF`, `>>ELSE`, `>>END-IF`, `>>EVALUATE`, `>>WHEN` and `>>END-EVALUATE` (GUID-2C559AC9 is not in 3.0 and 4.0).
+  - Levels 11 and 12 take all of them but `>>DEFINE`, and `>>REPOSITORY UPDATE`, as their older books have them: `lrcomp` of Net Express 3.0 to 4.0 and Server Express 1.0 to 4.0, lhcomp04, lhcomp09 and lhcomp0b of Server Express 4.0 SP1, and the Japanese 4.0 SP2.
+  - `MF:NE5.0` and `MF:SX5.0` report them, as their books do not have them. Net Express 5.1 does not have them either, but `MF:NE5.1` is the same version as `MF:12`, so it takes them.
 - From level 22, by 8.0 (p. 41): `OMITTED` in `NAME` of `JSON GENERATE` and `JSON PARSE`; the `WHEN` phrases of `SUPPRESS` and `CONVERTING`, which GUID-EA039140 and GUID-B0078DBA of 8.0 are the first to draw; and the `NAME OF` expression of JVM COBOL, which from that level is tried before a name qualified by another (`NAME OF TYPE ...`, `NAME OF` a member).
 - From level 22, by 9.0 (p. 37): parameterized sections, `PERFORM` of them and a section called as a function, and the directives `>>JAVA-CALLABLE` and `>>JAVA-SHAREABLE`.
 - From level 23 (10.0, p. 32):
