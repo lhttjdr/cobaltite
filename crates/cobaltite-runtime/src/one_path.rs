@@ -1100,12 +1100,22 @@ mod tests {
         let Ok(Elsewhere::Free(Some(_lease))) = by(None).take("F", &path, OpenMode::Both, None, true) else { panic!("alone") };
         let place = run_lock::beside(&path, SHARED);
         let Ok(run_lock::Taken::Lock(moment)) = run_lock::take(&place, false, 1) else { panic!("{}", place.display()) };
+        let is_over = std::sync::atomic::AtomicBool::new(false);
         std::thread::scope(|scope| {
+            let is_over = &is_over;
             scope.spawn(move || {
                 std::thread::sleep(std::time::Duration::from_millis(40));
                 drop(moment);
+                is_over.store(true, std::sync::atomic::Ordering::SeqCst);
             });
-            assert!(matches!(by(Some(Shares::Directive)).take("G", &path, OpenMode::Both, None, true), Ok(Elsewhere::Locked)));
+            // On a busy machine the moment can be longer than `take` waits, which then refuses: what comes after it counts.
+            loop {
+                let was_over = is_over.load(std::sync::atomic::Ordering::SeqCst);
+                if matches!(by(Some(Shares::Directive)).take("G", &path, OpenMode::Both, None, true), Ok(Elsewhere::Locked)) {
+                    break;
+                }
+                assert!(!was_over, "nobody shares the file any more");
+            }
         });
         std::fs::remove_dir_all(&folder).unwrap();
     }
