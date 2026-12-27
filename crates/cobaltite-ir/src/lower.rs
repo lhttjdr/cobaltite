@@ -112,7 +112,7 @@ pub(crate) struct Lowerer<'a> {
     /// [MF] The condition being lowered is that of IF, EVALUATE or PERFORM UNTIL, whose comparisons DBSPACE"MIXED"
     /// defines (HRCDRHCDIR2J), see `Lowerer::texts`.
     pub(crate) mixed_defined: Cell<bool>,
-    /// [MF] The warning of the point UDI007 (the default of DBCS of 2.1 to 4.0, `Settings::dbcs_level`) where the
+    /// [MF] The warning of the point UDI007 (the default of DBCS, `Settings::dbcs_level`) where the
     /// policy accepted it and a DBCS item or literal needed the level.
     pub(crate) dbcs_notice: std::cell::RefCell<Option<cobaltite_rules::unspecified::Notice>>,
     /// The warnings of the other points of the registry which the policy accepted while the program was lowered

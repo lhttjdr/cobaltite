@@ -282,7 +282,8 @@ How the tables differ:
   - `CHECKREFMOD` has no restriction in 2.3, is for managed COBOL only from 2.3 Update 1 to 5.0, and for JVM COBOL only from 6.0 (GUID-874F9C72, HRCDRHCDIR0D); refused at every level, with the reason of its product; up to 2.3, where the page does not tell what a failed check does, it is the point `UDI008` of unspecified-behaviour.md.
   - `NATIONAL`, `COMMAND-LINE-LINKAGE` and `EBC-COL-SEQ` first in 2.3 Update 2 (its list of the directives, HRCDRHCDIR0W).
   - From 2.3 Update 1 on, a directive of `cobol.dir` which the compiler rejects stops compilation, as from 3.0 on (HHBUCHCOMP09); 2.3 and before go on without it.
-  - The page of `DBCS` of 2.1 to 4.0 gives `NODBCS` on every platform; from 5.0 on `DBCS"3"` on Windows and `NODBCS` on UNIX (HRCDRHCDIR2I). See `UDI007` in unspecified-behaviour.md.
+  - The page of `DBCS` gives `DBCS"3"` for Net Express 5.1 and REUZE Developer 6.0d (Windows) and `NODBCS` for Server Express (UNIX) (rhcdir2i); that of 2.1 to 4.0 gives `NODBCS` on every platform; from 5.0 on `DBCS"3"` on Windows and `NODBCS` on UNIX (HRCDRHCDIR2I). On UNIX, and with 2.1 to 4.0 on every platform, this is against `DIALECT"MF"`: the point `UDI007` of unspecified-behaviour.md.
+  - Before level 12, on UNIX: `NODBCS` at level 11, as `DIALECT"ANS85"`, the default there, has it too; at levels 8 to 10 `UDI007`, as the default of `MF` sets `DBCS"3"` (cyadir; System Reference Volume 2, B2433-90046).
 - The defaults of 2.1 to 2.3 Update 2 follow their own pages (T0399; tests in `options.rs` and `micro_focus_defaults.rs` of cobaltite-interp):
   - `NOPRESERVECASE` up to 2.3, `PRESERVECASE` from 2.3 Update 1 (HRCDRHCDIRC9); the `PRESERVECASE` of `DIALECT"ENTCOBOL"` does not arise, as that dialect is refused here;
   - `NOFASTINIT` up to 2.3 Update 2, `FASTINIT` from 3.0 (GUID-4ADDAE29); before level 16 as `NOFASTINIT` (no `FASTINIT` in cyadir up to level 12, levels 13 to 15 as 12 and 16; evidence/micro-focus.md);

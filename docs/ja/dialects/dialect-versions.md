@@ -284,7 +284,8 @@ Micro Focus の各バージョンは自分の製品の予約語の表を使い�
   - `CHECKREFMOD` は 2.3 では制約がなく、2.3 Update 1 から 5.0 まではマネージ COBOL 専用、6.0 からは JVM COBOL 専用です（GUID-874F9C72、HRCDRHCDIR0D）。どのレベルでも拒否し、理由はその製品のページによります。2.3 までは、チェックに失敗したときどうなるかをページが書いておらず、unspecified-behaviour.md の `UDI008` の点です。
   - `NATIONAL`、`COMMAND-LINE-LINKAGE`、`EBC-COL-SEQ` は 2.3 Update 2 からです（その指令一覧 HRCDRHCDIR0W）。
   - 2.3 Update 1 以降、`cobol.dir` の指令をコンパイラが拒否するとコンパイルが止まります。3.0 以降と同じです（HHBUCHCOMP09）。2.3 以前はそれを除いて続けます。
-  - 2.1 から 4.0 の `DBCS` のページはすべてのプラットフォームで `NODBCS` とし、5.0 からは Windows で `DBCS"3"`、UNIX で `NODBCS` です（HRCDRHCDIR2I）。unspecified-behaviour.md の `UDI007` を参照。
+  - `DBCS` のページは Net Express 5.1 と REUZE Developer 6.0d（Windows）で `DBCS"3"`、Server Express（UNIX）で `NODBCS` です（rhcdir2i）。2.1 から 4.0 のページはすべてのプラットフォームで `NODBCS` とし、5.0 からは Windows で `DBCS"3"`、UNIX で `NODBCS` です（HRCDRHCDIR2I）。UNIX と、2.1 から 4.0 のすべてのプラットフォームで、これは `DIALECT"MF"` と食い違います。unspecified-behaviour.md の点 `UDI007` です。
+  - レベル 12 より前の UNIX：レベル 11 では、既定の `DIALECT"ANS85"` にもあるので `NODBCS` です。レベル 8 から 10 では、`MF` の既定値が `DBCS"3"` を設定するので `UDI007` です（cyadir、System Reference Volume 2、B2433-90046）。
 - 2.1 から 2.3 Update 2 の既定値は、それぞれのページに従います（T0399。テストは `options.rs` と cobaltite-interp の `micro_focus_defaults.rs`）：
   - 2.3 までは `NOPRESERVECASE`、2.3 Update 1 からは `PRESERVECASE`（HRCDRHCDIRC9）。`DIALECT"ENTCOBOL"` による `PRESERVECASE` は起こりません。ここではその方言を拒否するためです。
   - 2.3 Update 2 までは `NOFASTINIT`、3.0 からは `FASTINIT`（GUID-4ADDAE29）。レベル 16 より前は `NOFASTINIT` として扱います（レベル 12 までは cyadir に `FASTINIT` がなく、レベル 13 ～ 15 は 12 と 16 の両方にあるもの。evidence/micro-focus.md を参照）。

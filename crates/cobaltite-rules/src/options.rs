@@ -2329,6 +2329,15 @@ impl Settings {
     /// default dialect too, and sets DBCS"3" (HRCDRHCDIR2P, HRCDRHCDIRB7 of the same books), so with these products
     /// the default is not known on any platform: the point UDI007 of the registry of behaviour no manual settles, which
     /// the policy of the rules decides (refused by default; `unguaranteed` takes DBCS"3" with a warning).
+    /// With the other products from level 12 on the point is there on UNIX only: rhcdir2i gives DBCS"3" for Net Express 5.1
+    /// WrapPack 1 (level 12) and REUZE Developer 6.0d (level 14), both for Windows, and NODBCS for Server Express 4.0 to 5.1
+    /// WrapPack 2, for UNIX, whose DIALECT"MF" (rhcdirb7) sets DBCS"3"; from 5.0 on HRCDRHCDIR2I has the two platforms.
+    /// Level 11 on UNIX has NODBCS: the page of DBCS and DIALECT"ANS85", the default dialect there, which has NOMF too, so that
+    /// the default of MF counts for nothing (cyadir of Server Express 1.0 to 2.2 SP1).
+    /// Levels 8 to 10 on UNIX are in the point again: they have no DIALECT, and the default of MF, the level itself, sets
+    /// DBCS"3" as it is above 7, against the page of DBCS (DBCS and MF of the System Reference Volume 2, B2433-90046, MF"9";
+    /// cyadir of Object COBOL 4.1, MF"10"). Up to level 7 they are not: MF"7" sets DBCS"2" by the same pages, and nothing
+    /// below it sets DBCS, so DBCS"3" would be wrong, and no page of those products is here: refused.
     pub fn dbcs_level(&self) -> Result<u8, String> {
         self.dbcs_level_noticed().map(|(level, _)| level)
     }
@@ -2339,16 +2348,27 @@ impl Settings {
         let version = self.rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")).unwrap_or_default();
         let nodbcs_everywhere = NODBCS_ON_EVERY_PLATFORM.iter().any(|v| v.eq_ignore_ascii_case(version));
         let label = if version.parse::<u32>().is_ok() { format!("level {version}") } else { version.to_string() };
+        // The point UDI007, with the pages which contradict each other.
+        let decided = |why: &str| match registry().decide("UDI007", &self.rules.unspecified) {
+            Decision::Accept { value, notice } => Ok((value.parse::<u8>().expect("the values of UDI007 are levels"), Some(notice))),
+            Decision::Refuse(r) => Err(r.with(&format!(
+                "as {why}: give DBCS or NODBCS in the program, DBCS\"3\" if it is to have PIC N, PIC G and DBCS literals"
+            ))),
+        };
+        let dialect = "(HRCDRHCDIR2I), but DIALECT\"MF\", the default dialect, sets DBCS\"3\" (HRCDRHCDIR2P, HRCDRHCDIRB7)";
+        let mf_level = level_of_micro_focus(&self.rules);
         match (self.dbcs, self.rules.platform) {
             (Some(level), _) => Ok((level, None)),
-            (None, _) if nodbcs_everywhere => match registry().decide("UDI007", &self.rules.unspecified) {
-                Decision::Accept { value, notice } => Ok((value.parse().expect("the values of UDI007 are levels"), Some(notice))),
-                Decision::Refuse(r) => Err(r.with(&format!(
-                    "as the page of DBCS of {label} gives NODBCS as the default on every platform (HRCDRHCDIR2I), but DIALECT\"MF\", the default dialect, sets DBCS\"3\" (HRCDRHCDIR2P, HRCDRHCDIRB7): give DBCS or NODBCS in the program"
-                ))),
-            },
+            (None, _) if nodbcs_everywhere => decided(&format!("the page of DBCS of {label} gives NODBCS as the default on every platform {dialect}")),
             (None, Some(Platform::Windows)) => Ok((3, None)),
-            (None, Some(Platform::Unix)) => Err(String::from("as on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I), but DIALECT\"MF\", the default dialect, sets DBCS\"3\" (HRCDRHCDIR2P, HRCDRHCDIRB7): give DBCS or NODBCS in the program")),
+            (None, Some(Platform::Unix)) if mf_level.is_some_and(|l| l < 8) => Err(String::from(
+                "as no page of DBCS of the products up to level 7 is here, and later ones have MF\"7\" set DBCS\"2\" (DBCS and MF of the System Reference Volume 2, B2433-90046): give DBCS or NODBCS in the program, DBCS\"3\" if it is to have PIC N, PIC G and DBCS literals",
+            )),
+            (None, Some(Platform::Unix)) if mf_level.is_some_and(|l| l < 11) => decided(
+                "on UNIX the page of DBCS gives NODBCS as the default, but the default of MF, above 7, sets DBCS\"3\" (DBCS and MF of the System Reference Volume 2, B2433-90046, and of cyadir of Object COBOL 4.1)",
+            ),
+            (None, Some(Platform::Unix)) if mf_level == Some(11) => Ok((0, None)),
+            (None, Some(Platform::Unix)) => decided(&format!("on UNIX the page of DBCS gives NODBCS as the default {dialect}")),
             (None, None) => Err(format!(
                 "as the default of DBCS is DBCS\"3\" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: {}",
                 Platform::HOW_TO_SET
@@ -2373,7 +2393,7 @@ impl Settings {
     /// Whether programs do the same with both.
     /// DIALECT"MF" sets the defaults again (HRCDRHCDIR2P), among them DBCS"3" and DBSPACE (HRCDRHCDIRB7),
     /// which are those of the default dialect, so DBCS"3" is the same as no level given. On UNIX, where the
-    /// page of DBCS disagrees (see `dbcs_level`), DIALECT"MF" in the program still gives DBCS"3", as its
+    /// page of DBCS disagrees (the point UDI007, see `dbcs_level`), DIALECT"MF" in the program still gives DBCS"3", as its
     /// page says.
     fn does_same(&self, other: &Settings) -> bool {
         let dbcs = |s: &Settings| if s.dbcs == Some(3) && s.dbcs_space { None } else { s.dbcs };
@@ -7804,8 +7824,39 @@ mod tests {
             let why = of_version(&format!("MF:{level}"), Some(Platform::Windows), "").unwrap_err();
             assert!(why.contains(&format!("the page of DBCS of level {level} gives NODBCS")), "{level}: {why}");
         }
-        for syntax in ["MF:5.0", "MF:20", "MF:12"] {
+        // Before 2.1 the page has the platform of its product: rhcdir2i gives DBCS"3" for Net Express 5.1 WrapPack 1 (level
+        // 12) and REUZE Developer 6.0d (level 14), both for Windows, and NODBCS for Server Express 4.0 to 5.1 WrapPack 2,
+        // for UNIX, where DIALECT"MF" (rhcdirb7) contradicts it as later.
+        // So there the point UDI007 is on UNIX only.
+        for syntax in ["MF", "MF:12", "MF:SX4.0SP2", "MF:14", "MF:15", "MF:5.0", "MF:20", "MF:11.0"] {
             assert_eq!(of_version(syntax, Some(Platform::Windows), ""), Ok(3), "{syntax}");
+            let why = of_version(syntax, Some(Platform::Unix), "").unwrap_err();
+            assert!(why.contains("on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I)") && why.contains("give DBCS or NODBCS in the program, DBCS\"3\" if it is to have PIC N"), "{syntax}: {why}");
+            assert!(why.contains("(UDI007 unspecified.directives.dbcs-default-2x, unknown: ") && why.contains("--unspecified UDI007=<level> accepts it with unguaranteed"), "{syntax}: {why}");
+            assert_eq!(of_version(syntax, Some(Platform::Unix), "NODBCS"), Ok(0), "{syntax}");
+            assert_eq!(of_version(syntax, Some(Platform::Unix), "DBCS\"3\""), Ok(3), "{syntax}");
+        }
+        // Level 11: the page of DBCS and DIALECT"ANS85", the default dialect, which has NOMF too, both give NODBCS (cyadir of
+        // Server Express 1.0 to 2.2 SP1, DBCS and DIALECT).
+        for syntax in ["MF:SX2.0", "MF:SX2.2", "MF:11"] {
+            assert_eq!(of_version(syntax, Some(Platform::Unix), ""), Ok(0), "{syntax}");
+            assert_eq!(of_version(syntax, Some(Platform::Unix), "DBCS\"3\""), Ok(3), "{syntax}");
+        }
+        // Levels 8 to 10: no DIALECT, and the default of MF, MF"9" (System Reference Volume 2, B2433-90046) and MF"10" (cyadir
+        // of Object COBOL 4.1), sets DBCS"3" against the page of DBCS: UDI007.
+        for syntax in ["MF:8", "MF:9", "MF:10", "MF:3.2", "MF:OC4.1"] {
+            let why = of_version(syntax, Some(Platform::Unix), "").unwrap_err();
+            assert!(why.contains("the default of MF, above 7, sets DBCS\"3\" (DBCS and MF of the System Reference") && why.contains("give DBCS or NODBCS in the program, DBCS\"3\" if"), "{syntax}: {why}");
+            assert!(why.contains("(UDI007 unspecified.directives.dbcs-default-2x, unknown: ") && !why.contains("DIALECT\"MF\", the default dialect, sets DBCS\"3\" (HRCDRHCDIR2P"), "{syntax}: {why}");
+            assert_eq!(of_version(syntax, Some(Platform::Unix), "NODBCS"), Ok(0), "{syntax}");
+            assert_eq!(of_version(syntax, Some(Platform::Unix), "DBCS\"3\""), Ok(3), "{syntax}");
+        }
+        // Up to level 7 DBCS"3" would be wrong, as MF"7" sets DBCS"2" by the same pages.
+        for syntax in ["MF:5", "MF:7"] {
+            let why = of_version(syntax, Some(Platform::Unix), "").unwrap_err();
+            assert!(why.contains("MF\"7\" set DBCS\"2\"") && why.contains("give DBCS or NODBCS in the program, DBCS\"3\" if it is to have PIC N, PIC G and DBCS literals") && !why.contains("UDI007"), "{syntax}: {why}");
+            assert_eq!(of_version(syntax, Some(Platform::Windows), ""), Ok(3), "{syntax}");
+            assert_eq!(of_version(syntax, Some(Platform::Unix), "DBCS\"3\""), Ok(3), "{syntax}");
         }
         // unguaranteed takes DBCS"3", what DIALECT"MF" sets, with the warning of UDI007; measured stays refused, as no
         // source may be measured for Micro Focus; a level given is not the point.
@@ -7822,13 +7873,21 @@ mod tests {
             s.dbcs_level_noticed()
         };
         for levels in [&["UDI007=unguaranteed"][..], &["unguaranteed"], &["UDI=unguaranteed"]] {
-            let (level, notice) = with_policy("MF:2.3", levels, "").unwrap();
-            let notice = notice.unwrap();
-            assert_eq!((level, notice.code.as_str(), notice.value.as_str()), (3, "UDI007", "3"), "{levels:?}");
-            assert!(notice.text.contains("3 is used, which no manual guarantees"), "{}", notice.text);
+            for syntax in ["MF:9", "MF:3.2", "MF:OC4.1", "MF:2.3", "MF:12", "MF:14", "MF:5.0", "MF:11.0", "MF"] {
+                let (level, notice) = with_policy(syntax, levels, "").unwrap();
+                let notice = notice.unwrap();
+                assert_eq!((level, notice.code.as_str(), notice.value.as_str()), (3, "UDI007", "3"), "{syntax} {levels:?}");
+                assert!(notice.text.contains("3 is used, which no manual guarantees"), "{}", notice.text);
+            }
+            assert_eq!(with_policy("MF:SX2.2", levels, ""), Ok((0, None)), "{levels:?}");
+            assert!(with_policy("MF:7", levels, "").is_err(), "{levels:?}");
         }
-        let why = with_policy("MF:2.3U2", &["UDI007=measured"], "").unwrap_err();
-        assert!(why.contains("measured was asked, but no source may be measured for MF"), "{why}");
+        for syntax in ["MF:3.2", "MF:2.3U2", "MF:12", "MF:5.0"] {
+            let why = with_policy(syntax, &["UDI007=measured"], "").unwrap_err();
+            assert!(why.contains("measured was asked, but no source may be measured for MF"), "{syntax}: {why}");
+        }
+        assert_eq!(with_policy("MF:12", &["UDI007=unguaranteed"], "NODBCS"), Ok((0, None)));
+        assert_eq!(with_policy("MF:12", &["UDI007=unguaranteed"], "DBCS\"3\""), Ok((3, None)));
         assert_eq!(with_policy("MF:2.3", &["UDI007=unguaranteed"], "NODBCS"), Ok((0, None)));
         assert_eq!(with_policy("MF:5.0", &["UDI007=unguaranteed"], "DBCS\"2\""), Ok((2, None)));
     }

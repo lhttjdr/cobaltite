@@ -655,7 +655,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 使用 `--unspecified unguaranteed`（或 `measured`）时 CICS 的点仍然拒绝：运行时发现的点给出 `refuse` 级别的文本，降低时发现的点说明请求了该级别但没有记录的选择（或没有可实测的来源），两者都以 “no level accepts it” 结尾（`cics_points_are_refused_at_every_level`）。
   - 清单中不属于点的代码在 `cics.toml` 和 `dli.toml` 中作为已退役记录，并写明理由。DL/I 没有点。
 - `UDI006`：Visual COBOL 的 HRCDRHCDIR2J 说其行为未定义。没有级别能接受它。
-- `UDI007`：在 2.1 至 4.0 中，`DBCS` 的页面给出的默认值在所有平台上都是 `NODBCS`，而默认方言 `DIALECT"MF"` 设置 `DBCS"3"`（HRCDRHCDIR2I、HRCDRHCDIR2P、HRCDRHCDIRB7）。程序既不给出 `DBCS` 也不给出 `NODBCS` 又用到 DBCS 项目时，默认被拒绝。`unguaranteed` 采用 `DBCS"3"` 并给出警告；`measured` 拒绝，因为 MF 没有可测量的来源。
+- `UDI007`：`DBCS` 的页面给出的默认值是 `NODBCS`（2.1 至 4.0 在所有平台上，从级别 12 起的其他版本在 UNIX 上），而默认方言 `DIALECT"MF"` 设置 `DBCS"3"`（HRCDRHCDIR2I、HRCDRHCDIR2P、HRCDRHCDIRB7；rhcdir2i、rhcdirb7）。级别 8 至 10 在 UNIX 上由 `MF` 的默认值这样设置（Object COBOL 4.1 的 cyadir；System Reference Volume 2，B2433-90046）。程序既不给出 `DBCS` 也不给出 `NODBCS` 又用到 DBCS 项目时，默认被拒绝。`unguaranteed` 采用 `DBCS"3"` 并给出警告；`measured` 拒绝，因为 MF 没有可测量的来源。
 - `UDI008`：在 2.2 到 2.3 中，`CHECKREFMOD` 的页面（Enterprise Developer 2.3 的 GUID-874F9C72）打开部分引用的边界检查，没有限制，但没有说检查失败时怎样，而同一本手册的 HRCDRHCDIR0D 写的是托管 COBOL。这些级别下的 `$SET CHECKREFMOD` 在策略的所有级别都被拒绝，因为没有可采用的值；从 2.3 Update 1 起页面把它限于托管或 JVM COBOL，这里不生成这两种。
 - `UDI001`、`UDI003` 到 `UDI040` 和 `UDI059`（台账 T0361）：Micro Focus 的指令、其 SQL 指令中 OpenESQL 的选项（`UDI010`、`UDI011` 和 `UDI013`）、IBM 的 NUMCHECK(BIN)（`UDI009`），以及 Micro Focus 程序中的 CBL 或 PROCESS 卡（`UDI059`），它们的页面没有说明其行为。`UDI036`（INITIAL"2"）和 `UDI040`（PROTECT-LINKAGE）被其页面称为未定义。检索过的页面记在登记表（`directives.toml`）和 [option-effects.md](dialects/compatibility/option-effects.md) 中。
   - 它们都没有可采用的值，所以策略的所有级别都拒绝；拒绝保留原位置的文字并加上代码。`measured` 拒绝，因为 MF 和 IBM 没有可测量的来源。
