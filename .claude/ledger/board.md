@@ -1,4 +1,4 @@
-# Board (updated 2026-12-28 05:30)
+# Board (updated 2026-12-28 05:40)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,8 +8,8 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 477/497 merged, 6 active, 1 blocked | 95% of 716.7 h | 297.4 | 33.9 h | see 进度 | 0 without estimate |
-| Medium priority | 139/232 merged, 3 active, 1 blocked | 56% of 304.4 h | 79.7 | 132.8 h | see 进度 | 5 without estimate |
+| High priority | 477/497 merged, 7 active, 0 blocked | 95% of 716.7 h | 298.8 | 33.9 h | see 进度 | 0 without estimate |
+| Medium priority | 139/232 merged, 3 active, 1 blocked | 56% of 304.4 h | 79.8 | 132.8 h | see 进度 | 5 without estimate |
 | Low priority | 22/85 merged, 0 active, 7 blocked | 21% of 120.3 h | 8.8 | 95.1 h | see 进度 | 30 without estimate |
 
 ## Tasks
@@ -17,12 +17,12 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
 | [T0599](tasks/T0599-mf-rm-syntax.md) | RM syntax and semantics under DIALECT"RM" (R6) | grammar-engineer | high | running | 0% | T0594 |
+| [T0608](tasks/T0608-opentp1-mcf-tcpip.md) | OpenTP1: MCF on TCP/IP | runtime-engineer | high | running | 85% | T0607 |
 | [T0690](tasks/T0690-rules-as-data-directives.md) | Rules as data - the directives and their versions into rule files; options.rs split by vendor | runtime-engineer | high | running | 100% | T0689, T0697 |
 | [T0707](tasks/T0707-mf-hostfd.md) | Micro Focus - HOSTFD: record areas of files that are not open | runtime-engineer | high | running | 55% | T0689, T0690 |
 | [T0844](tasks/T0844-mf-record-locks-between-runs.md) | Micro Focus - locks for records between two runs (processes), for record sequential, relative and indexed files | runtime-engineer | high | running | 85% | T0674 |
 | [T0693](tasks/T0693-mf-filetype-21-accepted.md) | Micro Focus - FILETYPE"21" accepted; only indexed files of RM format are refused, at OPEN (split a) | runtime-engineer | high | ready-to-merge | 90% | T0690 |
 | [T0855](tasks/T0855-graph-tells-copybook-problems.md) | Graph JSON tells why a copybook was not found or was refused | runtime-engineer | high | ready-to-merge | 90% | T0850 |
-| [T0608](tasks/T0608-opentp1-mcf-tcpip.md) | OpenTP1: MCF on TCP/IP | runtime-engineer | high | blocked | 85% | T0607 |
 | [T0598](tasks/T0598-mf-rm-files.md) | RM status codes, locks and clauses under DIALECT\"RM\" (R5, split b) | runtime-engineer | high | planned | 0% | T0693 T0672 |
 | [T0614](tasks/T0614-hitachi-execution-rules.md) | HITACHI execution rules (cobaltite run refuses HITACHI programs as a whole, HITACHI-run.toml) | runtime-engineer | high | planned | 0% | T0589 T0607 T0608 T0609 T0610 T0611 |
 | [T0675](tasks/T0675-opentp1-processes-record-locks.md) | Micro Focus - OpenTP1 processes on the same store and record locks (split piece 6) | runtime-engineer | high | planned | 0% | T0672, T0844 |
@@ -106,7 +106,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-28 05:30)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-28 05:40)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 

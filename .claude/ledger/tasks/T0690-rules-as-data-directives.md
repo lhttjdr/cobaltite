@@ -6,11 +6,11 @@ priority: high
 owner: runtime-engineer
 size: L
 estimate_h: 2.3
-actual_min: 151
+actual_min: 178
 progress: 100
 started: 2026-12-27 18:20
 depends: [T0689, T0697]
-updated: 2026-12-28 05:20
+updated: 2026-12-28 05:40
 claims: [crates/cobaltite-rules/src/options.rs, crates/cobaltite-rules/src/options, crates/cobaltite-rules/directives, crates/cobaltite-rules/src/directive_files.rs]
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0690-rules-steps
 branch: t0690-rules-steps
@@ -28,6 +28,7 @@ Raised by the user on 2026-12-26: flaws of the design are fixed early, before mo
 - 2026-12-27 18:45 → 2026-12-27 19:00 runtime-engineer (second author): 15 min, step 2
 - 2026-12-27 19:05 → 2026-12-27 19:10 runtime-engineer: 5 min, the two points of the review of step 2
 - 2026-12-28 01:33 → 2026-12-28 03:34 runtime-engineer: 121 min, steps 3, 4 and 5
+- 2026-12-28 05:10 → 2026-12-28 05:37 runtime-engineer: 27 min, the review return of steps 3 to 5
 
 ## Log
 
@@ -101,10 +102,11 @@ On the tree of T0690-1.patch, after the tests of step 1; T0690-2.patch applies o
 - 2026-12-27 20:43 runtime-engineer: union of the lists on EC2 (tree ab7047a42): check 0 warnings; 14 library crates and 14 test targets of the CLI; 3 failures in all, all of them tests and corrected; those three and cobaltite-rules rerun green. No correction; the patches are unchanged. In the chain their trees are 29afb9717 and a6825d0a1.
 
 - 2026-12-28 01:25 pm: batch 290, code first; dispatched, the box is off.
+- 2026-12-28 05:37 runtime-engineer: review return fixed, NOT COMPILED, no cargo was run; blocked: needs EC2. T0690-3.patch renewed (applies on the index tree c0d8d8415). Point 1: the 48 [X]/[NOX] pairs merged into no = true forms under the base (FCD3 plain nothing + NO no-value refused; CANCELLBR plain nothing + NO no-value nothing; DBCSSOSI any nothing + NO any nothing; JVMCLASSPATH any refused + NO plain nothing; 44 without-effect pairs any + NO any nothing); a built-in test no_twin_is_a_form_of_the_base pins it. Point 2: directive_files::form() finds the state of NO forms with Kind Plain too (NOPRINT-EXT and NO-SOURCETABSTOP refused before VC-2.3-U1 again). Point 3: ASSIGN-PRINTER's no-value refused form removed; code = "assign-printer" handles 0, 1 and more arguments. Point 4: micro_focus guard exempts NOCOMS85 plain as well as COMS85 plain (DIALECT"MF" at MF taken again). Point 5: tests/unspecified.rs scan points at crates/cobaltite-rules/src/options (the directory). Point 6: docs en/zh/ja and MF.toml header name src/options/mf.rs for outcomes/setting_effect and src/options/settings.rs for Settings. Point 7: 11 retired inventory rows set to the lines the review named, UDI046 to the unsettled-why line; MF.toml sites recomputed after the merge. Point 8: dead value forms LANGLEVEL"24", REPORTLINE"256", SYMBSTART"1", SYSPUNCH"132" removed. Rechecked by scripts: 455 directives, 964 forms, 0 pairs, 0 selector/twice errors, since order 0 errors, 122,173 old-arm/model comparisons with 0 non-artifact differences, 47,457 presence checks 0 differences, 1,570 wanted mf.txt strings 0 missing; rustfmt parsed changed Rust files.
 
 ## Result
 
-Steps 3 to 5 are code complete and unproved: C:/Users/lhttjdr/.cobaltite/patches/T0690-3.patch, diff against tree c0d8d8415 (main cee675998 with T0693 applied); it applies on it. Not compiled; needs EC2.
+Steps 3 to 5 are code complete and unproved, after one review return fixed: C:/Users/lhttjdr/.cobaltite/patches/T0690-3.patch, diff against tree c0d8d8415 (main cee675998 with T0693 applied); it applies on it. Not compiled; needs EC2.
 
 Step 1 is code complete and unproved. C:/Users/lhttjdr/.cobaltite/patches/T0690-1.patch, from tree cd822d2ec83069f96f3edf3bf960290c36edabb6 to bdb96fd192e80a1e4c8b7a94e3270b921b1f0f36. Uncommitted in the worktree, on top of T0697.
 

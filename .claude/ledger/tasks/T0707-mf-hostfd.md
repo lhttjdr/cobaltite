@@ -12,7 +12,7 @@ started: 2026-12-27 19:49
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0707-mf-hostfd
 branch: t0707-mf-hostfd
 depends: [T0689, T0690]
-updated: 2026-12-28 05:30
+updated: 2026-12-28 05:40
 claims: [HOSTFD: rules settings and effects, cobaltite-ir, cobaltite-runtime, cobaltite-interp, cobaltite-native and cobaltite-llvm, cobaltite-java, tests, docs (en, zh, ja)]
 ---
 

@@ -6,12 +6,12 @@ priority: medium
 owner: procobol-engineer
 size: M
 estimate_h: 1.5
-actual_min: 210
+actual_min: 218
 progress: 95
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0842-plsql-part2
 branch: t0842-plsql-part2
 depends: [T0840]
-updated: 2026-12-28 05:30
+updated: 2026-12-28 05:40
 claims: [cobaltite-plsql]
 commits: [e31e013c5, 935e75899]
 ---
@@ -31,6 +31,7 @@ From T0840: the refusals named in the docs that programs use most. The interpret
 - 2026-12-27 21:01 → 21:05 procobol-engineer (4 min)
 - 2026-12-28 01:26 → 03:00 procobol-engineer (94 min)
 - 2026-12-28 04:00 → 04:42 procobol-engineer (42 min, the 10 points of the review of the second part)
+- 2026-12-28 05:30 → 05:38 procobol-engineer (8 min, the 4 points of the second look)
 
 ## Log
 
@@ -87,6 +88,12 @@ From T0840: the refusals named in the docs that programs use most. The interpret
   9. binary_call catch-all comment corrected; test for LTRIM(1.5d) and SUBSTR(1d,1); guides restore "the other SQL functions of these types".
   10. Tests added: NCLOB UPPER/LOWER chain (national mapping), TO_CHAR/INITCAP/NLS_INITCAP long CLOB/NCLOB ORA-06502, TIMESTAMP/INTERVAL/ROWID/cursor refusals, record/collection PLS-00306 (cols 69/67), REMAINDER zero sign, ROUND/TRUNC huge digits; truncated() bounds and clamped_scale (2e9 -> n or 0, no power-of-10 expansion); SUBSTR NULL test. CONCAT(E,'x') runtime type vs family left for probe-7 rows 176-181.
   - Still open before EC2: probe-7 unrun; first compile; counts (casts 7, overloads 5) unverified; docs W() types for INITCAP/SOUNDEX/COMPOSE/DECOMPOSE/NLSSORT still pending probe-7; CONCAT NULL type pending probe-7.
+- 2026-12-28 05:38 procobol-engineer: second-look 4 points fixed by reading; nothing compiled or run; patch renewed (15 files, 1824 lines; cases-ja16sjis added); probe-7 335 lines.
+  1. Huge-digits case expects 2.5499999999999998 for the binary 2.55d (to_number 17 digits) and 2.55 for NUMBER; verified against binary::to_number/truncated/round_scale logic.
+  2. Removed "probe 7" citations from test manuals; evidence says measured only for C=B, C=TRUE, (C||'1')=1 and C=1 follows the same rule. Probe-7 added TIMESTAMP/INTERVAL/ROWID/cursor/record/collection comparisons, NCLOB national-text LENGTHB/value checks for INITCAP/NLS_INITCAP/TRANSLATE/SOUNDEX/COMPOSE/DECOMPOSE (plus UPPER/NLS_UPPER/SUBSTR/REPLACE/TRIM/LPAD/REGEXP_REPLACE/CONCAT and UPPER Q), long NCLOB NLS_INITCAP/INITCAP/TO_CHAR, TRUNC/ROUND 2e9.
+  3. Added JA16SJIS cases for LENGTHB and INSTRB of a CLOB (ORA-22998) in cases-ja16sjis/bytes.toml.
+  4. zh wording fixed; UPPER(N'ɐ')/LOWER(N'Ɐ') measured for NVARCHAR2; reverted NLS_INITCAP and TRANSLATE output type for NVARCHAR2/NCHAR/NCLOB to VARCHAR2 (as on main and NLS_INITCAP page); NCLOB national text claim now only INITCAP/SOUNDEX/COMPOSE/DECOMPOSE (probe-7 measures LENGTHB of results); docs en/zh/ja updated.
+  - Still open: probe-7 unrun (335 lines), first compile, counts, and Oracle cases; state blocked needs EC2.
 
 ## Result
 

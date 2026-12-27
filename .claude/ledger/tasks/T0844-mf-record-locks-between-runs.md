@@ -6,10 +6,10 @@ priority: high
 owner: runtime-engineer
 size: L
 estimate_h: 3
-actual_min: 294
+actual_min: 333
 progress: 85
 depends: [T0674]
-updated: 2026-12-28 05:20
+updated: 2026-12-28 05:40
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0844-record-locks
 branch: t0844-record-locks
 claims: [record locks in the runtimes, two_runs.rs]
@@ -33,6 +33,7 @@ Also here, from the review of T0674 (point 4): a writer with SHARING WITH READ O
 - 2026-12-27 20:00 → 20:48 runtime-engineer (EC2 runs)
 - 2026-12-28 01:25 → 03:38 runtime-engineer (code first, pieces C to F; blocked: needs EC2)
 - 2026-12-28 03:38 → 04:53 runtime-engineer (review fixes; still blocked: needs EC2)
+- 2026-12-28 04:53 → 05:32 runtime-engineer (second look fixes; still blocked: needs EC2)
 
 ## Log
 
@@ -83,6 +84,12 @@ Also here, from the review of T0674 (point 4): a writer with SHARING WITH READ O
   4: header_differs_text used in joined too, and checkEntryHeader in Java gives the same message (no "which another run has open" for a leftover side file); new test leftover_entries_of_another_description (plain and shared, ways, guide contains the text). refused_by_side_file for keyed MF programs only looks for a later/malformed version; setup_ledger checks header and states with the data read once (corrupt state test plain MF all ways, GC all ways), so setup branches are no longer shadowed. UFI034 between runs default and unguaranteed added in unsettled_locks test. GC pending and corrupt data now every way. read_entries: a full entry with bad checksum is an error (Rust unit test). Shared readers no longer write/cut the side file in sync (alone parameter, Rust/Java). is_locked io error now treated as locked in Rust and Java. unlock/free_locks fallback publish_locks; gated side-file error is a refusal (Stopped::Side in Rust, IllegalStateException in Java). Rust area clone on shared READ only when WITH WAIT/RETRYLOCK (waiting_possible). New test a_run_that_comes_later_reads_the_side_file (mixed pairs, shared header a/apply path).
   5: execution.md en line 1366; unspecified-behaviour.md en/zh/ja UFI028 and UFI033-036; inventory line refs UFI024/025/028/030/033/038 updated to current lines; guides (en/zh/ja) add DELETE for 9/068 and quote the leftover description message (tested).
   EC2 and speed commands as at 03:36; add tests one_path two_runs_by_the_table, keyed header unit test, and these new two_runs tests to the related set.
+
+- 2026-12-28 05:32 runtime-engineer: second look done; patch renewed on main cee675998 (applies on main 2a070ef6a), 20 files, not compiled.
+  1: Stopped::Side now reported at WRITE and START too: interp files.rs write/start_reading and native cbl_write/cbl_start_key call refuse_change; Java gated takes the statement name and throws the same text for every statement (fileName added). New test a_side_file_error_at_read_write_and_start (all ways, statement named, data unchanged).
+  2: Java full-length bad-checksum refusal tested through the run_records probe (badchecksum -> error); shared INPUT half entry uncut test a_shared_reader_leaves_a_half_entry_uncut (all ways); setup_ledger shared header description/read branches and own header parse are internal errors (tested paths: leftover plain/shared, corrupt plain/shared/GC, bad checksum plain/shared/GC); Java twins likewise.
+  Residuals: SideState::Broken -> refused_by_side_file and Java refuseLaterVersion say the changes in the side file cannot be read (wrong checksum/not entries), not the data length/checksum; test a_wrong_checksum_of_the_side_file (MF plain/shared, GC, all ways); Java applies lengths for relative REWRITE entries; Java isLockQueryFailed makes WAIT/RETRYLOCK refuse as Rust; pending/differs guide strings asserted in changes_beside test (en/zh/ja).
+  Related test list now includes a_wrong_checksum_of_the_side_file, a_shared_reader_leaves_a_half_entry_uncut, a_side_file_error_at_read_write_and_start, run_records probe badchecksum.
 
 ## Result
 

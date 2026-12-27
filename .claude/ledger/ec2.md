@@ -851,3 +851,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-27 21:05 procobol-engineer T0842: done with the box (21:01 to 21:05); 935e75899; target/tmp removed; box left up.
 - 2026-12-27 21:45 pm: box stopped by itself (idle) about 21:36. Round of batch 289: 19:59 to 21:36, 1.6 h, about 2.5 USD, CPU 40 %. The approval of 19:58 is used up. For the next start: remove ~/win-batch289, ~/win-batch289.json and the link ~/standard-85/w/batch289; merge-warm stays; / is 86 % full.
 - 2026-12-28 02:39 pm: old SSH rule 60.87.146.228/32 removed from cobaltite-build at the user's word; only 60.120.196.153/32 remains (port 22).
+- 2026-12-28 05:34 pm: box up 05:34 (approved 05:33 "准备好了就启动ec2": at most 3 h, 3-5 USD) for batch 290, 9 tasks. Cap 08:34. / is ext4 (no reflink), /dev/shm tmpfs; disk 14 GB free (86 %); old links removed, worktree links made in /dev/shm/w. Style this round: authors compile on the box before and beside the review.
