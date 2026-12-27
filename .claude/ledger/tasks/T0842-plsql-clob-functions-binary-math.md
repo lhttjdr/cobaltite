@@ -1,17 +1,17 @@
 ---
 id: T0842
 title: PL/SQL interpreter - LENGTH, INSTR and || of a CLOB, and math of binary numbers
-state: running
+state: review
 priority: medium
 owner: procobol-engineer
 size: M
 estimate_h: 1.5
-actual_min: 74
-progress: 80
+actual_min: 168
+progress: 95
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0842-plsql-part2
 branch: t0842-plsql-part2
 depends: [T0840]
-updated: 2026-12-28 01:25
+updated: 2026-12-28 03:05
 claims: [cobaltite-plsql]
 commits: [e31e013c5, 935e75899]
 ---
@@ -29,6 +29,7 @@ From T0840: the refusals named in the docs that programs use most. The interpret
 - 2026-12-27 19:10 → 19:14 procobol-engineer (4 min, second author: the point of the third look)
 - 2026-12-27 20:00 → 20:57 procobol-engineer (33 min of 57, shared with the two other tasks)
 - 2026-12-27 21:01 → 21:05 procobol-engineer (4 min)
+- 2026-12-28 01:26 → 03:00 procobol-engineer (94 min)
 
 ## Log
 
@@ -63,6 +64,16 @@ From T0840: the refusals named in the docs that programs use most. The interpret
 - 2026-12-27 21:05 procobol-engineer: the point of the review of e31e013c5, in 935e75899. input_lob alone would have been wrong: FREETEMPORARY leaves the locator as it is (GETLENGTH 0 after it), and OPEN fails only with LOB_READWRITE (patches/T0842-probe-5 and -6, both sets the same). 16 cases. plsql tests, manual_pages and the Oracle cases in both sets green.
 
 - 2026-12-28 01:25 pm: batch 290, code first; dispatched, the box is off.
+- 2026-12-28 01:26 procobol-engineer: second part started, code first (no box). Read probe 1 (all of it in both sets) and the pages of SQL LR 19 for the second part.
+- 2026-12-28 03:00 procobol-engineer: second part written, not compiled:
+  - BINARY_FLOAT and BINARY_DOUBLE: EXP, LN, LOG, POWER, ATAN2, SIN, COS, TAN, ASIN, ACOS, ATAN, SINH, COSH, TANH, REMAINDER (IEEE remainder through fmod then adjustment, type of higher precedence), GREATEST/LEAST with numeric precedence, NULLIF, ROUND/TRUNC to digits (NUMBER through binary::to_number). New helper binary::remainder. Values from probe 1.
+  - CLOB comparisons: nonpadded text in database charset, with text/CLOB/NCLOB, IN/BETWEEN/LIKE/CASE selector; PLS-00306 for number/BOOLEAN/BLOB; unmeasured other types refused (one message). Helper text_order/compared_text in run.rs; compile branch in op_types.
+  - Character functions of CLOB/NCLOB: UPPER, LOWER, NLS_UPPER, NLS_LOWER, SUBSTR, REPLACE, TRIM, LTRIM, RTRIM, LPAD, RPAD, CONCAT, REGEXP_SUBSTR/REPLACE return LOB; TO_CHAR (character), INITCAP, NLS_INITCAP, TRANSLATE, SOUNDEX, COMPOSE, DECOMPOSE, NLSSORT convert via text() at most 32767 bytes (ORA-06502); LENGTHC/2/4 and INSTRC accept CLOB (measured); LENGTHB/INSTRB ORA-22998 in multibyte sets (measured), US7ASCII refused not measured; ASCII and regexp take CLOB; freed LOB ORA-22275; empty LOB result refused not measured; SUBSTR* (B/C/2/4) and INSTR2/4 of CLOB refused not measured; SUBSTR with a char > U+FFFF refused not measured; LPAD/RPAD > 1e6 refused. family() gives LOB result types for overloads.
+  - Tests: new cases in binary_float.toml and lob_functions.toml (all expected values from probe 1 or pages; 15+...); casts_and_literals count 56 -> 7 refused (49 CLOB lines now checked against measured values); overloads count 36 -> 5 not_done (26 binary + 5 CLOB lines now checked). No counts checked by run yet.
+  - Docs updated en/zh/ja (evidence/plsql.md binary + CLOB, using/input/interpreters.md).
+  - Probe C:/Users/lhttjdr/.cobaltite/patches/T0842-probe-7.sql written (265 lines, new items: REMAINDER/LOG/POWER/ATAN2/BITAND types and edges, ROUND/TRUNC digits with binary/text, GREATEST/LEAST/NULLIF types, all character functions of CLOB result types and values, empty/NULL/freed, comparisons with other types and Japanese in JA16SJIS, long CLOB LPAD/TO_CHAR/INITCAP/SUBSTR, NCLOB functions). Not run.
+- 2026-12-28 03:00 procobol-engineer: needs EC2. Commands: `cargo check --locked --workspace --tests`; `cargo test --locked --no-fail-fast -p cobaltite-plsql`; `-p cobaltite-parser --test plsql`; `-p cobaltite-rules --test manual_pages`; with Oracle `tools/oracle-test.sh` (cases_of_plsql_by_oracle; casts/overload counts; new cases against Oracle). Run probe-7 in both containers AL32UTF8 and JA16SJIS (tools/oracle-db.sh / oracle-test pattern from probe-1) and compare for the refused not-measured items (SUBSTRB/C/2/4, INSTR2/4, empty results, long CLOB errors, comparisons with DATE/RAW/INTERVAL/record, freed LOB error, Japanese compare).
+- 2026-12-28 03:00 procobol-engineer: single-byte database charset branch of byte_lob_words (US7ASCII -> not measured) is tested by no case; only JA16SJIS/AL32UTF8 reach ORA-22998. Probe-7 does not cover US7ASCII. Also docs claim INITCAP/NLS_INITCAP/SOUNDEX/COMPOSE/DECOMPOSE/NLSSORT return VARCHAR2; probe-7 checks W(...) types; if Oracle differs tests/docs need adjust.
 
 ## Result
 
@@ -74,7 +85,10 @@ First part. Patch: C:/Users/lhttjdr/.cobaltite/patches/T0842.patch (23 files, on
 Second part, after the probe: EXP, LN, SIN and the like, POWER, LOG, REMAINDER, GREATEST, LEAST, NULLIF, ROUND and TRUNC to digits; comparisons and the other text functions of a CLOB; the refusals which the probe settles.
 Programs which ran on main and stop now, each refused as not measured: with a NULL CLOB `C || '1'` into a NUMBER, for a parameter of a number, in arithmetic, with ABS and the like, in CAST to a number, in a bound of FOR, as the error number of RAISE_APPLICATION_ERROR; `-C` of a NULL CLOB; a NULL BLOB beside `||`. The user guide (docs/using/input/interpreters.md) has the message and the way by a VARCHAR2, and a case runs it.
 
-## Notes for others
+Second part. Patch: C:/Users/lhttjdr/.cobaltite/patches/T0842-2.patch (13 files, on main cee675998), also uncommitted in the worktree; not compiled. Probe: C:/Users/lhttjdr/.cobaltite/patches/T0842-probe-7.sql (not run).
+- BINARY_FLOAT/BINARY_DOUBLE: EXP, LN, SIN, COS, TAN, ASIN, ACOS, ATAN, SINH, COSH, TANH, POWER, LOG, ATAN2, REMAINDER, GREATEST, LEAST, NULLIF, ROUND/TRUNC to digits. Values and last digits as probe-1; REMAINDER through fmod + adjustment (oracle exact; probe value matches).
+- CLOB/NCLOB: comparisons, IN, BETWEEN, LIKE, CASE selector as nonpadded text in the database character set (PLS-00306 with number/BOOLEAN/BLOB; other types refused not measured). UPPER, LOWER, NLS_UPPER, NLS_LOWER, SUBSTR, REPLACE, TRIM, LTRIM, RTRIM, LPAD, RPAD, CONCAT, REGEXP_SUBSTR/REPLACE return LOB; TO_CHAR (character), INITCAP, NLS_INITCAP, TRANSLATE, SOUNDEX, COMPOSE, DECOMPOSE, NLSSORT convert to VARCHAR2 (<=32767 bytes); LENGTHC/2/4 and INSTRC measured; LENGTHB/INSTRB ORA-22998; ASCII and REGEXP take CLOB; freed ORA-22275; empty LOB results, SUBSTRB/C/2/4, INSTR2/4, SUBSTR with >U+FFFF, LPAD/RPAD >1e6 and unmeasured comparisons refused with a way around. Tests in binary_float.toml and lob_functions.toml; casts_and_literals (2484, 7), overloads (1458, 5). Docs en/zh/ja updated.
+- Not compiled or run: EC2 needed (commands in Log). Cannot commit while untested.
 
 ## Review
 

@@ -1,20 +1,20 @@
 ---
 id: T0693
 title: Micro Focus - FILETYPE"21" accepted; only indexed files of RM format are refused, at OPEN (split a)
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.6
-actual_min: 12
-progress: 50
+actual_min: 100
+progress: 85
 depends: [T0690]
 claims: [crates/cobaltite-rules FILETYPE and IDXFORMAT arms and their MF.toml records, crates/cobaltite-ir/src/files.rs, crates/cobaltite-ir/src/lower.rs, docs (en, zh, ja), reference pages of T0687]
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0693-mf-filetype21
 branch: t0693-mf-filetype21
 commits: []
 started: 2026-12-27 19:49
-updated: 2026-12-28 01:25
+updated: 2026-12-28 03:00
 ---
 
 ## Brief
@@ -26,7 +26,7 @@ Evidence: tasks/T0687-rm-file-formats-research.md, Result. Tests name the page I
 ## Time
 
 - 2026-12-27 19:49 → 20:01 (12 min) runtime-engineer
-- 2026-12-28 01:25 → (open) runtime-engineer
+- 2026-12-28 01:25 → 02:53 (88 min) runtime-engineer
 
 ## Log
 
@@ -60,3 +60,16 @@ Evidence: tasks/T0687-rm-file-formats-research.md, Result. Tests name the page I
 7. Self-check of .claude/rules/testing.md, new patch.
 
 - 2026-12-27 20:01 pm: paused by the user. On resuming: `$SET FILETYPE"0"` in a program goes on running as on main, unless a page forbids it; DIALECT"RM" stays not run until T0598 and T0599. Bring T0693.patch onto main first.
+- 2026-12-28 01:25 runtime-engineer: resumed; read Left items and T0687 Result, reread the changed code against types/helpers and the tests (files.rs child_named/error, lower.rs Error/position/parent, options.rs Settings/Effect/place arm); read the FILETYPE pages of 2.1 to 2.2 U2 to confirm 21 from 2.2 Update 2 on.
+- 2026-12-28 02:53 runtime-engineer: PM decision on `$SET FILETYPE"0"` in a program: the Effect::FileType arm does nothing at Place::InProgram, so a program with it runs as on main; added options.rs assertions and interp test `filetype_in_a_program_hrcdrhcdir37`; also compile case `filetype-0-extfh-mf` (FILETYPE"0" wins over extfh.cfg IDXFORMAT=3).
+- 2026-12-28 02:53 runtime-engineer: inventory: docs/unspecified-inventory.tsv remapped from main's file to the new lines of options.rs, cobaltite-ir files.rs and lower.rs (81 rows, diff 81/81, only the site column).
+- 2026-12-28 02:53 runtime-engineer: docs en/zh/ja written: compatibility/options.md FILETYPE row; option-effects.md FILE STATUS and DIALECT"RM" bullets, renamed tests, FILETYPE other than "0"/"21", test lists; execution.md FILETYPE paragraphs after IDXFORMAT, DIALECT"RM" sentences, COBDATA sentence; compatibility/README.md 2.1-2.3 paragraph; evidence/micro-focus.md mf-dialect-rm-bs2000 lead, two RM rows, Stored; evidence/README.md T0592 lead and new rm-cobol-file-formats record.
+- 2026-12-28 02:53 runtime-engineer: reference: 59 pages of pending-reference/T0687 copied to reference/ of the main checkout (51 micro-focus pages: 10+10+23 from mf/ into visual-cobol-{5.0,8.0,11.0}-ja and 8 from last/ into 11.0; 6 extend 9.2.5 pages into acucobol/acucobol-gt-9.2.5/rm-cobol/; RM/COBOL 12.20 User Guide and CodeBridge guide into rm-cobol/); sources.tsv lines added (10+10+31, and BKCGCGRMSCS003); worktree reference/README.md 4 rows and SHA256SUMS 59 lines, hashes checked against the copied files. Not stored: wotsit.org, Tek-Tips, rm-decode (decision), Liant old guides/FAQs (all rights reserved, cited only), VC230U2 404s, mf-toc (already in reference), supp1220.pdf (HTML misnamed), a_BKTRTRAREMS004 (not fetched). S3 backup left to the PM.
+- 2026-12-28 02:53 runtime-engineer: self-check of .claude/rules/testing.md "Before reporting" by reading twice: no compile errors found; every refusal added or moved has a test at its place; no registered unspecified point added; no program which runs on main stops or changes (FILETYPE"0" in a program stays a no-op; FILETYPE"21" and DIALECT"RM" were refused on main), so docs/using is unchanged; docs cite page IDs all named in code/tests (simulated manual_pages ids); CJK spacing checked; patch T0693.patch renewed (1796 lines, 43 files, whole diff of the worktree against main; `git apply --check` on main passes). Nothing compiled or run, no commit.
+- 2026-12-28 02:53 runtime-engineer: state blocked: needs EC2. Run first `COBALTITE_WRITE_OPTIONS_DUMP=1 COBALTITE_GOLDEN=full cargo test --locked -p cobaltite-rules --lib options::dump` and commit the regenerated crates/cobaltite-rules/tests/options_dump/hashes.tsv: expected new rows `(none) file_type` for mf, ibm, gc and iso; changed `mf FILETYPE"0"`, `mf FILETYPE"21"`, `mf DIALECT"RM"` (alone/under); changed `after` column of mf rows whose effect after DIALECT"RM" differs (full golden). Then `cargo check --locked --workspace --tests`; `cargo test --locked --no-fail-fast` with `-p cobaltite-rules` (includes manual_pages); `-p cobaltite-interp --test mf_run_time_directives --test micro_focus_dialects --test micro_focus_conventions --test micro_focus`; `-p cobaltite-semantics --test model --test options`; `-p cobaltite-java --test micro_focus`; `-p cobaltite-parser --test issues --test dialects`; `-p cobaltite-cli --test compile --test check_for --test rules --test guide_directives --test graph --test unspecified`. Progress 85% = Left 1-5 and 7 done; EC2 tests and writing hashes.tsv left.
+
+## Result
+
+Left 1-7 answered in the log of 2026-12-28 02:53. Worktree `C:/Users/lhttjdr/Workspace/koopa-rs-t0693-mf-filetype21` (branch t0693-mf-filetype21, on main cee675998): code, tests, docs (en/zh/ja), inventory, reference README/SHA256SUMS; nothing compiled, run or committed. Patch: `C:/Users/lhttjdr/.cobaltite/patches/T0693.patch` (whole diff against main, 1796 lines, 43 files; applies cleanly to main). Reference pages of T0687 are copied into `C:/Users/lhttjdr/Workspace/koopa-rs/reference/` (ignored by git) with their `sources.tsv` lines; S3 sync is the PM's.
+
+Blocked on EC2: regenerate `crates/cobaltite-rules/tests/options_dump/hashes.tsv` with `COBALTITE_WRITE_OPTIONS_DUMP=1 COBALTITE_GOLDEN=full cargo test --locked -p cobaltite-rules --lib options::dump`, then the commands of the last log line; expected hash rows are named there (not written by hand). No user guide change: no program that runs on main stops or changes.
