@@ -97,3 +97,4 @@ Doubts (minor, fixable in the same commit):
 3. execution.md (en/ja/zh) COBDATA bullet says "an `IDXFORMAT` or `FILETYPE` other than `"0"` and `"8"` is refused where an indexed file is opened": `FILETYPE"8"` is not a value of the page and other FILETYPE values are refused at the directive; only `"21"` is refused at the OPEN.
 4. `file_status_with_filetype_21_refused_*` covers sequential, line sequential and relative, not indexed (same clause before the OPEN).
 5. `directive_files.rs` asserts `("FILETYPE", Some("11"), "LEVEL-1", ...)`; no page before level 11 is named for that value (no behaviour change from main: unknown forms pass at all releases).
+- 2026-12-28 05:54 runtime-engineer: EC2 round: `box.sh status` says stopped and `ec2.sh t0693-mf-filetype21` times out on ssh to 35.79.226.2; `box.sh admit` says the box is stopped. Nothing run, nothing committed; the log in ec2.md notes it; needs the PM to start the box (only PM runs up).

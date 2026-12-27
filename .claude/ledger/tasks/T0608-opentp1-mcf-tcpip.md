@@ -38,6 +38,7 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
   Filter: `test result|FAILED|panicked|error:|overflow|signal|Skipped`.
 - Choices for review: MHP service programs run in the process of the run and are the root branch of their own transaction (serve_mhp); answer/cont without REPLY rolls back; RTRY/NRTN refused as not executed; MCF calls in SPP service programs give 72000 and SEND in a transaction is refused as not executed; protocol other than tcp/ip refused when description read; `noans` REPLY always 72000 (noansreply not modelled); M7 of TEMPGET/TEMPPUT requires '1'/'2' (blank refused as UTP031); format 2 offsets (RECEIVE/SEND/REPLY: W at 4; TEMPGET/TEMPPUT: V at 6).
 - 2026-12-28 05:39 runtime-engineer: added tests for OPEN/CLOSE/MAINLOOP statuses, TEMPGET/TEMPPUT format 2, SPP service program calls (72000 and SEND refused), CONTEND C status, REPLY format 2, main-program MCF calls refused, failed RPC OPEN -> UTP001, MAINLOOP in transaction, missing messages. Patch saved at C:/Users/lhttjdr/.cobaltite/patches/T0608.patch (git apply --check on main passes). Nothing compiled. state blocked, needs EC2.
+- 2026-12-28 05:52 runtime-engineer: EC2 attempt: `ec2.sh t0608-opentp1-mcf 'cargo check --locked --workspace --tests'` -> ssh connect to 35.79.226.2 port 22 timed out; `box.sh status` and aws state say stopped (User initiated, no public IP). Did not start the box (PM only); needs the box up again to compile and test.
 
 ## Result
 

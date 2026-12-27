@@ -91,6 +91,8 @@ Also here, from the review of T0674 (point 4): a writer with SHARING WITH READ O
   Residuals: SideState::Broken -> refused_by_side_file and Java refuseLaterVersion say the changes in the side file cannot be read (wrong checksum/not entries), not the data length/checksum; test a_wrong_checksum_of_the_side_file (MF plain/shared, GC, all ways); Java applies lengths for relative REWRITE entries; Java isLockQueryFailed makes WAIT/RETRYLOCK refuse as Rust; pending/differs guide strings asserted in changes_beside test (en/zh/ja).
   Related test list now includes a_wrong_checksum_of_the_side_file, a_shared_reader_leaves_a_half_entry_uncut, a_side_file_error_at_read_write_and_start, run_records probe badchecksum.
 
+- 2026-12-28 05:55 runtime-engineer: EC2 attempt failed: box.sh status is stopped (aws i-07551972fe8713faa stopped, no public IP), ssh to 35.79.226.2 times out; no cargo ran, nothing tested. Removed my In use line; needs the PM to start the box.
+
 ## Result
 
 **Plan (runtime-engineer, 2026-12-27; no code yet, nothing measured).** Which statement locks, frees or gets 9/068 is settled: done/T0666-mf-shared-record-store-locks.md, sections 1 to 6. It is the same between two runs as inside one.

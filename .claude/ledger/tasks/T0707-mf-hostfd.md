@@ -1,18 +1,18 @@
 ---
 id: T0707
 title: Micro Focus - HOSTFD: record areas of files that are not open
-state: running
+state: blocked
 priority: high
 owner: runtime-engineer
 size: L
 estimate_h: 3.5
-actual_min: 167
-progress: 55
+actual_min: 181
+progress: 70
 started: 2026-12-27 19:49
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0707-mf-hostfd
 branch: t0707-mf-hostfd
 depends: [T0689, T0690]
-updated: 2026-12-28 05:40
+updated: 2026-12-28 06:15
 claims: [HOSTFD: rules settings and effects, cobaltite-ir, cobaltite-runtime, cobaltite-interp, cobaltite-native and cobaltite-llvm, cobaltite-java, tests, docs (en, zh, ja)]
 ---
 
@@ -24,6 +24,7 @@ Row d of the table in section 4 of tasks/T0692-mf-entcobol-four-directives.md (w
 
 - 2026-12-27 19:49 → 2026-12-27 20:00 runtime-engineer (11 min)
 - 2026-12-28 01:26 → 2026-12-28 04:02 runtime-engineer (156 min)
+- 2026-12-28 06:01 → 2026-12-28 06:15 runtime-engineer (14 min)
 
 ## Log
 
@@ -83,3 +84,14 @@ Code first, written in `C:/Users/lhttjdr/.cobaltite/patches/T0707.patch` on main
 - Doubts:
   - `refuse_select_items` only matches direct `Expression::Item` for LINAGE (`hostfd.rs:537-542`); `LINAGE IS FB + 1` with FB in a hostfd area is not refused at lowering.
   - `hashes.tsv` rows and `Unspecified.java` are not in the patch; the log notes both as EC2 steps before commit (expected).
+
+- 2026-12-28 06:15 runtime-engineer: review return (8 points) fixed, NOT COMPILED: the box is stopped (box.sh status stopped; ssh to 35.79.226.2 timed out; same as T0693 at 05:54), so no cargo command ran and no commit was made. Patch T0707.patch renewed (78 files, 3975 lines, on main cee675998), also uncommitted in the worktree. progress 70.
+  1. native/undefined.rs: struct Undefined closed before the new methods, `impl Undefined {` added; opened stores the range of each file index (so point 5 clears that range, not by name).
+  2. WRITE/REWRITE FROM implicit Move and FDCLEAR implicit Fill: new Program.hostfd_implicit (position and file of each Write/Rewrite), hostfd::operation_files(program, operation, position) adds that file to `own` for Move/Fill; callers in interp/LLVM/Java pass the position. Tests: WRITE FR FROM W and FDCLEAR on a closed file -> status 48.
+  3. Condition::Addresses/Same/InstanceOf added to hostfd::condition_files; ADDRESS OF/address in Condition::Addresses refused at lowering unless both points unguaranteed (recursive in Not/And/Or/Observed).
+  4. End::Leave { given } added to end_files and undefined::end_uses, checked in interp/LLVM/Java end handling; UNSTRING DELIMITER IN/COUNT IN added to lowering refusal and undefined::forgotten. Tests: GOBACK GIVING FB closed (UFI039) and open unfilled (UFI040); UNSTRING delimiter/count.
+  5. native closed_file(file index) clears the range stored at open; programs::close_files passes the index (another program's same-named file no longer clears T's mark).
+  6. end_files CICS/DLI/INVOKE now uses special_end_places (areas themselves, names, numbers), so accepted-both area operands get UFI039 notices.
+  7. Tests added to cases.rs: items_of_select_and_fd_hrcdrhcdir8s (RELATIVE KEY, RECORD DEPENDING ON, ASSIGN item, compound LINAGE IS FB + 1), sort_file_is_not_affected_hrcdrhcdir8s, nohostfd_runtime_hrcdrhcdir8s, accepted-both screen/CICS/DLI/INVOKE checks, WRITE FROM/FDCLEAR closed, UNSTRING delimiter/count, GOBACK GIVING; compile fixtures hostfd-initialize-mf (INITIALIZE/FILLER), hostfd-same-area-mf, hostfd-external-mf and compile.rs list.
+  8. docs/unspecified-inventory.tsv: UFI039 :708 and UFI040 :148 added; docs/unspecified-behaviour.md en/zh/ja totals 700 rows, 632 unknown, 211 added by the area tasks.
+  - duplicated check: nothing compiled; first EC2 step still `cargo check --locked --workspace --tests`; same test list as the log above plus the new fixtures.

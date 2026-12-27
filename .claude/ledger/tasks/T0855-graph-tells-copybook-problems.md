@@ -1,15 +1,15 @@
 ---
 id: T0855
 title: Graph JSON tells why a copybook was not found or was refused
-state: ready-to-merge
+state: blocked
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.6
-actual_min: 67
+actual_min: 74
 progress: 90
 depends: [T0850]
-updated: 2026-12-28 03:35
+updated: 2026-12-28 05:52
 claims: [graph JSON export (crates/cobaltite-graph, preprocessing problems into it), docs of the graph JSON (en, zh, ja)]
 branch: t0855-graph-copybooks
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0855-graph-copybooks
@@ -23,6 +23,7 @@ worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0855-graph-copybooks
 
 - 2026-12-28 01:25 → 02:22 runtime-engineer (57 min)
 - 2026-12-28 03:10 → 03:20 runtime-engineer (10 min)
+- 2026-12-28 05:45 → 05:52 runtime-engineer (7 min)
 
 ## Log
 
@@ -36,6 +37,8 @@ worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0855-graph-copybooks
   EC2 (all --locked --no-fail-fast): `cargo check --workspace --tests` (0 warnings); `-p cobaltite-parser`; `-p cobaltite-backend`; `-p cobaltite-cli --bin cobaltite preprocessing_problems_count_in_the_key`; `-p cobaltite-cli --test graph`; `-p cobaltite-cli --test copybooks --test line_endings --test guide_directives --test with_data --test bad_bytes --test scan`; `-p cobaltite-rules --test manual_pages`; `-p cobaltite-lsp`; `-p cobaltite-semantics -p cobaltite-interp`; `COBALTITE_GOLDEN=full cargo test --release -p cobaltite-cli --test golden`; NIST samples `-p cobaltite-cli --test nist`. Measure: all new tests green; existing graph fixtures unchanged (expected.jsonl not touched); analyze stderr tells the problems; upper-layer reuse keys equal.
   Note: no FORMAT bump: warnings list shape unchanged (as when USR001 warnings were added in T0429); an old base reused keeps its warnings (documented). No commit (trailer when committed in the EC2 round: `Co-Authored-By: Claude Code <noreply@anthropic.com>`).
   Open: `code` is `check.preprocessing.problem`; UCB001/UCB006/UCB007 are proposals in docs/unspecified-inventory.tsv (T0367), not codes in the code yet.
+
+- 2026-12-28 05:52 runtime-engineer: `box.sh status` says stopped; `box.sh admit` says "the box is stopped; 'up' admits the current address"; `ec2.sh t0855-graph-copybooks 'echo ok'` times out on port 22 (05:52). Cannot run the EC2 tests; PM to check/start the box (I cannot run `box.sh up`). Worktree uploaded? ec2.sh printed tree fbce2fb8 before ssh timed out, so no command ran.
 
 - 2026-12-28 03:20 runtime-engineer: review fixes; nothing compiled or run (blocked, needs EC2). Patch renewed: C:/Users/lhttjdr/.cobaltite/patches/T0855.patch.
   1. units.md en/zh/ja example: removed `copy/missing.cpy` from `inputs`, so `warnings: []` and `variables: []` match the code.
