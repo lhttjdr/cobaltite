@@ -1871,3 +1871,14 @@ Micro Focus 有两种原型。调用原型（`PROGRAM-ID. X IS EXTERNAL.`）检�
 - **Enterprise COBOL 5.1.0。** IBM 的文档库页面没有早于 5.2 的版本；`SS6SG3_5.1.1`、`SS6SG3_5.1.0` 和 `SS6SG3_5.1` 下的 `lrmvs.pdf` 返回 404。
 
 没有比较：ILE COBOL 7.5 与 7.3。
+
+## Micro Focus：方法头括号中的传递方式
+
+问题：`METHOD-ID m (REFERENCE A AS STRING B AS STRING)` 中，B 是否也是 BY REFERENCE？
+
+没有定论。图的 ID 把每个传递方式只算给自己的参数（[程序的名字](../ai/graph-export/README.md#程序的名字)）；其他地方都不依赖它。
+
+- 只对自己的参数有效："Each parameter must specify a parameter passing mode before it, otherwise passing mode defaults to by VALUE"（Method Signature，Visual COBOL 12.0 的 7q~YZ3dnYR3rTZvKOxVlJA；Enterprise Developer 2.2 Update 1 起的 GUID-6B8BB4BF）。
+- 一直有效："Parameters are passed by reference by default, except where the previous parameter in the method signature is not a reference parameter. In this case, the keyword REFERENCE is required"（同一页，讲 REFERENCE 参数，没有说是哪种头）。
+- 传递方式一直有效的例子是过程部头（同一页）。
+- 查过的地方：`reference/micro-focus` 的全部 HTML 页面。括号中 REFERENCE 或 OUTPUT 参数与其他参数并列的例子，`(x as binary-long, output y as binary-long)` 和 `(x as binary-long, reference y as binary-long, output z as binary-long)`（GUID-B48C9F31），每次都写出传递方式。没有搜索网络。

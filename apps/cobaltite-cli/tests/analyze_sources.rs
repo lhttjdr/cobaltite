@@ -205,6 +205,162 @@ fn overloads_by_output_without_as_have_their_mode_hrlhlhdpf602() {
     assert_eq!(programs(&graph), expected.into_iter().collect::<BTreeSet<_>>());
 }
 
+/// Overloads which differ only in the type after AS (type-specifier, GUID-C37C8AC1), in the header of the procedure
+/// division and in the header of the method (GUID-E8D2C1D1, method-signature): each has its type in its id, whatever
+/// their order. In the header of the method BY VALUE is the default, in USING BY REFERENCE (Method Signature of Visual
+/// COBOL 12.0). RETURNING is no part of the signature.
+#[test]
+fn overloads_have_the_type_after_as_in_both_headers_guid_c37c8ac1() {
+    let using = |header: &str| format!("METHOD-ID Show.\nPROCEDURE DIVISION{header}.\nDISPLAY 'A'.\nEND METHOD.\n");
+    let inline = |header: &str| format!("METHOD-ID Show{header}.\nPROCEDURE DIVISION.\nDISPLAY 'A'.\nEND METHOD.\n");
+    let in_using = [
+        (using(" USING BY VALUE A AS STRING"), "SHOW(V:STRING)"),
+        (using(" USING BY VALUE A AS BINARY-LONG"), "SHOW(V:BINARY-LONG)"),
+        (using(" USING BY VALUE A AS BINARY-LONG UNSIGNED"), "SHOW(V:BINARY-LONG UNSIGNED)"),
+        (using(" USING A AS STRING"), "SHOW(STRING)"),
+        (using(" USING BY OUTPUT A AS STRING"), "SHOW(O:STRING)"),
+        (using(" USING BY VALUE A AS STRING OCCURS ANY"), "SHOW(V:STRING[ANY])"),
+        (using(" USING BY VALUE A AS STRING B AS BINARY-LONG"), "SHOW(V:STRING,V:BINARY-LONG)"),
+        (using(" USING BY VALUE A AS STRING PARAMS B AS STRING OCCURS ANY"), "SHOW(V:STRING,PARAMS:STRING[ANY])"),
+        (using(" USING BY VALUE A AS BINARY-SHORT RETURNING R AS STRING"), "SHOW(V:BINARY-SHORT)"),
+        (using(" RETURNING R AS STRING"), "SHOW()"),
+    ];
+    let in_the_name = [
+        (inline("(A AS STRING)"), "SHOW(V:STRING)"),
+        (inline("(BY VALUE A AS BINARY-LONG)"), "SHOW(V:BINARY-LONG)"),
+        (inline("(BY REFERENCE A AS STRING)"), "SHOW(STRING)"),
+        // A phrase in parentheses is for its own parameter alone.
+        (inline("(REFERENCE A AS STRING B AS STRING)"), "SHOW(STRING,V:STRING)"),
+        // TYPE is kept as written.
+        (inline("(A AS TYPE STRING)"), "SHOW(V:TYPE STRING)"),
+        (inline("(A AS BINARY-LONG SIGNED)"), "SHOW(V:BINARY-LONG SIGNED)"),
+        (inline("(A AS STRING OUTPUT B AS BINARY-LONG)"), "SHOW(V:STRING,O:BINARY-LONG)"),
+        (inline("(PARAMS A AS STRING OCCURS ANY)"), "SHOW(PARAMS:STRING[ANY])"),
+        (inline("(A AS STRING OCCURS 3)"), "SHOW(V:STRING[3])"),
+        (inline("(A AS BINARY-SHORT) RETURNING R AS STRING"), "SHOW(V:BINARY-SHORT)"),
+        (inline("() RETURNING R AS STRING"), "SHOW()"),
+    ];
+    for (name, methods) in [("using", in_using.as_slice()), ("name", in_the_name.as_slice())] {
+        let mut expected = BTreeSet::from(["program:C1".to_string(), "program:C1/CLASS-OBJECT".to_string()]);
+        expected.extend(methods.iter().map(|(_, id)| format!("program:C1/CLASS-OBJECT/{id}")));
+        let forward: String = methods.iter().map(|(m, _)| m.as_str()).collect();
+        let reversed: String = methods.iter().rev().map(|(m, _)| m.as_str()).collect();
+        for (order, text) in [("forward", forward), ("reversed", reversed)] {
+            let graph = analyzed(&format!("overloads-as-{name}-{order}"), "mf", &format!("CLASS-ID C1.\n{text}END CLASS C1.\n"));
+            assert_eq!(programs(&graph), expected, "{name} {order}");
+        }
+    }
+}
+
+/// USING without a phrase is BY VALUE in an extension method, BY REFERENCE in another (Method Signature of Visual
+/// COBOL 12.0, 7q~YZ3dnYR3rTZvKOxVlJA: "except in extension methods where they are passed by value"). A phrase
+/// which is written counts, until the next one.
+#[test]
+fn using_without_a_phrase_is_by_value_in_an_extension_method_7q_yz3dnyr3rtzvkoxvlja() {
+    let method = |header: &str, using: &str| format!("METHOD-ID {header}.\nPROCEDURE DIVISION USING {using}.\nDISPLAY 'A'.\nEND METHOD.\n");
+    let source = [
+        method("M1 EXTENSION", "A AS STRING B AS STRING"),
+        method("M2 STATIC EXTENSION", "A AS STRING OUTPUT B AS STRING"),
+        method("M3 EXTENSION", "REFERENCE A AS STRING B AS STRING"),
+        method("M4 STATIC", "A AS STRING B AS STRING"),
+        "METHOD-ID M5 EXTENSION.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC X.\nPROCEDURE DIVISION USING A.\nDISPLAY 'A'.\nEND METHOD.\n".into(),
+    ]
+    .concat();
+    let graph = analyzed("extension", "mf", &format!("CLASS-ID C1 STATIC.\n{source}END CLASS C1.\n"));
+    assert_eq!(
+        programs(&graph),
+        set(&[
+            "program:C1",
+            "program:C1/CLASS-OBJECT",
+            "program:C1/CLASS-OBJECT/M1(V:STRING,V:STRING)",
+            "program:C1/CLASS-OBJECT/M2(V:STRING,O:STRING)",
+            "program:C1/CLASS-OBJECT/M3(STRING,STRING)",
+            "program:C1/CLASS-OBJECT/M4(STRING,STRING)",
+            "program:C1/CLASS-OBJECT/M5(V:X)",
+        ])
+    );
+}
+
+/// The interface after FOR is in the id, whatever the order: the classes of Visual COBOL 12.0 which implement one
+/// name and signature for each of two interfaces, BasicAlarm (Methods, L~sgAzfTLui2B4yRxcgBDA), TwoIndexers
+/// (Indexers, hpb6irkJFZ4S1uqBlYGNUQ) and PropertyReadOnly (Properties, dLahgtQ6pP8hqfYP2Yzl2g). A member without
+/// FOR has no such part.
+#[test]
+fn members_for_two_interfaces_have_the_interface_in_their_ids_l_sgazftlui2b4yrxcgbda() {
+    let alarm = |header: &str| format!("METHOD-ID CHECKALARM{header}.\nPROCEDURE DIVISION USING ATIME AS BINARY-LONG.\nDISPLAY 'A'.\nEND METHOD.\n");
+    let indexer = |header: &str| {
+        format!("INDEXER-ID STRING{header}.\nPROCEDURE DIVISION USING BY VALUE I AS BINARY-LONG.\nGETTER.\nSET PROPERTY-VALUE TO 'A'\nEND INDEXER.\n")
+    };
+    let property = |header: &str| format!("PROPERTY-ID PROPERTYREADONLY STRING{header}.\nPROCEDURE DIVISION\nGETTER.\nSET PROPERTY-VALUE TO 'A'\nEND PROPERTY.\n");
+    let mut members = [
+        alarm(" FOR TYPE I1"),
+        alarm(" FOR TYPE I2"),
+        alarm(""),
+        indexer(" FOR TYPE I1"),
+        indexer(" FOR TYPE I2"),
+        indexer(""),
+        property(" FOR I1"),
+        property(" FOR I2"),
+        property(""),
+    ];
+    for order in ["forward", "reversed"] {
+        let source = format!("CLASS-ID C1 IMPLEMENTS TYPE I1 TYPE I2.\n{}END CLASS C1.\n", members.concat());
+        assert_eq!(
+            programs(&analyzed(&format!("interfaces-{order}"), "mf", &source)),
+            set(&[
+                "program:C1",
+                "program:C1/CLASS-OBJECT",
+                "program:C1/CLASS-OBJECT/CHECKALARM(BINARY-LONG) FOR TYPE I1",
+                "program:C1/CLASS-OBJECT/CHECKALARM(BINARY-LONG) FOR TYPE I2",
+                "program:C1/CLASS-OBJECT/CHECKALARM(BINARY-LONG)",
+                "program:C1/INDEXER(V:BINARY-LONG) FOR TYPE I1",
+                "program:C1/INDEXER(V:BINARY-LONG) FOR TYPE I2",
+                "program:C1/INDEXER(V:BINARY-LONG)",
+                "program:C1/PROPERTYREADONLY FOR I1",
+                "program:C1/PROPERTYREADONLY FOR I2",
+                "program:C1/PROPERTYREADONLY",
+            ]),
+            "{order}"
+        );
+        members.reverse();
+    }
+}
+
+/// The parameters of an indexer (Indexers of Visual COBOL 12.0, hpb6irkJFZ4S1uqBlYGNUQ) and of an iterator (Method
+/// Signature, 7q~YZ3dnYR3rTZvKOxVlJA) are in its id, whatever the order, in both headers. They are BY VALUE without a
+/// phrase too, as neither can have reference parameters (COBCH1666). An iterator without parameters has its name alone.
+#[test]
+fn indexers_and_iterators_have_their_parameters_in_their_ids_hpb6irkjfz4s1uqblygnuq() {
+    let indexer = |inline: &str, using: &str| format!("INDEXER-ID STRING{inline}.\n{using}GETTER.\nSET PROPERTY-VALUE TO 'A'\nEND INDEXER.\n");
+    let using = |parameters: &str| indexer("", &format!("PROCEDURE DIVISION USING {parameters}.\n"));
+    let iterator = |inline: &str, header: &str| format!("ITERATOR-ID EVENS{inline}.\nPROCEDURE DIVISION{header}.\nGOBACK.\nEND ITERATOR.\n");
+    let mut members = [
+        (using("BY VALUE I AS BINARY-LONG"), "INDEXER(V:BINARY-LONG)"),
+        (using("I AS STRING"), "INDEXER(V:STRING)"),
+        (using("I AS BINARY-LONG J AS BINARY-LONG"), "INDEXER(V:BINARY-LONG,V:BINARY-LONG)"),
+        (indexer(" (I AS BINARY-SHORT)", ""), "INDEXER(V:BINARY-SHORT)"),
+        (iterator(" YIELDING RES AS BINARY-LONG", ""), "EVENS"),
+        (iterator(" (A AS BINARY-LONG) YIELDING RES AS BINARY-LONG", ""), "EVENS(V:BINARY-LONG)"),
+        (iterator("", " USING A AS STRING RETURNING RES AS BINARY-LONG"), "EVENS(V:STRING)"),
+    ];
+    for order in ["forward", "reversed"] {
+        let text: String = members.iter().map(|(m, _)| m.as_str()).collect();
+        let mut expected = BTreeSet::from(["program:C1".to_string()]);
+        expected.extend(members.iter().map(|(_, id)| format!("program:C1/{id}")));
+        assert_eq!(programs(&analyzed(&format!("indexers-{order}"), "mf", &format!("CLASS-ID C1.\n{text}END CLASS C1.\n"))), expected, "{order}");
+        members.reverse();
+    }
+}
+
+/// The type parameters of a generic method (Generic Using Phrase of Visual COBOL 12.0, oYk5~qKmqOPv4yHTvyxJdw)
+/// are not in its id, as no page tells of two methods which differ only in them: the second is `~2`.
+#[test]
+fn type_parameters_are_not_in_the_id_oyk5_qkmqopv4yhtvyxjdw() {
+    let min = |header: &str| format!("METHOD-ID MIN{header}.\nPROCEDURE DIVISION USING BY VALUE A AS STRING.\nDISPLAY 'A'.\nEND METHOD.\n");
+    let graph = analyzed("generic", "mf", &format!("CLASS-ID C1.\n{}{}END CLASS C1.\n", min(""), min(" USING T STATIC")));
+    assert_eq!(programs(&graph), set(&["program:C1", "program:C1/CLASS-OBJECT", "program:C1/CLASS-OBJECT/MIN(V:STRING)", "program:C1/CLASS-OBJECT/MIN(V:STRING)~2"]));
+}
+
 /// Inserting, removing or moving an overload does not change the ids of the others: the name of each
 /// is its signature, not its place among them.
 #[test]
@@ -250,7 +406,7 @@ fn indexer_property_and_iterator_have_names_guid_de841ef9() {
                   PROPERTY-ID P1 BINARY-LONG.\nPROCEDURE DIVISION\nGETTER.\nSET PROPERTY-VALUE TO 1\nEND PROPERTY.\n\
                   ITERATOR-ID EVENS YIELDING RES AS BINARY-LONG STATIC.\nPROCEDURE DIVISION.\nGOBACK.\nEND ITERATOR.\nEND CLASS C1.\n";
     let programs = programs(&analyzed("managed-members", "mf", source));
-    for id in ["program:C1/INDEXER", "program:C1/P1", "program:C1/EVENS"] {
+    for id in ["program:C1/INDEXER(V:BINARY-LONG)", "program:C1/P1", "program:C1/EVENS"] {
         assert!(programs.contains(id), "{id}: {programs:?}");
     }
 }

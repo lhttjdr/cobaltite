@@ -1,10 +1,10 @@
-# グラフ出力：制御フローとデータフローの JSON lines（形式 18）
+# グラフ出力：制御フローとデータフローの JSON lines（形式 19）
 
 `cobaltite analyze` が書く JSON lines です。各プログラムの制御フローとデータフローをグラフ データベース向けに出力します。
 
 関連：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文書の目次](../../README.md#文書の目次)
 
-状態：形式 18。古い形式の下層は拒否するので、`analyze -o` で新しく書くこと。サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
+状態：形式 19。古い形式の下層は拒否するので、`analyze -o` で新しく書くこと。サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
 
 `cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
 
@@ -121,11 +121,18 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 
 ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを大文字にしたもので、前にそれを含むプログラムの名前が付く。そのような名前がないプログラムや同じ名前のプログラムは、次のように名付ける。`run` のカバレッジも同じ名前を使う（[coverage.md](../../execution/coverage.md#ファイル)）。
 
-- クラスのファクトリ、オブジェクト、クラス オブジェクト（Micro Focus の `CLASS-OBJECT`、Object COBOL 4.1 の lrooxt 17.4）は `FACTORY`、`OBJECT`、`CLASS-OBJECT`。Micro Focus のインデクサーは `INDEXER`。何も名前を与えないプログラムは種類で名付ける（`PROGRAM`、`METHOD`、`PROPERTY`、`ITERATOR`）ので、`/` で終わる ID はない。
-- メソッドは名前とシグネチャ：USING のパラメーターの型をそれぞれ `[V:|O:]<picture>[:<usage>][[n]]`（BY VALUE、BY OUTPUT。AS がなくても同じ。集団項目は `G<バイト数>`、サイズが分からないときは `G?`：[記憶域規則が分からないとき](#記憶域規則が分からないとき)、または見つからない copybook）と書く。例：`show(V:S9(9):BINARY,V:X)`。RETURNING は含まない。Enterprise COBOL のシグネチャと同じである（6.4 Language Reference、"Method signature" p. 111、"Method overloading" p. 112）。そのため、オーバーロードを追加、削除、移動しても他の ID は変わらない。
+- クラスのファクトリ、オブジェクト、クラス オブジェクト（Micro Focus の `CLASS-OBJECT`、Object COBOL 4.1 の lrooxt 17.4）は `FACTORY`、`OBJECT`、`CLASS-OBJECT`。Micro Focus のインデクサーは `INDEXER` にパラメーターを付けたもの（下記）。何も名前を与えないプログラムは種類で名付ける（`PROGRAM`、`METHOD`、`PROPERTY`、`ITERATOR`）ので、`/` で終わる ID はない。
+- メソッドは名前とシグネチャ：USING のパラメーターと、名前の後の括弧の中のパラメーターの型をそれぞれ `[V:|O:|PARAMS:]<picture>[:<usage>][[n]]`（BY VALUE、BY OUTPUT、PARAMS。AS がなくても同じ。集団項目は `G<バイト数>`、サイズが分からないときは `G?`：[記憶域規則が分からないとき](#記憶域規則が分からないとき)、または見つからない copybook）と書く。例：`show(V:S9(9):BINARY,V:X)`。RETURNING は含まない。Enterprise COBOL のシグネチャと同じである（6.4 Language Reference、"Method signature" p. 111、"Method overloading" p. 112）。そのため、オーバーロードを追加、削除、移動しても他の ID は変わらない。
+  - `AS` のあるパラメーターは、picture の代わりにそこに書かれた型を大文字で持ち、OCCURS の各次元を `[n]` または `[ANY]` と書く：`show(V:STRING,O:BINARY-LONG UNSIGNED,PARAMS:STRING[ANY])`。型は書かれたとおりにする：`AS TYPE X` と `AS X` の ID は違う。`X` だけなら、別の型を表す REPOSITORY のクラス名でもありうるため。`BINARY-LONG` と `BINARY-LONG SIGNED` の ID も違う。
+  - 渡し方を書かないとき、括弧の中のパラメーターは BY VALUE。USING のパラメーターは BY REFERENCE（文字は付かない）だが、`EXTENSION` のメソッドでは BY VALUE（Visual COBOL 12.0 の Method Signature）。この既定を変える `METHODDEFAULT"value"` は拒否する。
+  - USING の渡し方は次の渡し方まで続く。括弧の中では自分のパラメーターだけに効く：`(REFERENCE A AS STRING B AS STRING)` は `show(STRING,V:STRING)`。同じページはどちらにも読める（[証拠](../../evidence/README.md#micro-focusメソッドの見出しの括弧の中の渡し方)）。ここで決まるのは ID だけ。
+  - `FOR` があるときは、インターフェイスを最後に書く：`CHECKALARM(BINARY-LONG) FOR TYPE IALARM1`。インデクサー（`INDEXER(V:BINARY-LONG) FOR TYPE INTERFACE1`）とプロパティも同じ。1 つのクラスが、名前とシグネチャが同じメンバーを 2 つのインターフェイスのために実装できる（Visual COBOL 12.0 の Methods、Indexers、Properties）。
+  - Micro Focus のインデクサーと反復子の ID にもパラメーターが入る：`INDEXER(V:BINARY-LONG)`。パラメーターがなければ名前だけになる：`EVENS`。渡し方を書かないパラメーターも BY VALUE とする。どちらも参照パラメーターを持てないため（COBCH1666）。
+  - ジェネリック メソッドの型パラメーター（`USING T`）は ID に入らない。それだけが違う 2 つのメソッドを述べるページがないため。2 つあれば、2 つ目は `~2` になる。
+  - テスト：`overloads_have_the_type_after_as_in_both_headers_guid_c37c8ac1`、`using_without_a_phrase_is_by_value_in_an_extension_method_7q_yz3dnyr3rtzvkoxvlja`、`members_for_two_interfaces_have_the_interface_in_their_ids_l_sgazftlui2b4yrxcgbda`、`indexers_and_iterators_have_their_parameters_in_their_ids_hpb6irkjfz4s1uqblygnuq`、`type_parameters_are_not_in_the_id_oyk5_qkmqopv4yhtvyxjdw`。
 - リテラルで書いたメソッド名は大文字小文字をそのまま保つ。Enterprise COBOL は「大文字小文字を区別して」処理する（p. 111）。Micro Focus が呼び出すメソッド名を小文字にするのは OOCTRL(+F) のときだけで、Java のためである（HRLHLHOOXT01）。
 - 名前の中の `%`、`/`、`~`、`,`、`@` は `%25`、`%2F`、`%7E`、`%2C`、`%40` と書く。そのため `@<unit>` の `@` が名前の一部になることはない：リテラルの `PROGRAM-ID. "P@X.CBL".` は `P%40X.CBL` で、単位 `X.CBL` の `P` ではない。
-- 1 つのソース ファイルの中で、同じプログラムの中または最上位で前と同じ名前のプログラムは `NAME~n`（その名前の n 番目、2 から）。これは PROGRAM-ID が同じ最上位のプログラム 2 本か、シグネチャが同じメソッド 2 つ（Enterprise COBOL は受け付けない、p. 112）のときだけ起きる。
+- 1 つのソース ファイルの中で、同じプログラムの中または最上位で前と同じ名前のプログラムは `NAME~n`（その名前の n 番目、2 から）。これは PROGRAM-ID が同じ最上位のプログラム 2 本か、シグネチャが同じメソッド 2 つ（Enterprise COBOL は受け付けない、p. 112。ジェネリック メソッドは上記）のときだけ起きる。
 - 1 つのプロジェクトの 2 つのファイルで PROGRAM-ID が同じ 2 本のプログラムには、次のように `@<unit>` を付ける。
 
 プロジェクトの別々のファイルに同じ id のプログラムが 2 つあるときは、単位（ファイルのパス）で区別する：`program:PAYROLL@src/old/payroll.cbl`。ほかのファイルにないプログラムは id がそのまま。

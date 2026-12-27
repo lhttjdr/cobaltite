@@ -1871,3 +1871,14 @@ Looked for and not found:
 - **Enterprise COBOL 5.1.0.** IBM's documentation library page lists nothing older than 5.2; `lrmvs.pdf` under `SS6SG3_5.1.1`, `SS6SG3_5.1.0` and `SS6SG3_5.1` answers 404.
 
 Not compared: ILE COBOL 7.5 with 7.3.
+
+## Micro Focus: a passing phrase in the parentheses of a method header
+
+Question: in `METHOD-ID m (REFERENCE A AS STRING B AS STRING)`, is B passed BY REFERENCE too?
+
+Not settled. The ids of the graph take each phrase for its own parameter alone ([names of programs](../ai/graph-export/README.md#names-of-programs)); nothing else depends on it.
+
+- For its own parameter alone: "Each parameter must specify a parameter passing mode before it, otherwise passing mode defaults to by VALUE" (Method Signature, 7q~YZ3dnYR3rTZvKOxVlJA of Visual COBOL 12.0; GUID-6B8BB4BF of Enterprise Developer 2.2 Update 1 on).
+- Holds on: "Parameters are passed by reference by default, except where the previous parameter in the method signature is not a reference parameter. In this case, the keyword REFERENCE is required" (the same page, on REFERENCE parameters, without telling which header).
+- The example of phrases which hold on is a procedure division header (the same page).
+- Searched: all HTML pages of `reference/micro-focus`. The examples with a REFERENCE or OUTPUT parameter in such parentheses beside others, `(x as binary-long, output y as binary-long)` and `(x as binary-long, reference y as binary-long, output z as binary-long)` (GUID-B48C9F31), write the phrase each time. The web was not searched.
