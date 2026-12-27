@@ -1,15 +1,15 @@
 ---
 id: T0844
 title: Micro Focus - locks for records between two runs (processes), for record sequential, relative and indexed files
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 size: L
 estimate_h: 3
-actual_min: 87
-progress: 60
+actual_min: 220
+progress: 85
 depends: [T0674]
-updated: 2026-12-28 01:25
+updated: 2026-12-28 03:50
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0844-record-locks
 branch: t0844-record-locks
 claims: [record locks in the runtimes, two_runs.rs]
@@ -31,6 +31,7 @@ Also here, from the review of T0674 (point 4): a writer with SHARING WITH READ O
 - 2026-12-27 18:42 → 18:49 runtime-engineer (corrections after the review)
 - 2026-12-27 18:52 → 18:54 runtime-engineer (corrections after the second look)
 - 2026-12-27 20:00 → 20:48 runtime-engineer (EC2 runs)
+- 2026-12-28 01:25 → 03:38 runtime-engineer (code first, pieces C to F; blocked: needs EC2)
 
 ## Log
 
@@ -58,6 +59,21 @@ Also here, from the review of T0674 (point 4): a writer with SHARING WITH READ O
 - Corrected after the first run: READ WITH IGNORE LOCK is not for sequential files (HRLHLHPDFB03), so UFI034 cannot arise between runs here: its test case, code and claims in the docs are gone; the guide has a row of its own for `another run`; two tests had one folder name; two expected texts; a match arm.
 
 - 2026-12-28 01:25 pm: batch 290, code first; dispatched, the box is off.
+- 2026-12-28 03:36 runtime-engineer: pieces C, D, E and F written, tests and docs (en/zh/ja), read through twice, not compiled, nothing committed; needs EC2. One patch on main cee675998: `C:/Users/lhttjdr/.cobaltite/patches/T0844-CF.patch` (18 files, 3257 insertions; applies on main 2a070ef6a too, where its changes are ledger only), reverse-checked on the worktree tree. No rules files changed, so no hashes.tsv rows.
+  - C/D: `run_records.rs` and `RunRecords` in `CobolFile.java` have header `cobrec2\n` (change count stays at 8, description, states a and b of the data file, FNV-1a sums), entries (write/rewrite/delete; number, length, bytes, checksum), reading with a half entry at the end cut off, `side_state` for every OPEN; `keyed.rs`/`KeyedFile.java` keep a Ledger (shared, or Own for a lone run with a killed run's entries), apply entries on each IO under the gate, append each change, publish record locks by relative number or indexed place, waiting with WITH WAIT/RETRYLOCK, CLOSE of the last writer writes state b then the data file and removes the side file, a reader leaves entries, OUTPUT discards this version's side file, description mismatch refused at OPEN. Keyed input/compile/Java use the same bytes and arithmetic (FNV, big endian).
+  - E: keyed shared opens join RunRecords; third mark `.cobaltite-for-readers` for a writer sharing only with readers; shared lock for writers shared with all and readers shared with all; UFI025 decided at the tail (default refused, unguaranteed 9/065); UFI033/UFI035/UFI036/UFI037/UFI028 asked between runs; refusals lifted for relative/indexed shared with AUTOLOCK/FILESHARE/MS/RM/LOCK MODE; new tests in two_runs.rs: mixed pairs for locks and waiting (HRLHLHPDFB03, BKFHFHSHAFS010/012, HRLHLHPDFB07), kill + half entry (Cobrec2), full disk at CLOSE, differing description, GnuCOBOL pending refusal + corrupt data, UFI033/035/037, UFI028, UFI036. Existing tests updated: shared_between_runs_open_together, lock_mode_and_sharing (UFI033 case), extend_with_sharing (both UFI025), rm_between_runs, sequential_lock_mode case, a_file_of_two_closed, unknown_sharing, guide message test. Java run_records test later-version bytes cobrec3. one_path unit test two_runs_by_the_table rewritten for sharing.
+  - F: docs/using/input/README.md, docs/dialects/compatibility/execution.md and README.md, en/zh/ja. New side file name and new texts documented; guide quotes the description refusal message tested.
+  - "Before reporting": every new refusal has a test at its place: later version (existing test), malformed cobrec2, data fits neither state, pending entries for a dialect that cannot apply, different description/keys/length; UFI033/35/36/37/28 default and unguaranteed; no program of main is stopped (a valid cobrec2 side file exists only from this version; malformed cobrec2 test uses old bytes that were never produced).
+  - EC2 commands (Linux box, release for timing):
+    1. `cargo check --locked --workspace --tests` (0 warnings; touched runtime, java, cli tests).
+    2. `cargo test --locked --no-fail-fast -p cobaltite-runtime`
+    3. `cargo test --locked --no-fail-fast -p cobaltite-java --test run_records` and `-p cobaltite-java` (micro_focus and others; generated Java now has UFI025 in POINTS_OF_LOCKS, Unspecified.java unchanged)
+    4. `cargo test --locked --no-fail-fast -p cobaltite-interp --test mf_record_locks --test mf_one_path`
+    5. `cargo test --locked --no-fail-fast -p cobaltite-rules --test manual_pages --test unspecified`
+    6. `cargo test --locked --no-fail-fast -p cobaltite-cli --test two_runs --test compile --test unit_test --test json` (two_runs full on Linux includes the /dev/full test)
+    7. `cargo test --locked --no-fail-fast -p cobaltite-llvm -p cobaltite-native`
+    8. possible failures to expect at first run: new two_runs expectations of exact stdout for UFI035/UFI037/UFI028 (status 23 etc), the guide message quotes, and any place where Java and Rust differ (entry layout, error text spacing).
+  - Speed (after E, on release): repeat the 20:48 table (500,000 records of 80 bytes; READ loops for record sequential INPUT/I-O with AUTOMATIC/MANUAL; OPEN/CLOSE 20,000 times; run and Java; best of 3), and a keyed relative/indexed READ I-O AUTOMATIC loop alone and beside another run with I-O. Rust per READ now does: gate fcntl/LockFileEx, sync (metadata + positional read of entries), lock check (same-run table + other-run bytes), publish diff. Java does gate channel.lock + readStart. No simple saving found without losing the gate/entries check; if the numbers are worse than 20:48 by more than the gate, the candidates are: skip area clone on waiting (Rust read_on/read_key only clones when shared), avoid allocating ByteBuffer in Java readStart, and keep the side length in the header no (would still be a syscall). Record the numbers here; do not change semantics for speed.
 
 ## Result
 
@@ -124,6 +140,8 @@ Together about 3 h (estimate was 2.5). A, then B; C and D together after A; then
 | OPEN INPUT and CLOSE, GC, run | 0.98 s | 1.21 s | - |
 
 Not measured: compiled programs.
+
+**C to F, as written (not tested).** Piece C and D: relative and indexed files shared between runs keep their changes in `<name>.cobaltite-records` as header `cobrec2\n` and entries (write/rewrite/delete; number, length, bytes, checksum), applied under the gate on each I/O, in Rust (run, compiled) and Java with the same bytes; records are locked by the relative number or the indexed place in the data file and then of the entries; the last writer puts the changes into the data file at CLOSE, a reader leaves entries, a killed run's entries stay and a half entry at the end is cut off, CLOSE on a full disk leaves them for the next run, OPEN OUTPUT discards this version's side file. Every OPEN of every dialect looks at the side file: valid version 2 pending entries are refused in programs that cannot apply them, and a data file fitting neither state is refused. Piece E: relative and indexed files open together between runs with AUTOLOCK, FILESHARE, MS, RM or LOCK MODE; a third mark `.cobaltite-for-readers`; UFI025 at the tail; UFI033, UFI035, UFI036, UFI037 and UFI028 asked between runs; refusals lifted; new two_runs tests for mixed pairs, waiting, kill, full disk, descriptions, pending for GnuCOBOL, UFI033/35/36/37/28. Piece F: guide and execution/compatibility docs in en, zh, ja. No rules files changed (no hashes.tsv rows). Patch: `C:/Users/lhttjdr/.cobaltite/patches/T0844-CF.patch` on main cee675998. Nothing compiled or committed; EC2 commands and speed measurement are in the log at 03:36.
 
 ## Review
 

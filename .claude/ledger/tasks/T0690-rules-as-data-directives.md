@@ -1,16 +1,16 @@
 ---
 id: T0690
 title: Rules as data - the directives and their versions into rule files; options.rs split by vendor
-state: blocked
+state: review
 priority: high
 owner: runtime-engineer
 size: L
 estimate_h: 2.3
-actual_min: 30
+actual_min: 151
 progress: 100
 started: 2026-12-27 18:20
 depends: [T0689, T0697]
-updated: 2026-12-28 03:28
+updated: 2026-12-28 03:45
 claims: [crates/cobaltite-rules/src/options.rs, crates/cobaltite-rules/src/options, crates/cobaltite-rules/directives, crates/cobaltite-rules/src/directive_files.rs]
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0690-rules-steps
 branch: t0690-rules-steps
@@ -27,7 +27,7 @@ Raised by the user on 2026-12-26: flaws of the design are fixed early, before mo
 - 2026-12-27 18:20 → 2026-12-27 18:30 runtime-engineer: 10 min, step 1
 - 2026-12-27 18:45 → 2026-12-27 19:00 runtime-engineer (second author): 15 min, step 2
 - 2026-12-27 19:05 → 2026-12-27 19:10 runtime-engineer: 5 min, the two points of the review of step 2
-- 2026-12-28 01:33 → 2026-12-28 03:30 runtime-engineer: 117 min, steps 3, 4 and 5
+- 2026-12-28 01:33 → 2026-12-28 03:34 runtime-engineer: 121 min, steps 3, 4 and 5
 
 ## Log
 
