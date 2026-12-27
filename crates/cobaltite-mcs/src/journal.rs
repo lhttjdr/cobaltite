@@ -93,7 +93,7 @@ impl Journal {
         // Windows does not replace a file which is open.
         drop(file);
         self.file = None;
-        fs::rename(&other, &self.path)?;
+        cobaltite_runtime::run_lock::replace(&other, &self.path)?;
         let file = OpenOptions::new().append(true).open(&self.path)?;
         self.length = file.metadata()?.len();
         self.first = self.length;

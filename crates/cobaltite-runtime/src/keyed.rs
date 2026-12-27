@@ -1079,7 +1079,7 @@ impl KeyedFile {
         let written = match std::fs::write(&new, &content) {
             // The folder is closed to this run, but the file need not be.
             Err(e) if e.kind() == ErrorKind::PermissionDenied => write_in_place(&open.path, &content),
-            written => written.and_then(|_| std::fs::rename(&new, &open.path)),
+            written => written.and_then(|_| crate::run_lock::replace(&new, &open.path)),
         };
         match written {
             Ok(()) => {

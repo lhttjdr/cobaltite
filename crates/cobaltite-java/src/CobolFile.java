@@ -2977,7 +2977,7 @@ class CobolFile {
             return e instanceof FileAlreadyExistsException || File.separatorChar == '\\' || Files.exists(path);
         }
 
-        private static void pause() {
+        static void pause() {
             try {
                 Thread.sleep(PAUSE);
             } catch (InterruptedException e) {

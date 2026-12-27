@@ -1451,6 +1451,8 @@ How it is done:
 - `OPEN INPUT` without a lock gives no warning, as it loses nothing of what others write. It does not keep them away either, so the reader may see old records, or none, while another run writes.
 - `OPEN OUTPUT` without a lock does not empty the file, which another run can have open: `CLOSE` replaces it.
 - `CLOSE` writes a new file and puts it in the place of the old one. Where the run cannot make files in the folder but can write the file itself, `CLOSE` writes it in place, in every dialect. This way is not atomic: if it is broken off, the file can have parts of both contents. If the file cannot be written either, `CLOSE` has the status 30 and the file stays as it was.
+- Windows does not let a file be replaced which something else has open, such as a virus scanner or, for a program in Java, another run which looks at the file at `OPEN`. `CLOSE` tries again for up to 5 seconds. If the file is still open then, `CLOSE` has the status 30 and the file stays as it was.
+- When `CLOSE` has the status 30, everything which the run wrote, changed or deleted in the file since `OPEN` is lost, although each `WRITE`, `REWRITE` and `DELETE` had the status 00. So a program has to check the `FILE STATUS` after `CLOSE` too, not only after `WRITE`.
 
 Tests: `apps/cobaltite-cli/tests/two_runs.rs`, and those of `run_lock.rs` and `one_path.rs` in `crates/cobaltite-runtime`.
 

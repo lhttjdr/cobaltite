@@ -19,11 +19,14 @@ use std::cell::Cell;
 use std::fs::{File, OpenOptions};
 use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// How often something is tried again which another run is about to finish, and how long is waited before.
 pub const TRIES: usize = 20;
 const PAUSE: Duration = Duration::from_millis(10);
+
+/// How long [`replace`] waits for others to close the file.
+const REPLACING: Duration = Duration::from_secs(5);
 
 /// The lock, while this is there.
 #[derive(Debug)]
@@ -125,6 +128,37 @@ pub fn wait(path: &Path, tries: usize) -> io::Result<Option<RunLock>> {
         }
     }
     Ok(None)
+}
+
+/// Puts the file `new` in the place of the one at `path`, so that there is always the old one or the new one. After an error both are as they were.
+///
+/// Windows refuses it while something has one of them open without letting others delete it, as a virus scanner does for a moment. It gives
+/// no other sign when that is over, so it is tried again until [`REPLACING`] has passed. To Java (`replace` in `KeyedFile.java`) it is
+/// refused whoever has the file open, also another run which looks at it at OPEN before it finds the lock. UNIX has no such refusal.
+pub fn replace(new: &Path, path: &Path) -> io::Result<()> {
+    replace_within(new, path, REPLACING)
+}
+
+fn replace_within(new: &Path, path: &Path, limit: Duration) -> io::Result<()> {
+    let start = Instant::now();
+    loop {
+        // Before the try, so that there is always one after the limit, also in a process which had to wait for the processor.
+        let is_last = start.elapsed() >= limit;
+        match std::fs::rename(new, path) {
+            Err(e) if is_open_elsewhere(&e) && !is_read_only(path) && !is_last => std::thread::sleep(PAUSE),
+            done => return done,
+        }
+    }
+}
+
+/// ERROR_ACCESS_DENIED, for the old file, and ERROR_SHARING_VIOLATION, for the new one.
+fn is_open_elsewhere(e: &io::Error) -> bool {
+    cfg!(windows) && matches!(e.raw_os_error(), Some(5 | 32))
+}
+
+/// Windows gives ERROR_ACCESS_DENIED for such a file too, and that does not pass.
+fn is_read_only(path: &Path) -> bool {
+    std::fs::metadata(path).is_ok_and(|m| m.permissions().readonly())
 }
 
 /// Whether nobody has the lock on the file `path`. One who has it only for a moment, as it finds then that it cannot have the data, is
@@ -271,6 +305,68 @@ mod tests {
         assert!(taken(&path, false).is_none());
         drop(one);
         assert!(!path.exists());
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    /// So long that no test comes to it.
+    const NEVER: Duration = Duration::from_secs(600);
+
+    /// An error which does not pass is told at once, and the old file stays.
+    #[test]
+    fn replaced_or_as_it_was() {
+        let folder = folder("replaced");
+        let (new, old) = (folder.join("new"), folder.join("old"));
+        std::fs::write(&old, b"old").unwrap();
+        let start = Instant::now();
+        assert_eq!(replace_within(&new, &old, NEVER).unwrap_err().kind(), ErrorKind::NotFound);
+        assert!(start.elapsed() < NEVER);
+        assert_eq!(std::fs::read(&old).unwrap(), b"old");
+        std::fs::write(&new, b"new").unwrap();
+        replace(&new, &old).unwrap();
+        assert!(!new.exists() && std::fs::read(&old).unwrap() == b"new");
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    /// A file which is read only is not waited for, whether the system replaces it or not.
+    #[test]
+    fn read_only_is_not_waited_for() {
+        let folder = folder("read-only");
+        let (new, old) = (folder.join("new"), folder.join("old"));
+        std::fs::write(&old, b"old").unwrap();
+        std::fs::write(&new, b"new").unwrap();
+        let before = std::fs::metadata(&old).unwrap().permissions();
+        let mut closed = before.clone();
+        closed.set_readonly(true);
+        std::fs::set_permissions(&old, closed).unwrap();
+        let start = Instant::now();
+        let done = replace_within(&new, &old, NEVER);
+        assert!(start.elapsed() < NEVER);
+        assert_eq!(std::fs::read(&old).unwrap(), if done.is_ok() { b"new" } else { b"old" });
+        // Windows does not remove it otherwise.
+        std::fs::set_permissions(&old, before).unwrap();
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    /// One of them is open for a moment, without FILE_SHARE_DELETE: it is waited for.
+    #[cfg(windows)]
+    #[test]
+    fn replaced_when_it_is_closed() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let folder = folder("open");
+        let (new, old) = (folder.join("new"), folder.join("old"));
+        std::fs::write(&old, b"old").unwrap();
+        for open in [&old, &new] {
+            std::fs::write(&new, b"new").unwrap();
+            let looks = OpenOptions::new().read(true).share_mode(3).open(open).unwrap();
+            assert!(is_open_elsewhere(&std::fs::rename(&new, &old).unwrap_err()));
+            let closes = std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(200));
+                drop(looks);
+            });
+            replace_within(&new, &old, NEVER).unwrap();
+            closes.join().unwrap();
+            assert!(!new.exists() && std::fs::read(&old).unwrap() == b"new");
+        }
         std::fs::remove_dir_all(&folder).unwrap();
     }
 

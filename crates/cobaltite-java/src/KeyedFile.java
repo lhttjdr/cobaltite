@@ -1,8 +1,10 @@
+import java.io.File;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AccessDeniedException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.NoSuchFileException;
@@ -981,12 +983,41 @@ final class KeyedFile extends CobolFile {
                 writeInPlace(real, content);
                 return "00";
             }
-            // With REPLACE_EXISTING the old one is removed first, so that for a moment there is none.
-            Files.move(next, real, StandardCopyOption.ATOMIC_MOVE);
+            replace(next, real);
             return "00";
         } catch (IOException e) {
             next.toFile().delete();
             return "30";
+        }
+    }
+
+    /** How long {@link #replace} waits for others to close the file, in nanoseconds. */
+    private static final long REPLACING = 5_000_000_000L;
+
+    /**
+     * As `replace` of cobaltite-runtime: puts the new file in the place of the old one. Windows refuses it here while anyone has the old
+     * one open, also another run which only looks at it at OPEN, before it finds the lock. It gives no other sign when that is over, so
+     * it is tried again for a while.
+     */
+    private static void replace(Path next, Path real) throws IOException {
+        long start = System.nanoTime();
+        while (true) {
+            // Before the try, so that there is always one after the limit.
+            boolean isLast = System.nanoTime() - start >= REPLACING;
+            try {
+                // With REPLACE_EXISTING the old one is removed first, so that for a moment there is none.
+                Files.move(next, real, StandardCopyOption.ATOMIC_MOVE);
+                return;
+            } catch (FileSystemException e) {
+                // The class itself is what Java makes of ERROR_SHARING_VIOLATION, for the new file.
+                boolean isOpenElsewhere = File.separatorChar == '\\' && (e instanceof AccessDeniedException || e.getClass() == FileSystemException.class);
+                // It is refused for a file which is read only too, and that does not pass.
+                boolean isReadOnly = real.toFile().exists() && !real.toFile().canWrite();
+                if (!isOpenElsewhere || isReadOnly || isLast) {
+                    throw e;
+                }
+            }
+            RunLock.pause();
         }
     }
 
