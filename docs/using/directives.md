@@ -17,10 +17,11 @@ Related: [effects of the directives](../dialects/compatibility/option-effects.md
 | `not supported: the option SSRANGE"2", as the list of values of SSRANGE up to 2.3 Update 2 has only 1 … (UDI073 …` | No page tells whether the version which is set has the value | [Set the version, leave out the value, or accept `UDI073`](#values-which-came-with-a-later-version) |
 | `not supported: the option COMP-6"3", as the page of COMP-6 up to 4.0 has only 1 and 2 … (UDI074 …` | No page tells whether the version which is set has the value | [Set the version, take the directive away, or accept `UDI074`](#values-which-came-with-a-later-version) |
 | `… on UNIX the page of DBCS gives NODBCS as the default … give DBCS or NODBCS in the program … (UDI007 …` | A program for UNIX has `PIC N`, `PIC G` or a DBCS literal, and neither `DBCS` nor `NODBCS` | [Write `DBCS"3"`](#pic-n-and-pic-g-without-dbcs) |
-| `… the page of DBCS of … gives NODBCS as the default on every platform … give DBCS or NODBCS in the program … (UDI007 …` | The same with 2.1 to 4.0, on Windows too | [Write `DBCS"3"`](#pic-n-and-pic-g-without-dbcs) |
+| `… the page of DBCS of … gives NODBCS as the default on every platform … give DBCS or NODBCS in the program … (UDI007 …` | The same with 2.1 to 4.0 or levels 8 to 10, on Windows too, and with level 11 on Windows | [Write `DBCS"3"`](#pic-n-and-pic-g-without-dbcs) |
 | `… the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX …, and the rules do not tell the platform …` | The same, and nothing tells Cobaltite for which system the program is | [Write `DBCS"3"`](#pic-n-and-pic-g-without-dbcs), or [set the platform](copybooks.md#set-the-platform) |
-| `… no page of DBCS of the products up to level 7 is here … give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals` | The same for UNIX with a version up to level 7 | [Write `DBCS"3"`](#pic-n-and-pic-g-without-dbcs) |
+| `… DBCS"3" is not the default up to level 7 … give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals` | The same with a version up to level 7, on Windows too | [Write `DBCS"3"`](#pic-n-and-pic-g-without-dbcs) |
 | `… NODBCS is in effect, the default on UNIX at level 11 … give DBCS"3" in the program` | The same for UNIX with Server Express 2.0 or 2.2, where `NODBCS` is the default | [Write `DBCS"3"`](#pic-n-and-pic-g-without-dbcs) |
+| `… at level 11 NODBCS is the default on UNIX …, and the rules do not tell the platform: give DBCS"3" in the program …` | The same at level 11, and nothing tells Cobaltite for which system the program is. `DBCS"3"` is the default on neither | [Write `DBCS"3"`](#pic-n-and-pic-g-without-dbcs) |
 
 ## ODOSLIDE with boolean data items
 
@@ -134,13 +135,13 @@ rules = { UDI073 = "unguaranteed", UDI074 = "unguaranteed" }
 
 ## PIC N and PIC G without DBCS
 
-**A program is affected if it uses `PIC N`, `PIC G` or a DBCS literal (`N"…"`, `G"…"`) and gives neither `DBCS` nor `NODBCS`. Write `DBCS"3"`: the question then does not come up.** The pages of Micro Focus contradict each other: that of `DBCS` gives `NODBCS` as the default, and `DIALECT"MF"`, the default dialect, sets `DBCS"3"`. At levels 8 to 10 the default of `MF` does so. At level 11 the pages agree on `NODBCS`. `DBCS"3"` in the program works at every version.
+**A program is affected if it uses `PIC N`, `PIC G` or a DBCS literal (`N"…"`, `G"…"`) and gives neither `DBCS` nor `NODBCS`. Write `DBCS"3"`: the question then does not come up.** The pages of Micro Focus contradict each other: that of `DBCS` gives `NODBCS` as the default, and `DIALECT"MF"`, the default dialect, sets `DBCS"3"`. At levels 8 to 10, and at level 11 on Windows, the default of `MF` does so. At level 11 on UNIX the pages agree on `NODBCS`. So on Windows too a program with one of these items needs the directive with 2.1 to 4.0 and with every version up to level 11. `DBCS"3"` in the program works at every version.
 
 | Version | For UNIX | For Windows |
 | --- | --- | --- |
-| up to level 7 | refused, and not to be accepted | `DBCS"3"`, which no page settles |
-| levels 8 to 10 (COBOL 3.2, Object COBOL 4.1) | refused, or accepted as `UDI007` | `DBCS"3"`, which no page settles |
-| level 11 (Server Express 2.0 and 2.2) | `NODBCS`: refused, and not to be accepted | `DBCS"3"` |
+| up to level 7 | refused, and not to be accepted | refused, and not to be accepted |
+| levels 8 to 10 (COBOL 3.2, Object COBOL 4.1) | refused, or accepted as `UDI007` | refused, or accepted as `UDI007` |
+| level 11 (Server Express 2.0 and 2.2, Net Express 3.0 and 3.1) | `NODBCS`: refused, and not to be accepted | refused, or accepted as `UDI007` |
 | levels 12 to 15 | refused, or accepted as `UDI007` | `DBCS"3"` |
 | 2.1 to 4.0 (levels 16 to 19) | refused, or accepted as `UDI007` | refused, or accepted as `UDI007` |
 | from 5.0 on, and `MF` without a version | refused, or accepted as `UDI007` | `DBCS"3"` |

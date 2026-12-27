@@ -283,7 +283,7 @@ How the tables differ:
   - `NATIONAL`, `COMMAND-LINE-LINKAGE` and `EBC-COL-SEQ` first in 2.3 Update 2 (its list of the directives, HRCDRHCDIR0W).
   - From 2.3 Update 1 on, a directive of `cobol.dir` which the compiler rejects stops compilation, as from 3.0 on (HHBUCHCOMP09); 2.3 and before go on without it.
   - The page of `DBCS` gives `DBCS"3"` for Net Express 5.1 and REUZE Developer 6.0d (Windows) and `NODBCS` for Server Express (UNIX) (rhcdir2i); that of 2.1 to 4.0 gives `NODBCS` on every platform; from 5.0 on `DBCS"3"` on Windows and `NODBCS` on UNIX (HRCDRHCDIR2I). On UNIX, and with 2.1 to 4.0 on every platform, this is against `DIALECT"MF"`: the point `UDI007` of unspecified-behaviour.md.
-  - Before level 12, on UNIX: `NODBCS` at level 11, as `DIALECT"ANS85"`, the default there, has it too; at levels 8 to 10 `UDI007`, as the default of `MF` sets `DBCS"3"` (cyadir; System Reference Volume 2, B2433-90046).
+  - Before level 12: `NODBCS` at level 11 on UNIX, as `DIALECT"ANS85"`, the default there, has it too; `UDI007` at level 11 on Windows and at levels 8 to 10 on every platform, as the default of `MF` sets `DBCS"3"` (cyadir; System Reference Volume 2, B2433-90046; mcdire of Net Express 3.0 and 3.1); refused up to level 7.
 - The defaults of 2.1 to 2.3 Update 2 follow their own pages (T0399; tests in `options.rs` and `micro_focus_defaults.rs` of cobaltite-interp):
   - `NOPRESERVECASE` up to 2.3, `PRESERVECASE` from 2.3 Update 1 (HRCDRHCDIRC9); the `PRESERVECASE` of `DIALECT"ENTCOBOL"` does not arise, as that dialect is refused here;
   - `NOFASTINIT` up to 2.3 Update 2, `FASTINIT` from 3.0 (GUID-4ADDAE29); before level 16 as `NOFASTINIT` (no `FASTINIT` in cyadir up to level 12, levels 13 to 15 as 12 and 16; evidence/micro-focus.md);

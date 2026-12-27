@@ -1175,17 +1175,19 @@ fn pic_n_and_call_prototypes_hrcdrhcdir8a_hrlhlhdbcs01s014() {
 }
 
 /// The point UDI007 in Java: on UNIX the page of DBCS gives NODBCS as the default (rhcdir2i of level 12, HRCDRHCDIR2I from 5.0 on),
-/// while DIALECT"MF" sets DBCS"3" (rhcdirb7, HRCDRHCDIRB7), or at level 10 the default of MF does (cyadir of Object COBOL 4.1). At
-/// level 11 NODBCS is the default (cyadir of Server Express 1.0 to 2.2 SP1, DBCS and DIALECT), and not the point. By default a DBCS literal is refused when the program is lowered, so
+/// while DIALECT"MF" sets DBCS"3" (rhcdirb7, HRCDRHCDIRB7), or at level 10 the default of MF does (cyadir of Object COBOL 4.1), on
+/// Windows too, as at level 11 there (mcdire of Net Express 3.1). At level 11 on UNIX NODBCS is the default (cyadir of Server Express 1.0 to 2.2 SP1, DBCS and DIALECT), and not the point. By default a DBCS literal is refused when the program is lowered, so
 /// before Java; at `unguaranteed`, and with DBCS"3" in the program at any level, Java shows what the interpreter shows; with
 /// NODBCS the question does not come up, and the literal is refused for that.
 #[test]
 fn dbcs_default_on_unix_udi007_rhcdir2i_hrcdrhcdir2i_hrcdrhcdirb7() {
     let sub = program("DBNSUB", "01 W PIC X.", "01 L PIC X(4).", "USING L", "IF L = X\"93FA967B\" DISPLAY 'two characters' END-IF GOBACK.");
     let main = |set: &str| format!("{set}{}", program("DBNMAIN", "01 D PIC X(8).", "", "", "CALL 'DBNSUB' USING N\"日本\" STOP RUN."));
+    // `MF:NE3.1` is for Windows; the others are taken for UNIX, and 3.2 for both.
     let on_unix = |syntax: &str, level: Option<&str>| {
+        let (syntax, windows) = syntax.strip_suffix(" on Windows").map_or((syntax, false), |s| (s, true));
         let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
-        rules.platform = Some(cobaltite_semantics::Platform::Unix);
+        rules.platform = Some(if windows { cobaltite_semantics::Platform::Windows } else { cobaltite_semantics::Platform::Unix });
         if let Some(level) = level {
             rules.unspecified.take(level).unwrap();
         }
@@ -1197,7 +1199,7 @@ fn dbcs_default_on_unix_udi007_rhcdir2i_hrcdrhcdir2i_hrcdrhcdirb7() {
     };
     let mut found = Vec::new();
     let at_11 = refused("MF:SX2.2", Some("unguaranteed"), "");
-    for (i, syntax) in ["MF:3.2", "MF:12", "MF:5.0", "MF:11.0"].into_iter().enumerate() {
+    for (i, syntax) in ["MF:3.2", "MF:12", "MF:5.0", "MF:11.0", "MF:3.2 on Windows", "MF:NE3.1 on Windows"].into_iter().enumerate() {
         let errors = [refused(syntax, None, ""), refused(syntax, Some("UDI007=measured"), ""), refused(syntax, Some("unguaranteed"), "$SET NODBCS\n")];
         for (j, (level, set)) in [(Some("UDI007=unguaranteed"), ""), (None, "$SET DBCS\"3\"\n")].into_iter().enumerate() {
             let group = vec![main(set), sub.clone()];

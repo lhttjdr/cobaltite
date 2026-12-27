@@ -1016,7 +1016,7 @@ DBSPACE 可以出现在哪些 `$SET` 中、CHECKREFMOD 为什么被拒绝，都�
 - DBSPACE：Object COBOL 4.1 和 Server Express 2.2 SP1 的 `cyadir` 为 "$SET: Any"，Server Express 4.0 SP2 的为 "$SET 任意の行"；2.1 到 2.3 的 HRCDRHCDIR2J 为 "$SET: 任意"，2.3 Update 1 起为 "初期"。后面的 `$SET` 对其后编译的内容生效（2.3 的 HHBUCHCOMP08）。自 T0403 起，这对其后的每个数据描述和每个语句生效，所以程序内的 DBSPACE 不再被拒绝。
 - CHECKREFMOD：2.3 的 GUID-874F9C72 没有限制，也没有说检查失败时怎样，而同一本手册的 HRCDRHCDIR0D 写的是托管 COBOL；这是 `UDI008` 点，策略的所有级别都拒绝（T0399）。2.3 Update 1 和 2 的 GUID-874F9C72 以及 3.0 到 5.0 的 HRCDRHCDIR0D 为仅托管 COBOL；6.0 到 10.0 的 HRCDRHCDIR0D 和 11.0 的 GUID-874F9C72 为仅 JVM COBOL，11.0 的 HRCDRHCDIR6Q 把它与 SSRANGE"2" 和 "3" 相比。
 
-`DBCS` 的默认值在 2.1 到 4.0 中，以及级别 8 至 10 和从级别 12 起在 UNIX 上不明确，登记为未定义行为点 `UDI007`（T0389；[unspecified-behaviour.md](../unspecified-behaviour.md)）。
+`DBCS` 的默认值在 2.1 到 4.0、级别 8 至 10、Windows 上的级别 11 以及 UNIX 上从级别 12 起不明确，登记为未定义行为点 `UDI007`（T0389；[unspecified-behaviour.md](../unspecified-behaviour.md)）。
 
 - 2.1 到 4.0 的 HRCDRHCDIR2I（包括 `VC23U2/Eclipse/`）：默认 NODBCS，不分平台。5.0 起：Windows 上 DBCS"3"，UNIX 上 NODBCS。
 - HRCDRHCDIR2P 和 HRCDRHCDIRB7：默认方言 DIALECT"MF" 设定 DBCS"3"。
@@ -1024,13 +1024,16 @@ DBSPACE 可以出现在哪些 `$SET` 中、CHECKREFMOD 为什么被拒绝，都�
 - 2.1 的日文页面与 UNIX 产品 Server Express 5.1 的页面逐字相同，只丢了默认值后面的“方言”一词。只在 Windows 上运行的 Visual Studio 版 2.3 Update 2、3.0 和 4.0 的页面也写 NODBCS。所以在 Windows 上，2.1 到 4.0 的 NODBCS 很可能是 UNIX 文本的残留，但这些版本没有任何页面写 DBCS"3"。
 - 默认值后的 "( Dialect )" 表示该指令由 DIALECT 设置（Server Express 4.0 和 REUZE 6.0d 的 rhcdir0x："Directives that are set by DIALECT are indicated by ( Dialect )"）。它没有说明默认方言是否算作已设置。
 - 在这些手册中 MF 的默认值都大于 7，它 "sets DBCS"3" and DBSPACE immediately"（rhcdir4e、HRCDRHCDIR4E）；DBSPACE 的页面把这个默认值计算在内（HRCDRHCDIR2J），DBCS 的页面没有说明。
+- Visual COBOL 3.0 和 4.0 的英文页面（`VC30/DevHub/`、`VC40/EclUNIX/`）出现在网络搜索的索引中，但无法阅读：网站转到 404 页面，Wayback Machine 没有存档。
 - 查过但没有结果：Wayback Machine 中 2.1 到 4.0 的英文页面（documentation.microfocus.com 的 Enterprise Developer、Visual COBOL 和 Studio Enterprise Edition 6.0 的 infocenter；www.microfocus.com/documentation 的 2.2 到 4.0；索引离线，所以按地址直接查）；docs.rocketsoftware.com 的搜索只给出这些产品 7.0 起的版本；“Upgrading to Visual COBOL” 2.0 和 10.0 以及 Cumulative Changes 10.0 和 12.0 都没有提到这个默认值的改变。Server Express Remote Development Option 的帮助把默认值留空。
-- 级别 11 已确定：NODBCS。DBCS 的页面这样给出，默认方言 DIALECT"ANS85" 也是如此；它还有 NOMF，所以默认的 MF"10" 及其 DBCS"3" 不起作用（Server Express 1.0、2.0、2.0.11 SP1 和 2.2 SP1 的 cyadir：DBCS、DIALECT）。没有找到用于 Windows 的 Net Express 3.0 和 3.1 的指令手册。
-- 级别 9 和 10 没有 DIALECT，而那里 MF 的值大于 7 时立即设置 DBCS"3"，与默认的 NODBCS 矛盾：HP MPE/iX 5.0 翻印的 System Reference Volume 2（B2433-90046，`system-reference-2-34` 和 `-38`）中默认为 MF"9"，Object COBOL 4.1、4.1.40 和 4.2 的 cyadir 以及 3.2 的说明（changes.1）中默认为 MF"10"。级别 8 同理，因为其默认值也大于 7。
-- 级别 7 及以前，这里没有产品的页面。按上述页面，MF"7" 设置 DBCS"2"，更低的值不设置 DBCS，所以 DBCS"3" 是错的：策略的任何级别都拒绝。
+- UNIX 上的级别 11 已确定：NODBCS。DBCS 的页面这样给出，默认方言 DIALECT"ANS85" 也是如此；它还有 NOMF，所以默认的 MF"10" 及其 DBCS"3" 不起作用（Server Express 1.0、2.0、2.0.11 SP1 和 2.2 SP1 的 cyadir：DBCS、DIALECT）。
+- Windows 上的级别 11 与级别 10 相同："All default directive settings in Net Express are the same as in Object COBOL V3.4, Workbench V3.4, Object COBOL V4.0, Workbench V4.0, and Visual Object COBOL V1.0"，而且 DIALECT 的默认值是 NODIALECT（Net Express 3.0 的 mcdire 6.1 和 6.5，以及 3.1 的 mcdire）。该章没有写出 DBCS 的默认值，也没有找到这两个产品的完整指令列表。
+- 级别 9 和 10 没有 DIALECT，而那里 MF 的值大于 7 时立即设置 DBCS"3"，与默认的 NODBCS 矛盾：HP MPE/iX 5.0 翻印的 System Reference Volume 2（B2433-90046，`system-reference-2-34` 和 `-38`）中默认为 MF"9"，Object COBOL 4.1、4.1.40 和 4.2 的 cyadir 以及 3.2 的说明（changes.1）中默认为 MF"10"。两者都写 "Environment: All"，所以 Windows 不例外。级别 8 也以这些页面为依据：MF"8" 大于 7，所以设置 DBCS"3"。
+- 级别 7 及以前：按上述页面，MF"7" 设置 DBCS"2"，更低的值不设置 DBCS。所以 DBCS"3" 是错的：在所有平台上，策略的任何级别都拒绝。
+- 查过但没有结果：Wayback Machine 中 Net Express 3.0 和 3.1 的指令列表。级别 1 至 10 的产品用于 DOS、Windows 和 OS/2 的帮助文件，在网上只有第三方的副本（discmaster.textfiles.com、dos-help.soulsphere.org），其发布权不明；这个点不以它们为依据。
 - 除 DBCS 页面本身外，没有页面支持 NODBCS，所以 `unguaranteed` 取 DBCS"3"，即 DIALECT"MF" 和 MF 的默认值所设置的值。
-- 所以没有 DBCS 或 NODBCS 时，使用 DBCS 数据项或文字的程序默认被拒绝（`UDI007`）：`MF:2.1` 到 `MF:4.0`（以及 `MF:16` 到 `MF:19`）在所有平台上，级别 8 至 10 和从级别 12 起的其他版本在 UNIX 上。`unguaranteed` 取 DBCS"3" 并给出警告。
-- 测试：`micro_focus_dbcs_levels`（`options.rs`）、`dbcs_default_of_2_3_hrcdrhcdir2i`（`micro_focus_dbcs.rs`）、该文件中的 `dbcs_default_on_unix_before_level_12_cyadir_dbcs_dialect_mf_b2433_90046`，以及该文件和 cobaltite-java 的 `micro_focus.rs` 中的 `dbcs_default_on_unix_udi007_rhcdir2i_hrcdrhcdir2i_hrcdrhcdirb7`。
+- 所以没有 DBCS 或 NODBCS 时，使用 DBCS 数据项或文字的程序默认被拒绝（`UDI007`）：`MF:2.1` 到 `MF:4.0`（以及 `MF:16` 到 `MF:19`）和级别 8 至 10 在所有平台上，级别 11 在 Windows 上，从级别 12 起的其他版本在 UNIX 上。`unguaranteed` 取 DBCS"3" 并给出警告。
+- 测试：`micro_focus_dbcs_levels`（`options.rs`）、`dbcs_default_of_2_3_hrcdrhcdir2i`（`micro_focus_dbcs.rs`）、该文件中的 `dbcs_default_before_level_12_cyadir_dbcs_dialect_mf_b2433_90046_mcdire`，以及该文件和 cobaltite-java 的 `micro_focus.rs` 中的 `dbcs_default_on_unix_udi007_rhcdir2i_hrcdrhcdir2i_hrcdrhcdirb7`。
 
 ## Micro Focus：副本的查找顺序、COBCPY 与 COPYPATH（T0419，2026-12-25）
 

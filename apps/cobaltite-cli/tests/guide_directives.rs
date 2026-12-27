@@ -129,16 +129,18 @@ fn odoslide_with_boolean_data_items_guid_653c3e8b_hrcdrhcdir4n() {
     f.tells(&command, &rows[1]);
 }
 
-/// PIC N without DBCS or NODBCS (HRCDRHCDIR2I, rhcdir2i, HRCDRHCDIRB7, cyadir): the point UDI007 on UNIX at levels 8 to 10 and from
-/// level 12 on, and with 2.1 to 4.0 on every platform; NODBCS at level 11; refused by default. DBCS"3" in the program or in cobaltite.toml settles it at every version, NODBCS too,
-/// with which PIC N is refused for another reason; `unguaranteed` runs the program with a warning.
+/// PIC N without DBCS or NODBCS (HRCDRHCDIR2I, rhcdir2i, HRCDRHCDIRB7, cyadir) is the point UDI007, refused by default, at levels
+/// 8 to 10 and with 2.1 to 4.0 on every platform, at level 11 on Windows, and with the other products from level 12 on on UNIX.
+/// At level 11 on UNIX, where NODBCS is the default, and up to level 7 it is refused at every level of the policy. DBCS"3" in the
+/// program or in cobaltite.toml settles it at every version, NODBCS too, with which PIC N is refused for another reason;
+/// `unguaranteed` runs the program with a warning.
 #[test]
 fn pic_n_without_dbcs_udi007_hrcdrhcdir2i_hrcdrhcdirb7() {
     let f = Folder::new("dbcs");
     let (program, before) = (starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. NAMES."), starting("cobaltite run --dialect MF --encoding Shift_JIS --rules unix.toml NAMES.cbl"));
     let (set, unix) = (starting("      $SET DBCS\"3\"\n"), starting("format = 1\n"));
     let rows = quoted();
-    let [on_unix, everywhere, no_platform, level_7, level_11] = &rows[6..] else { panic!("{rows:?}") };
+    let [on_unix, everywhere, no_platform, level_7, level_11, no_platform_11] = &rows[6..] else { panic!("{rows:?}") };
     let at = |version: &str| changed(&before, "--dialect MF ", &format!("--dialect MF:{version} "));
     let accepting = starting("cobaltite run --dialect MF --encoding Shift_JIS --rules unix.toml --unspecified ");
     let accepting_at = |version: &str| changed(&accepting, "--dialect MF ", &format!("--dialect MF:{version} "));
@@ -149,29 +151,35 @@ fn pic_n_without_dbcs_udi007_hrcdrhcdir2i_hrcdrhcdirb7() {
     f.write("NAMES.cbl", &program);
     f.tells(&before, on_unix);
     f.tells(&changed(&before, "run ", "run --unspecified measured "), on_unix);
-    for version in ["3.2", "OC4.1", "12", "14", "5.0", "11.0"] {
+    for version in ["12", "14", "5.0", "11.0"] {
         f.tells(&at(version), on_unix);
         f.shows(&windows(&at(version)), "done");
     }
     f.shows(&windows(&before), "done");
-    for version in ["2.1", "2.3U2", "4.0", "17"] {
+    for version in ["2.1", "2.3U2", "4.0", "17", "8", "9", "3.2", "OC4.1"] {
         f.tells(&at(version), everywhere);
         f.tells(&windows(&at(version)), everywhere);
     }
     f.tells(&changed(&before, "--rules unix.toml ", ""), no_platform);
-    // At level 11 and up to level 7 it is not the point, and no level accepts it.
+    for version in ["11", "SX2.2", "NE3.1"] {
+        f.tells(&changed(&at(version), "--rules unix.toml", "--rules MF"), no_platform_11);
+    }
+    // At level 11 on UNIX and up to level 7 it is not the point, and no level accepts it.
     for version in ["11", "SX2.2", "7"] {
         for command in [at(version), accepting_at(version)] {
             f.tells(&command, if version == "7" { level_7 } else { level_11 });
             assert!(!f.command(&command).2.contains("UDI007"), "{command}");
         }
     }
-    for version in ["7", "3.2", "11"] {
-        f.shows(&windows(&at(version)), "done");
+    for command in [at("7"), accepting_at("7")] {
+        f.tells(&windows(&command), level_7);
+    }
+    for version in ["11", "NE3.1"] {
+        f.tells(&windows(&at(version)), everywhere);
     }
 
     // Accepted, with the warning.
-    for command in [accepting.clone(), accepting_at("3.2"), accepting_at("12"), accepting_at("2.3U2"), windows(&accepting_at("2.3U2")), accepting_at("5.0")] {
+    for command in [accepting.clone(), accepting_at("3.2"), accepting_at("12"), accepting_at("2.3U2"), windows(&accepting_at("2.3U2")), windows(&accepting_at("3.2")), windows(&accepting_at("11")), accepting_at("5.0")] {
         f.shows(&command, "done");
         let errors = f.command(&command).2;
         assert!(errors.contains("warning: ") && errors.contains("UDI007"), "{command}: {errors}");
@@ -179,7 +187,7 @@ fn pic_n_without_dbcs_udi007_hrcdrhcdir2i_hrcdrhcdirb7() {
 
     // With the directive there is no question and no warning.
     f.write("NAMES.cbl", &format!("{set}{program}"));
-    for command in [before.clone(), at("7"), at("3.2"), at("11"), at("12"), at("2.3U2"), at("5.0"), accepting.clone(), changed(&before, "--rules unix.toml ", "")] {
+    for command in [before.clone(), windows(&at("7")), windows(&at("3.2")), windows(&at("11")), at("7"), at("3.2"), at("11"), at("12"), at("2.3U2"), at("5.0"), accepting.clone(), changed(&before, "--rules unix.toml ", "")] {
         f.shows(&command, "done");
         assert!(!f.command(&command).2.contains("UDI007"), "{command}");
     }
