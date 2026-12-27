@@ -123,6 +123,15 @@ impl Lowerer<'_> {
                             "DATA-POINTER" | "PROGRAM-POINTER" | "FUNCTION-POINTER" | "OBJECT-REFERENCE" => {
                                 return error(&e, format!("not supported: INITIALIZE with REPLACING {}", upper(&category)));
                             }
+                            // [MF] BOOLEAN: as a MOVE to the bit data items (HRLHLHPDF90B, HRLHLHPDFA02).
+                            c @ "BOOLEAN" if self.program.settings.rules.has_micro_focus_bits() => {
+                                let operand = match self.bit_value(&node)? {
+                                    Some((operand, _)) => operand,
+                                    None => self.operand(&node)?,
+                                };
+                                self.can_replace_bits(&operand, &node)?;
+                                all.push((c.to_string(), operand, node, false));
+                            }
                             c => {
                                 let (operand, is_dbcs) = self.operand_or_dbcs_literal(&node)?;
                                 all.push((c.to_string(), operand, node, is_dbcs));
@@ -157,6 +166,14 @@ impl Lowerer<'_> {
         // Whether pointers and object references get a value here at all: not with REPLACING of other categories.
         let (asks_pointers, asks_objects) = (is_mf && (replacing.is_none() || !addresses.is_empty()), is_mf && (replacing.is_none() || objects.is_some()));
         for t in targets {
+            if let Some(place) = self.bits_place(&t)? {
+                let item = place.item.expect("it is an item");
+                if is_fast {
+                    self.spread_first_elements(&place, item, s)?;
+                }
+                self.initialize_bits(&place, item, replacing.as_deref(), s)?;
+                continue;
+            }
             if let Some(p) = self.pointer_target(&t)? {
                 if self.rules.pointers == Pointers::Ibm {
                     return error(&t, format!("INITIALIZE cannot be used for {}, which is a pointer", p.name));
@@ -227,6 +244,7 @@ impl Lowerer<'_> {
                 if !pieces.is_empty() {
                     self.add(Operation::Fill { to: place.clone(), pieces }, s);
                 }
+                self.initialize_bits(&place, item, replacing.as_deref(), s)?;
             }
             if sets_pointers && !addresses.is_empty() {
                 self.set_pointers_in(&place, item, &addresses, s)?;
@@ -250,6 +268,9 @@ impl Lowerer<'_> {
             let mut to = Vec::new();
             for &(offset, id) in &all {
                 let owner = self.owner(place);
+                if owner.is_bits(id) {
+                    continue;
+                }
                 let kind = owner.kind_of(id)?;
                 if matches!(kind, Kind::Pointer(p) if p.of_program == *of_program) {
                     to.push(owner.part_of(place, id, offset, kind)?);
@@ -272,6 +293,9 @@ impl Lowerer<'_> {
         self.owner(place).elementary(item, 0, true, &mut all)?;
         for &(offset, id) in &all {
             let owner = self.owner(place);
+            if owner.is_bits(id) {
+                continue;
+            }
             let kind = owner.kind_of(id)?;
             if matches!(kind, Kind::Object) {
                 let to = owner.part_of(place, id, offset, kind)?;
@@ -282,7 +306,7 @@ impl Lowerer<'_> {
     }
 
     /// The elementary item `id` of the group at `place`, `offset` bytes after its start.
-    fn part_of(&self, place: &Place, id: ItemId, offset: usize, kind: Kind) -> Result<Place> {
+    pub(crate) fn part_of(&self, place: &Place, id: ItemId, offset: usize, kind: Kind) -> Result<Place> {
         let item = &self.program.items[id];
         Ok(Place {
             name: item.name.clone().unwrap_or_else(|| "FILLER".into()),
@@ -357,6 +381,8 @@ impl Lowerer<'_> {
                 let first = at + (l.offset - start) as usize + n * l.size as usize;
                 if child.is_group() {
                     self.kept(c, first, out)?;
+                } else if is_kept && self.is_bits(c) {
+                    return error(&child.node, "not supported: INITIALIZE with FASTINIT of a table with a bit data item without a name (HRLHLHPDF90B)");
                 } else if is_kept {
                     match out.last_mut() {
                         Some((from, size)) if *from + *size == first => *size += l.size as usize,
@@ -378,6 +404,13 @@ impl Lowerer<'_> {
         self.owner(place).elementary(item, 0, sets_pointers, &mut all)?;
         for (offset, id) in all {
             let owner = self.owner(place);
+            if owner.is_bits(id) {
+                if let Some((_, value, node, _)) = replacing.iter().find(|r| r.0 == "BOOLEAN") {
+                    let to = self.bit_item_at(place, id, offset)?;
+                    self.move_bits(value.clone(), false, vec![(to, node.clone())], s)?;
+                }
+                continue;
+            }
             let (item, kind) = (&owner.program.items[id], owner.kind_of(id)?);
             // Pointers get a SET, see set_pointers_in.
             if let Kind::Pointer(_) | Kind::Object = kind {
@@ -425,7 +458,7 @@ impl Lowerer<'_> {
     /// Whether INITIALIZE of a group is also for this item in it. Pointers are left out for IBM,
     /// and for Micro Focus unless `sets_pointers`; object references are only there for IBM,
     /// which leaves them out (HRLHLHPDF90B: for Micro Focus they are set as pointers are).
-    fn is_initialized(&self, id: ItemId, sets_pointers: bool) -> bool {
+    pub(crate) fn is_initialized(&self, id: ItemId, sets_pointers: bool) -> bool {
         let item = &self.program.items[id];
         let is_unnamed = item.name.is_none() && !item.is_group();
         let is_ibm = self.rules.pointers == Pointers::Ibm;
@@ -439,6 +472,10 @@ impl Lowerer<'_> {
         let item = &self.program.items[id];
         let layout = self.layout(id, &item.node)?;
         let mut out: Vec<(usize, Vec<u8>)> = Vec::new();
+        // [MF] Each gets a MOVE of its bits, see `initialize_bits`.
+        if self.is_bits(id) {
+            return Ok(out);
+        }
         if !item.is_group() {
             let kind = self.kind_of(id)?;
             // NULL; with REPLACING they get a SET, see set_pointers_in.

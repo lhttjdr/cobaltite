@@ -644,6 +644,34 @@ impl Rules {
         !self.mf_level().is_some_and(|l| l < 12)
     }
 
+    /// [MF] Whether the end of a section is the same place as that of its last paragraph with PERFORM-TYPE"OSVS" and those like it:
+    /// so in the books up to Server Express 4.0 (cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1, rhcdir53 of
+    /// Server Express 4.0), between which are Net Express 3.0 to 4.0. From Server Express 4.0 SP2 on they are separate (rhcdir53
+    /// of it, Net Express and Server Express 5.1 and REUZE Developer 6.0d; HRCDRHCDIR53 of the Remote Development Option and of
+    /// Visual COBOL 5.0 to 11.0). The Japanese HRCDRHCDIR53 of 2.1 to 4.0 has the same point, in the words of the Japanese page
+    /// of Server Express 5.1, whose English original has separate ones, see docs/evidence/micro-focus.md#mf-perform-type-section-ends.
+    pub fn mf_section_ends_with_its_last_paragraph(&self) -> bool {
+        let Some(version) = self.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")) else { return false };
+        self.mf_level().is_some_and(|l| l < 12) || releases::micro_focus().meant(version).is_some_and(|r| matches!(r.name, "NE4.0" | "SX4.0SP1"))
+    }
+
+    /// [MF] Whether ODOSLIDE is on, with which a record cannot have boolean data items after a variable-length table, nor data after
+    /// such a table which holds boolean data items (GUID-653C3E8B).
+    pub fn mf_odoslide(&self) -> bool {
+        options::is_micro_focus(self) && self.storage.after_variable_table == Some(AfterTable::Moves)
+    }
+
+    /// [MF] Whether ODOSLIDE allows no variable-length table after a boolean data item in the same record either: from 5.0 on, level
+    /// 20; up to 4.0 the page has no such note (HRCDRHCDIR4N).
+    pub fn mf_odoslide_has_no_table_after_booleans(&self) -> bool {
+        self.mf_level().is_none_or(|level| level >= 20)
+    }
+
+    /// [MF] Whether IDXFORMAT"16" is documentary: from 6.0 on, level 21; before, it is the format of extended ESDS files (HRCDRHCDIR3N).
+    pub fn mf_index_format_16_is_documentary(&self) -> bool {
+        self.mf_level().is_none_or(|level| level >= 21)
+    }
+
     /// [MF] Whether the pages of the version disagree on KEYBOARD and DISPLAY before the name of a file in ASSIGN: Object COBOL
     /// 4.1 and Server Express 2.0 to 5.1 have a chapter on devices (prdevc) by which such a file is line sequential, and a
     /// language reference (lrpdf2, lhpdf209) by which the word is ignored. The other versions have only the latter: COBOL for

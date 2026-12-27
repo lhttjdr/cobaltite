@@ -48,7 +48,8 @@ pub enum Unit {
     /// same place in each object (11.3.2.1, 11.3.2.2).
     /// `is_abstract` tells that the class is ABSTRACT, of which no instance can be made (17.2 of lrooxt
     /// in Object COBOL 4.1).
-    Class { name: String, parent: String, word: String, extends: Option<String>, initializes: bool, with_data: bool, is_abstract: bool },
+    /// `position` is where its CLASS-ID is.
+    Class { name: String, parent: String, word: String, extends: Option<String>, initializes: bool, with_data: bool, is_abstract: bool, position: Position },
     /// The data of the factory of a class, of which there is one. The methods in it are factory
     /// methods.
     Factory,
@@ -73,6 +74,13 @@ pub struct Method {
     pub myself: Option<Place>,
     /// [MF] Where an instance method has the class object of SELF, SELFCLASS.
     pub selfclass: Option<Place>,
+    /// [MF] PRIVATE: it "may be invoked only from within the containing class" (HRLHLHPDFX06), see [`check_classes`].
+    pub is_private: bool,
+    /// [MF] ABSTRACT: it "must be overridden in every derived class that is not itself ABSTRACT" (HRLHLHPDFX06), see
+    /// [`check_classes`].
+    pub is_abstract: bool,
+    /// Where its METHOD-ID is.
+    pub position: Position,
 }
 
 /// The types which COBOL and Java have in common: a method is found by them.
@@ -183,6 +191,181 @@ pub(crate) fn unit_node(node: &Tree) -> Option<&'static str> {
         _ if node.has_child("valueTypeDefinition") || node.has_child("interfaceDefinition") => Some("other"),
         _ => None,
     }
+}
+
+/// [MF] What the phrases of a METHOD-ID tell the rest of the lowering.
+#[derive(Default)]
+struct Modifiers {
+    is_private: bool,
+    is_abstract: bool,
+    /// GET or SET of GET PROPERTY and SET PROPERTY.
+    accessor: Option<&'static str>,
+}
+
+/// [MF] Whether a METHOD-ID has ABSTRACT: such a method can be without a PROCEDURE DIVISION, which "must be empty"
+/// (HRLHLHPDFX06), as in the examples of the page of methods (GUID-09EFFEEC).
+pub(crate) fn is_abstract_method(heading: &Rc<Tree>) -> bool {
+    parts(heading).iter().any(|p| matches!(p, Part::Word(w) if w == "ABSTRACT"))
+}
+
+/// [MF] The phrases of METHOD-ID beside the name of the method (HRLHLHPDFX06). Those which change nothing in a correct
+/// program are accepted; it is not checked that the program keeps to them:
+/// - the access modifiers, which tell from where the method "may be invoked"; for PRIVATE see [`check_classes`];
+/// - FINAL, "this method must not be overridden in any subclasses";
+/// - OVERRIDE, "this method overrides the inherited method", as each method of the name of an inherited one does here;
+/// - STATIC in the CLASS-OBJECT paragraph, whose methods are "accessed through the class" anyway;
+/// - SYNC, "equivalent to wrapping the whole method in a SYNC statement", which keeps other threads out: no program has
+///   any here, as START of a thread (HRLHLHPDFC05), ThreadedCallback (clmclb02) and the CBL_THREAD routines are not
+///   executed.
+///
+/// ABSTRACT is checked when all classes of the run are known ([`check_classes`]). The others change what the method does or
+/// how it is found, and are refused before anything runs.
+fn method_modifiers(heading: &Rc<Tree>, is_static: bool) -> Result<Modifiers> {
+    let mut found = Modifiers::default();
+    for p in parts(heading) {
+        let Part::Word(w) = p else { continue };
+        let why = match w.as_str() {
+            "METHOD-ID" | "IS" | "(" | ")" | "PROPERTY" | "PUBLIC" | "PROTECTED" | "INTERNAL" | "FINAL" | "OVERRIDE" | "SYNC" => continue,
+            "GET" => {
+                found.accessor = Some("GET");
+                continue;
+            }
+            "SET" => {
+                found.accessor = Some("SET");
+                continue;
+            }
+            "PRIVATE" => {
+                found.is_private = true;
+                continue;
+            }
+            "ABSTRACT" if is_static => return error(heading, "ABSTRACT of a method in the CLASS-OBJECT paragraph, while it \"must not be specified in a static method\" (HRLHLHPDFX06)"),
+            "ABSTRACT" => {
+                found.is_abstract = true;
+                continue;
+            }
+            "STATIC" if is_static => continue,
+            "STATIC" => "in the OBJECT paragraph, which has it \"accessed through the class rather than an instance of the class\" (HRLHLHPDFX06); the methods of the class are in the CLASS-OBJECT paragraph",
+            "EXTENSION" => "which adds it to the class of its first parameter, \"always a value parameter\" (HRLHLHPDFX06)",
+            "REDEFINE" => "which hides the inherited method, so that the class in the description of an object reference tells which of the two is executed (HRLHLHPDFX06)",
+            "ASYNC" | "ASYNC-VALUE" | "ASYNC-VOID" => "which makes it \"an asynchronous one\" of .NET (L~sgAzfTLui2B4yRxcgBDA of Visual COBOL 12.0)",
+            _ => return error(heading, format!("not supported: {w} in {}", text_of(heading))),
+        };
+        let comma = if why.starts_with("in ") { "" } else { "," };
+        return error(heading, format!("not supported: {w} of a method{comma} {why}"));
+    }
+    Ok(found)
+}
+
+/// What [`check_classes`] finds, each with the number of the source it is in.
+#[derive(Clone, Debug, Default)]
+pub struct ClassFaults {
+    pub errors: Vec<(usize, Error)>,
+    /// The points of behaviour no manual settles which the policy accepted.
+    pub notices: Vec<(usize, cobaltite_rules::unspecified::Notice)>,
+}
+
+/// A class of Micro Focus, for [`check_classes`].
+struct Known<'a> {
+    source: usize,
+    /// Its file, and that of the class it inherits from or extends.
+    name: &'a str,
+    above: &'a str,
+    word: &'a str,
+    is_extension: bool,
+    is_abstract: bool,
+    position: &'a Position,
+    methods: Vec<(&'a Program, &'a Method)>,
+}
+
+/// [MF] What only all classes of a run together tell, before anything runs. `sources` is what [`lower`] gave for each source,
+/// before [`join`](crate::join).
+///
+/// - A class which is not ABSTRACT overrides each ABSTRACT method it inherits, and has none itself (HRLHLHPDFX06, and the
+///   message COBCH1731). Otherwise the empty method would be executed without a word. A class extension has none at all.
+/// - The point UDT058: a method with the name of a PRIVATE one of a class above. No page tells whether a PRIVATE method is
+///   inherited, and so which of the two INVOKE SELF executes in that class. `unguaranteed` finds the method by its name from
+///   the class of the object on, as any other.
+pub fn check_classes(sources: &[Vec<Program>]) -> ClassFaults {
+    use cobaltite_rules::unspecified::{registry, Decision};
+    let mut found = ClassFaults::default();
+    let mut classes: Vec<Known> = Vec::new();
+    for (source, programs) in sources.iter().enumerate() {
+        for (id, p) in programs.iter().enumerate().filter(|(_, p)| p.rules.objects == cobaltite_rules::Objects::MicroFocus) {
+            let Unit::Class { name, parent, word, extends, is_abstract, position, .. } = &p.unit else { continue };
+            // A method is in a CLASS-OBJECT or OBJECT paragraph, and that in the class.
+            let is_in_it = |m: &Program| m.parent.and_then(|u| programs[u].parent) == Some(id);
+            let methods = programs.iter().filter(|m| is_in_it(m)).filter_map(|m| match &m.unit {
+                Unit::Method(method) => Some((m, method)),
+                _ => None,
+            });
+            classes.push(Known {
+                source,
+                name,
+                above: extends.as_ref().unwrap_or(parent),
+                word,
+                is_extension: extends.is_some(),
+                is_abstract: *is_abstract,
+                position,
+                methods: methods.collect(),
+            });
+        }
+    }
+    let is_same = |a: &Method, b: &Method| a.is_factory == b.is_factory && a.name.eq_ignore_ascii_case(&b.name);
+    for (k, class) in classes.iter().enumerate() {
+        // The classes above it, the nearest first.
+        let mut above: Vec<usize> = Vec::new();
+        let mut next = class.above;
+        while let Some(a) = (0..classes.len()).find(|&a| a != k && !classes[a].is_extension && classes[a].name == next && !above.contains(&a)) {
+            above.push(a);
+            next = classes[a].above;
+        }
+        for (program, method) in &class.methods {
+            // Its own methods, and those which class extensions add to it.
+            let of_class = |a: usize, o: usize| o != k && (o == a || classes[o].is_extension && classes[o].above == classes[a].name);
+            let private = above.iter().find(|&&a| {
+                (0..classes.len()).filter(|&o| of_class(a, o)).any(|o| classes[o].methods.iter().any(|(_, m)| m.is_private && is_same(m, method)))
+            });
+            let Some(&a) = private else { continue };
+            match registry().decide("UDT058", &program.unspecified) {
+                Decision::Accept { notice, .. } => found.notices.push((class.source, notice)),
+                Decision::Refuse(refusal) => {
+                    let place = format!(
+                        "not supported: the method {:?} of {}, as {}, which it inherits from or extends, has a PRIVATE method of this name, and it is not known which of the two INVOKE SELF executes there (HRLHLHPDFX06)",
+                        method.name, class.word, classes[a].word
+                    );
+                    found.errors.push((class.source, Error::refused(method.position.clone(), &place, &refusal)));
+                }
+            }
+        }
+        if class.is_extension {
+            for (_, m) in class.methods.iter().filter(|(_, m)| m.is_abstract) {
+                let text = format!("not supported: ABSTRACT of the method {:?} in the class extension {}, as it is not checked for one that the method is overridden, while it \"must be overridden in every derived class that is not itself ABSTRACT\" (HRLHLHPDFX06)", m.name, class.word);
+                found.errors.push((class.source, Error { position: m.position.clone(), text }));
+            }
+            continue;
+        }
+        if class.is_abstract {
+            continue;
+        }
+        if let Some((_, m)) = class.methods.iter().find(|(_, m)| m.is_abstract) {
+            let text = format!("the class {} has the ABSTRACT method {:?} and is not ABSTRACT itself, while \"the ABSTRACT phrase must also be specified in the CLASS-ID paragraph of the containing class\" (HRLHLHPDFX06)", class.word, m.name);
+            found.errors.push((class.source, Error { position: m.position.clone(), text }));
+        }
+        let mut told: Vec<&Method> = Vec::new();
+        for (n, &a) in above.iter().enumerate() {
+            for (_, m) in classes[a].methods.iter().filter(|(_, m)| m.is_abstract) {
+                let nearer = std::iter::once(k).chain(above[..n].iter().copied());
+                let is_overridden = nearer.flat_map(|c| &classes[c].methods).any(|(_, o)| !o.is_abstract && is_same(o, m));
+                if is_overridden || told.iter().any(|t| is_same(t, m)) {
+                    continue;
+                }
+                told.push(*m);
+                let text = format!("the class {} has no method {:?}, while that of {}, which it inherits, is ABSTRACT and \"must be overridden in every derived class that is not itself ABSTRACT\" (HRLHLHPDFX06)", class.word, m.name, classes[a].word);
+                found.errors.push((class.source, Error { position: class.position.clone(), text }));
+            }
+        }
+    }
+    found
 }
 
 impl<'a> Lowerer<'a> {
@@ -319,7 +502,7 @@ impl<'a> Lowerer<'a> {
         if !is_known {
             return error(parent, format!("{parent_word} is not a class in the REPOSITORY paragraph"));
         }
-        Ok(Unit::Class { name: self.java_name(&word, &heading)?, parent: self.java_name(&parent_word, parent)?, word, extends: None, initializes: false, with_data: false, is_abstract: false })
+        Ok(Unit::Class { name: self.java_name(&word, &heading)?, parent: self.java_name(&parent_word, parent)?, word, extends: None, initializes: false, with_data: false, is_abstract: false, position: crate::syntax::position(&heading) })
     }
 
     /// [MF] A class: the file of its own, and that of the class it inherits from, if it does
@@ -390,7 +573,7 @@ impl<'a> Lowerer<'a> {
         if is_with && !with_data {
             return unsupported(heading);
         }
-        Ok(Unit::Class { name: self.file_of_class(&word, &name)?, parent, word, extends, initializes, with_data, is_abstract })
+        Ok(Unit::Class { name: self.file_of_class(&word, &name)?, parent, word, extends, initializes, with_data, is_abstract, position: crate::syntax::position(heading) })
     }
 
     /// A method, after its header and its data.
@@ -399,7 +582,7 @@ impl<'a> Lowerer<'a> {
         self.objects_allowed(&node)?;
         let Some(heading) = crate::syntax::below(&node, "methodIdParagraph") else { return unsupported(&node) };
         if self.is_micro_focus_objects() {
-            return self.method_of_micro_focus(&heading);
+            return self.method_of_micro_focus(&heading, returning.is_some());
         }
         let name = match nodes(&heading).as_slice() {
             [literal] if literal.is_node_named("alphanumericLiteral") => match self.literal(literal)? {
@@ -433,14 +616,15 @@ impl<'a> Lowerer<'a> {
             self.registers.push(("SELF", place.clone()));
             place
         });
-        Ok(Unit::Method(Method { name, is_factory, parameters, returning, myself, selfclass: None }))
+        let position = crate::syntax::position(&heading);
+        Ok(Unit::Method(Method { name, is_factory, parameters, returning, myself, selfclass: None, is_private: false, is_abstract: false, position }))
     }
 
     /// [MF] A method: its parameters and what it gives back are those of the header, as for a
     /// program which is called (HRLHLHOOXT07). The quotation marks around its name can be left
     /// out. Both class and instance methods have SELF; instance methods also SELFCLASS, as in a
     /// class method that is the metaclass Behavior (11.6.2).
-    fn method_of_micro_focus(&mut self, heading: &Rc<Tree>) -> Result<Unit> {
+    fn method_of_micro_focus(&mut self, heading: &Rc<Tree>, gives_back: bool) -> Result<Unit> {
         self.within_parameter_types(self.parameters.len(), heading)?;
         let name = match nodes(heading).as_slice() {
             [literal] if literal.is_node_named("alphanumericLiteral") => match self.literal(literal)? {
@@ -455,6 +639,18 @@ impl<'a> Lowerer<'a> {
             Some("instanceDefinition") => false,
             _ => return error(heading, "a method has to be in the CLASS-OBJECT or OBJECT paragraph of a class"),
         };
+        let Modifiers { is_private, is_abstract, accessor } = method_modifiers(heading, is_factory)?;
+        // "the characters "GET" are concatenated to property-name-1 folded to upper case", and so with SET (general rule 1).
+        let name = match accessor {
+            None => name,
+            Some("GET") if !self.parameters.is_empty() || !gives_back => {
+                return error(heading, "a method with GET PROPERTY has no USING and has RETURNING in its PROCEDURE DIVISION header (HRLHLHPDFX06)");
+            }
+            Some("SET") if self.parameters.len() != 1 || gives_back => {
+                return error(heading, "a method with SET PROPERTY has one parameter after USING and no RETURNING in its PROCEDURE DIVISION header (HRLHLHPDFX06)");
+            }
+            Some(accessor) => format!("{accessor}{}", name.to_uppercase()),
+        };
         let mut register = |name: &'static str| {
             let size = self.address_size().unwrap_or(8);
             let place = Place { kind: Rc::new(Kind::Object), ..self.temporary(name, size) };
@@ -464,7 +660,8 @@ impl<'a> Lowerer<'a> {
         };
         let myself = Some(register("SELF"));
         let selfclass = (!is_factory).then(|| register("SELFCLASS"));
-        Ok(Unit::Method(Method { name, is_factory, parameters: Vec::new(), returning: None, myself, selfclass }))
+        let position = crate::syntax::position(heading);
+        Ok(Unit::Method(Method { name, is_factory, parameters: Vec::new(), returning: None, myself, selfclass, is_private, is_abstract, position }))
     }
 
     fn wrong(&self, node: &Tree) -> Error {

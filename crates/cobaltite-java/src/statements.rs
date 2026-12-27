@@ -265,8 +265,13 @@ impl<'a> Translator<'a> {
             }
             "searchStatement" => return self.search(s),
             "exitStatement" => return self.exit(s),
-            // COMMIT and ROLLBACK of Micro Focus: see the lowering.
-            "continueStatement" | "useStatement" | "commitStatement" | "rollbackStatement" => {}
+            "continueStatement" | "useStatement" => {}
+            // Of Micro Focus: they free the locks for records.
+            "commitStatement" | "rollbackStatement" => {
+                if self.operations(s).iter().any(|o| matches!(o, Operation::FreeRecordLocks)) {
+                    self.method.line("CobolFile.freeAllRecords();");
+                }
+            }
             "nextSentenceStatement" => {
                 self.method.skips_sentence = true;
                 self.method.line("break sentence;");
@@ -2009,7 +2014,7 @@ impl<'a> Translator<'a> {
                 all.iter().any(|o| match o {
                     Operation::Read { file, .. } if overlaps(&self.ir.files[*file].record, item) => true,
                     Operation::Read { file, .. } | Operation::Write { file, .. } => {
-                        let sets_number = matches!(o, Operation::Read { by: Reading::Next, .. } | Operation::Write { .. });
+                        let sets_number = matches!(o, Operation::Read { by: Reading::Next | Reading::Previous, .. } | Operation::Write { .. });
                         let file = &self.ir.files[*file];
                         let number = file.keyed.as_ref().filter(|_| sets_number).and_then(|k| k.number.as_ref());
                         file.status.iter().chain(&file.length).chain(number).any(|t| overlaps(t, item) || is_it(t))

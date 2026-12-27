@@ -277,6 +277,50 @@ fn perform_type_cob370_up_to_4_0_hrcdrhcdir53() {
     }
 }
 
+/// HRCDRHCDIR53: with PERFORM-TYPE"OSVS" and those like it "the end of a section is regarded as a separate point from the end
+/// of its last paragraph" from Server Express 4.0 SP2 on (rhcdir53 of it, Net Express and Server Express 5.1 and REUZE
+/// Developer 6.0d; HRCDRHCDIR53 of the Remote Development Option and of Visual COBOL 5.0 to 11.0), and "as the same point"
+/// before (cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1, rhcdir53 of Server Express 4.0). The Japanese pages of
+/// 2.1 to 4.0 are the translation of Server Express 5.1, whose English original has separate ones. With "RM" they are
+/// separate in all of them.
+#[test]
+fn perform_type_ends_of_sections_hrcdrhcdir53() {
+    let n = "01 N PIC 9 VALUE 0.";
+    // A PERFORM of the paragraph which is left by a GO TO, and then one of its section: at the end of the paragraph the first
+    // comes back if the places are separate, the last if they are one.
+    let left = "M SECTION.\nM0.\n    PERFORM S2\n    DISPLAY \"BACK FROM S2\"\n    STOP RUN.\nM1.\n    PERFORM S\n    DISPLAY \"BACK FROM S\"\n    STOP RUN.\n\
+                S SECTION.\nS1.\n    DISPLAY \"S1\".\nS2.\n    ADD 1 TO N\n    DISPLAY \"S2 \" N\n    IF N = 1 GO TO M1.\nZ SECTION.\nZ1.";
+    // The section, its last paragraph twice, one of them within the other: two which end with the paragraph, three with the section.
+    let nested = "M SECTION.\n    PERFORM S\n    STOP RUN.\nS SECTION.\nS1.\n    PERFORM SA THRU S2.\nSA.\n    ADD 1 TO N\n    IF N = 1 PERFORM S2.\n\
+                  S2.\n    DISPLAY \"S2 \" N.\nZ SECTION.\nZ1.";
+    // Within each other, which is the same either way.
+    let within = "M SECTION.\n    PERFORM S\n    DISPLAY \"BACK\"\n    STOP RUN.\nS SECTION.\nS1.\n    PERFORM S2.\nS2.\n    DISPLAY \"S2\".\nZ SECTION.\nZ1.";
+    let separate = ["MF:SX4.0SP2", "MF:12", "MF:NE5.0", "MF:15", "MF:2.1", "MF:3.0", "MF:4.0", "MF:5.0", "MF:11.0", "MF"];
+    let one = ["MF:OC4.1", "MF:SX2.0", "MF:SX2.2", "MF:11", "MF:NE4.0", "MF:SX4.0SP1"];
+    let run = |set: &str, procedure: &str, syntax: &str| shown(at(&fixed(set, n, procedure), syntax));
+    let three = "S2 1\nS2 1\nS2 2\n";
+    for syntax in separate {
+        assert_eq!(run("PERFORM-TYPE\"OSVS\"", left, syntax), "S2 1\nS1\nS2 2\nBACK FROM S2\n", "{syntax}");
+        assert_eq!(run("PERFORM-TYPE\"OSVS\"", nested, syntax), three, "{syntax}");
+    }
+    for syntax in one {
+        assert_eq!(run("PERFORM-TYPE\"OSVS\"", left, syntax), "S2 1\nS1\nS2 2\nBACK FROM S\n", "{syntax}");
+        let deeper = "not supported: more PERFORMs which end at the same place than the 2 which PERFORM-TYPE lets come back";
+        assert_eq!(run("PERFORM-TYPE\"OSVS\"", nested, syntax), deeper, "{syntax}");
+    }
+    for syntax in separate.into_iter().chain(one) {
+        assert_eq!(run("PERFORM-TYPE\"OSVS\"", within, syntax), "S2\nS2\nBACK\n", "{syntax}");
+        assert_eq!(run("PERFORM-TYPE\"RM\"", within, syntax), "S2\nS2\nBACK\n", "{syntax}");
+        assert_eq!(run("PERFORM-TYPE\"RM\"", left, syntax), "S2 1\nS1\nS2 2\nBACK FROM S2\n", "{syntax}");
+        // The default comes back from the innermost one only.
+        assert_eq!(run("PERFORM-TYPE\"MF\"", left, syntax), "S2 1\nS1\nS2 2\nBACK FROM S\n", "{syntax}");
+        assert_eq!(run("PERFORM-TYPE\"MF\"", nested, syntax), three, "{syntax}");
+    }
+    for (value, syntax) in [("COBOL370", "MF:5.0"), ("OS390", "MF:5.0"), ("ENTCOBOL", "MF:4.0"), ("VSC2", "MF:4.0"), ("COB370", "MF:4.0")] {
+        assert_eq!(run(&format!("PERFORM-TYPE\"{value}\""), left, syntax), "S2 1\nS1\nS2 2\nBACK FROM S2\n", "{value} {syntax}");
+    }
+}
+
 /// HRCDRHCDIRCD: COMP5-BYTE-ORDER is a directive of 2.1 to 2.2 Update 2, with NATIVE, the order of the bytes of the machine,
 /// as its default, so NATIVE changes nothing; PORTABLE, big-endian whatever the machine, is not done. The page is gone from
 /// 2.3 on (tools/mf-manuals/ja-editions-directives.tsv), so level 18, which 2.2 Update 2 shares with 2.3 to 2.3 Update 2 and
@@ -352,28 +396,18 @@ fn quote_with_dialect_mf_of_level_11_cyadir() {
     }
 }
 
-/// A program with a bit data item in a record which it has storage for is refused before anything runs: USAGE BIT (HRLHLHPDF40Q)
-/// and the items of a bit group (HRLHLHPDF40V), also if no statement names them. Before level 14 the books have no USAGE BIT.
+/// Before level 14 the books have no USAGE BIT (HRLHLHPDF40Q): a program with a bit data item in a record which it has storage
+/// for is refused before anything runs, also if no statement names it. What it does from level 14 on: micro_focus_bits.rs.
 #[test]
-fn bit_items_are_refused_before_the_run_hrlhlhpdf40q_hrlhlhpdf40v() {
-    let show = "    DISPLAY 'runs'";
-    for syntax in ["MF", "MF:14", "MF:2.3U2"] {
+fn bit_items_before_level_14_are_refused_before_the_run_hrlhlhpdf40q() {
+    for syntax in ["MF:12", "MF:13"] {
         for (data, what) in [
-            ("01 A PIC 1(4) USAGE BIT.", "not supported: A has USAGE BIT (HRLHLHPDF40Q), and Cobaltite does not execute bit data items yet"),
-            ("01 G.\n  05 X PIC X.\n  05 A PIC 1(4) BIT.", "not supported: G, as A has USAGE BIT (HRLHLHPDF40Q), and Cobaltite does not execute bit data items yet"),
-            ("01 G GROUP-USAGE BIT.\n  05 A PIC 1(4).", "not supported: G, as A has USAGE BIT (HRLHLHPDF40Q), and Cobaltite does not execute bit data items yet"),
+            ("01 A PIC 1(4) USAGE BIT.", "not supported: A has USAGE BIT (HRLHLHPDF40Q), which no book before level 14 has (REUZE Developer 6.0d)"),
+            ("01 G.\n  05 X PIC X.\n  05 A PIC 1(4) BIT.", "not supported: G, as A has USAGE BIT (HRLHLHPDF40Q), which no book before level 14 has (REUZE Developer 6.0d)"),
         ] {
-            refused(at(&fixed("", data, show), syntax), what);
+            refused(at(&fixed("", data, "    DISPLAY 'runs'"), syntax), what);
         }
     }
-    for syntax in ["MF:12", "MF:13"] {
-        refused(
-            at(&fixed("", "01 A PIC 1(4) USAGE BIT.", show), syntax),
-            "not supported: A has USAGE BIT (HRLHLHPDF40Q), which no book before level 14 has (REUZE Developer 6.0d)",
-        );
-    }
-    // A boolean item of USAGE DISPLAY is refused where it is used (HRLHLHPDF40G).
-    refused(at(&fixed("", "01 A PIC 1(4).", "    DISPLAY A"), "MF"), "not supported: A has the picture 1(4)");
 }
 
 /// GUID-FFB75D4D: DIALECT"RM" came with Enterprise Developer and Visual COBOL 2.3 Update 1; the list of DIALECT of 2.1 to 2.3
@@ -480,6 +514,54 @@ fn dialect_rm_sync_refused_sjz1742952238557() {
     assert_eq!(shown(rm_storage(&fixed("", data, "    MOVE 'bcde' TO B\n    DISPLAY A LENGTH OF R"), &[])), "cde000000004\n");
     // A group with USAGE INDEX can have it.
     assert_eq!(shown(rm_storage(&fixed("", "01 R INDEX SYNC.\n   05 A.\n   05 B.", "    DISPLAY LENGTH OF R"), &[])), "000000008\n");
+}
+
+/// With ODOSLIDE a record has no boolean data item after a variable-length table, and no data item after such a table which holds
+/// boolean data items (GUID-653C3E8B of 2.1 to 11.0; HRCDRHCDIR4N from 5.0 on has the first too), and from 5.0 on no such table
+/// after a boolean data item (HRCDRHCDIR4N; up to 4.0 the page has no note): refused before anything runs.
+#[test]
+fn boolean_items_and_variable_tables_with_odoslide_guid_653c3e8b_hrcdrhcdir4n() {
+    let data = |items: &str| format!("01 N PIC 9 VALUE 2.\n01 R.\n{items}");
+    let run = |set: &str, items: &str, syntax: &str| at(&fixed(set, &data(items), "    DISPLAY 'RUNS'"), syntax);
+    let table = "   05 T OCCURS 1 TO 3 DEPENDING ON N PIC X.";
+    let table_of_booleans = "   05 T OCCURS 1 TO 3 DEPENDING ON N.\n      10 X PIC X.\n      10 B PIC 1.";
+    // A boolean data item after the table, directly, in a group, of USAGE BIT, or within a table of tables.
+    let after = "not supported: B, a boolean data item after the variable-length table T in the same record, which ODOSLIDE does not allow (GUID-653C3E8B; HRCDRHCDIR4N from 5.0 on)";
+    // Data after a table with boolean data items.
+    let holds = "not supported: C, which is after the variable-length table T in the same record, as that holds the boolean data item B, which ODOSLIDE does not allow (GUID-653C3E8B)";
+    for syntax in ["MF:2.1", "MF:4.0", "MF:5.0", "MF"] {
+        for items in [
+            format!("{table}\n   05 B PIC 1(4)."),
+            format!("{table}\n   05 G.\n      10 C PIC X.\n      10 B PIC 1."),
+            format!("{table}\n   05 B PIC 1(8) USAGE BIT."),
+            format!("   05 O OCCURS 2.\n{}\n      10 B PIC 1.", table.replace("05", "10")),
+        ] {
+            refused(run("ODOSLIDE", &items, syntax), after);
+        }
+        for items in [format!("{table_of_booleans}\n   05 C PIC X."), format!("{table_of_booleans}\n   05 G.\n      10 C PIC X.")] {
+            refused(run("ODOSLIDE", &items, syntax), holds);
+        }
+        // Only with ODOSLIDE, in the same record, and after the table.
+        for (set, items) in [
+            ("NOODOSLIDE", format!("{table}\n   05 B PIC 1(4).")),
+            ("", format!("{table_of_booleans}\n   05 C PIC X.")),
+            ("ODOSLIDE", format!("{table}\n   05 C PIC X.\n01 S.\n   05 B PIC 1.\n   05 D PIC X.")),
+            ("ODOSLIDE", table_of_booleans.to_string()),
+        ] {
+            assert_eq!(shown(run(set, &items, syntax)), "RUNS\n", "{syntax} {set} {items}");
+        }
+    }
+    // A table after a boolean data item.
+    let before = "not supported: T, a variable-length table after the boolean data item B in the same record, which ODOSLIDE does not allow (HRCDRHCDIR4N from 5.0 on)";
+    for items in [format!("   05 B PIC 1(4).\n{table}"), format!("   05 A PIC X.\n   05 B REDEFINES A PIC 1.\n{table}")] {
+        for syntax in ["MF:5.0", "MF:11.0", "MF"] {
+            refused(run("ODOSLIDE", &items, syntax), before);
+            assert_eq!(shown(run("NOODOSLIDE", &items, syntax)), "RUNS\n", "{syntax} {items}");
+        }
+        for syntax in ["MF:2.1", "MF:4.0"] {
+            assert_eq!(shown(run("ODOSLIDE", &items, syntax)), "RUNS\n", "{syntax} {items}");
+        }
+    }
 }
 
 /// The point UDT051: SYNCHRONIZED of a BINARY (n) item of 16 bytes with IBMCOMP. The boundaries of the word-storage mode are of

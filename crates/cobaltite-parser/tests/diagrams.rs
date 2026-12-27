@@ -57,16 +57,15 @@ struct Book {
     /// before it do with its syntax, as strict mode goes by level (docs/dialects/compatibility-notes/strict-mode.md,
     /// note 4).
     by_level: bool,
-    /// Versions of the book whose pictures are read against the specs of a later version (each
-    /// spec names one only where its picture draws the syntax of the spec). `by_level` and
-    /// `before:` start at the first version of the book, so that a diagram which one of them
-    /// lacks needs `before:` too; what stays partial is `PARTIAL_OPEN`, and `known:` lines of
-    /// the first version which is not partial (`carry_known`).
-    partial: &'static [&'static str],
+    /// Versions of the book of which every picture was read against the specs, so that each family
+    /// names the version, begins with a later one or ended before it, which `check` asserts. Of the
+    /// other versions some pictures are missing, or were not looked for where a family leaves out a
+    /// version between two others.
+    settled: &'static [&'static str],
     /// The coverage of the specs which the docs give, pinned for each version. Empty: printed, not
     /// pinned.
     coverage: &'static [(&'static str, Coverage)],
-    /// The strict mode of each level of the versions which are not partial, pinned as `coverage`.
+    /// The strict mode of each level of the versions, pinned as `coverage`.
     /// Empty: printed, not pinned.
     strict: &'static [(&'static str, Strict)],
 }
@@ -95,10 +94,17 @@ struct Coverage {
 /// 10.0). No diagram is missing for them.
 const NOT_IMAGES: &[&str] = &["blankbtn", "about:", "javascript:"];
 
-/// The coverage of the diagrams of Micro Focus 3.0 to 12.0 by the grammar, which note 7 of the
+/// The coverage of the diagrams of Micro Focus 2.1 to 12.0 by the grammar, which note 7 of the
 /// version table in docs/dialects/compatibility/README.md gives, in all three languages, with the mark of each
 /// version (✔ where it has no gap and no image is missing). A change here changes that note too.
 const MF_COVERAGE: &[(&str, Coverage)] = &[
+    ("2.1", coverage(544, 0, 4135, 80, 0, 0)),
+    ("2.2", coverage(544, 0, 4135, 80, 0, 0)),
+    ("2.2U1", coverage(555, 0, 4318, 84, 0, 0)),
+    ("2.2U2", coverage(561, 0, 4324, 84, 0, 0)),
+    ("2.3", coverage(568, 0, 4457, 84, 0, 1)),
+    ("2.3U1", coverage(570, 0, 4469, 84, 0, 0)),
+    ("2.3U2", coverage(572, 0, 4472, 84, 0, 0)),
     ("3.0", coverage(588, 0, 4568, 84, 0, 1)),
     ("4.0", coverage(510, 0, 4106, 56, 0, 3)),
     ("5.0", coverage(601, 0, 4622, 83, 0, 6)),
@@ -131,16 +137,20 @@ struct Strict {
     gaps: usize,
 }
 
-/// The strict mode of the levels of Micro Focus 3.0 to 12.0, which note 4 of the version table in
+/// The strict mode of the levels of Micro Focus 2.1 to 12.0, which note 4 of the version table in
 /// docs/dialects/compatibility/README.md gives, in all three languages, with the Strict mode mark of each version
-/// (✔ where its level has no gap). A change here changes that note too. The checks of `FLAG` are not
+/// (✔ for the version which its dialect stands for, where it has no gap). A change here changes that note too. The checks of `FLAG` are not
 /// counted: they are of the dialects of `FLAG`, not of the level.
 const MF_STRICT: &[(&str, Strict)] = &[
-    ("MF:19", strict(530, 181, 74)),
-    ("MF:20", strict(378, 95, 71)),
-    ("MF:21", strict(339, 135, 43)),
-    ("MF:22", strict(283, 147, 33)),
-    ("MF", strict(95, 66, 9)),
+    ("MF:16", strict(845, 268, 0)),
+    ("MF:17", strict(846, 285, 0)),
+    ("MF:18", strict(622, 235, 0)),
+    ("MF:19", strict(530, 194, 0)),
+    ("MF:20", strict(378, 140, 0)),
+    ("MF:21", strict(339, 156, 0)),
+    ("MF:22", strict(283, 166, 0)),
+    ("MF:11.0", strict(195, 143, 0)),
+    ("MF", strict(95, 75, 0)),
 ];
 
 /// A [`Strict`], with its fields in their order.
@@ -166,7 +176,7 @@ const MICRO_FOCUS: Book = Book {
     // draw the diagrams as GIF images, many redrawn with other bytes than those of 3.0. A spec
     // names these versions where the picture of that version draws its syntax (the same bytes as
     // the image of 3.0, or drawn again and read against it), and a spec `@2.1-2.3` or the like
-    // transcribes a picture which draws other syntax; the rest waits (T0488). The JVM
+    // transcribes a picture which draws other syntax. The JVM
     // COBOL reference of 2.x (the managed COBOL reference, www.amc.rocketsoftware.co.jp/manuals/
     // ED21 to ED23) is checked the same way: each of its 85 families names the 2.x versions whose
     // page draws it, has a spec `@2.1-2.2U2` or the like, or says `before:` (docs/evidence/micro-focus.md).
@@ -175,12 +185,31 @@ const MICRO_FOCUS: Book = Book {
     // most of their pages show the pictures of 2.3, some those of 3.0 (the SERVICE and JVM
     // pictures of 2.3 Update 2, the relation conditions of both); tests/diagrams/
     // mf-ja-editions-differs.tsv lists what is left. Every picture of the Language References
-    // of 2.3, 2.3U1 and 2.3U2 (T0433) and of 2.1, 2.2, 2.2U1 and 2.2U2 (T0434) was read against
-    // the specs: each family names the version, begins later or ended before (lists/old), which
-    // `check` asserts for every partial version.
-    partial: &["2.1", "2.2", "2.2U1", "2.2U2", "2.3", "2.3U1", "2.3U2"],
+    // of these versions was read against the specs: each family names the version, begins later or
+    // ended before (lists/old).
+    settled: &["2.1", "2.2", "2.2U1", "2.2U2", "2.3", "2.3U1", "2.3U2"],
     coverage: MF_COVERAGE,
     strict: MF_STRICT,
+};
+
+/// The pictures of the Language References of level 12 which draw less than those of the later versions
+/// (lhpdf804, lhpdf40q, lhpdfb01, lhpdfc03 and lhpdfx03 of Net Express 5.1 WrapPack 1 and Server Express
+/// 5.1 WrapPack 2, lhxmls01 of these and of Server Express 4.0 SP2 and 5.0), in `reference/micro-focus`.
+/// A book of its own, not versions of [`MICRO_FOCUS`]: there each version has to be settled for every
+/// family. The boxes of FLAG are checked with the specs of 3.0, which draw the same.
+const MICRO_FOCUS_12: Book = Book {
+    title: "Micro Focus, level 12",
+    dir: "mf12",
+    lists: "lists/mf12",
+    versions: &[("4.0SP2", "MF:SX4.0SP2"), ("5.0", "MF:NE5.0"), ("5.1", "MF:NE5.1")],
+    flags: &[],
+    all: 9,
+    older: &[],
+    label: true,
+    by_level: false,
+    settled: &[],
+    coverage: &[],
+    strict: &[],
 };
 
 /// The Language References of Enterprise COBOL for z/OS in `reference/ibm`, and the version of
@@ -196,7 +225,7 @@ const IBM: Book = Book {
     older: &[],
     label: false,
     by_level: false,
-    partial: &[],
+    settled: &[],
     coverage: &[],
     strict: &[],
 };
@@ -215,7 +244,7 @@ const FUJITSU: Book = Book {
     older: &[],
     label: false,
     by_level: false,
-    partial: &[],
+    settled: &[],
     coverage: &[],
     strict: &[],
 };
@@ -234,7 +263,7 @@ const RM_COBOL: Book = Book {
     older: &[],
     label: false,
     by_level: false,
-    partial: &[],
+    settled: &[],
     coverage: &[],
     strict: &[],
 };
@@ -254,7 +283,7 @@ const HITACHI: Book = Book {
     older: &[],
     label: false,
     by_level: false,
-    partial: &[],
+    settled: &[],
     coverage: &[],
     strict: &[],
 };
@@ -273,7 +302,7 @@ const ACUCOBOL: Book = Book {
     older: &[],
     label: false,
     by_level: false,
-    partial: &[],
+    settled: &[],
     coverage: &[],
     strict: &[],
 };
@@ -315,7 +344,7 @@ const OPEN_ESQL: Book = Book {
     older: &[],
     label: false,
     by_level: false,
-    partial: &[],
+    settled: &[],
     coverage: &[],
     strict: &[],
 };
@@ -340,8 +369,8 @@ const VERSIONS: &[(&str, &str)] = &[
     ("7.0", "MF:21"),
     ("8.0", "MF:22"),
     ("9.0", "MF:22"),
-    ("10.0", "MF"),
-    ("11.0", "MF"),
+    ("10.0", "MF:11.0"),
+    ("11.0", "MF:11.0"),
     ("12.0", "MF"),
 ];
 
@@ -1800,6 +1829,13 @@ fn levels(spec: &Spec) -> Vec<&'static str> {
     levels
 }
 
+/// The version before, of the same MFLEVEL: 12.0 has the level of 11.0, 24, and no list of changes takes
+/// syntax of 11.0 away, so what a picture of 12.0 leaves out is no syntax to report there. 11.0 has to
+/// report what 12.0 added.
+fn goes_on_from(level: &str) -> Option<&'static str> {
+    (level == "MF").then_some("MF:11.0")
+}
+
 /// [`levels`], where a variable has its name.
 fn levels_of(spec: &Spec) -> Vec<&'static str> {
     levels(spec)
@@ -1823,11 +1859,10 @@ fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, S
             let level = spec.book.versions.iter().find(|x| x.0 == v).unwrap().1;
             // Versions share levels (3.0 and 4.0 are 19): a level which a version that makes the
             // sentence has cannot report it.
-            let made_at_level = family.iter().any(|f| makes(&f.diagram, s, &spec.file) && levels_of(f).contains(&level));
+            let made_at_level = family.iter().any(|f| {
+                makes(&f.diagram, s, &spec.file) && levels_of(f).iter().any(|l| *l == level || Some(*l) == goes_on_from(level))
+            });
             if levels.contains(&level) || made_at_level {
-                continue;
-            }
-            if spec.book.partial.contains(&v.as_str()) && PARTIAL_OPEN.contains(&spec.family.as_str()) {
                 continue;
             }
             let c = complaints(&parse(&program(spec, &text, None), level));
@@ -1842,11 +1877,11 @@ fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, S
     // of the levels before either.
     let refused = levels.iter().all(|l| spec.known.iter().any(|k| k.sentence == text && k.says(&format!("{l} accepted"))));
     if let Some(before) = spec.before.as_ref().filter(|_| !refused) {
-        // The first version of the spec which is not partial: a spec may name 2.1 to 2.3 by the
+        // The first version of the spec after the settled ones: a spec may name 2.1 to 2.3 by the
         // English pages of 2.1 and then a later version, where the versions between give the
         // syntax as text (HRLHLHPDFX14IMG).
-        let first_full = spec.versions.iter().find(|v| !spec.book.partial.contains(&v.as_str())).unwrap_or(&spec.versions[0]);
-        let first = spec.book.versions.iter().position(|x| x.0 == first_full).unwrap();
+        let first_later = spec.versions.iter().find(|v| !spec.book.settled.contains(&v.as_str())).unwrap_or(&spec.versions[0]);
+        let first = spec.book.versions.iter().position(|x| x.0 == first_later).unwrap();
         let has = |v: &str| family.iter().any(|f| f.versions.iter().chain(f.images.iter().map(|i| &i.0)).any(|x| x == v));
         let level_of = |v: &str| spec.book.versions.iter().find(|x| x.0 == v).unwrap().1;
         let taken: Vec<&str> = spec.book.versions.iter().filter(|(v, _)| has(v)).map(|x| x.1).collect();
@@ -1858,14 +1893,9 @@ fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, S
             }
             done.push(*level);
             let new = from.map_or(before.new, |f| i < f);
-            // What the grammar cannot yet tell at the levels of the partial versions
-            // (PARTIAL_OPEN): that they report syntax which came later.
-            if new && spec.book.partial.contains(v) && PARTIAL_OPEN.contains(&spec.family.as_str()) {
-                continue;
-            }
             let c = complaints(&parse(&program(spec, &text, None), level));
             let what = if new { "flagged" } else { "accepted" };
-            out.push((format!("{level} {what}"), c.is_empty() != new, format!("before {first_full}; {}", c.join("; "))));
+            out.push((format!("{level} {what}"), c.is_empty() != new, format!("before {first_later}; {}", c.join("; "))));
         }
     }
     // FLAG reports what goes through a box with none of its icons, at the last level of the
@@ -1890,6 +1920,11 @@ fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, S
 #[test]
 fn diagrams_of_micro_focus() {
     check(&MICRO_FOCUS);
+}
+
+#[test]
+fn diagrams_of_micro_focus_level_12() {
+    check(&MICRO_FOCUS_12);
 }
 
 #[test]
@@ -1991,36 +2026,6 @@ fn before_accepted_from_must_precede_the_spec() {
     parse_spec(&file, &MICRO_FOCUS);
 }
 
-/// Diagrams of which a later version draws syntax that the image of 3.0 (and so of the partial
-/// versions which have its bytes) does not have, and which the grammar takes at levels 16 to 18:
-/// 3.0 and 4.0 share level 19, so a later variant made at 4.0 never had to be reported at the
-/// level of 3.0, and the grammar has no mark which tells 16 to 18 from 19. The checks that the
-/// partial levels report it are left out until the grammar can tell (T0103); this list is
-/// to be emptied. The same holds for JVM families whose picture of 2.1 to 2.2 Update 2 draws less
-/// than that of 2.3, which shares level 18 with 2.2 Update 2, and of which no other page dates
-/// the rest (GUID-123C80FB): levels 16 and 17
-/// are to report it. T0103 took out all 47 families (the list is empty, 2026-12-22): marks by level (Cobol.kg, Directives.kg; the test
-/// micro_focus_2x_later_syntax_by_level of dialects.rs) or `known:` lines with their pages.
-const PARTIAL_OPEN: &[&str] = &[
-];
-
-/// The `known:` line which covers a check at the level of a partial version: the same sentence
-/// and outcome at the level of the first version of the book which is not partial. A spec names a
-/// partial version only where that version draws the syntax of the spec (an image with the bytes
-/// of 3.0 or of 5.0, a picture drawn again with the same syntax, as HRLHLHPDF310IMG@2.1-2.3, or
-/// the same syntax given as text, as HRLHLHPDF212 of 2.1), so the reason of the line is the same.
-fn carry_known(spec: &Spec, text: &str, what: &str) -> Option<usize> {
-    let book = spec.book;
-    let (level, outcome) = what.split_once(' ')?;
-    let partial_level = book.versions.iter().any(|(v, l)| *l == level && book.partial.contains(v));
-    let full = book.versions.iter().find(|(v, _)| !book.partial.contains(v))?.1;
-    if !partial_level || level == full {
-        return None;
-    }
-    let carried = format!("{full} {outcome}");
-    spec.known.iter().position(|k| k.sentence == text && k.says(&carried))
-}
-
 /// Checks the specs of the book, and prints how many of its diagrams are transcribed.
 fn check(book: &'static Book) {
     let specs = specs(book);
@@ -2033,7 +2038,6 @@ fn check(book: &'static Book) {
     struct Done {
         failures: Vec<String>,
         count: usize,
-        carried_known: usize,
         /// (`sentence`, `what`) of each `known:` line which no sentence used.
         unused: Vec<(String, String)>,
         file: String,
@@ -2049,7 +2053,6 @@ fn check(book: &'static Book) {
     let done = parallel::each(&specs, || (), |_, spec| {
         let mut failures = Vec::new();
         let mut count = 0;
-        let mut carried_known = 0;
         let mut unused = Vec::new();
         let mut taken: BTreeMap<&'static str, (usize, usize, usize)> = BTreeMap::new();
         let mut strict: BTreeMap<String, (usize, usize, usize)> = BTreeMap::new();
@@ -2108,15 +2111,6 @@ fn check(book: &'static Book) {
                             ));
                         }
                     }
-                    // A partial version is named by a spec only where its image has the bytes of the
-                    // first version which is not partial: a `known:` line of the level of that version
-                    // holds for the partial levels too, for the same reason.
-                    let carried = known.is_none().then(|| carry_known(spec, &text, &what)).flatten();
-                    if let Some(k) = carried {
-                        known_used[k] = true;
-                        carried_known += 1;
-                        continue;
-                    }
                     match (ok, known) {
                         (true, None) => {}
                         (false, Some(k)) => known_used[k] = true,
@@ -2143,11 +2137,10 @@ fn check(book: &'static Book) {
                 }
             }
         }
-        Done { failures, count, carried_known, unused, file: spec.file.clone(), taken, strict }
+        Done { failures, count, unused, file: spec.file.clone(), taken, strict }
     });
-    // The coverage of each version which is not partial.
-    let mut coverage: Vec<(&str, Coverage)> =
-        book.versions.iter().filter(|(v, _)| !book.partial.contains(v)).map(|(v, _)| (*v, Coverage::default())).collect();
+    // The coverage of each version.
+    let mut coverage: Vec<(&str, Coverage)> = book.versions.iter().map(|(v, _)| (*v, Coverage::default())).collect();
     for (spec, d) in specs.iter().zip(&done) {
         if spec.check.is_some() {
             continue;
@@ -2162,9 +2155,9 @@ fn check(book: &'static Book) {
             c.gaps += gaps;
         }
     }
-    // The strict mode of each level of a version which is not partial.
+    // The strict mode of each level.
     let mut strict: Vec<(&str, Strict)> = Vec::new();
-    for (_, level) in book.versions.iter().filter(|(v, _)| !book.partial.contains(v)) {
+    for (_, level) in book.versions {
         if strict.iter().all(|s| s.0 != *level) {
             strict.push((level, Strict::default()));
         }
@@ -2179,11 +2172,9 @@ fn check(book: &'static Book) {
     }
     let mut failures = Vec::new();
     let mut count = 0;
-    let mut carried_known = 0;
     for d in done {
         failures.extend(d.failures);
         count += d.count;
-        carried_known += d.carried_known;
         for (sentence, what) in d.unused {
             if !failures.iter().any(|f| f.contains(&format!("`{sentence}`"))) {
                 failures.push(format!("{}: `known: {sentence} | {what}` is made by no sentence", d.file));
@@ -2229,17 +2220,16 @@ fn check(book: &'static Book) {
         families.keys().filter(|f| !newest.contains(*f)).count(),
         specs.len()
     );
-    // Each partial version is settled family by family: a family whose picture the version
+    // Each of these versions is settled family by family: a family whose picture the version
     // draws names it (by `versions` or `image`); every other family begins with a later
     // version, and its `before:` (required by `by_level`, below) gives what the level of the
-    // version does with its syntax. A family which names versions before and after a partial
-    // version but not that version would leave it unsettled (T0433: the pictures of 2.3,
-    // 2.3U1 and 2.3U2 read page by page, docs/dialects/compatibility-notes/diagrams.md).
+    // version does with its syntax. A family which names versions before and after one
+    // but not that version would leave it unsettled (docs/dialects/compatibility-notes/diagrams.md).
     // A family which ends before the version is a picture which later books dropped, as the
     // VALUE OF LABEL clause of the chapter for RM/COBOL version 2.0 (HRLHLHDRMF03IMG, 2.1 to
-    // 2.2U2; T0434): it is one of the lists of older versions, not of the newest.
+    // 2.2U2): it is one of the lists of older versions, not of the newest.
     let position = |v: &str| book.versions.iter().position(|x| x.0 == v).unwrap();
-    for v in book.partial {
+    for v in book.settled {
         let at = position(v);
         let (mut drawn, mut later, mut ended) = (0, 0, 0);
         for (id, family) in &families {
@@ -2260,13 +2250,8 @@ fn check(book: &'static Book) {
         let ended = if ended > 0 { format!(", {ended} ended before") } else { String::new() };
         println!("{} {v}: {drawn} of {} families drawn, the other {later} later (`before:`){ended}", book.title, families.len());
     }
-    if !book.partial.is_empty() {
-        println!("checks of the partial versions which a `known:` line of the first full version covers: {carried_known}");
-        println!("diagrams whose later syntax the partial levels are not yet checked to report (PARTIAL_OPEN): {}", PARTIAL_OPEN.len());
-    }
     // The diagrams which the first version of the book does not have: by `before`, the levels
-    // before them report their syntax or take it. Partial versions count: each family names
-    // them, has a spec of its own for them, or says `before:`.
+    // before them report their syntax or take it.
     let first = book.versions[0].0;
     let later: Vec<&str> = families
         .iter()
@@ -2305,7 +2290,7 @@ fn check(book: &'static Book) {
     // check is a gap. Only for books whose strict mode goes by level, where the `known:` lines of
     // `flagged` say which are exceptions.
     for (level, s) in strict.iter().filter(|_| book.by_level) {
-        let versions: Vec<&str> = book.versions.iter().filter(|(v, l)| l == level && !book.partial.contains(v)).map(|x| x.0).collect();
+        let versions: Vec<&str> = book.versions.iter().filter(|(_, l)| l == level).map(|x| x.0).collect();
         println!(
             "strict mode of {} {level} ({}): {}/{} checks reported ({:.1}%), {} not reported by a sourced exception, {} not reported (gaps); {}",
             book.title,
@@ -2369,7 +2354,7 @@ fn sentences_cover_each_part() {
 // files; without it the test fails when they are not what the lists and specs give.
 
 /// The books in the order of the overview.
-const OVERVIEW_BOOKS: &[&Book] = &[&MICRO_FOCUS, &IBM, &FUJITSU, &RM_COBOL, &HITACHI, &ACUCOBOL, &OPEN_ESQL];
+const OVERVIEW_BOOKS: &[&Book] = &[&MICRO_FOCUS, &MICRO_FOCUS_12, &IBM, &FUJITSU, &RM_COBOL, &HITACHI, &ACUCOBOL, &OPEN_ESQL];
 
 /// A spec file as the overview shows it.
 struct OverviewSpec {

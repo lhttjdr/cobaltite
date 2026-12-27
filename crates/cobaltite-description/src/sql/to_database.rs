@@ -1810,7 +1810,7 @@ pub(super) fn only_given(text: &str, name: &str) -> bool {
 
 /// [`gives`], with each place of each bind variable into `uses`, in the order of the text.
 fn gives_at(text: &str, uses: &mut Vec<Use>) -> Vec<Gives> {
-    use cobaltite_runtime::sql::{PLSQL_NO_CALL as NO_CALL, PLSQL_READ_ONLY as READ_ONLY};
+    use cobaltite_runtime::sql::{PLSQL_BEFORE_OPERAND as BEFORE_OPERAND, PLSQL_NO_CALL as NO_CALL, PLSQL_READ_ONLY as READ_ONLY};
     // Words after which a bind variable is no longer one of INTO.
     const END_INTO: &[&str] = &[
         "BEGIN", "ELSE", "END", "FROM", "GROUP", "HAVING", "LOOP", "ORDER", "RETURNING", "SELECT", "SET", "THEN", "USING", "VALUES", "WHEN",
@@ -1828,6 +1828,8 @@ fn gives_at(text: &str, uses: &mut Vec<Use>) -> Vec<Gives> {
         Quoted,
         /// The dot or @ (of a database link) of a name which is not in one piece.
         Joint,
+        /// A text literal.
+        Text,
         Other,
     }
     let chars: Vec<char> = text.chars().collect();
@@ -1840,7 +1842,7 @@ fn gives_at(text: &str, uses: &mut Vec<Use>) -> Vec<Gives> {
             _ if c.is_whitespace() => i += 1,
             '\'' | '"' => {
                 i = literal_end(&chars, i);
-                tokens.push(if c == '"' { Token::Quoted } else { Token::Other });
+                tokens.push(if c == '"' { Token::Quoted } else { Token::Text });
             }
             // The range of a loop, which joins no name.
             '.' if chars.get(i + 1) == Some(&'.') => {
@@ -1907,35 +1909,85 @@ fn gives_at(text: &str, uses: &mut Vec<Use>) -> Vec<Gives> {
     let mut given: Vec<Gives> = Vec::new();
     // For each open parenthesis, whether it is the arguments of a call which may give values.
     let mut calls: Vec<bool> = Vec::new();
+    // And whether it can be a call or the index of a collection.
+    let mut holds: Vec<bool> = Vec::new();
     let mut into = false;
     let mut into_depth = 0;
+    // In a statement of SQL or a query, how many parentheses are open around it: a function which SQL calls has no OUT parameter (ORA-06572,
+    // Database Error Messages 19), so that only INTO gives a value there. But the text does not tell a function from a collection of PL/SQL,
+    // whose index PL/SQL works out before (measured at Oracle Database Free 23.26.4): a call in the parentheses of another name, ARR(F(:A)), counts as one of PL/SQL.
+    let mut sql: Option<usize> = None;
+    let word = |p: Option<usize>| match p.and_then(|p| tokens.get(p)) {
+        Some(Token::Word(w)) => w.as_str(),
+        _ => "",
+    };
+    // Whether the word at p is a piece of a longer name, such as "S".LENGTH or P@LINK, but not the first.
+    let is_piece = |p: usize| match p.checked_sub(1).map(|q| &tokens[q]) {
+        Some(Token::Joint) => true,
+        Some(Token::Word(w)) => w.ends_with('.') && !w.ends_with(".."),
+        _ => false,
+    };
+    // SELECT, INSERT and UPDATE are reserved words; DELETE and MERGE are not, so only where a statement surely begins. WITH begins no more than
+    // the SELECT after it does, and is also in TIMESTAMP WITH TIME ZONE.
+    let begins_sql = |p: usize, w: &str| {
+        !is_piece(p)
+            && match w {
+                "SELECT" | "INSERT" | "UPDATE" => true,
+                "DELETE" | "MERGE" => {
+                    word(Some(p + 1)) == if w == "DELETE" { "FROM" } else { "INTO" }
+                        && (p == 0 || tokens[p - 1] == Token::End || matches!(word(Some(p - 1)), "BEGIN" | "THEN" | "ELSE" | "LOOP"))
+                }
+                _ => false,
+            }
+    };
+    // The clause USING (:A) of EXECUTE IMMEDIATE and OPEN comes after an operand, a call of a name USING does not.
+    let is_using = |p: usize| match p.checked_sub(1).map(|q| &tokens[q]) {
+        Some(Token::Bind(..) | Token::Close | Token::Quoted | Token::Text) => true,
+        Some(Token::Word(w)) => !NO_CALL.contains(&w.as_str()) && !BEFORE_OPERAND.contains(&w.as_str()),
+        _ => false,
+    };
     for (p, token) in tokens.iter().enumerate() {
+        if let Token::Word(w) = token {
+            if sql.is_none() && begins_sql(p, w) {
+                sql = Some(calls.len());
+            }
+            // The parentheses of a query are neither a call nor an index.
+            if w == "SELECT" && p > 0 && tokens[p - 1] == Token::Open {
+                calls.pop();
+                calls.push(false);
+                holds.pop();
+                holds.push(false);
+            }
+        }
         match token {
             Token::Open => {
-                // The last piece of a name of more pieces, such as "S".LENGTH or P@LINK, is that of no function of SQL.
-                let joined = match p.checked_sub(2).map(|q| &tokens[q]) {
-                    Some(Token::Joint) => true,
-                    Some(Token::Word(w)) => w.ends_with('.') && !w.ends_with(".."),
-                    _ => false,
-                };
+                // The last piece of a name of more pieces is that of no function of SQL.
+                let joined = p > 0 && is_piece(p - 1);
                 let call = match p.checked_sub(1).map(|q| &tokens[q]) {
                     Some(Token::Quoted) => true,
+                    Some(Token::Word(w)) if w == "USING" && !joined => !is_using(p - 1),
                     Some(Token::Word(w)) => joined || !NO_CALL.contains(&w.as_str()) && !READ_ONLY.contains(&w.as_str()),
                     _ => false,
                 };
                 calls.push(call);
+                holds.push(call || matches!(p.checked_sub(1).map(|q| &tokens[q]), Some(Token::Close | Token::Bind(..))));
             }
             Token::Close => {
                 calls.pop();
+                holds.pop();
+                sql = sql.filter(|depth| calls.len() >= *depth);
             }
-            Token::End => into = false,
+            Token::End => {
+                into = false;
+                sql = None;
+            }
             Token::Word(w) if w == "INTO" => {
                 into = true;
                 into_depth = calls.len();
             }
             // LIMIT of FETCH ... BULK COLLECT INTO (PL/SQL Language Reference 19, "FETCH Statement"), whose number the block reads. It is no
             // reserved word, so a target can have the name, after INTO or a comma (T0686).
-            Token::Word(w) if w == "LIMIT" && !matches!(p.checked_sub(1).map(|q| &tokens[q]), Some(Token::Other)) && !matches!(p.checked_sub(1).map(|q| &tokens[q]), Some(Token::Word(w)) if w == "INTO") => into = false,
+            Token::Word(w) if w == "LIMIT" && !matches!(p.checked_sub(1).map(|q| &tokens[q]), Some(Token::Text | Token::Other)) && !matches!(p.checked_sub(1).map(|q| &tokens[q]), Some(Token::Word(w)) if w == "INTO") => into = false,
             Token::Word(w) if END_INTO.contains(&w.as_str()) => into = false,
             Token::Bind(name, false) => {
                 // After its indicator (:X:I or :X INDICATOR :I) and a subscript, :=.
@@ -1958,9 +2010,10 @@ fn gives_at(text: &str, uses: &mut Vec<Use>) -> Vec<Gives> {
                     }
                 }
                 let out = matches!(p.checked_sub(1).map(|q| &tokens[q]), Some(Token::Word(w)) if w == "OUT");
+                let in_index = |depth: usize| calls.len() > depth && holds[depth..calls.len() - 1].contains(&true);
                 let gets = match () {
                     _ if tokens.get(q) == Some(&Token::Assign) || into || out => Gives::Surely,
-                    _ if calls.last() == Some(&true) => Gives::Perhaps,
+                    _ if calls.last() == Some(&true) && sql.is_none_or(in_index) => Gives::Perhaps,
                     _ => Gives::Not,
                 };
                 // In the subscript of a variable of INTO, INTO :A(:B(1)), it is read.
@@ -2335,6 +2388,30 @@ mod tests {
         assert_eq!(given_values("BEGIN FETCH C BULK COLLECT INTO :A, :B LIMIT :V(1); END;"), [true, true, false]);
         assert_eq!(given_values("BEGIN FETCH C BULK COLLECT INTO X LIMIT :V; END;"), [false]);
         assert_eq!(given_values("BEGIN SELECT A, B INTO LIMIT, :A FROM T; SELECT A, B, C INTO X, LIMIT, :B FROM T; END;"), [true, true]);
+        // What SQL calls has no OUT parameter (ORA-06572, Database Error Messages 19), to the end of the statement or of the query.
+        assert_eq!(given_values("BEGIN SELECT ANY_VALUE(:A), MY_F(:B, S.G(:C)) INTO :D FROM TABLE(H(:E)); END;"), [false, false, true, true, false]);
+        // S.G(:C) above and these: MY_F, ARR and A(1) can be collections of PL/SQL, whose index is not of SQL.
+        assert_eq!(given_values("BEGIN INSERT INTO T VALUES (ARR(F(:A)), ARR(:B), A(1)(F(:C)), :V(F(:D))); END;"), [true, false, true, false, true]);
+        assert_eq!(given_values("BEGIN INSERT INTO T (SELECT F(:A) FROM U UNION (SELECT F(:B) FROM U)); END;"), [false, false]);
+        // WITH in a data type and a condition begins no query.
+        assert_eq!(given_values("DECLARE T TIMESTAMP WITH TIME ZONE := F(:A); BEGIN NULL; END;"), [true]);
+        assert_eq!(given_values("DECLARE FUNCTION G RETURN TIMESTAMP WITH LOCAL TIME ZONE IS BEGIN P(:B); RETURN NULL; END; BEGIN NULL; END;"), [true]);
+        assert_eq!(given_values("BEGIN IF X IS JSON WITH UNIQUE KEYS THEN P(:A); END IF; EXECUTE IMMEDIATE MERGE INTO X USING F(:B); X := TRIM(DELETE FROM F(:C)); END;"), [true; 3]);
+        assert_eq!(given_values("BEGIN MERGE INTO T USING (SELECT F(:A) C FROM U) S ON (T.K = S.C) WHEN MATCHED THEN UPDATE SET V = G(:B); P(:C); END;"), [false, false, true]);
+        assert_eq!(given_values("BEGIN SELECT 1 INTO N FROM T JOIN U USING (C) WHERE F(:A) = 1; DELETE FROM T WHERE K = F(:B); UPDATE T SET A = F(:C); INSERT INTO T VALUES (F(:D)); END;"), [false; 4]);
+        assert_eq!(given_values("BEGIN FOR R IN (SELECT F(:A) C FROM T) LOOP P(:B); END LOOP; OPEN C FOR WITH Q AS (SELECT F(:C) C FROM T) SELECT C FROM Q; P(:D); END;"), [false, true, false, true]);
+        assert_eq!(given_values("BEGIN P(CURSOR(SELECT F(:A), :B FROM T), :C); UPDATE T SET A = F(:D) RETURNING G(A) INTO :E; END;"), [false, false, true, false, true]);
+        // Names of the block, as no reserved words: ANY_VALUE, USING, DELETE and MERGE.
+        assert_eq!(given_values("BEGIN ANY_VALUE(:A); USING(:B); DELETE(:C); MERGE(:D); X := USING(:E); IF USING(:F) THEN USING(:G); END IF; END;"), [true; 7]);
+        assert_eq!(given_values("BEGIN T.DELETE(:A); \"S\".SELECT(:B); IF DELETE THEN P(:C); END IF; FETCH MERGE INTO X; END;"), [true; 3]);
+        // The clause USING, whose binds are IN if nothing is before them ("EXECUTE IMMEDIATE Statement" and "OPEN FOR Statement" of the PL/SQL
+        // Language Reference 19), and words before a parenthesis.
+        assert_eq!(given_values("BEGIN EXECUTE IMMEDIATE 'X' USING (:A), OUT :B; OPEN C FOR S USING (:C); EXECUTE IMMEDIATE :D USING (:E); EXECUTE IMMEDIATE F(:F) USING (:G), G(:H); END;"), [false, true, false, false, false, true, false, true]);
+        assert_eq!(
+            given_values("BEGIN OPEN C FOR USING(:A); EXECUTE IMMEDIATE USING(:B) USING (:C); FETCH C BULK COLLECT INTO T LIMIT USING(:D); IF X LIKE Y ESCAPE USING(:E) THEN NULL; END IF; FOR I IN REVERSE USING(:F) .. 9 LOOP NULL; END LOOP; END;"),
+            [true, true, false, true, true, true]
+        );
+        assert_eq!(given_values("DECLARE N NUMBER DEFAULT (:A); BEGIN IF N BETWEEN (:B) AND (:C) OR N LIKE (:D) THEN NULL; END IF; END;"), [false; 4]);
         // A quote in q'...' is a character (SQL Language Reference 19, "Text Literals"; T0686).
         assert_eq!(given_values("BEGIN :A := q'[it's]'; :B := NQ'!it's :X!'; IF :C = q'<'>' THEN NULL; END IF; END;"), [true, true, false]);
     }
@@ -2362,6 +2439,8 @@ mod tests {
             "BEGIN P(:V(2)); END;",
             "BEGIN :V(2) := 'A'; :N := :V.COUNT; END;",
             "BEGIN :W(2) := 'A'; END;",
+            // SQL reads what it gives to a function (ORA-06572).
+            "BEGIN SELECT A INTO :V(2) FROM T WHERE F(:V(1)) = 1; END;",
         ] {
             assert!(!only_given(text, "V"), "{text}");
         }

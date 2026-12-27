@@ -102,7 +102,7 @@ fn manifest() {
     let out = root.join("out");
     analyze(&root, &out);
     let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
-    assert_eq!(manifest["format"], 18);
+    assert_eq!(manifest["format"], 19);
     assert_eq!(manifest["layer"], "base");
     let unit = &manifest["units"]["src/main.cbl"];
     assert_eq!(unit["programs"], serde_json::json!(["program:MAIN", "program:MAIN/INNER"]));
@@ -1172,9 +1172,10 @@ fn files_assigned_to_words_hrlhlhpdf209_hrcdrhcdir1d() {
         let toml = format!("[project]\nname = \"t\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"{dialect}\"\n{directives}");
         std::fs::write(root.join("cobaltite.toml"), toml).unwrap();
         let description = if sort { "SD" } else { "FD" };
+        let other = if assign.contains("OTHER-FILE") { "FD OTHER-FILE.\n01 Q PIC X(10).\n" } else { "" };
         let source = format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO {assign}.\n\
-             DATA DIVISION.\nFILE SECTION.\n{description} F.\n01 R PIC X(10).\nWORKING-STORAGE SECTION.\n01 WS-NAME PIC X(8).\n01 G.\n05 N PIC X(8).\nPROCEDURE DIVISION.\n    STOP RUN.\n"
+             DATA DIVISION.\nFILE SECTION.\n{description} F.\n01 R PIC X(10).\n{other}WORKING-STORAGE SECTION.\n01 WS-NAME PIC X(8).\n01 G.\n05 N PIC X(8).\nPROCEDURE DIVISION.\n    STOP RUN.\n"
         );
         std::fs::write(root.join("src/w.cbl"), source).unwrap();
         analyze(&root, &out);
@@ -1234,6 +1235,10 @@ fn files_assigned_to_words_hrlhlhpdf209_hrcdrhcdir1d() {
         ("ibm", "", "WS-NAME", Some("NAME")),
         ("gc", "", "WS-NAME", None),
         ("gc", "", "dataf", None),
+        // The file-name of the SELECT itself: cobc 3.2 opens the file F.
+        ("gc", "", "F", Some("F")),
+        // The name of another file, which `run` refuses for Micro Focus, as it is no data item (HRLHLHPDF209).
+        ("mf", "", "OTHER-FILE.\n    SELECT OTHER-FILE ASSIGN TO DYNAMIC WS-NAME", None),
         // A word which only ASSIGN has: the name of the file by the page of 2.3 Update 1, 2.3 Update 2 and 6.0, else the point UFI027,
         // which the policy of the project decides.
         ("mf:2.3U1", "", "dataf", Some("dataf")),
@@ -1627,8 +1632,10 @@ fn units_plain_and_gzip_graph() {
 /// which told offsets, lengths and group sizes where the storage rules of the version are not known (format 14); format 14, whose
 /// calls of IBM MQ did not tell the fields from ObjectRecPtr on, nor those of the option structures,
 /// nor `mq_version` (format 15); format 15, whose statements of SQL did not tell what is left out (`sql-text` and
-/// `sql-name`, format 16); and format 16, whose `text` of a CONNECT had its password (format 17); and format 17, without the names of files
-/// which ASSIGN gives as words (format 18).
+/// `sql-name`, format 16); format 16, whose `text` of a CONNECT had its password (format 17); format 17, without the names of files
+/// which ASSIGN gives as words (format 18); and format 18, whose ids of methods did not tell the type after AS, nor the
+/// parameters in the header of the method, nor the interface after FOR,
+/// nor those of indexers and iterators their parameters (format 19).
 #[test]
 fn old_base_format_is_refused() {
     let root = copy_of("incremental", "old-base");
@@ -1636,14 +1643,14 @@ fn old_base_format_is_refused() {
     analyze(&root, &base);
     let path = base.join("manifest.json");
     let upper = outside(&root, "upper");
-    for old in [1, 11, 12, 13, 14, 15, 16, 17] {
+    for old in [1, 11, 12, 13, 14, 15, 16, 17, 18] {
         let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         m["format"] = serde_json::json!(old);
         std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
         let run = cobaltite().arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
         assert_ne!(run.status.code(), Some(0));
         let err = String::from_utf8_lossy(&run.stderr);
-        assert!(err.contains(&format!("format {old},")) && err.contains("format 18") && err.contains("write a new base layer"), "{err}");
+        assert!(err.contains(&format!("format {old},")) && err.contains("format 19") && err.contains("write a new base layer"), "{err}");
     }
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&base);
@@ -2142,6 +2149,29 @@ fn columns_of_names_with_white_space() {
     columns_of_statements("spaced-name", &cases);
 }
 
+/// Names of columns with the schema of their table, schema.table.column ("Simple Expressions", page 3 of chapter 5 of the SQL
+/// Language Reference 26), and with SQL Server its database; alias.column.attribute of an object type is the column ("Object
+/// Access Expressions" of the same chapter). A column before COLLATE ("COLLATE Operator", page 4 of chapter 4) is read as any.
+#[test]
+fn columns_of_names_with_a_schema() {
+    let one = ["READS column:S.T1.A", "READS column:S.T1.B", "READS table:S.T1"];
+    let cases: [(&str, &[&str]); 12] = [
+        ("SELECT S.T1.A INTO :X FROM S.T1 WHERE S.T1.B LIKE :X", &one),
+        ("SELECT S.T1.A INTO :X FROM S.T1 WHERE S.T1.B IN (:X) AND T1.B IS NULL", &one),
+        ("SELECT S.T1.A INTO :X FROM S.T1 E WHERE S.T1.B = :X", &one),
+        ("SELECT S.T1.A INTO :X FROM T1 WHERE T1.B = :X", &["READS column:T1.A", "READS column:T1.B", "READS table:T1"]),
+        ("SELECT S.T1.A, R.T1.C INTO :X, :X FROM S.T1, R.T1", &["READS column:R.T1.C", "READS column:S.T1.A", "READS table:R.T1", "READS table:S.T1"]),
+        ("SELECT DB.S.T1.A, S.T1.B INTO :X, :X FROM DB.S.T1", &["READS column:DB.S.T1.A", "READS column:DB.S.T1.B", "READS table:DB.S.T1"]),
+        ("SELECT E.A.CITY INTO :X FROM T1 E WHERE E.B.PLACE.TOWN LIKE :X", &["READS column:T1.A", "READS column:T1.B", "READS table:T1"]),
+        ("SELECT E.A INTO :X FROM T1 E WHERE EXISTS (SELECT 1 FROM T2 WHERE T2.K = E.B.CITY)", &["READS column:T1.A", "READS column:T1.B", "READS column:T2.K", "READS table:T1", "READS table:T2"]),
+        ("DELETE FROM S.T1 WHERE S.T1.B = :X", &["READS column:S.T1.B", "WRITES table:S.T1"]),
+        ("SELECT A INTO :X FROM T1 WHERE B COLLATE BINARY_CI LIKE :X", &["READS column:T1.A", "READS column:T1.B", "READS table:T1"]),
+        ("SELECT A COLLATE BINARY_CI INTO :X FROM T1 WHERE :X COLLATE BINARY_CI IN (B COLLATE BINARY_CI)", &["READS column:T1.A", "READS column:T1.B", "READS table:T1"]),
+        ("SELECT A INTO :X FROM T1 WHERE B AT TIME ZONE 'UTC' LIKE :X", &["READS column:T1.A", "READS column:T1.B", "READS table:T1"]),
+    ];
+    columns_of_statements("schema-name", &cases);
+}
+
 /// The columns of MERGE by the names of its table and of what USING names (merge_into_clause and merge_using_clause of
 /// MERGE, SQL Language Reference 26), in ON and in each branch. A query of USING gives the names in it to no other part.
 /// The columns which a branch sets or inserts are of the table of MERGE, also without a qualifier.
@@ -2393,8 +2423,13 @@ fn columns_beside_table_hints() {
 /// a name is, or which table is changed, the text does not tell. A statement of which all is exported has neither.
 #[test]
 fn tables_and_columns_left_out() {
-    let cases: [(&str, &[&str]); 41] = [
+    let cases: [(&str, &[&str]); 45] = [
         ("SELECT A INTO :X FROM T1 WHERE K = 1", &[]),
+        ("SELECT S.T1.A COLLATE BINARY_CI INTO :X FROM S.T1 WHERE S.T1.K COLLATE BINARY_CI LIKE :X", &[]),
+        ("SELECT E.A.CITY INTO :X FROM T1 E", &[]),
+        // No table of the statement has the name.
+        ("SELECT R.T1.A INTO :X FROM S.T1", &["sql-name"]),
+        ("SELECT A INTO :X FROM T1 WHERE K AT TIME ZONE 'UTC' LIKE :X", &["sql-text"]),
         ("UPDATE T1 SET A = T2.B FROM T2 WHERE T1.K = T2.K", &[]),
         ("INSERT ALL INTO T1 (A) VALUES (B) SELECT B FROM T2", &[]),
         ("UPDATE T1 SET A = SYSTIMESTAMP WHERE B IS DISTINCT FROM C", &[]),
@@ -3078,7 +3113,7 @@ fn storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q() {
         for unit in ["t.cbl", "shows.cbl"] {
             assert_eq!(manifest["units"][unit]["errors"], serde_json::json!([]), "{dialect}: {manifest}");
         }
-        assert_eq!(manifest["format"], serde_json::json!(18));
+        assert_eq!(manifest["format"], serde_json::json!(19));
         let graph: Vec<serde_json::Value> = read_text(&out.join("graph.ndjson")).lines().map(|l| serde_json::from_str(l).unwrap()).collect();
         let _ = std::fs::remove_dir_all(&root);
         let nodes = |label: &str| -> std::collections::BTreeMap<String, serde_json::Value> {

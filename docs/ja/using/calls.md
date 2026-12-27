@@ -243,7 +243,7 @@ directives = ['PROTOTYPE"REQUIRED WARNING"']
       $SET PROTOTYPE"REQUIRED WARNING"
 ```
 
-コマンドラインでは次のように書きます。
+コマンドラインでは次のように書きます。これは bash と PowerShell 7.3 以降の書き方です（[`cmd.exe` と Windows PowerShell 5.1 の書き方](input/README.md#quotation-marks-on-the-command-line)）。
 
 ```
 cobaltite check --dialect MF --directives 'PROTOTYPE"REQUIRED WARNING"' PROG.cbl

@@ -14,6 +14,7 @@ pub mod arithmetic;
 pub mod programs;
 pub mod undefined;
 pub mod unknown;
+mod bits;
 mod calls;
 mod conventions;
 mod cics;
@@ -63,14 +64,14 @@ use cobaltite_runtime::text::Search;
 use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Figurative, Form, Kind};
 
 pub use communication::{Communication, Direction, Ending, PathKind};
-pub use conventions::{check_called_by_system, refused_call, returning_first, Convention, ReturningFirst};
+pub use conventions::{check_called_by_system, refused_calls, returning_first, Convention, ReturningFirst};
 pub use calls::{check_main_program, check_parameter_count, check_return_codes, check_returning, is_little, is_of_type, misplaced, not_of_type, passed, returns_bytes, system_area, with_giving, Passed};
 pub use syntax::{copies, Copies};
 pub use data::Datum;
 pub use lower::{join, lower, lower_debugging, Options};
 pub use cobaltite_rules::{ByValue, Objects, Pointers, ProgramNames, Screens, Surroundings};
 pub use markup::{Element, Flag, Generate, Indicator, Markup, ParseJson, ParseXml, Role, Shape, XmlForm, XmlItems};
-pub use objects::{Invoke, Invoked, Java, Method, Sent, Unit, BASE, ROOT};
+pub use objects::{check_classes, ClassFaults, Invoke, Invoked, Java, Method, Sent, Unit, BASE, ROOT};
 pub use outside::Outside;
 pub use pointers::{Address, Based};
 pub use rules::{file_rules, shape, style, DivisionByZero, FirstValue, MissingForUpdate, Precision, RestOfArea, Rules};
@@ -159,6 +160,9 @@ pub struct Program {
     /// [MF] Where a CALL passes a copy which only its call prototype asks for: DELIMITED, or a binary item BY VALUE or after
     /// RETURNING of another size or usage than in the prototype (HRLHLHDPF602, HRCDRHCDIR7K). Java has no such copies yet.
     pub prototype_copies: Vec<Position>,
+    /// [MF] The records with a bit data item (USAGE BIT, HRLHLHPDF40Q; GROUP-USAGE BIT, HRLHLHPDF40V): where the first in each
+    /// is described, and what it is. Only the interpreter has places which are bits; the other back ends refuse them.
+    pub bit_items: Vec<(Position, String)>,
     /// [GC] By the rules of GnuCOBOL: a parameter passed on while omitted, and a null address as an argument, are the
     /// points UCA001 and UCA002, as no document of GnuCOBOL tells them.
     pub gnucobol_omitted: bool,
@@ -299,7 +303,7 @@ pub struct Program {
     /// if they are there. A MOVE does not carry marks into them, see [`undefined::carries`].
     pub global_storage: Vec<Range<usize>>,
     /// Whether a statement of it takes or sets the address of a LINKAGE item, see
-    /// [`undefined::refused_call`].
+    /// [`undefined::refused_calls`].
     pub addresses_linkage: bool,
     /// The points of behaviour no manual settles which the policy accepted when the program was lowered,
     /// each with its warning (docs/unspecified-behaviour.md): those of run-time rules without a value.
@@ -1222,6 +1226,15 @@ pub struct Position {
     /// which brought it in if it is in a copybook too. Coverage counts the lines of a copybook for
     /// the copybook and for the program which copied it (docs/execution/coverage.md).
     pub copied_at: Option<Rc<Position>>,
+}
+
+impl Position {
+    /// With `file`, that of the program, where the position has none, as it is not in a copybook; and so for the COPY
+    /// statements which brought its text in: for an error which is told beside those of other sources.
+    pub fn in_file(self, file: &str) -> Position {
+        let copied_at = self.copied_at.map(|c| Rc::new((*c).clone().in_file(file)));
+        Position { file: self.file.or_else(|| Some(file.into())), copied_at, line: self.line, column: self.column }
+    }
 }
 
 /// [`Position`]s of the places of a program's source which are executed: each statement, and the

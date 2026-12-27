@@ -155,7 +155,7 @@ fn function_of_first(column: &Rc<Tree>, name: &str) -> Option<String> {
 }
 
 /// Whether text which is not read goes on after a name with a word or a value, as in `TRIM(LEADING '0' FROM A)` or
-/// `INTERVAL 1 DAY`: the name is then rather a word of that text. COLLATE and AT TIME ZONE follow a value. In a block of
+/// `INTERVAL 1 DAY`: the name is then rather a word of that text. AT TIME ZONE follows a value. In a block of
 /// PL/SQL, `%` makes the name that of a cursor.
 fn is_word_of_unread(column: &Rc<Tree>) -> bool {
     let after = |node: &Rc<Tree>| {
@@ -169,7 +169,7 @@ fn is_word_of_unread(column: &Rc<Tree>) -> bool {
     };
     let word: String = first.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
     match word.as_str() {
-        "COLLATE" | "AT" => false,
+        "AT" => false,
         "" => first.starts_with(['\'', '"', ':']) || first.starts_with('%') && column.ancestor("plsqlSql").is_some(),
         _ => true,
     }
@@ -345,8 +345,9 @@ impl Scope {
         };
         if let Some(t) = name {
             if alias.is_none() {
-                let last = t.rsplit('.').next().unwrap_or_default().to_string();
-                self.names.entry(last).or_insert_with(|| source.clone());
+                for name in shorter_names(&t) {
+                    self.names.entry(name.to_string()).or_insert_with(|| source.clone());
+                }
             }
             self.names.entry(t).or_insert_with(|| source.clone());
         }
@@ -608,14 +609,20 @@ fn can_be_column(pseudocolumn: &Rc<Tree>) -> bool {
     }
 }
 
+/// The names which a table has without its database, and without its schema: S.T and T of DB.S.T.
+fn shorter_names(table: &str) -> impl Iterator<Item = &str> {
+    table.match_indices('.').map(|(at, _)| &table[at + 1..])
+}
+
 /// All names of the tables of a statement, for a column which no query or statement around it explains, as in a
 /// multitable INSERT.
 fn names_in_statement(node: &Rc<Tree>, names: &mut HashMap<String, String>) {
     if node.is_node_named("tableReference") || node.is_node_named("targetTable") {
         if let Some(t) = node.child_named("tableName").filter(|t| query_of_with(t).is_none()) {
             let table = table_text(&t);
-            let last = table.rsplit('.').next().unwrap_or_default().to_string();
-            names.entry(last).or_insert_with(|| table.clone());
+            for name in shorter_names(&table) {
+                names.entry(name.to_string()).or_insert_with(|| table.clone());
+            }
             names.insert(table.clone(), table.clone());
             if let Some(a) = node.child_named("correlationName") {
                 names.insert(all_text_upper(&a), table);
@@ -639,6 +646,31 @@ impl Names {
         // Those of this statement only: another one of a block can give the same name to another table.
         names_in_statement(statement, &mut names.tables);
         names
+    }
+
+    /// The name of a column and what qualifies it: `A` and `S.T` of S.T.A. With E a name of a table of its own, or what a
+    /// block of PL/SQL declares, E.A.B is the attribute B of the column A of an object type (object_access_expression::=,
+    /// chapter 5 of the SQL Language Reference 26). T of S.T.A can also be in FROM without its schema.
+    fn parts(&self, column: &Rc<Tree>) -> Option<(String, Option<String>)> {
+        let name = all_text_upper(&column.child_named("identifier")?);
+        let before: Vec<String> = ["catalogQualifier", "schemaQualifier", "tableQualifier"].iter().filter_map(|n| column.child_named(n)).map(|q| all_text_upper(&q)).collect();
+        let [first, second, ..] = before.as_slice() else {
+            return Some((name, before.first().cloned()));
+        };
+        let table = before.join(".");
+        let insert = insert_table(column);
+        let scopes = scopes(column);
+        let is_known = |q: &str| {
+            insert.as_ref().is_some_and(|i| i.is_named(q)) || scopes.iter().any(|s| s.names.contains_key(q)) || self.tables.contains_key(q)
+        };
+        if is_known(&table) {
+            return Some((name, Some(table)));
+        }
+        if is_known(first) || declared_around(column).iter().any(|(n, _)| n == first) {
+            return Some((second.clone(), Some(first.clone())));
+        }
+        let without_schema = shorter_names(&table).find(|n| self.tables.get(*n).is_some_and(|t| t == n)).map(String::from);
+        Some((name, Some(without_schema.unwrap_or(table))))
     }
 
     /// Whose column this is. `write`: in the list of INSERT or before `=` in SET.
@@ -776,8 +808,7 @@ fn analyze_one(exec: &Rc<Tree>) -> (Vec<Table>, Vec<&'static str>) {
                 return;
             }
             // By its parts: not the white space around the dot, nor the (+) of an outer join.
-            let Some(name) = node.child_named("identifier").map(|c| all_text_upper(&c)) else { return };
-            let qualifier = node.child_named("tableQualifier").map(|q| all_text_upper(&q));
+            let Some((name, qualifier)) = names.parts(node) else { return };
             match names.owner(node, &name, qualifier.as_deref(), write) {
                 Owner::Table(table) => match out.iter_mut().find(|t| t.name == table) {
                     Some(t) => {

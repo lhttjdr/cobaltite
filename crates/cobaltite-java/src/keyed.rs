@@ -111,10 +111,28 @@ impl<'a> Translator<'a> {
             let code = if self.ir.rules.has_gnucobol_statuses { "UFI030" } else { "UFI028" };
             more += &format!(".whenDeleted({})", self.decided_point(code));
         }
+        // [MF] What READ NEXT does after READ PREVIOUS was at the start of the file (HRLHLHPDFB03).
+        if !self.ir.rules.has_gnucobol_statuses && self.reads_backwards(file) {
+            more += &format!(".beforeFirst({})", self.decided_point("UFI038"));
+        }
         if let Some(n) = k.number.as_ref().and_then(number_of).filter(|n| n.digits < 8) {
             more += &format!(".numbersUpTo({})", power(n.digits) - 1);
         }
         (if k.keys.is_empty() { "relative" } else { "indexed" }, more)
+    }
+
+    /// Whether some program has a READ PREVIOUS of the file. The first program which has an EXTERNAL file makes it for all of them.
+    fn reads_backwards(&self, file: FileId) -> bool {
+        (0..self.world.all.len()).any(|id| {
+            self.world.all[id].1.blocks.iter().flat_map(|b| &b.operations).any(|(o, _)| match *o {
+                Operation::Read { file: read, by: Reading::Previous, .. } => {
+                    let (owner, there) = self.home_of(id, read);
+                    let read = &self.world.all[owner].1.files[there];
+                    (owner, there) == (self.id, file) || cobaltite_ir::externals::is_same_file(self.ir, &self.ir.files[file], read)
+                }
+                _ => false,
+            })
+        })
     }
 
     /// The name of the item which is a key.
@@ -137,10 +155,14 @@ impl<'a> Translator<'a> {
 
     /// The same with the RELATIVE KEY.
     fn at_number(&mut self, file: FileId) -> Result<String> {
-        let Some(place) = self.keyed(file).and_then(|k| k.number.as_ref()) else { return Ok(String::new()) };
+        Ok(self.relative_key(file)?.map_or(String::new(), |code| format!("at({code}).")))
+    }
+
+    /// The value of the RELATIVE KEY, if the file has one.
+    pub fn relative_key(&mut self, file: FileId) -> Result<Option<String>> {
+        let Some(place) = self.keyed(file).and_then(|k| k.number.as_ref()) else { return Ok(None) };
         let n = self.number(&Expression::Item(place.clone()))?;
-        let code = if n.kind == Type::Big { format!("{}.longValue()", n.primary()) } else { n.code };
-        Ok(format!("at({code})."))
+        Ok(Some(if n.kind == Type::Big { format!("{}.longValue()", n.primary()) } else { n.code }))
     }
 
     /// The statement which gives the RELATIVE KEY the number of a record which

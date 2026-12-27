@@ -297,16 +297,17 @@ pub fn call_uses<'a>(program: &'a Program, end: &'a End) -> Vec<&'a Place> {
     out
 }
 
-/// An end which calls ([`called`]) of a run which is refused before the run: one which passes BY
+/// The ends which call ([`called`]) of a run which are refused before the run: those which pass BY
 /// REFERENCE an item of a record which READ can leave shorter ([`tracks`]), when a program of the
 /// run takes or sets the address of a LINKAGE item ([`Program::addresses_linkage`]). The program
 /// called can keep that address of the record ("ADDRESS OF", p. 19 of the Language Reference of
 /// 6.4) and read the record through it in a later call, after another READ left its rest undefined
-/// ("READ statement notes"), which is not followed. The index of the program, the position of the
-/// end and why.
-pub fn refused_call(programs: &[Program]) -> Option<(usize, Position, String)> {
+/// ("READ statement notes"), which is not followed. For each the index of the program, the
+/// position of the end and why.
+pub fn refused_calls(programs: &[Program]) -> Vec<(usize, Position, String)> {
+    let mut out = Vec::new();
     if !programs.iter().any(|p| p.addresses_linkage) {
-        return None;
+        return out;
     }
     let overlap = |a: &Place, b: &Place| a.area == b.area && extent(a).start < extent(b).end && extent(b).start < extent(a).end;
     for (i, program) in programs.iter().enumerate() {
@@ -318,11 +319,11 @@ pub fn refused_call(programs: &[Program]) -> Option<(usize, Position, String)> {
                     "not supported: {} is passed BY REFERENCE, and a program of the run takes the address of a LINKAGE item: a program called could keep the address of the record (\"ADDRESS OF\", p. 19 of the Language Reference of 6.4) and read it later, when a shorter record left its rest undefined (\"READ statement notes\"), which is not followed",
                     a.name
                 );
-                return Some((i, b.end_position.clone(), text));
+                out.push((i, b.end_position.clone(), text));
             }
         }
     }
-    None
+    out
 }
 
 /// What an end which calls ([`called`]) can change of the storage of the program which calls, so

@@ -15,7 +15,7 @@ known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL LOCK ON RECORDS | MF:21 flagged (sour
 known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL LOCK ON RECORDS | MF:22 flagged (sourced) | the same
 known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL ROLLBACK | MF:21 flagged (sourced) | the same
 known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL ROLLBACK | MF:22 flagged (sourced) | the same
-known: SELECT FN1 ASSIGN EXTF1 STATUS IS DN2 DN3 | MF:19 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN EXTF1 STATUS IS DN2 DN3 | MF:16,MF:17,MF:18,MF:19 flagged (sourced) | the same
 known: SELECT FN1 ASSIGN EXTF1 STATUS IS DN2 DN3 | MF:20 flagged (sourced) | the same
 known: SELECT FN1 ASSIGN EXTF1 STATUS IS DN2 DN3 | MF:21 flagged (sourced) | the same
 known: SELECT FN1 ASSIGN EXTF1 STATUS IS DN2 DN3 | MF:22 flagged (sourced) | the same

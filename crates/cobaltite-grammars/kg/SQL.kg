@@ -3537,7 +3537,7 @@ hiding def term =
   where def booleanCondition =  comparand (%at eof)  end
 
   where private def afterOperand =
-      ( comparisonOp | arithmeticOperator | IS
+      ( comparisonOp | arithmeticOperator | collation | IS
       | [NOT] ( BETWEEN | IN | likeOperator | 'MEMBER' | 'SUBMULTISET' )
       )
   end
@@ -3571,8 +3571,15 @@ private def likeOperator =  ( LIKE | 'LIKEC' | 'LIKE2' | 'LIKE4' )  end
 def likePredicate =
     rowValuePredicand likeTail
 
-  # Expressions, all three (char1, char2 and esc_char of like_condition::= of Oracle).
-  where def rowValuePredicand =  extendedValueExpression  end
+  # Expressions, all three (char1, char2 and esc_char of like_condition::= of Oracle). After the first one there can be text
+  # which is not read, as AT TIME ZONE 'UTC' or ->> 'name' of PostgreSQL, but no operator of a comparison: the LIKE of
+  # A = CASE WHEN B LIKE :X THEN 1 END is not of this condition. Words are taken whole, as names can have LIKE in them.
+  where def rowValuePredicand =
+      extendedValueExpression
+      [ unknown: ( ( (%not ( %notnested ( [NOT] likeOperator | comparisonOp ) )) ( arrow | word | _ ) )+ ) ]
+  end
+
+  where private def arrow =  ( '-' | '#' ) ++ '>' [ ++ '>' ]  end
 end
 
 # LIKE after what is not read as an expression. It comes after the other conditions, as it looks for the word only, which is
@@ -3756,7 +3763,7 @@ end
 # A sort key of ORDER BY: an expression, optionally with a direction and NULLS FIRST | LAST ("order_by_clause::=,
 # page 53 of chapter 19 of the SQL Language Reference 23ai").
 def sortKey =
-    ( caseExpression | extendedValueExpression )
+    extendedValueExpression
     [ ascending: ASC | descending: DESC ]
     [ nulls: NULLS ( FIRST | LAST ) ]
 end
@@ -3810,8 +3817,15 @@ end
 # Stops at the first thing it does not recognise, then falls to uniknown water.
 hiding def valueExpression =
     # [Fujitsu] A sign before each term (value expression, p. 449 of NetCOBOL V12.2).
-    [sign] comparand
-    ( arithmeticOperator [sign] ( interval | duration | comparand ) )*
+    [sign] comparand [collation]
+    ( arithmeticOperator [sign] ( interval | duration | comparand ) [collation] )*
+end
+
+# The collation of what is before it: a postfix operator, evaluated after the signs and PRIOR ("COLLATE Operator", pages 4 and 5
+# of chapter 4 of the SQL Language Reference 26; "COLLATE" of Transact-SQL; "Collation Expressions" of PostgreSQL, whose
+# collation can have a schema). The word is not reserved in Oracle: it can be the alias of a column, before FROM or INTO.
+def collation =
+    'COLLATE' (%not ( FROM | INTO | 'BULK' 'COLLECT' )) identifier [ '.' identifier ]
 end
 
 # PostgreSQL: INTERVAL '1 day'. Oracle: INTERVAL '2-3' YEAR TO MONTH, INTERVAL '4 05:06' DAY TO MINUTE,
@@ -4468,10 +4482,10 @@ end
 hiding def extendedValueExpression =
     # [Fujitsu] A sign before each term (value expression, p. 449 of NetCOBOL V12.2).
     [sign] ( caseExpression | aggregateFunction [aggregateSuffix] | comparand
-    | parenthesizedExpression )
+    | parenthesizedExpression ) [collation]
     ( arithmeticOperator
       [sign] ( interval | duration | caseExpression | aggregateFunction [aggregateSuffix] | comparand
-      | parenthesizedExpression )
+      | parenthesizedExpression ) [collation]
     )*
 end
 
@@ -5086,14 +5100,22 @@ def subquery =
   where private def notSubqueryHead =  (%not ( SELECT | WITH ))  end
 end
 
+# With the schema of the table ([schema.]table.column: simple_expression::=, page 3 of chapter 5 of the SQL Language
+# Reference 26), and with SQL Server its database too. A name of so many parts can also be an attribute of a column of an
+# object type, alias.column.attribute (object_access_expression::= of the same chapter): which it is depends on the tables
+# of the statement, so this is for the code which reads the tree.
 def columnReference =
-    ( tableQualifier . identifier
+    ( catalogQualifier . schemaQualifier . tableQualifier . identifier
+    |                    schemaQualifier . tableQualifier . identifier
+    |                                      tableQualifier . identifier
     | identifier (%not '.')
     )
     [ outerJoinMark ]
     (%not '(')
 
-  where def tableQualifier =  identifier  end
+  where def catalogQualifier =  identifier  end
+  where def schemaQualifier  =  identifier  end
+  where def tableQualifier   =  identifier  end
 
   # Oracle: the (+) of an outer join, as WHERE T.K = U.K (+) (joins of the SQL Language Reference 23ai).
   where def outerJoinMark =  '(' '+' ')'  end

@@ -1767,6 +1767,26 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
   - amc.rocketsoftware.co.jp 上 404：关于文件共享的七个操作指南页面（VC23U2、VC110、ED60）和 NX50/rhexfh1w.htm。microfocus.com 上的副本拒绝访问。
 - 没有搜索：Level II 手册（PDF）；没有深入搜索 `reference/microsoft`。
 
+<a id="mf-read-previous"></a>
+
+## Micro Focus：READ PREVIOUS（2026-12-27）
+
+`READ` 的页面说清了 `READ PREVIOUS` 从哪里开始、读什么、之后可以用什么。有一点没有说清：
+
+- **`READ PREVIOUS` 在第一条记录之前没有找到记录之后，`READ NEXT` 读哪条记录**（`UFI038`）。下一个顺序 `READ`“must be a READ NEXT statement, if AT END occurred because no previous logical record existed”。没有句子说明是哪条记录，而其他规则并不一致：不成功的 `READ` 之后“no next record has been established”；`READ` 之后位置移到下一条记录，读过记录 1 之后就会是记录 2。
+
+有一点是从页面的文字得出的：
+
+- **状态 02 说的是下一条记录，对 `READ PREVIOUS` 也一样。** HRLHLPDF613U904：“For a READ statement, the key value for the current key of reference is equal to the value of the same key in the next record within the current key of reference.” 页面没有例外。COBOL 2002 的草案（FCD 1989:2001，READ，规则 24）对 `PREVIOUS` 用的是前一条记录；这里遵循产品的手册。
+
+读过的页面：Enterprise Developer 2.1 至 4.0 日文版的 HRLHLHPDFB03，在 2.1 英文版和 6.0 至 11.0 中是 HRLHLHPDFB02；Object COBOL 4.1、Net Express 3.0、Server Express 1.0、2.0 和 4.0 SP2 的 lrpdfb；MPE/iX 5.0 的 Micro Focus COBOL 的 Language Reference。它们的规则相同。还有 HRLHLHPDF612（文件位置指示符）、HRLHLHPDFC05（`START`）、HRLHLPDF613U908（状态 46），以及 Object COBOL 4.1 的 fhexfh，其中 `READ PREVIOUS` 的操作用于相对文件和索引文件。1984 年和 1985 年的 Level II 手册没有 `PREVIOUS`。
+
+网络，2026-12-27，在浏览器窗口中，用英文、日文和中文：`"READ PREVIOUS" "READ NEXT" COBOL "AT END" beginning of file first record "Micro Focus"`、`COBOL READ PREVIOUS 先頭 AT END条件 その後 READ NEXT 最初のレコード 索引ファイル`、`COBOL READ PREVIOUS 文件开头 AT END 之后 READ NEXT 第一条记录 索引文件`，以及对 docs.rocketsoftware.com、community.rocketsoftware.com 和 amc.rocketsoftware.co.jp 的 `site:` 查询。
+
+- Google、Yahoo! JAPAN 和 DuckDuckGo 给出上述 `READ` 页面和其他厂商的页面。Yahoo! JAPAN 没有给出知识库中与此有关的内容。Google 没有显示这三个网站的页面。
+- Bing 对 `site:` 查询显示验证题，没有绕过它。
+- Revolve 的附录 B（microfocus.com，`Revolve/tps62/mascod.htm`）比较了 Micro Focus COBOL 与其他产品的状态，其中没有文件开头的 `READ PREVIOUS`。
+
 <a id="micro-focus-call-convention-1024-t0595-2026-12-26"></a>
 
 ## Micro Focus：调用约定 1024（T0595，2026-12-26）
@@ -1961,3 +1981,14 @@ Micro Focus 有两种原型。调用原型（`PROGRAM-ID. X IS EXTERNAL.`）检�
   - Yahoo! JAPAN：相对文件的入门介绍、IBM 关于删除记录的页面和富士通的手册；标题和摘要中没有一个讲到被另一个文件删除的记录。
   - Bing、Google 和 DuckDuckGo：IBM 和日立关于这些语句的页面、状态列表和入门介绍，都是上述两种情形。没有一个讲到其间被删除的记录。
   - amc.rocketsoftware.co.jp，经 Google 找到：Server Express 4.0 的 fhscod（43、9/143 和 RT195 用于缺少 `READ`），以及 Enterprise Developer 2.3 Update 1 的 "Cross Reference of File Status Setting"，其中没有这样的测试。
+
+## Micro Focus：方法头括号中的传递方式
+
+问题：`METHOD-ID m (REFERENCE A AS STRING B AS STRING)` 中，B 是否也是 BY REFERENCE？
+
+没有定论。图的 ID 把每个传递方式只算给自己的参数（[程序的名字](../ai/graph-export/README.md#程序的名字)）；其他地方都不依赖它。
+
+- 只对自己的参数有效："Each parameter must specify a parameter passing mode before it, otherwise passing mode defaults to by VALUE"（Method Signature，Visual COBOL 12.0 的 7q~YZ3dnYR3rTZvKOxVlJA；Enterprise Developer 2.2 Update 1 起的 GUID-6B8BB4BF）。
+- 一直有效："Parameters are passed by reference by default, except where the previous parameter in the method signature is not a reference parameter. In this case, the keyword REFERENCE is required"（同一页，讲 REFERENCE 参数，没有说是哪种头）。
+- 传递方式一直有效的例子是过程部头（同一页）。
+- 查过的地方：`reference/micro-focus` 的全部 HTML 页面。括号中 REFERENCE 或 OUTPUT 参数与其他参数并列的例子，`(x as binary-long, output y as binary-long)` 和 `(x as binary-long, reference y as binary-long, output z as binary-long)`（GUID-B48C9F31），每次都写出传递方式。没有搜索网络。

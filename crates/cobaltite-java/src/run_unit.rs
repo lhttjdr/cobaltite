@@ -86,8 +86,9 @@ fn reach(world: &World) -> Vec<BTreeSet<usize>> {
         .collect()
 }
 
-/// The rules of the runs of each program of the world, by its index.
-pub(crate) fn rules_of_runs(world: &World) -> Result<Vec<RunRules>, Vec<ir::Error>> {
+/// The rules of the runs of each program of the world, by its index, or the errors, with that of the program which they are
+/// about.
+pub(crate) fn rules_of_runs(world: &World) -> Result<Vec<RunRules>, Vec<(usize, ir::Error)>> {
     let count = world.all.len();
     let reach = reach(world);
     // The programs which a run starts with: for a test suite, the first, which the runner calls.
@@ -114,7 +115,7 @@ pub(crate) fn rules_of_runs(world: &World) -> Result<Vec<RunRules>, Vec<ir::Erro
                 rules.differences(RunRules::of(world.all[other].1)),
                 name(i)
             );
-            errors.extend(syntax::error::<()>(&program.node, text).err());
+            errors.extend(syntax::error::<()>(&program.node, text).err().map(|e| (i, e)));
         }
         out.push(rules);
     }
@@ -129,7 +130,7 @@ pub(crate) fn rules_of_runs(world: &World) -> Result<Vec<RunRules>, Vec<ir::Erro
                 name(j),
                 out[i].differences(out[j])
             );
-            errors.extend(syntax::error::<()>(&world.all[i].0.node, text).err());
+            errors.extend(syntax::error::<()>(&world.all[i].0.node, text).err().map(|e| (i, e)));
         }
     }
     if errors.is_empty() { Ok(out) } else { Err(errors) }

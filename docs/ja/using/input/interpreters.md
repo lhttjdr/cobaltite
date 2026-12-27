@@ -121,9 +121,25 @@ plsql = "interpreter"
         - Java は問い合わせ、INSERT、ホスト表、RETURNING で、また ANSI 記述子や SQLDA の項目（NULL も）で、同じ大きさにバインドします。
         - PL/SQL ブロックの中の SQL 文では、Java はテキストをブロックの変数に入れ、PL/SQL はその変数を値の大きさでバインドします。文に `||` や、RPAD、REPLACE などの関数があるとき、Java は 32764 バイトのバインドの空のテキストとともに NVL に入れ、文が同じ上限を持つようにします（T0626）。
         - ブロックの中の動的な文も、`EXECUTE IMMEDIATE` や `OPEN` の `USING` でバインドの大きさを受け取ります。Java はそこではホスト変数そのものをバインドします（T0626）。
+        - CHARF はどちらでも CHAR のままで、CHAR とは空白を補って比較されます（SQL Language Reference 23、"Blank-Padded and Nonpadded Comparison Semantics"）。NVL は VARCHAR2 を返すため、Java が NVL に入れるのは長いテキストの演算対象であるときだけで、それ自体が比較されるときは入れません。
         - NLS_LANG とデータベースがどちらも AL32UTF8 のとき、ブロックの外の SQL でも、正しい UTF-8 でない 1001 から 2000 バイトの CHARF（Java は CHAR への CAST に入れて送ります）を同じようにします。
-        - Java ではまだで、何も実行する前に拒否する点（T0626）：そのような CHARF が、長いテキストを作る式の中の別の関数や CASE の中にあるとき、またはその `||` が比較されるとき。ブロックでは、`GROUP BY`（または `DISTINCT` のある `ORDER BY`）のテキストが、長いテキストを作る文のほかの場所にもあるとき。また、長いテキストを作りうる動的な文の `USING` のテキストに、ブロックが値を与えうるとき。
-        - テスト：`the_declared_size_of_a_text_bind_t0623` と `a_text_bind_in_sql_of_a_block_t0626`（tests/oracle.rs）、`a_text_bind_in_sql_of_a_block_in_java_t0626`（cobaltite-java）。
+        - Java ではまだで、何も実行する前に拒否する点（T0626）：ブロックの外では、そのような CHARF が、長いテキストを作る式の中の別の関数や CASE の中にあるとき、または下の一覧にない形にあるとき。ブロックでは、`GROUP BY`（または `DISTINCT` のある `ORDER BY`）のテキストが、長いテキストを作る文のほかの場所にもあるとき。また、長いテキストを作りうる動的な文の `USING` のテキストに、ブロックが値を与えうるとき。
+        - Java がブロックの前に拒否するもの：`PICX=CHARF` で、run が 4000 バイトを超えるバインドにするホスト変数が、`||` や RPAD、UPPER などの関数を持つブロックの中の SQL 文にあり、その形が下の一覧にないとき。そこで Java が run と同じ結果になるとは分かっていません。
+          - 影響を受けるプログラム：4000 バイトを超える `PIC X`。NLS_LANG がデータベースと違う文字セットなら、run の数え方（上記）で 4000 バイトを超えるものも含みます。例えば US7ASCII と AL32UTF8 のデータベースでは 1334 バイトからです。それより短いものは影響を受けません。
+          - メッセージ："not supported in Java yet: the CHARF of the bind variable 1, which run binds as one of more than 4000 bytes, in a statement of SQL of a block of PL/SQL which has || or a function such as RPAD or UPPER, here in …"。最後に形の名前と回避方法が付きます。
+          - 受け付けるもの：変数そのもの（比較でも値でも）、値としての `||` と CONCAT（UNION、DISTINCT、GROUP BY、ORDER BY のある問い合わせの値でも可。比較は不可）、CASE、関数 `ASCIISTR`、`CONVERT`、`LPAD`、`LTRIM`、`NVL`、`REGEXP_REPLACE`、`REGEXP_SUBSTR`、`REPLACE`、`RPAD`、`RTRIM`、`SUBSTR`、`SUBSTRB`、`TRANSLATE`、`TRIM`、`INITCAP`、`LOWER`、`UPPER`、`COUNT`、`INSTR`、`LENGTH`、`LENGTHB`、および変数そのものの `DUMP`。
+          - 拒否するものの例：`K = :A || 'X'`、値を外へ渡す副問い合わせ（`FROM (SELECT :A …)`、MERGE の `USING`、LATERAL、APPLY、WITH。正しい結果になるはずのものも含みます）、COALESCE や MAX などほかのすべての関数、COLLATE。
+          - 4000 バイトを超えるホスト変数の回避方法：ブロックで宣言した、ホスト変数と同じ長さの変数に値を入れます（ここでは `PIC X(5000)`）。それより短いホスト変数には使えません。その変数から作るテキストの上限は 4000 バイトで、RPAD はメッセージなしに切るためです：
+
+          ```sql
+          DECLARE V CHAR(5000) := :A;
+          BEGIN
+            SELECT COUNT(*) INTO :N FROM T WHERE K || 'X' = V || 'X';
+          END;
+          ```
+
+          - 短いホスト変数の回避方法：`cobaltite run`（長いものにも使えます）、または NLS_LANG をデータベースの文字セットにすること。
+        - テスト：`the_declared_size_of_a_text_bind_t0623` と `a_text_bind_in_sql_of_a_block_t0626`（tests/oracle.rs）、`a_text_bind_in_sql_of_a_block_in_java_t0626`（cobaltite-java）。比較については `a_charf_in_a_block_which_makes_a_longer_text_is_compared_blank_padded` と `a_charf_in_sql_of_a_block_in_java_stays_a_char_where_it_is_compared`。
       - テスト：`a_shared_cursor_with_binds_of_other_lengths_t0605` と `a_text_in_the_set_of_the_database_t0605`（tests/oracle.rs。後者は AL32UTF8 と JA16SJIS のデータベースで 1、2、3 バイトの文字を使います）。
       - テスト：`a_text_bind_sized_to_its_value_guid_2a4c92cd`（tests/oracle.rs、Oracle Database Free 23.26.4 で NLS_LANG を US7ASCII にして実測）。`a_text_bind_is_sized_to_its_value_guid_2a4c92cd`（cobaltite-description）と Java のプローブが大きさを確かめます。
     - プロシージャが PL/SQL の持つバイト数より長い値を返す CALL は、値が戻る前に未対応として拒否します（DPI-1037 と ORA-01406）。run と Java で同じです。ポリシーの点ではありません（既定のレベルと `unguaranteed` でテスト、T0533、テスト `a_text_bind_cut_usq056_with_the_database_t0506`、tests/oracle.rs）。

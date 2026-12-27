@@ -157,6 +157,54 @@ fn java_warns_as_run_does_uca017_hrlhlhooxt08_udt042_hrlhlhpdf60a() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// UDT058, a method with the name of a PRIVATE one of the superclass (HRLHLHPDFX06), which only all classes of the run together
+/// tell: `run`, `java` and `compile` refuse it by default and with `measured` at its METHOD-ID, before anything runs, in JSON of
+/// kind `unspecified` with the code as its ID; with `unguaranteed` all three go on with the same warning.
+#[test]
+fn a_method_with_the_name_of_a_private_one_udt058_hrlhlhpdfx06() {
+    let dir = folder("private-method", None);
+    let text = std::fs::read_to_string(format!("{}/tests/compile/oo-method-private-mf.cbl", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    // The classes in a source of their own.
+    let start = text.find("       CLASS-ID. Account").unwrap();
+    std::fs::write(dir.join("P.cbl"), &text[..start]).unwrap();
+    std::fs::write(dir.join("C.cbl"), &text[start..]).unwrap();
+    let line = text[start..].lines().position(|l| l.contains("METHOD-ID. \"Own\".")).unwrap() + 1;
+    let told = |o: &Output| String::from_utf8_lossy(&o.stderr).into_owned();
+    let asked = |command: &str, more: &[&str]| {
+        let output: &[&str] = if command == "compile" { &["-o", "P"] } else { &[] };
+        cobaltite(&dir, &[&[command, "--dialect", "mf"][..], more, &["P.cbl", "C.cbl"], output].concat())
+    };
+    let mut warned = Vec::new();
+    for command in ["run", "java", "compile"] {
+        for level in ["refuse", "measured"] {
+            let out = asked(command, &["--unspecified", level]);
+            assert_eq!((out.status.code(), String::from_utf8_lossy(&out.stdout).contains("started"), warnings(&out)), (Some(1), false, Vec::new()), "{command} {level}: {}", told(&out));
+            assert!(told(&out).contains(&format!("C.cbl:{line}:")) && told(&out).contains("has a PRIVATE method of this name") && told(&out).contains("(UDT058 "), "{command} {level}: {}", told(&out));
+        }
+        // Without the back end for native code `compile` ends after the warning.
+        let out = asked(command, &["--unspecified", "UDT058=unguaranteed"]);
+        assert!(!told(&out).contains("has a PRIVATE method of this name"), "{command}: {}", told(&out));
+        if command == "run" {
+            assert_eq!((out.status.code(), String::from_utf8_lossy(&out.stdout).as_ref()), (Some(0), "started\nown of account\nown of savings\n"), "{}", told(&out));
+        }
+        warned.push(warnings(&out));
+    }
+    assert!(warned[0].len() == 1 && warned[0][0].starts_with("C.cbl: warning: UDT058 "), "{warned:?}");
+    assert!(warned.iter().all(|w| *w == warned[0]), "{warned:?}");
+    // `check` does not report it, as docs/using/methods.md says, nor a phrase of METHOD-ID which the three refuse.
+    std::fs::write(dir.join("S.cbl"), text.replace("METHOD-ID. \"all\".", "METHOD-ID. \"all\" STATIC.")).unwrap();
+    for files in [&["P.cbl", "C.cbl"][..], &["S.cbl"]] {
+        let out = cobaltite(&dir, &[&["check", "--dialect", "mf"][..], files].concat());
+        let all = format!("{}{}", String::from_utf8_lossy(&out.stdout), told(&out));
+        assert!(out.status.code() == Some(0) && !all.contains("PRIVATE method") && !all.contains("STATIC of a method"), "{files:?}: {all}");
+    }
+    let out = asked("run", &["--json"]);
+    let document: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|e| panic!("{e}: {}\n{}", String::from_utf8_lossy(&out.stdout), told(&out)));
+    let points: Vec<&serde_json::Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "UDT058").collect();
+    assert!(matches!(points.as_slice(), [p] if p["kind"] == "unspecified" && p["severity"] == "error" && p["position"]["line"] == line), "{document}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// A call prototype with INVOKED, in fixed format, as the copybook DSLANG.CPY of Dialog System has them; INVOKED is on
 /// line 6, column 12.
 const PROTOTYPE: &str = "       PROGRAM-ID. PROTO IS EXTERNAL.\n       DATA DIVISION.\n       LINKAGE SECTION.\n       01 A PIC X.\n\

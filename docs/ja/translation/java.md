@@ -136,7 +136,7 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
     - ただ一つの箇所が値を得るときと、ブロックが表全体を使うとき（パラメータの型が必要です）は、ドライバが表そのものをバインドします。全体としては INTO の対象にしか使わず（`FETCH ... BULK COLLECT INTO` など）、ほかの箇所で読む表は局所表です。
   - ブロックの中の RAW、VARRAW、LONG VARRAW のホスト表は、どのデータベースでも `RAW(32767)` の局所表にし、要素の 16 進文字を三つのバインドした表で送受信します（三つ目は 32767 バイト目のためです）。ドライバがバインドする PL/SQL 表は数値とテキストだけのためです（T0656、[証拠](../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)）。全体を使うブロックは実行前に拒否し、`run` は実行します（`a_host_table_of_raw_in_a_block_t0656`）。
   - ブロックが要素に値を与えるだけなら、このような局所表（テキストまたは RAW）には何も送り込みません。Oracle はそのとき表を OUT とし、値を得た最後の要素より前の要素は `run` と同じく NULL で戻ります（`a_host_table_which_a_block_only_gives_values_t0656`）。
-    - 要素に長すぎる値は、ブロックの例外ハンドラが処理を続けると局所表に NULL を残しますが、`run` ではホスト変数は元のままです。そのため、例外ハンドラを持つブロックの後に要素が NULL なら、数値の表を除き、Java はブロックの実行後に拒否します（`the_interpreter_binds_a_charf_as_the_database_does_guid_c6e97cc3`）。
+    - 要素に長すぎる値は、ブロックの例外ハンドラが処理を続けると局所表に NULL を残しますが、`run` ではホスト変数は元のままです。そのため、例外ハンドラを持つブロックの後に要素が NULL なら、その原因が何であっても、数値の表とドライバがそのままバインドする表を除き、Java はブロックの実行後に拒否します。例外を宣言するだけのブロックにハンドラはありません（`an_element_which_is_null_after_a_block_with_a_handler_in_java`、`the_interpreter_binds_a_charf_as_the_database_does_guid_c6e97cc3`）。
   - 呼び出しの引数については、Java はパラメータのモードを調べます。`run` には必要ありません（`the_mode_of_a_parameter_by_the_data_dictionary_guid_1f535054`、[証拠](../evidence/sql.md#jdbc-parameter-modes)）。
     - ブロックが宣言するサブプログラムは、その宣言から。
     - ストアドのものは、`DBMS_UTILITY.NAME_RESOLVE`（シノニムも解決します。PL/SQL Packages and Types Reference 19、GUID-4A02342B）が見つけるオブジェクトの `ALL_ARGUMENTS.IN_OUT`（Database Reference 19、2.72、GUID-1F535054）から。ブロックの実行のたびに、すべての引数について 1 回だけ、ブロック自身から分からないときに限って問い合わせます。プログラムの実行中にルーチンが置き換えられることがあるため、結果は保持しません。
@@ -190,7 +190,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 **エラーのメッセージはドライバのものです。** 変えずに、そのまま記録します。
 
 - JDBC は `ORA-n: text`、空行、エラーのページの URL と書きます。OCI は `ORA-n: text` の後に `Help: ` と URL を書きます。
-- そのため、テキストがおよそ 70 文字より短いと `SQLERRMC` の最初の 70 文字が異なります。JDBC では `ORA-00922: missing or invalid option\n\nhttps://docs.oracle.com/error-he`、ODPI-C では `ORA-00922: missing or invalid option\nHelp: https://docs.oracle.com/err` です。`SQLCODE` は同じです。これが出るプログラムは commit、forupdate、loop、plsql、subquery です（それぞれの `.jdbc.out`）。
+- そのため、テキストがおよそ 70 文字より短いと `SQLERRMC` の最初の 70 文字が異なります。JDBC では `ORA-00922: missing or invalid option\n\nhttps://docs.oracle.com/error-he`、ODPI-C では `ORA-00922: missing or invalid option\nHelp: https://docs.oracle.com/err` です。`SQLCODE` は同じです。これが出るプログラムは commit、forupdate、hosttab、loop、plsql、subquery です（それぞれの `.jdbc.out`）。rowidget-delete の `.jdbc.out` は拒否です。ドライバは DELETE の後に ROWID を返しません。
 - ORA-17000 から ORA-17999 はドライバ自身のエラーで（JDBC Developer's Guide 23、"JDBC Error Messages"）、データベースのものではありません。ODPI-C の DPI- エラーと同じく拒否します。
 
 **行の取り出し。** 行は 1 行ずつ取り出します。DATE、RAW、BINARY_FLOAT、BINARY_DOUBLE は、データベースが作るテキストとして受け取ります。文字のホスト変数と同じで、`cobaltite run` とも同じです。
@@ -476,7 +476,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 
 - **ファイル：** `read()` は終わりで null を返します。Micro Focus の `FDCLEAR` では、各 `write` の後（失敗したものも）、レコード領域は `DEFAULTBYTE` のバイトになります。キーを持つファイルでは `INVALID KEY`、`NOT INVALID KEY` と宣言部分の前です（`clear_record`）。`WRITE ... FROM` と `READ ... INTO` でしか使われないレコードはフィールドを持ちません。
 - **RECORD VARYING ... DEPENDING ON：** `length()` は読み込んだものの長さを返し、`withLength(n)` は `write` の前に来ます。書き出すのは、COBOL と同じくレコード領域の先頭部分なので、複数の長さのレコードは `Cobol.Area` です。
-- **キーを持つファイル**は `KeyedFile`（`keyed.rs`）で、キーを指示されてから何をするかを指示されます：`c.at(id).find()`。`try` 付きのメソッドは、COBOL が `INVALID KEY` を持つ箇所で false を返します。`try` なしのメソッドはプログラムを終了させるか、`FILE STATUS` を設定するだけです。`READ PREVIOUS`（`readPrevious()`）は、インタプリタと同じく、読み込みの現在位置から進みます。`KeyedFile.Reading` はインタプリタの状態をそのまま写しています。`UNLOCK` は `FILE STATUS` を設定するだけです。
+- **キーを持つファイル**は `KeyedFile`（`keyed.rs`）で、キーを指示されてから何をするかを指示されます：`c.at(id).find()`。`try` 付きのメソッドは、COBOL が `INVALID KEY` を持つ箇所で false を返します。`try` なしのメソッドはプログラムを終了させるか、`FILE STATUS` を設定するだけです。`READ PREVIOUS`（`readPrevious()`）は、インタプリタと同じく、読み込みの現在位置から進みます。`KeyedFile.Reading` はインタプリタの状態をそのまま写しています。Micro Focus では、`locksRecords(...)` が `LOCK MODE` と指令に従ってファイルがレコードをどうロックするかを示し、`reading(...)` が `READ` のロックの句を渡します。`UNLOCK`（`unlock(...)`）はそのロックを解除し、`COMMIT` と `ROLLBACK` はすべてのファイルのロックを解除します（`CobolFile.freeAllRecords()`）。GnuCOBOL にはロックがなく、`UNLOCK` は `FILE STATUS` を設定するだけです。
 - **ファイルの規則**は、インタプリタと同じく、それぞれ独立に従います：`asGnuCobol()` は GnuCOBOL の状態コード（`files.status`）、`counted()`、`varying()` または `headed(...)` はレコードの前の長さ（`files.length-of-record`）、`ofMicroFocus()` は行（`files.line-sequential`）、`over(...)` と相対ファイルの `keepsRest()` は領域の残り（`files.rest-of-area`）です。そのため規格は、IBM の状態コードと GnuCOBOL の長さと領域を併せ持てます。
 - `LOCK`、`NO REWIND`、`REEL` または `UNIT` を伴う **`CLOSE`** は `closeWithLock()`、`closeNoRewind()` または `closeReel()`、`OPEN … NO REWIND` は `noRewind()` です。状態コードはインタプリタと同じです：`LOCK` で閉じたファイルを再び開くと 38、テープでないファイルは 07 になります。
 - **名前がデータ項目にあるファイル**は、開く前に毎回名前を指示されます：`f.named(path).openInput()`。

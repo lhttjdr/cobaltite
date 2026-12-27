@@ -266,6 +266,7 @@ fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<A
     let (mut lowered, mut errors) = (Vec::new(), Vec::new());
     lines::start();
     for (k, m) in models.iter().enumerate() {
+        let before = errors.len();
         // Each in the encoding of its source (`Options::encodings`).
         let encoding = options.encodings.get(k);
         let utf8 = encoding.map_or(options.utf8, |e| e.utf8);
@@ -295,9 +296,27 @@ fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<A
             }
             Err(e) => errors.extend(e),
         }
+        in_file(&mut errors[before..], options.files.get(k));
     }
     if !errors.is_empty() {
         return Err(errors);
+    }
+    // [MF OO COBOL] What only all classes of the run together tell, as `run` refuses it or warns of it.
+    let faults = ir::check_classes(&lowered);
+    for (k, notice) in faults.notices {
+        let file = options.files.get(k).cloned().unwrap_or_default();
+        if !accepted.iter().any(|(f, a)| *f == file && a.code == notice.code) {
+            accepted.push((file, notice));
+        }
+    }
+    if !faults.errors.is_empty() {
+        let mut refused = Vec::new();
+        for (k, e) in faults.errors {
+            let mut told = [e];
+            in_file(&mut told, options.files.get(k));
+            refused.extend(told);
+        }
+        return Err(refused);
     }
     let mut programs = Vec::new();
     // The source file of each program.
@@ -305,6 +324,7 @@ fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<A
     // And which source it is of.
     let mut models_of = Vec::new();
     for (k, (m, l)) in models.iter().zip(&mut lowered).enumerate() {
+        let before = errors.len();
         // Its editing takes the picture, in which the symbol, in upper case, stands for itself.
         for p in m.programs.iter().filter(|p| !p.pictures.currency_strings.is_empty()) {
             let text = "not supported in Java: a currency sign which is not its symbol in upper case, as \"EUR\" WITH PICTURE SYMBOL \"@\" or \"f\"";
@@ -340,6 +360,7 @@ fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<A
         programs.extend(nest::programs(m, l, first));
         sources.resize(programs.len(), options.files.get(k).cloned().unwrap_or_default());
         models_of.resize(programs.len(), k);
+        in_file(&mut errors[before..], options.files.get(k));
     }
     let mut lowered: Vec<ir::Program> = lowered.into_iter().flatten().collect();
     // The point USQ097 at `unguaranteed`: a statement of Pro*COBOL gives COMP a number beyond its PICTURE.
@@ -347,6 +368,7 @@ fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<A
         matches!(o, ir::Operation::Sql(s) if s.oracle.is_some() && s.unspecified.iter().any(|(code, level)| code == "USQ097" && level == "unguaranteed"))
     }));
     for (n, (program, lowered)) in programs.iter().zip(&lowered).enumerate() {
+        let before = errors.len();
         let nchar = models[models_of[n]].programs.iter().any(|p| p.settings.nchar);
         // DISPLAY-1, and USAGE NCHAR or JAPANESE of Micro Focus under NCHAR (HRLHLHEDBC0O): the Java runtime has no
         // DBCS items. Without the directive they are only bytes of a group used as a whole, and lowering refuses all
@@ -377,6 +399,10 @@ fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<A
         for position in &lowered.prototype_copies {
             let text = "not supported in Java yet: a copy which the call prototype of a CALL asks for, DELIMITED or a binary item BY VALUE or after RETURNING of another size or usage, or an argument BY CONTENT of CALL ... AS which is described otherwise than the parameter (HRLHLHDPF602, HRCDRHCDIR7K)";
             errors.push(Error { position: position.clone(), text: text.into() });
+        }
+        // [MF] The Java runtime has no places which are bits yet.
+        for (position, what) in &lowered.bit_items {
+            errors.push(Error { position: position.clone(), text: format!("not supported in Java yet: {what}") });
         }
         if lowered.sort_return.is_some() {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: SORT-RETURN").err());
@@ -438,25 +464,37 @@ fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<A
             errors.extend(syntax::error::<()>(&described.name_node, text).err());
         }
         errors.extend(rules::unsupported(program, lowered));
+        in_file(&mut errors[before..], sources.get(n));
     }
     if !errors.is_empty() {
         return Err(errors);
     }
 
+    // The errors of what looks at all programs together, which have the index of the program, each with its file.
+    let placed = |errors: Vec<(usize, Error)>| -> Vec<Error> {
+        let placed = errors.into_iter().map(|(n, error)| {
+            let mut error = [error];
+            in_file(&mut error, sources.get(n));
+            error
+        });
+        placed.flatten().collect()
+    };
     // Only a program which a run can start with carries undefined marks, as the first program of
     // `cobaltite_ir::join` does: Java gives `main` to each program which nobody calls, which need
     // not be the first. A program which others call is never the first of its run.
     let starts: Vec<bool> = {
-        let world = calls::World::with(&programs, &lowered, options.unit_test)?;
+        let world = calls::World::with(&programs, &lowered, options.unit_test).map_err(placed)?;
         (0..lowered.len()).map(|i| world.starts(i)).collect()
     };
     lowered.iter_mut().zip(&starts).filter(|(_, s)| !**s).for_each(|(l, _)| ir::undefined::not_first(l));
-    if let Some((_, position, text)) = ir::undefined::refused_call(&lowered) {
-        return Err(vec![Error { position, text: text.replacen("not supported: ", "not supported in Java: ", 1) }]);
+    let refused = ir::undefined::refused_calls(&lowered).into_iter();
+    let errors = placed(refused.map(|(n, position, text)| (n, Error { position, text: text.replacen("not supported: ", "not supported in Java: ", 1) })).collect());
+    if !errors.is_empty() {
+        return Err(errors);
     }
-    let mut world = calls::World::with(&programs, &lowered, options.unit_test)?;
+    let mut world = calls::World::with(&programs, &lowered, options.unit_test).map_err(placed)?;
     world.models = models_of;
-    let errors = objects::unsupported_in(&world);
+    let errors = placed(objects::unsupported_in(&world));
     if !errors.is_empty() {
         return Err(errors);
     }
@@ -466,13 +504,13 @@ fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<A
     }
     // A Java class keeps what its fields point to from one call to the next.
     let unlinked = translators.iter().filter(|t| t.is_called() && t.ir.based.iter().any(|b| b.unlinked));
-    let errors: Vec<Error> = unlinked.flat_map(|t| syntax::error::<()>(&t.program.node, "not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE").err()).collect();
+    let errors: Vec<Error> = unlinked.flat_map(|t| t.refused("not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE")).collect();
     if !errors.is_empty() {
         return Err(errors);
     }
     // A program with parameters has no `main`, so none which it gets the command line in.
     let started = translators.iter().filter(|t| t.ir.command_line_linkage && !t.ir.parameters.is_empty() && !world.is_called(t.id));
-    let errors: Vec<Error> = started.flat_map(|t| syntax::error::<()>(&t.program.node, "not supported in Java: COMMAND-LINE-LINKAGE, as a program with parameters cannot be run first").err()).collect();
+    let errors: Vec<Error> = started.flat_map(|t| t.refused("not supported in Java: COMMAND-LINE-LINKAGE, as a program with parameters cannot be run first")).collect();
     if !errors.is_empty() {
         return Err(errors);
     }
@@ -480,7 +518,7 @@ fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<A
     // parameters get no storage, when they happen (cobaltite_ir::check_parameter_count, check_main_program); Java does not
     // check them. A LINKAGE SECTION without parameters is as with PARAMCOUNTCHECK.
     let unchecked = translators.iter().filter(|t| !t.ir.checks_parameter_count && !t.ir.parameters.is_empty());
-    let errors: Vec<Error> = unchecked.flat_map(|t| syntax::error::<()>(&t.program.node, NO_PARAMETER_COUNT_CHECK).err()).collect();
+    let errors: Vec<Error> = unchecked.flat_map(|t| t.refused(NO_PARAMETER_COUNT_CHECK)).collect();
     if !errors.is_empty() {
         return Err(errors);
     }
@@ -495,15 +533,15 @@ fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<A
     let passes_copies = translators.iter().any(|t| t.ir.passes_copies());
     let kept = translators.iter().filter(|t| passes_copies && t.ir.keeps_all_links());
     let errors: Vec<Error> = unchecked_keys
-        .flat_map(|t| syntax::error::<()>(&t.program.node, NO_KEY_CHECK).err())
-        .chain(comp.flat_map(|t| syntax::error::<()>(&t.program.node, COMP_OVERFLOW).err()))
-        .chain(unpacked.flat_map(|t| syntax::error::<()>(&t.program.node, COMP_UNPACKED).err()))
-        .chain(kept.flat_map(|t| syntax::error::<()>(&t.program.node, KEPT_COPY).err()))
+        .flat_map(|t| t.refused(NO_KEY_CHECK))
+        .chain(comp.flat_map(|t| t.refused(COMP_OVERFLOW)))
+        .chain(unpacked.flat_map(|t| t.refused(COMP_UNPACKED)))
+        .chain(kept.flat_map(|t| t.refused(KEPT_COPY)))
         .collect();
     if !errors.is_empty() {
         return Err(errors);
     }
-    let errors_of = |all: &mut [Translator]| -> Vec<Error> { all.iter_mut().flat_map(|t| std::mem::take(&mut t.errors)).collect() };
+    let errors_of = |all: &mut [Translator]| -> Vec<Error> { all.iter_mut().flat_map(|t| t.taken_errors()).collect() };
     // Programs in others come after these, and use their names.
     for i in 0..translators.len() {
         let (before, rest) = translators.split_at_mut(i);
@@ -567,7 +605,7 @@ fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<A
         let declarations = t.declarations();
         switches.extend(&t.switches);
         if !t.errors.is_empty() {
-            errors.extend(t.errors);
+            errors.extend(t.taken_errors());
             continue;
         }
         let mut classes = inner.remove(&t.id).unwrap_or_default();
@@ -590,6 +628,16 @@ fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<A
         out.push(unit::driver(&world.classes[0], &lowered[0], uses_files));
     }
     if errors.is_empty() { Ok(out) } else { Err(errors) }
+}
+
+/// Gives the errors which are in no copybook the file of their source, if it was given: the sources are translated
+/// together, and nobody could tell in which of them these are.
+fn in_file(errors: &mut [Error], file: Option<&String>) {
+    if let Some(file) = file.filter(|f| !f.is_empty()) {
+        for e in errors {
+            e.position = std::mem::take(&mut e.position).in_file(file);
+        }
+    }
 }
 
 /// The class with the switches, as they are at first. SET changes them.
@@ -839,6 +887,20 @@ impl<'a> Translator<'a> {
         }
     }
 
+    /// Its errors so far, with its file.
+    fn taken_errors(&mut self) -> Vec<Error> {
+        let mut errors = std::mem::take(&mut self.errors);
+        in_file(&mut errors, Some(&self.source));
+        errors
+    }
+
+    /// The refusal of the whole program, with its file.
+    fn refused(&self, text: &str) -> Vec<Error> {
+        let mut errors: Vec<Error> = syntax::error::<()>(&self.program.node, text).err().into_iter().collect();
+        in_file(&mut errors, Some(&self.source));
+        errors
+    }
+
     fn fail(&mut self, e: Error) {
         if !self.errors.contains(&e) {
             self.errors.push(e);
@@ -892,6 +954,8 @@ impl<'a> Translator<'a> {
         // main has the runtime of EXEC SQL, whose rules the description uses.
         let uses_markup = uses("CobolMarkup.");
         let (uses_floats, uses_functions, uses_sql) = (uses_floats, uses("Functions."), uses("CobolSql.") || uses("CobolDescription.") || uses_markup);
+        // COMMIT and ROLLBACK of a program without files.
+        let calls_files = uses("CobolFile.");
         comments::javadoc(about, "", &mut lines);
         lines.push(format!("public class {}{} {{", self.class, self.entered()));
         lines.extend(without_gaps(body).into_iter().flat_map(wrap::wrapped));
@@ -906,7 +970,7 @@ impl<'a> Translator<'a> {
         Class {
             source,
             table: format!("{table_start}{} -\n", total + 1),
-            uses_files: files.clone().next().is_some(),
+            uses_files: files.clone().next().is_some() || calls_files,
             uses_keys: files.clone().any(|f| f.keyed.is_some()),
             uses_sort: files.clone().any(|f| f.is_for_sort),
             uses_floats,

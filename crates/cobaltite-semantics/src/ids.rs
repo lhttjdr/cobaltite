@@ -85,6 +85,7 @@ ids! {
     LAYOUT_LENGTH = "check.layout.length", "the length of an item is not known";
     LAYOUT_ALIGNMENT = "check.layout.alignment", "SYNCHRONIZED, whose alignment depends on compiler settings";
     LAYOUT_BITS = "check.layout.bits", "occurrences which do not start at a byte";
+    LAYOUT_BOOLEAN = "check.layout.boolean", "a boolean data item and a variable-length table in a record with ODOSLIDE";
 
     // VALUE clauses.
     VALUE_NOT_A_NUMBER = "check.value.not-a-number", "a VALUE which is not a number, of a numeric item";

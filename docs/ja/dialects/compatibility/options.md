@@ -23,7 +23,7 @@ Micro Focus では、指令はソースの外からも来ます。順序はそ�
 
 1. `cobol.dir`（現在のフォルダ、なければ `COBDIR` の `etc` にあるもの。`NOCOBOLDIR` のときは読みません）。
 2. UNIX のみ（規則の `platform` による）、`$COBDIR/etc/cobopt` と `COBOPT` の `-C` オプション。`cobol.dir` と次のものの間に効きます。`platform` がなければ、どちらかがあるとエラーになります。
-3. `--directives` で与えたもの（例：`--directives 'IBMCOMP USE"proj"'`）または `cobaltite.toml` の `[source]` の `directives`（例：`directives = ["IBMCOMP", 'USE"proj"']`）。
+3. `--directives` で与えたもの（例：`--directives "IBMCOMP USE(proj)"`。[シェルごとの引用符](../../using/input/README.md#quotation-marks-on-the-command-line)）または `cobaltite.toml` の `[source]` の `directives`（例：`directives = ["IBMCOMP", 'USE"proj"']`）。
 4. `$SET`。
 
 **Micro Focus のソースの形式。** `SOURCEFORMAT` と `DIALECT` は、ソースの外でも `$SET` でも、ソースを読む形式を決めます。
@@ -500,7 +500,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
 - どちらも `$SET` のどこにでも書け、ソースの外から来ることもあります。
 - 固定形式で継続される行の 72 桁目より後にテキストがあると、`"CR"` では拒否します。そのときリテラルが行末まで続くかどうかをそのページが述べていないためです。Visual COBOL 8.0 と 9.0 の英語のページ、NetCOBOL 12.2 の言語リファレンス（1.5.8）にもそれ以上の記述はありません。
 
-`b""` リテラルを数とするかブール値とするかを決める `BINLIT"NUMERIC"` と `BINLIT"BOOLEAN"`（GUID-9B910ADC）は効果がありません。Micro Focus のそのようなリテラルはどちらでも拒否するためです。
+既定の `BINLIT"NUMERIC"` と `BINLIT"BOOLEAN"`（GUID-9B910ADC）は、指令の位置から後の `b""` リテラルを数とするかブール値とするかを決めます。`PICTURE 1` の項目は、その記述から `BOOLEAN` を設定し、`PICTURE` より前の `VALUE` も含みます。数であれば拒否し、ブール値であればビット項目とともに使え（[注 ²³](README.md)）、英数字項目への `MOVE` もできます。項目が設定した値がソースの次のプログラムでも有効かは述べられていないので、そこではリテラルは再び数です。テスト：`binlit_guid_9b910adc`。
 
 `SOURCE-ENCODING`（GUID-8D8BB85B）と `RUNTIME-ENCODING`（GUID-12D27CD2）：ソースはプロジェクトまたは `--encoding` の指定どおりに、UTF-8 のバイト順マークを持つファイルは UTF-8 で読みますが（[input.md](../../using/input/README.md#byte-order-mark)）、英数字データはこれらの指令によるソースのエンコーディングで符号化します：
 

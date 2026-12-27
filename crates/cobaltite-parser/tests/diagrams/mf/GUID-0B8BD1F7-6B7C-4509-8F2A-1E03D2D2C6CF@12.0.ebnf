@@ -7,12 +7,6 @@ place: procedure
 template: SET ID9 TO {}
 note: the JVM COBOL reference of 12.0 adds arithmetic-expression after SIZE; it draws the array contents without their parentheses, which the examples of the page write, so they are written as in 11.0 (table_of_size_guid-cf0c407e).
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
-known: TABLE OF TS1 SIZE ( 2 + 3 ) | MF:19 flagged | the grammar takes an expression after SIZE at every level, as a level does not tell managed from native code; the JVM COBOL reference of 11.0 in Japanese does not draw it
-known: TABLE OF TS1 SIZE ( 2 + 3 ) | MF:20 flagged | the same
-known: TABLE OF TS1 SIZE ( 2 + 3 ) | MF:21 flagged | the same
-known: TABLE OF TS1 SIZE ( 2 2 + 3 ) | MF:19 flagged | the same
-known: TABLE OF TS1 SIZE ( 2 2 + 3 ) | MF:20 flagged | the same
-known: TABLE OF TS1 SIZE ( 2 2 + 3 ) | MF:21 flagged | the same
 ---
 TABLE OF { "(" array-contents ... ")"
          | type-specifier { "(" [ array-contents ... ] ")"

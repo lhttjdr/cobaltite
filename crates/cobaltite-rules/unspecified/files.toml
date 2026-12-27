@@ -238,3 +238,15 @@ values = ["unchanged"]
 [UFI037.unguaranteed]
 value = "unchanged"
 why = "the item stays as it was, as a READ with an exception condition is not told to make a record available"
+
+[UFI038]
+name = "unspecified.files.read-next-before-first-record"
+class = "unknown"
+scope = "MF"
+what = "which record READ NEXT reads after READ PREVIOUS found no record before the first one"
+searched = "docs/evidence/README.md#mf-read-previous: HRLHLHPDFB03 of Enterprise Developer 2.1 to 4.0 (HRLHLHPDFB02 of 6.0 to 11.0) and lrpdfb of Object COBOL 4.1, Net Express and Server Express have only READ NEXT follow then, name no record, and have the file position indicator tell after a READ which was not successful that no next record has been established"
+values = ["first-record"]
+
+[UFI038.unguaranteed]
+value = "first-record"
+why = "the first record by the key of reference, as there was none before the position"

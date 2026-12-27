@@ -663,7 +663,7 @@ Java 还没有 3.2 的步骤：`MF:3.2` 或只给级别 10 的文件在翻译程
 `ASSIGN TO DYNAMIC data-item` 在打开文件时从数据项取文件名（HRLHLHPDF209；BKFHFHNAMES005 及其示例 HHFLCHNAME02），并像其他数据项的内容一样映射，即用 `dd_` 和 `DD_`，不用只有名字的变量。它不能带常量（HRLHLHPDF209）。程序没有声明该数据项时，Micro Focus 的编译器会自动生成一个 PIC X(255) 的数据项（BKFHFHNAMES005），Cobaltite 也这样做：在工作存储节中生成一个 77 级、不带 VALUE 的数据项，程序可以向它 MOVE。没有 `DYNAMIC` 时也是如此，在 `PRINTER` 之后同样，除非指定了 `ASSIGN"EXTERNAL"`（HRLHLHPDF209、HRCDRHCDIR1D）：
 
 - `SELECT F ASSIGN TO OUTNAME` 打开的是程序放进 `OUTNAME` 的文件名，无论该数据项是否声明，而不是名为 `OUTNAME` 的文件。
-- 程序必须在 `OPEN` 之前给该数据项赋值（BKFHFHNAMES005）。没有赋值时文件名全是空格，没有页面说明此时会怎样，运行在 `OPEN` 处以该信息结束。
+- 程序必须在 `OPEN` 之前给该数据项赋值（BKFHFHNAMES005）。没有赋值时文件名全是空格，没有页面说明此时会怎样，无论是否设置了 `COBDATA`，运行都在 `OPEN` 处以该信息结束。
 - 该数据项的大小如下，带 `DYNAMIC` 时也一样：
   - 从 Net Express 3.0 和 Server Express 1.0 起是 PIC X(255)（Net Express 3.0 到 5.1、Server Express 1.0 到 5.1 的 fhname，BKFHFHNAMES005）。
   - 级别 10 的 COBOL 3.2（System Reference Vol 1，B2433-90044 的 Dynamic File Assignment）和 Object COBOL 4.1（fhname 的 2.2.2）是 PIC X(65)。
@@ -828,9 +828,9 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 - 规则来自共享模式（HRLHLHCPRO01U019、BKFHFHSHAFS002）和 `OPEN` 的表（HRLHLHPDFA07）：适用于同一程序的文件、运行单元中其他程序的文件，以及 `SORT` 和 `MERGE` 的 `USING` 和 `GIVING`。
 - 这是文件的使用者之间的规则（BKFHFHSHAFS002），所以在带有 OpenTP1 服务程序的运行中，各进程之间也适用（[input.md](../../using/input/README.md#opentp1)）。使用可能需要对每条记录加锁的 `AUTOLOCK`、`FILESHARE`、`MS`、`LOCK MODE` 或 `SHARING` 时，两个进程之间的这类 `OPEN` 被拒绝，双方都是 `INPUT` 时除外。
 - 状态的第二个字节是数字 65，即 X"41"（BKFHFHSHAFS012）。没有 `FILE STATUS` 和声明部分时，运行以 `failed with the status 9/065` 结束。
-- 同一路径指磁盘上的同一文件：符号链接、UNIX 上的硬链接、路径的其他写法，以及都在 `LPT1` 上的两个无名打印机也算在内。`/dev/null` 这样的设备不算，因为它不保存记录。
+- 同一路径指磁盘上的同一文件：符号链接、硬链接、路径的其他写法，以及都在 `LPT1` 上的两个无名打印机也算在内。`/dev/null` 这样的设备不算，因为它不保存记录。
 - 另一个文件 `CLOSE` 之后，或其程序被 `CANCEL` 之后，`OPEN` 成功。`EXTERNAL` 文件对所有程序是同一个文件，所以第二次 `OPEN` 的状态是 41。不存在的 `OPTIONAL` 文件以 `INPUT` 打开时没有打开任何文件；`I-O` 和 `EXTEND` 会创建它，之后它与其他文件一样处于打开状态。
-- 使用 `AUTOLOCK` 或 `FILESHARE`（HRCDRHCDIR1F、HRCDRHCDIR36）时，以 `INPUT`、`I-O` 或 `EXTEND` 打开的文件共享该路径，并对每条记录加锁。`run` 对相对文件和索引文件这样做，见[记录锁](#micro-focus-的记录锁)。对顺序文件，以及在 Java 和编译后的程序中，此时表中允许的 `OPEN`，除两个都是 `INPUT` 的以外，在发生处被拒绝。`OUTPUT` 以及相对文件和索引文件的 `EXTEND` 仍然独占，状态为 9/065。
+- 使用 `AUTOLOCK` 或 `FILESHARE`（HRCDRHCDIR1F、HRCDRHCDIR36）时，以 `INPUT`、`I-O` 或 `EXTEND` 打开的文件共享该路径，并对每条记录加锁。相对文件和索引文件这样做，见[记录锁](#micro-focus-的记录锁)。对顺序文件，此时表中允许的 `OPEN`，除两个都是 `INPUT` 的以外，在发生处被拒绝。`OUTPUT` 以及相对文件和索引文件的 `EXTEND` 仍然独占，状态为 9/065。
 - 使用指令 `MS` 时，相对文件和索引文件为 `LOCKING IS AUTOMATIC` 或 `MANUAL`，也对记录加锁（HRLHLHDMSO01U913），处理相同。`SELECT` 中有 `LOCKING IS EXCLUSIVE`，或 `OPEN` 中有 `LOCKING IS EXCLUSIVE` 或 `NO LOCKING`（HRLHLHDMSO01U914）时，以及对顺序文件，以上表为准。
 - `LOCK MODE`、`SHARING` 和 `OPEN` 的 `WITH LOCK` 会改变上表，见[下文](#micro-focus-的-lock-mode-和-sharing)。
 - 拥有同一 `EXTERNAL` 文件的各程序，其 `AUTOLOCK`、`FILESHARE`、`MS`、`LOCKING`、`LOCK MODE` 或 `SHARING` 可以不同。没有页面说明以哪个程序为准（HRCDRHCDIR1F、HRLHLHDMSO01U913），因此当另一个文件已打开该路径，并且结果取决于此时，`OPEN` 被拒绝：按一个已调用的程序是 9/065，按另一个则两者都能打开。其他情况下文件正常打开。
@@ -843,7 +843,7 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 
 ### Micro Focus 的 LOCK MODE 和 SHARING
 
-`LOCK MODE`、`SHARING`、`OPEN` 的 `WITH LOCK`、`READ` 的锁短语以及 `COMMIT` 和 `ROLLBACK` 都会执行。只打开一次的文件不需要加任何锁，因为此时没有别人能打开它。一个运行单元的两个相对文件或索引文件同时打开时，`run` 对它们的记录加锁，见[下文](#micro-focus-的记录锁)。同时进行的运行见[下文](#两个运行使用同一个-micro-focus-相对文件或索引文件)，那里也说明顺序文件有哪些情况不加锁。在其他所有情况下，以及在 Java 和编译后的程序中，如果第二个 `OPEN` 也可以打开该文件，并需要对每条记录加锁，则在发生处拒绝。
+`LOCK MODE`、`SHARING`、`OPEN` 的 `WITH LOCK`、`READ` 的锁短语以及 `COMMIT` 和 `ROLLBACK` 都会执行。只打开一次的文件不需要加任何锁，因为此时没有别人能打开它。一个运行单元的两个相对文件或索引文件同时打开时，对它们的记录加锁，见[下文](#micro-focus-的记录锁)。同时进行的运行见[下文](#两个运行使用同一个-micro-focus-相对文件或索引文件)，那里也说明顺序文件有哪些情况不加锁。在其他所有情况下，如果第二个 `OPEN` 也可以打开该文件，并需要对每条记录加锁，则在发生处拒绝。
 
 文件如何共享，由下列各项中最先出现的一项决定（HRLHLHCPRO01U019、BKFHFHSHAFS002）：
 
@@ -881,7 +881,7 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 
 ### Micro Focus 的记录锁
 
-一个运行单元的两个相对文件或索引文件在同一路径上同时打开时，在 `run` 中它们相互锁定记录。对另一个文件已锁定的记录执行 `READ`、`REWRITE` 或 `DELETE`，状态为 9/068（BKFHFHSHAFS010、BKFHFHSHAFS012）。Java 和编译后的程序还没有记录锁，会拒绝第二个 `OPEN`。对顺序文件、两个运行之间、OpenTP1 的各进程之间，以及带 `USING` 的 `SORT` 或 `MERGE`，`run` 也这样拒绝。
+一个运行单元的两个相对文件或索引文件在同一路径上同时打开时，它们相互锁定记录，在 `run`、Java 和编译后的程序中都是如此。对另一个文件已锁定的记录执行 `READ`、`REWRITE` 或 `DELETE`，状态为 9/068（BKFHFHSHAFS010、BKFHFHSHAFS012）。顺序文件、两个运行之间、OpenTP1 的各进程之间，以及带 `USING` 的 `SORT` 或 `MERGE` 没有记录锁：第二个 `OPEN` 被拒绝。
 
 以 `I-O` 打开的文件中，锁定记录的是下列语句；以 `INPUT` 打开的文件不锁定记录：
 
@@ -920,13 +920,30 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
   - `UFI036`：`UNLOCK` 是否也释放运行单元的另一个 `SELECT` 在同一路径上锁定的记录。
   - `UFI037`：`READ NEXT` 或 `PREVIOUS` 之后，`RELATIVE KEY` 是否为已锁定记录的编号。数据项已经是这个编号时不涉及此点。
 - **记录不在一起的情况**。两个文件只有在内存中共用记录时，才能看到彼此的锁和改动。不共用时，除非两者都是 `INPUT`，否则拒绝第二个 `OPEN`：
-  - 在 UNIX 上通过同一文件的两个硬链接打开。在 Windows 上，两个硬链接在这里是两个文件，互相发现不了。
+  - 通过同一文件的两个硬链接打开。在 UNIX 上按设备号和文件号识别，在 Windows 上按卷序列号和文件索引识别。如果 Windows 不提供这些值（例如某些网络驱动器），则拒绝第二个 `OPEN`，除非两者都只读，或两个文件的创建时间不同。
   - 索引文件在第一个 `OPEN` 之后被别的程序在磁盘上改动，例如程序启动的命令。
   - 一个是相对文件，另一个是索引文件。
 - **`EXTERNAL` 文件**。拥有该文件的各程序以不同方式锁定记录时，没有页面说明以哪个为准（HRLHLHPDF409、HRLHLHPDF209）。如果另一个文件也打开着该路径，则拒绝该 `OPEN`，或拒绝引入第二个程序的 `CALL`。
 - **记录长度**。第二个 `OPEN` 的记录长度不同，或索引文件的键不同，而两者之一可以写入时，状态为 39（HRLHLHPDFA07、HRLHLPDF613U907）。
 
 程序中应当怎样设置，见[使用说明](../../using/input/README.md#一个运行两次打开的文件micro-focus)。
+
+## Micro Focus 的 READ PREVIOUS
+
+对 `ACCESS SEQUENTIAL` 或 `DYNAMIC` 的相对文件和索引文件，每个版本都执行 `READ ... PREVIOUS`（HRLHLHPDFB03）。`run`、编译后的程序和 Java 的行为相同。用于顺序文件或 `ACCESS RANDOM` 时是错误，因为只有 `READ` 的格式 3 有它。
+
+| 之前的语句 | 读到什么 |
+| --- | --- |
+| `OPEN` | 读不到：`AT END` 条件，状态 10 |
+| `START` | `START` 找到的记录；该记录已不存在时，为它前面的记录 |
+| 成功的 `READ` | 按同一个键，那条记录前面的一条 |
+| 因记录被锁定而得到 9/068 的 `READ` | 再次是同一条记录 |
+| 没有找到记录的 `READ` 或 `START` | 读不到：状态 46 |
+
+- **在文件开头**状态为 10。之后只能用 `READ NEXT`，而没有页面说明它读哪条记录。默认拒绝（`UFI038`）；`unguaranteed` 按同一个键读第一条记录。`START` 和按键的 `READ` 不受限制（[指南](../../using/input/README.md#从后往前读取文件micro-focus)）。再次 `READ PREVIOUS` 的状态为 46，其后的每个顺序 `READ` 也是 46。
+- **在文件末尾**，`READ NEXT` 得到状态 10 之后，`READ PREVIOUS` 和 `READ NEXT` 都不能用：状态 46（HRLHLPDF613U908）。要从最后一条记录往回读，请先用带 `LESS THAN OR EQUAL` 的 `START`，或按键 `READ`。
+- 候补键的**重复值**按相反的顺序读出。状态 02 表示按该键的下一条记录有相同的值（HRLHLPDF613U904）。对 `READ PREVIOUS` 也是指下一条，所以重复值中的第一条得到 02，最后一条得到 00。
+- **`RELATIVE KEY`** 得到该记录的编号。**锁**及其短语与 `READ NEXT` 相同（[记录锁](#micro-focus-的记录锁)）。
 
 ## 两个运行使用同一个 Micro Focus 相对文件或索引文件
 
@@ -1134,7 +1151,7 @@ JVM 翻译尚不读取文件处理器配置文件。`cobaltite-runtime` 的测�
 | 连接表达式（`&`） | ◐ 对 Micro Focus 和 GnuCOBOL，字面量和级别 78 常量的连接表达式：一个字面量，其值是它们依次相连，表意常量是一个字符，类别与其他操作数相同；不能把字母数字和国家字面量放在一起，不能有数字或带 `ALL` 的表意常量，对 Micro Focus 不能超过 160 个字符（HRLHLHCLANU014F006；cobc 3.2 接受更长的，`-std=mf` 下也是如此）。带其他操作数的属于托管 COBOL，会带理由拒绝：它用 `ToString` 或 `toString` 转换不是字符串的操作数（Visual COBOL 8.0 的 GUID-CF8F85BD，只有这一版这样说），这对 `PIC X` 项（保留或去掉尾部空格）或数字会给出什么，Visual COBOL 和 Enterprise Developer 3.0 至 11.0 的语言参考都没有说明；更早的手册只有字面量。它们会被解析，其中的名字会被检查 |
 | `SPECIAL-NAMES` 中的 `CLASS` | ✔ 字符为 ASCII 字符，其编号也是 ASCII 编号 |
 | `SPECIAL-NAMES` 中的 `NUMERIC SIGN` | ✔ 用于自身及所在组都没有 `SIGN` 子句的项。cobc 3.2 只接受 `TRAILING SEPARATE`；对 GnuCOBOL 不拒绝其他形式 |
-| `READ PREVIOUS` | ✔ 只适用于 GnuCOBOL 的索引文件，参见上文 |
+| `READ PREVIOUS` | ✔ 适用于 [Micro Focus](#micro-focus-的-read-previous) 的相对文件和索引文件，以及 GnuCOBOL 的索引文件（参见上文） |
 | `LOCK MODE`、`SHARING`、`UNLOCK` 以及与锁有关的短语 | ◐ 适用于 GnuCOBOL（不起作用），以及 Micro Focus 中只打开一次的文件（[LOCK MODE 和 SHARING](#micro-focus-的-lock-mode-和-sharing)）和一个运行单元的相对文件与索引文件之间（[记录锁](#micro-focus-的记录锁)） |
 | 调试行、`USE FOR DEBUGGING`、`DEBUG-ITEM` | ✔ 对 IBM 只适用于过程，与其手册相同。对 GnuCOBOL 和标准也适用于数据项和文件，但不包括 cobc 略过数据项的地方：`STRING`、`UNSTRING`、`INSPECT`、`ACCEPT`、`CALL`、`INTO` 以及 `ADD` 或 `SUBTRACT CORRESPONDING` 所改变的内容，除非是 `ALL REFERENCES`；以及在后一种情况下 `INTO`、`FROM`、`RELEASE`、`SORT` 的键，以及 `PERFORM` 中 `UNTIL` 以外的短语。也不适用于数据项的一部分，也不适用于其他说明性过程中 |
 | 用于文件错误的说明性过程：`USE AFTER ERROR` | ✔ 不适用于 `USING` 和 `GIVING` 的文件 |

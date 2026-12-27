@@ -1102,6 +1102,17 @@ fn run_time_directives_t0216() {
     assert!(errors.iter().any(|e| *e == expected), "{errors:?}");
 }
 
+/// PERFORM-TYPE"OSVS" and those like it (HRCDRHCDIR53) are refused when the program is translated, whether the ends of a
+/// section and of its last paragraph are one place or two.
+#[test]
+fn perform_type_is_refused_hrcdrhcdir53() {
+    let program = source("PT", "01 N PIC 9 VALUE 0.", "M SECTION.\nM0.\nPERFORM S. STOP RUN.\nS SECTION.\nS1.\nPERFORM S2.\nS2.\nDISPLAY 'S2'.");
+    for value in ["OSVS", "ENTCOBOL", "RM"] {
+        let errors = translated_together(&[format!("$SET PERFORM-TYPE\"{value}\"\n{program}")], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e == "not supported in Java: PERFORM-TYPE other than \"MF\""), "{value}: {errors:?}");
+    }
+}
+
 /// COMP"UNPACKED" (T0603): `cobaltite run` refuses reading a COMP item whose digit or sign byte is not one of those of
 /// RM/COBOL where it happens (UDI016; zms1742952256573, ldo1742952238637), which Java does not check: such a program is
 /// refused when it is translated, before anything runs.
@@ -1161,6 +1172,52 @@ fn pic_n_and_call_prototypes_hrcdrhcdir8a_hrlhlhdbcs01s014() {
     cobaltite_core::util::set_thread_source_encoding(None).unwrap();
     assert!(errors.iter().any(|e| e == "not supported in Java: D, which has DBCS characters"), "{errors:?}");
     assert_eq!(shown, "two characters\n");
+}
+
+/// The point UDI007 in Java: on UNIX the page of DBCS gives NODBCS as the default (rhcdir2i of level 12, HRCDRHCDIR2I from 5.0 on),
+/// while DIALECT"MF" sets DBCS"3" (rhcdirb7, HRCDRHCDIRB7), or at level 10 the default of MF does (cyadir of Object COBOL 4.1), on
+/// Windows too, as at level 11 there (mcdire of Net Express 3.1). At level 11 on UNIX NODBCS is the default (cyadir of Server Express 1.0 to 2.2 SP1, DBCS and DIALECT), and not the point. By default a DBCS literal is refused when the program is lowered, so
+/// before Java; at `unguaranteed`, and with DBCS"3" in the program at any level, Java shows what the interpreter shows; with
+/// NODBCS the question does not come up, and the literal is refused for that.
+#[test]
+fn dbcs_default_on_unix_udi007_rhcdir2i_hrcdrhcdir2i_hrcdrhcdirb7() {
+    let sub = program("DBNSUB", "01 W PIC X.", "01 L PIC X(4).", "USING L", "IF L = X\"93FA967B\" DISPLAY 'two characters' END-IF GOBACK.");
+    let main = |set: &str| format!("{set}{}", program("DBNMAIN", "01 D PIC X(8).", "", "", "CALL 'DBNSUB' USING N\"日本\" STOP RUN."));
+    // `MF:NE3.1` is for Windows; the others are taken for UNIX, and 3.2 for both.
+    let on_unix = |syntax: &str, level: Option<&str>| {
+        let (syntax, windows) = syntax.strip_suffix(" on Windows").map_or((syntax, false), |s| (s, true));
+        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
+        rules.platform = Some(if windows { cobaltite_semantics::Platform::Windows } else { cobaltite_semantics::Platform::Unix });
+        if let Some(level) = level {
+            rules.unspecified.take(level).unwrap();
+        }
+        rules
+    };
+    cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
+    let refused = |syntax: &str, level: Option<&str>, set: &str| {
+        common::with_rules(on_unix(syntax, level), || translated_together(&[main(set), sub.clone()], Dialect::MicroFocus)).map(|_| ()).unwrap_err()
+    };
+    let mut found = Vec::new();
+    let at_11 = refused("MF:SX2.2", Some("unguaranteed"), "");
+    for (i, syntax) in ["MF:3.2", "MF:12", "MF:5.0", "MF:11.0", "MF:3.2 on Windows", "MF:NE3.1 on Windows"].into_iter().enumerate() {
+        let errors = [refused(syntax, None, ""), refused(syntax, Some("UDI007=measured"), ""), refused(syntax, Some("unguaranteed"), "$SET NODBCS\n")];
+        for (j, (level, set)) in [(Some("UDI007=unguaranteed"), ""), (None, "$SET DBCS\"3\"\n")].into_iter().enumerate() {
+            let group = vec![main(set), sub.clone()];
+            let shown = common::with_rules(on_unix(syntax, level), || common::interpreted_by(&group, Dialect::MicroFocus));
+            common::with_rules(on_unix(syntax, level), || check_groups_by(&format!("mf-udi007-{i}-{j}"), &[group.clone()], &[], Dialect::MicroFocus));
+            found.push((format!("{syntax} {level:?} {set}"), shown));
+        }
+        for errors in &errors[..2] {
+            assert!(errors.iter().any(|e| e.contains("give DBCS or NODBCS in the program") && e.contains("(UDI007 unspecified.directives.dbcs-default-2x")), "{syntax}: {errors:?}");
+        }
+        assert!(errors[2].iter().any(|e| e.contains("NODBCS is in effect")) && errors[2].iter().all(|e| !e.contains("UDI007")), "{syntax}: {errors:?}");
+    }
+    cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+    cobaltite_rules::unspecified::take_reached();
+    assert!(at_11.iter().any(|e| e.contains("NODBCS is in effect, the default on UNIX at level 11")) && at_11.iter().all(|e| !e.contains("UDI007")), "{at_11:?}");
+    for (what, shown) in found {
+        assert_eq!(shown, "two characters\n", "{what}");
+    }
 }
 
 /// FUNCTION LENGTH of DBCS: Java does what the interpreter does or refuses before running
@@ -1266,12 +1323,12 @@ fn levels_of_micro_focus_hrcdrhcdir4e() {
     assert!(errors.iter().any(|e| e.contains("of which only so many count with MF, MFLEVEL or LANGLEVEL \"10\" and below (HRCDRHCDIR4E)")), "{errors:?}");
 }
 
-/// Bit data items are refused in Java with the words of the interpreter (HRLHLHPDF40Q).
+/// Bit data items, which the interpreter executes, are refused in Java before anything is translated (HRLHLHPDF40Q).
 #[test]
 fn bit_items_are_refused_hrlhlhpdf40q() {
     let program = [source("BITS", "01 G. 05 A PIC 1(4) BIT.", "DISPLAY 'runs' STOP RUN.")];
     let errors = translated_together(&program, Dialect::MicroFocus).map(|_| ()).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("not supported: G, as A has USAGE BIT (HRLHLHPDF40Q)")), "{errors:?}");
+    assert!(errors.iter().any(|e| e.contains("not supported in Java yet: G, as A has USAGE BIT (HRLHLHPDF40Q)")), "{errors:?}");
 }
 
 /// The arguments of NUMVAL and NUMVAL-C in each of their formats (HRLHLHPDF735IMG,
@@ -1382,6 +1439,32 @@ fn path_lists_bkfhfhnames009() {
         rules.platform = Some(cobaltite_semantics::Platform::Unix);
         rules.syntax = Some(syntax.to_string());
         common::with_rules(rules, || check_groups_by("mf-path-lists", &[group], there, Dialect::MicroFocus));
+    }
+}
+
+/// OPEN of a file whose name is only spaces, from an item which was never set or the literal of two quotes (HRRTRHRTCF11): in
+/// Java the message of the interpreter (UFI010, BKFHFHNAMES005), with COBDATA (HRENRHENVV01) and without it, and on Windows
+/// before 2.3 too, where COBDATA is reserved.
+#[test]
+fn only_spaces_name_no_file_with_cobdata_hrenrhenvv01_bkfhfhnames005() {
+    use cobaltite_semantics::Platform;
+    let program = |to: &str| {
+        let select = format!("SELECT F ASSIGN TO {to} FILE STATUS S.");
+        vec![with_files("NONAME", &select, "FD F.\n01 R PIC X(3).", "01 S PIC XX.\n01 N PIC X(20).", "OPEN OUTPUT F DISPLAY S CLOSE F STOP RUN.")]
+    };
+    let (none, cobdata): (&[(&str, &str)], &[(&str, &str)]) = (&[], &[("COBDATA", ".")]);
+    for (what, to, syntax, platform, env) in [
+        ("mf-no-name", "N", "MF:2.3U2", Platform::Unix, none),
+        ("mf-no-name-cobdata", "N", "MF:2.3U2", Platform::Unix, cobdata),
+        ("mf-no-name-relative", "N ORGANIZATION RELATIVE", "MF:2.3U2", Platform::Unix, cobdata),
+        ("mf-no-name-reserved", "N", "MF:2.2U2", Platform::Windows, cobdata),
+        ("mf-no-name-quotes", "'\"\"'", "MF:2.3U2", Platform::Unix, cobdata),
+    ] {
+        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+        rules.platform = Some(platform);
+        rules.syntax = Some(syntax.to_string());
+        let (_, failures) = common::with_rules(rules, || common::java_run_with(what, &[program(to)], Dialect::MicroFocus, env));
+        assert!(failures.contains("not supported: opening F, as its name is only spaces, and it is not known what the compiler does then"), "{what}: {failures}");
     }
 }
 
@@ -2469,46 +2552,40 @@ fn external_files_shared_in_two_ways_hrcdrhcdir1f_hrlhlhdmso01u913() {
     let alone = |other: &str| format!("CALL '{other}' OPEN I-O F PERFORM TELL OPEN OUTPUT G PERFORM TELL CLOSE F OPEN INPUT F PERFORM TELL OPEN INPUT G PERFORM TELL");
     let groups = [vec![main(autolock, "PATHS", &alone("PATHT")), source("", "PATHT", "", "GOBACK.")], vec![within("PATHU", "PATHV", &alone("PATHV"))]];
     common::with_rules(unix_rules(None), || check_groups_by("mf-one-path-external", &groups, &[], Dialect::MicroFocus));
+    // The other program was not called, so that both have locks for records in one way. In a JVM of its own, as the EXTERNAL file F of the others stays there.
+    let one_way = [vec![within("PATHAA", "PATHAB", "OPEN I-O F OPEN I-O G PERFORM TELL")]];
+    common::with_rules(unix_rules(None), || check_groups_by("mf-one-path-external-one-way", &one_way, &[], Dialect::MicroFocus));
     let both = "OPEN I-O F OPEN I-O G PERFORM TELL";
     const DIFFERS: &str = "which the file F of the same run unit has open I-O: AUTOLOCK, FILESHARE, MS or the LOCKING, LOCK MODE or SHARING clause is not the same in the programs which have the EXTERNAL file F, and no page tells which program counts; by one of them the status is 9/065, by another one both can have it open (HRCDRHCDIR1F, HRLHLHDMSO01U913; HRLHLHPDFA07)";
     for (group, expected) in [
         (vec![main(autolock, "PATHW", &format!("CALL 'PATHX' {both}")), source("", "PATHX", "", "GOBACK.")], DIFFERS),
         (vec![within("PATHY", "PATHZ", &format!("CALL 'PATHZ' {both}"))], DIFFERS),
-        // The other program was not called.
-        (vec![within("PATHAA", "PATHAB", both)], "with locks for each record, which are not done here"),
     ] {
         let failures = common::with_rules(unix_rules(None), || common::java_failures("mf-one-path-external-refused", &[group.clone()], Dialect::MicroFocus));
         assert!(failures.contains(expected), "{expected}: {failures}");
         let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-one-path-external-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let sources: Vec<String> = group.iter().map(|s| s.replace('@', &dir.display().to_string())).collect();
-        // The interpreter has the locks for records (crates/cobaltite-interp/tests/mf_record_locks.rs), so both are open there.
-        if expected == DIFFERS {
-            let ours = common::with_rules(unix_rules(None), || common::interpreted_failure(&sources, Dialect::MicroFocus));
-            assert!(ours.contains(expected), "{expected}: {ours}");
-        } else {
-            assert_eq!(common::with_rules(unix_rules(None), || common::interpreted_by(&sources, Dialect::MicroFocus)), "00\n");
-        }
+        let ours = common::with_rules(unix_rules(None), || common::interpreted_failure(&sources, Dialect::MicroFocus));
+        assert!(ours.contains(expected), "{expected}: {ours}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
 
-/// What the interpreter refuses of these files Java refuses at the same OPEN with the same words, and so relative files which need locks
-/// for records, which only the interpreter has: with AUTOLOCK and FILESHARE two files which the table allows together (HRCDRHCDIR1F, HRCDRHCDIR36), and in Object COBOL 4.1 the point UFI024
-/// (same_proc_excl_detection), which `unguaranteed` accepts in both. Without FILE STATUS the text has the number, 9/065.
+/// What the interpreter refuses of these files Java refuses at the same OPEN with the same words: with AUTOLOCK and FILESHARE two sequential files which
+/// the table allows together, as they need locks for records (HRCDRHCDIR1F, HRCDRHCDIR36), and in Object COBOL 4.1 the point UFI024
+/// (same_proc_excl_detection), which `unguaranteed` accepts in both. Without FILE STATUS the text has the number, 9/065. Relative files have
+/// those locks in both (tests/mf_record_locks.rs), so that two of them with MS are open together (HRLHLHDMSO01U913).
 #[test]
 fn two_files_on_one_path_refused_ufi024_hrcdrhcdir1f_hrcdrhcdir36() {
     let made = "OPEN OUTPUT F WRITE RF FROM 'one' CLOSE F OPEN INPUT F OPEN I-O G PERFORM TELL";
     let program = |head: &str, name: &str| one_path_program(head, name, ("'@/there'", "'@/there'"), "", made);
     let old = |level| cobaltite_semantics::Rules { syntax: Some("MF:OC4.1".into()), ..unix_rules(level) };
     let records = |name: &str, clauses: &str, opens: &str| one_path_program("$SET MS\"2\"", name, ("'@/there'", "'@/there'"), &format!("ORGANIZATION RELATIVE {clauses}"), &format!("OPEN OUTPUT F WRITE RF FROM 'one' CLOSE F {opens} PERFORM TELL"));
-    const LOCKS: &str = "with MS a relative or indexed file has LOCKING IS AUTOMATIC or MANUAL unless it is EXCLUSIVE, so that both can have it open (HRLHLHDMSO01U913; HRLHLHPDFA07), with locks for each record, which are not done here";
     let bare = program("", "PATHJ").replacen("G ASSIGN TO '@/there'  FILE STATUS S", "G ASSIGN TO '@/there'", 1);
     for (program, rules, expected) in [
         (program("$SET AUTOLOCK", "PATHF"), unix_rules(None), "which the file F of the same run unit has open INPUT: with AUTOLOCK or FILESHARE both can have it open (HRCDRHCDIR1F, HRCDRHCDIR36; HRLHLHPDFA07), with locks for each record, which are not done here"),
-        (records("PATHP", "", "OPEN I-O F OPEN I-O G"), unix_rules(None), LOCKS),
-        (records("PATHQ", "LOCKING IS MANUAL", "OPEN INPUT F OPEN I-O G"), unix_rules(Some("unguaranteed")), LOCKS),
-        (records("PATHR", "LOCKING IS EXCLUSIVE", "OPEN LOCKING IS AUTOMATIC I-O F OPEN LOCKING IS MANUAL I-O G"), unix_rules(None), LOCKS),
+
         (program("$SET FILESHARE", "PATHG"), unix_rules(Some("unguaranteed")), "with AUTOLOCK or FILESHARE both can have it open"),
         (program("", "PATHH"), old(None), "which the file F of the same run unit has open INPUT (UFI024 unspecified.files.one-path-in-run-unit, unknown:"),
         (program("", "PATHI"), old(Some("UFI024=measured")), "(UFI024 unspecified.files.one-path-in-run-unit, unknown:"),
@@ -2519,15 +2596,16 @@ fn two_files_on_one_path_refused_ufi024_hrcdrhcdir1f_hrcdrhcdir36() {
         let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-one-path-interpreted-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let source = [program.replace('@', &dir.display().to_string())];
-        // The interpreter has the locks for records of relative files (crates/cobaltite-interp/tests/mf_record_locks.rs), so both are open there.
-        if expected == LOCKS {
-            assert_eq!(common::with_rules(rules, || common::interpreted_by(&source, Dialect::MicroFocus)), "00\n");
-        } else {
-            let ours = common::with_rules(rules, || common::interpreted_failure(&source, Dialect::MicroFocus));
-            assert!(ours.contains(expected), "{expected}: {ours}");
-        }
+        let ours = common::with_rules(rules, || common::interpreted_failure(&source, Dialect::MicroFocus));
+        assert!(ours.contains(expected), "{expected}: {ours}");
         let _ = std::fs::remove_dir_all(&dir);
     }
+    let both = [
+        records("PATHP", "", "OPEN I-O F OPEN I-O G"),
+        records("PATHQ", "LOCKING IS MANUAL", "OPEN INPUT F OPEN I-O G"),
+        records("PATHR", "LOCKING IS EXCLUSIVE", "OPEN LOCKING IS AUTOMATIC I-O F OPEN LOCKING IS MANUAL I-O G"),
+    ];
+    common::with_rules(unix_rules(None), || check_groups_by("mf-one-path-records", &both.map(|p| vec![p]), &[], Dialect::MicroFocus));
     common::with_rules(old(Some("unguaranteed")), || check_groups_by("mf-one-path-accepted", &[vec![program("", "PATHK")]], &[], Dialect::MicroFocus));
     cobaltite_rules::unspecified::take_reached();
     cobaltite_interp::reached();
@@ -2581,8 +2659,8 @@ fn change_of_a_deleted_record_ufi028_ufi030_hrlhlhpdfb07_hrlhlhpdf80b() {
 
 /// LOCK MODE, SHARING and WITH LOCK in Java as in the interpreter (crates/cobaltite-interp/tests/mf_one_path.rs; HRLHLHPDF209,
 /// HRLHLHPDFA07, HRLHLHCPRO01U019): a file which is open once, with the phrases of READ for locks (HRLHLHPDFB03), COMMIT and ROLLBACK
-/// (HRLHLHPDF808, HRLHLHPDFB06); 9/065 for two files on one path, also two for INPUT; the OPEN which the table allows is refused with
-/// the same words, and so is UFI025, which `unguaranteed` gives 9/065.
+/// (HRLHLHPDF808, HRLHLHPDFB06); 9/065 for two files on one path, also two for INPUT; the OPEN of a sequential file which the table allows is
+/// refused with the same words, and so is UFI025, which `unguaranteed` gives 9/065. A relative one is open then (tests/mf_record_locks.rs).
 #[test]
 fn lock_mode_and_sharing_hrlhlhpdf209_hrlhlhpdfa07_hrlhlhpdfb03_ufi025() {
     let there = ("'@/there'", "'@/there'");
@@ -2608,6 +2686,7 @@ fn lock_mode_and_sharing_hrlhlhpdf209_hrlhlhpdfa07_hrlhlhpdfb03_ufi025() {
         programs.push(opens(&format!("LOCKC{i}"), clauses, first, second));
         programs.push(opens(&format!("LOCKD{i}"), &relative(clauses), first, second));
     }
+    programs.push(opens("LOCKG", &relative("LOCK MODE IS AUTOMATIC"), "I-O F", "I-O G"));
     programs.push(opens("LOCKE", "ORGANIZATION LINE SEQUENTIAL LOCK MODE IS EXCLUSIVE", "INPUT F", "INPUT G"));
     let groups: Vec<Vec<String>> = programs.into_iter().map(|p| vec![p]).collect();
     common::with_rules(unix_rules(None), || check_groups_by("mf-lock-mode", &groups, &[], Dialect::MicroFocus));
@@ -2618,7 +2697,7 @@ fn lock_mode_and_sharing_hrlhlhpdf209_hrlhlhpdfa07_hrlhlhpdfb03_ufi025() {
     let output = |name: &str| opens(name, "LOCK MODE IS AUTOMATIC SHARING WITH ALL OTHER", "OUTPUT F", "INPUT G");
     for (program, level, expected) in [
         (opens("LOCKF", "LOCK MODE IS MANUAL", "INPUT F", "I-O G"), None, LOCKS),
-        (opens("LOCKG", &relative("LOCK MODE IS AUTOMATIC"), "I-O F", "I-O G"), Some("unguaranteed"), LOCKS),
+
         (opens("LOCKH", "", "I-O SHARING WITH READ ONLY F", "INPUT SHARING WITH ALL OTHER G"), None, LOCKS),
         (extend("LOCKI"), None, POINT),
         (extend("LOCKJ"), Some("UFI025=measured"), POINT),
@@ -2629,13 +2708,8 @@ fn lock_mode_and_sharing_hrlhlhpdf209_hrlhlhpdfa07_hrlhlhpdfb03_ufi025() {
         let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-lock-mode-interpreted-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let source = [program.replace('@', &dir.display().to_string())];
-        // As in two_files_on_one_path_refused_…: for relative files the interpreter has the locks.
-        if expected == LOCKS && program.contains("RELATIVE") {
-            assert_eq!(common::with_rules(unix_rules(level), || common::interpreted_by(&source, Dialect::MicroFocus)), "00\n00\n");
-        } else {
-            let ours = common::with_rules(unix_rules(level), || common::interpreted_failure(&source, Dialect::MicroFocus));
-            assert!(ours.contains(expected), "{expected}: {ours}");
-        }
+        let ours = common::with_rules(unix_rules(level), || common::interpreted_failure(&source, Dialect::MicroFocus));
+        assert!(ours.contains(expected), "{expected}: {ours}");
         let _ = std::fs::remove_dir_all(&dir);
     }
     let accepted = [vec![extend("LOCKL")], vec![output("LOCKM")]];

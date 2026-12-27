@@ -183,6 +183,21 @@ pub fn run_counted_shared<'a>(programs: &'a [Program], world: World<'a>, coverag
     m.finish(result)
 }
 
+/// What a run of these programs refuses before the first statement because of the programs alone, whichever of them starts
+/// it, for `cobaltite check --for run`: for each the index of the program, the position and why. A run ends with the first.
+pub fn refused(programs: &[Program]) -> Vec<(usize, Position, String)> {
+    let mut out = Vec::new();
+    // The calling and the called program have the same CHARSET (prnals 8.11 of Server Express 2.0).
+    for (i, p) in programs.iter().enumerate().filter(|(_, p)| p.ebcdic != programs[0].ebcdic) {
+        let text = format!("{} and {} have different characters, CHARSET\"EBCDIC\" and CHARSET\"ASCII\", which programs of the same run cannot", programs[0].name, p.name);
+        out.push((i, Position::default(), text));
+    }
+    out.extend(undefined::refused_calls(programs));
+    // [MF] The call conventions of a CALL and of what it calls (HRLHLHPDF804, HHMXCHMIXL19).
+    out.extend(cobaltite_ir::refused_calls(programs, &description::services::refused_with_1024));
+    out
+}
+
 /// The machine for the first program, which is loaded, with the parameters of its PROCEDURE
 /// DIVISION, before it is executed.
 fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, Failure> {
@@ -248,16 +263,7 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
             }
         }
     }
-    // The calling and the called program have the same CHARSET (prnals 8.11 of Server Express 2.0).
-    if let Some(program) = programs.iter().position(|p| p.ebcdic != programs[0].ebcdic) {
-        let text = format!("{} and {} have different characters, CHARSET\"EBCDIC\" and CHARSET\"ASCII\", which programs of the same run cannot", programs[0].name, programs[program].name);
-        return Err(Failure::Program { program, position: Position::default(), text });
-    }
-    if let Some((program, position, text)) = undefined::refused_call(&programs) {
-        return Err(Failure::Program { program, position, text });
-    }
-    // [MF] The call conventions of a CALL and of what it calls (HRLHLHPDF804, HHMXCHMIXL19).
-    if let Some((program, position, text)) = cobaltite_ir::refused_call(&programs, &description::services::refused_with_1024) {
+    if let Some((program, position, text)) = refused(programs).into_iter().next() {
         return Err(Failure::Program { program, position, text });
     }
     cobaltite_runtime::charset::set(if programs.first().is_some_and(|p| p.ebcdic) { cobaltite_runtime::charset::Charset::Ebcdic } else { cobaltite_runtime::charset::Charset::Ascii });
@@ -1331,10 +1337,10 @@ impl<'a> Machine<'a> {
     /// [`cobaltite_runtime::performs`].
     fn returned(&mut self, procedure: ProcedureId) -> Option<Performed> {
         let performs = &mut self.current.performs;
-        if self.programs[self.current.program].buckets.is_none() {
+        let Some(buckets) = &self.programs[self.current.program].buckets else {
             return performs.pop_if(|p| p.last == procedure);
-        }
-        let i = performs.iter().rposition(|p| p.last == procedure)?;
+        };
+        let i = buckets.returning(performs.iter().map(|p| p.last), procedure)?;
         Some(performs.remove(i))
     }
 
@@ -1716,14 +1722,18 @@ impl<'a> Machine<'a> {
                     {
                         return Err(Problem::Text(cobaltite_runtime::comp_overflow_text(&t.name)));
                     }
-                    self.defines(&range);
+                    // [MF] A bit item changes only its own bits: what is not known of the others of its bytes stays so.
+                    if !matches!(&*t.kind, Kind::Bits(b) if !b.is_whole()) {
+                        self.defines(&range);
+                    }
                     let byte_moves = self.programs[self.current.program].byte_moves;
                     if let (true, Operand::Item(p)) = (moved_over, from) {
                         return Err(Problem::Text(cobaltite_runtime::moved_over(&p.name)));
                     }
                     let overlap = match (byte_moves, from) {
+                        // Where it was: an earlier target can have changed a subscript of it.
                         (Some(_), Operand::Item(p)) => {
-                            let at = self.range(p)?;
+                            let at = source_at.clone().expect("an item has a place");
                             cobaltite_runtime::forward_overlap(&p.kind, at.clone(), &t.kind, range.start).map(|d| (at, d, p))
                         }
                         _ => None,

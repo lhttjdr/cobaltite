@@ -952,6 +952,13 @@ impl Lowerer<'_> {
             }
             "enableThreadsStatement" => SqlAction::EnableThreads,
             "lobStatement" => SqlAction::Lob(self.lob(&s)?),
+            // BEFORE and AFTER of Db2, which get no row, have a message of their own.
+            "fetchStatement"
+                if self.oracle.is_some() && into.is_empty() && into_ansi.is_none() && into_oracle.is_none() && !s.child_named("fetchOrientation").is_some_and(|o| matches!(upper(&o).as_str(), "BEFORE" | "AFTER")) =>
+            {
+                let why = "as it has no INTO or USING, which tell where the row goes (Pro*COBOL Programmer's Guide 19c, 5-11, E-37); `--` before them makes them a comment (2.2.6)";
+                return error(&s, format!("not supported: {}, {why}", text_of(&s)));
+            }
             "fetchStatement" => self.fetch(&s, &into, rows.as_ref(), into_ansi.is_some() || into_oracle.is_some())?,
             _ => SqlAction::Execute,
         };
@@ -1748,7 +1755,7 @@ impl Lowerer<'_> {
         }
         if self.rules.is_little_endian && is_little == Some(false) {
             let place = format!(
-                "not supported: the indicator {name} of CALL \"SQLADR\", whose address goes into {named}, is COMP (big-endian) here: SQLLIB reads and writes it in the order of the bytes of the machine, \"Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)\" (Pro*COBOL Programmer's Guide 19c, F.1.2, GUID-5EBBE48C), so that a length would show with its bytes swapped, and \"For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA\" (10.2, 11-3); no manual tells whether the precompiler makes the item COMP-5, as COMP-5=yes does with \"all COMP data items (if they are potential host variables)\" (Pro*COBOL Getting Started for Windows 10.2, 2-2). Declare it COMP-5, or use MAKESYN \"COMP-5\" = \"COMP\" (19c, F.1.1, GUID-68A666E6)"
+                "not supported: the indicator {name} of CALL \"SQLADR\", whose address goes into {named}, is COMP (big-endian) here: SQLLIB reads and writes it in the order of the bytes of the machine, \"Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)\" (Pro*COBOL Programmer's Guide 19c, F.1.2, GUID-5EBBE48C), so that a length would show with its bytes swapped, and \"For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA\" (10.2, 11-3); no manual tells whether the precompiler makes the item COMP-5 without the option COMP5, while COMP5=YES does so with \"all COMP data items (if they are potential host variables)\" (Pro*COBOL Getting Started for Windows 10.2, 2-2). Declare it COMP-5, or use MAKESYN \"COMP-5\" = \"COMP\" (19c, F.1.1, GUID-68A666E6)"
             );
             return match self.decide("USQ053", &place) {
                 Err(text) => error(s, text),
@@ -1925,9 +1932,9 @@ impl Lowerer<'_> {
     /// EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW with little-endian rules, whose length
     /// field (the first `prefix` bytes of the host variable) is, or is in, a binary item which is big-endian here
     /// (COMP, BINARY and COMP-4 of Micro Focus, which "stores binary numbers in Big Endian format"): SQLLIB reads
-    /// it in the order of the machine (19c, F.1.2, GUID-5EBBE48C), unless the precompiler made the item COMP-5,
-    /// as COMP-5=yes does with "all COMP data items (if they are potential host variables)" (Getting Started for
-    /// Windows 10.2, 2-2), which no manual explains. The point USQ053; COMP-5, or MAKESYN "COMP-5" = "COMP" as
+    /// it in the order of the machine (19c, F.1.2, GUID-5EBBE48C), unless the precompiler made the item COMP-5, as
+    /// COMP5=YES does (Getting Started for Windows 10.2, 2-2; the item is then no big-endian one here), and of which no
+    /// manual tells what holds without the option. The point USQ053; COMP-5, or MAKESYN "COMP-5" = "COMP" as
     /// Appendix F builds the programs (GUID-68A666E6, GUID-33EAECC5), make the item little-endian.
     fn var_length_field(&self, node: &Rc<Tree>, l: &Lowerer, id: ItemId, prefix: u64, written: &str) -> Result<()> {
         let items = &l.program.items;
@@ -1947,7 +1954,7 @@ impl Lowerer<'_> {
                 continue;
             }
             let place = format!(
-                "not supported: {written}, as its length field of {prefix} bytes is in {}, a binary item of {} which is big-endian here, while \"Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)\" (Pro*COBOL Programmer's Guide 19c, F.1.2, GUID-5EBBE48C), and no manual tells whether the precompiler makes it COMP-5, as COMP-5=yes does with \"all COMP data items (if they are potential host variables)\" (Pro*COBOL Getting Started for Windows 10.2, 2-2); COMP-5, or MAKESYN \"COMP-5\" = \"COMP\" as Appendix F builds the programs (GUID-68A666E6), make it little-endian",
+                "not supported: {written}, as its length field of {prefix} bytes is in {}, a binary item of {} which is big-endian here, while \"Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)\" (Pro*COBOL Programmer's Guide 19c, F.1.2, GUID-5EBBE48C), and no manual tells whether the precompiler makes it COMP-5 without the option COMP5, while COMP5=YES does so with \"all COMP data items (if they are potential host variables)\" (Pro*COBOL Getting Started for Windows 10.2, 2-2); COMP-5, or MAKESYN \"COMP-5\" = \"COMP\" as Appendix F builds the programs (GUID-68A666E6), make it little-endian",
                 items[i].name.as_deref().unwrap_or("FILLER"),
                 if at.size == 1 { "1 byte".to_string() } else { format!("{} bytes", at.size) }
             );

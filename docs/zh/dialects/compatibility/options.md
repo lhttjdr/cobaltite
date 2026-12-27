@@ -23,7 +23,7 @@ CICS 翻译器的选项见 [cics.md](../../execution/cics.md#翻译器选项)：
 
 1. `cobol.dir`（在当前文件夹中，否则在 `COBDIR` 的 `etc` 中；`NOCOBOLDIR` 时不读）。
 2. 仅在 UNIX 上（按规则的 `platform`）：`$COBDIR/etc/cobopt` 和 `COBOPT` 中的 `-C` 选项，在 `cobol.dir` 与下面这些之间生效。没有 `platform` 时，两者中任何一个存在都是错误。
-3. `--directives` 给出的，例如 `--directives 'IBMCOMP USE"proj"'`，或 `cobaltite.toml` 中 `[source]` 的 `directives`，例如 `directives = ["IBMCOMP", 'USE"proj"']`。
+3. `--directives` 给出的，例如 `--directives "IBMCOMP USE(proj)"`（[各个 shell 中的引号](../../using/input/README.md#quotation-marks-on-the-command-line)），或 `cobaltite.toml` 中 `[source]` 的 `directives`，例如 `directives = ["IBMCOMP", 'USE"proj"']`。
 4. `$SET`。
 
 **Micro Focus 源程序的格式。** `SOURCEFORMAT` 和 `DIALECT` 决定源程序的读取格式，在源程序之外和 `$SET` 中都有效。
@@ -500,7 +500,7 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
 - 两者都可以出现在 `$SET` 的任何位置，也可以来自源文件之外。
 - 固定格式中，若被续行在第 72 列之后还有文本，`"CR"` 时会被拒绝，因为该页没有说明此时字面量是否一直延续到行末；Visual COBOL 8.0 和 9.0 的英文页以及 NetCOBOL 12.2 的语言参考（1.5.8）也没有更多说明。
 
-`BINLIT"NUMERIC"` 和 `BINLIT"BOOLEAN"`（GUID-9B910ADC）决定 `b""` 字面量是数还是布尔值，在这里不起作用，因为无论哪种，Micro Focus 的这类字面量都被拒绝。
+默认的 `BINLIT"NUMERIC"` 和 `BINLIT"BOOLEAN"`（GUID-9B910ADC）从指令处起决定 `b""` 字面量是数还是布尔值。`PICTURE 1` 的数据项从其描述起设置 `BOOLEAN`，写在 `PICTURE` 之前的 `VALUE` 也包括在内。作为数时被拒绝；作为布尔值时可以与位数据项一起使用（[注 ²³](README.md)），也可以 `MOVE` 到字母数字项。数据项所设置的值在同一源文件的下一个程序中是否仍然有效，没有说明，因此在那里这些字面量又是数。测试：`binlit_guid_9b910adc`。
 
 `SOURCE-ENCODING`（GUID-8D8BB85B）和 `RUNTIME-ENCODING`（GUID-12D27CD2）：源文件按项目或 `--encoding` 的设定读取，带 UTF-8 字节顺序标记的文件用 UTF-8 读取（[input.md](../../using/input/README.md#byte-order-mark)），而字母数字数据按这两个指令所定的源文件编码来编码：
 

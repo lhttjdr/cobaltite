@@ -64,6 +64,8 @@ rows = [["SMITH"]]
 
 `PRIOR`、`FIRST`、`LAST`、`CURRENT`、`BEFORE`、`AFTER`、`ABSOLUTE`、`RELATIVE` 付きの `FETCH` には、`SCROLL` 付きのカーソルが必要です。Pro\*COBOL のスクロール可能カーソルは、応答でもデータベースでも OCI に従います（下の「Pro\*COBOL のデータベース」）。それ以外では、両端を越える `FETCH` の後の位置は、Db2 の SQL Reference に従います。SQL Reference は、最後の行の後の `NEXT` と最初の行の前の `PRIOR` について 2 通りのことを述べているので、その違いが問題になる `FETCH` には、その場合専用のエントリが必要です。
 
+`INTO` も `USING` もない Pro\*COBOL の `FETCH` は、カーソルに行があってもなくても、プログラムの実行前に拒否します："the INTO clause and list of output host variables are part of the FETCH statement"（Pro\*COBOL Programmer's Guide 19c、5-11、E-37）。メッセージには "as it has no INTO or USING, which tell where the row goes" とあります。`FETCH C--R INTO :N` のように、同じ行でその前に `--` があると、それらはコメントになります。カーソルの名前を変えてください（`two_hyphens_inside_the_name_of_a_cursor_2_2_6`）。
+
 | | Db2：`FETCH NEXT ROWSET FROM C FOR :N ROWS INTO ...` | Oracle と HiRDB：表を使う `FETCH C INTO ...` |
 | --- | --- | --- |
 | 行数 | `FOR` の指定どおり。なければ直前の行セットと同じ数 | 最も短い表の出現数、または `FOR :N FETCH` の指定どおり |
@@ -124,7 +126,7 @@ SQL の中で Pro\*COBOL が名前として受け付けないのは PL/SQL の�
 - "When SQLCHECK=SYNTAX ... No semantic checking is done. DECLARE TABLE statements are ignored and PL/SQL blocks are not allowed"（Programmer's Guide 19c、14.7.54、GUID-314BF652。10.2、14-28。8.0.5、7-35、NONE も同じ。Precompilers 1.8 Programmer's Guide 第 6 章）。"You must specify SQLCHECK=SEMANTICS when precompiling a program with an embedded PL/SQL block"（6.1.4、GUID-10E4FE55）。CALL はブロックではないので報告しません。
 - SEMANTICS では、SELECT、INSERT、UPDATE、DELETE、DECLARE CURSOR の問合せ（14.7.54 が挙げる文）の表は、USERID がなければ DECLARE TABLE が必要です："every table referenced in a data manipulation statement or PL/SQL block must be defined in a DECLARE TABLE statement"（D.3.1.2、GUID-5667B44F）。
 - USERID があると Pro*COBOL はほかの表をデータ・ディクショナリから読みますが、厳格モードは読みません。ただし "A DECLARE TABLE definition overrides a data dictionary definition" なので、宣言した表の列は検査します（D.3、GUID-A93A8256）。
-- 列がその表の DECLARE TABLE にないと報告します。表名か別名で修飾した列、または文のすべての表が列とともに宣言されているときの修飾なしの列です。列の前の名前は、その列を囲む問合せのうち、FROM にその名前を持つ最も内側のものの表を指します。副問合せは同じ別名をもう一度使えるからです。
+- 列がその表の DECLARE TABLE にないと報告します。表名か別名で修飾した列、または文のすべての表が列とともに宣言されているときの修飾なしの列です。列の前の名前は、その列を囲む問合せのうち、FROM にその名前を持つ最も内側のものの表を指します。副問合せは同じ別名をもう一度使えるからです。INSERT の問合せからは、その INSERT が変更する表は見えません。三つの部分からなる名前は `schema.table.column` か、オブジェクト型の `alias.column.attribute` で（SQL Language Reference 19 の第 5 章）、どちらかは文の表で決まります。
 - プログラム中（EXEC ORACLE OPTION）で下げた SQLCHECK は、その位置から有効です。
 - テスト `sqlcheck_semantics_of_pro_cobol`。
 
@@ -134,7 +136,7 @@ SQL の中で Pro\*COBOL が名前として受け付けないのは PL/SQL の�
 - PL/SQL ブロックの中の名前。ブロック自身の名前かもしれません。MERGE とほかの文は 14.7.54 にありません。
 - データ・ディクショナリの表、共通表式、導出表、JSON_TABLE と並ぶときの修飾なしの列。厳格モードはその列を知りません。
 - `PIVOT`、`UNPIVOT`、`MATCH_RECOGNIZE`、`HIERARCHIES`、列名の並びのいずれかが付いた表の列。別名で修飾した列も含みます。別名は結果を指し、結果には独自の列があります。
-- SQL Language Reference 19 第 3 章の擬似列と引数のない関数（CURRENT_DATE、SYSTIMESTAMP など）、選択リストの別名。
+- SQL Language Reference 19 第 3 章の擬似列と引数のない関数（CURRENT_DATE、SYSTIMESTAMP など）、NULL、選択リストの別名。
 - 14.7.54 と 6.1.4 は PL/SQL ブロックに USERID も求めますが、D.3.1.2 は接続せずに検査できるとし、"as long as your program does not call any stored procedures or functions from an anonymous PL/SQL block" と書きます。厳格モードはそのような呼出しとブロック自身のサブプログラムを区別できないので、USERID は求めません。
 
 プログラム中の MAXLITERAL は最初の EXEC SQL 文より前で 1 回だけ有効です："Otherwise, Pro*COBOL issues a warning message, ignores the extra or misplaced EXEC ORACLE statement"（14.7.31、GUID-EF5CB1FC）。厳格モードはそのような文を報告します。実行には影響しません。
@@ -181,7 +183,7 @@ COMP-5 のホスト変数には、PICTURE に関係なく、そのバイトに�
 - "Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)"（Programmer's Guide 19c、F.1.2、GUID-5EBBE48C。23 と 26 も同じ。Getting Started for Windows 10.2、2-2）。
 - この文は Windows（Net Express）の付録にあります。Linux を含むすべてのリトルエンディアンのマシンで成り立つというのは推測です：ガイドはほかのプラットフォームのバイト順を述べていません。Linux と Windows がリトルエンディアン、Solaris がビッグエンディアンと書くのは PIC N のところだけで（23、4.14「Platform Endianness Support」）、INTEGER 型では「the order of the bytes in a word」がプラットフォームに依存します（19c、4.1.2.8、GUID-282854D2）。
 - `PIC X(n)` のホスト変数は先頭の 2 または 4 バイトにそれを持ちます。グループは、最初の項目がそのバイト数でマシンのバイト順の 2 進項目なら、そこに持ちます：IBM の規則では COMP、Micro Focus の規則では COMP-5、または `MAKESYN "COMP-5" = "COMP"` のもとでの COMP です（付録 F はこれでプログラムをビルドします、GUID-68A666E6）。ほかのグループ（項目が一つ、三つ以上、最初の項目が 2 進項目でない、またはバイト数が違う）は点 `USQ054` です：SQLLIB がそれをどう扱うかをガイドは述べていません。既定では拒否し、`unguaranteed` ではグループのバイトをそのまま使います（`raw-bytes`）。長さフィールドもテキストも同じです。
-- リトルエンディアンの規則で、長さフィールドが COMP、BINARY、COMP-4 の項目（そこではビッグエンディアン）であるか、その中にある場合は点 `USQ053` で、どのレベルでもプログラムの実行前に拒否します。`COMP-5=yes` が "all COMP data items (if they are potential host variables)" に対して行うように、プリコンパイラがその項目を COMP-5 にするかどうかを述べたマニュアルはありません（Getting Started for Windows 10.2、2-2）。
+- リトルエンディアンの規則で、長さフィールドが COMP、BINARY、COMP-4 の項目（そこではビッグエンディアン）であるか、その中にある場合は点 `USQ053` で、どのレベルでもプログラムの実行前に拒否します。オプション COMP5 を指定しないときにプリコンパイラがその項目を COMP-5 にするかどうかを述べたマニュアルはありません。[COMP5=YES](procobol-options.md#procobol-comp5) を指定すると COMP-5 になり、動きます（Getting Started for Windows 10.2、2-2）。
 - テスト：`var_length_fields_in_the_order_of_the_machine_guid_5ebbe48c` と `var_length_field_big_endian_usq053_guid_5ebbe48c`（Micro Focus の規則で `$SET MAKESYN "COMP-5" = "COMP"` のもとの COMP の長さ項目を含み、これは動きます）と `var_group_of_another_shape_usq054`（IBM と Micro Focus の規則、既定レベル、`measured`、`unguaranteed`）（sql/cases.rs。Java のランタイムも実行します）、データベースありでは `apps/cobaltite-cli/tests/oracle/varmf.cbl`。
 - ANSI 動的 SQL で TYPE が 9、15、94、95 の DATA も、長さフィールドは同じ順です（「Pro*COBOL の記述子」を参照。テスト `ansi_dynamic_length_fields_in_the_order_of_the_machine_guid_5ebbe48c` と、データベースを使う `apps/cobaltite-cli/tests/oracle/ansivarmf.cbl`）。
 
@@ -494,7 +496,7 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
   - 切り詰めたテキストの正の整数はその長さで、32767 を超えると -2 です。どちらも推定です。5-3 が標識変数についてそう述べ、第 11 章が挙げるのは -1、0、正の整数だけです。
   - 長さはバイト数で、これも推定です。5-3 は "in characters, instead of bytes, for multibyte Globalization Support host variables" と述べますが、それは PIC N と PIC G で（4-23）、動的 SQL はそれらを受け付けません（"No Dynamic SQL"、4-29）。したがって 5-3 との食い違いはありません。2 バイト文字のテキストを持つ `PIC X` のバッファは、静的な FETCH の `PIC X` のホスト変数と同じくバイト数を受け取ります。
   - EXECUTE と FETCH の `FOR :n` では、項目 j の次の行の要素は前の要素の SELDVLN(j)/BNDDVLN(j) バイト後（11-29）、その標識変数は前の 2 バイト後です。Pro\*C はそこに `short` の配列を渡します（Pro\*C/C++ Programmer's Guide 19c、15.6.19、GUID-94EB52EA）。
-  - リトルエンディアンの規則（Micro Focus）で、標識変数が COMP、BINARY、COMP-4 の項目か、それで始まる集団項目なら、長さフィールドと同じく点 `USQ053` で、どのレベルでもプログラムの実行前に `CALL "SQLADR"` で拒否します。SQLLIB はマシンのバイト順で書くため、長さ 9 は 2304 に見えます。"For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA"（11-3）。COMP-5 なら動き、`MAKESYN "COMP-5" = "COMP"`（19c、F.1.1、GUID-68A666E6）のもとの COMP も動きます：テスト `oracle_method_4_indicators_big_endian_usq053_11_3`。
+  - リトルエンディアンの規則（Micro Focus）で、標識変数が COMP、BINARY、COMP-4 の項目か、それで始まる集団項目なら、長さフィールドと同じく点 `USQ053` で、どのレベルでもプログラムの実行前に `CALL "SQLADR"` で拒否します。SQLLIB はマシンのバイト順で書くため、長さ 9 は 2304 に見えます。"For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA"（11-3）。COMP-5 なら動き、[COMP5=YES](procobol-options.md#procobol-comp5) を指定したときの COMP と、`MAKESYN "COMP-5" = "COMP"`（19c、F.1.1、GUID-68A666E6）のもとの COMP も動きます：テスト `oracle_method_4_indicators_big_endian_usq053_11_3`。
   - 大きさや形式が違う、または符号のない数値項目の標識変数、たとえば 11-18 の例の `SEL-DI PIC S9(9) COMP` は点 `USQ095` で、プログラムの実行前に `CALL "SQLADR"` で拒否します（[未規定の動作](../../unspecified-behaviour.md#exec-sql-の点)）。`PIC X` の領域やほかの方法で設定したアドレスのように CALL から分からないものは拒否せず、そこでは 2 バイトを使います。
   - アドレスが `PIC S9(18)` で SELDFILL1 と SELDFILL2 を持つ 64 ビットの SQLDA（26、Figure 11-1）も、32 ビットのものと同じように動きます。
   - テスト：`oracle_method_4_indicators_have_2_bytes_5_3_11_4_11_8` と `oracle_method_4_indicators_of_other_sizes_usq095_11_18`（`crates/cobaltite-interp/tests/sql/cases.rs`、run と Java）。データベースを使うものは `tests/oracle/method4ind.cbl` と `method4for.cbl`（run、コンパイル、Java）です。
@@ -508,7 +510,7 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
   - Table 11-2（11-12）の注 2："Include the n-byte length field"。Pro*COBOL はこれを `PIC S9(4) COMP` と宣言します（10.2、4-21）。
   - `COMP-5=yes` ではプリコンパイラが生成する項目は COMP-5 になり、`COMP-5=no` では "precompiled files generally do not run on Intel platforms" です（Getting Started for Windows 10.2、2-2）。したがって SQLLIB は長さフィールドをマシンのバイト順で読みます。
   - そのため Micro Focus の規則では長さフィールドは COMP-5 でなければなりません。`CALL "SQLADR"` のバッファが 2 または 4 バイトの COMP、BINARY、COMP-4 の項目で始まる集団項目なら、値にかかわらずプログラムの実行前に拒否します。バイトを入れ替えて読むと 256 は 1 になり、`COMP-5=no` でどうなるかはマニュアルにありません。EXEC SQL VAR と同じく点 `USQ053` で、どのレベルでも拒否します（テスト `oracle_method_4_length_fields`：既定レベル、`unguaranteed`、`measured`）。
-  - ここでは COMP5 オプションを拒否するため（「COMP5 と FORMAT」を参照）`PIC X(n) VARYING` の -LEN は COMP になり、これらの規則では `CALL "SQLADR"` に渡した VARYING 項目も同じく拒否します。
+  - オプション COMP5 を指定しないと `PIC X(n) VARYING` の -LEN は COMP になり、これらの規則では `CALL "SQLADR"` に渡した VARYING 項目も同じく拒否します。[COMP5=YES](procobol-options.md#procobol-comp5) を指定すると -LEN と COMP の長さフィールドは COMP-5 になり、こうしたバッファも動きます（テスト `comp5_converts_comp_items_a96113_04_2_2`）。
   - EXEC SQL VAR の長さフィールドも同じ順です。リトルエンディアンの規則での COMP の長さフィールドは点 `USQ053` です（「Pro*COBOL の EXEC SQL VAR と ARRAYLEN」を参照）。
 - FLOAT (4) のバッファはプログラムの COMP-1 または COMP-2 です（Table 11-2、11-12）。IBM の規則では 16 進浮動小数点、Micro Focus の規則では 2 進浮動小数点です（`run.floating-point`）。
   - "set SELDVTYP(J) to 4 and SELDVLN(J) to the length of COMP-1 numbers on your system"（10.2、11-14）。
@@ -675,8 +677,10 @@ Oracle8 SQL Reference 8.0 がすでに持っているか、独自の構文を持
 
 - 一つの式の検査：`IS [NOT] NULL`（21 ページ）、`NAN` と `INFINITE`（8 ページ）、`JSON`（24 ページ）、`OF [TYPE] (...)`（41 ページ）、`A SET` と `EMPTY`（12、13 ページ）、`TRUE` と `FALSE`（括弧の中の条件にも使えます。第 5 章の 43 ページ）。`MODEL` の中では `IS PRESENT` と `IS ANY`（10、11 ページ）も使えます。
 - ほかの式とともに使うもの：比較（並びの比較と `ANY`、`SOME`、`ALL` も。5 から 7 ページ）、`BETWEEN`（37 ページ）、`LIKE`、`LIKEC`、`LIKE2`、`LIKE4` と `ESCAPE`（15 ページ）、`IN` と並び、並びの並び、問合せ、`VALUES`（39 ページ。Oracle Database Free 23.26.4 が `VALUES` を受け付けるのは左が並びのときだけで、それ以外は ORA-63813）、`MEMBER` と `SUBMULTISET`（13、15 ページ）。
+- どの式の中でも：照合の名前を付けた `COLLATE`（`:A COLLATE BINARY_CI LIKE ENAME` など。"COLLATE Operator"、第 4 章の 4、5 ページ）と、表のスキーマを付けた名前 `SCOTT.EMP.ENAME`（第 5 章の 3 ページ）。SQL Server ではデータベースの名前も付けられます。
+- `LIKE` の前にある文法にないテキスト（`AT TIME ZONE 'UTC'` など）は、その中にホスト変数がなければ受け付けます。
 - 構文図にない書き方は、その中にホスト変数があれば拒否します（"not understood"）。なければテキストをそのままデータベースへ送ります。
-- テスト：`conditions_of_expressions_are_understood`、`conditions_of_expressions_with_host_variables`、`conditions_of_expressions_with_host_variables_with_the_database`。
+- テスト：`conditions_of_expressions_are_understood`、`collations_and_names_with_a_schema_are_understood`、`like_after_text_which_is_not_read`、`conditions_of_expressions_with_host_variables`、`conditions_of_expressions_with_host_variables_with_the_database`。
 
 ## Pro*COBOL における Oracle 独自の SQL
 
@@ -698,6 +702,10 @@ Oracle8 SQL Reference 8.0 がすでに持っているか、独自の構文を持
 | `PARTITION FOR`、`SUBPARTITION FOR` | 11.1（17-26） |
 | `AS OF` と `VERSIONS` の中の `PERIOD FOR` | 12.1（19-7） |
 | `FROM` の中の `TABLE` のない表関数 | 18（PL/SQL Language Reference 18 の 12-56） |
+| `LIKEC`、`LIKE2`、`LIKE4` | 9.0（`like_condition::=`、5-12） |
+| `MEMBER OF`、`SUBMULTISET OF`、`IS A SET`、`IS EMPTY`、`IS NAN`、`IS INFINITE` | 10.1（p. xxxix、6-26、6-29、6-17、6-19、6-9） |
+| 演算子 `COLLATE` | 12.2（4-3） |
+| `VALUES` を持つ `IN` | 23（`in_condition::=`、6 章 39 ページ） |
 | `FROM` の表としての `VALUES` | 23（19 章 48 ページ） |
 | `QUALIFY` | 26 |
 | `JOIN TO ONE` | 26（第 19 章 47 ページ） |

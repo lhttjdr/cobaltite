@@ -60,8 +60,8 @@ and 7.0 are 21, 8.0 and 9.0 are 22. 10.0 and 11.0 (23 and 24) are checked as `MF
 has no later level than 22.
 
 Enterprise Developer 2.1, 2.2, 2.2U1, 2.2U2 and 2.3, and Visual COBOL and Enterprise Developer
-2.3U1 and 2.3U2 (levels 16, 16, 17, 18, 18, 18, 18) are partial versions of the book (`partial` in
-`tests/diagrams.rs`):
+2.3U1 and 2.3U2 (levels 16, 16, 17, 18, 18, 18, 18) are the settled versions of the book (`settled`
+in `tests/diagrams.rs`), of which every picture was read against the specs:
 
 - A spec names one only where the image of 3.0 which it transcribes has the same bytes in the folder
   of that version (`reference/micro-focus/enterprise-developer-<v>-ja`; for 2.3U1
@@ -75,15 +75,14 @@ Enterprise Developer 2.1, 2.2, 2.2U1, 2.2U2 and 2.3, and Visual COBOL and Enterp
   grammar that names the product (`MF<2.3U1`, `MF<2.3U2`); the test
   `micro_focus_2_3_updates_by_product` of `tests/dialects.rs` checks that `MF:2.3` and `MF:2.2U2`
   report it.
-- `by_level` and `before:` start at 2.1 (T0102): a diagram which a partial version lacks says
+- `by_level` and `before:` start at 2.1: a diagram which one of these versions lacks says
   `before:`, and its value is checked at the levels of 2.1 to 2.3U2 too.
-- A `known:` line of level 19 covers the same check at their levels.
-- `PARTIAL_OPEN` lists the diagrams whose later syntax their levels are not yet checked to report
-  (empty since T0103).
+- Each level has its own `known:` lines; the levels of one reason stand in one line
+  (`MF:16,MF:17,MF:18,MF:19 flagged`).
 - The test prints, for each, how many families name it, how many begin with a later version and how
   many end before it (a family of 2.x only, as `HRLHLHDRMF03IMG` of 2.1 to 2.2U2, listed in
   `lists/old.tsv`), and fails if a family names versions before and after it but not it. Every picture
-  of 2.1 to 2.3U2 was read against the specs (T0433, T0434): where a page draws a picture of other
+  of 2.1 to 2.3U2 was read against the specs (`docs/dialects/compatibility-notes/diagrams.md`): where a page draws a picture of other
   bytes with the same syntax, a `#` line of the spec says so.
 
 ## Diagram
@@ -153,6 +152,17 @@ to be had. The lists are by chapter, so that each session transcribes its own:
 
 The test prints, for each list, how many of its diagrams are transcribed, and the total of the
 635 of 11.0 and 12.0 (all kinds but `not-syntax`). A spec whose image is in no list fails.
+
+## Level 12 of Micro Focus
+
+`mf12/` has the pictures of the Language References of level 12 which draw less than those of the later
+versions, in the same format, checked by the test `diagrams_of_micro_focus_level_12` as a book of its own.
+
+- The id is the name of the picture in Net Express 5.1 WrapPack 1, as `lhpdfx03`; `page` is its page there.
+- The versions are `4.0SP2` (Server Express, `MF:SX4.0SP2`), `5.0` (`MF:NE5.0`) and `5.1` (`MF:NE5.1`).
+- `FLAG` is not checked: the specs of 3.0 in `mf/` have the same boxes.
+- `lists/mf12/level12.tsv` lists them. `lhpdf830` is left out, with the reason in
+  docs/dialects/compatibility-notes/diagrams.md.
 
 ## IBM Enterprise COBOL
 

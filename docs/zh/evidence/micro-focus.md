@@ -207,6 +207,18 @@
 
 - Object COBOL 4.1 和 Net Express 3.x、4.0 的图，以及 Net Express 5.0 的书都得不到。
 
+<a id="mf-oo-private-same-name"></a>
+
+## Micro Focus：与超类的 PRIVATE 方法同名的方法
+
+对于子类的对象，超类中的 `INVOKE SELF` 执行两个方法中的哪一个，没有页面说明（2026-12-27）。结论：[unspecified-behaviour.md](../unspecified-behaviour.md#已登记的点) 的点 UDT058。
+
+- `METHOD-ID`（HRLHLHPDFX06）：`PRIVATE` 方法 "may be invoked only from within the containing class"；没有 `OVERRIDE` 时 "no inherited method may have the same name"。它没有说明 `PRIVATE` 方法是否被继承。
+- 托管 COBOL，Visual COBOL 12.0："private methods can be called only from other methods within the same type"（访问修饰符，k9VLM2C8h_uoyUoj037N2Q）；"Methods are virtual by default"、"An abstract method cannot be private" 和 "You can override only virtual methods"（方法，L~sgAzfTLui2B4yRxcgBDA）。两页都没有这种情况。
+- 本机 OO COBOL："A subclass always inherits all the methods of its superclass, which it can override"（Server Express 2.0 的 opglos）。那里的私有方法只是一种约定，"only intended for use from inside the object or from its subclasses"（opobmu）；Server Express 4.0 SP2 的 opobmu、opclin、opclap 和 opcclw 都不知道 `METHOD-ID` 的 `PRIVATE` 一词。
+- Enterprise Developer 和 Visual COBOL 5.0 至 11.0 的编译消息：关于 `ABSTRACT`、`OVERRIDE`、`REDEFINE` 和继承方法的消息（COBCH0870 至 0872、0952 至 0956、1417 至 1419、1731、1758 至 1760）没有提到 `PRIVATE` 方法与子类中同名的方法。
+- 用英文、日文和中文的网络搜索（Bing、Yahoo! JAPAN）只找到消息列表、IBM 的页面和这些手册的副本。DuckDuckGo 和 Google 没有给浏览器返回结果。
+
 <a id="mf-oo-nilobject-storingobjects"></a>
 
 ## Micro Focus：NilObject 的 storingObjects
@@ -334,8 +346,8 @@
   - 67 个族在五个版本的部分或全部中引用与 3.0 字节相同的图；这些规格写上这些版本。
   - 17 个族在 2.1 至 2.2 Update 2 中的图字节不同；2.3 与 3.0 字节相同。UNSTRING（GUID-09861D8F，2.2 Update 1 和 2）和语句列表（GUID-37768407）画的是同样的语法，所以由 3.0 的规格写上这些版本；其余 15 个转写为 `@2.1-2.2U2`（STRING 为 `@2.2U1-2.2U2`）。
   - 这些图缺少、但 Visual COBOL for Visual Studio 10.0 的 Cumulative Changes 标明更早出现的内容，写成 3.0 规格的 `known:` 行：构造函数、委托、迭代器和索引器的方法签名以及 CONSTANT 随 2.2 Update 1 出现（第 79 页）；命名参数随 2.2（第 84 页）；方法的 SYNC 随 2010 R4（第 95 页）。构造函数的访问修饰符和 STATIC 见于 2.1 的其他页面（HRLHLHPDFX06、GUID-AD6B1202）。
-  - 六个族（GUID-123C80FB、129A6E5F、7FC564F6、81641E74、C13D0E12、DFCD0020：集合的字面量键、INVALID KEY 和结束标记；没有头部的构造函数语句；没有类型的级别 78 字段）的其他较新语法没有更早的日期：这些族放在 `PARTIAL_OPEN` 中，直到语法为级别 16 和 17 加上标记。
-  - 29 个族在部分版本中没有页面，或页面画的是别的图。INSPECT、STRING 和 UNSTRING（2.2 Update 1 之前没有页面）写 `before: accepted`，因为它们是 2.1 语言参考的语句。ASSEMBLY-ATTRIBUTES 依据英文 2.1 的 HRLHLHPDF212 的文字写上 2.1 和 2.2。方法签名（从 2.2 Update 1 起，第 79 页）和 ATTRIBUTE-ID（从 2.3 起，第 71 页）写 `before: flagged`。
+  - 六个族（GUID-123C80FB、129A6E5F、7FC564F6、81641E74、C13D0E12、DFCD0020：集合的字面量键、INVALID KEY 和结束标记；没有头部的构造函数语句；没有类型的级别 78 字段）的其他较新语法没有更早的日期：语法为级别 16 和 17 加上了标记。
+  - 29 个族在一些 2.x 版本中没有页面，或页面画的是别的图。INSPECT、STRING 和 UNSTRING（2.2 Update 1 之前没有页面）写 `before: accepted`，因为它们是 2.1 语言参考的语句。ASSEMBLY-ATTRIBUTES 依据英文 2.1 的 HRLHLHPDF212 的文字写上 2.1 和 2.2。方法签名（从 2.2 Update 1 起，第 79 页）和 ATTRIBUTE-ID（从 2.3 起，第 71 页）写 `before: flagged`。
   - 2.1 至 2.3 的表达式页面（GUID-CF8F85BD）只画 expression、一元、二元、方法调用和下标表达式、literal 和 identifier；3.0 的 14 种表达式没有画。10 种写 `before: accepted`：对象属性、连接、object-view 和 type of identifier 依据英文 2.1 语言参考（HRLHLHCLANU045F008、014F006、045F010、045F013）；TABLE OF、SIZE OF、INSTANCE OF 和括号依据 2.1 托管页面中的示例；RUN（2.2，第 84 页）和 METHOD（2.1，第 88 页）依据 Cumulative Changes。4 种写 `before: flagged`，因为 2.1 没有页面出现它们：CONTAINS、用方括号的引用修改，以及 NEW 和链式构造函数的属性初始化（PROP）。
 - **托管页面不在 Wayback Machine 上**（2026-12-22）。
   - `documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.enterprisedeveloper.eclipsewin/GUID-` 的 CDX（前缀，2012 至 2025 年共 16075 个存档）中没有 JVM 族的 42 个页面或 85 个图像中的任何一个。
@@ -516,6 +528,52 @@
 - 内容相同、未改变的版本：Object COBOL 4.1、Net Express 3.0 至 5.1 WP1、Server Express 1.0 至 5.1 WP2（包括日文版 5.0 和 5.1）、Mainframe Express 2.5 SP1 和 3.0、Enterprise Developer 2.1、日文版 Visual COBOL 3.0 至 11.0、英文版 11.0 和 12.0；Wayback Machine 上的 Net Express 3.1 `atdbcs.htm`（快照 20210622004630）。
 - 消息：COBCH0281 “Illegal use of DBCS field” 和 COBCH0215（Visual COBOL 12.0 消息）没有增加规则。
 - **未找到：** 半个 DBCS 空格（奇数个字节）用什么填充，因此仍然拒绝；关于这种 MOVE 的知识库文章或论坛帖子（2026-12-22 的网络搜索，amc.rocketsoftware.co.jp、microfocus.com、community）；NCHAR MOVE 的转换表。
+
+<a id="mf-values-of-ssrange-and-comp-6"></a>
+
+## Micro Focus：SSRANGE 的 2 和 3、COMP-6 的 3 从哪个版本起有
+
+`SSRANGE"3"` 由 3.0 引入。没有页面说明 3.0 之前是否有 `SSRANGE"2"`，或 2.2 Update 2 之前是否有 `COMP-6"3"`：它们是点 `UDI073` 和 `UDI074`。
+
+| 手册 | SSRANGE 的值 | COMP-6 的值 |
+| --- | --- | --- |
+| Server Express 1.0 到 5.1 的 cyadir | 没有列出："The level of SSRANGE support required" | 1、2 |
+| Net Express 5.1 WrapPack 1、Server Express 5.1 WrapPack 2 和 REUZE Developer 6.0d 的 rhcdir6q 和 rhcdir21（英文） | 1 | 1、2 |
+| 2.1 到 2.3 Update 2 的 HRCDRHCDIR6Q 和 HRCDRHCDIR21（日文） | 1 | 1、2 |
+| Enterprise Developer 3.0 和 4.0 的 Eclipse 版和 Visual Studio 2015 版的同名页面 | 1 | 1、2 |
+| Visual COBOL 3.0 和 4.0 的同名页面；Enterprise Developer 3.0 和 4.0 的 Visual Studio 2017 版的 HRCDRHCDIR6Q | 1、2、3 | 1、2 |
+| 5.0 到 11.0 的同名页面 | 1、2、3 | 1、2、3 |
+
+- 两本 Cumulative Changes（从 Server Express 到 Visual COBOL for Eclipse (UNIX) 12.0，文件第 69 页；从 Net Express 到 Visual COBOL for Visual Studio 10.0，第 58 页）的 "What was new in 3.0" 写道："SSRANGE - this directive now has an additional option (3), which permits zero-length reference modified items at run time when bounds checking." 其中只有 3 是新的，两本书在其他地方都没有提到 SSRANGE。
+- 所以只列出 1 并不证明没有 2：Enterprise Developer 3.0 和 4.0 的 Eclipse 版页面比产品本身旧，而产品有 3。
+- 从 Enterprise Developer 2.2 Update 2 起，`ACU` 所设内容的列表中有 `COMP-6"3"`（GUID-338E190E），早于 COMP-6 的页面。两本变更手册都没有提到 COMP-6 的值。
+- 在网上查过：2.3 Update 2 的 Visual Studio 2012 和 2015 版，以及 2.3 和 2.3 Update 1 的 `html2/`（www.amc.rocketsoftware.co.jp/manuals），都是 1 以及 1、2；2.1 和 2.2 的 `html2/` 返回 404。5.1 的英文页面在 docs-be.rocketsoftware.com（`netexpress_ug_51wrappack1_html`、`serverexpress_dg_51wrappack2_html`）。
+
+<a id="mf-perform-type-section-ends"></a>
+
+## Micro Focus：PERFORM-TYPE 与节的结尾
+
+使用 `PERFORM-TYPE"OSVS"` 及同类取值时，从 Server Express 4.0 SP2 起（包括 Enterprise Developer 2.1 到 4.0），节的结尾和其最后一个段落的结尾是不同处。在此之前的版本中是同一处。使用 `"RM"` 时，所有手册都说是不同处。
+
+| 手册 | 大型机取值下节的结尾 |
+| --- | --- |
+| Object COBOL 4.1、Object COBOL Developer Suite 4.1.40 和 4.2、Server Express 1.0、2.0、2.0.11 SP1 和 2.2 SP1 的 cyadir；COBOL for UNIX 5.0（HP MPE/iX） | 同一处 |
+| Server Express 4.0 的 rhcdir53（英文） | 同一处 |
+| Server Express 4.0 SP2、Net Express 5.1 WrapPack 1、Server Express 5.1 WrapPack 2 和 REUZE Developer 6.0d 的 rhcdir53（英文） | 不同处 |
+| Server Express Remote Development Option、Visual COBOL 7.0 和 8.0 的 HRCDRHCDIR53（英文） | 不同处 |
+| Enterprise Developer 和 Visual COBOL 5.0 到 11.0 的 HRCDRHCDIR53（日文） | 不同处 |
+| Enterprise Developer 2.1 到 4.0 和 Visual COBOL 2.3 Update 2 到 4.0 的 HRCDRHCDIR53；Server Express 5.1 的 rhcdir53（日文） | 同一处 |
+| Server Express 5.0 的 rhcdir53（日文） | 没有说明：只对 `"RM"` 有这句话。该版本位于 4.0 SP2 和 5.1 之间 |
+| Server Express 4.0 SP2、5.0 和 5.1 的 cyadir（日文） | 同一处 |
+
+- 2.1 到 4.0 的判定依据：其日文句子与日文版 Server Express 5.1 逐字相同，而后者的英文原文说是“separate”。之前（4.0 SP2、5.1、Remote Development Option）和之后（7.0、8.0）的英文页面也一致。所以是译文保留了更早版本的句子。
+- Server Express 4.0 SP2 到 5.1 的日文 cyadir 重复了更早的手册，与同一产品的联机帮助不一致时不采用。
+- 这里没有 Net Express 3.0、3.1 和 4.0 的该指令页面。它们处在 Server Express 2.x 与 4.0 之间，而这些手册都说是同一处，因此按此处理。
+- 作为同一处时，两个结尾共用一个桶。在段落的结尾，两者的 `PERFORM` 中最后一个返回，并且两者一起计入两层的深度。
+- 没有找到 2.1 到 4.0 的英文页面：
+  - docs-be.rocketsoftware.com 有 Server Express 5.1 WrapPack 2、Net Express 5.1 WrapPack 1 以及 7.0 和更高版本；3.0 到 6.0 的 `dg2` 和 `dg4` 返回 404；
+  - `reference/` 中 2.1、3.0、5.0 和 6.0 的英文页面不包括该指令的页面；
+  - Wayback Machine 的 CDX 查询返回“Temporarily Offline”。
 
 <a id="native-floating-point-default"></a>
 ## Micro Focus：HOSTARITHMETIC、NATIVE-FLOATING-POINT 及其默认值
@@ -958,11 +1016,24 @@ DBSPACE 可以出现在哪些 `$SET` 中、CHECKREFMOD 为什么被拒绝，都�
 - DBSPACE：Object COBOL 4.1 和 Server Express 2.2 SP1 的 `cyadir` 为 "$SET: Any"，Server Express 4.0 SP2 的为 "$SET 任意の行"；2.1 到 2.3 的 HRCDRHCDIR2J 为 "$SET: 任意"，2.3 Update 1 起为 "初期"。后面的 `$SET` 对其后编译的内容生效（2.3 的 HHBUCHCOMP08）。自 T0403 起，这对其后的每个数据描述和每个语句生效，所以程序内的 DBSPACE 不再被拒绝。
 - CHECKREFMOD：2.3 的 GUID-874F9C72 没有限制，也没有说检查失败时怎样，而同一本手册的 HRCDRHCDIR0D 写的是托管 COBOL；这是 `UDI008` 点，策略的所有级别都拒绝（T0399）。2.3 Update 1 和 2 的 GUID-874F9C72 以及 3.0 到 5.0 的 HRCDRHCDIR0D 为仅托管 COBOL；6.0 到 10.0 的 HRCDRHCDIR0D 和 11.0 的 GUID-874F9C72 为仅 JVM COBOL，11.0 的 HRCDRHCDIR6Q 把它与 SSRANGE"2" 和 "3" 相比。
 
-2.1 到 4.0 中 `DBCS` 的默认值不明确，登记为未定义行为点 `UDI007`（T0389；[unspecified-behaviour.md](../unspecified-behaviour.md)）。
+`DBCS` 的默认值在 2.1 到 4.0、级别 8 至 10、Windows 上的级别 11 以及 UNIX 上从级别 12 起不明确，登记为未定义行为点 `UDI007`（T0389；[unspecified-behaviour.md](../unspecified-behaviour.md)）。
 
 - 2.1 到 4.0 的 HRCDRHCDIR2I（包括 `VC23U2/Eclipse/`）：默认 NODBCS，不分平台。5.0 起：Windows 上 DBCS"3"，UNIX 上 NODBCS。
 - HRCDRHCDIR2P 和 HRCDRHCDIRB7：默认方言 DIALECT"MF" 设定 DBCS"3"。
-- 所以没有 DBCS 或 NODBCS 时，`MF:2.1` 到 `MF:4.0`（以及 `MF:16` 到 `MF:19`）中使用 DBCS 数据项或文字的程序默认被拒绝（`UDI007`）；`unguaranteed` 取 DBCS"3" 并给出警告。测试 `micro_focus_dbcs_levels`（`options.rs`）和 `dbcs_default_of_2_3_hrcdrhcdir2i`（`micro_focus_dbcs.rs`）。
+- 2.1 之前，页面（rhcdir2i）写的是各产品平台的默认值。Windows：Net Express 5.1 WrapPack 1（级别 12）和 REUZE Developer 6.0d（级别 14）为 DBCS"3"，所以 `MF:12` 到 `MF:15` 在 Windows 上取 DBCS"3"。UNIX：Server Express 4.0、4.0 SP2、5.0、5.1 和 5.1 WrapPack 2 为 NODBCS。
+- 2.1 的日文页面与 UNIX 产品 Server Express 5.1 的页面逐字相同，只丢了默认值后面的“方言”一词。只在 Windows 上运行的 Visual Studio 版 2.3 Update 2、3.0 和 4.0 的页面也写 NODBCS。所以在 Windows 上，2.1 到 4.0 的 NODBCS 很可能是 UNIX 文本的残留，但这些版本没有任何页面写 DBCS"3"。
+- 默认值后的 "( Dialect )" 表示该指令由 DIALECT 设置（Server Express 4.0 和 REUZE 6.0d 的 rhcdir0x："Directives that are set by DIALECT are indicated by ( Dialect )"）。它没有说明默认方言是否算作已设置。
+- 在这些手册中 MF 的默认值都大于 7，它 "sets DBCS"3" and DBSPACE immediately"（rhcdir4e、HRCDRHCDIR4E）；DBSPACE 的页面把这个默认值计算在内（HRCDRHCDIR2J），DBCS 的页面没有说明。
+- Visual COBOL 3.0 和 4.0 的英文页面（`VC30/DevHub/`、`VC40/EclUNIX/`）出现在网络搜索的索引中，但无法阅读：网站转到 404 页面，Wayback Machine 没有存档。
+- 查过但没有结果：Wayback Machine 中 2.1 到 4.0 的英文页面（documentation.microfocus.com 的 Enterprise Developer、Visual COBOL 和 Studio Enterprise Edition 6.0 的 infocenter；www.microfocus.com/documentation 的 2.2 到 4.0；索引离线，所以按地址直接查）；docs.rocketsoftware.com 的搜索只给出这些产品 7.0 起的版本；“Upgrading to Visual COBOL” 2.0 和 10.0 以及 Cumulative Changes 10.0 和 12.0 都没有提到这个默认值的改变。Server Express Remote Development Option 的帮助把默认值留空。
+- UNIX 上的级别 11 已确定：NODBCS。DBCS 的页面这样给出，默认方言 DIALECT"ANS85" 也是如此；它还有 NOMF，所以默认的 MF"10" 及其 DBCS"3" 不起作用（Server Express 1.0、2.0、2.0.11 SP1 和 2.2 SP1 的 cyadir：DBCS、DIALECT）。
+- Windows 上的级别 11 与级别 10 相同："All default directive settings in Net Express are the same as in Object COBOL V3.4, Workbench V3.4, Object COBOL V4.0, Workbench V4.0, and Visual Object COBOL V1.0"，而且 DIALECT 的默认值是 NODIALECT（Net Express 3.0 的 mcdire 6.1 和 6.5，以及 3.1 的 mcdire）。该章没有写出 DBCS 的默认值，也没有找到这两个产品的完整指令列表。
+- 级别 9 和 10 没有 DIALECT，而那里 MF 的值大于 7 时立即设置 DBCS"3"，与默认的 NODBCS 矛盾：HP MPE/iX 5.0 翻印的 System Reference Volume 2（B2433-90046，`system-reference-2-34` 和 `-38`）中默认为 MF"9"，Object COBOL 4.1、4.1.40 和 4.2 的 cyadir 以及 3.2 的说明（changes.1）中默认为 MF"10"。两者都写 "Environment: All"，所以 Windows 不例外。级别 8 也以这些页面为依据：MF"8" 大于 7，所以设置 DBCS"3"。
+- 级别 7 及以前：按上述页面，MF"7" 设置 DBCS"2"，更低的值不设置 DBCS。所以 DBCS"3" 是错的：在所有平台上，策略的任何级别都拒绝。
+- 查过但没有结果：Wayback Machine 中 Net Express 3.0 和 3.1 的指令列表。级别 1 至 10 的产品用于 DOS、Windows 和 OS/2 的帮助文件，在网上只有第三方的副本（discmaster.textfiles.com、dos-help.soulsphere.org），其发布权不明；这个点不以它们为依据。
+- 除 DBCS 页面本身外，没有页面支持 NODBCS，所以 `unguaranteed` 取 DBCS"3"，即 DIALECT"MF" 和 MF 的默认值所设置的值。
+- 所以没有 DBCS 或 NODBCS 时，使用 DBCS 数据项或文字的程序默认被拒绝（`UDI007`）：`MF:2.1` 到 `MF:4.0`（以及 `MF:16` 到 `MF:19`）和级别 8 至 10 在所有平台上，级别 11 在 Windows 上，从级别 12 起的其他版本在 UNIX 上。`unguaranteed` 取 DBCS"3" 并给出警告。
+- 测试：`micro_focus_dbcs_levels`（`options.rs`）、`dbcs_default_of_2_3_hrcdrhcdir2i`（`micro_focus_dbcs.rs`）、该文件中的 `dbcs_default_before_level_12_cyadir_dbcs_dialect_mf_b2433_90046_mcdire`，以及该文件和 cobaltite-java 的 `micro_focus.rs` 中的 `dbcs_default_on_unix_udi007_rhcdir2i_hrcdrhcdir2i_hrcdrhcdirb7`。
 
 ## Micro Focus：副本的查找顺序、COBCPY 与 COPYPATH（T0419，2026-12-25）
 
@@ -1196,11 +1267,21 @@ Server Express 4.0 SP1（级别 12）英文《语言参考》画的是最早规�
 - 没有 .NET 和 JVM 写法：lhpdf111、114、116、216、413。
 - 没有规格：图标、插图、三张较旧的图（lhpdf307、603、916）、两张没有 .NET 和 JVM 写法的语法图（lhpdfx04、x09），以及下面的编译器指令图。
 
+## Micro Focus：按字节比较 Object COBOL 4.1 的语法图
+
+UNIX 版 Object COBOL 4.1（级别 10）的《语言参考》画的是最早规格的语法，或者更少：`reference/` 中的 268 张图里，164 张相同，18 张比规格少，2 张的差别与 Server Express 4.0 SP1 相同，84 张没有对应规格。除了类（这本书也要用专门的指令打开），没有一张图画出语法在级别 10 会标记的写法。各行见 [oc41-picture-reading.tsv](../../../tools/mf-manuals/oc41-picture-reading.tsv)。
+
+- 来源：`reference/micro-focus/object-cobol-4.1`。各章的图大多缺失；语法汇总（lrasyn）重复了这些图，但它自己也缺 92 张，所以这本书只比较了一部分。
+- 比规格少：SELECT 和 OPEN 没有共享短语；过程部标题没有 RETURNING；INITIALIZE 没有 FILLER、VALUE 和 DEFAULT；INVOKE 没有 OMITTED 和算术表达式；下标没有算术表达式；REPLACE 没有 LEADING 和 TRAILING；CLASS-ID 没有 AS、FINAL 和 USING；EXTERNAL 没有 AS。
+- 只有这里有：标识符可以用 cd-name 限定（lrasynbb）。
+- 类：`MF-OO` 指令默认关闭（cyadir），这与语法从级别 11 起接受类一致。
+- 编译器指令：`lrcomp` 中没有 `>>IF` 和 `>>EVALUATE`。
+
 <a id="mf-conditional-compilation-before-5"></a>
 
 ## Micro Focus：Enterprise Developer 5.0 之前的手册中的 >>IF 和 >>EVALUATE
 
-级别 11 和 12 中较旧的手册写有 `>>IF`、`>>ELSE`、`>>END-IF`、`>>EVALUATE`、`>>WHEN`、`>>END-EVALUATE` 和 `>>REPOSITORY UPDATE`；较新的手册没有，直到 Enterprise Developer 5.0。Cobaltite 在低于 20 的所有级别都标记这些条件编译指令；目前还没有按较旧的手册处理，因为级别 12 也包括没有这些指令的手册（Net Express 5.0、Server Express 5.0）。
+级别 11 和 12 中较旧的手册写有 `>>IF`、`>>ELSE`、`>>END-IF`、`>>EVALUATE`、`>>WHEN`、`>>END-EVALUATE` 和 `>>REPOSITORY UPDATE`；较新的手册没有，直到 Enterprise Developer 5.0。Cobaltite 遵循这些手册：严格模式在级别 11 和 12 接受这些指令，在低于 20 的其他级别以及 Net Express 5.0 和 Server Express 5.0（`MF:NE5.0`、`MF:SX5.0`）报告它们。`MF:NE5.1` 与 `MF:12` 是同一个版本，虽然其手册没有这些指令，也接受。
 
 - 有：Net Express 3.0、3.1、4.0，Server Express 1.0、2.0、2.0.11 SP1、2.2、2.2 SP1、4.0，日文的 4.0 SP1 和 4.0 SP2，以及 Mainframe Express 2.5 SP1 和 3.0 的 `lrcomp`；英文 Server Express 4.0 SP1 的 lhcomp04、lhcomp09 和 lhcomp0b；Net Express 4.0 J 语言参考第 583 到 588 页。"The IF directive provides for 1 or 2-way conditional compilation"（Net Express 3.0）。
 - 没有：Object COBOL 4.1、4.1.20、4.1.40 的 `lrcomp`；`reference/` 中 Server Express 4.0 SP2 的英文页面；Net Express 5.0 和 5.1、Server Express 5.0 和 5.1、REUZE Developer 6.0d；Enterprise Developer 2.1 到 4.0。
@@ -1433,6 +1514,18 @@ COBOL 和 Visual COBOL 2.3 及其更新不需要指令就有最多 38 位的 `CO
   - 用英文、日文和中文检索网络（Bing、Google、DuckDuckGo、Yahoo! JAPAN）：只有上述页面。
   - ISO/IEC 1989（不是 Micro Focus 的依据）：2009 年草案的 8.5.1.5.3 有相同的规则，没有 `OCCURS`；13.18.1 的规则 2 为 "An ALIGNED clause specified for a multiple-occurrence data item applies to each occurrence of that item"。因此没有该子句时，每次出现从下一个位开始，`unguaranteed` 就是这样做的。
 - `ALIGNED`：HHPFCHPERF1K 提到该子句（"when an ALIGNED clause is not specified"），但语言参考中没有页面描述它。HRLHLHPDF402 的格式中没有它，保留字表中只有 `ISO2002` 有这个词。在 ISO/IEC 1989（2009 年草案的 13.18.1）中，数据项从 "the first bit of the first available byte" 开始。严格模式对它给出警告。在它可能带来差别的地方，这是登记点 [UDT054](../unspecified-behaviour.md#已登记的点)，其 `unguaranteed` 按 ISO/IEC 1989 的说法处理；第一个数据项带该子句的组也从那里开始，因为两者从同一个位开始（8.5.1.5.3）。
+- 它们的行为，“Manipulating Bits”（Visual COBOL 6.0 日文版和 8.0 的 HHPTCHPTIP05；Visual COBOL 11.0 的 uyr1742952957772）以及各语句的页面：
+  - 第一位是高位：`B"1000"` 是 "bit 1"，BOOLEAN-OF-INTEGER 的最低位数字也在右边（HRLHLHPDF910）；
+  - `MOVE` 从第一位开始存放，"padding on the right with 0's"，HRLHLHPDFA02 对布尔接收项写有 "any necessary alignment and zero filling"；哪些类别可以互相移动也在该页，其中字母数字项含有 `0` 和 `1` 以外的字符是错误；
+  - 布尔项只测试 "equal or not equal"，长度为 1 的布尔项本身就是条件；
+  - `INITIALIZE` 给出零（HRLHLHPDF90B），`DISPLAY` 转换为 `USAGE DISPLAY`（HRLHLHPDF80D）；
+  - 不能有引用修改和 `JUSTIFIED`，也不能与 `CHARSET"EBCDIC"` 一起使用（GUID-653C3E8B）；
+  - `b""` 字面量由 `BINLIT"BOOLEAN"` 成为布尔值，`PICTURE 1` 的数据项在“该处”设置它（2.3 至 11.0 的 GUID-9B910ADC）。没有页面说明它在源文件的下一个程序中是否有效。
+- 没有说明、作为登记点的：不同长度的比较（[UDT055](../unspecified-behaviour.md#已登记的点)）、位数据项与字母数字组一起使用（[UDT056](../unspecified-behaviour.md#已登记的点)），以及使用 `INIT-BY-TYPE` 时的最初内容（[UDT057](../unspecified-behaviour.md#已登记的点)）。查找过：
+  - HRLHLHPDF60A 和 HRLHLHPDF60C（关系条件；较短的操作数用空格延长）、HRLHLHPDFA02（`MOVE`；组不做转换）、HRLHLHPDF40V、HRLHLHPDF40Q、HRLHLHPDF40R、HRLHLHPDF903、HRLHLHPDF60I、GUID-653C3E8B 和 GUID-FC6FFD2F：没有说明这三点。
+  - Manipulating Bits：amc.rocketsoftware.co.jp 上 Enterprise Developer 2.1、2.3 Update 1、4.0、6.0 和 11.0 的副本中没有（404）；上述三个版本没有说明这三点。
+  - 用英文、日文和中文检索网络（Bing、Google、Yahoo! JAPAN），内容为布尔项的 `MOVE`、不同长度的比较、`GROUP-USAGE BIT` 与组，以及 `INIT-BY-TYPE`：属于 Micro Focus 的只有 Manipulating Bits、`GROUP-USAGE` 和 REUZE Developer 的 `lhclan`。
+  - ISO/IEC 1989（不是 Micro Focus 的依据）：2009 年草案的 8.8.4.1.1.7 在较短的布尔操作数右边补零，UDT055 的 `unguaranteed` 就是这样做的。
 
 <a id="mf-without-level"></a>
 ## Micro Focus：不带级别的 MF、MFLEVEL 和 LANGLEVEL

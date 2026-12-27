@@ -2811,12 +2811,21 @@ fn micro_focus_2_3_updates_by_product() {
             assert!(!has(&source, version), "{class} {version}");
         }
     }
-    for statement in ["COMPUTE K EQUALS B\"1\".", "COMPUTE K EQUALS 1 + 2."] {
+    // Before a boolean expression from 2.3 Update 2; before an arithmetic one from 5.0 (HRLHLHPDF816IMG).
+    let of_5_0 = ["MF:20", "MF"];
+    for (statement, with, without) in [
+        ("COMPUTE K EQUALS B\"1\".", ["MF:2.3U2", "MF:18", "MF:19", "MF"].as_slice(), [].as_slice()),
+        ("COMPUTE K EQUALS 1 + 2.", &of_5_0, &["MF:2.3U2", "MF:18", "MF:19", "MF:4.0"]),
+        ("COMPUTE K EQUALS -1.", &of_5_0, &["MF:2.3U2", "MF:18", "MF:19", "MF:4.0"]),
+        ("COMPUTE K EQUALS (K + 1) * 2.", &of_5_0, &["MF:2.3U2", "MF:18", "MF:19", "MF:4.0"]),
+        // An item alone is either.
+        ("COMPUTE K EQUALS K.", &["MF:2.3U2", "MF:18", "MF:19", "MF"], &[]),
+    ] {
         let source = program("01 K PIC 9(4).", statement);
-        for version in ["MF:2.3U2", "MF:18", "MF:19", "MF"] {
+        for version in with {
             assert!(has(&source, version), "{statement} {version}");
         }
-        for version in ["MF:2.3U1", "MF:2.3", "MF:2.2U2", "MF:17", "MF:16"] {
+        for version in ["MF:2.3U1", "MF:2.3", "MF:2.2U2", "MF:17", "MF:16"].iter().chain(without) {
             assert!(!has(&source, version), "{statement} {version}");
         }
     }
@@ -6279,6 +6288,10 @@ fn micro_focus_by_the_jvm_cobol_reference() {
     ] {
         ok(&method(locals, statement));
     }
+    // AUTO after VARYING, which 9.0 draws, is in an example of 10.0 too (GUID-F371F594).
+    for dialect in ["MF:9.0", "MF:10.0", "MF:11.0", "MF"] {
+        assert_eq!(objections(&method(locals, "PERFORM VARYING AUTO C THROUGH A\nCONTINUE\nEND-PERFORM"), dialect), [""; 0], "{dialect}");
+    }
     // What Enterprise Developer 9.0 has, which 10.0 left out and the English pages of 11.0 and 12.0 have
     // again, level 24: the PERFORM of JVM COBOL (GUID-0A827FF0; GUID-4FAFD785, GUID-1C3D56C7) and the
     // parameterized sections (GUID-B01D26E1, GUID-BDFEB990, GUID-507DB86F): reported at level 23 alone.
@@ -6294,7 +6307,6 @@ fn micro_focus_by_the_jvm_cobol_reference() {
         assert!(!r.warnings.is_empty() || r.tree.as_ref().is_some_and(skipped_statement), "MF:10.0: {source}");
     };
     for statement in [
-        "PERFORM VARYING AUTO C THROUGH A\nCONTINUE\nEND-PERFORM",
         "PERFORM VARYING S THROUGH \"abc\"\nCONTINUE\nEND-PERFORM",
         "PERFORM VARYING I AS BINARY-LONG FROM 1 BY 1 UNTIL EXIT\nEXIT PERFORM\nEND-PERFORM",
         "PERFORM USING X AS STRING = \"a\" Y AS STRING = \"b\"\nCONTINUE\nEND-PERFORM",
@@ -6782,7 +6794,8 @@ fn micro_focus_by_the_list_of_changes() {
     by_level(&program(objects, "SET O1 TO O2 AS IF C1.", ""), 19);
     assert_eq!(objections(&program(objects, "SET O1 TO O2 AS C1.", ""), "MF:18"), [""; 0]);
     // Cumulative Changes 12.0, p. 57: the conditional compilation of ISO 2002 came with 5.0 (level
-    // 20); GUID-2C559AC9 is not in 3.0 and 4.0.
+    // 20); GUID-2C559AC9 is not in 3.0 and 4.0. Older books have it too, below
+    // (micro_focus_conditional_compilation_of_levels_11_and_12_lhcomp04_lhcomp09_lhcomp0b).
     for line in ["       >>DEFINE X AS 1", "       >>DEFINE X AS 1\n       >>IF X = 1\n       >>ELSE\n       >>END-IF", "       >>DEFINE X AS 1\n       >>EVALUATE X\n       >>WHEN 1\n       >>END-EVALUATE"] {
         assert_eq!(directive_warnings(line, "MF:20"), 0, "{line}");
         assert_ne!(directive_warnings(line, "MF:19"), 0, "{line}");
@@ -6791,6 +6804,67 @@ fn micro_focus_by_the_list_of_changes() {
     for line in ["       >>JAVA-CALLABLE", "       >>JAVA-SHAREABLE ON"] {
         assert_eq!(directive_warnings(line, "MF:22"), 0, "{line}");
         assert_ne!(directive_warnings(line, "MF:21"), 0, "{line}");
+    }
+}
+
+/// The conditional compilation of ISO 2002, but not >>DEFINE, and >>REPOSITORY are in the books of levels 11 and
+/// 12 up to Server Express 4.0 SP2: lrcomp.htm of Net Express 3.0 ("The IF directive provides for 1 or 2-way
+/// conditional compilation") and 4.0, lhcomp04, lhcomp09 (lhcomp20.gif, lhcomp22.gif) and lhcomp0b (lhcomp21.gif)
+/// of Server Express 4.0 SP1. The books of Object COBOL 4.1, Net Express 5.0, Server Express 5.0 and Enterprise
+/// Developer 2.1 to 4.0 do not have them. MF:12 is Net Express 5.1 (releases/MF.toml): the level has them.
+#[test]
+fn micro_focus_conditional_compilation_of_levels_11_and_12_lhcomp04_lhcomp09_lhcomp0b() {
+    let with = ["MF:NE3.0", "MF:NE3.1", "MF:SX2.0", "MF:SX2.2", "MF:11", "MF:NE4.0", "MF:SX4.0SP1", "MF:SX4.0SP2", "MF:12"];
+    let without = ["MF:3.2", "MF:OC4.1", "MF:10", "MF:NE5.0", "MF:SX5.0", "MF:13", "MF:15", "MF:16", "MF:17", "MF:2.2U2", "MF:18", "MF:3.0", "MF:19"];
+    let conditional = [
+        "       >>IF 1 = 1\n       >>ELSE\n       >>END-IF",
+        "       >>EVALUATE 1\n       >>WHEN 1\n       >>WHEN OTHER\n       >>END-EVALUATE",
+        "       >>EVALUATE TRUE\n       >>WHEN 1 = 1\n       >>END-EVALUATE",
+    ];
+    for lines in conditional {
+        for version in with {
+            assert_eq!(directive_warnings(lines, version), 0, "{lines} {version}");
+        }
+        for version in without {
+            // Each of the directives, not the first alone.
+            assert_eq!(directive_warnings(lines, version), lines.lines().count(), "{lines} {version}");
+        }
+        assert_eq!(directive_warnings(lines, "MF:20"), 0, "{lines}");
+    }
+    for line in ["       >>REPOSITORY UPDATE ON", "       >>REPOSITORY UPDATE OFF WITH CHECKING"] {
+        for version in with {
+            assert_eq!(card_warnings(line, version), 0, "{line} {version}");
+        }
+        for version in without.into_iter().chain(["MF:20", "MF"]) {
+            assert_ne!(card_warnings(line, version), 0, "{line} {version}");
+        }
+    }
+    for version in with.into_iter().chain(without) {
+        assert_ne!(directive_warnings("       >>DEFINE X AS 1", version), 0, "{version}");
+    }
+    let message = |version: &str| {
+        let source = "       >>IF 1 = 1\n       >>END-IF\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n           CONTINUE.\n";
+        let strict = Some(Dialect::from_name(version).unwrap());
+        let config = ParserConfig { preprocessing: true, strict, dialect: strict, ..Default::default() };
+        CobolParser::new(config).unwrap().parse_string(source).warnings[0].text.clone()
+    };
+    assert!(message("MF:19").contains("which came again with 20"), "{}", message("MF:19"));
+    assert!(message("MF:NE5.0").contains("Net Express 5.0") && message("MF:NE5.0").contains("which came again with 20"), "{}", message("MF:NE5.0"));
+    assert!(message("MF:10").contains("which came with 11"), "{}", message("MF:10"));
+}
+
+/// Two phrases which the pictures of Server Express 4.0 SP1, level 12, draw and those of 3.0 do not: PICTURE SYMBOL
+/// of CURRENCY SIGN (lhpdf204; the text of HRLHLHPDF205 of 3.0 describes it) and THREAD-LOCAL in a file
+/// description (lhpdf301; HRLHLHPDF40O of 3.0 allows it).
+#[test]
+fn micro_focus_picture_symbol_and_thread_local_files_lhpdf204_lhpdf301() {
+    let source = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. CONFIGURATION SECTION.\n\
+                  SPECIAL-NAMES. CURRENCY SIGN IS \"EUR\" WITH PICTURE SYMBOL \"E\".\n\
+                  INPUT-OUTPUT SECTION. FILE-CONTROL. SELECT F ASSIGN TO \"f\".\n\
+                  DATA DIVISION. FILE SECTION. FD F IS THREAD-LOCAL. 01 R PIC X.\n\
+                  PROCEDURE DIVISION.\nSTOP RUN.\n";
+    for version in ["MF:SX4.0SP1", "MF:12", "MF:16", "MF:19", "MF"] {
+        assert_eq!(objections(source, version), [""; 0], "{version}");
     }
 }
 
@@ -6819,11 +6893,12 @@ fn micro_focus_managed_by_level() {
         "ENUM-ID E1.\n78 RED VALUE 1.\nEND ENUM.\n",
         "DELEGATE-ID D1.\nPROCEDURE DIVISION.\nEND DELEGATE.\n",
         "VALUETYPE-ID V1.\nEND VALUETYPE.\n",
-        "CLASS-ID C1 STATIC.\nEND CLASS C1.\n",
         "CLASS-ID C1.\nPROPERTY-ID P1 BINARY-LONG.\nEND PROPERTY.\nEND CLASS C1.\n",
     ] {
         by_level(source, 12);
     }
+    // STATIC is a word of level 12 (lhares01), but its CLASS-ID does not have it (lhpdfx03 of Net Express 5.1).
+    by_level("CLASS-ID C1 STATIC.\nEND CLASS C1.\n", 13);
     // TRY of level 12 names identifier-1 in each CATCH (lrpdfc0h.gif of Server Express 5.0, lhpdfc0h
     // of Net Express 5.0). From level 16 the English Language Reference of Enterprise Developer 2.1
     // (HRLHLHPDFC0H) lets identifier-1, CATCH and FINALLY be omitted, as the managed COBOL reference
@@ -6850,6 +6925,81 @@ fn micro_focus_managed_by_level() {
     // GUID-77E5950C of 3.0 and 4.0, method-id m [static] [is] extension).
     by_level("CLASS-ID C1 STATIC.\nMETHOD-ID M1 STATIC EXTENSION.\nPROCEDURE DIVISION USING BY VALUE S AS STRING.\nGOBACK.\nEND METHOD.\nEND CLASS C1.\n", 16);
     by_level(&program("01 V PIC X VOLATILE.", "DISPLAY V."), 18);
+}
+
+/// What the pictures of the Language References of level 12 do not draw, and those of later versions do,
+/// is reported there: CLASS-ID (lhpdfx03), PERFORM of a collection and with an inline declaration
+/// (lhpdfb01, lhpdfb18) and SET (lhpdfc03, lhpdfc50) of Net Express 5.1 WrapPack 1 and Server Express 5.1
+/// WrapPack 2, and the SELECT of the XML syntax (lhxmls01), whose CHECK VALIDITY came with 5.0 and whose
+/// LINE ADVANCING with 5.1: Server Express 4.0 SP2 has neither. What the pictures draw is in
+/// tests/diagrams/mf12. Levels 13 to 15 have no picture: there only what has a level of its own is reported,
+/// KEY of PERFORM (16) and = of SET (18).
+#[test]
+fn micro_focus_level_12_reports_what_its_pictures_do_not_draw() {
+    let class = |clause: &str| format!("CLASS-ID C1 {clause}.\nEND CLASS C1.\n");
+    let statement = |s: &str| program("01 A PIC X.\n01 B OBJECT REFERENCE.\n01 N PIC 9.", s);
+    // Each with whether levels 13 and 15 take it.
+    for (source, before_16) in [
+        (class("STATIC"), true),
+        (class("PUBLIC"), true),
+        (class("IS INTERNAL"), true),
+        (class("IMPLEMENTS I1"), true),
+        (class("ATTRIBUTE A1"), true),
+        (statement("PERFORM VARYING I AS STRING THROUGH B DISPLAY A END-PERFORM."), true),
+        (statement("PERFORM VARYING AUTO A THROUGH B DISPLAY A END-PERFORM."), false),
+        (statement("PERFORM VARYING A THROUGH \"abc\" DISPLAY A END-PERFORM."), false),
+        (statement("PERFORM VARYING KEY A THROUGH B DISPLAY A END-PERFORM."), false),
+        (statement("PERFORM VARYING N AS BINARY-LONG FROM 1 BY 1 UNTIL N = 3 DISPLAY A END-PERFORM."), true),
+        (statement("PERFORM USING U AS STRING = A DISPLAY A END-PERFORM."), true),
+        (statement("PERFORM USING AUTO U = A DISPLAY A END-PERFORM."), false),
+        (statement("SET SIZE OF B = 5."), false),
+    ] {
+        for version in ["MF:NE5.0", "MF:NE5.1", "MF:12"] {
+            assert_ne!(objections(&source, version), [""; 0], "{version}: {source}");
+        }
+        for version in ["MF:13", "MF:15"] {
+            let found = objections(&source, version);
+            assert_eq!(found.is_empty(), before_16, "{version}: {source}: {found:?}");
+        }
+        // AUTO is of 7.0 (GUID-F371F594), after USING of 9.0, as a literal after THROUGH (GUID-0A827FF0).
+        let of_9_0 = source.contains(" AUTO ") || source.contains("THROUGH \"abc\"");
+        assert_eq!(objections(&source, "MF:19").is_empty(), !of_9_0, "{source}");
+        assert_eq!(objections(&source, "MF:9.0"), [""; 0], "{source}");
+    }
+    // CUSTOM-ATTRIBUTE after the period of CLASS-ID (lhpdfx03): the picture of 2.1 to 4.0 has none.
+    let after = "CLASS-ID. C1.\nCUSTOM-ATTRIBUTE IS A1\nEND CLASS C1.\n";
+    assert_eq!(objections(after, "MF:NE5.1"), [""; 0]);
+    assert_ne!(objections(after, "MF:19"), [""; 0]);
+    let xml = |clauses: &str, version: &str| {
+        let source = format!(
+            "$SET PREPROCESS(PREXML) ENDP\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION. FILE-CONTROL.\n\
+             SELECT F ASSIGN TO {clauses} FILE STATUS IS S.\nDATA DIVISION.\nFILE SECTION.\nXD F.\n01 R PIC X.\n\
+             WORKING-STORAGE SECTION.\n01 S PIC S9(9).\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, version).is_empty()
+    };
+    let versions = ["MF:SX4.0SP2", "MF:NE5.0", "MF:SX5.0", "MF:NE5.1", "MF:12", "MF:16", "MF"];
+    // The clauses, and the first of the versions which takes them.
+    for (clauses, first) in [
+        ("'F' ORGANIZATION IS XML", 0),
+        ("'F' ORGANIZATION IS XML CHECK VALIDITY ON INPUT", 1),
+        ("NOT LINE ADVANCING 'F' ORGANIZATION IS XML", 3),
+        ("LINE 'F' ORGANIZATION IS XML", 3),
+    ] {
+        for (at, version) in versions.iter().enumerate() {
+            assert_eq!(xml(clauses, version), at >= first, "{version}: {clauses}");
+        }
+    }
+}
+
+/// DISPLAY SUBWINDOW and WINDOW, format 4 of lhpdf80d of Net Express 5.1 WrapPack 1 (lhpdf830), is not taken:
+/// no other edition draws it, the page has no rule for it, and its braces do not close. DISPLAY WINDOW is
+/// the window syntax, which needs PREPROCESS"window1" (BKUIUIWNSYS003F003).
+#[test]
+fn display_subwindow_of_lhpdf830_is_not_taken() {
+    let source = |statement: &str| program("01 A PIC X.", statement);
+    assert!(!parse(&source("DISPLAY SUBWINDOW LINES 5 SIZE 20."), "MF:NE5.1").to_xml(false).contains("<displayWindow"));
+    assert_ne!(objections(&source("DISPLAY WINDOW LINE 3 COL 5 BOXED."), "MF:NE5.1"), [""; 0]);
 }
 
 /// More of managed and native COBOL by level, from the lists of changes (Cumulative Changes from
@@ -7691,14 +7841,31 @@ fn sqlcheck_semantics_of_pro_cobol() {
         "WITH Q AS (SELECT EMPNO N FROM EMP) SELECT E.ENAME INTO :X FROM EMP E WHERE EXISTS (SELECT 1 FROM Q E WHERE E.N = 1)",
         "UPDATE EMP E SET E.ENAME = (SELECT E.N FROM (SELECT ENAME N FROM EMP) E) WHERE E.EMPNO = 1",
         "DECLARE C CURSOR FOR SELECT E.N FROM (SELECT ENAME N FROM EMP) E UNION SELECT E.ENAME FROM EMP E",
+        // A table of a database link without an alias is named by what is before the @.
+        "INSERT INTO EMP (ENAME) SELECT EMP.OLDNAME FROM EMP@FAR",
+        "INSERT INTO EMP (ENAME) SELECT EMP.OLDNAME FROM SCOTT.EMP@FAR.EXAMPLE.COM",
+        "SELECT ENAME INTO :X FROM EMP WHERE EXISTS (SELECT 1 FROM EMP@FAR WHERE EMP.JOB = 1)",
+        // The query of an INSERT does not see the table which the INSERT changes.
+        "INSERT INTO EMP (ENAME) SELECT EMP.JOB FROM DUAL@FAR",
+        // NULL is no column ("Nulls", chapter 2 of the SQL Language Reference 19).
+        "SELECT ENAME INTO :X FROM EMP WHERE ENAME IN ('A', NULL)",
+        "SELECT NVL(ENAME, NULL) INTO :X FROM EMP WHERE ENAME = NULL",
+        "UPDATE EMP SET ENAME = NULL",
     ] {
         none(at(&semantics, &with(query)));
     }
+    // A scalar subquery in VALUES and CASE are taken with COMMON_PARSER=YES only.
+    let common = ["SQLCHECK=SEMANTICS", "COMMON_PARSER=YES"];
+    none(at(&common, &with("INSERT INTO EMP (ENAME) VALUES ((SELECT EMP.JOB FROM DUAL@FAR))")));
+    none(at(&common, &with("SELECT ENAME INTO :X FROM EMP WHERE CASE WHEN EMPNO = 1 THEN ENAME ELSE NULL END IS NULL")));
     for query in [
         "SELECT E.N INTO :X FROM (SELECT EMPNO N FROM EMP) E WHERE EXISTS (SELECT 1 FROM EMP E WHERE E.JOB = 1)",
         "SELECT E.JOB INTO :X FROM EMP E WHERE EXISTS (SELECT 1 FROM (SELECT EMPNO N FROM EMP) E WHERE E.N = 1)",
         "SELECT E.ENAME INTO :X FROM EMP E WHERE EXISTS (SELECT 1 FROM EMP F WHERE F.EMPNO = E.JOB)",
         "UPDATE EMP E SET E.ENAME = (SELECT F.ENAME FROM EMP F WHERE F.EMPNO = E.JOB)",
+        // The other table is remote, but E is not; the query of the INSERT names its own table.
+        "SELECT E.ENAME INTO :X FROM EMP E WHERE EXISTS (SELECT 1 FROM EMP@FAR WHERE EMP.EMPNO = E.JOB)",
+        "INSERT INTO EMP (ENAME) SELECT E.JOB FROM EMP E",
     ] {
         one(at(&semantics, &with(query)), no_job);
     }
@@ -7706,6 +7873,37 @@ fn sqlcheck_semantics_of_pro_cobol() {
     let two = format!("{} {}", sql("DECLARE DEPT TABLE (DEPTNO NUMBER(2), LOC VARCHAR2(13))"), with("SELECT E.ENAME INTO :X FROM EMP E WHERE EXISTS (SELECT 1 FROM DEPT E WHERE E.LOC = 'A')"));
     none(at(&semantics, &two));
     one(at(&semantics, &two.replace("E.LOC", "E.ENAME")), "E.ENAME: ENAME is no column of the DECLARE TABLE of DEPT");
+    // A name of three parts: schema.table.column, or alias.column.attribute ("Simple Expressions" and "Object Access
+    // Expressions", chapter 5 of the SQL Language Reference 19). An alias hides the name of the table.
+    for query in [
+        "SELECT SCOTT.EMP.ENAME INTO :X FROM SCOTT.EMP WHERE SCOTT.EMP.EMPNO = 1",
+        "SELECT SCOTT.EMP.ENAME INTO :X FROM EMP",
+        "SELECT HR.EMP.JOB INTO :X FROM SCOTT.EMP",
+        "SELECT HR.EMP.JOB INTO :X FROM SCOTT.EMP, HR.EMP@FAR",
+        "SELECT SCOTT.EMP.JOB INTO :X FROM SCOTT.EMP E",
+        "SELECT E.ENAME.JOB INTO :X FROM EMP E",
+        "SELECT E.ENAME.JOB.CITY INTO :X FROM EMP E",
+    ] {
+        none(at(&semantics, &with(query)));
+    }
+    for query in ["SELECT E.JOB.CITY INTO :X FROM EMP E", "SELECT E.JOB.CITY.NAME INTO :X FROM EMP E", "SELECT E.JOB COLLATE BINARY_CI INTO :X FROM EMP E"] {
+        one(at(&semantics, &with(query)), no_job);
+    }
+    // An alias before two names wins over a schema, of whichever query around: ENAME is a column of an object type and also a table.
+    let objects = |s: &str| format!("{} {}", sql("DECLARE ENAME TABLE (K NUMBER(2))"), with(s));
+    for query in [
+        "SELECT E.ENAME.CITY INTO :X FROM EMP E, ENAME",
+        "SELECT EMP.ENAME.CITY INTO :X FROM EMP, ENAME",
+        "SELECT K INTO :X FROM EMP E, ENAME WHERE EXISTS (SELECT 1 FROM ENAME WHERE E.ENAME.CITY = 'A')",
+        "SELECT E.ENAME.CITY INTO :X FROM (SELECT ENAME FROM EMP) E, ENAME",
+        // The schema of the table has the name of a table too.
+        "SELECT EMP.ENAME.CITY INTO :X FROM EMP, EMP.ENAME",
+    ] {
+        none(at(&semantics, &objects(query)));
+    }
+    one(at(&semantics, &objects("SELECT E.JOB.CITY INTO :X FROM EMP E, ENAME")), no_job);
+    one(at(&semantics, &with("SELECT SCOTT.EMP.JOB INTO :X FROM SCOTT.EMP")), "SCOTT.EMP.JOB: JOB is no column of the DECLARE TABLE of EMP");
+    one(at(&semantics, &with("SELECT ENAME INTO :X FROM EMP WHERE JOB COLLATE BINARY_CI LIKE :X")), "JOB: no column of the DECLARE TABLE of EMP");
     // Not columns: the pseudocolumns and functions without arguments, the aliases of the list.
     none(at(&semantics, &with("SELECT ENAME, ROWNUM, SYSTIMESTAMP, ORA_ROWSCN INTO :X, :X, :X, :X FROM EMP")));
     none(at(&semantics, &with("DECLARE C CURSOR FOR SELECT ENAME N FROM EMP ORDER BY N")));
@@ -7939,6 +8137,7 @@ fn oracle_sql_of_pro_cobol() {
         ("DECLARE C CURSOR FOR SELECT A FROM T ORDER BY A OFFSET 5 ROWS", "OFFSET and FETCH FIRST or NEXT in a query", "11.2", "12.1"),
         ("DECLARE C CURSOR FOR SELECT * FROM T MATCH_RECOGNIZE (ORDER BY A PATTERN (X+) DEFINE X AS A > 0)", "MATCH_RECOGNIZE", "11.2", "12.1"),
         ("SELECT A INTO :X FROM T WHERE B IS JSON", "IS JSON", "11.2", "12.1"),
+        ("SELECT A INTO :X FROM T WHERE B IS NOT JSON", "IS JSON", "11.2", "12.1"),
         ("DECLARE C CURSOR FOR SELECT J.A FROM T, JSON_TABLE(T.D, '$' COLUMNS (A NUMBER PATH '$.a')) J", "JSON_TABLE", "11.2", "12.1"),
         ("DECLARE C CURSOR FOR SELECT A, SUM(B) OVER W FROM T WINDOW W AS (ORDER BY A)", "the WINDOW clause", "19", "20"),
         ("DECLARE C CURSOR FOR SELECT * FROM GRAPH_TABLE (G MATCH (P) COLUMNS (P.A AS A))", "GRAPH_TABLE", "21", "23"),
@@ -7976,6 +8175,19 @@ fn oracle_sql_of_pro_cobol() {
         ("SELECT A INTO :X FROM T WHERE B = 1 AND FALSE", "TRUE, FALSE, a name or a host variable as a condition", "21", "23"),
         ("SELECT A INTO :X FROM T WHERE B OR C = 1", "TRUE, FALSE, a name or a host variable as a condition", "21", "23"),
         ("DECLARE C CURSOR FOR SELECT CASE WHEN :X THEN 1 END FROM T", "TRUE, FALSE, a name or a host variable as a condition", "21", "23"),
+        // The conditions of chapter 6 and the operator of chapter 4.
+        ("SELECT A INTO :X FROM T WHERE B LIKEC 'A%'", "LIKEC, LIKE2 and LIKE4", "8.1.7", "9.0"),
+        ("SELECT A INTO :X FROM T WHERE B NOT LIKE2 :X ESCAPE '!'", "LIKEC, LIKE2 and LIKE4", "8.1.7", "9.0"),
+        ("DELETE FROM T WHERE A = 1 AND B LIKE4 :X", "LIKEC, LIKE2 and LIKE4", "8.1.7", "9.0"),
+        ("SELECT A INTO :X FROM T WHERE :X MEMBER OF B", "MEMBER OF and SUBMULTISET OF", "9.2", "10.1"),
+        ("SELECT A INTO :X FROM T WHERE B NOT SUBMULTISET C", "MEMBER OF and SUBMULTISET OF", "9.2", "10.1"),
+        ("SELECT A INTO :X FROM T WHERE B IS NOT A SET", "IS A SET and IS EMPTY", "9.2", "10.1"),
+        ("SELECT A INTO :X FROM T WHERE B IS EMPTY", "IS A SET and IS EMPTY", "9.2", "10.1"),
+        ("SELECT A INTO :X FROM T WHERE B IS NAN", "IS NAN and IS INFINITE", "9.2", "10.1"),
+        ("SELECT A INTO :X FROM T WHERE B IS NOT INFINITE", "IS NAN and IS INFINITE", "9.2", "10.1"),
+        ("SELECT A INTO :X FROM T WHERE (A, B) IN (VALUES (1, 2), (3, 4))", "IN with VALUES", "21", "23"),
+        ("SELECT A INTO :X FROM T WHERE B COLLATE BINARY_CI LIKE :X", "the COLLATE operator", "12.1", "12.2"),
+        ("DECLARE C CURSOR FOR SELECT A FROM T ORDER BY A COLLATE BINARY_CI", "the COLLATE operator", "12.1", "12.2"),
         // The functions with clauses of their own in chapter 7 of the SQL Language Reference 26
         // (2026-12-19), each before the first release whose SQL Reference has it with them.
         ("SELECT TRANSLATE(A USING NCHAR_CS) INTO :X FROM T", "TRANSLATE ... USING", "1.8", "8.0.5"),
@@ -8082,6 +8294,9 @@ fn oracle_sql_of_pro_cobol() {
         ("11.2", "DECLARE C CURSOR FOR SELECT A FROM T START WITH B IS NULL CONNECT BY NOCYCLE PRIOR A = B"),
         ("11.2", "DELETE FROM T WHERE CURRENT OF C"),
         // The same functions with only expressions, which a function of the user can be.
+        // The words of the conditions and of COLLATE as names, and LIKE, which each release has.
+        ("8.0.5", "SELECT LIKEC, LIKE2, MEMBER, SUBMULTISET, NAN, T.COLLATE INTO :X, :X, :X, :X, :X, :X FROM T WHERE LIKE4 = MEMBER AND SUBMULTISET LIKE :X"),
+        ("8.0.5", "SELECT A COLLATE INTO :X FROM T WHERE EMPTY IN (1, LIKEC) AND A LIKE LIKEC"),
         ("8.1.7", "SELECT EXTRACT(A, '/a') + TRANSLATE(A, 'a', 'b') + CHR(65) INTO :X FROM T"),
         ("9.0", "SELECT XMLELEMENT(A, B) INTO :X FROM T"),
         ("10.2", "SELECT COLLECT(A) INTO :X FROM T"),
@@ -8311,6 +8526,284 @@ fn micro_focus_program_prototype_from_level_12_hrlhlhpdfx02() {
     for level in ["MF:NE4.0", "MF:SX4.0SP1", "MF:16", "MF:19", "MF"] {
         for phrase in ["IS PROTOTYPE", "AS 'PY' IS PROTOTYPE", "IS EXTERNAL"] {
             assert_eq!(objections(&prototype(phrase), level), [""; 0], "{level} {phrase}");
+        }
+    }
+}
+
+/// The attribute clause of a parameter or of the returned item without AS (format 3 of the procedure
+/// division header): the English pages of 11.0 and 12.0 draw it so (GUID-A39F9673), the pictures of 2.1
+/// to 10.0 inside the AS phrase alone (HRLHLHDPF602). It is the clause, not two more parameters, and an
+/// item can still have its first word as its name. BY OUTPUT takes an item of the linkage section
+/// without AS from 2.1 on (HRLHLHDPF602, syntax rules for format 3).
+#[test]
+fn micro_focus_attribute_of_a_parameter_without_as_hrlhlhdpf602() {
+    fn named(tree: &Rc<Tree>, name: &str) -> usize {
+        usize::from(tree.is_node_named(name)) + tree.children().iter().map(|c| named(c, name)).sum::<usize>()
+    }
+    let source = |header: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P1.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC X.\n01 B PIC X.\n01 CUSTOM-ATTRIBUTE PIC X.\nPROCEDURE DIVISION {header}.\nGOBACK.\n"
+        )
+    };
+    for header in [
+        "USING REFERENCE A CUSTOM-ATTRIBUTE IS C1",
+        "USING BY VALUE A B CUSTOM-ATTRIBUTE IS C1",
+        "USING BY OUTPUT A CUSTOM-ATTRIBUTE IS C1",
+        "USING A RETURNING B CUSTOM-ATTRIBUTE IS C1",
+        "GIVING B CUSTOM-ATTRIBUTE IS C1",
+    ] {
+        for level in ["MF:11.0", "MF"] {
+            let r = parse(&source(header), level);
+            let tree = r.tree.as_ref().unwrap();
+            assert!(r.valid && r.warnings.is_empty() && skipped(tree) == 0, "{level}: {header}");
+            assert_eq!(named(tree, "attributeClause"), 1, "{level}: {header}");
+        }
+        for level in ["MF:16", "MF:17", "MF:18", "MF:19", "MF:20", "MF:21", "MF:22", "MF:10.0"] {
+            let r = parse(&source(header), level);
+            assert!(!r.valid || !r.warnings.is_empty() || r.tree.as_ref().is_some_and(|t| skipped(t) > 0), "{level}: {header}");
+        }
+    }
+    for level in ["MF:16", "MF:19", "MF"] {
+        let r = parse(&source("USING BY OUTPUT A B"), level);
+        let tree = r.tree.as_ref().unwrap();
+        assert!(r.valid && r.warnings.is_empty() && skipped(tree) == 0, "{level}");
+        assert_eq!((named(tree, "byOutput"), named(tree, "byReference")), (1, 0), "{level}");
+        let r = parse(&source("USING A CUSTOM-ATTRIBUTE B"), level);
+        assert!(r.valid && r.warnings.is_empty(), "{level}");
+        assert_eq!(named(r.tree.as_ref().unwrap(), "attributeClause"), 0, "{level}");
+    }
+}
+
+/// Native syntax of 5.0 (level 20) and 7.0 (level 21) which the pictures before do not draw: strict mode reports it at
+/// each level before, those of level 12 too. From 20: NOT ON SIZE ERROR before ON SIZE ERROR in COMPUTE
+/// (HRLHLHPDF816IMG; lrpdf816 of 2.1 to 4.0 has one order), ADDRESS without OF in GOBACK (HRLHLHPDF912IMG; lrpdf912 of
+/// 2.1 to 4.0 and lhpdf912 of Net Express 5.1 underline OF), identifier-8 of SUPPRESS without WHEN in XML GENERATE (the
+/// rules of HRLHLHPDFC0G from 5.0), STATIC and VOLATILE of a file (HRLHLHPDF301IMG; lrpdf301 has neither), OR after
+/// BEFORE and AFTER of INSPECT (HRLHLHPDF90C draws it from 7.0, and one operand in HRLHLHPDF917IMG to 920IMG of 3.0 to
+/// 6.0; but 5.0 and 6.0 have the message COBCH0753, "OR phrase in INSPECT BEFORE/AFTER", HRERRHSERRJG).
+#[test]
+fn micro_focus_syntax_of_levels_20_and_21() {
+    let mf = Dialect::from_name("MF").unwrap();
+    let name = |d: &Dialect| d.version.unwrap().to_string();
+    // The versions of level 16 to `level`; before 16 other marks report some of these statements anyhow.
+    let before = |level: u32| -> Vec<String> {
+        mf.all_versions().filter(|d| (16..level).contains(&d.micro_focus_level().unwrap())).map(|d| name(&d)).collect()
+    };
+    let from_16 = before(u32::MAX);
+    let data = "01 G. 05 A PIC X(9). 01 X PIC X(99). 01 N PIC 9(4). 01 P POINTER.";
+    let reported = |statement: &str| -> Vec<String> {
+        versions("MF", data, statement).into_iter().filter(|v| from_16.contains(v)).collect()
+    };
+    for (statement, level) in [
+        ("COMPUTE N = 1 NOT ON SIZE ERROR DISPLAY A ON SIZE ERROR DISPLAY X END-COMPUTE.", 20),
+        ("GOBACK GIVING ADDRESS A.", 20),
+        ("GOBACK RETURNING ADDRESS A.", 20),
+        ("XML GENERATE X FROM G SUPPRESS A.", 20),
+        ("INSPECT A TALLYING N FOR CHARACTERS BEFORE \"A\" OR \"B\".", 20),
+        ("INSPECT A TALLYING N FOR ALL \"C\" AFTER INITIAL \"A\" OR \"B\" REPLACING ALL \"D\" BY \"E\".", 20),
+        ("INSPECT A REPLACING ALL \"C\" BY \"D\" BEFORE X OR \"B\" OR \"E\".", 20),
+        ("INSPECT A CONVERTING \"C\" TO \"D\" AFTER \"A\" OR \"B\".", 20),
+    ] {
+        assert_eq!(reported(statement), before(level), "{statement}");
+        assert_ne!(objections(&program(data, statement), "MF:12"), [""; 0], "MF:12: {statement}");
+    }
+    // What the pictures before have stays at every level.
+    for statement in [
+        "COMPUTE N = 1 ON SIZE ERROR DISPLAY A NOT ON SIZE ERROR DISPLAY X END-COMPUTE.",
+        "COMPUTE N = 1 NOT ON SIZE ERROR DISPLAY A END-COMPUTE.",
+        "GOBACK GIVING ADDRESS OF A.",
+        "GOBACK GIVING N.",
+        "INSPECT A TALLYING N FOR CHARACTERS BEFORE \"A\".",
+        "INSPECT A REPLACING ALL \"C\" BY \"D\" AFTER INITIAL X.",
+        // CHANGED and NAMED can both be omitted (syntax rules of HRLHLHPDF906, 2.1 to 11.0).
+        "EXHIBIT A.",
+        // The standard of 1985 (HRLHLHNOTN).
+        "ADD 1 N GIVING N.",
+        // A function is used in an arithmetic expression (HRLHLHPDF792).
+        "COMPUTE N = FUNCTION RANDOM.",
+        // A boolean literal is a literal (HRLHLHPDF40G).
+        "EVALUATE A WHEN B\"1\" DISPLAY A END-EVALUATE.",
+    ] {
+        assert_eq!(reported(statement), Vec::<String>::new(), "{statement}");
+    }
+    // SUPPRESS itself is of 2.2 Update 2 (level 18; Cumulative Changes 12.0, p. 84).
+    assert_eq!(reported("XML GENERATE X FROM G SUPPRESS A WHEN SPACE."), before(18));
+    // A file description.
+    let file = |clause: &str| {
+        format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. INPUT-OUTPUT SECTION. FILE-CONTROL.\n\
+             SELECT F ASSIGN TO \"f\".\nDATA DIVISION. FILE SECTION. FD F {clause}. 01 R PIC X.\nPROCEDURE DIVISION.\nSTOP RUN.\n"
+        )
+    };
+    for clause in ["STATIC", "VOLATILE", "IS EXTERNAL"] {
+        let reported: Vec<String> =
+            mf.all_versions().filter(|d| !objections(&file(clause), &d.full_name()).is_empty()).map(|d| name(&d)).filter(|v| from_16.contains(v)).collect();
+        assert_eq!(reported, if clause == "IS EXTERNAL" { vec![] } else { before(20) }, "{clause}");
+    }
+}
+
+/// The words which follow PROPERTY and EVENT of a field in managed COBOL are its phrases, not the name of a
+/// type: AS (GUID-AD6B1202 of 2.1 on: `property as "Field1"`), FINAL, OVERRIDE, REDEFINE and FOR (the same
+/// page of 2.3 Update 2 on), ABSTRACT (GUID-718D1097 of 12.0). NULLABLE belongs to the type before it
+/// (GUID-40C97453 of 6.0 on).
+#[test]
+fn micro_focus_phrases_of_a_field_are_no_types() {
+    let class = |member: &str| format!("CLASS-ID. C1.\n{member}\nEND CLASS C1.\n");
+    let counts = |source: &str, dialect: &str, names: &[&str]| -> Vec<usize> {
+        let r = parse(source, dialect);
+        assert!(r.valid, "{dialect}: {source}\n{:?}", r.errors);
+        let tree = r.tree.unwrap();
+        assert_eq!(skipped(&tree), 0, "{dialect}: {source}");
+        names.iter().map(|n| nodes_named(&tree, n)).collect()
+    };
+    let clauses = ["propertyClause", "eventClause", "usageClause", "typeNameTypeClause", "nullableType"];
+    for phrases in [
+        "",
+        " AS \"Property1\"",
+        " AS \"Property1\" FOR MyInterface1",
+        " AS \"Property1\" OVERRIDE",
+        " NO SET",
+        " WITH NO GET FINAL",
+        " FINAL",
+        " OVERRIDE",
+        " REDEFINE",
+        " FOR TYPE MyInterface2",
+        " FINAL ABSTRACT",
+        " NO SET REDEFINE ABSTRACT",
+        " FOR MyInterface1 ABSTRACT",
+    ] {
+        for rest in ["", " PUBLIC", " VALUE \"P1 in b\"", " ATTRIBUTE XmlAttribute(\"UpperB\")"] {
+            let source = class(&format!("01 P1 STRING PROPERTY{phrases}{rest}."));
+            assert_eq!(counts(&source, "MF", &clauses), [1, 0, 1, 0, 0], "{source}");
+        }
+    }
+    for phrases in ["", " FOR MyInterface1", " FINAL", " OVERRIDE", " REDEFINE", " OVERRIDE ABSTRACT"] {
+        let source = class(&format!("01 ChangeEvent TYPE ChangeDelegate EVENT{phrases} PUBLIC."));
+        assert_eq!(counts(&source, "MF", &clauses), [0, 1, 0, 1, 0], "{source}");
+    }
+    for data in ["01 N BINARY-LONG NULLABLE.", "01 N TYPE T1 NULLABLE.", "01 N BINARY-LONG NULLABLE PROPERTY.", "01 N BINARY-LONG NULLABLE VALUE 1."] {
+        let (property, of_type) = (usize::from(data.contains("PROPERTY")), usize::from(data.contains("TYPE")));
+        assert_eq!(counts(&class(data), "MF", &clauses), [property, 0, 1 - of_type, of_type, 1], "{data}");
+    }
+    // In a method: the type of a parameter; before AS the word is the name of the next one, as it is no
+    // reserved word before 6.0.
+    let method = |parameters: &str| class(&format!("METHOD-ID M1 ({parameters}).\nGOBACK.\nEND METHOD."));
+    let of_method = ["formalParameter", "nullableType"];
+    assert_eq!(counts(&method("A AS BINARY-LONG NULLABLE B AS STRING"), "MF", &of_method), [2, 1]);
+    assert_eq!(counts(&method("A AS BINARY-LONG NULLABLE AS STRING"), "MF:5.0", &of_method), [2, 0]);
+}
+
+/// FINAL of the PROPERTY clause is of the standard, and its IS an optional word (13.16.40 PROPERTY clause, p. 337 of the
+/// Final Committee Draft of 2001 of ISO/IEC 1989:2002): strict mode does not report it there, with or without IS. The
+/// other phrases after PROPERTY are of Micro Focus alone (GUID-AD6B1202).
+#[test]
+fn iso_property_final() {
+    let class = |phrases: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nCLASS-ID. C1.\nIDENTIFICATION DIVISION.\nOBJECT.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 P1 PIC X(9) PROPERTY{phrases}.\nEND OBJECT.\nEND CLASS C1.\n"
+        )
+    };
+    for dialect in ["ISO:2002", "ISO:2014", "ISO"] {
+        for phrases in ["", " FINAL", " IS FINAL", " WITH NO SET FINAL", " NO GET IS FINAL"] {
+            let source = class(phrases);
+            let r = parse(&source, dialect);
+            assert!(r.valid, "{dialect}: {source}\n{:?}", r.errors);
+            assert_eq!(objections(&source, dialect), [""; 0], "{dialect}: {source}");
+            assert_eq!(nodes_named(r.tree.as_ref().unwrap(), "propertyClause"), 1, "{dialect}: {source}");
+        }
+        assert_ne!(objections(&class(" OVERRIDE"), dialect), [""; 0], "{dialect}");
+    }
+}
+
+/// Micro Focus syntax by the product whose page has it, where the level does not tell (11.0 and 12.0 are level 24,
+/// 6.0 and 7.0 level 21, 2.2 Update 2 to 2.3 Update 2 level 18), and managed syntax before the first version which
+/// draws it: strict mode reports it at each version from 2.1 on whose pages do not have it.
+/// - From 2.3 Update 2: FINAL, OVERRIDE, REDEFINE and FOR of a property or an event (GUID-AD6B1202).
+/// - From 4.0: ITERATOR-ID SELF (the example of 4.0 to 11.0 in GUID-A1AEE158).
+/// - From 6.0: NULLABLE (GUID-40C97453; reserved from 6.0, HRLHLHARES01U005).
+/// - From 7.0: PERFORM VARYING AUTO (the example of 7.0 to 11.0 in GUID-F371F594, that of Visual COBOL 8.0 in
+///   GUID-6F526207), AS FIXED LENGTH of CALL (the rules of HRLHLHPDF804).
+/// - 9.0, 11.0 and 12.0: AUTO after USING, a literal after THROUGH, more than one item after USING, UNTIL EXIT (GUID-0A827FF0;
+///   GUID-4FAFD785, GUID-1C3D56C7).
+/// - 9.0 and 12.0: an arithmetic expression after SIZE of TABLE OF (GUID-CF0C407E of GUID-CF8F85BD; GUID-0B8BD1F7 of the
+///   others has an integer literal or identifier).
+/// - 12.0 alone: ABSTRACT after those phrases of a property (GUID-718D1097), EXTENSION of an iterator (GUID-CCCCC604),
+///   TYPE TO (GUID-BAE7479C), NOT INSTANCE OF and NOT CONTAINS (GUID-8A3CA9A1), arguments 2 and 3 of ULENGTH
+///   (GUID-089C6A29 of 11.0 draws one), CONSTANT in ENTRY (HRLHLHPDF902IMG), SET
+///   LENGTH OF UP BY (HRLHLHPDFC03), COUNT BYTES and COUNT CHARACTERS of JSON GENERATE, and control literals.
+#[test]
+fn micro_focus_syntax_by_product() {
+    let all = ["2.1", "2.2", "2.2U1", "2.2U2", "2.3", "2.3U1", "2.3U2", "3.0", "4.0", "5.0", "6.0", "7.0", "8.0", "9.0", "10.0", "11.0", "12.0"];
+    let from = |first: &str| all[all.iter().position(|v| *v == first).unwrap()..].to_vec();
+    let class = |member: &str| format!("CLASS-ID. C1.\n{member}\nEND CLASS C1.\n");
+    let statement = |text: &str| program("01 A PIC X(9). 01 N PIC 9(4). 01 G. 05 F PIC X. 01 T USAGE OBJECT.", text);
+    let in_method = |text: &str| class(&format!("METHOD-ID M1.\nLOCAL-STORAGE SECTION.\n01 A STRING.\n01 I BINARY-LONG.\n01 L OBJECT.\nPROCEDURE DIVISION.\n{text}\nEND METHOD."));
+    let nine = vec!["9.0", "11.0", "12.0"];
+    let last = vec!["12.0"];
+    for (source, with) in [
+        (class("01 P1 STRING PROPERTY OVERRIDE."), from("2.3U2")),
+        (class("01 P1 STRING PROPERTY AS \"Q\" FINAL."), from("2.3U2")),
+        (class("01 P1 STRING PROPERTY FOR I1."), from("2.3U2")),
+        (class("01 E1 TYPE D1 EVENT REDEFINE."), from("2.3U2")),
+        (class("01 P1 STRING PROPERTY OVERRIDE ABSTRACT."), last.clone()),
+        (class("01 N BINARY-LONG NULLABLE."), from("6.0")),
+        (class("ITERATOR-ID SELF YIELDING R AS STRING.\nGOBACK.\nEND ITERATOR."), from("4.0")),
+        (class("ITERATOR-ID I1 YIELDING R AS STRING STATIC EXTENSION.\nGOBACK.\nEND ITERATOR."), last.clone()),
+        (in_method("PERFORM VARYING AUTO C THROUGH A\nCONTINUE\nEND-PERFORM."), from("7.0")),
+        (in_method("PERFORM USING AUTO X = \"a\"\nCONTINUE\nEND-PERFORM."), nine.clone()),
+        (in_method("PERFORM VARYING A THROUGH \"abc\"\nCONTINUE\nEND-PERFORM."), nine.clone()),
+        (in_method("PERFORM USING X AS STRING = \"a\" Y AS STRING = \"b\"\nCONTINUE\nEND-PERFORM."), nine.clone()),
+        (in_method("PERFORM VARYING I FROM 1 BY 1 UNTIL EXIT\nEXIT PERFORM\nEND-PERFORM."), nine.clone()),
+        (in_method("SET L TO TABLE OF BINARY-LONG SIZE (I + 1)."), vec!["9.0", "12.0"]),
+        (in_method("IF L IS NOT INSTANCE OF TYPE C1 CONTINUE END-IF."), last.clone()),
+        (in_method("IF A NOT CONTAINS \"a\" CONTINUE END-IF."), last.clone()),
+        (program("01 T1 IS TYPEDEF PIC X. 01 B TYPE TO T1.", "CONTINUE."), last.clone()),
+        (statement("ENTRY \"E\" USING BY REFERENCE A CONSTANT."), last.clone()),
+        (statement("CALL \"X\" USING BY REFERENCE A AS FIXED LENGTH 4."), from("7.0")),
+        (statement("CALL \"X\" USING BY CONTENT A AS FIXED LENGTH 4."), from("7.0")),
+        (statement("SET LENGTH OF A UP BY 1."), last.clone()),
+        (statement("SET SIZE OF A DOWN BY N."), last.clone()),
+        (statement("JSON GENERATE A FROM G COUNT BYTES IN N."), last.clone()),
+        (statement("JSON GENERATE A FROM G COUNT CHARACTERS IN N."), last.clone()),
+        (statement("COMPUTE N = FUNCTION ULENGTH(A 1 2)."), last.clone()),
+        (statement("MOVE C\"a\\n\" TO A."), last.clone()),
+    ] {
+        let clean = |version: &str| {
+            let r = parse(&source, &format!("MF:{version}"));
+            r.valid && r.warnings.is_empty() && skipped(r.tree.as_ref().unwrap()) == 0
+        };
+        assert_eq!(all.iter().copied().filter(|v| clean(v)).collect::<Vec<_>>(), with, "{source}");
+    }
+    // The examples of the pages themselves: GUID-F371F594 of 7.0 to 11.0, whose program leaves out the header of the
+    // procedure division (HRLHLHPDF601 has it after PROGRAM-ID), and GUID-6F526207 of Visual COBOL 8.0, which
+    // misprints END-PERFORM as "end perform"; and
+    // what the rules of HRLHLHPDF804 of 7.0 to 11.0 ask of AS FIXED LENGTH, a dynamic-length elementary item.
+    for source in [
+        "enum-id E1.\n78 #Zero.\n78 One.\nend enum.\nprogram-id x.\nprocedure division.\n    display type E1::Zero\n    display type E1::One\n    \
+         perform varying auto e through type E1::values\n        display e\n    end-perform\nend program x.\n".to_string(),
+        "class-id synchronization public.\n01 _items list[string].\nmethod-id addItemsSafe (items as string occurs any).\n    \
+         sync on self\n        perform varying auto item thru items\n            write _items from item\n        end-perform\n    \
+         end-sync\nend method.\nend class.\n".to_string(),
+        program("01 D PIC X DYNAMIC LENGTH LIMIT 20.", "CALL \"X\" USING BY REFERENCE D AS FIXED LENGTH 10."),
+    ] {
+        for version in ["7.0", "8.0", "10.0", "11.0"] {
+            let dialect = format!("MF:{version}");
+            let r = parse(&source, &dialect);
+            assert!(r.valid, "{version}: {source}\n{:?}", r.errors);
+            assert_eq!(objections(&source, &dialect), [""; 0], "{version}: {source}");
+            assert_eq!(skipped(r.tree.as_ref().unwrap()), 0, "{version}: {source}");
+        }
+    }
+    // What the same pages have at every version stays.
+    for source in [
+        class("01 P1 STRING PROPERTY AS \"Q\" NO SET."),
+        class("01 E1 TYPE D1 EVENT."),
+        in_method("PERFORM USING X AS STRING = \"a\"\nCONTINUE\nEND-PERFORM."),
+        in_method("SET L TO TABLE OF BINARY-LONG SIZE (I)."),
+    ] {
+        for version in all {
+            assert_eq!(objections(&source, &format!("MF:{version}")), [""; 0], "{version}: {source}");
         }
     }
 }

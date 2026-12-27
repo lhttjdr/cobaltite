@@ -392,21 +392,38 @@ fn tables_of(select: &Rc<Tree>) -> Vec<Table> {
     out
 }
 
-/// The columns of the select list, as table qualifier (if any) and name, if all are plain column
-/// references.
-fn select_columns(select: &Rc<Tree>) -> Option<Vec<(Option<String>, String)>> {
+/// A column of the select list: the schema and the table or alias before it, if any, and its name.
+struct Column {
+    schema: Option<String>,
+    qualifier: Option<String>,
+    name: String,
+}
+
+impl Column {
+    /// Whether it can be of the table: an alias hides the name of the table, and only that name can have a schema.
+    fn can_be_of(&self, table: &Table) -> bool {
+        match (&self.schema, &self.qualifier) {
+            (_, None) => true,
+            (None, Some(q)) => table.alias.as_ref().unwrap_or(&table.name) == q,
+            (Some(s), Some(q)) => table.alias.is_none() && table.name == *q && table.owner.as_ref().is_none_or(|o| o == s),
+        }
+    }
+}
+
+/// The columns of the select list, if all are plain column references.
+fn select_columns(select: &Rc<Tree>) -> Option<Vec<Column>> {
     let list = select.child_named("selectList")?;
     let mut out = Vec::new();
     for c in list.children() {
         if !c.is_node() || c.is_node_named("unknown") {
             continue;
         }
-        if !c.is_node_named("columnReference") {
+        // The tables of another database are not asked for, and an attribute of an object is no column.
+        if !c.is_node_named("columnReference") || c.has_child("catalogQualifier") {
             return None;
         }
-        let qualifier = c.child_named("tableQualifier").and_then(|q| name_of(&q));
-        let column = c.child_named("identifier").and_then(|i| name_of(&i))?;
-        out.push((qualifier, column));
+        let part = |name: &str| c.child_named(name).and_then(|p| name_of(&p));
+        out.push(Column { schema: part("schemaQualifier"), qualifier: part("tableQualifier"), name: part("identifier")? });
     }
     (!out.is_empty()).then_some(out)
 }
@@ -441,15 +458,15 @@ fn check_select(p: &cobaltite_semantics::Program, select: &Rc<Tree>, specs: &[Rc
     if tables.is_empty() || columns.len() != specs.len() {
         return Ok(());
     }
-    for ((qualifier, column), spec) in columns.iter().zip(specs) {
+    for (column, spec) in columns.iter().zip(specs) {
         let Some((host, host_characters)) = host_variable(p, spec) else { continue };
-        let candidates: Vec<&Table> = match qualifier {
-            Some(q) => tables.iter().filter(|t| t.alias.as_ref().unwrap_or(&t.name) == q).collect(),
-            None => tables.iter().collect(),
-        };
+        // E.A.B with E a name of FROM: the attribute B of an object in the column A.
+        if column.schema.as_ref().is_some_and(|s| tables.iter().any(|t| t.alias.as_ref().unwrap_or(&t.name) == s)) {
+            continue;
+        }
         let mut matches: Vec<(String, DbColumn)> = Vec::new();
-        for t in candidates {
-            if let Some(col) = schema.columns(t.owner.as_deref(), &t.name)?.into_iter().find(|c| c.name.eq_ignore_ascii_case(column)) {
+        for t in tables.iter().filter(|t| column.can_be_of(t)) {
+            if let Some(col) = schema.columns(t.owner.as_deref(), &t.name)?.into_iter().find(|c| c.name.eq_ignore_ascii_case(&column.name)) {
                 let owner = t.owner.as_ref().map(|o| format!("{o}.")).unwrap_or_default();
                 matches.push((format!("{owner}{}", t.name), col));
             }

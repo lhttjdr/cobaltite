@@ -52,10 +52,19 @@ def iso =
   where def instruction =
       # [MF] These are boxed ISO2002, ENT and MF (GUID-2C559AC9, GUID-1A4F8633, GUID-6AF0F900 and
       # GUID-FA468BC8 of Enterprise Developer 11.0): FLAG reports them for the other dialects. They
-      # came with 5.0 (Cumulative Changes 12.0, p. 57; GUID-2C559AC9 is not in 3.0 and 4.0).
-      ( else:        %except(IBM<6.2 MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) ELSE
-      | endEvaluate: %except(IBM<6.2 MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) END-EVALUATE
-      | endIf:       %except(IBM<6.2 MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) END-IF
+      # came with 5.0 (Cumulative Changes 12.0, p. 57; GUID-2C559AC9 is not in 3.0 and 4.0), but the
+      # books of levels 11 and 12 had them before, without >>DEFINE: lrcomp of Net Express 3.0 to 4.0
+      # and Server Express 1.0 to 4.0, lhcomp04 and lhcomp09 of 4.0 SP1, lrcomp of the Japanese 4.0
+      # SP2. Net Express 5.0 and 5.1 and Server Express 5.0 do not have them; 5.1 stands for level 12
+      # (releases/MF.toml), so it takes what that level takes. The books of level 10 have none.
+      ( %except(IBM<6.2 MF<11 MF=NE5.0 MF=SX5.0 MF=13 MF=14 MF=15 MF=16 MF=17 MF=18 MF=19 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF)
+        ( else:        ELSE
+        | endEvaluate: END-EVALUATE
+        | endIf:       END-IF
+        | evaluate
+        | when
+        | if
+        )
 
       # Of these Micro Focus has DEFINE, EVALUATE, WHEN, IF, ELSE, END-IF and END-EVALUATE
       # (GUID-2C559AC9 of Visual COBOL 8.0; no other ">>" in any page of 3.0 to 8.0), and
@@ -64,12 +73,9 @@ def iso =
       | %except(MF) source
       | %except(MF) callConvention
       | %except(IBM<6.2 MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) define
-      | %except(IBM<6.2 MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) evaluate
-      | %except(IBM<6.2 MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) when
       | %except(MF) flag02
       | %except(MF) flag85
       | %except(MF) flagNativeArithmetic
-      | %except(IBM<6.2 MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) if
       | elseIf               # GnuCOBOL
       | %except(MF) leapSecond
       | %except(MF) listing
@@ -79,8 +85,9 @@ def iso =
       | %only(RM) imp
       
       | %except(MF) refModZeroLength     # GnuCOBOL
-      # In Net Express 3.0 (lrcomp.htm), in none of Visual COBOL 3.0 on.
-      | %only(MF<19) repository
+      # [MF] In the same books of levels 11 and 12 as >>IF (lrcomp of Net Express 3.0; lhcomp0b with
+      # lhcomp21.gif of Server Express 4.0 SP1), in none before or after.
+      | %only(MF) %except(MF<11 MF=NE5.0 MF=SX5.0 MF>=13) repository
       | %except(MF) display      # GnuCOBOL
       | %except(MF) set          # GnuCOBOL
       # [IBM] The Summaries of changes: CALLINTERFACE is the one directive of 5.2 (p. 567), INLINE

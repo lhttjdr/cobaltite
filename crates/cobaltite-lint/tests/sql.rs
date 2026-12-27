@@ -148,6 +148,11 @@ fn host_length_and_the_table_of_a_column() {
     is("SELECT E.NAME INTO :A FROM SCOTT.EMP E", 1, "SCOTT.EMP");
     is("SELECT EMP.NAME INTO :A FROM SCOTT.EMP", 1, "SCOTT.EMP");
     is("SELECT NAME INTO :A FROM SCOTT.BONUS", 0, "SCOTT.BONUS");
+    // [schema.]table.column ("Simple Expressions", page 3 of chapter 5); an attribute of an object is no column of a table.
+    is("SELECT SCOTT.EMP.NAME INTO :A FROM SCOTT.EMP", 1, "SCOTT.EMP");
+    is("SELECT SCOTT.EMP.NAME INTO :A FROM SCOTT.EMP, EMP E", 1, "SCOTT.EMP");
+    is("SELECT HR.EMP.NAME INTO :A FROM SCOTT.EMP, HR.EMP", 0, "HR.EMP");
+    is("SELECT E.EMP.NAME INTO :A FROM DEPT E, EMP", 0, "");
     is("SELECT NAME INTO :A FROM BONUS", 1, "BONUS");
     is("SELECT NAME INTO :A FROM EMP@FAR", 0, "");
     is("SELECT NAME INTO :A FROM SCOTT.EMP@FAR", 0, "");

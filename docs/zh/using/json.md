@@ -1,12 +1,12 @@
 # 机器可读输出（`--json`）
 
-`check`、`lint`、`run` 和 `test` 的 JSON 输出，供工具和 AI 代理使用。
+`check`、`lint`、`run`、`test` 和 `rules` 的 JSON 输出，供工具和 AI 代理使用。
 
 相关：[graph-export](../ai/graph-export/README.md) · [lint](lint.md) · [ai-loop](../ai/ai-loop.md) · [文档目录](../README.md#文档目录)
 
-`cobaltite check --json`、`cobaltite lint --json`、`cobaltite run --json` 和 `cobaltite test --json` 把结果写成一个 JSON 文档，输出到标准输出，供工具和开发 COBOL 的 AI 代理使用。位置和名字的写法与 CFG/DFD 导出相同（graph-export.md 的 "Ids" 和 "Positions" 两节），两者可以对接。
+`cobaltite check --json`、`cobaltite lint --json`、`cobaltite run --json`、`cobaltite test --json` 和 `cobaltite rules --json` 把结果写成一个 JSON 文档，输出到标准输出，供工具和开发 COBOL 的 AI 代理使用。位置和名字的写法与 CFG/DFD 导出相同（graph-export.md 的 "Ids" 和 "Positions" 两节），两者可以对接。
 
-测试在 `apps/cobaltite-cli/tests/json.rs`。
+测试在 `apps/cobaltite-cli/tests/json.rs`；rules 的测试在同一文件夹的 `input.rs`。
 
 ## check 的文档
 
@@ -42,7 +42,8 @@
 - `files`：检查过的文件，写法同位置的 `file`。
 - `diagnostics`：按文件顺序排列。
   - 每个文件里先是解析器的，再是检查的。
-  - 最后是文件之间调用的。
+  - 然后是 `--for` 的拒绝，最后是文件之间调用的。
+- `for`：只在有 `--for` 时出现，见 [run、compile 和 java 拒绝的内容](#runcompile-和-java-拒绝的内容)。
 - `summary`：各严重程度的诊断各有几条。
 - `exit`：退出码，也就是进程的退出码。
 - 文档写在一行里，标准输出上没有别的内容。标准错误只在还没有文档就结束时才有内容（退出码 2 和 3）。
@@ -59,6 +60,7 @@
 | `source` | 只用于提示和 `lint` 的结果：规则的来源：`ISO`、`MF`、`IBM`、`CICS`、`Oracle`、`check`、`style` 或 `lint` |
 | `text` | 消息，与文本输出相同 |
 | `position` | 位置（见下）；在文件里没有具体位置时只有 `file` 和 `copy` |
+| `refused_by` | 只在有 `--for` 时：拒绝它的命令，如 `["run", "compile"]`（见 [run、compile 和 java 拒绝的内容](#runcompile-和-java-拒绝的内容)） |
 
 种类与严重程度的对应：
 
@@ -69,6 +71,7 @@
 | `dialect` | `error` | 是 | `--strict` 发现的、check 算作问题的内容 |
 | `preprocessing` | `warning` | 否 | 预处理的问题，例如找不到 copybook |
 | `problem` | `error` | 是 | 确定的问题 |
+| `not-executable` | `error` | 是 | 不能执行、编译或翻译的内容：由 `run` 给出，`check` 在有 `--for` 时也给出 |
 | `uncertain` | `warning` | 否 | 可能是缺少 copybook 或语法不受支持造成的问题 |
 | `remark` | `info` | 否 | 备注 |
 | `lint` | 规则的严重度 | `error` 和 `warning` 为是 | linter 规则的结果（`lint --json`，见 [lint.md](lint.md)） |
@@ -153,6 +156,7 @@
 | `check.layout.length` | 数据项的长度不知道 |
 | `check.layout.alignment` | SYNCHRONIZED，对齐方式取决于编译器设置 |
 | `check.layout.bits` | 不从字节边界开始的出现 |
+| `check.layout.boolean` | 使用 ODOSLIDE 时同一记录中的布尔数据项和可变长表 |
 | `check.value.not-a-number` | 数值项的 VALUE 不是数 |
 | `check.value.unsigned` | 无符号项的负 VALUE |
 | `check.value.edited` | 数值编辑项的 VALUE 是数 |
@@ -215,6 +219,92 @@
 - 因拒绝某个点而结束的运行，把该点的代码放在 `failure.id`（见 run 的文档）；`test` 把它放在 `error.id`。使用 `--java` 和 `--compiled` 时，`error.id` 同样从失败文本读取；那里还没有拒绝任何点，所以目前为 `null`。
 - 运行中接受的点是 run 文档的 `unspecified` 列表：`[{"id", "name", "class", "level", "source", "count", "position"}]`，每个点一次，带第一次到达时所在语句的位置和到达的次数。不带 `--json` 时，每个点是标准错误上的一行 `warning: ... (reached N times)`，在程序输出之后。
 
+## run、compile 和 java 拒绝的内容
+
+`check --json --for run,compile,java` 还会报告这三个命令在执行之前拒绝的全部内容。三个命令可以只写其中几个。什么都不会执行，也不需要 clang 和 javac。
+
+- 不加 `--for` 时，check 只做分析：不能执行的内容不影响它的结果和退出码。
+- 加了 `--for` 时，每个拒绝都是 `error`，退出码为 1。代理可以在运行程序之前把它们全部改好，或者设置策略（[unspecified-behaviour.md](../unspecified-behaviour.md)）。
+- `--for` 必须和 `--json` 一起用。
+
+下面的程序 `P.cbl` 有两条语句，Micro Focus 的手册都没有确定其行为：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. P.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC X(4) VALUE 'AB'.
+       01 Y PIC X(4) VALUE 'AB'.
+       01 N PIC 9(4).
+       PROCEDURE DIVISION.
+           IF (X) = (Y) DISPLAY 'EQ' END-IF.
+           STRING X DELIMITED BY SPACE INTO N.
+           STOP RUN.
+```
+
+```sh
+cobaltite check --json --dialect mf --for run,compile,java P.cbl
+```
+
+文档中与此有关的部分（`text` 有删节）：
+
+```json
+{
+  "command": "check",
+  "diagnostics": [
+    {
+      "severity": "error", "kind": "unspecified", "id": "UDT042", "level": "refuse",
+      "text": "(X) is an arithmetic expression ...",
+      "position": { "file": "P.cbl", "line": 9, "column": 15, "copy": [] },
+      "refused_by": ["run", "compile", "java"]
+    },
+    {
+      "severity": "error", "kind": "unspecified", "id": "UDT043", "level": "refuse",
+      "text": "N cannot be the target of STRING ...",
+      "position": { "file": "P.cbl", "line": 10, "column": 45, "copy": [] },
+      "refused_by": ["run", "compile", "java"]
+    }
+  ],
+  "for": {
+    "run": { "refused": 2, "withheld": 0, "complete": false },
+    "compile": { "refused": 2, "withheld": 0, "complete": false },
+    "java": { "refused": 2, "withheld": 0, "complete": false }
+  },
+  "exit": 1
+}
+```
+
+- 拒绝的种类、ID、文本和位置与 `run --json` 给出的相同：属于手册没有确定的行为时是 `unspecified` 和该点的代码，否则是 `not-executable`。这些内容由各命令自己的函数给出。`compile` 或 `java` 对同一位置用不同的说法报告同一件事时，只有一条诊断，文本是 `run` 的。
+- `refused_by` 是拒绝它的命令。只有一个命令做不到的内容，就只有那个命令的名字，如 `["java"]`。
+- check 自己发现的错误（例如没有定义的名字）不会重复报告，只是加上 `refused_by`。
+- 策略接受的点是警告，与 `run` 给出的相同，不算拒绝。
+
+对象 `for` 为每个写出的命令各有一项：
+
+| 字段 | 含义 |
+|---|---|
+| `refused` | `refused_by` 里有这个命令的诊断有几条 |
+| `withheld` | 这个命令还给出几条可能只是由其他问题引起的拒绝；它们不在诊断里 |
+| `complete` | 命令什么都不拒绝时为 `true`；列表之外可能还有拒绝时为 `false` |
+
+一旦有拒绝，列表就可能不完整。改好之后再执行同一个命令，直到 `complete` 为 `true`：
+
+- 一条语句只报告第一个拒绝。`IF` 的条件被拒绝时，仍然会检查各分支里的语句。
+- 只有 `compile` 或只有 `java` 拒绝的内容，要等所有文件都没有其他拒绝时才报告。
+- 长度未知（因而也没有存储空间）的数据项，报告该项本身（或无法理解的那个数据描述项）之后，每次使用它的地方只计入 `withheld`。文件里有 check 的错误时，自身没有说明什么做不到的拒绝也只计入 `withheld`。
+
+各文件作为一个整体处理，与这些命令相同。除源文件之外还取决于其他条件的内容，只有命令自己会报告：
+
+- 从哪个程序开始运行：必须由其他程序调用的程序可以单独检查；
+- 输入的描述（`--input`），没有它就不执行 EXEC SQL、EXEC CICS 和 EXEC DLI；
+- 消息控制系统（`--mcs`），没有它就不执行带 COMMUNICATION SECTION 的程序；
+- 运行时配置。
+
+同一次运行中的程序字符集不同（`CHARSET"EBCDIC"` 和 `CHARSET"ASCII"`）时，只有 `run` 拒绝。`compile` 接受它们，编译出的程序在启动时就以同样的文本结束，不执行任何语句。
+
+源文件要为 `run` 和 `compile` 一起再读取和降级（lowering）一次，为 `java` 再来一次，逐个文件进行。只写项目需要的命令即可。
+
 ## 位置
 
 | 字段 | 含义 |
@@ -231,11 +321,11 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
 | 代码 | `check` |
 |---|---|
 | 0 | 没有计入的内容：没有确定的问题，所有文件都能解析 |
-| 1 | 有确定的问题、`dialect` 诊断，或有无法解析的文件 |
+| 1 | 有确定的问题、`dialect` 诊断、无法解析的文件，或在有 `--for` 时有拒绝 |
 | 2 | 命令行或描述有误；什么也没检查，没有文档 |
 | 3 | 文件无法读取，或输出无法写出；没有文档 |
 
-有无 `--json` 退出码都相同。`--json` 用于 `check`、`lint`、`run` 和 `test` 以外的命令时被拒绝，退出码 2。
+有无 `--json` 退出码都相同。`--json` 用于 `check`、`lint`、`run`、`test` 和 `rules` 以外的命令时被拒绝，退出码 2。
 
 ## lint 的文档
 
@@ -377,3 +467,36 @@ run 的退出码就是返回码，所以 1、2、3 也可能是返回码，要�
 | 1 | 有失败或出错的 | 有 |
 | 36 | 源程序有错误 | 有，含诊断，没有测试用例；读取后无法编译（`--compiled`）或翻译（`--java`）时没有 |
 | 32、34、35、38、42 | 参数无效、没有测试套件、没有该测试用例、报告无法写出、被拒绝的内容 | 没有；原因写在标准错误 |
+
+## rules 的文档
+
+方言的规则；使用 Pro\*COBOL 时还有生效的选项（[哪些选项生效](input/procobol-options.md#procobol-in-force)）。节选：
+
+```json
+{
+  "version": 1,
+  "command": "rules",
+  "rules": [{ "key": "storage.address", "value": "4", "evidence": "manual", "file": "IBM" }],
+  "missing": [],
+  "pro_cobol": "26",
+  "options": [
+    { "name": "END_OF_FETCH", "value": "100", "source": "file", "file": "home/precomp/admin/pcbcfg.cfg", "line": 2, "by_mode": "ANSI" },
+    { "name": "NESTED", "value": "NO", "source": "command-line" }
+  ],
+  "files": [
+    {
+      "file": "p.cob",
+      "pro_cobol": "26",
+      "options": [{ "name": "NESTED", "value": "NO", "source": "command-line" }],
+      "inline": [{ "name": "MAXOPENCURSORS", "value": "20", "position": { "file": "p.cob", "line": 4, "column": 12, "copy": [] } }]
+    }
+  ],
+  "exit": 0
+}
+```
+
+- `rules`：`key`、`value`（TOML 写法）、`evidence`（文件没有说明时为 `null`）和 `file`。`missing`：没有值的规则。两者只在不使用 `--project` 时才有。
+- `pro_cobol`：Pro\*COBOL 的版本；使用其他预编译器或不使用预编译器时为 `null`，此时 `options` 为空。顶层的这两项只在不使用 `--project` 时才有；`files` 中的则针对每个源程序。
+- `options`：没有给出值也没有默认值的选项，`value` 为 `null`。`source`：`default`、`file`（附 `file` 和 `line`）、`project`、`command-line` 或 `cobsql`。`by_mode`：值由 MODE 给出时 MODE 的值；此时 `source` 是 MODE 的来源。`unspecified`：手册的页面对该值说法不一时，运行时遇到的点，如 `USQ080`；此时 `value` 为 `null`。
+- `files`：给出的源程序；不使用 `--project` 时，只在使用 Pro\*COBOL 时才有内容。`inline`：其中的 `EXEC ORACLE OPTION`，`position` 的写法与其他文档相同。
+- `exit`：有源程序无法解析时为 1，此时 `inline` 可能不全；否则为 0。

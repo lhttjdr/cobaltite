@@ -1,0 +1,12 @@
+# Pictures of level 12 which draw less than those of the later versions: Net Express 5.1 WrapPack 1, Server Express 4.0 SP2, 5.0 and 5.1 WrapPack 2
+# image	page	title	kind	versions
+# lhpdf830 (DISPLAY SUBWINDOW and WINDOW, lhpdf80d of Net Express 5.1 WrapPack 1 alone) is left out: docs/dialects/compatibility-notes/diagrams.md, Pictures of level 12
+lhpdf810	lhpdf804	CALL statement, format 1	syntax	5.1
+lhpdf413	lhpdf40q	USAGE clause	syntax	5.1
+lhpdfb18	lhpdfb01	PERFORM VARYING of a collection	syntax	5.1
+lhpdfc50	lhpdfc03	SET statement, the size of an array	syntax	5.1
+lhpdfc51	lhpdfc03	SET statement, the content of an array	syntax	5.1
+lhpdfc52	lhpdfc03	SET statement, a CONDITION-VALUE	syntax	5.1
+lhpdfc53	lhpdfc03	SET statement, data	syntax	5.1
+lhpdfx03	lhpdfx03	CLASS-ID paragraph	syntax	5.1
+lhxmls01	lhxmls01	SELECT clause of the XML syntax	syntax	4.0SP2-5.1

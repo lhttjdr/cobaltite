@@ -764,7 +764,7 @@ fn undefined_global_and_external_reads() {
 
 /// A run in which a program takes the address of a LINKAGE item ("ADDRESS OF", p. 19 of the Language
 /// Reference of 6.4) and a CALL passes an item of a record which READ can leave shorter ("READ
-/// statement notes") BY REFERENCE is refused, as `run` refuses it (`ir::undefined::refused_call`).
+/// statement notes") BY REFERENCE is refused, as `run` refuses it (`ir::undefined::refused_calls`).
 #[test]
 fn addresses_kept_of_passed_records_are_refused() {
     let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. UADDR.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\

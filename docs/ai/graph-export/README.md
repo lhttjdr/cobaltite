@@ -1,10 +1,10 @@
-# Graph export: control flow and data flow as JSON lines (format 18)
+# Graph export: control flow and data flow as JSON lines (format 19)
 
 The JSON lines that `cobaltite analyze` writes: control flow and data flow of each program, for a graph database.
 
 Related: [ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [all docs](../../README.md)
 
-Status: format 18. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
+Status: format 19. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
 [Compression and speed](speed.md#compression-and-speed). Each part is fixed by a test which pins its output (see
 [Tests](speed.md#tests)).
 
@@ -174,13 +174,38 @@ as follows. Coverage of `run` uses the same names ([coverage.md](../../execution
 
 - The factory, the object and the class object (`CLASS-OBJECT` of Micro Focus, 17.4 of lrooxt in
   Object COBOL 4.1) of a class are `FACTORY`, `OBJECT` and `CLASS-OBJECT`; an indexer of Micro Focus
-  is `INDEXER`. A program which nothing names is named by its kind (`PROGRAM`, `METHOD`, `PROPERTY`,
+  is `INDEXER` with its parameters (below). A program which nothing names is named by its kind (`PROGRAM`, `METHOD`, `PROPERTY`,
   `ITERATOR`), so no id ends with `/`.
-- A method is its name and its signature: the types of its USING parameters, each
-  `[V:|O:]<picture>[:<usage>][[n]]` (BY VALUE, BY OUTPUT; a group is `G<bytes>`, or `G?` where its size is not known: [Storage rules not known](#storage-rules-not-known), or a missing copybook), as
+- A method is its name and its signature: the types of its parameters, those of USING and those in
+  parentheses after its name, each `[V:|O:|PARAMS:]<picture>[:<usage>][[n]]` (BY VALUE, BY OUTPUT, PARAMS, also without AS;
+  a group is `G<bytes>`, or `G?` where its size is not known: [Storage rules not known](#storage-rules-not-known), or a missing copybook), as
   `show(V:S9(9):BINARY,V:X)`. RETURNING is no part of it, as in the signature of Enterprise COBOL
   (6.4 Language Reference, "Method signature", p. 111, and "Method overloading", p. 112). So adding,
   removing or moving an overload changes no other id.
+  - A parameter with `AS` has the type written there in place of the picture, in upper case, with
+    `[n]` or `[ANY]` for each dimension of its OCCURS: `show(V:STRING,O:BINARY-LONG UNSIGNED,PARAMS:STRING[ANY])`.
+    The type is as written: `AS TYPE X` and `AS X` have different ids, as `X` alone can be a class-name of the
+    REPOSITORY which stands for another type, and so have `BINARY-LONG` and `BINARY-LONG SIGNED`.
+  - Without a phrase, a parameter in parentheses is BY VALUE. One of USING is BY REFERENCE, which has no letter,
+    but BY VALUE in an `EXTENSION` method (Method Signature of Visual COBOL 12.0). `METHODDEFAULT"value"`, which
+    changes this, is refused.
+  - A phrase of USING holds until the next phrase. In parentheses it is for its own parameter alone:
+    `(REFERENCE A AS STRING B AS STRING)` is `show(STRING,V:STRING)`. The same page can be read both ways
+    ([evidence](../../evidence/README.md#micro-focus-a-passing-phrase-in-the-parentheses-of-a-method-header)); this
+    decides only the id.
+  - With `FOR`, the interface comes at the end: `CHECKALARM(BINARY-LONG) FOR TYPE IALARM1`, also for an indexer
+    (`INDEXER(V:BINARY-LONG) FOR TYPE INTERFACE1`) and a property. A class can implement one name and signature for two
+    interfaces (Methods, Indexers and Properties of Visual COBOL 12.0).
+  - An indexer and an iterator of Micro Focus have their parameters in the id as well, `INDEXER(V:BINARY-LONG)`; one
+    without parameters has its name alone, `EVENS`. The parameters are BY VALUE without a phrase too, as neither can
+    have reference parameters (COBCH1666).
+  - The type parameters of a generic method (`USING T`) are not in the id, as no page tells of two methods which
+    differ only in them. If there are two, the second is `~2`.
+  - Tests: `overloads_have_the_type_after_as_in_both_headers_guid_c37c8ac1`,
+    `using_without_a_phrase_is_by_value_in_an_extension_method_7q_yz3dnyr3rtzvkoxvlja`,
+    `members_for_two_interfaces_have_the_interface_in_their_ids_l_sgazftlui2b4yrxcgbda`,
+    `indexers_and_iterators_have_their_parameters_in_their_ids_hpb6irkjfz4s1uqblygnuq` and
+    `type_parameters_are_not_in_the_id_oyk5_qkmqopv4yhtvyxjdw`.
 - A method name written as a literal keeps its case. Enterprise COBOL processes it "in a
   case-sensitive manner" (p. 111); Micro Focus folds invoked names to lower case only with
   OOCTRL(+F), for Java (HRLHLHOOXT01).
@@ -189,7 +214,8 @@ as follows. Coverage of `run` uses the same names ([coverage.md](../../execution
   not `P` of the unit `X.CBL`.
 - In one source file, a second program with the same name in the same program, or at the top, is
   `NAME~n`, the n-th of that name, from 2. This happens only with two top-level programs with one
-  PROGRAM-ID, or two methods with one signature, which Enterprise COBOL does not accept (p. 112).
+  PROGRAM-ID, or two methods with one signature, which Enterprise COBOL does not accept (p. 112),
+  or with generic methods as above.
 - In two files of a project, two programs with one PROGRAM-ID get `@<unit>`, as follows.
 
 Two programs of one id in different files of a project are told apart by their unit, the path of

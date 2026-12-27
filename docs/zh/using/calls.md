@@ -243,7 +243,7 @@ directives = ['PROTOTYPE"REQUIRED WARNING"']
       $SET PROTOTYPE"REQUIRED WARNING"
 ```
 
-在命令行上：
+在命令行上，用于 bash 和 PowerShell 7.3 或更高版本（[`cmd.exe` 和 Windows PowerShell 5.1 的写法](input/README.md#quotation-marks-on-the-command-line)）：
 
 ```
 cobaltite check --dialect MF --directives 'PROTOTYPE"REQUIRED WARNING"' PROG.cbl

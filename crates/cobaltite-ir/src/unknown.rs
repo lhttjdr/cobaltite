@@ -162,7 +162,7 @@ fn file_uses<'a>(operation: &'a Operation, f: &'a File, program: &'a Program, ou
         Operation::Read { by, .. } => {
             assigned(f, out);
             place(&f.record, out);
-            if !matches!(by, Reading::Next) {
+            if matches!(by, Reading::Key(_)) {
                 number(f, false, out);
             }
         }

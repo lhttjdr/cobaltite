@@ -184,6 +184,8 @@ enum Stopped {
     Lock(cobaltite_rules::unspecified::Refusal),
     /// [MF] Another file has locked the record, and the READ, WITH WAIT or (`false`) by RETRYLOCK, goes on only when it is free.
     Waits(bool),
+    /// [MF] READ NEXT after READ PREVIOUS found no record before the first one: UFI038.
+    First(cobaltite_rules::unspecified::Refusal),
 }
 
 struct Open {
@@ -520,12 +522,13 @@ impl KeyedFile {
 
     /// Why the last READ, REWRITE or DELETE (`statement`) is refused, whatever status it gave. The access is sequential, and another file deleted the
     /// record after it was read: no manual tells the status, UFI028, and UFI030 in GnuCOBOL (docs/unspecified-behaviour.md). Or it is not known whether
-    /// another file has locked the record, UFI034 to UFI036, or the READ would wait for ever. Nothing was changed.
+    /// another file has locked the record, UFI034 to UFI036, or the READ would wait for ever, or which record it reads, UFI038. Nothing was changed.
     pub fn refused_change(&mut self, name: &str, statement: &str) -> Option<String> {
         let of_record = format!("not supported: {statement} of a record of the file {name}");
         Some(match self.open.as_mut()?.stopped.take()? {
             Stopped::Deleted(r) => r.with(&format!("not supported: {statement} of the record of the file {name} which was read last, as another file deleted it meanwhile")),
             Stopped::Lock(r) => r.with(&format!("{of_record}, as it is not known whether another file of the run unit still has it locked")),
+            Stopped::First(r) => r.with(&format!("not supported: READ NEXT of the file {name} after READ PREVIOUS found no record before the first one")),
             Stopped::Waits(true) => format!(
                 "{of_record} WITH WAIT: another file of the same run unit has locked it, which cannot free it while the READ waits, so it would wait for ever (HRLHLHPDFB03)"
             ),
@@ -1215,13 +1218,25 @@ impl KeyedFile {
         let all = Some((Bound::Unbounded, Bound::Unbounded));
         let upwards = |from: Bound<Vec<u8>>| Some((from, Bound::Unbounded));
         let downwards = |from: Bound<Vec<u8>>| Some((Bound::Unbounded, from));
+        let is_over = match state {
+            State::Lost => true,
+            State::Opened { ended } => ended && direction == Direction::Previous,
+            State::NotFound => direction == Direction::Next,
+            State::Ended(d) => d == direction,
+            State::Found | State::Read => false,
+        };
+        if is_over {
+            // [MF] After a READ which failed without being at the end nothing is read on, in either direction (HRLHLPDF613U908).
+            if !knows_position {
+                open.state = State::Lost;
+            }
+            return (*b"46", 0, None);
+        }
         let range = match (direction, state, open.positions[index].clone()) {
-            (_, State::Lost, _) | (Direction::Previous, State::Opened { ended: true }, _) | (Direction::Next, State::NotFound, _) => return (*b"46", 0, None),
-            (_, State::Ended(d), _) if d == direction => return (*b"46", 0, None),
             (Direction::Next, State::Opened { .. } | State::Found, Some(k)) => upwards(Bound::Included(k)),
             (Direction::Next, State::Read, Some(k)) => upwards(Bound::Excluded(k)),
             (Direction::Next, ..) => all,
-            (_, State::Opened { .. }, _) | (_, State::Found | State::Read, None) => None,
+            (_, State::Opened { .. } | State::Lost, _) | (_, State::Found | State::Read, None) => None,
             (_, State::Found, Some(k)) => downwards(Bound::Included(k)),
             (_, State::Read, Some(k)) => downwards(Bound::Excluded(k)),
             (_, State::NotFound, Some(k)) if open.has(index, &k) => downwards(Bound::Included(k)),
@@ -1236,12 +1251,21 @@ impl KeyedFile {
         });
         let Some((at, key)) = found else {
             open.state = match state {
-                _ if !knows_position => State::Lost,
+                // [MF] After READ PREVIOUS found none, READ NEXT may follow. After the end nothing may be read on (HRLHLHPDFB03).
+                _ if !knows_position && direction == Direction::Next => State::Lost,
                 State::Opened { .. } if direction == Direction::Previous => State::Opened { ended: true },
                 _ => State::Ended(direction),
             };
             return (AT_END, 0, None);
         };
+        // [MF] The page has READ NEXT follow then, and does not tell which record it reads (HRLHLHPDFB03). Its value is the first one.
+        let was_before_first = matches!(state, State::Opened { ended: true } | State::Ended(Direction::Previous));
+        if was_before_first && direction == Direction::Next && !self.rules.has_gnucobol_statuses {
+            if let Err(r) = cobaltite_rules::unspecified::registry().decide("UFI038", &self.policy).noted() {
+                open.stopped = Some(Stopped::First(r));
+                return (AT_END, 0, None);
+            }
+        }
         if self.keys.is_empty() && number_of(&key) > self.last_number {
             if !self.rules.has_gnucobol_statuses {
                 open.state = State::Lost;
@@ -1657,6 +1681,60 @@ mod tests {
         assert_eq!(does("sb > > 9 >"), "00 3b 5b 23 3b");
         assert_eq!(does("z > z <"), "23 1c 23 5b");
         assert_eq!(does("7 > > z > < s9 > < >"), "7a 10 46 23 46 1c 23 46 7a 10");
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    /// [MF] READ PREVIOUS (HRLHLHPDFB03): at the start of the file there is the end, after which only READ NEXT may follow; which record that reads is the point
+    /// UFI038. After the end, and after a READ or a START which failed, nothing is read on, 46 (HRLHLPDF613U908). 02 tells of the next record with the same key,
+    /// also when reading backwards (HRLHLPDF613U904).
+    #[test]
+    fn backwards_for_micro_focus_ufi038_hrlhlhpdfb03_hrlhlpdf613u904_hrlhlpdf613u908() {
+        let path = path("backwards-mf");
+        let keys = vec![Key { place: 0..1, duplicates: false }, Key { place: 1..2, duplicates: true }];
+        let mut policy = cobaltite_rules::unspecified::Policy::default();
+        policy.take("UFI038=unguaranteed").unwrap();
+        let mut f = KeyedFile::new(Organization::Fixed, Access::Dynamic, keys.clone(), 2, FileRules::default()).under(policy);
+        f.open(&path, OpenMode::Output);
+        for record in [b"1c", b"3b", b"5b", b"7a"] {
+            assert_eq!(f.write(record, 2, None).0[0], b'0');
+        }
+        f.close();
+        // `<` and `>` read, the others are for the key with this value, `s` for START.
+        let mut does = |steps: &str| -> String {
+            assert_eq!(f.open(&path, OpenMode::Both), OK);
+            let mut out = Vec::new();
+            for step in steps.split(' ') {
+                let mut area = [*step.as_bytes().last().unwrap(); 2];
+                let index = usize::from(area[0].is_ascii_lowercase());
+                let status = match step {
+                    ">" => f.read_on(&mut area, Direction::Next).0,
+                    "<" => f.read_on(&mut area, Direction::Previous).0,
+                    _ if step.starts_with('s') => f.start(&area, index, 1, Start::Equal, None),
+                    _ => f.read_key(&mut area, index, None).0,
+                };
+                let has_record = status[0] == b'0' && !step.starts_with('s');
+                out.push(format!("{}{}", String::from_utf8_lossy(&status), if has_record { String::from_utf8_lossy(&area) } else { "".into() }));
+            }
+            f.close();
+            out.join(" ")
+        };
+        assert_eq!(does("< > < >"), "10 001c 10 001c");
+        assert_eq!(does("< < > < >"), "10 46 46 46 46");
+        assert_eq!(does("1 < < >"), "001c 10 46 46");
+        assert_eq!(does("7 > > <"), "007a 10 46 46");
+        assert_eq!(does("5 < > > <"), "005b 003b 005b 007a 005b");
+        assert_eq!(does("7 > < >"), "007a 10 46 46");
+        assert_eq!(does("9 <"), "23 46");
+        assert_eq!(does("s9 <"), "23 46");
+        assert_eq!(does("sb < < < >"), "00 023b 007a 10 007a");
+        assert_eq!(does("c < < >"), "001c 005b 023b 005b");
+        let mut f = KeyedFile::new(Organization::Fixed, Access::Dynamic, keys, 2, FileRules::default());
+        assert_eq!(f.open(&path, OpenMode::Input), OK);
+        assert_eq!((f.read_on(&mut [0; 2], Direction::Previous).0, f.refused_change("F", "READ")), (AT_END, None));
+        f.read_on(&mut [0; 2], Direction::Next);
+        let text = f.refused_change("F", "READ").unwrap();
+        assert!(text.starts_with("not supported: READ NEXT of the file F after READ PREVIOUS found no record before the first one (UFI038 "), "{text}");
+        f.close();
         std::fs::remove_file(&path).unwrap();
     }
 

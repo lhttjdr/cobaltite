@@ -797,7 +797,26 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
 | `as it is not known whether another file of the run unit still has it locked` | 没有手册说明在另一个文件的 `UNLOCK` 之后、在失败的语句之后，或在 `LOCK MODE IS AUTOMATIC` 的文件中使用 `WITH IGNORE LOCK` 之后，锁是否还在。请用 `COMMIT` 或 `CLOSE` 释放锁。或者加上消息中的代码，例如 `--unspecified UFI036=unguaranteed`：这时记录按未锁定处理 |
 | `UFI033` | 文件有 `SHARING` 而没有 `LOCK MODE`：加上 `LOCK MODE IS MANUAL` 或 `AUTOMATIC` |
 | `as its RELATIVE KEY has another number` | 没有手册说明在 `READ NEXT` 之后，相对文件的 `RELATIVE KEY` 是否为已锁定记录的编号。如果程序此后不使用该数据项，请加上 `--unspecified UFI037=unguaranteed`：它保持原值。或者对只按顺序读取的文件去掉 `RELATIVE KEY` |
-| `with locks for each record, which are not done here` | 这种情况下没有记录锁：顺序文件、Server Express 5.0 或级别 13 之前的版本、翻译成 Java 或编译后的程序、带 `USING` 的 `SORT`、UNIX 上同一文件的两个硬链接，或在第一个文件打开期间被另一个程序改动的索引文件。请在第二个 `OPEN` 之前关闭第一个文件，或使用 `cobaltite run` |
+| `with locks for each record, which are not done here` | 这种情况下没有记录锁：顺序文件、Server Express 5.0 或级别 13 之前的版本、带 `USING` 的 `SORT`、同一文件的两个硬链接，或在第一个文件打开期间被另一个程序改动的索引文件。请在第二个 `OPEN` 之前关闭第一个文件 |
+| `the system does not tell whether these are two names, hard links, of one file` | 出现在 Windows 上文件没有索引的驱动器，例如某些网络驱动器：两个文件同时打开，并且其中一个可以被修改。请把其中一个文件复制到本地驱动器，让程序使用这个副本 |
+
+## 从后往前读取文件（Micro Focus）
+
+`READ ... PREVIOUS` 从后往前读取相对文件和索引文件。在文件开头，它执行 `AT END`。如果程序此后用 `READ NEXT` 从前往后读，运行会以退出码 3 结束，消息是 `not supported: READ NEXT of the file CUSTOMERS after READ PREVIOUS found no record before the first one`，因为没有手册说明它读哪条记录。有两种办法继续：
+
+- 修改程序：在 `READ NEXT` 之前用 `START` 定位文件，如下所示。
+- 不修改程序：加上 `--unspecified UFI038=unguaranteed`。这时 `READ NEXT` 读第一条记录。
+
+```cobol
+           READ CUSTOMERS PREVIOUS
+               AT END
+                   MOVE LOW-VALUES TO CUSTOMER-ID
+                   START CUSTOMERS KEY >= CUSTOMER-ID
+           END-READ
+           READ CUSTOMERS NEXT
+```
+
+`READ NEXT` 到达文件末尾之后，`READ PREVIOUS` 的状态为 46。请先使用带 `KEY <=` 的 `START`。参见 [Micro Focus 的 READ PREVIOUS](../../dialects/compatibility/execution.md#micro-focus-的-read-previous)。
 
 ## 被本运行的另一个文件删除的记录
 
@@ -931,6 +950,7 @@ PROGRAM PROG
   cobaltite run --dialect MF PROG.cbl
   ```
 
+<a id="a-device-before-the-name"></a>
 ### 名称之前的设备
 
 名称之前的 `DISK`、`DISK FILE`、`KEYBOARD` 和 `DISPLAY` 被忽略（HRLHLHPDF209）：文件就是该名称的文件，不是键盘或屏幕，其组织由其他子句决定。不需要任何设置。
@@ -1110,6 +1130,37 @@ PROGRAM PROG
   cobaltite run --dialect MF:9 --rules MF --unspecified UFI032=unguaranteed PROG.cbl
   ```
 
+### 还没有名称的数据项
+
+程序必须在 `OPEN` 之前把文件名放入 `ASSIGN` 的数据项（BKFHFHNAMES005）。否则名称只有空格，而没有手册说明此时 `OPEN` 会怎样。
+
+- 受影响的程序：打开文件时，`ASSIGN` 的数据项从未赋值或只有空格，无论是否设置了环境变量 `COBDATA`。`FILE STATUS` 不改变这一点：程序不会得到 37 之类的状态，因此不能继续执行。
+- 在 `OPEN` 处显示并结束运行的消息：
+
+  ```
+  not supported: opening CUST, as its name is only spaces, and it is not known what the compiler does then
+  ```
+
+- 改写方法：在每个可能最先执行的 `OPEN` 之前，把名称移到该数据项。没有设置可以接受没有名称的文件。
+
+  ```cobol
+             SELECT CUST ASSIGN TO CUST-NAME
+                 FILE STATUS IS CUST-STATUS.
+        * …
+         WORKING-STORAGE SECTION.
+         01  CUST-NAME           PIC X(40).
+         01  CUST-STATUS         PIC XX.
+        * …
+             MOVE "cust.dat" TO CUST-NAME
+             OPEN OUTPUT CUST
+  ```
+
+- 运行方法。设置了 `COBDATA` 时，`run` 需要知道平台，因为平台决定其中的文件夹如何分隔（HRENRHENVV01）：这里使用[名称之前的设备](#a-device-before-the-name)中的规则文件 `unix.toml`。
+
+  ```
+  cobaltite run --dialect MF --rules unix.toml PROG.cbl
+  ```
+
 ## Micro Focus 的指令
 
 不读 Micro Focus IDE 的项目文件（`.cblproj`、`.mfproj`），也不读其项目属性中的设置，例如其中的 `DIALECT`。这类设置所表达的内容，写成 Micro Focus 的指令：每条指令是 `$SET` 之后的文本，写在 `cobaltite.toml` 或命令行中。它们只用于方言 `mf`。
@@ -1121,8 +1172,10 @@ directives = ['DIALECT"OSVS"', 'USE"proj"']
 ```
 
 ```
-cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
+cobaltite check --dialect MF --directives "DIALECT(OSVS) USE(proj)" PROG.cbl
 ```
+
+值中有空格时，引号的写法取决于 shell：见[命令行上的引号](#quotation-marks-on-the-command-line)。
 
 找不到副本时怎么办，以及 `FOLDCOPYNAME` 和 `COPYEXT` 写在哪里，见 [copybooks](../copybooks.md)。
 
@@ -1153,6 +1206,39 @@ cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
 - 自由格式中缩进的行不是指令，这与 Koopa 的测试一致，`EXEC SQL` 块中 PL/SQL 的 `$` 行也是这样。在这类块之外，所有方言都拒绝它，绝不会不声不响地丢弃：cobc 3.2 把它当作指令（实测），而 Micro Focus 没有页面说明其编译器如何处理。
 - 列的规则只有一条，即 cobaltite-rules 的 `cobsql::dollar_column`，读取器、解析前查找 `PREPROCESS(cobsql)` 的步骤和语义分析都用它。测试 `mf_dollar_column`（cobaltite-parser）。
 - 解析前的查找按源码编码（`--encoding` 或项目的编码）读取指令行。不是该编码字符的字节，以及被固定格式第 72 列切成两半的字符，被拒绝并指出行和列，不会读成 U+FFFD（HHBUCHCOMP08；测试 `cobsql_pre_scan_in_shift_jis_and_euc_jp_hhbuchcomp08`，cobaltite-rules）。
+
+<a id="quotation-marks-on-the-command-line"></a>
+### 命令行上的引号
+
+**值中没有空格的指令用括号来写：这种写法在所有 shell 中都相同。** 括号与引号意思相同（HRCDRHCDIR0X），但括号中的值不能有空格（HHBUCHCOMP08）。
+
+```
+cobaltite check --dialect MF --directives "FOLDCOPYNAME(LOWER)" PROG.cbl
+```
+
+值中有空格时必须用引号，而各个 shell 传递引号的方式不同。
+
+bash、sh，以及 PowerShell 7.3 或更高版本：
+
+```
+cobaltite check --dialect MF --directives 'PROTOTYPE"REQUIRED WARNING"' PROG.cbl
+```
+
+`cmd.exe` 和批处理文件：
+
+```
+cobaltite check --dialect MF --directives "PROTOTYPE\"REQUIRED WARNING\"" PROG.cbl
+```
+
+Windows PowerShell 5.1：在 `cobaltite` 之后紧接着写 `--%`，该行其余部分就会原样传递，其中 `$dir` 这样的变量不会被替换：
+
+```
+cobaltite --% check --dialect MF --directives "PROTOTYPE\"REQUIRED WARNING\"" PROG.cbl
+```
+
+- 在 `cmd.exe` 和 Windows PowerShell 5.1 中使用 bash 的写法时，引号会丢失：消息中出现 `PROTOTYPEREQUIRED` 就是这种情况。
+- `cobaltite.toml` 中的 `directives`、`cobol.dir` 和 `$SET` 不经过 shell。如果处理这些程序的人使用不同的 shell，请用其中之一。
+- 已在 sh、bash、`cmd.exe`、Windows PowerShell 5.1 和 PowerShell 7.6 中试过。没有试过：zsh，以及 PowerShell 7.0 到 7.2。
 
 ### 级别：LANGLEVEL、MFLEVEL 和 MF
 

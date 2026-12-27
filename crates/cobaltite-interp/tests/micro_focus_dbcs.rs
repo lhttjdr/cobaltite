@@ -338,6 +338,113 @@ fn dbcs_default_of_2_3_hrcdrhcdir2i() {
     assert!(programs[0].unspecified_notices.iter().all(|n| n.code != "UDI007"));
 }
 
+/// The point UDI007 on UNIX, with the products from level 12 on which are not 2.1 to 4.0: the page of DBCS gives NODBCS there
+/// (rhcdir2i of Server Express 4.0 to 5.1 WrapPack 2, HRCDRHCDIR2I from 5.0 on), while DIALECT"MF", the default dialect, sets
+/// DBCS"3" (rhcdirb7, HRCDRHCDIRB7). Refused by default, before anything runs; with `unguaranteed` the program runs with DBCS"3"
+/// and one warning. A program which has DBCS or NODBCS, or no DBCS item, does not meet the point.
+#[test]
+fn dbcs_default_on_unix_udi007_rhcdir2i_hrcdrhcdir2i_hrcdrhcdirb7() {
+    let data = "01 N PIC N(2).";
+    let moved = "    MOVE SPACES TO N\n    DISPLAY N";
+    let shown = bytes(&[&SPACE, &SPACE, b"\n"]);
+    let on_unix = |set: &str, syntax: Option<&str>, levels: &[&str]| lowered_with_policy(&source(set, "", data, moved), Some(Platform::Unix), Some(SJIS), true, syntax, levels);
+    let output = |programs: &[cobaltite_ir::Program]| {
+        let mut out = Vec::new();
+        run(programs, &mut out, &mut Vec::new()).unwrap();
+        out
+    };
+    let noticed = |programs: &[cobaltite_ir::Program]| programs[0].unspecified_notices.iter().filter(|n| n.code == "UDI007").count();
+    for syntax in [Some("MF:12"), Some("MF:SX4.0SP2"), Some("MF:14"), Some("MF:5.0"), Some("MF:11.0"), None] {
+        for levels in [&[][..], &["UDI007=measured"]] {
+            let e = on_unix("", syntax, levels).unwrap_err();
+            let why = "as on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I), but DIALECT\"MF\", the default dialect, sets DBCS\"3\"";
+            let how = "give DBCS or NODBCS in the program, DBCS\"3\" if it is to have PIC N, PIC G and DBCS literals (UDI007 unspecified.directives.dbcs-default-2x";
+            assert!(e.iter().any(|e| e.contains(why) && e.contains(how)), "{syntax:?} {levels:?}: {e:?}");
+        }
+        for levels in [&["UDI007=unguaranteed"][..], &["unguaranteed"]] {
+            let programs = on_unix("", syntax, levels).unwrap();
+            assert_eq!((noticed(&programs), output(&programs)), (1, shown.clone()), "{syntax:?} {levels:?}");
+            // With the directive the question does not come up, whatever the policy says: the one runs, and with the other
+            // no page tells what PIC N is.
+            let programs = on_unix("DBCS\"3\"", syntax, levels).unwrap();
+            assert_eq!((noticed(&programs), output(&programs)), (0, shown.clone()), "{syntax:?} {levels:?}");
+            let e = on_unix("NODBCS", syntax, levels).unwrap_err();
+            assert!(e.iter().any(|e| e.contains("NODBCS is in effect")) && e.iter().all(|e| !e.contains("UDI007")), "{syntax:?}: {e:?}");
+        }
+        let programs = on_unix("DBCS\"3\"", syntax, &[]).unwrap();
+        assert_eq!((noticed(&programs), output(&programs)), (0, shown.clone()), "{syntax:?}");
+        // On Windows the pages of these products give DBCS"3".
+        let programs = lowered_with(&source("", "", data, moved), Some(Platform::Windows), Some(SJIS), true, syntax).unwrap();
+        assert_eq!((noticed(&programs), output(&programs)), (0, shown.clone()), "{syntax:?}");
+    }
+    let plain = lowered_with(&source("", "", "01 X PIC X VALUE \"a\".", "    DISPLAY X"), Some(Platform::Unix), Some(SJIS), true, Some("MF:12")).unwrap();
+    assert_eq!((noticed(&plain), output(&plain)), (0, b"a\n".to_vec()));
+}
+
+/// DBCS not given before level 12. Level 11 on UNIX: the page of DBCS and that of DIALECT, whose default ANS85 has NODBCS and NOMF,
+/// agree on NODBCS (cyadir of Server Express 1.0 to 2.2 SP1), so PIC N is refused as with NODBCS in the program. Levels 8 to 10 have
+/// no DIALECT, and the default of MF sets DBCS"3" against the page of DBCS (System Reference Volume 2, B2433-90046; cyadir of Object
+/// COBOL 4.1): the point UDI007 on every platform. Level 11 on Windows has their defaults (mcdire of Net Express 3.0 and 3.1): the point
+/// too. Up to level 7 no level of the policy accepts it, as MF"7" sets DBCS"2" by the same pages. Without a platform level 11 is
+/// told to give DBCS"3", which runs in all.
+#[test]
+fn dbcs_default_before_level_12_cyadir_dbcs_dialect_mf_b2433_90046_mcdire() {
+    let program = source("", "", "01 N PIC N(1) VALUE N\"日\".", "    DISPLAY N");
+    let given = format!("      $SET DBCS\"3\"\n{program}");
+    let (unix, windows) = (Some(Platform::Unix), Some(Platform::Windows));
+    let on = |platform: Option<Platform>, text: &str, syntax: &str, levels: &[&str]| lowered_with_policy(text, platform, Some(SJIS), true, Some(syntax), levels);
+    let ran = |programs: Vec<cobaltite_ir::Program>| {
+        let mut out = Vec::new();
+        run(&programs, &mut out, &mut Vec::new()).unwrap();
+        (programs[0].unspecified_notices.iter().filter(|n| n.code == "UDI007").count(), out)
+    };
+    let shown = bytes(&[&NICHI, b"\n"]);
+    for syntax in ["MF:SX2.0", "MF:SX2.2", "MF:11"] {
+        for levels in [&[][..], &["unguaranteed"]] {
+            let e = on(unix, &program, syntax, levels).unwrap_err();
+            let why = "NODBCS is in effect, the default on UNIX at level 11 (DBCS and DIALECT\"ANS85\" of cyadir";
+            assert!(e.iter().any(|e| e.contains(why) && e.contains("give DBCS\"3\" in the program")) && e.iter().all(|e| !e.contains("UDI007")), "{syntax}: {e:?}");
+        }
+    }
+    let old = ["MF:8", "MF:9", "MF:3.2", "MF:OC4.1"].into_iter().flat_map(|s| [(unix, s), (windows, s), (None, s)]);
+    for (platform, syntax) in old.chain(["MF:NE3.0", "MF:NE3.1", "MF:11"].map(|s| (windows, s))) {
+        for levels in [&[][..], &["UDI007=measured"]] {
+            let e = on(platform, &program, syntax, levels).unwrap_err();
+            assert!(e.iter().any(|e| e.contains("the default of MF, above 7, sets DBCS\"3\"") && e.contains("(UDI007 unspecified.directives.dbcs-default-2x")), "{syntax} {platform:?}: {e:?}");
+        }
+        assert_eq!(ran(on(platform, &program, syntax, &["UDI007=unguaranteed"]).unwrap()), (1, shown.clone()), "{syntax} {platform:?}");
+    }
+    for (platform, syntax) in ["MF:5", "MF:7"].into_iter().flat_map(|s| [(unix, s), (windows, s), (None, s)]) {
+        let e = on(platform, &program, syntax, &["unguaranteed"]).unwrap_err();
+        assert!(e.iter().any(|e| e.contains("MF\"7\" set DBCS\"2\"") && e.contains("give DBCS or NODBCS in the program, DBCS\"3\" if it is to have PIC N, PIC G and DBCS literals") && !e.contains("UDI007")), "{syntax} {platform:?}: {e:?}");
+    }
+    for syntax in ["MF:SX2.2", "MF:NE3.1", "MF:11"] {
+        let e = on(None, &program, syntax, &["unguaranteed"]).unwrap_err();
+        assert!(e.iter().any(|e| e.contains("do not tell the platform: give DBCS\"3\" in the program")) && e.iter().all(|e| !e.contains("DBCS\"3\" on Windows")), "{syntax}: {e:?}");
+    }
+    for syntax in ["MF:7", "MF:8", "MF:9", "MF:3.2", "MF:OC4.1", "MF:SX2.2", "MF:NE3.1", "MF:11"] {
+        for platform in [unix, windows, None] {
+            assert_eq!(ran(on(platform, &given, syntax, &[]).unwrap()), (0, shown.clone()), "{syntax} {platform:?}");
+        }
+    }
+}
+
+/// A program without PIC N, PIC G and DBCS literals does not ask for the default of DBCS: at the old levels it runs on Windows
+/// at the default policy, with no warning, also with DBCS characters in a quoted literal, which is alphanumeric
+/// (HRLHLHDBCS01S015; DBCS and MF of B2433-90046, mcdire).
+#[test]
+fn plain_program_on_windows_before_level_12_does_not_ask_for_dbcs_b2433_90046_mcdire() {
+    let data = "01 X PIC X(4) VALUE \"日\".\n01 L PIC 99 VALUE 7.";
+    let program = source("", "", data, "    DISPLAY X \"|\"\n    MOVE SPACES TO X\n    MOVE \"ab\" TO X\n    DISPLAY X \"|\" L");
+    for syntax in ["MF:5", "MF:7", "MF:8", "MF:9", "MF:3.2", "MF:OC4.1", "MF:NE3.0", "MF:NE3.1", "MF:11"] {
+        let programs = lowered_with_policy(&program, Some(Platform::Windows), Some(SJIS), false, Some(syntax), &[]).unwrap_or_else(|e| panic!("{syntax}: {e:?}"));
+        assert!(programs[0].unspecified_notices.iter().all(|n| n.code != "UDI007"), "{syntax}");
+        let mut out = Vec::new();
+        run(&programs, &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(out, bytes(&[&NICHI, b"  |\nab  |07\n"]), "{syntax}");
+    }
+}
+
 /// The VALUE of a DBCS item is a DBCS literal (HRLHLHDBCS0X, VC 11.0 en 6Tlwicy59myjFRX_0OWDvA) or SPACE
 /// (HRLHLHDBCS01U777). A quoted literal is alphanumeric, "not DBCS, regardless of whether it includes DBCS
 /// characters" (HRLHLHDBCS01S015, VC 11.0 en FuJ~ooc9Kph9kw~JYp22Bw), so it is refused, with DBCS characters
@@ -1107,14 +1214,14 @@ fn length_dbcs_refused_mf32_language_reference_48() {
                     not be DBCS\" (COBOL 3.2 Language Reference, Issue 14, \"LENGTH\", language-reference-48.htm)";
     let data = "01 G PIC G(3) USAGE DISPLAY-1.\n01 L PIC 99.";
     for argument in ["G", "G\"日本\""] {
-        let program = source("", "", data, &format!("    DISPLAY \"BEFORE\"\n    MOVE FUNCTION LENGTH({argument}) TO L"));
+        let program = source("DBCS\"3\"", "", data, &format!("    DISPLAY \"BEFORE\"\n    MOVE FUNCTION LENGTH({argument}) TO L"));
         let e = lowered_with(&program, win, Some(SJIS), false, Some("MF:3.2")).unwrap_err();
         assert!(e.iter().any(|e| e.contains(expected)), "{argument}: {e:?}");
         // Not the point UNC020, which the level does not reach.
         let e = lowered_with_policy(&program, win, Some(SJIS), false, Some("MF:3.2"), &["unguaranteed"]).unwrap_err();
         assert!(e.iter().any(|e| e.contains(expected)), "{argument}: {e:?}");
     }
-    let program = source("", "", data, "    MOVE FUNCTION LENGTH(G) TO L\n    DISPLAY L");
+    let program = source("DBCS\"3\"", "", data, "    MOVE FUNCTION LENGTH(G) TO L\n    DISPLAY L");
     let programs = lowered_with(&program, win, Some(SJIS), false, Some("MF:NE3.0")).unwrap_or_else(|e| panic!("{e:?}"));
     let mut out = Vec::new();
     run(&programs, &mut out, &mut Vec::new()).unwrap();

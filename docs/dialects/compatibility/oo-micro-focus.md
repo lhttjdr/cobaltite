@@ -106,6 +106,20 @@ Refused:
 ## Methods and INVOKE
 
 - `METHOD-ID` with the name as a literal or a word; `USING`, also `BY VALUE`, and `RETURNING`, which are as for a program which is called (11.6.1, 13.1.13 of lrpdf9); `LOCAL-STORAGE`, `EXIT METHOD`.
+- `METHOD-ID` with `PUBLIC`, `PRIVATE`, `PROTECTED`, `INTERNAL`, `FINAL`, `OVERRIDE` and `SYNC`, and with `STATIC` in the `CLASS-OBJECT` paragraph (HRLHLHPDFX06).
+  - They change nothing in a correct program: they tell who may invoke or override the method, and a method is found by its name from the class of the object on, with `OVERRIDE` or without.
+  - `SYNC`, "equivalent to wrapping the whole method in a SYNC statement", keeps other threads out, and a program has only one: `START` of a thread (HRLHLHPDFC05) and ThreadedCallback (clmclb02) are refused, and there are no `CBL_THREAD_…` routines (test `micro_focus_starts_no_threads_hrlhlhpdfc05`). The `SYNC` statement itself is refused.
+  - Not checked: that a program keeps to them, such as an `INVOKE` of a `PRIVATE` method from another class, or an `OVERRIDE` without such a method in a superclass.
+  - Test `micro_focus_method_modifiers_which_change_nothing_hrlhlhpdfx06`, and `oo-method-modifiers-mf` compiled and in Java.
+- `ABSTRACT` in `METHOD-ID` (HRLHLHPDFX06), with an empty `PROCEDURE DIVISION` or none.
+  - Refused before anything runs: a class without `ABSTRACT` which has such a method, or inherits one that no class between overrides, as it "must be overridden in every derived class that is not itself ABSTRACT"; and `ABSTRACT` in the `CLASS-OBJECT` paragraph or in a class extension. A class extension does not count as overriding. `check` does not report it, and a superclass which is not among the sources is not checked.
+  - Tests `micro_focus_abstract_methods_and_properties_hrlhlhpdfx06`, `micro_focus_abstract_methods_refused_hrlhlhpdfx06`, and `oo-method-abstract-mf` compiled and in Java.
+- `GET PROPERTY` and `SET PROPERTY` in `METHOD-ID` (HRLHLHPDFX06): the name of the method is `GET` or `SET` and that of the property in upper case, by which the program invokes it.
+  - Refused before anything runs: `GET PROPERTY` with `USING` or without `RETURNING`; `SET PROPERTY` without exactly one parameter, or with `RETURNING`; `AS` with a literal.
+  - Test `micro_focus_property_methods_refused_hrlhlhpdfx06`, and `oo-method-abstract-mf` compiled and in Java.
+- A method with the name of a `PRIVATE` one of a superclass is refused by default ([UDT058](../../unspecified-behaviour.md#registered-points)): no page tells which of the two `INVOKE SELF` executes in the superclass ([evidence](../../evidence/micro-focus.md#mf-oo-private-same-name)).
+  - `UDT058=unguaranteed` executes that of the class of the object, with a warning.
+  - Test `micro_focus_private_method_of_the_same_name_udt058_hrlhlhpdfx06`, and `oo-method-private-mf` compiled and in Java.
 - `INVOKE` of a class, an object reference, `SELF`, `SELFCLASS`, `SUPER` and `NIL`, with the name of the method as a literal or in an item.
 - `USING` `BY REFERENCE`, `BY CONTENT` and `BY VALUE`, with `SELF`, `SELFCLASS`, `NIL` and the names of classes as arguments too; `RETURNING` and `GIVING`.
 - For Micro Focus, unlike ISO2002, `BY CONTENT`, `BY VALUE` and the name in an item are for any object reference (13.1.13 of lrpdf9, HRLHLHPDF90D).
@@ -120,6 +134,11 @@ If none has it, Base sends "doesNotUnderstand" back to the object (11.3.1):
 
 Refused:
 
+- The phrases of `METHOD-ID` which change what the method does or how it is found (HRLHLHPDFX06), before anything runs, by `run`, compiling and Java; what to write instead: [the user guide](../../using/methods.md).
+  - `STATIC` in the `OBJECT` paragraph, "accessed through the class rather than an instance of the class".
+  - `EXTENSION`, which adds the method to the class of its first parameter.
+  - `REDEFINE`, with which the class in the description of the object reference tells the method.
+  - `ASYNC`, `ASYNC-VALUE` and `ASYNC-VOID` of .NET (L~sgAzfTLui2B4yRxcgBDA of Visual COBOL 12.0).
 - `SELFCLASS` in a class method, which is the metaclass Behavior.
 - A "doesNotUnderstand" of a class's own with parameters or `RETURNING`, or for an `INVOKE` with `RETURNING`, as the manual does not tell what it gets (the message it gets from "whatdidntIUnderstand", clbase25); and a message which an object of a class without Base has no method for.
 - `ON EXCEPTION` of `INVOKE`: it is in none of the formats of Micro Focus which were checked, the images of Server Express 2.0 (lrooxt14) and of Enterprise Developer and Visual COBOL 3.0 to 11.0 (lrpdf922, HRLHLHPDF922), and the text of INVOKE in all of these, in Object COBOL 4.1 (lrooxt) and in Net Express 3.0, 3.1 and 4.0 (lrpdf9, lrooxt) tells of no exception or overflow; search record in [evidence.md](../../evidence/micro-focus.md#mf-oo-invoke-on-exception).

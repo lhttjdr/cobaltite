@@ -120,6 +120,9 @@ impl Lowerer<'_> {
 
     /// The item which a level 88 is for, with the subscripts given to it.
     pub fn conditional_variable(&self, node: &Rc<Tree>, (program, condition): (ProgramId, usize)) -> Result<Place> {
+        if let Some(place) = self.conditional_bits(node, (program, condition))? {
+            return Ok(place);
+        }
         let place = self.conditional_variable_shown(node, (program, condition))?;
         let Some((_, there)) = self.around(program) else { return unsupported(node) };
         let level_88 = &there.program.conditions[condition];
@@ -602,6 +605,9 @@ impl Lowerer<'_> {
                     return error(node, format!("a number can have {most} digits at most"));
                 }
                 Ok(Operand::Number(n, digits))
+            }
+            None if is_micro_focus && upper.strip_prefix("ALL ").unwrap_or(&upper).trim_start().strip_prefix('B').and_then(unquoted).is_some() => {
+                self.binary_literal_refused(node)
             }
             None => unsupported(node),
         }

@@ -657,11 +657,16 @@ pub const PLSQL_READ_ONLY: &[&str] = &[
     "UTL_RAW.XRANGE",
 ];
 
-/// Words of PL/SQL and SQL before a parenthesis which is no call.
+/// Words of PL/SQL and SQL before a parenthesis which is no call: BETWEEN, BY, DEFAULT, DISTINCT, HAVING, LIKE and TABLE too are reserved words of
+/// PL/SQL (Table D-1 of the PL/SQL Language Reference 19), so no names of subprograms.
 pub const PLSQL_NO_CALL: &[&str] = &[
-    "ALL", "AND", "ANY", "CASE", "ELSE", "ELSIF", "EXISTS", "FROM", "IF", "IN", "NOT", "ON", "OR", "RETURN", "SELECT", "SOME", "THEN",
-    "VALUES", "WHEN", "WHERE", "WHILE",
+    "ALL", "AND", "ANY", "BETWEEN", "BY", "CASE", "DEFAULT", "DISTINCT", "ELSE", "ELSIF", "EXISTS", "FROM", "HAVING", "IF", "IN", "LIKE", "NOT",
+    "ON", "OR", "RETURN", "SELECT", "SOME", "TABLE", "THEN", "VALUES", "WHEN", "WHERE", "WHILE",
 ];
+
+/// More words of PL/SQL after which an operand or a statement begins, so that USING after them is a name and not the clause of EXECUTE
+/// IMMEDIATE or OPEN: USING is no reserved word (Tables D-1 and D-2 of the PL/SQL Language Reference 19).
+pub const PLSQL_BEFORE_OPERAND: &[&str] = &["BEGIN", "ESCAPE", "FOR", "IMMEDIATE", "IS", "LIMIT", "LOOP", "MOD", "OUT", "REM", "REVERSE"];
 
 /// DECLARE CURSOR
 #[derive(Clone, Debug, Serialize, Deserialize)]

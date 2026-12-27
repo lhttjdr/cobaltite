@@ -52,19 +52,19 @@
 | | Server Express 4.0 SP2（`MF:SX4.0SP2`） | マニュアル（一部）³、DIALECT の設定（`MF`、`ANS85`。[rhcdirb7、rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)） | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 言語リファレンス（日本語）、Server Express 4.0、5.0、5.1 の言語リファレンスの一部のページ：[reference](../../../../reference/README.md) を参照 |
 | | Net Express 5.0、5.1、Server Express 5.0（`MF:NE5.0`、`MF:SX5.0`、`MF:NE5.1`、`MF:12`） | マニュアル（一部）³、DIALECT の設定（`MF`、`ANS85`。[rhcdirb7、rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)） | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 5.0 の言語リファレンス、5.0 WrapPack 3 の言語リファレンスの一部のページ、5.1 WrapPack 1 の予約語、Server Express 5.0 と 5.1 の言語リファレンス（日本語）、Net Express 5.1 WrapPack 1 と Server Express 5.1 WrapPack 2 の言語リファレンス（英語）：[reference](../../../../reference/README.md) を参照 |
 | | Net Express 5.1 WrapPack 2 から 6.0 SP1、Visual COBOL R1（`MF:13` から `MF:15`） | 各レベルで追加された予約語、マニュアル（一部）³、DIALECT の設定（`MF`、`ANS85`。前後の版の本から推定、[rhcdirb7、rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)） | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ Net Express 6.0、Server Express 6.0、Studio Enterprise Edition 6.0 の言語リファレンスの一部のページ：[reference](../../../../reference/README.md) を参照 |
-| | Enterprise Developer 2.1、Visual COBOL と Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 予約語、指令の既定値、DIALECT の設定、マニュアル ⁷ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 2.1（英語、426 ページ、および日本語）と 2.2（日本語）の言語リファレンス、ファイル名マッピング、COBDATA、COBCONFIG_ と SEARCHONCREATE のページ（[execution.md](execution.md#ファイルの環境変数micro-focus)）：[reference](../../../../reference/README.md) を参照 |
-| | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | マニュアル ⁷、予約語、指令の既定値、DIALECT の設定 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス、予約語と `MFLEVEL`（日本語）、ファイル名マッピング、COBDATA、COBCONFIG_ と SEARCHONCREATE のページ（[execution.md](execution.md#ファイルの環境変数micro-focus)）：[reference](../../../../reference/README.md) を参照 |
+| | Enterprise Developer 2.1、Visual COBOL と Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 予約語、指令の既定値、DIALECT の設定、マニュアル ⁷ | 2.2 は ✔、2.1 は ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 2.1（英語、426 ページ、および日本語）と 2.2（日本語）の言語リファレンス、ファイル名マッピング、COBDATA、COBCONFIG_ と SEARCHONCREATE のページ（[execution.md](execution.md#ファイルの環境変数micro-focus)）：[reference](../../../../reference/README.md) を参照 |
+| | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | マニュアル ⁷、予約語、指令の既定値、DIALECT の設定 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス、予約語と `MFLEVEL`（日本語）、ファイル名マッピング、COBDATA、COBCONFIG_ と SEARCHONCREATE のページ（[execution.md](execution.md#ファイルの環境変数micro-focus)）：[reference](../../../../reference/README.md) を参照 |
 | | 2.2 Update 2 と 2.3（`MF:2.2U2`、`MF:2.3`） | マニュアル ⁷、予約語、指令の既定値、DIALECT の設定 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス、予約語と `MFLEVEL`（日本語）、ファイル名マッピング、COBDATA、COBCONFIG_ と SEARCHONCREATE のページ（[execution.md](execution.md#ファイルの環境変数micro-focus)）：[reference](../../../../reference/README.md) を参照 |
 | | 2.3 Update 1（`MF:2.3U1`） | マニュアル ⁷、予約語、指令、DIALECT の設定 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンスとコンパイラ指令（日本語、amc `ED23U1`、索引 `manuals.asp` から）、その Visual Studio 版の違うページ、ファイル名マッピング、COBDATA、COBCONFIG_ と SEARCHONCREATE のページ（[execution.md](execution.md#ファイルの環境変数micro-focus)）：[reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) を参照 |
-| | 2.3 Update 2（`MF:2.3U2`、`MF:18`） | マニュアル ⁷、予約語、指令、DIALECT の設定 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer と Visual COBOL の言語リファレンスとコンパイラ指令（日本語、amc `ED23U2` と `VC23U2`、Eclipse 版）、Visual Studio 2015 版の違うページ、Visual COBOL のファイル ハンドラー構成（`extfh.cfg` とそのオプション、[execution.md](execution.md#micro-focus-のファイル-ハンドラー構成)）、ファイル名マッピング、COBDATA、COBCONFIG_ と SEARCHONCREATE のページ（[execution.md](execution.md#ファイルの環境変数micro-focus)）：[reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) を参照 |
-| | 3.0 と 4.0（`MF:3.0`、`MF:4.0`、`MF:19`） | マニュアル ⁷、予約語、DIALECT の設定 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 言語リファレンス（日本語）、環境変数と実行時構成（Windows の COBCONFIG_、[execution.md](execution.md#micro-focus-の実行時構成)）：[reference](../../../../reference/README.md) を参照 |
-| | 5.0（`MF:5.0`、`MF:20`） | マニュアル ⁷、予約語、DIALECT の設定 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 言語リファレンス（日本語）、環境変数と実行時構成（Windows の COBCONFIG_、[execution.md](execution.md#micro-focus-の実行時構成)）：[reference](../../../../reference/README.md) を参照 |
-| | 6.0 と 7.0（`MF:6.0`、`MF:7.0`、`MF:21`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../../../reference/README.md) を参照 |
+| | 2.3 Update 2（`MF:2.3U2`、`MF:18`） | マニュアル ⁷、予約語、指令、DIALECT の設定 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer と Visual COBOL の言語リファレンスとコンパイラ指令（日本語、amc `ED23U2` と `VC23U2`、Eclipse 版）、Visual Studio 2015 版の違うページ、Visual COBOL のファイル ハンドラー構成（`extfh.cfg` とそのオプション、[execution.md](execution.md#micro-focus-のファイル-ハンドラー構成)）、ファイル名マッピング、COBDATA、COBCONFIG_ と SEARCHONCREATE のページ（[execution.md](execution.md#ファイルの環境変数micro-focus)）：[reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) を参照 |
+| | 3.0 と 4.0（`MF:3.0`、`MF:4.0`、`MF:19`） | マニュアル ⁷、予約語、DIALECT の設定 | 4.0 は ✔、3.0 は ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 言語リファレンス（日本語）、環境変数と実行時構成（Windows の COBCONFIG_、[execution.md](execution.md#micro-focus-の実行時構成)）：[reference](../../../../reference/README.md) を参照 |
+| | 5.0（`MF:5.0`、`MF:20`） | マニュアル ⁷、予約語、DIALECT の設定 | ✔ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 言語リファレンス（日本語）、環境変数と実行時構成（Windows の COBCONFIG_、[execution.md](execution.md#micro-focus-の実行時構成)）：[reference](../../../../reference/README.md) を参照 |
+| | 6.0 と 7.0（`MF:6.0`、`MF:7.0`、`MF:21`） | マニュアル ⁷、予約語 | 7.0 は ✔、6.0 は ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../../../reference/README.md) を参照 |
 | | 8.0（`MF:8.0`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) の言語リファレンス（日本語）：[reference](../../../../reference/README.md) を参照 |
-| | 9.0（`MF:9.0`、`MF:22`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../../../reference/README.md) を参照 |
+| | 9.0（`MF:9.0`、`MF:22`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../../../reference/README.md) を参照 |
 | | 10.0（`MF:10.0`、`MF:23`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 言語リファレンス（日本語）、英語版の一部のページ（Qualification、Pointer Dereferencing、USAGE、OCCURS）、予約語（英語）：[reference](../../../../reference/README.md) を参照 |
-| | 11.0（`MF:11.0`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）、予約語（英語）：[reference](../../../../reference/README.md) を参照 |
-| | 12.0（`MF:12.0`、`MF:24`。`MF`） | マニュアル ⁷、11.0 の予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（英語）：[reference](../../../../reference/README.md) を参照。[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
+| | 11.0（`MF:11.0`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）、予約語（英語）：[reference](../../../../reference/README.md) を参照 |
+| | 12.0（`MF:12.0`、`MF:24`。`MF`） | マニュアル ⁷、11.0 の予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（英語）：[reference](../../../../reference/README.md) を参照。[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | マニュアルの一部 ³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | マニュアル ⁸、その 275 の[構文図](../compatibility-notes/diagrams.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [リファレンスマニュアル](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)、付録を除く |
 | | 9.0 から 10.2.1 | リリースノート；8.1.3 と同じ（[注](../compatibility-notes/diagrams.md#acucobol-diagrams)） | ◐ | ✘ | ✘ | – | ◐ リリースノート。各版で加わったものは [dialect-versions.md](../dialect-versions.md)。10.1.1 と 10.2.1 のものもあり、構文は変えていない（[evidence.md](../../evidence/README.md#versions-and-iso-t0015)）。9.2.5、10.0、10.0.1、10.2 のリファレンスマニュアルと付録 B（予約語）、F（組み込み関数）。10.x のものは 5 MiB で切れたヘルプ ファイルから取り出したもので、リファレンスマニュアルのページは完全。8.1.3 の構文図とはまだ照合しておらず、構文は 8.1.3 と同じまま。9.0、9.1、9.2.0 から 9.2.4、10.1 のものはなし（[evidence.md](../../evidence/README.md#browser-search-t0435)） |
@@ -102,19 +102,24 @@
 
 各方言の転記した構文図を、マニュアルの部ごとに、ページ、版、仕様、厳格モードが確かめることとともに一覧にしています：[syntax-diagrams.md](../syntax-diagrams.md)。
 
-Micro Focus では、文法はここにある言語リファレンスに従います。3.0 から 11.0 はすべての構文図を文法と突き合わせ、テスト `diagrams_of_micro_focus` が確かめる仕様に書き写しました。3.0 より前の構文図は画像です。2.1 から 2.3 Update 2 はそれらの仕様の部分的な版で、その図はすべて一枚ずつ読みました（注 7）。3.0 より前のほかの版は「一部」のままです。どの本があるか、何が足りないか、各構文図が何を変えたか：[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)。
+Micro Focus では、文法はここにある言語リファレンスに従います。3.0 から 11.0 はすべての構文図を文法と突き合わせ、テスト `diagrams_of_micro_focus` が確かめる仕様に書き写しました。3.0 より前の構文図は画像です。2.1 から 2.3 Update 2 の図は同じ仕様に入っていて、すべて一枚ずつ読みました（注 7）。2.1 より前の版は「一部」のままです。どの本があるか、何が足りないか、各構文図が何を変えたか：[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)。
 
 2.1 から 11.0 の日本語マニュアルは amc の索引 `manuals.asp` から取り、Cobaltite はその Eclipse 版を引用します（[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus)）。
 
 - Visual Studio 版も同じページを載せています。文が違うページ（多くは Eclipse が JVM と書くところを .NET（ILGEN）とするもの）は、各版の最新 IDE の分を `reference/` に置いています。
 - 2.1 から 2.3 Update 2 の指令は、`DBSPACE"MIXED"`、`NATIONAL`、`COMMAND-LINE-LINKAGE`、`EBC-COL-SEQ`、`cobol.dir`、`DBCS`・`PRESERVECASE`・`FASTINIT`・`SOURCE-ENCODING` の既定値、`ARITHMETIC` と `DBSPACE` の `$SET`（前者は 2.2、2.2 Update 1 とレベル 15 以前では不可、[表](options.md)を参照。後者はプログラムの中ではその行から、T0403）、`CHECKREFMOD` を拒否する理由ではそれぞれのページに従います。2.3 より後に加わった値（`SIGN`、`RECMODE`、`COMP`、`SOURCETABSTOP`、`DIALECT`、`CHECKDIV`、`PRINT-EXT` の値と 11.0 のパラメータ `ROCKET`）は、その製品より前では拒否します（T0400）。`DIALECT` が設定する内容と、`DIALECT`・`RECMODE`・`PERFORM-TYPE` の名前 `COB370` は、2.1 から 5.0 まで各製品のページに従います（T0401）（[一覧](../../evidence/micro-focus.md#mf-amc-ja-editions)）。`COMP5-BYTE-ORDER` は 2.1 ～ 2.2 Update 2 でだけ受け付けます（HRCDRHCDIRCD）。レベル 16 より前の `DIALECT"MF"` と `DIALECT"ANS85"` は各製品のオンラインヘルプの一覧を設定します（レベル 12 ～ 15 は Server Express 4.0 ～ 5.1、Net Express 5.0、5.1、REUZE Developer 6.0d）。レベル 11 では cyadir の表が設定する内容のために拒否し、レベル 10 までは `DIALECT` がないので拒否します（T0420、[dialect-versions.md](../dialect-versions.md)）。 `DIALECT"RM"` は、それが現れた 2.3 Update 1（GUID-FFB75D4D）より前では拒否し、したがって Server Express と Net Express でも拒否します。2.3 Update 1 以降は各版のページのリスト（2.3 Update 1 と 2 は 26 の指令、3.0 以降は 27）を設定し、そのリストのうち拒否される指令のために引き続き拒否します（T0594、[option-effects.md](option-effects.md)）。`COMP"UNPACKED"` は 2.3 Update 2 からの `COMP` の値で、`COMP` 項目に RM/COBOL 12 のバイト（1 バイトに 1 桁、符号バイトは 0Dh または 0Ch）を持たせます（T0603、[options.md](options.md)）。空の値の `ASSIGN-PRINTER`（すべての版で `()`、2.3 Update 1 以降は `""` も可）は、`ASSIGN TO PRINTER` のファイルに `SELECT` の名前を付け、`PRINT-EXT` の拡張子を加えます（T0604、[option-effects.md](option-effects.md)）。既定では、名前のない句は UNIX ではファイル `LPT1` に書き、`dd_LPT1` でマップされます。Windows では装置 `LST:` なので拒否します（T0638）。
+- `PERFORM-TYPE"OSVS"` と同類の値：節の終わりとその最後の段落の終わりは、Server Express 4.0 SP2 から（2.1 から 11.0 を含む）別の場所で、それより前のリリースでは同じ場所です（HRCDRHCDIR53、cyadir。[効果](option-effects.md)、[根拠](../../evidence/micro-focus.md#mf-perform-type-section-ends)）。`run` と `compile` は両方を実行し、Java はこれらの値を拒否します。
+- `ODOSLIDE` で同じレコードにブール項目と可変長テーブルがあるとき、ページが許さない場合は拒否します。項目の後のテーブルは 5.0 からだけです（GUID-653C3E8B、HRCDRHCDIR4N。[効果](option-effects.md)）。
+- 指令の値は製品に従います：`SSRANGE"2"` と `"3"` は 3.0 から、`COMP-6"3"` は 2.2 Update 2 からです（HRCDRHCDIR6Q、HRCDRHCDIR21、GUID-338E190E）。それより前の製品向けのプロジェクトが `SSRANGE"3"` を指定すると、ページを示して拒否します。ほかの二つは、そこでは点 `UDI073` と `UDI074` で、既定では拒否し、`unguaranteed` では受け付けます（[一覧](../dialect-versions.md)）。
 - UNIX でプロセスを起動するファイル名（`>`、`<`、`|`。BKFHFHNAMES012）は、Net Express 3.0 と Server Express 1.0 から実行します。2.3 Update 2 と 11.0 も含みます。12.0 は推定です。COBOL 3.2、Object COBOL 4.1、レベル 10 以前では拒否します。名前のない `ASSIGN TO PRINTER-1` は、UNIX ではどの版でもファイル `LPT2` です。`ASSIGN-PRINTER"filename"` は、どの版でも `ASSIGN TO PRINTER` のファイルに名前を与えます（HRCDRHCDIR1E、cyadir）。[Micro Focus のパイプ](execution.md#micro-focus-のパイプ)を参照してください。
-- 1 つの実行単位で同じパスを同時に開いた 2 つのファイルは、両方が `INPUT` でなければ状態が 9/065 になります。Net Express 3.0 と Server Express 1.0 からです（HRLHLHCPRO01U019、BKFHFHSHAFS012）。COBOL 3.2、Object COBOL 4.1、レベル 10 以前では `OPEN` で拒否します（`UFI024`）。`AUTOLOCK`、`FILESHARE`、`MS`、`RM`、`LOCK MODE`、`SHARING` では、両方がパスを開けます。Server Express 5.0 とレベル 13 以降、相対ファイルと索引ファイルは `run` でそのとおりに動き、レコードのロックと状態 9/068 があります（HRFLRHEXFH1W、BKFHFHSHAFS012）。順ファイル、UNIX での 1 つのファイルの 2 つのハード リンク、その間にディスク上で変更された索引ファイル、それより前の版、Java、コンパイルしたプログラムでは `OPEN` で拒否します。[Micro Focus のレコードのロック](execution.md#micro-focus-のレコードのロック)を参照。もう一方のファイルが削除したレコードに対する順アクセスの `REWRITE` と `DELETE` は既定で拒否します（`UFI028`、`UFI030`）。[1 つのパスで開いた 2 つの Micro Focus ファイル](execution.md#1-つのパスで開いた-2-つの-micro-focus-ファイル)を参照。
+- 1 つの実行単位で同じパスを同時に開いた 2 つのファイルは、両方が `INPUT` でなければ状態が 9/065 になります。Net Express 3.0 と Server Express 1.0 からです（HRLHLHCPRO01U019、BKFHFHSHAFS012）。COBOL 3.2、Object COBOL 4.1、レベル 10 以前では `OPEN` で拒否します（`UFI024`）。`AUTOLOCK`、`FILESHARE`、`MS`、`RM`、`LOCK MODE`、`SHARING` では、両方がパスを開けます。Server Express 5.0 とレベル 13 以降、相対ファイルと索引ファイルはそのとおりに動き、レコードのロックと状態 9/068 があります（HRFLRHEXFH1W、BKFHFHSHAFS012）。順ファイル、1 つのファイルの 2 つのハード リンク、その間にディスク上で変更された索引ファイル、それより前の版では `OPEN` で拒否します。[Micro Focus のレコードのロック](execution.md#micro-focus-のレコードのロック)を参照。もう一方のファイルが削除したレコードに対する順アクセスの `REWRITE` と `DELETE` は既定で拒否します（`UFI028`、`UFI030`）。[1 つのパスで開いた 2 つの Micro Focus ファイル](execution.md#1-つのパスで開いた-2-つの-micro-focus-ファイル)を参照。
 - `LOCK MODE`、`SHARING`、`OPEN ... WITH LOCK`、`READ` のロックの句、`COMMIT`、`ROLLBACK` を実行します（HRLHLHPDF209、HRLHLHPDFA07、HRLHLHPDFB03）。どの版でも同じですが、`SELECT` の `SHARING WITH READ ONLY` だけは、レベル 20 以降にありません。`LOCK MODE IS EXCLUSIVE` のファイルは、`INPUT` でも 1 度しか開けません。レコードのロックが必要になる 2 つ目の `OPEN` は、上の項目のとおりです。同じ実行のレコードを待つことになる `READ`（`WITH WAIT`、または `RETRYLOCK`）は、そこで拒否します。`RETRY` と、ファイルが持てない句（`COBCH0350` から `COBCH0352`）は実行の前に拒否します。[Micro Focus の LOCK MODE と SHARING](execution.md#micro-focus-の-lock-mode-と-sharing)を参照。
 - `ASSIGN"EXTERNAL"` がないとき、`ASSIGN TO` の後の、プログラムが宣言していない語は、どの版でもプログラムが値を入れるデータ項目です（HRLHLHPDF209、BKFHFHNAMES005）。プログラムのほかの場所にその語がなければ、2.3 Update 1、2.3 Update 2、6.0 はその名前のファイルを開き（これらの版の HRCDRHCDIR1D）、`check` と `lint` が警告 `PRT004` を出します。ほかの版は既定で拒否します（`UFI027`）。レベル 10 より前では、項目の大きさが述べられていないため、このような項目を既定で拒否します（`UFI032`）。[execution.md](execution.md) を参照。
+- `READ PREVIOUS` は、どの版でも相対ファイルと索引ファイルで実行します（HRLHLHPDFB03、[Micro Focus の READ PREVIOUS](execution.md#micro-focus-の-read-previous)）。最初のレコードより前にレコードが見つからなかった後の `READ NEXT` は、既定では拒否します（`UFI038`）。
 - 同時に進む 2 つの実行が 1 つの相対ファイルまたは索引ファイルを開くと、両方が `INPUT` でなければ、2 つ目の `OPEN` の状態は 9/065 になります。どの版でも同じです（HRLHLHCPRO01U019、BKFHFHSHAFS012）。`AUTOLOCK`、`FILESHARE`、`MS`、`RM`、`LOCK MODE`、`SHARING` によって両方が開けるはずの場合は、`OPEN` で拒否します。順ファイルでは、`LOCK MODE`、`SHARING`、`RM` のあるものを同じように扱い、ほかのものはまだ扱いません。ロックできない場合も続け、書き込む実行では警告を出します。[1 つの Micro Focus 相対ファイルまたは索引ファイルを使う 2 つの実行](execution.md#1-つの-micro-focus-相対ファイルまたは索引ファイルを使う-2-つの実行)を参照。
 - `NCHAR` のもとで、DBCS 文字だけの引用符付き定数はレベル 15 までは NCHAR 定数、2.1 からは英数字です。旧製品の不具合で、Visual COBOL で修正されました（AMC ホワイトペーパー「Visual COBOL アプリケーション互換性ガイド」6.1 の No. 2、[national-dbcs.md](national-dbcs.md)）。その `FUNCTION LENGTH` は 2.1 からバイト数を返します。15 までの `NCHAR` のもとでは点 `UNC020` で、すべての DBCS 定数と NCHAR 定数の `LENGTH` と同じく既定では拒否します。DBCS 項目と NCHAR 項目の `LENGTH` は文字数を数えます（[証拠](../../evidence/README.md#length-nchar-t0443)）。テスト：`nchar2_quoted_dbcs_literal_white_paper_6_1_2`、`nchar2_quoted_dbcs_literal_length_white_paper_6_1_2`、`nchar2_quoted_dbcs_literal_note_by_operand_white_paper_6_1_2`、`dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`、`nchar_item_length_characters_lhedbc01_white_paper_074`、`length_dbcs_refused_mf32_language_reference_48`。
 - `RETURNING` の項目を最初のパラメータにする呼び出し規則 1024（`DEFAULTCALLS"1024"`、`CALL-CONVENTION 1024`）は、2.1（レベル 16）から実行もコンパイルもできます（HHMXCHMIXL19、HRCDRHCDIR2M）。それより前の版では、見つかったページでビット 10 が予約なので拒否します。Net Express 4.0 から 5.1 と Server Express 4.0 から 5.1 については推定です。見出しの `RETURNING` の数字でない項目には、ソースに規則 1024 のプロトタイプが必要です（sjz1742952238557）。Java はどの版でも拒否します。[呼び出し規則 1024](execution.md#the-call-convention-1024)を参照してください。
+- `>>IF` と `>>EVALUATE` は、レベル 11 と 12 のうち Server Express 4.0 SP2 までのマニュアルにあり、次に現れるのは 5.0（レベル 20）からです。厳格モードは、20 より前のほかのレベルと `MF:NE5.0`、`MF:SX5.0` でこれらを指摘し、`>>DEFINE` は 20 より前のすべてのレベルで指摘します。[互換性の注記](../compatibility-notes/diagrams.md)を参照してください。
 - 呼び出しプロトタイプ（`PROGRAM-ID. X IS EXTERNAL.`、HRLHLHPDFX02）が働きます。本には COBOL 3.2（レベル 10）からあります。プロトタイプ自体は実行されません。定数の `CALL` をプロトタイプと照合し、`CALL` に書かれていないものをプロトタイプから取ります（HRLHLHDPF602、HRLHLHPDF804）。プログラム プロトタイプ（`IS PROTOTYPE`）と、それか `NESTED` を使う `CALL ... AS` は、それより前の本にないので、レベル 12（Net Express 4.0、Server Express 4.0 SP1）から受け付けます。外部リポジトリは読みません（HRLHLHPDF206）。`PROTOTYPE` の `REQUIRED`、`OPTIONAL`、重大度は 6.0（レベル 21）から受け付けます（HRCDRHCDIR7K）。[Micro Focus の呼び出しプロトタイプ](execution.md#call-prototypes-of-micro-focus)を参照してください。
 - 標準の規則では、`CALL` の `RETURNING` または `GIVING` の後の項目は、どの版でも数字でなくてかまいません（HRLHLHPDF804）。`run` とコンパイルしたプログラムで実行でき、一部の種類の項目を除いて Java でもできます。システム領域よりバイト数の多い項目は拒否します（`UCA022`）。DL/I や SQLLIB のように値を返さない実行時システムのルーチンの `CALL` では、どの項目も拒否します（`UCA040`）。見出しの `RETURNING` の項目はその項目の記憶域そのもので、数字や `INVOKE` でも同じです（HRLHLHDPF602、HRLHLHPDF307）。[BY VALUE と RETURNING](execution.md#by-value-と-returning) を参照してください。
 
@@ -122,15 +127,19 @@ IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）
 
 「COBOL2002 言語 拡張仕様編」04-70（3021-3-605-60）の形式も同じ方法で書き写し、テスト `diagrams_of_hitachi` が照合します。書き写したもの：348 のうち 348（100%、2026-12-18）、1 章から 25 章。この本は拡張仕様だけを載せています。標準の部分「COBOL2002 言語 標準仕様編」は CD-ROM でしか発行されず手に入らないので、その形式は数えません。方法と、文法がそこから取り入れたものは [compatibility-notes.md](../compatibility-notes/diagrams.md#hitachi-diagrams) を参照してください。
 
-⁴ すべての版で ◐ です。厳格モードはレベルごとに分かれます。構文図のテストが測るのは、レベル 19 から 22（3.0 から 9.0）と、10.0 から 12.0 の最新のレベル `MF` です。10.0 だけが持つレベル 23 は別には測りません。各レベルは、仕様の版と変更一覧に従い、後の版や他の版の構文図だけが作る文を報告しなければなりません。3.0 から 12.0 のどのレベルも、まだすべては報告しません。テスト `diagrams_of_micro_focus` は各レベルが報告する数を出力し、固定します（`crates/cobaltite-parser/tests/diagrams.rs` の `MF_STRICT`、2026-12-25）。
+⁴ 測った各方言が表す版（2.2、2.2 Update 1、2.3 Update 2、4.0、5.0、7.0、9.0、11.0、12.0）は、どれにも欠落がないので ✔ です。同じレベルの古い版（2.1、2.2 Update 2 から 2.3 Update 1、3.0、6.0、8.0）と 10.0 は ◐ です。別には測っていないので、新しい版が加えた構文を受け付けることがあります。レベル 12 は九つの図を測ります（`diagrams_of_micro_focus_level_12`、[レベル 12 の図](../compatibility-notes/diagrams.md#レベル-12-の図)）。16 より前のほかのレベルは測りません。厳格モードはレベルごとに分かれます。構文図のテストが測るのは、レベル 16 から 22（2.1 から 9.0）、`MF:11.0`、そして 12.0 である `MF` です。レベル 23 の 10.0 は 11.0 と一緒に数えます。それぞれは、仕様の版と変更一覧に従い、後の版や他の版の構文図だけが作る文を報告しなければなりません。11.0 と 12.0 は同じレベル 24 で、製品の印が両者を区別します。`MF:11.0` は 12.0 が加えた構文を報告します。たとえば `ULENGTH` の argument-2 と argument-3（GUID-089C6A29）、`TYPE TO`（GUID-BAE7479C）、`ENTRY` の `BY REFERENCE` の後の `CONSTANT`（HRLHLHPDF902IMG）です（テスト `micro_focus_syntax_by_product`）。11.0 にあって 12.0 の図が描かない構文は、12.0 の検査に数えません。Cumulative Changes 12.0 には、12.0 がサポートしなくなったものが挙がっていないからです（p. 148）。テスト `diagrams_of_micro_focus` は各レベルが報告する数を出力し、固定します（`crates/cobaltite-parser/tests/diagrams.rs` の `MF_STRICT`）。
 
 | 版 | レベル | 厳格モード | 報告された検査 | 出典のある例外 | 欠落 |
 | --- | --- | --- | --- | --- | --- |
-| 3.0、4.0 | `MF:19` | ◐ | 275 / 530（51.9%） | 181 | 74 |
-| 5.0 | `MF:20` | ◐ | 212 / 378（56.1%） | 95 | 71 |
-| 6.0、7.0 | `MF:21` | ◐ | 161 / 339（47.5%） | 135 | 43 |
-| 8.0、9.0 | `MF:22` | ◐ | 103 / 283（36.4%） | 147 | 33 |
-| 10.0、11.0、12.0 | `MF` | ◐ | 20 / 95（21.1%） | 66 | 9 |
+| 2.1、2.2 | `MF:16` | 2.2 は ✔、2.1 は ◐ | 577 / 845（68.3%） | 268 | 0 |
+| 2.2 Update 1 | `MF:17` | ✔ | 561 / 846（66.3%） | 285 | 0 |
+| 2.2 Update 2、2.3、2.3 Update 1、2.3 Update 2 | `MF:18` | 2.3 Update 2 は ✔、ほかは ◐ | 387 / 622（62.2%） | 235 | 0 |
+| 3.0、4.0 | `MF:19` | 4.0 は ✔、3.0 は ◐ | 336 / 530（63.4%） | 194 | 0 |
+| 5.0 | `MF:20` | ✔ | 238 / 378（63.0%） | 140 | 0 |
+| 6.0、7.0 | `MF:21` | 7.0 は ✔、6.0 は ◐ | 183 / 339（54.0%） | 156 | 0 |
+| 8.0、9.0 | `MF:22` | 9.0 は ✔、8.0 は ◐ | 117 / 283（41.3%） | 166 | 0 |
+| 10.0、11.0 | `MF:11.0` | 11.0 は ✔、10.0 は ◐ | 52 / 195（26.7%） | 143 | 0 |
+| 12.0 | `MF` | ✔ | 20 / 95（21.1%） | 75 | 0 |
 
 - 検査とは、他のレベルの版は作れてこのレベルの版は作れない文です。一つの文はレベルごとに一度だけ数えます。
 - 2026-12-22（T0102）から、各レベルの検査には Enterprise Developer 2.1 から 2.3 の図だけが作る 3 つの文が入ります（仕様 `@2.1-…`、`@2.2U2`、`@2.3`）。すべて出典のある例外で、INHERITS の後の複数の型指定子、FOR interface-name、NUMERIC SIGN IS TRAILING SEPARATE です。2.x の仕様は、2.1 の本文が同じ項目を指す場合は 3.0 の被演算子名を使い（HRLHLHPDF60B と 60C）、RM/COBOL バージョン 2.0 の章の波括弧を 3.0 と同じく読みます（句は identifier-1 の後に続く）。そのため、名前や描き方だけで異なる検査はありません。
@@ -140,32 +149,35 @@ IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）
 - 出典のある例外は、レベルが意図して報告しない文で、その `known:` 行にページを記しています。
   - `flagged (sourced)`：そのレベルの別のページ、規則、例、変更一覧に、図にない構文があります（同じ版のマネージ COBOL リファレンス、Cumulative Changes 12.0、`CALL` の一般規則 HRLHLHPDF804）。
   - `flagged (elsewhere)`：分析が報告します（`::` による修飾、ポインターの逆参照）。または、報告される文を書かずにはプログラムに書けません（cd-name。通信節は拒否されます）。
-- 欠落（未解決、T0489 と T0490）は、レベルが受け付けるのに、その版のどのページにもない構文です。
-  - 12.0 または 9.0 の JVM COBOL リファレンスだけが描くマネージ構文（`PERFORM … UNTIL EXIT`、`PERFORM USING`）を、それより前のレベルで。
-  - 7.0 の `INSPECT … BEFORE x OR y` を、レベル 19 と 20 で。
-  - 3.0 と 4.0 だけが（ANS85 の枠の中に）描く `TO` なしの `ADD` を、レベル 20 以降で。
-  - `OBJECT` の `IMPLEMENTS` のピリオドなし（12.0）と、`XML GENERATE` の suppress 指定の `CONTENT`（IBM）を、それより前のレベルで。
-  - 5.0 が描く構文を、レベル 19 で：`COMPUTE … EQUALS`、`NAMED` なしの `EXHIBIT`、`EVALUATE` の真理値の選択主体、`ENTRY` の呼び名、`OF` なしの `GOBACK GIVING ADDRESS`、`XML GENERATE` の `WHEN` なしの `SUPPRESS` identifier-8。またファイル記述の `STATIC` と `VOLATILE`。
-- 数えないもの：`FLAG` の検査（レベルではなく `FLAG` の方言のもの）、部分的な版のレベル 16 から 18。
-- 3.0 より前は言語リファレンスが一部しかなく、構文図もすべて画像なので、レベルは予約語、変更一覧、文法の一部の印に従います。
-- 欠落のないレベルで厳格モードは ✔ です。数が変わるとテストが失敗するので、この表もそれに合わせて変わります。詳細：[compatibility-notes.md](../compatibility-notes/strict-mode.md#note-4)。
+- 測った版に欠落はありません（欠落とは、版が受け付けるのに、そのどのページにもない構文です）。厳格モードが区別できないもの：
+  - レベル 18 と 19 の、項目または関数だけの前の `COMPUTE … EQUALS`。2.3 Update 2 から 4.0 の `EQUALS` はブール式の前だけですが（GUID-DAF10DD2）、作用対象だけではどちらの式でもありえます。符号、数字、算術演算子の付いた作用対象の前では、これらのレベルは報告します。
+- 数えないもの：`FLAG` の検査（レベルではなく `FLAG` の方言のもの）。
+- 2.1 より前は言語リファレンスが一部しかなく、構文図もすべて画像なので、レベルは予約語、変更一覧、文法の一部の印に従います。
+- 欠落のない方言が表す版で、厳格モードは ✔ です。数が変わるとテストが失敗するので、この表もそれに合わせて変わります。詳細：[compatibility-notes.md](../compatibility-notes/strict-mode.md#note-4)。
 
 ⁵ 各バージョンは自分の製品の予約語の表を使い（`words/mf`）、`MF"n"` はそのレベルまでの語を選びます（HRCDRHCDIR4E）。レベル 1 から 9 は HP MPE/iX 5.0 版 COBOL for UNIX の言語リファレンスの付録 D の表を使います。この表は各語のレベルを示しています。3.2 はこの表に、そのリリースノート（`changes.1`）が加え、外す語を反映して使います。10.0 から 12.0 はその言語リファレンスの英語の表を使います。amc の 10.0 と 11.0 の表は 8.0 のものだからです。◐：調べたどのマニュアルとアーカイブにも自分の表が見つからないため、レベル 13 から 15 は Net Express 5.0 の表に、ガイド「Upgrading to Visual COBOL」が 14 と 15 で追加されたとする語を加えて使います。詳細：[compatibility-notes.md](../compatibility-notes/strict-mode.md#note-5)。
 
 ⁶ `THREAD-POINTER` はアドレスと同じ長さです。`FUNCTION-POINTER`、`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`SEMAPHORE-POINTER` を持つ項目は、大きさを示すマニュアルがないため拒否します。◐：レベル 1 から 9 と 13 から 15 には自分の言語リファレンスがないため、最も近いバージョンのレイアウトを使います。3.2 の言語リファレンスはレイアウトについてまだ照合していません。2.1 から 2.3 Update 2、11.0、12.0 以外のレベルも ◐ です：記憶域のページを MF.toml と照合していないため、`layout` と `run` は `--rules` を求めます（[dialect-versions.md](../dialect-versions.md)）。詳細：[compatibility-notes.md](../compatibility-notes/README.md#note-6)。
 
-⁷ 3.0 から 11.0 の言語リファレンスの構文図はすべて文法と照合済みです（2026-12-17、[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)を参照）。ただし手に入らない 10 枚を除きます（Enterprise Developer 5.0 の 6 枚、Visual COBOL 8.0 の 1 枚、画像でない 3 枚）。2.1 から 2.3 Update 2 の日本語の言語リファレンスの図も、一枚ずつ仕様と照合しました（2.3、2.3 Update 1 と 2：T0433、2.1、2.2、2.2 Update 1 と 2：T0434、2026-12-25）。ページがその図を描く版は、ファミリーの仕様がその版を挙げます。ほかのファミリーは後の版から始まってその `before:` がその版のレベルでの扱いを示すか、その版より前に終わっています。
+⁷ 3.0 から 11.0 の言語リファレンスの構文図はすべて文法と照合済みです（[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)を参照）。ただし手に入らない 10 枚を除きます（Enterprise Developer 5.0 の 6 枚、Visual COBOL 8.0 の 1 枚、画像でない 3 枚）。2.1 から 2.3 Update 2 の日本語の言語リファレンスの図も、一枚ずつ仕様と照合しました。ページがその図を描く版は、ファミリーの仕様がその版を挙げます。ほかのファミリーは後の版から始まってその `before:` がその版のレベルでの扱いを示すか、その版より前に終わっています。
 
 - 678 のファミリーのうち描かれるもの：2.1 と 2.2 は 549、2.2 Update 1 は 560、2.2 Update 2 は 566、2.3 は 574、2.3 Update 1 は 576、2.3 Update 2 は 578。
-- T0434 は、ある版を挙げないファミリーのページを一つずつサイトに問い合わせました。PERFORM の JVM のページ（GUID-F6C97724）は 4.0 からではなく 2.1 から 4.0 まであり、ATTACH と DETACH のページは 2.3 にもあります。
+- ある版を挙げないファミリーについては、そのページをサイトにも問い合わせました。PERFORM の JVM のページ（GUID-F6C97724）は 2.1 から 4.0 まであり、ATTACH と DETACH のページは 2.3 にもあります。
 - 読んでいないもの：2.1 の英語版（`enterprise-developer-2.1-en`）の約 20 枚の図。日本語版を根拠にしたためです。ED23 は図 GUID-F6C97724 を提供しない（404）ので、2.3 は推定で挙げています。そのページはその図を参照し、2.2 Update 2 と 2.3 Update 1 は 4.0 と同じバイト列で提供します。
 - 終わったもの：RM/COBOL バージョン 2.0 の章の VALUE OF LABEL 句（`HRLHLHDRMF03IMG`、2.1 から 2.2 Update 2）。2.3 でページとともになくなりました。
-- テスト `diagrams_of_micro_focus` は、部分的な版の前と後の版を挙げながらその版を挙げないファミリーがあると失敗します。
+- テスト `diagrams_of_micro_focus` は、2.1 から 2.3 Update 2 のどれかの前と後の版を挙げながらその版を挙げないファミリーがあると失敗します。
 
-6.0 から 12.0 は完全です。そのレベルは、出典のある例外を除き、構文図から作る文をすべて受け付けます。3.0 から 5.0 にも欠けはありませんが、サイトが提供しない図があります。テスト `diagrams_of_micro_focus` が各バージョンのカバー率を出力し、固定しています（`crates/cobaltite-parser/tests/diagrams.rs` の `MF_COVERAGE`、2026-12-25）。
+6.0 から 12.0 は完全です。そのレベルは、出典のある例外を除き、構文図から作る文をすべて受け付けます。2.1 から 5.0 にも欠けはありません。2.3 と 3.0 から 5.0 には、サイトが提供しない図があります。テスト `diagrams_of_micro_focus` が各バージョンのカバー率を出力し、固定しています（`crates/cobaltite-parser/tests/diagrams.rs` の `MF_COVERAGE`）。
 
 | バージョン | レベル | 構文 | 欠けのない構文図 | 受け付ける文 | 出典のある例外 | 欠け | 欠けている画像 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2.1 | `MF:16` | ✔ | 544 / 544 | 4055 / 4135 (98.1%) | 80 | 0 | 0 |
+| 2.2 | `MF:16` | ✔ | 544 / 544 | 4055 / 4135 (98.1%) | 80 | 0 | 0 |
+| 2.2 Update 1 | `MF:17` | ✔ | 555 / 555 | 4234 / 4318 (98.1%) | 84 | 0 | 0 |
+| 2.2 Update 2 | `MF:18` | ✔ | 561 / 561 | 4240 / 4324 (98.1%) | 84 | 0 | 0 |
+| 2.3 | `MF:18` | ◐ | 568 / 568 | 4373 / 4457 (98.1%) | 84 | 0 | 1 |
+| 2.3 Update 1 | `MF:18` | ✔ | 570 / 570 | 4385 / 4469 (98.1%) | 84 | 0 | 0 |
+| 2.3 Update 2 | `MF:18` | ✔ | 572 / 572 | 4388 / 4472 (98.1%) | 84 | 0 | 0 |
 | 3.0 | `MF:19` | ◐ | 588 / 588 | 4484 / 4568 (98.2%) | 84 | 0 | 1 |
 | 4.0 | `MF:19` | ◐ | 510 / 510 | 4050 / 4106 (98.6%) | 56 | 0 | 3 |
 | 5.0 | `MF:20` | ◐ | 601 / 601 | 4539 / 4622 (98.2%) | 83 | 0 | 6 |
@@ -173,8 +185,8 @@ IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）
 | 7.0 | `MF:21` | ✔ | 618 / 618 | 4677 / 4759 (98.3%) | 82 | 0 | 0 |
 | 8.0 | `MF:22` | ✔ | 625 / 625 | 4779 / 4861 (98.3%) | 82 | 0 | 0 |
 | 9.0 | `MF:22` | ✔ | 631 / 631 | 4792 / 4873 (98.3%) | 81 | 0 | 0 |
-| 10.0 | `MF` | ✔ | 629 / 629 | 4794 / 4876 (98.3%) | 82 | 0 | 0 |
-| 11.0 | `MF` | ✔ | 687 / 687 | 5557 / 5646 (98.4%) | 89 | 0 | 0 |
+| 10.0 | `MF:11.0` | ✔ | 629 / 629 | 4794 / 4876 (98.3%) | 82 | 0 | 0 |
+| 11.0 | `MF:11.0` | ✔ | 687 / 687 | 5557 / 5646 (98.4%) | 89 | 0 | 0 |
 | 12.0 | `MF` | ✔ | 647 / 647 | 4914 / 4996 (98.4%) | 82 | 0 | 0 |
 
 - 2026-12-26 から各バージョンの文は 36 個少なくなりました（T0564）。RM/COBOL の章で画面の指定があり `WITH` のない文（`ACCEPT ID1 AUTO`、`DISPLAY ID1 BLINK`。GUID-279929B9、HRLHLHDRMF07IMG）は拒否します。Micro Focus では `WITH` に下線があり（HRLHLHPDF80D、HRLHLHPDF801）、`DIALECT"RM"` は拒否するためです。
@@ -259,7 +271,7 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 - `DECLARE CURSOR` の `WITH HOLD`（8.0.5）。
 - SQL99 の結合（11.1）。
 - SQL Language Reference 11.1 の付録「Oracle and Standard SQL」の SQL99 の形（それぞれを最初に持つリリースの SQL Reference による）、すべてのバージョンでの `SUBSTRING`、`POSITION` と表の別名の前の `AS`（[input.md](../../using/input/sql.md#procobol-の-sql-における-sql99)。テスト `forms_of_sql99_of_pro_cobol`）。
-- 同じ文の中の Oracle 独自の SQL、`SAMPLE`（8.1.5）から `QUALIFY`（26）まで、および INSERT の表の名前（8.1.5）、`REGEXP_LIKE`（10.1）、`LISTAGG`（11.2）、`CONTAINERS`（12.1）、独自の句を持つ JSON の関数と `JSON_EQUAL`（12.1、12.2、18、19、20）、`SHARDS`（18）、分析ビュー（12.2、18）、`BOOLEAN`、`VECTOR_EMBEDDING`、ベクトルの距離演算子（23）（それぞれを最初に持つリリースの SQL Reference による。[input.md](../../using/input/sql.md#procobol-における-oracle-独自の-sql)。テスト `oracle_sql_of_pro_cobol`、INSERT は `a_name_for_the_table_of_insert_by_version`）。
+- 同じ文の中の Oracle 独自の SQL、`SAMPLE`（8.1.5）から `QUALIFY`（26）まで、および INSERT の表の名前（8.1.5）、`REGEXP_LIKE`（10.1）、条件の `LIKEC`、`LIKE2`、`LIKE4`（9.0）、`MEMBER`、`SUBMULTISET`、`IS A SET`、`IS EMPTY`、`IS NAN`、`IS INFINITE`（10.1）と `VALUES` を持つ `IN`（23）、演算子 `COLLATE`（12.2）、`LISTAGG`（11.2）、`CONTAINERS`（12.1）、独自の句を持つ JSON の関数と `JSON_EQUAL`（12.1、12.2、18、19、20）、`SHARDS`（18）、分析ビュー（12.2、18）、`BOOLEAN`、`VECTOR_EMBEDDING`、ベクトルの距離演算子（23）（それぞれを最初に持つリリースの SQL Reference による。[input.md](../../using/input/sql.md#procobol-における-oracle-独自の-sql)。テスト `oracle_sql_of_pro_cobol`、INSERT は `a_name_for_the_table_of_insert_by_version`）。
 - `JSON_VALUE`、`JSON_QUERY`、`JSON_EXISTS` の各句（それぞれを最初に持つリリースの SQL Language Reference による。12.1 から 23 まで。PL/SQL のブロックでは 12.2 から）。
 - PL/SQL のブロックでは、各リリースの PL/SQL で入ったもの、8.0（ネストした表、`VARRAY`、LOB 型）から 23（`CASE` の値のリスト、`VECTOR`）まで。また、どのバージョンでも無名ブロックに書けないもの、`PIPELINED` や `PRAGMA SERIALLY_REUSABLE` など（[compatibility-notes.md](../compatibility-notes/procobol.md#blocks-of-plsql-by-version)）。
 - SQL Language Reference 26 の第 7 章で独自の句を持つほかの関数。たとえば `EXTRACT`（9.0）、XML の関数（9.2 から 11.1）、データ マイニング関数（10.2 から 12.2）、`IGNORE NULLS` と `RESPECT NULLS`（10.1、11.2）、`ON CONVERSION ERROR`（12.2）、`GRAPHQL`（26）。規則は同じです（同じテスト）。
@@ -313,7 +325,8 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 - `CALL "SQLROWIDGET"` は既定の実行時コンテキストでも使えます。null アドレス（方言が認める場合の `NULL`（GnuCOBOL など）か `OMITTED`）か `BY VALUE` の 0 です（G 10.2、4-27）。インタープリタとコンパイル済みプログラムで動き、Java はまだ対応していません（[input.md](../../using/input/sql.md#sqlrowidget)）。
 - 文のテキストは、NLS_LANG の文字セットでのバイトのままデータベースへ送ります。X'8790' は X'81E0' にならずそのまま送ります（4-33、GUID-372A5104）。動的 SQL はホスト変数のバイト、静的 SQL はソースのバイトです。文字でないバイトは拒否します。1 つのテキストで 1 つの文字が 2 つのコードを持つものは、それを区別する NLS_LANG と同じ文字セットのデータベースでだけ拒否します。データベースが別の文字セットなら、各コードをその文字に変換するので Java も同じです。NLS_LANG と同じ文字セットのデータベースでは、JDBC は文のテキストを String でしか受け取らないので、Java はそのようなコードを持つテキストを拒否します（[データベースと同じ文字セット](../../using/input/sqlca.md#データベースと同じ文字セット)）。
 - 静的な文のテキストはソースのエンコーディングから変換しません。ASCII 以外の文字があるときは、NLS_LANG のバイトがソースのバイトと同じ場合だけ実行します（Shift_JIS なら JA16SJIS(TILDE)、EUC-JP なら JA16EUC(TILDE)）。UTF8 と AL32UTF8 ではソースによらず拒否し（GUID-E8EED541）、ほかの文字セットでも拒否し（GUID-50BE1BB8、どうなるかを述べたページがない）、NLS_LANG がないときも拒否します。インタープリター、コンパイル後のプログラム、Java で同じです（[input.md](../../using/input/sqlca.md#データベースと同じ文字セット)、T0301）。
-- ソースと `EXEC SQL INCLUDE` のメンバーの各行（COPY の登録集は除く、GUID-0499C071）は Pro\*COBOL の FORMAT と IRECLEN のとおりに読みます。FORMAT=ANSI（既定値）なら FIXED 形式だけ、FORMAT=VARIABLE（11.1 から）なら VARIABLE 形式で、IRECLEN 桁より後にテキストは置けません。そうでないプログラムは実行しません。桁と IRECLEN は `--encoding` のバイトで数えます（根拠は間接的で、ユーザーが 2026-12-22 に決定。EUC の半角カタカナは 2 桁、テスト `pro_cobol_columns_of_euc_and_shift_jis`）。UTF-8 のソースは 11.1 からコメントも含めて ASCII だけです（GUID-E8EED541）。ブロック内で 6/7、7/8、72/73 をまたぐ文字とタブは拒否しますが、コメント行の 7 桁目より後、11/12 をまたぐ文字（PCB-00403）、SQL のコメントの中で 72/73 をまたぐ文字は除きます（GUID-EA15DD4C；[ブロック内の領域の境目](../../using/input/procobol-options.md#procobol-block-area-ends)）。FORMAT=TERMINAL と COMP5 は拒否します（[COMP5 と FORMAT](../../using/input/procobol-options.md#comp5-と-format)；テスト `pro_cobol_format_and_ireclen`、`pro_cobol_line_rules_in_include_members` と `input_line_problems_by_counting`）。
+- ソースと `EXEC SQL INCLUDE` のメンバーの各行（COPY の登録集は除く、GUID-0499C071）は Pro\*COBOL の FORMAT と IRECLEN のとおりに読みます。FORMAT=ANSI（既定値）なら FIXED 形式だけ、FORMAT=VARIABLE（11.1 から）なら VARIABLE 形式で、IRECLEN 桁より後にテキストは置けません。そうでないプログラムは実行しません。桁と IRECLEN は `--encoding` のバイトで数えます（根拠は間接的で、ユーザーが 2026-12-22 に決定。EUC の半角カタカナは 2 桁、テスト `pro_cobol_columns_of_euc_and_shift_jis`）。UTF-8 のソースは 11.1 からコメントも含めて ASCII だけです（GUID-E8EED541）。ブロック内で 6/7、7/8、72/73 をまたぐ文字とタブは拒否しますが、コメント行の 7 桁目より後、11/12 をまたぐ文字（PCB-00403）、SQL のコメントの中で 72/73 をまたぐ文字は除きます（GUID-EA15DD4C；[ブロック内の領域の境目](../../using/input/procobol-options.md#procobol-block-area-ends)）。FORMAT=TERMINAL は拒否します（[COMP5 と FORMAT](../../using/input/procobol-options.md#comp5-と-format)；テスト `pro_cobol_format_and_ireclen`、`pro_cobol_line_rules_in_include_members` と `input_line_problems_by_counting`）。
+- COMP5=YES（Windows の Oracle の `pcbcfg.cfg` にある `COMP-5= yes`）は、ホスト変数になりうる COMP、COMP-4、BINARY の項目を COMP-5 にします。COMP5=NO、`EXEC ORACLE OPTION` の COMP5、COMP5=YES のときの小数桁を持つバイナリ項目は拒否します（Getting Started for Windows 10.2、A96113-04、2-2；wsr1742952511382；[COMP5](../../using/input/procobol-options.md#procobol-comp5)）。COMP5=YES のとき、SQLCA、ORACA、SQLDA、SQLCODE のバイトは拒否し（`UDT053`；cpe1742952510998）、`--unspecified UDT053=unguaranteed` なら COMP-5 とします。COBSQL では COMP のままです。テスト：`comp5_areas_of_sqllib_udt053_cpe1742952510998`、`cobsql_comp5_leaves_the_sqlca_cpe1742952510998`、`comp5_converts_comp_items_a96113_04_2_2`、`comp5_outside_the_declare_section_guid_5ebbe48c`、`comp5_refused_items_wsr1742952511382`、`pro_cobol_configuration_file_of_windows_a96113_04_2_2`。
 - システム構成ファイル（ORACLE_HOME の下の `pcbcfg.cfg`、1.8 では `pcccob.cfg`）と CONFIG= のファイルのオプションを、すべてのバージョンで読みます。レベルはプロジェクトとコマンド行のオプションより下です（26、14.3.1、14.4.3、14.8.8；[構成ファイル](../../using/input/procobol-options.md#procobol-configuration-files)）。テスト `pro_cobol_configuration_files_14_3_1_14_4_3_14_8_8`。
 - COPY の登録集にある `EXEC SQL` のブロックは、メンバーの中の登録集でも拒否します。そこで宣言され SQL 文が使うホスト変数も拒否します。Pro\*COBOL は登録集を読まないからです。生成される `item IN group` がコンパイラにとってその記述項を一意に指す場合、そこにある項目はホスト変数名をあいまいにせず、そうでなければ拒否します（README のバグ 634854；HRLHLHCLANU045F001）（GUID-0499C071；8.1.6、2-14；8.0.5、2-12；[input.md](../../using/input/procobol-options.md#procobol-exec-sql-in-copy)、テスト `pro_cobol_exec_sql_in_a_copybook_of_copy`、`pro_cobol_host_variables_in_a_copybook_of_copy`）。
 - `EXEC SQL VAR ... IS VARCHAR`、`VARRAW`、`LONG VARCHAR`、`LONG VARRAW` の長さフィールドは、Method 4 と同じくマシンのバイト順で読み書きします。ANSI 動的 SQL で TYPE が 9、15、94、95 の `PIC X(n)` の DATA も同じです（19c、F.1.2、GUID-5EBBE48C）。リトルエンディアンの規則で COMP、BINARY、COMP-4 の項目にある長さフィールドは拒否し（`USQ053`）、そうした項目で始まる `CALL "SQLADR"` のバッファも拒否します。二進の長さ項目とその後のテキストという形でないグループも拒否します（`USQ054`、IBM と Micro Focus の規則で同じ）（[input](../../using/input/sql.md#procobol-の-exec-sql-var-と-arraylen)）。
@@ -351,7 +364,7 @@ Micro Focus のプリコンパイラ OpenESQL は `sql = "openesql"`（`--sql op
 - `$SET` の `NAME=value` を読むようにしました。値や名前が複数のトークンからなる場合も同じです（`csqlt=oracle8`、`declare_section=yes`）。以前はそのような行が黙って読み飛ばされていました。それでも文法が読めない `$SET` はテキストとして残し、理解できないオプションとして拒否します。読み飛ばすことはありません。PREPROCESS(cobsql) が `NAME=value` を受け取らない場所では、理解できないオプションとして拒否します。GnuCOBOL では cobc 3.2 と同じです（`-std=default` でも `-std=mf` でも "syntax error, unexpected ="、[evidence.md](../../evidence/sql.md#mf-cobsql)）。テスト `cobsql_options_with_values_are_read`、`cobsql_values_of_more_tokens`、`unreadable_set_is_refused`、`name_equals_value_in_set_of_gnucobol`。
 - 短縮名 CSQLT、CST、CSP、DEB、DIS と、オプションのページにある NO 形式（`cobsql_short_names`、vso1742952352784）。
 - COBSQLTYPE：ORACLE、ORACLE8、指定なし、誤った値はどれも Oracle を選びます。最後のものだけが有効で、最後のものが誤っていれば CSQL-I-003 の注意のために残します。ページには ORACLE、ORACLE8、SYBASE、INFORMIX-NEW しかないので、ORA と ORA8 は誤った値として扱います。PREPROCESS(cobsql) の例は `csqlt=ora`、Oracle のガイドは `CSQLT=ORA8` と書いていますが、これらも Oracle を選びます。SYBASE と INFORMIX-NEW は、そのプリコンパイラがここにないので拒否します。テスト `cobsql_type_chooses_oracle`、`cobsql_last_type_counts`、`cobsql_sybase_informix_refused`（pbg1742952534367、xqe1742952536056、qfm1742952511753）。
-- END-C と ENDP の間のオプションは `--precompiler-option` と同じように検査します（[input.md](../../using/input/procobol-options.md#procobol-のオプション)）。そのため COMP5、FORMAT=TERMINAL、知らないオプション、10000 から 65535 の PREFETCH は拒否します。後のリリースのオプションは、リリースがわかるところで拒否します。テスト `cobsql_options_reach_pro_cobol`、`cobsql_prefetch_range_and_abbreviations`（qfm1742952511753）。
+- END-C と ENDP の間のオプションは `--precompiler-option` と同じように検査します（[input.md](../../using/input/procobol-options.md#procobol-のオプション)）。そのため COMP5=NO、FORMAT=TERMINAL、知らないオプション、10000 から 65535 の PREFETCH は拒否します。後のリリースのオプションは、リリースがわかるところで拒否します。テスト `cobsql_options_reach_pro_cobol`、`cobsql_prefetch_range_and_abbreviations`（qfm1742952511753）。
 - リスト、メッセージ、デバッグファイル、ビルドだけを変えるので、ここでは何もしないオプション：DEBUGFILE、DISPLAY、HSFTRACE（SMFTRACE）、KEEPCBL、SQLBGP、SQLDEBUG、STOPCHK、TRACE、VERBOSE と、BELL、BRIEF、CONFIRM、LIST、WARNING。拒否するもの：XAID（Enterprise Server）、ページにない NO 形式、`=` 付きの LIST と WARNING（ysj1742952534248 にはその形がありません）、それ以外のすべて。MAKESYN と KEEPCOMP は COMP-5 への変換のために残します。テスト `cobsql_options_which_do_nothing`。
 - CSTOP と CSP は Windows では受け付け、そこでは何も変えません：これらが読み込むモジュールはプログラムが異常終了したときにロールバックします（kzt1742952534548）が、ここではどの実行方法もすでにそのロールバックをします。UNIX ではどの形も拒否します。ページの Comments に "This directive is not available on UNIX" とあるためです。規則がプラットフォームを示さないときも、設定のしかたを添えて拒否します。
   - Oracle は「異常終了した」（terminates unusually）プログラムがコミットしなかったものをロールバックします（Pro\*COBOL Developer's Guide 26、3.5、3.6、3.9）。データベースがあるとき、`run`、コンパイルしたプログラム（ODPI-C）、Java（JDBC）は終了時にコミットしません。記述ファイルは実行の後に何も残しません。
@@ -385,7 +398,7 @@ COBSQL での 2 進項目：COMP-5 への変換を実装できるほど正確に
 - バイトが変わる理由：「MERANT Micro Focus COBOL stores binary numbers in Big Endian format. Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)」。そのためコンパイラ指令 `MAKESYN "COMP-5" = "COMP"` が要り、COBSQL ではそれが「自動的に指定される」とされています（Pro\*COBOL Developer's Guide 26ai、G44201-03、F.1 と F.1.2）。
 - 変換しないとき（NOMAKESYN または KEEPCOMP）、x86 では COMP のホスト変数が「are incompatible with the native byte order expected by Oracle」です（wsr1742952511382；vue1742952535100）。そうしたプログラムも拒否します。
 - SQLCA、ORACA、SQLDA のコピーファイルには COMP の項目があります（Server Express 4.0 SP2、`dbcsql.htm`）。フィールドを値として読めば値は同じですが、そのバイトを使うプログラムは拒否しなければなりません。
-- COMP-5 やほかの用途を変換するページはありません。Pro\*COBOL の `pcbcfg.cfg` にある COMP5 は、COBSQL を使うかどうかにかかわらず拒否します（[input.md](../../using/input/procobol-options.md#comp5-と-format)）。
+- COMP-5 やほかの用途を変換するページはありません。END-C と ENDP の間や Pro\*COBOL の `pcbcfg.cfg` にある COMP5 は、COBSQL を使うかどうかにかかわらず、YES なら受け付け、NO なら拒否します（[COMP5](../../using/input/procobol-options.md#procobol-comp5)）。
 
 マニュアルの記述（ほかの名がなければ英語版 Visual COBOL 12.0 for Visual Studio）：
 
@@ -423,15 +436,26 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 
 ²² そのような項目は不確かなものとして報告され、オフセットを持ちません。
 
-²³ 一部対応：Micro Focus の `USAGE BIT` は、一部の表と `ALIGNED` を除き、レベル 14 からレイアウトがありますが、まだ実行しません。
+²³ 一部対応：Micro Focus の `USAGE BIT` は、一部の表と `ALIGNED` を除き、レベル 14 からレイアウトがあり、`run` は一部を実行します。`java` と `compile` はまだ実行しません。
 
 - 同じレベルのビット項目とビット グループ（`GROUP-USAGE BIT`）はビット単位で続き、ほかの項目はすべてバイトから始まります（HHPFCHPERF1K、HRLHLHPDF40V）。`SYNCHRONIZED` があっても変わりません。
 - `1` の PICTURE とビット グループは最大 64 桁です（HRLHLHPDF40G、HRLHLHPDF40V）。
 - 表：各出現がバイト単位で、バイトから始まるものは位置を持ちます。それ以外の表の出現がどこから始まるかを述べたページはないので、既定では拒否し、その表、後に続く項目、それを含む集団は位置を持ちません（[UDT052](../../unspecified-behaviour.md#登録済みの点)）。
 - `ALIGNED`：この句を説明する Micro Focus のページはありません。句がなくてもバイトから始まるバイト単位になる場合を除き、ビット グループの中でも既定で拒否します（[UDT054](../../unspecified-behaviour.md#登録済みの点)）。
 - レベル 14 より前のマニュアルにはどちらの句もありません。厳密モードは警告し、長さは不明です。
-- `run`、`java`、`compile` は、このような項目のあるプログラムを拒否します："not supported: … has USAGE BIT (HRLHLHPDF40Q)"。
-- テスト：`crates/cobaltite-semantics/tests/model.rs` の `micro_focus_bit_items_hhpfchperf1k_hrlhlhpdf40v` と `crates/cobaltite-interp/tests/micro_focus_dialects.rs` の `bit_items_are_refused_before_the_run_hrlhlhpdf40q_hrlhlhpdf40v`。根拠：[micro-focus.md](../../evidence/micro-focus.md#mf-bit-items)。
+- `run` は、ビット項目とビット グループを次の箇所で実行します：
+  - `VALUE` とレベル 88：`B"1110"` のようなブール定数、ブール定数を伴う `ALL`、`ZERO`（HRLHLHPDF40G、HRLHLHPDF40R）。条件名を `TRUE` にする `SET`。
+  - `MOVE`（`CORRESPONDING` を含む）：ブール項目と英数字項目の間、および英数字編集項目へ（HRLHLHPDFA02）。最初の桁から入れ（HHPTCHPTIP05）、0 で埋めるので（HRLHLHPDFA02）、右に補うことになります。英数字項目に `0` と `1` 以外の文字があると、プログラムを停止します。
+  - 比較条件は、等しいと等しくないだけです（HHPTCHPTIP05）。相手は、ほかのビット項目、ブール定数、`ZERO`、ブール定数を伴う `ALL` です（HRLHLHPDF60A）。
+  - `INITIALIZE`（`REPLACING BOOLEAN` を含む、HRLHLHPDF90B）。
+  - `DISPLAY`：1 桁ごとに文字 `0` または `1`（HRLHLHPDF80D）。
+- 述べたページがないので、プログラムの実行前に拒否するもの：比較での長さの異なる作用対象（[UDT055](../../unspecified-behaviour.md#登録済みの点)）、ビット項目と英数字の集団との組み合わせ（[UDT056](../../unspecified-behaviour.md#登録済みの点)）、`INIT-BY-TYPE`（[UDT057](../../unspecified-behaviour.md#登録済みの点)）。
+- ブール項目の既知の問題（GUID-653C3E8B）が認めないので拒否するもの：部分参照、`JUSTIFIED`、`CHARSET"EBCDIC"`。
+- `b""` リテラルは `BINLIT` によってだけブール値になり、`PICTURE 1` の項目がそれを設定します（GUID-9B910ADC、[オプション](options.md)）。
+- 一つの `MOVE` でビット項目を集団とほかの項目の両方に転記することは拒否します。変換するのは、ほかの項目への転記だけだからです（HRLHLHPDFA02）。
+- まだ実行せず、プログラムの実行前に拒否するもの：ブール式と `COMPUTE`、条件としてのビット項目、`EVALUATE`、関数、`CALL` とその他の文、`USAGE DISPLAY` の `PIC 1`、各出現がバイトから始まらない表。
+- `java` と `compile` は、このような項目のあるプログラムを拒否します："… has USAGE BIT (HRLHLHPDF40Q)"。
+- テスト：`crates/cobaltite-semantics/tests/model.rs` の `micro_focus_bit_items_hhpfchperf1k_hrlhlhpdf40v` と `crates/cobaltite-interp/tests/micro_focus_bits.rs`。根拠：[micro-focus.md](../../evidence/micro-focus.md#mf-bit-items)。
 
 ### 方言に依存しないもの
 
@@ -721,14 +745,14 @@ Micro Focus では次のものも含みます：
 | クラス、メソッド、`INVOKE`、オブジェクト参照 | ◐ Micro Focus の COBOL で書かれたクラス ²⁹。IBM は ✘：z/OS ではそのクラスは Java のクラスで、それらのための Java コードはそのクラスに合わせる必要があります。[Java への翻訳](../../translation/java.md)を参照 |
 | `SEQUENTIAL` と `LINE SEQUENTIAL` ファイル。複数のレコードレイアウトを持つものも | ✔ |
 | UNIX で名前がプロセスを起動する Micro Focus のファイル（`>`、`<`、`\|`。BKFHFHNAMES012） | ✔ `cobaltite run` と同じ。拒否するものも同じです。[Micro Focus のパイプ](execution.md#micro-focus-のパイプ)を参照 |
-| 1 つのパスで開いた 2 つの Micro Focus ファイル（HRLHLHCPRO01U019、BKFHFHSHAFS012） | ◐ 9/065 と拒否は `cobaltite run` と同じ。両方が開けてレコードをロックする 2 つの相対ファイルまたは索引ファイルは、Java にまだそのロックがないので 2 つ目の `OPEN` で拒否。[1 つのパスで開いた 2 つの Micro Focus ファイル](execution.md#1-つのパスで開いた-2-つの-micro-focus-ファイル)を参照 |
+| 1 つのパスで開いた 2 つの Micro Focus ファイル（HRLHLHCPRO01U019、BKFHFHSHAFS012） | ◐ 9/065、相対ファイルと索引ファイルのレコードのロック（9/068）、拒否は `cobaltite run` と同じ。[1 つのパスで開いた 2 つの Micro Focus ファイル](execution.md#1-つのパスで開いた-2-つの-micro-focus-ファイル)を参照 |
 | 1 つの Micro Focus 相対ファイルまたは索引ファイルを使う 2 つの実行（HRLHLHCPRO01U019、BKFHFHSHAFS012） | ✔ `cobaltite run` と同じ。それと同時に実行しても同じ：9/065 または同じ拒否。[1 つの Micro Focus 相対ファイルまたは索引ファイルを使う 2 つの実行](execution.md#1-つの-micro-focus-相対ファイルまたは索引ファイルを使う-2-つの実行)を参照 |
 | `OPTIONAL` ファイル | ✔ インタプリタと同じ状態で。存在しないディレクトリについても |
 | 入力の記述があるときのファイルの場所（`files`、`other-files`） | ✔ `cobaltite run` と同じ：`files` が場所を示し、`other-files` がないと場所を示さないファイルを開くと `run` のメッセージで実行が終わります。プログラムの開始前に読み、`EXEC SQL` がなくても同じです（`files_which_the_description_places_docs_using_input`、T0479、[java.md](../../translation/java.md#exec-sql)） |
 | すべてのプログラムでの入力の記述（`COBALTITE_INPUT`） | ◐ 与えられていれば、`EXEC SQL`、ファイル、リテラル付き STOP がなくても `main` がプログラムの開始前に読み、Java が受け付けないキー（`accept`、`calls`、`switches`、`tick` など）はそこで拒否する。そのとき与えられていないプログラムの `CALL` は、`ON EXCEPTION` があっても `run` と同じく実行を終える。日付と時刻はその `now`（止まった時刻か `"computer"`）で、それがなければ日付や時刻を求めると `run` と同じく実行を終える。その `main` を通らずに始めたプログラムは最初の文の前に読む（`description_without_sql_files_or_stop_docs_using_input`、`stop_with_a_literal`、T0461、[java.md](../../translation/java.md#exec-sql)） |
 | `WITH DEBUGGING MODE` のプログラムのデバッグ行 | ✔ |
 | `USE FOR DEBUGGING` | ◐ 省かれます。`--debugging` なしの `cobaltite run` と同じです。Java にはデバッグのスイッチがありません |
-| `INDEXED` と `RELATIVE` ファイル | ✔ `cobaltite run` と同じファイル；GnuCOBOL について `READ PREVIOUS` と `UNLOCK` |
+| `INDEXED` と `RELATIVE` ファイル | ✔ `cobaltite run` と同じファイル；GnuCOBOL と Micro Focus について `READ PREVIOUS` と `UNLOCK` |
 | ファイルの `SORT` と `MERGE`、`RELEASE`、`RETURN` | ✔ |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
 | レコードと異なる長さの `RECORD CONTAINS` | ✔ `cobaltite run` と同じ：レコード領域は句の長さになり、すべてのレコードがその長さのとき、短いレコードの `WRITE` は領域の残りもファイルに書きます。`SORT` ファイルは除き、これがあると拒否します（IBM：SC27-8713-03、186-187 ページ；Micro Focus：HRLHLHPDF40J、HRCDRHCDIR5H） |
@@ -800,7 +824,7 @@ COBOL で定義されていないことが二つあり、`cobaltite run` と異�
 | `EXEC CICS` | ◐ 入力の記述で。`run --input` と同じ。新しいリンクレベルのプログラムが、まだ `COMMAREA` を持つ記憶域またはアドレスが渡された記憶域を持つ場合、`LINK` はサポートしていないものとして実行を終了させる（[native.md](../../translation/native.md) を参照）。`START` が開始するタスクは、`run` と同じく最初のタスクの後に来る。機能シップとコンテナのコードページは `run` と同じ。`CHARSET"EBCDIC"` では、文字が名前と CICS の設定するテキストだけのコマンドだけを EIB を EBCDIC にして実行し、記述だけが伝えるプログラムへの `LINK` と `XCTL` も実行して、その値を EBCDIC に変換して入れます。残りは拒否します（[CHARSET"EBCDIC"](../../execution/cics.md#charsetebcdic)） |
 | DL/I | ◐ 入力の記述での `EXEC DLI`。`run --input` と同じ。PCB は最初のプログラムのパラメータとして。`CALL 'CBLTDLI'` と `CALL 'AIBTDLI'` も |
 | `JSON GENERATE`、`JSON PARSE`、`XML GENERATE`、`XML PARSE` | ✔ `run` と同じ |
-| オブジェクト指向 COBOL | ◐ Micro Focus の COBOL で書かれたクラス、クラスライブラリの Base と Behavior、`NIL` と空のオブジェクト参照が指す NilObject、CharacterArray、ByteArray、コレクションのクラス、組み込みデータのクラス、クラス拡張、クラスの `PROCEDURE DIVISION`、`WITH DATA`、そして SortedCollection、Callback、entryCallback、Filename、Base の "raiseException" を含む ExceptionManager（その並べ替えメソッド、メソッド、プログラム、例外ハンドラは実行時ライブラリが呼び出す）を含む、`run` と同じ。実行時に拒否：Callback または entryCallback の "invoke" の `RETURNING` の後の、オブジェクト参照でないデータ項目。コンパイル時に拒否：`run` が実行する条件 `IS INSTANCE OF`（HRLHLHPDF60M）。IBM は ✘ |
+| オブジェクト指向 COBOL | ◐ Micro Focus の COBOL で書かれたクラス、クラスライブラリの Base と Behavior、`NIL` と空のオブジェクト参照が指す NilObject、CharacterArray、ByteArray、コレクションのクラス、組み込みデータのクラス、クラス拡張、クラスの `PROCEDURE DIVISION`、`WITH DATA`、そして SortedCollection、Callback、entryCallback、Filename、Base の "raiseException" を含む ExceptionManager（その並べ替えメソッド、メソッド、プログラム、例外ハンドラは実行時ライブラリが呼び出す）を含む、`run` と同じ。`run` と同じく拒否：`METHOD-ID` の `OBJECT` 段落の中の `STATIC`、`EXTENSION`、`REDEFINE`、`ASYNC`、および既定ではスーパークラスの `PRIVATE` メソッドと同じ名前のメソッド（[一覧](oo-micro-focus.md#メソッドと-invoke)、HRLHLHPDFX06）。実行時に拒否：Callback または entryCallback の "invoke" の `RETURNING` の後の、オブジェクト参照でないデータ項目。コンパイル時に拒否：`run` が実行する条件 `IS INSTANCE OF`（HRLHLHPDF60M）。IBM は ✘ |
 
 Linux と Windows でテストしています。[native.md](../../translation/native.md#windows) を参照してください。Linux では、COBOL 85 テストスイートのうち、`IBM` の規則では 392 のプログラムすべてが、`GC` と `ISO:1985` の規則では 403 のうち 395 がコンパイルされます。除かれる 8 つは通信モジュールのもので、入力の記述を必要とします。それぞれが `cobaltite run` と同じ報告を出します。
 

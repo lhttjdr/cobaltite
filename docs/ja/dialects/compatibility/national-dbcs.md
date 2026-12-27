@@ -42,9 +42,17 @@ Micro Focus の UTF-8 項目（`PIC U`、`U"…"`、`UX"…"`）は、どのレ�
 どの水準の `DBCS` が適用されるか：
 
 - `DBCS"3"` はそのすべてを、`DBCS"2"` は `PIC G` と G 定数だけを許します（HRCDRHCDIR2I）。
-- 水準はプログラムが与えるか、既定のもので、Windows では `DBCS"3"`、UNIX では `NODBCS` です（HRCDRHCDIR2I）。そのため規則が `platform` を示す必要があり（semantic-rules.md を参照）、示さなければこれらの項目は拒否されます。
-- UNIX では、プログラムが `DBCS` か `NODBCS` を与えない限り拒否されます。既定の方言 `DIALECT"MF"` が `DBCS"3"` を設定し（HRCDRHCDIR2P、HRCDRHCDIRB7）、そのページと食い違うためです。
-- 2.1 から 4.0（`MF:2.1` から `MF:4.0`、および `MF:16` から `MF:19`）では `DBCS` のページがすべてのプラットフォームで `NODBCS` としているので、Windows でも同じです。これは [unspecified-behaviour.md](../../unspecified-behaviour.md) の点 `UDI007` で、既定では拒否されます。`unguaranteed` は警告付きで `DBCS"3"` を採ります。
+- 水準はプログラムが与えるか、既定のもので、レベル 12 以降では Windows で `DBCS"3"`、UNIX で `NODBCS` です（HRCDRHCDIR2I）。そのため規則が `platform` を示す必要があり（semantic-rules.md を参照）、示さなければこれらの項目は拒否されます。
+- UNIX では、プログラムが `DBCS` か `NODBCS` を与えない限り、既定では拒否されます。これは [unspecified-behaviour.md](../../unspecified-behaviour.md) の点 `UDI007` です。`unguaranteed` は警告付きで `DBCS"3"` を採ります。設定の方法は[指令](../../using/directives.md#dbcs-のない-pic-n-と-pic-g)を参照。
+  - 既定の方言 `DIALECT"MF"` は `DBCS"3"` を設定し（HRCDRHCDIR2P、HRCDRHCDIRB7）、そのページと食い違います。
+  - レベル 12 以降と、バージョンのない `MF` に当てはまります。
+  - UNIX のレベル 11：既定値は `NODBCS` で、この点ではありません。そこでの既定の方言 `DIALECT"ANS85"` にも `NODBCS` があるためです（Server Express 1.0 から 2.2 SP1 の cyadir）。これらの項目は、プログラムに `NODBCS` があるときと同じく拒否されます。
+- レベル 8 から 10：Windows も含め、すべてのプラットフォームで `UDI007` です。`DIALECT` はなく、`DBCS` のページは `NODBCS`（"Environment: All"）としていますが、`MF` の既定値 `MF"9"` または `MF"10"` が `DBCS"3"` を設定します（System Reference Volume 2、B2433-90046。Object COBOL 4.1 の cyadir）。レベル 8 の根拠はレベル 9 と 10 のページです。`MF"8"` も 7 より大きいためです。
+- Windows のレベル 11（Net Express 3.0 と 3.1）：`UDI007` です。既定は `NODIALECT` で、既定値はすべて Object COBOL 4.0 と同じだからです（mcdire）。
+- レベル 7 まで：すべてのプラットフォームで、方針のどのレベルでも拒否します。これらのページでは `MF"7"` が `DBCS"2"` を設定し、それより小さい値は `DBCS` を設定しないので、`DBCS"3"` は誤りになります。
+- `platform` のないレベル 11：拒否し、`DBCS"3"` を書くよう案内します。どちらのプラットフォームでも既定ではないためです。
+- 2.1 から 4.0（`MF:2.1` から `MF:4.0`、および `MF:16` から `MF:19`）では `DBCS` のページがすべてのプラットフォームで `NODBCS` としているので、`UDI007` は Windows でも当てはまります。
+- プログラムに `NODBCS` があればこの点は生じず、これらの項目は拒否されます。そのときそれらが何であるかを述べるページがないためです。
 - `SAA`、`VSC2"2"`、`VSC2"3"`、`MF"7"` は `DBCS"2"` を、`COBOL370`、`MF"8"` 以上、`XOPEN` は `DBCS"3"` を設定します（HRCDRHCDIR2I）。
 
 文字と空白：
@@ -292,7 +300,7 @@ GnuCOBOL では、整数の指数によるべき乗はすべての桁を持ち�
 
 索引ファイルと相対ファイルについては、cobc 3.2 のいくつかの動作を誤りとみなし、従いません：相対ファイルの順次の `DELETE` や `REWRITE` が、読み込んだレコードではなく `RELATIVE KEY` に従うこと、`REWRITE` が存在しない相対レコードを作ること、ファイルが副キーを持つ場合に順次の `REWRITE` が 22 で失敗すること、`ACCESS DYNAMIC` の相対ファイルに対して `GIVING` がすべてのレコードを同じ番号に書き出すこと。また、索引ファイルの順次の `REWRITE` が主キーを変更できること（ここでは `FILE STATUS` は 21 になります）、および `ACCESS DYNAMIC` の相対ファイルで、別のレコードに対する `WRITE`、`REWRITE`、`DELETE` が `READ NEXT` の読む位置を動かすことにも従いません。
 
-`READ PREVIOUS` は GnuCOBOL の索引ファイルについて、各キーで、重複キーがあっても使え、`START` の後、ファイルの両端、`READ NEXT` と混ぜた場合に、cobc 3.2 と同じように進みます。相対ファイルについては拒否されます。cobc 3.2 はそこで誤ったレコードを読むためです。
+`READ PREVIOUS` は GnuCOBOL の索引ファイルについて、各キーで、重複キーがあっても使え、`START` の後、ファイルの両端、`READ NEXT` と混ぜた場合に、cobc 3.2 と同じように進みます。相対ファイルについては拒否されます。cobc 3.2 はそこで誤ったレコードを読むためです。Micro Focus については [Micro Focus の READ PREVIOUS](execution.md#micro-focus-の-read-previous) を参照してください。
 
 ロックの効果は、同じファイルを開いている別のプログラムにしか見えません。`cobaltite run` は他のプログラムを締め出さず、それらのロックにも気づきません：`LOCK MODE`、`SHARING`、`RETRY`、ロックの句、`UNLOCK` は GnuCOBOL では受け付けられ、何もしません。一つのプログラムの中では cobc 3.2 でも効果は見えません。`ALLOWING`、`MASS-UPDATE`、`FOR LOCK` は拒否されます。他の方言のロックも同様です。Micro Focus については [Micro Focus の LOCK MODE と SHARING](execution.md#micro-focus-の-lock-mode-と-sharing)を参照。
 

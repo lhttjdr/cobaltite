@@ -1,0 +1,10 @@
+id: lhpdfc50
+page: lhpdfc03 The SET Statement, the size of an array
+versions: 5.1
+# net-express-5.1-wp1 and server-express-5.1-wp2: the same bytes
+# the syntax of GUID-C49355E8@3.0: no =
+place: procedure
+template: {}.
+icons: NET | the box around the format
+---
+SET SIZE [ OF ] identifier-12 TO { identifier-13 | integer-5 } ...

@@ -1767,6 +1767,26 @@ Net Express 3.0 と Server Express 1.0 からは、マニュアルで決まっ�
   - amc.rocketsoftware.co.jp で 404：ファイル共有の操作手順の 7 ページ（VC23U2、VC110、ED60）と NX50/rhexfh1w.htm。microfocus.com の写しはアクセスを拒否します。
 - 調べていないもの：Level II のマニュアル（PDF）、`reference/microsoft` の詳細。
 
+<a id="mf-read-previous"></a>
+
+## Micro Focus：READ PREVIOUS（2026-12-27）
+
+`READ PREVIOUS` がどこから始まり、何を読み、その後に何を使えるかは、`READ` のページで決まっています。決まっていないことが 1 つあります。
+
+- **`READ PREVIOUS` で最初のレコードより前にレコードが見つからなかった後、`READ NEXT` がどのレコードを読むか**（`UFI038`）。次の順次の `READ` は「must be a READ NEXT statement, if AT END occurred because no previous logical record existed」です。どのレコードかを述べた文はなく、ほかの規則は一致しません。成功しなかった `READ` の後は「no next record has been established」であり、`READ` の後の位置は次のレコードに進むので、レコード 1 の `READ` の後ならレコード 2 になります。
+
+次の点は、ページの文言から読み取ったものです。
+
+- **状態 02 は、`READ PREVIOUS` でも次のレコードについてのものです。** HRLHLPDF613U904：「For a READ statement, the key value for the current key of reference is equal to the value of the same key in the next record within the current key of reference.」ページに例外はありません。COBOL 2002 の草案（FCD 1989:2001、READ、規則 24）は `PREVIOUS` では前のレコードとしていますが、製品のマニュアルに従います。
+
+読んだページ：Enterprise Developer 2.1 から 4.0 の日本語版の HRLHLHPDFB03（2.1 の英語版と 6.0 から 11.0 では HRLHLHPDFB02）、Object COBOL 4.1、Net Express 3.0、Server Express 1.0、2.0、4.0 SP2 の lrpdfb、MPE/iX 5.0 の Micro Focus COBOL の Language Reference。規則は同じです。ほかに HRLHLHPDF612（ファイル位置指示子）、HRLHLHPDFC05（`START`）、HRLHLPDF613U908（状態 46）と、Object COBOL 4.1 の fhexfh。後者の `READ PREVIOUS` の操作は相対ファイルと索引ファイルのためのものです。1984 年と 1985 年の Level II のマニュアルに `PREVIOUS` はありません。
+
+ウェブ、2026-12-27、ブラウザーのウィンドウで、英語、日本語、中国語：`"READ PREVIOUS" "READ NEXT" COBOL "AT END" beginning of file first record "Micro Focus"`、`COBOL READ PREVIOUS 先頭 AT END条件 その後 READ NEXT 最初のレコード 索引ファイル`、`COBOL READ PREVIOUS 文件开头 AT END 之后 READ NEXT 第一条记录 索引文件`、および docs.rocketsoftware.com、community.rocketsoftware.com、amc.rocketsoftware.co.jp への `site:` 検索。
+
+- Google、Yahoo! JAPAN、DuckDuckGo が示すのは上の `READ` のページと他社のページです。Yahoo! JAPAN にはナレッジベースの関連する記事が出ません。Google はこの 3 つのサイトのページを示しませんでした。
+- Bing は `site:` 検索にパズルを返しました。回避はしていません。
+- Revolve の付録 B（microfocus.com、`Revolve/tps62/mascod.htm`）は Micro Focus COBOL と他の製品の状態を比べていますが、ファイルの先頭での `READ PREVIOUS` はありません。
+
 <a id="micro-focus-call-convention-1024-t0595-2026-12-26"></a>
 
 ## Micro Focus：呼び出し規則 1024（T0595、2026-12-26）
@@ -1961,3 +1981,14 @@ Micro Focus には 2 種類あります。呼び出しプロトタイプ（`PROG
   - Yahoo! JAPAN：相対ファイルの入門、レコードの削除に関する IBM のページ、富士通のマニュアル。題名と抜粋には、別のファイルが削除したレコードについて述べたものはありません。
   - Bing、Google、DuckDuckGo：これらの文に関する IBM と日立のページ、状態の一覧、入門記事で、上の 2 つの場合だけです。その間に削除されたレコードについて述べたものはありません。
   - amc.rocketsoftware.co.jp（Google から）：Server Express 4.0 の fhscod（43、9/143、RT195 は `READ` がない場合）と、Enterprise Developer 2.3 Update 1 の "Cross Reference of File Status Setting"。後者にこのような試験はありません。
+
+## Micro Focus：メソッドの見出しの括弧の中の渡し方
+
+問い：`METHOD-ID m (REFERENCE A AS STRING B AS STRING)` で、B も BY REFERENCE か。
+
+決まらない。グラフの ID は、それぞれの渡し方を自分のパラメーターだけのものとする（[プログラムの名前](../ai/graph-export/README.md#プログラムの名前)）。ほかにこれに依存するものはない。
+
+- 自分のパラメーターだけに効く："Each parameter must specify a parameter passing mode before it, otherwise passing mode defaults to by VALUE"（Method Signature、Visual COBOL 12.0 の 7q~YZ3dnYR3rTZvKOxVlJA。Enterprise Developer 2.2 Update 1 からの GUID-6B8BB4BF）。
+- 次まで続く："Parameters are passed by reference by default, except where the previous parameter in the method signature is not a reference parameter. In this case, the keyword REFERENCE is required"（同じページの REFERENCE パラメーターの説明。どの見出しかは書いていない）。
+- 渡し方が続く例は手続き部の見出し（同じページ）。
+- 調べた場所：`reference/micro-focus` のすべての HTML ページ。括弧の中で REFERENCE または OUTPUT のパラメーターがほかと並ぶ例、`(x as binary-long, output y as binary-long)` と `(x as binary-long, reference y as binary-long, output z as binary-long)`（GUID-B48C9F31）は、毎回渡し方を書いている。ウェブは検索していない。

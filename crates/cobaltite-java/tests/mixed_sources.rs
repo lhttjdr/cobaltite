@@ -58,6 +58,16 @@ fn translated(sources: &[Source]) -> Result<Vec<cobaltite_java::Class>, Vec<Stri
     cobaltite_java::translate(&all, options).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
+/// The errors of sources which are refused together, each after the name of its source.
+fn refused_in(sources: &[Source]) -> Vec<(String, String)> {
+    let models = models(sources);
+    let all: Vec<&cobaltite_semantics::Model> = models.iter().collect();
+    let files = (0..sources.len()).map(common::source_name).collect();
+    let options = cobaltite_java::Options { utf8: true, files, encodings: encodings(sources), ..Default::default() };
+    let errors = cobaltite_java::translate(&all, options).err().unwrap();
+    errors.into_iter().map(|e| (e.position.file.as_deref().unwrap_or_default().to_string(), e.text)).collect()
+}
+
 /// What the interpreter displays when the run starts with the first source: each lowered in its encoding.
 fn interpreted(sources: &[Source]) -> String {
     let models = models(sources);
@@ -166,7 +176,8 @@ fn a_program_of_runs_with_different_rules_is_refused() {
     let text = "not supported in Java: SUB can be called in a run which starts with MAIN1 and in one which starts with MAIN2, which have \
                 different run.invalid-zoned and run.zoned-moves: a run has those of the program it starts with, as the interpreter does, \
                 which the Java code of SUB cannot know";
-    assert_eq!(translated(&sources).err().unwrap(), [text]);
+    // Told of the source of SUB.
+    assert_eq!(refused_in(&sources), [(common::source_name(2), text.to_string())]);
     // Started by programs with the same rules, it is translated.
     let same = [
         source(Dialect::GnuCobol, None, &calls("MAIN1")),
@@ -188,9 +199,24 @@ fn programs_started_from_elsewhere_need_the_same_rules_of_the_run() {
     let text = "not supported in Java: A, whose runs start with a program which is not translated with it, can call B, which is \
                 translated by other run.invalid-zoned and run.zoned-moves: a run has those of the program it starts with, as the \
                 interpreter does, so that the two cannot be in one run";
-    assert_eq!(translated(&sources).err().unwrap(), [text]);
+    assert_eq!(refused_in(&sources), [(common::source_name(1), text.to_string())]);
     // With the same ones they are translated.
     assert!(translated(&[source(Dialect::GnuCobol, None, &called()), source(Dialect::GnuCobol, None, caller)]).is_ok());
+}
+
+/// [MF] A class whose inherited method is PRIVATE (UDT058, HRLHLHPDFX06), which only all classes of the run together
+/// tell, is refused in its own source, the second one.
+#[test]
+fn what_all_classes_together_tell_has_its_source_udt058_hrlhlhpdfx06() {
+    let class = |name: &str, above: &str, phrase: &str| {
+        format!(
+            "CLASS-ID. {name} INHERITS FROM {above}.\nOBJECT SECTION.\nCLASS-CONTROL.\n    {name} IS CLASS \"{name}\"\n    {above} IS CLASS \"{above}\".\n\
+             OBJECT.\nMETHOD-ID. \"own\"{phrase}.\nPROCEDURE DIVISION.\n    EXIT METHOD.\nEND METHOD \"own\".\nEND OBJECT.\nEND CLASS {name}.\n"
+        )
+    };
+    let sources = [source(Dialect::MicroFocus, None, &class("Account", "Base", " IS PRIVATE")), source(Dialect::MicroFocus, None, &class("Savings", "Account", ""))];
+    let told = refused_in(&sources);
+    assert!(matches!(told.as_slice(), [(file, text)] if *file == common::source_name(1) && text.contains("has a PRIVATE method of this name")), "{told:?}");
 }
 
 /// [MF] A class which a program invokes runs in the runs of that program: it is translated by the rules of the run

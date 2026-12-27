@@ -1892,6 +1892,25 @@ mod tests {
         assert_eq!(with_cobdata("d/f", "d/f".into(), unix, true, &unset, &readable), Ok("d/f".into()));
     }
 
+    /// A name of only spaces, which comes here as an empty one, or `""`, stays empty in every version and on every platform,
+    /// also with COBDATA (HRENRHENVV01) and a variable `dd_` (BKFHFHNAMEU002), so that OPEN tells that the file has no name
+    /// (BKFHFHNAMES005) and does not open a folder of COBDATA.
+    #[test]
+    fn no_name_with_cobdata_hrenrhenvv01_bkfhfhnames005() {
+        let c = crate::configuration::Configuration::default();
+        let nothing = |_: &std::path::Path| None;
+        let never = |_: &std::path::Path| false;
+        let set = |name: &str| -> Option<std::ffi::OsString> { ["COBDATA", "dd_", "DD_"].contains(&name).then(|| "/a".into()) };
+        let unset = |_: &str| None;
+        let versions = [MappingVersion::EveryElement, MappingVersion::ReservedCobdata, MappingVersion::Cobol32, MappingVersion::ObjectCobol, MappingVersion::Level10];
+        for (version, windows, name) in versions.into_iter().flat_map(|v| [None, Some(false), Some(true)].into_iter().flat_map(move |w| ["", "\"\""].map(|n| (v, w, n)))) {
+            for found in [&set as &dyn Fn(&str) -> Option<std::ffi::OsString>, &unset] {
+                let at = micro_focus_path_on(name, false, windows, true, version, false, &c, &|ch: char| ch.to_string(), found, &nothing, &never, &Search { searched: true, present: &never });
+                assert_eq!(at, Ok("".into()), "{name} {windows:?}");
+            }
+        }
+    }
+
     /// The external file mapper (BKFHFHNAMEU003, BKFHFHNAMES016 to 018, HHFLCHNAME04), which environment_mapper TRUE
     /// turns on (HRRTRHRTCF06; FALSE: BKFHFHNAMES019): its entries are looked up as environment variables
     /// (BKFHFHNAMEU002); without its file the environment alone counts (BKFHFHNAMES017).
@@ -2907,6 +2926,10 @@ fn micro_focus_path_on(
     let refused = |why: String| Unlocated::Refused(format!("not supported: the file {name}, {why}"));
     let (quote, escape) = (configured(c.quote), c.escape.map(configured));
     let name = &literal_name_with(name, item, &quote, escape.as_deref()).map_err(refused)?;
+    // Without a name nothing is mapped, and COBDATA has nothing to put after its locations: OPEN tells it, see [`without_name`].
+    if name.is_empty() {
+        return Ok(std::path::PathBuf::new());
+    }
     match version {
         MappingVersion::Cobol32 => cobol32_path(name, external, windows, c, found, readable),
         MappingVersion::Level10 => {

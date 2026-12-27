@@ -104,6 +104,20 @@ OOCTRL 的选项（Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR4U）：
 ## 方法和 INVOKE
 
 - 名字为字面量或单词的 `METHOD-ID`；`USING`（也可以 `BY VALUE`）和 `RETURNING` 与被调用的程序相同（11.6.1，lrpdf9 的 13.1.13）；`LOCAL-STORAGE`、`EXIT METHOD`。
+- 带 `PUBLIC`、`PRIVATE`、`PROTECTED`、`INTERNAL`、`FINAL`、`OVERRIDE` 和 `SYNC` 的 `METHOD-ID`，以及 `CLASS-OBJECT` 段中带 `STATIC` 的（HRLHLHPDFX06）。
+  - 它们在正确的程序中不改变任何东西：它们说明谁可以调用或覆盖该方法，而不论有没有 `OVERRIDE`，方法都从对象所属的类开始按名字查找。
+  - 不检查程序是否遵守它们，例如从另一个类对 `PRIVATE` 方法的 `INVOKE`，或超类中没有该方法的 `OVERRIDE`。
+  - `SYNC`（"equivalent to wrapping the whole method in a SYNC statement"）用来挡住其他线程，而程序只有一个线程：线程的 `START`（HRLHLHPDFC05）和 ThreadedCallback（clmclb02）被拒绝，也没有 `CBL_THREAD_…` 例程（测试 `micro_focus_starts_no_threads_hrlhlhpdfc05`）。`SYNC` 语句本身被拒绝。
+  - 测试 `micro_focus_method_modifiers_which_change_nothing_hrlhlhpdfx06`，以及编译后和 Java 中的 `oo-method-modifiers-mf`。
+- `METHOD-ID` 中的 `ABSTRACT`（HRLHLHPDFX06），`PROCEDURE DIVISION` 为空或没有。
+  - 在执行任何东西之前拒绝：不带 `ABSTRACT` 的类自己有这样的方法，或继承了一个中间各类都没有覆盖的这种方法，因为它 "must be overridden in every derived class that is not itself ABSTRACT"；以及 `CLASS-OBJECT` 段或类扩展中的 `ABSTRACT`。类扩展不算覆盖。`check` 不报告它，不在源程序之中的超类也不检查。
+  - 测试 `micro_focus_abstract_methods_and_properties_hrlhlhpdfx06`、`micro_focus_abstract_methods_refused_hrlhlhpdfx06`，以及编译后和 Java 中的 `oo-method-abstract-mf`。
+- `METHOD-ID` 中的 `GET PROPERTY` 和 `SET PROPERTY`（HRLHLHPDFX06）：方法名是 `GET` 或 `SET` 加上大写的属性名，程序用这个名字调用它。
+  - 在执行任何东西之前拒绝：带 `USING` 或没有 `RETURNING` 的 `GET PROPERTY`；参数不是恰好一个或带 `RETURNING` 的 `SET PROPERTY`；带字面值的 `AS`。
+  - 测试 `micro_focus_property_methods_refused_hrlhlhpdfx06`，以及编译后和 Java 中的 `oo-method-abstract-mf`。
+- 与超类的 `PRIVATE` 方法同名的方法默认拒绝（[UDT058](../../unspecified-behaviour.md#已登记的点)）：没有页面说明超类中的 `INVOKE SELF` 执行两者中的哪一个（[证据](../../evidence/micro-focus.md#mf-oo-private-same-name)）。
+  - `UDT058=unguaranteed` 执行对象所属类的方法，并给出警告。
+  - 测试 `micro_focus_private_method_of_the_same_name_udt058_hrlhlhpdfx06`，以及编译后和 Java 中的 `oo-method-private-mf`。
 - 对类、对象引用、`SELF`、`SELFCLASS`、`SUPER` 和 `NIL` 的 `INVOKE`，方法名为字面量或放在数据项中。
 - `USING` `BY REFERENCE`、`BY CONTENT` 和 `BY VALUE`，`SELF`、`SELFCLASS`、`NIL` 和类名也可以作实参；`RETURNING` 和 `GIVING`。
 - 与 ISO2002 不同，对 Micro Focus，`BY CONTENT`、`BY VALUE` 和数据项中的方法名适用于任何对象引用（lrpdf9 的 13.1.13，HRLHLHPDF90D）。
@@ -118,6 +132,11 @@ OOCTRL 的选项（Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR4U）：
 
 拒绝：
 
+- `METHOD-ID` 中改变方法行为或查找方式的短语（HRLHLHPDFX06），`run`、编译和 Java 都在执行任何东西之前拒绝；应该改写成什么，见[使用说明](../../using/methods.md)。
+  - `OBJECT` 段中的 `STATIC`："accessed through the class rather than an instance of the class"。
+  - `EXTENSION`：把方法加到其第一个参数的类上。
+  - `REDEFINE`：由对象引用的描述中的类决定执行哪个方法。
+  - .NET 的 `ASYNC`、`ASYNC-VALUE` 和 `ASYNC-VOID`（Visual COBOL 12.0 的 L~sgAzfTLui2B4yRxcgBDA）。
 - 类方法中的 `SELFCLASS`，那是元类 Behavior。
 - 类自己定义的、带参数或 `RETURNING` 的 "doesNotUnderstand"，或者带 `RETURNING` 的 `INVOKE` 走到它时，因为手册没有说明它得到什么（消息由 "whatdidntIUnderstand" 得到，clbase25）；以及没有 Base 的类的对象收到的、它没有对应方法的消息。
 - `INVOKE` 的 `ON EXCEPTION`：查过的 Micro Focus 格式中都没有它，包括 Server Express 2.0 的图（lrooxt14）和 Enterprise Developer、Visual COBOL 3.0 至 11.0 的图（lrpdf922、HRLHLHPDF922）；这些版本以及 Object COBOL 4.1（lrooxt）、Net Express 3.0、3.1 和 4.0（lrpdf9、lrooxt）中 INVOKE 的正文也都没有提到 exception 或 overflow。检索记录见 [evidence.md](../../evidence/micro-focus.md#mf-oo-invoke-on-exception)。

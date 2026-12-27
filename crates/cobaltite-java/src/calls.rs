@@ -118,14 +118,15 @@ pub(crate) struct Interface<'a> {
 }
 
 impl<'a> World<'a> {
-    pub fn of(all: Vec<(&'a Program, &'a ir::Program)>) -> std::result::Result<World<'a>, Vec<Error>> {
+    /// The errors have the index of the program which they are about.
+    pub fn of(all: Vec<(&'a Program, &'a ir::Program)>) -> std::result::Result<World<'a>, Vec<(usize, Error)>> {
         let mut errors = Vec::new();
         let mut out = World { parents: all.iter().map(|(p, _)| p.parent).collect(), ..World::default() };
         let mut classes = names::Scope::with(&["Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSwitches", "CobolUnit", "CobaltiteUnitTest", "HexFloat", "Functions", "CobolSql", "CobolMarkup", "CobolDescription", "CobolDatabase", "Unspecified", "String", "Math", "System", "Object", "Arrays", "Factory", "Instance"]);
         for (i, (p, lowered)) in all.iter().enumerate() {
             let name = lowered.name.clone();
             if (0..i).any(|j| out.names[j] == name && out.parents[j] == p.parent) {
-                errors.extend(error::<()>(&p.node, format!("there are several programs {}", lowered.name)).err());
+                errors.extend(error::<()>(&p.node, format!("there are several programs {}", lowered.name)).err().map(|e| (i, e)));
             }
             out.names.push(name);
             // From the name as it is written: that of a module can be cut.
@@ -217,7 +218,7 @@ impl<'a> World<'a> {
             let again = |j: &usize| out.is_in(i, *j) && !(*j == i && lowered.is_recursive);
             if reached.iter().any(again) {
                 let text = format!("not supported in Java: {} can be called again before it came back", lowered.name);
-                errors.extend(error::<()>(&p.node, text).err());
+                errors.extend(error::<()>(&p.node, text).err().map(|e| (i, e)));
             }
             out.reached.push(reached);
         }
@@ -230,7 +231,7 @@ impl<'a> World<'a> {
 
     /// [`World::of`] the programs with their lowered forms, called by the test runner too in a
     /// unit test.
-    pub fn with(programs: &'a [Program], lowered: &'a [ir::Program], unit_test: bool) -> std::result::Result<World<'a>, Vec<Error>> {
+    pub fn with(programs: &'a [Program], lowered: &'a [ir::Program], unit_test: bool) -> std::result::Result<World<'a>, Vec<(usize, Error)>> {
         let mut world = World::of(programs.iter().zip(lowered).collect())?;
         world.missing = crate::missing::Missing::of(&world);
         if unit_test {
