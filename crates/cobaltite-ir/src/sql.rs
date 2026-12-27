@@ -465,7 +465,9 @@ fn not_updatable(select: &Rc<Tree>) -> std::result::Result<Option<String>, Strin
     let references = select.child_named("from").and_then(|f| f.child_named("tableReferenceList")).map(|l| l.children_named("tableReference")).unwrap_or_default();
     if let [one] = references.as_slice() {
         if !one.has_child("tableName") {
-            return match below(one, "selectStatement") {
+            // Not a query in TABLE (...) or in the arguments of a function, whose rows are those of a collection.
+            let view = ["derivedTable", "lateralTable", "parenthesizedTableReference"].iter().find_map(|n| one.child_named(n));
+            return match view.and_then(|v| below(&v, "selectStatement")) {
                 Some(inner) => not_updatable(&inner),
                 None => Err("has a table which is not understood".into()),
             };

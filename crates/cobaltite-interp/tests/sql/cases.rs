@@ -3259,6 +3259,50 @@ fn subquery_as_the_table() {
     assert!(errors.iter().any(|e| e.contains("not supported: DELETE FROM (SELECT A FROM T), as a subquery as the table of INSERT, UPDATE and DELETE is of Pro*COBOL")), "{errors:?}");
 }
 
+/// The tables of FROM with a host variable in them go to the database as the program has them, in `run` and in Java: LATERAL,
+/// CROSS APPLY, OUTER APPLY, NATURAL JOIN after a name and JOIN TO ONE (table_reference::= and join_clause::= of SELECT, SQL
+/// Language Reference 26, pages 47 to 53 of chapter 19), TABLE (...), SHARDS, VALUES (23), XMLTABLE, and PARTITION FOR also in
+/// UPDATE, DELETE and INSERT. What the grammar does not have is refused with a host variable in it: MATCH_RECOGNIZE,
+/// GRAPH_TABLE, EXTERNAL and ANALYTIC VIEW.
+#[test]
+fn tables_of_from_with_host_variables() {
+    for (sql, values) in [
+        ("SELECT V.B INTO :I FROM T A, LATERAL (SELECT U.B FROM U WHERE U.K = A.K AND U.C = :N) V", 1),
+        ("SELECT V.B INTO :I FROM T A CROSS APPLY (SELECT U.B FROM U WHERE U.K = A.K AND U.C = :N) V", 1),
+        ("SELECT V.B INTO :I FROM T A OUTER APPLY (SELECT U.B FROM U WHERE U.C = :N) V WHERE A.C = :N", 2),
+        ("SELECT A.B INTO :I FROM T A NATURAL LEFT JOIN U WHERE A.C = :N", 1),
+        ("SELECT V.B INTO :I FROM TABLE(F(:N)) V", 1),
+        ("SELECT V.B INTO :I FROM (VALUES (1, :N), (2, :N)) V (A, B)", 2),
+        ("SELECT V.B INTO :I FROM XMLTABLE('/a' PASSING X(:N) COLUMNS B NUMBER PATH 'b') V", 1),
+        ("SELECT A.B INTO :I FROM T A JOIN TO ONE (U, V INNER JOIN W ON W.K = :N)", 1),
+        ("SELECT A.B INTO :I FROM SHARDS(T) A WHERE A.C = :N", 1),
+        ("SELECT A.B INTO :I FROM T SUBPARTITION FOR (:N) A", 1),
+    ] {
+        let program = source(&format!("MOVE 7 TO N. SQL{{{sql}}}. DISPLAY I."));
+        let (out, result, d) = outcome_for(&answer("SELECT ...", "rows = [[8]]"), &program, true);
+        assert_eq!((out.as_str(), result), ("+0008\n", Ok(0)), "{sql}");
+        assert_eq!(d.statements()[0].text, sql);
+        assert_eq!(d.statements()[0].values, vec![(":N".to_string(), Some("7".to_string())); values], "{sql}");
+    }
+    for sql in ["UPDATE T PARTITION FOR (:N) SET A = 1", "DELETE FROM T SUBPARTITION FOR (:N) WHERE A = 1", "INSERT INTO T PARTITION FOR (:N) (A) VALUES (1)"] {
+        let program = source(&format!("MOVE 7 TO N. SQL{{{sql}}}. DISPLAY SQLCODE."));
+        let (out, result, d) = outcome_for("other-sql = { sqlcode = 0 }", &program, true);
+        assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)), "{sql}");
+        assert_eq!(d.statements()[0].text, sql);
+        assert_eq!(d.statements()[0].values, [(":N".to_string(), Some("7".to_string()))], "{sql}");
+    }
+    for sql in [
+        "SELECT A INTO :I FROM T MATCH_RECOGNIZE (ORDER BY A PATTERN (X+) DEFINE X AS A > :N)",
+        "SELECT G.A INTO :I FROM GRAPH_TABLE (G MATCH (P IS PERSON WHERE P.K = :N) COLUMNS (P.A AS A)) G",
+        "SELECT V.A INTO :I FROM EXTERNAL ((A NUMBER) TYPE ORACLE_LOADER LOCATION ('x') REJECT LIMIT :N) V",
+        "SELECT A INTO :I FROM T EXTERNAL MODIFY (LOCATION (:N))",
+        "SELECT V.A INTO :I FROM ANALYTIC VIEW (USING V HIERARCHIES (H) FILTER FACT (M TO K = :N)) V",
+    ] {
+        let errors = lowered_for(&source(&format!("DISPLAY 'RAN'. SQL{{{sql}}}.")), true).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.starts_with("not understood: ")), "{sql}: {errors:?}");
+    }
+}
+
 /// Pro*COBOL: a name of its own for the table of INSERT, t_alias of insert_into_clause::= (INSERT, SQL
 /// Language Reference 26, chapter 18), goes to the database as the program has it. "You cannot specify
 /// t_alias during a multi-table insert" (the same page), and AS is not in the diagram: with a host variable

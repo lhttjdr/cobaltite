@@ -654,6 +654,17 @@ E121-17，`DECLARE CURSOR` 的 `WITH HOLD`，属于预编译器，位于 `FOR` �
 - F441、F442 和 F801，表达式的集函数、带 `DISTINCT` 的和带外部引用的；F481，`IS NULL`（8.1.5 表 B-1 中的 SQL92 Intermediate 48）；F561，完整的值表达式；F555，秒的小数部分，只在 9.0 的日期时间类型和字面量中，作为 F051 和在 `DECLARE TABLE` 中报告：都没有自己的语法。
 - E021-04 和 E021-05，`CHARACTER_LENGTH` 和 `OCTET_LENGTH`，Oracle 用 `LENGTH` 和 `LENGTHB` 代替（9.0.1 和 11.1 的表 B-2）：是函数调用，可能是用户自己的函数。
 
+## FROM 中带宿主变量的表
+
+`FROM` 中的表里可以有宿主变量；`run` 和 Java 都把语句按程序中的写法发给数据库。语法是 SELECT 的 `table_reference::=` 和 `join_clause::=`（SQL Language Reference 26，第 19 章第 47 到 53 页）。
+
+- 连接：各种形式的 `JOIN`，`NATURAL JOIN`（表有别名时也可以），`CROSS APPLY`，`OUTER APPLY`，`JOIN TO ONE (...)`，以及外连接的 `PARTITION BY`。
+- 表：查询，`LATERAL (查询)`，`TABLE (...)`（带或不带 `(+)`），`THE (查询)`，表函数，`(VALUES ...)`，`XMLTABLE`，`JSON_TABLE`，`ONLY (...)`，`CONTAINERS (...)`，`SHARDS (...)` 和 `HIERARCHIES (...)`。
+- 表之后：`PARTITION` 和 `SUBPARTITION`（也可带 `FOR`），`SAMPLE`，`AS OF`，`VERSIONS`，`PIVOT` 和 `UNPIVOT`。
+- `NATURAL`、`OUTER`、`LATERAL` 和 `APPLY` 不是 Oracle 的保留字：后面没有连接或查询时，它们仍是名字。
+- 尚未支持，因为语法中还没有：`MATCH_RECOGNIZE`，`GRAPH_TABLE`，查询中的外部表（`EXTERNAL`）和 `ANALYTIC VIEW (...)`。这样的文本里有宿主变量时，程序被拒绝（"not understood"）；没有时，文本原样发给数据库。
+- 测试：`tables_of_from_with_host_variables`、`tables_of_from_with_host_variables_with_the_database`、`names_of_tables_in_from`、`common_sql_of_oracle_is_understood`。
+
 ## Pro*COBOL 中 Oracle 自己的 SQL
 
 同样的语句中 Oracle 自己的 SQL 形式也以同样的方式报告：在最早有该形式的发行版之前报告，依据其 SQL Reference 的“What's New”（到 11.2 为止）或“Changes in This Release”（从 12.1 起）以及该语句的语法图（测试 `oracle_sql_of_pro_cobol` 和 `versions_of_pro_cobol`；页码在 `crates/cobaltite-grammars/src/pro_cobol/forms.rs` 和 `pro_cobol.rs` 中）。逐词比较了 SQL Reference 8.0 至 26（`reference/oracle`）：
@@ -671,7 +682,12 @@ E121-17，`DECLARE CURSOR` 的 `WITH HOLD`，属于预编译器，位于 `FOR` �
 | `WITH FUNCTION` 和 `PROCEDURE`；`LATERAL`；`CROSS APPLY`、`OUTER APPLY`；查询中的 `OFFSET` 和 `FETCH FIRST` 或 `NEXT`；`MATCH_RECOGNIZE`；`IS JSON`；`JSON_TABLE` | 12.1（19-17；19-22；19-32；19-41；19-44；6-21；7-154） |
 | `WINDOW` | 20（第 xxxii 页） |
 | `GRAPH_TABLE`；没有 `FROM` 的 `SELECT`；`UPDATE` 和 `DELETE` 的 `FROM` 或 `USING`；`RETURNING` 中的 `OLD` 和 `NEW`；`GROUP BY ALL` | 23 |
+| `PARTITION FOR`、`SUBPARTITION FOR` | 11.1（17-26） |
+| `AS OF` 和 `VERSIONS` 中的 `PERIOD FOR` | 12.1（19-7） |
+| `FROM` 中不带 `TABLE` 的表函数 | 18（PL/SQL Language Reference 18 的 12-56） |
+| 作为 `FROM` 中的表的 `VALUES` | 23（第 19 章第 48 页） |
 | `QUALIFY` | 26 |
+| `JOIN TO ONE` | 26（第 19 章第 47 页） |
 | `ORDER BY` 的 `NULLS FIRST`、`NULLS LAST` | 8.1.6（`order_by_clause`，Oracle8i SQL Reference 8.1.6 的 7-580） |
 | `FOR UPDATE` 的 `WAIT n` | 9.0（`for_update_clause`，Oracle9i SQL Reference 9.0.1 的 17-11） |
 | `CREATE MATERIALIZED VIEW` | 8.1.5（`CREATE MATERIALIZED VIEW / SNAPSHOT`，Oracle8i SQL Reference 8.1.5 的 7-300） |

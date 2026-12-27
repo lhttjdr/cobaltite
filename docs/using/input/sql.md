@@ -912,6 +912,17 @@ Not reported, as the Oracle8 SQL Reference 8.0 has them already, or they have no
 - E021-04 and E021-05, `CHARACTER_LENGTH` and `OCTET_LENGTH`, which Oracle has as `LENGTH` and `LENGTHB`
   (Table B-2 of 9.0.1 and 11.1): a call of a function, which may be one of the user.
 
+## Tables of FROM with host variables
+
+The tables of `FROM` can have host variables in them; the statement goes to the database as the program has it, in `run` and in Java. The syntax is `table_reference::=` and `join_clause::=` of SELECT (SQL Language Reference 26, pages 47 to 53 of chapter 19).
+
+- Joins: `JOIN` in all its forms, `NATURAL JOIN` also after a name of the table, `CROSS APPLY`, `OUTER APPLY`, `JOIN TO ONE (...)`, and `PARTITION BY` of an outer join.
+- Tables: a query, `LATERAL (query)`, `TABLE (...)` with or without `(+)`, `THE (query)`, a table function, `(VALUES ...)`, `XMLTABLE`, `JSON_TABLE`, `ONLY (...)`, `CONTAINERS (...)`, `SHARDS (...)` and `HIERARCHIES (...)`.
+- After a table: `PARTITION` and `SUBPARTITION` (also with `FOR`), `SAMPLE`, `AS OF`, `VERSIONS`, `PIVOT` and `UNPIVOT`.
+- `NATURAL`, `OUTER`, `LATERAL` and `APPLY` are not reserved words of Oracle: each stays a name where the join or the query does not follow.
+- Not yet, as the grammar does not have them: `MATCH_RECOGNIZE`, `GRAPH_TABLE`, external tables in the query (`EXTERNAL`) and `ANALYTIC VIEW (...)`. With a host variable in such a text the program is refused ("not understood"); without one the text goes to the database.
+- Tests: `tables_of_from_with_host_variables`, `tables_of_from_with_host_variables_with_the_database`, `names_of_tables_in_from`, `common_sql_of_oracle_is_understood`.
+
 ## Oracle's own SQL in Pro*COBOL
 
 The forms of Oracle's own SQL in the same statements are reported in the same way, before the first
@@ -933,7 +944,12 @@ release whose SQL Reference has them, by its "What's New" (to 11.2) or "Changes 
 | `WITH FUNCTION` and `PROCEDURE`; `LATERAL`; `CROSS APPLY`, `OUTER APPLY`; `OFFSET` and `FETCH FIRST` or `NEXT` in a query; `MATCH_RECOGNIZE`; `IS JSON`; `JSON_TABLE` | 12.1 (19-17; 19-22; 19-32; 19-41; 19-44; 6-21; 7-154) |
 | `WINDOW` | 20 (p. xxxii) |
 | `GRAPH_TABLE`; `SELECT` without `FROM`; `FROM` or `USING` of `UPDATE` and `DELETE`; `OLD` and `NEW` in `RETURNING`; `GROUP BY ALL` | 23 |
+| `PARTITION FOR`, `SUBPARTITION FOR` | 11.1 (17-26) |
+| `PERIOD FOR` in `AS OF` and `VERSIONS` | 12.1 (19-7) |
+| a table function in `FROM` without `TABLE` | 18 (12-56 of the PL/SQL Language Reference 18) |
+| `VALUES` as a table of `FROM` | 23 (page 48 of chapter 19) |
 | `QUALIFY` | 26 |
+| `JOIN TO ONE` | 26 (page 47 of chapter 19) |
 | `NULLS FIRST`, `NULLS LAST` of `ORDER BY` | 8.1.6 (`order_by_clause`, 7-580 of the Oracle8i SQL Reference 8.1.6) |
 | `WAIT n` of `FOR UPDATE` | 9.0 (`for_update_clause`, 17-11 of the Oracle9i SQL Reference 9.0.1) |
 | `CREATE MATERIALIZED VIEW` | 8.1.5 (`CREATE MATERIALIZED VIEW / SNAPSHOT`, 7-300 of the Oracle8i SQL Reference 8.1.5) |

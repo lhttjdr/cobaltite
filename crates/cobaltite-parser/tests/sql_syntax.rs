@@ -126,6 +126,44 @@ const CASES: &[(&str, &str, &str)] = &[
     ("flashback as of", "SELECT A INTO :X FROM T AS OF TIMESTAMP SYSDATE - 1", "Flashback Query"),
     ("partition query", "SELECT A INTO :X FROM T PARTITION (P1)", "SELECT"),
     ("outer join +", "SELECT A INTO :X FROM T, U WHERE T.K = U.K (+)", "Joins"),
+    // The tables of FROM, each in a statement with a host variable.
+    ("lateral", "SELECT V.B INTO :X FROM T A, LATERAL (SELECT U.B FROM U WHERE U.K = A.K AND U.C = :Y) V", "LATERAL"),
+    ("lateral join", "SELECT V.B INTO :X FROM T A LEFT OUTER JOIN LATERAL (SELECT U.B FROM U WHERE U.K = A.K) V ON V.B = :Y", "LATERAL"),
+    ("cross apply", "SELECT V.B INTO :X FROM T CROSS APPLY (SELECT U.B FROM U WHERE U.K = T.K AND U.C = :Y) V", "cross_outer_apply_clause"),
+    ("outer apply alias", "SELECT V.B INTO :X FROM T A OUTER APPLY (SELECT U.B FROM U WHERE U.K = A.K AND U.C = :Y) V WHERE A.C = :Y", "cross_outer_apply_clause"),
+    ("apply after on", "SELECT V.B INTO :X FROM T A JOIN U ON U.K = A.K OUTER APPLY TABLE(F(A.K, :Y)) V", "cross_outer_apply_clause"),
+    ("apply function", "SELECT V.B INTO :X FROM T A CROSS APPLY F(A.K, :Y) V", "cross_outer_apply_clause"),
+    ("join natural alias", "SELECT A.C INTO :X FROM T A NATURAL JOIN U B WHERE B.C = :Y", "join_clause"),
+    ("join natural inner", "SELECT A INTO :X FROM T NATURAL INNER JOIN (SELECT K FROM U WHERE C = :Y) B", "join_clause"),
+    ("join natural outer", "SELECT A.C INTO :X FROM T A NATURAL LEFT OUTER JOIN U NATURAL FULL JOIN V WHERE A.C = :Y", "join_clause"),
+    ("join natural after on", "SELECT A INTO :X FROM T JOIN U ON T.K = :Y NATURAL JOIN V", "join_clause"),
+    ("join partitioned", "SELECT A INTO :X FROM T A PARTITION BY (A.C) RIGHT OUTER JOIN U ON A.K = U.K AND U.C = :Y", "outer_join_clause"),
+    ("table function", "SELECT COLUMN_VALUE INTO :X FROM TABLE(F(:Y))", "table_collection_expression"),
+    ("table column outer", "SELECT A.C INTO :X FROM T A, TABLE(A.L) (+) B WHERE A.C = :Y", "table_collection_expression"),
+    ("table query", "SELECT B.C INTO :X FROM TABLE(SELECT L FROM T WHERE K = :Y) B", "table_collection_expression"),
+    ("the query", "SELECT B.C INTO :X FROM THE (SELECT L FROM T WHERE K = :Y) B", "table_collection_expression"),
+    ("function without table", "SELECT B.C INTO :X FROM PKG.F(:Y) B", "table_collection_expression"),
+    ("only", "SELECT A.C INTO :X FROM ONLY (V) A JOIN U ON A.K = :Y", "table_reference"),
+    ("partition for", "SELECT A INTO :X FROM T PARTITION FOR (DATE '2020-01-01') A JOIN U ON A.K = :Y", "partition_extension_clause"),
+    ("partition sample", "SELECT A INTO :X FROM T PARTITION (P1) SAMPLE (10) A JOIN U ON A.K = :Y", "query_table_expression"),
+    ("flashback period", "SELECT A INTO :X FROM T AS OF PERIOD FOR VT :Y", "flashback_query_clause"),
+    ("versions period", "SELECT A INTO :X FROM T VERSIONS PERIOD FOR VT BETWEEN :Y AND MAXVALUE", "flashback_query_clause"),
+    ("pivot names", "SELECT * FROM (SELECT C, D, B FROM T WHERE K = :Y) PIVOT (SUM(B) AS S, COUNT(*) N FOR (C, D) IN ((1, :Y) AS A, (2, 2) B))", "pivot_clause"),
+    ("pivot xml", "SELECT * FROM T PIVOT XML (SUM(B) FOR C IN (SELECT C FROM U WHERE K = :Y))", "pivot_clause"),
+    ("pivot xml any", "SELECT * FROM T PIVOT XML (SUM(B) FOR C IN (ANY)) A JOIN U ON U.K = :Y", "pivot_clause"),
+    ("unpivot literals", "SELECT * FROM T UNPIVOT INCLUDE NULLS ((A, B) FOR C IN ((D, E) AS ('d', 1), (F, G) AS 'f')) Q JOIN U ON U.K = :Y", "unpivot_clause"),
+    ("values table", "SELECT V.B INTO :X FROM (VALUES (1, :Y), (2, 'b')) V (A, B) WHERE V.A = 1", "values_clause"),
+    ("xmltable", "SELECT X.B INTO :X FROM T, XMLTABLE(XMLNAMESPACES(DEFAULT 'u'), '/a' PASSING BY VALUE T.D, :Y AS \"y\" COLUMNS N FOR ORDINALITY, B NUMBER PATH 'b' DEFAULT :Y, C VARCHAR2(10) PATH 'c') X", "XMLTABLE"),
+    ("containers", "SELECT C.A INTO :X FROM CONTAINERS(T) C JOIN U ON U.K = :Y", "containers_clause"),
+    ("shards", "SELECT C.A INTO :X FROM SHARDS(T) C JOIN U ON U.K = :Y", "shards_clause"),
+    ("join to one", "SELECT A.C INTO :X FROM T A JOIN TO ONE (U, V B, W) WHERE A.C = :Y", "join_to_one_clause"),
+    ("join to one on", "SELECT A.C INTO :X FROM T A JOIN TO ONE (LEFT OUTER JOIN U B ON A.K = B.K AND B.C IN (1, :Y) INNER JOIN V OUTER JOIN W ON W.K = :Y) CROSS JOIN Z", "join_to_one_clause"),
+    ("hierarchies", "SELECT H.A INTO :X FROM V HIERARCHIES (D.H1, H2) H JOIN U ON U.K = :Y", "query_table_expression"),
+    ("subpartition for", "SELECT A.B INTO :X FROM T SUBPARTITION FOR (:Y, 'b') A", "partition_extension_clause"),
+    ("update subpartition", "UPDATE T SUBPARTITION (P1) SET A = :Y", "partition_extension_clause"),
+    ("update partition for", "UPDATE T PARTITION FOR (:Y) SET A = :Y", "partition_extension_clause"),
+    ("delete partition for", "DELETE FROM T PARTITION FOR (:Y) WHERE A = :Y", "partition_extension_clause"),
+    ("insert partition for", "INSERT INTO T SUBPARTITION FOR (1, :Y) (A) VALUES (:Y)", "partition_extension_clause"),
     // DML
     ("insert values", "INSERT INTO T (A, B) VALUES (1, 'X')", "INSERT"),
     ("insert select", "INSERT INTO T (A, B) SELECT C, D FROM U", "INSERT"),
@@ -223,6 +261,58 @@ const CASES: &[(&str, &str, &str)] = &[
     ("sequence nextval", "SELECT SEQ.NEXTVAL INTO :X FROM DUAL", "Sequence Pseudocolumns"),
     ("bind variables", "SELECT A INTO :X:IND FROM T WHERE K = :K", "Pro*COBOL"),
 ];
+/// What follows a table in FROM is not taken for its name: NATURAL and OUTER are not reserved, so each is a name where no JOIN
+/// or APPLY is after it (join_clause::= and cross_outer_apply_clause::= of SELECT, SQL Language Reference 26, pages 52 and 53
+/// of chapter 19). A table with the hints of SQL Server is no function.
+#[test]
+fn names_of_tables_in_from() {
+    fn walk(t: &Rc<Tree>, name: &str, out: &mut Vec<String>) {
+        if t.is_node_named(name) {
+            out.push(words(&t.program_text()));
+        }
+        t.children().iter().for_each(|c| walk(c, name, out));
+    }
+    let nodes = |sql: &str, name: &str| {
+        let r = free(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nP.\n    EXEC SQL {sql} END-EXEC.\n    STOP RUN.\n"));
+        let mut out = Vec::new();
+        walk(r.tree.as_ref().unwrap(), name, &mut out);
+        out
+    };
+    let cases: &[(&str, &str, &[&str])] = &[
+        ("SELECT A INTO :X FROM T NATURAL JOIN U", "correlationName", &[]),
+        ("SELECT A INTO :X FROM T NATURAL JOIN U", "tableName", &["T", "U"]),
+        ("SELECT A INTO :X FROM T NATURAL, U", "correlationName", &["NATURAL"]),
+        ("SELECT A INTO :X FROM T NATURAL WHERE NATURAL.A = 1", "correlationName", &["NATURAL"]),
+        ("SELECT A INTO :X FROM T OUTER, U", "correlationName", &["OUTER"]),
+        ("SELECT A INTO :X FROM T OUTER APPLY (SELECT 1 FROM U) V", "correlationName", &["V"]),
+        ("SELECT A INTO :X FROM T CROSS APPLY (SELECT 1 FROM U) V", "applyOperator", &["CROSS APPLY"]),
+        ("SELECT A INTO :X FROM LATERAL L", "tableName", &["LATERAL"]),
+        ("SELECT A INTO :X FROM T, LATERAL (SELECT 1 FROM U) V", "lateralTable", &["LATERAL (SELECT 1 FROM U)"]),
+        ("SELECT A INTO :X FROM F(1) G", "tableFunction", &["F(1)"]),
+        ("SELECT A INTO :X FROM GRAPH_TABLE (G MATCH (P WHERE P.K = 1) COLUMNS (P.A AS A)) V WHERE A = 2", "graphTable", &["GRAPH_TABLE (G MATCH (P WHERE P.K = 1) COLUMNS (P.A AS A))"]),
+        ("SELECT A INTO :X FROM GRAPH_TABLE (G MATCH (P WHERE P.K = 1) COLUMNS (P.A AS A)) V WHERE A = 2", "correlationName", &["V"]),
+        ("SELECT A INTO :X FROM GRAPH_TABLE G", "graphTable", &[]),
+        ("SELECT A INTO :X FROM T (NOLOCK)", "tableFunction", &[]),
+        ("SELECT A INTO :X FROM T G (NOLOCK)", "correlationColumns", &[]),
+        ("SELECT A INTO :X FROM T (INDEX(1))", "tableFunction", &[]),
+        ("SELECT A INTO :X FROM ONLY (V) W", "tableName", &["V"]),
+        ("SELECT A INTO :X FROM T APPLY, U", "correlationName", &["APPLY"]),
+        ("SELECT A INTO :X FROM APPLY A", "tableName", &["APPLY"]),
+        ("SELECT A INTO :X FROM T A JOIN TO ONE (U, V)", "tableName", &["T", "U", "V"]),
+        ("SELECT A INTO :X FROM T A JOIN TO ONE (U, V)", "correlationName", &["A"]),
+        ("SELECT A INTO :X FROM T JOIN TO ONE (OUTER JOIN U OUTER JOIN V B INNER JOIN W)", "correlationName", &["B"]),
+        ("SELECT A INTO :X FROM T JOIN TO ONE ON T.K = ONE.K", "correlationName", &["ONE"]),
+        // Hints alone, also those for which Transact-SQL wants WITH.
+        ("SELECT A INTO :X FROM T (HOLDLOCK)", "tableName", &["T"]),
+        ("SELECT A INTO :X FROM T (NOLOCK, HOLDLOCK)", "tableName", &["T"]),
+        ("SELECT A INTO :X FROM T (NOLOCK INDEX = 1)", "tableName", &["T"]),
+        ("SELECT A INTO :X FROM T A (HOLDLOCK)", "correlationColumns", &[]),
+        ("SELECT A INTO :X FROM F(NOLOCK, B) G", "tableFunction", &["F(NOLOCK, B)"]),
+    ];
+    for (sql, node, expected) in cases {
+        assert_eq!(nodes(sql, node), *expected, "{node} of {sql}");
+    }
+}
 
 #[test]
 fn common_sql_of_oracle_is_understood() {

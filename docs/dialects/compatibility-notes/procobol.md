@@ -96,7 +96,8 @@ appendix of embedded SQL statements, and its "What's New"):
   `CONNECT_BY_ROOT` (10.1), `LOG ERRORS` (10.2), `PIVOT`, `UNPIVOT` and `SKIP LOCKED` (11.1), the recursive
   `WITH` (11.2), `LATERAL`, `APPLY`, `FETCH FIRST`, `MATCH_RECOGNIZE`, `IS JSON` and `JSON_TABLE` (12.1),
   `WINDOW` (20), `GRAPH_TABLE`, `SELECT` without `FROM`, the joins of `UPDATE` and `DELETE`, `OLD` and `NEW`
-  in `RETURNING` and `GROUP BY ALL` (23), `QUALIFY` (26) ([input.md](../../using/input/sql.md#oracles-own-sql-in-procobol)).
+  in `RETURNING` and `GROUP BY ALL` (23), `QUALIFY` and `JOIN TO ONE` (26), `PARTITION FOR` (11.1), `PERIOD FOR` (12.1), a table
+  function without `TABLE` (18), `VALUES` in `FROM` (23) ([input.md](../../using/input/sql.md#oracles-own-sql-in-procobol)).
 - 12.2: names of database objects of up to 128 bytes, before it 30 ("Changes in This Release" of the
   12.2 guide, p. xxviii; Release Notes 12.2, p. 1). Host variables and the names of cursors and
   statements "can be any length", of which the first 30 (31 for cursors) count (2-5, 6-22 of 10.2).

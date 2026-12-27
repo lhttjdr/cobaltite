@@ -654,6 +654,17 @@ Oracle8 SQL Reference 8.0 がすでに持っているか、独自の構文を持
 - F441、F442、F801、式の集合関数、`DISTINCT` 付きと外部参照付きのもの。F481、`IS NULL`（8.1.5 の表 B-1 の SQL92 Intermediate 48）。F561、完全な値式。F555、秒の小数部は 9.0 の日時の型とリテラルにだけあり、F051 と `DECLARE TABLE` で報告する。どれも独自の構文を持たない。
 - E021-04 と E021-05、`CHARACTER_LENGTH` と `OCTET_LENGTH`。Oracle では `LENGTH` と `LENGTHB` がそれにあたる（9.0.1 と 11.1 の表 B-2）。関数の呼出しで、利用者の関数であることもある。
 
+## FROM の表の中のホスト変数
+
+`FROM` の表の中にホスト変数を書けます。`run` でも Java でも、文はプログラムに書かれたとおりにデータベースへ送られます。構文は SELECT の `table_reference::=` と `join_clause::=` です（SQL Language Reference 26、19 章 47 から 53 ページ）。
+
+- 結合：すべての形の `JOIN`、`NATURAL JOIN`（表に別名があるときも）、`CROSS APPLY`、`OUTER APPLY`、`JOIN TO ONE (...)`、外部結合の `PARTITION BY`。
+- 表：問合せ、`LATERAL (問合せ)`、`TABLE (...)`（`(+)` があってもなくても）、`THE (問合せ)`、表関数、`(VALUES ...)`、`XMLTABLE`、`JSON_TABLE`、`ONLY (...)`、`CONTAINERS (...)`、`SHARDS (...)`、`HIERARCHIES (...)`。
+- 表の後：`PARTITION` と `SUBPARTITION`（`FOR` も）、`SAMPLE`、`AS OF`、`VERSIONS`、`PIVOT`、`UNPIVOT`。
+- `NATURAL`、`OUTER`、`LATERAL`、`APPLY` は Oracle の予約語ではありません。後に結合や問合せが続かなければ、名前のままです。
+- 文法にまだないため未対応：`MATCH_RECOGNIZE`、`GRAPH_TABLE`、問合せの中の外部表（`EXTERNAL`）、`ANALYTIC VIEW (...)`。このようなテキストの中にホスト変数があると、プログラムは拒否されます（"not understood"）。なければ、テキストはそのままデータベースへ送られます。
+- テスト：`tables_of_from_with_host_variables`、`tables_of_from_with_host_variables_with_the_database`、`names_of_tables_in_from`、`common_sql_of_oracle_is_understood`。
+
 ## Pro*COBOL における Oracle 独自の SQL
 
 同じ文の中の Oracle 独自の SQL の形も同じように報告します。その形を最初に持つリリースより前で、その SQL Reference の「What's New」（11.2 まで）か「Changes in This Release」（12.1 から）と文の構文図によります（テスト `oracle_sql_of_pro_cobol` と `versions_of_pro_cobol`。ページは `crates/cobaltite-grammars/src/pro_cobol/forms.rs` と `pro_cobol.rs` にあります）。SQL Reference 8.0 から 26（`reference/oracle`）を語ごとに比べました：
@@ -671,7 +682,12 @@ Oracle8 SQL Reference 8.0 がすでに持っているか、独自の構文を持
 | `WITH FUNCTION` と `PROCEDURE`、`LATERAL`、`CROSS APPLY`、`OUTER APPLY`、問合せの中の `OFFSET` と `FETCH FIRST` か `NEXT`、`MATCH_RECOGNIZE`、`IS JSON`、`JSON_TABLE` | 12.1（19-17、19-22、19-32、19-41、19-44、6-21、7-154） |
 | `WINDOW` | 20（xxxii ページ） |
 | `GRAPH_TABLE`、`FROM` のない `SELECT`、`UPDATE` と `DELETE` の `FROM` か `USING`、`RETURNING` の中の `OLD` と `NEW`、`GROUP BY ALL` | 23 |
+| `PARTITION FOR`、`SUBPARTITION FOR` | 11.1（17-26） |
+| `AS OF` と `VERSIONS` の中の `PERIOD FOR` | 12.1（19-7） |
+| `FROM` の中の `TABLE` のない表関数 | 18（PL/SQL Language Reference 18 の 12-56） |
+| `FROM` の表としての `VALUES` | 23（19 章 48 ページ） |
 | `QUALIFY` | 26 |
+| `JOIN TO ONE` | 26（第 19 章 47 ページ） |
 | `ORDER BY` の `NULLS FIRST`、`NULLS LAST` | 8.1.6（`order_by_clause`、Oracle8i SQL Reference 8.1.6 の 7-580） |
 | `FOR UPDATE` の `WAIT n` | 9.0（`for_update_clause`、Oracle9i SQL Reference 9.0.1 の 17-11） |
 | `CREATE MATERIALIZED VIEW` | 8.1.5（`CREATE MATERIALIZED VIEW / SNAPSHOT`、Oracle8i SQL Reference 8.1.5 の 7-300） |

@@ -29,6 +29,12 @@ use cobaltite_core::trees::Tree;
 /// "DELETE", "UPDATE", "Body of the cursor in a DECLARE CURSOR statement").
 const CHECKED: &[&str] = &["selectStatement", "withSelectStatement", "intoStatement", "insertStatement", "updateStatement", "deleteStatement", "declareCursorStatement"];
 
+/// What gives a query columns which are not those of the tables that DECLARE TABLE declares.
+const OTHER_SOURCES: &[&str] = &[
+    "derivedTable", "lateralTable", "valuesTable", "jsonTable", "xmlTable", "tableCollection", "containersTable", "graphTable", "tableFunction",
+    "hierarchiesClause", "pivotOrUnpivot", "correlationColumns",
+];
+
 /// Where `tableName` names a table of the statement, as its parent.
 const TABLE_PLACES: &[&str] = &["tableReference", "targetTable", "insertStatement", "multiTableInsert", "multiInsertInto"];
 
@@ -111,7 +117,7 @@ pub(super) fn objections(statement: &Rc<Tree>, declared: &Declared, userid: bool
     }
     let ctes: Vec<String> = below(statement, "cteName").iter().filter_map(|n| n.child_named("identifier")).map(|i| key(&i)).collect();
     // Unqualified columns only where every table is known by its columns.
-    let mut all_known = ctes.is_empty() && below(statement, "derivedTable").is_empty() && below(statement, "jsonTable").is_empty();
+    let mut all_known = ctes.is_empty() && OTHER_SOURCES.iter().all(|n| below(statement, n).is_empty());
     let mut sources: Vec<Source> = Vec::new();
     for table in below(statement, "tableName") {
         if !table.parent().is_some_and(|p| TABLE_PLACES.iter().any(|n| p.is_node_named(n))) {

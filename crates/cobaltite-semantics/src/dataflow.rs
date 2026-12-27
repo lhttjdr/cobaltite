@@ -976,18 +976,29 @@ pub fn table_by_correlation_name(statement: &Rc<Tree>) -> Option<Option<Rc<Tree>
     table_references(&from).into_iter().find(named).map(|r| r.child_named("tableName"))
 }
 
-/// The table references of a FROM, those of a joined table in parentheses too, but not those of a query in it.
+/// The table references of a FROM, those of a joined table in parentheses and of JOIN TO ONE too, but not those of a query
+/// in it.
 pub fn table_references(from: &Rc<Tree>) -> Vec<Rc<Tree>> {
     let mut out = Vec::new();
-    for list in from.children_named("tableReferenceList") {
-        for reference in list.children_named("tableReference") {
-            match reference.child_named("parenthesizedTableReference") {
+    for part in from.children_named("tableReferenceList").iter().flat_map(|list| list.children()) {
+        match part.name() {
+            Some("joinToOne") => out.extend(part.children_named("tableReference")),
+            Some("tableReference") => match part.child_named("parenthesizedTableReference") {
                 Some(joined) => out.extend(table_references(&joined)),
-                None => out.push(reference),
-            }
+                None => out.push(part),
+            },
+            _ => {}
         }
     }
     out
+}
+
+/// Whether a `tableReference` is what CROSS APPLY or OUTER APPLY is with, which sees the tables before it
+/// (cross_outer_apply_clause of SELECT, SQL Language Reference 26, page 86 of chapter 19).
+pub fn is_applied(reference: &Rc<Tree>) -> bool {
+    let Some(list) = reference.parent() else { return false };
+    let nodes: Vec<Rc<Tree>> = list.children().into_iter().filter(|c| c.is_node()).collect();
+    nodes.windows(2).any(|w| Rc::ptr_eq(&w[1], reference) && w[0].is_node_named("applyOperator"))
 }
 
 /// The tables in an SQL statement. Those which WITH defines are not any.
@@ -1002,7 +1013,7 @@ fn tables(exec: &Rc<Tree>) -> Vec<(String, Way)> {
 fn collect_tables(node: &Rc<Tree>, out: &mut Vec<(String, Way)>) {
     for c in node.children().into_iter().filter(|c| c.is_node()) {
         let way = match c.name().unwrap_or_default() {
-            "tableReference" | "mergeSourceTable" => Some(Way::In),
+            "tableReference" | "containersTable" | "mergeSourceTable" => Some(Way::In),
             // The table which the statement changes is named by its correlation name in FROM.
             "targetTable" if table_by_correlation_name(node).is_some() => {
                 out.extend(table_by_correlation_name(node).flatten().map(|name| (joined(&name), Way::Out)));

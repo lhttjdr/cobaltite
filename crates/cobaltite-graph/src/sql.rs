@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use cobaltite_core::data::{Tag, TokenRef};
 use cobaltite_core::trees::Tree;
-use cobaltite_semantics::dataflow::{dynamic_literals, has_literal_text, sql_tables, table_by_correlation_name, table_references};
+use cobaltite_semantics::dataflow::{dynamic_literals, has_literal_text, is_applied, sql_tables, table_by_correlation_name, table_references};
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::Program;
 
@@ -360,10 +360,12 @@ impl Scope {
 
     fn add_from(&mut self, from: &Rc<Tree>, queries: &Queries) {
         for reference in table_references(from) {
-            let query = reference.child_named("derivedTable").or_else(|| reference.child_named("jsonTable"));
-            // PIVOT and UNPIVOT give columns of their own.
-            let table = reference.child_named("tableName").filter(|_| !reference.has_child("pivotOrUnpivot"));
-            let query = query.filter(|_| !reference.has_child("pivotOrUnpivot"));
+            let query = ["derivedTable", "lateralTable", "jsonTable"].iter().find_map(|n| reference.child_named(n));
+            // PIVOT and UNPIVOT give columns of their own, and so do the hierarchies of an analytic view and an alias
+            // with names for the columns.
+            let own = ["pivotOrUnpivot", "hierarchiesClause", "correlationColumns"].iter().any(|n| reference.has_child(n));
+            let table = reference.child_named("tableName").filter(|_| !own);
+            let query = query.filter(|_| !own);
             self.add(table, reference.child_named("correlationName"), query.map_or(Source::Unread, Source::Query), queries);
         }
     }
@@ -410,7 +412,9 @@ fn scopes(column: &Rc<Tree>, queries: &Queries) -> Vec<Scope> {
     let mut out = Vec::new();
     let mut inner = column.clone();
     while let Some(node) = inner.parent() {
-        if ["derivedTable", "commonTableExpression", "mergeSourceValues", "targetTable", "sqlStatement"].iter().any(|n| node.is_node_named(n)) {
+        // Not a query which sees the tables beside it: one after APPLY, or a `lateralTable`.
+        let applied = node.is_node_named("derivedTable") && node.parent().is_some_and(|r| is_applied(&r));
+        if !applied && ["derivedTable", "commonTableExpression", "mergeSourceValues", "targetTable", "sqlStatement"].iter().any(|n| node.is_node_named(n)) {
             break;
         }
         let beside = node.is_node_named("selectStatement") && (inner.is_node_named("selectStatement") || inner.is_node_named("subquery"));

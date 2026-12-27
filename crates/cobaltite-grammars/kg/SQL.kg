@@ -4116,6 +4116,37 @@ def jsonObjectagg =
     [ jsonFilter ]
 end
 
+# XMLTABLE ( [ XMLNAMESPACES ( ... ) , ] 'query' [ PASSING [ BY VALUE ] expr [ AS name ] [, ...] ] [ RETURNING
+# SEQUENCE BY REF ] [ COLUMNS ... ] ) of a FROM clause (XMLTABLE, 5-232 of the SQL Reference 10.2; chapter 7 of the
+# SQL Language Reference 26).
+def xmlTable =
+    'XMLTABLE' '(' [ xmlTableNamespaces ',' ] stringLiteral [ xmlTablePassing ] [ xmlTableSequence ]
+    [ 'COLUMNS' xmlTableColumn (',' xmlTableColumn)* ] ')'
+
+  where def xmlTableNamespaces =
+      'XMLNAMESPACES' '(' xmlTableNamespace (',' xmlTableNamespace)* ')'
+
+    where def xmlTableNamespace =  ( DEFAULT stringLiteral | stringLiteral AS identifier )  end
+  end
+
+  where def xmlTablePassing =
+      PASSING [ BY 'VALUE' ] xmlTableItem (',' xmlTableItem)*
+
+    where def xmlTableItem =  extendedValueExpression [ AS identifier ]  end
+  end
+
+  where def xmlTableSequence =  RETURNING 'SEQUENCE' BY 'REF'  end
+
+  # XML_table_column::=: FOR ORDINALITY, or a type, the path in the row and the value where nothing is there.
+  where def xmlTableColumn =
+      identifier
+      ( FOR 'ORDINALITY'
+      | ( 'XMLTYPE' [ '(' 'SEQUENCE' ')' BY 'REF' ] | dataType )
+        [ 'PATH' stringLiteral ] [ DEFAULT extendedValueExpression ]
+      )
+  end
+end
+
 # JSON_TABLE ( expr [ FORMAT JSON ] [ , path ] [ ON ERROR ] [ TYPE ( STRICT | LAX ) ] [ ON EMPTY ]
 # COLUMNS ( ... ) ) of a FROM clause. The column definitions have many forms (JSON_columns_clause), and
 # are taken as water; each of its parentheses is balanced.
@@ -4500,19 +4531,86 @@ private def modelStart =
     MODEL ( IGNORE | KEEP | UNIQUE | RETURN | REFERENCE | MAIN | PARTITION BY | DIMENSION BY )
 end
 
+# What begins a natural join (NATURAL is not reserved in Oracle, and may be the name of a table elsewhere):
+# inner_cross_join_clause::= and outer_join_clause::= of SELECT, SQL Language Reference 26, pages 52 and 53 of
+# chapter 19.
+private def naturalJoin =
+    'NATURAL' [ INNER | ( LEFT | RIGHT | FULL ) [ OUTER ] ] JOIN
+end
+
+# The hints of SQL Server alone, without WITH, after a table: (HOLDLOCK), (NOLOCK, INDEX(I1, 2)). Only looked for, so that
+# neither a function nor names of columns are read there; tableHintAlone has those which "Table hints" of Transact-SQL
+# lists so.
+private def hintsAlone =
+    '(' hintAlone ( [','] hintAlone )* ')'
+
+  where private def hintAlone =
+      ( 'NOLOCK' | 'READUNCOMMITTED' | 'UPDLOCK' | 'REPEATABLEREAD' | 'SERIALIZABLE' | 'READCOMMITTED' | 'READCOMMITTEDLOCK'
+      | 'TABLOCK' | 'TABLOCKX' | 'PAGLOCK' | 'ROWLOCK' | 'NOWAIT' | 'READPAST' | 'XLOCK' | 'SNAPSHOT' | 'NOEXPAND'
+      | 'HOLDLOCK' | 'FASTFIRSTROW' | 'FORCESCAN'
+      | ( 'INDEX' | 'FORCESEEK' ) [ '=' ]
+        [ '(' hintAloneValue (',' hintAloneValue)* ')' | hintAloneValue ]
+      )
+  end
+
+  where private def hintAloneValue =
+      ( identifier | numericLiteral ) [ '(' identifier (',' identifier)* ')' ]
+  end
+end
+
+# [Oracle SELECT] flashback_query_clause, before the alias (SQL Reference 9.2, 18-6; 10.1, 19-6).
+def flashbackQuery =
+    ( VERSIONS ( BETWEEN ( SCN | TIMESTAMP ) | validTime BETWEEN )
+      ( MINVALUE | extendedValueExpression ) AND ( MAXVALUE | extendedValueExpression )
+    | AS OF ( SCN | TIMESTAMP | validTime ) extendedValueExpression
+    )
+
+  # PERIOD FOR valid_time_column, of Temporal Validity (SQL Language Reference 12.1, 19-7).
+  where def validTime =  'PERIOD' FOR identifier  end
+end
+
 def tableReferenceList =
-    tableReference ( joinOperator tableReference [joinCondition] )*
+    tableReference ( joinToOne | joinOperator tableReference [joinCondition] )*
+
+  # Oracle: join_to_one_clause::= (SELECT, SQL Language Reference 26, page 47 of chapter 19). ON can be left out, a comma
+  # is for LEFT OUTER JOIN, and there are no queries ("jto_table_expression", page 88). A name of the table is not the
+  # OUTER of the next join.
+  where def joinToOne =
+      JOIN 'TO' 'ONE' '(' [ toOneJoin ] toOneTable ( ( ',' | toOneJoin ) toOneTable )* ')'
+
+    where private def toOneJoin =  ( INNER | [ LEFT ] OUTER ) JOIN  end
+
+    where private def toOneTable =
+        tableReference: ( tableName [ flashbackQuery ] [ (%not ( toOneJoin | ON )) (correlationName: identifier) ] )
+        [ ON ( %balancing
+                    <{ '(' } { ')' }>
+                    <{ '[' } { ']' }>
+                    <{ '{' } { '}' }>
+                    <{ leftBracketTrigraph } { rightBracketTrigraph }>
+                  ( ( searchCondition
+                    | unknown: _*
+                    ) %upto { %notnested ( ')' | ',' | toOneJoin ) } )
+             )
+        ]
+    end
+  end
 
   # Tables are separated either by a comma (cross join) or by an explicit
   # join operator. Either way each table surfaces as its own tableReference.
   where private def joinOperator =
       ( ','
+      | applyOperator
+      | naturalJoin
       | [ INNER
         | ( LEFT | RIGHT | FULL ) [ OUTER ]
         | CROSS
-        ] JOIN
+        ] JOIN (%not ( 'TO' 'ONE' '(' ))
       )
   end
+
+  # Oracle: cross_outer_apply_clause::= (SELECT, SQL Language Reference 12.1, 19-10; 26, page 53 of chapter 19);
+  # SQL Server has the same ("FROM" of Transact-SQL). What follows sees the tables before it.
+  where def applyOperator =  ( CROSS | OUTER ) 'APPLY'  end
 
   # The ON / USING predicate of a join is skipped as water, bounded before the
   # next join, the next table-list separator, or the end of the FROM clause.
@@ -4539,7 +4637,7 @@ def tableReferenceList =
   where private def afterJoinCondition =
       ( %notnested ( ')'
                    | ','
-                   | INNER | LEFT | RIGHT | FULL | CROSS | JOIN
+                   | INNER | LEFT | RIGHT | FULL | CROSS | JOIN | naturalJoin | OUTER 'APPLY'
                    | WHERE | GROUP BY | HAVING | ORDER BY | FETCH FIRST
                    | UNION | EXCEPT | MINUS | INTERSECT | START WITH | CONNECT BY | modelStart | WITH )
       | WINDOW | FOR | OPTIMIZE | QUERYNO | eof )
@@ -4566,12 +4664,18 @@ def tableHints =
 end
 
 def tableReference =
-    ( parenthesizedTableReference | derivedTable | jsonTable | tableName )
-    [ sampleClause ]
-    [ partitionExtension ]
+    ( parenthesizedTableReference | lateralTable | valuesTable | derivedTable | jsonTable | xmlTable
+    | tableCollection | containersTable | graphTable
+    # Oracle: ONLY of a view of a hierarchy (table_reference::= of SELECT).
+    | ONLY '(' tableName ')'
+    | tableFunction
+    | tableName [ hierarchiesClause ]
+    )
+    # query_table_expression::= has the partition before SAMPLE.
+    [ partitionExtension [ sampleClause ] | sampleClause [ partitionExtension ] ]
     [ flashbackQuery ]
     pivotOrUnpivot*
-    [ [AS] (%not reservedAfterTableReference) correlationName ]
+    [ [AS] (%not reservedAfterTableReference) correlationName [ (%not hintsAlone) correlationColumns ] ]
     [ tableHints | tableHintAlone ]
     [ queryPartition ]
 
@@ -4581,20 +4685,78 @@ def tableReference =
           | 'PAGLOCK' | 'ROWLOCK' | 'NOWAIT' | 'READPAST' | 'XLOCK' | 'SNAPSHOT' | 'NOEXPAND' ) ')'
   end
 
+  # The names which the alias gives to the columns: c_alias of values_clause::= of Oracle (SELECT, SQL Language
+  # Reference 23, page 48 of chapter 19), and after a query in FROM in other databases.
+  where def correlationColumns =  '(' identifier (',' identifier)* ')'  end
+
+  # Oracle: a lateral inline view, a query which sees the tables before it (LATERAL of SELECT, SQL Language
+  # Reference 12.1, 19-22; 26, page 72 of chapter 19). LATERAL is not reserved.
+  where def lateralTable =  'LATERAL' subquery  end
+
+  # Oracle: values_clause::= in FROM, the table value constructor (SELECT, SQL Language Reference 23 and 26).
+  where def valuesTable =
+      '(' VALUES valuesRow (',' valuesRow)* ')'
+
+    where def valuesRow =
+        ( '(' extendedValueExpression (',' extendedValueExpression)* ')'
+        | extendedValueExpression
+        )
+    end
+  end
+
+  # Oracle: table_collection_expression::=, TABLE (collection_expression) [ (+) ], where the collection is a
+  # query, a column, a function or a constructor and can be of the tables before it, and THE (query) of earlier
+  # releases (SELECT, SQL Language Reference 26, page 78 of chapter 19).
+  where def tableCollection =
+      ( 'TABLE' ( subquery | '(' extendedValueExpression ')' ) | 'THE' subquery )
+      [ outerCollectionMark ]
+
+    where def outerCollectionMark =  '(' '+' ')'  end
+  end
+
+  # Oracle: containers_clause::= and shards_clause::= (SELECT, SQL Language Reference 26, page 52 of chapter 19).
+  where def containersTable =  ( 'CONTAINERS' | 'SHARDS' ) '(' tableName ')'  end
+
+  # Oracle: GRAPH_TABLE ("GRAPH_TABLE Operator", SQL Language Reference 23, page 18 of chapter 4). What is in its
+  # parentheses is a language of patterns, which is not read: with a host variable in it the program is refused.
+  where def graphTable =
+      GRAPH_TABLE '(' ( %balancing <{ '(' } { ')' }> ( ( unknown: _* ) %upto { %notnested ')' } ) ) ')'
+  end
+
+  # A function whose rows are a table: collection_expression of cross_outer_apply_clause::= of Oracle, and without
+  # TABLE from 18 on ("The TABLE operator is optional when the table function arguments list or empty list ()
+  # appears", PL/SQL Language Reference 18, 12-56); SQL Server has the same. Not a table with its hints, as
+  # T (NOLOCK) and T (INDEX(1)).
+  where def tableFunction =
+      tableFunctionName (%not hintsAlone) '(' [ functionArgument (',' functionArgument)* ] ')'
+
+    where def tableFunctionName =  identifier ('.' identifier)*  end
+  end
+
+  # Oracle: the hierarchies of an analytic view, query_table_expression::= (SELECT, SQL Language Reference 12.2, 19-43).
+  where def hierarchiesClause =
+      'HIERARCHIES' '(' hierarchyName (',' hierarchyName)* ')'
+
+    where def hierarchyName =  identifier ('.' identifier)*  end
+  end
+
   # Oracle: sample_clause::=, SAMPLE [BLOCK] (percent) [SEED (seed)] ("SAMPLE Clause", SELECT).
   where def sampleClause =
       SAMPLE [ BLOCK ] '(' numericLiteral ')' [ SEED '(' numericLiteral ')' ]
   end
 
   # Oracle: partition_extension_clause::=, PARTITION (partition) or SUBPARTITION (subpartition) of a
-  # table reference (SELECT).
+  # table reference (SELECT), or FOR and the values of its key (from 11.1).
   where def partitionExtension =
-      ( PARTITION | SUBPARTITION ) '(' identifier ')'
+      ( PARTITION | SUBPARTITION )
+      ( '(' identifier ')'
+      | FOR '(' extendedValueExpression (',' extendedValueExpression)* ')'
+      )
   end
 
   # Oracle: a parenthesised joined table, as T JOIN (U JOIN V ON ...) ON ...
   where def parenthesizedTableReference =
-      '(' (%not (SELECT | WITH)) tableReferenceList ')'
+      '(' (%not (SELECT | WITH | VALUES)) tableReferenceList ')'
   end
 
   # Oracle: pivot_clause and unpivot_clause after a table reference in FROM (PIVOT, UNPIVOT of the
@@ -4605,7 +4767,8 @@ def tableReference =
       )
 
     where def pivotAggregate =
-        functionName '(' [ extendedValueExpression ] ')' [ (%not (',' | ')' | FOR | XML)) identifier ]
+        functionName '(' [ DISTINCT | ALL ] [ '*' | extendedValueExpression (',' extendedValueExpression)* ] ')'
+        [ [AS] (%not (',' | ')' | FOR | XML)) identifier ]
       where def functionName =  identifier  end
     end
 
@@ -4615,9 +4778,16 @@ def tableReference =
         )
     end
 
+    # pivot_in_clause::=: values, each with a name, or with XML a query or ANY.
     where def pivotInList =
-        '(' pivotInValue (',' pivotInValue)* ')'
-      where def pivotInValue =  ( extendedValueExpression | parenthesizedExpression ) [ AS identifier ]  end
+        ( subquery
+        | '(' 'ANY' (',' 'ANY')* ')'
+        | '(' pivotInValue (',' pivotInValue)* ')'
+        )
+      where def pivotInValue =
+          ( '(' extendedValueExpression (',' extendedValueExpression)* ')' | extendedValueExpression )
+          [ [AS] identifier ]
+      end
     end
 
     where def unpivotColumns =
@@ -4628,16 +4798,16 @@ def tableReference =
 
     where def unpivotInList =
         '(' unpivotInValue (',' unpivotInValue)* ')'
-      where def unpivotInValue =  extendedValueExpression [ AS identifier ]  end
-    end
-  end
+      # unpivot_in_clause::=: a column or columns, AS a literal or literals.
+      where def unpivotInValue =
+          ( '(' columnReference (',' columnReference)* ')' | columnReference )
+          [ AS ( '(' unpivotLiteral (',' unpivotLiteral)* ')' | unpivotLiteral ) ]
+      end
 
-  # [Oracle SELECT] flashback_query_clause, before the alias (SQL Reference 9.2, 18-6; 10.1, 19-6).
-  where def flashbackQuery =
-      ( VERSIONS BETWEEN ( SCN | TIMESTAMP )
-        ( MINVALUE | extendedValueExpression ) AND ( MAXVALUE | extendedValueExpression )
-      | AS OF ( SCN | TIMESTAMP ) extendedValueExpression
-      )
+      where def unpivotLiteral =
+          ( datetimeLiteral | nationalLiteral | numericLiteral | signedNumericLiteral | identifier | stringLiteral )
+      end
+    end
   end
 
   where def correlationName =  identifier  end
@@ -4663,6 +4833,7 @@ def tableReference =
       | UNION | EXCEPT | MINUS | INTERSECT
       | START WITH | CONNECT BY | PARTITION BY        # [Oracle SELECT]
       | modelStart                                    # [Oracle SELECT]
+      | naturalJoin | OUTER 'APPLY'                   # [Oracle SELECT]
       | OPTIMIZE | QUERYNO                            # [IBM DB2 SQL Statements]
       | INTO                                         # [OpenESQL SET OPTION]
       )
@@ -4698,9 +4869,13 @@ end
 
 def targetTable =  ( ONLY '(' tableName ')' | tableName [ targetPartition ] | subquery )   end
 
-# The partition of the table which a statement changes: its name (G E-23, E-40, E-64).
+# The partition of the table which a statement changes: its name (G E-23, E-40, E-64); a subpartition, and FOR with
+# the values of the key: partition_extension_clause::= (DELETE, SQL Language Reference 11.1, 17-26).
 def targetPartition =
-    PARTITION '(' identifier ')'
+    ( PARTITION | SUBPARTITION )
+    ( '(' identifier ')'
+    | FOR '(' extendedValueExpression (',' extendedValueExpression)* ')'
+    )
 end
 
 # A parenthesised subquery.
