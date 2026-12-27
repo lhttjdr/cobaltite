@@ -167,18 +167,26 @@ fn dialect_mf_sets_fastinit_from_3_0_hrcdrhcdirb7() {
     }
 }
 
-/// HRCDRHCDIRB0: DIALECT"ANS85" sets COMS85 in 2.1 to 4.0, which the compilers from level 13 on do not support (COBCH1895),
-/// so the program is refused before it runs; from 5.0 on it does not, and the program runs.
+/// HRCDRHCDIRB0: DIALECT"ANS85" sets COMS85 in 2.1 to 4.0, which allows the syntax of the communication module (HRCDRHCDIR22).
+/// The compilers from level 13 on do not support the module (COBCH1895), so a program with a CD is refused before it runs, and
+/// one without runs. From 5.0 on the dialect does not set it, and there is no such directive.
 #[test]
 fn dialect_ans85_sets_coms85_up_to_4_0_hrcdrhcdirb0() {
     let source = fixed("DIALECT\"ANS85\"", "01 N PIC 9 VALUE 7.", "    DISPLAY N");
-    let coms85 = "not supported: the option DIALECT\"ANS85\", as it sets COMS85: not supported: the option COMS85, as the compiler does not support the communication module from level 13 on (COBCH1895)";
-    for syntax in ["MF:VC-2.1", "MF:VC-2.2-U1", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:LEVEL-18", "MF:VC-3.0", "MF:VC-4.0", "MF:LEVEL-19"] {
-        refused(at(&source, syntax), coms85);
-        refused(lowered(&fixed("", "01 N PIC 9 VALUE 7.", "    DISPLAY N"), syntax, &["DIALECT\"ANS85\""]), coms85);
+    let with_cd = |options: &str| fixed(options, "01 N PIC 9 VALUE 7.\nCOMMUNICATION SECTION.\nCD C FOR INPUT.\n01 C-REC PIC X(87).", "    DISPLAY N");
+    let none = "this compiler does not have the communication module of COBOL 85, by the rule run.communication";
+    for syntax in ["MF:LEVEL-13", "MF:LEVEL-15", "MF:VC-2.1", "MF:VC-2.2-U1", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:LEVEL-18", "MF:VC-3.0", "MF:VC-4.0", "MF:LEVEL-19"] {
+        for directive in ["DIALECT\"ANS85\"", "COMS85"] {
+            assert_eq!(shown(at(&fixed(directive, "01 N PIC 9 VALUE 7.", "    DISPLAY N"), syntax)), "7\n", "{syntax} {directive}");
+            assert_eq!(shown(lowered(&fixed("", "01 N PIC 9 VALUE 7.", "    DISPLAY N"), syntax, &[directive])), "7\n", "{syntax} {directive}");
+            refused(at(&with_cd(directive), syntax), none);
+            refused(lowered(&with_cd(""), syntax, &[directive]), none);
+        }
     }
     for syntax in ["MF:VC-5.0", "MF:VC-6.0", "MF"] {
         assert_eq!(shown(at(&source, syntax)), "7\n", "{syntax}");
+        refused(at(&with_cd("DIALECT\"ANS85\""), syntax), none);
+        refused(at(&fixed("COMS85", "01 N PIC 9 VALUE 7.", "    DISPLAY N"), syntax), "not supported: the option COMS85, ");
     }
 }
 
@@ -352,8 +360,8 @@ fn comp5_byte_order_of_2_1_to_2_2_update_2_hrcdrhcdircd() {
 /// Before level 16 DIALECT"MF" and DIALECT"ANS85" set the lists of the books of their products (T0420): rhcdirb7 and rhcdirb0
 /// of the online help of Server Express 4.0 SP2 and 5.1 (level 12), which for 5.1 are those of 2.1 (HRCDRHCDIRB7, B0), as for
 /// levels 13 to 15 (REUZE Developer 6.0d). DIALECT"MF" has no FASTINIT there, so INITIALIZE leaves the FILLER items as they
-/// are; DIALECT"ANS85" sets COMS85, which level 12 has (atcomm of Server Express 4.0 SP2) and later levels do not
-/// (COBCH1895). At level 11 (cyadir of Server Express 2.0 and 2.2 SP1) DIALECT"MF" is taken, and up to level 10
+/// are; DIALECT"ANS85" sets COMS85, for the communication module, which level 12 has (atcomm of Server Express 4.0 SP2) and
+/// later levels do not (COBCH1895): a program without it runs at each of them. At level 11 (cyadir of Server Express 2.0 and 2.2 SP1) DIALECT"MF" is taken, and up to level 10
 /// there is no DIALECT (cyadir of Object COBOL 4.1).
 #[test]
 fn dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0() {
@@ -365,13 +373,9 @@ fn dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0() {
         assert_eq!(shown(lowered(&fixed("", data, procedure), syntax, &["DIALECT\"MF\""])), standard, "{syntax}");
         assert_eq!(shown(at(&fixed("", data, procedure), syntax)), standard, "{syntax}");
     }
-    for syntax in ["MF:LEVEL-12", "MF:SX-4.0-SP2"] {
+    for syntax in ["MF:LEVEL-12", "MF:SX-4.0-SP2", "MF:LEVEL-13", "MF:LEVEL-15"] {
         assert_eq!(shown(at(&fixed("DIALECT\"ANS85\"", data, procedure), syntax)), standard, "{syntax}");
-    }
-    let coms85 = "not supported: the option DIALECT\"ANS85\", as it sets COMS85: not supported: the option COMS85, as the compiler does not support the communication module from level 13 on (COBCH1895)";
-    for syntax in ["MF:LEVEL-13", "MF:LEVEL-15"] {
-        refused(at(&fixed("DIALECT\"ANS85\"", data, procedure), syntax), coms85);
-        refused(lowered(&fixed("", data, procedure), syntax, &["DIALECT\"ANS85\""]), coms85);
+        assert_eq!(shown(lowered(&fixed("", data, procedure), syntax, &["DIALECT\"ANS85\""])), standard, "{syntax}");
     }
     let none = "which is no directive of level 10: the book of the directives of Object COBOL 4.1 (cyadir) has no DIALECT";
     for syntax in ["MF:LEVEL-10", "MF:OC-4.1"] {

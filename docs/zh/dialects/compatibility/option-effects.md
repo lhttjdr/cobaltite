@@ -49,7 +49,17 @@
   - 内部函数处理相同的 ASCII 字符并给出 EBCDIC 字符，例如 `UPPER-CASE`、`NUMVAL` 和 `CURRENT-DATE`；`ORD`、`CHAR`、`MAX`、`MIN`、`ORD-MAX` 和 `ORD-MIN` 取字节本身，按 EBCDIC 的顺序（`ORD("A")` 是 194），`HEX-OF` 和 `BIT-OF` 以及 `HEX-TO-CHAR` 和 `BIT-TO-CHAR` 的结果也是如此。`NUMVAL-C` 的货币符号是程序的货币符号，和字面量一样是 EBCDIC。
   - 目前拒绝并给出原因的有：national 项和 DBCS 项（包括 `NATIONAL-OF` 和 `DISPLAY-OF`），程序得到命令行时的 `COMMAND-LINE-LINKAGE`（没有手册说明命令行是否转换，见[证据](../../evidence/micro-focus.md#micro-focus-command-line-linkage-with-charsetebcdic)），Micro Focus 对 `ACCEPT` 和 `DISPLAY` 的扩展（8.11.2 说对 EBCDIC 数据不支持），屏幕，通信模块，`EXEC SQL`，读取输入描述或写到输出的 `EXEC CICS` 命令，`EXEC DLI`，XML 和 JSON，对象和调试。`EXEC CICS` 的其他命令连同 EIB 以 EBCDIC 运行（[CICS](../../execution/cics.md#charsetebcdic)）。Java 拒绝 `CHARSET"EBCDIC"`。没有它的 `NATIVE"EBCDIC"` 被拒绝，因为那会按 EBCDIC 顺序比较 ASCII 字符；`CHARSET"ASCII"` 立即设定 `NATIVE"ASCII"`（HRCDRHCDIR4I）。
   - 设定它的方言（`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` 到 `"VSC24"`、`"COBOL370"` 到 `"COBOL372"`、`"ENTCOBOL"`、`"MVS"`、`"OS390"` 和 `"BS2000"`）设定其页面上的指令，并和所有 `DIALECT` 一样，以其中第一个不支持的指令为由被拒绝：`DIALECT"OSVS"` 是 `NOANS85`，`DIALECT"MVS"` 是 `COBFSTATCONV`。只有其页面上的每个指令都被支持时才接受该方言（HRCDRHCDIR2P）。逐一检查的结果（2026-12-17；由 options.rs 中的测试 `micro_focus_dialects_and_what_keeps_them_refused` 固定）：`ACU`、`ANS85` 和 `MF` 被接受。其余的因以下指令被拒绝（各自的拒绝理由和搜索记录见下文）：
-    - 其中最接近的 `"VSC23"`、`"VSC24"`、`"COBOL370"` 至 `"COBOL372"`、`"ENTCOBOL"` 和 `"OS390"`：仅因 `COBFSTATCONV`、`HOSTFD`、`INDD` 和 `OUTDD`。
+    - 其中最接近的 `"VSC23"`、`"VSC24"`、`"COBOL370"` 至 `"COBOL372"`、`"ENTCOBOL"` 和 `"OS390"`：因 `COBFSTATCONV`、`INDD` 和 `OUTDD`，另外按版本还有（HRCDRHCDIRB3、B5、B9、BC）：
+
+      | 版本 | 另外 |
+      | --- | --- |
+      | 2.1 至 2.2 Update 1 | 不带值的 `STICKY-LINKAGE`，其页面没有这种形式（HRCDRHCDIR6S）；`"ENTCOBOL"` 和 `"OS390"` 除外 |
+      | 2.2 Update 2 和 2.3 | `"OS390"` 的 `HOSTFD` |
+      | 2.3 Update 1 和 2 | `"ENTCOBOL"` 和 `"OS390"` 的 `HOSTFD` |
+      | 3.0 及以后 | `HOSTFD` |
+
+    - 大型机方言的页面上有 `FCDCAT`（`"ENTCOBOL"` 从 2.3 Update 1 起，其余从 3.0 起），这里的列表省略了它：它只通过 Enterprise Server 的目录起作用（GUID-9803B53C），而这里没有该目录。单独给出时它被拒绝。
+    - 页面上的两处笔误按相邻版本在同一位置的指令理解：`"ENTCOBOL"`（2.2 Update 2 和 2.3）的 `NONSYMBOL"NATIONAL"` 理解为 `NSYMBOL"NATIONAL"`，`"VSC23"` 和 `"VSC24"`（2.2 Update 2 至 2.3 Update 2）的 `COPYCOMMENT"7"` 理解为 `COPYLISTCOMMENT"7"`。
     - `"VSC21"` 和 `"VSC22"`：还因 `NOANS85`。
     - `"OSVS"` 和 `"DOSVS"`：还因 `NOANS85` 和 `ODOOSVS`。
     - `"MVS"`：还因 `PERFORM-TYPE"MVS"` 以及与 `FLAG"MVS"` 同用的 `FLAGAS"S"`。
@@ -198,7 +208,7 @@
   - 它的“$SET: Initial”使它只能在第一个程序之前；之后的 `$SET` 被拒绝。
   - 它的默认值是 `NONATIVE-FLOATING-POINT`。Server Express 4.0 SP2、5.0、5.1 的日文 cyadir 写的是 `NATIVE-FLOATING-POINT`，但 5.1 WrapPack 2 的英文原文和其他所有页面都写 `NONATIVE`（[evidence.md](../../evidence/micro-focus.md#native-floating-point-default)）。
 - 只有级别 12 及以下的手册才有的 72 个指令（Object COBOL 4.1 和 Server Express 1.0 至 4.0 SP2 的 cyadir；见 cobaltite-rules 的 `directives/MF.toml`），已逐个按其中的条目处理（options.rs 中的测试 `micro_focus_directives_up_to_level_12` 固定了每一个）。
-  - 从级别 13 起，该级别的列表中没有的就被拒绝：16 至 19 按其产品的指令列表，这些列表中 `EDITOR`、`ENSUITE`、`HOSTSIGNS`、`KEEPINT` 和 `TRUNCALLNAME` 到 18 都有，`FAULTFIND`、`FLAGCD` 和 `GNTANLZ` 在 16 有（在那里按级别 12 及以下处理）；13 至 15 是级别 16 没有的；20 至 23 按其产品的目录；最后的级别因为 Visual COBOL 11.0 的 430 个指令页面（HRCDRHCDIR01）中都没有；`COMS85` 按 COBCH1895 拒绝（见 [communication.md](../../execution/communication.md)）。
+  - 从级别 13 起，该级别的列表中没有的就被拒绝：16 至 19 按其产品的指令列表，这些列表中 `EDITOR`、`ENSUITE`、`HOSTSIGNS`、`KEEPINT` 和 `TRUNCALLNAME` 到 18 都有，`FAULTFIND`、`FLAGCD` 和 `GNTANLZ` 在 16 有（在那里按级别 12 及以下处理）；13 至 15 是级别 16 没有的；20 至 23 按其产品的目录；最后的级别因为 Visual COBOL 11.0 的 430 个指令页面（HRCDRHCDIR01）中都没有；`COMS85` 到 4.0 为止被接受（见 [communication.md](../../execution/communication.md)）。
   - 级别 12 及以下：已实现的有 `EXTINDEX`（Object COBOL 4.1 的 0107），使 `EXTERNAL` 记录中的表的索引名也成为 `EXTERNAL`，在所有有它们的程序中相同（Java 拒绝，因为那里索引是其程序的字段）；`TRUNCALLNAME`（Server Express 4.0 SP2 的 0172a），像后来的 `TRUNCCALLNAME` 一样截短 `CALL` 调用的名字。`FLAGCD` 见上文。
   - 不起作用而接受的有：用于列表、构建和调试用的文件、为 16 位机器生成的代码的指令（`64KPARA`、`64KSECT`、`ASMLIST`、`ASSUME`、`BROWSE`、`CHECKSTACK`、`CHIP`、`DATALIT`、`DEFFILE`、`DEFFILETYPE`、`DLL`、`FAULTFIND`、`FIXING`、`FLAG-CHIP`、`GNTANLZ`、`GNTLEVEL`、`INCLUDE-FILLER`、`KEEP-INT`、`LINKLIB`、`MASM`、`MFSCCS`、`MODEL`、`OPTSIZE`、`OPTSPEED`、`PARAS`、`PROTMODE`、`PUBLICENTRY`、`REALOVL`、`REGPARM`、`SEGCROSS`、`SEGSIZE`、`SHOWSHUFFLE`、`SMALLDD`、`SOURCE-EXT`、`TABLESEGCROSS`、`TARGET`、`TRICKLECHECK`，以及 `SIGNCOMPARE`，因为中间代码本来就像带它时那样比较）；允许这里本来就允许的东西的 `NESTCALL`、`NESTLOCALSTORAGE`、`MF-OO`（其保留字在该级别的语法中）和 `LINKCOUNT`（Object COBOL 4.1 的 0154，链接节项和 `EXTERNAL` 项的最大个数）；以及下面各指令的默认值。Personal COBOL for Windows 1.1 类库源程序中的 18 个 `$SET` 行（`MFOO`、`LINKCOUNT(n)`、`NOSMALLDD`、`LOCALCOUNT(n)`）在 `--dialect MF:OC-4.1` 或 12 及以下任一级别下照此接受，在最后的级别下除 `LOCALCOUNT` 外均拒绝（测试 `personal_cobol_class_library_directives`）。
   - 只从源程序之外接受：用于工具、条目不允许写在 `$SET` 中的 `ANALYZE`、`EANIM`、`EDITOR`、`GANIM`、`LOGICOPT`、`RNIM`、`STRUCT` 和 `XNIM`（在 `$SET` 中拒绝）。

@@ -60,7 +60,17 @@
   - 組み込み関数は同じ ASCII の文字で処理し、EBCDIC の文字を返します（`UPPER-CASE`、`NUMVAL`、`CURRENT-DATE` など）。`ORD`、`CHAR`、`MAX`、`MIN`、`ORD-MAX`、`ORD-MIN` はバイトそのものを EBCDIC の順序で扱います（`ORD("A")` は 194）。`HEX-OF` と `BIT-OF`、`HEX-TO-CHAR` と `BIT-TO-CHAR` の結果も同じです。`NUMVAL-C` の通貨記号はプログラムのもので、リテラルと同じく EBCDIC です。
   - 今のところ理由とともに拒否するもの：national 項目、DBCS 項目（`NATIONAL-OF` と `DISPLAY-OF` も）、プログラムがコマンド ラインを受け取る場合の `COMMAND-LINE-LINKAGE`（変換するかどうかを述べたマニュアルがありません。[証拠](../../evidence/micro-focus.md#micro-focus-command-line-linkage-with-charsetebcdic)を参照）、Micro Focus による `ACCEPT` と `DISPLAY` の拡張（8.11.2 は EBCDIC のデータではサポートされないとしています）、画面、通信モジュール、`EXEC SQL`、入力の記述を読むか出力に書く `EXEC CICS` のコマンド、`EXEC DLI`、XML と JSON、オブジェクト、デバッグ。`EXEC CICS` のほかのコマンドは EIB とともに EBCDIC で実行します（[CICS](../../execution/cics.md#charsetebcdic)）。Java は `CHARSET"EBCDIC"` を拒否します。それなしの `NATIVE"EBCDIC"` は、ASCII の文字を EBCDIC の順序で比較することになるので拒否します。`CHARSET"ASCII"` はすぐに `NATIVE"ASCII"` を設定します（HRCDRHCDIR4I）。
   - これを設定する方言（`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` から `"VSC24"`、`"COBOL370"` から `"COBOL372"`、`"ENTCOBOL"`、`"MVS"`、`"OS390"`、`"BS2000"`）は、ページにある指令を設定し、ほかの `DIALECT` と同じく、そのうちサポートしない最初の指令を理由に拒否します：`DIALECT"OSVS"` では `NOANS85`、`DIALECT"MVS"` では `COBFSTATCONV` です。方言は、そのページの指令がすべてサポートされるときだけ受け付けます（HRCDRHCDIR2P）。一つずつ調べた結果（2026-12-17。options.rs のテスト `micro_focus_dialects_and_what_keeps_them_refused` が一覧を固定）：`ACU`、`ANS85`、`MF` は受け付けます。残りは次の指令で拒否されます（それぞれを拒否する理由と調べたことは下を参照）：
-    - 残りでいちばん近い `"VSC23"`、`"VSC24"`、`"COBOL370"` から `"COBOL372"`、`"ENTCOBOL"`、`"OS390"`：`COBFSTATCONV`、`HOSTFD`、`INDD`、`OUTDD` だけで拒否されます。
+    - 残りでいちばん近い `"VSC23"`、`"VSC24"`、`"COBOL370"` から `"COBOL372"`、`"ENTCOBOL"`、`"OS390"`：`COBFSTATCONV`、`INDD`、`OUTDD` と、バージョンによってはさらに次のもので拒否されます（HRCDRHCDIRB3、B5、B9、BC）：
+
+      | バージョン | さらに |
+      | --- | --- |
+      | 2.1 から 2.2 Update 1 | 値のない `STICKY-LINKAGE`。そのページにない形です（HRCDRHCDIR6S）。`"ENTCOBOL"` と `"OS390"` を除きます |
+      | 2.2 Update 2 と 2.3 | `"OS390"` の `HOSTFD` |
+      | 2.3 Update 1 と 2 | `"ENTCOBOL"` と `"OS390"` の `HOSTFD` |
+      | 3.0 以降 | `HOSTFD` |
+
+    - メインフレーム方言のページには `FCDCAT` があります（`"ENTCOBOL"` は 2.3 Update 1 から、ほかは 3.0 から）が、ここの一覧では省いています。Enterprise Server のカタログを通してだけ働くもので（GUID-9803B53C）、ここにそのカタログはないからです。単独で指定すると拒否します。
+    - ページの誤記二つは、隣のバージョンで同じ位置にある指令と読みます。`"ENTCOBOL"`（2.2 Update 2 と 2.3）の `NONSYMBOL"NATIONAL"` は `NSYMBOL"NATIONAL"`、`"VSC23"` と `"VSC24"`（2.2 Update 2 から 2.3 Update 2）の `COPYCOMMENT"7"` は `COPYLISTCOMMENT"7"` です。
     - `"VSC21"` と `"VSC22"`：さらに `NOANS85`。
     - `"OSVS"` と `"DOSVS"`：さらに `NOANS85`、`ODOOSVS`。
     - `"MVS"`：さらに `PERFORM-TYPE"MVS"` と `FLAG"MVS"` での `FLAGAS"S"`。
@@ -209,7 +219,7 @@
   - その「$SET: Initial」により、最初のプログラムより前に限られます。それより後の `$SET` は拒否します。
   - デフォルトは `NONATIVE-FLOATING-POINT` です。Server Express 4.0 SP2、5.0、5.1 の日本語 cyadir は `NATIVE-FLOATING-POINT` と書いていますが、5.1 WrapPack 2 の英語の原文とほかのすべてのページは `NONATIVE` です（[evidence.md](../../evidence/micro-focus.md#native-floating-point-default)）。
 - レベル 12 までのマニュアルだけにある 72 の指令（Object COBOL 4.1 と Server Express 1.0 から 4.0 SP2 の cyadir。cobaltite-rules の `directives/MF.toml` を参照）は、それぞれそこにある項目から扱いを決めました（options.rs のテスト `micro_focus_directives_up_to_level_12` がそれぞれを固定します）。
-  - レベル 13 からは、そのレベルの一覧にないものを拒否します：16 から 19 はその製品の指令の一覧によります。これらの一覧には `EDITOR`、`ENSUITE`、`HOSTSIGNS`、`KEEPINT`、`TRUNCALLNAME` が 18 まであり、`FAULTFIND`、`FLAGCD`、`GNTANLZ` が 16 にあります（そこではレベル 12 までと同じに扱います）。13 から 15 はレベル 16 にないもの、20 から 23 はその製品の目次により、最後のレベルは Visual COBOL 11.0 の 430 の指令のページ（HRCDRHCDIR01）のどれにもないためです。`COMS85` は COBCH1895 によります（[communication.md](../../execution/communication.md) を参照）。
+  - レベル 13 からは、そのレベルの一覧にないものを拒否します：16 から 19 はその製品の指令の一覧によります。これらの一覧には `EDITOR`、`ENSUITE`、`HOSTSIGNS`、`KEEPINT`、`TRUNCALLNAME` が 18 まであり、`FAULTFIND`、`FLAGCD`、`GNTANLZ` が 16 にあります（そこではレベル 12 までと同じに扱います）。13 から 15 はレベル 16 にないもの、20 から 23 はその製品の目次により、最後のレベルは Visual COBOL 11.0 の 430 の指令のページ（HRCDRHCDIR01）のどれにもないためです。`COMS85` は 4.0 まで受け付けます（[communication.md](../../execution/communication.md) を参照）。
   - レベル 12 まで：実装したもの：`EXTINDEX`（Object COBOL 4.1 の 0107）で `EXTERNAL` レコードの表の指標名も `EXTERNAL` になり、それを持つすべてのプログラムで同じになります（Java は拒否します。そこでは指標はそのプログラムのフィールドだからです）。`TRUNCALLNAME`（Server Express 4.0 SP2 の 0172a）は、後の `TRUNCCALLNAME` と同じく `CALL` が呼ぶ名前を切り詰めます。`FLAGCD` は上で述べました。
   - 効果なしで受け付けるもの：リスト、ビルドとデバッグのためのファイル、16 ビット機のために生成するコードのための指令（`64KPARA`、`64KSECT`、`ASMLIST`、`ASSUME`、`BROWSE`、`CHECKSTACK`、`CHIP`、`DATALIT`、`DEFFILE`、`DEFFILETYPE`、`DLL`、`FAULTFIND`、`FIXING`、`FLAG-CHIP`、`GNTANLZ`、`GNTLEVEL`、`INCLUDE-FILLER`、`KEEP-INT`、`LINKLIB`、`MASM`、`MFSCCS`、`MODEL`、`OPTSIZE`、`OPTSPEED`、`PARAS`、`PROTMODE`、`PUBLICENTRY`、`REALOVL`、`REGPARM`、`SEGCROSS`、`SEGSIZE`、`SHOWSHUFFLE`、`SMALLDD`、`SOURCE-EXT`、`TABLESEGCROSS`、`TARGET`、`TRICKLECHECK`、そして中間コードはもともとこれがあるように比較するので `SIGNCOMPARE`）。ここではもともと認めるものを認める `NESTCALL`、`NESTLOCALSTORAGE`、`MF-OO`（その予約語はそのレベルの文法にあります）、`LINKCOUNT`（Object COBOL 4.1 の 0154、連絡節の項目と `EXTERNAL` 項目の最大数）。そして次に挙げるものの既定値。Personal COBOL for Windows 1.1 のクラスライブラリのソースにある 18 の `$SET` 行（`MFOO`、`LINKCOUNT(n)`、`NOSMALLDD`、`LOCALCOUNT(n)`）は、`--dialect MF:OC-4.1` または 12 以下のどのレベルでもこのように受け付け、最後のレベルでは `LOCALCOUNT` 以外を拒否します（テスト `personal_cobol_class_library_directives`）。
   - ソースの外からだけ受け付けるもの：ツール用で、項目が `$SET` に書くことを認めない `ANALYZE`、`EANIM`、`EDITOR`、`GANIM`、`LOGICOPT`、`RNIM`、`STRUCT`、`XNIM`（`$SET` では拒否）。

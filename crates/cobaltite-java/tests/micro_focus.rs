@@ -2975,3 +2975,14 @@ fn host_nummove_and_host_numcompare_are_refused_hrcdrhcdir8u_8t() {
         }
     }
 }
+
+/// DIALECT"ANS85" of 2.1 to 4.0 sets COMS85 (HRCDRHCDIRB0), which changes nothing in a program without the communication module:
+/// the same in Java as in the interpreter.
+#[test]
+fn dialect_ans85_with_coms85_hrcdrhcdirb0() {
+    let program = format!("$SET DIALECT\"ANS85\"\n{}", source("ANSI85", "01 N PIC 9 VALUE 7.", "DISPLAY 'RAN ' N. STOP RUN."));
+    for syntax in ["MF:VC-2.3-U2", "MF:VC-4.0"] {
+        let rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
+        common::with_rules(rules, || check_groups_by("mf-dialect-ans85-coms85", &[vec![program.clone()]], &[], Dialect::MicroFocus));
+    }
+}

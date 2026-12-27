@@ -4034,9 +4034,10 @@ fn dialect_book(rules: &Rules) -> Option<DialectBook> {
 /// hyphens. An added item takes the place of a removed one with the same name, else it comes at the end: the items which
 /// come at the end (NOEXTINDEX, NOOLDSTRSUB, NOFLAGCD, FLAGCD"W", INTLEVEL, COMS85, COMP5-BYTE-ORDER, INDD, OUTDD, ...) set
 /// nothing that another item of the list sets. Removing an item which the list of 11.0 here leaves out (FCDCAT) changes
-/// nothing. The pages keep their slips: NONSYMBOL"NATIONAL" (ENTCOBOL, 2.2 Update 2 and 2.3) and COPYCOMMENT"7" (VSC23 and
-/// VSC24, 2.2 Update 2 to 2.3 Update 2), which are no directives and refuse their dialects, as the others of those
-/// dialects do in any case. DOSVS has no page in 2.1 and 2.2 (see [`DOSVS_WITHOUT_PAGE`]).
+/// nothing. Two slips of the pages are read as what they stand for: NONSYMBOL"NATIONAL" (ENTCOBOL, 2.2 Update 2 and 2.3) as
+/// NSYMBOL"NATIONAL", which its page has from 2.3 Update 1 on, and COPYCOMMENT"7" (VSC23 and VSC24, 2.2 Update 2 to 2.3 Update
+/// 2) as COPYLISTCOMMENT"7", which their page has from 3.0 on and the other mainframe dialects have in the same versions; no
+/// directive has either name. DOSVS has no page in 2.1 and 2.2 (see [`DOSVS_WITHOUT_PAGE`]).
 const MF_DIALECT_CHANGES: &[(&[DialectBook], &[&str], &str)] = {
     use DialectBook::*;
     const UP_TO_22U1: &[DialectBook] = &[Ed21To22, Ed22U1];
@@ -4082,8 +4083,8 @@ const MF_DIALECT_CHANGES: &[(&[DialectBook], &[&str], &str)] = {
         (UP_TO_22U1, &["ENTCOBOL"], OLD_MAINFRAME),
         (UP_TO_22U1, &["ENTCOBOL"], r#"-ALIGN"4 OPT" -DPCINDATA"XML" -NSYMBOL"NATIONAL" -NOSEG -TRUNCCALLNAME"8" +ALIGN"4"
             +COMP5BYTEORDER"NATIVE" +COMS85 +STICKYLINKAGE"2""#),
-        (&[Ed22U2To23], &["ENTCOBOL"], r#"-ALIGN"4 OPT" -DPCINDATA"XML" -NOFASTINIT -HOSTFD -HOSTNUMCOMPARE -HOSTNUMMOVE -NSYMBOL"NATIONAL"
-            -TRUNCCALLNAME"8" +ALIGN"4" +COMS85 +NOEXTINDEX +HOSTNUMCOMPARE"2" +HOSTNUMMOVE"2" +NONSYMBOL"NATIONAL""#),
+        (&[Ed22U2To23], &["ENTCOBOL"], r#"-ALIGN"4 OPT" -DPCINDATA"XML" -NOFASTINIT -HOSTFD -HOSTNUMCOMPARE -HOSTNUMMOVE
+            -TRUNCCALLNAME"8" +ALIGN"4" +COMS85 +NOEXTINDEX +HOSTNUMCOMPARE"2" +HOSTNUMMOVE"2""#),
         (&[Ed23U1To23U2], &["ENTCOBOL"], r#"-ALIGN"4 OPT" -DPCINDATA"XML" -NOFASTINIT -HOSTNUMCOMPARE -HOSTNUMMOVE +ALIGN"4" +COMS85
             +NOEXTINDEX +HOSTNUMCOMPARE"2" +HOSTNUMMOVE"2""#),
         (&[Ed30, Ed40], &["ENTCOBOL"], r#"-DPCINDATA"XML" -HOSTNUMCOMPARE -HOSTNUMMOVE +COMS85 +NOEXTINDEX +HOSTNUMCOMPARE"2" +HOSTNUMMOVE"2""#),
@@ -4112,8 +4113,8 @@ const MF_DIALECT_CHANGES: &[(&[DialectBook], &[&str], &str)] = {
             +ALIGN"8" +NOEXTINDEX +HOSTNUMCOMPARE"2" +HOSTNUMMOVE"2""#),
         (UP_TO_22U1, &["VSC23", "VSC24"], OLD_MAINFRAME),
         (UP_TO_22U1, &["VSC23", "VSC24"], r#"-ALIGN"8 OPT" -NOSEG +ALIGN"8" +COMS85 +STICKYLINKAGE"#),
-        (FROM_22U2_TO_23U2, &["VSC23", "VSC24"], r#"-ALIGN"8 OPT" -COPYLISTCOMMENT"7" -NOFASTINIT -FCDCAT -HOSTFD -HOSTNUMCOMPARE -HOSTNUMMOVE
-            +ALIGN"8" +COMS85 +COPYCOMMENT"7" +NOEXTINDEX +HOSTNUMCOMPARE"2" +HOSTNUMMOVE"2""#),
+        (FROM_22U2_TO_23U2, &["VSC23", "VSC24"], r#"-ALIGN"8 OPT" -NOFASTINIT -FCDCAT -HOSTFD -HOSTNUMCOMPARE -HOSTNUMMOVE
+            +ALIGN"8" +COMS85 +NOEXTINDEX +HOSTNUMCOMPARE"2" +HOSTNUMMOVE"2""#),
         (&[Ed30, Ed40, Ed50], &["OSVS", "VSC21", "VSC22", "DOSVS"], r#"-HOSTNUMCOMPARE -HOSTNUMMOVE +NOEXTINDEX +HOSTNUMCOMPARE"2" +HOSTNUMMOVE"2""#),
         // GUID-890698BF: HOSTFD from 2.3 Update 1.
         (&[Ed22U1, Ed22U2To23], &["DOSVS"], r#"-ALIGN"8 OPT" -NOFASTINIT -HOSTFD -HOSTNUMCOMPARE -HOSTNUMMOVE +ALIGN"8" +NOEXTINDEX
@@ -4840,7 +4841,10 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("NOFDCLEAR", _) if is_plain => Effect::ClearAfterWrite(false),
         // Up to level 12 it adds what the standard of 1985 added to the communication module, which
         // the grammars mark (atcomm of Server Express 4.0 SP2, cyadir).
-        ("COMS85", _) if is_plain && given.mf_has_communication() => Effect::None,
+        // From level 13 to Visual COBOL and Enterprise Developer 4.0, whose lists still have the directive (HRCDRHCDIR22,
+        // HRCDRHCDIRB0) but whose compilers do not support the module (COBCH1895), it changes nothing: what is refused is the
+        // module in a program, by `run.communication` (cobaltite-ir, communication.rs).
+        ("COMS85", _) if is_plain && (given.mf_has_communication() || directive_files::micro_focus().has("COMS85", release_of_micro_focus(given)) == Some(true)) => Effect::None,
         ("COMS85", _) if is_plain => Refused("as the compiler does not support the communication module from level 13 on (COBCH1895)"),
         ("NOCOMS85", _) if is_plain => Effect::None,
         ("MS" | "IBMMS" | "PC1", _) => Effect::Ms(true),
@@ -6029,8 +6033,9 @@ mod tests {
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
         // Up to level 12 COMS85 adds to the communication module (atcomm of Server Express 4.0 SP2).
-        // Later levels refuse it by COBCH1895, though the lists of the directives of 2.1 to 4.0 have it.
-        for (syntax, why) in [("MF:LEVEL-12", None), ("MF:LEVEL-1", None), ("MF:LEVEL-13", Some("from level 13 on (COBCH1895)")), ("MF:LEVEL-19", Some("COBCH1895")), ("MF", Some("from level 13 on (COBCH1895)"))] {
+        // The lists of the directives of 2.1 to 4.0 have it too (HRCDRHCDIR22), where it changes nothing: a program with the
+        // module is refused (COBCH1895), see `run.communication`. From 5.0 on there is no such directive.
+        for (syntax, why) in [("MF:LEVEL-12", None), ("MF:LEVEL-1", None), ("MF:LEVEL-13", None), ("MF:LEVEL-15", None), ("MF:VC-2.1", None), ("MF:VC-2.3-U2", None), ("MF:VC-4.0", None), ("MF:LEVEL-19", None), ("MF:VC-5.0", Some("no directive")), ("MF", Some("from level 13 on (COBCH1895)"))] {
             let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
             rules.syntax = Some(syntax.into());
             let all = Settings::new(rules.into()).apply(&Line::Set("COMS85 NOCOMS85".into()), Place::BeforeAll);
@@ -6804,7 +6809,7 @@ mod tests {
     /// What DIALECT sets by the pages of each product (HRCDRHCDIRB0 to BC and GUID-890698BF of the Japanese Enterprise
     /// Developer 2.1 to 5.0; those of 6.0 to 10.0 are those of 11.0), T0401: the lists, and what differs through the
     /// settings: FASTINIT, which DIALECT"MF" sets only from 3.0 on (HRCDRHCDIRB7), COMS85, which DIALECT"ANS85" sets up to
-    /// 4.0 (HRCDRHCDIRB0) and which is refused from level 13 on, COMP5-BYTE-ORDER"NATIVE" (HRCDRHCDIRCD), which DIALECT"MF"
+    /// 4.0 (HRCDRHCDIRB0) and which changes nothing from level 13 on, COMP5-BYTE-ORDER"NATIVE" (HRCDRHCDIRCD), which DIALECT"MF"
     /// sets in 2.1 to 2.2 Update 1, DOSVS without a page in 2.1 and 2.2, and the names of COBOL/370 (HRCDRHCDIRB3, 5H, 53).
     #[test]
     fn micro_focus_dialect_sets_by_product_hrcdrhcdirb0_bc() {
@@ -6862,7 +6867,15 @@ mod tests {
             assert!(list("COBOL370", syntax).contains(&"RECMODE\"COB370\"".into()) && list("COBOL370", syntax).contains(&"HOSTNUMMOVE\"2\"".into()), "{syntax}");
         }
         assert!(list("MF", "MF:VC-2.1").contains(&"COMP5BYTEORDER\"NATIVE\"".into()) && !list("MF", "MF:VC-2.2-U2").iter().any(|i| i.starts_with("COMP5BYTEORDER")));
-        assert!(list("ENTCOBOL", "MF:VC-2.3").contains(&"NONSYMBOL\"NATIONAL\"".into()) && list("ENTCOBOL", "MF:VC-2.3-U1").contains(&"TRUNCCALLNAME\"8\"".into()));
+        // The two slips of the pages are read as the directives of the next versions (HRCDRHCDIRB5, HRCDRHCDIRBC).
+        for syntax in ["MF:VC-2.2-U2", "MF:VC-2.3", "MF:VC-2.3-U1"] {
+            assert_eq!(list("ENTCOBOL", syntax).iter().filter(|i| i.contains("NSYMBOL")).collect::<Vec<_>>(), ["NSYMBOL\"NATIONAL\""], "{syntax}");
+            for dialect in ["VSC23", "VSC24", "COBOL370"] {
+                let found = list(dialect, syntax);
+                assert_eq!(found.iter().filter(|i| i.starts_with("COPY") && i.contains("COMMENT")).collect::<Vec<_>>(), ["COPYLISTCOMMENT\"7\""], "{syntax} {dialect}");
+            }
+        }
+        assert!(list("ENTCOBOL", "MF:VC-2.3-U1").contains(&"TRUNCCALLNAME\"8\"".into()));
         assert!(list("ANS85", "MF:VC-3.0").contains(&"TRUNCCALLNAME\"8\"".into()) && list("ANS85", "MF:VC-4.0").contains(&"COMS85".into()) && !list("ANS85", "MF:VC-5.0").contains(&"COMS85".into()));
         assert!(list("MF", "MF:VC-3.0").contains(&"FASTINIT".into()) && list("MF", "MF:VC-5.0").contains(&"NOFLAGCD".into()) && !list("MF", "MF").contains(&"NOFLAGCD".into()));
         assert_eq!(micro_focus_dialect_of("MF", &rules("MF:LEVEL-12")), micro_focus_dialect("MF"));
@@ -6876,12 +6889,13 @@ mod tests {
         for syntax in ["MF:VC-3.0", "MF:VC-4.0", "MF:VC-5.0", "MF:VC-6.0", "MF"] {
             assert!(taken(syntax, "NOFASTINIT DIALECT\"MF\"").fast_init, "{syntax}");
         }
-        // ANS85 sets COMS85 up to 4.0, which the compilers of these levels do not support (COBCH1895).
-        let coms85 = "not supported: the option DIALECT\"ANS85\", as it sets COMS85: not supported: the option COMS85, as the compiler does not support the communication module from level 13 on (COBCH1895)";
-        for syntax in ["MF:VC-2.1", "MF:VC-2.2-U1", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:LEVEL-18", "MF:VC-3.0", "MF:VC-4.0", "MF:LEVEL-19"] {
-            assert_eq!(refused(syntax, "DIALECT\"ANS85\""), [coms85], "{syntax}");
+        // ANS85 sets COMS85 up to 4.0, which is taken: only a program with the communication module is refused (COBCH1895).
+        // TRUNCCALLNAME"8" is in its list from 3.0 on.
+        for syntax in ["MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:LEVEL-18"] {
+            let settings = taken(syntax, "DIALECT\"ANS85\"");
+            assert_eq!((settings.mf_dialect, settings.call_names_cut), ("ANS85", None), "{syntax}");
         }
-        for syntax in ["MF:VC-5.0", "MF:LEVEL-20", "MF"] {
+        for syntax in ["MF:VC-3.0", "MF:VC-4.0", "MF:LEVEL-19", "MF:VC-5.0", "MF:LEVEL-20", "MF"] {
             assert_eq!(taken(syntax, "DIALECT\"ANS85\"").call_names_cut, Some(8), "{syntax}");
         }
         // DOSVS has no page in 2.1 and 2.2; from 2.2 Update 1 on it is refused as it sets NOANS85, as at 11.0.
@@ -7038,16 +7052,12 @@ mod tests {
             assert!(settings.does_same(&Settings::new(rules(syntax))), "{syntax}");
             assert!(!settings.fast_init, "{syntax}");
         }
-        // DIALECT"ANS85": taken at level 12, which has the communication module with COMS85 (atcomm of Server Express 4.0 SP2);
-        // refused from level 13 on, as it sets COMS85 (COBCH1895).
-        for syntax in ["MF:LEVEL-12", "MF:SX-4.0-SP2", "MF:SX-5.0"] {
+        // DIALECT"ANS85": taken at level 12, which has the communication module with COMS85 (atcomm of Server Express 4.0 SP2),
+        // and from level 13 on, where a program with the module is refused (COBCH1895).
+        for syntax in ["MF:LEVEL-12", "MF:SX-4.0-SP2", "MF:SX-5.0", "MF:LEVEL-13", "MF:LEVEL-15"] {
             let (settings, out) = applied(syntax, "DIALECT\"ANS85\"");
             assert_eq!(out, Vec::<String>::new(), "{syntax}");
             assert_eq!(settings.mf_dialect, "ANS85", "{syntax}");
-        }
-        let coms85 = "not supported: the option DIALECT\"ANS85\", as it sets COMS85: not supported: the option COMS85, as the compiler does not support the communication module from level 13 on (COBCH1895)";
-        for syntax in ["MF:LEVEL-13", "MF:LEVEL-15"] {
-            assert_eq!(applied(syntax, "DIALECT\"ANS85\"").1, [coms85], "{syntax}");
         }
         // Level 11 (cyadir of Server Express 2.0 and 2.2 SP1): with DIALECT"MF" programs do the same as without it. NOAPOST in
         // its list is QUOTE, which is there too, so an APOST before it is undone and one after it counts. By itself NOAPOST is
@@ -8084,6 +8094,47 @@ mod tests {
             assert_eq!(found, *refused, "{dialect}");
             let all = refusals(Dialect::MicroFocus, Line::Set(format!("DIALECT\"{dialect}\"")), Place::BeforeAll);
             assert_eq!(all.is_empty(), refused.is_empty(), "{dialect}: {all:?}");
+        }
+    }
+
+    /// The same by product, for the dialects of COBOL for MVS and later, which come closest: the directives of their lists
+    /// which are refused (HRCDRHCDIRB3, B5, B9, BC of 2.1 to 5.0). COMS85, which they set up to 4.0, is none of them.
+    #[test]
+    fn what_keeps_mainframe_dialects_refused_by_product_hrcdrhcdirb3_b5_b9_bc() {
+        let keeps = |dialect: &str, syntax: &str| {
+            let rules = Rules::of(Dialect::MicroFocus).with_syntax(syntax);
+            let list = micro_focus_dialect_of(dialect, &rules).unwrap();
+            let mut s = Settings::new(rules);
+            let mut found = Vec::new();
+            for each in settings(list).unwrap() {
+                // As a list of DIALECT is taken.
+                let effect = match by_set(Family::MicroFocus)(&each, &s.rules) {
+                    Effect::MfAlone => Effect::NoMf(false),
+                    Effect::Dialect(..) | Effect::Acu(_) | Effect::Rm(_) => Effect::None,
+                    effect => effect,
+                };
+                if s.take(&each, effect, Family::MicroFocus, Place::BeforeAll).is_err() {
+                    found.push(each.name.clone());
+                }
+            }
+            found.sort();
+            found
+        };
+        let always = ["COBFSTATCONV", "INDD", "OUTDD"];
+        for dialect in ["VSC23", "VSC24", "COBOL370", "COBOL371", "COBOL372", "ENTCOBOL", "OS390"] {
+            for (syntaxes, more) in [
+                // STICKY-LINKAGE without a value, where its page asks for one (HRCDRHCDIR6S).
+                (&["MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U1"][..], (!matches!(dialect, "ENTCOBOL" | "OS390")).then_some("STICKYLINKAGE")),
+                (&["MF:VC-2.2-U2", "MF:VC-2.3"], (dialect == "OS390").then_some("HOSTFD")),
+                (&["MF:VC-2.3-U1", "MF:VC-2.3-U2"], matches!(dialect, "ENTCOBOL" | "OS390").then_some("HOSTFD")),
+                (&["MF:VC-3.0", "MF:VC-4.0", "MF:VC-5.0", "MF:VC-6.0", "MF"], Some("HOSTFD")),
+            ] {
+                let mut wanted: Vec<&str> = always.iter().copied().chain(more).collect();
+                wanted.sort_unstable();
+                for syntax in syntaxes {
+                    assert_eq!(keeps(dialect, syntax), wanted, "{dialect} {syntax}");
+                }
+            }
         }
     }
 

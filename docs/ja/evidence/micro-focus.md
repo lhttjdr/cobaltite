@@ -995,7 +995,7 @@ Enterprise Developer と Visual COBOL の 3.0 ～ 5.0 は一部の図の描き�
   - 2.1 ～ 2.3 Update 2：OPT のない ALIGN、MF に FASTINIT がない、ANS85 とほとんどのメインフレーム方言に COMS85、HOSTNUMMOVE"2" と HOSTNUMCOMPARE"2"、RECMODE"COB370" と PERFORM-TYPE"COB370"、NOEXTINDEX と NOOLDSTRSUB、MF には NOFLAGCD、ANS85 に TRUNCCALLNAME"8" がない。
   - 2.1 ～ 2.2 Update 1 ではさらに：COMP5-BYTE-ORDER"NATIVE"（MF、ENTCOBOL、OS390、BS2000）、値のない INDD・OUTDD・STICKY-LINKAGE、FLAGCD"W"。2.3 Update 1 は ENTCOBOL に TRUNCCALLNAME"8" と HOSTFD を、DOSVS に HOSTFD を加えます。
   - 3.0 と 4.0：ANS85 とメインフレーム方言にまだ COMS85、HOSTNUMMOVE"2"、NOEXTINDEX。5.0：COMS85 なし。6.0 ～ 10.0 は 11.0 と同じ。
-  - ページの誤記はそのまま残します：NONSYMBOL"NATIONAL"（2.2 Update 2 と 2.3 の ENTCOBOL）と COPYCOMMENT"7"（2.2 Update 2 ～ 2.3 Update 2 の VSC23 と VSC24）。これらの方言はいずれにしても拒否されます。
+  - ページの誤記。隣の版で同じ位置にある NSYMBOL"NATIONAL" と COPYLISTCOMMENT"7" と読みます：NONSYMBOL"NATIONAL"（2.2 Update 2 と 2.3 の ENTCOBOL）と COPYCOMMENT"7"（2.2 Update 2 ～ 2.3 Update 2 の VSC23 と VSC24）。これらの方言はいずれにしても拒否されます。
 - COB370 か COBOL370 か（2026-12-25 調査）：2.1 ～ 2.3 のページは食い違っています。そこでは DIALECT の名前を両方とも受け付けます。どちらの名前でも、一覧が COBFSTATCONV を設定して拒否されるので、名前に依存するプログラムはありません。COBFSTATCONV を将来サポートするなら、この名前は未規定動作の登録簿の項目になります。
   - 2.1 ～ 2.3：DIALECT のページ（HRCDRHCDIR2P）は COBOL370 だけを挙げ、HRCDRHCDIRB3 にリンクしています。そのページは DIALECT"COB370"、"COB371"、"COB372" と書き、英語のタイトルは "COB370, COB371 and COB372 DIALECT settings" です。
   - 2.3 Update 1 と 2：DIALECT のページは方言のページのタイトル "COB370, COB371, COB372" を挙げます。HRCDRHCDIRB3 は 2.3 と同じです。

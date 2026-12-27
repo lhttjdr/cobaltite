@@ -6439,6 +6439,12 @@ fn communication_of_micro_focus() {
     for level in ["MF:LEVEL-13", "MF"] {
         assert_eq!(with(level, "", cds, "CONTINUE."), ["COMMUNICATION"], "{level}");
     }
+    // COMS85 and DIALECT"ANS85", which sets it up to 4.0 (HRCDRHCDIR22, HRCDRHCDIRB0), do not bring it back.
+    for level in ["MF:LEVEL-13", "MF:VC-2.3-U2", "MF:LEVEL-19"] {
+        for directive in ["$SET COMS85\n", "$SET DIALECT\"ANS85\"\n"] {
+            assert_eq!(with(level, directive, cds, "CONTINUE."), ["COMMUNICATION"], "{level} {directive}");
+        }
+    }
     let both = "CD B FOR I-O STATUS KEY IS BSTAT.";
     for (cds, procedure, objected) in [
         (both, "CONTINUE.", vec!["CD"]),

@@ -132,7 +132,21 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     test `micro_focus_dialects_and_what_keeps_them_refused` in options.rs pins the lists): `ACU`, `ANS85` and `MF`
     are taken. The others are kept refused by these directives (see below for why each is refused and what was searched):
     - The cheapest of them, `"VSC23"`, `"VSC24"`, `"COBOL370"` to `"COBOL372"`, `"ENTCOBOL"` and
-      `"OS390"`: by `COBFSTATCONV`, `HOSTFD`, `INDD` and `OUTDD` alone.
+      `"OS390"`: by `COBFSTATCONV`, `INDD` and `OUTDD`, and by version also (HRCDRHCDIRB3, B5, B9, BC):
+
+      | Version | Besides |
+      | --- | --- |
+      | 2.1 to 2.2 Update 1 | `STICKY-LINKAGE` without a value, which its page does not have (HRCDRHCDIR6S), but not `"ENTCOBOL"` and `"OS390"` |
+      | 2.2 Update 2 and 2.3 | `HOSTFD` for `"OS390"` |
+      | 2.3 Update 1 and 2 | `HOSTFD` for `"ENTCOBOL"` and `"OS390"` |
+      | 3.0 and later | `HOSTFD` |
+
+    - `FCDCAT`, which the pages of the mainframe dialects have (that of `"ENTCOBOL"` from 2.3 Update 1 on, the others from 3.0
+      on), is left out of the lists here: it acts only through the catalog of Enterprise Server (GUID-9803B53C), which is not
+      there. Given by itself it is refused.
+    - Two slips of the pages are read as the directives which the neighbouring versions have in their place:
+      `NONSYMBOL"NATIONAL"` of `"ENTCOBOL"` (2.2 Update 2 and 2.3) as `NSYMBOL"NATIONAL"`, and `COPYCOMMENT"7"` of `"VSC23"` and
+      `"VSC24"` (2.2 Update 2 to 2.3 Update 2) as `COPYLISTCOMMENT"7"`.
     - `"VSC21"` and `"VSC22"`: also by `NOANS85`.
     - `"OSVS"` and `"DOSVS"`: also by `NOANS85` and `ODOOSVS`.
     - `"MVS"`: also by `PERFORM-TYPE"MVS"` and by `FLAGAS"S"` with `FLAG"MVS"`.
@@ -607,7 +621,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   `EDITOR`, `ENSUITE`, `HOSTSIGNS`, `KEEPINT` and `TRUNCALLNAME` up to 18 and `FAULTFIND`, `FLAGCD` and `GNTANLZ`
   at 16 (taken there as up to 12), at 13 to 15 where 16 does not have them, at 20 to 23 by the contents of
   their products, and at the last level as none of the 430 pages of the directives of Visual COBOL 11.0
-  (HRCDRHCDIR01) has them; `COMS85` by COBCH1895 (see [communication.md](../../execution/communication.md)). Up to level 12:
+  (HRCDRHCDIR01) has them; `COMS85` is taken up to 4.0 (see [communication.md](../../execution/communication.md)). Up to level 12:
   - Done: with `EXTINDEX` (0107 of Object COBOL 4.1) the index names of the tables of an `EXTERNAL` record are
     `EXTERNAL` as well, the same in all programs which have them (Java refuses them, as an index there is a field of
     its program); `TRUNCALLNAME` (0172a of Server Express 4.0 SP2) cuts the names which `CALL` calls, as

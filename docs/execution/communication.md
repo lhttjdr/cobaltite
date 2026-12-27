@@ -25,7 +25,7 @@ The chapter tells what the standard tells, so it is executed in the same way.
 
 - Object COBOL 4.1 and Net Express 3.0 say that Communication is supported (lrpdf1); the introductions of later versions leave it out, but Server Express 4.0 SP2, of level 12, still has the chapter and `COMS85`.
 - At run time, the message control system of Cobaltite stands in, as for the standard. The chapter leaves how the module works at run time to the COBOL System Reference, which no copy here has; the books of Server Express 4.0 SP2 on www.amc.rocketsoftware.co.jp (`srpubb.htm`, `srindx.htm`, `sxpubb.htm`: Run-time Configuration) and the local books of all versions (searched for COMS85, "message control system", 通信管理システム) have nothing more.
-- From level 13 on `COMS85` is refused, as the compiler does not support the module (COBCH1895), and Visual COBOL 8.0 has no such directive any more. A rule file with `communication = "standard"` is for other programs which need it.
+- From level 13 on the compiler does not support the module (COBCH1895): a program with a `CD` is refused. `COMS85`, which is still a directive up to 4.0 and which `DIALECT"ANS85"` and the mainframe dialects set there (HRCDRHCDIR22, HRCDRHCDIRB0), is taken and changes nothing; from 5.0 on there is no such directive, and it is refused. A rule file with `communication = "standard"` is for other programs which need it.
 
 Programs with a `CD` need a message control system (MCS), which has queues with messages. Here it is a part of Cobaltite, the crate `cobaltite-mcs`.
 

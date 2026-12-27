@@ -27,7 +27,7 @@ Micro Focus 到 12 级为止有该模块（`--dialect MF:LEVEL-12` 及更低，�
 
 - Object COBOL 4.1 和 Net Express 3.0 说明支持通信（lrpdf1）；之后版本的简介不再提它，但 12 级的 Server Express 4.0 SP2 仍有该章和 `COMS85`。
 - 运行时由 Cobaltite 的消息控制系统代替，与标准相同。该章把模块在运行时如何工作交给《COBOL 系统参考》，这里没有它的副本；www.amc.rocketsoftware.co.jp 上的 Server Express 4.0 SP2 手册（`srpubb.htm`、`srindx.htm`、`sxpubb.htm`：运行时配置）和本地各版本的手册（搜索了 COMS85、"message control system"、通信管理システム）都没有更多内容。
-- 从 13 级起，`COMS85` 会被拒绝，因为编译器不支持该模块（COBCH1895），Visual COBOL 8.0 也不再有该指令。带 `communication = "standard"` 的规则文件用于需要它的其他程序。
+- 从 13 级起，编译器不支持该模块（COBCH1895）：带 `CD` 的程序被拒绝。`COMS85` 到 4.0 为止仍是指令，`DIALECT"ANS85"` 和大型机方言在那里会设定它（HRCDRHCDIR22、HRCDRHCDIRB0），它被接受但不改变任何东西；从 5.0 起没有该指令，给出时被拒绝。带 `communication = "standard"` 的规则文件用于需要它的其他程序。
 
 带 `CD` 的程序需要一个消息控制系统（MCS），它拥有存放消息的队列。这里它是 Cobaltite 的一部分，即 crate `cobaltite-mcs`。
 

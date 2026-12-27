@@ -27,7 +27,7 @@ Micro Focus はレベル 12 まで（`--dialect MF:LEVEL-12` 以下、または�
 
 - Object COBOL 4.1 と Net Express 3.0 は通信をサポートすると述べています（lrpdf1）。それ以降のバージョンの序章はこれを省いていますが、レベル 12 の Server Express 4.0 SP2 にはまだこの章と `COMS85` があります。
 - 実行時は、標準と同じく、Cobaltite の通信管理システムがその代わりをします。この章は、実行時にモジュールがどう働くかを『COBOL システムリファレンス』に任せていますが、その写しはここにありません。www.amc.rocketsoftware.co.jp の Server Express 4.0 SP2 のマニュアル（`srpubb.htm`、`srindx.htm`、`sxpubb.htm`：実行時の構成）にも、各バージョンのローカルのマニュアル（COMS85、"message control system"、通信管理システム で検索）にも、それ以上はありません。
-- レベル 13 からは、コンパイラがこのモジュールをサポートしないので `COMS85` を拒否します（COBCH1895）。Visual COBOL 8.0 にはこの指令がもうありません。`communication = "standard"` を持つ規則ファイルは、これを必要とするほかのプログラムのためのものです。
+- レベル 13 からは、コンパイラがこのモジュールをサポートしません（COBCH1895）。`CD` のあるプログラムは拒否します。`COMS85` は 4.0 まではまだ指令で、`DIALECT"ANS85"` とメインフレーム方言がそこで設定します（HRCDRHCDIR22、HRCDRHCDIRB0）。受け付けますが、何も変えません。5.0 からはこの指令がなく、指定すると拒否します。`communication = "standard"` を持つ規則ファイルは、これを必要とするほかのプログラムのためのものです。
 
 `CD` を持つプログラムには、メッセージを持つキューを管理するメッセージ制御システム（MCS）が必要です。ここではそれは Cobaltite の一部であり、クレート `cobaltite-mcs` です。
 
