@@ -557,6 +557,118 @@ error = 22275
 message = ["ORA-22275: invalid LOB locator specified", "..."]
 
 [[case]]
+name = "WRITE into the locator of EMPTY_CLOB() or EMPTY_BLOB() is ORA-22275"
+manual = "SQL Language Reference 19, ch. 7, EMPTY_BLOB, EMPTY_CLOB: You cannot use the locator returned from this function as a parameter to the DBMS_LOB package; measured"
+block = "DECLARE X CLOB := EMPTY_CLOB(); B BLOB := EMPTY_BLOB(); D CLOB := 'd'; N NUMBER := 1; V VARCHAR2(9); BEGIN DBMS_LOB.WRITE(X, 1, 1, 'a'); END;"
+error = 22275
+message = ["ORA-22275: invalid LOB locator specified", "..."]
+
+[[case]]
+name = "TRIM into the locator of EMPTY_CLOB() or EMPTY_BLOB() is ORA-22275"
+manual = "SQL Language Reference 19, ch. 7, EMPTY_BLOB, EMPTY_CLOB: You cannot use the locator returned from this function as a parameter to the DBMS_LOB package; measured"
+block = "DECLARE X CLOB := EMPTY_CLOB(); B BLOB := EMPTY_BLOB(); D CLOB := 'd'; N NUMBER := 1; V VARCHAR2(9); BEGIN DBMS_LOB.TRIM(X, 0); END;"
+error = 22275
+message = ["ORA-22275: invalid LOB locator specified", "..."]
+
+[[case]]
+name = "ERASE into the locator of EMPTY_CLOB() or EMPTY_BLOB() is ORA-22275"
+manual = "SQL Language Reference 19, ch. 7, EMPTY_BLOB, EMPTY_CLOB: You cannot use the locator returned from this function as a parameter to the DBMS_LOB package; measured"
+block = "DECLARE X CLOB := EMPTY_CLOB(); B BLOB := EMPTY_BLOB(); D CLOB := 'd'; N NUMBER := 1; V VARCHAR2(9); BEGIN DBMS_LOB.ERASE(X, N, 1); END;"
+error = 22275
+message = ["ORA-22275: invalid LOB locator specified", "..."]
+
+[[case]]
+name = "OPEN with LOB_READWRITE into the locator of EMPTY_CLOB() or EMPTY_BLOB() is ORA-22275"
+manual = "SQL Language Reference 19, ch. 7, EMPTY_BLOB, EMPTY_CLOB: You cannot use the locator returned from this function as a parameter to the DBMS_LOB package; measured"
+block = "DECLARE X CLOB := EMPTY_CLOB(); B BLOB := EMPTY_BLOB(); D CLOB := 'd'; N NUMBER := 1; V VARCHAR2(9); BEGIN DBMS_LOB.OPEN(X, 1); END;"
+error = 22275
+message = ["ORA-22275: invalid LOB locator specified", "..."]
+
+[[case]]
+name = "OPEN with LOB_READWRITE, though it is open, into the locator of EMPTY_CLOB() or EMPTY_BLOB() is ORA-22275"
+manual = "SQL Language Reference 19, ch. 7, EMPTY_BLOB, EMPTY_CLOB: You cannot use the locator returned from this function as a parameter to the DBMS_LOB package; measured"
+block = "DECLARE X CLOB := EMPTY_CLOB(); B BLOB := EMPTY_BLOB(); D CLOB := 'd'; N NUMBER := 1; V VARCHAR2(9); BEGIN DBMS_LOB.OPEN(X, 0); DBMS_LOB.OPEN(X, 1); END;"
+error = 22275
+message = ["ORA-22275: invalid LOB locator specified", "..."]
+
+[[case]]
+name = "APPEND into the locator of EMPTY_CLOB() or EMPTY_BLOB() is ORA-22275"
+manual = "SQL Language Reference 19, ch. 7, EMPTY_BLOB, EMPTY_CLOB: You cannot use the locator returned from this function as a parameter to the DBMS_LOB package; measured"
+block = "DECLARE X CLOB := EMPTY_CLOB(); B BLOB := EMPTY_BLOB(); D CLOB := 'd'; N NUMBER := 1; V VARCHAR2(9); BEGIN DBMS_LOB.APPEND(X, D); END;"
+error = 22275
+message = ["ORA-22275: invalid LOB locator specified", "..."]
+
+[[case]]
+name = "COPY into the locator of EMPTY_CLOB() or EMPTY_BLOB() is ORA-22275"
+manual = "SQL Language Reference 19, ch. 7, EMPTY_BLOB, EMPTY_CLOB: You cannot use the locator returned from this function as a parameter to the DBMS_LOB package; measured"
+block = "DECLARE X CLOB := EMPTY_CLOB(); B BLOB := EMPTY_BLOB(); D CLOB := 'd'; N NUMBER := 1; V VARCHAR2(9); BEGIN DBMS_LOB.COPY(X, D, 1); END;"
+error = 22275
+message = ["ORA-22275: invalid LOB locator specified", "..."]
+
+[[case]]
+name = "TRIM, though it is open read-only, into the locator of EMPTY_CLOB() or EMPTY_BLOB() is ORA-22275"
+manual = "SQL Language Reference 19, ch. 7, EMPTY_BLOB, EMPTY_CLOB: You cannot use the locator returned from this function as a parameter to the DBMS_LOB package; measured"
+block = "DECLARE X CLOB := EMPTY_CLOB(); B BLOB := EMPTY_BLOB(); D CLOB := 'd'; N NUMBER := 1; V VARCHAR2(9); BEGIN DBMS_LOB.OPEN(B, 0); DBMS_LOB.TRIM(B, 0); END;"
+error = 22275
+message = ["ORA-22275: invalid LOB locator specified", "..."]
+
+[[case]]
+name = "WRITE, though it is open read-only, into the locator of EMPTY_CLOB() or EMPTY_BLOB() is ORA-22275"
+manual = "SQL Language Reference 19, ch. 7, EMPTY_BLOB, EMPTY_CLOB: You cannot use the locator returned from this function as a parameter to the DBMS_LOB package; measured"
+block = "DECLARE X CLOB := EMPTY_CLOB(); B BLOB := EMPTY_BLOB(); D CLOB := 'd'; N NUMBER := 1; V VARCHAR2(9); BEGIN DBMS_LOB.OPEN(X, 0); DBMS_LOB.WRITE(X, 1, 1, 'a'); END;"
+error = 22275
+message = ["ORA-22275: invalid LOB locator specified", "..."]
+
+[[case]]
+name = "WRITE of 0 characters into the locator of EMPTY_CLOB() is ORA-21560"
+manual = "SQL Language Reference 19, ch. 7, EMPTY_BLOB, EMPTY_CLOB: You cannot use the locator returned from this function as a parameter to the DBMS_LOB package; measured"
+block = "DECLARE X CLOB := EMPTY_CLOB(); B BLOB := EMPTY_BLOB(); D CLOB := 'd'; N NUMBER := 1; V VARCHAR2(9); BEGIN DBMS_LOB.WRITE(X, 0, 1, 'a'); END;"
+error = 21560
+message = ["ORA-21560: argument at position 2 is null, invalid, or out of range", "..."]
+
+[[case]]
+name = "CLOSE of the locator of EMPTY_CLOB() is ORA-22289"
+manual = "SQL Language Reference 19, ch. 7, EMPTY_BLOB, EMPTY_CLOB: You cannot use the locator returned from this function as a parameter to the DBMS_LOB package; measured"
+block = "DECLARE X CLOB := EMPTY_CLOB(); B BLOB := EMPTY_BLOB(); D CLOB := 'd'; N NUMBER := 1; V VARCHAR2(9); BEGIN DBMS_LOB.CLOSE(X); END;"
+error = 22289
+message = ["ORA-22289: cannot perform  operation on an unopened file or LOB", "..."]
+
+[[case]]
+name = "OPEN of the locator of EMPTY_CLOB() twice is ORA-22293"
+manual = "SQL Language Reference 19, ch. 7, EMPTY_BLOB, EMPTY_CLOB: You cannot use the locator returned from this function as a parameter to the DBMS_LOB package; measured"
+block = "DECLARE X CLOB := EMPTY_CLOB(); B BLOB := EMPTY_BLOB(); D CLOB := 'd'; N NUMBER := 1; V VARCHAR2(9); BEGIN DBMS_LOB.OPEN(X, 0); DBMS_LOB.OPEN(X, 0); END;"
+error = 22293
+message = ["ORA-22293: LOB already opened in the same transaction", "..."]
+
+[[case]]
+name = "READ of the locator of EMPTY_CLOB() is ORA-01403"
+manual = "SQL Language Reference 19, ch. 7, EMPTY_BLOB, EMPTY_CLOB: You cannot use the locator returned from this function as a parameter to the DBMS_LOB package; measured"
+block = "DECLARE X CLOB := EMPTY_CLOB(); B BLOB := EMPTY_BLOB(); D CLOB := 'd'; N NUMBER := 1; V VARCHAR2(9); BEGIN DBMS_LOB.READ(X, N, 1, V); END;"
+error = 1403
+message = ["ORA-01403: no data found", "..."]
+
+[[case]]
+name = "OPEN read-only and CLOSE of the locator of EMPTY_CLOB()"
+manual = "SQL Language Reference 19, ch. 7, EMPTY_BLOB, EMPTY_CLOB: You cannot use the locator returned from this function as a parameter to the DBMS_LOB package; measured"
+block = "DECLARE X CLOB := EMPTY_CLOB(); B BLOB := EMPTY_BLOB(); D CLOB := 'd'; N NUMBER := 1; V VARCHAR2(9); BEGIN DBMS_LOB.OPEN(X, DBMS_LOB.LOB_READONLY); DBMS_LOB.OPEN(B, 2); :1 := DBMS_LOB.ISOPEN(X) || DBMS_LOB.ISOPEN(B); DBMS_LOB.CLOSE(X); :2 := DBMS_LOB.ISOPEN(X); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "11" }, { value = "0" }]
+
+[[case]]
+name = "FREETEMPORARY leaves the locator of EMPTY_CLOB() as it is"
+manual = "SQL Language Reference 19, ch. 7, EMPTY_BLOB, EMPTY_CLOB: You cannot use the locator returned from this function as a parameter to the DBMS_LOB package; measured"
+block = "DECLARE X CLOB := EMPTY_CLOB(); B BLOB := EMPTY_BLOB(); D CLOB := 'd'; N NUMBER := 1; V VARCHAR2(9); BEGIN DBMS_LOB.FREETEMPORARY(X); DBMS_LOB.FREETEMPORARY(X); DBMS_LOB.FREETEMPORARY(B); :1 := CASE WHEN X IS NULL THEN 'null' ELSE 'not null' END || LENGTH(X) || DBMS_LOB.GETLENGTH(B); DBMS_LOB.OPEN(X, 0); DBMS_LOB.FREETEMPORARY(X); :2 := DBMS_LOB.ISOPEN(X); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "not null00" }, { value = "1" }]
+
+[[case]]
+name = "CREATETEMPORARY for a variable with the locator of EMPTY_CLOB(), and COPY from one"
+manual = "SQL Language Reference 19, ch. 7, EMPTY_BLOB, EMPTY_CLOB: You cannot use the locator returned from this function as a parameter to the DBMS_LOB package; measured"
+block = "DECLARE X CLOB := EMPTY_CLOB(); B BLOB := EMPTY_BLOB(); D CLOB := 'd'; N NUMBER := 1; V VARCHAR2(9); BEGIN DBMS_LOB.COPY(D, X, 1); :1 := D; DBMS_LOB.CREATETEMPORARY(X, TRUE); DBMS_LOB.WRITEAPPEND(X, 1, 'a'); :2 := X; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "d" }, { value = "a" }]
+
+[[case]]
 name = "APPEND from the locator of EMPTY_CLOB() adds nothing"
 manual = "SQL Language Reference 19, ch. 7, EMPTY_BLOB, EMPTY_CLOB: You cannot use the locator returned from this function as a parameter to the DBMS_LOB package; measured"
 block = "DECLARE C CLOB := EMPTY_CLOB(); D CLOB := 'd'; N NUMBER; BEGIN DBMS_LOB.APPEND(D, C); :1 := D; END;"

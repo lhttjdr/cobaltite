@@ -517,8 +517,8 @@ fn hex_units(s: &str) -> Option<Vec<u32>> {
 }
 
 /// The LOB which a procedure changes. "You cannot use the locator returned from this function as a parameter to the DBMS_LOB package" (SQL
-/// Language Reference 19, ch. 7, EMPTY_BLOB, EMPTY_CLOB): that is ORA-22275, as of a freed LOB (measured: WRITEAPPEND, WRITE, TRIM, ERASE, OPEN,
-/// APPEND and COPY). Where the LOB is only read, it is one without characters or bytes (measured: APPEND, COPY, READ, GETLENGTH, INSTR, COMPARE).
+/// Language Reference 19, ch. 7, EMPTY_BLOB, EMPTY_CLOB): that is ORA-22275, as of a freed LOB (measured: WRITEAPPEND, WRITE, TRIM, ERASE,
+/// APPEND, COPY and OPEN with LOB_READWRITE). CLOSE, FREETEMPORARY and OPEN with another mode take it. Where the LOB is only read, it is one without characters or bytes (measured: APPEND, COPY, READ, GETLENGTH, INSTR, COMPARE).
 fn require_lob(v: &Value, at: Pos) -> Done<Lob> {
     match v {
         Value::Null => Err(invalid_lob(at)),
@@ -707,18 +707,26 @@ impl Machine<'_> {
                 if matches!(&v, Value::Lob(l) if !l.valid) {
                     return Ok(());
                 }
-                let mut lob = require_lob(&v, at)?;
+                let mut lob = input_lob(&v, at)?;
+                // The locator of EMPTY_CLOB() stays as it is: its length is 0 after it (measured).
+                if !lob.temp {
+                    return Ok(());
+                }
                 lob.valid = false;
                 lob.open = None;
                 set_lob_place(self, &args[0], lob, at)
             }
             Procedure::Open => {
-                let mut lob = require_lob(&place_value(self, &args[0])?, at)?;
+                let mut lob = input_lob(&place_value(self, &args[0])?, at)?;
                 let mode = self.value(&args[1])?;
                 if mode.is_null_like() {
                     return Err(value_error(None, at));
                 }
                 let mode = integer_arg(&mode, at)?;
+                // Measured: also where it is open already.
+                if mode == 1 && !lob.temp {
+                    return Err(freed_lob(at));
+                }
                 if lob.open.is_some() {
                     return Err(raised(22293, "ORA-22293: LOB already opened in the same transaction", at));
                 }
@@ -728,7 +736,7 @@ impl Machine<'_> {
                 set_lob_place(self, &args[0], lob, at)
             }
             Procedure::Close => {
-                let mut lob = require_lob(&place_value(self, &args[0])?, at)?;
+                let mut lob = input_lob(&place_value(self, &args[0])?, at)?;
                 if lob.open.is_none() {
                     return Err(raised(22289, "ORA-22289: cannot perform  operation on an unopened file or LOB", at));
                 }
@@ -780,8 +788,10 @@ impl Machine<'_> {
                 set_place(self, &args[1], Value::Number(Number::from_i32(n as i32)), at)
             }
             Procedure::Write => {
-                let mut lob = require_lob(&place_value(self, &args[0])?, at)?;
-                check_writable(&lob, at)?;
+                let mut lob = input_lob(&place_value(self, &args[0])?, at)?;
+                if lob.temp {
+                    check_writable(&lob, at)?;
+                }
                 let amount_v = self.value(&args[1])?;
                 let offset_v = self.value(&args[2])?;
                 if amount_v.is_null_like() || offset_v.is_null_like() {
@@ -796,6 +806,10 @@ impl Machine<'_> {
                 }
                 if offset < 1 {
                     return Err(bad_arg(3, at));
+                }
+                // The locator of EMPTY_CLOB(): after the amount (measured).
+                if !lob.temp {
+                    return Err(freed_lob(at));
                 }
                 let start = offset as usize - 1;
                 let fill = filler(lob.kind);

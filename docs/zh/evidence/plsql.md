@@ -103,7 +103,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - **日期时间格式。**
   - 在 PL/SQL 中，不带位数的 FF 写出 9 位，TIMESTAMP(6) 变量也是如此（其值已舍入到 6 位）。
   - 带 FX 时，RR 恰好取两位数字。
-  - 不带 FX 时，格式中一段标点开头的空格对应文本此处的全部空格；其余每个字符对应文本中的一个标点或空格，正负号也算标点。所以 `'Jan  5 2024'` 同时符合 `Mon DD YYYY` 和 `Mon  DD YYYY`，`'2024 -1'` 配 `YYYY HH24` 是 1 点。
+  - 不带 FX 时，格式中一段标点开头的空格对应文本此处的全部空格；其余每个字符对应文本中的一个标点或空格，正负号也算标点。所以 `'Jan  5 2024'` 同时符合 `Mon DD YYYY` 和 `Mon  DD YYYY`，Oracle 把 `'2024 -1'` 配 `YYYY HH24` 读作 1 点。解释器拒绝后者，因为其中没有月份。
   - 文本中的这些字符可以比格式少（`'Jan 5 2024'` 配 `Mon  DD YYYY`）。一个也没有时，数字必须位数齐全，任何错误都是 ORA-01861；比格式少时，不符合的内容也是 ORA-01861，如 `'Jan 5 x'` 配 `Mon DD, YYYY`。
   - 不带 FX 时，TO_DATE 接受少于元素位数的数字：`'31-JAN-2'` 配 `DD-MON-RR` 为 2002-01-31。
   - 不带 FX 时，文本中可以用别的标点代替格式中的标点，也可以省略（`'31/JAN/24'`、`'31JAN24'`）；MM 也接受月份名（String-to-Date Conversion Rules，第 2 章；tests/measured/dates-of-texts.txt）。
@@ -872,7 +872,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
     - `||` 旁的 CLOB 或 NCLOB 为 NULL 时，结果是另一个操作数。其类型仍是 CLOB，所以不能用在 CLOB 不能转换的地方，如赋给 NUMBER。
     - `||` 得到的 CLOB 以及任何 CLOB，都可以用在需要 VARCHAR2 的地方：DBMS_OUTPUT.PUT_LINE（PL/SQL Language Reference 19 第 9 章 Example 9-16）、RAISE_APPLICATION_ERROR 的消息、UTL_RAW.CAST_TO_RAW、HEXTORAW、DBMS_RANDOM 的 SEED 和 STRING、游标的参数和集合的元素。BLOB 可以用在需要 RAW 的地方，也包括 RAWTOHEX，最多 16380 字节（PL/SQL Language Reference 19 第 2 章）。
     - EXECUTE IMMEDIATE 和 OPEN FOR 接受 CLOB 和 NCLOB，也可以超过 32767 字节（PL/SQL Language Reference 19 第 14 章）。已释放的是 ORA-22275。
-    - EMPTY_CLOB() 和 EMPTY_BLOB() 是不为 NULL 的 LOB。在 DBMS_LOB 中其长度为 0，也没有打开；要修改它的子程序是 ORA-22275，CLOSE 是 ORA-22289，READ 是 ORA-01403。CREATETEMPORARY 和 FREETEMPORARY 接受它。
+    - EMPTY_CLOB() 和 EMPTY_BLOB() 是不为 NULL 的 LOB。在 DBMS_LOB 中其长度为 0，也没有打开；要修改它的子程序是 ORA-22275，以 LOB_READWRITE 执行的 OPEN 也是；CLOSE 是 ORA-22289，READ 是 ORA-01403。只读的 OPEN 和 CREATETEMPORARY 接受它，FREETEMPORARY 则使它保持不变。
     - TO_CLOB 和 TO_NCLOB 接受文本、数值、日期、RAW（得到其十六进制字符）、CLOB 或 NCLOB，TO_BLOB 接受 RAW、十六进制字符的文本或 BLOB。结果是新的 LOB，参数为 NULL 时是 NULL（SQL Language Reference 19 第 7 章）。CLOB 的 TO_CLOB 和 NCLOB 的 TO_NCLOB 保留参数的打开状态，其他的没有打开。BOOLEAN 是 PLS-00306，TO_BLOB 的 CLOB 或数值也是。
     - 没有字节的 BLOB 的 RAWTOHEX 是 NULL。
     - LENGTH 和 INSTR 接受 CLOB 或 NCLOB，INSTR 的子串也可以是 CLOB，均按字符计数（SQL Language Reference 19 第 7 章）。U+FFFF 以上的字符算两个。空 CLOB 的 LENGTH 是 0，BLOB 的是字节数。INSTR 的位置为 0 时结果是 0，出现次数小于 1 是 ORA-01428，参数为 NULL 时是 NULL，BLOB 是 PLS-00306。已释放的 LOB 是 ORA-22275。
