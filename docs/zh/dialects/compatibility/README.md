@@ -63,7 +63,7 @@
 | | 8.0（`MF:8.0`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) 的语言参考（日文）：参见 [reference](../../../../reference/README.md) |
 | | 9.0（`MF:9.0`、`MF:22`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../../../reference/README.md) |
 | | 10.0（`MF:10.0`、`MF:23`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文），英文版的部分页面（Qualification、Pointer Dereferencing、USAGE、OCCURS），保留字（英文）：参见 [reference](../../../../reference/README.md) |
-| | 11.0（`MF:11.0`） | 手册 ⁷、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文），保留字（英文）：参见 [reference](../../../../reference/README.md) |
+| | 11.0（`MF:11.0`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文），保留字（英文）：参见 [reference](../../../../reference/README.md) |
 | | 12.0（`MF:12.0`、`MF:24`；`MF`） | 手册 ⁷、11.0 的保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（英文）：参见 [reference](../../../../reference/README.md)；[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | 手册（部分）³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | 手册 ⁸，其 275 张[语法图](../compatibility-notes/diagrams.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [参考手册](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)，不含附录 |
@@ -122,7 +122,7 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
 
 《COBOL2002 言語 拡張仕様編》04-70（3021-3-605-60）的格式以同样的方式转写，由测试 `diagrams_of_hitachi` 检查。已转写：348 个中的 348 个（100%，2026-12-18），第 1 至 25 章。这本书只有扩展部分；标准部分《COBOL2002 言語 標準仕様編》只以 CD-ROM 发行，无法获得，所以它的格式不计入。方法以及语法从中得到的内容见 [compatibility-notes.md](../compatibility-notes/diagrams.md#hitachi-diagrams)。
 
-⁴ 11.0 和 12.0 为 ✔，其级别没有缺口；其他版本为 ◐。级别 12 测量了九张图（`diagrams_of_micro_focus_level_12`，[级别 12 的图](../compatibility-notes/diagrams.md#级别-12-的图)），16 之前的其他级别都没有测量。严格模式按各级别区分。语法图的测试测量级别 16 至 22（2.1 至 9.0），以及 10.0 至 12.0 的最新级别 `MF`；只有 10.0 才有的级别 23 不单独测量：每个级别必须依据规格的版本和变更列表，报告只有后来或其他版本的语法图才能构成的句子。只有最新级别能全部报告；10.0 仍为 ◐，因为没有测量它自己的级别 23。测试 `diagrams_of_micro_focus` 打印每个级别报告了多少并加以固定（`crates/cobaltite-parser/tests/diagrams.rs` 中的 `MF_STRICT`）：
+⁴ 12.0 为 ✔，其级别没有缺口；其他版本为 ◐。级别 12 测量了九张图（`diagrams_of_micro_focus_level_12`，[级别 12 的图](../compatibility-notes/diagrams.md#级别-12-的图)），16 之前的其他级别都没有测量。严格模式按各级别区分。语法图的测试测量级别 16 至 22（2.1 至 9.0），以及 10.0 至 12.0 的最新级别 `MF`；只有 10.0 才有的级别 23 不单独测量：每个级别必须依据规格的版本和变更列表，报告只有后来或其他版本的语法图才能构成的句子。只有最新级别能全部报告。11.0 为 ◐：它与 12.0 同为级别 24，没有单独测量，所以 `MF:11.0` 会接受 12.0 新增的语法，例如 `ULENGTH` 的 argument-2 和 argument-3（GUID-089C6A29）、`TYPE TO`（GUID-BAE7479C），以及 `ENTRY` 中 `BY REFERENCE` 之后的 `CONSTANT`（HRLHLHPDF902IMG）。10.0 为 ◐，因为没有测量它自己的级别 23。测试 `diagrams_of_micro_focus` 打印每个级别报告了多少并加以固定（`crates/cobaltite-parser/tests/diagrams.rs` 中的 `MF_STRICT`）：
 
 | 版本 | 级别 | 严格模式 | 已报告的检查 | 有出处的例外 | 缺口 |
 | --- | --- | --- | --- | --- | --- |
@@ -133,7 +133,7 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
 | 5.0 | `MF:20` | ◐ | 247 / 378（65.3%） | 99 | 32 |
 | 6.0、7.0 | `MF:21` | ◐ | 168 / 339（49.6%） | 139 | 32 |
 | 8.0、9.0 | `MF:22` | ◐ | 110 / 283（38.9%） | 151 | 22 |
-| 10.0、11.0、12.0 | `MF` | ✔，10.0 为 ◐ | 20 / 95（21.1%） | 75 | 0 |
+| 10.0、11.0、12.0 | `MF` | 12.0 为 ✔，10.0 和 11.0 为 ◐ | 20 / 95（21.1%） | 75 | 0 |
 
 - 一项检查是其他级别的版本能构成、而本级别的版本不能构成的句子；一个句子对每个级别只计一次。
 - 自 2026-12-22（T0102）起，每个级别的检查包括 3 个只有 Enterprise Developer 2.1 至 2.3 的图能构成的句子（规格 `@2.1-…`、`@2.2U2`、`@2.3`），都是有出处的例外：INHERITS 之后的多个类型说明符、FOR interface-name、NUMERIC SIGN IS TRAILING SEPARATE。2.x 的规格在 2.1 的正文指同一项时用 3.0 的操作数名称（HRLHLHPDF60B 和 60C），并按 3.0 的方式读 RM/COBOL 2.0 版一章的大括号（短语跟在 identifier-1 之后），因此没有检查只因命名或画法而不同。
