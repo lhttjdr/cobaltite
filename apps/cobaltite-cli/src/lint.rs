@@ -8,6 +8,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_lint::{Finding, Place, Schema, Settings, Suppressions, RULES};
 use cobaltite_project::LintValue;
 use cobaltite_semantics::calls::{link, summarize, Unit};
+use cobaltite_semantics::inherited::Copied;
 use cobaltite_semantics::{Certainty, Model};
 use serde_json::Value;
 
@@ -62,10 +63,18 @@ pub struct File {
     pub settings: Settings,
     /// The findings as diagnostics for --json, in the order of `lines`.
     pub diagnostics: Vec<Value>,
+    /// What it has by WITH DATA from other sources, whose findings are theirs.
+    copied: Copied,
+}
+
+/// Whether the finding is in the source of another class, whose data this one has by WITH DATA.
+fn is_of_another(copied: &Copied, f: &Finding) -> bool {
+    f.place.as_ref().is_some_and(|p| copied.has(p.resource.as_deref(), p.line, p.column))
 }
 
 /// The errors and uncertain findings of `check` as it prints them, and the remarks as findings.
-pub fn file(source: &Path, tree: &Rc<Tree>, model: &Model, settings: Settings, paths: &crate::json::Paths, schema: Option<&mut dyn Schema>) -> Result<File, String> {
+#[allow(clippy::too_many_arguments)]
+pub fn file(source: &Path, tree: &Rc<Tree>, model: &Model, copied: Copied, settings: Settings, paths: &crate::json::Paths, schema: Option<&mut dyn Schema>) -> Result<File, String> {
     let mut suppressions = Suppressions::of(tree, model);
     let (mut lines, mut diagnostics, mut failing) = (Vec::new(), Vec::new(), 0);
     for i in model.programs.iter().flat_map(|p| &p.issues).filter(|i| !i.certainty.is_remark()) {
@@ -76,14 +85,14 @@ pub fn file(source: &Path, tree: &Rc<Tree>, model: &Model, settings: Settings, p
     let mut found = cobaltite_lint::remarks(model, &settings, &mut suppressions);
     found.extend(cobaltite_lint::syntax(tree, &settings, &mut suppressions));
     found.extend(cobaltite_lint::model_rules_with_schema(model, &settings, &mut suppressions, schema)?);
-    for f in found {
+    for f in found.into_iter().filter(|f| !is_of_another(&copied, f)) {
         failing += usize::from(f.severity.fails());
         lines.push(line(source, &f));
         diagnostics.push(paths.lint_finding(source, &f));
     }
     let at = |n: &Rc<Tree>| (crate::semantic::place(source, n), Place::of_node(n));
     let units = summarize(model).iter().map(|u| u.at(&at)).collect();
-    Ok(File { lines, failing, suppressions, units, settings, diagnostics })
+    Ok(File { lines, failing, suppressions, units, settings, diagnostics, copied })
 }
 
 /// The findings of the calls between the files, and then the suppressions which turned off nothing:
@@ -112,7 +121,7 @@ pub fn between(sources: &[&Path], files: &mut [File], paths: &crate::json::Paths
         }
     }
     for (source, file) in sources.iter().zip(files.iter()) {
-        for f in file.suppressions.findings(&file.settings) {
+        for f in file.suppressions.findings(&file.settings).into_iter().filter(|f| !is_of_another(&file.copied, f)) {
             failing += usize::from(f.severity.fails());
             diagnostics.push(paths.lint_finding(source, &f));
             lines.push(line(source, &f));

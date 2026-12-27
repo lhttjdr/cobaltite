@@ -394,7 +394,11 @@ impl Told {
                 }
                 continue;
             }
-            if let Some(&i) = here.iter().find(|&&i| is_same(&found[i], &d) || is_same_refusal(&found[i], &d, by)) {
+            // A class which cannot have the data of another one: check tells it at CLASS-ID, the commands of the source.
+            let of_class = |v: &Value| v["id"] == ids::OBJECTS_INHERITED_DATA && is_same(v, &d) && source(v) == source(&d);
+            let known = here.iter().copied().find(|&i| is_same(&found[i], &d) || is_same_refusal(&found[i], &d, by));
+            let known = known.or_else(|| (d["id"] == ids::RUN_INHERITED_DATA).then(|| found.iter().position(of_class)).flatten());
+            if let Some(i) = known {
                 let same = &mut found[i];
                 let mut all = same["refused_by"].as_array().cloned().unwrap_or_default();
                 let new: Vec<Value> = names.clone().map(Value::from).filter(|n| !all.contains(n)).collect();

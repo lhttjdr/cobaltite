@@ -394,7 +394,7 @@ fn what_only_java_reads_hrlhlhcomp0n() {
 }
 
 /// A class which inherits WITH DATA needs the source of the other before it (15.2.1 of Object COBOL 4.1), so these files
-/// are lowered one after the other: nothing is said to be missing.
+/// are lowered one after the other: nothing is said to be missing, by check neither, which takes it in any order.
 #[test]
 fn a_class_with_data_of_another_file_hrlhlhooxt02() {
     let class = |name: &str, head: &str, item: &str| {
@@ -411,11 +411,12 @@ fn a_class_with_data_of_another_file_hrlhlhooxt02() {
         ("P.cbl", program("", "P", TEXTS, "           STOP RUN.\n")),
     ];
     let dir = folder("with-data", &files);
-    let (all, _) = check(&dir, "run", &["P.cbl", "Account.cbl", "Savings.cbl"]);
+    let (all, code) = check(&dir, "run", &["P.cbl", "Account.cbl", "Savings.cbl"]);
+    assert_eq!((code, &all["summary"]["errors"], &all["summary"]["warnings"]), (Some(0), &json!(0), &json!(0)), "{all}");
     assert_eq!(all["for"], json!({ "run": { "refused": 0, "withheld": 0, "complete": true } }), "{all}");
     // In the other order the source is not there yet.
     let (all, code) = check(&dir, "run", &["P.cbl", "Savings.cbl", "Account.cbl"]);
-    assert_eq!(code, Some(1), "{all}");
+    assert_eq!((code, &all["summary"]["errors"]), (Some(1), &json!(1)), "{all}");
     assert!(refusals(&all).iter().any(|d| d["text"].as_str().unwrap().contains("whose source does not come before it")), "{all}");
     let _ = std::fs::remove_dir_all(&dir);
 }

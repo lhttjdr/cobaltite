@@ -23,6 +23,7 @@ mod schema;
 mod sql;
 mod terminal;
 mod unit_test;
+mod with_data;
 
 use std::collections::HashMap;
 use std::io::Write;
@@ -1514,6 +1515,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
     let paths = json::Paths::new(o.project.as_deref());
     let jobs = o.jobs.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get())).min(files.len()).max(1);
     let mut shown = Shown::default();
+    let mut classes = with_data::Classes::new(o, &shared, &config, &files);
     let stopped = if jobs == 1 {
         let mut reading = match reading::Reading::shared(o, &shared, config.clone(), show == Show::Lint) {
             Ok(r) => r,
@@ -1522,9 +1524,9 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
                 return ExitCode::from(code);
             }
         };
-        files.iter().find_map(|file| shown.show(semantic_of(o, &paths, &mut reading, file, show)))
+        files.iter().enumerate().find_map(|(i, file)| shown.show(semantic_of(o, &paths, &mut reading, file, show, Some((&mut classes, i)))))
     } else {
-        semantic_on_threads(o, &shared, &config, &paths, &files, show, jobs, &mut shown)
+        semantic_on_threads(o, &shared, &config, &paths, &files, show, jobs, &mut classes, &mut shown)
     };
     if let Some(code) = stopped {
         return code;
@@ -1585,6 +1587,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
 }
 
 /// What [`cmd_semantic`] finds in one file.
+#[derive(Default)]
 struct Semantic {
     /// For standard error, and for standard output.
     errors: String,
@@ -1600,6 +1603,8 @@ struct Semantic {
     lint: Option<(PathBuf, lint::File)>,
     /// The file could not be read, which ends the command with this code after what came before.
     stop: Option<ExitCode>,
+    /// Nothing was found yet: a class of it gets data of another source by WITH DATA, and the thread has not got that.
+    waits: bool,
 }
 
 /// What [`cmd_semantic`] showed so far, file after file in the order they were given.
@@ -1635,26 +1640,38 @@ impl Shown {
 
 /// [`cmd_semantic`] with `jobs` threads, each with its own way of reading the files, which take
 /// them one after the other; what each finds is shown in the order of the files. The grammars are
-/// shared by all of them.
-fn semantic_on_threads(o: &Options, shared: &reading::Shared, config: &ParserConfig, paths: &json::Paths, files: &[PathBuf], show: Show, jobs: usize, shown: &mut Shown) -> Option<ExitCode> {
+/// shared by all of them. A file which needs the tree of another one, which cannot leave its thread, is read here, when its
+/// turn to be shown comes.
+#[allow(clippy::too_many_arguments)]
+fn semantic_on_threads(o: &Options, shared: &reading::Shared, config: &ParserConfig, paths: &json::Paths, files: &[PathBuf], show: Show, jobs: usize, classes: &mut with_data::Classes, shown: &mut Shown) -> Option<ExitCode> {
+    let start = || reading::Reading::shared(o, shared, config.clone(), show == Show::Lint).map_err(|reading::Failed(e, code)| (e, code));
+    let mut here = None;
     cobaltite_cli::scan::on_threads(
         jobs,
         files.len(),
-        || reading::Reading::shared(o, shared, config.clone(), show == Show::Lint).map_err(|reading::Failed(e, code)| (e, code)),
-        |reading, i| semantic_of(o, paths, reading, &files[i], show),
-        |_, found| {
-            let found = match found {
-                Ok(found) => found,
-                Err((e, code)) => Semantic { errors: format!("{e}\n"), text: String::new(), diagnostics: Vec::new(), placed_units: Vec::new(), failed: 0, units: None, lint: None, stop: Some(ExitCode::from(code)) },
-            };
+        start,
+        |reading, i| semantic_of(o, paths, reading, &files[i], show, None),
+        |i, found| {
+            let found = found.and_then(|found| {
+                if !found.waits {
+                    return Ok(found);
+                }
+                if here.is_none() {
+                    here = Some(start()?);
+                }
+                let reading = here.as_mut().expect("internal error: no reader");
+                Ok(semantic_of(o, paths, reading, &files[i], show, Some((&mut *classes, i))))
+            });
+            let found = found.unwrap_or_else(|(e, code)| Semantic { errors: format!("{e}\n"), stop: Some(ExitCode::from(code)), ..Default::default() });
             shown.show(found)
         },
     )
 }
 
-/// Parses and analyzes one file for [`cmd_semantic`].
-fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading, file: &Path, show: Show) -> Semantic {
-    let mut found = Semantic { errors: String::new(), text: String::new(), diagnostics: Vec::new(), placed_units: Vec::new(), failed: 0, units: None, lint: None, stop: None };
+/// Parses and analyzes one file for [`cmd_semantic`]. `classes`: where the classes are whose data it gets by WITH DATA, with
+/// the number of the file; without them such a file waits ([`Semantic::waits`]).
+fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading, file: &Path, show: Show, classes: Option<(&mut with_data::Classes, usize)>) -> Semantic {
+    let mut found = Semantic::default();
     let read = match reading.read(o, file) {
         Ok(r) => r,
         Err(reading::Failed(e, code)) => {
@@ -1734,8 +1751,29 @@ fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading,
             return found;
         }
     };
+    // [MF OO COBOL] The data of a class of another source, by WITH DATA (HRLHLHOOXT02).
+    let inherited = match cobaltite_semantics::inherited::needs_earlier(tree) {
+        true => {
+            let Some((classes, number)) = classes else {
+                // It is read again.
+                cobaltite_rules::unspecified::take_reached();
+                return Semantic { waits: true, ..Default::default() };
+            };
+            Some(classes.inherit(number, tree))
+        }
+        false => None,
+    };
     let policy = read.semantics.rules.unspecified.clone();
-    let model = cobaltite_semantics::analyze(tree, read.semantics);
+    let mut model = cobaltite_semantics::analyze(tree, read.semantics);
+    if let Some(inherited) = &inherited {
+        inherited.tell(&mut model);
+        // The others do not show the problems, but what they show lacks that data.
+        if !matches!(show, Show::Problems | Show::Lint) {
+            for lack in inherited.lacks() {
+                found.errors.push_str(&format!("{}\n", semantic::issue_line(&semantic::place(file, &lack.node), lack.certainty, lack.id, &lack.text)));
+            }
+        }
+    }
     // Storage rules which are not known to hold at the version of the dialect: told once a file (T0415).
     if let Some(why) = read.storage.as_deref().filter(|_| matches!(show, Show::Problems)) {
         let text = cobaltite_rules::storage_unchecked(why);
@@ -1770,7 +1808,7 @@ fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading,
             }
         }
         Show::Lint => {
-            let mut linted = match lint::file(file, tree, &model, read.lint, paths, reading.schema()) {
+            let mut linted = match lint::file(file, tree, &model, inherited.map(|i| i.copied).unwrap_or_default(), read.lint, paths, reading.schema()) {
                 Ok(f) => f,
                 Err(e) => {
                     found.errors.push_str(&format!("{e}\n"));

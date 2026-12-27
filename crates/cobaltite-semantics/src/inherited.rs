@@ -14,10 +14,13 @@
 //! tree of the class, as they are written, VALUE and REDEFINES too: that gives the layout and the
 //! values, which is all a run can see of them.
 
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::data::{Data, NodeName};
 use cobaltite_core::trees::Tree;
+
+use crate::{ids, Certainty, Issue, Model};
 
 /// Whether [`inherit_data`] can change the tree: it has a class.
 pub fn has_classes(tree: &Rc<Tree>) -> bool {
@@ -26,8 +29,60 @@ pub fn has_classes(tree: &Rc<Tree>) -> bool {
 
 /// Whether [`inherit_data`] needs the trees of the sources before it: a class of it has WITH DATA.
 pub fn needs_earlier(tree: &Rc<Tree>) -> bool {
-    let headings = all_named(tree, "classDefinition").into_iter().filter_map(|class| below(&class, "classIdParagraph"));
-    headings.into_iter().any(|h| words_of(&h).windows(2).any(|w| w[0] == "WITH" && w[1] == "DATA"))
+    all_named(tree, "classDefinition").iter().any(|class| with_data(class).is_some())
+}
+
+/// The classes whose data [`inherit_data`] copies into those of `tree`: their files, as CLASS-CONTROL gives them, and their
+/// names there, in upper case.
+pub fn classes_with_data_of(tree: &Rc<Tree>) -> Vec<(String, String)> {
+    let classes = all_named(tree, "classDefinition");
+    let of = |class: &Rc<Tree>| {
+        let other = with_data(class)?.other;
+        Some((file_of(class, &other)?, other))
+    };
+    let mut files: Vec<(String, String)> = classes.iter().filter_map(of).collect();
+    files.sort();
+    files.dedup_by(|a, b| a.0 == b.0);
+    files
+}
+
+/// Whether the source has the class of this file, by its own CLASS-CONTROL paragraph.
+pub fn has_class_of_file(tree: &Rc<Tree>, file: &str) -> bool {
+    all_named(tree, "classDefinition").iter().any(|class| is_class_of_file(class, file))
+}
+
+/// WITH DATA of a class.
+struct WithData {
+    name: String,
+    /// The class which it inherits from or extends.
+    other: String,
+    is_extension: bool,
+}
+
+fn with_data(class: &Rc<Tree>) -> Option<WithData> {
+    let words = words_of(&below(class, "classIdParagraph")?);
+    let with = words.windows(2).position(|w| w[0] == "WITH" && w[1] == "DATA")?;
+    let after = |word: &str| -> Option<String> {
+        let at = words[..with].iter().position(|w| w == word)?;
+        let next = words.get(at + 1)?;
+        if next == "FROM" { words.get(at + 2).cloned() } else { Some(next.clone()) }
+    };
+    let extended = after("EXTEND");
+    let is_extension = extended.is_some();
+    Some(WithData { name: words.get(1).cloned().unwrap_or_default(), other: extended.or_else(|| after("INHERITS"))?, is_extension })
+}
+
+/// Why a class did not get the data of the other.
+struct NotInherited {
+    text: String,
+    /// The source of the other class is not among those before it.
+    is_absent: bool,
+}
+
+impl From<String> for NotInherited {
+    fn from(text: String) -> NotInherited {
+        NotInherited { text, is_absent: false }
+    }
 }
 
 /// Copies into the classes of `tree` which inherit or extend WITH DATA the definitions of the
@@ -38,73 +93,202 @@ pub fn inherit_data(earlier: &[Rc<Tree>], tree: &Rc<Tree>) -> Result<(), String>
     // `class_body`; those of `earlier` have had it done when they came here.
     crate::class_body::to_class_object_paragraphs(tree);
     for class in all_named(tree, "classDefinition") {
-        let Some(heading) = below(&class, "classIdParagraph") else { continue };
-        let words = words_of(&heading);
-        let Some(with) = words.windows(2).position(|w| w[0] == "WITH" && w[1] == "DATA") else { continue };
-        let name = words.get(1).cloned().unwrap_or_default();
-        let after = |word: &str| -> Option<String> {
-            let at = words[..with].iter().position(|w| w == word)?;
-            let next = words.get(at + 1)?;
-            if next == "FROM" { words.get(at + 2).cloned() } else { Some(next.clone()) }
-        };
-        let is_extension = after("EXTEND").is_some();
-        let Some(other) = after("EXTEND").or_else(|| after("INHERITS")) else { continue };
-        let Some(file) = file_of(&class, &other) else {
-            return Err(format!("{other} is not a class in the CLASS-CONTROL paragraph of {name}"));
-        };
-        let Some(from) = earlier.iter().flat_map(|t| all_named(t, "classDefinition")).find(|c| is_class_of_file(c, &file)) else {
-            // Base of the class library, whose data a run has without its source: see
-            // `base_constants`.
-            if file == BASE_FILE && !is_extension {
-                mark_data_of_base(&class);
-                continue;
-            }
-            return Err(format!(
-                "not supported: WITH DATA of {name} with {other}, whose source does not come before it: the Checker takes the data of {other} from files which compiling it made, so it is compiled first (15.2.1)"
-            ));
-        };
-        // "If WITH DATA is specified in the INHERITS phrase, DATA IS PRIVATE cannot be specified
-        // explicitly or implicitly in the source code of class-name-2" (HRLHLHOOXT02); a class
-        // which is private gives no .cls file (11.3.2.1).
-        let theirs = below(&from, "classIdParagraph").map(|h| words_of(&h)).unwrap_or_default();
-        let shares = theirs.windows(2).any(|w| w[0] != "WITH" && w[1] == "DATA") && theirs.iter().any(|w| w == "PROTECTED" || w == "RESTRICTED");
-        if !shares {
-            return Err(format!("{name} inherits WITH DATA from {other}, whose data is private, as it has no DATA IS PROTECTED or DATA IS RESTRICTED (HRLHLHOOXT02)"));
-        }
-        for c in [&from, &class] {
-            for d in definitions(c).into_iter().flatten() {
-                if storage_of(&d, "workingStorageSection").is_some() {
-                    return Err(format!(
-                        "not supported: WITH DATA with the WORKING-STORAGE of an object or class object, as the manuals tell only of the Object-Storage Section being written to the files (15.2.1)"
-                    ));
-                }
-            }
-        }
-        // The data of Base which the class has inherited without its source comes along.
-        if from.has_child(DATA_OF_BASE) {
-            mark_data_of_base(&class);
-        }
-        let [their_class, their_object] = definitions(&from);
-        let [own_class, own_object] = definitions(&class);
-        for (theirs, own, what) in [(their_class, own_class, "CLASS-OBJECT"), (their_object, own_object, "OBJECT")] {
-            let Some(section) = theirs.as_ref().and_then(|d| storage_of(d, "objectStorageSection")) else { continue };
-            let entries: Vec<Rc<Tree>> = section.children().into_iter().filter(|c| !c.is_node_named("header") && !c.is_token()).collect();
-            if entries.is_empty() {
-                continue;
-            }
-            let Some(own) = own else {
-                return Err(format!("not supported: WITH DATA of {name}, which has no {what} paragraph, from {other}, which has data in it, as the manuals do not tell where the copy goes then"));
-            };
-            let mine = storage_of(&own, "objectStorageSection");
-            // "The Data Division of the class-body may contain an empty Object-Storage Section"
-            // (17.3).
-            if is_extension && mine.as_ref().is_some_and(|s| s.children().iter().any(|c| !c.is_node_named("header") && !c.is_token())) {
-                return Err(format!("the class extension {name} has data in the Object-Storage Section of its {what} paragraph, which is empty in a class extension (17.3)"));
-            }
-            insert(&own, mine, &section, &entries)?;
+        if let Some(with) = with_data(&class) {
+            inherit_into(earlier, &class, &with).map_err(|e| e.text)?;
         }
     }
     Ok(())
+}
+
+/// [`inherit_data`] for one class. Gives the other class, but for Base without its source.
+fn inherit_into(earlier: &[Rc<Tree>], class: &Rc<Tree>, with: &WithData) -> Result<Option<Rc<Tree>>, NotInherited> {
+    let WithData { name, other, is_extension } = with;
+    let is_extension = *is_extension;
+    let Some(file) = file_of(class, other) else {
+        return Err(format!("{other} is not a class in the CLASS-CONTROL paragraph of {name}").into());
+    };
+    let Some(from) = earlier.iter().flat_map(|t| all_named(t, "classDefinition")).find(|c| is_class_of_file(c, &file)) else {
+        // Base of the class library, whose data a run has without its source: see
+        // `base_constants`.
+        if file == BASE_FILE && !is_extension {
+            mark_data_of_base(class);
+            return Ok(None);
+        }
+        let text = format!(
+            "not supported: WITH DATA of {name} with {other}, whose source does not come before it: the Checker takes the data of {other} from files which compiling it made, so it is compiled first (15.2.1)"
+        );
+        return Err(NotInherited { text, is_absent: true });
+    };
+    // "If WITH DATA is specified in the INHERITS phrase, DATA IS PRIVATE cannot be specified
+    // explicitly or implicitly in the source code of class-name-2" (HRLHLHOOXT02); a class
+    // which is private gives no .cls file (11.3.2.1).
+    let theirs = below(&from, "classIdParagraph").map(|h| words_of(&h)).unwrap_or_default();
+    let shares = theirs.windows(2).any(|w| w[0] != "WITH" && w[1] == "DATA") && theirs.iter().any(|w| w == "PROTECTED" || w == "RESTRICTED");
+    if !shares {
+        return Err(format!("{name} inherits WITH DATA from {other}, whose data is private, as it has no DATA IS PROTECTED or DATA IS RESTRICTED (HRLHLHOOXT02)").into());
+    }
+    for c in [&from, class] {
+        for d in definitions(c).into_iter().flatten() {
+            if storage_of(&d, "workingStorageSection").is_some() {
+                return Err(format!(
+                    "not supported: WITH DATA with the WORKING-STORAGE of an object or class object, as the manuals tell only of the Object-Storage Section being written to the files (15.2.1)"
+                )
+                .into());
+            }
+        }
+    }
+    // The data of Base which the class has inherited without its source comes along.
+    if from.has_child(DATA_OF_BASE) {
+        mark_data_of_base(class);
+    }
+    let [their_class, their_object] = definitions(&from);
+    let [own_class, own_object] = definitions(class);
+    for (theirs, own, what) in [(their_class, own_class, "CLASS-OBJECT"), (their_object, own_object, "OBJECT")] {
+        let Some(section) = theirs.as_ref().and_then(|d| storage_of(d, "objectStorageSection")) else { continue };
+        let entries: Vec<Rc<Tree>> = section.children().into_iter().filter(|c| !c.is_node_named("header") && !c.is_token()).collect();
+        if entries.is_empty() {
+            continue;
+        }
+        let Some(own) = own else {
+            return Err(format!("not supported: WITH DATA of {name}, which has no {what} paragraph, from {other}, which has data in it, as the manuals do not tell where the copy goes then").into());
+        };
+        let mine = storage_of(&own, "objectStorageSection");
+        // "The Data Division of the class-body may contain an empty Object-Storage Section"
+        // (17.3).
+        if is_extension && mine.as_ref().is_some_and(|s| s.children().iter().any(|c| !c.is_node_named("header") && !c.is_token())) {
+            return Err(format!("the class extension {name} has data in the Object-Storage Section of its {what} paragraph, which is empty in a class extension (17.3)").into());
+        }
+        insert(&own, mine, &section, &entries)?;
+    }
+    Ok(Some(from))
+}
+
+/// What was found of a class whose data another one gets, for [`inherit_data_to_check`]. The sources are named as they are told.
+pub enum Found {
+    /// The source which has it, which has had the same done to it.
+    Source(Rc<Tree>),
+    /// Only the source of the class which gets its data has it.
+    Itself,
+    /// Several sources have it.
+    Several(Vec<String>),
+    /// The source which seems to have it, by its name or its CLASS-ID, could not be read.
+    Unreadable(String),
+    /// It gets data, itself or through others, of the class which gets its data.
+    Circle,
+}
+
+/// Where the texts are which were copied into a source, and which it does not have itself.
+#[derive(Default)]
+pub struct Copied(HashSet<(String, i32, i32)>);
+
+impl Copied {
+    /// Whether the place, a resource with line and column, is in the source of another class: what is wrong there is told
+    /// when that is checked.
+    pub fn has(&self, resource: Option<&str>, line: i32, column: i32) -> bool {
+        resource.is_some_and(|r| !self.0.is_empty() && self.0.contains(&(r.to_string(), line, column)))
+    }
+}
+
+/// What came of [`inherit_data_to_check`].
+pub struct Inherited {
+    pub copied: Copied,
+    /// The classes whose data is not known, at their CLASS-ID.
+    lacks: Vec<Issue>,
+}
+
+/// As [`inherit_data`], for `check`, which goes on with a class whose data is not known: it is marked, so that nothing which
+/// may only follow from that is told ([`lacks_data`]). `found`: what was found of the classes of [`classes_with_data_of`], by
+/// their files; their sources do not have to come before this one.
+pub fn inherit_data_to_check(found: &HashMap<String, Found>, tree: &Rc<Tree>) -> Inherited {
+    crate::class_body::to_class_object_paragraphs(tree);
+    let own = places(tree);
+    let mut lacks = Vec::new();
+    for class in all_named(tree, "classDefinition") {
+        let Some(with) = with_data(&class) else { continue };
+        let WithData { name, other, is_extension } = &with;
+        let verb = if *is_extension { "extends" } else { "inherits from" };
+        let what = file_of(&class, other).and_then(|file| found.get(&file));
+        let source = match what {
+            Some(Found::Source(t)) => vec![t.clone()],
+            _ => Vec::new(),
+        };
+        // Base needs no source, but one of several is not taken for it.
+        let inherited = match what {
+            Some(Found::Several(_) | Found::Unreadable(_) | Found::Circle) => Err(NotInherited { text: String::new(), is_absent: true }),
+            _ => inherit_into(&source, &class, &with),
+        };
+        let not_checked = "names of its data are not checked (15.2.1, HRLHLHOOXT02)";
+        let (certainty, text) = match inherited {
+            Ok(Some(from)) if from.has_child(DATA_NOT_KNOWN) => {
+                (Certainty::Unsure, format!("{name} {verb} {other} WITH DATA, which itself has WITH DATA of a class whose data is not known, so names of that data are not checked (15.2.1)"))
+            }
+            Ok(_) => continue,
+            Err(e) if e.is_absent => {
+                let file = file_of(&class, other).unwrap_or_default();
+                let why = match what {
+                    Some(Found::Several(sources)) => format!("but several sources have the class \"{file}\", {}: {not_checked}", sources.join(", ")),
+                    Some(Found::Unreadable(source)) => format!("but {source}, which seems to have the class \"{file}\", could not be read or parsed: {not_checked}"),
+                    Some(Found::Circle) => format!("but the class \"{file}\" itself gets data back from a class which gets its data so, and none of them can be compiled first: {not_checked}"),
+                    _ if has_class_of_file(tree, &file) => format!("but the class \"{file}\" is in the same source, and the Checker takes its data from files which compiling it first made: {not_checked}"),
+                    _ => format!("but the class \"{file}\" was not found in the sources given or in the project: {not_checked}"),
+                };
+                (Certainty::Unsure, format!("{name} {verb} {other} WITH DATA, {why}"))
+            }
+            Err(e) if e.text.starts_with("not supported") => (Certainty::Unsure, e.text),
+            Err(e) => (Certainty::Sure, e.text),
+        };
+        mark(&class, DATA_NOT_KNOWN);
+        lacks.push(Issue { id: ids::OBJECTS_INHERITED_DATA, certainty, text, node: below(&class, "classIdParagraph").unwrap_or(class) });
+    }
+    let copied = places(tree).difference(&own).cloned().collect();
+    Inherited { copied: Copied(copied), lacks }
+}
+
+impl Inherited {
+    /// The classes whose data is not known.
+    pub fn lacks(&self) -> &[Issue] {
+        &self.lacks
+    }
+
+    /// Puts what came of it into the model of the source: the classes whose data is not known, and nothing of the entries
+    /// which are in another source.
+    pub fn tell(&self, model: &mut Model) {
+        for p in &mut model.programs {
+            p.issues.retain(|i| !i.node.start_position().is_some_and(|at| self.copied.has(at.resource_name(), at.linenumber, at.position_in_line)));
+        }
+        for lack in self.lacks.iter().rev() {
+            let mut up = Some(lack.node.clone());
+            while let Some(node) = up {
+                if let Some(p) = model.programs.iter_mut().find(|p| Rc::ptr_eq(&p.node, &node)) {
+                    p.issues.insert(0, lack.clone());
+                    break;
+                }
+                up = node.parent();
+            }
+        }
+    }
+}
+
+/// Where the tokens of a tree start, of those whose resource is known.
+fn places(tree: &Rc<Tree>) -> HashSet<(String, i32, i32)> {
+    let tokens = tree.tokens();
+    let starts = tokens.iter().map(|t| t.start());
+    starts.filter_map(|at| Some((at.resource_name()?.to_string(), at.linenumber, at.position_in_line))).collect()
+}
+
+/// The node which marks a class whose data WITH DATA is not known.
+const DATA_NOT_KNOWN: &str = "dataNotKnown";
+
+/// Whether the unit is a class which [`inherit_data_to_check`] could not give its data, or in one.
+pub(crate) fn lacks_data(unit: &Rc<Tree>) -> bool {
+    let mut up = unit.child_named("classDefinition").or_else(|| Some(unit.clone()));
+    while let Some(node) = up {
+        if node.is_node_named("classDefinition") {
+            return node.has_child(DATA_NOT_KNOWN);
+        }
+        up = node.parent();
+    }
+    false
 }
 
 /// The file of Base of the class library ("Base is class \"base\"", clbase00 of Server Express
@@ -115,8 +299,12 @@ const BASE_FILE: &str = "base";
 const DATA_OF_BASE: &str = "dataOfBase";
 
 fn mark_data_of_base(class: &Rc<Tree>) {
-    if !class.has_child(DATA_OF_BASE) {
-        class.add_child(Tree::new(Data::Start(NodeName::new(class.namespace().unwrap_or_default(), DATA_OF_BASE))));
+    mark(class, DATA_OF_BASE);
+}
+
+fn mark(class: &Rc<Tree>, name: &str) {
+    if !class.has_child(name) {
+        class.add_child(Tree::new(Data::Start(NodeName::new(class.namespace().unwrap_or_default(), name))));
     }
 }
 
