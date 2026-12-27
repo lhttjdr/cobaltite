@@ -1243,6 +1243,16 @@ Server Express 4.0 SP1（レベル 12）の英語の言語リファレンスは�
 - .NET と JVM の書き方がないもの：lhpdf111、114、116、216、413。
 - 仕様のないもの：アイコン、図、古い図 3 枚（lhpdf307、603、916）、.NET と JVM の書き方がない構文図 2 枚（lhpdfx04、x09）、そして次に述べるコンパイラ指令の図。
 
+## Micro Focus：Object COBOL 4.1 の構文図をバイトで比べる
+
+UNIX 版 Object COBOL 4.1（レベル 10）の言語リファレンスは、最も古い仕様の構文か、それより少ない構文を描いています。`reference/` にある 268 枚のうち、164 枚が同じ、18 枚が仕様より少なく、2 枚の違いは Server Express 4.0 SP1 と同じで、84 枚には仕様がありません。文法がレベル 10 で指摘する構文を描いた図は、クラスのほかにはありません。クラスはこの本でも専用の指令で有効にします。各行は [oc41-picture-reading.tsv](../../../tools/mf-manuals/oc41-picture-reading.tsv) にあります。
+
+- 出典：`reference/micro-focus/object-cobol-4.1`。各章の図の多くは欠けています。構文の一覧（lrasyn）が同じ図を繰り返しますが、そこでも 92 枚が欠けているため、比べたのは本の一部です。
+- 仕様より少ないもの：共有の句のない SELECT と OPEN。RETURNING のない手続き部の見出し。FILLER、VALUE、DEFAULT のない INITIALIZE。OMITTED と算術式のない INVOKE。算術式のない添え字。LEADING と TRAILING のない REPLACE。AS、FINAL、USING のない CLASS-ID。AS のない EXTERNAL。
+- ここだけにあるもの：一意名を cd-name で修飾できます（lrasynbb）。
+- クラス：`MF-OO` 指令は省略時にはオフです（cyadir）。文法がレベル 11 からクラスを受け付けることと合っています。
+- コンパイラ指令：`lrcomp` に `>>IF` と `>>EVALUATE` はありません。
+
 <a id="mf-conditional-compilation-before-5"></a>
 
 ## Micro Focus：Enterprise Developer 5.0 より前の本にある >>IF と >>EVALUATE

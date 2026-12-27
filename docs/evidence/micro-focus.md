@@ -1243,6 +1243,16 @@ The English Language Reference of Server Express 4.0 SP1 (level 12) draws the sy
 - Without the .NET and JVM forms: lhpdf111, 114, 116, 216 and 413.
 - No spec: icons, figures, three older pictures (lhpdf307, 603, 916), two syntax pictures without the .NET and JVM forms (lhpdfx04, x09), and those of the compiler directives below.
 
+## Micro Focus: the pictures of Object COBOL 4.1 compared by bytes
+
+The Language Reference of Object COBOL 4.1 for UNIX (level 10) draws the syntax of the oldest specs, or less: of the 268 pictures in `reference/`, 164 are the same, 18 draw less than the specs, 2 differ as in Server Express 4.0 SP1 and 84 have no spec. None shows syntax which the grammar flags at level 10, except classes, which the book too switches on with a directive of their own. The rows are in [oc41-picture-reading.tsv](../../tools/mf-manuals/oc41-picture-reading.tsv).
+
+- Source: `reference/micro-focus/object-cobol-4.1`. Most pictures of the chapters are missing; the syntax summary (lrasyn) repeats them, and 92 of its own pictures are missing too, so the book is compared in part only.
+- Less than the specs: SELECT and OPEN without a sharing phrase; the procedure division header without RETURNING; INITIALIZE without FILLER, VALUE and DEFAULT; INVOKE without OMITTED and arithmetic expressions; subscripts without arithmetic expressions; REPLACE without LEADING and TRAILING; CLASS-ID without AS, FINAL and USING; EXTERNAL without AS.
+- Only here: an identifier may be qualified by a cd-name (lrasynbb).
+- Classes: the directive `MF-OO` is off by default (cyadir), which agrees with the grammar taking classes from level 11 on.
+- Compiler directives: no `>>IF` or `>>EVALUATE` in `lrcomp`.
+
 <a id="mf-conditional-compilation-before-5"></a>
 
 ## Micro Focus: >>IF and >>EVALUATE in the books before Enterprise Developer 5.0

@@ -1242,6 +1242,16 @@ Server Express 4.0 SP1（级别 12）英文《语言参考》画的是最早规�
 - 没有 .NET 和 JVM 写法：lhpdf111、114、116、216、413。
 - 没有规格：图标、插图、三张较旧的图（lhpdf307、603、916）、两张没有 .NET 和 JVM 写法的语法图（lhpdfx04、x09），以及下面的编译器指令图。
 
+## Micro Focus：按字节比较 Object COBOL 4.1 的语法图
+
+UNIX 版 Object COBOL 4.1（级别 10）的《语言参考》画的是最早规格的语法，或者更少：`reference/` 中的 268 张图里，164 张相同，18 张比规格少，2 张的差别与 Server Express 4.0 SP1 相同，84 张没有对应规格。除了类（这本书也要用专门的指令打开），没有一张图画出语法在级别 10 会标记的写法。各行见 [oc41-picture-reading.tsv](../../../tools/mf-manuals/oc41-picture-reading.tsv)。
+
+- 来源：`reference/micro-focus/object-cobol-4.1`。各章的图大多缺失；语法汇总（lrasyn）重复了这些图，但它自己也缺 92 张，所以这本书只比较了一部分。
+- 比规格少：SELECT 和 OPEN 没有共享短语；过程部标题没有 RETURNING；INITIALIZE 没有 FILLER、VALUE 和 DEFAULT；INVOKE 没有 OMITTED 和算术表达式；下标没有算术表达式；REPLACE 没有 LEADING 和 TRAILING；CLASS-ID 没有 AS、FINAL 和 USING；EXTERNAL 没有 AS。
+- 只有这里有：标识符可以用 cd-name 限定（lrasynbb）。
+- 类：`MF-OO` 指令默认关闭（cyadir），这与语法从级别 11 起接受类一致。
+- 编译器指令：`lrcomp` 中没有 `>>IF` 和 `>>EVALUATE`。
+
 <a id="mf-conditional-compilation-before-5"></a>
 
 ## Micro Focus：Enterprise Developer 5.0 之前的手册中的 >>IF 和 >>EVALUATE

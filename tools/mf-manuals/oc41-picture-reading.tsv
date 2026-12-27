@@ -1,0 +1,278 @@
+# Object COBOL 4.1 for UNIX (level 10; 11 with EARLY-RELEASE), the 268 pictures in reference/micro-focus/object-cobol-4.1 against the specs crates/cobaltite-parser/tests/diagrams/mf/*.ebnf, by bytes, by ink and by eye
+# One row per picture: 164 same, 18 older, 2 differs, 84 no-spec. A reading record only: no test reads this file.
+# Limits: most pictures of the body are not in reference/ (lrpdf1 to lrpdf9 are whole pages without most of their pictures); appendix A of the book (lrasyn*.gif, the syntax summary) draws again what the body has, and stands for it where the body picture is missing. 92 pictures of appendix A are missing too.
+# Method: bytes = the same file (sha1) as a picture of Server Express 4.0 SP1 (mf-sx40sp1-reading.tsv, whose verdict is taken) or of an edition which the spec names; ink = the same black pixels, other file; eye = read against the spec.
+# Verdicts:
+#   same      the picture draws the syntax of the spec
+#   older     the picture draws less than the spec of 2.1 to 4.0; the note says what
+#   differs   as the picture of Server Express 4.0 SP1 of the same content; the note says what
+#   no-spec   no spec has this picture: other books, figures, and the formats which the note names
+# picture	spec	how	verdict	note
+a_left.gif	-	bytes	no-spec	not syntax, or a picture of another book
+a_leftup.gif	-	bytes	no-spec	not syntax, or a picture of another book
+a_right.gif	-	bytes	no-spec	not syntax, or a picture of another book
+diala.gif	-	bytes	no-spec	not syntax, or a picture of another book
+dialao.gif	-	eye	no-spec	not syntax, or a picture of another book
+dialm.gif	-	bytes	no-spec	not syntax, or a picture of another book
+dialmx.gif	-	bytes	no-spec	not syntax, or a picture of another book
+dialovm.gif	-	bytes	no-spec	not syntax, or a picture of another book
+dialovm3.gif	-	bytes	no-spec	not syntax, or a picture of another book
+dialovmx.gif	-	bytes	no-spec	not syntax, or a picture of another book
+dialvm3.gif	-	bytes	no-spec	not syntax, or a picture of another book
+dialvmx.gif	-	bytes	no-spec	not syntax, or a picture of another book
+fhedit01.gif	-	bytes	no-spec	not syntax, or a picture of another book
+fhfile01.gif	-	bytes	no-spec	not syntax, or a picture of another book
+fhfile02.gif	-	bytes	no-spec	not syntax, or a picture of another book
+fhfile03.gif	-	bytes	no-spec	not syntax, or a picture of another book
+fhfile04.gif	-	bytes	no-spec	not syntax, or a picture of another book
+fhfile05.gif	-	bytes	no-spec	not syntax, or a picture of another book
+fhfile06.gif	-	bytes	no-spec	not syntax, or a picture of another book
+fhfsha01.gif	-	bytes	no-spec	not syntax, or a picture of another book
+fhfsha02.gif	-	bytes	no-spec	not syntax, or a picture of another book
+fhfsha03.gif	-	bytes	no-spec	not syntax, or a picture of another book
+fhfsha04.gif	-	bytes	no-spec	not syntax, or a picture of another book
+fhfsvw01.gif	-	bytes	no-spec	not syntax, or a picture of another book
+fhfsvw02.gif	-	bytes	no-spec	not syntax, or a picture of another book
+fhfsvw03.gif	-	bytes	no-spec	not syntax, or a picture of another book
+fhfsvw04.gif	-	bytes	no-spec	not syntax, or a picture of another book
+fhfsvw05.gif	-	bytes	no-spec	not syntax, or a picture of another book
+fhfsvw06.gif	-	bytes	no-spec	not syntax, or a picture of another book
+fhfsvw07.gif	-	bytes	no-spec	not syntax, or a picture of another book
+fhmusr01.gif	-	bytes	no-spec	not syntax, or a picture of another book
+fhmusr02.gif	-	bytes	no-spec	not syntax, or a picture of another book
+fhmusr03.gif	-	bytes	no-spec	not syntax, or a picture of another book
+fhmusr04.gif	-	bytes	no-spec	not syntax, or a picture of another book
+lrasyn00.gif	GUID-B2F1DD02-CA55-4E54-A65D-7F85D03B6F2B@3.0-4.0	eye	older	identification division of programs only; PROGRAM-ID ... IS { COMMON | INITIAL } PROGRAM or IS EXTERNAL PROGRAM drawn in place
+lrasyn01.gif	-	eye	no-spec	environment division in one picture: configuration section, SPECIAL-NAMES, I-O-CONTROL; no REPOSITORY, no PICTURE SYMBOL
+lrasyn03.gif	GUID-C7FFE7AA-B02D-4BF4-8540-01D3A24A9A58@3.0	eye	older	SELECT, line sequential: no SHARING phrase
+lrasyn04.gif	-	eye	older	SELECT, relative: no SHARING phrase
+lrasyn05.gif	-	eye	older	SELECT, indexed: no SHARING phrase; key phrases as later
+lrasyn06.gif	HRLHLHPDF210IMG	bytes	same	as lhpdf210.gif of Server Express 4.0 SP1; the body has it as lrpdf210
+lrasyn13.gif	-	eye	no-spec	CD format 3 (FOR INITIAL I-O)
+lrasyn15.gif	HRLHLHRWRI08IMG	ink	same	as lhrwri08.gif of Server Express 4.0 SP1; the body has it as lrrwri08
+lrasyn16.gif	HRLHLHRWRI09IMG	ink	same	as lhrwri09.gif of Server Express 4.0 SP1; the body has it as lrrwri09
+lrasyn17.gif	HRLHLHRWRI10IMG	ink	same	as lhrwri10.gif of Server Express 4.0 SP1; the body has it as lrrwri10
+lrasyn18.gif	HRLHLHPDF501IMG	bytes	same	as lhpdf501.gif of Server Express 4.0 SP1; the body has it as lrpdf501
+lrasyn19.gif	-	eye	no-spec	the 53 intrinsic functions with their arguments; ABS, CHAR-NATIONAL, DISPLAY-OF, E, EXP, EXP10, FRACTION-PART, LENGTH-AN, NATIONAL-OF, PI and SIGN boxed MF, the others ANS85
+lrasyn1a.gif	-	eye	no-spec	procedure division with declaratives; the period after a section or paragraph name may be left out for OSVS
+lrasyn1b.gif	HRLHLHPDF602IMG	eye	same	procedure division without sections
+lrasyn1c.gif	-	eye	older	procedure division header: [ mnemonic-name ], USING or CHAINING, BY REFERENCE and BY VALUE; no RETURNING
+lrasyn37.gif	HRLHLHPDF824IMG	bytes	same	as lhpdf824.gif of Server Express 4.0 SP1; the body has it as lrpdf824
+lrasyn38.gif	HRLHLHPDF825IMG@3.0-4.0	bytes	same	as lhpdf825.gif of Server Express 4.0 SP1; the body has it as lrpdf825
+lrasyn39.gif	HRLHLHPDF826IMG	bytes	same	as lhpdf826.gif of Server Express 4.0 SP1; the body has it as lrpdf826
+lrasyn3a.gif	HRLHLHPDF827IMG@3.0-4.0	bytes	same	as lhpdf827.gif of Server Express 4.0 SP1; the body has it as lrpdf827
+lrasyn3c.gif	-	eye	no-spec	ENABLE
+lrasyn3d.gif	HRLHLHCOMP07IMG	bytes	same	as lhcomp07.gif of Server Express 4.0 SP1; the body has it as lrcomp07
+lrasyn3f.gif	HRLHLHPDF901IMG@3.0-4.0	eye	same	ENTRY
+lrasyn40.gif	HRLHLHPDF902IMG	bytes	same	as lhpdf902.gif of Server Express 4.0 SP1; the body has it as lrpdf902
+lrasyn41.gif	HRLHLHPDF903IMG@3.0-4.0	eye	same	EVALUATE
+lrasyn42.gif	HRLHLHPDF904IMG	bytes	same	as lhpdf904.gif of Server Express 4.0 SP1; the body has it as lrpdf904
+lrasyn43.gif	HRLHLHPDF905IMG	bytes	same	as lhpdf905.gif of Server Express 4.0 SP1; the body has it as lrpdf905
+lrasyn44.gif	HRLHLHPDF906IMG	eye	same	EXEC
+lrasyn45.gif	HRLHLHPDF12907IMG@3.0-4.0 HRLHLHPDF907IMG@3.0-4.0	bytes	same	as lhpdf907.gif of Server Express 4.0 SP1; the body has it as lrpdf907
+lrasyn46.gif	HRLHLHPDF908IMG	bytes	same	as lhpdf908.gif of Server Express 4.0 SP1; the body has it as lrpdf908
+lrasyn47.gif	HRLHLHPDF921IMG	eye	same	EXIT METHOD, no box
+lrasyn48.gif	HRLHLHPDF909IMG	bytes	same	as lhpdf909.gif of Server Express 4.0 SP1; the body has it as lrpdf909
+lrasyn49.gif	HRLHLHPDF907IMG@3.0-4.0	bytes	same	as lhpdf910.gif of Server Express 4.0 SP1; the body has it as lrpdf910
+lrasyn4a.gif	HRLHLHPDF911IMG	bytes	same	as lhpdf911.gif of Server Express 4.0 SP1; the body has it as lrpdf911
+lrasyn4b.gif	HRLHLHRWRI25IMG	ink	same	as lhrwri25.gif of Server Express 4.0 SP1; the body has it as lrrwri25
+lrasyn4c.gif	HRLHLHPDF912IMG@3.0-4.0	bytes	same	as lhpdf912.gif of Server Express 4.0 SP1; the body has it as lrpdf912
+lrasyn4d.gif	HRLHLHPDF913IMG@3.0-4.0	bytes	same	as lhpdf913.gif of Server Express 4.0 SP1; the body has it as lrpdf913
+lrasyn50.gif	HRLHLHCOMP08IMG	bytes	same	as lhcomp08.gif of Server Express 4.0 SP1; the body has it as lrcomp08
+lrasyn51.gif	HRLHLHCOMP09IMG	bytes	same	as lhcomp09.gif of Server Express 4.0 SP1; the body has it as lrcomp09
+lrasyn52.gif	-	eye	older	INITIALIZE ... REPLACING; no WITH FILLER, TO VALUE or TO DEFAULT
+lrasyn53.gif	HRLHLHRWRI26IMG	ink	same	as lhrwri26.gif of Server Express 4.0 SP1; the body has it as lrrwri26
+lrasyn55.gif	GUID-3E11AFEC-002D-4EE1-94CE-AE80AAEFB861@3.0-6.0	bytes	same	as lhpdf918.gif of Server Express 4.0 SP1; the body has it as lrpdf918
+lrasyn58.gif	HRLHLHPDF922IMG@3.0	eye	older	INVOKE: BY REFERENCE literal-2, no OMITTED and no arithmetic expression
+lrasyn59.gif	HRLHLHPDFA01IMG	bytes	same	as lhpdfa01.gif of Server Express 4.0 SP1; the body has it as lrpdfa01
+lrasyn5a.gif	HRLHLHPDFA02IMG	bytes	same	as lhpdfa02.gif of Server Express 4.0 SP1; the body has it as lrpdfa02
+lrasyn5b.gif	HRLHLHPDFA03IMG	bytes	same	as lhpdfa03.gif of Server Express 4.0 SP1; the body has it as lrpdfa03
+lrasyn5c.gif	HRLHLHPDFA04IMG	bytes	same	as lhpdfa04.gif of Server Express 4.0 SP1; the body has it as lrpdfa04
+lrasyn5d.gif	HRLHLHPDFA05IMG	bytes	same	as lhpdfa05.gif of Server Express 4.0 SP1; the body has it as lrpdfa05
+lrasyn5e.gif	HRLHLHPDFA06IMG	bytes	same	as lhpdfa06.gif of Server Express 4.0 SP1; the body has it as lrpdfa06
+lrasyn5f.gif	HRLHLHPDFA07IMG	bytes	same	as lhpdfa07.gif of Server Express 4.0 SP1; the body has it as lrpdfa07
+lrasyn60.gif	HRLHLHPDFA08IMG	bytes	same	as lhpdfa08.gif of Server Express 4.0 SP1; the body has it as lrpdfa08
+lrasyn61.gif	HRLHLHPDFA09IMG	eye	older	OPEN format 1: no sharing phrase
+lrasyn62.gif	HRLHLHPDFA10IMG	eye	older	OPEN format 2: no sharing phrase
+lrasyn63.gif	lrpdfb13	bytes	same	as lhpdfb13.gif of Server Express 4.0 SP1; the body has it as lrpdfb13
+lrasyn64.gif	lrpdfb14	bytes	same	as lhpdfb14.gif of Server Express 4.0 SP1; the body has it as lrpdfb14
+lrasyn65.gif	lrpdfb15	bytes	same	as lhpdfb15.gif of Server Express 4.0 SP1; the body has it as lrpdfb15
+lrasyn72.gif	HRLHLHPDFC02IMG@3.0-4.0	bytes	same	as lhpdfc02.gif of Server Express 4.0 SP1; the body has it as lrpdfc02
+lrasyn74.gif	HRLHLHPDFC04IMG	bytes	same	as lhpdfc04.gif of Server Express 4.0 SP1; the body has it as lrpdfc04
+lrasyn76.gif	HRLHLHPDFC06IMG	bytes	same	as lhpdfc06.gif of Server Express 4.0 SP1; the body has it as lrpdfc06
+lrasyn78.gif	-	eye	no-spec	SEND format 2
+lrasyn7a.gif	HRLHLHPDFC08IMG	bytes	same	as lhpdfc08.gif of Server Express 4.0 SP1; the body has it as lrpdfc08
+lrasyn7b.gif	GUID-5A2A8882-BBCA-4B26-95F7-285F41B4B45B@3.0	bytes	same	as lhpdfc09.gif of Server Express 4.0 SP1; the body has it as lrpdfc09
+lrasyn90.gif	unstring-LR_GUID-A38A015F-2926-4531-A742-65C8AF4850D9@3.0-4.0	bytes	same	as lhpdfc27.gif of Server Express 4.0 SP1; the body has it as lrpdfc27
+lrasyn91.gif	HRLHLHPDFC28IMG	bytes	same	as lhpdfc28.gif of Server Express 4.0 SP1; the body has it as lrpdfc28
+lrasyn92.gif	HRLHLHPDFC29IMG	bytes	same	as lhpdfc29.gif of Server Express 4.0 SP1; the body has it as lrpdfc29
+lrasyn93.gif	HRLHLHPDFC30IMG	bytes	same	as lhpdfc30.gif of Server Express 4.0 SP1; the body has it as lrpdfc30
+lrasyn95.gif	-	eye	no-spec	USE FOR DEBUGGING
+lrasyn96.gif	HRLHLHPDFC31IMG	bytes	same	as lhpdfc31.gif of Server Express 4.0 SP1; the body has it as lrpdfc31
+lrasyn97.gif	HRLHLHPDFC32IMG@3.0-5.0	bytes	same	as lhpdfc32.gif of Server Express 4.0 SP1; the body has it as lrpdfc32
+lrasyn98.gif	HRLHLHPDFC33IMG	bytes	same	as lhpdfc33.gif of Server Express 4.0 SP1; the body has it as lrpdfc33
+lrasyn99.gif	HRLHLHPDFC34IMG	bytes	same	as lhpdfc34.gif of Server Express 4.0 SP1; the body has it as lrpdfc34
+lrasyn9a.gif	-	eye	no-spec	COPY: the operands of REPLACING are not split into LEADING and TRAILING
+lrasyn9b.gif	HRLHLHCOMP13IMG	eye	older	REPLACE: no LEADING or TRAILING
+lrasyn9c.gif	HRLHLHCOMP14IMG	bytes	same	as lhcomp14.gif of Server Express 4.0 SP1; the body has it as lrcomp14
+lrasyn9d.gif	HRLHLHOOXT01IMG	eye	older	CLASS-ID: no AS, FINAL or USING; one class after INHERITS
+lrasyn9e.gif	HRLHLHOOXT02IMG	bytes	same	as lhooxt02.gif of Server Express 4.0 SP1; the body has it as lrooxt02
+lrasyn9f.gif	HRLHLHOOXT03IMG	bytes	same	as lhooxt03.gif of Server Express 4.0 SP1; the body has it as lrooxt03
+lrasyna0.gif	HRLHLHOOXT04IMG	bytes	same	as lhooxt04.gif of Server Express 4.0 SP1; the body has it as lrooxt04
+lrasyna1.gif	HRLHLHOOXT05IMG	eye	same	CLASS-OBJECT; the procedure division is an operand in the drawing
+lrasyna2.gif	HRLHLHOOXT06IMG	bytes	same	as lhooxt06.gif of Server Express 4.0 SP1; the body has it as lrooxt06
+lrasyna3.gif	HRLHLHOOXT07IMG	bytes	same	as lhooxt07.gif of Server Express 4.0 SP1; the body has it as lrooxt07
+lrasyna4.gif	HRLHLHOOXT08IMG	bytes	same	as lhooxt08.gif of Server Express 4.0 SP1; the body has it as lrooxt08
+lrasyna5.gif	HRLHLHOOXT09IMG	bytes	same	as lhooxt09.gif of Server Express 4.0 SP1; the body has it as lrooxt09
+lrasyna6.gif	HRLHLHPDF605IMG HRLHLHPDF605IMG@2.1-2.3	bytes	same	as lhpdf605.gif of Server Express 4.0 SP1; the body has it as lrpdf605
+lrasyna7.gif	-	eye	no-spec	class condition: DBCS and KANJI boxed VSC2
+lrasynae.gif	HRLHLHPDF606IMG	bytes	same	as lhpdf606.gif of Server Express 4.0 SP1; the body has it as lrpdf606
+lrasynaf.gif	HRLHLHPDF607IMG	bytes	differs	as lhpdf607.gif of Server Express 4.0 SP1: comparison of procedure pointers: identifier-1 and identifier-2 for the object identifiers, EQUALS without NOT; the form of 2.1 to 3.0 which the before line of the spec names; the body has it as lrpdf607
+lrasynb0.gif	HRLHLHOOXT12IMG	bytes	same	as lhooxt12.gif of Server Express 4.0 SP1; the body has it as lrooxt12
+lrasynb1.gif	-	eye	no-spec	qualification, format 1
+lrasynb2.gif	HRLHLHCLAN21IMG	bytes	same	as lhclan21.gif of Server Express 4.0 SP1; the body has it as lrclan21
+lrasynb3.gif	HRLHLHCLAN22IMG	bytes	same	as lhclan22.gif of Server Express 4.0 SP1; the body has it as lrclan22
+lrasynb4.gif	-	eye	no-spec	qualification of LINAGE-COUNTER
+lrasynb5.gif	-	eye	no-spec	qualification of PAGE-COUNTER and LINE-COUNTER
+lrasynb7.gif	HRLHLHCLAN23IMG	bytes	same	as lhclan23.gif of Server Express 4.0 SP1; the body has it as lrclan23
+lrasynb8.gif	HRLHLHCLAN24IMG	eye	older	subscripts: no arithmetic expression
+lrasynba.gif	HRLHLHCLAN27IMG	bytes	same	as lhclan27.gif of Server Express 4.0 SP1; the body has it as lrclan27
+lrasynbb.gif	HRLHLHCLAN26IMG	eye	older	identifier: also qualified by cd-name-1
+lrasynbc.gif	-	eye	no-spec	reference modification: length is optional
+lrclan02.gif	-	bytes	no-spec	as lhclan02.gif of Server Express 4.0 SP1: the same picture is in other editions; not syntax or not in a spec
+lrclan03.gif	-	eye	no-spec	END PROGRAM (the number is that of another picture later)
+lrclan04.gif	HRLHLHCLAN04IMG	bytes	same	as lhclan04.gif of Server Express 4.0 SP1
+lrclan10.gif	-	bytes	no-spec	as lhclan10.gif of Server Express 4.0 SP1: the same picture is in other editions; not syntax or not in a spec
+lrclan11.gif	-	bytes	no-spec	as lhclan11.gif of Server Express 4.0 SP1: the same picture is in other editions; not syntax or not in a spec
+lrclan12.gif	-	bytes	no-spec	as lhclan12.gif of Server Express 4.0 SP1: the same picture is in other editions; not syntax or not in a spec
+lrcomp05.gif	HRLHLHCOMP05IMG	bytes	same	as lhcomp05.gif of Server Express 4.0 SP1
+lrcomp06.gif	HRLHLHCOMP06IMG	bytes	same	as lhcomp06.gif of Server Express 4.0 SP1
+lrcomp07.gif	HRLHLHCOMP07IMG	bytes	same	as lhcomp07.gif of Server Express 4.0 SP1
+lrcomp08.gif	HRLHLHCOMP08IMG	bytes	same	as lhcomp08.gif of Server Express 4.0 SP1
+lrcomp09.gif	HRLHLHCOMP09IMG	bytes	same	as lhcomp09.gif of Server Express 4.0 SP1
+lrcomp12.gif	HRLHLHCOMP12IMG	bytes	same	as lhcomp12.gif of Server Express 4.0 SP1
+lrcomp13.gif	HRLHLHCOMP13IMG	eye	older	REPLACE: no LEADING or TRAILING
+lrcomp14.gif	HRLHLHCOMP14IMG	bytes	same	as lhcomp14.gif of Server Express 4.0 SP1
+lrcpro01.gif	GUID-B2F1DD02-CA55-4E54-A65D-7F85D03B6F2B@3.0-4.0	eye	older	as lrasyn00
+lrcpro02.gif	-	eye	no-spec	environment division
+lrcpro03.gif	HRLHLHPDF330IMG@3.0-4.0	eye	same	data division
+lrcpro04.gif	-	eye	no-spec	procedure division with declaratives
+lrcpro05.gif	HRLHLHPDF602IMG	eye	same	procedure division without sections; the period after a paragraph name is required
+lrcpro06.gif	-	bytes	no-spec	as lhcpro06.gif of Server Express 4.0 SP1: the same picture is in other editions; not syntax or not in a spec
+lrpdf309.gif	GUID-EF1A710F-B44B-4EDD-9D2C-D6C8EE608CDF@2.1-5.0	bytes	differs	as lhpdf309.gif of Server Express 4.0 SP1: level 88: [ WHEN SET TO FALSE literal-4 ] without IS, boxed MF only
+lrpdf310.gif	HRLHLHPDF310IMG@2.1-2.3	bytes	same	as lhpdf310.gif of Server Express 4.0 SP1
+lrpdf311.gif	HRLHLHPDF311IMG	bytes	same	as lhpdf311.gif of Server Express 4.0 SP1
+lrpdf313.gif	HRLHLHPDF313IMG	bytes	same	as lhpdf313.gif of Server Express 4.0 SP1
+lrpdf314.gif	HRLHLHPDF314IMG	bytes	same	as lhpdf314.gif of Server Express 4.0 SP1
+lrpdf315.gif	HRLHLHPDF315IMG	bytes	same	as lhpdf315.gif of Server Express 4.0 SP1
+lrpdf316.gif	HRLHLHPDF316IMG@3.0	eye	older	EXTERNAL [ BY literal-1 ]: no AS
+lrpdf317.gif	HRLHLHPDF317IMG	bytes	same	as lhpdf317.gif of Server Express 4.0 SP1
+lrpdf318.gif	HRLHLHPDF318IMG	bytes	same	as lhpdf318.gif of Server Express 4.0 SP1
+lrpdf320.gif	HRLHLHPDF320IMG	bytes	same	as lhpdf320.gif of Server Express 4.0 SP1
+lrpdf321.gif	HRLHLHPDF321IMG	bytes	same	as lhpdf321.gif of Server Express 4.0 SP1
+lrpdf322.gif	HRLHLHPDF322IMG	bytes	same	as lhpdf322.gif of Server Express 4.0 SP1
+lrpdf323.gif	-	bytes	no-spec	as lhpdf323.gif of Server Express 4.0 SP1: the same picture is in other editions; not syntax or not in a spec
+lrpdf324.gif	GUID-9DDB723C-1BD1-4398-B20F-C01120D41F39@3.0-5.0	bytes	same	as lhpdf324.gif of Server Express 4.0 SP1
+lrpdf402.gif	HRLHLHPDF402IMG	bytes	same	as lhpdf402.gif of Server Express 4.0 SP1
+lrpdf403.gif	HRLHLHPDF403IMG	bytes	same	as lhpdf403.gif of Server Express 4.0 SP1
+lrpdf404.gif	HRLHLHPDF404IMG	bytes	same	as lhpdf404.gif of Server Express 4.0 SP1
+lrpdf405.gif	HRLHLHPDF405IMG	bytes	same	as lhpdf405.gif of Server Express 4.0 SP1
+lrpdf406.gif	HRLHLHPDF406IMG	bytes	same	as lhpdf406.gif of Server Express 4.0 SP1
+lrpdf500.gif	HRLHLHPDF500IMG	bytes	same	as lhpdf500.gif of Server Express 4.0 SP1
+lrpdf502.gif	HRLHLHPDF502IMG	bytes	same	as lhpdf502.gif of Server Express 4.0 SP1
+lrpdf503.gif	HRLHLHPDF503IMG	bytes	same	as lhpdf503.gif of Server Express 4.0 SP1
+lrpdf504.gif	HRLHLHPDF504IMG	bytes	same	as lhpdf504.gif of Server Express 4.0 SP1
+lrpdf506.gif	HRLHLHPDF506IMG	bytes	same	as lhpdf506.gif of Server Express 4.0 SP1
+lrpdf508.gif	HRLHLHPDF508IMG	bytes	same	as lhpdf508.gif of Server Express 4.0 SP1
+lrpdf509.gif	HRLHLHPDF509IMG lrpdf509	bytes	same	as lhpdf509.gif of Server Express 4.0 SP1
+lrpdf520.gif	HRLHLHPDF520IMG	bytes	same	as lhpdf520.gif of Server Express 4.0 SP1
+lrpdf708.gif	HRLHLHPDF708IMG	bytes	same	as lhpdf708.gif of Server Express 4.0 SP1
+lrpdf709.gif	HRLHLHPDF709IMG	bytes	same	as lhpdf709.gif of Server Express 4.0 SP1
+lrpdf710.gif	HRLHLHPDF710IMG	bytes	same	as lhpdf710.gif of Server Express 4.0 SP1
+lrpdf711.gif	HRLHLHPDF711IMG	bytes	same	as lhpdf711.gif of Server Express 4.0 SP1
+lrpdf712.gif	HRLHLHPDF712IMG	bytes	same	as lhpdf712.gif of Server Express 4.0 SP1
+lrpdf713.gif	HRLHLHPDF713IMG@3.0-5.0	bytes	same	as lhpdf713.gif of Server Express 4.0 SP1
+lrpdf714.gif	HRLHLHPDF714IMG@3.0-5.0	bytes	same	as lhpdf714.gif of Server Express 4.0 SP1
+lrpdf715.gif	HRLHLHPDF715IMG@3.0-5.0	bytes	same	as lhpdf715.gif of Server Express 4.0 SP1
+lrpdf716.gif	HRLHLHPDF716IMG	bytes	same	as lhpdf716.gif of Server Express 4.0 SP1
+lrpdf717.gif	HRLHLHPDF717IMG	bytes	same	as lhpdf717.gif of Server Express 4.0 SP1
+lrpdf719.gif	HRLHLHPDF719IMG	bytes	same	as lhpdf719.gif of Server Express 4.0 SP1
+lrpdf720.gif	HRLHLHPDF720IMG	bytes	same	as lhpdf720.gif of Server Express 4.0 SP1
+lrpdf721.gif	HRLHLHPDF721IMG	bytes	same	as lhpdf721.gif of Server Express 4.0 SP1
+lrpdf722.gif	HRLHLHPDF722IMG	bytes	same	as lhpdf722.gif of Server Express 4.0 SP1
+lrpdf723.gif	HRLHLHPDF723IMG	bytes	same	as lhpdf723.gif of Server Express 4.0 SP1
+lrpdf724.gif	HRLHLHPDF724IMG	bytes	same	as lhpdf724.gif of Server Express 4.0 SP1
+lrpdf725.gif	HRLHLHPDF725IMG	bytes	same	as lhpdf725.gif of Server Express 4.0 SP1
+lrpdf726.gif	HRLHLHPDF726IMG	bytes	same	as lhpdf726.gif of Server Express 4.0 SP1
+lrpdf727.gif	HRLHLHPDF727IMG	bytes	same	as lhpdf727.gif of Server Express 4.0 SP1
+lrpdf728.gif	HRLHLHPDF728IMG	bytes	same	as lhpdf728.gif of Server Express 4.0 SP1
+lrpdf729.gif	HRLHLHPDF729IMG	bytes	same	as lhpdf729.gif of Server Express 4.0 SP1
+lrpdf730.gif	HRLHLHPDF730IMG	bytes	same	as lhpdf730.gif of Server Express 4.0 SP1
+lrpdf731.gif	HRLHLHPDF731IMG	bytes	same	as lhpdf731.gif of Server Express 4.0 SP1
+lrpdf733.gif	HRLHLHPDF733IMG	bytes	same	as lhpdf733.gif of Server Express 4.0 SP1
+lrpdf746.gif	HRLHLHPDF746IMG	bytes	same	as lhpdf746.gif of Server Express 4.0 SP1
+lrpdf747.gif	HRLHLHPDF747IMG	bytes	same	as lhpdf747.gif of Server Express 4.0 SP1
+lrpdf748.gif	HRLHLHPDF748IMG	bytes	same	as lhpdf748.gif of Server Express 4.0 SP1
+lrpdf750.gif	HRLHLHPDF750IMG	bytes	same	as lhpdf750.gif of Server Express 4.0 SP1
+lrpdf751.gif	HRLHLHPDF751IMG	bytes	same	as lhpdf751.gif of Server Express 4.0 SP1
+lrpdf752.gif	HRLHLHPDF752IMG	bytes	same	as lhpdf752.gif of Server Express 4.0 SP1
+lrpdf754.gif	HRLHLHPDF754IMG	bytes	same	as lhpdf754.gif of Server Express 4.0 SP1
+lrpdf755.gif	HRLHLHPDF755IMG	bytes	same	as lhpdf755.gif of Server Express 4.0 SP1
+lrpdf814.gif	HRLHLHPDF814IMG	bytes	same	as lhpdf814.gif of Server Express 4.0 SP1
+lrpdfa02.gif	HRLHLHPDFA02IMG	bytes	same	as lhpdfa02.gif of Server Express 4.0 SP1
+lrpdfa03.gif	HRLHLHPDFA03IMG	bytes	same	as lhpdfa03.gif of Server Express 4.0 SP1
+lrpdfa04.gif	HRLHLHPDFA04IMG	bytes	same	as lhpdfa04.gif of Server Express 4.0 SP1
+lrpdfa05.gif	HRLHLHPDFA05IMG	bytes	same	as lhpdfa05.gif of Server Express 4.0 SP1
+lrpdfa07.gif	HRLHLHPDFA07IMG	bytes	same	as lhpdfa07.gif of Server Express 4.0 SP1
+lrpdfa08.gif	HRLHLHPDFA08IMG	bytes	same	as lhpdfa08.gif of Server Express 4.0 SP1
+lrpdfa09.gif	HRLHLHPDFA09IMG	eye	older	OPEN format 1: no sharing phrase
+lrpdfa10.gif	HRLHLHPDFA10IMG	eye	older	OPEN format 2: no sharing phrase
+lrpdfb01.gif	-	bytes	no-spec	as lhpdfb01.gif of Server Express 4.0 SP1: the same picture is in other editions; not syntax or not in a spec
+lrpdfb02.gif	-	bytes	no-spec	as lhpdfb02.gif of Server Express 4.0 SP1: the same picture is in other editions; not syntax or not in a spec
+lrpdfb03.gif	-	bytes	no-spec	as lhpdfb03.gif of Server Express 4.0 SP1: the same picture is in other editions; not syntax or not in a spec
+lrpdfb04.gif	-	bytes	no-spec	as lhpdfb04.gif of Server Express 4.0 SP1: the same picture is in other editions; not syntax or not in a spec
+lrpdfb06.gif	HRLHLHPDFB06IMG@3.0-4.0	bytes	same	as lhpdfb06.gif of Server Express 4.0 SP1
+lrpdfb07.gif	HRLHLHPDFB07IMG	bytes	same	as lhpdfb07.gif of Server Express 4.0 SP1
+lrpdfb08.gif	HRLHLHPDFB08IMG HRLHLHPDFB08IMG@3.0-4.0	bytes	same	as lhpdfb08.gif of Server Express 4.0 SP1
+lrpdfb09.gif	HRLHLHPDFB09IMG@3.0-4.0	bytes	same	as lhpdfb09.gif of Server Express 4.0 SP1
+lrpdfb10.gif	HRLHLHPDFB10IMG@3.0-4.0	eye	same	READ format 5, read by eye: split-key-name boxed MF as in the spec
+lrpdfb11.gif	HRLHLHPDFB11IMG@3.0-4.0	bytes	same	as lhpdfb11.gif of Server Express 4.0 SP1
+lrpdfb12.gif	HRLHLHPDFB12IMG	bytes	same	as lhpdfb12.gif of Server Express 4.0 SP1
+lrpdfb13.gif	lrpdfb13	bytes	same	as lhpdfb13.gif of Server Express 4.0 SP1
+lrpdfb15.gif	lrpdfb15	bytes	same	as lhpdfb15.gif of Server Express 4.0 SP1
+lrpdfb16.gif	lrpdfb16	bytes	same	as lhpdfb16.gif of Server Express 4.0 SP1
+lrpdfc02.gif	HRLHLHPDFC02IMG@3.0-4.0	bytes	same	as lhpdfc02.gif of Server Express 4.0 SP1
+lrpdfc03.gif	HRLHLHPDFC03IMG@3.0-4.0	bytes	same	as lhpdfc03.gif of Server Express 4.0 SP1
+lrpdfc04.gif	HRLHLHPDFC04IMG	bytes	same	as lhpdfc04.gif of Server Express 4.0 SP1
+lrpdfc11.gif	HRLHLHPDFC11IMG@3.0	eye	same	SET format 5, read by eye
+lrpdfc12.gif	HRLHLHPDFC12IMG	bytes	same	as lhpdfc12.gif of Server Express 4.0 SP1
+lrpdfc13.gif	HRLHLHPDFC13IMG	bytes	same	as lhpdfc13.gif of Server Express 4.0 SP1
+lrpdfc14.gif	HRLHLHPDFC14IMG@3.0	bytes	same	as lhpdfc14.gif of Server Express 4.0 SP1
+lrpdfc15.gif	HRLHLHPDFC15IMG HRLHLHPDFC15IMG@3.0	bytes	same	as lhpdfc15.gif of Server Express 4.0 SP1
+lrpdfc17.gif	HRLHLHPDFC17IMG	bytes	same	as lhpdfc17.gif of Server Express 4.0 SP1
+lrpdfc19.gif	HRLHLHPDFC19IMG	bytes	same	as lhpdfc19.gif of Server Express 4.0 SP1
+lrpdfc40.gif	HRLHLHPDFC40IMG@3.0-4.0	bytes	same	as lhpdfc40.gif of Server Express 4.0 SP1
+ocubkcvr.gif	-	eye	no-spec	not syntax, or a picture of another book
+prwrit04.gif	-	eye	no-spec	not syntax, or a picture of another book
+prwrit05.gif	-	eye	no-spec	not syntax, or a picture of another book
+prwrit06.gif	-	bytes	no-spec	not syntax, or a picture of another book
+uiadcf01.gif	-	bytes	no-spec	not syntax, or a picture of another book
+uiadcf02.gif	-	bytes	no-spec	not syntax, or a picture of another book
+uiadcf03.gif	-	bytes	no-spec	not syntax, or a picture of another book
+uiadcf04.gif	-	bytes	no-spec	not syntax, or a picture of another book
+uiadcf06.gif	-	bytes	no-spec	not syntax, or a picture of another book
+uiadcf07.gif	-	bytes	no-spec	not syntax, or a picture of another book
+uiadcf09.gif	-	bytes	no-spec	not syntax, or a picture of another book
+uiadcf10.gif	-	bytes	no-spec	not syntax, or a picture of another book
+uiadcf11.gif	-	bytes	no-spec	not syntax, or a picture of another book
+uiadcf12.gif	-	bytes	no-spec	not syntax, or a picture of another book
+uiadcf13.gif	-	bytes	no-spec	not syntax, or a picture of another book
+uiadcf15.gif	-	bytes	no-spec	not syntax, or a picture of another book
+uiadcf16.gif	-	bytes	no-spec	not syntax, or a picture of another book
+uiadcf17.gif	-	bytes	no-spec	not syntax, or a picture of another book
+uiadcf18.gif	-	bytes	no-spec	not syntax, or a picture of another book
+uiadcf19.gif	-	bytes	no-spec	not syntax, or a picture of another book
+uiadcf20.gif	-	bytes	no-spec	not syntax, or a picture of another book
+uiadcf21.gif	-	bytes	no-spec	not syntax, or a picture of another book
+uiadcf22.gif	-	bytes	no-spec	not syntax, or a picture of another book
+uiadis01.gif	-	bytes	no-spec	not syntax, or a picture of another book
