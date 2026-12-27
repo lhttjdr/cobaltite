@@ -59,7 +59,6 @@ value = "carried"
 test = "crates/cobaltite-interp/tests/programs.rs::abbreviation_after_a_condition_name_of_gnucobol_udt045"
 
 # No value: Cobaltite has no representation for what a number which does not fit becomes, so every level refuses it.
-
 [UDT046]
 name = "unspecified.data.binary-bytes-fewer-than-picture-mf"
 class = "unknown"

@@ -800,6 +800,24 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
 | `with locks for each record, which are not done here` | この場合のレコードのロックはありません。順ファイル、Server Express 5.0 かレベル 13 より前の版、`USING` のある `SORT`、1 つのファイルの 2 つのハード リンク、最初のファイルが開いている間に別のプログラムが変更した索引ファイルです。2 つ目の `OPEN` の前に最初のファイルを閉じてください |
 | `the system does not tell whether these are two names, hard links, of one file` | Windows で、一部のネットワーク ドライブのようにファイルのインデックスがないドライブの場合です。2 つのファイルが同時に開いていて、一方を変更できます。一方のファイルをローカル ドライブにコピーし、そのコピーでプログラムを実行してください |
 
+## ファイルを逆に読む（Micro Focus）
+
+`READ ... PREVIOUS` は相対ファイルと索引ファイルを末尾から先頭の方向へ読みます。ファイルの先頭では `AT END` を実行します。その後に `READ NEXT` で先頭から末尾の方向へ読むプログラムは、終了コード 3 と `not supported: READ NEXT of the file CUSTOMERS after READ PREVIOUS found no record before the first one` で終わります。どのレコードを読むかを述べたマニュアルがないためです。続けるには 2 つの方法があります：
+
+- プログラムを変える：次のように、`READ NEXT` の前に `START` でファイルの位置を決めます。
+- プログラムを変えない：`--unspecified UFI038=unguaranteed` を付けます。`READ NEXT` は最初のレコードを読みます。
+
+```cobol
+           READ CUSTOMERS PREVIOUS
+               AT END
+                   MOVE LOW-VALUES TO CUSTOMER-ID
+                   START CUSTOMERS KEY >= CUSTOMER-ID
+           END-READ
+           READ CUSTOMERS NEXT
+```
+
+`READ NEXT` がファイルの終わりに達した後、`READ PREVIOUS` の状態は 46 です。先に `KEY <=` の `START` を使ってください。[Micro Focus の READ PREVIOUS](../../dialects/compatibility/execution.md#micro-focus-の-read-previous) を参照。
+
 ## 同じ実行の別のファイルが削除したレコード
 
 これはすべての方言に当てはまります。1 つの実行の 2 つの相対ファイルが同じパスを `I-O` で開いている場合、`READ` の後にもう一方のファイルが削除したレコードに対する順アクセスの `REWRITE` または `DELETE` は、終了コード 3 で実行を終わらせます。メッセージは `not supported: REWRITE of the record of the file F which was read last, as another file deleted it meanwhile` です。この場合の状態を述べたマニュアルはありません。続けるには `--unspecified UFI028=unguaranteed`（23、変更なし）を、GnuCOBOL では `--unspecified UFI030=measured`（00、変更なし）を付けます。

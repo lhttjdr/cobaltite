@@ -478,8 +478,8 @@ impl<'a> Machine<'a> {
         let range = self.range(&file.record)?;
         let mut record = self.memory[range.clone()].to_vec();
         let number = match by {
-            Reading::Key(_) | Reading::Previous => self.record_number(id)?,
-            Reading::Next => None,
+            Reading::Key(_) => self.record_number(id)?,
+            Reading::Next | Reading::Previous => None,
         };
         self.feed(id)?;
         let (status, length, number) = self.file(id).read_locking(&mut record, by, number, lock);

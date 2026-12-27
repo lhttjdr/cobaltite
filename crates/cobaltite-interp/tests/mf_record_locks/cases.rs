@@ -1,7 +1,7 @@
 //! Locks for single records between two files of a run unit of Micro Focus which are open at once on one path, relative and indexed ones: who
 //! locks (HRLHLHPDFB03, HRLHLHPDF209), what frees it (BKFHFHSHAFS008, BKFHFHSHAFS011), and what a statement does with a record which another
 //! file has locked, 9/068 (BKFHFHSHAFS010, BKFHFHSHAFS012, HRLHLHPDFB07, HRLHLHPDF80B). The files of one run unit see that by the default of
-//! RUNITLOCKDETECT (HRFLRHEXFH1W). Which files can be open together is in mf_one_path.rs.
+//! RUNITLOCKDETECT (HRFLRHEXFH1W). Which files can be open together is in mf_one_path.rs. READ PREVIOUS (HRLHLHPDFB03) is here too, with and without locks.
 //!
 //! The same programs run here in the interpreter, and translated to Java in crates/cobaltite-java/tests/mf_record_locks.rs: `ran_in` of the file which has
 //! this one as a module runs them.
@@ -621,7 +621,8 @@ fn relative_key_after_a_locked_record_ufi037_hrlhlhpdfb03_bkfhfhshafs010() {
     let start = "not supported: READ NEXT or PREVIOUS of the file G, whose next record another file of the run unit has locked, as its RELATIVE KEY has another number";
     for (procedure, before, all) in [
         ("MOVE 77 TO GN READ G NEXT ~ DISPLAY GNX", "", "9/068 0077"),
-
+        ("<G2> READ G ~ MOVE 77 TO GN READ G PREVIOUS ~ DISPLAY GNX", "00", "00 9/068 0077"),
+        ("<G2> READ G ~ MOVE ALL '*' TO GNX READ G PREVIOUS ~ DISPLAY GNX", "00", "00 9/068 ****"),
         // What the item has need not be a number.
         ("MOVE ALL '*' TO GNX READ G NEXT ~ DISPLAY GNX", "", "9/068 ****"),
     ] {
@@ -634,6 +635,191 @@ fn relative_key_after_a_locked_record_ufi037_hrlhlhpdfb03_bkfhfhshafs010() {
     assert_eq!(shown(&without), "9/068 01one");
     // An indexed file has none.
     assert_eq!(shown(&opened(Of::Indexed, AUTOMATIC, MANUAL, "<F1> READ F MOVE 77 TO GN READ G NEXT ~G DISPLAY GN")), "9/068 01one 0077");
+}
+
+/// READ PREVIOUS with locks (HRLHLHPDFB03): it locks as READ NEXT does, has 9/068 for a record which another file has locked, and comes to the same one again.
+#[test]
+fn read_previous_with_locks_hrlhlhpdfb03_bkfhfhshafs012() {
+    for of in BOTH {
+        let locked = "<F1> READ F <G2> READ G ~ MOVE 1 TO GN READ G PREVIOUS ~G READ G PREVIOUS ~G UNLOCK F READ G PREVIOUS ~G READ G PREVIOUS ~";
+        assert_eq!(shown(&opened(of, AUTOMATIC, MANUAL, locked)), "00 9/068 01one 9/068 01one 00 01one 10", "{of:?}");
+        // READ NEXT comes to the locked record too.
+        let turned = "<F1> READ F <G2> READ G ~ MOVE 1 TO GN READ G PREVIOUS ~G UNLOCK F READ G NEXT ~G READ G NEXT ~G";
+        assert_eq!(shown(&opened(of, AUTOMATIC, MANUAL, turned)), "00 9/068 01one 00 01one 00 02two", "{of:?}");
+        assert_eq!(shown(&opened(of, AUTOMATIC, MANUAL, "<F1> READ F <G2> READ G ~ READ G PREVIOUS WITH IGNORE LOCK ~G")), "00 00 01one", "{of:?}");
+        for (f, phrase, expected) in [
+            (AUTOMATIC, "", "00 9/068 00"),
+            (AUTOMATIC, "WITH NO LOCK", "00 00 00"),
+            (MANUAL, "", "00 00 00"),
+            (MANUAL, "WITH LOCK", "00 9/068 00"),
+            (MANUAL_MANY, "WITH KEPT LOCK", "00 9/068 00"),
+        ] {
+            let locks = format!("<F2> READ F READ F PREVIOUS {phrase} ~ <G1> READ G ~ <G2> READ G ~");
+            assert_eq!(shown(&opened(of, f, MANUAL, &locks)), expected, "{of:?} {f} {phrase}");
+        }
+    }
+}
+
+/// A program with the file F alone, whose records of a key of 2 characters and one more are 01c, 02b, 04b and 07a; the last character is an alternate key of an
+/// indexed file. In `procedure` `<4>` names the record 4, `KEY-OF-F` is its key, and `[-]` and `[+]` read the record before and the next one, and display it, or
+/// END, and the status.
+fn back(of: Of, access: &str, procedure: &str) -> String {
+    let (kind, key) = match of {
+        Of::Relative => ("RELATIVE", "RELATIVE KEY FN"),
+        Of::Indexed => ("INDEXED", "RECORD KEY FK ALTERNATE RECORD KEY FT WITH DUPLICATES"),
+    };
+    let mut procedure = procedure.replace("KEY-OF-F", if matches!(of, Of::Relative) { "FN" } else { "FK" });
+    for (step, way) in [("[-]", "PREVIOUS"), ("[+]", "NEXT")] {
+        procedure = procedure.replace(step, &format!("READ F {way} AT END DISPLAY 'END' NOT AT END DISPLAY FR END-READ DISPLAY S"));
+    }
+    for n in 1..=9 {
+        procedure = procedure.replace(&format!("<{n}>"), &format!("MOVE '0{n}' TO FK MOVE {n} TO FN"));
+    }
+    let made: String = [(1, "c"), (2, "b"), (4, "b"), (7, "a")].iter().map(|(n, t)| format!("MOVE {n} TO MN MOVE '0{n}{t}' TO MR WRITE MR ")).collect();
+    let made_key = key.replace("FN", "MN").replace("FK", "MK").replace("FT", "MT");
+    format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+         SELECT M ASSIGN TO '@/back' ORGANIZATION {kind} ACCESS DYNAMIC {made_key}.\n\
+         SELECT F ASSIGN TO '@/back' ORGANIZATION {kind} ACCESS {access} {key} FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+         FD M.\n01 MR.\n 05 MK PIC XX.\n 05 MT PIC X.\nFD F.\n01 FR.\n 05 FK PIC XX.\n 05 FT PIC X.\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 FN PIC 9(4).\n01 MN PIC 9(4).\n\
+         PROCEDURE DIVISION.\n    OPEN OUTPUT M {made}CLOSE M\n    {procedure}\n    CLOSE F\n    STOP RUN.\n"
+    )
+}
+
+/// Where READ PREVIOUS begins (HRLHLHPDFB03). After OPEN there is the end; after START the record found, or the one before if it is gone; after a READ the one
+/// before, also if that one is gone or was read by READ NEXT. A record found by none has status 46 (HRLHLPDF613U908).
+#[test]
+fn read_previous_hrlhlhpdfb03_hrlhlpdf613u908() {
+    for of in BOTH {
+        for (procedure, expected) in [
+            ("OPEN INPUT F [-]", "END 10"),
+            ("OPEN I-O F <4> START F [-] [-] [-]", "04b 00 02b 00 01c 00"),
+            ("OPEN I-O F <4> START F KEY < KEY-OF-F [-]", "02b 00"),
+            ("OPEN I-O F <3> START F KEY > KEY-OF-F [-]", "04b 00"),
+            ("OPEN I-O F <4> START F <4> DELETE F [-]", "02b 00"),
+            ("OPEN I-O F <2> READ F [-]", "01c 00"),
+            ("OPEN I-O F <2> READ F [+] [-] [-] [+]", "04b 00 02b 00 01c 00 02b 00"),
+            ("OPEN I-O F <4> READ F DELETE F [-] [+]", "02b 00 07a 00"),
+            // Nothing was found before.
+            ("OPEN I-O F <3> READ F DISPLAY S [-]", "23 46"),
+            ("OPEN I-O F <9> START F DISPLAY S [-]", "23 46"),
+        ] {
+            assert_eq!(shown(&back(of, "DYNAMIC", procedure)), expected, "{of:?} {procedure}");
+        }
+        // In sequential access too, where the record read is the one which REWRITE is for.
+        let sequential = "OPEN I-O F [+] [+] [-] MOVE 'z' TO FT REWRITE FR DISPLAY S [+] [-]";
+        assert_eq!(shown(&back(of, "SEQUENTIAL", sequential)), "01c 00 02b 00 01c 00 00 02b 00 01z 00", "{of:?}");
+    }
+    // The RELATIVE KEY gets the number of the record. What it had is not looked at.
+    let number = "OPEN I-O F <7> READ F MOVE ALL '*' TO FNX [-] DISPLAY FN";
+    let source = back(Of::Relative, "DYNAMIC", number).replace("01 FN PIC 9(4).\n", "01 FN PIC 9(4).\n01 FNX REDEFINES FN PIC X(4).\n");
+    assert_eq!(shown(&source), "04b 00 0004");
+}
+
+/// The two ends of the file (HRLHLHPDFB03): where there is no record before, AT END is performed, and only READ NEXT may follow (UFI038). After the end, and after a
+/// READ with 46, neither may follow, only START, a READ by the key, or CLOSE and OPEN: 46 (HRLHLPDF613U908).
+#[test]
+fn read_previous_at_both_ends_hrlhlhpdfb03_hrlhlpdf613u908() {
+    for of in BOTH {
+        for (procedure, expected) in [
+            ("OPEN INPUT F [-] [-] [+] [-]", "END 10 46 46 46"),
+            ("OPEN INPUT F <1> READ F [-] [-] [+]", "END 10 46 46"),
+            ("OPEN INPUT F <7> READ F [+] [+] [-]", "END 10 46 46"),
+            ("OPEN INPUT F [-] <1> START F [+] [+]", "END 10 01c 00 02b 00"),
+            ("OPEN INPUT F [-] <2> READ F [+]", "END 10 04b 00"),
+            ("OPEN INPUT F <7> READ F [+] [-] [+] <7> START F [-] <4> READ F [-]", "END 10 46 46 07a 00 02b 00"),
+            ("OPEN INPUT F <7> READ F [+] CLOSE F OPEN INPUT F [-]", "END 10 END 10"),
+            // Without a record there is no next one, whatever the position.
+            ("OPEN OUTPUT F CLOSE F OPEN INPUT F [-] [+] [+]", "END 10 END 10 46"),
+        ] {
+            assert_eq!(shown(&back(of, "DYNAMIC", procedure)), expected, "{of:?} {procedure}");
+        }
+        let missing = back(of, "DYNAMIC", "OPEN INPUT F DISPLAY S [-] [+] [+]").replace("SELECT F ASSIGN TO '@/back'", "SELECT OPTIONAL F ASSIGN TO '@/none'");
+        assert_eq!(shown(&missing), "05 END 10 END 10 46", "{of:?}");
+        // Without AT END and FILE STATUS the end is an error.
+        let bare = back(of, "DYNAMIC", "OPEN INPUT F READ F PREVIOUS").replace("FILE STATUS S.", ".");
+        let text = refusal(&bare);
+        assert!(text.starts_with("reading F (") && text.ends_with(") failed with the status 10"), "{text}");
+    }
+}
+
+/// UFI038: the page has READ NEXT follow the AT END of a READ PREVIOUS, and does not tell which record it reads (HRLHLHPDFB03). It is refused at that READ NEXT;
+/// `unguaranteed` reads the first record, by the key of the last START or READ.
+#[test]
+fn read_next_after_read_previous_at_the_start_ufi038_hrlhlhpdfb03() {
+    let start = "not supported: READ NEXT of the file F after READ PREVIOUS found no record before the first one";
+    for of in BOTH {
+        for (procedure, all) in [
+            ("OPEN INPUT F [-] [+] [+]", "END 10 01c 00 02b 00"),
+            ("OPEN I-O F <1> READ F [-] [+] [-] [+]", "END 10 01c 00 END 10 01c 00"),
+        ] {
+            point("UFI038", &back(of, "DYNAMIC", procedure), start, "END 10", all);
+        }
+        point("UFI038", &back(of, "SEQUENTIAL", "OPEN INPUT F [-] [+]"), start, "END 10", "END 10 01c 00");
+    }
+    let by_alternate = "OPEN I-O F MOVE 'b' TO FT START F KEY = FT [-] [-] [-] [+] [+]";
+    point("UFI038", &back(Of::Indexed, "DYNAMIC", by_alternate), start, "02b 02 07a 00 END 10", "02b 02 07a 00 END 10 07a 00 02b 02");
+}
+
+/// An EXTERNAL file which one program reads backwards and another one forwards: UFI038 there too (HRLHLHPDFB03).
+#[test]
+fn read_previous_of_an_external_file_ufi038_hrlhlhpdfb03() {
+    let external = |source: &str| source.replace("FD F.", "FD F IS EXTERNAL.");
+    let first = external(&back(Of::Indexed, "DYNAMIC", "OPEN INPUT F CALL 'U' [+]"));
+    let second = external(&back(Of::Indexed, "DYNAMIC", "[-]")).replace("PROGRAM-ID. T.", "PROGRAM-ID. U.").replace("    CLOSE F\n", "").replace("STOP RUN", "GOBACK");
+    let made = second.find("    OPEN OUTPUT M").unwrap();
+    let second = format!("{}{}", &second[..made], &second[made + second[made..].find('\n').unwrap() + 1..]);
+    let start = "not supported: READ NEXT of the file F after READ PREVIOUS found no record before the first one";
+    let sources = [first, second];
+    let r = ran_as(&sources, "MF:2.3U2", &[]);
+    let text = r.ended.unwrap_or_else(|| panic!("ended well: {}", r.out));
+    assert!(text.starts_with(start) && text.contains("(UFI038 ") && r.out == "END 10", "{text}: {}", r.out);
+    let r = ran_as(&sources, "MF:2.3U2", &["UFI038=unguaranteed"]);
+    assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "END 10 01c 00"));
+}
+
+/// The part "Reading a file backwards" of docs/using/input/README.md: its example comes to the first record without the point UFI038, and the texts of the three
+/// languages name the message and the option (HRLHLHPDFB03, HRLHLHPDFC05).
+#[test]
+fn the_example_of_reading_backwards_ufi038_hrlhlhpdfb03_hrlhlhpdfc05() {
+    let mut examples = Vec::new();
+    for folder in ["", "zh/", "ja/"] {
+        let path = format!("{}/../../docs/{folder}using/input/README.md", env!("CARGO_MANIFEST_DIR"));
+        let guide = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}")).replace("\r\n", "\n");
+        for told in ["`not supported: READ NEXT of the file CUSTOMERS after READ PREVIOUS found no record before the first one`", "`--unspecified UFI038=unguaranteed`"] {
+            assert!(guide.contains(told), "{path}: {told}");
+        }
+        let block = guide.split("```cobol\n").find(|b| b.contains("READ CUSTOMERS PREVIOUS")).unwrap_or_else(|| panic!("{path}"));
+        examples.push(block.split("```").next().unwrap().to_string());
+    }
+    assert!(examples.iter().all(|e| *e == examples[0]), "{examples:?}");
+    let program = |procedure: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT CUSTOMERS ASSIGN TO '@/customers.dat' ORGANIZATION INDEXED \
+             ACCESS DYNAMIC RECORD KEY CUSTOMER-ID FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD CUSTOMERS.\n01 CUSTOMER-RECORD.\n 05 CUSTOMER-ID PIC XX.\nWORKING-STORAGE SECTION.\n\
+             01 S PIC XX.\nPROCEDURE DIVISION.\nOPEN OUTPUT CUSTOMERS MOVE '01' TO CUSTOMER-ID WRITE CUSTOMER-RECORD MOVE '02' TO CUSTOMER-ID WRITE CUSTOMER-RECORD CLOSE CUSTOMERS\n\
+             OPEN INPUT CUSTOMERS MOVE '01' TO CUSTOMER-ID READ CUSTOMERS\n{procedure}\nDISPLAY CUSTOMER-ID ' ' S CLOSE CUSTOMERS STOP RUN.\n"
+        )
+    };
+    assert_eq!(shown(&program(&examples[0])), "01 00");
+    let text = refusal(&program("READ CUSTOMERS PREVIOUS READ CUSTOMERS NEXT"));
+    assert!(text.starts_with("not supported: READ NEXT of the file CUSTOMERS after READ PREVIOUS found no record before the first one"), "{text}");
+}
+
+/// READ PREVIOUS by an alternate key with duplicates, in the reverse of their order (HRLHLHPDFB03). The key of the last START or READ counts, also after the start
+/// of the file. START with LESS THAN OR EQUAL finds the last of the duplicates (HRLHLHPDFC05). 02 is there if the next record by that key has the same value, for
+/// READ PREVIOUS too (HRLHLPDF613U904). READ NEXT after the start of the file is in the test of UFI038.
+#[test]
+fn read_previous_with_duplicates_hrlhlhpdfb03_hrlhlhpdfc05_hrlhlpdf613u904() {
+    for (procedure, expected) in [
+        ("MOVE 'b' TO FT START F KEY = FT [-] [-] [-]", "02b 02 07a 00 END 10"),
+        ("MOVE 'c' TO FT READ F KEY FT [-] [-] [-] [+]", "04b 00 02b 02 07a 00 02b 02"),
+        ("MOVE 'b' TO FT START F KEY <= FT [-] [-]", "04b 00 02b 02"),
+        // The alternate key of the record is another one now: the one before the place where it was.
+        ("MOVE 'b' TO FT START F KEY = FT MOVE '02x' TO FR REWRITE FR [-]", "07a 00"),
+    ] {
+        assert_eq!(shown(&back(Of::Indexed, "DYNAMIC", &format!("OPEN I-O F {procedure}"))), expected, "{procedure}");
+    }
 }
 
 /// The part "A file which one run opens twice" of docs/using/input/README.md: its example runs beside a file with LOCK MODE IS AUTOMATIC (HRLHLHPDF209), once

@@ -298,7 +298,7 @@ COBOL 85 的 1989 年修正（ISO 1989:1985/Amd 1）的 42 个函数，就是 CO
 
 对于索引文件和相对文件，cobc 3.2 的某些行为被视为错误，不予遵循：相对文件的顺序 `DELETE` 或 `REWRITE` 依据 `RELATIVE KEY`，而不是依据读到的记录；`REWRITE` 会生成不存在的相对记录；文件有备用键时，顺序 `REWRITE` 以 22 失败；`GIVING` 将所有记录写到 `ACCESS DYNAMIC` 的相对文件中的同一个编号。也不遵循以下两点：索引文件的顺序 `REWRITE` 可以改变主键（这里 `FILE STATUS` 为 21）；在 `ACCESS DYNAMIC` 的相对文件中，对另一条记录的 `WRITE`、`REWRITE` 和 `DELETE` 会改变 `READ NEXT` 读到的内容。
 
-`READ PREVIOUS` 可用于 GnuCOBOL 的索引文件，适用于每个键以及重复键，在 `START` 之后、在文件两端，以及与 `READ NEXT` 交替使用时，其行为都与 cobc 3.2 相同。对相对文件它会被拒绝，因为 cobc 3.2 在那里会读到错误的记录。
+`READ PREVIOUS` 可用于 GnuCOBOL 的索引文件，适用于每个键以及重复键，在 `START` 之后、在文件两端，以及与 `READ NEXT` 交替使用时，其行为都与 cobc 3.2 相同。对相对文件它会被拒绝，因为 cobc 3.2 在那里会读到错误的记录。Micro Focus 参见 [Micro Focus 的 READ PREVIOUS](execution.md#micro-focus-的-read-previous)。
 
 锁的作用只有另一个打开了同一文件的程序才能看到。`cobaltite run` 不排斥其他程序，也不注意它们的锁：`LOCK MODE`、`SHARING`、`RETRY`、与锁有关的短语以及 `UNLOCK` 对 GnuCOBOL 会被接受，但不起作用。在单个程序内，cobc 3.2 也不显示任何效果。`ALLOWING`、`MASS-UPDATE` 和 `FOR LOCK` 会被拒绝，其他方言的锁也会被拒绝。Micro Focus 见 [Micro Focus 的 LOCK MODE 和 SHARING](execution.md#micro-focus-的-lock-mode-和-sharing)。
 

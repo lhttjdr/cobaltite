@@ -928,6 +928,23 @@ Java とコンパイルしたプログラムも同じ動作をします。テス
 
 プログラムでの設定のしかたは[使い方](../../using/input/README.md#1-つの実行が-2-度開くファイルmicro-focus)にあります。
 
+## Micro Focus の READ PREVIOUS
+
+`ACCESS SEQUENTIAL` または `DYNAMIC` の相対ファイルと索引ファイルでは、どの版でも `READ ... PREVIOUS` を実行します（HRLHLHPDFB03）。`run`、コンパイルしたプログラム、Java の動作は同じです。順ファイルと `ACCESS RANDOM` ではエラーです。`READ` の形式 3 だけにあるためです。
+
+| 直前の文 | 読むもの |
+| --- | --- |
+| `OPEN` | なし。`AT END` 条件で、状態は 10 |
+| `START` | `START` が見つけたレコード。そのレコードがもうなければ、その前のもの |
+| 成功した `READ` | 同じキーで、そのレコードの 1 つ前 |
+| レコードがロックされていて 9/068 になった `READ` | 同じレコードをもう一度 |
+| レコードが見つからなかった `READ` または `START` | なし。状態は 46 |
+
+- **ファイルの先頭**では状態は 10 です。その後に使えるのは `READ NEXT` だけですが、どのレコードを読むかを述べたページはありません。既定では拒否します（`UFI038`）。`unguaranteed` では同じキーで最初のレコードを読みます。`START` とキーによる `READ` は使えます（[ガイド](../../using/input/README.md#ファイルを逆に読むmicro-focus)）。もう一度 `READ PREVIOUS` を実行すると状態は 46 で、その後の順次の `READ` もすべて 46 です。
+- **ファイルの終わり**で `READ NEXT` の状態が 10 になった後は、`READ PREVIOUS` も `READ NEXT` も使えず、状態は 46 です（HRLHLPDF613U908）。最後のレコードから逆に読むには、先に `LESS THAN OR EQUAL` の `START` か、キーによる `READ` を使います。
+- 副キーの**重複値**は逆の順に読みます。状態 02 は、そのキーで次のレコードが同じ値を持つことを示します（HRLHLPDF613U904）。`READ PREVIOUS` でも次のレコードのことなので、重複値の最初のレコードは 02、最後のレコードは 00 です。
+- **`RELATIVE KEY`** にはレコードの番号が入ります。**ロック**とその句は `READ NEXT` と同じです（[レコードのロック](#micro-focus-のレコードのロック)）。
+
 ## 1 つの Micro Focus 相対ファイルまたは索引ファイルを使う 2 つの実行
 
 ある実行が相対ファイルまたは索引ファイルを開いている間、別の実行はそれを開けません。どちらも `INPUT` で開く場合だけは別です。後の `OPEN` の状態は 9/065 になり、ファイルには何も起こりません。このため、別の実行が書いた内容を消してしまうことはありません。ロックできない場合も続け、書き込む実行では警告を出します。`run`、コンパイルしたプログラム、Java で同じで、互いの間でも同じです。
@@ -1134,7 +1151,7 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルをまだ読
 | 連結式（`&`） | ◐ Micro Focus と GnuCOBOL で、定数とレベル 78 の定数の連結式：それらの値を順につないだ 1 つの定数で、表意定数はほかの作用対象と同じ字類の 1 文字です。英数字と各国の定数を混ぜたもの、数値や `ALL` 付きの表意定数を含むもの、Micro Focus では 160 文字を超えるものは不可（HRLHLHCLANU014F006。cobc 3.2 は `-std=mf` でもそれより長いものを受け付けます）。ほかの作用対象を持つものはマネージド COBOL のもので、理由を示して拒否します：文字列でない作用対象は `ToString` または `toString` で変換されます（Visual COBOL 8.0 の GUID-CF8F85BD。そう述べるのはこの版だけ）が、それが `PIC X` の項目（末尾の空白を含むかどうか）や数値に何を与えるかは、Visual COBOL と Enterprise Developer 3.0 から 11.0 のどの言語リファレンスも述べていません。それより古いマニュアルには定数のものしかありません。構文解析し、その中の名前は検査します |
 | `SPECIAL-NAMES` の `CLASS` | ✔ 文字は ASCII のもので、その番号も同様 |
 | `SPECIAL-NAMES` の `NUMERIC SIGN` | ✔ 自身にも属する集団にも `SIGN` 句がない項目に対して。cobc 3.2 は `TRAILING SEPARATE` だけを受け付けます。GnuCOBOL でもほかの形は拒否しません |
-| `READ PREVIOUS` | ✔ GnuCOBOL の索引ファイルについてのみ。上述を参照 |
+| `READ PREVIOUS` | ✔ [Micro Focus](#micro-focus-の-read-previous) の相対ファイルと索引ファイル、GnuCOBOL の索引ファイル（上述を参照） |
 | `LOCK MODE`、`SHARING`、`UNLOCK` とロックの句 | ◐ GnuCOBOL では何もしない。Micro Focus では、1 度だけ開いているファイルについて（[LOCK MODE と SHARING](#micro-focus-の-lock-mode-と-sharing)）と、1 つの実行単位の相対ファイルと索引ファイルの間で（[レコードのロック](#micro-focus-のレコードのロック)） |
 | デバッグ行、`USE FOR DEBUGGING`、`DEBUG-ITEM` | ✔ IBM ではそのマニュアルのとおり手続きについてのみ。GnuCOBOL と規格では項目とファイルについても。ただし cobc が項目を除外する場合は除く：`STRING`、`UNSTRING`、`INSPECT`、`ACCEPT`、`CALL`、`INTO`、`ADD` または `SUBTRACT CORRESPONDING` が変更するもの（`ALL REFERENCES` の場合を除く）；およびそれがある場合の `INTO`、`FROM`、`RELEASE`、`SORT` のキー、`UNTIL` 以外の `PERFORM` の句。項目の一部、および他の宣言部分の中でも不可 |
 | ファイルのエラーに対する宣言部分：`USE AFTER ERROR` | ✔ `USING` と `GIVING` のファイルについては不可 |

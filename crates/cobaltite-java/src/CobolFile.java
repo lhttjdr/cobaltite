@@ -1424,6 +1424,14 @@ class CobolFile {
         decided(point, "not supported: " + statement + " of the record of the file " + name + " which was read last, as another file deleted it meanwhile");
     }
 
+    /** [MF] The same at UFI038, for a READ NEXT after READ PREVIOUS found no record before the first one. */
+    final void decideFirst(String[] point) {
+        if (point == null) {
+            throw new IllegalStateException("The point of READ NEXT after READ PREVIOUS is not among those of this program, which is a defect of Cobaltite");
+        }
+        decided(point, "not supported: READ NEXT of the file " + name + " after READ PREVIOUS found no record before the first one");
+    }
+
     /** The same for the point itself: its code, whether it is accepted, and the text. */
     private static void decided(String[] point, String place) {
         if (point[1].equals("refuse")) {

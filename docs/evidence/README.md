@@ -1767,6 +1767,26 @@ The manuals settle who can open a file together with whom, by `LOCK MODE`, `SHAR
   - 404 at amc.rocketsoftware.co.jp: the seven how-to pages on file sharing (VC23U2, VC110, ED60) and NX50/rhexfh1w.htm. The copies on microfocus.com deny access.
 - Not searched: the Level II manuals (PDF); `reference/microsoft` in depth.
 
+<a id="mf-read-previous"></a>
+
+## Micro Focus: READ PREVIOUS (2026-12-27)
+
+The page of `READ` settles where `READ PREVIOUS` starts, what it reads and what may follow it. One thing is open:
+
+- **Which record `READ NEXT` reads after `READ PREVIOUS` found no record before the first one** (`UFI038`). The next `READ` in sequence "must be a READ NEXT statement, if AT END occurred because no previous logical record existed". No sentence names the record, and the other rules do not agree: after a `READ` which was not successful "no next record has been established", and after a `READ` the position goes to the next record, which after a `READ` of record 1 would be record 2.
+
+One thing is read from the words of the page:
+
+- **Status 02 is about the next record, also for `READ PREVIOUS`.** HRLHLPDF613U904: "For a READ statement, the key value for the current key of reference is equal to the value of the same key in the next record within the current key of reference." The page makes no exception. The draft of COBOL 2002 (FCD 1989:2001, READ, rule 24) has the preceding record for `PREVIOUS`; the manual of the product is followed.
+
+Pages read: HRLHLHPDFB03 of Enterprise Developer 2.1 to 4.0 in Japanese, which is HRLHLHPDFB02 in 2.1 in English and in 6.0 to 11.0; lrpdfb of Object COBOL 4.1, Net Express 3.0, Server Express 1.0, 2.0 and 4.0 SP2; the Language Reference of Micro Focus COBOL for MPE/iX 5.0. They have the same rules. Also HRLHLHPDF612 (file position indicator), HRLHLHPDFC05 (`START`), HRLHLPDF613U908 (status 46), and fhexfh of Object COBOL 4.1, whose operations for `READ PREVIOUS` are for relative and indexed files. The Level II manuals of 1984 and 1985 have no `PREVIOUS`.
+
+The web, 2026-12-27, in a browser window, in English, Japanese and Chinese: `"READ PREVIOUS" "READ NEXT" COBOL "AT END" beginning of file first record "Micro Focus"`, `COBOL READ PREVIOUS 先頭 AT END条件 その後 READ NEXT 最初のレコード 索引ファイル`, `COBOL READ PREVIOUS 文件开头 AT END 之后 READ NEXT 第一条记录 索引文件`, and `site:` of docs.rocketsoftware.com, community.rocketsoftware.com and amc.rocketsoftware.co.jp.
+
+- Google, Yahoo! JAPAN and DuckDuckGo give the `READ` pages above and pages of other vendors. Yahoo! JAPAN has nothing on it from the knowledge base. Google showed no page of the three sites.
+- Bing answered the `site:` queries with a puzzle, which was not gone round.
+- Appendix B of Revolve (microfocus.com, `Revolve/tps62/mascod.htm`) compares the statuses of Micro Focus COBOL with others, `READ PREVIOUS` at the start of a file not among them.
+
 <a id="micro-focus-call-convention-1024-t0595-2026-12-26"></a>
 
 ## Micro Focus: call convention 1024 (T0595, 2026-12-26)

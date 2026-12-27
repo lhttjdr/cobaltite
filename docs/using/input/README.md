@@ -845,6 +845,24 @@ A run which ends with exit code 3 and one of these messages:
 | `with locks for each record, which are not done here` | there are no locks for records in this case: a sequential file, a version before Server Express 5.0 or level 13, `SORT` with `USING`, two hard links to one file, or an indexed file which another program changed while the first file has it open. Close the first file before the second `OPEN` |
 | `the system does not tell whether these are two names, hard links, of one file` | on Windows, for a drive whose files have no index, such as some network drives: two files are open at once and one of them can be changed. Copy one of the files to a local drive and run the program with that copy |
 
+## Reading a file backwards (Micro Focus)
+
+`READ ... PREVIOUS` reads relative and indexed files backwards. At the start of the file it performs `AT END`. A program which then goes forwards with `READ NEXT` ends with exit code 3 and `not supported: READ NEXT of the file CUSTOMERS after READ PREVIOUS found no record before the first one`, as no manual tells which record that reads. There are two ways to go on:
+
+- In the program: position the file with `START` before `READ NEXT`, as here.
+- Without a change of the program: add `--unspecified UFI038=unguaranteed`. `READ NEXT` then reads the first record.
+
+```cobol
+           READ CUSTOMERS PREVIOUS
+               AT END
+                   MOVE LOW-VALUES TO CUSTOMER-ID
+                   START CUSTOMERS KEY >= CUSTOMER-ID
+           END-READ
+           READ CUSTOMERS NEXT
+```
+
+After `READ NEXT` came to the end of the file, `READ PREVIOUS` has the status 46. Use `START` with `KEY <=` first. See [READ PREVIOUS of Micro Focus](../../dialects/compatibility/execution.md#read-previous-of-micro-focus).
+
 ## A record which another file of the run deleted
 
 This holds for every dialect. When two relative files of one run are open `I-O` on one path, `REWRITE` or `DELETE` with sequential access of a record which the other file deleted after the `READ` ends the run with exit code 3 and `not supported: REWRITE of the record of the file F which was read last, as another file deleted it meanwhile`. No manual tells the status. To go on, add `--unspecified UFI028=unguaranteed` (23, nothing changed), or with GnuCOBOL `--unspecified UFI030=measured` (00, nothing changed).
