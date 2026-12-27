@@ -45,6 +45,12 @@ fn changed(text: &str, old: &str, new: &str) -> String {
     text.replace(old, new)
 }
 
+/// Whether a command which refuses a source ends so: `analyze` with 0, as it writes the export, whose manifest has the reason
+/// (docs/ai/graph-export/README.md).
+fn is_refusal(command: &str, code: Option<i32>) -> bool {
+    (code == Some(0)) == command.starts_with("cobaltite analyze ")
+}
+
 struct Folder(PathBuf);
 
 impl Folder {
@@ -61,9 +67,19 @@ impl Folder {
 
     /// Runs a command of the guide in this folder: its exit code, its output and its errors.
     fn command(&self, command: &str) -> (Option<i32>, String, String) {
+        self.command_with(command, None)
+    }
+
+    /// As `command`, with this COBDIR, or none.
+    fn command_with(&self, command: &str, cobdir: Option<&str>) -> (Option<i32>, String, String) {
+        self.command_in(command, &cobdir.map(|c| ("COBDIR", c)).into_iter().collect::<Vec<_>>())
+    }
+
+    /// As `command`, with these environment variables, and without the others which tell of files of directives.
+    fn command_in(&self, command: &str, variables: &[(&str, &str)]) -> (Option<i32>, String, String) {
         let mut words = command.split_whitespace();
         assert_eq!(words.next(), Some("cobaltite"), "{command}");
-        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(words).current_dir(&self.0).output().unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(words).current_dir(&self.0).env_remove("COBDIR").env_remove("COBOPT").env_remove("MFCROW_DISABLE").envs(variables.iter().copied()).output().unwrap();
         (out.status.code(), String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap())
     }
 
@@ -129,6 +145,245 @@ fn odoslide_with_boolean_data_items_guid_653c3e8b_hrcdrhcdir4n() {
     f.tells(&command, &rows[1]);
 }
 
+/// A COBDIR with several folders, one of which has `etc/cobol.dir` (HHBUCHCOMP09), `etc/cobopt` (GUID-BC811861, UNIX alone) or a file which USE
+/// names (HHBUCHCOMP0A, HRCDRHCDIR2R): no page tells whether each folder is looked in, so every command refuses it, alone and in a project,
+/// with the message of the guide, and its remedies run. Without such a file the list changes nothing.
+#[test]
+fn cobdir_with_several_folders_hhbuchcomp09_guid_bc811861() {
+    let f = Folder::new("cobdir");
+    let rows = quoted();
+    let [cobol_dir, cobopt, named] = &rows[12..15] else { panic!("{rows:?}") };
+    let both = starting("export COBDIR=/opt/cobol:");
+    let [export, command] = both.lines().collect::<Vec<_>>()[..] else { panic!("{both}") };
+    let message = starting("not supported: COBDIR has several paths, ");
+    let one_folder = starting("export COBDIR=/opt/app\n");
+    let copy = starting("cp ");
+    let words: Vec<&str> = copy.split_whitespace().collect();
+    let ["cp", from, "."] = words[..] else { panic!("{copy}") };
+    // The folders of the guide, below that of the test.
+    let real = |text: &str| text.replace("/opt/", &format!("{}/opt/", f.0.display()));
+    let value = |line: &str| real(line.trim().strip_prefix("export COBDIR=").unwrap());
+    let file = |path: &str, text: &str| {
+        let path = PathBuf::from(real(path));
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    };
+    let gone = |path: &str| std::fs::remove_file(real(path)).unwrap();
+    f.write("HELLO.cbl", &starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. HELLO."));
+    let rules = starting("format = 1\n");
+    f.write("unix.toml", &rules);
+    f.write("windows.toml", &changed(&changed(&rules, "platform = \"unix\"", "platform = \"windows\""), "unix-mf", "windows-mf"));
+    // Files without a directive, which do not count.
+    file("/opt/cobol/etc/cobol.dir", "");
+    file("/opt/cobol/etc/cobopt", "set COBCPY=/opt/copy\n");
+    file("/opt/app/etc/other", "");
+    let project = "[project]\nsources = [\".\"]\n\n[source]\ndialect = \"mf\"\n";
+    f.write("cobaltite.toml", project);
+    // The configuration files of the run are looked for in COBDIR too, where a list is a question of its own: they are named here, so
+    // that only the files of directives count.
+    f.write("handler.cfg", "");
+    f.write("run.cfg", "");
+    let shows = |command: &str, cobdir: &str| {
+        let (code, out, errors) = f.command_in(command, &[("COBDIR", cobdir), ("EXTFH", "handler.cfg"), ("COBCONFIG", "run.cfg")]);
+        assert_eq!((code, out.trim()), (Some(0), "done"), "{command}, {cobdir}: {errors}");
+    };
+    let tells = |command: &str, cobdir: &str, message: &str| {
+        let (code, out, errors) = f.command_with(command, Some(cobdir));
+        assert!(is_refusal(command, code) && !out.contains("done"), "{command}, {cobdir}: {code:?} {out} {errors}");
+        let all = out + &errors;
+        let mut rest = all.as_str();
+        for piece in message.split('…').map(str::trim).filter(|p| !p.is_empty()) {
+            let Some((_, after)) = rest.split_once(piece) else { panic!("{command}, {cobdir}: {piece}: {all}") };
+            rest = after;
+        }
+    };
+    let list = value(export);
+    let in_project = "cobaltite run --project . HELLO.cbl";
+    let of_unix = "cobaltite run --dialect MF --rules unix.toml HELLO.cbl";
+    let root = f.0.display();
+    let lists = [list.clone(), list.replace(&format!(":{root}"), &format!(";{root}"))];
+    assert!(lists[0].contains("opt/cobol:") && lists[1].contains("opt/cobol;"), "{lists:?}");
+
+    for list in &lists {
+        for command in [command, in_project, of_unix] {
+            shows(command, list);
+        }
+    }
+
+    file(from, "TRUNC\n");
+    tells(command, &list, &real(message.trim()));
+    for list in &lists {
+        let others = ["check", "lint", "java", "compile -o hello"].map(|c| format!("cobaltite {c} --dialect MF HELLO.cbl"));
+        let of_project = ["cobaltite check --project . HELLO.cbl", "cobaltite analyze --project . -o graph"].map(String::from);
+        for command in [command, in_project, of_unix].map(String::from).into_iter().chain(others).chain(of_project) {
+            tells(&command, list, cobol_dir);
+        }
+        assert!(!f.0.join("hello").exists() && !f.0.join("hello.exe").exists());
+        shows(starting("cobaltite run --dialect MF --directives NOCOBOLDIR").trim(), list);
+        // As the guide has it for cobaltite.toml.
+        let line = "directives = [\"NOCOBOLDIR\"]";
+        assert!(PAGES.iter().all(|p| p.contains(&format!("`{line}`"))));
+        f.write("cobaltite.toml", &format!("{project}{line}\n"));
+        shows(in_project, list);
+        f.write("cobaltite.toml", project);
+    }
+    tells("cobaltite run --dialect MF --unspecified unguaranteed HELLO.cbl", &list, cobol_dir);
+    shows(command, &value(&one_folder));
+    std::fs::copy(real(from), f.0.join("cobol.dir")).unwrap();
+    for command in [command, in_project] {
+        shows(command, &list);
+    }
+
+    // cobopt counts for UNIX alone, and the cobol.dir here does not settle it.
+    gone(from);
+    file("/opt/app/etc/cobopt", "-C TRUNC\n");
+    for list in &lists {
+        tells(of_unix, list, cobopt);
+        shows(&of_unix.replace("unix.toml", "windows.toml"), list);
+    }
+    shows(of_unix, &value(&one_folder));
+    gone("/opt/app/etc/cobopt");
+
+    // A file of directives, in the list, then with its whole path, then here.
+    file("/opt/app/mine.dir", "TRUNC\n");
+    let uses = |name: &str| format!("cobaltite run --dialect MF --directives USE\"{name}\" HELLO.cbl");
+    for list in &lists {
+        tells(&uses("mine"), list, named);
+        shows(&uses(&real("/opt/app/mine.dir")), list);
+    }
+    f.write("mine.dir", "TRUNC\n");
+    shows(&uses("mine"), &list);
+}
+
+/// Which file of COBDIR counts by the version (HHBUCHCOMP09; cycobc of Server Express 4.0 SP2 to 5.1), a COBOPT which names a file (cyaenv), and
+/// `directives.mf` (GUID-F4E050FE of 9.0, yqb1776857029111 of 12.0, MFCROW_DISABLE in GUID-18794181): the messages of the guide, alone and in a project, and
+/// its remedies.
+#[test]
+fn files_of_directives_by_version_hhbuchcomp09_guid_f4e050fe() {
+    let f = Folder::new("places");
+    let rows = quoted();
+    let [no_version, no_page, of_2_3, cobopt_no_version, cobopt_no_page, common, no_file] = &rows[15..] else { panic!("{rows:?}") };
+    f.write("HELLO.cbl", &starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. HELLO."));
+    f.write("unix.toml", &starting("format = 1\n"));
+    let project = |dialect: &str| f.write("cobaltite.toml", &format!("[project]\nsources = [\".\"]\n\n[source]\ndialect = \"{dialect}\"\nrules = [\"MF\"]\n"));
+    let shows = |command: &str, variables: &[(&str, &str)]| {
+        let (code, out, errors) = f.command_in(command, variables);
+        assert_eq!((code, out.trim()), (Some(0), "done"), "{command}, {variables:?}: {errors}");
+    };
+    let tells = |command: &str, variables: &[(&str, &str)], message: &str| {
+        let (code, out, errors) = f.command_in(command, variables);
+        assert!(is_refusal(command, code) && !out.contains("done"), "{command}, {variables:?}: {code:?} {out} {errors}");
+        let all = out + &errors;
+        let mut rest = all.as_str();
+        for piece in message.split('…').map(str::trim).filter(|p| !p.is_empty()) {
+            let Some((_, after)) = rest.split_once(piece) else { panic!("{command}, {variables:?}: {piece}: {all}") };
+            rest = after;
+        }
+    };
+    let in_project = "cobaltite run --project . HELLO.cbl";
+    let others = ["check", "lint", "java", "compile -o hello"].map(|c| format!("cobaltite {c} --dialect MF HELLO.cbl"));
+
+    // cobol.dir in the folder of COBDIR itself.
+    let example = starting("export COBDIR=/opt/microfocus\n");
+    let command = example.lines().nth(1).unwrap();
+    let system = f.0.join("opt").join("microfocus");
+    std::fs::create_dir_all(system.join("etc")).unwrap();
+    std::fs::write(system.join("cobol.dir"), "TRUNC\n").unwrap();
+    let cobdir = [("COBDIR", system.to_str().unwrap())];
+    project("mf");
+    for command in [command, in_project, "cobaltite analyze --project . -o graph"].into_iter().chain(others.iter().map(String::as_str)) {
+        tells(command, &cobdir, no_version);
+    }
+    shows(starting("cobaltite run --dialect MF:SX5.0").trim(), &cobdir);
+    project("MF:SX5.0");
+    shows(in_project, &cobdir);
+    // That file is the one which was read.
+    std::fs::write(system.join("cobol.dir"), "NOSUCHDIRECTIVE\n").unwrap();
+    tells(in_project, &cobdir, "NOSUCHDIRECTIVE");
+    std::fs::write(system.join("cobol.dir"), "TRUNC\n").unwrap();
+    // A version without a page, and the current folder first.
+    let no_page_command = "cobaltite run --dialect MF:SX2.2 --rules MF HELLO.cbl";
+    tells(no_page_command, &cobdir, no_page);
+    project("MF:SX2.2");
+    tells(in_project, &cobdir, no_page);
+    f.write("cobol.dir", "TRUNC\n");
+    shows(no_page_command, &cobdir);
+    shows(in_project, &cobdir);
+    std::fs::remove_file(f.0.join("cobol.dir")).unwrap();
+
+    // 2.3 with both files: NOCOBOLDIR would leave out both, the one which counts goes to the current folder.
+    std::fs::write(system.join("etc").join("cobol.dir"), "NOTRUNC\n").unwrap();
+    project("MF:2.3");
+    for command in ["cobaltite run --dialect MF:2.3 HELLO.cbl", in_project] {
+        tells(command, &cobdir, of_2_3);
+        f.write("cobol.dir", "TRUNC\n");
+        shows(command, &cobdir);
+        // It is that one which is read.
+        f.write("cobol.dir", "NOSUCHDIRECTIVE\n");
+        tells(command, &cobdir, "NOSUCHDIRECTIVE");
+        std::fs::remove_file(f.0.join("cobol.dir")).unwrap();
+    }
+    std::fs::remove_file(system.join("etc").join("cobol.dir")).unwrap();
+
+    // cobopt in the folder of COBDIR itself: no version, and one without a page.
+    std::fs::remove_file(system.join("cobol.dir")).unwrap();
+    std::fs::write(system.join("cobopt"), "-C TRUNC\n").unwrap();
+    let project_of_unix = |dialect: &str| f.write("cobaltite.toml", &format!("[project]\nsources = [\".\"]\n\n[source]\ndialect = \"{dialect}\"\nrules = [\"unix.toml\"]\n"));
+    project_of_unix("mf");
+    for command in ["cobaltite run --dialect MF --rules unix.toml HELLO.cbl", in_project] {
+        tells(command, &cobdir, cobopt_no_version);
+    }
+    project_of_unix("MF:12.0");
+    for command in ["cobaltite run --dialect MF:12.0 --rules unix.toml HELLO.cbl", in_project] {
+        shows(command, &cobdir);
+    }
+    let remedy = starting("export COBOPT=/opt/microfocus/cobopt\n");
+    let [cobopt, empty, of_remedy] = remedy.lines().collect::<Vec<_>>()[..] else { panic!("{remedy}") };
+    let real = |line: &str, name: &str| line.strip_prefix(&format!("export {name}=")).unwrap().replace("/opt/", &format!("{}/opt/", f.0.display()));
+    let (cobopt, empty) = (real(cobopt, "COBOPT"), real(empty, "COBDIR"));
+    let variables = [("COBOPT", cobopt.as_str()), ("COBDIR", empty.as_str())];
+    project_of_unix("MF:SX2.2");
+    for command in [of_remedy, in_project] {
+        tells(command, &cobdir, cobopt_no_page);
+        f.write("cobol.dir", "TRUNC\n");
+        shows(command, &variables);
+        // Neither file is lost: a directive which is refused shows that each is read.
+        f.write("cobol.dir", "NOSUCHDIRECTIVE\n");
+        tells(command, &variables, "NOSUCHDIRECTIVE");
+        std::fs::remove_file(f.0.join("cobol.dir")).unwrap();
+        std::fs::write(system.join("cobopt"), "-C NOSUCHDIRECTIVE\n").unwrap();
+        tells(command, &variables, "NOSUCHDIRECTIVE");
+        std::fs::write(system.join("cobopt"), "-C TRUNC\n").unwrap();
+    }
+
+    // COBOPT with a path.
+    let of_unix = "cobaltite run --dialect MF --rules unix.toml HELLO.cbl";
+    tells(of_unix, &[("COBOPT", "temp/options")], no_file);
+    std::fs::create_dir_all(f.0.join("temp")).unwrap();
+    f.write("temp/options", "-C TRUNC\n");
+    shows(of_unix, &[("COBOPT", "temp/options")]);
+    f.write("temp/options", "-C NOSUCHDIRECTIVE\n");
+    tells(of_unix, &[("COBOPT", "temp/options")], "NOSUCHDIRECTIVE");
+
+    // directives.mf: blocks for the sources of IMS alone do not count.
+    f.write("directives.mf", "@root\n[*.{psb,PSB}]\nNOLIST\n");
+    shows("cobaltite run --dialect MF HELLO.cbl", &[]);
+    f.write("directives.mf", &starting("@root\n"));
+    let remedy = starting("export MFCROW_DISABLE=Y\n");
+    let command_of_remedy = remedy.lines().nth(1).unwrap();
+    project("mf");
+    for command in [command, in_project, "cobaltite analyze --project . -o graph"].into_iter().chain(others.iter().map(String::as_str)) {
+        tells(command, &[], common);
+    }
+    for off in ["Y", "true"] {
+        shows(command_of_remedy, &[("MFCROW_DISABLE", off)]);
+        shows(in_project, &[("MFCROW_DISABLE", off)]);
+    }
+    tells(command, &[("MFCROW_DISABLE", "N")], common);
+    shows("cobaltite run --dialect MF:2.3U2 HELLO.cbl", &[]);
+    assert!(!f.0.join("hello").exists() && !f.0.join("hello.exe").exists());
+}
+
 /// PIC N without DBCS or NODBCS (HRCDRHCDIR2I, rhcdir2i, HRCDRHCDIRB7, cyadir) is the point UDI007, refused by default, at levels
 /// 8 to 10 and with 2.1 to 4.0 on every platform, at level 11 on Windows, and with the other products from level 12 on on UNIX.
 /// At level 11 on UNIX, where NODBCS is the default, and up to level 7 it is refused at every level of the policy. DBCS"3" in the
@@ -140,7 +395,7 @@ fn pic_n_without_dbcs_udi007_hrcdrhcdir2i_hrcdrhcdirb7() {
     let (program, before) = (starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. NAMES."), starting("cobaltite run --dialect MF --encoding Shift_JIS --rules unix.toml NAMES.cbl"));
     let (set, unix) = (starting("      $SET DBCS\"3\"\n"), starting("format = 1\n"));
     let rows = quoted();
-    let [on_unix, everywhere, no_platform, level_7, level_11, no_platform_11] = &rows[6..] else { panic!("{rows:?}") };
+    let [on_unix, everywhere, no_platform, level_7, level_11, no_platform_11] = &rows[6..12] else { panic!("{rows:?}") };
     let at = |version: &str| changed(&before, "--dialect MF ", &format!("--dialect MF:{version} "));
     let accepting = starting("cobaltite run --dialect MF --encoding Shift_JIS --rules unix.toml --unspecified ");
     let accepting_at = |version: &str| changed(&accepting, "--dialect MF ", &format!("--dialect MF:{version} "));

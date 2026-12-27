@@ -815,6 +815,31 @@ CR LF と LF の両方、または単独の CR を含むソースがどの行を
   - どちらもないもの：HP MPE/iX 5.0 の COBOL 3.2（language-reference-44）、Object COBOL 4.1 と UNIX 版 4.1.20、Object COBOL Developer Suite 4.1.40 と 4.2、Net Express 3.0 と 3.1、Server Express 1.0 から 2.2 SP1、Mainframe Express 2.5 SP1（lrpdf6：「relation, class, condition-name, switch-status, and sign conditions」）。
 - NilObject：「A null object handle is always taken to refer to the NilObject」（"OO Programming with Object COBOL" 10.6.1）。そのクラス "nil" は Base を継承する（`class-id. nilobject ... inherits from base`、Personal COBOL for Windows 1.1 の nil.cbl、`reference/micro-focus/personal-cobol-1.1/`）。
 
+<a id="mf-cobdir-place"></a>
+## Micro Focus：COBDIR の中の cobol.dir と cobopt の場所と、directives.mf
+
+バージョンごとのページが示す場所は異なり、ページが見つからないバージョンもあります。結論：[options.md](../dialects/compatibility/options.md)。
+
+- `cobol.dir` が `$COBDIR` にある：COBOL for UNIX（HP MPE/iX 5.0、COBOL 3.2）の system-reference-1-39、Server Express 4.0 SP2（10.2.6.2.1）、5.0、5.1（9.2.6.2.1）の cycobc、amc.rocketsoftware.co.jp の Server Express についての FAQ SX02007、Enterprise Developer 2.1、2.2、2.2 Update 1、2.3 の HHBUCHCOMP09。
+- `cobol.dir` が `$COBDIR/etc` にある：Enterprise Developer 2.2 Update 2 と 2.3 Update 1、Visual COBOL 2.3 Update 2、3.0 ～ 11.0 の HHBUCHCOMP09、12.0 の dee1742952353017。したがって 2.3 のページは、その前と後のページと一致しません。
+- `cobopt`：system-reference-1-39 では `$COBDIR/cobopt`、Server Express 4.0 SP2、5.0、5.1 の cycobc では `$COBDIR/etc/cobopt`。
+- ファイルのパスとしての `COBOPT`：Server Express 4.0 SP2 の cyaenv と cycobc、system-reference-2-78、Server Express 2.0.11 と 2.2 SP1 の dbedb2（`COBOPT=pathname/filename`）。
+- `directives.mf`：9.0 ではテクノロジ プレビュー（GUID-F4E050FE、GUID-6CA90745、GUID-10EA0775）。10.0 の ocv1760453527613、11.0 の abv1742951388503、12.0 の yqb1776857029111、chw1776857187575、syf1742953090009。8.0 の日本語の目次にはありません。10.0 と 11.0 の日本語のページは amc.rocketsoftware.co.jp になく（404）、11.0 の日本語の GUID-BC811861 はこれに触れていません。11.0 の英語の iqb1742952353169 は触れています。
+- `cobol.dir` の場所を探して見つからなかったところ：`reference/micro-focus/` の Object COBOL 4.1、Net Express 3.0 ～ 5.1、Server Express 1.0 ～ 4.0 SP1。amc.rocketsoftware.co.jp の VC21、VC22、VC22U1、VC22U2、VC23、VC23U1 の下の `cycobc.htm` と HHBUCHCOMP09（ありません）。Bing は `directives.mf` と `MFCROW_DISABLE` では何も示しません。
+
+<a id="mf-cobdir-list"></a>
+## Micro Focus：指令ファイルと複数のパスがある COBDIR
+
+`cobol.dir`、`cobopt`、または `USE` や `DIRECTIVES` の指すファイルを `COBDIR` のそれぞれのパスで探すかどうかを述べるページはありません。結論：[options.md](../dialects/compatibility/options.md)。
+
+- `cobol.dir`。どれも 1 つのフォルダだけを述べています："the COBOL system directory indicated by the COBDIR environment variable"（COBOL for UNIX、HP MPE/iX 5.0 の system-reference-1-39）、Server Express 4.0 SP2 の cycobc 10.2.6.2.1、Enterprise Developer 2.1 ～ 11.0 と Visual COBOL 2.3 ～ 11.0 の HHBUCHCOMP09。
+- `cobopt`：Server Express 4.0 SP2 の cycobc 10.2.2.1.1 と system-reference-1-39 は、それぞれ 1 つのファイル `$COBDIR/etc/cobopt`、`$COBDIR/cobopt` を示します。
+- 指令ファイル：現在のディレクトリと「COBOL システム ディレクトリ」（Visual COBOL 8.0 の HHBUCHCOMP0A、2.1 ～ 11.0 の HRCDRHCDIR2R）。
+- `COBDIR` そのもの：Server Express 4.0 SP2 の cyaenv と system-reference-2-73 では 1 つのパスです。Object COBOL 4.1 の prwrit 1.12（`;`）、Server Express 2.0 の prcall 2.2.1.2（`:`）、amc.rocketsoftware.co.jp の FAQ NX03001（`C:\NetExpress\Base\Bin;C:\Myprgs`）では、呼び出すプログラムのためのリストです。
+- それぞれのページがリストに沿って探すと述べるもの：`cobsql.dir`（Net Express 3.0 の dbcsql、vpw1742952351254）、`mfextmap.dat`（BKFHFHNAMES017）、`fhredir.cfg`（Object COBOL 4.1 の fhfsha 18.2.1.2）、`mftools.cfg`（Object COBOL 4.1 の pracon 13.4）。指令ファイルについては述べていません。
+- `reference/micro-focus/` で調べたもの：`COBDIR` のある 721 ページと `cobol.dir` のある 410 ページで、その近くの several、multiple、複数、colon、コロン、along。
+- Web で、英語、日本語、中国語により、`cobol.dir` または `cobopt` と複数のパスの `COBDIR` を検索：Bing と Yahoo! JAPAN は上のページと Rocket Software のフォーラムを示します。その "COBDIR Issue"（11802）は、`COBDIR` は製品をインストールした場所であるべきで、`cobol.dir` は現在のディレクトリと `%COBDIR%\etc` で認識されると述べ、リストには触れていません。Google は uvsoftware.ca の 2 ページを示し、これらも述べていません。Bing は `site:docs.rocketsoftware.com` では何も示しません。
+
 ## Micro Focus：ファイル ハンドラー構成ファイルと IDXFORMAT（T0416、2026-12-25）
 
 2.3 のページはファイル名とオプションを示しますが、`extfh.cfg` がどこにあるかは述べていません。場所はそれを述べるページから取りました（[execution.md](../dialects/compatibility/execution.md#micro-focus-のファイル-ハンドラー構成)）。

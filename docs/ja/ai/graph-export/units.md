@@ -16,8 +16,8 @@
 - そのために読んだ各 copybook のバイト列と、探したが見つからなかった copybook のパス
 - copybook を探した各フォルダのファイル一覧。プログラムのファイル（ソースの拡張子で、copybook の拡張子ではないもの）は含めない。ただし、そのフォルダが copybook のパスであるか、指令が COPYEXT を設定していれば含める。そのため、プログラムを追加・削除しても他の単位のキーは変わらない
 - そのファイルに適用される設定（`cobaltite.toml` とその overrides：方言、形式、エンコーディング、SQL、CICS、指令）
-- `cobaltite.toml` 以外に設定を読むファイルのバイト列と、探したがなかったパス：ルールファイルとその extends するもの、`cobol.dir`、`$COBDIR/etc/cobopt`、USE または DIRECTIVES が指す指令ファイル
-- 環境変数 COBDIR と COBOPT、および USE または DIRECTIVES が `$` で指す変数
+- `cobaltite.toml` 以外に設定を読むファイルのバイト列と、探したがなかったパス：ルールファイルとその extends するもの、現在のフォルダ・`$COBDIR`・`$COBDIR/etc` の `cobol.dir`、後の 2 つの `cobopt`、COBOPT が指すファイル、プロジェクトのフォルダとその上のフォルダの `directives.mf`、USE または DIRECTIVES が指す指令ファイル
+- 環境変数 COBDIR、COBOPT、MFCROW_DISABLE、および USE または DIRECTIVES が `$` で指す変数
 - [MF] レベル 78 の定数が DATE-COMPILED を使うとき（HRLHLHPDF40R）、その日付：`read.variables` に `SOURCE_DATE_EPOCH`（その値は他の変数と同じく数える）と、解析が使った日付 `DATE-COMPILED=<YYYYMMDD>`（変数ではない）が入る。日付が今日でない単位にはキーがなく、解析し直す
 - [MF] クラスに WITH DATA があるとき（HRLHLHOOXT02）、プロジェクトのプログラムのうちクラスを持つものすべてとその copybook のバイト列、およびそれがどのプログラムかとその設定：`read.variables` に `CLASS-SOURCES=<ハッシュ>`（変数ではない）が入る。そのため、どのクラスを変更・追加・削除しても、WITH DATA のある単位は解析し直す
 - cobaltite のバージョンと実行ファイルのハッシュ

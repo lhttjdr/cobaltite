@@ -21,10 +21,29 @@ CICS トランスレータのオプションは [cics.md](../../execution/cics.m
 
 Micro Focus では、指令はソースの外からも来ます。順序はそのマニュアル（Visual COBOL 8.0 の GUID-BC811861）のとおりです。これらは Micro Focus の方言のときだけで、ほかの方言では拒否されます。プロジェクトでは、現在のフォルダはプロジェクトのフォルダです。形式をどう設定するかは下に述べます。
 
-1. `cobol.dir`（現在のフォルダ、なければ `COBDIR` の `etc` にあるもの。`NOCOBOLDIR` のときは読みません）。
+1. `cobol.dir`（現在のフォルダ、なければ、バージョンにより `COBDIR` の `etc` または `COBDIR` そのものにあるもの。`NOCOBOLDIR` のときは読みません）。
 2. UNIX のみ（規則の `platform` による）、`$COBDIR/etc/cobopt` と `COBOPT` の `-C` オプション。`cobol.dir` と次のものの間に効きます。`platform` がなければ、どちらかがあるとエラーになります。
 3. `--directives` で与えたもの（例：`--directives "IBMCOMP USE(proj)"`。[シェルごとの引用符](../../using/input/README.md#quotation-marks-on-the-command-line)）または `cobaltite.toml` の `[source]` の `directives`（例：`directives = ["IBMCOMP", 'USE"proj"']`）。
 4. `$SET`。
+
+これらのファイルの場所と、読まないもの（[検索の記録](../../evidence/README.md#mf-cobdir-place)、[設定のしかた](../../using/directives.md#cobol-dir-and-cobopt-by-version)）：
+
+- `cobol.dir` が `COBDIR` そのものにある：3.2（COBOL for UNIX の system-reference-1-39）、Server Express 4.0 SP2 ～ 5.1（cycobc）、2.1 ～ 2.2 Update 1 と 2.3（HHBUCHCOMP09）。その `etc` にある：2.2 Update 2、2.3 Update 1 以降（HHBUCHCOMP09）。
+- `cobopt` が `COBDIR` そのものにある：3.2。その `etc` にある：Server Express 4.0 SP2 以降（cycobc 10.2.2.1.1、GUID-BC811861）。
+- 場所を述べるページがなければ、どちらにあるファイルも拒否します。バージョンの設定がなければ `COBDIR` そのものにあるものを、2.3 では `etc` の `cobol.dir` を拒否します。2.2 Update 2 と 2.3 Update 1 がそこを探すためです。
+- `COBOPT` は、オプションか、オプションのあるファイルのパスです（Server Express 4.0 SP2 の cyaenv と cycobc 10.2.2.1.2）。パスのファイルがなければエラーです。
+- `directives.mf` は 9.0 から `cobol.dir` の後に使われます（9.0 の GUID-F4E050FE、12.0 の yqb1776857029111）。その指令はパターンに合うソースのためのもので、Cobaltite は読みません。使われることになる場合は拒否し、`MFCROW_DISABLE`（GUID-18794181）があれば拒否しません。`.psb`、`.dbd`、`.mfs`（IMS のソース）だけのブロックは使われません（12.0 の oex1742953089935）。
+- テスト（`directives.rs`）：`place_of_cobol_dir_by_version_hhbuchcomp09`、`place_of_cobopt_by_version_guid_bc811861`、`cobopt_names_a_file_cyaenv`、`directives_mf_guid_f4e050fe_yqb1776857029111`、`files_of_directives_by_version_hhbuchcomp09_guid_f4e050fe`（`guide_directives.rs`）。
+
+`COBDIR` に複数のパスがあるとき、そのどれかに、これらのファイルのうち使われることになるものがあれば拒否します（[検索の記録](../../evidence/README.md#mf-cobdir-list)）：
+
+- パスの区切りは `;`（Object COBOL 4.1 の prwrit 1.12）または `:`（Server Express 2.0 の prcall 2.2.1.2）です。空のパスは現在のフォルダです。
+- 指令のないファイルは使われません。空のもの、注記だけのもの、`set` や `cobextn:` のような行だけの `cobopt` です（Server Express 4.0 SP2 の cycobc 10.2.2.1.1）。
+- `cobol.dir`：`NOCOBOLDIR` のとき、または現在のフォルダに 1 つあるとき（それが先です。HHBUCHCOMP09）は拒否しません。
+- `cobopt`：UNIX でだけ拒否します（GUID-BC811861）。
+- `DIRECTIVES` または `USE` のファイル：現在のフォルダにあるとき、または完全なパスで書いたときは拒否しません（HHBUCHCOMP0A、HRCDRHCDIR2R）。
+- `cobsql.dir` は、そのページのとおりパスに沿って探します（vpw1742952351254）。
+- テスト：`cobdir_with_several_paths_hhbuchcomp09_guid_bc811861_hhbuchcomp0a`（`directives.rs`）、`cobdir_with_several_folders_hhbuchcomp09_guid_bc811861`（`guide_directives.rs`）、`cobsql_dir`（`cobsql.rs`）。
 
 **Micro Focus のソースの形式。** `SOURCEFORMAT` と `DIALECT` は、ソースの外でも `$SET` でも、ソースを読む形式を決めます。
 

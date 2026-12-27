@@ -49,6 +49,12 @@ fn cobaltite(root: &Path, args: &[&str]) -> (String, String, Option<i32>) {
     (String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap(), out.status.code())
 }
 
+/// As [`find`], with these environment variables.
+fn find_with(root: &Path, args: &[&str], variables: &[(&str, &str)]) {
+    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").envs(variables.iter().copied()).arg("find").args(args).arg("--project").arg(root).output().unwrap();
+    assert_eq!(out.status.code(), Some(0), "{args:?}, {variables:?}: {}", String::from_utf8_lossy(&out.stderr));
+}
+
 fn find(root: &Path, args: &[&str]) -> String {
     let (out, errors, code) = cobaltite(root, &[&["find"], args].concat());
     assert_eq!(code, Some(0), "{args:?}: {errors}");
@@ -231,6 +237,44 @@ fn index_key_has_cobol_dir_and_rule_files() {
         assert_eq!(indexed_again(&root), Vec::<String>::new(), "{file}");
     }
     std::fs::remove_dir_all(&root).unwrap();
+}
+
+/// So has it the other places where files of directives are looked for: `cobol.dir` and `cobopt` in COBDIR itself (HHBUCHCOMP09 of 2.1,
+/// system-reference-1-39 of COBOL for UNIX), the file which COBOPT names (cyaenv) and `directives.mf` in the folder of the project and above
+/// (GUID-10EA0775 of 9.0). The new files here give no directive, so that they are not refused.
+#[test]
+fn index_key_has_cobopt_and_directives_mf_guid_10ea0775() {
+    let top = std::env::temp_dir().join(format!("cobaltite-project-mf-places-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&top);
+    let root = top.join("project");
+    for folder in ["project/src", "project/temp", "system/etc"] {
+        std::fs::create_dir_all(top.join(folder)).unwrap();
+    }
+    let write = |name: &str, text: &str| std::fs::write(top.join(name), text).unwrap();
+    write("project/cobaltite.toml", "[project]\nsources = [\"src\"]\n\n[source]\ndialect = \"mf\"\nrules = [\"unix.toml\"]\n");
+    write("project/unix.toml", "format = 1\nname = \"unix\"\nextends = [\"MF\"]\nplatform = \"unix\"\n");
+    write("project/temp/options", "-C TRUNC\n");
+    write("project/src/A.cbl", "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       PROCEDURE DIVISION.\n           CALL 'C'.\n");
+    let system = top.join("system");
+    let variables = [("COBDIR", system.to_str().unwrap()), ("COBOPT", "temp/options")];
+    let again = || {
+        find_with(&root, &["callers", "C"], &variables);
+        indexed_again(&root)
+    };
+    assert_eq!(again(), ["A.cbl"]);
+    assert_eq!(again(), Vec::<String>::new());
+    for (file, text) in [
+        ("project/temp/options", "-C NOTRUNC\n"),
+        ("system/cobol.dir", "& none\n"),
+        ("system/cobopt", "set COBCPY=/a\n"),
+        ("directives.mf", "@root\n"),
+        ("project/directives.mf", "[*.psb]\nNOLIST\n"),
+    ] {
+        write(file, text);
+        assert_eq!(again(), ["A.cbl"], "{file}");
+        assert_eq!(again(), Vec::<String>::new(), "{file}");
+    }
+    std::fs::remove_dir_all(&top).unwrap();
 }
 
 /// The folders of INCLUDE= of Pro*COBOL are in the key as those of copybooks are, `.cob` members included,

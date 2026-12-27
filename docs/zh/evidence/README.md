@@ -815,6 +815,31 @@ Micro Focus 的手册都没有说明其编译器如何处理 `IF (A OF T1) NOT =
   - 两者都没有的：HP MPE/iX 5.0 的 COBOL 3.2（language-reference-44），Object COBOL 4.1 和 UNIX 版 4.1.20，Object COBOL Developer Suite 4.1.40 和 4.2，Net Express 3.0 和 3.1，Server Express 1.0 至 2.2 SP1，Mainframe Express 2.5 SP1（lrpdf6：“relation, class, condition-name, switch-status, and sign conditions”）。
 - NilObject：“A null object handle is always taken to refer to the NilObject”（"OO Programming with Object COBOL" 10.6.1）；它的类 "nil" 继承 Base（`class-id. nilobject ... inherits from base`，Personal COBOL for Windows 1.1 的 nil.cbl，`reference/micro-focus/personal-cobol-1.1/`）。
 
+<a id="mf-cobdir-place"></a>
+## Micro Focus：cobol.dir 和 cobopt 在 COBDIR 中的位置，以及 directives.mf
+
+各版本的页面给出不同的位置，有些版本没有找到页面。结论：[options.md](../dialects/compatibility/options.md)。
+
+- `cobol.dir` 在 `$COBDIR` 中：COBOL for UNIX（HP MPE/iX 5.0，COBOL 3.2）的 system-reference-1-39；Server Express 4.0 SP2（10.2.6.2.1）、5.0 和 5.1（9.2.6.2.1）的 cycobc；amc.rocketsoftware.co.jp 关于 Server Express 的 FAQ SX02007；Enterprise Developer 2.1、2.2、2.2 Update 1 和 2.3 的 HHBUCHCOMP09。
+- `cobol.dir` 在 `$COBDIR/etc` 中：Enterprise Developer 2.2 Update 2 和 2.3 Update 1、Visual COBOL 2.3 Update 2 以及 3.0 至 11.0 的 HHBUCHCOMP09；12.0 的 dee1742952353017。所以 2.3 的页面与其前后的页面不一致。
+- `cobopt`：system-reference-1-39 中是 `$COBDIR/cobopt`；Server Express 4.0 SP2、5.0 和 5.1 的 cycobc 中是 `$COBDIR/etc/cobopt`。
+- `COBOPT` 作为文件的路径：Server Express 4.0 SP2 的 cyaenv 和 cycobc、system-reference-2-78；Server Express 2.0.11 和 2.2 SP1 的 dbedb2（`COBOPT=pathname/filename`）。
+- `directives.mf`：在 9.0 中是技术预览（GUID-F4E050FE、GUID-6CA90745、GUID-10EA0775）；10.0 的 ocv1760453527613、11.0 的 abv1742951388503、12.0 的 yqb1776857029111、chw1776857187575 和 syf1742953090009。8.0 的日文目录中没有。10.0 和 11.0 的日文页面不在 amc.rocketsoftware.co.jp 上（404），11.0 日文版的 GUID-BC811861 没有提到它；11.0 英文版的 iqb1742952353169 提到了。
+- 查找 `cobol.dir` 的位置而没有结果之处：`reference/micro-focus/` 中的 Object COBOL 4.1、Net Express 3.0 至 5.1、Server Express 1.0 至 4.0 SP1；amc.rocketsoftware.co.jp 的 VC21、VC22、VC22U1、VC22U2、VC23 和 VC23U1 下的 `cycobc.htm` 和 HHBUCHCOMP09（不存在）。Bing 对 `directives.mf` 与 `MFCROW_DISABLE` 没有结果。
+
+<a id="mf-cobdir-list"></a>
+## Micro Focus：指令文件与含有多个路径的 COBDIR
+
+没有页面说明是否在 `COBDIR` 的每个路径里查找 `cobol.dir`、`cobopt` 或 `USE`、`DIRECTIVES` 指定的文件。结论：[options.md](../dialects/compatibility/options.md)。
+
+- `cobol.dir`，都只讲一个文件夹："the COBOL system directory indicated by the COBDIR environment variable"（COBOL for UNIX，HP MPE/iX 5.0 的 system-reference-1-39）；Server Express 4.0 SP2 的 cycobc 10.2.6.2.1；Enterprise Developer 2.1 至 11.0 和 Visual COBOL 2.3 至 11.0 的 HHBUCHCOMP09。
+- `cobopt`：Server Express 4.0 SP2 的 cycobc 10.2.2.1.1 和 system-reference-1-39 各给出一个文件，`$COBDIR/etc/cobopt` 或 `$COBDIR/cobopt`。
+- 指令文件：当前目录和“COBOL 系统目录”（Visual COBOL 8.0 的 HHBUCHCOMP0A；2.1 至 11.0 的 HRCDRHCDIR2R）。
+- `COBDIR` 本身：Server Express 4.0 SP2 的 cyaenv 和 system-reference-2-73 中是一个路径；Object COBOL 4.1 的 prwrit 1.12（`;`）、Server Express 2.0 的 prcall 2.2.1.2（`:`）以及 amc.rocketsoftware.co.jp 的 FAQ NX03001（`C:\NetExpress\Base\Bin;C:\Myprgs`）中是列表，用于被调用的程序。
+- 按各自的页面沿列表查找的：`cobsql.dir`（Net Express 3.0 的 dbcsql；vpw1742952351254）、`mfextmap.dat`（BKFHFHNAMES017）、`fhredir.cfg`（Object COBOL 4.1 的 fhfsha 18.2.1.2）和 `mftools.cfg`（Object COBOL 4.1 的 pracon 13.4）。它们没有谈到指令文件。
+- 在 `reference/micro-focus/` 中查过：含有 `COBDIR` 的 721 页和含有 `cobol.dir` 的 410 页，查找其附近的 several、multiple、複数、colon、コロン 和 along。
+- 网络，用英文、日文和中文查找 `cobol.dir` 或 `cobopt` 与多个路径的 `COBDIR`：Bing 和 Yahoo! JAPAN 给出上述页面和 Rocket Software 的论坛。其中 "COBDIR Issue"（11802）说 `COBDIR` 应为产品的安装位置，`cobol.dir` 在当前目录和 `%COBDIR%\etc` 中被识别，没有提到列表。Google 给出 uvsoftware.ca 的两页，也没有说明。Bing 对 `site:docs.rocketsoftware.com` 没有结果。
+
 ## Micro Focus：文件处理器配置文件与 IDXFORMAT（T0416，2026-12-25）
 
 2.3 的页面给出了文件名和选项，但没有说明 `extfh.cfg` 在哪里；位置取自说明了它的页面（[execution.md](../dialects/compatibility/execution.md#micro-focus-的文件处理器配置)）。

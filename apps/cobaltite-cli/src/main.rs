@@ -339,8 +339,9 @@ Options for all commands:
   --directives <text>              Directives of Micro Focus, as after $SET,
                                    which come before the $SET of the source and
                                    after cobol.dir of the current folder or of
-                                   etc in COBDIR. Files which DIRECTIVES and USE
-                                   name are read. Can be given more than once.
+                                   COBDIR (in its etc or itself, by version).
+                                   Files which DIRECTIVES and USE name are read.
+                                   Can be given more than once.
 
 Options for parse:
   -o, --output <path>              Output file, or folder for many files.
@@ -632,6 +633,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     };
     let mut storage = Some(cobaltite_semantics::Dialect::default());
     let (mut rules, mut has_syntax): (Vec<String>, bool) = (Vec::new(), false);
+    // --dialect as given: Dialect has the latest version where it names none.
+    let mut named_dialect = String::new();
     let mut directives: Vec<String> = Vec::new();
     // What --project tells as well.
     let mut reading: Option<&str> = None;
@@ -761,6 +764,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                 let v = value(&mut i, a)?;
                 let v = v.to_uppercase();
                 has_syntax = true;
+                named_dialect = v.clone();
                 o.syntax = Dialect::from_name(v.strip_suffix("64").unwrap_or(&v)).ok_or_else(|| {
                     let known = cobaltite_parser::DIALECTS.iter().flat_map(|d| d.all_versions()).map(|d| d.full_name());
                     let known: Vec<String> = known.collect();
@@ -883,12 +887,14 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     // Pro*COBOL: the version of --sql oracle:8.0.5, the latest without one (crate::pro_cobol).
     let pro_cobol = (o.sql == Some(Precompiler::Oracle)).then(|| o.pro_cobol.as_deref().unwrap_or(cobaltite_grammars::pro_cobol::LATEST));
     o.syntax = o.syntax.with_rules(&o.rules)?.with_pro_cobol(pro_cobol)?.with_open_esql(o.sql == Some(Precompiler::OpenEsql));
+    // Where the files of directives are depends on the version, and none is not the latest there, as in a project.
+    let rules_of_files = o.rules.with_syntax(&named_dialect);
     // The version of --dialect, as MF:12, counts for the options in the source and the functions.
     o.rules = o.rules.with_syntax(&o.syntax.full_name());
     if o.syntax.name == "MF" && o.project.is_none() {
         let current = std::env::current_dir().map_err(|e| e.to_string())?;
         let cobdir = std::env::var_os("COBDIR").map(PathBuf::from);
-        o.directives = Arc::new(cobaltite_semantics::Directives::gather(&current, cobdir.as_deref(), o.rules.platform, &directives)?);
+        o.directives = Arc::new(cobaltite_semantics::Directives::gather_for(&current, cobdir.as_deref(), &rules_of_files, &directives)?);
         o.syntax = o.syntax.with_outside(&o.directives)?;
         // SOURCEFORMAT of these is the format of the sources (HRCDRHCDIR63); --format, which Micro
         // Focus does not have, may not say another.

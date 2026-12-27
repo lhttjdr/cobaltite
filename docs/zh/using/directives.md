@@ -2,11 +2,11 @@
 
 本文是英文版 [`docs/using/directives.md`](../../using/directives.md) 的翻译，以英文版为准。
 
-Cobaltite 因某个指令、因所设版本的指令没有某个值，或因缺少一个手册未能确定其默认值的指令而拒绝程序时，应该修改或设置什么。
+Cobaltite 因某个指令、因所设版本的指令没有某个值，因缺少一个手册未能确定其默认值的指令，或因有一个可能起作用或 Cobaltite 不读取的指令文件而拒绝程序时，应该修改或设置什么。
 
 相关：[指令的效果](../dialects/compatibility/option-effects.md) · [各版本之间的差异](../dialects/dialect-versions.md) · [Micro Focus 的指令](input/README.md#micro-focus-的指令) · [文档目录](../README.md#文档目录)
 
-**程序在运行之前被拒绝，其中任何部分都不会执行。** 带有代码 [`UDI007`](#没有-dbcs-的-pic-n-和-pic-g)、[`UDI073` 或 `UDI074`](#较晚版本才有的值) 的消息可以接受，程序随后带警告运行。其他情形不能用 `--unspecified` 的任何级别接受：手册对它们已有规定。
+**程序在运行之前被拒绝，其中任何部分都不会执行。** 带有代码 [`UDI007`](#没有-dbcs-的-pic-n-和-pic-g)、[`UDI073` 或 `UDI074`](#较晚版本才有的值) 的消息可以接受，程序随后带警告运行。其他情形不能用 `--unspecified` 的任何级别接受：手册对它们已有规定，或者由你来选定文件（[多个文件夹](#含有多个文件夹的-cobdir)、[版本](#cobol-dir-and-cobopt-by-version)、[`directives.mf`](#directives-mf)）。
 
 ## 从消息到办法
 
@@ -24,6 +24,16 @@ Cobaltite 因某个指令、因所设版本的指令没有某个值，或因缺�
 | `… DBCS"3" is not the default up to level 7 … give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals` | 同上，版本为级别 7 及以前，在 Windows 上也一样 | [写上 `DBCS"3"`](#没有-dbcs-的-pic-n-和-pic-g) |
 | `… NODBCS is in effect, the default on UNIX at level 11 … give DBCS"3" in the program` | 同上，用于 UNIX，版本为 Server Express 2.0 或 2.2，那里的默认值是 `NODBCS` | [写上 `DBCS"3"`](#没有-dbcs-的-pic-n-和-pic-g) |
 | `… at level 11 NODBCS is the default on UNIX …, and the rules do not tell the platform: give DBCS"3" in the program …` | 同上，版本为级别 11，并且没有告诉 Cobaltite 程序用于哪个系统。`DBCS"3"` 在两个系统上都不是默认值 | [写上 `DBCS"3"`](#没有-dbcs-的-pic-n-和-pic-g) |
+| `not supported: COBDIR has several paths, …, and there is …, but no page tells whether cobol.dir is looked for in each of them …` | `COBDIR` 是一个列表，其中一个文件夹有 `etc/cobol.dir` | [把文件放到当前文件夹，或把 `COBDIR` 设为一个文件夹](#含有多个文件夹的-cobdir) |
+| `not supported: COBDIR has several paths, …, and there is …, but no page tells whether cobopt is looked for in each of them …` | 同上，文件为 `etc/cobopt`，用于 UNIX | [把 `COBDIR` 设为一个文件夹](#含有多个文件夹的-cobdir) |
+| `not supported: COBDIR has several paths, …, and there is …, but no page tells whether the file of directives … is looked for in each of them …` | `USE` 或 `DIRECTIVES` 指定的文件只在列表的某个文件夹中 | [把文件放到当前文件夹，或给出完整路径](#含有多个文件夹的-cobdir) |
+| `not supported: … is there, but no version of Micro Focus is set, and up to 2.2 Update 1 the compiler looks for cobol.dir in the folder of COBDIR itself, later in its folder etc …` | `cobol.dir` 在 `COBDIR` 文件夹本身中，即较早的编译器查找之处，而没有设定版本 | [设定版本](#cobol-dir-and-cobopt-by-version) |
+| `not supported: … is there, but no page was found which tells whether this version looks for cobol.dir in the folder of COBDIR itself or in its folder etc: …` | 所设版本的手册没有找到 | [把文件放到当前文件夹](#cobol-dir-and-cobopt-by-version) |
+| `not supported: … is there, but the page of 2.3 tells that cobol.dir is looked for in the folder of COBDIR itself, but those of 2.2 Update 2 and 2.3 Update 1 in its folder etc …` | 设定了 `MF:2.3`，而 `etc` 中有 `cobol.dir` | [把起作用的文件放到当前文件夹](#cobol-dir-and-cobopt-by-version) |
+| `not supported: … is there, but no version of Micro Focus is set, and COBOL 3.2 reads cobopt in the folder of COBDIR itself, Server Express 4.0 SP2 and later ones in its folder etc …` | 用于 UNIX，`cobopt` 在 `COBDIR` 文件夹本身中，而没有设定版本 | [设定版本](#cobol-dir-and-cobopt-by-version) |
+| `not supported: … is there, but no page was found which tells whether this version reads cobopt in the folder of COBDIR itself or in its folder etc: …` | 用于 UNIX，所设版本的手册没有找到 | [用 `COBOPT` 指定文件](#cobol-dir-and-cobopt-by-version) |
+| `not supported: … is there, whose directives count from 9.0 on, after those of cobol.dir, for each source which its patterns match, and Cobaltite does not read it …` | 当前文件夹或其上级文件夹中有 `directives.mf` | [自己给出其中的指令](#directives-mf) |
+| `The environment variable COBOPT names a file with options of cob, …, which is not there …` | `COBOPT` 是一个路径，而该文件不存在 | [更正 `COBOPT`](#cobol-dir-and-cobopt-by-version) |
 
 ## ODOSLIDE 与布尔数据项
 
@@ -134,6 +144,103 @@ rules = { UDI073 = "unguaranteed", UDI074 = "unguaranteed" }
 ```
 
   接受该点后，不能保证该版本的 Micro Focus 编译器接受该值。
+
+## 含有多个文件夹的 COBDIR
+
+**如果 `COBDIR` 是文件夹的列表，其中之一有指令文件，而且该文件会起作用，命令就被拒绝。** 文件夹之间用 `:` 或 `;` 分隔。这些文件是 `etc/cobol.dir`、UNIX 上的 `etc/cobopt`，以及 `USE` 和 `DIRECTIVES` 指定的文件。Micro Focus 的页面对它们只讲一个文件夹，所以 Cobaltite 无法知道你的编译器是否读取该文件。不给出指令的文件不起作用：空文件、只有注释的文件，或只有 `set COBCPY=…` 之类行的 `cobopt`。如果列表中没有文件夹含有起作用的文件，则一切照旧。
+
+有文件 `/opt/app/etc/cobol.dir` 时，这个程序被拒绝：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. HELLO.
+       PROCEDURE DIVISION.
+           DISPLAY "done"
+           STOP RUN.
+```
+
+```
+export COBDIR=/opt/cobol:/opt/app
+cobaltite run --dialect MF HELLO.cbl
+```
+
+```
+not supported: COBDIR has several paths, /opt/cobol:/opt/app, and there is /opt/app/etc/cobol.dir, but no page tells whether cobol.dir is looked for in each of them
+```
+
+- **`cobol.dir`，如果你的编译器读取它：** 把它复制到当前文件夹；使用 `--project` 时复制到项目的文件夹。Cobaltite 先在那里找，`COBDIR` 可以不变：
+
+```
+cp /opt/app/etc/cobol.dir .
+```
+
+- **`cobol.dir`，如果你的编译器不读取它：** 给出 `NOCOBOLDIR`，写在命令行上，或在 `cobaltite.toml` 的 `[source]` 下写 `directives = ["NOCOBOLDIR"]`：
+
+```
+cobaltite run --dialect MF --directives NOCOBOLDIR HELLO.cbl
+```
+
+- **`cobopt`：** 为 Cobaltite 把 `COBDIR` 设为一个文件夹，即你的编译器读取其 `etc/cobopt` 的那个。此后不再查找其他文件夹：如果你的编译器读取其中某个文件夹的 `cobol.dir` 或 `cobsql.dir`，先按上面的方法把它复制到当前文件夹：
+
+```
+export COBDIR=/opt/app
+```
+
+- **`USE` 或 `DIRECTIVES` 指定的文件：** 把它放到当前文件夹，或给出完整路径。
+
+<a id="cobol-dir-and-cobopt-by-version"></a>
+## 各版本的 cobol.dir 和 cobopt
+
+**`COBDIR` 的哪个文件夹中的 `cobol.dir` 起作用取决于版本，所以请设定你编译所用的版本。** 当前文件夹始终优先。
+
+| 版本 | `cobol.dir` | `cobopt`（UNIX） |
+| --- | --- | --- |
+| COBOL 3.2 | `$COBDIR` | `$COBDIR` |
+| Server Express 4.0 SP2 至 5.1；2.1、2.2、2.2 Update 1、2.3 | `$COBDIR` | `$COBDIR/etc` |
+| 2.2 Update 2、2.3 Update 1 及以后 | `$COBDIR/etc` | `$COBDIR/etc` |
+| 2.1 之前的其他版本 | 没有找到页面：两处的文件都被拒绝 | 到 Server Express 4.0 SP1 为止相同 |
+
+没有设定版本时，按最新版本处理，另一处的文件被拒绝。使用 `MF:2.3` 时，`$COBDIR/etc` 中的 `cobol.dir` 也被拒绝，因为 2.3 前后的版本都在那里查找。有文件 `/opt/microfocus/cobol.dir` 时，下面的命令被拒绝：
+
+```
+export COBDIR=/opt/microfocus
+cobaltite run --dialect MF HELLO.cbl
+```
+
+- **设定版本**，这里是 Server Express 5.0。在 `cobaltite.toml` 中，于 `[source]` 下写 `dialect = "MF:SX5.0"` 和 `rules = ["MF"]`：
+
+```
+cobaltite run --dialect MF:SX5.0 --rules MF HELLO.cbl
+```
+
+- **对 `MF:2.3` 以及没有找到页面的版本，** 把你的编译器读取的 `cobol.dir` 放到当前文件夹；使用 `--project` 时放到项目的文件夹。只有在它不读取任何 `cobol.dir` 时才给出 `NOCOBOLDIR`：那样两个文件都不读取。
+- **对没有找到页面的版本的 `cobopt`，** 先把你的编译器读取的 `cobol.dir` 和 `cobsql.dir` 放到当前文件夹，因为此后不再到原来的 `COBDIR` 中查找它们。然后把 `COBOPT` 设为它读取的 `cobopt` 的路径（如果它读取的话），并把 `COBDIR` 设为没有这些文件的文件夹。如果 `COBOPT` 已有选项，把它们写在该文件副本的末尾，并指定这个副本。这里的 `unix.toml` 是[用于 UNIX 的规则文件](#没有-dbcs-的-pic-n-和-pic-g)：
+
+```
+export COBOPT=/opt/microfocus/cobopt
+export COBDIR=/opt/empty
+cobaltite run --dialect MF:SX2.2 --rules unix.toml HELLO.cbl
+```
+
+`COBOPT` 要么是选项，如 `-C TRUNC`，要么是含有这种选项的文件的路径（相对于当前文件夹），如 `COBOPT=temp/options`。如果没有该文件，Cobaltite 会说明，并且什么都不执行。
+
+<a id="directives-mf"></a>
+## directives.mf
+
+**Cobaltite 不读取 `directives.mf`，在它会起作用的地方拒绝继续。** Visual COBOL 和 Enterprise Developer 从 9.0 起读取它，位置是当前文件夹及其上级文件夹，直到标有 `@root` 的那个。受影响的是这些版本和不带版本的 `MF`。没有指令的文件不起作用；只用于 `.psb`、`.dbd` 或 `.mfs` 文件的模式（如 `[*.{psb,PSB}]`）之下的指令也不起作用。下面这个文件被拒绝：
+
+```
+@root
+[*.cbl]
+trunc
+```
+
+- **给出其中适用于你的源程序的指令**，用 `--directives` 或 `cobaltite.toml` 的 `directives`，并用 `MFCROW_DISABLE` 告诉 Cobaltite 该文件不起作用：
+
+```
+export MFCROW_DISABLE=Y
+cobaltite run --dialect MF --directives TRUNC HELLO.cbl
+```
 
 ## 没有 DBCS 的 PIC N 和 PIC G
 

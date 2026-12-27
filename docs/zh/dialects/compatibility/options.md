@@ -21,10 +21,29 @@ CICS 翻译器的选项见 [cics.md](../../execution/cics.md#翻译器选项)：
 
 对 Micro Focus 而言，指令也可以来自源程序之外，顺序按其手册（Visual COBOL 8.0 的 GUID-BC811861）。这些只用于 Micro Focus 方言，用于其他方言时会被拒绝。在项目中，当前文件夹即项目的文件夹。如何设定格式见下文。
 
-1. `cobol.dir`（在当前文件夹中，否则在 `COBDIR` 的 `etc` 中；`NOCOBOLDIR` 时不读）。
+1. `cobol.dir`（在当前文件夹中，否则按版本在 `COBDIR` 的 `etc` 或 `COBDIR` 本身中；`NOCOBOLDIR` 时不读）。
 2. 仅在 UNIX 上（按规则的 `platform`）：`$COBDIR/etc/cobopt` 和 `COBOPT` 中的 `-C` 选项，在 `cobol.dir` 与下面这些之间生效。没有 `platform` 时，两者中任何一个存在都是错误。
 3. `--directives` 给出的，例如 `--directives "IBMCOMP USE(proj)"`（[各个 shell 中的引号](../../using/input/README.md#quotation-marks-on-the-command-line)），或 `cobaltite.toml` 中 `[source]` 的 `directives`，例如 `directives = ["IBMCOMP", 'USE"proj"']`。
 4. `$SET`。
+
+这些文件的位置，以及不读取的文件（[查找记录](../../evidence/README.md#mf-cobdir-place)、[如何设置](../../using/directives.md#cobol-dir-and-cobopt-by-version)）：
+
+- `cobol.dir` 在 `COBDIR` 本身中：3.2（COBOL for UNIX 的 system-reference-1-39）、Server Express 4.0 SP2 至 5.1（cycobc），以及 2.1 至 2.2 Update 1 和 2.3（HHBUCHCOMP09）。在其 `etc` 中：2.2 Update 2、2.3 Update 1 及以后（HHBUCHCOMP09）。
+- `cobopt` 在 `COBDIR` 本身中：3.2。在其 `etc` 中：从 Server Express 4.0 SP2 起（cycobc 10.2.2.1.1；GUID-BC811861）。
+- 没有页面说明位置时，两处的文件都被拒绝；没有设定版本时，拒绝 `COBDIR` 本身中的；对 2.3，拒绝 `etc` 中的 `cobol.dir`，因为 2.2 Update 2 和 2.3 Update 1 在那里查找。
+- `COBOPT` 是选项，或含有选项的文件的路径（Server Express 4.0 SP2 的 cyaenv 和 cycobc 10.2.2.1.2）。路径所指的文件不存在则是错误。
+- `directives.mf` 从 9.0 起在 `cobol.dir` 之后起作用（9.0 的 GUID-F4E050FE；12.0 的 yqb1776857029111）。它的指令只用于与模式匹配的源程序，Cobaltite 不读取它：在它会起作用的地方拒绝，设了 `MFCROW_DISABLE`（GUID-18794181）则不拒绝。只用于 `.psb`、`.dbd` 和 `.mfs`（IMS 的源程序）的块不起作用（12.0 的 oex1742953089935）。
+- 测试（`directives.rs`）：`place_of_cobol_dir_by_version_hhbuchcomp09`、`place_of_cobopt_by_version_guid_bc811861`、`cobopt_names_a_file_cyaenv`、`directives_mf_guid_f4e050fe_yqb1776857029111`；`files_of_directives_by_version_hhbuchcomp09_guid_f4e050fe`（`guide_directives.rs`）。
+
+`COBDIR` 含有多个路径时，如果其中之一有这些文件中会起作用的一个，就被拒绝（[查找记录](../../evidence/README.md#mf-cobdir-list)）：
+
+- 路径用 `;`（Object COBOL 4.1 的 prwrit 1.12）或 `:`（Server Express 2.0 的 prcall 2.2.1.2）分隔。空路径是当前文件夹。
+- 没有指令的文件不起作用：空文件、只有注释的文件，或只有 `set` 和 `cobextn:` 之类行的 `cobopt`（Server Express 4.0 SP2 的 cycobc 10.2.2.1.1）。
+- `cobol.dir`：有 `NOCOBOLDIR`，或当前文件夹中有一个（它优先，HHBUCHCOMP09）时，不拒绝。
+- `cobopt`：仅在 UNIX 上拒绝（GUID-BC811861）。
+- `DIRECTIVES` 或 `USE` 的文件：在当前文件夹中，或以完整路径给出时，不拒绝（HHBUCHCOMP0A、HRCDRHCDIR2R）。
+- `cobsql.dir` 按其页面沿各路径查找（vpw1742952351254）。
+- 测试：`cobdir_with_several_paths_hhbuchcomp09_guid_bc811861_hhbuchcomp0a`（`directives.rs`）、`cobdir_with_several_folders_hhbuchcomp09_guid_bc811861`（`guide_directives.rs`）、`cobsql_dir`（`cobsql.rs`）。
 
 **Micro Focus 源程序的格式。** `SOURCEFORMAT` 和 `DIALECT` 决定源程序的读取格式，在源程序之外和 `$SET` 中都有效。
 

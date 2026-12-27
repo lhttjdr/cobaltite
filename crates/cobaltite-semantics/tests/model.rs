@@ -694,7 +694,7 @@ fn micro_focus_long_binaries_hrlhlhclanu935_hrlhlhclanu943() {
         let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
         let results = CobolParser::new(config).unwrap().parse_string(&program(data, ""));
         assert!(results.valid, "{:?}", results.errors);
-        let directives = std::sync::Arc::new(Directives { outside: outside.iter().map(|d| d.to_string()).collect(), folders: Vec::new(), cobol_dir: None });
+        let directives = std::sync::Arc::new(Directives { outside: outside.iter().map(|d| d.to_string()).collect(), ..Default::default() });
         let rules = Rules::of(Dialect::MicroFocus).with_syntax(syntax);
         let m = analyze(&results.tree.unwrap(), Options { rules, directives, ..Options::of(Dialect::MicroFocus) });
         m.programs[0].items.iter().map(|i| format!("{} {}", i.name.as_deref().unwrap(), i.layout.map_or("?".to_string(), |l| format!("{}+{}", l.offset, l.size)))).collect()

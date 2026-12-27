@@ -289,6 +289,14 @@ fn cobsql_dir() {
         }
     }
     let _gone = Gone(folder.clone());
+    let with_directives = |directives: cobaltite_rules::directives::Directives| {
+        let source = fixed(&format!("$SET P(cobsql) END-C ENDP\n{PROGRAM}"));
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+        let results = parser.parse_string(&source);
+        let options = Options { pro_cobol: true, directives: std::sync::Arc::new(directives), ..Options::of(Dialect::MicroFocus) };
+        let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
+        cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map(|_| Vec::new()).unwrap_or_else(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>())
+    };
     let analyze = |with_file: bool| {
         let file = folder.join("cobsql.dir");
         if with_file {
@@ -296,17 +304,21 @@ fn cobsql_dir() {
         } else {
             _ = std::fs::remove_file(&file)
         }
-        let source = fixed(&format!("$SET P(cobsql) END-C ENDP\n{PROGRAM}"));
-        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
-        let results = parser.parse_string(&source);
-        let directives = std::sync::Arc::new(cobaltite_rules::directives::Directives { outside: Vec::new(), folders: vec![folder.clone()], cobol_dir: None });
-        let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { pro_cobol: true, directives, ..Options::of(Dialect::MicroFocus) });
-        cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map(|_| Vec::new()).unwrap_or_else(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>())
+        with_directives(cobaltite_rules::directives::Directives { folders: vec![folder.clone()], ..Default::default() })
     };
     let found = analyze(true);
     assert!(found.iter().any(|e| e.contains("cobsql.dir, which COBSQL reads")), "{found:?}");
     let found = analyze(false);
     assert!(!found.iter().any(|e| e.contains("cobsql.dir")), "{found:?}");
+    // Along COBDIR: in the second of its paths.
+    std::fs::write(folder.join("cobsql.dir"), "CSQLT=ORACLE8\n").unwrap();
+    let elsewhere = folder.join("elsewhere");
+    for separator in [";", ":"] {
+        let list = [&elsewhere, &folder].map(|f| f.to_str().unwrap().to_string()).join(separator);
+        let directives = cobaltite_rules::directives::Directives::gather(&elsewhere, Some(std::path::Path::new(&list)), Some(cobaltite_rules::Platform::Windows), &[]).unwrap();
+        let found = with_directives(directives);
+        assert!(found.iter().any(|e| e.contains("cobsql.dir, which COBSQL reads")), "{list}: {found:?}");
+    }
 }
 
 /// After `>>` the start ends too, as after `$IF`: the look before parsing does not work out directives of ISO 2002
