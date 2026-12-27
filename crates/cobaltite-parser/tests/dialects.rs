@@ -6895,7 +6895,12 @@ fn micro_focus_picture_symbol_and_thread_local_files_lhpdf204_lhpdf301() {
 /// REDEFINE and the access modifiers (lhpdfx06). What is boxed NET (GUID-2A637728) from Server Express 4.0 SP1 on, whose
 /// table of words is the first with a column NET (lhares01), or from the first table which has the word there: ENUM-ID,
 /// VALUETYPE-ID, CLASS-ATTRIBUTES and INTERNAL from Server Express 4.0 SP2, OPERATOR-ID, CONSTRAINTS, DECIMAL and EVENT
-/// from Net Express and Server Express 5.0. XML GENERATE from Server Express 4.0 SP2 (lhpdfc0g).
+/// from Net Express and Server Express 5.0; ASSEMBLY-ATTRIBUTES too (lhpdf212 of Net Express 5.0). PROPERTY-ID and
+/// ITERATOR-ID, in no table of level 12, from the first with the column. XML GENERATE from Server Express 4.0 SP2 (lhpdfc0g).
+/// Net Express 4.0 also: the format of CALL for a prototype and expressions as arguments (lrpdf829), OMITTED and
+/// expressions in INVOKE (lrpdf922), VALUE ... FROM (lrpdf420), several classes after INHERITS (lrpdfx). No book of level 12
+/// has the phrases ENCODING, RETURNING NATIONAL and VALIDATING of XML PARSE (lhpdfc48), nor SIZE OF, LENGTH OF a number,
+/// parentheses ("No parentheses can be used", lhpdf40r), EXCLUSIVE OR and NOT in a level 78 (lhpdf310, lhpdf416).
 #[test]
 fn micro_focus_syntax_by_the_books_of_levels_11_and_12() {
     const VERSIONS: [&str; 14] = [
@@ -6908,8 +6913,8 @@ fn micro_focus_syntax_by_the_books_of_levels_11_and_12() {
     let data = |entry: &str| program(entry, "STOP RUN.");
     let statement = |s: &str| program("01 A PIC X.\n01 O OBJECT REFERENCE.", s);
     let since = |v: &str| &VERSIONS[VERSIONS.iter().position(|x| *x == v).unwrap()..];
-    let (ne30, ne31, sx20, ne40, sp1, sp2, ne50) =
-        (since("NE3.0"), since("NE3.1"), since("SX2.0"), since("NE4.0"), since("SX4.0SP1"), since("SX4.0SP2"), since("NE5.0"));
+    let (ne30, ne31, sx20, ne40, sp1, sp2, ne50, later) =
+        (since("NE3.0"), since("NE3.1"), since("SX2.0"), since("NE4.0"), since("SX4.0SP1"), since("SX4.0SP2"), since("NE5.0"), since("12.0"));
     for (source, with) in [
         (repository("CLASS C1 AS \"c1\" INTERFACE I1 PROPERTY P1"), ne30),
         (data("01 F FLOAT-SHORT."), ne30),
@@ -6962,11 +6967,59 @@ fn micro_focus_syntax_by_the_books_of_levels_11_and_12() {
         (method("IS PUBLIC"), ne50),
         (method("IS INTERNAL"), sp2),
         ("CLASS-ID C1 PARTIAL.\nEND CLASS C1.\n".into(), ne50),
+        ("CLASS-ID C1.\nITERATOR-ID I1.\nPROCEDURE DIVISION.\nEND ITERATOR.\nEND CLASS C1.\n".into(), sp1),
+        ("CLASS-ID C1.\nCLASS-ATTRIBUTES.\nEND CLASS C1.\n".into(), sp2),
+        ("CLASS-ID C1.\nCONSTRAINTS.\nEND CLASS C1.\n".into(), ne50),
+        ("CLASS-ID C1.\nASSEMBLY-ATTRIBUTES.\nEND CLASS C1.\n".into(), ne50),
+        ("CLASS-ID C1 INHERITS C2.\nEND CLASS C1.\n".into(), ne30),
+        ("CLASS-ID C1 INHERITS C2 C3.\nEND CLASS C1.\n".into(), ne40),
+        (data("01 T.\n03 E PIC X OCCURS 3 VALUE \"A\" \"B\" FROM (1)."), ne40),
+        (program("01 A PIC X.", "CALL \"P1\" USING BY CONTENT A BY VALUE 2."), &VERSIONS[..]),
+        (statement("CALL \"P1\" USING BY CONTENT 2 + 3."), ne40),
+        (statement("CALL \"P1\" USING BY VALUE 2 + 3."), ne40),
+        (statement("CALL \"P1\" AS NESTED."), ne40),
+        (statement("CALL A AS PP1."), ne40),
+        (statement("INVOKE O \"m\" USING A BY CONTENT A BY VALUE 2."), ne30),
+        (statement("INVOKE O \"m\" USING OMITTED."), ne40),
+        (statement("INVOKE O \"m\" USING BY CONTENT 2 + 3."), ne40),
+        (statement("INVOKE O \"m\" USING BY VALUE 2 + 3."), ne40),
+        (statement("XML PARSE A ENCODING 1208 PROCESSING PROCEDURE MAIN."), later),
+        (statement("XML PARSE A RETURNING NATIONAL PROCESSING PROCEDURE MAIN."), later),
+        (statement("XML PARSE A VALIDATING WITH A PROCESSING PROCEDURE MAIN."), later),
+        (data("01 V PIC X.\n78 K1 VALUE LENGTH OF V + 2 * 3 OR 4."), &VERSIONS[..]),
+        (data("01 V PIC X.\n78 K1 VALUE SIZE OF V."), later),
+        (data("01 V PIC X.\n78 K1 VALUE 2 + SIZE OF V."), later),
+        (data("78 K1 VALUE LENGTH OF \"ABC\"."), &VERSIONS[..]),
+        (data("78 K1 VALUE 2 + LENGTH OF \"ABC\"."), &VERSIONS[..]),
+        (data("78 K1 VALUE LENGTH OF 123."), later),
+        (data("78 K1 VALUE (2 + 3)."), later),
+        (data("78 K1 VALUE 2 * (3 + 4)."), later),
+        (data("78 K1 VALUE 2 EXCLUSIVE OR 3."), later),
+        (data("78 K1 VALUE 2 AND NOT 3."), later),
     ] {
         for version in VERSIONS {
             let found = objections(&source, &format!("MF:{version}"));
             assert_eq!(found.is_empty(), with.contains(&version), "{version}: {source}: {found:?}");
         }
+    }
+    // Subscripts: an arithmetic expression from Server Express 4.0 SP1 (lhclan24), a relative subscript before too, its name
+    // qualified or not and a constant for the integer. A name which REPOSITORY has as a function is no table.
+    // The word reported is the first of the subscripted item, or the data name which stands for the integer of a relative one.
+    let table = "01 T.\n05 E PIC 9 OCCURS 3 INDEXED BY I.\n01 U.\n05 J PIC 9.\n78 K1 VALUE 1.";
+    for (subscript, words) in [("(J * 2)", "E"), ("(J + J)", "J"), ("(2 + 1)", "E"), ("(J + 1 - 1)", "E"), (" OF T (J * 2)", "J"), (" OF T (J + J)", "J")] {
+        for version in VERSIONS {
+            let found = objections(&program(table, &format!("DISPLAY E{subscript}.")), &format!("MF:{version}"));
+            assert_eq!(found, if sp1.contains(&version) { vec![] } else { vec![words] }, "{version}: {subscript}");
+        }
+    }
+    for subscript in ["(J)", "(J + 1)", "(I - 1)", "(J OF U + 1)", "(J + K1)", " OF T (J + K1)"] {
+        for version in VERSIONS {
+            assert_eq!(objections(&program(table, &format!("DISPLAY E{subscript}.")), &format!("MF:{version}")), [""; 0], "{version}: {subscript}");
+        }
+    }
+    let function = repository("FUNCTION F1").replace("STOP RUN", "DISPLAY F1(2 * 3).\nSTOP RUN");
+    for version in ne31 {
+        assert_eq!(objections(&function, &format!("MF:{version}")), [""; 0], "{version}");
     }
     for version in VERSIONS {
         let found = directive_words("       REPLACE LEADING ==AB== BY ==CD==.", &format!("MF:{version}"));
@@ -6984,15 +7037,84 @@ fn micro_focus_syntax_by_the_books_of_levels_11_and_12() {
         ("VALUETYPE-ID V1.\nEND VALUETYPE.\n".into(), "NE4.0", "Server Express 4.0 SP2"),
         (data("01 V DECIMAL."), "NE4.0", "Net Express 5.0"),
         (data("01 V DECIMAL."), "SX4.0SP2", "Server Express 5.0"),
+        (data("78 K1 VALUE (2 + 3)."), "NE5.1", "20"),
+        (statement("CALL \"P1\" AS NESTED."), "SX2.2", "12"),
+        (program(table, "DISPLAY E(J * 2)."), "NE4.0", "Server Express 4.0 SP1"),
     ] {
         let found = &parse(&source, &format!("MF:{version}")).warnings[0].text;
         assert!(found.contains(&format!("which came with {first}")), "{version}: {found}");
     }
 }
 
-/// Managed COBOL by level. From level 12: what the reserved words table of Net Express 5.0 and
-/// Server Express 5.0 (lhares01, a table of words, not a diagram) has with the directive NET,
-/// ENUM-ID, DELEGATE-ID, VALUETYPE-ID, STATIC and TRY; no earlier table has them. From level 16,
+/// The value of a level 78 before 5.0 (level 20): "No parentheses can be used", and AND and OR are its only logical operators
+/// (HRLHLHPDF40R of 2.1 to 4.0). That of 5.0 has parentheses, EXCLUSIVE OR, NOT, SIZE and the LENGTH of a number.
+/// No example of 2.1 to 4.0 and no list of changes has one of these. LENGTH OF an alphanumeric literal is older: the special register "may be followed by an alphanumeric literal" and "can also
+/// be used to set the value of a level 78 item" (lrclan of Object COBOL 4.1, HRLHLHCLANU020 of 2.1 and 2.2).
+#[test]
+fn micro_focus_level_78_expressions_from_5_0_hrlhlhpdf40r() {
+    let value = |v: &str| program(&format!("01 V PIC X.\n78 K1 VALUE {v}."), "STOP RUN.");
+    let before = ["13", "14", "15", "2.1", "16", "2.2", "17", "2.3", "2.3U2", "18", "3.0", "4.0", "19"];
+    let since = ["5.0", "20", "6.0", "11.0", "12.0"];
+    for v in [
+        "SIZE OF V",
+        "SIZE V",
+        "2 + SIZE OF V",
+        "SIZE OF \"ABC\"",
+        "LENGTH OF 123",
+        "2 + LENGTH OF 123",
+        "(2 + 3)",
+        "2 * (3 + 4)",
+        "2 EXCLUSIVE OR 3",
+        "2 EXCLUSIVE 3",
+        "2 AND NOT 3",
+    ] {
+        for version in before {
+            assert_ne!(objections(&value(v), &format!("MF:{version}")), [""; 0], "{version}: {v}");
+        }
+        for version in since {
+            assert_eq!(objections(&value(v), &format!("MF:{version}")), [""; 0], "{version}: {v}");
+        }
+    }
+    for v in [
+        "NEXT",
+        "START OF V",
+        "LENGTH OF V",
+        "LENGTH V",
+        "2 + 3 - 1 * 4 / 2",
+        "6 AND 3 OR 1",
+        "2 + LENGTH OF V",
+        "2 + START OF V",
+        "LENGTH OF \"ABC\"",
+        "LENGTH \"ABC\"",
+        "2 + LENGTH OF \"ABC\"",
+    ] {
+        for version in before.into_iter().chain(since) {
+            assert_eq!(objections(&value(v), &format!("MF:{version}")), [""; 0], "{version}: {v}");
+        }
+    }
+}
+
+/// The phrases of XML PARSE which no picture of level 12 has (lhpdfc48): RETURNING NATIONAL is first named for Studio Enterprise
+/// Edition 6.0, level 14 (HRLHLHCLANU020), ENCODING and VALIDATING are words added at MFLEVEL"16" ("Upgrading to Visual COBOL"
+/// of 2.0, p. 5).
+#[test]
+fn micro_focus_xml_parse_phrases_by_level_hrlhlhclanu020() {
+    for (phrase, from) in [("RETURNING NATIONAL", 14), ("ENCODING 1208", 16), ("WITH ENCODING 1208", 16), ("VALIDATING WITH A", 16)] {
+        let source = program("01 A PIC X.", &format!("XML PARSE A {phrase} PROCESSING PROCEDURE MAIN."));
+        for level in 12..=20 {
+            let texts: Vec<String> = parse(&source, &format!("MF:{level}")).warnings.iter().map(|w| w.text.clone()).collect();
+            if level < from {
+                assert!(texts.len() == 1 && texts[0].ends_with(&format!("which came with {from}.")), "{level}: {phrase}: {texts:?}");
+            } else {
+                assert_eq!(texts, [""; 0], "{level}: {phrase}");
+            }
+        }
+    }
+}
+
+/// Managed COBOL by level. From level 12: what the reserved words tables of its products (lhares01, a table of words,
+/// not a diagram) have with the directive NET, DELEGATE-ID, STATIC and TRY first in that of Server Express 4.0 SP1, ENUM-ID
+/// and VALUETYPE-ID in that of 4.0 SP2; no table of level 11 has them. From level 16,
 /// by the lists of changes (Cumulative Changes 12.0): SHARING PARENT, EXTENSION, the SYNC
 /// statement and CALL ... GIVING before USING (2010 R4, pp. 103 and 104), DECLARE, GETTER, SETTER
 /// and INDEXER-ID (2.0, p. 101), ATTACH, DETACH, RUN of a delegate and delegates combined with +

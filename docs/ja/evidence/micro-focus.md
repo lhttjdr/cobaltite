@@ -1239,6 +1239,35 @@ Net Express 3.0 J の言語リファレンス本文の構文図をすべて、3.
 - Object COBOL 4.1、Net Express 3.0 と 3.1、Server Express 1.0、2.0、2.0.11 SP1、2.2 SP1 の lrpdf7（組込み関数）："National functions have an implicit usage of NATIONAL"。`NATIONAL-OF` は引数の "Usage national representation" を返す。
 - 同じ本の lrpdf3 と lrpdf4（データ部）：`USAGE` 句に `NATIONAL` はない。最初にあるのは Net Express 4.0 の lrpdf4 である。
 
+<a id="mf-later-syntax-levels-11-12"></a>
+
+## Micro Focus：レベル 11 と 12 での後の構文
+
+レベル 11 と 12 のどの製品が最初にその形を持つかは、各製品の言語リファレンスで決める。どの本でも決まらないものは受け付けたままにする。
+
+調べた範囲：Net Express 3.0、3.1、4.0、5.0、5.1 WrapPack 1 と Server Express 2.0、2.0.11 SP1、2.2、4.0 SP1、4.0 SP2、5.0、5.1 WrapPack 2 の言語リファレンスの本文と図。英語版と日本語版のうち `reference/micro-focus` にあるもの。
+
+| 形 | 見つかったもの | 結果 |
+| --- | --- | --- |
+| `VALUE ... FROM` | `VALUE` の形式 4、lrpdf420、Net Express 4.0 から。Server Express 2.2 の lrpdf4 は形式 1 から 3 | レベル 12 から |
+| `AS NESTED` またはプロトタイプを伴う `CALL` と、引数としての式 | lrpdf829、Net Express 4.0 から。レベル 11 の lrpdf8 は形式 1 だけ | レベル 12 から |
+| `INVOKE` の `OMITTED` と式 | Net Express 4.0 J の lrpdf922（452 ページ）と Server Express 4.0 SP1 の lhpdf922。Net Express 3.0 J（521 ページ）と Server Express 2.0.11 SP1 の lrpdf922 にはない | レベル 12 から |
+| `INHERITS` の後の複数のクラス | Net Express 4.0 の lrpdfx。Net Express 3.0 と 3.1 の lrpdfx と Server Express 2.2 の lrooxt01 はクラス一つ | レベル 12 から |
+| 添字としての算術式 | Server Express 4.0 SP1 の lhclan24。Net Express 3.0、3.1、4.0 と Server Express 2.2 の lrclan24 にはない | Server Express 4.0 SP1 から |
+| `XML PARSE` の `ENCODING`、`RETURNING NATIONAL`、`VALIDATING` | 図になく（lhpdfc48、GIF のあるレベル 12 の本ですべて同じバイト）、レベル 12 の本文にもない（lhpdfc0f）。`RETURNING NATIONAL` は Studio Enterprise Edition 6.0（レベル 14）の HRLHLHCLANU020 が最初。`ENCODING` と `VALIDATING` は、2.0 の "Upgrading to Visual COBOL"（5 ページ）が `MFLEVEL"16"` で加わった語に挙げる | `RETURNING NATIONAL` はレベル 14 から、ほかはレベル 16 から |
+| レベル 78 の `SIZE OF`、数字の `LENGTH OF`、括弧、`EXCLUSIVE OR`、`NOT` | 図になく（lhpdf310、lhpdf416、Server Express 2.2 から Net Express 5.1 まで同じ）、本文にもない。"No parentheses can be used"（Object COBOL 4.1 の lrpdf4、Net Express 5.0 と 5.1 の lhpdf40r）とあり、2.1 から 4.0 の HRLHLHPDF40R も同じ。最初は 5.0 の HRLHLHPDF40R と GUID-B76959B4 | 5.0（レベル 20）から |
+| レベル 78 での英数字定数の `LENGTH OF` | "The LENGTH OF special register may be followed by an alphanumeric literal when using the Micro Focus dialect" と "It can also be used to set the value of a level 78 item"。Object COBOL 4.1、Net Express 3.0 から 4.0、Server Express 1.0 から 4.0 の lrclan、Net Express 6.0 までの lhclan、2.1 から 2.2 Update 2 の HRLHLHCLANU020 | すべてのレベル |
+
+Net Express 3.0 と 3.1、Server Express 2.0 と 2.2 の用語集（lrglos）には "A subclass inherits from one or more superclasses" とあるが、同じ本の `CLASS-ID` の構文では `INHERITS` の後のクラスは一つである。構文に従う。
+
+レベル 78 の後の形は、例と変更の一覧でも探した。`reference/micro-focus` にある 2.1 から 4.0 の全ページ（Enterprise Developer と Visual COBOL、英語版と日本語版）と、10.0（Net Express から）と 12.0（Server Express から）の Cumulative Changes である。例の値は定数、`NEXT`、`START` のどれかで、これらの形を使うものはなく、一覧にあるのは 11.0 の指令 `LEVEL78-PREC` だけである。
+
+決まらないもの：
+
+- `PROCESSING PROCEDURE` のない `XML PARSE`：レベル 12 の図はどれもこの句を必須とし、後の図はそうでない。句がないときコンパイラがどうするかを書いた本文はない。
+- レベル 12 で `AS` のない `CALL` の式：形式 1（lhpdf810）にはなく、形式 2（lhpdf829）にはある。`AS` のない呼出しを形式 2 とどう区別するかは本に書かれていない。
+- Net Express 4.0 J の図になく、同じレベルの Server Express 4.0 SP1 の図にある形：`ACCEPT` と `DISPLAY` の `POSITION` のない `COLUMN`、`WAIT ... RETURNING` のポインタ、ポインタ演算の `SET ADDRESS OF`、行順ファイルの `RECORD DELIMITER`、`ACCEPT` の定数のない `PROMPT`、定数を伴う `METHOD-ID ... AS`。`POSITION` は Net Express 4.0 の lrpdf8 の本文にある。ほかのものについて、ないかどうかを本文は書いていない。
+
 <a id="dbspace-level-88"></a>
 
 ## Micro Focus：後の $SET DBSPACE をまたぐレベル 88（T0403、2026-12-25）

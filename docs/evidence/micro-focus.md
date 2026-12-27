@@ -1239,6 +1239,35 @@ The clause `USAGE NATIONAL` is taken from level 12 on. The books of levels 10 an
 - lrpdf7 (Intrinsic Functions) of Object COBOL 4.1, Net Express 3.0 and 3.1 and Server Express 1.0, 2.0, 2.0.11 SP1 and 2.2 SP1: "National functions have an implicit usage of NATIONAL", and `NATIONAL-OF` returns the "Usage national representation" of its argument.
 - lrpdf3 and lrpdf4 (Data Division) of the same books: no `NATIONAL` in the `USAGE` clause. The first with it is lrpdf4 of Net Express 4.0.
 
+<a id="mf-later-syntax-levels-11-12"></a>
+
+## Micro Focus: later syntax at levels 11 and 12
+
+Which product of levels 11 and 12 has a form first is decided by its Language Reference. What no book settles stays accepted.
+
+Searched: the text and the pictures of the Language References of Net Express 3.0, 3.1, 4.0, 5.0 and 5.1 WrapPack 1 and of Server Express 2.0, 2.0.11 SP1, 2.2, 4.0 SP1, 4.0 SP2, 5.0 and 5.1 WrapPack 2, in English and Japanese as far as they are in `reference/micro-focus`.
+
+| Form | Found | Result |
+| --- | --- | --- |
+| `VALUE ... FROM` | format 4 of `VALUE`, lrpdf420, from Net Express 4.0; lrpdf4 of Server Express 2.2 has formats 1 to 3 | from level 12 |
+| `CALL` with `AS NESTED` or a prototype, and expressions as arguments | lrpdf829 from Net Express 4.0; lrpdf8 of level 11 has format 1 alone | from level 12 |
+| `OMITTED` and expressions in `INVOKE` | lrpdf922 of Net Express 4.0 J (p. 452) and lhpdf922 of Server Express 4.0 SP1; not lrpdf922 of Net Express 3.0 J (p. 521) and Server Express 2.0.11 SP1 | from level 12 |
+| Several classes after `INHERITS` | lrpdfx of Net Express 4.0; one class in lrpdfx of Net Express 3.0 and 3.1 and in lrooxt01 of Server Express 2.2 | from level 12 |
+| Arithmetic expression as a subscript | lhclan24 of Server Express 4.0 SP1; not lrclan24 of Net Express 3.0, 3.1 and 4.0 and of Server Express 2.2 | from Server Express 4.0 SP1 |
+| `ENCODING`, `RETURNING NATIONAL`, `VALIDATING` of `XML PARSE` | in no picture (lhpdfc48, the same bytes in all books of level 12 with a GIF) and no text (lhpdfc0f) of level 12. `RETURNING NATIONAL` is first in HRLHLHCLANU020 of Studio Enterprise Edition 6.0 (level 14). `ENCODING` and `VALIDATING` are listed as words added at `MFLEVEL"16"` by "Upgrading to Visual COBOL" of 2.0 (p. 5) | `RETURNING NATIONAL` from level 14, the others from level 16 |
+| `SIZE OF`, `LENGTH OF` a number, parentheses, `EXCLUSIVE OR`, `NOT` in a level 78 | in no picture (lhpdf310, lhpdf416, the same from Server Express 2.2 to Net Express 5.1) and no text: "No parentheses can be used" (lrpdf4 of Object COBOL 4.1, lhpdf40r of Net Express 5.0 and 5.1), and so HRLHLHPDF40R of 2.1 to 4.0; first in HRLHLHPDF40R and GUID-B76959B4 of 5.0 | from 5.0 (level 20) |
+| `LENGTH OF` an alphanumeric literal in a level 78 | "The LENGTH OF special register may be followed by an alphanumeric literal when using the Micro Focus dialect", and "It can also be used to set the value of a level 78 item": lrclan of Object COBOL 4.1, Net Express 3.0 to 4.0 and Server Express 1.0 to 4.0, lhclan up to Net Express 6.0, HRLHLHCLANU020 of 2.1 to 2.2 Update 2 | at every level |
+
+The glossary (lrglos) of Net Express 3.0 and 3.1 and Server Express 2.0 and 2.2 says "A subclass inherits from one or more superclasses", while the syntax of `CLASS-ID` in these books has one class after `INHERITS`. The syntax is followed.
+
+The later forms of a level 78 were also looked for in examples and lists of changes: every page of 2.1 to 4.0 in `reference/micro-focus` (Enterprise Developer and Visual COBOL, English and Japanese), and the Cumulative Changes of 10.0 (from Net Express) and 12.0 (from Server Express). The examples have a literal, `NEXT` or `START` as the value, none has one of the forms, and the lists name only the directive `LEVEL78-PREC` of 11.0.
+
+Not settled:
+
+- `XML PARSE` without `PROCESSING PROCEDURE`: every picture of level 12 requires the phrase, later ones do not. No text says what the compiler does without it.
+- An expression in `CALL` without `AS` at level 12: format 1 (lhpdf810) has none, format 2 (lhpdf829) has. The books do not say how a call without `AS` is told from format 2.
+- Forms which the pictures of Net Express 4.0 J lack and those of Server Express 4.0 SP1, the same level, draw: `COLUMN` without `POSITION` in `ACCEPT` and `DISPLAY`, `WAIT ... RETURNING` a pointer, `SET ADDRESS OF` in pointer arithmetic, `RECORD DELIMITER` of a line sequential file, `PROMPT` of `ACCEPT` without a literal, `METHOD-ID ... AS` a literal. The text of lrpdf8 of Net Express 4.0 names `POSITION`; for the others the text does not say whether they are missing.
+
 <a id="dbspace-level-88"></a>
 
 ## Micro Focus: a level 88 across a later $SET DBSPACE (T0403, 2026-12-25)

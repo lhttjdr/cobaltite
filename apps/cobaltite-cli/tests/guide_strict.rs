@@ -1,0 +1,202 @@
+//! The examples of the user guide on strict mode (docs/using/strict.md; the same ones in the three languages): the program and
+//! the commands are run as they are there, with the messages and the remedies. Micro Focus: the value of a level 78 before 5.0
+//! (HRLHLHPDF40R).
+
+use std::path::PathBuf;
+use std::process::Command;
+
+const PAGES: [&str; 3] = [
+    include_str!("../../../docs/using/strict.md"),
+    include_str!("../../../docs/zh/using/strict.md"),
+    include_str!("../../../docs/ja/using/strict.md"),
+];
+
+/// The examples between fences, which have to be the same in the three languages, in their order.
+fn examples() -> Vec<String> {
+    let of = |page: &str| -> Vec<String> { page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect() };
+    let [english, chinese, japanese] = PAGES.map(of);
+    assert_eq!(english, chinese);
+    assert_eq!(english, japanese);
+    english
+}
+
+/// Whether a line has this message of the guide, whose left out parts are "…".
+fn has(errors: &str, message: &str) -> bool {
+    let pieces: Vec<&str> = message.split('…').map(str::trim).filter(|p| !p.is_empty()).collect();
+    errors.lines().any(|line| {
+        let mut rest = line;
+        pieces.iter().all(|piece| match rest.split_once(piece) {
+            Some((_, after)) => {
+                rest = after;
+                true
+            }
+            None => false,
+        })
+    })
+}
+
+struct Folder(PathBuf);
+
+impl Folder {
+    fn write(&self, name: &str, text: &str) {
+        std::fs::write(self.0.join(name), text).unwrap();
+    }
+
+    /// Runs a command of the guide in this folder: its exit code, its output and its errors.
+    fn command(&self, command: &str) -> (Option<i32>, String, String) {
+        let mut words = command.split_whitespace();
+        assert_eq!(words.next(), Some("cobaltite"), "{command}");
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(words).current_dir(&self.0).output().unwrap();
+        (out.status.code(), String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap())
+    }
+
+    /// The command finds no problem, and nothing which came with a later version.
+    #[track_caller]
+    fn passes(&self, command: &str) {
+        let (code, out, errors) = self.command(command);
+        assert_eq!(code, Some(0), "{command}: {out}{errors}");
+        assert!(!errors.contains("which came with"), "{command}: {errors}");
+    }
+
+    /// The command fails, with this message.
+    #[track_caller]
+    fn tells(&self, command: &str, message: &str) {
+        let (code, out, errors) = self.command(command);
+        assert_ne!(code, Some(0), "{command}: {out}{errors}");
+        assert!(has(&errors, message), "{command}: {message}: {errors}");
+    }
+
+    /// The command has this message and goes on.
+    #[track_caller]
+    fn warns(&self, command: &str, message: &str) {
+        let (code, out, errors) = self.command(command);
+        assert_eq!(code, Some(0), "{command}: {out}{errors}");
+        assert!(has(&errors, message), "{command}: {message}: {errors}");
+    }
+}
+
+impl Drop for Folder {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// A folder of its own with the program of the guide, and the examples.
+fn with_program(name: &str) -> (Folder, [String; 7]) {
+    let all: [String; 7] = examples().try_into().unwrap_or_else(|all| panic!("{all:?}"));
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-strict-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let f = Folder(dir);
+    f.write("SIZES.cbl", &all[0]);
+    (f, all)
+}
+
+/// The commands which execute or translate, with --strict; compile writes SIZES.ll, for which it needs no clang.
+const EXECUTING: [&str; 3] = [
+    "cobaltite run --strict --dialect MF:2.3 SIZES.cbl",
+    "cobaltite java --strict --dialect MF:2.3 SIZES.cbl",
+    "cobaltite compile --emit-llvm -o SIZES --strict --dialect MF:2.3 SIZES.cbl",
+];
+
+/// --strict: the program is reported at 2.3 by check and lint, and not executed or translated by run, java and compile. Without
+/// strict mode and without a version nothing is reported.
+#[test]
+fn level_78_of_a_later_version_hrlhlhpdf40r() {
+    let (f, [_, check, messages, ..]) = with_program("option");
+    let check = check.trim();
+    assert_eq!(messages.lines().count(), 2);
+    for message in messages.lines() {
+        f.tells(check, message);
+        f.tells(&check.replace("check", "lint"), message);
+        for command in EXECUTING {
+            f.tells(command, message);
+        }
+    }
+    for command in EXECUTING {
+        assert_eq!(f.command(command).1, "", "{command}");
+    }
+    assert!(!f.0.join("SIZES.ll").exists());
+
+    f.passes(&check.replace("--strict ", ""));
+    f.passes(&check.replace("MF:2.3", "MF"));
+    for command in EXECUTING {
+        f.passes(&command.replace("--strict ", ""));
+        f.passes(&command.replace("MF:2.3", "MF"));
+    }
+    assert!(f.0.join("SIZES.ll").exists());
+    let (_, out, errors) = f.command(&EXECUTING[0].replace("--strict ", ""));
+    assert_eq!(out.trim(), "20 4", "{errors}");
+}
+
+/// strict = true in a project: check and lint fail at 2.3, run, java and compile give the messages as warnings and go on. The
+/// cobaltite.toml and the commands of the guide for 5.0 pass, and run executes. --strict is not taken with --project.
+#[test]
+fn strict_in_a_project() {
+    let (f, [_, _, messages, project, newer, ..]) = with_program("project");
+    f.write("cobaltite.toml", &project);
+    assert_eq!(newer.lines().count(), 4);
+    for command in newer.lines() {
+        f.passes(command);
+        if command.starts_with("cobaltite run ") {
+            let (_, out, errors) = f.command(command);
+            assert_eq!(out.trim(), "20 4", "{command}: {errors}");
+        }
+    }
+
+    f.write("cobaltite.toml", &project.replace("MF:5.0", "MF:2.3"));
+    for message in messages.lines() {
+        f.tells("cobaltite check --project . SIZES.cbl", message);
+        f.tells("cobaltite lint --project . SIZES.cbl", message);
+        for command in ["run", "java", "compile --emit-llvm -o SIZES"] {
+            f.warns(&format!("cobaltite {command} --project . SIZES.cbl"), message);
+        }
+    }
+    let (_, out, errors) = f.command("cobaltite run --project . SIZES.cbl");
+    assert_eq!(out.trim(), "20 4", "{errors}");
+    assert!(f.0.join("SIZES.ll").exists());
+    let (code, out, _) = f.command("cobaltite run --strict --project . SIZES.cbl");
+    assert!(code != Some(0) && out.is_empty(), "{code:?} {out}");
+
+    f.write("cobaltite.toml", &project.replace("MF:5.0", "MF:2.3").replace("strict = true", "strict = false"));
+    f.passes("cobaltite check --project . SIZES.cbl");
+}
+
+/// A version whose storage rules are not known: run, java and compile stop with the message of the guide without rules, check
+/// warns. Not at the versions which the guide names. Rules change nothing of what strict mode reports.
+#[test]
+fn versions_whose_storage_rules_are_not_known() {
+    let (f, [_, check, messages, project, _, _, unknown]) = with_program("storage");
+    let unknown = unknown.trim();
+    for command in EXECUTING {
+        let without = command.replace("--strict ", "");
+        f.tells(&without.replace("MF:2.3", "MF:5.0"), unknown);
+        f.tells(&command.replace("MF:2.3", "MF:5.0"), unknown);
+        for version in ["MF:2.1", "MF:2.3U2", "MF:11.0", "MF:12.0", "MF"] {
+            f.passes(&without.replace("MF:2.3", version));
+        }
+        f.passes(&without.replace("MF:2.3", "MF:5.0 --rules MF"));
+        f.passes(&without.replace("MF:2.3", "MF:4.0 --rules MF"));
+    }
+    f.warns("cobaltite check --dialect MF:5.0 SIZES.cbl", unknown);
+    f.write("cobaltite.toml", &project.replace("rules = [\"MF\"]\n", ""));
+    f.tells("cobaltite run --project . SIZES.cbl", unknown);
+    for message in messages.lines() {
+        f.tells(&check.trim().replace("MF:2.3", "MF:2.3 --rules MF"), message);
+    }
+}
+
+/// The lines which the guide gives have the same values, and pass at every version.
+#[test]
+fn level_78_lines_for_every_version_hrlhlhpdf40r() {
+    let (f, [program, check, _, _, _, lines, _]) = with_program("lines");
+    let old = "       78 MAX-LEN VALUE (2 + 3) * 4.\n       78 CODE-LEN VALUE SIZE OF CODE-NO.\n";
+    assert_eq!(program.matches(old).count(), 1);
+    f.write("SIZES.cbl", &program.replace(old, &lines));
+    for version in ["MF:OC4.1", "MF:12", "MF:2.3", "MF:4.0", "MF:5.0", "MF"] {
+        f.passes(&check.trim().replace("MF:2.3", version));
+        let run = format!("cobaltite run --strict --dialect {version} --rules MF SIZES.cbl");
+        let (code, out, errors) = f.command(&run);
+        assert_eq!((code, out.trim()), (Some(0), "20 4"), "{run}: {errors}");
+    }
+}

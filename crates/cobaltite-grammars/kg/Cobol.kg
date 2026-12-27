@@ -401,7 +401,9 @@ def classIdParagraph =
     CLASS-ID [.] (typeParameterizedName) [ AS literal ]
       # [MF OO COBOL] WITH DATA, by which the class uses the data of the class it inherits from
       # by name ("OO Programming with Object COBOL" 11.3.2.1, HRLHLHOOXT02).
-      ( INHERITS [FROM] ((%not (WITH DATA)) baseType)+ [%only(MF ICONMF) WITH DATA]
+      # [MF] Several classes from level 12: lrpdfx of Net Express 3.0 and 3.1 and Server Express 2.2 and the picture
+      # lrooxt01 of Server Express 2.2 have one class; CLASS-ID of Net Express 4.0 has several.
+      ( INHERITS [FROM] (%not (WITH DATA)) baseType [%except(MF<12) ((%not (WITH DATA)) baseType)+] [%only(MF ICONMF) WITH DATA]
       # [MF] lrpdfx03 of 3.0 and 4.0 draws no STATIC, PUBLIC, INTERNAL, IMPLEMENTS or attribute clause,
       # and IS before each of PARTIAL, FINAL and ABSTRACT, but the class header of the managed COBOL
       # reference of 3.0 has them all (GUID-44DDA603, HRLHLHOOXT02), so level 19 keeps them.
@@ -756,8 +758,8 @@ end
 # directive NET; it is a table of words, not a diagram. The column NET is first in the table of Server Express 4.0
 # SP1 (lhares01); that of Net Express 4.0 (lrares) and those of level 11 have none. So what the pages of later versions
 # box NET or JVM is not taken before Server Express 4.0 SP1, and a word not before the first table which has it with NET:
-# ENUM-ID, VALUETYPE-ID and CLASS-ATTRIBUTES from Server Express 4.0 SP2, OPERATOR-ID, CONSTRAINTS, DECIMAL and EVENT
-# from Net Express 5.0 and Server Express 5.0. PROPERTY-ID, ITERATOR-ID and ASSEMBLY-ATTRIBUTES are in none of these.
+# ENUM-ID, VALUETYPE-ID and CLASS-ATTRIBUTES from Server Express 4.0 SP2, OPERATOR-ID, CONSTRAINTS, ASSEMBLY-ATTRIBUTES,
+# DECIMAL and EVENT from Net Express 5.0 and Server Express 5.0. PROPERTY-ID and ITERATOR-ID are in none of these.
 def propertyDefinition = %except(MF<12 MF=NE4.0) %only(MF FUJITSU)
     ( identificationDivision :
         [header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
@@ -1290,7 +1292,7 @@ def classAttributesParagraph = %except(MF<SX4.0SP2 MF=NE4.0) %only(MF FUJITSU)
     [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
 end
 
-def assemblyAttributesParagraph = %except(MF<12 MF=NE4.0) %only(MF FUJITSU)
+def assemblyAttributesParagraph = %except(MF<NE5.0 MF<SX5.0) %only(MF FUJITSU)
     'ASSEMBLY-ATTRIBUTES' .
     (attributeClause)* [.]                 # The same as CLASS-ATTRIBUTES.
     [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
@@ -3237,7 +3239,8 @@ def valueClause =
       # table
       # FALSE is no literal here: it starts the WHEN SET TO FALSE clause (HRLHLHPDF415IMG), boxed ISO2002 MF.
       ( ( (%not (THROUGH | THRU | FALSE)) literal)+
-        (%except(ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) FROM '(' (subscript)+ ')')
+        # [MF] From level 12: format 4 of VALUE in lrpdf4 of Net Express 4.0 (lrpdf420); that of level 11 has three.
+        (%except(MF<12 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) FROM '(' (subscript)+ ')')
         [ TO '(' (subscript)+ ')' ]
       )+
 
@@ -3449,11 +3452,17 @@ def constantValueClause =
     ( NEXT                       # MF
     | START  [OF] dataName       # MF
     | LENGTH [OF] dataName       # MF
+    # [MF] From 5.0 (level 20): LENGTH OF a number, SIZE OF, parentheses, EXCLUSIVE OR and NOT. The picture of format 3
+    # (lrpdf416, lhpdf416) and that of level 78 (lrpdf310, lhpdf310) are the same from Server Express 2.2 to Net Express
+    # 5.1 and Server Express 5.1: a literal, NEXT, LENGTH OF and START OF an item, with + - * / AND OR; "No parentheses
+    # can be used" (lrpdf4, lhpdf40r). HRLHLHPDF40R of 2.1 to 4.0 says the same and names AND and OR alone; that of 5.0 has them all.
+    # LENGTH OF an alphanumeric literal is older: the special register LENGTH OF "may be followed by an alphanumeric literal"
+    # and sets the value of a level 78 (lrclan of Object COBOL 4.1 to HRLHLHCLANU020 of 2.2 Update 2).
     | %except(IBM ILE TANDEM ISO) LENGTH [OF] alphanumericLiteral    # GNU COBOL
     # [MF] HRLHLHPDF40R: SIZE OF, LENGTH OF a number (its digits), parentheses.
-    | %only(MF RM) ((LENGTH | SIZE) [OF] literal)
-    | %only(MF RM) (SIZE [OF] dataName)
-    | %only(MF RM) ('(' arithmeticExpression ')')
+    | %except(MF<20) %only(MF RM) ((LENGTH | SIZE) [OF] literal)
+    | %except(MF<20) %only(MF RM) (SIZE [OF] dataName)
+    | %except(MF<20) %only(MF RM) ('(' arithmeticExpression ')')
     | %only(MF>=20 RM) 'DATE-COMPILED'  # [MF] the compilation date, YYYYMMDD (HRLHLHPDF40R), first in 5.0 (level 20)
     # [MF] TRUE and FALSE are drawn for level 78 from 2.3 Update 2 (level 18): HRLHLHPDF402 of ED23U2
     # and VC23U2 draws HRLHLHPDF310IMG with the bytes of 3.0; lrpdf310 of Enterprise Developer 2.1
@@ -3469,19 +3478,20 @@ def constantValueClause =
       # [MF] OR after EXCLUSIVE is not underlined, so it can be left out (GUID-B76959B4).
       # [MF] ** and the bitwise operators B-AND, B-OR, B-XOR and B-NOT: new in the English pages of 11.0
       # and 12.0 (GUID-B76959B4), level 24.
-      ( (AND | OR | %only(MF RM) (EXCLUSIVE [OR]) | %except(MF) '&' | '+' | '-' | %only(RM MF>=24) ('*' ++ '*') | '*' | '/'
+      ( (AND | OR | %except(MF<20) %only(MF RM) (EXCLUSIVE [OR]) | %except(MF) '&' | '+' | '-' | %only(RM MF>=24) ('*' ++ '*') | '*' | '/'
         | %only(MF>=24) (B-AND | B-OR | B-XOR | 'B-NOT'))
-        [%only(MF RM) NOT]
+        [%except(MF<20) %only(MF RM) NOT]
         ( NEXT
         | START  [OF] dataName
-        | %only(MF RM) ((LENGTH | SIZE) [OF] literal)
+        | %only(MF RM) (LENGTH [OF] alphanumericLiteral)
+        | %except(MF<20) %only(MF RM) ((LENGTH | SIZE) [OF] literal)
         | LENGTH [OF] dataName
-        | %only(MF RM) (SIZE [OF] dataName)
+        | %except(MF<20) %only(MF RM) (SIZE [OF] dataName)
         | %only(MF>=20 RM) 'DATE-COMPILED'
         | numericLiteral
         | integer
         | alphanumericLiteral
-        | '(' arithmeticExpression ')'
+        | %except(MF<20) ('(' arithmeticExpression ')')
         )
       | %at ('+' | '-') numericLiteral       # GNU COBOL: the 2 of 5-2 has the sign.
       )+
@@ -5301,8 +5311,10 @@ def callStatement =
     # program named THREAD is not this.
     [%only(ACU) threadPhrase : ([IN] THREAD (%not (USING | GIVING | RETURNING | . | ON | NOT | END-CALL)))]
     
-    ( %except(IBM ILE RM TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) [ nameBeforeAs AS ] NESTED                                  # Format 3; [MF] lrpdf829 of 3.0
-    |   %except(IBM ILE RM TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) nameBeforeAs AS   programPrototypeName                     # Format 3
+    # [MF] The format of a prototype, and in it an expression as an argument, from level 12: lrpdf829 of Net Express
+    # 4.0; lrpdf8 of level 11 has format 1 alone.
+    ( %except(IBM ILE RM TANDEM MF<12 FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) [ nameBeforeAs AS ] NESTED                                  # Format 3; [MF] lrpdf829 of 3.0
+    |   %except(IBM ILE RM TANDEM MF<12 FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) nameBeforeAs AS   programPrototypeName                     # Format 3
 
     | # HP NonStop: the object file which holds the program.
       %only(TANDEM) (programName: alphanumericLiteral) (IN | OF) mnemonicName
@@ -5394,7 +5406,7 @@ def callStatement =
         | %except(ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF ICONENT>=24) omitted: OMITTED     # [MF] boxed ENT too in 12.0 (format 1 of CALL), level 24
         | identifier (%not (moreArithmeticOp | '&'))
         | literal    (%not moreArithmeticOp)
-        | %except(ISO<2002) arithmeticExpression
+        | %except(MF<12 ISO<2002) arithmeticExpression
         )
 
       where def lengthOfLiteral =
@@ -6604,7 +6616,9 @@ def invokeStatement = %except(GC ACU RM TANDEM ILE MF<11 ISO<2002 FLAGOSVS FLAGD
     )
     
     [ USING
-      ( [[BY] REFERENCE] ( %except(MF<4.0) (%at (ADDRESS (%not OF))) addressOf | addressOf | OMITTED | literal | identifier )
+      # [MF] OMITTED and expressions from level 12: lrpdf922 of Net Express 4.0 (p. 452 of the Japanese book), not that of
+      # Net Express 3.0 (p. 521) and Server Express 2.0.11 SP1.
+      ( [[BY] REFERENCE] ( %except(MF<4.0) (%at (ADDRESS (%not OF))) addressOf | addressOf | %except(MF<12) OMITTED | literal | identifier )
       # [MF] OF after ADDRESS and LENGTH and IS after SIZE are underlined in lrpdf922 of 2.1 to 3.0
       # (HRLHLHPDF922IMG of the English 2.1), not from 4.0: left out, they are
       # reported before it. The operands after CONTENT or VALUE are
@@ -6614,7 +6628,7 @@ def invokeStatement = %except(GC ACU RM TANDEM ILE MF<11 ISO<2002 FLAGOSVS FLAGD
           ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) LENGTH (OF identifier | %except(MF<4.0) identifier)
           | literal    (%not moreArithmeticOp)
           | identifier (%not moreArithmeticOp)
-          | arithmeticExpression
+          | %except(MF<12) arithmeticExpression
           )
         )+
       | [BY] VALUE
@@ -6624,7 +6638,7 @@ def invokeStatement = %except(GC ACU RM TANDEM ILE MF<11 ISO<2002 FLAGOSVS FLAGD
           | literal    (%not moreArithmeticOp)     # Before integer, which would take the 1 of 1.5E0.
           | integer    (%not moreArithmeticOp)
           | identifier (%not moreArithmeticOp)
-          | arithmeticExpression
+          | %except(MF<12) arithmeticExpression
           )
         )+
       | %only(HITACHI) 'NAMED' (literal | identifier)  # * Hitachi: the name of the preceding argument.
@@ -8354,9 +8368,12 @@ end
 # Cfr. [IBM Cobol zOS 4.2], XML PARSE Statement
 def xmlParseStatement = %except(TANDEM RM MF<12 FUJITSU ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF ICONNET ICONJVM)
     XML PARSE identifier
-    [[WITH] ENCODING codepage]
-    [RETURNING NATIONAL]
-    [VALIDATING [WITH] (FILE xmlSchemaName | identifier)]
+    # [MF] No picture of level 12 has these three phrases (lhpdfc48, the same bytes from Server Express 4.0 SP1 to Net
+    # Express 5.1 and Server Express 5.1). ENCODING and VALIDATING are words added at MFLEVEL"16", Visual COBOL R4 ("Upgrading
+    # to Visual COBOL" of 2.0, p. 5). RETURNING NATIONAL is first in HRLHLHCLANU020 of Studio Enterprise Edition 6.0, level 14.
+    [%except(MF<16) ([WITH] ENCODING codepage)]
+    [%except(MF<14) (RETURNING NATIONAL)]
+    [%except(MF<16) (VALIDATING [WITH] (FILE xmlSchemaName | identifier))]
     ( PROCESSING PROCEDURE [IS] procedureName [(THROUGH | THRU) procedureName]
       ![onException | notOnException]
     | # [MF] HRLHLHPDFC0F: without a procedure.
@@ -9314,7 +9331,8 @@ end
 # This is a helper for use in other rules.
 private def moreArithmeticOp =
     ( B-AND | B-OR | B-XOR | %except(GC) B-EXOR
-    | B-SHIFT-L | B-SHIFT-R | B-SHIFT-LC | B-SHIFT-RC
+    # As in shifted: a dialect without them may have a data item of such a name after an operand.
+    | %except(IBM ILE TANDEM FUJITSU ACU RM MF ISO<2023) (B-SHIFT-L | B-SHIFT-R | B-SHIFT-LC | B-SHIFT-RC)
     | (%not signOfNext) ('+' | '-')
     | ('*' ++ '*') | '*' | '/'
     )

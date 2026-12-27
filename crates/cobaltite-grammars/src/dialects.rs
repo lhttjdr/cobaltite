@@ -2042,6 +2042,19 @@ impl Dialect {
             );
             Some((word, say))
         });
+        // An arithmetic expression as a subscript came with Server Express 4.0 SP1: lhclan24 of its lhclan draws it, and
+        // lrclan24 of Net Express 3.0 to 4.0 and Server Express 2.2 does not. The grammar takes a subscripted item and a
+        // function without its keyword as one.
+        let is_before = ["MF<12", "MF=NE4.0"].iter().any(|t| Term::new(t).is_some_and(|t| t.covers(&this)));
+        let expressions = tree.filter(|_| is_before && flag.is_none()).map(expression_subscripts).unwrap_or_default().into_iter().map(|token| {
+            let word = all_words.starting_with(&token);
+            let say = format!(
+                "{}: {} does not have an arithmetic expression as a subscript, which came with Server Express 4.0 SP1.",
+                word.text(),
+                self.full_title()
+            );
+            (word, say)
+        });
         // What only the file control section and data division tell: a split key in READ and START
         // (HRLHLHPDFB10IMG and HRLHLHPDFC18IMG), and a procedure pointer as the program of CALL
         // (GUID-53ED6D97). The grammar takes all of them for data names.
@@ -2152,7 +2165,7 @@ impl Dialect {
         // OpenESQL: its keywords as names in SQL (see crate::open_esql).
         let open_esql = tree.filter(|_| self.open_esql).map(crate::open_esql::objections).unwrap_or_default();
         let open_esql = open_esql.into_iter().map(|(token, say)| (all_words.starting_with(&token), say));
-        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).chain(contextual).chain(right_names).chain(writes).chain(bare).chain(occurs).chain(iconed).chain(std_iconed).chain(pro_cobol).chain(open_esql).chain(window1).collect()
+        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).chain(expressions).chain(contextual).chain(right_names).chain(writes).chain(bare).chain(occurs).chain(iconed).chain(std_iconed).chain(pro_cobol).chain(open_esql).chain(window1).collect()
     }
 
     /// What the directives, from outside the source and in it in their order, do to the window syntax of
@@ -3326,6 +3339,54 @@ fn top_level_occurs(tree: &Rc<Tree>) -> Vec<(TokenRef, String)> {
     found
 }
 
+/// The subscripts with an operator which are no relative subscripts, a name and an integer with one `+` or `-` between
+/// them. The name may be qualified, and in place of the integer stands any name which is not that of a data item, as it
+/// may be a constant. In a source which names functions in REPOSITORY, a name with arguments may be a function.
+fn expression_subscripts(tree: &Rc<Tree>) -> Vec<TokenRef> {
+    const BITWISE: &[&str] = &["B-OR", "B-XOR", "B-EXOR", "B-AND", "B-SHIFT-L", "B-SHIFT-R", "B-SHIFT-LC", "B-SHIFT-RC"];
+    // What has operators of its own, and names: B-AND and the like may be names of data items.
+    const APART: &[&str] = &["cobolWord", "functionWithoutKeyword", "function", "referenceModifier", "arithmeticSubscript"];
+    let data = data_item_names(tree);
+    let mut has_functions = false;
+    walk(tree, &mut |n| has_functions |= n.is_node_named("functionSpecifier"));
+    let is_expression = |argument: &Rc<Tree>| {
+        let (mut signs, mut others) = (0, false);
+        let mut todo = argument.children();
+        while let Some(n) = todo.pop() {
+            match n.name() {
+                Some("add" | "subtract") => signs += 1,
+                Some("multiply" | "divide" | "power") => others = true,
+                _ => others |= n.is_token() && BITWISE.contains(&n.text().to_ascii_uppercase().as_str()),
+            }
+            if !APART.iter().any(|a| n.is_node_named(a)) {
+                todo.extend(n.children());
+            }
+        }
+        let words: Vec<String> = argument.tokens().into_iter().map(|k| k.text().trim().to_ascii_uppercase()).filter(|k| !k.is_empty()).collect();
+        let is_relative = match &words[..] {
+            [name, qualifiers @ .., sign, right] => {
+                name.starts_with(|c: char| c.is_ascii_alphabetic())
+                    && qualifiers.first().is_none_or(|q| q == "OF" || q == "IN")
+                    && (sign == "+" || sign == "-")
+                    && !data.contains(right)
+            }
+            _ => false,
+        };
+        others || signs > 1 || (signs == 1 && !is_relative)
+    };
+    let mut found: Vec<TokenRef> = relative_subscript_data_names(tree).into_iter().map(|(token, _)| token).collect();
+    walk(tree, &mut |n| {
+        if n.is_node_named("functionWithoutKeyword") && !has_functions {
+            if n.children().iter().any(|a| a.is_node_named("argument") && is_expression(a)) {
+                found.extend(n.start_token());
+            }
+        } else if n.is_node_named("arithmeticSubscript") && is_expression(n) {
+            found.extend(n.start_token());
+        }
+    });
+    found
+}
+
 /// The names of the functions without the keyword FUNCTION which have an argument that no relative
 /// subscript can be: a relative subscript is a name and an integer with one `+` or `-`
 /// (HRLHLHCLANU045F002 of Enterprise Developer 11.0). And the first words of the arithmetic
@@ -3582,6 +3643,29 @@ fn split_key_uses(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str)> {
 /// Enterprise Developer 11.0): only Micro Focus has it, and the grammar takes any word there for
 /// an integer constant. The names of the data items of the program tell it from a constant.
 fn relative_subscript_data_names(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str)> {
+    let data = data_item_names(tree);
+    if data.is_empty() {
+        return Vec::new();
+    }
+    let mut found = Vec::new();
+    walk(tree, &mut |n| {
+        if !n.is_node_named("relativeSubscript") {
+            return;
+        }
+        let right = n.children().into_iter().find(|c| c.is_node_named("integer"));
+        let Some(right) = right else { return };
+        let text = right.program_text().trim().to_ascii_uppercase();
+        if data.contains(&text) {
+            if let Some(token) = right.start_token() {
+                found.push((token, "data name after + or - of an index name"));
+            }
+        }
+    });
+    found
+}
+
+/// The names of the data items of the program, in upper case, but those which are constants too.
+fn data_item_names(tree: &Rc<Tree>) -> BTreeSet<String> {
     let mut data = BTreeSet::new();
     let mut constants = BTreeSet::new();
     walk(tree, &mut |n| {
@@ -3609,24 +3693,7 @@ fn relative_subscript_data_names(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str
         }
     });
     data.retain(|name| !constants.contains(name));
-    if data.is_empty() {
-        return Vec::new();
-    }
-    let mut found = Vec::new();
-    walk(tree, &mut |n| {
-        if !n.is_node_named("relativeSubscript") {
-            return;
-        }
-        let right = n.children().into_iter().find(|c| c.is_node_named("integer"));
-        let Some(right) = right else { return };
-        let text = right.program_text().trim().to_ascii_uppercase();
-        if data.contains(&text) {
-            if let Some(token) = right.start_token() {
-                found.push((token, "data name after + or - of an index name"));
-            }
-        }
-    });
-    found
+    data
 }
 
 /// A procedure pointer as the program of CALL (GUID-53ED6D97 of Enterprise Developer 11.0): it is

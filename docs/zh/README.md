@@ -20,6 +20,7 @@
 - [calls](using/calls.md)：Micro Focus 的 `CALL` 因原型被拒绝时，应该修改或设置什么。
 - [methods](using/methods.md)：Micro Focus 的 `METHOD-ID` 中的短语被拒绝时，应该改写成什么。
 - [directives](using/directives.md)：Micro Focus 的指令或指令的值被拒绝时，应该修改或设置什么。
+- [严格模式](using/strict.md)：`--strict` 报告较晚版本的 Micro Focus 语法时，应改写或设置什么。
 - [formatter](using/formatter.md)：只改变版式的 `cobaltite format`。
 - [lint](using/lint.md)：`cobaltite lint` 及其规则、代码和抑制方式。
 - [json](using/json.md)：`check`、`lint`、`run` 和 `test` 的 JSON 输出。

@@ -1951,7 +1951,7 @@ struct Reading {
 const READINGS: &[Reading] = &[
     Reading { table: "mf-ne30-ja-reading.tsv", spec: 0, verdict: 2, against: &["3.0"], dialect: "MF:NE3.0", same: (298, 2170), without: NO_FUNCTIONS },
     Reading { table: "mf-ne40-ja-reading.tsv", spec: 0, verdict: 2, against: &["4.0", "3.0"], dialect: "MF:NE4.0", same: (329, 1924), without: &[] },
-    Reading { table: "mf-sx40sp1-reading.tsv", spec: 1, verdict: 3, against: &[], dialect: "MF:SX4.0SP1", same: (403, 3009), without: &[] },
+    Reading { table: "mf-sx40sp1-reading.tsv", spec: 1, verdict: 3, against: &[], dialect: "MF:SX4.0SP1", same: (402, 2993), without: &[] },
 ];
 
 /// The repository-entry of Net Express 3.0 has no function-specifier (p. 132 of its Japanese book).
