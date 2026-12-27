@@ -2341,9 +2341,30 @@ fn names_which_are_no_columns() {
 #[test]
 fn columns_of_queries_as_sources() {
     let one = ["READS column:T1.A", "READS table:T1"];
-    let cases: [(&str, &[&str]); 7] = [
+    let beside = ["READS column:T1.K", "READS column:T2.B", "READS column:T2.K", "READS table:T1", "READS table:T2"];
+    let two = ["READS column:T1.A", "READS table:T1", "WRITES column:T2.A", "WRITES table:T2"];
+    let cases: [(&str, &[&str]); 20] = [
         ("SELECT S.A INTO :X FROM (SELECT * FROM T1) S", &one),
+        // join_to_one_clause::= of SELECT, page 47 of the same chapter.
+        ("SELECT E.A, U.B INTO :X, :X FROM T1 E JOIN TO ONE (T2 U, T3)", &["READS column:T1.A", "READS column:T2.B", "READS table:T1", "READS table:T2", "READS table:T3"]),
+        // These see the tables beside them (LATERAL and cross_outer_apply_clause of SELECT, SQL Language Reference 26,
+        // pages 72 and 86 of chapter 19).
+        ("SELECT V.B INTO :X FROM T1 T, LATERAL (SELECT U.B FROM T2 U WHERE U.K = T.K) V", &beside),
+        ("SELECT V.B INTO :X FROM T1 T CROSS APPLY (SELECT U.B FROM T2 U WHERE U.K = T.K) V", &beside),
+        ("SELECT V.B INTO :X FROM T1 T OUTER APPLY (SELECT U.B FROM T2 U WHERE U.K = T.K) V", &beside),
+        ("SELECT T.A INTO :X FROM T1 T NATURAL JOIN T2 U", &["READS column:T1.A", "READS table:T1", "READS table:T2"]),
         ("DECLARE C CURSOR FOR WITH Q AS (SELECT * FROM T1) SELECT Q.A FROM Q", &one),
+        // A WITH in parentheses: the columns are of the query after it, and its names are of that query only (with_clause and
+        // subquery_factoring_clause of SELECT, SQL Language Reference 26, pages 64 and 65 of chapter 19).
+        ("SELECT S.A INTO :X FROM (WITH Q AS (SELECT * FROM T1) SELECT * FROM Q) S", &one),
+        ("SELECT S.C INTO :X FROM (WITH Q AS (SELECT A B FROM T1) SELECT B C FROM Q) S", &one),
+        ("SELECT E.A INTO :X FROM T1 E WHERE EXISTS (WITH Q AS (SELECT T2.B FROM T2 WHERE T2.K = E.K) SELECT 1 FROM Q)", &["READS column:T1.A", "READS column:T1.K", "READS column:T2.B", "READS column:T2.K", "READS table:T1", "READS table:T2"]),
+        ("SELECT T2.B, S.A INTO :X, :X FROM T2, (WITH T2 AS (SELECT * FROM T1) SELECT * FROM T2) S", &["READS column:T1.A", "READS column:T2.B", "READS table:T1", "READS table:T2"]),
+        ("DECLARE C CURSOR FOR WITH Q AS (SELECT A FROM T1), T1 AS (SELECT A FROM Q) SELECT T1.A FROM T1", &one),
+        ("INSERT INTO T2 (A) WITH Q AS (SELECT A FROM T1) SELECT A FROM Q", &two),
+        // The variables of a pattern are rows of the table (row_pattern_clause, page 106 of the same chapter).
+        ("SELECT 1 INTO :X FROM T1 MATCH_RECOGNIZE (ORDER BY K PATTERN (B+) DEFINE B AS B.A > PREV(B.A))", &["READS column:T1.A", "READS column:T1.K", "READS table:T1"]),
+        ("SELECT 1 INTO :X FROM (SELECT * FROM T1) MATCH_RECOGNIZE (PATTERN (B+) DEFINE B AS B.A > 1)", &one),
         ("SELECT S.A INTO :X FROM (SELECT * FROM (SELECT * FROM T1) R) S", &one),
         ("SELECT A INTO :X FROM (SELECT E.* FROM T1 E, T2) S", &["READS column:T1.A", "READS table:T1", "READS table:T2"]),
         // S has only B.
@@ -2361,7 +2382,10 @@ fn columns_of_queries_as_sources() {
 /// The hints of SQL Server after a table ("Table hints", "FROM", "UPDATE" and "DELETE" of Transact-SQL) are read over.
 #[test]
 fn columns_beside_table_hints() {
-    let cases: [(&str, &[&str]); 3] = [
+    let cases: [(&str, &[&str]); 5] = [
+        // Without WITH the table stays one, with whatever hints.
+        ("SELECT T1.A INTO :X FROM T1 (HOLDLOCK)", &["READS column:T1.A", "READS table:T1"]),
+        ("SELECT E.A INTO :X FROM T1 E (NOLOCK, HOLDLOCK)", &["READS column:T1.A", "READS table:T1"]),
         ("UPDATE T1 WITH (ROWLOCK) SET A = 1 WHERE K = 1", &["READS column:T1.K", "WRITES column:T1.A", "WRITES table:T1"]),
         ("DELETE FROM T1 WITH (ROWLOCK, READPAST) WHERE K = 1", &["READS column:T1.K", "WRITES table:T1"]),
         (
@@ -2376,7 +2400,7 @@ fn columns_beside_table_hints() {
 /// a name is, or which table is changed, the text does not tell. A statement of which all is exported has neither.
 #[test]
 fn tables_and_columns_left_out() {
-    let cases: [(&str, &[&str]); 36] = [
+    let cases: [(&str, &[&str]); 41] = [
         ("SELECT A INTO :X FROM T1 WHERE K = 1", &[]),
         ("UPDATE T1 SET A = T2.B FROM T2 WHERE T1.K = T2.K", &[]),
         ("INSERT ALL INTO T1 (A) VALUES (B) SELECT B FROM T2", &[]),
@@ -2395,9 +2419,15 @@ fn tables_and_columns_left_out() {
         ("UPDATE T1 SET A = DATEADD(DAY, 1, B) WHERE K = 1", &[]),
         // Operators of Transact-SQL which the grammar does not have.
         ("UPDATE T1 SET A += 1 WHERE K = 1", &["sql-text"]),
-        ("UPDATE T1 SET A = 1 FROM T2 CROSS APPLY F(T2.K) G WHERE C = 1", &["sql-text", "sql-name"]),
+        ("UPDATE T1 SET A = 1 FROM T2 CROSS APPLY F(T2.K) G WHERE C = 1", &["sql-name"]),
         ("SELECT A INTO :X FROM T1 WITH (NOLOCK) WHERE K = 1", &[]),
         ("SELECT A INTO :X FROM T1 (INDEX(1)), T2", &["sql-text", "sql-name"]),
+        ("SELECT T1.A INTO :X FROM T1 (HOLDLOCK)", &["sql-text"]),
+        ("SELECT T1.A INTO :X FROM T1 JOIN TO ONE (T2, T3)", &[]),
+        ("SELECT S.A INTO :X FROM (WITH Q AS (SELECT * FROM T1) SELECT * FROM Q) S", &[]),
+        ("SELECT 1 INTO :X FROM T1 MATCH_RECOGNIZE (ORDER BY K MEASURES COUNT(B.*) AS N PATTERN (B+) DEFINE B AS B.A > PREV(B.A))", &[]),
+        // Which column of T1 a measure or a column of the pattern's result is, is not told.
+        ("SELECT M.N INTO :X FROM T1 MATCH_RECOGNIZE (MEASURES B.A AS N PATTERN (B) DEFINE B AS B.A > 1) M", &["sql-name"]),
         ("UPDATE T1 WITH (ROWLOCK) SET A = 1", &[]),
         // The grammar has no such UPDATE at all ("UPDATE" of Transact-SQL: TOP).
         ("UPDATE TOP (5) T1 SET A = 1", &["sql-text"]),

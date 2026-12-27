@@ -9917,6 +9917,7 @@ final class CobolSql {
             char[] b = text.toCharArray();
             // The characters which `quoteEnd` looks at are ASCII, so that chars do as code points.
             int[] units = text.chars().toArray();
+            List<CobolDatabase.RowPattern> patterns = CobolDatabase.rowPatterns(units);
             List<CobolDescription.Pair<String, String>> inputs = new ArrayList<>();
             boolean strange = false;
             boolean returning = false;
@@ -9959,6 +9960,8 @@ final class CobolSql {
                         inputs.add(new CobolDescription.Pair<>(name, indicator));
                     }
                     i = end;
+                } else if (c == '?' && CobolDatabase.inPattern(patterns, i)) {
+                    i++;
                 } else if (c == '?') {
                     if (returning) {
                         strange = true;
@@ -14638,6 +14641,7 @@ final class CobolSql {
 
     static Binds bindsOf(String text) {
         int[] b = text.codePoints().toArray();
+        List<CobolDatabase.RowPattern> patterns = CobolDatabase.rowPatterns(b);
         List<String> inputs = new ArrayList<>();
         List<String> outputs = new ArrayList<>();
         boolean strange = false;
@@ -14682,6 +14686,8 @@ final class CobolSql {
                     inputs.add(name);
                 }
                 i = end;
+            } else if (c == '?' && CobolDatabase.inPattern(patterns, i)) {
+                i += 1;
             } else if (c == '?') {
                 if (into) {
                     outputs.add(null);

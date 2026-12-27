@@ -3268,6 +3268,9 @@ fn subquery_as_the_table() {
         ("DELETE FROM (SELECT A FROM T FOR READ ONLY)", "has updatability"),
         ("DELETE FROM (SELECT A FROM T WITH READ ONLY)", "has "),
         ("DELETE FROM (SELECT A FROM T MODEL DIMENSION BY (A) MEASURES (B) RULES (B[1] = 0))", "has "),
+        ("DELETE FROM (WITH Q AS (SELECT DISTINCT A FROM T) SELECT A FROM Q)", "is not a SELECT"),
+        ("DELETE FROM (SELECT A FROM (WITH Q AS (SELECT DISTINCT A FROM T) SELECT A FROM Q))", "has a query with WITH, of which the notes on updatable views tell nothing"),
+        ("DELETE FROM (SELECT A FROM T MATCH_RECOGNIZE (ORDER BY A PATTERN (X) DEFINE X AS X.A > 1))", "has MATCH_RECOGNIZE, of which the notes on updatable views tell nothing"),
     ] {
         for answer in ["other-sql = { sqlcode = 0 }", error] {
             let ((_, result), _) = with(answer, &format!("SQL{{{statement}}}."));
@@ -3278,6 +3281,58 @@ fn subquery_as_the_table() {
     }
     let errors = lowered(&source("SQL{DELETE FROM (SELECT A FROM T)}.")).map(|p| p[0].to_string()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("not supported: DELETE FROM (SELECT A FROM T), as a subquery as the table of INSERT, UPDATE and DELETE is of Pro*COBOL")), "{errors:?}");
+}
+
+/// The tables of FROM with a host variable in them go to the database as the program has them, in `run` and in Java: LATERAL,
+/// CROSS APPLY, OUTER APPLY, NATURAL JOIN after a name and JOIN TO ONE (table_reference::= and join_clause::= of SELECT, SQL
+/// Language Reference 26, pages 47 to 53 of chapter 19), TABLE (...), SHARDS, VALUES (23), XMLTABLE, and PARTITION FOR also in
+/// UPDATE, DELETE and INSERT; a query which begins with WITH in parentheses (with_clause, page 64) and after INSERT, and
+/// MATCH_RECOGNIZE (row_pattern_clause, pages 60 to 64). What the grammar does not have is refused with a host variable in it:
+/// GRAPH_TABLE, EXTERNAL, ANALYTIC VIEW and a function in WITH.
+#[test]
+fn tables_of_from_with_host_variables() {
+    for (sql, values) in [
+        ("SELECT V.B INTO :I FROM T A, LATERAL (SELECT U.B FROM U WHERE U.K = A.K AND U.C = :N) V", 1),
+        ("SELECT V.B INTO :I FROM T A CROSS APPLY (SELECT U.B FROM U WHERE U.K = A.K AND U.C = :N) V", 1),
+        ("SELECT V.B INTO :I FROM T A OUTER APPLY (SELECT U.B FROM U WHERE U.C = :N) V WHERE A.C = :N", 2),
+        ("SELECT A.B INTO :I FROM T A NATURAL LEFT JOIN U WHERE A.C = :N", 1),
+        ("SELECT V.B INTO :I FROM TABLE(F(:N)) V", 1),
+        ("SELECT V.B INTO :I FROM (VALUES (1, :N), (2, :N)) V (A, B)", 2),
+        ("SELECT V.B INTO :I FROM XMLTABLE('/a' PASSING X(:N) COLUMNS B NUMBER PATH 'b') V", 1),
+        ("SELECT A.B INTO :I FROM T A JOIN TO ONE (U, V INNER JOIN W ON W.K = :N)", 1),
+        ("SELECT V.B INTO :I FROM (WITH Q AS (SELECT B FROM U WHERE C = :N) SELECT B FROM Q WHERE B > :N) V", 2),
+        ("SELECT B INTO :I FROM T WHERE A IN (WITH Q AS (SELECT B FROM U WHERE C = :N) SELECT B FROM Q) AND B > 1", 1),
+        ("SELECT B INTO :I FROM T WHERE EXISTS (WITH Q AS (SELECT B FROM U) SELECT 1 FROM Q WHERE B = :N)", 1),
+        ("WITH Q (A) AS (SELECT K FROM T UNION ALL SELECT T.K FROM T, Q WHERE T.P = Q.A) CYCLE A SET C TO 1 DEFAULT 0 SELECT A INTO :I FROM Q WHERE A = :N", 1),
+        ("SELECT M.B INTO :I FROM T MATCH_RECOGNIZE (ORDER BY A MEASURES FINAL COUNT(X.*) + :N AS B PATTERN (S X+ (Y | Z)*) DEFINE X AS X.A > PREV(X.A) + :N) M", 2),
+        ("SELECT A.B INTO :I FROM SHARDS(T) A WHERE A.C = :N", 1),
+        ("SELECT A.B INTO :I FROM T SUBPARTITION FOR (:N) A", 1),
+    ] {
+        let program = source(&format!("MOVE 7 TO N. SQL{{{sql}}}. DISPLAY I."));
+        let first = sql.split(' ').next().unwrap();
+        let (out, result, d) = outcome_for(&answer(&format!("{first} ..."), "rows = [[8]]"), &program, true);
+        assert_eq!((out.as_str(), result), ("+0008\n", Ok(0)), "{sql}");
+        assert_eq!(d.statements()[0].text, sql);
+        assert_eq!(d.statements()[0].values, vec![(":N".to_string(), Some("7".to_string())); values], "{sql}");
+    }
+    for sql in ["UPDATE T PARTITION FOR (:N) SET A = 1", "DELETE FROM T SUBPARTITION FOR (:N) WHERE A = 1", "INSERT INTO T PARTITION FOR (:N) (A) VALUES (1)", "INSERT INTO T (A) WITH Q AS (SELECT B FROM U WHERE C = :N) SELECT B FROM Q"] {
+        let program = source(&format!("MOVE 7 TO N. SQL{{{sql}}}. DISPLAY SQLCODE."));
+        let (out, result, d) = outcome_for("other-sql = { sqlcode = 0 }", &program, true);
+        assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)), "{sql}");
+        assert_eq!(d.statements()[0].text, sql);
+        assert_eq!(d.statements()[0].values, [(":N".to_string(), Some("7".to_string()))], "{sql}");
+    }
+    for sql in [
+        "SELECT A INTO :I FROM T MATCH_RECOGNIZE (ORDER BY A PATTERN (X :N) DEFINE X AS A > 1)",
+        "WITH FUNCTION F(P NUMBER) RETURN NUMBER IS BEGIN RETURN P; END; SELECT F(:N) INTO :I FROM DUAL",
+        "SELECT G.A INTO :I FROM GRAPH_TABLE (G MATCH (P IS PERSON WHERE P.K = :N) COLUMNS (P.A AS A)) G",
+        "SELECT V.A INTO :I FROM EXTERNAL ((A NUMBER) TYPE ORACLE_LOADER LOCATION ('x') REJECT LIMIT :N) V",
+        "SELECT A INTO :I FROM T EXTERNAL MODIFY (LOCATION (:N))",
+        "SELECT V.A INTO :I FROM ANALYTIC VIEW (USING V HIERARCHIES (H) FILTER FACT (M TO K = :N)) V",
+    ] {
+        let errors = lowered_for(&source(&format!("DISPLAY 'RAN'. SQL{{{sql}}}.")), true).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.starts_with("not understood: ")), "{sql}: {errors:?}");
+    }
 }
 
 /// Pro*COBOL: a name of its own for the table of INSERT, t_alias of insert_into_clause::= (INSERT, SQL
@@ -3638,6 +3693,78 @@ DISPLAY SQLCODE.
     assert_eq!(result, Ok(0), "{out}");
     // SQLDFND = 1 (the placeholder ID); SQLCODE 0 after each EXECUTE, matched by the values.
     assert_eq!(out, "+000000001\n+0000000000\n+0000000000\n", "{out}");
+}
+
+/// The placeholders of a dynamic statement, as DESCRIBE INPUT of ANSI dynamic SQL (G 10-15) and DESCRIBE BIND VARIABLES of Method 4
+/// (G 11-9) count them: `?` in a PATTERN of MATCH_RECOGNIZE is a quantifier (row_pattern_quantifier::= of SELECT, SQL Language
+/// Reference 26, page 62 of chapter 19), and in a text literal, a quoted name or a comment ("Text Literals", "Comments") it is text.
+#[test]
+fn question_marks_of_dynamic_sql_which_are_no_placeholders() {
+    let texts = [
+        ("SELECT * FROM T MATCH_RECOGNIZE (PATTERN (A? (B?? | C)) DEFINE A AS A.K = :K)", 1),
+        ("SELECT * FROM T MATCH_RECOGNIZE (PATTERN (A?) DEFINE A AS A.K = :K) WHERE B = ?", 2),
+        ("SELECT PATTERN (:K, ?) FROM T", 2),
+        ("SELECT '?', q'[it's ?]' FROM T WHERE K = :K", 1),
+        ("SELECT \"\"?\"\" FROM T /* ? */ WHERE K = :K -- ?", 1),
+    ];
+    let program = |data: &str, procedure: String| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n01 DYN PIC X(100).\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let toml = "other-sql = { sqlcode = 0 }\n";
+    let name = format!("{:<10}", "K");
+    let sqlda = r#"
+01 BNDDSC.
+   05 SQLDNUM PIC S9(9) COMP VALUE 3.
+   05 SQLDFND PIC S9(9) COMP.
+   05 BNDDVAR OCCURS 3 TIMES.
+      10 BNDDV PIC S9(9) COMP.
+      10 BNDDFMT PIC S9(9) COMP.
+      10 BNDDVLN PIC S9(9) COMP.
+      10 BNDDFMTL PIC S9(4) COMP.
+      10 BNDDVTYP PIC S9(4) COMP.
+      10 BNDDI PIC S9(9) COMP.
+      10 BNDDH-VNAME PIC S9(9) COMP.
+      10 BNDDH-MAX-VNAMEL PIC S9(4) COMP.
+      10 BNDDH-CUR-VNAMEL PIC S9(4) COMP.
+      10 BNDDI-VNAME PIC S9(9) COMP.
+      10 BNDDI-MAX-VNAMEL PIC S9(4) COMP.
+      10 BNDDI-CUR-VNAMEL PIC S9(4) COMP.
+      10 BNDDFCLP PIC S9(9) COMP.
+      10 BNDDFCRCP PIC S9(9) COMP.
+01 XBNDDHVNAME. 05 BND-DH-VNAME OCCURS 3 TIMES PIC X(10).
+01 J PIC 9.
+"#;
+    for (text, count) in texts {
+        let ansi = program(
+            "01 CNT PIC S9(9) COMP. 01 NAM PIC X(10).",
+            format!(
+                "MOVE \"{text}\" TO DYN. SQL{{ALLOCATE DESCRIPTOR 'in'}}. SQL{{PREPARE s FROM :DYN}}. SQL{{DESCRIBE INPUT s USING DESCRIPTOR 'in'}}.
+SQL{{GET DESCRIPTOR 'in' :CNT = COUNT}}. DISPLAY CNT. SQL{{GET DESCRIPTOR 'in' VALUE 1 :NAM = NAME}}. DISPLAY NAM."
+            ),
+        );
+        let options = Some(OracleOptions::of(&[&["DYNAMIC=ANSI".to_string()]]).unwrap());
+        let (out, result, _) = outcome_with(toml, &ansi, options);
+        assert_eq!((out, result), (format!("+{count:09}\n{name}\n"), Ok(0)), "DESCRIBE INPUT: {text}");
+        let method_4 = program(
+            sqlda,
+            format!(
+                "MOVE \"{text}\" TO DYN. MOVE SPACES TO XBNDDHVNAME.
+PERFORM VARYING J FROM 1 BY 1 UNTIL J > 3
+  MOVE 10 TO BNDDH-MAX-VNAMEL(J)
+  CALL \"SQLADR\" USING BND-DH-VNAME(J) BNDDH-VNAME(J)
+END-PERFORM.
+SQL{{PREPARE S1 FROM :DYN}}. SQL{{DESCRIBE BIND VARIABLES FOR S1 INTO BNDDSC}}. DISPLAY SQLDFND IN BNDDSC. DISPLAY BND-DH-VNAME(1)."
+            ),
+        );
+        let (out, result, _) = outcome_with(toml, &method_4, Some(OracleOptions::default()));
+        assert_eq!((out, result), (format!("+{count:09}\n{name}\n"), Ok(0)), "DESCRIBE BIND VARIABLES: {text}");
+    }
+    // A query with such a pattern and no placeholder needs no USING (G 10-18).
+    let query = "SELECT X FROM T MATCH_RECOGNIZE (MEASURES 1 AS X PATTERN (A? B) DEFINE A AS A.K = 1)";
+    let open = source(&format!("SQL{{DECLARE C1 CURSOR FOR S1}}. SQL{{PREPARE S1 FROM '{query}'}}. SQL{{OPEN C1}}. SQL{{FETCH C1 INTO :I}}. DISPLAY I."));
+    let (out, result, _) = outcome_for(&format!("{toml}{}", answer(query, "rows = [[8]]")), &open, true);
+    assert_eq!((out.as_str(), result), ("+0008\n", Ok(0)));
 }
 
 /// FETCH ... FOR :n USING DESCRIPTOR of Oracle dynamic SQL Method 4: the table of buffers of each

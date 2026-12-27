@@ -7801,6 +7801,21 @@ fn sqlcheck_semantics_of_pro_cobol() {
     none(at(&userid, &with("SELECT ENAME, DNAME INTO :X, :X FROM EMP, DEPT WHERE EMP.DEPTNO = DEPT.DEPTNO")));
     one(at(&userid, &with("SELECT DNAME INTO :X FROM EMP, DEPT WHERE EMP.LOC = DEPT.LOC")), "EMP.LOC: LOC is no column of the DECLARE TABLE of EMP");
     none(at(&semantics, &with("SELECT ENAME INTO :X FROM (SELECT ENAME FROM EMP)")));
+    // What MATCH_RECOGNIZE, PIVOT, UNPIVOT, HIERARCHIES and a list of names give has columns of its own, also qualified by the alias
+    // (table_reference::=, query_table_expression::= and row_pattern_clause::= of SELECT, SQL Language Reference 26, chapter 19); the
+    // table itself must be declared, and another one beside it is checked.
+    let pattern = "MATCH_RECOGNIZE (ORDER BY EMPNO MEASURES COUNT(*) AS N PATTERN (B) DEFINE B AS B.EMPNO > 1) M";
+    for query in [
+        format!("SELECT M.N INTO :X FROM EMP {pattern}"),
+        "SELECT P.A_S INTO :X FROM EMP PIVOT (SUM(EMPNO) AS S FOR DEPTNO IN (10 AS A)) P".to_string(),
+        "SELECT U.V INTO :X FROM EMP UNPIVOT (V FOR N IN (EMPNO, DEPTNO)) U".to_string(),
+        "SELECT H.HIER_ORDER INTO :X FROM EMP HIERARCHIES (TIME_HIER) H".to_string(),
+        "SELECT V.C INTO :X FROM EMP V (A, B, C)".to_string(),
+    ] {
+        none(at(&semantics, &with(&query)));
+    }
+    one(at(&semantics, &with(&format!("SELECT M.N, E.JOB INTO :X, :X FROM EMP {pattern}, EMP E"))), "E.JOB: JOB is no column of the DECLARE TABLE of EMP");
+    one(at(&semantics, &sql(&format!("SELECT M.N INTO :X FROM EMP {pattern}"))), "EMP: no DECLARE TABLE declares it");
     // Not columns: the pseudocolumns and functions without arguments, the aliases of the list.
     none(at(&semantics, &with("SELECT ENAME, ROWNUM, SYSTIMESTAMP, ORA_ROWSCN INTO :X, :X, :X, :X FROM EMP")));
     none(at(&semantics, &with("DECLARE C CURSOR FOR SELECT ENAME N FROM EMP ORDER BY N")));
@@ -8022,6 +8037,14 @@ fn oracle_sql_of_pro_cobol() {
         ("DECLARE C CURSOR FOR WITH Q (A) AS (SELECT B FROM T) SELECT A FROM Q", "the recursive WITH", "11.1", "11.2"),
         ("DECLARE C CURSOR FOR SELECT A FROM T, LATERAL (SELECT B FROM U WHERE U.K = T.K)", "LATERAL", "11.2", "12.1"),
         ("DECLARE C CURSOR FOR SELECT A FROM T CROSS APPLY (SELECT B FROM U WHERE U.K = T.K)", "CROSS APPLY and OUTER APPLY", "11.2", "12.1"),
+        ("DECLARE C CURSOR FOR SELECT V.B FROM T A OUTER APPLY (SELECT U.B FROM U WHERE U.K = A.K) V", "CROSS APPLY and OUTER APPLY", "11.2", "12.1"),
+        ("DECLARE C CURSOR FOR SELECT V.B FROM T A CROSS APPLY F(A.K) V", "CROSS APPLY and OUTER APPLY", "11.2", "12.1"),
+        ("SELECT A INTO :X FROM T AS OF PERIOD FOR VT DATE '2020-01-01'", "PERIOD FOR in the flashback query", "11.2", "12.1"),
+        ("SELECT A INTO :X FROM T PARTITION FOR (1)", "PARTITION FOR and SUBPARTITION FOR", "10.2", "11.1"),
+        ("DECLARE C CURSOR FOR SELECT V.A FROM F(1) V", "a table function in FROM without TABLE", "12.2", "18"),
+        ("DECLARE C CURSOR FOR SELECT V.A FROM (VALUES (1), (2)) V (A)", "VALUES as a table", "21", "23"),
+        ("DECLARE C CURSOR FOR WITH Q AS (VALUES (1), (2)) SELECT * FROM Q", "VALUES as a table", "21", "23"),
+        ("DECLARE C CURSOR FOR SELECT A.C FROM T A JOIN TO ONE (U, V)", "JOIN TO ONE", "23", "26"),
         ("DECLARE C CURSOR FOR SELECT A FROM T ORDER BY A FETCH FIRST 5 ROWS ONLY", "OFFSET and FETCH FIRST or NEXT in a query", "11.2", "12.1"),
         ("DECLARE C CURSOR FOR SELECT A FROM T ORDER BY A OFFSET 5 ROWS", "OFFSET and FETCH FIRST or NEXT in a query", "11.2", "12.1"),
         ("DECLARE C CURSOR FOR SELECT * FROM T MATCH_RECOGNIZE (ORDER BY A PATTERN (X+) DEFINE X AS A > 0)", "MATCH_RECOGNIZE", "11.2", "12.1"),

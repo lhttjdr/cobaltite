@@ -135,6 +135,7 @@ Pro\*COBOL 的 `FETCH` 没有 `INTO` 或 `USING` 时，无论游标有没有行�
 - 带 AT 的语句，因为 "Pro*COBOL checks only the syntax of remote data manipulation statements"；数据库链接（`@`）的表。
 - PL/SQL 块中的名字，它们可能是块自身的名字；MERGE 和其他语句，14.7.54 没有列出。
 - 与数据字典的表、公用表表达式、派生表或 JSON_TABLE 并列时的未限定列，严格模式不知道它们的列。
+- 带 `PIVOT`、`UNPIVOT`、`MATCH_RECOGNIZE`、`HIERARCHIES` 或列名清单的表的列，包括用别名限定的列：别名指的是结果，结果有自己的列。
 - SQL Language Reference 19 第 3 章的伪列和无参数函数（CURRENT_DATE、SYSTIMESTAMP 等），以及选择列表的别名。
 - 14.7.54 和 6.1.4 还要求 PL/SQL 块配合 USERID，而 D.3.1.2 说不连接数据库也能检查，"as long as your program does not call any stored procedures or functions from an anonymous PL/SQL block"。严格模式无法区分这类调用和块自身的子程序，因此不要求 USERID。
 
@@ -656,6 +657,20 @@ E121-17，`DECLARE CURSOR` 的 `WITH HOLD`，属于预编译器，位于 `FOR` �
 - F441、F442 和 F801，表达式的集函数、带 `DISTINCT` 的和带外部引用的；F481，`IS NULL`（8.1.5 表 B-1 中的 SQL92 Intermediate 48）；F561，完整的值表达式；F555，秒的小数部分，只在 9.0 的日期时间类型和字面量中，作为 F051 和在 `DECLARE TABLE` 中报告：都没有自己的语法。
 - E021-04 和 E021-05，`CHARACTER_LENGTH` 和 `OCTET_LENGTH`，Oracle 用 `LENGTH` 和 `LENGTHB` 代替（9.0.1 和 11.1 的表 B-2）：是函数调用，可能是用户自己的函数。
 
+## FROM 中带宿主变量的表
+
+`FROM` 中的表里可以有宿主变量；`run` 和 Java 都把语句按程序中的写法发给数据库。语法是 SELECT 的 `table_reference::=` 和 `join_clause::=`（SQL Language Reference 26，第 19 章第 47 到 53 页）。
+
+- 连接：各种形式的 `JOIN`，`NATURAL JOIN`（表有别名时也可以），`CROSS APPLY`，`OUTER APPLY`，`JOIN TO ONE (...)`，以及外连接的 `PARTITION BY`。
+- 表：查询，`LATERAL (查询)`，`TABLE (...)`（带或不带 `(+)`），`THE (查询)`，表函数，`(VALUES ...)`，`XMLTABLE`，`JSON_TABLE`，`ONLY (...)`，`CONTAINERS (...)`，`SHARDS (...)` 和 `HIERARCHIES (...)`。
+- 表之后：`PARTITION` 和 `SUBPARTITION`（也可带 `FOR`），`SAMPLE`，`AS OF`，`VERSIONS`，`PIVOT` 和 `UNPIVOT`。
+- `NATURAL`、`OUTER`、`LATERAL` 和 `APPLY` 不是 Oracle 的保留字：后面没有连接或查询时，它们仍是名字。
+- 表或查询之后的 `MATCH_RECOGNIZE (...)`，包括 `row_pattern_clause::=` 的所有子句（第 60 到 64 页）。宿主变量可以在 `DEFINE` 中，它的条件就是 SQL 的条件（第 112 页）；不能在 `PATTERN` 中，因为它的语法图只有数字。`MEASURES` 中的宿主变量照样发送，由数据库决定：手册列出的度量可包含的内容有文字、列和函数，没有宿主变量（第 107 页；12.1，19-45）。Oracle Database Free 接受。在 Java 中，带 `?` 或 `{` 的模式放在驱动程序的转义 `{\ ... \}` 中发送（JDBC Developer's Guide 26，A.4.4，其中只提到 `?`），所以那里不知道解析错误的位置。
+- 在动态 SQL 中，该 `PATTERN` 中的 `?` 是量词（第 62 页），不是占位符。文字、带引号的名字或注释中的 `?` 也不是。
+- 凡是括号中可以写查询的地方，以及 `INSERT INTO` 之后，查询都可以以 `WITH` 开头（`with_clause`，第 64 页）；其中的查询可以是 `VALUES`（23），也可以带 `SEARCH` 和 `CYCLE`。按手册，嵌套在另一个 `WITH` 中的 `WITH` 不支持 `VALUES` 和递归，递归的 `WITH` 中也不支持嵌套的 `WITH`（第 64 页）；这样的语句照样发送，由数据库决定。`WITH` 的名字只在它自己的查询中有效，表和列的清单也是如此。
+- 尚未支持，因为语法中还没有：`GRAPH_TABLE`（它有自己的模式语言），`ANALYTIC VIEW (...)`，查询中的外部表（`EXTERNAL`，其语法图中没有表达式），以及 `WITH` 中的 `FUNCTION` 或 `PROCEDURE`。这样的文本里有宿主变量时，程序被拒绝（"not understood"）；没有时，文本原样发给数据库。
+- 测试：`tables_of_from_with_host_variables`、`tables_of_from_with_host_variables_with_the_database`、`names_of_tables_in_from`、`common_sql_of_oracle_is_understood`、`columns_of_queries_as_sources`、`the_pattern_of_match_recognize_in_java`、`question_marks_of_dynamic_sql_which_are_no_placeholders`。
+
 ## Pro*COBOL 中 Oracle 自己的 SQL
 
 同样的语句中 Oracle 自己的 SQL 形式也以同样的方式报告：在最早有该形式的发行版之前报告，依据其 SQL Reference 的“What's New”（到 11.2 为止）或“Changes in This Release”（从 12.1 起）以及该语句的语法图（测试 `oracle_sql_of_pro_cobol` 和 `versions_of_pro_cobol`；页码在 `crates/cobaltite-grammars/src/pro_cobol/forms.rs` 和 `pro_cobol.rs` 中）。逐词比较了 SQL Reference 8.0 至 26（`reference/oracle`）：
@@ -673,7 +688,12 @@ E121-17，`DECLARE CURSOR` 的 `WITH HOLD`，属于预编译器，位于 `FOR` �
 | `WITH FUNCTION` 和 `PROCEDURE`；`LATERAL`；`CROSS APPLY`、`OUTER APPLY`；查询中的 `OFFSET` 和 `FETCH FIRST` 或 `NEXT`；`MATCH_RECOGNIZE`；`IS JSON`；`JSON_TABLE` | 12.1（19-17；19-22；19-32；19-41；19-44；6-21；7-154） |
 | `WINDOW` | 20（第 xxxii 页） |
 | `GRAPH_TABLE`；没有 `FROM` 的 `SELECT`；`UPDATE` 和 `DELETE` 的 `FROM` 或 `USING`；`RETURNING` 中的 `OLD` 和 `NEW`；`GROUP BY ALL` | 23 |
+| `PARTITION FOR`、`SUBPARTITION FOR` | 11.1（17-26） |
+| `AS OF` 和 `VERSIONS` 中的 `PERIOD FOR` | 12.1（19-7） |
+| `FROM` 中不带 `TABLE` 的表函数 | 18（PL/SQL Language Reference 18 的 12-56） |
+| 作为 `FROM` 中的表的 `VALUES` | 23（第 19 章第 48 页） |
 | `QUALIFY` | 26 |
+| `JOIN TO ONE` | 26（第 19 章第 47 页） |
 | `ORDER BY` 的 `NULLS FIRST`、`NULLS LAST` | 8.1.6（`order_by_clause`，Oracle8i SQL Reference 8.1.6 的 7-580） |
 | `FOR UPDATE` 的 `WAIT n` | 9.0（`for_update_clause`，Oracle9i SQL Reference 9.0.1 的 17-11） |
 | `CREATE MATERIALIZED VIEW` | 8.1.5（`CREATE MATERIALIZED VIEW / SNAPSHOT`，Oracle8i SQL Reference 8.1.5 的 7-300） |

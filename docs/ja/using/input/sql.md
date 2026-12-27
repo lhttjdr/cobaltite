@@ -135,6 +135,7 @@ SQL の中で Pro\*COBOL が名前として受け付けないのは PL/SQL の�
 - AT 付きの文。"Pro*COBOL checks only the syntax of remote data manipulation statements" だからです。データベース・リンク（`@`）の表。
 - PL/SQL ブロックの中の名前。ブロック自身の名前かもしれません。MERGE とほかの文は 14.7.54 にありません。
 - データ・ディクショナリの表、共通表式、導出表、JSON_TABLE と並ぶときの修飾なしの列。厳格モードはその列を知りません。
+- `PIVOT`、`UNPIVOT`、`MATCH_RECOGNIZE`、`HIERARCHIES`、列名の並びのいずれかが付いた表の列。別名で修飾した列も含みます。別名は結果を指し、結果には独自の列があります。
 - SQL Language Reference 19 第 3 章の擬似列と引数のない関数（CURRENT_DATE、SYSTIMESTAMP など）、選択リストの別名。
 - 14.7.54 と 6.1.4 は PL/SQL ブロックに USERID も求めますが、D.3.1.2 は接続せずに検査できるとし、"as long as your program does not call any stored procedures or functions from an anonymous PL/SQL block" と書きます。厳格モードはそのような呼出しとブロック自身のサブプログラムを区別できないので、USERID は求めません。
 
@@ -656,6 +657,20 @@ Oracle8 SQL Reference 8.0 がすでに持っているか、独自の構文を持
 - F441、F442、F801、式の集合関数、`DISTINCT` 付きと外部参照付きのもの。F481、`IS NULL`（8.1.5 の表 B-1 の SQL92 Intermediate 48）。F561、完全な値式。F555、秒の小数部は 9.0 の日時の型とリテラルにだけあり、F051 と `DECLARE TABLE` で報告する。どれも独自の構文を持たない。
 - E021-04 と E021-05、`CHARACTER_LENGTH` と `OCTET_LENGTH`。Oracle では `LENGTH` と `LENGTHB` がそれにあたる（9.0.1 と 11.1 の表 B-2）。関数の呼出しで、利用者の関数であることもある。
 
+## FROM の表の中のホスト変数
+
+`FROM` の表の中にホスト変数を書けます。`run` でも Java でも、文はプログラムに書かれたとおりにデータベースへ送られます。構文は SELECT の `table_reference::=` と `join_clause::=` です（SQL Language Reference 26、19 章 47 から 53 ページ）。
+
+- 結合：すべての形の `JOIN`、`NATURAL JOIN`（表に別名があるときも）、`CROSS APPLY`、`OUTER APPLY`、`JOIN TO ONE (...)`、外部結合の `PARTITION BY`。
+- 表：問合せ、`LATERAL (問合せ)`、`TABLE (...)`（`(+)` があってもなくても）、`THE (問合せ)`、表関数、`(VALUES ...)`、`XMLTABLE`、`JSON_TABLE`、`ONLY (...)`、`CONTAINERS (...)`、`SHARDS (...)`、`HIERARCHIES (...)`。
+- 表の後：`PARTITION` と `SUBPARTITION`（`FOR` も）、`SAMPLE`、`AS OF`、`VERSIONS`、`PIVOT`、`UNPIVOT`。
+- `NATURAL`、`OUTER`、`LATERAL`、`APPLY` は Oracle の予約語ではありません。後に結合や問合せが続かなければ、名前のままです。
+- 表または問合せの後の `MATCH_RECOGNIZE (...)`。`row_pattern_clause::=` のすべての句（60 から 64 ページ）を受け付けます。ホスト変数は `DEFINE` に書けます。その条件は SQL の条件です（112 ページ）。構文図に数字しかない `PATTERN` には書けません。`MEASURES` のホスト変数はそのまま送り、データベースが決めます。メジャーに書けるものの一覧にはリテラル、列、関数があり、ホスト変数はありません（107 ページ、12.1 の 19-45）。Oracle Database Free は受け付けます。Java では、`?` か `{` のあるパターンをドライバのエスケープ `{\ ... \}` に入れて送ります（JDBC Developer's Guide 26、A.4.4。書かれているのは `?` だけです）。そのため、解析エラーの位置は分かりません。
+- 動的 SQL では、その `PATTERN` の中の `?` は量指定子で（62 ページ）、プレースホルダではありません。リテラル、引用符付きの名前、コメントの中の `?` もプレースホルダではありません。
+- 括弧の中に問合せを書けるところと `INSERT INTO` の後では、問合せを `WITH` で始められます（`with_clause`、64 ページ）。その中の問合せは `VALUES`（23）でもよく、`SEARCH` と `CYCLE` も書けます。マニュアルでは、別の `WITH` の中の `WITH` で `VALUES` と再帰はサポートされず、再帰的な `WITH` の中の `WITH` もサポートされません（64 ページ）。そのような文もそのまま送り、データベースが決めます。`WITH` の名前は、その問合せの中だけで有効です。表と列の一覧でも同じです。
+- 文法にまだないため未対応：`GRAPH_TABLE`（独自のパターン言語）、`ANALYTIC VIEW (...)`、問合せの中の外部表（`EXTERNAL`。構文図に式がない）、`WITH` の中の `FUNCTION` と `PROCEDURE`。このようなテキストの中にホスト変数があると、プログラムは拒否されます（"not understood"）。なければ、テキストはそのままデータベースへ送られます。
+- テスト：`tables_of_from_with_host_variables`、`tables_of_from_with_host_variables_with_the_database`、`names_of_tables_in_from`、`common_sql_of_oracle_is_understood`、`columns_of_queries_as_sources`、`the_pattern_of_match_recognize_in_java`、`question_marks_of_dynamic_sql_which_are_no_placeholders`。
+
 ## Pro*COBOL における Oracle 独自の SQL
 
 同じ文の中の Oracle 独自の SQL の形も同じように報告します。その形を最初に持つリリースより前で、その SQL Reference の「What's New」（11.2 まで）か「Changes in This Release」（12.1 から）と文の構文図によります（テスト `oracle_sql_of_pro_cobol` と `versions_of_pro_cobol`。ページは `crates/cobaltite-grammars/src/pro_cobol/forms.rs` と `pro_cobol.rs` にあります）。SQL Reference 8.0 から 26（`reference/oracle`）を語ごとに比べました：
@@ -673,7 +688,12 @@ Oracle8 SQL Reference 8.0 がすでに持っているか、独自の構文を持
 | `WITH FUNCTION` と `PROCEDURE`、`LATERAL`、`CROSS APPLY`、`OUTER APPLY`、問合せの中の `OFFSET` と `FETCH FIRST` か `NEXT`、`MATCH_RECOGNIZE`、`IS JSON`、`JSON_TABLE` | 12.1（19-17、19-22、19-32、19-41、19-44、6-21、7-154） |
 | `WINDOW` | 20（xxxii ページ） |
 | `GRAPH_TABLE`、`FROM` のない `SELECT`、`UPDATE` と `DELETE` の `FROM` か `USING`、`RETURNING` の中の `OLD` と `NEW`、`GROUP BY ALL` | 23 |
+| `PARTITION FOR`、`SUBPARTITION FOR` | 11.1（17-26） |
+| `AS OF` と `VERSIONS` の中の `PERIOD FOR` | 12.1（19-7） |
+| `FROM` の中の `TABLE` のない表関数 | 18（PL/SQL Language Reference 18 の 12-56） |
+| `FROM` の表としての `VALUES` | 23（19 章 48 ページ） |
 | `QUALIFY` | 26 |
+| `JOIN TO ONE` | 26（第 19 章 47 ページ） |
 | `ORDER BY` の `NULLS FIRST`、`NULLS LAST` | 8.1.6（`order_by_clause`、Oracle8i SQL Reference 8.1.6 の 7-580） |
 | `FOR UPDATE` の `WAIT n` | 9.0（`for_update_clause`、Oracle9i SQL Reference 9.0.1 の 17-11） |
 | `CREATE MATERIALIZED VIEW` | 8.1.5（`CREATE MATERIALIZED VIEW / SNAPSHOT`、Oracle8i SQL Reference 8.1.5 の 7-300） |

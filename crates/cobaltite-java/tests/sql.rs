@@ -1175,6 +1175,44 @@ fn raw_route_scanner_rows_and_refusals_t0350() {
     let _ = std::fs::remove_dir_all(&folder);
 }
 
+/// The probe of [`the_pattern_of_match_recognize_in_java`].
+const PATTERN_PROBE: &str = r#"public class Patterns {
+    public static void main(String[] a) {
+        for (String text : a) {
+            System.out.println(CobolDatabase.forDriver(text));
+        }
+    }
+}
+"#;
+
+/// To the JDBC driver `?` is a parameter and `{` begins an escape, so a pattern of MATCH_RECOGNIZE with one of them goes in
+/// `{\ ... \}` ("MATCH_RECOGNIZE Clause", A.4.4 of the JDBC Developer's Guide 26, which tells of `?` only), and nothing else is changed. At a database:
+/// `tables_of_from_with_host_variables_with_the_database` of cobaltite-cli.
+#[test]
+fn the_pattern_of_match_recognize_in_java() {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("patterns-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("Patterns.java"), PATTERN_PROBE).unwrap();
+    javac(&folder, &["Patterns.java".to_string()], Some(runtime()));
+    let cases = [
+        ("SELECT * FROM T MATCH_RECOGNIZE (PATTERN (A? (B | C)) DEFINE A AS A.K = :1)", "SELECT * FROM T MATCH_RECOGNIZE ({\\ PATTERN (A? (B | C))\\} DEFINE A AS A.K = :1)"),
+        ("select * from t match_recognize(measures (1) as n pattern(a{2,3}) define a as a.k = '?') m", "select * from t match_recognize(measures (1) as n {\\ pattern(a{2,3})\\} define a as a.k = '?') m"),
+        ("SELECT * FROM T MATCH_RECOGNIZE (PATTERN (A+ B*) DEFINE A AS A.K = 1)", "SELECT * FROM T MATCH_RECOGNIZE (PATTERN (A+ B*) DEFINE A AS A.K = 1)"),
+        (
+            "SELECT * FROM (SELECT * FROM T MATCH_RECOGNIZE (PATTERN (A?) DEFINE A AS 1 = 1)) MATCH_RECOGNIZE (PATTERN (B??) DEFINE B AS 1 = 1)",
+            "SELECT * FROM (SELECT * FROM T MATCH_RECOGNIZE ({\\ PATTERN (A?)\\} DEFINE A AS 1 = 1)) MATCH_RECOGNIZE ({\\ PATTERN (B??)\\} DEFINE B AS 1 = 1)",
+        ),
+        ("SELECT PATTERN(?), 'MATCH_RECOGNIZE (PATTERN (A?))' FROM T", "SELECT PATTERN(?), 'MATCH_RECOGNIZE (PATTERN (A?))' FROM T"),
+    ];
+    let separator = if cfg!(windows) { ";" } else { ":" };
+    let path = format!("{}{separator}{}", folder.display(), runtime().display());
+    let out = Command::new("java").args(compiler::JAVA_FLAGS).arg("-cp").arg(path).arg("Patterns").args(cases.iter().map(|c| c.0)).output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
+    assert_eq!(shown.lines().collect::<Vec<_>>(), cases.iter().map(|c| c.1).collect::<Vec<_>>());
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
 /// The probe of [`charf_cast_to_char_and_its_refusals_t0352`]: it calls `CobolDatabase.fixedChars` and `asBytes` of the
 /// runtime for one column of CHARF binds ("Char") and writes the sizes of the casts, the text, or the refusal.
 const FIXED_CHARS_PROBE: &str = r#"import java.util.ArrayList;
