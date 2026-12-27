@@ -980,22 +980,26 @@ final class KeyedFile extends CobolFile {
         // Not that of a symbolic link to it, which stays one.
         Path real = realPath;
         Path next = real.resolveSibling(real.getFileName() + "." + ProcessHandle.current().pid() + ".new");
+        Path written = next;
+        byte[] content = {};
         try {
-            byte[] content = (isRelative ? numbered() : inOrder()).getBytes(StandardCharsets.ISO_8859_1);
+            content = (isRelative ? numbered() : inOrder()).getBytes(StandardCharsets.ISO_8859_1);
             try {
                 // All of it is written before it takes the place of the old one.
                 Files.write(next, content);
             } catch (AccessDeniedException e) {
                 // The folder is closed to this run, but the file need not be.
+                written = real;
                 writeInPlace(real, content);
                 return "00";
             }
             replace(next, real);
             return "00";
         } catch (IOException e) {
+            String result = statusOf(e, written, content.length - written.toFile().length());
             next.toFile().delete();
             unsaved = e.toString();
-            return "30";
+            return result;
         }
     }
 

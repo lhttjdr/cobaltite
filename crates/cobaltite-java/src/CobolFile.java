@@ -1470,10 +1470,30 @@ class CobolFile {
         }
     }
 
-    /** The status of a write which failed. */
-    private String notWritten() {
-        if (process == null) {
+    /**
+     * As `status` of cobaltite-runtime: 34 if the disk is full, else 30. Java has no exception for it, only the text of the system. That is in the
+     * language of the user, so it is also asked whether there is room for the bytes which are `missing` at this path.
+     */
+    static String statusOf(IOException e, Path at, long missing) {
+        String text = String.valueOf(e.getMessage());
+        if (text.contains("No space left on device") || text.contains("not enough space on the disk")) {
+            return "34";
+        }
+        // One of these tells of the name or of who may use it.
+        if (at == null || e instanceof FileSystemException) {
             return "30";
+        }
+        try {
+            return Files.getFileStore(at).getUsableSpace() < missing ? "34" : "30";
+        } catch (IOException unknown) {
+            return "30";
+        }
+    }
+
+    /** The status of a write which failed. */
+    private String notWritten(IOException e) {
+        if (process == null) {
+            return statusOf(e, openedAt, 1);
         }
         isBroken = true;
         return BROKEN_PIPE;
@@ -1529,13 +1549,16 @@ class CobolFile {
         return "00";
     }
 
-    /** For a file which the program left open, at its end or at CANCEL. */
+    /** For a file which the program left open, at its end or at CANCEL: no status and no declarative tells the program that it failed, so the run ends. */
     final void closeLeft() {
         isLeft = true;
         try {
             close();
         } finally {
             isLeft = false;
+        }
+        if (!status.startsWith("0")) {
+            throw new Cobol.NotClosed(name);
         }
     }
 
@@ -2065,7 +2088,7 @@ class CobolFile {
                 readFrom(position);
                 result = "00";
             } catch (IOException e) {
-                result = "30";
+                result = statusOf(e, openedAt, 1);
             }
         }
         done("rewriting", result);
@@ -2840,7 +2863,7 @@ class CobolFile {
                 }
             }
         } catch (IOException e) {
-            result = "30";
+            result = statusOf(e, openedAt, 1);
         }
         input = null;
         output = null;
@@ -3278,8 +3301,25 @@ class CobolFile {
 
     /** At the end of the program: for the files which it left open. */
     static void closeAll() {
+        RuntimeException first = null;
         for (CobolFile file : OPEN.toArray(new CobolFile[0])) {
-            file.closeLeft();
+            try {
+                file.closeLeft();
+            } catch (RuntimeException e) {
+                first = first == null ? e : first;
+            }
+        }
+        if (first != null) {
+            throw first;
+        }
+    }
+
+    /** The same after a run-time error, which is the one that is told. */
+    static void closeAllAfterError() {
+        try {
+            closeAll();
+        } catch (RuntimeException e) {
+            // The run has failed already.
         }
     }
 
@@ -3707,7 +3747,7 @@ class CobolFile {
             toPipe();
             done("printing a report to", "00");
         } catch (IOException e) {
-            done("printing a report to", notWritten());
+            done("printing a report to", notWritten(e));
         }
     }
 
@@ -3732,7 +3772,7 @@ class CobolFile {
             toPipe();
             done("printing a report to", "00");
         } catch (IOException e) {
-            done("printing a report to", notWritten());
+            done("printing a report to", notWritten(e));
         }
     }
 
@@ -3769,7 +3809,7 @@ class CobolFile {
                 both.write(bytes);
                 both.seek(both.getFilePointer() + after);
             } catch (IOException e) {
-                result = "30";
+                result = statusOf(e, openedAt, 1);
             }
         }
         done("rewriting", result);
@@ -3802,7 +3842,7 @@ class CobolFile {
                     result = "00";
                 }
             } catch (IOException e) {
-                result = "30";
+                result = statusOf(e, openedAt, 1);
             }
         }
         done("rewriting", result);
@@ -3860,7 +3900,7 @@ class CobolFile {
             }
             done("writing", "00");
         } catch (IOException e) {
-            done("writing", notWritten());
+            done("writing", notWritten(e));
         }
     }
 
@@ -3919,7 +3959,7 @@ class CobolFile {
                 return;
             }
         } catch (IOException e) {
-            done("writing", notWritten());
+            done("writing", notWritten(e));
             return;
         }
         long to = !isPage && line + lines <= current.lines() ? line + lines : -1;
@@ -3954,7 +3994,7 @@ class CobolFile {
             return;
         }
         boolean isInFooting = current.hasFooting() && line >= current.footing();
-        if (done("writing", failed == null ? "00" : notWritten(), false)) {
+        if (done("writing", failed == null ? "00" : notWritten(failed), false)) {
             isAtEndOfPage = !isPage && (to < 0 || isInFooting);
         }
     }
@@ -4053,7 +4093,7 @@ class CobolFile {
                 }
             }
             boolean stops = rmFileErrors == 1 && result.charAt(0) > '2' || rmFileErrors == 2 && result.charAt(0) >= '2';
-            if ((!hasStatus || stops) && declared == null) {
+            if ((!hasStatus || stops) && declared == null && !isLeft) {
                 fail(what);
             }
         }

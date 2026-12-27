@@ -51,6 +51,15 @@ final class Cobol {
 
     // -- errors -------------------------------------------------------------
 
+    /** A file which the program left open could not be written: `not_closed_text` of cobaltite-runtime. It is told without a place. */
+    static final class NotClosed extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        NotClosed(String file) {
+            super(file + " could not be written");
+        }
+    }
+
     /** Whether a run-time error ends the JVM, as when a program runs alone; not when several run in one. */
     static boolean exits = true;
 
@@ -127,7 +136,7 @@ final class Cobol {
 
     /** Ends the run after a run-time error, as `cobaltite run` does: it is told, and the exit code is 3. */
     static void failed(RuntimeException e) {
-        String text = where(e) + (e.getMessage() == null ? e.toString() : e.getMessage());
+        String text = (e instanceof NotClosed ? "" : where(e)) + (e.getMessage() == null ? e.toString() : e.getMessage());
         if (!exits) {
             throw new Failed(text);
         }
