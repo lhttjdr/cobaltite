@@ -23,7 +23,7 @@ mkdir -p "$OUT/xml"
 rm -rf "$TMP"
 
 run() {
-  "$JAVA" -Dkoopa.xml.include_positioning=true -Dfile.encoding=UTF-8 -Dkoopa.encoding=UTF-8 \
+  "$JAVA" -XX:-UsePerfData -Dkoopa.xml.include_positioning=true -Dfile.encoding=UTF-8 -Dkoopa.encoding=UTF-8 \
     -cp "$CP" "$HERE/GoldenParser.java" "$@"
 }
 

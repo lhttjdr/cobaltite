@@ -457,6 +457,7 @@ run 的退出码就是返回码，所以 1、2、3 也可能是返回码，要�
 | `unspecified` | 它到达并被某个级别接受的、手册没有确定的行为的点，列表与 run 的文档相同；使用 `--compiled` 和 `--java` 时为 `null`，其警告是 `errors` 中的行 |
 
 - 返回码不是 0（除非有 `-ignore-return-code`），或单元测试例程给出了消息时，测试用例为 failed（GUID-338FFB06）。
+- `--java` 以 `-XX:-UsePerfData` 启动 `javac` 和 `java`，使 JVM 不会把关于性能数据文件的警告写进输出；`jps` 和 `jstat` 看不到这些进程。
 - 有 `--compiled` 或 `--java` 时，每个测试用例作为单独的进程运行，其输出也收进文档。
   - 这时错误的 position 为 `null`，text 以位置开头，与没有 `--json` 时相同。
 - `summary`：运行、通过、失败、出错的测试用例各有几个。

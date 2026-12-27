@@ -151,11 +151,11 @@ fn sql() {
     assert_eq!(code, 0, "{messages}");
     let folder = p.0.join("java");
     let sources: Vec<PathBuf> = std::fs::read_dir(&folder).unwrap().flatten().map(|e| e.path()).collect();
-    let made = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-d"]).arg(&folder).args(&sources).output().expect("javac has to be on the PATH");
+    let made = Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d"]).arg(&folder).args(&sources).output().expect("javac has to be on the PATH");
     assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
     let java = |input: Option<&str>| {
         let mut c = Command::new("java");
-        c.arg("-cp").arg(&folder).arg("Q").current_dir(&p.0).env_remove("COBALTITE_INPUT");
+        c.arg("-XX:-UsePerfData").arg("-cp").arg(&folder).arg("Q").current_dir(&p.0).env_remove("COBALTITE_INPUT");
         if let Some(file) = input {
             c.env("COBALTITE_INPUT", file);
         }

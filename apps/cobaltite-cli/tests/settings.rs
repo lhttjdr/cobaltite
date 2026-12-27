@@ -176,7 +176,7 @@ impl<'a> Ready<'a> {
                 let classes: Vec<PathBuf> = fs::read_dir(&folder).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "java")).collect();
                 let main = classes.iter().find(|p| fs::read_to_string(p).unwrap().contains("public static void main(")).expect("a class with main");
                 ready.main = main.file_stem().unwrap().to_string_lossy().into_owned();
-                let made = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-d"]).arg(&folder).args(&classes).output();
+                let made = Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d"]).arg(&folder).args(&classes).output();
                 well(names[0], made.expect("javac has to be on the PATH"));
                 ready.made = folder;
             }
@@ -199,7 +199,7 @@ impl<'a> Ready<'a> {
             Way::Java => {
                 let mut c = Command::new("java");
                 let path = std::env::join_paths(std::iter::once(&self.made).chain(jars)).unwrap();
-                c.arg("-cp").arg(path).arg(&self.main);
+                c.arg("-XX:-UsePerfData").arg("-cp").arg(path).arg(&self.main);
                 c
             }
         };

@@ -72,7 +72,7 @@ fn classes() -> &'static Path {
             std::fs::write(folder.join(files.last().unwrap()), source).unwrap();
         }
         let made = Command::new("javac")
-            .args(["-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC", "-encoding", "UTF-8", "-Xlint:all", "-Werror"])
+            .args(["-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC", "-J-XX:-UsePerfData", "-encoding", "UTF-8", "-Xlint:all", "-Werror"])
             .args(&files)
             .current_dir(&folder)
             .output()
@@ -90,6 +90,7 @@ fn theirs(text: &str) -> String {
     let file = folder.join(format!("in-{:x}.toml", fnv(text.as_bytes())));
     std::fs::write(&file, text).unwrap();
     let out = Command::new("java")
+        .arg("-XX:-UsePerfData")
         .args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-cp"])
         .arg(folder)
         .arg("ParseDescription")

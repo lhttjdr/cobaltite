@@ -147,12 +147,12 @@ fn java_decides_as_rust_does() {
     std::fs::create_dir_all(&folder).unwrap();
     std::fs::write(folder.join("Unspecified.java"), cobaltite_java::UNSPECIFIED).unwrap();
     std::fs::write(folder.join("UnspecifiedCheck.java"), "public class UnspecifiedCheck { public static void main(String[] a) { Unspecified.printAll(); } }\n").unwrap();
-    let Ok(made) = Command::new("javac").args(["-encoding", "UTF-8", "Unspecified.java", "UnspecifiedCheck.java"]).current_dir(&folder).output() else {
+    let Ok(made) = Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "Unspecified.java", "UnspecifiedCheck.java"]).current_dir(&folder).output() else {
         eprintln!("Skipped: no javac");
         return;
     };
     assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
-    let ran = Command::new("java").args(["-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-cp", ".", "UnspecifiedCheck"]).current_dir(&folder).output().unwrap();
+    let ran = Command::new("java").arg("-XX:-UsePerfData").args(["-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-cp", ".", "UnspecifiedCheck"]).current_dir(&folder).output().unwrap();
     assert!(ran.status.success(), "{}", String::from_utf8_lossy(&ran.stderr));
     let expected: String = decisions().iter().map(|d| d.iter().map(|f| f.as_deref().unwrap_or("null")).collect::<Vec<_>>().join("|") + "\n").collect();
     assert_eq!(String::from_utf8_lossy(&ran.stdout).replace("\r\n", "\n"), expected);

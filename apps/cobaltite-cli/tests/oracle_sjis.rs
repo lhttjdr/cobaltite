@@ -194,7 +194,7 @@ fn in_java(name: &str, source: &Path, folder: &Path) -> Result<String, String> {
     let sources: Vec<PathBuf> = fs::read_dir(folder).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "java")).collect();
     let main = sources.iter().find(|p| fs::read_to_string(p).unwrap().contains("public static void main(")).and_then(|p| p.file_stem()).map(|s| s.to_string_lossy().into_owned());
     let main = main.ok_or(format!("{name}: no class with main"))?;
-    let made = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-d"]).arg(folder).args(&sources).output().expect("javac has to be on the PATH");
+    let made = Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d"]).arg(folder).args(&sources).output().expect("javac has to be on the PATH");
     if !made.status.success() {
         return Err(format!("{name}: not compiled by javac\n{}", shown(&made)));
     }
@@ -210,6 +210,7 @@ fn java(main: &str, folder: &Path, jars: &[PathBuf], input: &Path, log: &Path, w
     }
     let _ = fs::remove_file(log);
     Command::new("java")
+        .arg("-XX:-UsePerfData")
         .arg("-cp")
         .arg(&classpath)
         .arg(format!("-Dcobaltite.input={}", input.display()))
@@ -391,14 +392,14 @@ public class SjisBytes {
 "#;
     fs::write(work.join("SjisBytes.java"), probe).unwrap();
     let ojdbc = jdbc::ojdbc();
-    let made = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-cp"]).arg(&ojdbc).arg("-d").arg(&work).arg(work.join("SjisBytes.java")).output().expect("javac has to be on the PATH");
+    let made = Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-cp"]).arg(&ojdbc).arg("-d").arg(&work).arg(work.join("SjisBytes.java")).output().expect("javac has to be on the PATH");
     assert!(made.status.success(), "{}", shown(&made));
     let run = |jars: &[PathBuf]| {
         let mut classpath = work.display().to_string();
         for jar in jars {
             classpath = format!("{classpath}{}{}", jdbc::SEPARATOR, jar.display());
         }
-        shown(&Command::new("java").arg("-cp").arg(&classpath).args(["SjisBytes", &at, "COBALTITE", "COBALTITE"]).output().unwrap())
+        shown(&Command::new("java").arg("-XX:-UsePerfData").arg("-cp").arg(&classpath).args(["SjisBytes", &at, "COBALTITE", "COBALTITE"]).output().unwrap())
     };
     let without = ["0 CHAR ORA-17056", "1 CHAR ORA-17056", "2 CHAR ORA-17056", "3 Typ=1 Len=2: 81,e0 getBytes E28992 getCHAR E28992"];
     assert_eq!(run(std::slice::from_ref(&ojdbc)), format!("exit Some(0)\n--- out\n{}\n--- errors\n", without.join("\n")), "without orai18n.jar");
@@ -461,14 +462,14 @@ public class SjisServer {{
     );
     fs::write(work.join("SjisServer.java"), probe).unwrap();
     let ojdbc = jdbc::ojdbc();
-    let made = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-cp"]).arg(&ojdbc).arg("-d").arg(&work).arg(work.join("SjisServer.java")).output().expect("javac has to be on the PATH");
+    let made = Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-cp"]).arg(&ojdbc).arg("-d").arg(&work).arg(work.join("SjisServer.java")).output().expect("javac has to be on the PATH");
     assert!(made.status.success(), "{}", shown(&made));
     let run = |jars: &[PathBuf]| {
         let mut classpath = work.display().to_string();
         for jar in jars {
             classpath = format!("{classpath}{}{}", jdbc::SEPARATOR, jar.display());
         }
-        shown(&Command::new("java").arg("-cp").arg(&classpath).args(["SjisServer", &at, "COBALTITE", "COBALTITE"]).output().unwrap())
+        shown(&Command::new("java").arg("-XX:-UsePerfData").arg("-cp").arg(&classpath).args(["SjisServer", &at, "COBALTITE", "COBALTITE"]).output().unwrap())
     };
     // Each code of Shift-JIS which is a character gets that character, as UTL_I18N gives it
     // (`sql/nls.rs`); bytes which are none U+FFFD, a lone byte for itself and the code of no
@@ -539,14 +540,14 @@ fn jdbc_gets_the_stored_bytes_from_the_server_only_guid_e837a246() {
     fs::create_dir_all(&work).unwrap();
     fs::write(work.join("SjisRaw.java"), include_str!("jdbc/SjisRaw.java")).unwrap();
     let ojdbc = jdbc::ojdbc();
-    let made = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-cp"]).arg(&ojdbc).arg("-d").arg(&work).arg(work.join("SjisRaw.java")).output().expect("javac has to be on the PATH");
+    let made = Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-cp"]).arg(&ojdbc).arg("-d").arg(&work).arg(work.join("SjisRaw.java")).output().expect("javac has to be on the PATH");
     assert!(made.status.success(), "{}", shown(&made));
     let run = |jars: &[PathBuf]| {
         let mut classpath = work.display().to_string();
         for jar in jars {
             classpath = format!("{classpath}{}{}", jdbc::SEPARATOR, jar.display());
         }
-        shown(&Command::new("java").arg("-cp").arg(&classpath).args(["SjisRaw", &at, "COBALTITE", "COBALTITE"]).output().unwrap())
+        shown(&Command::new("java").arg("-XX:-UsePerfData").arg("-cp").arg(&classpath).args(["SjisRaw", &at, "COBALTITE", "COBALTITE"]).output().unwrap())
     };
     let measured = |property: &str| {
         let lines = [

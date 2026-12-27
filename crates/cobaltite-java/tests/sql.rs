@@ -189,7 +189,7 @@ fn runtime() -> &'static Path {
 
 fn javac(folder: &Path, files: &[String], classpath: Option<&Path>) {
     let mut c = Command::new("javac");
-    c.args(["-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC", "-encoding", "UTF-8", "-Xlint:all", "-Werror"]);
+    c.args(["-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC", "-J-XX:-UsePerfData", "-encoding", "UTF-8", "-Xlint:all", "-Werror"]);
     if let Some(p) = classpath {
         c.arg("-cp").arg(p);
     }
@@ -1445,6 +1445,7 @@ fn a_charf_in_sql_of_a_block_in_java_stays_a_char_where_it_is_compared() {
     javac(&folder, &["StaysChar.java".to_string()], Some(runtime()));
     let separator = if cfg!(windows) { ";" } else { ":" };
     let out = Command::new("java")
+        .arg("-XX:-UsePerfData")
         .arg("-cp")
         .arg(format!("{}{separator}{}", folder.display(), runtime().display()))
         .arg("StaysChar")
