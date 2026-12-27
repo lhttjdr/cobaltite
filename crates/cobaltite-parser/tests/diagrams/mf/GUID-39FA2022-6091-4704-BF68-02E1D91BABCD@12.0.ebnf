@@ -9,19 +9,19 @@ template: END CLASS C1.
 note: the JVM COBOL reference of 12.0 draws the parentheses outside the brackets, VALUE not underlined and its own branch with = default-value, and the attribute clause after each parameter.
 name: default-value | 1
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
-known: ( REFERENCE PRM1 AS TS1 ATTRIBUTE ATT1 ) | MF:19 flagged | the grammar takes the managed syntax of the JVM COBOL reference at every level, as a level does not tell managed from native code; the JVM COBOL reference of 11.0 in Japanese does not draw it
+known: ( REFERENCE PRM1 AS TS1 ATTRIBUTE ATT1 ) | MF:17,MF:18,MF:19 flagged | the grammar takes the managed syntax of the JVM COBOL reference at every level, as a level does not tell managed from native code; the JVM COBOL reference of 11.0 in Japanese does not draw it
 known: ( REFERENCE PRM1 AS TS1 ATTRIBUTE ATT1 ) | MF:20 flagged | the same
 known: ( REFERENCE PRM1 AS TS1 ATTRIBUTE ATT1 ) | MF:21 flagged | the same
 known: ( REFERENCE PRM1 AS TS1 ATTRIBUTE ATT1 ) | MF:22 flagged | the same
-known: ( PRM1 AS TS1 ATTRIBUTE ATT1 ) | MF:19 flagged | the same
+known: ( PRM1 AS TS1 ATTRIBUTE ATT1 ) | MF:17,MF:18,MF:19 flagged | the same
 known: ( PRM1 AS TS1 ATTRIBUTE ATT1 ) | MF:20 flagged | the same
 known: ( PRM1 AS TS1 ATTRIBUTE ATT1 ) | MF:21 flagged | the same
 known: ( PRM1 AS TS1 ATTRIBUTE ATT1 ) | MF:22 flagged | the same
-known: ( PRM1 AS TS1 = 1 ) | MF:19 flagged | the same
+known: ( PRM1 AS TS1 = 1 ) | MF:17,MF:18,MF:19 flagged | the same
 known: ( PRM1 AS TS1 = 1 ) | MF:20 flagged | the same
 known: ( PRM1 AS TS1 = 1 ) | MF:21 flagged | the same
 known: ( PRM1 AS TS1 = 1 ) | MF:22 flagged | the same
-known: ( REFERENCE PRM1 AS TS1 PRM1 AS TS1 = 1 ) | MF:19 flagged | the same
+known: ( REFERENCE PRM1 AS TS1 PRM1 AS TS1 = 1 ) | MF:17,MF:18,MF:19 flagged | the same
 known: ( REFERENCE PRM1 AS TS1 PRM1 AS TS1 = 1 ) | MF:20 flagged | the same
 known: ( REFERENCE PRM1 AS TS1 PRM1 AS TS1 = 1 ) | MF:21 flagged | the same
 known: ( REFERENCE PRM1 AS TS1 PRM1 AS TS1 = 1 ) | MF:22 flagged | the same

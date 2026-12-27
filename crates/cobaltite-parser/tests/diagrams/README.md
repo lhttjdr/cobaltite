@@ -60,8 +60,8 @@ and 7.0 are 21, 8.0 and 9.0 are 22. 10.0 and 11.0 (23 and 24) are checked as `MF
 has no later level than 22.
 
 Enterprise Developer 2.1, 2.2, 2.2U1, 2.2U2 and 2.3, and Visual COBOL and Enterprise Developer
-2.3U1 and 2.3U2 (levels 16, 16, 17, 18, 18, 18, 18) are partial versions of the book (`partial` in
-`tests/diagrams.rs`):
+2.3U1 and 2.3U2 (levels 16, 16, 17, 18, 18, 18, 18) are the settled versions of the book (`settled`
+in `tests/diagrams.rs`), of which every picture was read against the specs:
 
 - A spec names one only where the image of 3.0 which it transcribes has the same bytes in the folder
   of that version (`reference/micro-focus/enterprise-developer-<v>-ja`; for 2.3U1
@@ -75,15 +75,14 @@ Enterprise Developer 2.1, 2.2, 2.2U1, 2.2U2 and 2.3, and Visual COBOL and Enterp
   grammar that names the product (`MF<2.3U1`, `MF<2.3U2`); the test
   `micro_focus_2_3_updates_by_product` of `tests/dialects.rs` checks that `MF:2.3` and `MF:2.2U2`
   report it.
-- `by_level` and `before:` start at 2.1 (T0102): a diagram which a partial version lacks says
+- `by_level` and `before:` start at 2.1: a diagram which one of these versions lacks says
   `before:`, and its value is checked at the levels of 2.1 to 2.3U2 too.
-- A `known:` line of level 19 covers the same check at their levels.
-- `PARTIAL_OPEN` lists the diagrams whose later syntax their levels are not yet checked to report
-  (empty since T0103).
+- Each level has its own `known:` lines; the levels of one reason stand in one line
+  (`MF:16,MF:17,MF:18,MF:19 flagged`).
 - The test prints, for each, how many families name it, how many begin with a later version and how
   many end before it (a family of 2.x only, as `HRLHLHDRMF03IMG` of 2.1 to 2.2U2, listed in
   `lists/old.tsv`), and fails if a family names versions before and after it but not it. Every picture
-  of 2.1 to 2.3U2 was read against the specs (T0433, T0434): where a page draws a picture of other
+  of 2.1 to 2.3U2 was read against the specs (`docs/dialects/compatibility-notes/diagrams.md`): where a page draws a picture of other
   bytes with the same syntax, a `#` line of the spec says so.
 
 ## Diagram

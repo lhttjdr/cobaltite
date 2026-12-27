@@ -181,6 +181,30 @@ fn overloaded_methods_have_their_signature_enterprise_cobol_6_4_p111_p112() {
     }
 }
 
+/// BY OUTPUT without AS, for an item of the linkage section (HRLHLHDPF602 of Visual COBOL 11.0, the syntax
+/// rules for format 3), is `O:` in the signature, for each parameter after it, and so not the overload
+/// BY REFERENCE of the same type.
+#[test]
+fn overloads_by_output_without_as_have_their_mode_hrlhlhdpf602() {
+    let show = |using: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nMETHOD-ID. \"show\".\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC X.\n01 B PIC 9(4).\nPROCEDURE DIVISION USING {using}.\n\
+             DISPLAY 'A'.\nEND METHOD \"show\".\n"
+        )
+    };
+    let methods = [
+        (show("BY OUTPUT A"), "show(O:X)"),
+        (show("BY OUTPUT A B"), "show(O:X,O:9(4))"),
+        (show("BY REFERENCE A BY OUTPUT B"), "show(X,O:9(4))"),
+        (show("BY REFERENCE A"), "show(X)"),
+        (show("BY VALUE A"), "show(V:X)"),
+    ];
+    let graph = analyzed("overloads-output", "mf", &all_of(&methods));
+    let mut expected = vec!["program:SHOWS".to_string(), "program:SHOWS/OBJECT".to_string()];
+    expected.extend(methods.iter().map(|(_, id)| format!("program:SHOWS/OBJECT/{id}")));
+    assert_eq!(programs(&graph), expected.into_iter().collect::<BTreeSet<_>>());
+}
+
 /// Inserting, removing or moving an overload does not change the ids of the others: the name of each
 /// is its signature, not its place among them.
 #[test]

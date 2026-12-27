@@ -4107,16 +4107,20 @@ def procedureDivision =
         [%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) repeated]                       # [MF - Procedure Division Header]
 
 
-      where def byReference =  [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) [BY] REFERENCE] (arg [asTypeName])+  end
-      where def byValue     =   %except(RM TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) [BY] VALUE      (arg [asTypeName] [defaultValue])+  end
+      where def byReference =  [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) [BY] REFERENCE] (arg [asTypeName | attributeWithoutAs])+  end
+      where def byValue     =   %except(RM TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) [BY] VALUE      (arg [asTypeName | attributeWithoutAs] [defaultValue])+  end
       # [MF managed COBOL] An optional parameter, HRLHLHDPF602.
       # [MF] Optional parameters came with 2.2 (level 16; Cumulative Changes 12.0, p. 92).
       where def defaultValue = %only(MF>=16) '=' (literal | arithmeticExpression) end
-      where def byOutput    =   [BY] OUTPUT     (arg  asTypeName )*  end
+      # [MF] AS may be left out for an item of the linkage section (HRLHLHDPF602 of 2.1 to 11.0, syntax
+      # rules for format 3: "must either be defined as 01 level records in the Linkage Section or be
+      # followed by the AS phrase").
+      where def byOutput    =   [BY] OUTPUT     (arg [asTypeName | attributeWithoutAs])*  end
       where def params      =   %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) 'PARAMS' (arg asTypeName)+  end
 
       where def arg =
           (%not ('PARAMS' (%not (AS | '.' | RETURNING | ','))))
+          (%not ('CUSTOM-ATTRIBUTE' IS))           # The attribute clause, not two more names.
           [%only(GC) UNSIGNED]                     # [GNU Cobol 2.0]
           [%only(GC) sizeIs]                       # [GNU Cobol 2.0]
 
@@ -4149,13 +4153,22 @@ def procedureDivision =
       end
     end
 
+    # [MF] The attribute clause of a parameter or of the returned item without AS: new in the English pages
+    # of 11.0 and 12.0 (GUID-A39F9673), level 24; before, the clause is drawn inside the AS phrase. The first
+    # word is compared by its text, as an item may have it as its name.
+    where def attributeWithoutAs = %only(MF>=24 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
+        attributeClause : ( 'CUSTOM-ATTRIBUTE' IS (className [managedArguments])+ )
+    end
+
     where def returning =
         # [MF] RETURNING is boxed ENT, VSC2, OSVS and OS390 in format 1 (GUID-429DB6B2), its rules
         # are marked ISO2002, MF, NET and JVM (HRLHLHDPF602 of Enterprise Developer 11.0).
         ( %except(ICONENT ICONVSC2 ICONOSVS ICONOS390 ICONISO2002 ICONMF ICONNET ICONJVM) RETURNING
         | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) YIELDING | GIVING )
         ( %except(IBM MF ISO) omitted: 'OMITTED'      # Micro Focus: HRLHLHDPF602
-        | dataName [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) AS typeName (arrayOccurs)* [attributeClause]]
+        | dataName [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) AS typeName (arrayOccurs)* [attributeClause]
+                   | attributeWithoutAs
+                   ]
         )
     end
 

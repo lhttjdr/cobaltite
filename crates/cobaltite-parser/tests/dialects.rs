@@ -8311,3 +8311,47 @@ fn micro_focus_program_prototype_from_level_12_hrlhlhpdfx02() {
         }
     }
 }
+
+/// The attribute clause of a parameter or of the returned item without AS (format 3 of the procedure
+/// division header): the English pages of 11.0 and 12.0 draw it so (GUID-A39F9673), the pictures of 2.1
+/// to 10.0 inside the AS phrase alone (HRLHLHDPF602). It is the clause, not two more parameters, and an
+/// item can still have its first word as its name. BY OUTPUT takes an item of the linkage section
+/// without AS from 2.1 on (HRLHLHDPF602, syntax rules for format 3).
+#[test]
+fn micro_focus_attribute_of_a_parameter_without_as_hrlhlhdpf602() {
+    fn named(tree: &Rc<Tree>, name: &str) -> usize {
+        usize::from(tree.is_node_named(name)) + tree.children().iter().map(|c| named(c, name)).sum::<usize>()
+    }
+    let source = |header: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P1.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC X.\n01 B PIC X.\n01 CUSTOM-ATTRIBUTE PIC X.\nPROCEDURE DIVISION {header}.\nGOBACK.\n"
+        )
+    };
+    for header in [
+        "USING REFERENCE A CUSTOM-ATTRIBUTE IS C1",
+        "USING BY VALUE A B CUSTOM-ATTRIBUTE IS C1",
+        "USING BY OUTPUT A CUSTOM-ATTRIBUTE IS C1",
+        "USING A RETURNING B CUSTOM-ATTRIBUTE IS C1",
+        "GIVING B CUSTOM-ATTRIBUTE IS C1",
+    ] {
+        for level in ["MF:11.0", "MF"] {
+            let r = parse(&source(header), level);
+            let tree = r.tree.as_ref().unwrap();
+            assert!(r.valid && r.warnings.is_empty() && skipped(tree) == 0, "{level}: {header}");
+            assert_eq!(named(tree, "attributeClause"), 1, "{level}: {header}");
+        }
+        for level in ["MF:16", "MF:17", "MF:18", "MF:19", "MF:20", "MF:21", "MF:22", "MF:10.0"] {
+            let r = parse(&source(header), level);
+            assert!(!r.valid || !r.warnings.is_empty() || r.tree.as_ref().is_some_and(|t| skipped(t) > 0), "{level}: {header}");
+        }
+    }
+    for level in ["MF:16", "MF:19", "MF"] {
+        let r = parse(&source("USING BY OUTPUT A B"), level);
+        let tree = r.tree.as_ref().unwrap();
+        assert!(r.valid && r.warnings.is_empty() && skipped(tree) == 0, "{level}");
+        assert_eq!((named(tree, "byOutput"), named(tree, "byReference")), (1, 0), "{level}");
+        let r = parse(&source("USING A CUSTOM-ATTRIBUTE B"), level);
+        assert!(r.valid && r.warnings.is_empty(), "{level}");
+        assert_eq!(named(r.tree.as_ref().unwrap(), "attributeClause"), 0, "{level}");
+    }
+}

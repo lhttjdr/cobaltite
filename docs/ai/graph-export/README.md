@@ -177,7 +177,7 @@ as follows. Coverage of `run` uses the same names ([coverage.md](../../execution
   is `INDEXER`. A program which nothing names is named by its kind (`PROGRAM`, `METHOD`, `PROPERTY`,
   `ITERATOR`), so no id ends with `/`.
 - A method is its name and its signature: the types of its USING parameters, each
-  `[V:|O:]<picture>[:<usage>][[n]]` (BY VALUE, BY OUTPUT; a group is `G<bytes>`, or `G?` where its size is not known: [Storage rules not known](#storage-rules-not-known), or a missing copybook), as
+  `[V:|O:]<picture>[:<usage>][[n]]` (BY VALUE, BY OUTPUT, also without AS; a group is `G<bytes>`, or `G?` where its size is not known: [Storage rules not known](#storage-rules-not-known), or a missing copybook), as
   `show(V:S9(9):BINARY,V:X)`. RETURNING is no part of it, as in the signature of Enterprise COBOL
   (6.4 Language Reference, "Method signature", p. 111, and "Method overloading", p. 112). So adding,
   removing or moving an overload changes no other id.
