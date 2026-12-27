@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use cobaltite_core::data::{Tag, TokenRef};
 use cobaltite_core::trees::Tree;
-use cobaltite_semantics::dataflow::{dynamic_literals, has_literal_text, is_applied, sql_tables, table_by_correlation_name, table_references};
+use cobaltite_semantics::dataflow::{dynamic_literals, has_literal_text, is_applied, own_select, query_of_with, sql_tables, table_by_correlation_name, table_references};
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::Program;
 
@@ -182,8 +182,8 @@ fn base_table(node: &Rc<Tree>) -> Option<String> {
         return Some(table_text(&name));
     }
     let subquery = node.child_named("subquery").filter(|q| below(q, "columnAlias").is_none())?;
-    match table_references(&subquery.descendant(&["selectStatement", "from"])?).as_slice() {
-        [one] => Some(table_text(&one.child_named("tableName")?)),
+    match table_references(&own_select(&subquery)?.child_named("from")?).as_slice() {
+        [one] => one.child_named("tableName").filter(|t| query_of_with(t).is_none()).map(|t| table_text(&t)),
         _ => None,
     }
 }
@@ -236,18 +236,15 @@ enum Source {
     Unread,
 }
 
-/// The queries of WITH by their names.
-type Queries = HashMap<String, Rc<Tree>>;
-
 /// So many queries in each other are followed: a query of WITH can name itself.
 const DEPTH: usize = 16;
 
 impl Source {
     /// Whose column `name` of this is. None if it surely has none of the name.
-    fn column(&self, name: &str, queries: &Queries, depth: usize) -> Option<Owner> {
+    fn column(&self, name: &str, depth: usize) -> Option<Owner> {
         match self {
             Source::Table(table) => Some(Owner::Table(table.clone())),
-            Source::Query(query) => column_of_query(query, name, queries, depth),
+            Source::Query(query) => column_of_query(query, name, depth),
             Source::Values | Source::Unread => Some(Owner::Unknown),
         }
     }
@@ -285,12 +282,12 @@ fn given_by(list: &Rc<Tree>) -> Given {
 
 /// Whose column `name` of a query is: of no table if its list names it, as the columns of the list are found in it; of a
 /// table if `*` gives it from there. None if the query surely does not give it.
-fn column_of_query(query: &Rc<Tree>, name: &str, queries: &Queries, depth: usize) -> Option<Owner> {
+fn column_of_query(query: &Rc<Tree>, name: &str, depth: usize) -> Option<Owner> {
     if query.is_node_named("jsonTable") {
         let columns = below(query, "jsonColumnsClause")?;
         return columns.tokens().iter().any(|t| t.text().trim().to_uppercase() == name).then_some(Owner::NoTable);
     }
-    let select = below(query, "selectStatement").filter(|_| depth > 0);
+    let select = own_select(query).filter(|_| depth > 0);
     let Some((select, list)) = select.and_then(|s| s.child_named("selectList").map(|l| (s, l))) else {
         return Some(Owner::Unknown);
     };
@@ -310,7 +307,7 @@ fn column_of_query(query: &Rc<Tree>, name: &str, queries: &Queries, depth: usize
     }
     let mut owner: Option<Owner> = None;
     if !given.all.is_empty() {
-        let Some(scope) = Scope::of(&select, queries) else {
+        let Some(scope) = Scope::of(&select) else {
             return Some(Owner::Unknown);
         };
         for all in &given.all {
@@ -318,7 +315,7 @@ fn column_of_query(query: &Rc<Tree>, name: &str, queries: &Queries, depth: usize
                 None => scope.sources.iter().collect(),
                 Some(q) => vec![scope.names.get(q).unwrap_or(&Source::Unread)],
             };
-            for found in sources.into_iter().filter_map(|s| s.column(name, queries, depth - 1)) {
+            for found in sources.into_iter().filter_map(|s| s.column(name, depth - 1)) {
                 if owner.as_ref().is_some_and(|o| *o != found) {
                     return Some(Owner::Unknown);
                 }
@@ -339,11 +336,12 @@ struct Scope {
 
 impl Scope {
     /// `other`: what it is where there is no table.
-    fn add(&mut self, table: Option<Rc<Tree>>, alias: Option<Rc<Tree>>, other: Source, queries: &Queries) {
-        let name = table.map(|t| table_text(&t));
-        let source = match &name {
-            Some(t) => queries.get(t).map_or_else(|| Source::Table(t.clone()), |q| Source::Query(q.clone())),
-            None => other,
+    fn add(&mut self, table: Option<Rc<Tree>>, alias: Option<Rc<Tree>>, other: Source) {
+        let name = table.as_ref().map(table_text);
+        let source = match (&name, table.as_ref().and_then(query_of_with)) {
+            (_, Some(query)) => Source::Query(query),
+            (Some(t), None) => Source::Table(t.clone()),
+            (None, None) => other,
         };
         if let Some(t) = name {
             if alias.is_none() {
@@ -358,43 +356,56 @@ impl Scope {
         self.sources.push(source);
     }
 
-    fn add_from(&mut self, from: &Rc<Tree>, queries: &Queries) {
+    fn add_from(&mut self, from: &Rc<Tree>) {
         for reference in table_references(from) {
             let query = ["derivedTable", "lateralTable", "jsonTable"].iter().find_map(|n| reference.child_named(n));
-            // PIVOT and UNPIVOT give columns of their own, and so do the hierarchies of an analytic view and an alias
-            // with names for the columns.
-            let own = ["pivotOrUnpivot", "hierarchiesClause", "correlationColumns"].iter().any(|n| reference.has_child(n));
+            // PIVOT, UNPIVOT and MATCH_RECOGNIZE give columns of their own, and so do the hierarchies of an analytic view
+            // and an alias with names for the columns.
+            let own = ["pivotOrUnpivot", "rowPatternClause", "hierarchiesClause", "correlationColumns"].iter().any(|n| reference.has_child(n));
             let table = reference.child_named("tableName").filter(|_| !own);
             let query = query.filter(|_| !own);
-            self.add(table, reference.child_named("correlationName"), query.map_or(Source::Unread, Source::Query), queries);
+            self.add(table, reference.child_named("correlationName"), query.map_or(Source::Unread, Source::Query));
         }
     }
 
     /// The tables of `node`: of a query those of its FROM, not of the queries in it; of UPDATE and DELETE the table
     /// which they change and those of their FROM; of MERGE the table and what USING names. None for another node.
-    fn of(node: &Rc<Tree>, queries: &Queries) -> Option<Scope> {
+    fn of(node: &Rc<Tree>) -> Option<Scope> {
         let mut scope = Scope::default();
         match node.name().unwrap_or_default() {
-            "selectStatement" => scope.add_from(&node.child_named("from")?, queries),
+            // MATCH_RECOGNIZE sees the table before it only; its variables are rows of that table (row_pattern_clause of
+            // SELECT, SQL Language Reference 26, page 106 of chapter 19).
+            "rowPatternClause" => {
+                let reference = node.parent()?;
+                let query = ["derivedTable", "jsonTable"].iter().find_map(|n| reference.child_named(n));
+                let own = ["pivotOrUnpivot", "hierarchiesClause"].iter().any(|n| reference.has_child(n));
+                let table = reference.child_named("tableName").filter(|_| !own);
+                scope.add(table, None, query.filter(|_| !own).map_or(Source::Unread, Source::Query));
+                let rows = scope.sources[0].clone();
+                pattern_variables(node, &mut |variable| {
+                    scope.names.insert(variable, rows.clone());
+                });
+            }
+            "selectStatement" => scope.add_from(&node.child_named("from")?),
             "updateStatement" | "deleteStatement" => {
                 if let Some(from) = node.child_named("fromUsingClause") {
-                    scope.add_from(&from, queries);
+                    scope.add_from(&from);
                 }
                 if table_by_correlation_name(node).is_none() {
                     // In a block of PL/SQL the name is an `identifier` (plsqlUpdate and plsqlDelete of SQL.kg).
                     let alias = node.child_named("correlationName").or_else(|| node.child_named("identifier"));
                     let target = node.child_named("targetTable")?;
                     let other = base_table(&target).map_or_else(|| Source::Query(target.clone()), Source::Table);
-                    scope.add(target.child_named("tableName"), alias, other, queries);
+                    scope.add(target.child_named("tableName"), alias, other);
                 }
             }
-            "plsqlUpdateRow" => scope.add(node.child_named("tableName"), node.child_named("identifier"), Source::Unread, queries),
+            "plsqlUpdateRow" => scope.add(node.child_named("tableName"), node.child_named("identifier"), Source::Unread),
             "mergeStatement" => {
                 let alias = |of: &Rc<Tree>, name: &str| of.child_named(name).and_then(|a| a.child_named("identifier"));
-                scope.add(node.child_named("tableName"), alias(node, "mergeTargetCorr"), Source::Unread, queries);
+                scope.add(node.child_named("tableName"), alias(node, "mergeTargetCorr"), Source::Unread);
                 for source in node.child_named("mergeUsing")?.children().iter().filter(|c| c.is_node()) {
                     let other = source.child_named("subquery").map_or(Source::Values, Source::Query);
-                    scope.add(source.child_named("tableName"), alias(source, "mergeAlias"), other, queries);
+                    scope.add(source.child_named("tableName"), alias(source, "mergeAlias"), other);
                 }
             }
             _ => return None,
@@ -406,20 +417,36 @@ impl Scope {
     }
 }
 
+/// The names of the variables in a MATCH_RECOGNIZE.
+fn pattern_variables(node: &Rc<Tree>, found: &mut dyn FnMut(String)) {
+    for c in node.children().iter().filter(|c| c.is_node()) {
+        if c.is_node_named("patternVariable") {
+            found(all_text_upper(c));
+        } else {
+            pattern_variables(c, found);
+        }
+    }
+}
+
 /// The scopes around a column, the nearest first, as far as it sees them: a query in FROM, WITH or USING does not see
 /// the tables beside it, nor a query after UNION those of the one before, in whose node it is.
-fn scopes(column: &Rc<Tree>, queries: &Queries) -> Vec<Scope> {
+fn scopes(column: &Rc<Tree>) -> Vec<Scope> {
     let mut out = Vec::new();
     let mut inner = column.clone();
     while let Some(node) = inner.parent() {
         // Not a query which sees the tables beside it: one after APPLY, or a `lateralTable`.
         let applied = node.is_node_named("derivedTable") && node.parent().is_some_and(|r| is_applied(&r));
-        if !applied && ["derivedTable", "commonTableExpression", "mergeSourceValues", "targetTable", "sqlStatement"].iter().any(|n| node.is_node_named(n)) {
+        // A query of WITH does: "You can nest correlated and non-correlated with_clause in SELECT" (SQL Language Reference 26,
+        // page 64 of chapter 19). The query after the WITH is not around it.
+        if !applied && ["derivedTable", "mergeSourceValues", "targetTable", "sqlStatement"].iter().any(|n| node.is_node_named(n)) {
             break;
         }
         let beside = node.is_node_named("selectStatement") && (inner.is_node_named("selectStatement") || inner.is_node_named("subquery"));
         if !beside {
-            out.extend(Scope::of(&node, queries));
+            out.extend(Scope::of(&node));
+        }
+        if node.is_node_named("rowPatternClause") {
+            break;
         }
         inner = node;
     }
@@ -585,7 +612,7 @@ fn can_be_column(pseudocolumn: &Rc<Tree>) -> bool {
 /// multitable INSERT.
 fn names_in_statement(node: &Rc<Tree>, names: &mut HashMap<String, String>) {
     if node.is_node_named("tableReference") || node.is_node_named("targetTable") {
-        if let Some(t) = node.child_named("tableName") {
+        if let Some(t) = node.child_named("tableName").filter(|t| query_of_with(t).is_none()) {
             let table = table_text(&t);
             let last = table.rsplit('.').next().unwrap_or_default().to_string();
             names.entry(last).or_insert_with(|| table.clone());
@@ -602,27 +629,15 @@ fn names_in_statement(node: &Rc<Tree>, names: &mut HashMap<String, String>) {
 
 /// What a statement of SQL has for the names of its columns.
 struct Names {
-    queries: Queries,
     /// Those of all its tables.
     tables: HashMap<String, String>,
 }
 
 impl Names {
     fn of(statement: &Rc<Tree>) -> Names {
-        fn collect(node: &Rc<Tree>, out: &mut Queries) {
-            for c in node.children().iter().filter(|c| c.is_node()) {
-                if c.is_node_named("cteName") {
-                    out.insert(table_text(c), node.clone());
-                }
-                collect(c, out);
-            }
-        }
-        let mut names = Names { queries: Queries::new(), tables: HashMap::new() };
-        collect(statement, &mut names.queries);
+        let mut names = Names { tables: HashMap::new() };
         // Those of this statement only: another one of a block can give the same name to another table.
         names_in_statement(statement, &mut names.tables);
-        let queries = &names.queries;
-        names.tables.retain(|_, table| !queries.contains_key(table));
         names
     }
 
@@ -661,10 +676,10 @@ impl Names {
             return i.table.into();
         }
         // The nearest query or statement around the column which has the name.
-        for scope in scopes(column, &self.queries) {
+        for scope in scopes(column) {
             match scope.names.get(qualifier) {
                 Some(Source::Values) => return Owner::NoTable,
-                Some(source) => return source.column(name, &self.queries, DEPTH).unwrap_or(Owner::Unknown),
+                Some(source) => return source.column(name, DEPTH).unwrap_or(Owner::Unknown),
                 None => {}
             }
         }
@@ -685,8 +700,8 @@ impl Names {
         // (conditional_insert_clause of INSERT, SQL Language Reference 26, chapter 18): what is in that list is found
         // there, what `*` gives is not.
         if let Some(insert) = within(column, &["multiTableInsert", "plsqlMultiTableInsert"]) {
-            let query = insert.child_named("selectStatement").or_else(|| insert.child_named("subquery"));
-            return match query.map_or(Some(Owner::Unknown), |q| column_of_query(&q, name, &self.queries, DEPTH)) {
+            let query = ["selectStatement", "subquery", "withSelectStatement"].iter().find_map(|n| insert.child_named(n));
+            return match query.map_or(Some(Owner::Unknown), |q| column_of_query(&q, name, DEPTH)) {
                 Some(Owner::NoTable) => Owner::NoTable,
                 None if is_variable(column, name) => Owner::NoTable,
                 Some(owner) if !is_variable(column, name) => owner,
@@ -704,10 +719,10 @@ impl Names {
             return Owner::Unknown;
         }
         let mut owners: Vec<Owner> = Vec::new();
-        for scope in scopes(column, &self.queries) {
+        for scope in scopes(column) {
             let is_first = owners.is_empty();
             for source in &scope.sources {
-                match source.column(name, &self.queries, DEPTH) {
+                match source.column(name, DEPTH) {
                     // The nearest which can have it is a query which names it.
                     Some(Owner::NoTable) if is_first => return Owner::NoTable,
                     Some(owner) if !owners.contains(&owner) => owners.push(owner),

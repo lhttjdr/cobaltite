@@ -553,7 +553,7 @@ pub(super) fn forms(statement: &Rc<Tree>) -> Vec<(TokenRef, &'static Form)> {
             "VERSIONS" if word(i + 1) == "BETWEEN" => out.push(here(&VERSIONS)),
             "PERIOD" if word(i + 1) == "FOR" && i > 0 && matches!(word(i - 1), "OF" | "VERSIONS") => out.push(here(&VALID_TIME)),
             "PARTITION" | "SUBPARTITION" if word(i + 1) == "FOR" && word(i + 2) == "(" => out.push(here(&PARTITION_FOR)),
-            "VALUES" if i > 1 && word(i - 1) == "(" && matches!(word(i - 2), "FROM" | "JOIN" | "APPLY" | ",") => out.push(here(&TABLE_VALUES)),
+            "VALUES" if i > 1 && word(i - 1) == "(" && matches!(word(i - 2), "FROM" | "JOIN" | "APPLY" | "AS" | ",") => out.push(here(&TABLE_VALUES)),
             "MODEL" if (i + 1..l.len()).any(|j| word(j) == "DIMENSION" && word(j + 1) == "BY") => out.push(here(&MODEL)),
             "CONNECT" if word(i + 1) == "BY" && word(i + 2) == "NOCYCLE" => out.push(here(&NOCYCLE)),
             "CONNECT_BY_ROOT" => out.push(here(&CONNECT_BY_ROOT)),

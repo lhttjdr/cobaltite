@@ -1,7 +1,7 @@
 //! Where data comes into a program and leaves it: files, tables, screens,
 //! queues and other programs, by the section or paragraph which does so.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
@@ -1001,12 +1001,41 @@ pub fn is_applied(reference: &Rc<Tree>) -> bool {
     nodes.windows(2).any(|w| Rc::ptr_eq(&w[1], reference) && w[0].is_node_named("applyOperator"))
 }
 
+/// The query of WITH (a `commonTableExpression`) which a `tableName` names, if it is not a table: one of a WITH around it,
+/// and in a query of that WITH one before it or itself, as "the query name is visible to the main query and to all
+/// subsequent subqueries" (subquery_factoring_clause of SELECT, SQL Language Reference 26, page 65 of chapter 19).
+pub fn query_of_with(name: &Rc<Tree>) -> Option<Rc<Tree>> {
+    let text = joined(name);
+    let mut inner = name.clone();
+    while let Some(node) = inner.parent() {
+        if node.is_node_named("withSelectStatement") {
+            for query in node.children_named("commonTableExpression") {
+                if query.child_named("cteName").is_some_and(|c| joined(&c).eq_ignore_ascii_case(&text)) {
+                    return Some(query);
+                }
+                if Rc::ptr_eq(&query, &inner) {
+                    break;
+                }
+            }
+        }
+        inner = node;
+    }
+    None
+}
+
+/// The `selectStatement` which gives the rows of a query, or of a node which has one (`derivedTable`, `targetTable`,
+/// `commonTableExpression`): after a WITH, not one of the queries in it. None for VALUES.
+pub fn own_select(node: &Rc<Tree>) -> Option<Rc<Tree>> {
+    if node.is_node_named("selectStatement") {
+        return Some(node.clone());
+    }
+    ["selectStatement", "subquery", "withSelectStatement"].iter().find_map(|n| node.child_named(n)).and_then(|c| own_select(&c))
+}
+
 /// The tables in an SQL statement. Those which WITH defines are not any.
 fn tables(exec: &Rc<Tree>) -> Vec<(String, Way)> {
     let mut out = Vec::new();
     collect_tables(exec, &mut out);
-    let own: HashSet<String> = all_below(exec, "cteName").iter().map(joined).collect();
-    out.retain(|(name, _)| !own.contains(name));
     out
 }
 
@@ -1016,7 +1045,7 @@ fn collect_tables(node: &Rc<Tree>, out: &mut Vec<(String, Way)>) {
             "tableReference" | "containersTable" | "mergeSourceTable" => Some(Way::In),
             // The table which the statement changes is named by its correlation name in FROM.
             "targetTable" if table_by_correlation_name(node).is_some() => {
-                out.extend(table_by_correlation_name(node).flatten().map(|name| (joined(&name), Way::Out)));
+                out.extend(table_by_correlation_name(node).flatten().filter(|name| query_of_with(name).is_none()).map(|name| (joined(&name), Way::Out)));
                 None
             }
             // Each INTO of a multitable INSERT names a table of its own (multi_table_insert::= of INSERT, SQL
@@ -1028,14 +1057,13 @@ fn collect_tables(node: &Rc<Tree>, out: &mut Vec<(String, Way)>) {
             _ => None,
         };
         if let Some(way) = way {
-            out.extend(c.children_named("tableName").iter().map(|name| (joined(name), way)));
+            out.extend(c.children_named("tableName").iter().filter(|name| query_of_with(name).is_none()).map(|name| (joined(name), way)));
             // The table of a subquery which is the table of the statement is changed as well, as
             // the base table of a view is.
             if matches!(c.name().unwrap_or_default(), "targetTable" | "insertStatement") {
                 for subquery in c.children_named("subquery") {
-                    if let Some(name) = subquery.descendant(&["selectStatement", "from", "tableReferenceList", "tableReference", "tableName"]) {
-                        out.push((joined(&name), way));
-                    }
+                    let table = own_select(&subquery).and_then(|s| s.descendant(&["from", "tableReferenceList", "tableReference", "tableName"]));
+                    out.extend(table.filter(|name| query_of_with(name).is_none()).map(|name| (joined(&name), way)));
                 }
             }
         }

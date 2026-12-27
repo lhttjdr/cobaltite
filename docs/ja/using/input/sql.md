@@ -133,6 +133,7 @@ SQL の中で Pro\*COBOL が名前として受け付けないのは PL/SQL の�
 - AT 付きの文。"Pro*COBOL checks only the syntax of remote data manipulation statements" だからです。データベース・リンク（`@`）の表。
 - PL/SQL ブロックの中の名前。ブロック自身の名前かもしれません。MERGE とほかの文は 14.7.54 にありません。
 - データ・ディクショナリの表、共通表式、導出表、JSON_TABLE と並ぶときの修飾なしの列。厳格モードはその列を知りません。
+- `PIVOT`、`UNPIVOT`、`MATCH_RECOGNIZE`、`HIERARCHIES`、列名の並びのいずれかが付いた表の列。別名で修飾した列も含みます。別名は結果を指し、結果には独自の列があります。
 - SQL Language Reference 19 第 3 章の擬似列と引数のない関数（CURRENT_DATE、SYSTIMESTAMP など）、選択リストの別名。
 - 14.7.54 と 6.1.4 は PL/SQL ブロックに USERID も求めますが、D.3.1.2 は接続せずに検査できるとし、"as long as your program does not call any stored procedures or functions from an anonymous PL/SQL block" と書きます。厳格モードはそのような呼出しとブロック自身のサブプログラムを区別できないので、USERID は求めません。
 
@@ -662,8 +663,10 @@ Oracle8 SQL Reference 8.0 がすでに持っているか、独自の構文を持
 - 表：問合せ、`LATERAL (問合せ)`、`TABLE (...)`（`(+)` があってもなくても）、`THE (問合せ)`、表関数、`(VALUES ...)`、`XMLTABLE`、`JSON_TABLE`、`ONLY (...)`、`CONTAINERS (...)`、`SHARDS (...)`、`HIERARCHIES (...)`。
 - 表の後：`PARTITION` と `SUBPARTITION`（`FOR` も）、`SAMPLE`、`AS OF`、`VERSIONS`、`PIVOT`、`UNPIVOT`。
 - `NATURAL`、`OUTER`、`LATERAL`、`APPLY` は Oracle の予約語ではありません。後に結合や問合せが続かなければ、名前のままです。
-- 文法にまだないため未対応：`MATCH_RECOGNIZE`、`GRAPH_TABLE`、問合せの中の外部表（`EXTERNAL`）、`ANALYTIC VIEW (...)`。このようなテキストの中にホスト変数があると、プログラムは拒否されます（"not understood"）。なければ、テキストはそのままデータベースへ送られます。
-- テスト：`tables_of_from_with_host_variables`、`tables_of_from_with_host_variables_with_the_database`、`names_of_tables_in_from`、`common_sql_of_oracle_is_understood`。
+- 表または問合せの後の `MATCH_RECOGNIZE (...)`。`row_pattern_clause::=` のすべての句（60 から 64 ページ）を受け付けます。ホスト変数は `DEFINE` に書けます。その条件は SQL の条件です（112 ページ）。構文図に数字しかない `PATTERN` には書けません。`MEASURES` のホスト変数はそのまま送り、データベースが決めます。メジャーに書けるものの一覧にはリテラル、列、関数があり、ホスト変数はありません（107 ページ、12.1 の 19-45）。Oracle Database Free は受け付けます。Java では、`?` か `{` のあるパターンをドライバのエスケープ `{\ ... \}` に入れて送ります（JDBC Developer's Guide 26、A.4.4。書かれているのは `?` だけです）。そのため、解析エラーの位置は分かりません。
+- 括弧の中に問合せを書けるところと `INSERT INTO` の後では、問合せを `WITH` で始められます（`with_clause`、64 ページ）。その中の問合せは `VALUES`（23）でもよく、`SEARCH` と `CYCLE` も書けます。マニュアルでは、別の `WITH` の中の `WITH` で `VALUES` と再帰はサポートされず、再帰的な `WITH` の中の `WITH` もサポートされません（64 ページ）。そのような文もそのまま送り、データベースが決めます。`WITH` の名前は、その問合せの中だけで有効です。表と列の一覧でも同じです。
+- 文法にまだないため未対応：`GRAPH_TABLE`（独自のパターン言語）、`ANALYTIC VIEW (...)`、問合せの中の外部表（`EXTERNAL`。構文図に式がない）、`WITH` の中の `FUNCTION` と `PROCEDURE`。このようなテキストの中にホスト変数があると、プログラムは拒否されます（"not understood"）。なければ、テキストはそのままデータベースへ送られます。
+- テスト：`tables_of_from_with_host_variables`、`tables_of_from_with_host_variables_with_the_database`、`names_of_tables_in_from`、`common_sql_of_oracle_is_understood`、`columns_of_queries_as_sources`、`the_pattern_of_match_recognize_in_java`。
 
 ## Pro*COBOL における Oracle 独自の SQL
 

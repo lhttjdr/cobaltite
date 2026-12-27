@@ -161,6 +161,7 @@ Not checked, and why:
 - Statements with AT, as "Pro*COBOL checks only the syntax of remote data manipulation statements"; tables of a database link (`@`).
 - The names in a block of PL/SQL, which may be those of the block itself; MERGE and the other statements, which 14.7.54 does not name.
 - Unqualified columns beside a table of the data dictionary, a common table expression, a derived table or JSON_TABLE, whose columns strict mode does not know.
+- Columns, also qualified by the alias, of a table with `PIVOT`, `UNPIVOT`, `MATCH_RECOGNIZE`, `HIERARCHIES` or a list of names for its columns: the alias names the result, which has columns of its own.
 - The pseudocolumns of chapter 3 of the SQL Language Reference 19 and the functions without arguments (CURRENT_DATE, SYSTIMESTAMP and the others), and the aliases of the select list.
 - 14.7.54 and 6.1.4 also ask for USERID with a block of PL/SQL, while D.3.1.2 says a check without connecting works "as long as your program does not call any stored procedures or functions from an anonymous PL/SQL block". Strict mode cannot tell such calls from the block's own subprograms, so it does not ask for USERID.
 
@@ -920,8 +921,10 @@ The tables of `FROM` can have host variables in them; the statement goes to the 
 - Tables: a query, `LATERAL (query)`, `TABLE (...)` with or without `(+)`, `THE (query)`, a table function, `(VALUES ...)`, `XMLTABLE`, `JSON_TABLE`, `ONLY (...)`, `CONTAINERS (...)`, `SHARDS (...)` and `HIERARCHIES (...)`.
 - After a table: `PARTITION` and `SUBPARTITION` (also with `FOR`), `SAMPLE`, `AS OF`, `VERSIONS`, `PIVOT` and `UNPIVOT`.
 - `NATURAL`, `OUTER`, `LATERAL` and `APPLY` are not reserved words of Oracle: each stays a name where the join or the query does not follow.
-- Not yet, as the grammar does not have them: `MATCH_RECOGNIZE`, `GRAPH_TABLE`, external tables in the query (`EXTERNAL`) and `ANALYTIC VIEW (...)`. With a host variable in such a text the program is refused ("not understood"); without one the text goes to the database.
-- Tests: `tables_of_from_with_host_variables`, `tables_of_from_with_host_variables_with_the_database`, `names_of_tables_in_from`, `common_sql_of_oracle_is_understood`.
+- `MATCH_RECOGNIZE (...)` after a table or query, with all clauses of `row_pattern_clause::=` (pages 60 to 64). A host variable can be in `DEFINE`, whose conditions are those of SQL (page 112), not in `PATTERN`, whose diagram has numbers only. One in `MEASURES` goes to the database, which decides: the list of what a measure can contain has literals, columns and functions, no host variable (page 107; 12.1, 19-45). Oracle Database Free takes one. In Java a pattern with `?` or `{` goes to the driver in its escape `{\ ... \}` (JDBC Developer's Guide 26, A.4.4, which tells of `?` only), so the offset of a parse error is not known there.
+- A query can begin with `WITH` wherever a query is in parentheses, and after `INSERT INTO` (`with_clause`, page 64); its queries can be `VALUES` (23) and have `SEARCH` and `CYCLE`. In a `WITH` inside another the manual has `VALUES` and recursion as unsupported, and a `WITH` inside a recursive one too (page 64); such a statement goes to the database, which decides. The names of a `WITH` hold in its own query only, also in the lists of tables and columns.
+- Not yet, as the grammar does not have them: `GRAPH_TABLE` (a language of patterns of its own), `ANALYTIC VIEW (...)`, external tables in the query (`EXTERNAL`, whose diagrams have no expression) and `FUNCTION` or `PROCEDURE` in `WITH`. With a host variable in such a text the program is refused ("not understood"); without one the text goes to the database.
+- Tests: `tables_of_from_with_host_variables`, `tables_of_from_with_host_variables_with_the_database`, `names_of_tables_in_from`, `common_sql_of_oracle_is_understood`, `columns_of_queries_as_sources`, `the_pattern_of_match_recognize_in_java`.
 
 ## Oracle's own SQL in Pro*COBOL
 

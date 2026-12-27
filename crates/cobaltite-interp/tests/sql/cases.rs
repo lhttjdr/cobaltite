@@ -3247,6 +3247,9 @@ fn subquery_as_the_table() {
         ("DELETE FROM (SELECT A FROM T FOR READ ONLY)", "has updatability"),
         ("DELETE FROM (SELECT A FROM T WITH READ ONLY)", "has "),
         ("DELETE FROM (SELECT A FROM T MODEL DIMENSION BY (A) MEASURES (B) RULES (B[1] = 0))", "has "),
+        ("DELETE FROM (WITH Q AS (SELECT DISTINCT A FROM T) SELECT A FROM Q)", "is not a SELECT"),
+        ("DELETE FROM (SELECT A FROM (WITH Q AS (SELECT DISTINCT A FROM T) SELECT A FROM Q))", "has a query with WITH, of which the notes on updatable views tell nothing"),
+        ("DELETE FROM (SELECT A FROM T MATCH_RECOGNIZE (ORDER BY A PATTERN (X) DEFINE X AS X.A > 1))", "has MATCH_RECOGNIZE, of which the notes on updatable views tell nothing"),
     ] {
         for answer in ["other-sql = { sqlcode = 0 }", error] {
             let ((_, result), _) = with(answer, &format!("SQL{{{statement}}}."));
@@ -3262,8 +3265,9 @@ fn subquery_as_the_table() {
 /// The tables of FROM with a host variable in them go to the database as the program has them, in `run` and in Java: LATERAL,
 /// CROSS APPLY, OUTER APPLY, NATURAL JOIN after a name and JOIN TO ONE (table_reference::= and join_clause::= of SELECT, SQL
 /// Language Reference 26, pages 47 to 53 of chapter 19), TABLE (...), SHARDS, VALUES (23), XMLTABLE, and PARTITION FOR also in
-/// UPDATE, DELETE and INSERT. What the grammar does not have is refused with a host variable in it: MATCH_RECOGNIZE,
-/// GRAPH_TABLE, EXTERNAL and ANALYTIC VIEW.
+/// UPDATE, DELETE and INSERT; a query which begins with WITH in parentheses (with_clause, page 64) and after INSERT, and
+/// MATCH_RECOGNIZE (row_pattern_clause, pages 60 to 64). What the grammar does not have is refused with a host variable in it:
+/// GRAPH_TABLE, EXTERNAL, ANALYTIC VIEW and a function in WITH.
 #[test]
 fn tables_of_from_with_host_variables() {
     for (sql, values) in [
@@ -3275,16 +3279,22 @@ fn tables_of_from_with_host_variables() {
         ("SELECT V.B INTO :I FROM (VALUES (1, :N), (2, :N)) V (A, B)", 2),
         ("SELECT V.B INTO :I FROM XMLTABLE('/a' PASSING X(:N) COLUMNS B NUMBER PATH 'b') V", 1),
         ("SELECT A.B INTO :I FROM T A JOIN TO ONE (U, V INNER JOIN W ON W.K = :N)", 1),
+        ("SELECT V.B INTO :I FROM (WITH Q AS (SELECT B FROM U WHERE C = :N) SELECT B FROM Q WHERE B > :N) V", 2),
+        ("SELECT B INTO :I FROM T WHERE A IN (WITH Q AS (SELECT B FROM U WHERE C = :N) SELECT B FROM Q) AND B > 1", 1),
+        ("SELECT B INTO :I FROM T WHERE EXISTS (WITH Q AS (SELECT B FROM U) SELECT 1 FROM Q WHERE B = :N)", 1),
+        ("WITH Q (A) AS (SELECT K FROM T UNION ALL SELECT T.K FROM T, Q WHERE T.P = Q.A) CYCLE A SET C TO 1 DEFAULT 0 SELECT A INTO :I FROM Q WHERE A = :N", 1),
+        ("SELECT M.B INTO :I FROM T MATCH_RECOGNIZE (ORDER BY A MEASURES FINAL COUNT(X.*) + :N AS B PATTERN (S X+ (Y | Z)*) DEFINE X AS X.A > PREV(X.A) + :N) M", 2),
         ("SELECT A.B INTO :I FROM SHARDS(T) A WHERE A.C = :N", 1),
         ("SELECT A.B INTO :I FROM T SUBPARTITION FOR (:N) A", 1),
     ] {
         let program = source(&format!("MOVE 7 TO N. SQL{{{sql}}}. DISPLAY I."));
-        let (out, result, d) = outcome_for(&answer("SELECT ...", "rows = [[8]]"), &program, true);
+        let first = sql.split(' ').next().unwrap();
+        let (out, result, d) = outcome_for(&answer(&format!("{first} ..."), "rows = [[8]]"), &program, true);
         assert_eq!((out.as_str(), result), ("+0008\n", Ok(0)), "{sql}");
         assert_eq!(d.statements()[0].text, sql);
         assert_eq!(d.statements()[0].values, vec![(":N".to_string(), Some("7".to_string())); values], "{sql}");
     }
-    for sql in ["UPDATE T PARTITION FOR (:N) SET A = 1", "DELETE FROM T SUBPARTITION FOR (:N) WHERE A = 1", "INSERT INTO T PARTITION FOR (:N) (A) VALUES (1)"] {
+    for sql in ["UPDATE T PARTITION FOR (:N) SET A = 1", "DELETE FROM T SUBPARTITION FOR (:N) WHERE A = 1", "INSERT INTO T PARTITION FOR (:N) (A) VALUES (1)", "INSERT INTO T (A) WITH Q AS (SELECT B FROM U WHERE C = :N) SELECT B FROM Q"] {
         let program = source(&format!("MOVE 7 TO N. SQL{{{sql}}}. DISPLAY SQLCODE."));
         let (out, result, d) = outcome_for("other-sql = { sqlcode = 0 }", &program, true);
         assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)), "{sql}");
@@ -3292,7 +3302,8 @@ fn tables_of_from_with_host_variables() {
         assert_eq!(d.statements()[0].values, [(":N".to_string(), Some("7".to_string()))], "{sql}");
     }
     for sql in [
-        "SELECT A INTO :I FROM T MATCH_RECOGNIZE (ORDER BY A PATTERN (X+) DEFINE X AS A > :N)",
+        "SELECT A INTO :I FROM T MATCH_RECOGNIZE (ORDER BY A PATTERN (X :N) DEFINE X AS A > 1)",
+        "WITH FUNCTION F(P NUMBER) RETURN NUMBER IS BEGIN RETURN P; END; SELECT F(:N) INTO :I FROM DUAL",
         "SELECT G.A INTO :I FROM GRAPH_TABLE (G MATCH (P IS PERSON WHERE P.K = :N) COLUMNS (P.A AS A)) G",
         "SELECT V.A INTO :I FROM EXTERNAL ((A NUMBER) TYPE ORACLE_LOADER LOCATION ('x') REJECT LIMIT :N) V",
         "SELECT A INTO :I FROM T EXTERNAL MODIFY (LOCATION (:N))",

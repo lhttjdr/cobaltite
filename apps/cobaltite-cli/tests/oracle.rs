@@ -5639,7 +5639,8 @@ fn the_column_of_an_error_in_sql_of_a_block_t0626() {
 
 /// The tables of FROM with a host variable in them give the rows of the database, in `run` and in Java: LATERAL, CROSS APPLY, OUTER
 /// APPLY and NATURAL JOIN after a name (table_reference::= and join_clause::= of SELECT, SQL Language Reference 26, pages 48 to 53
-/// of chapter 19), TABLE (...), PIVOT, VALUES (23) and XMLTABLE.
+/// of chapter 19), TABLE (...), PIVOT, VALUES (23) and XMLTABLE; a query which begins with WITH in parentheses, and MATCH_RECOGNIZE
+/// (with_clause and row_pattern_clause, pages 60 to 64 of the same chapter).
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
 fn tables_of_from_with_host_variables_with_the_database() {
@@ -5650,7 +5651,7 @@ fn tables_of_from_with_host_variables_with_the_database() {
     fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"database\"\n")).unwrap();
     let data = ["01 K PIC S9(9) COMP-5 VALUE 3.", "01 N PIC S9(9) COMP-5 VALUE 0.", "01 E PIC -(5)9.", "01 H PIC X(15) VALUE \"<a><b>4</b></a>\"."];
     // The lines of the query, and the number which it gives.
-    let queries: [(&[&str], i32); 9] = [
+    let queries: [(&[&str], i32); 15] = [
         (&["SELECT V.B INTO :N", "FROM (SELECT 2 A FROM DUAL) T,", "LATERAL (SELECT T.A * :K B FROM DUAL) V"], 6),
         (&["SELECT V.B INTO :N", "FROM (SELECT 2 A FROM DUAL) T CROSS APPLY", "(SELECT T.A * :K B FROM DUAL) V"], 6),
         (&["SELECT NVL(V.B, -1) INTO :N", "FROM (SELECT 2 A FROM DUAL) T OUTER APPLY", "(SELECT 5 B FROM DUAL WHERE T.A = :K) V"], -1),
@@ -5660,6 +5661,16 @@ fn tables_of_from_with_host_variables_with_the_database() {
         (&["SELECT A_S INTO :N", "FROM (SELECT 1 C, :K B FROM DUAL)", "PIVOT (SUM(B) AS S FOR C IN (1 AS A))"], 3),
         (&["SELECT SUM(V.A * V.B) INTO :N", "FROM (VALUES (1, :K), (2, 5)) V (A, B)"], 13),
         (&["SELECT X.B + :K INTO :N", "FROM XMLTABLE('/a/b' PASSING XMLTYPE(:H)", "COLUMNS B NUMBER PATH '.') X"], 7),
+        (&["SELECT V.B INTO :N", "FROM (WITH Q AS (SELECT :K A FROM DUAL)", "SELECT A * 2 B FROM Q WHERE A = :K) V"], 6),
+        (&["SELECT COUNT(*) INTO :N FROM DUAL WHERE 3 IN", "(WITH Q AS (SELECT :K A FROM DUAL)", "SELECT A FROM Q)"], 1),
+        // The rows 1 to 6: those from the third on are the match.
+        (&["SELECT M.C INTO :N", "FROM (SELECT LEVEL A FROM DUAL", "CONNECT BY LEVEL <= 6)", "MATCH_RECOGNIZE (ORDER BY A", "MEASURES COUNT(X.*) AS C", "PATTERN (X+) DEFINE X AS X.A >= :K) M"], 4),
+        (&["SELECT M.C INTO :N", "FROM (SELECT LEVEL A FROM DUAL", "CONNECT BY LEVEL <= 6)", "MATCH_RECOGNIZE (ORDER BY A", "MEASURES FINAL LAST(X.A) AS C", "PATTERN (S X?? X) DEFINE", "X AS X.A > PREV(X.A), S AS S.A = :K) M"], 4),
+        // A brace and no question mark: in Java the driver takes {2,3} in the escape too, of which A.4.4 tells for ? only.
+        (&["SELECT M.C INTO :N", "FROM (SELECT LEVEL A FROM DUAL", "CONNECT BY LEVEL <= 6)", "MATCH_RECOGNIZE (ORDER BY A", "MEASURES FINAL LAST(X.A) AS C", "PATTERN (S X{2,3}) DEFINE", "X AS X.A > PREV(X.A), S AS S.A = :K) M"], 6),
+        // A host variable in MEASURES, which the list of what a pattern measure expression can contain does not have (SQL Language
+        // Reference 26, page 107 of chapter 19): what the database answers.
+        (&["SELECT M.C INTO :N", "FROM (SELECT LEVEL A FROM DUAL", "CONNECT BY LEVEL <= 6)", "MATCH_RECOGNIZE (ORDER BY A", "MEASURES LAST(X.A) + :K AS C", "PATTERN (X+) DEFINE X AS X.A >= 3) M"], 9),
     ];
     let cases: Vec<(usize, PathBuf)> = queries
         .iter()

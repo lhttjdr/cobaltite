@@ -697,7 +697,7 @@ def insertStatement =
       multiInsertWhen*
       multiInsertInto+
       [ ELSE multiInsertInto* ]
-      ( subquery | selectStatement )
+      ( subquery | selectStatement | withSelectStatement )
 
     where def multiInsertWhen =
         WHEN ( ( searchCondition | unknown: _* ) %upto { THEN } ) THEN
@@ -716,6 +716,8 @@ def insertStatement =
       ( insertValues [ returningClause ]
       | subquery
       | selectStatement
+      # Oracle: subquery::= with its with_clause. SQL Server has WITH (hints) there.
+      | (%at ( WITH identifier )) withSelectStatement
       )
   end
 end
@@ -970,7 +972,7 @@ def plsqlInsert =
       plsqlMultiInsertWhen*
       plsqlMultiInsertInto+
       [ ELSE plsqlMultiInsertInto* ]
-      ( subquery | selectStatement )
+      ( subquery | selectStatement | withSelectStatement )
 
     where def plsqlMultiInsertWhen =
         WHEN ( ( searchCondition | unknown: _* ) %upto { THEN } ) THEN
@@ -985,6 +987,7 @@ def plsqlInsert =
       ( insertValues [ plsqlReturningClause ]
       | subquery
       | selectStatement
+      | (%at ( WITH identifier )) withSelectStatement
       )
   end
 end
@@ -2599,9 +2602,25 @@ def withSelectStatement =
   where def commonTableExpression =
       cteName
       [ '(' columnReference (',' columnReference)* ')' ]
-      AS subquery
+      # Oracle: subquery_factoring_clause::=, with values_clause (SELECT, SQL Language Reference 23).
+      AS ( subquery | valuesTable )
+      [ searchClause ]
+      [ cycleClause ]
 
     where def cteName =  identifier  end
+
+    # Oracle: search_clause::= and cycle_clause::= of a recursive query (SELECT, SQL Language Reference 11.2, 19-5; 12.1).
+    where def searchClause =
+        'SEARCH' ( 'DEPTH' | 'BREADTH' ) FIRST BY searchKey (',' searchKey)* SET identifier
+
+      where def searchKey =  identifier [ ASC | DESC ] [ NULLS ( FIRST | LAST ) ]  end
+    end
+
+    where def cycleClause =
+        'CYCLE' identifier (',' identifier)* SET identifier TO cycleValue DEFAULT cycleValue
+
+      where def cycleValue =  ( stringLiteral | nationalLiteral | signedNumericLiteral | numericLiteral )  end
+    end
   end
 end
 
@@ -3800,6 +3819,7 @@ hiding def comparand =
     | jsonMergepatch
     | jsonScalar
     | jsonConstructor
+    | rowPatternFunction
     | pseudocolumn
     # columnReference before scalarFunctionCall: U.K (+) of an outer join is no call of a function U.K.
     | columnReference
@@ -4337,6 +4357,8 @@ end
 # An argument of a scalar function or an aggregate.
 def functionArgument =
     ( allColumns: '*'
+    # COUNT(A.*) of a variable of MATCH_RECOGNIZE ("SQL for Pattern Matching", Data Warehousing Guide 26).
+    | tableColumns: (identifier ++ '.' ++ '*')
     # DIGITS((A * 1000) + (B * 10) + C).
     | extendedValueExpression
     | unknown: --> (',' | ')' | eof)
@@ -4569,6 +4591,98 @@ def flashbackQuery =
   where def validTime =  'PERIOD' FOR identifier  end
 end
 
+# Oracle: values_clause::= in FROM and WITH, the table value constructor (SELECT, SQL Language Reference 23 and 26).
+def valuesTable =
+    '(' VALUES valuesRow (',' valuesRow)* ')'
+
+  where def valuesRow =
+      ( '(' extendedValueExpression (',' extendedValueExpression)* ')'
+      | extendedValueExpression
+      )
+  end
+end
+
+# Oracle: row_pattern_clause::= (SELECT, SQL Language Reference 12.1, 19-14 to 19-16; 26, pages 60 to 64 of chapter 19).
+# What ALL ROWS PER MATCH shows of empty matches and of rows without a match is in "SQL for Pattern Matching" of the Data
+# Warehousing Guide 26 only.
+def rowPatternClause =
+    MATCH_RECOGNIZE '('
+    [ analyticPartition ]
+    [ analyticOrder ]
+    [ rowPatternMeasures ]
+    [ rowsPerMatch ]
+    [ rowPatternSkip ]
+    'PATTERN' rowPattern
+    [ rowPatternSubsets ]
+    'DEFINE' rowPatternDefinition (',' rowPatternDefinition)*
+    ')'
+
+  where def rowPatternMeasures =
+      MEASURES rowPatternMeasure (',' rowPatternMeasure)*
+
+    where def rowPatternMeasure =  extendedValueExpression [AS] identifier  end
+  end
+
+  where def rowsPerMatch =
+      ( 'ONE' ROW 'PER' 'MATCH'
+      | ALL ROWS 'PER' 'MATCH' [ ( 'SHOW' | 'OMIT' ) 'EMPTY' 'MATCHES' | WITH 'UNMATCHED' ROWS ]
+      )
+  end
+
+  where def rowPatternSkip =
+      'AFTER' 'MATCH' SKIP
+      ( 'PAST' LAST ROW
+      | TO NEXT ROW
+      | TO [ FIRST | LAST ] patternVariable
+      )
+  end
+
+  # A regular expression of the variables: the signs in it (| * + ? {2,3} ^ $ {- -}) are taken as they are. A host variable
+  # is none of them ("unsigned_integer" in row_pattern_quantifier::=).
+  where def rowPattern =
+      '(' patternPart* ')'
+
+    where private def patternPart =
+        ( '(' patternPart* ')'
+        | 'PERMUTE' (%at '(')
+        | patternVariable
+        | (%not ( '(' | ')' | ':' )) _
+        )
+    end
+  end
+
+  where def rowPatternSubsets =
+      'SUBSET' rowPatternSubset (',' rowPatternSubset)*
+
+    where def rowPatternSubset =
+        patternVariable '=' '(' patternVariable (',' patternVariable)* ')'
+    end
+  end
+
+  where def rowPatternDefinition =
+      patternVariable AS
+      ( %balancing
+            <{ '(' } { ')' }>
+            <{ '[' } { ']' }>
+            <{ '{' } { '}' }>
+            <{ leftBracketTrigraph } { rightBracketTrigraph }>
+          ( ( searchCondition
+            | unknown: _*
+            ) %upto { %notnested ( ',' | ')' ) } )
+      )
+  end
+
+  where def patternVariable =  identifier  end
+end
+
+# Oracle: RUNNING and FINAL before FIRST, LAST and the aggregates in MEASURES and DEFINE of MATCH_RECOGNIZE
+# (row_pattern_nav_logical::= and row_pattern_aggregate_func::= of SELECT, SQL Language Reference 12.1, 19-16; 26, pages 63
+# and 64 of chapter 19).
+def rowPatternFunction =
+    ( 'RUNNING' | 'FINAL' )
+    ( aggregateFunction | (%at ( ( FIRST | LAST ) '(' )) scalarFunctionCall )
+end
+
 def tableReferenceList =
     tableReference ( joinToOne | joinOperator tableReference [joinCondition] )*
 
@@ -4675,6 +4789,7 @@ def tableReference =
     [ partitionExtension [ sampleClause ] | sampleClause [ partitionExtension ] ]
     [ flashbackQuery ]
     pivotOrUnpivot*
+    [ rowPatternClause ]
     [ [AS] (%not reservedAfterTableReference) correlationName [ (%not hintsAlone) correlationColumns ] ]
     [ tableHints | tableHintAlone ]
     [ queryPartition ]
@@ -4692,17 +4807,6 @@ def tableReference =
   # Oracle: a lateral inline view, a query which sees the tables before it (LATERAL of SELECT, SQL Language
   # Reference 12.1, 19-22; 26, page 72 of chapter 19). LATERAL is not reserved.
   where def lateralTable =  'LATERAL' subquery  end
-
-  # Oracle: values_clause::= in FROM, the table value constructor (SELECT, SQL Language Reference 23 and 26).
-  where def valuesTable =
-      '(' VALUES valuesRow (',' valuesRow)* ')'
-
-    where def valuesRow =
-        ( '(' extendedValueExpression (',' extendedValueExpression)* ')'
-        | extendedValueExpression
-        )
-    end
-  end
 
   # Oracle: table_collection_expression::=, TABLE (collection_expression) [ (+) ], where the collection is a
   # query, a column, a function or a constructor and can be of the tables before it, and THE (query) of earlier
@@ -4897,7 +5001,8 @@ def subquery =
               <{ '[' } { ']' }>
               <{ '{' } { '}' }>
               <{ leftBracketTrigraph } { rightBracketTrigraph }>
-            ( selectStatement %upto { %notnested ')' } )
+            # Oracle: with_clause of the subquery (subquery::= of SELECT, SQL Language Reference 26, chapter 19).
+            ( ( selectStatement | withSelectStatement ) %upto { %notnested ')' } )
         )
     ')'
 

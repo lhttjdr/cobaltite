@@ -55,6 +55,9 @@ final class CobolDatabase {
 
         /** `InText::failed`: this failure of the statement whose text was `text`, as Cobaltite gave it, and which the driver sent as it is. */
         Failed in(String text) {
+            if (!forDriver(text).equals(text)) {
+                return rewritten("the pattern of its MATCH_RECOGNIZE went in {\\ ... \\} (CobolDatabase.forDriver)");
+            }
             if (offset != null) {
                 parsed = text;
             }
@@ -2115,8 +2118,8 @@ final class CobolDatabase {
             // RAW (`calls` of `fromDatabase`), and has refused those whose bytes characters would not keep (`asTheyAre`, T0350).
             Sent sql = plsql ? null : sent(text, List.of(binds));
             String sent = plsql ? text : sql.text;
-            try (PreparedStatement statement = plsql ? c.prepareCall(sent)
-                    : keys ? c.prepareStatement(sent, Statement.RETURN_GENERATED_KEYS) : c.prepareStatement(sent)) {
+            try (PreparedStatement statement = plsql ? c.prepareCall(forDriver(sent))
+                    : keys ? c.prepareStatement(forDriver(sent), Statement.RETURN_GENERATED_KEYS) : c.prepareStatement(forDriver(sent))) {
                 if (!plsql) {
                     sizeBinds(statement, sql, List.of(binds));
                     bindRow(statement, sql, binds);
@@ -2702,7 +2705,7 @@ final class CobolDatabase {
             }
             CallableStatement statement;
             try {
-                statement = c.prepareCall(sent);
+                statement = c.prepareCall(forDriver(sent));
             } catch (SQLException e) {
                 throw sent.equals(text) ? failed(e, columns).in(text) : failed(e, columns).rewritten("a block goes wrapped (wrapped)");
             }
@@ -2939,7 +2942,7 @@ final class CobolDatabase {
             } catch (Failed f) {
                 return new Many(0, f);
             }
-            try (PreparedStatement statement = c.prepareStatement(sent.text)) {
+            try (PreparedStatement statement = c.prepareStatement(forDriver(sent.text))) {
                 sizeBinds(statement, sent, rows);
                 for (List<Bind> row : rows) {
                     bindRow(statement, sent, row);
@@ -2988,7 +2991,7 @@ final class CobolDatabase {
             }
             // The column of the returned rows, from 1, where each of INTO starts.
             int[] column = new int[into.size()];
-            try (PreparedStatement statement = c.prepareStatement(sent)) {
+            try (PreparedStatement statement = c.prepareStatement(forDriver(sent))) {
                 sizeBinds(statement, sql, List.of(binds));
                 bindRow(statement, sql, binds);
                 int first = sql.place(binds.size());
@@ -3096,7 +3099,7 @@ final class CobolDatabase {
                 Raw raw = raw(c, asBytes, nationals, locators, longBind(sql, binds));
                 String sent = raw == null ? asBytes : raw.text();
                 went = sent;
-                statement = scrollable ? c.prepareStatement(sent, ResultSet.TYPE_SCROLL_INSENSITIVE, ResultSet.CONCUR_READ_ONLY) : c.prepareStatement(sent);
+                statement = scrollable ? c.prepareStatement(forDriver(sent), ResultSet.TYPE_SCROLL_INSENSITIVE, ResultSet.CONCUR_READ_ONLY) : c.prepareStatement(forDriver(sent));
                 forRows(statement, nationals, raws, raw);
                 sizeBinds(statement, sql, List.of(binds));
                 bindRow(statement, sql, binds);
@@ -3129,7 +3132,7 @@ final class CobolDatabase {
             String block = "DECLARE COBALTITE_Q SYS_REFCURSOR; BEGIN OPEN COBALTITE_Q FOR " + sent.text.stripTrailing() + "\n; " + dbmsConverted("COBALTITE_Q", "1") + " END;";
             CallableStatement statement = null;
             try {
-                statement = c.prepareCall(block);
+                statement = c.prepareCall(forDriver(block));
                 sizeBinds(statement, sent, List.of(binds));
                 bindRow(statement, sent, binds);
                 int at = sent.place(binds.size());
@@ -3202,7 +3205,7 @@ final class CobolDatabase {
         @Override
         public List<Described> describe(String text) throws Failed {
             Connection c = connection();
-            try (PreparedStatement statement = c.prepareStatement(text)) {
+            try (PreparedStatement statement = c.prepareStatement(forDriver(text))) {
                 ResultSetMetaData m = statement.getMetaData();
                 List<Described> out = new ArrayList<>();
                 int n = m == null ? 0 : m.getColumnCount();
@@ -4890,7 +4893,7 @@ final class CobolDatabase {
             return false;
         }
         boolean any = false;
-        try (PreparedStatement described = c.prepareStatement(text)) {
+        try (PreparedStatement described = c.prepareStatement(forDriver(text))) {
             ResultSetMetaData m = described.getMetaData();
             int n = m == null ? 0 : m.getColumnCount();
             for (int k = 1; k <= n; k++) {
@@ -5868,7 +5871,7 @@ final class CobolDatabase {
         int n;
         String[] types;
         long[] precisions;
-        try (PreparedStatement described = c.prepareStatement(text)) {
+        try (PreparedStatement described = c.prepareStatement(forDriver(text))) {
             ResultSetMetaData m = described.getMetaData();
             n = m == null ? 0 : m.getColumnCount();
             types = new String[n];
@@ -6480,6 +6483,88 @@ final class CobolDatabase {
             }
         }
         return out;
+    }
+
+    /**
+     * `text` as the JDBC driver takes it: each `PATTERN (...)` of a MATCH_RECOGNIZE with a question mark or a brace in it goes in
+     * an escape of its own with backslashes, as `?` is else a parameter and `{` the start of an escape of JDBC
+     * ("MATCH_RECOGNIZE Clause", A.4.4 of the JDBC Developer's Guide 26, which tells of `?` only).
+     */
+    static String forDriver(String text) {
+        if (!text.toUpperCase(Locale.ROOT).contains("MATCH_RECOGNIZE")) {
+            return text;
+        }
+        int[] chars = text.codePoints().toArray();
+        StringBuilder out = new StringBuilder();
+        // The depths of the parentheses in which the PATTERN of a MATCH_RECOGNIZE is still to come.
+        java.util.ArrayDeque<Integer> awaited = new java.util.ArrayDeque<>();
+        int depth = 0;
+        int written = 0;
+        // Where the word PATTERN before the parenthesis is, that parenthesis, and whether the pattern has such a character.
+        int pattern = -1;
+        int opened = 0;
+        boolean special = false;
+        String last = "";
+        int lastAt = 0;
+        for (int i = 0; i < chars.length;) {
+            int c = chars[i];
+            if (c == '\'' || c == '"') {
+                i = quoteEnd(chars, i);
+                last = "";
+                continue;
+            }
+            if (c == '-' && i + 1 < chars.length && chars[i + 1] == '-') {
+                while (i < chars.length && chars[i] != '\n') {
+                    i += 1;
+                }
+                continue;
+            }
+            if (c == '/' && i + 1 < chars.length && chars[i + 1] == '*') {
+                i += 2;
+                while (i + 1 < chars.length && !(chars[i] == '*' && chars[i + 1] == '/')) {
+                    i += 1;
+                }
+                i = Math.min(i + 2, chars.length);
+                continue;
+            }
+            if (Character.isLetter(c) || c == '_') {
+                int end = i;
+                while (end < chars.length && (Character.isLetterOrDigit(chars[end]) || chars[end] == '_' || chars[end] == '$' || chars[end] == '#')) {
+                    end += 1;
+                }
+                last = new String(chars, i, end - i).toUpperCase(Locale.ROOT);
+                lastAt = i;
+                i = end;
+                continue;
+            }
+            if (c == '(') {
+                if (last.equals("MATCH_RECOGNIZE")) {
+                    awaited.push(depth + 1);
+                } else if (last.equals("PATTERN") && pattern < 0 && !awaited.isEmpty() && awaited.peek() == depth) {
+                    awaited.pop();
+                    pattern = lastAt;
+                    opened = depth;
+                    special = false;
+                }
+                depth += 1;
+            } else if (c == ')') {
+                depth -= 1;
+                if (pattern >= 0 && depth == opened) {
+                    if (special) {
+                        out.append(new String(chars, written, pattern - written)).append("{\\ ").append(new String(chars, pattern, i + 1 - pattern)).append("\\}");
+                        written = i + 1;
+                    }
+                    pattern = -1;
+                }
+            } else if (c == '?' || c == '{') {
+                special |= pattern >= 0;
+            }
+            if (!Character.isWhitespace(c)) {
+                last = "";
+            }
+            i += 1;
+        }
+        return written == 0 ? text : out.append(new String(chars, written, chars.length - written)).toString();
     }
 
     /**
