@@ -5646,14 +5646,7 @@ fn the_column_of_an_error_in_sql_of_a_block_t0626() {
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
 fn tables_of_from_with_host_variables_with_the_database() {
-    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
-    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-from-{}", std::process::id()));
-    fs::create_dir_all(&work).unwrap();
-    let database = work.join("database.toml");
-    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"database\"\n")).unwrap();
-    let data = ["01 K PIC S9(9) COMP-5 VALUE 3.", "01 N PIC S9(9) COMP-5 VALUE 0.", "01 E PIC -(5)9.", "01 H PIC X(15) VALUE \"<a><b>4</b></a>\"."];
-    // The lines of the query, and the number which it gives.
-    let queries: [(&[&str], i32); 15] = [
+    queries_with_the_database("from", &[
         (&["SELECT V.B INTO :N", "FROM (SELECT 2 A FROM DUAL) T,", "LATERAL (SELECT T.A * :K B FROM DUAL) V"], 6),
         (&["SELECT V.B INTO :N", "FROM (SELECT 2 A FROM DUAL) T CROSS APPLY", "(SELECT T.A * :K B FROM DUAL) V"], 6),
         (&["SELECT NVL(V.B, -1) INTO :N", "FROM (SELECT 2 A FROM DUAL) T OUTER APPLY", "(SELECT 5 B FROM DUAL WHERE T.A = :K) V"], -1),
@@ -5673,7 +5666,51 @@ fn tables_of_from_with_host_variables_with_the_database() {
         // A host variable in MEASURES, which the list of what a pattern measure expression can contain does not have (SQL Language
         // Reference 26, page 107 of chapter 19): what the database answers.
         (&["SELECT M.C INTO :N", "FROM (SELECT LEVEL A FROM DUAL", "CONNECT BY LEVEL <= 6)", "MATCH_RECOGNIZE (ORDER BY A", "MEASURES LAST(X.A) + :K AS C", "PATTERN (X+) DEFINE X AS X.A >= 3) M"], 9),
-    ];
+    ]);
+}
+
+/// The conditions of SQL whose operands are expressions with a host variable, against the database, in `run` and in Java: the diagrams
+/// of chapter 6 of the SQL Language Reference 26 (null_condition, page 21; floating_point_condition, page 8; IS_JSON_condition,
+/// page 24; member_condition, page 13; like_condition, page 15; between_condition, page 37; in_condition, page 39;
+/// group_comparison_condition, page 7) and boolean_test_condition (page 43 of chapter 5). K is 3, H is <a><b>4</b></a>.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn conditions_of_expressions_with_host_variables_with_the_database() {
+    const FROM: &str = "SELECT COUNT(*) INTO :N FROM DUAL WHERE";
+    queries_with_the_database("conditions", &[
+        (&[FROM, "NULL || :K IS NULL"], 0),
+        (&[FROM, "(NULL || :K) IS NOT NULL"], 1),
+        (&[FROM, "NULLIF(:K, 3) + :K IS NULL AND 1 = 1"], 1),
+        (&[FROM, "CASE WHEN 4 = :K THEN 1 END IS NULL"], 1),
+        (&[FROM, "NOT (4 = :K OR :K - 1 IS NULL)"], 1),
+        (&[FROM, "TO_BINARY_DOUBLE(:K) / 0 IS INFINITE"], 1),
+        (&[FROM, "TO_BINARY_DOUBLE(:K) * 2 IS NAN"], 0),
+        (&[FROM, "'[' || :K || ']' IS JSON"], 1),
+        (&[FROM, "'[' || :K IS JSON"], 0),
+        (&[FROM, "'A' || :K MEMBER OF", "SYS.DBMS_DEBUG_VC2COLL('A3')"], 1),
+        (&[FROM, "'A' || :K || '%' LIKE '%' || :K || '!%'", "ESCAPE SUBSTR('!?', :K - 2, 1)"], 1),
+        (&[FROM, "NOT 5 BETWEEN :K AND :K + 1"], 1),
+        (&[FROM, "(1 + :K) * 2 NOT BETWEEN 9 - :K AND 9"], 0),
+        (&[FROM, "2 * :K IN (:K, :K + 3)"], 1),
+        (&[FROM, "(1, 1 + :K) IN ((:K, 1), (1, 4))"], 1),
+        (&[FROM, "(1, 4) = ANY ((:K, 1), (1, :K + 1))"], 1),
+        // With one expression on the left the database has ORA-63813, though the diagram has it.
+        (&[FROM, "(:K - 1, 1) IN (VALUES (:K, 1), (2, 1))"], 1),
+        (&[FROM, "(3 = :K) IS NOT TRUE"], 0),
+        (&[FROM, "REGEXP_LIKE('B' || :K, '^b' || :K, 'i')"], 1),
+        (&[FROM, "SUBSTR(:H, 1, 3) || 'x' LIKE '<a>_'"], 1),
+    ]);
+}
+
+/// Runs each query, as its lines and the number which it gives in N, with the database, in `run` and in Java: K is 3, and H has XML.
+fn queries_with_the_database(what: &str, queries: &[(&[&str], i32)]) {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-{what}-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"database\"\n")).unwrap();
+    // N is a number which no query gives, so that a statement which fails shows.
+    let data = ["01 K PIC S9(9) COMP-5 VALUE 3.", "01 N PIC S9(9) COMP-5 VALUE -99.", "01 E PIC -(5)9.", "01 H PIC X(15) VALUE \"<a><b>4</b></a>\"."];
     let cases: Vec<(usize, PathBuf)> = queries
         .iter()
         .enumerate()
@@ -5681,8 +5718,8 @@ fn tables_of_from_with_host_variables_with_the_database() {
             let mut statements = vec!["    EXEC SQL".to_string()];
             statements.extend(lines.iter().map(|l| format!("    {l}")));
             statements.extend(["    END-EXEC.", "    MOVE N TO E.", "    DISPLAY E."].map(String::from));
-            let source = work.join(format!("from-{i}.cbl"));
-            fs::write(&source, t0535_program("FROMS", &data, &statements)).unwrap();
+            let source = work.join(format!("{what}-{i}.cbl"));
+            fs::write(&source, t0535_program("QUERY", &data, &statements)).unwrap();
             (i, source)
         })
         .collect();
@@ -5691,7 +5728,7 @@ fn tables_of_from_with_host_variables_with_the_database() {
         let mut wrong = Vec::new();
         for (way, o) in [
             ("run", t0535_way(source, &[], false, None, &database, &work)),
-            ("java", java_one_with(&format!("from-{i}"), source, &[], &database, &work, None, &[jdbc::ojdbc()]).unwrap_or_else(|e| panic!("{i}: {e}"))),
+            ("java", java_one_with(&format!("{what}-{i}"), source, &[], &database, &work, None, &[jdbc::ojdbc()]).unwrap_or_else(|e| panic!("{i}: {e}"))),
         ] {
             if String::from_utf8_lossy(&o.stdout) != expected {
                 wrong.push(format!("{i} {way}, not {expected}{}", shown(&o)));

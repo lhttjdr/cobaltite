@@ -669,6 +669,15 @@ E121-17，`DECLARE CURSOR` 的 `WITH HOLD`，属于预编译器，位于 `FOR` �
 - 尚未支持，因为语法中还没有：`GRAPH_TABLE`（它有自己的模式语言），`ANALYTIC VIEW (...)`，查询中的外部表（`EXTERNAL`，其语法图中没有表达式），以及 `WITH` 中的 `FUNCTION` 或 `PROCEDURE`。这样的文本里有宿主变量时，程序被拒绝（"not understood"）；没有时，文本原样发给数据库。
 - 测试：`tables_of_from_with_host_variables`、`tables_of_from_with_host_variables_with_the_database`、`names_of_tables_in_from`、`common_sql_of_oracle_is_understood`、`columns_of_queries_as_sources`、`the_pattern_of_match_recognize_in_java`、`question_marks_of_dynamic_sql_which_are_no_placeholders`。
 
+## 带宿主变量的条件
+
+条件的操作数是表达式，每个表达式里都可以有宿主变量，如 `:A || 'X' IS NOT NULL`；`run` 和 Java 都把语句按程序中的写法发给数据库。语法见 SQL Language Reference 26 第 6 章。
+
+- 对一个表达式的测试：`IS [NOT] NULL`（第 21 页），`NAN` 和 `INFINITE`（第 8 页），`JSON`（第 24 页），`OF [TYPE] (...)`（第 41 页），`A SET` 和 `EMPTY`（第 12 和 13 页），`TRUE` 和 `FALSE`，也可用于括号中的条件（第 5 章第 43 页）；`MODEL` 中还有 `IS PRESENT` 和 `IS ANY`（第 10 和 11 页）。
+- 与其他表达式一起：比较，包括列表的比较以及 `ANY`、`SOME`、`ALL`（第 5 到 7 页）；`BETWEEN`（第 37 页）；`LIKE`、`LIKEC`、`LIKE2`、`LIKE4` 及 `ESCAPE`（第 15 页）；`IN` 后接列表、列表的列表、查询或 `VALUES`（第 39 页；Oracle Database Free 23.26.4 只在左边是列表时接受 `VALUES`，否则报 ORA-63813）；`MEMBER` 和 `SUBMULTISET`（第 13 和 15 页）。
+- 语法图中没有的写法，若其中有宿主变量则拒绝（"not understood"）；没有宿主变量时，文本照样发给数据库。
+- 测试：`conditions_of_expressions_are_understood`、`conditions_of_expressions_with_host_variables`、`conditions_of_expressions_with_host_variables_with_the_database`。
+
 ## Pro*COBOL 中 Oracle 自己的 SQL
 
 同样的语句中 Oracle 自己的 SQL 形式也以同样的方式报告：在最早有该形式的发行版之前报告，依据其 SQL Reference 的“What's New”（到 11.2 为止）或“Changes in This Release”（从 12.1 起）以及该语句的语法图（测试 `oracle_sql_of_pro_cobol` 和 `versions_of_pro_cobol`；页码在 `crates/cobaltite-grammars/src/pro_cobol/forms.rs` 和 `pro_cobol.rs` 中）。逐词比较了 SQL Reference 8.0 至 26（`reference/oracle`）：

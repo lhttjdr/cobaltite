@@ -927,6 +927,15 @@ The tables of `FROM` can have host variables in them; the statement goes to the 
 - Not yet, as the grammar does not have them: `GRAPH_TABLE` (a language of patterns of its own), `ANALYTIC VIEW (...)`, external tables in the query (`EXTERNAL`, whose diagrams have no expression) and `FUNCTION` or `PROCEDURE` in `WITH`. With a host variable in such a text the program is refused ("not understood"); without one the text goes to the database.
 - Tests: `tables_of_from_with_host_variables`, `tables_of_from_with_host_variables_with_the_database`, `names_of_tables_in_from`, `common_sql_of_oracle_is_understood`, `columns_of_queries_as_sources`, `the_pattern_of_match_recognize_in_java`, `question_marks_of_dynamic_sql_which_are_no_placeholders`.
 
+## Conditions with host variables
+
+The operands of a condition are expressions, and each can have host variables, as `:A || 'X' IS NOT NULL`; `run` and Java send the statement to the database as the program has it. The syntax is that of chapter 6 of the SQL Language Reference 26.
+
+- Tests of one expression: `IS [NOT] NULL` (page 21), `NAN` and `INFINITE` (page 8), `JSON` (page 24), `OF [TYPE] (...)` (page 41), `A SET` and `EMPTY` (pages 12 and 13), `TRUE` and `FALSE`, also of a condition in parentheses (page 43 of chapter 5); in `MODEL`, `IS PRESENT` and `IS ANY` (pages 10 and 11).
+- With other expressions: comparisons, also of lists and with `ANY`, `SOME` and `ALL` (pages 5 to 7), `BETWEEN` (page 37), `LIKE`, `LIKEC`, `LIKE2` and `LIKE4` with `ESCAPE` (page 15), `IN` with a list, lists in a list, a query or `VALUES` (page 39; Oracle Database Free 23.26.4 takes `VALUES` only with a list on the left, else ORA-63813), `MEMBER` and `SUBMULTISET` (pages 13 and 15).
+- What the diagrams do not have is refused with a host variable in it ("not understood"); without one the text goes to the database.
+- Tests: `conditions_of_expressions_are_understood`, `conditions_of_expressions_with_host_variables`, `conditions_of_expressions_with_host_variables_with_the_database`.
+
 ## Oracle's own SQL in Pro*COBOL
 
 The forms of Oracle's own SQL in the same statements are reported in the same way, before the first

@@ -337,6 +337,83 @@ fn names_of_tables_in_from() {
     }
 }
 
+/// The conditions of chapter 6 of the SQL Language Reference 26: each takes expressions (expr, char1, expr1, expression_list), with a host
+/// variable in them too, on both sides, after NOT, and beside another condition. The pages are those of that chapter.
+#[test]
+fn conditions_of_expressions_are_understood() {
+    let operands = [
+        "A", "A || :X", ":X || A", "NVL(A, :X) || 'B'", "- A + :X", "(A + :X) * 2", "(A || :X)", "((A + 1) * :X)", "CASE WHEN A = :X THEN 1 ELSE B END", "(SELECT MAX(B) FROM U WHERE K = :X)",
+        "MAX(A) + :X",
+    ];
+    let conditions = [
+        ("null_condition, page 21", "IS NULL"),
+        ("null_condition, page 21", "IS NOT NULL"),
+        ("floating_point_condition, page 8", "IS NAN"),
+        ("floating_point_condition, page 8", "IS NOT INFINITE"),
+        ("IS_JSON_condition, page 24", "IS JSON"),
+        ("IS_JSON_condition, page 24", "IS NOT JSON STRICT"),
+        ("is_of_type_condition, page 41", "IS OF (E_T)"),
+        ("is_of_type_condition, page 41", "IS NOT OF TYPE (ONLY S.E_T, F_T)"),
+        ("boolean_test_condition, page 43 of chapter 5", "IS TRUE"),
+        ("boolean_test_condition, page 43 of chapter 5", "IS NOT FALSE"),
+        ("is_a_set_condition, page 12", "IS A SET"),
+        ("is_empty_condition, page 13", "IS NOT EMPTY"),
+        ("member_condition, page 13", "MEMBER OF C"),
+        ("member_condition, page 13", "NOT MEMBER F(:X)"),
+        ("submultiset_condition, page 15", "SUBMULTISET OF C"),
+        ("like_condition, page 15", "LIKE :X"),
+        ("like_condition, page 15", "LIKE :X || '%'"),
+        ("like_condition, page 15", "LIKE '%' || :X || '%' ESCAPE '!'"),
+        ("like_condition, page 15", "NOT LIKE UPPER(:X) ESCAPE SUBSTR(:X, 1, 1)"),
+        ("like_condition, page 15", "LIKE ('%' || :X)"),
+        ("like_condition, page 15", "LIKEC :X || '%'"),
+        ("like_condition, page 15", "LIKE2 :X"),
+        ("like_condition, page 15", "NOT LIKE4 :X ESCAPE :X"),
+        ("between_condition, page 37", "BETWEEN :X AND :X + 1"),
+        ("between_condition, page 37", "NOT BETWEEN (B - :X) * 2 AND B"),
+        ("in_condition, page 39", "IN (:X, :X + 1, UPPER(:X) || 'A')"),
+        ("in_condition, page 39", "NOT IN (-1, (:X), CASE WHEN B = :X THEN 1 END)"),
+        ("in_condition, page 39", "IN (SELECT B FROM U WHERE K = :X)"),
+        ("simple_comparison_condition, page 5", "= :X || 'A'"),
+        ("group_comparison_condition, page 7", ">= ALL (:X, :X + 1)"),
+    ];
+    let mut failures = Vec::new();
+    let mut check = |what: &str, condition: &str| {
+        for sql in [format!("SELECT A INTO :X FROM T WHERE {condition}"), format!("SELECT A INTO :X FROM T WHERE K = :X AND ({condition} OR NOT {condition}) AND J = 1")] {
+            let p = problems(&sql);
+            if !p.is_empty() {
+                failures.push(format!("({what}): {sql}\n    {}", p.join(" | ")));
+            }
+        }
+    };
+    for operand in operands {
+        for (what, condition) in conditions {
+            check(what, &format!("{operand} {condition}"));
+        }
+    }
+    for (what, condition) in [
+        ("in_condition, page 39", "(A, B + :X) IN ((:X, 1), (2, :X || 'A'))"),
+        ("in_condition, page 39", "(A, B) NOT IN (SELECT C, D FROM U WHERE K = :X)"),
+        ("in_condition, page 39", "(A) IN (:X)"),
+        ("in_condition, page 39", "A || :X IN (VALUES (:X), ('B'))"),
+        ("in_condition, page 39", "(A, B) NOT IN (VALUES (1, :X), (2, 3)) AS V (C, D)"),
+        ("is_present_condition, page 11", "A[:X, 2] IS PRESENT"),
+        ("is_any_condition, page 10", "A IS ANY"),
+        ("group_comparison_condition, page 7", "(A, B) = ANY ((:X, 1), (2, :X))"),
+        ("boolean_test_condition, page 43 of chapter 5", "(A = :X) IS TRUE"),
+        ("boolean_test_condition, page 43 of chapter 5", "(A = :X AND B > 1) IS NOT NULL"),
+        ("compound_condition, page 37", "((A = :X OR (B || :X) IS NULL))"),
+        ("exists_condition, page 38", "EXISTS (SELECT 1 FROM U WHERE U.K || :X IS NULL)"),
+        // The words of the conditions in names.
+        ("simple_comparison_condition, page 5", "A_LIKE = :X AND :X < B_IN + C_IS AND IS_LIKE(:X) > MEMBER"),
+        ("like_condition, page 15", "A_LIKE || :X LIKE :X"),
+        ("regexp_like_condition, page 19", "REGEXP_LIKE(A || :X, '^' || :X, 'i')"),
+    ] {
+        check(what, condition);
+    }
+    assert!(failures.is_empty(), "{} are not understood:\n{}", failures.len(), failures.join("\n"));
+}
+
 #[test]
 fn common_sql_of_oracle_is_understood() {
     let mut failures = Vec::new();

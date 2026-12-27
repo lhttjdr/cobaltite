@@ -3314,6 +3314,51 @@ fn tables_of_from_with_host_variables() {
     }
 }
 
+/// The conditions of SQL take expressions with host variables in them, in `run` and in Java (SQL Language Reference 26, chapter 6:
+/// null_condition, page 21; floating_point_condition, page 8; IS_JSON_condition, page 24; is_of_type_condition, page 41;
+/// member_condition, page 13; like_condition, page 15; between_condition, page 37; in_condition, page 39;
+/// group_comparison_condition, page 7; boolean_test_condition, page 43 of chapter 5): the statement goes to the database as it is.
+/// What the diagrams do not have is refused with a host variable in it.
+#[test]
+fn conditions_of_expressions_with_host_variables() {
+    let run = |sql: &str, answer: &str, after: &str| {
+        let (out, result, d) = outcome_for(answer, &source(&format!("MOVE 7 TO N. SQL{{{sql}}}. DISPLAY {after}.")), true);
+        assert_eq!(result, Ok(0), "{sql}");
+        assert_eq!(d.statements()[0].text, sql);
+        (out, d.statements()[0].values.clone())
+    };
+    for (condition, values) in [
+        ("A || :N IS NULL", 1),
+        ("(A || :N) IS NOT NULL", 1),
+        ("NVL(A, :N) + :N IS NULL AND B = :N", 3),
+        ("CASE WHEN A = :N THEN 1 END IS NULL", 1),
+        ("NOT (A = :N OR B - :N IS NULL)", 2),
+        ("TO_BINARY_DOUBLE(A) / :N IS NOT INFINITE", 1),
+        ("'[' || :N IS NOT JSON", 1),
+        ("TREAT(F(:N) AS E_T) IS OF TYPE (ONLY F_T)", 1),
+        ("A + :N MEMBER OF C", 1),
+        ("A || :N LIKE '%' || :N || '%' ESCAPE SUBSTR(:N, 1, 1)", 3),
+        ("NOT A BETWEEN :N AND :N + 1", 2),
+        ("(A + :N) * 2 NOT BETWEEN B - :N AND 9", 2),
+        ("A * :N IN (:N, :N + 1)", 3),
+        ("(A, B + :N) IN ((:N, 1), (2, 3))", 2),
+        ("(A, B) = ANY ((:N, 1), (2, 3))", 1),
+        ("A IN (VALUES (:N), (2)) V (C)", 1),
+        ("(A = :N) IS NOT TRUE", 1),
+        ("REGEXP_LIKE(A || :N, '^' || :N, 'i') AND A_LIKE = :N", 3),
+    ] {
+        let n = vec![(":N".to_string(), Some("7".to_string())); values];
+        let select = format!("SELECT B INTO :I FROM T WHERE {condition}");
+        assert_eq!(run(&select, &answer("SELECT ...", "rows = [[8]]"), "I"), ("+0008\n".to_string(), n.clone()), "{select}");
+        let delete = format!("DELETE FROM T WHERE {condition}");
+        assert_eq!(run(&delete, "other-sql = { sqlcode = 0 }", "SQLCODE"), ("+0000000000\n".to_string(), n), "{delete}");
+    }
+    for condition in ["A + :N IS NOTHING", "A IS :N", "A + :N NOT IS NULL"] {
+        let errors = lowered_for(&source(&format!("DISPLAY 'RAN'. SQL{{SELECT B INTO :I FROM T WHERE {condition}}}.")), true).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.starts_with("not understood: ")), "{condition}: {errors:?}");
+    }
+}
+
 /// Pro*COBOL: a name of its own for the table of INSERT, t_alias of insert_into_clause::= (INSERT, SQL
 /// Language Reference 26, chapter 18), goes to the database as the program has it. "You cannot specify
 /// t_alias during a multi-table insert" (the same page), and AS is not in the diagram: with a host variable

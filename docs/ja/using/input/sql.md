@@ -669,6 +669,15 @@ Oracle8 SQL Reference 8.0 がすでに持っているか、独自の構文を持
 - 文法にまだないため未対応：`GRAPH_TABLE`（独自のパターン言語）、`ANALYTIC VIEW (...)`、問合せの中の外部表（`EXTERNAL`。構文図に式がない）、`WITH` の中の `FUNCTION` と `PROCEDURE`。このようなテキストの中にホスト変数があると、プログラムは拒否されます（"not understood"）。なければ、テキストはそのままデータベースへ送られます。
 - テスト：`tables_of_from_with_host_variables`、`tables_of_from_with_host_variables_with_the_database`、`names_of_tables_in_from`、`common_sql_of_oracle_is_understood`、`columns_of_queries_as_sources`、`the_pattern_of_match_recognize_in_java`、`question_marks_of_dynamic_sql_which_are_no_placeholders`。
 
+## ホスト変数のある条件
+
+条件のオペランドは式で、どの式にも `:A || 'X' IS NOT NULL` のようにホスト変数を書けます。`run` も Java も、文をプログラムのとおりにデータベースへ送ります。構文は SQL Language Reference 26 の第 6 章のものです。
+
+- 一つの式の検査：`IS [NOT] NULL`（21 ページ）、`NAN` と `INFINITE`（8 ページ）、`JSON`（24 ページ）、`OF [TYPE] (...)`（41 ページ）、`A SET` と `EMPTY`（12、13 ページ）、`TRUE` と `FALSE`（括弧の中の条件にも使えます。第 5 章の 43 ページ）。`MODEL` の中では `IS PRESENT` と `IS ANY`（10、11 ページ）も使えます。
+- ほかの式とともに使うもの：比較（並びの比較と `ANY`、`SOME`、`ALL` も。5 から 7 ページ）、`BETWEEN`（37 ページ）、`LIKE`、`LIKEC`、`LIKE2`、`LIKE4` と `ESCAPE`（15 ページ）、`IN` と並び、並びの並び、問合せ、`VALUES`（39 ページ。Oracle Database Free 23.26.4 が `VALUES` を受け付けるのは左が並びのときだけで、それ以外は ORA-63813）、`MEMBER` と `SUBMULTISET`（13、15 ページ）。
+- 構文図にない書き方は、その中にホスト変数があれば拒否します（"not understood"）。なければテキストをそのままデータベースへ送ります。
+- テスト：`conditions_of_expressions_are_understood`、`conditions_of_expressions_with_host_variables`、`conditions_of_expressions_with_host_variables_with_the_database`。
+
 ## Pro*COBOL における Oracle 独自の SQL
 
 同じ文の中の Oracle 独自の SQL の形も同じように報告します。その形を最初に持つリリースより前で、その SQL Reference の「What's New」（11.2 まで）か「Changes in This Release」（12.1 から）と文の構文図によります（テスト `oracle_sql_of_pro_cobol` と `versions_of_pro_cobol`。ページは `crates/cobaltite-grammars/src/pro_cobol/forms.rs` と `pro_cobol.rs` にあります）。SQL Reference 8.0 から 26（`reference/oracle`）を語ごとに比べました：
