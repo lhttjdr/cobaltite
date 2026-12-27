@@ -29,7 +29,7 @@ For Micro Focus, directives also come from outside the source, in the order of i
 1. `cobol.dir`, in the current folder or else in `etc` of `COBDIR` (not with `NOCOBOLDIR`).
 2. On UNIX alone, by `platform` of the rules, the options `-C` of `$COBDIR/etc/cobopt` and of `COBOPT`, which come between `cobol.dir` and the
    next ones. Without `platform`, either of them is an error.
-3. What `--directives` gives, as in `--directives 'IBMCOMP USE"proj"'`, or `directives` in `[source]` of a
+3. What `--directives` gives, as in `--directives "IBMCOMP USE(proj)"` ([quotation marks by shell](../../using/input/README.md#quotation-marks-on-the-command-line)), or `directives` in `[source]` of a
    `cobaltite.toml`, as in `directives = ["IBMCOMP", 'USE"proj"']`.
 4. `$SET`.
 

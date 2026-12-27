@@ -1153,8 +1153,10 @@ directives = ['DIALECT"OSVS"', 'USE"proj"']
 ```
 
 ```
-cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
+cobaltite check --dialect MF --directives "DIALECT(OSVS) USE(proj)" PROG.cbl
 ```
+
+值中有空格时，引号的写法取决于 shell：见[命令行上的引号](#quotation-marks-on-the-command-line)。
 
 找不到副本时怎么办，以及 `FOLDCOPYNAME` 和 `COPYEXT` 写在哪里，见 [copybooks](../copybooks.md)。
 
@@ -1185,6 +1187,39 @@ cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
 - 自由格式中缩进的行不是指令，这与 Koopa 的测试一致，`EXEC SQL` 块中 PL/SQL 的 `$` 行也是这样。在这类块之外，所有方言都拒绝它，绝不会不声不响地丢弃：cobc 3.2 把它当作指令（实测），而 Micro Focus 没有页面说明其编译器如何处理。
 - 列的规则只有一条，即 cobaltite-rules 的 `cobsql::dollar_column`，读取器、解析前查找 `PREPROCESS(cobsql)` 的步骤和语义分析都用它。测试 `mf_dollar_column`（cobaltite-parser）。
 - 解析前的查找按源码编码（`--encoding` 或项目的编码）读取指令行。不是该编码字符的字节，以及被固定格式第 72 列切成两半的字符，被拒绝并指出行和列，不会读成 U+FFFD（HHBUCHCOMP08；测试 `cobsql_pre_scan_in_shift_jis_and_euc_jp_hhbuchcomp08`，cobaltite-rules）。
+
+<a id="quotation-marks-on-the-command-line"></a>
+### 命令行上的引号
+
+**值中没有空格的指令用括号来写：这种写法在所有 shell 中都相同。** 括号与引号意思相同（HRCDRHCDIR0X），但括号中的值不能有空格（HHBUCHCOMP08）。
+
+```
+cobaltite check --dialect MF --directives "FOLDCOPYNAME(LOWER)" PROG.cbl
+```
+
+值中有空格时必须用引号，而各个 shell 传递引号的方式不同。
+
+bash、sh，以及 PowerShell 7.3 或更高版本：
+
+```
+cobaltite check --dialect MF --directives 'PROTOTYPE"REQUIRED WARNING"' PROG.cbl
+```
+
+`cmd.exe` 和批处理文件：
+
+```
+cobaltite check --dialect MF --directives "PROTOTYPE\"REQUIRED WARNING\"" PROG.cbl
+```
+
+Windows PowerShell 5.1：在 `cobaltite` 之后紧接着写 `--%`，该行其余部分就会原样传递，其中 `$dir` 这样的变量不会被替换：
+
+```
+cobaltite --% check --dialect MF --directives "PROTOTYPE\"REQUIRED WARNING\"" PROG.cbl
+```
+
+- 在 `cmd.exe` 和 Windows PowerShell 5.1 中使用 bash 的写法时，引号会丢失：消息中出现 `PROTOTYPEREQUIRED` 就是这种情况。
+- `cobaltite.toml` 中的 `directives`、`cobol.dir` 和 `$SET` 不经过 shell。如果处理这些程序的人使用不同的 shell，请用其中之一。
+- 已在 sh、bash、`cmd.exe`、Windows PowerShell 5.1 和 PowerShell 7.6 中试过。没有试过：zsh，以及 PowerShell 7.0 到 7.2。
 
 ### 级别：LANGLEVEL、MFLEVEL 和 MF
 

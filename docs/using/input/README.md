@@ -1244,8 +1244,10 @@ directives = ['DIALECT"OSVS"', 'USE"proj"']
 ```
 
 ```
-cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
+cobaltite check --dialect MF --directives "DIALECT(OSVS) USE(proj)" PROG.cbl
 ```
+
+For a value with spaces the quotation marks depend on the shell: see [quotation marks on the command line](#quotation-marks-on-the-command-line).
 
 For copybooks which are not found, and where to write `FOLDCOPYNAME` and `COPYEXT`, see [copybooks](../copybooks.md).
 
@@ -1288,6 +1290,38 @@ COBOL 8.0), and what comes later overrides what comes before it:
   the project). Bytes which are no character of it, and a character which column 72 of fixed format cuts in two,
   are refused with the line and column, not read as U+FFFD (HHBUCHCOMP08; test
   `cobsql_pre_scan_in_shift_jis_and_euc_jp_hhbuchcomp08`, cobaltite-rules).
+
+### Quotation marks on the command line
+
+**Write a directive whose value has no spaces with parentheses: that form is the same in every shell.** Parentheses mean the same as quotation marks (HRCDRHCDIR0X), but a value in them cannot have spaces (HHBUCHCOMP08).
+
+```
+cobaltite check --dialect MF --directives "FOLDCOPYNAME(LOWER)" PROG.cbl
+```
+
+A value with spaces needs the quotation marks, which each shell passes on in its own way.
+
+bash, sh, and PowerShell 7.3 or later:
+
+```
+cobaltite check --dialect MF --directives 'PROTOTYPE"REQUIRED WARNING"' PROG.cbl
+```
+
+`cmd.exe` and batch files:
+
+```
+cobaltite check --dialect MF --directives "PROTOTYPE\"REQUIRED WARNING\"" PROG.cbl
+```
+
+Windows PowerShell 5.1, with `--%` right after `cobaltite`, which passes the rest of the line on as it is, so a variable such as `$dir` in it is not replaced:
+
+```
+cobaltite --% check --dialect MF --directives "PROTOTYPE\"REQUIRED WARNING\"" PROG.cbl
+```
+
+- In `cmd.exe` and Windows PowerShell 5.1 the form of bash loses its quotation marks: a message on `PROTOTYPEREQUIRED` tells it.
+- `directives` in `cobaltite.toml`, a `cobol.dir` and `$SET` go through no shell. Use one of them where several people with different shells work on the programs.
+- Tried in sh, bash, `cmd.exe`, Windows PowerShell 5.1 and PowerShell 7.6. Not tried: zsh, and PowerShell 7.0 to 7.2.
 
 ### The level: LANGLEVEL, MFLEVEL and MF
 

@@ -1153,8 +1153,10 @@ directives = ['DIALECT"OSVS"', 'USE"proj"']
 ```
 
 ```
-cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
+cobaltite check --dialect MF --directives "DIALECT(OSVS) USE(proj)" PROG.cbl
 ```
+
+値に空白があるときの引用符の書き方は、シェルによって違います。[コマンドラインの引用符](#quotation-marks-on-the-command-line)を参照してください。
 
 コピーブックが見つからないときの対処と、`FOLDCOPYNAME` と `COPYEXT` を書く場所は、[copybooks](../copybooks.md) を参照してください。
 
@@ -1185,6 +1187,39 @@ cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
 - 自由形式で字下げした行は指令ではありません。Koopa のテストと同じで、`EXEC SQL` ブロックの中の PL/SQL の `$` 行もそうです。このブロックの外では、どの方言でも拒否され、黙って捨てられることはありません。cobc 3.2 はこれを指令として扱い（実測）、Micro Focus にはそのコンパイラの扱いを述べたページがありません。
 - 桁の規則は cobaltite-rules の `cobsql::dollar_column` ひとつだけで、読み取り、構文解析前の `PREPROCESS(cobsql)` の検索、意味解析のすべてがこれを使います。テスト `mf_dollar_column`（cobaltite-parser）。
 - 構文解析前の検索は、指令の行をソースのエンコーディング（`--encoding` またはプロジェクトのもの）で読みます。その文字でないバイトと、固定形式の 72 桁目が二つに切る文字は、行と桁を示して拒否され、U+FFFD としては読みません（HHBUCHCOMP08、テスト `cobsql_pre_scan_in_shift_jis_and_euc_jp_hhbuchcomp08`、cobaltite-rules）。
+
+<a id="quotation-marks-on-the-command-line"></a>
+### コマンドラインの引用符
+
+**値に空白のない指令は、括弧で書きます。この書き方はどのシェルでも同じです。** 括弧は引用符と同じ意味ですが（HRCDRHCDIR0X）、括弧の中の値に空白は使えません（HHBUCHCOMP08）。
+
+```
+cobaltite check --dialect MF --directives "FOLDCOPYNAME(LOWER)" PROG.cbl
+```
+
+値に空白があるときは引用符が必要で、その渡し方はシェルごとに違います。
+
+bash、sh と、PowerShell 7.3 以降：
+
+```
+cobaltite check --dialect MF --directives 'PROTOTYPE"REQUIRED WARNING"' PROG.cbl
+```
+
+`cmd.exe` とバッチファイル：
+
+```
+cobaltite check --dialect MF --directives "PROTOTYPE\"REQUIRED WARNING\"" PROG.cbl
+```
+
+Windows PowerShell 5.1：`cobaltite` のすぐ後ろに `--%` を書きます。行の残りはそのまま渡され、`$dir` のような変数も値に置き換わりません。
+
+```
+cobaltite --% check --dialect MF --directives "PROTOTYPE\"REQUIRED WARNING\"" PROG.cbl
+```
+
+- `cmd.exe` と Windows PowerShell 5.1 で bash の書き方をすると、引用符が失われます。メッセージに `PROTOTYPEREQUIRED` と出たら、これが原因です。
+- `cobaltite.toml` の `directives`、`cobol.dir`、`$SET` はシェルを通りません。使うシェルが人によって違うときは、このどれかに書いてください。
+- sh、bash、`cmd.exe`、Windows PowerShell 5.1、PowerShell 7.6 で試しました。zsh と、PowerShell 7.0 から 7.2 は試していません。
 
 ### レベル：LANGLEVEL、MFLEVEL、MF
 

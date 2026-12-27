@@ -76,7 +76,7 @@ paths = ["copy"]
 cobaltite check --project . src/PROG.cbl
 ```
 
-**コマンドライン**。プロジェクトを使わないときに使います。括弧の書き方も意味は同じで、どのシェルでも引用符が失われません：
+**コマンドライン**。プロジェクトを使わないときに使います。括弧の書き方も意味は同じで、どのシェルでも同じように書けます（[値に空白があるとき](input/README.md#quotation-marks-on-the-command-line)）：
 
 ```
 cobaltite check --dialect MF --rules unix.toml --preprocess -I copy --directives "FOLDCOPYNAME(LOWER)" src/PROG.cbl
