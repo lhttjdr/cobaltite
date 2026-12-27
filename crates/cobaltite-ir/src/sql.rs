@@ -268,13 +268,13 @@ fn of_open_esql(s: &Rc<Tree>) -> Option<String> {
 }
 
 /// The levels other than `refuse` which `policy`, that of the source file, gives the points of
-/// EXEC SQL of behaviour no manual settles (`USQ`, docs/unspecified-behaviour.md): what a
+/// EXEC SQL and of the PL/SQL interpreter of behaviour no manual settles (`USQ`, `UPL`, docs/unspecified-behaviour.md): what a
 /// statement carries to run time ([`cobaltite_runtime::sql::Sql::unspecified`]), so that the
 /// interpreter, compiled programs and Java decide alike.
 pub(crate) fn sql_levels(policy: &Policy) -> Vec<(String, String)> {
     registry()
         .points()
-        .filter(|p| p.code.starts_with("USQ"))
+        .filter(|p| p.code.starts_with("USQ") || p.code.starts_with("UPL"))
         .map(|p| (p, policy.level_of(&p.code, Some(p))))
         .filter(|(_, level)| *level != Level::Refuse)
         .map(|(p, level)| (p.code.clone(), level.name().to_string()))

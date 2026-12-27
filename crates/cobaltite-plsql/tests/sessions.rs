@@ -759,3 +759,53 @@ fn a_charf_host_table_is_a_table_of_char_of_its_bytes_guid_f737a34f() {
     run_block("BEGIN :1(2) := 'ZZ'; :2 := LENGTH(:1(2)); END;", &mut binds, &mut NoSql, &mut Session::default(), &Options::default()).unwrap();
     assert_eq!(number_of(&binds[1]), Some("2000".into()));
 }
+
+/// The length of a parameter OUT or IN OUT of CHAR or NCHAR whose argument is a text of another type, which no manual tells
+/// (docs/evidence/plsql.md, plsql-char-parameters; PL/SQL Language Reference 19, ch. 13, "Formal Parameter Declaration"): refused before the
+/// block runs by default, and with `out_char` None that of the argument, as measured on Oracle Database Free 23.26.4, with a sign of it.
+#[test]
+fn the_length_of_a_char_parameter_out() {
+    let measured = Options { out_char: None, ..Options::default() };
+    let run_with = |options: &Options, kind: &str, mode: &str, ty: &str, value: &str| {
+        let text = format!("DECLARE V {ty}; PROCEDURE P(X {mode} {kind}) IS BEGIN :1 := LENGTH(X); X := {value}; :2 := LENGTH(X); END; BEGIN V := 'abc'; P(V); :3 := LENGTHB(V); END;");
+        let mut binds = vec![Bind { value: None, kind: BindKind::Number }; 3];
+        let mut session = Session::default();
+        let done = run(&text, &mut binds, &mut NoSql, &mut session, options).map(|_| binds.iter().map(|b| b.value.clone().unwrap_or("NULL".into())).collect::<Vec<_>>().join(" "));
+        (done, session.out_char_taken)
+    };
+    for (kind, mode, ty, value, lengths) in [
+        ("CHAR", "OUT", "VARCHAR2(10)", "'AB'", "NULL 10 10"),
+        ("CHAR", "IN OUT", "VARCHAR2(10)", "'AB'", "10 10 10"),
+        ("CHAR", "OUT", "VARCHAR2(32767)", "'AB'", "NULL 32767 32767"),
+        ("CHAR", "OUT", "VARCHAR2(10)", "'\u{3042}'", "NULL 8 10"),
+        ("CHAR", "OUT", "VARCHAR2(10 CHAR)", "'\u{3042}'", "NULL 10 12"),
+        ("CHAR", "OUT", "NVARCHAR2(7)", "'\u{3042}'", "NULL 7 14"),
+        ("NCHAR", "OUT", "VARCHAR2(10)", "'AB'", "NULL 10 10"),
+        ("NCHAR", "OUT", "NVARCHAR2(7)", "'AB'", "NULL 7 14"),
+    ] {
+        let of = format!("{kind} {mode} {ty} {value}");
+        assert_eq!(run_with(&measured, kind, mode, ty, value), (Ok(lengths.to_string()), true), "{of}");
+        let (done, taken) = run_with(&Options::default(), kind, mode, ty, value);
+        assert!(matches!(&done, Err(Failed::Refused(m)) if m.contains(cobaltite_plsql::OUT_CHAR)) && !taken, "{of}: {done:?}");
+    }
+    // Through a parameter without a length: that of the outermost argument. A longer value is ORA-06502 in the subprogram.
+    for (argument, between, value, given) in [
+        ("VARCHAR2(10)", "VARCHAR2", "'AB'", "10 10"),
+        ("NVARCHAR2(7)", "VARCHAR2", "'AB'", "7 7"),
+        ("VARCHAR2(10 CHAR)", "NVARCHAR2", "'AB'", "10 10"),
+        ("VARCHAR2(4)", "VARCHAR2", "'abcde'", "in P 4"),
+    ] {
+        let text = format!(
+            "DECLARE V {argument}; A VARCHAR2(20); PROCEDURE P(X OUT CHAR) IS BEGIN X := {value}; A := LENGTH(X); EXCEPTION WHEN VALUE_ERROR THEN A := 'in P'; X := 'z'; END; \
+             PROCEDURE O(Y OUT {between}) IS BEGIN P(Y); END; BEGIN O(V); :1 := A || ' ' || LENGTH(V); END;"
+        );
+        let mut binds = vec![Bind { value: None, kind: BindKind::Text }];
+        let mut session = Session::default();
+        run(&text, &mut binds, &mut NoSql, &mut session, &measured).unwrap_or_else(|e| panic!("{text}: {e:?}"));
+        assert_eq!((binds[0].value.as_deref(), session.out_char_taken), (Some(given), true), "{text}");
+        let refused = run(&text, &mut binds, &mut NoSql, &mut Session::default(), &Options::default());
+        assert!(matches!(&refused, Err(Failed::Refused(m)) if m.contains(cobaltite_plsql::OUT_CHAR)), "{text}: {refused:?}");
+    }
+    // An argument of the same type has a length of its own, by the manual.
+    assert_eq!(run_with(&Options::default(), "CHAR", "OUT", "CHAR(5)", "'AB'"), (Ok("NULL 5 5".into()), false));
+}

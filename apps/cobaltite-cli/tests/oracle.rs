@@ -2204,6 +2204,45 @@ fn t0535_way(source: &Path, options: &[&str], java: bool, level: Option<&str>, d
     cobaltite().args(["run", "--dialect", "ibm", "--sql", "oracle"]).args(&args).arg("--input").arg(database).arg(source).current_dir(work).output().unwrap()
 }
 
+/// UPL001: a parameter OUT CHAR has the length of its argument, a VARCHAR2 (docs/evidence/plsql.md, plsql-char-parameters). A PIC X(5) with
+/// PICX=VARCHAR2 is bound with at least 8191 characters, so that the block gives it a longer value, which is refused after the block, as no guide
+/// tells whether SQLWARN tells the cut (Pro*COBOL Programmer's Guide 26, 6.1.3.2). A VARCHAR2(5) of the block gives the five characters. The database, in run and in
+/// Java, and the interpreter with `measured` do the same.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_char_parameter_out_for_a_host_variable_upl001() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-upl001-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let mut wrong = Vec::new();
+    for (name, block, runs) in [
+        ("host", ["PROCEDURE GIVE(X OUT CHAR) IS", "BEGIN X := 'AB'; END;", "BEGIN GIVE(:NAME); END;"], false),
+        ("local", ["C VARCHAR2(5); PROCEDURE GIVE(X OUT CHAR) IS", "BEGIN X := 'AB'; END;", "BEGIN GIVE(C); :NAME := C; END;"], true),
+    ] {
+        let mut statements = vec!["    EXEC SQL EXECUTE DECLARE".to_string()];
+        statements.extend(block.map(|l| format!("    {l}")));
+        statements.extend(["    END-EXEC.", "    DISPLAY \"[\" NAME \"]\"."].map(String::from));
+        let source = work.join(format!("upl001-{name}.cbl"));
+        fs::write(&source, t0535_program("UPL001", &["01 NAME PIC X(5) VALUE \"xyz\"."], &statements)).unwrap();
+        for (way, java, plsql) in [("run", false, "database"), ("java", true, "database"), ("interpreter", false, "interpreter")] {
+            let database = work.join(format!("{plsql}.toml"));
+            fs::write(&database, format!("format = 1\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"{plsql}\"\n")).unwrap();
+            let o = t0535_way(&source, &["PICX=VARCHAR2"], java, Some("UPL001=measured"), &database, &work);
+            let (out, errors) = (String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned());
+            let right = if runs {
+                o.status.success() && out == "BEFORE\n[AB   ]\n" && errors.contains("UPL001") == (plsql == "interpreter")
+            } else {
+                !o.status.success() && out == "BEFORE\n" && errors.contains("the block gives \"AB ") && errors.contains(" to :NAME, which has 5 bytes")
+            };
+            if !right {
+                wrong.push(format!("{name} {way}:\n{}", shown(&o)));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+    let _ = fs::remove_dir_all(&work);
+}
+
 /// USQ056 for the elements of a host table (T0535): where NLS_LANG is not the database character set (US7ASCII at a
 /// database in AL32UTF8), a block which gives an element of a host table of VARCHAR2 (PIC X(8000) with PICX=VARCHAR2, bound
 /// as a PL/SQL table, Pro*COBOL Programmer's Guide 10.2, 6-10; 4-34 to 4-37) more than the 8000 characters of NLS_LANG

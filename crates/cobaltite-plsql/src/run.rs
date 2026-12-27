@@ -60,11 +60,18 @@ pub struct Options {
     /// size: 32764 by default, that of a database and NLS_LANG both in AL32UTF8. The caller, which
     /// knows both character sets, sets it (cobaltite-description, `Interpreted::text_bind`; T0455).
     pub text_bind: u32,
+    /// The length of a parameter OUT or IN OUT of CHAR or NCHAR whose argument is a text of another type, which no manual tells
+    /// (docs/evidence/plsql.md, plsql-char-parameters): `Some` with why such a call is refused, `None` to take that of the argument, as
+    /// Oracle Database Free 23.26.4 does. The caller decides it (cobaltite-description, UPL001).
+    pub out_char: Option<String>,
 }
+
+/// Why a call with such a parameter is refused.
+pub const OUT_CHAR: &str = "an OUT or IN OUT parameter of CHAR or NCHAR whose argument is of another type, as no manual tells its length";
 
 impl Default for Options {
     fn default() -> Options {
-        Options { version: "26".into(), charset: None, text_bind: 32764 }
+        Options { version: "26".into(), charset: None, text_bind: 32764, out_char: Some(OUT_CHAR.into()) }
     }
 }
 
@@ -3656,8 +3663,10 @@ impl<'a> Checker<'_, '_, 'a> {
                 wrong_type = true;
             } else if p.mode != ParameterMode::In && of_any_length(&p.data_type) {
                 if let (Some(w), Some(h)) = (&want, &have) {
-                    if !same_char(h, w) {
-                        self.refuse("an OUT or IN OUT parameter of CHAR or NCHAR whose argument is of another type, as no manual tells its length".into());
+                    if of_argument(h, w).is_none() {
+                        self.refuse("an OUT or IN OUT parameter of CHAR or NCHAR whose argument is no text, as neither a manual nor a measurement tells its length".into());
+                    } else if let (false, Some(why)) = (same_char(h, w), self.m.options.out_char.clone()) {
+                        self.refuse(why);
                     }
                 }
             }
@@ -7391,6 +7400,29 @@ fn same_char(a: &Type, b: &Type) -> bool {
     matches!((a, b), (Type::Char { .. }, Type::Char { .. }) | (Type::Nchar { .. }, Type::Nchar { .. }))
 }
 
+/// Whether the type of a parameter is VARCHAR2 or NVARCHAR2, which has no length there.
+fn varchar_of_any_length(t: &DataType) -> bool {
+    t.attribute.is_none() && t.sizes.is_empty() && matches!(t.name.as_slice(), [one] if matches!(one.text.as_str(), "VARCHAR2" | "VARCHAR" | "STRING" | "NVARCHAR2"))
+}
+
+/// The type of a parameter OUT or IN OUT of `to`, a text of any length, whose argument is of the type `from`: the length of the argument, in its bytes
+/// or its characters (measured at Oracle Database Free 23.26.4 in AL32UTF8 and JA16SJIS: VARCHAR2(10) 10 bytes, VARCHAR2(10 CHAR) and
+/// NVARCHAR2(7) that many characters). An argument which is such a parameter itself has the length of its own argument, and a longer value is ORA-06502 at
+/// the assignment in the subprogram (measured there too). `None` for an argument which is no text.
+fn of_argument(from: &Type, to: &Type) -> Option<Type> {
+    let (size, chars) = match from {
+        Type::Char { size, chars } | Type::Varchar2 { size, chars } => (*size, *chars),
+        Type::Nchar { size } | Type::Nvarchar2 { size } => (*size, true),
+        _ => return None,
+    };
+    Some(match to {
+        Type::Nchar { .. } => Type::Nchar { size },
+        Type::Nvarchar2 { .. } => Type::Nvarchar2 { size },
+        Type::Varchar2 { .. } => Type::Varchar2 { size, chars },
+        _ => Type::Char { size, chars },
+    })
+}
+
 /// The value which an IN parameter or RETURN gets, with its type: CHAR of any length has that of the value (by the manual, and measured). "RETURN datatype declares a hidden formal
 /// parameter" (LR 19, "Formal Parameters of Constrained Subtypes").
 fn passed(v: Value, ty: Type, any_length: bool, not_null: bool, at: Pos) -> Done<(Type, Value)> {
@@ -9646,11 +9678,20 @@ impl Machine<'_> {
                         ExprKind::Bind(b) => self.bind(b),
                         _ => return Err(not_yet("an OUT or IN OUT argument which is a part of a record or a collection")),
                     };
-                    // CHAR has no length there; the argument, where it is one too, has.
-                    let ty = match (of_any_length(&p.data_type), &self.variable(place).data_type) {
-                        (false, _) => ty,
-                        (true, actual) if same_char(actual, &ty) => actual.clone(),
-                        (true, _) => return Err(Stop::Refused("an OUT or IN OUT parameter of CHAR or NCHAR whose argument is of another type, which the compilation refuses".into())),
+                    // CHAR has no length there; the argument has.
+                    let ty = if of_any_length(&p.data_type) {
+                        let actual = self.variable(place).data_type.clone();
+                        let Some(of) = of_argument(&actual, &ty) else {
+                            return Err(Stop::Refused("an OUT or IN OUT parameter of CHAR or NCHAR whose argument is no text, which the compilation refuses".into()));
+                        };
+                        if !same_char(&actual, &ty) {
+                            self.session.out_char_taken = true;
+                        }
+                        of
+                    } else if varchar_of_any_length(&p.data_type) {
+                        of_argument(&self.variable(place).data_type, &ty).unwrap_or(ty)
+                    } else {
+                        ty
                     };
                     let v = if p.mode == ParameterMode::InOut {
                         let x = self.variable(place).value.clone();

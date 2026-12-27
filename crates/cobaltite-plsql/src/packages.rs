@@ -20,6 +20,8 @@ pub struct Session {
     /// The subprograms which CREATE stored, and later its packages.
     pub(super) stored: stored::Stored,
     random: RefCell<Random>,
+    /// A call since the last block took the length of an argument for a parameter OUT CHAR (`Options::out_char`); the caller sets it back.
+    pub out_char_taken: bool,
 }
 
 /// The buffer of DBMS_OUTPUT.

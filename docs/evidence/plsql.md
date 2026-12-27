@@ -410,7 +410,23 @@ The interpreter follows chapter 12 of the PL/SQL Language Reference 23 and the p
 <a id="plsql-char-parameters"></a>
 ## PL/SQL: the length of a CHAR parameter OUT or IN OUT
 
-No manual tells the length which a parameter `OUT CHAR` or `IN OUT CHAR` has when its argument is not a CHAR, a VARCHAR2 for example: whether a value is blank-padded, and to what. So the interpreter refuses such a call. With a CHAR argument it takes the length of the argument.
+No manual tells the length which a parameter `OUT CHAR` or `IN OUT CHAR` has when its argument is not a CHAR, a VARCHAR2 for example: whether a value is blank-padded, and to what. So the interpreter refuses such a call by default: it is the point `UPL001` ([unspecified behaviour](../unspecified-behaviour.md#points-of-the-plsql-interpreter)). With a CHAR argument it takes the length of the argument.
+
+- **Measured** at Oracle Database Free 23.26.4, the same at databases in AL32UTF8 and JA16SJIS: the length of the argument, also with IN OUT, where the value which goes in is padded too.
+
+  | Argument | Length of `OUT CHAR` |
+  |---|---|
+  | CHAR(5) | 5 |
+  | VARCHAR2(10) | 10 bytes |
+  | VARCHAR2(10 CHAR) | 10 characters |
+  | VARCHAR2(32767) | 32767 bytes |
+  | NVARCHAR2(7), NCHAR(5) | 7 and 5 characters |
+  | a bind variable | the size of the bind in the database character set |
+
+  `OUT NCHAR` has the length of a VARCHAR2(10), an NVARCHAR2(7) and a CHAR(5) likewise.
+- **Every text**, measured at the same databases: a parameter `OUT` or `IN OUT` of VARCHAR2 or NVARCHAR2 has the length of its argument too. The interpreter does so by default, as nothing is padded there.
+  - A longer value is ORA-06502 "character string buffer too small" at the assignment in the subprogram, whose handler can take it.
+  - An argument which is such a parameter itself passes on the length of its own argument, also between stored subprograms.
 
 - **What the manuals say.**
   - The data type of a parameter "cannot include a constraint" (PL/SQL Language Reference 19, ch. 13, "Formal Parameter Declaration"); the argument does not inherit the size of a VARCHAR2 subtype (ch. 8, "Formal Parameters of Constrained Subtypes", Example 8-10). Neither names CHAR.

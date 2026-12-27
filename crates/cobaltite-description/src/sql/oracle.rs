@@ -1902,6 +1902,84 @@ mod plsql_cases {
         assert!(wrong.is_empty(), "{} of {count} runs are not as the cases say:\n{}", wrong.len(), wrong.join("\n\n"));
     }
 
+    /// UPL001: the length of a parameter OUT or IN OUT of CHAR or NCHAR whose argument is a text of another type, which no manual tells
+    /// (docs/evidence/plsql.md, plsql-char-parameters): that of the argument, by Oracle Database Free 23.26.4 in AL32UTF8 and in JA16SJIS, and the same by the
+    /// interpreter with `measured`.
+    #[test]
+    #[ignore = "needs an Oracle database: set COBALTITE_ORACLE and COBALTITE_ORACLE_JA16SJIS, see tools/oracle-test.sh"]
+    fn the_length_of_a_char_parameter_out_upl001() {
+        let levels = [("UPL001".to_string(), "measured".to_string())];
+        let mut wrong: Vec<String> = Vec::new();
+        for db_env in ["COBALTITE_ORACLE", "COBALTITE_ORACLE_JA16SJIS"] {
+            let Ok(at) = std::env::var(db_env) else {
+                eprintln!("Skipped: {db_env} is not set, see tools/oracle-db.sh");
+                continue;
+            };
+            let open = || {
+                let mut db = Oracle::new(at.clone(), Some(23));
+                db.connect("COBALTITE", "COBALTITE", None).unwrap();
+                db
+            };
+            let mut oracle = open();
+            let mut interpreter = Interpreted::new(Some(Box::new(open())), 23);
+            // The interpreter counts by the character set of the database, which CONNECT tells it.
+            interpreter.connect("COBALTITE", "COBALTITE", None).unwrap();
+            interpreter.out_char(super::super::decide_at("UPL001", &levels));
+            for (kind, mode, ty, value, as_char) in [
+                ("CHAR", "OUT", "VARCHAR2(10)", "'AB'", "0 10 10"),
+                ("CHAR", "IN OUT", "VARCHAR2(10)", "'AB'", "10 10 10"),
+                ("CHAR", "OUT", "VARCHAR2(32767)", "'AB'", "0 32767 32767"),
+                ("CHAR", "OUT", "NVARCHAR2(7)", "'AB'", "0 7 14"),
+                ("CHAR", "OUT", "NCHAR(5)", "'AB'", "0 5 10"),
+                ("CHAR", "OUT", "VARCHAR2(10)", "'\u{3042}'", ""),
+                ("CHAR", "OUT", "VARCHAR2(10 CHAR)", "'\u{3042}'", ""),
+                ("NCHAR", "OUT", "VARCHAR2(10)", "'AB'", "0 10 10"),
+                ("NCHAR", "OUT", "NVARCHAR2(7)", "'AB'", "0 7 14"),
+                ("NCHAR", "OUT", "CHAR(5)", "'AB'", "0 5 5"),
+            ] {
+                let block = format!(
+                    "DECLARE V {ty}; A NUMBER; B NUMBER; PROCEDURE P(X {mode} {kind}) IS BEGIN A := NVL(LENGTH(X), 0); X := {value}; B := LENGTH(X); END; \
+                     BEGIN V := 'abc'; P(V); :1 := A || ' ' || B || ' ' || LENGTHB(V); END;"
+                );
+                let shown = [&mut oracle as &mut dyn Database, &mut interpreter as &mut dyn Database].map(|db| {
+                    let mut binds = [Bind { value: None, kind: BindKind::Text, declared: 0 }];
+                    match db.execute(&Chars::utf8(&block), &mut binds) {
+                        Ok(_) => binds[0].value.as_ref().map(|c| String::from_utf8_lossy(&c.0).into_owned()).unwrap_or_default(),
+                        Err(e) => format!("{e:?}"),
+                    }
+                });
+                assert_eq!(shown[0], shown[1], "{db_env}: {block}");
+                assert!(as_char.is_empty() || shown[0] == as_char, "{db_env}: {block}: {shown:?}");
+            }
+            // Through a parameter without a length, and a value longer than the argument, which is ORA-06502 in the subprogram.
+            for argument in ["VARCHAR2(10)", "VARCHAR2(10 CHAR)", "CHAR(10)", "NVARCHAR2(7)"] {
+                for between in ["VARCHAR2", "CHAR", "NVARCHAR2"] {
+                    for (kind, mode) in [("CHAR", "OUT"), ("CHAR", "IN OUT"), ("NCHAR", "OUT"), ("NCHAR", "IN OUT")] {
+                        for value in ["'q'", "'abcdefghijk'", "'\u{3042}'"] {
+                            let block = format!(
+                                "DECLARE V {argument} := 'abc'; A VARCHAR2(200); PROCEDURE P(X {mode} {kind}) IS BEGIN X := {value}; A := LENGTH(X) || ' ' || LENGTHB(X); \
+                                 EXCEPTION WHEN VALUE_ERROR THEN A := 'in P'; X := 'z'; END; PROCEDURE O(Y {mode} {between}) IS BEGIN P(Y); A := A || ' ' || LENGTH(Y); \
+                                 EXCEPTION WHEN VALUE_ERROR THEN A := A || ' in O'; Y := 'y'; END; BEGIN O(V); :1 := A || ' ' || LENGTH(V) || ' ' || LENGTHB(V) || V; \
+                                 EXCEPTION WHEN VALUE_ERROR THEN :1 := A || ' after'; END;"
+                            );
+                            let shown = [&mut oracle as &mut dyn Database, &mut interpreter as &mut dyn Database].map(|db| {
+                                let mut binds = [Bind { value: None, kind: BindKind::Text, declared: 0 }];
+                                match db.execute(&Chars::utf8(&block), &mut binds) {
+                                    Ok(_) => binds[0].value.as_ref().map(|c| String::from_utf8_lossy(&c.0).into_owned()).unwrap_or_default(),
+                                    Err(e) => format!("{e:?}"),
+                                }
+                            });
+                            if shown[0] != shown[1] {
+                                wrong.push(format!("{db_env}: {block}\n  Oracle {}\n  here   {}", shown[0], shown[1]));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
+    }
+
     /// How large a text bind variable is for PL/SQL, by Oracle Database Free 23.26.4 and by the
     /// interpreter beside it, for each NLS_LANG at a database in AL32UTF8 and one in JA16SJIS: the
     /// bytes of the value which a block gives it, or the ORA code. The database path binds it as a

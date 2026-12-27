@@ -412,7 +412,23 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 <a id="plsql-char-parameters"></a>
 ## PL/SQL：OUT 或 IN OUT 的 CHAR 参数的长度
 
-实参不是 CHAR（例如 VARCHAR2）时，没有手册说明 `OUT CHAR` 或 `IN OUT CHAR` 参数的长度：值是否补空格、补到多长。因此解释器拒绝这样的调用。实参是 CHAR 时，取实参的长度。
+实参不是 CHAR（例如 VARCHAR2）时，没有手册说明 `OUT CHAR` 或 `IN OUT CHAR` 参数的长度：值是否补空格、补到多长。因此解释器默认拒绝这样的调用，这是点 `UPL001`（[手册未规定的行为](../unspecified-behaviour.md#plsql-解释器的点)）。实参是 CHAR 时，取实参的长度。
+
+- **实测**，Oracle Database Free 23.26.4，AL32UTF8 和 JA16SJIS 的数据库结果相同：取实参的长度；IN OUT 也一样，传入的值同样补空格。
+
+  | 实参 | `OUT CHAR` 的长度 |
+  |---|---|
+  | CHAR(5) | 5 |
+  | VARCHAR2(10) | 10 字节 |
+  | VARCHAR2(10 CHAR) | 10 个字符 |
+  | VARCHAR2(32767) | 32767 字节 |
+  | NVARCHAR2(7)、NCHAR(5) | 7 个和 5 个字符 |
+  | 绑定变量 | 绑定在数据库字符集中的大小 |
+
+  `OUT NCHAR` 对 VARCHAR2(10)、NVARCHAR2(7) 和 CHAR(5) 也同样取其长度。
+- **各种文本**，在同样的数据库上实测：VARCHAR2 或 NVARCHAR2 的 `OUT` 或 `IN OUT` 参数也取实参的长度。这里不补空格，因此解释器默认就这样做。
+  - 更长的值在子程序内赋值时报 ORA-06502 "character string buffer too small"，子程序的异常处理可以捕获它。
+  - 实参本身是这样的参数时，传下去的是它自己的实参的长度，存储子程序之间也一样。
 
 - **手册的说法。**
   - 参数的数据类型 "cannot include a constraint"（PL/SQL Language Reference 19，第 13 章，"Formal Parameter Declaration"）；实参不继承 VARCHAR2 子类型的长度（第 8 章，"Formal Parameters of Constrained Subtypes"，Example 8-10）。两处都没有提到 CHAR。

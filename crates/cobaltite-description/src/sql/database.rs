@@ -461,6 +461,10 @@ pub trait Database {
     fn charsets_differ(&self) -> bool {
         false
     }
+    /// The decision at UPL001, before each statement: whether the interpreter of PL/SQL takes the length of the argument for a parameter
+    /// OUT or IN OUT of CHAR whose argument is a text of another type, which no manual tells. The others do nothing with it: Oracle
+    /// has a length for it.
+    fn out_char(&mut self, _decided: Result<cobaltite_rules::unspecified::Decision<'static>, String>) {}
     /// After a block of the interpreter of PL/SQL: the bytes of a value which it gave a text bind
     /// variable, and the bytes of the bind of the client to which it cut it, as Oracle does where
     /// NLS_LANG is not the database character set (USQ056, `to_database::usq056_after`). Taken, so
@@ -1026,6 +1030,10 @@ impl Database for Logged {
 
     fn charsets_differ(&self) -> bool {
         self.inner.charsets_differ()
+    }
+
+    fn out_char(&mut self, decided: Result<cobaltite_rules::unspecified::Decision<'static>, String>) {
+        self.inner.out_char(decided)
     }
 
     fn text_cut(&mut self) -> Option<(usize, u32)> {

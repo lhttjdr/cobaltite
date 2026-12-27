@@ -406,6 +406,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UOO131` | `unspecified.objects.class-name-of-class-object` | unknown | MF | refuse |
 | `UOO132` | `unspecified.objects.deep-copy-of-cobol-object` | unknown | MF | refuse |
 | `UOO133` | `unspecified.objects.what-didnt-i-understand-case` | unknown | MF | refuse |
+| `UPL001` | `unspecified.plsql.out-char-length` | unknown | ORACLE | refuse, measured |
 | `URR014` | `unspecified.run.declaratives-after-close-mf` | unknown | MF | refuse, unguaranteed |
 | `URR015` | `unspecified.run.first-declarative-mf` | unknown | MF | refuse, unguaranteed |
 | `URR020` | `unspecified.run.sort-return-mf` | unknown | MF | refuse, unguaranteed |
@@ -1194,6 +1195,16 @@ Rows of the inventory without a code:
 - No point, as it is a limit of Cobaltite: `USQ024` (Cobaltite sends and gets characters), `USQ026` (no setting for the code page of the client yet); `USQ025` is a label, not a refusal; `USQ049` is the user's decision of 2026-12-22.
 - Not moved yet: `USQ014` and `USQ015` (CALL "SQLROWIDGET" is a CALL, which carries no policy), `USQ012` (a decoder without the statement), `USQ048` (the option COMP5, refused while the options are read), `USQ050` (COBSQL, in `cobaltite-semantics`).
 
+## Points of the PL/SQL interpreter
+
+`UPL001`: a subprogram has a parameter OUT or IN OUT of CHAR or NCHAR, and its argument is a text of another type, such as a VARCHAR2. No manual tells the length of the parameter. It is refused by default, before the block runs; `measured` gives it the length of the argument, as Oracle Database Free 23.26.4 does, with a warning; `unguaranteed` refuses, as no choice is recorded.
+
+- The length is that of the declaration of the argument, in bytes or characters: an `OUT CHAR` for a VARCHAR2(10) is 10 bytes long, for a VARCHAR2(10 CHAR) or an NVARCHAR2(10) 10 characters. The value comes back blank-padded to it, and a longer one is ORA-06502 at the assignment in the subprogram. Where the argument is itself a parameter without a length, the length is that of its own argument. For a host variable it is the size of the bind, at least 8191 characters: the value is longer than a shorter host variable and is refused after the block, as with `plsql = "database"`.
+- An argument which is no text, such as a NUMBER or a CLOB, is refused at every level.
+- It is a point of `plsql = "interpreter"` only. With `plsql = "database"` Oracle decides. A program with `plsql = "interpreter"` is not translated to Java.
+- Tests: `a_char_out_parameter_of_another_type_in_the_guide` (cobaltite-interp, both levels), `the_length_of_a_char_parameter_out_upl001` (cobaltite-description, with Oracle at both character sets), `a_char_parameter_out_for_a_host_variable_upl001` (cobaltite-cli, with Oracle), `the_length_of_a_char_parameter_out` (registry).
+- The search is in [evidence.md](evidence/plsql.md#plsql-char-parameters).
+
 ## JSON
 
 Points reach the JSON of `check`, `run` and `test` by one path.
@@ -1255,10 +1266,10 @@ The three must do the same at every level.
 
 ## Inventory
 
-[unspecified-inventory.tsv](unspecified-inventory.tsv) has 665 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+[unspecified-inventory.tsv](unspecified-inventory.tsv) has 666 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
 
-- 447 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 176 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503, 2 by T0529, 1 by T0532, 1 by T0535, 5 by T0543, 1 by T0541, 5 by T0589, 1 by T0603, 6 by T0607, 10 by T0609, 3 by T0604, 2 by T0596, 1 by T0545, 3 by T0624, 1 by T0575, 1 by T0561, 5 by T0640, 1 by T0641, 1 by T0632, 1 by T0634, 1 by T0648, 1 by T0601, 2 by T0616, 2 by T0513, 4 by T0595, 1 by T0661, 8 for `UCA030` to `UCA037`, 1 for `UCA040`, 1 for `USQ114`, 36 by T0637, 31 of them for points which had none).
-- Classes are first guesses: 58 `undefined`, 7 `unspecified`, 600 `unknown`.
+- 447 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 177 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503, 2 by T0529, 1 by T0532, 1 by T0535, 5 by T0543, 1 by T0541, 5 by T0589, 1 by T0603, 6 by T0607, 10 by T0609, 3 by T0604, 2 by T0596, 1 by T0545, 3 by T0624, 1 by T0575, 1 by T0561, 5 by T0640, 1 by T0641, 1 by T0632, 1 by T0634, 1 by T0648, 1 by T0601, 2 by T0616, 2 by T0513, 4 by T0595, 1 by T0661, 8 for `UCA030` to `UCA037`, 1 for `UCA040`, 1 for `USQ114`, 1 for `UPL001`, 36 by T0637, 31 of them for points which had none).
+- Classes are first guesses: 58 `undefined`, 7 `unspecified`, 601 `unknown`.
 - Every registered point has a row, under its code or under the proposed one whose status names it (test `every_point_has_a_row_in_the_inventory`, crates/cobaltite-rules).
 - Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
 
@@ -1281,10 +1292,11 @@ The three must do the same at every level.
 | `UDL` | 3 | 3 unknown | none |
 | `UTP` | 21 | 9 undefined, 12 unknown | none |
 | `USR` | 10 | 1 undefined, 9 unknown | none |
+| `UPL` | 1 | 1 unknown | Oracle Free |
 
 What the inventory shows:
 
-- 13 points of the registry have a measured value: `UCA001`, `UCA002`, `UDT044` and `UDT045` on GnuCOBOL; `USQ006` to `USQ008`, `USQ051`, `USQ056`, `USQ060` to `USQ062` and `USQ068` on Oracle Database Free.
+- 14 points of the registry have a measured value: `UCA001`, `UCA002`, `UDT044` and `UDT045` on GnuCOBOL; `USQ006` to `USQ008`, `USQ051`, `USQ056`, `USQ060` to `USQ062`, `USQ068` and `UPL001` on Oracle Database Free.
 - The 14 points of screens (`USC`) with a GnuCOBOL source can still be measured.
 - Of the 52 SQL points, those of Micro Focus OpenESQL have no source. Each Pro*COBOL point needs a check of whether the database or SQLLIB decides it; only the first can be measured.
 - MQ: the byte order of an MQLONG field where the program declares no binary item, and the COBOL declaration of MQSD, which differs from the C one.

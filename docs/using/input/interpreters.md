@@ -41,7 +41,8 @@ plsql = "interpreter"
   [evidence.md](../../evidence/plsql.md#plsql-overloads)). NOCOPY, AUTHID and clauses of CREATE other than OR
   REPLACE and EDITIONABLE are refused.
 - A subprogram with a parameter `OUT CHAR` or `IN OUT CHAR` (or NCHAR), whose argument is not a CHAR, is refused before the block runs, also a stored one and by CALL:
-  `not supported yet in PL/SQL: an OUT or IN OUT parameter of CHAR or NCHAR whose argument is of another type, as no manual tells its length`.
+  `not supported yet in PL/SQL: an OUT or IN OUT parameter of CHAR or NCHAR whose argument is of another type, as no manual tells its length` (`UPL001`).
+  - `--unspecified UPL001=measured` takes the length of the argument, as Oracle Database Free does, with a warning ([unspecified behaviour](../../unspecified-behaviour.md#points-of-the-plsql-interpreter)). It serves a variable of the block. A host variable is bound with at least 8191 characters, so that the padded value is longer than it and is refused after the block, also with `plsql = "database"`. An argument which is no text is refused also then.
   - Hit: a variable of VARCHAR2, and a host variable which is no CHAR: `PIC X` with `PICX=VARCHAR2`, and VARCHAR.
   - Not hit: `PIC X` with `PICX=CHARF`, the default, a CHAR variable, and parameters `IN CHAR`.
   - With `PIC X(5)` for NAME, this block is refused with `PICX=VARCHAR2`:
@@ -70,7 +71,7 @@ plsql = "interpreter"
   END-EXEC
   ```
 
-  - Or change the parameter to VARCHAR2, compile with `PICX=CHARF`, or use `plsql = "database"`.
+  - Or change the parameter to VARCHAR2, or compile with `PICX=CHARF`.
   - Searched: [evidence.md](../../evidence/plsql.md#plsql-char-parameters). Test: `a_char_out_parameter_of_another_type_in_the_guide` (cobaltite-interp).
 - DBMS_LOB works on the internal LOBs of a block, without the database or answers: CLOB, BLOB and NCLOB variables, temporary LOBs (CREATETEMPORARY and FREETEMPORARY), assignment of text to CLOB or NCLOB, and OPEN, CLOSE, ISOPEN, GETLENGTH, READ, WRITE, WRITEAPPEND, APPEND, ERASE, TRIM, SUBSTR, INSTR, COPY and COMPARE ([evidence.md](../../evidence/plsql.md#plsql-dbms-lob)). A locator of a LOB as a bind variable of a block is refused, as the LOB is of the description or of the database.
 - Time zones: TIMESTAMP WITH TIME ZONE and TIMESTAMP WITH LOCAL TIME ZONE variables and literals with an offset, SESSIONTIMEZONE, DBTIMEZONE, CURRENT_TIMESTAMP, LOCALTIMESTAMP, SYSTIMESTAMP, FROM_TZ, SYS_EXTRACT_UTC, TZ_OFFSET, AT TIME ZONE and AT LOCAL, and EXTRACT of TIMEZONE_HOUR, TIMEZONE_MINUTE, TIMEZONE_REGION and TIMEZONE_ABBR ([evidence.md](../../evidence/plsql.md#plsql-time-zones)). A block reads the session's and the database's time zones from the database when its text has a word of time zones; without a database they are `+00:00`. A time zone region (Europe/Paris, US/Eastern) is refused where its offset is needed, as it needs the time zone file of the database.

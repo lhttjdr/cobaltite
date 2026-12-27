@@ -28,7 +28,7 @@ final class Unspecified {
     }
 
     /** Code, name, class, level, decision, value, source, version of the source, text. */
-    private static final String[][] DECISIONS = java.util.stream.Stream.of(uar(), uca(), uci(), udi(), udt(), ufi(), umq(), unc(), uoo(), urr(), usc(), usq(), usr(), utp(), uxj())
+    private static final String[][] DECISIONS = java.util.stream.Stream.of(uar(), uca(), uci(), udi(), udt(), ufi(), umq(), unc(), uoo(), upl(), urr(), usc(), usq(), usr(), utp(), uxj())
             .flatMap(java.util.Arrays::stream).toArray(String[][]::new);
 
     private static String[][] uar() {
@@ -739,6 +739,14 @@ final class Unspecified {
         {"UOO133", "unspecified.objects.what-didnt-i-understand-case", "unknown", "refuse", "refuse", null, null, null, "UOO133 unspecified.objects.what-didnt-i-understand-case, unknown: whatdidntIUnderstand of a message name with upper case letters is not settled by the manuals (searched: clbase25 of the class library reference of Server Express 2.0 and 4.0 SP2, and OOCTRL(+F) (optrbl of Server Express 4.0 SP2), which does not tell whether it folds a name in an item); no level accepts it"},
         {"UOO133", "unspecified.objects.what-didnt-i-understand-case", "unknown", "measured", "refuse", null, null, null, "UOO133 unspecified.objects.what-didnt-i-understand-case, unknown: whatdidntIUnderstand of a message name with upper case letters is not settled by the manuals (searched: clbase25 of the class library reference of Server Express 2.0 and 4.0 SP2, and OOCTRL(+F) (optrbl of Server Express 4.0 SP2), which does not tell whether it folds a name in an item); measured was asked, but no source may be measured for MF; no level accepts it"},
         {"UOO133", "unspecified.objects.what-didnt-i-understand-case", "unknown", "unguaranteed", "refuse", null, null, null, "UOO133 unspecified.objects.what-didnt-i-understand-case, unknown: whatdidntIUnderstand of a message name with upper case letters is not settled by the manuals (searched: clbase25 of the class library reference of Server Express 2.0 and 4.0 SP2, and OOCTRL(+F) (optrbl of Server Express 4.0 SP2), which does not tell whether it folds a name in an item); unguaranteed was asked, but no choice is recorded; no level accepts it"},
+        };
+    }
+
+    private static String[][] upl() {
+        return new String[][] {
+        {"UPL001", "unspecified.plsql.out-char-length", "unknown", "refuse", "refuse", null, null, null, "UPL001 unspecified.plsql.out-char-length, unknown: the length of a parameter OUT or IN OUT of CHAR or NCHAR of a subprogram of PL/SQL whose argument is a text of another type, such as a VARCHAR2, and so to what length the value is blank-padded is not settled by the manuals (searched: PL/SQL User's Guide 2.3 to 10.2 and PL/SQL Language Reference 11.1 to 26 (Formal Parameter Declaration; Formal Parameters of Constrained Subtypes, Example 8-10); Pro*COBOL Programmer's Guide 10.2 and 19c; OCI and JDBC 19c; the web; docs/evidence/plsql.md, plsql-char-parameters); [unspecified] in cobaltite.toml or --unspecified UPL001=<level> accepts it with measured"},
+        {"UPL001", "unspecified.plsql.out-char-length", "unknown", "measured", "accept", "of-argument", "oracle-free", "23.26.4", "UPL001 unspecified.plsql.out-char-length, unknown: the length of a parameter OUT or IN OUT of CHAR or NCHAR of a subprogram of PL/SQL whose argument is a text of another type, such as a VARCHAR2, and so to what length the value is blank-padded: the value of-argument measured on Oracle Database Free 23.26.4 is used"},
+        {"UPL001", "unspecified.plsql.out-char-length", "unknown", "unguaranteed", "refuse", null, null, null, "UPL001 unspecified.plsql.out-char-length, unknown: the length of a parameter OUT or IN OUT of CHAR or NCHAR of a subprogram of PL/SQL whose argument is a text of another type, such as a VARCHAR2, and so to what length the value is blank-padded is not settled by the manuals (searched: PL/SQL User's Guide 2.3 to 10.2 and PL/SQL Language Reference 11.1 to 26 (Formal Parameter Declaration; Formal Parameters of Constrained Subtypes, Example 8-10); Pro*COBOL Programmer's Guide 10.2 and 19c; OCI and JDBC 19c; the web; docs/evidence/plsql.md, plsql-char-parameters); unguaranteed was asked, but no choice is recorded; [unspecified] in cobaltite.toml or --unspecified UPL001=<level> accepts it with measured"},
         };
     }
 

@@ -2097,7 +2097,9 @@ fn charf_host_variables_by_the_interpreter_guid_c6e97cc3() {
 /// A parameter OUT CHAR whose argument is no CHAR: no manual tells its length (docs/evidence/plsql.md, plsql-char-parameters), so that the
 /// interpreter refuses the block before it runs. The two examples of docs/using/input/interpreters.md, in each language, with the message which it quotes:
 /// the first is refused for a VARCHAR2 host variable (PICX=VARCHAR2, Pro*COBOL Programmer's Guide 10.2, 14-25) and runs with PICX=CHARF, the
-/// default; the second runs with both. So does a stored procedure by CALL.
+/// default; the second runs with both. So does a stored procedure by CALL. That is the point UPL001: with `measured` the length is
+/// that of the argument, for a VARCHAR2 of the block that of its declaration, for a host variable that of its bind, which is longer, so that the value is refused after the
+/// block, as with the database (cli tests/oracle.rs `a_char_parameter_out_for_a_host_variable_upl001`). An argument which is no text is refused at both levels.
 #[test]
 fn a_char_out_parameter_of_another_type_in_the_guide() {
     let toml = "[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
@@ -2110,7 +2112,12 @@ fn a_char_out_parameter_of_another_type_in_the_guide() {
     let refused = |procedure: &str| {
         let (out, result) = run(procedure, Picx::Varchar2);
         assert_eq!(out, "BEFORE\n", "{procedure}");
-        assert!(result.as_ref().is_err_and(|e| e.contains(why)), "{procedure}: {result:?}");
+        assert!(result.as_ref().is_err_and(|e| e.contains(why) && e.contains("(UPL001 unspecified.plsql.out-char-length, unknown: ")), "{procedure}: {result:?}");
+    };
+    let too_long = |procedure: &str| {
+        let (out, result) = with_unspecified("UPL001=measured", || run(procedure, Picx::Varchar2));
+        assert_eq!(out, "BEFORE\n", "{procedure}");
+        assert!(result.as_ref().is_err_and(|e| e.contains("the block gives \"") && e.contains(" to :NAME, which has 5 bytes") && !e.contains("UPL001")), "{procedure}: {result:?}");
     };
     for guide in ["docs/using", "docs/zh/using", "docs/ja/using"] {
         let path = format!("{}/../../{guide}/input/interpreters.md", env!("CARGO_MANIFEST_DIR"));
@@ -2121,13 +2128,26 @@ fn a_char_out_parameter_of_another_type_in_the_guide() {
         let program = |example: &str| format!("MOVE 'xyz' TO NAME. DISPLAY 'BEFORE'.\n{example}.\nDISPLAY '[' NAME ']' SQLCODE.");
         refused(&program(first));
         let right = ("BEFORE\n[AB   ]+0000000000\n".to_string(), Ok(0));
+        too_long(&program(first));
         assert_eq!(run(&program(first), Picx::Charf), right, "{path}");
         assert_eq!(run(&program(second), Picx::Charf), right, "{path}");
         assert_eq!(run(&program(second), Picx::Varchar2), right, "{path}");
+        // With a VARCHAR2 of the block for its CHAR.
+        let local = program(&second.replace("C CHAR(5)", "C VARCHAR2(5)"));
+        assert!(local.contains("C VARCHAR2(5)"), "{path}");
+        refused(&local);
+        assert_eq!(with_unspecified("UPL001=measured", || run(&local, Picx::Varchar2)), right, "{path}");
     }
     let call = "MOVE \"CREATE OR REPLACE PROCEDURE CBL_GIVES(X OUT CHAR) IS BEGIN X := 'q'; END;\" TO Q. SQL{EXECUTE IMMEDIATE :Q}. DISPLAY 'BEFORE'. SQL{CALL CBL_GIVES(:NAME)}. DISPLAY '[' NAME ']'.";
     refused(call);
     assert_eq!(run(call, Picx::Charf), ("BEFORE\n[q    ]\n".to_string(), Ok(0)));
+    too_long(call);
+    let number = "DISPLAY 'BEFORE'. SQL{EXECUTE DECLARE PROCEDURE GIVE(X OUT CHAR) IS BEGIN X := '1'; END; BEGIN GIVE(:N); END;}. DISPLAY N.";
+    for level in ["refuse", "measured"] {
+        let (out, result) = with_unspecified(&format!("UPL001={level}"), || run(number, Picx::Charf));
+        assert_eq!(out, "BEFORE\n", "{level}");
+        assert!(result.as_ref().is_err_and(|e| e.contains("an OUT or IN OUT parameter of CHAR or NCHAR whose argument is no text") && !e.contains("UPL001")), "{level}: {result:?}");
+    }
 }
 
 /// USQ056: with `plsql = "interpreter"` and NLS_LANG in another character set than the database

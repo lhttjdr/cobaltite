@@ -442,3 +442,42 @@ BEGIN
 END;"""
 error = 6550
 message = ["ORA-06550: line 6, column 3:", "PLS-00307: too many declarations of 'P' match this call", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 7, column 3:", "PLS-00307: too many declarations of 'P' match this call", "ORA-06550: line 7, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a parameter OUT or IN OUT of a text has the length of its argument, so that a longer value is ORA-06502 in the subprogram"
+manual = "LR 19, ch. 13, Formal Parameter Declaration; ch. 8, Formal Parameters of Constrained Subtypes"
+block = """
+DECLARE
+  V VARCHAR2(4);
+  N NVARCHAR2(4);
+  C CHAR(4);
+  PROCEDURE P(X OUT VARCHAR2) IS BEGIN X := 'abcd'; X := 'abcde'; EXCEPTION WHEN VALUE_ERROR THEN X := 'p'; END;
+  PROCEDURE Q(X IN OUT NVARCHAR2) IS BEGIN X := 'abcde'; EXCEPTION WHEN VALUE_ERROR THEN X := 'q'; END;
+  PROCEDURE R(X OUT CHAR) IS BEGIN X := 'abcd '; EXCEPTION WHEN VALUE_ERROR THEN X := 'r'; END;
+BEGIN
+  P(V);
+  Q(N);
+  R(C);
+  :1 := '[' || V || '][' || N || '][' || C || ']';
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "[p][q][r   ]" }]
+
+[[case]]
+name = "the length of an argument goes through a parameter without a length to the next one"
+manual = "LR 19, ch. 13, Formal Parameter Declaration; ch. 8, Formal Parameters of Constrained Subtypes"
+block = """
+DECLARE
+  V VARCHAR2(4);
+  C CHAR(6);
+  PROCEDURE GIVE(X OUT VARCHAR2) IS BEGIN X := 'abcde'; EXCEPTION WHEN VALUE_ERROR THEN X := 'v'; END;
+  PROCEDURE O(Y OUT VARCHAR2) IS BEGIN GIVE(Y); END;
+  PROCEDURE PAD(X OUT CHAR) IS BEGIN X := 'q'; :1 := LENGTH(X); END;
+  PROCEDURE T(Y IN OUT CHAR) IS BEGIN PAD(Y); END;
+BEGIN
+  O(V);
+  T(C);
+  :2 := '[' || V || '][' || C || ']';
+END;"""
+binds = [{ type = "number" }, { type = "text" }]
+gives = [{ value = "6" }, { value = "[v][q     ]" }]

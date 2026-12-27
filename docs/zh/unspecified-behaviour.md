@@ -406,6 +406,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UOO131` | `unspecified.objects.class-name-of-class-object` | unknown | MF | refuse |
 | `UOO132` | `unspecified.objects.deep-copy-of-cobol-object` | unknown | MF | refuse |
 | `UOO133` | `unspecified.objects.what-didnt-i-understand-case` | unknown | MF | refuse |
+| `UPL001` | `unspecified.plsql.out-char-length` | unknown | ORACLE | refuse, measured |
 | `URR014` | `unspecified.run.declaratives-after-close-mf` | unknown | MF | refuse, unguaranteed |
 | `URR015` | `unspecified.run.first-declarative-mf` | unknown | MF | refuse, unguaranteed |
 | `URR020` | `unspecified.run.sort-return-mf` | unknown | MF | refuse, unguaranteed |
@@ -1193,6 +1194,16 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 不是点，因为是 Cobaltite 的限制：`USQ024`（Cobaltite 收发的是字符）、`USQ026`（还没有客户端代码页的设置）；`USQ025` 是标签而不是拒绝；`USQ049` 是用户 2026-12-22 的决定。
 - 尚未迁移：`USQ014` 和 `USQ015`（CALL "SQLROWIDGET" 是 CALL，不携带策略）、`USQ012`（不知道语句的解码器）、`USQ048`（选项 COMP5，在读取选项时拒绝）、`USQ050`（COBSQL，在 `cobaltite-semantics` 中）。
 
+## PL/SQL 解释器的点
+
+`UPL001`：子程序有 CHAR 或 NCHAR 的 OUT 或 IN OUT 参数，而实参是另一种文本类型，例如 VARCHAR2。没有手册说明该参数的长度。默认在块执行之前拒绝；`measured` 取实参的长度，与 Oracle Database Free 23.26.4 相同，并给出警告；`unguaranteed` 拒绝，因为没有登记任何选择。
+
+- 长度取自实参的声明，按字节或字符：对 VARCHAR2(10)，`OUT CHAR` 长 10 字节；对 VARCHAR2(10 CHAR) 或 NVARCHAR2(10)，长 10 个字符。返回的值用空格补到这个长度，更长的值在子程序内赋值时报 ORA-06502。实参本身是没有长度的参数时，取它自己的实参的长度。宿主变量的长度是绑定的大小，至少 8191 个字符：值比较短的宿主变量长，在块执行之后拒绝，与 `plsql = "database"` 相同。
+- 实参不是文本（例如 NUMBER 或 CLOB）时，每个级别都拒绝。
+- 只有 `plsql = "interpreter"` 有这个点。`plsql = "database"` 时由 Oracle 决定。`plsql = "interpreter"` 的程序不翻译成 Java。
+- 测试：`a_char_out_parameter_of_another_type_in_the_guide`（cobaltite-interp，两个级别）、`the_length_of_a_char_parameter_out_upl001`（cobaltite-description，用两种字符集的 Oracle）、`a_char_parameter_out_for_a_host_variable_upl001`（cobaltite-cli，用 Oracle）、`the_length_of_a_char_parameter_out`（登记表）。
+- 查找记录在 [evidence.md](evidence/plsql.md#plsql-char-parameters)。
+
 ## JSON
 
 这些点经由同一条路径进入 `check`、`run` 和 `test` 的 JSON。
@@ -1254,10 +1265,10 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 ## 清单
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 665 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 666 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
 
-- 447 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；176 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行，T0522 补充 1 行，T0511 补充 1 行，T0525 补充 1 行，T0518 补充 1 行，T0503 补充 2 行，T0529 补充 2 行，T0532 补充 1 行，T0535 补充 1 行，T0543 补充 5 行，T0541 补充 1 行，T0589 补充 5 行，T0603 补充 1 行，T0607 补充 6 行，T0609 补充 10 行，T0604 补充 3 行，T0596 补充 2 行，T0545 补充 1 行，T0624 补充 3 行，T0575 补充 1 行，T0561 补充 1 行，T0640 补充 5 行，T0641 补充 1 行，T0632 补充 1 行，T0634 补充 1 行，T0648 补充 1 行，T0601 补充 1 行，T0616 补充 2 行，T0513 补充 2 行，T0595 补充 4 行，T0661 补充 1 行，`UCA030` 至 `UCA037` 8 行，`UCA040` 1 行，`USQ114` 1 行，T0637 补充 36 行，其中 31 行属于此前没有行的点）。
-- 分类是初步判断：58 个 `undefined`，7 个 `unspecified`，600 个 `unknown`。
+- 447 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；177 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行，T0522 补充 1 行，T0511 补充 1 行，T0525 补充 1 行，T0518 补充 1 行，T0503 补充 2 行，T0529 补充 2 行，T0532 补充 1 行，T0535 补充 1 行，T0543 补充 5 行，T0541 补充 1 行，T0589 补充 5 行，T0603 补充 1 行，T0607 补充 6 行，T0609 补充 10 行，T0604 补充 3 行，T0596 补充 2 行，T0545 补充 1 行，T0624 补充 3 行，T0575 补充 1 行，T0561 补充 1 行，T0640 补充 5 行，T0641 补充 1 行，T0632 补充 1 行，T0634 补充 1 行，T0648 补充 1 行，T0601 补充 1 行，T0616 补充 2 行，T0513 补充 2 行，T0595 补充 4 行，T0661 补充 1 行，`UCA030` 至 `UCA037` 8 行，`UCA040` 1 行，`USQ114` 1 行，`UPL001` 1 行，T0637 补充 36 行，其中 31 行属于此前没有行的点）。
+- 分类是初步判断：58 个 `undefined`，7 个 `unspecified`，601 个 `unknown`。
 - 每个已登记的点都有一行，写在它的代码下，或写在当初建议的代码下并由状态列给出它的代码（测试 `every_point_has_a_row_in_the_inventory`，crates/cobaltite-rules）。
 - 代码是建议。登记表任务会合并属于同一个点的位置，例如解释器和编译后程序中的同一项检查。
 
@@ -1280,10 +1291,11 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 | `UDL` | 3 | 3 unknown | 无 |
 | `UTP` | 21 | 9 undefined、12 unknown | 无 |
 | `USR` | 10 | 1 undefined、9 unknown | 无 |
+| `UPL` | 1 | 1 unknown | Oracle Free |
 
 清单显示：
 
-- 登记表中有 13 个点有实测值：`UCA001`、`UCA002`、`UDT044` 和 `UDT045` 在 GnuCOBOL 上测得；`USQ006` 至 `USQ008`、`USQ051`、`USQ056`、`USQ060` 至 `USQ062` 和 `USQ068` 在 Oracle Database Free 上测得。
+- 登记表中有 14 个点有实测值：`UCA001`、`UCA002`、`UDT044` 和 `UDT045` 在 GnuCOBOL 上测得；`USQ006` 至 `USQ008`、`USQ051`、`USQ056`、`USQ060` 至 `USQ062`、`USQ068` 和 `UPL001` 在 Oracle Database Free 上测得。
 - 以 GnuCOBOL 为来源的 14 个屏幕的点（`USC`）仍可实测。
 - 52 个 SQL 的点中，Micro Focus OpenESQL 的点没有来源。每个 Pro*COBOL 的点都要先确认是由数据库还是由 SQLLIB 决定；只有前者可以实测。
 - MQ：程序没有声明二进制项时 MQLONG 字段的字节序，以及与 C 声明不同的 MQSD 的 COBOL 声明。

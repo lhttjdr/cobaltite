@@ -412,7 +412,23 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 <a id="plsql-char-parameters"></a>
 ## PL/SQL：OUT または IN OUT の CHAR パラメーターの長さ
 
-引数が CHAR でないとき（VARCHAR2 など）、`OUT CHAR` や `IN OUT CHAR` のパラメーターの長さ、つまり値を空白で埋めるか、どこまで埋めるかを述べたマニュアルはありません。そのためインタープリターはこのような呼び出しを拒否します。引数が CHAR なら、引数の長さを取ります。
+引数が CHAR でないとき（VARCHAR2 など）、`OUT CHAR` や `IN OUT CHAR` のパラメーターの長さ、つまり値を空白で埋めるか、どこまで埋めるかを述べたマニュアルはありません。そのためインタープリターは既定ではこのような呼び出しを拒否します。これは点 `UPL001` です（[マニュアルが定めない動作](../unspecified-behaviour.md#plsql-インタープリターの点)）。引数が CHAR なら、引数の長さを取ります。
+
+- **測定**：Oracle Database Free 23.26.4 で、AL32UTF8 と JA16SJIS のデータベースとも同じです。引数の長さを取ります。IN OUT も同じで、渡した値も空白で埋まります。
+
+  | 引数 | `OUT CHAR` の長さ |
+  |---|---|
+  | CHAR(5) | 5 |
+  | VARCHAR2(10) | 10 バイト |
+  | VARCHAR2(10 CHAR) | 10 文字 |
+  | VARCHAR2(32767) | 32767 バイト |
+  | NVARCHAR2(7)、NCHAR(5) | 7 文字と 5 文字 |
+  | バインド変数 | データベース文字セットでのバインドの大きさ |
+
+  `OUT NCHAR` も VARCHAR2(10)、NVARCHAR2(7)、CHAR(5) の長さを同じように取ります。
+- **どのテキストでも**、同じデータベースで実測しました。VARCHAR2 や NVARCHAR2 の `OUT` と `IN OUT` のパラメーターも引数の長さを取ります。空白で埋めることがないため、インタープリターは既定でそうします。
+  - それより長い値は、サブプログラムの中の代入で ORA-06502 "character string buffer too small" になり、サブプログラムの例外ハンドラーで受けられます。
+  - 引数がそのようなパラメーター自身のときは、その引数の長さが渡ります。ストアド サブプログラムの間でも同じです。
 
 - **マニュアルの記述。**
   - パラメーターのデータ型は "cannot include a constraint"（PL/SQL Language Reference 19、第 13 章、"Formal Parameter Declaration"）。引数は VARCHAR2 のサブタイプのサイズを継承しません（第 8 章、"Formal Parameters of Constrained Subtypes"、Example 8-10）。どちらも CHAR には触れていません。

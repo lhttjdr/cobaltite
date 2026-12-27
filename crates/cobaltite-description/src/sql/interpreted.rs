@@ -653,6 +653,8 @@ pub struct Interpreted {
     /// bytes of UTF-8 ([`Chars`]).
     inner: Option<Box<dyn Database>>,
     options: Options,
+    /// The notice of UPL001 where it is accepted ([`Database::out_char`]).
+    out_char: Option<cobaltite_rules::unspecified::Notice>,
     /// What each connection keeps from block to block, as each is a session of its own: the buffer
     /// of DBMS_OUTPUT. A new connection begins a new one.
     sessions: HashMap<String, Session>,
@@ -672,7 +674,7 @@ impl Interpreted {
     /// For the major version of Oracle of `kind`, one of [`crate::INTERPRETED`], whose cases are
     /// checked against Oracle AI Database 26ai Free, release 23.26.
     pub fn new(inner: Option<Box<dyn Database>>, version: u16) -> Interpreted {
-        Interpreted { inner, options: Options { version: version.to_string(), charset: None, text_bind: 32764 }, sessions: HashMap::new(), connection: String::new(), client: Program(None), text_cut: None, cut_taken: None }
+        Interpreted { inner, options: Options { version: version.to_string(), charset: None, text_bind: 32764, ..Options::default() }, out_char: None, sessions: HashMap::new(), connection: String::new(), client: Program(None), text_cut: None, cut_taken: None }
     }
 
     /// With the texts of the program in the character set `client`, that of NLS_LANG, or in
@@ -795,9 +797,23 @@ impl Interpreted {
         self.inner.as_mut().ok_or_else(|| database::Failed::Refused(WITHOUT_CONNECT.into()))
     }
 
+    /// UPL001 at `measured`: the notice after a statement in which a parameter OUT CHAR took the length of an argument of another type.
+    fn out_char_noted(&mut self) {
+        let taken = self.sessions.get_mut(&self.connection).is_some_and(|s| std::mem::take(&mut s.out_char_taken));
+        if let (true, Some(notice)) = (taken, &self.out_char) {
+            cobaltite_rules::unspecified::note(notice);
+        }
+    }
+
     /// A statement with the binds of the interpreter, which has characters: a block, CREATE,
     /// DROP or CALL of a stored subprogram, or another statement, which goes to the database.
     fn run_answered(&mut self, text: &str, binds: &mut [Bind], answers: &mut dyn Sql) -> Answered<u64> {
+        let done = self.run_unnoted(text, binds, answers);
+        self.out_char_noted();
+        done
+    }
+
+    fn run_unnoted(&mut self, text: &str, binds: &mut [Bind], answers: &mut dyn Sql) -> Answered<u64> {
         if let Some(kind) = stored_statement(text) {
             let session = self.sessions.entry(self.connection.clone()).or_default();
             return match kind {
@@ -1140,6 +1156,7 @@ impl Database for Interpreted {
             Some(inner) => cobaltite_plsql::run_block(&text, &mut given, &mut Inner::new(&mut **inner), session, &self.options),
             None => cobaltite_plsql::run_block(&text, &mut given, answers, session, &self.options),
         };
+        self.out_char_noted();
         result.map_err(|f| p.failed_out(f))?;
         for (b, g) in binds.iter_mut().zip(given) {
             match (b, g) {
@@ -1262,6 +1279,16 @@ impl Database for Interpreted {
 
     fn text_cut(&mut self) -> Option<(usize, u32)> {
         self.cut_taken.take()
+    }
+
+    fn out_char(&mut self, decided: Result<cobaltite_rules::unspecified::Decision<'static>, String>) {
+        use cobaltite_rules::unspecified::Decision;
+        let why = cobaltite_plsql::OUT_CHAR;
+        (self.options.out_char, self.out_char) = match decided {
+            Err(defect) => (Some(format!("{why} ({defect})")), None),
+            Ok(Decision::Refuse(r)) => (Some(r.with(why)), None),
+            Ok(Decision::Accept { notice, .. }) => (None, Some(notice)),
+        };
     }
 
     /// A CLOB is written and read through the connection in UTF-8.
@@ -1611,7 +1638,7 @@ mod tests {
     fn the_database_character_sets_of_the_interpreter_t0455() {
         let block = "DECLARE C CHAR(4); BEGIN C := :1; :2 := LENGTHB(:1); :3 := LENGTH(C); END;";
         let run = |set: &str, text: &str| {
-            let options = Options { version: "23".into(), charset: database_charset(set).unwrap(), text_bind: 32764 };
+            let options = Options { version: "23".into(), charset: database_charset(set).unwrap(), text_bind: 32764, ..Options::default() };
             let mut binds = vec![Bind { value: Some(text.into()), kind: BindKind::Text }, Bind { value: None, kind: BindKind::Number }, Bind { value: None, kind: BindKind::Number }];
             cobaltite_plsql::run(block, &mut binds, &mut NoSql, &mut Session::default(), &options).map(|_| (binds[1].value.clone().unwrap(), binds[2].value.clone().unwrap()))
         };
@@ -1644,7 +1671,7 @@ mod tests {
         let mut files: Vec<_> = std::fs::read_dir(&folder).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "toml")).collect();
         files.sort();
         // As Oracle has them through a connection in UTF-8: a text bind of 32767 bytes (`text_bind`).
-        let options = Options { version: "23".into(), charset: database_charset("JA16SJIS").unwrap(), text_bind: 32767 };
+        let options = Options { version: "23".into(), charset: database_charset("JA16SJIS").unwrap(), text_bind: 32767, ..Options::default() };
         assert!(options.charset.is_some());
         let (mut wrong, mut count) = (Vec::new(), 0);
         for file in &files {
