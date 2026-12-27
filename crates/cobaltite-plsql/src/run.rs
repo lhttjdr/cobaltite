@@ -83,6 +83,19 @@ struct Compiled {
     then: Then,
 }
 
+/// A name in an expression for which there is no declaration, or which cannot be used there, and what Oracle tells of it: see [`unknown_name`].
+struct Unknown {
+    at: Pos,
+    pls: u32,
+    message: String,
+}
+
+impl Unknown {
+    fn compiled(self, then: Then) -> Compiled {
+        Compiled { at: self.at, pls: self.pls, message: self.message, then }
+    }
+}
+
 #[derive(Clone)]
 enum Then {
     Nothing,
@@ -401,6 +414,8 @@ struct UserException {
 #[derive(Clone, Default, Debug)]
 struct Frame {
     labels: Vec<String>,
+    /// The PROCEDURE or FUNCTION whose body it is, while it is compiled.
+    subprogram: Option<String>,
     variables: Vec<Variable>,
     exceptions: Vec<UserException>,
     /// The types of its TYPE definitions.
@@ -531,8 +546,8 @@ struct Machine<'s> {
     forall_ordinal: Option<i32>,
     /// Where the variables of the innermost subprogram which runs begin, its parameters left out: the frame, and the first of its variables.
     locals: (usize, usize),
-    /// The CASTs of a text to INTEGER and the like whose value Oracle does not round where it goes ([`Machine::straight_target`]).
-    straight: Vec<Pos>,
+    /// The CASTs of a text to INTEGER and the like whose value Oracle does not round where it goes, or not always ([`Machine::straight_target`]).
+    straight: Vec<(Pos, Unrounded)>,
 }
 
 /// The value of a column of the database, from what a statement of SQL gave back: NULL, a
@@ -2119,6 +2134,74 @@ fn time_function(m: &Machine, name: &[Name]) -> Option<&'static str> {
     (m.find(&name[..1]).is_none() && m.callables(name).is_empty()).then_some(f)
 }
 
+/// What Oracle tells of a name which is not declared (measured on Oracle Database Free 23.26.4, tests/measured/unknown-names.txt): PLS-00201 with its first two names;
+/// PLS-00302 at the name which a package does not have; and PLS-00225 at the last name where those before it, or the first of them, are a function or a procedure, as
+/// in SYSDATE.X.
+fn unknown_name(m: &Machine, name: &[Name]) -> Unknown {
+    if let Some(u) = after_a_subprogram(m, name) {
+        return u;
+    }
+    let component = |n: &Name| Unknown { at: n.at, pls: 302, message: format!("component '{}' must be declared", n.text) };
+    if let Some(packages::Named::Unknown(n)) = packages::named(m, name) {
+        return component(n);
+    }
+    if let Some(dbms_lob::Named::Unknown(n)) = dbms_lob::named(m, name).filter(|_| dbms_lob::constant(m, name).is_none()) {
+        return component(n);
+    }
+    match name {
+        [standard, n, ..] if standard.text == "STANDARD" => return component(n),
+        // As a call of what a stored package does not have.
+        [package, n] if m.session.stored.package_index(&package.text).is_some_and(|i| m.session.stored.packages[i].state.is_some()) => return component(n),
+        _ => {}
+    }
+    let shown = name.iter().take(2).map(|n| n.text.as_str()).collect::<Vec<_>>().join(".");
+    Unknown { at: name[0].at, pls: 201, message: format!("identifier '{shown}' must be declared") }
+}
+
+/// PLS-00225 for a name after that of a function or a procedure. Not where the block is within that subprogram, whose own names it can qualify.
+fn after_a_subprogram(m: &Machine, name: &[Name]) -> Option<Unknown> {
+    if m.frames.iter().any(|f| f.labels.contains(&name[0].text) || f.subprogram.as_ref() == Some(&name[0].text)) {
+        return None;
+    }
+    let subprogram = |n: &[Name]| {
+        m.find(n).is_none()
+            && (!m.callables(n).is_empty()
+                || sql_function(m, n).is_some_and(|(f, _)| binary::constant_name(f).is_none())
+                || session::function_of(m, n).is_some()
+                || functions::is_function(m, n)
+                || matches!(n, [one] if ["TO_CHAR", "TO_NUMBER", "TO_DATE", "TO_TIMESTAMP"].contains(&one.text.as_str())))
+    };
+    let n = (1..name.len()).find(|&n| subprogram(&name[..n]))?;
+    Some(Unknown { at: name[name.len() - 1].at, pls: 225, message: format!("subprogram or cursor '{}' reference is out of scope", name[n - 1].text) })
+}
+
+/// Whether an expression is a CAST to BOOLEAN.
+fn casts_to_boolean(e: &Expr) -> bool {
+    matches!(&e.kind, ExprKind::Cast { data_type: ty, .. } if matches!(data_type(ty), Ok(Type::Boolean)))
+}
+
+/// Whether an expression gives the value of a CAST to BOOLEAN, which Oracle converts to a text or a number where it goes straight into one, as it does not convert
+/// a BOOLEAN variable (measured on Oracle Database Free 23.26.4, tests/measured/casts-boolean.txt): the CAST, but not that of NULL; NOT of it; and a CASE with only such
+/// results.
+fn gives_boolean_cast(e: &Expr) -> bool {
+    match &e.kind {
+        ExprKind::Cast { value, .. } => casts_to_boolean(e) && !matches!(value.kind, ExprKind::Null),
+        ExprKind::Unary(Unary::Not, v) => gives_boolean_cast(v),
+        ExprKind::Case { whens, otherwise, .. } => whens.iter().map(|(_, r)| r).chain(otherwise.as_deref()).all(gives_boolean_cast),
+        _ => false,
+    }
+}
+
+/// Whether the value of a CAST to BOOLEAN goes into a variable of this type (measured as [`gives_boolean_cast`]): a text is TRUE or FALSE, a number 1 or 0. Not into a
+/// PLS_INTEGER, to which there is no CAST of a BOOLEAN either; there is one to BINARY_INTEGER.
+fn takes_boolean_cast(to: &Type) -> bool {
+    match to {
+        Type::Varchar2 { .. } | Type::Char { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. } | Type::Number { .. } | Type::BinaryFloat { .. } | Type::BinaryDouble { .. } => true,
+        Type::Integer { wrap, min, binary, .. } => *wrap || *binary || *min != i32::MIN,
+        _ => false,
+    }
+}
+
 /// Whether a value of one family can be assigned to a variable of another: a text converts into
 /// any but BOOLEAN, and NUMBER into a text, but a NUMBER, a datetime and an interval not into each
 /// other (LR 23, ch. 4, "Implicit Data Conversion"; PLS-00382 of Oracle Database Free 23, measured
@@ -2163,6 +2246,17 @@ fn lob_assignable(from: MatchType, to: MatchType) -> Option<bool> {
 
 /// Whether a value cannot be assigned to a variable of a type, as far as the compiler knows it.
 fn wrong_value(m: &Machine, value: &Expr, to: &Type) -> bool {
+    if *to != Type::Boolean {
+        if gives_boolean_cast(value) {
+            return !takes_boolean_cast(to);
+        }
+        // The family of a CASE is not known. Measured of one with CAST(NULL AS BOOLEAN).
+        if let ExprKind::Case { whens, otherwise, .. } = &value.kind {
+            if whens.iter().map(|(_, r)| r).chain(otherwise.as_deref()).all(|r| casts_to_boolean(r) || gives_boolean_cast(r)) {
+                return true;
+            }
+        }
+    }
     match lob_assignable(match_type_of_expr(m, value), match_type_of_type(to)) {
         Some(fits) => !fits,
         None => family_of(m, value).is_some_and(|f| !assignable(f, to.family())),
@@ -2553,6 +2647,64 @@ fn cast_to(ty: &DataType) -> Option<CastTo> {
     })
 }
 
+/// What tells whether a CAST of a text to a text type goes.
+enum TextOf {
+    /// A literal, or a variable, a field or an element of any text type: to none.
+    Held,
+    /// What gives a VARCHAR2: to VARCHAR2 and NVARCHAR2.
+    Varying,
+    /// What gives a CHAR: to CHAR.
+    Fixed,
+}
+
+/// Which text an expression gives, as far as it was measured on Oracle Database Free 23.26.4 (tests/measured/casts-texts.txt).
+fn text_of(m: &Machine, e: &Expr) -> Option<TextOf> {
+    let literal = |x: &Expr| matches!(x.kind, ExprKind::Text(_));
+    let variable = |x: &Expr| matches!(composite::type_of(m, x), Some(Type::Varchar2 { .. }));
+    let by_type = |t: &Type| match t {
+        Type::Varchar2 { .. } => Some(TextOf::Varying),
+        Type::Char { .. } => Some(TextOf::Fixed),
+        _ => None,
+    };
+    let by_results = |results: &[&Expr]| {
+        if results.iter().all(|r| literal(r)) {
+            Some(TextOf::Fixed)
+        } else {
+            results.iter().all(|r| variable(r)).then_some(TextOf::Varying)
+        }
+    };
+    if literal(e) || composite::type_of(m, e).is_some() {
+        return Some(TextOf::Held);
+    }
+    let (name, arguments): (&[Name], &[Expr]) = match &e.kind {
+        ExprKind::Binary { op: Binary::Concat, .. } => return Some(TextOf::Varying),
+        ExprKind::Cast { data_type: ty, .. } => return matches!(data_type(ty), Ok(Type::Varchar2 { .. })).then_some(TextOf::Varying),
+        ExprKind::Case { whens, otherwise, .. } => return by_results(&whens.iter().map(|(_, r)| r).chain(otherwise.as_deref()).collect::<Vec<_>>()),
+        ExprKind::Name(n) => (n.as_slice(), &[]),
+        ExprKind::Call { name, arguments } => (name.as_slice(), arguments.as_slice()),
+        _ => return None,
+    };
+    if let Some(t) = declared_type_of_part(m, e) {
+        return by_type(&t);
+    }
+    if !m.callables(name).is_empty() || m.find(name).is_some() {
+        return None;
+    }
+    if sql_function(m, name).is_some_and(|(_, f)| f == Family::Text) || session::function_of(m, name).is_some_and(|f| session::family(f) == Family::Text) {
+        return Some(TextOf::Varying);
+    }
+    let [one] = name else { return None };
+    match one.text.as_str() {
+        "TO_CHAR" | "UPPER" | "LOWER" | "INITCAP" | "SUBSTR" | "REPLACE" | "LPAD" | "TRIM" | "RTRIM" | "CHR" | "TRANSLATE" | "CONCAT" | "SOUNDEX" | "REGEXP_REPLACE" | "NLS_UPPER"
+        | "RAWTOHEX" | "TZ_OFFSET" => Some(TextOf::Varying),
+        "NVL" | "GREATEST" if arguments.iter().all(|a| literal(a) || variable(a)) => Some(TextOf::Varying),
+        "COALESCE" if arguments.iter().all(literal) => Some(TextOf::Fixed),
+        "NVL2" if arguments.iter().skip(1).all(literal) => Some(TextOf::Fixed),
+        "NULLIF" if arguments.iter().all(literal) => Some(TextOf::Held),
+        _ => None,
+    }
+}
+
 /// Whether PL/SQL takes a CAST of this expression to this type, or PLS-00382; `None` where that was not measured. All on Oracle Database
 /// Free 23.26.4 (tests/measured/casts.txt): the types which convert to one another by a function of STANDARD go, and a type which needs none
 /// is refused, as is what is ambiguous between them.
@@ -2563,6 +2715,12 @@ fn cast_taken(m: &Machine, value: &Expr, ty: &DataType, to: CastTo) -> Option<bo
     match (from, to) {
         // Measured: CAST(NULL AS BOOLEAN) compiles and is NULL, as CAST(NULL AS any scalar type).
         (T::Null, _) => Some(true),
+        (T::Text | T::Other, CastTo::Other(T::Text)) => match (text_of(m, value)?, ty.name[0].text.as_str()) {
+            (TextOf::Held, _) => Some(false),
+            (TextOf::Varying, "VARCHAR2" | "NVARCHAR2") | (TextOf::Fixed, "CHAR") => Some(true),
+            (TextOf::Varying, "CHAR") | (TextOf::Fixed, "VARCHAR2" | "NVARCHAR2") => Some(false),
+            _ => None,
+        },
         (T::Other, _) => None,
         (T::Composite(_) | T::Cursor, _) => Some(false),
         (T::Lob(LobType::Clob), CastTo::Other(T::Text)) => (ty.name[0].text == "VARCHAR2").then_some(true),
@@ -2598,22 +2756,96 @@ fn cast_taken(m: &Machine, value: &Expr, ty: &DataType, to: CastTo) -> Option<bo
 
 /// Why a CAST ends the block whose value Oracle gives with its digits after the point, or more than 38 before it.
 const UNROUNDED: &str = "a CAST of a text to INTEGER, SMALLINT, DECIMAL or NUMERIC with digits after the point, or more than 38 before it, which goes straight into a NUMBER \
-    that is a host variable, a parameter, a variable of an outer subprogram, the value of a function or of a constructor: Oracle does not round it there. Put it into a variable of the \
-    block first";
+    that is a parameter, a variable of an outer subprogram or what OTHERS gives, or beside an operator whose other operand is no literal or in NVL, NVL2 or TO_NUMBER also into a \
+    host variable, the value of a function or of a constructor: Oracle does not always round it there. Put it into a variable of the block first";
 
-/// The CASTs whose value an expression gives as it is, as Oracle has it (measured, tests/measured/casts-targets.txt): beside the four operators and in NVL, NVL2
-/// and TO_NUMBER, not in CASE, after a minus or in the other functions. Of the operators only some values were measured without rounding, so all count.
-fn straight_casts(e: &Expr, casts: &mut Vec<Pos>) {
+/// Why a CAST ends the block which is not the only one of its text (`ExprKind::Cast::alone`).
+const COMPUTED_ONCE: &str = "a CAST of a text to INTEGER, SMALLINT, DECIMAL or NUMERIC with digits after the point, or more than 38 before it, which goes straight into a NUMBER, in a loop or \
+    a block with GOTO, or beside another such CAST which can be of the same text: Oracle computes it once, and gives its first use the digits and the others the rounded number. Put it into a \
+    variable of the block first";
+
+/// Why a CAST in the second argument of NVL ends the block although the first is not NULL.
+const UNNEEDED: &str = "a CAST of a text to INTEGER, SMALLINT, DECIMAL or NUMERIC in the second argument of NVL whose first is not NULL, in the value of a function, a parameter or a \
+    variable of an outer subprogram, or with the NVL in NVL2 or TO_NUMBER, or of a constructor beside an operator or in NVL, where the text is no number of 38 digits, or calls a function of the program: with some settings Oracle converts it although it is not \
+    needed. Put it into a variable of the block first";
+
+/// Where a value goes which Oracle does not round as a CAST does ([`Machine::straight_target`]).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Unrounded {
+    /// A host variable: as `Always`, and never `Unneeded`, also where the NVL is beside an operator or in another NVL.
+    Host,
+    /// The CAST alone keeps its digits.
+    Always,
+    /// The value of a function: as `Always`, but with `Unneeded` in NVL.
+    Returned,
+    /// Measured in both ways.
+    Sometimes,
+    /// As `Sometimes`, in the second argument of NVL. Where the first is not NULL, Oracle converts the text all the same at the PLSQL_OPTIMIZE_LEVEL 2, the default, and does
+    /// not at 3: `RETURN NVL(0, CAST('1e40' AS INTEGER))` is ORA-06502 or 0. In a host variable and in a constructor it is 0 at both,
+    /// in the first also with the NVL beside an operator or in another NVL. That was not measured in a constructor, nor the NVL in NVL2 or TO_NUMBER, and is refused.
+    Unneeded,
+}
+
+/// Which effect a literal beside an operator has on the CAST that is the other operand (measured at the PLSQL_OPTIMIZE_LEVEL 2, tests/measured/casts-operators.txt): one
+/// which changes nothing, as in `+ 0`, `- 0`, `* 1` and `/ 1`, leaves its digits, `Some(true)`; with any other it is rounded first, `Some(false)`, also in `0 - x` and
+/// `1 / x`. `None` if this is no literal.
+fn is_without_effect(op: Binary, literal: &Expr, is_right: bool) -> Option<bool> {
+    let ExprKind::Number(n) = &literal.kind else { return None };
+    let n = Number::parse(n)?;
+    Some(match op {
+        Binary::Plus => n.is_zero(),
+        Binary::Minus => is_right && n.is_zero(),
+        Binary::Times => n == Number::from_i32(1),
+        _ => is_right && n == Number::from_i32(1),
+    })
+}
+
+/// Whether an expression is a CAST, or one with literals beside the four operators, for which [`is_without_effect`] was measured.
+fn is_cast_with_literals(e: &Expr) -> bool {
     match &e.kind {
-        ExprKind::Cast { .. } => casts.push(e.at),
-        ExprKind::Unary(Unary::Plus, x) => straight_casts(x, casts),
-        ExprKind::Binary { op: Binary::Plus | Binary::Minus | Binary::Times | Binary::Divide, left, right, .. } => {
-            straight_casts(left, casts);
-            straight_casts(right, casts);
+        ExprKind::Cast { .. } => true,
+        ExprKind::Binary { op: op @ (Binary::Plus | Binary::Minus | Binary::Times | Binary::Divide), left, right, .. } => {
+            is_without_effect(*op, right, true).is_some() && is_cast_with_literals(left) || is_without_effect(*op, left, false).is_some() && is_cast_with_literals(right)
+        }
+        _ => false,
+    }
+}
+
+/// The CASTs whose value an expression gives as it is, as Oracle has it at the PLSQL_OPTIMIZE_LEVEL 2, the default (measured, tests/measured/casts-targets.txt and
+/// casts-operators.txt): beside the four operators and in NVL, NVL2 and TO_NUMBER, not in CASE, after a minus or in the other functions. Beside a literal it is known when;
+/// beside a variable and in these functions Oracle does it in some cases only.
+fn straight_casts<'e>(e: &'e Expr, how: Unrounded, casts: &mut Vec<(&'e Expr, Unrounded)>) {
+    casts_in(e, how, how == Unrounded::Host, casts);
+}
+
+/// See [`straight_casts`]. `host`: in a host variable, not in NVL2 or TO_NUMBER.
+fn casts_in<'e>(e: &'e Expr, how: Unrounded, host: bool, casts: &mut Vec<(&'e Expr, Unrounded)>) {
+    let sometimes = if how == Unrounded::Unneeded { how } else { Unrounded::Sometimes };
+    match &e.kind {
+        ExprKind::Cast { .. } => casts.push((e, how)),
+        ExprKind::Unary(Unary::Plus, x) => casts_in(x, how, host, casts),
+        ExprKind::Binary { op: op @ (Binary::Plus | Binary::Minus | Binary::Times | Binary::Divide), left, right, .. } => {
+            let (other, effect) = match (is_without_effect(*op, right, true), is_without_effect(*op, left, false)) {
+                (Some(without), _) => (&**left, Some(without)),
+                (None, Some(without)) => (&**right, Some(without)),
+                (None, None) => (&**left, None),
+            };
+            match effect {
+                Some(true) => casts_in(other, how, host, casts),
+                // Rounded.
+                Some(false) if is_cast_with_literals(other) && how != Unrounded::Unneeded => {}
+                Some(false) => casts_in(other, sometimes, host, casts),
+                None => {
+                    casts_in(left, sometimes, host, casts);
+                    casts_in(right, sometimes, host, casts);
+                }
+            }
         }
         ExprKind::Call { name, arguments } if matches!(name.last().map(|n| n.text.as_str()), Some("NVL" | "NVL2" | "TO_NUMBER")) => {
-            for a in arguments {
-                straight_casts(a, casts);
+            let nvl = name.last().is_some_and(|n| n.text == "NVL");
+            for (i, a) in arguments.iter().enumerate() {
+                let unneeded = nvl && i == 1 && how != Unrounded::Always && !host;
+                casts_in(a, if unneeded { Unrounded::Unneeded } else { sometimes }, host && nvl, casts);
             }
         }
         _ => {}
@@ -3897,7 +4129,7 @@ impl<'a> Checker<'_, '_, 'a> {
             _ => {}
         }
         if let Some(n) = arguments.iter().find_map(|a| self.undeclared(a)) {
-            self.errors.push(Compiled { at: n.at, pls: 201, message: format!("identifier '{}' must be declared", n.text), then: ignored });
+            self.errors.push(n.compiled(ignored));
             return;
         }
         for a in arguments {
@@ -3940,7 +4172,7 @@ impl<'a> Checker<'_, '_, 'a> {
             return self.refuse(what.into());
         }
         if let Some(n) = arguments.iter().find_map(|a| self.undeclared(a)) {
-            self.errors.push(Compiled { at: n.at, pls: 201, message: format!("identifier '{}' must be declared", n.text), then: ignored });
+            self.errors.push(n.compiled(ignored));
             return;
         }
         for a in arguments {
@@ -3993,7 +4225,7 @@ impl<'a> Checker<'_, '_, 'a> {
             return self.refuse(what.into());
         }
         if let Some(n) = arguments.iter().find_map(|a| self.undeclared(a)) {
-            self.errors.push(Compiled { at: n.at, pls: 201, message: format!("identifier '{}' must be declared", n.text), then: ignored });
+            self.errors.push(n.compiled(ignored));
             return;
         }
         for a in arguments {
@@ -4032,7 +4264,7 @@ impl<'a> Checker<'_, '_, 'a> {
             return self.refuse(what.into());
         }
         if let Some(n) = arguments.iter().find_map(|a| self.undeclared(a)) {
-            self.errors.push(Compiled { at: n.at, pls: 201, message: format!("identifier '{}' must be declared", n.text), then: ignored });
+            self.errors.push(n.compiled(ignored));
             return;
         }
         for a in arguments {
@@ -4080,7 +4312,7 @@ impl<'a> Checker<'_, '_, 'a> {
         let at_arg = |e: &Expr| e.at;
         if operands {
             if let Some(n) = arguments.iter().find_map(|a| self.undeclared(argument_value(a))) {
-                self.errors.push(Compiled { at: n.at, pls: 201, message: format!("identifier '{}' must be declared", n.text), then });
+                self.errors.push(n.compiled(then));
                 return;
             }
             for a in arguments {
@@ -4129,6 +4361,10 @@ impl<'a> Checker<'_, '_, 'a> {
                     self.refuse(format!("a call of the overloaded {shown} with an argument whose type is not known before it runs, such as a CASE with results of different types, or a function whose numeric type was not measured"));
                     return;
                 }
+                Err(ResolveError::NoMatch) if arguments.iter().any(|a| gives_boolean_cast(argument_value(a))) => {
+                    self.refuse(format!("a call of the overloaded {shown} with a CAST to BOOLEAN for a parameter of another type, which was not measured"));
+                    return;
+                }
                 Err(ResolveError::NoMatch) => {
                     self.errors.push(Compiled { at: call_at, pls: 306, message: format!("wrong number or types of arguments in call to '{shown}'"), then });
                     return;
@@ -4158,6 +4394,7 @@ impl<'a> Checker<'_, '_, 'a> {
                 (Some(w), Some(h)) if matches!(w, Type::RefCursor { .. }) || matches!(h, Type::RefCursor { .. }) => {
                     !assignable_types(h, w) || (p.mode != ParameterMode::In && !assignable_types(w, h))
                 }
+                (Some(w), _) if p.mode == ParameterMode::In && gives_boolean_cast(value) && takes_boolean_cast(w) => false,
                 _ => {
                     let want_family = want.as_ref().map(|t| t.family());
                     let have_family = family_of(self.m, value);
@@ -4247,9 +4484,9 @@ impl<'a> Checker<'_, '_, 'a> {
         }
     }
 
-    /// The first name in an expression which is not declared: no variable, no exception, and not
-    /// SQLCODE or SQLERRM.
-    fn undeclared<'e>(&self, e: &'e Expr) -> Option<&'e Name> {
+    /// What Oracle tells of the first name in an expression which is not declared: no variable, no exception, and not
+    /// SQLCODE or SQLERRM; or which comes after the name of a function or a procedure.
+    fn undeclared(&self, e: &Expr) -> Option<Unknown> {
         if let Some(n) = self.undeclared_in_composite(e) {
             return n;
         }
@@ -4261,11 +4498,13 @@ impl<'a> Checker<'_, '_, 'a> {
                     && packages::random_named(self.m, n).is_none()
                     && session::function_of(self.m, n).is_none()
                     && !utl_raw::is_package_name(self.m, n)
-                    && !dbms_lob::known(self.m, n)
+                    && dbms_lob::constant(self.m, n).is_none()
+                    && matches!(dbms_lob::named(self.m, n), None | Some(dbms_lob::Named::Unknown(_)))
                     && self.m.callables(n).is_empty() =>
             {
-                Some(&n[0])
+                Some(unknown_name(self.m, n))
             }
+            ExprKind::Call { name, .. } if self.m.find(name).is_none() && self.m.callables(name).is_empty() && after_a_subprogram(self.m, name).is_some() => after_a_subprogram(self.m, name),
             ExprKind::Unary(_, v) | ExprKind::IsNull { value: v, .. } | ExprKind::IsNan { value: v, .. } | ExprKind::IsInfinite { value: v, .. } => self.undeclared(v),
             ExprKind::Between { value, low, high, .. } => self.undeclared(value).or_else(|| self.undeclared(low)).or_else(|| self.undeclared(high)),
             ExprKind::Like { value, pattern, escape, .. } => self.undeclared(value).or_else(|| self.undeclared(pattern)).or_else(|| escape.as_deref().and_then(|x| self.undeclared(x))),
@@ -4356,7 +4595,7 @@ impl<'a> Checker<'_, '_, 'a> {
             if let Some(v) = value {
                 // In a declaration it ends the compilation, as Oracle Database Free 23 does.
                 if let Some(n) = self.undeclared(v) {
-                    self.errors.push(Compiled { at: n.at, pls: 201, message: format!("identifier '{}' must be declared", n.text), then: Then::Terminated });
+                    self.errors.push(n.compiled(Then::Terminated));
                     self.terminated = true;
                     break;
                 }
@@ -4370,6 +4609,12 @@ impl<'a> Checker<'_, '_, 'a> {
                 }
                 if self.errors.last().is_some_and(|e| e.pls == 569) {
                     self.terminated = true;
+                }
+                // A CAST to BOOLEAN, as in an assignment (measured: V VARCHAR2(9) := CAST(NULL AS BOOLEAN)).
+                if casts_to_boolean(v) && wrong_value(self.m, v, &data_type) {
+                    self.errors.push(Compiled { at: v.at, pls: 382, message: "expression is of wrong type".into(), then: Then::Terminated });
+                    self.terminated = true;
+                    break;
                 }
                 // A value of another type for a record or a collection (measured: x r := 5 is
                 // PLS-00382 at 5, and the compilation ends).
@@ -4457,7 +4702,7 @@ impl<'a> Checker<'_, '_, 'a> {
     /// The body of a PROCEDURE or FUNCTION: its parameters become variables of its frame, those
     /// of IN constant (PLS-00363 of an assignment to one); its return type is that of RETURN.
     fn subprogram_body(&mut self, sub: &'a Subprogram) {
-        self.m.frames.push(Frame::default());
+        self.m.frames.push(Frame { subprogram: Some(sub.name.text.clone()), ..Frame::default() });
         let return_type = sub.return_type.as_ref().and_then(|t| self.variable_type(t).map(|(ty, _)| ty));
         self.returns.push(match sub.kind {
             SubprogramKind::Procedure => Returns::Procedure,
@@ -4484,7 +4729,7 @@ impl<'a> Checker<'_, '_, 'a> {
             });
             if let Some(v) = &p.value {
                 if let Some(n) = self.undeclared(v) {
-                    self.errors.push(Compiled { at: n.at, pls: 201, message: format!("identifier '{}' must be declared", n.text), then: Then::Nothing });
+                    self.errors.push(n.compiled(Then::Nothing));
                 } else {
                     self.constants(v, Then::Nothing);
                     self.op_types(v, Then::Nothing);
@@ -4945,10 +5190,14 @@ impl<'a> Checker<'_, '_, 'a> {
                     Binary::Equal | Binary::NotEqual | Binary::Less | Binary::Greater | Binary::LessEqual | Binary::GreaterEqual => {
                         (matches!((lf, rf), (Some(l), Some(r)) if !comparable(l, r)), *op_at)
                     }
-                    Binary::Concat => (false, *op_at),
+                    // Measured of a CAST to BOOLEAN: at the left operand.
+                    Binary::Concat => ([left, right].iter().any(|x| gives_boolean_cast(x) || casts_to_boolean(x)), e.at),
                     _ => (arith_family(*op, lf, rf).is_err(), e.at),
                 };
-                if wrong {
+                // Measured: such a CAST is converted there, + 1 gives a BINARY_DOUBLE, and = compares it with a text.
+                if wrong && !matches!(op, Binary::Concat) && (gives_boolean_cast(left) || gives_boolean_cast(right)) {
+                    self.refuse(format!("a CAST to BOOLEAN beside {name}, which Oracle converts to a number or a text (line {}, column {}). Put it into a variable of the number or text first", e.at.line, e.at.column));
+                } else if wrong {
                     self.errors.push(Compiled { at, pls: 306, message: format!("wrong number or types of arguments in call to '{name}'"), then });
                 }
             }
@@ -5012,7 +5261,7 @@ impl<'a> Checker<'_, '_, 'a> {
                     self.op_types(x, then);
                 }
             }
-            ExprKind::Cast { value, data_type: ty } => {
+            ExprKind::Cast { value, data_type: ty, .. } => {
                 // Measured: a CAST which Oracle does not take is PLS-00382 "expression is of
                 // wrong type" at the operand (not at CAST), with Statement ignored at the
                 // statement: CAST(DATE '2024-01-01' AS NUMBER), CAST('a' AS VARCHAR2).
@@ -5141,6 +5390,9 @@ impl<'a> Checker<'_, '_, 'a> {
                     if wrong {
                         self.errors.push(Compiled { at: name[0].at, pls: 306, message: format!("wrong number or types of arguments in call to '{}'", f.name()), then: then.clone() });
                     }
+                } else if functions::wrong(self.m, name, arguments).is_some() && arguments.iter().any(|a| gives_boolean_cast(a) || name[0].text == "NVL" && casts_to_boolean(a)) {
+                    // Measured: UPPER(CAST('yes' AS BOOLEAN)) is TRUE, and NVL takes any of them.
+                    self.refuse(format!("a CAST to BOOLEAN as an argument of {}, which Oracle takes (line {}, column {}). Put it into a variable first", name[name.len() - 1].text, e.at.line, e.at.column));
                 } else if let Some(message) = functions::wrong(self.m, name, arguments) {
                     self.errors.push(Compiled { at: e.at, pls: 306, message, then: then.clone() });
                 } else if functions::is_function(self.m, name) && name.last().is_some_and(|n| n.text == "BITAND") && {
@@ -6458,7 +6710,7 @@ impl<'a> Checker<'_, '_, 'a> {
     fn operand(&mut self, e: &Expr, statement: Pos) -> bool {
         let ignored = Then::StatementIgnored(statement);
         if let Some(n) = self.undeclared(e) {
-            self.errors.push(Compiled { at: n.at, pls: 201, message: format!("identifier '{}' must be declared", n.text), then: ignored });
+            self.errors.push(n.compiled(ignored));
             return false;
         }
         if !self.no_exception_in(e) {
@@ -7184,12 +7436,12 @@ impl<'a> Checker<'_, '_, 'a> {
                         }
                         let first = &name[0];
                         let later = self.later.iter().rev().any(|l| l.iter().any(|n| *n == first.text));
-                        let (pls, message) = if later {
-                            (313, format!("'{}' not declared in this scope", first.text))
+                        let unknown = if later {
+                            Unknown { at: first.at, pls: 313, message: format!("'{}' not declared in this scope", first.text) }
                         } else {
-                            (201, format!("identifier '{}' must be declared", first.text))
+                            unknown_name(self.m, name)
                         };
-                        self.errors.push(Compiled { at: first.at, pls, message, then: Then::StatementIgnored(s.at) });
+                        self.errors.push(unknown.compiled(Then::StatementIgnored(s.at)));
                         return;
                     }
                     self.package_call(name, arguments, s.at);
@@ -7229,7 +7481,7 @@ impl<'a> Checker<'_, '_, 'a> {
                     }
                 }
                 if let Some(n) = self.undeclared(target).or_else(|| self.undeclared(value)) {
-                    self.errors.push(Compiled { at: n.at, pls: 201, message: format!("identifier '{}' must be declared", n.text), then: ignored });
+                    self.errors.push(n.compiled(ignored));
                     return;
                 }
                 // An exception is no value (measured: N := E is PLS-00382 at E).
@@ -7266,6 +7518,8 @@ impl<'a> Checker<'_, '_, 'a> {
                     // A dotted name is told at its last name (measured on Oracle Database Free
                     // 23.26.4: `X := R.RID` of a ROWID field into a RAW at RID).
                     let at = match &value.kind {
+                        // Measured: CAST(NULL AS BOOLEAN) in parentheses.
+                        ExprKind::Cast { .. } if casts_to_boolean(value) => begins(value),
                         ExprKind::Name(n) if n.len() > 1 => n.last().map_or(value.at, |n| n.at),
                         _ => value.at,
                     };
@@ -8698,13 +8952,18 @@ impl Machine<'_> {
             }
             // CAST (SQL Language Reference 23, ch. 7, CAST; measured on Oracle Database Free
             // 23.26.4 for PL/SQL): the conversions the compilation takes.
-            ExprKind::Cast { value, data_type: ty } => {
+            ExprKind::Cast { value, data_type: ty, alone } => {
                 let v = self.value(value)?;
                 let to = data_type(ty)?;
-                if matches!(to, Type::Number { whole: Some(_), .. }) && v.text_of().is_some() && self.straight.contains(&e.at) {
+                let how = self.straight.iter().find(|(at, _)| *at == e.at).map(|(_, how)| *how);
+                if let (Type::Number { whole: Some(_), .. }, true, Some(how)) = (&to, v.text_of().is_some(), how) {
                     let Value::Number(n) = cast_value(v.clone(), &Type::NUMBER, e.at)? else { return Ok(Value::Null) };
                     if n.round_scale(0) != n || !n.fits(38, 0) {
-                        return Err(not_yet(UNROUNDED));
+                        return match how {
+                            Unrounded::Host | Unrounded::Always | Unrounded::Returned if *alone => Ok(Value::Number(n)),
+                            Unrounded::Host | Unrounded::Always | Unrounded::Returned => Err(not_yet(COMPUTED_ONCE)),
+                            Unrounded::Sometimes | Unrounded::Unneeded => Err(not_yet(UNROUNDED)),
+                        };
                     }
                 }
                 cast_value(v, &to, e.at)?
@@ -8891,6 +9150,9 @@ impl Machine<'_> {
                 if v.is_null_like() {
                     return Ok(Value::Null);
                 }
+                if let (Value::Boolean(b), true) = (&v, args.len() == 1 && gives_boolean_cast(&args[0])) {
+                    return Ok(Value::text(if *b { "TRUE" } else { "FALSE" }.to_string()));
+                }
                 match &v {
                     Value::Number(n) => {
                         let nls = match &nls_text {
@@ -8960,7 +9222,10 @@ impl Machine<'_> {
                     Value::YearMonth(_) | Value::DaySecond(_) => Err(not_yet("TO_CHAR of an interval with a format")),
                     Value::Boolean(_) => Err(not_yet("TO_CHAR of a BOOLEAN")),
                     Value::Record(_) | Value::Collection(_) | Value::Cursor(_) => Err(Stop::Refused("TO_CHAR of a record or a collection, which the compilation refuses".into())),
-                    Value::Text(_) | Value::Char(_) | Value::NText(_) | Value::NChar(_) => Err(not_yet("TO_CHAR of a text, which is the function with a size")),
+                    // As it is, a CHAR with its blanks (measured on Oracle Database Free 23.26.4; SQL Language Reference 23, ch. 7, TO_CHAR (character)).
+                    Value::Text(_) | Value::Char(_) if args.len() == 1 => Ok(Value::text(v.text_of().expect("a text").to_string())),
+                    Value::Text(_) | Value::Char(_) => Err(not_yet("TO_CHAR of a text with a format")),
+                    Value::NText(_) | Value::NChar(_) => Err(not_yet("TO_CHAR of a national text")),
                     Value::Lob(_) => Err(not_yet("TO_CHAR of a LOB")),
                     Value::Null => Ok(Value::Null),
                 }
@@ -9033,27 +9298,76 @@ impl Machine<'_> {
     /// Whether a value goes straight into a variable of NUMBER, a CAST of a text to INTEGER and the like not rounded: a host variable, a
     /// parameter, or a variable of a block or subprogram around the subprogram which runs. Into a variable of its own, or of a package, it is
     /// rounded (measured on Oracle Database Free 23.26.4, tests/measured/casts-targets.txt; the SQL Language Reference 19, ch. 2, has INTEGER as a
-    /// NUMBER without digits after the point).
-    fn straight_target(&self, p: Place, ty: &Type) -> bool {
-        *ty == Type::NUMBER
-            && match p {
-                Place::Variable { frame, at } => frame < self.locals.0 || frame == self.locals.0 && at < self.locals.1,
-                Place::Bind(_) => true,
-                Place::Package { .. } => false,
-            }
+    /// NUMBER without digits after the point). All this is at the PLSQL_OPTIMIZE_LEVEL 2, the default, and 3; at 0 and 1 it is rounded everywhere. A host variable gets the
+    /// digits; a parameter which got 12.5 was 13 where the same subprogram looked at it, and 12.5 after the call.
+    fn straight_target(&self, p: Place, ty: &Type) -> Option<Unrounded> {
+        match p {
+            _ if *ty != Type::NUMBER => None,
+            Place::Variable { frame, at } => (frame < self.locals.0 || frame == self.locals.0 && at < self.locals.1).then_some(Unrounded::Sometimes),
+            Place::Bind(_) => Some(Unrounded::Host),
+            Place::Package { .. } => None,
+        }
     }
 
-    /// The value of an expression which goes `straight` where Oracle does not round a CAST.
-    fn value_for(&mut self, e: &Expr, straight: bool) -> Done<Value> {
-        if !straight {
-            return self.value(e);
-        }
+    /// The value of an expression which goes into a variable of this type: that of a CAST to BOOLEAN as a text or a number ([`gives_boolean_cast`]).
+    fn value_into(&mut self, e: &Expr, to: &Type) -> Done<Value> {
+        Ok(match self.value(e)? {
+            Value::Boolean(b) if gives_boolean_cast(e) && takes_boolean_cast(to) => match to.family() {
+                Family::Text => Value::text(if b { "TRUE" } else { "FALSE" }.to_string()),
+                _ => Value::Number(Number::from_i32(i32::from(b))),
+            },
+            v => v,
+        })
+    }
+
+    /// [`Machine::value_into`] where the value goes `straight`, so that Oracle does not round a CAST, or not always.
+    fn value_for(&mut self, e: &Expr, to: &Type, straight: Option<Unrounded>) -> Done<Value> {
+        let Some(how) = straight else { return self.value_into(e, to) };
         let mut casts = Vec::new();
-        straight_casts(e, &mut casts);
+        straight_casts(e, how, &mut casts);
+        let casts = casts.into_iter().map(|(e, how)| (e.at, how)).collect();
         let before = std::mem::replace(&mut self.straight, casts);
-        let v = self.value(e);
+        let v = self.value_into(e, to);
         self.straight = before;
         v
+    }
+
+    /// Refuses the second argument of an NVL whose first is not NULL if Oracle may stop at a CAST in it ([`Unrounded::Unneeded`]).
+    fn unneeded_casts(&mut self, e: &Expr) -> Done<()> {
+        let mut casts = Vec::new();
+        straight_casts(e, Unrounded::Unneeded, &mut casts);
+        for (cast, _) in casts {
+            let ExprKind::Cast { value, data_type: ty, .. } = &cast.kind else { continue };
+            if !self.straight.iter().any(|(at, how)| *at == cast.at && *how == Unrounded::Unneeded) || !matches!(data_type(ty)?, Type::Number { whole: Some(_), .. }) {
+                continue;
+            }
+            if !self.is_without_calls(value) {
+                return Err(not_yet(UNNEEDED));
+            }
+            let Ok(v) = self.value(value) else { return Err(not_yet(UNNEEDED)) };
+            if v.is_null_like() || v.text_of().is_none() {
+                continue;
+            }
+            if !matches!(cast_value(v, &Type::NUMBER, cast.at), Ok(Value::Number(n)) if n.fits(38, 0)) {
+                return Err(not_yet(UNNEEDED));
+            }
+        }
+        Ok(())
+    }
+
+    /// Whether an expression can be evaluated without a trace: literals, variables and functions of Oracle, no subprogram of the program and no sequence.
+    fn is_without_calls(&self, e: &Expr) -> bool {
+        match &e.kind {
+            ExprKind::Number(_) | ExprKind::Text(_) | ExprKind::Null | ExprKind::Bind(_) => true,
+            ExprKind::Name(n) => self.callables(n).is_empty() && !n.last().is_some_and(|n| n.text == "NEXTVAL"),
+            ExprKind::Call { name, arguments } => {
+                let known = functions::is_function(self, name) || name.len() == 1 && name[0].text == "TO_CHAR" || self.designate_call(name, arguments).is_some();
+                known && self.callables(name).is_empty() && arguments.iter().all(|a| self.is_without_calls(a))
+            }
+            ExprKind::Unary(_, x) => self.is_without_calls(x),
+            ExprKind::Binary { left, right, .. } => self.is_without_calls(left) && self.is_without_calls(right),
+            _ => false,
+        }
     }
 
     fn place(&self, target: &Expr) -> Done<Place> {
@@ -10331,12 +10645,12 @@ impl Machine<'_> {
                     let any = of_any_length(&p.data_type);
                     let (ty, v) = match actual {
                         Some(a) => {
-                            let x = self.value(a)?;
+                            let x = self.value_into(a, &ty)?;
                             passed(x, ty, any, not_null, a.at)?
                         }
                         None => {
                             let e = p.value.as_ref().ok_or_else(|| Stop::Refused("a parameter without an argument, which the compilation refuses".into()))?;
-                            let x = self.value(e)?;
+                            let x = self.value_into(e, &ty)?;
                             passed(x, ty, any, not_null, e.at)?
                         }
                     };
@@ -10541,7 +10855,7 @@ impl Machine<'_> {
                 None => Err(()),
             };
             let v = match v {
-                Ok(e) => self.value(e).and_then(|v| fitted(v, &data_type, not_null, name.at)),
+                Ok(e) => self.value_into(e, &data_type).and_then(|v| fitted(v, &data_type, not_null, name.at)),
                 // The initial values of the fields of a record (LR 23, ch. 6, "Initial Values of
                 // Record Variables"), raised at the line of the declaration (measured: a field
                 // NUMBER(1) := 12 is ORA-06502 at line 1).
@@ -11324,8 +11638,10 @@ impl Machine<'_> {
             StatementKind::Return(value) => {
                 let v = match value {
                     Some(e) => {
-                        let straight = self.return_types.last().and_then(|t| t.as_ref()).is_some_and(|(t, _)| *t == Type::NUMBER);
-                        let x = self.value_for(e, straight)?;
+                        let Some(Some((to, _))) = self.return_types.last().cloned() else {
+                            return Err(Stop::Refused("a RETURN with a value outside a function, which the compilation refuses".into()));
+                        };
+                        let x = self.value_for(e, &to, (to == Type::NUMBER).then_some(Unrounded::Returned))?;
                         match self.return_types.last() {
                             Some(Some((ty, any))) => Some(passed(x, ty.clone(), *any, false, s.at)?.1),
                             _ => return Err(Stop::Refused("a RETURN with a value outside a function, which the compilation refuses".into())),
@@ -11370,7 +11686,8 @@ impl Machine<'_> {
             StatementKind::Assign { target, value } if self.designate(target).is_some() => self.assign_composite(target, value, s.at).unwrap_or(Ok(())),
             StatementKind::Assign { target, value } => {
                 let p = self.place(target)?;
-                let v = self.value_for(value, self.straight_target(p, &self.variable(p).data_type))?;
+                let to = self.variable(p).data_type.clone();
+                let v = self.value_for(value, &to, self.straight_target(p, &to))?;
                 let from = composite::type_of(self, value);
                 let var = self.variable(p);
                 let v = fitted_from(v, from.as_ref(), &var.data_type, var.not_null, s.at)?;
@@ -11538,36 +11855,22 @@ const NORMAL: &str = "ORA-0000: normal, successful completion";
 /// that of SQLERRM(-code) (measured).
 const INSERTED: &[i32] = &[1, 1422, 1722];
 
+/// The errors of a compilation: Oracle Database Free 23.26.4 tells the first 20 of them, "Statement ignored" and the like counted as well, and no word of the others
+/// (measured: of 11 names which are not declared, each in a statement of its own, it tells ten).
 fn ora_06550(errors: &[Compiled]) -> Failed {
-    let mut lines = Vec::new();
+    let mut told: Vec<(Pos, String)> = Vec::new();
     for e in errors {
-        lines.push(format!("ORA-06550: line {}, column {}:", e.at.line, e.at.column));
         // An error of SQL is its own line: "PL/SQL: ORA-00904: ..." (measured).
-        if e.pls == 0 {
-            lines.push(e.message.clone());
-        } else {
-            lines.push(format!("PLS-{:05}: {}", e.pls, e.message));
-        }
+        told.push((e.at, if e.pls == 0 { e.message.clone() } else { format!("PLS-{:05}: {}", e.pls, e.message) }));
         match e.then {
             Then::Nothing => {}
-            Then::SqlIgnored(at) => {
-                lines.push(format!("ORA-06550: line {}, column {}:", at.line, at.column));
-                lines.push("PL/SQL: SQL Statement ignored".into());
-            }
-            Then::StatementIgnored(at) => {
-                lines.push(format!("ORA-06550: line {}, column {}:", at.line, at.column));
-                lines.push("PL/SQL: Statement ignored".into());
-            }
-            Then::ItemIgnored(at) => {
-                lines.push(format!("ORA-06550: line {}, column {}:", at.line, at.column));
-                lines.push("PL/SQL: Item ignored".into());
-            }
-            Then::Terminated => {
-                lines.push("ORA-06550: line 0, column 0:".into());
-                lines.push("PL/SQL: Compilation unit analysis terminated".into());
-            }
+            Then::SqlIgnored(at) => told.push((at, "PL/SQL: SQL Statement ignored".into())),
+            Then::StatementIgnored(at) => told.push((at, "PL/SQL: Statement ignored".into())),
+            Then::ItemIgnored(at) => told.push((at, "PL/SQL: Item ignored".into())),
+            Then::Terminated => told.push((Pos::default(), "PL/SQL: Compilation unit analysis terminated".into())),
         }
     }
+    let lines: Vec<String> = told.iter().take(20).map(|(at, text)| format!("ORA-06550: line {}, column {}:\n{text}", at.line, at.column)).collect();
     Failed::Database { code: 6550, message: lines.join("\n") }
 }
 

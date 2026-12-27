@@ -100,7 +100,7 @@ const FUNCTIONS: &[(&str, usize, Option<usize>)] = &[
     ("REGEXP_COUNT", 2, Some(4)),
     ("REGEXP_INSTR", 2, Some(7)),
     ("REGEXP_SUBSTR", 2, Some(6)),
-    ("REGEXP_REPLACE", 3, Some(6)),
+    ("REGEXP_REPLACE", 2, Some(6)),
     ("ADD_MONTHS", 2, Some(2)),
     ("LAST_DAY", 1, Some(1)),
     ("MONTHS_BETWEEN", 2, Some(2)),
@@ -408,6 +408,7 @@ impl Machine<'_> {
                     let second = self.value(&args[1])?;
                     return self.like_first(&args[0], second, at);
                 }
+                self.unneeded_casts(&args[1])?;
                 return Ok(varchar2(first));
             }
             "NVL2" => {

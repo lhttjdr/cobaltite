@@ -104,12 +104,17 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 在 PL/SQL 中，不带位数的 FF 写出 9 位，TIMESTAMP(6) 变量也是如此（其值已舍入到 6 位）。
   - 带 FX 时，RR 恰好取两位数字。
   - 不带 FX 时，TO_DATE 跳过空格，也接受少于元素位数的数字：`'31-JAN-2'` 配 `DD-MON-RR` 为 2002-01-31。
+  - 不带 FX 时，文本中可以用别的标点代替格式中的标点，也可以省略（`'31/JAN/24'`、`'31JAN24'`）；MM 也接受月份名（String-to-Date Conversion Rules，第 2 章；tests/measured/dates-of-texts.txt）。
+  - 元素超出范围时立即报错，先于其后的内容：应为数字处出现字母是 ORA-01858，年份处是 ORA-01841；负号总是超出范围，正号不起作用。省略标点时，不符合的内容是 ORA-01861。
+  - 不带格式的 TO_CHAR 作用于文本时得到该文本，CHAR 保留其空格。
 - **隐式转换。**
   - `||` 把 NUMBER 写成文本（`12 || 'a'` 为 `'12a'`）。
   - 与 DATE 比较的文本按 `DD-MON-RR` 读取。
   - `'1,000' + 1` 和 `'1 2' + 1` 是 ORA-06502“character to number conversion error”。
 - **拒绝，因为没有手册写 Oracle 的做法：**
   - TO_DATE 中的 YY，以及文本中缺少年或月（两者都取当前日期的值）。
+  - 文本在空格之后还有标点，而格式中只有其中之一（`'2024 -1'` 配 `YYYY HH24`，Oracle 不把其中的减号当作符号）；以及省略标点之后，位数少于元素位数的数字。
+  - 带格式的 TO_CHAR 作用于文本，以及 TO_CHAR 作用于国家字符集文本。
   - AMERICAN 以外的 NLS_DATE_LANGUAGE。
 - **数据库路径上的文本绑定变量。** 现在绑定为 VARCHAR2(8191)。
   - 客户端以字符为单位确定 VARCHAR2 绑定的大小，每个字符最多 4 字节，所以大小为 n 的绑定可容纳 4n 字节（实测：大小为 5 的绑定接受 20 个字符，21 个是 ORA-06502）。
@@ -161,6 +166,12 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - **字节、字符、UTF-16 单元和码点。** 数据库字符集是 AL32UTF8，NCHAR 是 AL16UTF16：`LENGTHB('é日a')` 是 6，LENGTHC、LENGTH2 和 LENGTH4 是 3。SUBSTRB 和 INSTRB 按字节计，SUBSTRC 和 INSTRC 按字符，SUBSTR2 和 INSTR2 按 UTF-16 单元，SUBSTR4 和 INSTR4 按码点；位置和长度与其余函数一样四舍五入（`SUBSTR2('é日a', 2.9, 1.2)` 是 `a`）。
 - **REVERSE** 是 SQL 函数，但 Oracle Database Free 23.26.4 的 PL/SQL 编译器不认识它：PL/SQL 表达式中的 `REVERSE('abc')` 在名字处报 PLS-00201 "identifier 'REVERSE' must be declared"。
 - **只能用于 SQL 的函数。** "SQL Functions in PL/SQL Expressions" 中列出的 DECODE 和 DUMP 在函数名处报 PLS-00204 "function or pseudo-column 'X' may be used inside a SQL statement only"，语句处报 "Statement ignored"。该列表中的其他函数（BIN_TO_NUM、LNNVL、SYS_CONNECT_BY_PATH、WIDTH_BUCKET、COLLATION、NLS_COLLATION_ID、NLS_COLLATION_NAME）不为 Oracle Database Free 23.26.4 的 PL/SQL 编译器所知：与 REVERSE 一样，都在函数名处报 PLS-00201。
+- **未声明的名称。** 实测了 45 个名称，分别作为值、操作数、条件、参数、赋值目标、语句和声明中的初值（tests/measured/unknown-names.txt）。
+  - PLS-00201 写出前两个名称：`NOPE.X.Y` 是 "identifier 'NOPE.X' must be declared"，位置在第一个名称。
+  - 包中没有的名称，如 `DBMS_OUTPUT.NOPE` 或 `STANDARD.NOPE`，在该名称处报 PLS-00302。
+  - 函数或过程名之后的名称在最后一个名称处报 PLS-00225 "subprogram or cursor 'SYSDATE' reference is out of scope"：`SYSDATE.X`、`SYSDATE.X.Y`、`UPPER.X(1)`，块中的函数也一样。
+  - 拒绝：调用结果之后的名称（`SYSDATE().X`，Oracle 报 PLS-00487），以及作为值或目标、由多个未知名称组成的调用。
+- **ORA-06550 列出多少个错误。** Oracle 列出前 20 个，"Statement ignored" 和 "Item ignored" 也计入：11 条语句各有一个错误时，列出十个。之后是 `Help:` 行。
 - **正则表达式函数**（SQL Language Reference 23 第 7 章 "Regular Expression Functions"）：REGEXP_LIKE、REGEXP_COUNT、REGEXP_INSTR、REGEXP_SUBSTR 和 REGEXP_REPLACE。
   - REGEXP_LIKE 在 PL/SQL 表达式中是 BOOLEAN；匹配采用最左优先，与 Oracle 一致（`REGEXP_SUBSTR('abc', 'b|bc')` 是 `b`）。接受匹配参数 i、c、n、m 和 x；其他字母或本引擎不接受的模式会被拒绝。
   - 参数为 NULL 时结果为 NULL，但 REGEXP_REPLACE 的 NULL 模式返回源文本，NULL 替换删去匹配。位置或出现次数小于 1 是 ORA-01428 "Argument N is out of range."，在调用的行，带 Help 行；返回选项或子表达式超出范围也一样。
@@ -211,7 +222,9 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - **COMPOSE**（第 7 章 COMPOSE，第 89 页）对得到的字符做规范合成，不分解输入，也不重排其组合记号：`'e'` + U+0301 是 U+00E9；`'e'` + U+0301 + U+0323 是 U+00E9 + U+0323；U+212B 保持不变；谚文字母 U+1100 + U+1161 合成为 U+AC00。NVARCHAR2 得到 NVARCHAR2：`LENGTHB(COMPOSE(NVARCHAR2 'abc'))` 是 6。
 - **DECOMPOSE**（第 7 章 DECOMPOSE，第 119 页）是 NFD，指定 `'COMPATIBILITY'` 时是 NFKD：`'é'` 是 `'e'` + U+0301，`'Å'` 是 `'A'` + U+030A，`'ﬁ'`（U+FB01）在规范形式下不变，在 COMPATIBILITY 下是 `'fi'`，`'²'` 不变，在 COMPATIBILITY 下是 `'2'`。组合记号按规范类别排序：`DECOMPOSE('é' + U+0323)` 是 `'e'` + U+0323 + U+0301。NVARCHAR2 得到 NVARCHAR2（`LENGTHB(DECOMPOSE(NVARCHAR2 'é'))` 是 4）。形式为 NULL 或未知时是 ORA-06502，不带详细信息。
 - **NCHR**（第 7 章 NCHR）把数字向零截断小数后取其低 16 位作为 UTF-16 单元，返回 NVARCHAR2：`NCHR(65)` 是 `'A'`（`LENGTHB` 为 2），`NCHR(26085)` 是 `'日'`，`NCHR(131137)` 是 `'A'`，`NCHR(65.9)` 是 `'A'`。负数是不带详细信息的 ORA-06502，并且 ORA-06512 在语句的那一行之前先给出 "SYS.STANDARD" 第 563 行。
-- **CAST**（第 7 章 CAST，表 7-1 "Allowed Conversions for CAST"，第 61 页）。在 PL/SQL 中类型不能带长度、精度或标度：`CAST('1' AS VARCHAR2(10))` 在左括号处是 PLS-00103，Oracle 还会说用 "," 替换了 "(" 以继续。Oracle 不接受的 CAST 在操作数处是 PLS-00382 "expression is of wrong type"，语句处是 "Statement ignored"：同一文本族（VARCHAR2、CHAR、NVARCHAR2、NCHAR）、同一 TIMESTAMP 或区间类型、从数字到 RAW、从数字到 DATE 或从 DATE 到数字。
+- **CAST**（第 7 章 CAST，表 7-1 "Allowed Conversions for CAST"，第 61 页）。在 PL/SQL 中类型不能带长度、精度或标度：`CAST('1' AS VARCHAR2(10))` 在左括号处是 PLS-00103，Oracle 还会说用 "," 替换了 "(" 以继续。Oracle 不接受的 CAST 在操作数处是 PLS-00382 "expression is of wrong type"，语句处是 "Statement ignored"：文本变量或字面量到 VARCHAR2、CHAR、NVARCHAR2 或 NCHAR、同一 TIMESTAMP 或区间类型、从数字到 RAW、从数字到 DATE 或从 DATE 到数字。
+  - 表达式给出的文本可以转换为同类的文本类型（tests/measured/casts-texts.txt）：UPPER、TO_CHAR、USER、TZ_OFFSET 等函数的值、`||` 的值和 CAST 为 VARCHAR2 的值可到 VARCHAR2 和 NVARCHAR2，不能到 CHAR；返回 CHAR 的函数的值，以及字面量的 COALESCE、NVL2 和 CASE 的值只能到 CHAR。其他函数未实测，予以拒绝。
+  - CAST 为 BOOLEAN 的值直接进入文本时是 TRUE 或 FALSE，进入数字时是 1 或 0（tests/measured/casts-boolean.txt）：赋值、初值、IN 参数、RETURN、构造器和 TO_CHAR，前面有 NOT 或作为 CASE 的结果时也一样。不能进入 PLS_INTEGER、CLOB、BLOB、RAW、ROWID 或日期时间类型，NULL 的 CAST 也不能（PLS-00382）；与 `||` 一起使用是 PLS-00306。BOOLEAN 变量不能进入其中任何一种。Oracle 在以下位置也会转换，但这里予以拒绝：作为其他函数的参数，与 `+` 一起使用，与文本比较。
   - 数字、文本和 BOOLEAN：`CAST(123 AS VARCHAR2)` 和 `CAST(123 AS CHAR)` 是 `'123'`；`CAST(TRUE AS NUMBER)` 是 1，`CAST(FALSE AS NUMBER)` 是 0；`CAST(TRUE AS VARCHAR2)` 是 `'TRUE'`；`CAST(0 AS BOOLEAN)` 和 `CAST(0.0 AS BOOLEAN)` 是 FALSE，`CAST(2 AS BOOLEAN)` 和 `CAST(-1 AS BOOLEAN)` 是 TRUE。文本去掉首尾空格，不区分大小写地接受 TRUE、YES、ON、T、Y、1 或 FALSE、NO、OFF、F、N、0；其他文本是不带详细信息的 ORA-06502。`CAST(NULL AS BOOLEAN)` 能编译，值为 NULL。
   - 数字之间的 CAST 取决于声明的类型（每一对都已实测，tests/measured/casts.txt 和 casts-numbers.txt；表中的 PLS-00382 是 Oracle 的结果，不是解释器的拒绝）：
 
@@ -227,9 +240,13 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 
   - 表达式在这里也有类型：整数的算术、ABS、ROUND、NVL 和 INSTR 是 PLS_INTEGER；`5` 这样的字面量、集合的方法，以及结果为不同整数类型的 CASE 或 COALESCE 是 BINARY_INTEGER；LENGTH 是 NATURAL，SIGN 是 SIGNTYPE，ASCII 和 DBMS_LOB 的函数是 INTEGER。含 NUMBER 或 INTEGER 的算术、MOD 和 `/` 是 NUMBER。SIMPLE_INTEGER 与 BINARY_INTEGER 相同。
   - INTEGER、SMALLINT、DECIMAL、DEC 和 NUMERIC 舍入为整数：`CAST('12.5' AS DECIMAL)` 是 13。不带精度的 DECIMAL、DEC 和 NUMERIC 作为变量和参数时同样没有小数（"the scale (s) defaults to 0"，SQL Language Reference 19，第 2 章，"ANSI, DB2, and SQL/DS Data Types"）。超过 38 位是 ORA-06502 "number precision too large"。
-  - 文本 CAST 到这些类型后，如果值直接进入以下 NUMBER，Oracle 不舍入：宿主变量、参数、外层子程序的变量、函数值或构造器的值。例如 `:1 := CAST('12.5' AS INTEGER)` 使数值宿主变量得到 12.5，1e40 也被接受。手册把 INTEGER 定义为 NUMBER(p,0)。在这些位置，解释器拒绝需要舍入或过长的值；放入块的变量、元素或文本时，与 Oracle 一样舍入。
-    - 与 `+`、`-`、`*`、`/` 一起使用时，以及在 NVL、NVL2 和 TO_NUMBER 中，也予以拒绝，因为 Oracle 只在部分情况下舍入。在 CASE 中、负号之后和其他函数中会舍入。
-    - 实测 2909 个块（tests/measured/casts-targets.txt）。
+  - 文本 CAST 到这些类型后，如果值直接进入以下 NUMBER，Oracle 并不总是舍入：宿主变量、参数、外层子程序的变量、函数值或构造器的值。这取决于 PLSQL_OPTIMIZE_LEVEL：为 0 和 1 时舍入，与手册一致（INTEGER 是 NUMBER(p,0)）；为 2（默认值）和 3 时，`:1 := CAST('12.5' AS INTEGER)` 使数值宿主变量得到 12.5，1e40 也被接受。解释器与级别 2 的 Oracle 相同。
+    - 不舍入：CAST 单独使用，或与不改变值的字面量一起使用（`+ 0`、`- 0`、`* 1`、`/ 1`），并进入宿主变量、作为函数值或用于构造器。
+    - 相同的 CAST（包括对变量副本的 CAST）Oracle 只计算一次：`:1 := CAST('12.5' AS INTEGER); :2 := CAST('12.5' AS INTEGER);` 得到 12.5 和 13，在循环中得到 13（级别 2 和 3）。值会被舍入时拒绝：循环中、有 GOTO 的块中的这种 CAST，以及除了针对另一个字面量之外还有另一个这种 CAST 的情况。
+    - 舍入：与任何其他字面量一起使用（`+ 1` 得到 14），在 CASE 中，负号之后，在下面所列以外的函数中，以及进入块的变量、元素或文本。
+    - 值需要舍入或过长时予以拒绝，因为 Oracle 只在部分情况下舍入：与变量一起使用，以及在 NVL、NVL2 和 TO_NUMBER 中；进入参数或外层子程序的变量（参数在调用之后是 12.5，而子程序自己读取时是 13）；以及用于 OTHERS（记录的两个字段中，第一个是 12.5，第二个是 13）。
+    - 同样拒绝：NVL 的第一个参数不是 NULL 时，第二个参数中的 CAST 用于函数值、参数或外层变量，而文本不是 38 位以内的数，或来自程序自己的函数。N 为 0 时，`RETURN NVL(N, CAST('1e40' AS INTEGER))` 在级别 2 是 ORA-06502，在级别 3 是 0；文本不是数时也一样。在宿主变量和构造器中，两个级别都是 0；在宿主变量中，NVL 与 `+ 1` 一起使用或位于另一个 NVL 中时也是。CAST 中程序自己的函数在每个级别都会被调用。NVL 位于 NVL2 或 TO_NUMBER 中，以及在构造器中与会改变值的运算一起使用或位于另一个 NVL 中的情况没有实测，予以拒绝。
+    - 在级别 2 实测 2897 个块（tests/measured/casts-targets.txt），在级别 0 至 3 实测 1151 个块（tests/measured/casts-operators.txt）。
   - CLOB 接受文本、CLOB 和 NCLOB，BLOB 接受 RAW 和 BLOB，VARCHAR2 接受 CLOB，NVARCHAR2 接受 NCLOB，RAW 接受 BLOB。从数字到 CLOB，以及从文本或数字到 BLOB，都是 PLS-00382。
   - 因未实测而拒绝：以 NATURALN 和 POSITIVEN 为目标类型；对 SIMPLE_INTEGER 的 ROUND、NVL 等到整数类型；LOB 到上述以外的类型。同样拒绝：数值为 1E126 以上的文本，Oracle 会得到无穷的 NUMBER；FLOAT、REAL 和 LONG。
   - 字符：`CAST(123 AS NCHAR)` 和 `CAST(123 AS CHAR)` 使用数据库字符集（`LENGTHB` 为 3），`CAST(123 AS NVARCHAR2)` 使用国家字符集（`LENGTHB` 为 6）；都不补齐。

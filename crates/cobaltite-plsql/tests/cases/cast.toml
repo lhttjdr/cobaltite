@@ -182,15 +182,85 @@ binds = [{ type = "number" }, { type = "number" }, { type = "number" }]
 gives = [{ value = "3" }, { value = "2" }, { value = "3" }]
 
 [[case]]
-name = "a CAST of a text to INTEGER straight into a host variable of a number is refused, as Oracle gives 12.5 there"
+name = "a CAST of a text to INTEGER straight into a host variable of a number keeps its digits"
 manual = "SQL Language Reference 19, ch. 2, ANSI, DB2, and SQL/DS Data Types, has INTEGER as NUMBER(p,0); measured otherwise"
 block = "BEGIN :1 := CAST('12.5' AS INTEGER); END;"
 binds = [{ type = "number" }]
-refused = "Oracle does not round it there"
+gives = [{ value = "12.5" }]
 
 [[case]]
-name = "a CAST of a text to INTEGER as the value of a function of NUMBER is refused, as Oracle gives 12.5 there"
+name = "a CAST of a text to INTEGER in a variable of the block first is rounded for the host variable"
+manual = "SQL Language Reference 19, ch. 2, ANSI, DB2, and SQL/DS Data Types, has INTEGER as NUMBER(p,0); measured otherwise"
+block = "DECLARE N NUMBER; BEGIN N := CAST('12.5' AS INTEGER); :1 := N; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "13" }]
+
+[[case]]
+name = "a CAST of a text to INTEGER beside a literal into a host variable of a number is rounded, but where the literal changes nothing"
+manual = "SQL Language Reference 19, ch. 2, ANSI, DB2, and SQL/DS Data Types, has INTEGER as NUMBER(p,0); measured otherwise"
+block = "BEGIN :1 := CAST('14.5' AS INTEGER) + 1; :2 := CAST('12.5' AS INTEGER) + 0; END;"
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "16" }, { value = "12.5" }]
+
+[[case]]
+name = "the same CAST of a text to INTEGER twice into a host variable is refused, as Oracle computes it once and gives 12.5 and 13"
+manual = "SQL Language Reference 19, ch. 2, ANSI, DB2, and SQL/DS Data Types, has INTEGER as NUMBER(p,0); measured otherwise"
+block = "BEGIN :1 := CAST('12.5' AS INTEGER) + 1; :2 := CAST('12.5' AS INTEGER); END;"
+binds = [{ type = "number" }, { type = "number" }]
+refused = "Oracle computes it once"
+
+[[case]]
+name = "a CAST of a text to INTEGER beside a variable into a host variable of a number is refused, as Oracle gives 12.5 for a variable which is 0"
+manual = "SQL Language Reference 19, ch. 2, ANSI, DB2, and SQL/DS Data Types, has INTEGER as NUMBER(p,0); measured otherwise"
+block = "DECLARE N NUMBER := 0; BEGIN :1 := CAST('12.5' AS INTEGER) + N; END;"
+binds = [{ type = "number" }]
+refused = "Oracle does not always round it there"
+
+[[case]]
+name = "a CAST of a text to INTEGER for OTHERS of a record is refused, as Oracle gives 12.5 for the first field and 13 for the second"
+manual = "SQL Language Reference 19, ch. 2, ANSI, DB2, and SQL/DS Data Types, has INTEGER as NUMBER(p,0); measured otherwise"
+block = "DECLARE TYPE T IS RECORD (A NUMBER, B NUMBER); R T; BEGIN R := T(OTHERS => CAST('12.5' AS INTEGER)); :1 := R.A; END;"
+binds = [{ type = "number" }]
+refused = "Oracle does not always round it there"
+
+[[case]]
+name = "a CAST to BOOLEAN straight into a text is TRUE or FALSE, and into a number 1 or 0"
+manual = "SQL Language Reference 23, ch. 7, CAST; measured"
+block = "DECLARE N NUMBER; BEGIN :1 := CAST('yes' AS BOOLEAN); :2 := CAST(0 AS BOOLEAN); N := NOT CAST(0 AS BOOLEAN); :3 := N; END;"
+binds = [{ type = "text" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "TRUE" }, { value = "0" }, { value = "1" }]
+
+[[case]]
+name = "a CAST to BOOLEAN beside + is refused, as Oracle gives a BINARY_DOUBLE"
+manual = "SQL Language Reference 23, ch. 7, CAST; measured"
+block = "BEGIN :1 := CAST('yes' AS BOOLEAN) + 1; END;"
+binds = [{ type = "text" }]
+refused = "a CAST to BOOLEAN beside +"
+
+[[case]]
+name = "a CAST to BOOLEAN as an argument of UPPER is refused, where Oracle gives TRUE"
+manual = "SQL Language Reference 23, ch. 7, CAST; measured"
+block = "BEGIN :1 := UPPER(CAST('yes' AS BOOLEAN)); END;"
+binds = [{ type = "text" }]
+refused = "a CAST to BOOLEAN as an argument of UPPER"
+
+[[case]]
+name = "a CAST to BOOLEAN as an argument of an overloaded function with texts and dates is refused"
+manual = "PL/SQL Language Reference 19, ch. 8, Overloaded Subprograms, does not tell it"
+block = "DECLARE FUNCTION F(A VARCHAR2) RETURN VARCHAR2 IS BEGIN RETURN 'a'; END; FUNCTION F(A DATE) RETURN VARCHAR2 IS BEGIN RETURN 'b'; END; BEGIN :1 := F(CAST('yes' AS BOOLEAN)); END;"
+binds = [{ type = "text" }]
+refused = "a call of the overloaded F with a CAST to BOOLEAN"
+
+[[case]]
+name = "a CAST of a text to INTEGER into a parameter OUT is refused, as Oracle gives 12.5 after the call and 13 in the procedure"
+manual = "SQL Language Reference 19, ch. 2, ANSI, DB2, and SQL/DS Data Types, has INTEGER as NUMBER(p,0); measured otherwise"
+block = "DECLARE N NUMBER; PROCEDURE P(A OUT NUMBER) IS BEGIN A := CAST('12.5' AS INTEGER); END; BEGIN P(N); :1 := N; END;"
+binds = [{ type = "number" }]
+refused = "Put it into a variable of the block first"
+
+[[case]]
+name = "a CAST of a text to INTEGER as the value of a function of NUMBER keeps its digits"
 manual = "SQL Language Reference 19, ch. 2, ANSI, DB2, and SQL/DS Data Types, has INTEGER as NUMBER(p,0); measured otherwise"
 block = "DECLARE FUNCTION F(T VARCHAR2) RETURN NUMBER IS BEGIN RETURN CAST(T AS INTEGER); END; BEGIN :1 := F('12'); :1 := F('12.5'); END;"
 binds = [{ type = "text" }]
-refused = "Put it into a variable of the block first"
+gives = [{ value = "12.5" }]

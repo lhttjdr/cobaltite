@@ -34,6 +34,23 @@ fn bad_date_format() -> Lost {
     Lost::Ora(1821, "ORA-01821: date format not recognized")
 }
 
+const NO_YEAR: &str = "ORA-01841: (full) year must be between -4713 and +9999, and not be 0";
+const NO_MONTH: &str = "ORA-01843: An invalid month was specified.";
+const NO_DAY_OF_YEAR: &str = "ORA-01848: day of year must be between 1 and 365 (366 for leap year)";
+
+/// What a text has for the punctuation of the format before an element.
+#[derive(Clone, Copy, PartialEq)]
+enum Before {
+    /// Punctuation, or the format has none.
+    Plain,
+    /// Nothing.
+    Omitted,
+    /// Only a blank.
+    Blank,
+    /// Punctuation after a blank which can be meant for the format as well.
+    Mark,
+}
+
 fn literal_does_not_match() -> Lost {
     Lost::Ora(1861, "ORA-01861: literal does not match format string")
 }
@@ -1238,51 +1255,57 @@ pub fn parse_datetime_zone(text: &str, fmt: &str, nls: &Nls) -> Converted<(DateT
             }
         }
     };
-    // Digits: from 1 to `most`, or exactly `most` with FX; 0 if none appear when `optional`.
-    let read_num = |at: &mut usize, most: usize, optional: bool| -> Converted<Option<i64>> {
+    // A number: its value, whether it has a minus, and how many digits. From 1 to `most` digits, or exactly `most` with FX, where a sign is one of them.
+    let read_num = |at: &mut usize, most: usize, year: bool| -> Converted<(i64, bool, usize)> {
         skip_blanks(at);
-        if f.fx {
-            let mut v = 0i64;
-            for _ in 0..most {
-                match chars.get(*at) {
-                    Some(c) if c.is_ascii_digit() => {
-                        v = v * 10 + (*c as i64 - '0' as i64);
-                        *at += 1;
-                    }
-                    _ => {
-                        return if optional {
-                            Ok(None)
-                        } else {
-                            Err(Lost::Ora(1862, "ORA-01862: the numeric value does not match the length of the format item"))
-                        };
-                    }
-                }
-            }
-            return Ok(Some(v));
+        let sign = chars.get(*at).copied().filter(|c| matches!(c, '+' | '-'));
+        *at += usize::from(sign.is_some());
+        let room = most - usize::from(f.fx && sign.is_some());
+        let (mut v, mut count) = (0i64, 0);
+        while let Some(c) = chars.get(*at).filter(|c| count < room && c.is_ascii_digit()) {
+            v = v * 10 + (*c as i64 - '0' as i64);
+            *at += 1;
+            count += 1;
         }
-        let mut v = 0i64;
-        let mut count = 0;
-        while count < most {
-            match chars.get(*at) {
-                Some(c) if c.is_ascii_digit() => {
-                    v = v * 10 + (*c as i64 - '0' as i64);
-                    *at += 1;
-                    count += 1;
-                }
-                _ => break,
-            }
+        if f.fx && count > 0 && (count < room || sign.is_some() && chars.get(*at).is_some_and(char::is_ascii_digit)) {
+            return Err(Lost::Ora(1862, "ORA-01862: the numeric value does not match the length of the format item"));
         }
-        if count == 0 {
-            if *at >= chars.len() {
-                return Err(Lost::Ora(1840, "ORA-01840: input value not long enough for date format"));
-            }
-            if optional {
-                return Ok(None);
-            }
-            return Err(literal_does_not_match());
+        match (count, sign) {
+            // A sign at the end of the text is 0.
+            (0, Some(_)) if *at >= chars.len() && !f.fx => Ok((0, true, 0)),
+            (0, Some(_)) if f.fx => Err(Lost::NotYet("a sign without a digit where FX is in the format".into())),
+            (0, _) if year => Err(Lost::Ora(1841, NO_YEAR)),
+            (0, _) => Err(Lost::Ora(1858, "ORA-01858: A non-numeric character was found instead of a numeric character.")),
+            _ => Ok((v, sign == Some('-'), count)),
         }
-        Ok(Some(v))
     };
+    // A number which is refused at once where it is not from `low` to `high`.
+    let read_in = |at: &mut usize, most: usize, low: i64, high: i64, code: i32, message: &'static str| -> Converted<u32> {
+        let (v, negative, _) = read_num(at, most, false)?;
+        match v {
+            0 if negative && low == 0 => Err(Lost::NotYet("a 0 with a sign in the time of a text".into())),
+            _ if negative || !(low..=high).contains(&v) => Err(Lost::Ora(code, message)),
+            _ => Ok(v as u32),
+        }
+    };
+    let read_year = |at: &mut usize, most: usize| -> Converted<(i64, usize)> {
+        let (v, negative, count) = read_num(at, most, true)?;
+        match v {
+            0 if negative => Err(Lost::NotYet("a year which is 0 with a sign".into())),
+            _ if negative => Err(Lost::Ora(1841, NO_YEAR)),
+            _ => Ok((v, count)),
+        }
+    };
+    // The name of a month, also where the format has the other form of it.
+    let read_month = |at: &mut usize| -> Option<u32> {
+        let rest = chars[*at..].iter().collect::<String>().to_ascii_uppercase();
+        let (i, len) = [false, true].into_iter().find_map(|short| {
+            MONTHS.iter().enumerate().map(|(i, n)| (i, if short { &n[..3] } else { *n })).find(|(_, n)| rest.starts_with(n)).map(|(i, n)| (i, n.len()))
+        })?;
+        *at += len;
+        Some(i as u32 + 1)
+    };
+    let mut before = Before::Plain;
     for item in &f.items {
         // When the input is used up, the time elements left take their defaults (measured:
         // TO_DATE('2024-01-31', 'YYYY-MM-DD HH24:MI:SS') is midnight); any other element missing
@@ -1302,170 +1325,197 @@ pub fn parse_datetime_zone(text: &str, fmt: &str, nls: &Nls) -> Converted<(DateT
         match item {
             DItem::Literal(t) => {
                 // Without FX, blanks before a literal are skipped (measured: '31 -JAN-24' is a
-                // date with DD-MON-RR), and a blank in the format takes any blanks of the input
-                // (TO_DATE('31-JAN-24 10.20.30 AM', 'DD-MON-RR HH.MI.SS AM')). With FX they
-                // must match one for one.
+                // date with DD-MON-RR), a blank in the format takes any blanks of the input
+                // (TO_DATE('31-JAN-24 10.20.30 AM', 'DD-MON-RR HH.MI.SS AM')), and any character
+                // which is no letter and no digit goes for the punctuation of the format, which can
+                // also be left out (SQL Language Reference 23, ch. 2, "String-to-Date Conversion
+                // Rules"). With FX they must match one for one.
+                before = Before::Plain;
                 for c in t.chars() {
-                    if !f.fx && c == ' ' {
-                        while at < chars.len() && chars[at] == ' ' {
-                            at += 1;
-                        }
-                        continue;
-                    }
+                    let from = at;
                     skip_blanks(&mut at);
-                    match chars.get(at) {
-                        Some(&x) if x == c => at += 1,
-                        Some(_) => return Err(literal_does_not_match()),
-                        None => return Err(Lost::Ora(1840, "ORA-01840: input value not long enough for date format")),
+                    let Some(&x) = chars.get(at) else {
+                        if !f.fx && c == ' ' {
+                            continue;
+                        }
+                        return Err(Lost::Ora(1840, "ORA-01840: input value not long enough for date format"));
+                    };
+                    let is_mark = |c: char| !c.is_alphanumeric() && c != ' ';
+                    if f.fx || c.is_alphanumeric() {
+                        if x != c {
+                            return Err(literal_does_not_match());
+                        }
+                        at += 1;
+                    } else if c == ' ' {
+                        match (is_mark(x), at == from) {
+                            (true, true) if !matches!(x, '+' | '-') => at += 1,
+                            (true, _) => before = Before::Mark,
+                            (false, true) if before == Before::Plain => before = Before::Omitted,
+                            (false, _) => {}
+                        }
+                    } else if is_mark(x) {
+                        before = if x == c || at == from { Before::Plain } else { Before::Mark };
+                        at += 1;
+                    } else {
+                        before = if at == from { Before::Omitted } else { Before::Blank };
                     }
                 }
             }
-            DItem::Elem(elem, case, _) => match elem {
-                DElem::Yyyy => year = Some(read_num(&mut at, 4, false)?.unwrap_or(0)),
-                DElem::Rrrr => rr_two = Some(read_num(&mut at, 4, false)?.unwrap_or(0)),
-                DElem::Rr => {
-                    // With FX, RR takes exactly two digits (measured: '31-JAN-24' with
-                    // 'FXDD-MON-RR' is 2024-01-31).
-                    let start = at;
-                    let v = read_num(&mut at, if f.fx { 2 } else { 4 }, false)?.unwrap_or(0);
-                    if at - start <= 2 {
-                        rr_two = Some(v);
-                    } else {
-                        year = Some(v);
-                    }
-                }
-                DElem::Yy => return Err(Lost::NotYet("YY in TO_DATE, whose century is that of the current year".into())),
-                DElem::Mm => month = Some(read_num(&mut at, 2, false)?.unwrap_or(0) as u32),
-                DElem::Mon | DElem::Month => {
-                    skip_blanks(&mut at);
-                    let rest: String = chars[at..].iter().collect();
-                    let rest_up = rest.to_ascii_uppercase();
-                    let full = *elem == DElem::Month;
-                    let mut found = None;
-                    for (i, name) in MONTHS.iter().enumerate() {
-                        let n = if full { *name } else { &name[..3] };
-                        let ok = if f.fx {
-                            // With FX the case must be that of the format.
-                            chars[at..].iter().take(n.len()).collect::<String>() == cased(n, *case)
-                        } else {
-                            rest_up.starts_with(n)
-                        };
-                        if ok {
-                            found = Some((i, n.len()));
-                            break;
+            DItem::Elem(elem, case, _) => {
+                let start = at;
+                let read = (|| -> Converted<()> {
+                    match elem {
+                        DElem::Yyyy => year = Some(read_year(&mut at, 4)?.0),
+                        DElem::Rrrr => rr_two = Some(read_year(&mut at, 4)?.0),
+                        DElem::Rr => {
+                            // With FX, RR takes exactly two digits (measured: '31-JAN-24' with
+                            // 'FXDD-MON-RR' is 2024-01-31).
+                            let (v, count) = read_year(&mut at, if f.fx { 2 } else { 4 })?;
+                            if count <= 2 {
+                                rr_two = Some(v);
+                            } else {
+                                year = Some(v);
+                            }
                         }
-                    }
-                    match found {
-                        Some((i, len)) => {
-                            month = Some(i as u32 + 1);
+                        DElem::Yy => return Err(Lost::NotYet("YY in TO_DATE, whose century is that of the current year".into())),
+                        DElem::Mm => {
+                            skip_blanks(&mut at);
+                            month = Some(match if f.fx { None } else { read_month(&mut at) } {
+                                Some(m) => m,
+                                None => read_in(&mut at, 2, 1, 12, 1843, NO_MONTH)?,
+                            });
+                        }
+                        DElem::Mon | DElem::Month => {
+                            skip_blanks(&mut at);
+                            if !f.fx {
+                                month = Some(read_month(&mut at).ok_or(Lost::Ora(1843, NO_MONTH))?);
+                                return Ok(());
+                            }
+                            let full = *elem == DElem::Month;
+                            let mut found = None;
+                            for (i, name) in MONTHS.iter().enumerate() {
+                                let n = if full { *name } else { &name[..3] };
+                                // With FX the case must be that of the format.
+                                if chars[at..].iter().take(n.len()).collect::<String>() == cased(n, *case) {
+                                    found = Some((i, n.len()));
+                                    break;
+                                }
+                            }
+                            match found {
+                                Some((i, len)) => {
+                                    month = Some(i as u32 + 1);
+                                    at += len;
+                                }
+                                None => return Err(Lost::Ora(1843, NO_MONTH)),
+                            }
+                        }
+                        DElem::Dd => day = Some(read_in(&mut at, 2, 1, 31, 1847, "ORA-01847: day of month must be between 1 and last day of month")?),
+                        DElem::Ddd => doy = Some(read_in(&mut at, 3, 1, 366, 1848, NO_DAY_OF_YEAR)?),
+                        DElem::Day | DElem::Dy => {
+                            skip_blanks(&mut at);
+                            let rest: String = chars[at..].iter().collect();
+                            let rest_up = rest.to_ascii_uppercase();
+                            let n = if *elem == DElem::Day { 0 } else { 3 };
+                            let mut len = 0;
+                            for (i, name) in DAYS.iter().enumerate() {
+                                if rest_up.starts_with(&name[..n]) && rest_up.starts_with(&name[..3]) {
+                                    len = if n == 0 { name.len() } else { 3 };
+                                    let _ = i;
+                                    break;
+                                }
+                            }
+                            if len == 0 {
+                                return Err(Lost::Ora(1846, "ORA-01846: not a valid day of the week"));
+                            }
                             at += len;
                         }
-                        None => return Err(Lost::Ora(1843, "ORA-01843: An invalid month was specified.")),
-                    }
-                }
-                DElem::Dd => day = Some(read_num(&mut at, 2, false)?.unwrap_or(0) as u32),
-                DElem::Ddd => {
-                    let v = read_num(&mut at, 3, false)?.unwrap_or(0) as u32;
-                    if !(1..=366).contains(&v) {
-                        return Err(Lost::Ora(1847, "ORA-01847: day of month must be between 1 and last day of month"));
-                    }
-                    doy = Some(v);
-                }
-                DElem::Day | DElem::Dy => {
-                    skip_blanks(&mut at);
-                    let rest: String = chars[at..].iter().collect();
-                    let rest_up = rest.to_ascii_uppercase();
-                    let n = if *elem == DElem::Day { 0 } else { 3 };
-                    let mut len = 0;
-                    for (i, name) in DAYS.iter().enumerate() {
-                        if rest_up.starts_with(&name[..n]) && rest_up.starts_with(&name[..3]) {
-                            len = if n == 0 { name.len() } else { 3 };
-                            let _ = i;
-                            break;
-                        }
-                    }
-                    if len == 0 {
-                        return Err(literal_does_not_match());
-                    }
-                    at += len;
-                }
-                DElem::D | DElem::Q => return Err(Lost::NotYet("this element in TO_DATE".into())),
-                DElem::Hh | DElem::Hh12 => {
-                    let v = read_num(&mut at, 2, false)?.unwrap_or(0) as u32;
-                    if !(1..=12).contains(&v) {
-                        return Err(Lost::Ora(1854, "ORA-01854: julian date must be between 1 and 5373484"));
-                    }
-                    hour12 = Some(v);
-                }
-                DElem::Hh24 => {
-                    let v = read_num(&mut at, 2, false)?.unwrap_or(0) as u32;
-                    if v > 23 {
-                        return Err(Lost::Ora(1854, "ORA-01854: julian date must be between 1 and 5373484"));
-                    }
-                    hour24 = Some(v);
-                }
-                DElem::Mi => minute = read_num(&mut at, 2, false)?.unwrap_or(0) as u32,
-                DElem::Ss => second = read_num(&mut at, 2, false)?.unwrap_or(0) as u32,
-                DElem::Sssss => sssss = Some(read_num(&mut at, 5, false)?.unwrap_or(0) as u32),
-                DElem::Ff(digits) => {
-                    skip_blanks(&mut at);
-                    let n = if *digits == 0 { if f.fx { 9 } else { 9 } } else { *digits };
-                    let mut v = 0i64;
-                    let mut count = 0;
-                    while count < n {
-                        match chars.get(at) {
-                            Some(c) if c.is_ascii_digit() => {
-                                v = v * 10 + (*c as i64 - '0' as i64);
-                                at += 1;
+                        DElem::D | DElem::Q => return Err(Lost::NotYet("this element in TO_DATE".into())),
+                        DElem::Hh | DElem::Hh12 => hour12 = Some(read_in(&mut at, 2, 1, 12, 1849, "ORA-01849: hour must be between 1 and 12")?),
+                        DElem::Hh24 => hour24 = Some(read_in(&mut at, 2, 0, 23, 1850, "ORA-01850: hour must be between 0 and 23")?),
+                        DElem::Mi => minute = read_in(&mut at, 2, 0, 59, 1851, "ORA-01851: minutes must be between 0 and 59")?,
+                        DElem::Ss => second = read_in(&mut at, 2, 0, 59, 1852, "ORA-01852: seconds must be between 0 and 59")?,
+                        DElem::Sssss => sssss = Some(read_in(&mut at, 5, 0, 86399, 1853, "ORA-01853: seconds in day must be between 0 and 86399")?),
+                        DElem::Ff(digits) => {
+                            skip_blanks(&mut at);
+                            let n = if *digits == 0 { if f.fx { 9 } else { 9 } } else { *digits };
+                            let mut v = 0i64;
+                            let mut count = 0;
+                            while count < n {
+                                match chars.get(at) {
+                                    Some(c) if c.is_ascii_digit() => {
+                                        v = v * 10 + (*c as i64 - '0' as i64);
+                                        at += 1;
+                                        count += 1;
+                                    }
+                                    _ => break,
+                                }
+                            }
+                            if count == 0 {
+                                return Err(literal_does_not_match());
+                            }
+                            while count < 9 {
+                                v *= 10;
                                 count += 1;
                             }
-                            _ => break,
+                            nanos = v;
                         }
+                        DElem::Meridian(_) => {
+                            skip_blanks(&mut at);
+                            let rest: String = chars[at..].iter().collect();
+                            let rest_up = rest.to_ascii_uppercase();
+                            let (val, len) = if rest_up.starts_with("A.M.") || rest_up.starts_with("P.M.") {
+                                (rest_up.starts_with("P"), 4)
+                            } else if rest_up.starts_with("AM") || rest_up.starts_with("PM") {
+                                (rest_up.starts_with("P"), 2)
+                            } else {
+                                return Err(Lost::Ora(1855, "ORA-01855: AM/A.M. or PM/P.M. required"));
+                            };
+                            pm = Some(val);
+                            at += len;
+                        }
+                        DElem::DecimalChar => {
+                            skip_blanks(&mut at);
+                            if chars.get(at) != Some(&nls.decimal) {
+                                return Err(literal_does_not_match());
+                            }
+                            at += 1;
+                        }
+                        DElem::J => jdn = Some(read_in(&mut at, 7, 1, 5_373_484, 1854, "ORA-01854: julian date must be between 1 and 5373484")? as i64),
+                        DElem::Tzr => {
+                            skip_blanks(&mut at);
+                            let start = at;
+                            while at < chars.len() && chars[at] != ' ' {
+                                at += 1;
+                            }
+                            if at == start {
+                                return Err(literal_does_not_match());
+                            }
+                            zone = Some(chars[start..at].iter().collect());
+                        }
+                        DElem::Tzh | DElem::Tzm | DElem::Tzd => return Err(Lost::NotYet("TZH, TZM or TZD in the parse of a datetime".into())),
                     }
-                    if count == 0 {
-                        return Err(literal_does_not_match());
-                    }
-                    while count < 9 {
-                        v *= 10;
-                        count += 1;
-                    }
-                    nanos = v;
+                    Ok(())
+                })();
+                // Where the text has no punctuation for that of the format, what does not fit is ORA-01861, and the digits have to be all of those of the element.
+                let width = match elem {
+                    DElem::Yyyy | DElem::Rrrr | DElem::Rr => 4,
+                    DElem::Mm | DElem::Dd | DElem::Hh | DElem::Hh12 | DElem::Hh24 | DElem::Mi | DElem::Ss => 2,
+                    DElem::Ddd => 3,
+                    DElem::Sssss => 5,
+                    DElem::J => 7,
+                    _ => 0,
+                };
+                let taken = &chars[start..at];
+                let is_short = taken.iter().all(char::is_ascii_digit) && taken.len() < width && !(*elem == DElem::Rr && taken.len() == 2);
+                match (before, read) {
+                    (Before::Mark, _) if *elem != DElem::Tzr => return Err(Lost::NotYet("punctuation after a blank of a text, where the format has only one of them".into())),
+                    (Before::Omitted, Err(Lost::Ora(..))) => return Err(literal_does_not_match()),
+                    (Before::Blank, Err(Lost::Ora(..))) => return Err(Lost::NotYet("a text which does not fit its format after a blank for the punctuation".into())),
+                    (Before::Omitted | Before::Blank, Ok(())) if is_short => return Err(Lost::NotYet("a number with fewer digits than its element, before which the punctuation of the format is not in the text".into())),
+                    (_, read) => read?,
                 }
-                DElem::Meridian(_) => {
-                    skip_blanks(&mut at);
-                    let rest: String = chars[at..].iter().collect();
-                    let rest_up = rest.to_ascii_uppercase();
-                    let (val, len) = if rest_up.starts_with("A.M.") || rest_up.starts_with("P.M.") {
-                        (rest_up.starts_with("P"), 4)
-                    } else if rest_up.starts_with("AM") || rest_up.starts_with("PM") {
-                        (rest_up.starts_with("P"), 2)
-                    } else {
-                        return Err(literal_does_not_match());
-                    };
-                    pm = Some(val);
-                    at += len;
-                }
-                DElem::DecimalChar => {
-                    skip_blanks(&mut at);
-                    if chars.get(at) != Some(&nls.decimal) {
-                        return Err(literal_does_not_match());
-                    }
-                    at += 1;
-                }
-                DElem::J => jdn = Some(read_num(&mut at, 7, false)?.unwrap_or(0)),
-                DElem::Tzr => {
-                    skip_blanks(&mut at);
-                    let start = at;
-                    while at < chars.len() && chars[at] != ' ' {
-                        at += 1;
-                    }
-                    if at == start {
-                        return Err(literal_does_not_match());
-                    }
-                    zone = Some(chars[start..at].iter().collect());
-                }
-                DElem::Tzh | DElem::Tzm | DElem::Tzd => return Err(Lost::NotYet("TZH, TZM or TZD in the parse of a datetime".into())),
-            },
+                before = Before::Plain;
+            }
         }
     }
     if !f.fx {
@@ -1498,7 +1548,7 @@ pub fn parse_datetime_zone(text: &str, fmt: &str, nls: &Nls) -> Converted<(DateT
             let start = days_from_civil(y, 1, 1);
             let (yy, mm, dd) = DateTime { days: start + doy as i64 - 1, nanos: 0 }.ymd();
             if yy != y {
-                return Err(Lost::Ora(1847, "ORA-01847: day of month must be between 1 and last day of month"));
+                return Err(Lost::Ora(1848, NO_DAY_OF_YEAR));
             }
             (mm, dd)
         } else {
@@ -1545,7 +1595,7 @@ fn finish(
     };
     let (h, mi, s) = match sssss {
         Some(t) => (t / 3600, t / 60 % 60, t % 60),
-        None => (hour.min(23), minute.min(59), second.min(59)),
+        None => (hour, minute, second),
     };
     let days = days_from_civil(y, mo, d);
     let dt = DateTime { days, nanos: (h as i64 * 3600 + mi as i64 * 60 + s as i64) * NANOS_PER_SECOND as i64 + nanos };

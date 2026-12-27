@@ -370,7 +370,7 @@ impl Machine<'_> {
                 let mut fields = Vec::new();
                 for f in &r.fields {
                     fields.push(match &f.value {
-                        Some(e) => fitted(self.value(e)?, &f.data_type, f.not_null, e.at)?,
+                        Some(e) => fitted(self.value_into(e, &f.data_type)?, &f.data_type, f.not_null, e.at)?,
                         None => self.initial(&f.data_type)?,
                     });
                 }
@@ -451,8 +451,8 @@ impl Machine<'_> {
         let from = type_of(self, value);
         // An element is rounded, as a variable is; a field of what is not the subprogram's own is not.
         let element = matches!(p.steps.last(), Some(Step::Element(..)));
-        let straight = !element && self.straight_target(p.place, &p.ty);
-        Some(self.value_for(value, straight).and_then(|v| fitted_from(v, from.as_ref(), &p.ty, p.not_null, at)).and_then(|v| self.change_path(&p, |place| {
+        let straight = if element { None } else { self.straight_target(p.place, &p.ty) };
+        Some(self.value_for(value, &p.ty, straight).and_then(|v| fitted_from(v, from.as_ref(), &p.ty, p.not_null, at)).and_then(|v| self.change_path(&p, |place| {
             *place = v;
             Ok(())
         })))
@@ -488,11 +488,13 @@ impl Machine<'_> {
     }
 
     fn constructed_value(&mut self, a: &Expr, to: &Type) -> Done<Value> {
-        let straight = *to == Type::NUMBER;
-        match &a.kind {
-            ExprKind::Association { value, .. } => self.value_for(value, straight),
-            _ => self.value_for(a, straight),
-        }
+        self.value_for(argument_value(a), to, (*to == Type::NUMBER).then_some(Unrounded::Always))
+    }
+
+    /// The value of OTHERS for one of the fields or elements which it fills. A CAST of a text to INTEGER is refused there: of two fields of a record the first
+    /// got 12.5 and the second 13 (measured on Oracle Database Free 23.26.4).
+    fn value_of_others(&mut self, a: &Expr, to: &Type) -> Done<Value> {
+        self.value_for(argument_value(a), to, (*to == Type::NUMBER).then_some(Unrounded::Sometimes))
     }
 
     /// A constructor of a varray or nested table, or a qualified expression of a record or a
@@ -529,9 +531,9 @@ impl Machine<'_> {
                         (Some(v), _) => v,
                         // OTHERS is converted for each field (measured: r(OTHERS => 'x') of a
                         // NUMBER field is ORA-06502 "character to number conversion error").
-                        (None, Some(o)) => fitted(self.constructed_value(o, &f.data_type)?, &f.data_type, f.not_null, at)?,
+                        (None, Some(o)) => fitted(self.value_of_others(o, &f.data_type)?, &f.data_type, f.not_null, at)?,
                         (None, None) => match &f.value {
-                            Some(e) => fitted(self.value(e)?, &f.data_type, f.not_null, e.at)?,
+                            Some(e) => fitted(self.value_into(e, &f.data_type)?, &f.data_type, f.not_null, e.at)?,
                             None => self.initial(&f.data_type)?,
                         },
                     });
@@ -582,7 +584,7 @@ impl Machine<'_> {
                                 values.resize(limit as usize, None);
                             }
                             for v in values.iter_mut().filter(|v| v.is_none()) {
-                                *v = Some(element(self.constructed_value(o, &c.element)?)?);
+                                *v = Some(element(self.value_of_others(o, &c.element)?)?);
                             }
                         }
                         let values = values.into_iter().collect::<Option<Vec<Value>>>().ok_or_else(|| not_yet("a qualified expression which leaves out elements"))?;
@@ -745,7 +747,7 @@ fn inner<'e>(d: &Designated<'e>) -> Vec<&'e Expr> {
 impl<'a> Checker<'_, '_, 'a> {
     /// The first name which is not declared in a designator of a record or a collection: `Some`
     /// if it is one.
-    pub(super) fn undeclared_in_composite<'e>(&self, e: &'e Expr) -> Option<Option<&'e Name>> {
+    pub(super) fn undeclared_in_composite(&self, e: &Expr) -> Option<Option<Unknown>> {
         let d = self.m.designate(e)?;
         Some(inner(&d).into_iter().find_map(|x| self.undeclared(x)))
     }
@@ -867,7 +869,7 @@ impl<'a> Checker<'_, '_, 'a> {
                         ExprKind::Association { value, .. } => &**value,
                         _ => a,
                     };
-                    if family_of(self.m, v).is_some_and(|f| !assignable(f, element)) {
+                    if family_of(self.m, v).is_some_and(|f| !assignable(f, element)) && !(gives_boolean_cast(v) && takes_boolean_cast(&c.element)) {
                         self.refuse(format!("a value of another type in a constructor of {}, whose error was not measured", name.text));
                         return false;
                     }
@@ -891,7 +893,7 @@ impl<'a> Checker<'_, '_, 'a> {
                 }
                 for a in inner(&d) {
                     if let Some(n) = self.undeclared(a) {
-                        self.errors.push(Compiled { at: n.at, pls: 201, message: format!("identifier '{}' must be declared", n.text), then: then.clone() });
+                        self.errors.push(n.compiled(then.clone()));
                         return true;
                     }
                     self.op_types(a, then.clone());
@@ -925,7 +927,7 @@ impl<'a> Checker<'_, '_, 'a> {
             return false;
         }
         if let Some(n) = self.undeclared(target).or_else(|| self.undeclared(value)) {
-            self.errors.push(Compiled { at: n.at, pls: 201, message: format!("identifier '{}' must be declared", n.text), then: ignored });
+            self.errors.push(n.compiled(ignored));
             return true;
         }
         if designated.is_some() {
@@ -971,6 +973,7 @@ impl<'a> Checker<'_, '_, 'a> {
         // NULL; a value of another type (all measured: PLS-00382 at the value).
         let wrong = match from {
             None => not_null || associative,
+            Some(_) if gives_boolean_cast(value) && target_type.is_some() => wrong_value(self.m, value, target_type.as_ref().expect("it is there")),
             Some(f) => match target_type.as_ref().and_then(|t| lob_assignable(match_type_of_expr(self.m, value), match_type_of_type(t))) {
                 Some(fits) => !fits,
                 None => !assignable(f, to),
@@ -1003,7 +1006,7 @@ impl<'a> Checker<'_, '_, 'a> {
                         }
                         if let Some(v) = &f.value {
                             if let Some(n) = self.undeclared(v) {
-                                self.errors.push(Compiled { at: n.at, pls: 201, message: format!("identifier '{}' must be declared", n.text), then: Then::Terminated });
+                                self.errors.push(n.compiled(Then::Terminated));
                                 self.terminated = true;
                                 return;
                             }

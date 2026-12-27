@@ -1577,6 +1577,7 @@ fn power(&mut self) -> Parsed<Expr> {
     /// type_name has no length, precision or scale (measured on Oracle Database Free 23.26.4:
     /// CAST(123 AS VARCHAR2(10)) is PLS-00103 at the parenthesis).
     fn cast_expression(&mut self) -> Parsed<Expr> {
+        let alone = self.is_cast_alone();
         let at = self.bump().at;
         self.symbol("(")?;
         let value = self.expression()?;
@@ -1586,7 +1587,39 @@ fn power(&mut self) -> Parsed<Expr> {
             return self.not_yet("CAST with a format, an NLS parameter or DEFAULT ON CONVERSION ERROR");
         }
         self.symbol(")")?;
-        Ok(Expr { kind: ExprKind::Cast { value: Box::new(value), data_type }, at, parentheses: Vec::new() })
+        Ok(Expr { kind: ExprKind::Cast { value: Box::new(value), data_type, alone }, at, parentheses: Vec::new() })
+    }
+
+    /// Whether the CAST here is computed only once in the unit: no loop is around it, there is no GOTO, and each other CAST to INTEGER and the like is of another
+    /// literal. Oracle computes the same CAST once, also of a copy of its variable, and gives the first use another value than those after it (measured on Oracle
+    /// Database Free 23.26.4: `:1 := CAST('12.5' AS INTEGER); :2 := CAST('12.5' AS INTEGER);` gives 12.5 and 13).
+    fn is_cast_alone(&self) -> bool {
+        let is = |i: usize, word: &str| matches!(self.tokens.get(i).map(|t| &t.kind), Some(Kind::Word(w)) if w == word);
+        let is_symbol = |i: usize, symbol: &str| matches!(self.tokens.get(i).map(|t| &t.kind), Some(Kind::Symbol(s)) if s.to_string() == symbol);
+        let ends_loop = |i: usize| i > 0 && is(i - 1, "END");
+        let loops = (0..self.at).filter(|&i| is(i, "LOOP")).fold(0i64, |n, i| if ends_loop(i) { n - 1 } else { n + 1 });
+        if loops > 0 || (0..self.tokens.len()).any(|i| is(i, "GOTO")) {
+            return false;
+        }
+        let literal = |i: usize| match self.tokens.get(i + 2).map(|t| &t.kind) {
+            Some(Kind::Text { value, .. }) if is(i + 3, "AS") => Some(value),
+            _ => None,
+        };
+        let to_integer = |i: usize| {
+            let mut depth = 0;
+            for n in i + 1..self.tokens.len() {
+                if is_symbol(n, "(") {
+                    depth += 1;
+                } else if is_symbol(n, ")") {
+                    depth -= 1;
+                    if depth == 0 {
+                        return ["INTEGER", "INT", "SMALLINT", "DECIMAL", "DEC", "NUMERIC"].iter().any(|t| is(n - 1, t));
+                    }
+                }
+            }
+            false
+        };
+        (0..self.tokens.len()).filter(|&i| i != self.at && is(i, "CAST") && is_symbol(i + 1, "(") && to_integer(i)).all(|i| matches!((literal(self.at), literal(i)), (Some(a), Some(b)) if a != b))
     }
 
     /// The type of a CAST: a name, or TIMESTAMP or INTERVAL YEAR TO MONTH or INTERVAL DAY TO

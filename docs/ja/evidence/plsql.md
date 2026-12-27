@@ -104,12 +104,17 @@ Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれて
   - PL/SQL では桁数のない FF は 9 桁を書きます。値が 6 桁に丸められた TIMESTAMP(6) 変数でも同じです。
   - FX があると、RR はちょうど 2 桁を取ります。
   - FX がなければ、TO_DATE は空白を飛ばし、要素より少ない桁数も受け付けます：`'31-JAN-2'` に `DD-MON-RR` は 2002-01-31 です。
+  - FX がなければ、書式の区切り記号の代わりに別の記号を使うことも、省くこともできます（`'31/JAN/24'`、`'31JAN24'`）。MM は月の名前も受け付けます（String-to-Date Conversion Rules、第 2 章；tests/measured/dates-of-texts.txt）。
+  - 範囲外の要素は、その後ろの内容より先に、すぐエラーになります。数字の位置の英字は ORA-01858、年では ORA-01841 です。マイナスは常に範囲外で、プラスは無視されます。区切り記号を省いた場合、合わない内容は ORA-01861 です。
+  - 書式のない TO_CHAR にテキストを渡すとそのテキストになり、CHAR は空白を保ちます。
 - **暗黙の変換。**
   - `||` は NUMBER をテキストとして書きます（`12 || 'a'` は `'12a'`）。
   - DATE と比べるテキストは `DD-MON-RR` で読みます。
   - `'1,000' + 1` と `'1 2' + 1` は ORA-06502「character to number conversion error」です。
 - **拒否するもの（Oracle の動作を書いたページがないため）：**
   - TO_DATE の YY、およびテキストに年や月がない場合。どちらも現在の日付の値を取ります。
+  - 空白の後に記号があり、書式にはその一方しかないテキスト（`'2024 -1'` に `YYYY HH24`。Oracle はこのマイナスを符号と見なしません）、および省いた区切り記号の後の、要素より少ない桁数の数字。
+  - テキストに書式を付けた TO_CHAR と、各国語文字のテキストの TO_CHAR。
   - AMERICAN 以外の NLS_DATE_LANGUAGE。
 - **データベース経由のテキストのバインド変数。** VARCHAR2(8191) としてバインドするようにしました。
   - クライアントは VARCHAR2 のバインドを最大 4 バイトの文字単位で数えるので、サイズ n のバインドは 4n バイトを受け付けます（実測：サイズ 5 のバインドが 20 文字を受け付け、21 文字は ORA-06502）。
@@ -161,6 +166,12 @@ PL/SQL の式で使える文字関数、数値関数、NULL に関する関数�
 - **バイト、文字、UTF-16 単位、コードポイント。** データベースの文字セットは AL32UTF8、NCHAR は AL16UTF16 です：`LENGTHB('é日a')` は 6、LENGTHC、LENGTH2、LENGTH4 は 3 です。SUBSTRB と INSTRB はバイト、SUBSTRC と INSTRC は文字、SUBSTR2 と INSTR2 は UTF-16 単位、SUBSTR4 と INSTR4 はコードポイントで数えます。位置と長さはほかの関数と同じく四捨五入されます（`SUBSTR2('é日a', 2.9, 1.2)` は `a`）。
 - **REVERSE** は SQL の関数ですが、Oracle Database Free 23.26.4 の PL/SQL コンパイラは知りません：PL/SQL の式の `REVERSE('abc')` はその名前の位置で PLS-00201 "identifier 'REVERSE' must be declared" です。
 - **SQL 文だけで使う関数。** "SQL Functions in PL/SQL Expressions" に挙げられた DECODE と DUMP は、関数名の位置で PLS-00204 "function or pseudo-column 'X' may be used inside a SQL statement only"、文の位置で "Statement ignored" です。その一覧のほかの関数（BIN_TO_NUM、LNNVL、SYS_CONNECT_BY_PATH、WIDTH_BUCKET、COLLATION、NLS_COLLATION_ID、NLS_COLLATION_NAME）は Oracle Database Free 23.26.4 の PL/SQL コンパイラが知りません。REVERSE と同じく、関数名の位置で PLS-00201 です。
+- **宣言されていない名前。** 45 の名前を、値、オペランド、条件、引数、代入先、文、宣言の初期値として実測しました（tests/measured/unknown-names.txt）。
+  - PLS-00201 は最初の二つの名前を示します。`NOPE.X.Y` は "identifier 'NOPE.X' must be declared" で、位置は最初の名前です。
+  - `DBMS_OUTPUT.NOPE` や `STANDARD.NOPE` のようにパッケージにない名前は、その位置で PLS-00302 です。
+  - 関数やプロシージャの名前の後の名前は、最後の名前の位置で PLS-00225 "subprogram or cursor 'SYSDATE' reference is out of scope" です。`SYSDATE.X`、`SYSDATE.X.Y`、`UPPER.X(1)` のほか、ブロックの関数も同じです。
+  - 拒否するもの：呼び出しの値の後の名前（`SYSDATE().X`、Oracle では PLS-00487）と、値や代入先としての、知られていない複数の名前からなる呼び出し。
+- **ORA-06550 が示すエラーの数。** Oracle は最初の 20 個を示し、"Statement ignored" と "Item ignored" も数えます。エラーが一つずつある 11 の文では 10 個です。その後に `Help:` の行が続きます。
 - **正規表現関数**（SQL Language Reference 23 第 7 章 "Regular Expression Functions"）：REGEXP_LIKE、REGEXP_COUNT、REGEXP_INSTR、REGEXP_SUBSTR、REGEXP_REPLACE。
   - REGEXP_LIKE は PL/SQL の式で BOOLEAN です。一致は Oracle と同じく最も左が先です（`REGEXP_SUBSTR('abc', 'b|bc')` は `b`）。一致パラメータ i、c、n、m、x を受け付け、ほかの文字やここでのエンジンが受け付けないパターンは拒否します。
   - 引数が NULL なら結果は NULL ですが、REGEXP_REPLACE の NULL のパターンは元のテキストを返し、NULL の置換は一致を消します。位置または出現回数が 1 未満なら ORA-01428 "Argument N is out of range." で、呼び出しの行と Help の行を伴います。戻りオプションや部分式が範囲外でも同じです。
@@ -211,7 +222,9 @@ NCHAR と NVARCHAR2 については PL/SQL Language Reference 23 の第 4 章（
 - **COMPOSE**（第 7 章 COMPOSE、89 ページ）は与えられた文字の正準合成で、入力を分解せず、結合文字も並べ替えません：`'e'` + U+0301 は U+00E9、`'e'` + U+0301 + U+0323 は U+00E9 + U+0323、U+212B はそのまま、ハングルの字母 U+1100 + U+1161 は U+AC00 に合成されます。NVARCHAR2 からは NVARCHAR2 を返します：`LENGTHB(COMPOSE(NVARCHAR2 'abc'))` は 6 です。
 - **DECOMPOSE**（第 7 章 DECOMPOSE、119 ページ）は NFD、`'COMPATIBILITY'` のときは NFKD です：`'é'` は `'e'` + U+0301、`'Å'` は `'A'` + U+030A、`'ﬁ'`（U+FB01）は正準形式ではそのまま、COMPATIBILITY では `'fi'`、`'²'` はそのまま、COMPATIBILITY では `'2'` です。結合文字は正準結合クラスで並べ替えます：`DECOMPOSE('é' + U+0323)` は `'e'` + U+0323 + U+0301 です。NVARCHAR2 からは NVARCHAR2 を返します（`LENGTHB(DECOMPOSE(NVARCHAR2 'é'))` は 4）。形式が NULL または未知なら ORA-06502 で詳細なしです。
 - **NCHR**（第 7 章 NCHR）は数値をゼロへ切り捨てた小数を除き、その下位 16 ビットを UTF-16 単位として NVARCHAR2 を返します：`NCHR(65)` は `'A'`（`LENGTHB` は 2）、`NCHR(26085)` は `'日'`、`NCHR(131137)` は `'A'`、`NCHR(65.9)` は `'A'` です。負の数は詳細なしの ORA-06502 で、文の行の前に "SYS.STANDARD" の 563 行目の ORA-06512 が出ます。
-- **CAST**（第 7 章 CAST、表 7-1 "Allowed Conversions for CAST"、61 ページ）。PL/SQL では型に長さ、精度、スケールを書けません：`CAST('1' AS VARCHAR2(10))` は括弧の位置で PLS-00103 で、Oracle は "(" の代わりに "," を続けて使ったとも述べます。Oracle が受け付けない CAST はオペランドの位置で PLS-00382 "expression is of wrong type"、文の位置で "Statement ignored" になります：同じテキストの系統（VARCHAR2、CHAR、NVARCHAR2、NCHAR）、同じ TIMESTAMP や間隔の型、数から RAW、数から DATE、DATE から数。
+- **CAST**（第 7 章 CAST、表 7-1 "Allowed Conversions for CAST"、61 ページ）。PL/SQL では型に長さ、精度、スケールを書けません：`CAST('1' AS VARCHAR2(10))` は括弧の位置で PLS-00103 で、Oracle は "(" の代わりに "," を続けて使ったとも述べます。Oracle が受け付けない CAST はオペランドの位置で PLS-00382 "expression is of wrong type"、文の位置で "Statement ignored" になります：テキストの変数やリテラルから VARCHAR2、CHAR、NVARCHAR2、NCHAR、同じ TIMESTAMP や間隔の型、数から RAW、数から DATE、DATE から数。
+  - 式が与えるテキストは、同じ種類のテキスト型に変換できます（tests/measured/casts-texts.txt）。UPPER、TO_CHAR、USER、TZ_OFFSET などの関数の値、`||` の値、VARCHAR2 への CAST の値は VARCHAR2 と NVARCHAR2 にでき、CHAR にはできません。CHAR を返す関数の値と、リテラルの COALESCE、NVL2、CASE の値は CHAR だけです。ほかの関数は実測していないため拒否します。
+  - BOOLEAN への CAST の値は、テキストに直接入ると TRUE か FALSE、数に入ると 1 か 0 です（tests/measured/casts-boolean.txt）。代入、初期値、IN パラメーター、RETURN、コンストラクター、TO_CHAR が当たり、前に NOT があるときや CASE の結果であるときも同じです。PLS_INTEGER、CLOB、BLOB、RAW、ROWID、日時型には入らず、NULL の CAST も入りません（PLS-00382）。`||` と一緒に使うと PLS-00306 です。BOOLEAN の変数はどれにも入りません。Oracle が変換する場所のうち、ほかの関数の引数、`+` と一緒の使用、テキストとの比較は拒否します。
   - 数、テキスト、BOOLEAN：`CAST(123 AS VARCHAR2)` と `CAST(123 AS CHAR)` は `'123'`、`CAST(TRUE AS NUMBER)` は 1、`CAST(FALSE AS NUMBER)` は 0、`CAST(TRUE AS VARCHAR2)` は `'TRUE'`、`CAST(0 AS BOOLEAN)` と `CAST(0.0 AS BOOLEAN)` は FALSE、`CAST(2 AS BOOLEAN)` と `CAST(-1 AS BOOLEAN)` は TRUE です。テキストは前後の空白を除き、大文字小文字を問わず TRUE、YES、ON、T、Y、1 または FALSE、NO、OFF、F、N、0 を受け付け、それ以外は詳細なしの ORA-06502 です。`CAST(NULL AS BOOLEAN)` はコンパイルでき、NULL です。
   - 数の間の CAST は宣言した型によります（すべての組を実測、tests/measured/casts.txt と casts-numbers.txt。表の PLS-00382 は Oracle の結果で、インタープリターの拒否ではありません）。
 
@@ -227,9 +240,13 @@ NCHAR と NVARCHAR2 については PL/SQL Language Reference 23 の第 4 章（
 
   - 式にもここでの型があります。整数の算術、ABS、ROUND、NVL、INSTR は PLS_INTEGER です。`5` のようなリテラル、コレクションのメソッド、異なる整数型の CASE や COALESCE は BINARY_INTEGER です。LENGTH は NATURAL、SIGN は SIGNTYPE、ASCII と DBMS_LOB の関数は INTEGER です。NUMBER か INTEGER を含む算術、MOD、`/` は NUMBER です。SIMPLE_INTEGER は BINARY_INTEGER と同じです。
   - INTEGER、SMALLINT、DECIMAL、DEC、NUMERIC は整数に丸めます。`CAST('12.5' AS DECIMAL)` は 13 です。精度のない DECIMAL、DEC、NUMERIC は、変数やパラメーターでも小数部を持ちません（"the scale (s) defaults to 0"、SQL Language Reference 19、第 2 章、"ANSI, DB2, and SQL/DS Data Types"）。38 桁を超えると ORA-06502 "number precision too large" です。
-  - テキストをこれらの型に CAST した値が次の NUMBER に直接入るとき、Oracle は丸めません。ホスト変数、パラメーター、外側のサブプログラムの変数、関数やコンストラクターの値です。たとえば `:1 := CAST('12.5' AS INTEGER)` では数値のホスト変数が 12.5 になり、1e40 も受け付けます。マニュアルでは INTEGER は NUMBER(p,0) です。インタープリターは、そこで丸めが必要な値と長すぎる値を拒否します。ブロックの変数、要素、テキストに入れるときは Oracle と同じく丸めます。
-    - `+`、`-`、`*`、`/` と一緒に使うときと、NVL、NVL2、TO_NUMBER の中でも拒否します。Oracle が丸めるのは一部の場合だけのためです。CASE の中、マイナスの後、ほかの関数の中では丸めます。
-    - 2909 のブロックを実測しました（tests/measured/casts-targets.txt）。
+  - テキストをこれらの型に CAST した値が次の NUMBER に直接入るとき、Oracle は必ずしも丸めません。ホスト変数、パラメーター、外側のサブプログラムの変数、関数やコンストラクターの値です。これは PLSQL_OPTIMIZE_LEVEL によります。0 と 1 ではマニュアルのとおり丸めます（INTEGER は NUMBER(p,0)）。既定値の 2 と 3 では、`:1 := CAST('12.5' AS INTEGER)` で数値のホスト変数が 12.5 になり、1e40 も受け付けます。インタープリターはレベル 2 の Oracle と同じです。
+    - 丸めない場合：CAST だけのとき、または値を変えないリテラル（`+ 0`、`- 0`、`* 1`、`/ 1`）と一緒のときで、ホスト変数に入れる、関数の値にする、コンストラクターで使う場合。
+    - 同じ CAST は、変数のコピーの CAST も含め、Oracle は一度だけ計算します。`:1 := CAST('12.5' AS INTEGER); :2 := CAST('12.5' AS INTEGER);` は 12.5 と 13、ループの中では 13 になります（レベル 2 と 3）。値が丸められる場合に拒否するもの：ループの中や GOTO のあるブロックのこの CAST と、別のリテラルのものを除き、ほかにもこの CAST がある場合。
+    - 丸める場合：ほかのリテラルと一緒のとき（`+ 1` は 14）、CASE の中、マイナスの後、下に挙げるもの以外の関数の中、ブロックの変数、要素、テキストに入れるとき。
+    - 丸めが必要な値と長すぎる値を拒否する場合（Oracle が一部の場合だけ丸めるため）：変数と一緒のときと NVL、NVL2、TO_NUMBER の中。パラメーターや外側のサブプログラムの変数に入れるとき（パラメーターは呼び出しの後は 12.5 ですが、サブプログラム自身が読むと 13 です）。OTHERS に使うとき（レコードの二つのフィールドの最初は 12.5、次は 13 です）。
+    - 次も拒否します。NVL の最初の引数が NULL でないとき、2 番目の引数の CAST を関数の値、パラメーター、外側の変数に使い、テキストが 38 桁以内の数でないか、プログラムの関数から来る場合です。N が 0 のとき、`RETURN NVL(N, CAST('1e40' AS INTEGER))` はレベル 2 で ORA-06502、レベル 3 で 0 です。テキストが数でない場合も同じです。ホスト変数とコンストラクターでは、どちらのレベルでも 0 です。ホスト変数では、NVL を `+ 1` と一緒に使うときや別の NVL の中で使うときも同じです。CAST の中のプログラムの関数は、どのレベルでも呼び出されます。NVL を NVL2 か TO_NUMBER の中で使う場合と、コンストラクターで値の変わる演算と一緒に、または別の NVL の中で使う場合は、実測していないため拒否します。
+    - レベル 2 で 2897 のブロックを（tests/measured/casts-targets.txt）、レベル 0 から 3 で 1151 のブロックを（tests/measured/casts-operators.txt）実測しました。
   - CLOB はテキスト、CLOB、NCLOB を、BLOB は RAW と BLOB を、VARCHAR2 は CLOB を、NVARCHAR2 は NCLOB を、RAW は BLOB を受け付けます。数から CLOB と、テキストや数から BLOB は PLS-00382 です。
   - 実測していないため拒否するもの：NATURALN と POSITIVEN への CAST、SIMPLE_INTEGER の ROUND や NVL などから整数型へ、LOB から上記以外の型へ。ほかに、1E126 以上の数のテキスト（Oracle は無限大の NUMBER にします）と、FLOAT、REAL、LONG も拒否します。
   - 文字：`CAST(123 AS NCHAR)` と `CAST(123 AS CHAR)` はデータベースの文字セット（`LENGTHB` は 3）、`CAST(123 AS NVARCHAR2)` は国家文字セット（`LENGTHB` は 6）で、どちらも埋めません。

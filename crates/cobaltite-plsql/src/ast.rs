@@ -443,7 +443,8 @@ pub enum ExprKind {
     /// CAST ( expr AS type_name ) (SQL Language Reference 23, ch. 7, CAST; in PL/SQL the
     /// type_name has no length, precision or scale: measured, CAST(x AS VARCHAR2(10)) is
     /// PLS-00103 at the parenthesis).
-    Cast { value: Box<Expr>, data_type: DataType },
+    /// `alone`: no loop is around it, the unit has no GOTO, and no other CAST to INTEGER and the like of what can be the same text.
+    Cast { value: Box<Expr>, data_type: DataType, alone: bool },
     IsNull { value: Box<Expr>, not: bool },
     /// value IS [NOT] NAN, for a BINARY_FLOAT or a BINARY_DOUBLE (measured: IS NAN of a NUMBER is
     /// FALSE, of a text is converted to a NUMBER, and of a DATE or a BOOLEAN is PLS-00306).
