@@ -1,7 +1,7 @@
 ---
 id: T0844
 title: Micro Focus - locks for records between two runs (processes), for record sequential, relative and indexed files
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 size: L
@@ -9,7 +9,7 @@ estimate_h: 3
 actual_min: 294
 progress: 85
 depends: [T0674]
-updated: 2026-12-28 05:05
+updated: 2026-12-28 05:20
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0844-record-locks
 branch: t0844-record-locks
 claims: [record locks in the runtimes, two_runs.rs]
@@ -237,3 +237,11 @@ Doubts, not blockers:
 - Java `applyEntry` for a relative REWRITE (line 733) and `add` never update `lengths`; Rust stores `entry.length`. Same for the MF default (`kept_area` false), but differs when `run.files.rest-of-area = kept` is set for an MF file.
 - A leftover `cobrec2` header with no entries is never removed by the last reader (`Member::drop`/`Member.leave` test `is_ours`, which is only `cobrec1`/empty); it stays and every later OPEN hashes the whole data file. Small.
 - Speed: the note is acceptable to wait for the box, but two costs look avoidable and should not wait: (a) `keyed.rs:1793` and `:1820` clone the whole record area (`before = self.shared_ledger().map(|_| area.to_vec())`) on every shared READ, even without `WITH WAIT`/`RETRYLOCK` or a lock; save it lazily only when a wait is possible; (b) `side_state`/`sideState` reads and FNV-hashes the whole data file at every OPEN of every dialect when a valid `cobrec2` header exists, and MF does it twice per OPEN (`connection.rs:518` and `:547`; Java `refuseLaterVersion` called twice in `isTakenFromRuns`), which is O(data size) per OPEN for a large indexed file. Also `sync_with`/`syncEntries` allocate an 8-byte start per gated operation until a header exists (Rust `read_start().to_vec()`, Java `ByteBuffer.allocate(8)`).
+
+### Second look, renewed T0844-CF.patch (22 files, 2026-12-28)
+
+By reading only; nothing compiled. Points 1-3, 5 and the lazy clone/lock-error/read_entries checks of the first review are fixed and the new tests sit at their fixes (`leftover_entries_of_another_description`, `a_second_select_does_not_free_the_lock_of_another_run`, `two_descriptions_of_one_keyed_file_with_left_changes`, UFI034 in `unsettled_locks_of_another_run_keyed`, all ways for pending/corrupt; `Area` imported; `hold` skips keyed; Java channel closed only when last; en/zh/ja docs, unspecified-behaviour and inventory lines 840/971/1018/2219/2414/2415 match). **RETURNED** for two points.
+
+1. **`Stopped::Side` is not refused at WRITE or START in Rust, and lingers (certain by reading).** `keyed.rs:1473-1477` sets `open.stopped = Some(Stopped::Side(..))` and returns None; `KeyedFile::write` (`keyed.rs:1791-1800`) and `start` (`keyed.rs:1858`) return status 30. The interpreter and compiled runtime call `refused_change` only after READ, REWRITE and DELETE (`crates/cobaltite-interp/src/files.rs:486, 685, 706`; `crates/cobaltite-native/src/lib.rs:1810, 1895, 1920`), never after WRITE (`files.rs:526-566`, native `1875`) or START (`start_reading`, native `1930`). So a `WRITE` or `START` whose `sync_entries` fails is silent status 30, `stopped` stays, and a later successful READ/REWRITE/DELETE is refused with that statement's name ("not supported: READ of a record ... cannot be read"); if the program only CLOSEs, the refusal is never told. Java `KeyedFile.gated` (`KeyedFile.java:952`) throws immediately for every statement, with another text ("not supported: the changes beside the data file of the file F (data) cannot be read: ..." vs Rust "not supported: WRITE of a record of the file F: the changes beside the data file cannot be read: ..."). The new `Stopped::Side` / Java exception has no test at all: add one (side file damaged while open) after READ, WRITE and START in all ways, and make Rust consume/report `Side` in write/start too (or return the refusal with the status from Connection for every statement).
+2. **Tests still missing for changed/new places.** (a) `read_entries` now refuses a full-length bad-checksum entry in Java too (`CobolFile.java:4308-4313`) but only the Rust unit test (`run_records.rs:964-968`) exists; no Java run_records or two_runs case reads a damaged last entry. (b) No test shows that a shared `INPUT` reader under the shared gate leaves a half entry in the side file uncut (`keyed.rs:1231-1264`, `KeyedFile.java:672-715`; only OPEN with `alone=true` cuts). (c) The refusals of `setup_ledger` at `keyed.rs:958, 985, 1010, 1042, 1062, 1069` (and Java `KeyedFile.java` equivalents) are still unreachable in normal flow or untested (shadowed by `refused_by_side_file`/`joined`); per rule 3 remove them or make them internal errors with a comment, or drive each with a test.
+Residual doubts, not blocking: a side file whose last entry has a bad checksum now comes out of `side_state` as `SideState::Differs`, so every dialect says "the data file does not have the length and checksum ..." when the data file is intact; a lock-query io error maps to `LockSeen::File`/`true` on both sides but a READ WITH WAIT/RETRYLOCK then refuses as "another file of the same run unit has locked it ... wait for ever" in Rust while Java waits for ever; Java `applyEntry` for relative REWRITE still does not update `lengths` (as before). The guide quotes for the pending and differing-state messages still have no guide test.

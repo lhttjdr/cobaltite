@@ -1,7 +1,7 @@
 ---
 id: T0707
 title: Micro Focus - HOSTFD: record areas of files that are not open
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 size: L
@@ -12,7 +12,7 @@ started: 2026-12-27 19:49
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0707-mf-hostfd
 branch: t0707-mf-hostfd
 depends: [T0689, T0690]
-updated: 2026-12-28 04:15
+updated: 2026-12-28 05:30
 claims: [HOSTFD: rules settings and effects, cobaltite-ir, cobaltite-runtime, cobaltite-interp, cobaltite-native and cobaltite-llvm, cobaltite-java, tests, docs (en, zh, ja)]
 ---
 
@@ -66,3 +66,20 @@ Row d of the table in section 4 of tasks/T0692-mf-entcobol-four-directives.md (w
 ## Result
 
 Code first, written in `C:/Users/lhttjdr/.cobaltite/patches/T0707.patch` on main `cee675998`; not compiled, not committed. State blocked: needs EC2. Details, expected test commands and hashes rows are in the log above.
+
+## Review
+
+- 2026-12-28 05:20 reviewer (read only, nothing compiled; EC2 off): **RETURNED**.
+
+1. Native does not compile: `crates/cobaltite-native/src/undefined.rs:15-63` puts `pub(crate) fn opened`, `clear`, `closed_file`, `defines`, `check_read`, `mark_accepted` and `has_read` inside `struct Undefined`; the struct's closing brace and `impl Undefined {` were removed. Restore `}` after line 24 and wrap the methods in `impl Undefined { ... }`; the workspace cannot parse this file.
+2. Closed hostfd files do not keep status 48/47 for FROM/FDCLEAR statements. `hostfd.rs:311-342` excludes only the `Operation::Write`/`Rewrite` itself; `crates/cobaltite-ir/src/files.rs:1430-1437` lowers `WRITE ... FROM`/`REWRITE ... FROM` to `Operation::Move` before it (`statements.rs:1020`), and `files.rs:1518-1537` (FDCLEAR) adds `Operation::Fill` after it. The runtime check (`cobaltite-interp/src/files.rs:716-722` called from `lib.rs:1656`; Java `undefined.rs:54-72`; LLVM `emit/undefined.rs:69-71`) sees the Move/Fill target in closed F and raises UFI039 instead of status 48. Scenario: `$SET HOSTFD`, F closed, `WRITE FR FROM W` or `REWRITE FR FROM W` stops with `UFI039 ... F is not open` before the WRITE; with `$SET FDCLEAR`, even plain closed `WRITE FR` stops at the generated Fill. The test named in the Result covers only `WRITE FR` without FROM/FDCLEAR.
+3. ADDRESS OF in a condition is neither refused nor checked: `hostfd.rs:424-437` refuses only `Operation::Point { at: Address::Of/In }`, while `Condition::Addresses` is created by `pointers.rs:486-489`, and `condition_files` (`hostfd.rs:376-387`) handles only six variants (also omits `Condition::Same` and `InstanceOf`). Scenario: `$SET HOSTFD`, F closed, `IF ADDRESS OF FA = P DISPLAY 'x' END-IF` lowers and prints `x`, with no UFI039 and no lowering refusal. Same hole in interp `files.rs:736-742`, Java `texts.rs:866-867`/`undefined.rs:78-84`, LLVM `emit/undefined.rs:195-204`.
+4. `GOBACK GIVING`/`EXIT PROGRAM GIVING` is not in `end_files`: `hostfd.rs:347-372` leaves `End::Leave` empty, `crates/cobaltite-ir/src/undefined.rs:371-375` (`end_sent`) handles only commands, and `end_forgotten` gives an empty list for Leave. Scenario: a subprogram with `$SET HOSTFD`, F closed and `GOBACK GIVING FB` returns FB without UFI039 (and no UFI040 when unfilled), in run, compiled and Java. Also `UNSTRING` `DELIMITER IN`/`COUNT IN`: `hostfd.rs:439-449` checks only `into.to`, and `crates/cobaltite-ir/src/undefined.rs:563` forgets only `x.to`, not `x.delimiter`/`x.count`. Scenario: `OPEN F`, `UNSTRING W DELIMITED BY ',' INTO A COUNT IN FB` with FB in F's record area and A outside lowering accepts; after UNSTRING fills FB its Opened mark remains, so later `DISPLAY FB` falsely refuses UFI040.
+5. Native loses UFI040 marks across programs by file name: `crates/cobaltite-native/src/programs.rs:161-184` calls `closed_file(&name)` on CANCEL/EXIT PROGRAM, and `native/src/undefined.rs:36-38` -> `crates/cobaltite-runtime/src/undefined.rs:85-86` removes every `Opened(file)` mark in the run, not just that file's range. Scenario: T has hostfd file F open and unfilled; T calls/CANCELs U which has any hostfd file also named F (even never opened); closing U clears T's mark, and native then uses unfilled F without UFI040 while interp (`files.rs:814-824`, by range) and Java (`data.rs:880-884`, by area) refuse.
+6. Runtime accepted mode for CICS/DLI area operands misses the UFI039 warning: `hostfd.rs:369` uses `unknown::end_places`, whose CICS/DLI `command_uses` (`crates/cobaltite-ir/src/undefined.rs:380-430`) uses `inside` only, not the area place. With both points `unguaranteed`, `EXEC CICS RETURN COMMAREA(FA)` and DLI `INTO(FA)` pass lowering but `end_files` does not record UFI039 in interp, LLVM or Java. Default/partial levels still refuse at lowering.
+7. Required tests are missing: `crates/cobaltite-interp/tests/mf_hostfd/cases.rs` tests only `FILE STATUS` among the SELECT/FD branches (`hostfd.rs:526-543` leaves RELATIVE KEY, RECORD DEPENDING ON, ASSIGN item and LINAGE untested); there is no SORT-file exclusion test (`hostfd.rs:36-38`), no runtime `NOHOSTFD` test, no accepted-both screen/CICS/DLI/INVOKE test, and the compile fixtures (`apps/cobaltite-cli/tests/compile.rs:231-241`) do not cover the new native INITIALIZE/FILLER Fill branch, EXTERNAL or SAME RECORD AREA. Each refusal branch needs a test at its place.
+8. Docs/inventory out of date: `docs/unspecified-inventory.tsv:702-703` has no `:line` in the site column (`crates/cobaltite-interp/src/files.rs:708` and `crates/cobaltite-runtime/src/undefined.rs:148` are the decide sites); `docs/unspecified-behaviour.md:1359-1362`, `docs/zh/unspecified-behaviour.md:1358-1361` and `docs/ja/unspecified-behaviour.md:1359-1362` still say 697 rows, 629 unknown and 208 added (after the two new rows the file has 700 data rows and 632 unknown; update the totals). The three-language guide, option-effects, compatibility README, options counts and CJK spacing otherwise match; no vendor comparison was added.
+
+- Doubts:
+  - `refuse_select_items` only matches direct `Expression::Item` for LINAGE (`hostfd.rs:537-542`); `LINAGE IS FB + 1` with FB in a hostfd area is not refused at lowering.
+  - `hashes.tsv` rows and `Unspecified.java` are not in the patch; the log notes both as EC2 steps before commit (expected).

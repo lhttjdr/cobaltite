@@ -1,7 +1,7 @@
 ---
 id: T0842
 title: PL/SQL interpreter - LENGTH, INSTR and || of a CLOB, and math of binary numbers
-state: review
+state: running
 priority: medium
 owner: procobol-engineer
 size: M
@@ -11,7 +11,7 @@ progress: 95
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0842-plsql-part2
 branch: t0842-plsql-part2
 depends: [T0840]
-updated: 2026-12-28 05:05
+updated: 2026-12-28 05:30
 claims: [cobaltite-plsql]
 commits: [e31e013c5, 935e75899]
 ---
@@ -170,3 +170,11 @@ Right by reading: the PLS-00382, 00306 and 00862 of a CLOB with their places, CA
   9. **The catch-all in `binary_call` is reachable and the guide no longer names it (functions.rs:1250-1251).** The comment "No program gets here" is false: `LTRIM(1.5d)` and `SUBSTR(1d, 1)` compile (`takes` allows Family::Number) and end with "not supported yet in PL/SQL: LTRIM of a BINARY_FLOAT or a BINARY_DOUBLE"; no test. All three guides dropped "the other SQL functions of these types" from the Refused list, so the guide no longer tells this. Restore the limit or do those functions.
   10. **Tests missing for claims in the docs:** the NCLOB result of UPPER/LOWER/NLS_*/SUBSTR/REPLACE/TRIM/... ("an NCLOB for an NCLOB"); ORA-06502 for a long CLOB (TO_CHAR, INITCAP, ...); comparisons with TIMESTAMP, INTERVAL, ROWID, record, collection and cursor (DATE and RAW cover the two code paths); REMAINDER's zero sign. Minor: `TRUNC(2.55d, 2000000000)` passes `integer()` and `Number::modulo` expands ~1e9 digits (hangs/OOM) though Oracle gives 2.55 (the same path exists for NUMBER TRUNC).
   - Right by reading: the overload counts (26 binary and 5 CLOB lines; the 5 left are the V arithmetic) and the CAST counts (49 CLOB lines: number_kind gives LENGTHC Natural, INSTRC Pls, LENGTHB/INSTRB/REGEXP_*/ASCII Whole(Integer), matching the measured 00382 rows); every probe-1 binary value and format; REMAINDER's adjustment; `||`, order and LIKE changes; zh and ja say the same as en, with no task ids or history.
+
+- 2026-12-28 reviewer: **RETURNED**, second look at the 10 points (renewed T0842-2.patch, 14 files, by reading; nothing compiled or run; probe-7 still not run: no output file, and the log says so). Lines are those of the worktree, in crates/cobaltite-plsql.
+  - The 10 points are done (E0507 via is_national(&v[0]), binds on the infinity case, INITCAP/NLS_INITCAP input via text, NCLOB national in the listed functions and extreme, measured list cleaned, IN/BETWEEN/LIKE/CASE messages, US7ASCII unit test, catch-all comment and tests, new tests), and the NCLOB path, clamped_scale/truncated arithmetic and the new comparison cases read right. What remains:
+  1. **A new case has a wrong expected value (binary_float.toml:381-385).** `:1 := TRUNC(2.55d, 2000000000)` and `:2 := ROUND(2.55d, 2000000000)` expect "2.55". `binary::to_number(2.55d)` is the 17-digit NUMBER 2.5499999999999998 (as measured for 0.1d), and both the clamped scale in `truncated` (scale >= fraction returns n) and `round_scale` (last >= n-1 returns n) keep all 17 digits: the bind text is "2.5499999999999998", so the case fails (and probe-7 rows 288-289 decide Oracle's same value). :5 and :6 (NUMBER) are "2.55" and "0" and right.
+  2. **Three manuals cite "probe 7", which has not been run, and assert its results.** binary_float.toml:382 (the huge-digits case above); lob_functions.toml:262 ("a comparison of a CLOB variable with a number is PLS-00306", error 6550 at column 35, probe-7 row 236); lob_functions.toml:361 (INSTRC(G,'b')=3, probe-7 row 148). Evidence line 895 says the six operators with a number are PLS-00306 "measured: C = B, C = TRUE, (C || '1') = 1": C = 1 with a variable is not measured yet (only || is, probe-1). Cite probe-1 or mark these not measured until probe-7 runs. Also probe-7 does not cover the new TIMESTAMP, ROWID, cursor, record and collection comparison cases, the NCLOB INITCAP/NLS_INITCAP/TRANSLATE/SOUNDEX/COMPOSE/DECOMPOSE national-text results, or the long-NCLOB NLS_INITCAP case, contrary to the log ("probe-7 covers every new case/claim").
+  3. **The JA16SJIS arm of `byte_lob_words` (functions.rs:1988) is reached by no test.** The unit test in tests/cases.rs covers only US7ASCII, and lob_functions.toml runs with Options::default() (AL32UTF8, the `None` arm); cases-ja16sjis has no LENGTHB/INSTRB of a CLOB. Its comment says "in those two they are ORA-22998", but only one is exercised in the interpreter (Oracle ran probe-1 in JA16SJIS). Add a JA16SJIS DatabaseCharset case there or a case in cases-ja16sjis; likewise UTF8/JA16EUC now take the refusal arm untested.
+  4. **Docs, small.** zh evidence:880 says "NCLOB 和国家字符集一样属于国家字符集" (should be "与 NVARCHAR2 一样属于国家字符集", as ja); en:896, zh:880, ja:880 write "measured: `UPPER('ɐ')` is `'Ɐ'`" but a bare literal is VARCHAR2 and gives `ɐ` (as the earlier "character case" paragraph says: write `N'ɐ'` or the NVARCHAR2/NCLOB value). The same line claims INITCAP, NLS_INITCAP, TRANSLATE, SOUNDEX, COMPOSE and DECOMPOSE of an NCLOB give national text with the NVARCHAR2 limit; only the NLS_INITCAP long-NCLOB error is tested and probe-7 has no row for them; `is_national` also changes TRANSLATE and NLS_INITCAP of NVARCHAR2/NCHAR from VARCHAR2 (on main) to national text, with no test or doc mention (check the page and add a case).
+  - Note: `clamped_scale` can never clamp, as `integer()` and `binary::to_pls_integer` raise ORA-01426 beyond i32 before it; probe-7 rows 61-62 (ROUND(2.55d, ±1e10)) still decide whether Oracle raises or returns 2.55.
