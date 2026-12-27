@@ -714,7 +714,7 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
 | この実行 | 別の実行 | 結果 |
 | --- | --- | --- |
 | 共有の `EXTEND`（共通のログなど） | 共有の `EXTEND` か `INPUT` | どちらも 00 |
-| 共有の `I-O` | 共有の、`OUTPUT` 以外のすべてのモード | 後から開いた実行が終了コード 3 で終わる |
+| 共有の `I-O`（`LINE SEQUENTIAL` 以外） | 共有の、`OUTPUT` 以外のすべてのモード | どちらも 00 で、レコードをロックする。もう一方の実行がロックしたレコードの `READ` と `REWRITE` は 9/068 |
 | 共有しない `I-O`、`EXTEND`、`OUTPUT` | すべて | 後から開いたほうが 9/065 |
 | 共有しない `INPUT` | `INPUT` | どちらも 00 |
 | 共有しない `INPUT` | `I-O`、`EXTEND`、`OUTPUT` | 後から開いたほうが 9/065 |
@@ -722,7 +722,17 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
 
 `LINE SEQUENTIAL` のファイルでは `LOCK MODE` も `RM` も何もしません。`AUTOLOCK` と `FILESHARE` だけがファイルを共有にします。レコードがロックされることはないので、`I-O` も共有できます。`"ANSI"` のない指令 `RM` は、`ORGANIZATION SEQUENTIAL` と書いたものも含め、すべての順ファイルを行順にします。`OPEN ... WITH LOCK` はこれらのファイルでも有効です。
 
-終了コード 3 のときのメッセージは `not supported: OPEN I-O of the file LOG-FILE (app.log), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open` で始まります。これにはレコードごとのロックが必要ですが、実行の間にはまだありません。
+9/068（`X"3944"`）のときは何も書かれず、次の `READ` は同じレコードを読みます。何がレコードをロックし、何が解除するかは、[1 つの実行が 2 度開くファイル](#1-つの実行が-2-度開くファイルmicro-focus)と同じです。ただし、ここでは `READ` が待つことができます。`WITH WAIT`、または `RETRYLOCK`（`RM` もこれを設定します）があると、もう一方の実行がレコードを放すまで待ってから続けます。**互いに待つ 2 つの実行は終わりません**。すべてのプログラムで同じ順にレコードを読むか、待つ設定を外して 9/068 を調べてください。
+
+このようなファイルの `READ` や `REWRITE` の途中で実行が止められると（Ctrl+Z やデバッガーなど）、そのファイルを開いているほかの実行は期限なしで待ちます。止まった実行を続けるか終わらせると、ほかの実行も続きます。
+
+レコードのロックは、データの横のファイル `<name>.cobaltite-records` にあります。ディスクがいっぱいのときや、その名前を別のものが使っているときなど、これを使えない場合は次のようになります。
+
+- `I-O` では、その実行だけがファイルを使い、警告します：`warning: no other run can have the file F (data) open until it is closed: no locks for records can be had at ...`。別の実行がファイルを開いていると、`OPEN` は拒否され、メッセージに `and no locks for records can be had at` があります。
+- `INPUT` と `EXTEND`、および `LINE SEQUENTIAL` ファイルの `I-O` では、ほかの実行と一緒に続け、警告します：`warning: the file F (data) is open without the locks between runs`。このとき `READ` は、別の実行が書いている途中のレコードの一部や、古いレコードを渡すことがあります。
+- メッセージに `is of a later version of Cobaltite and can have changes which are not in the file yet` がある場合（どのファイルでも、どの方言でも起こりえます）は、その版でファイルを開いてください。`<name>.cobaltite-records` を削除しないでください。中の変更が失われます。
+
+相対ファイルと索引ファイルは、どちらかの実行が書く場合、まだ実行の間で共有できません。これらのレコードのロックが、実行の間にはまだないためです。後から開いた実行は終了コード 3 で終わり、メッセージは `not supported: OPEN I-O of the file F (data), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open` で始まります。共有にする設定を外すか、`WITH LOCK` を付けて開いてください。後から開いた実行は 9/065 を受け取ります。別の実行が `I-O` で開いている順ファイルを `SORT` が `USING` で読むときも、同じメッセージになります。
 
 設定のしかた：
 
@@ -730,7 +740,7 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
 - **書いている間、実行が独占する必要のあるファイル**。それぞれの実行で `WITH LOCK` を付けて開き、2 つ目の例のように、状態が 9/065 の間はやり直します。レコード順でも行順でも、`RM` でも `RM"ANSI"` でも、どちらもない場合でも安全です。ただし `SHARING` 句は `WITH LOCK` より優先するので、書かないでください。100 回のやり直しはすぐに終わります。別の実行がファイルをもっと長く使う場合は、回数ではなく時間でループを終えてください。
 - **別の実行がレコードを追加している間に読むプログラム**。共通のログと同じように両方のプログラムでファイルを共有し、`INPUT` と `EXTEND` で開きます。ファイルの終わりに達した後、新しいレコードを読むには、閉じてからもう一度開きます。
 - **書く側の終わりを待てる、読むプログラム**。`WITH LOCK` を付けて開き、同じ方法でやり直します。
-- **1 つの実行が `REWRITE` で変更するファイル**。その間、ほかの実行は開けません。共有にする設定を外すか、`WITH LOCK` を付けて開いてください。後から開いた実行は、終わらずに 9/065 を受け取ります。
+- **複数の実行が `REWRITE` で変更するレコード順ファイル**。すべてのプログラムで `SELECT` に `LOCK MODE IS AUTOMATIC` を書き、`I-O` で開き、3 つ目の例のように、`REWRITE` の前に各レコードを `WITH WAIT` で読みます。`READ` がレコードをロックし、`REWRITE` が解除します。`LOCK MODE IS MANUAL` では、`WITH LOCK` も `WITH WAIT` もない `READ` は何もロックしません。そのため `REWRITE` の前に別の実行がレコードを変更でき、その変更は失われます。
 
 `OPTIONAL` があると、最初の実行がファイルを作ります（状態 05）。`RM` や `RM"ANSI"` では、これがないと `OPEN EXTEND` は拒否されます。レベル 19（`MF:19`）より前では、`RM` か `RM"ANSI"` と `FILE STATUS` があるプログラムは、実行の前に拒否されます。
 
@@ -763,6 +773,23 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
            END-PERFORM
            IF LOG-STATUS = X"3941"
                DISPLAY "app.log is in use"
+```
+
+```cobol
+       SELECT COUNTER-FILE ASSIGN TO "counter.dat"
+           ORGANIZATION SEQUENTIAL
+           LOCK MODE IS AUTOMATIC
+           FILE STATUS IS COUNTER-STATUS.
+      *> ...
+       01 COUNTER-STATUS PIC X(2).
+      *> In the PROCEDURE DIVISION:
+           OPEN I-O COUNTER-FILE
+           READ COUNTER-FILE WITH WAIT
+           IF COUNTER-STATUS = "00"
+               ADD 1 TO COUNTER
+               REWRITE COUNTER-RECORD
+           END-IF
+           CLOSE COUNTER-FILE
 ```
 
 ## 1 つの実行が 2 度開くファイル（Micro Focus）
@@ -816,6 +843,7 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
 | `so it would wait for ever` | `READ` に `WITH WAIT` があります。外して 9/068 を調べてください |
 | `with NORETRYLOCK its status is 9/068` | `NORETRYLOCK` を設定してください |
 | `as it is not known whether another file of the run unit still has it locked` | もう一方のファイルの `UNLOCK` の後、失敗した文の後、`LOCK MODE IS AUTOMATIC` のファイルでの `WITH IGNORE LOCK` の後に、ロックが残っているかを述べたマニュアルはありません。`COMMIT` か `CLOSE` でロックを解除してください。または `--unspecified UFI036=unguaranteed` のように、メッセージにあるコードを付けます。その場合、レコードはロックされていないものとします |
+| `as it is not known whether another run still has it locked` | 2 つの実行の間の同じ場合です。相手の実行で、同じパスの別のファイルの `UNLOCK` の後や、失敗した文の後に、ロックが残っているかを述べたマニュアルはありません。相手の実行で `COMMIT` か `CLOSE` によりロックを解除してください。または、拒否された実行に、メッセージにあるコードを `--unspecified UFI035=unguaranteed` のように付けます。その場合、レコードはロックされていないものとします |
 | `UFI033` | ファイルに `SHARING` があり、`LOCK MODE` がありません。`LOCK MODE IS MANUAL` か `AUTOMATIC` を加えてください |
 | `as its RELATIVE KEY has another number` | `READ NEXT` の後、相対ファイルの `RELATIVE KEY` がロックされたレコードの番号になるかを述べたマニュアルはありません。その後でプログラムがこの項目を使わないなら、`--unspecified UFI037=unguaranteed` を付けてください。項目は元のままです。または、順に読むだけのファイルから `RELATIVE KEY` を外してください |
 | `with locks for each record, which are not done here` | この場合のレコードのロックはありません。編成の違う 2 つのファイル、Server Express 5.0 かレベル 13 より前の版、`USING` のある `SORT`、1 つのファイルの 2 つのハード リンク、最初のファイルが開いている間に別のプログラムが変更した索引ファイルです。2 つ目の `OPEN` の前に最初のファイルを閉じてください |

@@ -180,8 +180,8 @@ struct Record {
 pub(crate) enum Stopped {
     /// Another file deleted the record after it was read: UFI028 and UFI030.
     Deleted(cobaltite_rules::unspecified::Refusal),
-    /// [MF] It is not known whether another file has locked the record: UFI034 to UFI036.
-    Lock(cobaltite_rules::unspecified::Refusal),
+    /// [MF] It is not known whether another file has locked the record, or (`true`) one of another run: UFI034 to UFI036.
+    Lock(cobaltite_rules::unspecified::Refusal, bool),
     /// [MF] Another file has locked the record, and the READ, WITH WAIT or (`false`) by RETRYLOCK, goes on only when it is free.
     Waits(bool),
     /// [MF] READ NEXT after READ PREVIOUS found no record before the first one: UFI038.
@@ -194,7 +194,8 @@ impl Stopped {
         let of_record = format!("not supported: {statement} of a record of the file {name}");
         match self {
             Stopped::Deleted(r) => r.with(&format!("not supported: {statement} of the record of the file {name} which was read last, as another file deleted it meanwhile")),
-            Stopped::Lock(r) => r.with(&format!("{of_record}, as it is not known whether another file of the run unit still has it locked")),
+            Stopped::Lock(r, true) => r.with(&format!("{of_record}, as it is not known whether another run still has it locked")),
+            Stopped::Lock(r, false) => r.with(&format!("{of_record}, as it is not known whether another file of the run unit still has it locked")),
             Stopped::First(r) => r.with(&format!("not supported: READ NEXT of the file {name} after READ PREVIOUS found no record before the first one")),
             Stopped::Waits(true) => format!(
                 "{of_record} WITH WAIT: another file of the same run unit has locked it, which cannot free it while the READ waits, so it would wait for ever (HRLHLHPDFB03)"
@@ -1119,7 +1120,7 @@ impl KeyedFile {
         let (Some(_), Some(store)) = (self.locks, &open.store) else { return false };
         let found = store.locks.borrow_mut().is_locked(key, open.id, &self.policy);
         found.unwrap_or_else(|r| {
-            open.stopped = Some(Stopped::Lock(r));
+            open.stopped = Some(Stopped::Lock(r, false));
             true
         })
     }

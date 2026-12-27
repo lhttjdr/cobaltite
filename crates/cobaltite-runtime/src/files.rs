@@ -4,12 +4,15 @@ use std::borrow::Cow;
 use std::fs::{File, OpenOptions};
 use std::io::{self, BufRead, BufReader, BufWriter, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 use crate::charset;
 use crate::headed::{Headed, FILE_HEADER};
 use crate::keyed::Stopped;
+use crate::one_path::LockedBy;
 use crate::pipes::{self, Pipe, Process, Way};
 use crate::record_locks::{Doubt, ReadLock, RecordLocks, Table};
+use crate::run_records::{Area, Pause, RunRecords, Turn};
 
 /// How records are kept in a file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -220,10 +223,17 @@ pub enum Device {
 /// order with what ACCEPT reads and DISPLAY writes.
 enum Handle {
     File(File),
-    /// [MF] A file which others can extend too: a record goes to the disk whole, by one call of the system, so that those of two files do not mix.
+    /// [MF] A file which others can extend too: a record goes to the disk whole, by one call of the system, so that those of two files do not mix. Other
+    /// runs do not read meanwhile, as the system can show them the first part of what is being written.
     Whole {
         file: File,
         record: Vec<u8>,
+        runs: Option<Rc<RunRecords>>,
+    },
+    /// [MF] A file which other runs can write while this one reads it, or lines which it replaces.
+    Shared {
+        file: File,
+        runs: Rc<RunRecords>,
     },
     Process(Process),
     Device {
@@ -245,6 +255,10 @@ impl Read for Handle {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         match self {
             Handle::File(f) | Handle::Whole { file: f, .. } => f.read(buf),
+            Handle::Shared { file, runs } => {
+                let _turn = runs.turn(false)?;
+                file.read(buf)
+            }
             Handle::Process(p) => p.read(buf),
             Handle::Device { given, read, .. } => {
                 let n = Read::read(given, buf)?;
@@ -260,6 +274,10 @@ impl Write for Handle {
         match self {
             Handle::File(f) => f.write(buf),
             Handle::Whole { record, .. } => record.write(buf),
+            Handle::Shared { file, runs } => {
+                let _turn = runs.turn(true)?;
+                file.write(buf)
+            }
             Handle::Process(p) => p.write(buf),
             Handle::Device { discards: true, .. } => Ok(buf.len()),
             Handle::Device { written, .. } => written.write(buf),
@@ -269,8 +287,16 @@ impl Write for Handle {
     fn flush(&mut self) -> io::Result<()> {
         match self {
             Handle::File(f) => f.flush(),
-            // One which failed is told, and not written later.
-            Handle::Whole { file, record } => file.write_all(&std::mem::take(record)),
+            Handle::Shared { file, .. } => file.flush(),
+            Handle::Whole { file, record, runs } => {
+                // One which failed is told, and not written later.
+                let all = std::mem::take(record);
+                if all.is_empty() {
+                    return Ok(());
+                }
+                let _turn = runs.as_ref().map(|r| r.turn(true)).transpose()?;
+                file.write_all(&all)
+            }
             Handle::Process(p) => p.flush(),
             Handle::Device { .. } => Ok(()),
         }
@@ -281,7 +307,7 @@ impl Seek for Handle {
     /// A device or a pipe only tells where it is: what was read, or written.
     fn seek(&mut self, to: SeekFrom) -> io::Result<u64> {
         match (self, to) {
-            (Handle::File(f) | Handle::Whole { file: f, .. }, to) => f.seek(to),
+            (Handle::File(f) | Handle::Whole { file: f, .. } | Handle::Shared { file: f, .. }, to) => f.seek(to),
             (Handle::Device { read, written, .. }, SeekFrom::Current(0)) => Ok(*read + written.len() as u64),
             (Handle::Process(p), SeekFrom::Current(0)) => Ok(p.position()),
             (Handle::Device { .. } | Handle::Process(_), _) => Err(io::Error::new(ErrorKind::Unsupported, "a device cannot be positioned")),
@@ -299,6 +325,9 @@ struct Open {
     record_at: Option<u64>,
     /// [MF] How many records others had replaced at the last READ, see [`crate::one_path::Together`].
     replaced: u64,
+    /// [MF] What [`RunRecords::changes`] gave when no other run was there which can replace records: as long as it stays, the buffer is not old. None: one is
+    /// there, or it was not looked at.
+    quiet: Option<u64>,
     /// For Micro Focus: where the line which was read last starts, and its length on disk
     /// without its end.
     line_at: Option<(u64, usize)>,
@@ -325,7 +354,7 @@ type Printer = (bool, Option<Page>, usize, bool, bool, bool);
 impl Open {
     fn new(stream: Stream) -> Open {
         let (last_read, page) = (None, None);
-        Open { stream, at_end: false, last_read, record_at: None, replaced: 0, line_at: None, headed: Headed::of(0), in_line: false, page, line: 0, is_above: false, is_new: true, is_at_top: true, held: None }
+        Open { stream, at_end: false, last_read, record_at: None, replaced: 0, quiet: None, line_at: None, headed: Headed::of(0), in_line: false, page, line: 0, is_above: false, is_new: true, is_at_top: true, held: None }
     }
 
     /// The process which it is open on, if it is on one.
@@ -337,7 +366,7 @@ impl Open {
         };
         match handle {
             Handle::Process(p) => Some(p),
-            Handle::File(_) | Handle::Whole { .. } | Handle::Device { .. } => None,
+            Handle::File(_) | Handle::Whole { .. } | Handle::Shared { .. } | Handle::Device { .. } => None,
         }
     }
 }
@@ -398,12 +427,16 @@ pub struct SequentialFile {
     length_on_disk: Option<u64>,
     /// See [`SequentialFile::with_others`].
     writes_with_others: bool,
+    /// The same, with other runs: none if they cannot write it, or replace its records, while it is open.
+    runs: Option<Rc<RunRecords>>,
     locks: Option<RecordLocks>,
     policy: cobaltite_rules::unspecified::Policy,
     /// See [`SequentialFile::with_phrase`].
     phrase: ReadLock,
     /// See [`SequentialFile::refused_change`].
     stopped: Option<Stopped>,
+    /// The READ found a record which another run has locked, and is tried again.
+    is_waiting: bool,
 }
 
 /// What was written is on the disk when this has ended. A device, as /dev/null, has nothing of the kind.
@@ -436,10 +469,12 @@ impl SequentialFile {
             called: None,
             unsaved: None,
             writes_with_others: false,
+            runs: None,
             locks: None,
             policy: Default::default(),
             phrase: ReadLock::None,
             stopped: None,
+            is_waiting: false,
             puts_through: false,
             length_on_disk: None,
         }
@@ -477,7 +512,7 @@ impl SequentialFile {
             _ => None,
         };
         let file = match (&open.stream, handle) {
-            (Stream::Both(f), _) | (_, Some(Handle::File(f) | Handle::Whole { file: f, .. })) => f,
+            (Stream::Both(f), _) | (_, Some(Handle::File(f) | Handle::Whole { file: f, .. } | Handle::Shared { file: f, .. })) => f,
             _ => return done,
         };
         let put = if is_failed { Ok(()) } else { flushed.and_then(|_| synced(file)).and_then(|_| file.metadata()).map(|m| self.length_on_disk = Some(m.len())) };
@@ -537,9 +572,9 @@ impl SequentialFile {
     }
 
     /// [MF] Before OPEN: whether others can write the file while it is open and writes ([`OnePath::writes_with_others`](crate::one_path::OnePath)), how
-    /// it locks its records, none if it does not, and what is decided at the points of locks.
-    pub(crate) fn with_others(&mut self, writes_with_others: bool, locks: Option<RecordLocks>, policy: cobaltite_rules::unspecified::Policy) {
-        (self.writes_with_others, self.locks, self.policy) = (writes_with_others, locks, policy);
+    /// it locks its records, none if it does not, what is decided at the points of locks, and what it has with other runs which can write it too.
+    pub(crate) fn with_others(&mut self, writes_with_others: bool, locks: Option<RecordLocks>, policy: cobaltite_rules::unspecified::Policy, runs: Option<Rc<RunRecords>>) {
+        (self.writes_with_others, self.locks, self.policy, self.runs) = (writes_with_others, locks, policy, runs);
     }
 
     /// [MF] See [`Held::has_locks`](crate::one_path::Held::has_locks).
@@ -564,12 +599,15 @@ impl SequentialFile {
     pub(crate) fn ended(&mut self, status: Status) {
         if status[0] != b'0' && self.locks.is_some_and(|l| !l.is_multiple) {
             self.on_locks(|table, id| table.doubt_own(id, Doubt::Failed));
+            // If it cannot be told the other runs find the record locked, as before.
+            let _ = self.publish(None);
         }
     }
 
     /// [MF] COMMIT and ROLLBACK: it has no record locked any more (HRLHLHPDF808, HRLHLHPDFB06).
     pub(crate) fn free_locks(&mut self) {
         self.on_locks(|table, id| table.free_all(id));
+        let _ = self.publish(None);
     }
 
     /// [MF] UNLOCK, as [`KeyedFile::unlock`](crate::keyed::KeyedFile::unlock).
@@ -578,6 +616,12 @@ impl SequentialFile {
             table.free_all(id);
             table.doubt_others(id, Doubt::Unlocked);
         });
+        let _ = self.publish(None);
+    }
+
+    /// Tells other runs which records this run has locked now, see [`Held::publish`](crate::one_path::Held::publish).
+    fn publish(&self, at: Option<u64>) -> io::Result<()> {
+        self.open.as_ref().and_then(|o| o.held.as_ref()).filter(|_| self.locks.is_some()).map_or(Ok(()), |held| held.publish(at))
     }
 
     fn on_locks(&self, work: impl FnOnce(&mut Table, u64)) {
@@ -594,24 +638,51 @@ impl SequentialFile {
         }
     }
 
-    /// Whether another file has locked the record which starts there. Where that is not known the statement is refused.
-    fn is_locked(&mut self, at: u64) -> bool {
-        let Some(held) = self.open.as_ref().and_then(|o| o.held.as_ref()).filter(|_| self.locks.is_some()) else { return false };
-        let found = held.together().locks.borrow_mut().is_locked(&at.to_be_bytes(), held.id(), &self.policy);
-        found.unwrap_or_else(|r| {
-            self.stopped = Some(Stopped::Lock(r));
-            true
-        })
+    /// Who else has locked the record which starts there. Where that is not known the statement is refused.
+    fn locked_by(&mut self, at: u64) -> io::Result<LockedBy> {
+        let Some(held) = self.open.as_ref().and_then(|o| o.held.as_ref()).filter(|_| self.locks.is_some()) else { return Ok(LockedBy::Nobody) };
+        held.is_locked(at, &self.policy)
+    }
+
+    /// Before a READ of a file which other runs can write: while this is there none of them does, or, where the record can be locked, looks at it.
+    fn turn_to_read(&self) -> io::Result<Option<Vec<Turn>>> {
+        let (Some(runs), Some(open)) = (&self.runs, self.open.as_ref().filter(|o| !o.at_end)) else { return Ok(None) };
+        match &open.stream {
+            Stream::Both(_) => self.turns(runs, true).map(Some),
+            Stream::Reader(r) | Stream::Lines(r) => {
+                // What is in the buffer is whole, and as good as on the disk while no run is there which replaces records. A character of a line can take two bytes.
+                let is_in_buffer = r.buffer().len() > 2 * self.largest + FILE_HEADER;
+                if is_in_buffer && open.quiet.is_some() && open.quiet == Some(runs.changes()?) { Ok(None) } else { self.turns(runs, false).map(Some) }
+            }
+            _ => Ok(None),
+        }
+    }
+
+    /// The gate for `runs`, and those of the other names by which this run has the file, see [`Held::turns`](crate::one_path::Held::turns).
+    fn turns(&self, runs: &Rc<RunRecords>, is_alone: bool) -> io::Result<Vec<Turn>> {
+        match self.open.as_ref().and_then(|o| o.held.as_ref()) {
+            Some(held) => held.turns(is_alone),
+            None => Ok(vec![runs.turn(is_alone)?]),
+        }
     }
 
     /// Before a READ: records which others have replaced are read anew, not from the buffer. Gives where the record starts if it can be locked.
-    fn before_reading(&mut self) -> io::Result<Option<u64>> {
+    /// `has_turn`: what [`SequentialFile::turn_to_read`] gave is there; without it the buffer was good and is read.
+    fn before_reading(&mut self, has_turn: bool) -> io::Result<Option<u64>> {
         let Some(open) = self.open.as_mut().filter(|o| !o.at_end) else { return Ok(None) };
         let Some(together) = open.held.as_ref().map(|h| h.together()) else { return Ok(None) };
         let replaced = together.replaced.get();
-        if open.replaced != replaced {
-            open.replaced = replaced;
-            if let Stream::Reader(r) | Stream::Lines(r) = &mut open.stream {
+        let mut is_old = open.replaced != replaced;
+        open.replaced = replaced;
+        if let Stream::Reader(r) | Stream::Lines(r) = &mut open.stream {
+            if let Some(runs) = self.runs.as_ref().filter(|_| has_turn) {
+                let changes = runs.changes()?;
+                if open.quiet != Some(changes) {
+                    is_old = true;
+                    open.quiet = (!runs.others(Area::Replaces)?).then_some(changes);
+                }
+            }
+            if is_old {
                 let at = r.stream_position()?;
                 r.seek(SeekFrom::Start(at))?;
             }
@@ -619,7 +690,7 @@ impl SequentialFile {
         match &mut open.stream {
             Stream::Both(f) if self.locks.is_some() => f.stream_position().map(Some),
             // It locks nothing itself.
-            Stream::Reader(r) if self.locks.is_some() && !together.locks.borrow().is_empty() => r.stream_position().map(Some),
+            Stream::Reader(r) if self.locks.is_some() && (!together.locks.borrow().is_empty() || self.runs.is_some() && open.quiet.is_none()) => r.stream_position().map(Some),
             _ => Ok(None),
         }
     }
@@ -634,7 +705,12 @@ impl SequentialFile {
         }
         let Some(at) = at else { return status };
         let (mode, phrase) = (self.mode_of_reading(), self.phrase);
-        if locks.looks(mode, phrase) && self.is_locked(at) {
+        let by = if locks.looks(mode, phrase) { self.locked_by(at) } else { Ok(LockedBy::Nobody) };
+        let Ok(by) = by else {
+            self.ended(FAILED);
+            return FAILED;
+        };
+        if !matches!(by, LockedBy::Nobody) {
             let open = self.open.as_mut().expect("is open");
             open.last_read = None;
             let back = match &mut open.stream {
@@ -642,26 +718,40 @@ impl SequentialFile {
                 Stream::Reader(r) => r.seek(SeekFrom::Start(at)),
                 _ => Ok(at),
             };
-            if self.stopped.is_none() {
-                self.stopped = match phrase {
-                    ReadLock::Wait => Some(Stopped::Waits(true)),
-                    _ if locks.retries => Some(Stopped::Waits(false)),
-                    _ => None,
-                };
+            let waits = match phrase {
+                ReadLock::Wait => Some(true),
+                _ => locks.retries.then_some(false),
+            };
+            match by {
+                LockedBy::Unknown(r, is_other_run) => self.stopped = Some(Stopped::Lock(r, is_other_run)),
+                // "until no lock is found" (HRFLRHEXFH1T): the other run can free it.
+                LockedBy::Run if waits.is_some() && back.is_ok() => {
+                    self.is_waiting = true;
+                    return RECORD_LOCKED;
+                }
+                _ => self.stopped = waits.map(Stopped::Waits),
             }
             self.ended(RECORD_LOCKED);
             return if back.is_ok() { RECORD_LOCKED } else { FAILED };
         }
         self.open.as_mut().expect("is open").record_at = Some(at);
+        if mode != OpenMode::Both {
+            return status;
+        }
+        let lock = locks.by_read(mode, phrase);
         self.on_locks(|table, id| {
             if !locks.is_multiple {
                 table.free_all(id);
             }
-            if let Some(doubt) = locks.by_read(mode, phrase) {
+            if let Some(doubt) = lock {
                 table.lock(&at.to_be_bytes(), id, doubt);
             }
         });
-        status
+        if self.publish(if locks.is_multiple { Some(at) } else { None }).is_ok() {
+            return status;
+        }
+        self.ended(FAILED);
+        FAILED
     }
 
     /// After a REWRITE: a file which locks one record has none any more, and WRITELOCK locks it in one which locks several.
@@ -671,12 +761,18 @@ impl SequentialFile {
         let Some(held) = &open.held else { return status };
         let together = held.together();
         together.replaced.set(together.replaced.get() + 1);
-        match (self.locks, open.record_at) {
-            (Some(locks), _) if !locks.is_multiple => together.locks.borrow_mut().free_all(held.id()),
-            (Some(locks), Some(at)) if locks.on_write => together.locks.borrow_mut().lock(&at.to_be_bytes(), held.id(), None),
-            _ => {}
-        }
-        status
+        let published = match (self.locks, open.record_at) {
+            (Some(locks), _) if !locks.is_multiple => {
+                together.locks.borrow_mut().free_all(held.id());
+                held.publish(None)
+            }
+            (Some(locks), Some(at)) if locks.on_write => {
+                together.locks.borrow_mut().lock(&at.to_be_bytes(), held.id(), None);
+                held.publish(Some(at))
+            }
+            _ => Ok(()),
+        };
+        if published.is_err() { FAILED } else { status }
     }
 
     /// It is open, but not there.
@@ -941,6 +1037,9 @@ impl SequentialFile {
         if put != done {
             self.open = None;
         }
+        if !self.is_open() || self.is_missing() {
+            self.runs = None;
+        }
         put
     }
 
@@ -1043,11 +1142,15 @@ impl SequentialFile {
                 }
             }
         }
+        let to_read = |file| match self.runs.clone() {
+            Some(runs) => BufReader::new(Handle::Shared { file, runs }),
+            None => BufReader::new(Handle::File(file)),
+        };
         let mut stream = match mode {
-            OpenMode::Input => Stream::Reader(BufReader::new(Handle::File(file))),
-            OpenMode::Extend if self.writes_with_others => Stream::Writer(BufWriter::new(Handle::Whole { file, record: Vec::new() })),
+            OpenMode::Input => Stream::Reader(to_read(file)),
+            OpenMode::Extend if self.writes_with_others => Stream::Writer(BufWriter::new(Handle::Whole { file, record: Vec::new(), runs: self.runs.clone() })),
             OpenMode::Output | OpenMode::Extend => Stream::Writer(BufWriter::new(Handle::File(file))),
-            OpenMode::Both if rewrites_lines => Stream::Lines(BufReader::new(Handle::File(file))),
+            OpenMode::Both if rewrites_lines => Stream::Lines(to_read(file)),
             // Records are replaced in place, which lines cannot be but by GnuCOBOL and Micro Focus.
             OpenMode::Both if matches!(self.organization, Organization::Lines | Organization::Print | Organization::LineAdvancing) => return *b"37",
             OpenMode::Both => Stream::Both(file),
@@ -1066,6 +1169,7 @@ impl SequentialFile {
 
     pub fn close(&mut self) -> Status {
         let Some(mut open) = self.open.take() else { return *b"42" };
+        self.runs = None;
         if open.process().is_some() {
             return self.end_process(open);
         }
@@ -1081,9 +1185,22 @@ impl SequentialFile {
     }
 
     /// Reads the next record into `record`, with spaces after it. Also gives
-    /// the length it has in the file.
+    /// the length it has in the file. [MF] A READ which waits for a lock of another run (WITH WAIT, HRLHLHPDFB03; RETRYLOCK, HRCDRHCDIR5P) reads the record
+    /// anew when it is free, and lets the others work between.
     pub fn read(&mut self, record: &mut [u8]) -> (Status, usize) {
-        let Ok(at) = self.before_reading() else { return (FAILED, 0) };
+        let mut pause = Pause::new();
+        loop {
+            let done = self.read_once(record);
+            if !std::mem::take(&mut self.is_waiting) {
+                return done;
+            }
+            pause.wait();
+        }
+    }
+
+    fn read_once(&mut self, record: &mut [u8]) -> (Status, usize) {
+        let Ok(turn) = self.turn_to_read() else { return (FAILED, 0) };
+        let Ok(at) = self.before_reading(turn.is_some()) else { return (FAILED, 0) };
         let (status, length) = self.read_converted(record);
         (self.after_reading(at, status), length)
     }
@@ -1456,6 +1573,13 @@ impl SequentialFile {
 
     /// Replaces the record which was read last.
     pub fn rewrite(&mut self, record: &[u8]) -> Status {
+        let is_both = matches!(self.open, Some(Open { stream: Stream::Both(_), .. }));
+        // No other run reads, replaces or locks the record between the look at its lock and the end.
+        let turn = self.runs.as_ref().filter(|_| is_both).map(|runs| self.turns(runs, true)).transpose();
+        let Ok(_turn) = turn else {
+            self.ended(FAILED);
+            return FAILED;
+        };
         let done = self.rewrite_here(record);
         let done = self.through(done);
         self.after_rewriting(done)
@@ -1482,8 +1606,16 @@ impl SequentialFile {
         let Some(Open { stream: Stream::Both(_), last_read, record_at, .. }) = &mut self.open else { return *b"49" };
         let (read, at) = (last_read.take(), *record_at);
         // One which READ did not lock can have been locked by another file since.
-        if read == Some(record.len()) && at.is_some_and(|at| self.is_locked(at)) {
-            return RECORD_LOCKED;
+        if let Some(at) = at.filter(|_| read == Some(record.len())) {
+            match self.locked_by(at) {
+                Ok(LockedBy::Nobody) => {}
+                Ok(LockedBy::Unknown(r, is_other_run)) => {
+                    self.stopped = Some(Stopped::Lock(r, is_other_run));
+                    return RECORD_LOCKED;
+                }
+                Ok(LockedBy::File | LockedBy::Run) => return RECORD_LOCKED,
+                Err(_) => return FAILED,
+            }
         }
         let Some(Open { stream: Stream::Both(f), headed, .. }) = &mut self.open else { return *b"49" };
         match read {

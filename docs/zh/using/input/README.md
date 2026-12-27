@@ -714,7 +714,7 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
 | 本运行 | 另一个运行 | 结果 |
 | --- | --- | --- |
 | `EXTEND`，共享，例如共用的日志 | `EXTEND` 或 `INPUT`，共享 | 双方都是 00 |
-| `I-O`，共享 | `OUTPUT` 以外的任何方式，共享 | 后打开的运行以退出码 3 结束 |
+| `I-O`，共享，不是 `LINE SEQUENTIAL` | `OUTPUT` 以外的任何方式，共享 | 双方都是 00，并对记录加锁：对另一个运行已锁定的记录执行 `READ` 或 `REWRITE`，得到 9/068 |
 | `I-O`、`EXTEND` 或 `OUTPUT`，不共享 | 任何 | 后打开的得到 9/065 |
 | `INPUT`，不共享 | `INPUT` | 双方都是 00 |
 | `INPUT`，不共享 | `I-O`、`EXTEND` 或 `OUTPUT` | 后打开的得到 9/065 |
@@ -722,7 +722,17 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
 
 `LOCK MODE` 和 `RM` 对 `LINE SEQUENTIAL` 文件不起作用：只有 `AUTOLOCK` 和 `FILESHARE` 能让它共享，`I-O` 也可以，因为它的记录从不锁定。不带 `"ANSI"` 的指令 `RM` 会把所有顺序文件变成行顺序文件，写了 `ORGANIZATION SEQUENTIAL` 的也一样。`OPEN ... WITH LOCK` 对这些文件同样有效。
 
-退出码 3 时的消息以 `not supported: OPEN I-O of the file LOG-FILE (app.log), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open` 开头。这需要对单条记录加锁，运行之间目前还没有这种锁。
+得到 9/068（即 `X"3944"`）时什么都不写入，下一个 `READ` 仍读到同一条记录。什么会锁定记录、什么会释放锁，与[一个运行两次打开的文件](#一个运行两次打开的文件micro-focus)相同，只是这里 `READ` 可以等待：使用 `WITH WAIT`，或使用 `RETRYLOCK`（`RM` 也会设置它）时，另一个运行释放记录后它才继续。**互相等待的两个运行永远不会结束**：请让每个程序按同样的次序读取记录，或者去掉等待的设置，检查 9/068。
+
+如果某个运行在这种文件的 `READ` 或 `REWRITE` 中途被停住，例如被 Ctrl+Z 或调试器停住，其他打开着该文件的运行会一直等待，没有时限。让它继续或结束它，其他运行就会继续。
+
+记录锁在数据旁边的文件 `<name>.cobaltite-records` 中。如果因为磁盘已满，或该名称已被其他东西占用，而不能使用它：
+
+- 使用 `I-O` 时，该运行独占文件，并给出警告：`warning: no other run can have the file F (data) open until it is closed: no locks for records can be had at ...`。如果另一个运行打开着该文件，`OPEN` 被拒绝，消息中有 `and no locks for records can be had at`。
+- 使用 `INPUT` 和 `EXTEND`，以及对 `LINE SEQUENTIAL` 文件使用 `I-O` 时，该运行与其他运行一起继续，并给出警告：`warning: the file F (data) is open without the locks between runs`。这时 `READ` 可能给出另一个运行正在写入的记录的一部分，或旧的记录。
+- 如果消息中有 `is of a later version of Cobaltite and can have changes which are not in the file yet`（任何文件、任何方言都可能出现），请用那个版本打开文件。不要删除 `<name>.cobaltite-records`，否则其中的修改会丢失。
+
+相对文件和索引文件，只要有一个运行要写入，目前还不能在运行之间共享，因为运行之间还没有对它们记录的锁。后打开的运行以退出码 3 结束，消息以 `not supported: OPEN I-O of the file F (data), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open` 开头。请去掉使它共享的设置，或用 `WITH LOCK` 打开，这样后打开的运行得到 9/065。另一个运行以 `I-O` 打开着顺序文件，而 `SORT` 通过 `USING` 读取它时，也会出现同样的消息。
 
 应当怎样设置：
 
@@ -730,7 +740,7 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
 - **每个运行写入时都要独占的文件**。每个运行都用 `WITH LOCK` 打开，状态是 9/065 时重试，如第二个例子。无论是记录顺序文件还是行顺序文件，无论用 `RM`、`RM"ANSI"` 还是都不用，这样都是安全的。只是不要写 `SHARING` 子句，因为它优先于 `WITH LOCK`。100 次尝试很快就会用完：如果另一个运行占用文件的时间更长，请按时间而不是按次数结束循环。
 - **必须在另一个运行添加记录时读取的程序**。像共用日志那样在两个程序中都让文件共享，分别用 `INPUT` 和 `EXTEND` 打开。到达文件末尾后，关闭再打开文件才能读到新的记录。
 - **可以等写入方结束的读取程序**。用 `WITH LOCK` 打开，以同样的方法重试。
-- **某个运行用 `REWRITE` 修改的文件**。这时其他运行不能打开它。请去掉使它共享的设置，或用 `WITH LOCK` 打开，这样后打开的运行得到 9/065，而不会结束。
+- **几个运行都用 `REWRITE` 修改的记录顺序文件**。在每个程序的 `SELECT` 中写 `LOCK MODE IS AUTOMATIC`，用 `I-O` 打开，并在 `REWRITE` 之前用 `WITH WAIT` 读取每条记录，如第三个例子。`READ` 锁定记录，`REWRITE` 释放它。使用 `LOCK MODE IS MANUAL` 时，不带 `WITH LOCK` 或 `WITH WAIT` 的 `READ` 什么都不锁定，另一个运行就可能在 `REWRITE` 之前修改该记录，而它的修改会丢失。
 
 `OPTIONAL` 让第一个运行创建文件（状态 05）；用 `RM` 或 `RM"ANSI"` 时，没有它 `OPEN EXTEND` 会被拒绝。级别 19（`MF:19`）以下，同时用 `RM` 或 `RM"ANSI"` 和 `FILE STATUS` 的程序在运行前就被拒绝。
 
@@ -763,6 +773,23 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
            END-PERFORM
            IF LOG-STATUS = X"3941"
                DISPLAY "app.log is in use"
+```
+
+```cobol
+       SELECT COUNTER-FILE ASSIGN TO "counter.dat"
+           ORGANIZATION SEQUENTIAL
+           LOCK MODE IS AUTOMATIC
+           FILE STATUS IS COUNTER-STATUS.
+      *> ...
+       01 COUNTER-STATUS PIC X(2).
+      *> In the PROCEDURE DIVISION:
+           OPEN I-O COUNTER-FILE
+           READ COUNTER-FILE WITH WAIT
+           IF COUNTER-STATUS = "00"
+               ADD 1 TO COUNTER
+               REWRITE COUNTER-RECORD
+           END-IF
+           CLOSE COUNTER-FILE
 ```
 
 ## 一个运行两次打开的文件（Micro Focus）
@@ -816,6 +843,7 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
 | `so it would wait for ever` | `READ` 带有 `WITH WAIT`：去掉它，改为判断 9/068 |
 | `with NORETRYLOCK its status is 9/068` | 设置 `NORETRYLOCK` |
 | `as it is not known whether another file of the run unit still has it locked` | 没有手册说明在另一个文件的 `UNLOCK` 之后、在失败的语句之后，或在 `LOCK MODE IS AUTOMATIC` 的文件中使用 `WITH IGNORE LOCK` 之后，锁是否还在。请用 `COMMIT` 或 `CLOSE` 释放锁。或者加上消息中的代码，例如 `--unspecified UFI036=unguaranteed`：这时记录按未锁定处理 |
+| `as it is not known whether another run still has it locked` | 两个运行之间的同样情况：没有手册说明在那个运行中同一路径的另一个文件 `UNLOCK` 之后，或在失败的语句之后，锁是否还在。请在那个运行中用 `COMMIT` 或 `CLOSE` 释放锁。或者给被拒绝的运行加上消息中的代码，例如 `--unspecified UFI035=unguaranteed`：这时记录按未锁定处理 |
 | `UFI033` | 文件有 `SHARING` 而没有 `LOCK MODE`：加上 `LOCK MODE IS MANUAL` 或 `AUTOMATIC` |
 | `as its RELATIVE KEY has another number` | 没有手册说明在 `READ NEXT` 之后，相对文件的 `RELATIVE KEY` 是否为已锁定记录的编号。如果程序此后不使用该数据项，请加上 `--unspecified UFI037=unguaranteed`：它保持原值。或者对只按顺序读取的文件去掉 `RELATIVE KEY` |
 | `with locks for each record, which are not done here` | 这种情况下没有记录锁：组织不同的两个文件、Server Express 5.0 或级别 13 之前的版本、带 `USING` 的 `SORT`、同一文件的两个硬链接，或在第一个文件打开期间被另一个程序改动的索引文件。请在第二个 `OPEN` 之前关闭第一个文件 |

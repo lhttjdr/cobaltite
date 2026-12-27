@@ -20,11 +20,13 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 /**
  * A sequential file of a program which was made from COBOL.
@@ -216,6 +218,12 @@ class CobolFile {
     /** What a sequential file has with the others on its path, and how many records others had replaced at its last READ. */
     private Together together = new Together();
     private long replacedBefore;
+    /** What it has with other runs while these can have a sequential file open too, or null. */
+    private RunRecords.Member member;
+    /** What {@link RunRecords#changes} gave when no other run was there which can replace records, or -1: as long as it stays the buffer is not old. */
+    private long quiet = -1;
+    /** The READ found a record which another run has locked, and is tried again. */
+    private boolean isWaiting;
     /** Where the record starts which was read last, if it can be locked, or -1. */
     private long recordAt = -1;
     /** That of {@link #input}, if it is a file on the disk. */
@@ -577,16 +585,59 @@ class CobolFile {
         outputChannel = FileChannel.open(path, options);
         lengthOnDisk = -1;
         OutputStream file = java.nio.channels.Channels.newOutputStream(outputChannel);
-        return writesWithOthers ? new Whole(file) : new BufferedOutputStream(file);
+        return writesWithOthers ? new Whole(file, member == null ? null : member.runs) : new BufferedOutputStream(file);
     }
 
-    /** A file which others can extend too, as `Handle::Whole` of cobaltite-runtime: a record goes to the disk whole, by one call of the system. */
+    /** To read from a file on the disk, from where the channel is. */
+    private InputStream fromFile(FileChannel channel) {
+        InputStream file = java.nio.channels.Channels.newInputStream(channel);
+        return new BufferedInputStream(member == null ? file : new Shared(file, member.runs));
+    }
+
+    /** A file which other runs can write while this one reads it, as `Handle::Shared` of cobaltite-runtime. */
+    private static final class Shared extends InputStream {
+        private final InputStream file;
+        private final RunRecords runs;
+
+        Shared(InputStream file, RunRecords runs) {
+            this.file = file;
+            this.runs = runs;
+        }
+
+        @Override
+        public int read() throws IOException {
+            byte[] one = new byte[1];
+            return read(one, 0, 1) < 0 ? -1 : one[0] & 255;
+        }
+
+        @Override
+        public int read(byte[] bytes, int from, int count) throws IOException {
+            RunRecords.Turn turn = runs.turn(false);
+            try {
+                return file.read(bytes, from, count);
+            } finally {
+                turn.close();
+            }
+        }
+
+        @Override
+        public void close() throws IOException {
+            file.close();
+        }
+    }
+
+    /**
+     * A file which others can extend too, as `Handle::Whole` of cobaltite-runtime: a record goes to the disk whole, by one call of the system, and other runs do
+     * not read meanwhile.
+     */
     private static final class Whole extends OutputStream {
         private final OutputStream file;
+        private final RunRecords runs;
         private final java.io.ByteArrayOutputStream record = new java.io.ByteArrayOutputStream();
 
-        Whole(OutputStream file) {
+        Whole(OutputStream file, RunRecords runs) {
             this.file = file;
+            this.runs = runs;
         }
 
         @Override
@@ -605,7 +656,14 @@ class CobolFile {
             // One which fails is told, and not written later.
             record.reset();
             if (all.length > 0) {
-                file.write(all);
+                RunRecords.Turn turn = runs == null ? null : runs.turn(true);
+                try {
+                    file.write(all);
+                } finally {
+                    if (turn != null) {
+                        turn.close();
+                    }
+                }
             }
         }
 
@@ -676,8 +734,33 @@ class CobolFile {
                             + " of the same run unit has it open " + shown(other.openedAs) + ": " + programsDiffer(name));
                 }
             }
+            if (member != null) {
+                differsForRuns();
+            }
         }
         return this;
+    }
+
+    /** The same for another run which has it open, as `has_locks` of cobaltite-runtime. */
+    private void differsForRuns() {
+        String place = "not supported: the file " + name + " (" + openedAt + ") is open " + shown(openedAs);
+        boolean isApart;
+        try {
+            RunRecords.Turn turn = member.runs.turn(true);
+            try {
+                isApart = turn.runs.others(RunRecords.Area.OPEN) && (openedAs == OpenMode.BOTH || turn.runs.others(RunRecords.Area.LOCKS));
+                if (!isApart) {
+                    member.enter(RunRecords.Area.DIFFERS);
+                }
+            } finally {
+                turn.close();
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException(place + ", and whether another run has it open cannot be found at " + member.runs.path() + ": " + e.getMessage());
+        }
+        if (isApart) {
+            throw new IllegalStateException(place + ", and another run has it open: " + programsDiffer(name));
+        }
     }
 
     private static boolean isOnePath(Path one, Path other) {
@@ -782,6 +865,8 @@ class CobolFile {
         final Map<String, java.util.List<Lock>> locks = new HashMap<>();
         /** How many records were replaced. Who reads can have the old ones in its buffer. */
         long replaced;
+        /** What each of them has with other runs, if these can have it open too: more than one for hard links. */
+        final java.util.List<RunRecords> runs = new java.util.ArrayList<>();
     }
 
     /** The locks on the records of the file, by what names a record: its first key or number, or where it starts. */
@@ -843,6 +928,119 @@ class CobolFile {
         return false;
     }
 
+    /** What the names have by which this run has the file open, each once, in the order of the bytes of their paths, as `all_runs` of cobaltite-runtime. */
+    private java.util.List<RunRecords> allRuns() {
+        java.util.List<RunRecords> all = new java.util.ArrayList<>(new LinkedHashSet<>(together.runs));
+        all.sort((a, b) -> RunRecords.order(a.path(), b.path()));
+        return all;
+    }
+
+    /**
+     * The gates of all these names, to be taken before anything else is waited for, as `turns` there: always in the same order, so that no two runs which have the
+     * same names open wait for each other.
+     */
+    private java.util.List<RunRecords.Turn> turns(boolean alone) throws IOException {
+        java.util.List<RunRecords.Turn> all = new java.util.ArrayList<>();
+        boolean isDone = false;
+        try {
+            for (RunRecords runs : allRuns()) {
+                all.add(runs.turn(alone));
+            }
+            isDone = true;
+        } finally {
+            if (!isDone) {
+                all.forEach(RunRecords.Turn::close);
+            }
+        }
+        return all;
+    }
+
+    /** A sequential file: the locks of other runs on the record which starts there, as {@link RunRecords#locked} gives them. */
+    private int setsOfRuns(long at) throws IOException {
+        int all = 0;
+        for (RunRecords runs : allRuns()) {
+            RunRecords.Turn turn = runs.turn(false);
+            try {
+                all |= runs.locked(at);
+            } finally {
+                turn.close();
+            }
+        }
+        return all;
+    }
+
+    /** As `is_locked` of `Held` in cobaltite-runtime, after the files of this run were looked at: whether another run has locked the record. */
+    private boolean isLockedByRun(long at, String statement) throws IOException {
+        if (recordLocks() == null) {
+            return false;
+        }
+        // A lock of this run which is accepted as none is gone for the other runs too.
+        publish(at);
+        int all = setsOfRuns(at);
+        if ((all & 1) != 0) {
+            return true;
+        }
+        String[] refused = null;
+        for (int set = 1; set < 8; set++) {
+            if ((all >> set & 1) != 0) {
+                String[] why = doubted(set);
+                refused = refused == null ? why : refused;
+            }
+        }
+        if (refused != null) {
+            throw refusedRecord(statement, ", as it is not known whether another run still has it locked (" + refused[2] + ")");
+        }
+        return false;
+    }
+
+    /** As `doubted` there: null if one of these doubts is accepted, so that the lock is not there. */
+    private String[] doubted(int set) {
+        String[] why = null;
+        for (Doubt doubt : Doubt.values()) {
+            if ((set >> doubt.ordinal() & 1) != 0) {
+                String[] point = pointOfLocks(doubt.code);
+                if (isAccepted(point)) {
+                    return null;
+                }
+                why = why == null ? point : why;
+            }
+        }
+        return why;
+    }
+
+    /** Tells the other runs which locks this one has now on the record of a sequential file which starts at {@code at}, or with -1 on all. */
+    private void publish(long at) throws IOException {
+        for (RunRecords runs : allRuns()) {
+            Set<Long> records = new HashSet<>();
+            if (at >= 0) {
+                records.add(at);
+            } else {
+                records.addAll(runs.published());
+                together.locks.keySet().forEach(place -> records.add(Long.valueOf(place)));
+            }
+            for (long record : records) {
+                int sets = 0;
+                for (Lock lock : together.locks.getOrDefault(place(record), java.util.List.of())) {
+                    int set = 0;
+                    for (Doubt doubt : lock.doubts) {
+                        set |= 1 << doubt.ordinal();
+                    }
+                    sets |= 1 << set;
+                }
+                runs.publish(record, sets);
+            }
+        }
+    }
+
+    /** The same for all, where it does not matter if it cannot be told: then the other runs find the records locked, as before. */
+    private void publishFreed() {
+        try {
+            publish(-1);
+        } catch (IOException e) {
+            // They are free at the end of the run.
+        }
+    }
+
     /** As `lock` there: with a doubt only if this file has not locked it for certain, and no other file has. */
     private void lock(String first, Doubt doubt) {
         java.util.List<Lock> all = locks().computeIfAbsent(first, k -> new java.util.ArrayList<>());
@@ -893,6 +1091,7 @@ class CobolFile {
         RecordLocks locks = recordLocks();
         if (locks != null && !locks.isMultiple() && !result.startsWith("0")) {
             doubt(Doubt.FAILED, true);
+            publishFreed();
         }
         return result;
     }
@@ -944,12 +1143,21 @@ class CobolFile {
             if (byUnlock) {
                 doubt(Doubt.UNLOCKED, false);
             }
+            publishFreed();
         }
     }
 
     /** A sequential file: what names the record which starts there. */
     private static String place(long at) {
         return Long.toString(at);
+    }
+
+    /**
+     * Before a READ of a file which other runs can write, as `turn_to_read` of cobaltite-runtime: while this is there none of them does, or, where the record can
+     * be locked, looks at it. Empty if that is not needed.
+     */
+    private java.util.List<RunRecords.Turn> turnToRead() throws IOException {
+        return member == null || isAtEnd || input == null && both == null ? java.util.List.of() : turns(input == null);
     }
 
     /**
@@ -960,17 +1168,24 @@ class CobolFile {
         if (isAtEnd || process != null || !isOpen() || isNotThere()) {
             return -1;
         }
-        if (replacedBefore != together.replaced) {
-            replacedBefore = together.replaced;
-            if (input != null) {
-                goTo(position);
+        boolean isOld = replacedBefore != together.replaced;
+        replacedBefore = together.replaced;
+        if (member != null && input != null) {
+            long changes = member.runs.changes();
+            if (changes != quiet) {
+                isOld = true;
+                quiet = member.runs.others(RunRecords.Area.REPLACES) ? -1 : changes;
             }
+        }
+        if (isOld && input != null) {
+            goTo(position);
         }
         if (recordLocks() == null) {
             return -1;
         }
         // One who only reads locks nothing itself.
-        return both != null ? both.getFilePointer() : together.locks.isEmpty() ? -1 : position;
+        boolean canBeLocked = !together.locks.isEmpty() || member != null && quiet < 0;
+        return both != null ? both.getFilePointer() : canBeLocked ? position : -1;
     }
 
     /** Reads on from there. */
@@ -981,7 +1196,7 @@ class CobolFile {
             readFrom(at);
         } else if (inputChannel != null) {
             inputChannel.position(at);
-            input = new BufferedInputStream(java.nio.channels.Channels.newInputStream(inputChannel));
+            input = fromFile(inputChannel);
             position = at;
         }
     }
@@ -994,15 +1209,24 @@ class CobolFile {
         if (at < 0 || !status.startsWith("0")) {
             return record;
         }
-        if (meetsLock(place(at))) {
+        RecordLocks locks = recordLocks();
+        boolean isInputOutput = openedAs == OpenMode.BOTH;
+        boolean isLockedHere = meetsLock(place(at));
+        if (isLockedHere || locks != null && locks.looks(isInputOutput, phrase) && isLockedByRun(at, "READ")) {
             lastRead = -1;
             goTo(at);
             status = RECORD_LOCKED;
             lockedRecord = record;
+            // "until no lock is found" (HRFLRHEXFH1T): the other run can free it.
+            isWaiting = !isLockedHere && (phrase == ReadLock.WAIT || locks.retries());
             return null;
         }
         recordAt = at;
+        if (locks == null || !isInputOutput) {
+            return record;
+        }
         lockRead(place(at));
+        publish(locks.isMultiple() ? at : -1);
         return record;
     }
 
@@ -1174,12 +1398,17 @@ class CobolFile {
     }
 
     /**
-     * At an OPEN, after {@link #isLockedAt}, as `writes_with_others` of cobaltite-runtime: whether others can write a sequential file too while this OPEN has it, as
-     * neither needs locks for records.
+     * At an OPEN, after {@link #isLockedAt}, as `writes_with_others` of cobaltite-runtime: whether others can write a sequential file too while this OPEN has it, with
+     * locks for its records where it needs them.
      */
     private boolean canWriteWithOthers() {
-        boolean isWithoutLocks = openedAs == OpenMode.EXTEND || openedAs == OpenMode.BOTH && kind == Kind.LINES;
-        return microFocus && !isKeyed() && isWithoutLocks && shares.stream().allMatch(how -> sharing(how) == Sharing.ALL_OTHER);
+        boolean isPossible = openedAs == OpenMode.EXTEND || openedAs == OpenMode.BOTH && (kind == Kind.LINES || !recordLocks.isEmpty());
+        return microFocus && !isKeyed() && isPossible && isForAll();
+    }
+
+    /** Whether it is shared with all in each way in which it can be. */
+    private boolean isForAll() {
+        return shares.stream().allMatch(how -> sharing(how) == Sharing.ALL_OTHER);
     }
 
     /**
@@ -2192,7 +2421,7 @@ class CobolFile {
                 input = new BufferedInputStream(kind == Kind.LINES || kind == Kind.PRINT ? InputStream.nullInputStream() : new Directory());
             } else {
                 inputChannel = FileChannel.open(path);
-                input = new BufferedInputStream(java.nio.channels.Channels.newInputStream(inputChannel));
+                input = fromFile(inputChannel);
             }
         });
     }
@@ -2308,9 +2537,10 @@ class CobolFile {
             Path path = path();
             wasMissing = isOptional(!isNew && !isInput) && Files.notExists(path);
             if (wasMissing && isInput) {
-                isMissing = true;
                 openedAt = path;
                 openedAs = OpenMode.INPUT;
+                refuseLaterVersion(path);
+                isMissing = true;
                 isAtEnd = false;
                 OPEN.add(this);
                 done("opening", "05");
@@ -2364,6 +2594,12 @@ class CobolFile {
             isAtTop = true;
             together = joined(path);
             replacedBefore = together.replaced;
+            quiet = -1;
+            if (member != null) {
+                together.runs.add(member.runs);
+                // The locks which others of this run have by another name of the file.
+                publishFreed();
+            }
             OPEN.add(this);
             // GnuCOBOL says it for new files with lines as well.
             boolean tells = !isNew || (kind == Kind.LINES && hasOnlyText);
@@ -2372,6 +2608,7 @@ class CobolFile {
             if (!isInput) {
                 warnUnlocked();
             }
+            warnWithoutRecords();
         } catch (NotAllocated e) {
             result = "98";
         } catch (NoSuchFileException e) {
@@ -2608,7 +2845,15 @@ class CobolFile {
         } else {
             try {
                 both.seek(start);
-                both.write(line);
+                // Other runs do not read meanwhile.
+                RunRecords.Turn turn = member == null ? null : member.runs.turn(true);
+                try {
+                    both.write(line);
+                } finally {
+                    if (turn != null) {
+                        turn.close();
+                    }
+                }
                 putThrough();
                 readFrom(position);
                 together.replaced++;
@@ -3389,6 +3634,10 @@ class CobolFile {
         inputChannel = null;
         // CLOSE frees them (BKFHFHSHAFS008).
         freeAll();
+        publishFreed();
+        if (member != null) {
+            together.runs.remove(member.runs);
+        }
         together = new Together();
         replacedBefore = 0;
         recordAt = -1;
@@ -3523,8 +3772,12 @@ class CobolFile {
         }
 
         static void pause() {
+            pause(PAUSE);
+        }
+
+        static void pause(long time) {
             try {
-                Thread.sleep(PAUSE);
+                Thread.sleep(time);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
@@ -3610,6 +3863,396 @@ class CobolFile {
         }
     }
 
+    /**
+     * What separate runs which have one file open together tell each other, as `run_records` of cobaltite-runtime, which tells how: the same
+     * file beside the data with the same bytes. The sets of doubts of a record are bits here, bit 0 for a certain lock.
+     */
+    static final class RunRecords {
+        private static final int TRIES = 100;
+        private static final byte[] MAGIC = "cobrec1\n".getBytes(StandardCharsets.US_ASCII);
+        /** How all versions of it begin. */
+        private static final byte[] FAMILY = "cobrec".getBytes(StandardCharsets.US_ASCII);
+        private static final long BASE = 1L << 60;
+        private static final long GATE = BASE;
+        private static final long AREA = 1L << 20;
+        private static final long LAYOUTS = BASE + (1L << 56);
+        private static final long LAYOUT = 1L << 16;
+        private static final long LAYOUTS_END = LAYOUTS + (LAYOUT << 34);
+        private static final long RECORDS = BASE + (1L << 59);
+        private static final long SPAN = 1024;
+        private static final long SLOTS = 128;
+        private static final long LAST_RECORD = (1L << 49) - 1;
+
+        /** What a run tells of a file which it has open, in the order of `Area` there. */
+        enum Area {
+            OPEN, REPLACES, LOCKS, UNKNOWN, DIFFERS, BLIND;
+
+            private long first() {
+                return BASE + (ordinal() + 1) * AREA;
+            }
+        }
+
+        /** Those of this run: one channel for each path, as {@link RunLock} has it. */
+        private static final Map<Path, RunRecords> JOINED = new HashMap<>();
+
+        private final Path path;
+        private final FileChannel channel;
+        private int depth;
+        private boolean isAlone;
+        private FileLock gate;
+        /** The bytes which this run holds. */
+        private final TreeMap<Long, FileLock> bytes = new TreeMap<>();
+        /** The areas in which this run is, by their first bytes: the byte which it has, and for how many files. */
+        private final Map<Long, long[]> areas = new HashMap<>();
+        /** The locks on records: for each the byte of each set of doubts, or 0. */
+        private final TreeMap<Long, long[]> records = new TreeMap<>();
+        private int members;
+
+        private RunRecords(Path path, FileChannel channel) {
+            this.path = path;
+            this.channel = channel;
+        }
+
+        /** While this is there the run has the gate. */
+        final class Turn implements AutoCloseable {
+            final RunRecords runs = RunRecords.this;
+
+            @Override
+            public void close() {
+                if (--depth > 0) {
+                    return;
+                }
+                release(gate);
+                gate = null;
+                if (members == 0) {
+                    JOINED.remove(path);
+                    try {
+                        channel.close();
+                    } catch (IOException e) {
+                        // The system frees what is left at the end of the run.
+                    }
+                }
+            }
+        }
+
+        /** A file of the run which is open: what it told goes with it. */
+        final class Member {
+            final RunRecords runs = RunRecords.this;
+            private final Set<Long> entered = new HashSet<>();
+
+            void enter(Area area) throws IOException {
+                enter(area.first(), AREA);
+            }
+
+            void enterLayout(long layout) throws IOException {
+                enter(LAYOUTS + layout * LAYOUT, LAYOUT);
+            }
+
+            private void enter(long first, long count) throws IOException {
+                if (!entered.contains(first)) {
+                    RunRecords.this.enter(first, count);
+                    entered.add(first);
+                }
+            }
+
+            /** As `drop` there: the last run which leaves removes the file. */
+            void leave() {
+                try (Turn turn = turn(true)) {
+                    for (long first : entered) {
+                        turn.runs.leave(first);
+                    }
+                    entered.clear();
+                    members--;
+                    if (members == 0 && !others(Area.OPEN) && isOurs(start())) {
+                        Files.delete(path);
+                        channel.write(ByteBuffer.wrap(new byte[] {'x'}), 0);
+                    }
+                } catch (IOException e) {
+                    // Without the gate the bytes go when the run ends, and the file stays.
+                }
+            }
+        }
+
+        /** As `join` there, also if this run has it already: with the gate for this run alone. */
+        static Turn join(Path path) throws IOException {
+            RunRecords own = JOINED.get(path);
+            if (own != null) {
+                return own.turn(true);
+            }
+            for (int tried = 1; ; tried++) {
+                boolean isLast = tried >= TRIES;
+                FileChannel channel = null;
+                try {
+                    channel = RunLock.opened(path);
+                } catch (AccessDeniedException | FileAlreadyExistsException e) {
+                    if (isLast || !RunLock.isPassing(path, e)) {
+                        throw e;
+                    }
+                }
+                if (channel != null) {
+                    RunRecords runs = new RunRecords(path, channel);
+                    boolean isJoined = false;
+                    try {
+                        Turn turn = runs.turn(true);
+                        byte[] start = runs.start();
+                        if (isOurs(start)) {
+                            isJoined = true;
+                            JOINED.put(path, runs);
+                            return turn;
+                        }
+                        if (start[0] != 'x' || isLast) {
+                            throw new IOException("the file is not one of these files with locks");
+                        }
+                        // It was removed after it was opened here.
+                    } finally {
+                        if (!isJoined) {
+                            channel.close();
+                        }
+                    }
+                }
+                RunLock.pause();
+            }
+        }
+
+        Path path() {
+            return path;
+        }
+
+        private byte[] start() throws IOException {
+            return start(channel);
+        }
+
+        private static byte[] start(FileChannel channel) throws IOException {
+            ByteBuffer start = ByteBuffer.allocate(8);
+            return Arrays.copyOf(start.array(), Math.max(channel.read(start, 0), 0));
+        }
+
+        /** As `is_ours` there: nothing, or a part of how it begins, is as a new one. */
+        private static boolean isOurs(byte[] start) {
+            return Arrays.equals(start, Arrays.copyOf(MAGIC, start.length));
+        }
+
+        /**
+         * As `is_of_later_version` there: whether the file is there and has what only a later version knows, so that the data beside it can be old. A file which
+         * this run has joined is read by its own channel: on UNIX all locks of the process on a file go when any channel on it is closed.
+         */
+        static boolean isOfLaterVersion(Path path) {
+            RunRecords own = JOINED.get(path);
+            try {
+                if (own != null) {
+                    return isLater(own.start());
+                }
+                // A pipe would wait for one who writes.
+                if (!Files.isRegularFile(path)) {
+                    return false;
+                }
+                try (FileChannel channel = FileChannel.open(path)) {
+                    return isLater(start(channel));
+                }
+            } catch (IOException e) {
+                return false;
+            }
+        }
+
+        private static boolean isLater(byte[] start) {
+            return start.length >= FAMILY.length && Arrays.equals(Arrays.copyOf(start, FAMILY.length), FAMILY) && !isOurs(start);
+        }
+
+        /**
+         * The order of two of these files by the bytes of their names, as Rust has it. On UNIX a path of Java compares the bytes which the system has, also of a name
+         * which is no text in the encoding of the system.
+         */
+        static int order(Path one, Path other) {
+            return File.separatorChar == '/' ? one.compareTo(other)
+                    : Arrays.compareUnsigned(one.toString().getBytes(StandardCharsets.UTF_8), other.toString().getBytes(StandardCharsets.UTF_8));
+        }
+
+        /** Takes the gate, for this run alone or together with others who only look, and waits for it. */
+        Turn turn(boolean alone) throws IOException {
+            if (depth == 0 || alone && !isAlone) {
+                release(gate);
+                gate = null;
+                gate = channel.lock(GATE, 1, !alone);
+                isAlone = alone;
+            }
+            depth++;
+            return new Turn();
+        }
+
+        /** One more file of the run which has it open. With the gate for this run alone. */
+        Member member() {
+            members++;
+            return new Member();
+        }
+
+        private void enter(long first, long count) throws IOException {
+            long[] area = areas.get(first);
+            if (area != null) {
+                area[1]++;
+                return;
+            }
+            areas.put(first, new long[] {firstFree(first, count), 1});
+            if (first == Area.REPLACES.first()) {
+                boolean isCounted = false;
+                try {
+                    countChange();
+                    isCounted = true;
+                } finally {
+                    if (!isCounted) {
+                        leave(first);
+                    }
+                }
+            }
+        }
+
+        private void countChange() throws IOException {
+            ByteBuffer all = ByteBuffer.allocate(16).put(MAGIC).putLong(changes() + 1);
+            all.flip();
+            // How it begins is written once only.
+            all.position(start().length == MAGIC.length ? MAGIC.length : 0);
+            while (all.hasRemaining()) {
+                channel.write(all, all.position());
+            }
+        }
+
+        private void leave(long first) {
+            long[] area = areas.get(first);
+            if (area != null && --area[1] == 0) {
+                giveBack(area[0]);
+                areas.remove(first);
+            }
+        }
+
+        /** The number which grows when a run comes which can replace records. */
+        long changes() throws IOException {
+            ByteBuffer number = ByteBuffer.allocate(8);
+            return channel.read(number, 8) == 8 ? number.getLong(0) : 0;
+        }
+
+        /** Whether another run is in this area. */
+        boolean others(Area area) throws IOException {
+            return isTaken(area.first(), area.first() + AREA);
+        }
+
+        /** Whether another run describes the records in another way than {@code layout}. */
+        boolean othersDiffer(long layout) throws IOException {
+            long first = LAYOUTS + layout * LAYOUT;
+            return isTaken(LAYOUTS, first) || isTaken(first + LAYOUT, LAYOUTS_END);
+        }
+
+        /** How other runs have locked the record. With the gate. */
+        int locked(long record) throws IOException {
+            long first = firstOf(record);
+            int all = 0;
+            if (isTaken(first, first + SPAN)) {
+                for (int set = 0; set < SPAN / SLOTS; set++) {
+                    if (isTaken(first + set * SLOTS, first + (set + 1) * SLOTS)) {
+                        all |= 1 << set;
+                    }
+                }
+            }
+            return all;
+        }
+
+        /** The locks of this run on the record are these from now on. */
+        void publish(long record, int sets) throws IOException {
+            long[] now = records.get(record);
+            if (now == null) {
+                if (sets == 0) {
+                    return;
+                }
+                now = new long[(int) (SPAN / SLOTS)];
+            }
+            long first = firstOf(record);
+            Turn turn = null;
+            try {
+                // The new ones first, so that a record which stays locked is never free between.
+                for (int set = 0; set < now.length; set++) {
+                    if ((sets >> set & 1) != 0 && now[set] == 0) {
+                        turn = turn == null ? turn(true) : turn;
+                        now[set] = firstFree(first + set * SLOTS, set == 0 ? 1 : SLOTS);
+                        records.put(record, now);
+                    }
+                }
+            } finally {
+                if (turn != null) {
+                    turn.close();
+                }
+            }
+            for (int set = 0; set < now.length; set++) {
+                if ((sets >> set & 1) == 0 && now[set] != 0) {
+                    giveBack(now[set]);
+                    now[set] = 0;
+                }
+            }
+            if (sets == 0) {
+                records.remove(record);
+            }
+        }
+
+        /** The records which this run has locked. */
+        Set<Long> published() {
+            return new HashSet<>(records.keySet());
+        }
+
+        /** Takes the first byte of these which is free. With the gate for this run alone. */
+        private long firstFree(long first, long count) throws IOException {
+            for (long at = first; at < first + count; at++) {
+                if (!bytes.containsKey(at)) {
+                    FileLock lock = channel.tryLock(at, 1, false);
+                    if (lock != null) {
+                        bytes.put(at, lock);
+                        return at;
+                    }
+                }
+            }
+            throw new IOException("no lock is free");
+        }
+
+        private void giveBack(long at) {
+            release(bytes.remove(at));
+        }
+
+        private static void release(FileLock lock) {
+            if (lock != null) {
+                try {
+                    lock.release();
+                } catch (IOException e) {
+                    // It goes with the channel.
+                }
+            }
+        }
+
+        /** Whether another run holds one of the bytes from {@code from} to before {@code to}. */
+        private boolean isTaken(long from, long to) throws IOException {
+            long at = from;
+            for (long own : bytes.subMap(from, to).keySet()) {
+                if (isTakenBetween(at, own)) {
+                    return true;
+                }
+                at = own + 1;
+            }
+            return isTakenBetween(at, to);
+        }
+
+        /** The same where this run has none. */
+        private boolean isTakenBetween(long from, long to) throws IOException {
+            if (from >= to) {
+                return false;
+            }
+            FileLock lock = channel.tryLock(from, to - from, true);
+            release(lock);
+            return lock == null;
+        }
+
+        private static long firstOf(long record) throws IOException {
+            if (record > LAST_RECORD) {
+                throw new IOException("the file is too long for locks on its records");
+            }
+            return RECORDS + record * SPAN;
+        }
+    }
+
     /** What keeps other runs away while the file is open, and tells them that it is shared with those who write too; or null. */
     private RunLock runLock;
     private RunLock sharedLock;
@@ -3618,6 +4261,8 @@ class CobolFile {
     /** Why no lock keeps other runs from the file which is opened, and where; or null. */
     String unlocked;
     private Path unlockedAt;
+    /** With {@link #unlocked}: it has the lock, and only what the runs tell each other of the records is missing. */
+    private boolean isWithoutRecords;
     /** Where no lock could be had: it is not waited for again there at each OPEN. */
     private static final Set<Path> UNAVAILABLE = new HashSet<>();
     /** Those of them which were told. An OPEN INPUT is not, so that a later one which writes still is. */
@@ -3625,11 +4270,25 @@ class CobolFile {
 
     /** As `warn_unlocked` of cobaltite-runtime: tells it once for each file, if no lock keeps other runs from it. */
     final void warnUnlocked() {
-        if (unlocked != null && WARNED.add(unlockedAt)) {
+        if (unlocked != null && !isWithoutRecords && WARNED.add(unlockedAt)) {
             System.err.println("warning: other runs are not kept from " + fileHere() + " while it is open, so what one of them"
                     + " writes can be lost: no lock can be had at " + unlockedAt + ": " + unlocked);
             System.err.flush();
         }
+    }
+
+    /** As `warn_without_records` there. */
+    private void warnWithoutRecords() {
+        if (unlocked != null && isWithoutRecords && WARNED.add(unlockedAt)) {
+            String what = replacesRecords() ? "no other run can have " + fileHere() + " open until it is closed"
+                    : fileHere() + " is open without the locks between runs, so a READ can give a part of a record which another run writes, or an old one";
+            System.err.println("warning: " + what + ": no locks for records can be had at " + unlockedAt + ": " + unlocked);
+            System.err.flush();
+        }
+    }
+
+    private boolean replacesRecords() {
+        return openedAs == OpenMode.BOTH && kind != Kind.LINES;
     }
 
     /** What {@link #warnUnsaved} and {@link #warnUnwritten} told in this run, without the reasons. */
@@ -3657,6 +4316,10 @@ class CobolFile {
     }
 
     final void freeForRuns() {
+        if (member != null) {
+            member.leave();
+            member = null;
+        }
         for (RunLock lock : new RunLock[] {runLock, sharedLock, markLock}) {
             if (lock != null) {
                 lock.free();
@@ -3668,12 +4331,162 @@ class CobolFile {
     }
 
     /**
+     * Once this run has the lock on a sequential file which is shared with all, as `joined` of cobaltite-runtime: tells the other runs which have it open how this
+     * one does. The run is refused if the two of them cannot have it open together. Where the locks for records cannot be had the lock on the file stays, which I-O
+     * of records then needs alone: two who do not see the locks of each other would lose what the other one wrote.
+     */
+    private void joinRuns(Path path, boolean isOwn) {
+        Path place = RunLock.beside(path, ".cobaltite-records");
+        boolean isJoined = false;
+        try {
+            RunRecords.Turn turn = RunRecords.join(place);
+            try {
+                RunRecords runs = turn.runs;
+                boolean isBlind = kind != Kind.LINES && (recordLocks.isEmpty() || isForSort);
+                boolean hasLocks = openedAs == OpenMode.BOTH && kind != Kind.LINES;
+                long layout = layout();
+                // Without I-O of records none of them is locked.
+                if (runs.others(RunRecords.Area.OPEN) && (hasLocks || runs.others(RunRecords.Area.LOCKS))) {
+                    String refused = refusedBesideARun();
+                    if (isBlind || runs.others(RunRecords.Area.BLIND)) {
+                        throw new IllegalStateException(refused + WITHOUT_LOCKS);
+                    }
+                    if (runs.othersDiffer(layout)) {
+                        throw new IllegalStateException(refused + LAYOUTS_DIFFER);
+                    }
+                    if (recordLocks.size() > 1 || runs.others(RunRecords.Area.DIFFERS)) {
+                        throw new IllegalStateException(refused + ": " + programsDiffer(recordLocks.size() > 1 ? name : "of the other run"));
+                    }
+                    if (hasLocks && hasUnknownLocks() || runs.others(RunRecords.Area.UNKNOWN)) {
+                        // Its value is that it locks nothing.
+                        decided(pointOfLocks("UFI033"), refused);
+                    }
+                }
+                member = runs.member();
+                member.enter(RunRecords.Area.OPEN);
+                member.enterLayout(layout);
+                if (openedAs == OpenMode.BOTH) {
+                    member.enter(RunRecords.Area.REPLACES);
+                }
+                if (hasLocks) {
+                    member.enter(RunRecords.Area.LOCKS);
+                }
+                if (hasLocks && hasUnknownLocks()) {
+                    member.enter(RunRecords.Area.UNKNOWN);
+                }
+                if (recordLocks.size() > 1) {
+                    member.enter(RunRecords.Area.DIFFERS);
+                }
+                if (isBlind) {
+                    member.enter(RunRecords.Area.BLIND);
+                }
+                isJoined = true;
+            } finally {
+                turn.close();
+            }
+        } catch (IOException e) {
+            if (member != null) {
+                member.leave();
+                member = null;
+            }
+            if (replacesRecords() && !hasLockAlone(isOwn)) {
+                throw new IllegalStateException(refusedBesideARun() + ", and no locks for records can be had at " + place + ": " + e + "; the file was not opened");
+            }
+            unlocked = e.toString();
+            unlockedAt = place;
+            isWithoutRecords = true;
+            isJoined = true;
+        } finally {
+            if (!isJoined) {
+                freeForRuns();
+            }
+        }
+    }
+
+    /** Makes the lock which this file has one for this run alone. {@code isOwn}: another file of the run has it too. */
+    private boolean hasLockAlone(boolean isOwn) {
+        try {
+            if (isOwn) {
+                return runLock.strengthen();
+            }
+            Path place = runLock.path;
+            runLock.free();
+            runLock = null;
+            runLock = RunLock.take(place, true, RunLock.TRIES);
+            return runLock != null;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /** As `number` of `Layout` there: the same for two which describe the records in the same way. */
+    private long layout() {
+        return kind == Kind.FIXED ? size : (1L << 32) + switch (kind) {
+            case FIXED -> 0;
+            case VARYING -> 1;
+            case COUNTED -> 2;
+            case HEADED -> 3;
+            case LINES -> 4;
+            case PRINT -> 5;
+            case ADVANCING -> 6;
+        };
+    }
+
+    /** After the place: why two files are not open together. */
+    private static final String LAYOUTS_DIFFER = ", and the two do not describe its records in the same way, in the ORGANIZATION, in whether their length varies, or in the length"
+            + " which all have: both can have it open (HRLHLHPDFA07), which is not done here then";
+    private static final String WITHOUT_LOCKS = ": with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it"
+            + " open (HRCDRHCDIR1F, HRCDRHCDIR36, HRLHLHDMSO01U913, HRCDRHCDIR5R, HRLHLHPDF209, HRLHLHCPRO01U019; HRLHLHPDFA07), with locks for each record, which are not done here; the file was"
+            + " not opened";
+
+    private String refusedBesideARun() {
+        return "not supported: OPEN " + shown(openedAs) + " of " + fileHere() + ", which another run has open";
+    }
+
+    /** As `is_written` there: whether another run has the mark of those who write a sequential file together with others. */
+    private static boolean isWritten(Path path) {
+        RunLock gate = null;
+        try {
+            gate = RunLock.waitFor(RunLock.beside(path, ".cobaltite-gate"), 100);
+        } catch (IOException e) {
+            // It goes on without it.
+        }
+        try {
+            return isMarkedBy(RunLock.beside(path, ".cobaltite-writes"), gate == null ? RunLock.TRIES : 1);
+        } finally {
+            if (gate != null) {
+                gate.free();
+            }
+        }
+    }
+
+    /**
      * Before OPEN, as `OnePath::take` of cobaltite-runtime, which tells the rule and its pages: takes the file for this run; false if
      * another run has it so that the status is 9/065. The run is refused where both could have it open. Where no lock can be had it goes
      * on without one, see {@link #unlocked}.
      */
     final boolean isTakenFromRuns(Path path) {
+        if (!isTaken(path)) {
+            return false;
+        }
+        // With the lock: no run which still has the file is in the middle of it.
+        refuseLaterVersion(path);
+        return true;
+    }
+
+    /** As `refused_by_a_later_version` there, in every dialect. */
+    private void refuseLaterVersion(Path path) {
+        Path place = RunLock.beside(path, ".cobaltite-records");
+        if (RunRecords.isOfLaterVersion(place) && !Files.isDirectory(path)) {
+            freeForRuns();
+            throw new IllegalStateException("not supported: OPEN " + shown(openedAs) + " of " + fileHere() + ": " + place
+                    + " is of a later version of Cobaltite and can have changes which are not in the file yet, so only that version can open it");
+        }
+    }
+
+    private boolean isTaken(Path path) {
         unlocked = null;
+        isWithoutRecords = false;
         if (!microFocus || isOtherThanFile(path)) {
             return true;
         }
@@ -3701,6 +4514,9 @@ class CobolFile {
                 isTaken = runLock != null;
             }
             if (isTaken && (isKeyed() || isExclusive || isMarked(path))) {
+                if (!isKeyed() && !isExclusive && isForAll()) {
+                    joinRuns(path, own != null);
+                }
                 return true;
             }
         } catch (IOException e) {
@@ -3715,21 +4531,21 @@ class CobolFile {
             return false;
         }
         // One who shares only with readers finds by the lock whether the others only read.
-        if (own == null && shares.stream().allMatch(how -> written(how) == Sharing.READ_ONLY) && isTakenAlone(place)) {
+        if (own == null && shares.stream().allMatch(how -> written(how) == Sharing.READ_ONLY)
+                && (isTakenAlone(place) || openedAs != OpenMode.INPUT && isWritten(path))) {
+            // Or by their mark that one of those who have it together writes.
             return false;
         }
         if (RunLock.ofThisRun(placeOfShared) == null && isFree(placeOfShared)) {
             return false;
         }
-        String refused = "not supported: OPEN " + shown(openedAs) + " of " + fileHere() + ", which another run has open";
+        String refused = refusedBesideARun();
         if (!canBeShared(true)) {
             // Its only value is 9/065.
             decided(pointOfSharing, refused);
             return false;
         }
-        throw new IllegalStateException(refused + ": with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it"
-                + " open (HRCDRHCDIR1F, HRCDRHCDIR36, HRLHLHDMSO01U913, HRCDRHCDIR5R, HRLHLHPDF209, HRLHLHCPRO01U019; HRLHLHPDFA07), with locks for each record, which are not done here; the file was"
-                + " not opened");
+        throw new IllegalStateException(refused + WITHOUT_LOCKS);
     }
 
     /** Whether there is something which is no regular file. Looked at once: between two looks another run can put a new file there. */
@@ -3871,20 +4687,39 @@ class CobolFile {
 
     /** The next record. Null if there is none, or it cannot be read. */
     String read() {
-        String record = null;
-        lockedRecord = null;
-        recordAt = -1;
+        String record;
+        String before = area;
         try {
-            long at = beforeReading();
-            record = afterReading(at, readRecord());
-        } catch (IOException e) {
-            record = null;
-            status = "30";
+            record = readOnce();
+            // A READ which waits for a lock of another run (WITH WAIT, HRLHLHPDFB03; RETRYLOCK, HRCDRHCDIR5P) reads the record anew when it is free.
+            for (long pause = 1; isWaiting; pause = Math.min(2 * pause, 50)) {
+                RunLock.pause(pause);
+                area = before;
+                record = readOnce();
+            }
         } finally {
             phrase = ReadLock.NONE;
         }
         done("reading", status, true);
         return record;
+    }
+
+    private String readOnce() {
+        lockedRecord = null;
+        recordAt = -1;
+        isWaiting = false;
+        java.util.List<RunRecords.Turn> turns = java.util.List.of();
+        try {
+            turns = turnToRead();
+            long at = beforeReading();
+            return afterReading(at, readRecord());
+        } catch (IOException e) {
+            isWaiting = false;
+            status = "30";
+            return null;
+        } finally {
+            turns.forEach(RunRecords.Turn::close);
+        }
     }
 
     /** The next record, for a program which does not expect the end of the file. */
@@ -4340,26 +5175,40 @@ class CobolFile {
         int length = lastRead;
         lastRead = -1;
         String result = length < 0 ? "43" : length != bytes.length ? "44" : "00";
-        // One which READ did not lock can have been locked by another file since.
-        if (result.equals("00") && recordAt >= 0 && isLockedByOther(place(recordAt), "REWRITE")) {
-            result = RECORD_LOCKED;
-        }
         if (result.equals("00")) {
+            java.util.List<RunRecords.Turn> turns = java.util.List.of();
             try {
-                int after = kind == Kind.HEADED ? padding(length) : 0;
-                both.seek(both.getFilePointer() - length - after);
-                both.write(bytes);
-                both.seek(both.getFilePointer() + after);
-                putThrough();
-                together.replaced++;
-                if (recordAt >= 0) {
-                    wrote(place(recordAt));
+                // No other run reads, replaces or locks the record between the look at its lock and the end.
+                if (member != null) {
+                    turns = turns(true);
                 }
+                result = replace(bytes, length);
             } catch (IOException e) {
                 result = statusOf(e, openedAt, 1);
+            } finally {
+                turns.forEach(RunRecords.Turn::close);
             }
         }
         done("rewriting", result);
+    }
+
+    private String replace(byte[] bytes, int length) throws IOException {
+        // One which READ did not lock can have been locked by another file since.
+        if (recordAt >= 0 && (isLockedByOther(place(recordAt), "REWRITE") || isLockedByRun(recordAt, "REWRITE"))) {
+            return RECORD_LOCKED;
+        }
+        int after = kind == Kind.HEADED ? padding(length) : 0;
+        both.seek(both.getFilePointer() - length - after);
+        both.write(bytes);
+        both.seek(both.getFilePointer() + after);
+        putThrough();
+        together.replaced++;
+        if (recordAt >= 0) {
+            wrote(place(recordAt));
+            RecordLocks locks = recordLocks();
+            publish(locks != null && locks.isMultiple() ? recordAt : -1);
+        }
+        return "00";
     }
 
     /**
@@ -4398,7 +5247,7 @@ class CobolFile {
     /** For lines opened I-O: reads on from there. */
     private void readFrom(long at) throws IOException {
         both.seek(at);
-        input = new BufferedInputStream(java.nio.channels.Channels.newInputStream(both.getChannel()));
+        input = fromFile(both.getChannel());
         position = at;
     }
 

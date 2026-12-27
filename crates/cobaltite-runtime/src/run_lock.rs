@@ -168,7 +168,7 @@ pub fn is_free(path: &Path, tries: usize) -> io::Result<bool> {
 }
 
 /// The file, made if it is not there. With an error, whether it can be another one in a moment.
-fn opened(path: &Path) -> Result<File, (io::Error, bool)> {
+pub(crate) fn opened(path: &Path) -> Result<File, (io::Error, bool)> {
     match OpenOptions::new().read(true).write(true).open(path) {
         Ok(file) => return Ok(file),
         Err(e) if e.kind() == ErrorKind::NotFound => {}

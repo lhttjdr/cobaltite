@@ -511,7 +511,12 @@ impl<S> Connection<S> {
             let through = self.writes_through || crate::handler::writes_through();
             self.opened.put_through(through && self.one_path.is_some() && !by_sort);
         }
-        let Some(one_path) = self.one_path.as_ref().filter(|_| !self.opened.is_open()) else { return Ok(self.opened.open(path, mode)) };
+        let Some(one_path) = self.one_path.as_ref().filter(|_| !self.opened.is_open()) else {
+            if !self.opened.is_open() {
+                one_path::refused_by_a_later_version(name, path, mode)?;
+            }
+            return Ok(self.opened.open(path, mode));
+        };
         if let Opened::Keyed(f) = &mut self.opened {
             f.with_one_store(one_path.is_told);
         }
@@ -529,15 +534,21 @@ impl<S> Connection<S> {
             return Ok(files::FILE_LOCKED);
         }
         // Until CLOSE has written the file, or until here if it is not opened.
-        let (lease, unlocked) = match one_path.take(name, path, mode, locking, is_keyed)? {
-            Elsewhere::Free(lease) => (lease, None),
-            Elsewhere::Unlocked(place, why) => (None, Some((place, why))),
+        let (lease, unlocked, without_records) = match one_path.take(name, path, mode, locking, layout, by_sort)? {
+            Elsewhere::Free(lease) => (lease, None, None),
+            Elsewhere::Unlocked(place, why) => (None, Some((place, why)), None),
+            Elsewhere::WithoutRecords(lease, place, why) => (Some(lease), None, Some((place, why))),
             Elsewhere::Locked => return Ok(files::FILE_LOCKED),
         };
+        // With the lock: no run which still has the file is in the middle of it.
+        one_path::refused_by_a_later_version(name, path, mode)?;
         // Where the programs of an EXTERNAL file differ in it no other file is open with it, and nobody finds the locks.
         let locks = one_path.locks(locking).first().copied();
         match &mut self.opened {
-            Opened::Sequential(f) => f.with_others(one_path.writes_with_others(mode, locking, false), locks, one_path.policy.clone()),
+            Opened::Sequential(f) => {
+                let runs = lease.as_ref().and_then(|l| l.runs());
+                f.with_others(one_path.writes_with_others(mode, locking, false), locks, one_path.policy.clone(), runs);
+            }
             Opened::Keyed(f) => {
                 f.without_lock(unlocked.is_some());
                 f.with_locks(locks);
@@ -551,6 +562,9 @@ impl<S> Connection<S> {
             // One who only reads undoes nothing of what others write.
             if let Some((place, why)) = unlocked.filter(|_| mode != OpenMode::Input) {
                 one_path::warn_unlocked(name, path, place, &why);
+            }
+            if let Some((place, why)) = without_records {
+                one_path::warn_without_records(name, path, mode == OpenMode::Both && !one_path.is_lines, place, &why);
             }
             let records = match &self.opened {
                 Opened::Keyed(f) => Some(f.records()),
