@@ -281,7 +281,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 
 - `GIVING` 前不写 `TO` 的 `ADD`：3.0 和 4.0 的 `lrpdf807` 把 “...TO” 框为 ANS85 OSVS，所以不写是 1974 年标准的写法，各版规则也都是把 `GIVING` 前的作用对象相加。
 - `CALL [...AS] NESTED` 和 `CALL ...AS` 原型（3.0 的 `lrpdf829`，ISO2002 MF）。
-- `SHARING WITH READ ONLY`（3.0 的 `lrpdf206` 到 `209`；4.0 没有，所以只在级别 19）。
+- `SHARING WITH READ ONLY`（3.0 的 `lrpdf206` 到 `209`；4.0 起没有）。
 - 在 `DATA DIVISION` 之后、位于最前面时省略工作存储节的节头，只在级别 20 和 21（5.0 到 7.0 的 GUID-CDE1F36E 把它的括号框为 MF，与 `DATA DIVISION` 和 `FILE SECTION` 相同）。部头也省略时，只在标识部或环境部之后接受（2026-12-25，T0485）：条目之前没有任何头的程序会从任何错误的条目开始。
 - 方法中两个头都省略、条目紧跟 `METHOD-ID`、其后是 `LOCAL-STORAGE SECTION`：级别 10（Object COBOL 4.1）、20 和 21。级别 10 的证据是 Personal COBOL 1.1 的类库（guibase.cbl 的方法 "ConvertErrorCode"）；Object COBOL 4.1 的 lrcpro03 并未把节头框起。其后没有 `LOCAL-STORAGE SECTION` 时，这样的条目是托管 COBOL 的局部数据项。省略节头时，常量（78）可以是第一个条目。
 
@@ -358,7 +358,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 | `lhpdfx03`，`CLASS-ID` | `lhpdfx03`（NE 5.1） | `AS`、`PARTIAL`、`FINAL`、`ABSTRACT`、`INHERITS`、`USING`，以及句点之后的 `CUSTOM-ATTRIBUTE` | `STATIC`、访问修饰符、`IMPLEMENTS` 和 `ATTRIBUTE`；在其他级别报告句点之后的 `CUSTOM-ATTRIBUTE` |
 | `lhxmls01`，XML 语法的 `SELECT` | `lhxmls01`（Server Express 4.0 SP2 和 5.0、NE 5.1） | `CHECK VALIDITY` 从 5.0 起，`[NOT] LINE ADVANCING` 从 5.1 起 | 各自在其版本之前报告；不报告名字或字面量之前的 `LINE ADVANCING`，因为任何文件的 `ASSIGN` 都有它（`lhpdf206`） |
 
-- 级别 13 到 15 在这里没有图，所以级别 12 缺少的语法中，`CLASS-ID` 的各项、`PERFORM USING`，以及 `PERFORM VARYING` 的 `AS`，在那里不报告。有自己级别的语法则报告：`PERFORM VARYING` 的 `KEY` 和 `VALUE`（从 16 起）、`AUTO`（从 7.0 起）和 `THROUGH` 之后的字面量（从 9.0 起），`SET` 的 `=`（从 18 起）。12 之前的级别与级别 12 相同。
+- 级别 13 到 15 在这里没有图，所以级别 12 缺少的语法中，`CLASS-ID` 的各项以及 `PERFORM VARYING` 的 `AS`，在那里不报告。有自己级别的语法则报告：`PERFORM VARYING` 的 `KEY` 和 `VALUE`（从 16 起）、`AUTO`（从 7.0 起）和 `THROUGH` 之后的字面量（从 9.0 起），`PERFORM USING`（从 2.2 起），`SET` 的 `=`（从 2.3 起）。12 之前的级别与级别 12 相同。
 - `lhpdf80d` 的格式 4 `DISPLAY SUBWINDOW` 和 `DISPLAY WINDOW`（`lhpdf830`）不接受：只有 Net Express 5.1 WrapPack 1 画了这个格式，其页面没有任何相关规则，图中的花括号也没有闭合，因此无法得知哪些短语可以省略。带 `PREPROCESS"window1"` 的 `DISPLAY WINDOW` 是另一种语法（BKUIUIWNSYS003F003），予以接受（测试 `display_subwindow_of_lhpdf830_is_not_taken`）。
 - 级别 12 的其他图尚未转写。
 

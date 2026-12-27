@@ -137,18 +137,26 @@ struct Strict {
     gaps: usize,
 }
 
-/// The strict mode of the levels of Micro Focus 2.1 to 12.0, which note 4 of the version table in
+/// The strict mode of each version of Micro Focus 2.1 to 12.0, by its dialect in [`VERSIONS`], which note 4 of the version table in
 /// docs/dialects/compatibility/README.md gives, in all three languages, with the Strict mode mark of each version
-/// (✔ for the version which its dialect stands for, where it has no gap). A change here changes that note too. The checks of `FLAG` are not
+/// (✔ where it has no gap). A change here changes that note too. The checks of `FLAG` are not
 /// counted: they are of the dialects of `FLAG`, not of the level.
 const MF_STRICT: &[(&str, Strict)] = &[
-    ("MF:16", strict(845, 268, 0)),
-    ("MF:17", strict(846, 285, 0)),
-    ("MF:18", strict(622, 235, 0)),
-    ("MF:19", strict(530, 194, 0)),
+    ("MF:2.1", strict(845, 262, 0)),
+    ("MF:16", strict(845, 273, 0)),
+    ("MF:17", strict(846, 290, 0)),
+    ("MF:2.2U2", strict(814, 315, 0)),
+    ("MF:2.3", strict(660, 253, 0)),
+    ("MF:2.3U1", strict(650, 256, 0)),
+    ("MF:18", strict(645, 260, 0)),
+    ("MF:3.0", strict(628, 255, 0)),
+    ("MF:19", strict(521, 189, 0)),
     ("MF:20", strict(378, 140, 0)),
+    ("MF:6.0", strict(376, 177, 0)),
     ("MF:21", strict(339, 156, 0)),
-    ("MF:22", strict(283, 166, 0)),
+    ("MF:8.0", strict(301, 159, 0)),
+    ("MF:22", strict(282, 165, 0)),
+    ("MF:10.0", strict(273, 160, 0)),
     ("MF:11.0", strict(195, 143, 0)),
     ("MF", strict(95, 75, 0)),
 ];
@@ -349,27 +357,26 @@ const OPEN_ESQL: Book = Book {
     strict: &[],
 };
 
-/// The versions of Visual COBOL and Enterprise Developer, and the level of Micro Focus of each
-/// (`LANGLEVEL`, HRCDRHCDIR4E of 11.0; the dialect of the grammar has levels up to 22, and
-/// takes the later ones as `MF`). 12.0 adds no level. A spec has 12.0 where the image of
+/// The versions of Visual COBOL and Enterprise Developer, each with a dialect of its own. A bare level is the latest
+/// product which has it (`LANGLEVEL`, HRCDRHCDIR4E of 11.0): `MF:18` is 2.3 Update 2; `MF` is 12.0. A spec has 12.0 where the image of
 /// 11.0 has the same bytes in the English pages of 12.0 and 11.0, and the same size in the
 /// Japanese pages of 11.0, which the specs transcribe (docs/dialects/compatibility-notes/strict-mode.md for the others).
 const VERSIONS: &[(&str, &str)] = &[
-    ("2.1", "MF:16"),
+    ("2.1", "MF:2.1"),
     ("2.2", "MF:16"),
     ("2.2U1", "MF:17"),
-    ("2.2U2", "MF:18"),
-    ("2.3", "MF:18"),
-    ("2.3U1", "MF:18"),
+    ("2.2U2", "MF:2.2U2"),
+    ("2.3", "MF:2.3"),
+    ("2.3U1", "MF:2.3U1"),
     ("2.3U2", "MF:18"),
-    ("3.0", "MF:19"),
+    ("3.0", "MF:3.0"),
     ("4.0", "MF:19"),
     ("5.0", "MF:20"),
-    ("6.0", "MF:21"),
+    ("6.0", "MF:6.0"),
     ("7.0", "MF:21"),
-    ("8.0", "MF:22"),
+    ("8.0", "MF:8.0"),
     ("9.0", "MF:22"),
-    ("10.0", "MF:11.0"),
+    ("10.0", "MF:10.0"),
     ("11.0", "MF:11.0"),
     ("12.0", "MF"),
 ];
@@ -1857,8 +1864,8 @@ fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, S
     for other in family.iter().filter(|o| o.file != spec.file && !makes(&o.diagram, s, &spec.file)) {
         for v in &other.versions {
             let level = spec.book.versions.iter().find(|x| x.0 == v).unwrap().1;
-            // Versions share levels (3.0 and 4.0 are 19): a level which a version that makes the
-            // sentence has cannot report it.
+            // Versions of a book may share a dialect: one which a version that makes the sentence has
+            // cannot report it.
             let made_at_level = family.iter().any(|f| {
                 makes(&f.diagram, s, &spec.file) && levels_of(f).iter().any(|l| *l == level || Some(*l) == goes_on_from(level))
             });
@@ -1871,8 +1878,7 @@ fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, S
     }
     // The levels of the versions before the first of the spec report it, if the syntax is new, or
     // take it, if it is older than the page. A level which a version of the diagram has is not
-    // one of them: versions share levels (3.0 and 4.0 are 19), and a level is what strict mode
-    // goes by.
+    // one of them: versions of a book may share a dialect, which is what strict mode goes by.
     // A sentence which, by `known:`, no level of the spec takes is no syntax of the page, so not
     // of the levels before either.
     let refused = levels.iter().all(|l| spec.known.iter().any(|k| k.sentence == text && k.says(&format!("{l} accepted"))));

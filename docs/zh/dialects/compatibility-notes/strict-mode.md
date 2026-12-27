@@ -16,13 +16,13 @@
 
 - 每个规格给出图像含有该语法图的版本，这些版本的级别必须接受每个句子；该语法图其他版本的级别，必须报告这些版本画不出的句子。
 - 2.1 没有的语法图用 `before:` 说明，在其第一个版本之前的级别：是报告其语法（依据变更列表，该语法随这个版本而来：Cumulative Changes 12.0，以及 Visual COBOL for Visual Studio 10.0 的变更列表），还是接受它（另一页面或更早的图像已有它）。缺少 `before:` 的语法图会使测试失败。
-- 级别不区分同一级别的版本（3.0 和 4.0 都是 19，8.0 和 9.0 都是 22），也不区分托管代码和本机代码：页面不同时，该级别接受任一页面有的写法，规格中的 `known:` 行逐句写明这类句子及其页面。
+- 从 2.1 起，每个版本都作为自己的方言测量：产品的标记区分同一级别的版本（3.0 和 4.0 都是 19，8.0 和 9.0 都是 22），只写级别时代表该级别最新的产品。托管代码和本机代码不区分：同一版本的页面不同时，该版本接受任一页面有的写法，规格中的 `known:` 行逐句写明这类句子及其页面。
 
 其他情况：
 
 - 用 `::` 限定（9.0）由分析报告，而不是由语法分析器报告（`crates/cobaltite-interp/tests/micro_focus.rs` 中的 `qualification_with_colons`）。
 - 10.0 从 9.0 中去掉的语法（`PERFORM VARYING` 中 `THROUGH` 之后的字面量以及[上文](diagrams.md#micro-focus-diagrams)列出的其他语法，还有参数化节）在级别 23（`MF:10.0`）上报告，由语法的标记 `MF<23 MF>=24` 和 `MF=23`（`=` 只标一个级别）：11.0 和 12.0 的英文页面（级别 24）又画出了它们。9.0 之前的级别也报告它们，因为那些版本的页面都没有。
-- 3.0 之前的语言参考只有一部分，语法图都只是图片（见[上文](diagrams.md#micro-focus-diagrams)）：级别 19 之前依据保留字、变更列表（见下文）和语法的标记，严格模式对 2.2 之前的版本仍为 ◐。从 2.1 起各级别都已测量：[版本表](../compatibility/README.md)的注 4 给出每个级别报告了多少、有出处的例外，以及哪些版本为 ✔。
+- 3.0 之前的语言参考只有一部分，语法图都只是图片（见[上文](diagrams.md#micro-focus-diagrams)）：级别 19 之前依据保留字、变更列表（见下文）和语法的标记，严格模式对 2.1 之前的版本仍为 ◐。从 2.1 起每个版本都已测量：[版本表](../compatibility/README.md)的注 4 给出每个版本报告了多少，以及有出处的例外。
 - Enterprise Developer 2.1 到 2.3 Update 2（级别 16 到 18）与之后的级别一样检查（[见下文](#micro-focus-2x)）。
 - 对所有级别：`FLAG"BS2000"`、`"MVS"` 和 `"SAA"` 与 `FLAGAS"S"` 或 `"E"` 同用时被拒绝，因为没有图标代表它们；`FLAGCD` 被拒绝。
 
@@ -30,22 +30,31 @@
 
 ### Enterprise Developer 2.1 到 2.3
 
-级别 16 到 18 与之后的级别一样测量：Enterprise Developer 2.1、2.2、2.2 Update 1、2.2 Update 2 和 2.3，以及 Visual COBOL 和 Enterprise Developer 2.3 Update 1 和 2（级别 16、16、17、18、18、18、18）。这些版本的每张图都已有归属（`crates/cobaltite-parser/tests/diagrams.rs` 中 `MICRO_FOCUS` 的 `settled`）：每个图族或列出该版本，或从更晚的版本开始，或在它之前已结束。严格模式仍为 ◐，因为这些级别有缺口（[注 4](../compatibility/README.md)）。
+级别 16 到 18 与之后的级别一样测量：Enterprise Developer 2.1、2.2、2.2 Update 1、2.2 Update 2 和 2.3，以及 Visual COBOL 和 Enterprise Developer 2.3 Update 1 和 2（级别 16、16、17、18、18、18、18）。这些版本的每张图都已有归属（`crates/cobaltite-parser/tests/diagrams.rs` 中 `MICRO_FOCUS` 的 `settled`）：每个图族或列出该版本，或从更晚的版本开始，或在它之前已结束。严格模式为 ✔（[注 4](../compatibility/README.md)）。
 
 - 一个规格只有在该版本文件夹（`reference/micro-focus/enterprise-developer-<v>-ja`）中的图画出了它所转写的 3.0 图片的语法时，才写上该版本。包括 `@2.1-…` 规格在内，2.1 和 2.2 是 678 个图族中的 549 个，2.2 Update 1 是 560 个，2.2 Update 2 是 566 个，2.3 是 574 个，2.3 Update 1 是 576 个，2.3 Update 2 是 578 个；测试会打印这些数字。
   - 这些图大多与 3.0 图片字节相同，2.x 页面名称不同时也一样（例如 `PERFORM` 的 `lrpdfb13.gif` 在 2.x 位于 `HRLHLHPDFB01`，在 3.0 位于 GUID-FF194F09）。
   - 其余的是用日语重画的（报告书作成机能的 `atrwri01.gif` 对应 `HRLHLHRWRI01IMG`，存储库段落的 `lrpdf216.gif` 对应它的 9 个规格）。这些图逐个对照规格读过；规格中的 `#` 行写明了图名。
   - 2.1 和 2.2 的页面链接到 `Lrpdf616.gif` 至 `Lrpdf623.gif`（比较运算符表），第一次下载时缺了这些图；网站以 `lrpdf…` 的名字提供它们，字节与 3.0 的图片相同（reference/README.md）。
 - 这些版本的级别必须接受这些规格的每个句子，并报告更晚版本在其外画出的语法。
-- 每个级别都有自己的 `known:` 行，并写明例外所依据的 2.1 到 2.3 Update 2 的页面或变更列表的条目；级别 19 的行不涵盖其他级别。
+- 每个版本都有自己的 `known:` 行，并写明例外所依据的 2.1 到 2.3 Update 2 的页面或变更列表的条目；级别 19 的行不涵盖其他级别。
 - `by_level` 和 `before:` 从 2.1 开始：2.x 没有的每个图族都写了 `before:`，其值也在 2.1 到 2.3 Update 2 的级别上检查。`before: accepted from <version>` 写明语法随哪个版本出现：XML GENERATE 的 `NAME`、`TYPE` 和 `SUPPRESS` 从 2.2 Update 2 起（GUID-117DEEB2、GUID-846684AB），字段上的 `CONSTANT` 从 2.2 Update 1 起（GUID-E062B05B），依据是 12.0 的 Cumulative Changes 第 84 和 88 页。
 - 2.1 之后才有的语法在语法文件中带有标记（证据：[evidence.md](../../evidence/README.md)，“amc 上留下的 2.1 到 2.3 英文图片”）。
-  - 按级别的标记（`Cobol.kg`、`Directives.kg`；测试 `micro_focus_2x_later_syntax_by_level`）。从 19 起：`ACCEPT FROM DATE-AND-TIME` 和 `DAY-AND-TIME`、`ACCEPT FROM ENVIRONMENT`（书写形式 6）、`CHAIN` 的 `ON EXCEPTION` 和 `ON OVERFLOW`、托管的 contains 表达式、`[x:y]` 和属性初始化、`COMPUTATIONAL(n)`、`SET` 中 `UP` 和 `DOWN` 之前的 `ADDRESS OF`、`INVOKE` 中不带 `OF` 的 `ADDRESS` 和 `LENGTH` 以及不带 `IS` 的 `SIZE`（2.1 到 3.0 的 lrpdf922 给它们加了下划线，4.0 没有）、`SET CONTENT` 值列表中的标识符和表达式（只有一个值时也一样）、`ACCEPT` 和 `DISPLAY` 中与 `AT` 连用的 `POSITION NUMBER` 或 `POSITION IS`（2.1 的 HRLHLHPDF804IMG、805、821、822 在那里只有 `COLUMN` 和 `COL`），以及 `READ` 中在不带 `NOT` 的短语之前的 `NOT AT END` 或 `NOT INVALID KEY`（按顺序书写时不报告；2.1 到 2.3 Update 2 的 HRLHLHPDFB03 和英文 2.1 的 HRLHLHPDFB02 画的是固定顺序）。从 18 起：不带过程部头的构造函数语句（2.1 到 2.2 Update 2 的 GUID-123C80FB 画的是完整的过程部）、集合的 `READ` 和 `DELETE` 中字面量键或值之后的 `INVALID KEY`、`NOT INVALID KEY` 和结束标记、既无类型也无值的常量字段、`SET` 中代替 `TO` 的 `=`、`SERIALIZABLE`、不带 `SEPARATE` 的 `NUMERIC SIGN TRAILING`，以及 `BINARY(n)`、`COMP-4(n)`、`COMP-5(n)`。
+  - 按级别的标记（`Cobol.kg`、`Directives.kg`；测试 `micro_focus_2x_later_syntax_by_level`）：
+    - 从 19 起：托管的 contains 表达式、`[x:y]` 和属性初始化，以及 `READ` 中写在不带 `NOT` 的短语之前的 `NOT AT END` 或 `NOT INVALID KEY`（按顺序书写时不报告；2.1 到 2.3 Update 2 的 HRLHLHPDFB03 和英文 2.1 的 HRLHLHPDFB02 画的是固定顺序）。
   - 级别 20 和 21 的标记（测试 `micro_focus_syntax_of_levels_20_and_21`）：
     - 从 20 起，5.0 至 11.0 画出而 2.1 至 4.0 没有画出的语法：`COMPUTE` 中写在 `ON SIZE ERROR` 之前的 `NOT ON SIZE ERROR`（HRLHLHPDF816IMG）、不带 `OF` 的 `GOBACK GIVING ADDRESS`（HRLHLHPDF912IMG）、文件描述中的 `STATIC` 和 `VOLATILE`（HRLHLHPDF301IMG），以及 `XML GENERATE` 的 `SUPPRESS` 短语中不带 `WHEN` 的 identifier-8（HRLHLHPDFC0G）。
     - 从 20 起：`INSPECT` 的 `BEFORE` 和 `AFTER` 之后用 `OR` 连接的多个操作数（7.0 起的 HRLHLHPDF90C）。3.0 至 6.0 的 HRLHLHPDF917IMG 至 920IMG 只有一个操作数，但 5.0 和 6.0 有消息 COBCH0753“INSPECT BEFORE/AFTER 中的 OR 短语”（HRERRHSERRJG），也没有页面说它是错误，所以在这两个版本不报告。
   - 托管语法的标记和产品的标记（测试 `micro_focus_syntax_by_product`）：
+    - 从 2.2 起：`PARAM` 和 `PARAMETER`、参数的默认值（Cumulative Changes 12.0，第 92 页），以及 `PERFORM USING`（COBCH1660，2.2 的 GUID-2AE60433；2.1 的页面都没有）。
+    - 从 2.3 起：集合的 `DELETE` 中字面量键或值之后的 `INVALID KEY`、`NOT INVALID KEY` 和结束标记（GUID-D45B9275）、既无类型也无值的常量字段（GUID-AD6B1202）、`SET` 中代替 `TO` 的 `=`（GUID-EB68BB01）、`SERIALIZABLE`（GUID-FCE41781）、不带 `SEPARATE` 的 `NUMERIC SIGN TRAILING`（GUID-120E9C49）、`BINARY(n)`、`COMP-4(n)` 和 `COMP-5(n)`（GUID-19C46888），以及 `ATTRIBUTE-ID` 和 `[ANY]`（Cumulative Changes 12.0，第 81 页）。
+    - 从 2.3 Update 1 起：`VOLATILE` 和泛型迭代器（Cumulative Changes 12.0，第 75 页），以及 `ACCEPT FROM DATE-AND-TIME` 和 `DAY-AND-TIME`：2.3 Update 1 起的保留字表中二者都有（HRLHLHARES01U005），虽然 2.1 到 3.0 的 lrpdf802 没有画出它们；4.0 的 HRLHLHPDF801 画出了。
     - 从 2.3 Update 2 起：属性或事件的 `FINAL`、`OVERRIDE`、`REDEFINE` 和 `FOR`（GUID-AD6B1202）。
+    - 到 3.0 为止：`SHARING WITH READ ONLY`（3.0 的 lrpdf206 至 209；测试 `micro_focus_by_the_diagrams_of_3_0`）。
+    - 从 4.0 起：`ACCEPT FROM ENVIRONMENT`（书写形式 6）、`CHAIN` 的 `ON EXCEPTION` 和 `ON OVERFLOW`、`COMPUTATIONAL(n)`、`SET` 中 `UP` 和 `DOWN` 之前的 `ADDRESS OF`、`INVOKE` 中不带 `OF` 的 `ADDRESS` 和 `LENGTH` 以及不带 `IS` 的 `SIZE`（2.1 到 3.0 的 lrpdf922 给它们加了下划线，4.0 没有）、`SET CONTENT` 值列表中的标识符和表达式（只有一个值时也一样），以及 `ACCEPT` 和 `DISPLAY` 中与 `AT` 连用的 `POSITION NUMBER` 或 `POSITION IS`（2.1 的 HRLHLHPDF804IMG、805、821、822 在那里只有 `COLUMN` 和 `COL`）。
+    - 从 7.0 起：`DYNAMIC LENGTH` 和 `SET LENGTH OF`（HRLHLHPDFC03），`TEST-DATE-YYYYMMDD` 和 `TEST-DAY-YYYYDDD`（Cumulative Changes 12.0，第 45 页）。
+    - 从 9.0 起：`OCCURS ... COUNT IN`（HRLHLHPDF40F）；使用 `PREPROCESS(PREXML)` 时它属于 XML 语法，每个版本都接受（BKDIDIXMLES007）。9.0、11.0 和 12.0 有而 10.0 没有：`CONTENT-OF`（GUID-1DA1E20E），以及参数化节及其实参（GUID-B01D26E1、GUID-BDFEB990）。
+    - 从 2.1 起的每个版本：`ATTACH`、`DETACH`、委托的 `RUN` 和用 `+`、`-` 组合委托（英文 2.1 的 HRLHLHCPRO01U944）、集合的 `READ` 中字面量键之后的 `INVALID KEY` 和 `END-READ`（GUID-07B98262 的示例），以及不带过程部头的构造函数语句（GUID-AD6B1202 的示例）。
     - 从 4.0 起：`ITERATOR-ID SELF`（GUID-A1AEE158）。
     - 从 6.0 起：`NULLABLE`（GUID-40C97453）。
     - 从 7.0 起：`PERFORM VARYING AUTO`（7.0 至 11.0 的 GUID-F371F594 和 Visual COBOL 8.0 的 GUID-6F526207 的示例）以及 `CALL` 的 `AS FIXED LENGTH`（7.0 至 11.0 的 HRLHLHPDF804 的规则；12.0 的图）。
@@ -59,9 +68,9 @@
     - 从 2.3 Update 1 起：DBCS 和 KANJI 字类测试（ED23U1、ED23U2 和 VC23U2 的 HRLHLHDBCS0ZU903 画出 GUID-30277FCB；ED21 到 ED23 的该页说它们“不支持”）。JAPANESE 更早，在所有级别都保留。
     - 同样从 2.3 Update 1 起：`$REGION` 和 `$END-REGION`，依据较晚的手册 12.0 的 Cumulative Changes（第 75 页），因为 2.3 Update 1 的页面对此没有记载：ED23U1 的 GUID-9D3EA245 返回 404，其 HRLHLHCOMP0J 只列出 `$IF`、`$ELSE`、`$END` 和 `$DISPLAY`；ED23U2 和 VC23U2 最先有该页（GUID-C858519F）。
     - 从 2.3 Update 2 起：78 级项目的值 `TRUE` 和 `FALSE`（ED23U2 和 VC23U2 的 HRLHLHPDF402 画出 3.0 的 HRLHLHPDF310IMG）。
-  - 带页面的 `known:` 行，用于语法从该版本另一页面接受同样词语、或变更列表给出日期的情况：`RECORD DELIMITER`（2.1 文件控制项的书写形式 1）、带算术表达式的 `CALL BY CONTENT` 和 `BY VALUE`（2.1 的 `CALL` 书写形式 2）、`USAGE BIT` 以及 RM 一章中的 `BINARY`、`COMP-3`、`COMP-4`、`COMP-5`（2.1 的 GUID-BA7A2ACD）、原生 `SET` 书写形式中的 `=` 和 18 级的 `(n)`（2.3 的页面）、`SET` 的多个接收项（2.1 的书写形式 1）、带字面量的 `ENTRY` 和 `SET ... TO TRUE` 的重复组（2.1 的英文图片）、`PERFORM VARYING` 以及集合 `READ`、`WRITE`、`REWRITE`、`DELETE` 的 `KEY` 与 `VALUE`（Cumulative Changes 12.0，第 101 页）、列表的 `WRITE`（2.1 的 `WRITE` 书写形式 1 和 3）、只带 `VALUE` 的常量字段（2.1 的书写形式 4）、迭代变量的声明（VS 10.0 的 Cumulative Changes，第 90 页）、`ITERATOR-ID` 的访问修饰符和属性子句（2.1 托管 COBOL 参考的方法头，GUID-CCCCC604，字节为其独有）、`METHOD-ID` 中单独的 `AS`、访问修饰符、`OVERRIDE`、`REDEFINE`、`FINAL` 和 `ABSTRACT`（2.1 的 `HRLHLHPDFX06`）、从 17 起的方法签名（Cumulative Changes 12.0，第 87、88 页），以及 RM 一章中 `ACCEPT` 和 `DISPLAY` 的 `AT` 标识符、`MODE IS BLOCK`、`WITH` 加屏幕短语和 `ON EXCEPTION`（2.1 的 `ACCEPT` 书写形式 5 和 `DISPLAY` 书写形式 3）；还有那里不带 `AT` 的 `COLUMN` 和 `COL`（同样的书写形式只在标识符之前给 `AT` 加下划线）、16 和 17 级的 `PERFORM USING`（COBCH1660，2.2 的 GUID-2AE60433）、布尔 `COMPUTE` 中的 `EQUAL`（2.1 的 GUID-AC747432）、`METHOD-ID` 各短语的任意顺序（`method-id Min using T static`，2.1 的 GUID-C9A2889E）和构造函数的访问修饰符（2.1 的 GUID-09EFFEEC）。
+  - 带页面的 `known:` 行，用于语法从该版本另一页面接受同样词语、或变更列表给出日期的情况：`RECORD DELIMITER`（2.1 文件控制项的书写形式 1）、带算术表达式的 `CALL BY CONTENT` 和 `BY VALUE`（2.1 的 `CALL` 书写形式 2）、`USAGE BIT` 以及 RM 一章中的 `BINARY`、`COMP-3`、`COMP-4`、`COMP-5`（2.1 的 GUID-BA7A2ACD）、原生 `SET` 书写形式中的 `=` 和从 2.3 起的 `(n)`（2.3 的页面）、`SET` 的多个接收项（2.1 的书写形式 1）、带字面量的 `ENTRY` 和 `SET ... TO TRUE` 的重复组（2.1 的英文图片）、`PERFORM VARYING` 以及集合 `READ`、`WRITE`、`REWRITE`、`DELETE` 的 `KEY` 与 `VALUE`（Cumulative Changes 12.0，第 101 页）、列表的 `WRITE`（2.1 的 `WRITE` 书写形式 1 和 3）、只带 `VALUE` 的常量字段（2.1 的书写形式 4）、迭代变量的声明（VS 10.0 的 Cumulative Changes，第 90 页）、`ITERATOR-ID` 的访问修饰符和属性子句（2.1 托管 COBOL 参考的方法头，GUID-CCCCC604，字节为其独有）、`METHOD-ID` 中单独的 `AS`、访问修饰符、`OVERRIDE`、`REDEFINE`、`FINAL` 和 `ABSTRACT`（2.1 的 `HRLHLHPDFX06`）、从 17 起的方法签名（Cumulative Changes 12.0，第 87、88 页），以及 RM 一章中 `ACCEPT` 和 `DISPLAY` 的 `AT` 标识符、`MODE IS BLOCK`、`WITH` 加屏幕短语和 `ON EXCEPTION`（2.1 的 `ACCEPT` 书写形式 5 和 `DISPLAY` 书写形式 3）；还有那里不带 `AT` 的 `COLUMN` 和 `COL`（同样的书写形式只在标识符之前给 `AT` 加下划线）、2.2 到 2.2 Update 2 的 `PERFORM USING`（COBCH1660，2.2 的 GUID-2AE60433）、布尔 `COMPUTE` 中的 `EQUAL`（2.1 的 GUID-AC747432）、`METHOD-ID` 各短语的任意顺序（`method-id Min using T static`，2.1 的 GUID-C9A2889E）和构造函数的访问修饰符（2.1 的 GUID-09EFFEEC）。
   - 这几个级别没有自己独有的缺口：它们没有出处而接受的语法，级别 19 也接受，依据的是同样的 `known:` 行。
-  - 只有某版本的 amc 站点上有、却没有该版本可读页面点名的图片，不把级别提前：虽然 2.2 Update 1 的站点上有带 `DATE-AND-TIME` 的图片，它仍从 19 起。
+  - 只有某版本的 amc 站点上有、却没有该版本可读页面点名的图片，不能单独为语法定年。
 - 画出与 3.0 不同语法的 2.x 图会有自己的规格，并带上它们在 16 到 18 需要的语法标记：以通信记述项名称限定（`lrclan20.gif`、`lrclan26.gif`）；`>=` 和 `<=` 前没有 `NOT`、也没有 `NOT EQUALS` 和 `NOT EXCEEDS` 的比较条件（`lrpdf605.gif`）；没有算术式的下标（`lrclan24.gif`），等等。
 - 每个图族都写上了 2.1、有自己的 2.x 规格，或写了 `before:`（2026-12-22）。2.1 英文页面引用的图，若 2.1 网站（ED21）提供，就可作为 2.1 的依据：PM 于 2026-12-25 接受了 ED21（T0486），因为其中 Wayback Machine 存档过的 140 张图有 139 张与存档字节相同。ED22U1、ED22U2 和 ED23 中仅凭图的字节不作依据（T0102），因为 amc 在这些文件包中提供 3.0 的文件。文件包中可读的页面所引用、并保存在 `reference/` 中的图，可作为该版本的依据（PM 2026-12-25，T0485）：
   - GUID-F9CE37EA，JVM COBOL 的 `STRING`，由 ED23 的页面 GUID-0BD5F787 引用（2.3）；
@@ -105,7 +114,7 @@
 11.0 和 12.0 的英文页面有而 11.0 日文页面没有的 18 个语法图，也有了 11.0 和 12.0 的规格（`lists/b12.tsv`）。语法从中接受的：
 
 - JSON PARSE（ENCODING、IGNORING、INDICATING、`NAME OF ... IS OMITTED`、CONVERTING），由 release notes 定出版本（8.0、10.0、11.0）；indicating 短语中不带 `IN identifier` 的 `literal AND literal` 从级别 24 起；
-- `OCCURS ... COUNT IN data-name`（OCCURS 格式 4）从级别 22 起：9.0 的英文页面最先画出它，7.0 和 8.0 的没有（The OCCURS Clause，GyHFf_dA_o7BdlHw5wlU5w；HRLHLHPDF40F），变更列表都没有提到它；8.0 也是级别 22；
+- `OCCURS ... COUNT IN data-name`（OCCURS 格式 4）从 9.0 起：9.0 的英文页面最先画出它，7.0 和 8.0 的没有（The OCCURS Clause，GyHFf_dA_o7BdlHw5wlU5w；HRLHLHPDF40F），变更列表都没有提到它；同为级别 22 的 `MF:8.0` 报告它；
 - PIC N DYNAMIC 的 `SET SIZE OF`（11.0），`OF` 可省；
 - FUNCTION-ID 的 `ENTRY-NAME` 和 `ENTRY-INTERFACE` 从级别 23 起（10.0，CC 第 32 页），按英文页面的框标为 ENT；
 - 连接表达式格式 2 的 `&`，标为 NET 和 JVM；
@@ -136,7 +145,7 @@ MOVE 格式 3、方法定义格式 2、限定格式 5 和过程指针的比较�
 - 随 `LIST` 和 `DICTIONARY` 而来的 `CREATE`、`RESET`，以及 `READ`、`WRITE`、`REWRITE`、`DELETE` 和 `PERFORM VARYING` 的 `KEY` 与 `VALUE` 短语（2.0，CC 第 101 页；这两个是类型名，不是保留字）；
 - 方括号中的下标（2.0，CC 第 102 页）；
 - 方法组前的 `METHOD`（2.1，VS 第 88 页；JVM 上为 2.1 Update 1，CC 第 95 页，那是目标平台而非语法）；
-- 具名实参前的 `PARAM` 和 `PARAMETER`，而单独的名字加 `=` 保留，因为自定义属性早已有这种写法；以及可选参数（2.2，CC 第 92 页）。
+- 具名实参前的 `PARAM` 和 `PARAMETER`，而单独的名字加 `=` 保留，因为自定义属性早已有这种写法；以及可选参数（2.2，CC 第 92 页；同为级别 16 的 `MF:2.1` 报告它们）。
 
 从级别 17 起：方法、索引器、迭代器、构造函数和委托头部中的参数和 `RETURNING`，以及字段上的 `CONSTANT`（2.2 Update 1，CC 第 87、88 页）。
 

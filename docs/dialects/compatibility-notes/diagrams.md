@@ -279,7 +279,7 @@ Taken from the older diagrams for Micro Focus:
 
 - `ADD` without `TO` before `GIVING`: `lrpdf807` of 3.0 and 4.0 boxes "... TO" ANS85 OSVS, so leaving it out is of the standard of 1974, and the rules of all versions add up the operands before `GIVING`.
 - `CALL [... AS] NESTED` and `CALL ... AS` a prototype (`lrpdf829` of 3.0, ISO2002 MF).
-- `SHARING WITH READ ONLY` (`lrpdf206` to `209` of 3.0; at level 19 only, as 4.0 does not have it).
+- `SHARING WITH READ ONLY` (`lrpdf206` to `209` of 3.0; not in 4.0 and later).
 - The header of the working-storage section left out where it comes first after `DATA DIVISION`, at levels 20 and 21 (GUID-CDE1F36E of 5.0 to 7.0 boxes its brackets MF, as those of `DATA DIVISION` and `FILE SECTION`). Without the header of the division too, only after the identification or the environment division (2026-12-25, T0485): a program with no header at all before its entries would start at any wrong entry.
 - In a method, both headers left out, the entries right after `METHOD-ID` and `LOCAL-STORAGE SECTION` after them, at levels 10 (Object COBOL 4.1), 20 and 21. The evidence for level 10 is the class library of Personal COBOL 1.1 (guibase.cbl, method "ConvertErrorCode"); lrcpro03 of Object COBOL 4.1 does not box the header. Without `LOCAL-STORAGE SECTION` after them, such entries are the local data items of managed COBOL. A constant (78) can be the first entry where the header is left out.
 
@@ -356,7 +356,7 @@ Nine pictures of level 12 draw less than those of the later versions. They are t
 | `lhpdfx03`, `CLASS-ID` | `lhpdfx03` (NE 5.1) | `AS`, `PARTIAL`, `FINAL`, `ABSTRACT`, `INHERITS`, `USING`, and `CUSTOM-ATTRIBUTE` after the period | `STATIC`, the access modifiers, `IMPLEMENTS` and `ATTRIBUTE`; at the other levels `CUSTOM-ATTRIBUTE` after the period |
 | `lhxmls01`, `SELECT` of the XML syntax | `lhxmls01` (Server Express 4.0 SP2 and 5.0, NE 5.1) | `CHECK VALIDITY` from 5.0, `[NOT] LINE ADVANCING` from 5.1 | each before its version; not `LINE ADVANCING` before a name or a literal, which the `ASSIGN` of any file has (`lhpdf206`) |
 
-- Levels 13 to 15 have no picture here, so what level 12 lacks in `CLASS-ID`, `PERFORM USING`, and `AS` in `PERFORM VARYING` is not reported there. What has a level of its own is: `KEY` and `VALUE` of `PERFORM VARYING` (from 16), its `AUTO` (from 7.0), a literal after its `THROUGH` (from 9.0) and `=` of `SET` (from 18). The levels before 12 are as level 12.
+- Levels 13 to 15 have no picture here, so what level 12 lacks in `CLASS-ID`, and `AS` in `PERFORM VARYING`, is not reported there. What has a level of its own is: `KEY` and `VALUE` of `PERFORM VARYING` (from 16), its `AUTO` (from 7.0), a literal after its `THROUGH` (from 9.0), `PERFORM USING` (from 2.2) and `=` of `SET` (from 2.3). The levels before 12 are as level 12.
 - `DISPLAY SUBWINDOW` and `DISPLAY WINDOW`, format 4 of `lhpdf80d` (`lhpdf830`), are not taken: Net Express 5.1 WrapPack 1 alone draws the format, its page has no rule for it, and its braces do not close, so which phrases may be left out is not known. `DISPLAY WINDOW` with `PREPROCESS"window1"` is another syntax (BKUIUIWNSYS003F003), which is taken (test `display_subwindow_of_lhpdf830_is_not_taken`).
 - The other pictures of level 12 are not transcribed yet.
 

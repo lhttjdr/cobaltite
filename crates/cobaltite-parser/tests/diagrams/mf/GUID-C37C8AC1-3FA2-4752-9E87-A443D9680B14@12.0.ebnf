@@ -7,7 +7,7 @@ icons: ISO2002 MF | the page has no line of icons; BINARY-CHAR to BINARY-DOUBLE 
 note: the JVM COBOL reference of 12.0 adds NULLABLE after the simple type specifier; the pages of the JVM COBOL reference of 11.0 in English are not here, so only 12.0 is named.
 known: BINARY-LONG OCCURS | MF accepted (slip) | the grammar takes OCCURS only with a size or ANY, as format 3 of the OCCURS clause draws it (HRLHLHPDF333IMG), which the type specifier names for arrays
 known: BINARY-LONG OCCURS | FLAG"ISO2002" not flagged | the same
-known: BINARY-LONG NULLABLE | MF:21,MF:22,MF:11.0 flagged (sourced) | the text of the page has the keyword NULLABLE from 6.0 on (GUID-40C97453 of 6.0 to 11.0), where it is a reserved word too (HRLHLHARES01U005)
+known: BINARY-LONG NULLABLE | MF:6.0,MF:21,MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the text of the page has the keyword NULLABLE from 6.0 on (GUID-40C97453 of 6.0 to 11.0), where it is a reserved word too (HRLHLHARES01U005)
 known: BINARY-LONG NULLABLE | FLAG"ISO2002" not flagged | NULLABLE is managed COBOL, which the grammar marks NET and JVM; the type specifier has no box of its own
 ---
 simple-type-specifier [ NULLABLE ]

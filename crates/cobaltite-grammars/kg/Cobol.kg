@@ -422,9 +422,9 @@ def classIdParagraph =
       # [MF] CUSTOM-ATTRIBUTE of level 12 describes classes too (lhpdf40t of Net Express 5.0).
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) (%at CUSTOM-ATTRIBUTE) attributeClause
       | %except(MF<13 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) attributeClause
-      # [MF] SERIALIZABLE from level 18: the class header of 2.1 to 2.2 Update 2 (GUID-FCE41781 of ED21
+      # [MF] SERIALIZABLE from 2.3: the class header of 2.1 to 2.2 Update 2 (GUID-FCE41781 of ED21
       # to ED22U2) does not draw it, that of 2.3 does.
-      | %only(MF>=18 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) 'SERIALIZABLE'   # [MF managed COBOL] GUID-FCE41781
+      | %only(MF>=2.3 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) 'SERIALIZABLE'   # [MF managed COBOL] GUID-FCE41781
       )*
       # [MF] lhpdfx03 of Net Express 5.1 and Server Express 5.1 draws CUSTOM-ATTRIBUTE after the period.
       [ . [%only(MF=NE5.1 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET) attributeAfterPeriod [.]] ]
@@ -573,18 +573,13 @@ end
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 def methodDefinition = %except(GC ACU RM TANDEM ILE MF<11 ISO<2002)
-    # [MF managed COBOL] A constructor (METHOD-ID NEW) has the body of a method, but statements
-    # without the header of the procedure division only from level 18: the constructor of the
-    # managed COBOL reference of 2.1 to 2.2 Update 2 (GUID-123C80FB, page GUID-A70711D9, with bytes
-    # of its own) draws [ procedure-division ]; that of 2.3, with the bytes of 3.0, draws
-    # procedure-division-header and the statements apart.
-    ( %only(MF) (%at constructorStart) methodIdentification constructorBody
-    | methodIdentification methodBody
-    )
+    # [MF managed COBOL] A constructor (METHOD-ID NEW) has the body of any method, statements without the
+    # header of the procedure division too: the example of the fields (GUID-AD6B1202 of 2.1 on) has them,
+    # though the picture of the constructor of 2.1 to 2.2 Update 2 (GUID-123C80FB) draws [ procedure-division ].
+    methodIdentification
+    methodBody
     END METHOD [endName] .
 end
-
-private def constructorStart = [(ID | IDENTIFICATION) DIVISION .] METHOD-ID [.] NEW end
 
 private def methodIdentification =
     ( identificationDivision :
@@ -600,13 +595,6 @@ private def methodBody =
     [ procedureDivision
     | # [MF managed COBOL] The header can be left out.
       headlessProcedureDivision
-    ]
-end
-
-private def constructorBody =
-    methodData
-    [ procedureDivision
-    | %except(MF<18) (%at sentence) headlessProcedureDivision
     ]
 end
 
@@ -738,7 +726,7 @@ end
 
 def formalParameter =
     [BY] [VALUE | REFERENCE | OUTPUT | 'PARAMS']
-    dataName AS typeName (arrayOccurs)* [attributeClause] [%except(MF<16) '=' literal]   # [MF] as defaultValue
+    dataName AS typeName (arrayOccurs)* [attributeClause] [%except(MF<2.2) '=' literal]   # [MF] as defaultValue
 end
 
 # [MF managed COBOL] An array type: OCCURS [integer]... or OCCURS [ANY]... after the type of a
@@ -941,8 +929,8 @@ def iteratorIdParagraph =
     | attributeClause
     | %except(MF) FOR typeSpecifier
     # [MF] A generic iterator (the generic USING phrase, GUID-EE7AAA74, names the iterator among its
-    # contexts) came with 2.3 Update 1 (level 18; Cumulative Changes 12.0, p. 75).
-    | %only(MF>=18 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) USING (parameterName)+
+    # contexts) came with 2.3 Update 1 (Cumulative Changes 12.0, p. 75).
+    | %only(MF>=2.3U1 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) USING (parameterName)+
     )*
     [.]
 end
@@ -1032,7 +1020,7 @@ end
 
 # [MF managed COBOL] A type of attributes (GUID-61E69698).
 # [MF] ATTRIBUTE-ID came with 2.3 (level 18; Cumulative Changes 12.0, p. 81).
-def attributeDefinition = %only(MF>=18)
+def attributeDefinition = %only(MF>=2.3)
     ( identificationDivision :
         [header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
         attributeIdParagraph
@@ -1611,11 +1599,11 @@ def numericSignIs = %except(IBM ILE TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONM
     # [MF] Before level 20 no LEADING and no CHARACTER: TRAILING SEPARATE (lrpdf204 and HRLHLHPDF205
     # of 3.0) and TRAILING alone (GUID-120E9C49 of 3.0 to 11.0).
     ( leading:  %except(MF<20) LEADING
-    # [MF] TRAILING without SEPARATE from level 18: SPECIAL-NAMES of the English 2.1 (GUID-E680C92B)
+    # [MF] TRAILING without SEPARATE from 2.3: SPECIAL-NAMES of the English 2.1 (GUID-E680C92B)
     # and the chapter for RM/COBOL of 2.1 to 2.2 Update 2 (HRLHLHDRMF04IMG of HRLHLHDRMF01U908) have
     # SEPARATE required; HRLHLHDRMF01U908 of 2.3 draws GUID-120E9C49, where it is optional.
     | (%at (TRAILING SEPARATE)) (trailing: TRAILING)
-    | trailing: %except(MF<18) TRAILING
+    | trailing: %except(MF<2.3) TRAILING
     )
     [separate: SEPARATE [%except(MF<20) CHARACTER]]
 end
@@ -2141,7 +2129,7 @@ def suppressClause = %except(IBM TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
 end
 
 def sharingClause = %except(IBM ILE TANDEM FUJITSU ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF)
-    SHARING [WITH] ( %except(MF>=20) READ ONLY  # [MF] lrpdf206 to 209 of 3.0; not 4.0 and later, but level 19 is 3.0 and 4.0
+    SHARING [WITH] ( %except(MF>=4.0) READ ONLY  # [MF] lrpdf206 to 209 of 3.0; not 4.0 and later
                    | (ALL | NO) [OTHER]
                    )
 end
@@ -2919,7 +2907,7 @@ private def constantEntry_level78 =
     ( ( entryName   : justAName ) 
       # [MF managed COBOL] A constant field: a type, the value left out, STATIC, an access modifier
       # and attributes (GUID-AD6B1202).
-      # [MF] Without a type the value may be left out from level 18: GUID-AD6B1202 of 2.1 to 2.2
+      # [MF] Without a type the value may be left out from 2.3: GUID-AD6B1202 of 2.1 to 2.2
       # Update 2 draws GUID-DFCD0020 with the type-specifier required, that of 2.3 (the bytes of 3.0)
       # with it optional; without a type, 2.1 has the native format 4 alone, with VALUE
       # (HRLHLHPDF310IMG of the English 2.1).
@@ -2927,7 +2915,7 @@ private def constantEntry_level78 =
                          | 'ATTRIBUTE')) managedTypeName
         ( constantValueClause | %only(MF) %at ('STATIC' | '.' | PUBLIC | PRIVATE | PROTECTED | INTERNAL | 'ATTRIBUTE') )
       | [%except(MF) globalClause]   # Micro Focus: HRLHLHPDF310IMG of Visual COBOL 8.0
-        ( constantValueClause | %only(MF) %except(MF<18) %at ('STATIC' | '.' | PUBLIC | PRIVATE | PROTECTED | INTERNAL | 'ATTRIBUTE') )
+        ( constantValueClause | %only(MF) %except(MF<2.3) %at ('STATIC' | '.' | PUBLIC | PRIVATE | PROTECTED | INTERNAL | 'ATTRIBUTE') )
       )
       [ %only(MF) 'STATIC' ]
       ( %only(MF) [IS] (%at (PUBLIC | PRIVATE | PROTECTED | INTERNAL)) modifier | %only(MF) attributeClause )*
@@ -3116,7 +3104,7 @@ end
 def dynamicLengthClause =
     # [MF] LIMIT is not underlined in the DYNAMIC LENGTH clause (GUID-A3722925 of 7.0 to 12.0), so it may
     # be left out; IBM and the standard need it.
-    %except(IBM<6.3 MF<21 ISO<2014) DYNAMIC [LENGTH] [%except(MF) (%not LIMIT) justAName] [(LIMIT | %only(MF) (%at ([IS] integer))) [IS] integer]
+    %except(IBM<6.3 MF<7.0 ISO<2014) DYNAMIC [LENGTH] [%except(MF) (%not LIMIT) justAName] [(LIMIT | %only(MF) (%at ([IS] integer))) [IS] integer]
 end
 
 def dataRecords =
@@ -3170,7 +3158,7 @@ def blankWhenZero =
 end
 
 # [MF] VOLATILE came with 2.3 Update 1 (level 18; Cumulative Changes 12.0, p. 75).
-def volatileClause    = %only(IBM>=5.2 MF>=18 GC)  'VOLATILE'                                          end
+def volatileClause    = %only(IBM>=5.2 MF>=2.3U1 GC)  'VOLATILE'                                          end
 def byteLengthClause  = %only(IBM>=6.3 MF>=21)  'BYTE-LENGTH' [IS] integer                         end
 def likeClause        = %only(ILE GC)  LIKE dataName ['(' ['+' | '-'] integer ')']        end
 def indicatorClause   = %only(ILE)  ('INDICATOR' | 'INDICATORS' | 'INDIC') [IS | ARE] integer end
@@ -3655,8 +3643,10 @@ def occursClause =
                 # [MF] Format 4, documentary: COUNT IN a data name, first drawn in the English pages of
                 # Visual COBOL 9.0 (The OCCURS Clause, GyHFf_dA_o7BdlHw5wlU5w; HRLHLHPDF40F of microfocus.com
                 # in 2025), not in those of 7.0 and 8.0, and in 10.0 to 12.0 (bydc4iedN5~W13byVI1Hnw); no list
-                # of changes names it. Level 22, which 8.0 shares with 9.0 (strict mode goes by level).
-                [ %only(MF>=22 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) countIn : COUNT IN dataName ]
+                # of changes names it. By product, as 8.0 shares level 22 with 9.0. With PREXML
+                # it is the COUNT IN clause of the XML syntax (HRLHLHXMLS03) after the OCCURS clause, as in
+                # the example of BKDIDIXMLES007 of 5.0 to 11.0 and dixmle.htm of Server Express 4.0 SP2.
+                [ %only(MF>=9.0 PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) countIn : COUNT IN dataName ]
 
       | %only(MF) any : ANY (ANY)*                   # [MF managed COBOL] One for each dimension, HRLHLHPDF40F.
       )
@@ -3939,14 +3929,14 @@ def usageOperand =
     | %only(HITACHI) 'VARIANT'                             # * Hitachi: for OLE.
     # [MF] HRLHLHPDF40Q: with the number of bytes, 1 to 16. [RM] So BINARY, COMPUTATIONAL-4 and
     # COMPUTATIONAL-5, not COMPUTATIONAL (USAGE Clause, p. 140 of the RM/COBOL Language Reference Manual).
-    # [MF] The number of bytes from level 18 with BINARY, COMP-4 and COMP-5: the USAGE of the English
+    # [MF] The number of bytes from 2.3 with BINARY, COMP-4 and COMP-5: the USAGE of the English
     # 2.1 (GUID-BA7A2ACD named by HRLHLHPDF40Q) has none; the chapter for RM/COBOL of 2.3
     # (HRLHLHDRMF01U909 of ED23 draws GUID-19C46888) has BINARY(n), COMP-4(n) and COMP-5(n). With
-    # COMPUTATIONAL from level 19: only the picture of 4.0 draws it (GUID-2A637728); the picture on
+    # COMPUTATIONAL from 4.0: only the picture of 4.0 draws it (GUID-2A637728); the picture on
     # the site of 2.3 has no readable page of 2.3 that names it, so it does not date it earlier.
-    | %only(MF>=18 RM FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ( (BINARY | COMPUTATIONAL-4 | COMP-4 | COMPUTATIONAL-5 | COMP-5)
+    | %only(MF>=2.3 RM FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ( (BINARY | COMPUTATIONAL-4 | COMP-4 | COMPUTATIONAL-5 | COMP-5)
                   '(' integer ')' )
-    | %only(MF>=19 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ( (COMPUTATIONAL | COMP) '(' integer ')' )
+    | %only(MF>=4.0 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ( (COMPUTATIONAL | COMP) '(' integer ')' )
     | %except(FLAGOSVS FLAGDOSVS ICONANS85) BINARY                                # *ANSI85
     | %only(GC) BINARY-C-LONG [SIGNED | UNSIGNED]
     | %except(IBM ILE TANDEM MF<12 ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) BINARY-CHAR   [SIGNED | UNSIGNED]     # *ISO2002 *MF
@@ -4147,8 +4137,8 @@ def procedureDivision =
       where def byReference =  [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) [BY] REFERENCE] (arg [asTypeName | attributeWithoutAs])+  end
       where def byValue     =   %except(RM TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) [BY] VALUE      (arg [asTypeName | attributeWithoutAs] [defaultValue])+  end
       # [MF managed COBOL] An optional parameter, HRLHLHDPF602.
-      # [MF] Optional parameters came with 2.2 (level 16; Cumulative Changes 12.0, p. 92).
-      where def defaultValue = %only(MF>=16) '=' (literal | arithmeticExpression) end
+      # [MF] Optional parameters came with 2.2 (Cumulative Changes 12.0, p. 92); 2.1 shares its level.
+      where def defaultValue = %only(MF>=2.2) '=' (literal | arithmeticExpression) end
       # [MF] AS may be left out for an item of the linkage section (HRLHLHDPF602 of 2.1 to 11.0, syntax
       # rules for format 3: "must either be defined as 01 level records in the Linkage Section or be
       # followed by the AS phrase").
@@ -4317,7 +4307,7 @@ end
 # examples leave out AS and the type of parameters, and BY before REFERENCE (GUID-B798A606). Not 10.0:
 # it has no page on parameterized sections, nor have the Japanese pages of 11.0; the English pages of 11.0 and 12.0 have. Not before
 # level 22 either: 9.0 brought them (Cumulative Changes 12.0, p. 37).
-def sectionParameters = %only(MF<23 MF>=24) %except(MF<22)   # [MF] 9.0, and again the English pages of 11.0 and 12.0 (GUID-B01D26E1, GUID-C79668E3): all levels from 22 but 23
+def sectionParameters = %only(MF<23 MF>=24) %except(MF<9.0)   # [MF] 9.0, and again the English pages of 11.0 and 12.0 (GUID-B01D26E1, GUID-C79668E3), not 10.0
     [ '('
       ( sectionParameter:
         [[BY] (REFERENCE | VALUE)] dataName [AS typeName ['=' (literal | constant)]]
@@ -4661,7 +4651,8 @@ def syncStatement = %only(MF>=16 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
     ['END-SYNC']                    # Optional (GUID-B920BABB).
 end
 
-# [MF] ATTACH and DETACH came with 2.2 (level 16; Cumulative Changes 12.0, p. 92).
+# [MF] ATTACH and DETACH from level 16: HRLHLHCPRO01U944 of the English 2.1; the list of changes has them under 2.2
+# (Cumulative Changes 12.0, p. 92), with the note that some of the features were in earlier versions.
 def attachStatement = %only(MF>=16 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
     'ATTACH' methodReference TO identifier
 end
@@ -5097,10 +5088,10 @@ def acceptFromOther = %except(IBM ILE TANDEM FUJITSU ISO FLAGOSVS FLAGDOSVS FLAG
     | %except(MF) SCREEN [dtLineColPositioning] [sizePhrase]               # [ACUCOBOL-GT]
     | %except(MF) THREAD HANDLE
     | %except(MF) WINDOW HANDLE
-    # [MF] Format 6 from level 19: first drawn in 4.0; 2.1 to 3.0 draw formats 1 to 5 (lrpdf801 to
+    # [MF] Format 6 from 4.0, which draws it first; 2.1 to 3.0 draw formats 1 to 5 (lrpdf801 to
     # lrpdf805), and the English 2.1 has the exception phrases only with ENVIRONMENT-NAME and
     # ENVIRONMENT-VALUE (GUID-8DFE6307, before: flagged).
-    | %except(MF<19) ENVIRONMENT ( identifier | %except(MF) alphanumericLiteral ) ![onException | notOnException]   # [MF] a data item (GUID-8DFE6307 rules)
+    | %except(MF<4.0) ENVIRONMENT ( identifier | %except(MF) alphanumericLiteral ) ![onException | notOnException]   # [MF] a data item (GUID-8DFE6307 rules)
     )
     [ %except(MF) (%at (onException | notOnException)) ![onException | notOnException] ]
 end
@@ -5180,8 +5171,9 @@ def acceptFromDate = %except(STDNUC2)
     | %except(IBM ILE TANDEM MF FUJITSU ISO) (CENTURY-DATE | CENTURY-DAY)
     # Micro Focus: YYYYMMDD and YYYYDDD only after DATE and DAY (HRLHLHPDF801).
     | %except(IBM ILE TANDEM FUJITSU ACU RM MF ISO) (YEAR | YYYYMMDD | YYYYDDD)
-    # [MF] From level 19: lrpdf802 of 2.1 to 3.0 has neither (GUID-2C833D31), HRLHLHPDF801 of 4.0 both.
-    | %only(RM MF>=19) ('DATE-AND-TIME' | 'DAY-AND-TIME')
+    # [MF] From 2.3 Update 1, whose reserved words have both (HRLHLHARES01U005; those of 2.1 to 2.3 have neither), though
+    # lrpdf802 of 2.1 to 3.0 does not draw them (GUID-2C833D31); HRLHLHPDF801 of 4.0 does.
+    | %only(RM MF>=2.3U1) ('DATE-AND-TIME' | 'DAY-AND-TIME')
     | %except(IBM ILE TANDEM FUJITSU ACU RM MF ISO) 'MICROSECOND-TIME'
     )
 end
@@ -5417,8 +5409,8 @@ end
 def chainStatement = %only(MF>=3 GC ACU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     CHAIN (identifier | literal)
     [ chainUsing ]
-    # [MF] From level 19: lrpdf812 of 2.1 to 3.0 has neither phrase (GUID-0A73140E).
-    [ %only(MF>=19 ACU) (onException | onOverflow) ]   # [MF] HRLHLHPDF806; [ACU] p. 6-119
+    # [MF] From 4.0: lrpdf812 of 2.1 to 3.0 has neither phrase (GUID-0A73140E).
+    [ %only(MF>=4.0 ACU) (onException | onOverflow) ]   # [MF] HRLHLHPDF806; [ACU] p. 6-119
     [`end : END-CHAIN]
 end
 
@@ -5536,10 +5528,10 @@ end
 def deleteStatement = %except(STDREL1 STDINX1)
     DELETE fileName [RECORD]
     # [MF] XML syntax, HRLHLHXMLS08; of a dictionary or a list (JVM COBOL, GUID-D45B9275). [MF] INVALID KEY,
-    # NOT INVALID KEY and END-DELETE after a literal key or a value from level 18: GUID-D45B9275 of 2.1
+    # NOT INVALID KEY and END-DELETE after a literal key or a value from 2.3: GUID-D45B9275 of 2.1
     # to 2.2 Update 2 draws GUID-81641E74 with KEY identifier alone, that of 2.3 (bytes of 3.0) the phrases.
-    [ %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) KEY [IS] (qualifiedDataName | literal [%except(MF<18) (%at (INVALID | NOT INVALID | END-DELETE))])
-    | %only(MF>=16) VALUE (literal | identifier) [%except(MF<18) (%at (INVALID | NOT INVALID | END-DELETE))]   # [MF] from level 16, as createStatement
+    [ %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) KEY [IS] (qualifiedDataName | literal [%except(MF<2.3) (%at (INVALID | NOT INVALID | END-DELETE))])
+    | %only(MF>=16) VALUE (literal | identifier) [%except(MF<2.3) (%at (INVALID | NOT INVALID | END-DELETE))]   # [MF] from level 16, as createStatement
     ]
     
     [retryPhrase]
@@ -5800,9 +5792,9 @@ private def positionAfterAt = %except(MF<2.3) %at
     ( AT ( POSITION | LINE (identifier | literal) POSITION ) )
 end
 
-# [MF] With NUMBER or IS from 3.0: the RM/COBOL chapter has neither word, and ACCEPT and DISPLAY have
-# POSITION from 3.0 (the four pictures above).
-private def positionNumberAfterAt = %except(MF<19) %at
+# [MF] With NUMBER or IS from 4.0: the RM/COBOL chapter has neither word, and ACCEPT and DISPLAY have
+# POSITION from 4.0 (the four pictures above).
+private def positionNumberAfterAt = %except(MF<4.0) %at
     ( AT ( POSITION (NUMBER | IS)
          | LINE (NUMBER [IS] | IS) (identifier | literal) POSITION
          | LINE (identifier | literal) POSITION (NUMBER | IS)
@@ -6587,14 +6579,14 @@ def invokeStatement = %except(GC ACU RM TANDEM ILE MF<11 ISO<2002 FLAGOSVS FLAGD
     )
     
     [ USING
-      ( [[BY] REFERENCE] ( %except(MF<19) (%at (ADDRESS (%not OF))) addressOf | addressOf | OMITTED | literal | identifier )
+      ( [[BY] REFERENCE] ( %except(MF<4.0) (%at (ADDRESS (%not OF))) addressOf | addressOf | OMITTED | literal | identifier )
       # [MF] OF after ADDRESS and LENGTH and IS after SIZE are underlined in lrpdf922 of 2.1 to 3.0
-      # (HRLHLHPDF922IMG of the English 2.1), not from 4.0 (level 19 too): left out, they are
-      # reported below 19. The operands after CONTENT or VALUE are
+      # (HRLHLHPDF922IMG of the English 2.1), not from 4.0: left out, they are
+      # reported before it. The operands after CONTENT or VALUE are
       # all passed so (HRLHLHPDF922IMG).
       | [BY] CONTENT
         ( (%not (BY | REFERENCE | CONTENT | VALUE | RETURNING | GIVING | 'NAMED'))
-          ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) LENGTH (OF identifier | %except(MF<19) identifier)
+          ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) LENGTH (OF identifier | %except(MF<4.0) identifier)
           | literal    (%not moreArithmeticOp)
           | identifier (%not moreArithmeticOp)
           | arithmeticExpression
@@ -6602,8 +6594,8 @@ def invokeStatement = %except(GC ACU RM TANDEM ILE MF<11 ISO<2002 FLAGOSVS FLAGD
         )+
       | [BY] VALUE
         ( (%not (BY | REFERENCE | CONTENT | VALUE | RETURNING | GIVING | 'NAMED'))
-          ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) LENGTH (OF identifier | %except(MF<19) identifier)
-          | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) integer SIZE (IS integer | %except(MF<19) integer)
+          ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) LENGTH (OF identifier | %except(MF<4.0) identifier)
+          | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) integer SIZE (IS integer | %except(MF<4.0) integer)
           | literal    (%not moreArithmeticOp)     # Before integer, which would take the 1 of 1.5E0.
           | integer    (%not moreArithmeticOp)
           | identifier (%not moreArithmeticOp)
@@ -6615,7 +6607,7 @@ def invokeStatement = %except(GC ACU RM TANDEM ILE MF<11 ISO<2002 FLAGOSVS FLAGD
     ]
 
     [ ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) GIVING | RETURNING )
-      ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (%except(MF<19) (%at (ADDRESS (%not OF))) addressOf | addressOf)
+      ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (%except(MF<4.0) (%at (ADDRESS (%not OF))) addressOf | addressOf)
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) INTO identifier
       | identifier
       )
@@ -7035,7 +7027,7 @@ end
 
 # [MF] The arguments of a parameterized section (GUID-7241BE36 of Visual COBOL 9.0), and where its
 # value goes. An example leaves out BY (GUID-B798A606). Only 9.0, as sectionParameters.
-def sectionArguments = %only(MF<23 MF>=24) %except(MF<22)   # [MF] 9.0, 11.0 and 12.0 (GUID-BDFEB990, GUID-D8820FEE): not 23
+def sectionArguments = %only(MF<23 MF>=24) %except(MF<9.0)   # [MF] 9.0, 11.0 and 12.0 (GUID-BDFEB990, GUID-D8820FEE): not 23
     [ '(' ( sectionArgument: [[BY] (REFERENCE | VALUE | CONTENT)] argument )* ')' ]
     [ RETURNING identifier ]
 end
@@ -7060,9 +7052,9 @@ def varyingThrough = %only(MF FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJV
 end
 
 # [MF managed COBOL] Disposes of the resource at the end.
-def usingResource = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
+def usingResource = %except(MF<2.2) %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
     USING
-    # [MF] From 2.2 at the latest: COBCH1660 names "the item specified in the PERFORM USING statement"
+    # [MF] From 2.2, as no page of 2.1 has it: COBCH1660 names "the item specified in the PERFORM USING statement"
     # (GUID-2AE60433 of 2.2 to 2.3), though the pictures of PERFORM before 2.3 do not draw it.
     ( %except(MF<9.0) %only(MF<23 MF>=24) 'AUTO' dataName '=' managedValue         # Enterprise Developer 9.0 (GUID-0A827FF0), 11.0 and 12.0 (GUID-4FAFD785)
     | dataName [AS typeName] ['=' managedValue]
@@ -7205,9 +7197,10 @@ def readStatement =
     ilePhrases
 
     # [MF JVM COBOL] READ of a dictionary has a literal as the key (GUID-07B98262). [MF] INVALID KEY, NOT
-    # INVALID KEY and END-READ after it from level 18: GUID-07B98262 of 2.1 to 2.2 Update 2 draws
-    # GUID-129A6E5F with KEY identifier alone, that of 2.3 with the bytes of 3.0 draws the phrases.
-    [%except(STDINX2) KEY [IS] (qualifiedDataName [%only(FUJITSU) (qualifiedDataName)+] | %only(MF>=16) (alphanumericLiteral | numericLiteral) [%except(MF<18) (%at (INVALID | NOT INVALID | END-READ))])]   # [MF] from level 16, as createStatement; Fujitsu: more data names (V10.2 p. 318, V12.2 p. 338)
+    # INVALID KEY and END-READ after it too: the example of GUID-07B98262 of 2.1 to 2.2 Update 2 has them
+    # (read stringDictionary into val key "RUBBISH" invalid key ... end-read), though the picture there,
+    # GUID-129A6E5F, does not draw them.
+    [%except(STDINX2) KEY [IS] (qualifiedDataName [%only(FUJITSU) (qualifiedDataName)+] | %only(MF>=16) (alphanumericLiteral | numericLiteral))]   # [MF] from level 16, as createStatement; Fujitsu: more data names (V10.2 p. 318, V12.2 p. 338)
 
     [timeLimit]           # HP NonStop
     ilePhrases
@@ -7589,17 +7582,17 @@ end
 # [MF managed COBOL] Parentheses split the values of SET CONTENT OF into sub-arrays (HRLHLHPDFC03).
 private def contentList = '(' (contentList | argument)+ ')' end
 
-# [MF] Identifiers and expressions among the values from level 19: GUID-924AD690 of the English 2.1 (named
+# [MF] Identifiers and expressions among the values from 4.0: GUID-924AD690 of the English 2.1 (named
 # by HRLHLHPDFC03; the same bytes on ED21 to ED22U2) has literals alone; the picture with identifiers on
 # the site of 2.3 (the bytes of 4.0) has no readable page of 2.3 that names it.
 private def contentValues =
-    '(' (contentList | (%at (literal (%not moreArithmeticOp))) argument | %except(MF<19) argument)+ ')'
+    '(' (contentList | (%at (literal (%not moreArithmeticOp))) argument | %except(MF<4.0) argument)+ ')'
 end
 
 # [MF managed COBOL] SET SIZE OF with a value for each dimension (GUID-C49355E8).
-# [MF] = for TO from level 18, as in setOther.
+# [MF] = for TO from 2.3, as in setOther.
 def setSizes = %only(MF ICONNET ICONJVM)
-    (sizeOf: ('SIZE' [OF] identifier)) (to: (TO | %only(MF>=18 ICONNET ICONJVM) '=')) (sizeValue)+
+    (sizeOf: ('SIZE' [OF] identifier)) (to: (TO | %only(MF>=2.3 ICONNET ICONJVM) '=')) (sizeValue)+
   where private def sizeValue = (%not somethingFollowingAStatement) (identifier | integer) end
 end
 
@@ -7617,12 +7610,12 @@ private def setOther =
     # [MF managed COBOL] After CONTENT the parentheses hold a list of values (GUID-924AD690), which for a
     # single one would be read as an arithmetic expression below.
     | %only(MF ICONNET ICONJVM) (%at ('CONTENT' [OF] identifier (TO | '=') contentValues (%not moreArithmeticOp)))
-      'CONTENT' [OF] identifier (to: (TO | %only(MF>=18 ICONNET ICONJVM) '=') (content: contentValues))
+      'CONTENT' [OF] identifier (to: (TO | %only(MF>=2.3 ICONNET ICONJVM) '=') (content: contentValues))
     | (setTarget)+
-      # [MF managed COBOL] = for TO from level 18: the SET statement of the JVM COBOL reference of 2.3
+      # [MF managed COBOL] = for TO from 2.3: the SET statement of the JVM COBOL reference of 2.3
       # draws it, that of 2.1 to 2.2 Update 2 TO alone (GUID-EB68BB01); lrpdfc50 to lrpdfc53 of 2.1 to
       # 3.0 have TO alone too (GUID-C49355E8, GUID-924AD690, GUID-7E83ECBD, GUID-CAD90412).
-      ( to: (TO | %only(MF>=18 ICONNET ICONJVM) '=') (
+      ( to: (TO | %only(MF>=2.3 ICONNET ICONJVM) '=') (
           on:  %except(ICONANS85) ON                           # STD Format 3 (switch setting)
         | off: %except(ICONANS85) OFF                          # STD Format 3 (switch setting)
 
@@ -7673,10 +7666,10 @@ private def setOther =
       | down: DOWN  BY (identifier | integer)
       )
     # [MF] HRLHLHPDFC11IMG of HRLHLHPDFC03 of Enterprise Developer 11.0: ADDRESS OF
-    # identifier-2 before UP or DOWN BY is Micro Focus. [MF] From level 19: HRLHLHPDFC11IMG of the
+    # identifier-2 before UP or DOWN BY is Micro Focus. [MF] From 4.0: HRLHLHPDFC11IMG of the
     # English 2.1 (named by HRLHLHPDFC03) has pointer names alone before UP and DOWN; the picture with
     # ADDRESS OF on the site of 2.3 (the bytes of 4.0) has no readable page of 2.3 that names it.
-    | ( %except(MF<19 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) addressOf
+    | ( %except(MF<4.0 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) addressOf
       | (%not ADDRESS) setTarget
       )+
       # Was from "setFormatSemaphoreValue"
@@ -7693,8 +7686,8 @@ private def setOther =
       # [IBM] Format 8, SET LENGTH OF, came with the DYNAMIC LENGTH clause in 6.3 (p. 446 of
       # SC27-8713-03); 6.1 and 6.2 have formats 1 to 7 alone.
       # [MF] Format 22 of HRLHLHPDFC03, from 7.0 with the DYNAMIC LENGTH clause (Cumulative Changes
-      # 12.0, p. 45), level 21; 3.0 to 6.0 have no format 22.
-      | %except(IBM<6.3 MF<21 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) lengthOf
+      # 12.0, p. 45); 3.0 to 6.0 have no format 22.
+      | %except(IBM<6.3 MF<7.0 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) lengthOf
       | %only(MF ICONNET ICONJVM) ('CONTENT' | 'SIZE') [OF] identifier   # [MF managed COBOL]
       | qualifiedDataName (%not memberStart) [pointerCoercion]
       | identifier
@@ -8582,7 +8575,7 @@ def function = %except(RM FLAGOSVS FLAGDOSVS ICONANS85)
         | # [MF] An argument BY CONTENT to a user-defined function: GUID-75E60AA5 of Enterprise
           # Developer 9.0, icons ENT MF; 10.0 and the Japanese pages of 11.0 have no such page, the English pages of 11.0 and 12.0 have (GUID-1DA1E20E). Enterprise COBOL
           # 6.4 has it (Chapter 41, p. 537 of SC27-8713-03).
-          %only(MF<23 MF>=24 IBM>=6.4 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) %except(MF<22) 'CONTENT-OF'
+          %only(MF<23 MF>=24 IBM>=6.4 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) %except(MF<9.0) 'CONTENT-OF'
         | 'COS'                                  # *ANS85
         | 'DATE-OF-INTEGER'                      # *ANS85
         | 'DAY-OF-INTEGER'                       # *ANS85
@@ -8608,8 +8601,8 @@ def function = %except(RM FLAGOSVS FLAGDOSVS ICONANS85)
         | 'SQRT'                                 # *ANS85
         | %except(IBM ILE TANDEM MF) 'STORED-CHAR-LENGTH'                   # *OC
         | 'TAN'                                  # *ANS85
-        | %except(IBM<6.3 MF<21 ILE TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) 'TEST-DATE-YYYYMMDD'                   # *OC
-        | %except(IBM<6.3 MF<21 ILE TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) 'TEST-DAY-YYYYDDD'                     # *OC
+        | %except(IBM<6.3 MF<7.0 ILE TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) 'TEST-DATE-YYYYMMDD'                   # *OC
+        | %except(IBM<6.3 MF<7.0 ILE TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) 'TEST-DAY-YYYYDDD'                     # *OC
         | 'UPPER-CASE'                           # *ANS85
         )
       ) '(' argument ')'
@@ -8707,7 +8700,7 @@ def identifier =
 end
 
 # [MF managed COBOL] Delegates combined with method groups: d + METHOD C::M (HRLHLHCPRO01U944).
-# Delegates combined with + and - came with 2.2 (level 16; Cumulative Changes 12.0, p. 92).
+# Delegates combined with + and - from level 16 (HRLHLHCPRO01U944 of the English 2.1; Cumulative Changes 12.0, p. 92).
 def delegateCombination = %only(MF>=16)
     ( methodGroup (('+' | '-') (methodGroup | identifier))+
     | (identifier ('+' | '-'))+ methodGroup (('+' | '-') (methodGroup | identifier))*
@@ -8847,7 +8840,7 @@ def managedExpression =
     # AWAIT came with 5.0 (level 20; Cumulative Changes of Visual COBOL for Visual Studio 10.0,
     # p. 45): the page of 3.0 and 4.0 has neither of its images (GUID-A3F68AA4, GUID-BC58F069).
     | await: %only(MF>=20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET) 'AWAIT' managedOperand
-    | run: %only(MF>=16) 'RUN' managedOperand      # [MF] from 2.2 (level 16; Cumulative Changes 12.0, p. 92)
+    | run: %only(MF>=16) 'RUN' managedOperand      # [MF] from level 16 (HRLHLHCPRO01U944 of the English 2.1; Cumulative Changes 12.0, p. 92)
     # [MF] METHOD, which converts a method group to a delegate, came with 2.1 (level 16; Cumulative
     # Changes of Visual COBOL for Visual Studio 10.0, p. 88), on JVM with 2.1 Update 1 (Cumulative
     # Changes 12.0, p. 95).
@@ -8959,7 +8952,7 @@ def managedArgument =
     # before. PROP and PROPERTY from level 19: the page of expressions of 2.1 to 2.3 (GUID-CF8F85BD of
     # ED21 to ED23) has no property initializer, nor has any page of the managed COBOL reference of 2.1
     # (GUID-0DF76551, GUID-D98D505C, before: flagged).
-    [ [ %only(MF>=16) ('PARAM' | 'PARAMETER') | %only(MF>=19) ('PROP' | PROPERTY) | %only(MF) 'NAME' ] parameterName '=' ]
+    [ [ %only(MF>=2.2) ('PARAM' | 'PARAMETER') | %only(MF>=19) ('PROP' | PROPERTY) | %only(MF) 'NAME' ] parameterName '=' ]
     ( anonymousMethod
     | addressOf
     | %only(MF FUJITSU) omitted: OMITTED    # [MF] HRLHLHCLAN33IMG; [Fujitsu] in-line method invocation, p. 515 of V12.2
@@ -8990,7 +8983,7 @@ end
 # [MF] ANY for each type parameter, as in TYPE OF a generic type (TYPE OF type-name[ANY ...]), came
 # with 2.3 (level 18; Cumulative Changes 12.0, p. 81).
 def typeArguments = %only(MF)
-    '[' ( %except(MF<18) ANY | (%not ANY) typeName )+ ']'
+    '[' ( %except(MF<2.3) ANY | (%not ANY) typeName )+ ']'
 end
 
 def arrayRank = %only(MF)
@@ -9023,7 +9016,7 @@ def functionWithoutKeyword = %except(RM ISO<2002)
     [referenceModifier]
 
   where private def byArgument =
-      ( %only(MF<23 MF>=24 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %except(MF<22) ([BY] (REFERENCE | VALUE | CONTENT) (%not ([','] ')')) argument)
+      ( %only(MF<23 MF>=24 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %except(MF<9.0) ([BY] (REFERENCE | VALUE | CONTENT) (%not ([','] ')')) argument)
       | # Without them, BY and the rest are not arguments: FLAG reports them, not reads them as names.
         (%not ([BY] (REFERENCE | VALUE | CONTENT) (%not ([','] ')')))) argument
       )
@@ -9794,7 +9787,7 @@ def qualifiedDataName =
     # data-name-2: it came with 9.0 (Cumulative Changes 10.0, p. 22; HRLHLHCLANU045F001 of 9.0),
     # so the qualifiers come before the name, outermost first. Not before an argument list, an
     # index or another member, which are managed COBOL (memberAccess). At every level: the analysis
-    # reports it before level 22, and takes a name before `::` which is an object or a pointer for
+    # reports it before 9.0, and takes a name before `::` which is an object or a pointer for
     # the access of a member or a dereferencing.
     # [Fujitsu] The same words are its in-line method invocation (12.3.4.2, p. 572 of V12.2), which
     # the analysis refuses where what is before :: is no object.

@@ -2449,16 +2449,17 @@ fn micro_focus_date_compiled_in_a_constant_from_5_0_hrlhlhpdf40r() {
 
 /// Syntax which the pages of Enterprise Developer 2.1 to 2.3 (levels 16 to 18) do not have, and
 /// which came with a later version: strict mode reports it before its level (T0103; the specs of the
-/// diagrams say `before: flagged` or have a picture of 2.x without it). From level 19: ACCEPT FROM
-/// DATE-AND-TIME and DAY-AND-TIME (lrpdf802 of 2.1 to 3.0 has neither, GUID-2C833D31), ACCEPT FROM
+/// diagrams say `before: flagged` or have a picture of 2.x without it). From 2.3 Update 1: ACCEPT FROM
+/// DATE-AND-TIME and DAY-AND-TIME (lrpdf802 of 2.1 to 3.0 has neither, GUID-2C833D31, but the reserved
+/// words of 2.3 Update 1 to 3.0 have both, HRLHLHARES01U005). From 4.0: ACCEPT FROM
 /// ENVIRONMENT, format 6 (first drawn in 4.0, GUID-8DFE6307), ON EXCEPTION and ON OVERFLOW of CHAIN
-/// (lrpdf812 of 2.1 to 3.0, GUID-0A73140E), and of managed COBOL the
+/// (lrpdf812 of 2.1 to 3.0, GUID-0A73140E); from level 19, of managed COBOL the
 /// contains-expression, the reference modification in square brackets and the property initializers
 /// (the page of expressions GUID-CF8F85BD of ED21 to ED23; GUID-8A3CA9A1, GUID-9B718B40,
-/// GUID-D98D505C, GUID-0DF76551). From level 18: = for TO in SET (GUID-EB68BB01 of ED23, TO alone
+/// GUID-D98D505C, GUID-0DF76551). From 2.3: = for TO in SET (GUID-EB68BB01 of ED23, TO alone
 /// in ED21 to ED22U2), SERIALIZABLE in the class header (GUID-FCE41781 of
 /// ED23, not of ED21 to ED22U2), NUMERIC SIGN TRAILING without SEPARATE (GUID-120E9C49 of 2.3) and
-/// the number of bytes after BINARY, COMP-4 and COMP-5 (GUID-19C46888 of 2.3); from level 19 after
+/// the number of bytes after BINARY, COMP-4 and COMP-5 (GUID-19C46888 of 2.3); from 4.0 after
 /// COMPUTATIONAL too (GUID-2A637728 of 4.0), ADDRESS OF before UP and DOWN (HRLHLHPDFC11IMG of the
 /// English 2.1 has pointer names alone) and identifiers among the values of SET CONTENT
 /// (GUID-924AD690 of the English 2.1 has literals alone).
@@ -2468,39 +2469,35 @@ fn micro_focus_2x_later_syntax_by_level() {
     let mf = Dialect::from_name("MF").unwrap();
     let from_16: Vec<String> =
         mf.all_versions().filter(|d| d.micro_focus_level().unwrap() >= 16).map(|d| d.version.unwrap().to_string()).collect();
-    let before = |level: u32| -> Vec<String> {
-        mf.all_versions()
-            .filter(|d| (16..level).contains(&d.micro_focus_level().unwrap()))
-            .map(|d| d.version.unwrap().to_string())
-            .collect()
-    };
+    // Those before a product: 3.0 and 4.0 share a level, as 2.2 Update 2 to 2.3 Update 2 do.
+    let before = |first: &str| -> Vec<String> { from_16[..from_16.iter().position(|v| v == first).unwrap()].to_vec() };
     let versions = |data: &str, statement: &str| -> Vec<String> {
         versions("MF", data, statement).into_iter().filter(|v| from_16.contains(v)).collect()
     };
     let d = "01 A PIC X(30). 01 N PIC X(8). 01 W PIC X(3). 01 K PIC 9(4).";
-    for (statement, level) in [
-        ("ACCEPT A FROM DATE-AND-TIME.", 19),
-        ("ACCEPT A FROM DAY-AND-TIME.", 19),
-        ("ACCEPT A FROM ENVIRONMENT N ON EXCEPTION MOVE \"EXC\" TO W END-ACCEPT.", 19),
-        ("CHAIN \"P2\" ON EXCEPTION MOVE \"EXC\" TO W END-CHAIN.", 19),
-        ("CHAIN \"P2\" ON OVERFLOW MOVE \"OVF\" TO W END-CHAIN.", 19),
+    for (statement, first) in [
+        ("ACCEPT A FROM DATE-AND-TIME.", "2.3U1"),
+        ("ACCEPT A FROM DAY-AND-TIME.", "2.3U1"),
+        ("ACCEPT A FROM ENVIRONMENT N ON EXCEPTION MOVE \"EXC\" TO W END-ACCEPT.", "4.0"),
+        ("CHAIN \"P2\" ON EXCEPTION MOVE \"EXC\" TO W END-CHAIN.", "4.0"),
+        ("CHAIN \"P2\" ON OVERFLOW MOVE \"OVF\" TO W END-CHAIN.", "4.0"),
         // DBCS and KANJI: from 2.3 Update 1, below (micro_focus_2_3_updates_by_product).
         // JAPANESE is older, of the NCHAR extension from level 10 (additional-topics-49.htm of COBOL 3.2,
         // HRLHLHEDBC0U of the English 2.1): it stays at every level, below.
         // The NOT phrase of READ before the one without NOT, from 3.0 (HRLHLHPDFB02 of Visual COBOL 3.0 with
         // HRLHLHPDFB06IMG, B09 and B10, double bars): AT END and INVALID KEY first in READ of 2.1 to 2.3 Update 2
         // (HRLHLHPDFB03 with lrpdfb06, b09 and b10; HRLHLHPDFB02 of the English 2.1).
-        ("READ F NOT AT END MOVE \"N\" TO W AT END MOVE \"E\" TO W END-READ.", 19),
-        ("READ F NOT INVALID KEY MOVE \"N\" TO W INVALID KEY MOVE \"E\" TO W END-READ.", 19),
-        // POSITION with AT and NUMBER from 3.0: ACCEPT and DISPLAY of 2.1 to 2.3 have COLUMN and COL after AT
+        ("READ F NOT AT END MOVE \"N\" TO W AT END MOVE \"E\" TO W END-READ.", "3.0"),
+        ("READ F NOT INVALID KEY MOVE \"N\" TO W INVALID KEY MOVE \"E\" TO W END-READ.", "3.0"),
+        // POSITION with AT and NUMBER or IS from 4.0: ACCEPT and DISPLAY of 2.1 to 3.0 have COLUMN and COL after AT
         // (HRLHLHPDF804IMG, HRLHLHPDF805IMG, HRLHLHPDF821IMG, HRLHLHPDF822IMG), the RM/COBOL chapter
         // of 2.3 AT POSITION without NUMBER (micro_focus_rm_screen_phrases_from_2_3).
-        ("ACCEPT A AT POSITION NUMBER 5.", 19),
-        ("ACCEPT A AT LINE 2 POSITION NUMBER 5.", 19),
-        ("DISPLAY A AT POSITION IS 5.", 19),
-        ("DISPLAY A AT LINE NUMBER 2 POSITION 5.", 19),
+        ("ACCEPT A AT POSITION NUMBER 5.", "4.0"),
+        ("ACCEPT A AT LINE 2 POSITION NUMBER 5.", "4.0"),
+        ("DISPLAY A AT POSITION IS 5.", "4.0"),
+        ("DISPLAY A AT LINE NUMBER 2 POSITION 5.", "4.0"),
     ] {
-        assert_eq!(versions(d, statement), before(level), "{statement}");
+        assert_eq!(versions(d, statement), before(first), "{statement}");
     }
     // What the pages of 2.1 to 3.0 do have stays at every level.
     for statement in [
@@ -2525,7 +2522,7 @@ fn micro_focus_2x_later_syntax_by_level() {
         assert_eq!(versions(d, statement), Vec::<String>::new(), "{statement}");
     }
     // INVOKE: OF after ADDRESS and LENGTH and IS after SIZE are underlined in lrpdf922 of 2.1 to
-    // 3.0 (HRLHLHPDF922IMG of the English 2.1), not from 4.0, which shares level 19.
+    // 3.0 (HRLHLHPDF922IMG of the English 2.1), not from 4.0.
     let o = "01 A PIC X(30). 01 O OBJECT REFERENCE.";
     for statement in [
         "INVOKE O \"M\" USING ADDRESS A.",
@@ -2534,7 +2531,7 @@ fn micro_focus_2x_later_syntax_by_level() {
         "INVOKE O \"M\" USING VALUE 2 SIZE 3.",
         "INVOKE O \"M\" RETURNING ADDRESS A.",
     ] {
-        assert_eq!(versions(o, statement), before(19), "{statement}");
+        assert_eq!(versions(o, statement), before("4.0"), "{statement}");
     }
     for statement in [
         "INVOKE O \"M\" USING ADDRESS OF A.",
@@ -2571,14 +2568,14 @@ fn micro_focus_2x_later_syntax_by_level() {
     // A subscript in square brackets and a named argument stay at level 16 (GUID-FB81E549; PARAM,
     // Cumulative Changes 12.0, p. 92).
     assert_eq!(at(&method(locals, "SET S TO L[1]"), "MF:16"), [""; 0]);
-    // = for TO in SET from level 18 (GUID-EB68BB01 of ED23; TO alone in ED21 to ED22U2).
+    // = for TO in SET from 2.3 (GUID-EB68BB01 of ED23; TO alone in ED21 to ED22U2).
     assert_eq!(at(&method(locals, "SET S = \"a\""), "MF:18"), [""; 0]);
     assert_ne!(at(&method(locals, "SET S = \"a\""), "MF:17"), [""; 0]);
     assert_eq!(at(&method(locals, "SET S TO \"a\""), "MF:16"), [""; 0]);
     let serializable = "CLASS-ID C1 SERIALIZABLE.\nMETHOD-ID M1.\nPROCEDURE DIVISION.\nGOBACK.\nEND METHOD.\nEND CLASS C1.\n";
     assert_eq!(at(serializable, "MF:18"), [""; 0]);
     assert_ne!(at(serializable, "MF:17"), [""; 0]);
-    // NUMERIC SIGN IS TRAILING without SEPARATE from level 18: HRLHLHDRMF01U908 of 2.3 draws
+    // NUMERIC SIGN IS TRAILING without SEPARATE from 2.3: HRLHLHDRMF01U908 of 2.3 draws
     // GUID-120E9C49, where SEPARATE is optional; SPECIAL-NAMES of the English 2.1 (GUID-E680C92B) and
     // HRLHLHDRMF04IMG of 2.1 to 2.2 Update 2 have it required.
     let sign = |clause: &str| {
@@ -2591,40 +2588,39 @@ fn micro_focus_2x_later_syntax_by_level() {
     assert_ne!(at(&sign("NUMERIC SIGN IS TRAILING"), "MF:17"), [""; 0]);
     assert_ne!(at(&sign("NUMERIC SIGN TRAILING"), "MF:16"), [""; 0]);
     assert_eq!(at(&sign("NUMERIC SIGN IS TRAILING SEPARATE"), "MF:16"), [""; 0]);
-    // The number of bytes after BINARY, COMP-4 and COMP-5 from level 18 (GUID-19C46888 of the
+    // The number of bytes after BINARY, COMP-4 and COMP-5 from 2.3 (GUID-19C46888 of the
     // chapter for RM/COBOL of 2.3; GUID-BA7A2ACD of the English 2.1 has none), after COMPUTATIONAL
-    // from level 19 (GUID-2A637728 of 4.0). BIT is in GUID-BA7A2ACD of the English 2.1.
-    for (entry, level) in [
-        ("01 X1 USAGE BINARY (2).", 18),
-        ("01 X1 USAGE COMP-4 (2).", 18),
-        ("01 X1 USAGE COMPUTATIONAL-5 (2).", 18),
-        ("01 X1 USAGE COMPUTATIONAL (2).", 19),
-        ("01 X1 USAGE COMP (2).", 19),
+    // from 4.0 (GUID-2A637728). BIT is in GUID-BA7A2ACD of the English 2.1.
+    for (entry, first) in [
+        ("01 X1 USAGE BINARY (2).", "2.3"),
+        ("01 X1 USAGE COMP-4 (2).", "2.3"),
+        ("01 X1 USAGE COMPUTATIONAL-5 (2).", "2.3"),
+        ("01 X1 USAGE COMPUTATIONAL (2).", "4.0"),
+        ("01 X1 USAGE COMP (2).", "4.0"),
     ] {
-        assert_eq!(versions(entry, "DISPLAY X1."), before(level), "{entry}");
+        assert_eq!(versions(entry, "DISPLAY X1."), before(first), "{entry}");
     }
     assert_eq!(versions("01 X1 PIC 9(4) USAGE BINARY.", "DISPLAY X1."), Vec::<String>::new());
-    // ADDRESS OF before UP and DOWN from level 19: HRLHLHPDFC11IMG of the English 2.1 has pointer
+    // ADDRESS OF before UP and DOWN from 4.0: HRLHLHPDFC11IMG of the English 2.1 has pointer
     // names alone (HRLHLHPDFC03).
     let p = "01 P1 USAGE POINTER. 01 A PIC X(30).";
-    assert_eq!(versions(p, "SET ADDRESS OF A UP BY 2."), before(19));
-    assert_eq!(versions(p, "SET ADDRESS A DOWN BY 2."), before(19));
+    assert_eq!(versions(p, "SET ADDRESS OF A UP BY 2."), before("4.0"));
+    assert_eq!(versions(p, "SET ADDRESS A DOWN BY 2."), before("4.0"));
     assert_eq!(versions(p, "SET P1 UP BY 2."), Vec::<String>::new());
-    // Identifiers among the values of SET CONTENT from level 19 (GUID-924AD690 of the English 2.1:
+    // Identifiers among the values of SET CONTENT from 4.0 (GUID-924AD690 of the English 2.1:
     // literals alone).
     let arrays = "01 S STRING. 01 N BINARY-LONG OCCURS ANY.";
     let content = method(arrays, "SET CONTENT OF N TO (1 S)");
     assert_eq!(at(&content, "MF:19"), [""; 0]);
     assert_ne!(at(&content, "MF:18"), [""; 0]);
     assert_eq!(at(&method(arrays, "SET CONTENT OF N TO (1 2)"), "MF:16"), [""; 0]);
-    // INVALID KEY, NOT INVALID KEY and the end marker after a literal key or a value of a collection
-    // from level 18: GUID-129A6E5F and GUID-81641E74 of 2.1 to 2.2 Update 2 draw KEY identifier
-    // alone (GUID-07B98262, GUID-D45B9275), those of 2.3 the phrases; the key itself from 16
-    // (Cumulative Changes 12.0, p. 101).
+    // INVALID KEY, NOT INVALID KEY and the end marker of DELETE after a literal key or a value of a
+    // collection from 2.3: GUID-81641E74 of 2.1 to 2.2 Update 2 draws KEY identifier alone
+    // (GUID-D45B9275), that of 2.3 the phrases; the key itself from 16 (Cumulative Changes 12.0,
+    // p. 101). READ has them at each level: the example of GUID-07B98262 of 2.1 to 2.2 Update 2, read
+    // stringDictionary into val key "RUBBISH" invalid key ... not invalid key ... end-read.
     let dl = "01 S STRING. 01 D DICTIONARY[STRING STRING]. 01 L LIST[STRING].";
     for statement in [
-        "READ D INTO S KEY \"K\" INVALID KEY CONTINUE END-READ",
-        "READ D INTO S KEY \"K\" END-READ",
         "DELETE D KEY \"K\" NOT INVALID KEY CONTINUE",
         "DELETE L VALUE S END-DELETE",
     ] {
@@ -2632,10 +2628,15 @@ fn micro_focus_2x_later_syntax_by_level() {
         assert_eq!(at(&source, "MF:18"), [""; 0], "{statement}");
         assert_ne!(at(&source, "MF:17"), [""; 0], "{statement}");
     }
-    for statement in ["READ D INTO S KEY \"K\"", "DELETE L VALUE S"] {
+    for statement in [
+        "READ D INTO S KEY \"K\"",
+        "READ D INTO S KEY \"K\" INVALID KEY CONTINUE NOT INVALID KEY CONTINUE END-READ",
+        "READ D INTO S KEY \"K\" END-READ",
+        "DELETE L VALUE S",
+    ] {
         assert_eq!(at(&method(dl, statement), "MF:16"), [""; 0], "{statement}");
     }
-    // A constant field without a type and without a value from level 18: GUID-DFCD0020 of 2.1 to
+    // A constant field without a type and without a value from 2.3: GUID-DFCD0020 of 2.1 to
     // 2.2 Update 2 has the type-specifier required (GUID-AD6B1202); format 4 of the English 2.1
     // (HRLHLHPDF310IMG) has VALUE.
     let class = |entry: &str| format!("CLASS-ID. C1.\n{entry}\nEND CLASS C1.\n");
@@ -2656,12 +2657,13 @@ fn micro_focus_2x_later_syntax_by_level() {
     for values in ["(1)", "(\"a\")", "((1 2) (3 4))"] {
         assert_eq!(at(&method(arrays, &format!("SET CONTENT OF N TO {values}")), "MF:16"), [""; 0], "{values}");
     }
-    // PERFORM USING at every level from 16: COBCH1660 of 2.2 (GUID-2AE60433) names "the item specified in
-    // the PERFORM USING statement", though the pictures of PERFORM before 2.3 do not draw it (GUID-4FAFD785).
+    // PERFORM USING from 2.2: COBCH1660 of 2.2 (GUID-2AE60433) names "the item specified in
+    // the PERFORM USING statement", though the pictures of PERFORM before 2.3 do not draw it (GUID-4FAFD785); no page of 2.1 has it.
     let using = method(locals, "PERFORM USING U AS TYPE C1 = O\nCONTINUE\nEND-PERFORM");
     for level in ["MF:16", "MF:17", "MF:18", "MF:19"] {
         assert_eq!(at(&using, level), [""; 0], "{level}");
     }
+    assert_ne!(at(&using, "MF:2.1"), [""; 0]);
     // IMPLEMENTS of the OBJECT paragraph ends with a period to 11.0 in the Japanese pages; the English
     // pages of 11.0 and 12.0 draw none (HRLHLHPDZ114IMG), level 24.
     let object = |implements: &str| format!("CLASS-ID. C1.\nOBJECT. IMPLEMENTS I1{implements}\nEND OBJECT.\nEND CLASS C1.\n");
@@ -2670,14 +2672,16 @@ fn micro_focus_2x_later_syntax_by_level() {
         assert_eq!(at(&object("."), level), [""; 0], "{level}");
     }
     assert_eq!(at(&object(""), "MF"), [""; 0]);
-    // A constructor: statements without the header of the procedure division from 18 (GUID-123C80FB
-    // of 2.1 to 2.2 Update 2 draws [ procedure-division ], that of 2.3 the header apart). With the
-    // header, and in a method of another name, at every level.
+    // A constructor has statements without the header of the procedure division at every level: the
+    // example of GUID-AD6B1202 of 2.1 on, though GUID-123C80FB of 2.1 to 2.2 Update 2 draws
+    // [ procedure-division ].
     let constructor = |body: &str| format!("CLASS-ID C1.\nMETHOD-ID NEW.\n{body}\nEND METHOD.\nEND CLASS C1.\n");
     let headless = constructor("DISPLAY \"S1\".");
-    assert_eq!(at(&headless, "MF:18"), [""; 0]);
-    assert_ne!(at(&headless, "MF:17"), [""; 0]);
-    assert_ne!(at(&headless, "MF:16"), [""; 0]);
+    let example = "CLASS-ID C1.\n01 S STRING STATIC.\nMETHOD-ID NEW STATIC.\nSET S TO \"Hello world\"\nEND METHOD.\nEND CLASS C1.\n";
+    for version in &from_16 {
+        assert_eq!(at(&headless, &format!("MF:{version}")), [""; 0], "{version}");
+        assert_eq!(at(example, &format!("MF:{version}")), [""; 0], "{version}");
+    }
     let headed = constructor("PROCEDURE DIVISION.\nDISPLAY \"S1\".");
     assert_eq!(at(&headed, "MF:16"), [""; 0]);
     let other = "CLASS-ID C1.\nMETHOD-ID M1.\nDISPLAY \"S1\".\nEND METHOD.\nEND CLASS C1.\n";
@@ -6019,8 +6023,9 @@ fn micro_focus_by_the_diagrams_of_3_0() {
         );
         objections(&source, level)
     };
-    // READ ONLY is of 3.0 alone (lrpdf206 to 209); level 19 is 3.0 and 4.0, and 20 reports it.
-    assert_eq!(at("MF:19", file, fd, "CONTINUE."), [""; 0]);
+    // READ ONLY is of 3.0 alone (lrpdf206 to 209), not of 4.0, though both are level 19.
+    assert_eq!(at("MF:3.0", file, fd, "CONTINUE."), [""; 0]);
+    assert_ne!(at("MF:4.0", file, fd, "CONTINUE."), [""; 0]);
     assert_ne!(at("MF:20", file, fd, "CONTINUE."), [""; 0]);
     assert_ne!(micro_focus(file, fd, "CONTINUE."), [""; 0]);
     assert_eq!(micro_focus("", ws, "ADD N B GIVING N."), [""; 0]);
@@ -6399,6 +6404,18 @@ fn micro_focus_by_the_other_diagrams() {
     assert_eq!(xml(""), ["ORGANIZATION", "XD", "COUNT"]);
     assert_eq!(xml(&format!("{prexml}$SET NOPREPROCESS\n")), ["ORGANIZATION", "XD", "COUNT"]);
     assert!(xml(&format!("{prexml}$SET FLAG\"OSVS\" FLAGAS\"S\"\n")).contains(&"ORGANIZATION".to_string()));
+    // COUNT IN after the OCCURS clause of an entry of the XML syntax: the example of BKDIDIXMLES007 of 5.0 to 11.0
+    // (dixmle.htm of Server Express 4.0 SP2), `occurs 10 times count in library-book-count`. Without PREXML it is of 9.0 (HRLHLHPDF40F).
+    let counted = |flag: &str, dialect: &str| {
+        let data = "01 R1.\n05 B1 OCCURS 10 TIMES COUNT IN C1.\n10 F1 PIC X(80).\n01 C1 PIC 99.";
+        objections(&format!("{flag}{}", program(data, "CONTINUE.")), dialect)
+    };
+    for dialect in ["MF:12", "MF:16", "MF:5.0", "MF:8.0", "MF:9.0", "MF"] {
+        assert_eq!(counted(prexml, dialect), [""; 0], "{dialect}");
+    }
+    for dialect in ["MF:5.0", "MF:8.0"] {
+        assert_eq!(counted("", dialect), ["COUNT"], "{dialect}");
+    }
 }
 
 /// The communication module of Micro Focus up to level 12, the syntax of the standard of 1974, and
@@ -6739,7 +6756,7 @@ fn micro_focus_by_the_list_of_changes() {
     }
     // Format 5 of qualification, G1::N1 (HRLHLHCLANU045F001 of 9.0; Cumulative Changes 10.0, p. 22): a
     // qualified data name at every level, as only the analysis tells it from the access of a member
-    // of an object; it reports it before level 22 (qualification_with_colons in cobaltite-interp).
+    // of an object; it reports it before 9.0 (qualification_with_colons in cobaltite-interp).
     fn has(tree: &Rc<Tree>, name: &str) -> bool {
         tree.is_node_named(name) || tree.children().iter().any(|c| has(c, name))
     }
@@ -6874,7 +6891,8 @@ fn micro_focus_picture_symbol_and_thread_local_files_lhpdf204_lhpdf301() {
 /// by the lists of changes (Cumulative Changes 12.0): SHARING PARENT, EXTENSION, the SYNC
 /// statement and CALL ... GIVING before USING (2010 R4, pp. 103 and 104), DECLARE, GETTER, SETTER
 /// and INDEXER-ID (2.0, p. 101), ATTACH, DETACH, RUN of a delegate and delegates combined with +
-/// and - (2.2, p. 92). From level 18: ATTRIBUTE-ID (2.3, p. 81) and VOLATILE (2.3 Update 1, p. 75).
+/// and - (HRLHLHCPRO01U944 of the English 2.1; p. 92 has them under 2.2, but says that some of them were in
+/// versions before). From level 18: ATTRIBUTE-ID (2.3, p. 81) and VOLATILE (2.3 Update 1, p. 75).
 #[test]
 fn micro_focus_managed_by_level() {
     let by_level = |source: &str, level: u32| {
@@ -6933,7 +6951,7 @@ fn micro_focus_managed_by_level() {
 /// WrapPack 2, and the SELECT of the XML syntax (lhxmls01), whose CHECK VALIDITY came with 5.0 and whose
 /// LINE ADVANCING with 5.1: Server Express 4.0 SP2 has neither. What the pictures draw is in
 /// tests/diagrams/mf12. Levels 13 to 15 have no picture: there only what has a level of its own is reported,
-/// KEY of PERFORM (16) and = of SET (18).
+/// KEY of PERFORM (16), PERFORM USING (2.2) and = of SET (2.3).
 #[test]
 fn micro_focus_level_12_reports_what_its_pictures_do_not_draw() {
     let class = |clause: &str| format!("CLASS-ID C1 {clause}.\nEND CLASS C1.\n");
@@ -6950,7 +6968,7 @@ fn micro_focus_level_12_reports_what_its_pictures_do_not_draw() {
         (statement("PERFORM VARYING A THROUGH \"abc\" DISPLAY A END-PERFORM."), false),
         (statement("PERFORM VARYING KEY A THROUGH B DISPLAY A END-PERFORM."), false),
         (statement("PERFORM VARYING N AS BINARY-LONG FROM 1 BY 1 UNTIL N = 3 DISPLAY A END-PERFORM."), true),
-        (statement("PERFORM USING U AS STRING = A DISPLAY A END-PERFORM."), true),
+        (statement("PERFORM USING U AS STRING = A DISPLAY A END-PERFORM."), false),
         (statement("PERFORM USING AUTO U = A DISPLAY A END-PERFORM."), false),
         (statement("SET SIZE OF B = 5."), false),
     ] {
@@ -8678,6 +8696,46 @@ fn micro_focus_syntax_by_product() {
         (statement("JSON GENERATE A FROM G COUNT CHARACTERS IN N."), last.clone()),
         (statement("COMPUTE N = FUNCTION ULENGTH(A 1 2)."), last.clone()),
         (statement("MOVE C\"a\\n\" TO A."), last.clone()),
+        // Products of one level, where only the newer has the page.
+        // Named arguments, optional parameters (Cumulative Changes 12.0, p. 92) and PERFORM USING (COBCH1660,
+        // GUID-2AE60433 of 2.2): 2.2, not 2.1.
+        (in_method("INVOKE SELF::M2(PARAMETER X = 1)"), from("2.2")),
+        (class("METHOD-ID M1.\nPROCEDURE DIVISION USING BY VALUE P AS BINARY-LONG = 1.\nGOBACK.\nEND METHOD."), from("2.2")),
+        (in_method("PERFORM USING X AS STRING = \"a\"\nCONTINUE\nEND-PERFORM."), from("2.2")),
+        // 2.3, not 2.2 Update 2: SERIALIZABLE (GUID-FCE41781), ATTRIBUTE-ID (Cumulative Changes 12.0, p. 81), a constant without a type and a value
+        // (GUID-AD6B1202), = in SET (GUID-EB68BB01), [ANY] (p. 81), the phrases of DELETE after a literal key
+        // (GUID-D45B9275) and the number of bytes after BINARY (GUID-19C46888).
+        ("CLASS-ID C1 SERIALIZABLE.\nEND CLASS C1.\n".to_string(), from("2.3")),
+        ("ATTRIBUTE-ID AT1.\nEND ATTRIBUTE.\n".to_string(), from("2.3")),
+        (class("78 K1 PUBLIC."), from("2.3")),
+        (in_method("SET A = \"a\"."), from("2.3")),
+        (in_method("SET L TO TYPE OF List[ANY]."), from("2.3")),
+        (in_method("DELETE L KEY \"K\" NOT INVALID KEY CONTINUE END-DELETE."), from("2.3")),
+        (program("01 X1 USAGE BINARY (2).", "CONTINUE."), from("2.3")),
+        // 2.3 Update 1, not 2.3: VOLATILE and generic iterators (Cumulative Changes 12.0, p. 75).
+        (program("01 V PIC X VOLATILE.", "CONTINUE."), from("2.3U1")),
+        (class("ITERATOR-ID I1 YIELDING R AS T USING T.\nGOBACK.\nEND ITERATOR."), from("2.3U1")),
+        // 4.0, not 3.0: format 6 of ACCEPT, the phrases of CHAIN (HRLHLHPDF806), ADDRESS OF before UP (HRLHLHPDFC11IMG),
+        // the number of bytes after COMPUTATIONAL (GUID-2A637728), LENGTH without OF in INVOKE (HRLHLHPDF922IMG) and
+        // identifiers among the values of SET CONTENT (GUID-924AD690).
+        (statement("ACCEPT A FROM ENVIRONMENT A."), from("4.0")),
+        (statement("CHAIN \"P2\" ON EXCEPTION CONTINUE END-CHAIN."), from("4.0")),
+        (statement("SET ADDRESS OF G UP BY 2."), from("4.0")),
+        (program("01 X1 USAGE COMPUTATIONAL (2).", "CONTINUE."), from("4.0")),
+        (statement("INVOKE T \"M\" USING VALUE LENGTH A."), from("4.0")),
+        (in_method("SET CONTENT OF L TO (1 A)."), from("4.0")),
+        // 7.0, not 6.0: DYNAMIC LENGTH with format 22 of SET (Cumulative Changes 12.0, p. 45; HRLHLHPDFC03) and two functions of
+        // dates (p. 45).
+        (program("01 D PIC X DYNAMIC LENGTH LIMIT 20.", "CONTINUE."), from("7.0")),
+        (statement("SET LENGTH OF A TO 5."), from("7.0")),
+        (statement("MOVE FUNCTION TEST-DATE-YYYYMMDD(N) TO N."), from("7.0")),
+        (statement("MOVE FUNCTION TEST-DAY-YYYYDDD(N) TO N."), from("7.0")),
+        // 9.0, not 8.0: COUNT IN of OCCURS (HRLHLHPDF40F). CONTENT-OF (GUID-1DA1E20E) and parameterized sections
+        // (GUID-B01D26E1, GUID-BDFEB990) are not in 10.0 either.
+        (program("01 C PIC 9(4). 01 T1. 05 E PIC X OCCURS 5 TIMES COUNT IN C.", "CONTINUE."), from("9.0")),
+        (statement("MOVE FUNCTION CONTENT-OF(A) TO A."), nine.clone()),
+        (program("01 N BINARY-LONG.", "GOBACK.\nADDS SECTION (P1 AS BINARY-LONG) RETURNING R AS BINARY-LONG.\nMOVE P1 TO R.").replace("MAIN.\n", "MAIN SECTION.\n"), nine.clone()),
+        (statement("PERFORM ADDS(1 2) RETURNING N."), nine.clone()),
     ] {
         let clean = |version: &str| {
             let r = parse(&source, &format!("MF:{version}"));
@@ -8709,7 +8767,13 @@ fn micro_focus_syntax_by_product() {
     for source in [
         class("01 P1 STRING PROPERTY AS \"Q\" NO SET."),
         class("01 E1 TYPE D1 EVENT."),
-        in_method("PERFORM USING X AS STRING = \"a\"\nCONTINUE\nEND-PERFORM."),
+        // HRLHLHCPRO01U944 of the English 2.1 has them, though the list of changes names them under 2.2 (p. 92).
+        // GUID-AD6B1202 of 2.1 on: a constructor without the header of the procedure division.
+        class("METHOD-ID NEW.\nDISPLAY \"S1\".\nEND METHOD."),
+        in_method("ATTACH METHOD L::M2 TO I."),
+        in_method("DETACH METHOD L::M2 FROM I."),
+        in_method("INVOKE RUN L(1)."),
+        in_method("SET L TO L + METHOD L::M2."),
         in_method("SET L TO TABLE OF BINARY-LONG SIZE (I)."),
     ] {
         for version in all {

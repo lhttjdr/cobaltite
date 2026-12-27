@@ -5,8 +5,8 @@ place: procedure
 template: {}.
 icons: ANS85 | the box around the diagram of format 4
 note: INITIAL is not underlined.
-known: INSPECT ID1 CONVERTING ID2 TO ID3 BEFORE ID4 OR ID5 | MF:20 flagged (sourced) | the messages of 5.0 and 6.0 have COBCH0753, "OR phrase in INSPECT BEFORE/AFTER" (HRERRHSERRJG), though their pictures draw one operand, and no page says that it is an error
-known: INSPECT ID1 CONVERTING ID2 TO ID3 BEFORE "LIT3" OR "LIT4" | MF:20 flagged (sourced) | the same
+known: INSPECT ID1 CONVERTING ID2 TO ID3 BEFORE ID4 OR ID5 | MF:20,MF:6.0 flagged (sourced) | the messages of 5.0 and 6.0 have COBCH0753, "OR phrase in INSPECT BEFORE/AFTER" (HRERRHSERRJG), though their pictures draw one operand, and no page says that it is an error
+known: INSPECT ID1 CONVERTING ID2 TO ID3 BEFORE "LIT3" OR "LIT4" | MF:20,MF:6.0 flagged (sourced) | the same
 ---
 INSPECT identifier-1 CONVERTING { identifier-2 | literal-1 } TO { identifier-3 | literal-2 }
 [ { BEFORE | AFTER } [ INITIAL ] { identifier-4 <MF: [ OR identifier-5 ] ...> | literal-3 <MF: [ OR literal-4 ] ...> } ]
