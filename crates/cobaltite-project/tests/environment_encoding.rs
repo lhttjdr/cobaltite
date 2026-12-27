@@ -13,7 +13,9 @@ fn an_unknown_cobaltite_encoding_is_refused_not_utf8() {
     std::fs::create_dir_all(&root).unwrap();
     let program = root.join("P.cbl");
     std::fs::write(&program, "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n").unwrap();
-    // No other thread of this binary reads the environment.
+    // No other thread of this binary reads the environment. PREPROCESS(cobsql) would read the system configuration
+    // file of an Oracle of the machine.
+    std::env::remove_var("ORACLE_HOME");
     std::env::set_var("COBALTITE_ENCODING", "bogus");
     let refused = |root: &Path| Project::open(root).unwrap().settings_with(&program, &[]).refused;
     assert_eq!(refused(&root), vec!["Unknown encoding in COBALTITE_ENCODING: bogus".to_string()]);

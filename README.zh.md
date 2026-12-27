@@ -182,7 +182,7 @@ cobaltite help                                 # all options
 
 条件编译（`>>IF`、`$IF`）排除的行会被跳过；`-D NAME=VALUE` 定义其变量。制表位间隔 8 列，单词最长 63 个字符，除非 `--tab-length` 和 `--word-length` 另有指定；指定 `--dialect MF` 时制表位由 `SOURCETABSTOP` 决定，与之不同的 `--tab-length` 和任何 `--tab-stops` 都被拒绝。托管 COBOL 通常需要 `--format VARIABLE`，因为它的行会超过第 72 列。
 
-`-I` 添加一个拷贝簿文件夹。在这些文件夹之前先查哪个文件夹取决于方言：默认方言 IBM 查找当前文件夹，而不是程序的文件夹，所以请从程序所在的文件夹运行 Cobaltite，或者用 `-I` 加入该文件夹；Micro Focus 和 GnuCOBOL 查找程序的文件夹。见 [compatibility.md](docs/zh/dialects/compatibility/README.md) 中的"副本在哪里查找"。
+`-I` 添加一个拷贝簿文件夹。在这些文件夹之前先查哪个文件夹取决于方言：默认方言 IBM 和 GnuCOBOL 查找当前文件夹，而不是程序的文件夹，所以请从程序所在的文件夹运行 Cobaltite，或者用 `-I` 加入该文件夹；Micro Focus 查找程序的文件夹。见 [副本在哪里查找](docs/zh/dialects/compatibility/sources.md#副本在哪里查找)。
 
 ## 桌面应用程序
 

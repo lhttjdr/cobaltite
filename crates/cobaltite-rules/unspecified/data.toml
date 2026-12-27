@@ -101,5 +101,79 @@ scope = "MF"
 what = "the boundary on which SYNCHRONIZED puts a binary item of more than 8 bytes, of BINARY (n) and the like, of 19 to 38 digits or X(9) to X(16) of COMP-5, with IBMCOMP"
 searched = "HRLHLHCLANU935 gives words of up to 16 bytes, but boundaries of 2, 4 and 8 bytes; HRLHLHCLANU936 aligns an item to the boundary for its storage and names one of 4 only; HRLHLHCLANU937 puts records on 8; MFSYNC (HRCDRHCDIR83) names 2, 4 and 8; docs/evidence/README.md, T0596"
 
+[UDT052]
+name = "unspecified.data.bit-table-occurrences-mf"
+class = "unknown"
+scope = "MF"
+what = "where the occurrences of a table of bit data items or bit groups start, if an occurrence is not of whole bytes or the first does not start at a byte"
+searched = "Aligning Bit Data Items (HHPFCHPERF1K of 4.0 to 11.0, hyh1743705792303 of Visual COBOL 9.0) puts a bit item at the next bit after one of the same level and does not name OCCURS; HRLHLHPDF402, HRLHLHPDF40Q, HRLHLHPDF40V and the known issues of boolean data items (GUID-653C3E8B-0204-44A0-B1AE-F9FE26A5510B) allow such tables and do not tell it; docs/evidence/micro-focus.md#mf-bit-items"
+values = ["next-bit"]
+
+[UDT052.unguaranteed]
+value = "next-bit"
+why = "each occurrence starts at the bit after the one before, as ISO/IEC 1989 aligns each occurrence at a byte only with ALIGNED (13.18.1 of the draft of 2009); no page of Micro Focus tells what its compiler does"
+
+[UDT053]
+name = "unspecified.data.sql-areas-comp5-procobol"
+class = "unknown"
+scope = "SQL"
+what = "whether COMP5=YES of Pro*COBOL makes the COMP items of the SQLCA, the ORACA, the SQLDA and the status variable SQLCODE COMP-5"
+searched = "docs/evidence/sql.md#procobol-comp5-format: \"All COMP data items (if they are potential host variables)\" (Getting Started for Windows 10.2, A96113-04, 2-2) and \"all COMP, BINARY or COMP-4 data items\" (Visual COBOL 12.0, wsr1742952511382) against \"you must set the COBSQL directive MAKESYN to convert the COMP items in the SQLCA to COMP-5\" with comp5=yes (cpe1742952510998); the Programmer's Guides 10.2, 19 and 26 do not tell it"
+values = ["comp-5"]
+
+[UDT053.unguaranteed]
+value = "comp-5"
+why = "SQLLIB writes them in the order of the machine (Programmer's Guide 19c, F.1.2, GUID-5EBBE48C), as COMP5=YES has the host variables"
+
+[UDT054]
+name = "unspecified.data.aligned-mf"
+class = "unknown"
+scope = "MF"
+what = "where a bit data item or bit group with ALIGNED starts, if it would not be of whole bytes from a byte on without the clause"
+searched = "Aligning Bit Data Items (HHPFCHPERF1K of 4.0 to 11.0) tells where bit data items are when an ALIGNED clause is not specified, and no page describes the clause; the format of the data description entry (HRLHLHPDF402) does not have it, and the lists of reserved words have the word with ISO2002 only; docs/evidence/micro-focus.md#mf-bit-items"
+values = ["first-byte"]
+
+[UDT054.unguaranteed]
+value = "first-byte"
+why = "the item, each occurrence of a table and the group whose first item it is start at the first bit of the first available byte, as in ISO/IEC 1989 (13.18.1 and 8.5.1.5.3 of the draft of 2009); no page of Micro Focus tells what its compiler does"
+
+[UDT055]
+name = "unspecified.data.bit-comparison-lengths-mf"
+class = "unknown"
+scope = "MF"
+what = "whether a bit data item is equal to one, or to a boolean literal, of another length"
+searched = "Comparison of Nonnumeric Operands (HRLHLHPDF60C) extends the shorter operand with spaces, which no bit data item can have; Manipulating Bits (HHPTCHPTIP05, uyr1742952957772 of Visual COBOL 11.0) tests bit data items for equal or not equal and does not name lengths; HRLHLHPDF60A, HRLHLHPDF40G, HRLHLHPDF40Q and the known issues of boolean data items (GUID-653C3E8B) do not tell it; docs/evidence/micro-focus.md#mf-bit-items"
+values = ["zeros"]
+
+[UDT055.unguaranteed]
+value = "zeros"
+why = "the shorter operand is extended with zeros on the right, as ISO/IEC 1989 compares boolean operands (8.8.4.1.1.7 of the draft of 2009) and as MOVE pads bit data items (HHPTCHPTIP05); no page of Micro Focus tells what its compiler does"
+
+[UDT056]
+name = "unspecified.data.bits-with-group-mf"
+class = "unknown"
+scope = "MF"
+what = "what a MOVE between an alphanumeric group and a bit data item which is not of whole bytes from a byte on does, or one of a boolean literal to such a group, and how a bit data item or boolean literal is compared with one"
+searched = "MOVE (HRLHLHPDFA02) moves groups without conversion, and Relation Conditions (HRLHLHPDF60A, HRLHLHPDF60C) compares them as nonnumeric operands; neither tells which bytes the bits are, and HRLHLHPDF40V, Aligning Bit Data Items (HHPFCHPERF1K), Manipulating Bits (HHPTCHPTIP05) and the known issues of boolean data items (GUID-653C3E8B) do not name groups there; docs/evidence/micro-focus.md#mf-bit-items"
+
+[UDT057]
+name = "unspecified.data.bits-by-type-mf"
+class = "unknown"
+scope = "MF"
+what = "what a bit data item without a VALUE has at the start with INIT-BY-TYPE"
+searched = "INIT-BY-TYPE (GUID-FC6FFD2F) names alphabetic, alphanumeric, edited, numeric, index and pointer items, not boolean ones; VALUE (HRLHLHPDF40R) and the known issues of boolean data items (GUID-653C3E8B) do not tell it; docs/evidence/micro-focus.md#mf-bit-items"
+
+[UDT058]
+name = "unspecified.data.private-same-name-mf"
+class = "unknown"
+scope = "MF"
+what = "which method INVOKE SELF executes in a method of a class which has a PRIVATE method of that name, for an object of a subclass which has one of the same name too"
+searched = "METHOD-ID (HRLHLHPDFX06) and the pages of methods and access modifiers (L~sgAzfTLui2B4yRxcgBDA, k9VLM2C8h_uoyUoj037N2Q of Visual COBOL 12.0) tell from where a PRIVATE method may be invoked and not whether it is inherited; the books of native OO COBOL do not know the word, and no compiler message names the case; docs/evidence/micro-focus.md#mf-oo-private-same-name"
+values = ["subclass"]
+
+[UDT058.unguaranteed]
+value = "subclass"
+why = "the method is found by its name from the class of the object on, as any other method, so that of the subclass is executed; no page of Micro Focus tells whether a PRIVATE one is"
+
 [retired]
 UDT011 = "proposed by the inventory (T0356) for BINARY (n) with fewer bytes than its picture needs, which is UDT046 (T0463)"

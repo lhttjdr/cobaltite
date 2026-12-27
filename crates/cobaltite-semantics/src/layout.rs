@@ -7,7 +7,8 @@ use cobaltite_rules::{AfterTable, Bits, Boundaries, Placing, Rules};
 
 use crate::calls::text_in;
 use crate::picture::PictureSettings;
-use crate::storage::{has_untold_boundary, size_of, sync_alignment, NoSize};
+use crate::picture::Category;
+use crate::storage::{has_untold_boundary, size_of, sync_alignment, NoSize, MOST_BITS};
 use crate::syntax::{has_text, name_of};
 use crate::*;
 use crate::ids;
@@ -45,6 +46,17 @@ struct Layouter<'a> {
     table_alignment: u64,
 }
 
+/// [MF] An item directly in a bit group. The bits are counted from the start of the group.
+struct BitPlace {
+    item: ItemId,
+    /// The next bit when the item comes, or where what it redefines starts.
+    before: u64,
+    /// Where it starts: at `before`, or with ALIGNED at the next byte.
+    start: u64,
+    /// The bits of one occurrence.
+    length: u64,
+}
+
 impl Layouter<'_> {
     /// Lays out an item at `offset`. The sizes of its parts are worked out
     /// (and problems reported) even if the offset is not known.
@@ -58,6 +70,25 @@ impl Layouter<'_> {
             let text = format!("the length of {name} is not known: it has DYNAMIC LENGTH, so its length varies at run time");
             self.p.issue(Certainty::Unsure, ids::LAYOUT_LENGTH, &node, text);
             return None;
+        }
+        if let Some((id_of_issue, text)) = self.bit_problem(id) {
+            let node = self.p.items[id].node.clone();
+            let certainty = if id_of_issue == ids::LAYOUT_LENGTH && self.p.gaps.is_empty() { Certainty::Sure } else { Certainty::Unsure };
+            self.p.issue(certainty, id_of_issue, &node, text);
+            return None;
+        }
+        if let Some(length) = self.packed_bits(id, 0).filter(|_| self.is_table_of_bits(id) && self.p.items[id].parent.is_none()) {
+            // It starts at a byte, as all of level 1 and 77 (HHPFCHPERF1K).
+            if !self.is_bit_place_told(id, 0) {
+                return None;
+            }
+            if length % 8 != 0 {
+                self.place_bits(id, offset, 0, length, moves);
+                if self.p.items[id].layout.is_some() {
+                    self.place_in_bit_group(id, offset, 0, moves);
+                }
+                return None;
+            }
         }
         let size = if self.p.items[id].is_group() { self.group(id, offset, moves) } else { self.elementary(id) };
         let size = if self.is_even() && self.has_even_problem(id, size) { None } else { size };
@@ -74,7 +105,9 @@ impl Layouter<'_> {
             }
         };
         if let (Some(offset), Some(size), Some(occurrences)) = (offset, size, occurrences) {
-            self.p.items[id].layout = Some(Layout { offset, size, occurrences, moves, assumed: false });
+            // It starts at a byte: others follow in `place_bits`.
+            let bits = self.packed_bits(id, 0).and_then(|length| BitSpan::new(0, length));
+            self.p.items[id].layout = Some(Layout { offset, size, occurrences, moves, assumed: false, bits });
         }
         size
     }
@@ -310,19 +343,43 @@ impl Layouter<'_> {
         // Bits taken of the byte before `next`.
         let mut bit = 0;
         for &c in &children {
-            if let Some(length) = self.packed_bits(c) {
+            if self.packed_bits(c, 0).is_some() {
                 let target = self.p.items[c].redefines;
-                let (at, first) = match target {
+                if target.is_none() && self.is_aligned(c) && !self.rules.has_micro_focus_bits() {
+                    bit = 0;
+                }
+                let (mut at, mut first) = match target {
                     Some(t) => (self.p.items[t].layout.map(|l| l.offset), self.bits.get(&t).copied().unwrap_or(0)),
                     None if self.p.items[c].after_gap => (None, 0),
                     None => (next.map(|n| if bit > 0 { n - 1 } else { n }), bit),
                 };
+                if !self.is_bit_place_told(c, if at.is_some() { first } else { 0 }) {
+                    // Nor is it told where the items after it are.
+                    (next, bit) = (None, 0);
+                    continue;
+                }
+                if first > 0 && target.is_none() && self.rules.has_micro_focus_bits() && self.starts_at_byte(c) {
+                    // The first bit of the first available byte, the value of the point UDT054.
+                    (at, first) = (next, 0);
+                }
+                let Some(length) = self.packed_bits(c, first) else {
+                    // It redefines an item whose place is not known, which is reported there.
+                    (next, bit) = (None, 0);
+                    continue;
+                };
                 let end = first + self.place_bits(c, at, first, length, moves);
+                self.place_in_bit_group(c, at, first, moves);
+                moves |= self.moves_others(c);
                 if target.is_none() {
                     bit = end % 8;
                     next = at.map(|a| a + end.div_ceil(8));
+                } else if let (Some(n), Some(a)) = (next, at) {
+                    // A redefinition can be longer than what it redefines.
+                    let taken = if bit > 0 { 8 * (n - 1) + bit } else { 8 * n };
+                    let taken = taken.max(8 * a + end);
+                    (next, bit) = (Some(taken.div_ceil(8)), taken % 8);
                 } else {
-                    next = next.zip(at).map(|(n, a)| n.max(a + end.div_ceil(8)));
+                    next = None;
                 }
                 continue;
             }
@@ -330,6 +387,14 @@ impl Layouter<'_> {
                 bit = 0;
             }
             let (at, moved) = match self.p.items[c].redefines {
+                // Bytes cannot begin within one.
+                Some(t) if self.bits.contains_key(&t) && self.rules.has_micro_focus_bits() => {
+                    let name = |i: ItemId| self.p.items[i].name.clone().unwrap_or_else(|| "FILLER".into());
+                    let text = format!("where {} is cannot be shown: it redefines {}, which does not start at a byte", name(c), name(t));
+                    let node = self.p.items[c].node.clone();
+                    self.p.issue(Certainty::Unsure, ids::LAYOUT_BITS, &node, text);
+                    (None, false)
+                }
                 Some(t) => {
                     let l = self.p.items[t].layout;
                     (l.map(|l| l.offset), l.is_some_and(|l| l.moves))
@@ -339,6 +404,10 @@ impl Layouter<'_> {
             };
             self.place(c, at, moved);
             let end = self.p.items[c].layout.map(|l| l.offset + l.total());
+            if next.zip(end).is_some_and(|(n, e)| e >= n) {
+                // Also one which redefines bits and ends with their last byte has taken all of it.
+                bit = 0;
+            }
             next = match (next, end) {
                 (Some(n), Some(e)) => Some(n.max(e)),
                 _ => None,
@@ -402,10 +471,46 @@ impl Layouter<'_> {
         Some(size)
     }
 
-    /// The bits of an item which follows others without going to the next
-    /// byte, i.e. USAGE BIT without SYNCHRONIZED.
-    fn packed_bits(&self, id: ItemId) -> Option<u64> {
+    fn is_aligned(&self, id: ItemId) -> bool {
+        self.p.items[id].node.has_child("alignedClause")
+    }
+
+    /// [MF] Whether a bit data item or bit group has ALIGNED, or starts with an item which has it: a group and its first item
+    /// start at the same bit (8.5.1.5.3 of the draft of ISO/IEC 1989 of 2009).
+    fn starts_at_byte(&self, id: ItemId) -> bool {
+        self.is_aligned(id) || self.p.items[id].is_group() && self.p.items[id].children.first().is_some_and(|&c| self.starts_at_byte(c))
+    }
+
+    /// [MF] Whether ALIGNED is in the group, so that where its items are depends on where it starts.
+    fn has_aligned_inside(&self, id: ItemId) -> bool {
+        self.p.items[id].children.iter().any(|&c| self.is_aligned(c) || self.has_aligned_inside(c))
+    }
+
+    /// [MF] The bits from the start of one occurrence to that of the next: with ALIGNED each starts at a byte (the value of
+    /// the point UDT054), without it at the next bit (that of UDT052).
+    fn bits_between_occurrences(&self, id: ItemId, length: u64) -> u64 {
+        if self.rules.has_micro_focus_bits() && self.starts_at_byte(id) { length.next_multiple_of(8) } else { length }
+    }
+
+    /// The bits of an item, one occurrence of it, which follows others without going to the next
+    /// byte, i.e. USAGE BIT without SYNCHRONIZED; for Micro Focus also with it, as it does not
+    /// change where bit data items are (HHPFCHPERF1K), and those of a bit group. The item starts at the bit `first` of its
+    /// byte, on which the bits of a group with ALIGNED in it depend.
+    fn packed_bits(&self, id: ItemId, first: u64) -> Option<u64> {
         let item = &self.p.items[id];
+        if self.rules.has_micro_focus_bits() {
+            self.rules.storage.bit.filter(|b| *b == Bits::Packed)?;
+            // Where the items after a table are does not depend on DEPENDING ON here, see `moves_others`.
+            let is_known = item.occurs.is_none_or(|o| o.max.is_some());
+            return match item.is_group() {
+                _ if !is_known => None,
+                true if item.bit_group && self.bit_problem(id).is_none() => self.bit_places(id, first).map(|(_, bits)| bits),
+                false if item.usage == Usage::Bit && !self.is_even() && size_of(item.picture.as_ref(), &item.usage, item.sign, self.rules).is_ok() => {
+                    item.picture.as_ref().map(|p| p.positions as u64)
+                }
+                _ => None,
+            };
+        }
         let with_tables = match self.rules.storage.bit? {
             Bits::Packed => true,
             Bits::PackedExceptTables => false,
@@ -419,24 +524,159 @@ impl Layouter<'_> {
         if packs { item.picture.as_ref().map(|p| p.positions as u64) } else { None }
     }
 
+    /// [MF] Whether the item is of bits and has OCCURS with more than one occurrence.
+    fn is_table_of_bits(&self, id: ItemId) -> bool {
+        self.rules.has_micro_focus_bits() && self.packed_bits(id, 0).is_some() && self.p.items[id].occurs.and_then(|o| o.max).is_some_and(|n| n > 1)
+    }
+
+    /// [MF] Whether it is told where the bit data item or bit group `id` is, and what is in it, if the next bit is `first` of
+    /// its byte; if not, that is reported. Of two things no page tells it, unless all of it is of whole bytes from a byte on:
+    /// - where the occurrences of a table start, the point UDT052, for which `next-bit` is what [`Self::place_bits`] does;
+    /// - what ALIGNED does, which HHPFCHPERF1K only names, the point UDT054, for which `first-byte` is what
+    ///   [`Self::starts_at_byte`] and [`Self::bits_between_occurrences`] tell.
+    fn is_bit_place_told(&mut self, id: ItemId, first: u64) -> bool {
+        let Some(length) = self.packed_bits(id, 0).filter(|_| self.rules.has_micro_focus_bits()) else { return true };
+        let is_table = self.is_table_of_bits(id);
+        let is_of_bytes = first % 8 == 0 && (!is_table || length % 8 == 0);
+        let node = self.p.items[id].node.clone();
+        let name = self.p.items[id].name.clone().unwrap_or_else(|| "FILLER".into());
+        let mut first = first % 8;
+        if self.starts_at_byte(id) && !is_of_bytes {
+            if let Err(refusal) = registry().decide("UDT054", &self.rules.unspecified).noted() {
+                let text = refusal.with(&format!("not supported: {name}, which has ALIGNED, or starts with an item which has it, and is not of whole bytes from a byte on without it"));
+                self.p.issue(Certainty::Sure, ids::LAYOUT_BITS, &node, text);
+                return false;
+            }
+            if first > 0 && self.p.items[id].redefines.is_some() {
+                let text = format!("where {name} is is not known: it has ALIGNED and redefines an item which does not start at a byte");
+                self.p.issue(Certainty::Unsure, ids::LAYOUT_BITS, &node, text);
+                return false;
+            }
+            first = 0;
+        } else if is_table && !is_of_bytes {
+            if let Err(refusal) = registry().decide("UDT052", &self.rules.unspecified).noted() {
+                let text = refusal.with(&format!("not supported: the table {name} of bit data items, whose occurrences are not of whole bytes from a byte on"));
+                self.p.issue(Certainty::Sure, ids::LAYOUT_BITS, &node, text);
+                return false;
+            }
+        }
+        if !self.p.items[id].is_group() {
+            return true;
+        }
+        let Some((places, _)) = self.bit_places(id, first) else {
+            let text = format!("where {name} is is not known: ALIGNED is in a table whose occurrences do not start at a byte");
+            self.p.issue(Certainty::Unsure, ids::LAYOUT_BITS, &node, text);
+            return false;
+        };
+        places.into_iter().all(|p| self.is_bit_place_told(p.item, (first + p.before) % 8))
+    }
+
+    /// [MF] The items directly in a bit group, which starts at the bit `first` of its byte, and the bits of the group: "data items contained within a bit group are allocated in storage in accordance with"
+    /// Aligning Bit Data Items (HRLHLHPDF40V), so one after the other. `None` if that is not known of one of them.
+    fn bit_places(&self, id: ItemId, first: u64) -> Option<(Vec<BitPlace>, u64)> {
+        let item = &self.p.items[id];
+        let mut places: Vec<BitPlace> = Vec::new();
+        let mut next = 0;
+        for &c in &item.children {
+            let before = match self.p.items[c].redefines {
+                Some(t) => places.iter().find(|p| p.item == t)?.start,
+                None if self.p.items[c].after_gap => return None,
+                None => next,
+            };
+            let is_moved = self.p.items[c].redefines.is_none() && self.starts_at_byte(c);
+            let start = if is_moved { (first + before).next_multiple_of(8) - first } else { before };
+            let length = self.packed_bits(c, (first + start) % 8)?;
+            places.push(BitPlace { item: c, before, start, length });
+            let others = self.p.items[c].occurs.and_then(|o| o.max).unwrap_or(1).saturating_sub(1);
+            next = next.max(start + others * self.bits_between_occurrences(c, length) + length);
+        }
+        // With ALIGNED in it, the occurrences of a table are alike only if each starts at a byte.
+        let is_table = item.occurs.and_then(|o| o.max).is_some_and(|n| n > 1);
+        if is_table && self.has_aligned_inside(id) && !self.starts_at_byte(id) && (first > 0 || next % 8 != 0) {
+            return None;
+        }
+        (!item.incomplete).then_some((places, next))
+    }
+
+    /// [MF] Places what is in the bit group `id`, which starts at the bit `first` of the byte `offset`.
+    fn place_in_bit_group(&mut self, id: ItemId, offset: Option<u64>, first: u64, moves: bool) {
+        if !self.p.items[id].is_group() {
+            return;
+        }
+        // If the occurrences of the group cannot be shown, nor can what is in them.
+        let offset = offset.filter(|_| self.p.items[id].layout.is_some());
+        for p in self.bit_places(id, first).map(|(places, _)| places).unwrap_or_default() {
+            let at = first + p.start;
+            let offset = offset.map(|o| o + at / 8);
+            self.place_bits(p.item, offset, at % 8, p.length, moves);
+            self.place_in_bit_group(p.item, offset, at % 8, moves);
+        }
+    }
+
+    /// [MF] What is wrong with a bit group, or not known of it or of a bit data item, with the id of the issue.
+    fn bit_problem(&self, id: ItemId) -> Option<(&'static str, String)> {
+        let item = &self.p.items[id];
+        if !self.rules.has_micro_focus_bits() || self.rules.storage.bit != Some(Bits::Packed) {
+            return None;
+        }
+        let name = |i: ItemId| self.p.items[i].name.clone().unwrap_or_else(|| "FILLER".into());
+        let is_bit = item.usage == Usage::Bit && !item.is_group() || item.bit_group && item.is_group();
+        if is_bit && self.is_even() {
+            return Some((ids::LAYOUT_ALIGNMENT, format!("where {} is aligned is not known: RM/COBOL, whose SYNCHRONIZED counts here, has no USAGE BIT", name(id))));
+        }
+        let is_first = item.is_group() && item.bit_group && item.parent.is_none_or(|p| !self.p.items[p].bit_group);
+        if !is_first {
+            return None;
+        }
+        let wrong = |text: String| Some((ids::LAYOUT_LENGTH, format!("the length of {} is not known: {text} (HRLHLHPDF40V)", name(id))));
+        let mut todo = vec![id];
+        while let Some(i) = todo.pop() {
+            let item = &self.p.items[i];
+            if item.is_group() {
+                if !item.bit_group {
+                    return wrong(format!("{} in it is no bit group, which the groups in one with GROUP-USAGE BIT have to be", name(i)));
+                }
+                if item.node.has_child("groupUsageClause") && item.node.has_child("usageClause") {
+                    return wrong(format!("{} has both GROUP-USAGE BIT and a USAGE clause", name(i)));
+                }
+                todo.extend(item.children.iter().rev());
+            } else if item.usage != Usage::Bit || item.picture.as_ref().is_some_and(|p| p.category != Category::Boolean) {
+                return wrong(format!("{} in it is not of USAGE BIT with a picture of 1, which the items in one with GROUP-USAGE BIT have to be", name(i)));
+            } else if item.picture.is_some() || !item.node.has_child("pictureClause") {
+                // A picture which is wrong by itself is reported where it is read.
+                if let Err(NoSize::Wrong(why)) = size_of(item.picture.as_ref(), &item.usage, item.sign, self.rules) {
+                    return Some((ids::LAYOUT_LENGTH, format!("the length of {} is not known, as that of {} in it is not: {why}", name(id), name(i))));
+                }
+            }
+        }
+        // ALIGNED in it can add filler bits, as many as where it starts makes necessary; no page tells whether they count.
+        let least = (0..8).filter_map(|first| self.bit_places(id, first)).map(|(_, bits)| bits).min();
+        match self.bit_places(id, 0).and(least) {
+            Some(bits) if bits > MOST_BITS => wrong(format!("a bit group has at most {MOST_BITS} bits, not {bits}")),
+            Some(_) => None,
+            None => Some((ids::LAYOUT_BITS, format!("the length of {} is not known: how many bits an item in it has, or where it is, is not known", name(id)))),
+        }
+    }
+
     /// Gives the bytes which have bits of the item. Returns the bits taken
     /// by all occurrences.
     fn place_bits(&mut self, id: ItemId, offset: Option<u64>, first: u64, length: u64, moves: bool) -> u64 {
         if first > 0 {
             self.bits.insert(id, first);
         }
+        let between = self.bits_between_occurrences(id, length);
         let item = &mut self.p.items[id];
         let occurrences = item.occurs.and_then(|o| o.max).unwrap_or(1);
-        if occurrences == 1 || (first == 0 && length % 8 == 0) {
+        if occurrences == 1 || (first == 0 && between % 8 == 0) {
             let size = (first + length).div_ceil(8);
-            item.layout = offset.map(|offset| Layout { offset, size, occurrences, moves, assumed: false });
+            item.layout = offset.map(|offset| Layout { offset, size, occurrences, moves, assumed: false, bits: BitSpan::new(first, length) });
         } else {
             let node = item.node.clone();
             let name = item.name.clone().unwrap_or_else(|| "FILLER".into());
             let text = format!("where {name} is cannot be shown: its occurrences do not start at a byte");
             self.p.issue(Certainty::Unsure, ids::LAYOUT_BITS, &node, text);
         }
-        length * occurrences
+        occurrences.saturating_sub(1) * between + length * occurrences.min(1)
     }
 
     /// Whether items after this one may move. If the rules do not tell, they may.
@@ -506,7 +746,7 @@ impl Layouter<'_> {
             let end = b.offset + b.total();
             if end >= a.offset {
                 self.p.items[i].layout =
-                    Some(Layout { offset: a.offset, size: end - a.offset, occurrences: 1, moves: a.moves, assumed: false });
+                    Some(Layout { offset: a.offset, size: end - a.offset, occurrences: 1, moves: a.moves, assumed: false, bits: None });
             }
         }
     }

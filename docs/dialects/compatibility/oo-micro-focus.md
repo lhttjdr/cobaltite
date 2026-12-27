@@ -16,6 +16,10 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
 - `CLASS-ID` with `INHERITS FROM` and `DATA IS PROTECTED`, `PRIVATE` or `RESTRICTED`.
 - A class without `INHERITS` is the root of a hierarchy of its own: its class object still has `new` of the metaclass Behavior, but its objects have no method of Base (11.3).
 - The names of the classes of `CLASS-CONTROL` as values, after `USING` of `INVOKE` and in `SET`: "It creates a data item for each class named. At run-time, these data items hold an object handle to the class object" (5.1.2); not into an object reference of a class.
+- `SET` into an object reference of a class takes an object of that class or of one which inherits from it (HRLHLHPDF40Q, the reference without `FACTORY`); else the run ends there.
+  - A class of the class library inherits from the one under "Superclass" on its page: `CharacterArray` from `Array` (clchar00), a collection from `Collection` (clcoll00), all but a few from `Base`.
+  - `CobolPicX32` is `cobolpicx` data of 32 characters (clpi3200); `PicXToObject` is an association of such a key and an object (clpixt00), `CobolComp5Association` one of a `pic x(4) comp-5` key and an object (clcmpa00).
+  - A class object is an object of `Behavior` (clbeha00), whichever class it is of, and not of its own class: that takes a reference with `FACTORY` (HRLHLHPDF40Q; `SET` of a class-name, HRLHLHPDFC03).
 
 The data of classes and objects:
 
@@ -102,6 +106,20 @@ Refused:
 ## Methods and INVOKE
 
 - `METHOD-ID` with the name as a literal or a word; `USING`, also `BY VALUE`, and `RETURNING`, which are as for a program which is called (11.6.1, 13.1.13 of lrpdf9); `LOCAL-STORAGE`, `EXIT METHOD`.
+- `METHOD-ID` with `PUBLIC`, `PRIVATE`, `PROTECTED`, `INTERNAL`, `FINAL`, `OVERRIDE` and `SYNC`, and with `STATIC` in the `CLASS-OBJECT` paragraph (HRLHLHPDFX06).
+  - They change nothing in a correct program: they tell who may invoke or override the method, and a method is found by its name from the class of the object on, with `OVERRIDE` or without.
+  - `SYNC`, "equivalent to wrapping the whole method in a SYNC statement", keeps other threads out, and a program has only one: `START` of a thread (HRLHLHPDFC05) and ThreadedCallback (clmclb02) are refused, and there are no `CBL_THREAD_…` routines (test `micro_focus_starts_no_threads_hrlhlhpdfc05`). The `SYNC` statement itself is refused.
+  - Not checked: that a program keeps to them, such as an `INVOKE` of a `PRIVATE` method from another class, or an `OVERRIDE` without such a method in a superclass.
+  - Test `micro_focus_method_modifiers_which_change_nothing_hrlhlhpdfx06`, and `oo-method-modifiers-mf` compiled and in Java.
+- `ABSTRACT` in `METHOD-ID` (HRLHLHPDFX06), with an empty `PROCEDURE DIVISION` or none.
+  - Refused before anything runs: a class without `ABSTRACT` which has such a method, or inherits one that no class between overrides, as it "must be overridden in every derived class that is not itself ABSTRACT"; and `ABSTRACT` in the `CLASS-OBJECT` paragraph or in a class extension. A class extension does not count as overriding. `check` does not report it, and a superclass which is not among the sources is not checked.
+  - Tests `micro_focus_abstract_methods_and_properties_hrlhlhpdfx06`, `micro_focus_abstract_methods_refused_hrlhlhpdfx06`, and `oo-method-abstract-mf` compiled and in Java.
+- `GET PROPERTY` and `SET PROPERTY` in `METHOD-ID` (HRLHLHPDFX06): the name of the method is `GET` or `SET` and that of the property in upper case, by which the program invokes it.
+  - Refused before anything runs: `GET PROPERTY` with `USING` or without `RETURNING`; `SET PROPERTY` without exactly one parameter, or with `RETURNING`; `AS` with a literal.
+  - Test `micro_focus_property_methods_refused_hrlhlhpdfx06`, and `oo-method-abstract-mf` compiled and in Java.
+- A method with the name of a `PRIVATE` one of a superclass is refused by default ([UDT058](../../unspecified-behaviour.md#registered-points)): no page tells which of the two `INVOKE SELF` executes in the superclass ([evidence](../../evidence/micro-focus.md#mf-oo-private-same-name)).
+  - `UDT058=unguaranteed` executes that of the class of the object, with a warning.
+  - Test `micro_focus_private_method_of_the_same_name_udt058_hrlhlhpdfx06`, and `oo-method-private-mf` compiled and in Java.
 - `INVOKE` of a class, an object reference, `SELF`, `SELFCLASS`, `SUPER` and `NIL`, with the name of the method as a literal or in an item.
 - `USING` `BY REFERENCE`, `BY CONTENT` and `BY VALUE`, with `SELF`, `SELFCLASS`, `NIL` and the names of classes as arguments too; `RETURNING` and `GIVING`.
 - For Micro Focus, unlike ISO2002, `BY CONTENT`, `BY VALUE` and the name in an item are for any object reference (13.1.13 of lrpdf9, HRLHLHPDF90D).
@@ -116,6 +134,11 @@ If none has it, Base sends "doesNotUnderstand" back to the object (11.3.1):
 
 Refused:
 
+- The phrases of `METHOD-ID` which change what the method does or how it is found (HRLHLHPDFX06), before anything runs, by `run`, compiling and Java; what to write instead: [the user guide](../../using/methods.md).
+  - `STATIC` in the `OBJECT` paragraph, "accessed through the class rather than an instance of the class".
+  - `EXTENSION`, which adds the method to the class of its first parameter.
+  - `REDEFINE`, with which the class in the description of the object reference tells the method.
+  - `ASYNC`, `ASYNC-VALUE` and `ASYNC-VOID` of .NET (L~sgAzfTLui2B4yRxcgBDA of Visual COBOL 12.0).
 - `SELFCLASS` in a class method, which is the metaclass Behavior.
 - A "doesNotUnderstand" of a class's own with parameters or `RETURNING`, or for an `INVOKE` with `RETURNING`, as the manual does not tell what it gets (the message it gets from "whatdidntIUnderstand", clbase25); and a message which an object of a class without Base has no method for.
 - `ON EXCEPTION` of `INVOKE`: it is in none of the formats of Micro Focus which were checked, the images of Server Express 2.0 (lrooxt14) and of Enterprise Developer and Visual COBOL 3.0 to 11.0 (lrpdf922, HRLHLHPDF922), and the text of INVOKE in all of these, in Object COBOL 4.1 (lrooxt) and in Net Express 3.0, 3.1 and 4.0 (lrpdf9, lrooxt) tells of no exception or overflow; search record in [evidence.md](../../evidence/micro-focus.md#mf-oo-invoke-on-exception).
@@ -131,7 +154,7 @@ The `INVOKED` phrase of a `PROCEDURE DIVISION` header belongs to a method of an 
 - `NIL`, "an object reference referencing a nil object", which the Checker inserts into each program (11.7): it is null, as "An object handle with value x"0000" always refers to the NilObject" (14.2.1).
 - It is no reserved word in Visual COBOL (HRLHLHARES01U005), so an item of that name is used instead.
 - Object references are `NULL` at first, also where the other data is spaces: "A data item of class object is initialized to null" (lrpdf4, HRLHLHPDF40R).
-- `INITIALIZE` sets them as pointers (HRLHLHPDF90B): to `NULL` with INITPTR, to identifier-2 of `REPLACING OBJECT-REFERENCE`, and FASTINIT copies them.
+- `INITIALIZE` sets them as pointers (HRLHLHPDF90B): to `NULL` with INITPTR, which is the default from `LANGLEVEL"15"` on, to identifier-2 of `REPLACING OBJECT-REFERENCE`, and FASTINIT copies them.
 
 Messages to a null object reference, and so to `NIL`, go to the NilObject, "the object invoked whenever you try to invoke an object with a null object reference" (clnill00, 10.6.1):
 
@@ -151,7 +174,7 @@ Refused, of the NilObject (clnill02):
 
 ## The instance-of condition
 
-`object-identifier-1 IS [NOT] INSTANCE OF [FACTORY OF] class-name-1 [ONLY]` is executed as HRLHLHPDF60M tells it, for objects of classes written in COBOL; what the page does not tell is refused (test `micro_focus_instance_of_hrlhlhpdf60m`).
+`object-identifier-1 IS [NOT] INSTANCE OF [FACTORY OF] class-name-1 [ONLY]` is executed as HRLHLHPDF60M tells it, for objects of classes written in COBOL and of the class library; what the page does not tell is refused (test `micro_focus_instance_of_hrlhlhpdf60m`).
 
 - True for an instance of the class or of a subclass (general rule 1); with `ONLY` not of a subclass (rule 3).
 - With `FACTORY`, true for the class object of the class (rules 2 and 4).
@@ -162,7 +185,7 @@ Refused where it is evaluated:
 
 - the class object of a subclass with `FACTORY` and without `ONLY`: rule 2 tells only of the factory of the class itself, while rule 4 adds "and not one of its subclasses";
 - a class object tested without `FACTORY`, against any class: its metaclass is Behavior, which inherits from Base, and the page tells only of instances there;
-- an object of the class library which is not written in COBOL, such as a CharacterArray, whose hierarchy is not held here;
+- data of an intrinsic class or an Association with `ONLY`, and the class object of one with `FACTORY`, if it is of the class asked for or inherits from it: it can be of a clone, and no page tells whether a clone is the class itself. CobolPicX32, PicXToObject and CobolComp5Association are such clones (clpi3200, clpixt00, clcmpa00), known by their templates;
 - a class extension as class-name-1, which adds methods to a class and has no objects of its own.
 
 Refused before the program runs: below level 12 of Micro Focus, as the condition came with Net Express 4.0 and Server Express 4.0 (lhpdf60m of Server Express 4.0 SP1; not in the Language Reference of Net Express 3.1 or Server Express 2.2 SP1); an interface (interface-name-1), as interfaces are not executed; the instance-of-expression of managed COBOL, with any expression as its subject or a type which is not the name of a class (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16); a subject which is not an object reference. Java and compiled programs refuse the condition, with its page.

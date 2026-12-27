@@ -336,6 +336,18 @@ fn fujitsu_slack_bytes_and_bits() {
     }
     let data = "01 RECORD-B. 02 DATA-B1 OCCURS 10 TIMES. 03 DATA-B11 PIC 1(5) BIT. 03 DATA-B12 PIC 1(5) BIT.";
     assert_eq!(layouts_for(data, Dialect::Fujitsu), ["RECORD-B 0+20", "DATA-B1 0+2 x10", "DATA-B11 0+1", "DATA-B12 0+2"]);
+    // A redefinition which is longer, or which ends with the byte of the bits, takes what it covers from the items after it.
+    for d in [Dialect::Fujitsu, Dialect::Hitachi64] {
+        for (redefinition, expected) in [
+            ("PIC 1(8) BIT", ["R 0+2", "A 0+1", "B 0+1", "C 1+1"]),
+            ("PIC X", ["R 0+2", "A 0+1", "B 0+1", "C 1+1"]),
+            ("PIC 1(6) BIT", ["R 0+2", "A 0+1", "B 0+1", "C 0+2"]),
+            ("PIC 1(2) BIT", ["R 0+1", "A 0+1", "B 0+1", "C 0+1"]),
+        ] {
+            let data = format!("01 R. 02 A PIC 1(4) BIT. 02 B REDEFINES A {redefinition}. 02 C PIC 1(4) BIT.");
+            assert_eq!(layouts_for(&data, d), expected, "{d:?} {redefinition}");
+        }
+    }
     // Occurrences follow each other without slack bits.
     let data = "01 R. 02 A PIC 1(3) BIT OCCURS 6. 02 B PIC 1(8) BIT. 02 C PIC X.";
     assert_eq!(layouts_for(data, Dialect::Fujitsu), ["R 0+5", "A ?", "B 2+2", "C 4+1"]);
@@ -366,6 +378,165 @@ fn currency_signs() {
     assert_eq!(sized("CURRENCY SIGN IS \"EUR\" WITH PICTURE SYMBOL \"#\"", "##9"), Some(5));
     assert_eq!(sized("CURRENCY SIGN IS \"EUR\" WITH PICTURE SYMBOL \"#\"", "Z9"), Some(2));
     assert_eq!(sized("DECIMAL-POINT IS COMMA", "\\\\\\9"), Some(4));
+}
+
+/// Bit data items and bit groups of Micro Focus, from level 14 on (lhpdf40q, lhpdf40v and lhpdf40g of REUZE Developer 6.0d,
+/// HRLHLHPDF40Q, HRLHLHPDF40V, HRLHLHPDF40G), aligned as "Aligning Bit Data Items" tells (HHPFCHPERF1K).
+#[test]
+fn micro_focus_bit_items_hhpfchperf1k_hrlhlhpdf40v() {
+    let at_level = |syntax: &str, level: &str, data: &str| -> (Vec<String>, Vec<String>) {
+        let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+        let results = CobolParser::new(config).unwrap().parse_string(&program(data, ""));
+        assert!(results.valid, "{:?}", results.errors);
+        let mut rules = (*Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
+        rules.unspecified.take(level).unwrap();
+        let m = analyze(&results.tree.unwrap(), Options { rules: std::sync::Arc::new(rules), ..Options::of(Dialect::MicroFocus) });
+        let places = m.programs[0].items.iter().map(|i| {
+            let times = |n: u64| if n == 1 { String::new() } else { format!(" x{n}") };
+            format!("{} {}", i.name.as_deref().unwrap(), i.layout.map_or("?".to_string(), |l| format!("{}+{}{}", l.offset, l.size, times(l.occurrences))))
+        });
+        let issues = m.programs[0].issues.iter().map(|i| format!("{:?} {}", i.certainty, i.text));
+        (places.collect(), issues.collect())
+    };
+    let at = |syntax: &str, data: &str| at_level(syntax, "refuse", data);
+    // The next bit after a bit item or a bit group of the same level, SYNCHRONIZED or not; a byte for all others.
+    let data = "01 G. 05 A PIC 1(3) BIT. 05 B PIC 1(2) BIT SYNC. 05 C PIC X. 05 D PIC 1(9) BIT. 05 E GROUP-USAGE BIT. 10 F PIC 1(4). 10 H PIC 1(5).
+        05 I. 10 J PIC 1 BIT. 05 K PIC X.";
+    let expected = ["G 0+7", "A 0+1", "B 0+1", "C 1+1", "D 2+2", "E 3+2", "F 3+1", "H 3+2", "I 5+1", "J 5+1", "K 6+1"].map(String::from).to_vec();
+    for syntax in ["MF", "MF:14", "MF:2.1", "MF:2.3U2", "MF:11.0"] {
+        assert_eq!(at(syntax, data), (expected.clone(), vec![]), "{syntax}");
+    }
+    // Those of level 1 and 77 start at a byte.
+    let data = "01 L GROUP-USAGE BIT. 05 M PIC 1(6). 05 N PIC 1(3). 77 P PIC 1(3) BIT. 01 Q PIC 1(64) BIT.";
+    assert_eq!(at("MF", data), (["L 0+2", "M 0+1", "N 0+2", "P 0+1", "Q 0+8"].map(String::from).to_vec(), vec![]));
+    // Redefinitions, also longer ones; bytes cannot begin within one.
+    let data = "01 R. 05 A PIC 1(4) BIT. 05 B REDEFINES A PIC 1(6) BIT. 05 C PIC 1(4) BIT. 05 D PIC X.";
+    assert_eq!(at("MF", data), (["R 0+3", "A 0+1", "B 0+1", "C 0+2", "D 2+1"].map(String::from).to_vec(), vec![]));
+    let (places, issues) = at("MF", "01 R. 05 A PIC 1(4) BIT. 05 C PIC 1(4) BIT. 05 D REDEFINES C PIC X.");
+    assert_eq!(places, ["R ?", "A 0+1", "C 0+1", "D ?"]);
+    assert_eq!(issues, ["Unsure where D is cannot be shown: it redefines C, which does not start at a byte"]);
+    // One of bytes takes the whole byte, so the next bit item is after it.
+    for (data, expected) in [
+        ("01 R. 05 A PIC 1(4) BIT. 05 B REDEFINES A PIC X. 05 C PIC 1(4) BIT.", ["R 0+2", "A 0+1", "B 0+1", "C 1+1"]),
+        ("01 R. 05 A PIC 1(4) BIT. 05 B REDEFINES A PIC 1(8) BIT. 05 C PIC 1(4) BIT.", ["R 0+2", "A 0+1", "B 0+1", "C 1+1"]),
+        ("01 R. 05 A PIC 1(12) BIT. 05 B REDEFINES A PIC X. 05 C PIC 1(4) BIT.", ["R 0+2", "A 0+2", "B 0+1", "C 1+1"]),
+    ] {
+        assert_eq!(at("MF", data), (expected.map(String::from).to_vec(), vec![]), "{data}");
+    }
+    // Tables whose occurrences are of whole bytes from a byte on.
+    for (data, expected) in [
+        ("01 R. 05 A PIC 1(8) BIT OCCURS 3. 05 C PIC X.", &["R 0+4", "A 0+1 x3", "C 3+1"][..]),
+        ("01 R. 05 G GROUP-USAGE BIT. 10 A PIC 1(8) OCCURS 2. 05 C PIC X.", &["R 0+3", "G 0+2", "A 0+1 x2", "C 2+1"]),
+        ("01 T PIC 1(8) BIT OCCURS 2.", &["T 0+1 x2"]),
+    ] {
+        assert_eq!(at("MF", data), (expected.iter().map(|e| e.to_string()).collect(), vec![]), "{data}");
+    }
+    // The point UDT052, all others, which HHPFCHPERF1K does not tell though there are tables of bit data items (HRLHLHPDF402,
+    // GUID-653C3E8B, which also gives bit groups 64 positions): by default neither the table, nor what follows it, nor the groups around it have a place; with
+    // `unguaranteed` the occurrences follow each other bit by bit, and those which do not start at a byte have none to show.
+    for (data, table, refused, accepted) in [
+        ("01 R. 05 A PIC 1(8) BIT OCCURS 3. 05 B PIC 1(3) BIT OCCURS 2. 05 C PIC X.", "B", &["R ?", "A 0+1 x3", "B ?", "C ?"][..], &["R 0+5", "A 0+1 x3", "B ?", "C 4+1"][..]),
+        ("01 R. 05 A PIC 1(4) BIT. 05 B PIC 1(8) BIT OCCURS 2. 05 C PIC X.", "B", &["R ?", "A 0+1", "B ?", "C ?"], &["R 0+4", "A 0+1", "B ?", "C 3+1"]),
+        ("01 R. 05 G GROUP-USAGE BIT. 10 B PIC 1(3) OCCURS 2. 10 D PIC 1. 05 C PIC X.", "B", &["R ?", "G ?", "B ?", "D ?", "C ?"], &["R 0+2", "G 0+1", "B ?", "D 0+1", "C 1+1"]),
+        ("01 R. 05 A PIC 1(4) BIT. 05 G GROUP-USAGE BIT. 10 B PIC 1(8) OCCURS 2.", "B", &["R ?", "A 0+1", "G ?", "B ?"], &["R 0+3", "A 0+1", "G 0+3", "B ?"]),
+        ("01 B PIC 1(3) BIT OCCURS 2.", "B", &["B ?"], &["B ?"]),
+        ("01 B GROUP-USAGE BIT OCCURS 2. 05 D PIC 1(3).", "B", &["B ?", "D ?"], &["B ?", "D ?"]),
+    ] {
+        for level in ["refuse", "measured"] {
+            let (places, issues) = at_level("MF", level, data);
+            assert_eq!(places, refused, "{level}: {data}");
+            let start = format!("Sure not supported: the table {table} of bit data items, whose occurrences are not of whole bytes from a byte on (UDT052 unspecified.data.bit-table-occurrences-mf, unknown: ");
+            assert!(matches!(issues.as_slice(), [one] if one.starts_with(&start) && one.ends_with("UDT052=<level> accepts it with unguaranteed)")), "{level}: {data}: {issues:?}");
+        }
+        cobaltite_rules::unspecified::take_reached();
+        let (places, issues) = at_level("MF", "UDT052=unguaranteed", data);
+        assert_eq!(places, accepted, "{data}");
+        assert_eq!(issues, [format!("Unsure where {table} is cannot be shown: its occurrences do not start at a byte")], "{data}");
+        let noticed: Vec<String> = cobaltite_rules::unspecified::take_reached().into_iter().map(|(n, _)| n.code).collect();
+        assert_eq!(noticed, ["UDT052"], "{data}");
+    }
+    // ALIGNED, which HHPFCHPERF1K only names, is not concerned where the item is of whole bytes from a byte on without it.
+    let data = "01 R. 05 A PIC 1(8) BIT. 05 B PIC 1(4) BIT ALIGNED. 05 C PIC X.";
+    assert_eq!(at("MF", data), (["R 0+3", "A 0+1", "B 1+1", "C 2+1"].map(String::from).to_vec(), vec![]));
+    // The point UDT054, elsewhere: by default no place, as with UDT052; with `unguaranteed` the first bit of the first available
+    // byte, for each occurrence of a table and for the group whose first item it is.
+    for (data, item, refused, accepted) in [
+        ("01 R. 05 A PIC 1(4) BIT. 05 B PIC 1(4) BIT ALIGNED. 05 C PIC X.", "B", &["R ?", "A 0+1", "B ?", "C ?"][..], &["R 0+3", "A 0+1", "B 1+1", "C 2+1"][..]),
+        ("01 R. 05 A PIC X. 05 B PIC 1(3) BIT ALIGNED OCCURS 2. 05 C PIC X.", "B", &["R ?", "A 0+1", "B ?", "C ?"], &["R 0+4", "A 0+1", "B 1+1 x2", "C 3+1"]),
+        ("01 B PIC 1(3) BIT ALIGNED OCCURS 2.", "B", &["B ?"], &["B 0+1 x2"]),
+        // In a bit group.
+        ("01 R GROUP-USAGE BIT. 05 A PIC 1. 05 B PIC 1 ALIGNED.", "B", &["R ?", "A 0+1", "B ?"], &["R 0+2", "A 0+1", "B 1+1"]),
+        ("01 R. 05 A PIC 1(4) BIT. 05 G GROUP-USAGE BIT. 10 B PIC 1(2). 10 D PIC 1(3) ALIGNED. 05 C PIC X.", "D", &["R ?", "A 0+1", "G ?", "B ?", "D ?", "C ?"], &["R 0+3", "A 0+1", "G 0+2", "B 0+1", "D 1+1", "C 2+1"]),
+        ("01 R. 05 A PIC 1(4) BIT. 05 G GROUP-USAGE BIT. 10 B PIC 1(2) ALIGNED. 10 D PIC 1.", "G", &["R ?", "A 0+1", "G ?", "B ?", "D ?"], &["R 0+2", "A 0+1", "G 1+1", "B 1+1", "D 1+1"]),
+    ] {
+        for level in ["refuse", "measured"] {
+            let (places, issues) = at_level("MF", level, data);
+            assert_eq!(places, refused, "{level}: {data}");
+            let start = format!("Sure not supported: {item}, which has ALIGNED, or starts with an item which has it, and is not of whole bytes from a byte on without it (UDT054 unspecified.data.aligned-mf, unknown: ");
+            assert!(matches!(issues.as_slice(), [one] if one.starts_with(&start) && one.ends_with("UDT054=<level> accepts it with unguaranteed)")), "{level}: {data}: {issues:?}");
+        }
+        cobaltite_rules::unspecified::take_reached();
+        assert_eq!(at_level("MF", "UDT054=unguaranteed", data), (accepted.iter().map(|e| e.to_string()).collect(), vec![]), "{data}");
+        let noticed: Vec<String> = cobaltite_rules::unspecified::take_reached().into_iter().map(|(n, _)| n.code).collect();
+        assert_eq!(noticed, ["UDT054"], "{data}");
+    }
+    // At every level no place: it redefines what does not start at a byte, or is in a table whose occurrences do not.
+    for (data, places, issue) in [
+        ("01 R. 05 A PIC 1(4) BIT. 05 B PIC 1(4) BIT. 05 C REDEFINES B PIC 1(4) BIT ALIGNED. 05 D PIC X.", &["R ?", "A 0+1", "B 0+1", "C ?", "D ?"][..], "where C is is not known: it has ALIGNED and redefines an item which does not start at a byte"),
+        ("01 R. 05 A PIC 1(4) BIT. 05 G GROUP-USAGE BIT. 10 T GROUP-USAGE BIT OCCURS 2. 15 U PIC 1(8). 15 V PIC 1(8) ALIGNED.", &["R ?", "A 0+1", "G ?", "T ?", "U ?", "V ?"], "where G is is not known: ALIGNED is in a table whose occurrences do not start at a byte"),
+        ("01 R. 05 G GROUP-USAGE BIT OCCURS 2. 10 A PIC 1. 10 B PIC 1 ALIGNED. 05 C PIC X.", &["R ?", "G ?", "A ?", "B ?", "C ?"], "the length of G is not known: how many bits an item in it has, or where it is, is not known"),
+    ] {
+        assert_eq!(at_level("MF", "UDT054=unguaranteed", data), (places.iter().map(|e| e.to_string()).collect(), vec![format!("Unsure {issue}")]), "{data}");
+    }
+    // What the syntax rules of HRLHLHPDF40V and HRLHLHPDF40G do not allow.
+    for (data, why) in [
+        ("01 R GROUP-USAGE BIT. 05 A PIC X.", "the length of R is not known: A in it is not of USAGE BIT with a picture of 1, which the items in one with GROUP-USAGE BIT have to be (HRLHLHPDF40V)"),
+        ("01 R GROUP-USAGE BIT. 05 A PIC 1 USAGE DISPLAY.", "the length of R is not known: A in it is not of USAGE BIT with a picture of 1, which the items in one with GROUP-USAGE BIT have to be (HRLHLHPDF40V)"),
+        ("01 R GROUP-USAGE BIT. 05 A PIC 1. 05 S GROUP-USAGE NATIONAL. 10 T PIC N.", "the length of R is not known: S in it is no bit group, which the groups in one with GROUP-USAGE BIT have to be (HRLHLHPDF40V)"),
+        ("01 R GROUP-USAGE BIT USAGE BIT. 05 A PIC 1.", "the length of R is not known: R has both GROUP-USAGE BIT and a USAGE clause (HRLHLHPDF40V)"),
+        ("01 R GROUP-USAGE BIT. 05 A PIC 1(60). 05 B PIC 1(5).", "the length of R is not known: a bit group has at most 64 bits, not 65 (HRLHLHPDF40V)"),
+        ("01 R. 05 G GROUP-USAGE BIT. 10 A PIC 1(60). 10 B PIC 1(5).", "the length of G is not known: a bit group has at most 64 bits, not 65 (HRLHLHPDF40V)"),
+        ("01 R GROUP-USAGE BIT. 05 A PIC 1(65).", "the length of R is not known, as that of A in it is not: a boolean picture has at most 64 positions, not 65 (HRLHLHPDF40G)"),
+        ("01 R PIC 1(65).", "the length of R is not known: a boolean picture has at most 64 positions, not 65 (HRLHLHPDF40G)"),
+        ("01 R PIC 1(65) BIT.", "the length of R is not known: a boolean picture has at most 64 positions, not 65 (HRLHLHPDF40G)"),
+    ] {
+        let (places, issues) = at("MF", data);
+        assert_eq!((places[0].as_str(), issues.contains(&format!("Sure {why}"))), ("R ?", true), "{data}: {issues:?}");
+    }
+    // Before level 14 the books have no USAGE BIT.
+    for syntax in ["MF:12", "MF:13", "MF:SX4.0SP2"] {
+        let (places, issues) = at(syntax, "01 A PIC 1(4) BIT.");
+        assert_eq!((places, issues), (vec!["A ?".to_string()], vec!["Unsure the length of A is not known: the rules of MF do not tell the size of USAGE BIT".to_string()]), "{syntax}");
+    }
+}
+
+/// Which bits of its bytes a bit data item or bit group has (HHPFCHPERF1K, HRLHLHPDF40V): the first one, counted from the
+/// high-order bit (HHPTCHPTIP05), and how many.
+#[test]
+fn micro_focus_bits_of_an_item_hhpfchperf1k_hhptchptip05() {
+    let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+    let data = "01 G. 05 A PIC 1(3) BIT. 05 B PIC 1(2) BIT. 05 C PIC X. 05 D PIC 1(9) BIT. 05 E GROUP-USAGE BIT. 10 F PIC 1(4). 10 H PIC 1(5).";
+    let results = CobolParser::new(config).unwrap().parse_string(&program(data, ""));
+    let m = analyze(&results.tree.unwrap(), Options::of(Dialect::MicroFocus));
+    let bits = |name: &str| m.programs[0].items.iter().find(|i| i.name.as_deref() == Some(name)).unwrap().layout.unwrap().bits.map(|b| (b.first, b.length));
+    let expected = [("G", None), ("A", Some((0, 3))), ("B", Some((3, 2))), ("C", None), ("D", Some((0, 9))), ("E", Some((1, 9))), ("F", Some((1, 4))), ("H", Some((5, 5)))];
+    for (name, expected) in expected {
+        assert_eq!(bits(name), expected, "{name}");
+    }
+}
+
+/// SYNCHRONIZED of RM/COBOL, which DIALECT"RM" of Micro Focus has (sjz1742952238557), has no bit data items: where they are is not
+/// known. The dialect is refused for other directives of its list, so the rule is set here.
+#[test]
+fn micro_focus_bit_items_with_dialect_rm_sjz1742952238557() {
+    let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+    let results = CobolParser::new(config).unwrap().parse_string(&program("01 R. 05 A PIC 1(4) BIT. 05 B PIC X.", ""));
+    let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+    rules.storage.sync.boundaries = Some(cobaltite_rules::Boundaries::Even);
+    let m = analyze(&results.tree.unwrap(), Options { rules: rules.into(), ..Options::of(Dialect::MicroFocus) });
+    let p = &m.programs[0];
+    assert!(p.items[0].layout.is_none() && p.items[1].layout.is_none());
+    assert!(p.issues.iter().any(|i| i.text == "where A is aligned is not known: RM/COBOL, whose SYNCHRONIZED counts here, has no USAGE BIT"), "{:?}", p.issues.iter().map(|i| &i.text).collect::<Vec<_>>());
 }
 
 /// All as cobc 3.2 has them, see the example `compare_layouts`.

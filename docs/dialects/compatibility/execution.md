@@ -59,6 +59,7 @@ For Micro Focus, from its Language Reference:
 - `BY VALUE` passes numeric literals, `ZERO` and `LENGTH OF` as `COMP-5` with a sign, of the bytes of the
   system area, without the decimal point. The parameter is a binary item of that size, of any usage and picture.
   With `SIZE` after it a numeric literal has that many bytes, from 1 to the size of the area.
+- A numeric literal `BY VALUE` can fill all bits of its bytes (HRLHLHPDF804): 1 byte takes -128 to 255. A parameter without a sign gets 255 as 255 and -1 as 255; one with a sign gets the highest bit as the sign. A literal which needs more bytes is refused before the run.
 - It passes binary items as `COMP-5`. The parameter has the same description but for its usage, which can be
   `BINARY`, `COMP`, `COMP-4`, `COMP-5` or `COMP-X`, and the bytes are put in its order.
 - Other items and literals of up to the size of the system area are passed as they are, to a parameter with the same description.
@@ -100,7 +101,7 @@ For Micro Focus, from its Language Reference:
   - The MQI: "No parameter is returned as the value of the function" (IBM MQ 9.4 Developing Applications Reference, p. 201).
   - `CALL X"AF"` has `USING` only (HRCLRHCALL6W).
   - With `UCA040=unguaranteed` the item stays as it is, with a warning when the run ends: in `run`, `cobaltite test`, compiled programs and Java. A `CALL` of DL/I, OpenTP1 or the MQI which `calls` of the description answers gives the item what that tells.
-- An object which comes back into an object reference of a class, after `RETURNING` of a `CALL` or `INVOKE` of Micro Focus, has to be of that class or of one which inherits from it, as with `SET` (HRLHLHPDF620S008). Else the run ends there. The object is checked where the `CALL` or `INVOKE` put it, also if the program or method changed a subscript of the item. With the call convention 1024 that is the first argument (HHMXCHMIXL19). A reference for a class which is not among the sources, as one of the class library, or with `FACTORY` or `ACTIVE-CLASS` is not checked.
+- <a id="objects-after-returning"></a>An object which comes back into an object reference of a class, after `RETURNING` of a `CALL` or `INVOKE` of Micro Focus, has to be of that class or of one which inherits from it, as with `SET` (HRLHLHPDF620S008). Else the run ends there. The object is checked where the `CALL` or `INVOKE` put it, also if the program or method changed a subscript of the item. With the call convention 1024 that is the first argument (HHMXCHMIXL19). A reference for a class which is not among the sources, as one of the class library, or with `FACTORY` or `ACTIVE-CLASS` is not checked.
 - `CALL ... GIVING ADDRESS OF` sets the address of a record of the `LINKAGE SECTION` to what is in the
   system area, which has to be an address.
 - The Java translation gives back and gets all of this through the system area, except that `RETURN-CODE` from
@@ -118,7 +119,7 @@ With the call convention 1024 of Micro Focus the item of `RETURNING` or `GIVING`
   - the item of the `CALL` can be of any type (sjz1742952238557) and of any size;
   - `RETURN-CODE` of the caller stays as it is, as with every `GIVING` (HRLHLHPDF804);
   - without `RETURNING` on both sides nothing differs from the standard convention.
-- With 1024 the item in the header has to be a number, a pointer or an object reference. Others are refused before the run: "Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)" (sjz1742952238557, on programs without `DIALECT"RM"`). A prototype is not taken for this yet, and `DIALECT"RM"` is refused itself. With the standard convention that page is not followed ([why](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)), and the item can be of any class: the Language Reference limits only that of `BY VALUE` items (HRLHLHDPF602) and has rules for groups after `RETURNING` (HRLHLHPDF620S007).
+- With 1024 the item in the header has to be a number, a pointer or an object reference, unless the source has a prototype of the program, with `EXTERNAL` or with `PROTOTYPE`, whose convention is 1024: then it is of any type. Without one it is refused before the run: "Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)" (sjz1742952238557, on programs without `DIALECT"RM"`). `DIALECT"RM"` is refused itself. With the standard convention that page is not followed ([why](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)), and the item can be of any class: the Language Reference limits only that of `BY VALUE` items (HRLHLHDPF602) and has rules for groups after `RETURNING` (HRLHLHPDF620S007).
 - Of the 16 bits only 0 and 1024 are taken. The other bits, alone or with 1024, are refused where a `CALL`, a header or `DEFAULTCALLS` has them. 1024 is refused before Enterprise Developer and Visual COBOL 2.1.
 - The versions:
   - the books of 2.1 to 2.3 tell of bit 10 "when RM(GIVING) is used" (in Japanese); from 2.3 Update 1 on there is no such condition. It is read without the condition for all of them, as nothing else is told of the bit;
@@ -140,6 +141,7 @@ What the `CALL` takes from the prototype (HRLHLHDPF602):
 | an argument without a phrase right before it | `BY REFERENCE` or `BY VALUE` as the parameter, also after an argument with another phrase |
 | an integer, `ZERO` or `LENGTH OF` for a binary parameter `BY VALUE` | passed with the size of the parameter (HRLHLHEXAM02, example 4) |
 | a binary item `BY VALUE` of another size or usage than the parameter | cut or extended to the parameter, as with `PROTOTYPE"RELAXED"`, the default (HRCDRHCDIR7K, HHCLCHCALL14) |
+| a binary item after `RETURNING` of another size or usage than in the prototype | the program gets the value of the item, and what comes back is cut or extended to the item, before the statements of `NOT ON EXCEPTION` (HRCDRHCDIR7K). The item stays where it was at the `CALL`, also if the program changes its subscript (HRLHLHDPF602) |
 | an argument for a `DELIMITED` parameter | a copy with x"00" after the last character which is not a space; with `BY SIZE` after the whole copy |
 
 - Of example 9 of HRLHLHEXAM02, which puts x"00" at the end of the item for `DELIMITED` alone, the general rule of HRLHLHDPF602 is followed instead.
@@ -150,19 +152,47 @@ What is checked before anything runs: the convention, the phrase, the number of 
 
 - A `CALL` which does not fit is the point `UCA030`, refused by default, with the number of the message of the compiler where it has one (`COBCH1056` to `COBCH1061`, `COBCH1964`). The compiler gives an error of level E and makes code all the same (HHCLCHCALL12), which no page describes.
 - `RETURNING` of a group fits a group with the same items in the same order, whatever their names.
+- The class of an object reference after `RETURNING` counts, also inside a group, as the item needs the same data definition (HRLHLHDPF602): another class than in the prototype is `UCA030`. Several prototypes of a name which differ in it are `UCA032`, for which no page tells which prototype counts (HRLHLHPDF101 allows several). For arguments the class does not count.
 - An alphanumeric argument whose length varies, by a computed reference modification or `OCCURS DEPENDING ON`, counts with the least length it can have: `MSG(1:LEN)` fits `PIC X DELIMITED`. If that is shorter than the parameter, the `CALL` is refused, unless the two are described alike.
+- A start or length of a reference modification which is a constant of level 78 is known before the run. That of a DBCS item counts characters of 2 bytes.
 - With `ANY` the description is not checked (HHCLCHCALL13); items described by a `TYPEDEF` of the prototype fit it (HHCLCHCALL15).
+- `PIC N` is a DBCS item with `NSYMBOL"DBCS"`, the default (HRCDRHCDIR8A), and is compared as `PIC G`: of class alphanumeric, with 2 bytes for each character, as are the literals `N"..."` and `G"..."` (HRLHLHDBCS01S014). With `NSYMBOL"NATIONAL"` it is of class national, which fits only a parameter described in the same way: else it is `UCA034`, or `UCA030` for an alphanumeric parameter.
 - What no page settles is `UCA031` to `UCA037`: see [Registered points](../../unspecified-behaviour.md#registered-points).
+
+The directive `PROTOTYPE` (HRCDRHCDIR7K) sets how strict the check is:
+
+| Value | What is done |
+| --- | --- |
+| `RELAXED`, the default | as above |
+| `NORMAL` | a binary item `BY VALUE` or after `RETURNING` of another size or usage than in the prototype does not fit |
+| `STRICT` | as `NORMAL`, and the `CALL` takes nothing from the prototype: the phrases and the size of a literal follow the rules without one, and a `CALL` which names no call convention does not fit. An argument for a `DELIMITED` parameter is refused, as the page does not tell whether the copy is made |
+| `REQUIRED` | a `CALL` with a literal without a call prototype in the source is an error too (COBCH1956), the point `UCA030`; with `INFO` or `WARNING` it is none. `OPTIONAL` is the default |
+| `SEVERE` | what does not fit is refused at every level of `--unspecified`, as no program is made. With `INFO`, `WARNING` and `ERROR`, the default, it is `UCA030`. `UCA034` and `UCA035` follow their level with every severity, as no page tells whether they are errors |
+
+`REQUIRED`, `OPTIONAL` and the severity are taken from Visual COBOL and Enterprise Developer 6.0 (level 21) on, as the pages before have the level alone.
+
+Program prototypes (`PROGRAM-ID. X IS PROTOTYPE.`, HRLHLHPDFX02) are used by `CALL name AS X`, `CALL X` and, for a contained or common program, `CALL "name" AS NESTED` (HRLHLHPDF804), from level 12 on:
+
+- `X` is in a program-specifier (`PROGRAM X`) of the `REPOSITORY` paragraph. It stands for the program itself or one around it, a program prototype of the source, or a program before this one in the source (HRLHLHPDF206). `CALL X` calls the program of the literal after `AS` in the `PROGRAM-ID` of the prototype, or else `X`.
+- The call convention is that of the header.
+- A phrase counts for all the arguments after it. An argument without one is `BY VALUE` as the parameter is, else `BY REFERENCE`, a literal `BY CONTENT`.
+- The numbers of arguments and parameters can differ: more arguments are ignored, and a program which refers to a parameter without an argument ends there with a message (HRLHLHPDF620S001, HRLHLHPDF804).
+- `BY REFERENCE` an argument needs the same description as the parameter; where one is a group, the other is a group or an alphanumeric item, and the argument is at least as long (HRLHLHPDF620S002, HRLHLHPDF620S004).
+- `BY CONTENT` an argument of another description gets into what is described as the parameter, as by `COMPUTE` if that is numeric, else as by `MOVE` (HRLHLHPDF620S005; for `NESTED` lhpdf602 of Server Express 4.0 SP2). What a `MOVE` statement cannot move is refused before the run, as a number for `PIC A`.
+- The item after `RETURNING` conforms to that of the header (HRLHLHPDF620S006 to HRLHLHPDF620S008). An object reference follows the rules of `SET` (HRLHLHPDFC03): it is universal, or of the class of the header or a superclass. If the source does not have the classes, the object is checked when it comes back, as after [every `RETURNING`](#objects-after-returning).
+- What does not conform is an error at every level of `--unspecified`.
 
 Not supported yet:
 
-- `PROTOTYPE"NORMAL"`, `"STRICT"` and `"REQUIRED"`, and program prototypes (`IS PROTOTYPE`) with `CALL ... AS`;
-- `RETURNING` of a binary item of another size than that of the prototype, an argument whose description is not known before the run or which may be shorter than the parameter, `OPTIONAL` and `CONSTANT` in a prototype, a binary item or parameter `BY VALUE` larger than an address, and a parameter which is both `BY VALUE` and `DELIMITED`: refused before the run;
+- of `CALL ... AS`: the external repository, a header with `OPTIONAL`, `REPEATED` or `DELIMITED`, parameters with `ANY LENGTH` or `OCCURS DEPENDING ON`, a pointer or an object reference `BY CONTENT` of another description, `BY VALUE` an item of another description or a literal for anything but a binary integer, national or DBCS characters which are not described alike, and an object reference after `RETURNING` with `ACTIVE-CLASS`, for an interface other than that of the header, or with `FACTORY` for a class whose superclasses the source does not tell: refused before the run;
+- `RETURNING` of a binary item of another size or usage than that of the prototype with the call convention 1024, if one of the two is larger than an address, or if a pointer tells where the item is: refused before the run;
+- an argument whose description is not known before the run or which may be shorter than the parameter, `OPTIONAL` and `CONSTANT` in a prototype, a binary item or parameter `BY VALUE` larger than an address, and a parameter which is both `BY VALUE` and `DELIMITED`: refused before the run;
 - `DELIMITED` with `CHARSET"EBCDIC"`;
-- a nonnumeric item of `RETURNING` in a header with 1024 through a prototype;
-- in Java, the copies of `DELIMITED` and of binary items of another size.
+- in Java, the copies of `DELIMITED`, of binary items of another size, `BY VALUE` and after `RETURNING`, and of arguments `BY CONTENT` of `CALL ... AS` which are described otherwise than the parameter, and a `CALL` with fewer arguments whose program uses a parameter without an argument where the translation has no check ([translation to Java](../../translation/java.md#programs-and-calls)).
 
-Tests: `crates/cobaltite-interp/tests/micro_focus_prototypes.rs`, `crates/cobaltite-semantics/tests/prototypes.rs`, `call_prototypes_hrlhlhdpf602_hrlhlhpdf804_uca030` (Java), `call-prototypes-mf.cbl` (compiled). The search is in [evidence](../../evidence/README.md#mf-prototypes).
+What to change or set when a `CALL` is refused: [the user guide](../../using/calls.md).
+
+Tests: `crates/cobaltite-interp/tests/micro_focus_prototypes.rs`, `crates/cobaltite-semantics/tests/prototypes.rs`, `crates/cobaltite-interp/tests/micro_focus_conventions.rs` (1024), `crates/cobaltite-interp/tests/micro_focus_dbcs.rs` (`PIC N`), `call_prototypes_hrlhlhdpf602_hrlhlhpdf804_uca030` and `call_as_hrlhlhpdf804_hrlhlhpdfx02_hrlhlhpdf620s001_hrlhlhpdf620s005` (Java), `call-prototypes-mf.cbl`, `call-prototypes-as-mf.cbl`, `call-prototypes-missing-mf.cbl` and `call-prototypes-dbcs-mf.cbl` (compiled). The search is in [evidence](../../evidence/README.md#mf-prototypes).
 
 ### `RETURN-CODE` and omitted parameters
 
@@ -473,8 +503,13 @@ Addresses are those of the interpreter, not of a computer: a number in the bytes
 
 For Micro Focus, `INITIALIZE` with pointers:
 
-- It sets pointers to `NULL` with the directive `INITPTR`, which is on by default. With
-  `NOINITPTR` it leaves them as they are.
+- The level and the directives `INITPTR` and `NOINITPTR` tell whether it sets pointers and object references to `NULL`; otherwise it leaves them as they are:
+  - from 2.1 on by default with `LANGLEVEL"15"` and above, not below it nor with `NOMF`, as in the mainframe dialects; `INITPTR` or `NOINITPTR` counts at every level (HRLHLHPDF90B, GUID-71314EC2);
+  - with the products of level 12 always (lhpdf90b), with those up to level 11 never for pointers (lrpdf9);
+  - with the products of the levels 13 and 14 it is refused, as the two books of level 14 do not agree ([UDI071](../../unspecified-behaviour.md#registered-points)); `unguaranteed` sets them;
+  - an object reference with the products up to level 11 is refused, as lrpdf9 does not name it ([UDI072](../../unspecified-behaviour.md#registered-points)); `unguaranteed` leaves it as it is;
+  - neither is refused with `REPLACING` of other categories, which does not come to them;
+  - tests: `initialize_pointers_by_the_level_hrlhlhpdf90b_guid_71314ec2`, `initialize_pointers_at_level_14_udi071_lhpdf90b_hrlhlhpdf90b` and `micro_focus_initialize_objects_up_to_level_11_udi072_lrpdf9` (cobaltite-interp), `initialize_and_alphabetic_by_the_level_hrlhlhpdf90b_guid_71314ec2` and `initialize_pointers_at_level_14_udi071_lhpdf90b` (cobaltite-java), `langlevel-14-pointers-mf` (compiled).
 - `INITIALIZE ... REPLACING DATA-POINTER BY` or `PROGRAM-POINTER BY` an item sets
   each pointer of that kind to it, as `SET` would.
 - With the directive `FASTINIT`, which is on by default from 3.0 on (NOFASTINIT up to 2.3 Update 2; before level 16 as NOFASTINIT: no FASTINIT up to level 12, cyadir, and FILLER left alone by INITIALIZE, lrpdf9.htm of Object COBOL 4.1; levels 13 to 15 as 12 and 16; test `fastinit_default_from_3_0_guid_4addae29`), in each table
@@ -1002,7 +1037,42 @@ gives the same file; otherwise the program stops, saying which files the procedu
 BKFHFHNAMES005 and its example HHFLCHNAME02), mapped as the contents of other items, so by `dd_` and `DD_` but
 not by the name alone. A literal is not allowed with it (HRLHLHPDF209). Where the program does not declare the
 item, the compiler of Micro Focus makes one, PIC X(255) (BKFHFHNAMES005), and so does Cobaltite: an item of level
-77 in the working-storage section, without VALUE, which the program can move to. The sentence of HRLHLHPDF209
+77 in the working-storage section, without VALUE, which the program can move to. The same holds without `DYNAMIC`,
+also after `PRINTER`, unless `ASSIGN"EXTERNAL"` is on (HRLHLHPDF209, HRCDRHCDIR1D):
+
+- `SELECT F ASSIGN TO OUTNAME` opens the file which the program has put into `OUTNAME`, declared or not, not a file
+  `OUTNAME`.
+- The program has to give the item its value before `OPEN` (BKFHFHNAMES005). Without one the name is only spaces; no
+  page tells what is done then, and the run ends at `OPEN` with that message, whether `COBDATA` is set or not.
+- The size of the item, also with `DYNAMIC`:
+  - PIC X(255) from Net Express 3.0 and Server Express 1.0 on (fhname of Net Express 3.0 to 5.1 and Server Express 1.0 to
+    5.1, BKFHFHNAMES005);
+  - PIC X(65) in COBOL 3.2 (Dynamic File Assignment, System Reference Vol 1, B2433-90044) and Object COBOL 4.1 (2.2.2 of
+    fhname), which are level 10;
+  - levels 1 to 9: no page tells it, the point `UFI032`, refused by default before anything runs. `unguaranteed` takes
+    PIC X(65).
+- The file-name of the `SELECT` itself, `SELECT F ASSIGN TO F`, is the name of the file, as
+  `select filename-1 assign to printer filename-1` is (HRCDRHCDIR1E). The name of another file is refused.
+
+A word which nothing but `ASSIGN` has can never be set, and the pages disagree on it: `SELECT F ASSIGN TO OUTNAME` in a
+program which neither declares `OUTNAME` nor has it in a statement or a `SOURCE` of a report.
+
+- 2.3 Update 1, 2.3 Update 2 and 6.0: the file has the name of the word as it is written. HRCDRHCDIR1D of these versions
+  has an external file reference in the clause with `ASSIGN"DYNAMIC"`, the default. `check` and `lint` tell it with the
+  warning `PRT004`, as other versions differ.
+- All other versions: the point `UFI027`, refused by default before anything runs. HRCDRHCDIR1D has a data name there, and
+  no page tells what `OPEN` does with an item which the program could never set. `unguaranteed` opens the file of the word.
+- To open the file of the word in every version, write it as a literal, `ASSIGN TO "OUTNAME"`, or declare the item and move
+  the name to it. See [ASSIGN](../../using/input/README.md#assign).
+- `EXTERNAL` before the word and `ASSIGN"EXTERNAL"` can name another file: from Net Express 3.0 and Server Express
+  1.0 on they take what follows the last hyphen, in upper case, so `EXTERNAL OUT-FILE` is `FILE` (HRLHLHPDF209,
+  HRCDRHCDIR1D). At level 10 a word with a hyphen which no variable maps is refused at `OPEN` (p. 51 of B2433-90044, 2.3.2
+  of fhname).
+- With `DYNAMIC` before it, in this or another `SELECT`, the word is an item in every version.
+- The work file of `SORT` is not opened by its name, so its word is never refused.
+- The pages by version are in [evidence](../../evidence/README.md#mf-assign-undeclared-word).
+
+The sentence of HRLHLHPDF209
 (also lhpdf209 of Server Express 4.0 SP2 and lrpdf2 of Object COBOL 4.1) "If the DYNAMIC option is used, the word
 specified for the external file-name is interpreted as external-file-reference" goes against the same page ("the
 value of literal-1 or data-name-1 ... is the specified file's name") and BKFHFHNAMES005; the latter two are followed.
@@ -1238,17 +1308,124 @@ Two files of a run unit can have the same path open at once only if both are ope
 | EXTEND | 9/065 | 9/065 | 9/065 | 9/065 |
 
 - The rule is that of the sharing modes (HRLHLHCPRO01U019, BKFHFHSHAFS002) with the table of `OPEN` (HRLHLHPDFA07): it counts for files of one program, of other programs of the run unit, and for `SORT` and `MERGE` with `USING` and `GIVING`.
-- The rule is one between users of a file (BKFHFHSHAFS002), so it holds as well between the processes of a run with service programs of OpenTP1 ([input.md](../../using/input/README.md#opentp1)). With `AUTOLOCK`, `FILESHARE` or `MS`, every such `OPEN` between two processes is refused, but two for `INPUT`.
+- The rule is one between users of a file (BKFHFHSHAFS002), so it holds as well between the processes of a run with service programs of OpenTP1 ([input.md](../../using/input/README.md#opentp1)). With `AUTOLOCK`, `FILESHARE`, `MS`, `LOCK MODE` or `SHARING`, which can need locks for each record, such an `OPEN` between two processes is refused, but two for `INPUT`.
 - The second byte of the status is the number 65, X"41" (BKFHFHSHAFS012). Without `FILE STATUS` and a declarative the run ends with `failed with the status 9/065`.
-- The same path is the same file on the disk: a symbolic link, a hard link on UNIX, another way to write the path, and two printers without names on `LPT1` count too. A device such as `/dev/null` does not, as it holds no records.
+- The same path is the same file on the disk: a symbolic link, a hard link, another way to write the path, and two printers without names on `LPT1` count too. A device such as `/dev/null` does not, as it holds no records.
 - After `CLOSE` of the other file, or `CANCEL` of its program, the `OPEN` succeeds. An `EXTERNAL` file is one file for all programs, so a second `OPEN` of it has the status 41. An `OPTIONAL` file which is not there is open on no file with `INPUT`; `I-O` and `EXTEND` make it, and it is then open as any other.
-- With `AUTOLOCK` or `FILESHARE` (HRCDRHCDIR1F, HRCDRHCDIR36) files open `INPUT`, `I-O` or `EXTEND` share the path, with a lock for each record. That is not done here: an `OPEN` which the table allows then, other than two for `INPUT`, is refused where it happens. `OUTPUT`, and `EXTEND` of a relative or indexed file, stay exclusive, with 9/065.
-- With the directive `MS` a relative or indexed file has `LOCKING IS AUTOMATIC`, or `MANUAL`, with locks for its records too (HRLHLHDMSO01U913), and the same `OPEN`s are refused. With `LOCKING IS EXCLUSIVE` in the `SELECT`, or `LOCKING IS EXCLUSIVE` or `NO LOCKING` in the `OPEN` (HRLHLHDMSO01U914), and for sequential files the table above holds.
-- The programs which have an `EXTERNAL` file can differ in `AUTOLOCK`, `FILESHARE`, `MS` or `LOCKING`. Which of them counts no page tells (HRCDRHCDIR1F, HRLHLHDMSO01U913), so an `OPEN` is refused if another file has the path open and the result depends on it: 9/065 by one program which was called, both open by another. Everywhere else the file is opened.
+- With `AUTOLOCK` or `FILESHARE` (HRCDRHCDIR1F, HRCDRHCDIR36) files open `INPUT`, `I-O` or `EXTEND` share the path, with a lock for each record. Relative and indexed files do that, see [Locks for records](#locks-for-records-of-micro-focus). For sequential files an `OPEN` which the table allows then, other than two for `INPUT`, is refused where it happens. `OUTPUT`, and `EXTEND` of a relative or indexed file, stay exclusive, with 9/065.
+- With the directive `MS` a relative or indexed file has `LOCKING IS AUTOMATIC`, or `MANUAL`, with locks for its records too (HRLHLHDMSO01U913), and it is the same. With `LOCKING IS EXCLUSIVE` in the `SELECT`, or `LOCKING IS EXCLUSIVE` or `NO LOCKING` in the `OPEN` (HRLHLHDMSO01U914), and for sequential files the table above holds.
+- `LOCK MODE`, `SHARING` and `WITH LOCK` of `OPEN` change the table, see [below](#lock-mode-and-sharing-of-micro-focus).
+- The programs which have an `EXTERNAL` file can differ in `AUTOLOCK`, `FILESHARE`, `MS`, `LOCKING`, `LOCK MODE` or `SHARING`. Which of them counts no page tells (HRCDRHCDIR1F, HRLHLHDMSO01U913), so an `OPEN` is refused if another file has the path open and the result depends on it: 9/065 by one program which was called, both open by another. Everywhere else the file is opened.
 - The run-time tunables `intra_process_record_locking` (HRRTRHRTCF0S) and `strict_file_locking` (GUID-0DC41FD2) are TRUE by default, which is what is described here; FALSE is refused.
+- Files which have one indexed file open together have its records in memory once, and each has its own position (HRLHLHCPRO01U019). Files for `INPUT` which describe it with other keys or another record length have them each on its own. If something else changed the file on the disk meanwhile, the next `OPEN` reads it anew if all are `INPUT`, and is refused otherwise.
 - In COBOL 3.2, Object COBOL 4.1 and the levels up to 10 such an `OPEN` is not checked, and no page tells what happens to the records. It is the point `UFI024`, refused by default at the `OPEN`. `unguaranteed` opens both, each on its own. Two files for `INPUT` are allowed there too.
+- Where two relative files are open `I-O` on one path, one can delete a record which the other one has read. No page tells the status of `REWRITE` or `DELETE` with sequential access then: it is the point `UFI028`, refused by default at the statement; `unguaranteed` gives 23 and changes nothing. It counts for every dialect but GnuCOBOL, where it is `UFI030`: refused by default, and `measured` gives 00 and changes nothing, as `cobc` 3.2 does ([evidence](../../evidence/README.md#change-of-a-deleted-record)).
 
 The search is in [evidence](../../evidence/README.md#mf-one-path-t0641).
+
+### LOCK MODE and SHARING of Micro Focus
+
+`LOCK MODE`, `SHARING`, `WITH LOCK` of `OPEN`, the phrases for locks of `READ`, `COMMIT` and `ROLLBACK` are executed. For a file which is open once nothing has to be locked, as nobody else can have it open then. Where two relative or indexed files of one run unit are open together, their records are locked, see [below](#locks-for-records-of-micro-focus). For runs at the same time see [below](#two-runs-of-micro-focus-with-one-relative-or-indexed-file), which also tells what is not locked of sequential files. Everywhere else a second `OPEN` which could have the file too, with a lock for each record, is refused where it happens.
+
+What tells how a file is shared is the first of these which is there (HRLHLHCPRO01U019, BKFHFHSHAFS002):
+
+| Clause or phrase | Who else can have the file open |
+| --- | --- |
+| `SHARING` of the `OPEN` (HRLHLHPDFA07), then `SHARING` of the `SELECT` | `NO OTHER`: nobody. `READ ONLY`: `INPUT`. `ALL OTHER`: all |
+| `WITH LOCK` of the `OPEN` | nobody, as with `LOCK MODE IS EXCLUSIVE` |
+| `LOCK MODE IS EXCLUSIVE` (HRLHLHPDF209) | nobody |
+| `LOCK MODE IS MANUAL` or `AUTOMATIC` | all |
+| `LOCKING` with `MS`, `AUTOLOCK`, `FILESHARE` | as above |
+| `RM` (HRCDRHCDIR5R), but for line sequential files | all, as with `LOCK MODE IS AUTOMATIC` |
+| none | the table above |
+
+- Both files must allow the other one. "Nobody" holds for two files for `INPUT` too: the second `OPEN` has the status 9/065. In COBOL 3.2, Object COBOL 4.1 and the levels up to 10, which do not look at the files of their own run unit, both are open.
+- `OUTPUT`, and `EXTEND` of a relative or indexed file, are always exclusive (HRLHLHPDFA07). With `SHARING WITH ALL OTHER` or `READ ONLY` the table of the same page lets others have such a file. That is the point `UFI025`, refused by default; `unguaranteed` gives 9/065, also between two runs.
+- For a line sequential file `LOCK MODE` is documentary (HRLHLHPDF209): the directives and the mode count.
+- An `EXTERNAL` file is refused at the `CALL` if one program has it for itself (`LOCK MODE IS EXCLUSIVE`, `SHARING WITH NO OTHER`) and another one does not, as no page tells which counts (HRLHLHPDF409).
+- Refused before the run: `SHARING` in the `OPEN` of a line sequential file; `SHARING WITH ALL OTHER` without `INPUT` for a file without `LOCK MODE` (HRLHLHPDFA07); `RETRY`; `LOCKING` of `MS` together with `LOCK MODE`.
+
+The phrases of `READ` (HRLHLHPDFB03 of Visual COBOL 2.3 Update 2); what is not in the table is refused before the run:
+
+| Phrase | Files which can have it | Otherwise |
+| --- | --- | --- |
+| `WITH LOCK` | `LOCK MODE IS MANUAL`, also with `MULTIPLE` (HRLHLHPDF611) | `COBCH0351` for `EXCLUSIVE` (HRERRHSERR9W) |
+| `WITH KEPT LOCK` | `MANUAL` with `LOCK ON MULTIPLE RECORDS` or `ROLLBACK` | `COBCH0352` for one lock (HRERRHSERR9X) |
+| `WITH NO LOCK` | `MANUAL`, `AUTOMATIC`, and without the clause `AUTOLOCK` or `RM` | `COBCH0350` (HRERRHSERR9V) |
+| `WITH IGNORE LOCK` | indexed files, and relative ones read in sequence | |
+| `WITH WAIT` | all but line sequential files | |
+
+- A line sequential file has none of these phrases.
+- With `MS` and without `LOCK MODE`, `WAIT` is documentary (HRLHLHDMSO01U915), and `LOCK` is for the relative and indexed files which it shares.
+- `COMMIT` and `ROLLBACK` free the locks on records, not those on files (HRLHLHPDF808, HRLHLHPDFB06), so they change nothing for a file which is open once. `ROLLBACK` does not take back what was written, also with `WITH ROLLBACK`, as there is no Fileshare server.
+
+The search is in [evidence](../../evidence/README.md#mf-record-locks).
+
+### Locks for records of Micro Focus
+
+Two relative or indexed files of one run unit which are open together on one path lock records against each other, in `run`, in Java and in compiled programs. A `READ`, `REWRITE` or `DELETE` of a record which the other one has locked has the status 9/068 (BKFHFHSHAFS010, BKFHFHSHAFS012). There are no locks for records of sequential files, between two runs, between the processes of OpenTP1, and for `SORT` or `MERGE` with `USING`: the second `OPEN` is refused.
+
+Who locks a record, in a file which is open `I-O`; a file open `INPUT` locks none:
+
+| Clause or directive | What locks |
+| --- | --- |
+| `LOCK MODE IS AUTOMATIC` (HRLHLHPDF209) | each `READ` but one `WITH NO LOCK` (HRLHLHPDFB03) |
+| `AUTOLOCK`, `FILESHARE` or `RM`, for a file without the clause (HRCDRHCDIR1F, HRCDRHCDIR36, HRCDRHCDIR5R) | the same |
+| `LOCK MODE IS MANUAL` | `READ WITH LOCK`, `WITH KEPT LOCK` or `WITH WAIT` |
+| `LOCKING` of `MS` (HRLHLHDMSO01U913) | `AUTOMATIC`, the default: each `READ`. `MANUAL`: `READ LOCK`, several records |
+| `WRITELOCK` or `FILESHARE` (HRCDRHCDIR7C, HRCDRHCDIR36) | `WRITE` and `REWRITE` too, in a file which locks several records |
+
+What frees it (BKFHFHSHAFS008, BKFHFHSHAFS011, HRLHLHPDF611):
+
+- In a file which locks one record: the next statement for the file but `START`.
+- In one with `LOCK ON MULTIPLE RECORDS` or `ROLLBACK`, and with `LOCKING IS MANUAL` of `MS`: only what follows here.
+- In both: `UNLOCK` (HRLHLHPDFC0A), `CLOSE`, `DELETE` of the record (HRLHLHPDF80B), and `COMMIT` and `ROLLBACK` for all files (HRLHLHPDF808, HRLHLHPDFB06).
+
+What the other file gets for a locked record:
+
+- `READ` has 9/068 whether it would lock the record or not. The record is in the record area all the same, and `READ NEXT` comes to the same record again. It is an error, neither `AT END` nor `INVALID KEY`; `INTO` moves nothing. No page tells whether the `RELATIVE KEY` gets its number: `UFI037`, below.
+- `REWRITE` and `DELETE` have 9/068 and change nothing (HRLHLHPDFB07, HRLHLHPDF80B). `START` does not look at locks (HRLHLHPDFC05).
+- `READ WITH IGNORE LOCK` reads the record. So does a `READ` which locks nothing in a program with `NODETECTLOCK` (HRCDRHCDIR2N).
+- A `READ` which would wait is refused, as the file which has the lock is in the same run and could never free it: `WITH WAIT` (HRLHLHPDFB03), and with `RETRYLOCK`, which `RM` sets, each `READ` (HRCDRHCDIR5P). `RETRYLOCK` has no effect for these files, whose `READ` has 9/068 as without it; a `USE` for a mode, such as `ON INPUT`, does not name the file:
+  - From 2.3 Update 1 on: a file with `FILE STATUS` and a `USE` which names it, in a program with `RM`. All three are needed. Up to level 18 `FILE STATUS` with `RM` is refused, so only programs from 3.0 (level 19) on can have them.
+  - In Server Express and up to 2.3: a file without `FILE STATUS`, or with a `USE` which names it.
+- With `MS`, `WAIT` is documentary (HRLHLHDMSO01U915).
+- The second byte of the status is the number 68, X"44". Without `FILE STATUS` and a declarative the run ends with `failed with the status 9/068`.
+
+Limits:
+
+- **Versions.** The files of one run unit see the locks of each other by the default of `RUNITLOCKDETECT`, which is ON from Server Express 5.0 on, in every Visual COBOL and in the levels from 13 on (HRFLRHEXFH1W). Before that it is OFF, or no page tells it (Net Express 4.0 to 5.1): there the second `OPEN` is refused.
+- **What no page tells** is refused by default, only when a statement depends on it. `unguaranteed` goes on with the record free, and for `UFI037` with the item as it was:
+  - `UFI033`, at the second `OPEN`: what is locked in a file open `I-O` which only `SHARING` lets others have, without `LOCK MODE IS MANUAL` or `AUTOMATIC`.
+  - `UFI034`: whether `READ WITH IGNORE LOCK` locks the record in a file with `LOCK MODE IS AUTOMATIC`.
+  - `UFI035`: whether a file which locks one record still has it after another statement for it failed.
+  - `UFI036`: whether `UNLOCK` frees the records which another `SELECT` of the run unit has locked on the same path.
+  - `UFI037`: whether the `RELATIVE KEY` has the number of the locked record after `READ NEXT` or `PREVIOUS`. It is not asked if the item has that number already.
+- **Records which are not together.** Two files see the locks and the changes of each other only if they have their records in memory together. Where they do not, the second `OPEN` is refused, unless both are `INPUT`:
+  - by two hard links to one file. They are found by the device and the number of the file on UNIX, and by the serial number of the volume and the index of the file on Windows. Where Windows does not tell these, as for some network drives, the second `OPEN` is refused unless both only read or the two files were created at different times.
+  - for an indexed file which something else changed on the disk after the first `OPEN`, such as a command which the program started.
+  - for a relative file beside an indexed one.
+- **`EXTERNAL` files.** If the programs which have the file lock its records in different ways, no page tells which counts (HRLHLHPDF409, HRLHLHPDF209). While another file has the path open too, the `OPEN` or the `CALL` which brings the second program in is refused.
+- **Record length.** A second `OPEN` with another record length, or for an indexed file with other keys, has the status 39 if one of the two can write (HRLHLHPDFA07, HRLHLPDF613U907).
+
+What to set in a program is in [the guide](../../using/input/README.md#a-file-which-one-run-opens-twice-micro-focus).
+
+## READ PREVIOUS of Micro Focus
+
+`READ ... PREVIOUS` is executed for relative and indexed files with `ACCESS SEQUENTIAL` or `DYNAMIC`, in every version (HRLHLHPDFB03). `run`, compiled programs and Java do the same. For a sequential file, and with `ACCESS RANDOM`, it is an error, as only format 3 of `READ` has it.
+
+| Before it | What it reads |
+| --- | --- |
+| `OPEN` | nothing: the `AT END` condition, status 10 |
+| `START` | the record which `START` found, or the one before if that record is gone |
+| a successful `READ` | the record before that one, by the same key |
+| a `READ` with 9/068, as the record is locked | the same record again |
+| a `READ` or `START` which found nothing | nothing: status 46 |
+
+- **At the start of the file** the status is 10. Then only `READ NEXT` may follow, and no page tells which record it reads. It is refused by default (`UFI038`); `unguaranteed` reads the first record by the same key. `START` and a `READ` by the key are free ([the guide](../../using/input/README.md#reading-a-file-backwards-micro-focus)). A second `READ PREVIOUS` has status 46, and so has every `READ` in sequence after it.
+- **At the end of the file**, after `READ NEXT` had status 10, neither `READ PREVIOUS` nor `READ NEXT` may follow: status 46 (HRLHLPDF613U908). To read back from the last record, use `START` with `LESS THAN OR EQUAL` first, or a `READ` by the key.
+- **Duplicates** of an alternate key come in the reverse of their order. Status 02 tells that the next record by that key has the same value (HRLHLPDF613U904). It is the next one for `READ PREVIOUS` too, so the first of the duplicates has 02, and the last one 00.
+- **The `RELATIVE KEY`** gets the number of the record. **Locks** and their phrases are as for `READ NEXT` ([Locks for records](#locks-for-records-of-micro-focus)).
 
 ## Two runs of Micro Focus with one relative or indexed file
 
@@ -1256,17 +1433,21 @@ While a run has a relative or indexed file open, another run cannot open it, unl
 
 - Which `OPEN` fails is told by the table of [Two files of Micro Focus open on one path](#two-files-of-micro-focus-open-on-one-path): the rule is for all file connectors, wherever they are (HRLHLHCPRO01U019, BKFHFHSHAFS002, HRLHLHPDFA07, BKFHFHSHAFS012). `SORT` with `USING` fails in the same way.
 - It holds for every version. COBOL 3.2, Object COBOL 4.1 and the levels up to 10 do not look at the files of their own run unit, but they do look at those of other run units ([evidence](../../evidence/README.md#mf-two-runs)).
-- With `AUTOLOCK`, `FILESHARE` or `MS` both runs could have the file open, with a lock for each record (HRCDRHCDIR1F, HRCDRHCDIR36, HRLHLHDMSO01U913). That is not done here, so the second `OPEN` is refused where it happens and the run ends. If only one of the runs has them, or with `OUTPUT` or `EXTEND`, the status is 9/065.
-- Sequential files are not locked between runs.
+- With `AUTOLOCK`, `FILESHARE`, `MS`, `RM`, `LOCK MODE` or `SHARING` both runs could have the file open, with a lock for each record (HRCDRHCDIR1F, HRCDRHCDIR36, HRLHLHDMSO01U913, HRCDRHCDIR5R, HRLHLHPDF209). That is not done here, so the second `OPEN` is refused where it happens and the run ends. If only one of the runs has them, the status is 9/065. So it is with `OUTPUT` or `EXTEND`, unless these have `SHARING WITH ALL OTHER` or `READ ONLY`: that is `UFI025`.
+- With `LOCK MODE IS EXCLUSIVE`, `SHARING WITH NO OTHER` or `OPEN ... WITH LOCK` a run has the file for itself, also for `INPUT`: the other `OPEN` has 9/065.
+- The second run does not know with which `SHARING` the first one has the file. So with `SHARING` it can be refused where the table gives 9/065: `I-O SHARING WITH READ ONLY` while several runs read the file, only some of them with `SHARING WITH ALL OTHER`.
+- A sequential file with `LOCK MODE` or `SHARING` is as a relative one, in both orders: `EXCLUSIVE` has 9/065 beside any run which has the file open, and `MANUAL` or `AUTOMATIC` with `I-O` or `EXTEND` has 9/065 beside a run without a clause and is refused beside one which can share the file. `INPUT` with `MANUAL` or `AUTOMATIC` goes only with others for `INPUT`: beside a run which writes it has 9/065 if that one has no clause, and is refused if that one can share the file. `RM` counts as `AUTOMATIC` for record sequential files.
+- Sequential files without a clause and without `RM`, or with `AUTOLOCK`, are not kept apart from each other yet: both runs have the file open with the status 00, in any mode, and one can overwrite what the other wrote. By the table two without a clause have 9/065 unless both are `INPUT`. With `AUTOLOCK` both could have it open with a lock for each record, but not with `OUTPUT`. Record locks for sequential files are not there yet.
 - Programs of other dialects make no lock and look at none, as before.
 
 How it is done:
 
-- The file is in the memory of the run from `OPEN` to `CLOSE`, which writes it. The run keeps a lock of the operating system meanwhile, on an empty file beside the data, `<name>.cobaltite-lock`; with `AUTOLOCK`, `FILESHARE` or `MS` there is also `<name>.cobaltite-shared`. The last run which has the file open removes them.
+- The file is in the memory of the run from `OPEN` to `CLOSE`, which writes it. The run keeps a lock of the operating system meanwhile, on an empty file beside the data, `<name>.cobaltite-lock`; where another run could have the file open too there is also `<name>.cobaltite-shared`. Sequential files can have `<name>.cobaltite-writes` (one without a clause writes) and `<name>.cobaltite-reads` (one with a clause reads), and `<name>.cobaltite-gate` for a moment at `OPEN`. An `OPEN` which fails keeps no other run out. The last run which has the file open removes them.
 - A symbolic link, or another way to write the path, leads to the same lock. `CLOSE` writes the file to which the link leads, and the link stays one, in every dialect.
 - Hard links are names of their own here, other than inside a run: two runs which open the file by different hard links do not find each other. `CLOSE` of a changed file gives its name a new file, and the other name keeps what was there before.
 - The system frees the lock when a run ends, also when it is killed. The empty file may stay then, and also when two readers close at the same moment. It keeps nobody out, and the next run removes it.
 - If no lock can be had, the program goes on. An `OPEN` other than `INPUT` gives one warning for each file, which names it and tells that other runs are not kept from it. This is so in a folder where the run cannot make files, on a file system without locks, if the name of the lock would be too long, and if something else has that name or the run cannot open it.
+- A sequential file without a clause gives no warning, as two such runs are not kept apart with a lock either.
 - `OPEN INPUT` without a lock gives no warning, as it loses nothing of what others write. It does not keep them away either, so the reader may see old records, or none, while another run writes.
 - `OPEN OUTPUT` without a lock does not empty the file, which another run can have open: `CLOSE` replaces it.
 - `CLOSE` writes a new file and puts it in the place of the old one. Where the run cannot make files in the folder but can write the file itself, `CLOSE` writes it in place, in every dialect. This way is not atomic: if it is broken off, the file can have parts of both contents. If the file cannot be written either, `CLOSE` has the status 30 and the file stays as it was.
@@ -1489,7 +1670,7 @@ code) pin it.
 | `ENTRY` of Micro Focus | ◐ with the name alone, in an outermost program, after the program itself was called; not with `USING`, nor when control comes to it from the statement before it, see [mfunit.md](../../execution/mfunit.md#entry) |
 | `BY VALUE` and `RETURNING` in `CALL` and in the header of the `PROCEDURE DIVISION`, `OMITTED` | ◐ see [below](#by-value-and-returning) |
 | The omitted-argument condition `IS OMITTED` | ◐ by the rules of Micro Focus and GnuCOBOL, see [above](#the-omitted-argument-condition) |
-| The instance-of condition `IS INSTANCE OF` of Micro Focus | ◐ of classes written in COBOL, see [oo-micro-focus.md](oo-micro-focus.md#the-instance-of-condition) |
+| The instance-of condition `IS INSTANCE OF` of Micro Focus | ◐ of classes written in COBOL and of the class library, see [oo-micro-focus.md](oo-micro-focus.md#the-instance-of-condition) |
 | Sequential and `LINE SEQUENTIAL` files, records of different lengths, `FILE STATUS` | ✔ for Micro Focus with the headers which its manual describes, but without the time when the file was made. Short records take 8 bytes with their header, as we read it |
 | Indexed files, with alternate keys | ✔ kept as sequential files; those of other products are not read |
 | Relative files | ✔ kept as GnuCOBOL does it |
@@ -1509,8 +1690,8 @@ code) pin it.
 | Concatenation expressions (`&`) | ◐ of literals and constants of level 78, for Micro Focus and GnuCOBOL: one literal with their values one after the other, with a figurative constant as one character of the class of the others; not of alphanumeric and national literals together, of numbers, or with a figurative constant with `ALL`, and for Micro Focus not with more than 160 characters (HRLHLHCLANU014F006; cobc 3.2 takes more, also with `-std=mf`). Those with other operands are of managed COBOL, and refused with the reason: it converts an operand which is no string by `ToString` or `toString` (GUID-CF8F85BD of Visual COBOL 8.0, the only version which says so), and what that gives for a `PIC X` item, with or without its trailing spaces, or for a number, no Language Reference of Visual COBOL or Enterprise Developer 3.0 to 11.0 tells; the older ones have only literals. These are parsed, and their names checked |
 | `CLASS` in `SPECIAL-NAMES` | ✔ characters are those of ASCII, and so are their numbers |
 | `NUMERIC SIGN` in `SPECIAL-NAMES` | ✔ for the items without a `SIGN` clause, of their own or of a group they are in. cobc 3.2 takes only `TRAILING SEPARATE`; the others are not refused for GnuCOBOL |
-| `READ PREVIOUS` | ✔ only for the indexed files of GnuCOBOL, see above |
-| `LOCK MODE`, `SHARING`, `UNLOCK` and the phrases for locks | ◐ only for GnuCOBOL, and `UNLOCK` (and `LOCKING` with `MS`) for Micro Focus; other programs are not kept out, see above |
+| `READ PREVIOUS` | ✔ for the relative and indexed files of [Micro Focus](#read-previous-of-micro-focus), and for the indexed files of GnuCOBOL, see above |
+| `LOCK MODE`, `SHARING`, `UNLOCK` and the phrases for locks | ◐ for GnuCOBOL, where they do nothing, and for Micro Focus, for files which are open once ([LOCK MODE and SHARING](#lock-mode-and-sharing-of-micro-focus)) and between relative and indexed files of one run unit ([Locks for records](#locks-for-records-of-micro-focus)) |
 | Debugging lines, `USE FOR DEBUGGING`, `DEBUG-ITEM` | ✔ for IBM only for procedures, as in its manual. For GnuCOBOL and the standard also for items and files, but not where cobc leaves out an item: what `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT`, `CALL`, `INTO` and `ADD` or `SUBTRACT CORRESPONDING` change, unless it is `ALL REFERENCES`; and with that in `INTO`, `FROM`, `RELEASE`, the keys of `SORT`, and the phrases of `PERFORM` other than `UNTIL`. Nor for a part of an item, nor in other declaratives |
 | Declaratives for errors of files: `USE AFTER ERROR` | ✔ not for the files of `USING` and `GIVING` |
 | Reports: `REPORT SECTION`, `INITIATE`, `GENERATE`, `TERMINATE`, `SUPPRESS`, `USE BEFORE REPORTING` | ✔ those of COBOL 85, not `CODE`, `GLOBAL` and what later standards have, such as `PRESENT WHEN`, `OCCURS`, several columns and expressions for `SOURCE`. The program cannot change `LINE-COUNTER`. For GnuCOBOL less, see above |

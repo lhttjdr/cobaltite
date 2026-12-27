@@ -20,12 +20,12 @@ commits: []
 
 ## Brief
 
-T0405 and T0406 (tasks/done/T0405-*.md, tasks/done/T0406-*.md, Result) checked the Language Reference / Programmer's Guide syntax rules and found these constructs invalid, yet real MF COBOL Server 2.3 Update 2 programs with them compile and run in production. The syntax-rule pages alone do not settle what the compiler does, so check the other books before any refusal stays:
+T0405 and T0406 (tasks/done/T0405-*.md, tasks/done/T0406-*.md, Result) checked the Language Reference / Programmer's Guide syntax rules and found these constructs invalid. The syntax-rule pages alone do not settle what the compiler does, so check the other books before any refusal stays:
 1. MF compiler messages (COBCH…): which message each violation raises, and its severity (S/E/W/I). In MF an E or W level message may still give an object, and the message text may say what the compiler does instead (e.g. treat as alphanumeric). Sources: the 12.0 messages bundle already used in docs/evidence/README.md (~line 294, all 1939 COBCH), the ja 2.3/2.3U1/2.3U2 editions in reference/micro-focus (search for the messages book / エラーメッセージ), Server Express 4.0 SP2 messages on amc.rocketsoftware.co.jp. Also directives that change severity or acceptance: FLAG, FLAGSTD, WARNING, HIDE-MESSAGE, CHANGE-MESSAGE, MF/OSVS/VSC2/ENTCOBOL/COBOL370 dialect, ANS85, and what -P / COPYLIST / NOQUERY imply.
    - (a) parenthesized alphanumeric operand in a relation condition: `IF (A OF T1) NOT = (B OF T2)`;
    - (b) STRING … INTO a PIC 9(010) display item;
    - (c) any MF/OSVS/VSC2/COBOL370 extension pages ("MF extension", 「MF 拡張」 marks in the ja LR) for either.
-2. Pro*COBOL: PCB-00224 severity and whether the precompiler still produces output (Error Messages book), and whether the COBOL compiler's qualification rules (A.1.2 GUID-B700D020) allow a unique-path resolution for `:KEIYK-CD` with two definitions.
+2. Pro*COBOL: PCB-00224 severity and whether the precompiler still produces output (Error Messages book), and whether the COBOL compiler's qualification rules (A.1.2 GUID-B700D020) allow a unique-path resolution for `:HOST-CD` with two definitions.
 3. The tab in an EXEC SQL line: whether the MF compiler / OpenESQL / the Pro*COBOL-MF integration pages (cob -k / Pro*COBOL with MF) state that tabs are expanded before the precompiler sees the source.
 Record for each: message id, severity, text, page, versions; or "silent" with every place searched. Conclusion per item: does a page state what the compiler does (→ implement it exactly), or only that it is an error of severity X (→ what follows from that severity by the MF pages on message levels), or nothing (→ unspecified point as planned). Final message in the summary format.
 
@@ -34,7 +34,7 @@ Record for each: message id, severity, text, page, versions; or "silent" with ev
 
 ## Log
 
-- 2026-12-25 pm: created after the user asked whether the research was thorough enough (the constructs compile in production); dispatched.
+- 2026-12-25 pm: created after the user asked whether the research was thorough enough; dispatched.
 - 2026-12-25 02:08 manual-researcher: started; read T0405/T0406 Result (not repeated).
 - 2026-12-25 02:11 manual-researcher: MF message books: severity is not listed per COBCH message in any edition (SE 4.0 SP2 emsynt, ED 2.3 / 2.3 U2 HRERRHSERR01, 12.0 muu1742953140145); S/E/W/I meaning and S → no code (HRERRHSERR02, HRCMRHCOML16, cob -W BKCYCYFLAGS001F029); CHANGE-MESSAGE cannot lower an S (HRCDRHCDIR1S). progress 40 (item 1 of 3 steps).
 - 2026-12-25 02:15 manual-researcher: no COBCH title (12.0, 1939) and no SE 4.0 SP2 message names a STRING receiver or a parenthesized operand, or states an assumption for them; only generic COBCH0034/0036/0313. Level II COBOL 1985 STRING rule 3 same as later. progress 70.
@@ -71,14 +71,14 @@ Conclusion first: no manual states what MF 2.3 or Pro*COBOL does with these cons
 - Conclusion: nothing → unspecified point for MF as planned (T0410); the ISO/IBM/GC acceptance from T0406 is unaffected.
 - Tests: the T0410 MF refusal test names HRLHLHPDFC07 and, in the comment, HRERRHSERR01; no new test.
 
-### 2. Pro*COBOL PCB-00224 / `:KEIYK-CD`
+### 2. Pro*COBOL PCB-00224 / `:HOST-CD`
 
 - Severity: not given. Error Messages 11.2 (E17766-03, p. 108-8) and 9.2 (A96525-01, ch. 43) list Cause/Action only; Programmer's Guide 26 / 19c / 8.0.5 have no severity scheme for PCB messages and no sentence on whether an output file is written after an error (ERRORS option 14.8.16 only says where messages go). Precompilers 1.8 ch. 6: "The precompiler can issue warnings and error messages", no list of which is which.
 - New and unresolved: the SQLCHECK pages class host-variable checks as semantic checking, and the default SYNTAX does none:
   - 8.0.5 E-1 / 19c D.1 / 26 D.1: "semantic checking verifies that references to database objects and host variables are valid … -- undeclared host variable, EMP-NAME".
   - 26 SQLCHECK (14.8.x): "When SQLCHECK=SEMANTICS or FULL … The verification of the host and indicator variables … is done by using embedded DECLARE TABLE statement or by connecting to server"; "When SQLCHECK=SYNTAX … No semantic checking is done." (default SYNTAX; 8.0.5 7-35 same).
   - Against it: nested programs (26 GUID-1F3428EE, 19c 2.4.1) give "an ambiguous host variable error" with DECLARE_SECTION=YES and name no SQLCHECK value, i.e. at the default; PCB-00223's Cause ties the undeclared error to DECLARE_SECTION, not to SQLCHECK.
-  - So the manuals contradict each other on whether the default SYNTAX checks host-variable references; none says which definition is bound if it does not. This does not ground acceptance; it is one more point for the user's facts: the SQLCHECK value used in production (pcbcfg.cfg / command line).
+  - So the manuals contradict each other on whether the default SYNTAX checks host-variable references; none says which definition is bound if it does not. This does not ground acceptance; it is one more point for the user's facts: the SQLCHECK value (pcbcfg.cfg / command line).
 - COBOL qualification (A.1.2 GUID-B700D020 → COBOL rules): MF COBCH0093 "User-name not unique. Assumed qualified by current 01 level record" exists (12.0 toc) but is a COBOL compiler message, not a Pro*COBOL rule; the precompiler runs first. No change to T0405's conclusion.
 - Tests: none new; if the docs cite the SQLCHECK contradiction, `unqualified_host_names` (cases.rs:2286) should name 19c D.1 / GUID-1F3428EE in its comment.
 
@@ -93,5 +93,5 @@ Conclusion first: no manual states what MF 2.3 or Pro*COBOL does with these cons
 
 ## Notes for others
 
-- PM: no repo edits. T0410 and T0408 can proceed as planned; suggested test comments above. For the user: besides the KEIYK-CD definitions and pcbcfg.cfg, the production SQLCHECK value matters (see 2).
+- PM: no repo edits. T0410 and T0408 can proceed as planned; suggested test comments above. For the user: besides the HOST-CD definitions and pcbcfg.cfg, the SQLCHECK value matters (see 2).
 - 2026-12-25 02:21 pm: research done; T0410/T0408 told to proceed with registered points; SQLCHECK value asked from the user. Closed.

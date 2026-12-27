@@ -24,6 +24,7 @@
 #   and from SYSIN.
 # - integer-dates, ord-and-char, numval-f-sign: there are no intrinsic functions; FUNCTION is only
 #   reserved (LRM p. 445).
+# - json-and-xml: there are no statements JSON and XML.
 # - debug-item, debug-subjects, reports: the modules Debug and Report Writer "are not implemented"
 #   (LRM p. 443; UG p. 673).
 # - pointers: they are compared with any relational operator (LRM pp. 207, 209).

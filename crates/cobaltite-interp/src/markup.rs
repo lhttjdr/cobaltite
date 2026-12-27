@@ -22,7 +22,7 @@ impl<'m> Executes for Machine<'m> {
     type Parts = InProgram;
 
     fn is_gnucobol(&self) -> bool {
-        self.rules().is_exact()
+        self.rules().markup_is_gnucobol
     }
 
     fn name<'a>(&'a self, i: &'a Place) -> &'a str {

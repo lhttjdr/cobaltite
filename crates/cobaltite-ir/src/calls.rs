@@ -416,7 +416,7 @@ impl Lowerer<'_> {
             // Only IBM has them.
             Kind::National | Kind::RightNational => p.size == 2 && !self.program.items[item].is_group(),
             Kind::Pointer(_) | Kind::Object => true,
-            Kind::Edited(_) | Kind::NationalEdited(_) | Kind::Dbcs(..) => false,
+            Kind::Edited(_) | Kind::NationalEdited(_) | Kind::Dbcs(..) | Kind::Bits(_) => false,
         };
         if is_right {
             return Ok(p);
@@ -587,7 +587,17 @@ impl Lowerer<'_> {
         for n in nodes(s) {
             match n.name().unwrap_or_default() {
                 "mnemonicName" if self.is_micro_focus() => {}
-                "programName" => program = Some(self.called_program(&only(&n)?)?),
+                // [MF] CALL of a program prototype with nothing before AS (HRLHLHPDF804).
+                "programName" => {
+                    program = Some(match prototyped.as_ref().and_then(|p| p.program.as_ref()) {
+                        Some(name) => {
+                            let name = self.mapped(Operand::Text(self.bytes_of_name(name, "CALL", &n)?), &n)?;
+                            self.cut_name(name, &n)?
+                        }
+                        None => self.called_program(&only(&n)?)?,
+                    });
+                }
+                "programPrototypeName" if prototyped.is_some() => {}
                 "using" => {
                     for group in nodes(&n) {
                         let by = match group.name().unwrap_or_default() {
@@ -645,8 +655,15 @@ impl Lowerer<'_> {
             called = Some(part(&phrase, "nestedStatements")?);
             self.taken.push(phrase);
         }
+        // [MF] What comes back as the prototype describes it, and is then moved into the item (PROTOTYPE"RELAXED").
+        let mut stored = None;
+        if let (Some(binary), Some(Returning::Item(to))) = (prototyped.as_ref().and_then(|p| p.returning.as_ref()), &returning) {
+            let (place, store) = self.prototyped_returning(to, binary, returning_is_first, s)?;
+            returning = Some(Returning::Item(place));
+            stored = Some(store);
+        }
         let after = self.block();
-        let returned = returning.as_ref().and_then(|r| self.returned_object(r, s));
+        let returned = stored.or_else(|| returning.as_ref().and_then(|r| self.returned_object(r, s)));
         let then = if called.is_some() || returned.is_some() { self.block() } else { after };
         let otherwise = failed.is_some().then(|| self.block());
         self.cases = Some(crate::statements::Cases::both("exception", "not-exception"));
@@ -656,7 +673,7 @@ impl Lowerer<'_> {
         };
         self.end(End::Call { program, arguments, returning, convention: Convention { returning_is_first, end }, then, otherwise }, s, after);
         let mut then = then;
-        // [MF] The object which came back is checked before the statements of NOT ON EXCEPTION.
+        // [MF] The object which came back is checked, or the number stored, before the statements of NOT ON EXCEPTION.
         if let Some(check) = returned {
             self.current = then;
             self.add(check, s);
@@ -929,7 +946,7 @@ impl Lowerer<'_> {
 
     /// A copy for a program which is called is what each call of a RECURSIVE program has of
     /// its own, as the program which is called uses it until it comes back.
-    fn for_the_call(&mut self, copy: &Place) {
+    pub(crate) fn for_the_call(&mut self, copy: &Place) {
         if self.is_recursive && copy.size > 0 {
             self.local.push(copy.address..copy.address + copy.size);
         }
@@ -956,7 +973,7 @@ impl Lowerer<'_> {
     /// of 8. For Micro Focus BY VALUE one of COMP-5 with a sign, which fills the system area,
     /// also without the decimal point (HRLHLHPDF804); with `size`, of SIZE, it has that many
     /// bytes. Otherwise a binary one of 4 bytes, which for IBM is unsigned for a length.
-    pub(crate) fn number_to_pass(&mut self, n: Decimal, digits: u32, (is_length, is_value): (bool, bool), size: Option<usize>, node: &Tree, s: &Tree) -> Result<Place> {
+    pub(crate) fn number_to_pass(&mut self, mut n: Decimal, digits: u32, (is_length, is_value): (bool, bool), size: Option<usize>, node: &Tree, s: &Tree) -> Result<Place> {
         let is_integer = self.rules.passes_integers() || is_value && self.rules.by_value == ByValue::SystemArea;
         let (number, size, digits) = if self.rules.passes_integers() {
             if i64::try_from(n.value).is_err() {
@@ -991,10 +1008,16 @@ impl Lowerer<'_> {
             if !(1..=area).contains(&size) {
                 return error(node, format!("{} cannot be passed BY VALUE in {size} bytes: it has to be from 1 to {area}", text_of(node)));
             }
+            // A program which describes it with a sign can take the highest bit as one, and one which does not gets a large number
+            // for a negative one (HRLHLHPDF804): so the bytes can hold all that they hold without a sign too.
             let largest = (1i128 << (8 * size - 1)) - 1;
-            if !(-largest - 1..=largest).contains(&n.value) {
+            let all = 1i128 << (8 * size);
+            if !(-largest - 1..all).contains(&n.value) {
                 let bytes = if size == 1 { "byte" } else { "bytes" };
                 return error(node, format!("{} does not fit in the {size} {bytes} in which it is passed BY VALUE", text_of(node)));
+            }
+            if n.value > largest {
+                n.value -= all;
             }
             let digits = largest.to_string().len() as u32;
             (self.native(digits), size, digits)
@@ -1167,7 +1190,7 @@ fn width(p: &Place) -> usize {
 
 /// For IBM a DISPLAY does not have this phrase, so one after it belongs to the
 /// CALL. The grammar, which is for all dialects, gives it to the DISPLAY.
-pub(crate) fn misplaced(body: &Rc<Tree>) -> Option<Rc<Tree>> {
+pub fn misplaced(body: &Rc<Tree>) -> Option<Rc<Tree>> {
     let last = nodes(body).pop().filter(|n| n.is_node_named("statement"))?;
     last.child_named("displayStatement")?.child_named("notOnException")
 }

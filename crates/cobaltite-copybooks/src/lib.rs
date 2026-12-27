@@ -94,6 +94,7 @@ const MQ: &[(&str, &str)] = &[
 
 /// For XATMI and TX, the interfaces which OpenTP1 took over from X/Open.
 const XOPEN: &[(&str, &str)] = &[
+    ("TPRETURN.cpy", include_str!("../builtin/xopen/TPRETURN.cpy")),
     ("TPSTATUS.cpy", include_str!("../builtin/xopen/TPSTATUS.cpy")),
     ("TPSVCDEF.cpy", include_str!("../builtin/xopen/TPSVCDEF.cpy")),
     ("TPSVCRET.cpy", include_str!("../builtin/xopen/TPSVCRET.cpy")),

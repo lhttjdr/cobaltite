@@ -126,6 +126,36 @@ Web searches, 2026-12-26:
 - Bing: "OpenTP1 CBLDCTAM FNXR NEXT検索 ハッシュ形式 順序". Overviews of the product, nothing on the points.
 - Google: a captcha (status 429). DuckDuckGo: a captcha. Neither was bypassed.
 
+<a id="hitachi-opentp1-xatmi-points"></a>
+
+## Hitachi OpenTP1: XATMI and TX
+
+**Not settled.** The pages of XATMI and TX forbid some calls without a status for them, and leave some answers open. These are the points `UTP024` to `UTP029` ([Registered points](../unspecified-behaviour.md#registered-points)).
+
+- The COBOL reference 3000-3-D55-A0 and -B0, PCBL0017, PCBL0163 to PCBL0188, PCBL0206, PCBL0207 and PCBL0215:
+  - `UTP024`: seven pages of TX say that they cannot be used together with `CBLDCTRN`; those of `TXCLOSE` and `TXINFORM` do not. The guide forbids it for the calls of TX as a whole (below). No status is for it.
+  - `UTP025`: table 4-2 does not allow `TXOPEN` in a transaction (PCBL0163), but its page lets it be repeated (PCBL0184).
+  - `UTP026`: `LEN` 0 is not to be set for X_OCTET (PCBL0168, PCBL0174), and a service with `void` can be called so (PCBL0017).
+  - `UTP027`: appendix A.3 lists `TPSVCSTART` and `TPRETURN` for service programs of `CBLDCRPC` too (PCBL0215); by table 4-2 `TPRETURN` is for service programs of XATMI only.
+  - `UTP028`: `TPRETURN` is not to be called in a program which the service program calls (PCBL0174).
+  - `UTP029`: `TPEOTYPE` is for an answer of another type; an answer without data has none, and with `TPFAIL` another status is due (PCBL0168).
+- プログラム作成の手引 3000-3-D51-A0: the calls of transaction control of OpenTP1 and those of TX are not to be used together, only one of the two (5.2.3, PROG0197; `UTP024`), where table 5-6 has all nine as calls of TX. The operation of any processing after `tpreturn()` is not guaranteed (5.1.7, PROG0192; `UTP028`). UAPs which `dc_rpc_call` calls can call `tpcall()` (PROG0190).
+- システム定義 3000-3-D52-E0 and -D0: service functions of a server with `server_type` "betran" cannot use the functions of XATMI (DEFI0138).
+- C言語編 3000-3-D54-B0, `tpcall` (PRGC0174), `tpacall` (PRGC0171), `tpreturn` (PRGC0182), `tpsend` (PRGC0183) and `tx_open`: the same rules, and no result for breaking them. The English COBOL reference 3000-3-D55-30(E): the same rule for `LEN`.
+- X/Open: The TX Specification (C504), whose table 7-1 allows `tx_open` in a transaction, and The XATMI Specification (C506), on pubs.opengroup.org (9694999599 and 9694999399): the wording which the pages translate, and no answer to these points. They are not in `reference/`.
+
+**Settled, where the pages disagree:**
+
+- The transaction attribute. Note 4 of table 4-2 asks for `atomic_update=Y` in a UAP which calls `TXBEGIN`, `TXCOMMIT`, `TXROLLBACK` or a call which sets something (PCBL0163). The guide says that a transaction can be started whatever `atomic_update` is, if `TXOPEN` was called (5.2.2, PROG0196). The guide is followed, as it tells the case with `TXOPEN` and without it apart.
+- A type which the service does not take, with `TPNOTRAN`. Note 4 of `TPCALL` makes the transaction only roll back, without an exception (PCBL0168). The text of `TPNOTRAN` leaves the transaction alone when a service which was started fails; here none is started. So the note is followed.
+- `trn_expiration_time` has to be another value than 0 for XATMI (5.1.5, PROG0190), though the operand can be 0. The description cannot have 0 with `xatmi-services`.
+
+Web searches, 2026-12-27:
+
+- Yahoo! JAPAN: "OpenTP1 tx_open トランザクション内 dc_trn_begin 併用 エラー", "OpenTP1 CBLDCTRN TXBEGIN 併用できません 動作", "OpenTP1 tpcall X_OCTET 長さ 0 TPEINVAL", "OpenTP1 TPRETURN サブプログラム 呼び出し TPSVCSTART betran", "OpenTP1 tpreturn 後の処理 保証しません サービス関数 xatmi_cbl", "OpenTP1 tpcall TPNOCHANGE TPEOTYPE 応答 データ部なし", "OpenTP1 XATMI COBOL TPCALL TPRETURN TPSVCSTART example", "XATMI tpcall TPNOCHANGE NULL reply TPEOTYPE", "OpenTP1 tx_open tx_begin dc_trn_begin 日立 事务 混用 错误".
+- Google, DuckDuckGo and Bing: "OpenTP1 XATMI tpreturn TPSVCSTART betran server_type".
+- The hits are the pages above, their older editions as PDFs on tmphero.org, manualzz.com and scribd.com, and pages of other products (Tuxedo, Enduro/X, Fuxedo). None settles a point.
+
 <a id="invalid-zoned-search-terms"></a>
 
 ## IBM and Micro Focus: numbers whose characters are not digits
@@ -308,13 +338,14 @@ Not found:
 - A licence, a permission or a public-domain statement from NIST, NTIS, the National Computing Centre or its successors. The CCVS85 User Guide itself (NTIS PB89151310) was not available online; a web search for it found nothing.
 - The pages around `cobol_form.htm` on the Wayback Machine (`vpl/intro.htm`, `vpl/language.htm`, `vpl/vplnotic.htm`) say nothing about the terms of the COBOL suite. `language.htm` only says that a copy "can be downloaded".
 
-**Of the 43 built-in copybooks, 6 are Cobaltite's own text, 1 is under the Apache License 2.0, and 36 reproduce declarations which the vendors print. For those 36 no licence was found.** The header of each file says where it comes from (`crates/cobaltite-copybooks/builtin`).
+**Of the 44 built-in copybooks, 7 are Cobaltite's own text, 1 is under the Apache License 2.0, and 36 reproduce declarations which the vendors print. For those 36 no licence was found.** The header of each file says where it comes from (`crates/cobaltite-copybooks/builtin`).
 
 - Own text, written from facts. The manual has the names; the order and values were worked out from other pages:
   - `cics/DFHAID.cpy` and `cics/DFHBMSCA.cpy`: names from CICS TS; values from the 3270 Data Stream Programmer's Reference.
   - `le/CEEIGZCT.cpy` and `le/IGZIGZCT.cpy`: condition tokens computed from the numbers in Language Environment Run-Time Messages (SA22-7566) and the format in the Programming Guide (SA22-7561).
   - `mfunit/mfunit.cpy` and `mfunit/mfunit_prototypes.cpy`: written after the Visual COBOL 11.0 pages named in their headers.
-  - Nothing found stands in the way of publishing these six under the licence of the project (BSD-3-Clause). But their names come from the lists of IBM (CICS, Language Environment) and the Micro Focus pages; only the values and the order were worked out. So where they stand is part of the same open legal question as the copied declarations below.
+  - `xopen/TPRETURN.cpy`: the `CALL` and the `EXIT PROGRAM` which the page of `TPRETURN` describes (PCBL0174).
+  - Nothing found stands in the way of publishing these seven under the licence of the project (BSD-3-Clause). But their names come from the lists of IBM (CICS, Language Environment), the Micro Focus pages and the XATMI specification; only the values and the order were worked out. So where they stand is part of the same open legal question as the copied declarations below.
 - Apache License 2.0: `mq/CMQV.cpy`, the values of `mq-mqi-nodejs` (`lib/mqidefs_*.js`, "Copyright (c) IBM Corporation 1993,2026").
   - The terms are met: a copy of the licence (`builtin/mq/LICENSE-APACHE`), the copyright line, and the statement "Changed: turned into COBOL, and without the constants for PCF".
   - The repository has no `NOTICE` file (GitHub API, 2026-12-22), so section 4(d) does not apply.
@@ -327,7 +358,7 @@ Not found:
   - `dialog-character/` (2): section 10.1.1.4 of the Dialog System manual of Net Express 3.0.
   - `dialog/DS-CNTRL.MF`: the data items of Micro Focus's own `ds-cntrl.mf` (Dialog System 2), as expanded in a student's listing posted to a COBOL newsgroup (`reference/README.md`, `ds-cntrl-listing.html`). The file has the same names, pictures, values and order as that listing; the comment lines are Cobaltite's.
   - `mq/` (14, all but `CMQV.cpy`): the COBOL declarations of MQDLH, MQGMO, MQMD, MQOD, MQPMO, MQTM and MQTMC2 in the IBM MQ Application Programming Reference.
-  - `xopen/` (6): TPINTRO and TXINTRO of the X/Open XATMI and TX specifications.
+  - `xopen/` (6, all but `TPRETURN.cpy`): TPINTRO and TXINTRO of the X/Open XATMI and TX specifications.
   - None of the manuals whose terms were read grants a right to copy or redistribute its declarations (see below). Whether record layouts that a program must match for interoperability can be protected at all is a legal question; the manuals do not answer it, and this search cannot.
 
 Not found:
@@ -336,7 +367,8 @@ Not found:
   - Oracle: the front matter of the Pro\*COBOL Programmer's Guide 23 (quoted above) and of the Pro\*COBOL Supplement 1.8 (A42524-1): "provided under a license agreement containing restrictions on use and disclosure and is also protected by copyright law".
   - IBM: CICS TS 5.3 Application Programming Reference SC34-7402-00 has "© Copyright IBM Corporation 1989, 2015. US Government Users Restricted Rights - Use, duplication or disclosure restricted by GSA ADP Schedule Contract with IBM Corp.", and no permission to reproduce.
   - Micro Focus: the Net Express 3.0 pages in `reference/micro-focus/net-express-3.0` say: "Copyright © 1998 Micro Focus Limited. All rights reserved."
-  - Not read for their terms: the HiRDB UAP Development Guide and the X/Open specifications. Neither is in `reference/`.
+  - X/Open: The TX Specification (C504, April 1995) and The XATMI Specification (C506, November 1995), on pubs.opengroup.org, page ii of each: "All rights reserved. No part of this publication may be reproduced, stored in a retrieval system, or transmitted, in any form or by any means, … without the prior permission of the copyright owners." They are not in `reference/`.
+  - Not read for its terms: the HiRDB UAP Development Guide, which is not in `reference/`.
 
 <a id="characters-across-the-end-of-an-area"></a>
 
@@ -559,7 +591,7 @@ Cobaltite writes no code for a character whose code from the encoder decodes to 
 <a id="ibm-6-5-manuals"></a>
 ## IBM Enterprise COBOL 6.5: the manuals and what changed from 6.4 (T0013, 2026-12-23)
 
-Of Enterprise COBOL for z/OS 6.5 (2025), `reference/ibm/` now has the Migration Guide in English (GC27-8715-04, 31 May 2026 update) and the Language Reference in Japanese (© 1991, 2025), both from the Wayback Machine. The English Language Reference (SC27-8713-04) could not be had by a program. The reserved words are the same as in 6.4; three context-sensitive words were added.
+Of Enterprise COBOL for z/OS 6.5 (2025), `reference/ibm/` has the Migration Guide in English (GC27-8715-04, 31 May 2026 update) and the Language Reference in Japanese (© 1991, 2025), both from the Wayback Machine, and the English Language Reference (SC27-8713-04), which only a browser window gets ([below](#missing-manuals-browser)). The reserved words are the same as in 6.4; three context-sensitive words were added.
 
 - **Where the files came from.** `publibfp.dhe.ibm.com/epubs/pdf/igy6lr50.pdf`, `igy6mg50.pdf` and `igy6pg50.pdf` answer 404 (the names of 6.4 were `igy6lr40` and so on). `www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`, `mg.pdf`, `pgmvs.pdf`, `download/cobolv6r5_en.zip` and `Local_build_files/pdfversion.html` answer curl with an "IBM notice" page (HTTP 403). The IBM Support page "Enterprise COBOL for z/OS documentation library" (`ibm.com/support/pages/node/611415`) lists these addresses and SC27-8713-04 for the Language Reference.
 - **Wayback Machine, 2026-12-23.** It has `docs/en/SS6SG3_6.5/pdf/mg.pdf` (2026-06-07), `pgmvs.pdf`, `msg.pdf` and `Ent_COBOL_zos_6_5_LPS.pdf`, and of `docs/ja/SS6SG3_6.5/pdf/` the files `lrmvs.pdf` (2026-06-08), `mg.pdf`, `pgmvs.pdf`, `cg.pdf`, `perfguide.pdf` and `msg.pdf`. It has no English `lrmvs.pdf`, under `SS6SG3_6.5` or `SS6SG3_6.5.0`, nor the zip of the documentation. The Japanese `mg.pdf` under 6.5 is the Migration Guide of 6.4 (GC27-8715-03, 2022) and was not kept. The Programming Guide was not fetched.
@@ -582,7 +614,7 @@ Reserved words, 6.4 against 6.5:
 - **`TYPEDEF` stays a potential reserved word** in 6.5, though 6.5 has the clause: Japanese Language Reference p. 786, the page online, and the Migration Guide, where `TYPEDEF` and `::` are RFD, "reserved for future development" (Appendix B, pp. 295 and 298). `TYPE`, `OPTIONAL` and `OMITTED` were reserved in 6.4 already. `STRONG` is not in the table.
 - **Context-sensitive words.** 6.4 (Table 84, p. 779) has 18. The Japanese 6.5 edition (p. 788) adds `IGNORING` (`JSON PARSE`); the page online adds `CODEPAGE` (`ENCODING` phrase) and `STRONG` (`TYPEDEF` clause) too. `CODEPAGE` and `IGNORING` are in the syntax of the 6.4 edition already, without being listed.
 
-Searched without a result: the English 6.5 Language Reference at the addresses above and in the Wayback Machine under the locales en, de, zh, es, it, ko, pt-br and zh-tw (for fr the archive was offline).
+The English 6.5 Language Reference is not to be had with curl at the addresses above, nor in the Wayback Machine under the locales en, de, zh, es, it, ko, pt-br and zh-tw (for fr the archive was offline).
 
 <a id="national-items-of-other-dialects"></a>
 
@@ -652,7 +684,7 @@ The CALL statement of the 標準仕様編 (10.8.4) is still not to be had, but 2
 <a id="rm-run-rules"></a>
 ## RM/COBOL: the rules for executing programs (T0040, 2026-12-24)
 
-Six rules which every program needs are settled from the manuals of RM/COBOL 12; the other 22 are not told, and only what depends on one of them is refused ([RM-run.toml](../../crates/cobaltite-rules/rules/RM-run.toml)).
+Six rules which every program needs are settled from the manuals of RM/COBOL 12; the other 23 are not told, and only what depends on one of them is refused ([RM-run.toml](../../crates/cobaltite-rules/rules/RM-run.toml)).
 
 - **Settled** (Language Reference Manual, second edition, "LRM"; User's Guide, second edition, "UG"):
   - `run.division-by-zero = "undefined"`: a division by zero "always causes a size error condition", and without SIZE ERROR the targets "are undefined" (LRM p. 202).
@@ -807,7 +839,7 @@ No page tells which program's `IDXFORMAT` an EXTERNAL indexed file is opened wit
 
 ## The missing Language References, searched with a browser (T0435, 2026-12-25)
 
-A search with a real browser (the Playwright MCP tools, headless Chromium) found nine manuals that the earlier searches with curl, the Wayback CDX and WebSearch had missed. They are listed in [reference/README.md](../../reference/README.md) (rows marked T0435). Nothing was found for Micro Focus levels 2 to 9 and 13 to 15, COBOL 3.2 and 3.2J, Fujitsu NetCOBOL 13 and the Hitachi 標準仕様編.
+A search with a real browser (the Playwright MCP tools, headless Chromium) found nine manuals that the earlier searches with curl, the Wayback CDX and WebSearch had missed. They are listed in [reference/README.md](../../reference/README.md) (rows marked T0435). Nothing was found for Micro Focus levels 2 to 9 and 13 to 15, COBOL 3.2 and 3.2J, Fujitsu NetCOBOL 13 and the Hitachi 標準仕様編. A browser with a window found more ([below](#missing-manuals-browser)), a Language Reference with the language of level 14 among it.
 
 Found:
 
@@ -850,7 +882,7 @@ Places opened or probed directly:
   - `microfglobal.http.internapcdn.net/…/acu/900/`: none. `supportline …/ACU/901/`: no help.
   - The CHMs of 9.0 to 9.2.4: none.
   - `www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`: none.
-- www.ibm.com, with a browser: the page `docs/en/cobol-zos/6.5.0?topic=resources-download-pdfs` and `lrmvs.pdf` answer 403 ("IBM notice: The page you requested cannot be displayed"); not bypassed.
+- www.ibm.com, with a browser: the page `docs/en/cobol-zos/6.5.0?topic=resources-download-pdfs` and `lrmvs.pdf` answer a headless browser with 403 ("IBM notice: The page you requested cannot be displayed"). One with a window gets them ([below](#missing-manuals-browser)).
 - publibfp.dhe.ibm.com: `igy3lr00`, `igy3lr20` and `igy5lr11` answer 200 (fetched). `igy5lr00`, `igy5lr01`, `igy5lr10`, `igy5lr12`, `igy5lr13`, `igy5lr21`, `igy3lr01`, `igy3lr21`, `igy6lr41`, `igy6lr5`, `igy6lr50` to `igy6lr54`, `igy65lr`: 404.
 - resources.global.fujitsu: `b1wd-1361/{07..10}z000/`: 404. `b1wd-36{90..95,99}`, `b1wd-37{00..15}` `/01z000/`: 3695 is リリース情報 V13.0.0, 3699 is the NetCOBOL Studio ユーザーズガイド V13.0, 3704 and 3708 are other products, and the rest are 404. Per リリース情報 and マニュアル体系 (B1WD-3696), the V13 manuals are online manuals read in the product ("NetCOBOLソフトウェア説明書" の "マニュアルの参照と検索方法").
 - archive.org advanced search (title "micro focus" AND cobol, "net express", "server express", "object cobol", "cobol/2", subject "micro focus"):
@@ -1318,7 +1350,7 @@ Queries on Yahoo! JAPAN, and what they gave:
 
 Places opened or probed directly:
 
-- www.ibm.com: `docs/en/ssw_ibm_i_{61,71,72,73,74,75,76}/{pdf,rzasb}/sc092539.pdf` with curl, and `docs/en/i/7.5` and `…/ssw_ibm_i_75/pdf/sc092539.pdf` with the browser: all 403 ("IBM notice: The page you requested cannot be displayed"), also for 7.3, which was fetched on 2026-12-14. Not bypassed.
+- www.ibm.com: `docs/en/ssw_ibm_i_{61,71,72,73,74,75,76}/{pdf,rzasb}/sc092539.pdf` with curl, and `docs/en/i/7.5` and `…/ssw_ibm_i_75/pdf/sc092539.pdf` with the browser: all 403 ("IBM notice: The page you requested cannot be displayed"), also for 7.3, which was fetched on 2026-12-14. A browser with a window gets the two books of 7.5 ([below](#missing-manuals-browser)).
 - public.dhe.ibm.com `systems/power/docs/systemi/`: folders v5r2, v5r3, v5r4, v6r1; `sc092539.pdf` 200 under v5r3, v5r4, v6r1, 404 under v7r1.
 - docs.rocketsoftware.com: the search API (`/api/khub/clustered-search`) and the tables of contents of the maps `_5rpVTQ1O1eamOr8WSvEng` (10.5.1), `nB056o8QN_tlVXpGJ0JQxA` (11.0), `XZsV4h7bA0F89o33e9VSfg`, `MA~LdmBdIIA1lRPg6XFJQQ`, `0jWKypVyvYO34jj8uIBTMw` (release notes 10.5.x). The reader page of a topic shows only "Skip to main content" headless; its text was taken from `/api/khub/maps/<map>/topics/<topic>/content`.
 - www.microfocus.com `documentation/extend-acucobol/acumanuals1010/` with the browser: redirects to opentext.com. Wayback CDX: `acumanuals1021` 2020, 2022, 2024; `acumanuals1011` none; `1011/` and `1021/` pages of the web help, 2023-2025.
@@ -1575,6 +1607,38 @@ The pages tell how a pipe is named and opened, and the status 9/042 of a write t
   - Google: `/sorry/` (HTTP 429), not bypassed. DuckDuckGo: image challenge, not passed.
   - docs.rocketsoftware.com: BKFHFHNAMES015 of Enterprise Developer 8.0: 404.
 
+<a id="mf-assign-qualified-external"></a>
+
+## Micro Focus: a qualified name in ASSIGN with ASSIGN"EXTERNAL"
+
+No page tells which file `ASSIGN TO PRINTER N OF G` names with `ASSIGN"EXTERNAL"`: the point `UFI026`.
+
+- Local manuals (`reference/micro-focus/`, all sets), for `external-file-reference`, `外部ファイル参照` and an `ASSIGN` with `OF` or `IN`:
+  - HRCDRHCDIR1D of Enterprise Developer 10.0 and 11.0 (Japanese): with `EXTERNAL` the clause has an external-file-reference.
+  - BKFHFHNAMES006 of Enterprise Developer 11.0 (Japanese): the external-file-reference is a COBOL word, of which only what is after the last hyphen counts.
+  - HRLHLHPDF209 of Enterprise Developer 2.1 to 11.0 and the language reference of COBOL for UNIX 5.0 (`language-reference-29.htm`): "All data-names can be qualified", without a word on the external-file-reference.
+  - No example of an `ASSIGN` clause with `OF` or `IN`.
+- Browser (Playwright MCP, 2026-12-26):
+  - Yahoo! JAPAN, in English, Japanese and Chinese, and with `site:docs.rocketsoftware.com`: lhpdf209 of Reuze 6.0d, BKFHFHNAMES006 of Visual COBOL 4.0, fhname, cyadir and emsynt of Server Express, the ASSIGN page of 9.0; only the known sentences in the results.
+  - Bing: only unrelated pages. Google: `/sorry/` (HTTP 429), not bypassed. DuckDuckGo: image challenge, not passed.
+
+<a id="mf-assign-console-with-name"></a>
+
+## Micro Focus: KEYBOARD or DISPLAY before the name of a file
+
+The pages of Object COBOL 4.1 and of Server Express 2.0 to 5.1 disagree on the organization of a file with `ASSIGN TO KEYBOARD` or `DISPLAY` and a name: the point `UFI029`. In the other versions the word is ignored.
+
+- Line sequential, with `:CI:` or `:CO:` only where no name is given: prdevc, 16.2.1 of Object COBOL 4.1 and 15.2.3 of Server Express 2.0, 2.2, 4.0 SP1, 4.0 SP2, 5.0 and 5.1. The page of 2.2 and that of 4.0 SP1 are the same bytes. None says whether a name after the word changes the organization.
+- "That keyword is ignored" with a name after it, without a word on the organization:
+  - lrpdf2 of Object COBOL 4.1, Server Express 1.0 to 2.2 SP1 and Net Express 3.0 to 4.0; lhpdf209 of Server Express 4.0 SP1 to 5.1 and Net Express 5.0 and 5.1.
+  - lhpdf209 of REUZE Developer 6.0d, for levels 13 and 14.
+  - `language-reference-29.htm` of COBOL for UNIX of 1994, for 3.2; HRLHLHPDF209 of Enterprise Developer 2.1 to 11.0, and the page of 12.0.
+- Searched without result: prdevc or another page which gives the two words an organization in the sets of COBOL 3.2, COBOL for UNIX, Net Express, Enterprise Developer and Visual COBOL; fhorgs, BKFHFHORGS and HHFLCHFILE of all sets.
+- The mirror `https://www.amc.rocketsoftware.co.jp/manuals/`: `SE51`, `SE50`, `SE40`, `SE40SP2` and `SE22/books` have `prdevc.htm`; `NE`, `NE31`, `NE40`, `NE50` and `NE51` answer 404.
+- Browser (Playwright MCP, 2026-12-26):
+  - Bing, with the sentence of prdevc: only the page of Server Express 4.0 SP2 on that mirror.
+  - Yahoo! JAPAN, in English, Japanese and Chinese, and with `site:docs.rocketsoftware.com`: only GnuCOBOL pages and the file name and file organization pages of Micro Focus, which say nothing of it.
+
 <a id="mf-dialect-rm-storage-t0596"></a>
 
 ## RM/COBOL and DIALECT"RM": the FILLER byte of SYNCHRONIZED (T0596, 2026-12-26)
@@ -1636,8 +1700,8 @@ The manuals settle it from Net Express 3.0 and Server Express 1.0 on: unless bot
   - `same_proc_excl_detection`, FALSE by default, leaves such an `OPEN` unchecked (release notes of 3.2, "Detection of multiple OPENs"; p. 19 of the System Reference Vol 2).
   - fhexfh of Object COBOL 4.1, "Opening a File More Than Once": several files can be open on one physical file; fhmusr 6.7.3: a `CLOSE` can lose the locks of the other.
   - No page tells whether one sees what the other wrote, or what the file holds in the end. No manual of a level before 10 has more.
-- `AUTOLOCK` (HRCDRHCDIR1F) and `FILESHARE` (HRCDRHCDIR36): the default is automatic locking instead of exclusive for `INPUT`, `I-O` and `EXTEND`, so the table allows more. This is settled, but not done here.
-- `LOCKING` of the directive `MS` (HRLHLHDMSO01U913, HRLHLHDMSO01U914): sequential files are `EXCLUSIVE`; relative and indexed ones are `AUTOMATIC` by default, which locks the current record, or `MANUAL`, with several locks. `NO LOCKING` is `EXCLUSIVE`. The record locks are not done here.
+- `AUTOLOCK` (HRCDRHCDIR1F) and `FILESHARE` (HRCDRHCDIR36): the default is automatic locking instead of exclusive for `INPUT`, `I-O` and `EXTEND`, so the table allows more.
+- `LOCKING` of the directive `MS` (HRLHLHDMSO01U913, HRLHLHDMSO01U914): sequential files are `EXCLUSIVE`; relative and indexed ones are `AUTOMATIC` by default, which locks the current record, or `MANUAL`, with several locks. `NO LOCKING` is `EXCLUSIVE`.
 - An `EXTERNAL` file whose programs differ in `AUTOLOCK`, `FILESHARE`, `MS` or `LOCKING`: none of the pages above, nor the `EXTERNAL` clause (HRLHLHPDF409), tells which program counts. Refused only at an `OPEN` whose result depends on it.
 - The web, 2026-12-26: for `same_proc_excl_detection`, and for a file opened twice in one run unit with 9/065, in English, Japanese and Chinese.
   - Yahoo! JAPAN: the index of Server Express at amc.rocketsoftware.co.jp (mgrunt, above) and KB 14631.
@@ -1661,8 +1725,67 @@ The manuals settle it for every version: without `SHARING`, `LOCK MODE` and the 
   - The status, "file locked", 9/065: User Guide p. 36.
 - `UFI024` is about two files of one run unit and does not count here.
 - Levels before 10 have no page of their own, but the same sentence of `changes.1.html` states what the products before 3.2 did: "Previously, requests from a different run unit only were verified." It is the evidence for them.
-- What a second run gets with `AUTOLOCK`, `FILESHARE` or `MS` is settled too (record locks, status 9/068), but not done here.
+- What a second run gets with `AUTOLOCK`, `FILESHARE` or `MS` is settled too (record locks, status 9/068), but not done between two runs.
 - Not told by any page, as it is of Cobaltite: the names of the files with the locks, and what happens where no lock can be made.
+
+<a id="mf-record-locks"></a>
+
+## Micro Focus: shared files and record locks (2026-12-26)
+
+The manuals settle who can open a file together with whom, by `LOCK MODE`, `SHARING`, `WITH LOCK` and the directives, which phrases for locks a `READ` can have, and when a record is locked and freed. The points which they leave open are listed below.
+
+- What tells how a file is shared:
+  - BKFHFHSHAFS002 of Visual COBOL 2.3 Update 2 (fhshaf of Server Express 4.0 SP2, 5.0 and 5.1) and HRLHLHCPRO01U019 have the order: `SHARING` of `OPEN`, `SHARING` of the `SELECT`, `WITH LOCK`, `LOCK MODE`, and the mode.
+  - HRLHLHPDFA07, table 14-3 of `OPEN`, tells which `OPEN` succeeds, and that `SHARING WITH ALL OTHER` without `INPUT` needs `LOCK MODE`.
+  - HRLHLHPDF209 (`LOCK MODE` in the `SELECT`) and HRCDRHCDIR5R (`RM`).
+- The phrases of `READ`:
+  - HRLHLHPDFB03 of Visual COBOL 2.3 Update 2, formats 1 to 5 and their syntax rules (HRLHLHPDFB02 of later versions).
+  - HRLHLHPDF611, tables 10-5 to 10-7. `READ WITH LOCK` with multiple manual locks is in it, and in Visual COBOL 12.0, while HRLHLHPDFB03 names `WITH KEPT LOCK` only. It is accepted.
+  - The messages COBCH0350 to COBCH0352: HRERRHSERR9V, HRERRHSERR9W, HRERRHSERR9X.
+- `COMMIT` and `ROLLBACK`: HRLHLHPDF808, HRLHLHPDFB06.
+- Two rules of one page which contradict each other: HRLHLHPDFA07 has a file open `OUTPUT`, and a relative or indexed one open `EXTEND`, always exclusive, and its table lets others have it with `SHARING WITH ALL OTHER` or `READ ONLY` (`UFI025`).
+- `LOCK MODE` of a line sequential file: "documentary" in HRLHLHPDF209 and in the table of HRLHLHPDF611, while the text of HRLHLHPDF611 and BKFHFHSHAFS002 speak of such files being shared. The page of the clause is followed.
+- Knowledge base (community.rocketsoftware.com): KB 4038 (`REWRITE` frees the lock of the record just read), KB 4543 and KB 7229 (9/068 inside one run unit), KB 7274 (unexpected 9/068).
+- Also read: these chapters of Enterprise Developer 6.0, 8.0 and 11.0, Visual COBOL 11.0 and 12.0; Net Express 3.1, Server Express 2.0 and 5.1 WP2; fhmusr of Object COBOL 4.1; the MPE COBOL 5.0 system reference.
+- Not settled by any of them, of the locks for records: whether `READ IGNORE LOCK` locks a free record (`UFI034`); `UNLOCK` and the locks of another `SELECT` of the run unit (`UFI036`); whether a failed operation frees the single lock (`UFI035`); what is locked in a file which only `SHARING` lets others have (`UFI033`; HRLHLHCPRO01U019 has record locks "in effect" with `READ ONLY` and `ALL OTHER`, and HRLHLHPDF209 has `SHARING` tell whether they have an effect, but neither names a `READ` which locks); the `RELATIVE KEY` after 9/068 (`UFI037`, below); `SORT USING` over a locked record, whose `OPEN` is refused.
+- `RETRYLOCK`, HRCDRHCDIR5P, has two texts:
+  - Enterprise Developer 2.1 to 2.3, and cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.0: it "affects a file only if the file has a FILE STATUS item but there is no declarative specifically for that file".
+  - 2.3 Update 1 and later, to 11.0: it has no effect if all of these hold: the file has `FILE STATUS`, the file has declaratives, `RM` is set.
+  - A `USE` for a mode is not "specifically for that file". The later text does not speak of it; it is read in the same way, so that such a `READ` waits.
+- The `RELATIVE KEY` after `READ NEXT` with 9/068 (`UFI037`):
+  - HRLHLHPDFB03 (HRLHLHPDFB02 of later versions; lrpdfb of Net Express and Server Express): a `READ` stores "the relative record number of the record made available", and "if no exception condition exists, the record is made available in the record area". The record to which the position stays after a locked one "is made available" by the next `READ`.
+  - BKFHFHSHAFS010: a locked record is in the record area all the same.
+  - fhexfh of Server Express 2.0 and 4.0 SP2: what a `READ` gives back is the status, the length and the relative byte address. The relative key is only among what it takes. MPE COBOL 5.0, system reference 1-30, has the relative byte address undefined after a failed operation, and does not speak of the key.
+  - HRLHLHPDF40I has the item of `DEPENDING ON` unchanged after a `READ` which failed. There is no such sentence for the `RELATIVE KEY`.
+  - All pages in `reference/micro-focus`, `rm-cobol`, `microsoft`, `iso` and `acucobol` with a sentence on the relative key and a lock or a failure: nothing more.
+  - The web, 2026-12-27, Google, Bing and Yahoo! JAPAN in a browser window, in English, Japanese and Chinese: `"RELATIVE KEY" READ NEXT record locked 9/068`, `相対ファイル READ NEXT ロック 9/068 RELATIVE KEY 値`, `相对文件 READ NEXT 记录锁定 68 RELATIVE KEY 值`, and `site:` of docs.rocketsoftware.com and amc.rocketsoftware.co.jp. They give the `READ` pages above and status lists. The pages of docs.rocketsoftware.com did not show their text, the old addresses of microfocus.com lead to a front page, and DuckDuckGo asks for a captcha.
+- Whether two files of one run unit see the locks of each other: HRFLRHEXFH1W, `RUNITLOCKDETECT`, ON by default in Visual COBOL and Server Express 5.0, and OFF up to Server Express 4.0 SP2 and in Net Express 3. For Net Express 4.0 to 5.1 no page is at hand.
+- The web, 2026-12-26:
+  - WebSearch, in English, Japanese and Chinese: `9/068 READ WITH LOCK LOCK MODE IS MANUAL REWRITE releases`, `RUNITLOCKDETECT same run unit`, `レコードロック 9/068 REWRITE ロック解除`, `文件共享 记录锁 9/068`, `COBCH KEPT LOCK`. Nothing for `UNLOCK file opened twice same run unit`, `WITH LOCK versus WITH KEPT LOCK`, `IGNORE LOCK AUTOMATIC`, `line sequential LOCK MODE strict_file_locking`.
+  - Yahoo! JAPAN: one KB article and cyadir of Server Express 5.0. Bing: no useful hits.
+  - Google answered with a CAPTCHA (429) and DuckDuckGo with a bot challenge. Neither was gone round.
+  - 404 at amc.rocketsoftware.co.jp: the seven how-to pages on file sharing (VC23U2, VC110, ED60) and NX50/rhexfh1w.htm. The copies on microfocus.com deny access.
+- Not searched: the Level II manuals (PDF); `reference/microsoft` in depth.
+
+<a id="mf-read-previous"></a>
+
+## Micro Focus: READ PREVIOUS (2026-12-27)
+
+The page of `READ` settles where `READ PREVIOUS` starts, what it reads and what may follow it. One thing is open:
+
+- **Which record `READ NEXT` reads after `READ PREVIOUS` found no record before the first one** (`UFI038`). The next `READ` in sequence "must be a READ NEXT statement, if AT END occurred because no previous logical record existed". No sentence names the record, and the other rules do not agree: after a `READ` which was not successful "no next record has been established", and after a `READ` the position goes to the next record, which after a `READ` of record 1 would be record 2.
+
+One thing is read from the words of the page:
+
+- **Status 02 is about the next record, also for `READ PREVIOUS`.** HRLHLPDF613U904: "For a READ statement, the key value for the current key of reference is equal to the value of the same key in the next record within the current key of reference." The page makes no exception. The draft of COBOL 2002 (FCD 1989:2001, READ, rule 24) has the preceding record for `PREVIOUS`; the manual of the product is followed.
+
+Pages read: HRLHLHPDFB03 of Enterprise Developer 2.1 to 4.0 in Japanese, which is HRLHLHPDFB02 in 2.1 in English and in 6.0 to 11.0; lrpdfb of Object COBOL 4.1, Net Express 3.0, Server Express 1.0, 2.0 and 4.0 SP2; the Language Reference of Micro Focus COBOL for MPE/iX 5.0. They have the same rules. Also HRLHLHPDF612 (file position indicator), HRLHLHPDFC05 (`START`), HRLHLPDF613U908 (status 46), and fhexfh of Object COBOL 4.1, whose operations for `READ PREVIOUS` are for relative and indexed files. The Level II manuals of 1984 and 1985 have no `PREVIOUS`.
+
+The web, 2026-12-27, in a browser window, in English, Japanese and Chinese: `"READ PREVIOUS" "READ NEXT" COBOL "AT END" beginning of file first record "Micro Focus"`, `COBOL READ PREVIOUS 先頭 AT END条件 その後 READ NEXT 最初のレコード 索引ファイル`, `COBOL READ PREVIOUS 文件开头 AT END 之后 READ NEXT 第一条记录 索引文件`, and `site:` of docs.rocketsoftware.com, community.rocketsoftware.com and amc.rocketsoftware.co.jp.
+
+- Google, Yahoo! JAPAN and DuckDuckGo give the `READ` pages above and pages of other vendors. Yahoo! JAPAN has nothing on it from the knowledge base. Google showed no page of the three sites.
+- Bing answered the `site:` queries with a puzzle, which was not gone round.
+- Appendix B of Revolve (microfocus.com, `Revolve/tps62/mascod.htm`) compares the statuses of Micro Focus COBOL with others, `READ PREVIOUS` at the start of a file not among them.
 
 <a id="micro-focus-call-convention-1024-t0595-2026-12-26"></a>
 
@@ -1678,7 +1801,7 @@ What the bit does is settled: the item of `RETURNING` is the first parameter of 
   - HRLHLHPDF205 (`CALL-CONVENTION`), HRLHLHPDF804 (`CALL`) and HRLHLHDPF602 (header). With different conventions the COBOL system "may become corrupt" (`UCA019`). `GIVING` for a program which returns no value is an error (HRLHLHPDF804); only a call prototype has to have `RETURNING` where the `CALL` has it (HRLHLHDPF602).
 - Items of any type, programs without `DIALECT"RM"`: sjz1742952238557 (GUID-DE0AF376 in Japanese):
   - after `GIVING` of a `CALL`, only with 1024: "CALL statements must have a numeric RETURNING/GIVING argument. The RM/COBOL feature of any type for RETURNING/GIVING arguments is not supported except when the 1024 call-convention is specified";
-  - in a header: "Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)". In Japanese it is 文字データ項目, items of characters, so pointers and object references are not meant. Refused with 1024; a prototype is not taken for this yet.
+  - in a header: "Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)". In Japanese it is 文字データ項目, items of characters, so pointers and object references are not meant. The page does not name the kind of prototype, so one with `EXTERNAL` and one with `PROTOTYPE` both count, by the name of the program in the same source; without one the header is refused.
 - A nonnumeric item of `RETURNING` in a header with the standard convention stays accepted. The sentence above is on moving from RM/COBOL, and the other pages do not agree with it:
   - HRLHLHDPF602 (`lrpdf6.htm`, `lhpdf602.htm` before), Net Express 3.1 to 5.1, Server Express 2.0 to 5.1, Mainframe Express 2.5 and 3.0, Studio Enterprise Edition 6.0, Enterprise Developer and Visual COBOL 2.1 to 11.0 (English and Japanese): the item of `RETURNING` is a level 01 or 77 of the Linkage Section without `REDEFINES`, and not one of `USING`. A class and a size (8 bytes; 4 with 32 bits in later books) are given only for the items of `BY VALUE`. More than the system area holds may corrupt the system;
   - HRLHLHPDF620S007 (`lhpdf620.htm` of Net Express 5.0): if one of the returning items is a group, the other is a group or an alphanumeric item of the same size. HRLHLHPDF620 has these rules checked for `INVOKE`, functions and a `CALL` with a program prototype; no call convention is named;
@@ -1734,7 +1857,8 @@ Micro Focus has two kinds. A call prototype (`PROGRAM-ID. X IS EXTERNAL.`) check
 - Syntax and place: HRLHLHPDFX02, HRLHLHPDF101 (diagrams `lhpdf111`, `lhpdf112`, `lhpdf119`, `lhpdfx20` of Server Express 4.0 SP1), HRLHLHCPRO01U905. The books of Net Express 3.0 and 3.1 and of Server Express 1.0, 2.0 and 2.2 SP1 have no `IS PROTOTYPE`.
 - A prototype is never executed: HRLHLHPDF601.
 - Rules of a `CALL`: HRLHLHDPF602 (format 2), HRLHLHPDF804, HRLHLHPDF902; examples HRLHLHEXAM02 and HHCLCHCALL12 to HHCLCHCALL15 and HHCLCHCALL17; the same in 2.1 (English), 2.3 Update 2, 11.0 and 12.0.
-- `PROTOTYPE`: HRCDRHCDIR7K. `REQUIRED`, `OPTIONAL` and the severity are only on the pages from 6.0 on.
+- `PROTOTYPE`: HRCDRHCDIR7K. `REQUIRED`, `OPTIONAL` and the severity are only on the pages from 6.0 on. `STRICT` does not copy the attributes of the parameters from the prototype; whether the copy of `DELIMITED` is one of them is not told, so it is refused.
+- `CALL ... AS`: HRLHLHPDF804 (format 2), HRLHLHPDF206 (program-specifier), HRLHLHPDF620S001 to HRLHLHPDF620S008 (conformance), HRLHLHDPF602 (what a parameter gets). `BY VALUE` HRLHLHPDF620S005 has the rules of `COMPUTE` and `SET`, HRLHLHDPF602 a copy without conversion: an item of another description is refused. For `NESTED` HRLHLHDPF602 does not name the conversion, lhpdf602 of Server Express 4.0 SP2 does. The class of an object reference is a condition after `RETURNING` (HRLHLHDPF602, HRLHLHPDFC03) and for the arguments of `CALL ... AS` (HRLHLHPDF620S004), not for the arguments of a call prototype.
 - A mismatch is an error of level E (`*1059-E` in HHCLCHCALL12), after which code is still made (`emsynt` 2.1 of Server Express 4.0 SP2, HRERRHSERR02). No page says what that code does: `UCA030`.
 - The messages: COBCH1056 to COBCH1061 and COBCH1964 of the 12.0 book name each kind of mismatch; COBCH1064, "Illegal use of literal", has no text beyond its title.
 - Example 9 of HRLHLHEXAM02 has x"00" at the end of a `PIC X(20)` item for `DELIMITED` without `BY SIZE`; the general rule of HRLHLHDPF602 has it after the last character which is not a space. The general rule is followed.
@@ -1747,7 +1871,6 @@ No page settles these:
 - `UCA034`, `UCA035`: parameters of a class the rules do not name, and a numeric literal for a numeric parameter `BY REFERENCE`.
 - `UCA036`: `DELIMITED` for spaces only.
 - `UCA037`: a literal of the name of a program prototype.
-- Which kind of prototype sjz1742952238557 means for the call convention 1024.
 
 Searched without result:
 
@@ -1760,3 +1883,112 @@ Searched without result:
   - Bing: results which have nothing to do with the query, or none about COBOL.
   - Yahoo! JAPAN: only the known pages; in Chinese only HRLHLHEXAM01 of amc.rocketsoftware.co.jp.
   - community.rocketsoftware.com: no readable result.
+
+<a id="mf-assign-undeclared-word"></a>
+## Micro Focus: a word in ASSIGN which the program does not declare
+
+An undeclared word after `ASSIGN TO`, without `EXTERNAL` and `ASSIGN"EXTERNAL"`, is a data item which the compiler makes and the program sets. The pages of the `ASSIGN` directive disagree by version on what `ASSIGN"DYNAMIC"`, the default, makes of the word. That matters only where the program has the word nowhere else and so can never set it (`UFI027`).
+
+| Version | HRCDRHCDIR1D: with `DYNAMIC` the clause has |
+|---|---|
+| Enterprise Developer 2.1, 2.2, 2.2 Update 1 | not told ("EXTERNALまたはDYNAMIC") |
+| Enterprise Developer 2.2 Update 2, 2.3 | a data name or literal |
+| Enterprise Developer 2.3 Update 1, 2.3 Update 2; Visual COBOL 2.3 Update 2 | an external file reference |
+| Enterprise Developer and Visual COBOL 3.0, 4.0, 5.0 | a data name or literal |
+| Enterprise Developer and Visual COBOL 6.0 | an external file reference |
+| Enterprise Developer and Visual COBOL 7.0 to 9.0, 10.0, 11.0 | a data name or literal |
+
+- The pages are the Japanese ones. The English ones of 7.0 (`enterprisedeveloper_dg4_70_html` and `visualcobol_dg4_70_html` at docs-be.rocketsoftware.com) say the same as the Japanese 7.0: "DYNAMIC The ASSIGN clause contains a data name or literal", "EXTERNAL the ASSIGN clause contains an external-file-reference".
+- Older products only name the two words: cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1, rhcdir1d of REUZE Developer 6.0d, the System Reference Vol 2 of COBOL 3.2. `ASSIGN"DYNAMIC"` is the default in all.
+- The item, in every version: HRLHLHPDF209 ("your COBOL system declares it implicitly"), lhpdf209 and lrpdf2 of the older products, BKFHFHNAMES005 and fhname ("the program must give a value to the data item" before `OPEN`), Dynamic File Assignment of B2433-90044.
+
+The size of the item, to which a longer name is cut, is told from level 10 on (`UFI032` before it):
+
+| Version | Size | Page |
+|---|---|---|
+| Level 1, LEVEL II COBOL | not told: "file-identifier will be implicitly defined if it is not explicitly defined" | Language Reference 09-01991-08, pp. 5-11 and 7-13; the same rule in the edition of February 1984 |
+| Levels 2 to 9 | no manual found | |
+| Level 10, COBOL 3.2 | "an implicit definition of pic x(65)" | Dynamic File Assignment, B2433-90044 |
+| Level 10, Object COBOL 4.1 | PIC X(65) | 2.2.2 of fhname |
+| Net Express 3.0 and Server Express 1.0 on | PIC X(255) | fhname, BKFHFHNAMES005 |
+
+Searched without result, for the size in the levels before 10: the Compatibility Guide, User Guide and Language References of COBOL 3.2 and its release notes; the web in English, Japanese and Chinese for COBOL/2, COBOL 3.0 and 3.1 with "implicit definition" and PIC X(65) (Yahoo! JAPAN, Google and Bing give the page of B2433-90044, fhname of Server Express 4.0 and Visual COBOL).
+
+Searched without result, for what `OPEN` does with an item never set, and for the English pages of 2.3 Update 1, 2.3 Update 2 and 6.0:
+
+- docs-be.rocketsoftware.com: `HRCDRHCDIR1D` answers 404 in the bundles tried for 2.3, 6.0 and 12.0. microfocus.com: 404, or moved to a page about the brand. The Wayback Machine has no copy of these addresses; its search by the name of the page timed out.
+- The web, in English, Japanese and Chinese:
+  - Yahoo! JAPAN: fhname of Server Express 4.0, BKFHFHNAME, HRLHLHPDF209 and its page of REUZE, which are known; in Chinese nothing.
+  - Google: the page of REUZE.
+  - Bing: a report about GnuCOBOL, which is no evidence for Micro Focus.
+  - DuckDuckGo answered with an image challenge, which was not gone round.
+
+<a id="missing-manuals-browser"></a>
+## Missing manuals, looked for with a browser window
+
+A browser with a visible window gets what a headless one and curl do not: www.ibm.com/docs answers it with 200, and Google answers its queries without a captcha. With it the English manuals of Enterprise COBOL 6.5, both books of ILE COBOL 7.5 and the whole Language Reference of REUZE Developer 6.0d are in `reference/` (rows in [reference/README.md](../../reference/README.md)).
+
+**REUZE Developer 6.0d has the language of level 14.**
+
+- Its page of MFLEVEL (`rhcdir4e`) names levels 1 to 12, default `MF"12"`. Its reserved words (`lhares01`) define MF13 and MF14 but mark no word with them.
+- 387 pages say the same as those of Net Express 5.1 WrapPack 1, 28 differ. New pages: `GROUP-USAGE` (`lhpdf40v`), `BOOLEAN-OF-INTEGER` (`lhpdf910`), `INTEGER-OF-BOOLEAN` (`lhpdf911`).
+- The new rules are those of boolean data: `USAGE BIT` (`lhpdf40q`), `PICTURE` "1" up to 64 positions and `B"…"` literals (`lhpdf40g`), `COMPUTE` (`lhpdf809`), `EVALUATE` (`lhpdf903`), `INITIALIZE` (`lhpdf90b`), `INSPECT` (`lhpdf90c`), `MOVE` (`lhpdfa02`).
+- Its function table (`lhpdf795`) has the 56 functions of levels 12 and 16. The two boolean functions have pages but no line in it.
+- Compared with Enterprise Developer 2.1 only coarsely, since 2.1 splits the pages otherwise. No Language Reference of a later 2.x was compared.
+
+**Points of Micro Focus.**
+
+- A `COPY` name without quotation marks is converted to upper case. Directive FOLD-COPY-NAME, Visual COBOL 9.0 (blf1743706002736), 10.0 (zbf1743378393214), 11.0 and 12.0 (kig1742953131879): "NOFOLDCOPYNAME indicates that standard COBOL rules apply: text-names and unquoted literal copy names are converted to upper case, and quoted literal copy names are left unchanged." 8.0 (hrcdrhcdir3g) and Server Express 5.1 WrapPack 2 do not have the sentence. REUZE (`lhcomp02`): "Text-names and unquoted external-file-name-literals are always converted to upper case."
+- `ASSIGN` to a word which is not declared: "the Compiler creates one for you, with a picture of PIC X(255). Before the OPEN statement for the file is executed, the program must give a value to the data item" (Dynamic Filename Assignment, eci1743705375553 of 9.0). What an item without a value does is not told.
+- OpenESQL, a number into `PIC X`: not settled. The data type mappings (uie1742952528511 of 11.0 and 12.0, awq1743705314014 of 9.0) give only numeric host variables for numbers. COBSQ0135 (bqn1742951931192), which calls `PIC X(n)` against SMALLINT a mismatch, is of the SQL Option for XDB; "Data Type Mapping" (btr1742952556449), which allows `PIC X(nn)`, is of the Database Connectors for Db2.
+- `lixmlrpl.cpy`: Google has only lists of files which name it, no text.
+- Visual COBOL and Enterprise Developer 13.0 are on docs.rocketsoftware.com (published 2026-10-31 to 2026-11-10). Five pages of it are here.
+
+**What the English Language Reference of Enterprise COBOL 6.5 adds** (SC27-8713-04, 5 October 2026; compared sentence by sentence with 6.4):
+
+- `TYPE SECTION`, the first section of the data division (p. 167), is not in the Japanese edition. `TYPEDEF` has `STRONG` (pp. 240-241).
+- `PUSH` and `POP` are for `CALLINTERFACE` only (pp. 745-747).
+- `JSON PARSE` with `DECIMAL-POINT IS COMMA` (pp. 405-407): comma and period change roles in JSON strings; JSON numbers always have a period.
+- `COPY` from a z/OS UNIX directory tries each extension with the member name in upper and in lower case (p. 713).
+- `WRITE ADVANCING`: `AFTER` alone gives ASA control characters, `BEFORE` alone or both give machine control characters (p. 489).
+- `COMBINED-DATETIME` is a long-precision floating-point approximation of argument-1 + argument-2 / 100000 (pp. 551-552).
+- Still undefined: a `READ` of a record shorter than the record area (pp. 439, 442). Still not told: how `XML GENERATE` writes decimals with `DECIMAL-POINT IS COMMA`; pp. 502-503 say only "explicit decimal point".
+
+Looked for and not found:
+
+- **Micro Focus levels 2 to 9 and 15.** Google: only sales, magazines, Scribd and the lending library of archive.org. microfocus.com: the index pages of net-express, server-express, studio-enterprise-edition, visual-cobol and reuze go to opentext.com, mainframe-express answers 404; `lhtocc.htm` and `lhpdf209.htm` answer 404 under `reuze/` `60`, `60sv`, `60a` to `60c`, `61`, `51`, `net-express/` `nx51ws03`, `nx51wp2`, `nx51wp02`, `nx60`, `nx60ws01`, `server-express/` `sx51wp2`, `sx60`, `sx60ws1`, and the folders of Studio Enterprise Edition 6.0, Mainframe Express 3.0 and 3.1 and Visual COBOL 2010, R1 and 1.0. supportline.microfocus.com does not answer.
+- **Hitachi COBOL2002 言語 標準仕様編.** Hitachi's list gives it as HTML help or a CD-ROM manual, without a link. The PDFs which Google finds are other books that name it.
+- **NetCOBOL V13 COBOL文法書.** Only on the product media (`cobrxl.pdf`, `cobwr32.pdf`).
+- **Enterprise COBOL 5.1.0.** IBM's documentation library page lists nothing older than 5.2; `lrmvs.pdf` under `SS6SG3_5.1.1`, `SS6SG3_5.1.0` and `SS6SG3_5.1` answers 404.
+
+Not compared: ILE COBOL 7.5 with 7.3.
+
+<a id="change-of-a-deleted-record"></a>
+
+## REWRITE and DELETE with sequential access of a record which another file deleted (2026-12-26)
+
+No manual tells the status when the last `READ` succeeded and another file connector deleted the record after it. So it is the point `UFI028`, for every dialect but GnuCOBOL, and `UFI030` for GnuCOBOL.
+
+- ISO/IEC FCD 1989 of 2010: 9.1.13 has 43 when the last statement for the file was not a successful `READ`, and 23 for a random access to a record which is not there; 14.9.9.3 (`DELETE`), general rule 2, and 14.9.33.3 (`REWRITE`), general rule 4, ask only for the successful `READ`.
+- IBM: Enterprise COBOL 6.4 Language Reference (SC27-8713-03), table 34, pp. 300-302, and `DELETE`, p. 332; ILE COBOL 7.3 (SC09-2539-09), p. 586. They have the same two cases.
+- Micro Focus: HRLHLHPDFB07 (`REWRITE`), HRLHLHPDF80B (`DELETE`), HRLHLPDF613U906 and HRLHLPDF613U908 (the statuses). 43 is as above, and 23 is for "a record, identified by a key". fhexfh of Object COBOL 4.1 says of a change by the address of a deleted record only that it "usually fails".
+- Two neighbours tell of the same case, but not of a file status, and they do not agree:
+  - fhutil of Object COBOL 4.1, the file handler utilities: ENOCURR, "no current record", when no record was read or "the current record has been deleted". That leans to 43.
+  - CICS TS 5.2 (SC34-7267, pp. 152, 445 and 550): NOTFND for `REWRITE` and `DELETE` when the record was deleted after it was read for update. That leans to 23.
+- GnuCOBOL: the OpenCOBOL 1.1 Programmers Guide has for `DELETE` (6.13, p. 6-41) that the `READ` before identifies the record, and that a missing record "cannot exist" with sequential access; `REWRITE` (6.36, p. 6-77) names no status for it. The GnuCOBOL Manual 3.2-dev does not describe the statements.
+- Measured with `cobc` 3.2 on Linux, a relative file open `I-O` by two names, with and without `SHARING`: `REWRITE` and `DELETE` give 00, nothing is written, and the record stays deleted.
+- The web, in English, Japanese and Chinese:
+  - Yahoo! JAPAN: introductions to relative files, the IBM page on deleting records, and the manual of Fujitsu; none in the titles and extracts about a record which another file deleted.
+  - Bing, Google and DuckDuckGo: pages of IBM and Hitachi on the statements, lists of statuses and introductions, with the two cases above. None tells of a record deleted in between.
+  - amc.rocketsoftware.co.jp, from Google: fhscod of Server Express 4.0 (43, 9/143 and RT195 are for a missing `READ`), and "Cross Reference of File Status Setting" of Enterprise Developer 2.3 Update 1, which has no such test.
+
+## Micro Focus: a passing phrase in the parentheses of a method header
+
+Question: in `METHOD-ID m (REFERENCE A AS STRING B AS STRING)`, is B passed BY REFERENCE too?
+
+Not settled. The ids of the graph take each phrase for its own parameter alone ([names of programs](../ai/graph-export/README.md#names-of-programs)); nothing else depends on it.
+
+- For its own parameter alone: "Each parameter must specify a parameter passing mode before it, otherwise passing mode defaults to by VALUE" (Method Signature, 7q~YZ3dnYR3rTZvKOxVlJA of Visual COBOL 12.0; GUID-6B8BB4BF of Enterprise Developer 2.2 Update 1 on).
+- Holds on: "Parameters are passed by reference by default, except where the previous parameter in the method signature is not a reference parameter. In this case, the keyword REFERENCE is required" (the same page, on REFERENCE parameters, without telling which header).
+- The example of phrases which hold on is a procedure division header (the same page).
+- Searched: all HTML pages of `reference/micro-focus`. The examples with a REFERENCE or OUTPUT parameter in such parentheses beside others, `(x as binary-long, output y as binary-long)` and `(x as binary-long, reference y as binary-long, output z as binary-long)` (GUID-B48C9F31), write the phrase each time. The web was not searched.

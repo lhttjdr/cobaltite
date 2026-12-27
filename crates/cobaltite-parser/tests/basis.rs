@@ -27,11 +27,15 @@ const SUBJECT: &str = "\
 /// A folder of its own with the subject program, `SUBJ.cbl` and `SUBJ` (the file of the text-name), and the
 /// copybook `CB1.cpy`.
 fn folder(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("cobaltite-basis-{name}-{}", std::process::id()));
+    // Short, as the BASIS statement with the path ends in column 72; `name` tells who made it.
+    static COUNT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let n = COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let dir = std::env::temp_dir().join(format!("b{}-{n}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("SUBJ.cbl"), SUBJECT).unwrap();
     std::fs::write(dir.join("SUBJ"), SUBJECT).unwrap();
+    std::fs::write(dir.join("test"), name).unwrap();
     std::fs::write(dir.join("CB1.cpy"), "       01 COPIED-ITEM PIC X.\n").unwrap();
     dir
 }
@@ -320,7 +324,8 @@ fn errors_of_the_statements_hrlhlhcomp0c_0d_0e_0f() {
         (format!("       BASIS \"{path}\"\n       insert 000200\n       AUTHOR. ME.\n"), "the INSERT statement must be in upper case (HRLHLHCOMP0C"),
         (format!("       BASIS \"{path}\"\n           delete 000500\n       01 X PIC X.\n"), "the DELETE statement must be in upper case (HRLHLHCOMP0C"),
         (format!("       BASIS \"{path}\"\n       BASIS \"{path}\"\n"), "BASIS is the first line of the edit control file, and only that (HRLHLHCOMP0D"),
-        (format!("       BASIS \"{path}\" MORE\n"), "the BASIS statement has MORE after its file"),
+        // Without its extension the path leaves room for MORE before column 73.
+        (format!("       BASIS \"{}\" MORE\n", dir.join("SUBJ").display()), "the BASIS statement has MORE after its file"),
         (format!("       BASIS '{path}'\n"), "in apostrophes, where the page has it \"enclosed in quotation marks\" (HRLHLHCOMP0D"),
         (format!("       BASIS '{path}'\n"), "as two characters, delimiting nonnumeric literals by \"quotation marks or apostrophes\" (HRLHLHCLANU002, HRLHLHCLANU014F001)"),
         (format!("       BASIS \"{path}\n"), "no closing quotation mark"),

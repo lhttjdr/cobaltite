@@ -5,9 +5,6 @@ place: procedure
 template: SET ID9 TO {}
 note: the JVM COBOL reference of 12.0 draws IF in brackets after AS: a failing cast gives null (the text of the page). AS is underlined.
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
-known: ID1 AS IF TS1 | MF:19 flagged | the grammar takes the managed syntax of the JVM COBOL reference at every level, as a level does not tell managed from native code; the JVM COBOL reference of 11.0 in Japanese does not draw it
-known: ID1 AS IF TS1 | MF:20 flagged | the same
-known: ID1 AS IF TS1 | MF:21 flagged | the same
-known: ID1 AS IF TS1 | MF:22 flagged | the same
+known: ID1 AS IF TS1 | MF:19,MF:20,MF:21,MF:22,MF:11.0 flagged (sourced) | AS IF came with 3.0, level 19 (Cumulative Changes 12.0, p. 68), and is in the text of the cast-expression from 3.0 on (GUID-CF8F85BD), though its pictures to 11.0 do not draw it
 ---
 primary-expression AS [ IF ] type-specifier

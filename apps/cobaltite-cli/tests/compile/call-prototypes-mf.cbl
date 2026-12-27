@@ -2,8 +2,10 @@
       * (HRLHLHPDF601). The CALL takes from them the phrases, the
       * size of a literal, the copy of DELIMITED (HRLHLHDPF602) and
       * the call convention; a binary item of another size BY VALUE
-      * is cut to the parameter (HRCDRHCDIR7K). An omitted
-      * parameter is passed on as omitted (HRLHLHPDF60L).
+      * is cut to the parameter, and one after RETURNING gets what
+      * comes back cut to it (HRCDRHCDIR7K). A literal can fill all
+      * bits of a parameter without a sign (HRLHLHPDF804). An
+      * omitted parameter is passed on as omitted (HRLHLHPDF60L).
        PROGRAM-ID. PROTOSUB IS EXTERNAL.
        DATA DIVISION.
        LINKAGE SECTION.
@@ -30,6 +32,21 @@
        PROCEDURE DIVISION RMC USING LA RETURNING LR.
        END PROGRAM PROTORM.
 
+       PROGRAM-ID. PROTONEXT IS EXTERNAL.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 LI PIC 9(4) COMP-5.
+       01 LG PIC S9(9) COMP-5.
+       PROCEDURE DIVISION USING LI RETURNING LG.
+       END PROGRAM PROTONEXT.
+
+       PROGRAM-ID. PROTOGIVE IS EXTERNAL.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 LG PIC S9(9) COMP-5.
+       PROCEDURE DIVISION RETURNING LG.
+       END PROGRAM PROTOGIVE.
+
        IDENTIFICATION DIVISION.
        PROGRAM-ID. PROTOMAIN.
        DATA DIVISION.
@@ -41,6 +58,12 @@
        01 T PIC X(20) VALUE 'Hello'.
        01 R PIC 9(5) VALUE 11.
        01 N PIC 9(3) VALUE 7.
+       01 S PIC S9(4) COMP-5 VALUE 1.
+       01 E PIC -9(5).
+       01 SB PIC 9(4) COMP-5 VALUE 1.
+       01 TB.
+         05 TE PIC S9(4) COMP-5 OCCURS 3 VALUE 5.
+       78 PART-LENGTH VALUE 2.
        PROCEDURE DIVISION.
            CALL 'PROTOSUB' USING A B C
            DISPLAY B ' ' C
@@ -57,6 +80,15 @@
            CALL 'PROTOPASS' USING T
            CALL 'PROTORM' USING N RETURNING R
            DISPLAY R ' ' N
+           CALL 'PROTOSUB' USING 40000 T(1:PART-LENGTH) C
+           CALL 'PROTOGIVE' RETURNING S
+             NOT ON EXCEPTION MOVE S TO E DISPLAY 'given ' E
+           END-CALL
+      * The item stays where it was at the CALL (HRLHLHDPF602).
+           CALL 'PROTONEXT' USING SB RETURNING TE(SB)
+           MOVE TE(1) TO E DISPLAY 'first ' E
+           CALL 'PROTONEXT' USING SB RETURNING TE(SB)
+           MOVE TE(3) TO E DISPLAY 'third ' E
            STOP RUN.
        END PROGRAM PROTOMAIN.
 
@@ -134,6 +166,29 @@
            END-IF
            GOBACK.
        END PROGRAM PROTONUL.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PROTONEXT.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 LI PIC 9(4) COMP-5.
+       01 LG PIC S9(9) COMP-5.
+       PROCEDURE DIVISION USING LI RETURNING LG.
+           ADD LI TO LG
+           IF LI = 1 MOVE 3 TO LI ELSE MOVE 9 TO LI END-IF
+           GOBACK.
+       END PROGRAM PROTONEXT.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PROTOGIVE.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 LG PIC S9(9) COMP-5.
+       PROCEDURE DIVISION RETURNING LG.
+           IF LG = 1 DISPLAY 'given one' END-IF
+           MOVE 70000 TO LG
+           GOBACK.
+       END PROGRAM PROTOGIVE.
 
        IDENTIFICATION DIVISION.
        PROGRAM-ID. PROTORM.

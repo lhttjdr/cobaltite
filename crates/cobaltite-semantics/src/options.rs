@@ -33,6 +33,9 @@ pub(crate) struct OptionsSoFar {
     passed_over: Vec<String>,
     /// See [`OptionsSoFar::not_in_set`].
     not_in_set: Vec<(Rc<Tree>, String)>,
+    /// [MF] The directive after which FLAG and FLAGSTD hold together, or the source where those from outside it do so; `None`
+    /// where they do not, or once it is refused: see [`OptionsSoFar::refuse_flags_by_both`].
+    flags_at: Option<Rc<Tree>>,
 }
 
 impl OptionsSoFar {
@@ -75,7 +78,8 @@ impl OptionsSoFar {
                 refused.push((source.clone(), format!("not supported: PREPROCESS(cobsql) as the directives at the start of the source give it ({here:?}) is not what was read before parsing ({before:?}), so that Pro*COBOL may have other options (qfm1742952511753, HHBUCHCOMP08)")));
             }
         }
-        OptionsSoFar { current: base.clone(), base, outside: outside.clone(), has_own: false, has_programs: false, refused, pro_cobol, leading, source: source.clone(), type_at: None, passed_over, not_in_set: Vec::new() }
+        let flags_at = base.flags_by_both().map(|_| source.clone());
+        OptionsSoFar { flags_at, current: base.clone(), base, outside: outside.clone(), has_own: false, has_programs: false, refused, pro_cobol, leading, source: source.clone(), type_at: None, passed_over, not_in_set: Vec::new() }
     }
 
     /// The directives of cobol.dir which the compiler of the level rejects and goes on without, with why.
@@ -104,25 +108,33 @@ impl OptionsSoFar {
     /// The settings for a program which contains others, or none. They are after those for
     /// the one before it, if it does not have some itself. With the rules for the names in
     /// ASSIGN clauses which directives in it change, see [`crate::Program::assigned`].
-    /// And the directives in it after which SPZERO is on or off, see [`statements_with_spaces_zero`], and those after
-    /// which DBSPACE is on or off, see [`turned_dbcs_space`].
+    /// And the directives in it after which SPZERO is on or off, see [`statements_with_spaces_zero`], those after
+    /// which DBSPACE is on or off, see [`turned_dbcs_space`], and those with BINLIT, see [`boolean_literals`].
     #[allow(clippy::type_complexity)]
-    pub fn of_unit(&mut self, unit: &Rc<Tree>) -> (Arc<Settings>, Vec<(Rc<Tree>, Arc<Settings>)>, Vec<(Rc<Tree>, bool)>, Vec<(Rc<Tree>, bool)>) {
+    pub fn of_unit(&mut self, unit: &Rc<Tree>) -> (Arc<Settings>, Vec<(Rc<Tree>, Arc<Settings>)>, Vec<(Rc<Tree>, bool)>, Vec<(Rc<Tree>, bool)>, Vec<(Rc<Tree>, bool)>) {
         let (mut directives, mut names) = (Vec::new(), Vec::new());
         in_order(unit, &mut false, &mut directives, &mut names);
         let before = directives.iter().take_while(|(_, is_inside)| !is_inside).count();
         directives[..before].iter().for_each(|(d, _)| self.saw(d));
+        self.refuse_flags_by_both();
         let settings = Arc::new(self.current.clone());
         let mut assigned = Vec::new();
         let mut spaces_zero = Vec::new();
         let mut dbcs_space = Vec::new();
+        let mut binary_literals = Vec::new();
         let mut names = names.into_iter().peekable();
         for (i, (d, _)) in directives.iter().enumerate().skip(before) {
             while let Some((name, _)) = names.next_if(|(_, after)| *after <= i) {
                 assigned.extend((self.current != *settings).then(|| (name, Arc::new(self.current.clone()))));
             }
             let (was, was_dbcs_space) = (self.current.spaces_zero, self.current.dbcs_space);
+            // Also one which gives the same again counts: an item of PICTURE 1 can have set the other since.
+            let had = self.current.binary_literals_are_boolean.take();
             self.take(d, Place::InProgram);
+            match self.current.binary_literals_are_boolean {
+                Some(are_boolean) => binary_literals.push((d.clone(), are_boolean)),
+                None => self.current.binary_literals_are_boolean = had,
+            }
             if self.current.spaces_zero != was {
                 spaces_zero.push((d.clone(), self.current.spaces_zero));
             }
@@ -132,7 +144,15 @@ impl OptionsSoFar {
         }
         assigned.extend(names.filter(|_| self.current != *settings).map(|(name, _)| (name, Arc::new(self.current.clone()))));
         (self.has_own, self.has_programs) = (false, true);
-        (settings, assigned, spaces_zero, dbcs_space)
+        (settings, assigned, spaces_zero, dbcs_space, binary_literals)
+    }
+
+    /// [MF] Refuses FLAG with FLAGSTD (HRCDRHCDIR3E), once for each pair: after all the directives before a program, one of
+    /// which can end what those before it or those from outside the source have set. FLAG in a program is refused in any case.
+    fn refuse_flags_by_both(&mut self) {
+        if let (Some(why), Some(at)) = (self.current.flags_by_both(), self.flags_at.take()) {
+            self.refused.push((at, why));
+        }
     }
 
     pub fn refused(&mut self) -> Vec<(Rc<Tree>, String)> {
@@ -175,7 +195,13 @@ impl OptionsSoFar {
             }
         }
         let before = self.current.cobsql.clone();
+        let had_both = self.current.flags_by_both().is_some();
         let (refused, warnings) = self.current.apply_in_source(&line, place);
+        match self.current.flags_by_both() {
+            Some(_) if !had_both => self.flags_at = Some(directive.clone()),
+            Some(_) => {}
+            None => self.flags_at = None,
+        }
         self.refused.extend(refused.into_iter().map(|why| (directive.clone(), why)));
         self.not_in_set.extend(warnings.into_iter().map(|text| (directive.clone(), text)));
         let after = &self.current.cobsql;
@@ -297,6 +323,39 @@ fn statements_where(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)], ent
         let mut now = on;
         walk(unit, &mut now, changes, entries, &mut out);
     }
+    out
+}
+
+/// [MF] The b"" literals of a program, and of those in it, which are booleans and not numbers, by the address of their node:
+/// those after BINLIT"BOOLEAN", or from an item of PICTURE 1 on, which sets it "at that point", up to a BINLIT"NUMERIC"
+/// (GUID-9B910ADC). The point is the data item, so the whole entry counts, also a VALUE before the PICTURE. `on`: BINLIT
+/// before the program; `changes`: the directives in it which give it. Whether what a PICTURE 1 sets still counts in the next
+/// program of the source is not told: there the literals are numbers again, which are refused.
+pub(crate) fn boolean_literals(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)]) -> std::collections::HashSet<usize> {
+    // No other picture starts with 1.
+    let is_of_bits = |picture: &Rc<Tree>| picture.child_named("pictureString").is_some_and(|p| p.all_text().trim_start().starts_with('1'));
+    fn walk(node: &Rc<Tree>, on: &mut bool, changes: &[(Rc<Tree>, bool)], is_of_bits: &dyn Fn(&Rc<Tree>) -> bool, out: &mut std::collections::HashSet<usize>) {
+        let mut starts_item = node.child_named("pictureClause").is_some_and(|p| is_of_bits(&p));
+        for c in node.children() {
+            // A directive line can be the first child of the entry after it, or be in that: it counts before the entry.
+            let is_first = starts_item && c.is_node() && !c.is_node_named("directive");
+            if is_first {
+                (*on, starts_item) = (true, false);
+            }
+            if let Some((_, now)) = changes.iter().find(|(d, _)| Rc::ptr_eq(d, &c)) {
+                *on = *now;
+            } else if c.is_node_named("pictureClause") {
+                *on |= is_of_bits(&c);
+            } else if c.is_node_named("booleanLiteral") {
+                out.extend(on.then(|| Rc::as_ptr(&c) as usize));
+            } else if c.is_node() {
+                walk(&c, on, changes, is_of_bits, out);
+            }
+            *on |= is_first;
+        }
+    }
+    let mut out = std::collections::HashSet::new();
+    walk(unit, &mut { on }, changes, &is_of_bits, &mut out);
     out
 }
 

@@ -120,19 +120,28 @@ fn source_encoding_default_until_2_3_update_1_guid_8d8bb85b() {
     }
 }
 
-/// HRCDRHCDIR1A: "$SET: 不可" on the page of ARITHMETIC of Enterprise Developer 2.2 and 2.2 Update 1 (levels 16 and 17
-/// alone), "初期" in 2.1 and 2.2 Update 2 to 4.0. From outside the source it is taken.
+/// "$SET: No" for ARITHMETIC in cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1, rhcdir1a of REUZE Developer 6.0d
+/// (level 14) and HRCDRHCDIR1A of Studio Enterprise Edition 6.0 SP1 (level 15), "$SET: 不可" in HRCDRHCDIR1A of
+/// Enterprise Developer 2.2 and 2.2 Update 1 (levels 16 and 17 alone), "初期" in 2.1 and 2.2 Update 2 to 4.0: a value which
+/// changes how expressions are evaluated is refused there before anything runs, and MF, the default, is taken. From outside
+/// the source each is taken.
 #[test]
-fn arithmetic_not_in_set_in_2_2_hrcdrhcdir1a() {
+fn arithmetic_not_in_set_up_to_2_2_update_1_cyadir_hrcdrhcdir1a() {
     let data = "01 N PIC 9(3) VALUE 7.";
     let procedure = "    DISPLAY N";
-    let not_in_set = "not supported: the option ARITHMETIC\"MF\", in the source, as its page of 2.2 and 2.2 Update 1 does not let it be in $SET (HRCDRHCDIR1A of Enterprise Developer 2.2 and 2.2 Update 1: \"$SET: 不可\")";
-    for syntax in ["MF:2.2", "MF:2.2U1", "MF:16", "MF:17"] {
-        refused(at(&fixed("ARITHMETIC\"MF\"", data, procedure), syntax), not_in_set);
-        assert_eq!(shown(lowered(&fixed("", data, procedure), syntax, &["ARITHMETIC\"MF\""], &[])), "007\n", "{syntax}");
+    let page = "its page does not let it be in $SET (HRCDRHCDIR1A of Studio Enterprise Edition 6.0 SP1 and of Enterprise Developer 2.2 and 2.2 Update 1, rhcdir1a of REUZE Developer 6.0d, cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1)";
+    for syntax in ["MF:3.2", "MF:OC4.1", "MF:SX2.0", "MF:SX2.2", "MF:NE4.0", "MF:SX4.0SP2", "MF:SX5.0", "MF:NE5.1", "MF:14", "MF:15", "MF:2.2", "MF:2.2U1", "MF:16", "MF:17"] {
+        for value in ["ARITHMETIC\"OSVS\"", "ARITHMETIC\"VSC2\""] {
+            let not_in_set = format!("not supported: the option {value}, in the source, as {page}, and it changes how arithmetic expressions are evaluated: give it outside the source");
+            refused(at(&fixed(value, data, procedure), syntax), &not_in_set);
+            assert_eq!(shown(lowered(&fixed("", data, procedure), syntax, &[value], &[])), "007\n", "{syntax}");
+        }
+        assert_eq!(shown(at(&fixed("ARITHMETIC\"MF\"", data, procedure), syntax)), "007\n", "{syntax}");
     }
     for syntax in ["MF:2.1", "MF:2.2U2", "MF:2.3", "MF:2.3U2", "MF:18", "MF"] {
-        assert_eq!(shown(at(&fixed("ARITHMETIC\"MF\"", data, procedure), syntax)), "007\n", "{syntax}");
+        for value in ["ARITHMETIC\"MF\"", "ARITHMETIC\"OSVS\""] {
+            assert_eq!(shown(at(&fixed(value, data, procedure), syntax)), "007\n", "{syntax}");
+        }
     }
 }
 

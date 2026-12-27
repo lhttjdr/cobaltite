@@ -1079,6 +1079,68 @@ pub(super) fn literal_end(chars: &[char], i: usize) -> usize {
     chars.len()
 }
 
+/// Each `PATTERN (...)` of a MATCH_RECOGNIZE in the text of a statement, from its word to its closing parenthesis, where `?` is a
+/// quantifier and no placeholder (row_pattern_quantifier::= of SELECT, SQL Language Reference 26, page 62 of chapter 19). As
+/// `CobolDatabase.rowPatterns` in Java.
+pub(super) fn row_patterns(chars: &[char]) -> Vec<std::ops::Range<usize>> {
+    let mut out = Vec::new();
+    // The depths of the parentheses in which the PATTERN of a MATCH_RECOGNIZE is still to come.
+    let mut awaited: Vec<usize> = Vec::new();
+    // Where the word of the pattern is which is read, and the depth of its parenthesis.
+    let mut pattern: Option<(usize, usize)> = None;
+    let mut depth = 0usize;
+    // The word before, in upper case, and where it is.
+    let mut last = (String::new(), 0);
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        let next = chars.get(i + 1);
+        match c {
+            '\'' | '"' => {
+                i = literal_end(chars, i);
+                last.0.clear();
+                continue;
+            }
+            '-' if next == Some(&'-') => {
+                i = (i..chars.len()).find(|&j| chars[j] == '\n').unwrap_or(chars.len());
+                continue;
+            }
+            '/' if next == Some(&'*') => {
+                i = (i + 2..chars.len()).find(|&j| chars[j] == '*' && chars.get(j + 1) == Some(&'/')).map_or(chars.len(), |j| j + 2);
+                continue;
+            }
+            _ if c.is_alphabetic() || c == '_' => {
+                let end = (i..chars.len()).find(|&j| !(chars[j].is_alphanumeric() || matches!(chars[j], '_' | '$' | '#'))).unwrap_or(chars.len());
+                last = (chars[i..end].iter().collect::<String>().to_uppercase(), i);
+                i = end;
+                continue;
+            }
+            '(' => {
+                if last.0 == "MATCH_RECOGNIZE" {
+                    awaited.push(depth + 1);
+                } else if last.0 == "PATTERN" && pattern.is_none() && awaited.last() == Some(&depth) {
+                    awaited.pop();
+                    pattern = Some((last.1, depth));
+                }
+                depth += 1;
+            }
+            ')' => {
+                depth = depth.saturating_sub(1);
+                if let Some((start, _)) = pattern.filter(|p| p.1 == depth) {
+                    out.push(start..i + 1);
+                    pattern = None;
+                }
+            }
+            _ => {}
+        }
+        if !c.is_whitespace() {
+            last.0.clear();
+        }
+        i += 1;
+    }
+    out
+}
+
 /// Whether `c` is a character of the name of a host variable.
 fn is_host_char(c: char) -> bool {
     c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '$' | '#') || !c.is_ascii()

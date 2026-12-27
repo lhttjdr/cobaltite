@@ -1,13 +1,15 @@
 //! The points of files in the registry of behaviour no manual settles (unspecified/files.toml,
 //! docs/unspecified-behaviour.md). The place which asks for UFI015 is tested in
 //! crates/cobaltite-interp/tests/run_time_names_in_source_encoding.rs and in the tests of
-//! `cobaltite_runtime::files`; those for UFI016 to UFI018 and UFI023 in crates/cobaltite-interp/tests/mf_assign_printer.rs,
-//! those for UFI019 to UFI022 in crates/cobaltite-interp/tests/mf_pipes.rs, and those for UFI024 in mf_one_path.rs there.
+//! `cobaltite_runtime::files`; those for UFI016 to UFI018, UFI023, UFI026, UFI027, UFI029 and UFI032 in
+//! crates/cobaltite-interp/tests/mf_assign_printer.rs,
+//! those for UFI019 to UFI022 in crates/cobaltite-interp/tests/mf_pipes.rs, those for UFI024, UFI025, UFI028 and UFI030 in mf_one_path.rs, and
+//! those for UFI033 to UFI038 in mf_record_locks.rs there.
 
 use cobaltite_rules::unspecified::{registry, Decision, Level, Policy, Why};
 
 /// The points of files.
-const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024"];
+const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024", "UFI025", "UFI026", "UFI027", "UFI028", "UFI029", "UFI030", "UFI032", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038"];
 
 #[test]
 fn file_points_are_those_of_the_list() {
@@ -90,6 +92,78 @@ fn pipe_points_bkfhfhnames013_bkfhfhnames015_hrcdrhcdir1e() {
     }
 }
 
+/// UFI026, a file assigned to a qualified name with ASSIGN"EXTERNAL" (HRCDRHCDIR1D), whose external-file-reference is a COBOL word
+/// (BKFHFHNAMES006): of Micro Focus, and refused at every level.
+#[test]
+fn qualified_external_name_point_hrcdrhcdir1d_bkfhfhnames006() {
+    let p = registry().point("UFI026").unwrap();
+    assert_eq!((p.scope.as_str(), p.name.as_str(), p.levels(), p.measured.is_empty()), ("MF", "unspecified.files.assign-qualified-external", vec![], true));
+    assert!(["HRCDRHCDIR1D", "BKFHFHNAMES006", "HRLHLHPDF209", "docs/evidence/README.md#mf-assign-qualified-external"].iter().all(|s| p.searched.contains(s)), "{}", p.searched);
+    for level in [Level::Refuse, Level::Measured, Level::Unguaranteed] {
+        let mut policy = Policy::default();
+        policy.take(&format!("UFI026={}", level.name())).unwrap();
+        let Decision::Refuse(r) = registry().decide("UFI026", &policy) else { panic!("accepted at {level}") };
+        assert!(r.level == level && r.text.starts_with("UFI026 unspecified.files.assign-qualified-external, unknown:") && r.text.ends_with("; no level accepts it"), "{}", r.text);
+    }
+}
+
+/// UFI029, KEYBOARD or DISPLAY before the name of a file in ASSIGN, on which prdevc and the language reference of Object COBOL 4.1 and
+/// Server Express disagree: of Micro Focus, so `measured` does not accept it; `unguaranteed` takes prdevc.
+#[test]
+fn console_devices_point_prdevc_lrpdf2() {
+    let p = registry().point("UFI029").unwrap();
+    assert_eq!((p.scope.as_str(), p.name.as_str(), p.measured.is_empty()), ("MF", "unspecified.files.assign-console-with-name", true));
+    assert!(p.searched.contains("prdevc") && p.searched.contains("lrpdf2") && p.searched.contains("docs/evidence/README.md#mf-assign-console-with-name"));
+    for (level, accepted) in [(Level::Refuse, false), (Level::Measured, false), (Level::Unguaranteed, true)] {
+        let mut policy = Policy::default();
+        policy.take(&format!("UFI029={}", level.name())).unwrap();
+        match registry().decide("UFI029", &policy) {
+            Decision::Accept { value, .. } => assert!(accepted && value == "line-sequential", "{level}: {value}"),
+            Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{}", r.text),
+        }
+    }
+}
+
+/// UFI027, ASSIGN TO a word which the program neither declares nor has elsewhere: the pages of ASSIGN disagree by version
+/// (HRCDRHCDIR1D), and those of the item which the compiler makes do not tell what OPEN does when it can never be set
+/// (HRLHLHPDF209, BKFHFHNAMES005). Of Micro Focus, so `measured` does not accept it; `unguaranteed` takes the word.
+#[test]
+fn assigned_word_point_hrcdrhcdir1d_hrlhlhpdf209_bkfhfhnames005() {
+    let p = registry().point("UFI027").unwrap();
+    assert_eq!((p.scope.as_str(), p.name.as_str(), p.measured.is_empty()), ("MF", "unspecified.files.assigned-word-only", true));
+    for page in ["docs/evidence/README.md#mf-assign-undeclared-word", "HRCDRHCDIR1D", "HRLHLHPDF209", "BKFHFHNAMES005"] {
+        assert!(p.searched.contains(page), "{page}: {}", p.searched);
+    }
+    for (level, accepted) in [(Level::Refuse, false), (Level::Measured, false), (Level::Unguaranteed, true)] {
+        let mut policy = Policy::default();
+        policy.take(&format!("UFI027={}", level.name())).unwrap();
+        match registry().decide("UFI027", &policy) {
+            Decision::Accept { value, .. } => assert!(accepted && value == "as-assigned-word", "{level}: {value}"),
+            Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{}", r.text),
+        }
+    }
+}
+
+/// UFI032, the size of the item which the compiler makes for a word after ASSIGN TO, in the levels before 10: PIC X(65) in level 10
+/// (B2433-90044, fhname), PIC X(255) later (BKFHFHNAMES005), and no size in the manual of level 1 (09-01991-08). Of Micro Focus,
+/// so `measured` does not accept it; `unguaranteed` takes the size of level 10.
+#[test]
+fn assigned_item_size_point_b2433_90044_fhname_bkfhfhnames005() {
+    let p = registry().point("UFI032").unwrap();
+    assert_eq!((p.scope.as_str(), p.name.as_str(), p.measured.is_empty()), ("MF", "unspecified.files.assigned-item-size", true));
+    for page in ["docs/evidence/README.md#mf-assign-undeclared-word", "B2433-90044", "fhname", "BKFHFHNAMES005", "09-01991-08"] {
+        assert!(p.searched.contains(page), "{page}: {}", p.searched);
+    }
+    for (level, accepted) in [(Level::Refuse, false), (Level::Measured, false), (Level::Unguaranteed, true)] {
+        let mut policy = Policy::default();
+        policy.take(&format!("UFI032={}", level.name())).unwrap();
+        match registry().decide("UFI032", &policy) {
+            Decision::Accept { value, .. } => assert!(accepted && value == "x-65", "{level}: {value}"),
+            Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{}", r.text),
+        }
+    }
+}
+
 /// UFI024, two files of a run unit open on one path in COBOL 3.2, Object COBOL 4.1 and the levels up to 10, which do not check it
 /// (same_proc_excl_detection): of Micro Focus, so `measured` does not accept it; `unguaranteed` opens both.
 #[test]
@@ -103,6 +177,95 @@ fn one_path_point_same_proc_excl_detection() {
         match registry().decide("UFI024", &policy) {
             Decision::Accept { value, .. } => assert!(accepted && value == "opened", "{level}: {value}"),
             Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{}", r.text),
+        }
+    }
+}
+
+/// UFI028, REWRITE and DELETE with sequential access of a record which another file deleted after the READ: 43 is for a last READ which failed and 23 for
+/// a record named by a key (pp. 300-302 of SC27-8713-03; HRLHLHPDFB07, HRLHLHPDF80B, HRLHLPDF613U906, HRLHLPDF613U908). It is of every dialect but GnuCOBOL,
+/// so `measured` does not accept it, and `unguaranteed` gives 23. UFI030 is the same in GnuCOBOL, with what cobc 3.2 does as its measured value.
+#[test]
+fn change_of_a_deleted_record_point_hrlhlhpdfb07_hrlhlhpdf80b() {
+    let p = registry().point("UFI028").unwrap();
+    assert_eq!((p.scope.as_str(), p.name.as_str(), p.measured.is_empty()), ("ISO", "unspecified.files.sequential-change-of-deleted-record", true));
+    assert!(p.searched.contains("HRLHLHPDFB07") && p.searched.contains("docs/evidence/README.md#change-of-a-deleted-record"));
+    for (level, accepted) in [(Level::Refuse, false), (Level::Measured, false), (Level::Unguaranteed, true)] {
+        let mut policy = Policy::default();
+        policy.take(&format!("UFI028={}", level.name())).unwrap();
+        match registry().decide("UFI028", &policy) {
+            Decision::Accept { value, .. } => assert!(accepted && value == "no-record", "{level}: {value}"),
+            Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{}", r.text),
+        }
+    }
+    let p = registry().point("UFI030").unwrap();
+    assert_eq!((p.scope.as_str(), p.name.as_str(), p.unguaranteed.is_none()), ("GC", "unspecified.files.sequential-change-of-deleted-record-gc", true));
+    for (level, accepted) in [(Level::Refuse, false), (Level::Measured, true), (Level::Unguaranteed, false)] {
+        let mut policy = Policy::default();
+        policy.take(&format!("UFI030={}", level.name())).unwrap();
+        match registry().decide("UFI030", &policy) {
+            Decision::Accept { value, notice } => assert!(accepted && value == "unchanged" && notice.text.contains("GnuCOBOL cobc 3.2"), "{level}: {}", notice.text),
+            Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with measured"), "{}", r.text),
+        }
+    }
+}
+
+/// UFI025, SHARING of a file which is open OUTPUT or, relative or indexed, EXTEND, of which HRLHLHPDFA07 tells two things: of Micro
+/// Focus, so `measured` does not accept it; `unguaranteed` gives 9/065.
+#[test]
+fn output_with_sharing_point_hrlhlhpdfa07() {
+    let p = registry().point("UFI025").unwrap();
+    assert_eq!((p.scope.as_str(), p.name.as_str(), p.measured.is_empty()), ("MF", "unspecified.files.output-with-sharing", true));
+    assert!(p.searched.contains("HRLHLHPDFA07") && p.searched.contains("docs/evidence/README.md#mf-record-locks"));
+    for (level, accepted) in [(Level::Refuse, false), (Level::Measured, false), (Level::Unguaranteed, true)] {
+        let mut policy = Policy::default();
+        policy.take(&format!("UFI025={}", level.name())).unwrap();
+        match registry().decide("UFI025", &policy) {
+            Decision::Accept { value, .. } => assert!(accepted && value == "locked", "{level}: {value}"),
+            Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{}", r.text),
+        }
+    }
+}
+
+/// UFI038, which record READ NEXT reads after READ PREVIOUS was at the start of the file (HRLHLHPDFB03): of Micro Focus, so `measured` does not accept it;
+/// `unguaranteed` takes the first one.
+#[test]
+fn read_next_before_the_first_record_hrlhlhpdfb03() {
+    let p = registry().point("UFI038").unwrap();
+    assert_eq!((p.scope.as_str(), p.name.as_str(), p.measured.is_empty()), ("MF", "unspecified.files.read-next-before-first-record", true));
+    assert!(p.searched.contains("HRLHLHPDFB03") && p.searched.contains("docs/evidence/README.md#mf-read-previous"), "{}", p.searched);
+    for (level, accepted) in [(Level::Refuse, false), (Level::Measured, false), (Level::Unguaranteed, true)] {
+        let mut policy = Policy::default();
+        policy.take(&format!("UFI038={}", level.name())).unwrap();
+        match registry().decide("UFI038", &policy) {
+            Decision::Accept { value, .. } => assert!(accepted && value == "first-record", "{level}: {value}"),
+            Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{}", r.text),
+        }
+    }
+}
+
+/// UFI033 to UFI037, what the pages leave open of the locks for records (HRLHLHPDFB03, HRLHLHPDF611, BKFHFHSHAFS008, BKFHFHSHAFS011, HRLHLHPDFC0A): of
+/// Micro Focus, so `measured` does not accept them; `unguaranteed` has the record free, and the RELATIVE KEY as it was. UFI033 names the pages which have
+/// record locks in effect with SHARING (HRLHLHCPRO01U019, HRLHLHPDF209).
+#[test]
+fn record_lock_points_hrlhlhpdfb03_bkfhfhshafs008_hrlhlhpdfc0a() {
+    for (code, name, page, value) in [
+        ("UFI033", "shared-without-lock-mode", "HRLHLHPDFB03", "no-locks"),
+        ("UFI034", "ignore-lock-locks", "HRLHLHPDFB03", "none"),
+        ("UFI035", "lock-after-failed-operation", "BKFHFHSHAFS008", "freed"),
+        ("UFI036", "unlock-of-another-select", "HRLHLHPDFC0A", "freed"),
+        ("UFI037", "relative-key-of-locked-record", "HRLHLHPDFB03", "unchanged"),
+    ] {
+        let p = registry().point(code).unwrap();
+        assert_eq!((p.scope.as_str(), p.name.as_str(), p.measured.is_empty()), ("MF", format!("unspecified.files.{name}").as_str(), true));
+        assert!(p.searched.contains(page) && p.searched.contains("docs/evidence/README.md#mf-record-locks"), "{code}");
+        assert!(code != "UFI033" || ["HRLHLHCPRO01U019", "HRLHLHPDF209"].iter().all(|page| p.searched.contains(page)));
+        for (level, accepted) in [(Level::Refuse, false), (Level::Measured, false), (Level::Unguaranteed, true)] {
+            let mut policy = Policy::default();
+            policy.take(&format!("{code}={}", level.name())).unwrap();
+            match registry().decide(code, &policy) {
+                Decision::Accept { value: v, .. } => assert!(accepted && v == value, "{code} {level}: {v}"),
+                Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{}", r.text),
+            }
         }
     }
 }

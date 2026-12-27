@@ -688,15 +688,15 @@ final class Cobol {
      * a name to the file system only as characters, which the JVM makes bytes in its encoding of file names
      * (sun.jnu.encoding): `CobolFile` checks the parts of the name which go to the file system after the filename
      * mapping (BKFHFHNAMEU002), so that an element which an environment variable maps to a path of ASCII is no matter.
-     * `windows` tells the platform, null if the machine does: the mapping has it.
+     * Which of the two it is, the machine tells, not the platform of the rules: see {@link #toSystem}.
      */
-    static String fileName(String chars, String file, Boolean windows, String... encoding) {
+    static String fileName(String chars, String file, String... encoding) {
         return trimmedEnd(nameIn(chars, "the name to which the file " + file + " is assigned", encoding));
     }
 
-    /** Whether the run is on Windows: as `windows` tells, or the machine if it is null. */
-    static boolean onWindows(Boolean windows) {
-        return windows != null ? windows : System.getProperty("os.name", "").startsWith("Windows");
+    /** Whether the machine has Windows, whatever platform the rules tell. */
+    static boolean onWindows() {
+        return System.getProperty("os.name", "").startsWith("Windows");
     }
 
     /** The encoding in which the JVM makes bytes of names of files and of the environment. */
@@ -722,10 +722,11 @@ final class Cobol {
     /**
      * A name or path `name`, which the program has in the bytes `own` (its characters, a byte each), as Java gives it to
      * the file system, see {@link #fileName}: on UNIX those bytes, which the JVM has to make of its characters, or it is
-     * refused; on Windows its characters.
+     * refused; on Windows its characters. That is of the machine, whatever platform the rules tell (`os_name` of
+     * cobaltite-runtime).
      */
-    static String toSystem(String name, String own, String what, Boolean windows) {
-        if (onWindows(windows) || name.chars().allMatch(c -> c < 0x80)) {
+    static String toSystem(String name, String own, String what) {
+        if (onWindows() || name.chars().allMatch(c -> c < 0x80)) {
             return name;
         }
         String made = jvmBytes(name);
@@ -883,7 +884,7 @@ final class Cobol {
             if (name.isEmpty() || name.indexOf('=') >= 0 || name.indexOf('\0') >= 0) {
                 throw new IllegalStateException("\"" + name + "\" cannot be the name of an environment variable");
             }
-            if (!onWindows(null)) {
+            if (!onWindows()) {
                 bytesIn(name, "the name of the environment variable", encoding);
             }
             int nul = value.indexOf('\0');
@@ -3496,6 +3497,17 @@ final class Cobol {
         }
     }
 
+    /**
+     * The parameter `name`, the one with this number, is used: ends the run if the CALL had fewer arguments
+     * (`missing_parameter` of cobaltite-runtime). True, for conditions.
+     */
+    static boolean given(int arguments, int number, String name) {
+        if (arguments < number) {
+            throw new IllegalStateException(name + " is used, but the program was called without it");
+        }
+        return true;
+    }
+
     /** `cobaltite_runtime::unknown::text`. */
     static String unknownText(String name, String why) {
         return name + " is used, but what is in it is not known, as it comes from " + why;
@@ -3523,6 +3535,27 @@ final class Cobol {
     private static final char UNKNOWN_LAST = '\uF8FF';
     private static final java.util.Map<String, Character> UNKNOWN_CHARS = new java.util.HashMap<>();
     private static final java.util.Map<Character, String> UNKNOWN_REASONS = new java.util.HashMap<>();
+
+    /** The storages which got such characters. */
+    private static final java.util.Set<char[]> UNKNOWN_IN = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+    /**
+     * Why something in storage is not known, or null if all of it is: for a statement which the interpreter ends while
+     * anything is not known. A copy which a MOVE put into an item outside of an area is not found.
+     */
+    static String anyUnknown() {
+        for (Unknown u : unknown) {
+            return u.why;
+        }
+        for (char[] all : UNKNOWN_IN) {
+            for (char c : all) {
+                if (isUnknown(c)) {
+                    return UNKNOWN_REASONS.get(c);
+                }
+            }
+        }
+        return null;
+    }
 
     static char unknownChar(String why) {
         Character c = UNKNOWN_CHARS.get(why);
@@ -3904,6 +3937,29 @@ final class Cobol {
             return new Area(rootArea(), offset() + by + 1, size);
         }
 
+        /** So many bytes of the storage which it is in, `by` bytes after its start; also none: for JSON and XML. */
+        final Area within(int by, int size) {
+            return new Area(size, rootArea(), offset() + by);
+        }
+
+        /** Of another one, from `start`, also without any character. */
+        private Area(int size, Area other, int start) {
+            if (start < 0 || size < 0 || start + size > other.size) {
+                throw new IndexOutOfBoundsException("(" + (start + 1) + ":" + size + ") is not within " + other.size + " characters");
+            }
+            this.all = null;
+            this.of = other;
+            this.start = start;
+            this.size = size;
+        }
+
+        /** Whether two of them have characters which are the same storage. */
+        static boolean overlap(Area a, Area b) {
+            int first = a.offset();
+            int second = b.offset();
+            return a.root() == b.root() && first < second + b.size && second < first + a.size;
+        }
+
         /** The storage which it is in. */
         private char[] root() {
             Area a = this;
@@ -3999,6 +4055,9 @@ final class Cobol {
             }
             pad(text, size).getChars(0, size, storage(a).all, at);
             defines(a.all, at, at + size);
+            if (!UNKNOWN_CHARS.isEmpty() && unknownReasonOf(text) != null) {
+                UNKNOWN_IN.add(a.all);
+            }
         }
     }
 
@@ -12351,16 +12410,81 @@ final class Cobol {
             return classObject(all.get((int) object - 1).kind);
         }
 
-        /** SET of an object reference with a class: the object has to be of that class, or inherit from it. */
-        static long conforming(long object, Kind kind, String to) {
+        /**
+         * SET of an object reference with a class, by its file: the object has to be of that class, or inherit from it. The
+         * messages are those of `does_not_conform` of cobaltite-runtime.
+         */
+        static long conforming(long object, String file, String to) {
             if (object != 0) {
                 Instance o = all.get((int) object - 1);
-                if (o.kind == null || !hierarchy(o.kind).contains(kind)) {
-                    throw fail(to + " cannot refer to an object of " + o.className() + ", which is not " + kind.shown()
+                if (o.isClass) {
+                    // "Instances of Behavior are Object COBOL classes" (clbeha00).
+                    if (!libraryInherits("behavior", file)) {
+                        throw fail(to + " cannot refer to the class object of " + o.className() + ", which is an object of Behavior (clbeha00), not of "
+                                + file + " or of a class which inherits from it");
+                    }
+                } else if (o.library != null ? !conforms(o, file) : !inherits(o.kind, file)) {
+                    throw fail(to + " cannot refer to an object of " + o.className() + ", which is not " + file
                             + " and does not inherit from it");
                 }
             }
             return object;
+        }
+
+        /** Whether a class written in COBOL is that of this file, or inherits from it, also from Base or Dependent of the library. */
+        private static boolean inherits(Kind kind, String file) {
+            Kind top = kind;
+            for (Kind k : hierarchy(kind)) {
+                if (k.shown().equals(file)) {
+                    return true;
+                }
+                top = k;
+            }
+            return libraryInherits(top.dependent() ? "dependnt" : "base", file);
+        }
+
+        /** Whether an instance of the class library is of the class of this file, as `Library::conforms` of cobaltite-runtime. */
+        private static boolean conforms(Instance o, String file) {
+            if (file.equals("picx32") && o.library instanceof Value v) {
+                return v.template().equals(new Template(Intrinsic.PIC_X, 32));
+            }
+            if (file.equals("picxtoob") && o.library instanceof Pair p) {
+                return new Template(Intrinsic.PIC_X, 32).equals(p.keys) && p.data == null;
+            }
+            if (file.equals("compasoc") && o.library instanceof Pair p) {
+                return new Template(Intrinsic.COMP_5, 4).equals(p.keys) && p.data == null;
+            }
+            return libraryInherits(fileOf(o.library), file);
+        }
+
+        private static boolean libraryInherits(String own, String file) {
+            for (String c = own; c != null; c = librarySuperclass(c)) {
+                if (c.equals(file)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /** The class which one of the class library inherits from, by their files, as `library_superclass` of cobaltite-runtime. */
+        private static String librarySuperclass(String file) {
+            return switch (file) {
+                case "behavior", "dependnt", "intrnsic", "systemd", "filename", "event", "nil", "msgfh", "delegate", "recurset" -> "base";
+                case "collectn", "entrycll", "exptnmgr", "dbcsarry" -> "dependnt";
+                case "sequence", "bag", "valueset" -> "collectn";
+                case "arrayed", "dynarray" -> "sequence";
+                case "array" -> "arrayed";
+                case "chararry", "bytearry" -> "array";
+                case "ordrdcll", "srtdclln" -> "dynarray";
+                case "dictinry", "iset" -> "valueset";
+                case "idictnry", "symbtab" -> "dictinry";
+                case "associtn", "picx", "comp5", "compx" -> "intrnsic";
+                case "scomp5" -> "comp5";
+                case "compasoc", "picxtoob" -> "associtn";
+                case "callback" -> "entrycll";
+                case "mcallbck" -> "callback";
+                default -> null;
+            };
         }
 
         /**

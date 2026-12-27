@@ -1,10 +1,10 @@
-# 图导出：控制流与数据流的 JSON lines（格式 17）
+# 图导出：控制流与数据流的 JSON lines（格式 19）
 
 `cobaltite analyze` 输出的 JSON lines：每个程序的控制流和数据流，供图数据库使用。
 
 相关：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文档目录](../../README.md#文档目录)
 
-状态：格式 17（2026-12-26：在格式 16 基础上，`CONNECT` 的 `text` 中密码写作 `***`，见[密码](#密码)；格式 16，2026-12-26：在格式 15 基础上，SQL 语句的 `unknown` 有了 `sql-text` 和 `sql-name`，列按其所在的查询确定，见[未知](#未知)；格式 15，2026-12-26：在格式 14 基础上，IBM MQ 结构的字段在指针之后和选项结构中也加以区分，字段的使用带 `mq_version` 和 `implicit: true`，`CALL 'MQCTL'` 指向 `routine:MQCTL` 而不再是缺失的程序，见 [IBM MQ](#ibm-mq)；格式 14，2026-12-25：在格式 13 基础上，版本的存储规则未知时不写偏移、长度和组的大小，见[存储规则未知](#存储规则未知)；格式 13，2026-12-23：在格式 12 基础上，类的工厂、对象、`CLASS-OBJECT` 和方法有了各自的 ID，见 [ID](#id)；格式 12，2026-12-22：在加入 IBM MQ 调用的格式 11 基础上，`REACHES` 改为经过共享的 `Definitions` 顶点，见[数据流](#数据流)），2026-12-21 已实现（大小与速度见[压缩与速度](speed.md#压缩与速度)）。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
+状态：格式 19。旧格式的基础层会被拒绝，请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -101,7 +101,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `block` | `block:` 后接其第一个语句的 ID；没有语句的段落的入口为 `#0` | `block:PAYROLL//MAIN#3` |
 | `data` | `PROG/` 加限定名，最外层在前，用 `.` 连接；FILLER 写作 `FILLER~n`，即其所在组里第 n 个，从 1 起 | `data:PAYROLL/EMP-REC.EMP-NAME` |
 | `fd` | `PROG/` 加 SELECT 的文件名 | `fd:PAYROLL/EMP-FILE` |
-| `file` | ASSIGN 的外部名，照程序里的写法 | `file:EMPFILE` |
+| `file` | ASSIGN 的外部名：字面量照程序里的写法，词的规则见[程序之间](#程序之间) | `file:EMPFILE` |
 | `table` | SQL 里写的表名，写了模式时带模式 | `table:HR.EMPLOYEE` |
 | `column` | 表加列 | `column:HR.EMPLOYEE.SALARY` |
 | `copybook` | copybook 的路径，相对项目 | `copybook:copy/emprec.cpy` |
@@ -121,11 +121,18 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
 程序在 ID 里的名字是它的 PROGRAM-ID、CLASS-ID 等，大写，前面是包含它的程序的名字。没有这样的名字、或名字相同的程序，按下面的规则命名。`run` 的覆盖率用同样的名字（[coverage.md](../../execution/coverage.md#文件)）。
 
-- 类的工厂、对象和类对象（Micro Focus 的 `CLASS-OBJECT`，Object COBOL 4.1 lrooxt 的 17.4）为 `FACTORY`、`OBJECT` 和 `CLASS-OBJECT`；Micro Focus 的索引器为 `INDEXER`。什么也没给出名字的程序按其种类命名（`PROGRAM`、`METHOD`、`PROPERTY`、`ITERATOR`），所以没有 ID 以 `/` 结尾。
-- 方法为名字加签名：USING 参数的类型，每个写作 `[V:|O:]<picture>[:<usage>][[n]]`（BY VALUE、BY OUTPUT；组项为 `G<字节数>`，大小未知时为 `G?`：见[存储规则未知](#存储规则未知)，或缺失的 copybook），如 `show(V:S9(9):BINARY,V:X)`。RETURNING 不在其中，与 Enterprise COBOL 的签名相同（6.4 Language Reference，"Method signature" 第 111 页，"Method overloading" 第 112 页）。所以增加、删除或移动一个重载不会改变其他 ID。
+- 类的工厂、对象和类对象（Micro Focus 的 `CLASS-OBJECT`，Object COBOL 4.1 lrooxt 的 17.4）为 `FACTORY`、`OBJECT` 和 `CLASS-OBJECT`；Micro Focus 的索引器为 `INDEXER` 加参数（见下）。什么也没给出名字的程序按其种类命名（`PROGRAM`、`METHOD`、`PROPERTY`、`ITERATOR`），所以没有 ID 以 `/` 结尾。
+- 方法为名字加签名：参数的类型，包括 USING 的参数和方法名之后括号里的参数，每个写作 `[V:|O:|PARAMS:]<picture>[:<usage>][[n]]`（BY VALUE、BY OUTPUT、PARAMS，不带 AS 时也一样；组项为 `G<字节数>`，大小未知时为 `G?`：见[存储规则未知](#存储规则未知)，或缺失的 copybook），如 `show(V:S9(9):BINARY,V:X)`。RETURNING 不在其中，与 Enterprise COBOL 的签名相同（6.4 Language Reference，"Method signature" 第 111 页，"Method overloading" 第 112 页）。所以增加、删除或移动一个重载不会改变其他 ID。
+  - 带 `AS` 的参数用其后所写的类型代替 picture，写成大写，OCCURS 的每一维写作 `[n]` 或 `[ANY]`：`show(V:STRING,O:BINARY-LONG UNSIGNED,PARAMS:STRING[ANY])`。类型按所写的样子：`AS TYPE X` 和 `AS X` 的 ID 不同，因为单独的 `X` 可以是 REPOSITORY 中代表另一类型的类名；`BINARY-LONG` 和 `BINARY-LONG SIGNED` 的也不同。
+  - 没有写传递方式时，括号里的参数为 BY VALUE；USING 的参数为 BY REFERENCE（没有字母），但在 `EXTENSION` 方法中为 BY VALUE（Visual COBOL 12.0 的 Method Signature）。改变这一默认值的 `METHODDEFAULT"value"` 被拒绝。
+  - USING 中写的传递方式一直有效到下一个；括号里的只对自己的参数有效：`(REFERENCE A AS STRING B AS STRING)` 是 `show(STRING,V:STRING)`。同一页两种读法都说得通（[证据](../../evidence/README.md#micro-focus方法头括号中的传递方式)）；这里只决定 ID。
+  - 有 `FOR` 时，接口写在最后：`CHECKALARM(BINARY-LONG) FOR TYPE IALARM1`，索引器（`INDEXER(V:BINARY-LONG) FOR TYPE INTERFACE1`）和属性也一样。一个类可以为两个接口实现名字和签名相同的成员（Visual COBOL 12.0 的 Methods、Indexers 和 Properties）。
+  - Micro Focus 的索引器和迭代器的 ID 中也有参数：`INDEXER(V:BINARY-LONG)`；没有参数的只有名字：`EVENS`。没有写传递方式时，参数也为 BY VALUE，因为两者都不能有引用参数（COBCH1666）。
+  - 泛型方法的类型参数（`USING T`）不在 ID 中，因为没有页面讲到只在类型参数上不同的两个方法。如果有两个，第二个为 `~2`。
+  - 测试：`overloads_have_the_type_after_as_in_both_headers_guid_c37c8ac1`、`using_without_a_phrase_is_by_value_in_an_extension_method_7q_yz3dnyr3rtzvkoxvlja`、`members_for_two_interfaces_have_the_interface_in_their_ids_l_sgazftlui2b4yrxcgbda`、`indexers_and_iterators_have_their_parameters_in_their_ids_hpb6irkjfz4s1uqblygnuq`、`type_parameters_are_not_in_the_id_oyk5_qkmqopv4yhtvyxjdw`。
 - 用字面量写的方法名保留大小写。Enterprise COBOL "以区分大小写的方式" 处理它（第 111 页）；Micro Focus 只在 OOCTRL(+F) 时把调用的方法名转成小写，为了 Java（HRLHLHOOXT01）。
 - 名字里的 `%`、`/`、`~`、`,` 和 `@` 写作 `%25`、`%2F`、`%7E`、`%2C` 和 `%40`，所以 `@<unit>` 的 `@` 不会出现在名字里：字面量 `PROGRAM-ID. "P@X.CBL".` 是 `P%40X.CBL`，而不是单元 `X.CBL` 里的 `P`。
-- 在同一个源文件里，同一程序内或顶层与前面同名的程序为 `NAME~n`，即该名字的第 n 个，从 2 起。只有两个 PROGRAM-ID 相同的顶层程序，或两个签名相同的方法（Enterprise COBOL 不接受，第 112 页）才会这样。
+- 在同一个源文件里，同一程序内或顶层与前面同名的程序为 `NAME~n`，即该名字的第 n 个，从 2 起。只有两个 PROGRAM-ID 相同的顶层程序，或两个签名相同的方法（Enterprise COBOL 不接受，第 112 页；泛型方法见上）才会这样。
 - 在一个项目的两个文件里，PROGRAM-ID 相同的两个程序加 `@<unit>`，如下。
 
 项目里不同文件中 id 相同的两个程序，用它们的单元（文件路径）区分：`program:PAYROLL@src/old/payroll.cbl`。没有其他文件同名的程序保留原来的 id。
@@ -312,7 +319,14 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - **文件：**
   - 每个 `FileDescription` 按外部名 `ASSIGNED_TO` 一个 `File`；
   - ASSIGN 同一名字的两个程序共享这个 `File` 顶点；
-  - ASSIGN 到数据项时，值要到运行时才知道，所以记为[未知](#未知)。
+  - 文件名就是 `cobaltite run` 打开文件时所用的名字，不考虑环境对名字的映射：
+    - 字面量，照原写法；Micro Focus 忽略名字前的 PRINTER；
+    - Micro Focus 的一个 ASSIGN 有多个名字时，取第一个；
+    - 外部名：词中最后一个连字符之后的部分，转为大写。EXTERNAL 之后的词、Micro Focus 指定 ASSIGN"EXTERNAL" 时的所有词，以及 IBM 的词都是如此：`UT-S-MASTER` 为 `file:MASTER`；
+    - Micro Focus 未指定 ASSIGN"EXTERNAL" 时，SELECT 自己的文件名，照原写法。
+    - 只在 ASSIGN 中出现的单词，照原样：Micro Focus 2.3 Update 1、2.3 Update 2 和 6.0，以及项目的 `[unspecified]` 接受 `UFI027` 的其他版本（[execution.md](../../dialects/compatibility/execution.md)）；否则为 unknown；
+  - 名字在数据项中（值要到运行时才知道；GnuCOBOL 以及未指定 ASSIGN"EXTERNAL" 的 Micro Focus 把未声明的词也作为数据项）、PRINTER 之后没有名字、其他方言的一个 ASSIGN 有多个名字时，记为[未知](#未知)。
+  - SORT 工作文件的 SD 既没有 ASSIGNED_TO，也没有 `unknown`。
 - **SQL：**
   - `READS` 和 `WRITES` 从 EXEC SQL 语句指向表，语句写出列名时也指向列；
   - PREPARE 或 EXECUTE IMMEDIATE 中的字面量 SQL 字符串按 EXEC SQL 语句的 SQL 读取：该语句到它的表和列有 `READS` 和 `WRITES`，不标为[未知](#未知)；主变量或表达式中的文本仍是 `sql-dynamic`；
@@ -424,7 +438,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 
 - 目标或对象未知的顶点带 `unknown`，即原因列表；在 `Statement` 上，只有 `assign` 例外，它在 `FileDescription` 上：
   - `call-target`：CALL 一个数据项；
-  - `assign`：ASSIGN 到数据项；
+  - `assign`：ASSIGN 到数据项，或以其他不能得知文件名的方式指定（见[程序之间](#程序之间)）；
   - `sql-dynamic`：PREPARE 或 EXECUTE IMMEDIATE 的文本是主变量或表达式（字面量字符串按静态 SQL 分析）；
   - `sql-text`：SQL 语句（或 PREPARE、EXECUTE IMMEDIATE 的字面量字符串）有一部分或全部没有被语法读懂，其中的表或列可能缺失；其余部分的边照常；
   - `sql-name`：从文本看不出某列属于哪个表，或修改的是哪个表；其他名字的边照常；

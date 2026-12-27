@@ -52,6 +52,35 @@ pub struct SqlLogin {
     pub login: Option<String>,
 }
 
+/// PROTOTYPE of Micro Focus (HRCDRHCDIR7K): how a CALL is compared with its call prototype.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PrototypeCheck {
+    pub level: PrototypeLevel,
+    /// REQUIRED: a CALL needs a prototype.
+    pub is_required: bool,
+    /// Of the messages on what does not fit.
+    pub severity: PrototypeSeverity,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PrototypeLevel {
+    /// Binary items BY VALUE and after RETURNING can have another size than in the prototype.
+    #[default]
+    Relaxed,
+    Normal,
+    /// The attributes of the parameters are not taken from the prototype either.
+    Strict,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PrototypeSeverity {
+    Info,
+    Warning,
+    #[default]
+    Error,
+    Severe,
+}
+
 /// What a program is compiled with.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Settings {
@@ -71,6 +100,8 @@ pub struct Settings {
     /// DBSPACE of Micro Focus: a DBCS space is the one of the system, which is that of the code set;
     /// with NODBSPACE it is x"2020". The default from MF"8" on (HRCDRHCDIR2J).
     pub dbcs_space: bool,
+    /// A directive has turned DBSPACE on or off, so that MF"7" and below, whose default is NODBSPACE, leave it (HRCDRHCDIR2J).
+    pub dbcs_space_given: bool,
     /// DBSPACE"MIXED" of Micro Focus, which sets DBSPACE: in IF, EVALUATE and PERFORM UNTIL a data item is equal to
     /// SPACE also with DBCS spaces and spaces of one byte mixed, and of two data items of different lengths the rest
     /// of the longer is compared with SPACE so (HRCDRHCDIR2J). DBSPACE and NODBSPACE turn it off.
@@ -115,10 +146,8 @@ pub struct Settings {
     /// ("SSRANGE" in the Programming Guide of 6.4, "Reference modification" in the Language
     /// Reference of 6.4).
     pub allows_empty_parts: bool,
-    /// INITPTR of Micro Focus, its default: INITIALIZE sets data pointers, program pointers
-    /// and object references. With NOINITPTR it does not change them (the page INITPTR and
-    /// HRLHLHPDF90B in Visual COBOL 8.0). Only Micro Focus looks at it.
-    pub initializes_pointers: bool,
+    /// INITPTR or NOINITPTR of Micro Focus, if one is given: see [`Settings::initializes_pointers`].
+    pub init_pointers_given: Option<bool>,
     /// FASTINIT of Micro Focus, its default from 3.0 on, which DIALECT"MF" sets as well from 3.0 on (HRCDRHCDIRB7; not in 2.1 to 2.3 Update 2): in a table of groups
     /// which INITIALIZE goes through, the FILLER items, pointers and object references of the
     /// first element are given to the others (HRLHLHPDF90B, and the page FASTINIT in Visual
@@ -199,6 +228,8 @@ pub struct Settings {
     /// NOMF of Micro Focus, or NOLANGLEVEL: none of its own reserved words, which the grammars
     /// do (HRCDRHCDIR4E).
     pub no_mf: bool,
+    /// The level which LANGLEVEL, MFLEVEL or MF of Micro Focus gives (HRCDRHCDIR4E); none is that of the release.
+    pub given_mf_level: Option<u8>,
     /// FOLD-CALL-NAME"UPPER" of Micro Focus: the names of CALL, CANCEL and PROGRAM-ID are in upper
     /// case (HRCDRHCDIR3F). They are with NOCASE anyway, see [`ProgramNames::AnyCase`](crate::ProgramNames); with
     /// CASE it is refused.
@@ -229,6 +260,10 @@ pub struct Settings {
     /// statement compiled with it uses the value of the item (HRCDRHCDIR64). "$SET: Any", Phase Both: each statement has
     /// its own, see `Program::spaces_zero` of cobaltite-semantics.
     pub spaces_zero: bool,
+    /// BINLIT of Micro Focus, at this place of the source: `Some(true)` if b"" literals are booleans, `Some(false)` if numbers;
+    /// `None`, not given, is NUMERIC, but an item of PICTURE 1 sets BOOLEAN from there on (GUID-9B910ADC), see
+    /// `Program::boolean_literals` of cobaltite-semantics.
+    pub binary_literals_are_boolean: Option<bool>,
     /// PERFORM-TYPE of Micro Focus other than "MF": how many PERFORMs which end at the same place
     /// can be active at once, 2 for "OSVS" and those like it, 1 for "RM" (HRCDRHCDIR53). `None`
     /// with "MF", the default.
@@ -317,6 +352,10 @@ pub struct Settings {
     /// to printer filename-1` (HRCDRHCDIR1E; sej1742953123279). It counts for the clauses after it ("$SET: Any"), see
     /// `Program::assigned` of cobaltite-semantics.
     pub names_printer_files: bool,
+    /// ASSIGN-PRINTER with the name of a file, of Micro Focus, as it is written: the file of such a clause, "directed to the
+    /// filename specified" (HRCDRHCDIR1E; sej1742953123279). It counts as [`Settings::names_printer_files`] does, and the later
+    /// of the two alone.
+    pub printer_file: Option<String>,
     /// PRINT-EXT of Micro Focus, as it is written: the extension which that name gets (HRCDRHCDIR58). Without
     /// [`Settings::names_printer_files`] it does nothing.
     pub print_extension: Option<String>,
@@ -343,6 +382,24 @@ pub struct Settings {
     /// AUTOLOCK of Micro Focus, or FILESHARE, which is AUTOLOCK with WRITELOCK: files opened INPUT, I-O or EXTEND are shared
     /// with all others (HRCDRHCDIR1F, HRCDRHCDIR36), see `one_path` in cobaltite-runtime.
     pub shares_files: bool,
+    /// WRITELOCK of Micro Focus, or FILESHARE: WRITE and REWRITE lock the record too, for a file which locks several records (HRCDRHCDIR7C,
+    /// HRCDRHCDIR36), see `record_locks` in cobaltite-runtime.
+    pub write_locks: bool,
+    /// DETECTLOCK of Micro Focus, the default: a READ which locks nothing gets 9/068 too for a record which another file has locked
+    /// (HRCDRHCDIR2N).
+    pub detects_locks: bool,
+    /// RETRYLOCK of Micro Focus: a READ is repeated until the record is free (HRCDRHCDIR5P). RM sets it. For which files:
+    /// [`Settings::repeats_reads`].
+    pub retries_locks: bool,
+    /// The page of RETRYLOCK has it without effect only where three things come together, RM is one of them. No option changes it.
+    pub retries_unless_rm: bool,
+    /// The files of one run unit see the locks of each other for records: RUNITLOCKDETECT, whose default is ON from Server Express 5.0 on
+    /// (HRFLRHEXFH1W). It is OFF up to Server Express 4.0 SP2 and in Net Express 3, and of the other products of that time no page is
+    /// here. No option changes it.
+    pub sees_record_locks: bool,
+    /// LOCK MODE, SHARING, OPEN WITH LOCK, the phrases of READ for locks, COMMIT and ROLLBACK are those of Micro Focus (HRLHLHPDF209, HRLHLHPDFA07,
+    /// HRLHLHPDFB03, HRLHLHPDF808, HRLHLHPDFB06). No option changes it.
+    pub locks_files: bool,
     /// IDXFORMAT of Micro Focus, if it is given: the format in which indexed files are made or opened, which wins over
     /// that of the file handler configuration file (HRCDRHCDIR3N, HRFLRHEXFH15 of Visual COBOL 2.3 Update 2). Indexed
     /// files are kept here in a format of their own, which stands for the default, "0", and for "8", which the page
@@ -393,6 +450,8 @@ pub struct Settings {
     /// convention which the header of the program names. Other conventions are refused, see
     /// [`call_convention_of_micro_focus`].
     pub default_returning_first: Option<bool>,
+    /// PROTOTYPE of Micro Focus.
+    pub prototype: PrototypeCheck,
     /// PRESERVECASE of Micro Focus, its default from 2.3 Update 1 on: the names of XML GENERATE keep the case of the
     /// data names. With NOPRESERVECASE, the default up to 2.3 unless DIALECT"ENTCOBOL" is set, they are upper case, "as
     /// COBOL normally does" (HRCDRHCDIRC9; see `nopreservecase_by_default`).
@@ -658,6 +717,16 @@ fn nofastinit_by_default(rules: &Rules) -> bool {
     level_of_micro_focus(rules).is_some_and(|l| l <= 18)
 }
 
+/// [MF] See [`Settings::repeats_reads`]: HRCDRHCDIR5P has other words from 2.3 Update 1 on. Level 18 alone stands for 2.3 Update 2.
+fn retries_unless_rm(rules: &Rules) -> bool {
+    !(level_of_micro_focus(rules).is_some_and(|l| l <= 17) || product_before(rules, "2.3U1"))
+}
+
+/// [MF] See [`Settings::sees_record_locks`]: Server Express 5.0, and the levels after it, 13 on.
+fn sees_record_locks(rules: &Rules) -> bool {
+    level_of_micro_focus(rules).is_none_or(|l| l >= 13) || rules.syntax.as_deref().is_some_and(|s| s.eq_ignore_ascii_case("MF:SX5.0"))
+}
+
 /// [MF] Whether SOURCE-ENCODING"OEM" is the default: the page of SOURCE-ENCODING (GUID-8D8BB85B) of Enterprise
 /// Developer 2.1, 2.2, 2.2 Update 1, 2.2 Update 2, 2.3 and 2.3 Update 1 gives "OEM", that of 2.3 Update 2 and the later
 /// ones "ANSI". Level 18 alone stands for 2.3 Update 2. The levels before 16 have no such directive (MF_LEVELS).
@@ -665,15 +734,18 @@ fn oem_source_by_default(rules: &Rules) -> bool {
     matches!(level_of_micro_focus(rules), Some(16 | 17)) || product_before(rules, "2.3U2")
 }
 
-/// [MF] Whether ARITHMETIC may not be in $SET: "$SET: 不可" on its page of Enterprise Developer 2.2 and 2.2 Update 1
-/// (HRCDRHCDIR1A of ED22 and ED22U1), "初期" in 2.1, 2.2 Update 2, 2.3 and its updates, 3.0 and 4.0, "最初の行" from 5.0.
-/// The levels 16 and 17 alone stand for 2.2 and 2.2 Update 1; 2.1, of level 16, came before 2.2.
+/// [MF] Whether ARITHMETIC may not be in $SET: "$SET: No" in cyadir of Object COBOL 4.1 (level 10), as in the System Reference
+/// of 1994, and of Server Express 1.0 to 2.2 SP1 (level 11), "$SET 不可" in that of 4.0 SP2 to 5.1 (level 12), "$SET: No" in rhcdir1a of
+/// REUZE Developer 6.0d (level 14) and HRCDRHCDIR1A of Studio Enterprise Edition 6.0 SP1 (level 15), "$SET: 不可" on its page of Enterprise Developer 2.2 and 2.2 Update 1 (HRCDRHCDIR1A of ED22 and ED22U1); "初期" in 2.1, 2.2 Update 2, 2.3 and
+/// its updates, 3.0 and 4.0, "最初の行" from 5.0. The levels 16 and 17 alone stand for 2.2 and 2.2 Update 1; 2.1, of level 16,
+/// came before 2.2. Level 13, of which no page is here, takes what levels 12 and 14 both have.
 fn arithmetic_not_in_set(rules: &Rules) -> bool {
-    matches!(level_of_micro_focus(rules), Some(16 | 17)) && !product_before(rules, "2.2")
+    level_of_micro_focus(rules).is_some_and(|l| l <= 17) && !(level_of_micro_focus(rules) == Some(16) && product_before(rules, "2.2"))
 }
 
-/// [MF] Why a given ARITHMETIC in the source is refused where [`arithmetic_not_in_set`].
-const ARITHMETIC_NOT_IN_SET: &str = "in the source, as its page of 2.2 and 2.2 Update 1 does not let it be in $SET (HRCDRHCDIR1A of Enterprise Developer 2.2 and 2.2 Update 1: \"$SET: 不可\")";
+/// [MF] The pages where ARITHMETIC may not be in $SET, see [`arithmetic_not_in_set`]. They do not tell what the compiler does
+/// with one: a value which changes how expressions are evaluated is refused, one which changes nothing is taken with a warning.
+const ARITHMETIC_NOT_IN_SET: &str = "its page does not let it be in $SET (HRCDRHCDIR1A of Studio Enterprise Edition 6.0 SP1 and of Enterprise Developer 2.2 and 2.2 Update 1, rhcdir1a of REUZE Developer 6.0d, cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1)";
 
 /// [MF] Whether INTLEVEL tells how many digits there are: "2", the default, at most 18, and "4" up to 38, "PIC beyond
 /// 9(18)" (HRCDRHCDIR3T of Enterprise Developer 2.1 to 2.2 Update 1; HRLHLHCLANU943, lrclan and lhclan of Net Express and
@@ -756,6 +828,36 @@ fn checkrefmod_refused(rules: &Rules) -> Effect {
     }
 }
 
+/// PROTOTYPE of Micro Focus (HRCDRHCDIR7K).
+fn prototype_check(value: &str, rules: &Rules) -> Effect {
+    let words: Vec<String> = value.split_whitespace().map(str::to_ascii_uppercase).collect();
+    let (mut level, mut is_required, mut severity) = (None, None, None);
+    for word in &words {
+        let is_first = match word.as_str() {
+            "RELAXED" => level.replace(PrototypeLevel::Relaxed).is_none(),
+            "NORMAL" => level.replace(PrototypeLevel::Normal).is_none(),
+            "STRICT" => level.replace(PrototypeLevel::Strict).is_none(),
+            "OPTIONAL" => is_required.replace(false).is_none(),
+            "REQUIRED" => is_required.replace(true).is_none(),
+            "INFO" => severity.replace(PrototypeSeverity::Info).is_none(),
+            "WARNING" => severity.replace(PrototypeSeverity::Warning).is_none(),
+            "ERROR" => severity.replace(PrototypeSeverity::Error).is_none(),
+            "SEVERE" => severity.replace(PrototypeSeverity::Severe).is_none(),
+            _ => false,
+        };
+        if !is_first {
+            return Refused("which takes one of RELAXED, NORMAL and STRICT, one of OPTIONAL and REQUIRED, and one of INFO, WARNING, ERROR and SEVERE (HRCDRHCDIR7K)");
+        }
+    }
+    if words.is_empty() {
+        return Refused("without a value, which its page does not have (HRCDRHCDIR7K)");
+    }
+    if (is_required.is_some() || severity.is_some()) && level_of_micro_focus(rules).is_some_and(|l| l < 21) {
+        return Refused("as REQUIRED, OPTIONAL and the severity came with Visual COBOL and Enterprise Developer 6.0 (level 21): the pages of 2.1 to 5.0 have the level alone (HRCDRHCDIR7K)");
+    }
+    Effect::Prototype(PrototypeCheck { level: level.unwrap_or_default(), is_required: is_required.unwrap_or_default(), severity: severity.unwrap_or_default() })
+}
+
 const CHECKREFMOD_UNTOLD: &str = "as the page of CHECKREFMOD of 2.3 (GUID-874F9C72 of Enterprise Developer 2.3) turns on the check of the bounds of reference modification but does not tell what a failed check does";
 
 /// [MF] Why a value or a form of a directive of Micro Focus which its product does not have is refused, where the
@@ -783,6 +885,7 @@ fn value_missing_at_level(s: &Setting, rules: &Rules) -> Option<&'static str> {
         ("COMP", Some(_)) if before(18, "2.3U2") => Some(COMP_VALUE_CAME_WITH_2_3_UPDATE_2),
         ("RECMODE", Some("RMCOBOL")) if before(18, "2.3U1") => Some(RMCOBOL_CAME_WITH_2_3_UPDATE_1),
         ("CHECKDIV", Some("ACOS" | "ISO2002")) if before(19, "4.0") => Some(CHECKDIV_CAME_WITH_4_0),
+        ("SSRANGE", Some("3")) if before(19, "3.0") => Some(SSRANGE_3_FROM_3_0),
         ("DIALECT", Some("ACU")) if before(18, "2.3U1") => Some(DIALECT_ACU_CAME_WITH_2_3_UPDATE_1),
         ("NOPRINTEXT", None) if before(18, "2.3U1") => Some(NOPRINT_EXT_CAME_WITH_2_3_UPDATE_1),
         // `()` is no value here (`Setting::whole`), so only `""`.
@@ -828,6 +931,29 @@ const COMP_VALUE_CAME_WITH_2_3_UPDATE_2: &str = "which came with Visual COBOL an
 const RMCOBOL_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of RECMODE of 2.3 (HRCDRHCDIR5H of Enterprise Developer 2.3) does not have RMCOBOL, nor do the books of the products before it";
 
 const CHECKDIV_CAME_WITH_4_0: &str = "which came with Visual COBOL and Enterprise Developer 4.0: the page of CHECKDIV of 2.3 to 3.0 (HRCDRHCDIR1U of Enterprise Developer 2.3, 2.3 Update 1, 2.3 Update 2 and 3.0) has only ANSI, COBOL370, ENTCOBOL, MVS, OS390, OSVS and VSC2, and the books of the products before it have no ACOS or ISO2002 either";
+
+/// "SSRANGE - this directive now has an additional option (3)" (What was new in 3.0). HRCDRHCDIR6Q of Visual COBOL 3.0 and 4.0
+/// has 1, 2 and 3; that of Enterprise Developer 3.0 and 4.0 for Eclipse has the older text, with 1 alone.
+const SSRANGE_3_FROM_3_0: &str = "which came with Visual COBOL and Enterprise Developer 3.0 (\"What was new in 3.0\" in the Cumulative Changes of 12.0 calls it an additional option): the page of SSRANGE of 2.1 to 2.3 Update 2 (HRCDRHCDIR6Q) has only 1";
+
+/// [MF] Why a value of which no page tells whether the product has it is refused: SSRANGE"2" before 3.0, the point UDI073, and COMP-6"3"
+/// before 2.2 Update 2, the point UDI074 (docs/evidence/micro-focus.md#mf-values-of-ssrange-and-comp-6). `None` where the page
+/// has it, and where the policy accepts it, whose notice then goes to the sink of the thread (`unspecified::note`). Only for what is
+/// given, as [`value_missing_at_level`].
+fn value_untold_at_level(s: &Setting, rules: &Rules) -> Option<String> {
+    let before = |level: u32, first: &str| level_of_micro_focus(rules).is_some_and(|l| l < level) || product_before(rules, first);
+    let [value] = s.whole.as_slice() else { return None };
+    let (decision, place) = match (s.name.replace('-', "").as_str(), value.as_str()) {
+        ("SSRANGE", "2") if before(19, "3.0") => (crate::unspecified::registry().decide("UDI073", &rules.unspecified), SSRANGE_2_UNTOLD),
+        ("COMP6", "3") if before(18, "2.2U2") => (crate::unspecified::registry().decide("UDI074", &rules.unspecified), COMP_6_3_UNTOLD),
+        _ => return None,
+    };
+    decision.noted().err().map(|refusal| refusal.with(place))
+}
+
+const SSRANGE_2_UNTOLD: &str = "as the list of values of SSRANGE up to 2.3 Update 2 has only 1 (HRCDRHCDIR6Q; rhcdir6q of Net Express 5.1 and Server Express 5.1), while the list of changes of 3.0 calls only 3 additional, so that no page tells whether 2 is there before 3.0";
+
+const COMP_6_3_UNTOLD: &str = "as the page of COMP-6 up to 4.0 has only 1 and 2 (HRCDRHCDIR21), and the list of the directive ACU of Enterprise Developer 2.2 Update 2 is the first to name 3 (GUID-338E190E), so that no page tells whether it is there before";
 
 const DIALECT_ACU_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of DIALECT of 2.3 (HRCDRHCDIR2P of Enterprise Developer 2.3) does not have ACU, nor do the books of the products before it";
 
@@ -882,6 +1008,11 @@ fn missing_at_level(name: &str, rules: &Rules) -> Option<&'static str> {
 fn only_up_to_level_12(name: &str) -> bool {
     let find = |n: &str| MF_LEVELS.iter().find(|(each, _)| *each == n).map(|(_, bits)| *bits);
     find(name).or_else(|| name.strip_prefix("NO").and_then(find)) == Some(0b000001)
+}
+
+/// [MF] Net Express 3.0 or 3.1, of whose directives no book was found.
+fn is_net_express_3(rules: &Rules) -> bool {
+    rules.syntax.as_deref().is_some_and(|s| s.eq_ignore_ascii_case("MF:NE3.0") || s.eq_ignore_ascii_case("MF:NE3.1"))
 }
 
 /// The level of Micro Focus whose syntax the rules have, as `MF:12` (see [`Rules::with_syntax`]);
@@ -1013,12 +1144,18 @@ enum Effect {
     CommaInData(bool, bool),
     ReturnCodeComp5(bool),
     NoMf(bool),
+    /// MF"n", MFLEVEL"n" or LANGLEVEL"n".
+    MfLevel(u8),
+    /// MF, MFLEVEL or LANGLEVEL without a level.
+    MfAlone,
     FoldCallNames(bool),
     FoldCallNamesToLower,
     HostNumMove(bool),
     HostNumCompare(bool),
     /// SPZERO or NOSPZERO.
     SpacesZero(bool),
+    /// BINLIT: whether b"" literals are booleans.
+    BinaryLiterals(bool),
     PerformDepth(Option<usize>),
     StickyPerform(bool),
     AreaCheck(bool),
@@ -1054,16 +1191,25 @@ enum Effect {
     ParameterCountCheck(bool),
     /// DEFAULTCALLS, see [`Settings::default_returning_first`].
     DefaultCalls(Option<bool>),
+    /// PROTOTYPE (HRCDRHCDIR7K).
+    Prototype(PrototypeCheck),
     /// STICKY-LINKAGE"2" (HRCDRHCDIR6S).
     KeepAllLinks,
     /// SWITCH-TYPE"2" (`true`) or "1" (HRCDRHCDIR6V).
     IsoSwitches(bool),
     /// KEYCHECK and NOKEYCHECK (HRCDRHCDIR3Z).
     KeyCheck(bool),
-    /// AUTOLOCK and FILESHARE, and with NO (HRCDRHCDIR1F, HRCDRHCDIR36).
+    /// AUTOLOCK, and with NO (HRCDRHCDIR1F).
     SharesFiles(bool),
+    /// FILESHARE: AUTOLOCK and WRITELOCK.
+    FileShare(bool),
+    WriteLocks(bool),
+    DetectsLocks(bool),
+    RetriesLocks(bool),
     /// ASSIGN-PRINTER with the empty value, and NOASSIGN-PRINTER (HRCDRHCDIR1E).
     NamesPrinterFiles(bool),
+    /// ASSIGN-PRINTER with the name of a file (HRCDRHCDIR1E).
+    PrinterFile(String),
     /// PRINT-EXT with its extension, and NOPRINT-EXT (HRCDRHCDIR58).
     PrintExtension(Option<String>),
     /// IDXFORMAT with its value (HRCDRHCDIR3N).
@@ -1204,6 +1350,8 @@ impl Settings {
         // SWITCH-TYPE"1" is the default of Micro Focus (HRCDRHCDIR6V), and FASTINIT from 3.0 on (GUID-4ADDAE29).
         let is_micro_focus = Family::of(&rules) == Some(Family::MicroFocus);
         let fast_init = is_micro_focus && !nofastinit_by_default(&rules);
+        let sees_record_locks = is_micro_focus && sees_record_locks(&rules);
+        let retries_unless_rm = is_micro_focus && retries_unless_rm(&rules);
         let keeps_links = is_micro_focus.then_some(false);
         // NOPRESERVECASE up to 2.3 (HRCDRHCDIRC9), SOURCE-ENCODING"OEM" up to 2.3 Update 1 (GUID-8D8BB85B).
         let preserves_case = !(is_micro_focus && nopreservecase_by_default(&rules));
@@ -1221,6 +1369,7 @@ impl Settings {
             n_is_dbcs,
             dbcs: None,
             dbcs_space,
+            dbcs_space_given: false,
             dbcs_space_mixed: false,
             dbcs_sosi: false,
             dbcs_check: true,
@@ -1232,7 +1381,7 @@ impl Settings {
             has_control_byte: false,
             checks_varying,
             allows_empty_parts: false,
-            initializes_pointers: true,
+            init_pointers_given: None,
             fast_init,
             object_working_storage: None,
             parameter_types: false,
@@ -1255,6 +1404,7 @@ impl Settings {
             comma_in_json: false,
             return_code_comp5: false,
             no_mf: false,
+            given_mf_level: None,
             folds_call_names: false,
             folds_to_lower: false,
             clears_after_write: false,
@@ -1263,6 +1413,7 @@ impl Settings {
             host_num_move: false,
             host_num_compare: false,
             spaces_zero: false,
+            binary_literals_are_boolean: None,
             perform_depth: None,
             sticky_perform: false,
             area_check: false,
@@ -1289,15 +1440,22 @@ impl Settings {
             sequential_lines: false,
             sequential_advancing: false,
             names_printer_files: false,
+            printer_file: None,
             print_extension: None,
             native_ebcdic: false,
             exit_program_goes_back: false,
             restricts_go_to: false,
             next_sentence_continues: false,
             own_switches: is_micro_focus,
+            locks_files: is_micro_focus,
             iso_switches: false,
             checks_keys: true,
             shares_files: false,
+            write_locks: false,
+            detects_locks: true,
+            retries_locks: false,
+            retries_unless_rm,
+            sees_record_locks,
             index_format: None,
             comp_overflow_undefined: false,
             alphabet_start: 1,
@@ -1311,6 +1469,7 @@ impl Settings {
             command_line_linkage: false,
             checks_parameter_count: true,
             default_returning_first: Some(false),
+            prototype: PrototypeCheck::default(),
             preserves_case,
             cics_linkage: true,
             cics_default_length: true,
@@ -1376,6 +1535,18 @@ impl Settings {
         }
     }
 
+    /// [MF] Whether RETRYLOCK has the READ of a file repeated until its record is free. Up to 2.3, and in Server Express, it "affects a file only
+    /// if the file has a FILE STATUS item but there is no declarative specifically for that file" (cyadir of Server Express 2.0; HRCDRHCDIR5P of
+    /// Enterprise Developer 2.1 to 2.3). From 2.3 Update 1 on it has no effect if the file has FILE STATUS, and has declaratives, and RM is set, all three
+    /// (HRCDRHCDIR5P). `is_declared`: a USE names the file; one for a mode is not "specifically for that file".
+    pub fn repeats_reads(&self, has_status: bool, is_declared: bool) -> bool {
+        self.retries_locks
+            && match self.retries_unless_rm {
+                true => !(has_status && is_declared && self.rm.is_some()),
+                false => has_status && !is_declared,
+            }
+    }
+
     /// COMP without a value counts while COMP items are binary: with COMP"DISPLAY", "PACKED" or "UNPACKED" it does not
     /// ("COMP は無効", HRCDRHCDIR1Z), see [`Settings::comp_overflow_undefined`].
     pub fn comp_overflow_is_undefined(&self) -> bool {
@@ -1412,7 +1583,7 @@ impl Settings {
     }
 
     /// As [`Settings::apply`], for a line of the source. Gives also the warnings: [MF] of a directive which is taken here
-    /// though its page does not let it be in `$SET` ([`INTLEVEL_NOT_IN_SET`]).
+    /// though its page does not let it be in `$SET` ([`INTLEVEL_NOT_IN_SET`], [`ARITHMETIC_NOT_IN_SET`]).
     pub fn apply_in_source(&mut self, line: &Line, place: Place) -> (Vec<String>, Vec<String>) {
         let mut warnings = Vec::new();
         let refused = self.apply_passing(line, place, None, &mut warnings);
@@ -1515,9 +1686,17 @@ impl Settings {
                 // A value or form which came with a later product: refused wherever it is given, cobol.dir too, as
                 // no page tells what the compiler of an earlier product does with a value it does not have.
                 out.push(refused(&format!("the option {}", s.text), why));
+            } else if let Some(why) = is_micro_focus.then(|| value_untold_at_level(s, &self.rules)).flatten() {
+                out.push(refused(&format!("the option {}", s.text), &why));
             } else if is_micro_focus && place != Place::Outside && s.name.eq_ignore_ascii_case("ARITHMETIC") && arithmetic_not_in_set(&self.rules) {
                 // Only the one given in $SET, not one which a DIALECT there sets.
-                out.push(refused(&format!("the option {}", s.text), ARITHMETIC_NOT_IN_SET));
+                let mut then = self.clone();
+                match then.take(s, by(s, &self.rules), family, Place::Outside) {
+                    // Such as a value which the page does not have.
+                    Err(why) => out.push(why),
+                    Ok(()) if then.does_same(self) => passed.push(format!("the directive {} in the source is taken here, but {ARITHMETIC_NOT_IN_SET}", s.text)),
+                    Ok(()) => out.push(refused(&format!("the option {}", s.text), &format!("in the source, as {ARITHMETIC_NOT_IN_SET}, and it changes how arithmetic expressions are evaluated: give it outside the source, as with --directives"))),
+                }
             } else if is_intlevel_in_set && is_long_intlevel(s.argument()) {
                 // Only the one given in $SET, not one which P64 or a DIALECT there sets.
                 out.push(refused(&format!("the option {}", s.text), &format!("in the source, as {INTLEVEL_NOT_IN_SET}, and it changes how many digits numbers can have: give it outside the source, as with --directives")));
@@ -1528,11 +1707,21 @@ impl Settings {
                     Effect::Unsettled(why) => out.push(refused(&format!("the option {}", s.text), &why)),
                     _ => {}
                 }
-            } else if let Err(why) = self.take(s, by(s, &self.rules), family, place) {
-                out.push(why);
+            } else {
+                out.extend(self.take(s, by(s, &self.rules), family, place).err());
             }
         }
         out
+    }
+
+    /// [MF] Why both FLAG and FLAGSTD are refused where they hold and their flags are errors: "FLAG and FLAGSTD provide similar
+    /// functionality and thus only one can be used" (HRCDRHCDIR3E). As long as the flags are no errors they change nothing
+    /// here. To be asked once all the directives before a program are taken, as a later one can end the pair.
+    pub fn flags_by_both(&self) -> Option<String> {
+        let (Some(flag), Some(_), Some(severity @ ('S' | 'E'))) = (&self.flag, &self.flag_std, self.flag_as) else { return None };
+        (Family::of(&self.rules) == Some(Family::MicroFocus)).then(|| {
+            refused(&format!("FLAG\"{flag}\" with FLAGSTD and FLAGAS\"{severity}\""), "as only one of FLAG and FLAGSTD can be used (HRCDRHCDIR3E): give NOFLAG or NOFLAGSTD")
+        })
     }
 
     /// A line of `$SET` with PREPROCESS(cobsql) between `start` and `end`: the directives before it and those
@@ -1633,7 +1822,7 @@ impl Settings {
             Effect::ControlByte(has) => self.has_control_byte = has,
             Effect::CheckVarying(checks) => self.checks_varying = Some(checks),
             Effect::EmptyParts(allows) => self.allows_empty_parts = allows,
-            Effect::InitializePointers(does) => self.initializes_pointers = does,
+            Effect::InitializePointers(does) => self.init_pointers_given = Some(does),
             Effect::FastInit(is_fast) => self.fast_init = is_fast,
             Effect::ObjectControls(w, p, n) => {
                 self.object_working_storage = w.or(self.object_working_storage);
@@ -1715,11 +1904,19 @@ impl Settings {
             Effect::CommaInData(xml, json) => (self.comma_in_xml, self.comma_in_json) = (xml, json),
             Effect::ReturnCodeComp5(is_comp5) => self.return_code_comp5 = is_comp5,
             Effect::NoMf(no) => self.no_mf = no,
+            Effect::MfAlone => {
+                if let Err(why) = self.take_mf_alone() {
+                    *self = before;
+                    return Err(refused(&format!("the option {}", s.text), &why));
+                }
+            }
+            Effect::MfLevel(level) => (self.no_mf, self.given_mf_level) = (false, Some(level)),
             Effect::FoldCallNames(folds) => (self.folds_call_names, self.folds_to_lower) = (folds, false),
             Effect::FoldCallNamesToLower => (self.folds_call_names, self.folds_to_lower) = (true, true),
             Effect::HostNumMove(checks) => self.host_num_move = checks,
             Effect::HostNumCompare(checks) => self.host_num_compare = checks,
             Effect::SpacesZero(on) => self.spaces_zero = on,
+            Effect::BinaryLiterals(are_boolean) => self.binary_literals_are_boolean = Some(are_boolean),
             Effect::PerformDepth(depth) => self.perform_depth = depth,
             Effect::StickyPerform(is_sticky) => self.sticky_perform = is_sticky,
             Effect::AreaCheck(checks) => self.area_check = checks,
@@ -1728,7 +1925,12 @@ impl Settings {
             Effect::IsoSwitches(iso) => (self.own_switches, self.iso_switches) = (!iso, iso),
             Effect::KeyCheck(checks) => self.checks_keys = checks,
             Effect::SharesFiles(shares) => self.shares_files = shares,
-            Effect::NamesPrinterFiles(names) => self.names_printer_files = names,
+            Effect::FileShare(shares) => (self.shares_files, self.write_locks) = (shares, shares),
+            Effect::WriteLocks(locks) => self.write_locks = locks,
+            Effect::DetectsLocks(detects) => self.detects_locks = detects,
+            Effect::RetriesLocks(retries) => self.retries_locks = retries,
+            Effect::NamesPrinterFiles(names) => (self.names_printer_files, self.printer_file) = (names, None),
+            Effect::PrinterFile(name) => (self.names_printer_files, self.printer_file) = (false, Some(name)),
             Effect::PrintExtension(extension) => self.print_extension = extension,
             Effect::IndexFormat(format) => self.index_format = Some(format),
             Effect::CompOverflow(undefined) => self.comp_overflow_undefined = undefined,
@@ -1749,6 +1951,7 @@ impl Settings {
             Effect::CommandLineLinkage(gets) => self.command_line_linkage = gets,
             Effect::ParameterCountCheck(checks) => self.checks_parameter_count = checks,
             Effect::DefaultCalls(first) => self.default_returning_first = first,
+            Effect::Prototype(check) => self.prototype = check,
             Effect::PreserveCase(keeps) => self.preserves_case = keeps,
             Effect::CicsTranslator { linkage, length } => {
                 self.cics_linkage = linkage.unwrap_or(self.cics_linkage);
@@ -1804,10 +2007,21 @@ impl Settings {
                     Effect::Rm(Some(true)) => RM_ANSI_SETS,
                     _ => ACU_SETS,
                 };
-                for each in settings(directives).expect("the lists of DIALECT, NORM, RM and ACU are directives") {
+                let list = settings(directives).expect("the lists of DIALECT, NORM, RM and ACU are directives");
+                // MF in the list is the level of the release, NOMF none: a level given before is gone.
+                if matches!(effect, Effect::Dialect(..)) && list.iter().any(|each| matches!(each.name.as_str(), "MF" | "NOMF")) {
+                    self.given_mf_level = None;
+                }
+                for each in list {
                     let effect = match by_set(family)(&each, &self.rules) {
                         // Only a subset of what IBMCOMP given directly does (GUID-FFB75D4D, byc1742952256386).
                         _ if each.text == "IBMCOMP" && matches!(effect, Effect::Dialect("RM", _)) => rules(&RM_WORD_STORAGE),
+                        // Only the list of DIALECT"MF" of level 11 has these two (cyadir of Server Express 2.0 and 2.2 SP1).
+                        // NOAPOST is no directive there: the opposite of APOST is QUOTE, which the list sets as well.
+                        // MF"11" is not the default, which is MF"10", and by the page of MF it needs EARLY-RELEASE, which the
+                        // list does not have. It changes nothing here: the grammars read these products with the words of
+                        // level 11 with or without it, and the list has DBCS"3" and DBSPACE, which MF"11" sets, as well.
+                        _ if each.text == "NOAPOST" || each.text == "MF\"11\"" => Effect::None,
                         Effect::Dialect(..) => Effect::None,
                         Effect::Acu(on) => {
                             self.acu = on;
@@ -1817,6 +2031,8 @@ impl Settings {
                             self.rm = rm;
                             Effect::None
                         }
+                        // The level was reset above.
+                        Effect::MfAlone => Effect::NoMf(false),
                         effect => effect,
                     };
                     if let Err(why) = self.take(&each, effect, family, Place::BeforeAll) {
@@ -1957,14 +2173,101 @@ impl Settings {
         // 4.1, Server Express 2.2 SP1 and 4.0 SP2): between programs they are for the programs after them, in a program
         // for what is compiled after their $SET (HHBUCHCOMP08 of Enterprise Developer 2.3), each statement and data
         // description, see `Program::dbcs_space_turned` of cobaltite-semantics.
+        // BINLIT: each literal B"..." after it has its setting (GUID-9B910ADC), see `Program::boolean_literals` of
+        // cobaltite-semantics.
         let is_for_statements_after = is_dbspace_anywhere
-            || family == Family::MicroFocus && matches!(s.name.replace('-', "").to_uppercase().as_str(), "SPZERO" | "NOSPZERO");
+            || family == Family::MicroFocus && matches!(s.name.replace('-', "").to_uppercase().as_str(), "SPZERO" | "NOSPZERO" | "BINLIT");
         if is_late && !is_for_clauses_after(family, s) && !is_for_statements_after && (s.is_definition() || !self.does_same(&before)) {
             *self = before;
             let what = if is_for_all { "the first program" } else { "a program" };
             return Err(refused(&format!("the option {}", s.text), &format!("which is not before {what}")));
         }
         Ok(())
+    }
+
+    /// [MF] MF, MFLEVEL or LANGLEVEL without a level. "Specifying MF without a parameter ... sets MF"10"" unless EARLY-RELEASE is
+    /// set, which is not supported (cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1, the levels 10 and 11).
+    /// Elsewhere no page tells it, the point UDI070, asked where something would change: a level, DBCS or DBSPACE was given.
+    fn take_mf_alone(&mut self) -> Result<(), String> {
+        self.no_mf = false;
+        let (sets, is_told) = mf_alone(self.rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")));
+        let mut after = self.clone();
+        after.given_mf_level = Some(sets);
+        after.take_dbcs(&settings(&format!("MF\"{sets}\""))?[0])?;
+        if !is_told {
+            // As `dbspace_by_mf_alone`, which the reading of the source asks.
+            after.dbcs_space_given = self.dbcs_space_given || self.dbcs_space != after.dbcs_space;
+            let is_other = |level: u8| level != sets;
+            let changes = self.given_mf_level.is_some_and(is_other) || self.dbcs.is_some() && self.dbcs != after.dbcs || self.dbcs_space != after.dbcs_space;
+            if !changes {
+                return Ok(());
+            }
+            if let Err(refusal) = crate::unspecified::registry().decide("UDI070", &self.rules.unspecified).noted() {
+                return Err(refusal.with("after a level, DBCS or DBSPACE which it could change, as no page tells what it sets without a level (HRCDRHCDIR4E)"));
+            }
+        }
+        *self = after;
+        Ok(())
+    }
+
+    /// [MF] Whether INITIALIZE sets data pointers, program pointers and object references.
+    /// - INITPTR and NOINITPTR tell it, whatever the level is (GUID-71314EC2). By the same page INITPTR is "on by default for MF15
+    ///   and ISO2002, off by default for the mainframe dialects", as INITIALIZE leaves such items out "except ... when dialect
+    ///   specified is MF15 or ISO2002" (HRLHLHPDF90B from 2.1 on); ISO2002 is refused as a directive.
+    /// - The books of level 12 have neither directive and no such condition: they are set (lhpdf90b). Those of level 14 do not
+    ///   agree: the point UDI071, whose value is that of level 12 ([`Settings::initialize_asks`]).
+    /// - Up to level 11 "index and pointer data items" are not affected (lrpdf9); object references are the point UDI072, whose
+    ///   value is the same.
+    pub fn initializes_pointers(&self) -> bool {
+        let own = self.rules.mf_level().unwrap_or(24);
+        match own {
+            ..=11 => false,
+            12..=14 => true,
+            _ => self.init_pointers_given.unwrap_or(!self.no_mf && self.given_mf_level.unwrap_or(own) >= 15),
+        }
+    }
+
+    /// [MF] Why INITIALIZE of an item called `name` cannot be done, which is or has pointers or object references that it would
+    /// set or leave, where the books do not tell which:
+    /// - UDI071: at level 14 REUZE Developer 6.0d sets them (lhpdf90b), Studio Enterprise Edition 6.0 for UNIX leaves them unless
+    ///   the dialect is MF15 or ISO2002 (HRLHLHPDF90B). Level 13, of which there is no book, is between that and level 12.
+    /// - UDI072: up to level 11 the page names index and pointer items as not affected, not object references (lrpdf9).
+    pub fn initialize_asks(&self, name: &str, pointers: bool, objects: bool) -> Result<(), String> {
+        let own = self.rules.mf_level().unwrap_or(24);
+        let policy = &self.rules.unspecified;
+        if matches!(own, 13 | 14) && (pointers || objects) {
+            if let Err(refusal) = crate::unspecified::registry().decide("UDI071", policy).noted() {
+                return Err(refusal.with(&format!("not supported: INITIALIZE of {name}, which is or has a pointer or an object reference, as the books of level 14 do not agree on whether it sets it (lhpdf90b, HRLHLHPDF90B)")));
+            }
+        }
+        if own <= 11 && objects {
+            if let Err(refusal) = crate::unspecified::registry().decide("UDI072", policy).noted() {
+                return Err(refusal.with(&format!("not supported: INITIALIZE of {name}, which is or has an object reference, as the books up to level 11 do not tell whether it sets it (lrpdf9)")));
+            }
+        }
+        Ok(())
+    }
+
+    /// [MF] The products up to level 10: a word has "not more than 30 characters" (lrclan of Object COBOL 4.1). A longer name is
+    /// refused, whatever the directives are.
+    pub fn allows_only_30_characters(&self) -> bool {
+        self.rules.mf_level().is_some_and(|level| level <= 10)
+    }
+
+    /// [MF] LANGLEVEL"10" and below, also as MF and MFLEVEL: data names are cut to 30 characters (HRCDRHCDIR4E, rhcdir4e of the
+    /// products of level 12). Not with the products of level 11: their page of MF, whose default is MF"10", does not say so
+    /// (cyadir), and "the character-string may contain 31 characters" (lrclan). Those before take no longer name at all, see
+    /// [`Settings::allows_only_30_characters`].
+    pub fn cuts_data_names(&self) -> bool {
+        self.given_mf_level.is_some_and(|level| level <= 10) && !matches!(self.rules.mf_level(), Some(..=11))
+    }
+
+    /// [MF] The class test ALPHABETIC takes no lower-case letters with `--dialect MF:1` and `MF:2`: MF"3" "changes behavior of
+    /// ALPHABETIC test to include lower-case ... MF"n", n>3, includes MF"3"" (compatibility-guide-90 of COBOL for UNIX for HP
+    /// MPE/iX, level 5). Not with the directive in a later product: there ANS85, the default, "regards lower case as alphabetic"
+    /// at every level (cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1, HRCDRHCDIR18).
+    pub fn alphabetic_is_upper_case(&self) -> bool {
+        self.rules.mf_level().is_some_and(|level| level < 3)
     }
 
     /// [MF] DBCS and DBSPACE, also those which other directives set "immediately": SAA, VSC2"2" and
@@ -1992,8 +2295,8 @@ impl Settings {
             }
             // SAA at any level, as the page names no level of it, while it does of VSC2.
             ("SAA", _, _) | ("VSC2", 1, Some(2 | 3)) => Some(2),
-            ("MF" | "MFLEVEL", 1, Some(7)) => Some(2),
-            ("MF" | "MFLEVEL", 1, Some(n)) if n > 7 => Some(3),
+            ("MF" | "MFLEVEL" | "LANGLEVEL", 1, Some(7)) => Some(2),
+            ("MF" | "MFLEVEL" | "LANGLEVEL", 1, Some(n)) if n > 7 => Some(3),
             ("COBOL370", 0, _) => Some(3),
             ("XOPEN", 0, _) | ("XOPEN", 1, Some(4)) => Some(3),
             _ => None,
@@ -2011,8 +2314,9 @@ impl Settings {
             _ => {}
         }
         let arguments: Vec<&str> = s.whole.iter().map(String::as_str).collect();
-        let dbcs_space = dbspace_by(&name, &arguments);
+        let dbcs_space = dbspace_by(&name, &arguments, self.dbcs_space_given);
         self.dbcs_space = dbcs_space.unwrap_or(self.dbcs_space);
+        self.dbcs_space_given |= dbcs_space.is_some();
         // DBSPACE"MIXED" sets DBSPACE and its rules for SPACE; DBSPACE and NODBSPACE, the other forms of the directive,
         // turn the rules off (HRCDRHCDIR2J). Whether a directive which sets DBSPACE as its dependency, such as NCHAR"2"
         // or MF"8", keeps them, no page tells.
@@ -2035,6 +2339,17 @@ impl Settings {
     /// default dialect too, and sets DBCS"3" (HRCDRHCDIR2P, HRCDRHCDIRB7 of the same books), so with these products
     /// the default is not known on any platform: the point UDI007 of the registry of behaviour no manual settles, which
     /// the policy of the rules decides (refused by default; `unguaranteed` takes DBCS"3" with a warning).
+    /// With the other products from level 12 on the point is there on UNIX only: rhcdir2i gives DBCS"3" for Net Express 5.1
+    /// WrapPack 1 (level 12) and REUZE Developer 6.0d (level 14), both for Windows, and NODBCS for Server Express 4.0 to 5.1
+    /// WrapPack 2, for UNIX, whose DIALECT"MF" (rhcdirb7) sets DBCS"3"; from 5.0 on HRCDRHCDIR2I has the two platforms.
+    /// Level 11 on UNIX has NODBCS: the page of DBCS and DIALECT"ANS85", the default dialect there, which has NOMF too, so that
+    /// the default of MF counts for nothing (cyadir of Server Express 1.0 to 2.2 SP1).
+    /// Levels 8 to 10 are in the point on every platform: they have no DIALECT, and the default of MF, the level itself, sets
+    /// DBCS"3" as it is above 7, against the page of DBCS, "Environment: All" (DBCS and MF of the System Reference Volume 2,
+    /// B2433-90046, MF"9"; cyadir of Object COBOL 4.1, MF"10"). No page of the products of level 8 is used: by these pages MF"8" sets DBCS"3" too.
+    /// Level 11 on Windows, Net Express 3.0 and 3.1, is as level 10: NODIALECT is the default there, and all defaults are those
+    /// of Object COBOL 4.0 (mcdire). Up to level 7 nothing is accepted: by the same pages MF"7" sets
+    /// DBCS"2", and nothing below it sets DBCS, so DBCS"3" would be wrong.
     pub fn dbcs_level(&self) -> Result<u8, String> {
         self.dbcs_level_noticed().map(|(level, _)| level)
     }
@@ -2045,16 +2360,34 @@ impl Settings {
         let version = self.rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")).unwrap_or_default();
         let nodbcs_everywhere = NODBCS_ON_EVERY_PLATFORM.iter().any(|v| v.eq_ignore_ascii_case(version));
         let label = if version.parse::<u32>().is_ok() { format!("level {version}") } else { version.to_string() };
+        // The point UDI007, with the pages which contradict each other.
+        let decided = |why: &str| match registry().decide("UDI007", &self.rules.unspecified) {
+            Decision::Accept { value, notice } => Ok((value.parse::<u8>().expect("the values of UDI007 are levels"), Some(notice))),
+            Decision::Refuse(r) => Err(r.with(&format!(
+                "as {why}: give DBCS or NODBCS in the program, DBCS\"3\" if it is to have PIC N, PIC G and DBCS literals"
+            ))),
+        };
+        let dialect = "(HRCDRHCDIR2I), but DIALECT\"MF\", the default dialect, sets DBCS\"3\" (HRCDRHCDIR2P, HRCDRHCDIRB7)";
+        let mf_level = level_of_micro_focus(&self.rules);
+        let of_mf = "gives NODBCS as the default on every platform, but the default of MF, above 7, sets DBCS\"3\"";
         match (self.dbcs, self.rules.platform) {
             (Some(level), _) => Ok((level, None)),
-            (None, _) if nodbcs_everywhere => match registry().decide("UDI007", &self.rules.unspecified) {
-                Decision::Accept { value, notice } => Ok((value.parse().expect("the values of UDI007 are levels"), Some(notice))),
-                Decision::Refuse(r) => Err(r.with(&format!(
-                    "as the page of DBCS of {label} gives NODBCS as the default on every platform (HRCDRHCDIR2I), but DIALECT\"MF\", the default dialect, sets DBCS\"3\" (HRCDRHCDIR2P, HRCDRHCDIRB7): give DBCS or NODBCS in the program"
-                ))),
-            },
+            (None, _) if nodbcs_everywhere => decided(&format!("the page of DBCS of {label} gives NODBCS as the default on every platform {dialect}")),
+            (None, _) if mf_level.is_some_and(|l| l < 8) => Err(String::from(
+                "as DBCS\"3\" is not the default up to level 7: later pages have MF\"7\" set DBCS\"2\", and no lower level set DBCS (DBCS and MF of the System Reference Volume 2, B2433-90046): give DBCS or NODBCS in the program, DBCS\"3\" if it is to have PIC N, PIC G and DBCS literals",
+            )),
+            (None, _) if mf_level.is_some_and(|l| l < 11) => decided(&format!(
+                "the page of DBCS of {label} {of_mf} (DBCS and MF of the System Reference Volume 2, B2433-90046, and of cyadir of Object COBOL 4.1)"
+            )),
+            (None, Some(Platform::Windows)) if mf_level == Some(11) => decided(&format!(
+                "Net Express 3.0 and 3.1 have the defaults of Object COBOL 4.0 (mcdire), and the page of DBCS of level 10 {of_mf} (cyadir of Object COBOL 4.1)"
+            )),
             (None, Some(Platform::Windows)) => Ok((3, None)),
-            (None, Some(Platform::Unix)) => Err(String::from("as on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I), but DIALECT\"MF\", the default dialect, sets DBCS\"3\" (HRCDRHCDIR2P, HRCDRHCDIRB7): give DBCS or NODBCS in the program")),
+            (None, Some(Platform::Unix)) if mf_level == Some(11) => Ok((0, None)),
+            (None, Some(Platform::Unix)) => decided(&format!("on UNIX the page of DBCS gives NODBCS as the default {dialect}")),
+            (None, None) if mf_level == Some(11) => Err(String::from(
+                "as at level 11 NODBCS is the default on UNIX (DBCS and DIALECT\"ANS85\" of cyadir of Server Express 1.0 to 2.2 SP1), on Windows the pages contradict each other (mcdire of Net Express 3.0 and 3.1, cyadir of Object COBOL 4.1), and the rules do not tell the platform: give DBCS\"3\" in the program if it is to have PIC N, PIC G and DBCS literals",
+            )),
             (None, None) => Err(format!(
                 "as the default of DBCS is DBCS\"3\" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: {}",
                 Platform::HOW_TO_SET
@@ -2079,7 +2412,7 @@ impl Settings {
     /// Whether programs do the same with both.
     /// DIALECT"MF" sets the defaults again (HRCDRHCDIR2P), among them DBCS"3" and DBSPACE (HRCDRHCDIRB7),
     /// which are those of the default dialect, so DBCS"3" is the same as no level given. On UNIX, where the
-    /// page of DBCS disagrees (see `dbcs_level`), DIALECT"MF" in the program still gives DBCS"3", as its
+    /// page of DBCS disagrees (the point UDI007, see `dbcs_level`), DIALECT"MF" in the program still gives DBCS"3", as its
     /// page says.
     fn does_same(&self, other: &Settings) -> bool {
         let dbcs = |s: &Settings| if s.dbcs == Some(3) && s.dbcs_space { None } else { s.dbcs };
@@ -2089,7 +2422,11 @@ impl Settings {
             rules: Arc::new(Rules { known: Default::default(), ..Rules::clone(&s.rules) }),
             dbcs: dbcs(s),
             dbcs_given: false,
+            dbcs_space_given: false,
             literal_value_size: literal(s),
+            // From 11 on a level changes here only what INITIALIZE does with pointers.
+            given_mf_level: s.given_mf_level.filter(|&level| level <= 10),
+            init_pointers_given: Some(s.initializes_pointers()),
             ..s.clone()
         };
         plain(self) == plain(other)
@@ -2352,6 +2689,20 @@ fn parts(inside: &str) -> Vec<String> {
     out.push(part);
     out.retain(|p| !p.is_empty());
     out.iter().map(|p| p.to_uppercase()).collect()
+}
+
+/// The one parameter of a directive as it is written, not in upper case as `Setting::whole` has it, without the quotes or the
+/// parentheses around it, or both.
+fn written_parameter(s: &Setting) -> Option<String> {
+    let within = |v: &str, open: char, close: char| v.trim().strip_prefix(open).and_then(|v| v.strip_suffix(close)).map(|v| v.trim().to_string());
+    let value = s.text.get(s.name.len()..)?;
+    within(value, '"', '"').or_else(|| within(value, '(', ')').map(|v| within(&v, '"', '"').unwrap_or(v)))
+}
+
+/// Whether the value of a directive is only blanks between quotes, which `Setting::whole` has as the empty value.
+fn has_blank_value(s: &Setting) -> bool {
+    let value = s.text.get(s.name.len()..).unwrap_or_default().trim();
+    value.strip_prefix('"').and_then(|v| v.strip_suffix('"')).is_some_and(|v| !v.is_empty() && v.trim().is_empty())
 }
 
 type Reader = fn(&Setting, &Rules) -> Effect;
@@ -2818,6 +3169,10 @@ pub struct OpenEsqlOptions {
     /// DETECTDATE, CLIENT or PICX: a date, a time or a timestamp in a PIC X host variable which is sent is
     /// sent as ISO 8601 has it (HRDBRHSQLO0J).
     pub detect_date: bool,
+    /// DETECTDATE=SERVER: as CLIENT, but only for the parameters which the database has for a date, a time or a timestamp, for which
+    /// OpenESQL "Issues SQLDescribeParam calls to the DBMS" (xcz1742952523748 of Visual COBOL 12.0). With it `detect_date` is set.
+    #[serde(default)]
+    pub detect_by_server: bool,
     /// TESTSQLSTATE: WHENEVER goes by the class of SQLSTATE, not by SQLCODE (GUID-299C4668).
     pub test_sqlstate: bool,
     /// PICXBINARY: a PIC X host variable gets the bytes of a binary column as they are (GUID-4C913416).
@@ -2960,7 +3315,7 @@ impl OpenEsqlOptions {
 
 impl Default for OpenEsqlOptions {
     fn default() -> Self {
-        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false, picx_binding: PicxBinding::Default, ansi_behavior: false, unoptimized: false, autocommit: false, transaction_auto: false, esql_version_2: false, behavior_given: false, target_given: false, target_allows_behavior: false, target_oracle: false, target_postgresql: false, upd_cursor_dynamic: false, def_cursor_updates: None, ro_cursor_scrolls: None, upd_cursor_scrolls: None, ro_cursor_type: None, upd_cursor_type: None, upd_concurrency: None, date: DateFormat::Iso, date_delimiter: None, time: TimeFormat::Odbc, time_delimiter: None, timestamp_separator: ' ', detect_date: false, test_sqlstate: false, picx_binary: false, gen_hv_from_group: false, gen_sqlca: false, init: false, describe_dt_char: None, describe_dt_given: false, describe_varchar49: false }
+        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false, picx_binding: PicxBinding::Default, ansi_behavior: false, unoptimized: false, autocommit: false, transaction_auto: false, esql_version_2: false, behavior_given: false, target_given: false, target_allows_behavior: false, target_oracle: false, target_postgresql: false, upd_cursor_dynamic: false, def_cursor_updates: None, ro_cursor_scrolls: None, upd_cursor_scrolls: None, ro_cursor_type: None, upd_cursor_type: None, upd_concurrency: None, date: DateFormat::Iso, date_delimiter: None, time: TimeFormat::Odbc, time_delimiter: None, timestamp_separator: ' ', detect_date: false, detect_by_server: false, test_sqlstate: false, picx_binary: false, gen_hv_from_group: false, gen_sqlca: false, init: false, describe_dt_char: None, describe_dt_given: false, describe_varchar49: false }
     }
 }
 
@@ -2995,6 +3350,7 @@ pub enum SqlOption {
     TimeDelimiter(char),
     TimestampSeparator(char),
     DetectDate(bool),
+    DetectDateByServer,
     TestSqlstate(bool),
     PicxBinary(bool),
     GenHvFromGroup(bool),
@@ -3089,7 +3445,8 @@ impl OpenEsqlOptions {
             SqlOption::Time(format) => self.time = format,
             SqlOption::TimeDelimiter(c) => self.time_delimiter = Some(c),
             SqlOption::TimestampSeparator(c) => self.timestamp_separator = c,
-            SqlOption::DetectDate(detects) => self.detect_date = detects,
+            SqlOption::DetectDate(detects) => (self.detect_date, self.detect_by_server) = (detects, false),
+            SqlOption::DetectDateByServer => (self.detect_date, self.detect_by_server) = (true, true),
             SqlOption::TestSqlstate(tests) => self.test_sqlstate = tests,
             SqlOption::PicxBinary(is) => self.picx_binary = is,
             SqlOption::GenHvFromGroup(is) => self.gen_hv_from_group = is,
@@ -3239,9 +3596,8 @@ fn open_esql(s: &Setting, given: &Rules) -> Effect {
             ("NODETECTDATE", None) => SqlOption::DetectDate(false),
             // Only for SQLTYPE host variables, whose dates no longer depend on it since Visual COBOL 2.3.
             ("DETECTDATE", Some("SQLTYPE")) => SqlOption::DetectDate(false),
-            ("DETECTDATE", Some("SERVER")) => {
-                return Refused("with DETECTDATE=SERVER, as it asks the database which host variables are for columns of dates and times (HRDBRHSQLO0J), which a description of the input does not tell")
-            }
+            // It asks the database which host variables are for columns of dates and times (xcz1742952523748, HRDBRHSQLO0J).
+            ("DETECTDATE", Some("SERVER")) => SqlOption::DetectDateByServer,
             // It only works with TARGETDB=MSSQLSERVER, which is refused (HRDBRHSQLO07).
             ("AUTOFETCH" | "NOAUTOFETCH", None) => SqlOption::None,
             // The decimal point of the text which a number becomes for ODBC: the answers compare numbers by
@@ -3469,7 +3825,7 @@ const GNUCOBOL_ASSIGN_EXTERNAL: [(&str, &str); 3] = [ASSIGN_EXTERNAL[0], ASSIGN_
 
 /// Those of Micro Focus which can be anywhere in a source. The others only count before the first
 /// program: "$SET" in the description of each.
-const ANYWHERE: &[&str] = &["KEYCHECK", "NOKEYCHECK", "IDXFORMAT", "SWITCHTYPE", "APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "FPROUNDING", "NOFPROUNDING", "MFCOMMENT", "NOMFCOMMENT", "ACUCOMMENT", "NOACUCOMMENT", "SAA", "NOSAA", "LOCALSOURCEFORMAT", "NOLOCALSOURCEFORMAT", "EOF1A", "NOEOF1A", "NULLESCAPE", "NONULLESCAPE", "ALPHALITCONT", "BINLIT", "LITVALSIZE", "PRESERVECASE", "NOPRESERVECASE", "SPZERO", "NOSPZERO"];
+const ANYWHERE: &[&str] = &["KEYCHECK", "NOKEYCHECK", "IDXFORMAT", "SWITCHTYPE", "APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "FPROUNDING", "NOFPROUNDING", "MFCOMMENT", "NOMFCOMMENT", "ACUCOMMENT", "NOACUCOMMENT", "SAA", "NOSAA", "LOCALSOURCEFORMAT", "NOLOCALSOURCEFORMAT", "EOF1A", "NOEOF1A", "NULLESCAPE", "NONULLESCAPE", "ALPHALITCONT", "BINLIT", "LITVALSIZE", "PRESERVECASE", "NOPRESERVECASE", "SPZERO", "NOSPZERO", "PROTOTYPE"];
 
 /// [MF] The pages in `INITIAL` with "$SET: 初期" in place of "最初の行": AUTOLOCK, BELL, CALL-RECOVERY, CHECKDIV, DATAMAP,
 /// DIALECT, IBMCOMP, RECMODE, REENTRANT and DB2.
@@ -3489,7 +3845,7 @@ const INITIAL: &[(&str, &str)] = &[
     ("DETECTLOCK", "2N"), ("DG", "2O"), ("DIALECT", "2P"), ("DOSVS", "8N"), ("DPCINSUBSCRIPT", "CG"), ("DYNAM", "8O"), ("ENTCOBOL", "9D"),
     ("FASTCALL", "30"), ("FASTLINK", "31"), ("FASTSORT", "32"), ("FCDREG", "34"), ("FILESHARE", "36"), ("FIXOPT", "38"), ("FLAGSTD", "3E"),
     ("FOLDCALLNAME", "3F"), ("HOSTCONTZERO", "CT"), ("HOSTFD", "8S"), ("IBMCOMP", "3M"), ("IBMMS", "3L"), ("ILPINVOKE", "BR"), ("ILREF", "BT"),
-    ("ILTARGET", "C7"), ("ILUSING", "CJ"), ("INDD", "3O"), ("INITCALL", "3Q"), ("ISO2002", "3V"), ("JAPANESE", "8V"), ("LANGLEVEL", "4E"),
+    ("ILTARGET", "C7"), ("ILUSING", "CJ"), ("INDD", "3O"), ("INITCALL", "3Q"), ("ISO2002", "3V"), ("JAPANESE", "8V"), ("LANGLEVEL", "4E"), ("MF", "4E"), ("MFLEVEL", "4E"),
     ("LINECOUNT", "41"), ("LINKALIAS", "0Z"), ("LINKCHECK", "42"), ("LISTPATH", "44"), ("LITLINK", "46"), ("LOCALCOUNT", "49"), ("LOCKTYPE", "4A"),
     ("MAKESYN", "4C"), ("MAPNAME", "8X"), ("MFSYNC", "83"), ("MS", "4H"), ("MVS", "8Y"), ("NATIVE", "4I"), ("NATIVEFLOATINGPOINT", "BD"),
     ("NCHAR", "4J"), ("NLS", "4L"), ("ODOOSVS", "8Z"), ("ODOSLIDE", "4N"), ("OLDINDEX", "4P"), ("OPTIONALFILE", "4W"), ("OS390", "91"),
@@ -3866,9 +4222,98 @@ const MF_OLD_DIALECTS: &[(OldDialectBook, &str, &str)] = {
     ]
 };
 
+/// [MF] What the other dialects set in cyadir of Server Express 2.0.11 SP1 and 2.2 SP1 (level 11), as after `$SET`, in the order of
+/// its table, the names without hyphens. That of Server Express 2.0 has NOAMODE and NESTCALL too, in some of them. The settings refuse these
+/// dialects before level 16 (see [`old_dialect_list`]); [`micro_focus_dialect_at`] gives them to the grammars. Slips of the table:
+/// - NOFLAGAS"S" is kept as it is written, a NO form;
+/// - NOANSI85 of VSC21 and VSC22 is NOANS85;
+/// - DOSVS has OSVS after DOSVS, which would end it, as the pages from level 12 on have NOOSVS (rhcdirb4): it is left out.
+///
+/// SAA1 and SAA2, which only this table has, are in [`MF_DIALECTS`].
+const CYADIR_DIALECTS: &[(&str, &str)] = &[
+    ("BS2000", r#"ALIGN"8" ALPHASTART"1" ALTER NOANS85 ARITHMETIC"MF" ASSIGN"EXTERNAL" BS2000 CALLFH
+        CALLSORT"EXTSM" CANCELLBR CHARSET"EBCDIC" CHECKDIV"ANSI" NOCOMS85 COPYEXT"cbl,CPY," NOCOPYLBR
+        CURRENTDATE"MMDDYYYY" NODBCHECK NODBCS NODBCSOSSI NODBSPACE DEEDIT"2" DEFAULTBYTE"0" NODG DYNAM ECHO
+        NOEXTINDEX NOFDCLEAR FLAG"BS2000" FLAGAS"S" FLAGCD"w" NOFLAGMIG NOFLAGSTD FOLDCALLNAME"UPPER"
+        FOLDCOPYNAME"UPPER" NOHOSTNUMCOMPARE NOHOSTNUMMOVE NOIBMMS INFORETURN"U" INTLEVEL"4" IOCONV ISO2000
+        NOLIBRARIAN NOMAPNAME NOMF NOMFCOMMENT NOMS ODOSLIDE NOOLDCOPY NOOLDINDEX NOOLDNEXTSENTENCE
+        NOOLDREADINTO NOOLDSTRSUB NOOPTIONALFILE NOPC1 PERFORMTYPE"MF" NOPROGIDCOMMENT NOPROTECTLINKAGE QUAL
+        QUALPROC QUOTE NORDW RECMODE"F" REMAINDER"1" NORESEQ NORM RTNCODESIZE"4" NOSEQCHK SOURCEFORMAT"FIXED"
+        NOSPZERO NOSTICKYLINKAGE NOSTICKYPERFORM SWITCHTYPE"3" SYMBSTART"1" TRUNC NOTRUNCCOPY WARNING"3" NOXOPEN
+        ZEROLENGTHFALSE NOZEROSEQ NOZWB"#),
+    ("BS2000-OFFLOAD", r#"ALIGN"8" ALPHASTART"1" ALTER NOANS85 ARITHMETIC"MF" ASSIGN"EXTERNAL" BS2000OFFLOAD
+        CALLFH CALLSORT"EXTSM" CANCELLBR CHARSET"ASCII" CHECKDIV"ANSI" NOCOMS85 COPYEXT"cbl,CPY," NOCOPYLBR
+        CURRENTDATE"MMDDYYYY" NODBCHECK NODBCS NODBCSOSSI NODBSPACE DEEDIT"2" DEFAULTBYTE"0" NODG DYNAM ECHO
+        NOEXTINDEX NOFDCLEAR FLAG"BS2000" FLAGAS"S" FLAGCD"w" NOFLAGMIG NOFLAGSTD FOLDCALLNAME"UPPER"
+        FOLDCOPYNAME"UPPER" NOHOSTNUMCOMPARE NOHOSTNUMMOVE NOIBMMS INFORETURN"U" INTLEVEL"4" IOCONV ISO2000
+        NOLIBRARIAN NOMAPNAME NOMF NOMFCOMMENT NOMS ODOSLIDE NOOLDCOPY NOOLDINDEX NOOLDNEXTSENTENCE
+        NOOLDREADINTO NOOLDSTRSUB NOOPTIONALFILE NOPC1 PERFORMTYPE"MF" NOPROGIDCOMMENT NOPROTECTLINKAGE QUAL
+        QUALPROC QUOTE NORDW RECMODE"F" REMAINDER"1" NORESEQ NORM RTNCODESIZE"4" NOSEQCHK SOURCEFORMAT"FIXED"
+        NOSPZERO NOSTICKYLINKAGE NOSTICKYPERFORM SWITCHTYPE"2" SYMBSTART"1" TRUNC NOTRUNCCOPY WARNING"3" NOXOPEN
+        ZEROLENGTHFALSE NOZEROSEQ NOZWB"#),
+    ("ISO2000", r#"ALIGN"8" ALPHASTART"1" ALTER NOANS85 ARITHMETIC"MF" NOBS2000 CALLFH CALLSORT"EXTSM" CANCELLBR
+        CHARSET"ASCII" CHECKDIV"ANSI" NOCOMS85 COPYEXT"cbl,CPY," COPYLBR CURRENTDATE"MMDDYYYY" NODBCHECK NODBCS
+        NODBCSOSSI NODBSPACE DEEDIT"2" DEFAULTBYTE"32" NODG DYNAM ECHO NOEXTINDEX NOFDCLEAR FLAG"ISO2000"
+        NOFLAGAS FLAGCD"w" NOFLAGMIG NOFLAGSTD FOLDCALLNAME"UPPER" FOLDCOPYNAME"UPPER" NOHOSTNUMCOMPARE
+        NOHOSTNUMMOVE NOIBMMS INFORETURN"U" INTLEVEL"4" IOCONV ISO2000 NOLIBRARIAN NOMAPNAME NOMF NOMFCOMMENT
+        NOMS NOODOSLIDE NOOLDCOPY NOOLDINDEX NOOLDNEXTSENTENCE NOOLDREADINTO NOOLDSTRSUB NOOPTIONALFILE NOPC1
+        PERFORMTYPE"MF" NOPROGIDCOMMENT NOPROTECTLINKAGE QUAL QUALPROC QUOTE NORDW RECMODE"F" REMAINDER"1"
+        NORESEQ NORM NOSEQCHK SOURCEFORMAT"FIXED" NOSPZERO NOSTICKYLINKAGE NOSTICKYPERFORM SYMBSTART"1"
+        TRUNC"ANSI" NOTRUNCCOPY WARNING"3" NOXOPEN ZEROLENGTHFALSE NOZEROSEQ NOZWB"#),
+    ("VSC24", r#"APOST AREACHECK ARITHMETIC"VSC2" ASSIGN"EXTERNAL" NOBOUND BYTEMODEMOVE CHARSET"EBCDIC"
+        CHECKDIV"VSC2" COBFSTATCONV NOCOBOLDIR COMS85 COPYEXT"CPY,CBL" COPYLBR DBCS"2" DBCSSOSI"14""15"
+        DEFAULTBYTE"0" NODYNAM FDCLEAR FLAG"VSC2" NOFLAGAS"S" FLAGCD"W" FOLDCALLNAME"UPPER" FOLDCOPYNAME"UPPER"
+        FPROUNDING"VSC2" HOSTNUMCOMPARE"1" IBMCOMP INDD"SYSIN 80 L A" MAPNAME NOMF NOMFCOMMENT NATIVE"EBCDIC"
+        ODOSLIDE NOOPTIONALFILE OUTDD"SYSOUT 132 L A" PERFORMTYPE"VSC2" NOQUOTE RECMODE"VSC2" RTNCODESIZE"2"
+        NOSEG SIGN"EBCDIC" STICKYLINKAGE"2" NOTRUNC TRUNCCOPY"8" VSC2"4" WARNING"3" ZEROLENGTHFALSE ZWB"#),
+    ("VSC23", r#"APOST AREACHECK ARITHMETIC"VSC2" ASSIGN"EXTERNAL" NOBOUND BYTEMODEMOVE CHARSET"EBCDIC"
+        CHECKDIV"VSC2" COBFSTATCONV NOCOBOLDIR COMS85 COPYEXT"CPY,CBL" COPYLBR DBCS"2" DBCSSOSI"14""15"
+        DEFAULTBYTE"0" NODYNAM FDCLEAR FLAG"VSC2" NOFLAGAS"S" FLAGCD"W" FOLDCALLNAME"UPPER" FOLDCOPYNAME"UPPER"
+        FPROUNDING"VSC2" HOSTNUMCOMPARE"1" IBMCOMP INDD"SYSIN 80 L A" MAPNAME NOMF NOMFCOMMENT NATIVE"EBCDIC"
+        ODOSLIDE NOOPTIONALFILE OUTDD"SYSOUT 132 L A" PERFORMTYPE"VSC2" NOQUOTE RECMODE"VSC2" RTNCODESIZE"2"
+        NOSEG SIGN"EBCDIC" STICKYLINKAGE"2" NOTRUNC TRUNCCOPY"8" VSC2"3" WARNING"3" ZEROLENGTHFALSE ZWB"#),
+    ("VSC22", r#"NOANS85 APOST AREACHECK ARITHMETIC"VSC2" ASSIGN"EXTERNAL" NOBOUND BYTEMODEMOVE CHARSET"EBCDIC"
+        CHECKDIV"VSC2" COBFSTATCONV NOCOBOLDIR COMP COMS85 COPYEXT"CPY,CBL" COPYLBR DBCS"2" DBCSSOSI"14""15"
+        DEFAULTBYTE"0" NODYNAM FDCLEAR FLAG"VSC2" NOFLAGAS"S" FLAGCD"W" FOLDCALLNAME"UPPER" FOLDCOPYNAME"UPPER"
+        FPROUNDING"VSC2" HOSTNUMCOMPARE"1" IBMCOMP INDD"SYSIN 80 L A" MAPNAME NOMF NOMFCOMMENT NATIVE"EBCDIC"
+        ODOSLIDE NOOPTIONALFILE OUTDD"SYSOUT 132 L A" PERFORMTYPE"VSC2" NOQUOTE RECMODE"OSVS" RTNCODESIZE"2"
+        NOSEG SIGN"EBCDIC" STICKYLINKAGE"2" STICKYPERFORM NOTERMPAGE NOTRUNC TRUNCCOPY"8" VSC2"2" WARNING"3"
+        ZEROLENGTHFALSE ZWB"#),
+    ("VSC21", r#"NOANS85 APOST AREACHECK ARITHMETIC"VSC2" ASSIGN"EXTERNAL" NOBOUND BYTEMODEMOVE CHARSET"EBCDIC"
+        CHECKDIV"VSC2" COBFSTATCONV NOCOBOLDIR COMP COMS85 COPYEXT"CPY,CBL" COPYLBR DBCS"2" DBCSSOSI"14""15"
+        DEFAULTBYTE"0" NODYNAM FDCLEAR FLAG"VSC2" NOFLAGAS"S" FLAGCD"W" FOLDCALLNAME"UPPER" FOLDCOPYNAME"UPPER"
+        FPROUNDING"VSC2" HOSTNUMCOMPARE"1" IBMCOMP INDD"SYSIN 80 L A" MAPNAME NOMF NOMFCOMMENT NATIVE"EBCDIC"
+        ODOSLIDE NOOPTIONALFILE OUTDD"SYSOUT 132 L A" PERFORMTYPE"VSC2" NOQUOTE RECMODE"OSVS" RTNCODESIZE"2"
+        NOSEG SIGN"EBCDIC" STICKYLINKAGE"2" STICKYPERFORM NOTERMPAGE NOTRUNC TRUNCCOPY"8" VSC2"1" WARNING"3"
+        ZEROLENGTHFALSE ZWB"#),
+    ("OSVS", r#"NOANS85 APOST AREACHECK ARITHMETIC"OSVS" ASSIGN"EXTERNAL" NOBOUND BYTEMODEMOVE CHARSET"EBCDIC"
+        CHECKDIV"OSVS" COBFSTATCONV NOCOBOLDIR COPYEXT"CPY,CBL" COPYLBR NODBCHECK NODBCS NODBSPACE
+        DEFAULTBYTE"0" NODYNAM FDCLEAR FLAG"OSVS" NOFLAGAS"S" FLAGCD"W" FOLDCALLNAME"UPPER" FOLDCOPYNAME"UPPER"
+        FPROUNDING"OSVS" HOSTNUMCOMPARE"1" IBMCOMP INDD"SYSIN 80 L A" MAPNAME NOMF NOMFCOMMENT NATIVE"EBCDIC"
+        ODOOSVS ODOSLIDE NOOPTIONALFILE OSVS OUTDD"SYSOUT 132 L A" PERFORMTYPE"OSVS" NOQUOTE RDW RECMODE"OSVS"
+        REPORTLINE"132" RTNCODESIZE"2" SIGN"EBCDIC" STICKYLINKAGE"2" STICKYPERFORM TRACE NOTRUNC TRUNCCOPY"8"
+        WARNING"3" ZWB"#),
+    ("DOSVS", r#"NOANS85 APOST AREACHECK ARITHMETIC"OSVS" ASSIGN"EXTERNAL" NOBOUND BYTEMODEMOVE CHARSET"EBCDIC"
+        CHECKDIV"OSVS" COBFSTATCONV NOCOBOLDIR COPYEXT"CPY,CBL" COPYLBR NODBCHECK NODBCS NODBSPACE
+        DEFAULTBYTE"0" DOSVS NODYNAM FDCLEAR FLAG"DOSVS" NOFLAGAS"S" FLAGCD"W" FOLDCALLNAME"UPPER"
+        FOLDCOPYNAME"UPPER" FPROUNDING"OSVS" HOSTNUMCOMPARE"1" IBMCOMP INDD"SYSIN 80 L A" MAPNAME NOMF
+        NOMFCOMMENT NATIVE"EBCDIC" ODOOSVS ODOSLIDE NOOPTIONALFILE OUTDD"SYSOUT 132 L A" PERFORMTYPE"OSVS"
+        NOQUOTE RDW RECMODE"OSVS" REPORTLINE"132" RTNCODESIZE"2" SIGN"EBCDIC" STICKYLINKAGE"2" STICKYPERFORM
+        TRACE NOTRUNC TRUNCCOPY"8" WARNING"3" ZWB"#),
+    ("COBOL370", r#"APOST AREACHECK ARITHMETIC"VSC2" ASSIGN"EXTERNAL" NOBOUND BYTEMODEMOVE CHARSET"EBCDIC"
+        CHECKDIV"COBOL370" COBFSTATCONV COBOL370"2" NOCOBOLDIR COMS85 COPYEXT"CPY,CBL" COPYLBR DBCSSOSI"14""15"
+        DEFAULTBYTE"0" NODYNAM FDCLEAR FLAG"COBOL370" NOFLAGAS"S" FLAGCD"W" FOLDCALLNAME"UPPER"
+        FOLDCOPYNAME"UPPER" FPROUNDING"COB370" HOSTNUMCOMPARE"1" IBMCOMP INDD"SYSIN 80 L A" MAPNAME NOMF
+        NOMFCOMMENT NATIVE"EBCDIC" ODOSLIDE NOOPTIONALFILE OUTDD"SYSOUT 132 L A" PERFORMTYPE"COB370" NOQUOTE
+        RTNCODESIZE"2" NOSEG SIGN"EBCDIC" STICKYLINKAGE"2" NOTRUNC TRUNCCOPY"8" WARNING"3" ZEROLENGTHFALSE ZWB"#),
+];
+
 /// [MF] Why DIALECT is refused up to level 10: the book of the directives of Object COBOL 4.1 (cyadir, level 10) has no
 /// DIALECT, and of the levels before it no book of the directives is here; it is in those of Server Express from 1.0 on.
 const DIALECT_CAME_WITH_LEVEL_11: &str = "which is no directive of level 10: the book of the directives of Object COBOL 4.1 (cyadir) has no DIALECT, which the books of Server Express have from 1.0 on, and of the levels before 10 no book of the directives is here";
+
+/// [MF] Why MF"11" is refused with Net Express 3.0 and 3.1.
+const MF_11_WITHOUT_BOOK_NE_3: &str = "as it needs EARLY-RELEASE in the books of the other products of level 11 (cyadir of Server Express 1.0 to 2.2 SP1), and no book of the directives of Net Express 3.0 or 3.1 was found which would tell whether it does here";
 
 /// [MF] Why DIALECT"MF" and DIALECT"ANS85" are refused with Net Express 3.0 and 3.1 (level 11).
 const DIALECT_WITHOUT_BOOK_NE_3: &str = "as no book of the directives of Net Express 3.0 or 3.1 was found: none in reference/micro-focus, none among the 20 books of Net Express 3.0 J and the 16 of 4.0 J listed by support/manuals.asp of amc, and none by the searches with a browser of T0435 (Yahoo! JAPAN in English, Japanese and Chinese, the Wayback Machine, archive.org, docs.rocketsoftware.com); and the books of level 11 (cyadir of Server Express 2.0 and 2.2 SP1) differ in what it sets";
@@ -4175,16 +4620,37 @@ pub fn mapped_name(name: &str) -> String {
 /// [MF] Whether a directive, by its name without hyphens in upper case and its arguments, turns DBSPACE
 /// on or off, also "immediately" as another directive's dependency: DBSPACE and NODBSPACE; DBCS"2",
 /// SAA at any level (its page names none), VSC2"2" and "3", COBOL370 and MF above 7 set it
-/// (HRCDRHCDIR2I, HRCDRHCDIR2J), and so does DBSPACE"MIXED". `None` if it does not change it.
-pub fn dbspace_by(name: &str, arguments: &[&str]) -> Option<bool> {
+/// (HRCDRHCDIR2I, HRCDRHCDIR2J), and so does DBSPACE"MIXED". Up to MF"7" NODBSPACE is only the default (HRCDRHCDIR2J),
+/// which counts if no directive before has turned it on or off (`is_given`). `None` if it does not change it.
+pub fn dbspace_by(name: &str, arguments: &[&str], is_given: bool) -> Option<bool> {
     let level = arguments.first().and_then(|a| a.trim().parse::<u8>().ok());
     match (name, arguments.len(), level) {
         ("DBSPACE", 1, _) if is_mixed(arguments[0]) => Some(true),
         ("DBSPACE", 0, _) | ("DBCS", 1, Some(2)) | ("NCHAR" | "JAPANESE", 0, _) | ("NCHAR" | "JAPANESE", 1, Some(2)) | ("SAA", _, _) | ("VSC2", 1, Some(2 | 3)) | ("COBOL370", 0, _) => Some(true),
-        ("MF" | "MFLEVEL", 1, Some(n)) if n > 7 => Some(true),
+        ("MF" | "MFLEVEL" | "LANGLEVEL", 1, Some(n)) if n > 7 => Some(true),
+        ("MF" | "MFLEVEL" | "LANGLEVEL", 1, Some(1..=7)) if !is_given => Some(false),
         ("NODBSPACE", 0, _) => Some(false),
         _ => None,
     }
+}
+
+/// [MF] The level which MF, MFLEVEL or LANGLEVEL without one is in a version of Micro Focus, as after `MF:`, and whether a page
+/// tells it: 10 with the products of the levels 10 and 11 (cyadir), but for Net Express 3.0 and 3.1, whose book was not found.
+/// Else that of the release, the point UDI070.
+pub fn mf_alone(version: Option<&str>) -> (u8, bool) {
+    let own = version.and_then(crate::micro_focus_level).and_then(|l| u8::try_from(l).ok()).unwrap_or(24);
+    let has_book = !version.is_some_and(|v| v.eq_ignore_ascii_case("NE3.0") || v.eq_ignore_ascii_case("NE3.1"));
+    match own {
+        10 | 11 if has_book => (10, true),
+        _ => (own, false),
+    }
+}
+
+/// [MF] What MF, MFLEVEL or LANGLEVEL without a level does to DBSPACE, as [`dbspace_by`]: what its level does ([`mf_alone`]);
+/// where no page tells the level, only if that changes DBSPACE, which `is_on` tells.
+pub fn dbspace_by_mf_alone(version: Option<&str>, is_on: bool, is_given: bool) -> Option<bool> {
+    let (level, is_told) = mf_alone(version);
+    dbspace_by("MF", &[&level.to_string()], is_given).filter(|&on| is_told || on != is_on)
 }
 
 /// [MF] Whether the value of DBSPACE is MIXED (HRCDRHCDIR2J), with or without its quotes.
@@ -4194,13 +4660,45 @@ fn is_mixed(value: &str) -> bool {
 
 /// The directives which DIALECT sets for this dialect of Micro Focus, as after `$SET`, if they are
 /// known, by the pages of Visual COBOL 11.0; see [`MF_DIALECTS`]. Those of the product of the rules are in
-/// `micro_focus_dialect_of`. The grammars read only COPYEXT, FOLDCOPYNAME, NOLIBRARIAN, NOPANVALET, MFCOMMENT and
-/// SOURCEFORMAT of these, in which the pages of 2.1 to 10.0 do not differ (MF_DIALECT_CHANGES).
-pub fn micro_focus_dialect(dialect: &str) -> Option<&'static str> {
+/// `micro_focus_dialect_of`, and those which the grammars read in [`micro_focus_dialect_at`].
+fn micro_focus_dialect(dialect: &str) -> Option<&'static str> {
     // DIALECT"MF" is called DIALECT"ROCKET" since Visual COBOL 11.0, and both work ("What was new
     // in 11.0", page 28 of the Cumulative Changes of 12.0). So are the other values below.
     let dialect = if dialect.eq_ignore_ascii_case("ROCKET") { "MF" } else { dialect };
     MF_DIALECTS.iter().find(|(d, _)| d.eq_ignore_ascii_case(dialect)).map(|(_, directives)| *directives)
+}
+
+/// The directives which DIALECT sets for this dialect in the version of Micro Focus, a level or a product as after `MF:`,
+/// `None` for the latest; for what the grammars do with them (reserved words, FLAG, the format, COPY). Whether the
+/// dialect can be used there is told by the settings. Before level 16:
+/// - MF and ANS85 by the book of the product ([`MF_OLD_DIALECTS`]); that of Server Express 2.2 where there is none;
+/// - the others by cyadir at level 11 ([`CYADIR_DIALECTS`]), and from level 12 on by the pages of Enterprise Developer 2.1,
+///   whose directives for the grammars are those of REUZE Developer 6.0d (rhcdirb0 to bc), word for word.
+pub fn micro_focus_dialect_at(dialect: &str, version: Option<&str>) -> Option<&'static str> {
+    let of = |syntax: &str| Rules::of(crate::Dialect::MicroFocus).with_syntax(syntax);
+    let rules = version.map_or_else(|| Rules::of(crate::Dialect::MicroFocus), |v| of(&format!("MF:{v}")));
+    let dialect = match cob370_of_2x(dialect) {
+        Some(name) if dialect_book(&rules).is_some_and(|b| b <= DialectBook::Ed23U1To23U2) => name,
+        _ => dialect,
+    };
+    let dialect = match dialect.to_ascii_uppercase().as_str() {
+        "ROCKET" => "MF".to_string(),
+        "BS2000OFFLOAD" => "BS2000-OFFLOAD".to_string(),
+        name => name.to_string(),
+    };
+    let book = match old_dialect_book(&rules) {
+        Ok(None) => return micro_focus_dialect_of(&dialect, &rules),
+        Ok(Some(book)) => book,
+        Err(_) => OldDialectBook::Se22,
+    };
+    if let Some((.., list)) = MF_OLD_DIALECTS.iter().find(|(b, d, _)| *b == book && *d == dialect) {
+        return Some(list);
+    }
+    let of_cyadir = CYADIR_DIALECTS.iter().find(|(d, _)| *d == dialect).filter(|_| matches!(book, OldDialectBook::Se20 | OldDialectBook::Se22));
+    match of_cyadir {
+        Some((_, list)) => Some(list),
+        None => micro_focus_dialect_of(&dialect, &of("MF:16")),
+    }
 }
 
 /// The name in [`MF_DIALECTS`] of a dialect which [`micro_focus_dialect`] knows.
@@ -4379,9 +4877,9 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("COBOLDIR" | "NOCOBOLDIR", None) => Effect::OnlyOutside("in the source, as its page does not let it be in $SET (HRCDRHCDIR1Y)"),
         // HRCDRHCDIR1Q: only with COPYLBR, as .lbr libraries are not read here.
         ("NOCANCELLBR", None) => Effect::None,
-        // HRCDRHCDIR2N: READ gets 9/068 for a record which another program locked, which never happens here, as
-        // the locks of others are not seen (see docs/dialects/compatibility/README.md).
-        ("NODETECTLOCK", None) => Effect::None,
+        // HRCDRHCDIR2N: whether a READ which locks nothing gets 9/068 for a record which another file has locked.
+        ("DETECTLOCK", None) => Effect::DetectsLocks(true),
+        ("NODETECTLOCK", None) => Effect::DetectsLocks(false),
         // HRCDRHCDIR26: CONVSPACE, the default, turns the double-byte spaces of the source into single-byte ones
         // with NODBSPACE, and NOCONVSPACE keeps them; the source is read so (`Characters` of cobaltite-cobol).
         ("NOCONVSPACE", None) => Effect::None,
@@ -4504,6 +5002,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // HRCDRHCDIR2L: a byte from 0 to 254, as it is ("DEFAULTBYTE"64"" for a space of EBCDIC).
         ("DEFAULTBYTE", Some(byte)) => match byte.parse::<u8>() {
             Ok(byte @ 0..=254) => rule("run.data-without-value", byte_text(byte)),
+            Ok(255) if given.mf_level().is_some_and(|level| level < 20) => Refused("as 255 cannot be used (HRCDRHCDIR2L of 5.0 to 11.0; the page of 2.1 to 4.0 and those before it give no range of values)"),
             _ => Refused("as its value has to be a number from 0 to 254, and 255 cannot be used (HRCDRHCDIR2L)"),
         },
         // CHARSET"ASCII" sets DEFAULTBYTE"32" and SIGN"ASCII" (HRCDRHCDIR1T), and NATIVE"ASCII".
@@ -4708,16 +5207,19 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // HRCDRHCDIR4P: an index is a binary subscript of 16 bits, up to 65535, see `index` in cobaltite-ir.
         ("OLDINDEX", _) if is_plain => rule("storage.index", "2"),
         ("NOOLDINDEX", _) if is_plain => rule("storage.index", "4"),
-        // HRCDRHCDIR5P: READ waits until another program has given up the lock, which `cobaltite run`
-        // does not see, see docs/dialects/compatibility/README.md.
-        ("RETRYLOCK" | "NORETRYLOCK", _) if is_plain => Effect::None,
+        // HRCDRHCDIR5P: whether READ waits until another file has given up the lock.
+        ("RETRYLOCK", _) if is_plain => Effect::RetriesLocks(true),
+        ("NORETRYLOCK", _) if is_plain => Effect::RetriesLocks(false),
         // HRCDRHCDIR1F, HRCDRHCDIR36: whether another file of the run unit can have the same path open.
-        ("AUTOLOCK" | "FILESHARE", _) if is_plain => Effect::SharesFiles(true),
-        ("NOAUTOLOCK" | "NOFILESHARE", _) if is_plain => Effect::SharesFiles(false),
-        // HRCDRHCDIR7C: the locks which other programs see, as above. HRCDRHCDIR7D: writes past the buffers of the
-        // system, which only a crash shows.
-        ("WRITELOCK" | "WRITETHROUGH" | "WRITETHRU", _) if is_plain => Effect::None,
-        ("NOWRITELOCK" | "NOWRITETHROUGH" | "NOWRITETHRU", _) if is_plain => Effect::None,
+        ("AUTOLOCK", _) if is_plain => Effect::SharesFiles(true),
+        ("NOAUTOLOCK", _) if is_plain => Effect::SharesFiles(false),
+        ("FILESHARE", _) if is_plain => Effect::FileShare(true),
+        ("NOFILESHARE", _) if is_plain => Effect::FileShare(false),
+        // HRCDRHCDIR7C: whether WRITE and REWRITE lock their record too.
+        ("WRITELOCK", _) if is_plain => Effect::WriteLocks(true),
+        ("NOWRITELOCK", _) if is_plain => Effect::WriteLocks(false),
+        // HRCDRHCDIR7D: writes past the buffers of the system, which only a crash shows.
+        ("WRITETHROUGH" | "WRITETHRU" | "NOWRITETHROUGH" | "NOWRITETHRU", _) if is_plain => Effect::None,
         ("SEQUENTIAL", Some("LINE")) => Effect::SequentialLines(true),
         ("SEQUENTIAL", Some("RECORD")) => Effect::SequentialLines(false),
         ("SEQUENTIAL", Some("ADVANCING")) => Effect::SequentialAdvancing,
@@ -4881,11 +5383,27 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("DPCINSUBSCRIPT", _) if is_plain => Effect::CommaInSubscripts(true),
         ("NODPCINSUBSCRIPT", _) if is_plain => Effect::CommaInSubscripts(false),
         // The grammars take its words away, see WordDirectives in cobaltite-grammars.
-        ("MF" | "MFLEVEL" | "LANGLEVEL", _) if is_plain => Effect::NoMf(false),
+        ("MF" | "MFLEVEL" | "LANGLEVEL", _) if is_plain => Effect::MfAlone,
+        // HRCDRHCDIR4E: the words, which the grammars choose, the length of data names, and DBCS and DBSPACE (`take_dbcs`).
+        // The page of each release names the levels up to its own.
+        // "It is not possible to set MF"11" unless EARLY-RELEASE has already been set", which is refused (UDI027).
+        ("MF" | "MFLEVEL" | "LANGLEVEL", Some("11")) if is_net_express_3(given) => Refused(MF_11_WITHOUT_BOOK_NE_3),
+        ("MF" | "MFLEVEL" | "LANGLEVEL", Some("11")) if matches!(given.mf_level(), Some(10 | 11)) => {
+            Refused("as it cannot be set unless EARLY-RELEASE has been, which is not supported, and the default is \"10\" (cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1)")
+        }
+        ("MF" | "MFLEVEL" | "LANGLEVEL", Some(n)) => match n.parse::<u8>() {
+            Ok(level) if n.bytes().all(|b| b.is_ascii_digit()) && (1..=given.mf_level().unwrap_or(24)).contains(&level) => Effect::MfLevel(level),
+            _ => Refused("as its value is a level from 1 to that of the release, 24 at most (HRCDRHCDIR4E)"),
+        },
         ("NOMF" | "NOMFLEVEL" | "NOLANGLEVEL", _) if is_plain => Effect::NoMf(true),
         ("FOLDCALLNAME", Some("UPPER")) => Effect::FoldCallNames(true),
         ("FOLDCALLNAME", Some("LOWER")) => Effect::FoldCallNamesToLower,
         ("NOFOLDCALLNAME", _) if is_plain => Effect::FoldCallNames(false),
+        // The syntax has "case" after both names, never the name alone, from Object COBOL 4.1 (cyadir) to 11.0.
+        ("FOLDCALLNAME", _) => Refused("as it needs a value, FOLDCALLNAME\"UPPER\" or FOLDCALLNAME\"LOWER\" (HRCDRHCDIR3F)"),
+        // The names of copybooks, which the parser folds, see `fold_copy_name` in cobaltite-grammars.
+        ("FOLDCOPYNAME", Some("UPPER" | "LOWER")) => Effect::None,
+        ("FOLDCOPYNAME", _) => Refused("as it needs a value, FOLDCOPYNAME\"UPPER\" or FOLDCOPYNAME\"LOWER\" (HRCDRHCDIR3G)"),
         ("HOSTNUMMOVE", _) if is_plain => Effect::HostNumMove(true),
         ("NOHOSTNUMMOVE", _) if is_plain => Effect::HostNumMove(false),
         ("HOSTNUMCOMPARE", _) if is_plain => Effect::HostNumCompare(true),
@@ -4990,16 +5508,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
             }
             rules(&all)
         }
-        // HRCDRHCDIR7K: how calls are checked against call prototypes; RELAXED and OPTIONAL, the defaults, check
-        // nothing that the compiler here would refuse, whatever the severity of what they find.
-        ("PROTOTYPE", Some(value)) => {
-            let words: Vec<String> = value.split_whitespace().map(str::to_ascii_uppercase).collect();
-            let is_relaxed = |w: &String| matches!(w.as_str(), "RELAXED" | "OPTIONAL" | "ERROR" | "INFO" | "SEVERE" | "WARNING");
-            match words.iter().all(is_relaxed) && !words.is_empty() {
-                true => Effect::None,
-                false => Refused("as calls are not checked against call prototypes here, and none is required"),
-            }
-        }
+        // HRCDRHCDIR7K: a level, REQUIRED or OPTIONAL, and a severity, of each at most one; what is left out has its default.
+        ("PROTOTYPE", Some(value)) => prototype_check(value, given),
         // GUID-D7ABC936: how PIC U items are displayed; such items are not supported, so that neither changes anything.
         ("DISPLAYPICU", Some(f)) if f.eq_ignore_ascii_case("ANSI") || f.eq_ignore_ascii_case("UTF8") => Effect::None,
         ("NOBYTEMODEMOVE", _) if is_plain => Effect::ByteModeMove(false),
@@ -5099,9 +5609,10 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // The source is read so, see `Dialect::line_end_literals_after` in cobaltite-grammars
         // (GUID-134D0D5E); the semantics refuse what its page does not tell.
         ("ALPHALITCONT", Some("MARGIN" | "CR")) => Effect::None,
-        // How b"" literals are taken, as numbers or as booleans (GUID-9B910ADC), matters
-        // not, as they are refused for Micro Focus in any case.
-        ("BINLIT", Some("NUMERIC" | "BOOLEAN")) => Effect::None,
+        // How b"" literals are taken, as numbers or as booleans, "$SET: Any" (GUID-9B910ADC): see
+        // `Program::boolean_literals` of cobaltite-semantics. As numbers they are refused.
+        ("BINLIT", Some("NUMERIC")) => Effect::BinaryLiterals(false),
+        ("BINLIT", Some("BOOLEAN")) => Effect::BinaryLiterals(true),
         // XOPEN reserves the words of X/Open, which the grammars do (`WordDirectives` in cobaltite-grammars),
         // sets RTNCODE-SIZE"4" at once, and at level 4 DBCS"3" (see `Settings::take_dbcs`); without a level it
         // is XOPEN"4" (HRCDRHCDIR7E).
@@ -5122,15 +5633,18 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("PROGIDCOMMENT", _) if is_plain => Effect::None,
         // The empty value: `()` in the diagrams of Object COBOL 4.1 to 2.3 and in the comments of every version, `""` in the
         // diagrams from 2.3 Update 1 on (`value_missing_at_level`), where parentheses can stand for quotes as in any
-        // directive (HRCDRHCDIR0X). A name in it, and none of the two, is refused.
+        // directive (HRCDRHCDIR0X). None of the two and no name is refused.
+        // A blank between the quotes is neither the empty value nor a name.
+        ("ASSIGNPRINTER", Some("")) if has_blank_value(s) => Refused("as it has the name of a file, or the empty value () or \"\" (HRCDRHCDIR1E)"),
         ("ASSIGNPRINTER", Some("")) => Effect::NamesPrinterFiles(true),
         ("ASSIGNPRINTER", None) if is_plain && s.text.ends_with(')') => Effect::NamesPrinterFiles(true),
         ("ASSIGNPRINTER", None) => Refused("as it has the name of a file, or the empty value () or \"\" (HRCDRHCDIR1E)"),
-        ("ASSIGNPRINTER", Some(_)) => Refused("as only its empty value is done here, not the name of a file to which ASSIGN TO PRINTER without a file name writes (HRCDRHCDIR1E)"),
+        // Quotes with nothing between them within parentheses are on no page, and name no file.
+        // "The filename can be fully specified, including a path-name, base-name, and extension" (sej1742953123279).
+        ("ASSIGNPRINTER", Some(_)) => written_parameter(s).filter(|name| !name.is_empty()).map_or(Refused("as it has the name of a file, or the empty value () or \"\" (HRCDRHCDIR1E)"), Effect::PrinterFile),
         ("NOASSIGNPRINTER", _) if is_plain => Effect::NamesPrinterFiles(false),
-        ("PRINTEXT", Some("")) => Refused("as its value is an extension (HRCDRHCDIR58)"),
-        // As it is written, not in upper case as `Setting::whole` has it.
-        ("PRINTEXT", Some(_)) => Effect::PrintExtension(s.text.get(s.name.len()..).map(|v| v.trim().trim_matches(['(', ')', '"']).trim().to_string())),
+        // Also `PRINT-EXT("")`, quotes with nothing between them within parentheses.
+        ("PRINTEXT", Some(_)) => written_parameter(s).filter(|e| !e.is_empty()).map_or(Refused("as its value is an extension (HRCDRHCDIR58)"), |e| Effect::PrintExtension(Some(e))),
         ("NOPRINTEXT", _) if is_plain => Effect::PrintExtension(None),
         ("FILETYPE", Some(t)) if t != "0" => Refused("as files are not written in other formats than the default here (HRCDRHCDIR37)"),
         ("DB2", _) => Refused("as EXEC SQL is not turned into calls of DB2 LUW here (HRCDRHCDIR7Z)"),
@@ -5264,6 +5778,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("NUMPROC", _) => unsettled(crate::unspecified::registry().decide("UDI067", &given.unspecified), "as its page only tells that it is partly as AS/400 or ACOS COBOL (GUID-BF6AE898)"),
         ("NONUMPROC", None) => Effect::None,
         ("OLDREADINTO", _) if is_plain => unsettled(crate::unspecified::registry().decide("UDI039", &given.unspecified), "as the record area after a READ which fails is not told (HRCDRHCDIR4R)"),
+        // The books of Visual Studio, for Windows, do not have the note.
+        ("PROTECTLINKAGE", _) if is_plain && given.platform == Some(Platform::Unix) && given.mf_level().is_none_or(|level| level >= 20) => Refused("as it is not supported on UNIX (the note of HRCDRHCDIR5A from 5.0 on)"),
         ("PROTECTLINKAGE", _) if is_plain => unsettled(crate::unspecified::registry().decide("UDI040", &given.unspecified), "as the positions of a parameter which the caller does not pass are undefined (HRCDRHCDIR5A)"),
         ("SIGNFIXUP", _) if is_plain => unsettled(crate::unspecified::registry().decide("UDI068", &given.unspecified), "as its page only tells that it is partly as NUMPROC(NOPFD) of the mainframe (HRCDRHCDIR98)"),
         _ if source_format(s).is_some() => source_format(s).unwrap_or(Effect::None),
@@ -5656,10 +6172,53 @@ mod tests {
             assert!(!all.is_empty(), "{dialect}");
         }
         assert_eq!(pp("DIALECT\"MF\""), Some(4));
-        for wrong in ["EBC-COL-SEQ\"2\"", "SORTTYPE\"SYNCSORT\"", "METHODDEFAULT\"value\"", "CHECKREFMOD", "MAINFRAME-FLOATING-POINT", "FCDCAT", "PROTOTYPE\"STRICT\""] {
+        for wrong in ["EBC-COL-SEQ\"2\"", "SORTTYPE\"SYNCSORT\"", "METHODDEFAULT\"value\"", "CHECKREFMOD", "MAINFRAME-FLOATING-POINT", "FCDCAT", "PROTOTYPE\"LAX\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
+    }
+
+    /// PROTOTYPE (HRCDRHCDIR7K): a level, REQUIRED or OPTIONAL, and a severity; the default is "RELAXED OPTIONAL ERROR", and
+    /// "$SET: 任意". The pages of 2.1 to 5.0 have the level alone; the others came with 6.0 (level 21).
+    #[test]
+    fn micro_focus_prototype_hrcdrhcdir7k() {
+        use PrototypeLevel::*;
+        use PrototypeSeverity::*;
+        let check = |text: &str| set(Dialect::MicroFocus, text).prototype;
+        let of = |level, is_required, severity| PrototypeCheck { level, is_required, severity };
+        assert_eq!(Settings::new(Rules::of(Dialect::MicroFocus)).prototype, of(Relaxed, false, Error));
+        for (value, expected) in [
+            ("RELAXED OPTIONAL ERROR", of(Relaxed, false, Error)),
+            ("NORMAL", of(Normal, false, Error)),
+            ("STRICT", of(Strict, false, Error)),
+            ("REQUIRED", of(Relaxed, true, Error)),
+            ("required severe", of(Relaxed, true, Severe)),
+            ("INFO STRICT REQUIRED", of(Strict, true, Info)),
+            ("NORMAL WARNING", of(Normal, false, Warning)),
+        ] {
+            assert_eq!(check(&format!("PROTOTYPE\"{value}\"")), expected, "{value}");
+        }
+        assert_eq!(check("PROTOTYPE(REQUIRED)"), of(Relaxed, true, Error));
+        let spaced = refusals(Dialect::MicroFocus, Line::Set("PROTOTYPE(REQUIRED SEVERE)".into()), Place::BeforeAll);
+        assert_eq!(spaced, ["not supported: the option PROTOTYPE(REQUIRED SEVERE), as a parameter in parentheses cannot have spaces (HHBUCHCOMP08 of Visual COBOL 11.0)"]);
+        // Each directive tells all of it.
+        assert_eq!(check("PROTOTYPE\"STRICT\" PROTOTYPE\"REQUIRED\""), of(Relaxed, true, Error));
+        let mf = |text: &str, place: Place| refusals(Dialect::MicroFocus, Line::Set(text.into()), place);
+        assert_eq!(mf("PROTOTYPE\"STRICT\"", Place::BetweenPrograms), [""; 0]);
+        for value in ["LAX", "RELAXED STRICT", "NORMAL NORMAL", "OPTIONAL REQUIRED", "ERROR SEVERE"] {
+            let expected = format!("not supported: the option PROTOTYPE\"{value}\", which takes one of RELAXED, NORMAL and STRICT, one of OPTIONAL and REQUIRED, and one of INFO, WARNING, ERROR and SEVERE (HRCDRHCDIR7K)");
+            assert_eq!(mf(&format!("PROTOTYPE\"{value}\""), Place::BeforeAll), [expected]);
+        }
+        assert_eq!(mf("PROTOTYPE\"\"", Place::BeforeAll), ["not supported: the option PROTOTYPE\"\", without a value, which its page does not have (HRCDRHCDIR7K)"]);
+        let at = |syntax: &str, value: &str| Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax)).apply(&Line::Set(format!("PROTOTYPE\"{value}\"")), Place::BeforeAll);
+        for syntax in ["MF:2.1", "MF:5.0"] {
+            assert_eq!(at(syntax, "STRICT"), [""; 0], "{syntax}");
+            for value in ["REQUIRED", "RELAXED OPTIONAL", "RELAXED ERROR"] {
+                let refused = at(syntax, value);
+                assert!(refused.len() == 1 && refused[0].contains("came with Visual COBOL and Enterprise Developer 6.0 (level 21)"), "{syntax} {value}: {refused:?}");
+            }
+        }
+        assert_eq!(at("MF:6.0", "STRICT REQUIRED SEVERE"), [""; 0]);
     }
 
     /// TRUNCINC is "$SET: Initial" (BRiMJM_KwBhc0QKOTiep9A of Visual COBOL 12.0; "$SET: 最初の行" in
@@ -5754,11 +6313,11 @@ mod tests {
         assert_eq!(s.rules.storage.signed_binary.as_ref().unwrap().get(1), Some(2));
         assert_eq!(set("CURRENCY-SIGN\"70\"").currency, Some('F'));
         let plain = Settings::new(Rules::of(Dialect::MicroFocus));
-        assert!(plain.initializes_pointers && plain.fast_init && !Settings::new(Rules::of(Dialect::Ibm)).fast_init);
+        assert!(plain.initializes_pointers() && plain.fast_init && !Settings::new(Rules::of(Dialect::Ibm)).fast_init);
         let off = set("NOINITPTR NOFASTINIT");
-        assert!(!off.initializes_pointers && !off.fast_init);
+        assert!(!off.initializes_pointers() && !off.fast_init);
         let on = set("NOINITPTR NOFASTINIT INITPTR FASTINIT");
-        assert!(on.initializes_pointers && on.fast_init);
+        assert!(on.initializes_pointers() && on.fast_init);
         // What is after CONSTANT is its name and value, not options.
         assert_eq!(set("CONSTANT MS(1) CONSTANT FOO \"X\" NOTRUNC").rules.run.cuts_binaries, Some(false));
         // Nothing changes; most are Initial, only before the first line of COBOL code (HRCDRHCDIR0X), as DIALECT"MF" is
@@ -5923,6 +6482,195 @@ mod tests {
         }
     }
 
+    /// MF"n", MFLEVEL"n" and LANGLEVEL"n" (HRCDRHCDIR4E): the levels from 1 to that of the release. Up to 10 data names are cut
+    /// to 30 characters; 7 sets DBCS"2", those above it DBCS"3" and DBSPACE. Up to 7 NODBSPACE is the default (HRCDRHCDIR2J).
+    #[test]
+    fn micro_focus_levels_hrcdrhcdir4e_hrcdrhcdir2j() {
+        let applied = |syntax: &str, line: &str| {
+            let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            let out = settings.apply(&Line::Set(line.into()), Place::BeforeAll);
+            (settings, out)
+        };
+        for name in ["MF", "MFLEVEL", "LANGLEVEL"] {
+            for level in 1..=24 {
+                let (s, out) = applied("MF", &format!("NOMF {name}\"{level}\""));
+                assert_eq!(out, Vec::<String>::new(), "{name} {level}");
+                let dbcs = match level {
+                    1..=6 => None,
+                    7 => Some(2),
+                    _ => Some(3),
+                };
+                assert_eq!((s.no_mf, s.cuts_data_names(), s.dbcs, s.dbcs_space), (false, level <= 10, dbcs, level > 7), "{name} {level}");
+            }
+            // From 15 on nothing else changes: the words are those of the grammars. From 11 on INITIALIZE leaves pointers (HRLHLHPDF90B).
+            assert!(applied("MF", &format!("{name}\"15\"")).0.does_same(&Settings::new(Rules::of(Dialect::MicroFocus).with_syntax("MF"))), "{name}");
+            let refused = |syntax: &str, value: &str| {
+                let expected = format!("not supported: the option {name}\"{value}\", as its value is a level from 1 to that of the release, 24 at most (HRCDRHCDIR4E)");
+                let (s, out) = applied(syntax, &format!("{name}\"{value}\""));
+                assert_eq!(out, [expected], "{syntax} {name} {value}");
+                assert!(s.does_same(&Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax))), "{syntax} {name} {value}");
+            };
+            for value in ["0", "25", "256", "+7", "X"] {
+                refused("MF", value);
+            }
+        }
+        // At the levels 10 and 11 the last is 10, as 11 needs EARLY-RELEASE (cyadir), but in the list of DIALECT"MF".
+        for syntax in ["MF:OC4.1", "MF:11", "MF:SX2.0", "MF:SX2.2"] {
+            let expected = "not supported: the option MF\"11\", as it cannot be set unless EARLY-RELEASE has been, which is not supported, and the default is \"10\" (cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1)";
+            assert_eq!(applied(syntax, "MF\"11\"").1, [expected], "{syntax}");
+        }
+        for syntax in ["MF:NE3.0", "MF:NE3.1"] {
+            let expected = "not supported: the option MF\"11\", as it needs EARLY-RELEASE in the books of the other products of level 11 (cyadir of Server Express 1.0 to 2.2 SP1), and no book of the directives of Net Express 3.0 or 3.1 was found which would tell whether it does here";
+            assert_eq!(applied(syntax, "MF\"11\"").1, [expected], "{syntax}");
+        }
+        // The products of level 11 cut no names: their page of MF does not say so (cyadir), and a word may have 31 characters
+        // (lrclan). Those of level 12 do (rhcdir4e); those up to level 10 have words of 30 characters at most (lrclan of OC4.1).
+        for (syntax, only_30, cuts) in [
+            ("MF:9", true, false), ("MF:3.2", true, false), ("MF:OC4.1", true, false), ("MF:SX2.0", false, false), ("MF:NE3.1", false, false),
+            ("MF:SX2.2", false, false), ("MF:SX5.0", false, true), ("MF:2.1", false, true), ("MF", false, true),
+        ] {
+            let level = if syntax == "MF:9" { 9 } else { 10 };
+            let settings = applied(syntax, &format!("MF\"{level}\"")).0;
+            assert_eq!((settings.allows_only_30_characters(), settings.cuts_data_names()), (only_30, cuts), "{syntax}");
+        }
+        // Only the products of the levels 1 and 2 have ALPHABETIC without lower case (compatibility-guide-90); with the directive
+        // in a later one ANS85 tells it (HRCDRHCDIR18, cyadir).
+        for (syntax, line, upper) in [("MF:1", "", true), ("MF:2", "", true), ("MF:3", "", false), ("MF", "MF\"1\"", false), ("MF:OC4.1", "MF\"2\"", false)] {
+            assert_eq!(applied(syntax, line).0.alphabetic_is_upper_case(), upper, "{syntax} {line}");
+        }
+        // DIALECT with MF, MF"11" or NOMF in its list takes the place of a level before it (HRCDRHCDIRB7, HRCDRHCDIRB0, cyadir).
+        for (syntax, dialect) in [("MF", "MF"), ("MF", "ANS85"), ("MF:SX2.0", "MF"), ("MF:SX2.2", "MF"), ("MF:SX5.0", "MF"), ("MF:2.1", "MF")] {
+            let (s, out) = applied(syntax, &format!("MF\"9\" DIALECT\"{dialect}\""));
+            assert_eq!((out, s.given_mf_level), (Vec::<String>::new(), None), "{syntax} {dialect}");
+        }
+        // By the release: its own level is the last.
+        for (syntax, own) in [("MF:OC4.1", 10), ("MF:SX2.2", 10), ("MF:SX4.0SP2", 12), ("MF:2.3", 18), ("MF:4.0", 19), ("MF:10.0", 23), ("MF:12.0", 24)] {
+            assert_eq!(applied(syntax, &format!("MF\"{own}\"")).1, Vec::<String>::new(), "{syntax}");
+            assert_eq!(applied(syntax, &format!("MF\"{}\"", own + 1)).1.len(), 1, "{syntax}");
+        }
+        // The last one counts.
+        let of = |line: &str| {
+            let s = applied("MF", line).0;
+            (s.cuts_data_names(), s.dbcs_space)
+        };
+        assert_eq!(of("MF\"9\" MF\"12\""), (false, true));
+        // NODBSPACE is only the default up to 7: a directive which tells DBSPACE counts, before or after.
+        for line in ["DBSPACE MF\"6\"", "MF\"6\" DBSPACE", "MF\"8\" MF\"6\"", "DBCS\"2\" MF\"7\""] {
+            assert_eq!(of(line), (true, true), "{line}");
+        }
+        assert_eq!(of("NODBSPACE LANGLEVEL\"8\""), (true, true));
+    }
+
+    /// MF without a level: "sets MF"10"" with the products of the levels 10 and 11 (cyadir of Object COBOL 4.1 and Server Express
+    /// 1.0 to 2.2 SP1). With the others, whose page HRCDRHCDIR4E does not tell it, the point UDI070 where it could change something.
+    #[test]
+    fn micro_focus_without_a_level_cyadir_hrcdrhcdir4e() {
+        let applied = |syntax: &str, level: &str, line: &str| {
+            let mut rules = (*Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
+            rules.unspecified.take(level).unwrap();
+            let mut settings = Settings::new(Arc::new(rules));
+            let out = settings.apply(&Line::Set(line.into()), Place::BeforeAll);
+            (out, (settings.given_mf_level, settings.dbcs, settings.dbcs_space, settings.no_mf))
+        };
+        for name in ["MF", "MFLEVEL", "LANGLEVEL"] {
+            // LANGLEVEL is a directive from 2.1 on only.
+            let is_there = |syntax: &str| name != "LANGLEVEL" || Rules::of(Dialect::MicroFocus).with_syntax(syntax).mf_level().is_none_or(|l| l >= 16);
+            assert_eq!(applied("MF:OC4.1", "refuse", name).0.is_empty(), name != "LANGLEVEL", "{name}");
+            for syntax in ["MF:OC4.1", "MF:SX2.0", "MF:SX2.2", "MF:10", "MF:11"].into_iter().filter(|s| is_there(s)) {
+                for before in ["", "MF\"7\" ", "NODBCS NODBSPACE ", "NOMF "] {
+                    assert_eq!(applied(syntax, "refuse", &format!("{before}{name}")), (vec![], (Some(10), Some(3), true, false)), "{syntax} {before}{name}");
+                }
+            }
+            // Nothing which it could change was given.
+            for before in ["", "NOMF ", "DBCS\"3\" ", "MF\"24\" "] {
+                let (out, (.., no_mf)) = applied("MF", "refuse", &format!("{before}{name}"));
+                assert_eq!((out, no_mf), (vec![], false), "{before}{name}");
+            }
+            for (syntax, own) in [("MF", 24), ("MF:NE3.0", 11), ("MF:NE3.1", 11), ("MF:SX4.0SP2", 12), ("MF:14", 14), ("MF:2.3", 18), ("MF:11.0", 24)].into_iter().filter(|(s, _)| is_there(s)) {
+                for before in ["MF\"9\"", "DBCS\"2\"", "NODBCS", "NODBSPACE"] {
+                    let line = format!("{before} {name}");
+                    let start = format!("not supported: the option {name}, after a level, DBCS or DBSPACE which it could change, as no page tells what it sets without a level (HRCDRHCDIR4E) (UDI070 unspecified.directives.mf-without-level, unknown: ");
+                    for level in ["refuse", "measured"] {
+                        let (out, _) = applied(syntax, level, &line);
+                        assert!(matches!(out.as_slice(), [one] if one.starts_with(&start)), "{syntax} {level} {line}: {out:?}");
+                    }
+                    crate::unspecified::take_reached();
+                    assert_eq!(applied(syntax, "UDI070=unguaranteed", &line), (vec![], (Some(own), Some(3), true, false)), "{syntax} {line}");
+                    let noticed: Vec<String> = crate::unspecified::take_reached().into_iter().map(|(n, _)| n.code).collect();
+                    assert_eq!(noticed, ["UDI070"], "{syntax} {line}");
+                }
+            }
+        }
+    }
+
+    /// The reading of the source and the settings agree on what MF without a level does to DBSPACE (cyadir, HRCDRHCDIR2J).
+    #[test]
+    fn micro_focus_without_a_level_dbspace_cyadir_hrcdrhcdir2j() {
+        for (version, level) in [("OC4.1", (10, true)), ("SX2.2", (10, true)), ("11", (10, true)), ("NE3.1", (11, false)), ("SX5.0", (12, false)), ("7", (7, false))] {
+            assert_eq!(mf_alone(Some(version)), level, "{version}");
+        }
+        assert_eq!(mf_alone(None), (24, false));
+        for syntax in ["MF", "MF:SX2.2", "MF:7", "MF:2.1"] {
+            let version = syntax.strip_prefix("MF:");
+            for before in ["", "NODBSPACE", "DBSPACE", "MF\"7\"", "MF\"6\" DBSPACE"] {
+                let mut rules = (*Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
+                rules.unspecified.take("UDI070=unguaranteed").unwrap();
+                let mut settings = Settings::new(Arc::new(rules));
+                assert_eq!(settings.apply(&Line::Set(before.into()), Place::BeforeAll), Vec::<String>::new(), "{syntax} {before}");
+                let (is_on, is_given) = (settings.dbcs_space, settings.dbcs_space_given);
+                let read = dbspace_by_mf_alone(version, is_on, is_given).map_or((is_on, is_given), |on| (on, true));
+                assert_eq!(settings.apply(&Line::Set("MF".into()), Place::BeforeAll), Vec::<String>::new(), "{syntax} {before}");
+                assert_eq!((settings.dbcs_space, settings.dbcs_space_given), read, "{syntax} {before}");
+            }
+        }
+    }
+
+    /// INITIALIZE where the books do not tell whether it sets pointers and object references: UDI071 at level 14, where lhpdf90b of
+    /// REUZE Developer 6.0d and HRLHLHPDF90B of Studio Enterprise Edition 6.0 do not agree; UDI072 for object references up to
+    /// level 11 (lrpdf9).
+    #[test]
+    fn micro_focus_initialize_asks_udi071_udi072_lhpdf90b_lrpdf9() {
+        for (syntax, pointers, objects, code) in [
+            ("MF:14", true, false, Some("UDI071")), ("MF:14", false, true, Some("UDI071")), ("MF:13", true, false, Some("UDI071")), ("MF:14", false, false, None),
+            ("MF:SX2.2", false, true, Some("UDI072")), ("MF:OC4.1", true, true, Some("UDI072")), ("MF:NE3.0", false, true, Some("UDI072")), ("MF:SX2.2", true, false, None),
+            ("MF:SX5.0", true, true, None), ("MF:15", true, true, None), ("MF", true, true, None),
+        ] {
+            let asked = |level: &str| {
+                let mut rules = (*Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
+                rules.unspecified.take(level).unwrap();
+                Settings::new(Arc::new(rules)).initialize_asks("A", pointers, objects)
+            };
+            for level in ["refuse", "measured"] {
+                match (asked(level), code) {
+                    (Ok(()), None) => {}
+                    (Err(why), Some(code)) if why.starts_with("not supported: INITIALIZE of A, ") && why.contains(&format!("({code} ")) => {}
+                    (other, _) => panic!("{syntax} {level}: {other:?}"),
+                }
+            }
+            crate::unspecified::take_reached();
+            assert_eq!(asked("unguaranteed"), Ok(()), "{syntax}");
+            let noticed: Vec<String> = crate::unspecified::take_reached().into_iter().map(|(n, _)| n.code).collect();
+            assert_eq!(noticed, code.map(String::from).into_iter().collect::<Vec<_>>(), "{syntax}");
+        }
+    }
+
+    /// Whether INITIALIZE sets pointers: from MF15 on unless NOINITPTR is given, below it only with INITPTR (HRLHLHPDF90B,
+    /// GUID-71314EC2); always with those of level 12 (lhpdf90b), and at 14 once UDI071 is accepted; never up to level 11 (lrpdf9).
+    #[test]
+    fn micro_focus_pointers_by_level_hrlhlhpdf90b_guid_71314ec2() {
+        for (syntax, line, sets) in [
+            ("MF", "", true), ("MF", "MF\"15\"", true), ("MF", "MF\"14\"", false), ("MF", "NOMF", false), ("MF", "DIALECT\"ANS85\"", false),
+            ("MF", "MF\"14\" DIALECT\"MF\"", true), ("MF", "MF\"14\" INITPTR", true), ("MF", "INITPTR MF\"14\"", true), ("MF", "NOINITPTR MF\"15\"", false),
+            ("MF:15", "", true), ("MF:15", "MF\"14\"", false), ("MF:2.1", "MF\"14\"", false), ("MF:2.3", "", true),
+            ("MF:14", "", true), ("MF:SX4.0SP2", "MF\"9\"", true), ("MF:NE5.1", "NOMF", true),
+            ("MF:SX2.2", "", false), ("MF:NE3.0", "", false), ("MF:OC4.1", "", false),
+        ] {
+            let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            assert_eq!(settings.apply(&Line::Set(line.into()), Place::BeforeAll), Vec::<String>::new(), "{syntax} {line}");
+            assert_eq!(settings.initializes_pointers(), sets, "{syntax} {line}");
+        }
+    }
+
     /// The names of 11.0 ("What was new in 11.0", page 28 of the Cumulative Changes of 12.0) do what
     /// the old names do. SIGN"MF" is SIGN"ASCII" (HRCDRHCDIR61 of Visual COBOL 11.0).
     #[test]
@@ -5967,6 +6715,30 @@ mod tests {
             let all = refusals(Dialect::MicroFocus, Line::Set(line.into()), Place::BeforeAll);
             assert!(!all.iter().any(|r| r.contains("FLAGSTD")), "{line}: {all:?}");
         }
+        // "FLAG and FLAGSTD provide similar functionality and thus only one can be used" (HRCDRHCDIR3E): refused where both hold
+        // after the whole line, in any order, and their flags are errors.
+        let both = |line: &str| {
+            let mut settings = Settings::new(Rules::of(Dialect::MicroFocus));
+            assert_eq!(settings.apply(&Line::Set(line.into()), Place::BeforeAll), [""; 0], "{line}");
+            settings.flags_by_both()
+        };
+        for (line, flag, severity) in [
+            (r#"DIALECT"ANS85" FLAG"ANS85" FLAGAS"S""#, "ANS85", 'S'),
+            (r#"FLAGAS"E" FLAGSTD"H" FLAG"OSVS""#, "OSVS", 'E'),
+            (r#"FLAG"OSVS" FLAGAS"S" FLAGSTD"H" FLAGSTD"M""#, "OSVS", 'S'),
+            (r#"FLAGSTD"H" NOFLAGSTD FLAG"OSVS" FLAGAS"S" FLAGSTD"M""#, "OSVS", 'S'),
+        ] {
+            let why = format!("not supported: FLAG\"{flag}\" with FLAGSTD and FLAGAS\"{severity}\", as only one of FLAG and FLAGSTD can be used (HRCDRHCDIR3E): give NOFLAG or NOFLAGSTD");
+            assert_eq!(both(line), Some(why), "{line}");
+        }
+        // The one is ended by NO, also after the pair, by DIALECT"MF" (HRCDRHCDIRB7), and FLAGSTD by the list of a dialect which sets FLAG (HRCDRHCDIRBA).
+        for line in [r#"FLAG"OSVS" FLAGSTD"H""#, r#"FLAG"OSVS" FLAGSTD"H" FLAGAS"W""#, r#"FLAG"OSVS" NOFLAG FLAGSTD"H" FLAGAS"S""#, r#"DIALECT"ANS85" NOFLAGSTD FLAG"ANS85" FLAGAS"S""#, r#"DIALECT"ANS85" DIALECT"MF" FLAG"ANS85" FLAGAS"S""#, r#"DIALECT"ANS85" FLAG"ANS85" FLAGAS"S" NOFLAGSTD"#, r#"FLAG"OSVS" FLAGAS"S" FLAGSTD"H" NOFLAG"#, r#"FLAG"OSVS" FLAGAS"S" FLAGSTD"H" NOFLAGAS"#] {
+            assert_eq!(both(line), None, "{line}");
+        }
+        // By the list of a dialect which is itself refused here.
+        let mut settings = Settings::new(Rules::of(Dialect::MicroFocus));
+        settings.apply(&Line::Set(r#"FLAGAS"S" FLAGSTD"H" DIALECT"OSVS""#.into()), Place::BeforeAll);
+        assert_eq!(settings.flags_by_both(), None);
     }
 
     /// The directives which the books of a level do not have (see MF_LEVELS) are refused when they are
@@ -6163,6 +6935,9 @@ mod tests {
         for line in ["ALPHA-LIT-CONT\"CR\"", "ALPHA-LIT-CONT\"margin\"", "BINLIT\"BOOLEAN\"", "BINLIT(NUMERIC)"] {
             assert_eq!(refusals(Dialect::MicroFocus, Line::Set(line.into()), Place::InProgram), [""; 0], "{line}");
         }
+        for (line, are_boolean) in [("BINLIT\"BOOLEAN\"", Some(true)), ("BINLIT(NUMERIC)", Some(false)), ("NOSPZERO", None)] {
+            assert_eq!(with(Dialect::MicroFocus, Line::Set(line.into())).binary_literals_are_boolean, are_boolean, "{line}");
+        }
         assert!(!refusals(Dialect::MicroFocus, Line::Set("ALPHA-LIT-CONT\"LF\"".into()), Place::BeforeAll).is_empty());
         // RUNTIME-ENCODING has no UTF16 (GUID-12D27CD2), and is before the program; SOURCE-ENCODING is
         // only from outside the source (GUID-8D8BB85B).
@@ -6247,8 +7022,8 @@ mod tests {
         assert_eq!(of("DBSPACE\"MIXED\" DBSPACE"), (true, false));
         assert_eq!(of("DBSPACE\"MIXED\" NODBSPACE"), (false, false));
         assert_eq!(of("NCHAR\"2\" DBSPACE\"MIXED\""), (true, true));
-        assert_eq!(dbspace_by("DBSPACE", &["\"MIXED\""]), Some(true));
-        assert_eq!(dbspace_by("DBSPACE", &["mixed"]), Some(true));
+        assert_eq!(dbspace_by("DBSPACE", &["\"MIXED\""], false), Some(true));
+        assert_eq!(dbspace_by("DBSPACE", &["mixed"], false), Some(true));
         let refused = |text: &str| refusals(Dialect::MicroFocus, Line::Set(text.into()), Place::BeforeAll);
         for (text, last) in [("DBSPACE\"MIXED\" NCHAR\"2\"", "NCHAR\"2\""), ("DBSPACE\"MIXED\" JAPANESE", "JAPANESE"), ("DBSPACE\"MIXED\" SAA", "SAA")] {
             let all = refused(text);
@@ -6604,10 +7379,21 @@ mod tests {
         for syntax in ["MF:13", "MF:15"] {
             assert_eq!(applied(syntax, "DIALECT\"ANS85\"").1, [coms85], "{syntax}");
         }
-        // Level 11: the lists of cyadir are refused for what they set: NOAPOST, which the page of APOST there does not have,
-        // and CURRENT-DATE"MMDDYYYY".
+        // Level 11 (cyadir of Server Express 2.0 and 2.2 SP1): with DIALECT"MF" programs do the same as without it. NOAPOST in
+        // its list is QUOTE, which is there too, so an APOST before it is undone and one after it counts. By itself NOAPOST is
+        // no directive: the page of APOST has no NO form. MF"11" in the list is not the default, MF"10", but changes nothing
+        // here (see `apply_in_source`). DIALECT"ANS85" is refused for CURRENT-DATE"MMDDYYYY".
         for syntax in ["MF:11", "MF:SX2.2", "MF:SX2.0"] {
-            assert_eq!(applied(syntax, "DIALECT\"MF\"").1, ["not supported: the option DIALECT\"MF\", as it sets NOAPOST: not supported: the option NOAPOST"], "{syntax}");
+            for line in ["DIALECT\"MF\"", "APOST DIALECT\"MF\""] {
+                let (settings, out) = applied(syntax, line);
+                assert_eq!(out, Vec::<String>::new(), "{syntax}: {line}");
+                assert!(settings.does_same(&Settings::new(rules(syntax))), "{syntax}: {line}");
+                assert!(!settings.fast_init, "{syntax}: {line}");
+            }
+            let (settings, out) = applied(syntax, "DIALECT\"MF\" APOST");
+            assert_eq!(out, Vec::<String>::new(), "{syntax}");
+            assert!(settings.does_same(&applied(syntax, "APOST").0) && !settings.does_same(&Settings::new(rules(syntax))), "{syntax}");
+            assert_eq!(applied(syntax, "NOAPOST").1, ["not supported: the option NOAPOST"], "{syntax}");
             assert_eq!(
                 applied(syntax, "DIALECT\"ANS85\"").1,
                 ["not supported: the option DIALECT\"ANS85\", as it sets CURRENTDATE\"MMDDYYYY\": not supported: the option CURRENTDATE\"MMDDYYYY\", as the special register CURRENT-DATE of OS/VS COBOL is not supported here (HRCDRHCDIR2C)"],
@@ -6826,22 +7612,43 @@ mod tests {
         assert_eq!(outside("MF:2.3U2", "SOURCE-ENCODING\"OEM\""), Encoding::Oem);
     }
 
-    /// ARITHMETIC: "$SET: 不可" on its page of Enterprise Developer 2.2 and 2.2 Update 1 (HRCDRHCDIR1A of ED22 and
-    /// ED22U1; levels 16 and 17 alone), so refused in any $SET there; "初期" in 2.1 and from 2.2 Update 2 on, so taken
-    /// before the first program. From outside the source it is taken; a DIALECT which sets it is not refused for it.
+    /// ARITHMETIC: "$SET: No" in cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1, rhcdir1a of REUZE Developer 6.0d
+    /// (level 14) and HRCDRHCDIR1A of Studio Enterprise Edition 6.0 SP1 (level 15), "$SET: 不可" on its page of
+    /// Enterprise Developer 2.2 and 2.2 Update 1 (HRCDRHCDIR1A of ED22 and ED22U1; levels 16 and 17 alone), so a value which
+    /// changes something is refused in any $SET there, and one which changes nothing is taken with a warning; "初期" in 2.1 and
+    /// from 2.2 Update 2 on, so taken before the first program. From outside the source it is taken; a DIALECT which sets it
+    /// is not refused for it. Level 13, of which no page is here, is as 12 and 14.
     #[test]
-    fn micro_focus_arithmetic_not_in_set_2_2_hrcdrhcdir1a() {
-        let at = |syntax: &str, text: &str, place: Place| Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax)).apply(&Line::Set(text.into()), place);
-        let why = "not supported: the option ARITHMETIC\"OSVS\", in the source, as its page of 2.2 and 2.2 Update 1 does not let it be in $SET (HRCDRHCDIR1A of Enterprise Developer 2.2 and 2.2 Update 1: \"$SET: 不可\")";
-        for syntax in ["MF:2.2", "MF:2.2U1", "MF:16", "MF:17"] {
+    fn micro_focus_arithmetic_not_in_set_cyadir_hrcdrhcdir1a() {
+        let after = |syntax: &str, outside: &str, text: &str, place: Place| {
+            let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            assert_eq!(settings.apply(&Line::Set(outside.into()), Place::Outside), [""; 0], "{syntax} {outside}");
+            let before = settings.rules.run.precision;
+            let given = settings.apply_in_source(&Line::Set(text.into()), place);
+            (given, before == settings.rules.run.precision)
+        };
+        let page = "its page does not let it be in $SET (HRCDRHCDIR1A of Studio Enterprise Edition 6.0 SP1 and of Enterprise Developer 2.2 and 2.2 Update 1, rhcdir1a of REUZE Developer 6.0d, cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1)";
+        let why = |text: &str| format!("not supported: the option {text}, in the source, as {page}, and it changes how arithmetic expressions are evaluated: give it outside the source, as with --directives");
+        let warning = format!("the directive ARITHMETIC\"MF\" in the source is taken here, but {page}");
+        let (osvs, mf) = ("ARITHMETIC\"OSVS\"", "ARITHMETIC\"MF\"");
+        for syntax in ["MF:3.2", "MF:OC4.1", "MF:10", "MF:SX2.0", "MF:SX2.2", "MF:11", "MF:NE4.0", "MF:SX4.0SP2", "MF:SX5.0", "MF:NE5.1", "MF:12", "MF:13", "MF:14", "MF:15", "MF:2.2", "MF:2.2U1", "MF:16", "MF:17"] {
             for place in [Place::BeforeAll, Place::BetweenPrograms, Place::InProgram] {
-                assert_eq!(at(syntax, "ARITHMETIC\"OSVS\"", place), [why], "{syntax} {place:?}");
+                assert_eq!(after(syntax, "", osvs, place), ((vec![why(osvs)], vec![]), true), "{syntax} {place:?}");
+                assert_eq!(after(syntax, "", "ARITHMETIC(VSC2)", place), ((vec![why("ARITHMETIC(VSC2)")], vec![]), true), "{syntax} {place:?}");
+                // The default changes nothing, unless another value was given outside.
+                assert_eq!(after(syntax, "", mf, place), ((vec![], vec![warning.clone()]), true), "{syntax} {place:?}");
+                assert_eq!(after(syntax, osvs, mf, place), ((vec![why(mf)], vec![]), true), "{syntax} {place:?}");
             }
-            assert_eq!(at(syntax, "ARITHMETIC\"OSVS\"", Place::Outside), [""; 0], "{syntax}");
-            assert_eq!(at(syntax, "DIALECT\"MF\"", Place::BeforeAll), [""; 0], "{syntax}");
+            // A value which is on no page is refused as such.
+            assert_eq!(after(syntax, "", "ARITHMETIC\"X\"", Place::BeforeAll), ((vec!["not supported: the option ARITHMETIC\"X\"".to_string()], vec![]), true), "{syntax}");
+            assert_eq!(after(syntax, "", osvs, Place::Outside), ((vec![], vec![]), false), "{syntax}");
+        }
+        for syntax in ["MF:2.2", "MF:2.2U1", "MF:16", "MF:17"] {
+            assert_eq!(after(syntax, "", "DIALECT\"MF\"", Place::BeforeAll), ((vec![], vec![]), true), "{syntax}");
         }
         for syntax in ["MF:2.1", "MF:2.2U2", "MF:2.3", "MF:2.3U2", "MF:18", "MF"] {
-            assert_eq!(at(syntax, "ARITHMETIC\"OSVS\"", Place::BeforeAll), [""; 0], "{syntax}");
+            assert_eq!(after(syntax, "", osvs, Place::BeforeAll), ((vec![], vec![]), false), "{syntax}");
+            assert_eq!(after(syntax, "", mf, Place::BeforeAll), ((vec![], vec![]), true), "{syntax}");
         }
     }
 
@@ -7040,8 +7847,49 @@ mod tests {
             let why = of_version(&format!("MF:{level}"), Some(Platform::Windows), "").unwrap_err();
             assert!(why.contains(&format!("the page of DBCS of level {level} gives NODBCS")), "{level}: {why}");
         }
-        for syntax in ["MF:5.0", "MF:20", "MF:12"] {
+        // Before 2.1 the page has the platform of its product: rhcdir2i gives DBCS"3" for Net Express 5.1 WrapPack 1 (level
+        // 12) and REUZE Developer 6.0d (level 14), both for Windows, and NODBCS for Server Express 4.0 to 5.1 WrapPack 2,
+        // for UNIX, where DIALECT"MF" (rhcdirb7) contradicts it as later.
+        // So there the point UDI007 is on UNIX only.
+        for syntax in ["MF", "MF:12", "MF:SX4.0SP2", "MF:14", "MF:15", "MF:5.0", "MF:20", "MF:11.0"] {
             assert_eq!(of_version(syntax, Some(Platform::Windows), ""), Ok(3), "{syntax}");
+            let why = of_version(syntax, Some(Platform::Unix), "").unwrap_err();
+            assert!(why.contains("on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I)") && why.contains("give DBCS or NODBCS in the program, DBCS\"3\" if it is to have PIC N"), "{syntax}: {why}");
+            assert!(why.contains("(UDI007 unspecified.directives.dbcs-default-2x, unknown: ") && why.contains("--unspecified UDI007=<level> accepts it with unguaranteed"), "{syntax}: {why}");
+            assert_eq!(of_version(syntax, Some(Platform::Unix), "NODBCS"), Ok(0), "{syntax}");
+            assert_eq!(of_version(syntax, Some(Platform::Unix), "DBCS\"3\""), Ok(3), "{syntax}");
+        }
+        // Level 11: the page of DBCS and DIALECT"ANS85", the default dialect, which has NOMF too, both give NODBCS (cyadir of
+        // Server Express 1.0 to 2.2 SP1, DBCS and DIALECT).
+        for syntax in ["MF:SX2.0", "MF:SX2.2", "MF:11"] {
+            assert_eq!(of_version(syntax, Some(Platform::Unix), ""), Ok(0), "{syntax}");
+            assert_eq!(of_version(syntax, Some(Platform::Unix), "DBCS\"3\""), Ok(3), "{syntax}");
+        }
+        // Levels 8 to 10: no DIALECT, and the default of MF, MF"9" (System Reference Volume 2, B2433-90046) and MF"10" (cyadir
+        // of Object COBOL 4.1), sets DBCS"3" against the page of DBCS, "Environment: All": UDI007 on every platform. Level 11 on
+        // Windows has the defaults of Object COBOL 4.0, and NODIALECT (mcdire of Net Express 3.0 and 3.1): UDI007 too.
+        let every = [Some(Platform::Windows), Some(Platform::Unix), None];
+        let old = ["MF:8", "MF:9", "MF:10", "MF:3.2", "MF:OC4.1"].into_iter().flat_map(|s| every.map(|p| (s, p)));
+        for (syntax, platform) in old.chain(["MF:11", "MF:NE3.0", "MF:NE3.1"].map(|s| (s, Some(Platform::Windows)))) {
+            let why = of_version(syntax, platform, "").unwrap_err();
+            assert!(why.contains("gives NODBCS as the default on every platform, but the default of MF, above 7, sets DBCS\"3\" (") && why.contains("give DBCS or NODBCS in the program, DBCS\"3\" if"), "{syntax} {platform:?}: {why}");
+            assert!(why.contains("(UDI007 unspecified.directives.dbcs-default-2x, unknown: ") && !why.contains("DIALECT\"MF\", the default dialect, sets DBCS\"3\" (HRCDRHCDIR2P"), "{syntax} {platform:?}: {why}");
+            assert_eq!(why.contains("(mcdire), and the page of DBCS of level 10"), ["MF:11", "MF:NE3.0", "MF:NE3.1"].contains(&syntax), "{syntax}: {why}");
+            assert_eq!(of_version(syntax, platform, "NODBCS"), Ok(0), "{syntax} {platform:?}");
+            assert_eq!(of_version(syntax, platform, "DBCS\"3\""), Ok(3), "{syntax} {platform:?}");
+        }
+        // Level 11 without a platform: DBCS"3" is the default on neither, so the platform alone does not help.
+        for syntax in ["MF:11", "MF:SX2.2", "MF:NE3.1"] {
+            let why = of_version(syntax, None, "").unwrap_err();
+            assert!(why.contains("at level 11 NODBCS is the default on UNIX") && why.contains("do not tell the platform: give DBCS\"3\" in the program") && !why.contains("DBCS\"3\" on Windows"), "{syntax}: {why}");
+            assert_eq!(of_version(syntax, None, "DBCS\"3\""), Ok(3), "{syntax}");
+        }
+        // Up to level 7 DBCS"3" would be wrong, as MF"7" sets DBCS"2" by the same pages, and nothing below it sets DBCS.
+        for (syntax, platform) in ["MF:1", "MF:5", "MF:7"].into_iter().flat_map(|s| every.map(|p| (s, p))) {
+            let why = of_version(syntax, platform, "").unwrap_err();
+            assert!(why.contains("MF\"7\" set DBCS\"2\"") && why.contains("give DBCS or NODBCS in the program, DBCS\"3\" if it is to have PIC N, PIC G and DBCS literals") && !why.contains("UDI007"), "{syntax} {platform:?}: {why}");
+            assert_eq!(of_version(syntax, platform, "NODBCS"), Ok(0), "{syntax} {platform:?}");
+            assert_eq!(of_version(syntax, platform, "DBCS\"3\""), Ok(3), "{syntax} {platform:?}");
         }
         // unguaranteed takes DBCS"3", what DIALECT"MF" sets, with the warning of UDI007; measured stays refused, as no
         // source may be measured for Micro Focus; a level given is not the point.
@@ -7058,13 +7906,21 @@ mod tests {
             s.dbcs_level_noticed()
         };
         for levels in [&["UDI007=unguaranteed"][..], &["unguaranteed"], &["UDI=unguaranteed"]] {
-            let (level, notice) = with_policy("MF:2.3", levels, "").unwrap();
-            let notice = notice.unwrap();
-            assert_eq!((level, notice.code.as_str(), notice.value.as_str()), (3, "UDI007", "3"), "{levels:?}");
-            assert!(notice.text.contains("3 is used, which no manual guarantees"), "{}", notice.text);
+            for syntax in ["MF:9", "MF:3.2", "MF:OC4.1", "MF:2.3", "MF:12", "MF:14", "MF:5.0", "MF:11.0", "MF"] {
+                let (level, notice) = with_policy(syntax, levels, "").unwrap();
+                let notice = notice.unwrap();
+                assert_eq!((level, notice.code.as_str(), notice.value.as_str()), (3, "UDI007", "3"), "{syntax} {levels:?}");
+                assert!(notice.text.contains("3 is used, which no manual guarantees"), "{}", notice.text);
+            }
+            assert_eq!(with_policy("MF:SX2.2", levels, ""), Ok((0, None)), "{levels:?}");
+            assert!(with_policy("MF:7", levels, "").is_err(), "{levels:?}");
         }
-        let why = with_policy("MF:2.3U2", &["UDI007=measured"], "").unwrap_err();
-        assert!(why.contains("measured was asked, but no source may be measured for MF"), "{why}");
+        for syntax in ["MF:3.2", "MF:2.3U2", "MF:12", "MF:5.0"] {
+            let why = with_policy(syntax, &["UDI007=measured"], "").unwrap_err();
+            assert!(why.contains("measured was asked, but no source may be measured for MF"), "{syntax}: {why}");
+        }
+        assert_eq!(with_policy("MF:12", &["UDI007=unguaranteed"], "NODBCS"), Ok((0, None)));
+        assert_eq!(with_policy("MF:12", &["UDI007=unguaranteed"], "DBCS\"3\""), Ok((3, None)));
         assert_eq!(with_policy("MF:2.3", &["UDI007=unguaranteed"], "NODBCS"), Ok((0, None)));
         assert_eq!(with_policy("MF:5.0", &["UDI007=unguaranteed"], "DBCS\"2\""), Ok((2, None)));
     }
@@ -7147,6 +8003,50 @@ mod tests {
             assert!(settings(directives).is_ok_and(|all| !all.is_empty()), "{dialect}");
             assert!(MF_DIALECTS[..i].iter().all(|(d, _)| d != dialect), "{dialect}");
         }
+        for (i, (dialect, directives)) in CYADIR_DIALECTS.iter().enumerate() {
+            assert!(settings(directives).is_ok_and(|all| all.len() >= 40), "{dialect}");
+            assert!(CYADIR_DIALECTS[..i].iter().all(|(d, _)| d != dialect), "{dialect}");
+        }
+    }
+
+    /// Which list each dialect has by the version, for the grammars: the books are those of the settings from level 16 on
+    /// (HRCDRHCDIRB0 to BC) and for MF and ANS85 before it (rhcdirb7, rhcdirb0, cyadir); the others have cyadir of Server
+    /// Express 2.2 SP1 at level 11 and the pages of Enterprise Developer 2.1 (rhcdirb0 to bc of REUZE Developer 6.0d) from 12 on.
+    #[test]
+    fn micro_focus_dialects_for_the_grammars_hrcdrhcdir2p() {
+        let has = |dialect: &str, version: Option<&str>, item: &str| {
+            micro_focus_dialect_at(dialect, version).unwrap_or_else(|| panic!("{dialect} {version:?}")).split_whitespace().any(|i| i == item)
+        };
+        // COMS85 up to 4.0.
+        for (version, coms85) in [(Some("11"), true), (Some("12"), true), (Some("14"), true), (Some("16"), true), (Some("19"), true), (Some("20"), false), (Some("24"), false), (None, false)] {
+            for dialect in ["ANS85", "COBOL370", "VSC23"] {
+                assert_eq!(has(dialect, version, "COMS85"), coms85, "{dialect} {version:?}");
+            }
+        }
+        for dialect in ["ENTCOBOL", "MVS", "OS390"] {
+            assert!(has(dialect, Some("12"), "COMS85") && !has(dialect, Some("20"), "COMS85"), "{dialect}");
+        }
+        // NOFLAGSTD and NOPROGID-COMMENT, but for the dialects of a mainframe of IBM in cyadir.
+        for dialect in ["OSVS", "DOSVS", "VSC21", "VSC24", "COBOL370"] {
+            for item in ["NOFLAGSTD", "NOPROGIDCOMMENT"] {
+                assert!(!has(dialect, Some("SX2.0"), item) && !has(dialect, Some("11"), item), "{dialect} {item}");
+                assert!(has(dialect, Some("12"), item) && has(dialect, Some("16"), item) && has(dialect, None, item), "{dialect} {item}");
+            }
+        }
+        for dialect in ["BS2000", "BS2000-OFFLOAD", "bs2000offload"] {
+            assert!(has(dialect, Some("11"), "ISO2000") && has(dialect, Some("12"), "ISO2002"), "{dialect}");
+        }
+        // The names: COB370 on the page of 2.1 to 2.3 Update 2 (HRCDRHCDIRB3), ISO2000 of cyadir, ROCKET.
+        assert_eq!(micro_focus_dialect_at("cob371", Some("18")), micro_focus_dialect_at("COBOL371", Some("18")));
+        assert!(micro_focus_dialect_at("COB371", Some("19")).is_none() && micro_focus_dialect_at("COB371", Some("11")).is_none());
+        assert!(has("ISO2000", Some("11"), "ISO2000") && micro_focus_dialect_at("ISO2000", Some("12")).is_none() && micro_focus_dialect_at("ISO2000", None).is_none());
+        for version in [Some("11"), Some("12"), Some("20"), None] {
+            assert_eq!(micro_focus_dialect_at("Rocket", version), micro_focus_dialect_at("MF", version), "{version:?}");
+            assert!(micro_focus_dialect_at("OTHER", version).is_none());
+        }
+        assert_eq!(micro_focus_dialect_at("MF", None), micro_focus_dialect("MF"));
+        assert_eq!(micro_focus_dialect_at("ANS85", Some("NE3.0")), micro_focus_dialect_at("ANS85", Some("11")));
+        assert_ne!(micro_focus_dialect_at("ANS85", Some("SX2.0")), micro_focus_dialect_at("ANS85", Some("11")));
     }
 
     /// The directives in the source which change what a program does and stay refused, each with why; what was
@@ -7265,6 +8165,79 @@ mod tests {
             let why = codes.iter().find(|(w, _)| *w == wrong).map_or(why.to_string(), |(_, code)| point(code, why));
             assert_eq!(refused(wrong), [format!("not supported: the option {wrong}, {why}")], "{wrong}");
         }
+    }
+
+    /// Values by product: SSRANGE"3" came with 3.0 (Cumulative Changes of 12.0, HRCDRHCDIR6Q); whether SSRANGE"2" is there before
+    /// 3.0 is the point UDI073, and COMP-6"3" before 2.2 Update 2 (the list of ACU, GUID-338E190E; HRCDRHCDIR21) the point UDI074. DEFAULTBYTE"255" cannot be
+    /// used (HRCDRHCDIR2L from 5.0 on), and PROTECT-LINKAGE is not supported on UNIX (HRCDRHCDIR5A from 5.0 on).
+    #[test]
+    fn values_by_product_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hrcdrhcdir2l_hrcdrhcdir5a() {
+        let applied = |syntax: &str, platform: Option<Platform>, line: &str| {
+            let mut rules = (*Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
+            rules.platform = platform;
+            let mut settings = Settings::new(Arc::new(rules));
+            let out = settings.apply(&Line::Set(line.into()), Place::BeforeAll);
+            (settings, out)
+        };
+        let refused = |syntax: &str, line: &str, why: &str| {
+            assert_eq!(applied(syntax, None, line).1, [format!("not supported: the option {line}, {why}")], "{syntax} {line}");
+        };
+        let taken = |syntax: &str, line: &str| {
+            let (settings, out) = applied(syntax, None, line);
+            assert_eq!(out, Vec::<String>::new(), "{syntax} {line}");
+            settings
+        };
+        // A point: refused with its code at the levels refuse and measured, taken with a warning at unguaranteed.
+        let untold = |syntax: &str, line: &str, why: &str, code: &str| {
+            use crate::unspecified::{take_reached, Level, Policy};
+            for level in Level::ALL {
+                take_reached();
+                let mut rules = (*Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
+                rules.unspecified = Policy::all(level);
+                let out = Settings::new(Arc::new(rules)).apply(&Line::Set(line.into()), Place::BeforeAll);
+                let reached: Vec<String> = take_reached().into_iter().map(|(n, _)| n.code).collect();
+                if level == Level::Unguaranteed {
+                    assert_eq!((out, reached), (Vec::new(), vec![code.to_string()]), "{syntax} {line}");
+                } else {
+                    let start = format!("not supported: the option {line}, {why} ({code} unspecified.directives.");
+                    assert!(matches!(out.as_slice(), [one] if one.starts_with(&start)) && reached.is_empty(), "{syntax} {line} {level:?}: {out:?}");
+                }
+            }
+        };
+        for syntax in ["MF:SX2.0", "MF:12", "MF:15", "MF:2.1", "MF:2.2U2", "MF:2.3", "MF:2.3U2", "MF:18"] {
+            refused(syntax, "SSRANGE\"3\"", SSRANGE_3_FROM_3_0);
+            untold(syntax, "SSRANGE\"2\"", SSRANGE_2_UNTOLD, "UDI073");
+            assert!(!taken(syntax, "SSRANGE").allows_empty_parts && !taken(syntax, "SSRANGE\"1\"").allows_empty_parts, "{syntax}");
+        }
+        for syntax in ["MF:3.0", "MF:19", "MF:4.0", "MF:5.0", "MF:11.0", "MF"] {
+            assert!(taken(syntax, "SSRANGE\"3\"").allows_empty_parts && !taken(syntax, "SSRANGE\"2\"").allows_empty_parts, "{syntax}");
+        }
+        for syntax in ["MF:OC4.1", "MF:12", "MF:2.1", "MF:2.2U1", "MF:17"] {
+            untold(syntax, "COMP-6\"3\"", COMP_6_3_UNTOLD, "UDI074");
+            taken(syntax, "COMP-6\"1\" COMP-6\"2\"");
+        }
+        for syntax in ["MF:2.2U2", "MF:2.3", "MF:18", "MF:4.0", "MF:5.0", "MF"] {
+            taken(syntax, "COMP-6\"3\"");
+        }
+        for syntax in ["MF:12", "MF:2.1", "MF:2.3U2", "MF:4.0"] {
+            refused(syntax, "DEFAULTBYTE\"255\"", "as 255 cannot be used (HRCDRHCDIR2L of 5.0 to 11.0; the page of 2.1 to 4.0 and those before it give no range of values)");
+        }
+        for syntax in ["MF:5.0", "MF:11.0", "MF"] {
+            refused(syntax, "DEFAULTBYTE\"255\"", "as its value has to be a number from 0 to 254, and 255 cannot be used (HRCDRHCDIR2L)");
+        }
+        for syntax in ["MF:2.1", "MF"] {
+            refused(syntax, "DEFAULTBYTE\"256\"", "as its value has to be a number from 0 to 254, and 255 cannot be used (HRCDRHCDIR2L)");
+            assert_eq!(taken(syntax, "DEFAULTBYTE\"254\"").rules.run.first_value, Some(crate::FirstValue::Byte(254)), "{syntax}");
+        }
+        let on_unix = ["not supported: the option PROTECT-LINKAGE, as it is not supported on UNIX (the note of HRCDRHCDIR5A from 5.0 on)"];
+        for syntax in ["MF:5.0", "MF:11.0", "MF"] {
+            assert_eq!(applied(syntax, Some(Platform::Unix), "PROTECT-LINKAGE").1, on_unix, "{syntax}");
+        }
+        for (syntax, platform) in [("MF:2.3U2", Some(Platform::Unix)), ("MF:4.0", Some(Platform::Unix)), ("MF:5.0", Some(Platform::Windows)), ("MF", Some(Platform::Windows)), ("MF", None)] {
+            let out = applied(syntax, platform, "PROTECT-LINKAGE").1;
+            assert!(matches!(out.as_slice(), [one] if one.contains("as the positions of a parameter which the caller does not pass are undefined (HRCDRHCDIR5A) (UDI040 ")), "{syntax} {platform:?}: {out:?}");
+        }
+        assert_eq!(applied("MF", Some(Platform::Unix), "NOPROTECT-LINKAGE").1, [""; 0]);
     }
 
     /// DIRECTIVES-IN-COMMENTS and its default NODIRECTIVES-IN-COMMENTS (HRCDRHCDIR2S of Visual COBOL 8.0 and 11.0) change
@@ -7647,17 +8620,36 @@ mod tests {
             let all = mf(line);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {line}")) && all[0].contains(why), "{line}: {all:?}");
         };
-        // HRCDRHCDIR1E: ASSIGN-PRINTER with its empty value; its default changes nothing.
+        // HRCDRHCDIR1E: ASSIGN-PRINTER with its empty value or the name of a file; its default changes nothing.
         refused("ASSIGN-PRINTER", "as it has the name of a file, or the empty value () or \"\" (HRCDRHCDIR1E)");
-        refused("ASSIGN-PRINTER\"LPT1\"", "as only its empty value is done here, not the name of a file");
-        refused("ASSIGN-PRINTER(LPT1)", "(HRCDRHCDIR1E)");
+        // The name keeps its case, and may have a path and an extension; the last of the forms counts.
+        let file = |line: &str| {
+            let s = set(line);
+            (s.names_printer_files, s.printer_file)
+        };
+        for (line, name) in [
+            ("ASSIGN-PRINTER\"Out.prt\"", "Out.prt"),
+            ("ASSIGN-PRINTER(Out.prt)", "Out.prt"),
+            ("assignprinter \"/var/spool/My File(1).prt\"", "/var/spool/My File(1).prt"),
+            ("ASSIGN-PRINTER() ASSIGN-PRINTER\"b\"", "b"),
+            ("ASSIGN-PRINTER\"a\" PRINT-EXT\"PRN\" ASSIGN-PRINTER\"b\"", "b"),
+        ] {
+            assert_eq!(file(line), (false, Some(name.to_string())), "{line}");
+        }
+        assert_eq!(file("ASSIGN-PRINTER\"a\" ASSIGN-PRINTER()"), (true, None));
+        assert_eq!(file("ASSIGN-PRINTER\"a\" NOASSIGN-PRINTER"), (false, None));
         assert!(!set("NOASSIGN-PRINTER").names_printer_files && !set("ASSIGN-PRINTER() NOASSIGN-PRINTER").names_printer_files);
         assert!(set("ASSIGN-PRINTER()").names_printer_files && set("ASSIGN-PRINTER\"\"").names_printer_files && set("assignprinter ()").names_printer_files);
         // HRCDRHCDIR58: PRINT-EXT, whose value keeps its case; NOPRINT-EXT is the default.
         let extension = |line: &str| set(line).print_extension;
         assert_eq!((extension("PRINT-EXT\"Lst\"").as_deref(), extension("PRINT-EXT(PRN)").as_deref()), (Some("Lst"), Some("PRN")));
         assert_eq!((extension("PRINT-EXT\"Lst\" NOPRINT-EXT"), extension("NOPRINT-EXT")), (None, None));
-        refused("PRINT-EXT\"\"", "as its value is an extension (HRCDRHCDIR58)");
+        refused("ASSIGN-PRINTER(\"\")", "as it has the name of a file, or the empty value () or \"\" (HRCDRHCDIR1E)");
+        refused("ASSIGN-PRINTER(\" \")", "as a parameter in parentheses cannot have spaces (HHBUCHCOMP08");
+        refused("ASSIGN-PRINTER\" \"", "as it has the name of a file, or the empty value () or \"\" (HRCDRHCDIR1E)");
+        for none in ["PRINT-EXT\"\"", "PRINT-EXT\" \"", "PRINT-EXT(\"\")"] {
+            refused(none, "as its value is an extension (HRCDRHCDIR58)");
+        }
         // Both pages: "$SET: Any", so also between programs and in one.
         for place in [Place::Outside, Place::BeforeAll, Place::BetweenPrograms, Place::InProgram] {
             let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
@@ -7742,7 +8734,7 @@ mod tests {
         ] {
             refused(line, why);
         }
-        // HRCDRHCDIR1Q, 2N, 26: what these NO forms do is done here already.
+        // HRCDRHCDIR1Q, 26: what these NO forms do is done here already; 2N is below.
         set("NOCANCELLBR NODETECT-LOCK NOCONVSPACE");
         // HRCDRHCDIR8Q: FLAGMIG gives warnings only.
         assert_eq!(mf("FLAGMIG NOFLAGMIG"), [""; 0]);
@@ -7907,6 +8899,29 @@ mod tests {
         assert!(!plain.shares_files && !set(Dialect::MicroFocus, "WRITELOCK").shares_files);
         assert!(set(Dialect::MicroFocus, "AUTOLOCK").shares_files && set(Dialect::MicroFocus, "FILESHARE").shares_files);
         assert!(!set(Dialect::MicroFocus, "AUTOLOCK NOAUTOLOCK").shares_files && !set(Dialect::MicroFocus, "FILESHARE NOFILESHARE").shares_files);
+        // HRCDRHCDIR7C, HRCDRHCDIR36, HRCDRHCDIR2N and HRCDRHCDIR5P: the locks for records.
+        let locks = |text: &str| {
+            let s = set(Dialect::MicroFocus, text);
+            (s.write_locks, s.detects_locks, s.retries_locks)
+        };
+        assert_eq!((plain.write_locks, plain.detects_locks, plain.retries_locks), (false, true, false));
+        assert_eq!((locks("WRITELOCK"), locks("FILESHARE"), locks("AUTOLOCK")), ((true, true, false), (true, true, false), (false, true, false)));
+        assert_eq!((locks("WRITELOCK NOWRITELOCK"), locks("WRITELOCK NOFILESHARE")), ((false, true, false), (false, true, false)));
+        assert_eq!((locks("NODETECTLOCK"), locks("RETRYLOCK"), locks("RETRYLOCK NORETRYLOCK")), ((false, false, false), (false, true, true), (false, true, false)));
+        assert_eq!((locks("RM\"ANSI\"").2, locks("RM\"ANSI\" NORM").2), (true, false));
+        // For which files, by FILE STATUS and a USE which names the file: HRCDRHCDIR5P of 2.3 Update 1 and later, and the page before that.
+        let repeats = |syntax: &str, text: &str| {
+            let mut s = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            assert_eq!(s.apply(&Line::Set(text.into()), Place::BeforeAll), [""; 0], "{syntax} {text}");
+            [(false, false), (false, true), (true, false), (true, true)].map(|(status, declared)| s.repeats_reads(status, declared))
+        };
+        for syntax in ["MF", "MF:2.3U1", "MF:2.3U2", "MF:18", "MF:3.0", "MF:12.0"] {
+            assert_eq!((repeats(syntax, "RETRYLOCK"), repeats(syntax, "RM\"ANSI\"")), ([true; 4], [true, true, true, false]), "{syntax}");
+        }
+        for syntax in ["MF:SX5.0", "MF:15", "MF:16", "MF:17", "MF:2.1", "MF:2.2U2", "MF:2.3"] {
+            assert_eq!((repeats(syntax, "RETRYLOCK"), repeats(syntax, "RM\"ANSI\"")), ([false, false, true, false], [false, false, true, false]), "{syntax}");
+        }
+        assert_eq!(repeats("MF", "NORETRYLOCK"), [false; 4]);
         assert_eq!(mf("NOKEYCHECK", Place::BetweenPrograms), [""; 0]);
         // HRCDRHCDIR3N (Visual COBOL 2.3 Update 2): IDXFORMAT is taken with any format, also in a program without
         // indexed files; the OPEN of an indexed file with one other than 0 and 8 is refused by cobaltite-ir. A given "0"
@@ -7953,6 +8968,11 @@ mod tests {
             ("TRUNC\"ANSI\"", "HRCDRHCDIR73"),
             ("ALTER", "HRCDRHCDIR16"),
             ("NOALTER", "HRCDRHCDIR16"),
+            ("MF", "HRCDRHCDIR4E"),
+            ("MF\"24\"", "HRCDRHCDIR4E"),
+            ("MFLEVEL\"12\"", "HRCDRHCDIR4E"),
+            ("LANGLEVEL\"12\"", "HRCDRHCDIR4E"),
+            ("NOMF", "HRCDRHCDIR4E"),
             ("NORWHARDPAGE", "HRCDRHCDIR5T"),
             ("NO-SOURCETABSTOP", "HRCDRHCDIRCE"),
             ("CHARSET\"ASCII\"", "HRCDRHCDIR1T"),
@@ -7976,7 +8996,7 @@ mod tests {
             assert!(!name.contains('-') && !ANYWHERE.contains(name), "{name}");
             assert!(INITIAL[..i].iter().all(|(n, _)| n != name), "{name}");
         }
-        assert_eq!(INITIAL.len(), 135);
+        assert_eq!(INITIAL.len(), 137);
         assert!(INITIAL_EARLY.len() == 10 && INITIAL_EARLY.iter().all(|p| INITIAL.iter().any(|(_, q)| q == p)));
     }
 }

@@ -1,0 +1,9 @@
+exit Some(0)
+ONE
+TWO
+KEPT 00
+LOCKED 1
+LOCKED 2
+LOCKED 3
+READ ONLY 00
+!not supported

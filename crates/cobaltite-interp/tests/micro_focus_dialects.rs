@@ -50,6 +50,103 @@ fn refused(programs: Result<Vec<cobaltite_ir::Program>, Vec<String>>, expected: 
     assert!(errors.iter().any(|e| e.contains(expected)), "{expected}: {errors:?}");
 }
 
+/// With the levels of the policy on points no manual settles, as `UDI071=unguaranteed`.
+fn accepting(source: &str, syntax: &str, levels: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+    let results = parser.parse_string(source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let mut rules = (*Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
+    rules.unspecified.take(levels).unwrap();
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.into(), ..Options::of(Dialect::MicroFocus) });
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+}
+
+/// INITIALIZE of pointers at level 14, where lhpdf90b of REUZE Developer 6.0d and HRLHLHPDF90B of Studio Enterprise Edition 6.0 for
+/// UNIX do not agree: UDI071, for the item, a group and a table with one, before anything runs. Not where it leaves them in any
+/// case: no pointer, one in a REDEFINES, REPLACING of another category.
+#[test]
+fn initialize_pointers_at_level_14_udi071_lhpdf90b_hrlhlhpdf90b() {
+    let data = "01 G.\n  05 GG OCCURS 2.\n    10 P USAGE POINTER.\n  05 X PIC X.\n01 Q USAGE POINTER.\n01 R PIC X.\n01 F.\n  05 FA PIC X(8).\n  05 FP REDEFINES FA USAGE POINTER.\n01 O OBJECT REFERENCE.";
+    let program = |statement: &str| {
+        let procedure = format!("    DISPLAY 'runs'\n    SET P(1) P(2) Q TO ADDRESS OF R\n    MOVE 'x' TO X\n    {statement}\n    IF P(2) = NULL DISPLAY 'NULL' X END-IF\n    IF Q = NULL DISPLAY 'NULL' END-IF");
+        fixed("", data, &procedure)
+    };
+    for (statement, item, accepted) in [
+        ("INITIALIZE G", "G", "runs\nNULL \n"), ("INITIALIZE X Q", "Q", "runs\nNULL\n"), ("INITIALIZE GG(2)", "GG", "runs\nNULLx\n"), ("INITIALIZE O", "O", "runs\n"),
+        ("INITIALIZE G REPLACING DATA-POINTER BY Q", "G", "runs\n"),
+    ] {
+        for syntax in ["MF:14", "MF:13"] {
+            for level in ["refuse", "measured"] {
+                let expected = format!("not supported: INITIALIZE of {item}, which is or has a pointer or an object reference, as the books of level 14 do not agree on whether it sets it (lhpdf90b, HRLHLHPDF90B) (UDI071 unspecified.directives.initialize-pointers-level-14, unknown: ");
+                refused(accepting(&program(statement), syntax, level), &expected);
+            }
+            assert_eq!(shown(accepting(&program(statement), syntax, "UDI071=unguaranteed")), accepted, "{syntax} {statement}");
+        }
+    }
+    for statement in ["INITIALIZE X", "INITIALIZE F", "INITIALIZE G Q REPLACING ALPHANUMERIC BY 'y'"] {
+        assert_eq!(shown(at(&program(statement), "MF:14")), "runs\n", "{statement}");
+    }
+}
+
+/// The level and INITPTR tell whether INITIALIZE makes pointers NULL (HRLHLHPDF90B, GUID-71314EC2); the products of level 12
+/// always do (lhpdf90b), those up to level 11 never (lrpdf9).
+#[test]
+fn initialize_pointers_by_the_level_hrlhlhpdf90b_guid_71314ec2() {
+    let data = "01 G.\n  05 P USAGE POINTER.\n  05 X PIC X.\n01 Q USAGE POINTER.\n01 R PIC X.";
+    let procedure = "    SET P Q TO ADDRESS OF R\n    MOVE 'x' TO X\n    INITIALIZE G Q\n    IF P = NULL AND Q = NULL DISPLAY 'NULL' X END-IF\n    IF P = ADDRESS OF R AND Q = P DISPLAY 'KEPT' X END-IF";
+    for (syntax, line, expected) in [
+        ("MF", "", "NULL \n"), ("MF", "LANGLEVEL\"15\"", "NULL \n"), ("MF", "LANGLEVEL\"14\"", "KEPT \n"), ("MF", "NOMF", "KEPT \n"),
+        ("MF", "LANGLEVEL\"14\" INITPTR", "NULL \n"), ("MF", "LANGLEVEL\"15\" NOINITPTR", "KEPT \n"), ("MF:2.1", "MF\"14\"", "KEPT \n"),
+        ("MF:SX5.0", "MF\"9\"", "NULL \n"), ("MF:SX2.2", "", "KEPT \n"), ("MF:OC4.1", "", "KEPT \n"),
+    ] {
+        assert_eq!(shown(at(&fixed(line, data, procedure), syntax)), expected, "{syntax} {line}");
+    }
+}
+
+/// `--dialect MF:1` and `MF:2`: ALPHABETIC takes no lower-case letters, which MF"3" adds (compatibility-guide-90 of COBOL for UNIX
+/// for HP MPE/iX). With LANGLEVEL"1" and "2" in later products it does, as ANS85, the default, has it at every level (HRCDRHCDIR18,
+/// cyadir).
+#[test]
+fn alphabetic_by_the_level_compatibility_guide_90() {
+    let procedure = "    IF A ALPHABETIC DISPLAY 'A' ELSE DISPLAY '-' END-IF\n    IF B ALPHABETIC DISPLAY 'B' ELSE DISPLAY '-' END-IF";
+    for (syntax, line, expected) in [
+        ("MF", "", "A\nB\n"), ("MF", "LANGLEVEL\"2\"", "A\nB\n"), ("MF", "LANGLEVEL\"1\"", "A\nB\n"), ("MF:OC4.1", "MF\"2\"", "A\nB\n"),
+        ("MF:1", "", "-\nB\n"), ("MF:2", "", "-\nB\n"), ("MF:3", "", "A\nB\n"),
+    ] {
+        assert_eq!(shown(at(&fixed(line, "01 A PIC X(3) VALUE 'aB '.\n01 B PIC X(3) VALUE 'AB '.", procedure), syntax)), expected, "{syntax} {line}");
+    }
+}
+
+/// Which names of 31 characters run: with a level up to 10 none, as it cuts them (HRCDRHCDIR4E), but with the products of
+/// level 11, whose page does not say so (cyadir) and whose words may have 31 characters (lrclan). With those up to level 10 none
+/// at all, whatever the name is of: a word has "not more than 30 characters" (lrclan of Object COBOL 4.1). DIALECT"MF" takes the
+/// place of a level before it, and MF alone is MF"10" at level 11; elsewhere what it does after a level is the point UDI070.
+#[test]
+fn names_of_31_characters_by_the_level_hrcdrhcdir4e_cyadir_lrclan() {
+    let name = "A".repeat(31);
+    let source = fixed("", &format!("01 {name} PIC X."), "    DISPLAY 'OK'");
+    for (syntax, line) in [
+        ("MF:SX2.0", ""), ("MF:SX2.0", "MF\"10\""), ("MF:SX2.2", "MF\"9\" MF"), ("MF:NE3.1", "MF\"10\""),
+        ("MF", "MF\"9\" DIALECT\"MF\""), ("MF:SX2.0", "MF\"9\" DIALECT\"MF\""), ("MF:SX2.2", "MF\"9\" DIALECT\"MF\""),
+    ] {
+        assert_eq!(shown(lowered(&source, syntax, &[line])), "OK\n", "{syntax} {line}");
+    }
+    for syntax in ["MF", "MF:SX5.0", "MF:2.1"] {
+        refused(lowered(&source, syntax, &["MF\"10\""]), "which has more than 30 characters, of which only so many count");
+        refused(lowered(&source, syntax, &["MF\"9\" MF"]), "UDI070 unspecified.directives.mf-without-level");
+    }
+    let paragraph = fixed("", "01 A PIC X.", &format!("    DISPLAY 'runs'.\n{name}.\n    DISPLAY 'OK'"));
+    let expected = format!("not supported: the name {name}, which has more than 30 characters, the most a word has in the books of the products up to level 10 (lrclan of Object COBOL 4.1)");
+    for syntax in ["MF:OC4.1", "MF:3.2", "MF:9"] {
+        for line in ["", "MF\"9\"", "NOMF"] {
+            refused(lowered(&source, syntax, &[line]), &expected);
+            refused(lowered(&paragraph, syntax, &[line]), &expected);
+        }
+        let short = fixed("", &format!("01 {} PIC X.", "A".repeat(30)), "    DISPLAY 'OK'");
+        assert_eq!(shown(at(&short, syntax)), "OK\n", "{syntax}");
+    }
+}
+
 /// HRCDRHCDIRB7: DIALECT"MF" sets FASTINIT from 3.0 on, not in 2.1 to 2.3 Update 2, whose page has neither FASTINIT nor
 /// NOFASTINIT, so that a FASTINIT or NOFASTINIT before it stays. With FASTINIT INITIALIZE gives the other elements of a table
 /// the FILLER of the first (HRLHLHPDF90B, GUID-4ADDAE29). In 2.1 to 2.2 Update 1 it also sets COMP5-BYTE-ORDER"NATIVE", the
@@ -180,6 +277,50 @@ fn perform_type_cob370_up_to_4_0_hrcdrhcdir53() {
     }
 }
 
+/// HRCDRHCDIR53: with PERFORM-TYPE"OSVS" and those like it "the end of a section is regarded as a separate point from the end
+/// of its last paragraph" from Server Express 4.0 SP2 on (rhcdir53 of it, Net Express and Server Express 5.1 and REUZE
+/// Developer 6.0d; HRCDRHCDIR53 of the Remote Development Option and of Visual COBOL 5.0 to 11.0), and "as the same point"
+/// before (cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1, rhcdir53 of Server Express 4.0). The Japanese pages of
+/// 2.1 to 4.0 are the translation of Server Express 5.1, whose English original has separate ones. With "RM" they are
+/// separate in all of them.
+#[test]
+fn perform_type_ends_of_sections_hrcdrhcdir53() {
+    let n = "01 N PIC 9 VALUE 0.";
+    // A PERFORM of the paragraph which is left by a GO TO, and then one of its section: at the end of the paragraph the first
+    // comes back if the places are separate, the last if they are one.
+    let left = "M SECTION.\nM0.\n    PERFORM S2\n    DISPLAY \"BACK FROM S2\"\n    STOP RUN.\nM1.\n    PERFORM S\n    DISPLAY \"BACK FROM S\"\n    STOP RUN.\n\
+                S SECTION.\nS1.\n    DISPLAY \"S1\".\nS2.\n    ADD 1 TO N\n    DISPLAY \"S2 \" N\n    IF N = 1 GO TO M1.\nZ SECTION.\nZ1.";
+    // The section, its last paragraph twice, one of them within the other: two which end with the paragraph, three with the section.
+    let nested = "M SECTION.\n    PERFORM S\n    STOP RUN.\nS SECTION.\nS1.\n    PERFORM SA THRU S2.\nSA.\n    ADD 1 TO N\n    IF N = 1 PERFORM S2.\n\
+                  S2.\n    DISPLAY \"S2 \" N.\nZ SECTION.\nZ1.";
+    // Within each other, which is the same either way.
+    let within = "M SECTION.\n    PERFORM S\n    DISPLAY \"BACK\"\n    STOP RUN.\nS SECTION.\nS1.\n    PERFORM S2.\nS2.\n    DISPLAY \"S2\".\nZ SECTION.\nZ1.";
+    let separate = ["MF:SX4.0SP2", "MF:12", "MF:NE5.0", "MF:15", "MF:2.1", "MF:3.0", "MF:4.0", "MF:5.0", "MF:11.0", "MF"];
+    let one = ["MF:OC4.1", "MF:SX2.0", "MF:SX2.2", "MF:11", "MF:NE4.0", "MF:SX4.0SP1"];
+    let run = |set: &str, procedure: &str, syntax: &str| shown(at(&fixed(set, n, procedure), syntax));
+    let three = "S2 1\nS2 1\nS2 2\n";
+    for syntax in separate {
+        assert_eq!(run("PERFORM-TYPE\"OSVS\"", left, syntax), "S2 1\nS1\nS2 2\nBACK FROM S2\n", "{syntax}");
+        assert_eq!(run("PERFORM-TYPE\"OSVS\"", nested, syntax), three, "{syntax}");
+    }
+    for syntax in one {
+        assert_eq!(run("PERFORM-TYPE\"OSVS\"", left, syntax), "S2 1\nS1\nS2 2\nBACK FROM S\n", "{syntax}");
+        let deeper = "not supported: more PERFORMs which end at the same place than the 2 which PERFORM-TYPE lets come back";
+        assert_eq!(run("PERFORM-TYPE\"OSVS\"", nested, syntax), deeper, "{syntax}");
+    }
+    for syntax in separate.into_iter().chain(one) {
+        assert_eq!(run("PERFORM-TYPE\"OSVS\"", within, syntax), "S2\nS2\nBACK\n", "{syntax}");
+        assert_eq!(run("PERFORM-TYPE\"RM\"", within, syntax), "S2\nS2\nBACK\n", "{syntax}");
+        assert_eq!(run("PERFORM-TYPE\"RM\"", left, syntax), "S2 1\nS1\nS2 2\nBACK FROM S2\n", "{syntax}");
+        // The default comes back from the innermost one only.
+        assert_eq!(run("PERFORM-TYPE\"MF\"", left, syntax), "S2 1\nS1\nS2 2\nBACK FROM S\n", "{syntax}");
+        assert_eq!(run("PERFORM-TYPE\"MF\"", nested, syntax), three, "{syntax}");
+    }
+    for (value, syntax) in [("COBOL370", "MF:5.0"), ("OS390", "MF:5.0"), ("ENTCOBOL", "MF:4.0"), ("VSC2", "MF:4.0"), ("COB370", "MF:4.0")] {
+        assert_eq!(run(&format!("PERFORM-TYPE\"{value}\""), left, syntax), "S2 1\nS1\nS2 2\nBACK FROM S2\n", "{value} {syntax}");
+    }
+}
+
 /// HRCDRHCDIRCD: COMP5-BYTE-ORDER is a directive of 2.1 to 2.2 Update 2, with NATIVE, the order of the bytes of the machine,
 /// as its default, so NATIVE changes nothing; PORTABLE, big-endian whatever the machine, is not done. The page is gone from
 /// 2.3 on (tools/mf-manuals/ja-editions-directives.tsv), so level 18, which 2.2 Update 2 shares with 2.3 to 2.3 Update 2 and
@@ -212,14 +353,14 @@ fn comp5_byte_order_of_2_1_to_2_2_update_2_hrcdrhcdircd() {
 /// of the online help of Server Express 4.0 SP2 and 5.1 (level 12), which for 5.1 are those of 2.1 (HRCDRHCDIRB7, B0), as for
 /// levels 13 to 15 (REUZE Developer 6.0d). DIALECT"MF" has no FASTINIT there, so INITIALIZE leaves the FILLER items as they
 /// are; DIALECT"ANS85" sets COMS85, which level 12 has (atcomm of Server Express 4.0 SP2) and later levels do not
-/// (COBCH1895). The lists of cyadir of level 11 are refused for what they set (NOAPOST), and up to level 10 there is no
-/// DIALECT (cyadir of Object COBOL 4.1).
+/// (COBCH1895). At level 11 (cyadir of Server Express 2.0 and 2.2 SP1) DIALECT"MF" is taken, and up to level 10
+/// there is no DIALECT (cyadir of Object COBOL 4.1).
 #[test]
 fn dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0() {
     let data = "01 T.\n  05 TE OCCURS 3.\n    10 FILLER PIC X.\n    10 TX PIC X.\n01 TV REDEFINES T PIC X(6).";
     let procedure = "    MOVE 'abcdef' TO TV\n    INITIALIZE T\n    DISPLAY '[' TV ']'";
     let standard = "[a c e ]\n";
-    for syntax in ["MF:12", "MF:NE5.1", "MF:SX4.0SP2", "MF:SX5.0", "MF:13", "MF:15"] {
+    for syntax in ["MF:11", "MF:SX2.0", "MF:SX2.2", "MF:12", "MF:NE5.1", "MF:SX4.0SP2", "MF:SX5.0", "MF:13", "MF:15"] {
         assert_eq!(shown(at(&fixed("DIALECT\"MF\"", data, procedure), syntax)), standard, "{syntax}");
         assert_eq!(shown(lowered(&fixed("", data, procedure), syntax, &["DIALECT\"MF\""])), standard, "{syntax}");
         assert_eq!(shown(at(&fixed("", data, procedure), syntax)), standard, "{syntax}");
@@ -232,10 +373,6 @@ fn dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0() {
         refused(at(&fixed("DIALECT\"ANS85\"", data, procedure), syntax), coms85);
         refused(lowered(&fixed("", data, procedure), syntax, &["DIALECT\"ANS85\""]), coms85);
     }
-    for syntax in ["MF:11", "MF:SX2.2", "MF:SX2.0"] {
-        refused(at(&fixed("DIALECT\"MF\"", data, procedure), syntax), "not supported: the option DIALECT\"MF\", as it sets NOAPOST");
-        assert_eq!(shown(at(&fixed("", data, procedure), syntax)), standard, "{syntax}");
-    }
     let none = "which is no directive of level 10: the book of the directives of Object COBOL 4.1 (cyadir) has no DIALECT";
     for syntax in ["MF:10", "MF:OC4.1"] {
         for dialect in ["MF", "ANS85"] {
@@ -243,6 +380,33 @@ fn dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0() {
             refused(lowered(&fixed("", data, procedure), syntax, &[&format!("DIALECT\"{dialect}\"")]), none);
         }
         assert_eq!(shown(at(&fixed("", data, procedure), syntax)), standard, "{syntax}");
+    }
+}
+
+/// The figurative constant QUOTE with DIALECT"MF" of level 11 (cyadir of Server Express 2.0 and 2.2 SP1, DIALECT and APOST):
+/// its list has NOAPOST and QUOTE, so QUOTE is the quotation mark, also after APOST; an APOST after it counts. NOAPOST
+/// by itself is refused: the page of APOST has no NO form.
+#[test]
+fn quote_with_dialect_mf_of_level_11_cyadir() {
+    for syntax in ["MF:11", "MF:SX2.0", "MF:SX2.2"] {
+        for (options, quote) in [("", "\"\n"), ("DIALECT\"MF\"", "\"\n"), ("APOST DIALECT\"MF\"", "\"\n"), ("APOST", "'\n"), ("DIALECT\"MF\" APOST", "'\n")] {
+            assert_eq!(shown(at(&fixed(options, "01 A PIC X.", "    DISPLAY QUOTE"), syntax)), quote, "{syntax}: {options}");
+        }
+        refused(at(&fixed("NOAPOST", "01 A PIC X.", "    DISPLAY QUOTE"), syntax), "not supported: the option NOAPOST");
+    }
+}
+
+/// Before level 14 the books have no USAGE BIT (HRLHLHPDF40Q): a program with a bit data item in a record which it has storage
+/// for is refused before anything runs, also if no statement names it. What it does from level 14 on: micro_focus_bits.rs.
+#[test]
+fn bit_items_before_level_14_are_refused_before_the_run_hrlhlhpdf40q() {
+    for syntax in ["MF:12", "MF:13"] {
+        for (data, what) in [
+            ("01 A PIC 1(4) USAGE BIT.", "not supported: A has USAGE BIT (HRLHLHPDF40Q), which no book before level 14 has (REUZE Developer 6.0d)"),
+            ("01 G.\n  05 X PIC X.\n  05 A PIC 1(4) BIT.", "not supported: G, as A has USAGE BIT (HRLHLHPDF40Q), which no book before level 14 has (REUZE Developer 6.0d)"),
+        ] {
+            refused(at(&fixed("", data, "    DISPLAY 'runs'"), syntax), what);
+        }
     }
 }
 
@@ -350,6 +514,54 @@ fn dialect_rm_sync_refused_sjz1742952238557() {
     assert_eq!(shown(rm_storage(&fixed("", data, "    MOVE 'bcde' TO B\n    DISPLAY A LENGTH OF R"), &[])), "cde000000004\n");
     // A group with USAGE INDEX can have it.
     assert_eq!(shown(rm_storage(&fixed("", "01 R INDEX SYNC.\n   05 A.\n   05 B.", "    DISPLAY LENGTH OF R"), &[])), "000000008\n");
+}
+
+/// With ODOSLIDE a record has no boolean data item after a variable-length table, and no data item after such a table which holds
+/// boolean data items (GUID-653C3E8B of 2.1 to 11.0; HRCDRHCDIR4N from 5.0 on has the first too), and from 5.0 on no such table
+/// after a boolean data item (HRCDRHCDIR4N; up to 4.0 the page has no note): refused before anything runs.
+#[test]
+fn boolean_items_and_variable_tables_with_odoslide_guid_653c3e8b_hrcdrhcdir4n() {
+    let data = |items: &str| format!("01 N PIC 9 VALUE 2.\n01 R.\n{items}");
+    let run = |set: &str, items: &str, syntax: &str| at(&fixed(set, &data(items), "    DISPLAY 'RUNS'"), syntax);
+    let table = "   05 T OCCURS 1 TO 3 DEPENDING ON N PIC X.";
+    let table_of_booleans = "   05 T OCCURS 1 TO 3 DEPENDING ON N.\n      10 X PIC X.\n      10 B PIC 1.";
+    // A boolean data item after the table, directly, in a group, of USAGE BIT, or within a table of tables.
+    let after = "not supported: B, a boolean data item after the variable-length table T in the same record, which ODOSLIDE does not allow (GUID-653C3E8B; HRCDRHCDIR4N from 5.0 on)";
+    // Data after a table with boolean data items.
+    let holds = "not supported: C, which is after the variable-length table T in the same record, as that holds the boolean data item B, which ODOSLIDE does not allow (GUID-653C3E8B)";
+    for syntax in ["MF:2.1", "MF:4.0", "MF:5.0", "MF"] {
+        for items in [
+            format!("{table}\n   05 B PIC 1(4)."),
+            format!("{table}\n   05 G.\n      10 C PIC X.\n      10 B PIC 1."),
+            format!("{table}\n   05 B PIC 1(8) USAGE BIT."),
+            format!("   05 O OCCURS 2.\n{}\n      10 B PIC 1.", table.replace("05", "10")),
+        ] {
+            refused(run("ODOSLIDE", &items, syntax), after);
+        }
+        for items in [format!("{table_of_booleans}\n   05 C PIC X."), format!("{table_of_booleans}\n   05 G.\n      10 C PIC X.")] {
+            refused(run("ODOSLIDE", &items, syntax), holds);
+        }
+        // Only with ODOSLIDE, in the same record, and after the table.
+        for (set, items) in [
+            ("NOODOSLIDE", format!("{table}\n   05 B PIC 1(4).")),
+            ("", format!("{table_of_booleans}\n   05 C PIC X.")),
+            ("ODOSLIDE", format!("{table}\n   05 C PIC X.\n01 S.\n   05 B PIC 1.\n   05 D PIC X.")),
+            ("ODOSLIDE", table_of_booleans.to_string()),
+        ] {
+            assert_eq!(shown(run(set, &items, syntax)), "RUNS\n", "{syntax} {set} {items}");
+        }
+    }
+    // A table after a boolean data item.
+    let before = "not supported: T, a variable-length table after the boolean data item B in the same record, which ODOSLIDE does not allow (HRCDRHCDIR4N from 5.0 on)";
+    for items in [format!("   05 B PIC 1(4).\n{table}"), format!("   05 A PIC X.\n   05 B REDEFINES A PIC 1.\n{table}")] {
+        for syntax in ["MF:5.0", "MF:11.0", "MF"] {
+            refused(run("ODOSLIDE", &items, syntax), before);
+            assert_eq!(shown(run("NOODOSLIDE", &items, syntax)), "RUNS\n", "{syntax} {items}");
+        }
+        for syntax in ["MF:2.1", "MF:4.0"] {
+            assert_eq!(shown(run("ODOSLIDE", &items, syntax)), "RUNS\n", "{syntax} {items}");
+        }
+    }
 }
 
 /// The point UDT051: SYNCHRONIZED of a BINARY (n) item of 16 bytes with IBMCOMP. The boundaries of the word-storage mode are of

@@ -73,8 +73,8 @@
   - 不带 `UPDATE` 的 `ACCEPT` 开始时字段里是空格，而不是数据项的值，结束时数据项得到字段中的内容。对数值字段或编辑字段，该章没有说明这时得到什么，所以 `run` 拒绝不带 `UPDATE` 的这种 `ACCEPT`。`LENGTH-CHECK` 隐含 `EMPTY-CHECK`。
   - 有 `ACCEPTREFRESH` 时（HRCDRHCDIR10），在 `ACCEPT` 屏幕节的屏幕之前，`USING` 的每个数据项被移入其字段，只有 `TO` 的字段被设为空格或零。同时有 `FROM` 和 `TO` 的字段被 `run` 拒绝，因为该页没有说明以哪个为准。
   - `MS` 的颜色 0 到 15（8 到 15 在前景加高亮、在背景加闪烁）、`SPECIAL-NAMES` 中的 `PRINTER IS` 和 `SWITCH-n` 原本就已支持。不带字符的 `PROMPT` 与以前一样显示空格。`EXHIBIT`（在 `MS` 下默认是 `NAMED`）对 Micro Focus 仍被拒绝。
-  - `UNLOCK` 释放 `LOCKING IS MANUAL` 的锁（Server Express 4.0 SP2 的 atamso），即运行单位在该文件上持有的所有锁（Visual COBOL 11.0 的 HRLHLHPDFC0A）；只有一个运行单位，所以它只把状态设为 `00`。文件必须已打开，否则运行结束，因为该页没有说更多。`UNLOCK` 的页面是 Micro Focus 本身的，所以没有 `MS` 时也是如此。
-  - `MS"2"`（Microsoft COBOL V2）为 `SELECT` 和 `OPEN` 加上 `LOCKING IS EXCLUSIVE`、`MANUAL` 或 `AUTOMATIC`（`NO LOCKING` 等于 `EXCLUSIVE`）；顺序文件只能有 `EXCLUSIVE`，其他值会被报告。`READ` 的 `WAIT` 以及 `START` 的 `LOCK` 和 `WAIT` 在运行时不起作用。这里同一时间只运行一个程序，所以只有运行单元的两个文件打开同一路径时，锁定方式才起作用：见[同一路径上打开的两个 Micro Focus 文件](execution.md#同一路径上打开的两个-micro-focus-文件)。
+  - `UNLOCK` 释放 `LOCKING IS MANUAL` 的锁（Server Express 4.0 SP2 的 atamso），即运行单位在该文件上持有的所有锁（Visual COBOL 11.0 的 HRLHLHPDFC0A）；没有其他文件打开同一路径时，它只把状态设为 `00`。文件必须已打开，否则运行结束，因为该页没有说更多。`UNLOCK` 的页面是 Micro Focus 本身的，所以没有 `MS` 时也是如此。
+  - `MS"2"`（Microsoft COBOL V2）为 `SELECT` 和 `OPEN` 加上 `LOCKING IS EXCLUSIVE`、`MANUAL` 或 `AUTOMATIC`（`NO LOCKING` 等于 `EXCLUSIVE`）；顺序文件只能有 `EXCLUSIVE`，其他值会被报告。`START` 的 `LOCK` 和 `WAIT` 以及 `READ` 的 `WAIT` 在运行时不起作用。只有运行单元的两个文件打开同一路径时，锁定方式和 `READ` 的 `LOCK` 才起作用：见 [Micro Focus 的记录锁](execution.md#micro-focus-的记录锁)。
   - 没有位置也没有屏幕短语的 `DISPLAY` 和 `ACCEPT` 仍是控制台的。在终端上输出相同。
   - Server Express 4.0 SP2 的“Language Reference – Additional Topics”第 11 章（`atamso.htm`，日文）有 HRLHLHDMSO01 的规则，但有两处不同：
     - 它把不超过 `S9(5)` 的 `COMP-0` 变成 `PIC S9(4) COMP`，它的消息 1213（`emsynt.htm`）也是如此；而同一级别的英文页面（Net Express 5.0 和 Server Express 4.0 SP2 的 lhdmso01）以及 Visual COBOL 3.0 到 11.0 的 HRLHLHDMSO01U906 写的是 `S9(4)`。因此五位的从级别 19（Visual COBOL 3.0）起以及没有级别时等于 `DISPLAY`，低于 19 则被拒绝：级别 12 两种说法都有，级别 13 到 18 以及 12 以下这里没有这样的页面。
@@ -167,7 +167,8 @@
   - `RM"ANSI"` 设定的相同，但为 `SEQUENTIAL"RECORD"`，不设 `DISPLAY"CRT"`，符号在尾部且不分离。`NORM` 恢复此前的符号。
   - `SEQUENTIAL"LINE"` 使组织为顺序的文件（无论是否写明）成为行顺序文件（HRCDRHCDIR5X）。
   - 有 `OLDINDEX` 时，索引和 `USAGE INDEX` 项占 2 字节，是不带符号的二进制下标，最大 65535，更长的表的索引会被拒绝（HRCDRHCDIR4P）。
-  - `RETRYLOCK` 以及 `RM` 为每个文件假定的 `LOCK MODE IS AUTOMATIC` 涉及其他程序的锁，而 `cobaltite run` 看不到这些锁（见上文关于锁的说明）。
+  - `RETRYLOCK` 使 `READ` 等待已锁定的记录，见 [Micro Focus 的记录锁](execution.md#micro-focus-的记录锁)。
+  - `RM` 为每个没有锁语法的文件假定 `LOCK MODE IS AUTOMATIC`。它在两个文件打开同一路径时起作用，见 [Micro Focus 的 LOCK MODE 和 SHARING](execution.md#micro-focus-的-lock-mode-和-sharing)。
   - RM/COBOL 一章（Net Express 5.0 的 lhdrmf01，Visual COBOL 11.0 的 HRLHLHDRMF01）还讲了 `RM` 的其他行为：把字符 `MOVE` 到 `USAGE DISPLAY` 的数值项时，右对齐放入，左边补空格（HRLHLHDRMF01U917，Visual COBOL 8.0 的 BKCGCGRMCIS002F002）；移到其他数值项会被拒绝，因为这些页面只给出了 `DISPLAY`。
   - 有 `RM`（不是 `RM"ANSI"`）时，`EXIT PROGRAM` 返回调用它的程序时关闭本程序打开的文件（HRLHLHDRMF01U912）；在有 `EXTERNAL` 文件的程序中会被拒绝，因为该页面没有说是否关闭它们。
   - 下标不检查（HRLHLHDRMF01U913），这不改变什么，因为这里下标越界无论如何都会结束程序；数据部中的非数值字面量可以有 2047 个字符，不带 `RM` 时也接受。
@@ -177,7 +178,7 @@
     - Enterprise Developer 和 Visual COBOL 2.3 Update 1 之前（因此 Server Express 和 Net Express 中也一样），它不是 `DIALECT` 的值：2.1 到 2.3 的列表中没有 RM（HRCDRHCDIR2P），其页面随 2.3 Update 1 出现（GUID-FFB75D4D）。
     - 从 2.3 Update 1 起，它设定其页面的列表，并因列表中第一个被拒绝的指令而被拒绝，目前是 `FILETYPE"21"`（HRCDRHCDIR37）。列表中的 `DEFAULTCALLS"1024"` 自 T0595 起接受，`ASSIGN-PRINTER""` 自 T0604 起接受。`COMP"UNPACKED"` 自 T0603 起从 2.3 Update 2 开始接受；在 2.3 Update 1 中，其 `COMP` 的页面没有参数（HRCDRHCDIR1Z），该方言因它被拒绝。
   - 其列表在 2.3 Update 1 和 2 中为 26 个指令，含 `ALIGN"4"`，不含 `NOFASTINIT`（GUID-FFB75D4D）；3.0 到 12.0 为 27 个，含 `ALIGN"4 FIXED"` 和 `NOFASTINIT`（GUID-FFB75D4D、byc1742952256386）。列表中的 `RM"ANSI"` 只设定它自己，不带直接给出 `RM"ANSI"` 时所设的指令（HRCDRHCDIR5R）。
-  - 其页面在列表之外提到的内容中，存储方式自 T0596 起已实现（见下一项），`CALL` 的 `GIVING` 和 `RETURNING` 之后任意类型的数据项自 T0595 起通过列表中的调用约定 1024 实现（[execution.md](execution.md#the-call-convention-1024)）。一旦列表不再使该方言被拒绝，就会有测试失败。它还为所有文件设定的 `LOCK MODE IS AUTOMATIC` 与 `RM` 一样，在这里不改变什么。
+  - 其页面在列表之外提到的内容中，存储方式自 T0596 起已实现（见下一项），`CALL` 的 `GIVING` 和 `RETURNING` 之后任意类型的数据项自 T0595 起通过列表中的调用约定 1024 实现（[execution.md](execution.md#the-call-convention-1024)）。一旦列表不再使该方言被拒绝，就会有测试失败。它还为所有文件设定的 `LOCK MODE IS AUTOMATIC` 与 `RM` 一样，会在两个文件打开同一路径时起作用。
   - 其 `IBMCOMP` “only the subset of flags that cause word-storage mode for binary items in the same manner as RM/COBOL”（GUID-FFB75D4D、byc1742952256386），按 RM/COBOL 的存储方式实现。该方言仍被拒绝，所以测试从规则文件取得这种存储方式，并有测试把该文件与列表所设定的内容比较。
     - 二进制数据项 1 到 4 位占 2 字节，5 到 9 位占 4 字节，10 到 18 位占 8 字节，19 到 30 位占 16 字节（Language Reference 12 第 143 页）。`BINARY (n)` 保持 n 个字节（1 到 16），而单独的 `IBMCOMP` 会提高它（sjz1742952238557）。
     - 带 `SYNCHRONIZED` 的任何用法的数据项都从偶数字节开始。长度为奇数时，其后有一个 FILLER 字节，带 `RIGHT` 时则在其前；`INDEX` 不带该子句也是如此（sjz1742952238557；第 139–140、145 页）。重定义带 `RIGHT` 的数据项时从该字节开始（第 139 页）；Java 拒绝这种重定义。
@@ -207,7 +208,12 @@
   COBOL 4.1、Server Express 1.0 和 2.0 的 cyadir），而 `FILETYPE"11"` 被拒绝，所以它按不起作用处理。
 - Micro Focus 的 `AREACHECK`（HRCDRHCDIR8F；Server Express 2.0 的 cyadir）：过程部中在 A 区开始一行的词，不论前面是什么，都被当作段落或节的名称。那里的其他词被拒绝；在没有句号的句子之后的这种名称也被拒绝，因为页面只说明消息的严重程度较低。不带它时，句子也可以从 A 区开始。
 - Micro Focus 的 `HOST-NUMMOVE` 和 `HOST-NUMCOMPARE`（HRCDRHCDIR8U、8T）：从 `USAGE DISPLAY` 的数字数据项进行的 `MOVE`，以及与这种数据项的比较，在其字符不是有效数字时使程序停止。页面只说明它们对这类传送和比较的"一部分"与大型机相同，并非"100%"，并且同时说它们避免运行时错误 163，又说在大型机出现 S0C7 之处给出该错误；Server Express 1.0 和 2.0 给出值 `"1"` 和 `"2"`，但没有说明其作用。有效数字的传送和比较与不带它们时相同。比较中算术表达式里的数据项也算在内，函数实参中的则不算。Java 拒绝这样的比较。
-- Micro Focus 的 `PERFORM-TYPE`（HRCDRHCDIR53；Object COBOL 4.1、Server Express 1.0 和 2.0 的 cyadir）：带 `"OSVS"`、`"VSC2"`、`"COBOL370"`、`"ENTCOBOL"` 和 `"OS390"`，以及带 `"RM"` 时，过程的结尾从在那里结束且尚未返回的任何 `PERFORM` 返回，最后一个优先：每个这样的结尾有一个桶，`PERFORM` 填入，结尾取出并清空（HRCDRHCDIR6T）。因此从内层 `PERFORM` 用 `GO TO` 跳到外层的结尾时，从外层返回，而默认的 `"MF"` 则继续执行。在手册没有说明会发生什么之处程序停止：在同一处结束的 `PERFORM` 多于两个（`"RM"` 为一个）时；`PERFORM` 在返回之前再次执行时，例如用 `GO TO` 跳出其范围又跳回时；以及除 `"RM"` 外，同时有节和其最后一个段落的 `PERFORM` 时，对于它们的结尾，Server Express 2.0 说是同一处，Visual COBOL 11.0 说是不同处。只有 `DIALECT"MVS"` 的页面提到的 `PERFORM-TYPE"MVS"`（HRCDRHCDIRB8；Visual COBOL 11.0、Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 `PERFORM-TYPE` 页面都没有它）被拒绝。Java 拒绝 `"MF"` 以外的值。
+- Micro Focus 的 `PERFORM-TYPE`（HRCDRHCDIR53；Object COBOL 4.1、Server Express 1.0 和 2.0 的 cyadir）：带 `"OSVS"`、`"VSC2"`、`"COBOL370"`、`"ENTCOBOL"` 和 `"OS390"`，以及带 `"RM"` 时，过程的结尾从在那里结束且尚未返回的任何 `PERFORM` 返回，最后一个优先：每个这样的结尾有一个桶，`PERFORM` 填入，结尾取出并清空（HRCDRHCDIR6T）。因此从内层 `PERFORM` 用 `GO TO` 跳到外层的结尾时，从外层返回，而默认的 `"MF"` 则继续执行。在手册没有说明会发生什么之处程序停止：在同一处结束的 `PERFORM` 多于两个（`"RM"` 为一个）时；以及 `PERFORM` 在返回之前再次执行时，例如用 `GO TO` 跳出其范围又跳回时。从 Server Express 4.0 SP2 起，节的结尾和其最后一个段落的结尾是不同处，各有自己的桶。在此之前（level 11 及以下、Net Express 4.0 和 Server Express 4.0 SP1），除 `"RM"` 外它们是同一处：在该段落的结尾，两者的 `PERFORM` 中最后一个返回（[依据](../../evidence/micro-focus.md#mf-perform-type-section-ends)）。只有 `DIALECT"MVS"` 的页面提到的 `PERFORM-TYPE"MVS"`（HRCDRHCDIRB8；Visual COBOL 11.0、Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 `PERFORM-TYPE` 页面都没有它）被拒绝。Java 拒绝 `"MF"` 以外的值。
+- Micro Focus 的 `ODOSLIDE`：布尔数据项与可变长表在同一记录中的以下情形在运行之前被拒绝：
+  - 布尔数据项在这样的表之后（2.1 到 11.0 的 GUID-653C3E8B；5.0 起的 HRCDRHCDIR4N）；
+  - 任何数据项在含有布尔数据项的这样的表之后（GUID-653C3E8B）；
+  - 从 5.0 起，这样的表在布尔数据项之后（HRCDRHCDIR4N，4.0 及以前的页面没有这个注释）。
+  - 2.1 之前的版本没有页面谈到 `ODOSLIDE` 与布尔数据项。前两条规则在那里也按成立处理。
 - Micro Focus 的 `STICKY-PERFORM`（HRCDRHCDIR6T）：带 `PERFORM-TYPE"OSVS"` 或与之类似的值，或带 `"RM"` 时，`EXIT PROGRAM` 和 `GOBACK` 不清空桶，所以程序尚未返回的内容在下一次调用中仍在；`CANCEL` 清空它们。带 `PERFORM-TYPE"MF"` 时不起作用。
 - Micro Focus 的 `STICKY-LINKAGE`（HRCDRHCDIR6S）：不带它时，每次调用都解除连接节中不是参数的记录的链接，所以 `SET ADDRESS` 给它们的地址在下一次调用中消失。`STICKY-LINKAGE"1"` 只解除被调用的入口点的参数的链接，其他记录保留地址；由于带 `USING` 的 `ENTRY` 会被拒绝，这些就是首部的参数。`STICKY-LINKAGE"2"` 下调用也不解除未传递的参数的链接，除初始状态外保留所有链接（见“运行时指令，第二批”）。Java 拒绝被调用的程序中会被解除链接的记录。
 - Micro Focus 的 `BYTE-MODE-MOVE`（HRCDRHCDIR8G）：从字母数字项或组 `MOVE` 到一个在其内部、起点在其起点之后的项时，逐字节移动，所以已移动的内容会再次被移动：`MOVE X(1:5) TO X(2:5)` 使整个 `X` 都成为它的第一个字符。不带它时（默认），一次移动多个字节，个数取决于系统，所以这样的 `MOVE` 会使程序停止；移动到右对齐项的，以及在这样一个目标之后还有更多目标的，也会停止，因为不知道它们得到的是源原来的内容还是当时的内容。其他方言在移动前先取得源。Java 拒绝各项可能重叠的这种移动。
@@ -235,7 +241,14 @@
 - Micro Focus 的 `ASSIGN-PRINTER` 带空值时（HRCDRHCDIR1E；12.0 的 sej1742953123279），没有文件名的 `ASSIGN TO PRINTER` 的文件以其 `SELECT` 命名，自 T0604 起实现。`SELECT PRTOUT ASSIGN TO PRINTER` 写入 `PRTOUT`。
   - 写法：`ASSIGN-PRINTER()` 用于所有版本，`ASSIGN-PRINTER""` 从 2.3 Update 1 起可用；在此之前 `""` 被拒绝。
   - `PRINT-EXT"ext"`（HRCDRHCDIR58）只给这个名称加上 `.ext`，大小写照原样。`NOPRINT-EXT` 是默认值。
-  - 子句中的名称优先（HRLHLHPDF209）：文字、数据项，或不对应任何数据项的单词。此时这两个指令不起作用。
+  - 子句中的名称优先（HRLHLHPDF209）：文字，或数据项；程序没有声明时由编译器生成（见 [execution.md](execution.md)）。此时这两个指令不起作用。有多个名称时第一个有效，其余只是注释（HRLHLHPDF209 的一般规则）。没有 `PRINTER` 的子句也是如此，`EXTERNAL` 和 `DYNAMIC` 之后也一样；其余名称不必声明。
+  - 数据项可以限定，例如 `N OF G`（"All data-names can be qualified"，HRLHLHPDF209）：在 `PRINTER` 之后、其他设备之后和没有设备时都可以。
+  - 名称之前的 `DISK`、`DISK FILE`、`KEYBOARD` 和 `DISPLAY` 被忽略（HRLHLHPDF209；Object COBOL 4.1 的 lrpdf2），在 `EXTERNAL` 和 `DYNAMIC` 之后也一样，那里的 `PRINTER` 也是如此。文件的组织由其他子句和 `SEQUENTIAL` 决定。
+    - Object COBOL 4.1 和 Server Express 2.0 到 5.1（也包括级别 10 和 11）中的 `KEYBOARD` 和 `DISPLAY`：设备一章说文件是行顺序文件（prdevc），与语言参考不一致。这是点 `UFI029`：默认拒绝，`unguaranteed` 时为行顺序文件。有 `ORGANIZATION LINE SEQUENTIAL` 或 `SEQUENTIAL"LINE"` 时两者一致，可以运行。
+    - 两种页面都没有的版本，按有页面的最近版本处理：3.2 之前的版本按 3.2（其页面是 1994 年的 COBOL for UNIX），级别 15 按 14。在这些版本中该词被忽略。级别 13 和 14 有 REUZE Developer 6.0d 的页面（lhpdf209），它同样忽略该词。单独的级别 12 代表 Net Express 5.1。
+    - 被拒绝的：相对或索引文件的 `KEYBOARD`、`DISPLAY` 和 `FILE`，以及排序文件的任何设备，因为它们的格式中没有这个词（HRLHLHPDF209 的图；排序文件的格式 5 没有设备）；`EXTERNAL` 之后的限定名称，那里只能是一个 COBOL 单词（BKFHFHNAMES006）。
+    - 尚未支持：没有名称的这些词、`DISK FROM`、`LINE ADVANCING FILE` 和 `MULTIPLE REEL`。
+  - `ASSIGN-PRINTER"filename"` 写入它所指定的文件，名称可以带路径和扩展名，适用于每个版本和每个平台。名称按原样使用，与写在 `PRINTER` 之后的文字相同，文件名映射也适用于它。这时两个没有名称的文件是同一个文件，与下文的 `LPT1` 一样。
   - 文件名映射（`dd_`、`COBDATA`）适用于这个名称（BKCGCGRMCIS002F004），包括其扩展名：带 `PRINT-EXT"PRN"` 的 `PRTOUT` 由 `dd_PRTOUT.PRN` 映射，而不是 `dd_PRTOUT`（HRCDRHCDIR58、BKFHFHNAMEU002）。
   - 两个指令都从其 `$SET` 起生效，也可以写在两个 `SELECT` 之间。
   - 无论有没有名称，`ASSIGN TO PRINTER` 都使文件成为打印机顺序文件（BKFHFHORGSS006、HHFLCHFILE0F），字节与上文的 `SEQUENTIAL"ADVANCING"` 相同。排序、索引、相对和行顺序文件，以及 `LINAGE` 和 `REPORT`，与它一起使用时被拒绝。`ADV` 和 `NOADV` 没有作用（HRCDRHCDIR7J）。
@@ -244,20 +257,19 @@
     - UNIX：当前目录中的文件 `LPT1`（Server Express 2.0 的 prdevc 15.2.3），由 `dd_LPT1` 和文件名映射的其他步骤映射（BKCGCGRMCIS002F004）。COBOL 3.2、Object COBOL 4.1、Server Express 2.0 和 4.0 SP2、Visual COBOL 8.0、Enterprise Developer 11.0 的页面这样说明；其他版本（包括 12.0）是由此推断的。两个没有名称的文件是同一个 `LPT1`：先后打开时，第二个的 `OPEN OUTPUT` 替换第一个写入的内容，`OPEN EXTEND` 则追加。`dd_LPT1=">lp"` 是到打印假脱机程序的管道（BKFHFHNAMES012），见 [Micro Focus 的管道](execution.md#micro-focus-的管道)。`PRINT-EXT` 和用于 `DISPLAY UPON PRINTER` 的 `COBPRINTER` 不起作用。
     - Windows：被拒绝，因为输出送到设备 `LST:`（HRCDRHCDIR1E）。
     - 平台未知：被拒绝，并说明如何指定平台。
-  - `PRINTER-1` 是第二台打印机（HRLHLHPDF209），自 T0640 起支持：没有名称时，在 UNIX 上是文件 `LPT2`，由 `dd_LPT2` 映射（prdevc 的 15.2.3），在 Windows 上和平台未知时被拒绝；有名称时与 `PRINTER` 相同。没有页面说明 `ASSIGN-PRINTER()` 是否也给它的文件命名，这是点 `UFI023`，`unguaranteed` 按 `PRINTER` 处理。`PRINTER-2` 不存在，它只是一个普通的名称。
-  - 被拒绝的：`ASSIGN-PRINTER"filename"`，以及 `PRINTER` 之后有多个名称。
+  - `PRINTER-1` 是第二台打印机（HRLHLHPDF209），自 T0640 起支持：没有名称时，在 UNIX 上是文件 `LPT2`，由 `dd_LPT2` 映射（prdevc 的 15.2.3），在 Windows 上和平台未知时被拒绝；有名称时与 `PRINTER` 相同。没有页面说明 `ASSIGN-PRINTER` 是否也给它的文件命名，这是点 `UFI023`，`unguaranteed` 按 `PRINTER` 处理。`PRINTER-2` 不存在，它只是一个普通的数据项。
+  - 被拒绝的：不带值或引号中只有空格的 `ASSIGN-PRINTER`，值为空的 `PRINT-EXT`（例如 `PRINT-EXT("")`），以及带 `ASSIGN"EXTERNAL"` 时 `PRINTER` 之后的第一个名称带 `OF` 或 `IN`，因为没有页面说明限定词在那里的作用：这是点 `UFI026`，每一级都拒绝。
   - 有三点没有页面说明，已作为点登记：`SELECT` 的名称含小写字母时的大小写（`UFI016`；`unguaranteed` 照原样使用），带 `ASSIGN"EXTERNAL"` 时的连字符（`UFI017`），以及 `PRINT-EXT` 含句点、分隔符、冒号或空格或使名称超过 255 字节（`UFI018`）。后两点每一级都拒绝。
-  - Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests/mf_assign_printer.rs`，`crates/cobaltite-java/tests/micro_focus.rs` 的 `assign_printer_*`，`apps/cobaltite-cli` 的 `tests/compile/assign-printer-mf.cbl`、`assign-printer-case-mf.cbl` 和 `assign-printer-lpt1-mf.cbl`。
+  - Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests/mf_assign_printer.rs`，`crates/cobaltite-java/tests/micro_focus.rs` 的 `assign_printer_*`，`apps/cobaltite-cli` 的 `tests/compile/assign-printer-mf.cbl`、`assign-printer-case-mf.cbl`、`assign-printer-lpt1-mf.cbl`、`assign-printer-file-mf.cbl`、`assign-several-mf.cbl`、`assign-device-mf.cbl` 和 `assign-console-ufi029-mf.cbl`。
 - Micro Focus 的 `DEFAULTBYTE"n"`（HRCDRHCDIR2L）：工作存储节中没有 `VALUE` 的每个字节（包括任何 `USAGE` 的数字和索引），以及有 `FDCLEAR` 时 `WRITE` 之后记录区的每个字节，都是字节 `n`（0 到 254），原样使用，与数据的字符集无关：页面说 EBCDIC 的空格用 `DEFAULTBYTE"64"`。默认是 `DEFAULTBYTE"32"`，`"0"` 时数据为 `LOW-VALUES`。规则 `run.data-without-value` 以数字的形式接受这样的字节。
 - Micro Focus 的 `DISPLAY-AT"fore back"`（GUID-3EEF8A6D）：带 `AT`（或其他指定位置的短语）、且既没有 `FOREGROUND-COLOR` 也没有 `BACKGROUND-COLOR` 的 `DISPLAY` 和 `ACCEPT` 取这两个颜色（0 到 15）。两者都指定的保持原样；不指定位置的语句和屏幕节的项不受影响。只指定其中一个时拒绝，因为页面没有说那时另一个是否取自该指令。默认的 `NODISPLAY-AT` 取消它。
+- Micro Focus 的 `AUTOLOCK`、`WRITELOCK`、两者合一的 `FILESHARE`、`DETECTLOCK` 和 `RETRYLOCK`（HRCDRHCDIR1F、HRCDRHCDIR7C、HRCDRHCDIR36、HRCDRHCDIR2N、HRCDRHCDIR5P）在运行单元的两个文件打开同一路径时起作用：见 [同一路径上打开的两个 Micro Focus 文件](execution.md#同一路径上打开的两个-micro-focus-文件)和 [Micro Focus 的记录锁](execution.md#micro-focus-的记录锁)。对只打开一次的文件，它们不改变任何东西。
 - Micro Focus 中作为无效果接受：
   - `GNTLITLINKSTD`（32 位 x86 上 `.gnt` 文件中的调用约定 8，GUID-941DC9BB、HRCDRHCDIR0H）。
   - `FCDALIGN`（`SYSIN`、`SYSOUT`、`SYSPUNCH` 的 FCD 如何对齐，GUID-333747C2）。
   - 默认值 `EBC-COL-SEQ"1"` 和 `SORTTYPE"DFSORT"`（GUID-AFB39961、GUID-F509BF2B）。
-  - 带 `RELAXED` 和 `OPTIONAL` 的 `PROTOTYPE`（无论严重级别，HRCDRHCDIR7K）。
   - `DISPLAY-PICU`（GUID-D7ABC936，8.0 起），因为 Micro Focus 从 6.0 起才有的 `PIC U` 项会被拒绝（见[那里](national-dbcs.md#utf-8-items-of-micro-focus)）。
   - 默认值 `METHODDEFAULT"reference"`、`NOCHECKREFMOD`、`NOMAINFRAME-FLOATING-POINT` 和 `NOFCDCAT`。
-  - `AUTOLOCK`、`WRITELOCK` 以及两者合一的 `FILESHARE`（HRCDRHCDIR1F、HRCDRHCDIR7C、HRCDRHCDIR36）改变的是其他程序看到的锁，`cobaltite run` 看不到它们（见上文关于锁的部分）。`AUTOLOCK` 和 `FILESHARE` 还决定运行单元中的两个文件能否打开同一路径，见 [同一路径上打开的两个 Micro Focus 文件](execution.md#同一路径上打开的两个-micro-focus-文件)。
   - `WRITETHROUGH`（HRCDRHCDIR7D）绕过系统的缓冲区写入，只有崩溃时才看得出来。
   - `P64` 和 `NOP64` 被接受（见上文 Micro Focus 的地址）。
 - 拒绝：
@@ -270,7 +282,7 @@
     - 2.3 Update 1 到 5.0、`MF:18` 到 `MF:20`：只用于托管 COBOL（2.3 Update 1 和 2 的 GUID-874F9C72，3.0、4.0 和 5.0 的 HRCDRHCDIR0D）。
     - 6.0 及以后，以及 `MF`：只用于 JVM COBOL（6.0 到 10.0 的 HRCDRHCDIR0D，11.0 的页面）。
   - `FCDCAT`（GUID-9803B53C，使用 Enterprise Server 的目录）。
-  - `PROTOTYPE` 的其他值（这里只按 `RELAXED` 对照[调用原型](execution.md#call-prototypes-of-micro-focus)检查调用）。
+- `PROTOTYPE`（HRCDRHCDIR7K）决定如何对照[调用原型](execution.md#call-prototypes-of-micro-focus)检查 `CALL`。一个值可以含一个检查级别、`OPTIONAL` 和 `REQUIRED` 之一，以及一个严重级别；没有写的取默认值。
 - Micro Focus 的 `ZWB` 只是把 `HOST-NUMCOMPARE` 适用的比较缩小到无符号项的比较（Server Express 2.0 的 cyadir；Visual COBOL 11.0 只说它不是给用户用的，HRCDRHCDIR9B），而 `HOST-NUMCOMPARE` 在它可能适用的任何比较处都会使程序停止，所以 `ZWB` 被接受且没有效果。`SYSPUNCH"n"`（HRCDRHCDIR7I）只是 `SYSPUNCH` 的记录长度，而 `DISPLAY UPON SYSPUNCH` 会被拒绝，所以它也被接受且没有效果。
 - Micro Focus 拒绝：`COBFSTATCONV`（HRCDRHCDIR1W；Server Express 2.0 和 Object COBOL 4.1 的 cyadir），因为不会调用环境变量 `COBFSTATCONV` 指定的、转换文件状态的模块；`HOSTFD`（HRCDRHCDIR8S），因为文件的记录区只在文件打开期间存在，在其他时候使用它“可能”出错，而这里不跟踪这一点；`INDD` 和 `OUTDD`（HRCDRHCDIR3O、4Z；Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir），它们使 `ACCEPT` 和 `DISPLAY` 读写一个文件，因为没有哪个版本说明文件何时打开和关闭，也没有说明放不进记录的内容以及到达文件末尾时会怎样。
 - Micro Focus 的 `ARITHMETIC"VSC2"`、`"ENTCOBOL"` 和 `"OS390"`（Visual COBOL 8.0 日文版的 HRCDRHCDIR1A；Enterprise Developer 2.1 英文版的 HRLHLPDF603S005（下文引用的是这一页），以及 Visual COBOL 8.0 日文版的同一页）：大型机的中间结果。`"VSC2"` 是 Enterprise COBOL 的 `ARITH(COMPAT)`，即 “the same results as COBOL/370 1.1, thru COBOL for OS/390 & VM 2.1”（其 6.4 迁移指南的表 24）；另外两个是 31 位的，同 `ARITH(EXTEND)`。中间结果在小数点前或后超过 18 位时，以及在浮点数中，Micro Focus 不再像大型机那样截断，所以带这些指令时这样的表达式会被拒绝。
@@ -305,6 +317,16 @@
 - Micro Focus 的 `DPC-IN-SUBSCRIPT`（HRCDRHCDIRCG）：使用 `DECIMAL-POINT IS COMMA` 时，下标中数字之间的逗号（如 `A(1,2)`）是小数点；这样的下标会被拒绝。逗号旁边有空格时它是分隔符，如 `A(1, 2)`。
 - Micro Focus 的 `DPC-IN-DATA`（Visual COBOL 11.0 的 GUID-CBAA6E54）：使用 `DECIMAL-POINT IS COMMA` 时，用 `"XML"`（默认值）时 `XML GENERATE` 以逗号作小数点写出数字，用 `"JSON"` 时 `JSON GENERATE` 这样写，用 `"ALL"` 时两者都这样写，用 `NODPC-IN-DATA` 时两者都不这样写。对 IBM，`JSON GENERATE`“无论”有无该子句都写句点（Enterprise COBOL 6.4 的 Language Reference），而 `XML GENERATE` 中带小数的数字在 IBM 下仍然被拒绝。
 - Micro Focus 的 `NOMF`（HRCDRHCDIR4E）：超过 30 个字符的名字会被拒绝，因为该页面说 `LANGLEVEL"10"` 及以下把数据名截为 30 个字符，却没说 `NOLANGLEVEL` 是哪个级别。
+- Micro Focus 的 `LANGLEVEL"n"`、`MFLEVEL"n"` 和 `MF"n"`（HRCDRHCDIR4E）：接受从 1 到该版本级别的每个级别。
+  - 它选择保留字；`"7"` 设置 `DBCS"2"`，更高的级别设置 `DBCS"3"` 和 `DBSPACE`。到 `"7"` 为止默认是 `NODBSPACE`（HRCDRHCDIR2J），之前或之后决定 `DBSPACE` 的指令优先。
+  - 到 `"10"` 为止，超过 30 个字符的数据名被拒绝，因为该页面把它截断。级别 11 的产品除外：其页面没有这样说（cyadir），且其中的词可以有 31 个字符（lrclan）。
+  - 级别 10 及以下的产品无论有什么指令，都拒绝超过 30 个字符的名称，文件名和过程名也一样：一个词 "not more than 30 characters"（Object COBOL 4.1 的 lrclan）。
+  - 只有从 `"15"` 起，或有 `INITPTR` 时，`INITIALIZE` 才把指针和对象引用设为 `NULL`（[execution](execution.md)）。
+  - 它不改变类别测试 `ALPHABETIC`：在默认的 `ANS85` 下小写字母属于字母（HRCDRHCDIR18、cyadir）。只有 `--dialect MF:1` 和 `MF:2` 不接受小写字母，因为 `MF"3"` 才加入（COBOL for UNIX for HP MPE/iX 的 compatibility-guide-90）。
+  - 不带级别：级别 10 和 11 的产品为 `MF"10"`（cyadir），包括其保留字和 `DBSPACE`。其他产品中，若位于它可能改变的级别、`DBCS` 或 `DBSPACE` 之后，则被拒绝（[UDI070](../../unspecified-behaviour.md#已登记的点)）。
+  - 列表中有 `MF` 或 `NOMF` 的 `DIALECT` 取代它之前的级别。
+  - 拒绝：不是该版本级别的数；级别 10 和 11 时的 `"11"`，因为它需要 `EARLY-RELEASE`（Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir），以及 Net Express 3.0 和 3.1 的 `"11"`，因为没有找到其指令手册；第一行代码之后的该指令。
+  - 测试：`micro_focus_levels_hrcdrhcdir4e_hrcdrhcdir2j`、`micro_focus_without_a_level_cyadir_hrcdrhcdir4e` 和 `micro_focus_pointers_by_level_hrlhlhpdf90b_guid_71314ec2`（cobaltite-rules）、`levels_of_micro_focus_hrcdrhcdir4e`（cobaltite-interp、cobaltite-java）。如何设置：[input](../../using/input/README.md#级别langlevelmflevel-和-mf)。
 - Micro Focus 的 `FOLD-CALL-NAME"UPPER"`（HRCDRHCDIR3F）：`CALL` 和 `CANCEL` 使用的名字都是大写，反正没有 `CASE` 时就是这样。`FOLD-CALL-NAME"LOWER"` 把 `CALL`、`CANCEL`、`ENTRY` 和 `PROGRAM-ID` 的名字变为小写（规则 `run.program-names = "lower-case"`），因此带它的程序和不带它的程序按名字互相找不到，就像在文件名区分大小写的系统上一样。与 `CASE` 同时使用时两者都会被拒绝。
 - Micro Focus 的 `MFCOMMENT` 和 `NOMFCOMMENT`（HRCDRHCDIR4F）可以出现在任何位置：从那里起，第一列是 `*` 的行是注释行，或者不是。`SOURCEFORMAT"FREE"` 会设定 `NOMFCOMMENT`。第一列是小于空格的控制字符的行也是注释行（Visual COBOL 8.0 的 HRLHLHINTR01U905 和 HRLHLHCPRO01U979 中的序号，以及 Net Express 3.0 至 4.0 和 Server Express 2.0 的 `lrintr` 和 `lrcpro`）。其他方言不受影响（测试 `control_characters_by_sequence_numbers`）。
   - 第一列的制表符先由默认的 `SOURCETABSTOP`（HRCDRHCDIRCE）展开到其制表位，所以该行是程序文本，从该制表位开始；使用 `NO-SOURCETABSTOP` 时，制表符仍是一个小于空格的字符，该行是注释行。

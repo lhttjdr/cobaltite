@@ -26,7 +26,7 @@ claims: none (research: findings into Result only, no repo edits)
 
 ## Brief
 
-Two refusals seen on real Pro*COBOL programs (19c, MF 2.3J host). (1) A tab inside an EXEC SQL line: Cobaltite refuses with 'the manual does not say in which column the text after a tab is' (docs/using/input/README.md lines ~100-103). Find what the Pro*COBOL Programmer's Guide (19c, also 12c/18c/21c/23ai), Pro*COBOL precompiler options (FORMAT=ANSI/TERMINAL), Pro*C, and the MF 2.3J SOURCETABSTOP/tab pages say about tabs in source given to Pro*COBOL. (2) 'KEIYK-CD is ambiguous': a host variable name in VALUES (:KEIYK-CD, ...) has two definitions (group members), PROFLAGS have no DECLARE_SECTION, yet the precompiler accepts it. Find the rules for unqualified host variable references when DECLARE_SECTION=NO (all of WORKING-STORAGE is host variables), qualification with group.item, and whether a unique-path/first-definition rule exists; check PCB- messages (PCB-00224 etc.) in the Error Messages book. Page IDs for every conclusion; search record into docs/evidence/README.md is for later (no repo edits now: docs are being edited by T0399/T0404). Result: per item, the rule + page IDs, or 'silent' + every place searched.
+Two refusals seen. (1) A tab inside an EXEC SQL line: Cobaltite refuses with 'the manual does not say in which column the text after a tab is' (docs/using/input/README.md lines ~100-103). Find what the Pro*COBOL Programmer's Guide (19c, also 12c/18c/21c/23ai), Pro*COBOL precompiler options (FORMAT=ANSI/TERMINAL), Pro*C, and the MF 2.3J SOURCETABSTOP/tab pages say about tabs in source given to Pro*COBOL. (2) 'HOST-CD is ambiguous': a host variable name in VALUES (:HOST-CD, ...) has two definitions (group members). Find the rules for unqualified host variable references when DECLARE_SECTION=NO (all of WORKING-STORAGE is host variables), qualification with group.item, and whether a unique-path/first-definition rule exists; check PCB- messages (PCB-00224 etc.) in the Error Messages book. Page IDs for every conclusion; search record into docs/evidence/README.md is for later (no repo edits now: docs are being edited by T0399/T0404). Result: per item, the rule + page IDs, or 'silent' + every place searched.
 
 ## Time
 
@@ -34,7 +34,7 @@ Two refusals seen on real Pro*COBOL programs (19c, MF 2.3J host). (1) A tab insi
 
 ## Log
 
-- 2026-12-25 pm: created from a user-shown list of 7 failures of Cobaltite on real MF 2.3J + Pro*COBOL programs (screenshot 01:40); dispatched.
+- 2026-12-25 pm: created from seven failures; dispatched.
 - 2026-12-25 01:45 manual-researcher: started; found that both items were already researched in T0189 (tasks/done/T0189-…md, Result (1) and (2), follow-up for T0194) and are implemented (crates/cobaltite-rules/src/oracle.rs:425 tab refusal; crates/cobaltite-semantics/src/resolve.rs host_candidates and the PCB-00224 message, test crates/cobaltite-interp/tests/sql/cases.rs `unqualified_host_names`). Searched only for what T0189 did not cover. progress 20% (by steps of brief)
 - 2026-12-25 01:48 manual-researcher: tabs: Programmer's Guides 8.0.5/10.2/11.1/11.2/12.1/12.2/19/23/26 text, JA HTML 11.1–26 (タブ), JA PDF 10.1/10.2, Getting Started Windows 8.1.6–10.2, Release Notes 12.1–23, Precompilers 1.8 guide, Pro*COBOL 1.8 supplement, 8.0.5 README, Pro*C 19, Pro*C 9.2 options, Error Messages 11.2 PCB list (all 156 PCB lines), procobol-samples (no tab bytes): silent. New: FORMAT usage note defers to "system-specific Oracle manuals, or your COBOL compiler" (26 GUID-B054DAC4; 19c 14-20; 8.0.5 7-21 names only the Oracle manuals); Admin Reference 19c unxar 6.4.5 GUID-455A7B49 has no tab rule. progress 50%
 - 2026-12-25 01:51 manual-researcher: CSQL-I-049 ("COBSQL supports only a SOURCETABSTOP value of 8") is in VC/ED 9.0 and later only; ED 2.3 ja to 8.0 list CSQL messages without 049 (ED 3.0–8.0 ja end at F-050 without I-049; ED 2.3 ja ends at F-046). Already cited in docs/evidence/micro-focus.md#mf-tab-stops-in-bytes. progress 65%
@@ -58,9 +58,9 @@ Conclusion: no Oracle page says how Pro*COBOL counts a tab. The refusal of a tab
 - Tests to pin, if the PM keeps the refusal: the existing `apps/cobaltite-cli/tests/input.rs:483` should name GUID-B054DAC4 next to GUID-776F3ADD.
 - Tests to pin, if the referral is accepted: `procobol_tab_in_sql_text_uses_compiler_tab_stops_guid_b054dac4` (a tab after a DBCS character in SQL text, with SOURCETABSTOP 8 and 4; with 4, refuse or warn per CSQL-I-049 only under COBSQL), plus a refusal test where FORMAT=TERMINAL meets a tab in columns 1–7.
 
-### (2) KEIYK-CD: an unqualified host name with two definitions, DECLARE_SECTION=NO
+### (2) HOST-CD: an unqualified host name with two definitions, DECLARE_SECTION=NO
 
-Conclusion: the manuals have no first-definition or unique-path rule. With DECLARE_SECTION=NO, every item Pro*COBOL reads is a host variable (except under the nested-program rule). An unqualified name with two such definitions is PCB-00224. So the refusal is right by the manual. A clean precompile in production means that Pro*COBOL saw only one definition. The manual-grounded ways this can happen are all already modelled:
+Conclusion: the manuals have no first-definition or unique-path rule. With DECLARE_SECTION=NO, every item Pro*COBOL reads is a host variable (except under the nested-program rule). An unqualified name with two such definitions is PCB-00224. So the refusal is right by the manual. A clean precompile means that Pro*COBOL saw only one definition. The manual-grounded ways this can happen are all already modelled:
 - one definition is in a COPY member (Pro*COBOL does not parse COPY, GUID-0499C071);
 - DECLARE_SECTION=YES or MODE=ANSI comes from pcbcfg.cfg or a CONFIG= file;
 - the definitions sit in nested programs (the innermost wins, GUID-1F3428EE).
@@ -94,5 +94,5 @@ Which one applies needs the user's facts: the file and level of each definition,
 
 ## Notes for others
 
-- PM: no repo edits made. Decision needed for (1): whether the referral to the compiler (GUID-776F3ADD, GUID-B054DAC4) may ground a tab rule in SQL text from MF SOURCETABSTOP (◐), or the refusal stays. For (2): ask the user for the three facts above, especially the pcbcfg.cfg on the production host.
-- 2026-12-25 01:57 pm: research done, no commit. (1) tab -> T0408 (registered unspecified point, unguaranteed = compiler tab stops; search record goes to docs there). (2) KEIYK-CD: refusal PCB-00224 is correct per manuals; asked the user for the definitions/pcbcfg.cfg. Closed.
+- PM: no repo edits made. Decision needed for (1): whether the referral to the compiler (GUID-776F3ADD, GUID-B054DAC4) may ground a tab rule in SQL text from MF SOURCETABSTOP (◐), or the refusal stays. For (2): ask the user for the three facts above, especially the pcbcfg.cfg.
+- 2026-12-25 01:57 pm: research done, no commit. (1) tab -> T0408 (registered unspecified point, unguaranteed = compiler tab stops; search record goes to docs there). (2) HOST-CD: refusal PCB-00224 is correct per manuals; asked the user for the definitions/pcbcfg.cfg. Closed.

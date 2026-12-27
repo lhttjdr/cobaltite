@@ -393,6 +393,28 @@ fn cobsql_sqlca_bytes_refused() {
     assert!(found.iter().any(|e| e.contains("the SQLDA")), "{found:?}");
 }
 
+/// COMP5=YES of Pro*COBOL leaves the SQLCA as it is with COBSQL: "If you are using the comp5=yes Oracle directive, you must set
+/// the COBSQL directive MAKESYN to convert the COMP items in the SQLCA to COMP-5" (Using the CP Preprocessor to Expand
+/// Copybooks, Visual COBOL 12.0, cpe1742952510998). So its items stay COMP, without the point UDT053.
+#[test]
+fn cobsql_comp5_leaves_the_sqlca_cpe1742952510998() {
+    let data = ["       01 SQLCA.", "           05 SQLCODE PIC S9(9) COMP."];
+    let source = cobsql_program(true, &data, &["           CALL 'ERR' USING SQLCODE OF SQLCA."]);
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+    for level in ["UDT053=refuse", "UDT053=unguaranteed"] {
+        let mut options = Options { pro_cobol: true, ..Options::of(Dialect::MicroFocus) };
+        options.oracle.comp5 = true;
+        let mut rules = (*options.rules).clone();
+        rules.unspecified.take(level).unwrap();
+        options.rules = rules.into();
+        let model = cobaltite_semantics::analyze(&parser.parse_string(&source).tree.unwrap(), options);
+        let sqlcode = model.programs[0].items.iter().find(|i| i.name.as_deref() == Some("SQLCODE")).unwrap();
+        assert_eq!(sqlcode.usage, cobaltite_semantics::Usage::Binary, "{level}");
+        assert!(model.programs[0].issues.iter().all(|i| !i.text.contains("UDT053")), "{level}");
+    }
+    assert!(cobaltite_rules::unspecified::take_reached().is_empty());
+}
+
 /// "Constants in a Value clause", which Pro*COBOL 8 and later reject outside copybooks (Oracle 8 and Rocket COBOL,
 /// usv1742952511467), read as the name of a constant (level 78) in a VALUE clause: literals cannot be meant, as the
 /// host variables of Oracle's guides have VALUE literals. Without the directive the program runs.

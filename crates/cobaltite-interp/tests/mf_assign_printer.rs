@@ -1,10 +1,12 @@
-//! ASSIGN TO PRINTER of Micro Focus and ASSIGN-PRINTER with its empty value (T0604): without the name of a file in the
-//! clause the file has the name of its SELECT (HRCDRHCDIR1E of Enterprise Developer 2.1 to 11.0, sej1742953123279 of 12.0),
+//! ASSIGN TO PRINTER of Micro Focus and ASSIGN-PRINTER: without the name of a file in the clause the file has the name which
+//! the directive gives, or with its empty value (T0604) that of its SELECT (HRCDRHCDIR1E of Enterprise Developer 2.1 to 11.0, sej1742953123279 of 12.0),
 //! with the extension of PRINT-EXT (HRCDRHCDIR58), and the filename mapping applies to it (BKCGCGRMCIS002F004 of Visual
 //! COBOL 8.0 and Enterprise Developer 11.0). Without ASSIGN-PRINTER() it is the file LPT1 on UNIX, which dd_LPT1 maps
 //! (BKCGCGRMCIS002F004; T0638), and that of PRINTER-1 is LPT2 (15.2.3 of prdevc; T0640). The file is printer sequential (BKFHFHORGSS006, HHFLCHFILE0F). What no page
-//! tells are the points UFI016 to UFI018 and UFI023. The programs set COBDATA (HRENRHENVV01) to a folder of their own, so that the
+//! tells are the points UFI016 to UFI018, UFI023, UFI026, UFI029 and, for a word which the program does not declare, UFI027 and UFI032. The programs set COBDATA (HRENRHENVV01) to a folder of their own, so that the
 //! names of the files can be seen.
+
+mod unix_names;
 
 use cobaltite_interp::{run, Failure};
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
@@ -37,7 +39,7 @@ fn lowered(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
 
 /// A folder of its own, empty.
 fn folder(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("cobaltite-mf-printer-{}-{name}", std::process::id()));
+    let dir = unix_names::folder(&format!("cobaltite-mf-printer-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -162,13 +164,15 @@ fn the_filename_mapping_applies_bkcgcgrmcis002f004_hrcdrhcdir58_bkfhfhnameu002()
 /// "This directive has no effect if you specify a filename as part of the ASSIGN TO PRINTER clause" (HRCDRHCDIR1E,
 /// sej1742953123279), nor has PRINT-EXT then (HRCDRHCDIR58): the name is that of the clause, which is as after ASSIGN TO, as
 /// PRINTER "is ignored" then (HRLHLHPDF209): a literal, as in `select prseq assign to printer "prseq.dat"` (HHFLCHFILE0F),
-/// an item, or a word which names none. The file is printer sequential all the same.
+/// an item, or a word which names none, for which the compiler makes an item that the program sets (HRLHLHPDF209;
+/// BKFHFHNAMES005). The file is printer sequential all the same.
 #[test]
 fn a_name_in_the_clause_wins_hrcdrhcdir1e_hrlhlhpdf209_hhflchfile0f() {
     for (i, set) in ["", "$SET NOASSIGN-PRINTER", "$SET ASSIGN-PRINTER() PRINT-EXT\"PRN\""].into_iter().enumerate() {
-        for (to, name) in [("'prseq.dat'", "prseq.dat"), ("W", "byitem.txt"), ("LISTING", "LISTING")] {
+        for (to, name) in [("'prseq.dat'", "prseq.dat"), ("W", "byitem.txt"), ("LISTING", "set.txt")] {
             let dir = folder(&format!("wins{i}{name}"));
             let source = writes(set, &format!("    SELECT PRTOUT ASSIGN TO PRINTER {to}."), &["PRTOUT"], "COBDATA", &dir.display().to_string());
+            let source = if to == "LISTING" { sets_listing(&source) } else { source };
             assert_eq!(files(lowered(&source), &dir), printed(&[name]), "{set} {to}");
         }
     }
@@ -221,6 +225,340 @@ fn directives_between_selects_count_from_there_hrcdrhcdir1e_hrcdrhcdir58() {
 /// The source of [`writes`], which sets this environment variable, too, before the first OPEN.
 fn also_sets(source: &str, variable: &str, value: &str) -> String {
     source.replacen("    OPEN OUTPUT", &format!("    DISPLAY '{variable}' UPON ENVIRONMENT-NAME\n    DISPLAY '{value}' UPON ENVIRONMENT-VALUE\n    OPEN OUTPUT"), 1)
+}
+
+/// Sets LISTING, which the program does not declare, before the first OPEN.
+fn sets_listing(source: &str) -> String {
+    source.replacen("    OPEN OUTPUT", "    MOVE 'set.txt' TO LISTING OPEN OUTPUT", 1)
+}
+
+/// "Data-name-1 can be declared ... If it is not explicitly declared within the source element, your COBOL system declares it
+/// implicitly as an alphanumeric data item" (HRLHLHPDF209): PIC X(255), and "before the OPEN statement for the file is executed,
+/// the program must give a value to the data item" (BKFHFHNAMES005; fhname of Net Express 3.0 to 5.1 and Server Express 1.0 to
+/// 5.1). ASSIGN"DYNAMIC", the default (HRCDRHCDIR1D), is as DYNAMIC. So it is in every version, also in those whose HRCDRHCDIR1D
+/// has an external file reference with DYNAMIC, as the program sets the item.
+#[test]
+fn an_undeclared_word_is_an_item_which_the_program_sets_hrlhlhpdf209_bkfhfhnames005_hrcdrhcdir1d() {
+    for (i, set) in ["", "$SET ASSIGN\"DYNAMIC\""].into_iter().enumerate() {
+        for (syntax, size) in [("MF", 255), ("MF:12.0", 255), ("MF:6.0", 255), ("MF:2.3U1", 255), ("MF:2.3U2", 255), ("MF:SX4.0SP2", 255), ("MF:SX2.0", 255)] {
+            for (j, to) in ["LISTING", "UT-S-LISTING", "DYNAMIC LISTING", "PRINTER LISTING", "LISTING 'other.txt'"].into_iter().enumerate() {
+                let dir = folder(&format!("undeclared{i}{j}{}", syntax.replace([':', '.'], "")));
+                let organization = if to.starts_with("PRINTER") { "" } else { " ORGANIZATION LINE SEQUENTIAL" };
+                let source = writes(set, &format!("    SELECT DATAF ASSIGN TO {to}{organization}."), &["DATAF"], &format!("dd_{size:03}"), &dir.join("made").display().to_string());
+                let word = if to.starts_with("UT-S") { "UT-S-LISTING" } else { "LISTING" };
+                // The name is the length of the item, which the variable maps, so that it is seen.
+                let source = source.replace("01 S PIC XX.", "01 S PIC XX.\n01 L PIC 999.").replacen(
+                    "    OPEN OUTPUT",
+                    &format!("    MOVE LENGTH OF {word} TO L MOVE L TO {word} OPEN OUTPUT"),
+                    1,
+                );
+                let written = if organization.is_empty() { PRINTED } else { "AB\n" };
+                assert_eq!(files(lowered_at(&source, syntax, &[]), &dir), [("made".to_string(), written.to_string())], "{syntax} {set} {to}");
+            }
+        }
+    }
+    // Each OPEN takes the value which the item has then.
+    let dir = folder("undeclared-twice");
+    let source = writes("", "    SELECT DATAF ASSIGN TO LISTING ORGANIZATION LINE SEQUENTIAL.", &["DATAF"], "COBDATA", &dir.display().to_string());
+    let source = sets_listing(&source).replace("    STOP RUN.", "    MOVE 'more.txt' TO LISTING OPEN OUTPUT DATAF MOVE 'AB' TO R0 WRITE R0 CLOSE DATAF\n    STOP RUN.");
+    assert_eq!(files(lowered(&source), &dir), [("more.txt".to_string(), "AB\n".to_string()), ("set.txt".to_string(), "AB\n".to_string())]);
+}
+
+/// The size of the item which the compiler makes, with DYNAMIC and without: "an implicit definition of pic x(65)" in COBOL 3.2
+/// (Dynamic File Assignment, System Reference Vol 1, B2433-90044) and Object COBOL 4.1 (2.2.2 of fhname), which are level 10; PIC X(255) from Net Express 3.0 and Server Express 1.0 on (fhname,
+/// BKFHFHNAMES005).
+#[test]
+fn the_size_of_the_item_by_version_b2433_90044_fhname_bkfhfhnames005() {
+    for (syntax, size) in [
+        ("MF:3.2", 65), ("MF:OC4.1", 65), ("MF:10", 65), ("MF:NE3.0", 255), ("MF:SX2.0", 255), ("MF:11", 255), ("MF:SX4.0SP2", 255),
+        ("MF:2.3U2", 255), ("MF:6.0", 255), ("MF", 255),
+    ] {
+        for to in ["LISTING", "DYNAMIC LISTING", "PRINTER LISTING"] {
+            let source = writes("", &format!("    SELECT DATAF ASSIGN TO {to}."), &[], "COBDATA", "x")
+                .replace("FILE SECTION.\n", "FILE SECTION.\nFD DATAF.\n01 R0 PIC X(4).\n")
+                .replace("    STOP RUN.", "    DISPLAY LENGTH OF LISTING\n    STOP RUN.");
+            let programs = lowered_at(&source, syntax, &[]).unwrap();
+            assert!(programs[0].unspecified_notices.is_empty(), "{syntax} {to}");
+            let mut out = Vec::new();
+            run(&programs, &mut out, &mut Vec::new()).map(|_| ()).unwrap();
+            let shown: u32 = String::from_utf8(out).unwrap().trim().parse().unwrap();
+            assert_eq!(shown, size, "{syntax} {to}");
+        }
+    }
+}
+
+/// The levels before 10: LEVEL II COBOL, level 1, defines the item implicitly, without a size (pp. 5-11 and 7-13 of its Language
+/// Reference, 09-01991-08), and the oldest pages with one are those of level 10 (B2433-90044; 2.2.2 of fhname). It is the point
+/// UFI032, refused before anything runs, also with `measured`; `unguaranteed` takes PIC X(65) with a warning. It is not asked for a
+/// declared item, for a literal, nor for a word which only ASSIGN has, which is UFI027.
+#[test]
+fn the_size_of_the_item_before_level_10_is_ufi032_b2433_90044_fhname() {
+    let shows = |to: &str, declared: &str| {
+        writes("", &format!("    SELECT DATAF ASSIGN TO {to}."), &[], "COBDATA", "x")
+            .replace("FILE SECTION.\n", "FILE SECTION.\nFD DATAF.\n01 R0 PIC X(4).\n")
+            .replace("01 S PIC XX.", &format!("01 S PIC XX.\n{declared}"))
+            .replace("    STOP RUN.", "    DISPLAY LENGTH OF LISTING\n    STOP RUN.")
+    };
+    for to in ["LISTING", "DYNAMIC LISTING", "PRINTER LISTING"] {
+        for syntax in ["MF:1", "MF:9"] {
+            for levels in [&[][..], &["UFI032=refuse"][..], &["UFI032=measured"][..]] {
+                let expected = ["not supported: a file assigned to LISTING, which the program does not declare, ", "declare LISTING", "(UFI032 unspecified.files.assigned-item-size, unknown: "];
+                refused(lowered_at(&shows(to, ""), syntax, levels), &expected);
+            }
+        }
+        let programs = lowered_at(&shows(to, ""), "MF:9", &["UFI032=unguaranteed"]).unwrap();
+        assert_eq!(programs[0].unspecified_notices.iter().map(|n| n.code.as_str()).collect::<Vec<_>>(), ["UFI032"], "{to}");
+        let mut out = Vec::new();
+        run(&programs, &mut out, &mut Vec::new()).map(|_| ()).unwrap();
+        assert_eq!(String::from_utf8(out).unwrap().trim().parse::<u32>().unwrap(), 65, "{to}");
+    }
+    for to in ["LISTING", "'a.txt'"] {
+        let programs = lowered_at(&shows(to, "01 LISTING PIC X(20)."), "MF:9", &[]).unwrap();
+        assert!(programs[0].unspecified_notices.is_empty(), "{to}");
+    }
+    let only = writes("", "    SELECT DATAF ASSIGN TO LISTING.", &["DATAF"], "COBDATA", "x");
+    let errors = lowered_at(&only, "MF:9", &[]).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("(UFI027 ")) && !errors.iter().any(|e| e.contains("UFI032")), "{errors:?}");
+}
+
+/// What to write for a word which only ASSIGN has, with a hyphen and in lower case (docs/using/input/README.md, ASSIGN). The literal
+/// is the file of the word as 2.3 Update 2 (HRCDRHCDIR1D) and `UFI027=unguaranteed` have it, and so is a declared item with that value
+/// (BKFHFHNAMES005). EXTERNAL and ASSIGN"EXTERNAL" take what follows the last hyphen, in upper case, which is another file
+/// (HRLHLHPDF209, HRCDRHCDIR1D); ASSIGN"EXTERNAL" also takes the name of a declared item in another SELECT as that of its file.
+#[test]
+fn what_to_write_for_a_word_with_a_hyphen_hrlhlhpdf209_hrcdrhcdir1d() {
+    let external = "$SET ASSIGN\"EXTERNAL\"";
+    let taken: &[&str] = &["UFI027=unguaranteed"];
+    // PRINTER stays before the literal: without it the file is not printer sequential and has other bytes.
+    for (i, (syntax, levels, to)) in [("MF", taken, "PRINTER OUT-FILE"), ("MF:2.3U2", &[][..], "PRINTER OUT-FILE"), ("MF", &[][..], "PRINTER \"OUT-FILE\"")].into_iter().enumerate() {
+        let dir = folder(&format!("hyphen-printer{i}"));
+        let source = writes("", &format!("    SELECT DATAF ASSIGN TO {to}."), &["DATAF"], "COBDATA", &dir.display().to_string());
+        assert_eq!(files(lowered_at(&source, syntax, levels), &dir), printed(&["OUT-FILE"]), "{syntax} {to}");
+    }
+    // Level 10 does not tell which file a word with a hyphen is after EXTERNAL when nothing maps it (p. 51 of B2433-90044; 2.3.2
+    // of fhname): OPEN refuses it. A word without one is in upper case there too, and later versions cut at the hyphen.
+    for (i, syntax) in ["MF:3.2", "MF:OC4.1", "MF:10", "MF:NE3.0", "MF:SX2.0"].into_iter().enumerate() {
+        for (to, name) in [("EXTERNAL OUT-FILE", "FILE"), ("EXTERNAL listing", "LISTING")] {
+            let dir = folder(&format!("hyphen-old{i}{name}"));
+            // The folder is given by the variable of the name, as COBDATA has other rules in these versions.
+            let refused = i < 3 && name == "FILE";
+            let variable = if refused { "UNRELATED".to_string() } else { format!("dd_{name}") };
+            let source = writes("", &format!("    SELECT DATAF ASSIGN TO {to}."), &["DATAF"], &variable, &dir.join("made").display().to_string());
+            let programs = lowered_at(&source, syntax, &[]);
+            if refused {
+                let Err(Failure::Program { text, .. }) = run(&programs.unwrap(), &mut Vec::new(), &mut Vec::new()).map(|_| ()) else { panic!("{syntax} {to}: not refused") };
+                assert!(text.contains("not supported: the file OUT-FILE"), "{syntax} {to}: {text}");
+                let _ = std::fs::remove_dir_all(&dir);
+            } else {
+                assert_eq!(files(programs, &dir), [("made".to_string(), "AB  ".to_string())], "{syntax} {to}");
+            }
+        }
+    }
+    for (i, (syntax, levels, set, to, name)) in [
+        ("MF", &[][..], "", "\"OUT-FILE\"", "OUT-FILE"),
+        ("MF:2.3U2", &[][..], "", "\"OUT-FILE\"", "OUT-FILE"),
+        ("MF:2.3U2", &[][..], "", "OUT-FILE", "OUT-FILE"),
+        ("MF", taken, "", "OUT-FILE", "OUT-FILE"),
+        ("MF", &[][..], "", "EXTERNAL OUT-FILE", "FILE"),
+        ("MF:2.3U2", &[][..], "", "EXTERNAL OUT-FILE", "FILE"),
+        ("MF", &[][..], external, "OUT-FILE", "FILE"),
+        ("MF", &[][..], "", "\"listing\"", "listing"),
+        ("MF:2.3U2", &[][..], "", "listing", "listing"),
+        ("MF", taken, "", "listing", "listing"),
+        ("MF", &[][..], "", "EXTERNAL listing", "LISTING"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let dir = folder(&format!("hyphen{i}"));
+        let source = writes(set, &format!("    SELECT DATAF ASSIGN TO {to}."), &["DATAF"], "COBDATA", &dir.display().to_string());
+        assert_eq!(files(lowered_at(&source, syntax, levels), &dir), [(name.to_string(), "AB  ".to_string())], "{syntax} {set} {to}");
+    }
+    // Declared, and the name moved to it before OPEN.
+    let dir = folder("hyphen-declared");
+    let source = writes("", "    SELECT DATAF ASSIGN TO OUT-FILE.", &["DATAF"], "COBDATA", &dir.display().to_string())
+        .replace("01 S PIC XX.", "01 S PIC XX.\n01 OUT-FILE PIC X(255).")
+        .replacen("    OPEN OUTPUT", "    MOVE \"OUT-FILE\" TO OUT-FILE OPEN OUTPUT", 1);
+    assert_eq!(files(lowered(&source), &dir), [("OUT-FILE".to_string(), "AB  ".to_string())]);
+    // Another SELECT with a declared item, W: its value is the name, but not with ASSIGN"EXTERNAL".
+    for (i, (set, to, names)) in [("", "\"OUT-FILE\"", ["OUT-FILE", "byitem.txt"]), (external, "OUT-FILE", ["FILE", "W"])].into_iter().enumerate() {
+        let dir = folder(&format!("hyphen-two{i}"));
+        let clauses = format!("    SELECT DATAF ASSIGN TO {to}.\n    SELECT MOREF ASSIGN TO W.");
+        let source = writes(set, &clauses, &["DATAF", "MOREF"], "COBDATA", &dir.display().to_string());
+        assert_eq!(files(lowered(&source), &dir), names.map(|n| (n.to_string(), "AB  ".to_string())), "{set} {to}");
+    }
+}
+
+/// A word which only ASSIGN has, so that the program could never set it, where HRCDRHCDIR1D has a data name with DYNAMIC (or, up
+/// to 2.2 Update 1 and before, does not tell): the point UFI027, refused before anything runs, also with `measured`;
+/// `unguaranteed` opens the file of the word with a warning. The message says to write a literal in place of the
+/// word, so that PRINTER before it stays, or to declare the word.
+#[test]
+fn a_word_which_only_assign_has_is_ufi027_hrcdrhcdir1d_hrlhlhpdf209() {
+    for (i, syntax) in ["MF", "MF:12.0", "MF:7.0", "MF:21", "MF:5.0", "MF:3.0", "MF:2.3", "MF:2.1", "MF:SX4.0SP2", "MF:OC4.1", "MF:3.2"].into_iter().enumerate() {
+        for (j, (to, word)) in [("LISTING", "LISTING"), ("UT-S-LISTING", "UT-S-LISTING"), ("PRINTER LISTING", "LISTING"), ("LISTING 'other.txt'", "LISTING")].into_iter().enumerate() {
+            let dir = folder(&format!("only-assigned{i}{j}"));
+            let source = writes("", &format!("    SELECT DATAF ASSIGN TO {to}."), &["DATAF"], &format!("dd_{word}"), &dir.join("made").display().to_string());
+            for levels in [&[][..], &["UFI027=refuse"][..], &["UFI027=measured"][..]] {
+                let literal = format!("if {word} is the name, write the literal \"{word}\" in place of the word, else declare {word} and move the name to it");
+                refused(lowered_at(&source, syntax, levels), &[&format!("not supported: a file assigned to {word}, "), &literal, "(UFI027 unspecified.files.assigned-word-only, unknown: "]);
+            }
+            let programs = lowered_at(&source, syntax, &["UFI027=unguaranteed"]).unwrap();
+            assert_eq!(programs[0].unspecified_notices.iter().map(|n| n.code.as_str()).collect::<Vec<_>>(), ["UFI027"], "{syntax} {to}");
+            let written = if to.starts_with("PRINTER") { PRINTED } else { "AB  " };
+            assert_eq!(files(Ok(programs), &dir), [("made".to_string(), written.to_string())], "{syntax} {to}");
+        }
+    }
+}
+
+/// HRCDRHCDIR1D of 2.3 Update 1, 2.3 Update 2 and 6.0 has an external file reference in the clause with ASSIGN"DYNAMIC", the
+/// default: a word which only ASSIGN has is the name of the file there, as it is written. The remark is tested in
+/// crates/cobaltite-semantics/tests/options.rs.
+#[test]
+fn a_word_which_only_assign_has_is_the_file_in_2_3_u1_2_3_u2_and_6_0_hrcdrhcdir1d() {
+    for (i, syntax) in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:6.0"].into_iter().enumerate() {
+        for (j, (to, word)) in [("listing", "listing"), ("UT-S-LISTING", "UT-S-LISTING"), ("PRINTER LISTING", "LISTING")].into_iter().enumerate() {
+            let dir = folder(&format!("word-is-file{i}{j}"));
+            let source = writes("", &format!("    SELECT DATAF ASSIGN TO {to}."), &["DATAF"], &format!("dd_{word}"), &dir.join("made").display().to_string());
+            let programs = lowered_at(&source, syntax, &[]).unwrap();
+            assert!(programs[0].unspecified_notices.is_empty(), "{syntax} {to}");
+            let written = if to.starts_with("PRINTER") { PRINTED } else { "AB  " };
+            assert_eq!(files(Ok(programs), &dir), [("made".to_string(), written.to_string())], "{syntax} {to}");
+        }
+    }
+}
+
+/// Where a word counts as one which the program could set (HRLHLHPDF209, BKFHFHNAMES005): any statement, and SOURCE of a report,
+/// which reads it; DYNAMIC in another SELECT, which makes it an item. Not so another SELECT with the word, nor a contained
+/// program, which cannot refer to the item, as that is not GLOBAL: its item of that name is another one. An item which a program
+/// around declares GLOBAL is that item.
+#[test]
+fn what_makes_an_undeclared_word_an_item_hrlhlhpdf209_bkfhfhnames005() {
+    let ufi027 = ["not supported: a file assigned to LISTING, ", "(UFI027 "];
+    let one = |extra: &str| writes("", "    SELECT DATAF ASSIGN TO LISTING.", &["DATAF"], "COBDATA", "x").replace("    STOP RUN.", &format!("    {extra}\n    STOP RUN."));
+    refused(lowered(&one("CONTINUE")), &ufi027);
+    for used in [
+        "MOVE 'a' TO LISTING", "ACCEPT LISTING", "STRING 'a' DELIMITED BY SIZE INTO LISTING", "INSPECT LISTING REPLACING ALL ' ' BY 'a'", "CALL 'X' USING LISTING",
+        "INITIALIZE LISTING", "DISPLAY LISTING",
+    ] {
+        let programs = lowered(&one(used)).unwrap_or_else(|e| panic!("{used}: {e:?}"));
+        assert!(programs[0].unspecified_notices.is_empty(), "{used}");
+    }
+    let two = |second: &str| writes("", &format!("    SELECT DATAF ASSIGN TO LISTING.\n    SELECT MOREF ASSIGN TO {second}."), &["DATAF", "MOREF"], "COBDATA", "x");
+    refused(lowered(&two("LISTING")), &ufi027);
+    lowered(&two("DYNAMIC LISTING")).unwrap();
+    // Reports: the word in SOURCE is a use, the file of the report alone is not.
+    let report = |source: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT PRTOUT ASSIGN TO LISTING.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD PRTOUT REPORT IS SALES.\nWORKING-STORAGE SECTION.\n01 W PIC X(4).\nREPORT SECTION.\n\
+             RD SALES PAGE LIMIT IS 12 LINES HEADING 1 FIRST DETAIL 3 LAST DETAIL 9 FOOTING 10.\n\
+             01 ONE-SALE TYPE IS DETAIL.\n   05 LINE PLUS 1.\n      10 COLUMN 3 PIC X(4) SOURCE {source}.\n\
+             PROCEDURE DIVISION.\n    OPEN OUTPUT PRTOUT INITIATE SALES GENERATE ONE-SALE TERMINATE SALES CLOSE PRTOUT STOP RUN.\n"
+        )
+    };
+    refused(lowered(&report("W")), &ufi027);
+    lowered(&report("LISTING")).unwrap();
+    // Contained programs.
+    let contained = |outer: &str, select: &str, data: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. OUTER.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n{select}\n\
+             DATA DIVISION.\nFILE SECTION.\nFD DATAF.\n01 R0 PIC X(4).\nWORKING-STORAGE SECTION.\n{outer}\nPROCEDURE DIVISION.\n    CALL 'INNER' STOP RUN.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. INNER.\n{data}\nEND PROGRAM INNER.\nEND PROGRAM OUTER.\n"
+        )
+    };
+    let own = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 LISTING PIC X(20).\nPROCEDURE DIVISION.\n    MOVE 'a' TO LISTING.";
+    refused(lowered(&contained("01 W PIC X.", "    SELECT DATAF ASSIGN TO LISTING.", own)), &ufi027);
+    let selects = |to: &str| {
+        format!(
+            "ENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT INF ASSIGN TO {to}.\nDATA DIVISION.\nFILE SECTION.\nFD INF.\n01 R1 PIC X(4).\n\
+             PROCEDURE DIVISION.\n    OPEN INPUT INF CLOSE INF."
+        )
+    };
+    lowered(&contained("01 LISTING PIC X(20) GLOBAL.", "    SELECT DATAF ASSIGN TO 'a'.", &selects("LISTING"))).unwrap();
+    refused(lowered(&contained("01 LISTING PIC X(20).", "    SELECT DATAF ASSIGN TO 'a'.", &selects("LISTING"))), &ufi027);
+}
+
+/// The work file of SORT is not opened by the name in its ASSIGN, which so stands for nothing (HRLHLHPDF209: the format for sort
+/// files): a word which only ASSIGN has is not refused there, in any version.
+#[test]
+fn the_word_of_a_sort_file_is_not_refused_hrlhlhpdf209() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT W ASSIGN TO SORTWK.\n\
+        DATA DIVISION.\nFILE SECTION.\nSD W.\n01 WR PIC X(2).\nWORKING-STORAGE SECTION.\n01 E PIC X VALUE 'N'.\nPROCEDURE DIVISION.\n\
+        MAIN SECTION.\n    SORT W ON ASCENDING KEY WR INPUT PROCEDURE P-IN OUTPUT PROCEDURE P-OUT\n    STOP RUN.\n\
+        P-IN SECTION.\n    MOVE 'B' TO WR RELEASE WR MOVE 'A' TO WR RELEASE WR.\n\
+        P-OUT SECTION.\n    PERFORM UNTIL E = 'Y' RETURN W AT END MOVE 'Y' TO E NOT AT END DISPLAY WR END-RETURN END-PERFORM.\n";
+    for syntax in ["MF", "MF:2.3U2", "MF:SX4.0SP2"] {
+        let programs = lowered_at(source, syntax, &[]).unwrap();
+        assert!(programs[0].unspecified_notices.is_empty(), "{syntax}");
+        let mut out = Vec::new();
+        run(&programs, &mut out, &mut Vec::new()).map(|_| ()).unwrap();
+        assert_eq!(String::from_utf8(out).unwrap(), "A \nB \n", "{syntax}");
+    }
+}
+
+/// The item which the compiler makes has no value until the program gives it one ("the program must give a value to the data
+/// item", BKFHFHNAMES005): OPEN before that has only spaces as the name, and no page tells what is done then, so the run ends
+/// there (UFI010), also with COBDATA (HRENRHENVV01), whose folder is not opened in its place. No file with the name of the word
+/// is made, in no version: the program has the item, here after OPEN, or the clause has DYNAMIC.
+#[test]
+fn an_undeclared_word_which_is_not_set_names_no_file_bkfhfhnames005() {
+    let clauses = [("MF", "LISTING"), ("MF", "PRINTER LISTING"), ("MF", "DYNAMIC LISTING"), ("MF:2.3U2", "LISTING"), ("MF:2.3U2", "DYNAMIC LISTING"), ("MF:6.0", "LISTING")];
+    for (i, (syntax, to, variable)) in clauses.into_iter().flat_map(|(s, t)| [(s, t, "dd_LISTING"), (s, t, "COBDATA")]).enumerate() {
+        let dir = folder(&format!("unset{i}"));
+        let value = if variable == "COBDATA" { dir.clone() } else { dir.join("made") };
+        let source = writes("", &format!("    SELECT DATAF ASSIGN TO {to}."), &["DATAF"], variable, &value.display().to_string());
+        let source = if to.starts_with("DYNAMIC") { source } else { source.replace("    STOP RUN.", "    DISPLAY LISTING\n    STOP RUN.") };
+        let Err(Failure::Program { text, .. }) = run(&lowered_at(&source, syntax, &[]).unwrap(), &mut Vec::new(), &mut Vec::new()).map(|_| ()) else {
+            panic!("{syntax} {to} {variable}: no failure of the program")
+        };
+        assert!(text.contains("its name is only spaces"), "{syntax} {to} {variable}: {text}");
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0, "{syntax} {to} {variable}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// An item with only spaces, and the literal of two quotes (HRRTRHRTCF11), name no file, with COBDATA (HRENRHENVV01) and
+/// without it: the same message (UFI010, BKFHFHNAMES005), and FILE STATUS gets no value to go on with. On Windows before 2.3
+/// too, where COBDATA is reserved (HRENRHENVV01 of 2.2 Update 2), without a platform, and for a relative file.
+#[test]
+fn only_spaces_name_no_file_with_cobdata_hrenrhenvv01_bkfhfhnames005() {
+    let (unix, windows) = (Some(Platform::Unix), Some(Platform::Windows));
+    let cases = [("MF", unix, "N"), ("MF", None, "N"), ("MF:2.3U2", unix, "N"), ("MF:2.2U2", windows, "N"), ("MF", unix, "N ORGANIZATION RELATIVE"), ("MF", unix, "'\"\"'")];
+    for (i, (syntax, platform, to)) in cases.into_iter().enumerate() {
+        let dir = folder(&format!("spaces{i}"));
+        let texts = ["COBDATA", "OTHER"].map(|variable| {
+            let source = writes("", &format!("    SELECT DATAF ASSIGN TO {to} FILE STATUS S."), &["DATAF"], variable, &dir.display().to_string());
+            let source = source.replace("01 S PIC XX.", "01 S PIC XX.\n01 N PIC X(20) VALUE SPACES.");
+            let mut out = Vec::new();
+            let Err(Failure::Program { text, .. }) = run(&lowered_in(&source, syntax, &[], true, platform).unwrap(), &mut out, &mut Vec::new()).map(|_| ()) else {
+                panic!("{syntax} {to} {variable}: no failure of the program")
+            };
+            text
+        });
+        assert!(texts[0].contains("its name is only spaces"), "{syntax} {to}: {}", texts[0]);
+        assert_eq!(texts[0], texts[1], "{syntax} {to}");
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0, "{syntax} {to}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// What is no item: the file-name of the SELECT itself, which is the name of the file as it is written ("the filename used in
+/// your COBOL program is also used as the filename for your output", HRCDRHCDIR1E, for `select filename-1 assign to printer
+/// filename-1`, where PRINTER is ignored, HRLHLHPDF209); a word with ASSIGN"EXTERNAL" (HRCDRHCDIR1D); and the name of another
+/// file, which is no data item: refused before anything runs.
+#[test]
+fn words_which_are_no_item_hrcdrhcdir1e_hrcdrhcdir1d_hrlhlhpdf209() {
+    for (i, (set, to, name)) in [("", "DATAF", "DATAF"), ("", "PRINTER DATAF", "DATAF"), ("$SET ASSIGN\"EXTERNAL\"", "UT-S-LISTING", "LISTING")].into_iter().enumerate() {
+        let dir = folder(&format!("no-item{i}"));
+        let source = writes(set, &format!("    SELECT DATAF ASSIGN TO {to}."), &["DATAF"], "COBDATA", &dir.display().to_string());
+        let written = if to.starts_with("PRINTER") { PRINTED } else { "AB  " };
+        assert_eq!(files(lowered(&source), &dir), [(name.to_string(), written.to_string())], "{set} {to}");
+    }
+    for to in ["OTHERF", "PRINTER OTHERF"] {
+        let source = writes("", &format!("    SELECT DATAF ASSIGN TO {to}.\n    SELECT OTHERF ASSIGN TO 'other.txt'."), &["DATAF", "OTHERF"], "COBDATA", "x");
+        refused(lowered(&source), &["OTHERF is not a data item, which has the name of a file (HRLHLHPDF209)"]);
+    }
 }
 
 /// The directives which leave NOASSIGN-PRINTER, the default, on: PRINT-EXT is for ASSIGN-PRINTER() only (HRCDRHCDIR58).
@@ -358,15 +696,17 @@ fn on_unix_the_file_of_printer_1_is_named_lpt2_prdevc() {
 #[test]
 fn a_name_after_printer_1_wins_and_printer_2_is_a_name_hrlhlhpdf209() {
     for (i, set) in ["", "$SET ASSIGN-PRINTER()"].into_iter().enumerate() {
-        for (to, name) in [("'prseq.dat'", "prseq.dat"), ("W", "byitem.txt"), ("LISTING", "LISTING")] {
+        for (to, name) in [("'prseq.dat'", "prseq.dat"), ("W", "byitem.txt"), ("LISTING", "set.txt")] {
             let dir = folder(&format!("second-wins{i}{name}"));
             let source = writes(set, &format!("    SELECT PRTOUT ASSIGN TO PRINTER-1 {to}."), &["PRTOUT"], "COBDATA", &dir.display().to_string());
+            let source = if to == "LISTING" { sets_listing(&source) } else { source };
             assert_eq!(files(lowered(&source), &dir), printed(&[name]), "{set} {to}");
         }
     }
     let dir = folder("printer-2");
     let source = writes("", "    SELECT PRTOUT ASSIGN TO PRINTER-2.", &["PRTOUT"], "COBDATA", &dir.display().to_string());
-    assert_eq!(files(lowered(&source), &dir), [("PRINTER-2".to_string(), "AB  ".to_string())]);
+    let source = source.replace("    OPEN OUTPUT", "    MOVE 'third.txt' TO PRINTER-2 OPEN OUTPUT");
+    assert_eq!(files(lowered(&source), &dir), [("third.txt".to_string(), "AB  ".to_string())]);
 }
 
 /// On Windows PRINTER-1 without a name is the printer LPT2 (15.2.3 of prdevc), which is not done here: refused, as where the
@@ -411,11 +751,159 @@ fn on_windows_or_unknown_the_default_is_refused_hrcdrhcdir1e() {
     }
 }
 
-/// Several names after PRINTER are not done.
+/// "The first assignment takes effect. Subsequent assignments within any one ASSIGN clause are documentary only" (General Rules
+/// of HRLHLHPDF209 of Enterprise Developer 2.1; lrpdf2 of Object COBOL 4.1, lhpdf209 of Server Express 4.0 SP2): of several
+/// names after PRINTER or PRINTER-1 the first is that of the file, and nothing is written to the others.
 #[test]
-fn several_names_after_printer_are_refused_hrlhlhpdf209() {
-    let source = writes("$SET ASSIGN-PRINTER()", "    SELECT PRTOUT ASSIGN TO PRINTER 'a' 'b'.", &["PRTOUT"], "COBDATA", "x");
-    refused(lowered(&source), &["not supported: ASSIGN TO PRINTER"]);
+fn the_first_of_several_names_after_printer_counts_hrlhlhpdf209() {
+    let group = |source: &str| source.replace("01 S PIC XX.", "01 S PIC XX.\n01 G.\n  05 N PIC X(20) VALUE 'n.txt'.");
+    for (i, (to, name)) in [
+        ("PRINTER 'a.prt' 'b.prt'", "a.prt"),
+        ("PRINTER 'a.prt' W", "a.prt"),
+        ("PRINTER W 'b.prt' LISTING", "byitem.txt"),
+        ("PRINTER LISTING SPOOLED W", "set.txt"),
+        ("PRINTER 'a.prt' N OF G", "a.prt"),
+        ("PRINTER-1 'a.prt' 'b.prt'", "a.prt"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        for (j, set) in ["", "$SET ASSIGN-PRINTER()", "$SET ASSIGN-PRINTER\"other.prt\""].into_iter().enumerate() {
+            let dir = folder(&format!("several{i}{j}"));
+            let source = group(&writes(set, &format!("    SELECT PRTOUT ASSIGN TO {to}."), &["PRTOUT"], "COBDATA", &dir.display().to_string()));
+            let source = if name == "set.txt" { sets_listing(&source) } else { source };
+            assert_eq!(files(lowered(&source), &dir), printed(&[name]), "{set} {to}");
+        }
+    }
+    for syntax in ["MF:OC4.1", "MF:SX2.0", "MF:SX4.0SP2", "MF:2.3U2", "MF:12.0"] {
+        let dir = folder(&format!("several-{}", syntax.replace([':', '.'], "")));
+        let source = writes("", "    SELECT PRTOUT ASSIGN TO PRINTER 'PRTA' 'PRTB'.", &["PRTOUT"], "dd_PRTA", &dir.join("first.txt").display().to_string());
+        assert_eq!(files(lowered_at(&source, syntax, &[]), &dir), printed(&["first.txt"]), "{syntax}");
+    }
+}
+
+/// "All data-names can be qualified" (HRLHLHPDF209): N of two groups after PRINTER and PRINTER-1. With ASSIGN"EXTERNAL"
+/// (HRCDRHCDIR1D) no page tells what the qualifier does: the point UFI026, refused at every level.
+#[test]
+fn a_qualified_name_after_printer_is_an_item_hrlhlhpdf209() {
+    let groups = |source: &str| {
+        source.replace(
+            "01 S PIC XX.",
+            "01 S PIC XX.\n01 G.\n  05 N PIC X(20) VALUE 'n.txt'.\n    88 Z VALUE 'z.txt'.\n01 H.\n  05 M.\n    10 N PIC X(20) VALUE 'h.txt'.\n  05 K PIC 9(4) COMP.",
+        )
+    };
+    let source = |set: &str, to: &str, folder: &str| groups(&writes(set, &format!("    SELECT PRTOUT ASSIGN TO {to}."), &["PRTOUT"], "COBDATA", folder));
+    for (i, (to, name)) in [("PRINTER N OF G", "n.txt"), ("PRINTER N IN M OF H 'b.prt'", "h.txt"), ("PRINTER-1 N OF H N OF G", "h.txt"), ("PRINTER W N OF G", "byitem.txt"), ("PRINTER LISTING N OF G", "set.txt")]
+        .into_iter()
+        .enumerate()
+    {
+        for (j, set) in ["", "$SET ASSIGN-PRINTER()"].into_iter().enumerate() {
+            let dir = folder(&format!("qualified{i}{j}"));
+            let source = source(set, to, &dir.display().to_string());
+            let source = if name == "set.txt" { sets_listing(&source) } else { source };
+            assert_eq!(files(lowered(&source), &dir), printed(&[name]), "{set} {to}");
+        }
+    }
+    let external = source("$SET ASSIGN\"EXTERNAL\"", "PRINTER N OF G", "x");
+    for levels in [&[][..], &["UFI026=measured"][..], &["UFI026=unguaranteed"][..], &["unguaranteed"][..]] {
+        refused(
+            lowered_at(&external, "MF", levels),
+            &["not supported: a file assigned to N OF G with ASSIGN\"EXTERNAL\", which makes the name one for the operating system (HRCDRHCDIR1D), as no page tells what its qualifier does there", "(UFI026 unspecified.files.assign-qualified-external, unknown:", "; no level accepts it)"],
+        );
+    }
+    refused(lowered(&source("", "PRINTER K OF H", "x")), &["not supported: a file assigned to K OF H, which is not alphanumeric"]);
+    refused(lowered(&source("", "PRINTER Z OF G", "x")), &["Z OF G is not a data item, which has the name of a file (HRLHLHPDF209)"]);
+    refused(lowered(&source("", "PRINTER PRTOUT OF G", "x")), &["PRTOUT"]);
+}
+
+/// The same rule of HRLHLHPDF209 for a clause without PRINTER: of several names the first counts, a literal, an item (also one which the compiler makes of a word) or a word,
+/// also after EXTERNAL and DYNAMIC, in every version; the others can be names which nothing declares or which are ambiguous.
+#[test]
+fn the_first_of_several_names_counts_without_printer_hrlhlhpdf209() {
+    let more = |source: &str| source.replace("01 S PIC XX.", "01 S PIC XX.\n01 G.\n  05 D PIC X.\n01 H.\n  05 D PIC X.");
+    for (i, (set, to, name)) in [
+        ("", "'a.txt' 'b.txt'", "a.txt"),
+        ("", "'a.txt' W", "a.txt"),
+        ("", "W 'b.txt' SPOOLED", "byitem.txt"),
+        ("", "'a.txt' D", "a.txt"),
+        ("", "LISTING W", "set.txt"),
+        ("$SET ASSIGN\"EXTERNAL\"", "SYS-ONE W", "ONE"),
+        ("", "EXTERNAL SYS-ONE SYS-TWO", "ONE"),
+        ("", "DYNAMIC W 'b.txt'", "byitem.txt"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        for syntax in ["MF", "MF:SX2.0", "MF:2.3U2"] {
+            let dir = folder(&format!("plain{i}{}", syntax.replace([':', '.'], "")));
+            let source = more(&writes(set, &format!("    SELECT DATAF ASSIGN TO {to} ORGANIZATION LINE SEQUENTIAL."), &["DATAF"], "COBDATA", &dir.display().to_string()));
+            let source = if name == "set.txt" { sets_listing(&source) } else { source };
+            assert_eq!(files(lowered_at(&source, syntax, &[]), &dir), [(name.to_string(), "AB\n".to_string())], "{syntax} {set} {to}");
+        }
+    }
+    // A literal is not allowed after DYNAMIC, also before a name (HRLHLHPDF209).
+    let source = writes("", "    SELECT DATAF ASSIGN TO DYNAMIC 'a.txt' W ORGANIZATION LINE SEQUENTIAL.", &["DATAF"], "COBDATA", "x");
+    refused(lowered(&source), &["ASSIGN TO DYNAMIC has a data item, not a literal (HRLHLHPDF209)"]);
+}
+
+/// ASSIGN-PRINTER"filename" "causes the output to be directed to the filename specified. The filename can be fully specified,
+/// including a path-name, base-name, and extension" (HRCDRHCDIR1E, sej1742953123279; cyadir): the name as it is written, on
+/// every platform, without the extension of PRINT-EXT, which is for ASSIGN-PRINTER() (HRCDRHCDIR58), and whatever ASSIGN is.
+#[test]
+fn assign_printer_with_the_name_of_a_file_hrcdrhcdir1e_sej1742953123279() {
+    for (i, (set, name)) in [
+        ("ASSIGN-PRINTER\"Out.prt\"", "Out.prt"),
+        ("ASSIGN-PRINTER(Out.prt)", "Out.prt"),
+        ("ASSIGN-PRINTER\"Out\" PRINT-EXT\"PRN\"", "Out"),
+        ("ASSIGN\"EXTERNAL\" ASSIGN-PRINTER\"my-out.prt\"", "my-out.prt"),
+        ("ASSIGN-PRINTER() ASSIGN-PRINTER\"Out\"", "Out"),
+        ("ASSIGN-PRINTER\"Out\" ASSIGN-PRINTER()", "PRTOUT"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let dir = folder(&format!("given{i}"));
+        let source = writes(&format!("$SET {set}"), "    SELECT PRTOUT ASSIGN TO PRINTER.", &["PRTOUT"], "COBDATA", &dir.display().to_string());
+        for platform in [Some(Platform::Windows), None] {
+            assert!(lowered_in(&source, "MF", &[], true, platform).is_ok(), "{set} {platform:?}");
+        }
+        assert_eq!(files(lowered(&source), &dir), printed(&[name]), "{set}");
+    }
+    // With its path; and mapped as any other name (BKCGCGRMCIS002F004), in every version.
+    let dir = folder("given-path");
+    let source = writes(&format!("$SET ASSIGN-PRINTER\"{}\"", dir.join("Full.prt").display()), "    SELECT PRTOUT ASSIGN TO PRINTER.", &["PRTOUT"], "dd_NONE", "nowhere");
+    assert_eq!(files(lowered(&source), &dir), printed(&["Full.prt"]));
+    for syntax in ["MF:3.2", "MF:OC4.1", "MF:SX2.0", "MF:SX4.0SP2", "MF:2.1", "MF:2.3", "MF:2.3U2", "MF:3.0", "MF:11.0", "MF:12.0"] {
+        let dir = folder(&format!("given-{}", syntax.replace([':', '.'], "")));
+        let source = writes("$SET ASSIGN-PRINTER\"PRTFILE\"", "    SELECT PRTOUT ASSIGN TO PRINTER.", &["PRTOUT"], "dd_PRTFILE", &dir.join("mapped.txt").display().to_string());
+        assert_eq!(files(lowered_at(&source, syntax, &[]), &dir), printed(&["mapped.txt"]), "{syntax}");
+    }
+}
+
+/// ASSIGN-PRINTER"filename" "has no effect if you specify a filename as part of the ASSIGN TO PRINTER clause" (HRCDRHCDIR1E). It
+/// counts from its $SET on ("$SET: Any"). Two files without a name are the same file: opened one after the other, OPEN OUTPUT
+/// of the second writes it anew.
+#[test]
+fn a_name_in_the_clause_wins_over_assign_printer_with_a_name_hrcdrhcdir1e() {
+    let dir = folder("given-clauses");
+    let clauses = "    SELECT PRTA ASSIGN TO PRINTER 'a.prt'.\n    SELECT PRTB ASSIGN TO PRINTER.\n$SET ASSIGN-PRINTER\"two.prt\"\n    SELECT PRTC ASSIGN TO PRINTER.\n    SELECT PRTD ASSIGN TO PRINTER.";
+    let source = writes("$SET ASSIGN-PRINTER\"one.prt\"", clauses, &["PRTA", "PRTB", "PRTC", "PRTD"], "COBDATA", &dir.display().to_string());
+    assert_eq!(files(lowered(&source), &dir), printed(&["a.prt", "one.prt", "two.prt"]));
+}
+
+/// UFI023 with the name of a file in the directive, whose page tells only of ASSIGN TO PRINTER (HRCDRHCDIR1E): PRINTER-1 without a
+/// name is refused at the default and with `measured`, before anything runs; `unguaranteed` gives it that name.
+#[test]
+fn assign_printer_with_a_name_for_printer_1_ufi023_hrcdrhcdir1e() {
+    let source = |dir: &str| writes("$SET ASSIGN-PRINTER\"Out.prt\"", "    SELECT PRTOUT ASSIGN TO PRINTER-1.", &["PRTOUT"], "COBDATA", dir);
+    let place = "not supported: ASSIGN TO PRINTER-1 for PRTOUT without the name of a file, which ASSIGN-PRINTER\"Out.prt\" gives, as its pages tell only of ASSIGN TO PRINTER (HRCDRHCDIR1E)";
+    for levels in [&[][..], &["UFI023=measured"][..]] {
+        refused(lowered_at(&source("x"), "MF", levels), &[place, "(UFI023 unspecified.files.assign-printer-second, unknown:", "accepts it with unguaranteed"]);
+    }
+    let dir = folder("given-second");
+    let programs = lowered_at(&source(&dir.display().to_string()), "MF", &["UFI023=unguaranteed"]).unwrap();
+    assert!(programs.iter().flat_map(|p| &p.unspecified_notices).any(|n| n.code == "UFI023"));
+    assert_eq!(files(Ok(programs), &dir), printed(&["Out.prt"]));
 }
 
 /// ASSIGN TO PRINTER makes a printer sequential file, a kind of record sequential file for output only (BKFHFHORGSS006 of
@@ -471,6 +959,148 @@ fn letter_case_of_the_name_ufi016_hrcdrhcdir1e() {
     // In capitals it is no point.
     let programs = lowered_at(&source("", "x").replace("PrtOut", "PRTOUT"), "MF", &["UFI016=unguaranteed"]).unwrap();
     assert!(programs.iter().flat_map(|p| &p.unspecified_notices).all(|n| n.code != "UFI016"));
+}
+
+/// "If any of the keywords DISK, KEYBOARD, DISPLAY, PRINTER or PRINTER-1 are followed by external-file-reference, data-name-1 or
+/// literal-1, that keyword is ignored" (HRLHLHPDF209), also after EXTERNAL and DYNAMIC and with several names. The file is
+/// as without the word, by its ORGANIZATION clause and SEQUENTIAL (HRCDRHCDIR5X). Items can be qualified.
+#[test]
+fn a_name_after_a_device_is_that_of_the_file_hrlhlhpdf209() {
+    let (record, line, external) = ("AB  ", "AB\n", "$SET ASSIGN\"EXTERNAL\"");
+    let groups = |source: &str| source.replace("01 S PIC XX.", "01 S PIC XX.\n01 G.\n  05 N PIC X(20) VALUE 'n.txt'.\n01 H.\n  05 N PIC X(20) VALUE 'h.txt'.");
+    for (i, (set, to, name, bytes)) in [
+        ("", "DISK 'a.txt'", "a.txt", record),
+        ("", "DISK W", "byitem.txt", record),
+        ("", "DISK LISTING", "set.txt", record),
+        ("", "DISK LISTING, 'b.txt' W", "set.txt", record),
+        ("", "DISK N OF G 'b.txt'", "n.txt", record),
+        ("", "DISK 'a.txt' ORGANIZATION LINE SEQUENTIAL", "a.txt", line),
+        ("", "DISK FILE 'a.txt'", "a.txt", record),
+        ("", "FILE W", "byitem.txt", record),
+        ("", "KEYBOARD 'a.txt'", "a.txt", record),
+        ("", "KEYBOARD 'a.txt' ORGANIZATION LINE SEQUENTIAL", "a.txt", line),
+        ("", "DISPLAY W 'b.txt'", "byitem.txt", record),
+        ("", "DISPLAY N OF H ORGANIZATION SEQUENTIAL", "h.txt", record),
+        ("$SET SEQUENTIAL\"ADVANCING\"", "DISPLAY 'a.txt'", "a.txt", PRINTED),
+        ("$SET SEQUENTIAL\"LINE\"", "DISPLAY 'a.txt'", "a.txt", line),
+        (external, "DISK SYS-ONE W", "ONE", record),
+        (external, "DISK W", "W", record),
+        ("", "EXTERNAL DISK SYS-ONE 'b.txt'", "ONE", record),
+        ("", "EXTERNAL DISPLAY SYS-ONE", "ONE", record),
+        ("", "EXTERNAL PRINTER SYS-ONE", "ONE", PRINTED),
+        ("", "DYNAMIC DISK W LISTING", "byitem.txt", record),
+        (external, "DYNAMIC DISK W", "byitem.txt", record),
+        (external, "DYNAMIC KEYBOARD N OF G", "n.txt", record),
+        ("", "DYNAMIC PRINTER W", "byitem.txt", PRINTED),
+        // The same without a device.
+        ("", "N OF G", "n.txt", record),
+        ("", "N IN H 'b.txt' N OF G", "h.txt", record),
+        ("", "'a.txt' N OF G", "a.txt", record),
+        (external, "DYNAMIC N OF G", "n.txt", record),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let is_console = to.contains("KEYBOARD") || to.contains("DISPLAY");
+        for syntax in ["MF", "MF:SX2.0", "MF:2.1", "MF:2.3U2", "MF:12.0"] {
+            // The pages of Server Express disagree on it: UFI029, tested below.
+            if is_console && bytes != line && syntax == "MF:SX2.0" {
+                continue;
+            }
+            let dir = folder(&format!("device{i}{}", syntax.replace([':', '.'], "")));
+            let source = groups(&writes(set, &format!("    SELECT DATAF ASSIGN TO {to}."), &["DATAF"], "COBDATA", &dir.display().to_string()));
+            let source = if name == "set.txt" { sets_listing(&source) } else { source };
+            assert_eq!(files(lowered_at(&source, syntax, &[]), &dir), [(name.to_string(), bytes.to_string())], "{syntax} {set} {to}");
+        }
+    }
+    // The oldest versions, whose language reference has the same sentence, by a variable.
+    for (syntax, to) in [("MF:3.2", "DISK DATAF"), ("MF:3.2", "DISPLAY DATAF"), ("MF:OC4.1", "DISK DATAF")] {
+        let dir = folder(&format!("device-old-{}{}", &to[..4], syntax.replace([':', '.'], "")));
+        let source = writes("", &format!("    SELECT DATAF ASSIGN TO {to}."), &["DATAF"], "dd_DATAF", &dir.join("mapped").display().to_string());
+        assert_eq!(files(lowered_at(&source, syntax, &[]), &dir), [("mapped".to_string(), record.to_string())], "{syntax} {to}");
+    }
+}
+
+/// UFI029: KEYBOARD or DISPLAY before the name of a file. In Object COBOL 4.1 and Server Express 2.0 to 5.1 the chapter on devices
+/// makes the file line sequential (prdevc) and the language reference ignores the word (lrpdf2, lhpdf209): refused by default and
+/// with `measured`, before anything runs, and line sequential with `unguaranteed`. Where both give the same nothing is asked, and
+/// in the other versions the word is ignored (HRLHLHPDF209).
+#[test]
+fn keyboard_and_display_with_a_name_ufi029_prdevc_hrlhlhpdf209() {
+    let place = "not supported: ASSIGN TO KEYBOARD or DISPLAY with the name of a file for DATAF, which the language reference of this version ignores (lrpdf2, lhpdf209) and its chapter on devices makes line sequential (prdevc)";
+    let written = |syntax: &str, set: &str, to: &str, levels: &[&str]| {
+        let dir = folder(&format!("console{}", syntax.replace([':', '.'], "")));
+        let source = writes(set, &format!("    SELECT DATAF ASSIGN TO {to}."), &["DATAF"], "dd_DATAF", &dir.join("mapped").display().to_string());
+        let programs = lowered_at(&source, syntax, levels)?;
+        let noticed = programs.iter().flat_map(|p| &p.unspecified_notices).any(|n| n.code == "UFI029");
+        let all = files(Ok(programs), &dir);
+        assert!(all.len() == 1 && all[0].0 == "mapped", "{syntax} {set} {to}: {all:?}");
+        Ok::<_, Vec<String>>((all[0].1.clone(), noticed))
+    };
+    let clauses = [("", "KEYBOARD DATAF"), ("", "DISPLAY DATAF ORGANIZATION SEQUENTIAL"), ("$SET SEQUENTIAL\"ADVANCING\"", "EXTERNAL DISPLAY DATAF")];
+    let lines = [("", "KEYBOARD DATAF ORGANIZATION LINE SEQUENTIAL"), ("$SET SEQUENTIAL\"LINE\"", "DISPLAY DATAF")];
+    for syntax in ["MF:OC4.1", "MF:10", "MF:SX2.0", "MF:SX2.2", "MF:11", "MF:SX4.0SP1", "MF:SX4.0SP2", "MF:SX5.0"] {
+        for (set, to) in clauses {
+            for levels in [&[][..], &["UFI029=measured"][..]] {
+                let errors = written(syntax, set, to, levels).unwrap_err();
+                let expected = [place, "(UFI029 unspecified.files.assign-console-with-name, unknown:", "accepts it with unguaranteed"];
+                assert!(errors.iter().any(|e| expected.iter().all(|x| e.contains(x))), "{syntax} {set} {to}: {errors:?}");
+            }
+            assert_eq!(written(syntax, set, to, &["UFI029=unguaranteed"]).unwrap(), ("AB\n".to_string(), true), "{syntax} {set} {to}");
+        }
+        for (set, to) in lines {
+            assert_eq!(written(syntax, set, to, &[]).unwrap(), ("AB\n".to_string(), false), "{syntax} {set} {to}");
+        }
+    }
+    for syntax in ["MF:9", "MF:3.2", "MF:NE3.1", "MF:NE4.0", "MF:NE5.1", "MF:12", "MF:14", "MF:2.1", "MF:2.3U2", "MF:11.0", "MF"] {
+        assert_eq!(written(syntax, "", "KEYBOARD DATAF", &[]).unwrap(), ("AB  ".to_string(), false), "{syntax}");
+    }
+}
+
+/// The item of ASSIGN TO DYNAMIC which the program does not declare is made by the compiler (BKFHFHNAMES005), also after DISK,
+/// which is ignored (HRLHLHPDF209). After DISK a relative file has the name too, as its format has only that word.
+#[test]
+fn disk_for_undeclared_items_and_relative_files_bkfhfhnames005_hrlhlhpdf209() {
+    let dir = folder("disk-dynamic");
+    let source = writes("", "    SELECT DATAF ASSIGN TO DYNAMIC DISK FNAME.", &["DATAF"], "COBDATA", &dir.display().to_string());
+    let source = source.replace("PROCEDURE DIVISION.\n", "PROCEDURE DIVISION.\n    MOVE 'd.txt' TO FNAME\n");
+    assert_eq!(files(lowered(&source), &dir), [("d.txt".to_string(), "AB  ".to_string())]);
+    let bytes = |to: &str| {
+        let dir = folder("disk-relative");
+        let source = writes("", &format!("    SELECT DATAF ASSIGN TO {to} ORGANIZATION RELATIVE."), &["DATAF"], "COBDATA", &dir.display().to_string());
+        assert!(run(&lowered(&source).unwrap(), &mut Vec::new(), &mut Vec::new()).is_ok(), "{to}");
+        let bytes = std::fs::read(dir.join("r.dat")).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+        bytes
+    };
+    assert_eq!(bytes("DISK 'r.dat'"), bytes("'r.dat'"));
+}
+
+/// What stays refused of the devices: KEYBOARD, DISPLAY and FILE for a relative or indexed file, whose formats 3 and 4 have only DISK
+/// (HRLHLHPDF208IMG, HRLHLHPDF209IMG), and any for a sort file, whose format 5 has names alone after TO (HRLHLHPDF210IMG: the
+/// drawings of HRLHLHPDF209); a qualifier after EXTERNAL (BKFHFHNAMES006: a COBOL word) or with ASSIGN"EXTERNAL" (UFI026), a literal after
+/// DYNAMIC, and a device without a name (HRLHLHPDF209).
+#[test]
+fn devices_which_are_refused_hrlhlhpdf209_bkfhfhnames006() {
+    let groups = |source: &str| source.replace("01 S PIC XX.", "01 S PIC XX.\n01 G.\n  05 N PIC X(20) VALUE 'n.txt'.");
+    let source = |set: &str, to: &str| groups(&writes(set, &format!("    SELECT DATAF ASSIGN TO {to}."), &["DATAF"], "COBDATA", "x"));
+    for (to, what) in [("KEYBOARD 'a'", "KEYBOARD or DISPLAY"), ("DISPLAY 'a'", "KEYBOARD or DISPLAY"), ("DISK FILE 'a'", "DISK FILE")] {
+        let expected = format!("not supported: ASSIGN TO {what} for DATAF, as the format for a relative or indexed file does not have it (HRLHLHPDF209)");
+        refused(lowered(&source("", &format!("{to} ORGANIZATION RELATIVE"))), &[expected.as_str()]);
+    }
+    let sort = source("", "'a.txt'").replace("FILE-CONTROL.\n", "FILE-CONTROL.\n    SELECT SORTF ASSIGN TO DISK 's.txt'.\n").replace("FILE SECTION.\n", "FILE SECTION.\nSD SORTF.\n01 SR PIC X(4).\n");
+    refused(lowered(&sort), &["not supported: ASSIGN TO DISK for SORTF, as the format for a sort file does not have it (HRLHLHPDF209)"]);
+    refused(lowered(&source("", "EXTERNAL DISK N OF G")), &["ASSIGN TO EXTERNAL N OF G, where a COBOL word names the file, not a data item with a qualifier (HRLHLHPDF209, BKFHFHNAMES006)"]);
+    refused(lowered(&source("", "EXTERNAL N OF G")), &["ASSIGN TO EXTERNAL N OF G, where a COBOL word names the file"]);
+    refused(lowered(&source("", "DYNAMIC DISK 'a.txt' W")), &["ASSIGN TO DYNAMIC has a data item, not a literal (HRLHLHPDF209)"]);
+    for to in ["N OF G", "DISK N OF G"] {
+        for levels in [&[][..], &["UFI026=unguaranteed"][..]] {
+            refused(lowered_at(&source("$SET ASSIGN\"EXTERNAL\"", to), "MF", levels), &["not supported: a file assigned to N OF G with ASSIGN\"EXTERNAL\"", "(UFI026 ", "; no level accepts it)"]);
+        }
+    }
+    for to in ["DISK", "KEYBOARD", "DISPLAY", "DYNAMIC DISK"] {
+        refused(lowered(&source("", to)), &["not supported: ASSIGN TO"]);
+    }
 }
 
 /// UFI017: with ASSIGN"EXTERNAL" only what is after the last hyphen of a word counts (HRLHLHPDF209), but ASSIGN-PRINTER()

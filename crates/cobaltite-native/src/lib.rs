@@ -39,6 +39,7 @@ use cobaltite_runtime::files::{self, Advance, Ending, OpenMode, Organization, Pa
 use cobaltite_runtime::keyed::Start;
 use cobaltite_runtime::sorting::{self, Lengths, Work};
 use cobaltite_runtime::output::Characters;
+use cobaltite_runtime::record_locks::{self, ReadLock};
 use cobaltite_runtime::statements::{self, NotAccepted};
 use cobaltite_runtime::{
     class_test, compare, compare_floating, figurative_bytes, forward_overlap, move_overlapping, move_to, nearest_to_zero, zoned_overlap_refused, zoned_source_after_move, Arithmetic, Class, Decimal, Exact, Fault, Float, Form,
@@ -396,7 +397,7 @@ impl Ctx {
         let where_ = match self.meta.positions.get(self.position as usize) {
             Some(&(place, line, column)) => {
                 let (name, relative) = &self.meta.places[place as usize];
-                let name = if *relative { from_here(name) } else { name.clone() };
+                let name = if *relative { cobaltite_core::sources::from_here(name) } else { name.clone() };
                 format!("{name}:{line}:{column}")
             }
             None => format!("{}:0:0", self.meta.places.first().map_or("", |p| &p.0)),
@@ -478,13 +479,6 @@ impl Ctx {
             },
         }
     }
-}
-
-/// Without the current folder, if it is in there, as `cobaltite run` shows the names of files.
-fn from_here(file: &str) -> String {
-    let here = std::env::current_dir().ok();
-    let rest = here.as_ref().and_then(|h| std::path::Path::new(file).strip_prefix(h).ok());
-    rest.map_or_else(|| file.to_string(), |r| r.display().to_string())
 }
 
 unsafe fn bytes<'a>(ptr: *const u8, len: u64) -> &'a [u8] {
@@ -1616,6 +1610,25 @@ impl Ctx {
         areas.number.is_there().then(|| connection::record_number(self.integer_of(Some(areas), &areas.number)))
     }
 
+    /// [MF] After READ NEXT or PREVIOUS found the record `number` of a relative file locked, as `check_number_of_locked` of the interpreter: UFI037.
+    fn check_number_of_locked(&mut self, file: u32, areas: &Areas, number: Option<u64>) {
+        if !areas.number.is_there() {
+            return;
+        }
+        let (ptr, len) = self.reached(Some(areas), areas.number.ptr, areas.number.len, &areas.number.reach);
+        // SAFETY: the program gives the item with its length.
+        let item = unsafe { bytes(ptr, len) };
+        // What the item has need not be a number.
+        let has = statements::integer_of(self.kind(areas.number.kind), item, self.text(areas.number.name)).ok().map(connection::record_number);
+        if has == number {
+            return;
+        }
+        let f = &self.meta.files[file as usize];
+        if let Err(why) = record_locks::check_number_of_locked(&f.name, &self.meta.programs[f.program as usize].unspecified) {
+            self.fail(&why);
+        }
+    }
+
     /// Sets the RELATIVE KEY, as `set_number` of the interpreter.
     fn set_number(&mut self, areas: &Areas, number: Option<u64>) {
         let (Some(n), true) = (number, areas.number.is_there()) else { return };
@@ -1681,7 +1694,15 @@ pub const EXTEND: u32 = 3;
 pub unsafe extern "C" fn cbl_open(ctx: *mut Ctx, file: u32, areas: *const Areas, mode: u32, no_rewind: bool, locking: u32) -> bool {
     use cobaltite_runtime::one_path::Locking;
     let (ctx, areas) = (&mut *ctx, &*areas);
-    let locking = [None, Some(Locking::Exclusive), Some(Locking::Records)][locking as usize];
+    let locking = [
+        None,
+        Some(Locking::Exclusive),
+        Some(Locking::Records { is_manual: false }),
+        Some(Locking::NoOther),
+        Some(Locking::ReadOnly),
+        Some(Locking::AllOther),
+        Some(Locking::Records { is_manual: true }),
+    ][locking as usize];
     let mode = [OpenMode::Input, OpenMode::Output, OpenMode::Both, OpenMode::Extend][mode as usize];
     let path = ctx.located(file, areas, mode == OpenMode::Output);
     ctx.check_print(file, "reading", matches!(mode, OpenMode::Output | OpenMode::Extend));
@@ -1760,32 +1781,41 @@ pub const NEXT: u32 = 0;
 pub const PREVIOUS: u32 = 1;
 pub const BY_KEY: u32 = 2;
 
-/// READ: the next record, the one before, or by the key `key`.
+/// READ: the next record, the one before, or by the key `key`. `lock` is its phrase for locks, in the order of [`ReadLock`].
 #[no_mangle]
-pub unsafe extern "C" fn cbl_read(ctx: *mut Ctx, file: u32, areas: *const Areas, by: u32, key: u32, handled: bool) {
+pub unsafe extern "C" fn cbl_read(ctx: *mut Ctx, file: u32, areas: *const Areas, by: u32, key: u32, handled: bool, lock: u32) {
     let (ctx, areas) = (&mut *ctx, &*areas);
     let by = match by {
         NEXT => Reading::Next,
         PREVIOUS => Reading::Previous,
         _ => Reading::Key(key as usize),
     };
+    let lock = [ReadLock::None, ReadLock::NoLock, ReadLock::Lock, ReadLock::Wait, ReadLock::Ignore][lock as usize];
     // As the interpreter: the record area first.
     let size = ctx.meta.files[file as usize].shape.largest;
     let at = ctx.record(areas);
     let number = match by {
-        Reading::Key(_) | Reading::Previous => ctx.record_number(areas),
-        Reading::Next => None,
+        Reading::Key(_) => ctx.record_number(areas),
+        Reading::Next | Reading::Previous => None,
     };
     let area = bytes_mut(at, size as u64);
     let mut record = area.to_vec();
     ctx.feed(file);
-    let (status, length, number) = ctx.files[file as usize].opened.read(&mut record, by, number);
+    let (status, length, number) = ctx.files[file as usize].opened.read_locking(&mut record, by, number, lock);
+    refuse_change(ctx, file, "READ");
     ctx.undefined.read = None;
-    // Otherwise the record stays as it is.
-    if status[0] == b'0' {
+    // Otherwise the record stays as it is. One which another file has locked is there too (BKFHFHSHAFS010), but as the READ failed, not the
+    // items which only a successful one sets.
+    let is_locked = status == files::RECORD_LOCKED;
+    if is_locked && !matches!(by, Reading::Key(_)) {
+        ctx.check_number_of_locked(file, areas, number);
+    }
+    if status[0] == b'0' || is_locked {
         ctx.undefined.defines(at, size as u64);
         ctx.undefined.has_read(at, size, length, file);
         area.copy_from_slice(&record);
+    }
+    if status[0] == b'0' {
         if areas.length.is_there() {
             ctx.set_integer(areas, &areas.length, length as i128);
         }
@@ -1857,7 +1887,16 @@ pub unsafe extern "C" fn cbl_rewrite(ctx: *mut Ctx, file: u32, areas: *const Are
     let bytes = ctx.record_bytes(file, areas, from, length, true);
     let (area, number) = ctx.keyed_operands(file, areas, bytes.is_some());
     let status = ctx.files[file as usize].opened.rewrite(bytes.as_deref(), &area, number);
+    refuse_change(ctx, file, "REWRITE");
     ctx.done("rewriting", file, areas, status, handled);
+}
+
+/// The end of the run where no manual tells the status of the `statement`, UFI028 and UFI030, or whether another file has locked the record, UFI034 to
+/// UFI036, or where a READ would wait for ever, as `cobaltite run`.
+fn refuse_change(ctx: &mut Ctx, file: u32, statement: &str) {
+    if let Some(why) = ctx.files[file as usize].opened.refused_change(&ctx.meta.files[file as usize].name, statement) {
+        ctx.fail(&why);
+    }
 }
 
 /// The record area of a keyed file, and its RELATIVE KEY, for DELETE and START.
@@ -1873,6 +1912,7 @@ pub unsafe extern "C" fn cbl_delete(ctx: *mut Ctx, file: u32, areas: *const Area
     let (ctx, areas) = (&mut *ctx, &*areas);
     let (area, number) = keyed_area(ctx, file, areas);
     let status = ctx.files[file as usize].opened.delete(&area, number);
+    refuse_change(ctx, file, "DELETE");
     ctx.done("deleting from", file, areas, status, handled);
 }
 
@@ -1932,7 +1972,15 @@ pub unsafe extern "C" fn cbl_unlock(ctx: *mut Ctx, file: u32, areas: *const Area
         let text = files::not_known_text("unlocking", &ctx.meta.files[file as usize].name, files::UNLOCK_NOT_OPEN);
         ctx.fail(&text);
     }
+    ctx.files[file as usize].opened.unlock();
     ctx.done("unlocking", file, areas, files::OK, false);
+}
+
+/// [MF] COMMIT and ROLLBACK: no file of the run unit has a record locked any more (HRLHLHPDF808, HRLHLHPDFB06).
+#[no_mangle]
+pub unsafe extern "C" fn cbl_free_record_locks(ctx: *mut Ctx) {
+    let ctx = &mut *ctx;
+    ctx.files.iter_mut().for_each(|c| c.opened.free_locks());
 }
 
 /// The declarative which the last operation with a file needs, of those of the description of
@@ -2168,9 +2216,9 @@ pub unsafe extern "C" fn cbl_return(p: *mut Performs, procedure: u32, next: u32)
     // With PERFORM-TYPE"OSVS" and the like the last of those which end there, see
     // `cobaltite_runtime::performs`.
     let ctx = &*p.ctx;
-    let returned = match ctx.meta.programs[p.program as usize].buckets {
+    let returned = match &ctx.meta.programs[p.program as usize].buckets {
         None => p.all.pop_if(|x| x.last == procedure),
-        Some(_) => p.all.iter().rposition(|x| x.last == procedure).map(|i| p.all.remove(i)),
+        Some(buckets) => buckets.returning(p.all.iter().map(|x| x.last as usize), procedure as usize).map(|i| p.all.remove(i)),
     };
     match returned {
         Some(Performed { then, debugs, .. }) => {

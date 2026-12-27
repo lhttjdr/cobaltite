@@ -2,6 +2,8 @@
 //! interpreter.
 
 mod common;
+#[path = "../../cobaltite-interp/tests/unix_names/mod.rs"]
+mod unix_names;
 
 use common::{check_groups_by, source, translated_together, with_files};
 use cobaltite_semantics::Dialect;
@@ -1100,6 +1102,17 @@ fn run_time_directives_t0216() {
     assert!(errors.iter().any(|e| *e == expected), "{errors:?}");
 }
 
+/// PERFORM-TYPE"OSVS" and those like it (HRCDRHCDIR53) are refused when the program is translated, whether the ends of a
+/// section and of its last paragraph are one place or two.
+#[test]
+fn perform_type_is_refused_hrcdrhcdir53() {
+    let program = source("PT", "01 N PIC 9 VALUE 0.", "M SECTION.\nM0.\nPERFORM S. STOP RUN.\nS SECTION.\nS1.\nPERFORM S2.\nS2.\nDISPLAY 'S2'.");
+    for value in ["OSVS", "ENTCOBOL", "RM"] {
+        let errors = translated_together(&[format!("$SET PERFORM-TYPE\"{value}\"\n{program}")], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e == "not supported in Java: PERFORM-TYPE other than \"MF\""), "{value}: {errors:?}");
+    }
+}
+
 /// COMP"UNPACKED" (T0603): `cobaltite run` refuses reading a COMP item whose digit or sign byte is not one of those of
 /// RM/COBOL where it happens (UDI016; zms1742952256573, ldo1742952238637), which Java does not check: such a program is
 /// refused when it is translated, before anything runs.
@@ -1138,6 +1151,72 @@ fn nchar_items_refused_hrlhlhedbc0o() {
     for name in ["U", "P", "E"] {
         let expected = format!("not supported in Java: {name}, which has DBCS characters");
         assert!(errors.iter().any(|e| *e == expected), "{errors:?}");
+    }
+}
+
+/// A CALL with a call prototype of PIC N, which NSYMBOL"DBCS", the default, makes a DBCS item (HRCDRHCDIR8A): it fits, and Java refuses the item,
+/// as any of DBCS characters. A DBCS literal for an alphanumeric parameter (HRLHLHDBCS01S014) is passed as in the interpreter.
+#[test]
+fn pic_n_and_call_prototypes_hrcdrhcdir8a_hrlhlhdbcs01s014() {
+    let sub = program("DBSUB", "01 W PIC X.", "01 L PIC X(4).", "USING L", "IF L = X\"93FA967B\" DISPLAY 'two characters' END-IF GOBACK.");
+    let main = |parameter: &str, argument: &str| {
+        let prototype = format!("PROGRAM-ID. DBSUB IS EXTERNAL.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L {parameter}.\nPROCEDURE DIVISION USING L.\nEND PROGRAM DBSUB.\n");
+        let data = if argument == "D" { "01 D PIC N(4)." } else { "01 D PIC X(8)." };
+        format!("$SET DBCS\"3\"\n{prototype}{}", program("DBMAIN", data, "", "", &format!("CALL 'DBSUB' USING {argument} STOP RUN.")))
+    };
+    cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
+    let errors = translated_together(&[main("PIC N(2)", "D")], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    let groups = [vec![main("PIC X(4)", "N\"日本\""), sub]];
+    let shown = common::interpreted_by(&groups[0], Dialect::MicroFocus);
+    check_groups_by("mf-prototypes-dbcs", &groups, &[], Dialect::MicroFocus);
+    cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+    assert!(errors.iter().any(|e| e == "not supported in Java: D, which has DBCS characters"), "{errors:?}");
+    assert_eq!(shown, "two characters\n");
+}
+
+/// The point UDI007 in Java: on UNIX the page of DBCS gives NODBCS as the default (rhcdir2i of level 12, HRCDRHCDIR2I from 5.0 on),
+/// while DIALECT"MF" sets DBCS"3" (rhcdirb7, HRCDRHCDIRB7), or at level 10 the default of MF does (cyadir of Object COBOL 4.1), on
+/// Windows too, as at level 11 there (mcdire of Net Express 3.1). At level 11 on UNIX NODBCS is the default (cyadir of Server Express 1.0 to 2.2 SP1, DBCS and DIALECT), and not the point. By default a DBCS literal is refused when the program is lowered, so
+/// before Java; at `unguaranteed`, and with DBCS"3" in the program at any level, Java shows what the interpreter shows; with
+/// NODBCS the question does not come up, and the literal is refused for that.
+#[test]
+fn dbcs_default_on_unix_udi007_rhcdir2i_hrcdrhcdir2i_hrcdrhcdirb7() {
+    let sub = program("DBNSUB", "01 W PIC X.", "01 L PIC X(4).", "USING L", "IF L = X\"93FA967B\" DISPLAY 'two characters' END-IF GOBACK.");
+    let main = |set: &str| format!("{set}{}", program("DBNMAIN", "01 D PIC X(8).", "", "", "CALL 'DBNSUB' USING N\"日本\" STOP RUN."));
+    // `MF:NE3.1` is for Windows; the others are taken for UNIX, and 3.2 for both.
+    let on_unix = |syntax: &str, level: Option<&str>| {
+        let (syntax, windows) = syntax.strip_suffix(" on Windows").map_or((syntax, false), |s| (s, true));
+        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
+        rules.platform = Some(if windows { cobaltite_semantics::Platform::Windows } else { cobaltite_semantics::Platform::Unix });
+        if let Some(level) = level {
+            rules.unspecified.take(level).unwrap();
+        }
+        rules
+    };
+    cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
+    let refused = |syntax: &str, level: Option<&str>, set: &str| {
+        common::with_rules(on_unix(syntax, level), || translated_together(&[main(set), sub.clone()], Dialect::MicroFocus)).map(|_| ()).unwrap_err()
+    };
+    let mut found = Vec::new();
+    let at_11 = refused("MF:SX2.2", Some("unguaranteed"), "");
+    for (i, syntax) in ["MF:3.2", "MF:12", "MF:5.0", "MF:11.0", "MF:3.2 on Windows", "MF:NE3.1 on Windows"].into_iter().enumerate() {
+        let errors = [refused(syntax, None, ""), refused(syntax, Some("UDI007=measured"), ""), refused(syntax, Some("unguaranteed"), "$SET NODBCS\n")];
+        for (j, (level, set)) in [(Some("UDI007=unguaranteed"), ""), (None, "$SET DBCS\"3\"\n")].into_iter().enumerate() {
+            let group = vec![main(set), sub.clone()];
+            let shown = common::with_rules(on_unix(syntax, level), || common::interpreted_by(&group, Dialect::MicroFocus));
+            common::with_rules(on_unix(syntax, level), || check_groups_by(&format!("mf-udi007-{i}-{j}"), &[group.clone()], &[], Dialect::MicroFocus));
+            found.push((format!("{syntax} {level:?} {set}"), shown));
+        }
+        for errors in &errors[..2] {
+            assert!(errors.iter().any(|e| e.contains("give DBCS or NODBCS in the program") && e.contains("(UDI007 unspecified.directives.dbcs-default-2x")), "{syntax}: {errors:?}");
+        }
+        assert!(errors[2].iter().any(|e| e.contains("NODBCS is in effect")) && errors[2].iter().all(|e| !e.contains("UDI007")), "{syntax}: {errors:?}");
+    }
+    cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+    cobaltite_rules::unspecified::take_reached();
+    assert!(at_11.iter().any(|e| e.contains("NODBCS is in effect, the default on UNIX at level 11")) && at_11.iter().all(|e| !e.contains("UDI007")), "{at_11:?}");
+    for (what, shown) in found {
+        assert_eq!(shown, "two characters\n", "{what}");
     }
 }
 
@@ -1211,6 +1290,45 @@ fn external_indexes() {
     let model = common::model_with(program, cobaltite_semantics::Options { rules, ..cobaltite_semantics::Options::of(Dialect::MicroFocus) });
     let errors = cobaltite_java::translate(&[&model], common::options()).map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.text == "not supported in Java: the EXTERNAL index IX, with EXTINDEX"), "{:?}", errors.iter().map(|e| &e.text).collect::<Vec<_>>());
+}
+
+/// The figurative constant QUOTE with DIALECT"MF" of level 11 (cyadir of Server Express 2.0 and 2.2 SP1): its list has
+/// NOAPOST and QUOTE, so an APOST before it is undone and one after it counts.
+#[test]
+fn quote_with_dialect_mf_of_level_11_cyadir() {
+    for (i, syntax) in ["MF:SX2.0", "MF:SX2.2"].into_iter().enumerate() {
+        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+        rules.syntax = Some(syntax.to_string());
+        common::with_rules(rules, || {
+            for (k, (set, quote)) in [("DIALECT\"MF\"", "\"\n"), ("APOST DIALECT\"MF\"", "\"\n"), ("DIALECT\"MF\" APOST", "'\n")].into_iter().enumerate() {
+                let program = vec![format!("$SET {set}\n{}", source("QUOTEMF", "01 A PIC X.", "DISPLAY QUOTE STOP RUN."))];
+                assert_eq!(common::interpreted_by(&program, Dialect::MicroFocus), quote, "{syntax}: {set}");
+                check_groups_by(&format!("mf-dialect-mf-quote-{i}-{k}"), &[program], &[], Dialect::MicroFocus);
+            }
+        });
+    }
+}
+
+/// LANGLEVEL"10" (HRCDRHCDIR4E) in Java: a data name of 30 characters runs, and a longer one, which it cuts, is refused with the
+/// words of the interpreter.
+#[test]
+fn levels_of_micro_focus_hrcdrhcdir4e() {
+    let of = |length: usize| {
+        let name = "A".repeat(length);
+        vec![format!("$SET LANGLEVEL\"10\"\n{}", source("LEVELS", &format!("01 {name} PIC X(2) VALUE 'ok'."), &format!("DISPLAY {name} STOP RUN.")))]
+    };
+    assert_eq!(common::interpreted_by(&of(30), Dialect::MicroFocus), "ok\n");
+    check_groups_by("mf-langlevel-10", &[of(30)], &[], Dialect::MicroFocus);
+    let errors = translated_together(&of(31), Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("of which only so many count with MF, MFLEVEL or LANGLEVEL \"10\" and below (HRCDRHCDIR4E)")), "{errors:?}");
+}
+
+/// Bit data items, which the interpreter executes, are refused in Java before anything is translated (HRLHLHPDF40Q).
+#[test]
+fn bit_items_are_refused_hrlhlhpdf40q() {
+    let program = [source("BITS", "01 G. 05 A PIC 1(4) BIT.", "DISPLAY 'runs' STOP RUN.")];
+    let errors = translated_together(&program, Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported in Java yet: G, as A has USAGE BIT (HRLHLHPDF40Q)")), "{errors:?}");
 }
 
 /// The arguments of NUMVAL and NUMVAL-C in each of their formats (HRLHLHPDF735IMG,
@@ -1324,6 +1442,32 @@ fn path_lists_bkfhfhnames009() {
     }
 }
 
+/// OPEN of a file whose name is only spaces, from an item which was never set or the literal of two quotes (HRRTRHRTCF11): in
+/// Java the message of the interpreter (UFI010, BKFHFHNAMES005), with COBDATA (HRENRHENVV01) and without it, and on Windows
+/// before 2.3 too, where COBDATA is reserved.
+#[test]
+fn only_spaces_name_no_file_with_cobdata_hrenrhenvv01_bkfhfhnames005() {
+    use cobaltite_semantics::Platform;
+    let program = |to: &str| {
+        let select = format!("SELECT F ASSIGN TO {to} FILE STATUS S.");
+        vec![with_files("NONAME", &select, "FD F.\n01 R PIC X(3).", "01 S PIC XX.\n01 N PIC X(20).", "OPEN OUTPUT F DISPLAY S CLOSE F STOP RUN.")]
+    };
+    let (none, cobdata): (&[(&str, &str)], &[(&str, &str)]) = (&[], &[("COBDATA", ".")]);
+    for (what, to, syntax, platform, env) in [
+        ("mf-no-name", "N", "MF:2.3U2", Platform::Unix, none),
+        ("mf-no-name-cobdata", "N", "MF:2.3U2", Platform::Unix, cobdata),
+        ("mf-no-name-relative", "N ORGANIZATION RELATIVE", "MF:2.3U2", Platform::Unix, cobdata),
+        ("mf-no-name-reserved", "N", "MF:2.2U2", Platform::Windows, cobdata),
+        ("mf-no-name-quotes", "'\"\"'", "MF:2.3U2", Platform::Unix, cobdata),
+    ] {
+        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+        rules.platform = Some(platform);
+        rules.syntax = Some(syntax.to_string());
+        let (_, failures) = common::with_rules(rules, || common::java_run_with(what, &[program(to)], Dialect::MicroFocus, env));
+        assert!(failures.contains("not supported: opening F, as its name is only spaces, and it is not known what the compiler does then"), "{what}: {failures}");
+    }
+}
+
 /// What a path list refuses (BKFHFHNAMES009, BKFHFHNAMES010), COBDATA on Windows before 2.3 (HRENRHENVV01 of 2.1 to 2.2
 /// Update 2), in Java with the words of the interpreter; and OPEN OUTPUT of a list where SEARCHONCREATE of a file handler
 /// configuration file, which Java does not read, would give another path (HRFLRHEXFH29).
@@ -1421,7 +1565,7 @@ fn assign_to_dynamic() {
 /// サブパスを使用できます", HRENRHENVV01), and one from the root is refused; without the dialect a sub-path is not.
 #[test]
 fn cobdata_subpaths() {
-    let dir = std::env::temp_dir().join(format!("cobaltite-java-mf-{}-cobdata", std::process::id()));
+    let dir = unix_names::folder(&format!("cobaltite-java-mf-{}-cobdata", std::process::id()));
     std::fs::create_dir_all(dir.join("d")).unwrap();
     std::fs::write(dir.join("d").join("in.txt"), "abc\n").unwrap();
     let program = |name: &str, dialect: &str, to: &str| {
@@ -1982,6 +2126,64 @@ fn printer_program(set: &str, clauses: &[(&str, &str)]) -> String {
     format!("{set}\n{}", with_files("MFPRT", &select, &files, "01 W PIC X(20) VALUE 'byitem.txt'.", &procedure))
 }
 
+/// Sets LISTING, which the program does not declare, before the file PRTWORD is opened.
+fn sets_listing(program: &str) -> String {
+    let set = program.replace("OPEN OUTPUT PRTWORD", "MOVE 'set.txt' TO LISTING OPEN OUTPUT PRTWORD");
+    assert_ne!(set, program);
+    set
+}
+
+/// A word in ASSIGN which the program does not declare is an item which the compiler makes (HRLHLHPDF209; BKFHFHNAMES005), in
+/// Java as in the interpreter: set, set again, and the file-name of the SELECT itself, which is no item (HRCDRHCDIR1E).
+#[test]
+fn an_undeclared_word_of_assign_is_an_item_hrlhlhpdf209_bkfhfhnames005() {
+    let program = printer_program("", &[("DATAF", "ASSIGN TO MADE-NAME ORGANIZATION LINE SEQUENTIAL"), ("OWNNAME", "ASSIGN TO OWNNAME ORGANIZATION LINE SEQUENTIAL")]);
+    let set = "MOVE 'one.txt' TO MADE-NAME OPEN OUTPUT DATAF MOVE 'CD' TO R0 WRITE R0 CLOSE DATAF MOVE 'two.txt' TO MADE-NAME DISPLAY LENGTH OF MADE-NAME OPEN OUTPUT DATAF";
+    let changed = program.replace("OPEN OUTPUT DATAF", set);
+    assert_ne!(changed, program);
+    common::with_rules(unix_rules(None), || check_groups_by("mf-assign-undeclared", &[vec![changed]], &[], Dialect::MicroFocus));
+}
+
+/// A word which only ASSIGN has, in Java as in the interpreter: the point UFI027 (HRCDRHCDIR1D, HRLHLHPDF209), refused before
+/// anything is translated, and the file of the word with `unguaranteed`; in 2.3 Update 2 and 6.0 that file by their page.
+#[test]
+fn a_word_which_only_assign_has_ufi027_hrcdrhcdir1d_hrlhlhpdf209() {
+    let program = printer_program("", &[("DATAF", "ASSIGN TO ONLY-HERE ORGANIZATION LINE SEQUENTIAL")]);
+    let of = |syntax: &str, level: Option<&str>| {
+        let mut rules = unix_rules(level);
+        rules.syntax = Some(syntax.to_string());
+        rules
+    };
+    for level in [None, Some("UFI027=measured")] {
+        let errors = common::with_rules(of("MF:12.0", level), || translated_together(&[program.clone()], Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.starts_with("not supported: a file assigned to ONLY-HERE, ") && e.contains("(UFI027 unspecified.files.assigned-word-only, unknown:")), "{errors:?}");
+    }
+    for (what, rules) in [("ufi027", of("MF:12.0", Some("UFI027=unguaranteed"))), ("2-3-u2", of("MF:2.3U2", None)), ("6-0", of("MF:6.0", None))] {
+        common::with_rules(rules, || check_groups_by(&format!("mf-assign-only-{what}"), &[vec![program.clone()]], &[], Dialect::MicroFocus));
+    }
+    cobaltite_rules::unspecified::take_reached();
+}
+
+/// The size of an item which the compiler makes, in the levels before 10, in Java as in the interpreter: the point UFI032
+/// (B2433-90044, 2.2.2 of fhname), refused before anything is translated, and PIC X(65) with `unguaranteed`.
+#[test]
+fn the_size_of_the_item_of_assign_before_level_10_ufi032_b2433_90044_fhname() {
+    let program = printer_program("", &[("DATAF", "ASSIGN TO MADE-NAME")]);
+    let changed = program.replace("OPEN OUTPUT DATAF MOVE 'AB' TO R0 WRITE R0 CLOSE DATAF", "MOVE 'a' TO MADE-NAME DISPLAY LENGTH OF MADE-NAME");
+    assert_ne!(changed, program);
+    let of = |level: Option<&str>| {
+        let mut rules = unix_rules(level);
+        rules.syntax = Some("MF:9".to_string());
+        rules
+    };
+    for level in [None, Some("UFI032=measured")] {
+        let errors = common::with_rules(of(level), || translated_together(&[changed.clone()], Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.starts_with("not supported: a file assigned to MADE-NAME, ") && e.contains("(UFI032 unspecified.files.assigned-item-size, unknown:")), "{errors:?}");
+    }
+    common::with_rules(of(Some("UFI032=unguaranteed")), || check_groups_by("mf-assign-item-size", &[vec![changed]], &[], Dialect::MicroFocus));
+    cobaltite_rules::unspecified::take_reached();
+}
+
 /// The rules of Micro Focus on UNIX, with this level of `--unspecified` if there is one.
 fn unix_rules(level: Option<&str>) -> cobaltite_semantics::Rules {
     let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
@@ -1999,9 +2201,64 @@ fn unix_rules(level: Option<&str>) -> cobaltite_semantics::Rules {
 fn assign_printer_names_the_file_hrcdrhcdir1e_hrcdrhcdir58() {
     let clauses = [("PRTOUT", "ASSIGN TO PRINTER"), ("PRT-TWO", "ASSIGN TO PRINTER"), ("PRTLIT", "ASSIGN TO PRINTER 'prseq.dat'"), ("PRTITEM", "ASSIGN TO PRINTER W"), ("PRTWORD", "ASSIGN TO PRINTER LISTING")];
     for (what, set) in [("name", "$SET ASSIGN-PRINTER()"), ("extension", "$SET ASSIGN-PRINTER\"\" PRINT-EXT\"PRN\"")] {
-        let group = vec![printer_program(set, &clauses)];
+        let group = vec![sets_listing(&printer_program(set, &clauses))];
         common::with_rules(unix_rules(None), || check_groups_by(&format!("mf-assign-printer-{what}"), &[group], &[], Dialect::MicroFocus));
     }
+}
+
+/// The name after DISK, KEYBOARD or DISPLAY is that of the file and the word is ignored, so the organization is that of the other
+/// clauses; an item can be qualified (HRLHLHPDF209). In Java as in the interpreter.
+#[test]
+fn a_name_after_a_device_in_assign_hrlhlhpdf209() {
+    let clauses = [
+        ("DSKLIT", "ASSIGN TO DISK 'a.txt' 'b.txt'"),
+        ("DSKITEM", "ASSIGN TO DISK W"),
+        ("KEYLIT", "ASSIGN TO KEYBOARD 'k.txt'"),
+        ("DSPITEM", "ASSIGN TO DISPLAY N OF G"),
+        ("DSPLINE", "ASSIGN TO DISPLAY 'l.txt' ORGANIZATION LINE SEQUENTIAL"),
+        ("DSKDYN", "ASSIGN TO DYNAMIC DISK N OF H"),
+        ("DSKEXT", "ASSIGN TO EXTERNAL DISK SYS-ONE"),
+        ("PLAIN", "ASSIGN TO M OF H"),
+    ];
+    let items = "01 W PIC X(20) VALUE 'byitem.txt'.\n01 G.\n05 N PIC X(20) VALUE 'n.txt'.\n05 M PIC X(20) VALUE 'x.txt'.\n01 H.\n05 N PIC X(20) VALUE 'h.txt'.\n05 M PIC X(20) VALUE 'm.txt'.";
+    let program = printer_program("", &clauses).replace("01 W PIC X(20) VALUE 'byitem.txt'.", items);
+    assert!(program.contains("01 H."), "{program}");
+    common::with_rules(unix_rules(None), || check_groups_by("mf-assign-device", &[vec![program]], &[], Dialect::MicroFocus));
+}
+
+/// KEYBOARD and DISPLAY before the name of a file in Server Express 4.0 SP2, whose pages disagree (prdevc, lhpdf209): Java refuses them
+/// at the point UFI029 by default before anything is translated, and with `unguaranteed` writes the lines of the interpreter.
+#[test]
+fn keyboard_and_display_with_a_name_ufi029_prdevc_lhpdf209() {
+    let program = printer_program("", &[("KEYLIT", "ASSIGN TO KEYBOARD 'k.txt'"), ("DSPITEM", "ASSIGN TO DISPLAY W ORGANIZATION SEQUENTIAL")]);
+    let rules = |level: Option<&str>| {
+        let mut rules = unix_rules(level);
+        rules.syntax = Some("MF:SX4.0SP2".to_string());
+        rules
+    };
+    let errors = common::with_rules(rules(None), || translated_together(std::slice::from_ref(&program), Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+    cobaltite_rules::unspecified::take_reached();
+    let place = "not supported: ASSIGN TO KEYBOARD or DISPLAY with the name of a file for KEYLIT";
+    assert!(errors.iter().any(|e| e.starts_with(place) && e.contains("(UFI029 unspecified.files.assign-console-with-name, unknown:")), "{errors:?}");
+    common::with_rules(rules(Some("UFI029=unguaranteed")), || check_groups_by("mf-assign-console", &[vec![program]], &[], Dialect::MicroFocus));
+    cobaltite_rules::unspecified::take_reached();
+}
+
+/// Of several names in an ASSIGN clause the first counts, and one after PRINTER can be qualified (HRLHLHPDF209), in Java as in
+/// the interpreter.
+#[test]
+fn the_first_name_of_assign_counts_hrlhlhpdf209() {
+    let clauses = [
+        ("PRTQUAL", "ASSIGN TO PRINTER N OF G 'b.prt'"),
+        ("PRTTWO", "ASSIGN TO PRINTER 'two.prt' N OF G"),
+        ("DATLIT", "ASSIGN TO 'a.txt' 'b.txt' W ORGANIZATION LINE SEQUENTIAL"),
+        ("DATITEM", "ASSIGN TO W 'b.txt' ORGANIZATION LINE SEQUENTIAL"),
+        ("DATEXT", "ASSIGN TO EXTERNAL SYS-ONE SYS-TWO ORGANIZATION LINE SEQUENTIAL"),
+    ];
+    let items = "01 W PIC X(20) VALUE 'byitem.txt'.\n01 G.\n05 N PIC X(20) VALUE 'n.txt'.\n01 H.\n05 N PIC X(20) VALUE 'h.txt'.";
+    let program = printer_program("", &clauses).replace("01 W PIC X(20) VALUE 'byitem.txt'.", items);
+    assert!(program.contains("01 H."), "{program}");
+    common::with_rules(unix_rules(None), || check_groups_by("mf-assign-several", &[vec![program]], &[], Dialect::MicroFocus));
 }
 
 /// ASSIGN TO PRINTER without a name with NOASSIGN-PRINTER, the default, in Java as in the interpreter: on UNIX the file LPT1
@@ -2045,6 +2302,20 @@ fn assign_printer_unspecified_ufi016_hrcdrhcdir1e() {
     cobaltite_rules::unspecified::take_reached();
 }
 
+/// ASSIGN-PRINTER"filename" (HRCDRHCDIR1E) and several names after PRINTER, of which the first counts (HRLHLHPDF209), in Java as
+/// in the interpreter.
+#[test]
+fn assign_printer_with_a_name_and_several_names_hrcdrhcdir1e_hrlhlhpdf209() {
+    let clauses = [("PRTOUT", "ASSIGN TO PRINTER"), ("PRTLIT", "ASSIGN TO PRINTER 'first.dat' 'second.dat'"), ("PRTITEM", "ASSIGN TO PRINTER W 'second.dat'"), ("PRTWORD", "ASSIGN TO PRINTER LISTING SPOOLED")];
+    let group = vec![sets_listing(&printer_program("$SET ASSIGN-PRINTER\"Out.prt\"", &clauses))];
+    common::with_rules(unix_rules(None), || check_groups_by("mf-assign-printer-given", &[group], &[], Dialect::MicroFocus));
+    let second = printer_program("$SET ASSIGN-PRINTER\"Out.prt\"", &[("PRTOUT", "ASSIGN TO PRINTER-1")]);
+    let errors = common::with_rules(unix_rules(None), || translated_together(std::slice::from_ref(&second), Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("which ASSIGN-PRINTER\"Out.prt\" gives") && e.contains("(UFI023 ")), "{errors:?}");
+    common::with_rules(unix_rules(Some("UFI023=unguaranteed")), || check_groups_by("mf-assign-printer-given-1", &[vec![second]], &[], Dialect::MicroFocus));
+    cobaltite_rules::unspecified::take_reached();
+}
+
 /// ASSIGN TO PRINTER-1 in Java as in the interpreter: without a name the file LPT2 on UNIX, which dd_LPT2 maps (15.2.3 of prdevc),
 /// with one as PRINTER (HRLHLHPDF209); on Windows and where the platform is not known, and with ASSIGN-PRINTER(), the point
 /// UFI023 (HRCDRHCDIR1E), refused before anything is translated; `unguaranteed` names the file after the SELECT.
@@ -2053,6 +2324,7 @@ fn assign_to_printer_1_prdevc_hrlhlhpdf209_ufi023_hrcdrhcdir1e() {
     let second = |set: &str| printer_program(set, &[("PRTOUT", "ASSIGN TO PRINTER-1")]);
     let mapped = second("").replace("'COBDATA'", "'dd_LPT2'").replace("'@'", "'@/spool.txt'");
     let named = printer_program("", &[("PRTLIT", "ASSIGN TO PRINTER-1 'prseq.dat'"), ("PRTITEM", "ASSIGN TO PRINTER-1 W"), ("PRTWORD", "ASSIGN TO PRINTER-1 LISTING")]);
+    let named = sets_listing(&named);
     for (what, program) in [("lpt2", mapped), ("named", named)] {
         common::with_rules(unix_rules(None), || check_groups_by(&format!("mf-assign-printer-1-{what}"), &[vec![program]], &[], Dialect::MicroFocus));
     }
@@ -2280,13 +2552,14 @@ fn external_files_shared_in_two_ways_hrcdrhcdir1f_hrlhlhdmso01u913() {
     let alone = |other: &str| format!("CALL '{other}' OPEN I-O F PERFORM TELL OPEN OUTPUT G PERFORM TELL CLOSE F OPEN INPUT F PERFORM TELL OPEN INPUT G PERFORM TELL");
     let groups = [vec![main(autolock, "PATHS", &alone("PATHT")), source("", "PATHT", "", "GOBACK.")], vec![within("PATHU", "PATHV", &alone("PATHV"))]];
     common::with_rules(unix_rules(None), || check_groups_by("mf-one-path-external", &groups, &[], Dialect::MicroFocus));
+    // The other program was not called, so that both have locks for records in one way. In a JVM of its own, as the EXTERNAL file F of the others stays there.
+    let one_way = [vec![within("PATHAA", "PATHAB", "OPEN I-O F OPEN I-O G PERFORM TELL")]];
+    common::with_rules(unix_rules(None), || check_groups_by("mf-one-path-external-one-way", &one_way, &[], Dialect::MicroFocus));
     let both = "OPEN I-O F OPEN I-O G PERFORM TELL";
-    const DIFFERS: &str = "which the file F of the same run unit has open I-O: AUTOLOCK, FILESHARE, MS or the LOCKING clause is not the same in the programs which have the EXTERNAL file F, and no page tells which program counts; by one of them the status is 9/065, by another one both can have it open (HRCDRHCDIR1F, HRLHLHDMSO01U913; HRLHLHPDFA07)";
+    const DIFFERS: &str = "which the file F of the same run unit has open I-O: AUTOLOCK, FILESHARE, MS or the LOCKING, LOCK MODE or SHARING clause is not the same in the programs which have the EXTERNAL file F, and no page tells which program counts; by one of them the status is 9/065, by another one both can have it open (HRCDRHCDIR1F, HRLHLHDMSO01U913; HRLHLHPDFA07)";
     for (group, expected) in [
         (vec![main(autolock, "PATHW", &format!("CALL 'PATHX' {both}")), source("", "PATHX", "", "GOBACK.")], DIFFERS),
         (vec![within("PATHY", "PATHZ", &format!("CALL 'PATHZ' {both}"))], DIFFERS),
-        // The other program was not called.
-        (vec![within("PATHAA", "PATHAB", both)], "with locks for each record, which are not done here"),
     ] {
         let failures = common::with_rules(unix_rules(None), || common::java_failures("mf-one-path-external-refused", &[group.clone()], Dialect::MicroFocus));
         assert!(failures.contains(expected), "{expected}: {failures}");
@@ -2299,22 +2572,20 @@ fn external_files_shared_in_two_ways_hrcdrhcdir1f_hrlhlhdmso01u913() {
     }
 }
 
-/// What the interpreter refuses of these files Java refuses at the same OPEN with the same words: with AUTOLOCK and FILESHARE two
-/// files which the table allows together (HRCDRHCDIR1F, HRCDRHCDIR36), and in Object COBOL 4.1 the point UFI024
-/// (same_proc_excl_detection), which `unguaranteed` accepts in both. Without FILE STATUS the text has the number, 9/065.
+/// What the interpreter refuses of these files Java refuses at the same OPEN with the same words: with AUTOLOCK and FILESHARE two sequential files which
+/// the table allows together, as they need locks for records (HRCDRHCDIR1F, HRCDRHCDIR36), and in Object COBOL 4.1 the point UFI024
+/// (same_proc_excl_detection), which `unguaranteed` accepts in both. Without FILE STATUS the text has the number, 9/065. Relative files have
+/// those locks in both (tests/mf_record_locks.rs), so that two of them with MS are open together (HRLHLHDMSO01U913).
 #[test]
 fn two_files_on_one_path_refused_ufi024_hrcdrhcdir1f_hrcdrhcdir36() {
     let made = "OPEN OUTPUT F WRITE RF FROM 'one' CLOSE F OPEN INPUT F OPEN I-O G PERFORM TELL";
     let program = |head: &str, name: &str| one_path_program(head, name, ("'@/there'", "'@/there'"), "", made);
     let old = |level| cobaltite_semantics::Rules { syntax: Some("MF:OC4.1".into()), ..unix_rules(level) };
     let records = |name: &str, clauses: &str, opens: &str| one_path_program("$SET MS\"2\"", name, ("'@/there'", "'@/there'"), &format!("ORGANIZATION RELATIVE {clauses}"), &format!("OPEN OUTPUT F WRITE RF FROM 'one' CLOSE F {opens} PERFORM TELL"));
-    const LOCKS: &str = "with MS a relative or indexed file has LOCKING IS AUTOMATIC or MANUAL unless it is EXCLUSIVE, so that both can have it open (HRLHLHDMSO01U913; HRLHLHPDFA07), with locks for each record, which are not done here";
     let bare = program("", "PATHJ").replacen("G ASSIGN TO '@/there'  FILE STATUS S", "G ASSIGN TO '@/there'", 1);
     for (program, rules, expected) in [
         (program("$SET AUTOLOCK", "PATHF"), unix_rules(None), "which the file F of the same run unit has open INPUT: with AUTOLOCK or FILESHARE both can have it open (HRCDRHCDIR1F, HRCDRHCDIR36; HRLHLHPDFA07), with locks for each record, which are not done here"),
-        (records("PATHP", "", "OPEN I-O F OPEN I-O G"), unix_rules(None), LOCKS),
-        (records("PATHQ", "LOCKING IS MANUAL", "OPEN INPUT F OPEN I-O G"), unix_rules(Some("unguaranteed")), LOCKS),
-        (records("PATHR", "LOCKING IS EXCLUSIVE", "OPEN LOCKING IS AUTOMATIC I-O F OPEN LOCKING IS MANUAL I-O G"), unix_rules(None), LOCKS),
+
         (program("$SET FILESHARE", "PATHG"), unix_rules(Some("unguaranteed")), "with AUTOLOCK or FILESHARE both can have it open"),
         (program("", "PATHH"), old(None), "which the file F of the same run unit has open INPUT (UFI024 unspecified.files.one-path-in-run-unit, unknown:"),
         (program("", "PATHI"), old(Some("UFI024=measured")), "(UFI024 unspecified.files.one-path-in-run-unit, unknown:"),
@@ -2324,39 +2595,298 @@ fn two_files_on_one_path_refused_ufi024_hrcdrhcdir1f_hrcdrhcdir36() {
         assert!(failures.contains(expected), "{expected}: {failures}");
         let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-one-path-interpreted-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let ours = common::with_rules(rules, || common::interpreted_failure(&[program.replace('@', &dir.display().to_string())], Dialect::MicroFocus));
+        let source = [program.replace('@', &dir.display().to_string())];
+        let ours = common::with_rules(rules, || common::interpreted_failure(&source, Dialect::MicroFocus));
         assert!(ours.contains(expected), "{expected}: {ours}");
         let _ = std::fs::remove_dir_all(&dir);
     }
+    let both = [
+        records("PATHP", "", "OPEN I-O F OPEN I-O G"),
+        records("PATHQ", "LOCKING IS MANUAL", "OPEN INPUT F OPEN I-O G"),
+        records("PATHR", "LOCKING IS EXCLUSIVE", "OPEN LOCKING IS AUTOMATIC I-O F OPEN LOCKING IS MANUAL I-O G"),
+    ];
+    common::with_rules(unix_rules(None), || check_groups_by("mf-one-path-records", &both.map(|p| vec![p]), &[], Dialect::MicroFocus));
     common::with_rules(old(Some("unguaranteed")), || check_groups_by("mf-one-path-accepted", &[vec![program("", "PATHK")]], &[], Dialect::MicroFocus));
     cobaltite_rules::unspecified::take_reached();
     cobaltite_interp::reached();
 }
 
+/// REWRITE and DELETE with sequential access of a relative record which another file deleted after the READ, in Java as in the interpreter
+/// (crates/cobaltite-interp/tests/mf_one_path.rs): the point UFI028 (HRLHLHPDFB07, HRLHLHPDF80B; pp. 300-302 and 332 of SC27-8713-03), refused with
+/// the same words by default and with `measured`; 23 with `unguaranteed`. In GnuCOBOL it is UFI030, with 00 as its measured value (cobc 3.2). The files are the same in the end.
+#[test]
+fn change_of_a_deleted_record_ufi028_ufi030_hrlhlhpdfb07_hrlhlhpdf80b() {
+    let program = |name: &str, statement: &str| {
+        let procedure = format!(
+            "OPEN OUTPUT F WRITE RF FROM 'one' WRITE RF FROM 'two' WRITE RF FROM 'six' CLOSE F OPEN I-O F OPEN I-O G READ F MOVE 1 TO K DELETE G \
+             PERFORM TELL {statement} PERFORM TELL READ F PERFORM TELL DISPLAY RF MOVE 1 TO K READ G PERFORM TELL CLOSE F CLOSE G"
+        );
+        one_path_program("", name, ("'@/there'", "'@/there'"), "ORGANIZATION RELATIVE ACCESS DYNAMIC RELATIVE KEY K", &procedure)
+            .replacen("ACCESS DYNAMIC RELATIVE KEY K", "ACCESS SEQUENTIAL", 1)
+    };
+    let of = |dialect: Dialect, level: Option<&str>| {
+        let mut rules = (*cobaltite_semantics::Rules::of(dialect)).clone();
+        level.into_iter().for_each(|level| rules.unspecified.take(level).unwrap());
+        rules
+    };
+    let old = |level: Option<&str>| {
+        let mut rules = cobaltite_semantics::Rules { syntax: Some("MF:OC4.1".into()), ..unix_rules(Some("UFI024=unguaranteed")) };
+        level.into_iter().for_each(|level| rules.unspecified.take(level).unwrap());
+        rules
+    };
+    let groups = [vec![program("GONEA", "REWRITE RF FROM 'new'")], vec![program("GONEB", "DELETE F")]];
+    common::with_rules(of(Dialect::GnuCobol, Some("UFI030=measured")), || check_groups_by("deleted-record-gnucobol", &groups, &[], Dialect::GnuCobol));
+    common::with_rules(of(Dialect::Ibm, Some("UFI028=unguaranteed")), || check_groups_by("deleted-record-ibm", &groups, &[], Dialect::Ibm));
+    common::with_rules(old(Some("UFI028=unguaranteed")), || check_groups_by("deleted-record-mf", &groups, &[], Dialect::MicroFocus));
+    for (group, statement) in groups.iter().zip(["REWRITE", "DELETE"]) {
+        for (level, of_gnucobol) in [(None, None), (Some("UFI028=measured"), Some("UFI030=unguaranteed"))] {
+            for (rules, dialect) in [(of(Dialect::Ibm, level), Dialect::Ibm), (old(level), Dialect::MicroFocus), (of(Dialect::GnuCobol, of_gnucobol), Dialect::GnuCobol)] {
+                let point = if dialect == Dialect::GnuCobol { "UFI030 unspecified.files.sequential-change-of-deleted-record-gc" } else { "UFI028 unspecified.files.sequential-change-of-deleted-record" };
+                let expected = format!("not supported: {statement} of the record of the file F which was read last, as another file deleted it meanwhile ({point}, unknown:");
+                let failures = common::with_rules(rules.clone(), || common::java_failures("deleted-record-refused", std::slice::from_ref(group), dialect));
+                assert!(failures.contains(&expected), "{dialect:?}: {failures}");
+                let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("deleted-record-interpreted-{}", std::process::id()));
+                std::fs::create_dir_all(&dir).unwrap();
+                let ours = common::with_rules(rules, || common::interpreted_failure(&[group[0].replace('@', &dir.display().to_string())], dialect));
+                assert!(ours.contains(&expected), "{dialect:?}: {ours}");
+                let _ = std::fs::remove_dir_all(&dir);
+            }
+        }
+    }
+    cobaltite_rules::unspecified::take_reached();
+    cobaltite_interp::reached();
+}
+
+/// LOCK MODE, SHARING and WITH LOCK in Java as in the interpreter (crates/cobaltite-interp/tests/mf_one_path.rs; HRLHLHPDF209,
+/// HRLHLHPDFA07, HRLHLHCPRO01U019): a file which is open once, with the phrases of READ for locks (HRLHLHPDFB03), COMMIT and ROLLBACK
+/// (HRLHLHPDF808, HRLHLHPDFB06); 9/065 for two files on one path, also two for INPUT; the OPEN of a sequential file which the table allows is
+/// refused with the same words, and so is UFI025, which `unguaranteed` gives 9/065. A relative one is open then (tests/mf_record_locks.rs).
+#[test]
+fn lock_mode_and_sharing_hrlhlhpdf209_hrlhlhpdfa07_hrlhlhpdfb03_ufi025() {
+    let there = ("'@/there'", "'@/there'");
+    let made = "OPEN OUTPUT F WRITE RF FROM 'one' WRITE RF FROM 'two' CLOSE F";
+    let relative = |clauses: &str| format!("ORGANIZATION RELATIVE {clauses}");
+    let opens = |name: &str, clauses: &str, first: &str, second: &str| one_path_program("", name, there, clauses, &format!("{made} OPEN {first} PERFORM TELL OPEN {second} PERFORM TELL"));
+    let phrases = "OPEN I-O F READ F NEXT RECORD WITH KEPT LOCK DISPLAY RF COMMIT READ F WITH NO LOCK DISPLAY RF ROLLBACK UNLOCK F RECORDS PERFORM TELL CLOSE F";
+    let many = "LOCK MODE IS MANUAL WITH LOCK ON MULTIPLE RECORDS";
+    let mut programs = vec![
+        one_path_program("", "LOCKA", there, many, &format!("{made} {phrases}")),
+        one_path_program("", "LOCKB", there, &relative(many), &format!("{made} {phrases}")),
+    ];
+    for (i, (clauses, first, second)) in [
+        ("LOCK MODE IS EXCLUSIVE", "INPUT F", "INPUT G"),
+        ("LOCK MODE IS AUTOMATIC", "INPUT F", "INPUT G"),
+        ("LOCK MODE IS AUTOMATIC", "I-O F", "OUTPUT G"),
+        ("SHARING WITH NO OTHER", "INPUT F", "INPUT SHARING WITH READ ONLY G"),
+        ("", "INPUT F WITH LOCK", "INPUT G"),
+        ("", "INPUT SHARING WITH ALL OTHER F", "INPUT G"),
+        ("", "I-O SHARING WITH READ ONLY F", "INPUT G"),
+        ("", "INPUT F", "INPUT SHARING WITH NO OTHER G"),
+    ].into_iter().enumerate() {
+        programs.push(opens(&format!("LOCKC{i}"), clauses, first, second));
+        programs.push(opens(&format!("LOCKD{i}"), &relative(clauses), first, second));
+    }
+    programs.push(opens("LOCKG", &relative("LOCK MODE IS AUTOMATIC"), "I-O F", "I-O G"));
+    programs.push(opens("LOCKE", "ORGANIZATION LINE SEQUENTIAL LOCK MODE IS EXCLUSIVE", "INPUT F", "INPUT G"));
+    let groups: Vec<Vec<String>> = programs.into_iter().map(|p| vec![p]).collect();
+    common::with_rules(unix_rules(None), || check_groups_by("mf-lock-mode", &groups, &[], Dialect::MicroFocus));
+
+    const LOCKS: &str = "with LOCK MODE IS MANUAL or AUTOMATIC, which RM sets too, or with SHARING both can have it open (HRLHLHPDF209, HRCDRHCDIR5R, HRLHLHCPRO01U019; HRLHLHPDFA07), with locks for each record, which are not done here";
+    const POINT: &str = "(UFI025 unspecified.files.output-with-sharing, unknown:";
+    let extend = |name: &str| opens(name, &relative("LOCK MODE IS AUTOMATIC"), "I-O F", "EXTEND SHARING WITH ALL OTHER G");
+    let output = |name: &str| opens(name, "LOCK MODE IS AUTOMATIC SHARING WITH ALL OTHER", "OUTPUT F", "INPUT G");
+    for (program, level, expected) in [
+        (opens("LOCKF", "LOCK MODE IS MANUAL", "INPUT F", "I-O G"), None, LOCKS),
+
+        (opens("LOCKH", "", "I-O SHARING WITH READ ONLY F", "INPUT SHARING WITH ALL OTHER G"), None, LOCKS),
+        (extend("LOCKI"), None, POINT),
+        (extend("LOCKJ"), Some("UFI025=measured"), POINT),
+        (output("LOCKK"), None, POINT),
+    ] {
+        let failures = common::with_rules(unix_rules(level), || common::java_failures("mf-lock-mode-refused", &[vec![program.clone()]], Dialect::MicroFocus));
+        assert!(failures.contains(expected), "{expected}: {failures}");
+        let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-lock-mode-interpreted-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let source = [program.replace('@', &dir.display().to_string())];
+        let ours = common::with_rules(unix_rules(level), || common::interpreted_failure(&source, Dialect::MicroFocus));
+        assert!(ours.contains(expected), "{expected}: {ours}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+    let accepted = [vec![extend("LOCKL")], vec![output("LOCKM")]];
+    common::with_rules(unix_rules(Some("unguaranteed")), || check_groups_by("mf-lock-mode-accepted", &accepted, &[], Dialect::MicroFocus));
+    cobaltite_rules::unspecified::take_reached();
+    cobaltite_interp::reached();
+}
+
 /// Call prototypes (HRLHLHPDF601, HRLHLHDPF602, HRLHLHPDF804): in Java, as in the interpreter, the prototype is not translated, and the CALL
-/// takes BY VALUE and BY REFERENCE and the size of a literal from it. The copies of DELIMITED and of a binary item of another size BY VALUE
-/// are not in Java yet, and are refused before anything is translated, as is a CALL which does not fit (UCA030).
+/// takes BY VALUE and BY REFERENCE and the size of a literal from it, which can fill all bits of a parameter without a sign. The copies of
+/// DELIMITED and of a binary item of another size BY VALUE or after RETURNING (HRCDRHCDIR7K) are not in Java yet, and are refused before
+/// anything is translated, as is a CALL which does not fit (UCA030).
 #[test]
 fn call_prototypes_hrlhlhdpf602_hrlhlhpdf804_uca030() {
     let prototype = "PROGRAM-ID. PROTOSUB IS EXTERNAL.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X1 PIC 9(4) COMP-5.\n01 X2 PIC XX.\n01 X3 PIC 9(8).\n\
-                     PROCEDURE DIVISION USING BY VALUE X1 BY REFERENCE X2 X3.\n    DISPLAY 'NEVER'.\n    ENTRY 'PROTODEL' USING X2 DELIMITED.\nEND PROGRAM PROTOSUB.\n";
+                     PROCEDURE DIVISION USING BY VALUE X1 BY REFERENCE X2 X3.\n    DISPLAY 'NEVER'.\n    ENTRY 'PROTODEL' USING X2 DELIMITED.\n    ENTRY 'PROTORET' RETURNING X1.\nEND PROGRAM PROTOSUB.\n";
     let data = "01 A PIC 9(4) COMP-5 VALUE 17.\n01 B PIC X(4) VALUE 'abcd'.\n01 C PIC 9(8) VALUE 12345678.\n01 D PIC 9(9) COMP-5 VALUE 5.";
     let sub = program("PROTOSUB", "01 N PIC 9(5).", "01 X1 PIC 9(4) COMP-5.\n01 X2 PIC XX.\n01 X3 PIC 9(8).", "USING BY VALUE X1 BY REFERENCE X2 X3",
                       "MOVE X1 TO N DISPLAY N ' ' X2 ' ' X3 MOVE 0 TO X1 MOVE 'zz' TO X2 ADD 1 TO X3 GOBACK.");
     let main = |calls: &str| format!("{prototype}{}", program("PROTOMAIN", data, "", "", calls));
-    let calls = "CALL 'PROTOSUB' USING A B C IF A = 17 DISPLAY 'kept ' B ' ' C END-IF CALL 'PROTOSUB' USING 99 B C CALL 'PROTOSUB' USING A BY CONTENT B C DISPLAY B ' ' C STOP RUN.";
+    let calls = "CALL 'PROTOSUB' USING A B C IF A = 17 DISPLAY 'kept ' B ' ' C END-IF CALL 'PROTOSUB' USING 99 B C CALL 'PROTOSUB' USING A BY CONTENT B C DISPLAY B ' ' C CALL 'PROTOSUB' USING 40000 B C STOP RUN.";
     // The program which is called in a source of its own, and after the others in the same one.
     let groups = [vec![main(calls), sub.clone()]];
     let shown = common::interpreted_by(&groups[0], Dialect::MicroFocus);
-    assert_eq!(shown, "00017 ab 12345678\nkept zzcd 12345679\n00099 zz 12345679\n00017 zz 12345680\nzzcd 12345681\n");
+    assert_eq!(shown, "00017 ab 12345678\nkept zzcd 12345679\n00099 zz 12345679\n00017 zz 12345680\nzzcd 12345681\n40000 zz 12345681\n");
     check_groups_by("mf-prototypes", &groups, &[], Dialect::MicroFocus);
     let one = [vec![format!("{}{sub}", main(calls))]];
     assert_eq!(common::interpreted_by(&one[0], Dialect::MicroFocus), shown);
     check_groups_by("mf-prototypes-one-source", &one, &[], Dialect::MicroFocus);
-    for call in ["CALL 'PROTODEL' USING B STOP RUN.", "CALL 'PROTOSUB' USING D B C STOP RUN."] {
+    for call in ["CALL 'PROTODEL' USING B STOP RUN.", "CALL 'PROTOSUB' USING D B C STOP RUN.", "CALL 'PROTORET' RETURNING D STOP RUN."] {
         let errors = translated_together(&[main(call), sub.clone()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.starts_with("not supported in Java yet: a copy which the call prototype of a CALL asks for")), "{call}: {errors:?}");
     }
     let errors = translated_together(&[main("CALL 'PROTOSUB' USING A B STOP RUN."), sub], Dialect::MicroFocus).map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.starts_with("the CALL of PROTOSUB does not fit its call prototype: it has 2 arguments") && e.contains("(UCA030 ")), "{errors:?}");
+}
+
+/// CALL ... AS with a program prototype and with NESTED (HRLHLHPDF804): Java passes what the header tells, as the interpreter, and
+/// calls the program which a program prototype names (HRLHLHPDFX02). An argument BY CONTENT which is described otherwise than the
+/// parameter (HRLHLHPDF620S005) is not in Java yet, and one which does not conform is an error (HRLHLHPDF620S001).
+#[test]
+fn call_as_hrlhlhpdf804_hrlhlhpdfx02_hrlhlhpdf620s001_hrlhlhpdf620s005() {
+    let linkage = "01 X1 PIC 9(4) COMP-5.\n01 X2 PIC XX.";
+    let prototype = format!("PROGRAM-ID. ASNAME AS 'ASSUB' IS PROTOTYPE.\nDATA DIVISION.\nLINKAGE SECTION.\n{linkage}\nPROCEDURE DIVISION USING BY VALUE X1 BY REFERENCE X2.\nEND PROGRAM ASNAME.\n");
+    let sub = program("ASSUB", "01 N PIC 9(5).", linkage, "USING BY VALUE X1 BY REFERENCE X2", "MOVE X1 TO N DISPLAY N ' ' X2 MOVE 'zz' TO X2 GOBACK.");
+    let nested = "IDENTIFICATION DIVISION.\nPROGRAM-ID. ASNEST.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC XX.\nPROCEDURE DIVISION USING L.\nDISPLAY 'nested ' L GOBACK.\nEND PROGRAM ASNEST.\nEND PROGRAM ASMAIN.\n";
+    let main = |calls: &str| {
+        let main = program("ASMAIN", "01 A PIC 9(4) COMP-5 VALUE 17.\n01 B PIC XX VALUE 'ab'.\n01 W PIC X(5) VALUE 'wider'.", "", "", calls);
+        let main = main.replacen("DATA DIVISION.", "ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n    PROGRAM ASNAME.\nDATA DIVISION.", 1);
+        format!("{prototype}{}", main.replacen("END PROGRAM ASMAIN.\n", nested, 1))
+    };
+    let calls = "CALL ASNAME USING A B DISPLAY B CALL 'ASSUB' AS ASNAME USING 9 BY CONTENT B DISPLAY B CALL ASNAME USING A 'cd' CALL 'ASNEST' AS NESTED USING B STOP RUN.";
+    let groups = [vec![main(calls), sub.clone()]];
+    assert_eq!(common::interpreted_by(&groups[0], Dialect::MicroFocus), "00017 ab\nzz\n00009 zz\nzz\n00017 cd\nnested zz\n");
+    check_groups_by("mf-call-as", &groups, &[], Dialect::MicroFocus);
+    let errors = |calls: &str| translated_together(&[main(calls), sub.clone()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    let converted = errors("CALL ASNAME USING A BY CONTENT W STOP RUN.");
+    assert!(converted.iter().any(|e| e.starts_with("not supported in Java yet: ") && e.contains("an argument BY CONTENT of CALL ... AS which is described otherwise than the parameter")), "{converted:?}");
+    // Another number of arguments (HRLHLHPDF620S001): more are ignored, and the run ends where a parameter without one is used.
+    let few = [vec![main("CALL ASNAME USING A DISPLAY 'back' STOP RUN."), sub.clone()]];
+    assert_eq!(common::interpreted_by(&few[0], Dialect::MicroFocus), "FAILED");
+    check_groups_by("mf-call-as-few", &few, &[], Dialect::MicroFocus);
+    let failures = common::java_failures("mf-call-as-few-message", &few, Dialect::MicroFocus);
+    assert!(failures.contains("X2 is used, but the program was called without it"), "{failures}");
+    let short = program("ASSUB", "01 N PIC 9(5).", linkage, "USING BY VALUE X1 BY REFERENCE X2", "MOVE X1 TO N DISPLAY N GOBACK.");
+    let groups = [vec![main("CALL ASNAME USING A CALL ASNAME USING A B W 'more' DISPLAY B STOP RUN."), short]];
+    assert_eq!(common::interpreted_by(&groups[0], Dialect::MicroFocus), "00017\n00017\nab\n");
+    check_groups_by("mf-call-as-number", &groups, &[], Dialect::MicroFocus);
+}
+
+const FEWER_LINKAGE: &str = "01 N PIC 9.\n01 T PIC XX.\n88 T-KNOWN VALUE 'ab' 'cd'.\n01 Q PIC 9(3).";
+
+/// A CALL with fewer arguments than parameters (HRLHLHPDF620S001, HRLHLHPDF804): the program runs, and what AND, OR and IF leave out
+/// needs no argument. The number is that of each CALL, also by a name in an item, and also when a recursive program comes back.
+#[test]
+fn fewer_arguments_tested_first_hrlhlhpdf620s001_hrlhlhpdf804() {
+    let data = "01 A PIC 9 VALUE 1.\n01 B PIC XX VALUE 'ab'.\n01 PN PIC X(4) VALUE 'FEWS'.";
+    let main = program("FEWM", data, "", "", "CALL 'FEWS' USING A MOVE 2 TO A CALL 'FEWS' USING A B DISPLAY B MOVE 1 TO A CALL PN USING A CALL 'FEWS' USING A STOP RUN.");
+    let sub = program("FEWS", "01 W PIC XX.", FEWER_LINKAGE, "USING N T",
+        "IF N > 1 AND T = 'ab' DISPLAY 'two ' T ELSE DISPLAY 'one' END-IF IF N = 1 OR T-KNOWN DISPLAY 'known' END-IF
+         IF N > 1 EVALUATE T WHEN 'ab' DISPLAY 'first' WHEN 'cd' DISPLAY 'second' WHEN OTHER DISPLAY 'other' END-EVALUATE MOVE 'cd' TO T END-IF GOBACK.");
+    let again = program("FEWRM", data, "", "", "CALL 'FEWR' USING A B DISPLAY 'end' STOP RUN.");
+    let recursive = "IDENTIFICATION DIVISION.\nPROGRAM-ID. FEWR.\nDATA DIVISION.\nLOCAL-STORAGE SECTION.\n01 K PIC 9.\nLINKAGE SECTION.\n01 N PIC 9.\n01 T PIC XX.\n\
+                     PROCEDURE DIVISION USING N T.\nMOVE N TO K IF K = 1 MOVE 0 TO N CALL 'FEWR' USING N DISPLAY 'back ' T ELSE DISPLAY 'inner' END-IF GOBACK.\nEND PROGRAM FEWR.\n".to_string();
+    let groups = [vec![main, sub], vec![again, recursive]];
+    for (group, expected) in groups.iter().zip(["one\nknown\ntwo ab\nknown\nfirst\ncd\none\nknown\none\nknown\n", "inner\nback ab\nend\n"]) {
+        assert_eq!(common::interpreted_by(group, Dialect::MicroFocus), expected);
+    }
+    check_groups_by("mf-fewer-arguments", &groups, &[], Dialect::MicroFocus);
+}
+
+/// The run ends at the statement or comparison which uses a parameter without an argument, with the words of the interpreter
+/// (HRLHLHPDF620S001, HRLHLHPDF804), also when an earlier CALL gave one, and after a CALL of an entry point.
+#[test]
+fn fewer_arguments_end_the_run_hrlhlhpdf620s001_hrlhlhpdf804() {
+    let uses = [
+        ("T", "MOVE 'x' TO T"),
+        ("T", "MOVE T TO W"),
+        ("T", "DISPLAY 'T ' T"),
+        ("T", "INITIALIZE T"),
+        ("T", "ACCEPT T"),
+        ("T", "INSPECT T TALLYING C FOR ALL 'a'"),
+        ("T", "IF T = 'ab' DISPLAY 'yes' END-IF"),
+        ("T", "IF N = 1 AND T-KNOWN DISPLAY 'yes' END-IF"),
+        ("T", "EVALUATE T WHEN 'ab' DISPLAY 'a' WHEN 'cd' DISPLAY 'c' WHEN OTHER DISPLAY 'o' END-EVALUATE"),
+        ("Q", "ADD 1 TO Q"),
+        ("Q", "COMPUTE C = Q * 2"),
+        ("Q", "GO TO P1 P2 DEPENDING ON Q. P1. DISPLAY 'p1'. P2. DISPLAY 'p2'"),
+    ];
+    let mut groups: Vec<Vec<String>> = Vec::new();
+    for (i, (_, statement)) in uses.iter().enumerate() {
+        let main = program(&format!("FEWU{i}"), "01 A PIC 9 VALUE 1.", "", "", &format!("CALL 'FEWV{i}' USING A DISPLAY 'back' STOP RUN."));
+        let sub = program(&format!("FEWV{i}"), "01 W PIC XX.\n01 C PIC 9(3) VALUE 0.", FEWER_LINKAGE, "USING N T Q", &format!("DISPLAY 'in' {statement}. DISPLAY 'after' GOBACK."));
+        groups.push(vec![main, sub]);
+    }
+    let mut expected: Vec<(&str, &str)> = uses.iter().map(|&(name, _)| (name, "in\nFAILED")).collect();
+    let data = "01 A PIC 9 VALUE 1.\n01 B PIC XX VALUE 'ab'.";
+    groups.push(vec![program("FEWEARLY", data, "", "", "CALL 'FEWLATE' USING A B CALL 'FEWLATE' USING A STOP RUN."), program("FEWLATE", "", FEWER_LINKAGE, "USING N T", "DISPLAY T GOBACK.")]);
+    expected.push(("T", "ab\nFAILED"));
+    groups.push(vec![program("FEWEM", data, "", "", "CALL 'FEWE' USING A CALL 'FEWX' DISPLAY 'back' STOP RUN."), program("FEWE", "", FEWER_LINKAGE, "USING N", "DISPLAY 'header ' N GOBACK. ENTRY 'FEWX'. DISPLAY 'entry' DISPLAY N GOBACK.")]);
+    expected.push(("N", "header 1\nentry\nFAILED"));
+    for (i, (group, (name, shown))) in groups.iter().zip(expected).enumerate() {
+        assert_eq!(common::interpreted_by(group, Dialect::MicroFocus), shown, "{}", group[1]);
+        let message = format!("{name} is used, but the program was called without it");
+        let ours = common::interpreted_failure(group, Dialect::MicroFocus);
+        assert!(ours.contains(&message), "{ours}");
+        let failures = common::java_failures(&format!("mf-fewer-arguments-message-{i}"), std::slice::from_ref(group), Dialect::MicroFocus);
+        assert!(failures.contains(&message), "{message}: {failures}");
+    }
+    check_groups_by("mf-fewer-arguments-used", &groups, &[], Dialect::MicroFocus);
+}
+
+/// Where control need not get to the parameter, or Java does not look, the CALL with fewer arguments is refused before anything is
+/// translated (HRLHLHPDF620S001): the interpreter executes it.
+#[test]
+fn fewer_arguments_refused_where_nothing_checks_hrlhlhpdf620s001() {
+    let main = program("FEWNM", "01 A PIC 9 VALUE 1.", "", "", "CALL 'FEWN' USING A STOP RUN.");
+    let sub = |procedure: &str| program("FEWN", "01 W PIC X(4).\n01 C PIC 9(3) VALUE 0.", FEWER_LINKAGE, "USING N T Q", &format!("IF N > 1 {procedure} END-IF GOBACK."));
+    let other = program("FEWO", "", "01 L PIC XX.", "USING L", "DISPLAY L GOBACK.");
+    let within = sub("CALL 'FEWP'").replacen("01 T PIC XX.", "01 T IS GLOBAL PIC XX.", 1)
+        .replacen("END PROGRAM FEWN.\n", "IDENTIFICATION DIVISION.\nPROGRAM-ID. FEWP.\nPROCEDURE DIVISION.\nDISPLAY T GOBACK.\nEND PROGRAM FEWP.\nEND PROGRAM FEWN.\n", 1);
+    for (name, sub) in [
+        ("T", sub("CALL 'FEWO' USING T")),
+        ("T", sub("STRING T DELIMITED BY SIZE INTO W")),
+        ("Q", sub("COMPUTE C = Q + 1 ON SIZE ERROR DISPLAY 'e' END-COMPUTE")),
+        ("Q", sub("COMPUTE C = 6 / Q")),
+        ("Q", sub("PERFORM Q TIMES DISPLAY 'x' END-PERFORM")),
+        ("T", within),
+    ] {
+        let group = [main.clone(), sub, other.clone()];
+        assert_eq!(common::interpreted_by(&group, Dialect::MicroFocus), "", "{}", group[1]);
+        let errors = translated_together(&group, Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        let expected = format!("items which it uses, as {name} is used where Java does not find whether control gets to it");
+        assert!(errors.iter().any(|e| e.starts_with("not supported in Java: ") && e.contains("CALL of FEWN with 1 of the ") && e.contains(&expected)), "{expected}: {errors:?}");
+    }
+}
+
+/// Beside a class of the class library which can call programs (entryCallback, clentr09; SortedCollection), which would not set the number
+/// of arguments, Java refuses a CALL with fewer arguments (HRLHLHPDF620S001) before anything is translated: the interpreter executes it.
+/// With all arguments the same program is translated.
+#[test]
+fn fewer_arguments_refused_beside_callbacks_hrlhlhpdf620s001_clentr09() {
+    let sub = program("FEWC", "", FEWER_LINKAGE, "USING N T", "IF N = 1 DISPLAY 'one' ELSE DISPLAY T END-IF GOBACK.");
+    for (i, (class, create)) in [
+        ("entryCallback IS CLASS 'entrycll'", "INVOKE entryCallback 'new' USING 'FEWC' RETURNING E"),
+        ("SortedCollection IS CLASS 'srtdclln'", "INVOKE SortedCollection 'ofReferences' USING L RETURNING E"),
+    ].into_iter().enumerate() {
+        let main = |arguments: &str| {
+            let data = "01 A PIC 9 VALUE 1.\n01 B PIC XX VALUE 'ab'.\n01 L PIC S9(9) COMP-5 VALUE 4.\n01 E OBJECT REFERENCE.";
+            program(&format!("FEWCM{i}"), data, "", "", &format!("{create} CALL 'FEWC' USING {arguments} STOP RUN."))
+                .replacen("DATA DIVISION.", &format!("ENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    {class}.\nDATA DIVISION."), 1)
+        };
+        let few = [main("A"), sub.clone()];
+        assert_eq!(common::interpreted_by(&few, Dialect::MicroFocus), "one\n", "{class}");
+        let errors = translated_together(&few, Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        let expected = "CALL of FEWC with 1 of the 2 items which it uses, as the class library can call programs too";
+        assert!(errors.iter().any(|e| e.starts_with("not supported in Java: ") && e.contains(expected)), "{class}: {errors:?}");
+        check_groups_by(&format!("mf-fewer-arguments-callbacks-{i}"), &[vec![main("A B"), sub.clone()]], &[], Dialect::MicroFocus);
+    }
 }

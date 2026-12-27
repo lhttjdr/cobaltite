@@ -1056,7 +1056,8 @@ fn by_value_and_giving() {
     let (one, by_one) = ("01 L PIC S9(9) COMP-5.", "USING BY VALUE L");
     refused("CALL 'SUB' USING BY VALUE 1.5E0", one, by_one, "GOBACK.", "a number in floating point cannot be passed BY VALUE");
     refused("CALL 'SUB' USING BY VALUE F", one, by_one, "GOBACK.", "F cannot be passed BY VALUE, as it is in floating point");
-    refused("CALL 'SUB' USING BY VALUE 3000000000", one, by_one, "GOBACK.", "3000000000 does not fit in the 4 bytes in which it is passed BY VALUE");
+    refused("CALL 'SUB' USING BY VALUE 5000000000", one, by_one, "GOBACK.", "5000000000 does not fit in the 4 bytes in which it is passed BY VALUE");
+    refused("CALL 'SUB' USING BY VALUE -3000000000", one, by_one, "GOBACK.", "-3000000000 does not fit in the 4 bytes in which it is passed BY VALUE");
     refused("CALL 'SUB' USING BY VALUE T", one, by_one, "GOBACK.", "T cannot be passed BY VALUE, as it has more than 4 bytes");
     refused("CALL 'SUB' USING BY VALUE 'abcde'", one, by_one, "GOBACK.", "'abcde' cannot be passed BY VALUE, as it has more than 4 bytes");
     refused("CALL 'SUB' USING BY VALUE T", "01 L PIC X(5).", by_one, "GOBACK.", "the parameter L is BY VALUE, and so has to have at most 4 bytes");
@@ -1074,6 +1075,43 @@ fn by_value_and_giving() {
     refused("CALL 'SUB' USING BY VALUE B SIZE 2", one, by_one, "GOBACK.", "SIZE can only follow a numeric literal, and not B");
     refused("CALL 'SUB' USING BY VALUE 'ab' SIZE 2", one, by_one, "GOBACK.", "SIZE can only follow a numeric literal, and not 'ab'");
     refused("CALL 'SUB' USING BY REFERENCE C SIZE 2", one, "USING L", "GOBACK.", "not supported");
+}
+
+/// HRLHLHPDF804: a numeric literal BY VALUE is COMP-5 of its bytes, those of SIZE or of the system area, and is not converted.
+/// A program which describes the parameter without a sign gets the number of all bits, also a large one for a negative
+/// literal; one which describes it with a sign can take the highest bit as the sign.
+#[test]
+fn literals_by_value_fill_their_bytes_hrlhlhpdf804() {
+    let source = |literal: &str, parameter: &str, sub: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\nCALL 'SUB' USING BY VALUE {literal}\nSTOP RUN.\nEND PROGRAM M.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L {parameter}.\n\
+             PROCEDURE DIVISION USING BY VALUE L.\n{sub}\nGOBACK.\nEND PROGRAM SUB.\n"
+        )
+    };
+    for (literal, parameter, value) in [
+        ("127 SIZE 1", "PIC X COMP-5", "127"),
+        ("128 SIZE 1", "PIC X COMP-5", "128"),
+        ("255 SIZE 1", "PIC X COMP-X", "255"),
+        ("-1 SIZE 1", "PIC X COMP-5", "255"),
+        ("-128 SIZE 1", "PIC X COMP-5", "128"),
+        ("40000 SIZE 2", "PIC X(2) COMP-5", "40000"),
+        ("65535 SIZE 2", "PIC X(2) COMP-X", "65535"),
+        ("3000000000", "PIC X(4) COMP-5", "3000000000"),
+        ("4294967295 SIZE 4", "PIC X(4) COMP-5", "4294967295"),
+        ("-1", "PIC X(4) COMP-5", "4294967295"),
+        // With a sign: the same bits less 2 to the number of them.
+        ("40000 SIZE 2", "PIC S9(4) COMP-5", "-25536"),
+        ("4294967295", "PIC S9(9) COMP-5", "-1"),
+    ] {
+        let sub = format!("IF L = {value} DISPLAY 'same' ELSE DISPLAY 'other' END-IF");
+        assert_eq!(shown(lowered_source(&source(literal, parameter, &sub))), "same\n", "{literal}, {parameter}");
+    }
+    for (literal, bytes) in [("256 SIZE 1", "1 byte"), ("-129 SIZE 1", "1 byte"), ("65536 SIZE 2", "2 bytes"), ("4294967296", "4 bytes")] {
+        let errors = lowered_source(&source(literal, "PIC X(4) COMP-5", "")).map(|p| p[0].to_string()).unwrap_err();
+        let number = literal.split(' ').next().unwrap();
+        assert!(errors.iter().any(|e| e.contains(&format!("{number} does not fit in the {bytes} in which it is passed BY VALUE"))), "{literal}: {errors:?}");
+    }
 }
 
 /// HRLHLHPDF804, HRLHLHPDF907: GIVING ADDRESS OF of a CALL sets the address of a record to what
@@ -1397,6 +1435,32 @@ fn no_mf_names() {
     assert!(e.iter().any(|e| e.contains("not supported: the name AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA, which has more than 30 characters, with NOMF")), "{e:?}");
     assert_eq!(shown(Ok(lowered_as(&source("", 31), SourceFormat::FIXED, None).unwrap())), "OK\n");
     assert_eq!(shown(Ok(lowered_as(&source("NOMF MF", 31), SourceFormat::FIXED, None).unwrap())), "OK\n");
+}
+
+/// MF"n", MFLEVEL"n" and LANGLEVEL"n" (HRCDRHCDIR4E): every level runs. Up to 10 data names are cut to 30 characters, so
+/// a longer one is refused, also that of a condition, an index and a constant; not the name of a paragraph.
+#[test]
+fn levels_of_micro_focus_hrcdrhcdir4e() {
+    let of = |length: usize| "A".repeat(length);
+    let source = |set: &str, data: &str| fixed(set, data, "    DISPLAY \"OK\"");
+    let run = |set: &str, data: &str| lowered_as(&source(set, data), SourceFormat::FIXED, None).map(|p| shown(Ok(p)));
+    for name in ["MF", "MFLEVEL", "LANGLEVEL"] {
+        for level in 1..=24 {
+            assert_eq!(run(&format!("{name}\"{level}\""), &format!("01 {} PIC X.", of(30))).unwrap(), "OK\n", "{name} {level}");
+        }
+        assert_eq!(run(&format!("{name}\"11\""), &format!("01 {} PIC X.", of(31))).unwrap(), "OK\n", "{name}");
+        for data in ["01 {} PIC X.", "01 B PIC X.\n   88 {} VALUE \"A\".", "01 T.\n   05 E PIC X OCCURS 2\n      INDEXED BY {}.", "78 {} VALUE 1."] {
+            let e = run(&format!("{name}\"10\""), &data.replace("{}", &of(31))).unwrap_err();
+            let expected = format!("not supported: the name {}, which has more than 30 characters, of which only so many count with MF, MFLEVEL or LANGLEVEL \"10\" and below (HRCDRHCDIR4E)", of(31));
+            assert!(e.iter().any(|e| e.contains(&expected)), "{name} {data}: {e:?}");
+        }
+        // Above the level of the release or no level at all nothing runs.
+        for level in ["0", "25", "X"] {
+            assert!(run(&format!("{name}\"{level}\""), "01 A PIC X.").is_err(), "{name} {level}");
+        }
+    }
+    let paragraph = fixed("MF\"10\"", "01 A PIC X.", &format!("    PERFORM P-{0}\n    STOP RUN.\nP-{0}.\n    DISPLAY \"P\"", of(29)));
+    assert_eq!(lowered_as(&paragraph, SourceFormat::FIXED, None).map(|p| shown(Ok(p))).unwrap(), "P\n");
 }
 
 /// DPC-IN-SUBSCRIPT (HRCDRHCDIRCG): with DECIMAL-POINT IS COMMA, a comma between digits in a
@@ -1975,56 +2039,6 @@ fn microsoft() {
     assert!(errors.iter().any(|e| e.contains("a sequential file can only have LOCKING IS EXCLUSIVE")), "{errors:?}");
 }
 
-/// JSON GENERATE and JSON PARSE as IBM has them, with the codes of Micro Focus: 105 for true
-/// and false without CONVERTING, and JSON-STATUS 2 for what SUPPRESS leaves out (GUID-199F7690,
-/// GUID-77942915 and Appendix E of JSON PARSE, Visual COBOL 11.0). What the manuals do not
-/// tell is refused.
-#[test]
-fn json_of_micro_focus() {
-    let data = "01 GRP.\n   05 Ac-No PIC X(6) VALUE \"SX1234\".\n   05 Stuff PIC S99V9 OCCURS 2.\n   \
-                05 Amt PIC 9(3) COMP-5 VALUE 42.\n   05 Flag PIC X VALUE \"Y\".\n      88 IS-ON VALUE \"Y\" FALSE \"N\".\n\
-                01 D PIC X(200).\n01 I PIC 9(5).\n01 J PIC 9(5).";
-    let procedure = "MOVE 7.8 TO Stuff(1)\nMOVE -9 TO Stuff(2)\n\
-                     JSON GENERATE D FROM GRP COUNT I\nDISPLAY D(1:I)\n\
-                     JSON GENERATE D FROM GRP COUNT I CONVERTING Flag TO JSON BOOLEAN USING IS-ON\nDISPLAY D(1:I)\n\
-                     MOVE '{\"grp\":{\"X\":1,\"AC-NO\":\"AB\",\"Flag\":true}}' TO D\n\
-                     JSON PARSE D INTO GRP END-JSON\n\
-                     MOVE JSON-CODE TO I\nMOVE JSON-STATUS TO J\nDISPLAY I \" \" J \" \" Ac-No\n\
-                     MOVE '{\"GRP\":{\"Ac-No\":\"CD\",\"Stuff\":[1.5,2],\"Amt\":7,\"Flag\":false}}' TO D\n\
-                     JSON PARSE D INTO GRP SUPPRESS Amt CONVERTING Flag FROM JSON BOOLEAN USING IS-ON END-JSON\n\
-                     MOVE JSON-CODE TO I\nMOVE JSON-STATUS TO J\nDISPLAY I \" \" J \" \" Ac-No Flag Amt \" \" Stuff(1) Stuff(2)";
-    check(
-        data,
-        procedure,
-        "{\"GRP\":{\"Ac-No\":\"SX1234\",\"Stuff\":[7.8,-9.0],\"Amt\":42,\"Flag\":\"Y\"}}\n\
-         {\"GRP\":{\"Ac-No\":\"SX1234\",\"Stuff\":[7.8,-9.0],\"Amt\":42,\"Flag\":true}}\n\
-         00105 00002 AB    \n00000 00002 CD    N0042 015+020+\n",
-    );
-    // Not in the syntax of Micro Focus, or not told by its manuals.
-    refused(data, "JSON GENERATE D FROM GRP ENCODING 1208", "JSON GENERATE of Micro Focus has no ENCODING");
-    refused(data, "JSON PARSE D INTO GRP ENCODING 1208", "JSON PARSE of Micro Focus has no ENCODING");
-    refused(data, "JSON PARSE D INTO GRP CONVERTING Ac-No FROM JSON NULL USING SPACE", "is not in the statements for JSON of Micro Focus");
-    refused("01 G.\n   05 F COMP-2.\n01 D PIC X(99).", "JSON GENERATE D FROM G", "F here, as it is floating point");
-    // The statement has "[]", its Appendix B leaves the table out; 3.0 and 4.0 have null where
-    // 5.0 on have "{}".
-    let at_run = |data: &str, procedure: &str, expected: &str| {
-        let text = shown(lowered(data, procedure));
-        assert!(text.contains(expected), "{procedure}: {text}");
-    };
-    let table = "01 N PIC 9 VALUE 0.\n01 T.\n   05 A PIC X VALUE \"A\".\n   05 E PIC X OCCURS 0 TO 3 DEPENDING ON N.\n01 D PIC X(99).";
-    at_run(table, "JSON GENERATE D FROM T", "not supported: E without occurrences");
-    at_run(table, "JSON GENERATE D FROM T SUPPRESS A E", "not supported: SUPPRESS which leaves nothing of T");
-    at_run(table, "MOVE X\"C3A9\" TO A\nMOVE 1 TO N\nJSON GENERATE D FROM T", "not supported: characters other than ASCII in A");
-    // Codes of IBM which Micro Focus does not have.
-    for (json, expected) in [("{\"T\":{}} 1", "JSON text with more after it"), ("[1]", "JSON text which is an array"), ("{\"T\":{\"A\":\"x\",\"A\":\"y\"}}", "A twice in an object"), ("{\"T\":{\"A\":1}}", "a number for A, which is not numeric")] {
-        at_run(table, &format!("MOVE '{json}' TO D\nJSON PARSE D INTO T"), expected);
-    }
-    at_run(table, "MOVE '{\"T\":{}}' TO D\nJSON PARSE D INTO T SUPPRESS A", "no name for A, which SUPPRESS has");
-    // National items: see "National and DBCS items of Micro Focus" in docs/dialects/compatibility/national-dbcs.md;
-    // their byte order, UNICODE"PORTABLE" (HRCDRHCDIR8B, HHNLCHUNIC03), so changes nothing.
-    refused("01 N PIC N(2) USAGE NATIONAL.", "DISPLAY N", "the manuals of Micro Focus do not tell how they are displayed");
-}
-
 /// DEFINE in `$SET` (GUID-57C303C9 of Visual COBOL 11.0) gives the value which `>>DEFINE name AS
 /// PARAMETER` takes; a slash may come before a directive (HRCDRHCDIR0X).
 #[test]
@@ -2043,97 +2057,6 @@ fn defines_in_set() {
     assert_eq!(run("DEFINE Y (5)"), "FIVE\n");
     assert_eq!(run("/DEFINE Y (6) /NOTRUNC"), "OTHER\n");
     assert_eq!(run("DEFINE Z (5)"), "NONE\n");
-}
-
-/// DPC-IN-DATA (GUID-CBAA6E54 of Visual COBOL 11.0): with DECIMAL-POINT IS COMMA, numbers are
-/// written with a comma for the point by XML GENERATE with "XML", the default, by JSON GENERATE with
-/// "JSON", by both with "ALL" and by neither with NODPC-IN-DATA.
-#[test]
-fn decimal_point_in_data() {
-    let source = |set: &str| {
-        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
-        let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
-        set + &lines(
-            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n\
-             SPECIAL-NAMES. DECIMAL-POINT IS COMMA.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
-             01 G.\n   05 N PIC S99V9 VALUE -7,8.\n01 D PIC X(99).\n01 I PIC 9(5).\nPROCEDURE DIVISION.\n\
-             XML GENERATE D FROM G COUNT I\n    DISPLAY D(1:I)\n\
-             JSON GENERATE D FROM G COUNT I\n    DISPLAY D(1:I)\n    STOP RUN.",
-        )
-    };
-    let run = |set: &str| shown(lowered_as(&source(set), SourceFormat::FIXED, None));
-    let (xml_comma, xml_point) = ("<G><N>-7,8</N></G>\n", "<G><N>-7.8</N></G>\n");
-    let (json_comma, json_point) = ("{\"G\":{\"N\":-7,8}}\n", "{\"G\":{\"N\":-7.8}}\n");
-    assert_eq!(run(""), format!("{xml_comma}{json_point}"));
-    assert_eq!(run("DPC-IN-DATA\"XML\""), format!("{xml_comma}{json_point}"));
-    assert_eq!(run("DPCINDATA\"JSON\""), format!("{xml_point}{json_comma}"));
-    assert_eq!(run("DPCINDATA\"ALL\""), format!("{xml_comma}{json_comma}"));
-    assert_eq!(run("NODPCINDATA"), format!("{xml_point}{json_point}"));
-}
-
-/// XML GENERATE and XML PARSE as IBM has them with `XMLPARSE(XMLSS)`, which is the default of
-/// Micro Focus (GUID-958A71F1, GUID-DC36414C, the table of events in HRLHLHCLANU020, and
-/// HRLHLHPDFC0G). What its manuals do not tell is refused.
-#[test]
-fn xml_of_micro_focus() {
-    let data = "01 GRP.\n   05 Ac-No PIC X(6) VALUE \"SX1234\".\n   05 Amt PIC 9(3) COMP-5 VALUE 42.\n\
-                01 D PIC X(200).\n01 I PIC 9(5).\n01 J PIC 9(5).";
-    check(
-        data,
-        "XML GENERATE D FROM GRP COUNT I\nDISPLAY D(1:I)\n\
-         MOVE LOW-VALUES TO Ac-No\nXML GENERATE D FROM GRP COUNT I\nMOVE XML-CODE TO J\nDISPLAY D(1:I) \" \" J",
-        "<GRP><Ac-No>SX1234</Ac-No><Amt>42</Amt></GRP>\n\
-         <GRP><hex.Ac-No>000000000000</hex.Ac-No><Amt>42</Amt></GRP> 00000\n",
-    );
-    check(
-        data,
-        "M. MOVE '<a x=\"1\">hi<b/></a>' TO D\nXML PARSE D PROCESSING PROCEDURE P\nMOVE XML-CODE TO J\nDISPLAY J\nGOBACK.\n\
-         P. DISPLAY FUNCTION TRIM(XML-EVENT) \"|\" XML-TEXT \"|\".",
-        "START-OF-DOCUMENT||\nSTART-OF-ELEMENT|a|\nATTRIBUTE-NAME|x|\nATTRIBUTE-CHARACTERS|1|\nCONTENT-CHARACTERS|hi|\n\
-         START-OF-ELEMENT|b|\nEND-OF-ELEMENT|b|\nEND-OF-ELEMENT|a|\nEND-OF-DOCUMENT||\n00000\n",
-    );
-    // Not told by the manuals.
-    refused(data, "XML GENERATE D FROM GRP WITH XML-DECLARATION", "not supported: XML-DECLARATION of Micro Focus");
-    refused("01 G.\n   05 xml-a PIC X.\n01 D PIC X(99).", "XML GENERATE D FROM G", "not supported: the name xml-a in XML of Micro Focus");
-    refused(data, "M. XML PARSE D RETURNING NATIONAL PROCESSING PROCEDURE P GOBACK.\nP. EXIT.", "not supported: RETURNING NATIONAL");
-    refused(data, "M. XML PARSE D PROCESSING PROCEDURE P GOBACK.\nP. DISPLAY XML-NTEXT.", "not supported: XML-NTEXT");
-    let at_run = |procedure: &str, expected: &str| {
-        let text = shown(lowered(data, procedure));
-        assert!(text.contains(expected), "{procedure}: {text}");
-    };
-    at_run("XML GENERATE D FROM GRP WITH ATTRIBUTES", "not supported: the element GRP with nothing in it");
-    at_run("MOVE ALL X\"1F\" TO Ac-No\nXML GENERATE D FROM GRP", "not supported: characters in Ac-No which XML cannot have");
-    at_run("MOVE X\"C3A9\" TO Ac-No\nXML GENERATE D FROM GRP", "not supported: characters other than ASCII in Ac-No");
-    for (document, expected) in [("<a>&amp;</a>", "a document with &"), ("<p:a/>", "for which the manuals of Micro Focus have no code")] {
-        at_run(&format!("M. MOVE '{document}' TO D\nXML PARSE D PROCESSING PROCEDURE P GOBACK.\nP. EXIT."), expected);
-    }
-    // Only the defaults, which the above are.
-    let set = |set: &str| lowered_as(&fixed(set, "01 G.\n   05 A PIC X.\n01 D PIC X(99).", "    XML GENERATE D FROM G"), SourceFormat::FIXED, None).is_ok();
-    assert!(set("XMLPARSE\"XMLSS\" PRESERVECASE"));
-    assert!(!set("XMLPARSE\"COMPAT\""));
-    assert!(set("NOPRESERVECASE"));
-}
-
-/// HRCDRHCDIRC9: PRESERVECASE, the default, keeps the case of the data names in what XML GENERATE writes; with
-/// NOPRESERVECASE they are upper case, "as COBOL normally does" (and ED 2.1 HRLHLHPDFC0G: mixed case is kept "only if
-/// you specify PRESERVECASE"). A name which NAME OF gives stays as written. JSON GENERATE, which the page does not
-/// name, and PROPERTY, whose external name it makes upper case, are refused with it (T0205).
-#[test]
-fn names_upper_case_without_preservecase_hrcdrhcdirc9() {
-    let data = "01 Grp.\n   05 Ac-No PIC X VALUE 'x'.\n   05 Cat PIC X VALUE 'k'.\n01 D PIC X(80).";
-    let run = |set: &str, procedure: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
-    let plain = run("", "    XML GENERATE D FROM Grp\n    DISPLAY D");
-    assert!(plain.contains("<Grp>") && plain.contains("<Ac-No>x</Ac-No>"), "{plain}");
-    let upper = plain.replace("Grp", "GRP").replace("Ac-No", "AC-NO").replace("Cat", "CAT");
-    assert_eq!(run("NOPRESERVECASE", "    XML GENERATE D FROM Grp\n    DISPLAY D"), upper);
-    assert_eq!(run("PRESERVECASE", "    XML GENERATE D FROM Grp\n    DISPLAY D"), plain);
-    let named = run("NOPRESERVECASE", "    XML GENERATE D FROM Grp NAME OF Cat IS 'catOf'\n    DISPLAY D");
-    assert!(named.contains("<catOf>k</catOf>") && named.contains("<AC-NO>x</AC-NO>"), "{named}");
-    let errors = lowered_as(&fixed("NOPRESERVECASE", data, "    JSON GENERATE D FROM Grp"), SourceFormat::FIXED, None).map(|_| ()).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("not supported: JSON GENERATE with NOPRESERVECASE")), "{errors:?}");
-    assert!(lowered_as(&fixed("", data, "    JSON GENERATE D FROM Grp"), SourceFormat::FIXED, None).is_ok());
-    let errors = lowered_as(&fixed("NOPRESERVECASE", "01 Fred PIC 9 PROPERTY.", "    DISPLAY Fred"), SourceFormat::FIXED, None).map(|_| ()).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("not supported: PROPERTY with NOPRESERVECASE")), "{errors:?}");
 }
 
 /// HOST-NUMMOVE (HRCDRHCDIR8U) and HOST-NUMCOMPARE (HRCDRHCDIR8T) are like the mainframe for "a
@@ -2191,10 +2114,11 @@ fn perform_types() {
     let again = "X.\n    PERFORM P\n    STOP RUN.\nP.\n    ADD 1 TO N\n    IF N < 2 GO TO X.\n    DISPLAY \"P \" N.\nZ.";
     assert_eq!(run("", n, again), "P 2\n");
     assert!(run("PERFORM-TYPE\"VSC2\"", n, again).starts_with("not supported: a PERFORM which is executed again before it came back"));
-    // A section and its last paragraph, whose ends are the same place or not.
+    // A section and its last paragraph, whose ends are separate places, see perform_type_ends_of_sections_hrcdrhcdir53 of
+    // micro_focus_dialects.rs.
     let section = "M SECTION.\n    PERFORM S\n    STOP RUN.\nS SECTION.\nS1.\n    PERFORM S2.\nS2.\n    DISPLAY \"S2\".\nZ SECTION.\nZ1.";
     assert_eq!(run("", n, section), "S2\nS2\n");
-    assert!(run("PERFORM-TYPE\"OSVS\"", n, section).starts_with("not supported: PERFORMs of a section and of its last paragraph at once"));
+    assert_eq!(run("PERFORM-TYPE\"OSVS\"", n, section), "S2\nS2\n");
     assert_eq!(run("PERFORM-TYPE\"RM\"", n, section), "S2\nS2\n");
     let e = lowered_as(&fixed("PERFORM-TYPE\"MVS\"", n, "    DISPLAY N"), SourceFormat::FIXED, None).unwrap_err();
     assert!(e.iter().any(|e| e.contains("not supported: the option PERFORM-TYPE\"MVS\", as no page tells what it does (HRCDRHCDIRB8, HRCDRHCDIR53) (UDI061 ")), "{e:?}");
@@ -2834,8 +2758,8 @@ fn rm() {
              01 L PIC X.\nPROCEDURE DIVISION USING L.\n    OPEN OUTPUT F\n    WRITE R FROM L\n    EXIT PROGRAM.\nEND PROGRAM SUB.",
             path.display()
         );
-        // On UNIX: RM makes F line sequential, whose lines end by the platform (BKFHFHORGSS005).
-        let out = shown(lowered_unix(&format!("      $SET {set}\n{}", lines(&format!("{top}{sub}"))), SourceFormat::FIXED));
+        // On UNIX: RM makes F line sequential, whose lines end by the platform (BKFHFHORGSS005). The path may be long.
+        let out = shown(lowered_unix(&format!("      $SET SOURCEFORMAT\"VARIABLE\" {set}\n{}", lines(&format!("{top}{sub}"))), SourceFormat::FIXED));
         let content = std::fs::read(&path).unwrap_or_default();
         let _ = std::fs::remove_file(&path);
         (out, content)
@@ -3048,13 +2972,14 @@ fn literals_continued_after_tabs_hrcdrhcdirce() {
     assert_eq!(run("SOURCETABSTOP\"8\"", &format!("{}DISPLAY \"[AB", " ".repeat(20))), padded);
 }
 
-/// BINLIT (GUID-9B910ADC) tells whether b"" literals are numbers or booleans; they are refused
-/// here with either, so the directive has no effect.
+/// BINLIT (GUID-9B910ADC) tells whether b"" literals are numbers, the default, which are refused, or booleans, which cannot be
+/// moved to a numeric item (HRLHLHPDFA02). More of it, with items of PICTURE 1: micro_focus_bits.rs.
 #[test]
 fn binary_literals_with_binlit() {
-    for set in ["", "BINLIT\"NUMERIC\"", "BINLIT\"BOOLEAN\""] {
+    let number = "not supported: B\"101\" as a number, which it is without BINLIT\"BOOLEAN\" or an item of PICTURE 1 before it";
+    for (set, why) in [("", number), ("BINLIT\"NUMERIC\"", number), ("BINLIT\"BOOLEAN\"", "a boolean item cannot be moved to N")] {
         let errors = lowered_as(&fixed(set, "01 N PIC 9(3).", "    MOVE B\"101\" TO N."), SourceFormat::FIXED, None).unwrap_err();
-        assert!(errors.iter().any(|e| e.contains("not supported: B\"101\"")), "{set}: {errors:?}");
+        assert!(errors.iter().any(|e| e.contains(why)), "{set}: {errors:?}");
     }
 }
 
@@ -3392,6 +3317,14 @@ fn double_byte_spaces_of_the_source() {
     assert_eq!(run_sjis("MF:7", &[]), "A  B\n");
     assert_eq!(run("MF:7", &["NOCONVSPACE"]), "A\u{3000}B\n");
     assert_eq!(run("MF:8", &[]), "A\u{3000}B\n");
+    // So with the directive (HRCDRHCDIR4E), unless another one tells DBSPACE, before it or after it.
+    for name in ["MF", "MFLEVEL", "LANGLEVEL"] {
+        assert_eq!(run_sjis("MF", &[&format!("{name}\"7\"")]), "A  B\n", "{name}");
+        assert_eq!(run("MF", &[&format!("{name}\"8\"")]), "A\u{3000}B\n", "{name}");
+        assert_eq!(run("MF", &[&format!("DBSPACE {name}\"7\"")]), "A\u{3000}B\n", "{name}");
+        assert_eq!(run("MF", &[&format!("{name}\"7\" DBSPACE")]), "A\u{3000}B\n", "{name}");
+        assert_eq!(run("MF:7", &["NODBSPACE", &format!("{name}\"7\" DBSPACE")]), "A\u{3000}B\n", "{name}");
+    }
     assert_eq!(run("MF:7", &["DBSPACE"]), "A\u{3000}B\n");
     assert_eq!(run("MF", &["NODBSPACE", "DBSPACE"]), "A\u{3000}B\n");
     // Outside a literal too: the line is read with two single-byte spaces in place of each.
@@ -3404,6 +3337,20 @@ fn double_byte_spaces_of_the_source() {
         assert!(r.valid, "{:?}", r.errors);
         r.tree.unwrap().tokens().iter().any(|t| t.text().contains('\u{3000}'))
     };
+    // Without a level it is MF"10" with the products of level 11 (cyadir), and else that of the release where the settings take it
+    // (UDI070): both set DBSPACE.
+    for (dialect, sets, expected) in [
+        ("MF:SX2.2", "NODBSPACE", false), ("MF:SX2.2", "NODBSPACE MF", true), ("MF:SX2.2", "NODBSPACE LANGLEVEL", true), ("MF:SX2.2", "MF NODBSPACE", false),
+        ("MF", "NODBSPACE MF", true), ("MF", "NODBSPACE MFLEVEL", true), ("MF", "MF NODBSPACE", false), ("MF:7", "MF", false),
+    ] {
+        let parser = CobolParser::new(config(dialect)).unwrap();
+        let wide = in_sjis(&|| {
+            let r = parser.parse_string(&source(&[sets], outside));
+            assert!(r.valid, "{dialect} {sets}: {:?}", r.errors);
+            r.tree.unwrap().tokens().iter().filter(|t| t.text().contains('\u{3000}')).count().to_string()
+        });
+        assert_eq!(wide != "0", expected, "{dialect} {sets}");
+    }
     assert!(!has_wide(&["NODBSPACE"]));
     assert!(has_wide(&["NODBSPACE NOCONVSPACE"]));
     assert!(has_wide(&[]));
@@ -4040,7 +3987,7 @@ fn run_time_configuration() {
     assert_eq!(run(date), ("20010203 040506 00".to_string(), "CFGFILE"));
     // A leading 0 makes the number octal (14.3 of cyconf): 010 is 8.
     assert_eq!(run(&format!("{date}set current_month=010\n")).0, "20010803 040506 00");
-    assert_eq!(run(&format!("# a comment\nsetenv dd_CFGFILE {}\n", mapped.display())).1, "mapped");
+    assert_eq!(run("# a comment\nsetenv dd_CFGFILE mapped\n").1, "mapped");
     let wrong = run("set current_month=13\n").0;
     assert!(wrong.starts_with("error 079 (COBRT079, HRERRHRERR1T): the line \"set current_month=13\""), "{wrong}");
     assert!(wrong.contains("HRRTRHRTCF0U"), "{wrong}");
@@ -4910,7 +4857,8 @@ fn no_io_conv() {
                  OPEN INPUT F READ F INTO M DISPLAY R '[' M ']' CLOSE F\n    STOP RUN.",
             path.display()
         );
-        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        // The path may go beyond column 72.
+        let set = format!("      $SET SOURCEFORMAT\"VARIABLE\" {set}\n");
         set + &lines.lines().map(|l| format!("       {l}\n")).collect::<String>()
     };
     for (set, wanted) in [("", "0012[000012]\n"), ("NOIOCONV", "0000[0000  ]\n")] {

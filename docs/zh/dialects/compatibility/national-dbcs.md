@@ -42,9 +42,17 @@ Micro Focus 的 UTF-8 数据项（`PIC U`、`U"…"`、`UX"…"`）在每个级�
 适用哪一级 `DBCS`：
 
 - `DBCS"3"` 允许所有这些，`DBCS"2"` 只允许 `PIC G` 和 G 字面量（HRCDRHCDIR2I）。
-- 级别由程序给出，否则取默认值：Windows 上为 `DBCS"3"`，UNIX 上为 `NODBCS`（HRCDRHCDIR2I）。因此规则必须给出 `platform`（见 semantic-rules.md），否则这些数据项被拒绝。
-- 在 UNIX 上，除非程序给出 `DBCS` 或 `NODBCS`，它们也被拒绝，因为默认方言 `DIALECT"MF"` 设置 `DBCS"3"`（HRCDRHCDIR2P、HRCDRHCDIRB7），与该页面相矛盾。
-- 在 2.1 至 4.0（`MF:2.1` 至 `MF:4.0`，以及 `MF:16` 至 `MF:19`）中，`DBCS` 的页面在所有平台上都给出 `NODBCS`，所以在 Windows 上也是如此：这是 [unspecified-behaviour.md](../../unspecified-behaviour.md) 的点 `UDI007`，默认拒绝；`unguaranteed` 采用 `DBCS"3"` 并给出警告。
+- 级别由程序给出，否则取默认值：从级别 12 起，Windows 上为 `DBCS"3"`，UNIX 上为 `NODBCS`（HRCDRHCDIR2I）。因此规则必须给出 `platform`（见 semantic-rules.md），否则这些数据项被拒绝。
+- 在 UNIX 上，除非程序给出 `DBCS` 或 `NODBCS`，它们默认被拒绝：这是 [unspecified-behaviour.md](../../unspecified-behaviour.md) 的点 `UDI007`。`unguaranteed` 采用 `DBCS"3"` 并给出警告。设置方法见[指令](../../using/directives.md#没有-dbcs-的-pic-n-和-pic-g)。
+  - 默认方言 `DIALECT"MF"` 设置 `DBCS"3"`（HRCDRHCDIR2P、HRCDRHCDIRB7），与该页面相矛盾。
+  - 这适用于级别 12 及以后，以及不带版本的 `MF`。
+  - UNIX 上的级别 11：默认值是 `NODBCS`，不属于这个点，因为那里的默认方言 `DIALECT"ANS85"` 也有 `NODBCS`（Server Express 1.0 至 2.2 SP1 的 cyadir）。这些数据项被拒绝，与程序中写有 `NODBCS` 时一样。
+- 级别 8 至 10：在所有平台上都是 `UDI007`，Windows 也一样。那里没有 `DIALECT`，`DBCS` 的页面给出 `NODBCS`（"Environment: All"），但 `MF` 的默认值 `MF"9"` 或 `MF"10"` 设置 `DBCS"3"`（System Reference Volume 2，B2433-90046；Object COBOL 4.1 的 cyadir）。级别 8 的依据是级别 9 和 10 的页面，因为 `MF"8"` 也大于 7。
+- Windows 上的级别 11（Net Express 3.0 和 3.1）：`UDI007`，因为那里的默认值是 `NODIALECT`，而且所有默认值都与 Object COBOL 4.0 相同（mcdire）。
+- 级别 7 及以前：在所有平台上，策略的任何级别都拒绝。按这些页面，`MF"7"` 设置 `DBCS"2"`，更低的值不设置 `DBCS`，所以 `DBCS"3"` 是错的。
+- 级别 11 而没有 `platform`：拒绝，并提示写上 `DBCS"3"`，因为它在两个平台上都不是默认值。
+- 在 2.1 至 4.0（`MF:2.1` 至 `MF:4.0`，以及 `MF:16` 至 `MF:19`）中，`DBCS` 的页面在所有平台上都给出 `NODBCS`，所以 `UDI007` 在 Windows 上也适用。
+- 程序中有 `NODBCS` 时不涉及这个点，这些数据项被拒绝，因为没有页面说明此时它们是什么。
 - `SAA`、`VSC2"2"`、`VSC2"3"` 和 `MF"7"` 设置 `DBCS"2"`；`COBOL370`、`MF"8"` 及以上和 `XOPEN` 设置 `DBCS"3"`（HRCDRHCDIR2I）。
 
 字符和空格：
@@ -292,9 +300,9 @@ COBOL 85 的 1989 年修正（ISO 1989:1985/Amd 1）的 42 个函数，就是 CO
 
 对于索引文件和相对文件，cobc 3.2 的某些行为被视为错误，不予遵循：相对文件的顺序 `DELETE` 或 `REWRITE` 依据 `RELATIVE KEY`，而不是依据读到的记录；`REWRITE` 会生成不存在的相对记录；文件有备用键时，顺序 `REWRITE` 以 22 失败；`GIVING` 将所有记录写到 `ACCESS DYNAMIC` 的相对文件中的同一个编号。也不遵循以下两点：索引文件的顺序 `REWRITE` 可以改变主键（这里 `FILE STATUS` 为 21）；在 `ACCESS DYNAMIC` 的相对文件中，对另一条记录的 `WRITE`、`REWRITE` 和 `DELETE` 会改变 `READ NEXT` 读到的内容。
 
-`READ PREVIOUS` 可用于 GnuCOBOL 的索引文件，适用于每个键以及重复键，在 `START` 之后、在文件两端，以及与 `READ NEXT` 交替使用时，其行为都与 cobc 3.2 相同。对相对文件它会被拒绝，因为 cobc 3.2 在那里会读到错误的记录。
+`READ PREVIOUS` 可用于 GnuCOBOL 的索引文件，适用于每个键以及重复键，在 `START` 之后、在文件两端，以及与 `READ NEXT` 交替使用时，其行为都与 cobc 3.2 相同。对相对文件它会被拒绝，因为 cobc 3.2 在那里会读到错误的记录。Micro Focus 参见 [Micro Focus 的 READ PREVIOUS](execution.md#micro-focus-的-read-previous)。
 
-锁的作用只有另一个打开了同一文件的程序才能看到。`cobaltite run` 不排斥其他程序，也不注意它们的锁：`LOCK MODE`、`SHARING`、`RETRY`、与锁有关的短语以及 `UNLOCK` 对 GnuCOBOL 会被接受，但不起作用。在单个程序内，cobc 3.2 也不显示任何效果。`ALLOWING`、`MASS-UPDATE` 和 `FOR LOCK` 会被拒绝，其他方言的锁也会被拒绝。Micro Focus 有 `UNLOCK`，在 `MS` 下还有 `LOCKING`，它们同样不起作用（参见 Micro Focus 的指令）。
+锁的作用只有另一个打开了同一文件的程序才能看到。`cobaltite run` 不排斥其他程序，也不注意它们的锁：`LOCK MODE`、`SHARING`、`RETRY`、与锁有关的短语以及 `UNLOCK` 对 GnuCOBOL 会被接受，但不起作用。在单个程序内，cobc 3.2 也不显示任何效果。`ALLOWING`、`MASS-UPDATE` 和 `FOR LOCK` 会被拒绝，其他方言的锁也会被拒绝。Micro Focus 见 [Micro Focus 的 LOCK MODE 和 SHARING](execution.md#micro-focus-的-lock-mode-和-sharing)。
 
 `EXCEPTION-STATUS` 和 `EXCEPTION-FILE` 给出最近一次异常，与 cobc 3.2 在不带 `-debug` 时相同。在不知道最近一次异常是哪个的情况下，例如在没有 `ON SIZE ERROR` 而结果被截断之后，或在 `SORT` 之后，查询它会使程序出错终止。`MODULE-DATE`、`MODULE-TIME` 和 `MODULE-FORMATTED-DATE` 为程序启动的时间，与 `WHEN-COMPILED` 相同。以下函数会被拒绝，因为它们依赖于程序以外的东西：`EXCEPTION-STATEMENT` 和 `EXCEPTION-LOCATION` 依赖于 cobc 的选项，`MODULE-PATH` 和 `MODULE-SOURCE` 依赖于计算机，`LOCALE-…` 依赖于其区域设置。
 

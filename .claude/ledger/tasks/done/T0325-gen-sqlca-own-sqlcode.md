@@ -49,7 +49,7 @@ Commit 87a583649 in t0325-gen-sqlca-own (on b85c7c659).
 - Not tested: real Oracle (OpenESQL not on Oracle path).
 
 ## Notes for others
-- 2026-12-23 12:27 pm: 87a583649 verified (trailer, clean, no downstream wording); claims extended (runtime sql.rs, description sql.rs) accepted. Review dispatched.
+- 2026-12-23 12:27 pm: 87a583649 verified (trailer, clean, no disallowed wording); claims extended (runtime sql.rs, description sql.rs) accepted. Review dispatched.
 - 2026-12-23 12:31 pm: review a7f3c581e (20 min): blocking defect: skip_serializing_if on SqlArea own_code/own_state breaks postcard SqlMeta for every compiled EXEC SQL program. Doubts: OCCURS, LINKAGE, missing tests, nits. Sent back.
-- 2026-12-23 12:38 pm: ce56c1dbe verified (trailer, clean, no downstream wording; skip_serializing_if gone; compile 12/12 no Skipped incl. new GEN-SQLCA compile case). ready-to-merge, batch 226.
+- 2026-12-23 12:38 pm: ce56c1dbe verified (trailer, clean, no disallowed wording; skip_serializing_if gone; compile 12/12 no Skipped incl. new GEN-SQLCA compile case). ready-to-merge, batch 226.
 - 2026-12-23 13:07 pm: merged in batch 226 (main a9d624e4b, 3011/0).

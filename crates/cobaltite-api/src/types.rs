@@ -156,7 +156,8 @@ pub struct ParserSettings {
     /// Whose copybooks (SQLCA...) to use if the project does not have them.
     pub sql: SqlPrecompiler,
     /// Options of Pro*COBOL, as `MODE=ANSI`, by where they were given: those of the lowest
-    /// level first (a configuration file, then the command line), in their order within it.
+    /// level first (a configuration file, then the command line), in their order within it. Not CONFIG=, whose file is
+    /// read before (cobaltite_project::Project::settings_with).
     /// Only with `sql` Oracle.
     pub precompiler_options: Vec<Vec<String>>,
     /// The version of Pro*COBOL whose SQL strict mode checks, as `8.0.5`; the latest if empty.

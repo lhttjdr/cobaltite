@@ -1,0 +1,15 @@
+id: lhpdfx03
+page: lhpdfx03 The Class-ID Paragraph
+versions: 5.1
+# net-express-5.1-wp1 and server-express-5.1-wp2: the same bytes
+# the Japanese Server Express 5.0 and 5.1 draw lrpdfx03 of 2.1, the same without CUSTOM-ATTRIBUTE
+place: source
+template: {}
+template: END CLASS C1.
+note: no STATIC, PUBLIC, INTERNAL, IMPLEMENTS or ATTRIBUTE. CUSTOM-ATTRIBUTE is drawn after the period. The drawing names the classes class-name and class-name-2, and the attribute custom-attribute-name-1; written classname-1, type-specifier-1 and class-name-3, names which the test knows.
+---
+CLASS-ID "." classname-1 [ AS literal-1 ]
+  [ {| [ IS ] PARTIAL | [ IS ] FINAL | [ IS ] ABSTRACT |} ]
+  [ INHERITS [ FROM ] { type-specifier-1 } ... ]
+  [ USING { parameter-name-1 } ... ] "."
+  [ <NET: CUSTOM-ATTRIBUTE [ IS ] class-name-3> ]

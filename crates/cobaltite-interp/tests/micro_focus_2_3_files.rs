@@ -5,6 +5,8 @@
 //! HODD00COMP). The programs set the variables themselves (DISPLAY UPON ENVIRONMENT-NAME and ENVIRONMENT-VALUE), which
 //! the mapping reads as those of the environment.
 
+mod unix_names;
+
 use cobaltite_interp::{run, Failure};
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 use cobaltite_rules::Platform;
@@ -59,7 +61,7 @@ fn opened(to: &str, variables: &[(&str, &str)], mode: &str) -> String {
 
 /// A folder of its own, with the folders a and b, and b/f.txt, which holds "abc".
 fn folder(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("cobaltite-mf23-{}-{name}", std::process::id()));
+    let dir = unix_names::folder(&format!("cobaltite-mf23-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("a")).unwrap();
     std::fs::create_dir_all(dir.join("b")).unwrap();
@@ -175,12 +177,16 @@ fn path_lists_refused_bkfhfhnames009() {
 fn elements_of_2_3_bkfhfhnameu002() {
     let dir = folder("elements");
     let d = dir.display().to_string();
-    std::fs::write(dir.join("c:x"), "col\n").unwrap();
-    std::fs::write(dir.join("$X"), "dol\n").unwrap();
+    // On Windows a stream of the file c.
     let colon = format!("{d}/c:x");
+    std::fs::write(&colon, "col\n").unwrap();
+    std::fs::write(dir.join("$X"), "dol\n").unwrap();
     assert_eq!(opened_by("\"C\"", &[("dd_C", &colon)], "INPUT", "MF:18", Some(Platform::Unix)), "00\ncol\n");
     let (lower, upper) = (format!("{d}/b/f.txt"), format!("{d}/c:x"));
-    assert_eq!(opened("\"E\"", &[("dd_E", &lower), ("DD_E", &upper)], "INPUT"), "00\nabc\n");
+    // Windows has them as one variable.
+    if !cfg!(windows) {
+        assert_eq!(opened("\"E\"", &[("dd_E", &lower), ("DD_E", &upper)], "INPUT"), "00\nabc\n");
+    }
     assert_eq!(opened("\"E2\"", &[("DD_E2", &upper)], "INPUT"), "00\ncol\n");
     assert_eq!(opened(&format!("\"{d}/$X\""), &[], "INPUT"), "00\ndol\n");
     assert_eq!(opened("EXTERNAL A-B-C-DEFG", &[("dd_DEFG", &lower)], "INPUT"), "00\nabc\n");

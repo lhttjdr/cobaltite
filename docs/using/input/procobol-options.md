@@ -9,7 +9,8 @@ The options of Pro*COBOL which change what a program does are given as on its co
 `[source]` or in an `[[override]]` of a `cobaltite.toml`. They are only for `sql = "oracle"`, as is
 `pro-cobol = "8.0.5"` there, the version whose SQL `--strict` checks (`--sql oracle:8.0.5`, see
 [compatibility.md](../../dialects/compatibility/README.md#precompilers)). Those
-of the command line come after those of the project. MODE sets the options of its Table 14-1, unless
+of the command line come after those of the project, and those of the configuration files of Pro\*COBOL
+are below both ([Configuration files](#procobol-configuration-files)). MODE sets the options of its Table 14-1, unless
 they are given at the same level or a later one (Pro\*COBOL Programmer's Guide 10.2, 14-3). Without
 any, they are those of MODE=ORACLE.
 
@@ -40,7 +41,8 @@ A `cobaltite.toml` can also give the version in `sql`, as the command line does:
 | `THREADS` | YES: `ENABLE THREADS` is allowed, and each executable statement must be after a `CONTEXT USE` of a runtime context (12-5, 14-29). Not a micro option of MODE; the default is NO. |
 | `MEMFORPREFETCH` | Nothing, as `PREFETCH`: the memory for the rows which OPEN fetches ahead, for the speed of single row fetches, no default (Programmer's Guide 12.2, 14-35, 14-36). Also in `EXEC ORACLE OPTION`. From 12.1 on, so refused for an older release (`--sql oracle:11.2`); 0 to 4294967294 (the tables of options of 12.1 to 26). Only the last one counts (26, 14.3.1). |
 | `PREFETCH` | Nothing: it only saves round trips to the server, as OPEN fetches rows ahead (10.2, 5-13; 26, 14.8.50). Also in `EXEC ORACLE OPTION`. No guide from 8.1.5 to 26 says that an error of a later row then comes at the OPEN. It came with 8.1.3 (Programmer's Guide 9.2, xli; 8.1.5, A-2), so it is refused for 8.0.5 and 1.8. 0 to 9999 (8.1.5, 5-20; 10.2, 5-13). From 11.1 on a second section, under Scrollable Cursors, gives 0 to 65535 (11.1, 5-16; 26, 5.6.3) against the 9999 of the first (11.1, 5-13; 26, 5.5.9), and the page of the option gives no range in any guide, so 10000 to 65535 are refused (test `prefetch_ranges_by_release`), also in `PREPROCESS(cobsql)`, where the release is not known yet, as every release refuses them. Only the last one counts (26, 14.3.1). |
-| `FORMAT`, `IRECLEN`, `ORECLEN` | How Pro\*COBOL reads the lines of the source, which has to agree with the format in which Cobaltite reads them: see [COMP5 and FORMAT](#comp5-and-format). Not in `EXEC ORACLE OPTION`. FORMAT=TERMINAL and COMP5 are refused. |
+| `FORMAT`, `IRECLEN`, `ORECLEN` | How Pro\*COBOL reads the lines of the source, which has to agree with the format in which Cobaltite reads them: see [COMP5 and FORMAT](#comp5-and-format). Not in `EXEC ORACLE OPTION`. FORMAT=TERMINAL is refused. |
+| `COMP5` | YES makes the COMP, COMP-4 and BINARY items which can be host variables COMP-5; NO is refused: see [COMP5](#procobol-comp5). Not in `EXEC ORACLE OPTION`. |
 
 With UNSAFE_NULL=NO, the default, a NULL without an indicator ends the statement with SQLCODE -1405 and
 SQLSTATE 22002 (14-30, 7-4, 7-7). SQLERRMC then has the text of ORA-01405 in the Oracle Database Error Messages
@@ -90,11 +92,136 @@ Options which only change the listing, the messages, the generated code or how f
 | `PICN_ENDIAN` | BIG | OS, UCS2 in the byte order of the machine, where PIC N is AL16UTF16 here; before 11.1 | .42 |
 | `INAME` | | always: the source is the one given to Cobaltite | .23 |
 | `INCLUDE` | any folder, each occurrence one, empty adds none: the folders of `EXEC SQL INCLUDE` ([below](#procobol-include-option)) | a list in parentheses, the syntax of Pro\*C/C++; inline other than empty | .24 |
-| `CONFIG` | | always: the file is not read; give its options as `precompiler-options` | .8 |
+| `CONFIG` | the name of a file, whose options are read ([below](#procobol-configuration-files)); the last one counts | inline and in a configuration file: "Can be entered only on the command line", "You cannot nest configuration files"; a file which cannot be read | .8 |
 
 Tests: `listing_and_output_options_do_nothing`, `options_which_only_check_or_speed`, `default_values_accepted_others_refused`, `outline_and_plan_options`, `options_by_release`, `unknown_option_reason_names_its_page` (crates/cobaltite-rules/src/oracle.rs) and `inline_options_by_table_14_2` (sql/cases.rs, so Java runs it too).
 
+<a id="procobol-mode-ansi14"></a>
+
 With MODE=ANSI14 or ISO14 and no CLOSE_ON_COMMIT the pages disagree whether COMMIT and ROLLBACK close all cursors (3.6 and 3.7 of 26, 3-11 and 3-12 of 10.2) or only those of FOR UPDATE and CURRENT OF (Table 14-1). The next OPEN, FETCH or CLOSE of such a cursor is the point `USQ080`, refused by default ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql)). Give CLOSE_ON_COMMIT=YES or NO, or accept `USQ080=unguaranteed`, which closes them. Tests: `cursor_after_commit_with_mode_ansi14_usq080` (sql/cases.rs and oracle.rs).
+
+<a id="procobol-configuration-files"></a>
+
+## Configuration files
+
+The options of the system configuration file of Pro\*COBOL and of the file which CONFIG= names are read, in every command which takes options of Pro\*COBOL and in a project, for `run` and Java alike.
+
+An option counts by its level, the lowest first (Programmer's Guide 26, 14.3.1; 10.2, 14-3):
+
+1. the default of Pro\*COBOL;
+2. the system configuration file;
+3. the file of CONFIG=;
+4. the options between END-C and ENDP of `PREPROCESS(cobsql)`, then `precompiler-options`, then `--precompiler-option`;
+5. `EXEC ORACLE OPTION`.
+
+MODE at a higher level wins over the options it sets at a lower one: END_OF_FETCH=1403 in the file and MODE=ANSI on the command line give 100 (26, 14.3.2).
+
+| Release | System configuration file, below ORACLE_HOME | Page |
+|---|---|---|
+| 8.0 and later | `precomp/admin/pcbcfg.cfg` | 26, 14.4.3; Getting Started for Windows 10.2, 2-2 |
+| 1.8 | `procob/pcccob.cfg`, on Windows `precomp\admin\pcccob.cfg` | Precompilers 1.8, Table 6-2; Getting Started for Windows 10.2, 2-2 |
+
+- ORACLE_HOME is that of the environment. Without it, or without the file, nothing is added and nothing is reported. To run without the system file, unset ORACLE_HOME.
+- A relative name in CONFIG= is of the current folder, in a project of its folder. Of several CONFIG= the last one counts, also one of the command line over one of the project.
+- The file is read in the encoding of the source. FORMAT=VARIABLE, DEFINE= and INCLUDE= in it count as on the command line.
+- Each line has one option, `NAME=VALUE`, with or without spaces around the equals sign; empty lines are skipped.
+- An edited file counts at the next command: the index of `export`, `find` and `analyze` is made again. The language server and the desktop application do so when a `.cfg` file in the project changes, and for a file elsewhere or with another extension at the next change in the project.
+- Refused, with the file and, where it is a line, its number:
+  - a file of CONFIG= which cannot be read, and bytes which are no character of the encoding;
+  - CONFIG in a configuration file (26, 14.4.3);
+  - a line which is no `NAME=VALUE`, a comment too, as no guide has comments there;
+  - a second option on a line, as "Each record (line) in the file contains one option" (26, 14.4.3);
+  - an option which is refused on the command line, such as `COMP-5= no` ([COMP5](#procobol-comp5)): [what to do](#procobol-oracle-home).
+- What was searched: [evidence.md](../../evidence/sql.md#procobol-configuration-files).
+- Tests: `levels_by_14_3_1_and_14_3_2`, `system_file_by_release` and `lines_of_a_file` and `refused_option_of_one_of_two_files_14_3_1` (crates/cobaltite-rules/src/oracle_config.rs), `pro_cobol_configuration_file_14_8_8`, `an_edited_configuration_file_starts_the_index_again_14_8_8` and `system_configuration_file_of_pro_cobol_14_4_3` (crates/cobaltite-project), `pro_cobol_configuration_files_14_3_1_14_4_3_14_8_8` (apps/cobaltite-cli/tests/input.rs), `index_key_has_the_configuration_file_of_pro_cobol_14_8_8` (apps/cobaltite-cli/tests/project.rs).
+
+<a id="procobol-oracle-home"></a>
+
+### With ORACLE_HOME set
+
+If ORACLE_HOME is set where Cobaltite runs and the system configuration file is there, its options count for each program with Pro\*COBOL: with `--sql oracle`, with `sql = "oracle"` in a project, and with `PREPROCESS(cobsql)`. MODE=ANSI there, for example, makes SQLCODE 100 instead of 1403 where there is no row. This is so for the language server and the desktop application with the ORACLE_HOME they were started with. `java` and `compile` take the options when they translate.
+
+- **Which file is read:** the one of the table above, if it is there: `ls "$ORACLE_HOME/precomp/admin/pcbcfg.cfg"`, in PowerShell `dir "$env:ORACLE_HOME\precomp\admin\pcbcfg.cfg"`. `cobaltite rules` shows the options taken from it, each with its line: [Which options are in force](#procobol-in-force).
+- **To override an option:** give it in `precompiler-options` or with `--precompiler-option`, such as `--precompiler-option MODE=ORACLE`. DEFINE= and INCLUDE= add to those of the file instead ([INCLUDE at two levels](#procobol-include-option)). COMP5=YES above `COMP-5= no` in the file counts too.
+- **To leave the file out:** unset ORACLE_HOME, or set it to a client without the file if the client of Oracle needs it. An empty ORACLE_HOME counts as none.
+
+Example: the `pcbcfg.cfg` of Oracle on Windows has the option `COMP-5= yes | no` (Getting Started for Windows 10.2, A96113-04, 2-2), here with `yes`:
+
+```text
+include=C:\oracle\dbhome\precomp\public
+COMP-5= yes
+```
+
+With `yes`, the COMP, COMP-4 and BINARY items of each program with Pro\*COBOL are COMP-5: their bytes are in the order of the machine. REDEFINES, group moves and the records of files show it, so with the rules of Micro Focus such a program gives other bytes than on a machine without the file ([which items, with an example](#procobol-comp5)). A program which passes the SQLCA to another program, or uses its bytes in another way, is refused then ([what to set](#procobol-comp5-sqlca)). To get the same on a machine without ORACLE_HOME, give the option yourself:
+
+```powershell
+cobaltite run --sql oracle --preprocess --precompiler-option COMP5=YES PROG.cbl
+```
+
+With `no`, each command refuses a program with Pro\*COBOL with this message; with `--project` the name of the program comes before it:
+
+```text
+C:\oracle\dbhome\precomp\admin\pcbcfg.cfg:2: not supported: COMP5=NO of Pro*COBOL (COMP-5=no in pcbcfg.cfg), with which "The precompiler ignores COMP-5 host variables" and "Precompiled files generally do not run on Intel platforms" (Getting Started for Windows 10.2, A96113-04, 2-2), and no manual tells what becomes of such a variable: take the option out, or give COMP5=YES above it, which makes the COMP items COMP-5; without the option, the directive MAKESYN "COMP-5" = "COMP" of the compiler, the workaround of that page, does it too
+```
+
+COMP5=YES as above is then taken instead of the line. To keep COMP items as the source declares them, leave the line out. The precompiler of Oracle reads the same file, so leave it as it is if you use both. Copy it without that line, here to `cobaltite.cfg`, and name the copy:
+
+```text
+include=C:\oracle\dbhome\precomp\public
+```
+
+```powershell
+$env:ORACLE_HOME = ""
+cobaltite run --sql oracle --preprocess --precompiler-option CONFIG=cobaltite.cfg PROG.cbl
+```
+
+On UNIX:
+
+```sh
+env -u ORACLE_HOME cobaltite run --sql oracle --preprocess --precompiler-option CONFIG=cobaltite.cfg PROG.cbl
+```
+
+For `COMP-5= no` the page gives a workaround, the directive `MAKESYN "COMP-5" = "COMP"` of Micro Focus, which "directs the compiler to treat COMP items as if they are COMP-5 items". It replaces COMP5=YES: leave the line out as above, and put the directive before the program. It holds for every COMP item, also for those of copybooks of COPY:
+
+```cobol
+      $SET MAKESYN "COMP-5" = "COMP"
+       IDENTIFICATION DIVISION.
+```
+
+In a project, write `precompiler-options = ["CONFIG=cobaltite.cfg"]` in `[source]` instead of the option. COMP5=YES goes into the same list: `precompiler-options = ["COMP5=YES"]`.
+
+<a id="procobol-in-force"></a>
+
+### Which options are in force
+
+`cobaltite rules` with `--sql oracle` lists all options of Pro\*COBOL with the value in force and where it is from, after the [rules of the dialect](../../execution/semantic-rules.md). Give it the options of `run` which tell how the source is read, such as `--dialect`, `--format`, `--sql` and `--precompiler-option`; it refuses `--unspecified`. The precompiler shows the values, without where they are from, for `procob ?` (Programmer's Guide 26, 14.3.3; 10.2, 14-4).
+
+```powershell
+cobaltite rules --sql oracle --precompiler-option NESTED=NO PROG.cbl
+```
+
+```text
+Options of Pro*COBOL 26:
+ASACC            NO             default
+...
+COMP5            YES            C:\oracle\dbhome\precomp\admin\pcbcfg.cfg:2
+...
+END_OF_FETCH     100            MODE=ANSI, C:\oracle\dbhome\precomp\admin\pcbcfg.cfg:3
+...
+NESTED           NO             --precompiler-option
+
+EXEC ORACLE OPTION in PROG.cbl, from its line on:
+MAXOPENCURSORS  20  PROG.cbl:14
+```
+
+- **The last column:** `default`, the file and line of a configuration file, `cobaltite.toml`, `--precompiler-option`, or `PREPROCESS(cobsql)`. `MODE=ANSI, …` before it: MODE gives the value (26, Table 14-1), and MODE is from there.
+- **`EXEC ORACLE OPTION`** of the sources given is listed apart, as it holds from its place in the source on (26, 14.6). `cobaltite check` tells which of them are refused.
+- **For a project:** `cobaltite rules --project <folder> <source>...` lists the options for each source, without the rules.
+- `USQ080` as the value of CLOSE_ON_COMMIT: with MODE=ANSI14 or ISO14 alone the pages disagree whether COMMIT closes all cursors, and `run` refuses the next statement of such a cursor ([MODE=ANSI14](#procobol-mode-ansi14)). Give CLOSE_ON_COMMIT=YES or NO.
+- `-` is an option without a value and without a default. The value of USERID is shown as `...`. COMP5 is listed only where it is given, as no manual tells its default.
+- An option which is refused stops the command with its message.
+- **As JSON:** `--json` ([the document of rules](../json.md#the-document-of-rules)).
+- Tests: `options_of_pro_cobol_in_force_with_their_sources_14_3_3` (apps/cobaltite-cli/tests/input.rs), `options_in_force_are_those_taken_14_3_3` and `defaults_by_14_8_and_version` (crates/cobaltite-rules/src/oracle.rs).
 
 <a id="procobol-include-option"></a>
 
@@ -106,6 +233,7 @@ INCLUDE= gives the folders in which `EXEC SQL INCLUDE` looks for its members, af
 - The folders of copybooks in this search are a rule of Cobaltite, not of Pro\*COBOL, whose pages name only the current directory, INCLUDE and the standard files: they were searched before INCLUDE= was taken and still are (test `pro_cobol_include_option_guid_fede115b_29fe45d4`).
 - Taken on the command line (`--precompiler-option`), in `precompiler-options` of a `cobaltite.toml` and of its `[[override]]`, and between END-C and ENDP of `PREPROCESS(cobsql)`; also as an abbreviation (`INC=`). Each occurrence adds a folder, unlike other options, of which the last counts.
 - An empty value (`include=`) adds no folder. A relative folder is of the current folder, as "the syntax for specifying a directory path is system-specific" (GUID-FEDE115B).
+- With INCLUDE= at more than one level a member is also taken where the readings find different files with the same bytes, or a file of `precomp/public`, which the `pcbcfg.cfg` of Oracle names, and the built-in one which stands for it. Different files of two `precomp/public` folders are refused, naming both (test `pro_cobol_standard_files_of_the_system_configuration_guid_29fe45d4`).
 - Refused, each with its reason:
   - with INCLUDE= at more than one level (a configuration and the command line), a member which the readings find as different files, or which one of them does not find: the folders added, the lower level first; added, the higher level first; and replaced by those of the highest level. The guides order the folders of the command line only, and 14.3.1 says that the command line overrides a configuration, but not whether INCLUDE= adds to it or replaces it. Where all three give the same file it is taken.
   - `INCLUDE=(path1,path2)`, the list of Pro\*C/C++ (its Programmer's Guide 9.2, INCLUDE), as Pro\*COBOL shows only `INCLUDE=path`.
@@ -115,14 +243,98 @@ INCLUDE= gives the folders in which `EXEC SQL INCLUDE` looks for its members, af
 
 ## COMP5 and FORMAT
 
-COMP5 is refused, with either value, as an option of the command line or a project and in `EXEC ORACLE OPTION`: it changes the USAGE of items which the manuals do not name, and what NO does is not told. Search record in [evidence.md](../../evidence/sql.md#procobol-comp5-format).
+<a id="procobol-comp5"></a>
 
+### COMP5: COMP items in the order of the machine
+
+COMP5=YES makes the COMP, COMP-4 and BINARY items which can be host variables COMP-5. It is taken from the command line, a project, a configuration file (`COMP-5= yes`) and between END-C and ENDP; COMP5=NO is refused. Without the option the items stay as they are declared. The search record is in [evidence.md](../../evidence/sql.md#procobol-comp5-format).
+
+Example, with the rules of Micro Focus, whose COMP is big-endian:
+
+```cobol
+01 A PIC S9(4) COMP.
+01 AX REDEFINES A PIC X(2).
+...
+MOVE 1 TO A.
+```
+
+AX is `X'0001'` without the option and `X'0100'` with COMP5=YES on Intel. A also holds the full range of its two bytes then, not only four digits.
+
+- **Which items:** those of all sections with DECLARE_SECTION=NO, the default with MODE=ORACLE; with DECLARE_SECTION=YES, the default with MODE=ANSI, those in a Declare Section (26, 14.8.12; 10.2, 2-14; Visual COBOL 12.0, wsr1742952511382).
+- **The -LEN of `PIC X(n) VARYING`** is COMP-5 in every section, with DECLARE_SECTION=YES too: "All data items generated by the precompiler will be declared as COMP-5" (10.2, A96113-04, 2-2).
+- **What Oracle writes**, the SQLCA, ORACA, SQLDA and SQLCODE, is not settled: a program which uses the bytes of their COMP items is refused ([who is affected and what to set](#procobol-comp5-sqlca)).
+- **Which not:** items whose USAGE is written in a copybook of COPY, as Pro\*COBOL does not read it (26, 2.2.8, GUID-0499C071). Those of an `EXEC SQL INCLUDE` member are converted. So declare an item COMP-5 in the source, or put it into a copybook of COPY, if it must not depend on the option.
+- **Refused with YES:** a binary item with a decimal point, such as `PIC S9(3)V99 COMP`, as the pages do not agree on it (10.2, 4-13; wsr1742952511382), and one whose USAGE a directive, such as `COMP"DISPLAY"`, or a number of bytes, as in `COMP-4 (2)`, makes another one. Declare it COMP-5.
+- **NO is refused:** "The precompiler ignores COMP-5 host variables" and "Precompiled files generally do not run on Intel platforms" do not say what such a program does. The page names `MAKESYN "COMP-5" = "COMP"` as the workaround ([how to set it](#procobol-oracle-home)).
+- **An empty value** is an error with the file and line: `COMP5= is neither YES nor NO`.
+- **`EXEC ORACLE OPTION (COMP5=...)` is refused:** the option is only told for `pcbcfg.cfg`.
 - No Programmer's Guide from 1.8 to 26 has COMP5 in its table of options; each only says that "on byte-swapped platforms the option COMP5 governs the use of certain COMPUTATIONAL items" and points to the manuals of the platform (10.2, the note before Table 14-2 on 14-7, and A-2; 26, GUID-AFBB4EE2 and GUID-1DC74BAF).
-- Only the Getting Started for Windows describes it, as `COMP-5= yes | no` (`comp5` in 8.1.6) in the file `pcbcfg.cfg` (8.1.6 A73024-01, 2-3; 9.0.1 A90168-01, 2-3; 9.2 A96113-01, 2-3; 10.2 A96113-04, 2-2; Japanese E05651-01, `build.htm#sthref64`).
-- YES: "All COMP data items (if they are potential host variables) are converted to COMP-5", and the items which the precompiler generates are COMP-5. That changes the byte order and how far such an item holds values, which REDEFINES, group moves and files show. No manual says which items are "potential host variables".
-- NO: "The precompiler ignores COMP-5 host variables" and "Precompiled files generally do not run on Intel platforms". This does not say what such a program does.
+- The Getting Started for Windows describes it, as `COMP-5= yes | no` (`comp5` in 8.1.6) in the file `pcbcfg.cfg` (8.1.6 A73024-01, 2-3; 9.0.1 A90168-01, 2-3; 9.2 A96113-01, 2-3; 10.2 A96113-04, 2-2; Japanese E05651-01, `build.htm#sthref64`): with YES "All COMP data items (if they are potential host variables) are converted to COMP-5".
+- Tests: `comp5_of_pcbcfg_a96113_04_2_2` (crates/cobaltite-rules/src/oracle.rs), `comp5_converts_comp_items_a96113_04_2_2`, `comp5_outside_the_declare_section_guid_5ebbe48c`, `comp5_areas_of_sqllib_udt053_cpe1742952510998` and `comp5_refused_items_wsr1742952511382` (sql/cases.rs), `pro_cobol_configuration_file_of_windows_a96113_04_2_2` and `pro_cobol_comp5_and_the_sqlca_cpe1742952510998` (apps/cobaltite-cli/tests/input.rs), `cobsql_comp5_leaves_the_sqlca_cpe1742952510998` (crates/cobaltite-interp/tests/cobsql.rs).
 - From 26 on, COMP5 "is not supported on SPARC Solaris 64 bit Computers" (GUID-AFBB4EE2), and "The COMP5 precompiler option is not available on SPARC Solaris 64 bit computers" (GUID-2A80FF01).
-- Still to be tested: whether the SQLDA needs the option here. Its fields are found by their names and read by their own USAGE, so `sqlda5.cob` (COMP-5) and `sqlda.cob` (COMP) should give the same values; no test pins this yet.
+- Cobaltite reads the SQLDA without the option too: its fields are found by their names and read by their own USAGE, so `sqlda5.cob` (COMP-5) and `sqlda.cob` (COMP) give the same values here (test `oracle_method_4_length_fields`, sql/cases.rs). SQLLIB may misread a COMP one ([sql.md](sql.md)), so declare it COMP-5 for Oracle.
+
+<a id="procobol-comp5-sqlca"></a>
+
+#### COMP5=YES with the SQLCA, ORACA, SQLDA and SQLCODE
+
+With COMP5=YES a program which uses the bytes of the COMP items that Oracle writes is refused before it runs, as no page settles whether they become COMP-5. A program which only uses their values, as in `IF SQLCODE = 1403` or `MOVE SQLERRD(3) TO N`, runs without a warning.
+
+Which items: those of the SQLCA and the ORACA, and outside a Declare Section those of the descriptors of dynamic SQL Method 4 (a group with SQLDNUM and SQLDFND, such as SELDSC and BNDDSC) and SQLCODE where it is a status variable (10.2, Table 8-5 on 8-28). DECLARE_SECTION makes no difference.
+
+These uses are refused:
+
+- the area, or a group in it with a COMP item, as a whole: `MOVE SQLCA TO SAVED`, `DISPLAY SQLERRM`, `CALL "ERR" USING SQLCA`;
+- a COMP item of it in `CALL ... USING SQLCODE`, with a reference modification, or moved to, moved from or compared with a group;
+- a REDEFINES of it which the procedure division uses, an EXTERNAL area, and an area in the record of a file or in `PROCEDURE DIVISION USING`.
+
+INITIALIZE, MOVE CORRESPONDING, LENGTH OF, `MOVE LOW-VALUES TO SQLCA`, EXEC SQL statements and the routines of Oracle such as `CALL "SQLADR"` are no such uses.
+
+Example: ERR has a COMP copy of the SQLCA in its Linkage Section. If the SQLCA of P were COMP-5, ERR would read 2063925248 for the SQLCODE 1403.
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. P.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+    EXEC SQL INCLUDE SQLCA END-EXEC.
+PROCEDURE DIVISION.
+    MOVE 1403 TO SQLCODE.
+    CALL "ERR" USING SQLCA.
+    STOP RUN.
+```
+
+The message, followed by the text of the point `UDT053`:
+
+```
+not supported: the bytes of SQLCA, as no page settles whether COMP5=YES of Pro*COBOL makes the COMP items which SQLLIB writes (SQLCA, ORACA, SQLDA, SQLCODE) COMP-5, in another order of the bytes (Visual COBOL 12.0, wsr1742952511382 and cpe1742952510998); their values can be used; include sqlca5.cob, oraca5.cob or sqlda5.cob, whose items are COMP-5, declare the items COMP-5, or set the directive MAKESYN "COMP-5" = "COMP"
+```
+
+What to do, one of:
+
+- **COMP-5 items in the source:** `EXEC SQL INCLUDE SQLCA5 END-EXEC` in place of SQLCA, and `COPY SQLCA5` in the called program. An SQLCODE or a descriptor of your own: declare it COMP-5.
+- **The directive MAKESYN**, in every program which gets the bytes. It makes all COMP items COMP-5, those of COPY too:
+
+  ```cobol
+        $SET MAKESYN "COMP-5" = "COMP"
+  ```
+
+- **Accept COMP-5 without a guarantee**, with a warning. A called program with a COMP copy then reads other values:
+
+  ```toml
+  [unspecified]
+  rules = { UDT053 = "unguaranteed" }
+  ```
+
+  On the command line it is `--unspecified UDT053=unguaranteed`.
+
+What the pages say:
+
+- "All COMP data items (if they are potential host variables) are converted to COMP-5" (Getting Started for Windows 10.2, A96113-04, 2-2), and with DECLARE_SECTION=NO "all COMP, BINARY or COMP-4 data items" (Visual COBOL 12.0, wsr1742952511382).
+- Against it: "If you are using the comp5=yes Oracle directive, you must set the COBSQL directive MAKESYN to convert the COMP items in the SQLCA to COMP-5" (Visual COBOL 12.0, cpe1742952510998).
+- With `PREPROCESS(cobsql)` that page settles it: COMP5=YES leaves these items COMP. What COBSQL refuses itself is in [COBSQL](../../dialects/compatibility/README.md#cobsql-of-micro-focus).
+
+### FORMAT and IRECLEN
 
 FORMAT, the format in which Pro\*COBOL reads the source, has to agree with the format in which Cobaltite reads it, `--format` or `format` of `[source]`, as Cobaltite reads the source only once. A program whose lines Pro\*COBOL would read otherwise is not executed.
 

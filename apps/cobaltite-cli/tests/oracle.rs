@@ -16,6 +16,7 @@
 
 mod jdbc;
 mod native;
+mod oracle_home;
 mod parallel;
 
 use std::collections::BTreeMap;
@@ -25,12 +26,9 @@ use std::process::{Command, Output};
 use std::sync::Mutex;
 
 use jdbc::ojdbc;
+use oracle_home::cobaltite;
 
 const PROGRAMS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle");
-
-fn cobaltite() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_cobaltite"))
-}
 
 fn shown(o: &Output) -> String {
     format!("exit {:?}\n--- out\n{}--- errors\n{}", o.status.code(), String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
@@ -5678,6 +5676,73 @@ fn the_column_of_an_error_in_sql_of_a_block_t0626() {
     let _ = fs::remove_dir_all(&work);
 }
 
+/// The tables of FROM with a host variable in them give the rows of the database, in `run` and in Java: LATERAL, CROSS APPLY, OUTER
+/// APPLY and NATURAL JOIN after a name (table_reference::= and join_clause::= of SELECT, SQL Language Reference 26, pages 48 to 53
+/// of chapter 19), TABLE (...), PIVOT, VALUES (23) and XMLTABLE; a query which begins with WITH in parentheses, and MATCH_RECOGNIZE
+/// (with_clause and row_pattern_clause, pages 60 to 64 of the same chapter).
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn tables_of_from_with_host_variables_with_the_database() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-from-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"database\"\n")).unwrap();
+    let data = ["01 K PIC S9(9) COMP-5 VALUE 3.", "01 N PIC S9(9) COMP-5 VALUE 0.", "01 E PIC -(5)9.", "01 H PIC X(15) VALUE \"<a><b>4</b></a>\"."];
+    // The lines of the query, and the number which it gives.
+    let queries: [(&[&str], i32); 15] = [
+        (&["SELECT V.B INTO :N", "FROM (SELECT 2 A FROM DUAL) T,", "LATERAL (SELECT T.A * :K B FROM DUAL) V"], 6),
+        (&["SELECT V.B INTO :N", "FROM (SELECT 2 A FROM DUAL) T CROSS APPLY", "(SELECT T.A * :K B FROM DUAL) V"], 6),
+        (&["SELECT NVL(V.B, -1) INTO :N", "FROM (SELECT 2 A FROM DUAL) T OUTER APPLY", "(SELECT 5 B FROM DUAL WHERE T.A = :K) V"], -1),
+        (&["SELECT T.A * U.B INTO :N", "FROM (SELECT 1 J, 5 A FROM DUAL) T NATURAL JOIN", "(SELECT 1 J, :K B FROM DUAL) U"], 15),
+        (&["SELECT NVL(U.B, -2) INTO :N", "FROM (SELECT 1 J FROM DUAL) T NATURAL LEFT JOIN", "(SELECT :K J, 5 B FROM DUAL) U"], -2),
+        (&["SELECT SUM(V.COLUMN_VALUE) INTO :N", "FROM TABLE(SYS.ODCINUMBERLIST(1, :K, 3)) V"], 7),
+        (&["SELECT A_S INTO :N", "FROM (SELECT 1 C, :K B FROM DUAL)", "PIVOT (SUM(B) AS S FOR C IN (1 AS A))"], 3),
+        (&["SELECT SUM(V.A * V.B) INTO :N", "FROM (VALUES (1, :K), (2, 5)) V (A, B)"], 13),
+        (&["SELECT X.B + :K INTO :N", "FROM XMLTABLE('/a/b' PASSING XMLTYPE(:H)", "COLUMNS B NUMBER PATH '.') X"], 7),
+        (&["SELECT V.B INTO :N", "FROM (WITH Q AS (SELECT :K A FROM DUAL)", "SELECT A * 2 B FROM Q WHERE A = :K) V"], 6),
+        (&["SELECT COUNT(*) INTO :N FROM DUAL WHERE 3 IN", "(WITH Q AS (SELECT :K A FROM DUAL)", "SELECT A FROM Q)"], 1),
+        // The rows 1 to 6: those from the third on are the match.
+        (&["SELECT M.C INTO :N", "FROM (SELECT LEVEL A FROM DUAL", "CONNECT BY LEVEL <= 6)", "MATCH_RECOGNIZE (ORDER BY A", "MEASURES COUNT(X.*) AS C", "PATTERN (X+) DEFINE X AS X.A >= :K) M"], 4),
+        (&["SELECT M.C INTO :N", "FROM (SELECT LEVEL A FROM DUAL", "CONNECT BY LEVEL <= 6)", "MATCH_RECOGNIZE (ORDER BY A", "MEASURES FINAL LAST(X.A) AS C", "PATTERN (S X?? X) DEFINE", "X AS X.A > PREV(X.A), S AS S.A = :K) M"], 4),
+        // A brace and no question mark: in Java the driver takes {2,3} in the escape too, of which A.4.4 tells for ? only.
+        (&["SELECT M.C INTO :N", "FROM (SELECT LEVEL A FROM DUAL", "CONNECT BY LEVEL <= 6)", "MATCH_RECOGNIZE (ORDER BY A", "MEASURES FINAL LAST(X.A) AS C", "PATTERN (S X{2,3}) DEFINE", "X AS X.A > PREV(X.A), S AS S.A = :K) M"], 6),
+        // A host variable in MEASURES, which the list of what a pattern measure expression can contain does not have (SQL Language
+        // Reference 26, page 107 of chapter 19): what the database answers.
+        (&["SELECT M.C INTO :N", "FROM (SELECT LEVEL A FROM DUAL", "CONNECT BY LEVEL <= 6)", "MATCH_RECOGNIZE (ORDER BY A", "MEASURES LAST(X.A) + :K AS C", "PATTERN (X+) DEFINE X AS X.A >= 3) M"], 9),
+    ];
+    let cases: Vec<(usize, PathBuf)> = queries
+        .iter()
+        .enumerate()
+        .map(|(i, (lines, _))| {
+            let mut statements = vec!["    EXEC SQL".to_string()];
+            statements.extend(lines.iter().map(|l| format!("    {l}")));
+            statements.extend(["    END-EXEC.", "    MOVE N TO E.", "    DISPLAY E."].map(String::from));
+            let source = work.join(format!("from-{i}.cbl"));
+            fs::write(&source, t0535_program("FROMS", &data, &statements)).unwrap();
+            (i, source)
+        })
+        .collect();
+    let wrong: Vec<String> = parallel::each(&cases, || (), |_, (i, source)| {
+        let expected = format!("BEFORE\n{:>6}\n", queries[*i].1);
+        let mut wrong = Vec::new();
+        for (way, o) in [
+            ("run", t0535_way(source, &[], false, None, &database, &work)),
+            ("java", java_one_with(&format!("from-{i}"), source, &[], &database, &work, None, &[jdbc::ojdbc()]).unwrap_or_else(|e| panic!("{i}: {e}"))),
+        ] {
+            if String::from_utf8_lossy(&o.stdout) != expected {
+                wrong.push(format!("{i} {way}, not {expected}{}", shown(&o)));
+            }
+        }
+        wrong
+    })
+    .into_iter()
+    .flatten()
+    .collect();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+    let _ = fs::remove_dir_all(&work);
+}
+
 /// T0571: a block of PL/SQL or CALL can give a PIC X with PICX=VARCHAR2 a value up to its declared length, also where the value which
 /// goes in is shorter: on output Oracle gives the bytes of the host variable, and only a value longer than its declared length is cut
 /// (Pro*COBOL Programmer's Guide 10.2, VARCHAR2 on 4-7 and 4-8), while on input its trailing blanks do not go (4-23). So the bind has
@@ -6797,7 +6862,9 @@ fn a_charf_in_a_block_which_makes_a_longer_text_is_compared_blank_padded() {
         block("LITERAL", &[count, "WHERE :SP = 'AB'", longer], Some(1)),
         block("CASE", &["BEGIN SELECT COUNT(CASE K WHEN :SP THEN 1 END)", "+ 10 * SIGN(LENGTH(:SP || 'X'))", "INTO :N FROM CBL_LONGCMP; END;"], Some(11)),
         block("USING", &["BEGIN EXECUTE IMMEDIATE", "'SELECT COUNT(*) FROM CBL_LONGCMP WHERE ' ||", "'K = :A AND LENGTH(:B || ''X'') > 0'", "INTO :N USING :SP, :SP; END;"], Some(1)),
-        block("USING-RPAD", &["BEGIN EXECUTE IMMEDIATE", "'SELECT LENGTH(RPAD(:A, 32100)) FROM DUAL'", "INTO :N USING :SP; END;"], None),
+        // From the table, not DUAL: Oracle takes a statement of the shared pool which an earlier run of this test parsed with 32000 bytes also for 10,
+        // which gives 32100 in place of 4000. The table is dropped first, and its statements with it.
+        block("USING-RPAD", &["BEGIN EXECUTE IMMEDIATE", "'SELECT LENGTH(RPAD(:A, 32100)) FROM CBL_LONGCMP'", "INTO :N USING :SP; END;"], None),
         block("UPDATE", &["BEGIN UPDATE CBL_LONGCMP", "SET V = SUBSTR(:SP || 'X', 1, 2)", "WHERE K = :SP; :N := SQL%ROWCOUNT; END;"], Some(1)),
         block("MERGE-SET", &["BEGIN MERGE INTO CBL_LONGCMP USING DUAL", "ON (K = :SP) WHEN MATCHED THEN UPDATE", "SET V = SUBSTR(:SP || 'X', 1, 2);", ":N := SQL%ROWCOUNT; END;"], Some(1)),
         block("SET", &["BEGIN UPDATE CBL_LONGCMP SET L = :SP || 'X';", "SELECT LENGTH(L) INTO :N FROM CBL_LONGCMP; END;"], None),

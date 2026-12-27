@@ -34,6 +34,10 @@ fn lowered_by(sources: &[&str], dialect: Dialect, rules: std::sync::Arc<Rules>) 
         let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false });
         all.push(lowered.map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>().join("\n"))?);
     }
+    let faults = cobaltite_ir::check_classes(&all);
+    if !faults.errors.is_empty() {
+        return Err(faults.errors.into_iter().map(|(_, e)| e.text).collect::<Vec<_>>().join("\n"));
+    }
     Ok(cobaltite_ir::join(all))
 }
 
@@ -800,6 +804,197 @@ fn micro_focus_refused() {
     refused(&[&one("Account INHERITS FROM Base", &mf_method("m", "", "", "INVOKE SELFCLASS \"x\""))], mf, "not supported: SELFCLASS in a class method");
 }
 
+/// [MF] The access modifiers, FINAL, OVERRIDE, SYNC, and STATIC in the CLASS-OBJECT paragraph change nothing in a correct program
+/// (HRLHLHPDFX06): they tell who may invoke or override a method, and a method is found by its name from the class of the
+/// object on. The method which overrides is executed, also from a method of the superclass, and SUPER has the one overridden.
+#[test]
+fn micro_focus_method_modifiers_which_change_nothing_hrlhlhpdfx06() {
+    let expected = "count 2\npublic\nprivate\ninternal\nprotected\nboth\nfinal\nsavings\naccount\n";
+    assert_eq!(outcome_in(&[&free_fixture("oo-method-modifiers-mf")], Dialect::MicroFocus), expected);
+}
+
+/// [MF] ABSTRACT methods, with an empty PROCEDURE DIVISION or none, which classes between and below override, in any case of
+/// the name; SYNC; GET PROPERTY and SET PROPERTY, whose methods are named "GET" and "SET" and the name of the property in upper
+/// case (general rule 1); and methods whose own names are "static", SYNC and GET, which are no phrases (HRLHLHPDFX06).
+#[test]
+fn micro_focus_abstract_methods_and_properties_hrlhlhpdfx06() {
+    let expected = "side 07\nshape\narea of 07\ncorners\nnamed static\nnamed SYNC\nnamed GET\n";
+    assert_eq!(outcome_in(&[&free_fixture("oo-method-abstract-mf")], Dialect::MicroFocus), expected);
+}
+
+/// [MF] An ABSTRACT method "must be overridden in every derived class that is not itself ABSTRACT", its class has ABSTRACT too,
+/// and it is not in the CLASS-OBJECT paragraph (HRLHLHPDFX06): refused before anything runs. A class extension overrides
+/// nothing.
+#[test]
+fn micro_focus_abstract_methods_refused_hrlhlhpdfx06() {
+    let mf = Dialect::MicroFocus;
+    let shared = free_fixture("oo-method-abstract-mf");
+    let changed = |from: &str, to: &str| {
+        assert_eq!(shared.matches(from).count(), 1, "{from}");
+        shared.replace(from, to)
+    };
+    let inherited = "the class SQUARE has no method \"area\", while that of SHAPE, which it inherits, is ABSTRACT and \"must be overridden in every derived class that is not itself ABSTRACT\" (HRLHLHPDFX06)";
+    let without = changed("METHOD-ID. \"AREA\" OVERRIDE.", "METHOD-ID. \"surface\".").replace("END METHOD \"AREA\".", "END METHOD.");
+    refused_ignoring_case(&[&without], inherited);
+    let extension = "CLASS-ID. More EXTEND Square.\nOBJECT SECTION.\nCLASS-CONTROL.\n    More IS CLASS \"more\"\n    Square IS CLASS \"square\".\n\
+                     OBJECT.\nMETHOD-ID. \"area\".\nPROCEDURE DIVISION.\n    EXIT METHOD.\nEND METHOD \"area\".\nEND OBJECT.\nEND CLASS More.\n";
+    refused_ignoring_case(&[&without, extension], inherited);
+    // An ABSTRACT method of a class extension, with a PROCEDURE DIVISION or without, also where the class has one of the name.
+    for method in ["METHOD-ID. \"more\" ABSTRACT.\nEND METHOD \"more\".\n", "METHOD-ID. \"area\" IS ABSTRACT.\nPROCEDURE DIVISION.\nEND METHOD \"area\".\n"] {
+        let (head, _) = extension.split_once("METHOD-ID.").unwrap();
+        let extension = format!("{head}{method}END OBJECT.\nEND CLASS More.\n");
+        let name = method.split('"').nth(1).unwrap();
+        refused_ignoring_case(&[&shared, &extension], &format!("not supported: ABSTRACT of the method \"{name}\" in the class extension MORE, "));
+    }
+    // The user guide has these messages, and that check does not tell them.
+    for page in [include_str!("../../../docs/using/methods.md"), include_str!("../../../docs/zh/using/methods.md"), include_str!("../../../docs/ja/using/methods.md")] {
+        for message in ["`the class … has no method …, while that of …, which it inherits, is ABSTRACT …`", "`the class … has the ABSTRACT method … and is not ABSTRACT itself …`", "`not supported: ABSTRACT of the method … in the class extension …`", "`check`"] {
+            assert!(page.contains(message), "{message}");
+        }
+    }
+    // The class between is no longer ABSTRACT, and has none for "area" either.
+    let between = changed("CLASS-ID. Polygon IS ABSTRACT", "CLASS-ID. Polygon");
+    refused_ignoring_case(&[&between], "the class POLYGON has no method \"area\", while that of SHAPE");
+    // Those of the classes in sources of their own, in any order.
+    let (client, classes) = shared.split_once("CLASS-ID. Shape").unwrap();
+    let (shape, rest) = classes.split_once("CLASS-ID. Polygon").unwrap();
+    let (polygon, square) = rest.split_once("CLASS-ID. Square").unwrap();
+    let [shape, polygon, square] = [format!("CLASS-ID. Shape{shape}"), format!("CLASS-ID. Polygon{polygon}"), format!("CLASS-ID. Square{square}")];
+    assert!(outcome_in(&[client, &square, &polygon, &shape], mf).starts_with("side 07\n"));
+    let square = square.replace("\"AREA\"", "\"surface\"");
+    refused_ignoring_case(&[client, &square, &polygon, &shape], inherited);
+    // A superclass which is not among the sources is not checked.
+    assert!(lowered(&[client, &square, &polygon], mf).is_ok());
+    let own = changed("CLASS-ID. Shape IS ABSTRACT", "CLASS-ID. Shape");
+    refused_ignoring_case(&[&own], "the class SHAPE has the ABSTRACT method \"area\" and is not ABSTRACT itself, while \"the ABSTRACT phrase must also be specified in the CLASS-ID paragraph of the containing class\" (HRLHLHPDFX06)");
+    let class = mf_class("Account IS ABSTRACT INHERITS FROM Base", "", &mf_method("m", "", "", "CONTINUE").replace("METHOD-ID. \"m\".", "METHOD-ID. \"m\" ABSTRACT."), "");
+    refused(&[&mf_client(MF_DATA, "DISPLAY \"runs\""), &class], mf, "ABSTRACT of a method in the CLASS-OBJECT paragraph, while it \"must not be specified in a static method\" (HRLHLHPDFX06)");
+    // Any other method needs its PROCEDURE DIVISION.
+    refused_ignoring_case(&[&changed("METHOD-ID. \"area\" IS ABSTRACT.", "METHOD-ID. \"area\".")], "has no PROCEDURE DIVISION");
+}
+
+/// [MF] That these are refused with a message which has `expected`, in any case, as the words of the source keep theirs.
+#[track_caller]
+fn refused_ignoring_case(sources: &[&str], expected: &str) {
+    let wrong = lowered(sources, Dialect::MicroFocus).err().unwrap_or_else(|| panic!("accepted: {}", sources.join("\n")));
+    assert!(wrong.to_uppercase().contains(&expected.to_uppercase()), "{wrong}\n{}", sources.join("\n"));
+}
+
+/// [MF] The headers of the methods with GET PROPERTY and SET PROPERTY (HRLHLHPDFX06): one gives the value back and takes
+/// nothing, the other takes it and gives nothing back.
+#[test]
+fn micro_focus_property_methods_refused_hrlhlhpdfx06() {
+    let start = mf_client(MF_DATA, "DISPLAY \"runs\"");
+    let data = "LINKAGE SECTION.\n01 L PIC 9.\n01 K PIC 9.";
+    for (phrase, header, expected) in [
+        ("GET PROPERTY Size1", "", "a method with GET PROPERTY has no USING and has RETURNING"),
+        ("GET PROPERTY Size1", " USING L RETURNING K", "a method with GET PROPERTY has no USING and has RETURNING"),
+        ("SET PROPERTY Size1", "", "a method with SET PROPERTY has one parameter after USING and no RETURNING"),
+        ("SET PROPERTY Size1", " USING L K", "a method with SET PROPERTY has one parameter after USING and no RETURNING"),
+        ("SET PROPERTY Size1", " USING L RETURNING K", "a method with SET PROPERTY has one parameter after USING and no RETURNING"),
+        ("GET PROPERTY Size1 AS \"size\"", " RETURNING L", "not supported: METHOD-ID"),
+    ] {
+        let method = mf_method("m", data, header, "CONTINUE").replace("METHOD-ID. \"m\".", &format!("METHOD-ID. {phrase}.")).replace("END METHOD \"m\".", "END METHOD.");
+        refused(&[&start, &mf_class("Account INHERITS FROM Base", "", "", &method)], Dialect::MicroFocus, expected);
+    }
+}
+
+/// [MF] The point UDT058: a method with the name of a PRIVATE one of a class above, in any case (HRLHLHPDFX06). Refused before
+/// anything runs by default and with `measured`; with `unguaranteed` the one of the class of the object is executed, with a
+/// notice.
+#[test]
+fn micro_focus_private_method_of_the_same_name_udt058_hrlhlhpdfx06() {
+    let source = free_fixture("oo-method-private-mf");
+    let at = |source: &str, level: Option<&str>| {
+        let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+        level.iter().for_each(|l| rules.unspecified.take(l).unwrap());
+        lowered_by(&[source], Dialect::MicroFocus, rules.into())
+    };
+    for level in [None, Some("UDT058=measured")] {
+        let wrong = at(&source, level).err().unwrap_or_else(|| panic!("{level:?} accepts it"));
+        assert!(wrong.contains("has a PRIVATE method of this name, and it is not known which of the two INVOKE SELF executes there (HRLHLHPDFX06) (UDT058 "), "{level:?}: {wrong}");
+        // OVERRIDE does not tell it either.
+        let wrong = at(&source.replace("METHOD-ID. \"Own\".", "METHOD-ID. \"Own\" OVERRIDE."), level).err().unwrap();
+        assert!(wrong.contains("(UDT058 "), "{level:?}: {wrong}");
+    }
+    // The user guide has the message and the setting.
+    for page in [include_str!("../../../docs/using/methods.md"), include_str!("../../../docs/zh/using/methods.md"), include_str!("../../../docs/ja/using/methods.md")] {
+        assert!(page.contains("has a PRIVATE method of this name, and it is not known which of the two INVOKE SELF executes there") && page.contains("--unspecified UDT058=unguaranteed"));
+    }
+    let programs = at(&source, Some("UDT058=unguaranteed")).unwrap();
+    assert_eq!(outcome_of(&programs, ""), "started\nown of account\nown of savings\n");
+    // Neither another name nor one which is not PRIVATE asks for the point.
+    for (from, to) in [("METHOD-ID. \"Own\".", "METHOD-ID. \"other\"."), ("METHOD-ID. \"own\" IS PRIVATE.", "METHOD-ID. \"own\" IS PROTECTED.")] {
+        assert!(source.contains(from));
+        assert!(at(&source.replace(from, to).replace("END METHOD \"Own\".", "END METHOD."), None).is_ok(), "{to}");
+    }
+}
+
+/// [MF] Why SYNC of a method changes nothing: a program has one thread. START of a thread (HRLHLHPDFC05) is refused before
+/// anything runs, and there is no program CBL_THREAD_CREATE; ThreadedCallback is in the tests of its pages. The SYNC statement
+/// is refused.
+#[test]
+fn micro_focus_starts_no_threads_hrlhlhpdfc05() {
+    let mf = Dialect::MicroFocus;
+    let class = mf_class("Account INHERITS FROM Base", "", "", &mf_method("m", "", "", "CONTINUE"));
+    refused(&[&mf_client(MF_DATA, "DISPLAY \"runs\"\nSTART \"WORKER\""), &class], mf, "not supported: START");
+    refused(&[&mf_client(MF_DATA, "SYNC ON A\n    DISPLAY \"runs\"\nEND-SYNC"), &class], mf, "not supported: SYNC");
+    assert_eq!(outcome_in(&[&mf_client(MF_DATA, "CALL \"CBL_THREAD_CREATE\" USING M"), &class], mf), "there is no program \"CBL_THREAD_CREATE\"");
+}
+
+/// The phrases of METHOD-ID which are refused, each with the first words of its message.
+const MF_METHOD_PHRASES: [(&str, &str); 7] = [
+    ("\"m\" STATIC", "not supported: STATIC of a method in the OBJECT paragraph"),
+    ("\"m\" EXTENSION", "not supported: EXTENSION of a method"),
+    ("\"m\" STATIC EXTENSION", "not supported: STATIC of a method in the OBJECT paragraph"),
+    ("\"m\" REDEFINE", "not supported: REDEFINE of a method"),
+    ("\"m\" ASYNC", "not supported: ASYNC of a method"),
+    ("\"m\" ASYNC-VALUE", "not supported: ASYNC-VALUE of a method"),
+    ("\"m\" PUBLIC ASYNC-VOID", "not supported: ASYNC-VOID of a method"),
+];
+
+/// [MF] The phrases of METHOD-ID which change what a method does, or how it is found, are refused before anything runs, with
+/// the name of the phrase and the page (HRLHLHPDFX06; ASYNC, L~sgAzfTLui2B4yRxcgBDA of Visual COBOL 12.0). The user guide has each message.
+#[test]
+fn micro_focus_method_modifiers_refused_hrlhlhpdfx06() {
+    let pages = [include_str!("../../../docs/using/methods.md"), include_str!("../../../docs/zh/using/methods.md"), include_str!("../../../docs/ja/using/methods.md")];
+    let start = mf_client(MF_DATA, "DISPLAY \"runs\"");
+    for (phrase, expected) in MF_METHOD_PHRASES {
+        let method = format!("METHOD-ID. {phrase}.\nPROCEDURE DIVISION.\n    DISPLAY \"in the method\"\n    EXIT METHOD.\nEND METHOD.\n");
+        let class = mf_class("Account INHERITS FROM Base", "", "", &method);
+        refused(&[&start, &class], Dialect::MicroFocus, expected);
+        let page = if phrase.contains("ASYNC") { "(L~sgAzfTLui2B4yRxcgBDA of Visual COBOL 12.0)" } else { "(HRLHLHPDFX06)" };
+        refused(&[&start, &class], Dialect::MicroFocus, page);
+        assert!(pages.iter().all(|p| p.contains(&expected.replace("not supported: ", "`not supported: "))), "{expected}");
+    }
+    // A phrase which the grammar takes in any of these headers, but which the page of METHOD-ID does not have.
+    let method = mf_method("m", "", "", "CONTINUE").replace("METHOD-ID. \"m\".", "METHOD-ID. \"m\" PARTIAL.");
+    refused(&[&start, &mf_class("Account INHERITS FROM Base", "", "", &method)], Dialect::MicroFocus, "not supported: PARTIAL in METHOD-ID");
+    // In the CLASS-OBJECT paragraph STATIC says what the method is anyway; EXTENSION stays refused.
+    let class = |phrase: &str| mf_class("Account INHERITS FROM Base", "", &mf_method("m", "", "", "DISPLAY \"in the method\"").replace("METHOD-ID. \"m\".", &format!("METHOD-ID. \"m\" {phrase}.")), "");
+    let client = mf_client(MF_DATA, "INVOKE Account \"m\"");
+    assert_eq!(outcome_in(&[&client, &class("STATIC")], Dialect::MicroFocus), "in the method\n");
+    refused(&[&client, &class("EXTENSION")], Dialect::MicroFocus, "not supported: EXTENSION of a method");
+    refused(&[&client, &class("STATIC EXTENSION")], Dialect::MicroFocus, "not supported: EXTENSION of a method");
+}
+
+/// The example of docs/using/methods.md, the same in the three languages: the class with STATIC in the OBJECT paragraph is
+/// refused, and the one with the method in the CLASS-OBJECT paragraph runs (HRLHLHPDFX06).
+#[test]
+fn example_of_the_user_guide_on_methods_hrlhlhpdfx06() {
+    let examples = |page: &str| -> Vec<String> {
+        let page = page.replace("\r\n", "\n");
+        page.split("```cobol\n").skip(1).map(|b| b.split("```").next().unwrap().to_string()).collect()
+    };
+    let english = examples(include_str!("../../../docs/using/methods.md"));
+    assert_eq!(english, examples(include_str!("../../../docs/zh/using/methods.md")));
+    assert_eq!(english, examples(include_str!("../../../docs/ja/using/methods.md")));
+    let [before, after] = english.as_slice() else { panic!("{english:?}") };
+    let client = mf_client(MF_DATA, "INVOKE Account \"rate\" RETURNING M\nDISPLAY M");
+    refused(&[&client, before], Dialect::MicroFocus, "not supported: STATIC of a method in the OBJECT paragraph");
+    assert_eq!(outcome_in(&[&client, after], Dialect::MicroFocus), "0003\n");
+}
+
 /// [MF] What a program displays with this class.
 fn mf_run(data: &str, statements: &str, class: &str) -> String {
     outcome_in(&[&mf_client(data, statements), class], Dialect::MicroFocus)
@@ -840,6 +1035,31 @@ fn micro_focus_arguments_nil_and_initialize() {
         mf_run(data, "INVOKE Account \"new\" RETURNING A\nINVOKE A \"what\" RETURNING T", &class),
         unsettled("UOO003", "not supported: \"what\", which an object of account does not understand, with T after RETURNING, as the manual does not tell what it gets after \"doesNotUnderstand\"")
     );
+}
+
+/// [MF] INITIALIZE of an object reference up to level 11, where lrpdf9 names index and pointer items as not affected and not
+/// object references: UDI072, for the item and a group with it; accepted it stays. REPLACING of another category does not come to it.
+#[test]
+fn micro_focus_initialize_objects_up_to_level_11_udi072_lrpdf9() {
+    let class = mf_class("Account INHERITS FROM Base", "", "", "");
+    let data = "01 A OBJECT REFERENCE.\n01 G.\n  05 GR OBJECT REFERENCE.\n  05 GX PIC X(2) VALUE \"gx\".";
+    let program = |statement: &str| mf_client(data, &format!("INVOKE Account \"new\" RETURNING A\nSET GR TO A\n{statement}\nIF GR = A DISPLAY \"kept \" GX END-IF"));
+    let by = |statement: &str, syntax: &str, level: &str| {
+        let mut rules = (*Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
+        rules.unspecified.take(level).unwrap();
+        lowered_by(&[&program(statement), &class], Dialect::MicroFocus, rules.into())
+    };
+    for syntax in ["MF:SX2.2", "MF:NE3.0", "MF:OC4.1"] {
+        for (statement, item, accepted) in [("INITIALIZE A", "A", "kept gx\n"), ("INITIALIZE G", "G", "kept   \n")] {
+            for level in ["refuse", "measured"] {
+                let wrong = by(statement, syntax, level).err().unwrap_or_else(|| panic!("{syntax} accepts {statement}"));
+                let expected = format!("not supported: INITIALIZE of {item}, which is or has an object reference, as the books up to level 11 do not tell whether it sets it (lrpdf9) (UDI072 unspecified.directives.initialize-objects-up-to-level-11, unknown: ");
+                assert!(wrong.contains(&expected), "{syntax} {level}: {wrong}");
+            }
+            assert_eq!(outcome_of(&by(statement, syntax, "UDI072=unguaranteed").unwrap(), ""), accepted, "{syntax} {statement}");
+        }
+        assert_eq!(outcome_of(&by("INITIALIZE G REPLACING ALPHANUMERIC BY \"yy\"", syntax, "refuse").unwrap(), ""), "kept yy\n", "{syntax}");
+    }
 }
 
 #[test]
@@ -2428,7 +2648,7 @@ fn micro_focus_class_extensions() {
 /// (nil.cbl of Personal COBOL for Windows 1.1). What the page does not tell is refused where it is evaluated.
 #[test]
 fn micro_focus_instance_of_hrlhlhpdf60m() {
-    let all = [("Account", "account"), ("Savings", "savings"), ("Gold", "gold"), ("Extra", "extra"), ("Base", "base"), ("NilObject", "nil")];
+    let all = [("Account", "account"), ("Savings", "savings"), ("Gold", "gold"), ("Extra", "extra"), ("Base", "base"), ("NilObject", "nil"), ("CharacterArray", "chararry"), ("Collection", "collectn"), ("cobolpicx", "picx"), ("IntrinsicData", "intrnsic"), ("CobolPicX32", "picx32"), ("PicXToObject", "picxtoob"), ("CobolComp5Association", "compasoc")];
     let kind = mf_method("kind", "", "", "IF SELF IS INSTANCE OF Gold DISPLAY \"gold\" ELSE DISPLAY \"not gold\" END-IF");
     // The omitted-argument condition in a method, whose trailing argument the INVOKE left out (HRLHLHPDF60L, general rule 1b).
     let given = mf_method(
@@ -2445,7 +2665,7 @@ fn micro_focus_instance_of_hrlhlhpdf60m() {
         let client = format!(
             "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.{controls}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
              01 A OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 G OBJECT REFERENCE.\n01 K OBJECT REFERENCE.\n01 Z OBJECT REFERENCE.\n\
-             01 B OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n01 N PIC 9.\nPROCEDURE DIVISION.\n    INVOKE Account \"new\" RETURNING A\n\
+             01 B OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n01 N PIC 9.\n01 F PIC S9(9) COMP-5 VALUE 3.\nPROCEDURE DIVISION.\n    INVOKE Account \"new\" RETURNING A\n\
              INVOKE Savings \"new\" RETURNING S\n    INVOKE Gold \"new\" RETURNING G\n    INVOKE S \"class\" RETURNING K\n{statements}\n    STOP RUN.\n"
         );
         let sources = [client, mf_account(), savings.clone(), gold.clone(), extra.clone()];
@@ -2505,12 +2725,49 @@ fn micro_focus_instance_of_hrlhlhpdf60m() {
         "not supported: A IS INSTANCE OF extra, as the file names a class extension, which adds methods to another class and has no objects of \
          its own (HRLHLHPDF60M)",
     );
-    // "Name" gives back a CharacterArray (clbeha0i), an object of the class library which is not written in COBOL.
-    assert_eq!(
-        run("    INVOKE Account \"Name\" RETURNING B\n    IF B IS INSTANCE OF Account DISPLAY \"Y\" END-IF"),
-        "not supported: B IS INSTANCE OF account, as B refers to an object of chararry of the class library, whose hierarchy is not held here \
-         (HRLHLHPDF60M)"
-    );
+    // Objects of the class library: B a CharacterArray, which "Name" gives back (clbeha0i) and which is a Collection (clchar00,
+    // clarry00), Z its class object, C a clone of cobolpicx and N its data, which are of Intrinsic (clpicx00).
+    let library = "    INVOKE Account \"Name\" RETURNING B\n    SET Z TO CharacterArray\n    INVOKE cobolpicx \"newClass\" USING F RETURNING C\n    INVOKE C \"new\" RETURNING K\n";
+    for (condition, expected) in [
+        ("B IS INSTANCE OF Account", "N"),
+        ("B IS INSTANCE OF CharacterArray ONLY", "Y"),
+        ("B IS INSTANCE OF Collection", "Y"),
+        ("B IS INSTANCE OF Collection ONLY", "N"),
+        ("B IS INSTANCE OF Base", "Y"),
+        ("B IS INSTANCE OF FACTORY OF CharacterArray", "N"),
+        ("Z IS INSTANCE OF FACTORY OF CharacterArray", "Y"),
+        ("Z IS INSTANCE OF FACTORY OF CharacterArray ONLY", "Y"),
+        ("Z IS INSTANCE OF FACTORY OF Collection ONLY", "N"),
+        ("Z IS INSTANCE OF FACTORY OF Account", "N"),
+        ("K IS INSTANCE OF IntrinsicData", "Y"),
+        ("K IS INSTANCE OF Collection", "N"),
+        ("C IS INSTANCE OF FACTORY OF Account", "N"),
+    ] {
+        assert_eq!(run(&format!("{library}    IF {condition} DISPLAY \"Y\" ELSE DISPLAY \"N\" END-IF")), format!("{expected}\n"), "{condition}");
+    }
+    for (condition, why) in [
+        ("Z IS INSTANCE OF Base", "Z IS INSTANCE OF base, as Z refers to the class object of chararry, whose metaclass is Behavior, which inherits from Base, and without FACTORY the page tells only of instances"),
+        ("Z IS INSTANCE OF FACTORY OF Collection", "Z IS INSTANCE OF collectn, as Z refers to the class object of chararry, a subclass of collectn, and without ONLY the page tells only of the factory of the class itself"),
+        ("K IS INSTANCE OF cobolpicx ONLY", "K IS INSTANCE OF picx, as K refers to an object of picx, which can be of a clone, and no page tells whether a clone is the class itself"),
+        ("C IS INSTANCE OF FACTORY OF cobolpicx", "C IS INSTANCE OF picx, as C refers to an object of picx, which can be of a clone, and no page tells whether a clone is the class itself"),
+    ] {
+        assert_eq!(run(&format!("{library}    IF {condition} DISPLAY \"Y\" END-IF")), format!("not supported: {why} (HRLHLHPDF60M)"), "{condition}");
+    }
+    // CobolPicX32 (clpi3200), PicXToObject (clpixt00) and CobolComp5Association (clcmpa00) are clones themselves: their class objects are
+    // known by their templates, and are none of the other two or of cobolpicx, whose data have one character.
+    let clones = [("CobolPicX32", "picx32", "picx"), ("PicXToObject", "picxtoob", "associtn"), ("CobolComp5Association", "compasoc", "associtn")];
+    for (class, file, own) in clones {
+        for only in ["", " ONLY"] {
+            assert_eq!(
+                run(&format!("    SET C TO {class}\n    IF C IS INSTANCE OF FACTORY OF {class}{only} DISPLAY \"Y\" END-IF")),
+                format!("not supported: C IS INSTANCE OF {file}, as C refers to an object of {own}, which can be of a clone, and no page tells whether a clone is the class itself (HRLHLHPDF60M)"),
+                "{class}{only}"
+            );
+            for other in ["cobolpicx", "CobolPicX32", "PicXToObject", "CobolComp5Association"].iter().filter(|o| **o != class) {
+                assert_eq!(run(&format!("    SET C TO {other}\n    IF C IS INSTANCE OF FACTORY OF {class}{only} DISPLAY \"Y\" ELSE DISPLAY \"N\" END-IF")), "N\n", "{other} {class}{only}");
+            }
+        }
+    }
     assert_eq!(
         run("    SET C TO A\n    INVOKE A \"finalize\" RETURNING A\n    IF C IS INSTANCE OF Account DISPLAY \"Y\" END-IF"),
         "C IS INSTANCE OF account: C refers to an object which \"finalize\" destroyed"
@@ -4843,7 +5100,8 @@ fn micro_focus_text_points_at_their_places() {
             "MOVE \"ab\" TO X\nMOVE 2 TO N\nINVOKE Filename \"withLengthValue\" USING N X RETURNING S\nMOVE 3 TO N\nINVOKE Filename \"withLengthValue\" USING N X RETURNING T\nINVOKE S \"equal\" USING T RETURNING R".into(),
             "not supported: \"equal\" of Filenames of 2 and 3 characters",
         ),
-        ("UOO125", "MOVE \"Cargo.toml/x\" TO X\nMOVE 12 TO N\nINVOKE Filename \"withLengthValue\" USING N X RETURNING S\nINVOKE S \"exists\" RETURNING R".into(), "not supported: \"exists\" of a Filename whose file"),
+        // Below a file on UNIX; a name which Windows does not have.
+        ("UOO125", format!("MOVE \"Cargo.toml{}x\" TO X\nMOVE 12 TO N\nINVOKE Filename \"withLengthValue\" USING N X RETURNING S\nINVOKE S \"exists\" RETURNING R", if cfg!(windows) { '|' } else { '/' }), "not supported: \"exists\" of a Filename whose file"),
         (
             "UOO126",
             "MOVE \"c:\\dos\\fred.txt\" TO Y\nMOVE 15 TO N\nINVOKE Filename \"withLengthValue\" USING N Y RETURNING S\nMOVE \"a.b\" TO X\nMOVE LOW-VALUE TO X(4:1)\nINVOKE S \"setBasenameZ\" USING X".into(),
@@ -4953,6 +5211,91 @@ fn micro_focus_returned_object_is_of_the_class_of_the_reference_hrlhlhpdf620s008
         ("INVOKE entryCallback \"new\" USING \"MAKEN\" RETURNING E IF E NOT = NULL DISPLAY \"e\" END-IF".to_string(), "start\ne\n"),
     ] {
         assert_eq!(run(&statements), expected, "{statements}");
+    }
+}
+
+/// [MF] SET into a reference for objects of a class of the class library, which can refer to one of that class and of those which
+/// inherit from it (OBJECT REFERENCE without FACTORY, HRLHLHPDF40Q), by "Superclass" on the page of each class: CharacterArray is an Array
+/// (clchar00), Array a Collection (clarry00, clarrd00, clseqn00), Collection a Dependent (clcoll00), OrderedCollection a Collection
+/// (clordc00, cldyar00), cobolpicx an Intrinsic (clpicx00). CobolPicX32 is cobolpicx of 32 characters (clpi3200) and PicXToObject an
+/// Association with such a key and an object (clpixt00). A class object is one of Behavior (clbeha00), also that of a class
+/// written in COBOL, which inherits from Base or Dependent; only a reference with FACTORY takes the class object of its own
+/// class (HRLHLHPDF40Q, HRLHLHPDFC03).
+#[test]
+fn micro_focus_set_of_library_objects_hrlhlhpdf40q_hrlhlhpdfc03_clbeha00_clcoll00_clpi3200_clpixt00() {
+    let classes = [
+        ("Base", "base"), ("Behavior", "behavior"), ("Dependent", "dependnt"), ("IntrinsicData", "intrnsic"), ("Collection", "collectn"), ("Array", "array"),
+        ("CharacterArray", "chararry"), ("OrderedCollection", "ordrdcll"), ("Association", "associtn"), ("cobolpicx", "picx"), ("CobolPicX32", "picx32"),
+        ("PicXToObject", "picxtoob"), ("CobolComp5Association", "compasoc"), ("Account", "account"), ("Model", "model"), ("Alone", "alone"),
+    ];
+    let controls: Vec<String> = classes.iter().map(|(c, f)| format!("    {c} IS CLASS \"{f}\"")).collect();
+    let types = [
+        ("BS", "Base"), ("BE", "Behavior"), ("DP", "Dependent"), ("IT", "IntrinsicData"), ("CO", "Collection"), ("AR", "Array"), ("CA", "CharacterArray"),
+        ("OC", "OrderedCollection"), ("AN", "Association"), ("PX", "cobolpicx"), ("P32", "CobolPicX32"), ("PO", "PicXToObject"), ("C5", "CobolComp5Association"), ("AC", "Account"), ("MO", "Model"), ("AL", "Alone"),
+    ];
+    let references: String = types.iter().map(|(name, class)| format!("01 {name} OBJECT REFERENCE {class}.\n")).collect();
+    let account = mf_class_of("Account INHERITS FROM Base", "Account", &[("Account", "account"), ("Base", "base")], "", "");
+    let model = mf_class_of("Model INHERITS FROM Dependent", "Model", &[("Model", "model"), ("Dependent", "dependnt")], "", "");
+    // The root of a hierarchy of its own: not of Base, but its class object is of Behavior (11.3).
+    let alone = mf_class_of("Alone", "Alone", &[("Alone", "alone")], "", "");
+    let run = |statements: &str| {
+        let client = format!(
+            "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n{}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{references}01 U OBJECT REFERENCE.\n\
+             01 V PIC X(4) COMP-5 VALUE 9.\n\
+             01 N PIC S9(9) COMP-5 VALUE 6.\n01 X PIC X(6) VALUE \"banana\".\n01 Z PIC X(32) VALUE \"key\".\nPROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n",
+            controls.join("\n")
+        );
+        outcome_in(&[&client, &account, &model, &alone], Dialect::MicroFocus)
+    };
+    let characters = "INVOKE CharacterArray \"withLengthValue\" USING N X RETURNING CA";
+    let ordered = "INVOKE OrderedCollection \"ofReferences\" USING N RETURNING OC";
+    let six = "INVOKE cobolpicx \"newClass\" USING N RETURNING U\nINVOKE U \"new\" RETURNING PX";
+    let of_32 = "MOVE 32 TO N\nINVOKE cobolpicx \"newClass\" USING N RETURNING U\nINVOKE U \"new\" RETURNING PX";
+    let pair = format!("{characters}\nINVOKE PicXToObject \"keyData\" USING Z CA RETURNING PO");
+    let comp5_pair = format!("{characters}\nINVOKE CobolComp5Association \"keyData\" USING V CA RETURNING C5");
+    let alone_new = "INVOKE Alone \"new\" RETURNING AL";
+    let account_new = "INVOKE Account \"new\" RETURNING AC";
+    let model_new = "INVOKE Model \"new\" RETURNING MO";
+    let of_library = "INVOKE cobolpicx \"newClass\" USING N RETURNING BE";
+    let of_account = format!("{account_new}\nINVOKE AC \"class\" RETURNING U\nINVOKE AC \"class\" RETURNING BE");
+    let taken: [(&str, &str, &[&str]); 10] = [
+        (&comp5_pair, "C5", &["AN", "IT", "BS"]),
+        (characters, "CA", &["AR", "CO", "DP", "BS"]),
+        (ordered, "OC", &["CO", "DP", "BS"]),
+        (six, "PX", &["IT", "BS"]),
+        (of_32, "PX", &["P32"]),
+        (&pair, "PO", &["AN", "IT", "BS"]),
+        (account_new, "AC", &["BS"]),
+        (model_new, "MO", &["DP", "BS"]),
+        (of_library, "BE", &["BS"]),
+        (&of_account, "BE", &["BS"]),
+    ];
+    for (made, from, to) in taken {
+        for to in to {
+            assert_eq!(run(&format!("{made}\nSET {to} TO {from}\nIF {to} = {from} DISPLAY \"set\" END-IF")), "set\n", "{to} TO {from}");
+        }
+    }
+    let not = |to: &str, own: &str, class: &str| format!("{to} cannot refer to an object of {own}, which is not {class} and does not inherit from it");
+    let class_object = |to: &str, own: &str, class: &str| {
+        format!("{to} cannot refer to the class object of {own}, which is an object of Behavior (clbeha00), not of {class} or of a class which inherits from it")
+    };
+    let refused: [(&str, &str, String); 13] = [
+        (&comp5_pair, "SET AN TO C5\nSET PO TO AN", not("PO", "associtn", "picxtoob")),
+        (&pair, "SET AN TO PO\nSET C5 TO AN", not("C5", "associtn", "compasoc")),
+        (alone_new, "SET BS TO AL", not("BS", "alone", "base")),
+        (characters, "SET OC TO CA", not("OC", "chararry", "ordrdcll")),
+        (characters, "SET BE TO CA", not("BE", "chararry", "behavior")),
+        (characters, "SET AC TO CA", not("AC", "chararry", "account")),
+        (ordered, "SET AR TO OC", not("AR", "ordrdcll", "array")),
+        (six, "SET P32 TO PX", not("P32", "picx", "picx32")),
+        (account_new, "SET DP TO AC", not("DP", "account", "dependnt")),
+        (model_new, "SET CO TO MO", not("CO", "model", "collectn")),
+        (of_library, "SET CA TO BE", class_object("CA", "picx", "chararry")),
+        (of_library, "SET PX TO BE", class_object("PX", "picx", "picx")),
+        (&of_account, "SET AC TO BE", class_object("AC", "account", "account")),
+    ];
+    for (made, statement, expected) in refused {
+        assert_eq!(run(&format!("{made}\nDISPLAY \"made\"\n{statement}\nDISPLAY \"no\"")), format!("made\n{expected}"), "{statement}");
     }
 }
 

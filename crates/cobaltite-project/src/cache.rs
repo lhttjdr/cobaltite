@@ -121,6 +121,7 @@ pub fn without_cache<T>(f: impl FnOnce() -> T) -> T {
 fn tell(read: &Inputs) {
     read.folders.iter().for_each(|f| inputs::folder(f));
     read.files.iter().for_each(|f| inputs::file(f));
+    read.contents.iter().for_each(|(f, all)| all.iter().for_each(|c| inputs::had(f, c.as_deref())));
     read.variables.iter().for_each(|v| inputs::variable(v));
 }
 

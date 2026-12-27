@@ -42,6 +42,7 @@ Scripts: `C:/Users/lhttjdr/.cobaltite/ec2/`, run from Bash.
 
 - The paths which `env!` fixes at compile time (`CARGO_MANIFEST_DIR`, `CARGO_BIN_EXE_*`, `CARGO_TARGET_TMPDIR`) are those of this workstation: `~/bin/win-rustc.sh` on the box, from `win-rustc.sh` in the same folder, sets them. Do not change `WIN_TARGET` between build and run.
 - The folder for temporary files of GitHub has a short name (`C:\Users\RUNNER~1\...`), its current drive is `D:`, and the JVM writes in windows-1252. To see such a failure here, set `TEMP` and `TMP` to a short name (`cygpath -d`).
+- This workstation has little memory left, and drive C has no room for a larger page file: tests which start Java fail with "insufficient memory" or without a word. Run one program at a time with `RUST_TEST_THREADS=1 COBALTITE_TEST_JOBS=1 JDK_JAVA_OPTIONS="-Xms8m -Xmx400m"`. Java notes that variable on its standard error, so a test which compares that exactly has to run without it.
 
 ## Hygiene
 

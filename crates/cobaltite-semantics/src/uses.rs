@@ -752,7 +752,7 @@ fn access(node: &Rc<Tree>) -> Access {
 }
 
 /// Whether a name comes after LENGTH OF.
-fn measures(node: &Rc<Tree>) -> bool {
+pub(crate) fn measures(node: &Rc<Tree>) -> bool {
     let mut at = node.clone();
     while let Some(parent) = at.parent().filter(|p| !p.is_node_named("statement")) {
         match parent.name().unwrap_or_default() {

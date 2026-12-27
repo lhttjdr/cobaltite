@@ -23,7 +23,7 @@ What they leave open:
 
 - Whether a `$SET` may have the `==` of the UNIX examples (`cob -C "p(cobsql) csqlt==ora …"`). The pages show `==` only in `cob` command lines. Refused for now.
 - The order of Pro\*COBOL options of a `$SET` against those of the command line and of `pcbcfg.cfg`: no page compares them.
-- Whether the default conversion of COMP to COMP-5 depends on the Pro\*COBOL option COMP5. The page of MAKESYN does not say; that of KEEPCOMP names `COMP5=yes`; the CP page says that with `comp5=yes` MAKESYN converts the SQLCA. It also depends on DECLARE_SECTION and MODE=ANSI, which limit the conversion to the Declare Section (wsr1742952511382), and with `comp5=yes` BINARY items are converted too (znh1742952511316). Oracle's guide says that with COBSQL MAKESYN "is provided automatically" (Pro\*COBOL 26ai, F.1), against the default of neither MAKESYN nor NOMAKESYN on the page of MAKESYN (fcx1742952535182). Ledger T0069 studies COMP5.
+- Whether the default conversion of COMP to COMP-5 depends on the Pro\*COBOL option COMP5. The page of MAKESYN does not say; that of KEEPCOMP names `COMP5=yes`; the CP page says that with `comp5=yes` MAKESYN converts the SQLCA. It also depends on DECLARE_SECTION and MODE=ANSI, which limit the conversion to the Declare Section (wsr1742952511382), and with `comp5=yes` BINARY items are converted too (znh1742952511316). Oracle's guide says that with COBSQL MAKESYN "is provided automatically" (Pro\*COBOL 26ai, F.1), against the default of neither MAKESYN nor NOMAKESYN on the page of MAKESYN (fcx1742952535182). COMP5 itself: [below](#procobol-comp5-format).
 - Nested programs: the Known Issues page refuses them, but Migration and Development, of the same version, tells how to move them to Pro\*COBOL 8.
 - What the Micro Focus run time does at an abnormal end without CSTOP: not stated (searched: the page of CSTOP, kzt1742952534548, the same in Visual COBOL 11.0 and 12.0 and Enterprise Developer 11.0 and 12.0; those of CSTART, ozg1742952534466, and Building COBSQL Applications, zir1742952510930). It does not matter here: Oracle rolls back what a program that "terminates unusually" did not commit (Pro\*COBOL Developer's Guide 26, 3.5, 3.6, 3.9), and every way of running a program here ends so, with CSTOP and without. So CSTOP is taken on Windows and changes nothing there (test `cstop_abnormal_end_rolls_back_kzt1742952534548`, [compatibility](../dialects/compatibility/README.md#cobsql-of-micro-focus)). The Comments section of the CSTOP page says "This directive is not available on UNIX" and does not tell what COBSQL does with it there, so it is refused on UNIX, and where the rules do not tell the platform.
 - CSTART (ozg1742952534466) has the same Comments, "This directive is not available on UNIX", in Visual COBOL 11.0 and 12.0 and Enterprise Developer 11.0 and 12.0, so it is refused on UNIX and without a platform as CSTOP is. The pages of the other COBSQL options (vso1742952352784 and each option's page, the same four editions; SQLBGP only in Enterprise Developer) say nothing of UNIX.
@@ -74,19 +74,31 @@ Checked on 2026-12-21 and 2026-12-22 for [input.md](../using/input/procobol-opti
   - Searches for an Administrator's Reference for Linux and UNIX with COMP5: none found. A search result names My Oracle Support note 412258.1: on Linux x86-64 and Solaris x86-64, 10.2.0.1 to 10.2.0.4, precompiling with COMP5 gives "PCB-S-0001: CMD-LINE: Option does not exist: comp5". The note needs a login and was not read.
   - The mirror of the Getting Started 8.0.4 (a55974) at www.bnl.gov redirects to another host and was not followed: it is not a site of Oracle.
 - **Columns 73 to 80 with FORMAT=ANSI, 2026-12-22.** Only 8.0.5 speaks of them: "You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)" (Programmer's Guide 8.0.5, 3-2). The guides 8.1.5, 9.2, 10.2, 11.2, 12.2, 19, 23 and 26 only give area B, columns 12 to 72 (10.2, 2-8; 26, GUID-776F3ADD), and are silent on columns 73 to 80. Cobaltite follows 8.0.5 and ignores them without a remark.
-- **What none of them says:** which items are "potential host variables", what NO does with a COMP-5 host variable, and what happens to text after column IRECLEN.
+- **Which items are "potential host variables":** each declaration with DECLARE_SECTION=NO, those in a Declare Section with YES.
+  - DECLARE_SECTION "specifies whether or not only declarations in a Declare Section are allowed as host variables" (Programmer's Guide 26, 14.8.12, and 2.3.2; 10.2, 14-13 and 2-14).
+  - Micro Focus says the same of this conversion (Visual COBOL 12.0, wsr1742952511382), and that it takes BINARY too (znh1742952511316).
+  - The SQLCA, ORACA, SQLDA and SQLCODE: the pages do not settle whether YES converts them, with either DECLARE_SECTION. It is the point `UDT053`; with COBSQL the page of CP settles that YES leaves them COMP. Searched for SQLCA, SQLDA, ORACA, COMP5 and `sqlca5`: the Programmer's Guides 10.2 and 26, the Getting Started for Windows 8.1.6 to 10.2, and the COBSQL pages of Net Express 3.0 to 5.1, Enterprise Developer 2.1 to 2.3 Update 1 (Japanese) and Visual COBOL 12.0. Found:
+    - for: "All COMP data items (if they are potential host variables)" (Getting Started 10.2, 2-2) and, with DECLARE_SECTION=NO, "all COMP, BINARY or COMP-4 data items" (wsr1742952511382);
+    - for: "Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)" (19c, F.1.2, GUID-5EBBE48C);
+    - "The SQLCA must be declared outside the Declare Section" (10.2, 8-5; 26, 8.3.2);
+    - `sqlca5.cob`, `oraca5.cob` and `sqlda5.cob` are the COMP-5 versions of the files (Getting Started 10.2, Table 1-2; 26, 1.7.1);
+    - "For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA" (10.2, 11-3; 26, GUID-55C667BD);
+    - "If you are using the comp5=yes Oracle directive, you must set the COBSQL directive MAKESYN to convert the COMP items in the SQLCA to COMP-5" (against: Visual COBOL 12.0, cpe1742952510998; Net Express 3.0 to 5.1, `dbcsql.htm`; Enterprise Developer 2.1 to 2.3 Update 1, `BKDBDBCSQL.html`). CP expands the SQLCA before Pro\*COBOL reads the source.
+  - Items in a copybook of COPY are not converted, as "Copy statements are not parsed by Pro*COBOL" (26, 2.2.8, GUID-0499C071).
+- **Scaled binary items:** the pages do not agree. "Scaled binary numbers are not supported" as host variables (10.2, note 6 of Table 4-6, 4-13), but wsr1742952511382 converts all items.
+- **What none of them says:** what NO does with a COMP-5 host variable, what holds where the option is not given, whether COMP5 can be entered inline, and what happens to text after column IRECLEN.
 
 <a id="procobol-var-length-field-byte-order"></a>
 
 ## Pro\*COBOL: the byte order of the length fields of EXEC SQL VAR (T0445, 2026-12-25)
 
-Searched for [sql.md](../using/input/sql.md#exec-sql-var-and-arraylen-of-procobol). The length field of VARCHAR, VARRAW, LONG VARCHAR and LONG VARRAW is in the order of the machine; whether the precompiler converts a COMP item which holds it is not told (the point USQ053); how it takes a group of another shape is not told either (the point USQ054).
+Searched for [sql.md](../using/input/sql.md#exec-sql-var-and-arraylen-of-procobol). The length field of VARCHAR, VARRAW, LONG VARCHAR and LONG VARRAW is in the order of the machine; whether the precompiler converts a COMP item which holds it without COMP5=YES is not told (the point USQ053); how it takes a group of another shape is not told either (the point USQ054).
 
 - **Local manuals, `reference/oracle/`, searched for "Little Endian", "byte-swapped", MAKESYN, COMP-5 and "length field".**
   - Programmer's Guide 19c, F.1.2 (GUID-5EBBE48C): "MERANT Micro Focus COBOL stores binary numbers in Big Endian format. Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)". F.1.1 and F.1.3 (GUID-68A666E6, GUID-33EAECC5) build the programs with `MAKESYN "COMP-5" = "COMP"`. The guides 23 and 26 have the same; so does the Getting Started for Windows 10.2 (2-2, 2-3). The Programmer's Guide 10.2 has no such appendix.
   - 19c, 4.1.2.11 (GUID-98DB158D), 4.1.2.12 (GUID-E2CC1BD7), 4.1.2.19 (GUID-967EC0BE), 4.1.2.22 (GUID-2B8C56B9) and VAR (4-38, 4-39): a length field of 2 or 4 bytes, which the length of VAR does not include; the example of a LONG VARCHAR group with `05 UC-LEN PIC S9(9) COMP`. None gives the byte order of the length field.
   - 19c, 4.1.2.8 INTEGER (GUID-282854D2): "The order of the bytes in a word is platform-dependent."
-  - Getting Started for Windows 10.2, 2-2: with `COMP-5=yes` "All COMP data items (if they are potential host variables) are converted to COMP-5"; which items those are was searched before without an answer ([above](#procobol-comp5-format)).
+  - Getting Started for Windows 10.2, 2-2: with `COMP-5=yes` "All COMP data items (if they are potential host variables) are converted to COMP-5"; which items those are is told [above](#procobol-comp5-format).
 - **Other shapes of groups (the point USQ054).** The same pages, and 10.2 4-35, describe a VARCHAR group as a length field followed by a text field; none tells how SQLLIB takes a group of one item, of three or more, or with a first item which is not a binary item of the size of the length field.
 - **Other platforms.** F.1.2 is in the appendix for Windows (Net Express). Searched the guides 10.2, 19c, 23 and 26 for "Endian", "byte order", Linux and Solaris: only 23, 4.14 "Platform Endianness Support", names Linux and Windows little-endian and Solaris big-endian, and only for PIC N (the option PICN_ENDIAN). That SQLLIB reads the length field in the order of the machine on Linux too is an inference from "machine format".
 - **ANSI dynamic SQL and the buffers of `CALL "SQLADR"` (T0500, 2026-12-25).** F.1.2 read whole again, with F.1.1, F.1.3 and F.1.4: it speaks of binary numbers which SQLLIB reads, not of EXEC SQL VAR only, so the length field of the DATA of a `PIC X(n)` of TYPE 9, 15, 94 or 95 is taken in the same order. Searched the guides 10.2 and 19c again for "endian", "byte order" and "length field": they give the length field (10.2, 4-21 and the datatypes of chapter 4, which Table 11-2 on 11-12 refers to, its note 2 "Include the n-byte length field"), not its byte order; only 19c 4.13 "Platform Endianness Support" speaks of byte order, for PIC N. A buffer of `CALL "SQLADR"` which begins with a COMP item has the same open question as EXEC SQL VAR, so it is the point USQ053 too.
@@ -390,6 +402,29 @@ Searched without result (2026-12-23):
 - publib.boulder.ibm.com `epubs/pdf/`: `dsnsqo00`, `dsnapo00`, `dsnsqq00`, `dsnapq00`, `dsnsqp03`, `dsnapp03` 404. Found there, besides the two kept: DB2 10 (`dsnsqm00`, `dsnapm00`), DB2 11 (`dsnsqn00`, `dsnapn00`) and Db2 12 editions -00 and -01; the latest Db2 12 editions (-02) were kept.
 - Micro Focus pages in `reference/micro-focus/` (all versions) for `STDSQL`, `SQLCADE` and `SQLSTAT`: only GUID-F3AFCCF2 and its English copies; SQLCADE nowhere.
 - BKDBDBDATAS003, BKDBDBDATAS004: nothing on pictures of SQLCODE or SQLSTATE.
+
+<a id="openesql-numbers-into-characters"></a>
+
+## OpenESQL: a number for a host variable of characters
+
+No page tells what a `PIC X` host variable gets from a number, so it is refused ([openesql.md](../using/input/openesql.md)).
+
+- Visual COBOL 12.0: SELECT INTO (ahi1742952516498) has "The data type and length of the host variable must be compatible with the value assigned to it"; SQL/COBOL Data Type Mappings (uie1742952528511) has only numeric host variables for numbers.
+- The other OpenESQL pages of Visual COBOL 12.0 and Enterprise Developer 10.0, for "conversion" and "compatible": nothing on numbers as characters.
+- The chapter Data Types (`dbdtyp.htm`) of Net Express 3.0, 5.0 and 6.0 and Server Express 4.0 SP2, for "convert", "conversion" and "compatible": of OpenESQL only dates and times "are converted to character representations"; for the other types a host variable is declared which maps "directly onto them". That "the database engine is able to perform some sort of conversion" is said of COBSQL alone.
+- Web, with a browser: Bing (English, Japanese, Chinese, `site:docs.rocketsoftware.com`) gave no page on OpenESQL; Yahoo! JAPAN gave the Japanese edition of the same chapter; Google and DuckDuckGo asked for a check that a person searches.
+
+<a id="procobol-configuration-files"></a>
+
+## Pro*COBOL: the configuration files
+
+The guides tell the name, the place, the order and that each line has one option. None has comments in such a file, or tells what becomes of a second option on a line ([Configuration files](../using/input/procobol-options.md#procobol-configuration-files)).
+
+- Programmer's Guides 8.0.5 to 26 (26: 14.3.1, 14.3.2, 14.4.3, 14.8.8): the order, one option a line, no nesting. They call the file of 1.8 `pccob.cfg`.
+- Precompilers 1.8, chapter 6, and its Table 6-2, and Getting Started for Windows 8.1.6 to 10.2 (2-2 or 2-3): `pcccob.cfg`, which is taken, as both agree. "If the file is not found, you get a warning but the precompiler continues processing" (1.8, chapter 6).
+- Developer's Guide to the Oracle Precompilers 26 (`running-Oracle-precompilers.html`, Table 6-2 and the text after it): `pcbcfg.cfg` is "usually located in the $ORACLE_HOME/procob directory" on most UNIX systems, against `precomp/admin` of the Programmer's Guides of Pro\*COBOL. Those are taken, so a file in `procob` is not read from 8.0 on; CONFIG= can name it.
+- Getting Started for Windows 8.1.6 to 10.2: `pcbcfg.cfg` comes with `COMP-5=` and `include=`.
+- Pro\*C/C++ says "Any options entered on a line after the first option are ignored": another precompiler, not taken as evidence for Pro\*COBOL.
 
 <a id="procobol-include-levels"></a>
 

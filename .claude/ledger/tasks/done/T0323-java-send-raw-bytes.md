@@ -47,9 +47,9 @@ Done. Java at a same-set database: the driver keeps bytes only where measured (C
 - 2026-12-23 12:37 pm: dispatched from t0293-sql-bytes-s5 1f934bdaa (+ merge of t0282 8cd112b19 as first step).
 - 2026-12-23 12:51 pm: note from T0327 (tasks/T0327-*.md): it edited docs/{,zh/,ja/}java.md (tableTexts line; run takes host-table elements as bytes) and added tests/oracle/samecharset-table to REFUSED_IN_JAVA; expect a small merge in java.md.
 - 2026-12-23 12:58 pm: note from batch 225: compatibility.md (en/zh/ja) row for characters with two codes still says "a database of JA16SJIS is not tested yet"; T0293 added the suite: reword that row in your commit.
-- 2026-12-23 13:03 pm: b3657c878 f7511024e verified (trailers, clean, no downstream wording, 28 files). compatibility.md:729 still says JA16SJIS "not tested yet": to fix with review findings. Review dispatched.
+- 2026-12-23 13:03 pm: b3657c878 f7511024e verified (trailers, clean, no disallowed wording, 28 files). compatibility.md:729 still says JA16SJIS "not tested yet": to fix with review findings. Review dispatched.
 - 2026-12-23 13:09 pm: review a77c4f512 (25 min): no silent difference; 4 confirmed (stale compat row; SQLERRMC check over whole message; fetch refuses CLOB/NCHAR at non-exact; sentChars missing in Method 4 and LOB WRITE) + dead withoutOrai18n. All sent back. JA16SJIS table round trip for other CP932 differences -> T0328.
 - 2026-12-23 13:21 pm: blocked on the box (fixes written, uncommitted); new box i-063ad19e74da6462c starting, author told when ready.
 - 2026-12-23 13:23 pm: box i-063ad19e74da6462c ready; author told to rebuild JA16SJIS on 1522 and test.
-- 2026-12-23 13:51 pm: 0bc143f69 verified (trailer, clean, no downstream wording); review points fixed, oracle 10/10, oracle_sjis 3/3, java 21/21 binaries, 0 warnings; hand-written outputs matched measurement. ready-to-merge, batch 227.
+- 2026-12-23 13:51 pm: 0bc143f69 verified (trailer, clean, no disallowed wording); review points fixed, oracle 10/10, oracle_sjis 3/3, java 21/21 binaries, 0 warnings; hand-written outputs matched measurement. ready-to-merge, batch 227.
 - 2026-12-23 14:30 pm: merged in batch 227 (main 5472747af, 3011/0, oracle 43+10+3).

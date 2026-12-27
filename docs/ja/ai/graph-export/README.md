@@ -1,10 +1,10 @@
-# グラフ出力：制御フローとデータフローの JSON lines（形式 17）
+# グラフ出力：制御フローとデータフローの JSON lines（形式 19）
 
 `cobaltite analyze` が書く JSON lines です。各プログラムの制御フローとデータフローをグラフ データベース向けに出力します。
 
 関連：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文書の目次](../../README.md#文書の目次)
 
-状態：形式 17（2026-12-26：形式 16 で、`CONNECT` の `text` のパスワードを `***` としたもの。[パスワード](#パスワード)を参照。形式 16 は 2026-12-26：形式 15 で、SQL 文の `unknown` に `sql-text` と `sql-name` を加え、列をそれを囲む問い合わせによって決めるようにしたもの。[不明](#不明)を参照。形式 15 は 2026-12-26：形式 14 で、IBM MQ の構造体のフィールドをポインタより後とオプション構造体でも区別し、フィールドの使用に `mq_version` と `implicit: true` を付け、`CALL 'MQCTL'` の行き先を見つからないプログラムではなく `routine:MQCTL` としたもの。[IBM MQ](#ibm-mq) を参照。形式 14 は 2026-12-25：形式 13 で、バージョンの記憶域規則が分からないときにオフセット、長さ、集団項目のサイズを書かないようにしたもの。[記憶域規則が分からないとき](#記憶域規則が分からないとき)を参照。形式 13 は 2026-12-23：形式 12 で、クラスのファクトリ、オブジェクト、`CLASS-OBJECT`、メソッドに固有の ID を付けたもの。[ID](#id) を参照。形式 12 は 2026-12-22：IBM MQ の呼び出しを加えた形式 11 で、`REACHES` を共有の `Definitions` 頂点経由にしたもの。[データフロー](#データフロー)を参照）、2026-12-21 実装（サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照）。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
+状態：形式 19。古い形式の下層は拒否するので、`analyze -o` で新しく書くこと。サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
 
 `cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
 
@@ -101,7 +101,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 | `block` | `block:` の後に最初の文の ID。文のない段落の入口は `#0` | `block:PAYROLL//MAIN#3` |
 | `data` | `PROG/` と修飾名。いちばん外側から `.` でつなぐ。FILLER は `FILLER~n`（その集団の n 番目、1 から） | `data:PAYROLL/EMP-REC.EMP-NAME` |
 | `fd` | `PROG/` と SELECT のファイル名 | `fd:PAYROLL/EMP-FILE` |
-| `file` | ASSIGN の外部名（プログラムの書いたとおり） | `file:EMPFILE` |
+| `file` | ASSIGN の外部名。定数はプログラムの書いたとおり、語は[プログラム間](#プログラム間)のとおり | `file:EMPFILE` |
 | `table` | SQL の書いた表名。スキーマが書いてあれば付ける | `table:HR.EMPLOYEE` |
 | `column` | 表と列 | `column:HR.EMPLOYEE.SALARY` |
 | `copybook` | copybook のパス。プロジェクトからの相対パス | `copybook:copy/emprec.cpy` |
@@ -121,11 +121,18 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 
 ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを大文字にしたもので、前にそれを含むプログラムの名前が付く。そのような名前がないプログラムや同じ名前のプログラムは、次のように名付ける。`run` のカバレッジも同じ名前を使う（[coverage.md](../../execution/coverage.md#ファイル)）。
 
-- クラスのファクトリ、オブジェクト、クラス オブジェクト（Micro Focus の `CLASS-OBJECT`、Object COBOL 4.1 の lrooxt 17.4）は `FACTORY`、`OBJECT`、`CLASS-OBJECT`。Micro Focus のインデクサーは `INDEXER`。何も名前を与えないプログラムは種類で名付ける（`PROGRAM`、`METHOD`、`PROPERTY`、`ITERATOR`）ので、`/` で終わる ID はない。
-- メソッドは名前とシグネチャ：USING のパラメーターの型をそれぞれ `[V:|O:]<picture>[:<usage>][[n]]`（BY VALUE、BY OUTPUT。集団項目は `G<バイト数>`、サイズが分からないときは `G?`：[記憶域規則が分からないとき](#記憶域規則が分からないとき)、または見つからない copybook）と書く。例：`show(V:S9(9):BINARY,V:X)`。RETURNING は含まない。Enterprise COBOL のシグネチャと同じである（6.4 Language Reference、"Method signature" p. 111、"Method overloading" p. 112）。そのため、オーバーロードを追加、削除、移動しても他の ID は変わらない。
+- クラスのファクトリ、オブジェクト、クラス オブジェクト（Micro Focus の `CLASS-OBJECT`、Object COBOL 4.1 の lrooxt 17.4）は `FACTORY`、`OBJECT`、`CLASS-OBJECT`。Micro Focus のインデクサーは `INDEXER` にパラメーターを付けたもの（下記）。何も名前を与えないプログラムは種類で名付ける（`PROGRAM`、`METHOD`、`PROPERTY`、`ITERATOR`）ので、`/` で終わる ID はない。
+- メソッドは名前とシグネチャ：USING のパラメーターと、名前の後の括弧の中のパラメーターの型をそれぞれ `[V:|O:|PARAMS:]<picture>[:<usage>][[n]]`（BY VALUE、BY OUTPUT、PARAMS。AS がなくても同じ。集団項目は `G<バイト数>`、サイズが分からないときは `G?`：[記憶域規則が分からないとき](#記憶域規則が分からないとき)、または見つからない copybook）と書く。例：`show(V:S9(9):BINARY,V:X)`。RETURNING は含まない。Enterprise COBOL のシグネチャと同じである（6.4 Language Reference、"Method signature" p. 111、"Method overloading" p. 112）。そのため、オーバーロードを追加、削除、移動しても他の ID は変わらない。
+  - `AS` のあるパラメーターは、picture の代わりにそこに書かれた型を大文字で持ち、OCCURS の各次元を `[n]` または `[ANY]` と書く：`show(V:STRING,O:BINARY-LONG UNSIGNED,PARAMS:STRING[ANY])`。型は書かれたとおりにする：`AS TYPE X` と `AS X` の ID は違う。`X` だけなら、別の型を表す REPOSITORY のクラス名でもありうるため。`BINARY-LONG` と `BINARY-LONG SIGNED` の ID も違う。
+  - 渡し方を書かないとき、括弧の中のパラメーターは BY VALUE。USING のパラメーターは BY REFERENCE（文字は付かない）だが、`EXTENSION` のメソッドでは BY VALUE（Visual COBOL 12.0 の Method Signature）。この既定を変える `METHODDEFAULT"value"` は拒否する。
+  - USING の渡し方は次の渡し方まで続く。括弧の中では自分のパラメーターだけに効く：`(REFERENCE A AS STRING B AS STRING)` は `show(STRING,V:STRING)`。同じページはどちらにも読める（[証拠](../../evidence/README.md#micro-focusメソッドの見出しの括弧の中の渡し方)）。ここで決まるのは ID だけ。
+  - `FOR` があるときは、インターフェイスを最後に書く：`CHECKALARM(BINARY-LONG) FOR TYPE IALARM1`。インデクサー（`INDEXER(V:BINARY-LONG) FOR TYPE INTERFACE1`）とプロパティも同じ。1 つのクラスが、名前とシグネチャが同じメンバーを 2 つのインターフェイスのために実装できる（Visual COBOL 12.0 の Methods、Indexers、Properties）。
+  - Micro Focus のインデクサーと反復子の ID にもパラメーターが入る：`INDEXER(V:BINARY-LONG)`。パラメーターがなければ名前だけになる：`EVENS`。渡し方を書かないパラメーターも BY VALUE とする。どちらも参照パラメーターを持てないため（COBCH1666）。
+  - ジェネリック メソッドの型パラメーター（`USING T`）は ID に入らない。それだけが違う 2 つのメソッドを述べるページがないため。2 つあれば、2 つ目は `~2` になる。
+  - テスト：`overloads_have_the_type_after_as_in_both_headers_guid_c37c8ac1`、`using_without_a_phrase_is_by_value_in_an_extension_method_7q_yz3dnyr3rtzvkoxvlja`、`members_for_two_interfaces_have_the_interface_in_their_ids_l_sgazftlui2b4yrxcgbda`、`indexers_and_iterators_have_their_parameters_in_their_ids_hpb6irkjfz4s1uqblygnuq`、`type_parameters_are_not_in_the_id_oyk5_qkmqopv4yhtvyxjdw`。
 - リテラルで書いたメソッド名は大文字小文字をそのまま保つ。Enterprise COBOL は「大文字小文字を区別して」処理する（p. 111）。Micro Focus が呼び出すメソッド名を小文字にするのは OOCTRL(+F) のときだけで、Java のためである（HRLHLHOOXT01）。
 - 名前の中の `%`、`/`、`~`、`,`、`@` は `%25`、`%2F`、`%7E`、`%2C`、`%40` と書く。そのため `@<unit>` の `@` が名前の一部になることはない：リテラルの `PROGRAM-ID. "P@X.CBL".` は `P%40X.CBL` で、単位 `X.CBL` の `P` ではない。
-- 1 つのソース ファイルの中で、同じプログラムの中または最上位で前と同じ名前のプログラムは `NAME~n`（その名前の n 番目、2 から）。これは PROGRAM-ID が同じ最上位のプログラム 2 本か、シグネチャが同じメソッド 2 つ（Enterprise COBOL は受け付けない、p. 112）のときだけ起きる。
+- 1 つのソース ファイルの中で、同じプログラムの中または最上位で前と同じ名前のプログラムは `NAME~n`（その名前の n 番目、2 から）。これは PROGRAM-ID が同じ最上位のプログラム 2 本か、シグネチャが同じメソッド 2 つ（Enterprise COBOL は受け付けない、p. 112。ジェネリック メソッドは上記）のときだけ起きる。
 - 1 つのプロジェクトの 2 つのファイルで PROGRAM-ID が同じ 2 本のプログラムには、次のように `@<unit>` を付ける。
 
 プロジェクトの別々のファイルに同じ id のプログラムが 2 つあるときは、単位（ファイルのパス）で区別する：`program:PAYROLL@src/old/payroll.cbl`。ほかのファイルにないプログラムは id がそのまま。
@@ -312,7 +319,14 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 - **ファイル：**
   - 各 `FileDescription` は外部名で `File` に `ASSIGNED_TO` する。
   - 同じ名前を ASSIGN する 2 つのプログラムは、その `File` 頂点を共有する。
-  - データ項目への ASSIGN は、値が実行時までわからないので[不明](#不明)とする。
+  - 名前は `cobaltite run` がファイルを開くときの名前で、環境による名前のマッピングは含まない。
+    - 定数は書いたとおり。Micro Focus は名前の前の PRINTER を無視する。
+    - Micro Focus の 1 つの ASSIGN に複数の名前があるときは、最初の名前。
+    - 外部名は、語の最後のハイフンより後を大文字にしたもの。EXTERNAL の後の語、Micro Focus で ASSIGN"EXTERNAL" を指定したときのすべての語、IBM の語がそうである。`UT-S-MASTER` は `file:MASTER` になる。
+    - Micro Focus で ASSIGN"EXTERNAL" を指定しないとき、SELECT 自身のファイル名は書いたとおり。
+    - ASSIGN にしか現れない語は、書かれたとおり：Micro Focus 2.3 Update 1、2.3 Update 2、6.0 と、プロジェクトの `[unspecified]` が `UFI027` を受け入れるほかの版（[execution.md](../../dialects/compatibility/execution.md)）。それ以外では unknown；
+  - 名前がデータ項目にあるもの（値が実行時までわからない。GnuCOBOL と、ASSIGN"EXTERNAL" を指定しない Micro Focus は、宣言のない語もデータ項目とする）、名前のない PRINTER、ほかの方言で 1 つの ASSIGN に複数の名前があるものは[不明](#不明)とする。
+  - SORT の作業ファイルの SD には、ASSIGNED_TO も `unknown` もない。
 - **SQL：**
   - `READS` と `WRITES` は EXEC SQL 文から表へ向かい、文が列を名指すときは列へも向かう。
   - PREPARE や EXECUTE IMMEDIATE のリテラル SQL 文字列は EXEC SQL 文の SQL として読む：その文から表と列へ `READS` と `WRITES` があり、[不明](#不明)にならない。ホスト変数や式のテキストは `sql-dynamic` のままである。
@@ -424,7 +438,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 
 - 呼び先や対象がわからない頂点は `unknown`（理由のリスト）を持つ。`Statement` のものと、`FileDescription` の `assign` がある：
   - `call-target`：データ項目の CALL
-  - `assign`：データ項目への ASSIGN（`FileDescription`）
+  - `assign`：データ項目への ASSIGN、または名前のわからないその他の ASSIGN（`FileDescription`、[プログラム間](#プログラム間)）
   - `sql-dynamic`：PREPARE または EXECUTE IMMEDIATE のテキストがホスト変数または式（リテラル文字列は静的な SQL として解析する）
   - `sql-text`：SQL 文、または PREPARE や EXECUTE IMMEDIATE のリテラル文字列に、文法が読めない部分があり（全体のこともある）、その中の表や列が欠けている可能性がある（残りの部分の辺はある）
   - `sql-name`：列がどの表のものか、またはどの表を変更するかがテキストからわからない（ほかの名前の辺はある）

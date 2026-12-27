@@ -8,10 +8,15 @@ use cobaltite_semantics::{Dialect, Options, Rules};
 
 /// The programs of a source in fixed format, as with `--dialect MF`.
 fn lowered(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    lowered_at(source, "MF")
+}
+
+/// The same as with `--dialect <syntax>`.
+fn lowered_at(source: &str, syntax: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
     let results = parser.parse_string(source);
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    let rules = Rules::of(Dialect::MicroFocus);
+    let rules = Rules::of(Dialect::MicroFocus).with_syntax(syntax);
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules, ..Options::of(Dialect::MicroFocus) });
     cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
@@ -180,11 +185,14 @@ const LEVELS: [(cobaltite_rules::unspecified::Level, &str); 2] = [
     (cobaltite_rules::unspecified::Level::Unguaranteed, "unguaranteed was asked, but no choice is recorded; no level accepts it"),
 ];
 
+/// For programs with the path of a file, which may go beyond column 72.
+const VARIABLE: &str = "SOURCEFORMAT\"VARIABLE\"";
+
 /// A program with two descriptions of the same indexed file: F1 with the key in the first two bytes, F2 in the third.
 fn two_keys(options: &str, path: &std::path::Path) -> String {
     let path = path.display();
     fixed(
-        options,
+        &format!("{VARIABLE} {options}"),
         &format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
              SELECT F1 ASSIGN TO\n    '{path}'\n    ORGANIZATION INDEXED ACCESS DYNAMIC\n    RECORD KEY K1 FILE STATUS S1.\n\
@@ -256,7 +264,7 @@ fn comp_without_value_comp_x_target_gor1gbcfj() {
 fn sorting_two_keys(options: &str, path: &std::path::Path, statement: &str) -> String {
     let path = path.display();
     fixed(
-        options,
+        &format!("{VARIABLE} {options}"),
         &format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
              SELECT F1 ASSIGN TO\n    '{path}'\n    ORGANIZATION INDEXED ACCESS DYNAMIC\n    RECORD KEY K1.\n\
@@ -329,11 +337,21 @@ fn index_format_hrcdrhcdir3n() {
     // OPEN.
     refused(&two_keys("IDXFORMAT\"3\"", &path), "F1", "3");
     refused(&two_keys("IDXFORMAT\"17\"", &path), "F1", "17");
+    // "16" is documentary from 6.0 on: the page does not tell the format which the file then has. Before, it is that of extended ESDS.
+    let sixteen = |syntax: &str| lowered_at(&two_keys("IDXFORMAT\"16\"", &path), syntax).expect_err(syntax);
+    let documentary = "not supported: opening F1, an indexed file, with IDXFORMAT\"16\", which is documentary from 6.0 on, as its page does \
+                       not tell in which format the file is then (HRCDRHCDIR3N)";
+    for syntax in ["MF:6.0", "MF:11.0", "MF"] {
+        assert!(sixteen(syntax).contains(&documentary.to_string()), "{syntax}: {:?}", sixteen(syntax));
+    }
+    for syntax in ["MF:2.3U2", "MF:5.0"] {
+        assert!(sixteen(syntax).iter().any(|e| e.contains("with IDXFORMAT\"16\", as indexed files are kept here in a format of their own")), "{syntax}: {:?}", sixteen(syntax));
+    }
     // SORT and MERGE with USING and GIVING.
     let sorting = |set: &str, statement: &str| {
         let path = path.display();
         fixed(
-            set,
+            &format!("{VARIABLE} {set}"),
             &format!(
                 "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
                  SELECT F ASSIGN TO\n    '{path}'\n    ORGANIZATION INDEXED ACCESS DYNAMIC\n    RECORD KEY K.\n\

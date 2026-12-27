@@ -22,6 +22,18 @@ pub use detect::{detect, looks_fixed, Detected};
 pub use workspace::{ProjectInfo, Refresh, Workspace};
 #[doc(hidden)]
 pub use cache::without_cache;
+pub use cobaltite_rules::oracle_config::Source as OptionSource;
+
+/// ORACLE_HOME, below which the system configuration file of Pro*COBOL is. The unit tests of this crate do not depend on an
+/// Oracle of the machine; tests/oracle_home.rs has that.
+fn oracle_home() -> Option<PathBuf> {
+    std::env::var_os("ORACLE_HOME").filter(|_| !cfg!(test)).map(PathBuf::from)
+}
+
+/// The encoding of the configuration files of Pro*COBOL: that of the sources.
+fn config_encoding(s: &ParserSettings) -> Option<String> {
+    Some(s.encoding.trim()).filter(|e| !e.is_empty()).map(str::to_string).or_else(cobaltite_core::util::source_encoding)
+}
 
 /// The name of the file which defines a project.
 pub const FILE_NAME: &str = "cobaltite.toml";
@@ -175,19 +187,16 @@ impl Project {
     /// which it passes to Pro*COBOL are the lowest level of them. Where that cannot be (another `sql` than
     /// `none`, the default; an option for Pro*COBOL named there and elsewhere too, see
     /// cobaltite_rules::cobsql::named_twice; NOPREPROCESS with it), the settings are those of the configuration
-    /// with the reason in `refused`, so that the file is not read with them and the reason is told.
+    /// with the reason in `refused`, so that the file is not read with them and the reason is told. The options of the
+    /// configuration files of Pro*COBOL are in them, below all others (cobaltite_rules::oracle_config).
     pub fn settings_with(&self, path: &Path, command_line: &[String]) -> ParserSettings {
         self.settings_from(path, command_line, None)
     }
 
     /// [`Project::settings_with`], with the start of the source from `text` where there is one, else from the file.
     fn settings_from(&self, path: &Path, command_line: &[String], text: Option<&str>) -> ParserSettings {
-        let mut s = self.configured(path);
-        if !command_line.is_empty() {
-            s.precompiler_options.push(command_line.to_vec());
-            self.imply_format(path, &mut s);
-        }
-        match self.with_cobsql(path, s.clone(), text) {
+        let (mut s, format) = self.given(path, command_line);
+        match self.with_cobsql(path, s.clone(), format, text).and_then(|s| self.with_config_files(path, s)) {
             Ok(chosen) => chosen,
             Err(why) => {
                 // An unknown COBALTITE_ENCODING may be refused already (configured): told once.
@@ -199,9 +208,48 @@ impl Project {
         }
     }
 
+    /// The settings of the configuration with the options of the command line, and the format in which the start of the
+    /// file is looked through for PREPROCESS(cobsql).
+    fn given(&self, path: &Path, command_line: &[String]) -> (ParserSettings, cobaltite_api::SourceFormat) {
+        let mut s = self.configured(path);
+        if !command_line.is_empty() {
+            s.precompiler_options.push(command_line.to_vec());
+            self.imply_format(path, &mut s);
+        }
+        // The format may be that of FORMAT=VARIABLE in a configuration file of Pro*COBOL.
+        let format = self.with_config_files(path, s.clone()).map_or(s.format, |s| s.format);
+        (s, format)
+    }
+
+    /// The version of Pro*COBOL for a file, and its options by level, the lowest first, as [`Project::settings_with`] has
+    /// them, with where each is from; `None` where Pro*COBOL is not the precompiler. An error where the settings cannot be
+    /// taken.
+    pub fn precompiler_option_sources(&self, path: &Path, command_line: &[String]) -> Result<Option<(String, Vec<Vec<(String, OptionSource)>>)>, String> {
+        let (s, format) = self.given(path, command_line);
+        let from_command_line = usize::from(!command_line.is_empty());
+        let configured = s.precompiler_options.len() - from_command_line;
+        let s = self.with_cobsql(path, s, format, None)?;
+        if s.sql != cobaltite_api::SqlPrecompiler::Oracle {
+            return Ok(None);
+        }
+        // PREPROCESS(cobsql) puts its level below the others.
+        let cobsql = s.precompiler_options.len() - from_command_line - configured;
+        let source = |level: usize| match level {
+            l if l < cobsql => OptionSource::Cobsql,
+            l if l < cobsql + configured => OptionSource::Project,
+            _ => OptionSource::CommandLine,
+        };
+        let levels = s.precompiler_options.iter().enumerate().map(|(i, l)| l.iter().map(|o| (o.clone(), source(i))).collect()).collect();
+        let version = if s.pro_cobol.is_empty() { cobaltite_grammars::pro_cobol::LATEST } else { s.pro_cobol.as_str() };
+        let release = cobaltite_rules::oracle::release_of(version).ok_or_else(|| format!("unknown version of Pro*COBOL `{version}`"))?;
+        let levels = cobaltite_rules::oracle_config::with_sources(levels, release, &self.root, oracle_home().as_deref(), config_encoding(&s).as_deref())?;
+        Ok(Some((version.to_string(), levels)))
+    }
+
     /// `s` with what PREPROCESS(cobsql) says for the file, see [`Project::settings_with`]: at the start of `text`
     /// where there is one, else of the file as it is saved.
-    fn with_cobsql(&self, path: &Path, mut s: ParserSettings, text: Option<&str>) -> Result<ParserSettings, String> {
+    /// The lines are in `format`.
+    fn with_cobsql(&self, path: &Path, mut s: ParserSettings, format: cobaltite_api::SourceFormat, text: Option<&str>) -> Result<ParserSettings, String> {
         use cobaltite_rules::cobsql::{named_twice, of_source_in, of_text_in, Layout};
         use std::io::Read;
         if s.dialect != cobaltite_api::Dialect::Mf {
@@ -209,7 +257,7 @@ impl Project {
         }
         // What is wrong with them is told when the file is read (cobaltite_backend::session::directives).
         let outside = outside_directives(&s).map(|d| d.outside).unwrap_or_default();
-        let layout = match s.format {
+        let layout = match format {
             cobaltite_api::SourceFormat::Free => Layout::Free,
             cobaltite_api::SourceFormat::Variable => Layout::Variable,
             _ => Layout::Fixed,
@@ -254,6 +302,23 @@ impl Project {
         s.sql = cobaltite_api::SqlPrecompiler::Oracle;
         // No option is in two levels, so their order does not count.
         s.precompiler_options.insert(0, cobsql.precompiler_options);
+        self.imply_format(path, &mut s);
+        Ok(s)
+    }
+
+    /// `s` with the options of the configuration files of Pro*COBOL as the lowest levels of its options: the system
+    /// configuration file below ORACLE_HOME and that which CONFIG= names, a relative one in the folder of the project,
+    /// where the precompiler would be started, in the encoding of the sources (cobaltite_rules::oracle_config).
+    fn with_config_files(&self, path: &Path, mut s: ParserSettings) -> Result<ParserSettings, String> {
+        if s.sql != cobaltite_api::SqlPrecompiler::Oracle {
+            return Ok(s);
+        }
+        let version = if s.pro_cobol.is_empty() { cobaltite_grammars::pro_cobol::LATEST } else { s.pro_cobol.as_str() };
+        // Another version is refused where the settings are taken (cobaltite_backend::session::oracle).
+        let Some(release) = cobaltite_rules::oracle::release_of(version) else { return Ok(s) };
+        let levels: Vec<&[String]> = s.precompiler_options.iter().map(Vec::as_slice).collect();
+        let levels = cobaltite_rules::oracle_config::with_files(&levels, release, &self.root, oracle_home().as_deref(), config_encoding(&s).as_deref())?;
+        s.precompiler_options = levels;
         self.imply_format(path, &mut s);
         Ok(s)
     }

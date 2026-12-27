@@ -45,7 +45,7 @@ fn project(name: &str) -> PathBuf {
 }
 
 fn cobaltite(root: &Path, args: &[&str]) -> (String, String, Option<i32>) {
-    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(args).arg("--project").arg(root).output().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").args(args).arg("--project").arg(root).output().unwrap();
     (String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap(), out.status.code())
 }
 
@@ -266,6 +266,60 @@ fn index_key_has_include_folders() {
     std::fs::remove_dir_all(&root).unwrap();
 }
 
+/// The options of a configuration file of Pro*COBOL (Programmer's Guide 26, 14.8.8) are in the key of the index: an edited
+/// file indexes the programs again. `export`, `find` and `analyze` take `--precompiler-option` too, so CONFIG= of the
+/// command line counts there, and one which cannot be read is told for each program.
+#[test]
+fn index_key_has_the_configuration_file_of_pro_cobol_14_8_8() {
+    let root = std::env::temp_dir().join(format!("cobaltite-project-config-key-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\nsql = \"oracle\"\nprecompiler-options = [\"CONFIG=my.cfg\"]\n").unwrap();
+    std::fs::write(root.join("my.cfg"), "MODE=ANSI\n").unwrap();
+    std::fs::write(root.join("other.cfg"), "MODE=ANSI\n").unwrap();
+    std::fs::write(root.join("src/P.cbl"), "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\nCALL 'C'.\n").unwrap();
+    let callers: &[&str] = &["callers", "C"];
+    find(&root, callers);
+    assert_eq!(indexed_again(&root), ["P.cbl"]);
+    find(&root, callers);
+    assert_eq!(indexed_again(&root), Vec::<String>::new());
+    std::fs::write(root.join("my.cfg"), "MODE=ORACLE\n").unwrap();
+    find(&root, callers);
+    assert_eq!(indexed_again(&root), ["P.cbl"]);
+    // So are those of the command line, whose CONFIG= counts instead.
+    find(&root, &["callers", "C", "--precompiler-option", "CONFIG=other.cfg"]);
+    assert_eq!(indexed_again(&root), ["P.cbl"]);
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
+/// CONFIG= of `--precompiler-option` with `--project` (Programmer's Guide 26, 14.8.8), see
+/// [`index_key_has_the_configuration_file_of_pro_cobol_14_8_8`].
+fn a_configuration_file_which_is_not_there(name: &str, arguments: &[&str]) {
+    let root = project(name);
+    let made = root.join("graph");
+    let output: &[&str] = if arguments[0] != "find" { &["-o", made.to_str().unwrap()] } else { &[] };
+    let (_, errors, _) = cobaltite(&root, &[arguments, output].concat());
+    assert!(!errors.contains("none.cfg"), "{errors}");
+    let (out, errors, _) = cobaltite(&root, &[arguments, output, &["--precompiler-option", "CONFIG=none.cfg"]].concat());
+    assert!(errors.contains("none.cfg of Pro*COBOL: "), "{out}{errors}");
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
+#[test]
+fn export_takes_precompiler_options_14_8_8() {
+    a_configuration_file_which_is_not_there("config-export", &["export"]);
+}
+
+#[test]
+fn find_takes_precompiler_options_14_8_8() {
+    a_configuration_file_which_is_not_there("config-find", &["find", "callers", "BILLING"]);
+}
+
+#[test]
+fn analyze_takes_precompiler_options_14_8_8() {
+    a_configuration_file_which_is_not_there("config-analyze", &["analyze"]);
+}
+
 /// `sql = "oracle:8.0.5"` in a cobaltite.toml is `--sql oracle:8.0.5` (T0187): strict mode reports
 /// the joins of SQL99, which came with 11.1 (14-13 of the Programmer's Guide 11.1), as for
 /// `pro-cobol = "8.0.5"`; one which disagrees with pro-cobol is refused.
@@ -300,4 +354,14 @@ fn sql_with_a_version_in_the_project() {
     assert_ne!(code, Some(0));
     assert!(unknown.contains("unknown version of Pro*COBOL in sql = \"oracle:8.2\"") && unknown.contains("8.0.5, 8.1.5"), "{unknown}");
     std::fs::remove_dir_all(&root).unwrap();
+}
+
+/// The message names each command which takes --project, `test` too, and nothing is done.
+#[test]
+fn project_option_names_its_commands() {
+    let root = project("option");
+    let (out, errors, code) = cobaltite(&root, &["parse", "src/MAIN.cbl"]);
+    let message = "--project is only for check, lint, format, run, test, ir, sql, java, compile, export, find, analyze and rules.";
+    assert_eq!((out.as_str(), errors.trim_end(), code), ("", message, Some(2)));
+    let _ = std::fs::remove_dir_all(&root);
 }

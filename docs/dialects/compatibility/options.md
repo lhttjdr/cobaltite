@@ -29,7 +29,7 @@ For Micro Focus, directives also come from outside the source, in the order of i
 1. `cobol.dir`, in the current folder or else in `etc` of `COBDIR` (not with `NOCOBOLDIR`).
 2. On UNIX alone, by `platform` of the rules, the options `-C` of `$COBDIR/etc/cobopt` and of `COBOPT`, which come between `cobol.dir` and the
    next ones. Without `platform`, either of them is an error.
-3. What `--directives` gives, as in `--directives 'IBMCOMP USE"proj"'`, or `directives` in `[source]` of a
+3. What `--directives` gives, as in `--directives "IBMCOMP USE(proj)"` ([quotation marks by shell](../../using/input/README.md#quotation-marks-on-the-command-line)), or `directives` in `[source]` of a
    `cobaltite.toml`, as in `directives = ["IBMCOMP", 'USE"proj"']`.
 4. `$SET`.
 
@@ -37,7 +37,7 @@ For Micro Focus, directives also come from outside the source, in the order of i
 
 - Order: `--format` or `format` of a `cobaltite.toml` first, then the directives in the order above, `$SET` last.
 - `SOURCEFORMAT` can be given anywhere (HRCDRHCDIR63).
-- `DIALECT` sets FIXED for all dialects but ACU, RM, SAA1 and SAA2 (HRCDRHCDIR2P; RM: GUID-FFB75D4D; HRCDRHCDIR63 names ENTCOBOL). On one line it counts in its order with `SOURCEFORMAT`.
+- `DIALECT` sets FIXED for all dialects but ACU, RM, SAA1 and SAA2 (HRCDRHCDIR2P; RM: GUID-FFB75D4D; HRCDRHCDIR63 names ENTCOBOL). At level 11 only ANS85, BS2000, BS2000-OFFLOAD and ISO2000 do (cyadir of Server Express 2.2 SP1). On one line it counts in its order with `SOURCEFORMAT`.
 - `$SET DIALECT` is allowed only before the first line of COBOL code, and refused later, even where it would change no setting:
   - its page has "$SET: Initial" (HRCDRHCDIR2P);
   - "Initial" means "only allowed on a $SET statement before the first line of COBOL code" (cyadir of Object COBOL 4.1 and Server Express 2.0).
@@ -68,7 +68,7 @@ How a directive of Micro Focus is written (HRCDRHCDIR0X and HHBUCHCOMP08 of Visu
 
 Each of the 369 directives which have a syntax diagram in Visual COBOL 11.0, 376 names with their synonyms (371 of its 430 pages, HRCDRHCDIR01) was compared with the options here, by its name, its `NO` form and the values of its parameter. 103 of them had no rule then (2026-12-17) and were refused as unknown, unless their default form was accepted without effect: 62 for .NET and JVM code (`IL…`, `JVM…`, `JAVA-…`, `DOTNET`, `MANAGED-FNC-PARAM-BY`), which Cobaltite does not produce, and 41 others; those which still have none are refused as unknown.
 
-**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 180 are accepted, 34 are refused in part and 63 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22, `LIBRARIAN` and `PANVALET` too, so are `HOSTARITHMETIC`, `NATIVE-FLOATING-POINT` and `SSRANGE"3"` (see the audit below), and `NCHAR` and `JAPANESE` but at level 1; `PARAMCOUNTCHECK` and `PRESERVECASE` are accepted whole since then, see "Undefined cases refused when they happen", and `KEYCHECK` and `STICKY-LINKAGE` too, see "Run-time directives, second batch", and `RWHARDPAGE`, see "Report pages and Initial directives", and `DIRECTIVES-IN-COMMENTS`, see "Directives in comment lines", and `DBSPACE"MIXED"` (from 2.3 Update 1), see "National and DBCS items of Micro Focus"). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
+**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 179 are accepted, 35 are refused in part and 63 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22, `LIBRARIAN` and `PANVALET` too, so are `HOSTARITHMETIC`, `NATIVE-FLOATING-POINT` and `SSRANGE"3"` (see the audit below), and `NCHAR` and `JAPANESE` but at level 1; `PARAMCOUNTCHECK` and `PRESERVECASE` are accepted whole since then, see "Undefined cases refused when they happen", and `KEYCHECK` and `STICKY-LINKAGE` too, see "Run-time directives, second batch", and `RWHARDPAGE`, see "Report pages and Initial directives", and `DIRECTIVES-IN-COMMENTS`, see "Directives in comment lines", and `DBSPACE"MIXED"` (from 2.3 Update 1), see "National and DBCS items of Micro Focus"). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
 
 How it was tested:
 
@@ -105,7 +105,7 @@ Refused in part (some values, or the `NO` form of a directive which is on by def
 |---|---|---|
 | `ALPHASTART` | HRCDRHCDIR15 | without a value or a number; numbers above 255 (a limit of Cobaltite) |
 | `ANS85` | HRCDRHCDIR18 | `NOANS85`, `ANS85"SYNTAX"` |
-| `ASSIGN-PRINTER` | HRCDRHCDIR1E | without a value, the name of a file ([option-effects.md](option-effects.md)) |
+| `ASSIGN-PRINTER` | HRCDRHCDIR1E | without a value ([option-effects.md](option-effects.md)) |
 | `CALLFH` | HRCDRHCDIR1N | `"ACUFH"`, `"FHREDIR"`, a handler of the user |
 | `CALLSORT` | HRCDRHCDIR1P | without a value |
 | `CHECKDIV` | HRCDRHCDIR1U | `"ILZERO"` |
@@ -125,7 +125,6 @@ Refused in part (some values, or the `NO` form of a directive which is on by def
 | `NCHAR` | HRCDRHCDIR4J | `"1"` |
 | `OOCTRL` | HRCDRHCDIR4U | `-F` |
 | `PERFORM-TYPE` | HRCDRHCDIR53 | `"MVS"` |
-| `PROTOTYPE` | HRCDRHCDIR7K | `"STRICT"`, `"NORMAL"`, `"REQUIRED"` |
 | `RM` | HRCDRHCDIR5R | `"BEEP"` |
 | `SEQUENTIAL` | HRCDRHCDIR5X | `"ANSI"` |
 | `SWITCH-TYPE` | HRCDRHCDIR6V | `"3"` |
@@ -274,7 +273,20 @@ Changed by this test:
       - Java has no DBCS items and refuses them in any case.
     - With `MF:2.3U1` and later, and `MF:18`, which stands for 2.3 Update 2, they are refused after the first line of COBOL code, with the word of the page.
     - Test: `micro_focus_dbspace_set_anywhere_until_2_3_hrcdrhcdir2j` in options.rs.
-  - `ARITHMETIC` by version (since T0399): its page has "$SET: 不可" in 2.2 and 2.2 Update 1 (HRCDRHCDIR1A of each), so with `MF:2.2`, `MF:2.2U1`, `MF:16` and `MF:17` it is refused in any `$SET` and taken from outside the source; "初期" in 2.1 and from 2.2 Update 2 on (test `micro_focus_arithmetic_not_in_set_2_2_hrcdrhcdir1a`).
+  - `ARITHMETIC` in `$SET` depends on the version. Where its page does not let it be there, a value which changes how expressions are evaluated is refused in any `$SET`: give it with `--directives`. One which changes nothing, such as the default `"MF"`, is taken with the warning `PRT003`.
+
+    | Version | `$SET` | Page |
+    | --- | --- | --- |
+    | Object COBOL 4.1 and before | No | cyadir; System Reference of 1994 |
+    | Server Express 1.0 to 5.1, Net Express 3.0 to 5.1 | No | cyadir of Server Express |
+    | Level 13 | No, as levels 12 and 14 | none here |
+    | Level 14, REUZE Developer 6.0d | No | rhcdir1a |
+    | Level 15, Studio Enterprise Edition 6.0 SP1 | No | HRCDRHCDIR1A |
+    | 2.1 | Initial | HRCDRHCDIR1A |
+    | 2.2, 2.2 Update 1; levels 16 and 17 alone | No | HRCDRHCDIR1A |
+    | 2.2 Update 2 and later | Initial | HRCDRHCDIR1A |
+
+    Tests: `micro_focus_arithmetic_not_in_set_cyadir_hrcdrhcdir1a` in options.rs, `arithmetic_in_set_cyadir_hrcdrhcdir1a` in cobaltite-semantics.
 - Tests: `micro_focus_late_initial_directives_t0217` in options.rs and the row of `RWHARDPAGE` in mf_directives.rs; `hard_pages_of_micro_focus` in interp reports.rs; the same pages in Java (`hard_pages_of_micro_focus_hrcdrhcdir5t` in cobaltite-java reports.rs) and compiled (`rwhardpage-hardpg1-mf.cbl`, `rwhardpage-hardpg2-mf.cbl`, since T0228).
 - `DBSPACE"MIXED"` (HRCDRHCDIR2J) is accepted since T0228, from 2.3 Update 1 on, see "National and DBCS items of Micro Focus". `DIRECTIVES-IN-COMMENTS` is accepted since T0226, see "Directives in comment lines", and `SPZERO` since T0232, see "SPZERO".
 
@@ -380,6 +392,14 @@ As `FLAG"SAA"`, `"MVS"` and `"BS2000"` have no icon and no manual has `FLAG"XOPE
 ## FLAGSTD, FLAGMIG and FLAGCD of Micro Focus
 
 `FLAGSTD`, which flags what is not of the given levels and optional modules of the standard of 1985 and, with `O`, its obsolete elements (HRCDRHCDIR3E), changes nothing as long as its flags are not errors, as with `DIALECT"ANS85"`, which sets it with `NOFLAGAS`.
+
+A `DIALECT` after `FLAGSTD` ends it where its list has `NOFLAGSTD`:
+
+- From level 12 on all lists have it but those of ANS85, which sets its own, ACU, RM, SAA1 and SAA2 (HRCDRHCDIRB1 to BC, GUID-890698BF; GUID-04C1CFF2, GUID-FFB75D4D).
+- At level 11 only MF, BS2000, BS2000-OFFLOAD and ISO2000 have it (cyadir of Server Express 2.2 SP1).
+- The same holds for `PROGID-COMMENT`, `COMS85` and the directives which reserve words: a `DIALECT` changes those which its list names in the version, and leaves the others.
+
+`FLAG` and `FLAGSTD` together are refused with `FLAGAS"S"` or `"E"`, where both hold once all the directives before the program are read, so a later `NOFLAG` or `NOFLAGSTD` ends the pair; the reason is that "only one can be used" (HRCDRHCDIR3E). So `DIALECT"ANS85" FLAG"ANS85" FLAGAS"S"` needs `NOFLAGSTD`. Without `FLAGAS"S"` or `"E"` the pair changes nothing.
 
 With `FLAGAS"S"` or `"E"` and the high subset, `FLAGSTD"H"`, it reports by marks taken from the standard itself (ANSI X3.23-1985: the tables of the elements of each module and the list of obsolete elements in Appendix C):
 
@@ -489,7 +509,7 @@ With `IGNOREEXEC` the EXEC statements of the procedure division are comments (GU
 - Both can be in `$SET` anywhere, and come from outside the source too.
 - In fixed format a continued line with text after column 72 is refused with `"CR"`, as the page does not tell whether the literal then goes on to the end of the line; the English pages of Visual COBOL 8.0 and 9.0 and the Language Reference of NetCOBOL 12.2 (1.5.8) tell no more.
 
-`BINLIT"NUMERIC"` and `BINLIT"BOOLEAN"` (GUID-9B910ADC), whether `b""` literals are numbers or booleans, have no effect, as such literals are refused for Micro Focus with either.
+`BINLIT"NUMERIC"`, the default, and `BINLIT"BOOLEAN"` (GUID-9B910ADC) tell whether `b""` literals are numbers or booleans, from the directive on. An item of `PICTURE 1` sets `BOOLEAN` from its description on, also for a `VALUE` before its `PICTURE`. As numbers they are refused; as booleans they are taken with bit items ([note ²³](README.md)) and in a `MOVE` to alphanumeric items. Whether what an item has set still counts in the next program of the source is not told, so the literals are numbers there again. Test: `binlit_guid_9b910adc`.
 
 `SOURCE-ENCODING` (GUID-8D8BB85B) and `RUNTIME-ENCODING` (GUID-12D27CD2): the source is read as the project or `--encoding` tells, a file with the byte order mark of UTF-8 in UTF-8 ([input.md](../../using/input/README.md#byte-order-mark)), but alphanumeric data is encoded as the source is by these directives:
 

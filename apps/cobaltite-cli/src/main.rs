@@ -16,6 +16,8 @@ mod mcs;
 mod probe;
 mod project;
 mod reading;
+mod refusals;
+mod rules;
 mod run;
 mod schema;
 mod sql;
@@ -33,7 +35,7 @@ use cobaltite_cli::{files, report, semantic};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_copybooks::{DialogSystem, Precompiler};
 use cobaltite_parser::{CobolParser, CodeTarget, Dialect, ParseResults, ParserConfig, SourceFormat, TabStops, Words};
-use cobaltite_rules::{Known, Rules};
+use cobaltite_rules::Rules;
 use cobaltite_semantics::ids;
 
 const USAGE: &str = "\
@@ -66,6 +68,10 @@ Commands:
                                    arguments which do not fit.
                                    Uncertain ones may be due to missing
                                    copybooks or unsupported syntax.
+                                   With --json --for run,compile,java (or some
+                                   of them) also everything which these
+                                   commands refuse, without executing anything
+                                   (docs/using/json.md).
   lint <source>...                 Report what check reports, and what is legal
                                    but doubtful, each with the ID of its rule
                                    (docs/using/lint.md). --rule <id>=<severity> sets
@@ -209,9 +215,13 @@ Commands:
                                    each statement or its data flow (default: full).
   analyze --compress none          Write graph.ndjson and upsert.jsonl plain, not
                                    gzip (gzip is the default; ArcadeDB imports it).
-  rules                            Show the rules of --dialect or --rules: the
+  rules [<source>...]              Show the rules of --dialect or --rules: the
                                    value of each, how it is known, and the file
-                                   it is from.
+                                   it is from. With --sql oracle also the
+                                   options of Pro*COBOL in force, with the file
+                                   and line or the option each is from, and the
+                                   EXEC ORACLE OPTION of the sources. With
+                                   --project only these options, for each source.
   help                             Show this text.
 
 Options for layout, flow, uses, check, lint and analyze:
@@ -219,7 +229,7 @@ Options for layout, flow, uses, check, lint and analyze:
                                    of its own (default: one for each CPU). The
                                    output is the same with any number.
 
-Options for check, lint, run, ir, sql, java, compile, export, find and analyze:
+Options for check, lint, run, ir, sql, java, compile, export, find, analyze and rules:
   --project <folder>               Read the sources as the cobaltite.toml in the
                                    folder says, also where it has other settings
                                    for some of the files. Without one, settings
@@ -257,7 +267,11 @@ Options for all commands:
   --precompiler-option <option>    An option of Pro*COBOL, as on its command line:
                                    MODE=ANSI, END_OF_FETCH=100. Only with --sql
                                    oracle. Repeatable; with --project these come
-                                   after its precompiler-options.
+                                   after its precompiler-options. CONFIG=<file>
+                                   reads a configuration file of Pro*COBOL; the
+                                   system one, precomp/admin/pcbcfg.cfg below
+                                   ORACLE_HOME, is read before it if it is there.
+                                   The command rules lists what is in force.
   --dialog-system <mode>           Whose DS-CNTRL.MF of Micro Focus to use if there is
                                    none: graphical, character, or by-names (the
                                    default), which is by the names in the program.
@@ -311,7 +325,7 @@ Options for all commands:
                                    have, and names which are its reserved
                                    words, as far as known. For check these are
                                    problems.
-  --json                           For check, lint, run and test: the outcome as one JSON
+  --json                           For check, lint, run, test and rules: the outcome as one JSON
                                    document on standard output (docs/using/json.md).
   --unspecified <level>|<key>=<level>
                                    What to do where no manual settles what a
@@ -465,8 +479,13 @@ struct Options {
     pro_cobol: Option<String>,
     /// What --sql gave, as it was written, if it was given.
     sql_given: Option<String>,
-    /// Those given with --precompiler-option.
+    /// Those given with --precompiler-option, after those of PREPROCESS(cobsql).
     precompiler_options: Vec<String>,
+    /// How many of them are of PREPROCESS(cobsql).
+    cobsql_options: usize,
+    /// Without --project: those which Pro*COBOL takes by level, the lowest first, with those of its configuration
+    /// files, and where each is from.
+    option_sources: Vec<Vec<(String, cobaltite_rules::oracle_config::Source)>>,
     /// What they and the defaults of Pro*COBOL say.
     oracle: cobaltite_rules::oracle::OracleOptions,
     dialog_system: DialogSystem,
@@ -493,6 +512,8 @@ struct Options {
     /// For lint: those of --rule, as <id>=<severity>, and whether --list-rules was given.
     lint_rules: Vec<String>,
     list_rules: bool,
+    /// For check: the commands of --for, whose refusals it tells too.
+    asked: Vec<refusals::Command>,
     /// Those of --unspecified, after those of the project (docs/unspecified-behaviour.md).
     unspecified: cobaltite_rules::unspecified::Policy,
     /// The arguments of --unspecified as they were given, which a project takes for the points met while
@@ -569,6 +590,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         pro_cobol: None,
         sql_given: None,
         precompiler_options: Vec::new(),
+        cobsql_options: 0,
+        option_sources: Vec::new(),
         oracle: Default::default(),
         dialog_system: DialogSystem::ByNames,
         transactions: HashMap::new(),
@@ -584,6 +607,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         project: None,
         lint_rules: Vec::new(),
         list_rules: false,
+        asked: Vec::new(),
         unspecified: Default::default(),
         unspecified_arguments: Vec::new(),
         index: None,
@@ -792,6 +816,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                 o.unspecified_arguments.push(v);
             }
             "--json" => o.json = true,
+            "--for" => o.asked = refusals::commands(&value(&mut i, a)?)?,
             "--clang" => o.clang = Some(PathBuf::from(value(&mut i, a)?)),
             "--native-lib" => o.native_lib = Some(PathBuf::from(value(&mut i, a)?)),
             "--emit-llvm" => o.emit_llvm = true,
@@ -888,6 +913,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             }
             o.sql = Some(Precompiler::Oracle);
             // No option is in both, so their order does not count.
+            o.cobsql_options = cobsql.precompiler_options.len();
             o.precompiler_options.splice(0..0, cobsql.precompiler_options);
             o.syntax = o.syntax.with_pro_cobol(Some(o.pro_cobol.as_deref().unwrap_or(cobaltite_grammars::pro_cobol::LATEST)))?;
         }
@@ -906,18 +932,34 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         if o.sql != Some(Precompiler::Oracle) && !o.precompiler_options.is_empty() {
             return Err("--precompiler-option is only for --sql oracle.".into());
         }
-        o.oracle = cobaltite_rules::oracle::OracleOptions::of(&[o.precompiler_options.as_slice()])?;
+        // With those of the configuration files of Pro*COBOL below them (cobaltite_rules::oracle_config).
+        let levels = match o.syntax.pro_cobol.and_then(cobaltite_rules::oracle::release_of).filter(|_| o.sql == Some(Precompiler::Oracle)) {
+            Some(release) => {
+                let current = std::env::current_dir().map_err(|e| e.to_string())?;
+                // The unit tests do not depend on an Oracle of the machine; tests/input.rs has that.
+                let oracle_home = std::env::var_os("ORACLE_HOME").filter(|_| !cfg!(test)).map(PathBuf::from);
+                let encoding = cobaltite_core::util::source_encoding();
+                use cobaltite_rules::oracle_config::{with_sources, Source};
+                let source = |i: usize| if i < o.cobsql_options { Source::Cobsql } else { Source::CommandLine };
+                let given = o.precompiler_options.iter().enumerate().map(|(i, option)| (option.clone(), source(i))).collect();
+                o.option_sources = with_sources(vec![given], release, &current, oracle_home.as_deref(), encoding.as_deref())?;
+                o.option_sources.iter().map(|level| level.iter().map(|(option, _)| option.clone()).collect()).collect()
+            }
+            None => vec![o.precompiler_options.clone()],
+        };
+        let levels: Vec<&[String]> = levels.iter().map(Vec::as_slice).collect();
+        o.oracle = cobaltite_rules::oracle::OracleOptions::of(&levels)?;
         // SQLCHECK and COMMON_PARSER count for strict mode too (crate::pro_cobol::Options).
-        o.syntax = o.syntax.with_pro_cobol_options(&[o.precompiler_options.as_slice()])?;
+        o.syntax = o.syntax.with_pro_cobol_options(&levels)?;
         // The release counts for what runs too, as in a project (cobaltite_backend::session::oracle):
         // the options it does not have, and CWH_SQL99, which only 11.2 and later have.
         if let Some(release) = o.syntax.pro_cobol.and_then(cobaltite_rules::oracle::release_of) {
-            o.oracle = o.oracle.for_release(&[o.precompiler_options.as_slice()], release)?;
+            o.oracle = o.oracle.for_release(&levels, release)?;
         }
         // DEFINE= of Pro*COBOL defines a symbol of its conditional precompilation (14-14).
-        o.config.defines.extend(cobaltite_rules::oracle::define_symbols(&[o.precompiler_options.as_slice()]));
+        o.config.defines.extend(cobaltite_rules::oracle::define_symbols(&levels));
         // INCLUDE= of Pro*COBOL gives folders for EXEC SQL INCLUDE only (19c, 14.7.24, GUID-FEDE115B).
-        let include = cobaltite_rules::oracle::include_folders(&[o.precompiler_options.as_slice()]);
+        let include = cobaltite_rules::oracle::include_folders(&levels);
         o.config.sql_include_folders = include.into_iter().map(|l| l.into_iter().map(PathBuf::from).collect()).collect();
     }
     // FORMAT=VARIABLE of Pro*COBOL is the format VARIABLE where no other is given (26, GUID-B054DAC4);
@@ -1190,8 +1232,8 @@ fn start() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    if o.project.is_some() && !matches!(command.as_str(), "check" | "lint" | "format" | "run" | "ir" | "sql" | "java" | "compile" | "export" | "find" | "analyze") {
-        eprintln!("--project is only for check, lint, format, run, ir, sql, java, compile, export, find and analyze.");
+    if o.project.is_some() && !matches!(command.as_str(), "check" | "lint" | "format" | "run" | "ir" | "sql" | "java" | "compile" | "export" | "find" | "analyze" | "rules") {
+        eprintln!("--project is only for check, lint, format, run, test, ir, sql, java, compile, export, find, analyze and rules.");
         return ExitCode::from(2);
     }
     if (!o.lint_rules.is_empty() || o.list_rules) && command != "lint" {
@@ -1202,8 +1244,12 @@ fn start() -> ExitCode {
         eprintln!("--unspecified is only for check, run, test, ir, java and compile.");
         return ExitCode::from(2);
     }
-    if o.json && !matches!(command.as_str(), "check" | "lint" | "run") {
-        eprintln!("--json is only for check, lint, run and test.");
+    if o.json && !matches!(command.as_str(), "check" | "lint" | "run" | "rules") {
+        eprintln!("--json is only for check, lint, run, test and rules.");
+        return ExitCode::from(json::exit::USAGE);
+    }
+    if !o.asked.is_empty() && !(command == "check" && o.json) {
+        eprintln!("--for is only for check --json.");
         return ExitCode::from(json::exit::USAGE);
     }
     if (o.index.is_some() || o.no_cache) && !matches!(command.as_str(), "export" | "find") {
@@ -1233,7 +1279,7 @@ fn start() -> ExitCode {
         "java" => java::cmd_java(&o),
         "compile" => compile::cmd_compile(&o),
         "probe" => probe::cmd_probe(&o),
-        "rules" => cmd_rules(&o),
+        "rules" => rules::cmd_rules(&o),
         "export" => project::cmd_export(&o),
         "analyze" => analyze::cmd_analyze(&o),
         "find" => project::cmd_find(&o),
@@ -1494,6 +1540,16 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
         between_lines = lines;
         shown.diagnostics.extend(more);
     }
+    let mut asked = None;
+    if !o.asked.is_empty() {
+        match refusals::add(o, &mut shown.diagnostics) {
+            Ok((document, is_refused)) => {
+                shown.failed += usize::from(is_refused);
+                asked = Some(document);
+            }
+            Err(code) => return code,
+        }
+    }
     if o.json {
         if show != Show::Lint {
             let (found, certain) = semantic::call_findings(&shown.placed_units);
@@ -1501,7 +1557,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
             shown.diagnostics.extend(found.into_iter().map(|f| semantic::json_finding(f.certainty, f.id, &f.text, f.place)));
         }
         let count = |s: &str| shown.diagnostics.iter().filter(|d| d["severity"] == s).count();
-        let document = serde_json::json!({
+        let mut document = serde_json::json!({
             "version": json::VERSION,
             "command": if show == Show::Lint { "lint" } else { "check" },
             "files": files.iter().map(|f| paths.name(&f.to_string_lossy())).collect::<Vec<_>>(),
@@ -1509,6 +1565,9 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
             "summary": { "errors": count("error"), "warnings": count("warning"), "infos": count("info") },
             "exit": if shown.failed > 0 { json::exit::FOUND } else { json::exit::SUCCESS },
         });
+        if let Some(asked) = asked {
+            document["for"] = asked;
+        }
         if json::print(&document).is_err() {
             return ExitCode::from(json::exit::IO);
         }
@@ -1777,7 +1836,7 @@ fn cmd_format(o: &Options) -> ExitCode {
         let formatted = match (&mut project, &parser) {
             (Some((project, session)), _) => {
                 let full = run::full_name(file);
-                let mut settings = project.settings_for(Path::new(&*full));
+                let mut settings = project.settings_with(Path::new(&*full), &o.precompiler_options);
                 // As run and check read it (Dialect::with_unspecified); format takes no --unspecified, so this
                 // is empty, and as it executes nothing it refuses no point either.
                 settings.unspecified_command = o.unspecified_arguments.clone();
@@ -1925,24 +1984,6 @@ fn cmd_dialects(o: &Options) -> ExitCode {
         eprintln!("{:>8}  {:<8} {}", n, d.full_name(), d.full_title());
     }
     if failed > 0 { ExitCode::from(1) } else { ExitCode::SUCCESS }
-}
-
-fn cmd_rules(o: &Options) -> ExitCode {
-    if !o.storage_known {
-        eprintln!("{}", storage_unknown(o));
-        return ExitCode::from(2);
-    }
-    let widths = |of: fn((&String, &Known)) -> usize| o.rules.known.iter().map(of).max().unwrap_or_default();
-    let width = widths(|(key, _)| key.len());
-    let files = widths(|(_, k)| k.file.len());
-    let mut text = String::new();
-    for (key, k) in &o.rules.known {
-        text += &format!("{key:<width$}  {:<8}  {:<files$}  {}\n", k.evidence.map_or("-", |e| e.name()), k.file, k.value);
-    }
-    for key in o.rules.missing() {
-        text += &format!("{key:<width$}  ?\n");
-    }
-    if std::io::stdout().write_all(text.as_bytes()).is_err() { ExitCode::from(3) } else { ExitCode::SUCCESS }
 }
 
 fn load_expected(path: &Path) -> Result<HashMap<String, String>, String> {

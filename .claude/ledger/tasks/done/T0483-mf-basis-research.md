@@ -58,7 +58,7 @@ Semantics:
 
 Per level:
 - 5.0-12.0 (MF levels 19-24): only with PREPROCESS(BASIS) or P(BASIS) (HRLHLHCOMP0C ja 5.0-11.0; VXx5lDb2L5_aJr7hhpO9UQ). The current code already gates on it.
-- 2.1-4.0 (including the 2.3 J editions and the downstream COBOL Server 2.3J, level 18), SE, NE, OC 4.1, MPE/iX: same statements, but no page names a directive; OC 4.1 prprep implies the compiler handles BASIS itself when no preprocessor is active. The switch at these levels is unspecified.
+- 2.1-4.0 (including the 2.3 J editions level 18), SE, NE, OC 4.1, MPE/iX: same statements, but no page names a directive; OC 4.1 prprep implies the compiler handles BASIS itself when no preprocessor is active. The switch at these levels is unspecified.
 
 What T0484 builds:
 1. Under PREPROCESS(BASIS), fixed format: a BASIS module ahead of copy_include (replacing the refusal at copy_include.rs:321): read the edit control file, require BASIS on line 1, open the subject file, apply DELETE/INSERT by cols 1-6, pass the result to normal preprocessing (COPY/REPLACE), each line keeping its own file:line.

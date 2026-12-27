@@ -552,6 +552,101 @@ impl Library {
     }
 }
 
+/// [MF] The file of Behavior, the metaclass: "Instances of Behavior are Object COBOL classes" (clbeha00).
+pub const BEHAVIOR: &str = "behavior";
+
+/// [MF] The class which a class of the class library inherits from, both by their files: what the page of each has under
+/// "Superclass" (cl...00 of the class library reference of Server Express 4.0 SP2). `None` for Base, for one whose page has
+/// "None" there (clpi3200, cldbpi00), and for what is no class of the library.
+pub fn library_superclass(file: &str) -> Option<&'static str> {
+    Some(match file {
+        // clbeha00, cldepn00, clintr00, clsyst00, clflnm00, clevnt00, clnill00, clmsgf00, cldelg00, clrcrs00.
+        BEHAVIOR | DEPENDENT | "intrnsic" | SYSTEM_DICTIONARY | FILENAME | EVENT | "nil" | MESSAGE_FILE_HANDLER | "delegate" | RECURSIVE_SET => "base",
+        // clcoll00, clentr00, clexpt00, cldbar00.
+        "collectn" | ENTRY_CALLBACK | EXCEPTION_MANAGER | DBCS_ARRAY => DEPENDENT,
+        // clseqn00, clbagg00, clvalu00.
+        "sequence" | BAG | VALUE_SET => "collectn",
+        // clarrd00, cldyar00.
+        "arrayed" | "dynarray" => "sequence",
+        // clarry00.
+        ARRAY => "arrayed",
+        // clchar00, clbyar00.
+        CHARACTER_ARRAY | BYTE_ARRAY => ARRAY,
+        // clordc00, clsrtd00.
+        ORDERED | SORTED => "dynarray",
+        // cldict00, cliset00.
+        DICTIONARY | IDENTITY_SET => VALUE_SET,
+        // clidic00, clsymb00.
+        IDENTITY_DICTIONARY | SYMBOL_TABLE => DICTIONARY,
+        // classn00, clpicx00, clcmp500, clcmpx00.
+        ASSOCIATION | PICX | COMP5 | COMPX => "intrnsic",
+        // clscm500.
+        SCOMP5 => COMP5,
+        // clcmpa00, clpixt00.
+        COMP5_ASSOCIATION | PICX_TO_OBJECT => ASSOCIATION,
+        // clcalb00.
+        CALLBACK => ENTRY_CALLBACK,
+        // clmclb00.
+        THREADED_CALLBACK => CALLBACK,
+        _ => return None,
+    })
+}
+
+/// [MF] Whether a class of the class library is `class`, or inherits from it.
+pub fn library_inherits(file: &str, class: &str) -> bool {
+    file == class || library_superclass(file).is_some_and(|s| library_inherits(s, class))
+}
+
+impl Library {
+    /// [MF] Whether an object reference for objects of `class` can refer to this object: it is of that class, or of one which
+    /// inherits from it (OBJECT REFERENCE without FACTORY, HRLHLHPDF40Q). A class object is an instance of Behavior (clbeha00). Three
+    /// classes are clones, whose instances are those with their template: CobolPicX32 "is equivalent to sending the
+    /// "newClass" message to CobolPicX and specifying a 32 character length" (clpi3200), and PicXToObject and
+    /// CobolComp5Association are Association for keys of 32 characters and of pic x(4) comp-5, with objects as data
+    /// (clpixt00, clcmpa00).
+    pub fn conforms(&self, is_class: bool, class: &str) -> bool {
+        if is_class {
+            return class_object_conforms(class);
+        }
+        let template = |intrinsic, size| Some(Template { intrinsic, size });
+        match (class, self) {
+            (PICX32, Library::Value(t, _)) => Some(*t) == template(Intrinsic::PicX, 32),
+            (PICX_TO_OBJECT, Library::Pair { templates: (key, data), .. }) => *key == template(Intrinsic::PicX, 32) && data.is_none(),
+            (COMP5_ASSOCIATION, Library::Pair { templates: (key, data), .. }) => *key == template(Intrinsic::Comp5, 4) && data.is_none(),
+            _ => library_inherits(self.class(), class),
+        }
+    }
+}
+
+impl Library {
+    /// [MF] Whether this class object is that of `class`, of a class which inherits from it, or of a clone with its template:
+    /// CobolPicX32, PicXToObject and CobolComp5Association are clones themselves (`library_class`), which `class` does not tell.
+    pub fn class_inherits(&self, class: &str) -> bool {
+        let has_template = match (self, library_class(class)) {
+            (Library::Intrinsic(own), Some(Library::Intrinsic(t))) => *own == t,
+            (Library::Association { key, data }, Some(Library::Association { key: k, data: d })) => (*key, *data) == (k, d),
+            _ => false,
+        };
+        has_template || library_inherits(self.class(), class)
+    }
+}
+
+/// [MF] Whether a reference for objects of `class` can refer to a class object, "Instances of Behavior are Object COBOL
+/// classes" (clbeha00), whatever its class is. Only one with FACTORY can refer to the class object of its own class
+/// (HRLHLHPDF40Q; SET of a class-name, HRLHLHPDFC03).
+pub fn class_object_conforms(class: &str) -> bool {
+    library_inherits(BEHAVIOR, class)
+}
+
+/// Why the reference `to`, for objects of `class`, cannot refer to an object of `own`; or, [MF] if `is_class_object`, to the
+/// class object of `own`.
+pub fn does_not_conform(to: &str, own: &str, is_class_object: bool, class: &str) -> String {
+    match is_class_object {
+        true => format!("{to} cannot refer to the class object of {own}, which is an object of Behavior (clbeha00), not of {class} or of a class which inherits from it"),
+        false => format!("{to} cannot refer to an object of {own}, which is not {class} and does not inherit from it"),
+    }
+}
+
 /// [MF] The file of Array of the class library (clarry00).
 pub const ARRAY: &str = "array";
 /// [MF] The file of OrderedCollection of the class library (clordc00).

@@ -126,6 +126,36 @@
 - Bing："OpenTP1 CBLDCTAM FNXR NEXT検索 ハッシュ形式 順序"。製品の概要だけで、これらの点はない。
 - Google：captcha（ステータス 429）。DuckDuckGo：captcha。どちらも回避していない。
 
+<a id="hitachi-opentp1-xatmi-points"></a>
+
+## 日立 OpenTP1：XATMI と TX
+
+**決着していない。** XATMI と TX のページは、いくつかの呼び出しをステータスを示さずに禁じ、いくつかの応答を定めていない。`UTP024` から `UTP029` の点である（[登録済みの点](../unspecified-behaviour.md#登録済みの点)）。
+
+- COBOL言語編 3000-3-D55-A0 と -B0、PCBL0017、PCBL0163 から PCBL0188、PCBL0206、PCBL0207、PCBL0215：
+  - `UTP024`：TX の七つのページは `CBLDCTRN` と併用できないと述べ、`TXCLOSE` と `TXINFORM` のページは述べていない。手引は TX の呼び出し全体について併用を禁じている（下記）。そのステータスはない。
+  - `UTP025`：表 4-2 はトランザクション中の `TXOPEN` を許していない（PCBL0163）が、そのページは繰り返しの呼び出しを許している（PCBL0184）。
+  - `UTP026`：X_OCTET の `LEN` に 0 は設定できない（PCBL0168、PCBL0174）が、`void` のサービスはそのように呼べる（PCBL0017）。
+  - `UTP027`：付録 A.3 は `TPSVCSTART` と `TPRETURN` を `CBLDCRPC` のサービスプログラムでも使えるものに挙げている（PCBL0215）。表 4-2 では、`TPRETURN` は XATMI のサービスプログラムだけのものである。
+  - `UTP028`：サービスプログラムが呼ぶプログラムで `TPRETURN` を呼んではならない（PCBL0174）。
+  - `UTP029`：`TPEOTYPE` は別の型の応答のもの。データのない応答に型はなく、`TPFAIL` なら別のステータスになるはずである（PCBL0168）。
+- プログラム作成の手引 3000-3-D51-A0：OpenTP1 のトランザクション制御の呼び出しと TX の呼び出しは併用せず、どちらか一方に統一する（5.2.3、PROG0197。`UTP024`）。表 5-6 は九つすべてを TX の呼び出しに挙げている。`tpreturn()` のあとの処理の動作は保証しない（5.1.7、PROG0192。`UTP028`）。`dc_rpc_call` が呼ぶ UAP は `tpcall()` を呼べる（PROG0190）。
+- システム定義 3000-3-D52-E0 と -D0：`server_type` が "betran" のサーバのサービス関数は、XATMI の関数を使えない（DEFI0138）。
+- C言語編 3000-3-D54-B0 の `tpcall`（PRGC0174）、`tpacall`（PRGC0171）、`tpreturn`（PRGC0182）、`tpsend`（PRGC0183）、`tx_open`：同じ規則で、反したときの結果はない。英語版の COBOL言語編 3000-3-D55-30(E)：`LEN` の規則は同じ。
+- X/Open：The TX Specification（C504。表 7-1 はトランザクション中の `tx_open` を許す）と The XATMI Specification（C506）。どちらも pubs.opengroup.org（9694999599 と 9694999399）にある。ページの訳の元の文章で、これらの点への答えはない。`reference/` にはない。
+
+**ページの間で食い違うが、決着したもの：**
+
+- トランザクション属性。表 4-2 の注 4 は、`TXBEGIN`、`TXCOMMIT`、`TXROLLBACK` か設定の呼び出しを使う UAP に `atomic_update=Y` を求めている（PCBL0163）。手引は、`TXOPEN` を呼べば `atomic_update` の指定に関係なくトランザクションを開始できると述べている（5.2.2、PROG0196）。`TXOPEN` のある場合とない場合を分けて述べている手引に従う。
+- `TPNOTRAN` で、サービスが受け取らない型のとき。`TPCALL` の注 4 は、例外なしにトランザクションをロールバックだけにする（PCBL0168）。`TPNOTRAN` の説明がトランザクションに影響しないとしているのは、起動したサービスの失敗で、ここでは何も起動しない。注 4 に従う。
+- XATMI では `trn_expiration_time` を 0 以外にしなければならない（5.1.5、PROG0190）が、オペランドは 0 にもできる。`xatmi-services` のある記述に 0 は書けない。
+
+ウェブの検索、2026-12-27：
+
+- Yahoo! JAPAN："OpenTP1 tx_open トランザクション内 dc_trn_begin 併用 エラー"、"OpenTP1 CBLDCTRN TXBEGIN 併用できません 動作"、"OpenTP1 tpcall X_OCTET 長さ 0 TPEINVAL"、"OpenTP1 TPRETURN サブプログラム 呼び出し TPSVCSTART betran"、"OpenTP1 tpreturn 後の処理 保証しません サービス関数 xatmi_cbl"、"OpenTP1 tpcall TPNOCHANGE TPEOTYPE 応答 データ部なし"、"OpenTP1 XATMI COBOL TPCALL TPRETURN TPSVCSTART example"、"XATMI tpcall TPNOCHANGE NULL reply TPEOTYPE"、"OpenTP1 tx_open tx_begin dc_trn_begin 日立 事务 混用 错误"。
+- Google、DuckDuckGo、Bing："OpenTP1 XATMI tpreturn TPSVCSTART betran server_type"。
+- 見つかったのは上のページ、tmphero.org、manualzz.com、scribd.com にある古い版の PDF、ほかの製品（Tuxedo、Enduro/X、Fuxedo）のページ。どれも点を決着させない。
+
 <a id="invalid-zoned-search-terms"></a>
 
 ## IBM と Micro Focus：文字が数字でない数
@@ -308,13 +338,14 @@ IBM の XML のページは、`DECIMAL-POINT IS COMMA` のとき `XML GENERATE` 
 - NIST、NTIS、National Computing Centre またはその後継者によるライセンス、許諾、パブリックドメインの表明。CCVS85 のユーザーガイド自体（NTIS PB89151310）はオンラインで入手できず、Web 検索でも見つかりませんでした。
 - Wayback 上の `cobol_form.htm` の周辺ページ（`vpl/intro.htm`、`vpl/language.htm`、`vpl/vplnotic.htm`）は COBOL スイートの条件に触れていません。`language.htm` は写しが「can be downloaded」と言うだけです。
 
-**組み込みのコピーブック 43 個のうち、6 個は Cobaltite 自身の文章、1 個は Apache License 2.0、36 個はベンダーが印刷した宣言を写したものです。この 36 個のライセンスは見つかりませんでした。** 各ファイルの先頭に出典が書いてあります（`crates/cobaltite-copybooks/builtin`）。
+**組み込みのコピーブック 44 個のうち、7 個は Cobaltite 自身の文章、1 個は Apache License 2.0、36 個はベンダーが印刷した宣言を写したものです。この 36 個のライセンスは見つかりませんでした。** 各ファイルの先頭に出典が書いてあります（`crates/cobaltite-copybooks/builtin`）。
 
 - 事実から書いた自身の文章。マニュアルにあるのは名前で、順序と値は他のページから導きました：
   - `cics/DFHAID.cpy` と `cics/DFHBMSCA.cpy`：名前は CICS TS、値は 3270 Data Stream Programmer's Reference から。
   - `le/CEEIGZCT.cpy` と `le/IGZIGZCT.cpy`：条件トークンを Language Environment Run-Time Messages（SA22-7566）の番号と Programming Guide（SA22-7561）の形式から計算。
   - `mfunit/mfunit.cpy` と `mfunit/mfunit_prototypes.cpy`：先頭に挙げた Visual COBOL 11.0 のページをもとに作成。
-  - この 6 個をプロジェクトのライセンス（BSD-3-Clause）で公開する妨げは見つかりませんでした。ただし名前は IBM の一覧（CICS、Language Environment）と Micro Focus のページから取っており、導いたのは値と順序だけです。したがってその位置付けは、下の写した宣言と同じ未解決の法律問題に含まれます。
+  - `xopen/TPRETURN.cpy`：`TPRETURN` のページが述べている `CALL` と `EXIT PROGRAM`（PCBL0174）。
+  - この 7 個をプロジェクトのライセンス（BSD-3-Clause）で公開する妨げは見つかりませんでした。ただし名前は IBM の一覧（CICS、Language Environment）、Micro Focus のページ、XATMI の仕様から取っており、導いたのは値と順序だけです。したがってその位置付けは、下の写した宣言と同じ未解決の法律問題に含まれます。
 - Apache License 2.0：`mq/CMQV.cpy`、`mq-mqi-nodejs` の値（`lib/mqidefs_*.js`、「Copyright (c) IBM Corporation 1993,2026」）。
   - 条件は満たしています：ライセンスの写し（`builtin/mq/LICENSE-APACHE`）、著作権行、「Changed: turned into COBOL, and without the constants for PCF」という変更の表示。
   - そのリポジトリに `NOTICE` ファイルはないので（GitHub API、2026-12-22）、第 4(d) 項は当てはまりません。
@@ -327,7 +358,7 @@ IBM の XML のページは、`DECIMAL-POINT IS COMMA` のとき `XML GENERATE` 
   - `dialog-character/`（2 個）：Net Express 3.0 の Dialog System マニュアルの 10.1.1.4 節。
   - `dialog/DS-CNTRL.MF`：Micro Focus 自身の `ds-cntrl.mf`（Dialog System 2）のデータ項目。ある学生が COBOL のニュースグループに投稿した展開済みリスト（`reference/README.md`、`ds-cntrl-listing.html`）から取ったものです。名前、PICTURE、値、順序はそのリストと同じで、注記行は Cobaltite のものです。
   - `mq/`（14 個、`CMQV.cpy` 以外）：IBM MQ Application Programming Reference にある MQDLH、MQGMO、MQMD、MQOD、MQPMO、MQTM、MQTMC2 の COBOL 宣言。
-  - `xopen/`（6 個）：X/Open XATMI と TX の仕様の TPINTRO と TXINTRO。
+  - `xopen/`（6 個、`TPRETURN.cpy` 以外）：X/Open XATMI と TX の仕様の TPINTRO と TXINTRO。
   - 条件を読んだマニュアルのどれも、その宣言を複製・再配布する権利を与えていません（下記）。相互運用のためにプログラムが合わせなければならないレコード配置が保護されうるかは法律問題で、マニュアルは答えておらず、この調査でも答えられません。
 
 見つからなかったもの：
@@ -336,7 +367,8 @@ IBM の XML のページは、`DECIMAL-POINT IS COMMA` のとき `XML GENERATE` 
   - Oracle：Pro\*COBOL Programmer's Guide 23 の前付け（上に引用）と Pro\*COBOL Supplement 1.8（A42524-1）の前付け：「provided under a license agreement containing restrictions on use and disclosure and is also protected by copyright law」。
   - IBM：CICS TS 5.3 Application Programming Reference SC34-7402-00 には「© Copyright IBM Corporation 1989, 2015. US Government Users Restricted Rights - Use, duplication or disclosure restricted by GSA ADP Schedule Contract with IBM Corp.」とあり、複製の許諾はありません。
   - Micro Focus：`reference/micro-focus/net-express-3.0` の Net Express 3.0 のページ：「Copyright © 1998 Micro Focus Limited. All rights reserved.」
-  - 条件を読んでいないもの：HiRDB UAP Development Guide と X/Open の仕様。どちらも `reference/` にありません。
+  - X/Open：pubs.opengroup.org にある The TX Specification（C504、1995 年 4 月）と The XATMI Specification（C506、1995 年 11 月）、それぞれの ii ページ："All rights reserved. No part of this publication may be reproduced, stored in a retrieval system, or transmitted, in any form or by any means, … without the prior permission of the copyright owners." どちらも `reference/` にありません。
+  - 条件を読んでいないもの：HiRDB UAP Development Guide。`reference/` にありません。
 
 <a id="characters-across-the-end-of-an-area"></a>
 
@@ -559,7 +591,7 @@ T0200 で拒否している IBM、GnuCOBOL、OpenESQL の指令を監査した�
 <a id="ibm-6-5-manuals"></a>
 ## IBM Enterprise COBOL 6.5：マニュアルと 6.4 からの変更（T0013、2026-12-23）
 
-Enterprise COBOL for z/OS 6.5（2025）の英語の移行ガイド（GC27-8715-04、2026 年 5 月 31 日更新版）と日本語の言語解説書（© 1991, 2025）が `reference/ibm/` に入りました。どちらも Wayback Machine から取得しました。英語の言語解説書（SC27-8713-04）はプログラムでは取得できませんでした。予約語は 6.4 と同じで、文脈依存語が三つ増えています。
+Enterprise COBOL for z/OS 6.5（2025）の英語の移行ガイド（GC27-8715-04、2026 年 5 月 31 日更新版）と日本語の言語解説書（© 1991, 2025）が `reference/ibm/` にあります。どちらも Wayback Machine から取得したものです。英語の言語解説書（SC27-8713-04）もあり、これはウィンドウのあるブラウザーでだけ取得できます（[下](#missing-manuals-browser)）。予約語は 6.4 と同じで、文脈依存語が三つ増えています。
 
 - **ファイルの出所。** `publibfp.dhe.ibm.com/epubs/pdf/igy6lr50.pdf`、`igy6mg50.pdf`、`igy6pg50.pdf` は 404（6.4 のファイル名は `igy6lr40` など）。`www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`、`mg.pdf`、`pgmvs.pdf`、`download/cobolv6r5_en.zip`、`Local_build_files/pdfversion.html` は curl に「IBM notice」ページ（HTTP 403）を返します。IBM Support のページ「Enterprise COBOL for z/OS documentation library」（`ibm.com/support/pages/node/611415`）がこれらのアドレスを載せ、言語解説書を SC27-8713-04 としています。
 - **Wayback Machine、2026-12-23。** `docs/en/SS6SG3_6.5/pdf/mg.pdf`（2026-06-07）、`pgmvs.pdf`、`msg.pdf`、`Ent_COBOL_zos_6_5_LPS.pdf` と、`docs/ja/SS6SG3_6.5/pdf/` の `lrmvs.pdf`（2026-06-08）、`mg.pdf`、`pgmvs.pdf`、`cg.pdf`、`perfguide.pdf`、`msg.pdf` があります。英語の `lrmvs.pdf` は `SS6SG3_6.5` にも `SS6SG3_6.5.0` にもなく、文書一式の zip もありません。6.5 の下の日本語 `mg.pdf` は 6.4 の移行ガイド（GC27-8715-03、2022）なので保存していません。プログラミング・ガイドは取得していません。
@@ -582,7 +614,7 @@ Enterprise COBOL for z/OS 6.5（2025）の英語の移行ガイド（GC27-8715-0
 - **`TYPEDEF` は 6.5 でも潜在的予約語のままです**。6.5 にはこの句があるのにです：日本語の言語解説書 p. 786、オンラインのページ、そして移行ガイドでは `TYPEDEF` と `::` が RFD、「reserved for future development」です（付録 B、pp. 295、298）。`TYPE`、`OPTIONAL`、`OMITTED` は 6.4 ですでに予約語です。`STRONG` は表にありません。
 - **文脈依存語。** 6.4（Table 84、p. 779）は 18 語。日本語の 6.5 版（p. 788）は `IGNORING`（`JSON PARSE`）を加え、オンラインのページはさらに `CODEPAGE`（`ENCODING` 句）と `STRONG`（`TYPEDEF` 句）を加えています。`CODEPAGE` と `IGNORING` は 6.4 版の構文にすでにあり、表に載っていなかっただけです。
 
-探したが見つからなかったもの：上のアドレス、および Wayback Machine のロケール en、de、zh、es、it、ko、pt-br、zh-tw の下の英語の 6.5 言語解説書（fr はアーカイブがオフラインでした）。
+英語の 6.5 言語解説書は、curl では上のアドレスから取得できず、Wayback Machine のロケール en、de、zh、es、it、ko、pt-br、zh-tw の下にもありません（fr はアーカイブがオフラインでした）。
 
 <a id="national-items-of-other-dialects"></a>
 
@@ -652,7 +684,7 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO の草案、Ente
 <a id="rm-run-rules"></a>
 ## RM/COBOL：プログラムを実行する規則（T0040、2026-12-24）
 
-すべてのプログラムが必要とする 6 つの規則を RM/COBOL 12 のマニュアルから決めました。残りの 22 はマニュアルになく、それに依存する部分だけを拒否します（[RM-run.toml](../../../crates/cobaltite-rules/rules/RM-run.toml)）。
+すべてのプログラムが必要とする 6 つの規則を RM/COBOL 12 のマニュアルから決めました。残りの 23 はマニュアルになく、それに依存する部分だけを拒否します（[RM-run.toml](../../../crates/cobaltite-rules/rules/RM-run.toml)）。
 
 - **決まったもの**（Language Reference Manual 第 2 版「LRM」、User's Guide 第 2 版「UG」）：
   - `run.division-by-zero = "undefined"`：ゼロ除算は「always causes a size error condition」で、SIZE ERROR がなければ受け取り側は「are undefined」です（LRM p. 202）。
@@ -807,7 +839,7 @@ CR LF と LF の両方、または単独の CR を含むソースがどの行を
 
 ## 欠けている Language Reference のブラウザーによる再調査（T0435、2026-12-25）
 
-実際のブラウザー（Playwright MCP ツール、ヘッドレス Chromium）で探し直し、これまでの curl、Wayback CDX、WebSearch による調査で見落としていたマニュアルを 9 点見つけました。[reference/README.md](../../../reference/README.md) の T0435 の行にあります。Micro Focus のレベル 2～9 と 13～15、COBOL 3.2 と 3.2J、富士通 NetCOBOL 13、日立の 標準仕様編 は見つかりませんでした。
+実際のブラウザー（Playwright MCP ツール、ヘッドレス Chromium）で探し直し、これまでの curl、Wayback CDX、WebSearch による調査で見落としていたマニュアルを 9 点見つけました。[reference/README.md](../../../reference/README.md) の T0435 の行にあります。Micro Focus のレベル 2～9 と 13～15、COBOL 3.2 と 3.2J、富士通 NetCOBOL 13、日立の 標準仕様編 は見つかりませんでした。ウィンドウのあるブラウザーではさらに見つかり（[下](#missing-manuals-browser)）、レベル 14 の言語を持つ言語リファレンスもあります。
 
 見つかったもの：
 
@@ -850,7 +882,7 @@ Yahoo! JAPAN での検索と結果：
   - `microfglobal.http.internapcdn.net/…/acu/900/`：なし。`supportline …/ACU/901/`：ヘルプなし。
   - 9.0～9.2.4 の CHM：なし。
   - `www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`：なし。
-- www.ibm.com（ブラウザー）：`docs/en/cobol-zos/6.5.0?topic=resources-download-pdfs` と `lrmvs.pdf` は 403（"IBM notice: The page you requested cannot be displayed"）。回避していません。
+- www.ibm.com（ブラウザー）：`docs/en/cobol-zos/6.5.0?topic=resources-download-pdfs` と `lrmvs.pdf` は、ヘッドレスのブラウザーには 403（"IBM notice: The page you requested cannot be displayed"）。ウィンドウのあるブラウザーでは取得できます（[下](#missing-manuals-browser)）。
 - publibfp.dhe.ibm.com：`igy3lr00`、`igy3lr20`、`igy5lr11` は 200（取得済み）。`igy5lr00`、`igy5lr01`、`igy5lr10`、`igy5lr12`、`igy5lr13`、`igy5lr21`、`igy3lr01`、`igy3lr21`、`igy6lr41`、`igy6lr5`、`igy6lr50`～`igy6lr54`、`igy65lr`：404。
 - resources.global.fujitsu：`b1wd-1361/{07..10}z000/`：404。`b1wd-36{90..95,99}`、`b1wd-37{00..15}` `/01z000/`：3695 はリリース情報 V13.0.0、3699 は NetCOBOL Studio ユーザーズガイド V13.0、3704 と 3708 は他の製品、残りは 404。リリース情報とマニュアル体系（B1WD-3696）によると、V13 のマニュアルは製品の中で読むオンラインマニュアルです（"NetCOBOLソフトウェア説明書" の "マニュアルの参照と検索方法"）。
 - archive.org の詳細検索（タイトル "micro focus" AND cobol、"net express"、"server express"、"object cobol"、"cobol/2"、主題 "micro focus"）：
@@ -1318,7 +1350,7 @@ Yahoo! JAPAN での検索と結果：
 
 直接開いたか調べた場所：
 
-- www.ibm.com：curl で `docs/en/ssw_ibm_i_{61,71,72,73,74,75,76}/{pdf,rzasb}/sc092539.pdf`、ブラウザで `docs/en/i/7.5` と `…/ssw_ibm_i_75/pdf/sc092539.pdf`：すべて 403（「IBM notice: The page you requested cannot be displayed」）。2026-12-14 に取得した 7.3 も同じ。回避していません。
+- www.ibm.com：curl で `docs/en/ssw_ibm_i_{61,71,72,73,74,75,76}/{pdf,rzasb}/sc092539.pdf`、ブラウザで `docs/en/i/7.5` と `…/ssw_ibm_i_75/pdf/sc092539.pdf`：すべて 403（「IBM notice: The page you requested cannot be displayed」）。2026-12-14 に取得した 7.3 も同じ。ウィンドウのあるブラウザーでは 7.5 の 2 冊を取得できます（[下](#missing-manuals-browser)）。
 - public.dhe.ibm.com `systems/power/docs/systemi/`：フォルダ v5r2、v5r3、v5r4、v6r1。`sc092539.pdf` は v5r3、v5r4、v6r1 で 200、v7r1 で 404。
 - docs.rocketsoftware.com：検索 API（`/api/khub/clustered-search`）と、map `_5rpVTQ1O1eamOr8WSvEng`（10.5.1）、`nB056o8QN_tlVXpGJ0JQxA`（11.0）、`XZsV4h7bA0F89o33e9VSfg`、`MA~LdmBdIIA1lRPg6XFJQQ`、`0jWKypVyvYO34jj8uIBTMw`（10.5.x のリリースノート）の目次。トピックの閲覧ページはヘッドレスでは「Skip to main content」しか出ないので、本文は `/api/khub/maps/<map>/topics/<topic>/content` から取りました。
 - www.microfocus.com `documentation/extend-acucobol/acumanuals1010/`（ブラウザ）：opentext.com へリダイレクト。Wayback CDX：`acumanuals1021` は 2020、2022、2024 年。`acumanuals1011` はなし。`1011/` と `1021/` は 2023 から 2025 年の Web ヘルプのページ。
@@ -1575,6 +1607,38 @@ EC2 ビルド マシンでの実測（`tools/oracle-db.sh` のコンテナ、Ora
   - Google：`/sorry/`（HTTP 429）、回避せず。DuckDuckGo：画像の確認が出て、通過せず。
   - docs.rocketsoftware.com：Enterprise Developer 8.0 の BKFHFHNAMES015 は 404。
 
+<a id="mf-assign-qualified-external"></a>
+
+## Micro Focus：ASSIGN"EXTERNAL" のときの ASSIGN 句の修飾された名前
+
+`ASSIGN"EXTERNAL"` のとき `ASSIGN TO PRINTER N OF G` がどのファイルを指すかは、どのページにも書かれていません。点 `UFI026` です。
+
+- 手元のマニュアル（`reference/micro-focus/` のすべての版）で、`external-file-reference`、`外部ファイル参照`、および `OF` か `IN` の付いた `ASSIGN` を検索：
+  - Enterprise Developer 10.0 と 11.0（日本語）の HRCDRHCDIR1D：`EXTERNAL` のとき、句には外部ファイル参照があります。
+  - Enterprise Developer 11.0（日本語）の BKFHFHNAMES006：外部ファイル参照は COBOL の語で、最後のハイフンの後だけが有効です。
+  - Enterprise Developer 2.1 から 11.0 の HRLHLHPDF209 と、COBOL for UNIX 5.0 の言語リファレンス（`language-reference-29.htm`）："All data-names can be qualified"。外部ファイル参照については何も書かれていません。
+  - `OF` か `IN` の付いた `ASSIGN` 句の例はありません。
+- ブラウザー（Playwright MCP、2026-12-26）：
+  - Yahoo! JAPAN で英語、日本語、中国語、および `site:docs.rocketsoftware.com` を付けて検索：Reuze 6.0d の lhpdf209、Visual COBOL 4.0 の BKFHFHNAMES006、Server Express の fhname、cyadir、emsynt、9.0 の ASSIGN のページ。結果には既知の文しかありません。
+  - Bing：無関係なページだけ。Google：`/sorry/`（HTTP 429）、回避していません。DuckDuckGo：画像の確認、通過していません。
+
+<a id="mf-assign-console-with-name"></a>
+
+## Micro Focus：ファイル名の前の KEYBOARD と DISPLAY
+
+名前の付いた `ASSIGN TO KEYBOARD` または `DISPLAY` のファイルの編成について、Object COBOL 4.1 と Server Express 2.0 から 5.1 のページは食い違っています。点 `UFI029` です。ほかの版では語を無視します。
+
+- 行順。`:CI:` か `:CO:` になるのは名前がないときだけ：prdevc。Object COBOL 4.1 の 16.2.1、Server Express 2.0、2.2、4.0 SP1、4.0 SP2、5.0、5.1 の 15.2.3。2.2 と 4.0 SP1 のページは同じバイトです。後ろの名前で編成が変わるかどうかは、どのページにもありません。
+- 後ろに名前があれば "that keyword is ignored"。編成については何も書かれていません：
+  - Object COBOL 4.1、Server Express 1.0 から 2.2 SP1、Net Express 3.0 から 4.0 の lrpdf2。Server Express 4.0 SP1 から 5.1、Net Express 5.0 と 5.1 の lhpdf209。
+  - REUZE Developer 6.0d の lhpdf209（レベル 13 と 14 用）。
+  - 1994 年の COBOL for UNIX の `language-reference-29.htm`（3.2 用）。Enterprise Developer 2.1 から 11.0 の HRLHLHPDF209 と、12.0 のページ。
+- 検索して結果がなかったもの：COBOL 3.2、COBOL for UNIX、Net Express、Enterprise Developer、Visual COBOL のマニュアルで、prdevc か、この 2 語の編成を述べるほかのページ。すべてのマニュアルの fhorgs、BKFHFHORGS、HHFLCHFILE。
+- ミラー `https://www.amc.rocketsoftware.co.jp/manuals/`：`SE51`、`SE50`、`SE40`、`SE40SP2`、`SE22/books` には `prdevc.htm` があります。`NE`、`NE31`、`NE40`、`NE50`、`NE51` は 404 です。
+- ブラウザー（Playwright MCP、2026-12-26）：
+  - Bing で prdevc の文を検索：このミラーの Server Express 4.0 SP2 のページだけ。
+  - Yahoo! JAPAN で英語、日本語、中国語、および `site:docs.rocketsoftware.com` を付けて検索：GnuCOBOL のページと、Micro Focus のファイル名とファイル編成のページだけで、この点の記述はありません。
+
 <a id="mf-dialect-rm-storage-t0596"></a>
 
 ## RM/COBOL と DIALECT"RM"：SYNCHRONIZED の FILLER バイト（T0596、2026-12-26）
@@ -1636,8 +1700,8 @@ Net Express 3.0 と Server Express 1.0 からは、マニュアルで決まっ�
   - `same_proc_excl_detection` の既定は FALSE で、このような `OPEN` を検査しません（3.2 のリリースノートの "Detection of multiple OPENs"、System Reference Vol 2 の p. 19）。
   - Object COBOL 4.1 の fhexfh の "Opening a File More Than Once"：複数のファイルが 1 つの物理ファイルを同時に開けます。fhmusr の 6.7.3：一方の `CLOSE` で他方のロックが失われることがあります。
   - 一方が書いたものを他方が読めるか、最後にファイルに何が残るかを述べたページはありません。レベル 10 より前のマニュアルにもそれ以上の記述はありません。
-- `AUTOLOCK`（HRCDRHCDIR1F）と `FILESHARE`（HRCDRHCDIR36）：`INPUT`、`I-O`、`EXTEND` の既定が排他ではなく自動ロックになるので、表が許す組み合わせが増えます。これは決まっていますが、ここでは実装していません。
-- 指令 `MS` の `LOCKING`（HRLHLHDMSO01U913、HRLHLHDMSO01U914）：順ファイルは `EXCLUSIVE` です。相対ファイルと索引ファイルの既定は、現在のレコードをロックする `AUTOMATIC` で、複数のロックを持つ `MANUAL` も指定できます。`NO LOCKING` は `EXCLUSIVE` です。レコードのロックはここでは実装していません。
+- `AUTOLOCK`（HRCDRHCDIR1F）と `FILESHARE`（HRCDRHCDIR36）：`INPUT`、`I-O`、`EXTEND` の既定が排他ではなく自動ロックになるので、表が許す組み合わせが増えます。
+- 指令 `MS` の `LOCKING`（HRLHLHDMSO01U913、HRLHLHDMSO01U914）：順ファイルは `EXCLUSIVE` です。相対ファイルと索引ファイルの既定は、現在のレコードをロックする `AUTOMATIC` で、複数のロックを持つ `MANUAL` も指定できます。`NO LOCKING` は `EXCLUSIVE` です。
 - プログラムによって `AUTOLOCK`、`FILESHARE`、`MS`、`LOCKING` が違う `EXTERNAL` ファイル：上のページにも `EXTERNAL` 句（HRLHLHPDF409）にも、どのプログラムのものが有効かは書かれていません。結果がそれで決まる `OPEN` だけを拒否します。
 - ウェブ、2026-12-26：`same_proc_excl_detection` と、同じ実行単位でファイルを 2 度開いたときの 9/065 を、英語、日本語、中国語で検索しました。
   - Yahoo! JAPAN：amc.rocketsoftware.co.jp の Server Express の索引（上の mgrunt）と KB 14631。
@@ -1661,8 +1725,67 @@ Net Express 3.0 と Server Express 1.0 からは、マニュアルで決まっ�
   - 状態 "file locked"、9/065：User Guide p. 36。
 - `UFI024` は 1 つの実行単位の 2 つのファイルについての点で、ここには当てはまりません。
 - レベル 10 より前には専用のページがありませんが、`changes.1.html` の同じ箇所が 3.2 より前の製品の動作を述べています："Previously, requests from a different run unit only were verified."（以前は、別の実行単位からの要求だけを検査していました）。これが根拠です。
-- `AUTOLOCK`、`FILESHARE`、`MS` で 2 つ目の実行がどうなるかも決まっていますが（レコード ロック、状態 9/068）、ここでは実装していません。
+- `AUTOLOCK`、`FILESHARE`、`MS` で 2 つ目の実行がどうなるかも決まっていますが（レコード ロック、状態 9/068）、2 つの実行の間では実装していません。
 - どのページにもない、Cobaltite 自身の事柄：ロック用のファイルの名前と、ロックを作れない場合の動作。
+
+<a id="mf-record-locks"></a>
+
+## Micro Focus：共有ファイルとレコードのロック（2026-12-26）
+
+`LOCK MODE`、`SHARING`、`WITH LOCK`、指令によって誰と誰が同時にファイルを開けるか、`READ` がどのロックの句を持てるか、レコードがいつロックされ、いつ解除されるかは、マニュアルで決まっています。決まっていない点は下に挙げます。
+
+- ファイルの共有のしかた：
+  - Visual COBOL 2.3 Update 2 の BKFHFHSHAFS002（Server Express 4.0 SP2、5.0、5.1 の fhshaf）と HRLHLHCPRO01U019 に順序があります。`OPEN` の `SHARING`、`SELECT` の `SHARING`、`WITH LOCK`、`LOCK MODE`、モードの順です。
+  - HRLHLHPDFA07 の `OPEN` の表 14-3 は、どの `OPEN` が成功するかを示します。`INPUT` 以外の `SHARING WITH ALL OTHER` に `LOCK MODE` が必要なことも書いています。
+  - HRLHLHPDF209（`SELECT` の `LOCK MODE`）と HRCDRHCDIR5R（`RM`）。
+- `READ` の句：
+  - Visual COBOL 2.3 Update 2 の HRLHLHPDFB03、書き方 1 から 5 とその構文規則（以降の版では HRLHLHPDFB02）。
+  - HRLHLHPDF611 の表 10-5 から 10-7。複数レコードの手動ロックでの `READ WITH LOCK` は、このページと Visual COBOL 12.0 にありますが、HRLHLHPDFB03 は `WITH KEPT LOCK` だけを挙げています。ここでは受け付けます。
+  - メッセージ COBCH0350 から COBCH0352：HRERRHSERR9V、HRERRHSERR9W、HRERRHSERR9X。
+- `COMMIT` と `ROLLBACK`：HRLHLHPDF808、HRLHLHPDFB06。
+- 1 つのページの中で矛盾する 2 つの規則：HRLHLHPDFA07 では、`OUTPUT` で開いたファイルと、`EXTEND` で開いた相対ファイルか索引ファイルは常に排他ですが、その表は `SHARING WITH ALL OTHER` か `READ ONLY` があればほかが開くことを許します（`UFI025`）。
+- 行順ファイルの `LOCK MODE`：HRLHLHPDF209 と HRLHLHPDF611 の表では「注記」ですが、HRLHLHPDF611 の本文と BKFHFHSHAFS002 はこのようなファイルの共有に触れています。句のページに従います。
+- ナレッジベース（community.rocketsoftware.com）：KB 4038（`REWRITE` は直前に読んだレコードのロックを解除する）、KB 4543 と KB 7229（1 つの実行単位の中の 9/068）、KB 7274（予期しない 9/068）。
+- ほかに読んだもの：Enterprise Developer 6.0、8.0、11.0 と Visual COBOL 11.0、12.0 の同じ章、Net Express 3.1、Server Express 2.0 と 5.1 WP2、Object COBOL 4.1 の fhmusr、MPE COBOL 5.0 のシステム リファレンス。
+- レコードのロックについて、どのページでも決まっていないこと：`READ IGNORE LOCK` が空いているレコードをロックするか（`UFI034`）、`UNLOCK` と実行単位の別の `SELECT` のロック（`UFI036`）、失敗した操作が単一のロックを解除するか（`UFI035`）、`SHARING` だけによってほかが開けるファイルで何がロックされるか（`UFI033`。HRLHLHCPRO01U019 は `READ ONLY` と `ALL OTHER` でレコードのロックが「有効」だとし、HRLHLHPDF209 は `SHARING` がロックの有効性を決めるとしますが、どちらもロックする `READ` を挙げていません）、9/068 の後の `RELATIVE KEY`（`UFI037`、下記）、ロックされたレコードに対する `SORT USING`（その `OPEN` を拒否します）。
+- `RETRYLOCK`（HRCDRHCDIR5P）の記述は 2 通りあります：
+  - Enterprise Developer 2.1 から 2.3 と、Object COBOL 4.1 および Server Express 1.0 から 5.0 の cyadir：ファイルに `FILE STATUS` 項目があり、そのファイルに対する宣言が特に指定されていない場合にのみ有効です（「no declarative specifically for that file」）。
+  - 2.3 Update 1 以降、11.0 まで：次のすべてを満たす場合は無効です。ファイルに `FILE STATUS` がある、ファイルに宣言がある、`RM` が設定されている。
+  - モードに対する `USE` は、そのファイルに特に指定したものではありません。後の記述はこれに触れていません。同じように読み、このような `READ` は待つものとします。
+- `READ NEXT` が 9/068 になった後の `RELATIVE KEY`（`UFI037`）：
+  - HRLHLHPDFB03（以降の版では HRLHLHPDFB02、Net Express と Server Express では lrpdfb）：`READ` は「the relative record number of the record made available」を収め、「if no exception condition exists, the record is made available in the record area」です。ロックされたレコードの後、位置はそのレコードに残り、次の `READ` がそれを利用可能にします。
+  - BKFHFHSHAFS010：ロックされたレコードも、レコード領域に入ります。
+  - Server Express 2.0 と 4.0 SP2 の fhexfh：`READ` が返すのは状態、長さ、相対バイトアドレスです。相対キーは入力にだけ挙がっています。MPE COBOL 5.0 のシステム リファレンス 1-30 は、失敗した操作の後の相対バイトアドレスを未定義としますが、キーには触れていません。
+  - HRLHLHPDF40I は、失敗した `READ` の後、`DEPENDING ON` の項目が変わらないとします。`RELATIVE KEY` についてこのような文はありません。
+  - `reference/micro-focus`、`rm-cobol`、`microsoft`、`iso`、`acucobol` のうち、相対キーとロックまたは失敗に触れた文のあるすべてのページ：これ以上のものはありません。
+  - ウェブ、2026-12-27、ブラウザーのウィンドウで Google、Bing、Yahoo! JAPAN、英語、日本語、中国語：`"RELATIVE KEY" READ NEXT record locked 9/068`、`相対ファイル READ NEXT ロック 9/068 RELATIVE KEY 値`、`相对文件 READ NEXT 记录锁定 68 RELATIVE KEY 值`、docs.rocketsoftware.com と amc.rocketsoftware.co.jp の `site:`。見つかったのは上の `READ` のページと状態の一覧です。docs.rocketsoftware.com のページは本文を表示せず、microfocus.com の古いアドレスはトップ ページに移り、DuckDuckGo は CAPTCHA を求めます。
+- 1 つの実行単位の 2 つのファイルが互いのロックを見るか：HRFLRHEXFH1W の `RUNITLOCKDETECT`。既定は Visual COBOL と Server Express 5.0 で ON、Server Express 4.0 SP2 までと Net Express 3 で OFF です。Net Express 4.0 から 5.1 のページは手元にありません。
+- ウェブ、2026-12-26：
+  - WebSearch、英語、日本語、中国語：`9/068 READ WITH LOCK LOCK MODE IS MANUAL REWRITE releases`、`RUNITLOCKDETECT same run unit`、`レコードロック 9/068 REWRITE ロック解除`、`文件共享 记录锁 9/068`、`COBCH KEPT LOCK`。`UNLOCK file opened twice same run unit`、`WITH LOCK versus WITH KEPT LOCK`、`IGNORE LOCK AUTOMATIC`、`line sequential LOCK MODE strict_file_locking` では何も見つかりませんでした。
+  - Yahoo! JAPAN：ナレッジベースの記事 1 件と Server Express 5.0 の cyadir。Bing：役に立つ結果なし。
+  - Google は CAPTCHA（429）、DuckDuckGo はボットの確認を返しました。どちらも回避していません。
+  - amc.rocketsoftware.co.jp で 404：ファイル共有の操作手順の 7 ページ（VC23U2、VC110、ED60）と NX50/rhexfh1w.htm。microfocus.com の写しはアクセスを拒否します。
+- 調べていないもの：Level II のマニュアル（PDF）、`reference/microsoft` の詳細。
+
+<a id="mf-read-previous"></a>
+
+## Micro Focus：READ PREVIOUS（2026-12-27）
+
+`READ PREVIOUS` がどこから始まり、何を読み、その後に何を使えるかは、`READ` のページで決まっています。決まっていないことが 1 つあります。
+
+- **`READ PREVIOUS` で最初のレコードより前にレコードが見つからなかった後、`READ NEXT` がどのレコードを読むか**（`UFI038`）。次の順次の `READ` は「must be a READ NEXT statement, if AT END occurred because no previous logical record existed」です。どのレコードかを述べた文はなく、ほかの規則は一致しません。成功しなかった `READ` の後は「no next record has been established」であり、`READ` の後の位置は次のレコードに進むので、レコード 1 の `READ` の後ならレコード 2 になります。
+
+次の点は、ページの文言から読み取ったものです。
+
+- **状態 02 は、`READ PREVIOUS` でも次のレコードについてのものです。** HRLHLPDF613U904：「For a READ statement, the key value for the current key of reference is equal to the value of the same key in the next record within the current key of reference.」ページに例外はありません。COBOL 2002 の草案（FCD 1989:2001、READ、規則 24）は `PREVIOUS` では前のレコードとしていますが、製品のマニュアルに従います。
+
+読んだページ：Enterprise Developer 2.1 から 4.0 の日本語版の HRLHLHPDFB03（2.1 の英語版と 6.0 から 11.0 では HRLHLHPDFB02）、Object COBOL 4.1、Net Express 3.0、Server Express 1.0、2.0、4.0 SP2 の lrpdfb、MPE/iX 5.0 の Micro Focus COBOL の Language Reference。規則は同じです。ほかに HRLHLHPDF612（ファイル位置指示子）、HRLHLHPDFC05（`START`）、HRLHLPDF613U908（状態 46）と、Object COBOL 4.1 の fhexfh。後者の `READ PREVIOUS` の操作は相対ファイルと索引ファイルのためのものです。1984 年と 1985 年の Level II のマニュアルに `PREVIOUS` はありません。
+
+ウェブ、2026-12-27、ブラウザーのウィンドウで、英語、日本語、中国語：`"READ PREVIOUS" "READ NEXT" COBOL "AT END" beginning of file first record "Micro Focus"`、`COBOL READ PREVIOUS 先頭 AT END条件 その後 READ NEXT 最初のレコード 索引ファイル`、`COBOL READ PREVIOUS 文件开头 AT END 之后 READ NEXT 第一条记录 索引文件`、および docs.rocketsoftware.com、community.rocketsoftware.com、amc.rocketsoftware.co.jp への `site:` 検索。
+
+- Google、Yahoo! JAPAN、DuckDuckGo が示すのは上の `READ` のページと他社のページです。Yahoo! JAPAN にはナレッジベースの関連する記事が出ません。Google はこの 3 つのサイトのページを示しませんでした。
+- Bing は `site:` 検索にパズルを返しました。回避はしていません。
+- Revolve の付録 B（microfocus.com、`Revolve/tps62/mascod.htm`）は Micro Focus COBOL と他の製品の状態を比べていますが、ファイルの先頭での `READ PREVIOUS` はありません。
 
 <a id="micro-focus-call-convention-1024-t0595-2026-12-26"></a>
 
@@ -1678,7 +1801,7 @@ Net Express 3.0 と Server Express 1.0 からは、マニュアルで決まっ�
   - HRLHLHPDF205（`CALL-CONVENTION`）、HRLHLHPDF804（`CALL`）、HRLHLHDPF602（見出し）。規則が違うと COBOL システムは "may become corrupt" です（`UCA019`）。値を返さないプログラムに `GIVING` を使うのは誤りです（HRLHLHPDF804）。`CALL` に `RETURNING` があるとき必ず持たなければならないのは呼び出しプロトタイプだけです（HRLHLHDPF602）。
 - 任意の型の項目、`DIALECT"RM"` のないプログラム：sjz1742952238557（日本語は GUID-DE0AF376）：
   - `CALL` の `GIVING` の後では、1024 のときだけです："CALL statements must have a numeric RETURNING/GIVING argument. The RM/COBOL feature of any type for RETURNING/GIVING arguments is not supported except when the 1024 call-convention is specified"。
-  - 見出しでは："Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)"。日本語では「文字データ項目」なので、ポインタとオブジェクト参照のことではありません。1024 では拒否します。プロトタイプはここではまだ働きません。
+  - 見出しでは："Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)"。日本語では「文字データ項目」なので、ポインタとオブジェクト参照のことではありません。ページはプロトタイプの種類を述べていないので、同じソースにあるそのプログラムの名前のものなら、`EXTERNAL` のものも `PROTOTYPE` のものも数えます。なければ見出しを拒否します。
 - 標準の規則では、見出しの `RETURNING` の数字でない項目を引き続き受け付けます。上の文は RM/COBOL からの移行についてのもので、ほかのページはこれと一致しません：
   - HRLHLHDPF602（以前は `lrpdf6.htm`、`lhpdf602.htm`）、Net Express 3.1 から 5.1、Server Express 2.0 から 5.1、Mainframe Express 2.5 と 3.0、Studio Enterprise Edition 6.0、Enterprise Developer と Visual COBOL 2.1 から 11.0（英語と日本語）：`RETURNING` の項目は、`REDEFINES` のない連絡節のレベル 01 または 77 の項目で、`USING` の項目ではありません。字類と大きさ（8 バイト。後の本では 32 ビットで 4 バイト）が決められているのは `BY VALUE` の項目だけです。システム領域より大きいとシステムが壊れることがあります。
   - HRLHLHPDF620S007（Net Express 5.0 の `lhpdf620.htm`）：戻り項目の一方が集団項目なら、もう一方は同じ大きさの集団項目か英数字項目です。HRLHLHPDF620 によれば、これらの規則は `INVOKE`、関数、プログラム プロトタイプのある `CALL` で検査されます。呼び出し規則には触れていません。
@@ -1734,7 +1857,8 @@ Micro Focus には 2 種類あります。呼び出しプロトタイプ（`PROG
 - 構文と場所：HRLHLHPDFX02、HRLHLHPDF101（Server Express 4.0 SP1 の図 `lhpdf111`、`lhpdf112`、`lhpdf119`、`lhpdfx20`）、HRLHLHCPRO01U905。Net Express 3.0 と 3.1、Server Express 1.0、2.0、2.2 SP1 の本に `IS PROTOTYPE` はありません。
 - プロトタイプは実行されません：HRLHLHPDF601。
 - `CALL` の規則：HRLHLHDPF602（形式 2）、HRLHLHPDF804、HRLHLHPDF902。例は HRLHLHEXAM02、HHCLCHCALL12 から HHCLCHCALL15、HHCLCHCALL17。2.1（英語）、2.3 Update 2、11.0、12.0 で同じです。
-- `PROTOTYPE`：HRCDRHCDIR7K。`REQUIRED`、`OPTIONAL`、重大度は 6.0 からのページにだけあります。
+- `PROTOTYPE`：HRCDRHCDIR7K。`REQUIRED`、`OPTIONAL`、重大度は 6.0 からのページにだけあります。`STRICT` はパラメータの属性をプロトタイプから写しません。`DELIMITED` の複写がその属性に入るかどうかは書かれていないので、拒否します。
+- `CALL ... AS`：HRLHLHPDF804（形式 2）、HRLHLHPDF206（プログラム指定子）、HRLHLHPDF620S001 から HRLHLHPDF620S008（適合）、HRLHLHDPF602（パラメータが受け取るもの）。`BY VALUE` について、HRLHLHPDF620S005 は `COMPUTE` と `SET` の規則、HRLHLHDPF602 は変換しない複写としているので、記述の違う項目は拒否します。`NESTED` の変換は HRLHLHDPF602 にはなく、Server Express 4.0 SP2 の lhpdf602 にあります。オブジェクト参照のクラスは、`RETURNING` の後（HRLHLHDPF602、HRLHLHPDFC03）と `CALL ... AS` の引数（HRLHLHPDF620S004）では条件ですが、呼び出しプロトタイプの引数では条件ではありません。
 - 合わないものはレベル E のエラーで（HHCLCHCALL12 の `*1059-E`）、その後もコードは作られます（Server Express 4.0 SP2 の `emsynt` 2.1、HRERRHSERR02）。そのコードが何をするかを述べるページはありません：`UCA030`。
 - メッセージ：12.0 の本の COBCH1056 から COBCH1061 と COBCH1964 が、合わないものの種類を挙げています。COBCH1064 "Illegal use of literal" には題のほかに本文がありません。
 - HRLHLHEXAM02 の例 9 は、`BY SIZE` のない `DELIMITED` で x"00" を `PIC X(20)` の項目の終わりに置いています。HRLHLHDPF602 の一般規則では、空白でない最後の文字の後です。一般規則に従います。
@@ -1747,7 +1871,6 @@ Micro Focus には 2 種類あります。呼び出しプロトタイプ（`PROG
 - `UCA034`、`UCA035`：規則が挙げていない字類のパラメータと、`BY REFERENCE` の数字パラメータに対する数字定数。
 - `UCA036`：空白だけのものに対する `DELIMITED`。
 - `UCA037`：プログラム プロトタイプの名前の定数。
-- 呼び出し規則 1024 について、sjz1742952238557 がどちらのプロトタイプのことを言っているか。
 
 検索して結果がなかったもの：
 
@@ -1760,3 +1883,112 @@ Micro Focus には 2 種類あります。呼び出しプロトタイプ（`PROG
   - Bing：検索と関係のない結果か、COBOL と関係のない結果。
   - Yahoo! JAPAN：既知のページだけ。中国語では amc.rocketsoftware.co.jp の HRLHLHEXAM01 だけ。
   - community.rocketsoftware.com：読める結果なし。
+
+<a id="mf-assign-undeclared-word"></a>
+## Micro Focus：プログラムが宣言していない ASSIGN の語
+
+`EXTERNAL` も `ASSIGN"EXTERNAL"` もないとき、`ASSIGN TO` の後の宣言していない語は、コンパイラが作り、プログラムが値を入れるデータ項目です。既定の `ASSIGN"DYNAMIC"` が語を何とするかは、`ASSIGN` 指令のページが版によって食い違います。これが問題になるのは、プログラムのほかの場所にその語がなく、値を入れられないときだけです（`UFI027`）。
+
+| 版 | HRCDRHCDIR1D：`DYNAMIC` のとき句に入るもの |
+|---|---|
+| Enterprise Developer 2.1、2.2、2.2 Update 1 | 記述なし（"EXTERNALまたはDYNAMIC"） |
+| Enterprise Developer 2.2 Update 2、2.3 | データ名またはリテラル |
+| Enterprise Developer 2.3 Update 1、2.3 Update 2、Visual COBOL 2.3 Update 2 | 外部ファイル参照 |
+| Enterprise Developer と Visual COBOL 3.0、4.0、5.0 | データ名またはリテラル |
+| Enterprise Developer と Visual COBOL 6.0 | 外部ファイル参照 |
+| Enterprise Developer と Visual COBOL 7.0 から 9.0、10.0、11.0 | データ名またはリテラル |
+
+- 表は日本語のページによります。7.0 の英語のページ（docs-be.rocketsoftware.com の `enterprisedeveloper_dg4_70_html` と `visualcobol_dg4_70_html`）は日本語の 7.0 と同じです："DYNAMIC The ASSIGN clause contains a data name or literal"、"EXTERNAL the ASSIGN clause contains an external-file-reference"。
+- 古い製品は 2 つの語を挙げるだけです：Object COBOL 4.1 と Server Express 1.0 から 5.1 の cyadir、REUZE Developer 6.0d の rhcdir1d、COBOL 3.2 の System Reference Vol 2。既定はどれも `ASSIGN"DYNAMIC"` です。
+- データ項目であること（すべての版）：HRLHLHPDF209（"your COBOL system declares it implicitly"）、古い製品の lhpdf209 と lrpdf2、BKFHFHNAMES005 と fhname（`OPEN` の前に "the program must give a value to the data item"）、B2433-90044 の Dynamic File Assignment。
+
+項目の大きさ（長い名前はこれで切られます）を述べたページはレベル 10 からで、それより前は `UFI032` です。
+
+| 版 | 大きさ | ページ |
+|---|---|---|
+| レベル 1、LEVEL II COBOL | 記述なし："file-identifier will be implicitly defined if it is not explicitly defined" | Language Reference 09-01991-08 の 5-11 と 7-13 ページ。1984 年 2 月の版にも同じ規則 |
+| レベル 2 から 9 | マニュアルが見つからない | |
+| レベル 10、COBOL 3.2 | "an implicit definition of pic x(65)" | B2433-90044 の Dynamic File Assignment |
+| レベル 10、Object COBOL 4.1 | PIC X(65) | fhname の 2.2.2 |
+| Net Express 3.0 と Server Express 1.0 から | PIC X(255) | fhname、BKFHFHNAMES005 |
+
+次の検索では、レベル 10 より前の大きさは見つかりませんでした。COBOL 3.2 の Compatibility Guide、User Guide、Language Reference とリリースノート。ウェブでの COBOL/2、COBOL 3.0、3.1 と "implicit definition"、PIC X(65) の検索（英語、日本語、中国語。Yahoo! JAPAN、Google、Bing の結果は B2433-90044 のページ、Server Express 4.0 の fhname、Visual COBOL）。
+
+次の検索では、値を入れていない項目で `OPEN` が何をするかも、2.3 Update 1、2.3 Update 2、6.0 の英語のページも見つかりませんでした。
+
+- docs-be.rocketsoftware.com：2.3、6.0、12.0 について試した bundle では `HRCDRHCDIR1D` は 404。microfocus.com：404、またはブランドの紹介ページへの転送。Wayback Machine にこれらのアドレスの写しはなく、ページ名での検索はタイムアウト。
+- ウェブ検索（英語、日本語、中国語）：
+  - Yahoo! JAPAN：Server Express 4.0 の fhname、BKFHFHNAME、HRLHLHPDF209 とその REUZE のページで、どれも既知。中国語では結果なし。
+  - Google：REUZE のページ。
+  - Bing：GnuCOBOL についての報告で、Micro Focus の証拠にはならない。
+  - DuckDuckGo は画像による確認を返し、回避していません。
+
+<a id="missing-manuals-browser"></a>
+## 欠けているマニュアル：ウィンドウのあるブラウザーでの調査
+
+画面に見えるウィンドウのあるブラウザーなら、ヘッドレスのブラウザーや curl では得られないものを取得できます。www.ibm.com/docs は 200 を返し、Google はキャプチャなしで検索に答えます。これにより、Enterprise COBOL 6.5 の英語のマニュアル、ILE COBOL 7.5 の 2 冊、REUZE Developer 6.0d の言語リファレンス全体が `reference/` にあります（[reference/README.md](../../../reference/README.md) の各行）。
+
+**REUZE Developer 6.0d の言語はレベル 14 の言語です。**
+
+- MFLEVEL のページ（`rhcdir4e`）が挙げるのはレベル 1 から 12 で、既定は `MF"12"` です。予約語の表（`lhares01`）は MF13 と MF14 を定義していますが、そのレベルの付いた語はありません。
+- 387 ページは Net Express 5.1 WrapPack 1 と同じで、28 ページが違います。新しいページ：`GROUP-USAGE`（`lhpdf40v`）、`BOOLEAN-OF-INTEGER`（`lhpdf910`）、`INTEGER-OF-BOOLEAN`（`lhpdf911`）。
+- 新しい規則はブール データのものです：`USAGE BIT`（`lhpdf40q`）、64 桁までの `PICTURE` "1" と `B"…"` 定数（`lhpdf40g`）、`COMPUTE`（`lhpdf809`）、`EVALUATE`（`lhpdf903`）、`INITIALIZE`（`lhpdf90b`）、`INSPECT`（`lhpdf90c`）、`MOVE`（`lhpdfa02`）。
+- 関数の表（`lhpdf795`）には、レベル 12 と 16 の 56 の関数があります。ブールの 2 つの関数にはページがありますが、表に行はありません。
+- Enterprise Developer 2.1 とはページの分け方が違うため、大まかにしか比べていません。それより後の 2.x の言語リファレンスとは比べていません。
+
+**Micro Focus の各点。**
+
+- 引用符のない `COPY` の名前は大文字に変換されます。指令 FOLD-COPY-NAME、Visual COBOL 9.0（blf1743706002736）、10.0（zbf1743378393214）、11.0 と 12.0（kig1742953131879）："NOFOLDCOPYNAME indicates that standard COBOL rules apply: text-names and unquoted literal copy names are converted to upper case, and quoted literal copy names are left unchanged." 8.0（hrcdrhcdir3g）と Server Express 5.1 WrapPack 2 にはこの文がありません。REUZE（`lhcomp02`）："Text-names and unquoted external-file-name-literals are always converted to upper case."
+- 宣言されていない語への `ASSIGN`："the Compiler creates one for you, with a picture of PIC X(255). Before the OPEN statement for the file is executed, the program must give a value to the data item"（Dynamic Filename Assignment、9.0 の eci1743705375553）。値のない項目がどうなるかは書かれていません。
+- OpenESQL で数値を `PIC X` に入れること：決まりません。データ型の対応（11.0 と 12.0 の uie1742952528511、9.0 の awq1743705314014）は、数値には数字のホスト変数だけを挙げています。SMALLINT に対する `PIC X(n)` を不一致とする COBSQ0135（bqn1742951931192）は SQL Option for XDB のものです。`PIC X(nn)` を認める「Data Type Mapping」（btr1742952556449）は Db2 用の Database Connectors のものです。
+- `lixmlrpl.cpy`：Google にあるのは名前の載ったファイル一覧だけで、本文はありません。
+- Visual COBOL と Enterprise Developer 13.0 が docs.rocketsoftware.com にあります（2026-10-31 から 2026-11-10 に公開）。ここにあるのはそのうち 5 ページです。
+
+**Enterprise COBOL 6.5 の英語の言語解説書で加わったもの**（SC27-8713-04、2026 年 10 月 5 日。6.4 と文ごとに比較）：
+
+- `TYPE SECTION` はデータ部の最初の節です（p. 167）。日本語版にはありません。`TYPEDEF` には `STRONG` があります（pp. 240-241）。
+- `PUSH` と `POP` は `CALLINTERFACE` 専用です（pp. 745-747）。
+- `DECIMAL-POINT IS COMMA` のある `JSON PARSE`（pp. 405-407）：JSON の文字列ではコンマとピリオドの役割が入れ替わり、JSON の数値では常にピリオドです。
+- z/OS UNIX のディレクトリーからの `COPY` は、拡張子ごとに大文字と小文字のメンバー名を試します（p. 713）。
+- `WRITE ADVANCING`：`AFTER` だけなら ASA 制御文字、`BEFORE` だけか両方なら機械制御文字になります（p. 489）。
+- `COMBINED-DATETIME` は argument-1 + argument-2 / 100000 の長精度浮動小数点の近似値です（pp. 551-552）。
+- 未定義のまま：レコード領域より短いレコードの `READ`（pp. 439, 442）。書かれていないまま：`DECIMAL-POINT IS COMMA` のときに `XML GENERATE` が小数をどう書くか。pp. 502-503 には「explicit decimal point」とあるだけです。
+
+探したが見つからなかったもの：
+
+- **Micro Focus のレベル 2 から 9 と 15。** Google：販売、雑誌、Scribd、archive.org の貸出図書館だけ。microfocus.com：net-express、server-express、studio-enterprise-edition、visual-cobol、reuze の索引ページは opentext.com に転送され、mainframe-express は 404。`lhtocc.htm` と `lhpdf209.htm` は、`reuze/` の `60`、`60sv`、`60a` から `60c`、`61`、`51`、`net-express/` の `nx51ws03`、`nx51wp2`、`nx51wp02`、`nx60`、`nx60ws01`、`server-express/` の `sx51wp2`、`sx60`、`sx60ws1`、および Studio Enterprise Edition 6.0、Mainframe Express 3.0 と 3.1、Visual COBOL 2010、R1、1.0 のフォルダーで 404。supportline.microfocus.com は応答しません。
+- **日立 COBOL2002 言語 標準仕様編。** 日立の一覧では HTML ヘルプまたは CD-ROM マニュアルで、リンクはありません。Google で見つかる PDF は、これに触れている別のマニュアルです。
+- **NetCOBOL V13 COBOL文法書。** 製品の媒体にだけあります（`cobrxl.pdf`、`cobwr32.pdf`）。
+- **Enterprise COBOL 5.1.0。** IBM の文書ライブラリーのページに 5.2 より古い版はありません。`SS6SG3_5.1.1`、`SS6SG3_5.1.0`、`SS6SG3_5.1` の下の `lrmvs.pdf` は 404。
+
+比べていないもの：ILE COBOL 7.5 と 7.3。
+
+<a id="change-of-a-deleted-record"></a>
+
+## 別のファイルが削除したレコードに対する順アクセスの REWRITE と DELETE（2026-12-26）
+
+直前の `READ` が成功し、その後で別のファイル結合子がレコードを削除した場合の状態を述べたマニュアルはありません。そのため、GnuCOBOL 以外のすべての方言について点 `UFI028` とし、GnuCOBOL については `UFI030` としています。
+
+- ISO/IEC FCD 1989（2010 年）：9.1.13 では、そのファイルに対する直前の文が成功した `READ` でないときが 43、ないレコードへの乱アクセスが 23 です。14.9.9.3（`DELETE`）の一般規則 2 と 14.9.33.3（`REWRITE`）の一般規則 4 は、`READ` の成功だけを求めています。
+- IBM：Enterprise COBOL 6.4 Language Reference（SC27-8713-03）の表 34、300-302 ページと、`DELETE`、332 ページ。ILE COBOL 7.3（SC09-2539-09）の 586 ページ。どちらも同じ 2 つの場合です。
+- Micro Focus：HRLHLHPDFB07（`REWRITE`）、HRLHLHPDF80B（`DELETE`）、HRLHLPDF613U906 と HRLHLPDF613U908（状態）。43 は上と同じで、23 は「キーで識別されるレコード」についてのものです。Object COBOL 4.1 の fhexfh は、削除済みのレコードをアドレスで変更すると「通常は失敗する」とだけ述べています。
+- 近い資料が 2 つ、同じ場合について述べていますが、ファイル状態ではなく、互いに一致もしません。
+  - Object COBOL 4.1 の fhutil（ファイルハンドラーのユーティリティ）：レコードを読んでいないか、「現在のレコードが削除された」ときは ENOCURR（現在のレコードがない）です。これは 43 に傾きます。
+  - CICS TS 5.2（SC34-7267、152、445、550 ページ）：更新のために読んだレコードがその後削除されたとき、`REWRITE` と `DELETE` は NOTFND です。これは 23 に傾きます。
+- GnuCOBOL：OpenCOBOL 1.1 Programmers Guide の `DELETE`（6.13、6-41 ページ）は、前の `READ` がレコードを決め、順アクセスではレコードがない場合は「ありえない」としています。`REWRITE`（6.36、6-77 ページ）は、その場合の状態を挙げていません。GnuCOBOL Manual 3.2-dev にはこれらの文の説明がありません。
+- Linux の `cobc` 3.2 での実測。1 つの相対ファイルを 2 つの名前で `I-O` で開いた場合、`SHARING` の有無にかかわらず、`REWRITE` と `DELETE` は 00 を返し、何も書かず、レコードは削除されたままです。
+- ウェブ、英語、日本語、中国語：
+  - Yahoo! JAPAN：相対ファイルの入門、レコードの削除に関する IBM のページ、富士通のマニュアル。題名と抜粋には、別のファイルが削除したレコードについて述べたものはありません。
+  - Bing、Google、DuckDuckGo：これらの文に関する IBM と日立のページ、状態の一覧、入門記事で、上の 2 つの場合だけです。その間に削除されたレコードについて述べたものはありません。
+  - amc.rocketsoftware.co.jp（Google から）：Server Express 4.0 の fhscod（43、9/143、RT195 は `READ` がない場合）と、Enterprise Developer 2.3 Update 1 の "Cross Reference of File Status Setting"。後者にこのような試験はありません。
+
+## Micro Focus：メソッドの見出しの括弧の中の渡し方
+
+問い：`METHOD-ID m (REFERENCE A AS STRING B AS STRING)` で、B も BY REFERENCE か。
+
+決まらない。グラフの ID は、それぞれの渡し方を自分のパラメーターだけのものとする（[プログラムの名前](../ai/graph-export/README.md#プログラムの名前)）。ほかにこれに依存するものはない。
+
+- 自分のパラメーターだけに効く："Each parameter must specify a parameter passing mode before it, otherwise passing mode defaults to by VALUE"（Method Signature、Visual COBOL 12.0 の 7q~YZ3dnYR3rTZvKOxVlJA。Enterprise Developer 2.2 Update 1 からの GUID-6B8BB4BF）。
+- 次まで続く："Parameters are passed by reference by default, except where the previous parameter in the method signature is not a reference parameter. In this case, the keyword REFERENCE is required"（同じページの REFERENCE パラメーターの説明。どの見出しかは書いていない）。
+- 渡し方が続く例は手続き部の見出し（同じページ）。
+- 調べた場所：`reference/micro-focus` のすべての HTML ページ。括弧の中で REFERENCE または OUTPUT のパラメーターがほかと並ぶ例、`(x as binary-long, output y as binary-long)` と `(x as binary-long, reference y as binary-long, output z as binary-long)`（GUID-B48C9F31）は、毎回渡し方を書いている。ウェブは検索していない。

@@ -15,6 +15,8 @@ depends: [T0676]
 
 T0676 locks the file only for Micro Focus. For IBM, GnuCOBOL, Fujitsu, Hitachi, ACU and RM find what each manual says about a file open in another run, then use the same lock with the status the manual gives; GnuCOBOL may be measured. Never a silent loss.
 
+From the final review of T0676: in a folder without write permission CLOSE now writes in place (before: status 30), so two runs of the other dialects can undo each other's changes there too.
+
 ## Time
 
 ## Log

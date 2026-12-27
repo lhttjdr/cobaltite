@@ -1,0 +1,19 @@
+id: lhpdf810
+page: lhpdf804 The CALL Statement, format 1
+versions: 5.1
+# net-express-5.1-wp1 and server-express-5.1-wp2: the same bytes
+place: procedure
+template: {}.
+also: special-names | CALL-CONVENTION 0 IS MN1.
+also: working-storage | 01 PP1 USAGE PROCEDURE-POINTER.
+note: BY VALUE has integer-1 with SIZE, no other literal. arithmetic-expression-1 of BY CONTENT and BY VALUE is in format 2 of the page (lhpdf829), so strict mode takes it in both.
+---
+CALL <MF: [ mnemonic-name ]> { identifier-1 | literal-1 | <MF COB370: procedure-pointer-1> }
+[ USING { <ANS85: [ BY REFERENCE ]> { identifier-2 | <MF: literal-2> | <VSC2 MF: ADDRESS OF identifier-3> | <MF: OMITTED> } ...
+        | <VSC2 MF: <ANS85: BY CONTENT> { <ANS85: identifier-4> | literal-3 | LENGTH OF identifier-5 } ...>
+        | <MF COB370: <XOPEN: BY VALUE> { <XOPEN: identifier-6> | integer-1 [ SIZE IS integer-2 ] | LENGTH OF identifier-7 } ...>
+        } ... ]
+<MF: [ { GIVING | RETURNING } { INTO identifier-8 | ADDRESS OF identifier-9 } ]>
+[ <ANS85: [ ON EXCEPTION imperative-statement-1 ]> <ANS85: [ NOT ON EXCEPTION imperative-statement-2 ]>
+| ON OVERFLOW imperative-statement-1 ]
+<ANS85: [ END-CALL ]>

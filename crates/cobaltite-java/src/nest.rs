@@ -212,7 +212,7 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
                 is_little_endian: own.rules.is_little_endian,
                 cuts_binaries: own.rules.cuts_binaries,
                 wraps_binaries: own.rules.wraps_binaries,
-                initializes_pointers: p.settings.initializes_pointers,
+                initializes_pointers: p.settings.initializes_pointers(),
                 index_bytes: p.settings.rules.storage.index,
                 rules: p.settings.rules.clone(),
                 has_local_working_storage: p.settings.working_storage_of_objects() == Some(true),
@@ -338,7 +338,7 @@ fn operation(o: &mut Operation, f: Change) {
             store(quotient, f);
             place(remainder, f);
         }
-        Operation::Switch { .. } | Operation::Unlock { .. } | Operation::ForgetException => {}
+        Operation::Switch { .. } | Operation::Unlock { .. } | Operation::FreeRecordLocks | Operation::ForgetException => {}
         Operation::Pause { text } => operand(text, f),
         Operation::Print { lines, text, .. } => {
             expression(lines, f);
@@ -437,8 +437,29 @@ fn operation(o: &mut Operation, f: Change) {
                 operand(value, f);
             }
         },
-        Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) | Operation::Markup(_) => {}
+        Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) => {}
+        Operation::Markup(m) => match &mut **m {
+            ir::Markup::Generate(g) => {
+                std::iter::once(&mut g.into).chain(&mut g.count).chain([&mut g.code, &mut g.from.place]).for_each(|p| place(p, f));
+                element(&mut g.from.element, f);
+                g.xml.iter_mut().flat_map(|x| x.namespace.iter_mut().chain(&mut x.prefix)).for_each(|o| operand(o, f));
+            }
+            ir::Markup::ParseJson(p) => {
+                [&mut p.text, &mut p.into.place, &mut p.code, &mut p.status].into_iter().for_each(|p| place(p, f));
+                element(&mut p.into.element, f);
+            }
+            // It is refused (`XML_PARSE`).
+            ir::Markup::StartXml(_) => {}
+        },
     }
+}
+
+/// An item of JSON GENERATE, XML GENERATE or JSON PARSE, with those in it.
+fn element(e: &mut ir::Element, f: Change) {
+    place(&mut e.place, f);
+    e.occurs.iter_mut().for_each(|t| expression(&mut t.count, f));
+    e.indicator.iter_mut().for_each(|i| place(&mut i.place, f));
+    e.items.iter_mut().flatten().for_each(|i| element(i, f));
 }
 
 fn store(s: &mut ir::Store, f: Change) {

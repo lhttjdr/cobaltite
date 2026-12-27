@@ -57,6 +57,22 @@ fn levels_of_micro_focus_hrcdrhcdir4e() {
     assert_eq!(found, latest);
 }
 
+/// The versions whose chapter on devices (prdevc) makes a file with KEYBOARD or DISPLAY line sequential, against their language
+/// reference (lrpdf2, lhpdf209), and those whose pages only say that the word is ignored (HRLHLHPDF209).
+#[test]
+fn versions_which_disagree_on_console_devices_prdevc_hrlhlhpdf209() {
+    let disagrees = |version: Option<&str>| {
+        let mut rules = (*cobaltite_rules::Rules::of(cobaltite_rules::Dialect::MicroFocus)).clone();
+        rules.syntax = Some(version.map_or("MF".into(), |v| format!("MF:{v}")));
+        rules.mf_console_devices_disagree()
+    };
+    let with_both = ["OC4.1", "10", "SX2.0", "SX2.2", "11", "SX4.0SP1", "SX4.0SP2", "SX5.0"];
+    for release in micro_focus().releases() {
+        assert_eq!(disagrees(Some(release.name)), with_both.contains(&release.name), "{}", release.name);
+    }
+    assert!(!disagrees(None));
+}
+
 /// Net Express and Server Express are two lines from Object COBOL 4.1; a release comes from those before it on its line.
 #[test]
 fn releases_come_from_their_parents() {

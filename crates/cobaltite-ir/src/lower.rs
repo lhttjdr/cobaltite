@@ -112,7 +112,7 @@ pub(crate) struct Lowerer<'a> {
     /// [MF] The condition being lowered is that of IF, EVALUATE or PERFORM UNTIL, whose comparisons DBSPACE"MIXED"
     /// defines (HRCDRHCDIR2J), see `Lowerer::texts`.
     pub(crate) mixed_defined: Cell<bool>,
-    /// [MF] The warning of the point UDI007 (the default of DBCS of 2.1 to 4.0, `Settings::dbcs_level`) where the
+    /// [MF] The warning of the point UDI007 (the default of DBCS, `Settings::dbcs_level`) where the
     /// policy accepted it and a DBCS item or literal needed the level.
     pub(crate) dbcs_notice: std::cell::RefCell<Option<cobaltite_rules::unspecified::Notice>>,
     /// The warnings of the other points of the registry which the policy accepted while the program was lowered
@@ -123,6 +123,12 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) parameter_copies: Vec<(usize, usize)>,
     /// See [`crate::Program::prototype_copies`].
     pub(crate) prototype_copies: Vec<Position>,
+    /// See [`crate::Program::bit_items`].
+    pub(crate) bit_items: Vec<(Position, String)>,
+    /// [MF] The bit data item or bit group whose place is being lowered as bits, see `bits.rs`; elsewhere it is refused.
+    pub(crate) bits_shown: Cell<Option<ItemId>>,
+    /// [MF] The VALUE clauses of bit data items.
+    pub(crate) bit_values: Vec<crate::bits::BitValue>,
     /// Those which are BY VALUE.
     pub by_value: Vec<ItemId>,
     /// What is after RETURNING in the header.
@@ -409,7 +415,9 @@ fn program<'a>(
     // may have a PROCEDURE DIVISION, which initializes it (11.4.2).
     let is_data = matches!(unit, Some("class" | "factory" | "object"));
     let division = below(&p.node, "procedureDivision").filter(|_| !is_data || unit == Some("class") && rules.objects == cobaltite_rules::Objects::MicroFocus);
-    if division.is_none() && !is_data {
+    // [MF] An ABSTRACT method can be without one: its "PROCEDURE DIVISION must be empty" (HRLHLHPDFX06).
+    let is_abstract = || unit == Some("method") && rules.objects == cobaltite_rules::Objects::MicroFocus && crate::objects::is_abstract_method(&heading);
+    if division.is_none() && !is_data && !is_abstract() {
         return Err(wrong(format!("{} has no PROCEDURE DIVISION", p.name)));
     }
     let says = |word: &str| unit.is_none() && parts(&heading).iter().any(|p| matches!(p, crate::syntax::Part::Word(w) if w == word));
@@ -459,6 +467,9 @@ fn program<'a>(
         parameters: Vec::new(),
         parameter_copies: Vec::new(),
         prototype_copies: Vec::new(),
+        bit_items: Vec::new(),
+        bits_shown: Cell::new(None),
+        bit_values: Vec::new(),
         by_value: Vec::new(),
         returning: None,
         returning_storage: None,
@@ -665,6 +676,7 @@ fn program<'a>(
     for (address, bytes) in values {
         memory[address..address + bytes.len()].copy_from_slice(&bytes);
     }
+    l.put_bit_values(&mut memory);
     let mut records: Vec<_> = l.extents.iter().map(|(&start, &end)| start..end).collect();
     records.sort_by_key(|r| r.start);
     let written_name = match &unit {
@@ -712,6 +724,7 @@ fn program<'a>(
         },
         parameter_copies: l.parameter_copies.clone(),
         prototype_copies: std::mem::take(&mut l.prototype_copies),
+        bit_items: std::mem::take(&mut l.bit_items),
         gnucobol_omitted: p.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("GC"),
         by_value,
         has_giving: l.has_giving,
@@ -855,9 +868,10 @@ fn area_check(node: &Rc<Tree>, within: Within, (last, seen): (&mut Last, &mut (u
 /// paragraph can be the same place only with depth 2, see [`cobaltite_runtime::performs`].
 fn buckets(p: &sem::Program) -> Option<cobaltite_runtime::performs::Buckets> {
     let depth = p.settings.perform_depth?;
+    let is_one_place = depth > 1 && p.settings.rules.mf_section_ends_with_its_last_paragraph();
     let mut last_paragraphs = std::collections::BTreeMap::new();
     for (i, procedure) in p.procedures.iter().enumerate() {
-        if let (Some(section), true) = (procedure.section, depth > 1) {
+        if let (Some(section), true) = (procedure.section, is_one_place) {
             last_paragraphs.insert(section, i);
         }
     }
@@ -870,6 +884,16 @@ fn by_mapname(p: &sem::Program, name: &str) -> String {
     match p.settings.maps_names && p.parent.is_none() {
         true => cobaltite_rules::options::mapped_name(name),
         false => name.to_string(),
+    }
+}
+
+/// Where a zoned item with this SIGN clause has its sign.
+pub(crate) fn sign_place(sign: Option<sem::Sign>) -> SignPlace {
+    match sign.map(|s| (s.leading, s.separate)) {
+        None | Some((false, false)) => SignPlace::Last,
+        Some((true, true)) => SignPlace::Leading,
+        Some((false, true)) => SignPlace::Trailing,
+        Some((true, false)) => SignPlace::First,
     }
 }
 
@@ -988,16 +1012,28 @@ impl<'a> Lowerer<'a> {
         let items = p.items.iter().filter_map(|i| Some((i.name.as_ref()?, i.name_node.as_ref()?)));
         let others = p.conditions.iter().map(|c| (&c.name, &c.name_node)).chain(p.indexes.iter().map(|i| (&i.name, &i.name_node)));
         let data_names: Vec<_> = items.chain(others).chain(p.constants.iter().map(|c| (&c.name, &c.name_node))).collect();
+        let files = p.files.iter().map(|f| (&f.name, &f.name_node));
+        let procedures = p.procedures.iter().map(|q| (&q.name, &q.name_node));
+        let names = data_names.iter().copied().chain(files).chain(procedures).chain(p.others.iter().map(|o| (&o.name, &o.name_node)));
         let mut all = Vec::new();
-        if p.settings.no_mf {
+        if p.settings.allows_only_30_characters() {
+            all.extend(names.clone().filter(|(name, _)| name.chars().count() > 30).map(|(name, node)| Error {
+                position: position(node),
+                text: format!("not supported: the name {name}, which has more than 30 characters, the most a word has in the books of the products up to level 10 (lrclan of Object COBOL 4.1)"),
+            }));
+        } else if p.settings.no_mf {
             // LANGLEVEL"10" and below cut data names to 30 characters (HRCDRHCDIR4E), but its page
             // does not say which level NOLANGLEVEL is.
             let long = data_names.iter().filter(|(name, _)| name.chars().count() > 30);
             all.extend(long.map(|(name, node)| Error { position: position(node), text: format!("not supported: the name {name}, which has more than 30 characters, with NOMF, as it is not known whether it is cut") }));
+        } else if p.settings.cuts_data_names() {
+            // Two names which are the same up to there would be one; and XML GENERATE writes the names.
+            let long = data_names.iter().filter(|(name, _)| name.chars().count() > 30);
+            all.extend(long.map(|(name, node)| Error {
+                position: position(node),
+                text: format!("not supported: the name {name}, which has more than 30 characters, of which only so many count with MF, MFLEVEL or LANGLEVEL \"10\" and below (HRCDRHCDIR4E)"),
+            }));
         }
-        let files = p.files.iter().map(|f| (&f.name, &f.name_node));
-        let procedures = p.procedures.iter().map(|q| (&q.name, &q.name_node));
-        let names = data_names.iter().copied().chain(files).chain(procedures).chain(p.others.iter().map(|o| (&o.name, &o.name_node)));
         // IDENTIFIERLEN: only so much of a name counts, so that two names which differ after it would
         // be the same. Such names are refused rather than cut. The parser takes words of any length.
         if let Some(n) = p.settings.identifier_length {
@@ -1225,6 +1261,20 @@ impl<'a> Lowerer<'a> {
                 },
                 _ => (Area::Own, self.size),
             };
+            if let Some(bits) = self.bits_in(i) {
+                let found = &p.items[bits];
+                let holds = if bits == i { String::new() } else { format!("{name}, as ") };
+                let what = format!("{holds}{} has USAGE BIT (HRLHLHPDF40Q)", found.name.as_deref().unwrap_or("FILLER"));
+                if let Some(why) = self.bits_refused() {
+                    self.fail(Error { position: position(&item.node), text: format!("not supported: {what}{why}") });
+                    continue;
+                }
+                if let Some(text) = self.justified_bits(i) {
+                    self.fail(Error { position: position(&item.node), text });
+                    continue;
+                }
+                self.bit_items.push((position(&found.node), what));
+            }
             let Some(layout) = item.layout else {
                 let string = item.node.descendant(&["pictureClause", "pictureString"]);
                 // Why its picture is not understood.
@@ -1235,12 +1285,19 @@ impl<'a> Lowerer<'a> {
                     x.certainty == Certainty::Unsure && x.id == sem::ids::LAYOUT_ALIGNMENT && x.text.starts_with("not supported: ") && is_in_record()
                 });
                 let dynamic = self.dynamic_length_refused(i);
+                // [MF] Why it is not known where a bit data item in it is, or how long a bit group is.
+                let bits = self.bits_in(i).and_then(|_| {
+                    let is_in_record = |x: &sem::Issue| (0..p.items.len()).any(|n| Rc::ptr_eq(&p.items[n].node, &x.node) && p.record_of(n) == i);
+                    p.issues.iter().find(|x| matches!(x.id, sem::ids::LAYOUT_BITS | sem::ids::LAYOUT_LENGTH) && is_in_record(x))
+                });
                 let text = match (string.map(|p| upper(&p)), why) {
                     // PIC U DYNAMIC LENGTH as well: its length is that of DYNAMIC LENGTH, whatever its class.
                     _ if dynamic.is_some() => dynamic.expect("it is some"),
                     (Some(p), _) if p.starts_with('U') => format!("not supported: {name}, which has USAGE UTF-8: {}", self.utf8_refused()),
                     (_, Some(why)) => format!("the length of {name} is not known: {}", why.text),
                     _ if not_done.is_some() => not_done.expect("it is some").text.clone(),
+                    _ if bits.is_some_and(|x| x.text.starts_with("not supported: ") || x.text.starts_with("the length of ")) => bits.expect("it is some").text.clone(),
+                    _ if bits.is_some() => format!("the length of {name} is not known: {}", bits.expect("it is some").text),
                     _ => format!("the length of {name} is not known"),
                 };
                 self.fail(Error { position: position(&item.node), text });
@@ -1460,6 +1517,14 @@ impl<'a> Lowerer<'a> {
                 let name = item.name.clone().unwrap_or_default();
                 Err(Error { position: position(&item.node), text: format!("not supported: {name}, a USAGE INDEX item without a VALUE with INIT-BY-TYPE, as its page does not tell whether its \"index items\" are such items") })
             }
+            // The point UDT057, which no level accepts, as no value is recorded for it.
+            Usage::Bit if self.is_bits(i) => {
+                let place = format!("not supported: {}, a bit data item without a VALUE with INIT-BY-TYPE", item.name.as_deref().unwrap_or("FILLER"));
+                match self.decide("UDT057", &place) {
+                    Err(text) => Err(Error { position: position(&item.node), text }),
+                    Ok(value) => unreachable!("UDT057 has no value, so the registry accepts none: {value}"),
+                }
+            }
             Usage::ObjectReference | Usage::Float | Usage::Double => self.everywhere(i, vec![0; size]),
             ref u if self.pointer_usage(u).is_some() || is_sql_handle(u) => self.everywhere(i, vec![0; size]),
             _ => match self.kind_of(i) {
@@ -1531,7 +1596,7 @@ impl<'a> Lowerer<'a> {
     }
 
     /// The same bytes for all occurrences of an item.
-    fn everywhere(&self, id: ItemId, bytes: Vec<u8>) -> Result<Vec<(usize, Vec<u8>)>> {
+    pub(crate) fn everywhere(&self, id: ItemId, bytes: Vec<u8>) -> Result<Vec<(usize, Vec<u8>)>> {
         let layout = self.layout(id, &self.program.items[id].node)?;
         let mut addresses = vec![self.records[&self.program.record_of(id)].1 + layout.offset as usize];
         for (_, stride, max) in self.tables(id)? {
@@ -1561,6 +1626,14 @@ impl<'a> Lowerer<'a> {
                 self.fail(Error { position: position(&item.node), text: "not supported: VALUE in an EXTERNAL record".into() });
             }
             if item.value.is_none() || !is_own {
+                continue;
+            }
+            // [MF] Bit by bit, when the bytes around them are there.
+            if self.is_bits(i) {
+                match self.initial_bits(i) {
+                    Ok(values) => self.bit_values.extend(values),
+                    Err(e) => self.fail(e),
+                }
                 continue;
             }
             match self.initial_value(i) {
@@ -1742,6 +1815,17 @@ impl<'a> Lowerer<'a> {
         Ok(out)
     }
 
+    /// [MF] Why a record with a bit data item, USAGE BIT (HRLHLHPDF40Q) or an item of a bit group (HRLHLHPDF40V), is refused
+    /// whatever is done with it.
+    fn bits_refused(&self) -> Option<&'static str> {
+        // Without a rule for their place it is a level before 14, see `Rules::with_syntax`.
+        match self.program.settings.rules.storage.bit {
+            None => Some(", which no book before level 14 has (REUZE Developer 6.0d)"),
+            _ if self.is_ebcdic() => Some(", and boolean data items cannot be used with CHARSET\"EBCDIC\" (GUID-653C3E8B)"),
+            _ => None,
+        }
+    }
+
     /// Why the record `record` is refused if it is, or holds, an item with DYNAMIC LENGTH: its length varies at run
     /// time, from zero to its LIMIT, and a group which holds one is a dynamic-length group (Enterprise COBOL 6.4
     /// Language Reference, pp. 177, 195-196; the DYNAMIC LENGTH clause of Micro Focus from Visual COBOL 7.0,
@@ -1783,6 +1867,10 @@ impl<'a> Lowerer<'a> {
         let item = &self.program.items[id];
         let name = item.name.as_deref().unwrap_or("FILLER");
         match item.layout {
+            None if self.is_bits(id) => error(
+                node,
+                format!("not supported: {name}, a bit data item, or bit group, in a table whose occurrences do not start at a byte, or whose place is not known (HHPFCHPERF1K)"),
+            ),
             None => error(node, format!("the length of {name} is not known")),
             Some(_) if item.picture.as_ref().is_some_and(|p| p.variable) => {
                 error(node, format!("not supported: the picture of {name}, which is of variable length"))
@@ -2071,7 +2159,14 @@ impl<'a> Lowerer<'a> {
         let name = item.name.as_deref().unwrap_or("FILLER");
         let no = |what: String| error(&item.node, format!("not supported: {name} {what}"));
         if let Some((first, last)) = item.renames {
-            return if first == last { self.kind_of(first) } else { Ok(Kind::Text) };
+            return match self.bits_renamed((first, last)).filter(|_| first != last) {
+                Some(why) => no(format!("here, as it {why}")),
+                None if first == last => self.kind_of(first),
+                None => Ok(Kind::Text),
+            };
+        }
+        if self.is_bits(id) {
+            return error(&item.node, self.bits_not_here(id));
         }
         if let Some(index) = self.index_bytes_shown(id) {
             let index = self.program.items[index].name.as_deref().unwrap_or("FILLER");
@@ -2184,18 +2279,7 @@ impl<'a> Lowerer<'a> {
             self.needs("run.comp-5", &item.node)?;
         }
         let repr = match item.usage {
-            Usage::Display => {
-                let place = match item.sign {
-                    None => SignPlace::Last,
-                    Some(s) => match (s.leading, s.separate) {
-                        (true, true) => SignPlace::Leading,
-                        (false, true) => SignPlace::Trailing,
-                        (true, false) => SignPlace::First,
-                        (false, false) => SignPlace::Last,
-                    },
-                };
-                Repr::Zoned(place)
-            }
+            Usage::Display => Repr::Zoned(sign_place(item.sign)),
             Usage::Packed => Repr::Packed,
             // The table of the signs of COMP-2 in the Reference Manual of ACUCOBOL-GT 8.1.3
             // (5-70) leaves out -Dcv, so it is not known which SIGN"VAX" gives them.
@@ -2384,13 +2468,18 @@ impl<'a> Lowerer<'a> {
             return error(name, text);
         }
         let layout = self.layout(id, name)?;
+        let kind = match self.is_bits(id) {
+            true if self.bits_shown.get() == Some(id) => Rc::new(Kind::Bits(self.bits_of(id, name)?)),
+            true => return error(name, self.bits_not_here(id)),
+            false => self.kind(id)?,
+        };
         let one = |((_, stride, max), value)| Subscript { value, max, stride };
         Ok(Place {
             name: text,
             area,
             address: record + layout.offset as usize,
             size: layout.size as usize,
-            kind: self.kind(id)?,
+            kind,
             subscripts: tables.into_iter().zip(subscripts).map(one).collect(),
             cut: cut.map(Box::new),
             slides: slides.map(Box::new),
@@ -2404,6 +2493,9 @@ impl<'a> Lowerer<'a> {
     pub fn whole_table(&self, id: ItemId, name: &Tree, subscripts: Vec<Expression>) -> Result<(Place, usize)> {
         let text = upper(name);
         let Some(occurs) = self.program.items[id].occurs else { return error(name, format!("{text} is not a table")) };
+        if self.is_bits(id) {
+            return error(name, self.bits_not_here(id));
+        }
         let Some(&(area, record)) = self.records.get(&self.program.record_of(id)) else {
             return error(name, format!("not supported: {text}, as it does not have storage of its own, nor is it a parameter"));
         };

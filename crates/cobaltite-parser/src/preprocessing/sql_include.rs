@@ -258,6 +258,8 @@ impl SqlInclude {
         // folders of the command line add to those of the configuration or replace them. Taken where
         // all three readings give the same file: added, lower level first or higher level first, and
         // replaced, with only the folders of the highest level. An error in one of them is no agreement.
+        // Files which are the same member ([`same_member`]) are no difference: the system configuration
+        // file of Oracle may name the directory of the standard files, which the built-in ones stand for.
         if levels.iter().filter(|l| !l.is_empty()).count() > 1 {
             let copybooks = self.project.copybook_paths();
             let highest: Vec<Vec<PathBuf>> = levels.iter().rev().find(|l| !l.is_empty()).cloned().into_iter().collect();
@@ -267,6 +269,7 @@ impl SqlInclude {
                 let shown = |found: &Option<PathBuf>| found.as_ref().map_or_else(|| "not found".to_string(), |f| format!("{}", f.display()));
                 let differs = match &also {
                     Ok(also) if *also == include_file => None,
+                    Ok(Some(also)) if include_file.as_deref().is_some_and(|f| same_member(f, also)) => None,
                     Ok(also) => Some(shown(also)),
                     Err(why) => Some(why.clone()),
                 };
@@ -337,6 +340,25 @@ impl SqlInclude {
         self.handled.push(sql_include.clone());
         true
     }
+}
+
+/// Whether two files give the same text to the program: they have the same bytes, or both are standard ones
+/// ([`is_standard`]) and one of them is built-in. Two folders `precomp/public`, as those of two releases, can
+/// have other files of one name.
+fn same_member(a: &std::path::Path, b: &std::path::Path) -> bool {
+    if is_built_in(a) || is_built_in(b) {
+        return is_standard(a) && is_standard(b);
+    }
+    [a, b].into_iter().for_each(cobaltite_core::inputs::file);
+    matches!((std::fs::read(a), std::fs::read(b)), (Ok(a), Ok(b)) if a == b)
+}
+
+/// Whether `file` is one of "the directory for standard INCLUDE files" (2.3.3.2, GUID-29FE45D4), here
+/// `precomp/public`, which has the files Oracle provides and which `pcbcfg.cfg` names in INCLUDE= (Getting
+/// Started for Windows 10.2, 2-2), or a built-in one, which stands for it.
+fn is_standard(file: &std::path::Path) -> bool {
+    let mut folders = file.ancestors().skip(1).map(|f| f.file_name().unwrap_or_default());
+    is_built_in(file) || (folders.next().is_some_and(|f| f.eq_ignore_ascii_case("public")) && folders.next().is_some_and(|f| f.eq_ignore_ascii_case("precomp")))
 }
 
 /// The folders of INCLUDE= by level ([`cobaltite_cobol::CobolProject::sql_include_folders`]), a

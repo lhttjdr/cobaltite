@@ -135,8 +135,8 @@ procedures and branches of each test case, in a session named after it, interpre
   instead of the lines on standard output, with the same exit codes (json.md, "The document of test").
 - The warnings of the points of behaviour which no manual settles and a level accepts
   ([unspecified behaviour](../unspecified-behaviour.md)), such as `UCA040`, go to standard error for each
-  test case, as `cobaltite run` tells them. With `--json` the interpreter leaves them out; those of
-  `--compiled` and `--java` are then in `errors` of the test case.
+  test case, as `cobaltite run` tells them. With `--json` they are the list `unspecified` of the test
+  case; those of `--compiled` and `--java` are in its `errors`.
 - What is refused at run time also ends the run with 42: STOP RUN in a test case, a return code
   which is not 0 from the program, the set-up or the teardown, and whatever the interpreter does
   not support.

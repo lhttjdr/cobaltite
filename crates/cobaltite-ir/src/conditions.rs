@@ -119,7 +119,7 @@ impl Lowerer<'_> {
             "false" => out.push(Item::Condition(Condition::Always(false))),
             "relationSubject" => {
                 let inner = self.parenthesized_operand(&only(node)?)?;
-                let (value, is_dbcs) = self.value_or_dbcs_literal(&inner)?;
+                let (value, is_dbcs) = self.relation_operand(&inner)?;
                 out.push(Item::Subject(value, is_dbcs, node.clone()));
             }
             "relop" => out.push(Item::Relation(relation(node)?)),
@@ -134,7 +134,7 @@ impl Lowerer<'_> {
                     Some(i) => out.push(Item::Named(self.observed(self.named_condition(&inner, i)?, &inner), inner.clone(), false)),
                     None => {
                         let inner = self.parenthesized_operand(&inner)?;
-                        let (value, is_dbcs) = self.value_or_dbcs_literal(&inner)?;
+                        let (value, is_dbcs) = self.relation_operand(&inner)?;
                         out.push(Item::Object(value, is_dbcs, inner.clone()));
                     }
                 }
@@ -154,6 +154,12 @@ impl Lowerer<'_> {
                 }
                 match self.condition_name(&name) {
                     Some(i) => out.push(Item::Condition(self.observed(self.named_condition(&name, i)?, &name))),
+                    None if self.bits_place(&name)?.is_some() => {
+                        return error(node, format!(
+                            "not supported: the bit data item {} as a boolean condition (HHPTCHPTIP05), which Cobaltite does not execute yet",
+                            text_of(node)
+                        ))
+                    }
                     None => return error(node, format!("{} is not a condition", text_of(node))),
                 }
             }
@@ -444,6 +450,7 @@ impl Lowerer<'_> {
         }
         let class = match upper(&class).as_str() {
             "NUMERIC" => Class::Numeric,
+            "ALPHABETIC" if self.program.settings.alphabetic_is_upper_case() => Class::AlphabeticUpper,
             "ALPHABETIC" => Class::Alphabetic,
             "ALPHABETIC-LOWER" => Class::AlphabeticLower,
             "ALPHABETIC-UPPER" => Class::AlphabeticUpper,
@@ -465,6 +472,7 @@ impl Lowerer<'_> {
     fn named_condition(&self, name: &Rc<Tree>, condition: (ProgramId, usize)) -> Result<Condition> {
         let place = self.conditional_variable(name, condition)?;
         let is_dbcs = matches!(*place.kind, Kind::Dbcs(Some(_), ..));
+        let is_bits = matches!(*place.kind, Kind::Bits(_));
         let item = Value::Operand(Operand::Item(place));
         let mut out: Option<Condition> = None;
         let values = self.condition_values(condition)?;
@@ -481,7 +489,7 @@ impl Lowerer<'_> {
                 return error(&v.node, "a DBCS literal can only be a value of a level 88 of an item of class DBCS (HRLHLHDBCS0X)");
             }
             // [MF] Not a comparison which DBSPACE"MIXED" names, but the condition of a level 88 (HRCDRHCDIR2J).
-            let compare = |r: Relation, x: Operand| self.with_mixed(false, || compared_with_literals(self, (item.clone(), DbcsLiteral::No), r, (Value::Operand(x), v.dbcs.into()), &v.node));
+            let compare = |r: Relation, x: Operand| self.with_mixed(false, || compared_with_literals(self, (item.clone(), DbcsLiteral::No), r, (Value::Operand(x), if is_bits { DbcsLiteral::Boolean } else { v.dbcs.into() }), &v.node));
             let test = match v.high {
                 None => compare(Relation::Equal, v.low)?,
                 Some(high) => and(compare(Relation::GreaterOrEqual, v.low)?, compare(Relation::LessOrEqual, high)?),
@@ -516,6 +524,14 @@ impl Lowerer<'_> {
                     let upper = text.trim().to_uppercase();
                     let quoted = unquoted(upper.strip_prefix("ALL ").unwrap_or(&upper).trim_start()).is_some();
                     let item = there.program.conditions[condition].item;
+                    if there.is_bits(item) {
+                        let value = there.boolean_value(&node)?;
+                        match out.last_mut() {
+                            Some(last) if std::mem::take(&mut range) => last.high = Some(value),
+                            _ => out.push(ConditionValue { low: value, high: None, node, dbcs: false }),
+                        }
+                        continue;
+                    }
                     let of_dbcs = || there.kind_of(item).is_ok_and(|k| matches!(k, Kind::Dbcs(Some(_), ..)));
                     let before = there.dbcs_literals.replace((!quoted || of_dbcs()).then_some(false));
                     let value = if node.is_node_named("cicsValue") { there.cics_value(&node) } else { there.literal(&node) };
@@ -950,6 +966,13 @@ fn compared(lowerer: &Lowerer, a: Value, relation: Relation, b: Value, node: &Rc
 
 /// [`compared`], with whether each is a DBCS literal of Micro Focus.
 fn compared_with_literals(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), relation: Relation, (b, b_dbcs): (Value, DbcsLiteral), node: &Rc<Tree>) -> Result<Condition> {
+    let ((a, a_dbcs), (b, b_dbcs)) = {
+        let (a, b) = ((a, a_dbcs), (b, b_dbcs));
+        if let Some(c) = lowerer.compared_bits(&a, relation, &b, node)? {
+            return Ok(c);
+        }
+        (a, b)
+    };
     let mut checked = Vec::new();
     if lowerer.program.settings.host_num_compare {
         zoned_items(&a, &mut checked);

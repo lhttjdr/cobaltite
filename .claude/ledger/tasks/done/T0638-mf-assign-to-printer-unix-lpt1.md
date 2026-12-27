@@ -17,7 +17,7 @@ claims: as T0604, same agent (cobaltite-ir/src/files.rs, cobaltite-semantics, in
 
 ## Brief
 
-Valid, documented code still refused; downstream runs MF on Red Hat. BKCGCGRMCIS002F004: on UNIX the default of ASSIGN TO PRINTER is written to disk (LPT1, mapped by dd_LPT1); LST: is Windows only. Run it for a UNIX target in the versions whose pages say so, with dd_LPT1, the file name mapping and COBPRINTER (if a page names it) as the pages tell; Windows stays refused with its reason. Java equal; tests naming the pages; docs en/zh/ja, compatibility table.
+Valid, documented code still refused; BKCGCGRMCIS002F004: on UNIX the default of ASSIGN TO PRINTER is written to disk (LPT1, mapped by dd_LPT1); LST: is Windows only. Run it for a UNIX target in the versions whose pages say so, with dd_LPT1, the file name mapping and COBPRINTER (if a page names it) as the pages tell; Windows stays refused with its reason. Java equal; tests naming the pages; docs en/zh/ja, compatibility table.
 
 ## Time
 - 2026-12-26 04:10 → 2026-12-26 04:13 runtime-engineer (3 min)

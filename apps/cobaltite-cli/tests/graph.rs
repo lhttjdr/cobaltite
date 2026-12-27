@@ -27,8 +27,15 @@ fn copy(from: &Path, to: &Path) {
     }
 }
 
+/// The command, without an Oracle of the machine, whose system configuration file would count for Pro*COBOL.
+fn cobaltite() -> Command {
+    let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+    c.env_remove("ORACLE_HOME");
+    c
+}
+
 fn analyze(root: &Path, out: &Path) {
-    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(root).arg("-o").arg(out).output().unwrap();
+    let run = cobaltite().arg("analyze").arg("--project").arg(root).arg("-o").arg(out).output().unwrap();
     assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
 }
 
@@ -95,7 +102,7 @@ fn manifest() {
     let out = root.join("out");
     analyze(&root, &out);
     let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
-    assert_eq!(manifest["format"], 17);
+    assert_eq!(manifest["format"], 19);
     assert_eq!(manifest["layer"], "base");
     let unit = &manifest["units"]["src/main.cbl"];
     assert_eq!(unit["programs"], serde_json::json!(["program:MAIN", "program:MAIN/INNER"]));
@@ -325,7 +332,9 @@ fn definitions_ids_with_any_jobs_and_after_an_edit() {
     let sets = root.join("src/sets.cbl");
     let source = std::fs::read_to_string(&sets).unwrap();
     assert!(source.contains("    MOVE \"B\" TO X Y"));
-    std::fs::write(&sets, source.replace("    MOVE \"B\" TO X Y", "    DISPLAY \"NEW\"\n    MOVE \"B\" TO X Y")).unwrap();
+    // As the other lines end: a source whose lines end in two ways is refused.
+    let end = if source.contains("\r\n") { "\r\n" } else { "\n" };
+    std::fs::write(&sets, source.replace("    MOVE \"B\" TO X Y", &format!("    DISPLAY \"NEW\"{end}    MOVE \"B\" TO X Y"))).unwrap();
     let upper: Vec<PathBuf> = ["1", "4"].iter().map(|j| {
         let out = outside(&root, &format!("upper-{j}"));
         analyze_with(&root, &out, &["--base", base[0].join("manifest.json").to_str().unwrap(), "--jobs", j]);
@@ -549,7 +558,7 @@ fn passwords_of_connect_are_not_in_the_graph_bcj1764777205979() {
     assert_eq!(of("CONNECT TO '≒'").len(), 2, "{texts:?}");
     assert_eq!(of("CONNECT TO D USER U USING *** *** ***").len(), 1, "{texts:?}");
     for command in ["unknown", "check"] {
-        let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([command, "--format", "FREE", "--encoding", "Shift_JIS"]).arg(root.join("src/p.cbl")).output().unwrap();
+        let run = cobaltite().args([command, "--format", "FREE", "--encoding", "Shift_JIS"]).arg(root.join("src/p.cbl")).output().unwrap();
         let said = format!("{}{}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr));
         assert!(!said.contains("Secret9") && (command == "check" || said.contains("***")), "{command}: {said}");
     }
@@ -1128,8 +1137,8 @@ fn mq_fields_without_the_size_of_a_pointer_q098100_q096320() {
     let _ = std::fs::remove_dir_all(&out);
 }
 
-/// Files: ASSIGN literals share a File vertex in the shared unit (ASSIGNED_TO), and ASSIGN to a
-/// data item is unknown `assign`.
+/// Files: ASSIGN literals share a File vertex in the shared unit (ASSIGNED_TO); WS-NAME without a dialect is the external name
+/// NAME, as for IBM (p. 142 of SC27-8713-03).
 #[test]
 fn files() {
     check("files");
@@ -1137,8 +1146,117 @@ fn files() {
     let out = root.join("out");
     analyze(&root, &out);
     let shared = std::fs::read_to_string(out.join("shared.jsonl")).unwrap();
-    assert_eq!(shared.lines().count(), 1, "{shared}");
+    assert_eq!(shared.lines().count(), 2, "{shared}");
     assert!(shared.contains("\"id\":\"file:SHARED.DAT\""), "{shared}");
+    assert!(shared.contains("\"id\":\"file:NAME\""), "{shared}");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// ASSIGN to a word: the graph has the name with which `run` opens the file, or `unknown` `assign`.
+/// - Micro Focus: after EXTERNAL what follows the last hyphen (HRLHLHPDF209), in upper case (HRLHLHCLANU005), and so for
+///   every word with ASSIGN"EXTERNAL" (HRCDRHCDIR1D), not with ASSIGN"DYNAMIC"; PRINTER before a name is ignored
+///   (HRLHLHPDF209), and without one the platform tells the file (HRCDRHCDIR1E); the item after DYNAMIC has the name.
+/// - IBM: what follows the last hyphen (p. 142 of SC27-8713-03). A work file of SORT names no file.
+/// - GnuCOBOL (measured, cobc 3.2): an item of that name, which the compiler makes where the program does not declare it, and
+///   which the program can change. So does the compiler of Micro Focus (HRLHLHPDF209; BKFHFHNAMES005), also after PRINTER: the
+///   program sets the item before OPEN. The file-name of the SELECT itself is the name of the file (HRCDRHCDIR1E).
+/// - Of several names of Micro Focus the first counts, "subsequent assignments ... are documentary only", and a name with a
+///   qualifier is an item (HRLHLHPDF209).
+#[test]
+fn files_assigned_to_words_hrlhlhpdf209_hrcdrhcdir1d() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-assign-words-{}", std::process::id()));
+    let out = root.join("out");
+    let named = |dialect: &str, directives: &str, assign: &str, sort: bool| -> (Vec<String>, bool) {
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        let toml = format!("[project]\nname = \"t\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"{dialect}\"\n{directives}");
+        std::fs::write(root.join("cobaltite.toml"), toml).unwrap();
+        let description = if sort { "SD" } else { "FD" };
+        let other = if assign.contains("OTHER-FILE") { "FD OTHER-FILE.\n01 Q PIC X(10).\n" } else { "" };
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO {assign}.\n\
+             DATA DIVISION.\nFILE SECTION.\n{description} F.\n01 R PIC X(10).\n{other}WORKING-STORAGE SECTION.\n01 WS-NAME PIC X(8).\n01 G.\n05 N PIC X(8).\nPROCEDURE DIVISION.\n    STOP RUN.\n"
+        );
+        std::fs::write(root.join("src/w.cbl"), source).unwrap();
+        analyze(&root, &out);
+        let graph = json_lines(&out.join("graph.ndjson"));
+        let ends = graph.iter().filter(|v| v["label"] == "ASSIGNED_TO").map(|v| v["end"]["id"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+        // Each edge has its vertex.
+        for end in &ends {
+            assert!(graph.iter().any(|v| v["type"] == "node" && v["id"] == end.as_str()), "{end}");
+        }
+        let fd = graph.iter().find(|v| v["id"] == "fd:W/F").unwrap();
+        (ends, fd["properties"]["unknown"] == serde_json::json!(["assign"]))
+    };
+    let external = "directives = ['ASSIGN\"EXTERNAL\"']\n";
+    let dynamic = "directives = ['ASSIGN\"DYNAMIC\"']\n";
+    let accepted = "\n[unspecified]\nrules = { UFI027 = \"unguaranteed\" }\n";
+    for (dialect, directives, assign, file) in [
+        ("mf", "", "EXTERNAL dataf", Some("DATAF")),
+        ("mf", "", "EXTERNAL UT-S-MASTER", Some("MASTER")),
+        ("mf", external, "dataf", Some("DATAF")),
+        ("mf", external, "UT-S-MASTER", Some("MASTER")),
+        ("mf", external, "WS-NAME", Some("NAME")),
+        ("mf", external, "DYNAMIC WS-NAME", None),
+        ("mf", dynamic, "WS-NAME", None),
+        ("mf", dynamic, "dataf", None),
+        ("mf", "", "dataf", None),
+        ("mf", "", "UT-S-MASTER", None),
+        ("mf", "", "PRINTER dataf", None),
+        ("mf", "", "PRINTER WS-NAME", None),
+        ("mf", "", "F", Some("F")),
+        ("mf", "", "PRINTER F", Some("F")),
+        ("mf", "", "\"one.dat\" \"two.dat\"", Some("one.dat")),
+        ("mf", "", "\"one.dat\" WS-NAME", Some("one.dat")),
+        ("mf", "", "WS-NAME \"two.dat\"", None),
+        ("mf", "", "dataf \"two.dat\"", None),
+        ("mf", "", "PRINTER \"one.dat\" \"two.dat\"", Some("one.dat")),
+        ("mf", "", "PRINTER N OF G \"two.dat\"", None),
+        ("mf", "", "EXTERNAL UT-S-MASTER dataf", Some("MASTER")),
+        ("mf", external, "UT-S-MASTER \"two.dat\"", Some("MASTER")),
+        ("mf", "", "DYNAMIC WS-NAME \"two.dat\"", None),
+        ("mf", "", "DYNAMIC WS-NAME", None),
+        ("mf", "", "N OF G", None),
+        ("mf", "", "DYNAMIC N OF G", None),
+        // A device before a name is ignored.
+        ("mf", "", "DISK \"one.dat\"", Some("one.dat")),
+        ("mf", "", "KEYBOARD F", Some("F")),
+        ("mf", "", "DISPLAY N OF G", None),
+        ("mf", "", "DISK dataf", None),
+        ("mf", "", "DYNAMIC DISK dataf", None),
+        ("mf", "", "EXTERNAL DISK UT-S-MASTER", Some("MASTER")),
+        ("mf", "", "DISK", None),
+        ("mf:2.3U2", "", "DISK dataf", Some("dataf")),
+        ("mf", "", "\"Mixed.dat\"", Some("Mixed.dat")),
+        ("mf", "", "PRINTER \"out.txt\"", Some("out.txt")),
+        ("mf", external, "PRINTER dataf", Some("DATAF")),
+        ("mf", "", "PRINTER", None),
+        ("ibm", "", "UT-S-MASTER", Some("MASTER")),
+        ("ibm", "", "WS-NAME", Some("NAME")),
+        ("gc", "", "WS-NAME", None),
+        ("gc", "", "dataf", None),
+        // The file-name of the SELECT itself: cobc 3.2 opens the file F.
+        ("gc", "", "F", Some("F")),
+        // The name of another file, which `run` refuses for Micro Focus, as it is no data item (HRLHLHPDF209).
+        ("mf", "", "OTHER-FILE.\n    SELECT OTHER-FILE ASSIGN TO DYNAMIC WS-NAME", None),
+        // A word which only ASSIGN has: the name of the file by the page of 2.3 Update 1, 2.3 Update 2 and 6.0, else the point UFI027,
+        // which the policy of the project decides.
+        ("mf:2.3U1", "", "dataf", Some("dataf")),
+        ("mf:2.3U2", "", "UT-S-MASTER", Some("UT-S-MASTER")),
+        ("mf:6.0", "", "PRINTER dataf", Some("dataf")),
+        ("mf:2.3U2", "", "DYNAMIC dataf", None),
+        ("mf:2.3U2", "", "WS-NAME", None),
+        ("mf:2.3", "", "dataf", None),
+        ("mf:7.0", "", "dataf", None),
+        ("mf", accepted, "dataf", Some("dataf")),
+        ("mf", accepted, "DYNAMIC dataf", None),
+        ("mf", accepted, "WS-NAME", None),
+        ("mf", "\n[unspecified]\nrules = { UFI027 = \"measured\" }\n", "dataf", None),
+    ] {
+        let expected = (file.map(|f| format!("file:{f}")).into_iter().collect::<Vec<_>>(), file.is_none());
+        assert_eq!(named(dialect, directives, assign, false), expected, "{dialect} {directives}{assign}");
+    }
+    assert_eq!(named("ibm", "", "SORTWK", true), (Vec::new(), false));
     let _ = std::fs::remove_dir_all(&root);
 }
 
@@ -1192,7 +1310,7 @@ fn jobs_same_output() {
     let mut outs = Vec::new();
     for jobs in ["1", "4", "32"] {
         let out = root.join(format!("out-{jobs}"));
-        let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&root).arg("-o").arg(&out).arg("--jobs").arg(jobs).output().unwrap();
+        let run = cobaltite().arg("analyze").arg("--project").arg(&root).arg("-o").arg(&out).arg("--jobs").arg(jobs).output().unwrap();
         assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
         outs.push(out);
     }
@@ -1205,7 +1323,7 @@ fn jobs_same_output() {
 }
 
 fn analyze_with(root: &Path, out: &Path, extra: &[&str]) {
-    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+    let run = cobaltite()
         .arg("analyze")
         .arg("--project")
         .arg(root)
@@ -1514,7 +1632,10 @@ fn units_plain_and_gzip_graph() {
 /// which told offsets, lengths and group sizes where the storage rules of the version are not known (format 14); format 14, whose
 /// calls of IBM MQ did not tell the fields from ObjectRecPtr on, nor those of the option structures,
 /// nor `mq_version` (format 15); format 15, whose statements of SQL did not tell what is left out (`sql-text` and
-/// `sql-name`, format 16); and format 16, whose `text` of a CONNECT had its password (format 17).
+/// `sql-name`, format 16); format 16, whose `text` of a CONNECT had its password (format 17); format 17, without the names of files
+/// which ASSIGN gives as words (format 18); and format 18, whose ids of methods did not tell the type after AS, nor the
+/// parameters in the header of the method, nor the interface after FOR,
+/// nor those of indexers and iterators their parameters (format 19).
 #[test]
 fn old_base_format_is_refused() {
     let root = copy_of("incremental", "old-base");
@@ -1522,14 +1643,14 @@ fn old_base_format_is_refused() {
     analyze(&root, &base);
     let path = base.join("manifest.json");
     let upper = outside(&root, "upper");
-    for old in [1, 11, 12, 13, 14, 15, 16] {
+    for old in [1, 11, 12, 13, 14, 15, 16, 17, 18] {
         let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         m["format"] = serde_json::json!(old);
         std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
-        let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
+        let run = cobaltite().arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
         assert_ne!(run.status.code(), Some(0));
         let err = String::from_utf8_lossy(&run.stderr);
-        assert!(err.contains(&format!("format {old},")) && err.contains("format 17") && err.contains("write a new base layer"), "{err}");
+        assert!(err.contains(&format!("format {old},")) && err.contains("format 19") && err.contains("write a new base layer"), "{err}");
     }
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&base);
@@ -1614,7 +1735,7 @@ fn layout() {
         .map(|v| (v["properties"]["name"].as_str().unwrap().to_string(), v["properties"].clone()))
         .collect();
     // The same with the layout command, by the options which the project has.
-    let shown = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+    let shown = cobaltite()
         .args(["layout", "--format", "FREE", "--preprocess", "--rules"])
         .arg(root.join("our.toml"))
         .arg(root.join("src/lay.cbl"))
@@ -1688,7 +1809,7 @@ fn layout_of_dialect_rm_sjz1742952238557() {
 fn stats_prints_graph_size() {
     let root = copy_of("calls", "stats");
     let out = outside(&root, "out");
-    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&root).arg("-o").arg(&out).arg("--stats").arg("--compress").arg("none").output().unwrap();
+    let run = cobaltite().arg("analyze").arg("--project").arg(&root).arg("-o").arg(&out).arg("--stats").arg("--compress").arg("none").output().unwrap();
     assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
     let text = String::from_utf8_lossy(&run.stdout);
     assert!(text.contains("REACHES") && text.contains("all"), "{text}");
@@ -1789,7 +1910,7 @@ fn summary_level() {
     let um: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("manifest.json")).unwrap()).unwrap();
     assert_eq!(um["level"], "summary");
     // A base of another level is refused.
-    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+    let run = cobaltite()
         .arg("analyze")
         .arg("--project")
         .arg(&croot)
@@ -2220,9 +2341,30 @@ fn names_which_are_no_columns() {
 #[test]
 fn columns_of_queries_as_sources() {
     let one = ["READS column:T1.A", "READS table:T1"];
-    let cases: [(&str, &[&str]); 7] = [
+    let beside = ["READS column:T1.K", "READS column:T2.B", "READS column:T2.K", "READS table:T1", "READS table:T2"];
+    let two = ["READS column:T1.A", "READS table:T1", "WRITES column:T2.A", "WRITES table:T2"];
+    let cases: [(&str, &[&str]); 20] = [
         ("SELECT S.A INTO :X FROM (SELECT * FROM T1) S", &one),
+        // join_to_one_clause::= of SELECT, page 47 of the same chapter.
+        ("SELECT E.A, U.B INTO :X, :X FROM T1 E JOIN TO ONE (T2 U, T3)", &["READS column:T1.A", "READS column:T2.B", "READS table:T1", "READS table:T2", "READS table:T3"]),
+        // These see the tables beside them (LATERAL and cross_outer_apply_clause of SELECT, SQL Language Reference 26,
+        // pages 72 and 86 of chapter 19).
+        ("SELECT V.B INTO :X FROM T1 T, LATERAL (SELECT U.B FROM T2 U WHERE U.K = T.K) V", &beside),
+        ("SELECT V.B INTO :X FROM T1 T CROSS APPLY (SELECT U.B FROM T2 U WHERE U.K = T.K) V", &beside),
+        ("SELECT V.B INTO :X FROM T1 T OUTER APPLY (SELECT U.B FROM T2 U WHERE U.K = T.K) V", &beside),
+        ("SELECT T.A INTO :X FROM T1 T NATURAL JOIN T2 U", &["READS column:T1.A", "READS table:T1", "READS table:T2"]),
         ("DECLARE C CURSOR FOR WITH Q AS (SELECT * FROM T1) SELECT Q.A FROM Q", &one),
+        // A WITH in parentheses: the columns are of the query after it, and its names are of that query only (with_clause and
+        // subquery_factoring_clause of SELECT, SQL Language Reference 26, pages 64 and 65 of chapter 19).
+        ("SELECT S.A INTO :X FROM (WITH Q AS (SELECT * FROM T1) SELECT * FROM Q) S", &one),
+        ("SELECT S.C INTO :X FROM (WITH Q AS (SELECT A B FROM T1) SELECT B C FROM Q) S", &one),
+        ("SELECT E.A INTO :X FROM T1 E WHERE EXISTS (WITH Q AS (SELECT T2.B FROM T2 WHERE T2.K = E.K) SELECT 1 FROM Q)", &["READS column:T1.A", "READS column:T1.K", "READS column:T2.B", "READS column:T2.K", "READS table:T1", "READS table:T2"]),
+        ("SELECT T2.B, S.A INTO :X, :X FROM T2, (WITH T2 AS (SELECT * FROM T1) SELECT * FROM T2) S", &["READS column:T1.A", "READS column:T2.B", "READS table:T1", "READS table:T2"]),
+        ("DECLARE C CURSOR FOR WITH Q AS (SELECT A FROM T1), T1 AS (SELECT A FROM Q) SELECT T1.A FROM T1", &one),
+        ("INSERT INTO T2 (A) WITH Q AS (SELECT A FROM T1) SELECT A FROM Q", &two),
+        // The variables of a pattern are rows of the table (row_pattern_clause, page 106 of the same chapter).
+        ("SELECT 1 INTO :X FROM T1 MATCH_RECOGNIZE (ORDER BY K PATTERN (B+) DEFINE B AS B.A > PREV(B.A))", &["READS column:T1.A", "READS column:T1.K", "READS table:T1"]),
+        ("SELECT 1 INTO :X FROM (SELECT * FROM T1) MATCH_RECOGNIZE (PATTERN (B+) DEFINE B AS B.A > 1)", &one),
         ("SELECT S.A INTO :X FROM (SELECT * FROM (SELECT * FROM T1) R) S", &one),
         ("SELECT A INTO :X FROM (SELECT E.* FROM T1 E, T2) S", &["READS column:T1.A", "READS table:T1", "READS table:T2"]),
         // S has only B.
@@ -2240,7 +2382,10 @@ fn columns_of_queries_as_sources() {
 /// The hints of SQL Server after a table ("Table hints", "FROM", "UPDATE" and "DELETE" of Transact-SQL) are read over.
 #[test]
 fn columns_beside_table_hints() {
-    let cases: [(&str, &[&str]); 3] = [
+    let cases: [(&str, &[&str]); 5] = [
+        // Without WITH the table stays one, with whatever hints.
+        ("SELECT T1.A INTO :X FROM T1 (HOLDLOCK)", &["READS column:T1.A", "READS table:T1"]),
+        ("SELECT E.A INTO :X FROM T1 E (NOLOCK, HOLDLOCK)", &["READS column:T1.A", "READS table:T1"]),
         ("UPDATE T1 WITH (ROWLOCK) SET A = 1 WHERE K = 1", &["READS column:T1.K", "WRITES column:T1.A", "WRITES table:T1"]),
         ("DELETE FROM T1 WITH (ROWLOCK, READPAST) WHERE K = 1", &["READS column:T1.K", "WRITES table:T1"]),
         (
@@ -2255,7 +2400,7 @@ fn columns_beside_table_hints() {
 /// a name is, or which table is changed, the text does not tell. A statement of which all is exported has neither.
 #[test]
 fn tables_and_columns_left_out() {
-    let cases: [(&str, &[&str]); 36] = [
+    let cases: [(&str, &[&str]); 41] = [
         ("SELECT A INTO :X FROM T1 WHERE K = 1", &[]),
         ("UPDATE T1 SET A = T2.B FROM T2 WHERE T1.K = T2.K", &[]),
         ("INSERT ALL INTO T1 (A) VALUES (B) SELECT B FROM T2", &[]),
@@ -2274,9 +2419,15 @@ fn tables_and_columns_left_out() {
         ("UPDATE T1 SET A = DATEADD(DAY, 1, B) WHERE K = 1", &[]),
         // Operators of Transact-SQL which the grammar does not have.
         ("UPDATE T1 SET A += 1 WHERE K = 1", &["sql-text"]),
-        ("UPDATE T1 SET A = 1 FROM T2 CROSS APPLY F(T2.K) G WHERE C = 1", &["sql-text", "sql-name"]),
+        ("UPDATE T1 SET A = 1 FROM T2 CROSS APPLY F(T2.K) G WHERE C = 1", &["sql-name"]),
         ("SELECT A INTO :X FROM T1 WITH (NOLOCK) WHERE K = 1", &[]),
         ("SELECT A INTO :X FROM T1 (INDEX(1)), T2", &["sql-text", "sql-name"]),
+        ("SELECT T1.A INTO :X FROM T1 (HOLDLOCK)", &["sql-text"]),
+        ("SELECT T1.A INTO :X FROM T1 JOIN TO ONE (T2, T3)", &[]),
+        ("SELECT S.A INTO :X FROM (WITH Q AS (SELECT * FROM T1) SELECT * FROM Q) S", &[]),
+        ("SELECT 1 INTO :X FROM T1 MATCH_RECOGNIZE (ORDER BY K MEASURES COUNT(B.*) AS N PATTERN (B+) DEFINE B AS B.A > PREV(B.A))", &[]),
+        // Which column of T1 a measure or a column of the pattern's result is, is not told.
+        ("SELECT M.N INTO :X FROM T1 MATCH_RECOGNIZE (MEASURES B.A AS N PATTERN (B) DEFINE B AS B.A > 1) M", &["sql-name"]),
         ("UPDATE T1 WITH (ROWLOCK) SET A = 1", &[]),
         // The grammar has no such UPDATE at all ("UPDATE" of Transact-SQL: TOP).
         ("UPDATE TOP (5) T1 SET A = 1", &["sql-text"]),
@@ -2424,10 +2575,10 @@ fn program_drill() {
     assert_eq!(m["analyzed"], serde_json::json!(["src/main.cbl"]));
     assert_eq!(m["units"].as_object().unwrap().len(), 1);
     // A program not in the project, and a level other than full, are errors.
-    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&croot).arg("--program").arg("NOSUCH").arg("-o").arg(outside(&croot, "none")).output().unwrap();
+    let run = cobaltite().arg("analyze").arg("--project").arg(&croot).arg("--program").arg("NOSUCH").arg("-o").arg(outside(&croot, "none")).output().unwrap();
     assert_ne!(run.status.code(), Some(0));
     assert!(String::from_utf8_lossy(&run.stderr).contains("not in the project"), "{}", String::from_utf8_lossy(&run.stderr));
-    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&croot).arg("--program").arg("MAIN").arg("--level").arg("summary").arg("-o").arg(outside(&croot, "sum")).output().unwrap();
+    let run = cobaltite().arg("analyze").arg("--project").arg(&croot).arg("--program").arg("MAIN").arg("--level").arg("summary").arg("-o").arg(outside(&croot, "sum")).output().unwrap();
     assert_ne!(run.status.code(), Some(0));
     assert!(String::from_utf8_lossy(&run.stderr).contains("full graph"), "{}", String::from_utf8_lossy(&run.stderr));
     for dir in [&root, &full, &drill, &croot, &cout, &outside(&croot, "none"), &outside(&croot, "sum")] {
@@ -2710,7 +2861,7 @@ fn drill_names_from_the_cache() {
 fn program_drill_of_a_duplicate_id() {
     let root = copy_of("incremental", "drill-dup");
     add_second_b(&root);
-    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&root).arg("--program").arg("b").arg("-o").arg(outside(&root, "both")).output().unwrap();
+    let run = cobaltite().arg("analyze").arg("--project").arg(&root).arg("--program").arg("b").arg("-o").arg(outside(&root, "both")).output().unwrap();
     assert_ne!(run.status.code(), Some(0));
     let err = String::from_utf8_lossy(&run.stderr);
     assert!(err.contains("more than one unit") && err.contains("src/b.cbl") && err.contains("src/b2.cbl") && err.contains("NAME@<unit>"), "{err}");
@@ -2741,7 +2892,7 @@ fn coverage_ids_of_a_duplicate_id() {
     std::fs::write(root.join("src/p.cbl"), program).unwrap();
     let coverage_of = |root: &Path, file: &str| -> serde_json::Value {
         let _ = std::fs::remove_file(root.join("cov.json"));
-        let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(root).args(["run", "--project", ".", "--coverage=cov.json", file]).output().unwrap();
+        let run = cobaltite().current_dir(root).args(["run", "--project", ".", "--coverage=cov.json", file]).output().unwrap();
         assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
         let v = serde_json::from_str(&std::fs::read_to_string(root.join("cov.json")).unwrap()).unwrap();
         std::fs::remove_file(root.join("cov.json")).unwrap();
@@ -2884,7 +3035,7 @@ fn coverage_ids_with_a_repeated_name_in_one_file() {
     let root = project_of("cov-repeated", &[("p.cbl", two)]);
     let ids = |root: &Path| -> (Vec<String>, std::collections::BTreeSet<String>) {
         let _ = std::fs::remove_file(root.join("cov.json"));
-        let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(root).args(["run", "--project", ".", "--coverage=cov.json", "src/p.cbl"]).output().unwrap();
+        let run = cobaltite().current_dir(root).args(["run", "--project", ".", "--coverage=cov.json", "src/p.cbl"]).output().unwrap();
         assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
         let cov: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(root.join("cov.json")).unwrap()).unwrap();
         std::fs::remove_file(root.join("cov.json")).unwrap();
@@ -2934,7 +3085,7 @@ fn storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q() {
         for unit in ["t.cbl", "shows.cbl"] {
             assert_eq!(manifest["units"][unit]["errors"], serde_json::json!([]), "{dialect}: {manifest}");
         }
-        assert_eq!(manifest["format"], serde_json::json!(17));
+        assert_eq!(manifest["format"], serde_json::json!(19));
         let graph: Vec<serde_json::Value> = read_text(&out.join("graph.ndjson")).lines().map(|l| serde_json::from_str(l).unwrap()).collect();
         let _ = std::fs::remove_dir_all(&root);
         let nodes = |label: &str| -> std::collections::BTreeMap<String, serde_json::Value> {

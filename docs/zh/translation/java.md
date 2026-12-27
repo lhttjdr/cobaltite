@@ -13,7 +13,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
 - Java 代码是给人阅读和维护的。它不是运行 COBOL 的手段：那是 `cobaltite run` 的用途。
 - 段落成为方法，组项成为类，88 级成为方法 `isXxx()`，注释被保留。COBOL 使代码难看的地方，只有那一处难看。
 - 程序决不会默默地做出不同的行为。能加注释的地方就加一条注释；不支持的内容以错误拒绝，决不粗略地翻译。
-- 运行时尽可能少：`Cobol.java`，以及程序所需的 `CobolFile.java`、`KeyedFile.java`（索引文件和相对文件）、`CobolSort.java`、`HexFloat.java`（IBM 的浮点）和 `Functions.java`（`SQRT`、`RANDOM` 等）。`main` 在每次运行时读取输入描述，所以带 `main` 的程序还需要 `CobolDescription.java` 及其用到的 `CobolSql.java`、`CobolDatabase.java`、`Unspecified.java`、`HexFloat.java` 和 `Functions.java`（T0461）。
+- 运行时尽可能少：`Cobol.java`，以及程序所需的 `CobolFile.java`、`KeyedFile.java`（索引文件和相对文件）、`CobolSort.java`、`HexFloat.java`（IBM 的浮点）、`Functions.java`（`SQRT`、`RANDOM` 等）和 `CobolMarkup.java`（JSON 和 XML）。`main` 在每次运行时读取输入描述，所以带 `main` 的程序还需要 `CobolDescription.java` 及其用到的 `CobolSql.java`、`CobolDatabase.java`、`Unspecified.java`、`HexFloat.java` 和 `Functions.java`（T0461）。
 
 ## 各部分从哪里来
 
@@ -52,6 +52,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
 - 每条语句是由 IR 生成的 `CobolSql.Statement` 常量。执行时，生成的代码把每个宿主变量的 `Cobol.Area` 交给 `CobolSql`，`CobolSql` 像程序那样读写这些字节。
 - 值未知的字节（如 `UNSAFE_NULL=YES` 或 ORACA 的统计值）在被读取处结束程序，与解释器相同。
 - 非 ASCII 的字符数据：数据项的每个字节是一个 Java `char`（X'00' 至 X'FF'），`DISPLAY` 按原样写出这些字节（`Cobol.outPrint`、`Cobol.errPrint`），所以字节与解释器相同。字面量、 figurative 常量和初值可以是任意字节。
+- national 数据有两种用法在翻译时被拒绝：向 national 编辑项 `MOVE`，以及单独使用带 `USAGE NATIONAL` 的数字。作为组的一部分时可以翻译。
 - national 项（`PIC N`，UTF-16，首字节在前）和 Oracle 客户端的字符集：`PIC N` 项保存其 UTF-16 字节；向它 `MOVE` 和与它比较时，转换与解释器相同（`Cobol.nationalOf`、`Cobol.nationalPad`、`Cobol.compareNational`：非 national 文本为 UTF-8，较短的一方在后面补 national 空格 X'0020'）。`NLS_LANG` 和 `NLS_NCHAR` 的字符集与 `sql/nls.rs` 相同（Pro\*COBOL Programmer's Guide 12.2，4.33、4.34）：US7ASCII、AL32UTF8、UTF8、JA16SJIS、JA16SJISTILDE、JA16EUC、JA16EUCTILDE 和 AL16UTF16。日文字符集采用 Oracle AI Database 26ai Free 23.26.4.0.0 的映射：JDK 字符集 `windows-31j` 和 `EUC-JP` 的映射，加上 `nls.rs` 所述的 TILDE 字符集对波浪线等字符的映射、`ONE_WAY_SJIS` 和 `ONE_WAY_EUC` 的单向代码、Shift_JIS 的用户定义字符 X'F040' 至 X'F9FC'，以及对 X'EAA5' 至 X'EAFC' 和不成字符的字节的拒绝。测试：带数据库的程序 nls，以及 varsend 和 descvals；`cases.rs` 的 `literals_in_the_encoding_of_the_source`、`host_text_in_the_character_set_of_the_client`、`var_and_arraylen_of_pro_cobol`、`ansi_types_of_bytes`、`warnings_of_pro_cobol` 和 `oracle_method_4`。
 - 第一个程序的参数（描述中的 `parm` 和 `parameters`，按 `given.rs` 的方式填充）：
   - `main` 把参数区域交给 `CobolSql.parameters`，它用描述中的值填充每个参数，其余部分按 `rest` 填空格、低值、初始值或未知字节；
@@ -71,6 +72,28 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
   - 只有带参数的第一个程序有这些检查，其他程序的翻译不变。
   测试：`cases.rs` 中的 `text_known_in_part`。
 - Java 目前继续拒绝 `plsql = "interpreter"`（用户 2026-12-25 的决定，T0007）：数据库和描述中的应答（`"database"` 和 `"mock"`）在 Java 中同样执行 PL/SQL 块，而 PL/SQL 解释器是可选的，排在第二位。
+
+### JSON 和 XML
+
+`JSON GENERATE`、`JSON PARSE` 和 `XML GENERATE` 在 Java 中的行为与 `cobaltite run` 相同：`cobaltite_description::markup` 的规则在 `CobolMarkup.java` 中逐个方法地又写了一遍。
+
+- 语句是类的一个常量，由 serde 写出的 JSON 构成。其中有各数据项的名称、类型和位置，因此语句的代码只需给出组的存储。
+- 这些语句的记录是 `Cobol.Area`，与 `EXEC SQL` 的记录一样。
+- `JSON-CODE`、`JSON-STATUS` 和 `XML-CODE` 是最外层程序的字段 `jsonCode`、`jsonStatus` 和 `xmlCode`。`ON EXCEPTION` 是检查它们的 `if`。
+- 手册没有定论的行为以解释器的文本拒绝，因为该文本随语句一起保存。
+- 只要输入描述使存储中有任何内容未知，这些语句就会结束运行，与解释器相同。如果只剩下 `Cobol.Area` 之外的副本，Java 看不到它。
+
+以下内容在翻译时被拒绝：
+
+- `XML PARSE`；
+- 位置或长度取决于不在末尾的 `OCCURS DEPENDING ON` 的数据项；
+- 长度取决于某个数据项的组的一部分；
+- 对 GnuCOBOL，`DISPLAY` 的 `NOT ON EXCEPTION`：没有 `END-DISPLAY` 时，它会取走外层语句的这个短语。
+
+解释器的测试就是 Java 的测试：
+
+- `crates/cobaltite-interp/tests/markup/cases.rs` 和 `unspecified.rs` 保存这些测试，用 cobc 3.2 实测的语句在 `cobc.txt` 中；
+- `crates/cobaltite-java/tests/markup.rs` 包含这两个文件，用两者运行每个程序，并比较显示的内容和结束的原因。其中的 `REFUSED` 列出含有翻译所拒绝的程序的测试。
 
 ### 通过 JDBC 的数据库
 
@@ -278,6 +301,12 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - **共享存储的参数：** 如果同一存储被传递两次，或者对被调用的程序也是 GLOBAL，而其中一个改变了它，那么两者都是 `Cobol.Area`，参数用 `shareWith` 得到另一个的位置。
 - **含区位数的参数**（单独的或在组项中）是 `Cobol.Area`，因为程序被调用时实参中不一定是数，`BY CONTENT` 的副本也可能只填满其中一部分。只有在程序读参数的地方才读它的字节，所以不是数的数在那里按 `run.invalid-zoned` 结束程序，与解释器相同。
 - **含压缩十进制数的参数**出于同样的原因也是 `Cobol.Area`：传给 `CALL` 的无 `VALUE` 数据项的字节由 `run.data-without-value` 决定，Micro Focus 下是空格（`DEFAULTBYTE"32"`，HRCDRHCDIR2L），不是压缩十进制数。只有当程序在每条路径上、在可能读它们或结束之前都把数存入它们的全部时（`assigned.rs` 中的 `sets_parameter_first`），它们才保持为字段：这时 `CALL` 根本不把实参的字节交给它们，只取回程序存入的值。调用方的这种数据项本身也在区域中，像区位数一样原样交出它的字节。测试：`tests/micro_focus.rs` 中的 `packed_without_value`。
+- **实参少于形参的 CALL**（`missing.rs`）：程序运行，在使用没有实参的形参处结束运行，消息与解释器相同（HRLHLHPDF620S001、HRLHLHPDF804）。
+  - 调用方设置程序的字段 `argumentsGiven`，由 `Cobol.given` 检查：在 MOVE、SET、DISPLAY、INITIALIZE、ACCEPT、INSPECT、算术语句、GO TO DEPENDING 和 EVALUATE 的 `switch` 之前；在条件中则在每个比较处，因此 AND 和 OR 略过的部分与解释器相同。
+  - 只有被某个 CALL 以较少实参调用的程序才有该字段。
+  - 如果程序在控制未必到达的其他地方使用该形参，就拒绝该 CALL：其他语句（作为 CALL 的实参，或在 STRING、UNSTRING、READ INTO、PERFORM TIMES、EXEC SQL 中），除法、乘方、函数或带 ON SIZE ERROR 的计算，文件的描述，或其中的程序。
+  - 如果使用了会调用程序的类库类（如 Callback），也拒绝该 CALL；以少于方法所用的实参 INVOKE 方法，同样拒绝。
+  - 测试：`crates/cobaltite-java/tests/micro_focus.rs` 的 `fewer_arguments_*`。
 - **对数据项中名字的 CALL** 是一个 `switch`，包含所有参数相符、且不可能已处于活动状态的给定程序。一条注释列出它们。对 IBM，数据项按程序自己的名字找到本程序中的程序，按模块名找到不在其他程序中的程序，通过 `Cobol.calledName`。如果两者相同，`Cobol.calledApart` 在模块名前加 `/`，`switch` 中不在其他程序内的那些程序的 `case` 标签也是如此。
 - **不在给出的程序中的字面量名字的 CALL**：与没有描述该程序的输入描述时 `cobaltite run` 的做法相同（`calls.rs` 的 `not_given`）：有 `ON EXCEPTION` 或 `ON OVERFLOW` 时执行它，否则运行以 "there is no program" 结束。在此之前，与解释器的 `check_known` 相同，若传递的项含有未知的字节（输入描述只给出一部分的参数，或 EXEC SQL 留下的字节），就结束运行。程序带输入描述运行时（Java 中输入描述不能描述调用，`calls` 被拒绝），与解释器相同，即使有 `ON EXCEPTION` 也在那里以 "there is no program …, and nothing about it in the description of the input" 结束运行。项中的名字不是任何给出的程序时，`CALL` 也是如此（T0461；测试 `description_without_sql_files_or_stop_docs_using_input`）。翻译会给出注释，因为输入描述可能描述该程序。IMS（`CBLTDLI`、`AIBTDLI`）和 IBM MQ（`MQ...`）的调用被拒绝。
 - IBM 的**带字面量和 NODYNAM 的 CALL**：程序的类在 `calledDynamically` 中保存它是如何被调用的，只要程序还在。既这样调用又被动态调用的程序会存在两份，发生这种情况时被拒绝（报错）。
@@ -300,7 +329,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 首部有 `RETURNING` 时，其数据项就是 `CALL` 或 `INVOKE` 的数据项的存储（HRLHLHDPF602）。Java 在调用之前把它复制到程序的字段或区域，调用之后再复制回来（`calls.rs` 中的 `give_returning` 和 `take_back`）；程序先设置该数据项时，省去第一次复制。下标在调用之前保存到局部变量。程序能以别的名称看到该数据项时，两者是同一个 `Cobol.Area`，与形参一样（`sharing.rs`）。对象引用总是复制：同一对象引用同时在 `INVOKE` 的 `USING` 和 `RETURNING` 之后，并且方法在设置返回值之后还可能使用该形参时，拒绝。
   - RETURN-CODE 按对所给内容的 `MOVE` 得到它们，所给的不是整数时被拒绝。
   - 调用约定 1024 把 `RETURNING` 的数据项作为第一个参数（HHMXCHMIXL19），这里拒绝它：Micro Focus 的 `DEFAULTCALLS` 只用于本机 COBOL（HRCDRHCDIR2M）。
-  - 调用原型（`PROGRAM-ID. X IS EXTERNAL.`）不翻译；与解释器一样，`CALL` 从其原型取得 `BY VALUE` 或 `BY REFERENCE` 以及字面量的大小（[Micro Focus 的调用原型](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus)）。`DELIMITED` 的副本和大小不同的二进制数据项的副本被拒绝。
+  - 调用原型（`PROGRAM-ID. X IS EXTERNAL.`）不翻译；与解释器一样，`CALL` 从其原型取得 `BY VALUE` 或 `BY REFERENCE` 以及字面量的大小（[Micro Focus 的调用原型](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus)）。`DELIMITED` 的副本，以及 `BY VALUE` 或 `RETURNING` 之后大小不同的二进制数据项的副本被拒绝。
 - **开关**是 `CobolSwitches.on`，所有程序共用，与解释器中一次运行的所有程序相同。它是单独的类，有程序用到开关时才生成，初值由 `cobaltite java --switches` 给出，就像原生代码取 `compile --switches` 的值一样。`SET` 改变它们。
 
 ### 源代码编码中的名字
@@ -324,7 +353,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 类库交给程序的类名（`className`、`description`、`display`、`Name`）和 `whatdidntIUnderstand` 的消息使用源代码的编码，而不是 UTF-8，与解释器相同：`bytesForPeople` 按 cobaltite-runtime 的 `text_in_encoding` 编码字符（EUC-JP 中不写 JIS X 0212），没有唯一编码的字符以同样的消息拒绝（测试 `class_names_in_the_encoding_of_the_source_clbase06`）。
   - `tests/messages_in_source_encoding.rs` 为其余每处在 Shift_JIS 中用 Java 和解释器各运行一个程序：EXTERNAL 记录、入口点、指针、FREE、READ 之后未定义的字节、不明的参数、CALL 的系统区域。把没有地址的 LINKAGE 记录的项传给取其地址的程序时，与解释器一样以记录的名字拒绝。RETURNING 的项没有经系统区域返回之物的类型和用法时，与解释器一样指出 RETURN-CODE 或 GIVING 的项（以前是“the system area”）。
   - 被调用程序的对象变量在名字没有大小写之分时（`副`）不再与类同名，因为那样会遮住类。
-- 在 UNIX 上，超出 ASCII 的文件名以程序的字节交给文件系统。Java 只能给出字符，由 JVM 按文件名编码（`sun.jnu.encoding`）变成字节。文件名映射之后，`CobolFile` 检查名字中原样交给文件系统的每一部分：JVM 必须由它生成程序的字节，否则拒绝，例如在 UTF-8 的 JVM 上运行的 Shift_JIS 程序：此时请用该编码的 locale 运行 Java。由环境变量映射的元素不受影响：`dd_フォルダ` 设为 ASCII 路径时，`フォルダ/a.txt` 在任何 JVM 上都能打开。
+- 在 UNIX 上，超出 ASCII 的文件名以程序的字节交给文件系统。Java 只能给出字符，由 JVM 按文件名编码（`sun.jnu.encoding`）变成字节。文件名映射之后，`CobolFile` 检查名字中原样交给文件系统的每一部分：JVM 必须由它生成程序的字节，否则拒绝，例如在 UTF-8 的 JVM 上运行的 Shift_JIS 程序：此时请用该编码的 locale 运行 Java。在 Windows 上，文件名以其字符交给文件系统。这由运行的机器决定，而不是规则的 `platform`。由环境变量映射的元素不受影响：`dd_フォルダ` 设为 ASCII 路径时，`フォルダ/a.txt` 在任何 JVM 上都能打开。
 - 以 ISO-2022-JP 读入的程序中超出 ASCII 的字面量文件名，在翻译程序时、运行之前被拒绝：其汉字是 ESC $ B 之后的 ASCII 字节（WHATWG Encoding Standard 12.2.1），`Cobol.nameOf` 无法读取，而解释器把这些字节交给文件系统，而不是 JVM 会生成的 UTF-8。测试 `assign_file_names_in_iso_2022_jp_refused_bkfhfhnameu002`（crates/cobaltite-java/tests/names_in_source_encoding.rs）。
 - OPEN 以及 SORT 的 `USING` 和 `GIVING` 都这样给出文件名。给出文件位置的环境变量（`dd_`、`DD_`、`COBDATA`）的值在 UNIX 上若有不是该编码字符的字节则拒绝，因为 JVM 把它们读成 U+FFFD，会给出别的字节。
 - 类库从数据中取得的名字也这样读取，依据 `Cobol.Objects.encoding`：当一次运行中有程序的编码不是 UTF-8 时，程序在 `INVOKE` 之前设置它。包括 "respondsTo"（clbeha0m）和 "implements"（clbeha0b）的消息、Callback（clcalb06）和 SortedCollection 的消息，以及 entryCallback 的入口点（clentr09）。
@@ -447,7 +476,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 
 - **文件：** `read()` 在结束时返回 null。对 Micro Focus 的 `FDCLEAR`，每次 `write` 之后（失败的也一样），记录区都得到 `DEFAULTBYTE` 的字节；有键的文件在 `INVALID KEY`、`NOT INVALID KEY` 和说明性过程之前（`clear_record`）。只被 `WRITE ... FROM` 和 `READ ... INTO` 使用的记录没有字段。
 - **RECORD VARYING ... DEPENDING ON：** `length()` 给出读取内容的长度，`withLength(n)` 在 `write` 之前。写出的是记录区的开头部分，与 COBOL 中相同，所以有多种长度的记录是 `Cobol.Area`。
-- **带键的文件**是 `KeyedFile`（`keyed.rs`），先告诉它键，再告诉它做什么：`c.at(id).find()`。带 `try` 的方法在 COBOL 有 `INVALID KEY` 的地方返回 false；不带的方法结束程序，或只设置 `FILE STATUS`。`READ PREVIOUS`（`readPrevious()`）从当前读取位置继续，与解释器相同，`KeyedFile.Reading` 复制了解释器的状态。`UNLOCK` 只设置 `FILE STATUS`。
+- **带键的文件**是 `KeyedFile`（`keyed.rs`），先告诉它键，再告诉它做什么：`c.at(id).find()`。带 `try` 的方法在 COBOL 有 `INVALID KEY` 的地方返回 false；不带的方法结束程序，或只设置 `FILE STATUS`。`READ PREVIOUS`（`readPrevious()`）从当前读取位置继续，与解释器相同，`KeyedFile.Reading` 复制了解释器的状态。对 Micro Focus，`locksRecords(...)` 按 `LOCK MODE` 和指令说明文件怎样锁定记录，`reading(...)` 给出 `READ` 的锁短语。`UNLOCK`（`unlock(...)`）释放这些锁，`COMMIT` 和 `ROLLBACK` 释放所有文件的锁（`CobolFile.freeAllRecords()`）。对 GnuCOBOL 没有锁，`UNLOCK` 只设置 `FILE STATUS`。
 - **文件的规则**各自独立遵循，与解释器相同：`asGnuCobol()` 表示 GnuCOBOL 的状态码（`files.status`），`counted()`、`varying()` 或 `headed(...)` 表示记录前的长度（`files.length-of-record`），`ofMicroFocus()` 表示行（`files.line-sequential`），`over(...)` 以及相对文件的 `keepsRest()` 表示记录区的其余部分（`files.rest-of-area`）。所以标准可以有 IBM 的状态码，同时有 GnuCOBOL 的长度和记录区。
 - 带 `LOCK`、`NO REWIND`、`REEL` 或 `UNIT` 的 **`CLOSE`** 是 `closeWithLock()`、`closeNoRewind()` 或 `closeReel()`，`OPEN … NO REWIND` 是 `noRewind()`。它们给出与解释器相同的状态码：用 `LOCK` 关闭的文件再打开时得到 38，不是磁带的文件得到 07。
 - **名字在数据项中的文件**在每次打开之前被告知名字：`f.named(path).openInput()`。

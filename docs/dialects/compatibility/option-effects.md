@@ -201,14 +201,14 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     and `SWITCH-n` in `SPECIAL-NAMES` were already supported. `PROMPT` without a character shows a space, as before.
     `EXHIBIT`, whose default under `MS` is `NAMED`, is still refused for Micro Focus.
   - `UNLOCK` frees the locks of `LOCKING IS MANUAL` (atamso of Server Express 4.0 SP2), all that the run unit holds
-    on the file (HRLHLHPDFC0A of Visual COBOL 11.0); with one run unit it only sets the status `00`. The file has to
+    on the file (HRLHLHPDFC0A of Visual COBOL 11.0); if no other file has its path open it only sets the status `00`. The file has to
     be open, and otherwise the run ends, as the page tells no more. The page of
     `UNLOCK` is that of Micro Focus, so this holds without `MS` too.
   - `MS"2"` (Microsoft COBOL V2) adds `LOCKING IS EXCLUSIVE`, `MANUAL` or `AUTOMATIC` to `SELECT` and `OPEN`
     (`NO LOCKING` is `EXCLUSIVE`); a sequential file can only have `EXCLUSIVE`, and other values are reported for it.
-    `WAIT` of `READ` and `LOCK` and `WAIT` of `START` change nothing in a run. Only one program runs at a time here, so
-    the kind of locking counts only where two files of the run unit have one path: see
-    [Two files of Micro Focus open on one path](execution.md#two-files-of-micro-focus-open-on-one-path).
+    `LOCK` and `WAIT` of `START` change nothing in a run, nor does `WAIT` of `READ`. The kind of locking and `LOCK` of `READ`
+    count only where two files of the run unit have one path: see
+    [Locks for records of Micro Focus](execution.md#locks-for-records-of-micro-focus).
   - `DISPLAY` and `ACCEPT` without a position or screen phrase stay those of the console. On a terminal the output is
     the same.
   - Chapter 11 of the "Language Reference – Additional Topics" of Server Express 4.0 SP2 (`atamso.htm`, in Japanese)
@@ -510,8 +510,10 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     sequential, told or not, line sequential (HRCDRHCDIR5X).
   - With `OLDINDEX` an index and a `USAGE INDEX` item have
     2 bytes, a binary subscript without a sign up to 65535, and an index of a longer table is refused (HRCDRHCDIR4P).
-  - `RETRYLOCK`, and the `LOCK MODE IS AUTOMATIC` which `RM` takes for each file, are about the locks of other
-    programs, which `cobaltite run` does not see (see the locks above).
+  - `RETRYLOCK` has a `READ` wait for a locked record, see
+    [Locks for records of Micro Focus](execution.md#locks-for-records-of-micro-focus).
+  - `RM` takes `LOCK MODE IS AUTOMATIC` for each file without a syntax for locks. It counts where two files have one path open, see
+    [LOCK MODE and SHARING of Micro Focus](execution.md#lock-mode-and-sharing-of-micro-focus).
   - The chapter on RM/COBOL (lhdrmf01 of Net
     Express 5.0, HRLHLHDRMF01 of Visual COBOL 11.0) tells more of `RM`: `MOVE` of characters to a numeric item of
     `USAGE DISPLAY` puts them there justified right, with spaces on the left (HRLHLHDRMF01U917, BKCGCGRMCIS002F002 of
@@ -545,8 +547,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     list sets only itself, without the directives which `RM"ANSI"` given directly sets (HRCDRHCDIR5R).
   - Of what its page names beyond the list, the storage is done since T0596 (next item), and items of any type after
     `GIVING` and `RETURNING` of `CALL` since T0595, by the call convention 1024 of the list
-    ([execution.md](execution.md#the-call-convention-1024)). A test fails once the list no longer refuses the dialect. `LOCK MODE IS AUTOMATIC` for all files, which it sets too, would change nothing,
-    as for `RM`.
+    ([execution.md](execution.md#the-call-convention-1024)). A test fails once the list no longer refuses the dialect. `LOCK MODE IS AUTOMATIC` for all files, which it sets too, would count
+    as for `RM`, where two files have one path open.
   - Its `IBMCOMP` sets "only the subset of flags that cause word-storage mode for binary items in the same manner as
     RM/COBOL" (GUID-FFB75D4D, byc1742952256386), done as the storage of RM/COBOL. As the dialect is still refused, the
     tests take this storage from a rule file, which a test compares with what the list sets.
@@ -652,11 +654,17 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   `PERFORM` which ends there and has not come back, the last one first: each such end has a bucket which a `PERFORM`
   fills and the end takes and clears (HRCDRHCDIR6T). So a `GO TO` out of an inner `PERFORM` to the end of an outer one
   comes back from the outer one, where `"MF"`, the default, goes on. The program stops where the manuals do not tell
-  what happens: with more `PERFORM`s which end at the same place than two, one for `"RM"`; when a `PERFORM` is executed
-  again before it came back, as after a `GO TO` out of its range and back; and, but for `"RM"`, with `PERFORM`s of a
-  section and of its last paragraph at once, whose ends Server Express 2.0 calls the same point and Visual COBOL 11.0
-  different ones. `PERFORM-TYPE"MVS"`, which only the page of `DIALECT"MVS"` names (HRCDRHCDIRB8; the pages of `PERFORM-TYPE` of Visual COBOL 11.0, Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1 do not have it), is refused. Java
+  what happens: with more `PERFORM`s which end at the same place than two, one for `"RM"`; and when a `PERFORM` is executed
+  again before it came back, as after a `GO TO` out of its range and back. The ends of a section and of its last paragraph
+  are separate places from Server Express 4.0 SP2 on, so that each has its own bucket. Before (up to level 11, Net Express 4.0
+  and Server Express 4.0 SP1) they are the same place but for `"RM"`: the last `PERFORM` of either comes back at the end of the
+  paragraph ([evidence](../../evidence/micro-focus.md#mf-perform-type-section-ends)). `PERFORM-TYPE"MVS"`, which only the page of `DIALECT"MVS"` names (HRCDRHCDIRB8; the pages of `PERFORM-TYPE` of Visual COBOL 11.0, Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1 do not have it), is refused. Java
   refuses all but `"MF"`.
+- `ODOSLIDE` of Micro Focus with boolean data items in the same record as a variable-length table is refused before the run:
+  - a boolean data item after such a table (GUID-653C3E8B of 2.1 to 11.0; HRCDRHCDIR4N from 5.0 on);
+  - any data item after such a table which holds boolean data items (GUID-653C3E8B);
+  - such a table after a boolean data item, from 5.0 on (HRCDRHCDIR4N, whose page up to 4.0 has no such note).
+  - No page of a version before 2.1 speaks of boolean data items with `ODOSLIDE`. The first two rules are taken to hold there too.
 - `STICKY-PERFORM` of Micro Focus (HRCDRHCDIR6T): with `PERFORM-TYPE"OSVS"` or one like it, or `"RM"`, `EXIT PROGRAM`
   and `GOBACK` do not clear the buckets, so that what a program had not come back to is there in its next call; `CANCEL`
   clears them. With `PERFORM-TYPE"MF"` it has no effect.
@@ -760,9 +768,25 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   `ASSIGN TO PRINTER` without a file name after its `SELECT`, since T0604. `SELECT PRTOUT ASSIGN TO PRINTER` writes to
   `PRTOUT`.
   - Spelling: `ASSIGN-PRINTER()` in every version, `ASSIGN-PRINTER""` from 2.3 Update 1 on; before it `""` is refused.
-  - `PRINT-EXT"ext"` (HRCDRHCDIR58) adds `.ext`, as it is written, to that name only. `NOPRINT-EXT` is the default.
-  - A name in the clause wins (HRLHLHPDF209): a literal, an item, or a word that names no item. The directives then do
-    nothing.
+  - `ASSIGN-PRINTER"filename"` writes to the file it names, which can have a path and an extension, in every version and on every
+    platform. The name is taken as it is written, as a literal after `PRINTER` would be, and the filename mapping applies to it. Two
+    files without a name are then the same file, as with `LPT1` below.
+  - `PRINT-EXT"ext"` (HRCDRHCDIR58) adds `.ext`, as it is written, to the name from the `SELECT` only. `NOPRINT-EXT` is the default.
+  - A name in the clause wins (HRLHLHPDF209): a literal, or an item, which the compiler makes where the program does not
+    declare it ([execution.md](execution.md)). The directives then do nothing. Of several names the first counts, and the others are only documentation (General Rules of HRLHLHPDF209).
+    That holds for a clause without `PRINTER` too, also after `EXTERNAL` and `DYNAMIC`; the other names need not be declared.
+  - An item can be qualified, as `N OF G` ("All data-names can be qualified", HRLHLHPDF209), after `PRINTER`, after another device and without one.
+  - `DISK`, `DISK FILE`, `KEYBOARD` and `DISPLAY` before a name are ignored (HRLHLHPDF209; lrpdf2 of Object COBOL 4.1), also after
+    `EXTERNAL` and `DYNAMIC`, as is `PRINTER` there. The organization is that of the other clauses and of `SEQUENTIAL`.
+    - `KEYBOARD` and `DISPLAY` in Object COBOL 4.1 and Server Express 2.0 to 5.1, also as levels 10 and 11: the chapter on devices makes
+      the file line sequential (prdevc), against the language reference. This is the point `UFI029`: refused by default, line
+      sequential with `unguaranteed`. With `ORGANIZATION LINE SEQUENTIAL` or `SEQUENTIAL"LINE"` both agree, and it runs.
+    - Versions with neither page follow the nearest version which has one: those before 3.2 follow 3.2, whose page is that of COBOL for
+      UNIX of 1994, and level 15 follows 14. The word is ignored there. Levels 13 and 14 have the page of REUZE Developer 6.0d
+      (lhpdf209), which ignores it too. Level 12 alone stands for Net Express 5.1.
+    - Refused: `KEYBOARD`, `DISPLAY` and `FILE` for a relative or indexed file and any of them for a sort file, as their formats do not
+      have the word (the drawings of HRLHLHPDF209; format 5, of sort files, has no device); a qualified name after `EXTERNAL`, which has a COBOL word (BKFHFHNAMES006).
+    - Not yet: these words without a name, `DISK FROM`, `LINE ADVANCING FILE` and `MULTIPLE REEL`.
   - The filename mapping (`dd_`, `COBDATA`) applies to the name (BKCGCGRMCIS002F004), with its extension: `PRTOUT` with
     `PRINT-EXT"PRN"` is mapped by `dd_PRTOUT.PRN`, not by `dd_PRTOUT` (HRCDRHCDIR58, BKFHFHNAMEU002).
   - Both directives count from their `$SET` on, also between two `SELECT`s.
@@ -783,15 +807,18 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     - Not told: refused, with how to tell it.
   - `PRINTER-1` is the second printer (HRLHLHPDF209), since T0640: without a name the file `LPT2` on UNIX, mapped by `dd_LPT2`
     (15.2.3 of prdevc), and refused on Windows and without a platform; with a name as `PRINTER`. No page tells whether
-    `ASSIGN-PRINTER()` names its file too, the point `UFI023`, which `unguaranteed` takes as for `PRINTER`. There is no
-    `PRINTER-2`: that is a name as any other.
-  - Refused: `ASSIGN-PRINTER"filename"`, and several names after `PRINTER`.
+    `ASSIGN-PRINTER` names its file too, the point `UFI023`, which `unguaranteed` takes as for `PRINTER`. There is no
+    `PRINTER-2`: that is an item as any other.
+  - Refused: `ASSIGN-PRINTER` without a value or with only blanks between the quotes, `PRINT-EXT` with an empty value, as `PRINT-EXT("")`,
+    and with `ASSIGN"EXTERNAL"` a first name after `PRINTER` with `OF` or `IN`, as no page tells what the qualifier does there: the point `UFI026`, which no level accepts.
   - No page tells three things, which are points of the registry: the case of the letters where the `SELECT` has lower-case
     ones (`UFI016`; `unguaranteed` takes them as written), a hyphen with `ASSIGN"EXTERNAL"` (`UFI017`), and a `PRINT-EXT` with
     a period, a separator, a colon or a space, or beyond 255 bytes (`UFI018`). No level accepts the last two.
   - Java and compiled programs do the same. Tests: `crates/cobaltite-interp/tests/mf_assign_printer.rs`, `assign_printer_*` of
-    `crates/cobaltite-java/tests/micro_focus.rs`, `tests/compile/assign-printer-mf.cbl`, `assign-printer-case-mf.cbl` and `assign-printer-lpt1-mf.cbl` of
-    `apps/cobaltite-cli`.
+    `crates/cobaltite-java/tests/micro_focus.rs`, `tests/compile/assign-printer-mf.cbl`, `assign-printer-case-mf.cbl`, `assign-printer-lpt1-mf.cbl` and
+    `assign-printer-file-mf.cbl` of
+    `apps/cobaltite-cli`, and for several names without `PRINTER` `assign-several-mf.cbl` there; for the other devices `assign-device-mf.cbl` and
+    `assign-console-ufi029-mf.cbl`.
 - `DEFAULTBYTE"n"` of Micro Focus (HRCDRHCDIR2L): each byte of the working-storage section without a `VALUE`, also
   in numbers of any `USAGE` and in indexes, and with `FDCLEAR` each byte of the record area after a `WRITE`, is the
   byte `n`, 0 to 254, as it is, whatever the character set of the data: the page names `DEFAULTBYTE"64"` for a space
@@ -802,17 +829,16 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   tell both keep theirs; those without a place and items of the screen section are not changed. With only one of the
   two it is refused, as the page does not tell whether the other one is taken from the directive then.
   `NODISPLAY-AT`, the default, takes it back.
+- `AUTOLOCK`, `WRITELOCK` and `FILESHARE`, which is the two together, `DETECTLOCK` and `RETRYLOCK` of Micro Focus (HRCDRHCDIR1F,
+  HRCDRHCDIR7C, HRCDRHCDIR36, HRCDRHCDIR2N, HRCDRHCDIR5P) count where two files of the run unit have one path open: see
+  [Two files of Micro Focus open on one path](execution.md#two-files-of-micro-focus-open-on-one-path) and
+  [Locks for records of Micro Focus](execution.md#locks-for-records-of-micro-focus). For a file which is open once they change nothing.
 - Taken without effect for Micro Focus:
   - `GNTLITLINKSTD` (calling convention 8 in `.gnt` files on 32-bit x86, GUID-941DC9BB, HRCDRHCDIR0H).
   - `FCDALIGN` (how the FCDs of `SYSIN`, `SYSOUT` and `SYSPUNCH` are aligned, GUID-333747C2).
   - `EBC-COL-SEQ"1"` and `SORTTYPE"DFSORT"`, the defaults (GUID-AFB39961, GUID-F509BF2B).
-  - `PROTOTYPE` with `RELAXED` and `OPTIONAL`, whatever the severity (HRCDRHCDIR7K).
   - `DISPLAY-PICU` (GUID-D7ABC936, 8.0 on), as `PIC U` items, which Micro Focus has from 6.0 on, are refused (see [there](national-dbcs.md#utf-8-items-of-micro-focus)).
   - The defaults `METHODDEFAULT"reference"`, `NOCHECKREFMOD`, `NOMAINFRAME-FLOATING-POINT` and `NOFCDCAT`.
-  - `AUTOLOCK`, `WRITELOCK` and `FILESHARE`, which is the two together (HRCDRHCDIR1F, HRCDRHCDIR7C,
-    HRCDRHCDIR36), change the locks which other programs see, which `cobaltite run` does not (see the locks above).
-    `AUTOLOCK` and `FILESHARE` also decide whether two files of the run unit can have one path open, see
-    [Two files of Micro Focus open on one path](execution.md#two-files-of-micro-focus-open-on-one-path).
   - `WRITETHROUGH` (HRCDRHCDIR7D) writes past the buffers of the system, which only a crash shows.
   - `P64` and `NOP64` are taken (see the addresses of Micro Focus above).
 - Refused:
@@ -825,7 +851,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     - 2.3 Update 1 to 5.0, `MF:18` to `MF:20`: for managed COBOL only (GUID-874F9C72 of 2.3 Update 1 and 2, HRCDRHCDIR0D of 3.0, 4.0 and 5.0).
     - 6.0 and later, and `MF`: for JVM COBOL only (HRCDRHCDIR0D of 6.0 to 10.0, the page of 11.0).
   - `FCDCAT` (GUID-9803B53C), which uses the catalog of Enterprise Server.
-  - The other values of `PROTOTYPE`, as calls are checked against [call prototypes](execution.md#call-prototypes-of-micro-focus) only as `RELAXED` tells.
+- `PROTOTYPE` (HRCDRHCDIR7K) sets how a `CALL` is checked against its [call prototype](execution.md#call-prototypes-of-micro-focus). A value takes one level, one of `OPTIONAL` and `REQUIRED`, and one severity; what is left out has its default.
 - `ZWB` of Micro Focus only narrows the comparisons which `HOST-NUMCOMPARE` applies to, to those of unsigned items
   (cyadir of Server Express 2.0; Visual COBOL 11.0 tells only that it is not for users, HRCDRHCDIR9B), and
   `HOST-NUMCOMPARE` stops the program at any comparison which it can apply to, so `ZWB` is taken without effect.
@@ -910,6 +936,16 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   (Language Reference of Enterprise COBOL 6.4), and numbers with decimals in `XML GENERATE` stay refused there.
 - `NOMF` of Micro Focus (HRCDRHCDIR4E): names of more than 30 characters are refused, as the page says that
   `LANGLEVEL"10"` and below cut data names to 30 characters, but not which level `NOLANGLEVEL` is.
+- `LANGLEVEL"n"`, `MFLEVEL"n"` and `MF"n"` of Micro Focus (HRCDRHCDIR4E): every level from 1 to that of the release is taken.
+  - It chooses the reserved words; `"7"` sets `DBCS"2"`, and higher levels `DBCS"3"` and `DBSPACE`. Up to `"7"` `NODBSPACE` is the default (HRCDRHCDIR2J), which a directive that tells `DBSPACE` overrides, before or after it.
+  - Up to `"10"` a data name of more than 30 characters is refused, as the page cuts it. Not with the products of level 11, whose page does not say so (cyadir) and whose words may have 31 characters (lrclan).
+  - With the products up to level 10 a name of more than 30 characters is refused with any directives, also that of a file or a procedure: a word has "not more than 30 characters" (lrclan of Object COBOL 4.1).
+  - `INITIALIZE` sets pointers and object references to `NULL` only from `"15"` on, or with `INITPTR` ([execution](execution.md)).
+  - It does not change the class test `ALPHABETIC`: lower-case letters are alphabetic with `ANS85`, the default (HRCDRHCDIR18, cyadir). Only `--dialect MF:1` and `MF:2` do not take them, as `MF"3"` added them (compatibility-guide-90 of COBOL for UNIX for HP MPE/iX).
+  - Without a level: `MF"10"` with the products of the levels 10 and 11 (cyadir), with its reserved words and `DBSPACE`. With others it is refused after a level, `DBCS` or `DBSPACE` which it could change ([UDI070](../../unspecified-behaviour.md#registered-points)).
+  - `DIALECT` with `MF` or `NOMF` in its list takes the place of a level before it.
+  - Refused: a number which is no level of the release; `"11"` at the levels 10 and 11, as it needs `EARLY-RELEASE` (cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1), and with Net Express 3.0 and 3.1, whose book of directives was not found; the directive after the first line of code.
+  - Tests: `micro_focus_levels_hrcdrhcdir4e_hrcdrhcdir2j`, `micro_focus_without_a_level_cyadir_hrcdrhcdir4e` and `micro_focus_pointers_by_level_hrlhlhpdf90b_guid_71314ec2` (cobaltite-rules), `levels_of_micro_focus_hrcdrhcdir4e` (cobaltite-interp, cobaltite-java). What to set: [input](../../using/input/README.md#the-level-langlevel-mflevel-and-mf).
 - `FOLD-CALL-NAME"UPPER"` of Micro Focus (HRCDRHCDIR3F): the names which `CALL` and `CANCEL` use are in upper
   case, as they are without `CASE` anyway. `FOLD-CALL-NAME"LOWER"` puts those of `CALL`, `CANCEL`, `ENTRY` and
   `PROGRAM-ID` in lower case (the rule `run.program-names = "lower-case"`), so a program with it and one without

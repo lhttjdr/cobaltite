@@ -135,6 +135,7 @@ Pro\*COBOL 的 `FETCH` 没有 `INTO` 或 `USING` 时，无论游标有没有行�
 - 带 AT 的语句，因为 "Pro*COBOL checks only the syntax of remote data manipulation statements"；数据库链接（`@`）的表。
 - PL/SQL 块中的名字，它们可能是块自身的名字；MERGE 和其他语句，14.7.54 没有列出。
 - 与数据字典的表、公用表表达式、派生表或 JSON_TABLE 并列时的未限定列，严格模式不知道它们的列。
+- 带 `PIVOT`、`UNPIVOT`、`MATCH_RECOGNIZE`、`HIERARCHIES` 或列名清单的表的列，包括用别名限定的列：别名指的是结果，结果有自己的列。
 - SQL Language Reference 19 第 3 章的伪列和无参数函数（CURRENT_DATE、SYSTIMESTAMP 等），以及选择列表的别名。
 - 14.7.54 和 6.1.4 还要求 PL/SQL 块配合 USERID，而 D.3.1.2 说不连接数据库也能检查，"as long as your program does not call any stored procedures or functions from an anonymous PL/SQL block"。严格模式无法区分这类调用和块自身的子程序，因此不要求 USERID。
 
@@ -182,7 +183,7 @@ Pro\*COBOL 的 `FETCH` 没有 `INTO` 或 `USING` 时，无论游标有没有行�
 - "Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)"（Programmer's Guide 19c，F.1.2，GUID-5EBBE48C；23 和 26 相同；Getting Started for Windows 10.2，2-2）。
 - 这句话在 Windows（Net Express）的附录中。它在所有小端机器（包括 Linux）上都成立，是推断：指南没有给出其他平台的字节序；只有 PIC N 处写了 Linux 和 Windows 是小端、Solaris 是大端（23，4.14，“Platform Endianness Support”），而 INTEGER 类型的 “the order of the bytes in a word” 依平台而定（19c，4.1.2.8，GUID-282854D2）。
 - `PIC X(n)` 的宿主变量把它放在开头的 2 或 4 字节。组的第一个项如果是这么多字节、按机器字节序的二进制项，长度字段就是它：IBM 规则下是 COMP，Micro Focus 规则下是 COMP-5，或在 `MAKESYN "COMP-5" = "COMP"` 下的 COMP（附录 F 用它构建程序，GUID-68A666E6）。其他的组（只有一个项、有三个或更多项、第一个项不是二进制项或字节数不同）属于点 `USQ054`：指南没有说明 SQLLIB 如何处理它。默认拒绝；在 `unguaranteed` 下按组的字节原样处理（`raw-bytes`），长度字段和文本都是如此。
-- 在小端规则下，长度字段是 COMP、BINARY 或 COMP-4 项（在那里是大端）或位于其中时，属于点 `USQ053`，在所有级别下都在程序运行之前被拒绝：没有手册说明预编译器是否把该项变成 COMP-5，就像 `COMP-5=yes` 对 "all COMP data items (if they are potential host variables)" 所做的那样（Getting Started for Windows 10.2，2-2）。
+- 在小端规则下，长度字段是 COMP、BINARY 或 COMP-4 项（在那里是大端）或位于其中时，属于点 `USQ053`，在所有级别下都在程序运行之前被拒绝：没有手册说明不给出选项 COMP5 时预编译器是否把该项变成 COMP-5。给出 [COMP5=YES](procobol-options.md#procobol-comp5) 时它是 COMP-5，可以运行（Getting Started for Windows 10.2，2-2）。
 - 测试：`var_length_fields_in_the_order_of_the_machine_guid_5ebbe48c` 和 `var_length_field_big_endian_usq053_guid_5ebbe48c`（含 Micro Focus 规则下 `$SET MAKESYN "COMP-5" = "COMP"` 的 COMP 长度项，可以运行）和 `var_group_of_another_shape_usq054`（IBM 和 Micro Focus 规则，默认级别、`measured` 和 `unguaranteed`）（sql/cases.rs，Java 运行时也运行它们），以及连接数据库的 `apps/cobaltite-cli/tests/oracle/varmf.cbl`。
 - ANSI 动态 SQL 中 TYPE 为 9、15、94 或 95 的 DATA，其长度字段也按同样的顺序（见“Pro*COBOL 的描述符”；测试 `ansi_dynamic_length_fields_in_the_order_of_the_machine_guid_5ebbe48c`，以及连接数据库的 `apps/cobaltite-cli/tests/oracle/ansivarmf.cbl`）。
 
@@ -495,7 +496,7 @@ Method 4 在这里的其他做法：
   - 截断文本的那个正整数是它的长度，超过 32767 时为 -2。两者都是推断：5-3 对指示变量这样说，第 11 章只提到 -1、0 和正整数。
   - 长度以字节计，也是推断。5-3 说 "in characters, instead of bytes, for multibyte Globalization Support host variables"，那是 PIC N 和 PIC G（4-23），而动态 SQL 不接受它们（"No Dynamic SQL"，4-29）。所以这里与 5-3 没有出入：存放双字节文本的 `PIC X` 缓冲区得到字节数，与静态 FETCH 的 `PIC X` 宿主变量相同。
   - EXECUTE 和 FETCH 带 `FOR :n` 时，第 j 项下一行的元素在前一个之后 SELDVLN(j)/BNDDVLN(j) 字节处（11-29），其指示变量在前一个之后 2 字节处：Pro\*C 在那里给出 `short` 数组（Pro\*C/C++ Programmer's Guide 19c，15.6.19，GUID-94EB52EA）。
-  - 在小端规则（Micro Focus）下，指示变量是 COMP、BINARY 或 COMP-4 项，或以这样的项开头的组时，与长度字段一样是点 `USQ053`，在所有级别下都在程序运行之前于 `CALL "SQLADR"` 处拒绝。SQLLIB 按机器的字节序写入，长度 9 会显示成 2304。"For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA"（11-3）。COMP-5 可以运行，`MAKESYN "COMP-5" = "COMP"`（19c，F.1.1，GUID-68A666E6）下的 COMP 也可以：测试 `oracle_method_4_indicators_big_endian_usq053_11_3`。
+  - 在小端规则（Micro Focus）下，指示变量是 COMP、BINARY 或 COMP-4 项，或以这样的项开头的组时，与长度字段一样是点 `USQ053`，在所有级别下都在程序运行之前于 `CALL "SQLADR"` 处拒绝。SQLLIB 按机器的字节序写入，长度 9 会显示成 2304。"For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA"（11-3）。COMP-5 可以运行，给出 [COMP5=YES](procobol-options.md#procobol-comp5) 时的 COMP 以及 `MAKESYN "COMP-5" = "COMP"`（19c，F.1.1，GUID-68A666E6）下的 COMP 也都可以：测试 `oracle_method_4_indicators_big_endian_usq053_11_3`。
   - 大小或格式不同、或没有符号的数字项作指示变量，例如 11-18 的例子中的 `SEL-DI PIC S9(9) COMP`，是点 `USQ095`，在程序运行之前于 `CALL "SQLADR"` 处拒绝（[未规定的行为](../../unspecified-behaviour.md#exec-sql-的点)）。CALL 看不出来的情形，例如 `PIC X` 区域或用其他方式设置的地址，不会被拒绝，那里使用 2 字节。
   - 64 位的 SQLDA（地址为 `PIC S9(18)`，带 SELDFILL1 和 SELDFILL2；26，Figure 11-1）与 32 位的一样可用。
   - 测试：`oracle_method_4_indicators_have_2_bytes_5_3_11_4_11_8` 和 `oracle_method_4_indicators_of_other_sizes_usq095_11_18`（`crates/cobaltite-interp/tests/sql/cases.rs`，run 和 Java）；用数据库的有 `tests/oracle/method4ind.cbl` 和 `method4for.cbl`（run、编译和 Java）。
@@ -509,7 +510,7 @@ Method 4 在这里的其他做法：
   - Table 11-2（11-12）的注 2："Include the n-byte length field"。Pro*COBOL 把它声明为 `PIC S9(4) COMP`（10.2，4-21）。
   - `COMP-5=yes` 时预编译器生成的项都是 COMP-5；`COMP-5=no` 时 "precompiled files generally do not run on Intel platforms"（Getting Started for Windows 10.2，2-2）。所以 SQLLIB 按机器的字节序读长度字段。
   - 因此在 Micro Focus 规则下长度字段必须是 COMP-5。`CALL "SQLADR"` 的缓冲区如果是以 2 或 4 字节的 COMP、BINARY 或 COMP-4 项开头的组，不论其中存着什么，都在程序运行之前被拒绝：按字节交换读取时 256 会变成 1，而手册没有说明 `COMP-5=no` 时会怎样。这是点 `USQ053`，与 EXEC SQL VAR 相同，在所有级别下都被拒绝（测试 `oracle_method_4_length_fields`：默认级别、`unguaranteed` 和 `measured`）。
-  - 这里 `PIC X(n) VARYING` 的 -LEN 是 COMP，因为 COMP5 选项被拒绝（见“COMP5 与 FORMAT”），所以在这些规则下交给 `CALL "SQLADR"` 的 VARYING 项同样被拒绝。
+  - 不给出选项 COMP5 时，`PIC X(n) VARYING` 的 -LEN 是 COMP，所以在这些规则下交给 `CALL "SQLADR"` 的 VARYING 项同样被拒绝。给出 [COMP5=YES](procobol-options.md#procobol-comp5) 时，-LEN 和 COMP 的长度字段都是 COMP-5，这样的缓冲区可以运行（测试 `comp5_converts_comp_items_a96113_04_2_2`）。
   - EXEC SQL VAR 的长度字段也按这个字节序；在小端规则下 COMP 的长度字段是点 `USQ053`（见“Pro*COBOL 的 EXEC SQL VAR 与 ARRAYLEN”）。
 - FLOAT (4) 的缓冲区是程序的 COMP-1 或 COMP-2（Table 11-2，11-12）：IBM 规则下是十六进制浮点，Micro Focus 规则下是二进制浮点（`run.floating-point`）。
   - "set SELDVTYP(J) to 4 and SELDVLN(J) to the length of COMP-1 numbers on your system"（10.2，11-14）。
@@ -656,6 +657,20 @@ E121-17，`DECLARE CURSOR` 的 `WITH HOLD`，属于预编译器，位于 `FOR` �
 - F441、F442 和 F801，表达式的集函数、带 `DISTINCT` 的和带外部引用的；F481，`IS NULL`（8.1.5 表 B-1 中的 SQL92 Intermediate 48）；F561，完整的值表达式；F555，秒的小数部分，只在 9.0 的日期时间类型和字面量中，作为 F051 和在 `DECLARE TABLE` 中报告：都没有自己的语法。
 - E021-04 和 E021-05，`CHARACTER_LENGTH` 和 `OCTET_LENGTH`，Oracle 用 `LENGTH` 和 `LENGTHB` 代替（9.0.1 和 11.1 的表 B-2）：是函数调用，可能是用户自己的函数。
 
+## FROM 中带宿主变量的表
+
+`FROM` 中的表里可以有宿主变量；`run` 和 Java 都把语句按程序中的写法发给数据库。语法是 SELECT 的 `table_reference::=` 和 `join_clause::=`（SQL Language Reference 26，第 19 章第 47 到 53 页）。
+
+- 连接：各种形式的 `JOIN`，`NATURAL JOIN`（表有别名时也可以），`CROSS APPLY`，`OUTER APPLY`，`JOIN TO ONE (...)`，以及外连接的 `PARTITION BY`。
+- 表：查询，`LATERAL (查询)`，`TABLE (...)`（带或不带 `(+)`），`THE (查询)`，表函数，`(VALUES ...)`，`XMLTABLE`，`JSON_TABLE`，`ONLY (...)`，`CONTAINERS (...)`，`SHARDS (...)` 和 `HIERARCHIES (...)`。
+- 表之后：`PARTITION` 和 `SUBPARTITION`（也可带 `FOR`），`SAMPLE`，`AS OF`，`VERSIONS`，`PIVOT` 和 `UNPIVOT`。
+- `NATURAL`、`OUTER`、`LATERAL` 和 `APPLY` 不是 Oracle 的保留字：后面没有连接或查询时，它们仍是名字。
+- 表或查询之后的 `MATCH_RECOGNIZE (...)`，包括 `row_pattern_clause::=` 的所有子句（第 60 到 64 页）。宿主变量可以在 `DEFINE` 中，它的条件就是 SQL 的条件（第 112 页）；不能在 `PATTERN` 中，因为它的语法图只有数字。`MEASURES` 中的宿主变量照样发送，由数据库决定：手册列出的度量可包含的内容有文字、列和函数，没有宿主变量（第 107 页；12.1，19-45）。Oracle Database Free 接受。在 Java 中，带 `?` 或 `{` 的模式放在驱动程序的转义 `{\ ... \}` 中发送（JDBC Developer's Guide 26，A.4.4，其中只提到 `?`），所以那里不知道解析错误的位置。
+- 在动态 SQL 中，该 `PATTERN` 中的 `?` 是量词（第 62 页），不是占位符。文字、带引号的名字或注释中的 `?` 也不是。
+- 凡是括号中可以写查询的地方，以及 `INSERT INTO` 之后，查询都可以以 `WITH` 开头（`with_clause`，第 64 页）；其中的查询可以是 `VALUES`（23），也可以带 `SEARCH` 和 `CYCLE`。按手册，嵌套在另一个 `WITH` 中的 `WITH` 不支持 `VALUES` 和递归，递归的 `WITH` 中也不支持嵌套的 `WITH`（第 64 页）；这样的语句照样发送，由数据库决定。`WITH` 的名字只在它自己的查询中有效，表和列的清单也是如此。
+- 尚未支持，因为语法中还没有：`GRAPH_TABLE`（它有自己的模式语言），`ANALYTIC VIEW (...)`，查询中的外部表（`EXTERNAL`，其语法图中没有表达式），以及 `WITH` 中的 `FUNCTION` 或 `PROCEDURE`。这样的文本里有宿主变量时，程序被拒绝（"not understood"）；没有时，文本原样发给数据库。
+- 测试：`tables_of_from_with_host_variables`、`tables_of_from_with_host_variables_with_the_database`、`names_of_tables_in_from`、`common_sql_of_oracle_is_understood`、`columns_of_queries_as_sources`、`the_pattern_of_match_recognize_in_java`、`question_marks_of_dynamic_sql_which_are_no_placeholders`。
+
 ## Pro*COBOL 中 Oracle 自己的 SQL
 
 同样的语句中 Oracle 自己的 SQL 形式也以同样的方式报告：在最早有该形式的发行版之前报告，依据其 SQL Reference 的“What's New”（到 11.2 为止）或“Changes in This Release”（从 12.1 起）以及该语句的语法图（测试 `oracle_sql_of_pro_cobol` 和 `versions_of_pro_cobol`；页码在 `crates/cobaltite-grammars/src/pro_cobol/forms.rs` 和 `pro_cobol.rs` 中）。逐词比较了 SQL Reference 8.0 至 26（`reference/oracle`）：
@@ -673,7 +688,12 @@ E121-17，`DECLARE CURSOR` 的 `WITH HOLD`，属于预编译器，位于 `FOR` �
 | `WITH FUNCTION` 和 `PROCEDURE`；`LATERAL`；`CROSS APPLY`、`OUTER APPLY`；查询中的 `OFFSET` 和 `FETCH FIRST` 或 `NEXT`；`MATCH_RECOGNIZE`；`IS JSON`；`JSON_TABLE` | 12.1（19-17；19-22；19-32；19-41；19-44；6-21；7-154） |
 | `WINDOW` | 20（第 xxxii 页） |
 | `GRAPH_TABLE`；没有 `FROM` 的 `SELECT`；`UPDATE` 和 `DELETE` 的 `FROM` 或 `USING`；`RETURNING` 中的 `OLD` 和 `NEW`；`GROUP BY ALL` | 23 |
+| `PARTITION FOR`、`SUBPARTITION FOR` | 11.1（17-26） |
+| `AS OF` 和 `VERSIONS` 中的 `PERIOD FOR` | 12.1（19-7） |
+| `FROM` 中不带 `TABLE` 的表函数 | 18（PL/SQL Language Reference 18 的 12-56） |
+| 作为 `FROM` 中的表的 `VALUES` | 23（第 19 章第 48 页） |
 | `QUALIFY` | 26 |
+| `JOIN TO ONE` | 26（第 19 章第 47 页） |
 | `ORDER BY` 的 `NULLS FIRST`、`NULLS LAST` | 8.1.6（`order_by_clause`，Oracle8i SQL Reference 8.1.6 的 7-580） |
 | `FOR UPDATE` 的 `WAIT n` | 9.0（`for_update_clause`，Oracle9i SQL Reference 9.0.1 的 17-11） |
 | `CREATE MATERIALIZED VIEW` | 8.1.5（`CREATE MATERIALIZED VIEW / SNAPSHOT`，Oracle8i SQL Reference 8.1.5 的 7-300） |

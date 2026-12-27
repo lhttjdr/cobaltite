@@ -1,14 +1,14 @@
 # Machine-readable output (`--json`)
 
-The JSON output of `check`, `lint`, `run` and `test`, for tools and AI agents.
+The JSON output of `check`, `lint`, `run`, `test` and `rules`, for tools and AI agents.
 
 Related: [graph-export](../ai/graph-export/README.md) · [lint](lint.md) · [ai-loop](../ai/ai-loop.md) · [all docs](../README.md)
 
-`cobaltite check --json`, `cobaltite lint --json`, `cobaltite run --json` and `cobaltite test --json` write their outcome as
+`cobaltite check --json`, `cobaltite lint --json`, `cobaltite run --json`, `cobaltite test --json` and `cobaltite rules --json` write their outcome as
 one JSON document on standard output, for tools and for AI agents which develop COBOL. Positions and names are written as in the CFG/DFD export
 (docs/ai/graph-export/README.md, "Ids" and "Positions"), so the two can be joined.
 
-The tests are `apps/cobaltite-cli/tests/json.rs`.
+The tests are `apps/cobaltite-cli/tests/json.rs`; that of rules is in `input.rs` there.
 
 ## The document of check
 
@@ -43,7 +43,8 @@ The tests are `apps/cobaltite-cli/tests/json.rs`.
 - `command`: `check` (for lint, `lint`, see [The document of lint](#the-document-of-lint)).
 - `files`: the files which were checked, as `file` of a position gives them.
 - `diagnostics`: in the order of the files. In each file, first those of the parser, then those of
-  the checks. Last come those of the calls between the files.
+  the checks. After the files come the refusals of `--for`, and last those of the calls between the files.
+- `for`: only with `--for`, see [What run, compile and java refuse](#what-run-compile-and-java-refuse).
 - `summary`: how many diagnostics there are of each severity.
 - `exit`: the exit code, which is also that of the process.
 - The document is written on one line. Nothing else is written on standard output. Standard error
@@ -61,6 +62,7 @@ The tests are `apps/cobaltite-cli/tests/json.rs`.
 | `source` | only for a remark and a finding of `lint`: where the rule comes from: `ISO`, `MF`, `IBM`, `CICS`, `Oracle`, `check`, `style` or `lint` |
 | `text` | the message, as the text output has it |
 | `position` | where it is (see below); only `file` and `copy` when it has no place in the file |
+| `refused_by` | only with `--for`: the commands which refuse it, such as `["run", "compile"]` (see [What run, compile and java refuse](#what-run-compile-and-java-refuse)) |
 
 How the kinds map to severities:
 
@@ -71,6 +73,7 @@ How the kinds map to severities:
 | `dialect` | `error` | yes | what `--strict` finds which check counts as problems |
 | `preprocessing` | `warning` | no | the preprocessor's problems, such as a missing copybook |
 | `problem` | `error` | yes | a certain problem |
+| `not-executable` | `error` | yes | what cannot be executed, compiled or translated: from `run`, and from `check` with `--for` |
 | `uncertain` | `warning` | no | a problem which may be due to missing copybooks or unsupported syntax |
 | `remark` | `info` | no | a remark |
 | `lint` | the severity of the rule | yes for `error` and `warning` | a finding of a rule of the linter (`lint --json`, see [lint.md](lint.md)) |
@@ -157,6 +160,7 @@ not by the text.
 | `check.layout.length` | the length of an item is not known |
 | `check.layout.alignment` | SYNCHRONIZED, whose alignment depends on compiler settings |
 | `check.layout.bits` | occurrences which do not start at a byte |
+| `check.layout.boolean` | a boolean data item and a variable-length table in a record with ODOSLIDE |
 | `check.value.not-a-number` | a VALUE which is not a number, of a numeric item |
 | `check.value.unsigned` | a negative VALUE of an item which is not signed |
 | `check.value.edited` | a number as VALUE of a numeric-edited item |
@@ -219,6 +223,92 @@ The code travels in the text of the error, which the resolver wrote. The interpr
 - A run which ends with a refused point has its code as `failure.id` (see the document of run); `test` gives it as `error.id`. With `--java` and `--compiled`, `error.id` is read from the failure text the same way; no point is refused there yet, so it is `null` today.
 - The points accepted while running are the list `unspecified` of the document of run: `[{"id", "name", "class", "level", "source", "count", "position"}]`, each point once, with the position of the statement where it was first reached and how often it was reached. Without `--json` each is a line `warning: ... (reached N times)` on standard error, after what the program wrote.
 
+## What run, compile and java refuse
+
+`check --json --for run,compile,java` also tells everything which these commands refuse before anything is executed. Any of the three can be named alone. Nothing is executed, and neither clang nor javac is needed.
+
+- Without `--for`, check only analyses: what cannot be executed does not change its result or its exit code.
+- With `--for`, a refusal is an `error` and gives exit code 1. An agent fixes all of them, or sets the policy ([unspecified-behaviour.md](../unspecified-behaviour.md)), before it runs the program.
+- `--for` needs `--json`.
+
+A program with two statements which no page of Micro Focus settles, `P.cbl`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. P.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC X(4) VALUE 'AB'.
+       01 Y PIC X(4) VALUE 'AB'.
+       01 N PIC 9(4).
+       PROCEDURE DIVISION.
+           IF (X) = (Y) DISPLAY 'EQ' END-IF.
+           STRING X DELIMITED BY SPACE INTO N.
+           STOP RUN.
+```
+
+```sh
+cobaltite check --json --dialect mf --for run,compile,java P.cbl
+```
+
+The parts of the document which matter here, with the texts cut:
+
+```json
+{
+  "command": "check",
+  "diagnostics": [
+    {
+      "severity": "error", "kind": "unspecified", "id": "UDT042", "level": "refuse",
+      "text": "(X) is an arithmetic expression ...",
+      "position": { "file": "P.cbl", "line": 9, "column": 15, "copy": [] },
+      "refused_by": ["run", "compile", "java"]
+    },
+    {
+      "severity": "error", "kind": "unspecified", "id": "UDT043", "level": "refuse",
+      "text": "N cannot be the target of STRING ...",
+      "position": { "file": "P.cbl", "line": 10, "column": 45, "copy": [] },
+      "refused_by": ["run", "compile", "java"]
+    }
+  ],
+  "for": {
+    "run": { "refused": 2, "withheld": 0, "complete": false },
+    "compile": { "refused": 2, "withheld": 0, "complete": false },
+    "java": { "refused": 2, "withheld": 0, "complete": false }
+  },
+  "exit": 1
+}
+```
+
+- A refusal has the kind, ID, text and place which `run --json` gives it: `unspecified` with the code of the point, else `not-executable`. The functions of the commands themselves say it. Where `compile` or `java` say the same of the same place in other words, there is one diagnostic, with the text of `run`.
+- `refused_by` has the commands which refuse it. What only one of them does not do has only its name, as `["java"]`.
+- An error which check finds itself, as a name which is not defined, is not repeated: it gets `refused_by`.
+- A point which the policy accepts is a warning, as `run` gives it, and refuses nothing.
+
+The object `for` has an entry for each command which was named:
+
+| Field | What it is |
+|---|---|
+| `refused` | how many diagnostics have the command in `refused_by` |
+| `withheld` | how many more it gives which may only follow from others, and which are not among the diagnostics |
+| `complete` | `true` when the command refuses nothing; `false` when there may be more than the list has |
+
+The list can be incomplete once something is refused. After the fixes, run the same command again until `complete` is `true`:
+
+- Of a statement only the first refusal is told. The statements in the branches of an `IF` are looked at even if its condition is refused.
+- What only `compile` or only `java` refuses is told when nothing else is refused in any of the files.
+- `withheld` counts the uses of an item whose length is not known, or which has no storage for that reason, after the item itself, or the entry which is not understood, was told. In a file with errors of check it also counts the refusals which do not name by themselves what is not done.
+
+The files are taken together, as the commands take them. What depends on more than the sources is told only by the commands themselves:
+
+- which program starts the run: a program which another one has to call can be checked alone;
+- the description of the input (`--input`), without which EXEC SQL, EXEC CICS and EXEC DLI are not executed;
+- the message control system (`--mcs`), without which a program with a COMMUNICATION SECTION is not executed;
+- the run-time configuration.
+
+Programs with different characters (`CHARSET"EBCDIC"` and `CHARSET"ASCII"`) in one run are refused by `run` alone. `compile` accepts them, and the compiled program ends at its start with the same text, before it executes a statement.
+
+The sources are read and lowered again for `run` and `compile` together, and once more for `java`, one file after the other. Name only the commands which matter for the project.
+
 ## Positions
 
 | Field | What it is |
@@ -236,12 +326,12 @@ checked.
 | Code | `check` |
 |---|---|
 | 0 | nothing counted: no certain problem, and every file could be parsed |
-| 1 | a certain problem, a `dialect` diagnostic, or a file which could not be parsed |
+| 1 | a certain problem, a `dialect` diagnostic, a file which could not be parsed, or with `--for` a refusal |
 | 2 | the command line or a description is wrong; nothing was checked, and there is no document |
 | 3 | a file could not be read, or the output could not be written; there is no document |
 
 These are the same with and without `--json`. `--json` with another command than `check`, `lint`,
-`run` and `test` is refused with code 2.
+`run`, `test` and `rules` is refused with code 2.
 
 ## The document of lint
 
@@ -362,12 +452,12 @@ The reports are still written as the options of the runner say.
   "diagnostics": [],
   "cases": [
     { "name": "MFUT_Passes", "outcome": "passed", "return_code": 0, "messages": [], "error": null,
-      "millis": 3, "output": "fine\n", "errors": "" },
+      "millis": 3, "output": "fine\n", "errors": "", "unspecified": [] },
     { "name": "MFUT_Asserts", "outcome": "failed", "return_code": 0, "messages": ["Condition 6 has failed."],
-      "error": null, "millis": 1, "output": "", "errors": "" },
+      "error": null, "millis": 1, "output": "", "errors": "", "unspecified": [] },
     { "name": "MFUT_Errs", "outcome": "errored", "return_code": null, "messages": [],
       "error": { "text": "there is no program \"NoSuchProgram\"", "position": { "file": "suite.cbl", "line": 19, "column": 8, "copy": [] } },
-      "millis": 1, "output": "", "errors": "before\n" }
+      "millis": 1, "output": "", "errors": "before\n", "unspecified": [] }
   ],
   "summary": { "run": 3, "passed": 1, "failed": 1, "errored": 1 },
   "exit": 1
@@ -387,6 +477,7 @@ The reports are still written as the options of the runner say.
 | `error` | for `errored`: `{"text", "id", "position"}`, with `id` as `failure.id` of run; else `null` |
 | `millis` | how long it ran, in milliseconds |
 | `output`, `errors` | what it displayed, and displayed upon SYSERR, as in the document of run |
+| `unspecified` | the points of behaviour no manual settles which it reached and a level accepted, a list as in the document of run; `null` with `--compiled` and `--java`, whose warnings are lines in `errors` |
 
 - A test case fails with a return code which is not 0 (unless `-ignore-return-code`), or with a
   message of a unit test routine (GUID-338FFB06).
@@ -403,3 +494,36 @@ The exit codes are those of the runner (GUID-C5A44CCA, mfunit.md), with and with
 | 1 | one or more failed or errored | yes |
 | 36 | the sources have errors | yes, with the diagnostics and no test case; not when the suite which was read cannot be compiled (`--compiled`) or translated (`--java`) |
 | 32, 34, 35, 38, 42 | an invalid argument, no suite, no such test case, a report which cannot be written, what is refused | no; standard error tells why |
+
+## The document of rules
+
+The rules of the dialect, and with Pro\*COBOL the options in force ([Which options are in force](input/procobol-options.md#procobol-in-force)). In part:
+
+```json
+{
+  "version": 1,
+  "command": "rules",
+  "rules": [{ "key": "storage.address", "value": "4", "evidence": "manual", "file": "IBM" }],
+  "missing": [],
+  "pro_cobol": "26",
+  "options": [
+    { "name": "END_OF_FETCH", "value": "100", "source": "file", "file": "home/precomp/admin/pcbcfg.cfg", "line": 2, "by_mode": "ANSI" },
+    { "name": "NESTED", "value": "NO", "source": "command-line" }
+  ],
+  "files": [
+    {
+      "file": "p.cob",
+      "pro_cobol": "26",
+      "options": [{ "name": "NESTED", "value": "NO", "source": "command-line" }],
+      "inline": [{ "name": "MAXOPENCURSORS", "value": "20", "position": { "file": "p.cob", "line": 4, "column": 12, "copy": [] } }]
+    }
+  ],
+  "exit": 0
+}
+```
+
+- `rules`: `key`, `value` (in TOML), `evidence` (`null` where the file tells none) and `file`. `missing`: the rules without a value. Both only without `--project`.
+- `pro_cobol`: the version of Pro\*COBOL, `null` for another precompiler or none. `options` then is empty. At the top both are only there without `--project`; in `files` they are for each source.
+- `options`: `value` is `null` for an option without a value and a default. `source`: `default`, `file` with `file` and `line`, `project`, `command-line` or `cobsql`. `by_mode`: the value of MODE, where MODE gives the value; `source` is that of MODE. `unspecified`: the point, such as `USQ080`, which the run meets in place of a value, as the pages disagree on it; `value` then is `null`.
+- `files`: the sources given; without `--project` only with Pro\*COBOL. `inline`: their `EXEC ORACLE OPTION`, with `position` as [above](#positions).
+- `exit`: 1 where a source could not be parsed, so that `inline` may lack some; 0 otherwise.

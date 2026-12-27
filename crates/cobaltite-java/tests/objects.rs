@@ -1004,6 +1004,20 @@ fn returned_object_of_another_class_hrlhlhpdf620s008() {
     check("oo-returned-object-of-another-class", free(&source));
 }
 
+/// SET into references for objects of classes of the class library (HRLHLHPDF620S008), by the "Superclass" of the pages and
+/// Behavior for class objects (clbeha00): Java takes and refuses what the interpreter does, whose values are checked in
+/// tests/objects.rs of cobaltite-interp.
+#[test]
+fn set_of_library_objects_hrlhlhpdf620s008_clbeha00() {
+    let source = fixture("set-library-object-mf");
+    check("oo-set-library-object", source.clone());
+    let last = "SET ORD TO CHARS";
+    for (n, other) in ["SET CLS TO CHARS", "SET CHARS TO CLS", "SET ARR TO ORD"].iter().enumerate() {
+        assert!(source.contains(last));
+        check(&format!("oo-set-library-object-{n}"), source.replace(last, other));
+    }
+}
+
 /// The method changes the subscript of the item after RETURNING, to one out of the table and to another occurrence: the
 /// object is checked in the occurrence which the INVOKE had (OBJECT REFERENCE, HRLHLHPDF620S008; the item of RETURNING is
 /// the one of the INVOKE, HRLHLHDPF602), in Java as in the interpreter.
@@ -1017,6 +1031,63 @@ fn refused(source: &str) -> Vec<String> {
         Ok(_) => panic!("translated:\n{source}"),
         Err(e) => e,
     }
+}
+
+/// The access modifiers, FINAL, OVERRIDE, and STATIC in the CLASS-OBJECT paragraph, which change nothing in a correct program
+/// (HRLHLHPDFX06).
+#[test]
+fn method_modifiers_which_change_nothing_hrlhlhpdfx06() {
+    check("oo-method-modifiers", fixture("oo-method-modifiers-mf"));
+}
+
+/// ABSTRACT methods, with an empty PROCEDURE DIVISION or none, SYNC, GET PROPERTY and SET PROPERTY, and methods named "static",
+/// SYNC and GET (HRLHLHPDFX06).
+#[test]
+fn abstract_methods_and_properties_hrlhlhpdfx06() {
+    check("oo-method-abstract", fixture("oo-method-abstract-mf"));
+}
+
+/// The point UDT058, a method with the name of a PRIVATE one of the superclass (HRLHLHPDFX06): not translated by default, and
+/// with `unguaranteed` as the interpreter executes it.
+#[test]
+fn private_method_of_the_same_name_udt058_hrlhlhpdfx06() {
+    let source = fixture("oo-method-private-mf");
+    let errors = translated_together(std::slice::from_ref(&source), Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(matches!(errors.as_slice(), [one] if one.contains("has a PRIVATE method of this name") && one.contains("(UDT058 ")), "{errors:?}");
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.unspecified.take("UDT058=unguaranteed").unwrap();
+    common::with_rules(rules, || check("oo-method-private", source));
+}
+
+/// The phrases of METHOD-ID which `run` refuses are not translated either (HRLHLHPDFX06; ASYNC, L~sgAzfTLui2B4yRxcgBDA of Visual COBOL 12.0).
+#[test]
+fn method_modifiers_refused_hrlhlhpdfx06() {
+    let shared = std::fs::read_to_string(format!("{}/../../apps/cobaltite-cli/tests/compile/oo-method-modifiers-mf.cbl", env!("CARGO_MANIFEST_DIR"))).unwrap().replace("\r\n", "\n");
+    for (phrase, expected) in [
+        ("\"both\" STATIC", "not supported: STATIC of a method in the OBJECT paragraph"),
+        ("\"both\" EXTENSION", "not supported: EXTENSION of a method"),
+        ("\"both\" IS ABSTRACT", "has the ABSTRACT method \"both\" and is not ABSTRACT itself"),
+        ("\"both\" REDEFINE", "not supported: REDEFINE of a method"),
+        ("\"both\" ASYNC", "not supported: ASYNC of a method"),
+        ("\"both\" ASYNC-VALUE", "not supported: ASYNC-VALUE of a method"),
+        ("\"both\" ASYNC-VOID", "not supported: ASYNC-VOID of a method"),
+        ("GET PROPERTY both", "a method with GET PROPERTY has no USING and has RETURNING"),
+        ("SET PROPERTY both", "a method with SET PROPERTY has one parameter after USING and no RETURNING"),
+    ] {
+        let source = shared.replace("METHOD-ID. \"both\" PROTECTED INTERNAL.", &format!("METHOD-ID. {phrase}."));
+        assert_ne!(source, shared);
+        let errors = refused(&source);
+        assert!(errors.iter().any(|e| e.contains(expected)), "{phrase}: {errors:?}");
+    }
+    // An ABSTRACT method of a class extension.
+    let extension = "CLASS-ID. More EXTEND Square.\nOBJECT SECTION.\nCLASS-CONTROL.\n    More IS CLASS \"more\"\n    Square IS CLASS \"square\".\n\
+                     OBJECT.\nMETHOD-ID. \"more\" ABSTRACT.\nEND METHOD \"more\".\nEND OBJECT.\nEND CLASS More.\n";
+    let errors = translated_together(&[fixture("oo-method-abstract-mf"), extension.to_string()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: ABSTRACT of the method \"more\" in the class extension ")), "{errors:?}");
+    // A class which is not ABSTRACT without a method of its own for an inherited ABSTRACT one.
+    let source = fixture("oo-method-abstract-mf").replace("METHOD-ID. \"AREA\" OVERRIDE.", "METHOD-ID. \"surface\".").replace("END METHOD \"AREA\".", "END METHOD.");
+    let errors = translated_together(&[source], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("has no method \"area\"") && e.contains("\"must be overridden in every derived class that is not itself ABSTRACT\" (HRLHLHPDFX06)")), "{errors:?}");
 }
 
 /// A group in the WORKING-STORAGE of a method, which all its invocations share, or of an object

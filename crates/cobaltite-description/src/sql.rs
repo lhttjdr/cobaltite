@@ -16,7 +16,7 @@ use cobaltite_rules::unspecified::{registry, Decision, Policy};
 use cobaltite_runtime::{display_as, is_little, Decimal, Floating, Kind, Number, Signs, Repr, SignPlace, Style};
 
 use crate::given::{give, give_text_bytes};
-use crate::{words, Answer, Cell, Column, Description, Ending, MapMessage, Value};
+use crate::{words, Answer, Cell, Column, Datetime, Description, Ending, MapMessage, Value};
 use database::Chars;
 
 pub mod database;
@@ -2765,6 +2765,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 decision => wrong(refused_at(decision, place)),
             },
+            // Through ODBC the driver is asked (to_odbc.rs).
+            Some(date_options::Asked::ByServer(_)) if self.description.database.as_ref().is_some_and(|d| d.server.is_odbc()) => Ok(Some(date_options::Setting::DetectDateByServer)),
+            Some(date_options::Asked::ByServer(why)) => wrong(why),
             Some(date_options::Asked::External(place)) => wrong(refused_at(self.decide("USQ100"), place)),
         }
     }
@@ -4165,13 +4168,23 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let bytes = self.m.bytes(p)?;
                     let end = bytes.iter().position(|&b| b == 0).filter(|_| self.cuts_at_null).unwrap_or(bytes.len());
                     let sent = self.sent_chars(&bytes[..end], self.m.name(p), true)?;
-                    let found = self.detects_dates.and_then(|o| datetime::detected(&sent.text, &o));
-                    let in_run = self.run_dates.filter(|o| o.detect_date).and_then(|o| datetime::detected(&sent.text, &o));
+                    // With whether the database decides if it is sent so (DETECTDATE=SERVER), where that makes a difference.
+                    let found = |o: Option<OpenEsqlOptions>| o.and_then(|o| datetime::detected(&sent.text, &o).map(|date| (o.detect_by_server && date != sent.text, date)));
+                    let in_run = found(self.run_dates.filter(|o| o.detect_date));
+                    let found = found(self.detects_dates);
                     if self.run_dates.is_some() && in_run != found {
                         self.dates_of_the_source(self.m.name(p), "which may be in")?;
                     }
                     Ok(Some(match found {
-                        Some(date) => HostSent::of_text(date),
+                        Some((false, date)) => HostSent::of_text(date),
+                        // The type of the parameter decides ([`Self::date_sent`]).
+                        Some((true, _)) if self.description.database.as_ref().is_some_and(|d| d.server.is_odbc()) => sent,
+                        Some((true, _)) => {
+                            return wrong(format!(
+                                "not supported: {} with DETECTDATE=SERVER and the answers of a description, as it has the form of a date, a time or a timestamp, and OpenESQL asks the database whether it is for a column of one (DETECTDATE, xcz1742952523748 of Visual COBOL 12.0), which they do not tell",
+                                self.m.name(p)
+                            ))
+                        }
                         None => sent,
                     }))
                 }
@@ -5070,6 +5083,33 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         Ok(Some((u16::from_be_bytes([bytes[4], bytes[5]]), i16::from_be_bytes([bytes[6], bytes[7]]))))
     }
 
+    /// The text which a PIC X host variable of OpenESQL gets for a date, a time or a timestamp of the database, a column or a
+    /// parameter of a stored procedure which comes back, as DATE, TIME and TSTAMPSEP tell (GUID-E8BBD698).
+    fn datetime_for(&self, s: &Sql<M::Place>, h: &Host<M::Place>, d: &Datetime) -> Done<String> {
+        let Some(o) = s.open_esql else {
+            return wrong(format!("the description of the input has {{ date }}, {{ time }} or {{ timestamp }} for {}, which are for OpenESQL: {}", h.name, short(&s.text)));
+        };
+        let is_picx = h.external.is_none() && matches!(&h.value, HostValue::Item(p) if matches!(self.m.kind(p), Kind::Text | Kind::RightText));
+        if !is_picx {
+            let from = if self.session.odbc.is_some() { "which the database gives" } else { "as { date }, { time } or { timestamp } of the description of the input" };
+            return wrong(format!("not supported: {} {from}, as the pages of OpenESQL tell what PIC X host variables get, but {} is not one: {}", d.iso(), h.name, short(&s.text)));
+        }
+        if self.run_dates.is_some_and(|run| datetime::shown(d, &run) != datetime::shown(d, &o)) {
+            self.dates_of_the_source(&h.name, "for")?;
+        }
+        let text = datetime::shown(d, &o).map_err(Wrong::Text)?;
+        // Through ODBC the value is the database's, which OpenESQL would cut, with
+        // SQLWARN1, as for a text (to_odbc.rs); not done yet.
+        if let (HostValue::Item(p), true) = (&h.value, self.session.odbc.is_some()) {
+            let (n, size) = (self.host_bytes(&text, &h.name)?.len(), self.m.size(p)?);
+            if n > size {
+                let name = h.name.trim_start_matches(':');
+                return wrong(format!("not supported with a database through ODBC yet: the {} which the database gives for {name}, which as DATE, TIME and TSTAMPSEP show it has {n} bytes, and {name} has {size}, as cutting it is not done yet: {}", d.iso(), short(&s.text)));
+            }
+        }
+        Ok(text)
+    }
+
     /// `occurrence`: which one of the tables, if they are.
     /// Puts a row into the host variables. `false` if Pro*COBOL stops at a NULL for a host
     /// variable without an indicator, see [`Executing::null_without_indicator`].
@@ -5106,29 +5146,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     return wrong(format!("the description of the input has NULL for {}, which has no indicator", h.name));
                 }
                 Cell::Null => -1,
-                // A PIC X host variable of OpenESQL gets it as DATE, TIME and TSTAMPSEP tell (GUID-E8BBD698).
                 Cell::Datetime(d) => {
-                    let Some(o) = s.open_esql else {
-                        return wrong(format!("the description of the input has {{ date }}, {{ time }} or {{ timestamp }} for {}, which are for OpenESQL: {}", h.name, short(&s.text)));
-                    };
-                    let is_picx = h.external.is_none() && matches!(&h.value, HostValue::Item(p) if matches!(self.m.kind(p), Kind::Text | Kind::RightText));
-                    if !is_picx {
-                        let from = if self.session.odbc.is_some() { "which the database gives" } else { "as { date }, { time } or { timestamp } of the description of the input" };
-                        return wrong(format!("not supported: {} {from}, as the pages of OpenESQL tell what PIC X host variables get, but {} is not one: {}", d.iso(), h.name, short(&s.text)));
-                    }
-                    if self.run_dates.is_some_and(|run| datetime::shown(d, &run) != datetime::shown(d, &o)) {
-                        self.dates_of_the_source(&h.name, "for")?;
-                    }
-                    let text = datetime::shown(d, &o).map_err(Wrong::Text)?;
-                    // Through ODBC the value is the database's, which OpenESQL would cut, with
-                    // SQLWARN1, as for a text (to_odbc.rs); not done yet.
-                    if let (HostValue::Item(p), true) = (&h.value, self.session.odbc.is_some()) {
-                        let (n, size) = (self.host_bytes(&text, &h.name)?.len(), self.m.size(p)?);
-                        if n > size {
-                            let name = h.name.trim_start_matches(':');
-                            return wrong(format!("not supported with a database through ODBC yet: the {} which the database gives for {name}, which as DATE, TIME and TSTAMPSEP show it has {n} bytes, and {name} has {size}, as cutting it is not done yet: {}", d.iso(), short(&s.text)));
-                        }
-                    }
+                    let text = self.datetime_for(s, h, d)?;
                     self.set_host(h, &Value::Text(text))?;
                     0
                 }
@@ -6677,10 +6696,12 @@ fn ansi_item_name(item: AnsiItem) -> &'static str {
 
 /// The bind variables of the text of a statement: those of the statement itself, and those after
 /// RETURNING ... INTO, which the INTO descriptor of EXECUTE and OPEN gets (10-17, 10-18). A
-/// question mark has no name. A colon in a string, in a quoted name or in a comment is not one.
+/// question mark has no name. A colon or a question mark in a string, in a quoted name or in a comment is not one, nor is
+/// the question mark of a pattern (`database::row_patterns`).
 /// The last is whether there is one between RETURNING and INTO, where the manual has none.
 fn binds(text: &str) -> (Vec<Option<String>>, Vec<Option<String>>, bool) {
     let b: Vec<char> = text.chars().collect();
+    let patterns = database::row_patterns(&b);
     let is_word = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '$' | '#' | '-');
     let mut inputs = Vec::new();
     let mut outputs = Vec::new();
@@ -6727,6 +6748,7 @@ fn binds(text: &str) -> (Vec<Option<String>>, Vec<Option<String>>, bool) {
                 }
                 i = end;
             }
+            '?' if patterns.iter().any(|p| p.contains(&i)) => i += 1,
             '?' => {
                 if into {
                     outputs.push(None);
@@ -6763,6 +6785,7 @@ fn binds(text: &str) -> (Vec<Option<String>>, Vec<Option<String>>, bool) {
 /// INTO, which Method 4 does not support (11-1).
 fn oracle_binds(text: &str) -> (Vec<(String, Option<String>)>, bool) {
     let b: Vec<char> = text.chars().collect();
+    let patterns = database::row_patterns(&b);
     let is_word = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '$' | '#' | '-');
     let is_name_start = |c: char| c.is_ascii_alphabetic() || matches!(c, '_' | '$' | '#');
     let name_from = |from: usize, b: &[char]| -> (String, usize) {
@@ -6816,6 +6839,7 @@ fn oracle_binds(text: &str) -> (Vec<(String, Option<String>)>, bool) {
                 }
                 i = end;
             }
+            '?' if patterns.iter().any(|p| p.contains(&i)) => i += 1,
             '?' => {
                 if returning {
                     strange = true;
@@ -7721,6 +7745,27 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Which `?` of a dynamic statement is a placeholder: not that of a PATTERN of MATCH_RECOGNIZE, a quantifier
+    /// (row_pattern_quantifier::= of SELECT, SQL Language Reference 26, page 62 of chapter 19), nor one in a text literal, a quoted
+    /// name or a comment ("Text Literals", "Comments"). In `run` and in Java:
+    /// `question_marks_of_dynamic_sql_which_are_no_placeholders` of cobaltite-interp.
+    #[test]
+    fn question_marks_which_are_no_placeholders() {
+        for (text, count) in [
+            ("SELECT * FROM T MATCH_RECOGNIZE (PATTERN (A? (B?? | C{2,3}?)) DEFINE A AS A.K = ?) WHERE K = ?", 2),
+            ("select * from t match_recognize (measures f(?) as n pattern /* ? */ (a?) define a as a.k = 1)", 1),
+            ("SELECT * FROM (SELECT * FROM T MATCH_RECOGNIZE (PATTERN (A?) DEFINE A AS K = ?)) MATCH_RECOGNIZE (PATTERN (B?) DEFINE B AS K = ?)", 2),
+            ("SELECT PATTERN (?) FROM T", 1),
+            ("SELECT * FROM T MATCH_RECOGNIZE (PATTERN (A) DEFINE A AS PATTERN (?) = 1)", 1),
+            ("SELECT '?', 'it''s ?', q'[it's ?]', nq'!?'!', \"?\" FROM T -- ?\nWHERE /* ? */ K = ?", 1),
+            // The parenthesis of a pattern which has no end: no pattern.
+            ("SELECT * FROM T MATCH_RECOGNIZE (PATTERN (A?", 1),
+        ] {
+            assert_eq!(binds(text), (vec![None; count], vec![], false), "{text}");
+            assert_eq!(oracle_binds(text), (vec![("?".to_string(), None); count], false), "{text}");
+        }
+    }
 
     /// A level which a statement carries and the policy does not know is refused at its place as a
     /// defect of Cobaltite, not a panic (docs/unspecified-behaviour.md); a known one is taken.

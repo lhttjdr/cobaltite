@@ -708,9 +708,9 @@ impl Description {
             return Err(failed(("database with connect cannot be there with sql or other-sql: the database answers every statement, and the interpreter of PL/SQL the blocks of plsql = \"interpreter\"".into(), place)));
         }
         // The process of a service group would need a connection of its own to the queue manager (PCBL0114, (9)).
-        if let Some(s) = out.opentp1.as_ref().filter(|_| out.mq.is_some()).and_then(opentp1::OpenTp1::served_elsewhere) {
+        if let Some((name, group)) = out.opentp1.as_ref().filter(|_| out.mq.is_some()).and_then(opentp1::OpenTp1::served_elsewhere) {
             let place = document.get("mq").and_then(Item::span);
-            return Err(failed((format!("not supported: mq with the program of the service {} of the group {}, which is executed by a process of its own (PCBL0114, (9)); a program of the group of [[opentp1.requests]] is executed by the run itself", s.name, s.group), place)));
+            return Err(failed((format!("not supported: mq with the program of the service {name} of the group {group}, which is executed by a process of its own (PCBL0114, (9)); a program of the group of [[opentp1.requests]] is executed by the run itself"), place)));
         }
         if out.parm.is_some() && !out.parameters.is_empty() {
             let place = document.get("parm").and_then(Item::span);

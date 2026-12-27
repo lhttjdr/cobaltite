@@ -5,7 +5,7 @@
 //! [`Copybooks::set_locator`] instead.
 
 use std::fmt;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, OnceLock, RwLock};
 
 use crate::files::CobolFiles;
@@ -157,6 +157,64 @@ fn locate_by_name_from(
 pub(crate) struct Stop {
     pub(crate) folder: PathBuf,
     pub(crate) first: bool,
+    /// How many parts of the folder, at its end, are the library, as the program has it.
+    pub(crate) library: usize,
+}
+
+/// The stops with the folders of their library as `case` has them, see [`folder_in_case`].
+fn libraries_in_case(stops: &[Stop], case: NameCase) -> Vec<Stop> {
+    stops.iter().filter_map(|s| folder_in_case(&s.folder, s.library, case).map(|folder| Stop { folder, ..s.clone() })).collect()
+}
+
+/// The folder, whose last `named` parts the program names, with these compared as `case` says, on any file system:
+/// - in their case: none if it is there only in other letters, as Windows finds the folder SUB for the library sub too;
+/// - else, where the file system has no such folder, as that of Linux, one in other letters.
+///
+/// As it is where there is none at all.
+fn folder_in_case(folder: &Path, named: usize, case: NameCase) -> Option<PathBuf> {
+    let parts: Vec<Component> = folder.components().collect();
+    let from = parts.len().saturating_sub(named);
+    let mut path: PathBuf = parts[..from].iter().collect();
+    let mut in_other_letters = false;
+    for part in &parts[from..] {
+        if let Component::Normal(name) = part {
+            let is_there = path.join(name).exists();
+            let name = name.to_string_lossy();
+            if case == NameCase::Exact && is_there && !is_listed(&path, &name) {
+                return None;
+            }
+            if case != NameCase::Exact && !is_there {
+                let mut others: Vec<String> = names_in(&path).unwrap_or_default().into_iter().filter(|n| eq_ignore_case(n, &name) && path.join(n).is_dir()).collect();
+                others.sort();
+                if let Some(other) = others.first() {
+                    path.push(other);
+                    in_other_letters = true;
+                    continue;
+                }
+            }
+        }
+        path.push(part);
+    }
+    Some(if in_other_letters { path } else { folder.to_path_buf() })
+}
+
+/// The names of what is in the folder, none if it cannot be listed.
+fn names_in(folder: &Path) -> Option<Vec<String>> {
+    let folder = if folder.as_os_str().is_empty() { Path::new(".") } else { folder };
+    cobaltite_core::inputs::folder(folder);
+    Some(std::fs::read_dir(folder).ok()?.filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().into_owned()).collect())
+}
+
+/// Whether what the file system finds in the folder by this name has it letter for letter. A short name of Windows
+/// (`RUNNER~1`), which is not listed, is no name in other letters.
+fn is_listed(folder: &Path, name: &str) -> bool {
+    let Some(names) = names_in(folder) else { return true };
+    names.iter().any(|n| n == name) || name.contains('~') && !names.iter().any(|n| eq_ignore_case(n, name))
+}
+
+/// How many parts of a path are names or `..`: [`Path::components`] has a `.` only at the start.
+fn parts_of(path: &Path) -> usize {
+    path.components().filter(|c| *c != Component::CurDir).count()
 }
 
 /// The first file of the name in the stops, in their order; in one folder the very name first.
@@ -209,6 +267,10 @@ pub struct Later {
     /// Another reading, without these folders, which has to give the same file, for the reason
     /// given: NOCOPYPATH, whose page does not tell whether COBCPY is looked in again.
     pub or_none: Option<&'static str>,
+    /// Whether a name with a folder of Micro Focus is looked for under these folders and the copybook paths too, if it is not in
+    /// that folder: before Object COBOL 4.1 ("Copy Path-name", system-reference-1-45 of COBOL for UNIX, HP MPE/iX 5.0). See
+    /// [`in_its_folder`].
+    pub for_names_with_folders: bool,
 }
 
 /// The stops of each reading of the order, in their order, each with why it is unsure (none for
@@ -225,11 +287,12 @@ pub(crate) fn arranged(
 ) -> Vec<(Vec<Stop>, Option<&'static str>)> {
     let text_name = unquote(text_name);
     let library_name = library_name.map(unquote);
-    let first: Vec<Stop> = util::offset_path(library_name, start).into_iter().map(|folder| Stop { folder, first: true }).collect();
+    let library = library_name.map_or(0, |l| parts_of(Path::new(l)));
+    let first: Vec<Stop> = util::offset_path(library_name, start).into_iter().map(|folder| Stop { folder, first: true, library }).collect();
     let (built_in, paths): (Vec<Stop>, Vec<Stop>) = util::offset_paths(library_name, copybook_paths)
         .into_iter()
         .filter(|f| cobaltite_copybooks::is_meant(f, text_name, source_file))
-        .map(|folder| Stop { folder, first: false })
+        .map(|folder| Stop { folder, first: false, library })
         .partition(|s| cobaltite_copybooks::is_built_in(&s.folder));
     // Relative ones, and an empty one, are of the current folder of the compiler.
     let current = |f: &PathBuf| match working {
@@ -239,7 +302,7 @@ pub(crate) fn arranged(
     let later_folders: Vec<PathBuf> = later.folders.iter().map(current).collect();
     let later_stops: Vec<Stop> = if later.under_library { util::offset_paths(library_name, &later_folders) } else { later_folders }
         .into_iter()
-        .map(|folder| Stop { folder, first: false })
+        .map(|folder| Stop { folder, first: false, library: if later.under_library { library } else { 0 } })
         .collect();
     let joined = |parts: [&[Stop]; 3]| -> Vec<Stop> { parts.concat().into_iter().chain(built_in.iter().cloned()).collect() };
     let orders = |later_stops: &[Stop]| -> Vec<(Vec<Stop>, Option<&'static str>)> {
@@ -345,7 +408,7 @@ pub enum FirstFolder {
 /// The name with the extension, if it is in the folder, the names compared as `case` says. The
 /// name can have folders, relative to the folder or absolute, as a literal of IBM can: "a
 /// file-name, a relative path name, or an absolute path name" (p. 440 of the Programming Guide of
-/// Enterprise COBOL 6.4); only its last part is compared so.
+/// Enterprise COBOL 6.4).
 fn named(folder: &Path, text_name: &str, extension: &str, source_file: Option<&Path>, case: NameCase) -> Option<PathBuf> {
     let name = if extension.is_empty() { text_name.to_string() } else { format!("{text_name}.{extension}") };
     if name.is_empty() {
@@ -353,10 +416,11 @@ fn named(folder: &Path, text_name: &str, extension: &str, source_file: Option<&P
     }
     let full = folder.join(&name);
     let (Some(within), Some(file)) = (full.parent(), full.file_name()) else { return None };
+    let within = folder_in_case(within, Path::new(text_name).parent().map_or(0, parts_of), case)?;
     // A folder of the name is not the copybook: `COPY SUB` where the library SUB is a folder.
     let is_file: Box<dyn FilenameFilter> = Box::new(|dir: &Path, n: &str| dir.join(n).is_file());
     let filter = util::and(vec![util::exclude(source_file), Box::new(IsNamed(file.to_string_lossy().into_owned(), case == NameCase::Exact)), is_file]);
-    util::find(std::slice::from_ref(&within.to_path_buf()), &*filter, &util::first)
+    util::find(std::slice::from_ref(&within), &*filter, &util::first)
 }
 
 /// The first file of the name with one of the extensions in the folders, the names compared as
@@ -381,9 +445,11 @@ pub(crate) fn first_listed(folders: &[PathBuf], text_name: &str, extensions: &[S
 /// (see [`Extensions::InEachFolder`]), the names compared as `case` says. An error where the
 /// platform is not known and it matters: cobc 3.2.0 on Linux compares the whole name in its
 /// case (2026-12-19, `cobc -E T.cbl` with X.cpy, y.cpy, Z.CPY and z.cpy: COPY x and COPY Y
-/// were not found, COPY z took z.cpy), while names on Windows match without case.
-pub(crate) fn in_each_folder(folders: &[PathBuf], text_name: &str, extensions: &[String], source_file: Option<&Path>, case: NameCase) -> Result<Option<PathBuf>, String> {
-    let found = |case: NameCase| folders.iter().find_map(|f| extensions.iter().find_map(|e| named(f, text_name, e, source_file, case)));
+/// were not found, COPY z took z.cpy), while names on Windows match without case. `folders` gives
+/// the folders for each case, as the library is compared so too. With `in_library` they are those of
+/// a library, and the message says so: where it has none, GnuCOBOL takes one from outside it.
+pub(crate) fn in_each_folder(folders: &dyn Fn(NameCase) -> Vec<PathBuf>, in_library: bool, text_name: &str, extensions: &[String], source_file: Option<&Path>, case: NameCase) -> Result<Option<PathBuf>, String> {
+    let found = |case: NameCase| folders(case).iter().find_map(|f| extensions.iter().find_map(|e| named(f, text_name, e, source_file, case)));
     match case {
         NameCase::Ignored | NameCase::Exact => Ok(found(case)),
         NameCase::EitherOf => {
@@ -391,8 +457,10 @@ pub(crate) fn in_each_folder(folders: &[PathBuf], text_name: &str, extensions: &
             if on_windows == on_unix {
                 return Ok(on_windows);
             }
+            let (finds, none) = if in_library { ("finds", "none in the library") } else { ("takes", "none") };
+            let shown = |found: &Option<PathBuf>| found.as_ref().map_or(none.to_string(), |f| f.display().to_string());
             Err(format!(
-                "the platform is not known (platform in the rules), and the compiler takes {} on Windows, where names match without case, and {} on UNIX, where they match in their case",
+                "the platform is not known (platform in the rules), and the compiler {finds} {} on Windows, where names match without case, and {} on UNIX, where they match in their case",
                 shown(&on_windows),
                 shown(&on_unix)
             ))
@@ -434,6 +502,27 @@ pub fn locate_in_order(
     extensions: &Extensions,
     later: &Later,
 ) -> Result<Option<PathBuf>, String> {
+    if let Extensions::EitherOf { windows, unix } = extensions {
+        let on = |listed: &[String], case: NameCase| {
+            locate_in_order(text_name, library_name, source_file, first, working, copybook_paths, &Extensions::Only(listed.to_vec(), case), later)
+        };
+        return either(on(windows, NameCase::Ignored), on(unix, NameCase::Exact));
+    }
+    let (mut text, mut library) = (unquote(text_name).to_string(), library_name.map(|l| unquote(l).to_string()));
+    if let Extensions::Only(listed, case) = extensions {
+        if text.contains('\\') || library.as_ref().is_some_and(|l| l.contains('\\')) {
+            if *case == NameCase::Exact {
+                // On UNIX only `/` parts the folders of a name, whatever this computer takes for one.
+                return Ok(None);
+            }
+            text = text.replace('\\', "/");
+            library = library.map(|l| l.replace('\\', "/"));
+        }
+        if text.contains('/') {
+            return in_its_folder(&text, library.as_deref(), source_file, first, working, copybook_paths, listed, *case, later);
+        }
+    }
+    let (text_name, library_name) = (text.as_str(), library.as_deref());
     let from = |start: Option<&Path>, paths: &[PathBuf], later: &Later| {
         let readings = arranged(text_name, library_name, source_file, start, paths, later, working);
         agreed(readings, |stops| locate_from(text_name, source_file, stops, extensions))
@@ -451,6 +540,75 @@ pub fn locate_in_order(
     }
 }
 
+/// The copybook of Micro Focus whose name has a folder, with `/` between its parts. With an extension it is that file, else those
+/// of COPYEXT are tried.
+///
+/// - From Object COBOL 4.1 on the compiler searches only that folder, and COBCPY has no effect: "Search Sequence" and "COBCPY
+///   Environment Variable" of the Compiler chapter (cycomp: 5.6.1 and 5.6.2 of Object COBOL 4.1 and Server Express 1.0, 6.6.1
+///   and 6.6.2 of Server Express 2.0 to 4.0 SP2, the same titles in 5.0); "Copybook search order", HHBUCHCOMP0D of 2.1 to 11.0, in Japanese.
+/// - Before it "additional directories", those of COBCPY, are searched if the file is not in "a path-name incorporated in the
+///   file-name" ("Copy Path-name", system-reference-1-45 of COBOL for UNIX, HP MPE/iX 5.0). The copybook paths, which the
+///   book does not have, count as they do for a name without a folder.
+///
+/// The folder is relative to the current one of the compiler (6.6 of that chapter), and a COPY without a library acts as if the
+/// folder of the main source program were the library (the same chapter). So both are looked in, under the library if there is
+/// one, and it is an error where they have different files. With COPYSEARCH"RM" and "RM-EXPANDED" only the current one.
+#[allow(clippy::too_many_arguments)]
+fn in_its_folder(
+    text_name: &str,
+    library_name: Option<&str>,
+    source_file: Option<&Path>,
+    first: FirstFolder,
+    working: Option<&Path>,
+    copybook_paths: &[PathBuf],
+    listed: &[String],
+    case: NameCase,
+    later: &Later,
+) -> Result<Option<PathBuf>, String> {
+    // Not the period of a folder: `../copy/BOOK` has no extension.
+    let has_extension = !cobaltite_core::util::extension(text_name.rsplit('/').next().unwrap_or(text_name)).is_empty();
+    let as_it_is = [String::new()];
+    let listed = if has_extension { &as_it_is[..] } else { listed };
+    let find = |stops: &[Stop]| {
+        let folders: Vec<PathBuf> = libraries_in_case(stops, case).into_iter().map(|s| s.folder).collect();
+        first_listed(&folders, text_name, listed, source_file, case)
+    };
+    let under = |start: Option<&Path>| find(&arranged(text_name, library_name, source_file, start, &[], &Later::default(), None).remove(0).0);
+    let of_source = match first {
+        FirstFolder::OfSource => under(source_file.and_then(Path::parent))?,
+        FirstFolder::Working | FirstFolder::OnlyWorking => None,
+    };
+    let of_working = under(working)?;
+    let same = |a: &Path, b: &Path| a == b || std::fs::canonicalize(a).is_ok_and(|a| std::fs::canonicalize(b).is_ok_and(|b| a == b));
+    match (of_source, of_working) {
+        (Some(a), Some(b)) if !same(&a, &b) => Err(format!(
+            "not supported: {} and {} are both candidates, as a name with a folder is relative to the current folder of the compiler, and a COPY without a library looks in the folder of the main source program (6.6 of the Compiler chapter of Server Express 4.0 SP2)",
+            b.display(),
+            a.display()
+        )),
+        (Some(found), _) | (None, Some(found)) => Ok(Some(found)),
+        (None, None) if later.for_names_with_folders => agreed(arranged(text_name, library_name, source_file, None, copybook_paths, later, working), find),
+        (None, None) => {
+            // Where a name without a folder would be looked for too.
+            let elsewhere = arranged(text_name, library_name, source_file, None, copybook_paths, later, working).remove(0).0;
+            match elsewhere.chunks(1).find_map(|stop| find(stop).ok().flatten()) {
+                Some(other) => Err(format!(
+                    "only {} is there, which is not taken: a name with a folder is looked for only in that folder, not in the copybook paths or COBCPY (HHBUCHCOMP0D of 2.1 to 11.0; \"Search Sequence\" in cycomp of Object COBOL 4.1 and Server Express)",
+                    other.display()
+                )),
+                None => Ok(None),
+            }
+        }
+    }
+}
+
+/// A folder of a library of IBM, and how many parts at its end the program or the variable gives ([`library_folders`]).
+#[derive(Clone, Debug)]
+pub struct LibraryFolder {
+    folder: PathBuf,
+    named: usize,
+}
+
 /// The folders of the library of `COPY X OF LIB` where IBM compiles in the z/OS UNIX shell: a
 /// literal "is treated as the actual path, relative or absolute"; a user-defined word, folded to
 /// upper case, as an environment variable whose value is the path, or "multiple path names
@@ -458,10 +616,13 @@ pub fn locate_in_order(
 /// an error occurs" (the COPY statement under "Compiling in the z/OS UNIX shell", p. 440, and
 /// "library-name", p. 283, of the Programming Guide of Enterprise COBOL 6.4). Relative paths
 /// from `working`, the current folder of the compiler.
-pub fn library_folders(library_name: &str, working: Option<&Path>) -> Result<Vec<PathBuf>, String> {
-    let from_working = |p: PathBuf| match working {
-        Some(w) if p.is_relative() => w.join(p),
-        _ => p,
+pub fn library_folders(library_name: &str, working: Option<&Path>) -> Result<Vec<LibraryFolder>, String> {
+    let from_working = |p: PathBuf| {
+        let named = parts_of(&p);
+        match working {
+            Some(w) if p.is_relative() => LibraryFolder { folder: w.join(p), named },
+            _ => LibraryFolder { folder: p, named },
+        }
     };
     if is_literal(library_name) {
         return Ok(vec![from_working(PathBuf::from(unquote(library_name)))]);
@@ -480,8 +641,12 @@ pub fn library_folders(library_name: &str, working: Option<&Path>) -> Result<Vec
 /// where the copybook paths, -I and SYSLIB, are not looked in, as they are only "for COPY
 /// statements in which you have not coded an explicit library-name" (p. 283 of the Programming
 /// Guide of Enterprise COBOL 6.4).
-pub fn locate_in_library(text_name: &str, source_file: Option<&Path>, folders: &[PathBuf], extensions: &Extensions) -> Result<Option<PathBuf>, String> {
-    let stops = arranged(text_name, None, source_file, None, folders, &Later::default(), None).remove(0).0;
+pub fn locate_in_library(text_name: &str, source_file: Option<&Path>, folders: &[LibraryFolder], extensions: &Extensions) -> Result<Option<PathBuf>, String> {
+    let paths: Vec<PathBuf> = folders.iter().map(|f| f.folder.clone()).collect();
+    let mut stops = arranged(text_name, None, source_file, None, &paths, &Later::default(), None).remove(0).0;
+    for stop in &mut stops {
+        stop.library = folders.iter().find(|f| f.folder == stop.folder).map_or(0, |f| f.named);
+    }
     locate_from(text_name, source_file, &stops, extensions)
 }
 
@@ -518,20 +683,22 @@ pub(crate) fn only_in_copybook_paths(working: Option<&Path>, found: &Path) -> St
 /// [`locate_in_order`] in these stops.
 fn locate_from(text_name: &str, source_file: Option<&Path>, stops: &[Stop], extensions: &Extensions) -> Result<Option<PathBuf>, String> {
     let unquoted = unquote(text_name);
-    let any_case = |case: NameCase| by_name_in(text_name, source_file, stops, case);
+    let any_case = |stops: &[Stop], case: NameCase| by_name_in(text_name, source_file, stops, case);
+    // The library too is compared as the case says, by those whose names are compared by the platform.
+    let in_case = |case: NameCase| any_case(&libraries_in_case(stops, case), case);
     if !extensions.applies_to(unquoted) {
         return match extensions {
-            Extensions::Only(_, case) => Ok(any_case(*case)),
-            Extensions::EitherOf { .. } => either(Ok(any_case(NameCase::Ignored)), Ok(any_case(NameCase::Exact))),
-            _ => Ok(any_case(NameCase::Ignored)),
+            Extensions::Only(_, case) => Ok(in_case(*case)),
+            Extensions::EitherOf { .. } => either(Ok(in_case(NameCase::Ignored)), Ok(in_case(NameCase::Exact))),
+            _ => Ok(any_case(stops, NameCase::Ignored)),
         };
     }
-    let folders: Vec<PathBuf> = stops.iter().map(|s| s.folder.clone()).collect();
+    let folders = |case: NameCase| -> Vec<PathBuf> { libraries_in_case(stops, case).into_iter().map(|s| s.folder).collect() };
     let paths: Vec<PathBuf> = stops.iter().filter(|s| !s.first).map(|s| s.folder.clone()).collect();
     // Ours stand for those which come with the compiler, whatever the extensions are.
     let built_in: Box<dyn FilenameFilter> = Box::new(IsBuiltInNamed(unquoted.into()));
     let only = |extensions: &[String], case: NameCase| -> Result<Option<PathBuf>, String> {
-        Ok(match first_listed(&folders, unquoted, extensions, source_file, case)? {
+        Ok(match first_listed(&folders(case), unquoted, extensions, source_file, case)? {
             Some(found) => Some(found),
             None => util::find(&paths, &*built_in, &util::first),
         })
@@ -540,11 +707,14 @@ fn locate_from(text_name: &str, source_file: Option<&Path>, stops: &[Stop], exte
         Extensions::Any => unreachable!("see applies_to"),
         Extensions::Only(listed, case) => only(listed, *case),
         Extensions::EitherOf { windows, unix } => either(only(windows, NameCase::Ignored), only(unix, NameCase::Exact)),
-        Extensions::InEachFolder(listed, case) => Ok(in_each_folder(&folders, unquoted, listed, source_file, *case)?.or_else(|| util::find(&paths, &*built_in, &util::first))),
-        Extensions::First(first) => match first_listed(&folders, unquoted, first, source_file, NameCase::Ignored)? {
-            Some(found) => Ok(Some(found)),
-            None => Ok(any_case(NameCase::Ignored)),
-        },
+        Extensions::InEachFolder(listed, case) => Ok(in_each_folder(&folders, stops.iter().any(|s| s.library > 0), unquoted, listed, source_file, *case)?.or_else(|| util::find(&paths, &*built_in, &util::first))),
+        Extensions::First(first) => {
+            let folders: Vec<PathBuf> = stops.iter().map(|s| s.folder.clone()).collect();
+            match first_listed(&folders, unquoted, first, source_file, NameCase::Ignored)? {
+                Some(found) => Ok(Some(found)),
+                None => Ok(any_case(stops, NameCase::Ignored)),
+            }
+        }
     }
 }
 

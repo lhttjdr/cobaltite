@@ -14,6 +14,7 @@ pub mod arithmetic;
 pub mod programs;
 pub mod undefined;
 pub mod unknown;
+mod bits;
 mod calls;
 mod conventions;
 mod cics;
@@ -63,14 +64,14 @@ use cobaltite_runtime::text::Search;
 use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Figurative, Form, Kind};
 
 pub use communication::{Communication, Direction, Ending, PathKind};
-pub use conventions::{check_called_by_system, refused_call, returning_first, Convention, ReturningFirst};
-pub use calls::{check_main_program, check_parameter_count, check_return_codes, check_returning, is_little, is_of_type, not_of_type, passed, returns_bytes, system_area, with_giving, Passed};
+pub use conventions::{check_called_by_system, refused_calls, returning_first, Convention, ReturningFirst};
+pub use calls::{check_main_program, check_parameter_count, check_return_codes, check_returning, is_little, is_of_type, misplaced, not_of_type, passed, returns_bytes, system_area, with_giving, Passed};
 pub use syntax::{copies, Copies};
 pub use data::Datum;
 pub use lower::{join, lower, lower_debugging, Options};
 pub use cobaltite_rules::{ByValue, Objects, Pointers, ProgramNames, Screens, Surroundings};
 pub use markup::{Element, Flag, Generate, Indicator, Markup, ParseJson, ParseXml, Role, Shape, XmlForm, XmlItems};
-pub use objects::{Invoke, Invoked, Java, Method, Sent, Unit, BASE, ROOT};
+pub use objects::{check_classes, ClassFaults, Invoke, Invoked, Java, Method, Sent, Unit, BASE, ROOT};
 pub use outside::Outside;
 pub use pointers::{Address, Based};
 pub use rules::{file_rules, shape, style, DivisionByZero, FirstValue, MissingForUpdate, Precision, RestOfArea, Rules};
@@ -156,9 +157,12 @@ pub struct Program {
     /// of other dialects (cobc 3.2 stops with a signal on such a copy, measured 2026-12-25). The copy for DELIMITED of a call
     /// prototype too.
     pub parameter_copies: Vec<(usize, usize)>,
-    /// [MF] Where a CALL passes a copy which only its call prototype asks for: DELIMITED, or a binary item BY VALUE for a
-    /// parameter of another size or usage (HRLHLHDPF602, HRCDRHCDIR7K). Java has no such copies yet.
+    /// [MF] Where a CALL passes a copy which only its call prototype asks for: DELIMITED, or a binary item BY VALUE or after
+    /// RETURNING of another size or usage than in the prototype (HRLHLHDPF602, HRCDRHCDIR7K). Java has no such copies yet.
     pub prototype_copies: Vec<Position>,
+    /// [MF] The records with a bit data item (USAGE BIT, HRLHLHPDF40Q; GROUP-USAGE BIT, HRLHLHPDF40V): where the first in each
+    /// is described, and what it is. Only the interpreter has places which are bits; the other back ends refuse them.
+    pub bit_items: Vec<(Position, String)>,
     /// [GC] By the rules of GnuCOBOL: a parameter passed on while omitted, and a null address as an argument, are the
     /// points UCA001 and UCA002, as no document of GnuCOBOL tells them.
     pub gnucobol_omitted: bool,
@@ -299,7 +303,7 @@ pub struct Program {
     /// if they are there. A MOVE does not carry marks into them, see [`undefined::carries`].
     pub global_storage: Vec<Range<usize>>,
     /// Whether a statement of it takes or sets the address of a LINKAGE item, see
-    /// [`undefined::refused_call`].
+    /// [`undefined::refused_calls`].
     pub addresses_linkage: bool,
     /// The points of behaviour no manual settles which the policy accepted when the program was lowered,
     /// each with its warning (docs/unspecified-behaviour.md): those of run-time rules without a value.
@@ -411,9 +415,12 @@ pub struct File {
     pub has_control_byte: bool,
     /// RM-FILE-ERRORS of Micro Focus: see `stops_despite_status` in cobaltite-runtime.
     pub rm_file_errors: u8,
-    /// AUTOLOCK or FILESHARE of Micro Focus (HRCDRHCDIR1F, HRCDRHCDIR36), or LOCKING with MS (HRLHLHDMSO01U913), see `one_path`
-    /// in cobaltite-runtime.
+    /// AUTOLOCK or FILESHARE of Micro Focus (HRCDRHCDIR1F, HRCDRHCDIR36), LOCKING with MS (HRLHLHDMSO01U913), or LOCK MODE and SHARING
+    /// (HRLHLHPDF209), see `one_path` in cobaltite-runtime.
     pub shares_file: Option<cobaltite_runtime::one_path::Shares>,
+    /// [MF] How a relative or indexed file locks its records, in the versions which have the files of one run unit see that (HRFLRHEXFH1W); see
+    /// `record_locks` in cobaltite-runtime.
+    pub record_locks: Option<cobaltite_runtime::record_locks::RecordLocks>,
     /// Whether the platform of the rules is Windows, or UNIX; `None` if they do not tell it. LINE SEQUENTIAL files of
     /// Micro Focus end their lines by it (BKFHFHORGSS005), see `FileRules::windows` in cobaltite-runtime.
     pub windows: Option<bool>,
@@ -534,9 +541,11 @@ pub enum Operation {
     Display { items: Vec<Operand>, newline: bool, to_errors: bool },
     /// STOP with a literal: displays it, and waits for the operator.
     Pause { text: Operand },
-    /// Only sets the FILE STATUS, as there is one run unit. With `open_needed` (Micro Focus) a file which is not
+    /// Sets the FILE STATUS, and frees the locks for records of Micro Focus. With `open_needed` (Micro Focus) a file which is not
     /// open ends the run, as the page of UNLOCK (HRLHLHPDFC0A) only says that it has to be open.
     Unlock { file: FileId, open_needed: bool },
+    /// [MF] COMMIT and ROLLBACK: no file of the run unit has a record locked any more (HRLHLHPDF808, HRLHLHPDFB06).
+    FreeRecordLocks,
     /// SET LAST EXCEPTION TO OFF.
     ForgetException,
     /// Sets one of the switches, which all programs share.
@@ -545,7 +554,7 @@ pub enum Operation {
     /// object has to be one of that class, or of one which inherits from it.
     /// [MF] `returned`: no SET, but the check of the reference after RETURNING of a CALL or INVOKE which came back, whose
     /// `from` is `to` (HRLHLHPDF620S008). The item is where the CALL or INVOKE put it, whatever its subscripts are now. It is
-    /// not made for a class which is not in the run, as one of the class library, whose hierarchy is not held.
+    /// not made for a class which is not in the run, as one of the class library.
     SetObject { to: Place, from: Option<Place>, class: Option<String>, returned: bool },
     /// [MF] SET for an object reference, to the class object of a class, which the data item of
     /// its name in CLASS-CONTROL refers to (5.1.2 of "OO Programming with Object COBOL"). The
@@ -585,12 +594,12 @@ pub enum Operation {
     /// See also [`Block::segment`].
     Alter { paragraph: ProcedureId, to: BlockId },
     /// `no_rewind`: the FILE STATUS tells that it is not a tape.
-    /// `locking`: that of the OPEN itself, with MS of Micro Focus.
+    /// `locking`: that of the OPEN itself, of Micro Focus: LOCKING with MS, SHARING or WITH LOCK.
     Open { file: FileId, mode: OpenMode, no_rewind: bool, locking: Option<cobaltite_runtime::one_path::Locking> },
     Close { file: FileId, how: Closing },
     /// Fails at the end of the file, or if there is no such record. `handled`:
-    /// there is a phrase for it, AT END or INVALID KEY; so in what follows.
-    Read { file: FileId, by: Reading, handled: bool },
+    /// there is a phrase for it, AT END or INVALID KEY; so in what follows. `lock`: the phrase for locks, of Micro Focus.
+    Read { file: FileId, by: Reading, handled: bool, lock: cobaltite_runtime::record_locks::ReadLock },
     /// `before`: advances after the line is written, not before.
     Write { file: FileId, record: Place, advance: Option<Advance>, before: bool, handled: bool },
     /// For a report: goes so many lines on from the one which was printed last,
@@ -1217,6 +1226,15 @@ pub struct Position {
     /// which brought it in if it is in a copybook too. Coverage counts the lines of a copybook for
     /// the copybook and for the program which copied it (docs/execution/coverage.md).
     pub copied_at: Option<Rc<Position>>,
+}
+
+impl Position {
+    /// With `file`, that of the program, where the position has none, as it is not in a copybook; and so for the COPY
+    /// statements which brought its text in: for an error which is told beside those of other sources.
+    pub fn in_file(self, file: &str) -> Position {
+        let copied_at = self.copied_at.map(|c| Rc::new((*c).clone().in_file(file)));
+        Position { file: self.file.or_else(|| Some(file.into())), copied_at, line: self.line, column: self.column }
+    }
 }
 
 /// [`Position`]s of the places of a program's source which are executed: each statement, and the

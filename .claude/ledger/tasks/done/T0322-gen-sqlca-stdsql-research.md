@@ -26,7 +26,7 @@ T0237 implemented OpenESQL GEN-SQLCA but refuses it when the program declares it
 - BKDBDBESQLS015 (MF) already describes copying values into the program's own items of the same name.
 - Answer: with GEN-SQLCA and a program-declared 01 SQLCODE / 01 SQLSTATE, what happens (the generated SQLCA is updated, and the program's own items receive copies? when? picture/usage required?). Also: does MF say anything about other SQLCA field names declared by the program?
 - Record in docs/evidence.md (en/zh/ja). Do NOT change code. Update the refusal text in input.md only if the conclusion changes it; otherwise put the conclusion in evidence.md and say in Result whether implementation is warranted.
-- Worktree from branch t0237-gen-sqlca. Commit with the trailer. No downstream wording.
+- Worktree from branch t0237-gen-sqlca. Commit with the trailer.
 
 ## Time
 
@@ -55,5 +55,5 @@ Docs: docs/{,zh/,ja/}evidence.md#openesql-gen-sqlca, docs/{,zh/,ja/}input.md (re
 
 ## Notes for others
 - 2026-12-23 12:01 pm: note: T0237 tip is now a10170413 (adds an INCLUDE SQLCA line to evidence.md/input.md); merge it into your branch before committing to avoid a conflict.
-- 2026-12-23 12:13 pm: b85c7c659 verified (trailer, clean, no downstream wording, docs+README+SHA256SUMS; PDFs in main reference/ibm, gitignored as usual). ready-to-merge, batch 224 (contains T0237 a10170413). Implementation -> T0325.
+- 2026-12-23 12:13 pm: b85c7c659 verified (trailer, clean, no disallowed wording, docs+README+SHA256SUMS; PDFs in main reference/ibm, gitignored as usual). ready-to-merge, batch 224 (contains T0237 a10170413). Implementation -> T0325.
 - 2026-12-23 12:29 pm: merged in batch 224 (main c981ab820, 2990/0).

@@ -398,7 +398,7 @@ fn what_is_refused() {
     refused(&[main("CALL 'MQCONN' USING A.")], "CALL of MQCONN, which is not among the given programs");
     refused(&[main("CALL P ON EXCEPTION MOVE 1 TO A NOT ON EXCEPTION DISPLAY 'B' END-CALL."), s("", "", "GOBACK.")], "with both ON EXCEPTION and NOT ON EXCEPTION");
     refused(&[main("CALL P."), s("01 X PIC X(8).", "X", "CALL X.")], "called again before it came back");
-    refused(&[main("CALL 'S' USING A."), s(two, "X Y", "MOVE X TO Y.")], "with 1 of the 2 items");
+    refused(&[main("CALL 'S' USING A."), s(two, "X Y", "STRING X DELIMITED BY SIZE INTO Y.")], "with 1 of the 2 items");
     refused(&[main("CALL 'S' USING A."), s("01 X PIC X(3).", "X", "DISPLAY X.")], "shorter than X");
     refused(&[main("CALL 'S'."), s("", "", "CALL 'M'.")], "called again before it came back");
     // USE FOR DEBUGGING is left out, as without the switch for debugging; also without DEBUGGING MODE.
@@ -470,7 +470,7 @@ fn micro_focus_entry_points() {
     // free form, which `fixture` makes.
     let interpreted = common::interpreted_failure(&[fixture("entries-before-mf")], Dialect::MicroFocus);
     assert_eq!(interpreted, format!("{}:6:5: {}", common::source_name(0), before("E1")));
-    let failures = java_failures("entries-before-located", &[vec![fixture("entries-before-mf")]], Dialect::MicroFocus);
+    let failures = java_failures("entries-before-located", &[vec![fixture("entries-before-mf")]], Dialect::MicroFocus).replace("\r\n", "\n");
     assert!(failures.contains(&format!(": {interpreted}\n")), "{failures}");
     // "This directive is supported for native COBOL only" (MAPNAME, HRCDRHCDIR8X of Visual COBOL 11.0).
     let errors = translated_together(&[fixture("entries-mapname-mf")], Dialect::MicroFocus).map(|_| ()).unwrap_err();
@@ -764,7 +764,7 @@ fn undefined_global_and_external_reads() {
 
 /// A run in which a program takes the address of a LINKAGE item ("ADDRESS OF", p. 19 of the Language
 /// Reference of 6.4) and a CALL passes an item of a record which READ can leave shorter ("READ
-/// statement notes") BY REFERENCE is refused, as `run` refuses it (`ir::undefined::refused_call`).
+/// statement notes") BY REFERENCE is refused, as `run` refuses it (`ir::undefined::refused_calls`).
 #[test]
 fn addresses_kept_of_passed_records_are_refused() {
     let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. UADDR.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\

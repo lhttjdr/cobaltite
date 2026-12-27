@@ -25,7 +25,7 @@
 
 - `$SET` 中能否写 UNIX 示例里的 `==`（`cob -C "p(cobsql) csqlt==ora …"`）。页面只在 `cob` 命令行中写 `==`。目前拒绝。
 - `$SET` 中的 Pro\*COBOL 选项与命令行和 `pcbcfg.cfg` 中的选项的先后：没有页面比较它们。
-- COMP 默认转成 COMP-5 是否取决于 Pro\*COBOL 的选项 COMP5。MAKESYN 的页面没有说；KEEPCOMP 的页面提到 `comp5=yes`；CP 的页面说有 `comp5=yes` 时由 MAKESYN 转换 SQLCA。它还取决于 DECLARE_SECTION 和 MODE=ANSI，二者把转换限于 Declare Section（wsr1742952511382）；有 `comp5=yes` 时 BINARY 项也被转换（znh1742952511316）。Oracle 的指南说用 COBSQL 时 MAKESYN“自动提供”（Pro\*COBOL 26ai，F.1），与 MAKESYN 页面（fcx1742952535182）所说的默认既不设 MAKESYN 也不设 NOMAKESYN 不一致。COMP5 由台账 T0069 研究。
+- COMP 默认转成 COMP-5 是否取决于 Pro\*COBOL 的选项 COMP5。MAKESYN 的页面没有说；KEEPCOMP 的页面提到 `comp5=yes`；CP 的页面说有 `comp5=yes` 时由 MAKESYN 转换 SQLCA。它还取决于 DECLARE_SECTION 和 MODE=ANSI，二者把转换限于 Declare Section（wsr1742952511382）；有 `comp5=yes` 时 BINARY 项也被转换（znh1742952511316）。Oracle 的指南说用 COBSQL 时 MAKESYN“自动提供”（Pro\*COBOL 26ai，F.1），与 MAKESYN 页面（fcx1742952535182）所说的默认既不设 MAKESYN 也不设 NOMAKESYN 不一致。COMP5 本身见[下文](#procobol-comp5-format)。
 - 嵌套程序：Known Issues 页面拒绝它们，但同一版本的 Migration and Development 讲了如何把它们迁移到 Pro\*COBOL 8。
 - 没有 CSTOP 时 Micro Focus 运行时在异常结束时做什么：没有说明（查过：CSTOP 的页面 kzt1742952534548，在 Visual COBOL 11.0 和 12.0、Enterprise Developer 11.0 和 12.0 中相同；CSTART 的页面 ozg1742952534466 和 Building COBSQL Applications 的页面 zir1742952510930）。这里不影响结论：对于“异常终止”（terminates unusually）的程序，Oracle 会回滚它没有提交的内容（Pro\*COBOL Developer's Guide 26，3.5、3.6、3.9），而这里的每种运行方式不论有没有 CSTOP 都是这样结束的。所以 CSTOP 在 Windows 上被接受，且在那里不改变任何行为（测试 `cstop_abnormal_end_rolls_back_kzt1742952534548`，[兼容性](../dialects/compatibility/README.md#cobsql-of-micro-focus)）。CSTOP 页面的 Comments 一节写着 "This directive is not available on UNIX"，没有说明 COBSQL 在 UNIX 上如何处理它，所以在 UNIX 上以及规则没有指明平台时拒绝。
 - CSTART（ozg1742952534466）在 Visual COBOL 11.0 和 12.0、Enterprise Developer 11.0 和 12.0 中有相同的 Comments："This directive is not available on UNIX"，所以它和 CSTOP 一样，在 UNIX 上以及没有平台时被拒绝。其他 COBSQL 选项的页面（vso1742952352784 以及各选项的页面，同样四个版本；SQLBGP 只在 Enterprise Developer 中）都没有提到 UNIX。
@@ -80,19 +80,31 @@
 - **FORMAT=ANSI 时的第 73 到 80 列，2026-12-22。** 只有 8.0.5 提到它们：“You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)”（Programmer's Guide 8.0.5，3-2）。8.1.5、9.2、10.2、11.2、12.2、19、23 和 26 的指南只给出 B 区为第 12 到 72 列（10.2，2-8；26，GUID-776F3ADD），对第 73 到 80 列没有说明。Cobaltite 按 8.0.5 忽略这些列，不给出提示。
 - **ANSI 动态 SQL 与 `CALL "SQLADR"` 的缓冲区（T0500，2026-12-25）。** 重新通读 F.1.2，以及 F.1.1、F.1.3 和 F.1.4：它说的是 SQLLIB 读取的二进制数，并不只限于 EXEC SQL VAR，所以 TYPE 为 9、15、94 或 95 的 `PIC X(n)` 的 DATA，其长度字段也按同样的顺序。在 10.2 和 19c 的指南中重新检索了 "endian"、"byte order" 和 "length field"：它们给出了长度字段（10.2 的 4-21 和第 4 章的数据类型，11-12 的 Table 11-2 指向这些页，其注 2 为 "Include the n-byte length field"），但没有给出其字节序；只有 19c 的 4.13 "Platform Endianness Support" 谈到字节序，而且只针对 PIC N。以 COMP 项开头的 `CALL "SQLADR"` 缓冲区与 EXEC SQL VAR 有同样的未决问题，所以也是点 USQ053。
 - **Method 4 的指示变量（T0632，2026-12-26）。** 10.2，11-3："For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA"；21 版的 64 位图中 SEL-DI 和 BND-DI 是 COMP-5。那里的 COMP 指示变量得到什么、预编译器是否转换它，没有页面说明：与长度字段是同一个问题，所以是同一个点 USQ053。
-- **都没有说明的：** 哪些项是“potential host variables”，NO 对 COMP-5 宿主变量做什么，以及第 IRECLEN 列之后的文本会怎样。
+- **哪些项是“potential host variables”：** DECLARE_SECTION=NO 时是每个声明，YES 时是 Declare Section 中的声明。
+  - DECLARE_SECTION“specifies whether or not only declarations in a Declare Section are allowed as host variables”（Programmer's Guide 26，14.8.12 和 2.3.2；10.2，14-13 和 2-14）。
+  - Micro Focus 对这种转换的说法相同（Visual COBOL 12.0，wsr1742952511382），并说 BINARY 也被转换（znh1742952511316）。
+  - SQLCA、ORACA、SQLDA 和 SQLCODE：无论 DECLARE_SECTION 取什么值，各页面都不能确定 YES 是否转换它们。这是点 `UDT053`；使用 COBSQL 时，CP 的页面确定 YES 使它们保持 COMP。检索了 SQLCA、SQLDA、ORACA、COMP5 和 `sqlca5`：Programmer's Guide 10.2 和 26，Windows 版 Getting Started 8.1.6 到 10.2，以及 Net Express 3.0 到 5.1、Enterprise Developer 2.1 到 2.3 Update 1（日文）和 Visual COBOL 12.0 的 COBSQL 页面。找到的有：
+    - 支持转换：“All COMP data items (if they are potential host variables)”（Getting Started 10.2，2-2），以及 DECLARE_SECTION=NO 时的“all COMP, BINARY or COMP-4 data items”（wsr1742952511382）；
+    - 支持转换：“Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)”（19c，F.1.2，GUID-5EBBE48C）；
+    - “The SQLCA must be declared outside the Declare Section”（10.2，8-5；26，8.3.2）；
+    - `sqlca5.cob`、`oraca5.cob` 和 `sqlda5.cob` 是这些文件的 COMP-5 版本（Getting Started 10.2，Table 1-2；26，1.7.1）；
+    - “For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA”（10.2，11-3；26，GUID-55C667BD）；
+    - “If you are using the comp5=yes Oracle directive, you must set the COBSQL directive MAKESYN to convert the COMP items in the SQLCA to COMP-5”（反对转换：Visual COBOL 12.0，cpe1742952510998；Net Express 3.0 到 5.1，`dbcsql.htm`；Enterprise Developer 2.1 到 2.3 Update 1，`BKDBDBCSQL.html`）。CP 在 Pro\*COBOL 读取源程序之前展开 SQLCA。
+  - COPY 的拷贝簿中的项不被转换，因为“Copy statements are not parsed by Pro*COBOL”（26，2.2.8，GUID-0499C071）。
+- **带小数位的二进制项：** 各页面不一致。宿主变量“scaled binary numbers are not supported”（10.2，Table 4-6 的注 6，4-13），但 wsr1742952511382 转换所有项。
+- **都没有说明的：** NO 对 COMP-5 宿主变量做什么，不给出该选项时怎样，COMP5 能否内联给出，以及第 IRECLEN 列之后的文本会怎样。
 
 <a id="procobol-var-length-field-byte-order"></a>
 
 ## Pro\*COBOL：EXEC SQL VAR 长度字段的字节序（T0445，2026-12-25）
 
-为 [sql.md](../using/input/sql.md) 检索。VARCHAR、VARRAW、LONG VARCHAR 和 LONG VARRAW 的长度字段按机器的字节序；预编译器是否转换存放它的 COMP 项，没有说明（点 USQ053）；它如何处理其他形状的组，也没有说明（点 USQ054）。
+为 [sql.md](../using/input/sql.md) 检索。VARCHAR、VARRAW、LONG VARCHAR 和 LONG VARRAW 的长度字段按机器的字节序；没有 COMP5=YES 时预编译器是否转换存放它的 COMP 项，没有说明（点 USQ053）；它如何处理其他形状的组，也没有说明（点 USQ054）。
 
 - **本地手册 `reference/oracle/`，检索 "Little Endian"、"byte-swapped"、MAKESYN、COMP-5 和 "length field"。**
   - Programmer's Guide 19c，F.1.2（GUID-5EBBE48C）："MERANT Micro Focus COBOL stores binary numbers in Big Endian format. Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)"。F.1.1 和 F.1.3（GUID-68A666E6、GUID-33EAECC5）用 `MAKESYN "COMP-5" = "COMP"` 构建程序。23 和 26 的指南相同；Getting Started for Windows 10.2（2-2、2-3）也一样。Programmer's Guide 10.2 没有这个附录。
   - 19c，4.1.2.11（GUID-98DB158D）、4.1.2.12（GUID-E2CC1BD7）、4.1.2.19（GUID-967EC0BE）、4.1.2.22（GUID-2B8C56B9）和 VAR（4-38、4-39）：2 或 4 字节的长度字段，VAR 的长度不包括它；LONG VARCHAR 组的例子用 `05 UC-LEN PIC S9(9) COMP`。都没有给出长度字段的字节序。
   - 19c，4.1.2.8 INTEGER（GUID-282854D2）："The order of the bytes in a word is platform-dependent."
-  - Getting Started for Windows 10.2，2-2：`COMP-5=yes` 时 "All COMP data items (if they are potential host variables) are converted to COMP-5"；哪些项算这种项，以前已检索过，没有答案（[上文](#procobol-comp5-format)）。
+  - Getting Started for Windows 10.2，2-2：`COMP-5=yes` 时 "All COMP data items (if they are potential host variables) are converted to COMP-5"；哪些项算这种项，见[上文](#procobol-comp5-format)。
 - **其他形状的组（点 USQ054）。** 上述各页以及 10.2 的 4-35 都把 VARCHAR 组描述为长度字段后跟文本字段；都没有说明 SQLLIB 如何处理只有一个项、有三个或更多项、或第一个项不是长度字段大小的二进制项的组。
 - **其他平台。** F.1.2 在 Windows（Net Express）的附录中。在 10.2、19c、23 和 26 的指南中检索 "Endian"、"byte order"、Linux 和 Solaris：只有 23 的 4.14 “Platform Endianness Support” 写了 Linux 和 Windows 是小端、Solaris 是大端，而且只针对 PIC N（选项 PICN_ENDIAN）。SQLLIB 在 Linux 上也按机器字节序读长度字段，是从 “machine format” 得出的推断。
 - **都没有说明的：** 预编译器是否转换作为 VAR 宿主变量长度字段的 COMP 项；SQLLIB 如何处理其他形状的组。
@@ -394,6 +406,29 @@ GEN-SQLCA 与程序自己的 SQLCODE 和 SQLSTATE（T0322）。GUID-F3AFCCF2 说
 - publib.boulder.ibm.com `epubs/pdf/`：`dsnsqo00`、`dsnapo00`、`dsnsqq00`、`dsnapq00`、`dsnsqp03`、`dsnapp03` 为 404。在那里除保留的两本外还找到：DB2 10（`dsnsqm00`、`dsnapm00`）、DB2 11（`dsnsqn00`、`dsnapn00`）以及 Db2 12 的 -00 和 -01 版；保留的是 Db2 12 的最新版（-02）。
 - `reference/micro-focus/` 中所有版本的 Micro Focus 页面里的 `STDSQL`、`SQLCADE` 和 `SQLSTAT`：只有 GUID-F3AFCCF2 及其英文副本；SQLCADE 无处出现。
 - BKDBDBDATAS003、BKDBDBDATAS004：没有关于 SQLCODE 或 SQLSTATE 图形的内容。
+
+<a id="openesql-numbers-into-characters"></a>
+
+## OpenESQL：给字符宿主变量的数字
+
+没有页面说明 `PIC X` 宿主变量从数字得到什么，因此拒绝（[openesql.md](../using/input/openesql.md)）。
+
+- Visual COBOL 12.0：SELECT INTO（ahi1742952516498）写有 "The data type and length of the host variable must be compatible with the value assigned to it"；SQL/COBOL Data Type Mappings（uie1742952528511）中数字只对应数字宿主变量。
+- Visual COBOL 12.0 和 Enterprise Developer 10.0 的其他 OpenESQL 页面，查 "conversion" 和 "compatible"：没有关于把数字写成字符的内容。
+- Net Express 3.0、5.0、6.0 和 Server Express 4.0 SP2 的数据类型一章（`dbdtyp.htm`），查 "convert"、"conversion" 和 "compatible"：对 OpenESQL，只有日期和时间 "are converted to character representations"；其他类型要声明 "directly onto them" 对应的宿主变量。"the database engine is able to perform some sort of conversion" 只针对 COBSQL。
+- 网络，用浏览器：Bing（英文、日文、中文、`site:docs.rocketsoftware.com`）没有给出关于 OpenESQL 的页面；Yahoo! JAPAN 给出同一章的日文版；Google 和 DuckDuckGo 要求确认是人在搜索。
+
+<a id="procobol-configuration-files"></a>
+
+## Pro*COBOL：配置文件
+
+指南说明了文件的名称、位置、顺序，以及每行一个选项。没有指南在这种文件中写注释，也没有说明一行中的第二个选项会怎样（[配置文件](../using/input/procobol-options.md#procobol-configuration-files)）。
+
+- Programmer's Guide 8.0.5 至 26（26：14.3.1、14.3.2、14.4.3、14.8.8）：顺序、每行一个选项、不能嵌套。它们把 1.8 的文件称为 `pccob.cfg`。
+- Precompilers 1.8 第 6 章及其 Table 6-2，以及 Getting Started for Windows 8.1.6 至 10.2（2-2 或 2-3）：`pcccob.cfg`。两者一致，因此采用。"If the file is not found, you get a warning but the precompiler continues processing"（1.8，第 6 章）。
+- Developer's Guide to the Oracle Precompilers 26（`running-Oracle-precompilers.html`，Table 6-2 及其后的文字）：在多数 UNIX 系统上 `pcbcfg.cfg` "usually located in the $ORACLE_HOME/procob directory"，而 Pro\*COBOL 的 Programmer's Guide 写的是 `precomp/admin`。这里采用后者，因此从 8.0 起不读取 `procob` 中的文件；可以用 CONFIG= 指定它。
+- Getting Started for Windows 8.1.6 至 10.2：附带的 `pcbcfg.cfg` 中有 `COMP-5=` 和 `include=`。
+- Pro\*C/C++ 写有 "Any options entered on a line after the first option are ignored"：这是另一个预编译器，不作为 Pro\*COBOL 的证据。
 
 <a id="procobol-include-levels"></a>
 

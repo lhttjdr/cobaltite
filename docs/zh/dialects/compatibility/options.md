@@ -23,14 +23,14 @@ CICS 翻译器的选项见 [cics.md](../../execution/cics.md#翻译器选项)：
 
 1. `cobol.dir`（在当前文件夹中，否则在 `COBDIR` 的 `etc` 中；`NOCOBOLDIR` 时不读）。
 2. 仅在 UNIX 上（按规则的 `platform`）：`$COBDIR/etc/cobopt` 和 `COBOPT` 中的 `-C` 选项，在 `cobol.dir` 与下面这些之间生效。没有 `platform` 时，两者中任何一个存在都是错误。
-3. `--directives` 给出的，例如 `--directives 'IBMCOMP USE"proj"'`，或 `cobaltite.toml` 中 `[source]` 的 `directives`，例如 `directives = ["IBMCOMP", 'USE"proj"']`。
+3. `--directives` 给出的，例如 `--directives "IBMCOMP USE(proj)"`（[各个 shell 中的引号](../../using/input/README.md#quotation-marks-on-the-command-line)），或 `cobaltite.toml` 中 `[source]` 的 `directives`，例如 `directives = ["IBMCOMP", 'USE"proj"']`。
 4. `$SET`。
 
 **Micro Focus 源程序的格式。** `SOURCEFORMAT` 和 `DIALECT` 决定源程序的读取格式，在源程序之外和 `$SET` 中都有效。
 
 - 顺序：先是 `--format` 或 `cobaltite.toml` 的 `format`，然后按上面的顺序是各指令，最后是 `$SET`。
 - `SOURCEFORMAT` 可以在任何地方给出（HRCDRHCDIR63）。
-- `DIALECT` 除 ACU、RM、SAA1 和 SAA2 外都设为 FIXED（HRCDRHCDIR2P；RM 见 GUID-FFB75D4D；HRCDRHCDIR63 提到 ENTCOBOL）。在同一行中，它与 `SOURCEFORMAT` 按先后顺序起作用。
+- `DIALECT` 除 ACU、RM、SAA1 和 SAA2 外都设为 FIXED（HRCDRHCDIR2P；RM 见 GUID-FFB75D4D；HRCDRHCDIR63 提到 ENTCOBOL）。在级别 11，只有 ANS85、BS2000、BS2000-OFFLOAD 和 ISO2000 这样做（Server Express 2.2 SP1 的 cyadir）。在同一行中，它与 `SOURCEFORMAT` 按先后顺序起作用。
 - `$SET DIALECT` 只能出现在第一行 COBOL 代码之前，之后的会被拒绝，即使它不改变任何设置：
   - 它的页面上写着“$SET：初期”（HRCDRHCDIR2P）；
   - “Initial”的意思是只能用在第一行 COBOL 代码之前的 `$SET` 语句中（Object COBOL 4.1 和 Server Express 2.0 的 cyadir）。
@@ -59,7 +59,7 @@ Micro Focus 指令的写法（Visual COBOL 11.0 的 HRCDRHCDIR0X 和 HHBUCHCOMP0
 
 Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个名字，430 页中的 371 页，HRCDRHCDIR01）逐个按名字、`NO` 形式和参数值与这里的选项对照过。其中 103 个当时（2026-12-17）没有规则，作为未知指令拒绝，除非其默认形式被接受而不起作用：62 个用于 .NET 和 JVM 代码（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`），Cobaltite 不生成这类代码；其余 41 个，其中仍没有规则的作为未知指令被拒绝。
 
-**逐个实测的全部指令（2026-12-19）。** Visual COBOL 11.0 日文手册中有页面的 277 个指令里，180 个接受，34 个部分拒绝，63 个整个拒绝（`ARITHMETIC"OSVS"` 自 2026-12-22 起接受，`LIBRARIAN`、`PANVALET`、`HOSTARITHMETIC`、`NATIVE-FLOATING-POINT` 和 `SSRANGE"3"`（见下文的复查）也是，`NCHAR` 和 `JAPANESE` 除级别 1 外也是；`PARAMCOUNTCHECK` 和 `PRESERVECASE` 自那时起整个接受，见“未定义的情况在发生时拒绝”，`KEYCHECK` 和 `STICKY-LINKAGE` 也是，见“运行时指令，第二批”；`RWHARDPAGE` 也是，见“报表的页和 Initial 指令”；`DIRECTIVES-IN-COMMENTS` 也是，见“注释行中的指令”；`DBSPACE"MIXED"`（从 2.3 Update 1 起）也是，见“Micro Focus 的国家字符和 DBCS 数据项”）。每个被拒绝的形式都给出原因；只有页面不允许的形式被拒绝时不给原因（见下文）。
+**逐个实测的全部指令（2026-12-19）。** Visual COBOL 11.0 日文手册中有页面的 277 个指令里，179 个接受，35 个部分拒绝，63 个整个拒绝（`ARITHMETIC"OSVS"` 自 2026-12-22 起接受，`LIBRARIAN`、`PANVALET`、`HOSTARITHMETIC`、`NATIVE-FLOATING-POINT` 和 `SSRANGE"3"`（见下文的复查）也是，`NCHAR` 和 `JAPANESE` 除级别 1 外也是；`PARAMCOUNTCHECK` 和 `PRESERVECASE` 自那时起整个接受，见“未定义的情况在发生时拒绝”，`KEYCHECK` 和 `STICKY-LINKAGE` 也是，见“运行时指令，第二批”；`RWHARDPAGE` 也是，见“报表的页和 Initial 指令”；`DIRECTIVES-IN-COMMENTS` 也是，见“注释行中的指令”；`DBSPACE"MIXED"`（从 2.3 Update 1 起）也是，见“Micro Focus 的国家字符和 DBCS 数据项”）。每个被拒绝的形式都给出原因；只有页面不允许的形式被拒绝时不给原因（见下文）。
 
 测试方法：
 
@@ -96,7 +96,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 |---|---|---|
 | `ALPHASTART` | HRCDRHCDIR15 | 不带值或不是数；大于 255 的数（Cobaltite 的限制） |
 | `ANS85` | HRCDRHCDIR18 | `NOANS85`、`ANS85"SYNTAX"` |
-| `ASSIGN-PRINTER` | HRCDRHCDIR1E | 不带值、文件名（[option-effects.md](option-effects.md)） |
+| `ASSIGN-PRINTER` | HRCDRHCDIR1E | 不带值（[option-effects.md](option-effects.md)） |
 | `CALLFH` | HRCDRHCDIR1N | `"ACUFH"`、`"FHREDIR"`、用户自己的处理程序 |
 | `CALLSORT` | HRCDRHCDIR1P | 不带值 |
 | `CHECKDIV` | HRCDRHCDIR1U | `"ILZERO"` |
@@ -116,7 +116,6 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 | `NCHAR` | HRCDRHCDIR4J | `"1"` |
 | `OOCTRL` | HRCDRHCDIR4U | `-F` |
 | `PERFORM-TYPE` | HRCDRHCDIR53 | `"MVS"` |
-| `PROTOTYPE` | HRCDRHCDIR7K | `"STRICT"`、`"NORMAL"`、`"REQUIRED"` |
 | `RM` | HRCDRHCDIR5R | `"BEEP"` |
 | `SEQUENTIAL` | HRCDRHCDIR5X | `"ANSI"` |
 | `SWITCH-TYPE` | HRCDRHCDIR6V | `"3"` |
@@ -265,7 +264,20 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
       - Java 没有 DBCS 数据项，总是拒绝它们。
     - `MF:2.3U1` 及以后，以及代表 2.3 Update 2 的 `MF:18` 下，写在 COBOL 代码第一行之后时拒绝，并给出页面的原话。
     - 测试：options.rs 的 `micro_focus_dbspace_set_anywhere_until_2_3_hrcdrhcdir2j`。
-  - `ARITHMETIC` 按版本处理（自 T0399 起）：其页面在 2.2 和 2.2 Update 1 写“$SET: 不可”（各自的 HRCDRHCDIR1A），所以在 `MF:2.2`、`MF:2.2U1`、`MF:16` 和 `MF:17` 下，它在任何 `$SET` 中都被拒绝，从源代码外部给出时被接受；在 2.1 和 2.2 Update 2 起写“初期”（测试 `micro_focus_arithmetic_not_in_set_2_2_hrcdrhcdir1a`）。
+  - `$SET` 中的 `ARITHMETIC` 取决于版本。页面不允许它出现在那里时，改变表达式求值方式的取值在任何 `$SET` 中都被拒绝，请用 `--directives` 给出；什么都不改变的取值（如默认的 `"MF"`）被接受，并给出警告 `PRT003`。
+
+    | 版本 | `$SET` | 页面 |
+    | --- | --- | --- |
+    | Object COBOL 4.1 及以前 | 不可 | cyadir；1994 年的 System Reference |
+    | Server Express 1.0 到 5.1、Net Express 3.0 到 5.1 | 不可 | Server Express 的 cyadir |
+    | 级别 13 | 不可，与级别 12 和 14 相同 | 这里没有 |
+    | 级别 14，REUZE Developer 6.0d | 不可 | rhcdir1a |
+    | 级别 15，Studio Enterprise Edition 6.0 SP1 | 不可 | HRCDRHCDIR1A |
+    | 2.1 | Initial | HRCDRHCDIR1A |
+    | 2.2、2.2 Update 1；单独的级别 16 和 17 | 不可 | HRCDRHCDIR1A |
+    | 2.2 Update 2 及以后 | Initial | HRCDRHCDIR1A |
+
+    测试：options.rs 的 `micro_focus_arithmetic_not_in_set_cyadir_hrcdrhcdir1a`，cobaltite-semantics 的 `arithmetic_in_set_cyadir_hrcdrhcdir1a`。
 - 测试：options.rs 的 `micro_focus_late_initial_directives_t0217` 和 mf_directives.rs 中 `RWHARDPAGE` 的行；interp reports.rs 的 `hard_pages_of_micro_focus`；Java 中同样的页（cobaltite-java reports.rs 的 `hard_pages_of_micro_focus_hrcdrhcdir5t`）和编译后的程序（`rwhardpage-hardpg1-mf.cbl`、`rwhardpage-hardpg2-mf.cbl`，自 T0228 起）。
 - `DBSPACE"MIXED"`（HRCDRHCDIR2J）自 T0228 起接受（从 2.3 Update 1 起），见“Micro Focus 的国家字符和 DBCS 数据项”。`DIRECTIVES-IN-COMMENTS` 自 T0226 起接受，见“注释行中的指令”；`SPZERO` 自 T0232 起接受，见“SPZERO”。
 
@@ -371,6 +383,14 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 ## Micro Focus 的 FLAGSTD、FLAGMIG 和 FLAGCD
 
 `FLAGSTD` 报告不属于 1985 年标准指定级别和可选模块的语法，加上 `O` 时还报告其废弃元素（HRCDRHCDIR3E）；只要它的报告不是错误，就不改变任何东西，`DIALECT"ANS85"` 就是这样，它同时设定 `NOFLAGAS`。
+
+`FLAGSTD` 之后的 `DIALECT`，如果其列表中有 `NOFLAGSTD`，就取消它：
+
+- 从级别 12 起，除 ANS85（它设定自己的值）、ACU、RM、SAA1 和 SAA2 外，所有列表都有它（HRCDRHCDIRB1 到 BC、GUID-890698BF；GUID-04C1CFF2、GUID-FFB75D4D）。
+- 在级别 11，只有 MF、BS2000、BS2000-OFFLOAD 和 ISO2000 有它（Server Express 2.2 SP1 的 cyadir）。
+- `PROGID-COMMENT`、`COMS85` 和保留单词的指令也是如此：`DIALECT` 改变该版本列表中列出的指令，其余保持不变。
+
+带 `FLAGAS"S"` 或 `"E"` 时，如果读完程序之前的所有指令后 `FLAG` 与 `FLAGSTD` 仍同时有效，就会被拒绝，所以后面的 `NOFLAG` 或 `NOFLAGSTD` 可以取消其中之一。原因是 "only one can be used"（HRCDRHCDIR3E）。所以 `DIALECT"ANS85" FLAG"ANS85" FLAGAS"S"` 需要 `NOFLAGSTD`。没有 `FLAGAS"S"` 或 `"E"` 时，两者同时有效不改变任何东西。
 
 加上 `FLAGAS"S"` 或 `"E"` 并选高级子集 `FLAGSTD"H"` 时，它按取自标准本身的标记（ANSI X3.23-1985 各模块的元素表和附录 C 的废弃元素列表）报告：
 
@@ -480,7 +500,7 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
 - 两者都可以出现在 `$SET` 的任何位置，也可以来自源文件之外。
 - 固定格式中，若被续行在第 72 列之后还有文本，`"CR"` 时会被拒绝，因为该页没有说明此时字面量是否一直延续到行末；Visual COBOL 8.0 和 9.0 的英文页以及 NetCOBOL 12.2 的语言参考（1.5.8）也没有更多说明。
 
-`BINLIT"NUMERIC"` 和 `BINLIT"BOOLEAN"`（GUID-9B910ADC）决定 `b""` 字面量是数还是布尔值，在这里不起作用，因为无论哪种，Micro Focus 的这类字面量都被拒绝。
+默认的 `BINLIT"NUMERIC"` 和 `BINLIT"BOOLEAN"`（GUID-9B910ADC）从指令处起决定 `b""` 字面量是数还是布尔值。`PICTURE 1` 的数据项从其描述起设置 `BOOLEAN`，写在 `PICTURE` 之前的 `VALUE` 也包括在内。作为数时被拒绝；作为布尔值时可以与位数据项一起使用（[注 ²³](README.md)），也可以 `MOVE` 到字母数字项。数据项所设置的值在同一源文件的下一个程序中是否仍然有效，没有说明，因此在那里这些字面量又是数。测试：`binlit_guid_9b910adc`。
 
 `SOURCE-ENCODING`（GUID-8D8BB85B）和 `RUNTIME-ENCODING`（GUID-12D27CD2）：源文件按项目或 `--encoding` 的设定读取，带 UTF-8 字节顺序标记的文件用 UTF-8 读取（[input.md](../../using/input/README.md#byte-order-mark)），而字母数字数据按这两个指令所定的源文件编码来编码：
 

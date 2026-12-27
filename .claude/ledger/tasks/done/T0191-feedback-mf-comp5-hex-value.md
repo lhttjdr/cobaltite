@@ -14,7 +14,7 @@ worktree: none (research; records go to docs/evidence.md via a later docs commit
 branch: none
 depends: []
 claims: []
-evidence: user feedback 2026-12-22 (screenshot of user report: 263 programs, 217 accepted, ~40 refused on purpose; run with --sql oracle:19 --directives "DBCS 3" NOEOF-1A --precompiler-option IRECLEN=200 ORECLEN=200); HRLHLHCLANU943; HRLHLHPDF40R (VC 11.0 en x8Z6XLzodKj7q_Fs5M9XZQ); HRLHLHCLANU014F002; HRCDRHCDIR73; HRCDRHCDIR20; uiadis.htm and uisckb.htm of Server Express 4.0 SP2 / Object COBOL 4.1
+evidence: user feedback
 commits: []
 updated: 2026-12-22
 ---

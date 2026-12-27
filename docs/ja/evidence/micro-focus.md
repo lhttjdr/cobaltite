@@ -79,6 +79,18 @@ Net Express 6.0 SP1、5.1 WrapPack 5、Studio Enterprise Edition 6.0、Visual CO
 
 - Object COBOL 4.1 と Net Express 3.x、4.0 の図、Net Express 5.0 のマニュアルは入手できませんでした。
 
+<a id="mf-oo-private-same-name"></a>
+
+## Micro Focus：スーパークラスの PRIVATE メソッドと同じ名前のメソッド
+
+サブクラスのオブジェクトに対して、スーパークラスの中の `INVOKE SELF` がどちらのメソッドを実行するかを述べるページはありません（2026-12-27）。結論：[unspecified-behaviour.md](../unspecified-behaviour.md#登録済みの点) の点 UDT058。
+
+- `METHOD-ID`（HRLHLHPDFX06）：`PRIVATE` メソッドは "may be invoked only from within the containing class"、`OVERRIDE` がなければ "no inherited method may have the same name" です。`PRIVATE` メソッドが継承されるかどうかは述べていません。
+- マネージ COBOL、Visual COBOL 12.0："private methods can be called only from other methods within the same type"（アクセス修飾子、k9VLM2C8h_uoyUoj037N2Q）。"Methods are virtual by default"、"An abstract method cannot be private"、"You can override only virtual methods"（メソッド、L~sgAzfTLui2B4yRxcgBDA）。どちらにもこの場合はありません。
+- ネイティブの OO COBOL："A subclass always inherits all the methods of its superclass, which it can override"（Server Express 2.0 の opglos）。そこでは私用メソッドは慣習にすぎず、"only intended for use from inside the object or from its subclasses" です（opobmu）。Server Express 4.0 SP2 の opobmu、opclin、opclap、opcclw には `METHOD-ID` の `PRIVATE` という語がありません。
+- Enterprise Developer と Visual COBOL 5.0 から 11.0 のコンパイラのメッセージ：`ABSTRACT`、`OVERRIDE`、`REDEFINE`、継承したメソッドについてのもの（COBCH0870 から 0872、0952 から 0956、1417 から 1419、1731、1758 から 1760）は、`PRIVATE` メソッドとサブクラスの同じ名前のメソッドには触れていません。
+- 英語、日本語、中国語でのウェブ検索（Bing、Yahoo! JAPAN）で見つかったのは、メッセージの一覧、IBM のページ、これらのマニュアルの写しだけです。DuckDuckGo と Google はブラウザーに結果を返しませんでした。
+
 <a id="mf-oo-nilobject-storingobjects"></a>
 
 ## Micro Focus：NilObject の storingObjects
@@ -126,7 +138,7 @@ HP が MPE/iX 5.0 のために再印刷した言語リファレンスを見つ�
 
 ## Micro Focus：レベル 13 から 15 の組み込み関数
 
-レベル 13 から 15（Net Express 5.1 WrapPack 2 から 6.0 SP1、Visual COBOL R1）の組み込み関数の一覧は見つかりませんでした（2026-12-20）。結論：[compatibility.md](../dialects/compatibility/execution.md#プログラムの実行)。これらのレベルは、レベル 12 と 16 がともに持つ 56 の関数を持つものとしたままです。
+レベル 13 から 15（Net Express 5.1 WrapPack 2 から 6.0 SP1、Visual COBOL R1）の組み込み関数の一覧は見つかりませんでした（2026-12-20）。結論：[compatibility.md](../dialects/compatibility/execution.md#プログラムの実行)。これらのレベルは、レベル 12 と 16 がともに持つ 56 の関数を持つものとしたままです。レベル 14 の言語を持つ REUZE Developer 6.0d の言語リファレンスには、同じ 56 の関数の一覧があります（`lhpdf795`。[詳細](README.md#missing-manuals-browser)）。
 
 見つかったもの（`reference/micro-focus/studio-enterprise-edition-6.0-sp1-unix/`）：
 
@@ -311,7 +323,7 @@ Wayback Machine で（その CDX、2026-12-17）：
 
 ## Micro Focus：Enterprise Developer 2.1 から 2.3 の英語の図とマネージ COBOL リファレンスの図
 
-2026-12-21、レベル 16 から 18 の厳格モードの仕様のために調べたもの（現在は T0487）。
+2026-12-21、レベル 16 から 18 の厳格モードの仕様のために調べたもの。
 
 - **2.1 の英語の言語リファレンス**（`reference/micro-focus/enterprise-developer-2.1-en`、2013 年に保存された documentation.microfocus.com の infocenter）。
   - ここにある画像で 3.0 とバイトが同じもの：`HRLHLHCLAN20IMG`、`HRLHLHCLAN24IMG`、`HRLHLHCLAN26IMG`、`HRLHLHPDF308IMG`、`HRLHLHPDF309IMG`、`HRLHLHPDF333IMG`、`HRLHLHPDF509IMG`。5.0 とバイトが同じもの：`HRLHLHPDF212IMG`、`HRLHLHPDF325IMG`、`HRLHLHPDF421IMG`、`HRLHLHPDFX14IMG`、`HRLHLHPDFX16IMG`、`HRLHLHPDFX17IMG`。
@@ -335,7 +347,7 @@ Wayback Machine で（その CDX、2026-12-17）：
   - 67 ファミリーは 5 版の一部またはすべてで 3.0 とバイトが同じ画像を参照する。その仕様はそれらの版を書く。
   - 17 ファミリーは 2.1 から 2.2 Update 2 でバイトの違う画像を持つ。2.3 は 3.0 とバイトが同じ。UNSTRING（GUID-09861D8F、2.2 Update 1 と 2）と文の一覧（GUID-37768407）は同じ構文を描くので、3.0 の仕様がそれらの版を書く。残りの 15 は `@2.1-2.2U2` として書き写す（STRING は `@2.2U1-2.2U2`）。
   - これらの図にないが、Visual COBOL for Visual Studio 10.0 の Cumulative Changes がそれより早い版としているものは、3.0 の仕様の `known:` 行にする：コンストラクター、デリゲート、反復子、インデクサーのメソッド シグネチャと CONSTANT は 2.2 Update 1（p. 79）、名前付きパラメーターは 2.2（p. 84）、メソッドの SYNC は 2010 R4（p. 95）。コンストラクターのアクセス修飾子と STATIC は 2.1 の別のページにある（HRLHLHPDFX06、GUID-AD6B1202）。
-  - 6 ファミリー（GUID-123C80FB、129A6E5F、7FC564F6、81641E74、C13D0E12、DFCD0020：コレクションのリテラルのキー、INVALID KEY と終わりの語、見出しのないコンストラクターの文、型のないレベル 78 のフィールド）のそれ以外の新しい構文には、より早い日付がない。文法がレベル 16 と 17 の印を持つまで、これらは `PARTIAL_OPEN` に入れる。
+  - 6 ファミリー（GUID-123C80FB、129A6E5F、7FC564F6、81641E74、C13D0E12、DFCD0020：コレクションのリテラルのキー、INVALID KEY と終わりの語、見出しのないコンストラクターの文、型のないレベル 78 のフィールド）のそれ以外の新しい構文には、より早い日付がない。文法がレベル 16 と 17 の印を持つ。
   - 29 ファミリーは一部の版でページがないか、ページが別の画像を描く。INSPECT、STRING、UNSTRING（2.2 Update 1 より前はページがない）は 2.1 の言語リファレンスの文なので `before: accepted`。ASSEMBLY-ATTRIBUTES は英語の 2.1 の HRLHLHPDF212 の文で 2.1 と 2.2 を書く。メソッド シグネチャ（2.2 Update 1 から、p. 79）と ATTRIBUTE-ID（2.3 から、p. 71）は `before: flagged`。
   - 2.1 から 2.3 の式のページ（GUID-CF8F85BD）は expression、単項式、二項式、メソッド呼び出し式、添字式、literal、identifier しか描かず、3.0 の 14 の式を描かない。10 は `before: accepted`：オブジェクト プロパティ、連結、object-view、type of identifier は英語の 2.1 の言語リファレンス（HRLHLHCLANU045F008、014F006、045F010、045F013）による。TABLE OF、SIZE OF、INSTANCE OF、括弧は 2.1 のマネージのページの例による。RUN（2.2、p. 84）と METHOD（2.1、p. 88）は Cumulative Changes による。4 は 2.1 のどのページにも出ないので `before: flagged`：CONTAINS、角括弧の部分参照、NEW と連鎖コンストラクターのプロパティ初期化（PROP）。
 - **マネージのページは Wayback Machine にない**（2026-12-22）。
@@ -517,6 +529,52 @@ Wayback Machine で（その CDX、2026-12-17）：
 - 同じ文で変わらない版：Object COBOL 4.1、Net Express 3.0 から 5.1 WP1、Server Express 1.0 から 5.1 WP2（日本語版 5.0、5.1 も）、Mainframe Express 2.5 SP1 と 3.0、Enterprise Developer 2.1、日本語版 Visual COBOL 3.0 から 11.0、英語版 11.0 と 12.0。Wayback Machine の Net Express 3.1 `atdbcs.htm`（キャプチャ 20210622004630）。
 - メッセージ：COBCH0281「Illegal use of DBCS field」と COBCH0215（Visual COBOL 12.0 のメッセージ）は規則を加えません。
 - **見つからなかったもの：** DBCS の空白の半分（奇数バイト）を何で埋めるか（そのため拒否のまま）、この MOVE についてのナレッジベース記事やフォーラムのスレッド（2026-12-22 の Web 検索、amc.rocketsoftware.co.jp、microfocus.com、community）、NCHAR の MOVE の変換表。
+
+<a id="mf-values-of-ssrange-and-comp-6"></a>
+
+## Micro Focus：SSRANGE の 2 と 3、COMP-6 の 3 はどのバージョンからあるか
+
+`SSRANGE"3"` は 3.0 で加わりました。3.0 より前に `SSRANGE"2"` があるかどうか、2.2 Update 2 より前に `COMP-6"3"` があるかどうかを述べるページはありません。これらは点 `UDI073` と `UDI074` です。
+
+| 本 | SSRANGE の値 | COMP-6 の値 |
+| --- | --- | --- |
+| Server Express 1.0 から 5.1 の cyadir | 一覧なし："The level of SSRANGE support required" | 1、2 |
+| Net Express 5.1 WrapPack 1、Server Express 5.1 WrapPack 2、REUZE Developer 6.0d の rhcdir6q と rhcdir21（英語） | 1 | 1、2 |
+| 2.1 から 2.3 Update 2 の HRCDRHCDIR6Q と HRCDRHCDIR21（日本語） | 1 | 1、2 |
+| Enterprise Developer 3.0 と 4.0 の Eclipse 版と Visual Studio 2015 版の同じページ | 1 | 1、2 |
+| Visual COBOL 3.0 と 4.0 の同じページ。Enterprise Developer 3.0 と 4.0 の Visual Studio 2017 版の HRCDRHCDIR6Q | 1、2、3 | 1、2 |
+| 5.0 から 11.0 の同じページ | 1、2、3 | 1、2、3 |
+
+- 2 冊の Cumulative Changes（Server Express から Visual COBOL for Eclipse (UNIX) 12.0 へ、ファイルの 69 ページ。Net Express から Visual COBOL for Visual Studio 10.0 へ、58 ページ）の "What was new in 3.0"："SSRANGE - this directive now has an additional option (3), which permits zero-length reference modified items at run time when bounds checking." 新しいのは 3 だけで、どちらの本もほかの箇所で SSRANGE に触れていません。
+- したがって、一覧に 1 しかないことは 2 がないことの証明になりません。Enterprise Developer 3.0 と 4.0 の Eclipse 版のページは、3 を持つ製品より古い内容です。
+- `COMP-6"3"` は、Enterprise Developer 2.2 Update 2 から `ACU` が設定するものの一覧にあり（GUID-338E190E）、COMP-6 のページより先です。どちらの変更の本も COMP-6 の値に触れていません。
+- ウェブで調べたもの：2.3 Update 2 の Visual Studio 2012 版と 2015 版、2.3 と 2.3 Update 1 の `html2/`（www.amc.rocketsoftware.co.jp/manuals）は、どれも 1 と、1、2 です。2.1 と 2.2 の `html2/` は 404 を返します。5.1 の英語のページは docs-be.rocketsoftware.com にあります（`netexpress_ug_51wrappack1_html`、`serverexpress_dg_51wrappack2_html`）。
+
+<a id="mf-perform-type-section-ends"></a>
+
+## Micro Focus：PERFORM-TYPE と節の終わり
+
+`PERFORM-TYPE"OSVS"` と同類の値では、Server Express 4.0 SP2 から（Enterprise Developer 2.1 から 4.0 を含む）、節の終わりとその最後の段落の終わりは別の場所です。それより前のリリースでは同じ場所です。`"RM"` ではどの本でも別の場所です。
+
+| 本 | メインフレームの値での節の終わり |
+| --- | --- |
+| Object COBOL 4.1、Object COBOL Developer Suite 4.1.40 と 4.2、Server Express 1.0、2.0、2.0.11 SP1、2.2 SP1 の cyadir。COBOL for UNIX 5.0（HP MPE/iX） | 同じ場所 |
+| Server Express 4.0 の rhcdir53（英語） | 同じ場所 |
+| Server Express 4.0 SP2、Net Express 5.1 WrapPack 1、Server Express 5.1 WrapPack 2、REUZE Developer 6.0d の rhcdir53（英語） | 別の場所 |
+| Server Express Remote Development Option、Visual COBOL 7.0 と 8.0 の HRCDRHCDIR53（英語） | 別の場所 |
+| Enterprise Developer と Visual COBOL の 5.0 から 11.0 の HRCDRHCDIR53（日本語） | 別の場所 |
+| Enterprise Developer 2.1 から 4.0 と Visual COBOL 2.3 Update 2 から 4.0 の HRCDRHCDIR53。Server Express 5.1 の rhcdir53（日本語） | 同じ場所 |
+| Server Express 5.0 の rhcdir53（日本語） | 記述なし：この文があるのは `"RM"` だけです。このリリースは 4.0 SP2 と 5.1 の間にあります |
+| Server Express 4.0 SP2、5.0、5.1 の cyadir（日本語） | 同じ場所 |
+
+- 2.1 から 4.0 についての決め手：その日本語の文は日本語版 Server Express 5.1 と一字一句同じで、その英語の原文は「separate」としています。前（4.0 SP2、5.1、Remote Development Option）と後（7.0、8.0）の英語のページも一致します。つまり訳文に古いリリースの文が残っています。
+- Server Express 4.0 SP2 から 5.1 の日本語の cyadir は古い本の繰り返しで、同じ製品のオンラインヘルプと違うところでは従いません。
+- Net Express 3.0、3.1、4.0 のこの指令のページはここにありません。Server Express 2.x と 4.0 の間にあり、それらの本はどれも同じ場所としているので、同じに扱います。
+- 同じ場所のときは、二つの終わりに一つのバケットがあります。段落の終わりで両方の `PERFORM` のうち最後のものが戻り、深さ二つには両方を合わせて数えます。
+- 2.1 から 4.0 の英語のページは見つかりません：
+  - docs-be.rocketsoftware.com にあるのは Server Express 5.1 WrapPack 2、Net Express 5.1 WrapPack 1 と 7.0 以降です。3.0 から 6.0 の `dg2` と `dg4` は 404 を返します。
+  - `reference/` にある 2.1、3.0、5.0、6.0 の英語のページに、この指令のページはありません。
+  - Wayback Machine の CDX 検索は「Temporarily Offline」を返しました。
 
 <a id="native-floating-point-default"></a>
 ## Micro Focus：HOSTARITHMETIC、NATIVE-FLOATING-POINT とそのデフォルト
@@ -930,7 +988,7 @@ Enterprise Developer と Visual COBOL の 3.0 ～ 5.0 は一部の図の描き�
 2.3 の指令の文は、いくつかの既定値と値で 11.0 と違います（T0395、2026-12-24 と 25 日）。T0399 から Cobaltite は既定値と ARITHMETIC の `$SET` に製品ごとに従います。後から加わった値は T0400 から製品ごとに拒否します。DIALECT の設定は T0401 から製品ごとに従います。行は `tools/mf-manuals/ja-23-directive-changes.tsv` にあります（30 行：ページ、欄、2.1 ～ 2.3、2.3 Update 1、2.3 Update 2、それ以降、Cobaltite の動作、2.3 に従っているか）。
 
 - 既定値、製品ごとに従うもの（T0399）：NOPRESERVECASE（2.1 ～ 2.3 の HRCDRHCDIRC9、2.1 の英語のページを含む。DIALECT"ENTCOBOL" のときと 2.3 Update 1 からは PRESERVECASE）、NOFASTINIT（2.1 ～ 2.3 Update 2 の GUID-4ADDAE29。3.0 から FASTINIT）、SOURCE-ENCODING"OEM"（2.1 ～ 2.3 Update 1 の GUID-8D8BB85B。2.3 Update 2 から "ANSI"）。コマンド行の SOURCETABSTOP"8" と SIGN"ASCII" には以前から従っています。
-- ARITHMETIC：2.2 と 2.2 Update 1 だけが "$SET: 不可"（HRCDRHCDIR1A）、2.1 と 2.2 Update 2 からは "初期"。製品ごとに従います（T0399）。
+- ARITHMETIC：2.2 と 2.2 Update 1 は "$SET: 不可"（HRCDRHCDIR1A）、2.1 と 2.2 Update 2 からは "初期"。2.1 より前はすべて "$SET: No" です。1994 年の System Reference と、Object COBOL 4.1、Object COBOL Developer Suite 4.1.40 と 4.2、Server Express 1.0、2.0、2.0.11 SP1、2.2 SP1 の cyadir がそうで、4.0 SP2、5.0、5.1 の cyadir は "$SET 不可" です。REUZE Developer 6.0d（レベル 14）の rhcdir1a と Studio Enterprise Edition 6.0 SP1（レベル 15）の HRCDRHCDIR1A も "$SET: No" です。レベル 13 のページはここになく、12 と 14 と同じに扱います。指定されたときコンパイラがどうするかを書いたページはありません。製品ごとに従います。
 - 2.3 のページにない値。T0400 から製品ごとに拒否します：NO-SOURCETABSTOP（HRCDRHCDIRCE、2.3 Update 1 から）、SIGN の方言とモードの値（HRCDRHCDIR61、2.3 Update 1 から）、COMP"opt"（HRCDRHCDIR1Z、2.3 Update 2 から）、RECMODE"RMCOBOL"（HRCDRHCDIR5H、2.3 Update 1 から）、CHECKDIV"ACOS" と "ISO2002"（HRCDRHCDIR1U、4.0 から）、DIALECT"ACU"（HRCDRHCDIR2P、2.3 Update 1 から）、NOPRINT-EXT（HRCDRHCDIR58、2.3 Update 1 から）。
 - INDD（HRCDRHCDIR3O）と USE（HRCDRHCDIR74）は 2.3 Update 2 で書き方が増えます。Cobaltite はどちらもすべての書き方で拒否します。
 - DIALECT の設定（HRCDRHCDIRB0 ～ HRCDRHCDIRBC、DOSVS は GUID-890698BF）は T0401 から製品ごとに従います。2.1、2.2、2.2 Update 1、2.2 Update 2、2.3、2.3 Update 1、2.3 Update 2、3.0、4.0、5.0 ～ 10.0 の日本語ページの項目一覧を 11.0 と項目ごとに比べました（`options.rs` の `MF_DIALECT_CHANGES`）。
@@ -959,11 +1017,24 @@ DBSPACE をどの `$SET` に書けるか、CHECKREFMOD をなぜ拒否するか�
 - DBSPACE：Object COBOL 4.1 と Server Express 2.2 SP1 の `cyadir` は "$SET: Any"、Server Express 4.0 SP2 のものは "$SET 任意の行"。2.1 ～ 2.3 の HRCDRHCDIR2J は "$SET: 任意"、2.3 Update 1 からは "初期"。後の `$SET` はその後にコンパイルされるものに効きます（2.3 の HHBUCHCOMP08）。T0403 から、その後の各データ記述と各文にこれを適用するので、プログラム内の DBSPACE はもう拒否しません。
 - CHECKREFMOD：2.3 の GUID-874F9C72 には制約がなく、チェックに失敗したときどうなるかも書かれていません。同じマニュアルの HRCDRHCDIR0D はマネージ COBOL と書いています。これは `UDI008` の点で、ポリシーのどのレベルでも拒否します（T0399）。2.3 Update 1 と 2 の GUID-874F9C72 と 3.0 ～ 5.0 の HRCDRHCDIR0D ではマネージ COBOL のみ、6.0 ～ 10.0 の HRCDRHCDIR0D と 11.0 の GUID-874F9C72 では JVM COBOL のみで、11.0 の HRCDRHCDIR6Q は SSRANGE"2" と "3" と比べています。
 
-2.1 ～ 4.0 の `DBCS` の既定値ははっきりせず、未定義動作点 `UDI007` として登録しています（T0389、[unspecified-behaviour.md](../unspecified-behaviour.md)）。
+`DBCS` の既定値は、2.1 ～ 4.0、レベル 8 ～ 10、Windows のレベル 11、12 以降の UNIX でははっきりせず、未定義動作点 `UDI007` として登録しています（T0389、[unspecified-behaviour.md](../unspecified-behaviour.md)）。
 
 - 2.1 ～ 4.0 の HRCDRHCDIR2I（`VC23U2/Eclipse/` を含む）：既定値は NODBCS で、プラットフォームの区別はありません。5.0 から：Windows では DBCS"3"、UNIX では NODBCS。
 - HRCDRHCDIR2P と HRCDRHCDIRB7：既定の方言 DIALECT"MF" は DBCS"3" を設定します。
-- したがって DBCS も NODBCS もない `MF:2.1` ～ `MF:4.0`（と `MF:16` ～ `MF:19`）で DBCS の項目や定数を使うプログラムは既定では拒否します（`UDI007`）。`unguaranteed` では警告付きで DBCS"3" を採ります。テスト `micro_focus_dbcs_levels`（`options.rs`）と `dbcs_default_of_2_3_hrcdrhcdir2i`（`micro_focus_dbcs.rs`）。
+- 2.1 より前のページ（rhcdir2i）は、その製品のプラットフォームの既定値を書いています。Windows：Net Express 5.1 WrapPack 1（レベル 12）と REUZE Developer 6.0d（レベル 14）は DBCS"3" なので、`MF:12` ～ `MF:15` は Windows で DBCS"3" を採ります。UNIX：Server Express 4.0、4.0 SP2、5.0、5.1、5.1 WrapPack 2 は NODBCS です。
+- 2.1 の日本語のページは、UNIX の製品である Server Express 5.1 のページと一字一句同じで、既定値の後の「方言」だけが抜けています。Windows だけで動く Visual Studio 用の 2.3 Update 2、3.0、4.0 のページも NODBCS です。したがって Windows での 2.1 ～ 4.0 の NODBCS は UNIX の文の名残と思われますが、これらの版に DBCS"3" と書いたページはありません。
+- 既定値の後の "( Dialect )" は、DIALECT が設定する指令の印です（Server Express 4.0 と REUZE 6.0d の rhcdir0x："Directives that are set by DIALECT are indicated by ( Dialect )"）。既定の方言が設定に数えられるかどうかは述べていません。
+- これらの本では MF の既定値はどれも 7 より大きく、MF は "sets DBCS"3" and DBSPACE immediately" です（rhcdir4e、HRCDRHCDIR4E）。DBSPACE のページはこの既定値を数えますが（HRCDRHCDIR2J）、DBCS のページは述べていません。
+- Visual COBOL 3.0 と 4.0 の英語のページ（`VC30/DevHub/`、`VC40/EclUNIX/`）は Web 検索の索引にありますが、読めませんでした。サイトは 404 のページへ転送し、Wayback Machine に保存はありません。
+- 探して見つからなかったもの：Wayback Machine にある 2.1 ～ 4.0 の英語のページ（documentation.microfocus.com の Enterprise Developer、Visual COBOL、Studio Enterprise Edition 6.0 の infocenter、www.microfocus.com/documentation の 2.2 ～ 4.0。索引が停止していたので、アドレスを直接調べました）。docs.rocketsoftware.com の検索で出るのは、これらの製品の 7.0 以降です。"Upgrading to Visual COBOL" の 2.0 と 10.0、Cumulative Changes の 10.0 と 12.0 は、この既定値の変更に触れていません。Server Express Remote Development Option のヘルプでは既定値が空です。
+- UNIX のレベル 11 は NODBCS に定まっています。DBCS のページがそう定め、既定の方言 DIALECT"ANS85" も同じです。ANS85 には NOMF もあるので、既定の MF"10" とその DBCS"3" は効きません（Server Express 1.0、2.0、2.0.11 SP1、2.2 SP1 の cyadir の DBCS と DIALECT）。
+- Windows のレベル 11 はレベル 10 と同じです。"All default directive settings in Net Express are the same as in Object COBOL V3.4, Workbench V3.4, Object COBOL V4.0, Workbench V4.0, and Visual Object COBOL V1.0" とあり、DIALECT の既定は NODIALECT です（Net Express 3.0 の mcdire の 6.1 と 6.5、および 3.1 の mcdire）。この章は DBCS の既定値を挙げておらず、この 2 製品の指令の完全な一覧は見つかりませんでした。
+- レベル 9 と 10 に DIALECT はなく、そこでは 7 より大きい MF がただちに DBCS"3" を設定し、既定値 NODBCS と食い違います。既定値は、HP MPE/iX 5.0 の再版の System Reference Volume 2（B2433-90046、`system-reference-2-34` と `-38`）では MF"9"、Object COBOL 4.1、4.1.40、4.2 の cyadir と 3.2 の注意書き（changes.1）では MF"10" です。どちらも "Environment: All" なので、Windows も例外ではありません。レベル 8 もこれらのページを根拠とします。MF"8" は 7 より大きいので DBCS"3" を設定します。
+- レベル 7 まで：上のページでは MF"7" は DBCS"2" を設定し、それより小さい値は DBCS を設定しません。したがって DBCS"3" は誤りになり、すべてのプラットフォームで、方針のどのレベルでも拒否します。
+- 探して見つからなかったもの：Wayback Machine にある Net Express 3.0 と 3.1 の指令の一覧。レベル 1 ～ 10 の製品の DOS、Windows、OS/2 用のヘルプは、Web には第三者による複製（discmaster.textfiles.com、dos-help.soulsphere.org）しかなく、公開する権利があるかどうかは分かりません。この点はそれらを根拠にしていません。
+- DBCS のページ自身のほかに NODBCS を支持するページはないので、`unguaranteed` は DIALECT"MF" と MF の既定値が設定する DBCS"3" を採ります。
+- したがって DBCS も NODBCS もなく DBCS の項目や定数を使うプログラムは、既定では拒否します（`UDI007`）。`MF:2.1` ～ `MF:4.0`（と `MF:16` ～ `MF:19`）とレベル 8 ～ 10 ではすべてのプラットフォームで、レベル 11 では Windows で、12 以降のほかのバージョンでは UNIX でです。`unguaranteed` では警告付きで DBCS"3" を採ります。
+- テスト：`micro_focus_dbcs_levels`（`options.rs`）、`dbcs_default_of_2_3_hrcdrhcdir2i`（`micro_focus_dbcs.rs`）、同じファイルの `dbcs_default_before_level_12_cyadir_dbcs_dialect_mf_b2433_90046_mcdire`、およびそのファイルと cobaltite-java の `micro_focus.rs` の `dbcs_default_on_unix_udi007_rhcdir2i_hrcdrhcdir2i_hrcdrhcdirb7`。
 
 ## Micro Focus：コピーブックの検索順序、COBCPY と COPYPATH（T0419、2026-12-25）
 
@@ -979,6 +1050,35 @@ DBSPACE をどの `$SET` に書けるか、CHECKREFMOD をなぜ拒否するか�
 - COPYSEARCH（2.3 と 11.0 の GUID-FBE3DF53）："MF" はソースのフォルダーと COBCPY、"RM" はカレント フォルダー、"RM-EXPANDED" は RM と同じで、次に COBCPY。
 - 探したが、それ以上はなし：`reference/` の Visual COBOL 10.0 から 12.0 の英語のページ（COBCPY に触れるのは CP と OpenESQL のページだけ）。
 - 保存：取得した 28 版すべての HHBUCHCOMP0D を、`reference/micro-focus/` の各版のフォルダーに（T0419 の README の行）。
+
+<a id="mf-copy-names-with-folders"></a>
+
+## Micro Focus：COBCPY と、名前にフォルダーを含むコピーブック
+
+**Object COBOL 4.1 からは名前の中のフォルダーだけを探し、それより前は COBCPY も探します。** 結論：[sources.md](../dialects/compatibility/sources.md#cobcpy-と-copypath)。
+
+- そのフォルダーだけ：
+  - Object COBOL 4.1、Server Express 1.0、2.0、2.0.11 SP1、2.2 SP1、5.0（英語、Wayback Machine）と 4.0 SP2 の `cycomp.htm`："If the Compiler encounters a qualified COPY filename, then it only looks for the file in the directory specified in the COPY filename"。COBCPY は "qualified COPY filenames" には無効です。
+  - Server Express 4.0 SP2 の `utedit.htm`（Editor）と FAQ SX03005 も同じです。
+  - 2.1 から 11.0 の HHBUCHCOMP0D（日本語）。
+- COBCPY も：HP MPE/iX 5.0 の COBOL for UNIX、`system-reference-1-45.htm` の "Copy Path-name"。ファイルが "library-name, library-name-literal or a path-name incorporated in the file-name" にない場合です。その表 9-1 に両方を含む例はありません。
+- 反するもの：各 `cycomp.htm` の例の表（9-1 または 6-1）の 1 行。COBCPY が `dir1` の `COPY "dir/f1"` に、`dir1/f1`、`dir1/f1.cbl`、`dir1/f1.cpy` を挙げています。どちらの規則からもこの名前にはならない（COBCPY の下なら `dir1/dir/f1`）ため、同じ章の 2 つの規則に対する誤植とみなします。
+- 書かれていないこと：2.1 より前で、Cobaltite のコピーブックのパスと COBCPY のどちらが先か。
+- ほかの検索では何も見つかりませんでした：`reference/` の Net Express 3.0 から 5.1、Server Express 4.0 と 4.0 SP1（COBCPY が出てくるのは CP と SQL の章だけ）、Wayback Machine の `sx40`、`sx51`、`ocu4120` の `cycomp.htm`（404）。
+
+<a id="mf-copy-words-upper-case"></a>
+
+## Micro Focus：引用符のない COPY の名前の大文字と小文字
+
+**NOFOLDCOPYNAME（既定）では、語は大文字に変換し、リテラルは書かれたとおりに使います。** 結論：[sources.md](../dialects/compatibility/sources.md) の「FOLD-COPY-NAME」。
+
+- `reference/micro-focus/` の COPY 文：
+  - "always converted to upper case"：HP MPE/iX 5.0 の COBOL for UNIX、Object COBOL 4.1、Net Express 3.0 から 5.1、Server Express 1.0 から 5.1、Mainframe Express 2.5 と 3.0、Studio Enterprise Edition 6.0、英語版の Enterprise Developer 2.1 と Visual COBOL 7.0、日本語版の 2.1 から 11.0（Enterprise Developer 2.1 から 11.0、Visual COBOL 2.3 Update 2 から 11.0：「常に大文字に変換される」）。
+  - "If NOFOLDCOPYNAME is set, ... converted to upper case"：英語版の Visual COBOL 11.0 と 12.0（`TpnkpPCPA~mDtzhrYBCfDQ`、`EQdIwdp45SJqz9zXHCnhnw`）。
+- UNIX のガイドも一致します："text-name is always mapped to upper case"（HP MPE/iX 5.0 の System Reference 第 1 巻の Operation）。原文名を大文字に変換して引用符で囲むと外部ファイル名定数に相当します（Server Express 4.0 SP2 の `cycomp.htm` の 6.6。小文字のリテラルを勧めています）。
+- FOLD-COPY-NAME のページは、Visual COBOL 9.0 から（英語版）、指令がない場合も書いています（ページは [README.md](README.md) の、足りないマニュアルの検索を参照）。8.0（hrcdrhcdir3g）までは、指令が何を変換するか（語とリテラル）だけです。
+- 反するのは、同じ 2 つのガイドの検索順序の例（表 9-1 と 6-1）だけです。そこでは `COPY f1` が `f1.cbl` を探します。ファイルを仮の名前で示した例で、規則は述べていません。
+- ほかの検索では何も見つかりませんでした：Bing と Yahoo! JAPAN で、英語、日本語、中国語で FOLDCOPYNAME と UNIX の引用符のない名前を検索（DuckDuckGo は CAPTCHA を求めました）。
 
 <a id="mf-floating-items"></a>
 
@@ -1079,7 +1179,7 @@ NOBWZSTAR は PICTURE に `*` がある項目の `BLANK WHEN ZERO` を拒否し�
 | --- | --- | --- |
 | 13 ～ 15、レベル 12 だけの指定、Net Express 5.1 | Server Express 5.1、5.1 WrapPack 2、Net Express 5.1 WrapPack 1、REUZE Developer 6.0d の rhcdirb7（MF）と rhcdirb0（ANS85） | Enterprise Developer 2.1 の一覧（HRCDRHCDIRB7、B0）と一字一句同じ |
 | 12：Net Express 4.0、5.0、Server Express 4.0 SP1、4.0 SP2、5.0 | Server Express 4.0、4.0 SP2、5.0 と Net Express 5.0 の rhcdirb7、rhcdirb0 | 同じ一覧に `NOAMODE` があり、`COMP5-BYTE-ORDER"NATIVE"`（MF）と `DPC-IN-SUBSCRIPT`（ANS85）がない |
-| 11：Server Express 2.0、2.2 | Server Express 2.0 と 2.2 SP1 の cyadir | 設定する内容のために拒否：`NOAPOST`（MF）、`CURRENT-DATE"MMDDYYYY"`（ANS85） |
+| 11：Server Express 2.0、2.2 | Server Express 2.0 と 2.2 SP1 の cyadir | MF は何も変えない（`NOAPOST` は一覧にもある `QUOTE` のこと。`MF"11"` は下記）、ANS85 は `CURRENT-DATE"MMDDYYYY"` のために拒否 |
 | 11：Net Express 3.0、3.1 | ここにない | 拒否 |
 | 10 以下 | Object COBOL 4.1 の cyadir に `DIALECT` がない | 拒否 |
 
@@ -1089,6 +1189,9 @@ NOBWZSTAR は PICTURE に `*` がある項目の `BLANK WHEN ZERO` を拒否し�
 - Server Express 5.1 で `COMP5-BYTE-ORDER`（`rhcdircd`、既定値 `NATIVE`）と `DPC-IN-SUBSCRIPT`（`rhcdircg`）が加わりました。5.1 の一覧にはあり、4.0 ～ 5.0 の一覧にはありません。
 - レベル 13 ～ 15 には自分の本がありません。レベル 12（5.1）、レベル 16（2.1）、REUZE Developer 6.0d（予約語は MF14 まで）の一覧が同じなので、それを採ります。
 - レベル 11 の cyadir（Server Express 2.0.11 SP1 と 2.2 SP1）：MF は 66 項目で、`MF"11"`、`NOAPOST`、`SEG`、`NOCOMP`、`TERMPAGE`、`NATIVE"ASCII"`、`SIGN"ASCII"` を含みます。ANS85 は 77 項目で、`CURRENT-DATE"MMDDYYYY"` と `NODBCSOSSI` を含みます。Server Express 2.0 は両方の一覧に `NOAMODE` が、ANS85 に `NESTCALL` があります。
+- この一覧の `MF"11"` は、同じ本の `MF` のページと矛盾します。既定値は `MF"10"` で、`MF"11"` は Early Release の構文の予約語を加え、"It is not possible to set MF"11" unless EARLY-RELEASE has already been set" とありますが、一覧は `EARLY-RELEASE` を設定しません。コンパイラがどちらに従うかを述べたページはありません。ここではプログラムに違いは出ません：
+  - 指令があってもなくても、Cobaltite はこれらの製品をレベル 11 の予約語で読みます。
+  - `MF"11"` が設定する `DBCS"3"` と `DBSPACE` も一覧にあります。
 - Server Express 4.0 SP2、5.0、5.1 の日本語の cyadir は 2.2 SP1 の表を繰り返しています。その `MF` のページはレベル 11 で終わり既定値は `MF"10"` で、同じ製品のレベル 12 のヘルプと矛盾するので従いません。
 - Server Express 5.0 の英語のヘルプ（Wayback のコピー）と Net Express 5.0 WrapPack 3 の MF には `NOIBMCOMP5` もあります。amc の Server Express 5.0 のヘルプと `nx50` の Wayback のコピーにはありません。四つのページはどれも "Copyright (C) 2006" で、どの更新で加わったかは書かれていません。コードは amc のヘルプと `nx50` に従います。加わった時期を示すページがあれば変わりえます。
 - レベル 12 のページの `PERFORM-TYPE`（`rhcdir53`）と `RECMODE`（`rhcdir5h`）：
@@ -1153,6 +1256,38 @@ Net Express 4.0 J 言語リファレンスの本文の構文図をすべて 4.0 
 - 仕様より早いもの：定義済み条件、>>IF 指令、>>EVALUATE TRUE は仕様どおりに描かれていますが、仕様は 5.0 からです。値をとる >>EVALUATE もあり、形が少し違います。手続きポインタの比較と定数式もありますが、形が違います。
 - 図の誤記はすべて記録しました。綴りを誤ったキーワードは同じとします（ROLLBLACK。WRITE で FROM が FORM）。誤った作用対象や選択肢は違いとします（字類条件で ALPHABETIC-LOWER が二回。SEARCH ALL で condition-name-1 が condition-1。SET … ENTRY の後の literal-1 が integer-1）。
 - ファミリーのない形式：DATE-TO-YYYYMMDD、DAY-TO-YYYYDDD、YEAR-TO-YYYY（組版された文字、343 から 372 ページ）と >>REPOSITORY UPDATE（588 ページ）。
+
+## Micro Focus：Server Express 4.0 SP1 の構文図をバイトで比べる
+
+Server Express 4.0 SP1（レベル 12）の英語の言語リファレンスは、最も古い仕様（2.1 ～ 4.0）の構文を描いています。449 枚の図のうち、399 枚が同じ、12 枚が違い、38 枚には仕様がありません。各行は [mf-sx40sp1-reading.tsv](../../../crates/cobaltite-parser/tests/diagrams/mf-sx40sp1-reading.tsv) にあります。この版を名指す仕様はまだありません。仕様の版が 2.1 から始まるためです。
+
+- 出典：`reference/micro-focus/server-express-4.0-sp1`（GIF 449 個）と `server-express-4.0-sp1-ja`（GIF 432 個）。
+- 方法：308 枚は仕様のもとになった図とバイトが同じで、9 枚は黒い画素が同じです。仕様のある残りの 94 枚と、308 枚のうち英語の 2.1 だけにある 19 枚は、同じ本の日本語の図と並べて目で読みました。
+- 構文の違い：SPECIAL-NAMES の `WITH PICTURE SYMBOL`（lhpdf204）。2.1 ～ 3.0 の仕様にはありません。ファイル記述の `THREAD-LOCAL`（lhpdf301）。行順ファイルの `SHARING` に `READ ONLY` がないこと（lhpdf207）。ただし本文（lhcpro、lhpdfa07）にはあります。`IS` のない `WHEN SET TO FALSE`（lhpdf309）。手続きポインターの比較（lhpdf607）。
+- 枠だけの違い：lhpdf903 と lhpdfb10 は MF のほかに ISO2002 を付けています。
+- .NET と JVM の書き方がないもの：lhpdf111、114、116、216、413。
+- 仕様のないもの：アイコン、図、古い図 3 枚（lhpdf307、603、916）、.NET と JVM の書き方がない構文図 2 枚（lhpdfx04、x09）、そして次に述べるコンパイラ指令の図。
+
+## Micro Focus：Object COBOL 4.1 の構文図をバイトで比べる
+
+UNIX 版 Object COBOL 4.1（レベル 10）の言語リファレンスは、最も古い仕様の構文か、それより少ない構文を描いています。`reference/` にある 268 枚のうち、164 枚が同じ、18 枚が仕様より少なく、2 枚の違いは Server Express 4.0 SP1 と同じで、84 枚には仕様がありません。文法がレベル 10 で指摘する構文を描いた図は、クラスのほかにはありません。クラスはこの本でも専用の指令で有効にします。各行は [oc41-picture-reading.tsv](../../../tools/mf-manuals/oc41-picture-reading.tsv) にあります。
+
+- 出典：`reference/micro-focus/object-cobol-4.1`。各章の図の多くは欠けています。構文の一覧（lrasyn）が同じ図を繰り返しますが、そこでも 92 枚が欠けているため、比べたのは本の一部です。
+- 仕様より少ないもの：共有の句のない SELECT と OPEN。RETURNING のない手続き部の見出し。FILLER、VALUE、DEFAULT のない INITIALIZE。OMITTED と算術式のない INVOKE。算術式のない添え字。LEADING と TRAILING のない REPLACE。AS、FINAL、USING のない CLASS-ID。AS のない EXTERNAL。
+- ここだけにあるもの：一意名を cd-name で修飾できます（lrasynbb）。
+- クラス：`MF-OO` 指令は省略時にはオフです（cyadir）。文法がレベル 11 からクラスを受け付けることと合っています。
+- コンパイラ指令：`lrcomp` に `>>IF` と `>>EVALUATE` はありません。
+
+<a id="mf-conditional-compilation-before-5"></a>
+
+## Micro Focus：Enterprise Developer 5.0 より前の本にある >>IF と >>EVALUATE
+
+レベル 11 と 12 の古い本には `>>IF`、`>>ELSE`、`>>END-IF`、`>>EVALUATE`、`>>WHEN`、`>>END-EVALUATE`、`>>REPOSITORY UPDATE` があります。新しい本にはなく、Enterprise Developer 5.0 で再び現れます。Cobaltite はこれらの本に従います。厳格モードはレベル 11 と 12 でこれらの指令を受け付け、20 より低いほかのレベルと、Net Express 5.0、Server Express 5.0（`MF:NE5.0`、`MF:SX5.0`）では指摘します。`MF:NE5.1` は `MF:12` と同じ版なので、その本にはありませんが受け付けます。
+
+- あるもの：Net Express 3.0、3.1、4.0、Server Express 1.0、2.0、2.0.11 SP1、2.2、2.2 SP1、4.0、日本語の 4.0 SP1 と 4.0 SP2、Mainframe Express 2.5 SP1 と 3.0 の `lrcomp`。英語の Server Express 4.0 SP1 の lhcomp04、lhcomp09、lhcomp0b。Net Express 4.0 J 言語リファレンスの 583 ～ 588 ページ。"The IF directive provides for 1 or 2-way conditional compilation"（Net Express 3.0）。
+- ないもの：Object COBOL 4.1、4.1.20、4.1.40 の `lrcomp`。`reference/` にある Server Express 4.0 SP2 の英語のページ。Net Express 5.0 と 5.1、Server Express 5.0 と 5.1、REUZE Developer 6.0d。Enterprise Developer 2.1 ～ 4.0。
+- `>>DEFINE`：これらのどの本にもありません。本文にあるのは "constants that are equated to a fixed-point numeric literal" だけです（lhcomp06）。
+- Cumulative Changes 12.0 の 57 ページは、条件付き翻訳を 5.0 の新機能として挙げています。
 
 ## Micro Focus：点のない指令の拒否を読み直す（T0496、2026-12-25）
 
@@ -1290,14 +1425,17 @@ sjz1742952238557 は DIALECT"RM" が必要な動作を約 45 項目挙げてい�
 - 版ごとの構文図：
   - `-()-`：Object COBOL 4.1、Object COBOL Developer Suite 4.1.40 と 4.2、Server Express 1.0、2.0、2.0.11 SP1、2.2 SP1、4.0 SP2、5.0 と 5.1（日本語）の cyadir。Reuze Developer 6.0d の rhcdir1e。Enterprise Developer 2.1、2.2、2.2 Update 1 と 2、2.3 の HRCDRHCDIR1E。
   - `-""-`：Enterprise Developer 2.3 Update 1 と 2、3.0 から 11.0、Visual COBOL 2.3 Update 2 から 11.0 の HRCDRHCDIR1E。新しい行「DIALECT"RM" により ASSIGN-PRINTER"" が設定されます」がある。12.0 の sej1742953123279："DIALECT"RM" sets ASSIGN-PRINTER"" immediately"。
+- ファイル名があるとき（同じページと、Object COBOL 4.1、Server Express 1.0 から 5.1 の cyadir）："ASSIGN-PRINTER"filename" causes the output to be directed to the filename specified. The filename can be fully specified, including a path-name, base-name, and extension"。1994 年の System Reference と 2.1 から 2.3 は装置も挙げています。
+- 1 つの ASSIGN 句の複数の名前："The first assignment takes effect"、"Subsequent assignments within any one ASSIGN clause are documentary only"。HRLHLHPDF209 の一般規則（Enterprise Developer 2.1、日本語の 2.3 から 11.0）、Server Express 4.0 SP2 と 5.1 の lhpdf209、Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1 の lrpdf2 にあります。
 - PRINT-EXT、HRCDRHCDIR58（Visual COBOL 11.0 日本語）：「ファイル名を指定せずに ASSIGN-PRINTER() を使用する場合のみ有効」。
 - NOASSIGN-PRINTER（既定）：出力は装置 `LST:` に送られる。Object COBOL 4.1 と Developer Suite 4.2 は "On DOS, Windows and OS/2" とし、"On UNIX it causes the output to be placed in a file called LPT1" を加える。Enterprise Developer 2.3 から 12.0 は "Windows environments only"。Server Express 1.0 から 5.1 と Enterprise Developer 2.1、2.2 にはどちらの文もありません。UNIX での既定は現在のディレクトリのファイル `LPT1` で、`dd_LPT1` でマップされます：
   - prdevc、Object COBOL 4.1 の 16.2.1、Server Express 2.0 と 4.0 SP2 の 15.2.3：`PRINTER` と `PRINTER-1` について "if no explicit filename is specified, a filename of LPT1 or LPT2 is assumed"、"mapped to a disk file named LPT1 or LPT2 respectively in the current directory"。
   - Object COBOL 4.1（UNIX）の fhname の 2.3："The ASSIGN TO PRINTER clause does not send output to a printer; it sends it to a file named LPT1"。COBOL 3.2 も同じです（`cbl_main.html`、1994 年の System Reference）。`dd_LPT1` で別の場所に送れます。
   - Server Express 4.0 SP2 の cgrmci："By default, this COBOL system writes all output intended for a printer to disk"。`dd_LPT1` でマップされます。Visual COBOL 8.0 と Enterprise Developer 11.0（日本語）の BKCGCGRMCIS002F004 も同じです。
   - UNIX を対象とするときは、どの版でもこのとおりに実行します（T0638）。このようなページのない版（12.0 を含む）については推定です。Windows は拒否のままです。
-  - `PRINTER-1` も同じように `LPT2` です（T0640）。ASSIGN-PRINTER() がそのファイルに名前を与えるかはどのページにも書かれておらず、点 `UFI023` です。[README.md](README.md#mf-pipes-t0640) を参照。
+  - `PRINTER-1` も同じように `LPT2` です（T0640）。ASSIGN-PRINTER が、名前があってもなくても、そのファイルに名前を与えるかはどのページにも書かれておらず、点 `UFI023` です。[README.md](README.md#mf-pipes-t0640) を参照。
 - ファイル名マッピングはこの名前にも適用されます（T0604。T0597 の記述を訂正）。Visual COBOL 8.0 と Enterprise Developer 11.0（日本語）の BKCGCGRMCIS002F004 は、このようなファイルの出力を環境変数 `dd_` とファイル名で切り替えるとしています。COBOL 3.2 の変更点も、すべての `ASSIGN TO PRINTER` について同じことを述べています："You can now map the output from an ASSIGN TO PRINTER by using dd_ filename mapping"。
+- `KEYBOARD` と `DISPLAY` は "a file of records with line sequential file organization" を指定し、名前が `:CI:` か `:CO:` になるのは "if no explicit filename is specified" のときだけです。`DISK` は "is purely documentary and has no effect" です（prdevc。Object COBOL 4.1 の 16.2.1、Server Express 2.0、2.2、4.0 SP1、4.0 SP2、5.0、5.1 の 15.2.3）。後ろに名前があれば、これらの語は無視されます（Enterprise Developer 2.1 から 11.0 の HRLHLHPDF209、12.0 のページ、Object COBOL 4.1、Net Express 3.0 から 5.1、Server Express 1.0 から 5.1 の lrpdf2 か lhpdf209、1994 年の COBOL for UNIX の `language-reference-29.htm`）。1 つの版に両方のページがあるときは点 `UFI029` です。[README.md](README.md#mf-assign-console-with-name) を参照。
 - ファイルの種類：`ASSIGN TO PRINTER` は、名前があるときも "equivalent to specifying LINE ADVANCING" で（prdevc、Object COBOL 4.1 の 16.2.1 と Server Express 2.0 の 15.2.3）、プリンター順ファイルです（Visual COBOL 8.0 の BKFHFHORGSS006 と HHFLCHFILE0F）。
 - 書かれておらず、点として登録したもの（T0604）：SELECT から取った名前の大文字小文字（`UFI016`）。`ASSIGN"EXTERNAL"` のとき最後のハイフンの後だけが使われるか（`UFI017`。HRLHLHPDF209 は句の中の名前についてこの規則を持つ）。`PRINT-EXT` にピリオド、区切り、コロン、空白があるとき、または長すぎるときの名前（`UFI018`）。検索の記録は [README.md](README.md#mf-assign-printer-empty-t0604) にあります。
 
@@ -1310,8 +1448,11 @@ sjz1742952238557 は DIALECT"RM" が必要な動作を約 45 項目挙げてい�
 `DIALECT"MF"`（11.0 からは `"ROCKET"`）が設定するのは、その一覧にある指令だけです（HRCDRHCDIRB7）。次の 6 つは先の設定がそのまま残ります：COPYSEARCH、TRUNCINC、INC-FORMAT、PANVALET-INCLUDES-IN-COMMENTS、PREPROCESS、MF-OO。この言葉どおりに書いたページはありません。互いに一致する下記のページから読み取ったものです。
 
 - 一覧の HRCDRHCDIRB7 には、2.1 から 12.0（njl1742953110771_1）のどの版にもこの 6 つがありません。Server Express 4.0 から 5.1 と Net Express 5.0 の rhcdirb7 にもありません。NOLIBRARIAN、NOPANVALET、NOTRUNCCOPY、NOFOLDCOPYNAME、COPYEXT はあります。
-- どの版の一覧にも NOFLAG、NOFLAGAS、NOFLAGSTD があるので、先の FLAG、FLAGAS、FLAGSTD は元に戻ります。DIALECT"ANS85"（HRCDRHCDIRB0）には、読んだどの版（11.0 まで）にも NOFLAG、NOFLAGAS、`FLAGSTD"H C2 D2 S2 R O"` があり、4.0 までは COMS85 もあります。12.0 は 11.0 に従います。12.0 の ANS85 のページは読んでいません。
-- レベル 11 の一覧（Server Express 2.0 と 2.2 SP1 の cyadir）はもっと短く、MF の一覧には NOLIBRARIAN、NOPANVALET、NOPROGID-COMMENT、NOENTCOBOL、NOOS390、COPYEXT がありません。ANS85 の一覧には NOENTCOBOL がなく、NOISO2002 の代わりに NOISO2000 があります。このレベルではこれらもそのまま残ります。
+- どの版の一覧にも NOFLAG、NOFLAGAS、NOFLAGSTD があるので、先の FLAG、FLAGAS、FLAGSTD は元に戻ります。DIALECT"ANS85"（HRCDRHCDIRB0）には、2.1 から 12.0（edh1742953110263）のどの版にも NOFLAG、NOFLAGAS、`FLAGSTD"H C2 D2 S2 R O"` があり、4.0 までは COMS85 もあります。
+- ほかの方言（HRCDRHCDIRB1 から BC、DOSVS は GUID-890698BF）には、どの版にも NOFLAGSTD と NOPROGID-COMMENT があります。ACU と RM にはどちらもありません。COMS85 は、COBOL370 から 372、ENTCOBOL、MVS、OS390、VSC23、VSC24 に 4.0 まであります。BS2000、ISO2002、OSVS、DOSVS、VSC21、VSC22 には NOCOMS85 があります。
+- Visual COBOL 12.0 のすべての方言のページ（gxw1742952236125、edh1742953110263 から bnb1742953111142、byc1742952256386）は、これらの指令を 11.0 と同じに設定します。名前は Rocket のものです。ENTCOBOL（zrt1742953110620）と OSVS（fkk1742953110986）には、DISPLAY-PICU"ANSI" や EXITPROGRAM"ANSI" など、いくつかの指令が加わっています。
+- レベル 12 から 15：REUZE Developer 6.0d のページ（rhcdirb0 から bc）は、これらの指令を Enterprise Developer 2.1 と同じに設定します。
+- レベル 11 の一覧（Server Express 2.0 と 2.2 SP1 の cyadir）はもっと短く、MF の一覧には NOLIBRARIAN、NOPANVALET、NOPROGID-COMMENT、NOENTCOBOL、NOOS390、COPYEXT がありません。ANS85 の一覧には NOENTCOBOL がなく、NOISO2002 の代わりに NOISO2000 があります。このレベルではこれらもそのまま残ります。OSVS、DOSVS、VSC21 から VSC24、COBOL370 の一覧には FLAGSTD、PROGID-COMMENT、SOURCEFORMAT がなく、`NOFLAGAS"S"` があります。これは NO の形として扱います。
 - HRCDRHCDIR0X：DIALECT を指定すると "some other directives are set to a value that overrides either the default, or any value to which you have the directives"。
 - HRCDRHCDIR2P："the MF dialect sets the directives to their default values" は、一覧にある ALIGN の説明です。この文は 2.3 Update 1 からあります。
 - 各指令のページ：
@@ -1355,3 +1496,55 @@ COBOL と Visual COBOL の 2.3 とその更新は、指令なしで 38 桁まで
   - 2.1 から 3.0：1 から 8 バイトで、2、4、7、9、12、14、16、18 桁と同じ。同じ版の HRLHLHCLANU943 の 16 個の x とは合いません。条件を書いているほうのページに従います。
   - 4.0 から：1 から 16 バイトですが、桁数は "... 16, 18, 19, 21, 24, 26, 28, 31, 33, 36 or 38" と 17 個あります。HRLHLHCLANU935 では 18 桁も 19 桁も 8 バイトなので、9 バイトは 21 桁です。
 - 記述がなく拒否するもの：`IBMCOMP` で 8 バイトを超える `SYNCHRONIZED` の境界（[UDT051](README.md)）。
+
+<a id="mf-bit-items"></a>
+## Micro Focus：ビット項目とその位置
+
+`USAGE BIT` と `GROUP-USAGE BIT` はレベル 14 からのマニュアルにあり、ビットの位置は 1 つのページが説明しています。
+
+- どの版か：REUZE Developer 6.0d（レベル 14）の `lhpdf40q`、`lhpdf40g`、`lhpdf40v`、2.1 から 12.0 の HRLHLHPDF40Q、HRLHLHPDF40G、HRLHLHPDF40V。Server Express と Net Express 5.x の同じページにはどちらの句もありません。
+- 整列、「ビット データ項目の整列」（日本語版 4.0 から 11.0 の HHPFCHPERF1K。ほかの版のページもこれを挙げますが、ここにある 2.1 から 3.0 と REUZE Developer の写しにはありません）：
+  - 同じレベルのビット項目またはビット グループの直後の基本ビット項目またはビット グループは、次のビットから始まります。
+  - レベル 1 と 77 のものは、バイトの最初のビットから始まります。
+  - 境界が必要な次の項目の前と、英数字レコードの終わりには、埋め草のビットが入ります。
+  - `SYNCHRONIZED` は、どのビット項目の整列も変えません。
+- 表：各出現がどこから始まるかを述べたページはないので、登録項目 [UDT052](../unspecified-behaviour.md#登録済みの点) です。調べた箇所：
+  - HHPFCHPERF1K と、その英語の原文である Visual COBOL 9.0 の hyh1743705792303："of the same level" のビット項目またはビット グループの後は "at the next bit position"。`OCCURS` には触れていません。
+  - Boolean Data Items (Known Issues)、すなわち Enterprise Developer 2.1 から 11.0、Visual COBOL 5.0、8.0、11.0 の GUID-653C3E8B と、Enterprise Developer 11.0 と 12.0 の xyt1742952328168：添字付きのブール項目があること、`ODOSLIDE` では可変長の表の後にブール項目を置けないこと（HRCDRHCDIR4N も同じ）、ビット グループも最大 64 桁であることを述べますが、各出現の開始位置は述べていません。
+  - 2.1、11.0、12.0 の HRLHLHPDF402 と REUZE Developer 6.0d の `lhpdf402`：形式には `OCCURS` と `GROUP-USAGE BIT` の両方がありますが、併用の規則はありません。REUZE Developer 6.0d と Net Express 6.0 の `OCCURS`、`USAGE`、`GROUP-USAGE` のほかのページ（`lhclan`、`lhpdf40q`、`lhpdf40v`、`lhpdf90b`、`lhpdf910`）：記述なし。
+  - 英語、日本語、中国語でのウェブ検索（Bing、Google、DuckDuckGo、Yahoo! JAPAN）：上のページだけです。
+  - ISO/IEC 1989（Micro Focus の根拠にはなりません）：2009 年の草案の 8.5.1.5.3 は同じ規則で、`OCCURS` はありません。13.18.1 の規則 2 は "An ALIGNED clause specified for a multiple-occurrence data item applies to each occurrence of that item" です。したがって句がなければ各出現は次のビットから始まり、`unguaranteed` はそのようにします。
+- `ALIGNED`：HHPFCHPERF1K はこの句を挙げます（"when an ALIGNED clause is not specified"）が、言語リファレンスにこれを説明するページはありません。HRLHLHPDF402 の形式にはなく、予約語の一覧でこの語があるのは `ISO2002` だけです。ISO/IEC 1989（2009 年の草案の 13.18.1）では、項目は "the first bit of the first available byte" から始まります。厳密モードは警告します。違いが出うる箇所は登録項目 [UDT054](../unspecified-behaviour.md#登録済みの点) で、その `unguaranteed` は ISO/IEC 1989 のとおりにします。最初の項目にこの句がある集団も、両者が同じビットから始まる（8.5.1.5.3）ので、そこから始まります。
+- 動作、「Manipulating Bits」（Visual COBOL 6.0 日本語版と 8.0 の HHPTCHPTIP05、Visual COBOL 11.0 の uyr1742952957772）と各文のページ：
+  - 最初の桁は上位ビットです。`B"1000"` は "bit 1" で、BOOLEAN-OF-INTEGER でも最下位の数字は右にあります（HRLHLHPDF910）。
+  - `MOVE` は最初の桁から格納し、"padding on the right with 0's" です。HRLHLHPDFA02 も、ブールの受け取り側について "any necessary alignment and zero filling" と述べます。どの項類の間で転記できるかも同じページにあり、`0` と `1` 以外の文字を持つ英数字項目はエラーです。
+  - ブール項目の検査は "equal or not equal" だけで、長さ 1 のものはそれ自体が条件になります。
+  - `INITIALIZE` は 0 を入れ（HRLHLHPDF90B）、`DISPLAY` は `USAGE DISPLAY` に変換します（HRLHLHPDF80D）。
+  - 部分参照と `JUSTIFIED` はできず、`CHARSET"EBCDIC"` とは併用できません（GUID-653C3E8B）。
+  - `b""` リテラルは `BINLIT"BOOLEAN"` でブール値になり、`PICTURE 1` の項目が「その時点で」それを設定します（2.3 から 11.0 の GUID-9B910ADC）。ソースの次のプログラムでも有効かを述べたページはありません。
+- 述べたページがなく、登録項目としたもの：長さの異なる比較（[UDT055](../unspecified-behaviour.md#登録済みの点)）、ビット項目と英数字の集団との組み合わせ（[UDT056](../unspecified-behaviour.md#登録済みの点)）、`INIT-BY-TYPE` のもとでの最初の内容（[UDT057](../unspecified-behaviour.md#登録済みの点)）。調べた箇所：
+  - HRLHLHPDF60A と HRLHLHPDF60C（比較条件。短い作用対象は空白で延ばす）、HRLHLHPDFA02（`MOVE`。集団は変換しない）、HRLHLHPDF40V、HRLHLHPDF40Q、HRLHLHPDF40R、HRLHLHPDF903、HRLHLHPDF60I、GUID-653C3E8B、GUID-FC6FFD2F：この 3 点の記述なし。
+  - Manipulating Bits：amc.rocketsoftware.co.jp にある Enterprise Developer 2.1、2.3 Update 1、4.0、6.0、11.0 の写しにはありません（404）。上の 3 つの版に、この 3 点の記述はありません。
+  - 英語、日本語、中国語でのウェブ検索（Bing、Google、Yahoo! JAPAN）。ブール項目の `MOVE`、長さの異なる比較、`GROUP-USAGE BIT` と集団、`INIT-BY-TYPE` について：Micro Focus のものは、Manipulating Bits、`GROUP-USAGE`、REUZE Developer の `lhclan` だけです。
+  - ISO/IEC 1989（Micro Focus の根拠にはなりません）：2009 年の草案の 8.8.4.1.1.7 は、短いブール作用対象の右に 0 を補います。UDT055 の `unguaranteed` はそのようにします。
+
+<a id="mf-without-level"></a>
+## Micro Focus：レベルのない MF、MFLEVEL、LANGLEVEL
+
+レベルのない形が何を設定するかは、レベル 10 と 11 についてだけ述べられています。
+
+- レベル 10 と 11："Specifying MF without a parameter sets MF"11" if the EARLY-RELEASE directive has already been set. Otherwise, it sets MF"10""（Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1 の cyadir）。
+- レベル 12：Server Express 4.0 から 5.1、Net Express 5.0 と 5.1、REUZE Developer 6.0d の `rhcdir4e` の既定は `MF"12"` で、この文はありません。Server Express 4.0 SP2、5.0、5.1 の日本語の cyadir にはまだあり、既定は `MF"10"` です。本文はレベル 11 までです。
+- 2.1 から 12.0 の HRCDRHCDIR4E は構文にこの形を示しますが、何も述べていません。
+- 英語、日本語、中国語でのウェブ検索（Bing、Google、Yahoo! JAPAN。DuckDuckGo は captcha を求めました）：上のページ、Visual COBOL 2.3 Update 2 の GUID-D02E196B（予約語との競合の解決。`MFLEVEL"nn"` だけを挙げます）、3kranger.com にある HP MPE/iX の COBOL の手引き（記述なし）。したがって登録項目 [UDI070](../unspecified-behaviour.md#登録済みの点) です。
+
+<a id="mf-level-effects"></a>
+## Micro Focus：レベルが予約語のほかに変えるもの
+
+- `DBCS` と `DBSPACE`（HRCDRHCDIR4E、2I、2J）、および 10 までのデータ名の 30 文字への切り詰め。レベル 10 と 11 の製品の `MF` のページに切り詰めの記述はありません（cyadir）。レベル 11 の言語リファレンスは語に 31 文字を許し（Net Express 3.0 と 3.1、Server Express 1.0 から 2.2 SP1 の lrclan）、レベル 10 のものは "not more than 30 characters" です（Object COBOL 4.1、4.1.20 for UNIX、Developer Suite 4.1.40 と 4.2 の lrclan、COBOL for UNIX for HP MPE/iX の language-reference-6）。
+- `INITIALIZE` はポインタとオブジェクト参照を対象外とします。"except … when dialect specified is MF15 or ISO2002"（2.1 以降の HRLHLHPDF90B）。`INITPTR` は MF15 と ISO2002 では既定でオン、メインフレーム方言では既定でオフです（GUID-71314EC2）。そこで前の文をその既定と解し、指定された指令はどのレベルでも有効とします。
+  - レベル 12 にこの条件はありません（lhpdf90b）。
+  - レベル 14 の手引きは一致しません。REUZE Developer 6.0d にこの条件はなく（lhpdf90b）、Studio Enterprise Edition 6.0 for UNIX にはあります（HRLHLHPDF90B）。レベル 13 の手引きはありません。したがって登録項目 [UDI071](../unspecified-behaviour.md#登録済みの点) です。
+  - レベル 11 までは、指標とポインタの項目は影響を受けません（lrpdf9）。これらの手引きに、`INITIALIZE` についてオブジェクト参照を挙げるページはありません。登録項目 [UDI072](../unspecified-behaviour.md#登録済みの点) です。
+  - 英語、日本語、中国語でのウェブ検索（Bing、Google、Yahoo! JAPAN）で見つかったのは、Server Express 5.1、Studio Enterprise Edition 6.0 SP2、2.1 以降のページで、レベル 11 までとレベル 13 のページはありません。
+- `MF"3"` "changes behavior of ALPHABETIC test to include lower-case, provided ANS85 is on. MF"n", n>3, includes MF"3""（COBOL for UNIX for HP MPE/iX の compatibility-guide-90）。後のページは、既定の `ANS85` が小文字を英字とみなすとし、レベルの条件を付けていません（Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1 の cyadir、REUZE Developer 6.0d の rhcdir18、2.1 から 11.0 の HRCDRHCDIR18）。新しい手引きに従うので、小文字を除くのは `--dialect MF:1` と `MF:2` だけです。

@@ -14,6 +14,10 @@
 - 带 `INHERITS FROM` 和 `DATA IS PROTECTED`、`PRIVATE` 或 `RESTRICTED` 的 `CLASS-ID`。
 - 没有 `INHERITS` 的类是一个独立层次的根：它的类对象仍有元类 Behavior 的 `new`，但它的对象没有 Base 的方法（11.3）。
 - `CLASS-CONTROL` 中的类名作为值，用在 `INVOKE` 的 `USING` 之后和 `SET` 中："It creates a data item for each class named. At run-time, these data items hold an object handle to the class object"（5.1.2）；不能设置到某个类的对象引用中。
+- `SET` 到某个类的对象引用时，接受该类或继承自它的类的对象（HRLHLHPDF40Q，不带 `FACTORY` 的引用）；否则运行在那里结束。
+  - 类库的类继承自其页面上“Superclass”之下的类：`CharacterArray` 继承自 `Array`（clchar00），集合继承自 `Collection`（clcoll00），除少数几个外都继承自 `Base`。
+  - `CobolPicX32` 是 32 个字符的 `cobolpicx` 数据（clpi3200）；`PicXToObject` 是这样的键与对象的关联（clpixt00），`CobolComp5Association` 是 `pic x(4) comp-5` 的键与对象的关联（clcmpa00）。
+  - 类对象是 `Behavior` 的对象（clbeha00），无论它属于哪个类，都不是它自己那个类的对象：那需要带 `FACTORY` 的引用（HRLHLHPDF40Q；对类名的 `SET`，HRLHLHPDFC03）。
 
 类和对象的数据：
 
@@ -100,6 +104,20 @@ OOCTRL 的选项（Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR4U）：
 ## 方法和 INVOKE
 
 - 名字为字面量或单词的 `METHOD-ID`；`USING`（也可以 `BY VALUE`）和 `RETURNING` 与被调用的程序相同（11.6.1，lrpdf9 的 13.1.13）；`LOCAL-STORAGE`、`EXIT METHOD`。
+- 带 `PUBLIC`、`PRIVATE`、`PROTECTED`、`INTERNAL`、`FINAL`、`OVERRIDE` 和 `SYNC` 的 `METHOD-ID`，以及 `CLASS-OBJECT` 段中带 `STATIC` 的（HRLHLHPDFX06）。
+  - 它们在正确的程序中不改变任何东西：它们说明谁可以调用或覆盖该方法，而不论有没有 `OVERRIDE`，方法都从对象所属的类开始按名字查找。
+  - 不检查程序是否遵守它们，例如从另一个类对 `PRIVATE` 方法的 `INVOKE`，或超类中没有该方法的 `OVERRIDE`。
+  - `SYNC`（"equivalent to wrapping the whole method in a SYNC statement"）用来挡住其他线程，而程序只有一个线程：线程的 `START`（HRLHLHPDFC05）和 ThreadedCallback（clmclb02）被拒绝，也没有 `CBL_THREAD_…` 例程（测试 `micro_focus_starts_no_threads_hrlhlhpdfc05`）。`SYNC` 语句本身被拒绝。
+  - 测试 `micro_focus_method_modifiers_which_change_nothing_hrlhlhpdfx06`，以及编译后和 Java 中的 `oo-method-modifiers-mf`。
+- `METHOD-ID` 中的 `ABSTRACT`（HRLHLHPDFX06），`PROCEDURE DIVISION` 为空或没有。
+  - 在执行任何东西之前拒绝：不带 `ABSTRACT` 的类自己有这样的方法，或继承了一个中间各类都没有覆盖的这种方法，因为它 "must be overridden in every derived class that is not itself ABSTRACT"；以及 `CLASS-OBJECT` 段或类扩展中的 `ABSTRACT`。类扩展不算覆盖。`check` 不报告它，不在源程序之中的超类也不检查。
+  - 测试 `micro_focus_abstract_methods_and_properties_hrlhlhpdfx06`、`micro_focus_abstract_methods_refused_hrlhlhpdfx06`，以及编译后和 Java 中的 `oo-method-abstract-mf`。
+- `METHOD-ID` 中的 `GET PROPERTY` 和 `SET PROPERTY`（HRLHLHPDFX06）：方法名是 `GET` 或 `SET` 加上大写的属性名，程序用这个名字调用它。
+  - 在执行任何东西之前拒绝：带 `USING` 或没有 `RETURNING` 的 `GET PROPERTY`；参数不是恰好一个或带 `RETURNING` 的 `SET PROPERTY`；带字面值的 `AS`。
+  - 测试 `micro_focus_property_methods_refused_hrlhlhpdfx06`，以及编译后和 Java 中的 `oo-method-abstract-mf`。
+- 与超类的 `PRIVATE` 方法同名的方法默认拒绝（[UDT058](../../unspecified-behaviour.md#已登记的点)）：没有页面说明超类中的 `INVOKE SELF` 执行两者中的哪一个（[证据](../../evidence/micro-focus.md#mf-oo-private-same-name)）。
+  - `UDT058=unguaranteed` 执行对象所属类的方法，并给出警告。
+  - 测试 `micro_focus_private_method_of_the_same_name_udt058_hrlhlhpdfx06`，以及编译后和 Java 中的 `oo-method-private-mf`。
 - 对类、对象引用、`SELF`、`SELFCLASS`、`SUPER` 和 `NIL` 的 `INVOKE`，方法名为字面量或放在数据项中。
 - `USING` `BY REFERENCE`、`BY CONTENT` 和 `BY VALUE`，`SELF`、`SELFCLASS`、`NIL` 和类名也可以作实参；`RETURNING` 和 `GIVING`。
 - 与 ISO2002 不同，对 Micro Focus，`BY CONTENT`、`BY VALUE` 和数据项中的方法名适用于任何对象引用（lrpdf9 的 13.1.13，HRLHLHPDF90D）。
@@ -114,6 +132,11 @@ OOCTRL 的选项（Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR4U）：
 
 拒绝：
 
+- `METHOD-ID` 中改变方法行为或查找方式的短语（HRLHLHPDFX06），`run`、编译和 Java 都在执行任何东西之前拒绝；应该改写成什么，见[使用说明](../../using/methods.md)。
+  - `OBJECT` 段中的 `STATIC`："accessed through the class rather than an instance of the class"。
+  - `EXTENSION`：把方法加到其第一个参数的类上。
+  - `REDEFINE`：由对象引用的描述中的类决定执行哪个方法。
+  - .NET 的 `ASYNC`、`ASYNC-VALUE` 和 `ASYNC-VOID`（Visual COBOL 12.0 的 L~sgAzfTLui2B4yRxcgBDA）。
 - 类方法中的 `SELFCLASS`，那是元类 Behavior。
 - 类自己定义的、带参数或 `RETURNING` 的 "doesNotUnderstand"，或者带 `RETURNING` 的 `INVOKE` 走到它时，因为手册没有说明它得到什么（消息由 "whatdidntIUnderstand" 得到，clbase25）；以及没有 Base 的类的对象收到的、它没有对应方法的消息。
 - `INVOKE` 的 `ON EXCEPTION`：查过的 Micro Focus 格式中都没有它，包括 Server Express 2.0 的图（lrooxt14）和 Enterprise Developer、Visual COBOL 3.0 至 11.0 的图（lrpdf922、HRLHLHPDF922）；这些版本以及 Object COBOL 4.1（lrooxt）、Net Express 3.0、3.1 和 4.0（lrpdf9、lrooxt）中 INVOKE 的正文也都没有提到 exception 或 overflow。检索记录见 [evidence.md](../../evidence/micro-focus.md#mf-oo-invoke-on-exception)。
@@ -129,7 +152,7 @@ OOCTRL 的选项（Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR4U）：
 - `NIL`，即 "an object reference referencing a nil object"，由 Checker 插入每个程序（11.7）：它为 null，因为 "An object handle with value x"0000" always refers to the NilObject"（14.2.1）。
 - 它在 Visual COBOL 中不是保留字（HRLHLHARES01U005），所以程序中有同名数据项时用的是该数据项。
 - 对象引用一开始为 `NULL`，其他数据为空格时也是："A data item of class object is initialized to null"（lrpdf4，HRLHLHPDF40R）。
-- `INITIALIZE` 像对指针一样设置它们（HRLHLHPDF90B）：在 INITPTR 下设为 `NULL`，有 `REPLACING OBJECT-REFERENCE` 时设为 identifier-2，FASTINIT 会复制它们。
+- `INITIALIZE` 像对指针一样设置它们（HRLHLHPDF90B）：在 INITPTR（从 `LANGLEVEL"15"` 起为默认）下设为 `NULL`，有 `REPLACING OBJECT-REFERENCE` 时设为 identifier-2，FASTINIT 会复制它们。
 
 发给 null 对象引用（因而也包括 `NIL`）的消息发给 NilObject，即 "the object invoked whenever you try to invoke an object with a null object reference"（clnill00，10.6.1）：
 
@@ -150,7 +173,7 @@ NilObject 的以下方法被拒绝（clnill02）：
 <a id="the-instance-of-condition"></a>
 ## INSTANCE OF 条件
 
-`object-identifier-1 IS [NOT] INSTANCE OF [FACTORY OF] class-name-1 [ONLY]` 按 HRLHLHPDF60M 所述执行，适用于用 COBOL 编写的类的对象；页面未说明的情况被拒绝（测试 `micro_focus_instance_of_hrlhlhpdf60m`）。
+`object-identifier-1 IS [NOT] INSTANCE OF [FACTORY OF] class-name-1 [ONLY]` 按 HRLHLHPDF60M 所述执行，适用于用 COBOL 编写的类和类库的类的对象；页面未说明的情况被拒绝（测试 `micro_focus_instance_of_hrlhlhpdf60m`）。
 
 - 对该类或其子类的实例为真（一般规则 1）；有 `ONLY` 时不包括子类（规则 3）。
 - 有 `FACTORY` 时，对该类的类对象为真（规则 2 和 4）。
@@ -161,7 +184,7 @@ NilObject 的以下方法被拒绝（clnill02）：
 
 - 有 `FACTORY` 无 `ONLY` 时子类的类对象：规则 2 只说该类本身的工厂，而规则 4 加上“and not one of its subclasses”；
 - 无 `FACTORY` 时拿类对象与任何类比较：它的元类是继承 Base 的 Behavior，而页面在这里只说实例；
-- 不是用 COBOL 编写的类库对象，如 CharacterArray，这里没有它的层次；
+- 带 `ONLY` 时内部数据类或 Association 的数据，以及带 `FACTORY` 时它们的类对象，如果属于所问的类或继承自它：它可能属于克隆，没有页面说明克隆是否就是该类本身。CobolPicX32、PicXToObject 和 CobolComp5Association 就是这样的克隆（clpi3200、clpixt00、clcmpa00），按其模板识别；
 - 作为 class-name-1 的类扩展，它向一个类添加方法，自己没有对象。
 
 在程序运行前拒绝：Micro Focus 级别 12 以下，因为这个条件从 Net Express 4.0 和 Server Express 4.0 开始（Server Express 4.0 SP1 的 lhpdf60m；Net Express 3.1 和 Server Express 2.2 SP1 的 Language Reference 中没有）；接口（interface-name-1），因为不执行接口；托管 COBOL 的 instance-of-expression，其主体是任意表达式或类型不是类名（GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16）；不是对象引用的主体。Java 和编译后的程序拒绝这个条件，并给出其页面。

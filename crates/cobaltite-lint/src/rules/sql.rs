@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use cobaltite_core::data::Tag;
 use cobaltite_core::trees::Tree;
+use cobaltite_semantics::dataflow::{own_select, query_of_with};
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::Model;
 
@@ -280,14 +281,14 @@ fn host_length(model: &Model, schema: &mut dyn Schema, found: &mut Vec<(&'static
     use std::collections::{HashMap, HashSet};
     let programs: HashSet<*const Tree> = model.programs.iter().map(|p| Rc::as_ptr(&p.node)).collect();
     for p in &model.programs {
-        // The SELECT of each cursor declared in the program, by its name.
+        // The SELECT of each cursor declared in the program, by its name: after a WITH, not one of the queries in it.
         let mut cursors: HashMap<String, Rc<Tree>> = HashMap::new();
         fn declares(node: &Rc<Tree>, root: &Rc<Tree>, programs: &HashSet<*const Tree>, out: &mut HashMap<String, Rc<Tree>>) {
             if !Rc::ptr_eq(node, root) && programs.contains(&Rc::as_ptr(node)) {
                 return;
             }
             if node.is_node_named("declareCursorStatement") {
-                if let (Some(name), Some(select)) = (node.child_named("cursorName").and_then(|c| name_of(&c)), find_node(node, "selectStatement")) {
+                if let (Some(name), Some(select)) = (node.child_named("cursorName").and_then(|c| name_of(&c)), node.child_named("queryExpression").and_then(|q| own_select(&q))) {
                     out.insert(name, select);
                 }
             }
@@ -350,12 +351,13 @@ struct Table {
     alias: Option<String>,
 }
 
+/// The tables of FROM which the database can have: a name of WITH is a query, also where the schema has a table of that name.
 fn tables_of(select: &Rc<Tree>) -> Vec<Table> {
     let mut out = Vec::new();
     let Some(from) = select.child_named("from") else { return out };
     fn walk(node: &Rc<Tree>, out: &mut Vec<Table>) {
         if node.is_node_named("tableReference") {
-            if let Some(name) = node.child_named("tableName").and_then(|n| name_of(&n)) {
+            if let Some(name) = node.child_named("tableName").filter(|n| query_of_with(n).is_none()).and_then(|n| name_of(&n)) {
                 let alias = node.child_named("correlationName").and_then(|c| name_of(&c));
                 out.push(Table { name, alias });
             }

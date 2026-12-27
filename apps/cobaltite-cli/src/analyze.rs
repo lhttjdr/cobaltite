@@ -41,7 +41,7 @@ pub fn cmd_analyze(o: &Options) -> ExitCode {
     };
     let root = o.project.clone().unwrap_or_else(|| PathBuf::from("."));
     let workspace = match Workspace::open(&root) {
-        Ok(w) => w,
+        Ok(w) => w.with_precompiler_options(&o.precompiler_options),
         Err(e) => {
             eprintln!("{}: {e}", root.display());
             return ExitCode::from(2);
@@ -1224,9 +1224,10 @@ fn shared_names_of(entries: &[(String, IndexJob)], threads: Option<usize>, tool:
 
 /// The program files of the project in `folder`, each by its canonical path (symbolic links,
 /// `.` and `..` resolved; on Windows the case of the file system), with its unit, and the
-/// [`shared_names_of`] its units. For the ids of `run --coverage`, which must be those of `analyze`.
-pub(crate) fn project_shared_names(folder: &Path) -> Result<(BTreeMap<PathBuf, String>, BTreeMap<String, Vec<String>>), String> {
-    let workspace = Workspace::open(folder).map_err(|e| e.to_string())?;
+/// [`shared_names_of`] its units. For the ids of `run --coverage`, which must be those of `analyze`. With the
+/// options of Pro*COBOL of the command line.
+pub(crate) fn project_shared_names(folder: &Path, precompiler_options: &[String]) -> Result<(BTreeMap<PathBuf, String>, BTreeMap<String, Vec<String>>), String> {
+    let workspace = Workspace::open(folder).map_err(|e| e.to_string())?.with_precompiler_options(precompiler_options);
     let root = workspace.project().root().to_path_buf();
     let entries = job_entries(&workspace, &root);
     let names = shared_names_of(&entries, None, &index_cache::tool(), &kept_of(&root))?;

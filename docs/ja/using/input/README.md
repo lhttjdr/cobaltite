@@ -68,6 +68,8 @@ WS-RATE = 1.0825
 
 プログラムが問い合わせた環境変数が `environment` になければ、実行は止まります。設定されていない変数は `false` と書きます：`environment = { "SEC-ENV" = false }`。メッセージもそう示します。
 
+Cobaltite 自身の環境にある ORACLE_HOME は Pro\*COBOL に影響します。その Oracle の `pcbcfg.cfg` のオプションが効くため、同じプログラムでも、これが設定されたマシンでは結果が変わったり、拒否されたりすることがあります。ファイルの確かめ方、上書きのしかた、使わない方法は [ORACLE_HOME が設定されている場合](procobol-options.md#procobol-oracle-home) を参照してください。
+
 プログラムが書き出すファイルは実際に書き出されます。`DISPLAY` は、画面を除き、記述によって変わりません。
 
 ## ソースのエンコーディング
@@ -369,7 +371,7 @@ Micro Focus の `CHARSET"EBCDIC"` では、テキストと数値はすべての�
 
 ## OpenTP1
 
-記述に `[opentp1]` があると、`cobaltite run` は日立 OpenTP1 の `CALL` インタフェースの一部を実行します。記述が答えるか、実行中のサービスプログラムが処理するサービスへの RPC、SPP のメインループ、トランザクション、排他制御、メッセージログ、ユーザジャーナル、DAM ファイル、TAM テーブルです。それ以外のプログラムと要求コードは、ページを示して拒否します。`[opentp1]` がなければ、今までどおり各呼び出しに、存在しないプログラムの呼び出しと同じように答えられます（[呼び出し](#呼び出し)）。ステータスコードは `sets` に書きます。探した記録は [evidence.md](../../evidence/README.md#hitachi-opentp1) にあります。
+記述に `[opentp1]` があると、`cobaltite run` は日立 OpenTP1 の `CALL` インタフェースの一部を実行します。記述が答えるか、実行中のサービスプログラムが処理するサービスへの RPC、SPP のメインループ、トランザクション、排他制御、メッセージログ、ユーザジャーナル、DAM ファイル、TAM テーブル、[XATMI と TX](#opentp1-xatmi) の呼び出しです。それ以外のプログラムと要求コードは、ページを示して拒否します。`[opentp1]` がなければ、今までどおり各呼び出しに、存在しないプログラムの呼び出しと同じように答えられます（[呼び出し](#呼び出し)）。ステータスコードは `sets` に書きます。探した記録は [evidence.md](../../evidence/README.md#hitachi-opentp1) にあります。
 
 ```toml
 [opentp1]
@@ -422,7 +424,7 @@ key-in-data = true          # -s なら false。プログラムのレコード�
 一回の実行は、SUP や RPC のクライアントのような OpenTP1 の一つのプロセスです。ステータスコードはページのとおりです。
 
 - **CBLDCRPC**（'OPEN    '、'CLOSE   '、'CALL    '。PCBL0124、PCBL0115、PCBL0114）。OPEN をもう一度呼ぶと、失敗した OPEN の後でも 00302。そのときも CLOSE は呼び出し、00000 になります。一度も OPEN を呼んでいない CALL は 00302、データ名 C か要求コードが正しくなければ 00301。C は 0（同期応答型）、1（非応答型。I と J は設定しない）、4（連鎖）で、どれも 32 を加えられます。I より長い応答は 00309、トランザクションの一部なら 00326。1 バイトもない応答と 1 MB を超える応答は 00319。非応答型では I を無視します。0 でも 1 MB を超えても同じです（PCBL0114、(1)）。連鎖 RPC（C = 4）がトランザクションの一部として続いているサービスグループへの、32 を加えた CALL は 00367。トランザクションの終わり、またはそのグループへの同期応答型の CALL（オペランド `rpc_extend_function` がない場合）で連鎖は終わります。
-- **失敗した OPEN は呼び出したものと数えます**。どのプログラムにもこの一つの読み方を使います。OPEN をもう一度呼ぶと 00302、CLOSE は 00000。ほかのプログラムは拒否します（`UTP001`）。CALL の 00302、CBLDCLOG の 01901、CBLDCJNL の 01105 は、OPEN を呼び出していないときのコードだからです。
+- **失敗した OPEN は呼び出したものと数えます**。どのプログラムにもこの一つの読み方を使います。OPEN をもう一度呼ぶと 00302、CLOSE は 00000。TXOPEN 以外のほかのプログラムは拒否します（`UTP001`）。CALL の 00302、CBLDCLOG の 01901、CBLDCJNL の 01105 は、OPEN を呼び出していないときのコードだからです。
 - **CALL がトランザクションの一部になる**のは、トランザクション中に、32 を加えずに、トランザクション属性のあるグループを呼んだときです（PCBL0114、3000-3-D51-A0 の PROG0061）。その CALL が 00311、00317、00319、00323 から 00326 のどれかを返すと、トランザクションはロールバックしかできません。C-COMMIT と U-COMMIT は 00902（PCBL0140、PCBL0144）、C-ROLL と U-ROLL は 00000 です。
 - **CBLDCADM('COMPLETE')**（PCBL0034）：00000。Z が 0 でなければ 01831、開始の完了を報告した後なら 01833。
 - **CBLDCTRN**（'BEGIN   '、'C-COMMIT'、'C-ROLL  '、'U-COMMIT'、'U-ROLL  '、'INFO    '。PCBL0139 から PCBL0145）。トランザクション中の BEGIN と、トランザクション外のコミットやロールバックは 00905。C-COMMIT と C-ROLL は次のトランザクションを開始し、U-COMMIT と U-ROLL は開始しません。INFO はトランザクション中なら 00001、外なら 00000。正しくない要求コードは 00908。
@@ -466,7 +468,7 @@ key-in-data = true          # -s なら false。プログラムのレコード�
 - **非応答型 RPC**（C = 1）でも、CALL の時点で実行します。そのため、表示する内容は常に同じ位置に出ます。応答の領域と長さはありません。
 - **サービスグループは独立したプロセス**です（PCBL0114、(9)）。そのプログラムは自分の記憶域、EXTERNAL レコード、ファイルを持ちます。記憶域は次のサービスまで残りますが、INITIAL プログラムでは残りません（PCBL0030）。ファイルは実行の終わりに閉じます。
 - **そのメインプログラムは実行しません**。ソースになくてもかまいません。PCBL0029 では、メインプログラムが CBLDCRSV('MAINLOOP') の前にプロセスを初期化できますが、それは起こりません。プロセスの開始時に、実行のメッセージがそれを示します：`OpenTP1: the process of the service group SVGRP starts without its main program: …`
-- **一つのプロセスが開いているファイル**を別のプロセスも開くとき（SORT の USING と GIVING も含みます）：どちらも読むだけなら共有します。そうでなければ、Net Express 3.0 と Server Express 1.0 以降の Micro Focus では、一つの実行単位の中と同じく、二つめの OPEN の状態が 9/065 になります（[execution.md](../../dialects/compatibility/execution.md) を参照）。レコードごとのロックが必要な `AUTOLOCK`、`FILESHARE`、`MS` のときと、ほかの版と方言では、そこで実行を拒否します。閉じたファイルはどのプロセスからも使えます。
+- **一つのプロセスが開いているファイル**を別のプロセスも開くとき（SORT の USING と GIVING も含みます）：どちらも読むだけなら共有します。そうでなければ、Net Express 3.0 と Server Express 1.0 以降の Micro Focus では、一つの実行単位の中と同じく、二つめの OPEN の状態が 9/065 になります（[execution.md](../../dialects/compatibility/execution.md) を参照）。`AUTOLOCK`、`FILESHARE`、`MS`、`LOCK MODE`、`SHARING` でレコードごとのロックが必要なときと、ほかの版と方言では、そこで実行を拒否します。閉じたファイルはどのプロセスからも使えます。
 - **失敗したサービスプログラム**は、その位置を示して実行を終わらせます。OpenTP1 ならそのプロセスを終わらせて続けます。クライアントは 00307、`watch_time` が無限なら 00314、オペランド `rpc_extend_function` を指定していれば 00378 を受け取り（PCBL0114、(3) と (7)）、C = 1 では何も受け取りません。記述のサービスに `status` を書けば、クライアントにそのようなコードを返せます。
 - **トランザクション。**クライアントのトランザクションの一部として呼ばれると、そのブランチになります。INFO は 00001、BEGIN とほかの終了の要求は 00905、U-ROLL は 00000 で、その後トランザクションはロールバックしかできません（PCBL0139 から PCBL0145）。それ以外ではトランザクションの外にあり、自分のトランザクションを持てます。
 - **すでにロールバックしかできないトランザクション中の CALL** も、ほかと同じようにサービスを実行し 00000 になります。これは私たちの読み方です。PCBL0114 はこの場合の別のコードを示していません。
@@ -479,22 +481,185 @@ CBLDCRSV('MAINLOOP')（PCBL0129）。実行自身が SPP のとき（PCBL0029）
 - 各要求がクライアントに返すものは実行のメッセージに出します：`OpenTP1: the service ADDUP of the group SPPGRP gives its client 00000, 5 bytes: HELLO`。印字できる ASCII でないバイトは `X"00FF"` のように書きます。
 - 前に OPEN がないか、すでに呼び出していれば 00302。データ名 C が 0 でないか、要求コードが正しくなければ 00301。
 
+<a id="opentp1-xatmi"></a>XATMI と TX、X/Open の呼び出し（PCBL0163 から PCBL0188）：TPCALL、TPSVCSTART、TPRETURN と TX のすべての呼び出しを実行します。領域の登録集は内蔵していて、サービスプログラムを終える TPRETURN もあります。これらを使うプログラムでは、記述に次のものが必要です：
+
+- **TPCALL には**、各サービスを `[[opentp1.xatmi-services]]` に、X_COMMON の各レコードの長さを `[[opentp1.records]]` に書きます。どちらもプログラムからはわかりません。
+- **TX には**、`atomic-update` を書きます。プログラムが TXOPEN を呼ぶときは不要です。
+- **`xatmi-services` があって TXINFORM を呼ぶときは**、`trn-expiration-time` を書きます。OpenTP1 は XATMI に 0 以外の値を求めています（PROG0190）。`xatmi-services` がないときは、指定がなければ 0 です。
+
+例、`orders.toml`：
+
+```toml
+format = 1
+
+[opentp1]
+atomic-update = true           # UAP にトランザクション属性があり、TXOPEN を呼ばなくてよい
+trn-expiration-time = 180      # trn_expiration_time：TXSETTIMEOUT までの TXINFORM の値。XATMI では 0 以外
+
+[[opentp1.records]]            # X_COMMON のレコード
+subtype = "order"              # その SUB-TYPE
+length = 14                    # そのバイト数
+
+[[opentp1.xatmi-services]]
+name = "STOCK"                 # SERVICE-NAME、1 から 15 文字。一つのサービスだけが使う
+group = "STOCKGRP"             # サービスグループ。CBLDCRPC のサービスは入れない
+accepts = ["X_COMMON order"]   # service 句の型。ALL は ["ALL"]、void は []
+program = "STOCKPGM"           # 実行中のサービスプログラムの PROGRAM-ID
+atomic-update = true           # サービスグループのもの。CBLDCRPC と同じで、指定がなければ true
+
+[[opentp1.xatmi-services]]
+name = "PRICE"
+group = "PRICEGRP"
+accepts = ["X_OCTET"]
+answer = "000980"              # プログラムなしでサービスが返すもの。または answer-hex
+type = "X_OCTET"               # その型。指定がなければ X_OCTET。または "X_COMMON order"
+appl-code = 0                  # APPL-RETURN-CODE。指定がなければ 0
+fail = false                   # true：TPESVCFAIL
+
+[[opentp1.xatmi-services]]
+name = "CLOSED"
+group = "CLOSEDGRP"
+accepts = ["ALL"]
+status = "TPESYSTEM"           # または TPENOENT、TPEOS、TPEPROTO、TPESVCERR、TPETIME
+rollback-only = true           # TPESYSTEM だけに使い、そこでは必須：トランザクションがロールバックしかできなくなるか
+```
+
+クライアント、`CLIENT.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CLIENT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RPC-AREA.
+          02 RPC-CODE PIC X(8).
+          02 RPC-STATUS PIC X(5).
+          02 FILLER PIC X(3).
+          02 RPC-FLAGS PIC S9(9) COMP VALUE 0.
+       01 TX-RETURN-STATUS.
+          COPY TXSTATUS.
+       01 TPSVCDEF-REC.
+          COPY TPSVCDEF.
+       01 ORDER-TYPE.
+          COPY TPTYPE.
+       01 ORDER-REC.
+          02 ORDER-ITEM PIC X(10) VALUE 'APPLES'.
+          02 ORDER-COUNT PIC 9(4) VALUE 12.
+       01 REPLY-TYPE.
+          COPY TPTYPE.
+       01 REPLY-REC.
+          02 REPLY-ITEM PIC X(10).
+          02 REPLY-COUNT PIC 9(4).
+       01 TPSTATUS-REC.
+          COPY TPSTATUS.
+       PROCEDURE DIVISION.
+           MOVE 'OPEN' TO RPC-CODE
+           CALL 'CBLDCRPC' USING RPC-AREA
+           CALL 'TXBEGIN' USING TX-RETURN-STATUS
+           INITIALIZE TPSVCDEF-REC ORDER-TYPE REPLY-TYPE TPSTATUS-REC
+           MOVE 'STOCK' TO SERVICE-NAME
+           MOVE 'X_COMMON' TO REC-TYPE OF ORDER-TYPE
+           MOVE 'order' TO SUB-TYPE OF ORDER-TYPE
+           MOVE 14 TO LEN OF ORDER-TYPE LEN OF REPLY-TYPE
+           CALL 'TPCALL' USING TPSVCDEF-REC ORDER-TYPE ORDER-REC
+               REPLY-TYPE REPLY-REC TPSTATUS-REC
+           IF TPOK
+               CALL 'TXCOMMIT' USING TX-RETURN-STATUS
+               DISPLAY 'LEFT ' REPLY-COUNT
+           ELSE
+               CALL 'TXROLLBACK' USING TX-RETURN-STATUS
+               DISPLAY 'NO STOCK'
+           END-IF
+           MOVE 'CLOSE' TO RPC-CODE
+           CALL 'CBLDCRPC' USING RPC-AREA
+           STOP RUN.
+```
+
+サービスプログラム、`STOCKPGM.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STOCKPGM.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 STOCK-LEFT PIC 9(4) VALUE 100.
+       01 TPSVCDEF-REC.
+          COPY TPSVCDEF.
+       01 TPTYPE-REC.
+          COPY TPTYPE.
+       01 DATA-REC.
+          02 ORDER-ITEM PIC X(10).
+          02 ORDER-COUNT PIC 9(4).
+       01 TPSTATUS-REC.
+          COPY TPSTATUS.
+       01 TPSVCRET-REC.
+          COPY TPSVCRET.
+       PROCEDURE DIVISION.
+           MOVE 14 TO LEN
+           CALL 'TPSVCSTART' USING TPSVCDEF-REC TPTYPE-REC DATA-REC
+               TPSTATUS-REC
+           MOVE 0 TO APPL-CODE
+           IF ORDER-COUNT > STOCK-LEFT
+               SET TPFAIL TO TRUE
+           ELSE
+               SUBTRACT ORDER-COUNT FROM STOCK-LEFT
+               MOVE STOCK-LEFT TO ORDER-COUNT
+               SET TPSUCCESS TO TRUE
+           END-IF
+           COPY TPRETURN.
+```
+
+コマンド：
+
+```
+cobaltite run --preprocess --dialect MF --input orders.toml CLIENT.cbl STOCKPGM.cbl
+```
+
+表示：
+
+```
+LEFT 0088
+```
+
+呼び出しの動作：
+
+- **TPCALL**（PCBL0168）は TP-STATUS を返します。TPOK と TPESVCFAIL では、応答とその型と LEN、APPL-RETURN-CODE も返します。OTPTYPE-REC の LEN より長い応答は切り捨て、TPTRUNCATE になります。ほかのステータスでは TP-STATUS だけが変わります。
+  - 0 でも 1 でもないフラグ、SERVICE-NAME なし、OTPTYPE-REC の 1 未満の LEN、入力の負の LEN は TPEINVAL です。
+  - サービスが受け取らない型は TPESYSTEM です。トランザクション中なら、TPNOTRAN でも、ロールバックしかできなくなります。型なしでデータを送らないのは REC-TYPE が SPACES のときだけで、LOW-VALUES や前に空白のある名前は誤った型です。
+  - TPNOCHANGE で応答が別の型なら TPEOTYPE、`atomic-update = false` のグループをトランザクション中に TPTRAN で呼ぶと TPETRAN です。
+- **サービスプログラム**（PCBL0176、PCBL0174）にパラメタはありません。最初に TPSVCSTART を呼んで入力を受け取り、TPRETURN で終わります。そのあとに置けるのは EXIT PROGRAM か GOBACK だけです。TPRETURN なしで終わると、クライアントは TPESVCERR になります。プロセスは[上の](#opentp1) CBLDCRPC と同じで、独自の記憶域とファイルを持ち、グループに一つで、メインプログラムは実行しません。
+- **トランザクション。**TPTRAN では、サービスはクライアントのトランザクションのブランチです。その TPESVCFAIL、TPESVCERR、TPEOTYPE のあとはロールバックしかできず、TXCOMMIT は TX-ROLLBACK になります。TPNOTRAN のときとトランザクションの外では、サービスは自分のトランザクションを持てます。
+- **TX**（PCBL0180 から PCBL0188）。トランザクションは CBLDCTRN のものと同じなので、CBLDCRPC、CBLDCLCK、CBLDCDAM、CBLDCTAM も加わります。
+  - CBLDCRPC('OPEN    ') の前の TXOPEN は TX-ERROR です（PROG0197）。TXOPEN を呼ぶ UAP にトランザクション属性は要りません（PROG0196）。どちらもないときと TXCLOSE のあとは、ほかの呼び出しは TX-PROTOCOL-ERROR です。
+  - トランザクション中の TXBEGIN と TXCLOSE、外での TXCOMMIT と TXROLLBACK、ブランチでの TXCOMMIT は TX-PROTOCOL-ERROR です。ブランチでの TXROLLBACK のあとは、トランザクションはロールバックしかできません。
+  - TXSETTRANCTL で TX-CHAINED にすると、TXCOMMIT と TXROLLBACK は次のトランザクションを始めます。TXSETCOMMITRET が受け付けるのは TX-COMMIT-COMPLETED だけで、もう一つの値は TX-NOT-SUPPORTED です。
+  - TXINFORM はトランザクション中なら 1、外なら 0 です。XID-DATA は実行の中でのトランザクションとブランチの番号で、OpenTP1 の識別子ではありません。
+- **時間は監視しません**：TRANSACTION-TIMEOUT もブロッキングタイムアウトも、何も終わらせません。`status = "TPETIME"` を書くと、クライアントはブロッキングタイムアウトになります。
+
 実行を止めるもの：
 
-- **開始前**：実行するプログラムの中にないか、実行が始まるプログラムである `program`。`[mq]` と、実行自身のものでないグループの `program` の組み合わせ。そのような `program` があり、実行のどれかのプログラムに `EXEC SQL`、`EXEC CICS`、`EXEC DLI`、通信機能があるもの（そのプロセスに独自のものが必要なため）。`EXEC SQL` のある実行での `in-transaction` の要求。まだ実行しない（CBLDCMCF、TPCALL、TPRETURN、TPSVCSTART と TX の呼び出し）か、実行しない（CBLDCADT、CBLDCDMB、CBLDCIST、CBLDCJUP、CBLDCPRF、CBLDCRAP、CBLDCRTS、CBLDCUTO、CBLDCXAT、TPACALL、TPGETRPLY、TPCANCEL、TPADVERTISE、TPUNADVERTISE、TPCONNECT、TPDISCON、TPSEND、TPRECV）プログラムの、定数による `CALL`。データが EBCDIC の実行単位も同じです。コードを ASCII として読むためです。
+- **開始前**：実行するプログラムの中にないか、実行が始まるプログラムである `program`。`[mq]` と、実行自身のものでないグループの `program` の組み合わせ。そのような `program` があり、実行のどれかのプログラムに `EXEC SQL`、`EXEC CICS`、`EXEC DLI`、通信機能があるもの（そのプロセスに独自のものが必要なため）。`EXEC SQL` のある実行での `in-transaction` の要求。まだ実行しない（CBLDCMCF）か、実行しない（CBLDCADT、CBLDCDMB、CBLDCIST、CBLDCJUP、CBLDCPRF、CBLDCRAP、CBLDCRTS、CBLDCUTO、CBLDCXAT、TPACALL、TPGETRPLY、TPCANCEL、TPADVERTISE、TPUNADVERTISE、TPCONNECT、TPDISCON、TPSEND、TPRECV）プログラムの、定数による `CALL`。データが EBCDIC の実行単位も同じです。コードを ASCII として読むためです。
 - **呼び出しの時点**（要求コードはそのときにわかるため）：拒否する要求コード（CBLDCRPC の POLLANYR、DISCARDF、DISCARDS、GETERDES、CLTSEND、GETCLADR、GETGWADR、GETSVPRI、SETSVPRI、GETWATCH、SETWATCH、SVRETRY、CBLDCADM の COMMAND、STATUS、CBLDCTRN の RMSELECT、CBLDCDAM の HOLD、RLES、CBLDCTAM の GST、INFO）、非同期応答型 RPC（C = 2）、ドメイン修飾したサービスグループ（256 を加算）、1 MB を超える入力や応答、`services` が答えないサービス、非応答型の CALL が返すことのない `status`（PCBL0114、(9)）、上のプログラムの一意名による呼び出し。
 - **呼び出しの時点**、プログラムがページの規則に反し、ページがそのステータスコードを示していないとき。これらは[マニュアルで定まらない点](../../unspecified-behaviour.md#登録済みの点)で、どのレベルでも拒否します：成功した CBLDCRPC('OPEN    ') が前にない呼び出し（`UTP001`、PCBL0124）、CBLDCRPC('CLOSE   ') の後の、要求コードを問わない呼び出し（`UTP002`、PCBL0115）、`atomic-update = false` での CBLDCTRN（`UTP003`、PCBL0139）、パラメタの数の違い（`UTP004`）、ページのデータ名より短いパラメタ（`UTP005`、PCBL0027）。
+- **XATMI と TX の呼び出しの時点**、ページが禁じているか、ページで定まらないもの。これもどのレベルでも拒否します：
+  - `UTP024`：一つのプロセスでの CBLDCTRN と TX。併用できません（PROG0197）。TXCLOSE と TXINFORM を含む、TX の九つの呼び出しすべてです。
+  - `UTP025`：トランザクション中の TXOPEN（PCBL0163）。
+  - `UTP026`：LEN が 0 の X_OCTET のレコード。`accepts = []` のサービスへのものを除きます（PCBL0168、PCBL0174）。
+  - `UTP027`：CBLDCRPC が呼んだサービスプログラムでの TPSVCSTART と TPRETURN（PCBL0215）。
+  - `UTP028`：サービスプログラムが呼んだプログラムでの TPRETURN と、TPRETURN のあとの、サービスプログラムの終わり以外のすべての処理。REWRITE や DISPLAY など（PCBL0174、PROG0192）。
+  - `UTP029`：TPNOCHANGE で、応答が別の型で、データがないか TPFAIL のとき（PCBL0168）。
+- **XATMI と TX の呼び出しの時点**、記述にないか、実行ができないもの：`xatmi-services` にないサービス。`records` にない X_COMMON のレコード（`["ALL"]` のサービスへのものと TPRETURN のもの）。500000 バイトを超えるレコード（PROG0190）。トランザクション中か TPNOTIME での `status = "TPETIME"`（PCBL0168）。`atomic-update` がないときと、`atomic-update = false` のグループのサービスプログラムでの、TXOPEN なしの TX（PROG0196）。`xatmi-services` があって `trn-expiration-time` がないときの TXINFORM（PROG0190）。`requests` にある XATMI のサービスは、まだないものとして、記述を読むときに拒否します。
 - **サービスプログラムの中、またはサービスプログラムについて**、PCBL0030 が禁じているか述べていないもの。これもどのレベルでも拒否します：
   - `UTP006`：STOP RUN のような、実行単位を終わらせる文。
   - `UTP007`：CBLDCRPC の OPEN と CLOSE、CBLDCADM の COMPLETE、CBLDCRSV の MAINLOOP。
-  - `UTP008`（実行の開始前）：ページの四つと異なるパラメタ。
+  - `UTP008`（実行の開始前）：ページの四つと異なるパラメタ。XATMI のサービスプログラムでは、あらゆるパラメタ（PCBL0176）。
   - `UTP009`：長さを超えた入力の使用、クライアントの長さを超えた応答の領域の使用、非応答型 RPC での応答やその長さの使用。
   - `UTP010`：設定する前の応答の領域の使用。応答の一部になる場合も含みます。
   - `UTP011`：開始したまま終わらせないトランザクション、またはトランザクション中の CBLDCRSV('MAINLOOP')（PCBL0129）。
 - **CBLDCDAM と CBLDCTAM の呼び出しの時点**、そのページで定まらないもの、`UTP012` から `UTP023` の点。`UTP015` は一つの読み方でだけ `dam_update_block` に数えるブロックで、どの読み方でも超えないほど `dam-update-block` が大きければ生じません。受け入れられるのはハッシュ形式の順序 `UTP018` だけで、`--unspecified UTP018=unguaranteed` がキーの順序を使います。
 - **CBLDCDAM と CBLDCTAM の呼び出しの時点**、記述が示していないもの：`dam`、`tam`、`atomic-update`、STAT のための `physical-name`。TAM テーブルの名前での DAM の呼び出し（PROG0158）も拒否します。
 - **呼び出しの時点**、記述が `atomic-update` を示していないときの CBLDCTRN（PCBL0139）。
-- **呼び出しの時点**、実行が正確にはできないもの：`EXEC SQL` のある実行でのトランザクションの終了（そのデータベースはトランザクションのリソースマネジャになるため）。記述に `requests` がないときの CBLDCRSV('MAINLOOP')。222 バイトを超えるメッセージログの文字列（OpenTP1 は Linux で 444 バイト、それ以外の OS で 222 バイトまで、PCBL0073）。
+- **呼び出しの時点**、実行が正確にはできないもの：`EXEC SQL` のある実行での、CBLDCTRN か TX によるトランザクションの終了（そのデータベースはトランザクションのリソースマネジャになるため）。記述に `requests` がないときの CBLDCRSV('MAINLOOP')。222 バイトを超えるメッセージログの文字列（OpenTP1 は Linux で 444 バイト、それ以外の OS で 222 バイトまで、PCBL0073）。
 - **最初の変更の時点**：`EXEC SQL` のある実行での、回復対象の DAM ファイル（'U' の REWT、WRIT）または TAM テーブル（MFY、MFYS、STR、ERS、ERSR と、長いレコード用の形）の変更。そのトランザクションをどう終わらせることもできないためです。呼び出しが何かを変更するかどうかは、実行の前ではなく、そのときにわかります。それまでに実行がしたことは残ります：`EXEC SQL` がコミットした行、出力、ファイル、`recoverable = false` の DAM ファイルのブロック。このような実行でも、読み込み、取り消し、回復対象外の DAM ファイルは使えます。
 
 コンパイルしたプログラムと Java に翻訳したプログラムは、まだないものとして、開始前に `[opentp1]` を拒否します。方言 HITACHI のプログラムは、実行の規則がわかるまで `cobaltite run` が全体を拒否する（HITACHI-run.toml）ので、これらの呼び出しは `--dialect MF` のような他の方言の規則で実行します。
@@ -537,6 +702,125 @@ CBLDCRSV('MAINLOOP')（PCBL0129）。実行自身が SPP のとき（PCBL0029）
 - **メッセージ。**`SEND`、`REPLY`、`SENDRECV`、`SENDSYNC`、`RECVSYNC`、`RESEND` の形式はプロトコル編にあります：「形式については，マニュアル「OpenTP1 プロトコル」の該当するプロトコル編を参照してください」（PCBL0088）。TCP/IP では TCPI0068 から TCPI0086 です。
 - **XATMI と TX。**X/Open の COBOL の呼び出し：`TPCALL` などは TPSVCDEF、TPTYPE、TPSTATUS を使い（PCBL0163、PCBL0168）、TX の呼び出しは TX-RETURN-STATUS を使います。その値は TX-OK 0、TX-ROLLBACK -2 などです（PCBL0179）。
 - **DML。**MCF は、OpenTP1 独自の句（`FOR … STORAGE`、`JOURNAL`、`PROGRAM`、`COMMAND`、`MAP NAME`、`SYNCHRONOUS MODE` など）を持つ通信節と、`RECEIVE`、`SEND`、`DISABLE`、`COMMIT`、`ROLLBACK [WITH STOPPING]` の文でも使えます。TP1/Server Base だけです（PCBL0149）。これが規格の通信モジュールでないというのは推論です。PCBL0149 は両者を比べていませんが、ANSI X3.23-1985 の CD 記述項（XIV-2 から XIV-4、Communication Description Entry、形式 1 から 3）にはこれらの句がなく、このモジュールには `COMMIT` も `ROLLBACK` もありません。
+
+## 別の実行が開いているファイル（Micro Focus）
+
+Micro Focus のプログラムが、別の実行が開いているファイルを開くと、`OPEN` のファイル状態が 9/065 になるか、実行がそこで終わります。規則は [1 つの Micro Focus 相対ファイルまたは索引ファイルを使う 2 つの実行](../../dialects/compatibility/execution.md#1-つの-micro-focus-相対ファイルまたは索引ファイルを使う-2-つの実行)にあります。状態 9/065 は、文字 `9` と値 65 のバイトで、`X"3941"` です。
+
+レコード順ファイルで影響を受けるプログラムは次のとおりです。「句」は `LOCK MODE IS MANUAL` か `AUTOMATIC` です。句のないファイルでは、指令 `RM"ANSI"` を `AUTOMATIC` とみなします。
+
+| この実行 | 別の実行 | 結果 |
+| --- | --- | --- |
+| 句のある `I-O` か `EXTEND`（共通のログなど） | 句か `AUTOLOCK` のある `I-O` か `EXTEND` | 後から開いた実行が終了コード 3 で終わる |
+| 句のある `INPUT` | 句か `AUTOLOCK` のある `I-O` か `EXTEND` | 同じ |
+| 句か `SHARING` のある `INPUT` | 句のない `I-O`、`EXTEND`、`OUTPUT` | 後から開いたほうが 9/065 |
+| 句のある `I-O` か `EXTEND` | 句も `AUTOLOCK` もないすべてのモード（`INPUT` も） | 後から開いたほうが 9/065 |
+| `LOCK MODE IS EXCLUSIVE`、または `OPEN ... WITH LOCK` | すべて | 後から開いたほうが 9/065 |
+| 句なし | 句なし | どちらも 00。まだ互いに分けていないため、一方が書いたものを他方が上書きすることがある |
+
+`LINE SEQUENTIAL` のファイルでは `LOCK MODE` は何もしないので、句のないファイルとして扱います。`"ANSI"` のない指令 `RM` は、`ORGANIZATION SEQUENTIAL` と書いたものも含め、すべての順ファイルを行順にします。`OPEN ... WITH LOCK` はこれらのファイルでも有効です。
+
+終了コード 3 のときのメッセージは `not supported: OPEN EXTEND of the file LOG-FILE (app.log), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open` で始まります。これにはレコードごとのロックが必要ですが、順ファイルにはまだありません。
+
+設定のしかた：
+
+- **複数の実行が書くログなどのファイル**。それぞれの実行で `WITH LOCK` を付けて開き、下の例のように、状態が 9/065 の間はやり直します。レコード順でも行順でも、`RM` でも `RM"ANSI"` でも、どちらもない場合でも安全です。ただし `SHARING` 句は `WITH LOCK` より優先するので、書かないでください。`OPTIONAL` があると、最初の実行がファイルを作ります（状態 05）。`RM` や `RM"ANSI"` では、これがないと `OPEN EXTEND` は拒否されます。レベル 19（`MF:19`）より前では、下の例のように `RM` か `RM"ANSI"` と `FILE STATUS` があるプログラムは、実行の前に拒否されます。100 回のやり直しはすぐに終わります。別の実行がファイルをもっと長く使う場合は、回数ではなく時間でループを終えてください。
+- **書く側の終わりを待てる、読むプログラム**。`WITH LOCK` を付けて開き、同じ方法でやり直します。
+- **別の実行が書いている間に読むプログラム**。どちらの実行にも句、`LOCK MODE IS EXCLUSIVE`、`SHARING`、`WITH LOCK`、`RM"ANSI"` がない場合だけ可能です。読む側の句だけを外すと 9/065 になります。古いレコードや途中までのレコードを読むこともあります。書く側にロックが必要なら、1 レコードごとにファイルを閉じるか、実行ごとに別のファイルへ書いてください。
+
+```cobol
+       SELECT OPTIONAL LOG-FILE ASSIGN TO "app.log"
+           ORGANIZATION SEQUENTIAL
+           FILE STATUS IS LOG-STATUS.
+      *> ...
+       01 LOG-STATUS PIC X(2).
+       01 TRIES PIC 9(3).
+      *> PROCEDURE DIVISION では：
+           PERFORM WITH TEST AFTER VARYING TRIES FROM 1 BY 1
+               UNTIL LOG-STATUS NOT = X"3941" OR TRIES = 100
+               OPEN EXTEND LOG-FILE WITH LOCK
+           END-PERFORM
+           IF LOG-STATUS = X"3941"
+               DISPLAY "app.log is in use"
+```
+
+## 1 つの実行が 2 度開くファイル（Micro Focus）
+
+1 つの実行は、1 つの相対ファイルまたは索引ファイルを 2 つの `SELECT` で開けます。1 つのプログラムの中でも、2 つのプログラムでもかまいません。2 つ目の `OPEN` が成功するかどうかは、ロックの句と指令で決まります。成功した場合、一方がロックしたレコードに対して、もう一方のファイル状態は 9/068 になります。文字 `9` と値 68 のバイトで、`X"3944"` です。規則は [Micro Focus のレコードのロック](../../dialects/compatibility/execution.md#micro-focus-のレコードのロック)にあります。
+
+プログラムの動きは、そのファイルに何を設定したかで決まります。どちらのファイルも相手を許す必要があるので、両方に設定してください。`OUTPUT` と `EXTEND` は常にファイルを独占します：
+
+| 設定 | 2 つ目の `OPEN` | ロックされるレコード |
+| --- | --- | --- |
+| 何もなし | 9/065。両方が `INPUT` の場合を除く | なし |
+| `LOCK MODE IS EXCLUSIVE` | 9/065。`INPUT` でも同じ | なし |
+| `AUTOLOCK` または `FILESHARE` | 00 | `I-O` で開いたファイルが最後に読んだもの。そのファイルに対する次の文まで |
+| `LOCK MODE IS AUTOMATIC` | 00 | 同じ。`LOCK ON MULTIPLE RECORDS` があれば読んだものすべて。`UNLOCK`、`COMMIT`、`ROLLBACK`、`CLOSE` まで |
+| `LOCK MODE IS MANUAL` | 00 | `WITH LOCK` か `WITH KEPT LOCK` で読んだものだけ |
+| `WRITELOCK`（`FILESHARE` も設定する） | ない場合と同じ | 書いたものも。ただし `LOCK ON MULTIPLE RECORDS` がある場合だけ |
+| `RETRYLOCK`（`RM` も設定する） | ない場合と同じ | 同じ。`READ` はロックされたレコードを待ち、そこで実行が終わる（下を参照） |
+
+ロックされたレコードに対して、もう一方のファイルの `READ`、`REWRITE`、`DELETE` は 9/068 になり、何も書きません。`FILE STATUS` のないプログラムは `failed with the status 9/068` で終わります。**`AT END` だけを調べる `READ NEXT` のループは終わりません**。9/068 はファイルの終わりではなく、次の `READ NEXT` はまた同じレコードに来るからです。
+
+設定のしかた：
+
+- **読むだけのファイル**。`INPUT` で開き、`WITH IGNORE LOCK` で読みます。ロックされたレコードも読めます。索引ファイルと、順に読む相対ファイルで使えます。文を変えたくない場合は、プログラムを `NODETECTLOCK` でコンパイルします。何もロックしない `READ` は、ロックされたレコードも読むようになります。
+- **レコードを変更するファイル**。`LOCK MODE IS MANUAL` を設定し、`WITH LOCK` で読み、下の例のように `X"3944"` を調べます。1 つの実行の中でやり直しても効果はありません。ロックは、もう一方のファイルが次の文を実行するまで残るからです。`REWRITE` はレコードのロックを解除します。
+- **ファイルを独占する**。`LOCK MODE IS EXCLUSIVE` を設定するか、句と指令を外します（`NOAUTOLOCK`、`NOFILESHARE`）。2 つ目の `OPEN` は 9/065 になり、`READ` が 9/068 になることはありません。
+- **`RETRYLOCK` か `RM` を使う場合**。その後に `NORETRYLOCK` を付けます。`FILE STATUS` と、そのファイルを指定した `USE` があるプログラムでは、次の 2 つの場合は `READ` が待たないので不要です。3.0（レベル 19）以降の `RM` と、2.3 までの `RETRYLOCK` です。レベル 18 までは `RM` での `FILE STATUS` を拒否します。
+
+```cobol
+       SELECT CUSTOMERS ASSIGN TO "customers.dat"
+           ORGANIZATION INDEXED ACCESS DYNAMIC
+           RECORD KEY CUSTOMER-ID
+           LOCK MODE IS MANUAL
+           FILE STATUS IS CUSTOMER-STATUS.
+      *> ...
+       01 CUSTOMER-STATUS PIC X(2).
+      *> PROCEDURE DIVISION では：
+           READ CUSTOMERS WITH LOCK
+           EVALUATE CUSTOMER-STATUS
+               WHEN "00"
+                   MOVE "paid" TO CUSTOMER-STATE
+                   REWRITE CUSTOMER-RECORD
+               WHEN X"3944"
+                   DISPLAY "the customer is in use"
+           END-EVALUATE
+```
+
+実行が終了コード 3 と次のどれかのメッセージで終わったとき：
+
+| メッセージ | すること |
+| --- | --- |
+| `so it would wait for ever` | `READ` に `WITH WAIT` があります。外して 9/068 を調べてください |
+| `with NORETRYLOCK its status is 9/068` | `NORETRYLOCK` を設定してください |
+| `as it is not known whether another file of the run unit still has it locked` | もう一方のファイルの `UNLOCK` の後、失敗した文の後、`LOCK MODE IS AUTOMATIC` のファイルでの `WITH IGNORE LOCK` の後に、ロックが残っているかを述べたマニュアルはありません。`COMMIT` か `CLOSE` でロックを解除してください。または `--unspecified UFI036=unguaranteed` のように、メッセージにあるコードを付けます。その場合、レコードはロックされていないものとします |
+| `UFI033` | ファイルに `SHARING` があり、`LOCK MODE` がありません。`LOCK MODE IS MANUAL` か `AUTOMATIC` を加えてください |
+| `as its RELATIVE KEY has another number` | `READ NEXT` の後、相対ファイルの `RELATIVE KEY` がロックされたレコードの番号になるかを述べたマニュアルはありません。その後でプログラムがこの項目を使わないなら、`--unspecified UFI037=unguaranteed` を付けてください。項目は元のままです。または、順に読むだけのファイルから `RELATIVE KEY` を外してください |
+| `with locks for each record, which are not done here` | この場合のレコードのロックはありません。順ファイル、Server Express 5.0 かレベル 13 より前の版、`USING` のある `SORT`、1 つのファイルの 2 つのハード リンク、最初のファイルが開いている間に別のプログラムが変更した索引ファイルです。2 つ目の `OPEN` の前に最初のファイルを閉じてください |
+| `the system does not tell whether these are two names, hard links, of one file` | Windows で、一部のネットワーク ドライブのようにファイルのインデックスがないドライブの場合です。2 つのファイルが同時に開いていて、一方を変更できます。一方のファイルをローカル ドライブにコピーし、そのコピーでプログラムを実行してください |
+
+## ファイルを逆に読む（Micro Focus）
+
+`READ ... PREVIOUS` は相対ファイルと索引ファイルを末尾から先頭の方向へ読みます。ファイルの先頭では `AT END` を実行します。その後に `READ NEXT` で先頭から末尾の方向へ読むプログラムは、終了コード 3 と `not supported: READ NEXT of the file CUSTOMERS after READ PREVIOUS found no record before the first one` で終わります。どのレコードを読むかを述べたマニュアルがないためです。続けるには 2 つの方法があります：
+
+- プログラムを変える：次のように、`READ NEXT` の前に `START` でファイルの位置を決めます。
+- プログラムを変えない：`--unspecified UFI038=unguaranteed` を付けます。`READ NEXT` は最初のレコードを読みます。
+
+```cobol
+           READ CUSTOMERS PREVIOUS
+               AT END
+                   MOVE LOW-VALUES TO CUSTOMER-ID
+                   START CUSTOMERS KEY >= CUSTOMER-ID
+           END-READ
+           READ CUSTOMERS NEXT
+```
+
+`READ NEXT` がファイルの終わりに達した後、`READ PREVIOUS` の状態は 46 です。先に `KEY <=` の `START` を使ってください。[Micro Focus の READ PREVIOUS](../../dialects/compatibility/execution.md#micro-focus-の-read-previous) を参照。
+
+## 同じ実行の別のファイルが削除したレコード
+
+これはすべての方言に当てはまります。1 つの実行の 2 つの相対ファイルが同じパスを `I-O` で開いている場合、`READ` の後にもう一方のファイルが削除したレコードに対する順アクセスの `REWRITE` または `DELETE` は、終了コード 3 で実行を終わらせます。メッセージは `not supported: REWRITE of the record of the file F which was read last, as another file deleted it meanwhile` です。この場合の状態を述べたマニュアルはありません。続けるには `--unspecified UFI028=unguaranteed`（23、変更なし）を、GnuCOBOL では `--unspecified UFI030=measured`（00、変更なし）を付けます。
 
 ## 呼び出し
 
@@ -615,6 +899,268 @@ Pro*COBOL では、`AT` とデータベースは、答えの対象となる文�
 
 Pro*COBOL では、実務にあるようなバッチプログラムで試しました：固定形式で、ORACA と WHENEVER を使い、方法 1、2、3 の文を STRING でオペレーターの入力から組み立てます（テスト `pro_cobol_dynamic_sql_of_a_batch_program`）。Guide にあるこれらの方法のサンプルプログラム（G 9-7 から 9-17）でも試しました。これらには `EXEC ORACLE OPTION (ORACA=YES)` があります。結果は同じで、記述で Oracle のエラーを与えると、テストのプログラムと同じように ORACA のテキスト、ファイル、行を表示します。
 
+## ASSIGN
+
+Micro Focus の `ASSIGN` 句には、1 つのファイル名のほかにも書けるものがあります。
+
+### 複数の名前
+
+名前が複数あるときは、最初の名前だけが有効です（HRLHLHPDF209）。ほかの名前のファイルは開かれず、作られもしません。宣言も不要です。設定は要りません。別の名前を使わせたいときは、それを最初に書きます。
+
+```cobol
+           SELECT CUST ASSIGN TO "cust.dat" "backup.dat".
+```
+
+ファイルは `cust.dat` です。
+
+### 修飾された名前と ASSIGN"EXTERNAL"
+
+`FNAME OF PATHS` のような名前は、ファイル名の入ったデータ項目です。指令 `ASSIGN"EXTERNAL"` があると、句の中の名前はオペレーティングシステムに渡す名前になります。そこで修飾語が何をするかは、どのマニュアルにもありません。
+
+- 影響を受けるプログラム：`ASSIGN"EXTERNAL"`（`$SET`、`cobaltite.toml`、`cobol.dir` のどれか）を使い、`ASSIGN` の名前に `OF` か `IN` が付いているもの。
+- 何も実行しないうちに出るメッセージ：
+
+  ```
+  not supported: a file assigned to FNAME OF PATHS with ASSIGN"EXTERNAL", which makes the name one for the operating system … (UFI026 unspecified.files.assign-qualified-external, unknown: … no level accepts it)
+  ```
+
+- 対処：受け入れる設定はないので、どちらの意味かをプログラムに書きます。
+- 名前がデータ項目の場合：プログラムの前に `ASSIGN"DYNAMIC"`（既定値）を書くか、`ASSIGN TO DYNAMIC FNAME OF PATHS` のように句に `DYNAMIC` を書きます。どちらも `cobaltite.toml` と `cobol.dir` の指令より優先されます。ファイルは項目の値の名前になり、ここでは `list.prt` です。
+
+  ```cobol
+        $SET ASSIGN"DYNAMIC"
+         IDENTIFICATION DIVISION.
+        * …
+             SELECT LISTING ASSIGN TO PRINTER FNAME OF PATHS.
+        * …
+         WORKING-STORAGE SECTION.
+         01  PATHS.
+             05  FNAME           PIC X(20) VALUE "list.prt".
+  ```
+
+- 名前がオペレーティングシステムに渡すものの場合：修飾語のない 1 語を書きます。`ASSIGN"EXTERNAL"` があれば、ファイルは `PRTLIST` です。
+
+  ```cobol
+             SELECT LISTING ASSIGN TO PRINTER PRTLIST.
+  ```
+
+- 実行方法は次のとおりです。`MF:SX4.0SP2` のように記憶域の規則が分かっていない版では、`run` に `--rules MF` も要ります。`cobaltite.toml` なら `[source]` の下に `rules = ["MF"]` と書きます。
+
+  ```
+  cobaltite run --dialect MF PROG.cbl
+  ```
+
+<a id="a-device-before-the-name"></a>
+### 名前の前の装置
+
+名前の前の `DISK`、`DISK FILE`、`KEYBOARD`、`DISPLAY` は無視します（HRLHLHPDF209）。ファイルはその名前のファイルで、キーボードや画面ではありません。編成はほかの句で決まります。設定は要りません。
+
+```cobol
+           SELECT CUST ASSIGN TO DISK "cust.dat".
+```
+
+古い版では、`KEYBOARD` と `DISPLAY` についてマニュアルが食い違っています。一方ではファイルが行順になり、他方では語を無視します。
+
+- 影響を受けるプログラム：Object COBOL 4.1 か Server Express 2.0 から 5.1（`MF:OC4.1`、`MF:SX2.0` から `MF:SX5.0`、`MF:10`、`MF:11`）用で、名前の付いた `KEYBOARD` か `DISPLAY` を使うもの。Visual COBOL と Enterprise Developer は影響を受けません。
+- 何も実行しないうちに出るメッセージ：
+
+  ```
+  not supported: ASSIGN TO KEYBOARD or DISPLAY with the name of a file for CUST, which the language reference of this version ignores … and its chapter on devices makes line sequential … (UFI029 unspecified.files.assign-console-with-name, unknown: …)
+  ```
+
+- `run` には規則ファイルも要ります。ここでは `unix.toml` です。これらの版の記憶域の規則は分かっていないので、方言の規則を使います。プラットフォームも書きます。プログラムが書く行は、UNIX では x"0A"、Windows では x"0D0A" で終わるためです（BKFHFHORGSS005）。Windows では `platform = "windows"` と書きます。
+
+  ```toml
+  format = 1
+  name = "unix"
+  extends = ["MF"]
+  platform = "unix"
+  ```
+
+- ファイルが改行で終わる行からなる場合の書き方：
+
+  ```cobol
+             SELECT CUST ASSIGN TO KEYBOARD "cust.dat"
+                 ORGANIZATION LINE SEQUENTIAL.
+  ```
+
+  実行します。
+
+  ```
+  cobaltite run --dialect MF:SX4.0SP2 --rules unix.toml PROG.cbl
+  ```
+
+- ファイルが改行のない固定長レコードからなる場合：`ASSIGN TO "cust.dat"` のように、語を書かないでおきます。
+- ソースを変えたくなく、ファイルが行からなる場合の設定。どのマニュアルも保証しないので、警告が出ます。`cobaltite.toml` では：
+
+  ```toml
+  [source]
+  dialect = "MF:SX4.0SP2"
+  rules = ["unix.toml"]
+
+  [unspecified]
+  rules = { UFI029 = "unguaranteed" }
+  ```
+
+  プロジェクトを実行します。
+
+  ```
+  cobaltite run --project . PROG.cbl
+  ```
+
+  コマンドラインでは：
+
+  ```
+  cobaltite run --dialect MF:SX4.0SP2 --rules unix.toml --unspecified UFI029=unguaranteed PROG.cbl
+  ```
+
+### プログラムが宣言していない語
+
+`SELECT CUST ASSIGN TO OUT-FILE` の語 `OUT-FILE` は、ファイルの名前ではありません。宣言していなくてもデータ項目で、プログラムが `OPEN` の前にファイルの名前を転記します（HRLHLHPDF209、BKFHFHNAMES005）。転記しないプログラムではファイルの名前が決まらず、そのときの動作は版によってマニュアルの記述が食い違います。
+
+- 影響を受けるプログラム：`ASSIGN TO` の後に引用符のない語があり、その語を宣言せず、ほかのどこにも書いていないもの。`ASSIGN"EXTERNAL"` を使うプログラムと、語の前に `EXTERNAL` があるプログラムは影響を受けません。語がその `SELECT` 自身の名前である場合も同じで、`SELECT CUST ASSIGN TO CUST` は `CUST` を開きます（HRCDRHCDIR1E）。
+- 2.3 Update 1、2.3 Update 2、6.0 は、語の名前のファイルを開きます。プログラムがこのどれか用なら、版を指定するだけで、プログラムの変更は要りません。このとき `check` と `lint` は、ほかの版では動作が違うため、警告 `PRT004` を出します。
+
+  ```
+  cobaltite run --dialect MF:2.3U2 PROG.cbl
+  ```
+
+  または `cobaltite.toml` で：
+
+  ```toml
+  [source]
+  dialect = "MF:2.3U2"
+  ```
+
+  ```
+  cobaltite run --project . PROG.cbl
+  ```
+
+  6.0 では記憶域規則がわかっていないため、`run` はその指定も求めます。方言の規則を使うには `--rules MF`、または `[source]` の下に `rules = ["MF"]` と書きます。
+
+  ```
+  cobaltite run --dialect MF:6.0 --rules MF PROG.cbl
+  ```
+
+- ほかのすべての版と、`MF` だけを指定したときに、何も実行しないうちに出るメッセージ：
+
+  ```
+  not supported: a file assigned to OUT-FILE, which the program neither declares nor has anywhere else, so that it never gets the name of a file: if OUT-FILE is the name, write the literal "OUT-FILE" in place of the word, else declare OUT-FILE and move the name to it before OPEN … (UFI027 unspecified.files.assigned-word-only, unknown: …)
+  ```
+
+- 語がファイルの名前である場合の書き方：同じ名前をリテラルで書きます。どの版でも有効で、ファイルも同じです。ここでは `OUT-FILE` です。置き換えるのは語だけです。前に `PRINTER` があれば、`ASSIGN TO PRINTER "OUT-FILE"` のように残します。なくすとファイルのバイトが変わります。
+
+  ```cobol
+             SELECT CUST ASSIGN TO "OUT-FILE".
+  ```
+
+- プログラムがファイルを選ぶ場合の書き方：項目を宣言し、`OPEN` の前に名前を転記します。
+
+  ```cobol
+             SELECT CUST ASSIGN TO OUT-FILE.
+        * …
+         WORKING-STORAGE SECTION.
+         01  OUT-FILE            PIC X(255).
+        * …
+             MOVE "OUT-FILE" TO OUT-FILE
+             OPEN OUTPUT CUST
+  ```
+
+- ソースを変えたくない場合の設定。語の名前のファイルを開きます。どのマニュアルも保証しないので、警告が出ます。`cobaltite.toml` では：
+
+  ```toml
+  [source]
+  dialect = "mf"
+
+  [unspecified]
+  rules = { UFI027 = "unguaranteed" }
+  ```
+
+  プロジェクトとして実行します。
+
+  ```
+  cobaltite run --project . PROG.cbl
+  ```
+
+  コマンドラインでは：
+
+  ```
+  cobaltite run --dialect MF --unspecified UFI027=unguaranteed PROG.cbl
+  ```
+
+- 語の前の `EXTERNAL` も受け付けますが、別のファイルを開くことがあります。名前は大文字になり、Net Express 3.0 と Server Express 1.0 からは最後のハイフンの後だけが有効になるためです（HRLHLHPDF209）。COBOL 3.2、Object COBOL 4.1、レベル 10 では、どのファイルになるかをマニュアルが述べていないため、ハイフンのある語は、環境変数がファイルを与えないかぎり `OPEN` で拒否します。`ASSIGN"EXTERNAL"`（HRCDRHCDIR1D）は、その後のすべての `SELECT` を同じように扱います。宣言した項目を使う `SELECT` も含まれ、項目の値は使われなくなります。
+
+  | 句（Net Express 3.0 と Server Express 1.0 から） | ファイル |
+  | --- | --- |
+  | `ASSIGN TO "OUT-FILE"` | `OUT-FILE` |
+  | `ASSIGN TO EXTERNAL OUT-FILE` | `FILE` |
+  | `ASSIGN TO "listing"` | `listing` |
+  | `ASSIGN TO EXTERNAL listing` | `LISTING` |
+
+### レベル 10 より前の、宣言していない項目の大きさ
+
+宣言していない語のためにコンパイラが作る項目は `PIC X(255)` で、COBOL 3.2 と Object COBOL 4.1 では `PIC X(65)` です。長い名前は切られます。レベル 1 から 9 については、大きさを述べたマニュアルがありません。
+
+- 影響を受けるプログラム：`--dialect MF:1` から `MF:9` を使い、`ASSIGN` に宣言していない語があるもの（`DYNAMIC` の後の語も含む）。
+- 何も実行しないうちに出るメッセージ：
+
+  ```
+  not supported: a file assigned to OUT-FILE, which the program does not declare, in a level before 10, as no page tells the size of the item which the compiler then makes, to which a longer name is cut: declare OUT-FILE … (UFI032 unspecified.files.assigned-item-size, unknown: …)
+  ```
+
+- 書き方：上の例のように、必要な大きさで項目を宣言します。
+- ソースを変えたくない場合の設定。`PIC X(65)` とし、警告を出します。これらのレベルの記憶域規則はわかっていないため、`run` にはその指定も必要です。ここでは方言の規則 `MF` を使います。`cobaltite.toml` では：
+
+  ```toml
+  [source]
+  dialect = "MF:9"
+  rules = ["MF"]
+
+  [unspecified]
+  rules = { UFI032 = "unguaranteed" }
+  ```
+
+  ```
+  cobaltite run --project . PROG.cbl
+  ```
+
+  コマンドラインでは：
+
+  ```
+  cobaltite run --dialect MF:9 --rules MF --unspecified UFI032=unguaranteed PROG.cbl
+  ```
+
+### まだ名前の入っていない項目
+
+プログラムは `OPEN` の前に、`ASSIGN` の項目へファイルの名前を入れる必要があります（BKFHFHNAMES005）。入れないと名前は空白だけになり、そのとき `OPEN` がどうなるかを述べたマニュアルはありません。
+
+- 影響を受けるプログラム：`ASSIGN` の項目に一度も値を入れていない、または空白だけのままファイルを開くもの。環境変数 `COBDATA` を設定していてもいなくても同じです。`FILE STATUS` があっても変わりません。37 のような状態は返らず、プログラムは先へ進めません。
+- `OPEN` で出て、実行を終わらせるメッセージ：
+
+  ```
+  not supported: opening CUST, as its name is only spaces, and it is not known what the compiler does then
+  ```
+
+- 書き方：最初に実行される可能性のある `OPEN` のそれぞれの前で、項目に名前を転記します。名前のないファイルを受け入れる設定はありません。
+
+  ```cobol
+             SELECT CUST ASSIGN TO CUST-NAME
+                 FILE STATUS IS CUST-STATUS.
+        * …
+         WORKING-STORAGE SECTION.
+         01  CUST-NAME           PIC X(40).
+         01  CUST-STATUS         PIC XX.
+        * …
+             MOVE "cust.dat" TO CUST-NAME
+             OPEN OUTPUT CUST
+  ```
+
+- 実行の仕方。`COBDATA` を設定しているとき、`run` にはプラットフォームの指定が必要です。その中のフォルダーの区切り方がプラットフォームで決まるためです（HRENRHENVV01）。ここでは[名前の前の装置](#a-device-before-the-name)の規則ファイル `unix.toml` を使います。
+
+  ```
+  cobaltite run --dialect MF --rules unix.toml PROG.cbl
+  ```
+
 ## Micro Focus の指令
 
 Micro Focus の IDE のプロジェクトファイル（`.cblproj`、`.mfproj`）は読みません。プロジェクトのプロパティの設定も読みません（そこにある `DIALECT` など）。そのような設定が示すことは、Micro Focus の指令として書きます。指令はそれぞれ `$SET` の後ろに書くテキストで、`cobaltite.toml` かコマンドラインに書きます。方言が `mf` のときだけ使えます。
@@ -626,8 +1172,12 @@ directives = ['DIALECT"OSVS"', 'USE"proj"']
 ```
 
 ```
-cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
+cobaltite check --dialect MF --directives "DIALECT(OSVS) USE(proj)" PROG.cbl
 ```
+
+値に空白があるときの引用符の書き方は、シェルによって違います。[コマンドラインの引用符](#quotation-marks-on-the-command-line)を参照してください。
+
+コピーブックが見つからないときの対処と、`FOLDCOPYNAME` と `COPYEXT` を書く場所は、[copybooks](../copybooks.md) を参照してください。
 
 `DIRECTIVES"file"`、`DIR"file"`、`USE"file"` は、その場所で指令ファイルを読ませます。ファイルはプロジェクトのフォルダ（コマンドラインでは現在のフォルダ）、次に環境変数 `COBDIR` のフォルダで探します。拡張子のない名前は、まず `.dir` を試します。フォルダが分からないとき、たとえば外部からの指令なしに解析をライブラリとして呼ぶときは、これらを拒否します（HRCDRHCDIR74、HRCDRHCDIR2R。cobaltite-rules のテスト `micro_focus_rest_of_the_list`）。
 
@@ -656,3 +1206,117 @@ cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
 - 自由形式で字下げした行は指令ではありません。Koopa のテストと同じで、`EXEC SQL` ブロックの中の PL/SQL の `$` 行もそうです。このブロックの外では、どの方言でも拒否され、黙って捨てられることはありません。cobc 3.2 はこれを指令として扱い（実測）、Micro Focus にはそのコンパイラの扱いを述べたページがありません。
 - 桁の規則は cobaltite-rules の `cobsql::dollar_column` ひとつだけで、読み取り、構文解析前の `PREPROCESS(cobsql)` の検索、意味解析のすべてがこれを使います。テスト `mf_dollar_column`（cobaltite-parser）。
 - 構文解析前の検索は、指令の行をソースのエンコーディング（`--encoding` またはプロジェクトのもの）で読みます。その文字でないバイトと、固定形式の 72 桁目が二つに切る文字は、行と桁を示して拒否され、U+FFFD としては読みません（HHBUCHCOMP08、テスト `cobsql_pre_scan_in_shift_jis_and_euc_jp_hhbuchcomp08`、cobaltite-rules）。
+
+<a id="quotation-marks-on-the-command-line"></a>
+### コマンドラインの引用符
+
+**値に空白のない指令は、括弧で書きます。この書き方はどのシェルでも同じです。** 括弧は引用符と同じ意味ですが（HRCDRHCDIR0X）、括弧の中の値に空白は使えません（HHBUCHCOMP08）。
+
+```
+cobaltite check --dialect MF --directives "FOLDCOPYNAME(LOWER)" PROG.cbl
+```
+
+値に空白があるときは引用符が必要で、その渡し方はシェルごとに違います。
+
+bash、sh と、PowerShell 7.3 以降：
+
+```
+cobaltite check --dialect MF --directives 'PROTOTYPE"REQUIRED WARNING"' PROG.cbl
+```
+
+`cmd.exe` とバッチファイル：
+
+```
+cobaltite check --dialect MF --directives "PROTOTYPE\"REQUIRED WARNING\"" PROG.cbl
+```
+
+Windows PowerShell 5.1：`cobaltite` のすぐ後ろに `--%` を書きます。行の残りはそのまま渡され、`$dir` のような変数も値に置き換わりません。
+
+```
+cobaltite --% check --dialect MF --directives "PROTOTYPE\"REQUIRED WARNING\"" PROG.cbl
+```
+
+- `cmd.exe` と Windows PowerShell 5.1 で bash の書き方をすると、引用符が失われます。メッセージに `PROTOTYPEREQUIRED` と出たら、これが原因です。
+- `cobaltite.toml` の `directives`、`cobol.dir`、`$SET` はシェルを通りません。使うシェルが人によって違うときは、このどれかに書いてください。
+- sh、bash、`cmd.exe`、Windows PowerShell 5.1、PowerShell 7.6 で試しました。zsh と、PowerShell 7.0 から 7.2 は試していません。
+
+### レベル：LANGLEVEL、MFLEVEL、MF
+
+`LANGLEVEL"n"` は、`MFLEVEL"n"` や `MF"n"` とも書き、Micro Focus COBOL をレベル `n` と互換にします（HRCDRHCDIR4E）。古い製品のプログラムが、後から予約された語をデータ名に使っているときに設定します。2.1 より前では、指令の名前は `MFLEVEL` か `MF` だけです。
+
+- `n` は 1 からそのリリースのレベルまでの数です。`MF` では 24、`MF:2.3` では 18 です。それ以外は拒否します。
+- そのレベルまでの予約語を選びます。`"7"` は `DBCS"2"` を、それより上のレベルは `DBCS"3"` と `DBSPACE` を設定します。`"7"` までは `NODBSPACE` が既定です。
+- リリースのレベルが 10 と 11 のとき（`MF:OC4.1`、`MF:SX2.2`）、`"11"` は拒否します。`EARLY-RELEASE` が必要ですが（cyadir）、これはサポートしていません。指令の手引きが見つからなかった `MF:NE3.0` と `MF:NE3.1` でも拒否します。
+- 最初のコード行より前に書く必要があります。それより後の `$SET` にあるものは拒否します。レベルのない `$SET MF`、`$SET NOMF`、`$SET NOMFLEVEL`、`$SET NOLANGLEVEL` も同じです。
+- `"15"` より下と、`NOMF`（`DIALECT"ENTCOBOL"` などのメインフレーム方言が設定します）では、`INITIALIZE` はポインタとオブジェクト参照をそのまま残します。`NULL` にする必要があれば、`MF:2.1` 以降では `INITPTR` を加えます（GUID-71314EC2）。それより前の製品にこの指令はありません。
+- 数を書いてください。レベルのない `MF` は、別のレベル、`DBCS`、`DBSPACE` の後では拒否します。何を設定するかを述べたページがないからです。`MF:OC4.1`、`MF:SX2.0`、`MF:SX2.2` だけが、`MF"10"` として受け付けます（cyadir）。
+- `"10"` までは、データ名が 30 文字に切り詰められます。ただし `MF:SX2.2` など、レベル 11 の製品は除きます。Cobaltite は切り詰めないので、それより長い名前のあるプログラムを拒否し、何も実行しません：
+
+```cobol
+      $SET LANGLEVEL"10"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PROG.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CUSTOMER-NAME-FOR-THE-INVOICE-2 PIC X(5) VALUE "SMITH".
+       PROCEDURE DIVISION.
+           DISPLAY CUSTOMER-NAME-FOR-THE-INVOICE-2
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF PROG.cbl
+```
+
+```
+not supported: the name CUSTOMER-NAME-FOR-THE-INVOICE-2, which has more than 30 characters, of which only so many count with MF, MFLEVEL or LANGLEVEL "10" and below (HRCDRHCDIR4E)
+```
+
+名前をすべての箇所で短くしてください。レベル 10 の語が必要でなければ、代わりに `LANGLEVEL"11"` 以上を設定できます。プロジェクトの設定を上書きする `$SET` の行を削除し、`cobaltite.toml` に次のように書きます：
+
+```toml
+[source]
+dialect = "mf"
+directives = ['LANGLEVEL"11"']
+```
+
+レベル 10 までの製品（`MF:OC4.1` や `MF:3.2` など）では、レベルの指定があってもなくても、30 文字を超える名前を拒否します。そこでは語は 30 文字までだからです。上のプログラムから `$SET` の行を除くと、次のようになります（`--rules MF` は記憶域の規則を与えます。これらの製品の規則は分かっていません）：
+
+```
+cobaltite run --dialect MF:OC4.1 --rules MF PROG.cbl
+```
+
+```
+not supported: the name CUSTOMER-NAME-FOR-THE-INVOICE-2, which has more than 30 characters, the most a word has in the books of the products up to level 10 (lrclan of Object COBOL 4.1)
+```
+
+名前を短くするか、現在そのプログラムをコンパイルしている製品を選んでください。`MF:SX2.2` は 31 文字を受け付けます。
+
+`INITIALIZE` がポインタやオブジェクト参照を `NULL` にするかどうかを手引きが述べていない場合は拒否します。手引きが一致しない `MF:13` と `MF:14` の場合と、レベル 11 までの製品でのオブジェクト参照の場合（`UDI072`、手引きに記述がありません）です：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PROG.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 P USAGE POINTER.
+       01 A PIC X.
+       PROCEDURE DIVISION.
+           SET P TO ADDRESS OF A
+           INITIALIZE P
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF:14 --rules MF PROG.cbl
+```
+
+```
+not supported: INITIALIZE of P, which is or has a pointer or an object reference, as the books of level 14 do not agree on whether it sets it (lhpdf90b, HRLHLHPDF90B) (UDI071 unspecified.directives.initialize-pointers-level-14, unknown: …)
+```
+
+プログラムに必要なのが `NULL` なら、`SET P TO NULL` と書いてください。または、警告付きでこの項目を受け入れます。`UDI071` では `NULL` にし、`UDI072` ではオブジェクト参照をそのまま残します（[マニュアルが定めていない動作](../../unspecified-behaviour.md#登録済みの点)）：
+
+```
+cobaltite run --dialect MF:14 --rules MF --unspecified UDI071=unguaranteed PROG.cbl
+```

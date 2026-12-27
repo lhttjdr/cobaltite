@@ -7,7 +7,8 @@
 //! for the licence is in docs/evidence/cics-mq.md, "IBM MQ: the licence of IBM MQ Advanced for
 //! Developers".
 //!
-//! The refusals of the script run everywhere with bash and start nothing. The tests which need
+//! The tests of the refusals of the script need bash and start nothing; they are ignored on
+//! Windows, where `bash` can be that of WSL without a distribution. The tests which need
 //! the queue manager are ignored without one; tools/mq-test.sh runs them with
 //! `--include-ignored`, after tools/mq-qm.sh has set COBALTITE_MQ, COBALTITE_MQ_REDIST and
 //! COBALTITE_MQ_JAVA.
@@ -55,6 +56,7 @@ fn refused(output: &Output) -> String {
 /// COBALTITE_MQ_LICENSE=accept the script names the licence and starts nothing, before it
 /// installs, downloads or pulls anything.
 #[test]
+#[cfg_attr(windows, ignore = "a script of the build machine, which is Linux: `bash` of Windows may be that of WSL without a distribution")]
 fn mq_qm_refuses_without_the_licence_l_hygl_6stwd6() {
     for licence in [None, Some(""), Some("yes"), Some("ACCEPT")] {
         let variables: Vec<(&str, &str)> = licence.map(|l| ("COBALTITE_MQ_LICENSE", l)).into_iter().collect();
@@ -74,6 +76,7 @@ fn mq_qm_refuses_without_the_licence_l_hygl_6stwd6() {
 /// ibm-messaging/mq-container by branch, docs/evidence/cics-mq.md#ibm-mq-developers-licence). So any image
 /// but the pinned one is refused, also the same tag without the digest.
 #[test]
+#[cfg_attr(windows, ignore = "a script of the build machine, which is Linux: `bash` of Windows may be that of WSL without a distribution")]
 fn mq_qm_refuses_every_image_but_the_pinned_one() {
     for image in [
         "icr.io/ibm-messaging/mq:9.4.1.0-r1",
@@ -135,6 +138,7 @@ fn mq_scripts_have_lf_line_ends() {
 /// Sourced in an interactive shell, a refusal would end that shell: the script refuses to be
 /// sourced there, and starts nothing.
 #[test]
+#[cfg_attr(windows, ignore = "a script of the build machine, which is Linux: `bash` of Windows may be that of WSL without a distribution")]
 fn mq_qm_refuses_to_be_sourced_in_an_interactive_shell() {
     let output = Command::new("bash")
         .args(["--norc", "--noprofile", "-i", "-c"])
@@ -153,6 +157,7 @@ fn mq_qm_refuses_to_be_sourced_in_an_interactive_shell() {
 /// tools/mq-test.sh gives `--include-ignored` to the test binary before the options after `--`:
 /// placed after them, `-- --nocapture` would make it a name filter, and 0 tests would run green.
 #[test]
+#[cfg_attr(windows, ignore = "a script of the build machine, which is Linux: `bash` of Windows may be that of WSL without a distribution")]
 fn mq_test_passes_include_ignored_first() {
     let run = |arguments: &[&str]| -> Vec<String> {
         let output = Command::new("bash")

@@ -60,10 +60,10 @@ pub(crate) enum Jump {
 
 impl Translator<'_> {
     pub fn find_units(&mut self) {
-        let Some(division) = self.program.named(&["procedureDivision"]).into_iter().next()
-        else {
-            return;
-        };
+        let division = self.program.named(&["procedureDivision"]).into_iter().next();
+        // [MF] An ABSTRACT method can be without one (HRLHLHPDFX06): it does nothing, and is one empty unit.
+        let is_method = matches!(self.ir.unit, cobaltite_ir::Unit::Method(_));
+        let Some(division) = division.or_else(|| is_method.then(|| self.program.node.clone())) else { return };
         ["main", "run", "start", "perform", "execute", "enterAt"].iter().for_each(|m| self.fields.methods.reserve(m));
         if self.files_of(self.id) {
             self.fields.methods.reserve("closeFiles");
@@ -92,6 +92,9 @@ impl Translator<'_> {
         }
         if self.altered.keys().any(|&p| self.segment_of(p).is_some()) {
             self.segment_field = Some(self.fields.top.add("segment"));
+        }
+        if self.can_miss() {
+            self.arguments_given = Some(self.fields.top.add("argumentsGiven"));
         }
         let mut names = Scope::default();
         for i in 0..self.units.len() {
@@ -377,7 +380,7 @@ impl Translator<'_> {
                     "notInvalidKey", "notOnException",
                 ];
                 // What to do without a program is only needed if its name is in an item.
-                let more = self.is_call_by_item(s).then_some("onException");
+                let more = (self.is_call_by_item(s) || crate::markup::is_one(s)).then_some("onException");
                 let all = phrases.into_iter().chain(more).map(of).reduce(Flow::or).unwrap_or_default();
                 Flow { stops: false, ..all }
             }

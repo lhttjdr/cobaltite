@@ -29,7 +29,7 @@ pub fn places<'a>(operation: &'a Operation, program: Option<&'a Program>) -> Opt
     match operation {
         // What they put is put into all of their targets.
         Operation::Move { .. } | Operation::Compute { .. } | Operation::Divide { .. } | Operation::Display { .. } | Operation::Fill { .. } => out = uses(operation),
-        Operation::Switch { .. } | Operation::Unlock { .. } | Operation::ForgetException | Operation::Alter { .. } | Operation::Fail(_) | Operation::SaveFrame(_) | Operation::RestoreFrame(_) | Operation::Count(_) => {}
+        Operation::Switch { .. } | Operation::Unlock { .. } | Operation::FreeRecordLocks | Operation::ForgetException | Operation::Alter { .. } | Operation::Fail(_) | Operation::SaveFrame(_) | Operation::RestoreFrame(_) | Operation::Count(_) => {}
         Operation::Pause { text } => operand(text, &mut out),
         Operation::Accept { to, .. } => inside(to, &mut out),
         Operation::Cancel { programs } => programs.iter().for_each(|o| operand(o, &mut out)),
@@ -162,7 +162,7 @@ fn file_uses<'a>(operation: &'a Operation, f: &'a File, program: &'a Program, ou
         Operation::Read { by, .. } => {
             assigned(f, out);
             place(&f.record, out);
-            if !matches!(by, Reading::Next) {
+            if matches!(by, Reading::Key(_)) {
                 number(f, false, out);
             }
         }

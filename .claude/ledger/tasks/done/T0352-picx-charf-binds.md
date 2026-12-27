@@ -63,7 +63,7 @@ Committed 55dbd8478 (second commit on t0342-host-text-blanks after 5f81edd08). S
 - 2026-12-23 19:59 procobol-engineer: needs box. Planned run in ../koopa-rs-t0342-host-text-blanks: `cargo check --locked --workspace --tests`; `-p cobaltite-interp --test sql`; `-p cobaltite-java --test sql`; `-p cobaltite-description --lib` (+ `--features oracle -- --ignored a_char_bind_in_a_block_and_in_sql_t0352` with COBALTITE_ORACLE); `-p cobaltite-cli --features oracle --test oracle --test oracle_sjis` under flock. Merge commits 308156ffe and 0d67a5f81 are on the branch tip but not yet built: do not batch the branch before this run.
 - 2026-12-23 19:58 pm: report: all review items coded (uncommitted), merges 308156ffe/0d67a5f81 unbuilt; blocked on a box (user approval asked). Remaining 1.5-2.5 h after box.
 - 2026-12-24 03:52 pm: box i-039ce285bac492085 up; resumed for testing.
-- 2026-12-24 04:50 pm: 06b6688d1 verified (trailer, clean, 0 downstream); tests on EC2 green per report; re-review dispatched; T0353 told to merge t0342-host-text-blanks.
+- 2026-12-24 04:50 pm: 06b6688d1 verified (trailer, clean, 0 disallowed); tests on EC2 green per report; re-review dispatched; T0353 told to merge t0342-host-text-blanks.
 - 2026-12-24 04:52 pm: re-review: items 1-5 fixed; one gap: Java >2000-byte CHARF refusal untested (CobolDatabase.java:2972). Sent back for a test (+ check BNDDVLN negative at to_database.rs:1036); deadline 05:15 for batch 234.
 - 2026-12-24 04:54 pm: deeace040 verified (trailer, clean); refusal test added, BNDDVLN negative refused earlier in oracle_values (comment). ready-to-merge; batch 234.
 - 2026-12-24 05:12 pm: merged in batch 234 (main b151c0c06, pushed).

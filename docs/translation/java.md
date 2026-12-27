@@ -17,8 +17,9 @@ For those who change `crates/cobaltite-java`. What is supported is in
   what is not supported is refused with an error, never translated roughly.
 - There is as little runtime as possible: `Cobol.java`, and those of
   `CobolFile.java`, `KeyedFile.java` (indexed and relative files), `CobolSort.java`,
-  `HexFloat.java` (floating point of IBM) and `Functions.java` (`SQRT`, `RANDOM` and the like) which the
-  programs need. `main` reads the description of the input of every run, so a program with a `main` also needs
+  `HexFloat.java` (floating point of IBM), `Functions.java` (`SQRT`, `RANDOM` and the like) and
+  `CobolMarkup.java` (JSON and XML) which the programs need. `main` reads the description of the input of every
+  run, so a program with a `main` also needs
   `CobolDescription.java` and what it uses: `CobolSql.java`, `CobolDatabase.java`, `Unspecified.java`, `HexFloat.java`
   and `Functions.java` (T0461).
 
@@ -93,6 +94,8 @@ interpreter decides what is right, and the tests compare with it.
   (X'00' to X'FF'), and `DISPLAY` writes their bytes as they are (`Cobol.outPrint`, `Cobol.errPrint`), so
   that the bytes are the same as those of the interpreter. A literal, a figurative constant or an initial
   value has any byte.
+- Two uses of national data are refused by the translation: a `MOVE` to a national-edited item, and a number with
+  `USAGE NATIONAL` by itself. As parts of a group they are translated.
 - National items (`PIC N`, UTF-16 with the first byte first) and the character sets of the client of
   Oracle: a `PIC N` item holds its UTF-16 bytes, and `MOVE` to it, and a comparison with it, convert as the
   interpreter does (`Cobol.nationalOf`, `Cobol.nationalPad`, `Cobol.compareNational`: non-national text
@@ -150,6 +153,35 @@ interpreter decides what is right, and the tests compare with it.
   - only the first program with parameters has these checks, so other programs translate as before.
   Test: `text_known_in_part` of `cases.rs`.
 - Java keeps refusing `plsql = "interpreter"` for now (user decision of 2026-12-25, T0007): the database and the answers of the description (`"database"` and `"mock"`) run the blocks of PL/SQL in Java too, and the interpreter of PL/SQL is optional and comes second.
+
+### JSON and XML
+
+`JSON GENERATE`, `JSON PARSE` and `XML GENERATE` do in Java what they do with `cobaltite run`: the rules of
+`cobaltite_description::markup` are written a second time in `CobolMarkup.java`, method for method.
+
+- The statement is a constant of the class, made of the JSON which serde writes of it. It has the names, kinds and
+  places of the items, so the code of the statement only gives it the storage of the group.
+- The records of these statements are `Cobol.Area`, as those of `EXEC SQL` are.
+- `JSON-CODE`, `JSON-STATUS` and `XML-CODE` are the fields `jsonCode`, `jsonStatus` and `xmlCode` of the outermost
+  program. `ON EXCEPTION` is an `if` which looks at them.
+- What no manual settles is refused with the text of the interpreter, as it goes with the statement.
+- While the description of the input leaves anything in storage not known, each of these statements ends the run, as in the
+  interpreter. Java does not see it if only a copy outside of a `Cobol.Area` is left.
+
+These are refused by the translation:
+
+- `XML PARSE`;
+- items whose place or length depends on an `OCCURS DEPENDING ON` which is not at the end;
+- a part of a group whose length depends on an item;
+- `NOT ON EXCEPTION` of a `DISPLAY`, for GnuCOBOL: without `END-DISPLAY` it takes the phrase of the statement around
+  it.
+
+The tests of the interpreter are those of Java:
+
+- `crates/cobaltite-interp/tests/markup/cases.rs` and `unspecified.rs` hold them, with the statements measured with
+  cobc 3.2 in `cobc.txt`;
+- `crates/cobaltite-java/tests/markup.rs` includes both files, runs each program in both and compares what it displays
+  and why it ends. `REFUSED` there names the tests with programs which the translation refuses.
 
 ### A database through JDBC
 
@@ -702,6 +734,18 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   the argument at all, and takes back what the program stored. Such an item of the caller is in an area itself, and
   gives its bytes as they are, as a zoned one does. Test: `packed_without_value` in
   `tests/micro_focus.rs`.
+- **CALL with fewer arguments than parameters** (`missing.rs`): the program runs, and the run ends where it uses a parameter
+  without an argument, with the words of the interpreter (HRLHLHPDF620S001, HRLHLHPDF804).
+  - The caller sets the field `argumentsGiven` of the program, and `Cobol.given` checks it: before MOVE, SET, DISPLAY,
+    INITIALIZE, ACCEPT, INSPECT, the arithmetic statements, GO TO DEPENDING and the `switch` of an EVALUATE, and in a condition at
+    each comparison, so that AND and OR leave out what the interpreter leaves out.
+  - Only programs which some CALL gives fewer arguments have the field.
+  - The CALL is refused if the program uses the parameter elsewhere, where control need not get to it: in other
+    statements (as an argument of a CALL, in STRING, UNSTRING, READ INTO, PERFORM TIMES or EXEC SQL), in a division, a power, a
+    function or a computation with ON SIZE ERROR, in the description of a file, or in a program in it.
+  - It is refused too if a class of the class library which calls programs (as Callback) is used, and so is INVOKE of a method
+    with fewer arguments than it uses.
+  - Tests: `fewer_arguments_*` of `crates/cobaltite-java/tests/micro_focus.rs`.
 - **CALL of a name in an item** is a `switch` with all given programs whose
   parameters fit, and which cannot be active already. A note names them.
   For IBM the item finds a program in this one by its own name, and one which is not in
@@ -767,7 +811,7 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
     integer.
   - The call convention 1024, by which the item of `RETURNING` is the first parameter (HHMXCHMIXL19), is refused: Micro
     Focus has `DEFAULTCALLS` for native COBOL only (HRCDRHCDIR2M).
-  - Call prototypes (`PROGRAM-ID. X IS EXTERNAL.`) are not translated, and a `CALL` takes `BY VALUE` or `BY REFERENCE` and the size of a literal from its prototype, as in the interpreter ([Call prototypes of Micro Focus](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus)). The copies for `DELIMITED` and for a binary item of another size are refused.
+  - Call prototypes (`PROGRAM-ID. X IS EXTERNAL.`) are not translated, and a `CALL` takes `BY VALUE` or `BY REFERENCE` and the size of a literal from its prototype, as in the interpreter ([Call prototypes of Micro Focus](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus)). The copies for `DELIMITED` and for a binary item of another size, `BY VALUE` or after `RETURNING`, are refused.
 - **Switches** are `CobolSwitches.on`, which all programs share, as all programs of a run in the interpreter
   do. It is a class of its own, made when a program uses a switch, with the values which
   `cobaltite java --switches` gives, as native code has those of `compile --switches`. `SET` changes them.
@@ -830,7 +874,8 @@ Names of programs, entry points, methods and files are read in the encoding of t
   only as characters, which the JVM makes bytes in its encoding of file names (`sun.jnu.encoding`).
   After the filename mapping, `CobolFile` checks each part of the name which goes to the file system as it
   is: the JVM has to make the bytes of the program of it, or it is refused, as for a Shift_JIS program on a
-  JVM in UTF-8: run Java with a locale of that encoding. An element which an environment variable maps is
+  JVM in UTF-8: run Java with a locale of that encoding. On Windows the name goes as its characters. The machine
+  decides which, not `platform` of the rules. An element which an environment variable maps is
   no matter: `フォルダ/a.txt` with `dd_フォルダ` set to a path of ASCII is opened on any JVM.
 - A literal file name beyond ASCII in a program read in ISO-2022-JP is refused when the program is translated, before
   it runs: its kanji are bytes of ASCII after ESC $ B (WHATWG Encoding Standard 12.2.1), which `Cobol.nameOf` cannot
@@ -1132,7 +1177,10 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   what to do: `c.at(id).find()`. A method with `try` gives false where COBOL has
   `INVALID KEY`; the one without it ends the program, or only sets the
   `FILE STATUS`. `READ PREVIOUS` (`readPrevious()`) goes on from where reading is, as in the
-  interpreter, whose states `KeyedFile.Reading` copies. `UNLOCK` only sets the `FILE STATUS`.
+  interpreter, whose states `KeyedFile.Reading` copies. For Micro Focus, `locksRecords(...)` says how the file
+  locks its records, by its `LOCK MODE` and the directives, and `reading(...)` gives a `READ` its phrase for locks.
+  `UNLOCK` (`unlock(...)`) frees those locks, and `COMMIT` and `ROLLBACK` those of all files
+  (`CobolFile.freeAllRecords()`). For GnuCOBOL there are no locks, and `UNLOCK` only sets the `FILE STATUS`.
 - **The rules for files** are each followed alone, as in the interpreter: `asGnuCobol()` for the
   statuses of GnuCOBOL (`files.status`), `counted()`, `varying()` or `headed(...)` for the length before a record
   (`files.length-of-record`), `ofMicroFocus()` for lines (`files.line-sequential`), and `over(...)` and, for a relative file, `keepsRest()` for the rest of the

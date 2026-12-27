@@ -99,6 +99,8 @@ const NOT_YET: &[(&str, &str)] = &[
     ("init_in_a_later_program_usq111_ibk1742952485065", "INIT of OpenESQL, which connects at the start: the translation refuses it (`init_of_open_esql_is_refused_in_java_ibk1742952485065`; T0514)"),
     ("for_beyond_the_tables_and_of_zero_through_odbc_bkdbdbhostu002", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("application_of_connect_through_odbc_zao1742952516965", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("detectdate_server_through_odbc_xcz1742952523748", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("dates_from_routines_through_odbc_guid_e8bbd698_iaq1742951816041", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("dates_by_set_option_and_row_numbers_through_odbc_zao1742952516965_ykl1742952515265", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     (
         "sqlrowidget_in_the_default_context_of_pro_cobol",
@@ -244,7 +246,7 @@ fn in_java(models: &[cobaltite_semantics::Model], utf8: bool, description: Optio
     let separator = if cfg!(windows) { ";" } else { ":" };
     let classpath = format!("{}{separator}{}", classes_dir.display(), runtime().display());
     let mut java = Command::new("java");
-    java.args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC"]);
+    java.args(compiler::JAVA_FLAGS);
     java.arg("-cp").arg(&classpath);
     if let Some(text) = description {
         std::fs::write(folder.join("in.toml"), text).unwrap();
@@ -878,18 +880,53 @@ fn description_parameters_pointers_and_floating_point() {
 /// either, whose bytes would be the number of an object: in Java as in the interpreter.
 #[test]
 fn description_parameters_references_are_null_hrlhlhpdf40q_hrlhlhpdf620s008() {
-    let linkage = "01 G.\n 05 PT USAGE POINTER.\n 05 T PIC X(2).\n 05 OB OBJECT REFERENCE.\n 05 TAB OCCURS 2.\n  10 P2 USAGE POINTER.\n  10 X2 PIC X.";
-    let show = "IF PT = NULL DISPLAY 'PT' END-IF. IF G(7:4) = LOW-VALUES DISPLAY 'OB' END-IF. IF P2(1) = NULL AND P2(2) = NULL DISPLAY 'P2' END-IF. DISPLAY T X2(1) X2(2) '|'.";
+    let linkage = "01 G.\n 05 PT USAGE POINTER.\n 05 T PIC X(2).\n 05 OB OBJECT REFERENCE.\n 05 TAB OCCURS 2.\n  10 P2 USAGE POINTER.\n  10 X2 PIC X.\n  10 O2 OBJECT REFERENCE.";
+    let show = "IF PT = NULL DISPLAY 'PT' END-IF. IF OB = NULL AND G(7:4) = LOW-VALUES DISPLAY 'OB' END-IF. IF P2(1) = NULL AND P2(2) = NULL DISPLAY 'P2' END-IF. \
+                IF O2(1) = NULL AND O2(2) = NULL DISPLAY 'O2' END-IF. DISPLAY T X2(1) X2(2) '|'. SET O2(2) TO OB. IF O2(2) = NULL DISPLAY 'SET' END-IF.";
     MICRO_FOCUS.with(|m| m.set(true));
     let null = ["spaces", "initialized"].map(|rest| filled(linkage, "G", show, &format!("[[parameters]]\nname = 'G'\nrest = '{rest}'\n")));
     let texts = ["Shift_JIS", "EUC-JP"].map(|encoding| encoded(encoding, || filled(linkage, "G", show, "[[parameters]]\nname = 'G'\nrest = 'spaces'\n[parameters.values]\nOB = '日'\n")));
     MICRO_FOCUS.with(|m| m.set(false));
     for null in null {
-        assert_eq!(null, Ok("PT\nOB\nP2\n    |\n".to_string()));
+        assert_eq!(null, Ok("PT\nOB\nP2\nO2\n    |\nSET\n".to_string()));
     }
     for text in texts {
         assert_eq!(text, Err("in the description of the input, OB is an object reference, and cannot get a value".to_string()));
     }
+}
+
+/// JSON GENERATE and JSON PARSE (GUID-EA039140, GUID-B0078DBA) of a parameter of which the description of the input leaves a
+/// part not known (docs/using/input/README.md, "Parameters") end the run in Java as in the interpreter (`unknown_somewhere`),
+/// before anything is stored: the bytes which are not known are characters of their own in Java, which no text may get.
+#[test]
+fn json_of_parameters_which_are_not_known() {
+    MICRO_FOCUS.with(|m| m.set(true));
+    let linkage = "01 J PIC X(60).\n01 G.\n 05 A PIC X(2).\n 05 B PIC X(2).";
+    let run = |show: &str, rest: &str| {
+        filled(linkage, "J G", show, &format!("[[parameters]]\nname = 'J'\nvalue = '{{\"G\":{{\"A\":\"x\",\"B\":\"y\"}}}}'\n[[parameters]]\nname = 'G'\nrest = '{rest}'\n[parameters.values]\nA = 'ab'\n"))
+    };
+    let results = [
+        run("JSON GENERATE J FROM G. DISPLAY J(1:23).", "unknown"),
+        run("JSON PARSE J INTO G. DISPLAY G.", "unknown"),
+        run("JSON PARSE J INTO G. DISPLAY G '|'.", "spaces"),
+    ];
+    assert_eq!(results[2], Ok("x y |\n".to_string()));
+    // Something else which is not known: the number of occurrences, a subscript, or nothing which the statement uses.
+    let main = |procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 D PIC X(60).\n01 T.\n 05 A PIC X VALUE 'a'.\n 05 E PIC X OCCURS 0 TO 3 DEPENDING ON N.\n\
+             01 U.\n 05 V OCCURS 2.\n  10 W PIC X VALUE 'w'.\n01 G.\n 05 B PIC X VALUE 'b'.\nLINKAGE SECTION.\n01 P.\n 05 K PIC X.\n 05 N PIC 9(4) COMP.\nPROCEDURE DIVISION USING P.\n{procedure}\n"
+        );
+        let (out, result, _) = ran(&[model_with(&source, None)], true, Some(&description("[[parameters]]\nname = 'P'\nrest = 'unknown'\n[parameters.values]\nK = 'k'\n")));
+        result.map(|_| out)
+    };
+    let others = [main("JSON GENERATE D FROM T."), main("JSON GENERATE D FROM V(N)."), main("JSON GENERATE D FROM G."), main("XML GENERATE D FROM G."), main("JSON PARSE D INTO G.")];
+    let known = main("MOVE 1 TO N. MOVE 'e' TO E(1). JSON GENERATE D FROM T. DISPLAY D(1:25).");
+    MICRO_FOCUS.with(|m| m.set(false));
+    for r in results[..2].iter().chain(&others) {
+        assert!(r.as_ref().is_err_and(|e| e.starts_with("the statement can use storage of which part is not known, as it comes from ")), "{r:?}");
+    }
+    assert_eq!(known, Ok("{\"T\":{\"A\":\"a\",\"E\":[\"e\"]}}\n".to_string()));
 }
 
 /// T0317: names of the program in Japanese (HRLHLHDBCS01S007) are found by the names of the description: Java had
@@ -1097,7 +1134,7 @@ fn raw_route_scanner_rows_and_refusals_t0350() {
     std::fs::write(folder.join("RawRoute.java"), RAW_ROUTE_PROBE).unwrap();
     javac(&folder, &["RawRoute.java".to_string()], Some(runtime()));
     let separator = if cfg!(windows) { ";" } else { ":" };
-    let out = Command::new("java").arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("RawRoute").output().unwrap();
+    let out = Command::new("java").args(compiler::JAVA_FLAGS).arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("RawRoute").output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     // With NVL to an empty text of a bind variable of its own, bound as one of more than 4000 bytes (T0623).
@@ -1136,6 +1173,44 @@ fn raw_route_scanner_rows_and_refusals_t0350() {
             .to_string(),
     ];
     assert_eq!(shown.lines().collect::<Vec<_>>(), expected.iter().map(String::as_str).collect::<Vec<_>>());
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// The probe of [`the_pattern_of_match_recognize_in_java`].
+const PATTERN_PROBE: &str = r#"public class Patterns {
+    public static void main(String[] a) {
+        for (String text : a) {
+            System.out.println(CobolDatabase.forDriver(text));
+        }
+    }
+}
+"#;
+
+/// To the JDBC driver `?` is a parameter and `{` begins an escape, so a pattern of MATCH_RECOGNIZE with one of them goes in
+/// `{\ ... \}` ("MATCH_RECOGNIZE Clause", A.4.4 of the JDBC Developer's Guide 26, which tells of `?` only), and nothing else is changed. At a database:
+/// `tables_of_from_with_host_variables_with_the_database` of cobaltite-cli.
+#[test]
+fn the_pattern_of_match_recognize_in_java() {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("patterns-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("Patterns.java"), PATTERN_PROBE).unwrap();
+    javac(&folder, &["Patterns.java".to_string()], Some(runtime()));
+    let cases = [
+        ("SELECT * FROM T MATCH_RECOGNIZE (PATTERN (A? (B | C)) DEFINE A AS A.K = :1)", "SELECT * FROM T MATCH_RECOGNIZE ({\\ PATTERN (A? (B | C))\\} DEFINE A AS A.K = :1)"),
+        ("select * from t match_recognize(measures (1) as n pattern(a{2,3}) define a as a.k = '?') m", "select * from t match_recognize(measures (1) as n {\\ pattern(a{2,3})\\} define a as a.k = '?') m"),
+        ("SELECT * FROM T MATCH_RECOGNIZE (PATTERN (A+ B*) DEFINE A AS A.K = 1)", "SELECT * FROM T MATCH_RECOGNIZE (PATTERN (A+ B*) DEFINE A AS A.K = 1)"),
+        (
+            "SELECT * FROM (SELECT * FROM T MATCH_RECOGNIZE (PATTERN (A?) DEFINE A AS 1 = 1)) MATCH_RECOGNIZE (PATTERN (B??) DEFINE B AS 1 = 1)",
+            "SELECT * FROM (SELECT * FROM T MATCH_RECOGNIZE ({\\ PATTERN (A?)\\} DEFINE A AS 1 = 1)) MATCH_RECOGNIZE ({\\ PATTERN (B??)\\} DEFINE B AS 1 = 1)",
+        ),
+        ("SELECT PATTERN(?), 'MATCH_RECOGNIZE (PATTERN (A?))' FROM T", "SELECT PATTERN(?), 'MATCH_RECOGNIZE (PATTERN (A?))' FROM T"),
+    ];
+    let separator = if cfg!(windows) { ";" } else { ":" };
+    let path = format!("{}{separator}{}", folder.display(), runtime().display());
+    let out = Command::new("java").args(compiler::JAVA_FLAGS).arg("-cp").arg(path).arg("Patterns").args(cases.iter().map(|c| c.0)).output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
+    assert_eq!(shown.lines().collect::<Vec<_>>(), cases.iter().map(|c| c.1).collect::<Vec<_>>());
     let _ = std::fs::remove_dir_all(&folder);
 }
 
@@ -1204,7 +1279,7 @@ fn a_text_bind_in_sql_of_a_block_in_java_t0626() {
     std::fs::write(folder.join("Widened.java"), WIDENED_PROBE).unwrap();
     javac(&folder, &["Widened.java".to_string()], Some(runtime()));
     let separator = if cfg!(windows) { ";" } else { ":" };
-    let out = Command::new("java").arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("Widened").output().unwrap();
+    let out = Command::new("java").args(compiler::JAVA_FLAGS).arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("Widened").output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     let grouped = "not supported in Java yet: the bind variable 1 in GROUP BY, or in ORDER BY with DISTINCT, and elsewhere in a statement of SQL of a block of PL/SQL which makes a longer text \
@@ -1512,7 +1587,7 @@ fn charf_cast_to_char_and_its_refusals_t0352() {
     std::fs::write(folder.join("FixedChars.java"), FIXED_CHARS_PROBE).unwrap();
     javac(&folder, &["FixedChars.java".to_string()], Some(runtime()));
     let separator = if cfg!(windows) { ";" } else { ":" };
-    let out = Command::new("java").arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("FixedChars").output().unwrap();
+    let out = Command::new("java").args(compiler::JAVA_FLAGS).arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("FixedChars").output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     let over = |n: usize| {
@@ -1554,7 +1629,7 @@ fn raw_route_returning_and_block_wrap_t0353() {
     std::fs::write(folder.join("RawReturning.java"), RAW_RETURNING_PROBE).unwrap();
     javac(&folder, &["RawReturning.java".to_string()], Some(runtime()));
     let separator = if cfg!(windows) { ";" } else { ":" };
-    let out = Command::new("java").arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("RawReturning").output().unwrap();
+    let out = Command::new("java").args(compiler::JAVA_FLAGS).arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("RawReturning").output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     let dumped = |e: &str| (0..33).map(|p| format!("DUMP(TO_CHAR({e}), 16, {}, 1000)", p * 1000 + 1)).collect::<Vec<_>>().join(", ");
@@ -1632,7 +1707,7 @@ fn a_text_bind_where_nls_lang_is_another_set_guid_2a4c92cd() {
     std::fs::write(folder.join("TextBind.java"), TEXT_BIND_PROBE).unwrap();
     javac(&folder, &["TextBind.java".to_string()], Some(runtime()));
     let separator = if cfg!(windows) { ";" } else { ":" };
-    let out = Command::new("java").arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("TextBind").output().unwrap();
+    let out = Command::new("java").args(compiler::JAVA_FLAGS).arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("TextBind").output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     let expected = [
@@ -1725,7 +1800,7 @@ fn dbms_sql_route_for_long_and_cursor_variables_t0357() {
     std::fs::write(folder.join("DbmsRoute.java"), DBMS_SQL_PROBE).unwrap();
     javac(&folder, &["DbmsRoute.java".to_string()], Some(runtime()));
     let separator = if cfg!(windows) { ";" } else { ":" };
-    let out = Command::new("java").arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("DbmsRoute").output().unwrap();
+    let out = Command::new("java").args(compiler::JAVA_FLAGS).arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("DbmsRoute").output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     let lines: Vec<&str> = shown.lines().collect();
@@ -1872,7 +1947,7 @@ fn raw_route_host_tables_of_blocks_t0358() {
     std::fs::write(folder.join("BlockTables.java"), BLOCK_TABLE_PROBE).unwrap();
     javac(&folder, &["BlockTables.java".to_string()], Some(runtime()));
     let separator = if cfg!(windows) { ";" } else { ":" };
-    let out = Command::new("java").arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("BlockTables").output().unwrap();
+    let out = Command::new("java").args(compiler::JAVA_FLAGS).arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("BlockTables").output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     let lines: Vec<&str> = shown.lines().collect();
@@ -2227,7 +2302,7 @@ fn binds_a_block_may_give_values_in_java_guid_edb24807() {
     std::fs::write(folder.join("GivenValues.java"), GIVEN_PROBE).unwrap();
     javac(&folder, &["GivenValues.java".to_string()], Some(runtime()));
     let separator = if cfg!(windows) { ";" } else { ":" };
-    let out = Command::new("java").arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("GivenValues").output().unwrap();
+    let out = Command::new("java").args(compiler::JAVA_FLAGS).arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("GivenValues").output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     let lines: Vec<&str> = shown.lines().collect();

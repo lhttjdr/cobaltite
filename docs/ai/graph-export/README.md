@@ -1,10 +1,11 @@
-# Graph export: control flow and data flow as JSON lines (format 17)
+# Graph export: control flow and data flow as JSON lines (format 19)
 
 The JSON lines that `cobaltite analyze` writes: control flow and data flow of each program, for a graph database.
 
 Related: [ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [all docs](../../README.md)
 
-Status: format 17 (2026-12-26: format 16 with `***` for the password in the `text` of a `CONNECT`, [Passwords](#passwords); format 16, 2026-12-26: format 15 with `sql-text` and `sql-name` in the `unknown` of statements of SQL and the columns found by the queries around them, [Unknown](#unknown); format 15, 2026-12-26: format 14 with the fields of the structures of IBM MQ told apart past the pointers and in the option structures, `mq_version` and `implicit: true` on the uses of fields, and `CALL 'MQCTL'` calling `routine:MQCTL` instead of a program not found, [IBM MQ](#ibm-mq); format 14, 2026-12-25: format 13 without offsets, lengths and group sizes where the storage rules of the version are not known, [Storage rules not known](#storage-rules-not-known); format 13, 2026-12-23: format 12 with ids of their own for the factory, the object, the `CLASS-OBJECT` and the methods of a class, [Ids](#ids); format 12, 2026-12-22: format 11, which added the calls of IBM MQ, with `REACHES` going through shared `Definitions` vertices, [Data flow](#data-flow)), implemented 2026-12-21 (size and speed: [Compression and speed](speed.md#compression-and-speed)). Each part is fixed by a test which pins its output (see
+Status: format 19. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
+[Compression and speed](speed.md#compression-and-speed). Each part is fixed by a test which pins its output (see
 [Tests](speed.md#tests)).
 
 `cobaltite analyze` writes, for each program of a project, its statement-level control-flow graph
@@ -145,7 +146,7 @@ nested program) from `section:A/B`. Names are written in upper case, as COBOL co
 | `block` | the id of its first statement, after `block:`; the entry of a paragraph with no statement is `#0` | `block:PAYROLL//MAIN#3` |
 | `data` | `PROG/` and the qualified name, outermost first, with `.`; a FILLER is `FILLER~n`, the n-th of its group, from 1 | `data:PAYROLL/EMP-REC.EMP-NAME` |
 | `fd` | `PROG/` and the file name of the SELECT | `fd:PAYROLL/EMP-FILE` |
-| `file` | the external name of ASSIGN, as written in the program | `file:EMPFILE` |
+| `file` | the external name of ASSIGN: a literal as written in the program, a word as [Between programs](#between-programs) tells | `file:EMPFILE` |
 | `table` | the table as the SQL names it, with its schema if written | `table:HR.EMPLOYEE` |
 | `column` | the table and the column | `column:HR.EMPLOYEE.SALARY` |
 | `copybook` | the path of the copybook, relative to the project | `copybook:copy/emprec.cpy` |
@@ -173,13 +174,38 @@ as follows. Coverage of `run` uses the same names ([coverage.md](../../execution
 
 - The factory, the object and the class object (`CLASS-OBJECT` of Micro Focus, 17.4 of lrooxt in
   Object COBOL 4.1) of a class are `FACTORY`, `OBJECT` and `CLASS-OBJECT`; an indexer of Micro Focus
-  is `INDEXER`. A program which nothing names is named by its kind (`PROGRAM`, `METHOD`, `PROPERTY`,
+  is `INDEXER` with its parameters (below). A program which nothing names is named by its kind (`PROGRAM`, `METHOD`, `PROPERTY`,
   `ITERATOR`), so no id ends with `/`.
-- A method is its name and its signature: the types of its USING parameters, each
-  `[V:|O:]<picture>[:<usage>][[n]]` (BY VALUE, BY OUTPUT; a group is `G<bytes>`, or `G?` where its size is not known: [Storage rules not known](#storage-rules-not-known), or a missing copybook), as
+- A method is its name and its signature: the types of its parameters, those of USING and those in
+  parentheses after its name, each `[V:|O:|PARAMS:]<picture>[:<usage>][[n]]` (BY VALUE, BY OUTPUT, PARAMS, also without AS;
+  a group is `G<bytes>`, or `G?` where its size is not known: [Storage rules not known](#storage-rules-not-known), or a missing copybook), as
   `show(V:S9(9):BINARY,V:X)`. RETURNING is no part of it, as in the signature of Enterprise COBOL
   (6.4 Language Reference, "Method signature", p. 111, and "Method overloading", p. 112). So adding,
   removing or moving an overload changes no other id.
+  - A parameter with `AS` has the type written there in place of the picture, in upper case, with
+    `[n]` or `[ANY]` for each dimension of its OCCURS: `show(V:STRING,O:BINARY-LONG UNSIGNED,PARAMS:STRING[ANY])`.
+    The type is as written: `AS TYPE X` and `AS X` have different ids, as `X` alone can be a class-name of the
+    REPOSITORY which stands for another type, and so have `BINARY-LONG` and `BINARY-LONG SIGNED`.
+  - Without a phrase, a parameter in parentheses is BY VALUE. One of USING is BY REFERENCE, which has no letter,
+    but BY VALUE in an `EXTENSION` method (Method Signature of Visual COBOL 12.0). `METHODDEFAULT"value"`, which
+    changes this, is refused.
+  - A phrase of USING holds until the next phrase. In parentheses it is for its own parameter alone:
+    `(REFERENCE A AS STRING B AS STRING)` is `show(STRING,V:STRING)`. The same page can be read both ways
+    ([evidence](../../evidence/README.md#micro-focus-a-passing-phrase-in-the-parentheses-of-a-method-header)); this
+    decides only the id.
+  - With `FOR`, the interface comes at the end: `CHECKALARM(BINARY-LONG) FOR TYPE IALARM1`, also for an indexer
+    (`INDEXER(V:BINARY-LONG) FOR TYPE INTERFACE1`) and a property. A class can implement one name and signature for two
+    interfaces (Methods, Indexers and Properties of Visual COBOL 12.0).
+  - An indexer and an iterator of Micro Focus have their parameters in the id as well, `INDEXER(V:BINARY-LONG)`; one
+    without parameters has its name alone, `EVENS`. The parameters are BY VALUE without a phrase too, as neither can
+    have reference parameters (COBCH1666).
+  - The type parameters of a generic method (`USING T`) are not in the id, as no page tells of two methods which
+    differ only in them. If there are two, the second is `~2`.
+  - Tests: `overloads_have_the_type_after_as_in_both_headers_guid_c37c8ac1`,
+    `using_without_a_phrase_is_by_value_in_an_extension_method_7q_yz3dnyr3rtzvkoxvlja`,
+    `members_for_two_interfaces_have_the_interface_in_their_ids_l_sgazftlui2b4yrxcgbda`,
+    `indexers_and_iterators_have_their_parameters_in_their_ids_hpb6irkjfz4s1uqblygnuq` and
+    `type_parameters_are_not_in_the_id_oyk5_qkmqopv4yhtvyxjdw`.
 - A method name written as a literal keeps its case. Enterprise COBOL processes it "in a
   case-sensitive manner" (p. 111); Micro Focus folds invoked names to lower case only with
   OOCTRL(+F), for Java (HRLHLHOOXT01).
@@ -188,7 +214,8 @@ as follows. Coverage of `run` uses the same names ([coverage.md](../../execution
   not `P` of the unit `X.CBL`.
 - In one source file, a second program with the same name in the same program, or at the top, is
   `NAME~n`, the n-th of that name, from 2. This happens only with two top-level programs with one
-  PROGRAM-ID, or two methods with one signature, which Enterprise COBOL does not accept (p. 112).
+  PROGRAM-ID, or two methods with one signature, which Enterprise COBOL does not accept (p. 112),
+  or with generic methods as above.
 - In two files of a project, two programs with one PROGRAM-ID get `@<unit>`, as follows.
 
 Two programs of one id in different files of a project are told apart by their unit, the path of
@@ -454,8 +481,19 @@ program (see [Units](units.md#units-keys-and-the-manifest)).
 - **Files:**
   - each `FileDescription` is `ASSIGNED_TO` a `File` by its external name;
   - two programs that assign the same name share the `File` vertex;
-  - an ASSIGN to a data item, whose value is known only when the program runs, is
-    [unknown](#unknown).
+  - the name is the one with which `cobaltite run` opens the file, before any mapping of names by the environment:
+    - a literal, as written; Micro Focus ignores PRINTER before the name;
+    - of several names of Micro Focus, the first;
+    - an external name: what follows the last hyphen of the word, in upper case. So it is after EXTERNAL, for every
+      word with ASSIGN"EXTERNAL" of Micro Focus, and for IBM: `UT-S-MASTER` is `file:MASTER`;
+    - the file-name of the SELECT itself, as written, for Micro Focus without ASSIGN"EXTERNAL";
+    - a word which only ASSIGN has, as written, for Micro Focus 2.3 Update 1, 2.3 Update 2 and 6.0, and in other versions
+      where `[unspecified]` of the project accepts `UFI027`
+      ([execution.md](../../dialects/compatibility/execution.md)); else it is unknown;
+  - [unknown](#unknown) is the name in a data item, whose value is known only when the program runs (GnuCOBOL, and Micro
+    Focus without ASSIGN"EXTERNAL", make one of a word which is not declared), PRINTER without a name, and several names
+    in one ASSIGN of another dialect;
+  - the SD of a work file of SORT has neither ASSIGNED_TO nor `unknown`.
 - **SQL:**
   - `READS` and `WRITES` go from the EXEC SQL statement to the tables, and to the columns where the
     statement names them;
@@ -645,7 +683,7 @@ What the analysis cannot know is said so, never guessed.
 - A vertex whose target or object is not known has `unknown`, a list of reasons; on a `Statement`,
   except `assign` which is on the `FileDescription`:
   - `call-target`: CALL of a data item;
-  - `assign`: ASSIGN to a data item;
+  - `assign`: ASSIGN to a data item, or in another way which does not tell the name ([Between programs](#between-programs));
   - `sql-dynamic`: PREPARE or EXECUTE IMMEDIATE whose text is a host variable or an expression
     (a literal string is analyzed as static SQL);
   - `sql-text`: something in the SQL statement, or in the literal string of PREPARE or EXECUTE IMMEDIATE, or all of it, is not read by the grammar, so a table or column in it may be

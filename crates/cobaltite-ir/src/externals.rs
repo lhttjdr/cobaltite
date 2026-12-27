@@ -29,8 +29,9 @@ pub fn not_same_file((q, first): (&Program, &File), (p, file): (&Program, &File)
     Some(format!("not supported: {what} is not the same for the EXTERNAL file {} in {} and in {}", file.name, q.name, p.name))
 }
 
-/// What is not the same in two descriptions of an EXTERNAL file, if anything. `File::shares_file` can differ: it counts only
-/// where another file has the path open (`OnePath` of cobaltite-runtime).
+/// What is not the same in two descriptions of an EXTERNAL file, if anything. `File::shares_file` can differ, as it counts only
+/// where another file has the path open (`OnePath` of cobaltite-runtime), but not in whether the file is for this run alone: then
+/// each OPEN, also of INPUT, would lock out other runs by one program and not by the other, and no page tells which counts (HRLHLHPDF409).
 fn difference((p, a): (&Program, &File), (q, b): (&Program, &File)) -> Option<&'static str> {
     let is_same = |x: &Place, y: &Place| match (x.area, y.area) {
         (Area::External(i), Area::External(j)) => {
@@ -60,6 +61,7 @@ fn difference((p, a): (&Program, &File), (q, b): (&Program, &File)) -> Option<&'
     // directive, the file handler configuration file counts, which is checked when the run starts
     // (`Shape::refused_by_handler` of cobaltite-runtime).
     let index_format = |f: &File| f.keyed.as_ref().and_then(|k| k.index_format).filter(|&v| v != 0 && v != 8);
+    let is_alone = |f: &File| f.shares_file == Some(cobaltite_runtime::one_path::Shares::NoOther);
     let checks = [
         (assigned, "what it is assigned to"),
         (a.record.size == b.record.size && a.smallest == b.smallest, "the length of its records"),
@@ -71,6 +73,7 @@ fn difference((p, a): (&Program, &File), (q, b): (&Program, &File)) -> Option<&'
         (a.has_control_byte == b.has_control_byte && a.fits == b.fits, "the options ADV and VLR"),
         (a.rm_file_errors == b.rm_file_errors, "the option RM-FILE-ERRORS"),
         (index_format(a) == index_format(b), "the option IDXFORMAT"),
+        (is_alone(a) == is_alone(b), "whether it is shared with no other (LOCK MODE IS EXCLUSIVE, SHARING WITH NO OTHER)"),
     ];
     checks.into_iter().find(|c| !c.0).map(|c| c.1)
 }

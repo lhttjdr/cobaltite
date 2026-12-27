@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_semantics::assigned::FileName;
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::{share_storage, Access, Model, Program, Section, Use};
 use serde_json::json;
@@ -210,31 +211,21 @@ fn words(node: &Rc<Tree>) -> Vec<String> {
         .collect()
 }
 
-/// The external name that SELECT gives a file: a literal, or a data item whose value is known
-/// only when the program runs.
+/// The external name that SELECT gives a file, or that only the run, or nothing, tells it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Assign {
     Literal(String),
     Item,
 }
 
-pub(crate) fn assign_of(select: &Rc<Tree>) -> Option<Assign> {
-    let assign = find(select, "assignClause")?;
-    if let Some(literal) = find(&assign, "literal") {
-        let raw = words(&literal).join(" ");
-        let name = raw.trim().trim_matches('"').trim_matches('\'').replace("\"\"", "\"").replace("''", "'");
-        return Some(Assign::Literal(name));
-    }
-    let w = words(&assign);
-    let skip = w.iter().take_while(|x| matches!(x.to_uppercase().as_str(), "ASSIGN" | "TO" | "USING" | "EXTERNAL" | "DYNAMIC")).count();
-    let rest = w.get(skip..).unwrap_or_default();
-    match rest.first() {
-        None => None,
-        Some(first) if first.starts_with('"') || first.starts_with('\'') => {
-            Some(Assign::Literal(rest.join(" ").trim().trim_matches('"').trim_matches('\'').to_string()))
-        }
-        Some(_) => Some(Assign::Item),
-    }
+/// By the rule with which the lowering opens the file (`Program::file_name`). `None` without a clause.
+pub(crate) fn assign_of(p: &Program, select: &Rc<Tree>) -> Option<Assign> {
+    let clause = find(select, "assignClause")?;
+    Some(match p.file_name(&clause) {
+        FileName::Literal(raw) => Assign::Literal(raw.trim().trim_matches('"').trim_matches('\'').replace("\"\"", "\"").replace("''", "'")),
+        FileName::Word(name) => Assign::Literal(name),
+        FileName::Unknown => Assign::Item,
+    })
 }
 
 fn files(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]) {
@@ -260,7 +251,8 @@ fn files(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]
                 let skip = w.iter().take_while(|x| matches!(x.to_uppercase().as_str(), "ASSIGN" | "TO" | "USING")).count();
                 props.insert("assign".into(), json!(w[skip..].join(" ")));
             }
-            match assign_of(select) {
+            // The SD of a work file of SORT names no file which is opened, and has no File (crate::calls).
+            match Some(select).filter(|_| !file.is_sort_file).and_then(|s| assign_of(p, s)) {
                 Some(Assign::Literal(name)) => {
                     g.edge("ASSIGNED_TO", ("FileDescription", &fd), ("File", &format!("file:{name}")), places.unit());
                 }

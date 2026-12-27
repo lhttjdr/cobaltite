@@ -189,17 +189,17 @@ impl<'a> Lowerer<'a> {
         let id = self.id;
         let is_in = |i: usize| std::iter::successors(Some(i), |&i| model.programs[i].parent).any(|i| i == id);
         let is_micro_focus = self.is_micro_focus();
-        if self.program.parent.is_some() || !self.knows("run.arithmetic") || !(self.rules.is_exact() || self.rules.is_limited() || is_micro_focus) {
+        if self.program.parent.is_some() || !self.knows("run.arithmetic") || !self.knows("run.json-and-xml") || !(self.rules.markup_is_gnucobol || self.rules.is_limited() || is_micro_focus) {
             return Vec::new();
         }
         let inside: Vec<&sem::Program> = model.programs.iter().enumerate().filter(|(i, p)| is_in(*i) && uses(p)).map(|x| x.1).collect();
         if inside.is_empty() {
             return Vec::new();
         }
-        if self.rules.is_exact() && model.programs.iter().any(|p| p.parent == Some(id)) {
+        if self.rules.markup_is_gnucobol && model.programs.iter().any(|p| p.parent == Some(id)) {
             self.fail(error::<()>(&self.program.node, "not supported: the special registers of XML and JSON in a program with others in it, for GnuCOBOL").unwrap_err());
         }
-        let number = match self.rules.is_exact() {
+        let number = match self.rules.markup_is_gnucobol {
             true => crate::rules::return_code(&self.rules, self.program.settings.return_code_comp5),
             false => Number { repr: if self.rules.cuts_binaries { Repr::Binary } else { Repr::WholeBinary }, ..Number::counter(9) },
         };
@@ -252,14 +252,14 @@ impl<'a> Lowerer<'a> {
     // -- statements ----------------------------------------------------------
 
     fn knows_markup(&self, s: &Tree, is_parse: bool) -> Result<()> {
-        // Whose XML and JSON these are is told by run.arithmetic, below.
         self.needs("run.arithmetic", s)?;
+        self.needs("run.json-and-xml", s)?;
         let verb = if upper(s).starts_with("JSON") { "JSON" } else { "XML" };
         let verb = format!("{verb} {}", if is_parse { "PARSE" } else { "GENERATE" });
         match () {
+            _ if self.rules.markup_is_gnucobol && !is_parse => Ok(()),
+            _ if self.rules.markup_is_gnucobol => error(s, format!("not supported: {verb}, which cobc 3.2 does not execute")),
             _ if self.rules.is_limited() => Ok(()),
-            _ if self.rules.is_exact() && !is_parse => Ok(()),
-            _ if self.rules.is_exact() => error(s, format!("not supported: {verb}, which cobc 3.2 does not execute")),
             // See "XML and JSON" in docs/dialects/compatibility/execution.md.
             _ if self.is_micro_focus() => Ok(()),
             _ => error(s, format!("not supported: {verb}, as it is not known how it is executed")),
@@ -270,7 +270,7 @@ impl<'a> Lowerer<'a> {
         self.knows_markup(s, false)?;
         let is_xml = s.is_node_named("xmlGenerateStatement");
         let verb = if is_xml { Verb::XmlGenerate } else { Verb::JsonGenerate };
-        let is_gnucobol = self.rules.is_exact();
+        let is_gnucobol = self.rules.markup_is_gnucobol;
         // [MF] NOPRESERVECASE upper-cases the data names of XML GENERATE (HRCDRHCDIRC9), which does not name JSON GENERATE.
         if !is_xml && !self.program.settings.preserves_case {
             return unsettled(s, decide("UXJ021", self), "JSON GENERATE with NOPRESERVECASE, as its page tells only that the names of XML GENERATE are then upper case (HRCDRHCDIRC9)");
@@ -516,7 +516,7 @@ impl<'a> Lowerer<'a> {
             Operand::Text(t) => {
                 // cobc does not translate it if it is not valid.
                 let is_valid = match is_prefix {
-                    _ if !self.rules.is_exact() => Some(true),
+                    _ if !self.rules.markup_is_gnucobol => Some(true),
                     true => cobaltite_runtime::xml::is_local_name(&t),
                     false => cobaltite_runtime::xml::is_namespace(&t),
                 };
@@ -553,7 +553,7 @@ impl<'a> Lowerer<'a> {
     fn receiver_of_markup(&self, node: &Rc<Tree>) -> Result<Place> {
         let place = self.changed(node)?;
         let is_changed = !place.subscripts.is_empty() || place.part.is_some();
-        if !self.has_characters(&place) || is_changed && self.rules.is_exact() {
+        if !self.has_characters(&place) || is_changed && self.rules.markup_is_gnucobol {
             return error(node, format!("{} has to be an alphanumeric or national item or a group here", upper(node)));
         }
         Ok(place)
@@ -575,11 +575,11 @@ impl<'a> Lowerer<'a> {
             return error(node, format!("{} has the clause RENAMES", upper(node)));
         }
         let tables = owner.tables(id)?;
-        if !tables.is_empty() && self.rules.is_exact() {
+        if !tables.is_empty() && self.rules.markup_is_gnucobol {
             return error(node, format!("not supported: {} here, as cobc 3.2 does not take tables into account", upper(node)));
         }
         // An example of IBM for JSON PARSE has a number, and XML can have any item.
-        if !item.is_group() && verb == Verb::JsonGenerate && !self.rules.is_exact() && !is_text_item(item) && !self.is_micro_focus() {
+        if !item.is_group() && verb == Verb::JsonGenerate && !self.rules.markup_is_gnucobol && !is_text_item(item) && !self.is_micro_focus() {
             return error(node, format!("{} has to be alphanumeric, national or a group", upper(node)));
         }
         let is_whole_table = item.occurs.is_some() && name.subscripts.len() + 1 == tables.len();
@@ -611,7 +611,7 @@ impl<'a> Lowerer<'a> {
     /// `rest`: the nodes of the statement which are for phrases.
     fn phrases_for(&self, s: &Rc<Tree>, rest: &[Rc<Tree>], root: &Root) -> Result<Phrases> {
         let mut out = Phrases { has_attributes: word_in(s, "ATTRIBUTES"), ..Phrases::default() };
-        let is_gnucobol = self.rules.is_exact();
+        let is_gnucobol = self.rules.markup_is_gnucobol;
         let mut had_every = false;
         for n in rest {
             let items = n.children_named("identifier");
@@ -708,7 +708,7 @@ impl<'a> Lowerer<'a> {
         if self.is_micro_focus() && !name.is_ascii() {
             return unsettled(node, decide("UXJ022", self), "a name with characters other than ASCII, as the code page of programs of Micro Focus is not known");
         }
-        if verb == Verb::XmlGenerate || self.rules.is_exact() {
+        if verb == Verb::XmlGenerate || self.rules.markup_is_gnucobol {
             match cobaltite_runtime::xml::is_local_name(name.as_bytes()) {
                 Some(true) => {}
                 Some(false) => return error(node, format!("{name} is not a valid name here")),
@@ -728,7 +728,7 @@ impl<'a> Lowerer<'a> {
                     "NONNUMERIC" => out.is_numeric = Some(false),
                     "ATTRIBUTE" => out.role = Some(Role::Attribute),
                     "ELEMENT" => out.role = Some(Role::Element),
-                    "CONTENT" if self.rules.is_exact() => return error(n, "not supported: EVERY with CONTENT for GnuCOBOL"),
+                    "CONTENT" if self.rules.markup_is_gnucobol => return error(n, "not supported: EVERY with CONTENT for GnuCOBOL"),
                     "CONTENT" => out.role = Some(Role::Content),
                     _ => return unsupported(n),
                 },
@@ -745,11 +745,11 @@ impl<'a> Lowerer<'a> {
             if root.owner.program.items[id].is_group() {
                 return error(n, format!("{} is a group, which cannot have WHEN", root.name(id)));
             }
-            if !self.rules.is_exact() && out.when.iter().any(|f| !root.can_be(id, f)) {
+            if !self.rules.markup_is_gnucobol && out.when.iter().any(|f| !root.can_be(id, f)) {
                 return error(n, format!("{} cannot be compared with this", root.name(id)));
             }
         }
-        if self.rules.is_exact() && root.verb == Verb::JsonGenerate && !out.when.is_empty() {
+        if self.rules.markup_is_gnucobol && root.verb == Verb::JsonGenerate && !out.when.is_empty() {
             return error(n, "SUPPRESS cannot have WHEN here for GnuCOBOL");
         }
         Ok(out)
@@ -876,15 +876,15 @@ impl<'a> Lowerer<'a> {
         let Some(element) = self.element(root, root.id, &phrases, &subscripts, &mut names)? else {
             return error(node, format!("{} has no items which count here", root.name(root.id)));
         };
-        if self.rules.is_exact() && element.items.as_ref().is_some_and(Vec::is_empty) {
+        if self.rules.markup_is_gnucobol && element.items.as_ref().is_some_and(Vec::is_empty) {
             return error(node, format!("{} has no items which count here", root.name(root.id)));
         }
         let ambiguous = (1..names.len()).find(|&i| names[..i].contains(&names[i]));
-        if let Some(i) = ambiguous.filter(|_| root.verb != Verb::XmlGenerate || self.rules.is_exact()) {
+        if let Some(i) = ambiguous.filter(|_| root.verb != Verb::XmlGenerate || self.rules.markup_is_gnucobol) {
             return error(node, format!("{} has more than one item {}", root.name(root.id), names[i]));
         }
         self.check_names(&element, root.verb, node)?;
-        if !self.rules.is_exact() && element.items.is_none() && phrases.suppressions.iter().any(|s| s.item.is_none()) {
+        if !self.rules.markup_is_gnucobol && element.items.is_none() && phrases.suppressions.iter().any(|s| s.item.is_none()) {
             return error(node, "not supported: SUPPRESS for an item which is all there is");
         }
         Ok(Shape { place, element, is_omitted: phrases.omitted })
@@ -895,7 +895,7 @@ impl<'a> Lowerer<'a> {
         let Some(items) = &e.items else { return Ok(()) };
         let is_same = |a: &Element, b: &Element| match verb {
             Verb::JsonParse if !(a.is_exact && b.is_exact) => a.name.eq_ignore_ascii_case(&b.name),
-            Verb::XmlGenerate if self.rules.is_exact() => a.name == b.name && a.role == Role::Attribute && b.role == Role::Attribute,
+            Verb::XmlGenerate if self.rules.markup_is_gnucobol => a.name == b.name && a.role == Role::Attribute && b.role == Role::Attribute,
             Verb::XmlGenerate => a.name == b.name && a.role == b.role && a.role != Role::Content,
             _ => a.name == b.name,
         };
@@ -912,7 +912,7 @@ impl<'a> Lowerer<'a> {
     fn element(&self, root: &Root, id: ItemId, phrases: &Phrases, subscripts: &[Expression], names: &mut Vec<String>) -> Result<Option<Element>> {
         let owner = root.owner;
         let item = &owner.program.items[id];
-        let is_gnucobol = self.rules.is_exact();
+        let is_gnucobol = self.rules.markup_is_gnucobol;
         let node = &item.node;
         let is_root = id == root.id;
         let layout = owner.layout(id, node)?;
@@ -1034,7 +1034,7 @@ impl<'a> Lowerer<'a> {
     /// group, a number, and what it is in XML.
     fn suppressed(&self, root: &Root, id: ItemId, phrases: &Phrases, about: (bool, bool, Role)) -> Result<(bool, Vec<Figurative>)> {
         let (is_group, is_numeric, role) = about;
-        let is_gnucobol = self.rules.is_exact();
+        let is_gnucobol = self.rules.markup_is_gnucobol;
         let fits = |s: &&Suppression| s.is_numeric.is_none_or(|n| n == is_numeric) && s.role.is_none_or(|r| r == role);
         let all: Vec<&Suppression> = phrases.suppressions.iter().filter(|s| s.item == Some(id) || s.item.is_none() && !is_group && fits(s)).collect();
         let explicit: Vec<_> = all.iter().filter(|s| s.item.is_some()).collect();
@@ -1077,7 +1077,7 @@ impl<'a> Lowerer<'a> {
             return error(&item.node, format!("{} is an index, which cannot be in what JSON PARSE changes", root.name(id)));
         }
         match owner.kind_of(id)? {
-            Kind::Floating(_) if self.rules.is_exact() => no("as cobc 3.2 cannot write COMP-1 and COMP-2"),
+            Kind::Floating(_) if self.rules.markup_is_gnucobol => no("as cobc 3.2 cannot write COMP-1 and COMP-2"),
             Kind::Dbcs(..) => no("as the code page of DBCS characters is not known"),
             // As the Language Reference of IBM says. Those with REDEFINES are passed over before.
             Kind::Pointer(_) => error(&item.node, format!("{} is a pointer, which cannot be in XML or JSON", root.name(id))),
@@ -1095,7 +1095,7 @@ impl Root<'_, '_> {
     fn is_ignored(&self, id: ItemId) -> bool {
         let item = &self.owner.program.items[id];
         // GnuCOBOL also passes over groups without a name, with all which is in them.
-        let is_unnamed = item.name.is_none() && (!item.is_group() || self.owner.rules.is_exact());
+        let is_unnamed = item.name.is_none() && (!item.is_group() || self.owner.rules.markup_is_gnucobol);
         is_unnamed || item.redefines.is_some() || item.renames.is_some()
     }
 

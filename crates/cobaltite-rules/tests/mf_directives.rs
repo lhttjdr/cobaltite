@@ -31,7 +31,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR19", "APOST", Accepted, &[], &["APOST"]),
     ("HRCDRHCDIR1A", "ARITHMETIC", Accepted, &[], &[r#"ARITHMETIC"MF""#, r#"ARITHMETIC"OSVS""#, r#"ARITHMETIC"ENTCOBOL""#, r#"ARITHMETIC"OS390""#, r#"ARITHMETIC"VSC2""#]),
     ("HRCDRHCDIR1D", "ASSIGN", Accepted, &[], &[r#"ASSIGN"DYNAMIC""#, r#"ASSIGN"EXTERNAL""#]),
-    ("HRCDRHCDIR1E", "ASSIGN-PRINTER", Partly, &["ASSIGN-PRINTER", r#"ASSIGN-PRINTER"LPT1""#], &["NOASSIGN-PRINTER", "ASSIGN-PRINTER()", r#"ASSIGN-PRINTER"""#]),
+    ("HRCDRHCDIR1E", "ASSIGN-PRINTER", Partly, &["ASSIGN-PRINTER"], &["NOASSIGN-PRINTER", "ASSIGN-PRINTER()", r#"ASSIGN-PRINTER"""#, r#"ASSIGN-PRINTER"LPT1""#]),
     ("HRCDRHCDIR1F", "AUTOLOCK", Accepted, &[], &["AUTOLOCK", "NOAUTOLOCK"]),
     ("HRCDRHCDIR1G", "BELL", Accepted, &[], &["BELL", "NOBELL"]),
     ("HRCDRHCDIR1H", "BOUND", Accepted, &[], &["BOUND", "NOBOUND"]),
@@ -94,8 +94,8 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR3C", "FLAGQ", Accepted, &[], &["FLAGQ", "NOFLAGQ"]),
     ("HRCDRHCDIR3D", "FLAGSINEDIT", Accepted, &[], &["FLAGSINEDIT", "NOFLAGSINEDIT"]),
     ("HRCDRHCDIR3E", "FLAGSTD", Accepted, &[], &[r#"FLAGSTD"H""#]),
-    ("HRCDRHCDIR3F", "FOLD-CALL-NAME", Accepted, &[], &["NOFOLD-CALL-NAME", r#"FOLD-CALL-NAME"UPPER""#, r#"FOLD-CALL-NAME"LOWER""#]),
-    ("HRCDRHCDIR3G", "FOLD-COPY-NAME", Accepted, &[], &["FOLD-COPY-NAME", "NOFOLD-COPY-NAME", r#"FOLD-COPY-NAME"UPPER""#]),
+    ("HRCDRHCDIR3F", "FOLD-CALL-NAME", Partly, &["FOLD-CALL-NAME", r#"FOLD-CALL-NAME"MIXED""#], &["NOFOLD-CALL-NAME", r#"FOLD-CALL-NAME"UPPER""#, r#"FOLD-CALL-NAME"LOWER""#]),
+    ("HRCDRHCDIR3G", "FOLD-COPY-NAME", Partly, &["FOLD-COPY-NAME", "FOLDCOPYNAME", r#"FOLD-COPY-NAME"MIXED""#], &["NOFOLD-COPY-NAME", r#"FOLD-COPY-NAME"UPPER""#, r#"FOLD-COPY-NAME"LOWER""#, "FOLDCOPYNAME(LOWER)"]),
     ("HRCDRHCDIR3H", "FORM", Accepted, &[], &["FORM", r#"FORM"60""#, r#"FORM"61""#]),
     ("HRCDRHCDIR3I", "GNT", Accepted, &[], &["GNT", "NOGNT", r#"GNT" source-name .gnt""#]),
     ("HRCDRHCDIR3J", "HIDE-MESSAGE", Accepted, &[], &["HIDE-MESSAGE", r#"HIDE-MESSAGE"1""#]),
@@ -125,7 +125,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR4A", "LOCKTYPE", Partly, &["LOCKTYPE", r#"LOCKTYPE"1""#], &[r#"LOCKTYPE"0""#]),
     ("HRCDRHCDIR4C", "MAKESYN", Accepted, &[], &[r#"MAKESYN"COMP" = "COMP-5""#]),
     ("HRCDRHCDIR4D", "MAX-ERROR", Accepted, &[], &["MAX-ERROR", "NOMAX-ERROR", r#"MAX-ERROR"100""#, r#"MAX-ERROR"101""#, r#"MAX-ERROR"F""#, r#"MAX-ERROR"I""#, r#"MAX-ERROR"W""#, r#"MAX-ERROR"E""#, r#"MAX-ERROR"S""#]),
-    ("HRCDRHCDIR4E", "LANGLEVEL", Accepted, &[], &["LANGLEVEL", "NOLANGLEVEL", r#"LANGLEVEL"24""#]),
+    ("HRCDRHCDIR4E", "LANGLEVEL", Accepted, &[], &["LANGLEVEL", "NOLANGLEVEL", r#"LANGLEVEL"1""#, r#"LANGLEVEL"2""#, r#"LANGLEVEL"3""#, r#"LANGLEVEL"4""#, r#"LANGLEVEL"5""#, r#"LANGLEVEL"6""#, r#"LANGLEVEL"7""#, r#"LANGLEVEL"8""#, r#"LANGLEVEL"9""#, r#"LANGLEVEL"10""#, r#"LANGLEVEL"11""#, r#"LANGLEVEL"12""#, r#"LANGLEVEL"13""#, r#"LANGLEVEL"14""#, r#"LANGLEVEL"15""#, r#"LANGLEVEL"16""#, r#"LANGLEVEL"17""#, r#"LANGLEVEL"18""#, r#"LANGLEVEL"19""#, r#"LANGLEVEL"20""#, r#"LANGLEVEL"21""#, r#"LANGLEVEL"22""#, r#"LANGLEVEL"23""#, r#"LANGLEVEL"24""#]),
     ("HRCDRHCDIR4F", "MFCOMMENT", Accepted, &[], &["MFCOMMENT", "NOMFCOMMENT"]),
     ("HRCDRHCDIR4G", "MOVE-LEN-CHECK", Accepted, &[], &["MOVE-LEN-CHECK", "NOMOVE-LEN-CHECK", r#"MOVE-LEN-CHECK"ALL""#, r#"MOVE-LEN-CHECK"TRUNC""#]),
     ("HRCDRHCDIR4H", "MS", Accepted, &[], &["MS", "NOMS", r#"MS"2""#, r#"MS"3""#, r#"MS"1""#]),
@@ -205,7 +205,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR7H", "ZEROSEQ", Accepted, &[], &["ZEROSEQ", "NOZEROSEQ"]),
     ("HRCDRHCDIR7I", "SYSPUNCH", Accepted, &[], &[r#"SYSPUNCH"132""#, r#"SYSPUNCH"133""#]),
     ("HRCDRHCDIR7J", "ADV", Accepted, &[], &["ADV", "NOADV"]),
-    ("HRCDRHCDIR7K", "PROTOTYPE", Partly, &[r#"PROTOTYPE"STRICT""#, r#"PROTOTYPE"NORMAL""#, r#"PROTOTYPE"REQUIRED""#], &[r#"PROTOTYPE"RELAXED OPTIONAL ERROR""#, r#"PROTOTYPE"RELAXED""#, r#"PROTOTYPE"OPTIONAL""#]),
+    ("HRCDRHCDIR7K", "PROTOTYPE", Accepted, &[], &[r#"PROTOTYPE"RELAXED OPTIONAL ERROR""#, r#"PROTOTYPE"RELAXED""#, r#"PROTOTYPE"OPTIONAL""#, r#"PROTOTYPE"STRICT""#, r#"PROTOTYPE"NORMAL""#, r#"PROTOTYPE"REQUIRED""#, r#"PROTOTYPE"INFO""#, r#"PROTOTYPE"WARNING""#, r#"PROTOTYPE"SEVERE""#]),
     ("HRCDRHCDIR7Z", "DB2", Whole, &["DB2"], &["NODB2"]),
     ("HRCDRHCDIR82", "SHARE-OUTDD", Accepted, &[], &["SHARE-OUTDD", "NOSHARE-OUTDD"]),
     ("HRCDRHCDIR83", "MFSYNC", Accepted, &[], &["MFSYNC", "NOMFSYNC"]),
@@ -301,7 +301,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
 /// without the value it needs: refused, without a reason.
 #[rustfmt::skip]
 const NOT_VALUES: &[&str] = &[
-    "ARITHMETIC", "ASSIGN", "CHARSET", "COMP-5", "COMP-6", "CONSTANT", "COPYEXT", "COPYPATH", "CURRENCY-SIGN", "DATACOMPRESS", "DEFAULTBYTE", "DIALECT", r#"FDCLEAR"0""#, "FILETYPE", "FLAG", "FLAGAS", "FLAGSTD", "FOLD-CALL-NAME", "INTDATE", "KEYCOMPRESS", "LITVAL-SIZE", "NATIVE", "OOCTRL", "OSEXT", "PERFORM-TYPE", r#"PERFORM-TYPE"PERFORM""#, "PRINT-EXT", "RECMODE", "REPORT-LINE", "RTNCODE-SIZE", "SEQUENTIAL", "SIGN", "STICKY-LINKAGE", "SWITCH-TYPE", "NOSWITCH-TYPE", r#"TRUNC"BINARY""#, "SYSPUNCH", "PROTOTYPE", r#"MFSYNC"1""#, "NSYMBOL", r#"NSYMBOL"DISPLAY-1""#, "UNICODE", r#"UNICODE"UTF-16""#, "FP-ROUNDING", "REMAINDER", "TRUNCCALLNAME", "TRUNCCOPY", "AMODE", "DATA", "TRUNCINC", "SOURCETABSTOP",
+    "ARITHMETIC", "ASSIGN", "CHARSET", "COMP-5", "COMP-6", "CONSTANT", "COPYEXT", "COPYPATH", "CURRENCY-SIGN", "DATACOMPRESS", "DEFAULTBYTE", "DIALECT", r#"FDCLEAR"0""#, "FILETYPE", "FLAG", "FLAGAS", "FLAGSTD", "INTDATE", "KEYCOMPRESS", "LITVAL-SIZE", "NATIVE", "OOCTRL", "OSEXT", "PERFORM-TYPE", r#"PERFORM-TYPE"PERFORM""#, "PRINT-EXT", "RECMODE", "REPORT-LINE", "RTNCODE-SIZE", "SEQUENTIAL", "SIGN", "STICKY-LINKAGE", "SWITCH-TYPE", "NOSWITCH-TYPE", r#"TRUNC"BINARY""#, "SYSPUNCH", "PROTOTYPE", r#"MFSYNC"1""#, "NSYMBOL", r#"NSYMBOL"DISPLAY-1""#, "UNICODE", r#"UNICODE"UTF-16""#, "FP-ROUNDING", "REMAINDER", "TRUNCCALLNAME", "TRUNCCOPY", "AMODE", "DATA", "TRUNCINC", "SOURCETABSTOP",
 ];
 
 fn apply(form: &str) -> Vec<String> {
@@ -312,7 +312,7 @@ fn apply(form: &str) -> Vec<String> {
 fn each_directive_of_the_list() {
     assert_eq!(DIRECTIVES.len(), 277);
     let count = |v: Verdict| DIRECTIVES.iter().filter(|d| d.2 == v).count();
-    assert_eq!([count(Whole), count(Partly), count(Accepted)], [63, 34, 180]);
+    assert_eq!([count(Whole), count(Partly), count(Accepted)], [63, 35, 179]);
     for &(page, name, verdict, refused, accepted) in DIRECTIVES {
         assert!(page.starts_with("HRCDRHCDIR") || page.starts_with("GUID-"), "{name}: {page}");
         assert_eq!(verdict == Accepted, refused.is_empty(), "{name} ({page})");

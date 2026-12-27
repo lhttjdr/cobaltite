@@ -126,6 +126,36 @@
 - Bing："OpenTP1 CBLDCTAM FNXR NEXT検索 ハッシュ形式 順序"。只有产品概述，没有这些点。
 - Google：验证码（状态 429）。DuckDuckGo：验证码。都没有绕过。
 
+<a id="hitachi-opentp1-xatmi-points"></a>
+
+## 日立 OpenTP1：XATMI 和 TX
+
+**没有定论。** XATMI 和 TX 的页面禁止某些调用却没有给出状态，对某些应答也没有说明。它们是 `UTP024` 至 `UTP029` 各点（[已登记的点](../unspecified-behaviour.md#已登记的点)）。
+
+- COBOL 参考 3000-3-D55-A0 和 -B0，PCBL0017、PCBL0163 至 PCBL0188、PCBL0206、PCBL0207 和 PCBL0215：
+  - `UTP024`：TX 有七个页面说不能与 `CBLDCTRN` 并用，`TXCLOSE` 和 `TXINFORM` 的页面没有说。手引对 TX 的调用整体禁止并用（见下）。没有对应的状态。
+  - `UTP025`：表 4-2 不允许事务中的 `TXOPEN`（PCBL0163），而它的页面允许重复调用（PCBL0184）。
+  - `UTP026`：X_OCTET 的 `LEN` 不可设为 0（PCBL0168、PCBL0174），而 `void` 的服务可以这样调用（PCBL0017）。
+  - `UTP027`：附录 A.3 把 `TPSVCSTART` 和 `TPRETURN` 也列为 `CBLDCRPC` 的服务程序可用（PCBL0215）；按表 4-2，`TPRETURN` 只用于 XATMI 的服务程序。
+  - `UTP028`：不可在服务程序所调用的程序中调用 `TPRETURN`（PCBL0174）。
+  - `UTP029`：`TPEOTYPE` 用于别的类型的应答；没有数据的应答没有类型，带 `TPFAIL` 时又该是另一个状态（PCBL0168）。
+- プログラム作成の手引 3000-3-D51-A0：OpenTP1 的事务控制调用与 TX 的调用不可并用，只能用其中一种（5.2.3，PROG0197；`UTP024`），而表 5-6 把九个调用都列为 TX 的调用。`tpreturn()` 之后的任何处理，其动作不予保证（5.1.7，PROG0192；`UTP028`）。`dc_rpc_call` 所调用的 UAP 可以调用 `tpcall()`（PROG0190）。
+- システム定義 3000-3-D52-E0 和 -D0：`server_type` 为 "betran" 的服务器，其服务函数不能使用 XATMI 的函数（DEFI0138）。
+- C言語編 3000-3-D54-B0 的 `tpcall`（PRGC0174）、`tpacall`（PRGC0171）、`tpreturn`（PRGC0182）、`tpsend`（PRGC0183）和 `tx_open`：规则相同，没有给出违反时的结果。英文版 COBOL 参考 3000-3-D55-30(E)：关于 `LEN` 的规则相同。
+- X/Open：The TX Specification（C504），其表 7-1 允许事务中的 `tx_open`；以及 The XATMI Specification（C506）；都在 pubs.opengroup.org（9694999599 和 9694999399）。它们是上述页面所翻译的原文，对这些点没有回答。两者不在 `reference/` 中。
+
+**页面说法不一，但已有定论的：**
+
+- 事务属性。表 4-2 的注 4 要求调用 `TXBEGIN`、`TXCOMMIT`、`TXROLLBACK` 或各设定调用的 UAP 指定 `atomic_update=Y`（PCBL0163）。手引说，调用了 `TXOPEN` 就可以开始事务，与 `atomic_update` 的指定无关（5.2.2，PROG0196）。这里按手引，因为它把有 `TXOPEN` 和没有 `TXOPEN` 的情况分开说明。
+- 指定 `TPNOTRAN`，而类型是服务不接受的。`TPCALL` 的注 4 使事务只能回滚，没有例外（PCBL0168）。`TPNOTRAN` 的说明是，已启动的服务失败时不影响事务；这里没有启动任何服务。所以按注 4。
+- 使用 XATMI 时，`trn_expiration_time` 必须是 0 以外的值（5.1.5，PROG0190），虽然该操作数可以是 0。有 `xatmi-services` 的描述中不能写 0。
+
+网上查找，2026-12-27：
+
+- Yahoo! JAPAN："OpenTP1 tx_open トランザクション内 dc_trn_begin 併用 エラー"、"OpenTP1 CBLDCTRN TXBEGIN 併用できません 動作"、"OpenTP1 tpcall X_OCTET 長さ 0 TPEINVAL"、"OpenTP1 TPRETURN サブプログラム 呼び出し TPSVCSTART betran"、"OpenTP1 tpreturn 後の処理 保証しません サービス関数 xatmi_cbl"、"OpenTP1 tpcall TPNOCHANGE TPEOTYPE 応答 データ部なし"、"OpenTP1 XATMI COBOL TPCALL TPRETURN TPSVCSTART example"、"XATMI tpcall TPNOCHANGE NULL reply TPEOTYPE"、"OpenTP1 tx_open tx_begin dc_trn_begin 日立 事务 混用 错误"。
+- Google、DuckDuckGo 和 Bing："OpenTP1 XATMI tpreturn TPSVCSTART betran server_type"。
+- 命中的是上面这些页面、tmphero.org、manualzz.com 和 scribd.com 上旧版的 PDF，以及其他产品（Tuxedo、Enduro/X、Fuxedo）的页面。没有一个解决这些点。
+
 <a id="invalid-zoned-search-terms"></a>
 
 ## IBM 和 Micro Focus：字符不是数字的数
@@ -308,13 +338,14 @@ IBM 关于 XML 的页面没有说明在 `DECIMAL-POINT IS COMMA` 时 `XML GENERA
 - NIST、NTIS、National Computing Centre 或其继承者的许可、授权或公有领域声明。CCVS85 用户指南本身（NTIS PB89151310）在网上找不到，网络检索也一无所获。
 - Wayback 上 `cobol_form.htm` 周围的页面（`vpl/intro.htm`、`vpl/language.htm`、`vpl/vplnotic.htm`）没有提到 COBOL 套件的条款。`language.htm` 只说副本“can be downloaded”。
 
-**43 个内置副本文件中，6 个是 Cobaltite 自己的文本，1 个采用 Apache License 2.0，36 个照录厂商印出的声明。这 36 个没有找到许可。** 每个文件的头部写明了来源（`crates/cobaltite-copybooks/builtin`）。
+**44 个内置副本文件中，7 个是 Cobaltite 自己的文本，1 个采用 Apache License 2.0，36 个照录厂商印出的声明。这 36 个没有找到许可。** 每个文件的头部写明了来源（`crates/cobaltite-copybooks/builtin`）。
 
 - 自己的文本，依据事实编写。手册给出名称，顺序和值由其他页面推出：
   - `cics/DFHAID.cpy` 与 `cics/DFHBMSCA.cpy`：名称来自 CICS TS，值来自 3270 Data Stream Programmer's Reference。
   - `le/CEEIGZCT.cpy` 与 `le/IGZIGZCT.cpy`：条件标记由 Language Environment Run-Time Messages（SA22-7566）的编号和 Programming Guide（SA22-7561）的格式算出。
   - `mfunit/mfunit.cpy` 与 `mfunit/mfunit_prototypes.cpy`：依据头部所列的 Visual COBOL 11.0 页面编写。
-  - 没有发现妨碍以项目许可（BSD-3-Clause）发布这 6 个文件的东西。但它们的名称取自 IBM 的列表（CICS、Language Environment）和 Micro Focus 的页面，只有值和顺序是推出的。因此它们的地位也属于下面照录声明的同一个未决法律问题。
+  - `xopen/TPRETURN.cpy`：`TPRETURN` 的页面所描述的 `CALL` 和 `EXIT PROGRAM`（PCBL0174）。
+  - 没有发现妨碍以项目许可（BSD-3-Clause）发布这 7 个文件的东西。但它们的名称取自 IBM 的列表（CICS、Language Environment）、Micro Focus 的页面和 XATMI 规范，只有值和顺序是推出的。因此它们的地位也属于下面照录声明的同一个未决法律问题。
 - Apache License 2.0：`mq/CMQV.cpy`，取自 `mq-mqi-nodejs` 的值（`lib/mqidefs_*.js`，“Copyright (c) IBM Corporation 1993,2026”）。
   - 条款已满足：许可副本（`builtin/mq/LICENSE-APACHE`）、版权行，以及说明“Changed: turned into COBOL, and without the constants for PCF”。
   - 该仓库没有 `NOTICE` 文件（GitHub API，2026-12-22），所以第 4(d) 条不适用。
@@ -327,7 +358,7 @@ IBM 关于 XML 的页面没有说明在 `DECIMAL-POINT IS COMMA` 时 `XML GENERA
   - `dialog-character/`（2 个）：Net Express 3.0 Dialog System 手册的 10.1.1.4 节。
   - `dialog/DS-CNTRL.MF`：Micro Focus 自己的 `ds-cntrl.mf`（Dialog System 2）的数据项，取自一名学生贴到 COBOL 新闻组的展开列表（`reference/README.md`，`ds-cntrl-listing.html`）。文件的名称、图样、值和顺序与该列表相同；注释行是 Cobaltite 的。
   - `mq/`（14 个，`CMQV.cpy` 以外）：IBM MQ Application Programming Reference 中 MQDLH、MQGMO、MQMD、MQOD、MQPMO、MQTM 和 MQTMC2 的 COBOL 声明。
-  - `xopen/`（6 个）：X/Open XATMI 与 TX 规范的 TPINTRO 和 TXINTRO。
+  - `xopen/`（6 个，`TPRETURN.cpy` 以外）：X/Open XATMI 与 TX 规范的 TPINTRO 和 TXINTRO。
   - 读过条款的手册中，没有一本授予复制或再分发其声明的权利（见下）。程序为互操作必须遵循的记录布局能否受保护，是法律问题；手册没有回答，这次检索也无法回答。
 
 没有找到：
@@ -336,7 +367,8 @@ IBM 关于 XML 的页面没有说明在 `DECIMAL-POINT IS COMMA` 时 `XML GENERA
   - Oracle：Pro\*COBOL Programmer's Guide 23 的前言（上面已引）和 Pro\*COBOL Supplement 1.8（A42524-1）的前言：“provided under a license agreement containing restrictions on use and disclosure and is also protected by copyright law”。
   - IBM：CICS TS 5.3 Application Programming Reference SC34-7402-00 写有“© Copyright IBM Corporation 1989, 2015. US Government Users Restricted Rights - Use, duplication or disclosure restricted by GSA ADP Schedule Contract with IBM Corp.”，没有复制许可。
   - Micro Focus：`reference/micro-focus/net-express-3.0` 中 Net Express 3.0 的页面写着：“Copyright © 1998 Micro Focus Limited. All rights reserved.”
-  - 没有读其条款的：HiRDB UAP Development Guide 和 X/Open 规范，两者都不在 `reference/` 中。
+  - X/Open：pubs.opengroup.org 上的 The TX Specification（C504，1995 年 4 月）和 The XATMI Specification（C506，1995 年 11 月），各自的第 ii 页："All rights reserved. No part of this publication may be reproduced, stored in a retrieval system, or transmitted, in any form or by any means, … without the prior permission of the copyright owners." 两者不在 `reference/` 中。
+  - 没有读其条款的：HiRDB UAP Development Guide，它不在 `reference/` 中。
 
 <a id="characters-across-the-end-of-an-area"></a>
 
@@ -559,7 +591,7 @@ GnuCOBOL 接受 `NULL` 作为 `CALL` 的实参（`-std=cobol85` 和 `xopen` 除�
 <a id="ibm-6-5-manuals"></a>
 ## IBM Enterprise COBOL 6.5：手册，以及相对 6.4 的变化（T0013，2026-12-23）
 
-Enterprise COBOL for z/OS 6.5（2025）的英文迁移指南（GC27-8715-04，2026 年 5 月 31 日更新版）和日文语言参考（© 1991, 2025）现在都在 `reference/ibm/` 中，均取自 Wayback Machine。英文语言参考（SC27-8713-04）无法用程序取得。保留字与 6.4 相同；上下文相关字增加了三个。
+Enterprise COBOL for z/OS 6.5（2025）的英文迁移指南（GC27-8715-04，2026 年 5 月 31 日更新版）和日文语言参考（© 1991, 2025）都在 `reference/ibm/` 中，均取自 Wayback Machine；英文语言参考（SC27-8713-04）也在那里，只有带窗口的浏览器才能取得（见[下文](#missing-manuals-browser)）。保留字与 6.4 相同；上下文相关字增加了三个。
 
 - **文件的来源。** `publibfp.dhe.ibm.com/epubs/pdf/igy6lr50.pdf`、`igy6mg50.pdf` 和 `igy6pg50.pdf` 返回 404（6.4 的文件名是 `igy6lr40` 等）。`www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`、`mg.pdf`、`pgmvs.pdf`、`download/cobolv6r5_en.zip` 和 `Local_build_files/pdfversion.html` 对 curl 返回 “IBM notice” 页面（HTTP 403）。IBM Support 页面 “Enterprise COBOL for z/OS documentation library”（`ibm.com/support/pages/node/611415`）列出了这些地址，并写明语言参考为 SC27-8713-04。
 - **Wayback Machine，2026-12-23。** 有 `docs/en/SS6SG3_6.5/pdf/mg.pdf`（2026-06-07）、`pgmvs.pdf`、`msg.pdf` 和 `Ent_COBOL_zos_6_5_LPS.pdf`，以及 `docs/ja/SS6SG3_6.5/pdf/` 下的 `lrmvs.pdf`（2026-06-08）、`mg.pdf`、`pgmvs.pdf`、`cg.pdf`、`perfguide.pdf` 和 `msg.pdf`。没有英文的 `lrmvs.pdf`（`SS6SG3_6.5` 和 `SS6SG3_6.5.0` 下都没有），也没有文档的 zip。6.5 下的日文 `mg.pdf` 是 6.4 的迁移指南（GC27-8715-03，2022），没有保留。编程指南没有下载。
@@ -582,7 +614,7 @@ Enterprise COBOL for z/OS 6.5（2025）的英文迁移指南（GC27-8715-04，20
 - **`TYPEDEF` 在 6.5 中仍是潜在保留字**，尽管 6.5 已有该子句：日文语言参考 p. 786、在线页面，以及迁移指南，其中 `TYPEDEF` 和 `::` 为 RFD，即 “reserved for future development”（附录 B，pp. 295 和 298）。`TYPE`、`OPTIONAL` 和 `OMITTED` 在 6.4 中已是保留字。`STRONG` 不在表中。
 - **上下文相关字。** 6.4（Table 84，p. 779）有 18 个。日文 6.5 版（p. 788）增加了 `IGNORING`（`JSON PARSE`）；在线页面还增加了 `CODEPAGE`（`ENCODING` 短语）和 `STRONG`（`TYPEDEF` 子句）。`CODEPAGE` 和 `IGNORING` 在 6.4 版的语法中已有，只是没有列入表中。
 
-查过但没有结果：在上述地址，以及 Wayback Machine 中 en、de、zh、es、it、ko、pt-br 和 zh-tw 各语言版本下查找英文 6.5 语言参考（fr 时存档服务离线）。
+用 curl 访问上述地址，以及在 Wayback Machine 的 en、de、zh、es、it、ko、pt-br 和 zh-tw 各语言版本下，都取不到英文 6.5 语言参考（fr 时存档服务离线）。
 
 <a id="national-items-of-other-dialects"></a>
 
@@ -652,7 +684,7 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO 草案和 Enterp
 <a id="rm-run-rules"></a>
 ## RM/COBOL：执行程序的规则（T0040，2026-12-24）
 
-所有程序都需要的 6 条规则已按 RM/COBOL 12 的手册确定；其余 22 条手册未说明，只拒绝依赖它们的部分（[RM-run.toml](../../../crates/cobaltite-rules/rules/RM-run.toml)）。
+所有程序都需要的 6 条规则已按 RM/COBOL 12 的手册确定；其余 23 条手册未说明，只拒绝依赖它们的部分（[RM-run.toml](../../../crates/cobaltite-rules/rules/RM-run.toml)）。
 
 - **已确定**（Language Reference Manual 第二版，“LRM”；User's Guide 第二版，“UG”）：
   - `run.division-by-zero = "undefined"`：除以零“always causes a size error condition”，没有 SIZE ERROR 时目标“are undefined”（LRM p. 202）。
@@ -807,7 +839,7 @@ Micro Focus 的手册都没有说明其编译器如何处理 `IF (A OF T1) NOT =
 
 ## 用浏览器重新查找缺少的 Language Reference（T0435，2026-12-25）
 
-用真实浏览器（Playwright MCP 工具，无头 Chromium）重新查找，找到了 9 份此前用 curl、Wayback CDX 和 WebSearch 没有找到的手册，见 [reference/README.md](../../../reference/README.md) 中标 T0435 的行。Micro Focus 的级别 2～9 和 13～15、COBOL 3.2 和 3.2J、富士通 NetCOBOL 13、日立 標準仕様編仍未找到。
+用真实浏览器（Playwright MCP 工具，无头 Chromium）重新查找，找到了 9 份此前用 curl、Wayback CDX 和 WebSearch 没有找到的手册，见 [reference/README.md](../../../reference/README.md) 中标 T0435 的行。Micro Focus 的级别 2～9 和 13～15、COBOL 3.2 和 3.2J、富士通 NetCOBOL 13、日立 標準仕様編仍未找到。带窗口的浏览器又找到了一些（见[下文](#missing-manuals-browser)），其中有一本语言为级别 14 的语言参考。
 
 找到的：
 
@@ -850,7 +882,7 @@ Yahoo! JAPAN 上的查询及结果：
   - `microfglobal.http.internapcdn.net/…/acu/900/`：无。`supportline …/ACU/901/`：没有帮助。
   - 9.0～9.2.4 的 CHM：无。
   - `www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`：无。
-- www.ibm.com（浏览器）：`docs/en/cobol-zos/6.5.0?topic=resources-download-pdfs` 和 `lrmvs.pdf` 返回 403（"IBM notice: The page you requested cannot be displayed"）；未绕过。
+- www.ibm.com（浏览器）：`docs/en/cobol-zos/6.5.0?topic=resources-download-pdfs` 和 `lrmvs.pdf` 对无头浏览器返回 403（"IBM notice: The page you requested cannot be displayed"）。带窗口的浏览器可以取得（见[下文](#missing-manuals-browser)）。
 - publibfp.dhe.ibm.com：`igy3lr00`、`igy3lr20`、`igy5lr11` 返回 200（已取）。`igy5lr00`、`igy5lr01`、`igy5lr10`、`igy5lr12`、`igy5lr13`、`igy5lr21`、`igy3lr01`、`igy3lr21`、`igy6lr41`、`igy6lr5`、`igy6lr50`～`igy6lr54`、`igy65lr`：404。
 - resources.global.fujitsu：`b1wd-1361/{07..10}z000/`：404。`b1wd-36{90..95,99}`、`b1wd-37{00..15}` `/01z000/`：3695 是 リリース情報 V13.0.0，3699 是 NetCOBOL Studio ユーザーズガイド V13.0，3704 和 3708 是其他产品，其余为 404。据 リリース情報 和 マニュアル体系（B1WD-3696），V13 的手册是在产品中阅读的在线手册（"NetCOBOLソフトウェア説明書" 的 "マニュアルの参照と検索方法"）。
 - archive.org 高级搜索（标题 "micro focus" AND cobol、"net express"、"server express"、"object cobol"、"cobol/2"，主题 "micro focus"）：
@@ -1318,7 +1350,7 @@ Yahoo! JAPAN 上的查询及结果：
 
 直接打开或探测的地方：
 
-- www.ibm.com：用 curl 访问 `docs/en/ssw_ibm_i_{61,71,72,73,74,75,76}/{pdf,rzasb}/sc092539.pdf`，用浏览器访问 `docs/en/i/7.5` 和 `…/ssw_ibm_i_75/pdf/sc092539.pdf`：全部 403（“IBM notice: The page you requested cannot be displayed”），连 2026-12-14 下载过的 7.3 也是。未绕过。
+- www.ibm.com：用 curl 访问 `docs/en/ssw_ibm_i_{61,71,72,73,74,75,76}/{pdf,rzasb}/sc092539.pdf`，用浏览器访问 `docs/en/i/7.5` 和 `…/ssw_ibm_i_75/pdf/sc092539.pdf`：全部 403（“IBM notice: The page you requested cannot be displayed”），连 2026-12-14 下载过的 7.3 也是。带窗口的浏览器可以取得 7.5 的两本手册（见[下文](#missing-manuals-browser)）。
 - public.dhe.ibm.com `systems/power/docs/systemi/`：文件夹 v5r2、v5r3、v5r4、v6r1；`sc092539.pdf` 在 v5r3、v5r4、v6r1 下为 200，在 v7r1 下为 404。
 - docs.rocketsoftware.com：搜索 API（`/api/khub/clustered-search`）以及 map `_5rpVTQ1O1eamOr8WSvEng`（10.5.1）、`nB056o8QN_tlVXpGJ0JQxA`（11.0）、`XZsV4h7bA0F89o33e9VSfg`、`MA~LdmBdIIA1lRPg6XFJQQ`、`0jWKypVyvYO34jj8uIBTMw`（10.5.x 发行说明）的目录。主题的阅读页在无头模式下只显示 “Skip to main content”；正文取自 `/api/khub/maps/<map>/topics/<topic>/content`。
 - www.microfocus.com `documentation/extend-acucobol/acumanuals1010/`（浏览器）：重定向到 opentext.com。Wayback CDX：`acumanuals1021` 有 2020、2022、2024 年的；`acumanuals1011` 无；`1011/` 和 `1021/` 有 2023 至 2025 年的网页帮助页面。
@@ -1575,6 +1607,38 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
   - Google：`/sorry/`（HTTP 429），未绕过。DuckDuckGo：图片验证，未通过。
   - docs.rocketsoftware.com：Enterprise Developer 8.0 的 BKFHFHNAMES015 为 404。
 
+<a id="mf-assign-qualified-external"></a>
+
+## Micro Focus：带 ASSIGN"EXTERNAL" 时 ASSIGN 中的限定名称
+
+没有页面说明带 `ASSIGN"EXTERNAL"` 时 `ASSIGN TO PRINTER N OF G` 指哪个文件：这是点 `UFI026`。
+
+- 本地手册（`reference/micro-focus/`，所有版本），查找 `external-file-reference`、`外部ファイル参照` 以及带 `OF` 或 `IN` 的 `ASSIGN`：
+  - Enterprise Developer 10.0 和 11.0（日文）的 HRCDRHCDIR1D：带 `EXTERNAL` 时，子句中是外部文件引用。
+  - Enterprise Developer 11.0（日文）的 BKFHFHNAMES006：外部文件引用是一个 COBOL 单词，只有最后一个连字符之后的部分有效。
+  - Enterprise Developer 2.1 到 11.0 的 HRLHLHPDF209，以及 COBOL for UNIX 5.0 的语言参考（`language-reference-29.htm`）："All data-names can be qualified"，没有提到外部文件引用。
+  - 没有带 `OF` 或 `IN` 的 `ASSIGN` 子句的例子。
+- 浏览器（Playwright MCP，2026-12-26）：
+  - Yahoo! JAPAN，用英文、日文和中文，并加 `site:docs.rocketsoftware.com`：Reuze 6.0d 的 lhpdf209，Visual COBOL 4.0 的 BKFHFHNAMES006，Server Express 的 fhname、cyadir 和 emsynt，9.0 的 ASSIGN 页面；结果中只有已知的句子。
+  - Bing：只有无关页面。Google：`/sorry/`（HTTP 429），没有绕过。DuckDuckGo：图片验证，没有通过。
+
+<a id="mf-assign-console-with-name"></a>
+
+## Micro Focus：文件名之前的 KEYBOARD 或 DISPLAY
+
+对于带名称的 `ASSIGN TO KEYBOARD` 或 `DISPLAY`，Object COBOL 4.1 和 Server Express 2.0 到 5.1 的页面对文件的组织说法不一致：这是点 `UFI029`。在其他版本中该词被忽略。
+
+- 行顺序文件，只有没有给出名称时才是 `:CI:` 或 `:CO:`：prdevc，Object COBOL 4.1 的 16.2.1，Server Express 2.0、2.2、4.0 SP1、4.0 SP2、5.0 和 5.1 的 15.2.3。2.2 和 4.0 SP1 的页面字节相同。没有一页说明后面的名称是否改变组织。
+- 后面有名称时 "that keyword is ignored"，没有提到组织：
+  - Object COBOL 4.1、Server Express 1.0 到 2.2 SP1、Net Express 3.0 到 4.0 的 lrpdf2；Server Express 4.0 SP1 到 5.1、Net Express 5.0 和 5.1 的 lhpdf209。
+  - REUZE Developer 6.0d 的 lhpdf209，用于级别 13 和 14。
+  - 1994 年 COBOL for UNIX 的 `language-reference-29.htm`，用于 3.2；Enterprise Developer 2.1 到 11.0 的 HRLHLHPDF209，以及 12.0 的页面。
+- 搜索而没有结果：在 COBOL 3.2、COBOL for UNIX、Net Express、Enterprise Developer 和 Visual COBOL 的手册集中，查找 prdevc 或其他说明这两个词的组织的页面；所有手册集的 fhorgs、BKFHFHORGS 和 HHFLCHFILE。
+- 镜像 `https://www.amc.rocketsoftware.co.jp/manuals/`：`SE51`、`SE50`、`SE40`、`SE40SP2` 和 `SE22/books` 有 `prdevc.htm`；`NE`、`NE31`、`NE40`、`NE50` 和 `NE51` 返回 404。
+- 浏览器（Playwright MCP，2026-12-26）：
+  - Bing，用 prdevc 的句子：只有该镜像上 Server Express 4.0 SP2 的页面。
+  - Yahoo! JAPAN，用英文、日文和中文，并加 `site:docs.rocketsoftware.com`：只有 GnuCOBOL 的页面，以及 Micro Focus 关于文件名和文件组织的页面，其中没有说明这一点。
+
 <a id="mf-dialect-rm-storage-t0596"></a>
 
 ## RM/COBOL 和 DIALECT"RM"：SYNCHRONIZED 的 FILLER 字节（T0596，2026-12-26）
@@ -1636,8 +1700,8 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
   - `same_proc_excl_detection` 默认 FALSE，不检查这样的 `OPEN`（3.2 的发行说明 "Detection of multiple OPENs"；System Reference Vol 2 p. 19）。
   - Object COBOL 4.1 的 fhexfh "Opening a File More Than Once"：多个文件可以同时打开同一物理文件；fhmusr 6.7.3：一个 `CLOSE` 可能丢失另一个的锁。
   - 没有页面说明一个文件能否看到另一个写入的内容，或文件最后保存什么。级别 10 之前的手册也没有更多说明。
-- `AUTOLOCK`（HRCDRHCDIR1F）和 `FILESHARE`（HRCDRHCDIR36）：`INPUT`、`I-O` 和 `EXTEND` 的默认锁定由独占变为自动，所以表中允许的更多。这一点已经清楚，但这里没有实现。
-- 指令 `MS` 的 `LOCKING`（HRLHLHDMSO01U913、HRLHLHDMSO01U914）：顺序文件为 `EXCLUSIVE`；相对文件和索引文件默认为 `AUTOMATIC`，即锁定当前记录，或为 `MANUAL`，可有多个锁。`NO LOCKING` 等于 `EXCLUSIVE`。这里没有实现记录锁。
+- `AUTOLOCK`（HRCDRHCDIR1F）和 `FILESHARE`（HRCDRHCDIR36）：`INPUT`、`I-O` 和 `EXTEND` 的默认锁定由独占变为自动，所以表中允许的更多。
+- 指令 `MS` 的 `LOCKING`（HRLHLHDMSO01U913、HRLHLHDMSO01U914）：顺序文件为 `EXCLUSIVE`；相对文件和索引文件默认为 `AUTOMATIC`，即锁定当前记录，或为 `MANUAL`，可有多个锁。`NO LOCKING` 等于 `EXCLUSIVE`。
 - 各程序的 `AUTOLOCK`、`FILESHARE`、`MS` 或 `LOCKING` 不同的 `EXTERNAL` 文件：上述页面和 `EXTERNAL` 子句（HRLHLHPDF409）都没有说明以哪个程序为准。只在结果取决于此的 `OPEN` 处拒绝。
 - 网络，2026-12-26：用英文、日文和中文搜索 `same_proc_excl_detection`，以及同一运行单元两次打开文件与 9/065。
   - Yahoo! JAPAN：amc.rocketsoftware.co.jp 上 Server Express 的索引（即上述 mgrunt）和 KB 14631。
@@ -1661,8 +1725,67 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
   - 状态 "file locked"，9/065：User Guide p. 36。
 - `UFI024` 是关于一个运行单元的两个文件，在这里不适用。
 - 级别 10 以前没有自己的页面，但 `changes.1.html` 的同一处说明了 3.2 之前的产品的行为："Previously, requests from a different run unit only were verified."（以前只检查来自不同运行单元的请求）。这就是它们的依据。
-- 使用 `AUTOLOCK`、`FILESHARE` 或 `MS` 时第二个运行得到什么也已确定（记录锁，状态 9/068），但这里没有实现。
+- 使用 `AUTOLOCK`、`FILESHARE` 或 `MS` 时第二个运行得到什么也已确定（记录锁，状态 9/068），但两个运行之间没有实现。
 - 没有页面说明、属于 Cobaltite 自身的内容：锁文件的名称，以及无法加锁时的行为。
+
+<a id="mf-record-locks"></a>
+
+## Micro Focus：共享文件和记录锁（2026-12-26）
+
+手册已经说清楚：按 `LOCK MODE`、`SHARING`、`WITH LOCK` 和指令，谁能与谁同时打开一个文件；`READ` 可以有哪些锁短语；记录何时加锁、何时释放。没有说清的各点列在下面。
+
+- 文件如何共享：
+  - Visual COBOL 2.3 Update 2 的 BKFHFHSHAFS002（Server Express 4.0 SP2、5.0 和 5.1 的 fhshaf）和 HRLHLHCPRO01U019 给出次序：`OPEN` 的 `SHARING`、`SELECT` 的 `SHARING`、`WITH LOCK`、`LOCK MODE`、打开方式。
+  - HRLHLHPDFA07 的 `OPEN` 表 14-3 说明哪个 `OPEN` 成功，并说明不带 `INPUT` 的 `SHARING WITH ALL OTHER` 需要 `LOCK MODE`。
+  - HRLHLHPDF209（`SELECT` 中的 `LOCK MODE`）和 HRCDRHCDIR5R（`RM`）。
+- `READ` 的短语：
+  - Visual COBOL 2.3 Update 2 的 HRLHLHPDFB03，格式 1 到 5 及其语法规则（以后版本为 HRLHLHPDFB02）。
+  - HRLHLHPDF611 的表 10-5 到 10-7。它以及 Visual COBOL 12.0 说多记录手动锁也可以用 `READ WITH LOCK`，而 HRLHLHPDFB03 只提到 `WITH KEPT LOCK`。这里接受。
+  - 消息 COBCH0350 到 COBCH0352：HRERRHSERR9V、HRERRHSERR9W、HRERRHSERR9X。
+- `COMMIT` 和 `ROLLBACK`：HRLHLHPDF808、HRLHLHPDFB06。
+- 同一页中互相矛盾的两条规则：HRLHLHPDFA07 说以 `OUTPUT` 打开的文件，以及以 `EXTEND` 打开的相对文件或索引文件始终独占，而它的表在有 `SHARING WITH ALL OTHER` 或 `READ ONLY` 时允许别人打开（`UFI025`）。
+- 行顺序文件的 `LOCK MODE`：HRLHLHPDF209 和 HRLHLHPDF611 的表称其为“注释”，而 HRLHLHPDF611 的正文和 BKFHFHSHAFS002 说这类文件可以共享。这里以该子句的页面为准。
+- 知识库（community.rocketsoftware.com）：KB 4038（`REWRITE` 释放刚读取的记录的锁）、KB 4543 和 KB 7229（同一运行单元内的 9/068）、KB 7274（意外的 9/068）。
+- 还阅读了：Enterprise Developer 6.0、8.0 和 11.0，Visual COBOL 11.0 和 12.0 的相同章节；Net Express 3.1、Server Express 2.0 和 5.1 WP2；Object COBOL 4.1 的 fhmusr；MPE COBOL 5.0 的系统参考。
+- 关于记录锁，各页面都没有说明的：`READ IGNORE LOCK` 是否锁定空闲的记录（`UFI034`）；`UNLOCK` 与运行单元中另一个 `SELECT` 的锁（`UFI036`）；失败的操作是否释放单个锁（`UFI035`）；只因 `SHARING` 而允许别人打开的文件锁定什么（`UFI033`；HRLHLHCPRO01U019 说在 `READ ONLY` 和 `ALL OTHER` 时记录锁“有效”，HRLHLHPDF209 说 `SHARING` 决定记录锁是否有效，但两者都没有说哪个 `READ` 会锁定）；9/068 之后的 `RELATIVE KEY`（`UFI037`，见下）；`SORT USING` 遇到已锁定的记录，其 `OPEN` 被拒绝。
+- `RETRYLOCK`（HRCDRHCDIR5P）有两种文字：
+  - Enterprise Developer 2.1 至 2.3，以及 Object COBOL 4.1 和 Server Express 1.0 至 5.0 的 cyadir：只有当文件有 `FILE STATUS` 项，并且没有专门针对该文件的声明部分时，它才对该文件有效（“no declarative specifically for that file”）。
+  - 2.3 Update 1 及以后，到 11.0：下列条件全部满足时无效：文件有 `FILE STATUS`，文件有声明部分，设定了 `RM`。
+  - 针对打开方式的 `USE` 不是专门针对该文件的。后一种文字没有提到它；这里按同样方式理解，因此这样的 `READ` 会等待。
+- `READ NEXT` 得到 9/068 之后的 `RELATIVE KEY`（`UFI037`）：
+  - HRLHLHPDFB03（以后版本为 HRLHLHPDFB02；Net Express 和 Server Express 的 lrpdfb）：`READ` 存入“the relative record number of the record made available”，而“if no exception condition exists, the record is made available in the record area”。遇到已锁定的记录后位置停在该记录上，由下一个 `READ` 使其可用。
+  - BKFHFHSHAFS010：已锁定的记录仍会放入记录区。
+  - Server Express 2.0 和 4.0 SP2 的 fhexfh：`READ` 返回状态、长度和相对字节地址。相对键只列在输入中。MPE COBOL 5.0 系统参考 1-30 说操作失败后相对字节地址未定义，没有提到键。
+  - HRLHLHPDF40I 说 `READ` 失败后 `DEPENDING ON` 的数据项不变。对 `RELATIVE KEY` 没有这样的句子。
+  - `reference/micro-focus`、`rm-cobol`、`microsoft`、`iso` 和 `acucobol` 中，凡有句子同时提到相对键和锁或失败的页面：没有更多内容。
+  - 网络，2026-12-27，在浏览器窗口中使用 Google、Bing 和 Yahoo! JAPAN，英语、日语和中文：`"RELATIVE KEY" READ NEXT record locked 9/068`、`相対ファイル READ NEXT ロック 9/068 RELATIVE KEY 値`、`相对文件 READ NEXT 记录锁定 68 RELATIVE KEY 值`，以及 docs.rocketsoftware.com 和 amc.rocketsoftware.co.jp 的 `site:`。结果是上述 `READ` 页面和状态列表。docs.rocketsoftware.com 的页面没有显示正文，microfocus.com 的旧地址转到首页，DuckDuckGo 要求验证码。
+- 一个运行单元的两个文件能否看到彼此的锁：HRFLRHEXFH1W 的 `RUNITLOCKDETECT`，在 Visual COBOL 和 Server Express 5.0 中默认为 ON，在 Server Express 4.0 SP2 及以前和 Net Express 3 中为 OFF。Net Express 4.0 至 5.1 手头没有页面。
+- 网络，2026-12-26：
+  - WebSearch，英文、日文和中文：`9/068 READ WITH LOCK LOCK MODE IS MANUAL REWRITE releases`、`RUNITLOCKDETECT same run unit`、`レコードロック 9/068 REWRITE ロック解除`、`文件共享 记录锁 9/068`、`COBCH KEPT LOCK`。`UNLOCK file opened twice same run unit`、`WITH LOCK versus WITH KEPT LOCK`、`IGNORE LOCK AUTOMATIC`、`line sequential LOCK MODE strict_file_locking` 没有结果。
+  - Yahoo! JAPAN：一篇知识库文章和 Server Express 5.0 的 cyadir。Bing：没有有用的结果。
+  - Google 返回 CAPTCHA（429），DuckDuckGo 返回机器人验证。两者都没有绕过。
+  - amc.rocketsoftware.co.jp 上 404：关于文件共享的七个操作指南页面（VC23U2、VC110、ED60）和 NX50/rhexfh1w.htm。microfocus.com 上的副本拒绝访问。
+- 没有搜索：Level II 手册（PDF）；没有深入搜索 `reference/microsoft`。
+
+<a id="mf-read-previous"></a>
+
+## Micro Focus：READ PREVIOUS（2026-12-27）
+
+`READ` 的页面说清了 `READ PREVIOUS` 从哪里开始、读什么、之后可以用什么。有一点没有说清：
+
+- **`READ PREVIOUS` 在第一条记录之前没有找到记录之后，`READ NEXT` 读哪条记录**（`UFI038`）。下一个顺序 `READ`“must be a READ NEXT statement, if AT END occurred because no previous logical record existed”。没有句子说明是哪条记录，而其他规则并不一致：不成功的 `READ` 之后“no next record has been established”；`READ` 之后位置移到下一条记录，读过记录 1 之后就会是记录 2。
+
+有一点是从页面的文字得出的：
+
+- **状态 02 说的是下一条记录，对 `READ PREVIOUS` 也一样。** HRLHLPDF613U904：“For a READ statement, the key value for the current key of reference is equal to the value of the same key in the next record within the current key of reference.” 页面没有例外。COBOL 2002 的草案（FCD 1989:2001，READ，规则 24）对 `PREVIOUS` 用的是前一条记录；这里遵循产品的手册。
+
+读过的页面：Enterprise Developer 2.1 至 4.0 日文版的 HRLHLHPDFB03，在 2.1 英文版和 6.0 至 11.0 中是 HRLHLHPDFB02；Object COBOL 4.1、Net Express 3.0、Server Express 1.0、2.0 和 4.0 SP2 的 lrpdfb；MPE/iX 5.0 的 Micro Focus COBOL 的 Language Reference。它们的规则相同。还有 HRLHLHPDF612（文件位置指示符）、HRLHLHPDFC05（`START`）、HRLHLPDF613U908（状态 46），以及 Object COBOL 4.1 的 fhexfh，其中 `READ PREVIOUS` 的操作用于相对文件和索引文件。1984 年和 1985 年的 Level II 手册没有 `PREVIOUS`。
+
+网络，2026-12-27，在浏览器窗口中，用英文、日文和中文：`"READ PREVIOUS" "READ NEXT" COBOL "AT END" beginning of file first record "Micro Focus"`、`COBOL READ PREVIOUS 先頭 AT END条件 その後 READ NEXT 最初のレコード 索引ファイル`、`COBOL READ PREVIOUS 文件开头 AT END 之后 READ NEXT 第一条记录 索引文件`，以及对 docs.rocketsoftware.com、community.rocketsoftware.com 和 amc.rocketsoftware.co.jp 的 `site:` 查询。
+
+- Google、Yahoo! JAPAN 和 DuckDuckGo 给出上述 `READ` 页面和其他厂商的页面。Yahoo! JAPAN 没有给出知识库中与此有关的内容。Google 没有显示这三个网站的页面。
+- Bing 对 `site:` 查询显示验证题，没有绕过它。
+- Revolve 的附录 B（microfocus.com，`Revolve/tps62/mascod.htm`）比较了 Micro Focus COBOL 与其他产品的状态，其中没有文件开头的 `READ PREVIOUS`。
 
 <a id="micro-focus-call-convention-1024-t0595-2026-12-26"></a>
 
@@ -1678,7 +1801,7 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
   - HRLHLHPDF205（`CALL-CONVENTION`）、HRLHLHPDF804（`CALL`）和 HRLHLHDPF602（首部）。双方约定不同时，COBOL 系统“may become corrupt”（`UCA019`）。对不返回值的程序使用 `GIVING` 是错误（HRLHLHPDF804）；只有调用原型在 `CALL` 有 `RETURNING` 时必须也有（HRLHLHDPF602）。
 - 任意类型的数据项，不带 `DIALECT"RM"` 的程序：sjz1742952238557（日文为 GUID-DE0AF376）：
   - `CALL` 的 `GIVING` 之后，只在 1024 下：“CALL statements must have a numeric RETURNING/GIVING argument. The RM/COBOL feature of any type for RETURNING/GIVING arguments is not supported except when the 1024 call-convention is specified”；
-  - 首部中：“Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)”。日文是“文字データ項目”，即字符数据项，因此不涉及指针和对象引用。在 1024 下拒绝；原型在这里尚不起作用。
+  - 首部中：“Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)”。日文是“文字データ項目”，即字符数据项，因此不涉及指针和对象引用。页面没有指明是哪种原型，所以同一源程序中以该程序名称的 `EXTERNAL` 原型和 `PROTOTYPE` 原型都算；没有原型时首部被拒绝。
 - 标准约定下，首部中 `RETURNING` 的非数字数据项仍然接受。上面这句话讲的是从 RM/COBOL 迁移，其他页面与它不一致：
   - HRLHLHDPF602（更早为 `lrpdf6.htm`、`lhpdf602.htm`），Net Express 3.1 至 5.1、Server Express 2.0 至 5.1、Mainframe Express 2.5 和 3.0、Studio Enterprise Edition 6.0、Enterprise Developer 和 Visual COBOL 2.1 至 11.0（英文和日文）：`RETURNING` 的数据项是连接节中级别 01 或 77 的项，没有 `REDEFINES`，也不是 `USING` 的项。只对 `BY VALUE` 的数据项规定了类和大小（8 字节；较新的手册中 32 位时为 4 字节）。超出系统区的大小可能损坏系统；
   - HRLHLHPDF620S007（Net Express 5.0 的 `lhpdf620.htm`）：返回项之一是组项时，另一个是相同大小的组项或字母数字项。HRLHLHPDF620 说这些规则在 `INVOKE`、函数和带程序原型的 `CALL` 处检查；没有提到调用约定；
@@ -1734,7 +1857,8 @@ Micro Focus 有两种原型。调用原型（`PROGRAM-ID. X IS EXTERNAL.`）检�
 - 语法和位置：HRLHLHPDFX02、HRLHLHPDF101（Server Express 4.0 SP1 的图 `lhpdf111`、`lhpdf112`、`lhpdf119`、`lhpdfx20`）、HRLHLHCPRO01U905。Net Express 3.0 和 3.1 以及 Server Express 1.0、2.0 和 2.2 SP1 的手册没有 `IS PROTOTYPE`。
 - 原型从不执行：HRLHLHPDF601。
 - `CALL` 的规则：HRLHLHDPF602（格式 2）、HRLHLHPDF804、HRLHLHPDF902；例子见 HRLHLHEXAM02、HHCLCHCALL12 至 HHCLCHCALL15 和 HHCLCHCALL17；2.1（英文）、2.3 Update 2、11.0 和 12.0 相同。
-- `PROTOTYPE`：HRCDRHCDIR7K。`REQUIRED`、`OPTIONAL` 和严重级别只在 6.0 起的页面上。
+- `PROTOTYPE`：HRCDRHCDIR7K。`REQUIRED`、`OPTIONAL` 和严重级别只在 6.0 起的页面上。`STRICT` 不从原型复制形参的属性；`DELIMITED` 的副本是否属于这些属性没有说明，所以拒绝。
+- `CALL ... AS`：HRLHLHPDF804（格式 2）、HRLHLHPDF206（程序说明符）、HRLHLHPDF620S001 至 HRLHLHPDF620S008（一致性）、HRLHLHDPF602（形参得到什么）。对 `BY VALUE`，HRLHLHPDF620S005 用 `COMPUTE` 和 `SET` 的规则，HRLHLHDPF602 则是不转换的副本：描述不同的数据项被拒绝。关于 `NESTED`，HRLHLHDPF602 没有提到转换，Server Express 4.0 SP2 的 lhpdf602 有。对象引用的类在 `RETURNING` 之后（HRLHLHDPF602、HRLHLHPDFC03）和对 `CALL ... AS` 的实参（HRLHLHPDF620S004）是条件，对调用原型的实参不是。
 - 不符合原型是级别 E 的错误（HHCLCHCALL12 中的 `*1059-E`），之后仍然生成代码（Server Express 4.0 SP2 的 `emsynt` 2.1、HRERRHSERR02）。没有页面说明这些代码做什么：`UCA030`。
 - 消息：12.0 手册的 COBCH1056 至 COBCH1061 和 COBCH1964 列出每种不符；COBCH1064“Illegal use of literal”除标题外没有正文。
 - HRLHLHEXAM02 的例 9 对不带 `BY SIZE` 的 `DELIMITED` 把 x"00" 放在 `PIC X(20)` 数据项的末尾；HRLHLHDPF602 的一般规则把它放在最后一个非空格字符之后。这里遵循一般规则。
@@ -1747,7 +1871,6 @@ Micro Focus 有两种原型。调用原型（`PROGRAM-ID. X IS EXTERNAL.`）检�
 - `UCA034`、`UCA035`：规则没有提到的类的形参，以及数字字面量对应 `BY REFERENCE` 的数字形参。
 - `UCA036`：`DELIMITED` 对应全是空格的内容。
 - `UCA037`：字面量是程序原型的名称。
-- 对调用约定 1024，sjz1742952238557 指的是哪种原型。
 
 检索而没有结果：
 
@@ -1760,3 +1883,112 @@ Micro Focus 有两种原型。调用原型（`PROGRAM-ID. X IS EXTERNAL.`）检�
   - Bing：结果与查询无关，或与 COBOL 无关。
   - Yahoo! JAPAN：只有已知的页面；中文只有 amc.rocketsoftware.co.jp 的 HRLHLHEXAM01。
   - community.rocketsoftware.com：没有可读的结果。
+
+<a id="mf-assign-undeclared-word"></a>
+## Micro Focus：ASSIGN 中程序没有声明的单词
+
+不带 `EXTERNAL` 和 `ASSIGN"EXTERNAL"` 时，`ASSIGN TO` 之后没有声明的单词是由编译器生成、由程序赋值的数据项。对于默认的 `ASSIGN"DYNAMIC"` 把该单词当作什么，各版本的 `ASSIGN` 指令页面说法不一。只有当程序其他地方都没有该单词、因而永远无法赋值时，这才有影响（`UFI027`）。
+
+| 版本 | HRCDRHCDIR1D：`DYNAMIC` 时子句中是 |
+|---|---|
+| Enterprise Developer 2.1、2.2、2.2 Update 1 | 未说明（"EXTERNALまたはDYNAMIC"） |
+| Enterprise Developer 2.2 Update 2、2.3 | 数据名或文字 |
+| Enterprise Developer 2.3 Update 1、2.3 Update 2；Visual COBOL 2.3 Update 2 | 外部文件引用 |
+| Enterprise Developer 和 Visual COBOL 3.0、4.0、5.0 | 数据名或文字 |
+| Enterprise Developer 和 Visual COBOL 6.0 | 外部文件引用 |
+| Enterprise Developer 和 Visual COBOL 7.0 到 9.0、10.0、11.0 | 数据名或文字 |
+
+- 以上是日文页面。7.0 的英文页面（docs-be.rocketsoftware.com 的 `enterprisedeveloper_dg4_70_html` 和 `visualcobol_dg4_70_html`）与日文 7.0 相同："DYNAMIC The ASSIGN clause contains a data name or literal"，"EXTERNAL the ASSIGN clause contains an external-file-reference"。
+- 更早的产品只列出这两个词：Object COBOL 4.1 和 Server Express 1.0 到 5.1 的 cyadir、REUZE Developer 6.0d 的 rhcdir1d、COBOL 3.2 的 System Reference Vol 2。所有版本的默认都是 `ASSIGN"DYNAMIC"`。
+- 所有版本中的数据项：HRLHLHPDF209（"your COBOL system declares it implicitly"）、更早产品的 lhpdf209 和 lrpdf2、BKFHFHNAMES005 和 fhname（`OPEN` 之前 "the program must give a value to the data item"）、B2433-90044 的 Dynamic File Assignment。
+
+该数据项的大小（更长的名称按它截断）从级别 10 起才有说明，之前是 `UFI032`：
+
+| 版本 | 大小 | 页面 |
+|---|---|---|
+| 级别 1，LEVEL II COBOL | 未说明："file-identifier will be implicitly defined if it is not explicitly defined" | Language Reference 09-01991-08，第 5-11 和 7-13 页；1984 年 2 月的版本有同一规则 |
+| 级别 2 到 9 | 没有找到手册 | |
+| 级别 10，COBOL 3.2 | "an implicit definition of pic x(65)" | B2433-90044 的 Dynamic File Assignment |
+| 级别 10，Object COBOL 4.1 | PIC X(65) | fhname 的 2.2.2 |
+| Net Express 3.0 和 Server Express 1.0 起 | PIC X(255) | fhname、BKFHFHNAMES005 |
+
+以下检索没有找到级别 10 以前的大小：COBOL 3.2 的 Compatibility Guide、User Guide、Language Reference 及其发行说明；用英文、日文和中文在网上检索 COBOL/2、COBOL 3.0 和 3.1 与 "implicit definition"、PIC X(65)（Yahoo! JAPAN、Google 和 Bing 给出 B2433-90044 的页面、Server Express 4.0 的 fhname 和 Visual COBOL）。
+
+以下检索没有结果，检索内容是 `OPEN` 遇到从未赋值的数据项时会怎样，以及 2.3 Update 1、2.3 Update 2 和 6.0 的英文页面：
+
+- docs-be.rocketsoftware.com：在为 2.3、6.0 和 12.0 尝试的各个 bundle 中，`HRCDRHCDIR1D` 返回 404。microfocus.com：404，或转到介绍品牌的页面。Wayback Machine 没有这些地址的副本；按页面名称的检索超时。
+- 网络检索，用英文、日文和中文：
+  - Yahoo! JAPAN：Server Express 4.0 的 fhname、BKFHFHNAME、HRLHLHPDF209 及其 REUZE 的页面，都是已知的；中文没有结果。
+  - Google：REUZE 的页面。
+  - Bing：一份关于 GnuCOBOL 的报告，不能作为 Micro Focus 的证据。
+  - DuckDuckGo 返回图片验证，没有绕过。
+
+<a id="missing-manuals-browser"></a>
+## 缺失的手册：用有窗口的浏览器查找
+
+有可见窗口的浏览器能取得无头浏览器和 curl 取不到的内容：www.ibm.com/docs 对它返回 200，Google 不要求验证码就回答查询。由此，Enterprise COBOL 6.5 的英文手册、ILE COBOL 7.5 的两本手册和 REUZE Developer 6.0d 的完整语言参考都已在 `reference/` 中（见 [reference/README.md](../../../reference/README.md) 的各行）。
+
+**REUZE Developer 6.0d 的语言是级别 14 的语言。**
+
+- 其 MFLEVEL 页面（`rhcdir4e`）只列出级别 1 至 12，默认 `MF"12"`。其保留字表（`lhares01`）定义了 MF13 和 MF14，但没有给任何字标上这两个级别。
+- 387 个页面与 Net Express 5.1 WrapPack 1 相同，28 个不同。新页面：`GROUP-USAGE`（`lhpdf40v`）、`BOOLEAN-OF-INTEGER`（`lhpdf910`）、`INTEGER-OF-BOOLEAN`（`lhpdf911`）。
+- 新规则都与布尔数据有关：`USAGE BIT`（`lhpdf40q`）、最多 64 位的 `PICTURE` “1” 和 `B"…"` 字面量（`lhpdf40g`）、`COMPUTE`（`lhpdf809`）、`EVALUATE`（`lhpdf903`）、`INITIALIZE`（`lhpdf90b`）、`INSPECT`（`lhpdf90c`）、`MOVE`（`lhpdfa02`）。
+- 其函数表（`lhpdf795`）有级别 12 和 16 的那 56 个函数。两个布尔函数有页面，但不在表中。
+- 与 Enterprise Developer 2.1 只做了粗略比较，因为 2.1 的分页方式不同。没有与更晚的 2.x 语言参考比较。
+
+**Micro Focus 的各点。**
+
+- 不带引号的 `COPY` 名称转换为大写。指令 FOLD-COPY-NAME，Visual COBOL 9.0（blf1743706002736）、10.0（zbf1743378393214）、11.0 和 12.0（kig1742953131879）："NOFOLDCOPYNAME indicates that standard COBOL rules apply: text-names and unquoted literal copy names are converted to upper case, and quoted literal copy names are left unchanged." 8.0（hrcdrhcdir3g）和 Server Express 5.1 WrapPack 2 没有这句话。REUZE（`lhcomp02`）："Text-names and unquoted external-file-name-literals are always converted to upper case."
+- `ASSIGN` 到没有声明的字："the Compiler creates one for you, with a picture of PIC X(255). Before the OPEN statement for the file is executed, the program must give a value to the data item"（Dynamic Filename Assignment，9.0 的 eci1743705375553）。没有说明该数据项没有值时会怎样。
+- OpenESQL 把数字取到 `PIC X`：没有定论。数据类型映射（11.0 和 12.0 的 uie1742952528511，9.0 的 awq1743705314014）对数字只给出数字宿主变量。COBSQ0135（bqn1742951931192）把 `PIC X(n)` 对 SMALLINT 称为不匹配，但它属于 SQL Option for XDB；允许 `PIC X(nn)` 的 “Data Type Mapping”（btr1742952556449）属于 Db2 的 Database Connectors。
+- `lixmlrpl.cpy`：Google 只有提到它的文件列表，没有正文。
+- Visual COBOL 和 Enterprise Developer 13.0 已在 docs.rocketsoftware.com 上（2026-10-31 至 2026-11-10 发布）。这里有其中五个页面。
+
+**Enterprise COBOL 6.5 英文语言参考新增的内容**（SC27-8713-04，2026 年 10 月 5 日；与 6.4 逐句比较）：
+
+- `TYPE SECTION` 是数据部的第一个节（p. 167），日文版中没有。`TYPEDEF` 有 `STRONG`（pp. 240-241）。
+- `PUSH` 和 `POP` 只用于 `CALLINTERFACE`（pp. 745-747）。
+- 带 `DECIMAL-POINT IS COMMA` 的 `JSON PARSE`（pp. 405-407）：在 JSON 字符串中逗号和句点互换作用；JSON 数字始终用句点。
+- 从 z/OS UNIX 目录 `COPY` 时，每个扩展名都用大写和小写的成员名各试一次（p. 713）。
+- `WRITE ADVANCING`：只有 `AFTER` 时产生 ASA 控制字符，只有 `BEFORE` 或两者都有时产生机器控制字符（p. 489）。
+- `COMBINED-DATETIME` 是 argument-1 + argument-2 / 100000 的长精度浮点近似值（pp. 551-552）。
+- 仍未定义：`READ` 比记录区短的记录（pp. 439, 442）。仍未说明：`XML GENERATE` 在 `DECIMAL-POINT IS COMMA` 下怎样写小数；pp. 502-503 只说 “explicit decimal point”。
+
+查过但没有找到：
+
+- **Micro Focus 级别 2 至 9 和 15。** Google：只有出售信息、杂志、Scribd 和 archive.org 的借阅图书馆。microfocus.com：net-express、server-express、studio-enterprise-edition、visual-cobol 和 reuze 的索引页转到 opentext.com，mainframe-express 返回 404；`lhtocc.htm` 和 `lhpdf209.htm` 在 `reuze/` 的 `60`、`60sv`、`60a` 至 `60c`、`61`、`51`，`net-express/` 的 `nx51ws03`、`nx51wp2`、`nx51wp02`、`nx60`、`nx60ws01`，`server-express/` 的 `sx51wp2`、`sx60`、`sx60ws1`，以及 Studio Enterprise Edition 6.0、Mainframe Express 3.0 和 3.1、Visual COBOL 2010、R1 和 1.0 的文件夹下都返回 404。supportline.microfocus.com 没有响应。
+- **日立 COBOL2002 言語 標準仕様編。** 日立的列表把它列为 HTML 帮助或 CD-ROM 手册，没有链接。Google 找到的 PDF 是提到它的其他手册。
+- **NetCOBOL V13 COBOL文法書。** 只在产品介质上（`cobrxl.pdf`、`cobwr32.pdf`）。
+- **Enterprise COBOL 5.1.0。** IBM 的文档库页面没有早于 5.2 的版本；`SS6SG3_5.1.1`、`SS6SG3_5.1.0` 和 `SS6SG3_5.1` 下的 `lrmvs.pdf` 返回 404。
+
+没有比较：ILE COBOL 7.5 与 7.3。
+
+<a id="change-of-a-deleted-record"></a>
+
+## 对另一个文件已删除的记录执行顺序存取的 REWRITE 和 DELETE（2026-12-26）
+
+上一次 `READ` 成功，之后另一个文件连接符删除了该记录时，没有手册说明状态是什么。因此这是点 `UFI028`，适用于 GnuCOBOL 以外的所有方言；GnuCOBOL 的是 `UFI030`。
+
+- ISO/IEC FCD 1989（2010 年）：9.1.13 规定，对该文件的上一条语句不是成功的 `READ` 时为 43，随机存取不存在的记录时为 23；14.9.9.3（`DELETE`）一般规则 2 和 14.9.33.3（`REWRITE`）一般规则 4 只要求 `READ` 成功。
+- IBM：Enterprise COBOL 6.4 Language Reference（SC27-8713-03）表 34，第 300-302 页，以及 `DELETE`，第 332 页；ILE COBOL 7.3（SC09-2539-09）第 586 页。都是同样的两种情形。
+- Micro Focus：HRLHLHPDFB07（`REWRITE`）、HRLHLHPDF80B（`DELETE`）、HRLHLPDF613U906 和 HRLHLPDF613U908（状态）。43 同上，23 用于"由键标识的记录"。Object COBOL 4.1 的 fhexfh 对按地址改动已删除的记录只说"通常会失败"。
+- 两处相邻的资料讲到同一情形，但不是文件状态，而且彼此不一致：
+  - Object COBOL 4.1 的 fhutil（文件处理程序的实用程序）：没有读过记录，或"当前记录已被删除"时，是 ENOCURR（没有当前记录）。这偏向 43。
+  - CICS TS 5.2（SC34-7267，第 152、445 和 550 页）：为更新而读取的记录随后被删除时，`REWRITE` 和 `DELETE` 是 NOTFND。这偏向 23。
+- GnuCOBOL：OpenCOBOL 1.1 Programmers Guide 的 `DELETE`（6.13，第 6-41 页）说，由之前的 `READ` 确定记录，顺序存取时"不可能"出现记录不存在的情形；`REWRITE`（6.36，第 6-77 页）没有给出此时的状态。GnuCOBOL Manual 3.2-dev 没有讲述这些语句。
+- 用 Linux 上的 `cobc` 3.2 实测，用两个名称以 `I-O` 打开一个相对文件，带和不带 `SHARING`：`REWRITE` 和 `DELETE` 给出 00，不写入任何内容，记录仍是已删除。
+- 网络，英文、日文和中文：
+  - Yahoo! JAPAN：相对文件的入门介绍、IBM 关于删除记录的页面和富士通的手册；标题和摘要中没有一个讲到被另一个文件删除的记录。
+  - Bing、Google 和 DuckDuckGo：IBM 和日立关于这些语句的页面、状态列表和入门介绍，都是上述两种情形。没有一个讲到其间被删除的记录。
+  - amc.rocketsoftware.co.jp，经 Google 找到：Server Express 4.0 的 fhscod（43、9/143 和 RT195 用于缺少 `READ`），以及 Enterprise Developer 2.3 Update 1 的 "Cross Reference of File Status Setting"，其中没有这样的测试。
+
+## Micro Focus：方法头括号中的传递方式
+
+问题：`METHOD-ID m (REFERENCE A AS STRING B AS STRING)` 中，B 是否也是 BY REFERENCE？
+
+没有定论。图的 ID 把每个传递方式只算给自己的参数（[程序的名字](../ai/graph-export/README.md#程序的名字)）；其他地方都不依赖它。
+
+- 只对自己的参数有效："Each parameter must specify a parameter passing mode before it, otherwise passing mode defaults to by VALUE"（Method Signature，Visual COBOL 12.0 的 7q~YZ3dnYR3rTZvKOxVlJA；Enterprise Developer 2.2 Update 1 起的 GUID-6B8BB4BF）。
+- 一直有效："Parameters are passed by reference by default, except where the previous parameter in the method signature is not a reference parameter. In this case, the keyword REFERENCE is required"（同一页，讲 REFERENCE 参数，没有说是哪种头）。
+- 传递方式一直有效的例子是过程部头（同一页）。
+- 查过的地方：`reference/micro-focus` 的全部 HTML 页面。括号中 REFERENCE 或 OUTPUT 参数与其他参数并列的例子，`(x as binary-long, output y as binary-long)` 和 `(x as binary-long, reference y as binary-long, output z as binary-long)`（GUID-B48C9F31），每次都写出传递方式。没有搜索网络。

@@ -177,22 +177,23 @@ fn write_gone<V>(out: &mut Out, name: &str, before: Option<&BTreeMap<String, V>>
 fn write_settings(out: &mut Out, before: Option<&Settings>, after: &Settings) {
     write_parts!(
         out, "", Settings, before, after;
-        return_code_unknown is_initial currency n_is_dbcs dbcs dbcs_space dbcs_space_mixed dbcs_sosi dbcs_check
+        return_code_unknown is_initial currency n_is_dbcs dbcs dbcs_space dbcs_space_given dbcs_space_mixed dbcs_sosi dbcs_check
         nchar dbcs_given completes_qualifiers is_dynamic removes_signs has_control_byte checks_varying
-        allows_empty_parts initializes_pointers fast_init object_working_storage parameter_types
+        allows_empty_parts init_pointers_given fast_init object_working_storage parameter_types
         class_object_paragraph native_ebcdic ms open_esql error_map sql_login accept_refresh flag flag_as flag_std
         flag_cd zero_length_false rounds_after_floating rounds_with_floating_receiver call_names_cut
-        comma_in_subscripts comma_in_xml comma_in_json return_code_comp5 no_mf folds_call_names folds_to_lower
-        clears_after_write acu mf_dialect displays_on_crt host_num_move host_num_compare spaces_zero perform_depth
+        comma_in_subscripts comma_in_xml comma_in_json return_code_comp5 no_mf given_mf_level folds_call_names folds_to_lower
+        clears_after_write acu mf_dialect displays_on_crt host_num_move host_num_compare spaces_zero binary_literals_are_boolean perform_depth
         sticky_perform area_check keeps_links keeps_all_links identifier_length ignores_cancel maps_names
         byte_mode_move length_from_catalog record_words native_floats traces ignores_exec source_encoding
         runtime_encoding source_unknown tab_stop report_line rm sign_before_rm sequential_lines
-        sequential_advancing names_printer_files print_extension exit_program_goes_back restricts_go_to
-        next_sentence_continues own_switches iso_switches checks_keys shares_files index_format
+        sequential_advancing names_printer_files printer_file print_extension exit_program_goes_back restricts_go_to
+        next_sentence_continues own_switches iso_switches checks_keys shares_files locks_files write_locks
+        detects_locks retries_locks retries_unless_rm sees_record_locks index_format
         comp_overflow_undefined alphabet_start symbol_start old_blank_line external_indexes init_by_type osvs
         rm_file_errors sign_discard command_line_linkage checks_parameter_count default_returning_first
         preserves_case cics_linkage cics_default_length cics_ecm_function declare_in_local_storage display_at
-        cobsql prexml initial_given literal_value_size prototypes_are_no_programs
+        cobsql prexml initial_given literal_value_size prototypes_are_no_programs prototype
         ; without rules flags
     );
     write_parts!(
@@ -239,7 +240,7 @@ fn write_rules(out: &mut Out, before: Option<&Rules>, after: &Rules) {
         precision division_by_zero remainder_of_stored_quotient first_value separate_signs_are_zero max_digits
         return_code cuts_binaries wraps_binaries cuts_comp_5_moves decimal_size_errors binary_size_errors
         bytes_size_errors not_alone_size_errors renews_segments invalid_zoned zoned_moves length_digits
-        has_binary_floats shown shows_native_integers only_moves_fill_groups display_has_exceptions
+        has_binary_floats shown shows_native_integers only_moves_fill_groups display_has_exceptions markup_is_gnucobol
         quote_is_apostrophe has_lilian_dates screens surroundings program_names inspects_by_phrase
         sets_varying_to_index accepts_numbers externals_can_be_shorter by_value is_little_endian pointers objects
         dbcs_environment recursion inherits_collation numbers_by_collation numval_f_signs_after debugs_by_cause
@@ -604,4 +605,29 @@ fn prototypes_are_no_programs_with_micro_focus_hrlhlhpdf601() {
             assert_eq!(settings.prototypes_are_no_programs, family.dialect == Dialect::MicroFocus, "{syntax}");
         }
     }
+}
+
+/// Only Micro Focus has these locks for files and records (HRLHLHPDF209), at every release.
+#[test]
+fn locks_files_with_micro_focus_hrlhlhpdf209() {
+    for family in FAMILIES {
+        for syntax in family.syntaxes {
+            let settings = Settings::new(Rules::of(family.dialect).with_syntax(syntax));
+            assert_eq!(settings.locks_files, family.dialect == Dialect::MicroFocus, "{syntax}");
+        }
+    }
+}
+
+/// Whether files of one run unit see the locks of each other for records, the default of RUNITLOCKDETECT: ON from Server Express 5.0 on
+/// (HRFLRHEXFH1W), OFF up to Server Express 4.0 SP2, and not known of Net Express 4.0 to 5.1.
+#[test]
+fn sees_record_locks_by_version_hrflrhexfh1w() {
+    let sees = |syntax: &str| Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax)).sees_record_locks;
+    for syntax in ["MF", "MF:SX5.0", "MF:13", "MF:15", "MF:16", "MF:2.1", "MF:2.3U2", "MF:11.0", "MF:12.0"] {
+        assert!(sees(syntax), "{syntax}");
+    }
+    for syntax in ["MF:3.2", "MF:OC4.1", "MF:10", "MF:NE3.0", "MF:NE4.0", "MF:NE5.1", "MF:SX2.0", "MF:SX4.0SP1", "MF:SX4.0SP2", "MF:11", "MF:12"] {
+        assert!(!sees(syntax), "{syntax}");
+    }
+    assert!(!Settings::new(Rules::of(Dialect::GnuCobol)).sees_record_locks);
 }

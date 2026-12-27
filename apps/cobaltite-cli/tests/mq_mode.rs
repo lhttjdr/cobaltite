@@ -151,7 +151,7 @@ fn run_both_compiled(p: &Place, files: &[&str], env: &[(&str, &std::ffi::OsStr)]
     // all for what ends the run before it starts; the text after it is the same. Which rules are
     // only assumed `cobaltite compile` tells, not the program; the program names the description
     // by its whole path.
-    let folder = format!("{}/", p.0.display());
+    let folder = format!("{}{}", p.0.display(), std::path::MAIN_SEPARATOR);
     let text = |m: &str| {
         m.lines()
             .filter(|l| !l.starts_with("What the program does may depend on rules which are only assumed"))

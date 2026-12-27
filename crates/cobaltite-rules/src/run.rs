@@ -516,6 +516,7 @@ const SELDOM_NEEDED: Run = Run {
     quote_is_apostrophe: Some(false),
     shows_native_integers: Some(false),
     display_has_exceptions: Some(false),
+    markup_is_gnucobol: Some(false),
     screens: Some(Screens::None),
     by_value: Some(ByValue::AsDescribed),
     pointers: Some(Pointers::Ibm),
@@ -848,6 +849,9 @@ run_rules! {
     /// DISPLAY can have ON EXCEPTION. Otherwise one after a DISPLAY belongs to
     /// the CALL which that is in.
     display_has_exceptions: bool = "on-exception-after-display", |v| choice(v, &[("of-call", false), ("of-display", true)]);
+    /// JSON GENERATE and XML GENERATE write, and are refused, as with cobc 3.2, which has no JSON PARSE and XML PARSE.
+    /// Otherwise all four are as IBM has them; where Micro Focus differs, the lowered statement has it.
+    markup_is_gnucobol: bool = "json-and-xml", |v| choice(v, &[("ibm", false), ("gnucobol", true)]);
     /// The figurative constant QUOTE is an apostrophe. Otherwise a quotation mark.
     quote_is_apostrophe: bool = "quote", |v| choice(v, &[("quotation-mark", false), ("apostrophe", true)]);
     /// Day 1 of FUNCTION INTEGER-OF-DATE and others is 15 October 1582. Otherwise 1 January

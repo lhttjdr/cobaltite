@@ -13,7 +13,7 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
 - Java のコードは人が読み、保守するためのものです。COBOL を実行する手段ではありません：それは `cobaltite run` の役目です。
 - 段落はメソッドに、集団項目はクラスに、レベル 88 はメソッド `isXxx()` になり、注記は残します。COBOL のためにコードが醜くなる場合、醜くなるのはその箇所だけです。
 - プログラムが黙って別のことをすることは決してありません。可能な場合は注記を付けます。サポートしないものはエラーで拒否し、おおまかに変換することは決してしません。
-- ランタイムはできるだけ小さくします：`Cobol.java` と、プログラムが必要とする `CobolFile.java`、`KeyedFile.java`（索引ファイルと相対ファイル）、`CobolSort.java`、`HexFloat.java`（IBM の浮動小数点）、`Functions.java`（`SQRT`、`RANDOM` など）です。`main` はすべての実行で入力の記述を読むため、`main` のあるプログラムには `CobolDescription.java` と、それが使う `CobolSql.java`、`CobolDatabase.java`、`Unspecified.java`、`HexFloat.java`、`Functions.java` も必要です（T0461）。
+- ランタイムはできるだけ小さくします：`Cobol.java` と、プログラムが必要とする `CobolFile.java`、`KeyedFile.java`（索引ファイルと相対ファイル）、`CobolSort.java`、`HexFloat.java`（IBM の浮動小数点）、`Functions.java`（`SQRT`、`RANDOM` など）、`CobolMarkup.java`（JSON と XML）です。`main` はすべての実行で入力の記述を読むため、`main` のあるプログラムには `CobolDescription.java` と、それが使う `CobolSql.java`、`CobolDatabase.java`、`Unspecified.java`、`HexFloat.java`、`Functions.java` も必要です（T0461）。
 
 ## 何がどこから来るか
 
@@ -52,6 +52,7 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
 - 各文は IR から作る `CobolSql.Statement` 定数です。実行すると、生成されたコードが各ホスト変数の `Cobol.Area` を `CobolSql` に渡し、`CobolSql` がプログラムと同じようにそのバイトを読み書きします。
 - 値が不明なバイト（`UNSAFE_NULL=YES` や ORACA の統計値など）は、読まれる箇所でプログラムを終了させます。インタプリタと同じです。
 - ASCII 以外の文字のデータ：データ項目のバイトは 1 バイトごとに 1 つの Java の `char`（X'00' から X'FF'）で、`DISPLAY` はそのバイトをそのまま書きます（`Cobol.outPrint`、`Cobol.errPrint`）。そのためバイトはインタプリタと同じです。リテラル、figurative 定数、初期値にはどのバイトも置けます。
+- national データの使い方のうち 2 つは変換の時点で拒否します：national 編集項目への `MOVE` と、`USAGE NATIONAL` の数値を単独で使うことです。集団の一部としては変換します。
 - national 項目（`PIC N`、UTF-16、上位バイトが先）と Oracle クライアントの文字セット：`PIC N` の項目は UTF-16 のバイトを持ち、そこへの `MOVE` とそれとの比較はインタプリタと同じく変換します（`Cobol.nationalOf`、`Cobol.nationalPad`、`Cobol.compareNational`：national でないテキストは UTF-8、短い方の後ろには national の空白 X'0020' を補います）。`NLS_LANG` と `NLS_NCHAR` の文字セットは `sql/nls.rs` と同じです（Pro\*COBOL Programmer's Guide 12.2、4.33、4.34）：US7ASCII、AL32UTF8、UTF8、JA16SJIS、JA16SJISTILDE、JA16EUC、JA16EUCTILDE、AL16UTF16。日本語の文字セットは Oracle AI Database 26ai Free 23.26.4.0.0 の写像です：JDK の文字セット `windows-31j` と `EUC-JP` の写像に、`nls.rs` が述べる TILDE の文字セットの波線などの写像、`ONE_WAY_SJIS` と `ONE_WAY_EUC` の片方向のコード、Shift_JIS の利用者定義文字 X'F040' から X'F9FC'、および X'EAA5' から X'EAFC' と文字のないバイトの拒否を加えたものです。テスト：データベースとともに動くプログラム nls、varsend、descvals、および `cases.rs` の `literals_in_the_encoding_of_the_source`、`host_text_in_the_character_set_of_the_client`、`var_and_arraylen_of_pro_cobol`、`ansi_types_of_bytes`、`warnings_of_pro_cobol`、`oracle_method_4`。
 - 最初のプログラムのパラメータ（記述の `parm` と `parameters`。`given.rs` と同じように埋めます）：
   - `main` はパラメータの領域を `CobolSql.parameters` に渡し、そこで記述の値を入れ、残りは `rest` に従って空白、LOW-VALUE、初期値または値の分からないバイトにします；
@@ -71,6 +72,28 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
   - これらの検査があるのはパラメータを持つ最初のプログラムだけで、ほかのプログラムの翻訳は変わりません。
   テスト：`cases.rs` の `text_known_in_part`。
 - Java は当面 `plsql = "interpreter"` を拒否し続けます（ユーザーの 2026-12-25 の決定、T0007）。データベースと記述の応答（`"database"` と `"mock"`）は Java でも PL/SQL のブロックを実行し、PL/SQL のインタープリターは任意で二番目のものです。
+
+### JSON と XML
+
+`JSON GENERATE`、`JSON PARSE`、`XML GENERATE` は、Java でも `cobaltite run` と同じ動作をします。`cobaltite_description::markup` の規則を、`CobolMarkup.java` にメソッド単位でもう一度書いています。
+
+- 文はクラスの定数で、serde が書き出す JSON から作ります。項目の名前、種類、位置を持つので、文のコードは集団の記憶域を渡すだけです。
+- これらの文のレコードは、`EXEC SQL` のレコードと同じく `Cobol.Area` です。
+- `JSON-CODE`、`JSON-STATUS`、`XML-CODE` は、最も外側のプログラムのフィールド `jsonCode`、`jsonStatus`、`xmlCode` です。`ON EXCEPTION` はそれらを調べる `if` になります。
+- どのマニュアルでも決まらない動作は、文と一緒に保持しているインタプリタの文で拒否します。
+- 入力の記述のために記憶域に不明なものが残っている間、これらの文はインタプリタと同じく実行を終了させます。`Cobol.Area` の外にあるコピーだけが残っている場合、Java はそれを検出しません。
+
+次のものは変換の時点で拒否します：
+
+- `XML PARSE`
+- 位置や長さが末尾にない `OCCURS DEPENDING ON` に依存する項目
+- 長さが項目に依存する集団の一部分
+- GnuCOBOL での `DISPLAY` の `NOT ON EXCEPTION`。`END-DISPLAY` がないと、外側の文の句を取ってしまいます
+
+インタプリタのテストが、そのまま Java のテストです：
+
+- `crates/cobaltite-interp/tests/markup/cases.rs` と `unspecified.rs` にテストがあり、cobc 3.2 で実測した文は `cobc.txt` にあります。
+- `crates/cobaltite-java/tests/markup.rs` は両方のファイルを取り込み、各プログラムを両方で実行して、表示した内容と終了の理由を比較します。その `REFUSED` は、変換が拒否するプログラムを含むテストの一覧です。
 
 ### JDBC によるデータベース
 
@@ -278,6 +301,12 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 - **記憶域を共有するパラメータ：** 同じ記憶域が二度渡される場合、または呼び出されるプログラムにとって GLOBAL でもある場合で、その一方がそれを変更するとき、両方を `Cobol.Area` にし、パラメータは `shareWith` でもう一方の場所を得ます。
 - **ゾーン形式の数を持つパラメータ**（単独でもグループの中でも）は `Cobol.Area` です。プログラムが呼ばれるとき実引数に数が入っているとは限らず、`BY CONTENT` のコピーはその一部しか埋めないこともあるためです。そのバイトはプログラムがパラメータを読む所でだけ読まれるので、数でない数はそこで `run.invalid-zoned` によりプログラムを終わらせます。インタプリタと同じです。
 - **パック 10 進数を持つパラメータ**も同じ理由で `Cobol.Area` です。`CALL` に渡された `VALUE` のない項目のバイトは `run.data-without-value` によるもので、Micro Focus では空白（`DEFAULTBYTE"32"`、HRCDRHCDIR2L）であり、パック 10 進数ではありません。プログラムがどの経路でも、読み得る所や終わる前にそのすべてへ数を格納する場合（`assigned.rs` の `sets_parameter_first`）だけはフィールドのままです。そのとき `CALL` は実引数のバイトをまったく渡さず、プログラムが格納したものを受け取ります。呼び出し側のそのような項目もそれ自体が領域にあり、ゾーン形式の数と同じくバイトをそのまま渡します。テスト: `tests/micro_focus.rs` の `packed_without_value`。
+- **パラメータより引数の少ない CALL**（`missing.rs`）：プログラムは実行され、引数のないパラメータを使う所で、インタプリタと同じメッセージで実行が終わります（HRLHLHPDF620S001、HRLHLHPDF804）。
+  - 呼び出し側がプログラムのフィールド `argumentsGiven` を設定し、`Cobol.given` が検査します。検査は MOVE、SET、DISPLAY、INITIALIZE、ACCEPT、INSPECT、算術文、GO TO DEPENDING、EVALUATE の `switch` の前にあり、条件では比較ごとにあります。そのため AND と OR が飛ばすものはインタプリタと同じです。
+  - このフィールドがあるのは、どれかの CALL が少ない引数で呼び出すプログラムだけです。
+  - 制御が必ずしも届かないほかの所でプログラムがそのパラメータを使うなら、CALL を拒否します。ほかの文（CALL の引数、STRING、UNSTRING、READ INTO、PERFORM TIMES、EXEC SQL など）、除算、べき乗、関数、ON SIZE ERROR のある計算、ファイルの記述、中にあるプログラムです。
+  - プログラムを呼び出すクラスライブラリのクラス（Callback など）を使うときも拒否します。メソッドが使うより少ない引数での INVOKE も拒否します。
+  - テスト：`crates/cobaltite-java/tests/micro_focus.rs` の `fewer_arguments_*`。
 - **データ項目にある名前の CALL** は、パラメータが合い、すでに活動中であることがありえない、与えられたすべてのプログラムに対する `switch` です。注記がそれらの名前を挙げます。IBM では、データ項目は、このプログラムの中のプログラムをその名前で、ほかのプログラムの中にないプログラムをそのモジュールの名前で見つけます。後者は `Cobol.calledName` によります。両者が同じ場合、`Cobol.calledApart` がモジュールの名前の前に `/` を付け、`switch` のうち他のプログラムの中にないプログラムの `case` のラベルもそうします。
 - **与えられたプログラムにないリテラル名の CALL** は、そのプログラムを記述する入力の記述がないときの `cobaltite run` と同じです（`calls.rs` の `not_given`）。`ON EXCEPTION` か `ON OVERFLOW` があればそれを実行し、なければ "there is no program" で実行を終えます。その前に、インタプリタの `check_known` と同じく、渡す項目に分からないバイト（入力の記述が一部しか与えないパラメータ、または EXEC SQL が残したもの）があれば実行を終えます。プログラムが入力の記述とともに実行されるとき（Java では入力の記述は呼び出しを記述できず、`calls` は拒否します）は、インタプリタと同じく、`ON EXCEPTION` があってもそこで "there is no program …, and nothing about it in the description of the input" で実行を終えます。どの与えられたプログラムでもない名前が項目にある `CALL` も同じです（T0461、テスト `description_without_sql_files_or_stop_docs_using_input`）。入力の記述がそのプログラムを記述しうるため、翻訳は注記を出します。IMS（`CBLTDLI`、`AIBTDLI`）と IBM MQ（`MQ...`）の呼び出しは拒否します。
 - **IBM のリテラルと NODYNAM による CALL**：プログラムのクラスは、プログラムが存在する間、どのように呼び出されたかを `calledDynamically` に保持します。そのようにも動的にも呼び出されるプログラムは二重に存在することになるので、それが起きた時点で拒否します。
@@ -300,7 +329,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
   - 見出しに `RETURNING` があるとき、その項目は `CALL` または `INVOKE` の項目の記憶域です（HRLHLHDPF602）。Java は呼び出しの前にそれをプログラムのフィールドまたは領域へコピーし、後で戻します（`calls.rs` の `give_returning` と `take_back`）。プログラムが先に項目を設定するときは、最初のコピーを省きます。添字は呼び出しの前に局所変数に保存します。プログラムから別の名前で項目が見えるときは、パラメータと同じく両方が一つの `Cobol.Area` です（`sharing.rs`）。オブジェクト参照は常にコピーします。同じものが `INVOKE` の `USING` と `RETURNING` の両方の後にあり、メソッドが返すものを設定した後でパラメータを使う可能性があれば拒否します。
   - RETURN-CODE は与えたものの `MOVE` としてそれを受け取り、整数でないものは拒否します。
   - `RETURNING` の項目を最初のパラメータにする呼び出し規則 1024（HHMXCHMIXL19）は拒否します：Micro Focus の `DEFAULTCALLS` はネイティブ COBOL だけのものです（HRCDRHCDIR2M）。
-  - 呼び出しプロトタイプ（`PROGRAM-ID. X IS EXTERNAL.`）は変換しません。`CALL` はインタプリタと同じく、`BY VALUE` か `BY REFERENCE` か、および定数の大きさをプロトタイプから取ります（[Micro Focus の呼び出しプロトタイプ](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus)）。`DELIMITED` の複写と大きさの違う 2 進項目の複写は拒否します。
+  - 呼び出しプロトタイプ（`PROGRAM-ID. X IS EXTERNAL.`）は変換しません。`CALL` はインタプリタと同じく、`BY VALUE` か `BY REFERENCE` か、および定数の大きさをプロトタイプから取ります（[Micro Focus の呼び出しプロトタイプ](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus)）。`DELIMITED` の複写と、`BY VALUE` または `RETURNING` の後の大きさの違う 2 進項目の複写は拒否します。
 - **スイッチ**は `CobolSwitches.on` で、インタプリタで一回の実行のすべてのプログラムが共有するのと同じく、すべてのプログラムが共有します。スイッチを使うプログラムがあるときだけ作られる独立したクラスで、初期値は `cobaltite java --switches` が与えます。ネイティブコードが `compile --switches` の値を持つのと同じです。`SET` で変わります。
 
 ### ソースのエンコーディングでの名前
@@ -324,7 +353,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
   - クラスライブラリがプログラムに返すクラス名（`className`、`description`、`display`、`Name`）と `whatdidntIUnderstand` のメッセージは、インタプリターと同じく UTF-8 ではなくソースのエンコーディングです。`bytesForPeople` は cobaltite-runtime の `text_in_encoding` と同じように文字を符号化し（EUC-JP では JIS X 0212 を書きません）、コードが一つに決まらない文字は同じメッセージで拒否します（テスト `class_names_in_the_encoding_of_the_source_clbase06`）。
   - `tests/messages_in_source_encoding.rs` は、ほかの箇所ごとにプログラムを Shift_JIS で Java とインタプリターで動かします。EXTERNAL レコード、入口点、ポインター、FREE、READ の後の未定義のバイト、不明なパラメーター、CALL のシステム領域です。アドレスのない LINKAGE のレコードの項目を、そのアドレスを取るプログラムに渡すと、インタプリターと同じくレコードの名前で拒否します。システム領域で返されたものの型と用途を持たない RETURNING の項目は、インタプリターと同じく RETURN-CODE または GIVING の項目を名指しします（以前は「the system area」）。
   - 呼ばれるプログラムのオブジェクトの変数は、名前に大文字小文字がないとき（`副`）、クラスと同じ名前にしません。クラスを隠していたためです。
-- UNIX では ASCII を超えるファイル名はプログラムのバイトのままファイルシステムに渡ります。Java はパスを文字でしか渡せず、JVM がファイル名のエンコーディング（`sun.jnu.encoding`）でバイトにします。ファイル名のマッピングの後、`CobolFile` は名前のうちそのままファイルシステムに渡る各部分を確かめます。JVM がそこからプログラムのバイトを作れなければ拒否します（UTF-8 の JVM で動く Shift_JIS のプログラムなど）。そのエンコーディングのロケールで Java を動かしてください。環境変数がマッピングする要素は関係ありません。`dd_フォルダ` を ASCII のパスにすれば、`フォルダ/a.txt` はどの JVM でも開けます。
+- UNIX では ASCII を超えるファイル名はプログラムのバイトのままファイルシステムに渡ります。Java はパスを文字でしか渡せず、JVM がファイル名のエンコーディング（`sun.jnu.encoding`）でバイトにします。ファイル名のマッピングの後、`CobolFile` は名前のうちそのままファイルシステムに渡る各部分を確かめます。JVM がそこからプログラムのバイトを作れなければ拒否します（UTF-8 の JVM で動く Shift_JIS のプログラムなど）。そのエンコーディングのロケールで Java を動かしてください。Windows では名前は文字のまま渡ります。どちらになるかは動かすマシンで決まり、ルールの `platform` では決まりません。環境変数がマッピングする要素は関係ありません。`dd_フォルダ` を ASCII のパスにすれば、`フォルダ/a.txt` はどの JVM でも開けます。
 - ISO-2022-JP で読むプログラムの ASCII を超えるリテラルのファイル名は、プログラムを変換するとき、動かす前に拒否されます。その漢字は ESC $ B の後の ASCII のバイトで（WHATWG Encoding Standard 12.2.1）、`Cobol.nameOf` は読めません。インタープリターはそのバイトをファイルシステムに渡し、JVM が作る UTF-8 は渡しません。テスト `assign_file_names_in_iso_2022_jp_refused_bkfhfhnameu002`（crates/cobaltite-java/tests/names_in_source_encoding.rs）。
 - OPEN と SORT の `USING`、`GIVING` はこのようにファイル名を渡します。ファイルの場所を与える環境変数（`dd_`、`DD_`、`COBDATA`）の値は、UNIX でそのエンコーディングの文字でないバイトがあれば拒否します。JVM はそれを U+FFFD として持ち、別のバイトを渡すからです。
 - クラスライブラリがデータから受け取る名前も同じく読みます。実行のなかに UTF-8 以外のエンコーディングのプログラムがあるとき、プログラムが `INVOKE` の前に設定する `Cobol.Objects.encoding` によります。"respondsTo"（clbeha0m）と "implements"（clbeha0b）のメッセージ、Callback（clcalb06）と SortedCollection のメッセージ、entryCallback の入口点（clentr09）です。
@@ -447,7 +476,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 
 - **ファイル：** `read()` は終わりで null を返します。Micro Focus の `FDCLEAR` では、各 `write` の後（失敗したものも）、レコード領域は `DEFAULTBYTE` のバイトになります。キーを持つファイルでは `INVALID KEY`、`NOT INVALID KEY` と宣言部分の前です（`clear_record`）。`WRITE ... FROM` と `READ ... INTO` でしか使われないレコードはフィールドを持ちません。
 - **RECORD VARYING ... DEPENDING ON：** `length()` は読み込んだものの長さを返し、`withLength(n)` は `write` の前に来ます。書き出すのは、COBOL と同じくレコード領域の先頭部分なので、複数の長さのレコードは `Cobol.Area` です。
-- **キーを持つファイル**は `KeyedFile`（`keyed.rs`）で、キーを指示されてから何をするかを指示されます：`c.at(id).find()`。`try` 付きのメソッドは、COBOL が `INVALID KEY` を持つ箇所で false を返します。`try` なしのメソッドはプログラムを終了させるか、`FILE STATUS` を設定するだけです。`READ PREVIOUS`（`readPrevious()`）は、インタプリタと同じく、読み込みの現在位置から進みます。`KeyedFile.Reading` はインタプリタの状態をそのまま写しています。`UNLOCK` は `FILE STATUS` を設定するだけです。
+- **キーを持つファイル**は `KeyedFile`（`keyed.rs`）で、キーを指示されてから何をするかを指示されます：`c.at(id).find()`。`try` 付きのメソッドは、COBOL が `INVALID KEY` を持つ箇所で false を返します。`try` なしのメソッドはプログラムを終了させるか、`FILE STATUS` を設定するだけです。`READ PREVIOUS`（`readPrevious()`）は、インタプリタと同じく、読み込みの現在位置から進みます。`KeyedFile.Reading` はインタプリタの状態をそのまま写しています。Micro Focus では、`locksRecords(...)` が `LOCK MODE` と指令に従ってファイルがレコードをどうロックするかを示し、`reading(...)` が `READ` のロックの句を渡します。`UNLOCK`（`unlock(...)`）はそのロックを解除し、`COMMIT` と `ROLLBACK` はすべてのファイルのロックを解除します（`CobolFile.freeAllRecords()`）。GnuCOBOL にはロックがなく、`UNLOCK` は `FILE STATUS` を設定するだけです。
 - **ファイルの規則**は、インタプリタと同じく、それぞれ独立に従います：`asGnuCobol()` は GnuCOBOL の状態コード（`files.status`）、`counted()`、`varying()` または `headed(...)` はレコードの前の長さ（`files.length-of-record`）、`ofMicroFocus()` は行（`files.line-sequential`）、`over(...)` と相対ファイルの `keepsRest()` は領域の残り（`files.rest-of-area`）です。そのため規格は、IBM の状態コードと GnuCOBOL の長さと領域を併せ持てます。
 - `LOCK`、`NO REWIND`、`REEL` または `UNIT` を伴う **`CLOSE`** は `closeWithLock()`、`closeNoRewind()` または `closeReel()`、`OPEN … NO REWIND` は `noRewind()` です。状態コードはインタプリタと同じです：`LOCK` で閉じたファイルを再び開くと 38、テープでないファイルは 07 になります。
 - **名前がデータ項目にあるファイル**は、開く前に毎回名前を指示されます：`f.named(path).openInput()`。

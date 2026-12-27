@@ -17,6 +17,8 @@
 //! known for sure is left out (a `None` layout) or reported as uncertain
 //! ([`Certainty::Unsure`]), never guessed.
 
+pub mod assigned;
+mod boolean_tables;
 mod build;
 pub mod class_body;
 pub use build::oracle_option;
@@ -188,6 +190,9 @@ pub struct Program {
     /// 2.3), up to one which sets it back: a later $SET counts for what is compiled after it (HHBUCHCOMP08 of Enterprise
     /// Developer 2.3). The programs in it have the same set.
     pub dbcs_space_turned: Rc<std::collections::HashSet<usize>>,
+    /// [MF] The b"" literals, nodes `booleanLiteral`, which are booleans and not numbers, by the address of their node: BINLIT,
+    /// which an item of PICTURE 1 sets as well (GUID-9B910ADC). The programs in it have the same set.
+    pub boolean_literals: Rc<std::collections::HashSet<usize>>,
     /// Options and other directives which are not supported, and why. They are in the program, before
     /// it, or after it if it is the last one.
     pub refused: Vec<(Rc<Tree>, String)>,
@@ -231,6 +236,8 @@ pub struct Program {
     /// [MF] What its CALL statements take from the call prototype of the name they call, by the address of the
     /// `callStatement` (`Rc::as_ptr`): see [`prototypes`].
     pub prototyped: HashMap<usize, prototypes::Prototyped>,
+    /// [MF] Whether a prototype of its name in the source specifies the call convention 1024 (sjz1742952238557).
+    pub has_first_prototype: bool,
     pub issues: Vec<Issue>,
     /// Places where definitions may be missing: COPY statements which were
     /// not expanded, and source text the grammar did not understand.
@@ -336,6 +343,8 @@ pub struct DataItem {
     pub utf32: bool,
     /// GROUP-USAGE NATIONAL, its own or that of a group around it.
     pub national_group: bool,
+    /// [MF] GROUP-USAGE BIT, its own or that of a group around it (HRLHLHPDF40V).
+    pub bit_group: bool,
     pub justified: bool,
     pub blank_when_zero: bool,
     pub global: bool,
@@ -392,6 +401,23 @@ pub struct Layout {
     pub moves: bool,
     /// Whether it depends on rules which are only assumed.
     pub assumed: bool,
+    /// Of an item which follows others bit by bit: which bits of these bytes it has.
+    pub bits: Option<BitSpan>,
+}
+
+/// The bits of one occurrence of a bit data item or bit group, in the bytes of its [`Layout`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BitSpan {
+    /// The first one in the first byte: 0 for the high-order one.
+    pub first: u8,
+    pub length: u8,
+}
+
+impl BitSpan {
+    /// `None` for one with more bits than Micro Focus allows by far, 64, which no other dialect needs here.
+    pub(crate) fn new(first: u64, length: u64) -> Option<BitSpan> {
+        Some(BitSpan { first: first.try_into().ok()?, length: length.try_into().ok()? })
+    }
 }
 
 impl Layout {
@@ -579,6 +605,8 @@ pub mod remarks {
     pub const COBOL_DIR_REJECTED: &str = "lint.portability.cobol-dir-rejected";
     /// A directive in $SET whose page does not let it be there, and which changes nothing that matters.
     pub const NOT_IN_SET: &str = "lint.portability.not-in-set";
+    /// A word which only ASSIGN has and which is the name of the file, though it is a data item in other versions.
+    pub const ASSIGNED_WORD: &str = "lint.portability.assigned-word";
 
     pub const ALL: &[&str] = &[
         NEVER_EXECUTED,
@@ -600,6 +628,7 @@ pub mod remarks {
         COBSQL_TYPE,
         COBOL_DIR_REJECTED,
         NOT_IN_SET,
+        ASSIGNED_WORD,
     ];
 }
 
@@ -841,11 +870,14 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     build::programs(tree, &mut model, &options.rules, &options.directives, options.byte_order_mark, options.encoding.as_deref());
     skipped_clauses(tree, &mut model);
     cobsql::refuse(&mut model, tree, &options.directives);
+    let mut areas_comp5 = Vec::new();
     if options.pro_cobol {
         pro_cobol::included_areas(&mut model, &options.oracle);
+        areas_comp5 = pro_cobol::native_binaries(&mut model, &options.oracle);
     }
     for p in &mut model.programs {
         layout::compute(p, &p.settings.clone().rules);
+        boolean_tables::check(p, &p.settings.clone().rules);
         constant_expressions::after_layout(p);
         constant_expressions::refuse_in_data(p);
         constant_expressions::refuse_wrong_date(p);
@@ -868,6 +900,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     prototypes::check_definitions(&mut model);
     if options.pro_cobol {
         pro_cobol::check_declare_sections(&mut model, &options.oracle);
+        pro_cobol::refuse_bytes_of_areas(&mut model, &areas_comp5);
         pro_cobol::refuse_host_variables_in_copybooks(&mut model);
         pro_cobol::refuse_q_quotes(&mut model);
         pro_cobol::warn_of_mixed_values(&mut model);
@@ -878,6 +911,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     }
     types::check(&mut model);
     for p in &mut model.programs {
+        p.remark_assigned_words();
         calls::check_literals(p, &p.settings.clone().rules);
         for (node, why) in p.refused.clone() {
             // The refusal of a point of behaviour no manual settles, whose code its text names (as INVOKED in a call

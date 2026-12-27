@@ -11,6 +11,7 @@
 //! negative one has `p` to `y` there. COMP is big-endian as on the mainframe,
 //! COMP-5 little-endian.
 
+pub mod bits;
 pub mod calls;
 pub mod charset;
 pub mod components;
@@ -47,6 +48,7 @@ pub mod pattern;
 pub mod performs;
 pub mod pipes;
 pub mod programs;
+pub mod record_locks;
 pub mod run_lock;
 pub mod screen;
 pub mod sql;
@@ -61,6 +63,7 @@ pub mod xml;
 /// The highest number of a switch.
 pub const LAST_SWITCH: u8 = 36;
 
+pub use bits::Bits;
 pub use collation::Collation;
 pub use decimal::{Decimal, Form, MAX_DIGITS};
 pub use edit::{expanded as expanded_picture, Editing};
@@ -141,6 +144,9 @@ pub enum Kind {
     /// NCHAR of Micro Focus (HRLHLHEDBC01) the code set by which a MOVE from an alphanumeric item
     /// converts (HRLHLHEDBC0Y G1, G4); `None` for class DBCS, to which it moves the bytes (HRLHLHDBCS16).
     Dbcs(Option<[u8; 2]>, DbcsForm, Option<NcharCode>),
+    /// [MF] A bit data item, or a bit group, which is one unless a page says otherwise (HRLHLHPDF40V): its bytes can have
+    /// bits of other items too.
+    Bits(Bits),
     /// USAGE POINTER and the like.
     Pointer(Pointer),
     /// USAGE OBJECT REFERENCE: which object it refers to, as a number, or 0 for none.
@@ -215,6 +221,8 @@ pub enum Fault {
     NotPointer,
     /// Only another object reference can be set into one, and it is not shown.
     NotObject,
+    /// [MF] What is moved to a bit data item has another character than 0 and 1 (HRLHLHPDFA02).
+    NotBoolean,
     /// [MF] A size error without ON SIZE ERROR, after which the value of the target is undefined:
     /// see [`statements::Unchecked`].
     Undefined(statements::Undefined),
@@ -306,6 +314,7 @@ impl fmt::Display for Fault {
             ),
             Fault::NotPointer => write!(f, "this is not an address for the pointer"),
             Fault::NotObject => write!(f, "an object reference can only be set to another one, and has nothing to be shown or moved"),
+            Fault::NotBoolean => write!(f, "only the characters 0 and 1 can be moved to a bit data item (HRLHLHPDFA02)"),
             Fault::LargePower => write!(f, "not supported: a power with so many digits, or such a large exponent"),
             Fault::TooLarge => write!(f, "an intermediate result has too many digits"),
             Fault::Undefined(why) => write!(f, "not supported: a size error without ON SIZE ERROR, {}", why.text()),

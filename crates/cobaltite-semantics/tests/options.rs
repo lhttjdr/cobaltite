@@ -121,6 +121,38 @@ fn rejected_directive_of_cobol_dir_hhbuchcomp09() {
     assert!(told(p).iter().any(|(_, t)| t.starts_with("not supported: the option ALPHALITCONT, which is no directive of level 19")), "{:?}", told(p));
 }
 
+/// FLAG with FLAGSTD where their flags are errors: "only one can be used" (HRCDRHCDIR3E). It counts what holds once the
+/// directives before the program are read: a pair of cobol.dir, or of a line, can be ended by a later NOFLAGSTD or NOFLAG.
+#[test]
+fn flag_with_flagstd_after_all_directives_hrcdrhcdir3e() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-semantic-flags-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let a = program("A", "01 B PIC 9.", "DISPLAY B");
+    let with = |cobol_dir: &str, source: &str| {
+        std::fs::write(folder.join("cobol.dir"), format!("{cobol_dir}\n")).unwrap();
+        let directives = std::sync::Arc::new(Directives::gather(&folder, None, Some(cobaltite_rules::Platform::Unix), &[]).unwrap());
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+        let results = parser.parse_string(source);
+        let m = analyze(&results.tree.unwrap(), Options { directives, ..Options::of(Dialect::MicroFocus) });
+        let all = m.programs.iter().flat_map(|p| p.issues.iter().map(|i| i.text.clone()));
+        all.filter(|t| t.contains("FLAG")).collect::<Vec<_>>()
+    };
+    let refused = |flag: &str| format!("not supported: FLAG\"{flag}\" with FLAGSTD and FLAGAS\"S\", as only one of FLAG and FLAGSTD can be used (HRCDRHCDIR3E): give NOFLAG or NOFLAGSTD");
+    let pair = "FLAG\"OSVS\" FLAGSTD\"H\" FLAGAS\"S\"";
+    // Told once, though two programs follow it.
+    let two = format!("{a}{}", program("C", "01 B PIC 9.", "DISPLAY B"));
+    assert_eq!(with(pair, &two), [refused("OSVS")]);
+    assert_eq!(with("NOALTER", &format!("      $SET {pair}\n{two}")), [refused("OSVS")]);
+    assert_eq!(with("DIALECT\"ANS85\"", &format!("      $SET FLAG\"ANS85\"\n      $SET FLAGAS\"S\"\n{a}")), [refused("ANS85")]);
+    for (cobol_dir, set) in [(pair, "NOFLAGSTD"), (pair, "NOFLAG"), ("NOALTER", "DIALECT\"ANS85\" FLAG\"ANS85\" FLAGAS\"S\" NOFLAGSTD")] {
+        assert_eq!(with(cobol_dir, &format!("      $SET {set}\n{a}")), [""; 0], "{cobol_dir} {set}");
+    }
+    // In a program FLAG is refused for its place.
+    let inside = a.replacen("       DATA DIVISION.", "      $SET FLAG\"OSVS\"\n       DATA DIVISION.", 1);
+    assert_eq!(with("FLAGSTD\"H\" FLAGAS\"S\"", &inside), ["not supported: the option FLAG\"OSVS\", which is not before a program"]);
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
 /// INTLEVEL in `$SET`, which its page does not let be there (HRCDRHCDIR3T of Enterprise Developer 2.1: "$SET: 不可"): below 4 it
 /// is taken with the remark PRT003 at the line, and nothing is refused; from 4 on, which gives numbers of more digits, it is
 /// refused. At 2.3, where every value is ignored, there is neither.
@@ -143,6 +175,64 @@ fn intlevel_in_set_hrcdrhcdir3t() {
     let m = at("MF:2.1", "INTLEVEL\"4\"");
     assert!(remarks(&m).is_empty());
     assert!(told(&m.programs[0]).iter().any(|(_, t)| t.starts_with("not supported: the option INTLEVEL\"4\", in the source, as its page does not let it be in $SET")), "{:?}", told(&m.programs[0]));
+}
+
+/// ARITHMETIC in `$SET`, which its page does not let be there (cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1,
+/// HRCDRHCDIR1A of Enterprise Developer 2.2): MF, the default, is taken with the remark PRT003, and a value which changes
+/// something is refused. At 2.3, whose page lets it be there, there is neither.
+#[test]
+fn arithmetic_in_set_cyadir_hrcdrhcdir1a() {
+    let at = |syntax: &str, directive: &str| {
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+        let results = parser.parse_string(&format!("      $SET {directive}\n{}", program("A", "01 B PIC 9 COMP.", "DISPLAY B")));
+        analyze(&results.tree.unwrap(), Options { rules: Rules::of(Dialect::MicroFocus).with_syntax(syntax), ..Options::of(Dialect::MicroFocus) })
+    };
+    let remarks = |m: &Model| m.programs[0].issues.iter().filter(|i| i.id == remarks::NOT_IN_SET).map(|i| (i.certainty, i.text.clone())).collect::<Vec<_>>();
+    for syntax in ["MF:OC4.1", "MF:SX4.0SP2", "MF:2.2"] {
+        let m = at(syntax, "ARITHMETIC\"MF\"");
+        let found = remarks(&m);
+        assert!(found.len() == 1 && found[0].0 == Certainty::Remark, "{syntax}: {:?}", m.programs[0].issues);
+        assert!(found[0].1.starts_with("the directive ARITHMETIC\"MF\" in the source is taken here, but its page does not let it be in $SET (HRCDRHCDIR1A"), "{found:?}");
+        assert!(told(&m.programs[0]).is_empty(), "{syntax}: {:?}", told(&m.programs[0]));
+        let m = at(syntax, "ARITHMETIC\"OSVS\"");
+        assert!(remarks(&m).is_empty(), "{syntax}");
+        assert!(told(&m.programs[0]).iter().any(|(_, t)| t.starts_with("not supported: the option ARITHMETIC\"OSVS\", in the source, as its page does not let it be in $SET")), "{syntax}: {:?}", told(&m.programs[0]));
+    }
+    assert!(remarks(&at("MF:2.3", "ARITHMETIC\"MF\"")).is_empty());
+}
+
+/// ASSIGN TO a word which the program neither declares nor has elsewhere: the name of the file by HRCDRHCDIR1D of 2.3 Update 1,
+/// 2.3 Update 2 and 6.0, which the remark PRT004 names, saying that other versions differ. No remark in other versions, for a word
+/// which the program sets, with EXTERNAL or DYNAMIC, or for the work file of SORT.
+#[test]
+fn a_word_which_only_assign_has_is_prt004_hrcdrhcdir1d() {
+    let remarks = |syntax: &str, to: &str, description: &str, statement: &str| {
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. A.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO {to}.\n\
+             DATA DIVISION.\nFILE SECTION.\n{description} F.\n01 R PIC X(4).\nPROCEDURE DIVISION.\n    {statement}\n    STOP RUN.\n"
+        );
+        let m = analyze(&parser.parse_string(&source).tree.unwrap(), Options { rules: Rules::of(Dialect::MicroFocus).with_syntax(syntax), ..Options::of(Dialect::MicroFocus) });
+        m.programs[0].issues.iter().filter(|i| i.id == remarks::ASSIGNED_WORD).map(|i| (i.certainty, i.text.clone())).collect::<Vec<_>>()
+    };
+    for (syntax, page) in [
+        ("MF:2.3U1", "Enterprise Developer 2.3 Update 1"),
+        ("MF:2.3U2", "Visual COBOL and Enterprise Developer 2.3 Update 2"),
+        ("MF:18", "Visual COBOL and Enterprise Developer 2.3 Update 2"),
+        ("MF:6.0", "Visual COBOL and Enterprise Developer 6.0"),
+    ] {
+        for to in ["LISTING", "PRINTER LISTING"] {
+            let found = remarks(syntax, to, "FD", "CONTINUE");
+            assert!(found.len() == 1 && found[0].0 == Certainty::Remark, "{syntax} {to}: {found:?}");
+            assert!(found[0].1.starts_with("LISTING is taken as the name of the file") && found[0].1.contains(&format!("(HRCDRHCDIR1D of {page})")) && found[0].1.contains("in other versions") && found[0].1.contains("write the name as a literal, \"LISTING\", or declare LISTING"), "{found:?}");
+        }
+        for (to, description, statement) in [("LISTING", "FD", "MOVE 'a' TO LISTING"), ("EXTERNAL LISTING", "FD", "CONTINUE"), ("DYNAMIC LISTING", "FD", "CONTINUE"), ("LISTING", "SD", "CONTINUE"), ("F", "FD", "CONTINUE")] {
+            assert!(remarks(syntax, to, description, statement).is_empty(), "{syntax} {to} {description} {statement}");
+        }
+    }
+    for syntax in ["MF", "MF:2.3", "MF:3.0", "MF:5.0", "MF:7.0", "MF:21", "MF:12.0"] {
+        assert!(remarks(syntax, "LISTING", "FD", "CONTINUE").is_empty(), "{syntax}");
+    }
 }
 
 /// It is not certain that this matters; but a refusal which is a point of the registry of behaviour no manual settles,

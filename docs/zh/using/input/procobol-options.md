@@ -6,7 +6,7 @@
 
 属于 [描述程序的输入](README.md)。相关：[文档目录](../../README.md#文档目录)
 
-改变程序行为的 Pro*COBOL 选项，按其命令行的写法给出：`--precompiler-option MODE=ANSI`（可重复），或在 `cobaltite.toml` 的 `[source]` 或 `[[override]]` 中写 `precompiler-options = ["MODE=ANSI"]`。它们只用于 `sql = "oracle"`；那里的 `pro-cobol = "8.0.5"` 也是，它选择 `--strict` 检查其 SQL 的版本（`--sql oracle:8.0.5`，见 [compatibility.md](../../dialects/compatibility/README.md#预编译器)）。命令行上的排在项目的之后。MODE 设定其 Table 14-1 中的选项，除非这些选项在同一层或更后一层给出（Pro\*COBOL Programmer's Guide 10.2，14-3）。一个都没有时，按 MODE=ORACLE。
+改变程序行为的 Pro*COBOL 选项，按其命令行的写法给出：`--precompiler-option MODE=ANSI`（可重复），或在 `cobaltite.toml` 的 `[source]` 或 `[[override]]` 中写 `precompiler-options = ["MODE=ANSI"]`。它们只用于 `sql = "oracle"`；那里的 `pro-cobol = "8.0.5"` 也是，它选择 `--strict` 检查其 SQL 的版本（`--sql oracle:8.0.5`，见 [compatibility.md](../../dialects/compatibility/README.md#预编译器)）。命令行上的排在项目的之后，Pro\*COBOL 配置文件中的选项低于这两者（[配置文件](#procobol-configuration-files)）。MODE 设定其 Table 14-1 中的选项，除非这些选项在同一层或更后一层给出（Pro\*COBOL Programmer's Guide 10.2，14-3）。一个都没有时，按 MODE=ORACLE。
 
 `cobaltite.toml` 也可以像命令行那样在 `sql` 中给出版本：`sql = "oracle:19"` 等于 `sql = "oracle"` 加 `pro-cobol = "19"`，在 `[source]` 和 `[[override]]` 中都可以。
 
@@ -35,7 +35,8 @@
 | `THREADS` | YES：允许 `ENABLE THREADS`，且每个可执行语句都必须位于某个运行时上下文的 `CONTEXT USE` 之后（12-5、14-29）。它不是 MODE 的微选项；默认值为 NO。 |
 | `MEMFORPREFETCH` | 与 `PREFETCH` 一样不改变结果：它是 OPEN 预先取行所用的内存，用于提高单行 FETCH 的速度，没有默认值（Programmer's Guide 12.2，14-35、14-36）。也可写在 `EXEC ORACLE OPTION` 中。从 12.1 起才有，所以更早的版本（`--sql oracle:11.2`）会拒绝；取值 0 到 4294967294（12.1 到 26 的选项表）。只有最后一个有效（26，14.3.1）。 |
 | `PREFETCH` | 不改变结果：OPEN 预先取行，只是减少与服务器的往返（10.2，5-13；26，14.8.50）。也可写在 `EXEC ORACLE OPTION` 中。8.1.5 到 26 的各版指南都没有说这样一来后面某行的错误会在 OPEN 时报告。它随 8.1.3 出现（Programmer's Guide 9.2，xli；8.1.5，A-2），所以对 8.0.5 和 1.8 拒绝。取值 0 到 9999（8.1.5，5-20；10.2，5-13）。从 11.1 起，可滚动游标下的第二节写的是 0 到 65535（11.1，5-16；26，5.6.3），与第一节的 9999（11.1，5-13；26，5.5.9）不一致，而各版选项本身那一页都没有给出范围，所以 10000 到 65535 被拒绝（测试 `prefetch_ranges_by_release`）；在还不知道版本的 `PREPROCESS(cobsql)` 中也被拒绝，因为每个版本都拒绝它们。只有最后一个有效（26，14.3.1）。 |
-| `FORMAT`、`IRECLEN`、`ORECLEN` | Pro\*COBOL 读取源程序各行的方式，必须与 Cobaltite 读取它们的格式一致：见 [COMP5 与 FORMAT](#comp5-与-format)。不能写在 `EXEC ORACLE OPTION` 中。FORMAT=TERMINAL 和 COMP5 被拒绝。 |
+| `FORMAT`、`IRECLEN`、`ORECLEN` | Pro\*COBOL 读取源程序各行的方式，必须与 Cobaltite 读取它们的格式一致：见 [COMP5 与 FORMAT](#comp5-与-format)。不能写在 `EXEC ORACLE OPTION` 中。FORMAT=TERMINAL 被拒绝。 |
+| `COMP5` | YES 把可以作宿主变量的 COMP、COMP-4 和 BINARY 项变成 COMP-5；NO 被拒绝：见 [COMP5](#procobol-comp5)。不能写在 `EXEC ORACLE OPTION` 中。 |
 
 UNSAFE_NULL=NO（默认）时，没有指示变量的 NULL 使语句以 SQLCODE -1405 和 SQLSTATE 22002 结束（14-30、7-4、7-7）。此时 SQLERRMC 是 `pro-cobol` 所指版本的 Oracle Database Error Messages 中 ORA-01405 的文本：8.0.5 到 19 为 `ORA-01405: fetched column value is NULL`（8.0.5，15-112；19，72-58；10.1 到 11.2 的手册没有这一条，其前后的手册一致），26 为 `ORA-01405: The fetched column returned a NULL value.`（其 error help 页）。版本为 1.8、20、21 和 23 时，使用 SQLERRM 的程序会被拒绝：这里没有 1.8、20 和 23 的这本手册，而 21 的手册（72-59）与其 21c 的 error help 页不一致。使用 SQLERRD 的程序同样会被拒绝，因为语句失败后 SQLERRD(3) 没有定义，而对宿主表，手册没有说含 NULL 的那一行是否计入（8-9）。
 
@@ -77,11 +78,136 @@ UNSAFE_NULL=NO（默认）时，没有指示变量的 NULL 使语句以 SQLCODE 
 | `PICN_ENDIAN` | BIG | OS，即按机器字节序的 UCS2，而这里 PIC N 是 AL16UTF16；11.1 之前 | .42 |
 | `INAME` | | 总是：源代码就是交给 Cobaltite 的那个 | .23 |
 | `INCLUDE` | 任何文件夹，每次出现一个，空值不添加：`EXEC SQL INCLUDE` 的文件夹（[见下](#procobol-include-option)） | 括号中的列表，即 Pro\*C/C++ 的写法；非空的内联 | .24 |
-| `CONFIG` | | 总是：该文件不会被读取；请把其中的选项作为 `precompiler-options` 给出 | .8 |
+| `CONFIG` | 文件名，读取其中的选项（[见下](#procobol-configuration-files)）；最后一个有效 | 内联和配置文件中："Can be entered only on the command line"、"You cannot nest configuration files"；无法读取的文件 | .8 |
 
 测试：`listing_and_output_options_do_nothing`、`options_which_only_check_or_speed`、`default_values_accepted_others_refused`、`outline_and_plan_options`、`options_by_release`、`unknown_option_reason_names_its_page`（crates/cobaltite-rules/src/oracle.rs）以及 `inline_options_by_table_14_2`（sql/cases.rs，因此 Java 也运行它）。
 
+<a id="procobol-mode-ansi14"></a>
+
 MODE=ANSI14 或 ISO14 且未指定 CLOSE_ON_COMMIT 时，COMMIT 和 ROLLBACK 是关闭所有游标（26 的 3.6 和 3.7，10.2 的 3-11 和 3-12），还是只关闭 FOR UPDATE 和 CURRENT OF 的游标（Table 14-1），手册的页面互相矛盾。这样的游标的下一条 OPEN、FETCH 或 CLOSE 属于 `USQ080`，默认拒绝（[未规定的行为](../../unspecified-behaviour.md#exec-sql-的点)）。请给出 CLOSE_ON_COMMIT=YES 或 NO，或接受 `USQ080=unguaranteed`，它按已关闭处理。测试：`cursor_after_commit_with_mode_ansi14_usq080`（sql/cases.rs 和 oracle.rs）。
+
+<a id="procobol-configuration-files"></a>
+
+## 配置文件
+
+Pro\*COBOL 的系统配置文件和 CONFIG= 指定的文件中的选项都会被读取，适用于所有接受 Pro\*COBOL 选项的命令和项目，`run` 与 Java 相同。
+
+选项按级别生效，从低到高（Programmer's Guide 26，14.3.1；10.2，14-3）：
+
+1. Pro\*COBOL 的默认值；
+2. 系统配置文件；
+3. CONFIG= 的文件；
+4. `PREPROCESS(cobsql)` 的 END-C 与 ENDP 之间的选项，然后是 `precompiler-options`，然后是 `--precompiler-option`；
+5. `EXEC ORACLE OPTION`。
+
+较高级别的 MODE 优先于较低级别中由它设定的选项：文件中有 END_OF_FETCH=1403，命令行上有 MODE=ANSI，结果为 100（26，14.3.2）。
+
+| 版本 | ORACLE_HOME 下的系统配置文件 | 页面 |
+|---|---|---|
+| 8.0 及以后 | `precomp/admin/pcbcfg.cfg` | 26，14.4.3；Getting Started for Windows 10.2，2-2 |
+| 1.8 | `procob/pcccob.cfg`，Windows 上为 `precomp\admin\pcccob.cfg` | Precompilers 1.8，Table 6-2；Getting Started for Windows 10.2，2-2 |
+
+- ORACLE_HOME 取自环境变量。没有它或没有该文件时，不添加任何选项，也不报告。要不使用系统文件，请取消设置 ORACLE_HOME。
+- CONFIG= 中的相对文件名以当前文件夹为基准，在项目中以项目的文件夹为基准。多个 CONFIG= 中最后一个有效，命令行上的也优先于项目中的。
+- 文件按源程序的编码读取。其中的 FORMAT=VARIABLE、DEFINE= 和 INCLUDE= 与在命令行上一样有效。
+- 每行一个选项，写成 `NAME=VALUE`，等号两边可以有空格；空行被跳过。
+- 修改后的文件在下一个命令时生效：`export`、`find` 和 `analyze` 的索引会重新建立。语言服务器和桌面应用在项目中的 `.cfg` 文件变化时重新建立索引；文件在别处或使用其他扩展名时，在项目中下一次有变化时重新建立。
+- 以下情况被拒绝，并指出文件；问题在某一行时还指出行号：
+  - 无法读取的 CONFIG= 文件，以及不是该编码字符的字节；
+  - 配置文件中的 CONFIG（26，14.4.3）；
+  - 不是 `NAME=VALUE` 的行，注释也一样，因为没有指南说那里可以写注释；
+  - 一行中的第二个选项，因为 "Each record (line) in the file contains one option"（26，14.4.3）；
+  - 在命令行上会被拒绝的选项，如 `COMP-5= no`（[COMP5](#procobol-comp5)）：[处理方法](#procobol-oracle-home)。
+- 查过的内容：[evidence.md](../../evidence/sql.md#procobol-configuration-files)。
+- 测试：`levels_by_14_3_1_and_14_3_2`、`system_file_by_release`、`lines_of_a_file` 和 `refused_option_of_one_of_two_files_14_3_1`（crates/cobaltite-rules/src/oracle_config.rs），`pro_cobol_configuration_file_14_8_8`、`an_edited_configuration_file_starts_the_index_again_14_8_8` 和 `system_configuration_file_of_pro_cobol_14_4_3`（crates/cobaltite-project），`pro_cobol_configuration_files_14_3_1_14_4_3_14_8_8`（apps/cobaltite-cli/tests/input.rs），`index_key_has_the_configuration_file_of_pro_cobol_14_8_8`（apps/cobaltite-cli/tests/project.rs）。
+
+<a id="procobol-oracle-home"></a>
+
+### 设置了 ORACLE_HOME 时
+
+如果运行 Cobaltite 的环境设置了 ORACLE_HOME，且其中有系统配置文件，则该文件的选项对每个使用 Pro\*COBOL 的程序生效：使用 `--sql oracle`、项目中写有 `sql = "oracle"`，或使用 `PREPROCESS(cobsql)`。例如，其中的 MODE=ANSI 使没有行时的 SQLCODE 为 100 而不是 1403。语言服务器和桌面应用也一样，以它们启动时的 ORACLE_HOME 为准。`java` 和 `compile` 在翻译时取用这些选项。
+
+- **读取的是哪个文件：** 上表中的文件，只要它存在：`ls "$ORACLE_HOME/precomp/admin/pcbcfg.cfg"`，在 PowerShell 中为 `dir "$env:ORACLE_HOME\precomp\admin\pcbcfg.cfg"`。`cobaltite rules` 显示从中取用的选项及其行号：[哪些选项生效](#procobol-in-force)。
+- **覆盖某个选项：** 写在 `precompiler-options` 中，或用 `--precompiler-option` 给出，如 `--precompiler-option MODE=ORACLE`。DEFINE= 和 INCLUDE= 则是追加到文件中的选项上（[两个级别的 INCLUDE](#procobol-include-option)）。文件中有 `COMP-5= no` 时，在更高级别给出的 COMP5=YES 同样有效。
+- **不使用该文件：** 取消设置 ORACLE_HOME；如果 Oracle 客户端需要它，则把它设为没有该文件的客户端。空的 ORACLE_HOME 视为没有设置。
+
+示例：Windows 版 Oracle 的 `pcbcfg.cfg` 中有选项 `COMP-5= yes | no`（Getting Started for Windows 10.2，A96113-04，2-2），这里为 `yes`：
+
+```text
+include=C:\oracle\dbhome\precomp\public
+COMP-5= yes
+```
+
+值为 `yes` 时（如上），每个使用 Pro\*COBOL 的程序中的 COMP、COMP-4 和 BINARY 项都是 COMP-5：其字节按机器的字节序存放。REDEFINES、组移动和文件记录都看得到这一点，所以在 Micro Focus 规则下，这样的程序得到的字节与没有该文件的机器不同（[哪些项，附示例](#procobol-comp5)）。此时，把 SQLCA 传给另一个程序或以其他方式使用其字节的程序被拒绝（[该设置什么](#procobol-comp5-sqlca)）。要在没有 ORACLE_HOME 的机器上得到相同的结果，请自己给出该选项：
+
+```powershell
+cobaltite run --sql oracle --preprocess --precompiler-option COMP5=YES PROG.cbl
+```
+
+值为 `no` 时，每个命令都会拒绝使用 Pro\*COBOL 的程序，并给出以下消息；使用 `--project` 时，消息前面还有程序名：
+
+```text
+C:\oracle\dbhome\precomp\admin\pcbcfg.cfg:2: not supported: COMP5=NO of Pro*COBOL (COMP-5=no in pcbcfg.cfg), with which "The precompiler ignores COMP-5 host variables" and "Precompiled files generally do not run on Intel platforms" (Getting Started for Windows 10.2, A96113-04, 2-2), and no manual tells what becomes of such a variable: take the option out, or give COMP5=YES above it, which makes the COMP items COMP-5; without the option, the directive MAKESYN "COMP-5" = "COMP" of the compiler, the workaround of that page, does it too
+```
+
+此时如上给出 COMP5=YES，它就取代该行。要让 COMP 项保持源程序中的声明，请去掉该行。Oracle 的预编译器读取同一个文件，如果两者都用，请不要改动它。把它复制一份并去掉该行（这里为 `cobaltite.cfg`），然后指定这份副本：
+
+```text
+include=C:\oracle\dbhome\precomp\public
+```
+
+```powershell
+$env:ORACLE_HOME = ""
+cobaltite run --sql oracle --preprocess --precompiler-option CONFIG=cobaltite.cfg PROG.cbl
+```
+
+在 UNIX 上：
+
+```sh
+env -u ORACLE_HOME cobaltite run --sql oracle --preprocess --precompiler-option CONFIG=cobaltite.cfg PROG.cbl
+```
+
+针对 `COMP-5= no`，该页给出了替代办法：Micro Focus 的指令 `MAKESYN "COMP-5" = "COMP"`，它“directs the compiler to treat COMP items as if they are COMP-5 items”。它代替 COMP5=YES：如上去掉该行，并把指令写在程序之前。它对每个 COMP 项都有效，包括 COPY 的拷贝簿中的项：
+
+```cobol
+      $SET MAKESYN "COMP-5" = "COMP"
+       IDENTIFICATION DIVISION.
+```
+
+在项目中，不用该命令行选项，而是在 `[source]` 中写 `precompiler-options = ["CONFIG=cobaltite.cfg"]`。COMP5=YES 也写在同一个列表中：`precompiler-options = ["COMP5=YES"]`。
+
+<a id="procobol-in-force"></a>
+
+### 哪些选项生效
+
+`cobaltite rules` 加 `--sql oracle` 时，在[方言的规则](../../execution/semantic-rules.md)之后列出 Pro\*COBOL 的所有选项、当前生效的值及其来源。可以给出 `run` 中说明如何读取源程序的选项，如 `--dialect`、`--format`、`--sql` 和 `--precompiler-option`；它拒绝 `--unspecified`。预编译器用 `procob ?` 显示这些值，但不显示来源（Programmer's Guide 26，14.3.3；10.2，14-4）。
+
+```powershell
+cobaltite rules --sql oracle --precompiler-option NESTED=NO PROG.cbl
+```
+
+```text
+Options of Pro*COBOL 26:
+ASACC            NO             default
+...
+COMP5            YES            C:\oracle\dbhome\precomp\admin\pcbcfg.cfg:2
+...
+END_OF_FETCH     100            MODE=ANSI, C:\oracle\dbhome\precomp\admin\pcbcfg.cfg:3
+...
+NESTED           NO             --precompiler-option
+
+EXEC ORACLE OPTION in PROG.cbl, from its line on:
+MAXOPENCURSORS  20  PROG.cbl:14
+```
+
+- **最后一列：** `default`、配置文件及其行号、`cobaltite.toml`、`--precompiler-option` 或 `PREPROCESS(cobsql)`。前面有 `MODE=ANSI, …` 时，该值由 MODE 给出（26，Table 14-1），后面是 MODE 的来源。
+- **`EXEC ORACLE OPTION`：** 给出的源程序中的这些选项单独列出，因为它们从源程序中所在的位置起生效（26，14.6）。其中哪些被拒绝，由 `cobaltite check` 说明。
+- **项目：** `cobaltite rules --project <文件夹> <源程序>...` 列出每个源程序的选项，不列出规则。
+- CLOSE_ON_COMMIT 的值为 `USQ080`：只给出 MODE=ANSI14 或 ISO14 时，手册的页面对 COMMIT 是否关闭所有游标说法不一，`run` 会拒绝这样的游标的下一条语句（[MODE=ANSI14](#procobol-mode-ansi14)）。请给出 CLOSE_ON_COMMIT=YES 或 NO。
+- `-` 表示该选项没有给出值，也没有默认值。USERID 的值显示为 `...`。COMP5 只在给出时列出，因为没有手册说明它的默认值。
+- 有选项被拒绝时，该命令给出相应的消息并停止。
+- **JSON：** `--json`（[rules 的文档](../json.md#rules-的文档)）。
+- 测试：`options_of_pro_cobol_in_force_with_their_sources_14_3_3`（apps/cobaltite-cli/tests/input.rs）、`options_in_force_are_those_taken_14_3_3` 和 `defaults_by_14_8_and_version`（crates/cobaltite-rules/src/oracle.rs）。
 
 <a id="procobol-include-option"></a>
 
@@ -93,6 +219,7 @@ INCLUDE= 给出 `EXEC SQL INCLUDE` 查找成员的文件夹，在当前文件夹
 - 这一查找中的拷贝簿文件夹是 Cobaltite 的规则，不是 Pro\*COBOL 的，其页面只提到当前目录、INCLUDE 和标准文件：接受 INCLUDE= 之前就查找它们，现在仍然查找（测试 `pro_cobol_include_option_guid_fede115b_29fe45d4`）。
 - 在命令行（`--precompiler-option`）、`cobaltite.toml` 及其 `[[override]]` 的 `precompiler-options`、`PREPROCESS(cobsql)` 的 END-C 与 ENDP 之间都接受；缩写（`INC=`）也可以。每次出现都添加一个文件夹，不同于其他选项只有最后一个有效。
 - 空值（`include=`）不添加文件夹。相对文件夹以当前文件夹为基准，因为 "the syntax for specifying a directory path is system-specific"（GUID-FEDE115B）。
+- INCLUDE= 出现在多个级别时，如果各种解读找到的是字节相同的不同文件，或者一个是 Oracle 的 `pcbcfg.cfg` 所指定的 `precomp/public` 中的文件、另一个是代替它的内置文件，成员也被接受。两个 `precomp/public` 文件夹中内容不同的文件被拒绝，并指出这两个文件（测试 `pro_cobol_standard_files_of_the_system_configuration_guid_29fe45d4`）。
 - 拒绝，各附理由：
   - INCLUDE= 出现在多个级别（配置和命令行）时，各种解读找到不同文件、或其中一种找不到的成员：文件夹相加、低级别在前；相加、高级别在前；被最高级别的文件夹取代。指南只规定了命令行中文件夹的顺序，14.3.1 说命令行覆盖配置，但没有说 INCLUDE= 是加到配置上还是取代它。三种解读找到同一个文件时接受。
   - `INCLUDE=(path1,path2)`，Pro\*C/C++ 的列表（其 Programmer's Guide 9.2，INCLUDE），因为 Pro\*COBOL 只写 `INCLUDE=path`。
@@ -102,14 +229,98 @@ INCLUDE= 给出 `EXEC SQL INCLUDE` 查找成员的文件夹，在当前文件夹
 
 ## COMP5 与 FORMAT
 
-COMP5 无论取哪个值都被拒绝，无论是命令行或项目中的选项，还是 `EXEC ORACLE OPTION`：它会改变手册没有指明的那些项的 USAGE，而 NO 的效果手册没有说明。检索记录见 [evidence.md](../../evidence/sql.md#procobol-comp5-format)。
+<a id="procobol-comp5"></a>
 
+### COMP5：按机器字节序存放的 COMP 项
+
+COMP5=YES 把可以作宿主变量的 COMP、COMP-4 和 BINARY 项变成 COMP-5。命令行、项目、配置文件（`COMP-5= yes`）以及 END-C 与 ENDP 之间都接受它；COMP5=NO 被拒绝。不给出该选项时，这些项保持其声明。检索记录见 [evidence.md](../../evidence/sql.md#procobol-comp5-format)。
+
+示例，使用 Micro Focus 规则（其 COMP 是大端）：
+
+```cobol
+01 A PIC S9(4) COMP.
+01 AX REDEFINES A PIC X(2).
+...
+MOVE 1 TO A.
+```
+
+不给出该选项时 AX 为 `X'0001'`，在 Intel 上给出 COMP5=YES 时为 `X'0100'`。此时 A 还能存放其两个字节的全部取值范围，而不仅是四位数字。
+
+- **哪些项：** DECLARE_SECTION=NO（MODE=ORACLE 时的默认值）时，所有节中的项；DECLARE_SECTION=YES（MODE=ANSI 时的默认值）时，Declare Section 中的项（26，14.8.12；10.2，2-14；Visual COBOL 12.0，wsr1742952511382）。
+- **`PIC X(n) VARYING` 的 -LEN** 在所有节中都是 COMP-5，DECLARE_SECTION=YES 时也一样：“All data items generated by the precompiler will be declared as COMP-5”（10.2，A96113-04，2-2）。
+- **由 Oracle 写入的项**，即 SQLCA、ORACA、SQLDA 和 SQLCODE，手册没有定论：使用其中 COMP 项的字节的程序被拒绝（[谁受影响、该设置什么](#procobol-comp5-sqlca)）。
+- **哪些项不变：** USAGE 写在 COPY 的拷贝簿中的项，因为 Pro\*COBOL 不读取它（26，2.2.8，GUID-0499C071）。`EXEC SQL INCLUDE` 成员中的项会被转换。因此，如果某个项不能随该选项变化，请在源程序中声明为 COMP-5，或把它放进 COPY 的拷贝簿。
+- **YES 时被拒绝：** 带小数位的二进制项，如 `PIC S9(3)V99 COMP`，因为各页面对它的说法不一致（10.2，4-13；wsr1742952511382）；以及 USAGE 被指令（如 `COMP"DISPLAY"`）或字节数（如 `COMP-4 (2)`）改成另一种的项。请声明为 COMP-5。
+- **NO 被拒绝：** “The precompiler ignores COMP-5 host variables”和“Precompiled files generally do not run on Intel platforms”并没有说明这样的程序会怎样运行。该页给出的替代办法是 `MAKESYN "COMP-5" = "COMP"`（[设置方法](#procobol-oracle-home)）。
+- **空值**是错误，消息带文件和行号：`COMP5= is neither YES nor NO`。
+- **`EXEC ORACLE OPTION (COMP5=...)` 被拒绝：** 手册只针对 `pcbcfg.cfg` 说明了该选项。
 - 1.8 到 26 的 Programmer's Guide 都没有把 COMP5 列入选项表，只说“on byte-swapped platforms the option COMP5 governs the use of certain COMPUTATIONAL items”，并让读者参看各平台的手册（10.2，Table 14-2 之前的注，14-7，以及 A-2；26，GUID-AFBB4EE2 和 GUID-1DC74BAF）。
-- 只有 Windows 版 Getting Started 描述了它：文件 `pcbcfg.cfg` 中的 `COMP-5= yes | no`（8.1.6 为 `comp5`）（8.1.6 A73024-01，2-3；9.0.1 A90168-01，2-3；9.2 A96113-01，2-3；10.2 A96113-04，2-2；日文版 E05651-01，`build.htm#sthref64`）。
-- YES：“All COMP data items (if they are potential host variables) are converted to COMP-5”，预编译器生成的项也是 COMP-5。这会改变字节顺序和这样的项能存放的取值范围，REDEFINES、组移动和文件都看得到。没有哪本手册说明哪些项是“potential host variables”。
-- NO：“The precompiler ignores COMP-5 host variables”，以及“Precompiled files generally do not run on Intel platforms”。这并没有说明这样的程序会怎样运行。
+- Windows 版 Getting Started 描述了它：文件 `pcbcfg.cfg` 中的 `COMP-5= yes | no`（8.1.6 为 `comp5`）（8.1.6 A73024-01，2-3；9.0.1 A90168-01，2-3；9.2 A96113-01，2-3；10.2 A96113-04，2-2；日文版 E05651-01，`build.htm#sthref64`）：YES 时“All COMP data items (if they are potential host variables) are converted to COMP-5”。
+- 测试：`comp5_of_pcbcfg_a96113_04_2_2`（crates/cobaltite-rules/src/oracle.rs）、`comp5_converts_comp_items_a96113_04_2_2`、`comp5_outside_the_declare_section_guid_5ebbe48c`、`comp5_areas_of_sqllib_udt053_cpe1742952510998` 和 `comp5_refused_items_wsr1742952511382`（sql/cases.rs）、`pro_cobol_configuration_file_of_windows_a96113_04_2_2` 和 `pro_cobol_comp5_and_the_sqlca_cpe1742952510998`（apps/cobaltite-cli/tests/input.rs）、`cobsql_comp5_leaves_the_sqlca_cpe1742952510998`（crates/cobaltite-interp/tests/cobsql.rs）。
 - 从 26 起，COMP5“is not supported on SPARC Solaris 64 bit Computers”（GUID-AFBB4EE2），以及“The COMP5 precompiler option is not available on SPARC Solaris 64 bit computers”（GUID-2A80FF01）。
-- 尚待测试：这里的 SQLDA 是否需要这个选项。它的字段按名字查找、按各自的 USAGE 读取，所以 `sqlda5.cob`（COMP-5）和 `sqlda.cob`（COMP）应当给出相同的值；目前还没有测试固定这一点。
+- 没有这个选项，Cobaltite 也能读取 SQLDA：它的字段按名字查找、按各自的 USAGE 读取，所以 `sqlda5.cob`（COMP-5）和 `sqlda.cob`（COMP）给出相同的值（测试 `oracle_method_4_length_fields`，sql/cases.rs）。SQLLIB 可能误读 COMP 的 SQLDA（[sql.md](sql.md)），所以要用于 Oracle 的程序请声明为 COMP-5。
+
+<a id="procobol-comp5-sqlca"></a>
+
+#### COMP5=YES 与 SQLCA、ORACA、SQLDA 和 SQLCODE
+
+COMP5=YES 时，如果程序使用由 Oracle 写入的 COMP 项的字节，它在运行前就被拒绝，因为没有页面确定这些项是否变成 COMP-5。只使用其值的程序，如 `IF SQLCODE = 1403` 或 `MOVE SQLERRD(3) TO N`，照常运行，没有警告。
+
+涉及的项：SQLCA 和 ORACA 中的项，以及 Declare Section 之外的动态 SQL Method 4 描述符（含 SQLDNUM 和 SQLDFND 的组项，如 SELDSC 和 BNDDSC）中的项和作为状态变量的 SQLCODE（10.2，Table 8-5，8-28）。与 DECLARE_SECTION 的取值无关。
+
+以下用法被拒绝：
+
+- 把整个区域或其中含 COMP 项的组项作为整体使用：`MOVE SQLCA TO SAVED`、`DISPLAY SQLERRM`、`CALL "ERR" USING SQLCA`；
+- 其中的 COMP 项用于 `CALL ... USING SQLCODE`，带引用修改，或者与组项之间传送或比较；
+- 过程部中使用了它的 REDEFINES，区域是 EXTERNAL，或者区域在文件记录中或在 `PROCEDURE DIVISION USING` 中。
+
+INITIALIZE、MOVE CORRESPONDING、LENGTH OF、`MOVE LOW-VALUES TO SQLCA`、EXEC SQL 语句，以及 Oracle 的例程（如 `CALL "SQLADR"`）不算这类用法。
+
+示例：ERR 的 Linkage Section 中有一份 COMP 的 SQLCA。如果 P 的 SQLCA 是 COMP-5，SQLCODE 为 1403 时 ERR 读到的是 2063925248。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. P.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+    EXEC SQL INCLUDE SQLCA END-EXEC.
+PROCEDURE DIVISION.
+    MOVE 1403 TO SQLCODE.
+    CALL "ERR" USING SQLCA.
+    STOP RUN.
+```
+
+消息如下，后面还有点 `UDT053` 的说明：
+
+```
+not supported: the bytes of SQLCA, as no page settles whether COMP5=YES of Pro*COBOL makes the COMP items which SQLLIB writes (SQLCA, ORACA, SQLDA, SQLCODE) COMP-5, in another order of the bytes (Visual COBOL 12.0, wsr1742952511382 and cpe1742952510998); their values can be used; include sqlca5.cob, oraca5.cob or sqlda5.cob, whose items are COMP-5, declare the items COMP-5, or set the directive MAKESYN "COMP-5" = "COMP"
+```
+
+解决办法任选其一：
+
+- **在源程序中使用 COMP-5 项：** 用 `EXEC SQL INCLUDE SQLCA5 END-EXEC` 代替 SQLCA，被调用的程序中用 `COPY SQLCA5`。自己声明的 SQLCODE 或描述符请声明为 COMP-5。
+- **指令 MAKESYN**，在每个得到这些字节的程序中设置。它把所有 COMP 项变成 COMP-5，包括 COPY 的拷贝簿中的项：
+
+  ```cobol
+        $SET MAKESYN "COMP-5" = "COMP"
+  ```
+
+- **在没有保证的情况下接受 COMP-5**，并给出警告。此时含 COMP 副本的被调用程序会读到别的值：
+
+  ```toml
+  [unspecified]
+  rules = { UDT053 = "unguaranteed" }
+  ```
+
+  命令行上是 `--unspecified UDT053=unguaranteed`。
+
+各页面的说法：
+
+- “All COMP data items (if they are potential host variables) are converted to COMP-5”（Getting Started for Windows 10.2，A96113-04，2-2）；DECLARE_SECTION=NO 时为“all COMP, BINARY or COMP-4 data items”（Visual COBOL 12.0，wsr1742952511382）。
+- 与之相反：“If you are using the comp5=yes Oracle directive, you must set the COBSQL directive MAKESYN to convert the COMP items in the SQLCA to COMP-5”（Visual COBOL 12.0，cpe1742952510998）。
+- 使用 `PREPROCESS(cobsql)` 时，该页面给出了定论：COMP5=YES 不改变这些项，它们仍是 COMP。COBSQL 本身拒绝的内容见 [COBSQL](../../dialects/compatibility/README.md#cobsql-of-micro-focus)。
+
+### FORMAT 与 IRECLEN
 
 FORMAT，即 Pro\*COBOL 读取源程序的格式，必须与 Cobaltite 读取它的格式（`--format` 或 `[source]` 的 `format`）一致，因为 Cobaltite 只读一次源程序。Pro\*COBOL 会以另一种方式读取其中某些行的程序不会被执行。
 

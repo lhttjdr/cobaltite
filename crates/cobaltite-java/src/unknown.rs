@@ -59,6 +59,11 @@ impl Translator<'_> {
 
     /// The text of a place, with all of its characters, for a check that it is known.
     fn known_text(&mut self, p: &Place) -> Result<String> {
+        if matches!(&*p.kind, Kind::Object) && p.part.is_none() {
+            // The number of an object, a `long`; in an area it can have been made unknown with its group.
+            let path = self.path(p)?;
+            return Ok(crate::areas::text_of_number(&path).unwrap_or_else(|| format!("Cobol.pointerBytes({path}, {}, false, {})", p.size, quoted_text(&p.name))));
+        }
         Ok(self.text_of(p)?.full)
     }
 
@@ -121,8 +126,8 @@ impl Translator<'_> {
             let Some(places) = unknown::places(o, Some(ir)) else {
                 // The interpreter refuses an operation whose storage is not all in it (the
                 // screen, messages, the command line and the environment, XML and JSON) while
-                // anything is not known. Nothing in this test suite does, and the storage of
-                // those is not in the class which has the unknowable parts.
+                // anything is not known. `CobolMarkup.needsKnown` does that for JSON and XML. Nothing in this test suite does the others, and their
+                // storage is not in the class which has the unknowable parts.
                 continue;
             };
             let mut moved: Vec<&Place> = Vec::new();

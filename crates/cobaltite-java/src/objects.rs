@@ -53,21 +53,21 @@ impl World<'_> {
     }
 }
 
-/// What Java does not have of the classes of a run.
-pub(crate) fn unsupported_in(world: &World) -> Vec<Error> {
+/// What Java does not have of the classes of a run, each with the index of the program which it is in.
+pub(crate) fn unsupported_in(world: &World) -> Vec<(usize, Error)> {
     let mut errors = Vec::new();
-    let mut refuse = |node: &Rc<Tree>, text: String| errors.extend(error::<()>(node, format!("not supported in Java: {text}")).err());
-    for (i, (p, l)) in world.all.iter().enumerate() {
+    let mut refuse = |i: usize, text: String| errors.extend(error::<()>(&world.all[i].0.node, format!("not supported in Java: {text}")).err().map(|e| (i, e)));
+    for (i, (_, l)) in world.all.iter().enumerate() {
         match &l.unit {
             ir::Unit::Class { word, extends: Some(e), .. } if world.class_named(e).is_none() => {
-                refuse(&p.node, format!("the class extension {word} of {e}, which is not one of the given classes"));
+                refuse(i, format!("the class extension {word} of {e}, which is not one of the given classes"));
             }
             // Which the IR refuses too.
             ir::Unit::Class { word, extends: Some(_), initializes: true, .. } => {
-                refuse(&p.node, format!("the PROCEDURE DIVISION of the class extension {word}"));
+                refuse(i, format!("the PROCEDURE DIVISION of the class extension {word}"));
             }
             ir::Unit::Class { word, parent, extends: None, .. } if parent != ir::BASE && parent != DEPENDENT && world.class_named(parent).is_none() => {
-                refuse(&p.node, format!("{word}, which inherits from {parent}, which is neither Base, Dependent nor one of the given classes"));
+                refuse(i, format!("{word}, which inherits from {parent}, which is neither Base, Dependent nor one of the given classes"));
             }
             ir::Unit::Class { .. } => {}
             ir::Unit::Factory | ir::Unit::Object => {
@@ -75,7 +75,7 @@ pub(crate) fn unsupported_in(world: &World) -> Vec<Error> {
                 for (n, (j, m)) in methods.iter().enumerate() {
                     if let Some((_, other)) = methods[..n].iter().find(|(_, o)| o.name.eq_ignore_ascii_case(&m.name)) {
                         let text = format!("the methods {:?} and {:?} of the same paragraph, whose names differ only in case", other.name, m.name);
-                        refuse(&world.all[*j].0.node, text);
+                        refuse(*j, text);
                     }
                 }
             }
@@ -300,7 +300,7 @@ impl<'a> Translator<'a> {
         };
         // All classes of the run inherit from Base.
         if let Some(c) = class.filter(|c| *c != ir::BASE) {
-            value = format!("Cobol.Objects.conforming({value}, {}, {})", self.kind_of(c)?, quoted_text(&to.name));
+            value = format!("Cobol.Objects.conforming({value}, {}, {})", quoted_text(c), quoted_text(&to.name));
         }
         let code = assigned(&self.path(to)?, &value);
         self.method.line(code + ";");

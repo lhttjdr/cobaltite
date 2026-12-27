@@ -18,14 +18,16 @@ fn corpus(name: &str) -> PathBuf {
     // One with a copybook which is not there, among the others: its message comes in its place.
     let missing = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. MISSING.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           COPY NOSUCH.\n       PROCEDURE DIVISION.\n           GOBACK.\n";
     std::fs::write(dir.join("PGM0005A.pco"), missing).unwrap();
-    dir
+    // By its canonical name, which is that of the positions: the folder for temporary files of Windows may be given by a
+    // short one (`RUNNER~1`).
+    PathBuf::from(&*cobaltite_core::sources::canonical_name(&dir))
 }
 
 fn check(dir: &Path, jobs: &str, json: bool) -> Output {
     let mut files: Vec<PathBuf> = std::fs::read_dir(dir).unwrap().flatten().map(|e| e.path()).filter(|p| p.is_file()).collect();
     files.sort();
     let mut command = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
-    command.args(["check", "--jobs", jobs]).args(json.then_some("--json")).args(["--dialect", "MF", "--sql", "oracle", "--preprocess", "-I"]).arg(dir.join("copy")).args(&files);
+    command.env_remove("ORACLE_HOME").args(["check", "--jobs", jobs]).args(json.then_some("--json")).args(["--dialect", "MF", "--sql", "oracle", "--preprocess", "-I"]).arg(dir.join("copy")).args(&files);
     command.output().unwrap()
 }
 

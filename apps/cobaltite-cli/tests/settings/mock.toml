@@ -1,0 +1,46 @@
+format = 1
+# What the database answers to POST.cbl. `with` has what each INSERT must send: with PICX=VARCHAR2 the name goes without
+# its trailing blanks (Pro*COBOL Programmer's Guide 10.2, 14-25).
+environment = { NLS_LANG = "JAPANESE_JAPAN.JA16SJIS" }
+other-sql = { sqlcode = 0 }
+
+[files]
+# Beside this file, as the test copies it to where LOAD left the file.
+ITEMMST = "ITEMMST"
+
+[[sql]]
+statement = "INSERT INTO CBL_SETTINGS_ITEM ..."
+with = { H-CODE = "A001", H-NAME = "ソケット", H-AMOUNT = 2450000 }
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "INSERT INTO CBL_SETTINGS_ITEM ..."
+with = { H-CODE = "A002", H-NAME = "ｱﾀﾞﾌﾟﾀ", H-AMOUNT = 45000 }
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "INSERT INTO CBL_SETTINGS_ITEM ..."
+with = { H-CODE = "A003", H-NAME = "表示灯", H-AMOUNT = 148200 }
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "INSERT INTO CBL_SETTINGS_ITEM ..."
+with = { H-CODE = "B001", H-NAME = "bolt", H-AMOUNT = 57 }
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "SELECT SUM(AMOUNT), COUNT(*) INTO ..."
+rows = [[2643257, 4]]
+
+[[sql]]
+statement = "SELECT CODE, NAME, AMOUNT, LENGTH(NAME) FROM CBL_SETTINGS_ITEM ORDER BY CODE"
+rows = [
+    ["A001", "ソケット", 2450000, 4],
+    ["A002", "ｱﾀﾞﾌﾟﾀ", 45000, 6],
+    ["A003", "表示灯", 148200, 3],
+    ["B001", "bolt", 57, 4],
+]

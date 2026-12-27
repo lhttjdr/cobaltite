@@ -2293,13 +2293,13 @@ fn oracle_options() {
     refused(&option("CLOSE_ON_COMMIT=YES"), "not supported: EXEC ORACLE OPTION (CLOSE_ON_COMMIT=YES), as Pro*COBOL takes CLOSE_ON_COMMIT only on its command line or in a configuration file (Pro*COBOL Programmer's Guide 10.2, 14-11)");
     refused(&option("COMMON_PARSER=YES"), "not supported: EXEC ORACLE OPTION (COMMON_PARSER=YES), as Pro*COBOL takes COMMON_PARSER only on its command line or in a configuration file (Pro*COBOL Programmer's Guide 11.1, 14-13)");
     // FORMAT, IRECLEN and ORECLEN: "Cannot be entered inline" (26, GUID-B054DAC4, GUID-251BA944,
-    // GUID-0CB1B401; 10.2, 14-16, 14-19, 14-24). COMP5 is refused anywhere (10.2, A96113-04, 2-2).
+    // GUID-0CB1B401; 10.2, 14-16, 14-19, 14-24). COMP5 is only told for pcbcfg.cfg (10.2, A96113-04, 2-2).
     refused(&option("FORMAT=VARIABLE"), "not supported: EXEC ORACLE OPTION (FORMAT=VARIABLE), as Pro*COBOL takes FORMAT only on its command line or in a configuration file (Pro*COBOL Programmer's Guide 10.2, 14-16; 26, GUID-B054DAC4)");
     refused(&option("FORMAT=ANSI"), "EXEC ORACLE OPTION (FORMAT=ANSI), as Pro*COBOL takes FORMAT only on its command line");
     refused(&option("IRECLEN=132"), "EXEC ORACLE OPTION (IRECLEN=132), as Pro*COBOL takes IRECLEN only on its command line or in a configuration file (Pro*COBOL Programmer's Guide 10.2, 14-19; 26, GUID-251BA944)");
     refused(&option("ORECLEN=132"), "EXEC ORACLE OPTION (ORECLEN=132), as Pro*COBOL takes ORECLEN only on its command line or in a configuration file (Pro*COBOL Programmer's Guide 10.2, 14-24; 26, GUID-0CB1B401)");
-    refused(&option("COMP5=YES"), "EXEC ORACLE OPTION (COMP5=YES): not supported: the option COMP5 of Pro*COBOL, as only the Getting Started for Windows describes it (10.2, A96113-04, 2-2;");
-    refused(&option("COMP5=NO"), "EXEC ORACLE OPTION (COMP5=NO): not supported: the option COMP5 of Pro*COBOL");
+    refused(&option("COMP5=YES"), "EXEC ORACLE OPTION (COMP5=YES): not supported: the option COMP5 of Pro*COBOL here, as the Getting Started for Windows has it only in pcbcfg.cfg (10.2, A96113-04, 2-2;");
+    refused(&option("COMP5=NO"), "EXEC ORACLE OPTION (COMP5=NO): not supported: the option COMP5 of Pro*COBOL here");
     // Those which do nothing take only the values of their pages: HOLD_CURSOR and RELEASE_CURSOR
     // {YES | NO}, MAXLITERAL and MAXOPENCURSORS an integer, SQLCHECK {SEMANTICS | FULL | SYNTAX |
     // LIMITED} (Programmer's Guide 19c, 14.7.20 GUID-5E21903D, 14.7.51 GUID-79149A44, 14.7.31
@@ -3324,6 +3324,9 @@ fn subquery_as_the_table() {
         ("DELETE FROM (SELECT A FROM T FOR READ ONLY)", "has updatability"),
         ("DELETE FROM (SELECT A FROM T WITH READ ONLY)", "has "),
         ("DELETE FROM (SELECT A FROM T MODEL DIMENSION BY (A) MEASURES (B) RULES (B[1] = 0))", "has "),
+        ("DELETE FROM (WITH Q AS (SELECT DISTINCT A FROM T) SELECT A FROM Q)", "is not a SELECT"),
+        ("DELETE FROM (SELECT A FROM (WITH Q AS (SELECT DISTINCT A FROM T) SELECT A FROM Q))", "has a query with WITH, of which the notes on updatable views tell nothing"),
+        ("DELETE FROM (SELECT A FROM T MATCH_RECOGNIZE (ORDER BY A PATTERN (X) DEFINE X AS X.A > 1))", "has MATCH_RECOGNIZE, of which the notes on updatable views tell nothing"),
     ] {
         for answer in ["other-sql = { sqlcode = 0 }", error] {
             let ((_, result), _) = with(answer, &format!("SQL{{{statement}}}."));
@@ -3334,6 +3337,58 @@ fn subquery_as_the_table() {
     }
     let errors = lowered(&source("SQL{DELETE FROM (SELECT A FROM T)}.")).map(|p| p[0].to_string()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("not supported: DELETE FROM (SELECT A FROM T), as a subquery as the table of INSERT, UPDATE and DELETE is of Pro*COBOL")), "{errors:?}");
+}
+
+/// The tables of FROM with a host variable in them go to the database as the program has them, in `run` and in Java: LATERAL,
+/// CROSS APPLY, OUTER APPLY, NATURAL JOIN after a name and JOIN TO ONE (table_reference::= and join_clause::= of SELECT, SQL
+/// Language Reference 26, pages 47 to 53 of chapter 19), TABLE (...), SHARDS, VALUES (23), XMLTABLE, and PARTITION FOR also in
+/// UPDATE, DELETE and INSERT; a query which begins with WITH in parentheses (with_clause, page 64) and after INSERT, and
+/// MATCH_RECOGNIZE (row_pattern_clause, pages 60 to 64). What the grammar does not have is refused with a host variable in it:
+/// GRAPH_TABLE, EXTERNAL, ANALYTIC VIEW and a function in WITH.
+#[test]
+fn tables_of_from_with_host_variables() {
+    for (sql, values) in [
+        ("SELECT V.B INTO :I FROM T A, LATERAL (SELECT U.B FROM U WHERE U.K = A.K AND U.C = :N) V", 1),
+        ("SELECT V.B INTO :I FROM T A CROSS APPLY (SELECT U.B FROM U WHERE U.K = A.K AND U.C = :N) V", 1),
+        ("SELECT V.B INTO :I FROM T A OUTER APPLY (SELECT U.B FROM U WHERE U.C = :N) V WHERE A.C = :N", 2),
+        ("SELECT A.B INTO :I FROM T A NATURAL LEFT JOIN U WHERE A.C = :N", 1),
+        ("SELECT V.B INTO :I FROM TABLE(F(:N)) V", 1),
+        ("SELECT V.B INTO :I FROM (VALUES (1, :N), (2, :N)) V (A, B)", 2),
+        ("SELECT V.B INTO :I FROM XMLTABLE('/a' PASSING X(:N) COLUMNS B NUMBER PATH 'b') V", 1),
+        ("SELECT A.B INTO :I FROM T A JOIN TO ONE (U, V INNER JOIN W ON W.K = :N)", 1),
+        ("SELECT V.B INTO :I FROM (WITH Q AS (SELECT B FROM U WHERE C = :N) SELECT B FROM Q WHERE B > :N) V", 2),
+        ("SELECT B INTO :I FROM T WHERE A IN (WITH Q AS (SELECT B FROM U WHERE C = :N) SELECT B FROM Q) AND B > 1", 1),
+        ("SELECT B INTO :I FROM T WHERE EXISTS (WITH Q AS (SELECT B FROM U) SELECT 1 FROM Q WHERE B = :N)", 1),
+        ("WITH Q (A) AS (SELECT K FROM T UNION ALL SELECT T.K FROM T, Q WHERE T.P = Q.A) CYCLE A SET C TO 1 DEFAULT 0 SELECT A INTO :I FROM Q WHERE A = :N", 1),
+        ("SELECT M.B INTO :I FROM T MATCH_RECOGNIZE (ORDER BY A MEASURES FINAL COUNT(X.*) + :N AS B PATTERN (S X+ (Y | Z)*) DEFINE X AS X.A > PREV(X.A) + :N) M", 2),
+        ("SELECT A.B INTO :I FROM SHARDS(T) A WHERE A.C = :N", 1),
+        ("SELECT A.B INTO :I FROM T SUBPARTITION FOR (:N) A", 1),
+    ] {
+        let program = source(&format!("MOVE 7 TO N. SQL{{{sql}}}. DISPLAY I."));
+        let first = sql.split(' ').next().unwrap();
+        let (out, result, d) = outcome_for(&answer(&format!("{first} ..."), "rows = [[8]]"), &program, true);
+        assert_eq!((out.as_str(), result), ("+0008\n", Ok(0)), "{sql}");
+        assert_eq!(d.statements()[0].text, sql);
+        assert_eq!(d.statements()[0].values, vec![(":N".to_string(), Some("7".to_string())); values], "{sql}");
+    }
+    for sql in ["UPDATE T PARTITION FOR (:N) SET A = 1", "DELETE FROM T SUBPARTITION FOR (:N) WHERE A = 1", "INSERT INTO T PARTITION FOR (:N) (A) VALUES (1)", "INSERT INTO T (A) WITH Q AS (SELECT B FROM U WHERE C = :N) SELECT B FROM Q"] {
+        let program = source(&format!("MOVE 7 TO N. SQL{{{sql}}}. DISPLAY SQLCODE."));
+        let (out, result, d) = outcome_for("other-sql = { sqlcode = 0 }", &program, true);
+        assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)), "{sql}");
+        assert_eq!(d.statements()[0].text, sql);
+        assert_eq!(d.statements()[0].values, [(":N".to_string(), Some("7".to_string()))], "{sql}");
+    }
+    for sql in [
+        "SELECT A INTO :I FROM T MATCH_RECOGNIZE (ORDER BY A PATTERN (X :N) DEFINE X AS A > 1)",
+        "WITH FUNCTION F(P NUMBER) RETURN NUMBER IS BEGIN RETURN P; END; SELECT F(:N) INTO :I FROM DUAL",
+        "SELECT G.A INTO :I FROM GRAPH_TABLE (G MATCH (P IS PERSON WHERE P.K = :N) COLUMNS (P.A AS A)) G",
+        "SELECT V.A INTO :I FROM EXTERNAL ((A NUMBER) TYPE ORACLE_LOADER LOCATION ('x') REJECT LIMIT :N) V",
+        "SELECT A INTO :I FROM T EXTERNAL MODIFY (LOCATION (:N))",
+        "SELECT V.A INTO :I FROM ANALYTIC VIEW (USING V HIERARCHIES (H) FILTER FACT (M TO K = :N)) V",
+    ] {
+        let errors = lowered_for(&source(&format!("DISPLAY 'RAN'. SQL{{{sql}}}.")), true).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.starts_with("not understood: ")), "{sql}: {errors:?}");
+    }
 }
 
 /// Pro*COBOL: a name of its own for the table of INSERT, t_alias of insert_into_clause::= (INSERT, SQL
@@ -3694,6 +3749,78 @@ DISPLAY SQLCODE.
     assert_eq!(result, Ok(0), "{out}");
     // SQLDFND = 1 (the placeholder ID); SQLCODE 0 after each EXECUTE, matched by the values.
     assert_eq!(out, "+000000001\n+0000000000\n+0000000000\n", "{out}");
+}
+
+/// The placeholders of a dynamic statement, as DESCRIBE INPUT of ANSI dynamic SQL (G 10-15) and DESCRIBE BIND VARIABLES of Method 4
+/// (G 11-9) count them: `?` in a PATTERN of MATCH_RECOGNIZE is a quantifier (row_pattern_quantifier::= of SELECT, SQL Language
+/// Reference 26, page 62 of chapter 19), and in a text literal, a quoted name or a comment ("Text Literals", "Comments") it is text.
+#[test]
+fn question_marks_of_dynamic_sql_which_are_no_placeholders() {
+    let texts = [
+        ("SELECT * FROM T MATCH_RECOGNIZE (PATTERN (A? (B?? | C)) DEFINE A AS A.K = :K)", 1),
+        ("SELECT * FROM T MATCH_RECOGNIZE (PATTERN (A?) DEFINE A AS A.K = :K) WHERE B = ?", 2),
+        ("SELECT PATTERN (:K, ?) FROM T", 2),
+        ("SELECT '?', q'[it's ?]' FROM T WHERE K = :K", 1),
+        ("SELECT \"\"?\"\" FROM T /* ? */ WHERE K = :K -- ?", 1),
+    ];
+    let program = |data: &str, procedure: String| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n01 DYN PIC X(100).\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let toml = "other-sql = { sqlcode = 0 }\n";
+    let name = format!("{:<10}", "K");
+    let sqlda = r#"
+01 BNDDSC.
+   05 SQLDNUM PIC S9(9) COMP VALUE 3.
+   05 SQLDFND PIC S9(9) COMP.
+   05 BNDDVAR OCCURS 3 TIMES.
+      10 BNDDV PIC S9(9) COMP.
+      10 BNDDFMT PIC S9(9) COMP.
+      10 BNDDVLN PIC S9(9) COMP.
+      10 BNDDFMTL PIC S9(4) COMP.
+      10 BNDDVTYP PIC S9(4) COMP.
+      10 BNDDI PIC S9(9) COMP.
+      10 BNDDH-VNAME PIC S9(9) COMP.
+      10 BNDDH-MAX-VNAMEL PIC S9(4) COMP.
+      10 BNDDH-CUR-VNAMEL PIC S9(4) COMP.
+      10 BNDDI-VNAME PIC S9(9) COMP.
+      10 BNDDI-MAX-VNAMEL PIC S9(4) COMP.
+      10 BNDDI-CUR-VNAMEL PIC S9(4) COMP.
+      10 BNDDFCLP PIC S9(9) COMP.
+      10 BNDDFCRCP PIC S9(9) COMP.
+01 XBNDDHVNAME. 05 BND-DH-VNAME OCCURS 3 TIMES PIC X(10).
+01 J PIC 9.
+"#;
+    for (text, count) in texts {
+        let ansi = program(
+            "01 CNT PIC S9(9) COMP. 01 NAM PIC X(10).",
+            format!(
+                "MOVE \"{text}\" TO DYN. SQL{{ALLOCATE DESCRIPTOR 'in'}}. SQL{{PREPARE s FROM :DYN}}. SQL{{DESCRIBE INPUT s USING DESCRIPTOR 'in'}}.
+SQL{{GET DESCRIPTOR 'in' :CNT = COUNT}}. DISPLAY CNT. SQL{{GET DESCRIPTOR 'in' VALUE 1 :NAM = NAME}}. DISPLAY NAM."
+            ),
+        );
+        let options = Some(OracleOptions::of(&[&["DYNAMIC=ANSI".to_string()]]).unwrap());
+        let (out, result, _) = outcome_with(toml, &ansi, options);
+        assert_eq!((out, result), (format!("+{count:09}\n{name}\n"), Ok(0)), "DESCRIBE INPUT: {text}");
+        let method_4 = program(
+            sqlda,
+            format!(
+                "MOVE \"{text}\" TO DYN. MOVE SPACES TO XBNDDHVNAME.
+PERFORM VARYING J FROM 1 BY 1 UNTIL J > 3
+  MOVE 10 TO BNDDH-MAX-VNAMEL(J)
+  CALL \"SQLADR\" USING BND-DH-VNAME(J) BNDDH-VNAME(J)
+END-PERFORM.
+SQL{{PREPARE S1 FROM :DYN}}. SQL{{DESCRIBE BIND VARIABLES FOR S1 INTO BNDDSC}}. DISPLAY SQLDFND IN BNDDSC. DISPLAY BND-DH-VNAME(1)."
+            ),
+        );
+        let (out, result, _) = outcome_with(toml, &method_4, Some(OracleOptions::default()));
+        assert_eq!((out, result), (format!("+{count:09}\n{name}\n"), Ok(0)), "DESCRIBE BIND VARIABLES: {text}");
+    }
+    // A query with such a pattern and no placeholder needs no USING (G 10-18).
+    let query = "SELECT X FROM T MATCH_RECOGNIZE (MEASURES 1 AS X PATTERN (A? B) DEFINE A AS A.K = 1)";
+    let open = source(&format!("SQL{{DECLARE C1 CURSOR FOR S1}}. SQL{{PREPARE S1 FROM '{query}'}}. SQL{{OPEN C1}}. SQL{{FETCH C1 INTO :I}}. DISPLAY I."));
+    let (out, result, _) = outcome_for(&format!("{toml}{}", answer(query, "rows = [[8]]")), &open, true);
+    assert_eq!((out.as_str(), result), ("+0008\n", Ok(0)));
 }
 
 /// FETCH ... FOR :n USING DESCRIPTOR of Oracle dynamic SQL Method 4: the table of buffers of each
@@ -4186,6 +4313,313 @@ SQL<CLOSE C1>.
 const METHOD_4_BUFFERS: &str = "other-sql = { sqlcode = 0 }\n[[sql]]\nstatement = 'SELECT A, B, C FROM T WHERE A = :F AND B = :V AND C = :L'\n\
     with = { 'F' = 2.5, 'V' = 'AB', 'L' = '5051' }\nrows = [[-0.75, 'XYZ', { hex = 'D1D2D3D4' }]]\n";
 
+/// COMP5=YES of Pro*COBOL (Getting Started for Windows 10.2, A96113-04, 2-2): the COMP, COMP-4 and BINARY items which can
+/// be host variables, and the NAME-LEN which the precompiler makes of VARYING, are COMP-5, in the order of the machine: all
+/// with DECLARE_SECTION=NO, with YES those in a Declare Section (26, 14.8.12; wsr1742952511382). The bytes show it with the
+/// rules of Micro Focus, whose COMP is big-endian. What SQLLIB writes: `comp5_areas_of_sqllib_udt053_cpe1742952510998`.
+#[test]
+fn comp5_converts_comp_items_a96113_04_2_2() {
+    let source = "IDENTIFICATION DIVISION.
+PROGRAM-ID. P.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SQLCA. 05 SQLCODE PIC S9(9) COMP. 05 SQLERRM. 49 SQLERRML PIC S9(4) COMP. 49 SQLERRMC PIC X(70).
+    05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP. 05 SQLWARN. 10 SQLWARN0 PIC X. 05 SQLEXT. 10 SQLSTATE PIC X(5).
+EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+01 A PIC S9(4) COMP. 01 AX REDEFINES A PIC X(2).
+01 V PIC X(3) VARYING.
+EXEC SQL END DECLARE SECTION END-EXEC.
+01 B PIC S9(4) BINARY. 01 BX REDEFINES B PIC X(2).
+01 G USAGE COMP-4. 05 C PIC 9(4). 01 GX REDEFINES G PIC X(2).
+01 D PIC S9(4) COMP-5. 01 DX REDEFINES D PIC X(2).
+01 N PIC -(5)9.
+PROCEDURE DIVISION.
+EXEC SQL SELECT A, V INTO :A, :V FROM T END-EXEC.
+MOVE SQLCODE TO N. DISPLAY 'SQLCODE' N.
+MOVE A TO N. DISPLAY 'A' N.
+MOVE A TO B C D.
+IF AX = X'0201' DISPLAY 'A COMP-5' ELSE DISPLAY 'A COMP'.
+IF V(1:2) = X'0200' DISPLAY 'V-LEN COMP-5' ELSE DISPLAY 'V-LEN COMP'.
+IF BX = X'0201' DISPLAY 'B COMP-5' ELSE DISPLAY 'B COMP'.
+IF GX = X'0201' DISPLAY 'C COMP-5' ELSE DISPLAY 'C COMP'.
+IF DX = X'0201' DISPLAY 'D COMP-5' ELSE DISPLAY 'D COMP'.
+";
+    let toml = "[[sql]]\nstatement = 'SELECT A, V INTO ...'\nrows = [[258, 'xy']]\n";
+    let run = |options: OracleOptions| {
+        let (out, result, _) = with_micro_focus(&|| outcome_with(toml, source, Some(options)));
+        assert_eq!(result, Ok(0), "{out}");
+        out
+    };
+    let shown = |a: &str, v: &str, others: &str| format!("SQLCODE     0\nA   258\nA {a}\nV-LEN {v}\nB {others}\nC {others}\nD COMP-5\n");
+    let comp5 = OracleOptions { comp5: true, ..Default::default() };
+    assert_eq!(run(OracleOptions::default()), shown("COMP", "COMP", "COMP"));
+    assert_eq!(run(comp5), shown("COMP-5", "COMP-5", "COMP-5"));
+    assert_eq!(run(OracleOptions { declare_section: true, ..comp5 }), shown("COMP-5", "COMP-5", "COMP"));
+
+    // The length fields which SQLLIB reads in the order of the machine are then COMP-5: not the point USQ053.
+    let (out, result, _) = with_micro_focus(&|| outcome_with(METHOD_4_BUFFERS, &method_4_buffers("COMP-5", "COMP", false), Some(comp5)));
+    assert_eq!((out.as_str(), result), ("   -0.75\n          3\n[XYZ       ]\n          4\n", Ok(0)));
+}
+
+/// COMP5=YES outside a Declare Section with DECLARE_SECTION=YES. The NAME-LEN of VARYING is COMP-5, as "All data items
+/// generated by the precompiler will be declared as COMP-5" (Getting Started for Windows 10.2, A96113-04, 2-2). So is, where
+/// UDT053 is accepted, what SQLLIB writes in the machine format (19c, F.1.2, GUID-5EBBE48C), by what it is and not by its
+/// name: the ORACA, the descriptors of Method 4 (10.2, Figure 11-1 on 11-4) and SQLCODE where it is a status variable (10.2,
+/// Table 8-5 on 8-28, Table 8-6 on 8-29). Other items stay COMP.
+#[test]
+fn comp5_outside_the_declare_section_guid_5ebbe48c() {
+    let run = |options: &[&str], data: &str, procedure: &str, shown: &[(&str, &str)]| {
+        let options: Vec<String> = options.iter().map(|o| o.to_string()).collect();
+        let options = OracleOptions::of(&[&options]).unwrap();
+        let shown: String = shown.iter().map(|(item, bytes)| format!("IF {item} = X'{bytes}' DISPLAY '{item} COMP-5' ELSE DISPLAY '{item} COMP'.\n")).collect();
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n{shown}");
+        let (out, result, _) = with_unspecified("UDT053=unguaranteed", || with_micro_focus(&|| outcome_with("", &source, Some(options))));
+        assert_eq!(result, Ok(0), "{out}");
+        out
+    };
+    let descriptor = |level: &str, name: &str, p: &str| {
+        format!("{level} {name}. 10 SQLDNUM PIC S9(9) COMP. 10 SQLDFND PIC S9(9) COMP. 10 {p}DVAR OCCURS 2 TIMES. 15 {p}DVLN PIC S9(9) COMP. 15 {p}DVTYP PIC S9(4) COMP.\n")
+    };
+    let data = format!(
+        "01 W PIC X(3) VARYING.\n{ORACA}\n{}01 BOTH.\n{}05 REST PIC S9(4) COMP.\n01 SQLDA. 05 OTHER PIC S9(4) COMP.\n01 G. 05 B PIC S9(4) COMP.",
+        descriptor("01", "SELDSC", "SEL"),
+        descriptor("05", "BNDDSC", "BND")
+    );
+    // In BOTH: the descriptor of 8 bytes and twice 6, then REST.
+    let shown = [("W(1:2)", "0100"), ("ORACA(9:4)", "01000000"), ("SELDSC(13:2)", "0100"), ("BNDDSC(5:4)", "01000000"), ("BOTH(21:2)", "0100"), ("SQLDA(1:2)", "0100"), ("G(1:2)", "0100")];
+    let procedure = "MOVE 1 TO W-LEN ORACABC SELDVTYP(1) SQLDFND IN BNDDSC REST OTHER B.";
+    let expected = |native: usize| shown.iter().enumerate().map(|(i, (item, _))| format!("{item} COMP{}\n", if i < native { "-5" } else { "" })).collect::<String>();
+    for mode in [&["MODE=ANSI"][..], &["DECLARE_SECTION=YES"]] {
+        assert_eq!(run(mode, &data, procedure, &shown), expected(0), "{mode:?}");
+        assert_eq!(run(&[mode, &["COMP5=YES"]].concat(), &data, procedure, &shown), expected(4), "{mode:?}");
+    }
+    assert_eq!(run(&["COMP5=YES"], &data, procedure, &shown), expected(shown.len()));
+
+    // SQLCODE of the program's own, outside a Declare Section.
+    let state = "EXEC SQL BEGIN DECLARE SECTION END-EXEC.\n01 SQLSTATE PIC X(5).\nEXEC SQL END DECLARE SECTION END-EXEC.\n";
+    for (options, state, native) in [
+        (&["MODE=ANSI", "COMP5=YES"][..], "", true),
+        (&["MODE=ANSI", "COMP5=YES"], state, false),
+        (&["MODE=ANSI", "ASSUME_SQLCODE=YES", "COMP5=YES"], state, true),
+        (&["DECLARE_SECTION=YES", "COMP5=YES"], "", false),
+    ] {
+        let data = format!("{state}01 SQLCODE PIC S9(9) COMP.\n01 CX REDEFINES SQLCODE PIC X(4).");
+        let out = run(options, &data, "MOVE 1 TO SQLCODE.", &[("CX", "01000000")]);
+        assert_eq!(out, if native { "CX COMP-5\n" } else { "CX COMP\n" }, "{options:?} {state}");
+    }
+
+    // By default the point is asked for the same items, and only for those.
+    let asked = |options: &[&str], data: &str, procedure: &str| {
+        let options: Vec<String> = options.iter().map(|o| o.to_string()).collect();
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n");
+        errors_of_areas(&source, OracleOptions::of(&[&options]).unwrap(), None).iter().any(|e| e.contains("UDT053"))
+    };
+    for options in [&["COMP5=YES"][..], &["MODE=ANSI", "COMP5=YES"]] {
+        for (item, _) in shown {
+            let expected = !["W(1:2)", "SQLDA(1:2)", "G(1:2)"].contains(&item);
+            assert_eq!(asked(options, &data, &format!("DISPLAY {item}.")), expected, "{options:?} {item}");
+        }
+    }
+    let code = |state: &str| format!("{state}01 SQLCODE PIC S9(9) COMP.\n01 CX REDEFINES SQLCODE PIC X(4).");
+    assert!(asked(&["MODE=ANSI", "COMP5=YES"], &code(""), "DISPLAY CX."));
+    assert!(!asked(&["MODE=ANSI", "COMP5=YES"], &code(state), "DISPLAY CX."));
+    // In a Declare Section it is a host variable, which the page of the option converts.
+    let declared = format!("EXEC SQL BEGIN DECLARE SECTION END-EXEC.\n{}\nEXEC SQL END DECLARE SECTION END-EXEC.", code(""));
+    assert!(!asked(&["MODE=ANSI", "COMP5=YES"], &declared, "DISPLAY CX."));
+}
+
+/// The errors of a program with the rules of Micro Focus and `--unspecified level`.
+fn errors_of_areas(source: &str, options: OracleOptions, level: Option<&str>) -> Vec<String> {
+    let lowered = || {
+        MICRO_FOCUS.with(|m| m.set(true));
+        let errors = lowered_with(source, Some(options)).map(|_| ()).err().unwrap_or_default();
+        MICRO_FOCUS.with(|m| m.set(false));
+        errors
+    };
+    match level {
+        Some(level) => with_unspecified(level, lowered),
+        None => lowered(),
+    }
+}
+
+/// UDT053: whether COMP5=YES makes the SQLCA, the ORACA, the SQLDA and the status variable SQLCODE COMP-5. "All COMP data items
+/// (if they are potential host variables)" (A96113-04, 2-2) and "all COMP, BINARY or COMP-4 data items" (wsr1742952511382) have
+/// them, but "If you are using the comp5=yes Oracle directive, you must set the COBSQL directive MAKESYN to convert the COMP
+/// items in the SQLCA to COMP-5" (cpe1742952510998), with either DECLARE_SECTION. A program is refused where their bytes count,
+/// the CALL of a program with a COMP copy of the SQLCA too. One which uses only the values runs without a warning. With
+/// `unguaranteed` they are COMP-5, in the order of the machine.
+#[test]
+fn comp5_areas_of_sqllib_udt053_cpe1742952510998() {
+    let comp5 = OracleOptions { comp5: true, ..Default::default() };
+    let modes = [comp5, OracleOptions { declare_section: true, ..comp5 }];
+    let area = SQLCA.replace("COMP-5", "COMP");
+    let program = |area: &str, data: &str, header: &str, procedure: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{area}\n{data}\n01 SAVED PIC X(16). 01 SAVED-G. 05 SAVED-X PIC X(4). 01 N PIC -(5)9.\n\
+             EXEC SQL BEGIN DECLARE SECTION END-EXEC.\n01 A PIC S9(4) COMP.\nEXEC SQL END DECLARE SECTION END-EXEC.\n\
+             PROCEDURE DIVISION{header}.\nEXEC SQL SELECT A INTO :A FROM T END-EXEC.\n{procedure}\n"
+        )
+    };
+    let levels = [None, Some("UDT053=refuse"), Some("UDT053=measured")];
+    let refused = |source: &str, what: &str| {
+        for options in modes {
+            for level in levels {
+                let errors = errors_of_areas(source, options, level);
+                let expected = format!("not supported: {what}, as no page settles whether COMP5=YES of Pro*COBOL makes the COMP items which SQLLIB writes");
+                let ways = "include sqlca5.cob, oraca5.cob or sqlda5.cob, whose items are COMP-5, declare the items COMP-5, or set the directive MAKESYN \"COMP-5\" = \"COMP\"";
+                let point = unspecified_text("UDT053", level);
+                assert!(errors.iter().any(|e| e.contains(&expected) && e.contains(ways) && e.contains(&point)), "{level:?} {what}: {errors:?}\n{source}");
+            }
+            assert!(!errors_of_areas(source, options, Some("UDT053=unguaranteed")).iter().any(|e| e.contains("UDT053")), "{source}");
+            assert!(!errors_of_areas(source, OracleOptions { comp5: false, ..options }, None).iter().any(|e| e.contains("UDT053")), "{source}");
+        }
+    };
+    let view = "01 OTHER-VIEW REDEFINES SQLCA PIC X(16).";
+    for (data, procedure, what) in [
+        ("", "MOVE SQLCA TO SAVED.", "the bytes of SQLCA"),
+        ("", "MOVE SAVED TO SQLCA.", "the bytes of SQLCA"),
+        ("", "MOVE SQLCA(1:4) TO SAVED.", "the bytes of SQLCA"),
+        ("", "MOVE SQLCODE(1:4) TO SAVED.", "the bytes of SQLCODE"),
+        ("", "DISPLAY SQLERRM.", "the bytes of SQLERRM"),
+        (view, "MOVE OTHER-VIEW TO SAVED.", "the bytes of OTHER-VIEW"),
+        ("", "MOVE SQLCODE TO SAVED-G.", "the bytes of SQLCODE"),
+        ("", "MOVE SAVED-G TO SQLCODE.", "the bytes of SQLCODE"),
+        ("", "IF SAVED-G = SQLCODE DISPLAY 'A'.", "the bytes of SQLCODE"),
+        ("", "EVALUATE SQLCODE WHEN SAVED-G DISPLAY 'A' END-EVALUATE.", "the bytes of SQLCODE"),
+        ("", "EVALUATE SAVED-G WHEN SQLCODE DISPLAY 'A' END-EVALUATE.", "the bytes of SQLCODE"),
+        ("", "EVALUATE TRUE ALSO SQLCODE WHEN TRUE ALSO SAVED-G DISPLAY 'A' END-EVALUATE.", "the bytes of SQLCODE"),
+        ("", "EXEC CICS WRITEQ TS QUEUE('Q') FROM(SQLCA) END-EXEC.", "the bytes of SQLCA"),
+        ("", "EXEC CICS WRITEQ TS QUEUE('Q') FROM(SQLCODE) END-EXEC.", "the bytes of SQLCODE"),
+        ("", "EXEC DLI GU USING PCB(1) SEGMENT(CUST) INTO(SQLCODE) END-EXEC.", "the bytes of SQLCODE"),
+        ("", "CALL 'ERR' USING SQLCA.", "the bytes of SQLCA"),
+        ("", "CALL 'ERR' USING SQLCODE.", "the bytes of SQLCODE"),
+        ("", "CALL 'ERR' USING BY CONTENT SQLERRD(3).", "the bytes of SQLERRD"),
+        ("", "CHAIN 'ERR' USING SQLCODE.", "the bytes of SQLCODE"),
+        ("01 OBJ OBJECT REFERENCE.", "INVOKE OBJ 'show' USING SQLCODE.", "the bytes of SQLCODE"),
+        ("01 PTR POINTER.", "SET PTR TO ADDRESS OF SQLCODE.", "the bytes of SQLCODE"),
+        ("66 R RENAMES SQLCODE THRU SQLERRML.", "DISPLAY R.", "the bytes of R"),
+    ] {
+        refused(&program(&area, data, "", procedure), what);
+    }
+    refused(&program(&area.replace("01 SQLCA.", "01 SQLCA EXTERNAL."), "", "", "DISPLAY 'A'."), "the EXTERNAL record SQLCA");
+    let called = |header: &str, procedure: &str| program("", "", header, procedure).replace("\nPROCEDURE DIVISION", &format!("\nLINKAGE SECTION.\n{area}\nPROCEDURE DIVISION"));
+    refused(&called(" USING SQLCA", "DISPLAY 'A'."), "the bytes of SQLCA");
+    refused(&called("", "GOBACK. ENTRY 'E' USING SQLCA. DISPLAY 'A'."), "the bytes of SQLCA");
+    let file = "ENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO 'F'.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n";
+    let descriptor = "01 SELDSC. 05 SQLDNUM PIC S9(9) COMP. 05 SQLDFND PIC S9(9) COMP.";
+    let in_file = program("", "", "", "DISPLAY 'A'.").replace("DATA DIVISION.\n", &format!("{file}{descriptor}\n"));
+    refused(&in_file, "the record of a file SELDSC");
+    let from = program(&area, "", "", "WRITE REC FROM SQLCODE.").replace("DATA DIVISION.\n", &format!("{file}01 REC PIC X(4).\n"));
+    refused(&from, "the bytes of SQLCODE");
+
+    // Not such uses: a group which is compared with another subject, and the length of the area in EXEC CICS.
+    for procedure in [
+        "EVALUATE SQLCODE ALSO SAVED-G WHEN 1403 ALSO 'ABCD' DISPLAY 'A' WHEN 0 ALSO ANY MOVE SAVED-G TO SAVED END-EVALUATE.",
+        "EXEC CICS WRITEQ TS QUEUE('Q') FROM(SAVED) LENGTH(LENGTH OF SQLCA) END-EXEC.",
+    ] {
+        let errors = errors_of_areas(&program(&area, "", "", procedure), comp5, None);
+        assert!(!errors.iter().any(|e| e.contains("UDT053")), "{procedure}: {errors:?}");
+    }
+
+    // Only the values, and what gives the same in both: no refusal and no warning, at any level.
+    let toml = "[[sql]]\nstatement = 'SELECT A INTO ...'\nrows = []\n";
+    let values = program(
+        &area,
+        "",
+        "",
+        "IF SQLCODE = 1403 DISPLAY 'NONE'. MOVE SQLCODE OF SQLCA TO N. DISPLAY N. MOVE SQLERRD(3) TO N. DISPLAY N. MOVE LENGTH OF SQLCA TO N. DISPLAY N.\n\
+         INITIALIZE SQLCA. MOVE SQLCODE TO N. DISPLAY N. MOVE LOW-VALUES TO SQLCA. MOVE SQLERRML TO N. DISPLAY N.",
+    );
+    let noticed = || cobaltite_rules::unspecified::take_reached().into_iter().map(|(n, _)| n.code).collect::<Vec<_>>();
+    noticed();
+    for options in modes {
+        for level in ["UDT053=refuse", "UDT053=unguaranteed"] {
+            let model = with_unspecified(level, || {
+                MICRO_FOCUS.with(|m| m.set(true));
+                let model = model_with(&values, Some(options));
+                MICRO_FOCUS.with(|m| m.set(false));
+                model
+            });
+            assert_eq!(noticed(), [""; 0], "{level}");
+            let (out, result, _) = ran(&[model], true, Some(&description(toml)));
+            assert_eq!((out.as_str(), result), ("NONE\n  1403\n     0\n   106\n     0\n     0\n", Ok(0)), "{level}");
+        }
+    }
+
+    // `unguaranteed`: the called program, which Pro*COBOL does not read, sees COMP-5, so that its COMP copy has another value.
+    let caller = program(&area, "", "", "CALL 'ERR' USING SQLCA. MOVE SQLCODE TO SAVED-G. IF SAVED-G = X'7B050000' DISPLAY 'COMP-5'.");
+    let called = |area: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. ERR.\nDATA DIVISION.\nLINKAGE SECTION.\n{area}\nPROCEDURE DIVISION USING SQLCA.\nIF SQLCODE = 1403 DISPLAY '1403' ELSE DISPLAY 'ANOTHER VALUE'.\nEXIT PROGRAM.\n")
+    };
+    for options in modes {
+        for (copy, seen) in [(area.as_str(), "ANOTHER VALUE"), (SQLCA, "1403")] {
+            let models = with_unspecified("UDT053=unguaranteed", || {
+                MICRO_FOCUS.with(|m| m.set(true));
+                let models = [model_with(&caller, Some(options)), model_with(&called(copy), None)];
+                MICRO_FOCUS.with(|m| m.set(false));
+                models
+            });
+            assert_eq!(noticed(), ["UDT053"]);
+            let (out, result, _) = ran(&models, true, Some(&description(toml)));
+            assert_eq!((out, result), (format!("{seen}\nCOMP-5\n"), Ok(0)));
+        }
+    }
+
+    // The ways out which the message names: an area of COMP-5 items, as in sqlca5.cob, and MAKESYN.
+    let call = "CALL 'ERR' USING SQLCA. MOVE SQLCA TO SAVED.";
+    for options in modes {
+        assert_eq!(errors_of_areas(&program(SQLCA, "", "", call), options, None), [""; 0]);
+        let source = format!("$SET MAKESYN \"COMP-5\" = \"COMP\"\n{}", program(&area, "", "", call));
+        let lowered = cobaltite_ir::lower(&micro_focus_model_with(&source, options), cobaltite_ir::Options { utf8: true, coverage: false });
+        assert_eq!(lowered.map(|_| ()).err().map(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>()).unwrap_or_default(), [""; 0]);
+    }
+    assert_eq!(noticed(), [""; 0]);
+}
+
+/// What COMP5=YES of Pro*COBOL is refused with: a scaled binary item, which cannot be a host variable ("scaled binary
+/// numbers are not supported", Programmer's Guide 10.2, 4-13), so that "All COMP data items (if they are potential host
+/// variables)" (Getting Started for Windows 10.2, A96113-04, 2-2) and Micro Focus's "all COMP, BINARY or COMP-4 data items"
+/// (wsr1742952511382) disagree; and an item whose USAGE has a number of bytes, or which a directive gives another USAGE, as
+/// COMP"DISPLAY" of Micro Focus (HRCDRHCDIR1Z). MAKESYN "COMP-5" = "COMP" is no such one: it gives COMP-5. With DECLARE_SECTION=YES only such an item in
+/// a Declare Section, and none without COMP5.
+#[test]
+fn comp5_refused_items_wsr1742952511382() {
+    let of = |item: &str, options: OracleOptions| -> Vec<String> {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G. 05 S {item}.\nPROCEDURE DIVISION.\nDISPLAY 'A'.\n");
+        MICRO_FOCUS.with(|m| m.set(true));
+        let errors = lowered_with(&source, Some(options)).map(|_| ()).err().unwrap_or_default();
+        MICRO_FOCUS.with(|m| m.set(false));
+        errors
+    };
+    let comp5 = OracleOptions { comp5: true, ..Default::default() };
+    for (item, why) in [
+        ("PIC S9(3)V99 COMP", "not supported: S, a scaled item of USAGE COMP, COMP-4 or BINARY, with COMP5=YES of Pro*COBOL"),
+        ("PIC S9(4) COMP-4 (2)", "not supported: S, whose USAGE COMP, COMP-4 or BINARY a directive or a number of bytes makes another one"),
+    ] {
+        let errors = of(item, comp5);
+        assert!(errors.iter().any(|e| e.contains(why) && e.contains("A96113-04, 2-2")), "{item}: {errors:?}");
+        for options in [OracleOptions::default(), OracleOptions { declare_section: true, ..comp5 }] {
+            let errors = of(item, options);
+            assert!(!errors.iter().any(|e| e.contains("COMP5")), "{item}: {errors:?}");
+        }
+    }
+    for item in ["PIC S9(3)V99 COMP-3", "PIC S9(3)V99 COMP-5", "PIC S9(4) COMP"] {
+        assert!(of(item, comp5).is_empty(), "{item}");
+    }
+    // A directive which changes the USAGE.
+    let with = |set: &str, options: OracleOptions| -> Vec<String> {
+        let source = format!("$SET {set}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G. 05 S PIC S9(4) COMP.\nPROCEDURE DIVISION.\nDISPLAY 'A'.\n");
+        let lowered = cobaltite_ir::lower(&micro_focus_model_with(&source, options), cobaltite_ir::Options { utf8: true, coverage: false });
+        lowered.map(|_| ()).err().map(|e| e.into_iter().map(|e| e.text).collect()).unwrap_or_default()
+    };
+    let errors = with("COMP\"DISPLAY\"", comp5);
+    assert!(errors.iter().any(|e| e.contains("not supported: S, whose USAGE COMP, COMP-4 or BINARY a directive or a number of bytes makes another one") && e.contains("A96113-04, 2-2")), "{errors:?}");
+    for options in [OracleOptions::default(), OracleOptions { declare_section: true, ..comp5 }] {
+        assert_eq!(with("COMP\"DISPLAY\"", options), [""; 0]);
+    }
+    assert_eq!(with("MAKESYN \"COMP-5\" = \"COMP\"", comp5), [""; 0]);
+}
+
 fn with_micro_focus(f: &dyn Fn() -> (String, Result<i32, String>, Described)) -> (String, Result<i32, String>, Described) {
     MICRO_FOCUS.with(|m| m.set(true));
     let out = f();
@@ -4207,6 +4641,9 @@ fn oracle_method_4_length_fields() {
     assert_eq!((out.as_str(), result), (expected, Ok(0)));
     // Micro Focus: COMP-5 length fields, lowest byte first.
     let (out, result, _) = with_micro_focus(&|| outcome_with(METHOD_4_BUFFERS, &method_4_buffers("COMP-5", "COMP-5", false), Some(OracleOptions::default())));
+    assert_eq!((out.as_str(), result), (expected, Ok(0)));
+    // The fields of the SQLDA are read by their own USAGE, so a COMP one (`sqlda.cob`) gives the same as `sqlda5.cob`.
+    let (out, result, _) = with_micro_focus(&|| outcome_with(METHOD_4_BUFFERS, &method_4_buffers("COMP", "COMP-5", false), Some(OracleOptions::default())));
     assert_eq!((out.as_str(), result), (expected, Ok(0)));
     // A COMP length field there is big-endian, which SQLLIB would read byte-swapped: 256 as 1, a
     // silently wrong length. With COMP-5=no "precompiled files generally do not run on Intel
@@ -8450,7 +8887,8 @@ fn autocommit_reopen_and_close_hrdbrhsqlo06_hrdbrhsqlo0a() {
 /// TIMEDELIM and TSTAMPSEP tell, by default as ISO 8601 has it (GUID-E8BBD698, GUID-33CA5D04, GUID-E47A78EC,
 /// GUID-CEFF4D8D, GUID-B051F24F, GUID-297498B4); with DETECTDATE (CLIENT or PICX) one in those forms in a PIC X
 /// host variable is sent as ISO 8601 has it, and the answers are for that (HRDBRHSQLO0J). DETECTDATE=SQLTYPE is
-/// only for SQLTYPE host variables; DETECTDATE=SERVER is refused, as it asks the database.
+/// only for SQLTYPE host variables; DETECTDATE=SERVER asks the database whether the host variable is for a column of a date, which the
+/// answers do not tell (xcz1742952523748 of Visual COBOL 12.0), so one which it would send otherwise is refused.
 #[test]
 fn dates_and_times_of_open_esql() {
     let toml = answer(
@@ -8526,7 +8964,14 @@ fn dates_and_times_of_open_esql() {
     ] {
         assert_eq!(with_sql_directive(directive, &stamp, &insert(text)), (out.to_string(), Ok(0)), "{directive}: {text}");
     }
-    for (directive, why) in [("SQL(DETECTDATE=SERVER)", "asks the database"), ("SQL(DATEDELIM=AB)", "not one character")] {
+    for (directive, text, out) in [("SQL(DETECTDATE=SERVER)", "2026-12-07", found), ("SQL(DETECTDATE=SERVER DATE=EUR)", "31.02.2026", not_found), ("SQL(DETECTDATE=SERVER DETECTDATE=SQLTYPE DATE=EUR)", "07.12.2026", not_found)] {
+        assert_eq!(with_sql_directive(directive, &date, &insert(text)), (out.to_string(), Ok(0)), "{directive}: {text}");
+    }
+    let (out, result) = with_sql_directive("SQL(DETECTDATE=SERVER DATE=EUR)", &date, &format!("DISPLAY 'BEFORE'. {}", insert("07.12.2026")));
+    let failed = result.unwrap_err();
+    assert_eq!(out, "BEFORE\n");
+    assert!(failed.contains("DT with DETECTDATE=SERVER and the answers of a description, as it has the form of a date, a time or a timestamp, and OpenESQL asks the database"), "{failed}");
+    for (directive, why) in [("SQL(DATEDELIM=AB)", "not one character")] {
         let source = format!("$SET {directive}\n{}", source("SQL{COMMIT}.").replace(SQLCA, OPEN_ESQL_SQLCA));
         MICRO_FOCUS.with(|m| m.set(true));
         let errors = lowered_with(&source, None).map(|_| ()).unwrap_err();
@@ -10104,6 +10549,22 @@ fn whenever_do_call_has_the_convention_of_defaultcalls_hrcdrhcdir2m_hhmxchmixl19
     assert!(out.is_empty() && why.contains("its PROCEDURE DIVISION has RETURNING, but the CALL has none") && why.contains("(UCA018 unspecified.calls."), "{out}{why}");
 }
 
+/// WHENEVER ... DO CALL (Pro*COBOL Programmer's Guide 10.2, 8-13) with fewer arguments than the program has parameters is executed as a
+/// written CALL is (HRLHLHPDF620S001): the run ends only where the program uses the parameter without an argument.
+#[test]
+fn whenever_do_call_with_fewer_arguments_hrlhlhpdf620s001() {
+    let nested = "IDENTIFICATION DIVISION. PROGRAM-ID. SHOW. DATA DIVISION. LINKAGE SECTION. 01 L PIC X(5). 01 M PIC X(5).
+        PROCEDURE DIVISION USING L M. IF L = 'x' DISPLAY 'ONE ' L ELSE DISPLAY 'TWO ' M END-IF. END PROGRAM SHOW. END PROGRAM P.";
+    let text = format!(
+        "SQL{{WHENEVER SQLERROR DO CALL \"SHOW\" USING NAME}}. MOVE 'x' TO NAME. SQL{{DELETE FROM T1}}. DISPLAY 'AFTER'.
+        MOVE 'y' TO NAME. SQL{{DELETE FROM T1}}. DISPLAY 'NOT HERE'. STOP RUN. {nested}"
+    );
+    let (out, result, _) = outcome_for(&answer("DELETE FROM T1", "sqlcode = -1\nrepeat = true"), &source(&text), true);
+    let why = result.unwrap_err();
+    assert_eq!(out, "ONE x    \nAFTER\n");
+    assert!(why.contains("M is used, but the program was called without it"), "{why}");
+}
+
 /// WHENEVER ... DO CALL passes the name with the bytes of the source, as CALL does with a literal
 /// (Pro*COBOL Programmer's Guide 10.2, 8-13, E-68): ｱ is X'B1' in Shift_JIS, not EF BD B1 of UTF-8;
 /// ≒, which X'81E0' and X'8790' both are, is refused.
@@ -11258,6 +11719,10 @@ fn not_done_through_odbc_yet_hrdbrhsqlo0b() {
     }
     let failed = refused("SQL", "SQL{SELECT 1234567 INTO :N}.");
     assert!(failed.contains(&format!("{yet}the number which the database gives: ")) && failed.contains("does not fit into"), "{failed}");
+    // A number for a host variable which is not numeric (SELECT INTO, ahi1742952516498, and SQL/COBOL Data Type Mappings,
+    // uie1742952528511, of Visual COBOL 12.0).
+    let failed = refused("SQL", "SQL{SELECT 5 INTO :NAME}.");
+    assert!(failed.contains("not supported: the number 5 which the database gives for NAME, which is no numeric host variable") && failed.contains("ahi1742952516498") && !failed.contains("in the description of the input"), "{failed}");
     let failed = refused("SQL", "SQL{SELECT CAST('2024-01-02 03:04:05' AS TIMESTAMP) INTO :NAME}.");
     assert!(failed.contains(&format!("{yet}the 2024-01-02")) && failed.contains("which as DATE, TIME and TSTAMPSEP show it has"), "{failed}");
     let failed = refused("SQL", "SQL{SELECT CAST(NULL AS VARCHAR) INTO :NAME}.");
@@ -13112,7 +13577,7 @@ fn set_option_of_dates_and_times_zao1742952516965() {
 }
 
 /// What SET OPTION of dates and times is refused for, before the statement runs (zao1742952516965 of Visual COBOL 12.0): DATE
-/// EXTERNAL, the format of Oracle (gxg1742952483267); DETECTDATE SERVER, not done yet as with the directive (xcz1742952523748);
+/// EXTERNAL, the format of Oracle (gxg1742952483267); DETECTDATE SERVER, which needs a database (xcz1742952523748);
 /// a host variable, which the page has for the other options; more than one character; any SET OPTION in dynamic SQL. TIME
 /// EXTERNAL, which the page draws and that of TIME (lnr1742952483182) does not have, is the point USQ100, refused at every
 /// level. DEFAULT where the directive gave another format than ODBC is the point USQ099: refused at the default and at `measured`, that of the directive at `unguaranteed`.
@@ -13131,7 +13596,7 @@ fn set_option_of_dates_refused_zao1742952516965_usq099_usq100() {
     };
     for (statement, expected) in [
         ("SET OPTION DATE EXTERNAL", "not supported: SET OPTION DATE EXTERNAL, the format of NLS_DATE_FORMAT and NLS_TIMESTAMP_FORMAT of Oracle (DATE, gxg1742952483267 of Visual COBOL 12.0), which is no database of OpenESQL here"),
-        ("SET OPTION DETECTDATE SERVER", "not supported yet: SET OPTION DETECTDATE SERVER, which asks the database which host variables are for columns of dates and times (DETECTDATE, xcz1742952523748 of Visual COBOL 12.0), as with the directive"),
+        ("SET OPTION DETECTDATE SERVER", "not supported: SET OPTION DETECTDATE SERVER with the answers of a description, as it asks the database which host variables are for columns of dates and times (DETECTDATE, xcz1742952523748 of Visual COBOL 12.0), which they do not tell"),
         ("SET OPTION DATEDELIM 'AB'", "not supported: SET OPTION DATEDELIM with other than one character, which its page has (zao1742952516965 of Visual COBOL 12.0)"),
         ("SET OPTION DATEDELIM :NAME", "not supported: SET OPTION DATEDELIM with a host variable, which its page has for APPLICATION, HOST, LOGINTIME and QUERYTIME (zao1742952516965 of Visual COBOL 12.0)"),
     ] {
@@ -13384,6 +13849,88 @@ fn dates_by_set_option_and_row_numbers_through_odbc_zao1742952516965_ykl17429525
         let ran = with_unspecified("USQ101=unguaranteed", || odbc_outcome(&toml, &error, &c));
         assert_eq!(ran, ("-0000010000\nNONE\n".into(), Ok(0)), "{item}");
     }
+}
+
+/// DETECTDATE=SERVER and SET OPTION DETECTDATE SERVER "Issues SQLDescribeParam calls to the DBMS": a PIC X host variable for a column
+/// of a date, a time or a timestamp is sent as with CLIENT, and "Character columns are not translated" (DETECTDATE, xcz1742952523748
+/// of Visual COBOL 12.0). One host variable can be for both. With DATE=EUR 07.12.2026 is the 7th of December, which PostgreSQL would
+/// take as the 12th of July. Where the driver does not describe the parameters, a host variable which may be a date is refused. With
+/// PICXBINDING=PAD (ski1742952487030) a date which is found is sent as ISO 8601 has it too.
+#[test]
+fn detectdate_server_through_odbc_xcz1742952523748() {
+    let Some(c) = odbc_connection("detectdate_server_through_odbc_xcz1742952523748") else { return };
+    let toml = |more: &str| format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}{more}\"");
+    let made = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{CREATE TEMPORARY TABLE CBL_ODBC_DD (D DATE, V VARCHAR(30), T TIME, S TIMESTAMP)}
+        MOVE '07.12.2026' TO DT. MOVE '13.05.09' TO TM. MOVE '2026-12-07/13:05:09.125' TO TS.";
+    let insert = "SQL{INSERT INTO CBL_ODBC_DD VALUES (:DT, :DT, :TM, :TS)} DISPLAY SQLCODE.";
+    let show = "SQL{SELECT CAST(D AS VARCHAR(10)) || ' ' || V || ' ' || CAST(T AS VARCHAR(8)) || ' ' || CAST(S AS VARCHAR(30)) INTO :Q FROM CBL_ODBC_DD WHERE D = :DT} DISPLAY SQLCODE ' ' FUNCTION TRIM(Q).";
+    let end = "SQL{ROLLBACK} SQL{CONNECT RESET}.";
+    let expected = "+0000000000\n+0000000000 2026-12-07 07.12.2026 13:05:09 2026-12-07 13:05:09.125\n";
+    let by_directive = format!("{made} {insert} {show} {end}");
+    let server = "SQL(DETECTDATE=SERVER DATE=EUR TIME=EUR TSTAMPSEP='/')";
+    assert_eq!(odbc_with_data(server, "", &toml(""), &by_directive), (expected.into(), Ok(0)));
+    let by_option = format!("{made} SQL{{SET OPTION DATE EUR}} SQL{{SET OPTION TIME EUR}} SQL{{SET OPTION TSTAMPSEP '/'}} SQL{{SET OPTION DETECTDATE SERVER}} {insert} {show} {end}");
+    assert_eq!(odbc_with_data("SQL", "", &toml(""), &by_option), (expected.into(), Ok(0)));
+    // Dynamic SQL, whose parameters are those of the prepared statement.
+    let dynamic = format!("{made} SQL{{PREPARE S1 FROM 'INSERT INTO CBL_ODBC_DD VALUES (?, ?, ?, ?)'}} SQL{{EXECUTE S1 USING :DT, :DT, :TM, :TS}} DISPLAY SQLCODE. {show} {end}");
+    assert_eq!(odbc_with_data(server, "", &toml(""), &dynamic), (expected.into(), Ok(0)));
+    // An error of the statement is that of the driver.
+    let no_table = format!("{made} SQL{{DELETE FROM CBL_ODBC_NO_TABLE WHERE D = :DT}} DISPLAY SQLCODE ' ' SQLSTATE. {end}");
+    assert_eq!(odbc_with_data(server, "", &toml(""), &no_table), ("-0000010000 42P01\n".into(), Ok(0)));
+    // CLIENT translates it for a column of characters too.
+    let client = expected.replace("07.12.2026", "2026-12-07");
+    let with = |detects: &str, binding: &str, procedure: &str| odbc_with_data(&format!("SQL(DETECTDATE={detects} PICXBINDING={binding} DATE=EUR TIME=EUR TSTAMPSEP='/')"), "", &toml(""), procedure);
+    for binding in ["DEFAULT", "TRIM"] {
+        assert_eq!(with("CLIENT", binding, &by_directive), (client.clone(), Ok(0)), "{binding}");
+    }
+    // PAD "Always preserves trailing spaces" (ski1742952487030): the column of characters gets as many characters as DT has, 30, of
+    // a date which is translated, of one which is not, and of one which has the form of ISO 8601 already.
+    let padded = |date: &str| format!("+0000000000\n+0000000000 2026-12-07 {date:30} 13:05:09 2026-12-07 13:05:09.125\n");
+    assert_eq!(with("CLIENT", "PAD", &by_directive), (padded("2026-12-07"), Ok(0)));
+    assert_eq!(with("SERVER", "PAD", &by_directive), (padded("07.12.2026"), Ok(0)));
+    let iso = by_directive.replace("'07.12.2026'", "'2026-12-07'");
+    for detects in ["CLIENT", "SERVER"] {
+        assert_eq!(with(detects, "PAD", &iso), (padded("2026-12-07"), Ok(0)), "{detects}");
+        assert_eq!(with(detects, "DEFAULT", &iso), (client.clone(), Ok(0)), "{detects}");
+    }
+    let (out, result) = odbc_with_data(server, "", &toml(";UseServerSidePrepare=0"), &by_directive);
+    let failed = result.unwrap_err();
+    assert!(out.is_empty() && failed.contains("not supported: DT with DETECTDATE=SERVER, as it has the form of a date, a time or a timestamp, and it is not known whether it is for a column of one") && failed.contains("IM001"), "{out}{failed}");
+}
+
+/// A date, a time and a timestamp which come back from a routine go into a PIC X host variable as those of a column do, by DATE, TIME
+/// and TSTAMPSEP (GUID-E8BBD698 of Visual COBOL 11.0; CALL, iaq1742951816041 of Visual COBOL 12.0): of a parameter, of the result, at
+/// CLOSE of a cursor, and of each call of host tables. One for another host variable is refused after the call, as is one longer than it.
+#[test]
+fn dates_from_routines_through_odbc_guid_e8bbd698_iaq1742951816041() {
+    let Some(c) = odbc_connection("dates_from_routines_through_odbc_guid_e8bbd698_iaq1742951816041") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let more = "01 SHORT PIC X(8). 01 KS. 05 K PIC S9(4) COMP OCCURS 2. 01 DS. 05 DD PIC X(10) OCCURS 2.";
+    let made = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{CREATE PROCEDURE CBL_ODBC_PT(IN A INTEGER, OUT D DATE, OUT T TIME, OUT S TIMESTAMP) LANGUAGE SQL AS 'SELECT CAST(''2026-12-07'' AS DATE) + A, CAST(''13:05:09'' AS TIME), CAST(''2026-12-07 13:05:09.125'' AS TIMESTAMP)'}
+        SQL{CREATE PROCEDURE CBL_ODBC_PE(IN A INTEGER, OUT D DATE) LANGUAGE SQL AS 'SELECT CAST(''2026-12-07'' AS DATE) + A'}
+        SQL{CREATE FUNCTION CBL_ODBC_FT(A INTEGER) RETURNS DATE LANGUAGE SQL AS 'SELECT CAST(''2026-12-07'' AS DATE) + A'}
+        MOVE 1 TO I. MOVE 1 TO K(1). MOVE 2 TO K(2).";
+    let call = "SQL{CALL CBL_ODBC_PT(:I, :DT OUT, :TM:N OUT, :TS OUT)} DISPLAY SQLCODE ' ' FUNCTION TRIM(DT) ' ' FUNCTION TRIM(TM) ' ' FUNCTION TRIM(TS) ' ' N.";
+    let procedure = format!(
+        "{made} {call} SQL{{SET OPTION DATE EUR}} SQL{{SET OPTION TIME ISO}} SQL{{SET OPTION TSTAMPSEP '-'}} {call}
+        SQL{{:DT = CALL CBL_ODBC_FT(:I)}} DISPLAY SQLCODE ' ' FUNCTION TRIM(DT). MOVE SPACES TO DT.
+        SQL{{DECLARE C1 CURSOR FOR CALL CBL_ODBC_PE(3, :DT OUT)}} SQL{{OPEN C1}} SQL{{CLOSE C1}} DISPLAY SQLCODE ' ' FUNCTION TRIM(DT).
+        SQL{{CALL CBL_ODBC_PE(:K, :DD OUT)}} DISPLAY SQLCODE ' ' DD(1) ' ' DD(2). SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+    );
+    let expected = "+0000000000 2026-12-08 13:05:09 2026-12-07 13:05:09.125 +0000\n+0000000000 08.12.2026 13.05.09 2026-12-07-13.05.09.125 +0000\n\
+        +0000000000 08.12.2026\n+0000000000 10.12.2026\n+0000000000 08.12.2026 09.12.2026\n";
+    assert_eq!(odbc_with_data("SQL", more, &toml, &procedure), (expected.into(), Ok(0)));
+    for (host, why) in [(":N", "not supported: 2026-12-08 which the database gives, as the pages of OpenESQL tell what PIC X host variables get, but"), (":SHORT", "the 2026-12-08 which the database gives for SHORT, which as DATE, TIME and TSTAMPSEP show it has 10 bytes, and SHORT has 8")] {
+        let (out, result) = odbc_with_data("SQL", more, &toml, &format!("{made} SQL{{CALL CBL_ODBC_PE(:I, {host} OUT)}} DISPLAY 'AFTER'."));
+        let failed = result.unwrap_err();
+        assert!(out.is_empty() && failed.contains(why) && failed.ends_with(PROCEDURE_ROLLED_BACK), "{host}: {out}{failed}");
+    }
+    // A number for a PIC X, as that of a column (ahi1742952516498, uie1742952528511 of Visual COBOL 12.0).
+    let number = "SQL{CREATE PROCEDURE CBL_ODBC_PN(IN A INTEGER, OUT B INTEGER) LANGUAGE SQL AS 'SELECT A + 6'} SQL{CALL CBL_ODBC_PN(:I, :DT OUT)} DISPLAY 'AFTER'.";
+    let (out, result) = odbc_with_data("SQL", more, &toml, &format!("{made} {number}"));
+    let failed = result.unwrap_err();
+    assert!(out.is_empty() && failed.contains("not supported: the number 7 which the database gives for DT, which is no numeric host variable") && failed.ends_with(PROCEDURE_ROLLED_BACK), "{out}{failed}");
 }
 
 /// Host variables in the FROM of UPDATE and DELETE and in IS DISTINCT FROM: the statement goes to the database as written,
@@ -13970,7 +14517,7 @@ fn directions_of_parameters_of_postgresql_through_odbc_iaq1742951816041_gmc17429
         SQL{CREATE PROCEDURE GETDEPT(IN E TEXT, INOUT D TEXT) LANGUAGE SQL AS 'SELECT ''D'' || E'}
         SQL{CREATE PROCEDURE CBL_ODBC_PD(INOUT A NUMERIC, IN B NUMERIC, OUT C NUMERIC) LANGUAGE SQL AS 'SELECT COALESCE(A, 0) + B, B * 2'}
         SQL{CREATE FUNCTION CBL_ODBC_FD(INOUT A NUMERIC, IN B NUMERIC, OUT C NUMERIC) LANGUAGE SQL AS 'SELECT COALESCE(A, 0) + B, B * 2'}
-        SQL{CREATE PROCEDURE CBL_ODBC_PU(IN A NUMERIC, OUT D DATE, OUT B NUMERIC) LANGUAGE SQL AS 'SELECT CAST(NULL AS DATE), CAST(NULL AS NUMERIC)'}
+        SQL{CREATE PROCEDURE CBL_ODBC_PU(IN A NUMERIC, OUT D DATE, OUT B NUMERIC) LANGUAGE SQL AS 'SELECT CAST(''2026-12-07'' AS DATE), CAST(NULL AS NUMERIC)'}
         MOVE 5 TO I. MOVE 1 TO N. MOVE 'E1' TO NAME.";
     let procedure = format!(
         "{made} SQL{{CALL GETDEPT(:NAME IN, :Q OUT)}} DISPLAY SQLCODE ' ' Q(1:4).
@@ -13978,12 +14525,12 @@ fn directions_of_parameters_of_postgresql_through_odbc_iaq1742951816041_gmc17429
         SQL{{CALL CBL_ODBC_FD(:N OUT, 4, :I INOUT)}} DISPLAY SQLCODE ' ' N ' ' I.
         MOVE 9 TO N. SQL{{EXECSP CBL_ODBC_PD :N OUT, 5, :I OUTPUT}} DISPLAY SQLCODE ' ' N ' ' I.
         MOVE SPACES TO Q. SQL{{EXECSP GETDEPT :NAME, :Q OUT}} DISPLAY SQLCODE ' ' Q(1:4). MOVE 0 TO I. MOVE SPACES TO DT Q.
-        SQL{{CALL CBL_ODBC_PU(1, :DT:N INOUT, :Q:I INOUT)}} DISPLAY SQLCODE ' ' N ' ' I. MOVE 5 TO I. MOVE 4 TO N.
+        SQL{{CALL CBL_ODBC_PU(1, :DT:N INOUT, :Q:I INOUT)}} DISPLAY SQLCODE ' ' DT(1:10) ' ' N ' ' I. MOVE 5 TO I. MOVE 4 TO N.
         SQL{{DECLARE C1 CURSOR FOR CALL GETDEPT(:NAME, 'X')}} SQL{{OPEN C1}} SQL{{FETCH C1 INTO :Q}} DISPLAY SQLCODE ' ' Q(1:4). SQL{{CLOSE C1}}
         SQL{{DECLARE C2 CURSOR FOR CALL CBL_ODBC_PD(:N, 2, :I OUT)}} SQL{{OPEN C2}} SQL{{CLOSE C2}} DISPLAY SQLCODE ' ' N ' ' I.
         SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
     );
-    let expected = "+0000000000 DE1 \n+0000000000 +0003 +0006\n+0000000000 +0004 +0008\n+0000000000 +0005 +0010\n+0000000000 DE1 \n+0000000000 -0001 -0001\n\
+    let expected = "+0000000000 DE1 \n+0000000000 +0003 +0006\n+0000000000 +0004 +0008\n+0000000000 +0005 +0010\n+0000000000 DE1 \n+0000000000 2026-12-07 +0000 -0001\n\
         +0000000000 DE1 \n+0000000000 +0004 +0004\n";
     assert_eq!(odbc_outcome(&toml, &procedure, &c), (expected.into(), Ok(0)));
     for (statement, why) in [
@@ -14035,6 +14582,12 @@ fn numbers_for_routines_of_postgresql_through_odbc_iaq1742951816041() {
 #[test]
 fn overloads_of_postgresql_through_odbc_iaq1742951816041_uie1742952528511() {
     let Some(c) = odbc_connection("overloads_of_postgresql_through_odbc_iaq1742951816041_uie1742952528511") else { return };
+    overloads_of_postgresql(&c);
+    // The driver leaves the types of all parameters open, and prepares nothing at the server.
+    overloads_of_postgresql(&format!("{c};UseServerSidePrepare=0"));
+}
+
+fn overloads_of_postgresql(c: &str) {
     let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
     let made = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{CREATE TEMPORARY TABLE CBL_ODBC_LV (K NUMERIC)}
         SQL{CREATE PROCEDURE CBL_ODBC_PB(INOUT A NUMERIC, IN B NUMERIC) LANGUAGE SQL AS 'SELECT A + B + 100'}
@@ -14081,7 +14634,7 @@ fn overloads_of_postgresql_through_odbc_iaq1742951816041_uie1742952528511() {
     let expected = "+0000000000 +0007\n+0000000000 +0007\n+0000000000 +0106\n+0000000000 +0007\n+0000000000 +0006\n+0000000000 +0002\n\
         +0000000000 +0010\n+0000000000\n+0000000000\n+0002 +0006\n+0000000000 +0010\n+0000000000 +0008\n\
         +0000000000 +0002\n+0000000000 +0003\n+0000000000 +0006\n+0000000000 +0005\n+0000000000 +0006    7\n-0000010000 42883\n";
-    assert_eq!(odbc_outcome(&toml, &procedure, &c), (expected.into(), Ok(0)));
+    assert_eq!(odbc_outcome(&toml, &procedure, c), (expected.into(), Ok(0)));
     for (statements, why) in [
         ("SQL{CALL CBL_ODBC_PB(:I, :N OUT)}", "not supported: the parameter a of CBL_ODBC_PB, which is INOUT in the database and IN in the call"),
         ("SQL{DECLARE C2 CURSOR FOR CALL CBL_ODBC_PB(:I, :N OUT)} SQL{OPEN C2}", "not supported: the parameter b of CBL_ODBC_PB, which is IN in the database and OUT in the call"),
@@ -14102,7 +14655,7 @@ fn overloads_of_postgresql_through_odbc_iaq1742951816041_uie1742952528511() {
         // Nor has the program read a row by FETCH.
         ("SQL{DECLARE C2 CURSOR FOR CALL CBL_ODBC_PN(UPPER(:NAME), :N OUT)} SQL{OPEN C2} SQL{FETCH C2 INTO :I} DISPLAY I. SQL{CLOSE C2}", "does not tell which of them PostgreSQL chooses"),
     ] {
-        let (out, result) = odbc_outcome(&toml, &format!("{made} {statements} DISPLAY 'AFTER'."), &c);
+        let (out, result) = odbc_outcome(&toml, &format!("{made} {statements} DISPLAY 'AFTER'."), c);
         let failed = result.unwrap_err();
         assert!(out.is_empty() && failed.contains(why) && !failed.contains(PROCEDURE_ROLLED_BACK) && !failed.contains("USQ114"), "{statements}: {out}{failed}");
     }
@@ -14116,6 +14669,12 @@ fn overloads_of_postgresql_through_odbc_iaq1742951816041_uie1742952528511() {
 #[test]
 fn routines_not_known_before_the_call_through_odbc_iaq1742951816041() {
     let Some(c) = odbc_connection("routines_not_known_before_the_call_through_odbc_iaq1742951816041") else { return };
+    routines_not_known(&c);
+    // The driver leaves the types of all parameters open, and prepares nothing at the server.
+    routines_not_known(&format!("{c};UseServerSidePrepare=0"));
+}
+
+fn routines_not_known(c: &str) {
     let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
     let more = "01 VB SQL TYPE IS VARBINARY(6).";
     let made = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{CREATE SCHEMA CBL_ODBC_OTHER}

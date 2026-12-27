@@ -33,7 +33,7 @@ impl Place {
 
     /// The exit status, what is displayed, and the messages.
     fn test(&self, arguments: &[&str]) -> (i32, String, String) {
-        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("test").args(arguments).current_dir(&self.0).output().unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").arg("test").args(arguments).current_dir(&self.0).output().unwrap();
         let text = |b: Vec<u8>| String::from_utf8(b).unwrap().replace("\r\n", "\n");
         (out.status.code().unwrap(), text(out.stdout), text(out.stderr))
     }
@@ -339,13 +339,33 @@ fn returning_of_a_unit_test_routine_uca040_hrlhlhpdf804_guid_4f11d926_guid_e42a3
                 wrong.push(format!("{name} accepted, {}: {other:?}\ninterpreted: {ran:?}", how[0]));
             }
         }
-        // With --json what a process of its own wrote is in `errors` of the test case; the interpreter leaves the warning out.
-        for (how, tells) in [(&[][..], false), (&compile[..], true), (&["--java"][..], true)] {
+        // With --json the interpreter tells the point in `unspecified` of the test case, with its place; what a process of
+        // its own wrote is in `errors`, and `unspecified` is null.
+        for (how, in_errors) in [(&[][..], false), (&compile[..], true), (&["--java"][..], true)] {
             let (_, out, errors) = run(&accepted, &[how, &["--json"]].concat());
-            let told = serde_json::from_str::<serde_json::Value>(&out).ok().map(|d| d["cases"][0]["errors"].as_str().unwrap_or_default().contains("warning: UCA040 "));
-            if told != Some(tells) || errors.contains("UCA040") {
+            let document = serde_json::from_str::<serde_json::Value>(&out).unwrap_or_default();
+            let case = &document["cases"][0];
+            let points = &case["unspecified"];
+            let is_told = if in_errors {
+                points.is_null()
+            } else {
+                points.as_array().is_some_and(|p| p.len() == 1)
+                    && points[0]["id"] == "UCA040"
+                    && points[0]["name"] == "unspecified.calls.returning-from-run-time-routine-mf"
+                    && points[0]["level"] == "unguaranteed"
+                    && points[0]["count"] == 1
+                    && points[0]["position"]["file"] == "one.cbl"
+                    && points[0]["position"]["line"].as_u64().is_some()
+            };
+            if !is_told || case["errors"].as_str().map(|e| e.contains("warning: UCA040 ")) != Some(in_errors) || errors.contains("UCA040") {
                 wrong.push(format!("{name} accepted, {how:?} --json: {out}\n{errors}"));
             }
+        }
+        // Refused, the point is the `id` of the error or ends the run without a document, and is not in the list.
+        let (_, out, _) = run(&[], &["--json"]);
+        let case = serde_json::from_str::<serde_json::Value>(&out).unwrap_or_default()["cases"][0].clone();
+        if !out.is_empty() && case["unspecified"] != serde_json::json!([]) {
+            wrong.push(format!("{name} refused, --json: {out}"));
         }
         wrong
     }).into_iter().flatten().collect();
@@ -417,7 +437,7 @@ fn test_cases_count_coverage() {
     ];
     assert_eq!(counted(&interpreted), expected);
     // A test case alone, with the report of coverage: lines of the source which it executed.
-    let report = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["coverage", "report", "--format", "lcov", "--session", "MFUT_Two", "cov.json"]).current_dir(&p.0).output().unwrap();
+    let report = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").args(["coverage", "report", "--format", "lcov", "--session", "MFUT_Two", "cov.json"]).current_dir(&p.0).output().unwrap();
     let lcov = String::from_utf8(report.stdout).unwrap();
     assert!(lcov.contains("DA:22,1") && lcov.contains("DA:16,0"), "{lcov}");
     // Counts are added, as with `run --coverage`; COBALTITE_COVERAGE names the file and a session,
@@ -426,7 +446,7 @@ fn test_cases_count_coverage() {
     assert_eq!(code, 1);
     assert!(counted(&p.read("cov.json")).contains(&"MFUT_One 16 2".to_string()));
     let with_env = |options: &str, arguments: &[&str]| {
-        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("test").args(arguments).env("COBALTITE_COVERAGE", options).current_dir(&p.0).output().unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").arg("test").args(arguments).env("COBALTITE_COVERAGE", options).current_dir(&p.0).output().unwrap();
         (out.status.code().unwrap(), String::from_utf8(out.stderr).unwrap())
     };
     for _ in 0..2 {

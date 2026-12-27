@@ -70,6 +70,8 @@ pub(crate) struct World<'a> {
     /// Some program uses the special register.
     pub uses_return_code: bool,
     pub sharing: Sharing,
+    /// The CALLs with fewer arguments than parameters.
+    pub missing: crate::missing::Missing,
     /// [MF] Some program uses Callback, entryCallback, the ExceptionManager or SortedCollection of
     /// the class library, which call methods and programs: they can be entered from the runtime.
     pub calls_back: bool,
@@ -111,17 +113,20 @@ pub(crate) struct Interface<'a> {
     pub declaratives: HashMap<usize, String>,
     /// What is after RETURNING in the header.
     pub returning: Option<Parameter>,
+    /// The field which gets the number of arguments, see `missing.rs`.
+    arguments_given: Option<String>,
 }
 
 impl<'a> World<'a> {
-    pub fn of(all: Vec<(&'a Program, &'a ir::Program)>) -> std::result::Result<World<'a>, Vec<Error>> {
+    /// The errors have the index of the program which they are about.
+    pub fn of(all: Vec<(&'a Program, &'a ir::Program)>) -> std::result::Result<World<'a>, Vec<(usize, Error)>> {
         let mut errors = Vec::new();
         let mut out = World { parents: all.iter().map(|(p, _)| p.parent).collect(), ..World::default() };
-        let mut classes = names::Scope::with(&["Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSwitches", "CobolUnit", "CobaltiteUnitTest", "HexFloat", "Functions", "CobolSql", "CobolDescription", "CobolDatabase", "Unspecified", "String", "Math", "System", "Object", "Arrays", "Factory", "Instance"]);
+        let mut classes = names::Scope::with(&["Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSwitches", "CobolUnit", "CobaltiteUnitTest", "HexFloat", "Functions", "CobolSql", "CobolMarkup", "CobolDescription", "CobolDatabase", "Unspecified", "String", "Math", "System", "Object", "Arrays", "Factory", "Instance"]);
         for (i, (p, lowered)) in all.iter().enumerate() {
             let name = lowered.name.clone();
             if (0..i).any(|j| out.names[j] == name && out.parents[j] == p.parent) {
-                errors.extend(error::<()>(&p.node, format!("there are several programs {}", lowered.name)).err());
+                errors.extend(error::<()>(&p.node, format!("there are several programs {}", lowered.name)).err().map(|e| (i, e)));
             }
             out.names.push(name);
             // From the name as it is written: that of a module can be cut.
@@ -213,7 +218,7 @@ impl<'a> World<'a> {
             let again = |j: &usize| out.is_in(i, *j) && !(*j == i && lowered.is_recursive);
             if reached.iter().any(again) {
                 let text = format!("not supported in Java: {} can be called again before it came back", lowered.name);
-                errors.extend(error::<()>(&p.node, text).err());
+                errors.extend(error::<()>(&p.node, text).err().map(|e| (i, e)));
             }
             out.reached.push(reached);
         }
@@ -226,8 +231,9 @@ impl<'a> World<'a> {
 
     /// [`World::of`] the programs with their lowered forms, called by the test runner too in a
     /// unit test.
-    pub fn with(programs: &'a [Program], lowered: &'a [ir::Program], unit_test: bool) -> std::result::Result<World<'a>, Vec<Error>> {
+    pub fn with(programs: &'a [Program], lowered: &'a [ir::Program], unit_test: bool) -> std::result::Result<World<'a>, Vec<(usize, Error)>> {
         let mut world = World::of(programs.iter().zip(lowered).collect())?;
+        world.missing = crate::missing::Missing::of(&world);
         if unit_test {
             world.called_by_runner();
         }
@@ -368,7 +374,8 @@ impl<'a> Translator<'a> {
         let is_set_first = self.ir.returning_storage.is_some() && self.sets_parameter_first(n);
         let returning = self.ir.returning.as_ref().map(|r| described(r.item.expect("it is an item"), sharing.shared[self.id].contains(&n), true, is_set_first));
         let declaratives = self.declaratives.clone();
-        Interface { program: p, ir: self.ir, returning, parameters: sharing.parameters[self.id].iter().enumerate().map(parameter).collect(), declaratives }
+        let parameters = sharing.parameters[self.id].iter().enumerate().map(parameter).collect();
+        Interface { program: p, ir: self.ir, returning, parameters, declaratives, arguments_given: self.arguments_given.clone() }
     }
 
     /// [MF] The programs which an entryCallback can call from this program, by their names in an
@@ -467,9 +474,8 @@ impl<'a> Translator<'a> {
         if otherwise.is_some() {
             self.note(format!("what to do if {name} cannot be called is left out, as it is always there"));
         }
-        let needed = self.needed(id);
-        if arguments.len() < needed {
-            return self.no(format!("CALL of {name} with {} of the {needed} items which it uses", arguments.len()));
+        if let Some(why) = self.cannot_miss(id, arguments.len()) {
+            return self.no(format!("CALL of {name} {why}"));
         }
         if !self.is_as_in_header(id, &call) {
             return self.no(format!("CALL of {name} with BY VALUE or RETURNING where its header has something else"));
@@ -581,9 +587,8 @@ impl<'a> Translator<'a> {
             return self.no(format!("CALL of {called}, which is not among the given programs"));
         };
         let name = &self.world.names[id];
-        let needed = self.needed(id);
-        if arguments.len() < needed {
-            return self.no(format!("CALL of {name} with {} of the {needed} items which it uses", arguments.len()));
+        if let Some(why) = self.cannot_miss(id, arguments.len()) {
+            return self.no(format!("CALL of {name} {why}"));
         }
         if !self.is_as_in_header(id, &call) {
             return self.no(format!("CALL of {name} with BY VALUE or RETURNING where its header has something else"));
@@ -602,8 +607,8 @@ impl<'a> Translator<'a> {
         if id == self.id || self.world.reached[id].contains(&self.id) {
             return self.no(format!("{name} can be called again before it came back"));
         }
-        if self.needed(id) > 0 {
-            return self.no(format!("CALL of the entry point {entry} of {name}, which has items after USING in its header"));
+        if let Some(why) = self.cannot_miss(id, 0) {
+            return self.no(format!("CALL of the entry point {entry} of {name} {why}"));
         }
         let call = Call { copies: Vec::new(), addresses: Vec::new(), arguments: &[], returning: call.returning };
         if !self.is_as_in_header(id, &call) {
@@ -694,9 +699,8 @@ impl<'a> Translator<'a> {
         ends.into_iter().flatten().any(|e| matches!(e, End::Call { program: Operand::Item(_), .. }))
     }
 
-    /// How many items a program has to get.
-    /// How many items a program has to be called with: without one, a parameter whose address
-    /// it uses has none.
+    /// Up to which parameter a program uses them: a CALL with fewer arguments gives it less than it uses. Without an
+    /// argument, a parameter whose address it uses has none, which is no such use.
     pub(crate) fn needed(&self, id: usize) -> usize {
         let to = &self.interfaces[id];
         let is_based = |p: &Parameter| to.ir.based.iter().any(|b| b.record == p.item && b.parameter.is_some());
@@ -706,7 +710,7 @@ impl<'a> Translator<'a> {
     /// Whether a program can be called with these items.
     fn fits(&self, id: usize, call: &Call) -> bool {
         let parameters = self.interfaces[id].parameters.iter();
-        call.arguments.len() >= self.needed(id)
+        self.cannot_miss(id, call.arguments.len()).is_none()
             && self.is_as_in_header(id, call)
             && parameters.zip(call.arguments).all(|(p, a)| p.name.is_none() || p.size <= a.place.size)
     }
@@ -795,7 +799,7 @@ impl<'a> Translator<'a> {
                 .filter(|(_, _, e)| !labels.contains(e))
                 .collect();
             for (j, k, entry) in entries {
-                if j == self.id || self.world.reached[j].contains(&self.id) || self.needed(j) > 0 {
+                if j == self.id || self.world.reached[j].contains(&self.id) || self.cannot_miss(j, 0).is_some() {
                     not_entered.push(entry);
                     continue;
                 }
@@ -1115,9 +1119,21 @@ impl<'a> Translator<'a> {
         if is_entered {
             self.method.line(format!("Cobol.Objects.running({object}, {object}.receiver());"));
         }
+        // How many arguments it gets. A call which can be running gets its number back.
+        let given = to.arguments_given.as_ref().filter(|_| self.invoked.is_none()).map(|field| format!("{object}.{field}"));
+        let given_before = given.as_ref().filter(|_| is_again).map(|_| self.method.names.add("argumentsBefore"));
+        if let (Some(given), Some(before)) = (&given, &given_before) {
+            self.method.line(format!("int {before} = {given};"));
+        }
+        if let Some(given) = &given {
+            self.method.line(format!("{given} = {};", call.arguments.len()));
+        }
         match entering {
             Some(k) => self.method.line(format!("{object}.enterAt({k});")),
             None => self.method.line(format!("{object}.run();")),
+        }
+        if let (Some(given), Some(before)) = (&given, &given_before) {
+            self.method.line(format!("{given} = {before};"));
         }
         if is_entered {
             self.method.line("Cobol.Objects.ranOut();");
@@ -1819,6 +1835,7 @@ pub(crate) fn changed_by(o: &Operation) -> Vec<&Place> {
         Operation::PointBy { pointer, .. } | Operation::Free { pointer } => vec![pointer],
         Operation::Allocate { to, .. } => to.iter().collect(),
         Operation::SetObject { to, .. } | Operation::SetClass { to, .. } => vec![to],
+        Operation::Markup(m) => crate::markup::changed(m),
         _ => Vec::new(),
     }
 }

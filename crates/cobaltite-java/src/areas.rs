@@ -309,6 +309,14 @@ impl Translator<'_> {
         for r in sql_items {
             self.add_own_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
         }
+        // The same for JSON and XML (`markup.rs`). COUNT and JSON PARSE can store more than a PICTURE has.
+        let mut markup_items: Vec<(ItemId, bool)> = self.programs_below().into_iter().flat_map(|(_, l)| crate::markup::records(self.program, l)).filter(|r| self.program.has(r.0)).collect();
+        markup_items.sort_unstable_by_key(|(i, is_set)| (*i, !is_set));
+        markup_items.dedup_by_key(|r| r.0);
+        for (r, is_set) in markup_items {
+            let members = in_use.get(&r).cloned().unwrap_or(vec![r]);
+            if is_set { self.add_views(r, members) } else { self.add_own_views(r, members) }
+        }
         // A parameter BY REFERENCE of a parameterized section is the storage of its argument
         // (`sections.rs`).
         for r in self.shared_by_sections() {
@@ -789,6 +797,12 @@ impl Translator<'_> {
                 format!("Cobol.pointerOf({area}part({at}, {size}).text(), {little})"),
                 format!("Cobol.pointerBytes(value, {size}, {little}, {quoted_name})"),
             ),
+            // The number of the object, the high byte first, as `put_object` of the interpreter; 0 for NULL.
+            _ if i.usage == cobaltite_semantics::Usage::ObjectReference => (
+                "long",
+                format!("Cobol.pointerOf({area}part({at}, {size}).text(), false)"),
+                format!("Cobol.pointerBytes(value, {size}, false, {quoted_name})"),
+            ),
             Some((n, java)) => match (n.decoded(size as usize, &get), n.encoded(size as usize, "value")) {
                 (Some(value), Some(code)) => (java, value, code),
                 _ => return self.leave_out(item, &name),
@@ -801,10 +815,11 @@ impl Translator<'_> {
         if self.fields.areas.set.contains(&item) || (self.is_parameter(item) && i.parent.is_none()) {
             method(&[], format!("void {setter}({more}{java} value)"), format!("{area}put({at}, {size}, {code})"));
         }
-        if self.fields.areas.tested.contains(&item) {
-            let about = ["Its characters, also if they are not a number.".to_string()];
+        let is_reference = i.usage == cobaltite_semantics::Usage::ObjectReference;
+        if is_reference || self.fields.areas.tested.contains(&item) {
+            let about = [if is_reference { "Its bytes." } else { "Its characters, also if they are not a number." }.to_string()];
             method(&about, format!("String {name}Text({index})"), format!("return {area}part({at}, {size}).text()"));
-            if self.fields.areas.set.contains(&item) {
+            if !is_reference && self.fields.areas.set.contains(&item) {
                 let about = ["Puts characters there, also if they are not a number.".to_string()];
                 let text_setter = crate::areas::setter(&format!("{name}Text"));
                 method(&about, format!("void {text_setter}({more}String value)"), format!("{area}put({at}, {size}, value)"));

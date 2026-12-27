@@ -51,6 +51,9 @@ fn refused(source: &str, expected: &str) {
 
 const EBCDIC: &str = "CHARSET\"EBCDIC\"";
 
+/// For programs with the paths of files, which may go beyond column 72.
+const VARIABLE: &str = "SOURCEFORMAT\"VARIABLE\"";
+
 /// Literals are EBCDIC, as the bytes which a hexadecimal literal gives show; SPACE and ZERO are
 /// X"40" and X"F0".
 #[test]
@@ -179,7 +182,7 @@ fn line_sequential_files_and_printers() {
         "    CLOSE O P",
         "    STOP RUN.",
     ];
-    let source = format!("      $SET {EBCDIC} ASSIGN\"DYNAMIC\"\n") + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>();
+    let source = format!("      $SET {VARIABLE} {EBCDIC} ASSIGN\"DYNAMIC\"\n") + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>();
     assert_eq!(shown(&source, b""), "OPENED\nREAD\nBEYOND ASCII\nAT END\n");
     assert_eq!(std::fs::read(path("out")).unwrap(), b"Ab\nA\0\t1\n");
     assert_eq!(std::fs::read(path("printed")).unwrap(), b"\nAb  \n");
@@ -242,7 +245,7 @@ fn other_files() {
         "    CLOSE X",
         "    STOP RUN.",
     ];
-    let source = format!("      $SET {EBCDIC}\n") + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>();
+    let source = format!("      $SET {VARIABLE} {EBCDIC}\n") + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>();
     assert_eq!(shown(&source, b""), "SEQUENTIAL Ab  \naA1 10\n");
     assert_eq!(std::fs::read(path("f")).unwrap(), b"\xC1\x82\x40\x40");
     std::fs::remove_dir_all(&folder).unwrap();
@@ -300,7 +303,7 @@ fn sort() {
         "    END-PERFORM",
         "    DISPLAY ' '.",
     ];
-    let source = format!("      $SET {EBCDIC}\n") + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>();
+    let source = format!("      $SET {VARIABLE} {EBCDIC}\n") + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>();
     assert_eq!(shown(&source, b""), "3+0+1- \nzZ5\n");
     assert_eq!(std::fs::read(path("out")).unwrap(), b"a9\nb2\nA1\n13\n");
     std::fs::remove_dir_all(&folder).unwrap();
@@ -437,7 +440,7 @@ fn described_rest_initialized_hrcdrhcdir1t() {
     let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
     let text = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L.\n   05 LN PIC 9(2).\n   05 LC PIC X(3).\n\
                 PROCEDURE DIVISION USING L.\n    IF L = X'F0F0814040' DISPLAY 'INITIALIZED' END-IF\n    DISPLAY LN '|' LC '|'\n    STOP RUN.";
-    let program = format!("      $SET {EBCDIC}\n") + &lines(text);
+    let program = format!("      $SET {VARIABLE} {EBCDIC}\n") + &lines(text);
     let toml = "[[parameters]]\nname = 'L'\nrest = 'initialized'\n[parameters.values]\nLC = 'a'";
     assert_eq!(shown_described(&program, toml), "INITIALIZED\n00|a  |\n");
 }

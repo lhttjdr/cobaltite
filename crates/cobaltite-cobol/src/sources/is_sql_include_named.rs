@@ -171,7 +171,7 @@ fn include_from(text_name: &str, source_file: Option<&Path>, stops: &[Stop], ext
         Extensions::First(first) => Ok(only(first, NameCase::Ignored)?.or_else(|| with_case(NameCase::Ignored))),
         Extensions::Only(listed, case) => only(listed, *case),
         Extensions::EitherOf { windows, unix } => crate::copybooks::either(only(windows, NameCase::Ignored), only(unix, NameCase::Exact)),
-        Extensions::InEachFolder(listed, case) => crate::copybooks::in_each_folder(&folders, text_name, listed, source_file, *case),
+        Extensions::InEachFolder(listed, case) => crate::copybooks::in_each_folder(&|_| folders.clone(), false, text_name, listed, source_file, *case),
     }
 }
 

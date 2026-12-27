@@ -1,0 +1,323 @@
+//! `check --json --for run,compile,java` (docs/using/json.md, "What run, compile and java refuse"): everything which
+//! these commands refuse before anything is executed, in one document, as they tell it themselves.
+
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+use cobaltite_semantics::ids;
+use serde_json::{json, Value};
+
+fn folder<T: AsRef<str>>(name: &str, files: &[(&str, T)]) -> PathBuf {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("check-for-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    for (file, text) in files {
+        std::fs::write(dir.join(file), text.as_ref()).unwrap();
+    }
+    dir
+}
+
+fn cobaltite(dir: &Path, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(args).current_dir(dir).output().unwrap()
+}
+
+/// The document of a command, which writes nothing else, and its exit code.
+fn document(dir: &Path, args: &[&str]) -> (Value, Option<i32>) {
+    let out = cobaltite(dir, args);
+    let errors = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(errors, "", "{args:?}");
+    let document: Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|e| panic!("{args:?}: {e}"));
+    assert_eq!(document["exit"].as_i64(), out.status.code().map(i64::from), "{document}");
+    (document, out.status.code())
+}
+
+fn check(dir: &Path, asked: &str, more: &[&str]) -> (Value, Option<i32>) {
+    document(dir, &[&["check", "--json", "--dialect", "mf", "--for", asked][..], more].concat())
+}
+
+/// The refusals of a document of check.
+fn refusals(document: &Value) -> Vec<&Value> {
+    document["diagnostics"].as_array().unwrap().iter().filter(|d| !d["refused_by"].is_null()).collect()
+}
+
+/// A program in fixed format, after the directives `set`.
+fn program(set: &str, name: &str, data: &str, procedure: &str) -> String {
+    format!("{set}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. {name}.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{data}       PROCEDURE DIVISION.\n{procedure}")
+}
+
+const TEXTS: &str = "       01 X PIC X(4) VALUE 'AB'.\n       01 Y PIC X(4) VALUE 'AB'.\n       01 N PIC 9(4).\n";
+
+/// Refusals in three paragraphs, one of them in a branch of an IF which is refused itself: alphanumeric items in
+/// parentheses (UDT042, HRLHLHPDF60A) and STRING INTO a number (UDT043, HRLHLHPDFC07).
+const SEVERAL: &str = "       FIRST-ONE.\n           IF (X) = (Y)\n               STRING X DELIMITED BY SIZE INTO N\n           END-IF.\n       SECOND-ONE.\n           DISPLAY X.\n\
+                       \x20      THIRD-ONE.\n           IF (Y) = (X) DISPLAY 'EQ' END-IF.\n           STOP RUN.\n";
+
+/// All refusals of a program in one run, with the kind, ID, text, level and place which `run --json` gives them, each
+/// once with the commands which refuse it; without the option check says nothing of them, and its exit code is 0.
+#[test]
+fn all_refusals_of_a_program_udt042_hrlhlhpdf60a_udt043_hrlhlhpdfc07() {
+    let dir = folder("several", &[("P.cbl", &program("", "P", TEXTS, SEVERAL))]);
+    let (plain, code) = document(&dir, &["check", "--json", "--dialect", "mf", "P.cbl"]);
+    assert_eq!((code, &plain["for"], refusals(&plain).len(), &plain["summary"]["errors"]), (Some(0), &Value::Null, 0, &json!(0)), "{plain}");
+    let (all, code) = check(&dir, "run,compile,java", &["P.cbl"]);
+    assert_eq!(code, Some(1), "{all}");
+    let told = refusals(&all);
+    let ids: Vec<(&str, i64)> = told.iter().map(|d| (d["id"].as_str().unwrap(), d["position"]["line"].as_i64().unwrap())).collect();
+    assert_eq!(ids.len(), 3, "{all}");
+    for expected in [("UDT042", 10), ("UDT043", 11), ("UDT042", 16)] {
+        assert!(ids.contains(&expected), "{expected:?}: {all}");
+    }
+    for d in &told {
+        assert_eq!(d["refused_by"], json!(["run", "compile", "java"]), "{d}");
+        assert_eq!((&d["severity"], &d["kind"], &d["level"]), (&json!("error"), &json!("unspecified"), &json!("refuse")), "{d}");
+    }
+    let count = json!({ "refused": 3, "withheld": 0, "complete": false });
+    assert_eq!(all["for"], json!({ "run": count, "compile": count, "java": count }), "{all}");
+    assert_eq!(all["summary"]["errors"], 3, "{all}");
+    // As run tells them.
+    let (run, _) = document(&dir, &["run", "--json", "--dialect", "mf", "P.cbl"]);
+    let mut same: Vec<Value> = told.into_iter().cloned().collect();
+    same.iter_mut().for_each(|d| drop(d.as_object_mut().unwrap().remove("refused_by")));
+    let of_run: Vec<Value> = run["diagnostics"].as_array().unwrap().iter().filter(|d| d["severity"] == "error").cloned().collect();
+    assert_eq!(same, of_run, "{run}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Without a refusal: exit code 0, the lists are complete, and the other diagnostics are those without the option. No
+/// manual page: the option of the command line.
+#[test]
+fn a_program_which_nothing_refuses() {
+    let dir = folder("none", &[("P.cbl", &program("", "P", TEXTS, "           DISPLAY X Y N.\n           STOP RUN.\n"))]);
+    let (plain, _) = document(&dir, &["check", "--json", "--dialect", "mf", "P.cbl"]);
+    let (mut all, code) = check(&dir, "java,run,compile", &["P.cbl"]);
+    let count = json!({ "refused": 0, "withheld": 0, "complete": true });
+    assert_eq!((code, &all["for"]), (Some(0), &json!({ "run": count, "compile": count, "java": count })), "{all}");
+    all.as_object_mut().unwrap().remove("for");
+    assert_eq!(all, plain);
+    // Only the commands which were asked for.
+    let (one, _) = check(&dir, "java", &["P.cbl"]);
+    assert_eq!(one["for"], json!({ "java": count }), "{one}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The policy decides as for run: UDT042 (HRLHLHPDF60A) is refused at `refuse` and at `measured`, which has no value for
+/// it, and at `unguaranteed` it is one warning, which run gives too, and refuses nothing.
+#[test]
+fn levels_of_a_point_udt042_hrlhlhpdf60a() {
+    let text = program("", "P", TEXTS, "           IF (X) = (Y) DISPLAY 'EQ' END-IF.\n           STOP RUN.\n");
+    let dir = folder("levels", &[("P.cbl", &text)]);
+    for (level, asked) in [("refuse", &[][..]), ("measured", &["--unspecified", "UDT042=measured"][..])] {
+        let (all, code) = check(&dir, "run,compile,java", &[asked, &["P.cbl"]].concat());
+        let told = refusals(&all);
+        assert_eq!((code, told.len()), (Some(1), 1), "{all}");
+        assert_eq!((&told[0]["id"], &told[0]["level"], &told[0]["severity"]), (&json!("UDT042"), &json!(level), &json!("error")), "{all}");
+    }
+    let (all, code) = check(&dir, "run,compile,java", &["--unspecified", "UDT042=unguaranteed", "P.cbl"]);
+    assert_eq!((code, refusals(&all).len()), (Some(0), 0), "{all}");
+    let points: Vec<&Value> = all["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "UDT042").collect();
+    assert_eq!(points.len(), 1, "{all}");
+    assert_eq!((&points[0]["severity"], &points[0]["level"]), (&json!("warning"), &json!("unguaranteed")), "{all}");
+    assert!(["run", "compile", "java"].iter().all(|c| all["for"][c]["complete"] == true), "{all}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// What only a back end refuses has its name: the directive COMP without a value (HRCDRHCDIR1Z), whose stores run checks
+/// when they happen. It is in the second of two sources, whose name the refusals of both back ends have, `java` too.
+#[test]
+fn refusals_of_one_back_end_hrcdrhcdir1z() {
+    let first = program("", "A", TEXTS, "           CALL 'B'.\n           STOP RUN.\n");
+    let second = program("      $SET COMP\n", "B", "       01 C PIC 99 COMP.\n", "           ADD 1 TO C.\n           EXIT PROGRAM.\n");
+    let dir = folder("back-ends", &[("A.cbl", &first), ("B.cbl", &second)]);
+    let (all, code) = check(&dir, "run,compile,java", &["A.cbl", "B.cbl"]);
+    assert_eq!((code, &all["for"]["run"]), (Some(1), &json!({ "refused": 0, "withheld": 0, "complete": true })), "{all}");
+    let told = refusals(&all);
+    let of = |command: &str| told.iter().filter(|d| d["refused_by"] == json!([command])).collect::<Vec<_>>();
+    let (compile, java) = (of("compile"), of("java"));
+    assert_eq!((compile.len(), java.len(), told.len()), (1, 1, 2), "{all}");
+    assert!(compile[0]["text"].as_str().unwrap().starts_with("not supported when compiling: B with the directive COMP without a value"), "{all}");
+    assert!(java[0]["text"].as_str().unwrap().starts_with("not supported in Java: the directive COMP without a value"), "{all}");
+    for d in &told {
+        assert_eq!((&d["kind"], &d["id"], &d["position"]["file"]), (&json!("not-executable"), &json!(ids::RUN_NOT_EXECUTABLE), &json!("B.cbl")), "{d}");
+    }
+    // It is about the whole program, which this back end refuses without a place in it.
+    assert_eq!(compile[0]["position"], json!({ "file": "B.cbl", "copy": [] }), "{all}");
+    let out = cobaltite(&dir, &["java", "--dialect", "mf", "A.cbl", "B.cbl"]);
+    let errors = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(1), "{errors}");
+    assert!(errors.lines().any(|l| l.starts_with("B.cbl:") && l.contains("the directive COMP without a value")), "{errors}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A name which is not defined is one diagnostic, that of check, which gets the names of the commands; a refusal which
+/// names what it is about, UDT042 (HRLHLHPDF60A), is told beside it.
+#[test]
+fn an_error_of_check_is_not_told_twice_udt042_hrlhlhpdf60a() {
+    let text = program("", "P", TEXTS, "           MOVE X TO NOT-THERE.\n           IF (X) = (Y) DISPLAY 'EQ' END-IF.\n           STOP RUN.\n");
+    let dir = folder("twice", &[("P.cbl", &text)]);
+    let (all, code) = check(&dir, "run", &["P.cbl"]);
+    assert_eq!(code, Some(1), "{all}");
+    let named: Vec<&Value> = all["diagnostics"].as_array().unwrap().iter().filter(|d| d["text"].as_str().unwrap().contains("NOT-THERE")).collect();
+    assert_eq!(named.len(), 1, "{all}");
+    assert_eq!((&named[0]["kind"], &named[0]["id"], &named[0]["refused_by"]), (&json!("problem"), &json!(ids::NAMES_UNDEFINED), &json!(["run"])), "{all}");
+    assert!(refusals(&all).iter().any(|d| d["id"] == "UDT042"), "{all}");
+    assert_eq!(all["for"]["run"], json!({ "refused": 2, "withheld": 0, "complete": false }), "{all}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// What only follows is counted, not told: the length of an item with a wrong picture is refused at the item, and again
+/// at each use. No manual page: the picture is wrong in every dialect.
+#[test]
+fn what_follows_is_withheld() {
+    let text = program("", "P", "       01 A PIC 9S.\n", "           MOVE 1 TO A.\n           DISPLAY A.\n           STOP RUN.\n");
+    let dir = folder("follows", &[("P.cbl", &text)]);
+    let (all, code) = check(&dir, "run", &["P.cbl"]);
+    assert_eq!(code, Some(1), "{all}");
+    let lengths = refusals(&all).iter().filter(|d| d["text"].as_str().unwrap().starts_with("the length of A is not known")).count();
+    assert_eq!((lengths, &all["for"]["run"]["complete"]), (1, &json!(false)), "{all}");
+    assert_eq!(all["for"]["run"]["withheld"], 2, "{all}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A program which another one has to call, as its header has RETURNING (HRLHLHPDF307), is not refused when it is
+/// checked alone, as check does not know which program starts the run; `compile` refuses it as the first of a run.
+#[test]
+fn a_program_which_is_called_hrlhlhpdf307() {
+    let text = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. S.\n       DATA DIVISION.\n       LINKAGE SECTION.\n       01 L PIC X.\n\
+                \x20      PROCEDURE DIVISION RETURNING L.\n           MOVE 'A' TO L.\n           EXIT PROGRAM.\n";
+    let dir = folder("called", &[("S.cbl", text)]);
+    let (all, code) = check(&dir, "run,compile", &["S.cbl"]);
+    assert_eq!((code, refusals(&all).len()), (Some(0), 0), "{all}");
+    let out = cobaltite(&dir, &["compile", "--dialect", "mf", "-o", "S", "S.cbl"]);
+    let errors = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.code() == Some(1) && errors.contains("S gives back L with RETURNING, so it has to be called by another program"), "{errors}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// What --for does not take: another command, no --json, another name. No manual page: the option of the command line.
+#[test]
+fn usage_of_for() {
+    let dir = folder("usage", &[("P.cbl", &program("", "P", TEXTS, "           STOP RUN.\n"))]);
+    for (args, why) in [
+        (&["check", "--for", "run", "P.cbl"][..], "--for is only for check --json."),
+        (&["run", "--json", "--for", "run", "P.cbl"][..], "--for is only for check --json."),
+        (&["check", "--json", "--for", "run,walk", "P.cbl"][..], "--for takes run, compile and java, separated by commas, not \"walk\"."),
+    ] {
+        let out = cobaltite(&dir, args);
+        assert_eq!((out.status.code(), out.stdout.is_empty()), (Some(2), true), "{args:?}");
+        assert!(String::from_utf8_lossy(&out.stderr).starts_with(why), "{args:?}: {}", String::from_utf8_lossy(&out.stderr));
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The example of docs/using/json.md, and of zh and ja: its program and command give the object `for`, and the IDs,
+/// lines and commands of the refusals which it shows.
+#[test]
+fn the_example_of_the_page_udt042_hrlhlhpdf60a() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for page in ["docs/using/json.md", "docs/zh/using/json.md", "docs/ja/using/json.md"] {
+        let text = std::fs::read_to_string(root.join(page)).unwrap().replace("\r\n", "\n");
+        let section = &text[text.find("--for run,compile,java").unwrap_or_else(|| panic!("{page}: no example"))..];
+        let block = |kind: &str| {
+            let start = section.find(&format!("```{kind}\n")).unwrap_or_else(|| panic!("{page}: no {kind}")) + kind.len() + 4;
+            &section[start..start + section[start..].find("```").unwrap()]
+        };
+        let dir = folder("page", &[("P.cbl", block("cobol"))]);
+        let args: Vec<&str> = block("sh").trim().strip_prefix("cobaltite ").unwrap().split(' ').collect();
+        let (all, _) = document(&dir, &args);
+        let shown: Value = serde_json::from_str(block("json")).unwrap_or_else(|e| panic!("{page}: {e}"));
+        assert_eq!((&all["for"], &all["exit"]), (&shown["for"], &shown["exit"]), "{page}: {all}");
+        let told = |d: &Value| -> Vec<Value> { refusals(d).iter().map(|r| json!([r["severity"], r["kind"], r["id"], r["level"], r["position"], r["refused_by"]])).collect() };
+        assert_eq!(told(&all), told(&shown), "{page}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// What a run refuses at its start because of the sources alone, which lowering does not see: each CALL of a routine of
+/// the run-time system with the call convention 1024 (UCA021, HHMXCHMIXL19). `compile` tells the same in its own words,
+/// so each is one diagnostic, with the text of run.
+#[test]
+fn a_call_refused_at_the_start_uca021_hhmxchmixl19() {
+    let text = program("      $SET DEFAULTCALLS\"1024\"\n", "M", "       01 R PIC X(5).\n", "           DISPLAY \"start\"\n           CALL \"SQLADR\" USING R\n           CALL \"SQLADR\" USING R\n           STOP RUN.\n");
+    let dir = folder("convention", &[("M.cbl", &text)]);
+    let (all, code) = check(&dir, "run,compile", &["M.cbl"]);
+    let told = refusals(&all);
+    assert_eq!((code, told.len()), (Some(1), 2), "{all}");
+    let (run, _) = document(&dir, &["run", "--json", "--dialect", "mf", "M.cbl"]);
+    let of_run = run["diagnostics"].as_array().unwrap().iter().find(|d| d["severity"] == "error").unwrap_or(&run["failure"]);
+    for (d, line) in told.iter().zip([9, 10]) {
+        assert_eq!((&d["id"], &d["refused_by"], &d["position"]["line"]), (&json!("UCA021"), &json!(["run", "compile"]), &json!(line)), "{all}");
+        assert_eq!(d["text"], of_run["text"], "{run}");
+    }
+    let count = json!({ "refused": 2, "withheld": 0, "complete": false });
+    assert_eq!(all["for"], json!({ "run": count, "compile": count }), "{all}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The same for a record which READ can leave shorter, passed BY REFERENCE in a run which takes the address of a LINKAGE
+/// item ("ADDRESS OF", p. 19, and "READ statement notes" of the Language Reference of 6.4).
+#[test]
+fn a_record_whose_address_can_be_kept_ibm_6_4() {
+    let lines = [
+        "IDENTIFICATION DIVISION.", "PROGRAM-ID. T.", "ENVIRONMENT DIVISION.", "INPUT-OUTPUT SECTION.", "FILE-CONTROL.", "    SELECT F ASSIGN TO 'k'.",
+        "DATA DIVISION.", "FILE SECTION.", "FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.", "01 R PIC X(6).", "WORKING-STORAGE SECTION.", "01 L PIC 9.",
+        "PROCEDURE DIVISION.", "    CALL 'SUB' USING R", "    GOBACK.", "END PROGRAM T.",
+        "IDENTIFICATION DIVISION.", "PROGRAM-ID. SUB.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 P USAGE POINTER.", "LINKAGE SECTION.", "01 K PIC X(3).",
+        "PROCEDURE DIVISION USING K.", "    SET P TO ADDRESS OF K", "    GOBACK.", "END PROGRAM SUB.",
+    ];
+    let text: String = lines.iter().map(|l| format!("       {l}\n")).collect();
+    let dir = folder("address", &[("T.cbl", &text)]);
+    let (all, code) = document(&dir, &["check", "--json", "--dialect", "ibm", "--for", "run,compile", "T.cbl"]);
+    let told = refusals(&all);
+    assert_eq!((code, told.len()), (Some(1), 1), "{all}");
+    assert!(told[0]["text"].as_str().unwrap().starts_with("not supported: R is passed BY REFERENCE, and a program of the run takes the address of a LINKAGE item"), "{all}");
+    assert_eq!((&told[0]["position"]["line"], &told[0]["refused_by"]), (&json!(14), &json!(["run", "compile"])), "{all}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Programs of one run with different characters (CHARSET, prnals 8.11 of Server Express 2.0): run refuses them, told of
+/// the first which differs, without a line. `compile` takes them, and the program ends at its start, as the page says.
+#[test]
+fn programs_with_different_characters_prnals_8_11() {
+    let called = program("      $SET CHARSET\"EBCDIC\"\n", "S", TEXTS, "           GOBACK.\n");
+    let dir = folder("charset", &[("M.cbl", &program("", "M", TEXTS, "           CALL 'S'.\n           STOP RUN.\n")), ("S.cbl", &called)]);
+    let (all, code) = check(&dir, "run,compile", &["M.cbl", "S.cbl"]);
+    let told = refusals(&all);
+    assert_eq!((code, told.len()), (Some(1), 1), "{all}");
+    assert_eq!(told[0]["text"], "M and S have different characters, CHARSET\"EBCDIC\" and CHARSET\"ASCII\", which programs of the same run cannot", "{all}");
+    assert_eq!((&told[0]["position"]["file"], &told[0]["position"]["line"], &told[0]["refused_by"]), (&json!("S.cbl"), &Value::Null, &json!(["run"])), "{all}");
+    assert_eq!((&all["for"]["run"]["complete"], &all["for"]["compile"]["complete"]), (&json!(false), &json!(true)), "{all}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// What `java` refuses of all sources together has the file of the program which it is about, in check and in java
+/// itself. No manual page: two programs of the same name give one class.
+#[test]
+fn a_refusal_of_java_has_its_file() {
+    let text = program("", "X", TEXTS, "           STOP RUN.\n");
+    let dir = folder("java-file", &[("A.cbl", &text), ("B.cbl", &format!("      * The second.\n{text}"))]);
+    let (all, code) = check(&dir, "java", &["A.cbl", "B.cbl"]);
+    let told = refusals(&all);
+    assert_eq!((code, told.len()), (Some(1), 1), "{all}");
+    assert_eq!((&told[0]["text"], &told[0]["position"]["file"]), (&json!("there are several programs X"), &json!("B.cbl")), "{all}");
+    let out = cobaltite(&dir, &["java", "--dialect", "mf", "-o", "out", "A.cbl", "B.cbl"]);
+    let errors = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(1), "{errors}");
+    assert!(errors.lines().any(|l| l.starts_with("B.cbl:") && l.contains("there are several programs X")), "{errors}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// What only all classes of the run together tell, a method with the name of a PRIVATE one of the superclass (UDT058,
+/// HRLHLHPDFX06), is told once, by all three commands, in the source which has the method and not in the first one.
+#[test]
+fn a_refusal_of_all_classes_together_has_its_file_udt058_hrlhlhpdfx06() {
+    let text = std::fs::read_to_string(format!("{}/tests/compile/oo-method-private-mf.cbl", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    let (program, classes) = text.split_at(text.find("       CLASS-ID. Account").unwrap());
+    let line = classes.lines().position(|l| l.contains("METHOD-ID. \"Own\".")).unwrap() + 1;
+    let dir = folder("classes", &[("P.cbl", program), ("C.cbl", classes)]);
+    let (all, code) = check(&dir, "run,compile,java", &["P.cbl", "C.cbl"]);
+    let told = refusals(&all);
+    assert_eq!((code, told.len()), (Some(1), 1), "{all}");
+    assert_eq!((&told[0]["id"], &told[0]["position"]["file"], &told[0]["position"]["line"]), (&json!("UDT058"), &json!("C.cbl"), &json!(line)), "{all}");
+    assert_eq!(told[0]["refused_by"], json!(["run", "compile", "java"]), "{all}");
+    let _ = std::fs::remove_dir_all(&dir);
+}

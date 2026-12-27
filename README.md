@@ -269,10 +269,10 @@ another `--tab-length` or any `--tab-stops` is refused. Managed COBOL usually
 needs `--format VARIABLE`, as its lines go on past column 72.
 
 `-I` adds a folder of copybooks. Which folder is looked in before these depends on the
-dialect: IBM, the default, looks in the current folder, not in that of the program, so run
-Cobaltite from the folder of the program or add it with `-I`; Micro Focus and GnuCOBOL look in
-the folder of the program. See "Where copybooks are looked for" in
-[docs/dialects/compatibility/README.md](docs/dialects/compatibility/README.md).
+dialect: IBM, the default, and GnuCOBOL look in the current folder, not in that of the program,
+so run Cobaltite from the folder of the program or add it with `-I`; Micro Focus looks in the
+folder of the program. See
+[Where copybooks are looked for](docs/dialects/compatibility/sources.md#where-copybooks-are-looked-for).
 
 ## Desktop application
 

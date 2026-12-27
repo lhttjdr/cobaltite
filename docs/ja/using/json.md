@@ -1,12 +1,12 @@
 # 機械可読の出力（`--json`）
 
-ツールや AI エージェントのための、`check`、`lint`、`run`、`test` の JSON 出力です。
+ツールや AI エージェントのための、`check`、`lint`、`run`、`test`、`rules` の JSON 出力です。
 
 関連：[graph-export](../ai/graph-export/README.md) · [lint](lint.md) · [ai-loop](../ai/ai-loop.md) · [文書の目次](../README.md#文書の目次)
 
-`cobaltite check --json`、`cobaltite lint --json`、`cobaltite run --json`、`cobaltite test --json` は結果を 1 つの JSON 文書として標準出力に書きます。ツールや、COBOL を開発する AI エージェントのためのものです。位置と名前の書き方は CFG/DFD のエクスポート（graph-export.md の "Ids" と "Positions"）と同じなので、両者を突き合わせられます。
+`cobaltite check --json`、`cobaltite lint --json`、`cobaltite run --json`、`cobaltite test --json`、`cobaltite rules --json` は結果を 1 つの JSON 文書として標準出力に書きます。ツールや、COBOL を開発する AI エージェントのためのものです。位置と名前の書き方は CFG/DFD のエクスポート（graph-export.md の "Ids" と "Positions"）と同じなので、両者を突き合わせられます。
 
-テストは `apps/cobaltite-cli/tests/json.rs` にあります。
+テストは `apps/cobaltite-cli/tests/json.rs` にあります。rules のテストは同じフォルダーの `input.rs` にあります。
 
 ## check の文書
 
@@ -42,7 +42,8 @@
 - `files`：検査したファイル。位置の `file` と同じ書き方です。
 - `diagnostics`：ファイルの順に並びます。
   - 各ファイルでは、まず構文解析器のもの、次に検査のものです。
-  - 最後にファイル間の呼び出しのものが来ます。
+  - その後に `--for` の拒否、最後にファイル間の呼び出しのものが来ます。
+- `for`：`--for` があるときだけあります。[run、compile、java が拒否するもの](#runcompilejava-が拒否するもの) を参照してください。
 - `summary`：重大度ごとの診断の数。
 - `exit`：終了コードで、プロセスの終了コードと同じです。
 - 文書は 1 行で書かれ、標準出力にはほかに何も書かれません。標準エラーに書かれるのは、文書ができる前に終わるとき（終了コード 2 と 3）だけです。
@@ -59,6 +60,7 @@
 | `source` | 注意と `lint` の結果だけ：ルールの出典：`ISO`、`MF`、`IBM`、`CICS`、`Oracle`、`check`、`style`、`lint` |
 | `text` | メッセージ。テキスト出力と同じ |
 | `position` | 位置（下記）。ファイル内に位置がないときは `file` と `copy` だけ |
+| `refused_by` | `--for` があるときだけ：それを拒否するコマンド。`["run", "compile"]` など（[run、compile、java が拒否するもの](#runcompilejava-が拒否するもの) を参照） |
 
 種類と重大度の対応：
 
@@ -69,6 +71,7 @@
 | `dialect` | `error` | はい | `--strict` が見つけ、check が問題として数えるもの |
 | `preprocessing` | `warning` | いいえ | 前処理の問題。copybook が見つからないなど |
 | `problem` | `error` | はい | 確かな問題 |
+| `not-executable` | `error` | はい | 実行、コンパイル、変換ができないもの。`run` が示し、`check` も `--for` があれば示す |
 | `uncertain` | `warning` | いいえ | copybook の欠落や未対応の構文によるかもしれない問題 |
 | `remark` | `info` | いいえ | 注記 |
 | `lint` | ルールの重大度 | `error` と `warning` がはい | linter のルールの結果（`lint --json`、[lint.md](lint.md) を参照） |
@@ -153,6 +156,7 @@
 | `check.layout.length` | 項目の長さが分からない |
 | `check.layout.alignment` | SYNCHRONIZED。境界合わせがコンパイラーの設定による |
 | `check.layout.bits` | バイトの境界から始まらない出現 |
+| `check.layout.boolean` | ODOSLIDE での同じレコードのブール項目と可変長テーブル |
 | `check.value.not-a-number` | 数字項目の数でない VALUE |
 | `check.value.unsigned` | 符号なし項目の負の VALUE |
 | `check.value.edited` | 数字編集項目の VALUE が数 |
@@ -215,6 +219,92 @@
 - 点の拒否で終わった実行は、そのコードを `failure.id` に持ちます（run の文書を参照）。`test` は `error.id` に持ちます。`--java` と `--compiled` でも `error.id` は失敗のテキストから同じように読み取りますが、そこではまだ点を拒否しないので、今は `null` です。
 - 実行中に受け入れた点は run の文書の一覧 `unspecified` です。`[{"id", "name", "class", "level", "source", "count", "position"}]` で、点ごとに 1 つ、最初に到達した文の位置と到達した回数を持ちます。`--json` なしでは、点ごとに標準エラーへ 1 行 `warning: ... (reached N times)` を、プログラムの出力の後に出します。
 
+## run、compile、java が拒否するもの
+
+`check --json --for run,compile,java` は、この 3 つのコマンドが実行の前に拒否するものもすべて報告します。一部のコマンドだけを書くこともできます。何も実行されず、clang も javac も要りません。
+
+- `--for` がなければ、check は解析だけをします。実行できないものがあっても、結果と終了コードは変わりません。
+- `--for` があれば、拒否は `error` で、終了コードは 1 です。エージェントは、プログラムを実行する前にすべてを直すか、ポリシーを設定できます（[unspecified-behaviour.md](../unspecified-behaviour.md)）。
+- `--for` には `--json` が必要です。
+
+次のプログラム `P.cbl` には、Micro Focus のマニュアルが動作を定めていない文が 2 つあります。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. P.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC X(4) VALUE 'AB'.
+       01 Y PIC X(4) VALUE 'AB'.
+       01 N PIC 9(4).
+       PROCEDURE DIVISION.
+           IF (X) = (Y) DISPLAY 'EQ' END-IF.
+           STRING X DELIMITED BY SPACE INTO N.
+           STOP RUN.
+```
+
+```sh
+cobaltite check --json --dialect mf --for run,compile,java P.cbl
+```
+
+文書のうち関係する部分です（`text` は省略しています）。
+
+```json
+{
+  "command": "check",
+  "diagnostics": [
+    {
+      "severity": "error", "kind": "unspecified", "id": "UDT042", "level": "refuse",
+      "text": "(X) is an arithmetic expression ...",
+      "position": { "file": "P.cbl", "line": 9, "column": 15, "copy": [] },
+      "refused_by": ["run", "compile", "java"]
+    },
+    {
+      "severity": "error", "kind": "unspecified", "id": "UDT043", "level": "refuse",
+      "text": "N cannot be the target of STRING ...",
+      "position": { "file": "P.cbl", "line": 10, "column": 45, "copy": [] },
+      "refused_by": ["run", "compile", "java"]
+    }
+  ],
+  "for": {
+    "run": { "refused": 2, "withheld": 0, "complete": false },
+    "compile": { "refused": 2, "withheld": 0, "complete": false },
+    "java": { "refused": 2, "withheld": 0, "complete": false }
+  },
+  "exit": 1
+}
+```
+
+- 拒否の種類、ID、テキスト、位置は `run --json` が示すものと同じです。マニュアルが定めていない動作なら `unspecified` とその点のコード、それ以外は `not-executable` です。各コマンド自身の関数がこれを示します。`compile` や `java` が同じ位置の同じことを別の言い方で示すときは、診断は 1 つで、テキストは `run` のものです。
+- `refused_by` は、それを拒否するコマンドです。1 つのコマンドだけができないものには、`["java"]` のようにその名前だけがあります。
+- check 自身が見つけたエラー（定義されていない名前など）は繰り返されず、`refused_by` が付きます。
+- ポリシーが受け入れた点は、`run` が示すのと同じ警告で、拒否ではありません。
+
+オブジェクト `for` には、書いたコマンドごとに項目があります。
+
+| フィールド | 内容 |
+|---|---|
+| `refused` | `refused_by` にそのコマンドがある診断の数 |
+| `withheld` | ほかの問題の結果にすぎないかもしれない拒否の数。診断には含まれません |
+| `complete` | コマンドが何も拒否しなければ `true`。一覧のほかにも拒否があるかもしれなければ `false` |
+
+何かが拒否されると、一覧は完全でないことがあります。直した後、`complete` が `true` になるまで同じコマンドを実行してください。
+
+- 1 つの文については、最初の拒否だけを報告します。`IF` の条件が拒否されても、分岐の中の文は調べます。
+- `compile` だけ、または `java` だけが拒否するものは、どのファイルにもほかの拒否がないときに報告します。
+- 長さがわからない（そのため記憶域もない）項目は、項目そのもの（または理解できないデータ記述項）を報告した後、使うたびに `withheld` に数えるだけです。check のエラーがあるファイルでは、何ができないかをそれ自体で示さない拒否も `withheld` に数えます。
+
+ファイルは、各コマンドと同じく、まとめて扱います。ソース以外にも依存するものは、コマンド自身だけが報告します。
+
+- どのプログラムから実行を始めるか：ほかのプログラムから呼び出す必要があるプログラムも、単独で検査できます。
+- 入力の記述（`--input`）：これがなければ EXEC SQL、EXEC CICS、EXEC DLI は実行されません。
+- メッセージ制御システム（`--mcs`）：これがなければ COMMUNICATION SECTION のあるプログラムは実行されません。
+- 実行時構成。
+
+1 つの実行の中で文字の異なるプログラム（`CHARSET"EBCDIC"` と `CHARSET"ASCII"`）は、`run` だけが拒否します。`compile` は受け入れ、コンパイルしたプログラムは開始時に同じテキストで終了し、文を 1 つも実行しません。
+
+ソースは、`run` と `compile` のためにまとめて 1 回、`java` のためにもう 1 回、ファイルごとに順に読み直して IR に変換（lowering）します。プロジェクトに必要なコマンドだけを書いてください。
+
 ## 位置
 
 | フィールド | 内容 |
@@ -231,11 +321,11 @@ COPY の連鎖には `--preprocess` が必要です。これがないと copyboo
 | コード | `check` |
 |---|---|
 | 0 | 数えるものがない：確かな問題がなく、すべてのファイルを解析できた |
-| 1 | 確かな問題、`dialect` の診断、または解析できないファイルがある |
+| 1 | 確かな問題、`dialect` の診断、解析できないファイル、または `--for` があるときは拒否がある |
 | 2 | コマンド行か記述が誤っている。何も検査せず、文書はない |
 | 3 | ファイルを読めない、または出力を書けない。文書はない |
 
-`--json` の有無で終了コードは変わりません。`check`、`lint`、`run`、`test` 以外のコマンドに `--json` を付けると、コード 2 で拒否されます。
+`--json` の有無で終了コードは変わりません。`check`、`lint`、`run`、`test`、`rules` 以外のコマンドに `--json` を付けると、コード 2 で拒否されます。
 
 ## lint の文書
 
@@ -337,12 +427,12 @@ run の終了コードは戻りコードなので、1、2、3 が戻りコード
   "diagnostics": [],
   "cases": [
     { "name": "MFUT_Passes", "outcome": "passed", "return_code": 0, "messages": [], "error": null,
-      "millis": 3, "output": "fine\n", "errors": "" },
+      "millis": 3, "output": "fine\n", "errors": "", "unspecified": [] },
     { "name": "MFUT_Asserts", "outcome": "failed", "return_code": 0, "messages": ["Condition 6 has failed."],
-      "error": null, "millis": 1, "output": "", "errors": "" },
+      "error": null, "millis": 1, "output": "", "errors": "", "unspecified": [] },
     { "name": "MFUT_Errs", "outcome": "errored", "return_code": null, "messages": [],
       "error": { "text": "there is no program \"NoSuchProgram\"", "position": { "file": "suite.cbl", "line": 19, "column": 8, "copy": [] } },
-      "millis": 1, "output": "", "errors": "before\n" }
+      "millis": 1, "output": "", "errors": "before\n", "unspecified": [] }
   ],
   "summary": { "run": 3, "passed": 1, "failed": 1, "errored": 1 },
   "exit": 1
@@ -362,6 +452,7 @@ run の終了コードは戻りコードなので、1、2、3 が戻りコード
 | `error` | errored のとき `{"text", "id", "position"}`。`id` は run の `failure.id` と同じ。それ以外は `null` |
 | `millis` | 実行時間（ミリ秒） |
 | `output`、`errors` | 表示したもの、UPON SYSERR に表示したもの。run の文書と同じ |
+| `unspecified` | 到達し、あるレベルが受け入れた、マニュアルが定めていない動作の点。一覧の形は run の文書と同じ。`--compiled` と `--java` では `null` で、警告は `errors` の行 |
 
 - 戻りコードが 0 でない（`-ignore-return-code` がない場合）か、単体テスト ルーチンのメッセージがあると、テスト ケースは failed です（GUID-338FFB06）。
 - `--compiled` と `--java` では各テスト ケースが別プロセスで実行され、その出力も文書に入ります。
@@ -376,3 +467,36 @@ run の終了コードは戻りコードなので、1、2、3 が戻りコード
 | 1 | 失敗またはエラーが 1 つ以上 | あり |
 | 36 | ソースに誤りがある | あり。診断を含み、テスト ケースはなし。読んだあとコンパイル（`--compiled`）や翻訳（`--java`）ができないときはなし |
 | 32、34、35、38、42 | 無効な引数、テスト スイートがない、そのテスト ケースがない、レポートを書けない、拒否されるもの | なし。理由は標準エラーに書かれる |
+
+## rules の文書
+
+方言の規則と、Pro\*COBOL を使う場合は有効なオプションです（[有効なオプション](input/procobol-options.md#procobol-in-force)）。抜粋：
+
+```json
+{
+  "version": 1,
+  "command": "rules",
+  "rules": [{ "key": "storage.address", "value": "4", "evidence": "manual", "file": "IBM" }],
+  "missing": [],
+  "pro_cobol": "26",
+  "options": [
+    { "name": "END_OF_FETCH", "value": "100", "source": "file", "file": "home/precomp/admin/pcbcfg.cfg", "line": 2, "by_mode": "ANSI" },
+    { "name": "NESTED", "value": "NO", "source": "command-line" }
+  ],
+  "files": [
+    {
+      "file": "p.cob",
+      "pro_cobol": "26",
+      "options": [{ "name": "NESTED", "value": "NO", "source": "command-line" }],
+      "inline": [{ "name": "MAXOPENCURSORS", "value": "20", "position": { "file": "p.cob", "line": 4, "column": 12, "copy": [] } }]
+    }
+  ],
+  "exit": 0
+}
+```
+
+- `rules`：`key`、`value`（TOML の書き方）、`evidence`（ファイルに記述がなければ `null`）、`file`。`missing`：値のない規則。どちらも `--project` を使わないときだけあります。
+- `pro_cobol`：Pro\*COBOL のバージョン。ほかのプリコンパイラを使う場合や、プリコンパイラを使わない場合は `null` で、`options` は空です。最上位のこの 2 つは `--project` を使わないときだけあり、`files` の中のものはソースごとです。
+- `options`：値の指定も既定値もないオプションの `value` は `null` です。`source`：`default`、`file`（`file` と `line` が付く）、`project`、`command-line`、`cobsql`。`by_mode`：値が MODE によるときの MODE の値で、`source` は MODE の出どころです。`unspecified`：値についてページどうしが食い違うとき、実行時に当たる点で、`USQ080` などです。このとき `value` は `null` です。
+- `files`：指定したソース。`--project` を使わないときは、Pro\*COBOL の場合だけ入ります。`inline`：ソースの `EXEC ORACLE OPTION` で、`position` の書き方はほかの文書と同じです。
+- `exit`：解析できないソースがあれば 1 で、`inline` に欠けがあるかもしれません。それ以外は 0 です。

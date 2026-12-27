@@ -30,7 +30,7 @@ pub(crate) fn programs(tree: &Rc<Tree>, model: &mut Model, rules: &Arc<Rules>, d
         for text in options.passed_over() {
             first.issue(Certainty::Remark, remarks::COBOL_DIR_REJECTED, tree, text.clone());
         }
-        // A directive of the source whose page has "$SET: No" (HRCDRHCDIR3T): lint PRT003.
+        // A directive of the source whose page has "$SET: No" (HRCDRHCDIR3T, HRCDRHCDIR1A): lint PRT003.
         for (at, text) in options.not_in_set() {
             first.issue(Certainty::Remark, remarks::NOT_IN_SET, at, text.clone());
         }
@@ -50,21 +50,26 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
                 directives.extend(all_below(&c, "directive").into_iter().filter(|d| constant_of_directive(d).is_some()));
             }
             // Those in it are for the programs in it as well.
-            let (settings, assigned, spaces_zero, dbcs_space_turned) = match parent {
+            let (settings, assigned, spaces_zero, dbcs_space_turned, boolean_literals) = match parent {
                 Some(p) => {
                     let parent = &model.programs[p];
-                    (parent.settings.clone(), parent.assigned.clone(), parent.spaces_zero.clone(), parent.dbcs_space_turned.clone())
+                    (parent.settings.clone(), parent.assigned.clone(), parent.spaces_zero.clone(), parent.dbcs_space_turned.clone(), parent.boolean_literals.clone())
                 }
                 None => {
-                    let (settings, assigned, changes, dbcs_space) = options.of_unit(&c);
+                    let (settings, assigned, changes, dbcs_space, binary_literals) = options.of_unit(&c);
                     let spaces_zero = crate::options::statements_with_spaces_zero(&c, settings.spaces_zero, &changes);
                     let dbcs_space_turned = crate::options::turned_dbcs_space(&c, settings.dbcs_space, &dbcs_space);
-                    (settings, Rc::new(assigned), Rc::new(spaces_zero), Rc::new(dbcs_space_turned))
+                    let boolean_literals = match settings.rules.has_micro_focus_bits() {
+                        true => crate::options::boolean_literals(&c, settings.binary_literals_are_boolean == Some(true), &binary_literals),
+                        false => Default::default(),
+                    };
+                    (settings, Rc::new(assigned), Rc::new(spaces_zero), Rc::new(dbcs_space_turned), Rc::new(boolean_literals))
                 }
             };
             let mut p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, settings, assigned, encodings, Precompiler { open_esql: model.open_esql, pro_cobol: model.pro_cobol });
             p.spaces_zero = spaces_zero;
             p.dbcs_space_turned = dbcs_space_turned;
+            p.boolean_literals = boolean_literals;
             p.refused.extend(options.refused());
             // COBSQL does not take object-oriented and nested programs (COBSQL (Known Issues), qzy1742952329320;
             // Database Access Preprocessors, pda1742952467598).
@@ -143,6 +148,7 @@ fn program(
         assigned,
         spaces_zero: Rc::default(),
         dbcs_space_turned: Rc::default(),
+        boolean_literals: Rc::default(),
         refused: Vec::new(),
         items: Vec::new(),
         conditions: Vec::new(),
@@ -160,6 +166,7 @@ fn program(
         entries: Vec::new(),
         pending: Vec::new(),
         prototyped: HashMap::new(),
+        has_first_prototype: false,
         issues: Vec::new(),
         gaps: Vec::new(),
         utf32_alphabets: Vec::new(),
@@ -351,18 +358,27 @@ impl Program {
         self.dynamic_items(before);
     }
 
-    /// [MF] The item of ASSIGN TO DYNAMIC which the program does not declare: "プログラムでデータ項目が明示的に
+    /// [MF] The item which ASSIGN names and the program does not declare: "プログラムでデータ項目が明示的に
     /// 宣言されていない場合は、PICTURE 句 PIC X(255) を使用して、コンパイラがデータ項目を自動的に作成します"
     /// (ファイル名の動的割り当て, BKFHFHNAMES005 of Enterprise Developer 11.0). It is in the working-storage section,
-    /// as an item of level 77 without VALUE.
+    /// as an item of level 77 without VALUE. So it is without DYNAMIC, unless ASSIGN"EXTERNAL" is on (the note of the same page;
+    /// HRCDRHCDIR1D), and after a device such as PRINTER or DISK, which is ignored before a name; not after FROM (HRLHLHPDF209: "If it is not explicitly
+    /// declared within the source element, your COBOL system declares it implicitly"). Of several names only the first counts
+    /// (the same page). COBOL 3.2 and Object COBOL 4.1, level 10, make it PIC X(65) (Dynamic File Assignment, System Reference Vol 1,
+    /// B2433-90044; 2.2.2 of fhname). No page tells the size in the levels before: the point UFI032, which the lowering decides, and
+    /// whose value for `unguaranteed` is the same PIC X(65).
+    ///
+    /// Where nothing else in the program has the word, [`Program::only_assigned`] tells what it stands for.
     fn dynamic_items(&mut self, before: &[Program]) {
         if self.settings.rules.run.variable_contents != Some(cobaltite_rules::VariableContents::MicroFocus) {
             return;
         }
+        let size = self.settings.rules.assigned_item_picture();
         for f in 0..self.files.len() {
             let Some(assign) = self.files[f].select.as_ref().and_then(|s| first_below(s, "assignToClause")) else { continue };
             let dynamic = assign.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("DYNAMIC"));
-            let Some(node) = assign.children_named("name").last().cloned().filter(|_| dynamic) else { continue };
+            let is_item = |n: &Rc<Tree>| dynamic || self.rules_of_assigned(n).run.assigns_to_items == Some(true);
+            let Some(node) = first_assigned(&assign, dynamic).filter(is_item) else { continue };
             let name = name_of(&node);
             if !is_word(&name) || self.names.contains_key(&name) || is_global_around(self.parent, before, &name) {
                 continue;
@@ -376,7 +392,7 @@ impl Program {
                 children: Vec::new(),
                 section: Section::WorkingStorage,
                 file: None,
-                picture: Some(made_up("X(255)")),
+                picture: Some(made_up(size)),
                 usage: Usage::Display,
                 sign: None,
                 occurs: None,
@@ -386,6 +402,7 @@ impl Program {
                 synchronized_itself: false,
                 utf32: false,
                 national_group: false,
+                bit_group: false,
                 justified: false,
                 blank_when_zero: false,
                 global: false,
@@ -622,6 +639,19 @@ fn assigned_item(assign: &Rc<Tree>) -> Option<Rc<Tree>> {
         Some(disk) => names(&disk, "dataName").filter(|_| !declares_itself(assign) && !disk.has_child("qualifier")),
         None => names(assign, "name"),
     }
+}
+
+/// [MF] The first name of an `assignToClause` or of the device in it, if it is a word without a qualifier which can be an item that
+/// the program does not declare.
+fn first_assigned(assign: &Rc<Tree>, dynamic: bool) -> Option<Rc<Tree>> {
+    let device = assign.child_named("diskClause");
+    if !dynamic && declares_itself(assign) || device.as_ref().is_some_and(declares_itself) {
+        return None;
+    }
+    let names = device.as_ref().unwrap_or(assign).children();
+    let mut names = names.into_iter().filter(|c| c.is_node() && matches!(c.name(), Some("name" | "dataName" | "literal" | "nonstopFileName" | "qualifier")));
+    let first = names.next().filter(|n| matches!(n.name(), Some("name" | "dataName")))?;
+    names.next().is_none_or(|n| !n.is_node_named("qualifier")).then_some(first)
 }
 
 fn declares_itself(node: &Rc<Tree>) -> bool {
@@ -900,6 +930,7 @@ impl DataBuilder<'_> {
                 synchronized_itself: false,
                 utf32: false,
                 national_group: false,
+                bit_group: false,
                 justified: false,
                 blank_when_zero: false,
                 global: false,
@@ -1410,6 +1441,7 @@ impl DataBuilder<'_> {
             synchronized: of.items[i].synchronized || synchronized,
             utf32: of.items[i].utf32 || utf32,
             national_group: of.items[i].national_group,
+            bit_group: of.items[i].bit_group,
             copy_of: Some(of.items[i].copy_of.unwrap_or((program, i))),
             ..of.items[i].clone()
         };
@@ -1435,6 +1467,7 @@ impl DataBuilder<'_> {
         to.synchronized_itself |= from.synchronized_itself;
         to.utf32 = utf32;
         to.national_group = from.national_group;
+        to.bit_group = from.bit_group;
         to.justified |= from.justified;
         to.blank_when_zero |= from.blank_when_zero;
         // Not for SAME AS.
@@ -1587,6 +1620,7 @@ impl DataBuilder<'_> {
             synchronized_itself: false,
             utf32: false,
             national_group: false,
+            bit_group: false,
             justified: false,
             blank_when_zero: false,
             global: of.global,
@@ -1728,7 +1762,13 @@ impl DataBuilder<'_> {
             Some(c) => name_of(&c).ends_with("NATIONAL"),
             None => parent.is_some_and(|i| self.p.items[i].national_group),
         };
-        let usage = own_usage.or(national_group.then_some(Usage::National)).or(inherited).unwrap_or(match picture.as_ref().map(|p| p.category) {
+        // [MF] "USAGE BIT is implied for the subject of the entry", and the groups in it are bit groups (HRLHLHPDF40V).
+        let bit_group = match clause("groupUsageClause") {
+            Some(c) => name_of(&c).ends_with("BIT") && self.p.settings.rules.has_micro_focus_bits(),
+            None => parent.is_some_and(|i| self.p.items[i].bit_group),
+        };
+        let of_group = if bit_group { Some(Usage::Bit) } else { national_group.then_some(Usage::National) };
+        let usage = own_usage.or(of_group).or(inherited).unwrap_or(match picture.as_ref().map(|p| p.category) {
             Some(Category::National) if self.p.settings.n_is_dbcs == Some(true) => Usage::Display1,
             // Under NCHAR an item whose picture has N with B, / or 0 is NCHAR-EDITED,
             // of class NCHAR like PIC N (HRLHLHEDBC0N, HRLHLHEDBC0O).
@@ -1773,6 +1813,7 @@ impl DataBuilder<'_> {
                 None => parent.is_some_and(|i| self.p.items[i].utf32),
             },
             national_group,
+            bit_group,
             synchronized: clause("synchronizedClause").is_some()
                 || parent.is_some_and(|i| self.p.items[i].synchronized),
             synchronized_itself: clause("synchronizedClause").is_some(),
@@ -2040,7 +2081,7 @@ fn oracle_options(node: &Rc<Tree>, refused: &mut Vec<(Rc<Tree>, String)>, releas
             _ if ONLY_HOW.contains(&name.as_str()) => only_how(&name, &value, release).err().map(|why| format!("EXEC ORACLE OPTION ({option}): {why}")),
             "ORACA" if matches!(value.as_str(), "YES" | "NO") => None,
             "ORACA" => Some(format!("EXEC ORACLE OPTION ({option}): ORACA={value} is neither YES nor NO (10.2, 14-24)")),
-            "COMP5" => Some(format!("EXEC ORACLE OPTION ({option}): {}", cobaltite_rules::oracle::COMP5_REFUSED)),
+            "COMP5" => Some(format!("EXEC ORACLE OPTION ({option}): {}", cobaltite_rules::oracle::COMP5_INLINE)),
             _ if not_inline(&name).is_some() => {
                 let page = not_inline(&name).unwrap_or_default();
                 Some(format!("not supported: EXEC ORACLE OPTION ({option}), as Pro*COBOL takes {name} only on its command line or in a configuration file (Pro*COBOL Programmer's Guide {page}): here --precompiler-option, or precompiler-options in a cobaltite.toml"))

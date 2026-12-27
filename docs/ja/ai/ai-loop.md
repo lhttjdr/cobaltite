@@ -13,6 +13,8 @@ AI が COBOL を開発するとき、`cobaltite` をフィードバックに使�
 [tools/ai-loop](../../../tools/ai-loop/README.md) にあり、下の数値は
 [tools/ai-loop/report/report.json](../../../tools/ai-loop/report/report.json) のもの（main b98159257、デバッグ ビルド）である。
 
+実行の前に `check --json --for run,compile,java` を使うと、この 3 つのコマンドが拒否するものがすべて、コードと位置とともに、何も実行せずにわかる。エージェントは、実行のたびに 1 つずつではなく、まとめて直せる。オブジェクト `for` は、コマンドごとに一覧が完全かどうかを示す。`--for` がなければ `check` は解析だけをし、実行できないものがあっても終了コードは変わらない。[run、compile、java が拒否するもの](../using/json.md#runcompilejava-が拒否するもの) を参照。
+
 ![AI 開発ループと増分インデックス](../../ai/ai-loop.svg)
 
 ループ：エージェントはプロジェクトを変更し、各コマンドの終了コードと JSON を読み、グラフを問い合わせる。`analyze --base` はベースとキーが異なる単位だけを書き出し、`changes.json` に列挙する。キーの中身は[単位、キー、マニフェスト](graph-export/units.md#単位キーマニフェスト)を参照。
@@ -211,6 +213,7 @@ ArcadeDB の起動は、設定付きのコンテナーがすでに動いてい�
   `check.layout.length` が 6 件、`check.names.undefined` が 3 件。12 件は `copy/ORDLINE.cpy` にあり、12 件とも `copy`
   がある（コピーする各プログラムの COPY 文、たとえば `ORD001.cbl` の行と桁）。15 件の位置はすべて相対パスと 1 始まりの
   行・桁を持ち、ID はすべて `check.<group>.<name>` の形。
+- 同じフェーズの `check --json --for run` はエラーを 7 件返す：4 本で `LINE-PRICE` が未定義、残りの 3 本では理解できないデータ記述項を 1 件ずつ。それらの結果にすぎない 61 件の拒否は `withheld` に数える。
 - `lint --json` は同じ 15 件を同じ ID・位置で返す（`check` の誤りは `lint` にも付く）。終了コード 1、`command` は `"lint"`。
 - `run --json` は `end: "not-run"`、終了コード 1、`run.program.not-executable` が 61 件。壊れた copybook をコピーする
   各プログラムの lowering エラーである。`cobaltite-ir` の修正前は、`copy/ORDLINE.cpy` にある 12 件に `copy` がなかった。
@@ -381,6 +384,10 @@ page tells whether the runner looks in other programs`。すべてのテスト�
 | 同じく `--project` なし（オプション） | | 0.74、79 MB | 1.74、85 MB | 5.22、191 MB |
 | 1 本の `lint --json --project .` | | 1.13 | 2.21 | 6.00 |
 | 全プログラムの `check --json --project .` | 1.77、1.6 GB | 4.09、4.5 GB（64 本） | 2.49、685 MB（8） | 5.72、444 MB（2） |
+| 1 本の `check --json --for run` | 0.91（1.8 倍） | 2.06（2.0） | 7.92（2.2） | 13.7（2.3） |
+| 1 本の `check --json --for run,compile,java` | 1.38（2.8） | 3.15（3.1） | 13.2（3.6） | 19.9（3.3） |
+| 全プログラムの `check --json --for run` | 1.13（2.3） | 49.7（23）（64 本） | 36.8（6.9）（8） | 21.2（3.2）（2） |
+| 全プログラムの `check --json --for run,compile,java` | 1.82（3.7） | 146（66）（64 本） | 72.4（14）（8） | 34.4（5.2）（2） |
 | プロジェクトの `analyze` | | 8.2、1.5 GB | 16.9、5.3 GB | 533、12.3 GB |
 | 1 本を変えた後の `analyze --base` | | 1.76、238 MB | 12.8、738 MB | 529、5.1 GB |
 | バッチの `run --json` | 0.53 | | | |
@@ -388,6 +395,8 @@ page tells whether the runner looks in other programs`。すべてのテスト�
 | 32 のエージェントが同時に 1 本ずつ `check`（最も遅いもの） | | 1.36 | 2.29 | 5.75 |
 
 - 文法の構築は各プロセスで 0.31 s と 68 MB。測定時、`check` と `lint` は `--project` のとき 2 回作っていた（2 のあとは 1 回）：`cmd_semantic` でオプション用に 1 回、`reading::Reading` の各スレッドが作る `Session::default()` でもう 1 回。これが最初の 2 行の差 0.34 s で、3,000 行のプログラムのチェックの 3 分の 1、そして 64 スレッドで 64 本をチェックしたときの 4.5 GB。
+- `--for` の 4 行の括弧内は、同じファイルの普通の `check --json --project .` の何倍かかるかを示す。両者は交互に測り、その間マシンではほかのビルドとテストも動いていたので、秒数より倍率のほうが意味がある。
+- 1 本のプログラムでは、`--for` は普通の check の 2 から 4 倍かかる。ファイルは並行ではなく 1 つずつ読み直すので、プロジェクト全体では倍率がプログラムの数とともに増える。編集の後は、変えたプログラムと必要なコマンドだけを書けばよい。
 - `analyze --base` はすでに変わった単位だけを計算し直す。その費用はその単位のグラフ。
 - このマシンでは、並行するエージェントは互いを遅くしない。
 - 実際の大きさの解析のメモリーは足りる：[performance.md](../execution/performance.md#実際の大きさのプログラムのメモリー2026-12-22) を参照。

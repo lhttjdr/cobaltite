@@ -468,8 +468,8 @@ pub fn file(
         Some(path) => PathBuf::from(path),
         None => {
             let Some(folder) = found("COBDIR").map(|f| f.to_string_lossy().into_owned()) else { return Ok(None) };
-            let (windows_file, unix_file) = (PathBuf::from(format!("{folder}\\cobopt.cfg")), Path::new(&folder).join("etc").join("cobconfig"));
-            let file_32 = Path::new(&folder).join("cobconfig");
+            let (windows_file, unix_file) = (PathBuf::from(format!("{folder}\\cobopt.cfg")), PathBuf::from(format!("{folder}/etc/cobconfig")));
+            let file_32 = PathBuf::from(format!("{folder}/cobconfig"));
             let missing = |f: &Path| read(f).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound);
             let there = |files: &[&PathBuf]| files.iter().find(|f| read(f).is_ok()).map(|f| f.display().to_string());
             match (edition, windows) {

@@ -89,6 +89,10 @@ const RECURSIVE_WITH: Form = oracle("the recursive WITH (a list of columns after
 const WITH_FUNCTION: Form = oracle("FUNCTION and PROCEDURE in WITH", "12.1", "\"Changes in This Release\" and plsql_declarations of SELECT, 19-17 of the SQL Language Reference 12.1");
 const LATERAL: Form = oracle("LATERAL", "12.1", "\"Changes in This Release\" and LATERAL of SELECT, 19-22 of the SQL Language Reference 12.1");
 const APPLY: Form = oracle("CROSS APPLY and OUTER APPLY", "12.1", "\"Changes in This Release\" and cross_outer_apply_clause of SELECT, 19-32 of the SQL Language Reference 12.1");
+const VALID_TIME: Form = oracle("PERIOD FOR in the flashback query (Temporal Validity)", "12.1", "flashback_query_clause::= of SELECT, 19-7 of the SQL Language Reference 12.1");
+const PARTITION_FOR: Form = oracle("PARTITION FOR and SUBPARTITION FOR", "11.1", "partition_extension_clause::= of DELETE, 17-26 of the SQL Language Reference 11.1");
+const TABLE_VALUES: Form = oracle("VALUES as a table (the table value constructor)", "23", "values_clause::= of SELECT, page 48 of chapter 19 of the SQL Language Reference 23ai");
+pub(super) const TABLE_FUNCTION: Form = oracle("a table function in FROM without TABLE", "18", "\"The TABLE operator is optional\", 12-56 of the PL/SQL Language Reference 18");
 const ROW_LIMITING: Form = oracle("OFFSET and FETCH FIRST or NEXT in a query", "12.1", "\"Changes in This Release\" and row_limiting_clause of SELECT, 19-41 of the SQL Language Reference 12.1");
 const MATCH_RECOGNIZE: Form = oracle("MATCH_RECOGNIZE", "12.1", "\"Changes in This Release\" and row_pattern_clause of SELECT, 19-44 of the SQL Language Reference 12.1");
 const WINDOW: Form = oracle("the WINDOW clause", "20", "\"What's New\", p. xxxii, of the SQL Language Reference 20c: window_clause of SELECT");
@@ -98,6 +102,7 @@ const DIRECT_JOIN: Form = oracle("FROM or USING of UPDATE and DELETE (direct joi
 const OLD_NEW: Form = oracle("OLD and NEW in RETURNING", "23", "returning_clause::= of UPDATE, page 154 of chapter 19 of the SQL Language Reference 23ai");
 const GROUP_BY_ALL: Form = oracle("GROUP BY ALL", "23", "group_by_clause of SELECT, page 86 of chapter 19 of the SQL Language Reference 23ai");
 const QUALIFY: Form = oracle("QUALIFY", "26", "qualify_clause::= of SELECT, page 58 of chapter 19 of the SQL Language Reference 26ai");
+const JOIN_TO_ONE: Form = oracle("JOIN TO ONE", "26", "join_to_one_clause::= of SELECT, page 47 of chapter 19 of the SQL Language Reference 26ai");
 const CONTAINERS: Form = oracle("CONTAINERS", "12.1", "\"Changes in This Release\" and containers_clause::= of table_reference of SELECT, 19-6 and 19-9 of the SQL Language Reference 12.1");
 const SHARDS: Form = oracle("SHARDS", "18", "\"Changes in This Release\", p. xxxii, and shards_clause of SELECT, 19-47 of the SQL Language Reference 18");
 const HIERARCHIES: Form = oracle("HIERARCHIES of an analytic view", "12.2", "query_table_expression::= of SELECT, 19-43 of the SQL Language Reference 12.2");
@@ -546,6 +551,9 @@ pub(super) fn forms(statement: &Rc<Tree>) -> Vec<(TokenRef, &'static Form)> {
             "INSERT" if i == start && matches!(word(i + 1), "ALL" | "FIRST") => out.push(here(&INSERT_ALL)),
             "AS" if word(i + 1) == "OF" && matches!(word(i + 2), "SCN" | "TIMESTAMP") => out.push(here(&FLASHBACK)),
             "VERSIONS" if word(i + 1) == "BETWEEN" => out.push(here(&VERSIONS)),
+            "PERIOD" if word(i + 1) == "FOR" && i > 0 && matches!(word(i - 1), "OF" | "VERSIONS") => out.push(here(&VALID_TIME)),
+            "PARTITION" | "SUBPARTITION" if word(i + 1) == "FOR" && word(i + 2) == "(" => out.push(here(&PARTITION_FOR)),
+            "VALUES" if i > 1 && word(i - 1) == "(" && matches!(word(i - 2), "FROM" | "JOIN" | "APPLY" | "AS" | ",") => out.push(here(&TABLE_VALUES)),
             "MODEL" if (i + 1..l.len()).any(|j| word(j) == "DIMENSION" && word(j + 1) == "BY") => out.push(here(&MODEL)),
             "CONNECT" if word(i + 1) == "BY" && word(i + 2) == "NOCYCLE" => out.push(here(&NOCYCLE)),
             "CONNECT_BY_ROOT" => out.push(here(&CONNECT_BY_ROOT)),
@@ -553,6 +561,7 @@ pub(super) fn forms(statement: &Rc<Tree>) -> Vec<(TokenRef, &'static Form)> {
             "PIVOT" if matches!(word(i + 1), "(" | "XML") => out.push(here(&PIVOT)),
             "UNPIVOT" if matches!(word(i + 1), "(" | "INCLUDE" | "EXCLUDE") => out.push(here(&PIVOT)),
             "SKIP" if word(i + 1) == "LOCKED" => out.push(here(&SKIP_LOCKED)),
+            "JOIN" if word(i + 1) == "TO" && word(i + 2) == "ONE" && word(i + 3) == "(" => out.push(here(&JOIN_TO_ONE)),
             "LATERAL" if word(i + 1) == "(" => out.push(here(&LATERAL)),
             "CROSS" | "OUTER" if word(i + 1) == "APPLY" => out.push(here(&APPLY)),
             // Not the FETCH statement of the precompiler (FETCH NEXT C, FETCH NEXT ROWSET FROM C FOR n

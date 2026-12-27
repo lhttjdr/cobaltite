@@ -1,0 +1,39 @@
+id: lhxmls01
+page: lhxmls01 XML Syntax - SELECT Clause
+versions: 5.1
+# net-express-5.1-wp1 and server-express-5.1-wp2: the same bytes; the Japanese Server Express 5.1 draws the picture of 2.1
+place: source
+template: $SET PREPROCESS(PREXML) ENDP
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: {}.
+template: DATA DIVISION.
+template: FILE SECTION.
+template: XD FN1.
+template: 01 R1 PIC X.
+template: WORKING-STORAGE SECTION.
+template: 01 DN1 PIC X(10).
+template: 01 DN2 PIC X(10).
+template: 01 DN3 PIC 9(4).
+template: 01 DN4 PIC X(10).
+template: 01 DN5 PIC S9(9).
+template: 01 PTR1 USAGE POINTER.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+icons: MF | the XML syntax extensions
+known: SELECT FN1 ASSIGN LINE ADVANCING "LIT1" ORGANIZATION XML STATUS DN5 | MF:SX4.0SP2,MF:NE5.0 flagged (sourced) | LINE ADVANCING [FILE] before the name of the file is in the ASSIGN of any sequential file (lhpdf206 of Server Express 4.0 SP2, page lhpdf209)
+---
+SELECT file-name-1 ASSIGN [ TO ]
+  [ [ NOT ] LINE [ ADVANCING ] ]
+  { literal-1 | data-name-1 | ADDRESS [ OF ] data-name-2 | pointer-name-1 LENGTH [ IS ] data-name-3 }
+  ORGANIZATION [ IS ] XML
+  [ DOCUMENT-TYPE [ IS ] { [ EXTERNAL ] { literal-2 | data-name-4 } | OMITTED } ]
+  [ CHECK [ VALIDITY ] [ ON ] { INPUT | OUTPUT } ] ...
+  [ FILE ] STATUS [ IS ] data-name-5

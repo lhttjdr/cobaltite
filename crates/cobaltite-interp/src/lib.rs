@@ -183,6 +183,21 @@ pub fn run_counted_shared<'a>(programs: &'a [Program], world: World<'a>, coverag
     m.finish(result)
 }
 
+/// What a run of these programs refuses before the first statement because of the programs alone, whichever of them starts
+/// it, for `cobaltite check --for run`: for each the index of the program, the position and why. A run ends with the first.
+pub fn refused(programs: &[Program]) -> Vec<(usize, Position, String)> {
+    let mut out = Vec::new();
+    // The calling and the called program have the same CHARSET (prnals 8.11 of Server Express 2.0).
+    for (i, p) in programs.iter().enumerate().filter(|(_, p)| p.ebcdic != programs[0].ebcdic) {
+        let text = format!("{} and {} have different characters, CHARSET\"EBCDIC\" and CHARSET\"ASCII\", which programs of the same run cannot", programs[0].name, p.name);
+        out.push((i, Position::default(), text));
+    }
+    out.extend(undefined::refused_calls(programs));
+    // [MF] The call conventions of a CALL and of what it calls (HRLHLHPDF804, HHMXCHMIXL19).
+    out.extend(cobaltite_ir::refused_calls(programs, &description::services::refused_with_1024));
+    out
+}
+
 /// The machine for the first program, which is loaded, with the parameters of its PROCEDURE
 /// DIVISION, before it is executed.
 fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, Failure> {
@@ -248,16 +263,7 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
             }
         }
     }
-    // The calling and the called program have the same CHARSET (prnals 8.11 of Server Express 2.0).
-    if let Some(program) = programs.iter().position(|p| p.ebcdic != programs[0].ebcdic) {
-        let text = format!("{} and {} have different characters, CHARSET\"EBCDIC\" and CHARSET\"ASCII\", which programs of the same run cannot", programs[0].name, programs[program].name);
-        return Err(Failure::Program { program, position: Position::default(), text });
-    }
-    if let Some((program, position, text)) = undefined::refused_call(&programs) {
-        return Err(Failure::Program { program, position, text });
-    }
-    // [MF] The call conventions of a CALL and of what it calls (HRLHLHPDF804, HHMXCHMIXL19).
-    if let Some((program, position, text)) = cobaltite_ir::refused_call(&programs, &description::services::refused_with_1024) {
+    if let Some((program, position, text)) = refused(programs).into_iter().next() {
         return Err(Failure::Program { program, position, text });
     }
     cobaltite_runtime::charset::set(if programs.first().is_some_and(|p| p.ebcdic) { cobaltite_runtime::charset::Charset::Ebcdic } else { cobaltite_runtime::charset::Charset::Ascii });
@@ -330,7 +336,7 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
     let forgetting = programs.iter().map(undefined::forgetting).collect();
-    Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_nulls: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, group: None, service_areas: Vec::new(), failed_inside: None }
+    Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_nulls: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
 }
 
 impl Machine<'_> {
@@ -509,6 +515,8 @@ struct Machine<'a> {
     others_open: Vec<files::OpenFile>,
     /// While a service program of OpenTP1 is executed: how many programs had not come back before it.
     serving: Option<usize>,
+    /// The service program of XATMI has called TPRETURN, and has only to come back.
+    has_given_back: bool,
     /// The service group of OpenTP1 whose process it is, if it is not the run itself.
     group: Option<String>,
     /// The data areas which OpenTP1 passes to the service program which is executed.
@@ -623,6 +631,9 @@ impl<'a> Machine<'a> {
         loop {
             let id = self.current.program;
             let block = &self.programs[id].blocks[at];
+            if self.has_given_back {
+                self.after_tpreturn(block).map_err(|(p, position)| p.at(id, position))?;
+            }
             // [MF] SPZERO is compiled into each statement (HRCDRHCDIR64: Phase Both, $SET Any), so it is set again
             // after anything which can run other statements.
             for (operation, position) in &block.operations {
@@ -1326,10 +1337,10 @@ impl<'a> Machine<'a> {
     /// [`cobaltite_runtime::performs`].
     fn returned(&mut self, procedure: ProcedureId) -> Option<Performed> {
         let performs = &mut self.current.performs;
-        if self.programs[self.current.program].buckets.is_none() {
+        let Some(buckets) = &self.programs[self.current.program].buckets else {
             return performs.pop_if(|p| p.last == procedure);
-        }
-        let i = performs.iter().rposition(|p| p.last == procedure)?;
+        };
+        let i = buckets.returning(performs.iter().map(|p| p.last), procedure)?;
         Some(performs.remove(i))
     }
 
@@ -1711,14 +1722,18 @@ impl<'a> Machine<'a> {
                     {
                         return Err(Problem::Text(cobaltite_runtime::comp_overflow_text(&t.name)));
                     }
-                    self.defines(&range);
+                    // [MF] A bit item changes only its own bits: what is not known of the others of its bytes stays so.
+                    if !matches!(&*t.kind, Kind::Bits(b) if !b.is_whole()) {
+                        self.defines(&range);
+                    }
                     let byte_moves = self.programs[self.current.program].byte_moves;
                     if let (true, Operand::Item(p)) = (moved_over, from) {
                         return Err(Problem::Text(cobaltite_runtime::moved_over(&p.name)));
                     }
                     let overlap = match (byte_moves, from) {
+                        // Where it was: an earlier target can have changed a subscript of it.
                         (Some(_), Operand::Item(p)) => {
-                            let at = self.range(p)?;
+                            let at = source_at.clone().expect("an item has a place");
                             cobaltite_runtime::forward_overlap(&p.kind, at.clone(), &t.kind, range.start).map(|d| (at, d, p))
                         }
                         _ => None,
@@ -1810,6 +1825,7 @@ impl<'a> Machine<'a> {
             Operation::Allocate { size, first, pieces, to } => self.allocate(size, first.as_ref(), pieces, to)?,
             Operation::Free { pointer } => self.free(pointer)?,
             Operation::Unlock { file, open_needed } => self.unlock(*file, *open_needed)?,
+            Operation::FreeRecordLocks => self.files.iter_mut().for_each(|c| c.free_locks()),
             Operation::ForgetException => self.forget_exception(),
             Operation::Switch { number, on } => {
                 *self.switch_of_program(*number) = Some(*on);
@@ -1845,7 +1861,7 @@ impl<'a> Machine<'a> {
                 self.current_program().altered.insert(*paragraph, *to);
             }
             Operation::Close { file, how } => self.close(*file, *how)?,
-            Operation::Read { file, by, handled } => self.read(*file, *by, *handled)?,
+            Operation::Read { file, by, handled, lock } => self.read(*file, *by, *handled, *lock)?,
             Operation::Write { file, record, advance, before, handled } => {
                 self.write(*file, record, advance.as_ref(), *before, *handled)?;
             }

@@ -279,6 +279,10 @@ struct Ran {
     error: Option<serde_json::Value>,
     output: Vec<u8>,
     errors: Vec<u8>,
+    /// For `--json`: the points of behaviour no manual settles which the test case reached and a
+    /// level accepted, as in the document of run; null when it ran as a process of its own, whose
+    /// warnings are in `errors`.
+    unspecified: serde_json::Value,
 }
 
 /// What came of the calls of a test case, as [`cobaltite_interp::Called`] has it, however it ran.
@@ -315,9 +319,13 @@ fn run_one(all: &Lowered, case: TestCase, runner: &Runner, counting: &mut Option
     drop((out, errors));
     // The points of behaviour no manual settles which the test case reached and accepted, as `cobaltite run` tells them.
     let reached = cobaltite_interp::reached();
-    if runner.json.is_none() {
-        cobaltite_cli::unspecified::lines(&reached).iter().for_each(|l| eprintln!("{l}"));
-    }
+    let unspecified = match &runner.json {
+        Some(paths) => cobaltite_cli::unspecified::reached(&reached, |(program, position)| all.json_position(paths, *program, position)),
+        None => {
+            cobaltite_cli::unspecified::lines(&reached).iter().for_each(|l| eprintln!("{l}"));
+            serde_json::Value::Null
+        }
+    };
     // Also when the test case failed or errored, as `run --coverage` writes whatever the end.
     if let Some(agent) = counting {
         let counted = crate::coverage::counted(&all.programs, &all.sources, &all.texts, &all.ids, &counts, Some(&session_of(agent, &case)));
@@ -332,7 +340,7 @@ fn run_one(all: &Lowered, case: TestCase, runner: &Runner, counting: &mut Option
     };
     let calls = Calls { came: called.came, failure, asserted: called.asserted, failure_at };
     let mut ran = judge(all, case, calls, millis, started, runner)?;
-    (ran.output, ran.errors) = (written, written_errors);
+    (ran.output, ran.errors, ran.unspecified) = (written, written_errors, unspecified);
     Ok(ran)
 }
 
@@ -354,7 +362,7 @@ fn judge(all: &Lowered, case: TestCase, called: Calls, millis: u128, started: co
         // The code of a point of behaviour no manual settles which the run refused, also of Java (docs/using/json.md).
         let id = cobaltite_rules::unspecified::registry().named_in(&text).map(|p| p.code.as_str());
         let error = Some(serde_json::json!({ "text": plain, "id": id, "position": at }));
-        return Ok(Ran { case, outcome: Outcome::Errored(text), millis, started, error, output: Vec::new(), errors: Vec::new() });
+        return Ok(Ran { case, outcome: Outcome::Errored(text), millis, started, error, output: Vec::new(), errors: Vec::new(), unspecified: serde_json::Value::Null });
     }
     for (i, came) in called.came.iter().enumerate() {
         if let Came::Back(code) = came {
@@ -372,7 +380,7 @@ fn judge(all: &Lowered, case: TestCase, called: Calls, millis: u128, started: co
     let messages: Vec<String> = called.asserted.into_iter().map(|(_, m)| String::from_utf8_lossy(&m).into_owned()).collect();
     let fails = (code != 0 && !runner.ignore_return_code) || !messages.is_empty();
     let outcome = if fails { Outcome::Failed(code, messages) } else { Outcome::Passed(code) };
-    Ok(Ran { case, outcome, millis, started, error: None, output: Vec::new(), errors: Vec::new() })
+    Ok(Ran { case, outcome, millis, started, error: None, output: Vec::new(), errors: Vec::new(), unspecified: serde_json::Value::Null })
 }
 
 pub fn cmd_test(args: &[String]) -> ExitCode {
@@ -542,6 +550,7 @@ fn document(o: &crate::Options, sink: Sink, ran: &[Ran], code: u8) -> Result<Exi
             case.insert("millis".into(), (r.millis as u64).into());
             json::written(&mut case, "output", &r.output);
             json::written(&mut case, "errors", &r.errors);
+            case.insert("unspecified".into(), r.unspecified.clone());
             serde_json::Value::Object(case)
         })
         .collect();

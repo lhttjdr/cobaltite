@@ -106,6 +106,7 @@ Since 2026-12-22 `.claude/` is in git (agents, rules, ledger), except `settings.
 - The box is started only for a round with tests due, and stopped as soon as the batch is done; never kept up to reach the 3 h limit. A round that finishes early ends early.
 - Collect first, then one round (user, 2026-12-26: "利用率很关键，要攒够任务，集中处理"): tasks are written, self-checked and reviewed without the box; a round is proposed only when about 8 tasks or more wait for tests (or the user asks), all tests start at once, and the batch merge test follows directly. Never for one or two tasks.
 - Before a task moves to `done/`, every follow-up its report names ("needs a task", "possible task", Open, Notes for others) is a task of its own or is settled in one line of its Log. No finished task keeps open work.
+- A task made from a note in an old report or a doc is checked against the current code first (2026-12-26: 6 of 19 were done already).
 - Low load is a reason to stop (user, 2026-12-26): when the merge test is done and only one or two small test runs are left (CPU mostly idle), the PM stops the box at once and moves the rest to the next round. New tasks are not sent to the box near the end of a round; tests are collected so that they run together.
 - Only the PM runs `box.sh down` (2026-12-23: an agent took the box down while two other tasks still needed it). Agents leave the box up and remove their own line from `ec2.md`.
 - Before asking the user to start a box the PM states the expected hours and cost (Spot c7a.32xlarge, Tokyo: about $1.9–2.6 per hour plus 10% tax).

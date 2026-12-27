@@ -6,7 +6,7 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{Decimal, Number, Repr, Signs};
 use cobaltite_semantics as sem;
-use sem::prototypes::{Binary, Delimited, Derived};
+use sem::prototypes::{Binary, Delimited, Derived, Formal};
 use sem::{Category, Certainty, Usage};
 
 use crate::calls::By;
@@ -14,6 +14,11 @@ use crate::lower::Lowerer;
 use crate::operands::Value;
 use crate::syntax::{error, only, position, text_of, unsupported, Result};
 use crate::*;
+
+/// All that the bytes of a binary number hold, not what its picture tells.
+fn whole(n: &Number, is_little: bool, size: usize) -> Rc<Kind> {
+    Rc::new(Kind::Number(Number { repr: Repr::Wrapped { is_little }, digits: Number::digits_held(size), scale: 0, signed: n.signed, signs: Signs::Ascii }))
+}
 
 /// What was found wrong or not understood in a prototype, as `Lowerer::check` has it for the other programs.
 pub(crate) fn errors(p: &sem::Program) -> Vec<Error> {
@@ -66,6 +71,9 @@ impl Lowerer<'_> {
         }
         if let Some(binary) = &derived.binary {
             return self.binary_argument(&node, binary, s);
+        }
+        if let Some(formal) = &derived.converted {
+            return self.converted_argument(&node, formal, s);
         }
         if let Some(size) = derived.size {
             self.needs("run.by-value", &node)?;
@@ -147,6 +155,44 @@ impl Lowerer<'_> {
         Ok(argument)
     }
 
+    /// An argument BY CONTENT of CALL ... AS which is not described as the parameter: what is passed is described as the
+    /// parameter, and gets the argument by a COMPUTE without ROUNDED if the parameter is numeric, else by a MOVE (HRLHLHDPF602,
+    /// general rules of formats 1 and 3; HRLHLHPDF620S005).
+    fn converted_argument(&mut self, node: &Rc<Tree>, formal: &Formal, s: &Tree) -> Result<Argument> {
+        let kind = self.kind_of_formal(formal).or_else(|why| error(node, format!("not supported: {} as an argument of CALL by the header of the program, whose parameter {why}", text_of(node))))?;
+        let is_number = matches!(kind, Kind::Number(_));
+        let Value::Operand(from) = self.value(node)? else { return unsupported(node) };
+        let place = Place { kind: Rc::new(kind), ..self.temporary(&text_of(node), formal.size as usize) };
+        self.for_the_call(&place);
+        if is_number {
+            let value = match from {
+                Operand::Figurative(Figurative::Zero) => Expression::Number(Decimal::new(0, 0)),
+                Operand::Number(n, _) => Expression::Number(n),
+                Operand::Item(p) if matches!(&*p.kind, Kind::Number(_)) => Expression::Item(p),
+                _ => return unsupported(node),
+            };
+            self.assign(place.clone(), value, s);
+        } else {
+            self.move_to(from, vec![(place.clone(), node.clone())], s)?;
+        }
+        self.prototype_copies.push(position(node));
+        Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true, null: false })
+    }
+
+    /// The kind of a parameter of another program, as `kind_of` has it for an item.
+    fn kind_of_formal(&self, formal: &Formal) -> std::result::Result<Kind, String> {
+        let Some(picture) = &formal.picture else { return Err(format!("has USAGE {:?} and no picture", formal.usage)) };
+        let repr = match formal.usage {
+            Usage::Display => Repr::Zoned(crate::lower::sign_place(formal.sign)),
+            Usage::Packed => Repr::Packed,
+            Usage::Binary | Usage::NativeBinary | Usage::CompX if !formal.blank_when_zero && self.rules.wraps_binaries => {
+                return self.kind_of_parameter(&Binary { usage: formal.usage.clone(), picture: picture.clone(), size: formal.size });
+            }
+            _ => return Err(format!("has USAGE {:?}", formal.usage)),
+        };
+        self.kind_by_picture(picture, repr, formal.blank_when_zero, formal.justified)
+    }
+
     /// A binary item BY VALUE for a binary parameter of another size or usage: with PROTOTYPE"RELAXED", the default, "If the value
     /// is too large, it is truncated" (HRCDRHCDIR7K). What is passed is described as the parameter.
     fn binary_argument(&mut self, node: &Rc<Tree>, binary: &Binary, s: &Tree) -> Result<Argument> {
@@ -162,16 +208,77 @@ impl Lowerer<'_> {
         let kind = self.kind_of_parameter(binary).or_else(|why| error(node, format!("not supported: the parameter of the call prototype {why}")))?;
         let Kind::Number(parameter) = kind else { return unsupported(node) };
         let Some(is_little) = cobaltite_runtime::is_little(&parameter) else { return unsupported(node) };
-        // All that the bytes hold, not what the pictures tell.
-        let whole = |n: &Number, is_little: bool, size: usize| {
-            Rc::new(Kind::Number(Number { repr: Repr::Wrapped { is_little }, digits: Number::digits_held(size), scale: 0, signed: n.signed, signs: Signs::Ascii }))
-        };
         let from = Operand::Item(Place { kind: whole(&own, own_is_little, from.size), ..from });
         let mut argument = self.copied(node, size, whole(&parameter, is_little, size), from, Passing::Reference, s);
         argument.place.kind = Rc::new(kind);
         argument.passing = Passing::Value(Operand::Item(argument.place.clone()));
         self.prototype_copies.push(position(node));
         Ok(argument)
+    }
+
+    /// A binary item after RETURNING where the prototype has one of another size or usage, with PROTOTYPE"RELAXED", the default: "If
+    /// the value is too large, it is truncated" (HRCDRHCDIR7K). What the program gets is a place described as the one of the
+    /// prototype, with the value of the item, as both are the same storage (HRLHLHDPF602). That place, and what stores in the item
+    /// what is in it when the program has come back.
+    pub(crate) fn prototyped_returning(&mut self, to: &Place, binary: &Binary, is_first: bool, s: &Tree) -> Result<(Place, Operation)> {
+        let giving = s.child_named("giving");
+        let node = giving.as_deref().unwrap_or(s);
+        self.needs("run.comp-5", node)?;
+        let what = format!("{} of a CALL whose call prototype has a binary item of another size or usage there (HRCDRHCDIR7K)", text_of(node));
+        if is_first {
+            return error(node, format!("not supported: {what}, with the call convention 1024, by which it is the first parameter (HHMXCHMIXL19)"));
+        }
+        let (size, area) = (binary.size as usize, self.address_size().unwrap_or(0));
+        if to.size > area || size > area {
+            return error(node, format!("not supported: {what}, as one of the two has more than {area} bytes, the most which that page allows"));
+        }
+        let Kind::Number(own) = *to.kind else { return unsupported(node) };
+        let kind = self.kind_of_parameter(binary).or_else(|why| error(node, format!("not supported: the item after RETURNING of the call prototype {why}")))?;
+        let Kind::Number(parameter) = kind else { return unsupported(node) };
+        let Some((own_is_little, is_little)) = cobaltite_runtime::is_little(&own).zip(cobaltite_runtime::is_little(&parameter)) else { return unsupported(node) };
+        if matches!(to.area, Area::Based(_) | Area::OuterBased(..)) {
+            return error(node, format!("not supported: {what}, as a pointer tells where {} is, which the program can change", to.name));
+        }
+        let to = &self.settled(to, s);
+        let place = Place { kind: Rc::new(kind), ..self.temporary(&to.name, size) };
+        self.for_the_call(&place);
+        let there = Place { kind: whole(&parameter, is_little, size), ..place.clone() };
+        let here = Place { kind: whole(&own, own_is_little, to.size), ..to.clone() };
+        self.add(Operation::Move { from: Operand::Item(here.clone()), to: vec![there.clone()] }, s);
+        self.prototype_copies.push(position(node));
+        Ok((place, Operation::Move { from: Operand::Item(there), to: vec![here] }))
+    }
+
+    /// The same place, whose subscripts and counts of OCCURS DEPENDING ON are what they are now: the item of RETURNING is
+    /// where it was at the CALL, whatever the program changes (HRLHLHDPF602).
+    fn settled(&mut self, to: &Place, s: &Tree) -> Place {
+        let mut to = to.clone();
+        for subscript in &mut to.subscripts {
+            self.settle(&mut subscript.value, s);
+        }
+        if let Some(slides) = &mut to.slides {
+            slides.before.iter_mut().chain(slides.strides.iter_mut().flatten()).chain(&mut slides.size).for_each(|c| self.settle_cut(c, s));
+        }
+        if let Some(cut) = &mut to.cut {
+            self.settle_cut(cut, s);
+        }
+        to
+    }
+
+    fn settle_cut(&mut self, cut: &mut Cut, s: &Tree) {
+        self.settle(&mut cut.count, s);
+        cut.within.iter_mut().for_each(|c| self.settle_cut(c, s));
+    }
+
+    fn settle(&mut self, value: &mut Expression, s: &Tree) {
+        if matches!(value, Expression::Number(_)) {
+            return;
+        }
+        let kind = Rc::new(Kind::Number(self.native(18)));
+        let now = Place { kind, ..self.temporary("a subscript", 8) };
+        self.for_the_call(&now);
+        let then = std::mem::replace(value, Expression::Item(now.clone()));
+        self.assign(now, then, s);
     }
 
     /// The kind of a parameter of the prototype, which is an item of another program, as `kind_of` has it for an item.

@@ -341,6 +341,8 @@ fn encodings_do_not_mix() {
 
 #[test]
 fn oracle_copybooks_unless_the_project_has_its_own() {
+    // Not with the configuration file of an Oracle of this machine; no other test here has Pro*COBOL.
+    std::env::remove_var("ORACLE_HOME");
     let program = "       IDENTIFICATION DIVISION.
        PROGRAM-ID. ORA.
        DATA DIVISION.
@@ -551,8 +553,7 @@ fn opentp1_copybooks() {
            CALL 'TPACALL' USING TPSVCDEF-REC TPTYPE-REC TRN-AREA
                TPSTATUS-REC.
            IF TP-STATUS = 0 AND TX-IN-TRAN SET TPSUCCESS TO TRUE.
-           CALL 'TPRETURN' USING TPSVCRET-REC.
-           GOBACK.
+           COPY TPRETURN REPLACING DATA-REC BY TRN-AREA.
 ";
     let f = Folder::new(
         "opentp1",

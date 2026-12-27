@@ -1,0 +1,12 @@
+id: lhpdfc53
+page: lhpdfc03 The SET Statement, data
+versions: 5.1
+# net-express-5.1-wp1 and server-express-5.1-wp2: the same bytes
+# the syntax of GUID-CAD90412@3.0: no =, and one receiving item
+place: procedure
+template: {}.
+icons: NET | the box around the format
+note: The drawing has identifier-17, identifier-18 and arithmetic-expression-1; numbered here as in GUID-CAD90412.
+known: SET ID18 TO ID19 2 + 3 | MF:NE5.1 accepted (slip) | the ellipsis after the values has no meaning with one receiving item, as in lrpdfc53 of 3.0; the grammar takes one value
+---
+SET identifier-18 TO { identifier-19 | literal-3 | arithmetic-expression-3 } ...

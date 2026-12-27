@@ -229,6 +229,7 @@ impl<'a> Translator<'a> {
     }
 
     fn statement_with_place(&mut self, s: &Rc<Tree>) -> Result<Reach> {
+        self.given_before(s);
         self.reach_before(s)?;
         self.undefined_before(s)?;
         self.unknown_before(s)?;
@@ -265,6 +266,12 @@ impl<'a> Translator<'a> {
             "searchStatement" => return self.search(s),
             "exitStatement" => return self.exit(s),
             "continueStatement" | "useStatement" => {}
+            // Of Micro Focus: they free the locks for records.
+            "commitStatement" | "rollbackStatement" => {
+                if self.operations(s).iter().any(|o| matches!(o, Operation::FreeRecordLocks)) {
+                    self.method.line("CobolFile.freeAllRecords();");
+                }
+            }
             "nextSentenceStatement" => {
                 self.method.skips_sentence = true;
                 self.method.line("break sentence;");
@@ -290,6 +297,7 @@ impl<'a> Translator<'a> {
             "stopStatement" if self.pauses(s) => self.pause(s)?,
             "stopStatement" | "gobackStatement" => return Ok(self.end_run()),
             "execSQLStatement" => self.exec_sql(s)?,
+            _ if crate::markup::is_one(s) => return self.markup(s),
             // It only tells how the precompiler works, as in cobaltite-ir.
             "execTextDataStatement" if cobaltite_semantics::oracle_option(s).is_some() => {}
             _ => return unsupported(s),
@@ -413,6 +421,10 @@ impl<'a> Translator<'a> {
     }
 
     fn display(&mut self, s: &Rc<Tree>) -> Result<()> {
+        // Its statements are always executed (`display` of cobaltite-ir); elsewhere the phrase is of a statement around it.
+        if self.ir.rules.display_has_exceptions && s.has_child("notOnException") {
+            return self.no("NOT ON EXCEPTION of a DISPLAY");
+        }
         for o in self.operations(s) {
             let Operation::Display { items, newline, to_errors } = o else {
                 // [MF] The record at the address in a pointer which the DISPLAY dereferences.
@@ -1478,6 +1490,9 @@ impl<'a> Translator<'a> {
         }
         if whens.len() > 1 {
             if let Some((subject, cases)) = self.cases(&whens)? {
+                if let Some(check) = self.given_first(whens[0].0) {
+                    self.method.line(format!("{check};"));
+                }
                 // The interpreter checks the subject at the first comparison.
                 let mut first = whens[0].0;
                 while let Condition::Or(a, _) = first {
@@ -1999,7 +2014,7 @@ impl<'a> Translator<'a> {
                 all.iter().any(|o| match o {
                     Operation::Read { file, .. } if overlaps(&self.ir.files[*file].record, item) => true,
                     Operation::Read { file, .. } | Operation::Write { file, .. } => {
-                        let sets_number = matches!(o, Operation::Read { by: Reading::Next, .. } | Operation::Write { .. });
+                        let sets_number = matches!(o, Operation::Read { by: Reading::Next | Reading::Previous, .. } | Operation::Write { .. });
                         let file = &self.ir.files[*file];
                         let number = file.keyed.as_ref().filter(|_| sets_number).and_then(|k| k.number.as_ref());
                         file.status.iter().chain(&file.length).chain(number).any(|t| overlaps(t, item) || is_it(t))

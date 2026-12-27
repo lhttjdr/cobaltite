@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the tests with an Oracle Database, which are ignored without one: those of
-# `apps/cobaltite-cli/tests/oracle.rs`, and the cases of the interpreter of PL/SQL which Oracle
+# `apps/cobaltite-cli/tests/oracle.rs`, `oracle_sjis.rs` and `settings.rs`, and the cases of the interpreter of PL/SQL which Oracle
 # runs (`cobaltite-description`, `cases_of_plsql_by_oracle`), with the feature `oracle`.
 #
 #   bash tools/oracle-test.sh [more options of cargo test]
@@ -90,6 +90,6 @@ listeners_after() {
 listeners_before || true
 failed=0
 cargo test -p cobaltite-description --features oracle --locked "$@" -- --include-ignored || failed=1
-cargo test -p cobaltite-cli --features oracle --test oracle --test oracle_sjis --locked "$@" -- --include-ignored || failed=1
+cargo test -p cobaltite-cli --features oracle --test oracle --test oracle_sjis --test settings --locked "$@" -- --include-ignored || failed=1
 listeners_after || true
 exit $failed

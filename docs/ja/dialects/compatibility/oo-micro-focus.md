@@ -14,6 +14,10 @@ Micro Focus については、ネイティブの OO COBOL を Server Express 2.0
 - `INHERITS FROM` と `DATA IS PROTECTED`、`PRIVATE`、`RESTRICTED` 付きの `CLASS-ID`。
 - `INHERITS` のないクラスは独自の階層の根です。そのクラスオブジェクトにはメタクラス Behavior の `new` がありますが、そのオブジェクトには Base のメソッドがありません（11.3）。
 - `CLASS-CONTROL` のクラス名を値として、`INVOKE` の `USING` の後と `SET` で："It creates a data item for each class named. At run-time, these data items hold an object handle to the class object"（5.1.2）。クラスのオブジェクト参照へは設定できません。
+- あるクラスのオブジェクト参照への `SET` は、そのクラスか、それを継承するクラスのオブジェクトを受け付けます（HRLHLHPDF40Q、`FACTORY` のない参照）。そうでなければ実行はそこで終わります。
+  - クラス ライブラリのクラスは、そのページの「Superclass」のクラスを継承します。`CharacterArray` は `Array` を（clchar00）、コレクションは `Collection` を（clcoll00）、少数を除いてすべてが `Base` を継承します。
+  - `CobolPicX32` は 32 文字の `cobolpicx` データです（clpi3200）。`PicXToObject` はそのようなキーとオブジェクトの関連（clpixt00）、`CobolComp5Association` は `pic x(4) comp-5` のキーとオブジェクトの関連です（clcmpa00）。
+  - クラス オブジェクトは、どのクラスのものでも `Behavior` のオブジェクトで（clbeha00）、そのクラス自身のオブジェクトではありません。それには `FACTORY` のある参照が要ります（HRLHLHPDF40Q。クラス名の `SET` は HRLHLHPDFC03）。
 
 クラスとオブジェクトのデータ：
 
@@ -100,6 +104,20 @@ OOCTRL のオプション（Visual COBOL 8.0 と 11.0 の HRCDRHCDIR4U）：
 ## メソッドと INVOKE
 
 - 名前がリテラルまたは語の `METHOD-ID`。`USING`（`BY VALUE` も）と `RETURNING` は呼ばれるプログラムと同じです（11.6.1、lrpdf9 の 13.1.13）。`LOCAL-STORAGE`、`EXIT METHOD`。
+- `PUBLIC`、`PRIVATE`、`PROTECTED`、`INTERNAL`、`FINAL`、`OVERRIDE`、`SYNC` のある `METHOD-ID`、および `CLASS-OBJECT` 段落の中の `STATIC` のあるもの（HRLHLHPDFX06）。
+  - 正しいプログラムでは何も変えません。誰がメソッドを呼び出せるか、上書きできるかを示すもので、メソッドは `OVERRIDE` の有無にかかわらず、オブジェクトのクラスから順に名前で探されます。
+  - プログラムがこれらを守っているかは検査しません。たとえば、別のクラスからの `PRIVATE` メソッドの `INVOKE` や、スーパークラスにそのメソッドがない `OVERRIDE` です。
+  - `SYNC`（"equivalent to wrapping the whole method in a SYNC statement"）はほかのスレッドを締め出すものですが、プログラムのスレッドは 1 つだけです。スレッドの `START`（HRLHLHPDFC05）と ThreadedCallback（clmclb02）は拒否し、`CBL_THREAD_…` ルーチンはありません（テスト `micro_focus_starts_no_threads_hrlhlhpdfc05`）。`SYNC` 文そのものは拒否します。
+  - テスト `micro_focus_method_modifiers_which_change_nothing_hrlhlhpdfx06`、およびコンパイルしたものと Java での `oo-method-modifiers-mf`。
+- `METHOD-ID` の `ABSTRACT`（HRLHLHPDFX06）。`PROCEDURE DIVISION` は空か、なくてもかまいません。
+  - 何も実行する前に拒否するもの：`ABSTRACT` のないクラスが自分でこのメソッドを持つ場合、または間のどのクラスも上書きしていないこのメソッドを継承する場合（"must be overridden in every derived class that is not itself ABSTRACT"）、および `CLASS-OBJECT` 段落またはクラス拡張の中の `ABSTRACT`。クラス拡張は上書きとみなしません。`check` はこれを報告せず、ソースの中にないスーパークラスは検査しません。
+  - テスト `micro_focus_abstract_methods_and_properties_hrlhlhpdfx06`、`micro_focus_abstract_methods_refused_hrlhlhpdfx06`、およびコンパイルしたものと Java での `oo-method-abstract-mf`。
+- `METHOD-ID` の `GET PROPERTY` と `SET PROPERTY`（HRLHLHPDFX06）：メソッドの名前は `GET` または `SET` と大文字のプロパティ名で、プログラムはこの名前で呼び出します。
+  - 何も実行する前に拒否するもの：`USING` があるか `RETURNING` のない `GET PROPERTY`、パラメーターがちょうど 1 つでないか `RETURNING` のある `SET PROPERTY`、定数を伴う `AS`。
+  - テスト `micro_focus_property_methods_refused_hrlhlhpdfx06`、およびコンパイルしたものと Java での `oo-method-abstract-mf`。
+- スーパークラスの `PRIVATE` メソッドと同じ名前のメソッドは既定で拒否します（[UDT058](../../unspecified-behaviour.md#登録済みの点)）。スーパークラスの中の `INVOKE SELF` がどちらを実行するかを述べるページはありません（[証拠](../../evidence/micro-focus.md#mf-oo-private-same-name)）。
+  - `UDT058=unguaranteed` はオブジェクトのクラスのメソッドを実行し、警告を出します。
+  - テスト `micro_focus_private_method_of_the_same_name_udt058_hrlhlhpdfx06`、およびコンパイルしたものと Java での `oo-method-private-mf`。
 - クラス、オブジェクト参照、`SELF`、`SELFCLASS`、`SUPER`、`NIL` の `INVOKE`。メソッド名はリテラルまたは項目の中。
 - `USING` `BY REFERENCE`、`BY CONTENT`、`BY VALUE`。`SELF`、`SELFCLASS`、`NIL`、クラス名も引数にできます。`RETURNING` と `GIVING`。
 - ISO2002 と違い、Micro Focus では `BY CONTENT`、`BY VALUE`、項目の中のメソッド名はどのオブジェクト参照にも使えます（lrpdf9 の 13.1.13、HRLHLHPDF90D）。
@@ -114,6 +132,11 @@ OOCTRL のオプション（Visual COBOL 8.0 と 11.0 の HRCDRHCDIR4U）：
 
 拒否するもの：
 
+- `METHOD-ID` の句のうち、メソッドの動作や探し方を変えるもの（HRLHLHPDFX06）。`run`、コンパイル、Java のどれも、何も実行する前に拒否します。代わりに何を書くかは[使い方](../../using/methods.md)にあります。
+  - `OBJECT` 段落の中の `STATIC`："accessed through the class rather than an instance of the class"。
+  - `EXTENSION`：最初のパラメーターのクラスにメソッドを加えます。
+  - `REDEFINE`：オブジェクト参照の記述にあるクラスが、どちらのメソッドかを決めます。
+  - .NET の `ASYNC`、`ASYNC-VALUE`、`ASYNC-VOID`（Visual COBOL 12.0 の L~sgAzfTLui2B4yRxcgBDA）。
 - クラスメソッドの中の `SELFCLASS`。それはメタクラス Behavior です。
 - クラスが自分で持つ、パラメーターまたは `RETURNING` のある "doesNotUnderstand"、または `RETURNING` のある `INVOKE` でそこに至る場合。マニュアルがそれに何が渡されるかを述べていないためです（メッセージは "whatdidntIUnderstand" で得られます、clbase25）。また、Base のないクラスのオブジェクトに対する、そのメソッドのないメッセージ。
 - `INVOKE` の `ON EXCEPTION`：調べた Micro Focus の形式のどれにもありません。Server Express 2.0 の図（lrooxt14）と Enterprise Developer、Visual COBOL 3.0 から 11.0 の図（lrpdf922、HRLHLHPDF922）です。これらと Object COBOL 4.1（lrooxt）、Net Express 3.0、3.1、4.0（lrpdf9、lrooxt）の INVOKE の本文も exception や overflow に触れていません。調査の記録は [evidence.md](../../evidence/micro-focus.md#mf-oo-invoke-on-exception) にあります。
@@ -129,7 +152,7 @@ OOCTRL のオプション（Visual COBOL 8.0 と 11.0 の HRCDRHCDIR4U）：
 - `NIL`、つまり "an object reference referencing a nil object"。Checker が各プログラムに挿入します（11.7）。"An object handle with value x"0000" always refers to the NilObject"（14.2.1）なので null です。
 - Visual COBOL では予約語ではない（HRLHLHARES01U005）ので、その名前の項目があればそちらが使われます。
 - オブジェクト参照は最初は `NULL` です。ほかのデータが空白になる場合も同じです："A data item of class object is initialized to null"（lrpdf4、HRLHLHPDF40R）。
-- `INITIALIZE` はそれらをポインタと同じように設定します（HRLHLHPDF90B）。INITPTR なら `NULL`、`REPLACING OBJECT-REFERENCE` なら identifier-2 にし、FASTINIT はそれらをコピーします。
+- `INITIALIZE` はそれらをポインタと同じように設定します（HRLHLHPDF90B）。INITPTR（`LANGLEVEL"15"` 以上では既定）なら `NULL`、`REPLACING OBJECT-REFERENCE` なら identifier-2 にし、FASTINIT はそれらをコピーします。
 
 null のオブジェクト参照、したがって `NIL` へのメッセージは NilObject、つまり "the object invoked whenever you try to invoke an object with a null object reference"（clnill00、10.6.1）に送られ、次を実行します：
 
@@ -150,7 +173,7 @@ NilObject のうち拒否するもの（clnill02）：
 <a id="the-instance-of-condition"></a>
 ## INSTANCE OF 条件
 
-`object-identifier-1 IS [NOT] INSTANCE OF [FACTORY OF] class-name-1 [ONLY]` は、COBOL で書かれたクラスのオブジェクトについて HRLHLHPDF60M のとおりに実行し、ページが述べないことは拒否します（テスト `micro_focus_instance_of_hrlhlhpdf60m`）。
+`object-identifier-1 IS [NOT] INSTANCE OF [FACTORY OF] class-name-1 [ONLY]` は、COBOL で書かれたクラスとクラスライブラリのクラスのオブジェクトについて HRLHLHPDF60M のとおりに実行し、ページが述べないことは拒否します（テスト `micro_focus_instance_of_hrlhlhpdf60m`）。
 
 - そのクラスまたはサブクラスのインスタンスなら真（一般規則 1）。`ONLY` があればサブクラスは含まない（規則 3）。
 - `FACTORY` があれば、そのクラスのクラスオブジェクトなら真（規則 2 と 4）。
@@ -161,7 +184,7 @@ NilObject のうち拒否するもの（clnill02）：
 
 - `FACTORY` があり `ONLY` がないときのサブクラスのクラスオブジェクト。規則 2 はそのクラス自身のファクトリについてだけ述べ、規則 4 は「and not one of its subclasses」を加えるため。
 - `FACTORY` なしでクラスオブジェクトを任意のクラスと比べること。そのメタクラスは Base を継承する Behavior で、ページはここではインスタンスについてだけ述べるため。
-- COBOL で書かれていないクラスライブラリのオブジェクト（CharacterArray など）。その階層はここにはありません。
+- `ONLY` のときの組み込みデータのクラスや Association のデータと、`FACTORY` のときのそのクラスオブジェクトで、尋ねたクラスのものかそれを継承するもの。クローンのものかもしれず、クローンがそのクラス自身かどうかを述べるページがないためです。CobolPicX32、PicXToObject、CobolComp5Association はそのようなクローンで（clpi3200、clpixt00、clcmpa00）、テンプレートで見分けます。
 - class-name-1 としてのクラス拡張。クラスにメソッドを加えるもので、自分のオブジェクトを持ちません。
 
 プログラムの実行前に拒否：Micro Focus のレベル 12 未満。この条件は Net Express 4.0 と Server Express 4.0 からのため（Server Express 4.0 SP1 の lhpdf60m。Net Express 3.1 と Server Express 2.2 SP1 の Language Reference にはありません）。インタフェース（interface-name-1）、インタフェースは実行しないため。マネージ COBOL の instance-of-expression で、主体が任意の式か、型がクラス名でないもの（GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16）。オブジェクト参照でない主体。Java とコンパイル済みプログラムはこの条件を、そのページを示して拒否します。

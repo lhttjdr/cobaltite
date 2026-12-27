@@ -45,6 +45,9 @@ struct Editor {
 
 impl Editor {
     fn new(folder: Option<&Folder>, capabilities: Value) -> Editor {
+        // PREPROCESS(cobsql) would read the system configuration file of an Oracle of the machine.
+        static WITHOUT_ORACLE: std::sync::Once = std::sync::Once::new();
+        WITHOUT_ORACLE.call_once(|| std::env::remove_var("ORACLE_HOME"));
         let (connection, other) = Connection::memory();
         let server = std::thread::spawn(move || cobaltite_lsp::run(other).unwrap());
         let mut e = Editor { connection, server, id: 0 };
@@ -360,6 +363,35 @@ fn follows_changes_in_the_editor_and_on_disk() {
     e.stop();
 }
 
+/// An edited configuration file of Pro*COBOL (Programmer's Guide 26, 14.8.8) counts for an open program also where it is
+/// the only one of the project, so that no file is read from disk; and where both were saved together.
+#[test]
+fn a_configuration_file_of_an_open_program_14_8_8() {
+    let program = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       PROCEDURE DIVISION.\n           GOBACK.\n";
+    let config = "[source]\nsql = \"oracle\"\nprecompiler-options = [\"CONFIG=my.cfg\"]\n";
+    let f = Folder::new("configuration-file", &[("cobaltite.toml", config), ("my.cfg", "MODE=ANSI\n"), ("A.cbl", program)]);
+    let e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("A.cbl");
+    // Those told before may be told again; without the ones waited for, no more come and this fails.
+    let is_refused = || e.diagnostics(&uri).1.iter().any(|d| d["message"].as_str().unwrap().contains("my.cfg:1: "));
+    let wait_for = |refused: bool| {
+        while is_refused() != refused {}
+    };
+    e.open(&uri, program);
+    wait_for(false);
+    let changed = |files: &[&str]| {
+        let changes: Vec<Value> = files.iter().map(|p| json!({ "uri": f.uri(p), "type": 2 })).collect();
+        e.tell("workspace/didChangeWatchedFiles", json!({ "changes": changes }));
+    };
+    f.write("my.cfg", "NOSUCHOPTION=1\n");
+    changed(&["my.cfg"]);
+    wait_for(true);
+    f.write("my.cfg", "MODE=ANSI\n");
+    changed(&["A.cbl", "my.cfg"]);
+    wait_for(false);
+    e.stop();
+}
+
 /// PREPROCESS(cobsql), which makes Pro*COBOL run (qfm1742952511753), is taken from the text in the editor, not
 /// from the file as it is saved (cobaltite_project::Project::settings_of_text): a `$SET P(cobsql)` added or taken
 /// out counts before it is saved. Seen here by what the project cannot take with it, `sql = "db2"`; and by a
@@ -458,6 +490,8 @@ fn asks_to_watch_files_and_refuses_what_it_does_not_know() {
     let mut e = Editor::new(None, json!({ "workspace": { "didChangeWatchedFiles": { "dynamicRegistration": true } } }));
     let Message::Request(r) = e.receive() else { panic!("not a request") };
     assert_eq!(r.method, "client/registerCapability");
+    // The configuration files of Pro*COBOL too, whose options are settings (Programmer's Guide 26, 14.8.8).
+    assert!(r.params.to_string().contains("**/*.[cC][fF][gG]"), "{}", r.params);
     e.connection.sender.send(Response::new_ok(r.id, Value::Null).into()).unwrap();
     assert!(e.ask("textDocument/hover", json!({})).response_result.is_err());
     assert!(e.ask("textDocument/definition", json!({})).response_result.is_err());

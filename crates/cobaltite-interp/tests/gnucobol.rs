@@ -2260,14 +2260,35 @@ fn only_for_gnucobol() {
         for name in ["EXCEPTION-STATUS", "EXCEPTION-FILE", "MODULE-ID", "MODULE-CALLER-ID", "MODULE-DATE", "MODULE-TIME", "MODULE-FORMATTED-DATE"] {
             refuses(&source("", &format!("DISPLAY FUNCTION {name}.")), &format!("FUNCTION {name}"));
         }
-        refuses(BACK, "LOCK MODE MANUAL");
+        // Micro Focus has LOCK MODE, and WITH LOCK of OPEN (HRLHLHPDF209, HRLHLHPDFA07, see tests/mf_one_path.rs).
+        if dialect == Dialect::Ibm {
+            refuses(BACK, "LOCK MODE MANUAL");
+        }
         let plain = BACK.replace(" LOCK MODE MANUAL SHARING ALL", "");
         for part in ["READ I PREVIOUS", "OPEN I-O I WITH LOCK", "UNLOCK I"] {
-            // Micro Focus has UNLOCK (HRLHLHPDFC0A of Visual COBOL 11.0, see tests/micro_focus.rs).
-            if !(dialect == Dialect::MicroFocus && part == "UNLOCK I") {
+            // Micro Focus has READ PREVIOUS (HRLHLHPDFB03, see tests/mf_record_locks/cases.rs) and UNLOCK (HRLHLHPDFC0A of Visual COBOL 11.0, see
+            // tests/micro_focus.rs).
+            if dialect == Dialect::Ibm {
                 refuses(&plain, part);
             }
         }
+    }
+    // Format 3 of READ, which has PREVIOUS, is for relative and indexed files, read in sequence (HRLHLHPDFB03).
+    let back = |clauses: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. BackOfMf.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT I ASSIGN TO 'FILE' {clauses}.\nDATA DIVISION.\n\
+             FILE SECTION.\nFD I.\n01 R PIC X.\nWORKING-STORAGE SECTION.\n01 N PIC 9.\nPROCEDURE DIVISION.\nOPEN INPUT I READ I PREVIOUS AT END DISPLAY 'END' END-READ CLOSE I STOP RUN.\n"
+        )
+    };
+    let refused = |text: &str, why: &str| {
+        let errors = lowered(text, Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}\n{text}");
+    };
+    for organization in ["", "ORGANIZATION SEQUENTIAL", "ORGANIZATION LINE SEQUENTIAL"] {
+        refused(&back(organization), "I is a sequential file, and READ PREVIOUS is only for relative and indexed files (format 3 of HRLHLHPDFB03)");
+    }
+    for organization in ["ORGANIZATION RELATIVE ACCESS RANDOM RELATIVE KEY N", "ORGANIZATION INDEXED ACCESS RANDOM RECORD KEY R"] {
+        refused(&back(organization), "NEXT and PREVIOUS are not possible with ACCESS MODE RANDOM");
     }
 }
 

@@ -54,8 +54,8 @@ pub struct SharedIds {
 impl SharedIds {
     /// Those of the project in `folder`: every program file of it is parsed for the names of its
     /// programs, as `analyze` does.
-    pub fn of_project(folder: &Path) -> Result<SharedIds, String> {
-        let (files, by_unit) = crate::analyze::project_shared_names(folder)?;
+    pub fn of_project(folder: &Path, precompiler_options: &[String]) -> Result<SharedIds, String> {
+        let (files, by_unit) = crate::analyze::project_shared_names(folder, precompiler_options)?;
         Ok(SharedIds { files, by_unit })
     }
 

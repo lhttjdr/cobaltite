@@ -72,6 +72,8 @@ reported, as it can be a mistake.
 An environment variable which the program asks for and which is not in `environment` stops the run;
 one which is not set is written as `false`: `environment = { "SEC-ENV" = false }`. The message says so.
 
+ORACLE_HOME in the environment of Cobaltite itself matters for Pro\*COBOL: the options in the `pcbcfg.cfg` of that Oracle count, so the same program can give other results, or be refused, on a machine where it is set. How to see, override or leave out the file: [With ORACLE_HOME set](procobol-options.md#procobol-oracle-home).
+
 Files which the program writes are written. `DISPLAY` is not changed by the description, except for the screen.
 
 ## The encoding of the source
@@ -409,7 +411,7 @@ description has no `parameters` or `parm`.
 
 With `[opentp1]` in the description, `cobaltite run` executes part of the `CALL` interface of Hitachi OpenTP1: RPC to
 services which the description answers or a service program of the run executes, the main loop of an SPP, transactions,
-locks, the message log, user journals, DAM files and TAM tables. Every other program and request code
+locks, the message log, user journals, DAM files and TAM tables, and the calls of [XATMI and TX](#opentp1-xatmi). Every other program and request code
 is refused with its page. Without `[opentp1]`, each call can still be answered as that of a program which is not there
 ([Calls](#calls)), with the status code in `sets`. The search record is in
 [evidence.md](../../evidence/README.md#hitachi-opentp1).
@@ -465,7 +467,7 @@ key-in-data = true          # false for -s: the program gets and gives a record 
 A run is one process of OpenTP1, such as a SUP or a client of RPC. The status codes are those of the pages:
 
 - **CBLDCRPC** ('OPEN    ', 'CLOSE   ', 'CALL    '; PCBL0124, PCBL0115, PCBL0114). OPEN again gives 00302, also after an OPEN which failed; CLOSE is called then too and gives 00000. CALL without any OPEN before it gives 00302, a data name C or a request code which is none 00301. C can be 0 (synchronous), 1 (no answer: I and J are not set) or 4 (chained), each also with 32 added. An answer longer than I gives 00309, or 00326 as part of a transaction; one without a byte, or of more than 1 MB, gives 00319. Without an answer, I is ignored, also 0 or more than 1 MB (PCBL0114, (1)). A CALL with 32 added to a service group whose chained RPC (C = 4) is open as part of the transaction gives 00367; the end of the transaction, or a synchronous CALL to the group (without the operand `rpc_extend_function`), ends the chain.
-- **An OPEN which failed was called**: this one reading holds for every program. OPEN again gives 00302 and CLOSE 00000; every other program is refused (`UTP001`), as the codes of CALL (00302), CBLDCLOG (01901) and CBLDCJNL (01105) are for an OPEN which was not called.
+- **An OPEN which failed was called**: this one reading holds for every program. OPEN again gives 00302 and CLOSE 00000; every other program but TXOPEN is refused (`UTP001`), as the codes of CALL (00302), CBLDCLOG (01901) and CBLDCJNL (01105) are for an OPEN which was not called.
 - **A CALL is part of the transaction** when it is made in one, without 32, to a group with the transaction attribute (PCBL0114, PROG0061 of 3000-3-D51-A0). After 00311, 00317, 00319 or 00323 to 00326 from such a CALL the transaction can only roll back: C-COMMIT and U-COMMIT give 00902 (PCBL0140, PCBL0144), C-ROLL and U-ROLL 00000.
 - **CBLDCADM('COMPLETE')** (PCBL0034): 00000, 01831 for Z not 0, and 01833 once the start was reported complete.
 - **CBLDCTRN** ('BEGIN   ', 'C-COMMIT', 'C-ROLL  ', 'U-COMMIT', 'U-ROLL  ', 'INFO    '; PCBL0139 to PCBL0145). BEGIN in a transaction, and a commit or rollback outside one, give 00905; C-COMMIT and C-ROLL start the next transaction, U-COMMIT and U-ROLL do not; INFO gives 00001 in a transaction, 00000 outside; a request code which is none gives 00908.
@@ -509,7 +511,7 @@ Service programs, those of a service with `program`:
 - **RPC without an answer** (C = 1) executes it too, at the CALL, so that what it displays always comes at the same place. It has no area for an answer and no length.
 - **A service group is a process of its own** (PCBL0114, (9)): its programs have storage, EXTERNAL records and files of their own. The storage stays from one service to the next, but for an INITIAL program (PCBL0030). Its files are closed at the end of the run.
 - **Its main program is not executed** and needs not be among the sources. PCBL0029 lets it initialize the process before CBLDCRSV('MAINLOOP'); that does not happen, and the messages of the run say so where the process starts: `OpenTP1: the process of the service group SVGRP starts without its main program: …`
-- **A file which one process has open** and another one opens too (USING and GIVING of SORT count as well): two processes which only read it share it. Else, with Micro Focus from Net Express 3.0 and Server Express 1.0 on, the second OPEN has the status 9/065, as within one run unit ([Two files of Micro Focus open on one path](../../dialects/compatibility/execution.md#two-files-of-micro-focus-open-on-one-path)). With `AUTOLOCK`, `FILESHARE` or `MS`, which need locks for each record, and with other versions and dialects, the run is refused there. Closed files are there for all.
+- **A file which one process has open** and another one opens too (USING and GIVING of SORT count as well): two processes which only read it share it. Else, with Micro Focus from Net Express 3.0 and Server Express 1.0 on, the second OPEN has the status 9/065, as within one run unit ([Two files of Micro Focus open on one path](../../dialects/compatibility/execution.md#two-files-of-micro-focus-open-on-one-path)). With `AUTOLOCK`, `FILESHARE`, `MS`, `LOCK MODE` or `SHARING`, where they need locks for each record, and with other versions and dialects, the run is refused there. Closed files are there for all.
 - **A service program which fails** ends the run, with its position. OpenTP1 would end the process and go on: the client gets 00307, 00314 where its `watch_time` has no limit, or 00378 with the operand `rpc_extend_function` (PCBL0114, (3) and (7)), and nothing for C = 1. A `status` in the description of the service gives a client such a code.
 - **Transactions.** Called as part of the client's transaction, it is a branch of that: INFO gives 00001, BEGIN and all other ends 00905, and U-ROLL 00000, after which the transaction can only roll back (PCBL0139 to PCBL0145). Otherwise it is outside and can have a transaction of its own.
 - **A CALL in a transaction which can already only roll back** executes the service and gives 00000, as in any other. That is our reading: PCBL0114 tells of no other code for it.
@@ -522,22 +524,185 @@ CBLDCRSV('MAINLOOP') (PCBL0129), for a run which is an SPP (PCBL0029):
 - What each request gives its client goes to the messages of the run: `OpenTP1: the service ADDUP of the group SPPGRP gives its client 00000, 5 bytes: HELLO`; bytes which are not printable ASCII as `X"00FF"`.
 - 00302 without OPEN before it, or when it was called already; 00301 for a data name C which is not 0 or a request code which is none.
 
+<a id="opentp1-xatmi"></a>XATMI and TX, the calls of X/Open (PCBL0163 to PCBL0188): TPCALL, TPSVCSTART, TPRETURN and all calls of TX are executed. The copy files of their areas are built in, with TPRETURN, which ends a service program. A program which uses them needs in its description:
+
+- **For TPCALL**, each service in `[[opentp1.xatmi-services]]`, and the length of each record of X_COMMON in `[[opentp1.records]]`; the run knows neither from the program.
+- **For TX**, `atomic-update`, unless the program calls TXOPEN.
+- **For TXINFORM with `xatmi-services`**, `trn-expiration-time`: OpenTP1 wants another value than 0 for XATMI (PROG0190). Without `xatmi-services` it is 0 where nothing says it.
+
+An example, `orders.toml`:
+
+```toml
+format = 1
+
+[opentp1]
+atomic-update = true           # the UAP has the transaction attribute, so that it need not call TXOPEN
+trn-expiration-time = 180      # trn_expiration_time: what TXINFORM gives until TXSETTIMEOUT; not 0 with XATMI
+
+[[opentp1.records]]            # a record of X_COMMON
+subtype = "order"              # its SUB-TYPE
+length = 14                    # its bytes
+
+[[opentp1.xatmi-services]]
+name = "STOCK"                 # SERVICE-NAME, 1 to 15 characters; one service only has it
+group = "STOCKGRP"             # its service group, which has no services of CBLDCRPC
+accepts = ["X_COMMON order"]   # the types of its service clause; ["ALL"] for ALL, [] for void
+program = "STOCKPGM"           # the PROGRAM-ID of a service program of the run
+atomic-update = true           # of the service group, as for CBLDCRPC; true where nothing says it
+
+[[opentp1.xatmi-services]]
+name = "PRICE"
+group = "PRICEGRP"
+accepts = ["X_OCTET"]
+answer = "000980"              # what the service gives, without a program; or answer-hex
+type = "X_OCTET"               # its type, X_OCTET where nothing says it; or "X_COMMON order"
+appl-code = 0                  # APPL-RETURN-CODE, 0 where nothing says it
+fail = false                   # true: TPESVCFAIL
+
+[[opentp1.xatmi-services]]
+name = "CLOSED"
+group = "CLOSEDGRP"
+accepts = ["ALL"]
+status = "TPESYSTEM"           # or TPENOENT, TPEOS, TPEPROTO, TPESVCERR, TPETIME
+rollback-only = true           # only with TPESYSTEM, and needed there: whether the transaction can only roll back then
+```
+
+The client, `CLIENT.cbl`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CLIENT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RPC-AREA.
+          02 RPC-CODE PIC X(8).
+          02 RPC-STATUS PIC X(5).
+          02 FILLER PIC X(3).
+          02 RPC-FLAGS PIC S9(9) COMP VALUE 0.
+       01 TX-RETURN-STATUS.
+          COPY TXSTATUS.
+       01 TPSVCDEF-REC.
+          COPY TPSVCDEF.
+       01 ORDER-TYPE.
+          COPY TPTYPE.
+       01 ORDER-REC.
+          02 ORDER-ITEM PIC X(10) VALUE 'APPLES'.
+          02 ORDER-COUNT PIC 9(4) VALUE 12.
+       01 REPLY-TYPE.
+          COPY TPTYPE.
+       01 REPLY-REC.
+          02 REPLY-ITEM PIC X(10).
+          02 REPLY-COUNT PIC 9(4).
+       01 TPSTATUS-REC.
+          COPY TPSTATUS.
+       PROCEDURE DIVISION.
+           MOVE 'OPEN' TO RPC-CODE
+           CALL 'CBLDCRPC' USING RPC-AREA
+           CALL 'TXBEGIN' USING TX-RETURN-STATUS
+           INITIALIZE TPSVCDEF-REC ORDER-TYPE REPLY-TYPE TPSTATUS-REC
+           MOVE 'STOCK' TO SERVICE-NAME
+           MOVE 'X_COMMON' TO REC-TYPE OF ORDER-TYPE
+           MOVE 'order' TO SUB-TYPE OF ORDER-TYPE
+           MOVE 14 TO LEN OF ORDER-TYPE LEN OF REPLY-TYPE
+           CALL 'TPCALL' USING TPSVCDEF-REC ORDER-TYPE ORDER-REC
+               REPLY-TYPE REPLY-REC TPSTATUS-REC
+           IF TPOK
+               CALL 'TXCOMMIT' USING TX-RETURN-STATUS
+               DISPLAY 'LEFT ' REPLY-COUNT
+           ELSE
+               CALL 'TXROLLBACK' USING TX-RETURN-STATUS
+               DISPLAY 'NO STOCK'
+           END-IF
+           MOVE 'CLOSE' TO RPC-CODE
+           CALL 'CBLDCRPC' USING RPC-AREA
+           STOP RUN.
+```
+
+The service program, `STOCKPGM.cbl`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STOCKPGM.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 STOCK-LEFT PIC 9(4) VALUE 100.
+       01 TPSVCDEF-REC.
+          COPY TPSVCDEF.
+       01 TPTYPE-REC.
+          COPY TPTYPE.
+       01 DATA-REC.
+          02 ORDER-ITEM PIC X(10).
+          02 ORDER-COUNT PIC 9(4).
+       01 TPSTATUS-REC.
+          COPY TPSTATUS.
+       01 TPSVCRET-REC.
+          COPY TPSVCRET.
+       PROCEDURE DIVISION.
+           MOVE 14 TO LEN
+           CALL 'TPSVCSTART' USING TPSVCDEF-REC TPTYPE-REC DATA-REC
+               TPSTATUS-REC
+           MOVE 0 TO APPL-CODE
+           IF ORDER-COUNT > STOCK-LEFT
+               SET TPFAIL TO TRUE
+           ELSE
+               SUBTRACT ORDER-COUNT FROM STOCK-LEFT
+               MOVE STOCK-LEFT TO ORDER-COUNT
+               SET TPSUCCESS TO TRUE
+           END-IF
+           COPY TPRETURN.
+```
+
+The command:
+
+```
+cobaltite run --preprocess --dialect MF --input orders.toml CLIENT.cbl STOCKPGM.cbl
+```
+
+It displays:
+
+```
+LEFT 0088
+```
+
+What the calls do:
+
+- **TPCALL** (PCBL0168) gives TP-STATUS, and with TPOK and TPESVCFAIL the answer, its type and LEN, and APPL-RETURN-CODE. An answer longer than LEN of OTPTYPE-REC is cut, with TPTRUNCATE. With the other statuses only TP-STATUS changes.
+  - TPEINVAL is for a flag which is not 0 or 1, no SERVICE-NAME, LEN below 1 of OTPTYPE-REC, and a negative LEN of the input.
+  - TPESYSTEM is for a type which the service does not take; a transaction can then only roll back, also with TPNOTRAN. Only a REC-TYPE of SPACES is no type and sends no data: LOW-VALUES, or a name after a space, is a wrong type.
+  - TPEOTYPE is for TPNOCHANGE and an answer of another type, and TPETRAN for a group with `atomic-update = false` called with TPTRAN in a transaction.
+- **A service program** (PCBL0176, PCBL0174) has no parameters. It calls TPSVCSTART first, which gives it the input, and ends with TPRETURN, after which only EXIT PROGRAM or GOBACK can come. If it ends without TPRETURN, the client gets TPESVCERR. Its process is as [above](#opentp1) for CBLDCRPC: storage and files of its own, one process for a group, no main program.
+- **Transactions.** With TPTRAN the service is a branch of the client's transaction. TPESVCFAIL, TPESVCERR and TPEOTYPE from it make the transaction only roll back: TXCOMMIT gives TX-ROLLBACK. With TPNOTRAN, or outside a transaction, the service can have a transaction of its own.
+- **TX** (PCBL0180 to PCBL0188). The transactions are those of CBLDCTRN, so CBLDCRPC, CBLDCLCK, CBLDCDAM and CBLDCTAM join them.
+  - TXOPEN before CBLDCRPC('OPEN    ') gives TX-ERROR (PROG0197). A UAP which calls it needs no transaction attribute (PROG0196); without both, and after TXCLOSE, the other calls give TX-PROTOCOL-ERROR.
+  - TXBEGIN and TXCLOSE in a transaction, TXCOMMIT and TXROLLBACK outside one, and TXCOMMIT in a branch give TX-PROTOCOL-ERROR. TXROLLBACK in a branch makes the transaction only roll back.
+  - TXSETTRANCTL with TX-CHAINED makes TXCOMMIT and TXROLLBACK begin the next transaction. TXSETCOMMITRET takes TX-COMMIT-COMPLETED only, and gives TX-NOT-SUPPORTED for the other value.
+  - TXINFORM gives 1 in a transaction and 0 outside. XID-DATA has the numbers of the transaction and of the branch in the run, not an identifier of OpenTP1.
+- **Time limits are not observed**: neither TRANSACTION-TIMEOUT nor the blocking timeout ends anything. `status = "TPETIME"` gives a client the blocking timeout.
+
 What stops the run:
 
-- **Before it starts**: a `program` which is not among the programs of the run, or is the one it starts with; `[mq]` with a `program` of a group which the run itself is not; `EXEC SQL`, `EXEC CICS`, `EXEC DLI` or the communication module in any program of the run with such a `program`, as its process would need them for itself; a request with `in-transaction` in a run with `EXEC SQL`; and a `CALL` by a literal of a program of which nothing is executed yet (CBLDCMCF, TPCALL, TPRETURN, TPSVCSTART and the TX calls) or ever (CBLDCADT, CBLDCDMB, CBLDCIST, CBLDCJUP, CBLDCPRF, CBLDCRAP, CBLDCRTS, CBLDCUTO, CBLDCXAT, TPACALL, TPGETRPLY, TPCANCEL, TPADVERTISE, TPUNADVERTISE, TPCONNECT, TPDISCON, TPSEND, TPRECV). Also a run unit whose data are EBCDIC, as the codes are taken as ASCII.
+- **Before it starts**: a `program` which is not among the programs of the run, or is the one it starts with; `[mq]` with a `program` of a group which the run itself is not; `EXEC SQL`, `EXEC CICS`, `EXEC DLI` or the communication module in any program of the run with such a `program`, as its process would need them for itself; a request with `in-transaction` in a run with `EXEC SQL`; and a `CALL` by a literal of a program of which nothing is executed yet (CBLDCMCF) or ever (CBLDCADT, CBLDCDMB, CBLDCIST, CBLDCJUP, CBLDCPRF, CBLDCRAP, CBLDCRTS, CBLDCUTO, CBLDCXAT, TPACALL, TPGETRPLY, TPCANCEL, TPADVERTISE, TPUNADVERTISE, TPCONNECT, TPDISCON, TPSEND, TPRECV). Also a run unit whose data are EBCDIC, as the codes are taken as ASCII.
 - **At the call**, as the request code is known only then: the refused request codes (CBLDCRPC POLLANYR, DISCARDF, DISCARDS, GETERDES, CLTSEND, GETCLADR, GETGWADR, GETSVPRI, SETSVPRI, GETWATCH, SETWATCH, SVRETRY; CBLDCADM COMMAND, STATUS; CBLDCTRN RMSELECT; CBLDCDAM HOLD, RLES; CBLDCTAM GST, INFO), asynchronous RPC (C = 2), a group with a domain (256 added), an input or answer of more than 1 MB, a service which `services` does not answer, a `status` which a CALL without an answer never gives (PCBL0114, (9)), and such a program called by an identifier.
 - **At the call**, where the program breaks a rule of a page which gives no status code for it. These are [points no manual settles](../../unspecified-behaviour.md#registered-points), refused at every level: a call without a successful CBLDCRPC('OPEN    ') before it (`UTP001`, PCBL0124), any call after CBLDCRPC('CLOSE   '), whatever its request code (`UTP002`, PCBL0115), CBLDCTRN with `atomic-update = false` (`UTP003`, PCBL0139), another number of parameters (`UTP004`), and a parameter shorter than the data names of its page (`UTP005`, PCBL0027).
+- **At a call of XATMI or TX**, where the pages forbid something or leave it open, also refused at every level:
+  - `UTP024`: CBLDCTRN and TX in one process, which cannot be used together (PROG0197). That is all nine calls of TX, also TXCLOSE and TXINFORM.
+  - `UTP025`: TXOPEN in a transaction (PCBL0163).
+  - `UTP026`: a record of X_OCTET with LEN 0, but to a service with `accepts = []` (PCBL0168, PCBL0174).
+  - `UTP027`: TPSVCSTART or TPRETURN in a service program which CBLDCRPC called (PCBL0215).
+  - `UTP028`: TPRETURN in a program which the service program called, and anything after TPRETURN but the end of the service program, such as a REWRITE or DISPLAY (PCBL0174, PROG0192).
+  - `UTP029`: TPNOCHANGE and an answer of another type which has no data or comes with TPFAIL (PCBL0168).
+- **At a call of XATMI or TX**, what the description does not tell or the run cannot do: a service which `xatmi-services` does not have; a record of X_COMMON which `records` does not have, for a service with `["ALL"]` and in TPRETURN; more than 500000 bytes (PROG0190); `status = "TPETIME"` in a transaction or with TPNOTIME (PCBL0168); and TX without TXOPEN where `atomic-update` is not given, or in a service program of a group with `atomic-update = false` (PROG0196); and TXINFORM with `xatmi-services` and without `trn-expiration-time` (PROG0190). A service of XATMI in `requests` is refused when the description is read, as not there yet.
 - **In or for a service program**, where PCBL0030 forbids something or is silent, also refused at every level:
   - `UTP006`: a statement which ends the run unit, such as STOP RUN.
   - `UTP007`: CBLDCRPC OPEN or CLOSE, CBLDCADM COMPLETE or CBLDCRSV MAINLOOP.
-  - `UTP008`, before the run starts: other parameters than the four of its page.
+  - `UTP008`, before the run starts: other parameters than the four of its page, or any for a service program of XATMI (PCBL0176).
   - `UTP009`: a use of the input beyond its length, of the area for the answer beyond the client's length, or of the answer or its length for RPC without an answer.
   - `UTP010`: a use of the area for the answer before it is set, also as part of the answer.
   - `UTP011`: a transaction which it began and leaves open, or CBLDCRSV('MAINLOOP') in a transaction (PCBL0129).
 - **At a call of CBLDCDAM or CBLDCTAM**, what their pages leave open, the points `UTP012` to `UTP023`. `UTP015`, blocks which count against `dam_update_block` by one reading only, does not come up if `dam-update-block` is large enough for all readings. Only `UTP018`, the order of a hash table, can be accepted: `--unspecified UTP018=unguaranteed` takes the order of the keys.
 - **At a call of CBLDCDAM or CBLDCTAM**, what the description does not tell: `dam`, `tam`, `atomic-update`, or `physical-name` for STAT; and a DAM call with the name of a TAM table (PROG0158).
 - **At the call**, CBLDCTRN with a description which does not give `atomic-update` (PCBL0139).
-- **At the call**, what the run cannot do exactly: the end of a transaction in a run with `EXEC SQL`, whose database would be a resource manager of the transaction; CBLDCRSV('MAINLOOP') without `requests` in the description; a text of the message log of more than 222 bytes, as OpenTP1 takes 444 on Linux and 222 on other OSs (PCBL0073).
+- **At the call**, what the run cannot do exactly: the end of a transaction, by CBLDCTRN or TX, in a run with `EXEC SQL`, whose database would be a resource manager of the transaction; CBLDCRSV('MAINLOOP') without `requests` in the description; a text of the message log of more than 222 bytes, as OpenTP1 takes 444 on Linux and 222 on other OSs (PCBL0073).
 - **At the first change** of a recoverable DAM file (REWT with 'U', WRIT) or a TAM table (MFY, MFYS, STR, ERS, ERSR and their forms for long records) in a run with `EXEC SQL`, as no end of its transaction could be executed. Whether a call changes something is known only then, not before the run. What the run did before it stays: rows which `EXEC SQL` committed, output, files, and blocks of a DAM file with `recoverable = false`. Reading, a cancel and such DAM files are possible in such a run.
 
 Compiled programs and programs translated to Java refuse `[opentp1]` before they start, as not there yet. Programs of
@@ -582,6 +747,125 @@ The services and programs:
 - **Messages.** The formats of `SEND`, `REPLY`, `SENDRECV`, `SENDSYNC`, `RECVSYNC` and `RESEND` are in the protocol manuals: "形式については，マニュアル「OpenTP1 プロトコル」の該当するプロトコル編を参照してください" (PCBL0088). For TCP/IP they are TCPI0068 to TCPI0086.
 - **XATMI and TX.** The COBOL calls of X/Open: `TPCALL` and the others with TPSVCDEF, TPTYPE and TPSTATUS (PCBL0163, PCBL0168), and the TX calls with TX-RETURN-STATUS, whose values are TX-OK 0, TX-ROLLBACK -2 and so on (PCBL0179).
 - **DML.** MCF can also be used by a communication section with clauses of OpenTP1 (`FOR … STORAGE`, `JOURNAL`, `PROGRAM`, `COMMAND`, `MAP NAME`, `SYNCHRONOUS MODE`, …) and the statements `RECEIVE`, `SEND`, `DISABLE`, `COMMIT` and `ROLLBACK [WITH STOPPING]`, with TP1/Server Base only (PCBL0149). That it is not the communication module of the standard is our inference, as PCBL0149 does not compare the two: the CD entry of ANSI X3.23-1985 (XIV-2 to XIV-4, Communication Description Entry, formats 1 to 3) has none of these clauses, and the module has no `COMMIT` or `ROLLBACK`.
+
+## Files which another run has open (Micro Focus)
+
+A program of Micro Focus whose file another run has open gets the file status 9/065 at `OPEN`, or its run ends there. The rules are in [Two runs of Micro Focus with one relative or indexed file](../../dialects/compatibility/execution.md#two-runs-of-micro-focus-with-one-relative-or-indexed-file). The status 9/065 is the character `9` and a byte with the value 65, `X"3941"`.
+
+Who is affected with a record sequential file. "A clause" is `LOCK MODE IS MANUAL` or `AUTOMATIC`; the directive `RM"ANSI"` counts as `AUTOMATIC` for a file without any.
+
+| This run | The other run | What happens |
+| --- | --- | --- |
+| `I-O` or `EXTEND` with a clause, such as a common log | `I-O` or `EXTEND` with a clause or with `AUTOLOCK` | the run which comes second ends with exit code 3 |
+| `INPUT` with a clause | `I-O` or `EXTEND` with a clause or with `AUTOLOCK` | the same |
+| `INPUT` with a clause or `SHARING` | `I-O`, `EXTEND` or `OUTPUT` without one | 9/065 for the second |
+| `I-O` or `EXTEND` with a clause | any mode without one and without `AUTOLOCK`, `INPUT` too | 9/065 for the second |
+| `LOCK MODE IS EXCLUSIVE`, or `OPEN ... WITH LOCK` | any | 9/065 for the second |
+| without a clause | without a clause | 00 for both: they are not kept apart yet, and one can overwrite what the other wrote |
+
+For a `LINE SEQUENTIAL` file `LOCK MODE` does nothing, so it counts as one without a clause. The directive `RM` without `"ANSI"` makes every sequential file line sequential, also one with `ORGANIZATION SEQUENTIAL`. `OPEN ... WITH LOCK` works for these files too.
+
+The message at exit code 3 begins with `not supported: OPEN EXTEND of the file LOG-FILE (app.log), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open`. The locks for single records which this needs are not there yet for sequential files.
+
+What to set:
+
+- **A common log or another file which several runs write.** Open it `WITH LOCK` in each of them, and try again while the status is 9/065, as below. This is safe for record sequential and line sequential files, with `RM`, `RM"ANSI"` or neither. Only leave out a `SHARING` clause, as it counts before `WITH LOCK`. `OPTIONAL` lets the first run make the file (status 05); with `RM` and `RM"ANSI"`, `OPEN EXTEND` is refused without it. Below level 19 (`MF:19`), a program with `RM` or `RM"ANSI"` and `FILE STATUS`, as here, is refused before it runs. The 100 tries take only a moment: if the other run keeps the file longer, end the loop by the time and not by a count.
+- **A reader which can wait for the writer.** Open it `WITH LOCK` and try again in the same way.
+- **A reader which has to read while another run writes.** This works only if neither run has a clause, `LOCK MODE IS EXCLUSIVE`, `SHARING`, `WITH LOCK` or `RM"ANSI"`; leaving out only that of the reader gives 9/065. The reader can then get old records, or half of one. If the writer needs its lock, let it close the file after each record, or write a file of its own for each run.
+
+```cobol
+       SELECT OPTIONAL LOG-FILE ASSIGN TO "app.log"
+           ORGANIZATION SEQUENTIAL
+           FILE STATUS IS LOG-STATUS.
+      *> ...
+       01 LOG-STATUS PIC X(2).
+       01 TRIES PIC 9(3).
+      *> In the PROCEDURE DIVISION:
+           PERFORM WITH TEST AFTER VARYING TRIES FROM 1 BY 1
+               UNTIL LOG-STATUS NOT = X"3941" OR TRIES = 100
+               OPEN EXTEND LOG-FILE WITH LOCK
+           END-PERFORM
+           IF LOG-STATUS = X"3941"
+               DISPLAY "app.log is in use"
+```
+
+## A file which one run opens twice (Micro Focus)
+
+One run can have a relative or indexed file open by two `SELECT`s, in one program or in two. Clauses and directives for locks decide whether the second `OPEN` succeeds. If it does, a record which one of them has locked gives the other one the file status 9/068: the character `9` and a byte with the value 68, `X"3944"`. The rules are in [Locks for records of Micro Focus](../../dialects/compatibility/execution.md#locks-for-records-of-micro-focus).
+
+What a program does by what is set for its files. Each of the two files has to allow the other one, so set it for both; `OUTPUT`, and `EXTEND`, always have the file alone:
+
+| Set | Second `OPEN` | Records which are locked |
+| --- | --- | --- |
+| nothing | 9/065, unless both are `INPUT` | none |
+| `LOCK MODE IS EXCLUSIVE` | 9/065, also for `INPUT` | none |
+| `AUTOLOCK` or `FILESHARE` | 00 | the one which was read last by a file open `I-O`, until the next statement for that file |
+| `LOCK MODE IS AUTOMATIC` | 00 | the same. With `LOCK ON MULTIPLE RECORDS` all which were read, until `UNLOCK`, `COMMIT`, `ROLLBACK` or `CLOSE` |
+| `LOCK MODE IS MANUAL` | 00 | only those read `WITH LOCK` or `WITH KEPT LOCK` |
+| `WRITELOCK`, also set by `FILESHARE` | as without it | those written too, but only with `LOCK ON MULTIPLE RECORDS` |
+| `RETRYLOCK`, also set by `RM` | as without it | the same; a `READ` waits for a locked record, which ends the run, see below |
+
+What the other file gets for a locked record: `READ`, `REWRITE` and `DELETE` have 9/068, and nothing is written. A program without `FILE STATUS` ends with `failed with the status 9/068`. **A loop with `READ NEXT` which only asks for `AT END` never ends**: 9/068 is not the end of the file, and the next `READ NEXT` comes to the same record.
+
+What to set:
+
+- **A file which only reads.** Open it `INPUT` and read `WITH IGNORE LOCK`: it reads locked records too. That is for indexed files, and for relative ones read in sequence. To change no statement, compile the program with `NODETECTLOCK`: each `READ` which locks nothing then reads locked records.
+- **A file which changes records.** Set `LOCK MODE IS MANUAL`, read `WITH LOCK`, and ask for `X"3944"`, as below. Trying again does not help inside one run: the lock stays until the other file has its next statement. `REWRITE` frees the record.
+- **To have the file alone.** Set `LOCK MODE IS EXCLUSIVE`, or leave out the clause and the directives (`NOAUTOLOCK`, `NOFILESHARE`). The second `OPEN` then has 9/065, and no `READ` has 9/068.
+- **With `RETRYLOCK` or `RM`.** Add `NORETRYLOCK` after it. A program with `FILE STATUS` and a `USE` which names the file does not need that in two cases, as its `READ` does not wait: with `RM` from 3.0 (level 19) on, and with `RETRYLOCK` up to 2.3. Up to level 18 `FILE STATUS` with `RM` is refused.
+
+```cobol
+       SELECT CUSTOMERS ASSIGN TO "customers.dat"
+           ORGANIZATION INDEXED ACCESS DYNAMIC
+           RECORD KEY CUSTOMER-ID
+           LOCK MODE IS MANUAL
+           FILE STATUS IS CUSTOMER-STATUS.
+      *> ...
+       01 CUSTOMER-STATUS PIC X(2).
+      *> In the PROCEDURE DIVISION:
+           READ CUSTOMERS WITH LOCK
+           EVALUATE CUSTOMER-STATUS
+               WHEN "00"
+                   MOVE "paid" TO CUSTOMER-STATE
+                   REWRITE CUSTOMER-RECORD
+               WHEN X"3944"
+                   DISPLAY "the customer is in use"
+           END-EVALUATE
+```
+
+A run which ends with exit code 3 and one of these messages:
+
+| Message | What to do |
+| --- | --- |
+| `so it would wait for ever` | the `READ` has `WITH WAIT`: leave that out and ask for 9/068 |
+| `with NORETRYLOCK its status is 9/068` | set `NORETRYLOCK` |
+| `as it is not known whether another file of the run unit still has it locked` | no manual tells whether the lock is still there after `UNLOCK` of the other file, after a statement which failed, or after `WITH IGNORE LOCK` in a file with `LOCK MODE IS AUTOMATIC`. End the lock with `COMMIT` or `CLOSE`. Or add the code of the message, such as `--unspecified UFI036=unguaranteed`: the record then counts as free |
+| `UFI033` | the file has `SHARING` and no `LOCK MODE`: add `LOCK MODE IS MANUAL` or `AUTOMATIC` |
+| `as its RELATIVE KEY has another number` | no manual tells whether the `RELATIVE KEY` of a relative file has the number of the locked record after `READ NEXT`. If the program does not use the item then, add `--unspecified UFI037=unguaranteed`: it stays as it was. Or leave the `RELATIVE KEY` out of a file which is only read in sequence |
+| `with locks for each record, which are not done here` | there are no locks for records in this case: a sequential file, a version before Server Express 5.0 or level 13, `SORT` with `USING`, two hard links to one file, or an indexed file which another program changed while the first file has it open. Close the first file before the second `OPEN` |
+| `the system does not tell whether these are two names, hard links, of one file` | on Windows, for a drive whose files have no index, such as some network drives: two files are open at once and one of them can be changed. Copy one of the files to a local drive and run the program with that copy |
+
+## Reading a file backwards (Micro Focus)
+
+`READ ... PREVIOUS` reads relative and indexed files backwards. At the start of the file it performs `AT END`. A program which then goes forwards with `READ NEXT` ends with exit code 3 and `not supported: READ NEXT of the file CUSTOMERS after READ PREVIOUS found no record before the first one`, as no manual tells which record that reads. There are two ways to go on:
+
+- In the program: position the file with `START` before `READ NEXT`, as here.
+- Without a change of the program: add `--unspecified UFI038=unguaranteed`. `READ NEXT` then reads the first record.
+
+```cobol
+           READ CUSTOMERS PREVIOUS
+               AT END
+                   MOVE LOW-VALUES TO CUSTOMER-ID
+                   START CUSTOMERS KEY >= CUSTOMER-ID
+           END-READ
+           READ CUSTOMERS NEXT
+```
+
+After `READ NEXT` came to the end of the file, `READ PREVIOUS` has the status 46. Use `START` with `KEY <=` first. See [READ PREVIOUS of Micro Focus](../../dialects/compatibility/execution.md#read-previous-of-micro-focus).
+
+## A record which another file of the run deleted
+
+This holds for every dialect. When two relative files of one run are open `I-O` on one path, `REWRITE` or `DELETE` with sequential access of a record which the other file deleted after the `READ` ends the run with exit code 3 and `not supported: REWRITE of the record of the file F which was read last, as another file deleted it meanwhile`. No manual tells the status. To go on, add `--unspecified UFI028=unguaranteed` (23, nothing changed), or with GnuCOBOL `--unspecified UFI030=measured` (00, nothing changed).
 
 ## Calls
 
@@ -704,6 +988,267 @@ Guide for these methods (G 9-7 to 9-17), which have `EXEC ORACLE OPTION (ORACA=Y
 alike, and with an error of Oracle in the description they display the text, the file and the line
 from the ORACA, as the program of the test does.
 
+## ASSIGN
+
+For Micro Focus, the `ASSIGN` clause can say more than the name of one file.
+
+### Several names
+
+Of several names only the first counts (HRLHLHPDF209). The others are not opened or created, and need not be declared. Nothing has to be set. If the program should use another of them, put that one first.
+
+```cobol
+           SELECT CUST ASSIGN TO "cust.dat" "backup.dat".
+```
+
+The file is `cust.dat`.
+
+### A qualified name with ASSIGN"EXTERNAL"
+
+A name such as `FNAME OF PATHS` is a data item with the name of the file. With the directive `ASSIGN"EXTERNAL"` a name in the clause is one for the operating system instead, and no manual says what a qualifier does there.
+
+- Who is affected: programs with `ASSIGN"EXTERNAL"` (in `$SET`, `cobaltite.toml` or `cobol.dir`) and a name with `OF` or `IN` in `ASSIGN`.
+- The message, before anything runs:
+
+  ```
+  not supported: a file assigned to FNAME OF PATHS with ASSIGN"EXTERNAL", which makes the name one for the operating system … (UFI026 unspecified.files.assign-qualified-external, unknown: … no level accepts it)
+  ```
+
+- What to do: no setting accepts it, so the program has to say which is meant.
+- What to write, if the name is the data item: `ASSIGN"DYNAMIC"`, the default, before the program, or the word `DYNAMIC` in the clause, as `ASSIGN TO DYNAMIC FNAME OF PATHS`. Either overrides the directive of `cobaltite.toml` and `cobol.dir`. The file is then the one which the item names, here `list.prt`.
+
+  ```cobol
+        $SET ASSIGN"DYNAMIC"
+         IDENTIFICATION DIVISION.
+        * …
+             SELECT LISTING ASSIGN TO PRINTER FNAME OF PATHS.
+        * …
+         WORKING-STORAGE SECTION.
+         01  PATHS.
+             05  FNAME           PIC X(20) VALUE "list.prt".
+  ```
+
+- What to write, if the name is one for the operating system: one word without a qualifier. With `ASSIGN"EXTERNAL"` the file is `PRTLIST`.
+
+  ```cobol
+             SELECT LISTING ASSIGN TO PRINTER PRTLIST.
+  ```
+
+- How to run it. For a version whose storage rules are not known, such as `MF:SX4.0SP2`, `run` also needs `--rules MF`, or `rules = ["MF"]` under `[source]` in `cobaltite.toml`.
+
+  ```
+  cobaltite run --dialect MF PROG.cbl
+  ```
+
+### A device before the name
+
+`DISK`, `DISK FILE`, `KEYBOARD` and `DISPLAY` before a name are ignored (HRLHLHPDF209): the file is the one with that name, not the keyboard or the screen, and its organization is that of the other clauses. Nothing has to be set.
+
+```cobol
+           SELECT CUST ASSIGN TO DISK "cust.dat".
+```
+
+In older versions the manuals disagree on `KEYBOARD` and `DISPLAY`: one makes the file line sequential, the other ignores the word.
+
+- Who is affected: programs with `KEYBOARD` or `DISPLAY` and a name, for Object COBOL 4.1 or Server Express 2.0 to 5.1 (`MF:OC4.1`, `MF:SX2.0` to `MF:SX5.0`, `MF:10`, `MF:11`). Visual COBOL and Enterprise Developer are not.
+- The message, before anything runs:
+
+  ```
+  not supported: ASSIGN TO KEYBOARD or DISPLAY with the name of a file for CUST, which the language reference of this version ignores … and its chapter on devices makes line sequential … (UFI029 unspecified.files.assign-console-with-name, unknown: …)
+  ```
+
+- What `run` needs besides: a rule file, here `unix.toml`. The storage rules are not known for these versions, so it takes those of the dialect. It also names the platform, as the lines which a program writes end with x"0A" on UNIX and with x"0D0A" on Windows (BKFHFHORGSS005); for Windows write `platform = "windows"`.
+
+  ```toml
+  format = 1
+  name = "unix"
+  extends = ["MF"]
+  platform = "unix"
+  ```
+
+- What to write, if the file has lines, each ended by a line feed:
+
+  ```cobol
+             SELECT CUST ASSIGN TO KEYBOARD "cust.dat"
+                 ORGANIZATION LINE SEQUENTIAL.
+  ```
+
+  and run it:
+
+  ```
+  cobaltite run --dialect MF:SX4.0SP2 --rules unix.toml PROG.cbl
+  ```
+
+- What to write, if the file has records of a fixed length without line feeds: leave the word out, as in `ASSIGN TO "cust.dat"`.
+- What to set, if the source should not change and the files have lines. It gives a warning, as no manual guarantees it. In `cobaltite.toml`:
+
+  ```toml
+  [source]
+  dialect = "MF:SX4.0SP2"
+  rules = ["unix.toml"]
+
+  [unspecified]
+  rules = { UFI029 = "unguaranteed" }
+  ```
+
+  and run the project:
+
+  ```
+  cobaltite run --project . PROG.cbl
+  ```
+
+  or on the command line:
+
+  ```
+  cobaltite run --dialect MF:SX4.0SP2 --rules unix.toml --unspecified UFI029=unguaranteed PROG.cbl
+  ```
+
+### A word which the program does not declare
+
+In `SELECT CUST ASSIGN TO OUT-FILE` the word `OUT-FILE` is not the name of the file. It is a data item, also when the program does not declare it, and the program moves the name of the file to it before `OPEN` (HRLHLHPDF209, BKFHFHNAMES005). A program which never does that has no name for the file, and the manuals of the versions disagree on what happens then.
+
+- Who is affected: programs with `ASSIGN TO` and a word without quotation marks, which is not declared and stands nowhere else in the program. Not affected: a program with `ASSIGN"EXTERNAL"` or with `EXTERNAL` before the word, and one whose word is the name in its own `SELECT`, as `SELECT CUST ASSIGN TO CUST`, which opens `CUST` (HRCDRHCDIR1E).
+- The versions 2.3 Update 1, 2.3 Update 2 and 6.0 open the file with the name of the word. If the program is for one of them, name the version, and the program needs no change. `check` and `lint` then give the warning `PRT004`, as the program would not do the same in another version.
+
+  ```
+  cobaltite run --dialect MF:2.3U2 PROG.cbl
+  ```
+
+  or in `cobaltite.toml`:
+
+  ```toml
+  [source]
+  dialect = "MF:2.3U2"
+  ```
+
+  ```
+  cobaltite run --project . PROG.cbl
+  ```
+
+  For 6.0, `run` also asks for the storage rules, which are not known for that version. Those of the dialect are `--rules MF`, or `rules = ["MF"]` under `[source]`:
+
+  ```
+  cobaltite run --dialect MF:6.0 --rules MF PROG.cbl
+  ```
+
+- In all other versions, and with `MF` alone, the message before anything runs is:
+
+  ```
+  not supported: a file assigned to OUT-FILE, which the program neither declares nor has anywhere else, so that it never gets the name of a file: if OUT-FILE is the name, write the literal "OUT-FILE" in place of the word, else declare OUT-FILE and move the name to it before OPEN … (UFI027 unspecified.files.assigned-word-only, unknown: …)
+  ```
+
+- What to write, if the word is the name of the file: the same name as a literal. It works in every version, and the file is the same, here `OUT-FILE`. Only the word is replaced: a `PRINTER` before it stays, as in `ASSIGN TO PRINTER "OUT-FILE"`, as without it the file has other bytes.
+
+  ```cobol
+             SELECT CUST ASSIGN TO "OUT-FILE".
+  ```
+
+- What to write, if the program should choose the file: declare the item, and move the name to it before `OPEN`.
+
+  ```cobol
+             SELECT CUST ASSIGN TO OUT-FILE.
+        * …
+         WORKING-STORAGE SECTION.
+         01  OUT-FILE            PIC X(255).
+        * …
+             MOVE "OUT-FILE" TO OUT-FILE
+             OPEN OUTPUT CUST
+  ```
+
+- What to set, if the source should not change: it opens the file with the name of the word, with a warning, as no manual guarantees it. In `cobaltite.toml`:
+
+  ```toml
+  [source]
+  dialect = "mf"
+
+  [unspecified]
+  rules = { UFI027 = "unguaranteed" }
+  ```
+
+  and run the project:
+
+  ```
+  cobaltite run --project . PROG.cbl
+  ```
+
+  or on the command line:
+
+  ```
+  cobaltite run --dialect MF --unspecified UFI027=unguaranteed PROG.cbl
+  ```
+
+- `EXTERNAL` before the word is accepted too, but can open another file: the name is in upper case, and from Net Express 3.0 and Server Express 1.0 on only what follows the last hyphen counts (HRLHLHPDF209). In COBOL 3.2, Object COBOL 4.1 and at level 10 a word with a hyphen is refused at `OPEN` unless an environment variable gives its file, as their manuals do not tell which file it is. `ASSIGN"EXTERNAL"` (HRCDRHCDIR1D) does the same for every `SELECT` after it, also for those with a declared item, whose value is then not used.
+
+  | Clause, from Net Express 3.0 and Server Express 1.0 on | File |
+  | --- | --- |
+  | `ASSIGN TO "OUT-FILE"` | `OUT-FILE` |
+  | `ASSIGN TO EXTERNAL OUT-FILE` | `FILE` |
+  | `ASSIGN TO "listing"` | `listing` |
+  | `ASSIGN TO EXTERNAL listing` | `LISTING` |
+
+### The size of an undeclared item before level 10
+
+The item which the compiler makes for an undeclared word is `PIC X(255)`, and `PIC X(65)` in COBOL 3.2 and Object COBOL 4.1. A longer name is cut. For the levels 1 to 9 no manual tells the size.
+
+- Who is affected: programs with `--dialect MF:1` to `MF:9`, whose `ASSIGN` has a word, also after `DYNAMIC`, which is not declared.
+- The message, before anything runs:
+
+  ```
+  not supported: a file assigned to OUT-FILE, which the program does not declare, in a level before 10, as no page tells the size of the item which the compiler then makes, to which a longer name is cut: declare OUT-FILE … (UFI032 unspecified.files.assigned-item-size, unknown: …)
+  ```
+
+- What to write: declare the item with the size you need, as in the example above.
+- What to set, if the source should not change: it takes `PIC X(65)`, with a warning. `run` also needs the storage rules, which are not known for these levels: here those of the dialect, `MF`. In `cobaltite.toml`:
+
+  ```toml
+  [source]
+  dialect = "MF:9"
+  rules = ["MF"]
+
+  [unspecified]
+  rules = { UFI032 = "unguaranteed" }
+  ```
+
+  ```
+  cobaltite run --project . PROG.cbl
+  ```
+
+  or on the command line:
+
+  ```
+  cobaltite run --dialect MF:9 --rules MF --unspecified UFI032=unguaranteed PROG.cbl
+  ```
+
+### An item which has no name in it yet
+
+The program has to put the name of the file into the item of `ASSIGN` before `OPEN` (BKFHFHNAMES005). Without it the name is only spaces, and no manual says what `OPEN` does then.
+
+- Who is affected: programs which open a file whose item in `ASSIGN` was never set or has only spaces, with the environment variable `COBDATA` set or not. `FILE STATUS` does not change it: the program gets no status, such as 37, to go on with.
+- The message, at the `OPEN`, which ends the run:
+
+  ```
+  not supported: opening CUST, as its name is only spaces, and it is not known what the compiler does then
+  ```
+
+- What to write: move the name to the item before every `OPEN` which can come first. No setting accepts a file without a name.
+
+  ```cobol
+             SELECT CUST ASSIGN TO CUST-NAME
+                 FILE STATUS IS CUST-STATUS.
+        * …
+         WORKING-STORAGE SECTION.
+         01  CUST-NAME           PIC X(40).
+         01  CUST-STATUS         PIC XX.
+        * …
+             MOVE "cust.dat" TO CUST-NAME
+             OPEN OUTPUT CUST
+  ```
+
+- How to run it. With `COBDATA` set, `run` needs the platform, which tells how the folders in it are separated (HRENRHENVV01): here the rule file `unix.toml` of [a device before the name](#a-device-before-the-name).
+
+  ```
+  cobaltite run --dialect MF --rules unix.toml PROG.cbl
+  ```
+
 ## Directives of Micro Focus
 
 The project files of the IDE of Micro Focus (`.cblproj`, `.mfproj`) are not read, and the
@@ -718,8 +1263,12 @@ directives = ['DIALECT"OSVS"', 'USE"proj"']
 ```
 
 ```
-cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
+cobaltite check --dialect MF --directives "DIALECT(OSVS) USE(proj)" PROG.cbl
 ```
+
+For a value with spaces the quotation marks depend on the shell: see [quotation marks on the command line](#quotation-marks-on-the-command-line).
+
+For copybooks which are not found, and where to write `FOLDCOPYNAME` and `COPYEXT`, see [copybooks](../copybooks.md).
 
 `DIRECTIVES"file"`, `DIR"file"` and `USE"file"` read a file of directives where they are. A
 file is looked for in the folder of the project (on the command line: the current folder)
@@ -760,3 +1309,116 @@ COBOL 8.0), and what comes later overrides what comes before it:
   the project). Bytes which are no character of it, and a character which column 72 of fixed format cuts in two,
   are refused with the line and column, not read as U+FFFD (HHBUCHCOMP08; test
   `cobsql_pre_scan_in_shift_jis_and_euc_jp_hhbuchcomp08`, cobaltite-rules).
+
+### Quotation marks on the command line
+
+**Write a directive whose value has no spaces with parentheses: that form is the same in every shell.** Parentheses mean the same as quotation marks (HRCDRHCDIR0X), but a value in them cannot have spaces (HHBUCHCOMP08).
+
+```
+cobaltite check --dialect MF --directives "FOLDCOPYNAME(LOWER)" PROG.cbl
+```
+
+A value with spaces needs the quotation marks, which each shell passes on in its own way.
+
+bash, sh, and PowerShell 7.3 or later:
+
+```
+cobaltite check --dialect MF --directives 'PROTOTYPE"REQUIRED WARNING"' PROG.cbl
+```
+
+`cmd.exe` and batch files:
+
+```
+cobaltite check --dialect MF --directives "PROTOTYPE\"REQUIRED WARNING\"" PROG.cbl
+```
+
+Windows PowerShell 5.1, with `--%` right after `cobaltite`, which passes the rest of the line on as it is, so a variable such as `$dir` in it is not replaced:
+
+```
+cobaltite --% check --dialect MF --directives "PROTOTYPE\"REQUIRED WARNING\"" PROG.cbl
+```
+
+- In `cmd.exe` and Windows PowerShell 5.1 the form of bash loses its quotation marks: a message on `PROTOTYPEREQUIRED` tells it.
+- `directives` in `cobaltite.toml`, a `cobol.dir` and `$SET` go through no shell. Use one of them where several people with different shells work on the programs.
+- Tried in sh, bash, `cmd.exe`, Windows PowerShell 5.1 and PowerShell 7.6. Not tried: zsh, and PowerShell 7.0 to 7.2.
+
+### The level: LANGLEVEL, MFLEVEL and MF
+
+`LANGLEVEL"n"`, also written `MFLEVEL"n"` or `MF"n"`, makes Micro Focus COBOL compatible with the level `n` (HRCDRHCDIR4E). Set it for a program of an older product which uses a word that was reserved later as a data name. Before 2.1 the directive is called `MFLEVEL` or `MF` only.
+
+- `n` is a number from 1 to the level of the release: 24 for `MF`, 18 for `MF:2.3`. Others are refused.
+- It chooses the reserved words up to that level. `"7"` sets `DBCS"2"`; higher levels set `DBCS"3"` and `DBSPACE`. Up to `"7"` the default is `NODBSPACE`.
+- At the levels 10 and 11 of a release (`MF:OC4.1`, `MF:SX2.2`) `"11"` is refused, as it needs `EARLY-RELEASE` (cyadir), which is not supported. So it is with `MF:NE3.0` and `MF:NE3.1`, whose book of directives was not found.
+- It has to come before the first line of code. A later `$SET` with it is refused, also `$SET MF` without a level, `$SET NOMF`, `$SET NOMFLEVEL` and `$SET NOLANGLEVEL`.
+- Below `"15"`, and with `NOMF`, which the mainframe dialects such as `DIALECT"ENTCOBOL"` set, `INITIALIZE` leaves pointers and object references as they are. From `MF:2.1` on add `INITPTR` if it has to set them to `NULL` (GUID-71314EC2); the products before have no such directive.
+- Give the number: `MF` without one after another level, `DBCS` or `DBSPACE` is refused, as no page tells what it sets. Only `MF:OC4.1`, `MF:SX2.0` and `MF:SX2.2` take it, as `MF"10"` (cyadir).
+- Up to `"10"` data names are cut to 30 characters, but not with `MF:SX2.2` and the other products of level 11. Cobaltite does not cut them, so it refuses a program with a longer one and executes nothing:
+
+```cobol
+      $SET LANGLEVEL"10"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PROG.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CUSTOMER-NAME-FOR-THE-INVOICE-2 PIC X(5) VALUE "SMITH".
+       PROCEDURE DIVISION.
+           DISPLAY CUSTOMER-NAME-FOR-THE-INVOICE-2
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF PROG.cbl
+```
+
+```
+not supported: the name CUSTOMER-NAME-FOR-THE-INVOICE-2, which has more than 30 characters, of which only so many count with MF, MFLEVEL or LANGLEVEL "10" and below (HRCDRHCDIR4E)
+```
+
+Shorten the name everywhere. If the program does not need the words of level 10, set `LANGLEVEL"11"` or higher instead: remove the line `$SET`, which overrides the project, and write in `cobaltite.toml`:
+
+```toml
+[source]
+dialect = "mf"
+directives = ['LANGLEVEL"11"']
+```
+
+With the products up to level 10, such as `MF:OC4.1` and `MF:3.2`, a name of more than 30 characters is refused with any level and without one, as a word has at most 30 characters there. The program above, without its line `$SET` (`--rules MF` gives the storage rules, which are not known for these products):
+
+```
+cobaltite run --dialect MF:OC4.1 --rules MF PROG.cbl
+```
+
+```
+not supported: the name CUSTOMER-NAME-FOR-THE-INVOICE-2, which has more than 30 characters, the most a word has in the books of the products up to level 10 (lrclan of Object COBOL 4.1)
+```
+
+Shorten the name, or choose the product which the program is compiled with today: `MF:SX2.2` takes 31 characters.
+
+`INITIALIZE` of a pointer or an object reference is refused where the books do not tell whether it becomes `NULL`: with `MF:13` and `MF:14`, whose books do not agree, and for object references with the products up to level 11 (`UDI072`), whose books do not name them:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PROG.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 P USAGE POINTER.
+       01 A PIC X.
+       PROCEDURE DIVISION.
+           SET P TO ADDRESS OF A
+           INITIALIZE P
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF:14 --rules MF PROG.cbl
+```
+
+```
+not supported: INITIALIZE of P, which is or has a pointer or an object reference, as the books of level 14 do not agree on whether it sets it (lhpdf90b, HRLHLHPDF90B) (UDI071 unspecified.directives.initialize-pointers-level-14, unknown: …)
+```
+
+Write `SET P TO NULL` if that is what the program needs. Or accept the point with a warning: `UDI071` then sets `NULL`, and `UDI072` leaves the object reference as it is ([behaviour no manual settles](../../unspecified-behaviour.md#registered-points)):
+
+```
+cobaltite run --dialect MF:14 --rules MF --unspecified UDI071=unguaranteed PROG.cbl
+```

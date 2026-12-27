@@ -383,7 +383,7 @@ fn copy_names_cut() {
     assert_eq!(found("$SET TRUNCCOPY\"8\"", "COPY \"LONGNAME\".").0, a);
     // Not cut without it, or after NOTRUNCCOPY.
     assert_eq!(found("", "COPY LONGNAMEBOOK.").1, ["Missing copybook LONGNAMEBOOK"]);
-    assert_eq!(found("$SET DIALECT\"OSVS\" SOURCEFORMAT\"FREE\" NOTRUNCCOPY", "COPY LONGNAMEBOOK.").1, ["Missing copybook LONGNAMEBOOK"]);
+    assert_eq!(found("$SET DIALECT\"OSVS\" SOURCEFORMAT\"FREE\" NOTRUNCCOPY", "COPY LONGNAMEBOOK.").1, ["Missing copybook LONGNAMEBOOK; tried with the extensions of COPYEXT\"CPY,CBL\", which DIALECT can set too"]);
     assert_eq!(found("$SET TRUNCCOPY\"9\"", "COPY LONGNAMEBOOK.").1, ["Missing copybook LONGNAMEB"]);
     assert_eq!(
         found("$SET TRUNCCOPY\"8\"", "COPY \"LONGNAMEBOOK\".").1,

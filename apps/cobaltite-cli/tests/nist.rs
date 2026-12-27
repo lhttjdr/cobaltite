@@ -443,6 +443,7 @@ impl Suite {
             uses_functions: true,
             uses_unit_test: true,
             uses_sql: true,
+            uses_markup: true,
         };
         let mut files = Vec::new();
         for (name, source) in cobaltite_java::runtime(&[all]) {
@@ -764,8 +765,8 @@ const JAVA: &str = "java";
 /// The outcome of a program which `javac` did not compile, and what its messages start with.
 const JAVAC: &str = "javac: ";
 /// The classes of the runtime of Java (`cobaltite_java::runtime`), which are compiled once.
-const RUNTIME_NAMES: [&str; 11] =
-    ["Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSql", "CobolDescription", "CobolDatabase", "Unspecified", "HexFloat", "Functions", "CobolUnit"];
+const RUNTIME_NAMES: [&str; 12] =
+    ["Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSql", "CobolMarkup", "CobolDescription", "CobolDatabase", "Unspecified", "HexFloat", "Functions", "CobolUnit"];
 
 /// The compiler of the programs, which stays in a JVM of its own: `javac` takes 0.3 s or more to
 /// start, and a program compiles in 20 ms (`tests/sql.rs` has the same for its tests). It reads a

@@ -80,7 +80,8 @@ declare void @cbl_release(ptr, i32, ptr, i64)
 declare void @cbl_return_record(ptr, i32, ptr, i64)
 declare i32 @cbl_stop_sort(ptr, ptr, i32, ptr)
 declare void @cbl_close(ptr, i32, ptr, i32)
-declare void @cbl_read(ptr, i32, ptr, i32, i32, i1 zeroext)
+declare void @cbl_read(ptr, i32, ptr, i32, i32, i1 zeroext, i32)
+declare void @cbl_free_record_locks(ptr)
 declare void @cbl_write_begin(ptr, i32, i32, i32, i1 zeroext)
 declare void @cbl_write(ptr, i32, ptr, ptr, i64, i1 zeroext)
 declare void @cbl_rewrite(ptr, i32, ptr, ptr, i64, i1 zeroext)
@@ -244,6 +245,8 @@ impl Address {
 pub(crate) struct Gen<'a> {
     programs: &'a [Program],
     sources: &'a [String],
+    /// The first program starts the run, so that what cannot be first is refused.
+    pub first_starts: bool,
     pub errors: Vec<Error>,
     pub(crate) t: Tables,
     globals: String,
@@ -366,6 +369,7 @@ impl<'a> Gen<'a> {
         Gen {
             programs,
             sources,
+            first_starts: true,
             errors: Vec::new(),
             t: Tables::default(),
             globals: String::new(),
@@ -410,10 +414,7 @@ impl<'a> Gen<'a> {
     }
 
     fn refuse(&mut self, what: impl std::fmt::Display) {
-        let mut position = self.position.clone();
-        if position.file.is_none() {
-            position.file = Some(self.sources[self.program].as_str().into());
-        }
+        let position = self.position.clone().in_file(&self.sources[self.program]);
         let e = Error { position, text: format!("not supported when compiling: {what}") };
         if !self.errors.contains(&e) {
             self.errors.push(e);
@@ -519,23 +520,23 @@ impl<'a> Gen<'a> {
         if programs.is_empty() {
             return;
         }
-        if !matches!(programs[0].unit, Unit::Program) {
+        if self.first_starts && !matches!(programs[0].unit, Unit::Program) {
             self.refuse(format_args!("{} is not a program, and a run starts with the first program", programs[0].name));
         }
-        if let Some((program, position, text)) = cobaltite_ir::undefined::refused_call(programs) {
+        for (program, position, text) in cobaltite_ir::undefined::refused_calls(programs) {
             let (before, at) = (self.program, self.position.clone());
             (self.program, self.position) = (program, position);
             self.refuse(text);
             (self.program, self.position) = (before, at);
         }
         // [MF] The call conventions of a CALL and of what it calls (HRLHLHPDF804, HHMXCHMIXL19).
-        if let Some((program, position, text)) = cobaltite_ir::refused_call(programs, &cobaltite_native::refused_with_1024) {
+        for (program, position, text) in cobaltite_ir::refused_calls(programs, &cobaltite_native::refused_with_1024) {
             let (before, at) = (self.program, self.position.clone());
             (self.program, self.position) = (program, position);
             self.refuse(text);
             (self.program, self.position) = (before, at);
         }
-        if let Some(r) = programs[0].returned_by_header() {
+        if let Some(r) = programs[0].returned_by_header().filter(|_| self.first_starts) {
             self.refuse(format_args!("{} gives back {r} with RETURNING, so it has to be called by another program", programs[0].name));
         }
         // [MF] NOPARAMCOUNTCHECK (HRCDRHCDIR51): a call with fewer arguments, and a main program whose parameters get no
@@ -546,6 +547,15 @@ impl<'a> Gen<'a> {
             self.program = i;
             self.refuse(format_args!("{} with NOPARAMCOUNTCHECK and parameters, as compiled code does not check the number of arguments of a call (HRCDRHCDIR51)", p.name));
             self.program = before;
+        }
+        // [MF] Bit data items (HRLHLHPDF40Q, HRLHLHPDF40V): compiled code has no places which are bits.
+        for (i, p) in programs.iter().enumerate() {
+            for (position, what) in &p.bit_items {
+                let (before, at) = (self.program, self.position.clone());
+                (self.program, self.position) = (i, position.clone());
+                self.refuse(what);
+                (self.program, self.position) = (before, at);
+            }
         }
         // [MF] COMP without a value (HRCDRHCDIR1Z): the interpreter refuses a store of a number which does not fit a binary
         // item when it happens; compiled code does not check it.
@@ -648,6 +658,7 @@ impl<'a> Gen<'a> {
                     // Each program which has it adds its own when it is called for the first time.
                     if let Some(one_path) = shape.one_path.as_mut().filter(|_| group.is_some()) {
                         one_path.shares.clear();
+                        one_path.locks.clear();
                     }
                     self.t.meta.files.push(FileMeta {
                         name: f.name.clone(),
@@ -666,7 +677,7 @@ impl<'a> Gen<'a> {
                 }
                 if group.is_some() {
                     let index = self.files[&(i, id)];
-                    self.t.meta.programs[i].external_shares.push((index, f.shares_file));
+                    self.t.meta.programs[i].external_shares.push((index, f.shares_file, f.record_locks));
                 }
             }
         }
@@ -2004,6 +2015,7 @@ impl<'a> Gen<'a> {
             Operation::SaveFrame(n) => self.line(format!("call void @cbl_save_frame(ptr %perf, ptr @m{program}, i32 {n})")),
             Operation::RestoreFrame(n) => self.line(format!("call void @cbl_restore_frame(ptr %perf, ptr @m{program}, i32 {n})")),
             Operation::ForgetException => {}
+            Operation::FreeRecordLocks => self.line("call void @cbl_free_record_locks(ptr %ctx)"),
             Operation::Open { file, mode, no_rewind, locking } => {
                 let Some((index, areas)) = self.file_areas(*file) else { return };
                 let mode = match mode {
@@ -2015,7 +2027,10 @@ impl<'a> Gen<'a> {
                 let locking = match locking {
                     None => 0,
                     Some(cobaltite_runtime::one_path::Locking::Exclusive) => 1,
-                    Some(cobaltite_runtime::one_path::Locking::Records) => 2,
+                    Some(cobaltite_runtime::one_path::Locking::Records { is_manual }) => if *is_manual { 6 } else { 2 },
+                    Some(cobaltite_runtime::one_path::Locking::NoOther) => 3,
+                    Some(cobaltite_runtime::one_path::Locking::ReadOnly) => 4,
+                    Some(cobaltite_runtime::one_path::Locking::AllOther) => 5,
                 };
                 let linage = self.programs[program].files[*file].linage.as_ref();
                 let pending = self.call("i1", "cbl_open", &format!("ptr %ctx, i32 {index}, ptr {areas}, i32 {mode}, i1 {no_rewind}, i32 {locking}"));
@@ -2039,14 +2054,15 @@ impl<'a> Gen<'a> {
                 };
                 self.line(format!("call void @cbl_close(ptr %ctx, i32 {index}, ptr {areas}, i32 {how})"));
             }
-            Operation::Read { file, by, handled } => {
+            Operation::Read { file, by, handled, lock } => {
                 let (by, key) = match by {
                     Reading::Next => (cobaltite_native::NEXT, 0),
                     Reading::Previous => (cobaltite_native::PREVIOUS, 0),
                     Reading::Key(k) => (cobaltite_native::BY_KEY, *k),
                 };
                 let Some((index, areas)) = self.file_areas(*file) else { return };
-                self.line(format!("call void @cbl_read(ptr %ctx, i32 {index}, ptr {areas}, i32 {by}, i32 {key}, i1 {handled})"));
+                let lock = *lock as u32;
+                self.line(format!("call void @cbl_read(ptr %ctx, i32 {index}, ptr {areas}, i32 {by}, i32 {key}, i1 {handled}, i32 {lock})"));
             }
             Operation::Write { file, record, advance, before, handled } => {
                 let (kind, lines) = match advance {
@@ -4339,7 +4355,7 @@ fn is_within(programs: &[Program], i: usize, outer: usize) -> bool {
 fn unit_meta(p: &Program) -> UnitMeta {
     match &p.unit {
         Unit::Program => UnitMeta::Program,
-        Unit::Class { name, parent, word, extends, initializes, with_data, is_abstract } => {
+        Unit::Class { name, parent, word, extends, initializes, with_data, is_abstract, .. } => {
             UnitMeta::Class { name: name.clone(), parent: parent.clone(), word: word.clone(), extends: extends.clone(), initializes: *initializes, with_data: *with_data, is_abstract: *is_abstract }
         }
         Unit::Factory => UnitMeta::Factory,

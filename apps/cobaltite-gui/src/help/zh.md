@@ -52,7 +52,7 @@ xpath = "count(//paragraph)"
 - **Language Environment** 的日期等服务（`CEEDAYS` 等）所用的返回码 `CEEIGZCT`，以及 COBOL 运行时的返回码 `IGZIGZCT` 均已内置。
 - **IBM MQ** 程序同样不需要设置。内置了常量 `CMQV`，以及结构 `CMQMD`、`CMQOD`、`CMQGMO`、`CMQPMO`、`CMQTM`、`CMQTMC2`、`CMQDLH`（带初始值的 `…V` 和不带的 `…L`）。不包括 PCF 命令用的常量。
 - 调用 Micro Focus **Dialog System** 的程序一般不需要设置。控制块 `DS-CNTRL.MF`，以及字符模式的 `DS-CNTRL.ANS` 均已内置。`DS-CNTRL.MF` 的字段在字符模式和图形画面下不同，按程序用到的名字（如 `DS-PANEL-NAME`）判断用哪一份；也可以在 `[source]` 下用 `dialog-system = "graphical"` 或 `"character"` 指定。
-- **OpenTP1** 程序也不需要设置。XATMI 和 TX 接口的 copybook 有内置版本：`TPSTATUS`、`TPSVCDEF`、`TPSVCRET`、`TPTYPE`、`TXSTATUS`、`TXINFDEF`。`DCTRN`、`DCRPC`、`DCMCF` 等 `DC…` 模板没有内置，因为各单位都要自己补全后才使用：请把它们所在的文件夹（或 OpenTP1 的 `examples/COBOL`）加入 copybook 文件夹。
+- **OpenTP1** 程序也不需要设置。XATMI 和 TX 接口的 copybook 有内置版本：`TPSTATUS`、`TPSVCDEF`、`TPSVCRET`、`TPTYPE`、`TXSTATUS`、`TXINFDEF`，以及结束服务程序的 `TPRETURN`。`DCTRN`、`DCRPC`、`DCMCF` 等 `DC…` 模板没有内置，因为各单位都要自己补全后才使用：请把它们所在的文件夹（或 OpenTP1 的 `examples/COBOL`）加入 copybook 文件夹。
 - 蓝色背景的代码是**跳过**的代码，语法不认识它们。
 - 点击**名称**可以查看它是什么、在哪里定义和使用，以及占用记录中的哪些字节。点击程序名或 CALL 可以查看它在哪里被调用，点击 COPY 语句可以查看哪些程序使用这个 copybook。
 - **问题**列出发现的错误和警告。错误是确定的；警告可能是因为缺少 copybook，或者 Cobaltite 不认识某些语法。

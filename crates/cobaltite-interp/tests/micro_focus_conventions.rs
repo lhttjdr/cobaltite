@@ -528,15 +528,23 @@ fn other_call_conventions_are_refused_hhmxchmixl19_hrlhlhpdf205() {
 }
 
 /// sjz1742952238557 (GUID-DE0AF376): "Procedure Division headers that specify a nonnumeric returning or giving data item are
-/// not permitted unless there is a prototype that specifies the RM call-convention (1024)", without DIALECT"RM". A prototype
-/// is not taken for this yet, so with 1024, by DEFAULTCALLS or by name, it is refused before the run; the item of the CALL can be of any type.
+/// not permitted unless there is a prototype that specifies the RM call-convention (1024)", without DIALECT"RM". Without one, or with one
+/// of the convention 0, it is refused before the run with 1024, by DEFAULTCALLS or by name; the item of the CALL can be of any type.
 /// With DIALECT"RM", which is refused itself by other directives of its list, the header would be taken.
 #[test]
 fn nonnumeric_returning_in_a_header_with_1024_is_refused_without_dialect_rm_sjz1742952238557() {
     let names = "CALL-CONVENTION 1024 IS RMCALL";
     let with = |data: &str, name: &str| program("SUB", names, &format!("LINKAGE SECTION.\n{data}"), &format!("{name} RETURNING L"), "    GOBACK.");
     let sub = |data: &str| with(data, "");
-    let refused = "not supported: L after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT\"RM\" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and a prototype is not taken for this yet";
+    let refused = "L after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT\"RM\" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of SUB";
+    // UCA031 tells of the other convention of the program, and accepted it leaves the header.
+    let standard = with("01 L PIC X(5).", " STD").replacen("PROGRAM-ID. SUB.", "PROGRAM-ID. SUB IS EXTERNAL.", 1).replacen(names, "CALL-CONVENTION 0 IS STD", 1);
+    let errors = lowered(&[&format!("{standard}{}", with("01 L PIC X(5).", " RMCALL"))], &["UCA031=unguaranteed"]).map(|_| ()).unwrap_err();
+    assert_eq!(errors, [refused]);
+    // A prototype of another program does not count.
+    let other = with("01 L PIC X(5).", " RMCALL").replacen("PROGRAM-ID. SUB.", "PROGRAM-ID. OTHER IS EXTERNAL.", 1).replacen("END PROGRAM SUB.", "END PROGRAM OTHER.", 1);
+    let errors = lowered(&[&format!("{other}{}", with("01 L PIC X(5).", " RMCALL"))], &[]).map(|_| ()).unwrap_err();
+    assert_eq!(errors, [refused]);
     for (set, name) in [("", " RMCALL"), ("$SET DEFAULTCALLS\"1024\"\n", "")] {
         for data in ["01 L PIC X(5).", "01 L PIC X(5) JUSTIFIED.", "01 L PIC ZZ9.", "01 L.\n  05 L1 PIC 9(5)."] {
             for level in [&[][..], &["unguaranteed"]] {
@@ -556,6 +564,83 @@ fn nonnumeric_returning_in_a_header_with_1024_is_refused_without_dialect_rm_sjz1
         std::sync::Arc::make_mut(&mut p.settings).mf_dialect = "RM";
     }
     assert!(cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).is_ok());
+}
+
+/// sjz1742952238557: with a prototype in the source which specifies the convention 1024, one with EXTERNAL or one with PROTOTYPE, by a
+/// mnemonic name or by DEFAULTCALLS, the item of RETURNING in the header is of any type: it is the first parameter (HHMXCHMIXL19). A
+/// CALL which names no convention has that of the prototype (HRLHLHDPF602), also by AS (HRLHLHPDF804).
+#[test]
+fn nonnumeric_returning_in_a_header_with_a_prototype_of_1024_sjz1742952238557_hrlhlhdpf602() {
+    let names = "CALL-CONVENTION 1024 IS RMCALL";
+    let in_repository = format!("{names}.\nREPOSITORY.\n    PROGRAM SUB");
+    for (kind, set, name) in [("EXTERNAL", "", " RMCALL"), ("PROTOTYPE", "", " RMCALL"), ("EXTERNAL", "$SET DEFAULTCALLS\"1024\"\n", ""), ("PROTOTYPE", "$SET DEFAULTCALLS\"1024\"\n", "")] {
+        for (data, first, second, expected) in [
+            (" PIC X(5).", "'abcde'", "'xyz'", "abcde|\nxyz  |\n"),
+            (" PIC X(5) JUSTIFIED.", "'abcde'", "'xyz'", "abcde|\n  xyz|\n"),
+            (" PIC ZZ9.", "12", "7", " 12|\n  7|\n"),
+            (".\n  05 FILLER PIC 9(5).", "'00012'", "'00034'", "00012|\n00034|\n"),
+        ] {
+            let sub = |body: &str| program("SUB", names, &format!("LINKAGE SECTION.\n01 L{data}"), &format!("{name} RETURNING L"), body);
+            let prototype = sub("    GOBACK.").replacen("PROGRAM-ID. SUB.", &format!("PROGRAM-ID. SUB IS {kind}."), 1);
+            let called = sub(&format!("    DISPLAY L '|'\n    MOVE {second} TO L\n    GOBACK."));
+            let calls: &[&str] = if kind == "EXTERNAL" { &["'SUB'", "RMCALL 'SUB'"] } else { &["RMCALL 'SUB'", "'SUB' AS SUB", "SUB"] };
+            for call in calls {
+                let main = program("MAIN", &in_repository, &format!("WORKING-STORAGE SECTION.\n01 R{data}"), "", &format!("    MOVE {first} TO R\n    CALL {call} RETURNING R\n    DISPLAY R '|'\n    STOP RUN."));
+                assert_eq!(shown(lowered(&[&format!("{set}{prototype}{main}{called}")], &[])), expected, "{kind} {set}{call} {data}");
+            }
+        }
+    }
+}
+
+/// A prototype with an object reference after RETURNING, with the convention 1024 (HHMXCHMIXL19) and with the standard one: the item of
+/// the CALL needs the same class (HRLHLHDPF602), and the object which comes back is checked against it (HRLHLHPDF620S008).
+#[test]
+fn object_reference_after_returning_of_a_prototype_hrlhlhdpf602_hhmxchmixl19_hrlhlhpdf620s008() {
+    let class = |name: &str, parent: &str| {
+        let (own, of) = (name.to_lowercase(), parent.to_lowercase());
+        format!("CLASS-ID. {name} INHERITS FROM {parent}.\nOBJECT SECTION.\nCLASS-CONTROL.\n    {name} IS CLASS \"{own}\"\n    {parent} IS CLASS \"{of}\".\nCLASS-OBJECT.\nEND CLASS-OBJECT.\nOBJECT.\nEND OBJECT.\nEND CLASS {name}.\n")
+    };
+    let (animal, dog) = (class("Animal", "Base"), class("Dog", "Animal"));
+    let convention = "CALL-CONVENTION 1024 IS RMCALL";
+    let names = format!("{convention}.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Animal IS CLASS \"animal\"\n    Dog IS CLASS \"dog\"");
+    for name in ["", " RMCALL"] {
+        let sources = |of_prototype: &str, class: &str| {
+            let linkage = format!("LINKAGE SECTION.\n01 O OBJECT REFERENCE.\n01 L OBJECT REFERENCE{of_prototype}.");
+            let prototype = program("SUB", &names, &linkage, &format!("{name} USING O RETURNING L"), "    GOBACK.").replacen("PROGRAM-ID. SUB.", "PROGRAM-ID. SUB IS EXTERNAL.", 1);
+            let data = "WORKING-STORAGE SECTION.\n01 X OBJECT REFERENCE.\n01 D OBJECT REFERENCE Dog.";
+            let main = program("MAIN", &names, data, "", &format!("    INVOKE {class} \"new\" RETURNING X\n    CALL 'SUB' USING X RETURNING D\n    IF D = X DISPLAY 'same' END-IF\n    STOP RUN."));
+            let sub = program("SUB", convention, "LINKAGE SECTION.\n01 O OBJECT REFERENCE.\n01 L OBJECT REFERENCE.", &format!("{name} USING O RETURNING L"), "    SET L TO O\n    GOBACK.");
+            [format!("{prototype}{main}"), sub]
+        };
+        let run = |[main, sub]: [String; 2], levels: &[&str]| lowered(&[&main, &sub, &animal, &dog], levels);
+        assert_eq!(shown(run(sources(" Dog", "Dog"), &[])), "same\n", "{name}");
+        assert_eq!(shown(run(sources(" Dog", "Animal"), &[])).to_uppercase(), "D CANNOT REFER TO AN OBJECT OF ANIMAL, WHICH IS NOT DOG AND DOES NOT INHERIT FROM IT", "{name}");
+        // Another class, and a universal reference.
+        for other in [" Animal", ""] {
+            let errors = run(sources(other, "Dog"), &[]).map(|_| ()).unwrap_err();
+            let text = "the CALL of SUB does not fit its call prototype: the item of RETURNING D is not described as L after RETURNING of its prototype (HRLHLHDPF602)";
+            assert!(errors.iter().any(|e| e.starts_with(text) && e.contains("(UCA030 ")), "{name}{other}: {errors:?}");
+            // Accepted, the CALL takes nothing from the prototype, so not its convention 1024 either.
+            if name.is_empty() {
+                assert_eq!(shown(run(sources(other, "Dog"), &["UCA030=unguaranteed"])), "same\n", "{other}");
+                // The object which comes back is still checked (HRLHLHPDF620S008).
+                let wrong = shown(run(sources(other, "Animal"), &["UCA030=unguaranteed"])).to_uppercase();
+                assert_eq!(wrong, "D CANNOT REFER TO AN OBJECT OF ANIMAL, WHICH IS NOT DOG AND DOES NOT INHERIT FROM IT", "{other}");
+            }
+        }
+    }
+}
+
+/// CALL ... AS came with Net Express 4.0 and Server Express 4.0, level 12 (HRLHLHPDF804): the books before do not have it.
+#[test]
+fn call_as_before_level_12_hrlhlhpdf804() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nPROCEDURE DIVISION.\n    CALL 'INNER' AS NESTED\n    STOP RUN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. INNER.\nPROCEDURE DIVISION.\n    DISPLAY 'inner'\n    GOBACK.\nEND PROGRAM INNER.\nEND PROGRAM MAIN.\n";
+    for level in [&[][..], &["unguaranteed"]] {
+        let errors = lowered_at(&[source], "MF:10", level).map(|_| ()).unwrap_err();
+        let text = "not supported: CALL with AS or of a program prototype, which came with Net Express 4.0 and Server Express 4.0 (level 12): the books before do not have this format of CALL (HRLHLHPDF804)";
+        assert!(errors.iter().any(|e| e == text), "{errors:?}");
+    }
+    assert_eq!(shown(lowered_at(&[source], "MF:12", &[])), "inner\n");
 }
 
 /// With the standard convention, by default or by name, the item of RETURNING in the header can be of any class: the rules of

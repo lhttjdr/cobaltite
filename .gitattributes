@@ -17,3 +17,6 @@ tools/ai-loop/sample/data/*.dat text eol=lf
 apps/cobaltite-cli/tests/compile/charset-ebcdic-mf.in text eol=lf
 apps/cobaltite-cli/tests/compile/command-line-read-mf.in text eol=lf
 apps/cobaltite-cli/tests/compile/devices-mf.in text eol=lf
+
+# Sources in Shift_JIS, and data read as above: the bytes as they are.
+apps/cobaltite-cli/tests/settings/** -text

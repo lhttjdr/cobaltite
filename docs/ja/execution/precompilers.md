@@ -58,7 +58,7 @@ Cobaltite は段階 1 の COBOL を書き出しません。インタープリタ
 
 - Pro\*COBOL、Db2、HiRDB では、プリコンパイラがすでにデータベースを決めています。`kind` はバージョンを与えるだけです。
 - OpenESQL では、プリコンパイラがデータベースを決めないので、別に指定する必要があります。
-- 書き出す COBOL をコンパイラに合わせるだけのオプションは、ここではたいてい意味を持ちません。Pro\*COBOL の `COMP5` と `FORMAT=TERMINAL` は拒否します（[COMP5 と FORMAT](../using/input/procobol-options.md#comp5-と-format)）。
+- 書き出す COBOL をコンパイラに合わせるだけのオプションは、ここではたいてい意味を持ちません。Pro\*COBOL の `COMP5=YES` は COMP の項目を COMP-5 にします。`COMP5=NO` と `FORMAT=TERMINAL` は拒否します（[COMP5 と FORMAT](../using/input/procobol-options.md#comp5-と-format)）。
 - `--sql` がなければ、文はその形で判別されます（[input.md](../using/input/README.md)）。たとえば Db2 の rowset です。
 
 ## サブシステム：方言ではなく製品が決める

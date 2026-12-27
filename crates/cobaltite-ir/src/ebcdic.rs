@@ -71,6 +71,7 @@ fn operation_refused(operation: &Operation) -> Option<&'static str> {
         | Operation::RestoreFrame(_)
         | Operation::Cancel { .. }
         | Operation::Unlock { .. }
+        | Operation::FreeRecordLocks
         | Operation::Open { .. }
         | Operation::Close { .. }
         | Operation::Read { .. }

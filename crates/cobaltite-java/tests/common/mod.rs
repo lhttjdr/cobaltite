@@ -52,7 +52,7 @@ public class Runner {
 /// program of the tests runs for a moment. With them the same work took 3.6 s of CPU instead of
 /// 17.6 s (`objects` of cobaltite-java, EC2, 2026-12-21). The classes `javac` writes are the same.
 pub const JAVAC_FLAGS: &[&str] = &["-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC"];
-pub const JAVA_FLAGS: &[&str] = &["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC"];
+pub use compiler::JAVA_FLAGS;
 
 /// What ACCEPT gets: the same for each program.
 const INPUT: &str = "Some line\n  12\n00042\n\nthe last line\r\nEND";
@@ -501,6 +501,7 @@ fn runtime_classes() -> &'static Path {
             uses_functions: true,
             uses_unit_test: true,
             uses_sql: true,
+            uses_markup: true,
         };
         let mut files = Vec::new();
         for (name, source) in cobaltite_java::runtime(&[every]) {
@@ -588,11 +589,53 @@ fn run_in_java_from(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[
     let no_java = "Java is needed for this test: javac and java have to be on the PATH";
     let names = classes.iter().map(|c| &c.name);
     let classpath = std::env::join_paths([folder.as_os_str(), runtime.as_os_str()]).unwrap();
-    let ran = Command::new("java").args(["-Xss64m"]).args(JAVA_FLAGS).args(["-cp"]).arg(&classpath).arg("Runner").args(names).envs(env.iter().copied()).envs(MORE_ENV.with(|e| e.borrow().clone())).current_dir(&folder).output().expect(no_java);
+    let mut java = Command::new("java");
+    java.args(["-Xss64m"]).args(JAVA_FLAGS).args(["-cp"]).arg(&classpath).arg("Runner").args(names).envs(env.iter().copied()).envs(MORE_ENV.with(|e| e.borrow().clone())).current_dir(&folder);
+    let ran = output_in_time(&mut java).expect(no_java);
     let failures = String::from_utf8_lossy(&ran.stderr).into_owned();
     let ended = ran.status.success();
     let out: String = ran.stdout.iter().map(|b| *b as char).collect();
     Ran { folder, data, classes, out, failures, ended }
+}
+
+/// The longest that a run may take, so that a program which waits for ever fails its test. Long, as a busy machine is slow.
+const LIMIT: std::time::Duration = std::time::Duration::from_secs(600);
+
+/// What the process writes, which is stopped when LIMIT is over.
+fn output_in_time(command: &mut Command) -> std::io::Result<std::process::Output> {
+    use std::process::Stdio;
+    let mut child = command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
+    fn all(mut from: impl std::io::Read + Send + 'static) -> std::thread::JoinHandle<Vec<u8>> {
+        std::thread::spawn(move || {
+            let mut bytes = Vec::new();
+            let _ = from.read_to_end(&mut bytes);
+            bytes
+        })
+    }
+    let (out, errors) = (all(child.stdout.take().unwrap()), all(child.stderr.take().unwrap()));
+    let start = std::time::Instant::now();
+    let status = loop {
+        if let Some(status) = child.try_wait()? {
+            break status;
+        }
+        if start.elapsed() > LIMIT {
+            child.kill()?;
+            child.wait()?;
+            panic!("the run took longer than {LIMIT:?}: {command:?}");
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    };
+    Ok(std::process::Output { status, stdout: out.join().unwrap(), stderr: errors.join().unwrap() })
+}
+
+/// What the first of these programs displays in Java, with "FAILED" after it if it fails, and what is written to standard error.
+#[allow(dead_code, reason = "Not all tests need it.")]
+pub fn java_ran(what: &str, sources: &[String], dialect: Dialect) -> (String, String) {
+    let ran = run_in_java(what, &[sources.to_vec()], &[], dialect, INPUT, &[]);
+    assert!(ran.ended, "{}", ran.failures);
+    let _ = std::fs::remove_dir_all(&ran.folder);
+    let shown = ran.out.split_once(&format!("=== {}\n", ran.classes[0].name)).unwrap().1.split_once("\n=== end\n").unwrap().0;
+    (shown.to_string(), ran.failures)
 }
 
 /// What the programs of the groups say in Java of why they failed, each on a line after its name:

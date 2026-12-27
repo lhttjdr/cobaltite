@@ -6,13 +6,15 @@ use cobaltite_core::trees::Tree;
 use cobaltite_rules::{FirstValue, MissingForUpdate, RecordHeader, RecordLengths, VariableContents};
 use cobaltite_runtime::files::Mapping;
 use cobaltite_runtime::one_path::{Locking, Shares};
+use cobaltite_runtime::record_locks::{Locks, ReadLock, RecordLocks};
 use cobaltite_runtime::{Number, Repr};
+use cobaltite_semantics::assigned::{device_of, AssignedTo, Device, OnlyAssigned};
 use cobaltite_semantics::{Definition, ItemId, Outcome, Target, Usage};
 
 use crate::conditions::relation;
 use crate::lower::Lowerer;
 use crate::statements::{part, Context};
-use crate::syntax::{error, internal, nodes, only, parts, text_of, unsupported, upper, Result};
+use crate::syntax::{error, has_word, internal, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
 
 type Part = crate::syntax::Part;
@@ -192,7 +194,8 @@ impl Lowerer<'_> {
         let (mut assigned, mut organization, mut status) = (None, Organization::Fixed, None);
         let (mut access, mut is_indexed, mut is_relative) = (Access::Sequential, false, false);
         let (mut number, mut keys, mut is_optional, mut is_not_optional, mut delimiter) = (None, Vec::new(), false, false, None);
-        let (mut locking, mut is_vsam_sequential, mut assigned_externally, mut is_printer) = (None, false, false, false);
+        let (mut locking, mut is_vsam_sequential, mut assigned_externally, mut device) = (None, false, false, None);
+        let (mut lock_mode, mut sharing) = (None, None);
         for c in nodes(select) {
             match c.name().unwrap_or_default() {
                 "selectClause" => {
@@ -206,7 +209,7 @@ impl Lowerer<'_> {
                 "assignClause" => {
                     let word = upper(&c).rsplit(' ').next().unwrap_or_default().trim_matches(['\'', '"']).to_string();
                     is_vsam_sequential = cobaltite_runtime::files::is_vsam_sequential(&word);
-                    is_printer = self.printer(&c).is_some();
+                    device = self.program.device(&c).map(|(device, _)| device);
                     let (to, externally) = self.assigned(&c, select)?;
                     (assigned, assigned_externally) = (Some(to), externally);
                 }
@@ -229,6 +232,10 @@ impl Lowerer<'_> {
                 // No other program uses the files at the same time, see docs/dialects/compatibility/README.md.
                 "lockModeClause" if self.rules.has_gnucobol_statuses && !upper(&c).ends_with("MASS-UPDATE") => {}
                 "sharingClause" if self.rules.has_gnucobol_statuses => {}
+                // [MF] They count where two files, of one run or of two, have one path (HRLHLHPDF209, see `one_path` of
+                // cobaltite-runtime), and for the phrases of READ.
+                "lockModeClause" if self.program.settings.locks_files => lock_mode = Some(c),
+                "sharingClause" if self.program.settings.locks_files => sharing = Some(c),
                 // MS: the locks of one run unit do nothing but where two of its files have one path (HRLHLHDMSO01U913, see
                 // `one_path` of cobaltite-runtime).
                 "lockingClause" if self.program.settings.ms => locking = Some(c),
@@ -245,14 +252,11 @@ impl Lowerer<'_> {
                 _ => return unsupported(&c),
             }
         }
-        // "相対ファイルおよび索引ファイルについては、デフォルトのロック方式は AUTOMATIC である" (HRLHLHDMSO01U913).
-        let shares_file = match locking.as_ref().map(|c| upper(c).ends_with("EXCLUSIVE")) {
-            Some(true) => None,
-            _ if self.program.settings.ms && (is_indexed || is_relative) => Some(Shares::Records),
-            _ => self.program.settings.shares_files.then_some(Shares::Directive),
-        };
-        if let Some(clause) = locking.filter(|c| !is_indexed && !is_relative && !upper(c).ends_with("EXCLUSIVE")) {
-            return error(&clause, "a sequential file can only have LOCKING IS EXCLUSIVE");
+        if let Some(clause) = locking.as_ref().filter(|c| !is_indexed && !is_relative && !upper(c).ends_with("EXCLUSIVE")) {
+            return error(clause, "a sequential file can only have LOCKING IS EXCLUSIVE");
+        }
+        if let (Some(clause), Some(_)) = (&locking, &lock_mode) {
+            return error(clause, format!("{name} has both LOCKING, of Microsoft COBOL, and LOCK MODE"));
         }
         if let Some(clause) = delimiter {
             // GnuCOBOL has one name there which does something.
@@ -262,6 +266,25 @@ impl Lowerer<'_> {
                 Some("STANDARD-1" | "BINARY-SEQUENTIAL") if organization == Organization::Lines => return unsupported(&clause),
                 _ if is_sequential => {}
                 _ => return unsupported(&clause),
+            }
+        }
+        let is_printer = device == Some(Device::Printer);
+        // [MF] KEYBOARD, DISPLAY and FILE are only in the formats of sequential files (HRLHLHPDF206IMG, HRLHLHPDF207IMG), and that
+        // of sort files, format 5, has no device at all (HRLHLHPDF210IMG): the drawings of HRLHLHPDF209.
+        if let Some((what, device)) = device.and_then(|d| Some((d.words()?, d))) {
+            let is_keyed = (is_indexed || is_relative) && device != Device::Disk;
+            if file.is_sort_file || is_keyed {
+                let kind = if is_keyed { "relative or indexed" } else { "sort" };
+                return error(select, format!("not supported: ASSIGN TO {what} for {name}, as the format for a {kind} file does not have it (HRLHLHPDF209)"));
+            }
+            // Before a name the word "is ignored" (HRLHLHPDF209), so the organization is the one of the other clauses. In some
+            // versions another page makes the file line sequential: UFI029, but where it is so in any case.
+            let is_line_sequential = organization == Organization::Lines || self.program.settings.sequential_lines;
+            if device == Device::Console && !is_line_sequential && self.program.settings.rules.mf_console_devices_disagree() {
+                let place = format!("not supported: ASSIGN TO {what} with the name of a file for {name}, which the language reference of this version ignores (lrpdf2, lhpdf209) and its chapter on devices makes line sequential (prdevc)");
+                self.decide("UFI029", &place).or_else(|why| error(select, why))?;
+                self.needs("run.files.line-sequential", select)?;
+                organization = Organization::Lines;
             }
         }
         // SEQUENTIAL"LINE" of Micro Focus, which RM sets: a sequential file, told so or not, is line
@@ -286,6 +309,24 @@ impl Lowerer<'_> {
             }
             organization = Organization::LineAdvancing;
         }
+        let is_lines = organization == Organization::Lines;
+        let shares_file = match (&sharing, &lock_mode, &locking) {
+            // "If a SHARING clause is specified in the file control entry", it determines the sharing mode completely
+            // (HRLHLHCPRO01U019).
+            (Some(c), ..) if has_word(c, "NO") => Some(Shares::NoOther),
+            (Some(c), ..) if has_word(c, "READ") => Some(Shares::ReadOnly),
+            (Some(_), ..) => Some(Shares::AllOther),
+            // For a line sequential file LOCK MODE is documentary (HRLHLHPDF209).
+            (None, Some(c), _) if !is_lines => Some(if has_word(c, "EXCLUSIVE") { Shares::NoOther } else { Shares::LockMode }),
+            (None, _, Some(c)) if has_word(c, "EXCLUSIVE") => None,
+            // "相対ファイルおよび索引ファイルについては、デフォルトのロック方式は AUTOMATIC である" (HRLHLHDMSO01U913).
+            _ if settings.ms && (is_indexed || is_relative) => Some(Shares::Records),
+            _ if settings.shares_files => Some(Shares::Directive),
+            // RM: as if LOCK MODE IS AUTOMATIC were told for each file without a syntax for locks (HRCDRHCDIR5R).
+            _ if settings.rm.is_some() && !is_lines => Some(Shares::LockMode),
+            _ => None,
+        };
+        let record_locks = (settings.sees_record_locks && (is_indexed || is_relative)).then(|| self.record_locks(&lock_mode, &locking));
         // With RM the statuses are "mapped onto their RM equivalents" up to Enterprise Developer 2.1 (lhdrmf01 of
         // Net Express 5.0, HRLHLHDRMF01U923 of 2.1); the table of those (fhscod of Server Express 1.0 and 2.0) is for
         // CONVERTSTATUS"rmstat", which needs NOANS85 (fhcnfg), so which they are is not told. From 3.0 (level 19)
@@ -515,7 +556,7 @@ impl Lowerer<'_> {
         };
         let name = name.clone();
         let written = text_of(&file.name_node);
-        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, organization, keyed, is_for_sort, record, shares_record, smallest, length, length_read: None, status, linage, has_reports, has_control_byte, rm_file_errors: self.program.settings.rm_file_errors, shares_file, windows: self.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows), mapping, fits, declaratives })
+        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, organization, keyed, is_for_sort, record, shares_record, smallest, length, length_read: None, status, linage, has_reports, has_control_byte, rm_file_errors: self.program.settings.rm_file_errors, shares_file, record_locks, windows: self.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows), mapping, fits, declaratives })
     }
 
     fn key_name(&self, clause: &Rc<Tree>) -> Result<Rc<Tree>> {
@@ -556,57 +597,55 @@ impl Lowerer<'_> {
     /// ASSIGN TO DYNAMIC of Micro Focus has a data item, whose value is the name of the file (HRLHLHPDF209;
     /// ファイル名の動的割り当て, BKFHFHNAMES005, and its example, HHFLCHNAME02), mapped as the contents of other
     /// data items (BKFHFHNAMEU002); a literal is not allowed with it (HRLHLHPDF209). Where the program does not
-    /// declare the item, the compiler makes one, PIC X(255) (BKFHFHNAMES005), as the semantics does here.
+    /// declare the item, the compiler makes one, PIC X(255) (BKFHFHNAMES005), as the semantics does here, also for a word
+    /// without DYNAMIC, unless ASSIGN"EXTERNAL" is on (HRLHLHPDF209, HRCDRHCDIR1D). A word which nothing else in the program has is
+    /// the name of the file where the page of the version says so, else the point UFI027:
+    /// [`cobaltite_semantics::Program::only_assigned`].
+    ///
+    /// Of several names of Micro Focus, also after EXTERNAL and DYNAMIC, "the first assignment takes effect", and "subsequent
+    /// assignments within any one ASSIGN clause are documentary only" (HRLHLHPDF209).
+    ///
+    /// "If any of the keywords DISK, KEYBOARD, DISPLAY, PRINTER or PRINTER-1 are followed by external-file-reference, data-name-1 or
+    /// literal-1, that keyword is ignored" (HRLHLHPDF209), also after EXTERNAL and DYNAMIC, which its formats have before them: the
+    /// name is as without the word. DISK and FILE before a name are not underlined there, so they are optional.
     ///
     /// ASSIGN TO PRINTER of Micro Focus: see [`Lowerer::assigned_to_printer`]. `select`: the SELECT of the clause.
     fn assigned(&self, clause: &Rc<Tree>, select: &Rc<Tree>) -> Result<(Operand, bool)> {
-        if let Some(printer) = self.printer(clause) {
-            return self.assigned_to_printer(clause, &printer, select);
-        }
-        let to = part(clause, "assignToClause")?;
-        let words: Vec<String> = parts(&to)
-            .iter()
-            .filter_map(|p| match p {
-                Part::Word(w) if w != "TO" => Some(w.clone()),
-                _ => None,
-            })
-            .collect();
-        let micro_focus = self.rules.variable_contents == VariableContents::MicroFocus;
-        let (is_external, is_dynamic) = match words.as_slice() {
-            [] => (false, false),
-            [w] if w == "EXTERNAL" => (true, false),
-            [w] if w == "DYNAMIC" && micro_focus => (false, true),
-            _ => return unsupported(clause),
-        };
-        let name = only(&to)?;
-        if is_dynamic {
-            let word = upper(&name);
-            return match name.name().unwrap_or_default() {
-                "name" => match self.assigned_item(&name, &word)? {
-                    Some(item) => Ok((item, false)),
-                    None => error(
-                        &name,
-                        format!(
-                            "not supported: ASSIGN TO DYNAMIC {word}, which is not declared: the compiler of Micro Focus \
-                             makes it PIC X(255) (BKFHFHNAMES005); declare it"
+        match self.program.assigned_to(clause) {
+            AssignedTo::Printer(printer) => self.assigned_to_printer(clause, &printer, select),
+            AssignedTo::Named(name) => self.assigned_name(clause, &name),
+            AssignedTo::Dynamic(name) => {
+                let word = upper(&name);
+                match name.name().unwrap_or_default() {
+                    "name" | "dataName" => match self.assigned_item(&name, &word)? {
+                        Some(item) => Ok((item, false)),
+                        None => error(
+                            &name,
+                            format!(
+                                "not supported: ASSIGN TO DYNAMIC {word}, which is not declared: the compiler of Micro Focus \
+                                 makes it PIC X(255) (BKFHFHNAMES005); declare it"
+                            ),
                         ),
-                    ),
-                },
-                _ => error(&name, "ASSIGN TO DYNAMIC has a data item, not a literal (HRLHLHPDF209)".to_string()),
-            };
+                    },
+                    "literal" => error(&name, "ASSIGN TO DYNAMIC has a data item, not a literal (HRLHLHPDF209)".to_string()),
+                    _ => unsupported(clause),
+                }
+            }
+            AssignedTo::External(name) => {
+                let text = |t: &str| -> Result<Operand> { Ok(Operand::Text(self.alphanumeric_bytes_of(t, &name)?)) };
+                let word = upper(&name);
+                match cobaltite_runtime::files::external_name(&word) {
+                    Some(_) if self.maps_whole_words() => Ok((text(&word)?, true)),
+                    Some(after) => Ok((text(after)?, true)),
+                    None => error(&name, format!("{word} has nothing after its last hyphen, which is the name (HRLHLHPDF209)")),
+                }
+            }
+            AssignedTo::Qualified { name, qualifier, is_dynamic } => self.assigned_qualified(&name, &qualifier, is_dynamic || self.assigns_to_items(&name)),
+            AssignedTo::ExternalQualified(name, qualifier) => {
+                error(&name, format!("ASSIGN TO EXTERNAL {} {}, where a COBOL word names the file, not a data item with a qualifier (HRLHLHPDF209, BKFHFHNAMES006)", upper(&name), upper(&qualifier)))
+            }
+            AssignedTo::Other(node) => unsupported(&node),
         }
-        if is_external {
-            let text = |t: &str| -> Result<Operand> { Ok(Operand::Text(self.alphanumeric_bytes_of(t, &name)?)) };
-            let whole = self.maps_whole_words();
-            let word = upper(&name);
-            return match (name.name().unwrap_or_default(), cobaltite_runtime::files::external_name(&word)) {
-                ("name", Some(_)) if whole => Ok((text(&word)?, true)),
-                ("name", Some(after)) => Ok((text(after)?, true)),
-                ("name", None) => error(&name, format!("{word} has nothing after its last hyphen, which is the name (HRLHLHPDF209)")),
-                _ => unsupported(clause),
-            };
-        }
-        self.assigned_name(clause, &name)
     }
 
     /// [MF] COBOL 3.2 and Object COBOL 4.1 (and level 10 alone, which is one of them) map an external name by what
@@ -621,7 +660,7 @@ impl Lowerer<'_> {
 
     /// Whether a name in an ASSIGN clause can be an item: the directive before it sets it, else it is as for the program.
     fn assigns_to_items(&self, node: &Rc<Tree>) -> bool {
-        self.program.rules_of_assigned(node).run.assigns_to_items.unwrap_or(self.rules.assigns_to_items)
+        self.program.assigns_to_items(node).unwrap_or(self.rules.assigns_to_items)
     }
 
     /// What `name` in `clause` is, a literal or a word, without EXTERNAL or DYNAMIC: see [`Lowerer::assigned`].
@@ -630,15 +669,34 @@ impl Lowerer<'_> {
         let text = |t: &str| -> Result<Operand> { Ok(Operand::Text(self.alphanumeric_bytes_of(t, name)?)) };
         let whole = self.maps_whole_words();
         let to_items = self.assigns_to_items(name);
+        let only_assigned = self.program.only_assigned(clause, name).filter(|_| to_items && matches!(name.name(), Some("name" | "dataName")));
+        if let Some(only) = only_assigned {
+            if only == OnlyAssigned::Unsettled {
+                let word = text_of(name);
+                let place = format!(
+                    "not supported: a file assigned to {word}, which the program neither declares nor has anywhere else, so that it never gets \
+                     the name of a file: if {word} is the name, write the literal \"{word}\" in place of the word, else declare {word} and move \
+                     the name to it before OPEN (HRCDRHCDIR1D, HRLHLHPDF209)"
+                );
+                self.decide("UFI027", &place).or_else(|text| error(name, text))?;
+            }
+            return Ok((text(&text_of(name))?, false));
+        }
         let operand = match name.name().unwrap_or_default() {
             // [MF] Also a DBCS literal, as its characters (HRLHLHDBCS0Q).
             "literal" => match self.name_with_dbcs(name, || self.literal(name))? {
                 Operand::Text(t) => Ok(Operand::Text(t)),
                 _ => unsupported(clause),
             },
-            // It is a dataName after PRINTER.
+            // It is a dataName after a device, such as PRINTER.
             "name" | "dataName" if to_items => match self.assigned_item(name, &upper(name))? {
                 Some(item) => Ok(item),
+                // [MF] A word which nothing declares is an item too (HRLHLHPDF209), which the semantics makes. This one names
+                // something else than an item.
+                None if self.rules.variable_contents == VariableContents::MicroFocus && !self.program.assigns_own_name(clause, name) => {
+                    let word = upper(name);
+                    return error(name, format!("{word} is not a data item, which has the name of a file (HRLHLHPDF209)"));
+                }
                 None => text(&text_of(name)),
             },
             // The external name, after label- and S- or AS- (p. 142 of SC27-8713-03), and so with ASSIGN"EXTERNAL".
@@ -649,15 +707,19 @@ impl Lowerer<'_> {
         Ok((operand?, false))
     }
 
-    /// [MF] The `diskClause` of ASSIGN TO PRINTER or PRINTER-1, with names of files after it or without.
-    fn printer(&self, clause: &Rc<Tree>) -> Option<Rc<Tree>> {
-        if self.rules.variable_contents != VariableContents::MicroFocus {
-            return None;
+    /// [MF] The item `name` with its `qualifier`, which has the name of a file: "all data-names can be qualified" (HRLHLHPDF209).
+    /// Without `to_items`, by ASSIGN"EXTERNAL", the name is one for the operating system (HRCDRHCDIR1D), a COBOL word
+    /// (BKFHFHNAMES006), and no page tells what the qualifier does: the point UFI026, which no level accepts.
+    fn assigned_qualified(&self, name: &Rc<Tree>, qualifier: &Rc<Tree>, to_items: bool) -> Result<(Operand, bool)> {
+        let word = format!("{} {}", upper(name), upper(qualifier));
+        if !to_items {
+            let place = format!("not supported: a file assigned to {word} with ASSIGN\"EXTERNAL\", which makes the name one for the operating system (HRCDRHCDIR1D), as no page tells what its qualifier does there");
+            return error(name, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UFI026", &self.program.settings.rules.unspecified), &place));
         }
-        let to = clause.child_named("assignToClause")?;
-        // Not after DYNAMIC or EXTERNAL.
-        let is_alone = parts(&to).iter().all(|p| !matches!(p, Part::Word(w) if w != "TO"));
-        to.child_named("diskClause").filter(|d| is_alone && matches!(device_of(d).as_str(), "PRINTER" | "PRINTER-1"))
+        match self.resolved(name)? {
+            item @ Some(Target { definition: Definition::Item(_), .. }) => Ok((self.name_in_item(item, name, &word)?, false)),
+            _ => error(name, format!("{word} is not a data item, which has the name of a file (HRLHLHPDF209)")),
+        }
     }
 
     /// [MF] ASSIGN TO PRINTER, and PRINTER-1, the second printer (HRLHLHPDF209), the only other one. With the name of a file
@@ -677,15 +739,29 @@ impl Lowerer<'_> {
     /// (HRCDRHCDIR1E), refused. PRINTER-1 is LPT2 (15.2.3 of prdevc), and with ASSIGN-PRINTER(), whose pages tell only of
     /// ASSIGN TO PRINTER, the point UFI023. PRINT-EXT is only for ASSIGN-PRINTER() (HRCDRHCDIR58), and COBPRINTER only for
     /// DISPLAY UPON PRINTER (15.5 of prdevc; cyaenv of Server Express 4.0 SP2).
+    ///
+    /// ASSIGN-PRINTER with the name of a file "causes the output to be directed to the filename specified" (HRCDRHCDIR1E): the
+    /// name is as a literal after PRINTER; PRINT-EXT is not for it, and PRINTER-1 is the point UFI023 here too.
+    ///
+    /// Of several names after the word "the first assignment takes effect", and "subsequent assignments within any one ASSIGN
+    /// clause are documentary only" (HRLHLHPDF209). "All data-names can be qualified" (the same page), so a name with a qualifier
+    /// is a data item; no page tells what the qualifier does with ASSIGN"EXTERNAL", which makes the name one for the operating
+    /// system (HRCDRHCDIR1D): the point UFI026.
     fn assigned_to_printer(&self, clause: &Rc<Tree>, printer: &Rc<Tree>, select: &Rc<Tree>) -> Result<(Operand, bool)> {
-        match nodes(printer).as_slice() {
-            [] => {}
-            [name] => return self.assigned_name(clause, name),
-            _ => return unsupported(clause),
-        }
         let settings = self.program.settings_of_assigned(printer);
         let is_second = device_of(printer) == "PRINTER-1";
         let (keyword, assumed) = if is_second { ("PRINTER-1", "LPT2") } else { ("PRINTER", "LPT1") };
+        let Some(name) = select.child_named("selectClause").and_then(|s| s.child_named("fileName")) else {
+            return internal(select, "a SELECT without the name of its file,");
+        };
+        let written = text_of(&name);
+        if let Some(file) = &settings.printer_file {
+            if is_second {
+                let why = format!("not supported: ASSIGN TO {keyword} for {written} without the name of a file, which ASSIGN-PRINTER\"{file}\" gives, as its pages tell only of ASSIGN TO PRINTER (HRCDRHCDIR1E)");
+                self.decide("UFI023", &why).or_else(|why| error(&name, why))?;
+            }
+            return Ok((Operand::Text(self.alphanumeric_bytes_of(file, clause)?), false));
+        }
         if !settings.names_printer_files {
             let what = match is_second {
                 false => "not supported: ASSIGN TO PRINTER without the name of a file, whose output NOASSIGN-PRINTER, the default, sends to the device LST: on Windows",
@@ -699,10 +775,6 @@ impl Lowerer<'_> {
                 None => error(clause, format!("{what} ({page}) and to the file {assumed} on UNIX ({of_unix}), and the platform is not known: {}", cobaltite_rules::Platform::HOW_TO_SET)),
             };
         }
-        let Some(name) = select.child_named("selectClause").and_then(|s| s.child_named("fileName")) else {
-            return internal(select, "a SELECT without the name of its file,");
-        };
-        let written = text_of(&name);
         let place = |why: &str| format!("not supported: ASSIGN TO {keyword} for {written} without the name of a file, which ASSIGN-PRINTER() names after its SELECT, {why}");
         if is_second {
             let why = place("as its pages tell only of ASSIGN TO PRINTER (HRCDRHCDIR1E)");
@@ -742,7 +814,7 @@ impl Lowerer<'_> {
     }
 
     /// The item named `word` which a file is assigned to, of this program or GLOBAL in one around it; `None` if
-    /// there is none.
+    /// there is none. [MF] For one which the compiler makes in the levels before 10, no page tells the size: the point UFI032.
     fn assigned_item(&self, name: &Rc<Tree>, word: &str) -> Result<Option<Operand>> {
         let items = &self.program.items;
         let mut found = (0..items.len()).filter(|&i| items[i].name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(word)));
@@ -750,6 +822,15 @@ impl Lowerer<'_> {
             (Some(_), Some(_)) => return error(name, format!("{word} is ambiguous")),
             (found, _) => found.map(|i| Target { program: self.id, definition: Definition::Item(i) }),
         };
+        let is_made = matches!(own, Some(Target { definition: Definition::Item(i), .. }) if self.program.is_made_by_assign(&items[i]));
+        if is_made && !self.program.settings.rules.knows_assigned_item_size() {
+            // Its only value is the size which the semantics gives the item.
+            let place = format!(
+                "not supported: a file assigned to {word}, which the program does not declare, in a level before 10, as no page tells the size of the \
+                 item which the compiler then makes, to which a longer name is cut: declare {word} (B2433-90044, 2.2.2 of fhname)"
+            );
+            self.decide("UFI032", &place).or_else(|text| error(name, text))?;
+        }
         // It can be GLOBAL in a program around this one.
         let outer = match self.outcome(name) {
             Some(&Outcome::Resolved(t)) if t.program != self.id => Some(t),
@@ -757,10 +838,15 @@ impl Lowerer<'_> {
         };
         match own.or(outer) {
             None => Ok(None),
-            item => match self.place_in(item, name, Vec::new())? {
-                p if matches!(&*p.kind, Kind::Text) => Ok(Some(Operand::Item(p))),
-                _ => error(name, format!("not supported: a file assigned to {word}, which is not alphanumeric")),
-            },
+            item => self.name_in_item(item, name, word).map(Some),
+        }
+    }
+
+    /// The item which has the name of a file, written as `word` at `name`.
+    fn name_in_item(&self, item: Option<Target>, name: &Rc<Tree>, word: &str) -> Result<Operand> {
+        match self.place_in(item, name, Vec::new())? {
+            p if matches!(&*p.kind, Kind::Text) => Ok(Operand::Item(p)),
+            _ => error(name, format!("not supported: a file assigned to {word}, which is not alphanumeric")),
         }
     }
 
@@ -801,6 +887,14 @@ impl Lowerer<'_> {
         }
         let Some(f) = self.files[file].as_ref() else { return Ok(()) };
         match f.keyed.as_ref().and_then(|k| k.index_format) {
+            Some(16) if self.program.settings.rules.mf_index_format_16_is_documentary() => error(
+                at,
+                format!(
+                    "not supported: opening {}, an indexed file, with IDXFORMAT\"16\", which is documentary from 6.0 on, as its page \
+                     does not tell in which format the file is then (HRCDRHCDIR3N)",
+                    f.name
+                ),
+            ),
             Some(format) if format != 0 && format != 8 => error(
                 at,
                 format!(
@@ -817,15 +911,18 @@ impl Lowerer<'_> {
     pub fn open(&mut self, s: &Rc<Tree>) -> Result<()> {
         let mut mode = None;
         let mut locking = None;
+        // The SHARING phrase after the mode, for the files up to the next mode.
+        let mut sharing = None;
         // Each with the words after it.
-        let mut files: Vec<(OpenMode, Rc<Tree>, Vec<String>)> = Vec::new();
+        let mut files: Vec<(OpenMode, Rc<Tree>, Option<Rc<Tree>>, Vec<String>)> = Vec::new();
         for p in parts(s) {
             let w = match p {
                 Part::Word(w) => w,
                 Part::Node(n) => {
                     match (mode, n.name().unwrap_or_default()) {
-                        (Some(mode), "fileName") => files.push((mode, n, Vec::new())),
+                        (Some(mode), "fileName") => files.push((mode, n, sharing.clone(), Vec::new())),
                         (_, "sharingPhrase" | "retryPhrase" | "exclusive") if self.rules.has_gnucobol_statuses => {}
+                        (Some(_), "sharingPhrase") if self.program.settings.locks_files => sharing = Some(n),
                         // MS: NO LOCKING is EXCLUSIVE (HRLHLHDMSO01U914).
                         (None, "openLocking") if self.program.settings.ms => locking = Some(n),
                         _ => return unsupported(s),
@@ -835,17 +932,17 @@ impl Lowerer<'_> {
             };
             match (w.as_str(), files.last_mut()) {
                 ("OPEN", None) => {}
-                ("INPUT", _) => mode = Some(OpenMode::Input),
-                ("OUTPUT", _) => mode = Some(OpenMode::Output),
-                ("I-O", _) => mode = Some(OpenMode::Both),
-                ("EXTEND", _) => mode = Some(OpenMode::Extend),
+                ("INPUT", _) => (mode, sharing) = (Some(OpenMode::Input), None),
+                ("OUTPUT", _) => (mode, sharing) = (Some(OpenMode::Output), None),
+                ("I-O", _) => (mode, sharing) = (Some(OpenMode::Both), None),
+                ("EXTEND", _) => (mode, sharing) = (Some(OpenMode::Extend), None),
                 (_, Some((.., words))) => words.push(w),
                 _ => return unsupported(s),
             }
         }
         let is_shared = |n: &Rc<Tree>| ["MANUAL", "AUTOMATIC"].iter().any(|w| upper(n).ends_with(w));
-        let how = locking.as_ref().map(|n| if is_shared(n) { Locking::Records } else { Locking::Exclusive });
-        for (mode, name, words) in files {
+        let how = locking.as_ref().map(|n| if is_shared(n) { Locking::Records { is_manual: upper(n).ends_with("MANUAL") } } else { Locking::Exclusive });
+        for (mode, name, sharing, words) in files {
             let file = self.file(&name)?;
             self.check_index_format(file, s)?;
             let is_sequential = self.files[file].as_ref().is_some_and(|f| f.keyed.is_none());
@@ -857,9 +954,11 @@ impl Lowerer<'_> {
             let no_rewind = match words.as_slice() {
                 [] => false,
                 ["NO", "REWIND"] => !self.rules.has_gnucobol_statuses,
-                ["LOCK"] if self.rules.has_gnucobol_statuses => false,
+                ["LOCK"] if self.rules.has_gnucobol_statuses || self.program.settings.locks_files => false,
                 _ => return unsupported(s),
             };
+            let with_lock = self.program.settings.locks_files && words == ["LOCK"];
+            let how = self.sharing_of_open(file, mode, &sharing, with_lock)?.or(how);
             if no_rewind && self.files[file].as_ref().is_some_and(|f| f.keyed.is_some()) {
                 return error(s, format!("{} is not a sequential file", text_of(&name)));
             }
@@ -882,6 +981,40 @@ impl Lowerer<'_> {
             self.declared(done, s);
         }
         Ok(())
+    }
+
+    /// [MF] What an OPEN tells of who else can have the file open: its SHARING phrase, else WITH LOCK, which is LOCK MODE IS
+    /// EXCLUSIVE for this OPEN (HRLHLHPDFA07), unless the SELECT has a SHARING clause, which counts before it (HRLHLHCPRO01U019).
+    fn sharing_of_open(&self, file: FileId, mode: OpenMode, phrase: &Option<Rc<Tree>>, with_lock: bool) -> Result<Option<Locking>> {
+        let select = self.described(file).1.select.as_ref();
+        let has_clause = |clause: &str| select.is_some_and(|c| c.has_child(clause));
+        let Some(phrase) = phrase else {
+            return Ok((with_lock && !has_clause("sharingClause")).then_some(Locking::NoOther));
+        };
+        let name = &self.described(file).1.name;
+        if self.is_line_sequential(file) {
+            return error(phrase, format!("{name} is line sequential, so its OPEN cannot have SHARING (HRLHLHPDFA07)"));
+        }
+        if has_word(phrase, "NO") {
+            return Ok(Some(Locking::NoOther));
+        }
+        if has_word(phrase, "READ") {
+            return Ok(Some(Locking::ReadOnly));
+        }
+        if mode != OpenMode::Input && !has_clause("lockModeClause") {
+            return error(phrase, format!("SHARING WITH ALL OTHER without INPUT needs the LOCK MODE clause for {name} (HRLHLHPDFA07)"));
+        }
+        Ok(Some(Locking::AllOther))
+    }
+
+    /// [MF] Also where it is written with ADVANCING.
+    fn is_line_sequential(&self, file: FileId) -> bool {
+        let clause = self.described(file).1.select.as_ref().and_then(|c| c.child_named("organizationClause"));
+        self.files[file].as_ref().is_some_and(|f| match f.organization {
+            Organization::Lines => true,
+            Organization::Print => self.program.settings.sequential_lines || clause.is_some_and(|c| has_word(&c, "LINE")),
+            _ => false,
+        })
     }
 
     pub fn close(&mut self, s: &Rc<Tree>) -> Result<()> {
@@ -929,14 +1062,19 @@ impl Lowerer<'_> {
     pub fn read(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         let (mut file, mut into, mut on, mut key) = (None, None, None, None);
         let mut lock = false;
+        // [MF] The words of its phrase for locks.
+        let mut locks = Vec::new();
         for p in parts(s) {
             match p {
-                // MS: WAIT is documentary (HRLHLHDMSO01U915).
-                Part::Word(w) if w == "WAIT" && self.program.settings.ms => {}
+                Part::Word(w) if self.program.settings.locks_files && matches!(w.as_str(), "WITH" | "KEPT" | "NO" | "IGNORE" | "LOCK" | "WAIT") => {
+                    if w != "WITH" {
+                        locks.push(w);
+                    }
+                }
                 Part::Word(w) if self.is_for_locks(&w) => lock |= matches!(w.as_str(), "LOCK" | "WAIT"),
                 Part::Word(w) if w == "NEXT" => on = Some(Reading::Next),
-                // Only known for GnuCOBOL. For IBM the parser does not accept it.
-                Part::Word(w) if w == "PREVIOUS" && self.rules.has_gnucobol_statuses => on = Some(Reading::Previous),
+                // GnuCOBOL and Micro Focus (HRLHLHPDFB03) have it. For IBM the parser does not accept it.
+                Part::Word(w) if w == "PREVIOUS" && (self.rules.has_gnucobol_statuses || self.program.settings.locks_files) => on = Some(Reading::Previous),
                 Part::Word(w) if matches!(w.as_str(), "READ" | "RECORD" | "INTO" | "KEY" | "IS") => {}
                 Part::Node(n) => match n.name().unwrap_or_default() {
                     "fileName" => file = Some(self.file(&n)?),
@@ -956,8 +1094,13 @@ impl Lowerer<'_> {
             self.can_lock(file, s)?;
         }
         let access = self.files[file].as_ref().and_then(|f| f.keyed.as_ref()).map(|k| k.access);
-        if on == Some(Reading::Previous) && self.keyed(file, s)?.is_some_and(|k| k.keys.is_empty()) {
-            return error(s, "not supported: READ PREVIOUS for a relative file, as cobc 3.2 reads wrong records there");
+        if on == Some(Reading::Previous) {
+            if let Some(f) = self.files[file].as_ref().filter(|f| f.keyed.is_none() && !self.rules.has_gnucobol_statuses) {
+                return error(s, format!("{} is a sequential file, and READ PREVIOUS is only for relative and indexed files (format 3 of HRLHLHPDFB03)", f.name));
+            }
+            if self.keyed(file, s)?.is_some_and(|k| k.keys.is_empty()) && self.rules.has_gnucobol_statuses {
+                return error(s, "not supported: READ PREVIOUS for a relative file, as cobc 3.2 reads wrong records there");
+            }
         }
         let by = match access {
             Some(Access::Random) if on.is_some() => return error(s, "NEXT and PREVIOUS are not possible with ACCESS MODE RANDOM"),
@@ -968,6 +1111,8 @@ impl Lowerer<'_> {
             _ if key.is_some() => return error(s, "KEY is only for reading by a key"),
             _ => on.unwrap_or(Reading::Next),
         };
+        self.check_locks(file, by, &locks, s)?;
+        let lock = self.phrase_for_locks(file, &locks);
         let (failed, succeeded, others) = match by {
             Reading::Next | Reading::Previous => ("atEnd", "notAtEnd", ["invalidKey", "notInvalidKey"]),
             Reading::Key(_) => ("invalidKey", "notInvalidKey", ["atEnd", "notAtEnd"]),
@@ -979,13 +1124,96 @@ impl Lowerer<'_> {
             };
             return error(s, text);
         }
-        self.add(Operation::Read { file, by, handled: s.has_child(failed) }, s);
+        self.add(Operation::Read { file, by, handled: s.has_child(failed), lock }, s);
         let done = self.declare(file, s);
         self.got_record(file, into, s)?;
         self.debug_read(file, s)?;
         self.either(s, failed, succeeded, context)?;
         self.declared(done, s);
         Ok(())
+    }
+
+    /// [MF] How a relative or indexed file locks its records, by LOCK MODE (HRLHLHPDF209), LOCKING with MS (HRLHLHDMSO01U913), or without a clause AUTOLOCK
+    /// (HRCDRHCDIR1F) and RM (HRCDRHCDIR5R); see `record_locks` of cobaltite-runtime.
+    fn record_locks(&self, lock_mode: &Option<Rc<Tree>>, locking: &Option<Rc<Tree>>) -> RecordLocks {
+        let settings = &self.program.settings;
+        let (by, is_multiple) = match (lock_mode, locking) {
+            (Some(c), _) => {
+                let by = if has_word(c, "MANUAL") { Locks::Manual } else if has_word(c, "AUTOMATIC") { Locks::Automatic } else { Locks::Unknown };
+                (by, has_word(c, "MULTIPLE") || has_word(c, "ROLLBACK"))
+            }
+            (None, Some(c)) if has_word(c, "MANUAL") => (Locks::Manual, true),
+            (None, Some(c)) if has_word(c, "EXCLUSIVE") => (Locks::Unknown, false),
+            _ if settings.ms || settings.shares_files || settings.rm.is_some() => (Locks::Automatic, false),
+            _ => (Locks::Unknown, false),
+        };
+        // Whether RETRYLOCK is for the file depends on its declaratives, which are not known yet: see `assign_declaratives`.
+        RecordLocks { by, is_multiple, on_write: settings.write_locks, detects: settings.detects_locks, retries: false }
+    }
+
+    /// [MF] What the words of the phrase for locks of a READ, which [`Self::check_locks`] took, are. With MS, WAIT is documentary (HRLHLHDMSO01U915).
+    fn phrase_for_locks(&self, file: FileId, words: &[String]) -> ReadLock {
+        let has = |word: &str| words.iter().any(|w| w == word);
+        let has_clause = || self.described(file).1.select.as_ref().is_some_and(|c| c.has_child("lockModeClause"));
+        match () {
+            _ if has("IGNORE") => ReadLock::Ignore,
+            _ if has("NO") => ReadLock::NoLock,
+            _ if has("LOCK") => ReadLock::Lock,
+            _ if has("WAIT") && !(self.program.settings.ms && !has_clause()) => ReadLock::Wait,
+            _ => ReadLock::None,
+        }
+    }
+
+    /// [MF] The phrase for locks of a READ: whether the file can have it (HRLHLHPDFB03, and the messages of the compiler). What it does is in
+    /// `record_locks` of cobaltite-runtime.
+    fn check_locks(&self, file: FileId, by: Reading, words: &[String], s: &Rc<Tree>) -> Result<()> {
+        let Some(f) = self.files[file].as_ref().filter(|_| !words.is_empty()) else { return Ok(()) };
+        let words: Vec<&str> = words.iter().map(String::as_str).collect();
+        let phrase = format!("WITH {}", words.join(" "));
+        let name = &f.name;
+        let clause = self.described(file).1.select.as_ref().and_then(|c| c.child_named("lockModeClause"));
+        let settings = &self.program.settings;
+        // MS: WAIT is documentary (HRLHLHDMSO01U915), and LOCK is for the relative and indexed files, which it shares.
+        if settings.ms && clause.is_none() {
+            return match words.as_slice() {
+                ["WAIT"] => Ok(()),
+                ["LOCK"] | ["LOCK", "WAIT"] if f.keyed.is_some() && f.shares_file == Some(Shares::Records) => Ok(()),
+                _ => error(s, format!("not supported: READ {phrase} for {name} with MS (HRLHLHDMSO01U915)")),
+            };
+        }
+        if self.is_line_sequential(file) {
+            return error(s, format!("{name} is line sequential, so its READ cannot have {phrase} (format 2 of HRLHLHPDFB03)"));
+        }
+        let is_multiple = clause.as_ref().is_some_and(|c| has_word(c, "MULTIPLE") || has_word(c, "ROLLBACK"));
+        let mode = match &clause {
+            Some(c) => ["EXCLUSIVE", "MANUAL", "AUTOMATIC"].into_iter().find(|w| has_word(c, w)),
+            // AUTOLOCK, and RM, are LOCK MODE IS AUTOMATIC for the files without the clause (HRCDRHCDIR1F, HRCDRHCDIR5R).
+            None => (settings.shares_files || settings.rm.is_some()).then_some("AUTOMATIC"),
+        };
+        let told = mode.map_or("no LOCK MODE clause".to_string(), |m| format!("LOCK MODE IS {m}"));
+        match (words.as_slice(), mode) {
+            (["WAIT"], _) => Ok(()),
+            (["NO", "LOCK"], Some("MANUAL" | "AUTOMATIC")) => Ok(()),
+            (["NO", "LOCK"], _) => error(s, format!("{name} has {told}, so its records are not locked and READ cannot have {phrase} (COBCH0350, HRERRHSERR9V; HRLHLHPDFB03)")),
+            // With several records too, by HRLHLHPDF611.
+            (["LOCK"], Some("MANUAL")) => Ok(()),
+            (["KEPT", "LOCK"], Some("MANUAL")) if is_multiple => Ok(()),
+            (["LOCK"] | ["KEPT", "LOCK"], Some("EXCLUSIVE")) => {
+                error(s, format!("{name} has {told}, so READ cannot have {phrase} (COBCH0351, HRERRHSERR9W; HRLHLHPDFB03)"))
+            }
+            (["KEPT", "LOCK"], _) if !is_multiple => {
+                error(s, format!("{name} does not lock several records, so READ cannot have {phrase} (COBCH0352, HRERRHSERR9X; HRLHLHPDFB03)"))
+            }
+            (["LOCK"] | ["KEPT", "LOCK"], _) => error(s, format!("{name} has {told}, and READ {phrase} is only for LOCK MODE IS MANUAL (HRLHLHPDFB03)")),
+            (["IGNORE", "LOCK"], _) => {
+                let is_indexed = f.keyed.as_ref().is_some_and(|k| !k.keys.is_empty());
+                match f.keyed.is_some() && (is_indexed || !matches!(by, Reading::Key(_))) {
+                    true => Ok(()),
+                    false => error(s, format!("READ {phrase} is only for relative files read in sequence and for indexed files, not for {name} (formats 1 and 4 of HRLHLHPDFB03)")),
+                }
+            }
+            _ => error(s, format!("not supported: READ {phrase}, which no format of READ has (HRLHLHPDFB03)")),
+        }
     }
 
     /// Words of phrases for locks. They do nothing, as there is only one run unit.
@@ -1004,11 +1232,10 @@ impl Lowerer<'_> {
         }
     }
 
-    /// As nobody else has locks, this only tells that it went well, for GnuCOBOL also for a closed file.
+    /// For GnuCOBOL this only tells that it went well, also for a closed file.
     pub fn unlock(&mut self, s: &Rc<Tree>) -> Result<()> {
         // Micro Focus: UNLOCK frees all record locks which the run unit holds on the file (HRLHLHPDFC0A of
-        // Visual COBOL 11.0), with MS those of LOCKING IS MANUAL (atamso of Server Express 4.0 SP2); here there
-        // is one run unit, which locks nothing against itself. The file has to be open.
+        // Visual COBOL 11.0), with MS those of LOCKING IS MANUAL (atamso of Server Express 4.0 SP2). The file has to be open.
         // [ACU] UNLOCK ALL, of all files (format 2, p. 6-363).
         if !s.has_child("fileName") {
             return unsupported(s);
@@ -1328,9 +1555,4 @@ impl Lowerer<'_> {
         self.add(Operation::Rewrite { file, record, handled }, s);
         self.either_key(file, s, context)
     }
-}
-
-/// The words of a `diskClause` without the names of files: `PRINTER-1` is two tokens, `PRINTER-` and `1`.
-fn device_of(clause: &Tree) -> String {
-    parts(clause).into_iter().filter_map(|p| if let Part::Word(w) = p { Some(w) } else { None }).collect()
 }

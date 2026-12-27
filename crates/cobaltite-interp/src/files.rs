@@ -9,6 +9,7 @@ use cobaltite_ir::{externals, Advance, Closing, Declarative, End, Expression, Fi
 use cobaltite_runtime::connection::{self, Connection};
 use cobaltite_runtime::files::{self, OpenMode, Organization, Page, Status};
 use cobaltite_runtime::keyed::Start;
+use cobaltite_runtime::record_locks::ReadLock;
 use cobaltite_runtime::Decimal;
 
 use cobaltite_runtime::sorting::Work as Sort;
@@ -50,6 +51,11 @@ impl Connector<'_> {
         }
     }
 
+    /// [MF] COMMIT and ROLLBACK.
+    pub(crate) fn free_locks(&mut self) {
+        self.connection.opened.free_locks();
+    }
+
     /// As it is when a program is called anew. An EXTERNAL file stays.
     pub(crate) fn renew(&mut self, p: &cobaltite_ir::Program) {
         if self.file.external.is_none() {
@@ -64,7 +70,8 @@ pub(crate) type Opened = connection::Opened<Option<Sort>>;
 
 /// As it is when its program, `p`, is called anew.
 fn connected(f: &File, p: &cobaltite_ir::Program, organization: Organization) -> Connection<Option<Sort>> {
-    Connection::new(&connection::Shape { organization, ..cobaltite_ir::shape(f, p) }, f.is_for_sort.then_some(None))
+    let shape = connection::Shape { organization, ..cobaltite_ir::shape(f, p) };
+    Connection::new(&shape, f.is_for_sort.then_some(None))
 }
 
 use cobaltite_runtime::outside::{os_name, shown_os_name, trimmed_name};
@@ -84,7 +91,7 @@ impl<'a> Machine<'a> {
             let q = &programs[first.program];
             return match externals::not_same_file((q, first.file), (p, file)) {
                 None => {
-                    self.files[i].connection.is_shared_as(file.shares_file);
+                    self.files[i].connection.is_shared_as(&file.name, file.shares_file, file.record_locks).map_err(Problem::Text)?;
                     Ok(i)
                 }
                 Some(text) => Err(Problem::Text(text)),
@@ -171,6 +178,19 @@ impl<'a> Machine<'a> {
             true => Ok(None),
             false => self.record_number(id),
         }
+    }
+
+    /// [MF] After READ NEXT or PREVIOUS found the record `number` of a relative file locked: no page tells whether the RELATIVE KEY has its number then,
+    /// UFI037. That is no question where it has that number already.
+    fn check_number_of_locked(&self, id: FileId, number: Option<u64>) -> Result1<()> {
+        let program = &self.programs[self.current.program];
+        let file = &program.files[id];
+        // What the item has need not be a number.
+        let is_there = || matches!(self.record_number(id), Ok(n) if n == number);
+        if file.keyed.as_ref().is_none_or(|k| k.number.is_none()) || is_there() {
+            return Ok(());
+        }
+        cobaltite_runtime::record_locks::check_number_of_locked(&file.name, &program.unspecified).map_err(Problem::Text)
     }
 
     /// Sets the RELATIVE KEY.
@@ -267,15 +287,15 @@ impl<'a> Machine<'a> {
     /// Sets the FILE STATUS, and finds the declarative which is needed, if
     /// any. An error ends the program without both of them, unless it is the
     /// end of the file, or an invalid key, and that is `handled`.
-    /// UNLOCK: only the status, as no other process of this run has the file open unless both only read it
-    /// ([`Machine::not_open_elsewhere`]); programs outside the run are not looked at. With `open_needed` (Micro Focus) a file which is
-    /// not open ends the run.
+    /// UNLOCK frees the locks for records of Micro Focus (HRLHLHPDFC0A); for other dialects it only sets the status. With `open_needed` (Micro
+    /// Focus) a file which is not open ends the run.
     pub(crate) fn unlock(&mut self, id: FileId, open_needed: bool) -> Result1<()> {
         if open_needed && self.home(id).connection.mode.is_none() {
             let programs = self.programs;
             let name = &programs[self.current.program].files[id].name;
             return Err(Problem::Text(files::not_known_text("unlocking", name, files::UNLOCK_NOT_OPEN)));
         }
+        self.file(id).unlock();
         self.done("unlocking", id, *b"00", false)
     }
 
@@ -453,18 +473,24 @@ impl<'a> Machine<'a> {
         Ok(())
     }
 
-    pub(crate) fn read(&mut self, id: FileId, by: Reading, handled: bool) -> Result1<()> {
+    pub(crate) fn read(&mut self, id: FileId, by: Reading, handled: bool, lock: ReadLock) -> Result1<()> {
         let file = &self.programs[self.current.program].files[id];
         let range = self.range(&file.record)?;
         let mut record = self.memory[range.clone()].to_vec();
         let number = match by {
-            Reading::Key(_) | Reading::Previous => self.record_number(id)?,
-            Reading::Next => None,
+            Reading::Key(_) => self.record_number(id)?,
+            Reading::Next | Reading::Previous => None,
         };
         self.feed(id)?;
-        let (status, length, number) = self.file(id).read(&mut record, by, number);
-        // Otherwise the record stays as it is.
-        if status[0] == b'0' {
+        let (status, length, number) = self.file(id).read_locking(&mut record, by, number, lock);
+        self.refuse_change(id, "READ")?;
+        // Otherwise the record stays as it is. One which another file has locked is there too (BKFHFHSHAFS010), but as the READ failed, not the items
+        // which only a successful one sets.
+        let is_locked = status == files::RECORD_LOCKED;
+        if is_locked && !matches!(by, Reading::Key(_)) {
+            self.check_number_of_locked(id, number)?;
+        }
+        if status[0] == b'0' || is_locked {
             self.defines(&range);
             // What is after a shorter record, see [`cobaltite_ir::undefined`].
             if undefined::tracks(self.rules(), file) && length < range.len() {
@@ -475,6 +501,8 @@ impl<'a> Machine<'a> {
                 }
             }
             self.memory[range].copy_from_slice(&record);
+        }
+        if status[0] == b'0' {
             if let Some(place) = &file.length {
                 self.set_integer(place, length as i128)?;
             }
@@ -654,6 +682,7 @@ impl<'a> Machine<'a> {
         let bytes = self.record_bytes(id, record, true)?;
         let (area, number) = self.keyed_operands(id, bytes.is_some())?;
         let status = self.file(id).rewrite(bytes.as_deref(), &area, number);
+        self.refuse_change(id, "REWRITE")?;
         self.done("rewriting", id, status, handled)
     }
 
@@ -674,7 +703,18 @@ impl<'a> Machine<'a> {
         let area = self.area(id)?;
         let number = self.number_for_update(id)?;
         let status = self.file(id).delete(&area, number);
+        self.refuse_change(id, "DELETE")?;
         self.done("deleting from", id, status, handled)
+    }
+
+    /// The end of the run where no manual tells the status of the `statement`, UFI028, UFI030 and UFI034 to UFI036, or a READ would wait for ever.
+    fn refuse_change(&mut self, id: FileId, statement: &str) -> Result1<()> {
+        let programs = self.programs;
+        let name = &programs[self.current.program].files[id].name;
+        match self.file(id).refused_change(name, statement) {
+            Some(why) => Err(Problem::Text(why)),
+            None => Ok(()),
+        }
     }
 
     pub(crate) fn start_reading(&mut self, id: FileId, key: usize, length: usize, relation: Start, handled: bool) -> Result1<()> {

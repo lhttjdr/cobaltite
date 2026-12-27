@@ -34,6 +34,7 @@ Micro Focus については、その Language Reference によります：
 
 - システム領域はアドレスの大きさを持ちます：4 バイト、またはアドレスが 8 バイトの規則では 8 バイトです。どちらの大きさも、インタプリタとコンパイルしたプログラムでテストしています（`apps/cobaltite-cli/tests/compile` の `giving-address-mf` と `giving-address-8-mf`。後者はアドレスが 8 バイトの規則を使います）。
 - `BY VALUE` は数字定数、`ZERO`、`LENGTH OF` を、システム領域のバイト数の符号付き `COMP-5` として、小数点を除いて渡します。パラメータはその大きさの 2 進項目で、用途と PICTURE は任意です。後に `SIZE` があれば、数字定数はそのバイト数を持ちます。バイト数は 1 から領域の大きさまでです。
+- `BY VALUE` の数字定数は、そのバイトのすべてのビットを使えます（HRLHLHPDF804）。1 バイトなら -128 から 255 までです。符号のないパラメータは 255 を 255 として、-1 も 255 として受け取り、符号のあるパラメータは最上位のビットを符号とします。もっと多くのバイトが要る定数は実行の前に拒否します。
 - 2 進項目は `COMP-5` として渡します。パラメータは用途を除いて同じ記述を持ち、用途は `BINARY`、`COMP`、`COMP-4`、`COMP-5`、`COMP-X` のいずれかでよく、バイトはその順序で入れられます。
 - その他の項目と、システム領域の大きさまでの定数は、そのまま、同じ記述を持つパラメータに渡されます。英数字定数と国別定数は、さらに 8 文字未満でなければなりません。
 - 浮動小数点の項目、それより大きい項目、および項目の一部は拒否されます。
@@ -60,7 +61,7 @@ Micro Focus については、その Language Reference によります：
   - MQI："No parameter is returned as the value of the function"（IBM MQ 9.4 Developing Applications Reference、201 ページ）。
   - `CALL X"AF"` には `USING` しかありません（HRCLRHCALL6W）。
   - `UCA040=unguaranteed` では、項目はそのままで、実行の終わりに警告を出します。`run`、`cobaltite test`、コンパイルしたプログラム、Java のどれでも同じです。DL/I、OpenTP1、MQI の `CALL` に記述の `calls` が答えるときは、項目はそこに書かれた値になります。
-- Micro Focus の `CALL` または `INVOKE` の `RETURNING` で、あるクラスのオブジェクト参照に返るオブジェクトは、`SET` と同じく、そのクラスか、それを継承するクラスのものでなければなりません（HRLHLHPDF620S008）。そうでなければ実行はそこで終わります。検査するのは `CALL` または `INVOKE` がオブジェクトを入れた場所で、プログラムやメソッドが項目の添字を変えていても同じです。呼出し規約 1024 では、その場所は最初の引数です（HHMXCHMIXL19）。クラス ライブラリのクラスのようにソースの中にないクラスの参照と、`FACTORY` または `ACTIVE-CLASS` の付いた参照は検査しません。
+- <a id="objects-after-returning"></a>Micro Focus の `CALL` または `INVOKE` の `RETURNING` で、あるクラスのオブジェクト参照に返るオブジェクトは、`SET` と同じく、そのクラスか、それを継承するクラスのものでなければなりません（HRLHLHPDF620S008）。そうでなければ実行はそこで終わります。検査するのは `CALL` または `INVOKE` がオブジェクトを入れた場所で、プログラムやメソッドが項目の添字を変えていても同じです。呼出し規約 1024 では、その場所は最初の引数です（HHMXCHMIXL19）。クラス ライブラリのクラスのようにソースの中にないクラスの参照と、`FACTORY` または `ACTIVE-CLASS` の付いた参照は検査しません。
 - `CALL ... GIVING ADDRESS OF` は、`LINKAGE SECTION` のレコードのアドレスを、システム領域にあるものに設定します。それはアドレスでなければなりません。
 - Java への変換は、システム領域を通してこれらすべてを与え、受け取ります。ただし、整数でないもの（`GIVING` の後の英数字項目など）から `RETURN-CODE` を得ることは拒否します。
 
@@ -77,7 +78,7 @@ Micro Focus の呼び出し規則 1024 では、`CALL` の `RETURNING` または
   - `CALL` の項目は任意の型と大きさにできます（sjz1742952238557）。
   - 呼んだプログラムの `RETURN-CODE` は、すべての `GIVING` と同じくそのままです（HRLHLHPDF804）。
   - どちらにも `RETURNING` がなければ、標準の規則と変わりません。
-- 1024 では、見出しの項目は数字、ポインタ、オブジェクト参照のいずれかでなければなりません。ほかは実行の前に拒否します："Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)"（sjz1742952238557、`DIALECT"RM"` のないプログラムについて）。プロトタイプはここではまだ働かず、`DIALECT"RM"` 自体も拒否します。標準の規則ではこのページに従わず（[理由](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）、項目はどの字類でもかまいません。言語リファレンスが字類を制限するのは `BY VALUE` の項目だけで（HRLHLHDPF602）、`RETURNING` の後の集団項目についての規則もあります（HRLHLHPDF620S007）。
+- 1024 では、見出しの項目は数字、ポインタ、オブジェクト参照のいずれかでなければなりません。ただし、規則が 1024 であるそのプログラムのプロトタイプ（`EXTERNAL` か `PROTOTYPE`）がソースにあれば、どの型でもかまいません。なければ、ほかの型は実行の前に拒否します："Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)"（sjz1742952238557、`DIALECT"RM"` のないプログラムについて）。`DIALECT"RM"` 自体も拒否します。標準の規則ではこのページに従わず（[理由](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）、項目はどの字類でもかまいません。言語リファレンスが字類を制限するのは `BY VALUE` の項目だけで（HRLHLHDPF602）、`RETURNING` の後の集団項目についての規則もあります（HRLHLHPDF620S007）。
 - 16 ビットのうち受け付けるのは 0 と 1024 だけです。ほかのビットは、単独でも 1024 と一緒でも、`CALL`、見出し、`DEFAULTCALLS` にある箇所で拒否します。Enterprise Developer と Visual COBOL 2.1 より前では 1024 を拒否します。
 - 版：
   - 2.1 から 2.3 の本は、ビット 10 を「RM(GIVING) を使用するとき」のこととして述べています。2.3 Update 1 からはこの条件がありません。このビットについてほかに何も書かれていないので、どの版も条件なしと読みます。
@@ -100,6 +101,7 @@ Micro Focus の呼び出し規則 1024 では、`CALL` の `RETURNING` または
 | すぐ前に句のない引数 | パラメータと同じ `BY REFERENCE` または `BY VALUE`。別の句のある引数の後でも同じ |
 | `BY VALUE` の 2 進パラメータに対する整数、`ZERO`、`LENGTH OF` | パラメータの大きさで渡す（HRLHLHEXAM02、例 4） |
 | パラメータと大きさや用途が違う `BY VALUE` の 2 進項目 | パラメータに合わせて切り捨てか拡張。既定の `PROTOTYPE"RELAXED"` のとおり（HRCDRHCDIR7K、HHCLCHCALL14） |
+| プロトタイプと大きさや用途が違う、`RETURNING` の後の 2 進項目 | プログラムは項目の値を受け取る。返った値は、`NOT ON EXCEPTION` の文の前に、項目に合わせて切り捨てか拡張（HRCDRHCDIR7K）。プログラムが添字を変えても、項目は `CALL` のときの場所のまま（HRLHLHDPF602） |
 | `DELIMITED` のパラメータに対する引数 | 複写を渡し、空白でない最後の文字の後に x"00" を置く。`BY SIZE` では複写全体の後 |
 
 - HRLHLHEXAM02 の例 9 は、`DELIMITED` だけのときに x"00" を項目の終わりに置いています。ここでは HRLHLHDPF602 の一般規則に従います。
@@ -110,19 +112,47 @@ Micro Focus の呼び出し規則 1024 では、`CALL` の `RETURNING` または
 
 - プロトタイプに合わない `CALL` は未規定の点 `UCA030` で、既定では拒否し、コンパイラのメッセージの番号があれば示します（`COBCH1056` から `COBCH1061`、`COBCH1964`）。コンパイラはレベル E のエラーを出したうえでコードを作りますが（HHCLCHCALL12）、そのコードが何をするかを述べるページはありません。
 - `RETURNING` の集団項目は、同じ項目が同じ順にある集団項目に合います。名前は問いません。
+- `RETURNING` の後のオブジェクト参照は、集団項目の中でもクラスまで比べます。項目には同じデータ定義が必要だからです（HRLHLHDPF602）。クラスがプロトタイプと違えば `UCA030` です。1 つの名前のプロトタイプがいくつかあってクラスが違えば `UCA032` で、どのプロトタイプが有効かを述べるページはありません（HRLHLHPDF101 はいくつあってもよいとしています）。引数のクラスは問いません。
 - 長さの変わる英数字の引数（計算による部分参照や `OCCURS DEPENDING ON`）は、ありうる最小の長さで比べます。`MSG(1:LEN)` は `PIC X DELIMITED` に合います。それがパラメータより短ければ、両者の記述が同じでない限り `CALL` を拒否します。
+- 部分参照の開始位置や長さがレベル 78 の定数なら、実行の前にわかります。DBCS 項目の部分参照は、1 文字を 2 バイトとして数えます。
 - `ANY` では記述を検査しません（HHCLCHCALL13）。プロトタイプの `TYPEDEF` で記述した項目はプロトタイプに合います（HHCLCHCALL15）。
+- 既定の `NSYMBOL"DBCS"` では `PIC N` は DBCS 項目で（HRCDRHCDIR8A）、`PIC G` と同じように比べます。英数字の字類で、1 文字が 2 バイトです。定数 `N"..."` と `G"..."` も同じです（HRLHLHDBCS01S014）。`NSYMBOL"NATIONAL"` では各国文字の字類で、同じ記述のパラメータにだけ合います。そうでなければ `UCA034`、英数字のパラメータに対しては `UCA030` です。
 - ページが決めていないものは `UCA031` から `UCA037` です。[登録済みの点](../../unspecified-behaviour.md#登録済みの点)を参照してください。
+
+検査の厳しさは指令 `PROTOTYPE`（HRCDRHCDIR7K）で決まります。
+
+| 値 | 動作 |
+| --- | --- |
+| `RELAXED`、既定 | 上のとおり |
+| `NORMAL` | `BY VALUE` か `RETURNING` の後の 2 進項目は、大きさや用途がプロトタイプと違えば合わない |
+| `STRICT` | `NORMAL` と同じで、さらに `CALL` はプロトタイプから何も取らない。句と定数の大きさはプロトタイプのないときの規則に従い、呼び出し規則を書いていない `CALL` は合わない。`DELIMITED` のパラメータに対する引数は、複写を作るかどうかをページが述べていないので拒否 |
+| `REQUIRED` | 定数の `CALL` に対する呼び出しプロトタイプがソースにないこともエラーで（COBCH1956）、未規定の点 `UCA030`。`INFO` と `WARNING` ではエラーでない。既定は `OPTIONAL` |
+| `SEVERE` | プログラムが作られないので、合わない `CALL` を `--unspecified` のどのレベルでも拒否。`INFO`、`WARNING`、既定の `ERROR` では `UCA030`。`UCA034` と `UCA035` は、エラーかどうかを述べるページがないので、どの重大度でもそれぞれのレベルに従う |
+
+`REQUIRED`、`OPTIONAL`、重大度は、それより前のページには検査のレベルしかないので、Visual COBOL と Enterprise Developer の 6.0（レベル 21）から受け付けます。
+
+プログラム プロトタイプ（`PROGRAM-ID. X IS PROTOTYPE.`、HRLHLHPDFX02）は、`CALL 名前 AS X` と `CALL X` で使います。中に含まれるプログラムや共通プログラムには `CALL "名前" AS NESTED` を使います（HRLHLHPDF804）。レベル 12 から使えます。
+
+- `X` は `REPOSITORY` 段落のプログラム指定子（`PROGRAM X`）に書きます。それが指すのは、プログラム自身かそれを囲むプログラム、ソースのプログラム プロトタイプ、またはソースでこのプログラムより前にあるプログラムです（HRLHLHPDF206）。`CALL X` は、プロトタイプの `PROGRAM-ID` の `AS` の後の定数が示すプログラムを呼び、その定数がなければ `X` を呼びます。
+- 呼び出し規則は見出しのものです。
+- 句はその後のすべての引数に効きます。句のない引数は、パラメータが `BY VALUE` なら `BY VALUE`、そうでなければ `BY REFERENCE`、定数なら `BY CONTENT` です。
+- 引数とパラメータの数は違ってもかまいません。余分な引数は無視します。引数のないパラメータをプログラムが参照すると、実行はそこでメッセージを出して終わります（HRLHLHPDF620S001、HRLHLHPDF804）。
+- `BY REFERENCE` の引数には、パラメータと同じ記述が必要です。どちらかが集団項目なら、もう一方は集団項目か英数字項目で、引数はパラメータ以上の長さです（HRLHLHPDF620S002、HRLHLHPDF620S004）。
+- `BY CONTENT` で記述の違う引数は、パラメータと同じ記述の複写に入ります。パラメータが数字なら `COMPUTE`、そうでなければ `MOVE` のとおりです（HRLHLHPDF620S005。`NESTED` については Server Express 4.0 SP2 の lhpdf602）。`PIC A` への数字のように `MOVE` 文で転記できないものは、実行の前に拒否します。
+- `RETURNING` の後の項目は、見出しのものに適合します（HRLHLHPDF620S006 から HRLHLHPDF620S008）。オブジェクト参照は `SET` の規則に従います（HRLHLHPDFC03）。汎用の参照か、見出しのクラスまたはそのスーパークラスの参照です。ソースにそれらのクラスがなければ、[ほかの `RETURNING`](#objects-after-returning) と同じく、オブジェクトが返ったときに検査します。
+- 適合しないものは、`--unspecified` のどのレベルでもエラーです。
 
 まだサポートしていないもの：
 
-- `PROTOTYPE"NORMAL"`、`"STRICT"`、`"REQUIRED"` と、`CALL ... AS` で使うプログラム プロトタイプ（`IS PROTOTYPE`）。
-- プロトタイプと大きさの違う 2 進項目の `RETURNING`、記述が実行の前にわからないかパラメータより短くなりうる引数、プロトタイプの `OPTIONAL` と `CONSTANT`、アドレスより大きい `BY VALUE` の 2 進項目やパラメータ、`BY VALUE` と `DELIMITED` の両方があるパラメータ。実行の前に拒否します。
+- `CALL ... AS` の次のもの：外部リポジトリ、`OPTIONAL`、`REPEATED`、`DELIMITED` のある見出し、`ANY LENGTH` や `OCCURS DEPENDING ON` のあるパラメータ、記述の違うポインタやオブジェクト参照の `BY CONTENT`、記述の違う項目の `BY VALUE`、2 進整数でないパラメータに対する定数の `BY VALUE`、記述の違う各国文字や DBCS 文字、`RETURNING` の後のオブジェクト参照のうち、`ACTIVE-CLASS` のあるもの、見出しと違うインターフェイスのもの、`FACTORY` があってスーパークラスがソースから分からないもの。実行の前に拒否します。
+- プロトタイプと大きさや用途の違う 2 進項目の `RETURNING` で、呼出し規約が 1024 のもの、どちらかがアドレスより大きいもの、または項目の場所をポインタが示すもの。実行の前に拒否します。
+- 記述が実行の前にわからないかパラメータより短くなりうる引数、プロトタイプの `OPTIONAL` と `CONSTANT`、アドレスより大きい `BY VALUE` の 2 進項目やパラメータ、`BY VALUE` と `DELIMITED` の両方があるパラメータ。実行の前に拒否します。
 - `CHARSET"EBCDIC"` での `DELIMITED`。
-- プロトタイプによる、1024 での見出しの `RETURNING` の数字でない項目。
-- Java での、`DELIMITED` の複写と大きさの違う 2 進項目の複写。
+- Java での、`DELIMITED` の複写、`BY VALUE` と `RETURNING` の後の大きさの違う 2 進項目の複写、`CALL ... AS` でパラメータと記述の違う `BY CONTENT` の引数の複写と、引数が少なく、翻訳に検査のない所でプログラムが引数のないパラメータを使う `CALL`（[Java への変換](../../translation/java.md#プログラムと呼び出し)）。
 
-テスト：`crates/cobaltite-interp/tests/micro_focus_prototypes.rs`、`crates/cobaltite-semantics/tests/prototypes.rs`、`call_prototypes_hrlhlhdpf602_hrlhlhpdf804_uca030`（Java）、`call-prototypes-mf.cbl`（コンパイル）。検索の記録は[証拠](../../evidence/README.md#mf-prototypes)にあります。
+`CALL` が拒否されたときに直すことと設定することは、[使い方のページ](../../using/calls.md)にあります。
+
+テスト：`crates/cobaltite-interp/tests/micro_focus_prototypes.rs`、`crates/cobaltite-semantics/tests/prototypes.rs`、`crates/cobaltite-interp/tests/micro_focus_conventions.rs`（1024）、`crates/cobaltite-interp/tests/micro_focus_dbcs.rs`（`PIC N`）、`call_prototypes_hrlhlhdpf602_hrlhlhpdf804_uca030` と `call_as_hrlhlhpdf804_hrlhlhpdfx02_hrlhlhpdf620s001_hrlhlhpdf620s005`（Java）、`call-prototypes-mf.cbl`、`call-prototypes-as-mf.cbl`、`call-prototypes-missing-mf.cbl`、`call-prototypes-dbcs-mf.cbl`（コンパイル）。検索の記録は[証拠](../../evidence/README.md#mf-prototypes)にあります。
 
 ### `RETURN-CODE` と省略されたパラメータ
 
@@ -332,7 +362,13 @@ Micro Focus の `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`S
 
 Micro Focus での、ポインタを含む `INITIALIZE`：
 
-- 既定で有効な指令 `INITPTR` によりポインタを `NULL` に設定します。`NOINITPTR` ではそのまま残します。
+- ポインタとオブジェクト参照を `NULL` にするかどうかは、レベルと、指令 `INITPTR`、`NOINITPTR` で決まります。しない場合はそのまま残します：
+  - 2.1 以降の既定では、`LANGLEVEL"15"` 以上で設定し、それより下と、`NOMF`（メインフレーム方言がそうです）では設定しません。`INITPTR` と `NOINITPTR` はどのレベルでも有効です（HRLHLHPDF90B、GUID-71314EC2）。
+  - レベル 12 の製品では常に設定し（lhpdf90b）、レベル 11 までの製品ではポインタを設定しません（lrpdf9）。
+  - レベル 13 と 14 の製品では拒否します。レベル 14 の 2 つの手引きが一致しないからです（[UDI071](../../unspecified-behaviour.md#登録済みの点)）。`unguaranteed` では設定します。
+  - レベル 11 までの製品では、オブジェクト参照を拒否します。lrpdf9 がそれを挙げていないからです（[UDI072](../../unspecified-behaviour.md#登録済みの点)）。`unguaranteed` ではそのまま残します。
+  - ほかの項類の `REPLACING` はこれらに及ばないので、どちらも拒否しません。
+  - テスト：`initialize_pointers_by_the_level_hrlhlhpdf90b_guid_71314ec2`、`initialize_pointers_at_level_14_udi071_lhpdf90b_hrlhlhpdf90b`、`micro_focus_initialize_objects_up_to_level_11_udi072_lrpdf9`（cobaltite-interp）、`initialize_and_alphabetic_by_the_level_hrlhlhpdf90b_guid_71314ec2`、`initialize_pointers_at_level_14_udi071_lhpdf90b`（cobaltite-java）、`langlevel-14-pointers-mf`（コンパイル）。
 - `INITIALIZE ... REPLACING DATA-POINTER BY` または `PROGRAM-POINTER BY` と項目を指定すると、その種類の各ポインタを、`SET` と同じようにその項目に設定します。
 - 指令 `FASTINIT`（3.0 からは既定で有効。2.3 Update 2 までは既定が NOFASTINIT。レベル 16 より前は NOFASTINIT として扱う：レベル 12 までは FASTINIT がなく（cyadir）、INITIALIZE は FILLER を変えない（Object COBOL 4.1 の lrpdf9.htm）、レベル 13 ～ 15 は 12 と 16 の両方にあるものを採る。テスト `fastinit_default_from_3_0_guid_4addae29`）では、集団項目の各表で、項目が設定される前に、最初の要素がその `FILLER` 項目とポインタを他の要素に与えます；`OCCURS DEPENDING ON` を持つ表の後、および可変長の項目の中では行いません。`NOFASTINIT` ではそれらをそのまま残します。
 - `FASTINIT` が何をするかについては、ここにあるマニュアルには HRLHLHPDF90B のその一文しかありません：その指令のページ（Enterprise Developer 2.1 ～ 5.0 と 11.0 の GUID-4ADDAE29）は、通常の `INITIALIZE` が変えない内容を未定義にすると言い、既定値を示すだけなので、上の場合は引き続き拒否されます。
@@ -624,7 +660,27 @@ Java にはまだ 3.2 の手順がありません。`MF:3.2` や水準 10 だけ
 - Server Express 4.0 SP1（`MF:SX4.0SP1`）：英語の File Handling はどのミラーにもなく、Wayback Machine にもありません。日本語の fhname は 2.2 のものとバイト単位で同じで、Server Express 5.0 と 5.1 の日本語ページは英語ページがすべての要素と書くところをまだ最初の要素と書いています。そのため 2.2 より後の日本語ページは手順を示しません。
 - 水準 1 から 9：`dd_` によるマッピングはあります（DG/UX の COBOL 4.0.5）が、その手順のページは見つかっていないので、上のすべての手順が対象です。
 
-`ASSIGN TO DYNAMIC data-item` は、ファイルを開くときにデータ項目からファイル名を取り（HRLHLHPDF209。BKFHFHNAMES005 とその例 HHFLCHNAME02）、ほかのデータ項目の内容と同じくマップします。つまり `dd_` と `DD_` を使い、名前だけの変数は使いません。定数は指定できません（HRLHLHPDF209）。プログラムがデータ項目を宣言していないとき、Micro Focus のコンパイラは PIC X(255) のデータ項目を自動的に作り（BKFHFHNAMES005）、Cobaltite も同じようにします。作業場所節に、VALUE のないレベル 77 のデータ項目を作り、プログラムはそこへ MOVE できます。HRLHLHPDF209（Server Express 4.0 SP2 の lhpdf209、Object COBOL 4.1 の lrpdf2 も）の一文 "If the DYNAMIC option is used, the word specified for the external file-name is interpreted as external-file-reference" は、同じページ（"the value of literal-1 or data-name-1 ... is the specified file's name"）と BKFHFHNAMES005 に反します。後の二つに従います。
+`ASSIGN TO DYNAMIC data-item` は、ファイルを開くときにデータ項目からファイル名を取り（HRLHLHPDF209。BKFHFHNAMES005 とその例 HHFLCHNAME02）、ほかのデータ項目の内容と同じくマップします。つまり `dd_` と `DD_` を使い、名前だけの変数は使いません。定数は指定できません（HRLHLHPDF209）。プログラムがデータ項目を宣言していないとき、Micro Focus のコンパイラは PIC X(255) のデータ項目を自動的に作り（BKFHFHNAMES005）、Cobaltite も同じようにします。作業場所節に、VALUE のないレベル 77 のデータ項目を作り、プログラムはそこへ MOVE できます。`DYNAMIC` がないときも、`PRINTER` の後でも、`ASSIGN"EXTERNAL"` を指定しない限り同じです（HRLHLHPDF209、HRCDRHCDIR1D）。
+
+- `SELECT F ASSIGN TO OUTNAME` は、宣言の有無にかかわらず、プログラムが `OUTNAME` に入れた名前のファイルを開きます。`OUTNAME` という名前のファイルではありません。
+- プログラムは `OPEN` の前に項目へ値を入れる必要があります（BKFHFHNAMES005）。値がないと名前は空白だけになり、そのときの動作を述べたページはないため、`COBDATA` を設定していてもいなくても、実行は `OPEN` でそのメッセージを出して終わります。
+- 項目の大きさは、`DYNAMIC` があるときも含めて次のとおりです。
+  - Net Express 3.0 と Server Express 1.0 からは PIC X(255) です（Net Express 3.0 から 5.1 と Server Express 1.0 から 5.1 の fhname、BKFHFHNAMES005）。
+  - レベル 10 の COBOL 3.2（System Reference Vol 1、B2433-90044 の Dynamic File Assignment）と Object COBOL 4.1（fhname の 2.2.2）では PIC X(65) です。
+  - レベル 1 から 9 については大きさを述べたページがなく、点 `UFI032` として、既定では何も実行しないうちに拒否します。`unguaranteed` は PIC X(65) とします。
+- `SELECT` 自身のファイル名（`SELECT F ASSIGN TO F`）はファイルの名前そのもので、`select filename-1 assign to printer filename-1` と同じです（HRCDRHCDIR1E）。ほかのファイルの名前は拒否します。
+
+`ASSIGN` にしか現れない語には値を入れられず、ページの間で記述が食い違います。たとえば、プログラムが `OUTNAME` を宣言せず、文にも報告書の `SOURCE` にも書いていないときの `SELECT F ASSIGN TO OUTNAME` です。
+
+- 2.3 Update 1、2.3 Update 2、6.0：ファイルの名前は、書かれたとおりの語です。これらの版の HRCDRHCDIR1D は、既定の `ASSIGN"DYNAMIC"` で句に外部ファイル参照が入るとしています。ほかの版とは違うため、`check` と `lint` は警告 `PRT004` で知らせます。
+- ほかのすべての版：点 `UFI027` で、既定では何も実行しないうちに拒否します。HRCDRHCDIR1D ではデータ名であり、プログラムが値を入れられない項目で `OPEN` が何をするかを述べたページはありません。`unguaranteed` はその語の名前のファイルを開きます。
+- どの版でも語の名前のファイルを開くには、リテラルで `ASSIGN TO "OUTNAME"` と書くか、項目を宣言して名前を転記します。[ASSIGN](../../using/input/README.md#assign) を参照してください。
+- 語の前の `EXTERNAL` と `ASSIGN"EXTERNAL"` は、別のファイルを指すことがあります。Net Express 3.0 と Server Express 1.0 からは最後のハイフンの後を大文字にしたものが名前になるため、`EXTERNAL OUT-FILE` は `FILE` です（HRLHLHPDF209、HRCDRHCDIR1D）。レベル 10 では、変数がマップしない、ハイフンのある語を `OPEN` で拒否します（B2433-90044 の 51 ページ、fhname の 2.3.2）。
+- この `SELECT` か別の `SELECT` で語の前に `DYNAMIC` があれば、どの版でもデータ項目です。
+- `SORT` の作業ファイルは名前で開かれないため、その語は拒否しません。
+- 版ごとのページは [evidence](../../evidence/README.md#mf-assign-undeclared-word) にあります。
+
+HRLHLHPDF209（Server Express 4.0 SP2 の lhpdf209、Object COBOL 4.1 の lrpdf2 も）の一文 "If the DYNAMIC option is used, the word specified for the external file-name is interpreted as external-file-reference" は、同じページ（"the value of literal-1 or data-name-1 ... is the specified file's name"）と BKFHFHNAMES005 に反します。後の二つに従います。
 
 COBDATA はいくつかの場所を示し、区切り文字は Windows では `;`、UNIX では `:` です。上のマップの後で名前に `\` も `/` もないファイルは、これらの場所で探します（Visual COBOL 11.0 の「環境変数」HRENRHENVV01、4.0 から同じ）。
 
@@ -770,17 +826,124 @@ Java とコンパイルしたプログラムも同じ動作をします。テス
 | EXTEND | 9/065 | 9/065 | 9/065 | 9/065 |
 
 - 規則は共有モード（HRLHLHCPRO01U019、BKFHFHSHAFS002）と `OPEN` の表（HRLHLHPDFA07）によります。同じプログラムのファイル、実行単位のほかのプログラムのファイル、`SORT` と `MERGE` の `USING` と `GIVING` に適用されます。
-- これはファイルの利用者の間の規則なので（BKFHFHSHAFS002）、OpenTP1 のサービスプログラムがある実行のプロセスの間にも当てはまります（[input.md](../../using/input/README.md#opentp1)）。`AUTOLOCK`、`FILESHARE`、`MS` では、二つのプロセスの間のこのような `OPEN` は、どちらも `INPUT` の場合を除いてすべて拒否します。
+- これはファイルの利用者の間の規則なので（BKFHFHSHAFS002）、OpenTP1 のサービスプログラムがある実行のプロセスの間にも当てはまります（[input.md](../../using/input/README.md#opentp1)）。レコードごとのロックが必要になりうる `AUTOLOCK`、`FILESHARE`、`MS`、`LOCK MODE`、`SHARING` では、二つのプロセスの間のこのような `OPEN` は、どちらも `INPUT` の場合を除いて拒否します。
 - 状態の 2 バイト目は数値の 65、X"41" です（BKFHFHSHAFS012）。`FILE STATUS` も宣言部分もなければ、実行は `failed with the status 9/065` で終わります。
-- 同じパスとは、ディスク上の同じファイルのことです。シンボリック リンク、UNIX のハード リンク、パスの別の書き方、名前のない 2 つのプリンターがともに `LPT1` になる場合も含みます。`/dev/null` のようなデバイスはレコードを保存しないので含みません。
+- 同じパスとは、ディスク上の同じファイルのことです。シンボリック リンク、ハード リンク、パスの別の書き方、名前のない 2 つのプリンターがともに `LPT1` になる場合も含みます。`/dev/null` のようなデバイスはレコードを保存しないので含みません。
 - もう一方のファイルを `CLOSE` した後、またはそのプログラムを `CANCEL` した後は、`OPEN` が成功します。`EXTERNAL` ファイルはすべてのプログラムで 1 つのファイルなので、2 度目の `OPEN` の状態は 41 です。存在しない `OPTIONAL` ファイルは、`INPUT` ではどのファイルも開いていません。`I-O` と `EXTEND` はファイルを作り、その後はほかのファイルと同じく開いています。
-- `AUTOLOCK` または `FILESHARE`（HRCDRHCDIR1F、HRCDRHCDIR36）では、`INPUT`、`I-O`、`EXTEND` で開いたファイルがパスを共有し、レコードごとにロックします。これはここでは実装していません。このとき表が許す `OPEN` は、両方が `INPUT` の場合を除き、その場所で拒否します。`OUTPUT` と、相対ファイルおよび索引ファイルの `EXTEND` は排他のままで、9/065 です。
-- 指令 `MS` では、相対ファイルと索引ファイルは `LOCKING IS AUTOMATIC` か `MANUAL` で、やはりレコードをロックします（HRLHLHDMSO01U913）。同じ `OPEN` を拒否します。`SELECT` に `LOCKING IS EXCLUSIVE` があるとき、`OPEN` に `LOCKING IS EXCLUSIVE` か `NO LOCKING` があるとき（HRLHLHDMSO01U914）、および順ファイルでは、上の表のとおりです。
-- 同じ `EXTERNAL` ファイルを持つプログラムの間で、`AUTOLOCK`、`FILESHARE`、`MS`、`LOCKING` が違っていてもかまいません。どのプログラムのものが有効かを書いたページはないので（HRCDRHCDIR1F、HRLHLHDMSO01U913）、ほかのファイルがパスを開いていて結果がそれで決まる `OPEN` を拒否します。呼び出されたあるプログラムによれば 9/065、別のプログラムによれば両方が開ける場合です。それ以外では、ファイルを開きます。
+- `AUTOLOCK` または `FILESHARE`（HRCDRHCDIR1F、HRCDRHCDIR36）では、`INPUT`、`I-O`、`EXTEND` で開いたファイルがパスを共有し、レコードごとにロックします。相対ファイルと索引ファイルはそのとおりに動きます。[レコードのロック](#micro-focus-のレコードのロック)を参照。順ファイルでは、このとき表が許す `OPEN` を、両方が `INPUT` の場合を除き、その場所で拒否します。`OUTPUT` と、相対ファイルおよび索引ファイルの `EXTEND` は排他のままで、9/065 です。
+- 指令 `MS` では、相対ファイルと索引ファイルは `LOCKING IS AUTOMATIC` か `MANUAL` で、やはりレコードをロックします（HRLHLHDMSO01U913）。扱いは同じです。`SELECT` に `LOCKING IS EXCLUSIVE` があるとき、`OPEN` に `LOCKING IS EXCLUSIVE` か `NO LOCKING` があるとき（HRLHLHDMSO01U914）、および順ファイルでは、上の表のとおりです。
+- `LOCK MODE`、`SHARING`、`OPEN` の `WITH LOCK` は上の表を変えます。[下](#micro-focus-の-lock-mode-と-sharing)を参照。
+- 同じ `EXTERNAL` ファイルを持つプログラムの間で、`AUTOLOCK`、`FILESHARE`、`MS`、`LOCKING`、`LOCK MODE`、`SHARING` が違っていてもかまいません。どのプログラムのものが有効かを書いたページはないので（HRCDRHCDIR1F、HRLHLHDMSO01U913）、ほかのファイルがパスを開いていて結果がそれで決まる `OPEN` を拒否します。呼び出されたあるプログラムによれば 9/065、別のプログラムによれば両方が開ける場合です。それ以外では、ファイルを開きます。
 - 実行時チューナー `intra_process_record_locking`（HRRTRHRTCF0S）と `strict_file_locking`（GUID-0DC41FD2）の既定は TRUE で、それがここに述べた動作です。FALSE は拒否します。
+- 1 つの索引ファイルを同時に開いているファイルは、メモリ上のレコードを共有し、位置はそれぞれが持ちます（HRLHLHCPRO01U019）。`INPUT` で開き、キーやレコード長の記述が異なるファイルは、それぞれ別にレコードを持ちます。その間にほかのものがディスク上のファイルを変更した場合、すべてが `INPUT` なら次の `OPEN` はファイルを読み直し、そうでなければ拒否されます。
 - COBOL 3.2、Object COBOL 4.1、レベル 10 以前では、このような `OPEN` は検査されず、レコードがどうなるかを述べたページはありません。これは点 `UFI024` で、既定では `OPEN` で拒否します。`unguaranteed` では両方を開き、それぞれが独立して読み書きします。両方が `INPUT` のファイルはここでも許されます。
+- 2 つの相対ファイルが同じパスを `I-O` で開いていると、一方が読んだレコードをもう一方が削除できます。その後の順アクセスの `REWRITE` または `DELETE` の状態を述べたページはありません。これは点 `UFI028` で、既定ではその文で拒否します。`unguaranteed` では 23 になり、何も変更しません。GnuCOBOL 以外のすべての方言に当てはまります。GnuCOBOL では点 `UFI030` で、既定では拒否し、`measured` では `cobc` 3.2 と同じく 00 になり、何も変更しません（[evidence](../../evidence/README.md#change-of-a-deleted-record)）。
 
 調査の記録は [evidence](../../evidence/README.md#mf-one-path-t0641) にあります。
+
+### Micro Focus の LOCK MODE と SHARING
+
+`LOCK MODE`、`SHARING`、`OPEN` の `WITH LOCK`、`READ` のロックの句、`COMMIT`、`ROLLBACK` を実行します。1 度だけ開いているファイルでは、ほかの誰もファイルを開けないので、何もロックする必要がありません。1 つの実行単位の 2 つの相対ファイルまたは索引ファイルを同時に開いているとき、そのレコードをロックします。[下](#micro-focus-のレコードのロック)を参照してください。同時に進む実行については[下](#1-つの-micro-focus-相対ファイルまたは索引ファイルを使う-2-つの実行)を参照してください。順ファイルでロックしない場合もそこに書いています。そのほかの場合は、2 つ目の `OPEN` もファイルを開けて、レコードごとのロックが必要になるとき、その場所で拒否します。
+
+ファイルの共有のしかたは、次のうち最初にあるもので決まります（HRLHLHCPRO01U019、BKFHFHSHAFS002）：
+
+| 句 | ほかに誰がファイルを開けるか |
+| --- | --- |
+| `OPEN` の `SHARING`（HRLHLHPDFA07）、次に `SELECT` の `SHARING` | `NO OTHER`：なし。`READ ONLY`：`INPUT`。`ALL OTHER`：すべて |
+| `OPEN` の `WITH LOCK` | なし。`LOCK MODE IS EXCLUSIVE` と同じ |
+| `LOCK MODE IS EXCLUSIVE`（HRLHLHPDF209） | なし |
+| `LOCK MODE IS MANUAL` か `AUTOMATIC` | すべて |
+| `MS` の `LOCKING`、`AUTOLOCK`、`FILESHARE` | 上に述べたとおり |
+| `RM`（HRCDRHCDIR5R）。行順ファイルを除く | すべて。`LOCK MODE IS AUTOMATIC` と同じ |
+| どれもない | 上の表 |
+
+- 両方のファイルが相手を許す必要があります。「なし」は両方が `INPUT` の場合にも当てはまり、2 つ目の `OPEN` の状態は 9/065 です。自分の実行単位のファイルを検査しない COBOL 3.2、Object COBOL 4.1、レベル 10 以前では、両方が開きます。
+- `OUTPUT` と、相対ファイルおよび索引ファイルの `EXTEND` は常に排他です（HRLHLHPDFA07）。ところが `SHARING WITH ALL OTHER` か `READ ONLY` があると、同じページの表はそのようなファイルをほかが開くことを許します。これは点 `UFI025` で、既定では拒否し、`unguaranteed` では 9/065 になります。2 つの実行の間でも同じです。
+- 行順ファイルでは `LOCK MODE` は注記です（HRLHLHPDF209）。指令とモードで決まります。
+- あるプログラムが `EXTERNAL` ファイルを独占し（`LOCK MODE IS EXCLUSIVE`、`SHARING WITH NO OTHER`）、別のプログラムがそうでない場合は、`CALL` で拒否します。どちらが有効かを書いたページがないからです（HRLHLHPDF409）。
+- 実行の前に拒否するもの：行順ファイルの `OPEN` の `SHARING`、`LOCK MODE` のないファイルでの `INPUT` 以外の `SHARING WITH ALL OTHER`（HRLHLHPDFA07）、`RETRY`、`MS` の `LOCKING` と `LOCK MODE` の併用。
+
+`READ` の句（Visual COBOL 2.3 Update 2 の HRLHLHPDFB03）。表にないものは実行の前に拒否します：
+
+| 句 | 使えるファイル | それ以外 |
+| --- | --- | --- |
+| `WITH LOCK` | `LOCK MODE IS MANUAL`。`MULTIPLE` があってもよい（HRLHLHPDF611） | `EXCLUSIVE` では `COBCH0351`（HRERRHSERR9W） |
+| `WITH KEPT LOCK` | `LOCK ON MULTIPLE RECORDS` か `ROLLBACK` のある `MANUAL` | ロックが 1 つなら `COBCH0352`（HRERRHSERR9X） |
+| `WITH NO LOCK` | `MANUAL`、`AUTOMATIC`、句がなければ `AUTOLOCK` か `RM` | `COBCH0350`（HRERRHSERR9V） |
+| `WITH IGNORE LOCK` | 索引ファイルと、順に読む相対ファイル | |
+| `WITH WAIT` | 行順ファイル以外のすべて | |
+
+- 行順ファイルでは、これらの句はどれも使えません。
+- `MS` で `LOCK MODE` がない場合、`WAIT` は注記で（HRLHLHDMSO01U915）、`LOCK` は `MS` が共有する相対ファイルと索引ファイルに使えます。
+- `COMMIT` と `ROLLBACK` が解除するのはレコードのロックで、ファイルのロックではないので（HRLHLHPDF808、HRLHLHPDFB06）、1 度だけ開いているファイルでは何も変えません。Fileshare サーバーがないので、`WITH ROLLBACK` があっても、`ROLLBACK` は書いた内容を元に戻しません。
+
+調査の記録は [evidence](../../evidence/README.md#mf-record-locks) にあります。
+
+### Micro Focus のレコードのロック
+
+1 つの実行単位の 2 つの相対ファイルまたは索引ファイルを 1 つのパスで同時に開いているとき、互いにレコードをロックします。`run`、Java、コンパイルしたプログラムのどれでも同じです。もう一方のファイルがロックしたレコードに対する `READ`、`REWRITE`、`DELETE` の状態は 9/068 です（BKFHFHSHAFS010、BKFHFHSHAFS012）。順ファイル、2 つの実行の間、OpenTP1 のプロセスの間、`USING` のある `SORT` と `MERGE` にはレコードのロックがなく、2 つ目の `OPEN` を拒否します。
+
+`I-O` で開いたファイルで、レコードをロックするのは次の文です。`INPUT` で開いたファイルは何もロックしません：
+
+| 句または指令 | ロックするもの |
+| --- | --- |
+| `LOCK MODE IS AUTOMATIC`（HRLHLHPDF209） | `WITH NO LOCK` のあるもの以外のすべての `READ`（HRLHLHPDFB03） |
+| 句のないファイルでの `AUTOLOCK`、`FILESHARE`、`RM`（HRCDRHCDIR1F、HRCDRHCDIR36、HRCDRHCDIR5R） | 同じ |
+| `LOCK MODE IS MANUAL` | `READ WITH LOCK`、`WITH KEPT LOCK`、`WITH WAIT` |
+| `MS` の `LOCKING`（HRLHLHDMSO01U913） | `AUTOMATIC`（既定）：すべての `READ`。`MANUAL`：`READ LOCK`、複数のレコード |
+| `WRITELOCK` または `FILESHARE`（HRCDRHCDIR7C、HRCDRHCDIR36） | 複数のレコードをロックするファイルでは、`WRITE` と `REWRITE` も |
+
+ロックを解除するもの（BKFHFHSHAFS008、BKFHFHSHAFS011、HRLHLHPDF611）：
+
+- 1 つのレコードをロックするファイル：そのファイルに対する次の文。ただし `START` を除く。
+- `LOCK ON MULTIPLE RECORDS` か `ROLLBACK` のあるファイルと、`MS` の `LOCKING IS MANUAL`：次の項目のものだけ。
+- どちらでも：`UNLOCK`（HRLHLHPDFC0A）、`CLOSE`、そのレコードの `DELETE`（HRLHLHPDF80B）、すべてのファイルに対する `COMMIT` と `ROLLBACK`（HRLHLHPDF808、HRLHLHPDFB06）。
+
+ロックされたレコードに対して、もう一方のファイルは次のようになります：
+
+- `READ` は、自分がレコードをロックするかどうかにかかわらず 9/068 になります。それでもレコードはレコード領域に入り、次の `READ NEXT` は再び同じレコードに来ます。これはエラーで、`AT END` でも `INVALID KEY` でもありません。`INTO` は何も転記しません。`RELATIVE KEY` がその番号になるかを述べたページはありません。下の `UFI037` です。
+- `REWRITE` と `DELETE` は 9/068 になり、何も変更しません（HRLHLHPDFB07、HRLHLHPDF80B）。`START` はロックを見ません（HRLHLHPDFC05）。
+- `READ WITH IGNORE LOCK` はレコードを読みます。`NODETECTLOCK` のプログラムでは、何もロックしない `READ` も同じです（HRCDRHCDIR2N）。
+- 待つことになる `READ` は拒否します。ロックを持つファイルが同じ実行の中にあり、解除できないからです。`WITH WAIT`（HRLHLHPDFB03）と、`RETRYLOCK`（`RM` も設定します）でのすべての `READ` です（HRCDRHCDIR5P）。次のファイルには `RETRYLOCK` の効果がなく、`READ` は指令がないときと同じく 9/068 になります。`ON INPUT` のようにモードに対する `USE` は、ファイルを指定したことにはなりません：
+  - 2.3 Update 1 以降：`RM` のプログラムで、`FILE STATUS` と、そのファイルを指定した `USE` があるファイル。3 つすべてが必要です。レベル 18 までは `RM` での `FILE STATUS` を拒否するので、3 つがそろうのは 3.0（レベル 19）以降のプログラムだけです。
+  - Server Express と、2.3 まで：`FILE STATUS` のないファイル、またはそのファイルを指定した `USE` があるファイル。
+- `MS` では `WAIT` は注釈です（HRLHLHDMSO01U915）。
+- 状態の 2 バイト目は値 68、つまり X"44" です。`FILE STATUS` も宣言部分もなければ、実行は `failed with the status 9/068` で終わります。
+
+制限：
+
+- **版**。1 つの実行単位のファイルが互いのロックを見るのは `RUNITLOCKDETECT` の既定によります。Server Express 5.0 以降、すべての Visual COBOL、レベル 13 以降では ON です（HRFLRHEXFH1W）。それより前は OFF か、述べたページがなく（Net Express 4.0 から 5.1）、2 つ目の `OPEN` を拒否します。
+- **どのページにもないこと**は既定で拒否します。拒否するのは、文がそれに左右されるときだけです。`unguaranteed` では、レコードがロックされていないものとして続け、`UFI037` では項目を元のままにします：
+  - `UFI033`（2 つ目の `OPEN` で）：`I-O` で開き、`SHARING` だけによってほかが開けるファイルで、`LOCK MODE IS MANUAL` も `AUTOMATIC` もないとき、何をロックするか。
+  - `UFI034`：`LOCK MODE IS AUTOMATIC` のファイルで、`READ WITH IGNORE LOCK` がレコードをロックするか。
+  - `UFI035`：1 つのレコードをロックするファイルが、別の文の失敗の後もロックを持っているか。
+  - `UFI036`：`UNLOCK` が、実行単位の別の `SELECT` が同じパスでロックしたレコードも解除するか。
+  - `UFI037`：`READ NEXT` または `PREVIOUS` の後、`RELATIVE KEY` がロックされたレコードの番号になるか。項目がすでにその番号なら問題になりません。
+- **レコードを共有しない場合**。2 つのファイルが互いのロックと変更を見るのは、メモリ上のレコードを共有しているときだけです。共有しない次の場合は、両方が `INPUT` でなければ 2 つ目の `OPEN` を拒否します：
+  - 1 つのファイルの 2 つのハード リンクで開く場合。UNIX ではデバイスとファイルの番号で、Windows ではボリュームのシリアル番号とファイル インデックスで見分けます。一部のネットワーク ドライブのように Windows がこれらを返さないときは、両方が読むだけの場合か、2 つのファイルの作成日時が異なる場合を除いて、2 つ目の `OPEN` を拒否します。
+  - 最初の `OPEN` の後に、ほかのもの（プログラムが起動したコマンドなど）がディスク上の索引ファイルを変更した場合。
+  - 一方が相対ファイルで、もう一方が索引ファイルの場合。
+- **`EXTERNAL` ファイル**。そのファイルを持つプログラムの間でレコードのロックのしかたが違う場合、どれが有効かを述べたページはありません（HRLHLHPDF409、HRLHLHPDF209）。別のファイルもパスを開いている間は、その `OPEN`、または 2 つ目のプログラムを加える `CALL` を拒否します。
+- **レコードの長さ**。2 つ目の `OPEN` でレコードの長さが違うか、索引ファイルのキーが違い、どちらかが書けるとき、状態は 39 です（HRLHLHPDFA07、HRLHLPDF613U907）。
+
+プログラムでの設定のしかたは[使い方](../../using/input/README.md#1-つの実行が-2-度開くファイルmicro-focus)にあります。
+
+## Micro Focus の READ PREVIOUS
+
+`ACCESS SEQUENTIAL` または `DYNAMIC` の相対ファイルと索引ファイルでは、どの版でも `READ ... PREVIOUS` を実行します（HRLHLHPDFB03）。`run`、コンパイルしたプログラム、Java の動作は同じです。順ファイルと `ACCESS RANDOM` ではエラーです。`READ` の形式 3 だけにあるためです。
+
+| 直前の文 | 読むもの |
+| --- | --- |
+| `OPEN` | なし。`AT END` 条件で、状態は 10 |
+| `START` | `START` が見つけたレコード。そのレコードがもうなければ、その前のもの |
+| 成功した `READ` | 同じキーで、そのレコードの 1 つ前 |
+| レコードがロックされていて 9/068 になった `READ` | 同じレコードをもう一度 |
+| レコードが見つからなかった `READ` または `START` | なし。状態は 46 |
+
+- **ファイルの先頭**では状態は 10 です。その後に使えるのは `READ NEXT` だけですが、どのレコードを読むかを述べたページはありません。既定では拒否します（`UFI038`）。`unguaranteed` では同じキーで最初のレコードを読みます。`START` とキーによる `READ` は使えます（[ガイド](../../using/input/README.md#ファイルを逆に読むmicro-focus)）。もう一度 `READ PREVIOUS` を実行すると状態は 46 で、その後の順次の `READ` もすべて 46 です。
+- **ファイルの終わり**で `READ NEXT` の状態が 10 になった後は、`READ PREVIOUS` も `READ NEXT` も使えず、状態は 46 です（HRLHLPDF613U908）。最後のレコードから逆に読むには、先に `LESS THAN OR EQUAL` の `START` か、キーによる `READ` を使います。
+- 副キーの**重複値**は逆の順に読みます。状態 02 は、そのキーで次のレコードが同じ値を持つことを示します（HRLHLPDF613U904）。`READ PREVIOUS` でも次のレコードのことなので、重複値の最初のレコードは 02、最後のレコードは 00 です。
+- **`RELATIVE KEY`** にはレコードの番号が入ります。**ロック**とその句は `READ NEXT` と同じです（[レコードのロック](#micro-focus-のレコードのロック)）。
 
 ## 1 つの Micro Focus 相対ファイルまたは索引ファイルを使う 2 つの実行
 
@@ -788,17 +951,21 @@ Java とコンパイルしたプログラムも同じ動作をします。テス
 
 - どの `OPEN` が失敗するかは、[1 つのパスで開いた 2 つの Micro Focus ファイル](#1-つのパスで開いた-2-つの-micro-focus-ファイル)の表で決まります。規則は、どこにあるかを問わず、すべてのファイル結合子に適用されます（HRLHLHCPRO01U019、BKFHFHSHAFS002、HRLHLHPDFA07、BKFHFHSHAFS012）。`USING` のある `SORT` も同じように失敗します。
 - どの版でも同じです。COBOL 3.2、Object COBOL 4.1、レベル 10 以前は、自分の実行単位のファイルは検査しませんが、ほかの実行単位のファイルは検査します（[evidence](../../evidence/README.md#mf-two-runs)）。
-- `AUTOLOCK`、`FILESHARE`、`MS` では、レコードごとのロックを使って両方の実行がファイルを開けるはずです（HRCDRHCDIR1F、HRCDRHCDIR36、HRLHLHDMSO01U913）。これはここでは実装していないので、2 つ目の `OPEN` をその場所で拒否し、実行を終えます。一方の実行だけがこれらを使う場合と、`OUTPUT` または `EXTEND` の場合、状態は 9/065 です。
-- 順ファイルは、実行の間ではロックしません。
+- `AUTOLOCK`、`FILESHARE`、`MS`、`RM`、`LOCK MODE`、`SHARING` では、レコードごとのロックを使って両方の実行がファイルを開けるはずです（HRCDRHCDIR1F、HRCDRHCDIR36、HRLHLHDMSO01U913、HRCDRHCDIR5R、HRLHLHPDF209）。これはここでは実装していないので、2 つ目の `OPEN` をその場所で拒否し、実行を終えます。一方の実行だけがこれらを使う場合、状態は 9/065 です。`OUTPUT` または `EXTEND` の場合も同じですが、`SHARING WITH ALL OTHER` か `READ ONLY` があるときは `UFI025` になります。
+- `LOCK MODE IS EXCLUSIVE`、`SHARING WITH NO OTHER`、`OPEN ... WITH LOCK` では、`INPUT` でも実行がファイルを独占し、もう一方の `OPEN` は 9/065 になります。
+- 2 つ目の実行には、最初の実行がどの `SHARING` で開いているかがわかりません。そのため `SHARING` では、表によれば 9/065 になる場合を拒否することがあります。複数の実行がファイルを読んでいて、その一部だけに `SHARING WITH ALL OTHER` があるときの `I-O SHARING WITH READ ONLY` です。
+- `LOCK MODE` か `SHARING` のある順ファイルは、どちらの実行が先でも相対ファイルと同じです。`EXCLUSIVE` は、ほかの実行がファイルを開いていれば 9/065 になります。`MANUAL` か `AUTOMATIC` の `I-O` と `EXTEND` は、句のない実行に対しては 9/065 になり、ファイルを共有できる実行に対しては拒否します。`MANUAL` か `AUTOMATIC` の `INPUT` を同時に開けるのは、相手も `INPUT` のときだけです。書き込む実行に対しては、相手に句がなければ 9/065 になり、相手がファイルを共有できれば拒否します。レコード順ファイルでは、`RM` は `AUTOMATIC` と同じです。
+- 句も `RM` もない順ファイルと `AUTOLOCK` の順ファイルは、まだ互いに締め出しません。2 つの実行がどのモードでも同時にファイルを開けて状態は 00 になり、一方が書いた内容をもう一方が上書きすることがあります。表によれば、どちらにも句がない場合は、両方が `INPUT` でない限り 9/065 です。`AUTOLOCK` では、`OUTPUT` を除き、レコードごとのロックを使って両方がファイルを開けるはずです。順ファイルのレコード ロックはまだありません。
 - ほかの方言のプログラムは、これまでどおりロックを作らず、調べもしません。
 
 実現の方法：
 
-- ファイルは、`OPEN` から、ファイルを書き出す `CLOSE` まで、実行のメモリーにあります。その間、実行はデータの隣の空のファイル `<name>.cobaltite-lock` に対して、オペレーティング システムのロックを保持します。`AUTOLOCK`、`FILESHARE`、`MS` では `<name>.cobaltite-shared` もあります。ファイルを開いている最後の実行がこれらを削除します。
+- ファイルは、`OPEN` から、ファイルを書き出す `CLOSE` まで、実行のメモリーにあります。その間、実行はデータの隣の空のファイル `<name>.cobaltite-lock` に対して、オペレーティング システムのロックを保持します。別の実行もファイルを開ける可能性がある場合は `<name>.cobaltite-shared` もあります。順ファイルでは、`<name>.cobaltite-writes`（句のない実行が書き込み中）と `<name>.cobaltite-reads`（句のある実行が読み込み中）ができることもあり、`OPEN` の間だけ `<name>.cobaltite-gate` もできます。失敗した `OPEN` がほかの実行を妨げることはありません。ファイルを開いている最後の実行がこれらを削除します。
 - シンボリック リンクやパスの別の書き方でも、ロックは同じです。`CLOSE` はリンクの先のファイルに書き、リンクはリンクのまま残ります。どの方言でも同じです。
 - 実行の中とは違い、ハード リンクはここではそれぞれ別の名前です。2 つの実行が別々のハード リンクで同じファイルを開くと、互いに気付きません。変更したファイルを `CLOSE` すると、その名前は新しいファイルになり、もう一方の名前には元の内容が残ります。
 - 実行が終わると、強制終了の場合も、システムがロックを解放します。そのとき空のファイルが残ることがあります。2 つの実行が読み込みを同時に終えたときも同じです。ほかの実行の妨げにはならず、次の実行が削除します。
 - ロックできない場合も、プログラムはそのまま続きます。`INPUT` 以外の `OPEN` は、ファイルごとに 1 回だけ警告します。警告はファイルの名前を示し、ほかの実行を締め出していないことを伝えます。実行がそのフォルダーにファイルを作れない場合、ファイル システムにロックがない場合、ロック用のファイルの名前が長すぎる場合、その名前を別のものが使っている場合、実行がそれを開けない場合がこれに当たります。
+- 句のない順ファイルでは、ロックがなくても警告しません。ロックがあっても、そのような 2 つの実行は互いに締め出さないからです。
 - ロックがない `OPEN INPUT` は警告しません。ほかの実行が書いた内容を失わせることがないからです。ただし、ほかの実行を締め出しもしないので、別の実行が書いている間は、古いレコードが見えたり、レコードが見えなかったりすることがあります。
 - ロックがない `OPEN OUTPUT` は、別の実行が開いているかもしれないので、ファイルを空にしません。`CLOSE` が置き換えます。
 - `CLOSE` は新しいファイルを書き、それで古いファイルを置き換えます。実行がフォルダーにファイルを作れなくても、そのファイル自体に書けるなら、`CLOSE` はその場で書き込みます。どの方言でも同じです。この方法はアトミックではなく、途中で中断すると、ファイルに新旧両方の内容が混ざることがあります。ファイルにも書けない場合、`CLOSE` の状態は 30 で、ファイルは元のままです。
@@ -964,7 +1131,7 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルをまだ読
 | Micro Focus の `ENTRY` | ◐ 名前だけのもの。一番外側のプログラムの中で、そのプログラム自体が呼ばれた後に。`USING` 付きのもの、前の文から制御が来るときはサポートしません。[mfunit.md](../../execution/mfunit.md#entry) を参照 |
 | `CALL` および `PROCEDURE DIVISION` の見出しでの `BY VALUE` と `RETURNING`、`OMITTED` | ◐ [後述](#by-value-と-returning)を参照 |
 | 省略引数条件 `IS OMITTED` | ◐ Micro Focus と GnuCOBOL の規則で。[前述](#the-omitted-argument-condition)を参照 |
-| Micro Focus の INSTANCE OF 条件 `IS INSTANCE OF` | ◐ COBOL で書かれたクラス。[oo-micro-focus.md](oo-micro-focus.md#the-instance-of-condition) を参照 |
+| Micro Focus の INSTANCE OF 条件 `IS INSTANCE OF` | ◐ COBOL で書かれたクラスとクラスライブラリのクラス。[oo-micro-focus.md](oo-micro-focus.md#the-instance-of-condition) を参照 |
 | 順ファイルと `LINE SEQUENTIAL` ファイル、長さの異なるレコード、`FILE STATUS` | ✔ Micro Focus では、そのマニュアルが記述するヘッダ付きで。ただしファイルの作成時刻は除く。短いレコードはヘッダ込みで 8 バイトを占める（こちらの解釈による） |
 | 副キーを持つ索引ファイル | ✔ 順ファイルとして保持する；他の製品のものは読めない |
 | 相対ファイル | ✔ GnuCOBOL と同じ形で保持する |
@@ -984,8 +1151,8 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルをまだ読
 | 連結式（`&`） | ◐ Micro Focus と GnuCOBOL で、定数とレベル 78 の定数の連結式：それらの値を順につないだ 1 つの定数で、表意定数はほかの作用対象と同じ字類の 1 文字です。英数字と各国の定数を混ぜたもの、数値や `ALL` 付きの表意定数を含むもの、Micro Focus では 160 文字を超えるものは不可（HRLHLHCLANU014F006。cobc 3.2 は `-std=mf` でもそれより長いものを受け付けます）。ほかの作用対象を持つものはマネージド COBOL のもので、理由を示して拒否します：文字列でない作用対象は `ToString` または `toString` で変換されます（Visual COBOL 8.0 の GUID-CF8F85BD。そう述べるのはこの版だけ）が、それが `PIC X` の項目（末尾の空白を含むかどうか）や数値に何を与えるかは、Visual COBOL と Enterprise Developer 3.0 から 11.0 のどの言語リファレンスも述べていません。それより古いマニュアルには定数のものしかありません。構文解析し、その中の名前は検査します |
 | `SPECIAL-NAMES` の `CLASS` | ✔ 文字は ASCII のもので、その番号も同様 |
 | `SPECIAL-NAMES` の `NUMERIC SIGN` | ✔ 自身にも属する集団にも `SIGN` 句がない項目に対して。cobc 3.2 は `TRAILING SEPARATE` だけを受け付けます。GnuCOBOL でもほかの形は拒否しません |
-| `READ PREVIOUS` | ✔ GnuCOBOL の索引ファイルについてのみ。上述を参照 |
-| `LOCK MODE`、`SHARING`、`UNLOCK` とロックの句 | ◐ GnuCOBOL についてと、Micro Focus の `UNLOCK`（と `MS` での `LOCKING`）。他のプログラムは締め出さない。上述を参照 |
+| `READ PREVIOUS` | ✔ [Micro Focus](#micro-focus-の-read-previous) の相対ファイルと索引ファイル、GnuCOBOL の索引ファイル（上述を参照） |
+| `LOCK MODE`、`SHARING`、`UNLOCK` とロックの句 | ◐ GnuCOBOL では何もしない。Micro Focus では、1 度だけ開いているファイルについて（[LOCK MODE と SHARING](#micro-focus-の-lock-mode-と-sharing)）と、1 つの実行単位の相対ファイルと索引ファイルの間で（[レコードのロック](#micro-focus-のレコードのロック)） |
 | デバッグ行、`USE FOR DEBUGGING`、`DEBUG-ITEM` | ✔ IBM ではそのマニュアルのとおり手続きについてのみ。GnuCOBOL と規格では項目とファイルについても。ただし cobc が項目を除外する場合は除く：`STRING`、`UNSTRING`、`INSPECT`、`ACCEPT`、`CALL`、`INTO`、`ADD` または `SUBTRACT CORRESPONDING` が変更するもの（`ALL REFERENCES` の場合を除く）；およびそれがある場合の `INTO`、`FROM`、`RELEASE`、`SORT` のキー、`UNTIL` 以外の `PERFORM` の句。項目の一部、および他の宣言部分の中でも不可 |
 | ファイルのエラーに対する宣言部分：`USE AFTER ERROR` | ✔ `USING` と `GIVING` のファイルについては不可 |
 | 報告書：`REPORT SECTION`、`INITIATE`、`GENERATE`、`TERMINATE`、`SUPPRESS`、`USE BEFORE REPORTING` | ✔ COBOL 85 のもの。`CODE`、`GLOBAL`、および後の規格にあるもの、たとえば `PRESENT WHEN`、`OCCURS`、複数の列、`SOURCE` の式は不可。プログラムは `LINE-COUNTER` を変えられない。GnuCOBOL ではそれより少ない。上述を参照 |

@@ -16,6 +16,9 @@ fn no_value(name: &str) -> Option<&'static str> {
     if ORACLE.iter().any(|r| r.eq_ignore_ascii_case(name)) {
         return Some("what a function of SQLLIB leaves in RETURN-CODE is unpredictable (Pro*COBOL Programmer's Guide 10.2, A-2)");
     }
+    if crate::opentp1::program(name).is_some_and(|p| p.name.starts_with("TP") || p.name.starts_with("TX")) {
+        return Some("the calls of XATMI and TX give what they come to in their last parameter, and their forms have no RETURNING (OpenTP1, 3000-3-D55-A0 PCBL0164, PCBL0178)");
+    }
     if crate::opentp1::program(name).is_some() {
         return Some("the API of OpenTP1 for COBOL sets no RETURN-CODE, whose value is undefined, and gives a status code in its first argument (3000-3-D55-A0, p. 39)");
     }

@@ -13,13 +13,13 @@ searched = "HRCDRHCDIR2J of Visual COBOL, which calls its behaviour undefined"
 name = "unspecified.directives.dbcs-default-2x"
 class = "unknown"
 scope = "MF"
-what = "the level of DBCS of a program which gives neither DBCS nor NODBCS, with Visual COBOL and Enterprise Developer 2.1 to 4.0"
-searched = "HRCDRHCDIR2I of 2.1, 2.2, 2.2 Update 1 and 2, 2.3, 2.3 Update 1 and 2, 3.0 and 4.0 gives NODBCS as the default with no platform, while DIALECT\"MF\", their default dialect (HRCDRHCDIR2P), sets DBCS\"3\" (HRCDRHCDIRB7 of the same books); from 5.0 on the page gives DBCS\"3\" on Windows and NODBCS on UNIX"
+what = "the level of DBCS of a program which gives neither DBCS nor NODBCS, with Visual COBOL and Enterprise Developer 2.1 to 4.0 and the products of levels 8 to 10, on Windows with those of level 11, and on UNIX with the other products from level 12 on"
+searched = "HRCDRHCDIR2I of 2.1, 2.2, 2.2 Update 1 and 2, 2.3, 2.3 Update 1 and 2, 3.0 and 4.0 gives NODBCS as the default with no platform, while DIALECT\"MF\", their default dialect (HRCDRHCDIR2P), sets DBCS\"3\" (HRCDRHCDIRB7 of the same books); from 5.0 on the page gives DBCS\"3\" on Windows and NODBCS on UNIX; before them the English rhcdir2i gives DBCS\"3\" for Net Express 5.1 WrapPack 1 and REUZE Developer 6.0d (Windows) and NODBCS for Server Express 4.0 to 5.1 WrapPack 2 (UNIX), whose DIALECT\"MF\" sets DBCS\"3\" too (rhcdirb7); at levels 9 and 10, which have no DIALECT, the page of DBCS gives NODBCS while the default of MF, MF\"9\" and MF\"10\", sets DBCS\"3\" (System Reference Volume 2, B2433-90046; cyadir of Object COBOL 4.1); level 8 follows them, as MF\"8\" is above 7 too; Net Express 3.0 and 3.1, of level 11 for Windows, have NODIALECT and the defaults of Object COBOL 4.0 (mcdire); level 11 on UNIX is settled, as its default DIALECT\"ANS85\" has NODBCS too (cyadir of Server Express 1.0 to 2.2 SP1); no English page of 2.1 to 4.0 could be read, and the Japanese one of 2.1 is that of Server Express 5.1"
 values = ["3", "0"]
 
 [UDI007.unguaranteed]
 value = "3"
-why = "what DIALECT\"MF\", the default dialect, sets (HRCDRHCDIRB7), and the default on Windows from 5.0 on (HRCDRHCDIR2I)"
+why = "what DIALECT\"MF\", the default dialect, sets (HRCDRHCDIRB7, rhcdirb7), and MF, whose default is above 7 (HRCDRHCDIR4E, rhcdir4e, cyadir, System Reference Volume 2), and the default on Windows of the other products from level 12 on (HRCDRHCDIR2I, rhcdir2i); only the page of DBCS itself speaks for NODBCS"
 
 [UDI008]
 name = "unspecified.directives.checkrefmod-failure-2x"
@@ -356,6 +356,67 @@ values = ["as-5.0"]
 [UDI069.unguaranteed]
 value = "as-5.0"
 why = "as from 5.0 on, the later manual where the earlier ones are silent: PREPROCESS(BASIS) or P(BASIS) from outside the source turns it on (VXx5lDb2L5_aJr7hhpO9UQ)"
+
+[UDI070]
+name = "unspecified.directives.mf-without-level"
+class = "unknown"
+scope = "MF"
+what = "what MF, MFLEVEL or LANGLEVEL without a level sets after another level, DBCS or DBSPACE, with products other than those of the levels 10 and 11"
+searched = "HRCDRHCDIR4E of 2.1 to 12.0 and rhcdir4e of Net Express 4.0 to 5.1, Server Express 5.0 and 5.1 and REUZE Developer 6.0d show the form without a level and do not tell what it sets; it sets MF\"10\" in cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1, and in the Japanese cyadir of Server Express 4.0 SP2 to 5.1, whose text is still that of level 11; docs/evidence/micro-focus.md#mf-without-level"
+values = ["default-level"]
+
+[UDI070.unguaranteed]
+value = "default-level"
+why = "the level of the release, which is the default (HRCDRHCDIR4E), with the DBCS and DBSPACE it sets, as the books of the levels 10 and 11 have it for their default"
+
+[UDI071]
+name = "unspecified.directives.initialize-pointers-level-14"
+class = "unknown"
+scope = "MF"
+what = "whether INITIALIZE sets pointers and object references with the products of the levels 13 and 14, whose books do not agree"
+searched = "lhpdf90b of REUZE Developer 6.0d (level 14) sets them without a condition, HRLHLHPDF90B of Studio Enterprise Edition 6.0 for UNIX (level 14) leaves them unless the dialect is MF15 or ISO2002 and needs INITPTR, a directive which neither book has at this level; level 12 as the former, 2.1 and later as the latter, and level 13 has no book; the web in English, Japanese and Chinese; docs/evidence/micro-focus.md#mf-level-effects"
+values = ["set-to-null"]
+
+[UDI071.unguaranteed]
+value = "set-to-null"
+why = "as in the books of level 12 (lhpdf90b of Net Express 5.1 and Server Express 5.1) and of REUZE Developer 6.0d"
+
+[UDI072]
+name = "unspecified.directives.initialize-objects-up-to-level-11"
+class = "unknown"
+scope = "MF"
+what = "whether INITIALIZE sets object references with the products up to level 11"
+searched = "lrpdf9 of Object COBOL 4.1, Net Express 3.0 and 3.1 and Server Express 1.0 to 2.2 SP1 names index and pointer data items and elementary FILLER items as not affected, and not object references; no other page of these books tells it; the web in English, Japanese and Chinese; docs/evidence/micro-focus.md#mf-level-effects"
+values = ["unchanged"]
+
+[UDI072.unguaranteed]
+value = "unchanged"
+why = "as the pointers there, which the later books treat in the same way as object references (lhpdf90b, HRLHLHPDF90B)"
+
+# Values of directives which the pages of a version do not list, though nothing tells that they came later.
+[UDI073]
+name = "unspecified.directives.ssrange-2-before-3"
+class = "unknown"
+scope = "MF"
+what = "whether SSRANGE has the value 2 before Visual COBOL and Enterprise Developer 3.0"
+searched = "HRCDRHCDIR6Q (SSRANGE) of 2.1 to 2.3 Update 2 and rhcdir6q of Net Express 5.1, Server Express 5.1 and REUZE Developer 6.0d list only 1, but so does that of Enterprise Developer 3.0 and 4.0 for Eclipse, which have 3; cyadir of Server Express 1.0 to 5.1 lists no value; \"What was new in 3.0\" of the Cumulative Changes calls only 3 additional (docs/evidence/micro-focus.md#mf-values-of-ssrange-and-comp-6)"
+values = ["as-3.0"]
+
+[UDI073.unguaranteed]
+value = "as-3.0"
+why = "the value which the page has from 3.0 on: subscripts, indexes and parts of items are checked (HRCDRHCDIR6Q)"
+
+[UDI074]
+name = "unspecified.directives.comp-6-3-before-2-2-update-2"
+class = "unknown"
+scope = "MF"
+what = "whether COMP-6 has the value 3 before Visual COBOL and Enterprise Developer 2.2 Update 2"
+searched = "HRCDRHCDIR21 (COMP-6) of 2.1 to 4.0, rhcdir21 of Net Express 5.1, Server Express 5.1 and REUZE Developer 6.0d and cyadir of Server Express 1.0 to 5.1 have only 1 and 2, but GUID-338E190E (ACU) of 2.2 Update 2 to 4.0 sets 3; the Cumulative Changes name no value of COMP-6 (docs/evidence/micro-focus.md#mf-values-of-ssrange-and-comp-6)"
+values = ["as-2.2-update-2"]
+
+[UDI074.unguaranteed]
+value = "as-2.2-update-2"
+why = "the value which the list of ACU has from 2.2 Update 2 on (GUID-338E190E), packed decimal without a sign (HRCDRHCDIR21 of 5.0)"
 
 [retired]
 UDI012 = "INIT of OpenESQL whose connection fails: SQLCODE is -1, \"Autoconnect failure\" (SQLCODE Values, hqm1742952528237 of the messages of Visual COBOL 12.0), which is executed (T0513)"

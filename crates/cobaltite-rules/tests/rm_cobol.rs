@@ -94,6 +94,7 @@ fn run_rules_not_told() {
         "run.comp-5",
         "run.floating-point",
         "run.display-numbers",
+        "run.json-and-xml",
         "run.integer-dates",
         "run.program-names",
         "run.accept",

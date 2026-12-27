@@ -90,17 +90,20 @@ const FAILED: Status = *b"30";
 pub const BROKEN_PIPE: Status = [b'9', 42];
 /// [MF] The extended file status 9/065 of an OPEN: another one has the file (BKFHFHSHAFS012), see [`crate::one_path`].
 pub const FILE_LOCKED: Status = [b'9', 65];
+/// [MF] The extended file status 9/068 of a READ, REWRITE or DELETE: another file has locked the record (BKFHFHSHAFS012), see
+/// [`crate::record_locks`].
+pub const RECORD_LOCKED: Status = [b'9', 68];
 
 /// A status as FILE STATUS has it, in the characters of the run; the number of an extended one is no character.
 pub fn status_bytes(status: Status) -> Status {
     let [first, second] = status;
-    [charset::local(first), if matches!(status, BROKEN_PIPE | FILE_LOCKED) { second } else { charset::local(second) }]
+    [charset::local(first), if matches!(status, BROKEN_PIPE | FILE_LOCKED | RECORD_LOCKED) { second } else { charset::local(second) }]
 }
 
 /// A status for a message.
 pub fn status_text(status: Status) -> String {
     match status {
-        BROKEN_PIPE | FILE_LOCKED => format!("9/{:03}", status[1]),
+        BROKEN_PIPE | FILE_LOCKED | RECORD_LOCKED => format!("9/{:03}", status[1]),
         _ => status.map(char::from).iter().collect(),
     }
 }
@@ -1889,6 +1892,25 @@ mod tests {
         assert_eq!(with_cobdata("d/f", "d/f".into(), unix, true, &unset, &readable), Ok("d/f".into()));
     }
 
+    /// A name of only spaces, which comes here as an empty one, or `""`, stays empty in every version and on every platform,
+    /// also with COBDATA (HRENRHENVV01) and a variable `dd_` (BKFHFHNAMEU002), so that OPEN tells that the file has no name
+    /// (BKFHFHNAMES005) and does not open a folder of COBDATA.
+    #[test]
+    fn no_name_with_cobdata_hrenrhenvv01_bkfhfhnames005() {
+        let c = crate::configuration::Configuration::default();
+        let nothing = |_: &std::path::Path| None;
+        let never = |_: &std::path::Path| false;
+        let set = |name: &str| -> Option<std::ffi::OsString> { ["COBDATA", "dd_", "DD_"].contains(&name).then(|| "/a".into()) };
+        let unset = |_: &str| None;
+        let versions = [MappingVersion::EveryElement, MappingVersion::ReservedCobdata, MappingVersion::Cobol32, MappingVersion::ObjectCobol, MappingVersion::Level10];
+        for (version, windows, name) in versions.into_iter().flat_map(|v| [None, Some(false), Some(true)].into_iter().flat_map(move |w| ["", "\"\""].map(|n| (v, w, n)))) {
+            for found in [&set as &dyn Fn(&str) -> Option<std::ffi::OsString>, &unset] {
+                let at = micro_focus_path_on(name, false, windows, true, version, false, &c, &|ch: char| ch.to_string(), found, &nothing, &never, &Search { searched: true, present: &never });
+                assert_eq!(at, Ok("".into()), "{name} {windows:?}");
+            }
+        }
+    }
+
     /// The external file mapper (BKFHFHNAMEU003, BKFHFHNAMES016 to 018, HHFLCHNAME04), which environment_mapper TRUE
     /// turns on (HRRTRHRTCF06; FALSE: BKFHFHNAMES019): its entries are looked up as environment variables
     /// (BKFHFHNAMEU002); without its file the environment alone counts (BKFHFHNAMES017).
@@ -2413,6 +2435,7 @@ mod tests {
     fn the_status_of_a_broken_pipe_hrerrhrerr18() {
         assert_eq!((status_bytes(BROKEN_PIPE), status_text(BROKEN_PIPE)), ([b'9', 0x2A], "9/042".to_string()));
         assert_eq!((status_bytes(FILE_LOCKED), status_text(FILE_LOCKED)), ([b'9', 0x41], "9/065".to_string()));
+        assert_eq!((status_bytes(RECORD_LOCKED), status_text(RECORD_LOCKED)), ([b'9', 0x44], "9/068".to_string()));
         assert_eq!((status_bytes(OK), status_text(*b"35")), (*b"00", "35".to_string()));
     }
 
@@ -2903,6 +2926,10 @@ fn micro_focus_path_on(
     let refused = |why: String| Unlocated::Refused(format!("not supported: the file {name}, {why}"));
     let (quote, escape) = (configured(c.quote), c.escape.map(configured));
     let name = &literal_name_with(name, item, &quote, escape.as_deref()).map_err(refused)?;
+    // Without a name nothing is mapped, and COBDATA has nothing to put after its locations: OPEN tells it, see [`without_name`].
+    if name.is_empty() {
+        return Ok(std::path::PathBuf::new());
+    }
     match version {
         MappingVersion::Cobol32 => cobol32_path(name, external, windows, c, found, readable),
         MappingVersion::Level10 => {
@@ -4030,12 +4057,7 @@ fn mapped_by(
     Ok(Mapped { paths, unlisted, pipe: false })
 }
 
-/// The external name in an assignment-name which is a word, for IBM: what comes after the last hyphen, as
-/// `label-` and the organization `S-` or `AS-` come before it (p. 142 of SC27-8713-03). Nothing if there is
-/// none.
-pub fn external_name(word: &str) -> Option<&str> {
-    word.rsplit('-').next().filter(|name| !name.is_empty())
-}
+pub use cobaltite_rules::external_name;
 
 /// Whether an assignment-name of IBM is that of a VSAM sequential file: its organization is `AS-` (p. 142 of
 /// SC27-8713-03: "For VSAM sequential files, the AS- (organization) field must be specified").

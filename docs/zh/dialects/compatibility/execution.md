@@ -34,6 +34,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 
 - 系统区的大小与地址相同：4 字节，在地址为 8 字节的规则下为 8 字节。两种大小在解释器和编译后的程序中都测过（`apps/cobaltite-cli/tests/compile` 中的 `giving-address-mf` 和 `giving-address-8-mf`，后者使用地址为 8 字节的规则）。
 - `BY VALUE` 将数值字面量、`ZERO` 和 `LENGTH OF` 作为带符号的 `COMP-5` 传递，其字节数与系统区相同，不带小数点。形参是该大小的二进制数据项，`USAGE` 和 PICTURE 不限。数值字面量后面有 `SIZE` 时，具有该字节数，从 1 到系统区的大小。
+- `BY VALUE` 的数值字面量可以占满其字节的所有位（HRLHLHPDF804）：1 个字节可容纳 -128 到 255。不带符号的形参得到的 255 是 255，得到的 -1 也是 255；带符号的形参把最高位作为符号。需要更多字节的字面量在运行之前被拒绝。
 - 它将二进制数据项作为 `COMP-5` 传递。形参除 `USAGE` 外描述相同，`USAGE` 可以是 `BINARY`、`COMP`、`COMP-4`、`COMP-5` 或 `COMP-X`，字节按其顺序放入。
 - 其他不超过系统区大小的数据项和字面量按原样传递，形参的描述须相同。字母数字字面量和国家字符字面量还须少于 8 个字符。
 - 浮点数据项、更大的数据项以及数据项的一部分会被拒绝。
@@ -60,7 +61,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
   - MQI：“No parameter is returned as the value of the function”（IBM MQ 9.4 Developing Applications Reference，第 201 页）。
   - `CALL X"AF"` 只有 `USING`（HRCLRHCALL6W）。
   - 使用 `UCA040=unguaranteed` 时，数据项保持不变，运行结束时给出警告：`run`、`cobaltite test`、编译后的程序和 Java 都是如此。如果描述的 `calls` 回答了 DL/I、OpenTP1 或 MQI 的某个 `CALL`，数据项得到描述所写的值。
-- 在 Micro Focus 中，`CALL` 或 `INVOKE` 的 `RETURNING` 返回到某个类的对象引用中的对象，必须属于该类或继承自它的类，与 `SET` 相同（HRLHLHPDF620S008）。否则运行在那里结束。检查的是 `CALL` 或 `INVOKE` 放入对象的位置，即使程序或方法改变了该数据项的下标。使用调用约定 1024 时，该位置就是第一个参数（HHMXCHMIXL19）。如果引用的类不在源程序之中（例如类库的类），或者引用带 `FACTORY` 或 `ACTIVE-CLASS`，则不检查。
+- <a id="objects-after-returning"></a>在 Micro Focus 中，`CALL` 或 `INVOKE` 的 `RETURNING` 返回到某个类的对象引用中的对象，必须属于该类或继承自它的类，与 `SET` 相同（HRLHLHPDF620S008）。否则运行在那里结束。检查的是 `CALL` 或 `INVOKE` 放入对象的位置，即使程序或方法改变了该数据项的下标。使用调用约定 1024 时，该位置就是第一个参数（HHMXCHMIXL19）。如果引用的类不在源程序之中（例如类库的类），或者引用带 `FACTORY` 或 `ACTIVE-CLASS`，则不检查。
 - `CALL ... GIVING ADDRESS OF` 将 `LINKAGE SECTION` 中某记录的地址设为系统区中的内容，该内容必须是地址。
 - Java 翻译通过系统区给出和接收以上全部内容，只有从非整数（例如 `GIVING` 之后的字母数字数据项）得到 `RETURN-CODE` 会被拒绝。
 
@@ -77,7 +78,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
   - `CALL` 的数据项可以是任意类型（sjz1742952238557）和任意大小；
   - 调用者的 `RETURN-CODE` 保持不变，与所有 `GIVING` 相同（HRLHLHPDF804）；
   - 双方都没有 `RETURNING` 时，与标准约定没有区别。
-- 在 1024 下，首部中的数据项必须是数字、指针或对象引用。其他类型在运行前被拒绝：“Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)”（sjz1742952238557，关于不带 `DIALECT"RM"` 的程序）。原型在这里尚不起作用，而 `DIALECT"RM"` 本身被拒绝。在标准约定下不遵循该页面（[原因](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)），数据项可以是任意类：语言参考只限制 `BY VALUE` 数据项的类（HRLHLHDPF602），并且有关于 `RETURNING` 之后组项的规则（HRLHLHPDF620S007）。
+- 在 1024 下，首部中的数据项必须是数字、指针或对象引用；如果源程序中有该程序的原型（带 `EXTERNAL` 或 `PROTOTYPE`），并且其约定是 1024，则可以是任意类型。没有这样的原型时，其他类型在运行前被拒绝：“Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)”（sjz1742952238557，关于不带 `DIALECT"RM"` 的程序）。`DIALECT"RM"` 本身被拒绝。在标准约定下不遵循该页面（[原因](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)），数据项可以是任意类：语言参考只限制 `BY VALUE` 数据项的类（HRLHLHDPF602），并且有关于 `RETURNING` 之后组项的规则（HRLHLHPDF620S007）。
 - 16 个位中只接受 0 和 1024。其他位，无论单独使用还是与 1024 一起使用，都在写有它们的 `CALL`、首部或 `DEFAULTCALLS` 处被拒绝。Enterprise Developer 和 Visual COBOL 2.1 之前拒绝 1024。
 - 版本：
   - 2.1 至 2.3 的手册说的是“使用 RM(GIVING) 时”的位 10（日文原文）；从 2.3 Update 1 起没有这个条件。这里对所有这些版本都按没有条件理解，因为关于这个位没有别的说明；
@@ -100,6 +101,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 | 实参的紧前面没有短语 | 按形参用 `BY REFERENCE` 或 `BY VALUE`，在带其他短语的实参之后也是如此 |
 | 二进制 `BY VALUE` 形参对应整数、`ZERO` 或 `LENGTH OF` | 按形参的大小传递（HRLHLHEXAM02，例 4） |
 | `BY VALUE` 的二进制数据项与形参的大小或用法不同 | 截断或扩展到形参，即默认的 `PROTOTYPE"RELAXED"`（HRCDRHCDIR7K、HHCLCHCALL14） |
+| `RETURNING` 之后的二进制数据项与原型中的大小或用法不同 | 程序得到该数据项的值；返回的值在执行 `NOT ON EXCEPTION` 的语句之前截断或扩展到该数据项（HRCDRHCDIR7K）。即使程序改变了下标，该数据项仍在 `CALL` 时的位置（HRLHLHDPF602） |
 | `DELIMITED` 形参的实参 | 传递副本，x"00" 在最后一个非空格字符之后；带 `BY SIZE` 时在整个副本之后 |
 
 - HRLHLHEXAM02 的例 9 对单独的 `DELIMITED` 把 x"00" 放在数据项末尾；这里遵循 HRLHLHDPF602 的一般规则。
@@ -110,19 +112,47 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 
 - 不符合原型的 `CALL` 是未规定点 `UCA030`，默认拒绝，并给出编译器消息的编号（如果有：`COBCH1056` 至 `COBCH1061`、`COBCH1964`）。编译器给出级别 E 的错误，但仍然生成代码（HHCLCHCALL12），没有页面说明这些代码做什么。
 - `RETURNING` 的组项与具有相同数据项、相同顺序的组项相符，名称不计。
+- `RETURNING` 之后对象引用的类要计入，在组项之内也是如此，因为该数据项必须有相同的数据定义（HRLHLHDPF602）：类与原型不同时是 `UCA030`。同一名称的多个原型在这个类上不同时是 `UCA032`，没有页面说明以哪个原型为准（HRLHLHPDF101 允许多个原型）。实参不计类。
 - 长度可变的字母数字实参（计算得出的引用修改或 `OCCURS DEPENDING ON`）按其可能的最小长度计算：`MSG(1:LEN)` 符合 `PIC X DELIMITED`。如果最小长度比形参短，则拒绝该 `CALL`，除非两者描述相同。
+- 引用修改的起始位置或长度是级别 78 的常量时，在运行之前就已知。DBCS 数据项的引用修改按每个字符 2 字节计算。
 - 对 `ANY` 不检查描述（HHCLCHCALL13）；用原型的 `TYPEDEF` 描述的数据项符合原型（HHCLCHCALL15）。
+- 在默认的 `NSYMBOL"DBCS"` 下，`PIC N` 是 DBCS 数据项（HRCDRHCDIR8A），与 `PIC G` 一样比较：属于字母数字类，每个字符 2 字节；字面量 `N"..."` 和 `G"..."` 也是如此（HRLHLHDBCS01S014）。在 `NSYMBOL"NATIONAL"` 下它属于国家字符类，只符合描述相同的形参：否则是 `UCA034`，形参为字母数字类时是 `UCA030`。
 - 没有页面说明的情况是 `UCA031` 至 `UCA037`：见[已登记的点](../../unspecified-behaviour.md#已登记的点)。
+
+指令 `PROTOTYPE`（HRCDRHCDIR7K）决定检查的严格程度：
+
+| 值 | 处理 |
+| --- | --- |
+| `RELAXED`，默认值 | 如上所述 |
+| `NORMAL` | `BY VALUE` 或 `RETURNING` 之后的二进制数据项，如果大小或用法与原型不同，就不符合原型 |
+| `STRICT` | 与 `NORMAL` 相同，并且 `CALL` 不从原型取得任何内容：短语和字面量的大小按没有原型时的规则，没有写明调用约定的 `CALL` 不符合原型。对应 `DELIMITED` 形参的实参被拒绝，因为页面没有说明是否制作副本 |
+| `REQUIRED` | 带字面量的 `CALL` 在源程序中没有调用原型时也是错误（COBCH1956），即未规定点 `UCA030`；在 `INFO` 或 `WARNING` 下不是错误。默认值是 `OPTIONAL` |
+| `SEVERE` | 不符合原型的 `CALL` 在 `--unspecified` 的每个级别都被拒绝，因为不生成程序。在 `INFO`、`WARNING` 和默认的 `ERROR` 下是 `UCA030`。`UCA034` 和 `UCA035` 在任何严重程度下都按各自的级别处理，因为没有页面说明它们是不是错误 |
+
+`REQUIRED`、`OPTIONAL` 和严重级别从 Visual COBOL 和 Enterprise Developer 6.0（级别 21）起接受，因为更早的页面只有检查级别。
+
+程序原型（`PROGRAM-ID. X IS PROTOTYPE.`，HRLHLHPDFX02）由 `CALL 名称 AS X`、`CALL X` 使用；对被包含的程序或公共程序则用 `CALL "名称" AS NESTED`（HRLHLHPDF804）。从级别 12 起可用：
+
+- `X` 写在 `REPOSITORY` 段的程序说明符（`PROGRAM X`）中。它代表程序本身或外层程序、源程序中的程序原型，或源程序中位于本程序之前的程序（HRLHLHPDF206）。`CALL X` 调用原型的 `PROGRAM-ID` 中 `AS` 之后的字面量所指的程序，没有该字面量时调用 `X`。
+- 调用约定是首部的约定。
+- 一个短语对其后的所有实参有效。没有短语的实参在形参为 `BY VALUE` 时是 `BY VALUE`，否则是 `BY REFERENCE`，字面量是 `BY CONTENT`。
+- 实参和形参的个数可以不同：多出的实参被忽略；程序引用没有实参的形参时，运行在那里结束并给出消息（HRLHLHPDF620S001、HRLHLHPDF804）。
+- `BY REFERENCE` 的实参必须与形参描述相同；其中一方是组项时，另一方是组项或字母数字数据项，并且实参至少一样长（HRLHLHPDF620S002、HRLHLHPDF620S004）。
+- `BY CONTENT` 的实参如果描述不同，就放入与形参描述相同的副本：形参是数字时按 `COMPUTE`，否则按 `MOVE`（HRLHLHPDF620S005；`NESTED` 见 Server Express 4.0 SP2 的 lhpdf602）。`MOVE` 语句不能传送的内容在运行之前被拒绝，例如把数字传给 `PIC A`。
+- `RETURNING` 之后的数据项与首部的数据项一致（HRLHLHPDF620S006 至 HRLHLHPDF620S008）。对象引用遵循 `SET` 的规则（HRLHLHPDFC03）：它是通用引用，或者属于首部的类或其超类。如果源程序中没有这些类，则在对象返回时检查，与[所有 `RETURNING`](#objects-after-returning) 相同。
+- 不一致的情况在 `--unspecified` 的每个级别都是错误。
 
 尚不支持：
 
-- `PROTOTYPE"NORMAL"`、`"STRICT"` 和 `"REQUIRED"`，以及带 `CALL ... AS` 的程序原型（`IS PROTOTYPE`）；
-- `RETURNING` 的二进制数据项与原型大小不同、描述在运行前未知或可能比形参短的实参、原型中的 `OPTIONAL` 和 `CONSTANT`、大于地址的 `BY VALUE` 二进制数据项或形参、同时为 `BY VALUE` 和 `DELIMITED` 的形参：运行之前拒绝；
+- `CALL ... AS` 的以下情况：外部存储库；首部带 `OPTIONAL`、`REPEATED` 或 `DELIMITED`；带 `ANY LENGTH` 或 `OCCURS DEPENDING ON` 的形参；描述不同的指针或对象引用用 `BY CONTENT` 传递；描述不同的数据项用 `BY VALUE` 传递，或字面量用 `BY VALUE` 传给二进制整数以外的形参；描述不同的国家字符或 DBCS 字符；`RETURNING` 之后的对象引用带 `ACTIVE-CLASS`，或用于与首部不同的接口，或带 `FACTORY` 而源程序没有说明其类的超类。运行之前拒绝；
+- 使用调用约定 1024 时、两者之一大于地址时，或数据项的位置由指针给出时，`RETURNING` 的二进制数据项与原型的大小或用法不同：运行之前拒绝；
+- 描述在运行前未知或可能比形参短的实参、原型中的 `OPTIONAL` 和 `CONSTANT`、大于地址的 `BY VALUE` 二进制数据项或形参、同时为 `BY VALUE` 和 `DELIMITED` 的形参：运行之前拒绝；
 - 带 `CHARSET"EBCDIC"` 的 `DELIMITED`；
-- 通过原型在 1024 下使用首部中 `RETURNING` 的非数字数据项；
-- Java 中 `DELIMITED` 的副本和大小不同的二进制数据项的副本。
+- Java 中 `DELIMITED` 的副本、`BY VALUE` 和 `RETURNING` 之后大小不同的二进制数据项的副本，以及 `CALL ... AS` 中描述与形参不同的 `BY CONTENT` 实参的副本，以及实参较少、且程序在翻译没有检查的地方使用没有实参的形参的 `CALL`（[翻译为 Java](../../translation/java.md#程序和调用)）。
 
-测试：`crates/cobaltite-interp/tests/micro_focus_prototypes.rs`、`crates/cobaltite-semantics/tests/prototypes.rs`、`call_prototypes_hrlhlhdpf602_hrlhlhpdf804_uca030`（Java）、`call-prototypes-mf.cbl`（编译）。检索记录见[证据](../../evidence/README.md#mf-prototypes)。
+`CALL` 被拒绝时应该修改或设置什么，见[用户指南](../../using/calls.md)。
+
+测试：`crates/cobaltite-interp/tests/micro_focus_prototypes.rs`、`crates/cobaltite-semantics/tests/prototypes.rs`、`crates/cobaltite-interp/tests/micro_focus_conventions.rs`（1024）、`crates/cobaltite-interp/tests/micro_focus_dbcs.rs`（`PIC N`）、`call_prototypes_hrlhlhdpf602_hrlhlhpdf804_uca030` 和 `call_as_hrlhlhpdf804_hrlhlhpdfx02_hrlhlhpdf620s001_hrlhlhpdf620s005`（Java）、`call-prototypes-mf.cbl`、`call-prototypes-as-mf.cbl`、`call-prototypes-missing-mf.cbl` 和 `call-prototypes-dbcs-mf.cbl`（编译）。检索记录见[证据](../../evidence/README.md#mf-prototypes)。
 
 ### `RETURN-CODE` 和省略的参数
 
@@ -332,7 +362,13 @@ Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 和 
 
 对 Micro Focus，`INITIALIZE` 与指针：
 
-- 在指令 `INITPTR`（默认打开）下，`INITIALIZE` 将指针设为 `NULL`。在 `NOINITPTR` 下，它保持指针不变。
+- `INITIALIZE` 是否把指针和对象引用设为 `NULL`，由级别以及指令 `INITPTR` 和 `NOINITPTR` 决定；否则它保持它们不变：
+  - 从 2.1 起，`LANGLEVEL"15"` 及以上默认设置，低于它或有 `NOMF`（主机方言即如此）时不设置；`INITPTR` 或 `NOINITPTR` 在每个级别都有效（HRLHLHPDF90B、GUID-71314EC2）；
+  - 级别 12 的产品总是设置（lhpdf90b），级别 11 及以下的产品从不设置指针（lrpdf9）；
+  - 级别 13 和 14 的产品则拒绝，因为级别 14 的两本手册不一致（[UDI071](../../unspecified-behaviour.md#已登记的点)）；`unguaranteed` 会设置它们；
+  - 级别 11 及以下的产品拒绝对象引用，因为 lrpdf9 没有提到它（[UDI072](../../unspecified-behaviour.md#已登记的点)）；`unguaranteed` 保持它不变；
+  - `REPLACING` 只针对其他类别时不涉及它们，两者都不会被拒绝；
+  - 测试：`initialize_pointers_by_the_level_hrlhlhpdf90b_guid_71314ec2`、`initialize_pointers_at_level_14_udi071_lhpdf90b_hrlhlhpdf90b` 和 `micro_focus_initialize_objects_up_to_level_11_udi072_lrpdf9`（cobaltite-interp）、`initialize_and_alphabetic_by_the_level_hrlhlhpdf90b_guid_71314ec2` 和 `initialize_pointers_at_level_14_udi071_lhpdf90b`（cobaltite-java）、`langlevel-14-pointers-mf`（编译）。
 - `INITIALIZE ... REPLACING DATA-POINTER BY` 或 `PROGRAM-POINTER BY` 某数据项，会把该种类的每个指针都设为该数据项，与 `SET` 相同。
 - 在指令 `FASTINIT`（3.0 起默认打开；到 2.3 Update 2 为止默认 NOFASTINIT；级别 16 之前按 NOFASTINIT：到级别 12 为止没有 FASTINIT（cyadir），INITIALIZE 不改变 FILLER（Object COBOL 4.1 的 lrpdf9.htm），级别 13 到 15 取 12 和 16 都有的；测试 `fastinit_default_from_3_0_guid_4addae29`）下，在组项的每个表中，先由第一个元素把其 `FILLER` 数据项和指针给予其他元素，再设置各数据项；在带 `OCCURS DEPENDING ON` 的表之后不这样做，在可变长度的数据项中也不这样做。`NOFASTINIT` 保持它们不变。
 - 关于 `FASTINIT` 做什么，这里的手册只有 HRLHLHPDF90B 中的那一句：它自己的页面（Enterprise Developer 2.1 到 5.0 和 11.0 的 GUID-4ADDAE29）只说它使普通 `INITIALIZE` 不改变的内容变为未定义，并给出默认值，所以上述情况仍被拒绝。
@@ -624,7 +660,27 @@ Java 还没有 3.2 的步骤：`MF:3.2` 或只给级别 10 的文件在翻译程
 - Server Express 4.0 SP1（`MF:SX4.0SP1`）：其英文 File Handling 不在任何镜像上，Wayback Machine 也没有存档。其日文 fhname 与 2.2 的字节相同，而 Server Express 5.0 和 5.1 的日文页仍写第一个元素、英文页已写每个元素，所以 2.2 之后的日文页不能说明步骤。
 - 级别 1 到 9：有 `dd_` 映射（DG/UX 的 COBOL 4.0.5），但没有找到其步骤的页面，所以上面每种步骤都算。
 
-`ASSIGN TO DYNAMIC data-item` 在打开文件时从数据项取文件名（HRLHLHPDF209；BKFHFHNAMES005 及其示例 HHFLCHNAME02），并像其他数据项的内容一样映射，即用 `dd_` 和 `DD_`，不用只有名字的变量。它不能带常量（HRLHLHPDF209）。程序没有声明该数据项时，Micro Focus 的编译器会自动生成一个 PIC X(255) 的数据项（BKFHFHNAMES005），Cobaltite 也这样做：在工作存储节中生成一个 77 级、不带 VALUE 的数据项，程序可以向它 MOVE。HRLHLHPDF209（以及 Server Express 4.0 SP2 的 lhpdf209、Object COBOL 4.1 的 lrpdf2）中的一句 "If the DYNAMIC option is used, the word specified for the external file-name is interpreted as external-file-reference" 与同一页（"the value of literal-1 or data-name-1 ... is the specified file's name"）和 BKFHFHNAMES005 相矛盾；这里遵循后两者。
+`ASSIGN TO DYNAMIC data-item` 在打开文件时从数据项取文件名（HRLHLHPDF209；BKFHFHNAMES005 及其示例 HHFLCHNAME02），并像其他数据项的内容一样映射，即用 `dd_` 和 `DD_`，不用只有名字的变量。它不能带常量（HRLHLHPDF209）。程序没有声明该数据项时，Micro Focus 的编译器会自动生成一个 PIC X(255) 的数据项（BKFHFHNAMES005），Cobaltite 也这样做：在工作存储节中生成一个 77 级、不带 VALUE 的数据项，程序可以向它 MOVE。没有 `DYNAMIC` 时也是如此，在 `PRINTER` 之后同样，除非指定了 `ASSIGN"EXTERNAL"`（HRLHLHPDF209、HRCDRHCDIR1D）：
+
+- `SELECT F ASSIGN TO OUTNAME` 打开的是程序放进 `OUTNAME` 的文件名，无论该数据项是否声明，而不是名为 `OUTNAME` 的文件。
+- 程序必须在 `OPEN` 之前给该数据项赋值（BKFHFHNAMES005）。没有赋值时文件名全是空格，没有页面说明此时会怎样，无论是否设置了 `COBDATA`，运行都在 `OPEN` 处以该信息结束。
+- 该数据项的大小如下，带 `DYNAMIC` 时也一样：
+  - 从 Net Express 3.0 和 Server Express 1.0 起是 PIC X(255)（Net Express 3.0 到 5.1、Server Express 1.0 到 5.1 的 fhname，BKFHFHNAMES005）。
+  - 级别 10 的 COBOL 3.2（System Reference Vol 1，B2433-90044 的 Dynamic File Assignment）和 Object COBOL 4.1（fhname 的 2.2.2）是 PIC X(65)。
+  - 级别 1 到 9：没有页面说明其大小，是点 `UFI032`，默认在执行任何内容之前拒绝。`unguaranteed` 按 PIC X(65) 处理。
+- `SELECT` 自己的文件名（`SELECT F ASSIGN TO F`）就是文件的名字，与 `select filename-1 assign to printer filename-1` 相同（HRCDRHCDIR1E）。其他文件的名字被拒绝。
+
+只在 `ASSIGN` 中出现的单词永远得不到值，而各版本的页面对它说法不一。例如程序既没有声明 `OUTNAME`，语句和报表的 `SOURCE` 中也没有它时的 `SELECT F ASSIGN TO OUTNAME`。
+
+- 2.3 Update 1、2.3 Update 2 和 6.0：文件名就是所写的单词。这些版本的 HRCDRHCDIR1D 说，在默认的 `ASSIGN"DYNAMIC"` 下子句中是外部文件引用。由于其他版本不同，`check` 和 `lint` 会给出警告 `PRT004`。
+- 其他所有版本：点 `UFI027`，默认在执行任何内容之前拒绝。那里的 HRCDRHCDIR1D 说它是数据名，而没有页面说明程序无法赋值的数据项在 `OPEN` 时会怎样。`unguaranteed` 打开以该单词为名的文件。
+- 要在所有版本中打开以该单词为名的文件，请写成文字 `ASSIGN TO "OUTNAME"`，或声明该数据项并把名称传送给它。见 [ASSIGN](../../using/input/README.md#assign)。
+- 单词前的 `EXTERNAL` 和 `ASSIGN"EXTERNAL"` 可能指向另一个文件：从 Net Express 3.0 和 Server Express 1.0 起，它们取最后一个连字符之后的部分并转为大写，所以 `EXTERNAL OUT-FILE` 是 `FILE`（HRLHLHPDF209、HRCDRHCDIR1D）。在级别 10 中，没有变量映射的带连字符单词在 `OPEN` 时被拒绝（B2433-90044 第 51 页，fhname 的 2.3.2）。
+- 在这个或另一个 `SELECT` 中，单词前有 `DYNAMIC` 时，它在所有版本中都是数据项。
+- `SORT` 的工作文件不按名字打开，所以它的单词不会被拒绝。
+- 各版本的页面见 [evidence](../../evidence/README.md#mf-assign-undeclared-word)。
+
+HRLHLHPDF209（以及 Server Express 4.0 SP2 的 lhpdf209、Object COBOL 4.1 的 lrpdf2）中的一句 "If the DYNAMIC option is used, the word specified for the external file-name is interpreted as external-file-reference" 与同一页（"the value of literal-1 or data-name-1 ... is the specified file's name"）和 BKFHFHNAMES005 相矛盾；这里遵循后两者。
 
 COBDATA 给出若干位置，Windows 上以 `;` 分隔，UNIX 上以 `:` 分隔；经过上述映射后名字中不含 `\` 或 `/` 的文件，在这些位置中查找（Visual COBOL 11.0 的「環境変数」HRENRHENVV01，4.0 起相同）。
 
@@ -770,17 +826,124 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 | EXTEND | 9/065 | 9/065 | 9/065 | 9/065 |
 
 - 规则来自共享模式（HRLHLHCPRO01U019、BKFHFHSHAFS002）和 `OPEN` 的表（HRLHLHPDFA07）：适用于同一程序的文件、运行单元中其他程序的文件，以及 `SORT` 和 `MERGE` 的 `USING` 和 `GIVING`。
-- 这是文件的使用者之间的规则（BKFHFHSHAFS002），所以在带有 OpenTP1 服务程序的运行中，各进程之间也适用（[input.md](../../using/input/README.md#opentp1)）。使用 `AUTOLOCK`、`FILESHARE` 或 `MS` 时，两个进程之间的这类 `OPEN` 都被拒绝，双方都是 `INPUT` 时除外。
+- 这是文件的使用者之间的规则（BKFHFHSHAFS002），所以在带有 OpenTP1 服务程序的运行中，各进程之间也适用（[input.md](../../using/input/README.md#opentp1)）。使用可能需要对每条记录加锁的 `AUTOLOCK`、`FILESHARE`、`MS`、`LOCK MODE` 或 `SHARING` 时，两个进程之间的这类 `OPEN` 被拒绝，双方都是 `INPUT` 时除外。
 - 状态的第二个字节是数字 65，即 X"41"（BKFHFHSHAFS012）。没有 `FILE STATUS` 和声明部分时，运行以 `failed with the status 9/065` 结束。
-- 同一路径指磁盘上的同一文件：符号链接、UNIX 上的硬链接、路径的其他写法，以及都在 `LPT1` 上的两个无名打印机也算在内。`/dev/null` 这样的设备不算，因为它不保存记录。
+- 同一路径指磁盘上的同一文件：符号链接、硬链接、路径的其他写法，以及都在 `LPT1` 上的两个无名打印机也算在内。`/dev/null` 这样的设备不算，因为它不保存记录。
 - 另一个文件 `CLOSE` 之后，或其程序被 `CANCEL` 之后，`OPEN` 成功。`EXTERNAL` 文件对所有程序是同一个文件，所以第二次 `OPEN` 的状态是 41。不存在的 `OPTIONAL` 文件以 `INPUT` 打开时没有打开任何文件；`I-O` 和 `EXTEND` 会创建它，之后它与其他文件一样处于打开状态。
-- 使用 `AUTOLOCK` 或 `FILESHARE`（HRCDRHCDIR1F、HRCDRHCDIR36）时，以 `INPUT`、`I-O` 或 `EXTEND` 打开的文件共享该路径，并对每条记录加锁。这里没有实现：此时表中允许的 `OPEN`，除两个都是 `INPUT` 的以外，在发生处被拒绝。`OUTPUT` 以及相对文件和索引文件的 `EXTEND` 仍然独占，状态为 9/065。
-- 使用指令 `MS` 时，相对文件和索引文件为 `LOCKING IS AUTOMATIC` 或 `MANUAL`，也对记录加锁（HRLHLHDMSO01U913），同样的 `OPEN` 被拒绝。`SELECT` 中有 `LOCKING IS EXCLUSIVE`，或 `OPEN` 中有 `LOCKING IS EXCLUSIVE` 或 `NO LOCKING`（HRLHLHDMSO01U914）时，以及对顺序文件，以上表为准。
-- 拥有同一 `EXTERNAL` 文件的各程序，其 `AUTOLOCK`、`FILESHARE`、`MS` 或 `LOCKING` 可以不同。没有页面说明以哪个程序为准（HRCDRHCDIR1F、HRLHLHDMSO01U913），因此当另一个文件已打开该路径，并且结果取决于此时，`OPEN` 被拒绝：按一个已调用的程序是 9/065，按另一个则两者都能打开。其他情况下文件正常打开。
+- 使用 `AUTOLOCK` 或 `FILESHARE`（HRCDRHCDIR1F、HRCDRHCDIR36）时，以 `INPUT`、`I-O` 或 `EXTEND` 打开的文件共享该路径，并对每条记录加锁。相对文件和索引文件这样做，见[记录锁](#micro-focus-的记录锁)。对顺序文件，此时表中允许的 `OPEN`，除两个都是 `INPUT` 的以外，在发生处被拒绝。`OUTPUT` 以及相对文件和索引文件的 `EXTEND` 仍然独占，状态为 9/065。
+- 使用指令 `MS` 时，相对文件和索引文件为 `LOCKING IS AUTOMATIC` 或 `MANUAL`，也对记录加锁（HRLHLHDMSO01U913），处理相同。`SELECT` 中有 `LOCKING IS EXCLUSIVE`，或 `OPEN` 中有 `LOCKING IS EXCLUSIVE` 或 `NO LOCKING`（HRLHLHDMSO01U914）时，以及对顺序文件，以上表为准。
+- `LOCK MODE`、`SHARING` 和 `OPEN` 的 `WITH LOCK` 会改变上表，见[下文](#micro-focus-的-lock-mode-和-sharing)。
+- 拥有同一 `EXTERNAL` 文件的各程序，其 `AUTOLOCK`、`FILESHARE`、`MS`、`LOCKING`、`LOCK MODE` 或 `SHARING` 可以不同。没有页面说明以哪个程序为准（HRCDRHCDIR1F、HRLHLHDMSO01U913），因此当另一个文件已打开该路径，并且结果取决于此时，`OPEN` 被拒绝：按一个已调用的程序是 9/065，按另一个则两者都能打开。其他情况下文件正常打开。
 - 运行时可调参数 `intra_process_record_locking`（HRRTRHRTCF0S）和 `strict_file_locking`（GUID-0DC41FD2）默认为 TRUE，即这里所述的行为；FALSE 被拒绝。
+- 同时打开同一个索引文件的各个文件在内存中共用一份记录，各有自己的位置（HRLHLHCPRO01U019）。以 `INPUT` 打开、但描述的键或记录长度不同的文件各有一份。如果其间有别的程序改动了磁盘上的文件，全部为 `INPUT` 时下一个 `OPEN` 会重新读取，否则被拒绝。
 - 在 COBOL 3.2、Object COBOL 4.1 和级别 10 及以前，这样的 `OPEN` 不受检查，也没有页面说明记录会怎样。这是点 `UFI024`，默认在 `OPEN` 处拒绝。`unguaranteed` 让两个文件都打开，各自独立。两个都是 `INPUT` 的文件在那里也允许。
+- 两个相对文件以 `I-O` 打开同一路径时，一个可以删除另一个已读取的记录。没有页面说明此后顺序存取的 `REWRITE` 或 `DELETE` 的状态：这是点 `UFI028`，默认在该语句处拒绝；`unguaranteed` 给出 23，不作任何改动。它适用于 GnuCOBOL 以外的所有方言；在 GnuCOBOL 中是 `UFI030`：默认拒绝，`measured` 给出 00，不作任何改动，与 `cobc` 3.2 相同（[evidence](../../evidence/README.md#change-of-a-deleted-record)）。
 
 搜索记录见 [evidence](../../evidence/README.md#mf-one-path-t0641)。
+
+### Micro Focus 的 LOCK MODE 和 SHARING
+
+`LOCK MODE`、`SHARING`、`OPEN` 的 `WITH LOCK`、`READ` 的锁短语以及 `COMMIT` 和 `ROLLBACK` 都会执行。只打开一次的文件不需要加任何锁，因为此时没有别人能打开它。一个运行单元的两个相对文件或索引文件同时打开时，对它们的记录加锁，见[下文](#micro-focus-的记录锁)。同时进行的运行见[下文](#两个运行使用同一个-micro-focus-相对文件或索引文件)，那里也说明顺序文件有哪些情况不加锁。在其他所有情况下，如果第二个 `OPEN` 也可以打开该文件，并需要对每条记录加锁，则在发生处拒绝。
+
+文件如何共享，由下列各项中最先出现的一项决定（HRLHLHCPRO01U019、BKFHFHSHAFS002）：
+
+| 子句或短语 | 还有谁能打开该文件 |
+| --- | --- |
+| `OPEN` 的 `SHARING`（HRLHLHPDFA07），其次是 `SELECT` 的 `SHARING` | `NO OTHER`：没有。`READ ONLY`：`INPUT`。`ALL OTHER`：所有 |
+| `OPEN` 的 `WITH LOCK` | 没有，等同于 `LOCK MODE IS EXCLUSIVE` |
+| `LOCK MODE IS EXCLUSIVE`（HRLHLHPDF209） | 没有 |
+| `LOCK MODE IS MANUAL` 或 `AUTOMATIC` | 所有 |
+| `MS` 的 `LOCKING`、`AUTOLOCK`、`FILESHARE` | 如上文 |
+| `RM`（HRCDRHCDIR5R），行顺序文件除外 | 所有，等同于 `LOCK MODE IS AUTOMATIC` |
+| 都没有 | 上表 |
+
+- 两个文件都必须允许对方。“没有”对两个 `INPUT` 文件也成立：第二个 `OPEN` 的状态为 9/065。COBOL 3.2、Object COBOL 4.1 和级别 10 及以前不检查自己运行单元的文件，因此两者都会打开。
+- `OUTPUT` 以及相对文件和索引文件的 `EXTEND` 始终独占（HRLHLHPDFA07）。带 `SHARING WITH ALL OTHER` 或 `READ ONLY` 时，同一页的表却允许别人打开这样的文件。这是点 `UFI025`，默认拒绝；`unguaranteed` 给出 9/065，在两个运行之间也是如此。
+- 对行顺序文件，`LOCK MODE` 只是注释（HRLHLHPDF209）：以指令和打开方式为准。
+- 如果一个程序独占某个 `EXTERNAL` 文件（`LOCK MODE IS EXCLUSIVE`、`SHARING WITH NO OTHER`），而另一个程序不独占，则在 `CALL` 处拒绝，因为没有页面说明以哪个为准（HRLHLHPDF409）。
+- 执行之前拒绝：行顺序文件的 `OPEN` 中的 `SHARING`；没有 `LOCK MODE` 的文件不以 `INPUT` 打开时的 `SHARING WITH ALL OTHER`（HRLHLHPDFA07）；`RETRY`；`MS` 的 `LOCKING` 与 `LOCK MODE` 同时出现。
+
+`READ` 的短语（Visual COBOL 2.3 Update 2 的 HRLHLHPDFB03）；表中没有的在执行之前拒绝：
+
+| 短语 | 可以使用的文件 | 其他情况 |
+| --- | --- | --- |
+| `WITH LOCK` | `LOCK MODE IS MANUAL`，带 `MULTIPLE` 时也可以（HRLHLHPDF611） | `EXCLUSIVE` 时为 `COBCH0351`（HRERRHSERR9W） |
+| `WITH KEPT LOCK` | 带 `LOCK ON MULTIPLE RECORDS` 或 `ROLLBACK` 的 `MANUAL` | 只锁一条记录时为 `COBCH0352`（HRERRHSERR9X） |
+| `WITH NO LOCK` | `MANUAL`、`AUTOMATIC`，以及没有该子句时的 `AUTOLOCK` 或 `RM` | `COBCH0350`（HRERRHSERR9V） |
+| `WITH IGNORE LOCK` | 索引文件，以及顺序读取的相对文件 | |
+| `WITH WAIT` | 除行顺序文件以外的所有文件 | |
+
+- 行顺序文件不能使用这些短语。
+- 使用 `MS` 且没有 `LOCK MODE` 时，`WAIT` 只是注释（HRLHLHDMSO01U915），`LOCK` 用于它所共享的相对文件和索引文件。
+- `COMMIT` 和 `ROLLBACK` 释放记录的锁，不释放文件的锁（HRLHLHPDF808、HRLHLHPDFB06），所以对只打开一次的文件不改变任何东西。`ROLLBACK` 不撤销已写入的内容，有 `WITH ROLLBACK` 时也是如此，因为没有 Fileshare 服务器。
+
+搜索记录见 [evidence](../../evidence/README.md#mf-record-locks)。
+
+### Micro Focus 的记录锁
+
+一个运行单元的两个相对文件或索引文件在同一路径上同时打开时，它们相互锁定记录，在 `run`、Java 和编译后的程序中都是如此。对另一个文件已锁定的记录执行 `READ`、`REWRITE` 或 `DELETE`，状态为 9/068（BKFHFHSHAFS010、BKFHFHSHAFS012）。顺序文件、两个运行之间、OpenTP1 的各进程之间，以及带 `USING` 的 `SORT` 或 `MERGE` 没有记录锁：第二个 `OPEN` 被拒绝。
+
+以 `I-O` 打开的文件中，锁定记录的是下列语句；以 `INPUT` 打开的文件不锁定记录：
+
+| 子句或指令 | 什么会锁定 |
+| --- | --- |
+| `LOCK MODE IS AUTOMATIC`（HRLHLHPDF209） | 每个 `READ`，带 `WITH NO LOCK` 的除外（HRLHLHPDFB03） |
+| `AUTOLOCK`、`FILESHARE` 或 `RM`，用于没有该子句的文件（HRCDRHCDIR1F、HRCDRHCDIR36、HRCDRHCDIR5R） | 相同 |
+| `LOCK MODE IS MANUAL` | `READ WITH LOCK`、`WITH KEPT LOCK` 或 `WITH WAIT` |
+| `MS` 的 `LOCKING`（HRLHLHDMSO01U913） | `AUTOMATIC`（默认）：每个 `READ`。`MANUAL`：`READ LOCK`，可锁定多条记录 |
+| `WRITELOCK` 或 `FILESHARE`（HRCDRHCDIR7C、HRCDRHCDIR36） | 在可锁定多条记录的文件中，`WRITE` 和 `REWRITE` 也锁定 |
+
+什么会释放锁（BKFHFHSHAFS008、BKFHFHSHAFS011、HRLHLHPDF611）：
+
+- 只锁定一条记录的文件：该文件的下一条语句，`START` 除外。
+- 带 `LOCK ON MULTIPLE RECORDS` 或 `ROLLBACK` 的文件，以及 `MS` 的 `LOCKING IS MANUAL`：只有下一项所列的。
+- 两者都适用：`UNLOCK`（HRLHLHPDFC0A）、`CLOSE`、对该记录的 `DELETE`（HRLHLHPDF80B），以及对所有文件的 `COMMIT` 和 `ROLLBACK`（HRLHLHPDF808、HRLHLHPDFB06）。
+
+另一个文件遇到已锁定的记录时：
+
+- `READ` 的状态为 9/068，不论它自己是否要锁定记录。记录仍会放入记录区，下一个 `READ NEXT` 再次到达同一条记录。这是错误，既不是 `AT END` 也不是 `INVALID KEY`；`INTO` 不传送任何内容。没有页面说明 `RELATIVE KEY` 是否得到它的编号：见下面的 `UFI037`。
+- `REWRITE` 和 `DELETE` 的状态为 9/068，不作任何改动（HRLHLHPDFB07、HRLHLHPDF80B）。`START` 不看锁（HRLHLHPDFC05）。
+- `READ WITH IGNORE LOCK` 读取该记录。在使用 `NODETECTLOCK` 的程序中，不锁定记录的 `READ` 也是如此（HRCDRHCDIR2N）。
+- 需要等待的 `READ` 被拒绝，因为持有锁的文件在同一个运行中，永远不可能释放它：`WITH WAIT`（HRLHLHPDFB03）；使用 `RETRYLOCK`（`RM` 也会设定它）时，则是每个 `READ`（HRCDRHCDIR5P）。`RETRYLOCK` 对下列文件无效，其 `READ` 与没有它时一样为 9/068；针对打开方式的 `USE`（如 `ON INPUT`）不算指名该文件：
+  - 从 2.3 Update 1 起：在使用 `RM` 的程序中，有 `FILE STATUS` 并且有指名该文件的 `USE` 的文件。三者缺一不可。到级别 18 为止，`FILE STATUS` 与 `RM` 一起使用会被拒绝，所以只有从 3.0（级别 19）起的程序才能三者兼有。
+  - 在 Server Express 中以及到 2.3 为止：没有 `FILE STATUS` 的文件，或有指名该文件的 `USE` 的文件。
+- 使用 `MS` 时 `WAIT` 只作说明（HRLHLHDMSO01U915）。
+- 状态的第二个字节是数值 68，即 X"44"。没有 `FILE STATUS` 和声明部分时，运行以 `failed with the status 9/068` 结束。
+
+限制：
+
+- **版本**。一个运行单元的文件能看到彼此的锁，依据是 `RUNITLOCKDETECT` 的默认值：从 Server Express 5.0 起、在每个 Visual COBOL 中以及从级别 13 起为 ON（HRFLRHEXFH1W）。在那之前为 OFF，或没有页面说明（Net Express 4.0 至 5.1）：这时拒绝第二个 `OPEN`。
+- **没有页面说明的情况**默认拒绝，而且只在某条语句取决于它时才拒绝。`unguaranteed` 按记录未锁定继续，对 `UFI037` 则使数据项保持原值：
+  - `UFI033`，在第二个 `OPEN` 处：以 `I-O` 打开的文件只因 `SHARING` 而允许别人打开，没有 `LOCK MODE IS MANUAL` 或 `AUTOMATIC` 时，锁定什么。
+  - `UFI034`：在 `LOCK MODE IS AUTOMATIC` 的文件中，`READ WITH IGNORE LOCK` 是否锁定记录。
+  - `UFI035`：只锁定一条记录的文件，在另一条语句失败之后是否仍持有锁。
+  - `UFI036`：`UNLOCK` 是否也释放运行单元的另一个 `SELECT` 在同一路径上锁定的记录。
+  - `UFI037`：`READ NEXT` 或 `PREVIOUS` 之后，`RELATIVE KEY` 是否为已锁定记录的编号。数据项已经是这个编号时不涉及此点。
+- **记录不在一起的情况**。两个文件只有在内存中共用记录时，才能看到彼此的锁和改动。不共用时，除非两者都是 `INPUT`，否则拒绝第二个 `OPEN`：
+  - 通过同一文件的两个硬链接打开。在 UNIX 上按设备号和文件号识别，在 Windows 上按卷序列号和文件索引识别。如果 Windows 不提供这些值（例如某些网络驱动器），则拒绝第二个 `OPEN`，除非两者都只读，或两个文件的创建时间不同。
+  - 索引文件在第一个 `OPEN` 之后被别的程序在磁盘上改动，例如程序启动的命令。
+  - 一个是相对文件，另一个是索引文件。
+- **`EXTERNAL` 文件**。拥有该文件的各程序以不同方式锁定记录时，没有页面说明以哪个为准（HRLHLHPDF409、HRLHLHPDF209）。如果另一个文件也打开着该路径，则拒绝该 `OPEN`，或拒绝引入第二个程序的 `CALL`。
+- **记录长度**。第二个 `OPEN` 的记录长度不同，或索引文件的键不同，而两者之一可以写入时，状态为 39（HRLHLHPDFA07、HRLHLPDF613U907）。
+
+程序中应当怎样设置，见[使用说明](../../using/input/README.md#一个运行两次打开的文件micro-focus)。
+
+## Micro Focus 的 READ PREVIOUS
+
+对 `ACCESS SEQUENTIAL` 或 `DYNAMIC` 的相对文件和索引文件，每个版本都执行 `READ ... PREVIOUS`（HRLHLHPDFB03）。`run`、编译后的程序和 Java 的行为相同。用于顺序文件或 `ACCESS RANDOM` 时是错误，因为只有 `READ` 的格式 3 有它。
+
+| 之前的语句 | 读到什么 |
+| --- | --- |
+| `OPEN` | 读不到：`AT END` 条件，状态 10 |
+| `START` | `START` 找到的记录；该记录已不存在时，为它前面的记录 |
+| 成功的 `READ` | 按同一个键，那条记录前面的一条 |
+| 因记录被锁定而得到 9/068 的 `READ` | 再次是同一条记录 |
+| 没有找到记录的 `READ` 或 `START` | 读不到：状态 46 |
+
+- **在文件开头**状态为 10。之后只能用 `READ NEXT`，而没有页面说明它读哪条记录。默认拒绝（`UFI038`）；`unguaranteed` 按同一个键读第一条记录。`START` 和按键的 `READ` 不受限制（[指南](../../using/input/README.md#从后往前读取文件micro-focus)）。再次 `READ PREVIOUS` 的状态为 46，其后的每个顺序 `READ` 也是 46。
+- **在文件末尾**，`READ NEXT` 得到状态 10 之后，`READ PREVIOUS` 和 `READ NEXT` 都不能用：状态 46（HRLHLPDF613U908）。要从最后一条记录往回读，请先用带 `LESS THAN OR EQUAL` 的 `START`，或按键 `READ`。
+- 候补键的**重复值**按相反的顺序读出。状态 02 表示按该键的下一条记录有相同的值（HRLHLPDF613U904）。对 `READ PREVIOUS` 也是指下一条，所以重复值中的第一条得到 02，最后一条得到 00。
+- **`RELATIVE KEY`** 得到该记录的编号。**锁**及其短语与 `READ NEXT` 相同（[记录锁](#micro-focus-的记录锁)）。
 
 ## 两个运行使用同一个 Micro Focus 相对文件或索引文件
 
@@ -788,17 +951,21 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 
 - 哪个 `OPEN` 失败，由[同一路径上打开的两个 Micro Focus 文件](#同一路径上打开的两个-micro-focus-文件)中的表决定：该规则适用于所有文件连接符，不论它们在哪里（HRLHLHCPRO01U019、BKFHFHSHAFS002、HRLHLHPDFA07、BKFHFHSHAFS012）。带 `USING` 的 `SORT` 同样会失败。
 - 对每个版本都成立。COBOL 3.2、Object COBOL 4.1 和级别 10 及以前不检查自己运行单元的文件，但会检查其他运行单元的文件（[evidence](../../evidence/README.md#mf-two-runs)）。
-- 使用 `AUTOLOCK`、`FILESHARE` 或 `MS` 时，两个运行本可以都打开该文件，并对每条记录加锁（HRCDRHCDIR1F、HRCDRHCDIR36、HRLHLHDMSO01U913）。这里没有实现，因此第二个 `OPEN` 在发生处被拒绝，运行结束。如果只有一个运行使用它们，或者是 `OUTPUT` 或 `EXTEND`，状态为 9/065。
-- 顺序文件在运行之间不加锁。
+- 使用 `AUTOLOCK`、`FILESHARE`、`MS`、`RM`、`LOCK MODE` 或 `SHARING` 时，两个运行本可以都打开该文件，并对每条记录加锁（HRCDRHCDIR1F、HRCDRHCDIR36、HRLHLHDMSO01U913、HRCDRHCDIR5R、HRLHLHPDF209）。这里没有实现，因此第二个 `OPEN` 在发生处被拒绝，运行结束。如果只有一个运行使用它们，状态为 9/065。`OUTPUT` 或 `EXTEND` 时也是如此，除非带有 `SHARING WITH ALL OTHER` 或 `READ ONLY`：那是 `UFI025`。
+- 使用 `LOCK MODE IS EXCLUSIVE`、`SHARING WITH NO OTHER` 或 `OPEN ... WITH LOCK` 时，运行独占该文件，`INPUT` 也是如此：另一个 `OPEN` 的状态为 9/065。
+- 第二个运行不知道第一个运行以什么 `SHARING` 打开了文件。因此使用 `SHARING` 时，有的按表应为 9/065 的情况会被拒绝：几个运行正在读取该文件，其中只有一部分带 `SHARING WITH ALL OTHER`，此时执行 `I-O SHARING WITH READ ONLY`。
+- 带 `LOCK MODE` 或 `SHARING` 的顺序文件与相对文件相同，与打开的先后无关：只要有别的运行打开着该文件，`EXCLUSIVE` 的状态就是 9/065；`MANUAL` 或 `AUTOMATIC` 以 `I-O` 或 `EXTEND` 打开时，遇到不带子句的运行为 9/065，遇到可以共享该文件的运行则拒绝。`MANUAL` 或 `AUTOMATIC` 的 `INPUT` 只能与其他 `INPUT` 同时打开：遇到会写入的运行时，对方不带子句则为 9/065，对方可以共享该文件则拒绝。对记录顺序文件，`RM` 等同于 `AUTOMATIC`。
+- 不带子句且不使用 `RM`，或使用 `AUTOLOCK` 的顺序文件，彼此之间尚未互相阻止：两个运行可以用任何方式同时打开该文件，状态都是 00，一个可能覆盖另一个写入的内容。按表，两个都不带子句时，除非双方都是 `INPUT`，否则应为 9/065。使用 `AUTOLOCK` 时，双方本可以都打开该文件并对每条记录加锁，但 `OUTPUT` 除外。顺序文件的记录锁尚未实现。
 - 其他方言的程序不加锁，也不检查锁，与以前相同。
 
 实现方式：
 
-- 从 `OPEN` 到写回文件的 `CLOSE`，文件都在运行的内存中。在此期间，运行持有操作系统的锁，锁加在数据旁边的空文件 `<name>.cobaltite-lock` 上；使用 `AUTOLOCK`、`FILESHARE` 或 `MS` 时还有 `<name>.cobaltite-shared`。最后一个打开该文件的运行会删除它们。
+- 从 `OPEN` 到写回文件的 `CLOSE`，文件都在运行的内存中。在此期间，运行持有操作系统的锁，锁加在数据旁边的空文件 `<name>.cobaltite-lock` 上；如果另一个运行也可能打开该文件，还有 `<name>.cobaltite-shared`。顺序文件还可能有 `<name>.cobaltite-writes`（不带子句的运行正在写入）和 `<name>.cobaltite-reads`（带子句的运行正在读取），`OPEN` 时还会短暂地有 `<name>.cobaltite-gate`。失败的 `OPEN` 不会妨碍其他运行。最后一个打开该文件的运行会删除它们。
 - 符号链接或路径的其他写法对应同一个锁。`CLOSE` 写入链接所指的文件，链接仍是链接，各方言都是如此。
 - 与运行内部不同，硬链接在这里各算一个名称：两个运行用不同的硬链接打开同一文件时，互相发现不了。`CLOSE` 修改过的文件时，该名称得到一个新文件，另一个名称保留原来的内容。
 - 运行结束时系统释放锁，被强行终止时也是如此。这时空文件可能留下，两个读取者同时关闭时也可能留下。它不妨碍任何运行，下一个运行会删除它。
 - 如果无法加锁，程序继续运行。`INPUT` 以外的 `OPEN` 对每个文件警告一次，指出文件名，说明其他运行没有被挡在外面。以下情况如此：运行不能在该文件夹中创建文件，文件系统不支持锁，锁文件的名称过长，该名称已被别的东西占用，或运行无法打开它。
+- 不带子句的顺序文件没有锁时也不警告，因为即使有锁，两个这样的运行也互不阻止。
 - 没有锁的 `OPEN INPUT` 不警告，因为它不会丢失别人写入的内容。但它也不挡住别人，所以另一个运行写入时，读取者可能看到旧记录，或看不到记录。
 - 没有锁时，`OPEN OUTPUT` 不清空文件，因为另一个运行可能正打开着它：由 `CLOSE` 替换。
 - `CLOSE` 写出一个新文件，再用它替换旧文件。如果运行不能在文件夹中创建文件，但能写该文件本身，`CLOSE` 就在原处写入，各方言都是如此。这种方式不是原子的：中途中断时，文件可能同时含有新旧两部分内容。如果该文件也不能写，`CLOSE` 的状态为 30，文件保持原样。
@@ -964,7 +1131,7 @@ JVM 翻译尚不读取文件处理器配置文件。`cobaltite-runtime` 的测�
 | Micro Focus 的 `ENTRY` | ◐ 只有名字，在最外层程序中，并且在程序本身被调用之后；不支持 `USING`，也不支持控制从前一条语句来到它，参见 [mfunit.md](../../execution/mfunit.md#entry) |
 | `CALL` 中和 `PROCEDURE DIVISION` 头部中的 `BY VALUE` 和 `RETURNING`、`OMITTED` | ◐ 参见[下文](#by-value-和-returning) |
 | 省略实参条件 `IS OMITTED` | ◐ 按 Micro Focus 和 GnuCOBOL 的规则，参见[上文](#the-omitted-argument-condition) |
-| Micro Focus 的 INSTANCE OF 条件 `IS INSTANCE OF` | ◐ 用 COBOL 编写的类，参见 [oo-micro-focus.md](oo-micro-focus.md#the-instance-of-condition) |
+| Micro Focus 的 INSTANCE OF 条件 `IS INSTANCE OF` | ◐ 用 COBOL 编写的类和类库的类，参见 [oo-micro-focus.md](oo-micro-focus.md#the-instance-of-condition) |
 | 顺序文件和 `LINE SEQUENTIAL` 文件、长度不同的记录、`FILE STATUS` | ✔ 对 Micro Focus，带其手册所描述的头部，但不含文件的创建时间。短记录连同头部占 8 字节，这是我们对手册的理解 |
 | 索引文件，带备用键 | ✔ 以顺序文件形式保存；不读取其他产品的索引文件 |
 | 相对文件 | ✔ 按 GnuCOBOL 的方式保存 |
@@ -984,8 +1151,8 @@ JVM 翻译尚不读取文件处理器配置文件。`cobaltite-runtime` 的测�
 | 连接表达式（`&`） | ◐ 对 Micro Focus 和 GnuCOBOL，字面量和级别 78 常量的连接表达式：一个字面量，其值是它们依次相连，表意常量是一个字符，类别与其他操作数相同；不能把字母数字和国家字面量放在一起，不能有数字或带 `ALL` 的表意常量，对 Micro Focus 不能超过 160 个字符（HRLHLHCLANU014F006；cobc 3.2 接受更长的，`-std=mf` 下也是如此）。带其他操作数的属于托管 COBOL，会带理由拒绝：它用 `ToString` 或 `toString` 转换不是字符串的操作数（Visual COBOL 8.0 的 GUID-CF8F85BD，只有这一版这样说），这对 `PIC X` 项（保留或去掉尾部空格）或数字会给出什么，Visual COBOL 和 Enterprise Developer 3.0 至 11.0 的语言参考都没有说明；更早的手册只有字面量。它们会被解析，其中的名字会被检查 |
 | `SPECIAL-NAMES` 中的 `CLASS` | ✔ 字符为 ASCII 字符，其编号也是 ASCII 编号 |
 | `SPECIAL-NAMES` 中的 `NUMERIC SIGN` | ✔ 用于自身及所在组都没有 `SIGN` 子句的项。cobc 3.2 只接受 `TRAILING SEPARATE`；对 GnuCOBOL 不拒绝其他形式 |
-| `READ PREVIOUS` | ✔ 只适用于 GnuCOBOL 的索引文件，参见上文 |
-| `LOCK MODE`、`SHARING`、`UNLOCK` 以及与锁有关的短语 | ◐ 只适用于 GnuCOBOL，以及 Micro Focus 的 `UNLOCK`（和 `MS` 下的 `LOCKING`）；不排斥其他程序，参见上文 |
+| `READ PREVIOUS` | ✔ 适用于 [Micro Focus](#micro-focus-的-read-previous) 的相对文件和索引文件，以及 GnuCOBOL 的索引文件（参见上文） |
+| `LOCK MODE`、`SHARING`、`UNLOCK` 以及与锁有关的短语 | ◐ 适用于 GnuCOBOL（不起作用），以及 Micro Focus 中只打开一次的文件（[LOCK MODE 和 SHARING](#micro-focus-的-lock-mode-和-sharing)）和一个运行单元的相对文件与索引文件之间（[记录锁](#micro-focus-的记录锁)） |
 | 调试行、`USE FOR DEBUGGING`、`DEBUG-ITEM` | ✔ 对 IBM 只适用于过程，与其手册相同。对 GnuCOBOL 和标准也适用于数据项和文件，但不包括 cobc 略过数据项的地方：`STRING`、`UNSTRING`、`INSPECT`、`ACCEPT`、`CALL`、`INTO` 以及 `ADD` 或 `SUBTRACT CORRESPONDING` 所改变的内容，除非是 `ALL REFERENCES`；以及在后一种情况下 `INTO`、`FROM`、`RELEASE`、`SORT` 的键，以及 `PERFORM` 中 `UNTIL` 以外的短语。也不适用于数据项的一部分，也不适用于其他说明性过程中 |
 | 用于文件错误的说明性过程：`USE AFTER ERROR` | ✔ 不适用于 `USING` 和 `GIVING` 的文件 |
 | 报表：`REPORT SECTION`、`INITIATE`、`GENERATE`、`TERMINATE`、`SUPPRESS`、`USE BEFORE REPORTING` | ✔ COBOL 85 的报表，不包括 `CODE`、`GLOBAL` 以及后来的标准才有的内容，例如 `PRESENT WHEN`、`OCCURS`、多栏以及 `SOURCE` 的表达式。程序不能修改 `LINE-COUNTER`。对 GnuCOBOL 支持更少，参见上文 |
