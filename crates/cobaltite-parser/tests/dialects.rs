@@ -6864,11 +6864,12 @@ fn micro_focus_managed_by_level() {
         "ENUM-ID E1.\n78 RED VALUE 1.\nEND ENUM.\n",
         "DELEGATE-ID D1.\nPROCEDURE DIVISION.\nEND DELEGATE.\n",
         "VALUETYPE-ID V1.\nEND VALUETYPE.\n",
-        "CLASS-ID C1 STATIC.\nEND CLASS C1.\n",
         "CLASS-ID C1.\nPROPERTY-ID P1 BINARY-LONG.\nEND PROPERTY.\nEND CLASS C1.\n",
     ] {
         by_level(source, 12);
     }
+    // STATIC is a word of level 12 (lhares01), but its CLASS-ID does not have it (lhpdfx03 of Net Express 5.1).
+    by_level("CLASS-ID C1 STATIC.\nEND CLASS C1.\n", 13);
     // TRY of level 12 names identifier-1 in each CATCH (lrpdfc0h.gif of Server Express 5.0, lhpdfc0h
     // of Net Express 5.0). From level 16 the English Language Reference of Enterprise Developer 2.1
     // (HRLHLHPDFC0H) lets identifier-1, CATCH and FINALLY be omitted, as the managed COBOL reference
@@ -6895,6 +6896,78 @@ fn micro_focus_managed_by_level() {
     // GUID-77E5950C of 3.0 and 4.0, method-id m [static] [is] extension).
     by_level("CLASS-ID C1 STATIC.\nMETHOD-ID M1 STATIC EXTENSION.\nPROCEDURE DIVISION USING BY VALUE S AS STRING.\nGOBACK.\nEND METHOD.\nEND CLASS C1.\n", 16);
     by_level(&program("01 V PIC X VOLATILE.", "DISPLAY V."), 18);
+}
+
+/// What the pictures of the Language References of level 12 do not draw, and those of later versions do,
+/// is reported there: CLASS-ID (lhpdfx03), PERFORM of a collection and with an inline declaration
+/// (lhpdfb01, lhpdfb18) and SET (lhpdfc03, lhpdfc50) of Net Express 5.1 WrapPack 1 and Server Express 5.1
+/// WrapPack 2, and the SELECT of the XML syntax (lhxmls01), whose CHECK VALIDITY came with 5.0 and whose
+/// LINE ADVANCING with 5.1: Server Express 4.0 SP2 has neither. What the pictures draw is in
+/// tests/diagrams/mf12. Levels 13 to 15 have no picture: there only what has a level of its own is reported,
+/// KEY of PERFORM (16) and = of SET (18).
+#[test]
+fn micro_focus_level_12_reports_what_its_pictures_do_not_draw() {
+    let class = |clause: &str| format!("CLASS-ID C1 {clause}.\nEND CLASS C1.\n");
+    let statement = |s: &str| program("01 A PIC X.\n01 B OBJECT REFERENCE.\n01 N PIC 9.", s);
+    // Each with whether levels 13 and 15 take it.
+    for (source, before_16) in [
+        (class("STATIC"), true),
+        (class("PUBLIC"), true),
+        (class("IS INTERNAL"), true),
+        (class("IMPLEMENTS I1"), true),
+        (class("ATTRIBUTE A1"), true),
+        (statement("PERFORM VARYING I AS STRING THROUGH B DISPLAY A END-PERFORM."), true),
+        (statement("PERFORM VARYING AUTO A THROUGH B DISPLAY A END-PERFORM."), true),
+        (statement("PERFORM VARYING A THROUGH \"abc\" DISPLAY A END-PERFORM."), true),
+        (statement("PERFORM VARYING KEY A THROUGH B DISPLAY A END-PERFORM."), false),
+        (statement("PERFORM VARYING N AS BINARY-LONG FROM 1 BY 1 UNTIL N = 3 DISPLAY A END-PERFORM."), true),
+        (statement("PERFORM USING U AS STRING = A DISPLAY A END-PERFORM."), true),
+        (statement("PERFORM USING AUTO U = A DISPLAY A END-PERFORM."), true),
+        (statement("SET SIZE OF B = 5."), false),
+    ] {
+        for version in ["MF:NE5.0", "MF:NE5.1", "MF:12"] {
+            assert_ne!(objections(&source, version), [""; 0], "{version}: {source}");
+        }
+        for version in ["MF:13", "MF:15"] {
+            let found = objections(&source, version);
+            assert_eq!(found.is_empty(), before_16, "{version}: {source}: {found:?}");
+        }
+        assert_eq!(objections(&source, "MF:19"), [""; 0], "{source}");
+    }
+    // CUSTOM-ATTRIBUTE after the period of CLASS-ID (lhpdfx03): the picture of 2.1 to 4.0 has none.
+    let after = "CLASS-ID. C1.\nCUSTOM-ATTRIBUTE IS A1\nEND CLASS C1.\n";
+    assert_eq!(objections(after, "MF:NE5.1"), [""; 0]);
+    assert_ne!(objections(after, "MF:19"), [""; 0]);
+    let xml = |clauses: &str, version: &str| {
+        let source = format!(
+            "$SET PREPROCESS(PREXML) ENDP\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION. FILE-CONTROL.\n\
+             SELECT F ASSIGN TO {clauses} FILE STATUS IS S.\nDATA DIVISION.\nFILE SECTION.\nXD F.\n01 R PIC X.\n\
+             WORKING-STORAGE SECTION.\n01 S PIC S9(9).\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, version).is_empty()
+    };
+    let versions = ["MF:SX4.0SP2", "MF:NE5.0", "MF:SX5.0", "MF:NE5.1", "MF:12", "MF:16", "MF"];
+    // The clauses, and the first of the versions which takes them.
+    for (clauses, first) in [
+        ("'F' ORGANIZATION IS XML", 0),
+        ("'F' ORGANIZATION IS XML CHECK VALIDITY ON INPUT", 1),
+        ("NOT LINE ADVANCING 'F' ORGANIZATION IS XML", 3),
+        ("LINE 'F' ORGANIZATION IS XML", 3),
+    ] {
+        for (at, version) in versions.iter().enumerate() {
+            assert_eq!(xml(clauses, version), at >= first, "{version}: {clauses}");
+        }
+    }
+}
+
+/// DISPLAY SUBWINDOW and WINDOW, format 4 of lhpdf80d of Net Express 5.1 WrapPack 1 (lhpdf830), is not taken:
+/// no other edition draws it, the page has no rule for it, and its braces do not close. DISPLAY WINDOW is
+/// the window syntax, which needs PREPROCESS"window1" (BKUIUIWNSYS003F003).
+#[test]
+fn display_subwindow_of_lhpdf830_is_not_taken() {
+    let source = |statement: &str| program("01 A PIC X.", statement);
+    assert!(!parse(&source("DISPLAY SUBWINDOW LINES 5 SIZE 20."), "MF:NE5.1").to_xml(false).contains("<displayWindow"));
+    assert_ne!(objections(&source("DISPLAY WINDOW LINE 3 COL 5 BOXED."), "MF:NE5.1"), [""; 0]);
 }
 
 /// More of managed and native COBOL by level, from the lists of changes (Cumulative Changes from

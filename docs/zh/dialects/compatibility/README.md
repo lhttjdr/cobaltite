@@ -122,7 +122,7 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
 
 《COBOL2002 言語 拡張仕様編》04-70（3021-3-605-60）的格式以同样的方式转写，由测试 `diagrams_of_hitachi` 检查。已转写：348 个中的 348 个（100%，2026-12-18），第 1 至 25 章。这本书只有扩展部分；标准部分《COBOL2002 言語 標準仕様編》只以 CD-ROM 发行，无法获得，所以它的格式不计入。方法以及语法从中得到的内容见 [compatibility-notes.md](../compatibility-notes/diagrams.md#hitachi-diagrams)。
 
-⁴ 所有版本均为 ◐。严格模式按各级别区分。语法图的测试测量级别 16 至 22（2.1 至 9.0），以及 10.0 至 12.0 的最新级别 `MF`；只有 10.0 才有的级别 23 不单独测量：每个级别必须依据规格的版本和变更列表，报告只有后来或其他版本的语法图才能构成的句子。2.1 至 12.0 中还没有哪个级别能全部报告。测试 `diagrams_of_micro_focus` 打印每个级别报告了多少并加以固定（`crates/cobaltite-parser/tests/diagrams.rs` 中的 `MF_STRICT`）：
+⁴ 所有版本均为 ◐。级别 12 测量了九张图（`diagrams_of_micro_focus_level_12`，[级别 12 的图](../compatibility-notes/diagrams.md#级别-12-的图)），16 之前的其他级别都没有测量。严格模式按各级别区分。语法图的测试测量级别 16 至 22（2.1 至 9.0），以及 10.0 至 12.0 的最新级别 `MF`；只有 10.0 才有的级别 23 不单独测量：每个级别必须依据规格的版本和变更列表，报告只有后来或其他版本的语法图才能构成的句子。2.1 至 12.0 中还没有哪个级别能全部报告。测试 `diagrams_of_micro_focus` 打印每个级别报告了多少并加以固定（`crates/cobaltite-parser/tests/diagrams.rs` 中的 `MF_STRICT`）：
 
 | 版本 | 级别 | 严格模式 | 已报告的检查 | 有出处的例外 | 缺口 |
 | --- | --- | --- | --- | --- | --- |

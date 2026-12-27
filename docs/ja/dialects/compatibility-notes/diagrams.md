@@ -14,7 +14,7 @@ Micro Focus では、文法はここにある言語リファレンス（最後�
 
 3.0 から 11.0 には足りない本はありません。日本語の言語リファレンスが全部あります。12.0 には英語の言語リファレンスがあります（`visual-cobol-12.0-en`、935 トピック）。
 
-3.0 より前の言語リファレンス。どの版でも構文図は GIF 画像、スキャン、または PDF 内の図で、3.0 以降のようなテキストではなく、2.1 から 2.3 Update 2 の図は書き写してあります（各ファミリーがそれを挙げるか、専用の仕様を持つか、`before:` を持ちます。下記）。ほかはまだ書き写していません：
+3.0 より前の言語リファレンス。どの版でも構文図は GIF 画像、スキャン、または PDF 内の図で、3.0 以降のようなテキストではなく、2.1 から 2.3 Update 2 の図は書き写してあります（各ファミリーがそれを挙げるか、専用の仕様を持つか、`before:` を持ちます。下記）。ほかで書き写したのはレベル 12 の九つの図だけです（[下記](#レベル-12-の図)）：
 
 - `MF:1`：LEVEL II COBOL、言語リファレンスのスキャン 2 冊（`level-ii-cobol/`：1984 年 2 月、1985 年 5 月）。図の OCR テキストは崩れています。
 - `MF:2` から `MF:9`：言語リファレンスはここにも、調べたアーカイブにもありません（`reference/` の README を参照）。T0435 のブラウザーによる検索でも見つかりませんでした（[証拠](../../evidence/README.md#browser-search-t0435)）。あるのはレベル 1 から 10 の予約語だけで、HP MPE/iX 5.0 向けに再版された COBOL for UNIX の言語リファレンス（`cobol-for-unix-hp-mpeix-5.0/`、数ページ）によります。
@@ -345,6 +345,23 @@ Enterprise Developer と Visual COBOL 3.0 から 10.0 にしかない図（第�
 
 3.0 だけが 4.0 と違うところ（行順ファイルの書き方全体を ISO2002 でも囲む `lrpdf207`、COMP-5 を MF、XOPEN、OS390 で囲む）は、レベル 19 が 4.0 でもあるので、`FLAG` は 4.0 に従います。
 
+### レベル 12 の図
+
+レベル 12 の九つの図は、後の版の図より描いている構文が少ないです。これらは独立した本として書き写してあり（`crates/cobaltite-parser/tests/diagrams/mf12`、テスト `diagrams_of_micro_focus_level_12`）、厳格モードはこれらにない構文をレベル 12 で報告します（テスト `micro_focus_level_12_reports_what_its_pictures_do_not_draw`）。NE 5.1 は Net Express 5.1 WrapPack 1 で、その図は Server Express 5.1 WrapPack 2 の図とバイトが同じです。
+
+| ページ | 図 | レベル 12 にあるもの | そこで報告するもの |
+| --- | --- | --- | --- |
+| `lhpdf804`、`CALL` | `lhpdf810`（NE 5.1） | `BY VALUE integer-1 [SIZE IS integer-2]`。算術式はない | なし。同じページの書き方 2（`lhpdf829`）に算術式がある |
+| `lhpdf40q`、`USAGE` | `lhpdf413`（NE 5.1） | 2.1 から 3.0 の書き方 | `POINTER TO`、`POINTER-32`、`UTF-8`、バイト数。それらが入る前のほかのレベルと同じ |
+| `lhpdfb01`、`PERFORM` | `lhpdfb18`（NE 5.1） | `VARYING identifier-8 THROUGH identifier-9` | `KEY`、`VALUE`、`AS`、`AUTO`、`THROUGH` の後の定数、`PERFORM USING`。`VARYING ... FROM` の `AS` も |
+| `lhpdfc03`、`SET` | `lhpdfc50` から `lhpdfc53`（NE 5.1） | `TO`。`SET CONTENT` では定数だけ | `=` と、`SET CONTENT` の一意名と式。複数の受取り側項目は書き方 6 と 9 にあるので報告しない（`lhpdfc12`、`lhpdfc35`） |
+| `lhpdfx03`、`CLASS-ID` | `lhpdfx03`（NE 5.1） | `AS`、`PARTIAL`、`FINAL`、`ABSTRACT`、`INHERITS`、`USING` と、終止符の後の `CUSTOM-ATTRIBUTE` | `STATIC`、アクセス修飾子、`IMPLEMENTS`、`ATTRIBUTE`。ほかのレベルでは終止符の後の `CUSTOM-ATTRIBUTE` |
+| `lhxmls01`、XML 構文の `SELECT` | `lhxmls01`（Server Express 4.0 SP2 と 5.0、NE 5.1） | `CHECK VALIDITY` は 5.0 から、`[NOT] LINE ADVANCING` は 5.1 から | それぞれその版より前で報告。名前または定数の前の `LINE ADVANCING` は、どのファイルの `ASSIGN` にもあるので報告しない（`lhpdf206`） |
+
+- レベル 13 から 15 の図はここにないので、レベル 12 にない構文のうち、`CLASS-ID` のもの、`PERFORM USING`、`PERFORM VARYING` の `AS`、`AUTO`、`THROUGH` の後の定数は、そこでは報告しません。固有のレベルを持つものは報告します：`PERFORM VARYING` の `KEY` と `VALUE`（16 から）、`SET` の `=`（18 から）。12 より前のレベルはレベル 12 と同じです。
+- `lhpdf80d` の書き方 4 の `DISPLAY SUBWINDOW` と `DISPLAY WINDOW`（`lhpdf830`）は受け付けません。この書き方を描くのは Net Express 5.1 WrapPack 1 だけで、そのページに規則はなく、図の波かっこも閉じていないため、どの指定を省けるのか分からないからです。`PREPROCESS"window1"` の `DISPLAY WINDOW` は別の構文で（BKUIUIWNSYS003F003）、受け付けます（テスト `display_subwindow_of_lhpdf830_is_not_taken`）。
+- レベル 12 のほかの図はまだ書き写していません。
+
 ### JVM COBOL リファレンス
 
 11.0 の JVM COBOL リファレンスの 84 の図から Micro Focus に取り入れたもの：
@@ -425,7 +442,7 @@ Enterprise Developer 9.0 にあり 10.0 で消えたもの：`PERFORM VARYING AU
 
 マネージド COBOL のレベル：
 
-- レベル 12 から：`ENUM-ID`、`DELEGATE-ID`、`VALUETYPE-ID`、`PROPERTY-ID`、修飾子 `STATIC`、`TRY`。Net Express 5.0 と Server Express 5.0 の予約語表（lhares01）が指令 `NET` でこれらの語を挙げ、それより前の表にはないためです。これは予約語の表で構文図ではなく、レベル 12 のうち 5.0 より前の製品（Net Express 4.0）は区別できません。変更一覧が 2010 R4 とするのは JVM COBOL についてだけです（103 ページ）。
+- レベル 12 から：`ENUM-ID`、`DELEGATE-ID`、`VALUETYPE-ID`、`PROPERTY-ID`、修飾子 `STATIC`（`CLASS-ID` ではレベル 13 から。[上記](#レベル-12-の図)）、`TRY`。Net Express 5.0 と Server Express 5.0 の予約語表（lhares01）が指令 `NET` でこれらの語を挙げ、それより前の表にはないためです。これは予約語の表で構文図ではなく、レベル 12 のうち 5.0 より前の製品（Net Express 4.0）は区別できません。変更一覧が 2010 R4 とするのは JVM COBOL についてだけです（103 ページ）。
 - レベル 16 から：`SHARING PARENT`、`EXTENSION`（メソッドの見出しでは `STATIC` も。3.0 と 4.0 の GUID-77E5950C。それらの `lrpdf109` はネイティブのメソッド見出し）、`SYNC` 文（それ以前の予約語表の `SYNC` は句）、`USING` の前に `GIVING` を書く `CALL`（2010 R4、103、104 ページ）、`DECLARE`、`GETTER`、`SETTER`、`INDEXER-ID`（2.0、101 ページ）、`ATTACH`、`DETACH`、委譲の `RUN`、`+` と `-` による委譲の結合（2.2、92 ページ。一覧は委譲とイベントの機能の一部が以前の版にもあったと書きますが、どれかは書いておらず、ここにあるそれより前のページにもありません）。
 - レベル 18 から：`ATTRIBUTE-ID`（2.3、81 ページ）と `VOLATILE`（2.3 Update 1、75 ページ）。
 

@@ -1,0 +1,12 @@
+id: lhpdfb18
+page: lhpdfb01 The PERFORM Statement, PERFORM VARYING of a collection
+versions: 5.1
+# net-express-5.1-wp1 and server-express-5.1-wp2: the same bytes
+# the syntax of GUID-4FAFD785@3.0: no THRU, KEY, VALUE, AS or USING
+place: procedure
+template: {}.
+icons: NET | the box around the format
+---
+PERFORM VARYING identifier-8 THROUGH identifier-9
+imperative-statement-1
+END-PERFORM

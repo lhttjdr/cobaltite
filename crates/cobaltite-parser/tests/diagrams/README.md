@@ -153,6 +153,17 @@ to be had. The lists are by chapter, so that each session transcribes its own:
 The test prints, for each list, how many of its diagrams are transcribed, and the total of the
 635 of 11.0 and 12.0 (all kinds but `not-syntax`). A spec whose image is in no list fails.
 
+## Level 12 of Micro Focus
+
+`mf12/` has the pictures of the Language References of level 12 which draw less than those of the later
+versions, in the same format, checked by the test `diagrams_of_micro_focus_level_12` as a book of its own.
+
+- The id is the name of the picture in Net Express 5.1 WrapPack 1, as `lhpdfx03`; `page` is its page there.
+- The versions are `4.0SP2` (Server Express, `MF:SX4.0SP2`), `5.0` (`MF:NE5.0`) and `5.1` (`MF:NE5.1`).
+- `FLAG` is not checked: the specs of 3.0 in `mf/` have the same boxes.
+- `lists/mf12/level12.tsv` lists them. `lhpdf830` is left out, with the reason in
+  docs/dialects/compatibility-notes/diagrams.md.
+
 ## IBM Enterprise COBOL
 
 `ibm/` has the diagrams of the Language References of Enterprise COBOL for z/OS

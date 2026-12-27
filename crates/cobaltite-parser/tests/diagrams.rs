@@ -191,6 +191,26 @@ const MICRO_FOCUS: Book = Book {
     strict: MF_STRICT,
 };
 
+/// The pictures of the Language References of level 12 which draw less than those of the later versions
+/// (lhpdf804, lhpdf40q, lhpdfb01, lhpdfc03 and lhpdfx03 of Net Express 5.1 WrapPack 1 and Server Express
+/// 5.1 WrapPack 2, lhxmls01 of these and of Server Express 4.0 SP2 and 5.0), in `reference/micro-focus`.
+/// A book of its own, not versions of [`MICRO_FOCUS`]: there each version has to be settled for every
+/// family. The boxes of FLAG are checked with the specs of 3.0, which draw the same.
+const MICRO_FOCUS_12: Book = Book {
+    title: "Micro Focus, level 12",
+    dir: "mf12",
+    lists: "lists/mf12",
+    versions: &[("4.0SP2", "MF:SX4.0SP2"), ("5.0", "MF:NE5.0"), ("5.1", "MF:NE5.1")],
+    flags: &[],
+    all: 9,
+    older: &[],
+    label: true,
+    by_level: false,
+    settled: &[],
+    coverage: &[],
+    strict: &[],
+};
+
 /// The Language References of Enterprise COBOL for z/OS in `reference/ibm`, and the version of
 /// the dialect `IBM` of the grammar which each is.
 const IBM: Book = Book {
@@ -1893,6 +1913,11 @@ fn diagrams_of_micro_focus() {
 }
 
 #[test]
+fn diagrams_of_micro_focus_level_12() {
+    check(&MICRO_FOCUS_12);
+}
+
+#[test]
 fn diagrams_of_ibm() {
     check(&IBM);
 }
@@ -2319,7 +2344,7 @@ fn sentences_cover_each_part() {
 // files; without it the test fails when they are not what the lists and specs give.
 
 /// The books in the order of the overview.
-const OVERVIEW_BOOKS: &[&Book] = &[&MICRO_FOCUS, &IBM, &FUJITSU, &RM_COBOL, &HITACHI, &ACUCOBOL, &OPEN_ESQL];
+const OVERVIEW_BOOKS: &[&Book] = &[&MICRO_FOCUS, &MICRO_FOCUS_12, &IBM, &FUJITSU, &RM_COBOL, &HITACHI, &ACUCOBOL, &OPEN_ESQL];
 
 /// A spec file as the overview shows it.
 struct OverviewSpec {

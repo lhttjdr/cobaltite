@@ -14,7 +14,7 @@
 
 3.0 到 11.0 不缺书：日文的完整语言参考都在。12.0 有英文的语言参考（`visual-cobol-12.0-en`，935 个主题）。
 
-3.0 之前的语言参考。它们的语法图都是 GIF 图片、扫描件或 PDF 中的绘图，不是 3.0 以后的文本形式；2.1 到 2.3 Update 2 的图已转写（每个家族都列出它们、为它们另有规格，或写有 `before:`；见下文）；其余的还没有转写：
+3.0 之前的语言参考。它们的语法图都是 GIF 图片、扫描件或 PDF 中的绘图，不是 3.0 以后的文本形式；2.1 到 2.3 Update 2 的图已转写（每个家族都列出它们、为它们另有规格，或写有 `before:`；见下文）；其余的只转写了级别 12 的九张图（[下文](#级别-12-的图)）：
 
 - `MF:1`：LEVEL II COBOL，语言参考有两份扫描件（`level-ii-cobol/`：1984 年 2 月，1985 年 5 月）。图中的 OCR 文本是乱的。
 - `MF:2` 到 `MF:9`：这里没有语言参考，查过的档案中也没有（见 `reference/` 的 README），T0435 用浏览器的搜索也没有找到（[证据](../../evidence/README.md#browser-search-t0435)）。只有级别 1 到 10 的保留字，来自 HP MPE/iX 5.0 重印的 COBOL for UNIX 语言参考（`cobol-for-unix-hp-mpeix-5.0/`，只有几页）。
@@ -345,6 +345,23 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 
 只有 3.0 与 4.0 不同的地方（行顺序文件的格式也框了 ISO2002，`lrpdf207`；COMP-5 框为 MF、XOPEN 和 OS390），级别 19 也代表 4.0，`FLAG` 按 4.0。
 
+### 级别 12 的图
+
+级别 12 有九张图比后来版本的图画得少。它们作为单独的一本书转写（`crates/cobaltite-parser/tests/diagrams/mf12`，测试 `diagrams_of_micro_focus_level_12`），严格模式在级别 12 报告它们没有的语法（测试 `micro_focus_level_12_reports_what_its_pictures_do_not_draw`）。NE 5.1 指 Net Express 5.1 WrapPack 1，其图与 Server Express 5.1 WrapPack 2 的图字节相同。
+
+| 页 | 图 | 级别 12 有的 | 在该级别报告的 |
+| --- | --- | --- | --- |
+| `lhpdf804`，`CALL` | `lhpdf810`（NE 5.1） | `BY VALUE integer-1 [SIZE IS integer-2]`，没有算术表达式 | 无：同一页的格式 2（`lhpdf829`）有算术表达式 |
+| `lhpdf40q`，`USAGE` | `lhpdf413`（NE 5.1） | 2.1 到 3.0 的格式 | `POINTER TO`、`POINTER-32`、`UTF-8` 和字节数，与引入它们之前的其他级别相同 |
+| `lhpdfb01`，`PERFORM` | `lhpdfb18`（NE 5.1） | `VARYING identifier-8 THROUGH identifier-9` | `KEY`、`VALUE`、`AS`、`AUTO`、`THROUGH` 之后的字面量、`PERFORM USING`；`VARYING ... FROM` 的 `AS` 也报告 |
+| `lhpdfc03`，`SET` | `lhpdfc50` 到 `lhpdfc53`（NE 5.1） | `TO`，`SET CONTENT` 中只有字面量 | `=`，以及 `SET CONTENT` 中的标识符和表达式；不报告多个接收项，因为格式 6 和 9 有它们（`lhpdfc12`、`lhpdfc35`） |
+| `lhpdfx03`，`CLASS-ID` | `lhpdfx03`（NE 5.1） | `AS`、`PARTIAL`、`FINAL`、`ABSTRACT`、`INHERITS`、`USING`，以及句点之后的 `CUSTOM-ATTRIBUTE` | `STATIC`、访问修饰符、`IMPLEMENTS` 和 `ATTRIBUTE`；在其他级别报告句点之后的 `CUSTOM-ATTRIBUTE` |
+| `lhxmls01`，XML 语法的 `SELECT` | `lhxmls01`（Server Express 4.0 SP2 和 5.0、NE 5.1） | `CHECK VALIDITY` 从 5.0 起，`[NOT] LINE ADVANCING` 从 5.1 起 | 各自在其版本之前报告；不报告名字或字面量之前的 `LINE ADVANCING`，因为任何文件的 `ASSIGN` 都有它（`lhpdf206`） |
+
+- 级别 13 到 15 在这里没有图，所以级别 12 缺少的语法中，`CLASS-ID` 的各项、`PERFORM USING`，以及 `PERFORM VARYING` 的 `AS`、`AUTO` 和 `THROUGH` 之后的字面量，在那里不报告。有自己级别的语法则报告：`PERFORM VARYING` 的 `KEY` 和 `VALUE`（从 16 起），`SET` 的 `=`（从 18 起）。12 之前的级别与级别 12 相同。
+- `lhpdf80d` 的格式 4 `DISPLAY SUBWINDOW` 和 `DISPLAY WINDOW`（`lhpdf830`）不接受：只有 Net Express 5.1 WrapPack 1 画了这个格式，其页面没有任何相关规则，图中的花括号也没有闭合，因此无法得知哪些短语可以省略。带 `PREPROCESS"window1"` 的 `DISPLAY WINDOW` 是另一种语法（BKUIUIWNSYS003F003），予以接受（测试 `display_subwindow_of_lhpdf830_is_not_taken`）。
+- 级别 12 的其他图尚未转写。
+
 ### JVM COBOL 参考
 
 11.0 的 JVM COBOL 参考的 84 张图为 Micro Focus 带来：
@@ -425,7 +442,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 
 托管 COBOL 按级别：
 
-- 级别 12 起：`ENUM-ID`、`DELEGATE-ID`、`VALUETYPE-ID`、`PROPERTY-ID`、修饰符 `STATIC` 和 `TRY`，因为 Net Express 5.0 和 Server Express 5.0 的保留字表（lhares01）在指令 `NET` 下有这些词，更早的表都没有。那是保留字表，不是语法图，而且级别 12 中 5.0 之前的产品（Net Express 4.0）无法区分。变更列表只对 JVM COBOL 把它们定在 2010 R4（第 103 页）。
+- 级别 12 起：`ENUM-ID`、`DELEGATE-ID`、`VALUETYPE-ID`、`PROPERTY-ID`、修饰符 `STATIC`（在 `CLASS-ID` 中从级别 13 起，见[上文](#级别-12-的图)）和 `TRY`，因为 Net Express 5.0 和 Server Express 5.0 的保留字表（lhares01）在指令 `NET` 下有这些词，更早的表都没有。那是保留字表，不是语法图，而且级别 12 中 5.0 之前的产品（Net Express 4.0）无法区分。变更列表只对 JVM COBOL 把它们定在 2010 R4（第 103 页）。
 - 级别 16 起：`SHARING PARENT`、`EXTENSION`（在方法头中也连同 `STATIC`，见 3.0 和 4.0 的 GUID-77E5950C；它们的 `lrpdf109` 是原生的方法头）、`SYNC` 语句（此前保留字表中的 `SYNC` 是子句）和 `GIVING` 在 `USING` 之前的 `CALL`（2010 R4，第 103、104 页）；`DECLARE`、`GETTER`、`SETTER` 和 `INDEXER-ID`（2.0，第 101 页）；`ATTACH`、`DETACH`、委托的 `RUN` 和用 `+`、`-` 组合委托（2.2，第 92 页；该列表说其中一些委托和事件的功能在更早的版本中已有，但没有指明是哪些，这里也没有更早的页面有它们）。
 - 级别 18 起：`ATTRIBUTE-ID`（2.3，第 81 页）和 `VOLATILE`（2.3 Update 1，第 75 页）。
 

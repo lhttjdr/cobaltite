@@ -1,0 +1,12 @@
+id: lhpdfc52
+page: lhpdfc03 The SET Statement, a CONDITION-VALUE
+versions: 5.1
+# net-express-5.1-wp1 and server-express-5.1-wp2: the same bytes
+# the syntax of GUID-7E83ECBD@3.0: no =
+place: procedure
+also: working-storage | 01 ID16 CONDITION-VALUE. 01 ID17 CONDITION-VALUE.
+template: {}.
+icons: NET | the box around the format
+note: The drawing has identifier-15 and condition-name-2 before TO, identifier-16 and condition-name-3 after it; numbered here as in GUID-7E83ECBD.
+---
+SET { identifier-16 | condition-name-3 } ... TO { identifier-17 | condition-name-4 | TRUE | FALSE }

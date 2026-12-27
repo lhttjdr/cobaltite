@@ -12,7 +12,7 @@ For Micro Focus, the grammar follows the Language References which are here (see
 
 For 3.0 to 11.0 no book is missing: the whole Language Reference in Japanese is here. 12.0 has its Language Reference in English (`visual-cobol-12.0-en`, 935 topics).
 
-The Language References before 3.0. In all of them the syntax diagrams are GIF images, scans or drawings in a PDF, not text as in 3.0 on; those of 2.1 to 2.3 Update 2 are transcribed (each family names them, has a spec of its own for them, or says `before:`; below); the others are not transcribed:
+The Language References before 3.0. In all of them the syntax diagrams are GIF images, scans or drawings in a PDF, not text as in 3.0 on; those of 2.1 to 2.3 Update 2 are transcribed (each family names them, has a spec of its own for them, or says `before:`; below); of the others only nine pictures of level 12 are ([below](#pictures-of-level-12)):
 
 - `MF:1`: LEVEL II COBOL, the Language Reference in two scans (`level-ii-cobol/`: February 1984, May 1985). The OCR text of the diagrams is garbled.
 - `MF:2` to `MF:9`: no Language Reference here, nor found in the archives searched (see the README of `reference/`), also not by the search with a browser of T0435 ([evidence](../../evidence/README.md#browser-search-t0435)). Only the reserved words of levels 1 to 10, from the HP MPE/iX 5.0 reprint of COBOL for UNIX (`cobol-for-unix-hp-mpeix-5.0/`, a few pages).
@@ -343,6 +343,23 @@ Kept at every level, as the rules allow what a drawing leaves out:
 
 Where 3.0 alone differs from 4.0 (the line sequential format boxed ISO2002 too, `lrpdf207`; COMP-5 boxed MF, XOPEN and OS390), level 19 stands for 4.0 as well, and `FLAG` follows 4.0.
 
+### Pictures of level 12
+
+Nine pictures of level 12 draw less than those of the later versions. They are transcribed as a book of their own (`crates/cobaltite-parser/tests/diagrams/mf12`, test `diagrams_of_micro_focus_level_12`), and strict mode reports at level 12 what they lack (test `micro_focus_level_12_reports_what_its_pictures_do_not_draw`). NE 5.1 is Net Express 5.1 WrapPack 1, whose pictures have the bytes of Server Express 5.1 WrapPack 2.
+
+| Page | Pictures | Level 12 has | Reported there |
+| --- | --- | --- | --- |
+| `lhpdf804`, `CALL` | `lhpdf810` (NE 5.1) | `BY VALUE integer-1 [SIZE IS integer-2]`, no arithmetic expression | nothing: format 2 of the same page (`lhpdf829`) has the arithmetic expressions |
+| `lhpdf40q`, `USAGE` | `lhpdf413` (NE 5.1) | the format of 2.1 to 3.0 | `POINTER TO`, `POINTER-32`, `UTF-8` and the number of bytes, as the other levels before those which brought them |
+| `lhpdfb01`, `PERFORM` | `lhpdfb18` (NE 5.1) | `VARYING identifier-8 THROUGH identifier-9` | `KEY`, `VALUE`, `AS`, `AUTO`, a literal after `THROUGH`, `PERFORM USING`; `AS` of `VARYING ... FROM` too |
+| `lhpdfc03`, `SET` | `lhpdfc50` to `lhpdfc53` (NE 5.1) | `TO`, and literals alone in `SET CONTENT` | `=`, and identifiers and expressions in `SET CONTENT`; not several receiving items, which formats 6 and 9 have (`lhpdfc12`, `lhpdfc35`) |
+| `lhpdfx03`, `CLASS-ID` | `lhpdfx03` (NE 5.1) | `AS`, `PARTIAL`, `FINAL`, `ABSTRACT`, `INHERITS`, `USING`, and `CUSTOM-ATTRIBUTE` after the period | `STATIC`, the access modifiers, `IMPLEMENTS` and `ATTRIBUTE`; at the other levels `CUSTOM-ATTRIBUTE` after the period |
+| `lhxmls01`, `SELECT` of the XML syntax | `lhxmls01` (Server Express 4.0 SP2 and 5.0, NE 5.1) | `CHECK VALIDITY` from 5.0, `[NOT] LINE ADVANCING` from 5.1 | each before its version; not `LINE ADVANCING` before a name or a literal, which the `ASSIGN` of any file has (`lhpdf206`) |
+
+- Levels 13 to 15 have no picture here, so what level 12 lacks in `CLASS-ID`, `PERFORM USING`, and `AS`, `AUTO` and a literal after `THROUGH` in `PERFORM VARYING` is not reported there. What has a level of its own is: `KEY` and `VALUE` of `PERFORM VARYING` (from 16) and `=` of `SET` (from 18). The levels before 12 are as level 12.
+- `DISPLAY SUBWINDOW` and `DISPLAY WINDOW`, format 4 of `lhpdf80d` (`lhpdf830`), are not taken: Net Express 5.1 WrapPack 1 alone draws the format, its page has no rule for it, and its braces do not close, so which phrases may be left out is not known. `DISPLAY WINDOW` with `PREPROCESS"window1"` is another syntax (BKUIUIWNSYS003F003), which is taken (test `display_subwindow_of_lhpdf830_is_not_taken`).
+- The other pictures of level 12 are not transcribed yet.
+
 ### The JVM COBOL reference
 
 The 84 diagrams of the JVM COBOL reference of 11.0 brought, for Micro Focus:
@@ -423,7 +440,7 @@ Test: `micro_focus_by_the_list_of_changes`.
 
 Managed COBOL by level:
 
-- From level 12: `ENUM-ID`, `DELEGATE-ID`, `VALUETYPE-ID`, `PROPERTY-ID`, the modifier `STATIC` and `TRY`, as the reserved words table of Net Express 5.0 and Server Express 5.0 (lhares01) has these words with the directive `NET` and no earlier table has them. That is a table of words, not a diagram, and the products of level 12 before 5.0 (Net Express 4.0) cannot be told apart. The lists of changes date these to 2010 R4 only for JVM COBOL (p. 103).
+- From level 12: `ENUM-ID`, `DELEGATE-ID`, `VALUETYPE-ID`, `PROPERTY-ID`, the modifier `STATIC` (in `CLASS-ID` from 13, see [above](#pictures-of-level-12)) and `TRY`, as the reserved words table of Net Express 5.0 and Server Express 5.0 (lhares01) has these words with the directive `NET` and no earlier table has them. That is a table of words, not a diagram, and the products of level 12 before 5.0 (Net Express 4.0) cannot be told apart. The lists of changes date these to 2010 R4 only for JVM COBOL (p. 103).
 - From level 16: `SHARING PARENT`, `EXTENSION`, also with `STATIC` in the header of a method (GUID-77E5950C of 3.0 and 4.0, whose `lrpdf109` is the native header), the `SYNC` statement (the `SYNC` of the tables of words before it is the clause) and `CALL ... GIVING` before `USING` (2010 R4, pp. 103 and 104); `DECLARE`, `GETTER`, `SETTER` and `INDEXER-ID` (2.0, p. 101); `ATTACH`, `DETACH`, `RUN` of a delegate and delegates combined with `+` and `-` (2.2, p. 92; the list says that some of its features of delegates and events were in earlier versions without naming them, and no earlier page here has them).
 - From level 18: `ATTRIBUTE-ID` (2.3, p. 81) and `VOLATILE` (2.3 Update 1, p. 75).
 
