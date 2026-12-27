@@ -850,3 +850,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-27 20:57 procobol-engineer T0851 T0852 T0842: done with the box (20:00 to 20:57); 1c8ff1bdf f266ee833 e31e013c5, related tests and Oracle suite green; target/tmp and target/release removed, /dev/shm/w/t0851-to-date left; box left up.
 - 2026-12-27 21:05 procobol-engineer T0842: done with the box (21:01 to 21:05); 935e75899; target/tmp removed; box left up.
 - 2026-12-27 21:45 pm: box stopped by itself (idle) about 21:36. Round of batch 289: 19:59 to 21:36, 1.6 h, about 2.5 USD, CPU 40 %. The approval of 19:58 is used up. For the next start: remove ~/win-batch289, ~/win-batch289.json and the link ~/standard-85/w/batch289; merge-warm stays; / is 86 % full.
+- 2026-12-28 02:39 pm: old SSH rule 60.87.146.228/32 removed from cobaltite-build at the user's word; only 60.120.196.153/32 remains (port 22).
