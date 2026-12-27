@@ -518,6 +518,52 @@ Wayback Machine で（その CDX、2026-12-17）：
 - メッセージ：COBCH0281「Illegal use of DBCS field」と COBCH0215（Visual COBOL 12.0 のメッセージ）は規則を加えません。
 - **見つからなかったもの：** DBCS の空白の半分（奇数バイト）を何で埋めるか（そのため拒否のまま）、この MOVE についてのナレッジベース記事やフォーラムのスレッド（2026-12-22 の Web 検索、amc.rocketsoftware.co.jp、microfocus.com、community）、NCHAR の MOVE の変換表。
 
+<a id="mf-values-of-ssrange-and-comp-6"></a>
+
+## Micro Focus：SSRANGE の 2 と 3、COMP-6 の 3 はどのバージョンからあるか
+
+`SSRANGE"3"` は 3.0 で加わりました。3.0 より前に `SSRANGE"2"` があるかどうか、2.2 Update 2 より前に `COMP-6"3"` があるかどうかを述べるページはありません。これらは点 `UDI073` と `UDI074` です。
+
+| 本 | SSRANGE の値 | COMP-6 の値 |
+| --- | --- | --- |
+| Server Express 1.0 から 5.1 の cyadir | 一覧なし："The level of SSRANGE support required" | 1、2 |
+| Net Express 5.1 WrapPack 1、Server Express 5.1 WrapPack 2、REUZE Developer 6.0d の rhcdir6q と rhcdir21（英語） | 1 | 1、2 |
+| 2.1 から 2.3 Update 2 の HRCDRHCDIR6Q と HRCDRHCDIR21（日本語） | 1 | 1、2 |
+| Enterprise Developer 3.0 と 4.0 の Eclipse 版と Visual Studio 2015 版の同じページ | 1 | 1、2 |
+| Visual COBOL 3.0 と 4.0 の同じページ。Enterprise Developer 3.0 と 4.0 の Visual Studio 2017 版の HRCDRHCDIR6Q | 1、2、3 | 1、2 |
+| 5.0 から 11.0 の同じページ | 1、2、3 | 1、2、3 |
+
+- 2 冊の Cumulative Changes（Server Express から Visual COBOL for Eclipse (UNIX) 12.0 へ、ファイルの 69 ページ。Net Express から Visual COBOL for Visual Studio 10.0 へ、58 ページ）の "What was new in 3.0"："SSRANGE - this directive now has an additional option (3), which permits zero-length reference modified items at run time when bounds checking." 新しいのは 3 だけで、どちらの本もほかの箇所で SSRANGE に触れていません。
+- したがって、一覧に 1 しかないことは 2 がないことの証明になりません。Enterprise Developer 3.0 と 4.0 の Eclipse 版のページは、3 を持つ製品より古い内容です。
+- `COMP-6"3"` は、Enterprise Developer 2.2 Update 2 から `ACU` が設定するものの一覧にあり（GUID-338E190E）、COMP-6 のページより先です。どちらの変更の本も COMP-6 の値に触れていません。
+- ウェブで調べたもの：2.3 Update 2 の Visual Studio 2012 版と 2015 版、2.3 と 2.3 Update 1 の `html2/`（www.amc.rocketsoftware.co.jp/manuals）は、どれも 1 と、1、2 です。2.1 と 2.2 の `html2/` は 404 を返します。5.1 の英語のページは docs-be.rocketsoftware.com にあります（`netexpress_ug_51wrappack1_html`、`serverexpress_dg_51wrappack2_html`）。
+
+<a id="mf-perform-type-section-ends"></a>
+
+## Micro Focus：PERFORM-TYPE と節の終わり
+
+`PERFORM-TYPE"OSVS"` と同類の値では、Server Express 4.0 SP2 から（Enterprise Developer 2.1 から 4.0 を含む）、節の終わりとその最後の段落の終わりは別の場所です。それより前のリリースでは同じ場所です。`"RM"` ではどの本でも別の場所です。
+
+| 本 | メインフレームの値での節の終わり |
+| --- | --- |
+| Object COBOL 4.1、Object COBOL Developer Suite 4.1.40 と 4.2、Server Express 1.0、2.0、2.0.11 SP1、2.2 SP1 の cyadir。COBOL for UNIX 5.0（HP MPE/iX） | 同じ場所 |
+| Server Express 4.0 の rhcdir53（英語） | 同じ場所 |
+| Server Express 4.0 SP2、Net Express 5.1 WrapPack 1、Server Express 5.1 WrapPack 2、REUZE Developer 6.0d の rhcdir53（英語） | 別の場所 |
+| Server Express Remote Development Option、Visual COBOL 7.0 と 8.0 の HRCDRHCDIR53（英語） | 別の場所 |
+| Enterprise Developer と Visual COBOL の 5.0 から 11.0 の HRCDRHCDIR53（日本語） | 別の場所 |
+| Enterprise Developer 2.1 から 4.0 と Visual COBOL 2.3 Update 2 から 4.0 の HRCDRHCDIR53。Server Express 5.1 の rhcdir53（日本語） | 同じ場所 |
+| Server Express 5.0 の rhcdir53（日本語） | 記述なし：この文があるのは `"RM"` だけです。このリリースは 4.0 SP2 と 5.1 の間にあります |
+| Server Express 4.0 SP2、5.0、5.1 の cyadir（日本語） | 同じ場所 |
+
+- 2.1 から 4.0 についての決め手：その日本語の文は日本語版 Server Express 5.1 と一字一句同じで、その英語の原文は「separate」としています。前（4.0 SP2、5.1、Remote Development Option）と後（7.0、8.0）の英語のページも一致します。つまり訳文に古いリリースの文が残っています。
+- Server Express 4.0 SP2 から 5.1 の日本語の cyadir は古い本の繰り返しで、同じ製品のオンラインヘルプと違うところでは従いません。
+- Net Express 3.0、3.1、4.0 のこの指令のページはここにありません。Server Express 2.x と 4.0 の間にあり、それらの本はどれも同じ場所としているので、同じに扱います。
+- 同じ場所のときは、二つの終わりに一つのバケットがあります。段落の終わりで両方の `PERFORM` のうち最後のものが戻り、深さ二つには両方を合わせて数えます。
+- 2.1 から 4.0 の英語のページは見つかりません：
+  - docs-be.rocketsoftware.com にあるのは Server Express 5.1 WrapPack 2、Net Express 5.1 WrapPack 1 と 7.0 以降です。3.0 から 6.0 の `dg2` と `dg4` は 404 を返します。
+  - `reference/` にある 2.1、3.0、5.0、6.0 の英語のページに、この指令のページはありません。
+  - Wayback Machine の CDX 検索は「Temporarily Offline」を返しました。
+
 <a id="native-floating-point-default"></a>
 ## Micro Focus：HOSTARITHMETIC、NATIVE-FLOATING-POINT とそのデフォルト
 

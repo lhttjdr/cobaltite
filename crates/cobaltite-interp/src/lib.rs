@@ -1331,10 +1331,10 @@ impl<'a> Machine<'a> {
     /// [`cobaltite_runtime::performs`].
     fn returned(&mut self, procedure: ProcedureId) -> Option<Performed> {
         let performs = &mut self.current.performs;
-        if self.programs[self.current.program].buckets.is_none() {
+        let Some(buckets) = &self.programs[self.current.program].buckets else {
             return performs.pop_if(|p| p.last == procedure);
-        }
-        let i = performs.iter().rposition(|p| p.last == procedure)?;
+        };
+        let i = buckets.returning(performs.iter().map(|p| p.last), procedure)?;
         Some(performs.remove(i))
     }
 

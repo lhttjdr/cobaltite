@@ -887,6 +887,14 @@ impl Lowerer<'_> {
         }
         let Some(f) = self.files[file].as_ref() else { return Ok(()) };
         match f.keyed.as_ref().and_then(|k| k.index_format) {
+            Some(16) if self.program.settings.rules.mf_index_format_16_is_documentary() => error(
+                at,
+                format!(
+                    "not supported: opening {}, an indexed file, with IDXFORMAT\"16\", which is documentary from 6.0 on, as its page \
+                     does not tell in which format the file is then (HRCDRHCDIR3N)",
+                    f.name
+                ),
+            ),
             Some(format) if format != 0 && format != 8 => error(
                 at,
                 format!(

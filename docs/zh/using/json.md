@@ -153,6 +153,7 @@
 | `check.layout.length` | 数据项的长度不知道 |
 | `check.layout.alignment` | SYNCHRONIZED，对齐方式取决于编译器设置 |
 | `check.layout.bits` | 不从字节边界开始的出现 |
+| `check.layout.boolean` | 使用 ODOSLIDE 时同一记录中的布尔数据项和可变长表 |
 | `check.value.not-a-number` | 数值项的 VALUE 不是数 |
 | `check.value.unsigned` | 无符号项的负 VALUE |
 | `check.value.edited` | 数值编辑项的 VALUE 是数 |

@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place: registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 434 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 81, `UCI` 43, `UDI` 51, `UDT` 12, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 17, `UFI` 22, `UTP` 27; see [Registered points](#registered-points)); the places that meet them ask the resolver. The [area tasks](#implementation) move the other places.
+- Status: the module is in place: registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 436 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 81, `UCI` 43, `UDI` 53, `UDT` 12, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 17, `UFI` 22, `UTP` 27; see [Registered points](#registered-points)); the places that meet them ask the resolver. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -302,6 +302,8 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDI070` | `unspecified.directives.mf-without-level` | unknown | MF | refuse, unguaranteed |
 | `UDI071` | `unspecified.directives.initialize-pointers-level-14` | unknown | MF | refuse, unguaranteed |
 | `UDI072` | `unspecified.directives.initialize-objects-up-to-level-11` | unknown | MF | refuse, unguaranteed |
+| `UDI073` | `unspecified.directives.ssrange-2-before-3` | unknown | MF | refuse, unguaranteed |
+| `UDI074` | `unspecified.directives.comp-6-3-before-2-2-update-2` | unknown | MF | refuse, unguaranteed |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
@@ -681,6 +683,10 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `unguaranteed` sets them to `NULL`, with a warning, as level 12 does.
 - `UDI072` (MF): whether `INITIALIZE` sets object references with the products up to level 11, whose page names index and pointer items as not affected and not object references (lrpdf9).
   - Refused by default and by `measured` in the same places. `unguaranteed` leaves them as they are, with a warning, as the pointers.
+- `UDI073` and `UDI074` (MF): values of directives which the pages of a version do not list, though nothing tells that they came later. Refused by default where the directive is read, before anything runs; `unguaranteed` takes the value with a warning, `measured` refuses, as no source may be measured for MF. The search is in [evidence](evidence/micro-focus.md#mf-values-of-ssrange-and-comp-6), what to do in the [guide](using/directives.md#values-which-came-with-a-later-version).
+  - `UDI073`: `SSRANGE"2"` before 3.0 (HRCDRHCDIR6Q). It is carried out as `SSRANGE`.
+  - `UDI074`: `COMP-6"3"` before 2.2 Update 2 (HRCDRHCDIR21, GUID-338E190E). It has no effect here.
+  - Tests: `values_by_product_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hrcdrhcdir2l_hrcdrhcdir5a` (`crates/cobaltite-rules/src/options.rs`), `values_which_came_with_a_version_hrcdrhcdir6q_guid_338e190e_hrcdrhcdir21` and `values_from_outside_the_source_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hhbuchcomp09` (`apps/cobaltite-cli/tests/guide_directives.rs`).
 - `UAR002` to `UAR007` and `UAR012` (ledger T0361, MF): places of arithmetic and DISPLAY whose result no page of Visual COBOL tells. None has a value to take, so every level refuses them, when the program is lowered, before anything runs; `measured` refuses, as no source may be measured for MF.
   - `UAR002`: DISPLAY of a numeric literal with a sign or decimal places (HRLHLHPDF402, HRLHLHCLANU014F002).
   - `UAR003`: COMP-2 with COMP2"DECIMAL" and SIGN"VAX" (GUID-01D331BD; 5-70 of the Reference Manual of ACUCOBOL-GT 8.1.3).

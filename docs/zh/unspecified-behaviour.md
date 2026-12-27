@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 434 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 81、`UCI` 43、`UDI` 51、`UDT` 12、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 17、`UFI` 22、`UTP` 27；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 436 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 81、`UCI` 43、`UDI` 53、`UDT` 12、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 17、`UFI` 22、`UTP` 27；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -302,6 +302,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDI070` | `unspecified.directives.mf-without-level` | unknown | MF | refuse, unguaranteed |
 | `UDI071` | `unspecified.directives.initialize-pointers-level-14` | unknown | MF | refuse, unguaranteed |
 | `UDI072` | `unspecified.directives.initialize-objects-up-to-level-11` | unknown | MF | refuse, unguaranteed |
+| `UDI073` | `unspecified.directives.ssrange-2-before-3` | unknown | MF | refuse, unguaranteed |
+| `UDI074` | `unspecified.directives.comp-6-3-before-2-2-update-2` | unknown | MF | refuse, unguaranteed |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
@@ -681,6 +683,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `unguaranteed` 把它们设为 `NULL` 并给出警告，与级别 12 相同。
 - `UDI072`（MF）：使用级别 11 及以下的产品时，`INITIALIZE` 是否设置对象引用。其页面说索引和指针数据项不受影响，没有提到对象引用（lrpdf9）。
   - 在同样的位置，默认和 `measured` 都拒绝。`unguaranteed` 像指针一样保持它们不变，并给出警告。
+- `UDI073` 和 `UDI074`（MF）：某版本的页面没有列出、但也没有资料说明是后来才有的指令取值。默认在读取指令的地方拒绝，什么都不执行；`unguaranteed` 接受该值并给出警告，`measured` 拒绝，因为 MF 没有可测量的来源。查找记录见[证据](evidence/micro-focus.md#mf-values-of-ssrange-and-comp-6)，处理办法见[指南](using/directives.md#较晚版本才有的值)。
+  - `UDI073`：3.0 之前的 `SSRANGE"2"`（HRCDRHCDIR6Q）。按 `SSRANGE` 执行。
+  - `UDI074`：2.2 Update 2 之前的 `COMP-6"3"`（HRCDRHCDIR21、GUID-338E190E）。在这里没有效果。
+  - 测试：`values_by_product_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hrcdrhcdir2l_hrcdrhcdir5a`（`crates/cobaltite-rules/src/options.rs`）、`values_which_came_with_a_version_hrcdrhcdir6q_guid_338e190e_hrcdrhcdir21` 和 `values_from_outside_the_source_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hhbuchcomp09`（`apps/cobaltite-cli/tests/guide_directives.rs`）。
 - `UAR002` 到 `UAR007` 和 `UAR012`（台账 T0361，MF）：Visual COBOL 没有页面说明其结果的算术和 DISPLAY 位置。它们都没有可采用的值，所以所有级别都在降低程序时拒绝，什么都不执行；`measured` 拒绝，因为 MF 没有可测量的来源。
   - `UAR002`：DISPLAY 带符号或小数位的数字文字（HRLHLHPDF402、HRLHLHCLANU014F002）。
   - `UAR003`：COMP2"DECIMAL" 和 SIGN"VAX" 下的 COMP-2（GUID-01D331BD；ACUCOBOL-GT 8.1.3 参考手册 5-70）。

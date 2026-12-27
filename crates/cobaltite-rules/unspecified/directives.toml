@@ -393,6 +393,31 @@ values = ["unchanged"]
 value = "unchanged"
 why = "as the pointers there, which the later books treat in the same way as object references (lhpdf90b, HRLHLHPDF90B)"
 
+# Values of directives which the pages of a version do not list, though nothing tells that they came later.
+[UDI073]
+name = "unspecified.directives.ssrange-2-before-3"
+class = "unknown"
+scope = "MF"
+what = "whether SSRANGE has the value 2 before Visual COBOL and Enterprise Developer 3.0"
+searched = "HRCDRHCDIR6Q (SSRANGE) of 2.1 to 2.3 Update 2 and rhcdir6q of Net Express 5.1, Server Express 5.1 and REUZE Developer 6.0d list only 1, but so does that of Enterprise Developer 3.0 and 4.0 for Eclipse, which have 3; cyadir of Server Express 1.0 to 5.1 lists no value; \"What was new in 3.0\" of the Cumulative Changes calls only 3 additional (docs/evidence/micro-focus.md#mf-values-of-ssrange-and-comp-6)"
+values = ["as-3.0"]
+
+[UDI073.unguaranteed]
+value = "as-3.0"
+why = "the value which the page has from 3.0 on: subscripts, indexes and parts of items are checked (HRCDRHCDIR6Q)"
+
+[UDI074]
+name = "unspecified.directives.comp-6-3-before-2-2-update-2"
+class = "unknown"
+scope = "MF"
+what = "whether COMP-6 has the value 3 before Visual COBOL and Enterprise Developer 2.2 Update 2"
+searched = "HRCDRHCDIR21 (COMP-6) of 2.1 to 4.0, rhcdir21 of Net Express 5.1, Server Express 5.1 and REUZE Developer 6.0d and cyadir of Server Express 1.0 to 5.1 have only 1 and 2, but GUID-338E190E (ACU) of 2.2 Update 2 to 4.0 sets 3; the Cumulative Changes name no value of COMP-6 (docs/evidence/micro-focus.md#mf-values-of-ssrange-and-comp-6)"
+values = ["as-2.2-update-2"]
+
+[UDI074.unguaranteed]
+value = "as-2.2-update-2"
+why = "the value which the list of ACU has from 2.2 Update 2 on (GUID-338E190E), packed decimal without a sign (HRCDRHCDIR21 of 5.0)"
+
 [retired]
 UDI012 = "INIT of OpenESQL whose connection fails: SQLCODE is -1, \"Autoconnect failure\" (SQLCODE Values, hqm1742952528237 of the messages of Visual COBOL 12.0), which is executed (T0513)"
 UDI041 = "proposed by the inventory (T0356) for a test of OLDCOPY, the same place as UDI031 (T0361)"

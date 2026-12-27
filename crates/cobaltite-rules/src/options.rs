@@ -881,6 +881,7 @@ fn value_missing_at_level(s: &Setting, rules: &Rules) -> Option<&'static str> {
         ("COMP", Some(_)) if before(18, "2.3U2") => Some(COMP_VALUE_CAME_WITH_2_3_UPDATE_2),
         ("RECMODE", Some("RMCOBOL")) if before(18, "2.3U1") => Some(RMCOBOL_CAME_WITH_2_3_UPDATE_1),
         ("CHECKDIV", Some("ACOS" | "ISO2002")) if before(19, "4.0") => Some(CHECKDIV_CAME_WITH_4_0),
+        ("SSRANGE", Some("3")) if before(19, "3.0") => Some(SSRANGE_3_FROM_3_0),
         ("DIALECT", Some("ACU")) if before(18, "2.3U1") => Some(DIALECT_ACU_CAME_WITH_2_3_UPDATE_1),
         ("NOPRINTEXT", None) if before(18, "2.3U1") => Some(NOPRINT_EXT_CAME_WITH_2_3_UPDATE_1),
         // `()` is no value here (`Setting::whole`), so only `""`.
@@ -926,6 +927,29 @@ const COMP_VALUE_CAME_WITH_2_3_UPDATE_2: &str = "which came with Visual COBOL an
 const RMCOBOL_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of RECMODE of 2.3 (HRCDRHCDIR5H of Enterprise Developer 2.3) does not have RMCOBOL, nor do the books of the products before it";
 
 const CHECKDIV_CAME_WITH_4_0: &str = "which came with Visual COBOL and Enterprise Developer 4.0: the page of CHECKDIV of 2.3 to 3.0 (HRCDRHCDIR1U of Enterprise Developer 2.3, 2.3 Update 1, 2.3 Update 2 and 3.0) has only ANSI, COBOL370, ENTCOBOL, MVS, OS390, OSVS and VSC2, and the books of the products before it have no ACOS or ISO2002 either";
+
+/// "SSRANGE - this directive now has an additional option (3)" (What was new in 3.0). HRCDRHCDIR6Q of Visual COBOL 3.0 and 4.0
+/// has 1, 2 and 3; that of Enterprise Developer 3.0 and 4.0 for Eclipse has the older text, with 1 alone.
+const SSRANGE_3_FROM_3_0: &str = "which came with Visual COBOL and Enterprise Developer 3.0 (\"What was new in 3.0\" in the Cumulative Changes of 12.0 calls it an additional option): the page of SSRANGE of 2.1 to 2.3 Update 2 (HRCDRHCDIR6Q) has only 1";
+
+/// [MF] Why a value of which no page tells whether the product has it is refused: SSRANGE"2" before 3.0, the point UDI073, and COMP-6"3"
+/// before 2.2 Update 2, the point UDI074 (docs/evidence/micro-focus.md#mf-values-of-ssrange-and-comp-6). `None` where the page
+/// has it, and where the policy accepts it, whose notice then goes to the sink of the thread (`unspecified::note`). Only for what is
+/// given, as [`value_missing_at_level`].
+fn value_untold_at_level(s: &Setting, rules: &Rules) -> Option<String> {
+    let before = |level: u32, first: &str| level_of_micro_focus(rules).is_some_and(|l| l < level) || product_before(rules, first);
+    let [value] = s.whole.as_slice() else { return None };
+    let (decision, place) = match (s.name.replace('-', "").as_str(), value.as_str()) {
+        ("SSRANGE", "2") if before(19, "3.0") => (crate::unspecified::registry().decide("UDI073", &rules.unspecified), SSRANGE_2_UNTOLD),
+        ("COMP6", "3") if before(18, "2.2U2") => (crate::unspecified::registry().decide("UDI074", &rules.unspecified), COMP_6_3_UNTOLD),
+        _ => return None,
+    };
+    decision.noted().err().map(|refusal| refusal.with(place))
+}
+
+const SSRANGE_2_UNTOLD: &str = "as the list of values of SSRANGE up to 2.3 Update 2 has only 1 (HRCDRHCDIR6Q; rhcdir6q of Net Express 5.1 and Server Express 5.1), while the list of changes of 3.0 calls only 3 additional, so that no page tells whether 2 is there before 3.0";
+
+const COMP_6_3_UNTOLD: &str = "as the page of COMP-6 up to 4.0 has only 1 and 2 (HRCDRHCDIR21), and the list of the directive ACU of Enterprise Developer 2.2 Update 2 is the first to name 3 (GUID-338E190E), so that no page tells whether it is there before";
 
 const DIALECT_ACU_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of DIALECT of 2.3 (HRCDRHCDIR2P of Enterprise Developer 2.3) does not have ACU, nor do the books of the products before it";
 
@@ -1655,6 +1679,8 @@ impl Settings {
                 // A value or form which came with a later product: refused wherever it is given, cobol.dir too, as
                 // no page tells what the compiler of an earlier product does with a value it does not have.
                 out.push(refused(&format!("the option {}", s.text), why));
+            } else if let Some(why) = is_micro_focus.then(|| value_untold_at_level(s, &self.rules)).flatten() {
+                out.push(refused(&format!("the option {}", s.text), &why));
             } else if is_micro_focus && place != Place::Outside && s.name.eq_ignore_ascii_case("ARITHMETIC") && arithmetic_not_in_set(&self.rules) {
                 // Only the one given in $SET, not one which a DIALECT there sets.
                 let mut then = self.clone();
@@ -4937,6 +4963,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // HRCDRHCDIR2L: a byte from 0 to 254, as it is ("DEFAULTBYTE"64"" for a space of EBCDIC).
         ("DEFAULTBYTE", Some(byte)) => match byte.parse::<u8>() {
             Ok(byte @ 0..=254) => rule("run.data-without-value", byte_text(byte)),
+            Ok(255) if given.mf_level().is_some_and(|level| level < 20) => Refused("as 255 cannot be used (HRCDRHCDIR2L of 5.0 to 11.0; the page of 2.1 to 4.0 and those before it give no range of values)"),
             _ => Refused("as its value has to be a number from 0 to 254, and 255 cannot be used (HRCDRHCDIR2L)"),
         },
         // CHARSET"ASCII" sets DEFAULTBYTE"32" and SIGN"ASCII" (HRCDRHCDIR1T), and NATIVE"ASCII".
@@ -5711,6 +5738,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("NUMPROC", _) => unsettled(crate::unspecified::registry().decide("UDI067", &given.unspecified), "as its page only tells that it is partly as AS/400 or ACOS COBOL (GUID-BF6AE898)"),
         ("NONUMPROC", None) => Effect::None,
         ("OLDREADINTO", _) if is_plain => unsettled(crate::unspecified::registry().decide("UDI039", &given.unspecified), "as the record area after a READ which fails is not told (HRCDRHCDIR4R)"),
+        // The books of Visual Studio, for Windows, do not have the note.
+        ("PROTECTLINKAGE", _) if is_plain && given.platform == Some(Platform::Unix) && given.mf_level().is_none_or(|level| level >= 20) => Refused("as it is not supported on UNIX (the note of HRCDRHCDIR5A from 5.0 on)"),
         ("PROTECTLINKAGE", _) if is_plain => unsettled(crate::unspecified::registry().decide("UDI040", &given.unspecified), "as the positions of a parameter which the caller does not pass are undefined (HRCDRHCDIR5A)"),
         ("SIGNFIXUP", _) if is_plain => unsettled(crate::unspecified::registry().decide("UDI068", &given.unspecified), "as its page only tells that it is partly as NUMPROC(NOPFD) of the mainframe (HRCDRHCDIR98)"),
         _ if source_format(s).is_some() => source_format(s).unwrap_or(Effect::None),
@@ -8044,6 +8073,79 @@ mod tests {
             let why = codes.iter().find(|(w, _)| *w == wrong).map_or(why.to_string(), |(_, code)| point(code, why));
             assert_eq!(refused(wrong), [format!("not supported: the option {wrong}, {why}")], "{wrong}");
         }
+    }
+
+    /// Values by product: SSRANGE"3" came with 3.0 (Cumulative Changes of 12.0, HRCDRHCDIR6Q); whether SSRANGE"2" is there before
+    /// 3.0 is the point UDI073, and COMP-6"3" before 2.2 Update 2 (the list of ACU, GUID-338E190E; HRCDRHCDIR21) the point UDI074. DEFAULTBYTE"255" cannot be
+    /// used (HRCDRHCDIR2L from 5.0 on), and PROTECT-LINKAGE is not supported on UNIX (HRCDRHCDIR5A from 5.0 on).
+    #[test]
+    fn values_by_product_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hrcdrhcdir2l_hrcdrhcdir5a() {
+        let applied = |syntax: &str, platform: Option<Platform>, line: &str| {
+            let mut rules = (*Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
+            rules.platform = platform;
+            let mut settings = Settings::new(Arc::new(rules));
+            let out = settings.apply(&Line::Set(line.into()), Place::BeforeAll);
+            (settings, out)
+        };
+        let refused = |syntax: &str, line: &str, why: &str| {
+            assert_eq!(applied(syntax, None, line).1, [format!("not supported: the option {line}, {why}")], "{syntax} {line}");
+        };
+        let taken = |syntax: &str, line: &str| {
+            let (settings, out) = applied(syntax, None, line);
+            assert_eq!(out, Vec::<String>::new(), "{syntax} {line}");
+            settings
+        };
+        // A point: refused with its code at the levels refuse and measured, taken with a warning at unguaranteed.
+        let untold = |syntax: &str, line: &str, why: &str, code: &str| {
+            use crate::unspecified::{take_reached, Level, Policy};
+            for level in Level::ALL {
+                take_reached();
+                let mut rules = (*Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
+                rules.unspecified = Policy::all(level);
+                let out = Settings::new(Arc::new(rules)).apply(&Line::Set(line.into()), Place::BeforeAll);
+                let reached: Vec<String> = take_reached().into_iter().map(|(n, _)| n.code).collect();
+                if level == Level::Unguaranteed {
+                    assert_eq!((out, reached), (Vec::new(), vec![code.to_string()]), "{syntax} {line}");
+                } else {
+                    let start = format!("not supported: the option {line}, {why} ({code} unspecified.directives.");
+                    assert!(matches!(out.as_slice(), [one] if one.starts_with(&start)) && reached.is_empty(), "{syntax} {line} {level:?}: {out:?}");
+                }
+            }
+        };
+        for syntax in ["MF:SX2.0", "MF:12", "MF:15", "MF:2.1", "MF:2.2U2", "MF:2.3", "MF:2.3U2", "MF:18"] {
+            refused(syntax, "SSRANGE\"3\"", SSRANGE_3_FROM_3_0);
+            untold(syntax, "SSRANGE\"2\"", SSRANGE_2_UNTOLD, "UDI073");
+            assert!(!taken(syntax, "SSRANGE").allows_empty_parts && !taken(syntax, "SSRANGE\"1\"").allows_empty_parts, "{syntax}");
+        }
+        for syntax in ["MF:3.0", "MF:19", "MF:4.0", "MF:5.0", "MF:11.0", "MF"] {
+            assert!(taken(syntax, "SSRANGE\"3\"").allows_empty_parts && !taken(syntax, "SSRANGE\"2\"").allows_empty_parts, "{syntax}");
+        }
+        for syntax in ["MF:OC4.1", "MF:12", "MF:2.1", "MF:2.2U1", "MF:17"] {
+            untold(syntax, "COMP-6\"3\"", COMP_6_3_UNTOLD, "UDI074");
+            taken(syntax, "COMP-6\"1\" COMP-6\"2\"");
+        }
+        for syntax in ["MF:2.2U2", "MF:2.3", "MF:18", "MF:4.0", "MF:5.0", "MF"] {
+            taken(syntax, "COMP-6\"3\"");
+        }
+        for syntax in ["MF:12", "MF:2.1", "MF:2.3U2", "MF:4.0"] {
+            refused(syntax, "DEFAULTBYTE\"255\"", "as 255 cannot be used (HRCDRHCDIR2L of 5.0 to 11.0; the page of 2.1 to 4.0 and those before it give no range of values)");
+        }
+        for syntax in ["MF:5.0", "MF:11.0", "MF"] {
+            refused(syntax, "DEFAULTBYTE\"255\"", "as its value has to be a number from 0 to 254, and 255 cannot be used (HRCDRHCDIR2L)");
+        }
+        for syntax in ["MF:2.1", "MF"] {
+            refused(syntax, "DEFAULTBYTE\"256\"", "as its value has to be a number from 0 to 254, and 255 cannot be used (HRCDRHCDIR2L)");
+            assert_eq!(taken(syntax, "DEFAULTBYTE\"254\"").rules.run.first_value, Some(crate::FirstValue::Byte(254)), "{syntax}");
+        }
+        let on_unix = ["not supported: the option PROTECT-LINKAGE, as it is not supported on UNIX (the note of HRCDRHCDIR5A from 5.0 on)"];
+        for syntax in ["MF:5.0", "MF:11.0", "MF"] {
+            assert_eq!(applied(syntax, Some(Platform::Unix), "PROTECT-LINKAGE").1, on_unix, "{syntax}");
+        }
+        for (syntax, platform) in [("MF:2.3U2", Some(Platform::Unix)), ("MF:4.0", Some(Platform::Unix)), ("MF:5.0", Some(Platform::Windows)), ("MF", Some(Platform::Windows)), ("MF", None)] {
+            let out = applied(syntax, platform, "PROTECT-LINKAGE").1;
+            assert!(matches!(out.as_slice(), [one] if one.contains("as the positions of a parameter which the caller does not pass are undefined (HRCDRHCDIR5A) (UDI040 ")), "{syntax} {platform:?}: {out:?}");
+        }
+        assert_eq!(applied("MF", Some(Platform::Unix), "NOPROTECT-LINKAGE").1, [""; 0]);
     }
 
     /// DIRECTIVES-IN-COMMENTS and its default NODIRECTIVES-IN-COMMENTS (HRCDRHCDIR2S of Visual COBOL 8.0 and 11.0) change

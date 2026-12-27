@@ -1102,6 +1102,17 @@ fn run_time_directives_t0216() {
     assert!(errors.iter().any(|e| *e == expected), "{errors:?}");
 }
 
+/// PERFORM-TYPE"OSVS" and those like it (HRCDRHCDIR53) are refused when the program is translated, whether the ends of a
+/// section and of its last paragraph are one place or two.
+#[test]
+fn perform_type_is_refused_hrcdrhcdir53() {
+    let program = source("PT", "01 N PIC 9 VALUE 0.", "M SECTION.\nM0.\nPERFORM S. STOP RUN.\nS SECTION.\nS1.\nPERFORM S2.\nS2.\nDISPLAY 'S2'.");
+    for value in ["OSVS", "ENTCOBOL", "RM"] {
+        let errors = translated_together(&[format!("$SET PERFORM-TYPE\"{value}\"\n{program}")], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e == "not supported in Java: PERFORM-TYPE other than \"MF\""), "{value}: {errors:?}");
+    }
+}
+
 /// COMP"UNPACKED" (T0603): `cobaltite run` refuses reading a COMP item whose digit or sign byte is not one of those of
 /// RM/COBOL where it happens (UDI016; zms1742952256573, ldo1742952238637), which Java does not check: such a program is
 /// refused when it is translated, before anything runs.

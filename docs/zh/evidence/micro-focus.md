@@ -517,6 +517,52 @@
 - 消息：COBCH0281 “Illegal use of DBCS field” 和 COBCH0215（Visual COBOL 12.0 消息）没有增加规则。
 - **未找到：** 半个 DBCS 空格（奇数个字节）用什么填充，因此仍然拒绝；关于这种 MOVE 的知识库文章或论坛帖子（2026-12-22 的网络搜索，amc.rocketsoftware.co.jp、microfocus.com、community）；NCHAR MOVE 的转换表。
 
+<a id="mf-values-of-ssrange-and-comp-6"></a>
+
+## Micro Focus：SSRANGE 的 2 和 3、COMP-6 的 3 从哪个版本起有
+
+`SSRANGE"3"` 由 3.0 引入。没有页面说明 3.0 之前是否有 `SSRANGE"2"`，或 2.2 Update 2 之前是否有 `COMP-6"3"`：它们是点 `UDI073` 和 `UDI074`。
+
+| 手册 | SSRANGE 的值 | COMP-6 的值 |
+| --- | --- | --- |
+| Server Express 1.0 到 5.1 的 cyadir | 没有列出："The level of SSRANGE support required" | 1、2 |
+| Net Express 5.1 WrapPack 1、Server Express 5.1 WrapPack 2 和 REUZE Developer 6.0d 的 rhcdir6q 和 rhcdir21（英文） | 1 | 1、2 |
+| 2.1 到 2.3 Update 2 的 HRCDRHCDIR6Q 和 HRCDRHCDIR21（日文） | 1 | 1、2 |
+| Enterprise Developer 3.0 和 4.0 的 Eclipse 版和 Visual Studio 2015 版的同名页面 | 1 | 1、2 |
+| Visual COBOL 3.0 和 4.0 的同名页面；Enterprise Developer 3.0 和 4.0 的 Visual Studio 2017 版的 HRCDRHCDIR6Q | 1、2、3 | 1、2 |
+| 5.0 到 11.0 的同名页面 | 1、2、3 | 1、2、3 |
+
+- 两本 Cumulative Changes（从 Server Express 到 Visual COBOL for Eclipse (UNIX) 12.0，文件第 69 页；从 Net Express 到 Visual COBOL for Visual Studio 10.0，第 58 页）的 "What was new in 3.0" 写道："SSRANGE - this directive now has an additional option (3), which permits zero-length reference modified items at run time when bounds checking." 其中只有 3 是新的，两本书在其他地方都没有提到 SSRANGE。
+- 所以只列出 1 并不证明没有 2：Enterprise Developer 3.0 和 4.0 的 Eclipse 版页面比产品本身旧，而产品有 3。
+- 从 Enterprise Developer 2.2 Update 2 起，`ACU` 所设内容的列表中有 `COMP-6"3"`（GUID-338E190E），早于 COMP-6 的页面。两本变更手册都没有提到 COMP-6 的值。
+- 在网上查过：2.3 Update 2 的 Visual Studio 2012 和 2015 版，以及 2.3 和 2.3 Update 1 的 `html2/`（www.amc.rocketsoftware.co.jp/manuals），都是 1 以及 1、2；2.1 和 2.2 的 `html2/` 返回 404。5.1 的英文页面在 docs-be.rocketsoftware.com（`netexpress_ug_51wrappack1_html`、`serverexpress_dg_51wrappack2_html`）。
+
+<a id="mf-perform-type-section-ends"></a>
+
+## Micro Focus：PERFORM-TYPE 与节的结尾
+
+使用 `PERFORM-TYPE"OSVS"` 及同类取值时，从 Server Express 4.0 SP2 起（包括 Enterprise Developer 2.1 到 4.0），节的结尾和其最后一个段落的结尾是不同处。在此之前的版本中是同一处。使用 `"RM"` 时，所有手册都说是不同处。
+
+| 手册 | 大型机取值下节的结尾 |
+| --- | --- |
+| Object COBOL 4.1、Object COBOL Developer Suite 4.1.40 和 4.2、Server Express 1.0、2.0、2.0.11 SP1 和 2.2 SP1 的 cyadir；COBOL for UNIX 5.0（HP MPE/iX） | 同一处 |
+| Server Express 4.0 的 rhcdir53（英文） | 同一处 |
+| Server Express 4.0 SP2、Net Express 5.1 WrapPack 1、Server Express 5.1 WrapPack 2 和 REUZE Developer 6.0d 的 rhcdir53（英文） | 不同处 |
+| Server Express Remote Development Option、Visual COBOL 7.0 和 8.0 的 HRCDRHCDIR53（英文） | 不同处 |
+| Enterprise Developer 和 Visual COBOL 5.0 到 11.0 的 HRCDRHCDIR53（日文） | 不同处 |
+| Enterprise Developer 2.1 到 4.0 和 Visual COBOL 2.3 Update 2 到 4.0 的 HRCDRHCDIR53；Server Express 5.1 的 rhcdir53（日文） | 同一处 |
+| Server Express 5.0 的 rhcdir53（日文） | 没有说明：只对 `"RM"` 有这句话。该版本位于 4.0 SP2 和 5.1 之间 |
+| Server Express 4.0 SP2、5.0 和 5.1 的 cyadir（日文） | 同一处 |
+
+- 2.1 到 4.0 的判定依据：其日文句子与日文版 Server Express 5.1 逐字相同，而后者的英文原文说是“separate”。之前（4.0 SP2、5.1、Remote Development Option）和之后（7.0、8.0）的英文页面也一致。所以是译文保留了更早版本的句子。
+- Server Express 4.0 SP2 到 5.1 的日文 cyadir 重复了更早的手册，与同一产品的联机帮助不一致时不采用。
+- 这里没有 Net Express 3.0、3.1 和 4.0 的该指令页面。它们处在 Server Express 2.x 与 4.0 之间，而这些手册都说是同一处，因此按此处理。
+- 作为同一处时，两个结尾共用一个桶。在段落的结尾，两者的 `PERFORM` 中最后一个返回，并且两者一起计入两层的深度。
+- 没有找到 2.1 到 4.0 的英文页面：
+  - docs-be.rocketsoftware.com 有 Server Express 5.1 WrapPack 2、Net Express 5.1 WrapPack 1 以及 7.0 和更高版本；3.0 到 6.0 的 `dg2` 和 `dg4` 返回 404；
+  - `reference/` 中 2.1、3.0、5.0 和 6.0 的英文页面不包括该指令的页面；
+  - Wayback Machine 的 CDX 查询返回“Temporarily Offline”。
+
 <a id="native-floating-point-default"></a>
 ## Micro Focus：HOSTARITHMETIC、NATIVE-FLOATING-POINT 及其默认值
 

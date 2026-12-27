@@ -519,6 +519,52 @@ Researched on 2026-12-22 (ledger T0215). The stops of `SOURCETABSTOP` are counte
 - Messages: COBCH0281 "Illegal use of DBCS field" and COBCH0215 (Visual COBOL 12.0 messages) add no rule.
 - **Not found:** what fills half a DBCS space (an odd number of bytes), so that stays refused; any knowledge base article or forum thread on this MOVE (web searches of 2026-12-22, amc.rocketsoftware.co.jp, microfocus.com, community); the conversion table of the NCHAR MOVE.
 
+<a id="mf-values-of-ssrange-and-comp-6"></a>
+
+## Micro Focus: from which version SSRANGE has 2 and 3, and COMP-6 has 3
+
+`SSRANGE"3"` came with 3.0. No page tells whether `SSRANGE"2"` is there before 3.0, or `COMP-6"3"` before 2.2 Update 2: these are the points `UDI073` and `UDI074`.
+
+| Books | Values of SSRANGE | Values of COMP-6 |
+| --- | --- | --- |
+| cyadir of Server Express 1.0 to 5.1 | none listed: "The level of SSRANGE support required" | 1, 2 |
+| rhcdir6q and rhcdir21 of Net Express 5.1 WrapPack 1, Server Express 5.1 WrapPack 2 and REUZE Developer 6.0d (English) | 1 | 1, 2 |
+| HRCDRHCDIR6Q and HRCDRHCDIR21 of 2.1 to 2.3 Update 2 (Japanese) | 1 | 1, 2 |
+| The same of Enterprise Developer 3.0 and 4.0 for Eclipse and for Visual Studio 2015 | 1 | 1, 2 |
+| The same of Visual COBOL 3.0 and 4.0; HRCDRHCDIR6Q of Enterprise Developer 3.0 and 4.0 for Visual Studio 2017 | 1, 2, 3 | 1, 2 |
+| The same of 5.0 to 11.0 | 1, 2, 3 | 1, 2, 3 |
+
+- "What was new in 3.0" of both books of Cumulative Changes (from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 69 of the file; from Net Express to Visual COBOL for Visual Studio 10.0, p. 58): "SSRANGE - this directive now has an additional option (3), which permits zero-length reference modified items at run time when bounds checking." Only 3 is new there, and neither book names SSRANGE anywhere else.
+- So a list with only 1 does not prove that 2 is missing: the pages of Enterprise Developer 3.0 and 4.0 for Eclipse are older than their product, which has 3.
+- `COMP-6"3"` is in the list of what `ACU` sets from Enterprise Developer 2.2 Update 2 on (GUID-338E190E), before the page of COMP-6 has it. Neither book of changes names a value of COMP-6.
+- Searched on the web: the Visual Studio 2012 and 2015 editions of 2.3 Update 2 and `html2/` of 2.3 and 2.3 Update 1 (www.amc.rocketsoftware.co.jp/manuals), all with 1 and with 1, 2; `html2/` of 2.1 and 2.2 answers 404. The English pages of 5.1 are at docs-be.rocketsoftware.com (`netexpress_ug_51wrappack1_html`, `serverexpress_dg_51wrappack2_html`).
+
+<a id="mf-perform-type-section-ends"></a>
+
+## Micro Focus: PERFORM-TYPE and the end of a section
+
+With `PERFORM-TYPE"OSVS"` and those like it, the end of a section and the end of its last paragraph are separate places from Server Express 4.0 SP2 on, Enterprise Developer 2.1 to 4.0 included. In the releases before they are the same place. With `"RM"` they are separate in all books.
+
+| Books | The end of a section, for the mainframe types |
+| --- | --- |
+| cyadir of Object COBOL 4.1, Object COBOL Developer Suite 4.1.40 and 4.2, Server Express 1.0, 2.0, 2.0.11 SP1 and 2.2 SP1; COBOL for UNIX 5.0 (HP MPE/iX) | the same point |
+| rhcdir53 of Server Express 4.0 (English) | the same point |
+| rhcdir53 of Server Express 4.0 SP2, Net Express 5.1 WrapPack 1, Server Express 5.1 WrapPack 2 and REUZE Developer 6.0d (English) | a separate point |
+| HRCDRHCDIR53 of the Server Express Remote Development Option, Visual COBOL 7.0 and 8.0 (English) | a separate point |
+| HRCDRHCDIR53 of Enterprise Developer and Visual COBOL 5.0 to 11.0 (Japanese) | a separate point |
+| HRCDRHCDIR53 of Enterprise Developer 2.1 to 4.0 and Visual COBOL 2.3 Update 2 to 4.0; rhcdir53 of Server Express 5.1 (Japanese) | the same point |
+| rhcdir53 of Server Express 5.0 (Japanese) | not told: it has the sentence for `"RM"` only. The release lies between 4.0 SP2 and 5.1 |
+| cyadir of Server Express 4.0 SP2, 5.0 and 5.1 (Japanese) | the same point |
+
+- What decides for 2.1 to 4.0: their Japanese sentence is word for word that of the Japanese Server Express 5.1, whose English original says "separate". The English pages before (4.0 SP2, 5.1, the Remote Development Option) and after (7.0, 8.0) agree. So the translation kept the sentence of an older release.
+- The Japanese cyadir of Server Express 4.0 SP2 to 5.1 repeats an older book and is not followed against the online help of the same products.
+- Net Express 3.0, 3.1 and 4.0 have no page of the directive here. They lie between Server Express 2.x and 4.0, whose books all have the same point, and are taken as those.
+- As one place, both ends have one bucket. At the end of the paragraph the last `PERFORM` of either comes back, and both count towards the depth of two.
+- Not found, no English page of 2.1 to 4.0:
+  - docs-be.rocketsoftware.com has Server Express 5.1 WrapPack 2, Net Express 5.1 WrapPack 1 and 7.0 and later; the bundles `dg2` and `dg4` of 3.0 to 6.0 answer 404;
+  - the English pages of 2.1, 3.0, 5.0 and 6.0 in `reference/` do not include the one of this directive;
+  - the CDX search of the Wayback Machine answered "Temporarily Offline".
+
 <a id="native-floating-point-default"></a>
 ## Micro Focus: HOSTARITHMETIC, NATIVE-FLOATING-POINT and its default
 

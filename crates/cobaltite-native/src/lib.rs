@@ -2171,9 +2171,9 @@ pub unsafe extern "C" fn cbl_return(p: *mut Performs, procedure: u32, next: u32)
     // With PERFORM-TYPE"OSVS" and the like the last of those which end there, see
     // `cobaltite_runtime::performs`.
     let ctx = &*p.ctx;
-    let returned = match ctx.meta.programs[p.program as usize].buckets {
+    let returned = match &ctx.meta.programs[p.program as usize].buckets {
         None => p.all.pop_if(|x| x.last == procedure),
-        Some(_) => p.all.iter().rposition(|x| x.last == procedure).map(|i| p.all.remove(i)),
+        Some(buckets) => buckets.returning(p.all.iter().map(|x| x.last as usize), procedure as usize).map(|i| p.all.remove(i)),
     };
     match returned {
         Some(Performed { then, debugs, .. }) => {

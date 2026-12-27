@@ -157,6 +157,7 @@ not by the text.
 | `check.layout.length` | the length of an item is not known |
 | `check.layout.alignment` | SYNCHRONIZED, whose alignment depends on compiler settings |
 | `check.layout.bits` | occurrences which do not start at a byte |
+| `check.layout.boolean` | a boolean data item and a variable-length table in a record with ODOSLIDE |
 | `check.value.not-a-number` | a VALUE which is not a number, of a numeric item |
 | `check.value.unsigned` | a negative VALUE of an item which is not signed |
 | `check.value.edited` | a number as VALUE of a numeric-edited item |

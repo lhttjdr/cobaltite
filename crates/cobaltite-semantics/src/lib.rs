@@ -18,6 +18,7 @@
 //! ([`Certainty::Unsure`]), never guessed.
 
 pub mod assigned;
+mod boolean_tables;
 mod build;
 pub mod class_body;
 pub use build::oracle_option;
@@ -854,6 +855,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     }
     for p in &mut model.programs {
         layout::compute(p, &p.settings.clone().rules);
+        boolean_tables::check(p, &p.settings.clone().rules);
         constant_expressions::after_layout(p);
         constant_expressions::refuse_in_data(p);
         constant_expressions::refuse_wrong_date(p);
