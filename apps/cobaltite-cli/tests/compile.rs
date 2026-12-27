@@ -612,7 +612,7 @@ fn locking_program(name: &str, head: &str, kind: &str, clauses: [&str; 3], proce
 
 /// Locks for records in compiled programs, as `run` has them (crates/cobaltite-interp/tests/mf_record_locks/cases.rs has each rule): which READ locks (HRLHLHPDFB03), what
 /// frees the lock (BKFHFHSHAFS008, BKFHFHSHAFS011, HRLHLHPDFC0A, HRLHLHPDF808, HRLHLHPDFB06), 9/068 (BKFHFHSHAFS012, HRLHLHPDFB07, HRLHLHPDF80B), WRITELOCK (HRCDRHCDIR7C),
-/// LOCKING of MS and of the OPEN (HRLHLHDMSO01U914), and the refusals: a READ which would wait for ever (HRLHLHPDFB03, HRCDRHCDIR5P), the points UFI033 to UFI037, an EXTERNAL
+/// LOCKING of MS and of the OPEN (HRLHLHDMSO01U914), READ PREVIOUS (HRLHLHPDFB03), and the refusals: a READ which would wait for ever (HRLHLHPDFB03, HRCDRHCDIR5P), the points UFI033 to UFI038, an EXTERNAL
 /// file which two programs lock in two ways (HRLHLHPDF409), SORT USING and sequential files (HRLHLHPDFA07).
 #[test]
 fn locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf409() {
@@ -633,6 +633,9 @@ fn locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf4
         ("writelock", "$SET WRITELOCK", MODES, "MADE OPEN I-O M OPEN I-O G <M4> MOVE 'new' TO MT WRITE MR <G4> READ G ~".into(), "", "9/068", ""),
         ("ms-manual", "$SET MS\"2\"", ["", "", ""], "MADE OPEN LOCKING IS MANUAL I-O F OPEN I-O G <F1> READ F <G1> READ G ~ <F2> READ F LOCK <F3> READ F LOCK <G2> READ G ~".into(), "", "00 9/068", ""),
         ("ms-automatic", "$SET MS\"2\"", ["LOCKING IS MANUAL", "", ""], "MADE OPEN LOCKING IS AUTOMATIC I-O F OPEN I-O G <F1> READ F <G1> READ G ~".into(), "", "9/068", ""),
+        ("previous", "", MODES, format!("{both} READ G PREVIOUS ~ READ G PREVIOUS ~ READ G NEXT ~ <G1> START G READ G NEXT ~G READ G PREVIOUS AT END DISPLAY 'END' END-READ ~ <G3> START G READ G PREVIOUS ~G READ G PREVIOUS ~G <F1> READ F \
+            MOVE 1 TO GN READ G PREVIOUS ~G UNLOCK F READ G PREVIOUS ~G <G3> READ G READ G NEXT ~ READ G PREVIOUS ~"), "",
+            "10 46 46 00 01one END 10 00 03six 00 02two 9/068 01one 00 01one 10 46", ""),
         ("wait", "", MODES, format!("{both} <F1> READ F ~ <G1> READ G WITH WAIT ~"), "", "00", "not supported: READ of a record of the file G WITH WAIT: another file of the same run unit has locked it"),
         ("retry", "$SET RETRYLOCK", MODES, format!("{both} <F1> READ F ~ <G1> READ G ~"), "", "00", "with RETRYLOCK, which RM sets too, the READ is repeated until it is free"),
     ];
@@ -641,6 +644,7 @@ fn locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf4
         ("ufi034", MODES, format!("{both} READ F NEXT WITH IGNORE LOCK ~ <G1> MOVE 'new' TO GT REWRITE GR ~"), "00", "00 00", UNKNOWN),
         ("ufi035", MODES, format!("{both} <F1> READ F <F5> READ F ~ <G1> READ G ~"), "23", "23 00", UNKNOWN),
         ("ufi036", MODES, format!("{both} <F1> READ F UNLOCK G ~ <G1> DELETE G ~"), "00", "00 00", UNKNOWN),
+        ("ufi038", MODES, format!("{both} READ G PREVIOUS ~ READ G NEXT ~G"), "10", "10 00 01one", "not supported: READ NEXT of the file G after READ PREVIOUS found no record before the first one (UFI038 "),
     ];
     for (name, clauses, procedure, before, all, refusal) in points {
         cases.push((name, "", clauses, procedure.clone(), "", before, refusal));

@@ -326,6 +326,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UFI035` | `unspecified.files.lock-after-failed-operation` | unknown | MF | refuse, unguaranteed |
 | `UFI036` | `unspecified.files.unlock-of-another-select` | unknown | MF | refuse, unguaranteed |
 | `UFI037` | `unspecified.files.relative-key-of-locked-record` | unknown | MF | refuse, unguaranteed |
+| `UFI038` | `unspecified.files.read-next-before-first-record` | unknown | MF | refuse, unguaranteed |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -752,6 +753,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UFI035`：1 つのレコードをロックするファイルが、そのファイルに対する別の文の失敗の後もロックを持っているか。
   - `UFI036`：`UNLOCK` が、実行単位の別の `SELECT` が同じパスでロックしたレコードも解除するか。
 - `UFI037`（MF）：`READ NEXT` または `PREVIOUS` が 9/068 になった後、`RELATIVE KEY` がそのレコードの番号になるか。既定ではその `READ` で拒否します。項目がすでにその番号の場合は拒否しません。`unguaranteed` では項目は元のままです。上の 2 か所を参照。
+- `UFI038`（MF）：`READ PREVIOUS` で最初のレコードより前にレコードが見つからなかった後、`READ NEXT` がどのレコードを読むか。ファイルにレコードがあれば、既定ではその `READ NEXT` で拒否します。`unguaranteed` では最初のレコードを読みます。[Micro Focus の READ PREVIOUS](dialects/compatibility/execution.md#micro-focus-の-read-previous) と[証拠](evidence/README.md#mf-read-previous)を参照。テスト：`cobaltite-interp` と `cobaltite-java` の `read_next_after_read_previous_at_the_start_ufi038_hrlhlhpdfb03`、`cobaltite-cli` の `locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf409`。
   - テスト：`cobaltite-interp` の `letter_case_of_the_name_ufi016_hrcdrhcdir1e`、`hyphens_with_external_ufi017_hrlhlhpdf209`、`extensions_which_no_page_tells_ufi018_hrcdrhcdir58`（それぞれ既定と `unguaranteed` で）、`cobaltite-rules` の `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58`、`cobaltite-java` の `assign_printer_unspecified_ufi016_hrcdrhcdir1e`。
 - `USR001` と `USR002`（台帳 T0411）：行が CR LF と LF の両方で終わる、または行を終えない CR を含むソース、コピーブック、メンバー。Micro Focus の方言では `USR001`、GC 以外のほかの方言では `USR002` です。すべての行が同じように終わるファイルは点ではありません。検索の記録は[証拠](evidence/README.md#ソースの改行t04112026-12-25)にあります。
   - 拒否すると、`run`、`compile`、`java`、`test` はそのファイルを何も実行せず、`check`、`lint`、`flow`、`uses`、`layout` は拒否だけを報告します。`analyze` はそのグラフを作らず、拒否だけを示します。

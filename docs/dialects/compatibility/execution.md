@@ -1324,6 +1324,23 @@ Limits:
 
 What to set in a program is in [the guide](../../using/input/README.md#a-file-which-one-run-opens-twice-micro-focus).
 
+## READ PREVIOUS of Micro Focus
+
+`READ ... PREVIOUS` is executed for relative and indexed files with `ACCESS SEQUENTIAL` or `DYNAMIC`, in every version (HRLHLHPDFB03). `run`, compiled programs and Java do the same. For a sequential file, and with `ACCESS RANDOM`, it is an error, as only format 3 of `READ` has it.
+
+| Before it | What it reads |
+| --- | --- |
+| `OPEN` | nothing: the `AT END` condition, status 10 |
+| `START` | the record which `START` found, or the one before if that record is gone |
+| a successful `READ` | the record before that one, by the same key |
+| a `READ` with 9/068, as the record is locked | the same record again |
+| a `READ` or `START` which found nothing | nothing: status 46 |
+
+- **At the start of the file** the status is 10. Then only `READ NEXT` may follow, and no page tells which record it reads. It is refused by default (`UFI038`); `unguaranteed` reads the first record by the same key. `START` and a `READ` by the key are free ([the guide](../../using/input/README.md#reading-a-file-backwards-micro-focus)). A second `READ PREVIOUS` has status 46, and so has every `READ` in sequence after it.
+- **At the end of the file**, after `READ NEXT` had status 10, neither `READ PREVIOUS` nor `READ NEXT` may follow: status 46 (HRLHLPDF613U908). To read back from the last record, use `START` with `LESS THAN OR EQUAL` first, or a `READ` by the key.
+- **Duplicates** of an alternate key come in the reverse of their order. Status 02 tells that the next record by that key has the same value (HRLHLPDF613U904). It is the next one for `READ PREVIOUS` too, so the first of the duplicates has 02, and the last one 00.
+- **The `RELATIVE KEY`** gets the number of the record. **Locks** and their phrases are as for `READ NEXT` ([Locks for records](#locks-for-records-of-micro-focus)).
+
 ## Two runs of Micro Focus with one relative or indexed file
 
 While a run has a relative or indexed file open, another run cannot open it, unless both open it `INPUT`: its `OPEN` has the status 9/065, and nothing happens to the file. So no run undoes what another one wrote. Where no lock can be had, the run goes on, with a warning if it writes. `run`, compiled programs and Java do the same, also beside each other.
@@ -1587,7 +1604,7 @@ code) pin it.
 | Concatenation expressions (`&`) | ◐ of literals and constants of level 78, for Micro Focus and GnuCOBOL: one literal with their values one after the other, with a figurative constant as one character of the class of the others; not of alphanumeric and national literals together, of numbers, or with a figurative constant with `ALL`, and for Micro Focus not with more than 160 characters (HRLHLHCLANU014F006; cobc 3.2 takes more, also with `-std=mf`). Those with other operands are of managed COBOL, and refused with the reason: it converts an operand which is no string by `ToString` or `toString` (GUID-CF8F85BD of Visual COBOL 8.0, the only version which says so), and what that gives for a `PIC X` item, with or without its trailing spaces, or for a number, no Language Reference of Visual COBOL or Enterprise Developer 3.0 to 11.0 tells; the older ones have only literals. These are parsed, and their names checked |
 | `CLASS` in `SPECIAL-NAMES` | ✔ characters are those of ASCII, and so are their numbers |
 | `NUMERIC SIGN` in `SPECIAL-NAMES` | ✔ for the items without a `SIGN` clause, of their own or of a group they are in. cobc 3.2 takes only `TRAILING SEPARATE`; the others are not refused for GnuCOBOL |
-| `READ PREVIOUS` | ✔ only for the indexed files of GnuCOBOL, see above |
+| `READ PREVIOUS` | ✔ for the relative and indexed files of [Micro Focus](#read-previous-of-micro-focus), and for the indexed files of GnuCOBOL, see above |
 | `LOCK MODE`, `SHARING`, `UNLOCK` and the phrases for locks | ◐ for GnuCOBOL, where they do nothing, and for Micro Focus, for files which are open once ([LOCK MODE and SHARING](#lock-mode-and-sharing-of-micro-focus)) and between relative and indexed files of one run unit ([Locks for records](#locks-for-records-of-micro-focus)) |
 | Debugging lines, `USE FOR DEBUGGING`, `DEBUG-ITEM` | ✔ for IBM only for procedures, as in its manual. For GnuCOBOL and the standard also for items and files, but not where cobc leaves out an item: what `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT`, `CALL`, `INTO` and `ADD` or `SUBTRACT CORRESPONDING` change, unless it is `ALL REFERENCES`; and with that in `INTO`, `FROM`, `RELEASE`, the keys of `SORT`, and the phrases of `PERFORM` other than `UNTIL`. Nor for a part of an item, nor in other declaratives |
 | Declaratives for errors of files: `USE AFTER ERROR` | ✔ not for the files of `USING` and `GIVING` |

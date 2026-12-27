@@ -326,6 +326,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UFI035` | `unspecified.files.lock-after-failed-operation` | unknown | MF | refuse, unguaranteed |
 | `UFI036` | `unspecified.files.unlock-of-another-select` | unknown | MF | refuse, unguaranteed |
 | `UFI037` | `unspecified.files.relative-key-of-locked-record` | unknown | MF | refuse, unguaranteed |
+| `UFI038` | `unspecified.files.read-next-before-first-record` | unknown | MF | refuse, unguaranteed |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -752,6 +753,7 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `UFI035`: whether a file which locks one record still has it after another statement for the file failed.
   - `UFI036`: whether `UNLOCK` frees the records too which another `SELECT` of the run unit has locked on the same path.
 - `UFI037` (MF): whether the `RELATIVE KEY` has the number of the record after `READ NEXT` or `PREVIOUS` with 9/068. Refused by default at the `READ`, unless the item has that number already. `unguaranteed` leaves the item as it was. See the same two places.
+- `UFI038` (MF): which record `READ NEXT` reads after `READ PREVIOUS` found no record before the first one. Refused by default at the `READ NEXT`, if the file has a record. `unguaranteed` reads the first one. See [READ PREVIOUS of Micro Focus](dialects/compatibility/execution.md#read-previous-of-micro-focus) and [evidence](evidence/README.md#mf-read-previous). Tests: `read_next_after_read_previous_at_the_start_ufi038_hrlhlhpdfb03` of `cobaltite-interp` and `cobaltite-java`, `locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf409` of `cobaltite-cli`.
   - Tests: `letter_case_of_the_name_ufi016_hrcdrhcdir1e`, `hyphens_with_external_ufi017_hrlhlhpdf209` and `extensions_which_no_page_tells_ufi018_hrcdrhcdir58` of `cobaltite-interp` (each at the default and at `unguaranteed`), `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58` of `cobaltite-rules`, `assign_printer_unspecified_ufi016_hrcdrhcdir1e` of `cobaltite-java`.
 - `USR001` and `USR002` (ledger T0411): a source, copybook or member whose lines end in CR LF and in LF, or with a CR which ends no line; `USR001` in the dialects of Micro Focus, `USR002` in the others but GC. A file whose lines all end alike is no point. The search is in [evidence](evidence/README.md#the-line-endings-of-a-source-t0411-2026-12-25).
   - Refused, `run`, `compile`, `java` and `test` execute nothing of the file, and `check`, `lint`, `flow`, `uses` and `layout` tell only the refusal; `analyze` gives no graph of it, only the refusal.

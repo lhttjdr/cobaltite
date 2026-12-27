@@ -292,7 +292,7 @@ GnuCOBOL では、整数の指数によるべき乗はすべての桁を持ち�
 
 索引ファイルと相対ファイルについては、cobc 3.2 のいくつかの動作を誤りとみなし、従いません：相対ファイルの順次の `DELETE` や `REWRITE` が、読み込んだレコードではなく `RELATIVE KEY` に従うこと、`REWRITE` が存在しない相対レコードを作ること、ファイルが副キーを持つ場合に順次の `REWRITE` が 22 で失敗すること、`ACCESS DYNAMIC` の相対ファイルに対して `GIVING` がすべてのレコードを同じ番号に書き出すこと。また、索引ファイルの順次の `REWRITE` が主キーを変更できること（ここでは `FILE STATUS` は 21 になります）、および `ACCESS DYNAMIC` の相対ファイルで、別のレコードに対する `WRITE`、`REWRITE`、`DELETE` が `READ NEXT` の読む位置を動かすことにも従いません。
 
-`READ PREVIOUS` は GnuCOBOL の索引ファイルについて、各キーで、重複キーがあっても使え、`START` の後、ファイルの両端、`READ NEXT` と混ぜた場合に、cobc 3.2 と同じように進みます。相対ファイルについては拒否されます。cobc 3.2 はそこで誤ったレコードを読むためです。
+`READ PREVIOUS` は GnuCOBOL の索引ファイルについて、各キーで、重複キーがあっても使え、`START` の後、ファイルの両端、`READ NEXT` と混ぜた場合に、cobc 3.2 と同じように進みます。相対ファイルについては拒否されます。cobc 3.2 はそこで誤ったレコードを読むためです。Micro Focus については [Micro Focus の READ PREVIOUS](execution.md#micro-focus-の-read-previous) を参照してください。
 
 ロックの効果は、同じファイルを開いている別のプログラムにしか見えません。`cobaltite run` は他のプログラムを締め出さず、それらのロックにも気づきません：`LOCK MODE`、`SHARING`、`RETRY`、ロックの句、`UNLOCK` は GnuCOBOL では受け付けられ、何もしません。一つのプログラムの中では cobc 3.2 でも効果は見えません。`ALLOWING`、`MASS-UPDATE`、`FOR LOCK` は拒否されます。他の方言のロックも同様です。Micro Focus については [Micro Focus の LOCK MODE と SHARING](execution.md#micro-focus-の-lock-mode-と-sharing)を参照。
 

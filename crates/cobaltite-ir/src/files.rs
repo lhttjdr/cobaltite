@@ -1000,8 +1000,8 @@ impl Lowerer<'_> {
                 }
                 Part::Word(w) if self.is_for_locks(&w) => lock |= matches!(w.as_str(), "LOCK" | "WAIT"),
                 Part::Word(w) if w == "NEXT" => on = Some(Reading::Next),
-                // Only known for GnuCOBOL. For IBM the parser does not accept it.
-                Part::Word(w) if w == "PREVIOUS" && self.rules.has_gnucobol_statuses => on = Some(Reading::Previous),
+                // GnuCOBOL and Micro Focus (HRLHLHPDFB03) have it. For IBM the parser does not accept it.
+                Part::Word(w) if w == "PREVIOUS" && (self.rules.has_gnucobol_statuses || self.program.settings.locks_files) => on = Some(Reading::Previous),
                 Part::Word(w) if matches!(w.as_str(), "READ" | "RECORD" | "INTO" | "KEY" | "IS") => {}
                 Part::Node(n) => match n.name().unwrap_or_default() {
                     "fileName" => file = Some(self.file(&n)?),
@@ -1021,8 +1021,13 @@ impl Lowerer<'_> {
             self.can_lock(file, s)?;
         }
         let access = self.files[file].as_ref().and_then(|f| f.keyed.as_ref()).map(|k| k.access);
-        if on == Some(Reading::Previous) && self.keyed(file, s)?.is_some_and(|k| k.keys.is_empty()) {
-            return error(s, "not supported: READ PREVIOUS for a relative file, as cobc 3.2 reads wrong records there");
+        if on == Some(Reading::Previous) {
+            if let Some(f) = self.files[file].as_ref().filter(|f| f.keyed.is_none() && !self.rules.has_gnucobol_statuses) {
+                return error(s, format!("{} is a sequential file, and READ PREVIOUS is only for relative and indexed files (format 3 of HRLHLHPDFB03)", f.name));
+            }
+            if self.keyed(file, s)?.is_some_and(|k| k.keys.is_empty()) && self.rules.has_gnucobol_statuses {
+                return error(s, "not supported: READ PREVIOUS for a relative file, as cobc 3.2 reads wrong records there");
+            }
         }
         let by = match access {
             Some(Access::Random) if on.is_some() => return error(s, "NEXT and PREVIOUS are not possible with ACCESS MODE RANDOM"),

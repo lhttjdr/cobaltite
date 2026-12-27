@@ -1802,8 +1802,8 @@ pub unsafe extern "C" fn cbl_read(ctx: *mut Ctx, file: u32, areas: *const Areas,
     let size = ctx.meta.files[file as usize].shape.largest;
     let at = ctx.record(areas);
     let number = match by {
-        Reading::Key(_) | Reading::Previous => ctx.record_number(areas),
-        Reading::Next => None,
+        Reading::Key(_) => ctx.record_number(areas),
+        Reading::Next | Reading::Previous => None,
     };
     let area = bytes_mut(at, size as u64);
     let mut record = area.to_vec();

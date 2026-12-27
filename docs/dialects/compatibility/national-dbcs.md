@@ -469,7 +469,8 @@ primary key, where here the `FILE STATUS` is 21, and that in a relative file wit
 
 `READ PREVIOUS` is there for the indexed files of GnuCOBOL, with each key and with duplicates, and goes
 the same way as with cobc 3.2 after `START`, at both ends of the file, and mixed with `READ NEXT`.
-It is refused for relative files, as cobc 3.2 reads wrong records there.
+It is refused for relative files, as cobc 3.2 reads wrong records there. For Micro Focus see
+[READ PREVIOUS of Micro Focus](execution.md#read-previous-of-micro-focus).
 
 What locks do is only seen by another program which has the same file open. `cobaltite run` does not keep others
 out, and does not notice their locks: `LOCK MODE`, `SHARING`, `RETRY`, the phrases for locks and `UNLOCK` are

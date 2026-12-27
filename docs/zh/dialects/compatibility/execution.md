@@ -856,6 +856,23 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 
 程序中应当怎样设置，见[使用说明](../../using/input/README.md#一个运行两次打开的文件micro-focus)。
 
+## Micro Focus 的 READ PREVIOUS
+
+对 `ACCESS SEQUENTIAL` 或 `DYNAMIC` 的相对文件和索引文件，每个版本都执行 `READ ... PREVIOUS`（HRLHLHPDFB03）。`run`、编译后的程序和 Java 的行为相同。用于顺序文件或 `ACCESS RANDOM` 时是错误，因为只有 `READ` 的格式 3 有它。
+
+| 之前的语句 | 读到什么 |
+| --- | --- |
+| `OPEN` | 读不到：`AT END` 条件，状态 10 |
+| `START` | `START` 找到的记录；该记录已不存在时，为它前面的记录 |
+| 成功的 `READ` | 按同一个键，那条记录前面的一条 |
+| 因记录被锁定而得到 9/068 的 `READ` | 再次是同一条记录 |
+| 没有找到记录的 `READ` 或 `START` | 读不到：状态 46 |
+
+- **在文件开头**状态为 10。之后只能用 `READ NEXT`，而没有页面说明它读哪条记录。默认拒绝（`UFI038`）；`unguaranteed` 按同一个键读第一条记录。`START` 和按键的 `READ` 不受限制（[指南](../../using/input/README.md#从后往前读取文件micro-focus)）。再次 `READ PREVIOUS` 的状态为 46，其后的每个顺序 `READ` 也是 46。
+- **在文件末尾**，`READ NEXT` 得到状态 10 之后，`READ PREVIOUS` 和 `READ NEXT` 都不能用：状态 46（HRLHLPDF613U908）。要从最后一条记录往回读，请先用带 `LESS THAN OR EQUAL` 的 `START`，或按键 `READ`。
+- 候补键的**重复值**按相反的顺序读出。状态 02 表示按该键的下一条记录有相同的值（HRLHLPDF613U904）。对 `READ PREVIOUS` 也是指下一条，所以重复值中的第一条得到 02，最后一条得到 00。
+- **`RELATIVE KEY`** 得到该记录的编号。**锁**及其短语与 `READ NEXT` 相同（[记录锁](#micro-focus-的记录锁)）。
+
 ## 两个运行使用同一个 Micro Focus 相对文件或索引文件
 
 一个运行打开着相对文件或索引文件时，另一个运行不能打开它，除非双方都以 `INPUT` 打开：后者的 `OPEN` 状态为 9/065，文件不会有任何变化。因此任何运行都不会抹掉另一个运行写入的内容。无法加锁时，运行仍继续，会写入的运行发出警告。`run`、编译后的程序和 Java 相同，彼此之间也是如此。
@@ -1062,7 +1079,7 @@ JVM 翻译尚不读取文件处理器配置文件。`cobaltite-runtime` 的测�
 | 连接表达式（`&`） | ◐ 对 Micro Focus 和 GnuCOBOL，字面量和级别 78 常量的连接表达式：一个字面量，其值是它们依次相连，表意常量是一个字符，类别与其他操作数相同；不能把字母数字和国家字面量放在一起，不能有数字或带 `ALL` 的表意常量，对 Micro Focus 不能超过 160 个字符（HRLHLHCLANU014F006；cobc 3.2 接受更长的，`-std=mf` 下也是如此）。带其他操作数的属于托管 COBOL，会带理由拒绝：它用 `ToString` 或 `toString` 转换不是字符串的操作数（Visual COBOL 8.0 的 GUID-CF8F85BD，只有这一版这样说），这对 `PIC X` 项（保留或去掉尾部空格）或数字会给出什么，Visual COBOL 和 Enterprise Developer 3.0 至 11.0 的语言参考都没有说明；更早的手册只有字面量。它们会被解析，其中的名字会被检查 |
 | `SPECIAL-NAMES` 中的 `CLASS` | ✔ 字符为 ASCII 字符，其编号也是 ASCII 编号 |
 | `SPECIAL-NAMES` 中的 `NUMERIC SIGN` | ✔ 用于自身及所在组都没有 `SIGN` 子句的项。cobc 3.2 只接受 `TRAILING SEPARATE`；对 GnuCOBOL 不拒绝其他形式 |
-| `READ PREVIOUS` | ✔ 只适用于 GnuCOBOL 的索引文件，参见上文 |
+| `READ PREVIOUS` | ✔ 适用于 [Micro Focus](#micro-focus-的-read-previous) 的相对文件和索引文件，以及 GnuCOBOL 的索引文件（参见上文） |
 | `LOCK MODE`、`SHARING`、`UNLOCK` 以及与锁有关的短语 | ◐ 适用于 GnuCOBOL（不起作用），以及 Micro Focus 中只打开一次的文件（[LOCK MODE 和 SHARING](#micro-focus-的-lock-mode-和-sharing)）和一个运行单元的相对文件与索引文件之间（[记录锁](#micro-focus-的记录锁)） |
 | 调试行、`USE FOR DEBUGGING`、`DEBUG-ITEM` | ✔ 对 IBM 只适用于过程，与其手册相同。对 GnuCOBOL 和标准也适用于数据项和文件，但不包括 cobc 略过数据项的地方：`STRING`、`UNSTRING`、`INSPECT`、`ACCEPT`、`CALL`、`INTO` 以及 `ADD` 或 `SUBTRACT CORRESPONDING` 所改变的内容，除非是 `ALL REFERENCES`；以及在后一种情况下 `INTO`、`FROM`、`RELEASE`、`SORT` 的键，以及 `PERFORM` 中 `UNTIL` 以外的短语。也不适用于数据项的一部分，也不适用于其他说明性过程中 |
 | 用于文件错误的说明性过程：`USE AFTER ERROR` | ✔ 不适用于 `USING` 和 `GIVING` 的文件 |

@@ -3,12 +3,12 @@
 //! crates/cobaltite-interp/tests/run_time_names_in_source_encoding.rs and in the tests of
 //! `cobaltite_runtime::files`; those for UFI016 to UFI018 and UFI023 in crates/cobaltite-interp/tests/mf_assign_printer.rs,
 //! those for UFI019 to UFI022 in crates/cobaltite-interp/tests/mf_pipes.rs, those for UFI024, UFI025, UFI028 and UFI030 in mf_one_path.rs, and
-//! those for UFI033 to UFI037 in mf_record_locks.rs there.
+//! those for UFI033 to UFI038 in mf_record_locks.rs there.
 
 use cobaltite_rules::unspecified::{registry, Decision, Level, Policy, Why};
 
 /// The points of files.
-const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024", "UFI025", "UFI028", "UFI030", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037"];
+const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024", "UFI025", "UFI028", "UFI030", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038"];
 
 #[test]
 fn file_points_are_those_of_the_list() {
@@ -148,6 +148,23 @@ fn output_with_sharing_point_hrlhlhpdfa07() {
         policy.take(&format!("UFI025={}", level.name())).unwrap();
         match registry().decide("UFI025", &policy) {
             Decision::Accept { value, .. } => assert!(accepted && value == "locked", "{level}: {value}"),
+            Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{}", r.text),
+        }
+    }
+}
+
+/// UFI038, which record READ NEXT reads after READ PREVIOUS was at the start of the file (HRLHLHPDFB03): of Micro Focus, so `measured` does not accept it;
+/// `unguaranteed` takes the first one.
+#[test]
+fn read_next_before_the_first_record_hrlhlhpdfb03() {
+    let p = registry().point("UFI038").unwrap();
+    assert_eq!((p.scope.as_str(), p.name.as_str(), p.measured.is_empty()), ("MF", "unspecified.files.read-next-before-first-record", true));
+    assert!(p.searched.contains("HRLHLHPDFB03") && p.searched.contains("docs/evidence/README.md#mf-read-previous"), "{}", p.searched);
+    for (level, accepted) in [(Level::Refuse, false), (Level::Measured, false), (Level::Unguaranteed, true)] {
+        let mut policy = Policy::default();
+        policy.take(&format!("UFI038={}", level.name())).unwrap();
+        match registry().decide("UFI038", &policy) {
+            Decision::Accept { value, .. } => assert!(accepted && value == "first-record", "{level}: {value}"),
             Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{}", r.text),
         }
     }

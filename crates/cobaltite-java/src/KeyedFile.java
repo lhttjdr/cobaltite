@@ -195,6 +195,8 @@ final class KeyedFile extends CobolFile {
     private String lastRead;
     /** What is decided at the point UFI028, or UFI030 in GnuCOBOL, or null where no other file can delete a record of this one. */
     private String[] pointOfDeleted;
+    /** [MF] What is decided at the point UFI038, or null where no program reads this file by READ PREVIOUS. */
+    private String[] pointOfFirst;
     private String lastWritten;
     private long number;
     /** The length of the next record for a file which keeps all of the area. */
@@ -276,6 +278,12 @@ final class KeyedFile extends CobolFile {
      */
     KeyedFile whenDeleted(String... point) {
         pointOfDeleted = point;
+        return this;
+    }
+
+    /** [MF] What is decided at the point UFI038, in the same way, for READ NEXT after READ PREVIOUS found no record before the first one. */
+    KeyedFile beforeFirst(String... point) {
+        pointOfFirst = point;
         return this;
     }
 
@@ -1218,12 +1226,21 @@ final class KeyedFile extends CobolFile {
         } else if (state == Reading.LOST
                 || (isForward ? state == Reading.NOT_FOUND || state == Reading.ENDED_NEXT
                         : state == Reading.OPENED_ENDED || state == Reading.ENDED_PREVIOUS)) {
+            // [MF] After a READ which failed without being at the end nothing is read on, in either direction (HRLHLPDF613U908).
+            if (!knowsPosition()) {
+                state = Reading.LOST;
+            }
             result = "46";
         } else {
             Entry found = isForward ? after() : before();
+            // [MF] The page has READ NEXT follow then, and does not tell which record it reads (HRLHLHPDFB03).
+            if (found != null && isForward && !isGnuCobol && (state == Reading.OPENED_ENDED || state == Reading.ENDED_PREVIOUS)) {
+                decideFirst(pointOfFirst);
+            }
             if (found == null) {
                 boolean isOpened = state == Reading.OPENED || state == Reading.OPENED_ENDED;
-                state = !knowsPosition() ? Reading.LOST
+                // [MF] After READ PREVIOUS found none, READ NEXT may follow (HRLHLHPDFB03).
+                state = !knowsPosition() && isForward ? Reading.LOST
                         : isOpened && !isForward ? Reading.OPENED_ENDED
                         : isForward ? Reading.ENDED_NEXT : Reading.ENDED_PREVIOUS;
                 result = "10";
