@@ -204,20 +204,19 @@ fn dialect_dosvs_without_page_in_2_1_and_2_2_guid_890698bf() {
 }
 
 /// HRCDRHCDIRB3: in 2.1 to 2.3 Update 2 the page of the dialects of COBOL/370 names them COB370, COB371 and COB372, the list
-/// of the DIALECT page of 2.1 to 2.3 (HRCDRHCDIR2P) COBOL370; both names give the list, which sets COBFSTATCONV and is refused
+/// of the DIALECT page of 2.1 to 2.3 (HRCDRHCDIR2P) COBOL370; both names give the list, which sets INDD and is refused
 /// by it. From 3.0 on the page names them COBOL370 to COBOL372, and COB370 is refused for its name.
 #[test]
 fn dialect_cob370_names_hrcdrhcdirb3() {
     let program = |dialect: &str| fixed(&format!("DIALECT\"{dialect}\""), "01 N PIC 9 VALUE 7.", "    DISPLAY N");
-    let cobfstatconv = "as it sets COBFSTATCONV: not supported: the option COBFSTATCONV";
     for syntax in ["MF:VC-2.1", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:LEVEL-18"] {
         for dialect in ["COB370", "COB371", "COB372", "COBOL370", "COBOL371", "COBOL372"] {
-            refused(at(&program(dialect), syntax), &format!("not supported: the option DIALECT\"{dialect}\", {cobfstatconv}"));
+            refused(at(&program(dialect), syntax), &format!("not supported: the option DIALECT\"{dialect}\", as it sets INDD"));
         }
     }
     for syntax in ["MF:VC-3.0", "MF:VC-5.0", "MF"] {
         refused(at(&program("COB370"), syntax), "not supported: the option DIALECT\"COB370\", which is the name of the dialect on its page in Enterprise Developer 2.1 to 2.3 Update 2 only (HRCDRHCDIRB3)");
-        refused(at(&program("COBOL370"), syntax), &format!("not supported: the option DIALECT\"COBOL370\", {cobfstatconv}"));
+        refused(at(&program("COBOL370"), syntax), &format!("not supported: the option DIALECT\"COBOL370\", as it sets HOSTFD"));
     }
 }
 

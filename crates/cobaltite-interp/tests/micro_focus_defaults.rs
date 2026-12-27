@@ -54,7 +54,7 @@ fn refused(programs: Result<Vec<cobaltite_ir::Program>, Vec<String>>, expected: 
 
 /// HRCDRHCDIRC9: the default is NOPRESERVECASE, "or PRESERVECASE if the DIALECT"ENTCOBOL" compiler directive is set",
 /// on the pages of Enterprise Developer 2.1, 2.2, 2.2 Update 1, 2.2 Update 2 and 2.3; PRESERVECASE from 2.3 Update 1 on.
-/// DIALECT"ENTCOBOL" is refused here in any case (it sets COBFSTATCONV).
+/// DIALECT"ENTCOBOL" is refused here in any case (it sets INDD).
 /// So there the data names of XML GENERATE are upper case unless PRESERVECASE is given, and PROPERTY, refused with
 /// NOPRESERVECASE, is refused by default (JSON GENERATE, refused with it too, is no statement before level 19). Levels 16 and 17 are 2.2 and 2.2 Update 1; level 18
 /// alone stands for 2.3 Update 2.

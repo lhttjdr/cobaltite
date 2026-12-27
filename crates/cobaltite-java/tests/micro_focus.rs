@@ -1603,6 +1603,108 @@ fn where_the_handler_file_is_bkfhfhcnfgu002() {
     assert!(failures.is_empty(), "{failures}");
 }
 
+/// COBFSTATCONV (HRCDRHCDIR1W) in Java as in the interpreter (`file_status_conversion_hrcdrhcdir1w_bkfhfhfstas007` there): the
+/// module which the environment variable COBFSTATCONV names is not called, so the run is refused before its first statement
+/// where the variable is set, and where a program sets it (fhstat 4.6.1 of Object COBOL 4.1); without it the statuses are those
+/// there are. CONVERTSTATUS of extfh.cfg is refused with and without the directive (HRFLRHEXFH0V, BKFHFHFSTAS007).
+#[test]
+fn file_status_conversion_hrcdrhcdir1w_bkfhfhfstas007() {
+    let program = |set: &str, name: &str, more: &str| {
+        let procedure = format!("{more}OPEN INPUT F DISPLAY S STOP RUN.");
+        set.to_string() + &with_files(name, "SELECT F ASSIGN TO 'none.dat' FILE STATUS S.", "FD F.\n01 R PIC X(10).", "01 S PIC XX.", &procedure)
+    };
+    let sets = "DISPLAY 'COBFSTATCONV' UPON ENVIRONMENT-NAME DISPLAY 'hoststat' UPON ENVIRONMENT-VALUE ";
+    let with = "$SET COBFSTATCONV\n";
+    // Without the variable: the same as the interpreter. A program without the directive can set it.
+    let groups = [vec![program(with, "SCONV", "")], vec![program("", "SCONVN", sets)]];
+    check_groups_by("mf-status-conversion", &groups, &[], Dialect::MicroFocus);
+    // The runner tells on standard error why a program stopped.
+    let run = |groups: &[Vec<String>], env: &[(&str, &str)]| common::java_run_with("mf-status-converter", groups, Dialect::MicroFocus, env).1;
+    let told = |name: &str| format!("not supported: the environment variable COBFSTATCONV is hoststat, and {name} was compiled with the directive COBFSTATCONV: the module which the variable names converts the file statuses (HRCDRHCDIR1W, BKFHFHFSTAS007), and it is not called here; unset the variable, or compile with NOCOBFSTATCONV");
+    let variable = [("COBFSTATCONV", "hoststat")];
+    let failures = run(&[vec![program(with, "SCONV", "")]], &variable);
+    assert!(failures.contains(&told("SCONV")), "{failures}");
+    // Also where only another program of the run has it, and where the program sets the variable.
+    let failures = run(&[vec![program("", "SCONVM", ""), program(with, "SCONVO", "")]], &variable);
+    assert!(failures.contains(&told("SCONVO")), "{failures}");
+    let failures = run(&[vec![program(with, "SCONVS", sets)]], &[]);
+    assert!(failures.contains(&told("SCONVS")), "{failures}");
+    assert_eq!(run(&[vec![program("", "SCONVP", "")]], &variable), "");
+    // A program translated separately from the one which starts the run asks for itself, at its start.
+    let class = translated_together(&[program(with, "SCONV", "")], Dialect::MicroFocus).unwrap().remove(0);
+    assert_eq!(class.source.matches("Cobol.Environment.convertsFileStatus(\"SCONV\");").count(), 2, "{}", class.source);
+    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-status-extfh-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    for (line, why) in [
+        ("CONVERTSTATUS=hoststat", "as what CONVERTSTATUS does is not done here (HRFLRHEXFH0V)"),
+        ("ConvertStatus=hoststat", "as ConvertStatus is no option of the file handler configuration file of Visual COBOL 2.3 (HRFLRHEXFH0P)"),
+    ] {
+        let file = folder.join("status.cfg");
+        std::fs::write(&file, format!("[XFH-DEFAULT]\n{line}\n")).unwrap();
+        let file = file.display().to_string().replace('\\', "/");
+        for set in [with, ""] {
+            let failures = run(&[vec![program(set, "SCONVF", "")]], &[("EXTFH", file.as_str())]);
+            assert!(failures.contains(&format!("not supported: the line \"{line}\" of the file handler configuration file {file}, {why}")), "{failures}");
+        }
+    }
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// COBFSTATCONV (HRCDRHCDIR1W) in a program which is started without the main of a translated program, here by Java code, as one
+/// translated separately is: `run` asks for the variable, of the computer and of the description of the input, before the
+/// first statement. With main the description counts too.
+#[test]
+fn file_status_conversion_without_main_hrcdrhcdir1w() {
+    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-status-driver-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    let program = |set: &str, name: &str| format!("{set}{}", source(name, "", "DISPLAY 'RAN' STOP RUN."));
+    let mut names = Vec::new();
+    for (set, name) in [("$SET COBFSTATCONV\n", "SCDRIVE"), ("", "SCPLAIN")] {
+        let classes = translated_together(&[program(set, name)], Dialect::MicroFocus).unwrap();
+        let class = classes[0].name.as_str();
+        let driver = format!(
+            "public class {class}Driver {{\n    public static void main(String[] args) {{\n        try {{\n            new {class}().run();\n        }} catch (Cobol.StopRun stop) {{\n        }} catch (RuntimeException e) {{\n            System.out.flush();\n            System.err.println(e.getMessage());\n            System.exit(3);\n        }}\n    }}\n}}\n"
+        );
+        // Each class of the runtime has the same text for both.
+        for (name, text) in classes.iter().map(|c| (c.name.as_str(), c.source.as_str())).chain(cobaltite_java::runtime(&classes)) {
+            std::fs::write(folder.join(format!("{name}.java")), text).unwrap();
+        }
+        std::fs::write(folder.join(format!("{class}Driver.java")), driver).unwrap();
+        names.push(class.to_string());
+    }
+    let files: Vec<_> = std::fs::read_dir(&folder).unwrap().map(|e| e.unwrap().file_name()).collect();
+    let made = std::process::Command::new("javac").args(common::JAVAC_FLAGS).args(["-encoding", "UTF-8"]).args(&files).current_dir(&folder).output().unwrap();
+    assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+    for (name, value) in [("named", "\"hoststat\""), ("empty", "\"\""), ("unset", "false")] {
+        std::fs::write(folder.join(format!("{name}.toml")), format!("format = 1\nenvironment = {{ COBFSTATCONV = {value} }}\n")).unwrap();
+    }
+    let run = |class: &str, variable: Option<&str>, description: Option<&str>| {
+        let mut java = std::process::Command::new("java");
+        java.args(common::JAVA_FLAGS).args(["-cp", "."]).arg(class).current_dir(&folder).stdin(std::process::Stdio::null());
+        java.env_remove("COBALTITE_INPUT").env_remove("COBFSTATCONV").env_remove("EXTFH").env_remove("COBDIR").env_remove("COBCONFIGJVM");
+        java.envs(variable.map(|v| ("COBFSTATCONV", v))).envs(description.map(|d| ("COBALTITE_INPUT", format!("{d}.toml"))));
+        let out = java.output().unwrap();
+        let text = |bytes: &[u8]| String::from_utf8_lossy(bytes).replace("\r\n", "\n");
+        (out.status.code(), text(&out.stdout), text(&out.stderr))
+    };
+    let told = "not supported: the environment variable COBFSTATCONV is hoststat, and SCDRIVE was compiled with the directive COBFSTATCONV: ";
+    for class in [names[0].clone(), format!("{}Driver", names[0])] {
+        for (variable, description) in [(Some("hoststat"), None), (None, Some("named")), (Some(""), Some("named")), (Some("hoststat"), Some("unset"))] {
+            let (code, out, errors) = run(&class, variable, description);
+            assert!(code != Some(0) && out.is_empty() && errors.contains(told), "{class} {variable:?} {description:?}: {code:?} {out:?} {errors}");
+        }
+        for (variable, description) in [(None, None), (Some(""), None), (None, Some("empty")), (None, Some("unset"))] {
+            assert_eq!(run(&class, variable, description), (Some(0), "RAN\n".into(), String::new()), "{class} {variable:?} {description:?}");
+        }
+    }
+    // Without the directive no module is asked for.
+    for class in [names[1].clone(), format!("{}Driver", names[1])] {
+        assert_eq!(run(&class, Some("hoststat"), Some("named")), (Some(0), "RAN\n".into(), String::new()), "{class}");
+    }
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
 /// ASSIGN TO DYNAMIC: the value of the data item is the name of the file (HRLHLHPDF209; BKFHFHNAMES005,
 /// HHFLCHNAME02 of Enterprise Developer 11.0), the same in Java as in the interpreter.
 #[test]

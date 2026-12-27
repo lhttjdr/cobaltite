@@ -770,6 +770,7 @@ fn program<'a>(
         rules,
         windows: l.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows),
         native_floating_point: l.program.settings.native_floats,
+        converts_file_status: l.program.settings.converts_file_status,
         configuration_edition: cobaltite_runtime::configuration::Edition::of(l.program.settings.rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:"))),
         oracle: l.oracle,
         unspecified: l.program.settings.rules.unspecified.clone(),

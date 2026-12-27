@@ -673,7 +673,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 尚未迁移：高于产品级别的 MF"n"（清单 `UDI002`，由语法在严格模式下拒绝，策略到不了那里），以及 `UDI053` 到 `UDI058` 的运行时调优参数（配置文件在没有策略的情况下读取）。
   - 测试：`directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir90_hrcdrhcdir35_guid_757fb533`（`crates/cobaltite-interp/tests/micro_focus_defaults.rs`）、`options_no_manual_settles_udi009_udi059_sc27_8714_03_p388`（`crates/cobaltite-interp/tests/options.rs`）、`command_line_linkage_refused_hrcdrhcdir1t`（`crates/cobaltite-interp/tests/ebcdic.rs`）、`literal_value_size_then_p64_hrcdrhcdir47`（`crates/cobaltite-interp/tests/micro_focus.rs`）、`crates/cobaltite-interp/tests/micro_focus_dbcs.rs` 中的 `UDI006`、`check_refuses_directives_no_page_tells_udi031_hrcdrhcdir90_udi009_sc27_8714_03`（`apps/cobaltite-cli/tests/unspecified.rs`）。
 - `UDI061` 到 `UDI068`（台账 T0496，MF）：因页面说明不足而拒绝、但此前没有点的指令。与 `UDI003` 到 `UDI040` 相同：没有可采用的值，所以所有级别都在读取指令的地方拒绝，什么都不执行，`check` 给出 `unspecified` 类的错误。
-  - `UDI061`：PERFORM-TYPE"MVS"，只有 DIALECT"MVS" 的页面提到它（HRCDRHCDIRB8；HRCDRHCDIR53 没有 MVS）。所以 DIALECT"MVS" 仍被拒绝，最先因为 `COBFSTATCONV`。
+  - `UDI061`：PERFORM-TYPE"MVS"，只有 DIALECT"MVS" 的页面提到它（HRCDRHCDIRB8；HRCDRHCDIR53 没有 MVS）。所以 DIALECT"MVS" 仍被拒绝，最先因为 `FLAG"MVS"` 下的 `FLAGAS"S"`（`UDI003`）。
   - `UDI062`：不带数的 DBCS（HRCDRHCDIR2I 给出 1、2 或 3）。
   - `UDI063` 和 `UDI064`：OOCTRL(-F) 和 OOCTRL(+G)（HRCDRHCDIR4U），见 [oo-micro-focus.md](dialects/compatibility/oo-micro-focus.md#ooctrl)。
   - `UDI065`：在 DBSPACE"MIXED" 之后设置 DBSPACE 的指令，例如 NCHAR"2" 或 SAA（HRCDRHCDIR2J）。

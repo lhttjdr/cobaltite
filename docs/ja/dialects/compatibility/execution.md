@@ -1138,7 +1138,7 @@ COBOL 3.2（`MF:COBOL-3.2`）には上の 53 のチューナーではなく、�
 - 記述の形式が他と異なるプログラムは、EXTERNAL ファイルの記述の他の違いと同じく、呼ばれたときに拒否します（`external-idxformat-differs-mf`）。`"0"`、`"8"`、指令なしは同じ形式とみなします（`external-idxformat-same-mf`）。
 - 調べたもの：EXTERNAL 句（HRLHLHPDF409）はファイル処理のマニュアルを参照させ、ファイル管理記述項（HRLHLHPDF209）は同じでなければならない句だけを挙げています。[検索記録](../../evidence/README.md)の T0430 の節を参照してください。
 
-JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、今のところ `WRITETHRU` だけを読みます。`cobaltite-runtime` のテスト `options_of_the_list_hrflrhexfh0p`、`lines_of_the_file_guid_040699e3`、`where_the_file_is_bkfhfhcnfgu002`、`cobaltite-interp` の `index_format_hrcdrhcdir3n`、`cobaltite-cli` のコンパイル テストの `extfh-idxformat-mf`、`extfh-idxformat-sort-mf`、`extfh-idxformat-none-mf`、`extfh-idxformat-given-mf`、上の 5 つの EXTERNAL と GLOBAL のケース、`extfh-option-mf`（インタープリターとネイティブ コード）がこれを固定します。
+JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、今のところ `WRITETHRU` と `CONVERTSTATUS` だけを読みます。`cobaltite-runtime` のテスト `options_of_the_list_hrflrhexfh0p`、`lines_of_the_file_guid_040699e3`、`where_the_file_is_bkfhfhcnfgu002`、`cobaltite-interp` の `index_format_hrcdrhcdir3n`、`cobaltite-cli` のコンパイル テストの `extfh-idxformat-mf`、`extfh-idxformat-sort-mf`、`extfh-idxformat-none-mf`、`extfh-idxformat-given-mf`、上の 5 つの EXTERNAL と GLOBAL のケース、`extfh-option-mf`（インタープリターとネイティブ コード）がこれを固定します。
 
 ## 実行できるもの
 

@@ -880,6 +880,39 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
            END-IF
 ```
 
+<a id="converted-file-statuses"></a>
+## 转换文件状态（Micro Focus）
+
+Micro Focus 可以把文件状态交给一个模块（例如 `hoststat`），由它改成大型机的状态。Cobaltite 不调用这样的模块。指定了模块的运行会停止，退出码为 3：如果运行开始时就已指定模块，则在第一条语句之前停止。如果由程序自己设定该变量，则在该语句处停止。单独翻译的 Java 程序在被调用时使运行停止。规则见[指令 COBFSTATCONV](../../dialects/compatibility/option-effects.md#cobfstatconv)。
+
+**`extfh.cfg` 中的一行。** 它会使读取该文件的每次运行停止，翻译成 Java 的程序和没有该指令的程序也一样：
+
+```ini
+[XFH-DEFAULT]
+CONVERTSTATUS=hoststat
+```
+
+消息是 `not supported: the line "CONVERTSTATUS=hoststat" of the file handler configuration file extfh.cfg, as what CONVERTSTATUS does is not done here (HRFLRHEXFH0V)`。请删去这一行，或用 `EXTFH` 指定另一个文件。
+
+**环境变量 `COBFSTATCONV`。** 如果运行中有用指令 `COBFSTATCONV` 编译的程序，它会使该运行停止。消息例如 `not supported: the environment variable COBFSTATCONV is hoststat, and PAYROLL was compiled with the directive COBFSTATCONV: the module which the variable names converts the file statuses (HRCDRHCDIR1W, BKFHFHFSTAS007), and it is not called here; unset the variable, or compile with NOCOBFSTATCONV`。有两种办法继续：
+
+- 取消该变量，或把它设为空。
+- 不用该指令编译程序。如果该指令来自源程序之外，例如 `cobol.dir`，请在源程序的第一行写：
+
+```cobol
+      $SET NOCOBFSTATCONV
+```
+
+输入描述的 `environment` 中有该变量时，它同样起作用。像下面这样写成 `false`，表示描述没有指定模块。这并不取消计算机自身的变量：只要那个变量有内容，运行仍会停止，所以也要取消它。
+
+```toml
+format = 1
+other-files = "environment"
+environment = { COBFSTATCONV = false }
+```
+
+此后程序得到 Micro Focus 的状态，例如文件正在使用时的 9/065。如果程序检查的是大型机的状态，请修改这些地方。
+
 ## 从后往前读取文件（Micro Focus）
 
 `READ ... PREVIOUS` 从后往前读取相对文件和索引文件。在文件开头，它执行 `AT END`。如果程序此后用 `READ NEXT` 从前往后读，运行会以退出码 3 结束，消息是 `not supported: READ NEXT of the file CUSTOMERS after READ PREVIOUS found no record before the first one`，因为没有手册说明它读哪条记录。有两种办法继续：

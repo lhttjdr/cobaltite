@@ -2539,6 +2539,78 @@ fn the_full_disk_of_the_guide_bkfhfhfstas008_hrcdrhcdir7d_hrerrhrerr09() {
     });
 }
 
+/// Converted file statuses as the user guide has them, in its three languages: a run whose `extfh.cfg` has CONVERTSTATUS (HRFLRHEXFH0V), or whose
+/// variable COBFSTATCONV names a module for a program with the directive of that name (HRCDRHCDIR1W), stops before it does anything, with the
+/// messages which the guide has. It runs with the statuses of Micro Focus once the line is gone, and once the variable is not set or the program
+/// has the $SET of the guide.
+#[test]
+fn converted_statuses_of_the_guide_hrcdrhcdir1w_hrflrhexfh0v() {
+    let place = Place::new("converted-guide");
+    let of_extfh = "not supported: the line \"CONVERTSTATUS=hoststat\" of the file handler configuration file extfh.cfg, as what CONVERTSTATUS does is not done here (HRFLRHEXFH0V)";
+    let of_variable = "not supported: the environment variable COBFSTATCONV is hoststat, and T was compiled with the directive COBFSTATCONV: the module which the variable names converts the file statuses (HRCDRHCDIR1W, BKFHFHFSTAS007), and it is not called here; unset the variable, or compile with NOCOBFSTATCONV";
+    let guide = |language: &str| {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../docs/{language}using/input/README.md"));
+        let text = fs::read_to_string(path).unwrap().replace("\r\n", "\n");
+        let section = text.split("<a id=\"converted-file-statuses\"></a>").nth(1).expect("the section on converted file statuses").split("\n## ").nth(1).unwrap();
+        for message in [of_extfh.to_string(), of_variable.replace("and T was", "and PAYROLL was")] {
+            assert!(section.contains(&format!("`{message}`")), "{language}: {message}");
+        }
+        let block = |kind: &str| section.split(&format!("```{kind}\n")).nth(1).unwrap().split("\n```").next().unwrap().to_string();
+        (block("ini"), block("cobol"), block("toml"))
+    };
+    let example = guide("");
+    assert!(["zh/", "ja/"].iter().all(|l| guide(l) == example));
+    let (configuration, set, unset) = example;
+    // The guide has the description which names no module.
+    let description = unset.replace("COBFSTATCONV = false", "COBFSTATCONV = \"hoststat\"");
+    assert_ne!(description, unset);
+    let program = |head: &str| source(head, "SEQUENTIAL", "DISPLAY 'BEFORE' OPEN INPUT F PERFORM TELL");
+    parallel::each(&ways(), || (), |_, &way| {
+        let folder = place.data(&format!("data-{way:?}"), None);
+        let [with, by_guide, without] = ["$SET COBFSTATCONV", set.trim(), ""].map(|head| Program::new(head, &program(head), "MF", way));
+        let ran = |program: &Program, variable: Option<&str>, described: Option<&str>| {
+            let mut c = program.command(&folder);
+            c.env_remove("COBFSTATCONV").envs(variable.map(|v| ("COBFSTATCONV", v)));
+            if let Some(text) = described {
+                let file = folder.join("input.toml");
+                fs::write(&file, text).unwrap();
+                match way {
+                    Way::Run => c.arg("--input").arg(&file),
+                    Way::Compiled | Way::Java => c.env("COBALTITE_INPUT", &file),
+                };
+            }
+            let o = output_of(c.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap());
+            let text = |b: &[u8]| String::from_utf8_lossy(b).replace("\r\n", "\n");
+            (o.status.code(), text(&o.stdout), text(&o.stderr))
+        };
+        let refuses = |program: &Program, variable: Option<&str>, described: Option<&str>, told: &str| {
+            let (code, out, errors) = ran(program, variable, described);
+            assert_eq!((code, out.as_str()), (Some(3), ""), "{way:?}, {variable:?}, {described:?}: {errors}");
+            assert!(errors.contains(told), "{way:?}, {variable:?}, {described:?}: {errors}");
+        };
+        let runs = |program: &Program, variable: Option<&str>, described: Option<&str>| {
+            let (code, out, errors) = ran(program, variable, described);
+            assert_eq!((code, out.as_str()), (Some(0), "BEFORE\n35\n"), "{way:?}, {variable:?}, {described:?}: {errors}");
+        };
+        fs::write(folder.join("extfh.cfg"), format!("{configuration}\n")).unwrap();
+        for program in [&with, &by_guide, &without] {
+            refuses(program, None, None, of_extfh);
+        }
+        fs::remove_file(folder.join("extfh.cfg")).unwrap();
+        refuses(&with, Some("hoststat"), None, of_variable);
+        refuses(&with, None, Some(&description), of_variable);
+        // `false` in the description does not take back the variable of the computer.
+        refuses(&with, Some("hoststat"), Some(&unset), of_variable);
+        runs(&with, None, None);
+        runs(&with, Some(""), None);
+        runs(&with, None, Some(&unset));
+        for program in [&by_guide, &without] {
+            runs(program, Some("hoststat"), None);
+            runs(program, None, Some(&description));
+        }
+    });
+}
+
 /// With WRITETHROUGH each change is in the file as soon as its statement has ended, so also when the run is killed. It is for the files whose
 /// SELECT is after it: "use $SET statements in your source so that the directive is in effect only for the part of the source containing the
 /// file's SELECT statement" (deo1742953124871, HRCDRHCDIR7D). A file without it has nothing yet.

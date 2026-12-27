@@ -16,11 +16,42 @@ pub struct Changed {
     /// What DISPLAY UPON ENVIRONMENT-NAME had.
     name: Option<Vec<u8>>,
     variables: BTreeMap<Vec<u8>, Vec<u8>>,
+    /// [MF] The first program of the run which was compiled with COBFSTATCONV: see [`refuse_status_converter`].
+    converts_file_status: Option<String>,
 }
 
 impl Default for Changed {
     fn default() -> Changed {
-        Changed { next: 1, line: None, name: None, variables: BTreeMap::new() }
+        Changed { next: 1, line: None, name: None, variables: BTreeMap::new(), converts_file_status: None }
+    }
+}
+
+/// [MF] The environment variable which names the module that converts the file statuses of the programs compiled with the
+/// directive of the same name (HRCDRHCDIR1W).
+const STATUS_CONVERTER: &str = "COBFSTATCONV";
+
+/// Why a run with `program`, compiled with COBFSTATCONV, cannot have `module` in the variable.
+fn status_converter(program: &str, module: &[u8]) -> String {
+    format!(
+        "not supported: the environment variable COBFSTATCONV is {}, and {program} was compiled with the directive COBFSTATCONV: the \
+         module which the variable names converts the file statuses (HRCDRHCDIR1W, BKFHFHFSTAS007), and it is not called here; \
+         unset the variable, or compile with NOCOBFSTATCONV",
+        String::from_utf8_lossy(module)
+    )
+}
+
+/// [MF] Refuses a run, before its first statement, whose first program compiled with COBFSTATCONV is `converts`, where the
+/// environment variable COBFSTATCONV is set: the module which it names converts the file statuses (HRCDRHCDIR1W;
+/// BKFHFHFSTAS007 of Enterprise Developer 11.0), and is not called here. Without the variable no module is called (fhstat 4.6.1
+/// of Object COBOL 4.1). It counts too where `described`, the `environment` of a description of the input, has it. To be asked
+/// after the run-time configuration file is read, whose `setenv` can set it.
+pub fn refuse_status_converter(converts: Option<&str>, described: Option<&BTreeMap<String, Option<String>>>) -> Result<(), String> {
+    let Some(program) = converts else { return Ok(()) };
+    let given = described.into_iter().flatten().find(|(name, _)| is_same_variable(name, STATUS_CONVERTER)).and_then(|(_, value)| value.as_ref());
+    let is_set = |module: &Vec<u8>| !module.is_empty();
+    match os_variable(STATUS_CONVERTER.as_bytes())?.filter(is_set).or_else(|| given.map(|value| value.clone().into_bytes()).filter(is_set)) {
+        Some(module) => Err(status_converter(program, &module)),
+        None => Ok(()),
     }
 }
 
@@ -101,6 +132,12 @@ pub fn shown_os_name(bytes: &[u8], decode: impl FnOnce(&[u8]) -> Result<String, 
 }
 
 impl Changed {
+    /// For a run whose first program compiled with COBFSTATCONV is `converts`: a program which sets the variable of that name
+    /// is refused, as [`refuse_status_converter`] does for one which is set when the run starts.
+    pub fn of_run(converts: Option<String>) -> Changed {
+        Changed { converts_file_status: converts, ..Changed::default() }
+    }
+
     /// The value of the variable of these bytes which a program has set, if one has.
     pub fn set_by_program(&self, name: &[u8]) -> Option<&[u8]> {
         self.variables.get(&key(name)).map(Vec::as_slice)
@@ -193,7 +230,53 @@ impl Changed {
         if surroundings == Surroundings::GnuCobol {
             value.truncate(value.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1));
         }
+        if let Some(program) = self.converts_file_status.as_deref().filter(|_| !value.is_empty() && key(name) == key(STATUS_CONVERTER.as_bytes())) {
+            return Err(status_converter(program, &value));
+        }
         self.variables.insert(key(name), value);
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// fhstat 4.6.1 of Object COBOL 4.1: the variable COBFSTATCONV can be set while the program runs. A run with a program
+    /// compiled with COBFSTATCONV (HRCDRHCDIR1W) is refused there, any other one can set it, and any run another variable.
+    #[test]
+    fn a_status_converter_set_by_a_program_hrcdrhcdir1w() {
+        let set = |converts: Option<&str>, name: &str, value: &str| {
+            let mut changed = Changed::of_run(converts.map(str::to_string));
+            changed.set_variable_of(name.as_bytes(), name, value.as_bytes().to_vec(), Surroundings::MicroFocus)?;
+            Ok::<_, String>(changed.set_by_program(name.as_bytes()).map(<[u8]>::to_vec))
+        };
+        let why = set(Some("PAY"), "COBFSTATCONV", "hoststat").unwrap_err();
+        assert!(why.starts_with("not supported: the environment variable COBFSTATCONV is hoststat, and PAY was compiled with the directive COBFSTATCONV: "), "{why}");
+        assert_eq!(set(Some("PAY"), "cobfstatconv", "hoststat").is_err(), cfg!(windows));
+        assert_eq!(set(Some("PAY"), "COBFSTATCONV", ""), Ok(Some(Vec::new())));
+        assert_eq!(set(Some("PAY"), "OTHER", "x"), Ok(Some(b"x".to_vec())));
+        assert_eq!(set(None, "COBFSTATCONV", "hoststat"), Ok(Some(b"hoststat".to_vec())));
+        assert_eq!(refuse_status_converter(None, None), Ok(()));
+    }
+
+    /// The variable COBFSTATCONV (HRCDRHCDIR1W) in the `environment` of a description of the input names a module as that of the
+    /// computer does: refused with a program compiled with COBFSTATCONV, and nothing where it is empty or not set.
+    #[test]
+    fn a_status_converter_of_the_description_hrcdrhcdir1w() {
+        let asked = |converts: Option<&str>, name: &str, value: Option<&str>| {
+            refuse_status_converter(converts, Some(&BTreeMap::from([(name.to_string(), value.map(str::to_string))])))
+        };
+        let why = asked(Some("PAY"), "COBFSTATCONV", Some("hoststat")).unwrap_err();
+        assert!(why.starts_with("not supported: the environment variable COBFSTATCONV is hoststat, and PAY was compiled with the directive COBFSTATCONV: "), "{why}");
+        assert_eq!(asked(Some("PAY"), "cobfstatconv", Some("hoststat")).is_err(), cfg!(windows));
+        for (converts, name, value) in [
+            (Some("PAY"), "COBFSTATCONV", Some("")),
+            (Some("PAY"), "COBFSTATCONV", None),
+            (Some("PAY"), "OTHER", Some("hoststat")),
+            (None, "COBFSTATCONV", Some("hoststat")),
+        ] {
+            assert_eq!(asked(converts, name, value), Ok(()), "{converts:?} {name} {value:?}");
+        }
     }
 }

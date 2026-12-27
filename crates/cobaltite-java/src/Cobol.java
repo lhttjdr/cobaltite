@@ -205,6 +205,9 @@ final class Cobol {
      */
     static java.util.Map<String, String> describedFiles;
 
+    /** `environment` of the description, null for a variable which is not set, for what the run itself asks; null without a description. */
+    private static java.util.Map<String, String> describedEnvironment;
+
     /** `other-files = "environment"` of the description: files which are not in `files` are found as without one. */
     static boolean describedOtherFiles;
 
@@ -218,13 +221,15 @@ final class Cobol {
     private static boolean describedComputer;
 
     /** What CobolDescription.describe found in the description of the run. */
-    static void described(java.util.Map<String, String> files, boolean otherFiles, Clock now, boolean computer) {
+    static void described(java.util.Map<String, String> files, boolean otherFiles, Clock now, boolean computer,
+            java.util.Map<String, String> environment) {
         describedYet = true;
         describedRun = true;
         describedFiles = files;
         describedOtherFiles = otherFiles;
         describedClock = now;
         describedComputer = computer;
+        describedEnvironment = environment;
     }
 
     /**
@@ -858,10 +863,48 @@ final class Cobol {
 
         private static final java.util.Map<String, String> SET = new java.util.HashMap<>();
 
+        /** [MF] The variable which names the module that converts the file statuses with the directive COBFSTATCONV (HRCDRHCDIR1W). */
+        private static final String STATUS_CONVERTER = "COBFSTATCONV";
+
+        /** [MF] The first program compiled with COBFSTATCONV, or null: the run cannot set the variable of that name. */
+        private static String converts;
+
+        /**
+         * [MF] Refuses the run of `program`, compiled with COBFSTATCONV, where the variable is set, also by a program or in the
+         * description of the input, which is read before: the module which it names converts the file statuses, and is not called
+         * here, as `refuse_status_converter` of cobaltite-runtime has it.
+         */
+        static void convertsFileStatus(String program) {
+            if (converts == null) {
+                converts = program;
+            }
+            String set = of(STATUS_CONVERTER);
+            String module = set != null ? set : System.getenv(STATUS_CONVERTER);
+            if (set == null && (module == null || module.isEmpty()) && describedEnvironment != null) {
+                for (java.util.Map.Entry<String, String> e : describedEnvironment.entrySet()) {
+                    if (key(e.getKey()).equals(key(STATUS_CONVERTER))) {
+                        module = e.getValue();
+                        break;
+                    }
+                }
+            }
+            if (module != null && !module.isEmpty()) {
+                throw statusConverter(module);
+            }
+        }
+
+        /** The words are those of `status_converter` of cobaltite-runtime. */
+        private static IllegalStateException statusConverter(String module) {
+            return new IllegalStateException("not supported: the environment variable COBFSTATCONV is " + module + ", and " + converts
+                    + " was compiled with the directive COBFSTATCONV: the module which the variable names converts the file statuses"
+                    + " (HRCDRHCDIR1W, BKFHFHFSTAS007), and it is not called here; unset the variable, or compile with NOCOBFSTATCONV");
+        }
+
         /** For a new run unit in the same Java: no variable was set. */
         static void startAgain() {
             chosen = null;
             chosenIn = new String[0];
+            converts = null;
             SET.clear();
         }
 
@@ -898,7 +941,11 @@ final class Cobol {
             }
             int nul = value.indexOf('\0');
             String kept = nul < 0 ? value : value.substring(0, nul);
-            SET.put(key(name), trims ? strip(kept) : kept);
+            String given = trims ? strip(kept) : kept;
+            if (converts != null && !given.isEmpty() && key(name).equals(key(STATUS_CONVERTER))) {
+                throw statusConverter(given);
+            }
+            SET.put(key(name), given);
         }
 
         /** The value of the variable `name` which the program has set, as the bytes of the program, or null. */
@@ -2122,8 +2169,9 @@ final class Cobol {
     static boolean handlerWritesThrough;
 
     /**
-     * [MF] Reads WRITETHRU of the file handler configuration file when the run starts. What `parse` of `handler` in cobaltite-runtime refuses of
-     * it is refused here with the same words, before the program does anything. The other options are not read in Java.
+     * [MF] Reads WRITETHRU and CONVERTSTATUS of the file handler configuration file when the run starts. What `parse` of `handler` in
+     * cobaltite-runtime refuses of them is refused here with the same words, before the program does anything. The other options are not
+     * read in Java.
      */
     static void handlerConfiguration(Boolean onWindows) {
         handlerWritesThrough = false;
@@ -2143,15 +2191,18 @@ final class Cobol {
             hasTag |= line.startsWith("[");
             int at = line.indexOf('=');
             String option = at < 0 || line.startsWith("[") ? "" : line.substring(0, at).trim();
-            if (!option.equalsIgnoreCase("WRITETHRU")) {
+            boolean converts = option.equalsIgnoreCase("CONVERTSTATUS");
+            if (!converts && !option.equalsIgnoreCase("WRITETHRU")) {
                 continue;
             }
             String value = line.substring(at + 1).trim();
             String why = null;
             if (!hasTag) {
                 why = "it is before the first tag, and no page tells to which files it applies (GUID-040699E3)";
-            } else if (!option.equals("WRITETHRU")) {
+            } else if (!option.equals(converts ? "CONVERTSTATUS" : "WRITETHRU")) {
                 why = option + " is no option of the file handler configuration file of Visual COBOL 2.3 (HRFLRHEXFH0P)";
+            } else if (converts) {
+                why = "what CONVERTSTATUS does is not done here (HRFLRHEXFH0V)";
             } else if (!value.equals("ON") && !value.equals("OFF")) {
                 why = "WRITETHRU is ON or OFF (HRFLRHEXFH26)";
             }

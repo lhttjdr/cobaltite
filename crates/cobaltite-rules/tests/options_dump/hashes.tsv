@@ -22,6 +22,7 @@ mf	(none) comma_in_xml	516644d17fe8790a	-	-
 mf	(none) command_line_linkage	b447d6738631ab38	-	-
 mf	(none) comp_overflow_undefined	b447d6738631ab38	-	-
 mf	(none) completes_qualifiers	b447d6738631ab38	-	-
+mf	(none) converts_file_status	b447d6738631ab38	-	-
 mf	(none) currency	af02599116823642	-	-
 mf	(none) dbcs	af02599116823642	-	-
 mf	(none) dbcs_check	516644d17fe8790a	-	-
@@ -1625,7 +1626,7 @@ mf	CMPR2	ecf05d31f9718391	0f47a3b7ec972ab3	98827800fbafad25
 mf	CMPR2"1"	2631a7047bc44a25	d2dc24d16b5a7415	77dd4650598ef225
 mf	CMPR2"256"	a5eed1acdc6303c1	da3b23a3fa02e9c5	e1cecd784411d525
 mf	CMPR2"X"	304fd37510786bcd	ff5ec2a0978d6f25	f732df8c665ee325
-mf	COBFSTATCONV	eb764381b715484f	b102501073318895	8f4a4b7524310e25
+mf	COBFSTATCONV	01acec36ce43b505	aae024956df94fdd	d7382472ab9a79a5
 mf	COBFSTATCONV"1"	f053787100373fbd	cfdea1ecc05c971d	de5303d05efd14a5
 mf	COBFSTATCONV"256"	d8fd69d59a9a1a65	fa2fdd51a44e492d	750001663f7a39a5
 mf	COBFSTATCONV"X"	bff42a36411b6ef7	b0605a37af4db465	bc4452daff78c725
@@ -1932,19 +1933,19 @@ mf	DIALECT"ANS85" DIALECT"ROCKET"	90cd2eff0fdda35a	c8c8ec573ff19a0d	5c2a4413c009
 mf	DIALECT"ANS85" TRUNCCALLNAME"10"	bca86c61886e1813	e718e3865847d551	a7212f268079e3a3
 mf	DIALECT"BS2000"	22b166ce17ef19c1	d1f30c78c89c250d	658eb20d597c04a5
 mf	DIALECT"BS2000-OFFLOAD"	839825d0f30fb3b1	ee1184a114d6ce0d	afeb110459b3b4a5
-mf	DIALECT"COB370"	019ef9e55f6861fb	fc4d1f505b788a8d	de95ecbfdba4f2a5
-mf	DIALECT"COB371"	e0220009dbcab243	65fc90f27eb41515	1ef6b4fb709b9825
-mf	DIALECT"COB372"	a726ee458ca3f57b	17d50d098b766a2d	94f0fdc1764a0ca5
-mf	DIALECT"COBOL370"	965765c9974eaf5b	fcfa303dad96e165	190683868e358f25
-mf	DIALECT"COBOL371"	42d95612662f0e7d	a7678b2b4adea9cd	e1f7e8f20f0a97a5
-mf	DIALECT"COBOL372"	0ec2d538ffb3fa7f	08864073eb571635	50800fd912b31225
+mf	DIALECT"COB370"	11d24c17520ff881	7411ebbecc52ec5f	2351edf09b5338f9
+mf	DIALECT"COB371"	ea0ad7f6f3037bfd	3a7eb9c8c359a967	1e1393a465e239fd
+mf	DIALECT"COB372"	3cdc4a640a61bf15	eeda757e29802eb7	24b208e68d717819
+mf	DIALECT"COBOL370"	88e3611634aecc35	98a9ca871e0bb847	6d9f6e03d22d66a5
+mf	DIALECT"COBOL371"	39ae24967b9984ef	021e162649e77def	691a12701a76c689
+mf	DIALECT"COBOL372"	a0020b404752bde5	98766fe04844f207	ad2494217ed16a3d
 mf	DIALECT"DOSVS"	eb47eeb814469fb3	eb20a71d46378a1d	1bde5199fa3b3da5
-mf	DIALECT"ENTCOBOL"	7dac93dc2113c5c5	b35278197c57534d	61c3b06088b684a5
+mf	DIALECT"ENTCOBOL"	e40f51d7ccab9054	026b38df710a32e2	eb45e13099fdc9f5
 mf	DIALECT"ISO2002"	de9c669d0363ed15	00d8b9237bd34815	dad467a3682c2425
 mf	DIALECT"MF"	d4c793c5b02f2881	f1299152eb570ced	66cf2d1a747260d1
-mf	DIALECT"MVS"	d4b408b43431aaf5	a8ccc513a17ea715	2c2c68485f593e25
+mf	DIALECT"MVS"	6f0ccc00dfb7ce25	61565c8f60a20197	afe79120787676d5
 mf	DIALECT"NOSUCH"	275a55158a96bd67	cebd8b6a34fffe35	3c39af2c10c8ea25
-mf	DIALECT"OS390"	8604c1ced3cd0c25	66a9b4a0cc07c405	a85a48a27cfc0925
+mf	DIALECT"OS390"	72b2749d60d396e8	8525a2496af057c6	f9e466516c091c43
 mf	DIALECT"OSVS"	47892b8899d51761	822232aee144a04d	da20fb76b62a4ba5
 mf	DIALECT"RM"	ba1ee336922fd21d	2c5f7877495a5169	b501a95154f9bd65
 mf	DIALECT"ROCKET"	8917e479366ad7ad	ae79fd3bc760b39d	f450775b0228b2f5
@@ -1952,8 +1953,8 @@ mf	DIALECT"SAA1"	dbe7cff3c422762b	83bd554448629ac5	e230d60893ebd125
 mf	DIALECT"SAA2"	121731d5d6e12725	f4d73f6f12162025	b49ed2f615cff325
 mf	DIALECT"VSC21"	04231600a94fbad5	f9a71b92ef07ae35	8cf0ef8a8679fc25
 mf	DIALECT"VSC22"	d0551c32f4825da1	6119a835032eb4e5	5ba96f3fde2d3325
-mf	DIALECT"VSC23"	5de66fccc6f42015	4e6a65b3c30f9185	942298bc867c3525
-mf	DIALECT"VSC24"	fdb9271ed7fb9375	c0afcd43d516b725	f2783aa6ae549325
+mf	DIALECT"VSC23"	1b3e0481d23342ad	fe61a102e32342bb	e3dd2335aebb9665
+mf	DIALECT"VSC24"	cde636a25ccfede9	ade03d9049dd49f3	dc1a063eb4d7d9b1
 mf	DIALECT"X"	4ae24b8d6109ff55	18a40872ad493a05	c83313191e1ddd25
 mf	DIALECT"mf"	9ce7ddb4583eb241	4097e1640b23b8ad	7494fbdacc917a11
 mf	DIALECT"rm"	b3696eae18d2155d	91dd78fd4a95bca9	a389aa8ed96f8a65
@@ -4679,6 +4680,7 @@ ibm	(none) comma_in_xml	4e308a55b750562d	-	-
 ibm	(none) command_line_linkage	9f16d48883a23ad5	-	-
 ibm	(none) comp_overflow_undefined	9f16d48883a23ad5	-	-
 ibm	(none) completes_qualifiers	9f16d48883a23ad5	-	-
+ibm	(none) converts_file_status	9f16d48883a23ad5	-	-
 ibm	(none) currency	9c4837a4e989bbb5	-	-
 ibm	(none) dbcs	9c4837a4e989bbb5	-	-
 ibm	(none) dbcs_check	4e308a55b750562d	-	-
@@ -7371,6 +7373,7 @@ gc	(none) comma_in_xml	a485c5e166d3e465	-	-
 gc	(none) command_line_linkage	dd9fa6fbe4afc75e	-	-
 gc	(none) comp_overflow_undefined	dd9fa6fbe4afc75e	-	-
 gc	(none) completes_qualifiers	dd9fa6fbe4afc75e	-	-
+gc	(none) converts_file_status	dd9fa6fbe4afc75e	-	-
 gc	(none) currency	09c20305f21caadb	-	-
 gc	(none) dbcs	09c20305f21caadb	-	-
 gc	(none) dbcs_check	a485c5e166d3e465	-	-
@@ -8994,6 +8997,7 @@ iso	(none) comma_in_xml	87e9eef8f4cddcbd	-	-
 iso	(none) command_line_linkage	7a9f4c0bd82d4bf5	-	-
 iso	(none) comp_overflow_undefined	7a9f4c0bd82d4bf5	-	-
 iso	(none) completes_qualifiers	7a9f4c0bd82d4bf5	-	-
+iso	(none) converts_file_status	7a9f4c0bd82d4bf5	-	-
 iso	(none) currency	70a8df3be9975209	-	-
 iso	(none) dbcs	70a8df3be9975209	-	-
 iso	(none) dbcs_check	87e9eef8f4cddcbd	-	-

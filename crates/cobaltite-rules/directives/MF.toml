@@ -1325,7 +1325,7 @@ since."VC-2.1" = { has = true }
 
 # "NOPRESERVECASE (or PRESERVECASE if the DIALECT"ENTCOBOL" compiler directive is set)" on its page of Enterprise Developer
 # 2.1 to 2.3, PRESERVECASE from 2.3 Update 1 on (HRCDRHCDIRC9 of ED23U1, ED23U2, 3.0 to 11.0). DIALECT"ENTCOBOL" is refused
-# in any case, as it sets COBFSTATCONV. Names keep their case before 2.1, where no book has the directive.
+# in any case, as it sets INDD. Names keep their case before 2.1, where no book has the directive.
 [PRESERVECASE]
 page = "HRCDRHCDIRC9"
 has = false

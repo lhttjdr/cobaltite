@@ -96,7 +96,7 @@ How a directive of Micro Focus is written (HRCDRHCDIR0X and HHBUCHCOMP08 of Visu
 
 Each of the 369 directives which have a syntax diagram in Visual COBOL 11.0, 376 names with their synonyms (371 of its 430 pages, HRCDRHCDIR01) was compared with the options here, by its name, its `NO` form and the values of its parameter. 103 of them had no rule then (2026-12-17) and were refused as unknown, unless their default form was accepted without effect: 62 for .NET and JVM code (`IL…`, `JVM…`, `JAVA-…`, `DOTNET`, `MANAGED-FNC-PARAM-BY`), which Cobaltite does not produce, and 41 others; those which still have none are refused as unknown.
 
-**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 179 are accepted, 35 are refused in part and 63 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22, `LIBRARIAN` and `PANVALET` too, so are `HOSTARITHMETIC`, `NATIVE-FLOATING-POINT` and `SSRANGE"3"` (see the audit below), and `NCHAR` and `JAPANESE` but at level 1; `PARAMCOUNTCHECK` and `PRESERVECASE` are accepted whole since then, see "Undefined cases refused when they happen", and `KEYCHECK` and `STICKY-LINKAGE` too, see "Run-time directives, second batch", and `RWHARDPAGE`, see "Report pages and Initial directives", and `DIRECTIVES-IN-COMMENTS`, see "Directives in comment lines", and `DBSPACE"MIXED"` (from 2.3 Update 1), see "National and DBCS items of Micro Focus"). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
+**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 180 are accepted, 35 are refused in part and 62 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22, `LIBRARIAN` and `PANVALET` too, so are `HOSTARITHMETIC`, `NATIVE-FLOATING-POINT` and `SSRANGE"3"` (see the audit below), and `NCHAR` and `JAPANESE` but at level 1; `PARAMCOUNTCHECK` and `PRESERVECASE` are accepted whole since then, see "Undefined cases refused when they happen", and `KEYCHECK` and `STICKY-LINKAGE` too, see "Run-time directives, second batch", and `RWHARDPAGE`, see "Report pages and Initial directives", and `DIRECTIVES-IN-COMMENTS`, see "Directives in comment lines", and `DBSPACE"MIXED"` (from 2.3 Update 1), see "National and DBCS items of Micro Focus"). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
 
 How it was tested:
 
@@ -107,16 +107,15 @@ How it was tested:
 Refused whole (all forms but `NO`):
 
 - 33 for .NET and JVM code, which Cobaltite does not produce: `DOTNET`, `ILSTATIC` and 31 other `IL…` directives.
-- 30 others, each with the reason given in this section or in the tests of `options.rs`:
+- 29 others, each with the reason given in this section or in the tests of `options.rs`:
 
 | Directive | Page | Directive | Page |
 |---|---|---|---|
-| `ACTUAL-PARAMS` | HRCDRHCDIR11 | `IXNLSKEY` | HRCDRHCDIR3W |
-| `AMODE` | HRCDRHCDIR9E | `IXNUMKEY` | HRCDRHCDIR3X |
-| `BS2000` | HRCDRHCDIR1K | `LNKALIGN` | HRCDRHCDIR48 |
-| `CALL-RECOVERY` | HRCDRHCDIR1M | `NLS` | HRCDRHCDIR4L |
-| `CMPR2` | HRCDRHCDIR8K | `ODOOSVS` | HRCDRHCDIR8Z |
-| `COBFSTATCONV` | HRCDRHCDIR1W | `OLDCOPY` | HRCDRHCDIR90 |
+| `ACTUAL-PARAMS` | HRCDRHCDIR11 | `IXNUMKEY` | HRCDRHCDIR3X |
+| `AMODE` | HRCDRHCDIR9E | `LNKALIGN` | HRCDRHCDIR48 |
+| `BS2000` | HRCDRHCDIR1K | `NLS` | HRCDRHCDIR4L |
+| `CALL-RECOVERY` | HRCDRHCDIR1M | `ODOOSVS` | HRCDRHCDIR8Z |
+| `CMPR2` | HRCDRHCDIR8K | `OLDCOPY` | HRCDRHCDIR90 |
 | `DATA-CONTEXT` | HRCDRHCDIR2D | `OLDREADINTO` | HRCDRHCDIR4R |
 | `DB2` | HRCDRHCDIR7Z | `OUTDD` | HRCDRHCDIR4Z |
 | `DG` | HRCDRHCDIR2O | `PCOMP` | HRCDRHCDIRC1 |
@@ -126,6 +125,7 @@ Refused whole (all forms but `NO`):
 | `INDD` | HRCDRHCDIR3O | `WB` | HRCDRHCDIR78 |
 | `INITCALL` | HRCDRHCDIR3Q | `WB2` | HRCDRHCDIR79 |
 | `ISO2002` | HRCDRHCDIR3V | `WB3` | HRCDRHCDIR7A |
+| `IXNLSKEY` | HRCDRHCDIR3W | | |
 
 Refused in part (some values, or the `NO` form of a directive which is on by default):
 

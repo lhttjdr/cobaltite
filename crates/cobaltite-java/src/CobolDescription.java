@@ -851,14 +851,14 @@ final class CobolDescription {
 
     /**
      * Reads the description of the run, if one is given, and tells the runtime what it says outside of EXEC SQL:
-     * that there is no operator for STOP with a literal, and where the files are. main of every translated program
+     * that there is no operator for STOP with a literal, where the files are, and the environment variables. main of every translated program
      * does this before the program starts, so that what Java refuses of it is refused before anything is executed;
      * `Cobol.describe` does it when a program which runs without such a main first needs it.
      */
     static void describe() {
         if (given()) {
             Description d = description();
-            Cobol.described(d.files, d.hasOtherFiles, d.now, d.nowOfComputer);
+            Cobol.described(d.files, d.hasOtherFiles, d.now, d.nowOfComputer, d.environment);
         }
     }
 

@@ -48,8 +48,8 @@
   - 编辑项按 ASCII 的方式生成后再转换：符号、小数点、空格、货币符号、星号和插入的字符都是 EBCDIC，从编辑项 `MOVE` 时也按此读取。
   - 内部函数处理相同的 ASCII 字符并给出 EBCDIC 字符，例如 `UPPER-CASE`、`NUMVAL` 和 `CURRENT-DATE`；`ORD`、`CHAR`、`MAX`、`MIN`、`ORD-MAX` 和 `ORD-MIN` 取字节本身，按 EBCDIC 的顺序（`ORD("A")` 是 194），`HEX-OF` 和 `BIT-OF` 以及 `HEX-TO-CHAR` 和 `BIT-TO-CHAR` 的结果也是如此。`NUMVAL-C` 的货币符号是程序的货币符号，和字面量一样是 EBCDIC。
   - 目前拒绝并给出原因的有：national 项和 DBCS 项（包括 `NATIONAL-OF` 和 `DISPLAY-OF`），程序得到命令行时的 `COMMAND-LINE-LINKAGE`（没有手册说明命令行是否转换，见[证据](../../evidence/micro-focus.md#micro-focus-command-line-linkage-with-charsetebcdic)），Micro Focus 对 `ACCEPT` 和 `DISPLAY` 的扩展（8.11.2 说对 EBCDIC 数据不支持），屏幕，通信模块，`EXEC SQL`，读取输入描述或写到输出的 `EXEC CICS` 命令，`EXEC DLI`，XML 和 JSON，对象和调试。`EXEC CICS` 的其他命令连同 EIB 以 EBCDIC 运行（[CICS](../../execution/cics.md#charsetebcdic)）。Java 拒绝 `CHARSET"EBCDIC"`。没有它的 `NATIVE"EBCDIC"` 被拒绝，因为那会按 EBCDIC 顺序比较 ASCII 字符；`CHARSET"ASCII"` 立即设定 `NATIVE"ASCII"`（HRCDRHCDIR4I）。
-  - 设定它的方言（`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` 到 `"VSC24"`、`"COBOL370"` 到 `"COBOL372"`、`"ENTCOBOL"`、`"MVS"`、`"OS390"` 和 `"BS2000"`）设定其页面上的指令，并和所有 `DIALECT` 一样，以其中第一个不支持的指令为由被拒绝：`DIALECT"OSVS"` 是 `NOANS85`，`DIALECT"MVS"` 是 `COBFSTATCONV`。只有其页面上的每个指令都被支持时才接受该方言（HRCDRHCDIR2P）。逐一检查的结果（2026-12-17；由 options.rs 中的测试 `micro_focus_dialects_and_what_keeps_them_refused` 固定）：`ACU`、`ANS85` 和 `MF` 被接受。其余的因以下指令被拒绝（各自的拒绝理由和搜索记录见下文）：
-    - 其中最接近的 `"VSC23"`、`"VSC24"`、`"COBOL370"` 至 `"COBOL372"`、`"ENTCOBOL"` 和 `"OS390"`：因 `COBFSTATCONV`、`INDD` 和 `OUTDD`，另外按版本还有（HRCDRHCDIRB3、B5、B9、BC）：
+  - 设定它的方言（`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` 到 `"VSC24"`、`"COBOL370"` 到 `"COBOL372"`、`"ENTCOBOL"`、`"MVS"`、`"OS390"` 和 `"BS2000"`）设定其页面上的指令，并和所有 `DIALECT` 一样，以其中第一个不支持的指令为由被拒绝：`DIALECT"OSVS"` 是 `NOANS85`，`DIALECT"MVS"` 是 `FLAGAS"S"`。只有其页面上的每个指令都被支持时才接受该方言（HRCDRHCDIR2P）。逐一检查的结果（2026-12-17；由 options.rs 中的测试 `micro_focus_dialects_and_what_keeps_them_refused` 固定）：`ACU`、`ANS85` 和 `MF` 被接受。其余的因以下指令被拒绝（各自的拒绝理由和搜索记录见下文）：
+    - 其中最接近的 `"VSC23"`、`"VSC24"`、`"COBOL370"` 至 `"COBOL372"`、`"ENTCOBOL"` 和 `"OS390"`：因 `INDD` 和 `OUTDD`，另外按版本还有（HRCDRHCDIRB3、B5、B9、BC）：
 
       | 版本 | 另外 |
       | --- | --- |
@@ -299,7 +299,21 @@
   - `FCDCAT`（GUID-9803B53C，使用 Enterprise Server 的目录）。
 - `PROTOTYPE`（HRCDRHCDIR7K）决定如何对照[调用原型](execution.md#call-prototypes-of-micro-focus)检查 `CALL`。一个值可以含一个检查级别、`OPTIONAL` 和 `REQUIRED` 之一，以及一个严重级别；没有写的取默认值。
 - Micro Focus 的 `ZWB` 只是把 `HOST-NUMCOMPARE` 适用的比较缩小到无符号项的比较（Server Express 2.0 的 cyadir；Visual COBOL 11.0 只说它不是给用户用的，HRCDRHCDIR9B），而 `HOST-NUMCOMPARE` 在它可能适用的任何比较处都会使程序停止，所以 `ZWB` 被接受且没有效果。`SYSPUNCH"n"`（HRCDRHCDIR7I）只是 `SYSPUNCH` 的记录长度，而 `DISPLAY UPON SYSPUNCH` 会被拒绝，所以它也被接受且没有效果。
-- Micro Focus 拒绝：`COBFSTATCONV`（HRCDRHCDIR1W；Server Express 2.0 和 Object COBOL 4.1 的 cyadir），因为不会调用环境变量 `COBFSTATCONV` 指定的、转换文件状态的模块；`HOSTFD`（HRCDRHCDIR8S），因为文件的记录区只在文件打开期间存在，在其他时候使用它“可能”出错，而这里不跟踪这一点；`INDD` 和 `OUTDD`（HRCDRHCDIR3O、4Z；Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir），它们使 `ACCEPT` 和 `DISPLAY` 读写一个文件，因为没有哪个版本说明文件何时打开和关闭，也没有说明放不进记录的内容以及到达文件末尾时会怎样。
+- <a id="cobfstatconv"></a>Micro Focus 的 `COBFSTATCONV`（HRCDRHCDIR1W；Server Express 2.0 和 Object COBOL 4.1 的 cyadir）被接受。它只通过另行指定的模块改变文件状态，而这里不调用该模块。所以，含有用它编译的程序的运行要么保持原有的状态，要么被拒绝，在 run、编译后的程序和 Java 中都是如此（[处理办法](../../using/input/README.md#converted-file-statuses)）：
+
+  | 由什么指定模块 | 结果 |
+  | --- | --- |
+  | 没有指定 | 状态与没有该指令时相同 |
+  | 运行开始时的环境变量 `COBFSTATCONV`，包括由运行时配置文件的 `setenv` 设定的 | 在第一条语句之前拒绝；空值视为没有指定 |
+  | 输入描述的 `environment` 中的该变量 | 在第一条语句之前拒绝；`false` 和空值视为没有指定 |
+  | 由程序设定的该变量（Object COBOL 4.1 的 fhstat 4.6.1） | 在该语句处拒绝 |
+  | 文件处理程序配置文件的 `CONVERTSTATUS`（HRFLRHEXFH0V、BKFHFHFSTAS007） | 在第一条语句之前拒绝，没有该指令时也一样 |
+
+  - `setenv` 在 Java 中不起作用：由 `COBCONFIG` 指定的运行时配置文件用于本机 COBOL。JVM COBOL 使用的是 `COBCONFIGJVM`（HRRTRHRTCF01），设定了它时 Java 拒绝运行。
+  - Java 只知道一起翻译的程序。单独翻译的、有该指令的程序在被调用时拒绝，在它自己的第一条语句之前；此前的程序所做的仍然保留。
+  - 用默认的 `NOCOBFSTATCONV` 编译的程序无论该变量是什么都能运行，除非同一运行中的另一个程序有该指令。
+  - 测试：options.rs 中的 `file_status_conversion_hrcdrhcdir1w`，cobaltite-interp 和 cobaltite-java 中的 `file_status_conversion_hrcdrhcdir1w_bkfhfhfstas007`，cobaltite-java 中的 `file_status_conversion_without_main_hrcdrhcdir1w`，two_runs.rs 中的 `converted_statuses_of_the_guide_hrcdrhcdir1w_hrflrhexfh0v`，以及编译测试 `cobfstatconv-mf`、`cobfstatconv-variable-mf`、`cobfstatconv-described-mf`、`cobfstatconv-set-mf` 和 `extfh-convertstatus-mf`。
+- Micro Focus 拒绝：`HOSTFD`（HRCDRHCDIR8S），因为文件的记录区只在文件打开期间存在，在其他时候使用它“可能”出错，而这里不跟踪这一点；`INDD` 和 `OUTDD`（HRCDRHCDIR3O、4Z；Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir），它们使 `ACCEPT` 和 `DISPLAY` 读写一个文件，因为没有哪个版本说明文件何时打开和关闭，也没有说明放不进记录的内容以及到达文件末尾时会怎样。
 - Micro Focus 的 `ARITHMETIC"VSC2"`、`"ENTCOBOL"` 和 `"OS390"`（Visual COBOL 8.0 日文版的 HRCDRHCDIR1A；Enterprise Developer 2.1 英文版的 HRLHLPDF603S005（下文引用的是这一页），以及 Visual COBOL 8.0 日文版的同一页）：大型机的中间结果。`"VSC2"` 是 Enterprise COBOL 的 `ARITH(COMPAT)`，即 “the same results as COBOL/370 1.1, thru COBOL for OS/390 & VM 2.1”（其 6.4 迁移指南的表 24）；另外两个是 31 位的，同 `ARITH(EXTEND)`。中间结果在小数点前或后超过 18 位时，以及在浮点数中，Micro Focus 不再像大型机那样截断，所以带这些指令时这样的表达式会被拒绝。
 - Micro Focus 的 `ARITHMETIC"OSVS"`：OS/VS COBOL 的中间结果（`run.arithmetic = "os-vs"`）。Enterprise Developer 2.1 的 HRLHLPDF603S005 说这些规则 “are documented in appendices of the IBM VS COBOL for OS/VS manual”，即 IBM VS COBOL for OS/VS 第 2.4 版，GC26-3857-3（1983）的附录 D “Intermediate Results”，第 419 至 421 页。附录没有说明的情况一律拒绝。cobaltite-interp 的 `micro_focus.rs` 中的测试 `os_vs_arithmetic` 固定了下面每一点。
   - 小数点前的位数：取中间结果可能的最大值的位数。数据项按其图像的值计（9V99 为 9.99），文字按其本身的值计，除数按其不为零的最小值计（第 420 页）。所以 `L PIC 9(18)` 时 `L * 1` 有 18 位，而 VS COBOL II 算作 19 位。
@@ -324,7 +338,7 @@
 - Micro Focus 拒绝：`BS2000`（HRCDRHCDIR1K；Server Express 2.0 和 2.2 SP1 的 cyadir 相同），其页面只说它改变编译器的某些功能，没有说是哪些；“Siemens BS2000 COBOL Syntax Support”（Server Express 4.0 SP2 和 Net Express 5.0 的 lhdsni01）列出了用它时行为不同的语法，这里不支持，其余则交给 Siemens 的手册；`SWITCH-TYPE"3"`（HRCDRHCDIR6V），用于 BS2000 COBOL 的开关 `TSW-n` 和 `USW-n`，需要 BS2000 的运行时附加组件，没有手册说明它。
 - 2026-12-17 在网上搜索了这里因手册说明不足而拒绝的 Micro Focus 指令（`COBFSTATCONV`、`HOSTFD`、`INDD`、`OUTDD`、`BS2000`、`SWITCH-TYPE"3"`、`ARITHMETIC"OSVS"`、`PERFORM-TYPE"MVS"`、`RTNCODE-TYPE`、`DPC-IN-DATA`）；在哪里、用什么词搜索：查找记录见 [evidence.md](../../evidence/micro-focus.md#mf-refused-directives-web)。找到的有：
   - `RTNCODE-TYPE` 和 `DPC-IN-DATA` 的页面（Visual COBOL 11.0 的 GUID-A34A0AD2、GUID-CBAA6E54），现已支持。
-  - 关于 `COBFSTATCONV`，状态只由环境变量 `COBFSTATCONV` 指定的程序（16 位系统，Object COBOL 4.1 §4.6.1）或文件处理程序的选项 `CONVERTSTATUS`（Enterprise Developer 11.0 的 BKFHFHFSTAS007、HRFLRHEXFH0V；REUZE Developer 6.0d）转换，后者用 `hoststat` 给出 IBM 的状态，但哪里都没有列出这些状态，而这里两者都不读取，所以仍然拒绝。
+  - 关于 `COBFSTATCONV`，状态只由环境变量 `COBFSTATCONV` 指定的程序（16 位系统，Object COBOL 4.1 §4.6.1）或文件处理程序的选项 `CONVERTSTATUS`（Enterprise Developer 11.0 的 BKFHFHFSTAS007、HRFLRHEXFH0V；REUZE Developer 6.0d）转换，后者用 `hoststat` 给出 IBM 的状态，但哪里都没有列出这些状态，所以使用其中任何一个的运行都[被拒绝](#cobfstatconv)。
   - 关于 `HOSTFD`，COBRT114 和 COBRT203（HRERRHRERR2B、4D）只把不存在的记录区列为可能的原因之一，所以仍然拒绝。
   - 旧知识库中关于 `INDD` 的两篇文章（其中有 KB 3780）只说了其页面所说的内容。
   - 其他指令没有找到更多内容。

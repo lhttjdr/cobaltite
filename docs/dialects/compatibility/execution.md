@@ -1682,7 +1682,7 @@ it is opened with. The interpreter and native code agree:
 - Searched: the EXTERNAL clause (HRLHLHPDF409) refers to the manuals of file handling, and the File Control Entry
   (HRLHLHPDF209) lists only clauses which must be the same; see [the search record](../../evidence/README.md#micro-focus-idxformat-of-external-files-t0430-2026-12-25).
 
-The JVM translation reads only `WRITETHRU` of the file handler configuration file yet. The tests `options_of_the_list_hrflrhexfh0p`,
+The JVM translation reads only `WRITETHRU` and `CONVERTSTATUS` of the file handler configuration file yet. The tests `options_of_the_list_hrflrhexfh0p`,
 `lines_of_the_file_guid_040699e3` and `where_the_file_is_bkfhfhcnfgu002` of `cobaltite-runtime`,
 `index_format_hrcdrhcdir3n` of `cobaltite-interp`, and `extfh-idxformat-mf`, `extfh-idxformat-sort-mf`, `extfh-idxformat-none-mf`,
 `extfh-idxformat-given-mf`, the five EXTERNAL and GLOBAL cases above and `extfh-option-mf` of the compile tests of `cobaltite-cli` (the interpreter and native

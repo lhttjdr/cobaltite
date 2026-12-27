@@ -929,6 +929,39 @@ Each `WRITE`, `REWRITE` and `DELETE` then waits for the disk. For a relative or 
            END-IF
 ```
 
+<a id="converted-file-statuses"></a>
+## Converted file statuses (Micro Focus)
+
+Micro Focus can give the file statuses to a module, such as `hoststat`, which changes them to those of the mainframe. Cobaltite does not call such a module. A run which names one stops with exit code 3: before its first statement, if the module is named when the run starts. If a program sets the variable itself, the run stops at that statement. A Java program which was translated separately stops the run when it is called. The rules are in [the directive COBFSTATCONV](../../dialects/compatibility/option-effects.md#cobfstatconv).
+
+**A line in `extfh.cfg`.** It stops every run which reads the file, also of programs translated to Java and of programs without the directive:
+
+```ini
+[XFH-DEFAULT]
+CONVERTSTATUS=hoststat
+```
+
+The message is `not supported: the line "CONVERTSTATUS=hoststat" of the file handler configuration file extfh.cfg, as what CONVERTSTATUS does is not done here (HRFLRHEXFH0V)`. Take the line out, or name another file in `EXTFH`.
+
+**The environment variable `COBFSTATCONV`.** It stops a run with a program which was compiled with the directive `COBFSTATCONV`. The message is, for example, `not supported: the environment variable COBFSTATCONV is hoststat, and PAYROLL was compiled with the directive COBFSTATCONV: the module which the variable names converts the file statuses (HRCDRHCDIR1W, BKFHFHFSTAS007), and it is not called here; unset the variable, or compile with NOCOBFSTATCONV`. There are two ways to go on:
+
+- Unset the variable, or give it no text.
+- Compile the program without the directive. If it comes from outside of the source, such as from `cobol.dir`, put this in the first line of the source:
+
+```cobol
+      $SET NOCOBFSTATCONV
+```
+
+The variable counts too where a description of the input has it in `environment`. With `false`, as here, the description names no module. That does not take back the variable of the computer: while that one has a text, the run stops all the same, so unset it too.
+
+```toml
+format = 1
+other-files = "environment"
+environment = { COBFSTATCONV = false }
+```
+
+The program then gets the statuses of Micro Focus, such as 9/065 for a file in use. If it asks for the statuses of the mainframe instead, change those places.
+
 ## Reading a file backwards (Micro Focus)
 
 `READ ... PREVIOUS` reads relative and indexed files backwards. At the start of the file it performs `AT END`. A program which then goes forwards with `READ NEXT` ends with exit code 3 and `not supported: READ NEXT of the file CUSTOMERS after READ PREVIOUS found no record before the first one`, as no manual tells which record that reads. There are two ways to go on:

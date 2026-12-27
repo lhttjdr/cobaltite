@@ -264,6 +264,11 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     let records = meta.programs.iter().flat_map(|p| &p.externals).map(|e| e.0 as usize + 1).max().unwrap_or(0);
     let arguments = arguments();
     let (described, mcs) = described::read(!arguments.is_empty(), meta.source_encoding.as_deref());
+    // [MF] The module which converts the file statuses with COBFSTATCONV is not called (HRCDRHCDIR1W).
+    let converts = meta.programs.iter().find(|p| p.converts_file_status).map(|p| p.name.clone());
+    if let Err(e) = cobaltite_runtime::outside::refuse_status_converter(converts.as_deref(), described.as_ref().map(|d| &d.description.environment)) {
+        end_before(&e);
+    }
     let debugging = if described.is_some() { false } else { debugging() };
     // Those of a description in the encoding of the source, as its literals; one which cannot be is refused when the
     // first program starts (`make_parameters`).
@@ -316,7 +321,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         debugs: vec![0; count],
         sticky: (0..count).map(|_| Vec::new()).collect(),
         arguments,
-        changed: Default::default(),
+        changed: cobaltite_runtime::outside::Changed::of_run(converts),
         first_input: Default::default(),
         given: Vec::new(),
         loaded: vec![false; count],

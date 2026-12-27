@@ -4183,6 +4183,133 @@ fn native_floating_point_run() {
     println!("[[{shown}]]");
 }
 
+/// COBFSTATCONV (HRCDRHCDIR1W; default NOCOBFSTATCONV): the module which the environment variable COBFSTATCONV names converts
+/// the file statuses, and is not called here. So a run with a program compiled with it is refused before its first statement
+/// where the variable is set, also by `setenv` of the run-time configuration file (HRRTRHRTCF01) or by `environment` of the
+/// description of the input, and when a program sets it
+/// (fhstat 4.6.1 of Object COBOL 4.1: it can be set at run time); without the variable the statuses are those there are. The
+/// option CONVERTSTATUS of extfh.cfg is refused with and without the directive (HRFLRHEXFH0V, BKFHFHFSTAS007). Each case is a run
+/// of its own, [`file_status_conversion_run`].
+#[test]
+fn file_status_conversion_hrcdrhcdir1w_bkfhfhfstas007() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-mf-{}-status-conversion", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let run = |case: &str, variable: Option<&str>, files: &[(&str, &str, &str)]| {
+        let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+        command
+            .args(["--exact", "file_status_conversion_run", "--ignored", "--nocapture", "--test-threads=1"])
+            .current_dir(&dir)
+            .env("COBALTITE_CASE", case)
+            .env_remove("COBCONFIG")
+            .env_remove("COBDIR")
+            .env_remove("EXTFH")
+            .env_remove("COBFSTATCONV");
+        for (variable, name, text) in files {
+            let file = dir.join(name);
+            std::fs::write(&file, text).unwrap();
+            command.env(variable, file);
+        }
+        if let Some(value) = variable {
+            command.env("COBFSTATCONV", value);
+        }
+        let out = command.output().unwrap();
+        let text = String::from_utf8_lossy(&out.stdout).into_owned();
+        let shown = text.split_once("[[").and_then(|(_, rest)| rest.split_once("]]")).map(|(s, _)| s.to_string());
+        shown.unwrap_or_else(|| panic!("{text}\n{}", String::from_utf8_lossy(&out.stderr)))
+    };
+    // The status of OPEN INPUT of a file which is not there.
+    assert_eq!(run("with", None, &[]), "T 35");
+    assert_eq!(run("without", None, &[]), "T 35");
+    assert_eq!(run("without", Some("hoststat"), &[]), "T 35");
+    let refused = |shown: String, program: &str| {
+        let told = format!("not supported: the environment variable COBFSTATCONV is hoststat, and {program} was compiled with the directive COBFSTATCONV: ");
+        assert!(shown.contains(&told) && shown.contains("HRCDRHCDIR1W") && !shown.contains("T 35"), "{shown}");
+    };
+    refused(run("with", Some("hoststat"), &[]), "T");
+    // Also where only another program of the run has it.
+    refused(run("other", Some("hoststat"), &[]), "U");
+    assert_eq!(run("other", None, &[]), "T 35");
+    refused(run("on-unix", None, &[("COBCONFIG", "cobconfig", "setenv COBFSTATCONV hoststat\n")]), "T");
+    refused(run("described", None, &[]), "T");
+    assert_eq!(run("described-unset", None, &[]), "T 35");
+    // What was displayed before the program sets the variable stays.
+    let set = run("sets", None, &[]);
+    assert!(set.starts_with("before") && set.contains("the environment variable COBFSTATCONV is hoststat, and T was compiled with") && !set.contains("after"), "{set}");
+    assert_eq!(run("sets-without", None, &[]), "before\nafter");
+    for case in ["with", "without"] {
+        let shown = run(case, None, &[("EXTFH", "status.cfg", "[XFH-DEFAULT]\nCONVERTSTATUS=hoststat\n")]);
+        assert!(shown.contains("not supported: the line \"CONVERTSTATUS=hoststat\" of the file handler configuration file"), "{shown}");
+        assert!(shown.contains("(HRFLRHEXFH0V)") && !shown.contains("T 35"), "{shown}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The run of [`file_status_conversion_hrcdrhcdir1w_bkfhfhfstas007`], for the case in COBALTITE_CASE: between `[[` and `]]` what
+/// the programs display, and the error which stops them.
+#[test]
+#[ignore]
+fn file_status_conversion_run() {
+    let program = |set: &str, name: &str, body: &str| {
+        let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        let source = set
+            + &lines(&format!(
+                "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO \"none.dat\" FILE STATUS S.\n\
+                 DATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(10).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n{body}\n    STOP RUN."
+            ));
+        lowered_as(&source, SourceFormat::FIXED, None).unwrap()
+    };
+    let opens = "    OPEN INPUT F\n    DISPLAY 'T ' S";
+    let sets = "    DISPLAY 'before'\n    DISPLAY 'COBFSTATCONV' UPON ENVIRONMENT-NAME\n    DISPLAY 'hoststat' UPON ENVIRONMENT-VALUE\n    DISPLAY 'after'";
+    let programs = match std::env::var("COBALTITE_CASE").unwrap_or_default().as_str() {
+        "with" | "described" | "described-unset" => program("COBFSTATCONV", "T", opens),
+        "without" => program("", "T", opens),
+        // `setenv` is only taken on UNIX.
+        "on-unix" => {
+            let mut all = program("COBFSTATCONV", "T", opens);
+            all[0].windows = Some(false);
+            all
+        }
+        "other" => cobaltite_ir::join(vec![program("", "T", opens), program("COBFSTATCONV", "U", opens)]),
+        "sets" => program("COBFSTATCONV", "T", sets),
+        "sets-without" => program("NOCOBFSTATCONV", "T", sets),
+        other => panic!("no case {other}"),
+    };
+    let mut out = Vec::new();
+    let described = match std::env::var("COBALTITE_CASE").unwrap_or_default().as_str() {
+        "described" => Some("\"hoststat\""),
+        "described-unset" => Some("false"),
+        _ => None,
+    };
+    let ended = match described {
+        None => run(&programs, &mut out, &mut Vec::new()),
+        Some(value) => {
+            let toml = format!("format = 1\nother-files = \"environment\"\nenvironment = {{ COBFSTATCONV = {value} }}\n");
+            let description = cobaltite_description::Description::parse(&toml, "in.toml", std::path::Path::new("")).unwrap();
+            let mut described = cobaltite_interp::Described::new(description);
+            let now = || panic!("the time of the computer is not asked for");
+            let world = cobaltite_interp::World {
+                input: &mut &b""[..],
+                out: &mut out,
+                errors: &mut Vec::new(),
+                now: &now,
+                switches: Vec::new(),
+                arguments: Vec::new(),
+                debugging: false,
+                mcs: None,
+                described: Some(&mut described),
+                terminal: None,
+            };
+            cobaltite_interp::run_in(&programs, world)
+        }
+    };
+    let mut shown = String::from_utf8(out).unwrap().trim_end().to_string();
+    if let Err(e) = ended {
+        shown += &format!("\n{e}");
+    }
+    println!("[[{shown}]]");
+}
+
 /// `device_name_detection` (HRRTRHRTCF1S): TRUE, the default, makes stdout the standard output; FALSE makes it a file
 /// of that name. Each configuration is read by a run of its own, [`device_detection_run`].
 #[test]

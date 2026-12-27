@@ -309,6 +309,10 @@ pub struct Settings {
     /// Developer 11.0). IEEE is the only format here, so all it changes is that a run can start which those would
     /// have refused: see `configuration::start` of cobaltite-runtime.
     pub native_floats: bool,
+    /// COBFSTATCONV of Micro Focus: the module which the environment variable COBFSTATCONV names converts the file statuses
+    /// (HRCDRHCDIR1W). That module is not called here, so a run of such a program is refused where the variable is set: see
+    /// `outside::refuse_status_converter` of cobaltite-runtime. Without the variable nothing is converted.
+    pub converts_file_status: bool,
     /// TRACE of Micro Focus: READY TRACE shows the names of the paragraphs and sections as they are
     /// executed, in a way which is not told, so that it is refused. With NOTRACE, its default, READY
     /// TRACE and RESET TRACE do nothing (HRCDRHCDIR71).
@@ -882,6 +886,7 @@ enum Effect {
     LengthFromCatalog(bool),
     RecordWords(bool),
     NativeFloats(bool),
+    ConvertsFileStatus(bool),
     Trace(bool),
     IgnoreExec(bool),
     SourceEncoding(Encoding),
@@ -1145,6 +1150,7 @@ impl Settings {
             length_from_catalog: false,
             record_words: false,
             native_floats: false,
+            converts_file_status: false,
             traces: false,
             ignores_exec: false,
             flags: Flags::default(),
@@ -1701,6 +1707,7 @@ impl Settings {
             Effect::LengthFromCatalog(from_catalog) => self.length_from_catalog = from_catalog,
             Effect::RecordWords(has_them) => self.record_words = has_them,
             Effect::NativeFloats(native) => self.native_floats = native,
+            Effect::ConvertsFileStatus(converts) => self.converts_file_status = converts,
             Effect::Trace(traces) => self.traces = traces,
             Effect::IgnoreExec(ignores) => self.ignores_exec = ignores,
             // HRCDRHCDIR5Q: REWRITE-LS cannot be in $SET.
@@ -4404,7 +4411,7 @@ const MF_MANAGED: &[&str] = &[
 /// nothing.
 const MF_DEFAULTS: &[(&str, &str)] = &[
     ("NOADV", ""), ("ALPHASTART", "1"), ("ALTER", ""), ("ANS85", ""), ("NOAREACHECK", ""), ("NOBYTEMODEMOVE", ""), ("CALLSORT", "EXTSM"),
-    ("CANCELLBR", ""), ("NOCOBOL370", ""), ("NOCOBFSTATCONV", ""), ("CURRENTDATE", "MMDDYY"),
+    ("CANCELLBR", ""), ("NOCOBOL370", ""), ("CURRENTDATE", "MMDDYY"),
     ("DBCHECK", ""), ("DBCS", "3"), ("NODBCSSOSI", ""), ("DBSPACE", ""), ("DEEDIT", "2"), ("NODG", ""), ("NODOSVS", ""),
     ("DYNAM", ""), ("NOENTCOBOL", ""),
     ("NOHOSTNUMCOMPARE", ""), ("NOHOSTNUMMOVE", ""), ("NOIBMMS", ""), ("NOINDD", ""), ("NOLIBRARIAN", ""), ("NOMAPNAME", ""),
@@ -5190,11 +5197,12 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("SYSPUNCH", Some(length)) if length.parse::<usize>().is_ok_and(|n| n > 0) => Effect::None,
         // The module which the environment variable COBFSTATCONV names converts the file statuses
         // (HRCDRHCDIR1W; cyadir of Server Express 2.0 and Object COBOL 4.1, whose §4.6.1 of fhstat says it
-        // is called only when the variable is set), or since then the program which CONVERTSTATUS of the
+        // is called only when the variable is set), or the program which CONVERTSTATUS of the
         // file handler names, hoststat for the statuses of IBM, which no manual lists (BKFHFHFSTAS007 and
-        // HRFLRHEXFH0V of Enterprise Developer 11.0, fhfsta of REUZE Developer 6.0d; searched on the web
-        // on 2026-12-17, see docs/dialects/compatibility/README.md).
-        ("COBFSTATCONV", _) if is_plain => Refused("as the module which the environment variable COBFSTATCONV names is not called"),
+        // HRFLRHEXFH0V of Enterprise Developer 11.0, fhfsta of REUZE Developer 6.0d). Neither is called here: the run is
+        // refused where the variable is set (`outside` of cobaltite-runtime) or the option is given (`handler` there).
+        ("COBFSTATCONV", _) if is_plain => Effect::ConvertsFileStatus(true),
+        ("NOCOBFSTATCONV", _) if is_plain => Effect::ConvertsFileStatus(false),
         // The record area of a file is there only while the file is open, and using it else "may"
         // give COBRT203 or COBRT114 (HRCDRHCDIR8S), whose pages (HRERRHRERR4D, 2B) name it only as one of
         // their possible causes (searched on the web on 2026-12-17, see docs/dialects/compatibility/README.md).
@@ -5215,8 +5223,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // English title is "COB370, COB371 and COB372 DIALECT settings"; the DIALECT page of 2.3 Update 1 and 2 lists that title).
         // Both names are taken there for the same list; from 3.0 on that page has COBOL370 to COBOL372 (HRCDRHCDIRB3 of 3.0 to
         // 11.0), and before 2.1 the list of DIALECT has COBOL370 (cyadir of Server Express 4.0 SP2). Which name the compiler of
-        // 2.1 to 2.3 Update 2 takes is not settled, but no program depends on it: each of these lists sets COBFSTATCONV, which
-        // is refused here, so the dialect is refused by either name. Should COBFSTATCONV ever be done, this is to become a point
+        // 2.1 to 2.3 Update 2 takes is not settled, but no program depends on it: each of these lists sets INDD and OUTDD, which
+        // are refused here, so the dialect is refused by either name. Should these ever be done, this is to become a point
         // of the registry of unspecified behaviour (docs/evidence/micro-focus.md, T0401).
         ("DIALECT", Some(dialect)) if dialect_book(given).is_some_and(|b| b <= DialectBook::Ed23U1To23U2) && cob370_of_2x(dialect).is_some() => {
             let name = cob370_of_2x(dialect).unwrap_or_default();
@@ -5834,7 +5842,7 @@ mod tests {
         assert_eq!(micro_focus_dialect_name("rocket"), "MF");
         assert_eq!(micro_focus_dialect_name("entcobol"), "ENTCOBOL");
         // The dialects of the mainframe compilers are all refused for other directives which they set
-        // (COBFSTATCONV, HOSTFD, INDD and OUTDD; see docs/dialects/compatibility/README.md); BS2000 too, whose size is not decided.
+        // (HOSTFD, INDD and OUTDD; see docs/dialects/compatibility/README.md); BS2000 too, whose size is not decided.
         for dialect in ["OSVS", "DOSVS", "VSC21", "VSC22", "VSC23", "VSC24", "COBOL370", "COBOL371", "COBOL372", "MVS", "OS390", "ENTCOBOL", "BS2000"] {
             let all = refusals(Dialect::MicroFocus, Line::Set(format!("DIALECT\"{dialect}\"")), Place::BeforeAll);
             assert!(!all.is_empty(), "{dialect}");
@@ -6076,7 +6084,7 @@ mod tests {
         assert_eq!((back.moves_overlapping(), Settings::new(Rules::of(Dialect::Ibm)).moves_overlapping()), (Some(false), None));
         // HOSTFD stays refused: COBRT114 and COBRT203 (HRERRHRERR2B, 4D) name a record area which is not
         // there only as one of their causes.
-        for wrong in ["COBFSTATCONV", "HOSTFD", "INDD\"SYSIN 80 R\"", "INDD", "OUTDD\"SYSOUT 121 R\"", "SYSPUNCH\"0\""] {
+        for wrong in ["HOSTFD", "INDD\"SYSIN 80 R\"", "INDD", "OUTDD\"SYSOUT 121 R\"", "SYSPUNCH\"0\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
@@ -6908,12 +6916,15 @@ mod tests {
             assert_eq!(refused(syntax, "DIALECT\"DOSVS\""), refused("MF", "DIALECT\"DOSVS\""), "{syntax}");
         }
         // COB370 to COB372, the names on their page in 2.1 to 2.3 Update 2, and COBOL370 to COBOL372, those of the list of
-        // DIALECT there, give the same list, which is refused by either name as it sets COBFSTATCONV.
-        let cobfstatconv = |line: &str| format!("not supported: the option {line}, as it sets COBFSTATCONV: not supported: the option COBFSTATCONV, as the module which the environment variable COBFSTATCONV names is not called");
+        // DIALECT there, give the same list, which is refused by either name as it sets INDD; the lists of 3.0 and later have
+        // HOSTFD before it.
+        let sets = |line: &str, item: &str| format!("not supported: the option {line}, as it sets {item}: not supported: the option {item}, as ");
         for syntax in ["MF:VC-2.1", "MF:VC-2.2-U1", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:LEVEL-16", "MF:LEVEL-17", "MF:LEVEL-18"] {
             for (old, new) in [("COB370", "COBOL370"), ("COB371", "COBOL371"), ("COB372", "COBOL372")] {
                 for line in [format!("DIALECT\"{old}\""), format!("DIALECT\"{new}\"")] {
-                    assert_eq!(refused(syntax, &line), [cobfstatconv(&line)], "{syntax}");
+                    let item = if matches!(syntax, "MF:VC-2.1" | "MF:VC-2.2-U1" | "MF:LEVEL-16" | "MF:LEVEL-17") { "INDD" } else { "INDD\"SYSIN 80 R\"" };
+                    let all = refused(syntax, &line);
+                    assert!(all.len() == 1 && all[0].starts_with(&sets(&line, item)), "{syntax}: {all:?}");
                 }
                 assert_eq!(cob370_of_2x(&old.to_lowercase()), Some(new));
             }
@@ -6925,7 +6936,11 @@ mod tests {
                     assert_eq!(applied(syntax, &line, place).1, [format!("not supported: the option {line}, {}", why("dialect-cob370-of-2.1-to-2.3-u2"))], "{syntax} {place:?}");
                 }
             }
-            assert_eq!(refused(syntax, "DIALECT\"COBOL370\""), [cobfstatconv("DIALECT\"COBOL370\"")], "{syntax}");
+            // Which item of the list of 11.0 is the first refused at level 12 is no matter here.
+            let line = "DIALECT\"COBOL370\"";
+            let wanted = if syntax == "MF:LEVEL-12" { format!("not supported: the option {line}, as it sets ") } else { sets(line, "HOSTFD") };
+            let all = refused(syntax, line);
+            assert!(all.len() == 1 && all[0].starts_with(&wanted) && !all[0].contains("COBFSTATCONV"), "{syntax}: {all:?}");
         }
         // RECMODE: COB370 up to 2.3, COBOL370 from 2.3 Update 1 (HRCDRHCDIR5H); COB370 from level 12 on (rhcdir5h of Server
         // Express 4.0 SP2 and 5.1, REUZE Developer 6.0d; levels 13 to 15 as 12 and 16), up to level 11 neither (F, V and OSVS in
@@ -7273,14 +7288,14 @@ mod tests {
         // The other dialects are not touched.
         assert!(Settings::new(Rules::of(Dialect::Ibm)).preserves_case);
         // PRESERVECASE given is taken. DIALECT"ENTCOBOL", with which the default would be PRESERVECASE, is refused for
-        // COBFSTATCONV, which it sets, so that case does not arise.
+        // INDD, which it sets, so that case does not arise.
         for syntax in ["MF:VC-2.3", "MF:VC-2.1", "MF:LEVEL-16"] {
             let mut settings = of(syntax);
             assert_eq!(settings.apply(&Line::Set("PRESERVECASE".into()), Place::BeforeAll), [""; 0], "{syntax}");
             assert!(settings.preserves_case, "{syntax}");
             let mut settings = of(syntax);
             let all = settings.apply(&Line::Set("DIALECT\"ENTCOBOL\"".into()), Place::BeforeAll);
-            assert!(all.len() == 1 && all[0].contains("as it sets COBFSTATCONV") && !settings.preserves_case, "{syntax}: {all:?}");
+            assert!(all.len() == 1 && all[0].contains("as it sets INDD") && !settings.preserves_case, "{syntax}: {all:?}");
         }
         // From outside, SOURCE-ENCODING"OEM" is no change there, and ANSI is one.
         let outside = |syntax: &str, text: &str| {
@@ -7713,7 +7728,9 @@ mod tests {
         assert_eq!(refused("DIALECT\"RM\""), [RM_BY_FILETYPE]);
         // The dialects which set CHARSET"EBCDIC" are refused by the first directive of theirs which is.
         assert_eq!(refused("DIALECT\"OSVS\""), [format!("not supported: the option DIALECT\"OSVS\", as it sets NOANS85: not supported: the option NOANS85, {ANS74}")]);
-        assert_eq!(refused("DIALECT\"MVS\""), ["not supported: the option DIALECT\"MVS\", as it sets COBFSTATCONV: not supported: the option COBFSTATCONV, as the module which the environment variable COBFSTATCONV names is not called"]);
+        let mvs = refused("DIALECT\"MVS\"");
+        assert!(mvs.len() == 1 && mvs[0].starts_with("not supported: the option DIALECT\"MVS\", as it sets FLAGAS\"S\": "), "{mvs:?}");
+        assert!(mvs[0].ends_with(&point("UDI003", "as what MVS lacks is not known")), "{mvs:?}");
         // From the lists of Server Express 2.0: both set COMS85 and ODOOSVS, which are refused.
         assert_eq!(refused("DIALECT\"SAA1\""), [format!("not supported: the option DIALECT\"SAA1\", as it sets NOANS85: not supported: the option NOANS85, {ANS74}")]);
         let saa2 = refused("DIALECT\"SAA2\"");
@@ -8041,16 +8058,41 @@ mod tests {
         );
     }
 
+    /// COBFSTATCONV and NOCOBFSTATCONV, the default, are taken (HRCDRHCDIR1W; cyadir of Object COBOL 4.1): the last one
+    /// counts, only before the first line of COBOL code, and DIALECT"MF" sets NOCOBFSTATCONV (HRCDRHCDIRB7).
+    #[test]
+    fn file_status_conversion_hrcdrhcdir1w() {
+        let applied = |syntax: &str, line: &str, place: Place| {
+            let mut s = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            let errors = s.apply(&Line::Set(line.into()), place);
+            (errors, s.converts_file_status)
+        };
+        let fine = |converts: bool| (Vec::<String>::new(), converts);
+        for syntax in ["MF", "MF:VC-2.3", "MF:VC-12.0", "MF:LEVEL-12", "MF:OC-4.1"] {
+            for place in [Place::BeforeAll, Place::Outside] {
+                assert_eq!(applied(syntax, "COBFSTATCONV", place), fine(true), "{syntax}");
+                assert_eq!(applied(syntax, "NOCOBFSTATCONV", place), fine(false), "{syntax}");
+                assert_eq!(applied(syntax, "COBFSTATCONV NOCOBFSTATCONV", place), fine(false), "{syntax}");
+                assert_eq!(applied(syntax, "NOCOBFSTATCONV COBFSTATCONV", place), fine(true), "{syntax}");
+            }
+        }
+        assert_eq!(applied("MF", "COBFSTATCONV DIALECT\"MF\"", Place::BeforeAll), fine(false));
+        let (late, converts) = applied("MF", "COBFSTATCONV", Place::BetweenPrograms);
+        assert!(late.len() == 1 && late[0].starts_with("not supported: the option COBFSTATCONV, which is not before the first line of COBOL code (HRCDRHCDIR1W") && !converts, "{late:?}");
+        let (valued, converts) = applied("MF", "COBFSTATCONV\"X\"", Place::BeforeAll);
+        assert_eq!((valued, converts), (vec!["not supported: the option COBFSTATCONV\"X\"".to_string()], false));
+    }
+
     /// A dialect is taken only when every directive of its page is (HRCDRHCDIR2P): these are all the
     /// directives which keep each refused, set one after the other as the page has them (HRCDRHCDIRB0 to BC,
     /// GUID-890698BF for DOSVS; cyadir of Server Express 2.0 for SAA1 and SAA2). Why each is refused is in
     /// docs/dialects/compatibility/README.md. ACU, ANS85 and MF have none.
     #[test]
     fn micro_focus_dialects_and_what_keeps_them_refused() {
-        let mainframe = ["COBFSTATCONV", "HOSTFD", "INDD\"SYSIN 80 R\"", "OUTDD\"SYSOUT 121 R\""];
-        let osvs = ["NOANS85", "COBFSTATCONV", "HOSTFD", "INDD\"SYSIN 80 R\"", "ODOOSVS", "OUTDD\"SYSOUT 121 R\""];
-        let vsc2 = ["NOANS85", "COBFSTATCONV", "HOSTFD", "INDD\"SYSIN 80 R\"", "OUTDD\"SYSOUT 121 R\""];
-        let mvs = ["COBFSTATCONV", "FLAGAS\"S\"", "NOFLAGSTD", "HOSTFD", "INDD\"SYSIN 80 R\"", "OUTDD\"SYSOUT 121 R\"", "PERFORMTYPE\"MVS\""];
+        let mainframe = ["HOSTFD", "INDD\"SYSIN 80 R\"", "OUTDD\"SYSOUT 121 R\""];
+        let osvs = ["NOANS85", "HOSTFD", "INDD\"SYSIN 80 R\"", "ODOOSVS", "OUTDD\"SYSOUT 121 R\""];
+        let vsc2 = ["NOANS85", "HOSTFD", "INDD\"SYSIN 80 R\"", "OUTDD\"SYSOUT 121 R\""];
+        let mvs = ["FLAGAS\"S\"", "NOFLAGSTD", "HOSTFD", "INDD\"SYSIN 80 R\"", "OUTDD\"SYSOUT 121 R\"", "PERFORMTYPE\"MVS\""];
         // SWITCHTYPE"2", which BS2000-OFFLOAD sets, is taken since T0216 (HRCDRHCDIR6V).
         let bs2000 = |switches: Option<&'static str>| [&["NOANS85", "BS2000", "FLAGAS\"S\"", "NOFLAGSTD", "ISO2002"][..], switches.as_slice()].concat();
         let saa = ["NOCOBOLDIR", "COMS85", "FLAGCD\"W\"", "NESTCALL", "ODOOSVS"];
@@ -8120,7 +8162,7 @@ mod tests {
             found.sort();
             found
         };
-        let always = ["COBFSTATCONV", "INDD", "OUTDD"];
+        let always = ["INDD", "OUTDD"];
         for dialect in ["VSC23", "VSC24", "COBOL370", "COBOL371", "COBOL372", "ENTCOBOL", "OS390"] {
             for (syntaxes, more) in [
                 // STICKY-LINKAGE without a value, where its page asks for one (HRCDRHCDIR6S).

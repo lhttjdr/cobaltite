@@ -289,6 +289,10 @@ pub struct Program {
     /// the tuner mainframe_floating_point say (HRCDRHCDIRBD, HCOMCMFLTPS002). A run of programs which all have it is
     /// not refused for those (`configuration::start` of cobaltite-runtime).
     pub native_floating_point: bool,
+    /// [MF] Compiled with COBFSTATCONV: the module which the environment variable COBFSTATCONV names would convert its file
+    /// statuses (HRCDRHCDIR1W). A run with such a program is refused where the variable is set
+    /// (`outside::refuse_status_converter` of cobaltite-runtime).
+    pub converts_file_status: bool,
     /// [MF] Which run-time system reads the run-time configuration file, by the version of the syntax: where it is
     /// without COBCONFIG (`configuration::Edition` of cobaltite-runtime).
     pub configuration_edition: cobaltite_runtime::configuration::Edition,

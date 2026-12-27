@@ -880,6 +880,39 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
            END-IF
 ```
 
+<a id="converted-file-statuses"></a>
+## ファイル状態の変換（Micro Focus）
+
+Micro Focus では、`hoststat` などのモジュールにファイル状態を渡し、メインフレームの状態に変えることができます。Cobaltite はそのようなモジュールを呼び出しません。モジュールを指定した実行は終了コード 3 で止まります。実行を始めるときに指定されていれば、最初の文の前に止まります。プログラム自身が変数を設定するときは、その文で止まります。別に変換した Java のプログラムでは、それが呼び出されたときに実行が止まります。規則は[指令 COBFSTATCONV](../../dialects/compatibility/option-effects.md#cobfstatconv)にあります。
+
+**`extfh.cfg` の行。** このファイルを読むすべての実行が止まります。Java に変換したプログラムも、指令のないプログラムも同じです：
+
+```ini
+[XFH-DEFAULT]
+CONVERTSTATUS=hoststat
+```
+
+メッセージは `not supported: the line "CONVERTSTATUS=hoststat" of the file handler configuration file extfh.cfg, as what CONVERTSTATUS does is not done here (HRFLRHEXFH0V)` です。この行を削除するか、`EXTFH` で別のファイルを指定してください。
+
+**環境変数 `COBFSTATCONV`。** 指令 `COBFSTATCONV` を付けてコンパイルしたプログラムを含む実行が止まります。メッセージはたとえば `not supported: the environment variable COBFSTATCONV is hoststat, and PAYROLL was compiled with the directive COBFSTATCONV: the module which the variable names converts the file statuses (HRCDRHCDIR1W, BKFHFHFSTAS007), and it is not called here; unset the variable, or compile with NOCOBFSTATCONV` です。続けるには 2 つの方法があります：
+
+- 変数の設定をやめるか、空にします。
+- 指令なしでプログラムをコンパイルします。指令が `cobol.dir` などソースの外から来るときは、ソースの最初の行に次のように書きます：
+
+```cobol
+      $SET NOCOBFSTATCONV
+```
+
+入力の記述の `environment` にこの変数があるときも同じです。次のように `false` と書けば、記述はモジュールを指定しません。ただし、コンピューターの変数は取り消されません。その変数に内容がある間は実行がやはり止まるので、そちらの設定もやめてください。
+
+```toml
+format = 1
+other-files = "environment"
+environment = { COBFSTATCONV = false }
+```
+
+その後、プログラムは Micro Focus の状態を受け取ります。たとえば使用中のファイルでは 9/065 です。メインフレームの状態を調べているプログラムでは、その箇所を変えてください。
+
 ## ファイルを逆に読む（Micro Focus）
 
 `READ ... PREVIOUS` は相対ファイルと索引ファイルを末尾から先頭の方向へ読みます。ファイルの先頭では `AT END` を実行します。その後に `READ NEXT` で先頭から末尾の方向へ読むプログラムは、終了コード 3 と `not supported: READ NEXT of the file CUSTOMERS after READ PREVIOUS found no record before the first one` で終わります。どのレコードを読むかを述べたマニュアルがないためです。続けるには 2 つの方法があります：

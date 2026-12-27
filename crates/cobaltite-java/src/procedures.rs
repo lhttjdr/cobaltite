@@ -562,6 +562,10 @@ impl Translator<'_> {
         if self.world.parents[self.id].is_none() {
             out.push("        Cobol.describe();".into());
         }
+        // [MF] As main does, for a program translated separately from the one whose main started the run (HRCDRHCDIR1W).
+        if self.ir.converts_file_status {
+            out.push(converts_file_status(&self.ir.name));
+        }
         let mut start = None;
         if !self.units[0].jumps && !self.units[0].is_empty {
             let lines = self.unit_body(0);
@@ -952,6 +956,15 @@ impl Translator<'_> {
         if self.ir.rules.reads_configuration {
             out.push(format!("        Cobol.handlerConfiguration({});", on_windows(self.ir.windows)));
         }
+        // A description of the input is read before the program starts whenever one is given, as cobaltite run reads
+        // it: what Java refuses of it is refused before anything is executed, and what it tells of STOP with a
+        // literal (no operator), of files (`files`, `other-files`) and of CALL (no program which it does not tell
+        // of) counts for every program of the run, also for those translated separately (`Cobol.describe`).
+        out.push("        CobolDescription.describe();".into());
+        // [MF] The module which converts the file statuses with COBFSTATCONV is not called (HRCDRHCDIR1W); the description can name it.
+        if let Some((_, first)) = self.world.all.iter().find(|(_, l)| l.converts_file_status) {
+            out.push(converts_file_status(&first.name));
+        }
         // As a native run: with EXEC SQL in any program it ends before the first one starts if
         // there is no description of the input, which has the answers.
         let is_sql = |o: &cobaltite_ir::Operation| matches!(o, cobaltite_ir::Operation::Sql(_));
@@ -959,11 +972,6 @@ impl Translator<'_> {
         if all.map(|(o, _)| o).any(is_sql) {
             out.push("        CobolSql.needsDescription();".into());
         }
-        // A description of the input is read before the program starts whenever one is given, as cobaltite run reads
-        // it: what Java refuses of it is refused before anything is executed, and what it tells of STOP with a
-        // literal (no operator), of files (`files`, `other-files`) and of CALL (no program which it does not tell
-        // of) counts for every program of the run, also for those translated separately (`Cobol.describe`).
-        out.push("        CobolDescription.describe();".into());
         // CALL "SQLROWIDGET" (Pro*COBOL Programmer's Guide 10.2, 4-27): only then does the JDBC driver ask
         // for the ROWIDs of the rows which INSERT and UPDATE changed (CobolDatabase.java).
         let uses_rowid = self.world.all.iter().any(|(_, l)| {
@@ -1017,6 +1025,11 @@ impl Translator<'_> {
         }
         catch_failure(out, start);
     }
+}
+
+/// [MF] The check of the environment variable COBFSTATCONV for `program`, which was compiled with the directive (HRCDRHCDIR1W).
+fn converts_file_status(program: &str) -> String {
+    format!("        Cobol.Environment.convertsFileStatus({});", crate::encoded::quoted_text(program))
 }
 
 /// The platform of the rules as the Boolean of Java which the runtime takes, null if it is not known.

@@ -127,12 +127,12 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     compare ASCII characters in the order of EBCDIC; `CHARSET"ASCII"` sets `NATIVE"ASCII"` at once (HRCDRHCDIR4I).
   - The dialects which set it (`DIALECT"OSVS"`, `"DOSVS"`, `"VSC21"` to `"VSC24"`, `"COBOL370"` to `"COBOL372"`,
     `"ENTCOBOL"`, `"MVS"`, `"OS390"` and `"BS2000"`) set the directives of their pages, and are refused with the
-    first of them which is not supported, as any `DIALECT`: `NOANS85` for `DIALECT"OSVS"`, `COBFSTATCONV` for `DIALECT"MVS"`.
+    first of them which is not supported, as any `DIALECT`: `NOANS85` for `DIALECT"OSVS"`, `FLAGAS"S"` for `DIALECT"MVS"`.
     A dialect is taken only when every directive of its page is (HRCDRHCDIR2P). Checked one by one (2026-12-17; the
     test `micro_focus_dialects_and_what_keeps_them_refused` in options.rs pins the lists): `ACU`, `ANS85` and `MF`
     are taken. The others are kept refused by these directives (see below for why each is refused and what was searched):
     - The cheapest of them, `"VSC23"`, `"VSC24"`, `"COBOL370"` to `"COBOL372"`, `"ENTCOBOL"` and
-      `"OS390"`: by `COBFSTATCONV`, `INDD` and `OUTDD`, and by version also (HRCDRHCDIRB3, B5, B9, BC):
+      `"OS390"`: by `INDD` and `OUTDD`, and by version also (HRCDRHCDIRB3, B5, B9, BC):
 
       | Version | Besides |
       | --- | --- |
@@ -878,9 +878,26 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   `HOST-NUMCOMPARE` stops the program at any comparison which it can apply to, so `ZWB` is taken without effect.
   `SYSPUNCH"n"` (HRCDRHCDIR7I) is only the length of the records of `SYSPUNCH`, and `DISPLAY UPON SYSPUNCH` is refused,
   so it is taken without effect too.
-- Refused for Micro Focus: `COBFSTATCONV` (HRCDRHCDIR1W; cyadir of Server Express 2.0 and Object COBOL 4.1), as the
-  module which the environment variable `COBFSTATCONV` names, which converts the file statuses, is not called;
-  `HOSTFD` (HRCDRHCDIR8S), as the record area of a file is there only while the file is open, and using it else "may"
+- <a id="cobfstatconv"></a>`COBFSTATCONV` of Micro Focus (HRCDRHCDIR1W; cyadir of Server Express 2.0 and Object COBOL 4.1) is taken. It
+  changes the file statuses only through a module which something names, and that module is not called here. So a run with a
+  program compiled with it keeps the statuses there are, or is refused, in run, compiled programs and Java
+  ([what to do](../../using/input/README.md#converted-file-statuses)):
+
+  | What names the module | What is done |
+  | --- | --- |
+  | Nothing | The statuses are as without the directive |
+  | The environment variable `COBFSTATCONV` when the run starts, also by `setenv` of the run-time configuration file | Refused before the first statement; an empty value counts as none |
+  | The variable in `environment` of the description of the input | Refused before the first statement; `false` and an empty value count as none |
+  | The variable, set by a program (fhstat 4.6.1 of Object COBOL 4.1) | Refused at that statement |
+  | `CONVERTSTATUS` of the file handler configuration file (HRFLRHEXFH0V, BKFHFHFSTAS007) | Refused before the first statement, also without the directive |
+
+  - `setenv` does not count in Java: the run-time configuration file, which `COBCONFIG` names, is for native COBOL. JVM COBOL has `COBCONFIGJVM` instead (HRRTRHRTCF01), and Java refuses a run where that is set.
+  - Java knows only the programs which were translated together. One with the directive which was translated separately is refused when it is called, before its own first statement; what the programs before it did stays.
+  - A program compiled with `NOCOBFSTATCONV`, the default, runs whatever the variable is, unless another program of the run has the directive.
+  - Tests: `file_status_conversion_hrcdrhcdir1w` in options.rs, `file_status_conversion_hrcdrhcdir1w_bkfhfhfstas007` in cobaltite-interp and
+    cobaltite-java, `file_status_conversion_without_main_hrcdrhcdir1w` in cobaltite-java, `converted_statuses_of_the_guide_hrcdrhcdir1w_hrflrhexfh0v` in two_runs.rs,
+    and the compile tests `cobfstatconv-mf`, `cobfstatconv-variable-mf`, `cobfstatconv-described-mf`, `cobfstatconv-set-mf` and `extfh-convertstatus-mf`.
+- Refused for Micro Focus: `HOSTFD` (HRCDRHCDIR8S), as the record area of a file is there only while the file is open, and using it else "may"
   give an error, which is not followed here; `INDD` and `OUTDD` (HRCDRHCDIR3O, 4Z; cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1), which
   make `ACCEPT` and `DISPLAY` read and write a file, as no version tells when the file is opened and closed, nor what
   happens to a shorter record or at the end of the file. Object COBOL 4.1 adds only that the files are line sequential and longer records are cut (`SYSIN`, which they replaced).
@@ -936,8 +953,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - For `COBFSTATCONV`, that the statuses are converted
     only by a program which the environment variable `COBFSTATCONV` names (on 16 bits, Object COBOL 4.1 §4.6.1) or the
     option `CONVERTSTATUS` of the file handler (BKFHFHFSTAS007, HRFLRHEXFH0V of Enterprise Developer 11.0;
-    REUZE Developer 6.0d), which give the statuses of IBM with `hoststat` without listing them anywhere, so it stays
-    refused, as neither is read here.
+    REUZE Developer 6.0d), which give the statuses of IBM with `hoststat` without listing them anywhere, so a run with either
+    is [refused](#cobfstatconv).
   - For `HOSTFD`, that COBRT114 and COBRT203 (HRERRHRERR2B, 4D) name a record
     area which is not there as only one of their possible causes, so it stays refused.
   - Two articles of the old

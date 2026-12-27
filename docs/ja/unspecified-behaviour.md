@@ -673,7 +673,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - まだ移していないもの：製品のレベルを超える MF"n"（一覧の `UDI002`。文法が厳格モードで拒否し、ポリシーが届きません）と、`UDI053` ～ `UDI058` の実行時チューナー（構成ファイルはポリシーなしで読みます）。
   - テスト：`directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir90_hrcdrhcdir35_guid_757fb533`（`crates/cobaltite-interp/tests/micro_focus_defaults.rs`）、`options_no_manual_settles_udi009_udi059_sc27_8714_03_p388`（`crates/cobaltite-interp/tests/options.rs`）、`command_line_linkage_refused_hrcdrhcdir1t`（`crates/cobaltite-interp/tests/ebcdic.rs`）、`literal_value_size_then_p64_hrcdrhcdir47`（`crates/cobaltite-interp/tests/micro_focus.rs`）、`crates/cobaltite-interp/tests/micro_focus_dbcs.rs` の `UDI006`、`check_refuses_directives_no_page_tells_udi031_hrcdrhcdir90_udi009_sc27_8714_03`（`apps/cobaltite-cli/tests/unspecified.rs`）。
 - `UDI061` ～ `UDI068`（台帳 T0496、MF）：ページの説明が足りないとして拒否していたが、点のなかった指令です。`UDI003` ～ `UDI040` と同じく採る値がないため、どのレベルでも指令を読む箇所で、何も実行する前に拒否し、`check` は種類 `unspecified` のエラーを返します。
-  - `UDI061`：PERFORM-TYPE"MVS"。DIALECT"MVS" のページだけが名前を挙げます（HRCDRHCDIRB8。HRCDRHCDIR53 に MVS はありません）。したがって DIALECT"MVS" は拒否のままで、最初の理由は `COBFSTATCONV` です。
+  - `UDI061`：PERFORM-TYPE"MVS"。DIALECT"MVS" のページだけが名前を挙げます（HRCDRHCDIRB8。HRCDRHCDIR53 に MVS はありません）。したがって DIALECT"MVS" は拒否のままで、最初の理由は `FLAG"MVS"` での `FLAGAS"S"`（`UDI003`）です。
   - `UDI062`：数のない DBCS（HRCDRHCDIR2I は 1、2、3 のいずれか）。
   - `UDI063` と `UDI064`：OOCTRL(-F) と OOCTRL(+G)（HRCDRHCDIR4U）。[oo-micro-focus.md](dialects/compatibility/oo-micro-focus.md#ooctrl) 参照。
   - `UDI065`：DBSPACE"MIXED" の後で DBSPACE を設定する指令。NCHAR"2" や SAA など（HRCDRHCDIR2J）。

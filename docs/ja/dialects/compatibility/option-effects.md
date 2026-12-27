@@ -59,8 +59,8 @@
   - 編集項目は ASCII と同じように作ってから変換します：符号、小数点、空白、通貨記号、アスタリスク、挿入文字は EBCDIC で、編集項目からの `MOVE` もそのように読みます。
   - 組み込み関数は同じ ASCII の文字で処理し、EBCDIC の文字を返します（`UPPER-CASE`、`NUMVAL`、`CURRENT-DATE` など）。`ORD`、`CHAR`、`MAX`、`MIN`、`ORD-MAX`、`ORD-MIN` はバイトそのものを EBCDIC の順序で扱います（`ORD("A")` は 194）。`HEX-OF` と `BIT-OF`、`HEX-TO-CHAR` と `BIT-TO-CHAR` の結果も同じです。`NUMVAL-C` の通貨記号はプログラムのもので、リテラルと同じく EBCDIC です。
   - 今のところ理由とともに拒否するもの：national 項目、DBCS 項目（`NATIONAL-OF` と `DISPLAY-OF` も）、プログラムがコマンド ラインを受け取る場合の `COMMAND-LINE-LINKAGE`（変換するかどうかを述べたマニュアルがありません。[証拠](../../evidence/micro-focus.md#micro-focus-command-line-linkage-with-charsetebcdic)を参照）、Micro Focus による `ACCEPT` と `DISPLAY` の拡張（8.11.2 は EBCDIC のデータではサポートされないとしています）、画面、通信モジュール、`EXEC SQL`、入力の記述を読むか出力に書く `EXEC CICS` のコマンド、`EXEC DLI`、XML と JSON、オブジェクト、デバッグ。`EXEC CICS` のほかのコマンドは EIB とともに EBCDIC で実行します（[CICS](../../execution/cics.md#charsetebcdic)）。Java は `CHARSET"EBCDIC"` を拒否します。それなしの `NATIVE"EBCDIC"` は、ASCII の文字を EBCDIC の順序で比較することになるので拒否します。`CHARSET"ASCII"` はすぐに `NATIVE"ASCII"` を設定します（HRCDRHCDIR4I）。
-  - これを設定する方言（`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` から `"VSC24"`、`"COBOL370"` から `"COBOL372"`、`"ENTCOBOL"`、`"MVS"`、`"OS390"`、`"BS2000"`）は、ページにある指令を設定し、ほかの `DIALECT` と同じく、そのうちサポートしない最初の指令を理由に拒否します：`DIALECT"OSVS"` では `NOANS85`、`DIALECT"MVS"` では `COBFSTATCONV` です。方言は、そのページの指令がすべてサポートされるときだけ受け付けます（HRCDRHCDIR2P）。一つずつ調べた結果（2026-12-17。options.rs のテスト `micro_focus_dialects_and_what_keeps_them_refused` が一覧を固定）：`ACU`、`ANS85`、`MF` は受け付けます。残りは次の指令で拒否されます（それぞれを拒否する理由と調べたことは下を参照）：
-    - 残りでいちばん近い `"VSC23"`、`"VSC24"`、`"COBOL370"` から `"COBOL372"`、`"ENTCOBOL"`、`"OS390"`：`COBFSTATCONV`、`INDD`、`OUTDD` と、バージョンによってはさらに次のもので拒否されます（HRCDRHCDIRB3、B5、B9、BC）：
+  - これを設定する方言（`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` から `"VSC24"`、`"COBOL370"` から `"COBOL372"`、`"ENTCOBOL"`、`"MVS"`、`"OS390"`、`"BS2000"`）は、ページにある指令を設定し、ほかの `DIALECT` と同じく、そのうちサポートしない最初の指令を理由に拒否します：`DIALECT"OSVS"` では `NOANS85`、`DIALECT"MVS"` では `FLAGAS"S"` です。方言は、そのページの指令がすべてサポートされるときだけ受け付けます（HRCDRHCDIR2P）。一つずつ調べた結果（2026-12-17。options.rs のテスト `micro_focus_dialects_and_what_keeps_them_refused` が一覧を固定）：`ACU`、`ANS85`、`MF` は受け付けます。残りは次の指令で拒否されます（それぞれを拒否する理由と調べたことは下を参照）：
+    - 残りでいちばん近い `"VSC23"`、`"VSC24"`、`"COBOL370"` から `"COBOL372"`、`"ENTCOBOL"`、`"OS390"`：`INDD`、`OUTDD` と、バージョンによってはさらに次のもので拒否されます（HRCDRHCDIRB3、B5、B9、BC）：
 
       | バージョン | さらに |
       | --- | --- |
@@ -310,7 +310,21 @@
   - `FCDCAT`（GUID-9803B53C。Enterprise Server のカタログを使う）。
 - `PROTOTYPE`（HRCDRHCDIR7K）は、`CALL` を[呼び出しプロトタイプ](execution.md#call-prototypes-of-micro-focus)とどう照合するかを決める。値には検査のレベルを 1 つ、`OPTIONAL` か `REQUIRED` を 1 つ、重大度を 1 つ書け、書かないものは既定になる。
 - Micro Focus の `ZWB` は、`HOST-NUMCOMPARE` が適用される比較を符号なしの項目のものに狭めるだけで（Server Express 2.0 の cyadir。Visual COBOL 11.0 はユーザーが使用するものではないとだけ述べています、HRCDRHCDIR9B）、`HOST-NUMCOMPARE` は適用され得るどの比較でもプログラムを止めるので、`ZWB` は効果なしで受け付けます。`SYSPUNCH"n"`（HRCDRHCDIR7I）は `SYSPUNCH` のレコード長にすぎず、`DISPLAY UPON SYSPUNCH` は拒否するので、これも効果なしで受け付けます。
-- Micro Focus で拒否するもの：`COBFSTATCONV`（HRCDRHCDIR1W。Server Express 2.0 と Object COBOL 4.1 の cyadir）。環境変数 `COBFSTATCONV` が指す、ファイル状態を変換するモジュールを呼び出さないからです。`HOSTFD`（HRCDRHCDIR8S）。ファイルのレコード領域はファイルが開いている間しか存在せず、それ以外のときに使うとエラーになる「可能性がある」のに、ここではそれを追跡しないからです。`ACCEPT` と `DISPLAY` にファイルを読み書きさせる `INDD` と `OUTDD`（HRCDRHCDIR3O、4Z。Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1 の cyadir）。ファイルをいつ開いて閉じるのか、レコードに収まらないものやファイルの終わりでどうなるのかを、どの版も述べていないからです。
+- <a id="cobfstatconv"></a>Micro Focus の `COBFSTATCONV`（HRCDRHCDIR1W。Server Express 2.0 と Object COBOL 4.1 の cyadir）は受け付けます。この指令がファイル状態を変えるのは、別に指定されたモジュールを通してだけで、ここではそのモジュールを呼び出しません。そのため、これを付けてコンパイルしたプログラムを含む実行は、元の状態のままになるか、拒否されます。run、コンパイルしたプログラム、Java のどれでもそうです（[対処方法](../../using/input/README.md#converted-file-statuses)）：
+
+  | モジュールを指定するもの | 動作 |
+  | --- | --- |
+  | なし | 状態は指令がないときと同じ |
+  | 実行を始めるときの環境変数 `COBFSTATCONV`。実行時構成ファイルの `setenv` によるものも含む | 最初の文の前に拒否。空の値は指定なしと同じ |
+  | 入力の記述の `environment` にあるこの変数 | 最初の文の前に拒否。`false` と空の値は指定なしと同じ |
+  | プログラムが設定したこの変数（Object COBOL 4.1 の fhstat 4.6.1） | その文で拒否 |
+  | ファイル ハンドラー構成ファイルの `CONVERTSTATUS`（HRFLRHEXFH0V、BKFHFHFSTAS007） | 最初の文の前に拒否。指令がなくても同じ |
+
+  - Java では `setenv` は働きません。`COBCONFIG` で指定する実行時構成ファイルはネイティブ COBOL 用です。JVM COBOL には代わりに `COBCONFIGJVM` があり（HRRTRHRTCF01）、それが設定されていると Java は実行を拒否します。
+  - Java が知っているのは、一緒に変換したプログラムだけです。別に変換した、この指令のあるプログラムは、呼び出されたときに、そのプログラムの最初の文の前で拒否します。それより前のプログラムがしたことは残ります。
+  - 既定の `NOCOBFSTATCONV` でコンパイルしたプログラムは、変数が何であっても実行します。ただし、同じ実行の別のプログラムにこの指令があるときを除きます。
+  - テスト：options.rs の `file_status_conversion_hrcdrhcdir1w`、cobaltite-interp と cobaltite-java の `file_status_conversion_hrcdrhcdir1w_bkfhfhfstas007`、cobaltite-java の `file_status_conversion_without_main_hrcdrhcdir1w`、two_runs.rs の `converted_statuses_of_the_guide_hrcdrhcdir1w_hrflrhexfh0v`、コンパイル テストの `cobfstatconv-mf`、`cobfstatconv-variable-mf`、`cobfstatconv-described-mf`、`cobfstatconv-set-mf`、`extfh-convertstatus-mf`。
+- Micro Focus で拒否するもの：`HOSTFD`（HRCDRHCDIR8S）。ファイルのレコード領域はファイルが開いている間しか存在せず、それ以外のときに使うとエラーになる「可能性がある」のに、ここではそれを追跡しないからです。`ACCEPT` と `DISPLAY` にファイルを読み書きさせる `INDD` と `OUTDD`（HRCDRHCDIR3O、4Z。Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1 の cyadir）。ファイルをいつ開いて閉じるのか、レコードに収まらないものやファイルの終わりでどうなるのかを、どの版も述べていないからです。
 - Micro Focus の `ARITHMETIC"VSC2"`、`"ENTCOBOL"`、`"OS390"`（日本語版 Visual COBOL 8.0 の HRCDRHCDIR1A、英語版 Enterprise Developer 2.1 の HRLHLPDF603S005（以下で引用）と日本語版 Visual COBOL 8.0 の同じページ）：メインフレームの中間結果です。`"VSC2"` では Enterprise COBOL の `ARITH(COMPAT)`、つまり「the same results as COBOL/370 1.1, thru COBOL for OS/390 & VM 2.1」（その 6.4 の移行ガイドの表 24）、ほかの 2 つでは `ARITH(EXTEND)` と同じ 31 桁のものです。小数点の前か後が 18 桁を超える中間結果と浮動小数点の中間結果は、Micro Focus がメインフレームのように切り捨てなくなるので、これらの指令ではそのような式を拒否します。
 - Micro Focus の `ARITHMETIC"OSVS"`：OS/VS COBOL の中間結果です（`run.arithmetic = "os-vs"`）。Enterprise Developer 2.1 の HRLHLPDF603S005 は、規則は「are documented in appendices of the IBM VS COBOL for OS/VS manual」と述べています。IBM VS COBOL for OS/VS Release 2.4、GC26-3857-3（1983）の付録 D「Intermediate Results」、419 から 421 ページです。付録が述べていないことは拒否します。cobaltite-interp の `micro_focus.rs` のテスト `os_vs_arithmetic` が以下の各点を固定しています。
   - 小数点の前の桁数：中間結果が取りうる最大値の桁数です。データ項目はその PICTURE の値（9V99 なら 9.99）、リテラルはそれ自身の値、除数は 0 でない最小の値で数えます（420 ページ）。そのため `L PIC 9(18)` で `L * 1` は 18 桁で、VS COBOL II では 19 桁になります。
@@ -335,7 +349,7 @@
 - Micro Focus で拒否するもの：`BS2000`（HRCDRHCDIR1K。Server Express 2.0 と 2.2 SP1 の cyadir も同じ）。そのページはコンパイラの特定の機能を変えると述べるだけで、どれかを述べていないからです。「Siemens BS2000 COBOL Syntax Support」（Server Express 4.0 SP2 と Net Express 5.0 の lhdsni01）は、これで動作が変わる構文を挙げていますが、ここでは支援しておらず、残りは Siemens のマニュアルに譲っています。`SWITCH-TYPE"3"`（HRCDRHCDIR6V）。BS2000 COBOL のスイッチ `TSW-n` と `USW-n` のためのもので、BS2000 のランタイム アドオンが必要で、それを説明するマニュアルがないからです。
 - 2026-12-17 に、ここのマニュアルでは説明が足りないために拒否している Micro Focus の指令（`COBFSTATCONV`、`HOSTFD`、`INDD`、`OUTDD`、`BS2000`、`SWITCH-TYPE"3"`、`ARITHMETIC"OSVS"`、`PERFORM-TYPE"MVS"`、`RTNCODE-TYPE`、`DPC-IN-DATA`）をウェブで検索しました。どこをどの語で探したかの記録は [evidence.md](../../evidence/micro-focus.md#mf-refused-directives-web) にあります。見つかったもの：
   - `RTNCODE-TYPE` と `DPC-IN-DATA` のページ（Visual COBOL 11.0 の GUID-A34A0AD2、GUID-CBAA6E54）。これらは今はサポートします。
-  - `COBFSTATCONV` については、状態を変換するのは環境変数 `COBFSTATCONV` が指すプログラム（16 ビット、Object COBOL 4.1 §4.6.1）か、ファイル ハンドラーのオプション `CONVERTSTATUS`（Enterprise Developer 11.0 の BKFHFHFSTAS007、HRFLRHEXFH0V。REUZE Developer 6.0d）だけで、後者は `hoststat` で IBM の状態を返しますが、その状態はどこにも一覧がなく、ここではどちらも読まないので、拒否したままです。
+  - `COBFSTATCONV` については、状態を変換するのは環境変数 `COBFSTATCONV` が指すプログラム（16 ビット、Object COBOL 4.1 §4.6.1）か、ファイル ハンドラーのオプション `CONVERTSTATUS`（Enterprise Developer 11.0 の BKFHFHFSTAS007、HRFLRHEXFH0V。REUZE Developer 6.0d）だけで、後者は `hoststat` で IBM の状態を返しますが、その状態はどこにも一覧がないので、どちらかを使う実行は[拒否します](#cobfstatconv)。
   - `HOSTFD` については、COBRT114 と COBRT203（HRERRHRERR2B、4D）が存在しないレコード領域を考えられる原因の一つとして挙げるだけなので、拒否したままです。
   - `INDD` についての旧ナレッジベースの記事二つ（KB 3780 を含む）は、そのページの内容しか述べていません。
   - ほかの指令については、それ以上のものは見つかりませんでした。
