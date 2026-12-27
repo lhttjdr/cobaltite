@@ -32,6 +32,38 @@ plsql = "interpreter"
   语句与块一样执行；重载按实参类型选择（[evidence.md](../../evidence/plsql.md#plsql-stored)、
   [evidence.md](../../evidence/plsql.md#plsql-overloads)）。NOCOPY、AUTHID 以及 OR REPLACE 和 EDITIONABLE
   以外的 CREATE 子句予以拒绝。
+- 子程序有 `OUT CHAR` 或 `IN OUT CHAR`（或 NCHAR）参数，而实参不是 CHAR 时，在块执行之前拒绝；存储子程序和 CALL 也一样：
+  `not supported yet in PL/SQL: an OUT or IN OUT parameter of CHAR or NCHAR whose argument is of another type, as no manual tells its length`。
+  - 受影响：VARCHAR2 变量，以及不是 CHAR 的宿主变量，即 `PICX=VARCHAR2` 时的 `PIC X` 和 VARCHAR。
+  - 不受影响：`PICX=CHARF`（默认）时的 `PIC X`、CHAR 变量，以及 `IN CHAR` 参数。
+  - NAME 为 `PIC X(5)` 时，下面的块在 `PICX=VARCHAR2` 下被拒绝：
+
+  ```cobol
+  EXEC SQL EXECUTE
+    DECLARE
+      PROCEDURE GIVE(X OUT CHAR) IS BEGIN X := 'AB'; END;
+    BEGIN
+      GIVE(:NAME);
+    END;
+  END-EXEC
+  ```
+
+  - 办法：传给它一个所需长度的 CHAR 变量。下面的块在两种 PICX 下都能执行：
+
+  ```cobol
+  EXEC SQL EXECUTE
+    DECLARE
+      C CHAR(5);
+      PROCEDURE GIVE(X OUT CHAR) IS BEGIN X := 'AB'; END;
+    BEGIN
+      GIVE(C);
+      :NAME := C;
+    END;
+  END-EXEC
+  ```
+
+  - 也可以把参数改为 VARCHAR2，用 `PICX=CHARF` 编译，或用 `plsql = "database"`。
+  - 查找记录：[evidence.md](../../evidence/plsql.md#plsql-char-parameters)。测试：`a_char_out_parameter_of_another_type_in_the_guide`（cobaltite-interp）。
 - DBMS_LOB 处理块内部的 LOB，不需要数据库或答案：CLOB、BLOB 和 NCLOB 变量，临时 LOB（CREATETEMPORARY 和 FREETEMPORARY），把文本赋给 CLOB 或 NCLOB，以及 OPEN、CLOSE、ISOPEN、GETLENGTH、READ、WRITE、WRITEAPPEND、APPEND、ERASE、TRIM、SUBSTR、INSTR、COPY 和 COMPARE（[evidence.md](../../evidence/plsql.md#plsql-dbms-lob)）。块的绑定变量是 LOB 定位符时拒绝，因为该 LOB 属于输入描述或数据库。
 - 时区：TIMESTAMP WITH TIME ZONE 和 TIMESTAMP WITH LOCAL TIME ZONE 的变量和带偏移的字面量，SESSIONTIMEZONE、DBTIMEZONE、CURRENT_TIMESTAMP、LOCALTIMESTAMP、SYSTIMESTAMP、FROM_TZ、SYS_EXTRACT_UTC、TZ_OFFSET、AT TIME ZONE 和 AT LOCAL，以及 TIMEZONE_HOUR、TIMEZONE_MINUTE、TIMEZONE_REGION、TIMEZONE_ABBR 的 EXTRACT（[evidence.md](../../evidence/plsql.md#plsql-time-zones)）。块的文本含时区字样时，解释器从数据库读取会话和数据库的时区；没有数据库时二者都是 `+00:00`。需要偏移的地方拒绝时区区域名（Europe/Paris、US/Eastern），因为它需要数据库的时区文件。
 - 还没做的，以及手册没写的，用 `not supported yet` 拒绝，不做猜测（[evidence.md](../../evidence/plsql.md#plsql-number-arithmetic)）。

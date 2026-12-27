@@ -357,6 +357,8 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
     - `DATE` 和 `TIMESTAMP`：DATE 字面量选 DATE，TIMESTAMP 字面量选 TIMESTAMP，文本 `'2020-01-01'` 是 PLS-00307；NUMBER 和 DATE 重载时文本也是 PLS-00307。
     - BOOLEAN 不匹配 NUMBER 和 VARCHAR2：PLS-00306。
   - 集合的元素、记录的字段和函数的值与变量一样，类型就是其声明的类型（实测）。
+  - CASE 的类型是其结果的类型，NULL 不计（PL/SQL Language Reference 19，第 2 章，"CASE Expressions"；实测）。
+  - CHAR 或 NCHAR 的参数和函数值自身没有长度（PL/SQL Language Reference 19，第 13 章，"Formal Parameter Declaration"；第 8 章，"Formal Parameters of Constrained Subtypes"）：IN 和 RETURN 取值的长度，OUT 和 IN OUT 取实参的长度（依据手册，并已实测）。IN 的实参是 VARCHAR2 而参数是 CHAR，或者相反时，会转换，因此参数按自己的类型比较。OUT 和 IN OUT 的实参为其他类型时，见[查找记录](#plsql-char-parameters)。
   - 只有一个子程序的名称不是重载：只由参数的个数和名称选择它，每个参数像赋值一样转换。把 RAW 或 ROWID 传给 NUMBER、DATE 或彼此，或把数值、日期传给它们，都是 PLS-00306；OUT 和 IN OUT 参数按两个方向检查（实测）。
   - 命名参数按每个重载的参数名匹配：`P(A NUMBER, B VARCHAR2)` 与 `P(A VARCHAR2, B NUMBER)` 时，`P(A => 1, B => 'x')` 和 `P(B => 'x', A => 1)` 都选第一个；`P(A NUMBER := 1, B NUMBER := 2)` 与 `P(A NUMBER, B VARCHAR2)` 时，`P(A => 1, B => 2)` 选第一个，`P(B => 'x', A => 1)` 选第二个。参数都有默认值的重载使 `P;` 为 PLS-00307，而 `P(2)` 和 `P('b')` 分别选 NUMBER 和 VARCHAR2。
   - 参数模式不参与选择：只在模式上不同的重载每次调用都是 PLS-00307；被选中的重载的 OUT 参数给字面量时，在实参处报 PLS-00363，与单个子程序一样。
@@ -364,7 +366,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 说明声明重载，体按签名定义每个重载；说明中的重载没有体时，在说明的声明处报 PLS-00323 "subprogram or cursor 'P' is declared in a package specification and must be defined in the package body"（SQL*Plus 作为警告显示，USER_ERRORS 在说明的名字处；通过 EXECUTE IMMEDIATE 动态 CREATE OR REPLACE PACKAGE BODY 抛出 ORA-24344 "A compilation error occurred while creating an object."）。
   - 只在体中声明的子程序是私有的：体及其子程序可以调用，外部调用在包中的名字处报 PLS-00302 "component 'HIDDEN' must be declared"。
 - **会话的存储子程序。** Oracle Database 对一个名字只保留一个独立子程序：换参数列表的第二次 CREATE 用 OR REPLACE 会替换它（USER_OBJECTS 中只有一个对象），没有 OR REPLACE 是 ORA-00955 "name is already used by an existing object"。解释器在会话中保留不同签名的重载（CREATE OR REPLACE 添加新签名的重载，替换同签名的重载）；没有 OR REPLACE 时已存在的名字与 Oracle Database 一样是 ORA-00955。选择规则同上。
-- **尚未实现，予以拒绝：** 把 CLOB 作为实参传给文本参数，把 RAW 传给 BLOB 参数或相反，而 Oracle 会转换；这里未列出的重载其他部分、NOCOPY、AUTHID、没有说明的包体，以及子程序的其他拒绝项。
+- **尚未实现，予以拒绝：** 重载名称的实参是结果类型不同的 CASE；实参为其他类型的 CHAR 或 NCHAR 的 OUT 或 IN OUT 参数，因为没有手册说明其长度；把 CLOB 作为实参传给文本参数，把 RAW 传给 BLOB 参数或相反，而 Oracle 会转换；这里未列出的重载其他部分、NOCOPY、AUTHID、没有说明的包体，以及子程序的其他拒绝项。
 
 ## PL/SQL：Oracle Database Free 23.26 上的异常
 
@@ -400,6 +402,18 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 由 RAISE 引发且未被处理的 DUP_VAL_ON_INDEX、INVALID_NUMBER、TOO_MANY_ROWS：Oracle 给出 `... number of rows (1)`，没有行号。
   - 不是 Oracle 错误的码的 SQLERRM（` 99999: non-ORACLE exception `）、超过 2048 字节的 RAISE_APPLICATION_ERROR 消息、赋值的值以外的表达式中的异常。
 - **23 版的文本** 与 26 版相同：26ai 的 Error Help 页面（reference/oracle/database-error-help）列出 26ai、21c 和 19c，没有 23ai 的。
+
+<a id="plsql-char-parameters"></a>
+## PL/SQL：OUT 或 IN OUT 的 CHAR 参数的长度
+
+实参不是 CHAR（例如 VARCHAR2）时，没有手册说明 `OUT CHAR` 或 `IN OUT CHAR` 参数的长度：值是否补空格、补到多长。因此解释器拒绝这样的调用。实参是 CHAR 时，取实参的长度。
+
+- **手册的说法。**
+  - 参数的数据类型 "cannot include a constraint"（PL/SQL Language Reference 19，第 13 章，"Formal Parameter Declaration"）；实参不继承 VARCHAR2 子类型的长度（第 8 章，"Formal Parameters of Constrained Subtypes"，Example 8-10）。两处都没有提到 CHAR。
+  - "In PL/SQL, there is no standard way to indicate the length of a raw or string parameter"（PL/SQL User's Guide 8.0.5，10-14，关于外部过程）。
+- **查过的手册**，查形参、CHAR 和 OUT 的长度、大小或补空格：PL/SQL User's Guide 2.3、8.0.5、8.1.5、8.1.6、9.0、9.2、10.1 和 10.2；PL/SQL Language Reference 11.1 至 26；Pro\*COBOL Programmer's Guide 10.2 和 19c；Pro\*C 19c（嵌入式 PL/SQL）；OCI 19c；JDBC 19c 和 23ai；DBMS_SQL 19c（COLUMN_VALUE_CHAR 和 VARIABLE_VALUE_CHAR 有 `OUT CHAR`，没有说长度）；Database Error Messages 10.2、19 和 21。
+- **网络**：用 Bing 和 Yahoo! JAPAN 查了英文、日文和中文共五个查询，例如 "PL/SQL OUT CHAR parameter length VARCHAR2 argument blank padded"；Google 查了一个；DuckDuckGo 没有给出结果页。
+  - 打开过：Stack Overflow 9957597、39612014 和 48989507，Ask TOM 1542606219593，JDBC 12.1 的 README（`OUT CHAR` 与 `%TYPE` 的缺陷），9.2 的 "CHAR versus VARCHAR2 Semantics"。都没有说明。
 
 <a id="plsql-versions"></a>
 

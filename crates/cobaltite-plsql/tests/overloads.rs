@@ -22,12 +22,10 @@ fn chosen(overloads: &[String], call: &str) -> String {
 }
 
 /// Whether the call is refused, or fails, for a conversion which is not done yet, whatever Oracle does.
-fn not_yet(overloads: &[String], argument: &str, measured: &str, here: &str) -> bool {
+fn not_yet(argument: &str, measured: &str, here: &str) -> bool {
     match argument {
         "L" | "B" | "R" => here.contains("whose conversion is not done yet") && measured.len() == 1,
         "'1'" => here.contains("an interval from a text, whose format is not done yet") && measured == "ORA",
-        // The length of a parameter of CHAR.
-        "1.5" => overloads.iter().any(|o| o == "X CHAR") && here == "ORA" && measured == "1",
         _ => false,
     }
 }
@@ -49,7 +47,7 @@ fn one_parameter_of_each_type_as_measured() {
             count += 1;
             let measured = if measured.starts_with("ORA") { "ORA" } else { measured };
             let here = chosen(&overloads, &format!("{argument}{second}"));
-            if not_yet(&overloads, argument, measured, &here) {
+            if not_yet(argument, measured, &here) {
                 not_yet_done += 1;
             } else if here != measured {
                 wrong.push(format!("{overloads:?} P({argument}{second}): Oracle {measured}, here {here}"));
@@ -57,7 +55,7 @@ fn one_parameter_of_each_type_as_measured() {
         }
     }
     assert!(wrong.is_empty(), "{} of {count}:\n{}", wrong.len(), wrong.join("\n"));
-    assert_eq!((count, not_yet_done), (117 * 17, 57));
+    assert_eq!((count, not_yet_done), (117 * 17, 47));
 }
 
 #[test]

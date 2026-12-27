@@ -355,6 +355,8 @@ The interpreter follows chapter 8 of the PL/SQL Language Reference 23 ("Overload
     - `DATE` and `TIMESTAMP`: a DATE literal chooses DATE, a TIMESTAMP literal TIMESTAMP, and a text `'2020-01-01'` is PLS-00307; with NUMBER and DATE a text is PLS-00307.
     - A BOOLEAN matches none of NUMBER and VARCHAR2: PLS-00306.
   - An element of a collection, a field of a record and the value of a function have the type of their declaration, as a variable has (measured).
+  - A CASE has the type of its results, NULL aside (PL/SQL Language Reference 19, ch. 2, "CASE Expressions"; measured).
+  - A parameter and the value of a function of CHAR or NCHAR have no length of their own (PL/SQL Language Reference 19, ch. 13, "Formal Parameter Declaration"; ch. 8, "Formal Parameters of Constrained Subtypes"): IN and RETURN have the length of the value, OUT and IN OUT that of the argument (by the manual, and measured). An argument IN which is a VARCHAR2 for a CHAR, or the reverse, is converted, so that the parameter is compared by its own type. For OUT and IN OUT with an argument of another type see [the search](#plsql-char-parameters).
   - A name with one subprogram is not overloaded: only the number and the names of the arguments choose it, and each argument is converted as in an assignment. A RAW or a ROWID for a NUMBER, a DATE or the other, and a number or a date for one of them, is PLS-00306, for OUT and IN OUT in both directions (measured).
   - Named arguments follow the names of each overload: with `P(A NUMBER, B VARCHAR2)` and `P(A VARCHAR2, B NUMBER)`, `P(A => 1, B => 'x')` and `P(B => 'x', A => 1)` choose the first; with `P(A NUMBER := 1, B NUMBER := 2)` and `P(A NUMBER, B VARCHAR2)`, `P(A => 1, B => 2)` chooses the first and `P(B => 'x', A => 1)` the second. Overloads whose parameters all have defaults make `P;` PLS-00307, while `P(2)` and `P('b')` choose NUMBER and VARCHAR2.
   - Parameter modes do not take part in the choice: overloads which differ only in mode are PLS-00307 for every call, and a literal for an OUT parameter of a chosen overload is PLS-00363 at the argument, as with one subprogram.
@@ -362,7 +364,7 @@ The interpreter follows chapter 8 of the PL/SQL Language Reference 23 ("Overload
   - A specification declares the overloads and the body defines each by its signature; an overload of the specification without its body is PLS-00323 at the declaration of the specification: "subprogram or cursor 'P' is declared in a package specification and must be defined in the package body". (SQL*Plus prints it as a warning with USER_ERRORS at the specification's name; a dynamic CREATE OR REPLACE PACKAGE BODY through EXECUTE IMMEDIATE raises ORA-24344, "A compilation error occurred while creating an object".)
   - A subprogram declared only in the body is private: the body and its subprograms call it, and a call from outside is PLS-00302 "component 'HIDDEN' must be declared" at the name in the package.
 - **Stored subprograms of a session.** Oracle Database keeps one standalone subprogram of a name: a second CREATE with another parameter list replaces it with OR REPLACE (one object in USER_OBJECTS) and, without OR REPLACE, is ORA-00955 "name is already used by an existing object". The interpreter keeps the overloads of different signatures in the session (CREATE OR REPLACE adds one of a new signature and replaces the one of the same signature); without OR REPLACE a name which is there is ORA-00955 as on Oracle Database. Resolution is as above.
-- **Not done yet, and refused:** a CLOB as an argument for a parameter of a text, and a RAW for one of BLOB or the reverse, which Oracle converts; the other parts of overloading not named here; NOCOPY, AUTHID, a package body without its spec, and the other refusals of subprograms.
+- **Not done yet, and refused:** an argument of an overloaded name which is a CASE with results of different types; an OUT or IN OUT parameter of CHAR or NCHAR whose argument is of another type, as no manual tells its length; a CLOB as an argument for a parameter of a text, and a RAW for one of BLOB or the reverse, which Oracle converts; the other parts of overloading not named here; NOCOPY, AUTHID, a package body without its spec, and the other refusals of subprograms.
 
 ## PL/SQL: exceptions on Oracle Database Free 23.26
 
@@ -398,6 +400,18 @@ The interpreter follows chapter 12 of the PL/SQL Language Reference 23 and the p
   - DUP_VAL_ON_INDEX, INVALID_NUMBER and TOO_MANY_ROWS raised by RAISE and not handled: Oracle gave `... number of rows (1)` and no line.
   - SQLERRM of a code which is no error of Oracle (` 99999: non-ORACLE exception `), a message of RAISE_APPLICATION_ERROR over 2048 bytes, and an exception in an expression other than the value of an assignment.
 - **The texts of release 23** are those of 26. The Error Help pages of 26ai (reference/oracle/database-error-help) list 26ai, 21c and 19c, and none for 23ai.
+
+<a id="plsql-char-parameters"></a>
+## PL/SQL: the length of a CHAR parameter OUT or IN OUT
+
+No manual tells the length which a parameter `OUT CHAR` or `IN OUT CHAR` has when its argument is not a CHAR, a VARCHAR2 for example: whether a value is blank-padded, and to what. So the interpreter refuses such a call. With a CHAR argument it takes the length of the argument.
+
+- **What the manuals say.**
+  - The data type of a parameter "cannot include a constraint" (PL/SQL Language Reference 19, ch. 13, "Formal Parameter Declaration"); the argument does not inherit the size of a VARCHAR2 subtype (ch. 8, "Formal Parameters of Constrained Subtypes", Example 8-10). Neither names CHAR.
+  - "In PL/SQL, there is no standard way to indicate the length of a raw or string parameter" (PL/SQL User's Guide 8.0.5, 10-14, on external procedures).
+- **Manuals searched** for the length, size or padding of a formal parameter, of CHAR and of OUT: PL/SQL User's Guide 2.3, 8.0.5, 8.1.5, 8.1.6, 9.0, 9.2, 10.1 and 10.2; PL/SQL Language Reference 11.1 to 26; Pro\*COBOL Programmer's Guide 10.2 and 19c; Pro\*C 19c (embedded PL/SQL); OCI 19c; JDBC 19c and 23ai; DBMS_SQL 19c (COLUMN_VALUE_CHAR and VARIABLE_VALUE_CHAR have `OUT CHAR`, without a word on the length); Database Error Messages 10.2, 19 and 21.
+- **Web**: Bing and Yahoo! JAPAN with five queries in English, Japanese and Chinese, as "PL/SQL OUT CHAR parameter length VARCHAR2 argument blank padded"; Google with one; DuckDuckGo gave no results page.
+  - Opened: Stack Overflow 9957597, 39612014 and 48989507, Ask TOM 1542606219593, the README of JDBC 12.1 (bug on `OUT CHAR` with `%TYPE`), "CHAR versus VARCHAR2 Semantics" of 9.2. None tells it.
 
 <a id="plsql-versions"></a>
 

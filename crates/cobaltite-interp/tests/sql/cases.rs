@@ -2094,6 +2094,42 @@ fn charf_host_variables_by_the_interpreter_guid_c6e97cc3() {
     assert_eq!(run(japanese, read), ("+0005+0003\n".to_string(), Ok(0)));
 }
 
+/// A parameter OUT CHAR whose argument is no CHAR: no manual tells its length (docs/evidence/plsql.md, plsql-char-parameters), so that the
+/// interpreter refuses the block before it runs. The two examples of docs/using/input/interpreters.md, in each language, with the message which it quotes:
+/// the first is refused for a VARCHAR2 host variable (PICX=VARCHAR2, Pro*COBOL Programmer's Guide 10.2, 14-25) and runs with PICX=CHARF, the
+/// default; the second runs with both. So does a stored procedure by CALL.
+#[test]
+fn a_char_out_parameter_of_another_type_in_the_guide() {
+    let toml = "[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
+    let why = "not supported yet in PL/SQL: an OUT or IN OUT parameter of CHAR or NCHAR whose argument is of another type, as no manual tells its length";
+    let run = |procedure: &str, picx| {
+        let (out, result, _) = outcome_with(toml, &source(procedure), Some(OracleOptions { picx, ..Default::default() }));
+        (out, result)
+    };
+    use cobaltite_rules::oracle::Picx;
+    let refused = |procedure: &str| {
+        let (out, result) = run(procedure, Picx::Varchar2);
+        assert_eq!(out, "BEFORE\n", "{procedure}");
+        assert!(result.as_ref().is_err_and(|e| e.contains(why)), "{procedure}: {result:?}");
+    };
+    for guide in ["docs/using", "docs/zh/using", "docs/ja/using"] {
+        let path = format!("{}/../../{guide}/input/interpreters.md", env!("CARGO_MANIFEST_DIR"));
+        let text = std::fs::read_to_string(&path).unwrap().replace('\r', "");
+        assert!(text.contains(&format!("`{why}`")), "{path}");
+        let examples: Vec<&str> = text.split("```cobol\n").skip(1).filter_map(|b| b.split("```").next()).filter(|b| b.contains("GIVE(")).collect();
+        let [first, second] = examples[..] else { panic!("{path}: {examples:?}") };
+        let program = |example: &str| format!("MOVE 'xyz' TO NAME. DISPLAY 'BEFORE'.\n{example}.\nDISPLAY '[' NAME ']' SQLCODE.");
+        refused(&program(first));
+        let right = ("BEFORE\n[AB   ]+0000000000\n".to_string(), Ok(0));
+        assert_eq!(run(&program(first), Picx::Charf), right, "{path}");
+        assert_eq!(run(&program(second), Picx::Charf), right, "{path}");
+        assert_eq!(run(&program(second), Picx::Varchar2), right, "{path}");
+    }
+    let call = "MOVE \"CREATE OR REPLACE PROCEDURE CBL_GIVES(X OUT CHAR) IS BEGIN X := 'q'; END;\" TO Q. SQL{EXECUTE IMMEDIATE :Q}. DISPLAY 'BEFORE'. SQL{CALL CBL_GIVES(:NAME)}. DISPLAY '[' NAME ']'.";
+    refused(call);
+    assert_eq!(run(call, Picx::Charf), ("BEFORE\n[q    ]\n".to_string(), Ok(0)));
+}
+
 /// USQ056: with `plsql = "interpreter"` and NLS_LANG in another character set than the database
 /// (US7ASCII here, at the AL32UTF8 for which the interpreter stands without `connect`), a block
 /// gives a text bind variable a value longer than the bind of the client, 8191 bytes of US7ASCII.

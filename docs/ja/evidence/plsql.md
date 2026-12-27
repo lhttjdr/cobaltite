@@ -357,6 +357,8 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
     - `DATE` と `TIMESTAMP`：DATE リテラルは DATE、TIMESTAMP リテラルは TIMESTAMP、テキスト `'2020-01-01'` は PLS-00307。NUMBER と DATE ではテキストは PLS-00307。
     - BOOLEAN は NUMBER にも VARCHAR2 にも合わず PLS-00306。
   - コレクションの要素、レコードのフィールド、関数の値は、変数と同じく宣言の型を持ちます（実測）。
+  - CASE の型は、NULL を除いた結果の型です（PL/SQL Language Reference 19、第 2 章、"CASE Expressions"。実測）。
+  - CHAR や NCHAR のパラメーターと関数の値は、自身の長さを持ちません（PL/SQL Language Reference 19、第 13 章、"Formal Parameter Declaration"、第 8 章、"Formal Parameters of Constrained Subtypes"）。IN と RETURN は値の長さ、OUT と IN OUT は引数の長さです（マニュアルによるもので、実測もしました）。IN の引数が VARCHAR2 でパラメーターが CHAR のとき、またはその逆のときは変換されるので、パラメーターは自身の型で比較されます。OUT と IN OUT の引数が別の型のときは[検索の記録](#plsql-char-parameters)を参照してください。
   - サブプログラムが 1 つだけの名前はオーバーロードではありません。引数の数と名前だけで選ばれ、各引数は代入と同じように変換されます。RAW や ROWID を NUMBER、DATE、または互いに渡すことも、数値や日付をこれらに渡すことも PLS-00306 です。OUT と IN OUT のパラメーターでは両方向を調べます（実測）。
   - 名前付き引数は各オーバーロードのパラメーター名に従います：`P(A NUMBER, B VARCHAR2)` と `P(A VARCHAR2, B NUMBER)` では `P(A => 1, B => 'x')` も `P(B => 'x', A => 1)` も一つ目。`P(A NUMBER := 1, B NUMBER := 2)` と `P(A NUMBER, B VARCHAR2)` では `P(A => 1, B => 2)` は一つ目、`P(B => 'x', A => 1)` は二つ目です。パラメーターがすべて既定値を持つオーバーロードでは `P;` は PLS-00307 で、`P(2)` と `P('b')` は NUMBER と VARCHAR2 を選びます。
   - パラメーターのモードは選択に加わりません：モードだけが違うオーバーロードはどの呼び出しも PLS-00307 です。選ばれたオーバーロードの OUT パラメーターにリテラルを渡すと、一つのサブプログラムのときと同じく引数の位置で PLS-00363 です。
@@ -364,7 +366,7 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - 仕様がオーバーロードを宣言し、本体がシグネチャーでそれぞれを定義します。仕様のオーバーロードに本体がないときは、仕様の宣言の位置で PLS-00323 "subprogram or cursor 'P' is declared in a package specification and must be defined in the package body" です（SQL*Plus は警告として示し、USER_ERRORS は仕様の名前の位置です。EXECUTE IMMEDIATE による動的な CREATE OR REPLACE PACKAGE BODY は ORA-24344 "A compilation error occurred while creating an object." を投げます）。
   - 本体にだけ宣言されたサブプログラムは非公開で、本体とそのサブプログラムからは呼べますが、外から呼ぶとパッケージのメンバーの名前の位置で PLS-00302 "component 'HIDDEN' must be declared" です。
 - **セッションのストアド サブプログラム。** Oracle Database は名前ごとに一つの独立したサブプログラムを持ちます：引数リストの違う二度目の CREATE は OR REPLACE なら置き換え（USER_OBJECTS のオブジェクトは一つ）、OR REPLACE なしなら ORA-00955 "name is already used by an existing object" です。インタープリターはセッションでシグネチャーの違うオーバーロードを保ちます（CREATE OR REPLACE は新しいシグネチャーのオーバーロードを加え、同じシグネチャーのものを置き換えます）。OR REPLACE なしで既にある名前は Oracle Database と同じく ORA-00955 です。選択の規則は上と同じです。
-- **未実装で拒否するもの：** テキストのパラメーターへの CLOB の引数と、BLOB のパラメーターへの RAW の引数またはその逆（Oracle は変換します）、ここに挙げていないオーバーロードの他の部分、NOCOPY、AUTHID、仕様のないパッケージ本体、その他のサブプログラムの拒否。
+- **未実装で拒否するもの：** オーバーロードされた名前の引数で、結果の型が異なる CASE、引数が別の型である CHAR や NCHAR の OUT または IN OUT パラメーター（長さを述べたマニュアルがないため）、テキストのパラメーターへの CLOB の引数と、BLOB のパラメーターへの RAW の引数またはその逆（Oracle は変換します）、ここに挙げていないオーバーロードの他の部分、NOCOPY、AUTHID、仕様のないパッケージ本体、その他のサブプログラムの拒否。
 
 ## PL/SQL：Oracle Database Free 23.26 での例外
 
@@ -400,6 +402,18 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - RAISE で起こし処理されなかった DUP_VAL_ON_INDEX、INVALID_NUMBER、TOO_MANY_ROWS：Oracle は `... number of rows (1)` を行番号なしに返しました。
   - Oracle のエラーでないコードの SQLERRM（` 99999: non-ORACLE exception `）、2048 バイトを超える RAISE_APPLICATION_ERROR のメッセージ、代入の値以外の式の中の例外。
 - **リリース 23 の文面** は 26 と同じです。26ai の Error Help のページ（reference/oracle/database-error-help）には 26ai、21c、19c があり、23ai のものはありません。
+
+<a id="plsql-char-parameters"></a>
+## PL/SQL：OUT または IN OUT の CHAR パラメーターの長さ
+
+引数が CHAR でないとき（VARCHAR2 など）、`OUT CHAR` や `IN OUT CHAR` のパラメーターの長さ、つまり値を空白で埋めるか、どこまで埋めるかを述べたマニュアルはありません。そのためインタープリターはこのような呼び出しを拒否します。引数が CHAR なら、引数の長さを取ります。
+
+- **マニュアルの記述。**
+  - パラメーターのデータ型は "cannot include a constraint"（PL/SQL Language Reference 19、第 13 章、"Formal Parameter Declaration"）。引数は VARCHAR2 のサブタイプのサイズを継承しません（第 8 章、"Formal Parameters of Constrained Subtypes"、Example 8-10）。どちらも CHAR には触れていません。
+  - "In PL/SQL, there is no standard way to indicate the length of a raw or string parameter"（PL/SQL User's Guide 8.0.5、10-14、外部プロシージャについて）。
+- **調べたマニュアル**（仮パラメーター、CHAR、OUT の長さ、サイズ、空白埋め）：PL/SQL User's Guide 2.3、8.0.5、8.1.5、8.1.6、9.0、9.2、10.1、10.2。PL/SQL Language Reference 11.1 から 26。Pro\*COBOL Programmer's Guide 10.2 と 19c。Pro\*C 19c（埋め込み PL/SQL）。OCI 19c。JDBC 19c と 23ai。DBMS_SQL 19c（COLUMN_VALUE_CHAR と VARIABLE_VALUE_CHAR に `OUT CHAR` がありますが、長さの記述はありません）。Database Error Messages 10.2、19、21。
+- **Web**：Bing と Yahoo! JAPAN で英語、日本語、中国語の五つの検索（"PL/SQL OUT CHAR parameter length VARCHAR2 argument blank padded" など）、Google で一つ。DuckDuckGo は結果のページを返しませんでした。
+  - 開いたページ：Stack Overflow 9957597、39612014、48989507、Ask TOM 1542606219593、JDBC 12.1 の README（`OUT CHAR` と `%TYPE` の不具合）、9.2 の "CHAR versus VARCHAR2 Semantics"。どれも述べていません。
 
 <a id="plsql-versions"></a>
 

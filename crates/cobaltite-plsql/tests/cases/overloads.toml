@@ -330,3 +330,115 @@ manual = "LR 19, ch. 8, Subprogram Parameter Passing Methods"
 block = "DECLARE R RAW(4) := HEXTORAW('4142'); T VARCHAR2(4) := 'a'; PROCEDURE P(X VARCHAR2) IS BEGIN R := HEXTORAW('4344'); :1 := X; END; PROCEDURE Q(X VARCHAR2) IS BEGIN T := 'b'; :2 := X; END; BEGIN P(R); Q(T); END;"
 binds = [{ type = "text" }, { type = "text" }]
 gives = [{ value = "4142" }, { value = "b" }]
+
+[[case]]
+name = "a parameter IN CHAR has the length of its argument"
+manual = "LR 19, ch. 8, Formal Parameters of Constrained Subtypes; ch. 13, Formal Parameter Declaration"
+block = "DECLARE C CHAR(5) := 'ab'; PROCEDURE P(X CHAR) IS BEGIN :1 := :1 || LENGTH(X) || '[' || X || ']'; END; PROCEDURE Q(X CHAR := 'xyz') IS BEGIN :2 := X; END; BEGIN P('abc'); P(C); P(1234); Q; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "3[abc]5[ab   ]4[1234]" }, { value = "xyz" }]
+
+[[case]]
+name = "a parameter IN CHAR of a VARCHAR2 variable is a CHAR, compared blank-padded"
+manual = "LR 19, ch. 3, Value Comparisons; ch. 13, Formal Parameter Declaration"
+block = "DECLARE V VARCHAR2(5) := 'a'; PROCEDURE P(X CHAR) IS BEGIN :1 := :1 || CASE WHEN X = 'a  ' THEN 'padded ' ELSE 'not ' END; END; BEGIN P(V); P('a'); P(V || ''); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "padded padded padded " }]
+
+[[case]]
+name = "a parameter IN VARCHAR2 of a CHAR variable is a VARCHAR2 with its blanks, compared nonpadded"
+manual = "LR 19, ch. 3, Value Comparisons; ch. 13, Formal Parameter Declaration"
+block = "DECLARE C CHAR(3) := 'a'; PROCEDURE P(X VARCHAR2) IS BEGIN :1 := LENGTH(X) || CASE WHEN X = 'a' THEN 'padded' ELSE 'not' END; END; BEGIN P(C); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "3not" }]
+
+[[case]]
+name = "the value of a function of CHAR has the length of that of RETURN"
+manual = "LR 19, ch. 8, Formal Parameters of Constrained Subtypes; ch. 13, Formal Parameter Declaration"
+block = "DECLARE FUNCTION F RETURN CHAR IS BEGIN RETURN 'abc'; END; BEGIN :1 := LENGTH(F) || F; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "3abc" }]
+
+[[case]]
+name = "a parameter OUT CHAR and IN OUT CHAR of a CHAR variable"
+manual = "LR 19, ch. 8, Formal Parameters of Constrained Subtypes; ch. 13, Formal Parameter Declaration"
+block = "DECLARE C CHAR(4) := 'ab'; PROCEDURE P(X OUT CHAR) IS BEGIN X := 'abc'; END; PROCEDURE Q(X IN OUT CHAR) IS BEGIN X := RTRIM(X) || 'd'; END; BEGIN P(C); Q(C); :1 := '[' || C || ']'; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "[abcd]" }]
+
+[[case]]
+name = "a parameter OUT CHAR of a VARCHAR2 variable is refused before anything runs"
+manual = "LR 19, ch. 8, Formal Parameters of Constrained Subtypes; ch. 13, Formal Parameter Declaration; no page tells the length (docs/evidence/plsql.md, plsql-char-parameters)"
+block = "DECLARE C VARCHAR2(4); PROCEDURE P(X OUT CHAR) IS BEGIN X := 'a'; END; BEGIN IF :1 IS NOT NULL THEN P(C); END IF; END;"
+binds = [{ type = "text" }]
+refused = "an OUT or IN OUT parameter of CHAR or NCHAR whose argument is of another type"
+
+[[case]]
+name = "a CASE has the type of its results for overloads"
+manual = "LR 19, ch. 2, CASE Expressions; ch. 8, Overloaded Subprograms"
+block = "DECLARE N NUMBER := 2; PROCEDURE P(X NUMBER) IS BEGIN :1 := :1 || 'n'; END; PROCEDURE P(X VARCHAR2) IS BEGIN :2 := :2 || 'v'; END; BEGIN P(CASE N WHEN 2 THEN N ELSE 1 END); P(CASE WHEN N = 2 THEN 'a' END); P(CASE WHEN N = 3 THEN NULL ELSE 'b' END); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "n" }, { value = "vv" }]
+
+[[case]]
+name = "a CASE with results of different types as an argument of an overloaded name is refused"
+manual = "LR 19, ch. 2, CASE Expressions; no page tells the type"
+block = "DECLARE N NUMBER := 2; PROCEDURE P(X NUMBER) IS BEGIN :1 := :1 || 'n'; END; PROCEDURE P(X VARCHAR2) IS BEGIN :2 := :2 || 'v'; END; BEGIN P(CASE N WHEN 2 THEN 1 ELSE 'a' END); END;"
+binds = [{ type = "text" }, { type = "text" }]
+refused = "a call of the overloaded P with an argument whose type is not known before it runs"
+
+[[case]]
+name = "a text chooses VARCHAR2, not CLOB, and CLOB, not BLOB"
+manual = "PL/SQL User's Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE PROCEDURE P(X CLOB) IS BEGIN :1 := 'c'; END; PROCEDURE P(X VARCHAR2) IS BEGIN :1 := 'v'; END; PROCEDURE Q(X CLOB) IS BEGIN :2 := 'c'; END; PROCEDURE Q(X BLOB) IS BEGIN :2 := 'b'; END; BEGIN P('1'); Q('1'); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "v" }, { value = "c" }]
+
+[[case]]
+name = "a text converts to CLOB and to NUMBER alike: PLS-00307"
+manual = "LR 19, ch. 8, Subprogram Overload Errors; PL/SQL User's Guide 10.2, Table 3-1"
+block = """
+DECLARE
+  PROCEDURE P(X CLOB) IS BEGIN NULL; END;
+  PROCEDURE P(X NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P('1');
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 3:", "PLS-00307: too many declarations of 'P' match this call", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "two overloads match after a text is converted: PLS-00307"
+manual = "LR 19, ch. 8, Subprogram Overload Errors, Example 8-34"
+block = """
+DECLARE
+  PROCEDURE P(A NUMBER, B VARCHAR2) IS BEGIN NULL; END;
+  PROCEDURE P(A NUMBER, B NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P('1', '2');
+  P('1', 2);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 3:", "PLS-00307: too many declarations of 'P' match this call", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 6, column 3:", "PLS-00307: too many declarations of 'P' match this call", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "overloads of Example 8-34 without a conversion"
+manual = "LR 19, ch. 8, Subprogram Overload Errors, Example 8-34"
+block = "DECLARE PROCEDURE P(A NUMBER, B VARCHAR2) IS BEGIN :1 := 'v'; END; PROCEDURE P(A NUMBER, B NUMBER) IS BEGIN :2 := 'n'; END; BEGIN P(1, '2'); P(1, 2); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "v" }, { value = "n" }]
+
+[[case]]
+name = "a DATE for a TIMESTAMP is converted to another family, so that the other argument does not choose: PLS-00307"
+manual = "LR 19, ch. 8, Subprogram Overload Errors; Overloaded Subprograms (data type family)"
+block = """
+DECLARE
+  D DATE := DATE '2020-01-02';
+  PROCEDURE P(X TIMESTAMP, Y NUMBER) IS BEGIN NULL; END;
+  PROCEDURE P(X TIMESTAMP, Y VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P(D, 1);
+  P(D, 'a');
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 3:", "PLS-00307: too many declarations of 'P' match this call", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 7, column 3:", "PLS-00307: too many declarations of 'P' match this call", "ORA-06550: line 7, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]

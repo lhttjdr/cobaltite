@@ -509,8 +509,8 @@ struct Machine<'s> {
     /// when the block ends.
     open_handles: Vec<u64>,
     /// The return types of the subprograms whose bodies run, the innermost last: `None` for a
-    /// procedure.
-    return_types: Vec<Option<Type>>,
+    /// procedure; with whether it is CHAR or NCHAR without a length (`of_any_length`).
+    return_types: Vec<Option<(Type, bool)>>,
     /// The columns of the queries of cursor FOR loops, by the position of the statement or cursor
     /// declaration, described at compile time.
     described: HashMap<(u32, Pos), Vec<Column>>,
@@ -2914,6 +2914,19 @@ fn match_type_of_expr(m: &Machine, e: &Expr) -> MatchType {
         ExprKind::AtTimeZone { .. } => MatchType::TimestampTz,
         ExprKind::Cast { data_type: ty, .. } => data_type(ty).ok().map(|t| match_type_of_type(&t)).unwrap_or(MatchType::Other),
         ExprKind::Bind(b) => match_type_of_type(&m.variable(m.bind(b)).data_type),
+        // The type which all the results have, without those which are NULL ("CASE Expressions", LR 19, ch. 2); not known where they differ.
+        ExprKind::Case { whens, otherwise, .. } => {
+            let mut all = MatchType::Null;
+            for result in whens.iter().map(|(_, r)| r).chain(otherwise.as_deref()) {
+                all = match (all, match_type_of_expr(m, result)) {
+                    (MatchType::Null, t) | (t, MatchType::Null) => t,
+                    (a, b) if a == b => a,
+                    (MatchType::PlsInteger, MatchType::Number) | (MatchType::Number, MatchType::PlsInteger) => MatchType::Number,
+                    _ => return MatchType::Other,
+                };
+            }
+            all
+        }
         ExprKind::Name(n) => match m.find(n) {
             Some(p) => match_type_of_type(&m.variable(p).data_type),
             None => match_type_of_part(m, e),
@@ -3007,6 +3020,8 @@ enum ResolveError {
     NoMatch,
     /// PLS-00307: more than one does.
     Ambiguous,
+    /// The type of an argument is not known, so that it is not known which one matches.
+    Unknown,
     /// PLS-00703: a parameter given twice.
     Multiple,
     /// PLS-00312: a positional argument after a named one.
@@ -3055,6 +3070,7 @@ fn resolve_overload(m: &Machine, candidates: &[Subprogram], arguments: &[Expr], 
         };
         let mut found = Matching { candidate: ci, assigned: Vec::new(), converts: false, rank: 0, types: Vec::new() };
         let mut fits = true;
+        let mut unknown = false;
         for (pi, p) in sub.parameters.iter().enumerate() {
             let Some(ai) = assigned[pi] else { continue };
             let Some(param) = match_type_of_param(m, p) else {
@@ -3062,6 +3078,10 @@ fn resolve_overload(m: &Machine, candidates: &[Subprogram], arguments: &[Expr], 
                 break;
             };
             let actual = match_type_of_expr(m, argument_value(&arguments[ai]));
+            if actual == MatchType::Other {
+                unknown = true;
+                continue;
+            }
             match fit(actual, param) {
                 Some(f) => {
                     found.converts |= f.converts;
@@ -3076,6 +3096,9 @@ fn resolve_overload(m: &Machine, candidates: &[Subprogram], arguments: &[Expr], 
         }
         if !fits {
             continue;
+        }
+        if unknown {
+            return Err(ResolveError::Unknown);
         }
         found.types.sort_by_key(|(ai, _)| *ai);
         found.assigned = assigned;
@@ -3448,7 +3471,12 @@ impl<'a> Checker<'_, '_, 'a> {
         } else {
             match resolve_overload(self.m, candidates, arguments, want_function) {
                 Ok((idx, assigned)) => (&candidates[idx], assigned),
-                Err(ResolveError::NoMatch) => {
+                // Where an error was found before, it may be why the type is not known.
+                Err(ResolveError::Unknown) if self.errors.is_empty() => {
+                    self.refuse(format!("a call of the overloaded {shown} with an argument whose type is not known before it runs, such as a CASE with results of different types"));
+                    return;
+                }
+                Err(ResolveError::NoMatch | ResolveError::Unknown) => {
                     self.errors.push(Compiled { at: call_at, pls: 306, message: format!("wrong number or types of arguments in call to '{shown}'"), then });
                     return;
                 }
@@ -3498,6 +3526,12 @@ impl<'a> Checker<'_, '_, 'a> {
                 self.refuse("an argument which is a CLOB for a parameter of a text, or a RAW for one of BLOB or the reverse, whose conversion is not done yet".into());
             } else if mismatch || binary {
                 wrong_type = true;
+            } else if p.mode != ParameterMode::In && of_any_length(&p.data_type) {
+                if let (Some(w), Some(h)) = (&want, &have) {
+                    if !same_char(h, w) {
+                        self.refuse("an OUT or IN OUT parameter of CHAR or NCHAR whose argument is of another type, as no manual tells its length".into());
+                    }
+                }
             }
             if p.mode != ParameterMode::In {
                 self.assigned_arguments.push((value.at, p.mode == ParameterMode::InOut));
@@ -7217,6 +7251,33 @@ fn fitted_from(v: Value, from: Option<&Type>, to: &Type, not_null: bool, at: Pos
     fitted(v, to, not_null, at)
 }
 
+/// Whether the type of a parameter or of the value of a function is CHAR or NCHAR, which has no length there (LR 19, ch. 13, "Formal Parameter
+/// Declaration"), while a variable of it has the length 1.
+fn of_any_length(t: &DataType) -> bool {
+    t.attribute.is_none() && t.sizes.is_empty() && matches!(t.name.as_slice(), [one] if matches!(one.text.as_str(), "CHAR" | "CHARACTER" | "NCHAR"))
+}
+
+/// Whether both types are CHAR, or both NCHAR, of any length.
+fn same_char(a: &Type, b: &Type) -> bool {
+    matches!((a, b), (Type::Char { .. }, Type::Char { .. }) | (Type::Nchar { .. }, Type::Nchar { .. }))
+}
+
+/// The value which an IN parameter or RETURN gets, with its type: CHAR of any length has that of the value (by the manual, and measured). "RETURN datatype declares a hidden formal
+/// parameter" (LR 19, "Formal Parameters of Constrained Subtypes").
+fn passed(v: Value, ty: Type, any_length: bool, not_null: bool, at: Pos) -> Done<(Type, Value)> {
+    let ty = if any_length && !v.is_null_like() {
+        let t = as_text(&v, at)?;
+        match ty {
+            Type::Nchar { .. } => Type::Nchar { size: t.chars().count() as u32 },
+            _ => Type::Char { size: text_bytes(&t)? as u32, chars: false },
+        }
+    } else {
+        ty
+    };
+    let v = fitted(v, &ty, not_null, at)?;
+    Ok((ty, v))
+}
+
 fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
     let v = match composite::fitted_composite(v, to) {
         Ok(fitted) => return Ok(fitted),
@@ -9415,8 +9476,10 @@ impl Machine<'_> {
             match p.mode {
                 ParameterMode::In => {
                     // A stored subprogram sees no variable of its caller, so its IN parameters are
-                    // copies; so is one whose argument is converted, as a RAW for a VARCHAR2.
-                    let same = |of: &Type| of.family() == ty.family() && match_type_of_type(of) == match_type_of_type(&ty);
+                    // copies; so is one whose argument is converted, as a RAW for a VARCHAR2, or a VARCHAR2 for a CHAR, which is
+                    // compared blank-padded.
+                    let fixed = |t: &Type| matches!(t, Type::Char { .. } | Type::Nchar { .. });
+                    let same = |of: &Type| of.family() == ty.family() && match_type_of_type(of) == match_type_of_type(&ty) && fixed(of) == fixed(&ty);
                     let alias = if sub.stored || sub.package.is_some() {
                         None
                     } else {
@@ -9433,15 +9496,16 @@ impl Machine<'_> {
                         frame.aliases.push((p.name.text.clone(), pl));
                         continue;
                     }
-                    let v = match actual {
+                    let any = of_any_length(&p.data_type);
+                    let (ty, v) = match actual {
                         Some(a) => {
                             let x = self.value(a)?;
-                            fitted(x, &ty, not_null, a.at)?
+                            passed(x, ty, any, not_null, a.at)?
                         }
                         None => {
                             let e = p.value.as_ref().ok_or_else(|| Stop::Refused("a parameter without an argument, which the compilation refuses".into()))?;
                             let x = self.value(e)?;
-                            fitted(x, &ty, not_null, e.at)?
+                            passed(x, ty, any, not_null, e.at)?
                         }
                     };
                     frame.variables.push(Variable { name: p.name.text.clone(), data_type: ty, value: v, constant: false, not_null, at: p.name.at });
@@ -9452,6 +9516,12 @@ impl Machine<'_> {
                         ExprKind::Name(n) => self.find(n).ok_or_else(|| Stop::Refused("an argument which is no variable".into()))?,
                         ExprKind::Bind(b) => self.bind(b),
                         _ => return Err(not_yet("an OUT or IN OUT argument which is a part of a record or a collection")),
+                    };
+                    // CHAR has no length there; the argument, where it is one too, has.
+                    let ty = match (of_any_length(&p.data_type), &self.variable(place).data_type) {
+                        (false, _) => ty,
+                        (true, actual) if same_char(actual, &ty) => actual.clone(),
+                        (true, _) => return Err(Stop::Refused("an OUT or IN OUT parameter of CHAR or NCHAR whose argument is of another type, which the compilation refuses".into())),
                     };
                     let v = if p.mode == ParameterMode::InOut {
                         let x = self.variable(place).value.clone();
@@ -9465,7 +9535,7 @@ impl Machine<'_> {
             }
         }
         let ret = match sub.return_type.as_ref() {
-            Some(t) => Some(self.unconstrained(t)?.0),
+            Some(t) => Some((self.unconstrained(t)?.0, of_any_length(t))),
             None => None,
         };
         // A stored subprogram, and one of a package, sees none of the frames of its caller; a
@@ -10413,7 +10483,7 @@ impl Machine<'_> {
                     Some(e) => {
                         let x = self.value(e)?;
                         match self.return_types.last() {
-                            Some(Some(ty)) => Some(fitted(x, ty, false, s.at)?),
+                            Some(Some((ty, any))) => Some(passed(x, ty.clone(), *any, false, s.at)?.1),
                             _ => return Err(Stop::Refused("a RETURN with a value outside a function, which the compilation refuses".into())),
                         }
                     }

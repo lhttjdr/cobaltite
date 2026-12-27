@@ -33,6 +33,38 @@ plsql = "interpreter"
   引数の型で選びます（[evidence.md](../../evidence/plsql.md#plsql-stored)、
   [evidence.md](../../evidence/plsql.md#plsql-overloads)）。NOCOPY、AUTHID、OR REPLACE と EDITIONABLE 以外の
   CREATE の句は拒否します。
+- サブプログラムのパラメーターが `OUT CHAR` か `IN OUT CHAR`（または NCHAR）で、引数が CHAR でないときは、ブロックの実行前に拒否します。ストアド サブプログラムと CALL も同じです：
+  `not supported yet in PL/SQL: an OUT or IN OUT parameter of CHAR or NCHAR whose argument is of another type, as no manual tells its length`。
+  - 該当するもの：VARCHAR2 の変数と、CHAR でないホスト変数、つまり `PICX=VARCHAR2` のときの `PIC X` と VARCHAR。
+  - 該当しないもの：`PICX=CHARF`（既定）のときの `PIC X`、CHAR の変数、`IN CHAR` のパラメーター。
+  - NAME が `PIC X(5)` のとき、次のブロックは `PICX=VARCHAR2` で拒否されます：
+
+  ```cobol
+  EXEC SQL EXECUTE
+    DECLARE
+      PROCEDURE GIVE(X OUT CHAR) IS BEGIN X := 'AB'; END;
+    BEGIN
+      GIVE(:NAME);
+    END;
+  END-EXEC
+  ```
+
+  - 対処：必要な長さの CHAR の変数を渡します。次のブロックはどちらの PICX でも動きます：
+
+  ```cobol
+  EXEC SQL EXECUTE
+    DECLARE
+      C CHAR(5);
+      PROCEDURE GIVE(X OUT CHAR) IS BEGIN X := 'AB'; END;
+    BEGIN
+      GIVE(C);
+      :NAME := C;
+    END;
+  END-EXEC
+  ```
+
+  - パラメーターを VARCHAR2 に変える、`PICX=CHARF` でコンパイルする、`plsql = "database"` を使う、という方法もあります。
+  - 検索の記録：[evidence.md](../../evidence/plsql.md#plsql-char-parameters)。テスト：`a_char_out_parameter_of_another_type_in_the_guide`（cobaltite-interp）。
 - DBMS_LOB はデータベースや回答なしでブロックの内部の LOB を扱います：CLOB、BLOB、NCLOB の変数、一時 LOB（CREATETEMPORARY と FREETEMPORARY）、CLOB や NCLOB へのテキストの代入、OPEN、CLOSE、ISOPEN、GETLENGTH、READ、WRITE、WRITEAPPEND、APPEND、ERASE、TRIM、SUBSTR、INSTR、COPY、COMPARE（[evidence.md](../../evidence/plsql.md#plsql-dbms-lob)）。ブロックのバインド変数が LOB のロケータなら拒否します。その LOB は入力記述かデータベースのものだからです。
 - タイムゾーン：TIMESTAMP WITH TIME ZONE と TIMESTAMP WITH LOCAL TIME ZONE の変数とオフセットの付いたリテラル、SESSIONTIMEZONE、DBTIMEZONE、CURRENT_TIMESTAMP、LOCALTIMESTAMP、SYSTIMESTAMP、FROM_TZ、SYS_EXTRACT_UTC、TZ_OFFSET、AT TIME ZONE、AT LOCAL、および TIMEZONE_HOUR、TIMEZONE_MINUTE、TIMEZONE_REGION、TIMEZONE_ABBR の EXTRACT（[evidence.md](../../evidence/plsql.md#plsql-time-zones)）。ブロックのテキストにタイムゾーンの語があるとき、インタプリタはデータベースからセッションとデータベースのタイムゾーンを読みます。データベースがなければどちらも `+00:00` です。オフセットが必要な場所ではタイムゾーンの地域名（Europe/Paris、US/Eastern）を拒否します。データベースのタイムゾーンファイルが必要だからです。
 - まだしていないことと、マニュアルが書いていないことは `not supported yet` で拒否し、推測しません（[evidence.md](../../evidence/plsql.md#plsql-number-arithmetic)）。
