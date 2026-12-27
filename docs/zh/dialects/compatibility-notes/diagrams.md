@@ -10,11 +10,11 @@
 
 ## Micro Focus：语言参考和语法图
 
-对 Micro Focus，语法依据的是这里有的语言参考（见最后一列）中读过的部分：带图标的 586 个方言框，以及语法所引用的规则。3.0 到 11.0 的全部语法图都已与语法对照（见下文），所以它们的语法依据手册；3.0 之前仍是“部分”。这些行的格子为什么是 ◐，见注 ⁴ 到 ⁶。
+对 Micro Focus，语法依据的是这里有的语言参考（见最后一列）中读过的部分：带图标的 586 个方言框，以及语法所引用的规则。3.0 到 11.0 的全部语法图都已与语法对照（见下文），所以它们的语法依据手册；2.1 到 2.3 Update 2 的每张图也都与规格对照过；2.1 之前仍是“部分”。这些行的格子为什么是 ◐，见注 ⁴ 到 ⁶。
 
 3.0 到 11.0 不缺书：日文的完整语言参考都在。12.0 有英文的语言参考（`visual-cobol-12.0-en`，935 个主题）。
 
-2026-12-19 核对的 3.0 之前的语言参考。它们的语法图都是 GIF 图片、扫描件或 PDF 中的绘图，不是 3.0 以后的文本形式；2.1 到 2.3 Update 2 是规格的部分版本（每个家族都列出它们、为它们另有规格，或写有 `before:`），2.1 至 2.3 Update 2 的图已逐张读过（见下文）；其余的还没有转写：
+3.0 之前的语言参考。它们的语法图都是 GIF 图片、扫描件或 PDF 中的绘图，不是 3.0 以后的文本形式；2.1 到 2.3 Update 2 的图已转写（每个家族都列出它们、为它们另有规格，或写有 `before:`；见下文）；其余的只转写了级别 12 的九张图（[下文](#级别-12-的图)）：
 
 - `MF:1`：LEVEL II COBOL，语言参考有两份扫描件（`level-ii-cobol/`：1984 年 2 月，1985 年 5 月）。图中的 OCR 文本是乱的。
 - `MF:2` 到 `MF:9`：这里没有语言参考，查过的档案中也没有（见 `reference/` 的 README），T0435 用浏览器的搜索也没有找到（[证据](../../evidence/README.md#browser-search-t0435)）。只有级别 1 到 10 的保留字，来自 HP MPE/iX 5.0 重印的 COBOL for UNIX 语言参考（`cobol-for-unix-hp-mpeix-5.0/`，只有几页）。
@@ -24,12 +24,12 @@
 - `MF:SX1.0`（这里的资料都没说它的级别）：`server-express-1.0/` 有 22 页语言参考，340 张图都没有。Server Express 2.0.11 SP1：27 页，389 张中有 112 张。
 - `MF:13` 到 `MF:15`：这里没有语言参考，查过的档案中也没有，T0435 用浏览器的搜索也没有找到（[证据](../../evidence/README.md#browser-search-t0435)）。
 - `MF:2.1`、`MF:2.2`、`MF:2.2U1`、`MF:2.2U2`、`MF:2.3`（级别 16 到 18）：日文的完整语言参考（436、436、428、425、425 页），以及英文的 Enterprise Developer 2.1（886 个文件）。3.0 的 592 个语法图规格中，有 267 个在五个版本中的图片字节与 3.0 完全相同，16 个是另一张图，其余的在 2.x 没有的页面上，或者 2.x 页面引用了但没有的图。
-- `MF:2.3U1`、`MF:2.3U2`（级别 18；`MF:18` 代表 2.3U2）：Enterprise Developer 2.3 Update 1 和 2 以及 Visual COBOL 2.3 Update 2 的日文语言参考（456、457、464 页；`enterprise-developer-2.3-u1-ja`、`enterprise-developer-2.3-u2-ja`、`visual-cobol-2.3-u2-ja`，[证据](../../evidence/micro-focus.md)）。多数页面显示 2.3 的图，部分显示 3.0 的图，由 3.0 的规格写明（T0392）；语法需要区分时，其标记写明产品，如 `MF<2.3U1`（[strict-mode.md](strict-mode.md#micro-focus-2x)）。
+- `MF:2.3U1`、`MF:2.3U2`（级别 18；`MF:18` 代表 2.3U2）：Enterprise Developer 2.3 Update 1 和 2 以及 Visual COBOL 2.3 Update 2 的日文语言参考（456、457、464 页；`enterprise-developer-2.3-u1-ja`、`enterprise-developer-2.3-u2-ja`、`visual-cobol-2.3-u2-ja`，[证据](../../evidence/micro-focus.md)）。多数页面显示 2.3 的图，部分显示 3.0 的图，由 3.0 的规格写明；语法需要区分时，其标记写明产品，如 `MF<2.3U1`（[strict-mode.md](strict-mode.md#micro-focus-2x)）。
 
-所以 3.0 之前的 Syntax 格子仍为 ◐（“部分”），3.0 之前各级别的严格模式也仍为 ◐。例外是 2.1 至 2.3 Update 2 的 Syntax 格子：它们的图都已逐张与规格对照（2.3、2.3 Update 1 和 2：T0433；2.1、2.2、2.2 Update 1 和 2：T0434；2026-12-25）。
+所以 2.1 之前的 Syntax 格子仍为 ◐（“部分”），所有级别的严格模式也仍为 ◐。2.1 到 2.3 Update 2 的每张图都已与规格对照，其句子与之后的版本一样计入覆盖率；2.3 有一张网站不提供的图（GUID-F6C97724）。
 
-- 页面画出该图的版本由家族的规格列出。若某个家族列出了部分版本之前和之后的版本却没有列出该版本，测试 `diagrams_of_micro_focus` 就失败；它还打印每个部分版本被多少个家族列出（2.1 和 2.2 为 678 个中的 549 个，2.2 Update 1 为 560 个，2.2 Update 2 为 566 个，2.3 为 574 个，2.3 Update 1 为 576 个，2.3 Update 2 为 578 个）、多少个家族从更晚的版本开始，以及多少个在此之前已结束。
-- 其余家族（T0433 时为 106、102 和 100 个，T0434 后为 103、101 和 99 个）都从更晚的版本开始，并写有 `before:`。它们在 ED23U2 和 VC23U2 中的页面要么不存在（65，其中网站上有一页，即 GUID-A20DC585），要么显示字节与 3.0 相同的图（20），要么是 2.x 托管代码的表达式页面（GUID-CF8F85BD，17），其 `before:` 写明了这一页。
+- 页面画出该图的版本由家族的规格列出。若某个家族列出了这七个版本之一的之前和之后的版本却没有列出该版本，测试 `diagrams_of_micro_focus` 就失败；它还打印其中每个版本被多少个家族列出（2.1 和 2.2 为 678 个中的 549 个，2.2 Update 1 为 560 个，2.2 Update 2 为 566 个，2.3 为 574 个，2.3 Update 1 为 576 个，2.3 Update 2 为 578 个）、多少个家族从更晚的版本开始，以及多少个在此之前已结束。
+- 其余家族（2.3、2.3 Update 1 和 2 为 103、101 和 99 个）都从更晚的版本开始，并写有 `before:`。它们在 ED23U2 和 VC23U2 中的页面要么不存在（65，其中网站上有一页，即 GUID-A20DC585），要么显示字节与 3.0 相同的图（20），要么是 2.x 托管代码的表达式页面（GUID-CF8F85BD，17），其 `before:` 写明了这一页。
 - 在 2.1、2.2、2.2 Update 1 和 2.2 Update 2 中，其余家族（129、129、118 和 112 个）也都从更晚的版本开始。网站上该版本没有它们的页面（逐页查询，2026-12-25），或者该页面与 3.0 的同一页面显示的相同且该家族在 3.0 之后才开始，或者显示列出该版本的其他家族的图或不显示图（托管代码的表达式页面、RM/COBOL 的页面、XML GENERATE、术语表）。除下面所列的重画外，这四本书中没有一张图的字节属于不列出该版本的规格。
 - 向网站逐页查询（2.1 至 2.3 Update 2）找到三个文件夹中缺少的页面：PERFORM 的 JVM 页面 GUID-A20DC585 在 2.1 至 3.0 中画出字节与 4.0 相同的 GUID-F6C97724（ED23 不提供该图），所以该规格列出 2.1 至 4.0；2.3 的 ATTACH 和 DETACH 页面画出字节与 3.0 相同的 GUID-75666983 和 GUID-DB8D444E，所以这两个规格列出 2.3；HRLHLHPDF60F 在 2.1 至 2.2 Update 1 中没有图，从 2.2 Update 2 起是 3.0 的 gif，与 HRLHLHPDF607IMG 的 `before:` 所说一致。
 - RM/COBOL 2.0 版一章的 VALUE OF LABEL 子句（HRLHLHDRMF01U906 上的 `HRLHLHDRMF03IMG`，2026-12-25 下载）是一个独立的家族，到 2.2 Update 2 为止：2.3 没有这一页。它列在 `lists/old.tsv` 中。
@@ -345,6 +345,23 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 
 只有 3.0 与 4.0 不同的地方（行顺序文件的格式也框了 ISO2002，`lrpdf207`；COMP-5 框为 MF、XOPEN 和 OS390），级别 19 也代表 4.0，`FLAG` 按 4.0。
 
+### 级别 12 的图
+
+级别 12 有九张图比后来版本的图画得少。它们作为单独的一本书转写（`crates/cobaltite-parser/tests/diagrams/mf12`，测试 `diagrams_of_micro_focus_level_12`），严格模式在级别 12 报告它们没有的语法（测试 `micro_focus_level_12_reports_what_its_pictures_do_not_draw`）。NE 5.1 指 Net Express 5.1 WrapPack 1，其图与 Server Express 5.1 WrapPack 2 的图字节相同。
+
+| 页 | 图 | 级别 12 有的 | 在该级别报告的 |
+| --- | --- | --- | --- |
+| `lhpdf804`，`CALL` | `lhpdf810`（NE 5.1） | `BY VALUE integer-1 [SIZE IS integer-2]`，没有算术表达式 | 无：同一页的格式 2（`lhpdf829`）有算术表达式 |
+| `lhpdf40q`，`USAGE` | `lhpdf413`（NE 5.1） | 2.1 到 3.0 的格式 | `POINTER TO`、`POINTER-32`、`UTF-8` 和字节数，与引入它们之前的其他级别相同 |
+| `lhpdfb01`，`PERFORM` | `lhpdfb18`（NE 5.1） | `VARYING identifier-8 THROUGH identifier-9` | `KEY`、`VALUE`、`AS`、`AUTO`、`THROUGH` 之后的字面量、`PERFORM USING`；`VARYING ... FROM` 的 `AS` 也报告 |
+| `lhpdfc03`，`SET` | `lhpdfc50` 到 `lhpdfc53`（NE 5.1） | `TO`，`SET CONTENT` 中只有字面量 | `=`，以及 `SET CONTENT` 中的标识符和表达式；不报告多个接收项，因为格式 6 和 9 有它们（`lhpdfc12`、`lhpdfc35`） |
+| `lhpdfx03`，`CLASS-ID` | `lhpdfx03`（NE 5.1） | `AS`、`PARTIAL`、`FINAL`、`ABSTRACT`、`INHERITS`、`USING`，以及句点之后的 `CUSTOM-ATTRIBUTE` | `STATIC`、访问修饰符、`IMPLEMENTS` 和 `ATTRIBUTE`；在其他级别报告句点之后的 `CUSTOM-ATTRIBUTE` |
+| `lhxmls01`，XML 语法的 `SELECT` | `lhxmls01`（Server Express 4.0 SP2 和 5.0、NE 5.1） | `CHECK VALIDITY` 从 5.0 起，`[NOT] LINE ADVANCING` 从 5.1 起 | 各自在其版本之前报告；不报告名字或字面量之前的 `LINE ADVANCING`，因为任何文件的 `ASSIGN` 都有它（`lhpdf206`） |
+
+- 级别 13 到 15 在这里没有图，所以级别 12 缺少的语法中，`CLASS-ID` 的各项、`PERFORM USING`，以及 `PERFORM VARYING` 的 `AS`、`AUTO` 和 `THROUGH` 之后的字面量，在那里不报告。有自己级别的语法则报告：`PERFORM VARYING` 的 `KEY` 和 `VALUE`（从 16 起），`SET` 的 `=`（从 18 起）。12 之前的级别与级别 12 相同。
+- `lhpdf80d` 的格式 4 `DISPLAY SUBWINDOW` 和 `DISPLAY WINDOW`（`lhpdf830`）不接受：只有 Net Express 5.1 WrapPack 1 画了这个格式，其页面没有任何相关规则，图中的花括号也没有闭合，因此无法得知哪些短语可以省略。带 `PREPROCESS"window1"` 的 `DISPLAY WINDOW` 是另一种语法（BKUIUIWNSYS003F003），予以接受（测试 `display_subwindow_of_lhpdf830_is_not_taken`）。
+- 级别 12 的其他图尚未转写。
+
 ### JVM COBOL 参考
 
 11.0 的 JVM COBOL 参考的 84 张图为 Micro Focus 带来：
@@ -398,6 +415,8 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 - 级别 18（2.2 Update 2，第 84 页）起：`XML GENERATE` 的 `NAME`、`TYPE` 和 `SUPPRESS`。
 - 级别 19（3.0，第 68 页）起：`AS IF`，失败时给出 null 的转换，GUID-CF8F85BD 的 cast-expression 的正文提到它，图中没有。
 - 级别 20（5.0，第 57 页）起：ISO 2002 的条件编译 `>>DEFINE`、`>>IF`、`>>ELSE`、`>>END-IF`、`>>EVALUATE`、`>>WHEN` 和 `>>END-EVALUATE`（3.0 和 4.0 没有 GUID-2C559AC9）。
+  - 级别 11 和 12 接受其中除 `>>DEFINE` 以外的全部指令，以及 `>>REPOSITORY UPDATE`，因为这两个级别较旧的手册写有它们：Net Express 3.0 到 4.0 和 Server Express 1.0 到 4.0 的 `lrcomp`，Server Express 4.0 SP1 的 lhcomp04、lhcomp09 和 lhcomp0b，以及日文版 4.0 SP2。
+  - `MF:NE5.0` 和 `MF:SX5.0` 报告它们，因为这两个产品的手册没有它们。Net Express 5.1 的手册也没有，但 `MF:NE5.1` 与 `MF:12` 是同一个版本，所以接受。
 - 级别 22 起，由 8.0（第 41 页）带来的：`JSON GENERATE` 和 `JSON PARSE` 的 `NAME` 中的 `OMITTED`；`SUPPRESS` 的 `WHEN` 短语和 `CONVERTING`（8.0 的 GUID-EA039140、GUID-B0078DBA 最先画出它们）；JVM COBOL 的 `NAME OF` 表达式（从这个级别起先于被另一个名字限定的名字尝试：`NAME OF TYPE ...`、`NAME OF` 成员）。
 - 级别 22 起，由 9.0（第 37 页）带来的：带参数的节、对它们的 `PERFORM` 和作为函数调用的节，以及指令 `>>JAVA-CALLABLE` 和 `>>JAVA-SHAREABLE`。
 - 级别 23（10.0，第 32 页）起：
@@ -423,7 +442,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 
 托管 COBOL 按级别：
 
-- 级别 12 起：`ENUM-ID`、`DELEGATE-ID`、`VALUETYPE-ID`、`PROPERTY-ID`、修饰符 `STATIC` 和 `TRY`，因为 Net Express 5.0 和 Server Express 5.0 的保留字表（lhares01）在指令 `NET` 下有这些词，更早的表都没有。那是保留字表，不是语法图，而且级别 12 中 5.0 之前的产品（Net Express 4.0）无法区分。变更列表只对 JVM COBOL 把它们定在 2010 R4（第 103 页）。
+- 级别 12 起：`ENUM-ID`、`DELEGATE-ID`、`VALUETYPE-ID`、`PROPERTY-ID`、修饰符 `STATIC`（在 `CLASS-ID` 中从级别 13 起，见[上文](#级别-12-的图)）和 `TRY`，因为 Net Express 5.0 和 Server Express 5.0 的保留字表（lhares01）在指令 `NET` 下有这些词，更早的表都没有。那是保留字表，不是语法图，而且级别 12 中 5.0 之前的产品（Net Express 4.0）无法区分。变更列表只对 JVM COBOL 把它们定在 2010 R4（第 103 页）。
 - 级别 16 起：`SHARING PARENT`、`EXTENSION`（在方法头中也连同 `STATIC`，见 3.0 和 4.0 的 GUID-77E5950C；它们的 `lrpdf109` 是原生的方法头）、`SYNC` 语句（此前保留字表中的 `SYNC` 是子句）和 `GIVING` 在 `USING` 之前的 `CALL`（2010 R4，第 103、104 页）；`DECLARE`、`GETTER`、`SETTER` 和 `INDEXER-ID`（2.0，第 101 页）；`ATTACH`、`DETACH`、委托的 `RUN` 和用 `+`、`-` 组合委托（2.2，第 92 页；该列表说其中一些委托和事件的功能在更早的版本中已有，但没有指明是哪些，这里也没有更早的页面有它们）。
 - 级别 18 起：`ATTRIBUTE-ID`（2.3，第 81 页）和 `VOLATILE`（2.3 Update 1，第 75 页）。
 

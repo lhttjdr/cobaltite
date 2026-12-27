@@ -400,14 +400,17 @@ def classIdParagraph =
       # [MF] lrpdfx03 of 3.0 and 4.0 draws no STATIC, PUBLIC, INTERNAL, IMPLEMENTS or attribute clause,
       # and IS before each of PARTIAL, FINAL and ABSTRACT, but the class header of the managed COBOL
       # reference of 3.0 has them all (GUID-44DDA603, HRLHLHOOXT02), so level 19 keeps them.
-      | IMPLEMENTS (baseType)+
+      # [MF] The CLASS-ID of level 12 has AS, PARTIAL, FINAL, ABSTRACT, INHERITS, USING and CUSTOM-ATTRIBUTE
+      # alone (lhpdfx03 of Net Express 5.1 WrapPack 1 and Server Express 5.1 WrapPack 2): no IMPLEMENTS,
+      # STATIC, access modifier or ATTRIBUTE. Levels 13 to 15 have no picture, so they are not reported.
+      | %except(MF<13) IMPLEMENTS (baseType)+
       # [MF] STATIC, the attribute clause and USING are NET and JVM (CLASSIDID2010IMG); 3.0 and 4.0 draw
       # USING without a box, under the icons ISO2002 and MF of the page (lrpdfx03).
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM ICONISO2002<20) USING (parameterName)+
       | %except(ICONMF) (DATA [IS] (PROTECTED | %only(MF) PRIVATE | %only(MF) 'RESTRICTED'))   # [MF OO COBOL] HRLHLHOOXT02
       | %only(MF ICONMF) [IS] EXTERNAL               # [MF OO COBOL] HRLHLHOOXT02
       | %only(MF ICONMF) 'EXTEND' className [WITH DATA]   # [MF OO COBOL] a class extension, HRLHLHOOXT03
-      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) [IS] (%at STATIC) modifier
+      | %except(MF<13 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) [IS] (%at STATIC) modifier
       # [MF] 3.0 and 4.0 write IS before each of PARTIAL, FINAL and ABSTRACT (lrpdfx03); 5.0 to 11.0
       # one IS before them all (CLASSIDID2010IMG), and object COBOL IS FINAL IS ABSTRACT (HRLHLHOOXT02).
       | [IS] (%at FINAL) modifier IS (%at ABSTRACT) modifier
@@ -415,13 +418,20 @@ def classIdParagraph =
         ( (%at (PARTIAL | FINAL | ABSTRACT)) modifier
         | %except(MF>=20) IS (%at (PARTIAL | FINAL | ABSTRACT)) modifier
         )*
-      | [IS] modifier
-      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) attributeClause
+      | %except(MF<13) [IS] modifier
+      # [MF] CUSTOM-ATTRIBUTE of level 12 describes classes too (lhpdf40t of Net Express 5.0).
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) (%at CUSTOM-ATTRIBUTE) attributeClause
+      | %except(MF<13 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) attributeClause
       # [MF] SERIALIZABLE from level 18: the class header of 2.1 to 2.2 Update 2 (GUID-FCE41781 of ED21
       # to ED22U2) does not draw it, that of 2.3 does.
       | %only(MF>=18 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) 'SERIALIZABLE'   # [MF managed COBOL] GUID-FCE41781
       )*
-      [.]
+      # [MF] lhpdfx03 of Net Express 5.1 and Server Express 5.1 draws CUSTOM-ATTRIBUTE after the period.
+      [ . [%only(MF=NE5.1 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET) attributeAfterPeriod [.]] ]
+
+  where private def attributeAfterPeriod =
+      attributeClause : ( CUSTOM-ATTRIBUTE [IS] className [managedArguments] )
+  end
 end
 
 # The name of a type in the namespace it goes into, possibly a generic one.
@@ -438,7 +448,7 @@ end
 private def modifier =
     # Micro Focus has no SEALED or OVERLOAD, and SHARING only as SHARING PARENT of a nested
     # class (HRLHLHPDFX03 to X14, GUID-44DDA603 of Visual COBOL 8.0).
-    # STATIC from level 12, as propertyDefinition; EXTENSION came with 2010 R4 (level 16;
+    # STATIC from level 12, as propertyDefinition (CLASS-ID has it from 13, see there); EXTENSION came with 2010 R4 (level 16;
     # Cumulative Changes 12.0, p. 104).
     ( %except(MF<12) STATIC | PARTIAL | FINAL | ABSTRACT | %except(MF) 'SEALED'
     | PUBLIC | PRIVATE | PROTECTED | INTERNAL
@@ -1787,7 +1797,9 @@ def selectStatement =
      | fileStatusClause
      | %only(MF IBM HITACHI) passwordClause    # [HITACHI] 25.2.2 (4), p. 490 of 3021-3-605-60. [MF] A comment, also for files without keys. [IBM] In the sequential and relative entries too (FILE-CONTROL paragraph, formats 1 and 3, pp. 139 and 141 of SC27-8713-03; the same in 4.2 to 6.3).
      | documentTypeClause
-     | (checkValidityClause)+
+     # [MF] CHECK VALIDITY from Net Express 5.0 and Server Express 5.0 (lhxmls01): Server Express 4.0 SP2 does
+     # not have it.
+     | %except(MF<NE5.0 MF<SX5.0) (checkValidityClause)+
      | sortStatusClause
      | sharingClause
      | paddingClause
@@ -1876,10 +1888,12 @@ def assignToClause =
 
   # [MF] XML syntax, HRLHLHXMLS01: what other forms do not take. ADVANCING and OF are not underlined
   # there, so LINE goes without ADVANCING and ADDRESS without OF.
+  # [NOT] LINE ADVANCING from Net Express 5.1 and Server Express 5.1: lhxmls01 of Server Express 4.0 SP2 and
+  # 5.0 does not draw it. LINE ADVANCING before a name or a literal is the ASSIGN of any file (lhpdf206).
   where def xmlStream =
-      ( NOT LINE [ADVANCING] (address | pointerAndLength | literal | dataName)
-      | [LINE [ADVANCING]] (address | pointerAndLength)
-      | LINE (literal | dataName)
+      ( %except(MF<NE5.1 MF<SX5.0 MF=SX5.0) NOT LINE [ADVANCING] (address | pointerAndLength | literal | dataName)
+      | [%except(MF<NE5.1 MF<SX5.0 MF=SX5.0) LINE [ADVANCING]] (address | pointerAndLength)
+      | %except(MF<NE5.1 MF<SX5.0 MF=SX5.0) LINE (literal | dataName)
       )
   end
   where private def address = ADDRESS [OF] dataName end
@@ -4107,16 +4121,20 @@ def procedureDivision =
         [%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) repeated]                       # [MF - Procedure Division Header]
 
 
-      where def byReference =  [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) [BY] REFERENCE] (arg [asTypeName])+  end
-      where def byValue     =   %except(RM TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) [BY] VALUE      (arg [asTypeName] [defaultValue])+  end
+      where def byReference =  [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) [BY] REFERENCE] (arg [asTypeName | attributeWithoutAs])+  end
+      where def byValue     =   %except(RM TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) [BY] VALUE      (arg [asTypeName | attributeWithoutAs] [defaultValue])+  end
       # [MF managed COBOL] An optional parameter, HRLHLHDPF602.
       # [MF] Optional parameters came with 2.2 (level 16; Cumulative Changes 12.0, p. 92).
       where def defaultValue = %only(MF>=16) '=' (literal | arithmeticExpression) end
-      where def byOutput    =   [BY] OUTPUT     (arg  asTypeName )*  end
+      # [MF] AS may be left out for an item of the linkage section (HRLHLHDPF602 of 2.1 to 11.0, syntax
+      # rules for format 3: "must either be defined as 01 level records in the Linkage Section or be
+      # followed by the AS phrase").
+      where def byOutput    =   [BY] OUTPUT     (arg [asTypeName | attributeWithoutAs])*  end
       where def params      =   %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) 'PARAMS' (arg asTypeName)+  end
 
       where def arg =
           (%not ('PARAMS' (%not (AS | '.' | RETURNING | ','))))
+          (%not ('CUSTOM-ATTRIBUTE' IS))           # The attribute clause, not two more names.
           [%only(GC) UNSIGNED]                     # [GNU Cobol 2.0]
           [%only(GC) sizeIs]                       # [GNU Cobol 2.0]
 
@@ -4149,13 +4167,22 @@ def procedureDivision =
       end
     end
 
+    # [MF] The attribute clause of a parameter or of the returned item without AS: new in the English pages
+    # of 11.0 and 12.0 (GUID-A39F9673), level 24; before, the clause is drawn inside the AS phrase. The first
+    # word is compared by its text, as an item may have it as its name.
+    where def attributeWithoutAs = %only(MF>=24 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
+        attributeClause : ( 'CUSTOM-ATTRIBUTE' IS (className [managedArguments])+ )
+    end
+
     where def returning =
         # [MF] RETURNING is boxed ENT, VSC2, OSVS and OS390 in format 1 (GUID-429DB6B2), its rules
         # are marked ISO2002, MF, NET and JVM (HRLHLHDPF602 of Enterprise Developer 11.0).
         ( %except(ICONENT ICONVSC2 ICONOSVS ICONOS390 ICONISO2002 ICONMF ICONNET ICONJVM) RETURNING
         | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) YIELDING | GIVING )
         ( %except(IBM MF ISO) omitted: 'OMITTED'      # Micro Focus: HRLHLHDPF602
-        | dataName [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) AS typeName (arrayOccurs)* [attributeClause]]
+        | dataName [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) AS typeName (arrayOccurs)* [attributeClause]
+                   | attributeWithoutAs
+                   ]
         )
     end
 
@@ -6926,7 +6953,7 @@ def performStatement =
         | until
         | varyingThrough
         | varying
-        | usingResource
+        | %except(MF<13) usingResource    # [MF] No PERFORM of level 12 has USING (lhpdfb01 of Net Express 5.1 and Server Express 5.1).
         ]
         ( nestedStatements (`end : END-PERFORM)
         | %except(IBM ILE TANDEM ISO) nestedStatements : statement (%not THRU) (%not THROUGH)
@@ -6965,11 +6992,13 @@ def varyingThrough = %only(MF FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJV
     # KEY and VALUE of a dictionary from level 16, as createStatement.
     ( %except(MF<16) KEY dataName [AS typeName] [VALUE dataName [AS typeName]]   # GUID-FF194F09: KEY and VALUE in any order
     | %except(MF<16) VALUE dataName [AS typeName] [KEY dataName [AS typeName]]
+    # Level 12 has identifier-8 THROUGH identifier-9 alone (lhpdfb18 of Net Express 5.1 and Server Express 5.1);
+    # THRU is THROUGH, as in the other formats.
     # AUTO before a name, which it would otherwise be taken for.
-    | %only(MF<23 MF>=24) 'AUTO' dataName                         # Enterprise Developer 9.0 (GUID-0A827FF0), 11.0 and 12.0 (GUID-4FAFD785)
-    | dataName [AS typeName]
+    | %except(MF<13) %only(MF<23 MF>=24) 'AUTO' dataName                         # Enterprise Developer 9.0 (GUID-0A827FF0), 11.0 and 12.0 (GUID-4FAFD785)
+    | dataName [%except(MF<13) AS typeName]
     )
-    (THROUGH | THRU) ( identifier | %only(MF<23 MF>=24) alphanumericLiteral )   # a literal: the same
+    (THROUGH | THRU) ( identifier | %except(MF<13) %only(MF<23 MF>=24) alphanumericLiteral )   # a literal: the same
 end
 
 # [MF managed COBOL] Disposes of the resource at the end.
@@ -7019,8 +7048,9 @@ def varying =
     
     # Micro Focus: BY is needed, values are not expressions, and UNTIL EXIT is a
     # format of its own (GUID-FF194F09 of Visual COBOL 8.0).
-    # [MF] Before AS, an inline declaration, boxed MF (GUID-1C3D56C7), not an object view.
-    (%except(STDNUC2) VARYING) ( identifier : (plainIdentifier (%at AS)) | identifier ) [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) AS typeName]
+    # [MF] Before AS, an inline declaration, boxed MF (GUID-1C3D56C7), not an object view. Not at level 12:
+    # lhpdfb01 of Net Express 5.1 and Server Express 5.1 has no AS in any format.
+    (%except(STDNUC2) VARYING) ( identifier : (plainIdentifier (%at AS)) | identifier ) [%except(MF<13 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) AS typeName]
         (from:  FROM  value                 )
         (by:    BY    value                 | %except(MF ISO<2023) %at UNTIL)
         # [MF] in the PERFORM of JVM COBOL of Enterprise Developer 9.0 (GUID-0A827FF0), not 10.0, and in formats 1

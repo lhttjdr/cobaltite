@@ -1981,3 +1981,14 @@ Micro Focus には 2 種類あります。呼び出しプロトタイプ（`PROG
   - Yahoo! JAPAN：相対ファイルの入門、レコードの削除に関する IBM のページ、富士通のマニュアル。題名と抜粋には、別のファイルが削除したレコードについて述べたものはありません。
   - Bing、Google、DuckDuckGo：これらの文に関する IBM と日立のページ、状態の一覧、入門記事で、上の 2 つの場合だけです。その間に削除されたレコードについて述べたものはありません。
   - amc.rocketsoftware.co.jp（Google から）：Server Express 4.0 の fhscod（43、9/143、RT195 は `READ` がない場合）と、Enterprise Developer 2.3 Update 1 の "Cross Reference of File Status Setting"。後者にこのような試験はありません。
+
+## Micro Focus：メソッドの見出しの括弧の中の渡し方
+
+問い：`METHOD-ID m (REFERENCE A AS STRING B AS STRING)` で、B も BY REFERENCE か。
+
+決まらない。グラフの ID は、それぞれの渡し方を自分のパラメーターだけのものとする（[プログラムの名前](../ai/graph-export/README.md#プログラムの名前)）。ほかにこれに依存するものはない。
+
+- 自分のパラメーターだけに効く："Each parameter must specify a parameter passing mode before it, otherwise passing mode defaults to by VALUE"（Method Signature、Visual COBOL 12.0 の 7q~YZ3dnYR3rTZvKOxVlJA。Enterprise Developer 2.2 Update 1 からの GUID-6B8BB4BF）。
+- 次まで続く："Parameters are passed by reference by default, except where the previous parameter in the method signature is not a reference parameter. In this case, the keyword REFERENCE is required"（同じページの REFERENCE パラメーターの説明。どの見出しかは書いていない）。
+- 渡し方が続く例は手続き部の見出し（同じページ）。
+- 調べた場所：`reference/micro-focus` のすべての HTML ページ。括弧の中で REFERENCE または OUTPUT のパラメーターがほかと並ぶ例、`(x as binary-long, output y as binary-long)` と `(x as binary-long, reference y as binary-long, output z as binary-long)`（GUID-B48C9F31）は、毎回渡し方を書いている。ウェブは検索していない。

@@ -1,0 +1,10 @@
+id: lhpdfc51
+page: lhpdfc03 The SET Statement, the content of an array
+versions: 5.1
+# net-express-5.1-wp1 and server-express-5.1-wp2: the same bytes
+# the syntax of GUID-924AD690@3.0: no =, and literals alone in the parentheses
+place: procedure
+template: {}.
+icons: NET | the box around the format
+---
+SET CONTENT [ OF ] identifier-14 TO "(" { literal-2 } ... ")"

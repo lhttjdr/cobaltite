@@ -6782,7 +6782,8 @@ fn micro_focus_by_the_list_of_changes() {
     by_level(&program(objects, "SET O1 TO O2 AS IF C1.", ""), 19);
     assert_eq!(objections(&program(objects, "SET O1 TO O2 AS C1.", ""), "MF:18"), [""; 0]);
     // Cumulative Changes 12.0, p. 57: the conditional compilation of ISO 2002 came with 5.0 (level
-    // 20); GUID-2C559AC9 is not in 3.0 and 4.0.
+    // 20); GUID-2C559AC9 is not in 3.0 and 4.0. Older books have it too, below
+    // (micro_focus_conditional_compilation_of_levels_11_and_12_lhcomp04_lhcomp09_lhcomp0b).
     for line in ["       >>DEFINE X AS 1", "       >>DEFINE X AS 1\n       >>IF X = 1\n       >>ELSE\n       >>END-IF", "       >>DEFINE X AS 1\n       >>EVALUATE X\n       >>WHEN 1\n       >>END-EVALUATE"] {
         assert_eq!(directive_warnings(line, "MF:20"), 0, "{line}");
         assert_ne!(directive_warnings(line, "MF:19"), 0, "{line}");
@@ -6791,6 +6792,67 @@ fn micro_focus_by_the_list_of_changes() {
     for line in ["       >>JAVA-CALLABLE", "       >>JAVA-SHAREABLE ON"] {
         assert_eq!(directive_warnings(line, "MF:22"), 0, "{line}");
         assert_ne!(directive_warnings(line, "MF:21"), 0, "{line}");
+    }
+}
+
+/// The conditional compilation of ISO 2002, but not >>DEFINE, and >>REPOSITORY are in the books of levels 11 and
+/// 12 up to Server Express 4.0 SP2: lrcomp.htm of Net Express 3.0 ("The IF directive provides for 1 or 2-way
+/// conditional compilation") and 4.0, lhcomp04, lhcomp09 (lhcomp20.gif, lhcomp22.gif) and lhcomp0b (lhcomp21.gif)
+/// of Server Express 4.0 SP1. The books of Object COBOL 4.1, Net Express 5.0, Server Express 5.0 and Enterprise
+/// Developer 2.1 to 4.0 do not have them. MF:12 is Net Express 5.1 (releases/MF.toml): the level has them.
+#[test]
+fn micro_focus_conditional_compilation_of_levels_11_and_12_lhcomp04_lhcomp09_lhcomp0b() {
+    let with = ["MF:NE3.0", "MF:NE3.1", "MF:SX2.0", "MF:SX2.2", "MF:11", "MF:NE4.0", "MF:SX4.0SP1", "MF:SX4.0SP2", "MF:12"];
+    let without = ["MF:3.2", "MF:OC4.1", "MF:10", "MF:NE5.0", "MF:SX5.0", "MF:13", "MF:15", "MF:16", "MF:17", "MF:2.2U2", "MF:18", "MF:3.0", "MF:19"];
+    let conditional = [
+        "       >>IF 1 = 1\n       >>ELSE\n       >>END-IF",
+        "       >>EVALUATE 1\n       >>WHEN 1\n       >>WHEN OTHER\n       >>END-EVALUATE",
+        "       >>EVALUATE TRUE\n       >>WHEN 1 = 1\n       >>END-EVALUATE",
+    ];
+    for lines in conditional {
+        for version in with {
+            assert_eq!(directive_warnings(lines, version), 0, "{lines} {version}");
+        }
+        for version in without {
+            // Each of the directives, not the first alone.
+            assert_eq!(directive_warnings(lines, version), lines.lines().count(), "{lines} {version}");
+        }
+        assert_eq!(directive_warnings(lines, "MF:20"), 0, "{lines}");
+    }
+    for line in ["       >>REPOSITORY UPDATE ON", "       >>REPOSITORY UPDATE OFF WITH CHECKING"] {
+        for version in with {
+            assert_eq!(card_warnings(line, version), 0, "{line} {version}");
+        }
+        for version in without.into_iter().chain(["MF:20", "MF"]) {
+            assert_ne!(card_warnings(line, version), 0, "{line} {version}");
+        }
+    }
+    for version in with.into_iter().chain(without) {
+        assert_ne!(directive_warnings("       >>DEFINE X AS 1", version), 0, "{version}");
+    }
+    let message = |version: &str| {
+        let source = "       >>IF 1 = 1\n       >>END-IF\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n           CONTINUE.\n";
+        let strict = Some(Dialect::from_name(version).unwrap());
+        let config = ParserConfig { preprocessing: true, strict, dialect: strict, ..Default::default() };
+        CobolParser::new(config).unwrap().parse_string(source).warnings[0].text.clone()
+    };
+    assert!(message("MF:19").contains("which came again with 20"), "{}", message("MF:19"));
+    assert!(message("MF:NE5.0").contains("Net Express 5.0") && message("MF:NE5.0").contains("which came again with 20"), "{}", message("MF:NE5.0"));
+    assert!(message("MF:10").contains("which came with 11"), "{}", message("MF:10"));
+}
+
+/// Two phrases which the pictures of Server Express 4.0 SP1, level 12, draw and those of 3.0 do not: PICTURE SYMBOL
+/// of CURRENCY SIGN (lhpdf204; the text of HRLHLHPDF205 of 3.0 describes it) and THREAD-LOCAL in a file
+/// description (lhpdf301; HRLHLHPDF40O of 3.0 allows it).
+#[test]
+fn micro_focus_picture_symbol_and_thread_local_files_lhpdf204_lhpdf301() {
+    let source = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. CONFIGURATION SECTION.\n\
+                  SPECIAL-NAMES. CURRENCY SIGN IS \"EUR\" WITH PICTURE SYMBOL \"E\".\n\
+                  INPUT-OUTPUT SECTION. FILE-CONTROL. SELECT F ASSIGN TO \"f\".\n\
+                  DATA DIVISION. FILE SECTION. FD F IS THREAD-LOCAL. 01 R PIC X.\n\
+                  PROCEDURE DIVISION.\nSTOP RUN.\n";
+    for version in ["MF:SX4.0SP1", "MF:12", "MF:16", "MF:19", "MF"] {
+        assert_eq!(objections(source, version), [""; 0], "{version}");
     }
 }
 
@@ -6819,11 +6881,12 @@ fn micro_focus_managed_by_level() {
         "ENUM-ID E1.\n78 RED VALUE 1.\nEND ENUM.\n",
         "DELEGATE-ID D1.\nPROCEDURE DIVISION.\nEND DELEGATE.\n",
         "VALUETYPE-ID V1.\nEND VALUETYPE.\n",
-        "CLASS-ID C1 STATIC.\nEND CLASS C1.\n",
         "CLASS-ID C1.\nPROPERTY-ID P1 BINARY-LONG.\nEND PROPERTY.\nEND CLASS C1.\n",
     ] {
         by_level(source, 12);
     }
+    // STATIC is a word of level 12 (lhares01), but its CLASS-ID does not have it (lhpdfx03 of Net Express 5.1).
+    by_level("CLASS-ID C1 STATIC.\nEND CLASS C1.\n", 13);
     // TRY of level 12 names identifier-1 in each CATCH (lrpdfc0h.gif of Server Express 5.0, lhpdfc0h
     // of Net Express 5.0). From level 16 the English Language Reference of Enterprise Developer 2.1
     // (HRLHLHPDFC0H) lets identifier-1, CATCH and FINALLY be omitted, as the managed COBOL reference
@@ -6850,6 +6913,78 @@ fn micro_focus_managed_by_level() {
     // GUID-77E5950C of 3.0 and 4.0, method-id m [static] [is] extension).
     by_level("CLASS-ID C1 STATIC.\nMETHOD-ID M1 STATIC EXTENSION.\nPROCEDURE DIVISION USING BY VALUE S AS STRING.\nGOBACK.\nEND METHOD.\nEND CLASS C1.\n", 16);
     by_level(&program("01 V PIC X VOLATILE.", "DISPLAY V."), 18);
+}
+
+/// What the pictures of the Language References of level 12 do not draw, and those of later versions do,
+/// is reported there: CLASS-ID (lhpdfx03), PERFORM of a collection and with an inline declaration
+/// (lhpdfb01, lhpdfb18) and SET (lhpdfc03, lhpdfc50) of Net Express 5.1 WrapPack 1 and Server Express 5.1
+/// WrapPack 2, and the SELECT of the XML syntax (lhxmls01), whose CHECK VALIDITY came with 5.0 and whose
+/// LINE ADVANCING with 5.1: Server Express 4.0 SP2 has neither. What the pictures draw is in
+/// tests/diagrams/mf12. Levels 13 to 15 have no picture: there only what has a level of its own is reported,
+/// KEY of PERFORM (16) and = of SET (18).
+#[test]
+fn micro_focus_level_12_reports_what_its_pictures_do_not_draw() {
+    let class = |clause: &str| format!("CLASS-ID C1 {clause}.\nEND CLASS C1.\n");
+    let statement = |s: &str| program("01 A PIC X.\n01 B OBJECT REFERENCE.\n01 N PIC 9.", s);
+    // Each with whether levels 13 and 15 take it.
+    for (source, before_16) in [
+        (class("STATIC"), true),
+        (class("PUBLIC"), true),
+        (class("IS INTERNAL"), true),
+        (class("IMPLEMENTS I1"), true),
+        (class("ATTRIBUTE A1"), true),
+        (statement("PERFORM VARYING I AS STRING THROUGH B DISPLAY A END-PERFORM."), true),
+        (statement("PERFORM VARYING AUTO A THROUGH B DISPLAY A END-PERFORM."), true),
+        (statement("PERFORM VARYING A THROUGH \"abc\" DISPLAY A END-PERFORM."), true),
+        (statement("PERFORM VARYING KEY A THROUGH B DISPLAY A END-PERFORM."), false),
+        (statement("PERFORM VARYING N AS BINARY-LONG FROM 1 BY 1 UNTIL N = 3 DISPLAY A END-PERFORM."), true),
+        (statement("PERFORM USING U AS STRING = A DISPLAY A END-PERFORM."), true),
+        (statement("PERFORM USING AUTO U = A DISPLAY A END-PERFORM."), true),
+        (statement("SET SIZE OF B = 5."), false),
+    ] {
+        for version in ["MF:NE5.0", "MF:NE5.1", "MF:12"] {
+            assert_ne!(objections(&source, version), [""; 0], "{version}: {source}");
+        }
+        for version in ["MF:13", "MF:15"] {
+            let found = objections(&source, version);
+            assert_eq!(found.is_empty(), before_16, "{version}: {source}: {found:?}");
+        }
+        assert_eq!(objections(&source, "MF:19"), [""; 0], "{source}");
+    }
+    // CUSTOM-ATTRIBUTE after the period of CLASS-ID (lhpdfx03): the picture of 2.1 to 4.0 has none.
+    let after = "CLASS-ID. C1.\nCUSTOM-ATTRIBUTE IS A1\nEND CLASS C1.\n";
+    assert_eq!(objections(after, "MF:NE5.1"), [""; 0]);
+    assert_ne!(objections(after, "MF:19"), [""; 0]);
+    let xml = |clauses: &str, version: &str| {
+        let source = format!(
+            "$SET PREPROCESS(PREXML) ENDP\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION. FILE-CONTROL.\n\
+             SELECT F ASSIGN TO {clauses} FILE STATUS IS S.\nDATA DIVISION.\nFILE SECTION.\nXD F.\n01 R PIC X.\n\
+             WORKING-STORAGE SECTION.\n01 S PIC S9(9).\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, version).is_empty()
+    };
+    let versions = ["MF:SX4.0SP2", "MF:NE5.0", "MF:SX5.0", "MF:NE5.1", "MF:12", "MF:16", "MF"];
+    // The clauses, and the first of the versions which takes them.
+    for (clauses, first) in [
+        ("'F' ORGANIZATION IS XML", 0),
+        ("'F' ORGANIZATION IS XML CHECK VALIDITY ON INPUT", 1),
+        ("NOT LINE ADVANCING 'F' ORGANIZATION IS XML", 3),
+        ("LINE 'F' ORGANIZATION IS XML", 3),
+    ] {
+        for (at, version) in versions.iter().enumerate() {
+            assert_eq!(xml(clauses, version), at >= first, "{version}: {clauses}");
+        }
+    }
+}
+
+/// DISPLAY SUBWINDOW and WINDOW, format 4 of lhpdf80d of Net Express 5.1 WrapPack 1 (lhpdf830), is not taken:
+/// no other edition draws it, the page has no rule for it, and its braces do not close. DISPLAY WINDOW is
+/// the window syntax, which needs PREPROCESS"window1" (BKUIUIWNSYS003F003).
+#[test]
+fn display_subwindow_of_lhpdf830_is_not_taken() {
+    let source = |statement: &str| program("01 A PIC X.", statement);
+    assert!(!parse(&source("DISPLAY SUBWINDOW LINES 5 SIZE 20."), "MF:NE5.1").to_xml(false).contains("<displayWindow"));
+    assert_ne!(objections(&source("DISPLAY WINDOW LINE 3 COL 5 BOXED."), "MF:NE5.1"), [""; 0]);
 }
 
 /// More of managed and native COBOL by level, from the lists of changes (Cumulative Changes from
@@ -8264,5 +8399,49 @@ fn micro_focus_program_prototype_from_level_12_hrlhlhpdfx02() {
         for phrase in ["IS PROTOTYPE", "AS 'PY' IS PROTOTYPE", "IS EXTERNAL"] {
             assert_eq!(objections(&prototype(phrase), level), [""; 0], "{level} {phrase}");
         }
+    }
+}
+
+/// The attribute clause of a parameter or of the returned item without AS (format 3 of the procedure
+/// division header): the English pages of 11.0 and 12.0 draw it so (GUID-A39F9673), the pictures of 2.1
+/// to 10.0 inside the AS phrase alone (HRLHLHDPF602). It is the clause, not two more parameters, and an
+/// item can still have its first word as its name. BY OUTPUT takes an item of the linkage section
+/// without AS from 2.1 on (HRLHLHDPF602, syntax rules for format 3).
+#[test]
+fn micro_focus_attribute_of_a_parameter_without_as_hrlhlhdpf602() {
+    fn named(tree: &Rc<Tree>, name: &str) -> usize {
+        usize::from(tree.is_node_named(name)) + tree.children().iter().map(|c| named(c, name)).sum::<usize>()
+    }
+    let source = |header: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P1.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC X.\n01 B PIC X.\n01 CUSTOM-ATTRIBUTE PIC X.\nPROCEDURE DIVISION {header}.\nGOBACK.\n"
+        )
+    };
+    for header in [
+        "USING REFERENCE A CUSTOM-ATTRIBUTE IS C1",
+        "USING BY VALUE A B CUSTOM-ATTRIBUTE IS C1",
+        "USING BY OUTPUT A CUSTOM-ATTRIBUTE IS C1",
+        "USING A RETURNING B CUSTOM-ATTRIBUTE IS C1",
+        "GIVING B CUSTOM-ATTRIBUTE IS C1",
+    ] {
+        for level in ["MF:11.0", "MF"] {
+            let r = parse(&source(header), level);
+            let tree = r.tree.as_ref().unwrap();
+            assert!(r.valid && r.warnings.is_empty() && skipped(tree) == 0, "{level}: {header}");
+            assert_eq!(named(tree, "attributeClause"), 1, "{level}: {header}");
+        }
+        for level in ["MF:16", "MF:17", "MF:18", "MF:19", "MF:20", "MF:21", "MF:22", "MF:10.0"] {
+            let r = parse(&source(header), level);
+            assert!(!r.valid || !r.warnings.is_empty() || r.tree.as_ref().is_some_and(|t| skipped(t) > 0), "{level}: {header}");
+        }
+    }
+    for level in ["MF:16", "MF:19", "MF"] {
+        let r = parse(&source("USING BY OUTPUT A B"), level);
+        let tree = r.tree.as_ref().unwrap();
+        assert!(r.valid && r.warnings.is_empty() && skipped(tree) == 0, "{level}");
+        assert_eq!((named(tree, "byOutput"), named(tree, "byReference")), (1, 0), "{level}");
+        let r = parse(&source("USING A CUSTOM-ATTRIBUTE B"), level);
+        assert!(r.valid && r.warnings.is_empty(), "{level}");
+        assert_eq!(named(r.tree.as_ref().unwrap(), "attributeClause"), 0, "{level}");
     }
 }

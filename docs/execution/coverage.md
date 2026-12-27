@@ -197,4 +197,6 @@ column from 1, and `copy` the `COPY` statements which brought the text in, the o
 statement of a copybook has the copybook as its file.
 
 The counts of a run are added to those of the same program in the file: the same id, file and hash. A
-program whose source changed has another hash, and is kept beside the old one.
+program whose source changed has another hash, and is kept beside the old one. A file does not tell the format of
+its ids: counts of an older version with other ids ([methods](../ai/graph-export/README.md#names-of-programs), format
+19) stay beside the new ones, so start a new file.

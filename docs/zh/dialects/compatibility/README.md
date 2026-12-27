@@ -102,7 +102,7 @@
 
 各方言已转写的语法图，按其手册的各部分列出每张图的页、版本、规格以及严格模式检查的内容：[syntax-diagrams.md](../syntax-diagrams.md)。
 
-对 Micro Focus，语法依据这里有的语言参考：3.0 到 11.0 的全部语法图都已与语法对照，并写成由测试 `diagrams_of_micro_focus` 检查的规格；3.0 之前的语法图都是图片：2.1 到 2.3 Update 2 是这些规格的部分版本，它们的图都逐张读过（注 7）；3.0 之前的其他版本仍是“部分”。哪些书有或没有、各语法图改变了什么：[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)。
+对 Micro Focus，语法依据这里有的语言参考：3.0 到 11.0 的全部语法图都已与语法对照，并写成由测试 `diagrams_of_micro_focus` 检查的规格；3.0 之前的语法图都是图片：2.1 到 2.3 Update 2 的图在同一批规格中，都逐张读过（注 7）；2.1 之前的版本仍是“部分”。哪些书有或没有、各语法图改变了什么：[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)。
 
 2.1 到 11.0 的日文手册来自 amc 的索引 `manuals.asp`，Cobaltite 引用其中的 Eclipse 手册（[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus)）。
 
@@ -119,6 +119,7 @@
 - 同时进行的两个运行打开同一个相对文件或索引文件：除非双方都是 `INPUT`，否则第二个 `OPEN` 的状态为 9/065，对每个版本都是如此（HRLHLHCPRO01U019、BKFHFHSHAFS012）。`AUTOLOCK`、`FILESHARE`、`MS`、`RM`、`LOCK MODE` 或 `SHARING` 会允许双方都打开时，在 `OPEN` 处拒绝。顺序文件中，带 `LOCK MODE`、`SHARING` 或使用 `RM` 的同样处理，其他的尚未处理。无法加锁时，运行仍继续，会写入的运行发出警告。见 [两个运行使用同一个 Micro Focus 相对文件或索引文件](execution.md#两个运行使用同一个-micro-focus-相对文件或索引文件)。
 - 在 `NCHAR` 下，只含 DBCS 字符的带引号字面量到级别 15 为止是 NCHAR 字面量，从 2.1 起是字母数字的；这是旧产品的缺陷，在 Visual COBOL 中已修正（AMC 白皮书《Visual COBOL アプリケーション互換性ガイド》第 6.1 节第 2 项；[national-dbcs.md](national-dbcs.md)）。从 2.1 起其 `FUNCTION LENGTH` 给出字节数；到 15 为止在 `NCHAR` 下是点 `UNC020`，默认拒绝，与所有 DBCS 和 NCHAR 字面量的 `LENGTH` 相同，而 DBCS 和 NCHAR 数据项的 `LENGTH` 按字符计数（[证据](../../evidence/README.md#length-nchar-t0443)）。测试：`nchar2_quoted_dbcs_literal_white_paper_6_1_2`、`nchar2_quoted_dbcs_literal_length_white_paper_6_1_2`、`nchar2_quoted_dbcs_literal_note_by_operand_white_paper_6_1_2`、`dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`、`nchar_item_length_characters_lhedbc01_white_paper_074`、`length_dbcs_refused_mf32_language_reference_48`。
 - 调用约定 1024（`DEFAULTCALLS"1024"`、`CALL-CONVENTION 1024`）把 `RETURNING` 的数据项作为第一个参数，从 2.1（级别 16）起可以运行和编译（HHMXCHMIXL19、HRCDRHCDIR2M）。更早的版本拒绝它，因为找到的页面中位 10 是保留的；对 Net Express 4.0 至 5.1 和 Server Express 4.0 至 5.1，这是推断。首部中 `RETURNING` 的非数字数据项需要源程序中有约定为 1024 的原型（sjz1742952238557）。Java 在所有版本中都拒绝它。见[调用约定 1024](execution.md#the-call-convention-1024)。
+- `>>IF` 和 `>>EVALUATE` 见于级别 11 和 12 直到 Server Express 4.0 SP2 的手册，之后从 5.0（级别 20）起才再有：严格模式在 20 之前的其他级别以及 `MF:NE5.0`、`MF:SX5.0` 报告它们，`>>DEFINE` 则在 20 之前的每个级别都报告。见[兼容性说明](../compatibility-notes/diagrams.md)。
 - 调用原型（`PROGRAM-ID. X IS EXTERNAL.`，HRLHLHPDFX02）起作用，手册从 COBOL 3.2（级别 10）起有它：原型本身不执行；带字面量的 `CALL` 按原型检查，`CALL` 没有写明的内容取自原型（HRLHLHDPF602、HRLHLHPDF804）。程序原型（`IS PROTOTYPE`）以及使用它或 `NESTED` 的 `CALL ... AS` 从级别 12（Net Express 4.0、Server Express 4.0 SP1）起接受，因为更早的手册没有它们；不读取外部存储库（HRLHLHPDF206）。`PROTOTYPE` 的 `REQUIRED`、`OPTIONAL` 和严重级别从 6.0（级别 21）起接受（HRCDRHCDIR7K）。见 [Micro Focus 的调用原型](execution.md#call-prototypes-of-micro-focus)。
 - 标准约定下，`CALL` 的 `RETURNING` 或 `GIVING` 之后的数据项在任何版本中都不必是数字（HRLHLHPDF804），`run` 和编译后的程序如此，Java 也是，但某些种类的数据项除外。字节数超过系统区的数据项被拒绝（`UCA022`）；如果 `CALL` 的是不返回值的运行时系统例程（如 DL/I 或 SQLLIB），任何数据项都被拒绝（`UCA040`）。首部的 `RETURNING` 数据项就是该数据项的存储，数字和 `INVOKE` 也是如此（HRLHLHDPF602、HRLHLHPDF307）。见 [BY VALUE 和 RETURNING](execution.md#by-value-和-returning)。
 
@@ -126,14 +127,17 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
 
 《COBOL2002 言語 拡張仕様編》04-70（3021-3-605-60）的格式以同样的方式转写，由测试 `diagrams_of_hitachi` 检查。已转写：348 个中的 348 个（100%，2026-12-18），第 1 至 25 章。这本书只有扩展部分；标准部分《COBOL2002 言語 標準仕様編》只以 CD-ROM 发行，无法获得，所以它的格式不计入。方法以及语法从中得到的内容见 [compatibility-notes.md](../compatibility-notes/diagrams.md#hitachi-diagrams)。
 
-⁴ 所有版本均为 ◐。严格模式按各级别区分。语法图的测试测量级别 19 至 22（3.0 至 9.0），以及 10.0 至 12.0 的最新级别 `MF`；只有 10.0 才有的级别 23 不单独测量：每个级别必须依据规格的版本和变更列表，报告只有后来或其他版本的语法图才能构成的句子。3.0 至 12.0 中还没有哪个级别能全部报告。测试 `diagrams_of_micro_focus` 打印每个级别报告了多少并加以固定（`crates/cobaltite-parser/tests/diagrams.rs` 中的 `MF_STRICT`，2026-12-25）：
+⁴ 所有版本均为 ◐。级别 12 测量了九张图（`diagrams_of_micro_focus_level_12`，[级别 12 的图](../compatibility-notes/diagrams.md#级别-12-的图)），16 之前的其他级别都没有测量。严格模式按各级别区分。语法图的测试测量级别 16 至 22（2.1 至 9.0），以及 10.0 至 12.0 的最新级别 `MF`；只有 10.0 才有的级别 23 不单独测量：每个级别必须依据规格的版本和变更列表，报告只有后来或其他版本的语法图才能构成的句子。2.1 至 12.0 中还没有哪个级别能全部报告。测试 `diagrams_of_micro_focus` 打印每个级别报告了多少并加以固定（`crates/cobaltite-parser/tests/diagrams.rs` 中的 `MF_STRICT`）：
 
 | 版本 | 级别 | 严格模式 | 已报告的检查 | 有出处的例外 | 缺口 |
 | --- | --- | --- | --- | --- | --- |
-| 3.0、4.0 | `MF:19` | ◐ | 275 / 530（51.9%） | 181 | 74 |
-| 5.0 | `MF:20` | ◐ | 212 / 378（56.1%） | 95 | 71 |
-| 6.0、7.0 | `MF:21` | ◐ | 161 / 339（47.5%） | 135 | 43 |
-| 8.0、9.0 | `MF:22` | ◐ | 103 / 283（36.4%） | 147 | 33 |
+| 2.1、2.2 | `MF:16` | ◐ | 530 / 845（62.7%） | 257 | 58 |
+| 2.2 Update 1 | `MF:17` | ◐ | 514 / 846（60.8%） | 270 | 62 |
+| 2.2 Update 2、2.3、2.3 Update 1、2.3 Update 2 | `MF:18` | ◐ | 336 / 622（54.0%） | 219 | 67 |
+| 3.0、4.0 | `MF:19` | ◐ | 282 / 530（53.2%） | 176 | 72 |
+| 5.0 | `MF:20` | ◐ | 219 / 378（57.9%） | 90 | 69 |
+| 6.0、7.0 | `MF:21` | ◐ | 168 / 339（49.6%） | 130 | 41 |
+| 8.0、9.0 | `MF:22` | ◐ | 110 / 283（38.9%） | 142 | 31 |
 | 10.0、11.0、12.0 | `MF` | ◐ | 20 / 95（21.1%） | 66 | 9 |
 
 - 一项检查是其他级别的版本能构成、而本级别的版本不能构成的句子；一个句子对每个级别只计一次。
@@ -146,30 +150,37 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
   - `flagged (elsewhere)`：由分析报告（用 `::` 限定、指针解引用），或程序不写一个会被报告的句子就无法写出它（cd-name，因为通信节被拒绝）。
 - 缺口（未完成，见 T0489 和 T0490）是级别接受、但其版本的任何页面都没有的语法：
   - 只有 12.0 或 9.0 的 JVM COBOL 参考画出的托管语法（`PERFORM … UNTIL EXIT`、`PERFORM USING`），在之前的级别；
-  - 7.0 的 `INSPECT … BEFORE x OR y`，在级别 19 和 20；
+  - 7.0 的 `INSPECT … BEFORE x OR y`，在级别 16 至 20；
   - 只有 3.0 和 4.0 画出（在 ANS85 的框中）的不带 `TO` 的 `ADD`，在级别 20 及以后；
   - `OBJECT` 的 `IMPLEMENTS` 不带句点（12.0），以及 `XML GENERATE` 的 suppress 短语中的 `CONTENT`（IBM），在之前的级别；
-  - 5.0 画出的语法，在级别 19：`COMPUTE … EQUALS`、不带 `NAMED` 的 `EXHIBIT`、`EVALUATE` 的布尔主体、`ENTRY` 中的助记名、不带 `OF` 的 `GOBACK GIVING ADDRESS`、`XML GENERATE` 中不带 `WHEN` 的 `SUPPRESS` identifier-8；以及文件描述中的 `STATIC` 或 `VOLATILE`。
-- 不计入：`FLAG` 的检查，它们属于 `FLAG` 的方言而不是级别；部分版本的级别 16 至 18。
-- 3.0 之前的语言参考只有一部分，语法图都只是图片，所以这些级别依据保留字、变更列表和语法的部分标记。
+  - 5.0 画出的语法，在级别 16 至 19（`COMPUTE … EQUALS` 和 `SUPPRESS` identifier-8 只在 18 和 19）：`COMPUTE … EQUALS`、不带 `NAMED` 的 `EXHIBIT`、`EVALUATE` 的布尔主体、`ENTRY` 中的助记名、不带 `OF` 的 `GOBACK GIVING ADDRESS`、`XML GENERATE` 中不带 `WHEN` 的 `SUPPRESS` identifier-8；以及文件描述中的 `STATIC` 或 `VOLATILE`。
+- 不计入：`FLAG` 的检查，它们属于 `FLAG` 的方言而不是级别。
+- 2.1 之前的语言参考只有一部分，语法图都只是图片，所以这些级别依据保留字、变更列表和语法的部分标记。
 - 级别没有缺口时严格模式为 ✔。数字一变测试就失败，所以本表随之更新。详情：[compatibility-notes.md](../compatibility-notes/strict-mode.md#note-4)。
 
 ⁵ 每个版本取其产品自己的保留字表（`words/mf`），`MF"n"` 选择到该级别为止的词（HRCDRHCDIR4E）。级别 1 至 9 采用 HP MPE/iX 5.0 版 COBOL for UNIX 的语言参考附录 D 的表，它给出每个词的级别；3.2 采用该表，并加上和去掉其发行说明（`changes.1`）所说的词；10.0 至 12.0 采用其语言参考的英文表，因为 amc 上 10.0 和 11.0 的表就是 8.0 的表。◐：在查过的所有手册和存档中都找不到自己的表，所以级别 13 至 15 采用 Net Express 5.0 的表，加上指南「Upgrading to Visual COBOL」列为在 14 和 15 新增的词。详情：[compatibility-notes.md](../compatibility-notes/strict-mode.md#note-5)。
 
 ⁶ `THREAD-POINTER` 与地址一样长；含 `FUNCTION-POINTER`、`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 或 `SEMAPHORE-POINTER` 的数据项被拒绝，因为没有手册给出其大小。◐：级别 1 至 9 和 13 至 15 没有自己的语言参考，采用最近版本的布局；3.2 的语言参考尚未就布局做过对照。同样为 ◐ 的是 2.1 到 2.3 Update 2、11.0 和 12.0 以外的级别：其存储相关页面尚未与 MF.toml 核对，因此 `layout` 和 `run` 要求 `--rules`（[dialect-versions.md](../dialect-versions.md)）。详情：[compatibility-notes.md](../compatibility-notes/README.md#note-6)。
 
-⁷ 3.0 至 11.0 语言参考的全部语法图都已与语法对照（2026-12-17，见[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)），只有 10 张图无法获得（Enterprise Developer 5.0 的 6 张、Visual COBOL 8.0 的 1 张，以及 3 张并非图片的）。2.1 至 2.3 Update 2 日文语言参考的图也逐张与规格对照过（2.3、2.3 Update 1 和 2：T0433；2.1、2.2、2.2 Update 1 和 2：T0434；2026-12-25）：页面画出该图的版本由家族的规格列出；其余家族或从更晚的版本开始，由其 `before:` 说明该版本的级别如何对待，或在该版本之前已结束。
+⁷ 3.0 至 11.0 语言参考的全部语法图都已与语法对照（见[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)），只有 10 张图无法获得（Enterprise Developer 5.0 的 6 张、Visual COBOL 8.0 的 1 张，以及 3 张并非图片的）。2.1 至 2.3 Update 2 日文语言参考的图也逐张与规格对照过：页面画出该图的版本由家族的规格列出；其余家族或从更晚的版本开始，由其 `before:` 说明该版本的级别如何对待，或在该版本之前已结束。
 
 - 678 个家族中画出的：2.1 和 2.2 各 549，2.2 Update 1 为 560，2.2 Update 2 为 566，2.3 为 574，2.3 Update 1 为 576，2.3 Update 2 为 578。
-- T0434 还向网站逐一查询了不列出某版本的每个家族的页面：PERFORM 的 JVM 页面（GUID-F6C97724）在 2.1 至 4.0 中都有，而不是从 4.0 起；ATTACH 和 DETACH 的页面在 2.3 中也有。
+- 对不列出某版本的每个家族，还向网站查询了它的页面：PERFORM 的 JVM 页面（GUID-F6C97724）在 2.1 至 4.0 中都有，ATTACH 和 DETACH 的页面在 2.3 中也有。
 - 未读：2.1 英文版（`enterprise-developer-2.1-en`）的约 20 张图，因为依据的是日文版。ED23 不提供图 GUID-F6C97724（404），所以 2.3 是推断列出的：其页面引用该图，而 2.2 Update 2 和 2.3 Update 1 提供的该图字节与 4.0 相同。
 - 已结束：RM/COBOL 2.0 版一章的 VALUE OF LABEL 子句（`HRLHLHDRMF03IMG`，2.1 至 2.2 Update 2），2.3 连同页面一起删去。
-- 测试 `diagrams_of_micro_focus` 在某家族列出部分版本之前和之后的版本却不列出该版本时失败。
+- 测试 `diagrams_of_micro_focus` 在某家族列出 2.1 至 2.3 Update 2 之一的之前和之后的版本却不列出该版本时失败。
 
-6.0 到 12.0 已完整：除有出处的例外外，其级别接受由其语法图生成的每个句子。3.0 到 5.0 也没有缺口，但有网站不提供的图。测试 `diagrams_of_micro_focus` 打印每个版本的覆盖率并把它固定下来（`crates/cobaltite-parser/tests/diagrams.rs` 中的 `MF_COVERAGE`，2026-12-25）：
+6.0 到 12.0 已完整：除有出处的例外外，其级别接受由其语法图生成的每个句子。2.1 到 5.0 也没有缺口；2.3 和 3.0 到 5.0 有网站不提供的图。测试 `diagrams_of_micro_focus` 打印每个版本的覆盖率并把它固定下来（`crates/cobaltite-parser/tests/diagrams.rs` 中的 `MF_COVERAGE`）：
 
 | 版本 | 级别 | 语法 | 没有缺口的语法图 | 被接受的句子 | 有出处的例外 | 缺口 | 缺失的图 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2.1 | `MF:16` | ✔ | 544 / 544 | 4055 / 4135 (98.1%) | 80 | 0 | 0 |
+| 2.2 | `MF:16` | ✔ | 544 / 544 | 4055 / 4135 (98.1%) | 80 | 0 | 0 |
+| 2.2 Update 1 | `MF:17` | ✔ | 555 / 555 | 4234 / 4318 (98.1%) | 84 | 0 | 0 |
+| 2.2 Update 2 | `MF:18` | ✔ | 561 / 561 | 4240 / 4324 (98.1%) | 84 | 0 | 0 |
+| 2.3 | `MF:18` | ◐ | 568 / 568 | 4373 / 4457 (98.1%) | 84 | 0 | 1 |
+| 2.3 Update 1 | `MF:18` | ✔ | 570 / 570 | 4385 / 4469 (98.1%) | 84 | 0 | 0 |
+| 2.3 Update 2 | `MF:18` | ✔ | 572 / 572 | 4388 / 4472 (98.1%) | 84 | 0 | 0 |
 | 3.0 | `MF:19` | ◐ | 588 / 588 | 4484 / 4568 (98.2%) | 84 | 0 | 1 |
 | 4.0 | `MF:19` | ◐ | 510 / 510 | 4050 / 4106 (98.6%) | 56 | 0 | 3 |
 | 5.0 | `MF:20` | ◐ | 601 / 601 | 4539 / 4622 (98.2%) | 83 | 0 | 6 |

@@ -8,11 +8,11 @@ Part of [Notes on the versions table](README.md). Related: [all docs](../../READ
 
 ## Micro Focus: Language References and diagrams
 
-For Micro Focus, the grammar follows the Language References which are here (see the last column) where they were read: the 586 boxes of dialects, with their icons, and the rules which the grammar cites. For 3.0 to 11.0 every diagram is compared with the grammar (below), so their syntax is after the manual; before 3.0 it stays "in part". Why the cells of these rows are ◐, the notes ⁴ to ⁶ tell.
+For Micro Focus, the grammar follows the Language References which are here (see the last column) where they were read: the 586 boxes of dialects, with their icons, and the rules which the grammar cites. For 3.0 to 11.0 every diagram is compared with the grammar (below), so their syntax is after the manual; for 2.1 to 2.3 Update 2 every picture is read against the specs too; before 2.1 it stays "in part". Why the cells of these rows are ◐, the notes ⁴ to ⁶ tell.
 
 For 3.0 to 11.0 no book is missing: the whole Language Reference in Japanese is here. 12.0 has its Language Reference in English (`visual-cobol-12.0-en`, 935 topics).
 
-The Language References before 3.0, checked on 2026-12-19. In all of them the syntax diagrams are GIF images, scans or drawings in a PDF, not text as in 3.0 on; those of 2.1 to 2.3 Update 2 are partial versions of the specifications (each family names them, has a spec of its own for them, or says `before:`), and the pictures of 2.1 to 2.3 Update 2 were read one by one (below); the others are not transcribed:
+The Language References before 3.0. In all of them the syntax diagrams are GIF images, scans or drawings in a PDF, not text as in 3.0 on; those of 2.1 to 2.3 Update 2 are transcribed (each family names them, has a spec of its own for them, or says `before:`; below); of the others only nine pictures of level 12 are ([below](#pictures-of-level-12)):
 
 - `MF:1`: LEVEL II COBOL, the Language Reference in two scans (`level-ii-cobol/`: February 1984, May 1985). The OCR text of the diagrams is garbled.
 - `MF:2` to `MF:9`: no Language Reference here, nor found in the archives searched (see the README of `reference/`), also not by the search with a browser of T0435 ([evidence](../../evidence/README.md#browser-search-t0435)). Only the reserved words of levels 1 to 10, from the HP MPE/iX 5.0 reprint of COBOL for UNIX (`cobol-for-unix-hp-mpeix-5.0/`, a few pages).
@@ -22,12 +22,12 @@ The Language References before 3.0, checked on 2026-12-19. In all of them the sy
 - `MF:SX1.0` (its level no manual here names): `server-express-1.0/` 22 pages of the Language Reference and none of its 340 images. Server Express 2.0.11 SP1: 27 pages and 112 of 389 images.
 - `MF:13` to `MF:15`: no Language Reference here, nor found in the archives searched, also not by the search with a browser of T0435 ([evidence](../../evidence/README.md#browser-search-t0435)).
 - `MF:2.1`, `MF:2.2`, `MF:2.2U1`, `MF:2.2U2`, `MF:2.3` (levels 16 to 18): the whole Language Reference in Japanese (436, 436, 428, 425 and 425 pages), and Enterprise Developer 2.1 in English (886 files). Of the 592 specifications of diagrams of 3.0, 267 have in all five the same image bytes as 3.0, 16 another image, and the rest are on pages which 2.x does not have or images which it names but are not here.
-- `MF:2.3U1`, `MF:2.3U2` (level 18; `MF:18` stands for 2.3U2): the Language Reference in Japanese of Enterprise Developer 2.3 Update 1 and 2 and of Visual COBOL 2.3 Update 2 (456, 457 and 464 pages; `enterprise-developer-2.3-u1-ja`, `enterprise-developer-2.3-u2-ja`, `visual-cobol-2.3-u2-ja`, [evidence](../../evidence/micro-focus.md)). Most pages show the pictures of 2.3, some those of 3.0, which the specs of 3.0 name (T0392); where the grammar needs it, its marks name the product, as `MF<2.3U1` ([strict-mode.md](strict-mode.md#micro-focus-2x)).
+- `MF:2.3U1`, `MF:2.3U2` (level 18; `MF:18` stands for 2.3U2): the Language Reference in Japanese of Enterprise Developer 2.3 Update 1 and 2 and of Visual COBOL 2.3 Update 2 (456, 457 and 464 pages; `enterprise-developer-2.3-u1-ja`, `enterprise-developer-2.3-u2-ja`, `visual-cobol-2.3-u2-ja`, [evidence](../../evidence/micro-focus.md)). Most pages show the pictures of 2.3, some those of 3.0, which the specs of 3.0 name; where the grammar needs it, its marks name the product, as `MF<2.3U1` ([strict-mode.md](strict-mode.md#micro-focus-2x)).
 
-So the Syntax cells before 3.0 stay ◐ "in part", and strict mode stays ◐ for every level before 3.0. The exception is the Syntax cell of 2.1 to 2.3 Update 2: their pictures were read one by one against the specs (2.3, 2.3 Update 1 and 2: T0433; 2.1, 2.2, 2.2 Update 1 and 2: T0434; 2026-12-25).
+So the Syntax cells before 2.1 stay ◐ "in part", and strict mode stays ◐ for every level. For 2.1 to 2.3 Update 2 every picture was read against the specs, and their sentences count in the coverage as those of the later versions do; 2.3 has one picture which the site does not serve (GUID-F6C97724).
 
-- Each family names the version where its page draws the picture. The test `diagrams_of_micro_focus` fails if a family names versions before and after a partial version but not that version, and prints how many families each partial version names (549 of 678 in 2.1 and 2.2, 560 in 2.2 Update 1, 566 in 2.2 Update 2, 574 in 2.3, 576 in 2.3 Update 1, 578 in 2.3 Update 2), how many begin later and how many ended before.
-- The other families (106, 102 and 100 as T0433 left them; 103, 101 and 99 after T0434) begin with a later version and say `before:`. Their pages in ED23U2 and VC23U2 are missing (65, of which the site has one, GUID-A20DC585), show the pictures of 3.0 with the same bytes (20), or are the managed page of expressions of 2.x (GUID-CF8F85BD, 17), which their `before:` names.
+- Each family names the version where its page draws the picture. The test `diagrams_of_micro_focus` fails if a family names versions before and after one of these seven but not that version, and prints how many families each of them names (549 of 678 in 2.1 and 2.2, 560 in 2.2 Update 1, 566 in 2.2 Update 2, 574 in 2.3, 576 in 2.3 Update 1, 578 in 2.3 Update 2), how many begin later and how many ended before.
+- The other families (103, 101 and 99 of 2.3, 2.3 Update 1 and 2) begin with a later version and say `before:`. Their pages in ED23U2 and VC23U2 are missing (65, of which the site has one, GUID-A20DC585), show the pictures of 3.0 with the same bytes (20), or are the managed page of expressions of 2.x (GUID-CF8F85BD, 17), which their `before:` names.
 - In 2.1, 2.2, 2.2 Update 1 and 2.2 Update 2 the other families (129, 129, 118 and 112) begin later too. The site has no page of theirs in that version (every page asked, 2026-12-25), or the page shows what the same page of 3.0 shows and the family begins after 3.0, or it shows pictures of other families which name the version, or none (the managed page of expressions, the pages for RM/COBOL, XML GENERATE, the glossary). No picture of these four books has the bytes of a spec which does not name the version, but for the redraws below.
 - Asking the site page by page (2.1 to 2.3 Update 2) found three pages which the folders lacked: the JVM page of PERFORM, GUID-A20DC585, draws GUID-F6C97724 with the bytes of 4.0 in 2.1 to 3.0 (ED23 serves no picture), so that spec names 2.1 to 4.0; the ATTACH and DETACH pages of 2.3 draw GUID-75666983 and GUID-DB8D444E with the bytes of 3.0, so those specs name 2.3; HRLHLHPDF60F has no picture in 2.1 to 2.2 Update 1 and the gif of 3.0 from 2.2 Update 2 on, as the `before:` of HRLHLHPDF607IMG says.
 - The VALUE OF LABEL clause of the chapter for RM/COBOL version 2.0 (`HRLHLHDRMF03IMG` on HRLHLHDRMF01U906, fetched on 2026-12-25) is a family of its own which ends with 2.2 Update 2: 2.3 has no such page. It is in `lists/old.tsv`.
@@ -343,6 +343,23 @@ Kept at every level, as the rules allow what a drawing leaves out:
 
 Where 3.0 alone differs from 4.0 (the line sequential format boxed ISO2002 too, `lrpdf207`; COMP-5 boxed MF, XOPEN and OS390), level 19 stands for 4.0 as well, and `FLAG` follows 4.0.
 
+### Pictures of level 12
+
+Nine pictures of level 12 draw less than those of the later versions. They are transcribed as a book of their own (`crates/cobaltite-parser/tests/diagrams/mf12`, test `diagrams_of_micro_focus_level_12`), and strict mode reports at level 12 what they lack (test `micro_focus_level_12_reports_what_its_pictures_do_not_draw`). NE 5.1 is Net Express 5.1 WrapPack 1, whose pictures have the bytes of Server Express 5.1 WrapPack 2.
+
+| Page | Pictures | Level 12 has | Reported there |
+| --- | --- | --- | --- |
+| `lhpdf804`, `CALL` | `lhpdf810` (NE 5.1) | `BY VALUE integer-1 [SIZE IS integer-2]`, no arithmetic expression | nothing: format 2 of the same page (`lhpdf829`) has the arithmetic expressions |
+| `lhpdf40q`, `USAGE` | `lhpdf413` (NE 5.1) | the format of 2.1 to 3.0 | `POINTER TO`, `POINTER-32`, `UTF-8` and the number of bytes, as the other levels before those which brought them |
+| `lhpdfb01`, `PERFORM` | `lhpdfb18` (NE 5.1) | `VARYING identifier-8 THROUGH identifier-9` | `KEY`, `VALUE`, `AS`, `AUTO`, a literal after `THROUGH`, `PERFORM USING`; `AS` of `VARYING ... FROM` too |
+| `lhpdfc03`, `SET` | `lhpdfc50` to `lhpdfc53` (NE 5.1) | `TO`, and literals alone in `SET CONTENT` | `=`, and identifiers and expressions in `SET CONTENT`; not several receiving items, which formats 6 and 9 have (`lhpdfc12`, `lhpdfc35`) |
+| `lhpdfx03`, `CLASS-ID` | `lhpdfx03` (NE 5.1) | `AS`, `PARTIAL`, `FINAL`, `ABSTRACT`, `INHERITS`, `USING`, and `CUSTOM-ATTRIBUTE` after the period | `STATIC`, the access modifiers, `IMPLEMENTS` and `ATTRIBUTE`; at the other levels `CUSTOM-ATTRIBUTE` after the period |
+| `lhxmls01`, `SELECT` of the XML syntax | `lhxmls01` (Server Express 4.0 SP2 and 5.0, NE 5.1) | `CHECK VALIDITY` from 5.0, `[NOT] LINE ADVANCING` from 5.1 | each before its version; not `LINE ADVANCING` before a name or a literal, which the `ASSIGN` of any file has (`lhpdf206`) |
+
+- Levels 13 to 15 have no picture here, so what level 12 lacks in `CLASS-ID`, `PERFORM USING`, and `AS`, `AUTO` and a literal after `THROUGH` in `PERFORM VARYING` is not reported there. What has a level of its own is: `KEY` and `VALUE` of `PERFORM VARYING` (from 16) and `=` of `SET` (from 18). The levels before 12 are as level 12.
+- `DISPLAY SUBWINDOW` and `DISPLAY WINDOW`, format 4 of `lhpdf80d` (`lhpdf830`), are not taken: Net Express 5.1 WrapPack 1 alone draws the format, its page has no rule for it, and its braces do not close, so which phrases may be left out is not known. `DISPLAY WINDOW` with `PREPROCESS"window1"` is another syntax (BKUIUIWNSYS003F003), which is taken (test `display_subwindow_of_lhpdf830_is_not_taken`).
+- The other pictures of level 12 are not transcribed yet.
+
 ### The JVM COBOL reference
 
 The 84 diagrams of the JVM COBOL reference of 11.0 brought, for Micro Focus:
@@ -396,6 +413,8 @@ Syntax by the release which brought it, from the lists of changes (Cumulative Ch
 - From level 18 (2.2 Update 2, p. 84): `NAME`, `TYPE` and `SUPPRESS` of `XML GENERATE`.
 - From level 19 (3.0, p. 68): `AS IF`, a cast which gives null when it fails, which the text of the cast-expression of GUID-CF8F85BD tells of and its drawing does not have.
 - From level 20 (5.0, p. 57): the conditional compilation of ISO 2002, `>>DEFINE`, `>>IF`, `>>ELSE`, `>>END-IF`, `>>EVALUATE`, `>>WHEN` and `>>END-EVALUATE` (GUID-2C559AC9 is not in 3.0 and 4.0).
+  - Levels 11 and 12 take all of them but `>>DEFINE`, and `>>REPOSITORY UPDATE`, as their older books have them: `lrcomp` of Net Express 3.0 to 4.0 and Server Express 1.0 to 4.0, lhcomp04, lhcomp09 and lhcomp0b of Server Express 4.0 SP1, and the Japanese 4.0 SP2.
+  - `MF:NE5.0` and `MF:SX5.0` report them, as their books do not have them. Net Express 5.1 does not have them either, but `MF:NE5.1` is the same version as `MF:12`, so it takes them.
 - From level 22, by 8.0 (p. 41): `OMITTED` in `NAME` of `JSON GENERATE` and `JSON PARSE`; the `WHEN` phrases of `SUPPRESS` and `CONVERTING`, which GUID-EA039140 and GUID-B0078DBA of 8.0 are the first to draw; and the `NAME OF` expression of JVM COBOL, which from that level is tried before a name qualified by another (`NAME OF TYPE ...`, `NAME OF` a member).
 - From level 22, by 9.0 (p. 37): parameterized sections, `PERFORM` of them and a section called as a function, and the directives `>>JAVA-CALLABLE` and `>>JAVA-SHAREABLE`.
 - From level 23 (10.0, p. 32):
@@ -421,7 +440,7 @@ Test: `micro_focus_by_the_list_of_changes`.
 
 Managed COBOL by level:
 
-- From level 12: `ENUM-ID`, `DELEGATE-ID`, `VALUETYPE-ID`, `PROPERTY-ID`, the modifier `STATIC` and `TRY`, as the reserved words table of Net Express 5.0 and Server Express 5.0 (lhares01) has these words with the directive `NET` and no earlier table has them. That is a table of words, not a diagram, and the products of level 12 before 5.0 (Net Express 4.0) cannot be told apart. The lists of changes date these to 2010 R4 only for JVM COBOL (p. 103).
+- From level 12: `ENUM-ID`, `DELEGATE-ID`, `VALUETYPE-ID`, `PROPERTY-ID`, the modifier `STATIC` (in `CLASS-ID` from 13, see [above](#pictures-of-level-12)) and `TRY`, as the reserved words table of Net Express 5.0 and Server Express 5.0 (lhares01) has these words with the directive `NET` and no earlier table has them. That is a table of words, not a diagram, and the products of level 12 before 5.0 (Net Express 4.0) cannot be told apart. The lists of changes date these to 2010 R4 only for JVM COBOL (p. 103).
 - From level 16: `SHARING PARENT`, `EXTENSION`, also with `STATIC` in the header of a method (GUID-77E5950C of 3.0 and 4.0, whose `lrpdf109` is the native header), the `SYNC` statement (the `SYNC` of the tables of words before it is the clause) and `CALL ... GIVING` before `USING` (2010 R4, pp. 103 and 104); `DECLARE`, `GETTER`, `SETTER` and `INDEXER-ID` (2.0, p. 101); `ATTACH`, `DETACH`, `RUN` of a delegate and delegates combined with `+` and `-` (2.2, p. 92; the list says that some of its features of delegates and events were in earlier versions without naming them, and no earlier page here has them).
 - From level 18: `ATTRIBUTE-ID` (2.3, p. 81) and `VOLATILE` (2.3 Update 1, p. 75).
 

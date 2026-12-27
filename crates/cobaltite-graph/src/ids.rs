@@ -14,8 +14,9 @@ use crate::source_words;
 ///
 /// The second and later programs with one own name in the same program, or at the top of the same
 /// source file, are `NAME~n`, the n-th of that name, from 2. Methods have their signature in their name,
-/// so this is only for methods with the same signature, which the compilers do not accept, and for
-/// programs with one PROGRAM-ID in one file. Programs with one PROGRAM-ID in two files are told apart
+/// and the interface after FOR, so this is only for methods which differ in neither, and for programs with
+/// one PROGRAM-ID in one file. Enterprise COBOL does not accept such methods; for Micro Focus no page tells
+/// whether two may differ only in the type parameters of a generic method, which are not in the id. Programs with one PROGRAM-ID in two files are told apart
 /// otherwise (docs/ai/graph-export/README.md).
 pub fn program_ids(model: &Model) -> Vec<String> {
     program_ids_sized(model, true)
@@ -53,6 +54,11 @@ pub(crate) fn program_ids_sized(model: &Model, sizes: bool) -> Vec<String> {
 ///   (`METHOD-ID. "show".`) keeps its case: Enterprise COBOL processes it "in a case-sensitive manner"
 ///   (Enterprise COBOL 6.4 Language Reference, chapter 19, p. 111), and Micro Focus folds the names
 ///   which a program invokes to lower case only with OOCTRL(+F), for Java (HRLHLHOOXT01).
+/// - An indexer or iterator of Micro Focus with parameters has its signature as well, `INDEXER(V:STRING)`: the
+///   compiler tells indexers by theirs (COBCH1834 and COBCH1837 name the indexer by its signature).
+/// - A method, property or indexer of Micro Focus which implements a member of an interface has ` FOR ` and the
+///   interface at the end ([`implemented`]): one class can have a member of one name and signature for each of two
+///   interfaces.
 /// - A program for which none of this gives a name is named by its kind, `PROGRAM`, `METHOD`,
 ///   `PROPERTY` or `ITERATOR`, so that no id ends with `/`.
 /// - `%`, `/`, `~`, `,` and `@` in a name are written `%25`, `%2F`, `%7E`, `%2C` and `%40`: `/` parts the names,
@@ -66,20 +72,25 @@ pub(crate) fn own_name(p: &Program, sizes: bool) -> String {
             None if !p.name.trim().is_empty() => p.name.trim().to_uppercase(),
             None => "METHOD".into(),
         };
-        return format!("{}({})", escaped(&name), signature(p, sizes).join(","));
+        return format!("{}({}){}", escaped(&name), signature(p, sizes).join(","), implemented(node, "methodIdParagraph"));
     }
     // An iterator of Micro Focus is named by its iteratorName (HRLHLHPDFX14), which the semantics does not take.
     if node.is_node_named("iteratorDefinition") && p.name.trim().is_empty() {
         if let Some(name) = first_named(node, "iteratorName") {
-            return escaped(&source_words(&name).concat().to_uppercase());
+            return format!("{}{}", escaped(&source_words(&name).concat().to_uppercase()), parameters(p, sizes));
         }
     }
     // An indexer has no name; the word after INDEXER-ID is its type (GUID-DE841EF9).
     if node.is_node_named("propertyDefinition") && crate::words(node).iter().take(4).any(|w| w.eq_ignore_ascii_case("INDEXER-ID")) {
-        return "INDEXER".into();
+        return format!("INDEXER{}{}", parameters(p, sizes), implemented(node, "propertyIdParagraph"));
     }
     if !p.name.trim().is_empty() {
-        return escaped(&unquoted(p.name.trim()).to_uppercase());
+        let end = match node.name() {
+            Some("propertyDefinition") => implemented(node, "propertyIdParagraph"),
+            Some("iteratorDefinition") => parameters(p, sizes),
+            _ => String::new(),
+        };
+        return format!("{}{end}", escaped(&unquoted(p.name.trim()).to_uppercase()));
     }
     let kind = ["factoryDefinition", "instanceDefinition", "classObjectDefinition", "propertyDefinition", "iteratorDefinition"]
         .into_iter()
@@ -94,6 +105,21 @@ pub(crate) fn own_name(p: &Program, sizes: bool) -> String {
     }
 }
 
+/// The [`signature`] of an indexer or iterator in parentheses, nothing where it has no parameters.
+fn parameters(p: &Program, sizes: bool) -> String {
+    let types = signature(p, sizes);
+    if types.is_empty() { String::new() } else { format!("({})", types.join(",")) }
+}
+
+/// ` FOR ` and the interface whose member a method, property or indexer implements, as its header has it; nothing
+/// without FOR. The classes of Visual COBOL 12.0 with two of one name and signature: BasicAlarm (Methods,
+/// L~sgAzfTLui2B4yRxcgBDA), TwoIndexers (Indexers, hpb6irkJFZ4S1uqBlYGNUQ) and PropertyReadOnly (Properties,
+/// dLahgtQ6pP8hqfYP2Yzl2g).
+fn implemented(node: &Rc<Tree>, header: &str) -> String {
+    let interface = first_named(node, header).and_then(|h| h.child_named("typeSpecifier"));
+    interface.map(|t| format!(" FOR {}", escaped(&type_words(&t)))).unwrap_or_default()
+}
+
 /// A literal without its quotes.
 fn unquoted(text: &str) -> String {
     text.trim().trim_matches(|c| c == '"' || c == '\'').to_string()
@@ -103,31 +129,65 @@ fn escaped(name: &str) -> String {
     name.replace('%', "%25").replace('/', "%2F").replace('~', "%7E").replace(',', "%2C").replace('@', "%40")
 }
 
-/// The parameters of the USING phrase of a method's header, each as `[V:|O:]<type>` (BY VALUE, BY
-/// OUTPUT; nothing for BY REFERENCE): the signature of Enterprise COBOL, "the number and types of the
+/// The parameters of a method, indexer or iterator, those in parentheses after its name and those of the USING phrase of its procedure
+/// division header, each as `[V:|O:|PARAMS:]<type>` (BY VALUE, BY OUTPUT, PARAMS; nothing for BY REFERENCE). Without
+/// a phrase, one in parentheses is BY VALUE, and one of USING BY REFERENCE, but BY VALUE in an extension method
+/// (Method Signature of Visual COBOL 12.0, 7q~YZ3dnYR3rTZvKOxVlJA) and in an indexer or iterator, which "cannot have
+/// reference parameters" (COBCH1666). A phrase of USING holds until the next one; in
+/// parentheses it is for its own parameter alone, as the same page says there that "each parameter must specify a
+/// parameter passing mode before it, otherwise passing mode defaults to by VALUE". This is the signature of Enterprise COBOL, "the number and types of the
 /// formal parameters", without what RETURNING gives, which is no part of it (Enterprise COBOL 6.4
 /// Language Reference, "Method signature", p. 111, and "Method overloading", p. 112). So adding,
 /// removing or moving another method of the same name does not change the name of this one.
 fn signature(p: &Program, sizes: bool) -> Vec<String> {
-    let Some(using) = first_named(&p.node, "procedureDivision").and_then(|d| d.child_named("header")).and_then(|h| h.child_named("using")) else {
-        return Vec::new();
-    };
     let mut out = Vec::new();
+    let paragraph = match p.node.name() {
+        Some("propertyDefinition") => "propertyIdParagraph",
+        Some("iteratorDefinition") => "iteratorIdParagraph",
+        _ => "methodIdParagraph",
+    };
+    let mut is_by_value = paragraph != "methodIdParagraph";
+    if let Some(id) = first_named(&p.node, paragraph) {
+        is_by_value |= has_word(&id, "EXTENSION");
+        for a in id.children_named("formalParameter") {
+            let mode = if has_word(&a, "REFERENCE") {
+                ""
+            } else if has_word(&a, "OUTPUT") {
+                "O:"
+            } else if has_word(&a, "PARAMS") {
+                "PARAMS:"
+            } else {
+                "V:"
+            };
+            out.push(format!("{mode}{}", escaped(&declared_type(&a))));
+        }
+    }
+    // The header of an indexer is no procedure division; one below it would be that of an accessor.
+    let division = match paragraph {
+        "propertyIdParagraph" => p.node.child_named("procedureDivisionHeader"),
+        _ => first_named(&p.node, "procedureDivision"),
+    };
+    let Some(using) = division.and_then(|d| d.child_named("header")).and_then(|h| h.child_named("using")) else {
+        return out;
+    };
     for group in using.children().into_iter().filter(|c| c.is_node()) {
         let mode = match group.name() {
             Some("byValue") => "V:",
             Some("byOutput") => "O:",
             Some("params") => "PARAMS:",
+            Some("byReference") if is_by_value && !has_word(&group, "REFERENCE") => "V:",
             _ => "",
         };
-        for a in group.children_named("arg") {
+        let parts: Vec<Rc<Tree>> = group.children().into_iter().filter(|c| c.is_node()).collect();
+        for (k, a) in parts.iter().enumerate().filter(|(_, a)| a.is_node_named("arg")) {
             let data = a.child_named("value").and_then(|v| v.child_named("dataName"));
             let item = data.as_ref().and_then(|d| {
                 let name = source_words(d).concat();
                 p.items.iter().find(|i| i.section == Section::Linkage && i.parent.is_none() && i.name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(&name)))
             });
-            let ty = match (item, a.child_named("asTypeName")) {
-                (_, Some(t)) => t.child_named("typeName").map(|t| source_words(&t).concat().to_uppercase()).unwrap_or_else(|| "?".into()),
+            // The grammar has the AS phrase after the parameter, not in it.
+            let ty = match (item, parts.get(k + 1).filter(|n| n.is_node_named("asTypeName"))) {
+                (_, Some(t)) => declared_type(t),
                 (Some(i), None) => type_of(i, sizes),
                 (None, None) => "?".into(),
             };
@@ -137,7 +197,48 @@ fn signature(p: &Program, sizes: bool) -> Vec<String> {
     out
 }
 
-/// The type of a parameter: its picture, with repeated symbols written `X(3)`, then `:` and its usage
+/// Whether `node` has this word itself, not in a node below it, as a name would be.
+fn has_word(node: &Rc<Tree>, word: &str) -> bool {
+    node.child_tokens().iter().any(|t| t.text().trim().eq_ignore_ascii_case(word))
+}
+
+/// The words of a type in upper case, one space between two words and none at a bracket, so that
+/// `List[String, Foo]` and `List [ String Foo ]` are one. TYPE stays where it is written: without it the word can be a
+/// class-name of the REPOSITORY, which may stand for another type.
+fn type_words(name: &Rc<Tree>) -> String {
+    let spaced = source_words(name).join(" ").to_uppercase().replace(',', " ").replace('[', " [ ").replace(']', " ] ").replace('?', " ? ");
+    let words = spaced.split_whitespace().collect::<Vec<_>>().join(" ");
+    words.replace(" [ ", "[").replace(" ]", "]").replace(" ?", "?")
+}
+
+/// The type after AS in `node` ([`type_words`]), then a table as `[n]` or `[ANY]` for each dimension of OCCURS, `[]`
+/// where it has none (type-specifier, GUID-C37C8AC1).
+fn declared_type(node: &Rc<Tree>) -> String {
+    let Some(name) = node.child_named("typeName") else { return "?".into() };
+    let mut out = type_words(&name);
+    let (mut is_table, mut dimensions) = (false, String::new());
+    for c in node.children().iter().skip_while(|c| !c.is_node_named("typeName")).skip(1) {
+        if let Some(t) = c.token() {
+            match t.text().trim().to_uppercase().as_str() {
+                "OCCURS" => is_table = true,
+                "ANY" if is_table => dimensions.push_str("[ANY]"),
+                // The default value of an optional parameter is no part of its type.
+                "=" => break,
+                _ => {}
+            }
+        } else if is_table && c.is_node_named("integer") {
+            dimensions.push_str(&format!("[{}]", source_words(c).concat()));
+        } else {
+            break;
+        }
+    }
+    if is_table {
+        out.push_str(if dimensions.is_empty() { "[]" } else { &dimensions });
+    }
+    out
+}
+
+/// The type of a parameter without AS: its picture, with repeated symbols written `X(3)`, then `:` and its usage
 /// unless DISPLAY; a group `G` and its size in bytes, `G?` where that is not known (`sizes` false: the storage rules
 /// are not known, T0436; or its layout cannot be told, as with a missing copybook); `[n]` for a table of n.
 fn type_of(i: &DataItem, sizes: bool) -> String {

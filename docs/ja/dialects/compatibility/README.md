@@ -102,7 +102,7 @@
 
 各方言の転記した構文図を、マニュアルの部ごとに、ページ、版、仕様、厳格モードが確かめることとともに一覧にしています：[syntax-diagrams.md](../syntax-diagrams.md)。
 
-Micro Focus では、文法はここにある言語リファレンスに従います。3.0 から 11.0 はすべての構文図を文法と突き合わせ、テスト `diagrams_of_micro_focus` が確かめる仕様に書き写しました。3.0 より前の構文図は画像です。2.1 から 2.3 Update 2 はそれらの仕様の部分的な版で、その図はすべて一枚ずつ読みました（注 7）。3.0 より前のほかの版は「一部」のままです。どの本があるか、何が足りないか、各構文図が何を変えたか：[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)。
+Micro Focus では、文法はここにある言語リファレンスに従います。3.0 から 11.0 はすべての構文図を文法と突き合わせ、テスト `diagrams_of_micro_focus` が確かめる仕様に書き写しました。3.0 より前の構文図は画像です。2.1 から 2.3 Update 2 の図は同じ仕様に入っていて、すべて一枚ずつ読みました（注 7）。2.1 より前の版は「一部」のままです。どの本があるか、何が足りないか、各構文図が何を変えたか：[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)。
 
 2.1 から 11.0 の日本語マニュアルは amc の索引 `manuals.asp` から取り、Cobaltite はその Eclipse 版を引用します（[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus)）。
 
@@ -119,6 +119,7 @@ Micro Focus では、文法はここにある言語リファレンスに従い�
 - 同時に進む 2 つの実行が 1 つの相対ファイルまたは索引ファイルを開くと、両方が `INPUT` でなければ、2 つ目の `OPEN` の状態は 9/065 になります。どの版でも同じです（HRLHLHCPRO01U019、BKFHFHSHAFS012）。`AUTOLOCK`、`FILESHARE`、`MS`、`RM`、`LOCK MODE`、`SHARING` によって両方が開けるはずの場合は、`OPEN` で拒否します。順ファイルでは、`LOCK MODE`、`SHARING`、`RM` のあるものを同じように扱い、ほかのものはまだ扱いません。ロックできない場合も続け、書き込む実行では警告を出します。[1 つの Micro Focus 相対ファイルまたは索引ファイルを使う 2 つの実行](execution.md#1-つの-micro-focus-相対ファイルまたは索引ファイルを使う-2-つの実行)を参照。
 - `NCHAR` のもとで、DBCS 文字だけの引用符付き定数はレベル 15 までは NCHAR 定数、2.1 からは英数字です。旧製品の不具合で、Visual COBOL で修正されました（AMC ホワイトペーパー「Visual COBOL アプリケーション互換性ガイド」6.1 の No. 2、[national-dbcs.md](national-dbcs.md)）。その `FUNCTION LENGTH` は 2.1 からバイト数を返します。15 までの `NCHAR` のもとでは点 `UNC020` で、すべての DBCS 定数と NCHAR 定数の `LENGTH` と同じく既定では拒否します。DBCS 項目と NCHAR 項目の `LENGTH` は文字数を数えます（[証拠](../../evidence/README.md#length-nchar-t0443)）。テスト：`nchar2_quoted_dbcs_literal_white_paper_6_1_2`、`nchar2_quoted_dbcs_literal_length_white_paper_6_1_2`、`nchar2_quoted_dbcs_literal_note_by_operand_white_paper_6_1_2`、`dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`、`nchar_item_length_characters_lhedbc01_white_paper_074`、`length_dbcs_refused_mf32_language_reference_48`。
 - `RETURNING` の項目を最初のパラメータにする呼び出し規則 1024（`DEFAULTCALLS"1024"`、`CALL-CONVENTION 1024`）は、2.1（レベル 16）から実行もコンパイルもできます（HHMXCHMIXL19、HRCDRHCDIR2M）。それより前の版では、見つかったページでビット 10 が予約なので拒否します。Net Express 4.0 から 5.1 と Server Express 4.0 から 5.1 については推定です。見出しの `RETURNING` の数字でない項目には、ソースに規則 1024 のプロトタイプが必要です（sjz1742952238557）。Java はどの版でも拒否します。[呼び出し規則 1024](execution.md#the-call-convention-1024)を参照してください。
+- `>>IF` と `>>EVALUATE` は、レベル 11 と 12 のうち Server Express 4.0 SP2 までのマニュアルにあり、次に現れるのは 5.0（レベル 20）からです。厳格モードは、20 より前のほかのレベルと `MF:NE5.0`、`MF:SX5.0` でこれらを指摘し、`>>DEFINE` は 20 より前のすべてのレベルで指摘します。[互換性の注記](../compatibility-notes/diagrams.md)を参照してください。
 - 呼び出しプロトタイプ（`PROGRAM-ID. X IS EXTERNAL.`、HRLHLHPDFX02）が働きます。本には COBOL 3.2（レベル 10）からあります。プロトタイプ自体は実行されません。定数の `CALL` をプロトタイプと照合し、`CALL` に書かれていないものをプロトタイプから取ります（HRLHLHDPF602、HRLHLHPDF804）。プログラム プロトタイプ（`IS PROTOTYPE`）と、それか `NESTED` を使う `CALL ... AS` は、それより前の本にないので、レベル 12（Net Express 4.0、Server Express 4.0 SP1）から受け付けます。外部リポジトリは読みません（HRLHLHPDF206）。`PROTOTYPE` の `REQUIRED`、`OPTIONAL`、重大度は 6.0（レベル 21）から受け付けます（HRCDRHCDIR7K）。[Micro Focus の呼び出しプロトタイプ](execution.md#call-prototypes-of-micro-focus)を参照してください。
 - 標準の規則では、`CALL` の `RETURNING` または `GIVING` の後の項目は、どの版でも数字でなくてかまいません（HRLHLHPDF804）。`run` とコンパイルしたプログラムで実行でき、一部の種類の項目を除いて Java でもできます。システム領域よりバイト数の多い項目は拒否します（`UCA022`）。DL/I や SQLLIB のように値を返さない実行時システムのルーチンの `CALL` では、どの項目も拒否します（`UCA040`）。見出しの `RETURNING` の項目はその項目の記憶域そのもので、数字や `INVOKE` でも同じです（HRLHLHDPF602、HRLHLHPDF307）。[BY VALUE と RETURNING](execution.md#by-value-と-returning) を参照してください。
 
@@ -126,14 +127,17 @@ IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）
 
 「COBOL2002 言語 拡張仕様編」04-70（3021-3-605-60）の形式も同じ方法で書き写し、テスト `diagrams_of_hitachi` が照合します。書き写したもの：348 のうち 348（100%、2026-12-18）、1 章から 25 章。この本は拡張仕様だけを載せています。標準の部分「COBOL2002 言語 標準仕様編」は CD-ROM でしか発行されず手に入らないので、その形式は数えません。方法と、文法がそこから取り入れたものは [compatibility-notes.md](../compatibility-notes/diagrams.md#hitachi-diagrams) を参照してください。
 
-⁴ すべての版で ◐ です。厳格モードはレベルごとに分かれます。構文図のテストが測るのは、レベル 19 から 22（3.0 から 9.0）と、10.0 から 12.0 の最新のレベル `MF` です。10.0 だけが持つレベル 23 は別には測りません。各レベルは、仕様の版と変更一覧に従い、後の版や他の版の構文図だけが作る文を報告しなければなりません。3.0 から 12.0 のどのレベルも、まだすべては報告しません。テスト `diagrams_of_micro_focus` は各レベルが報告する数を出力し、固定します（`crates/cobaltite-parser/tests/diagrams.rs` の `MF_STRICT`、2026-12-25）。
+⁴ すべての版で ◐ です。レベル 12 は九つの図を測ります（`diagrams_of_micro_focus_level_12`、[レベル 12 の図](../compatibility-notes/diagrams.md#レベル-12-の図)）。16 より前のほかのレベルは測りません。厳格モードはレベルごとに分かれます。構文図のテストが測るのは、レベル 16 から 22（2.1 から 9.0）と、10.0 から 12.0 の最新のレベル `MF` です。10.0 だけが持つレベル 23 は別には測りません。各レベルは、仕様の版と変更一覧に従い、後の版や他の版の構文図だけが作る文を報告しなければなりません。2.1 から 12.0 のどのレベルも、まだすべては報告しません。テスト `diagrams_of_micro_focus` は各レベルが報告する数を出力し、固定します（`crates/cobaltite-parser/tests/diagrams.rs` の `MF_STRICT`）。
 
 | 版 | レベル | 厳格モード | 報告された検査 | 出典のある例外 | 欠落 |
 | --- | --- | --- | --- | --- | --- |
-| 3.0、4.0 | `MF:19` | ◐ | 275 / 530（51.9%） | 181 | 74 |
-| 5.0 | `MF:20` | ◐ | 212 / 378（56.1%） | 95 | 71 |
-| 6.0、7.0 | `MF:21` | ◐ | 161 / 339（47.5%） | 135 | 43 |
-| 8.0、9.0 | `MF:22` | ◐ | 103 / 283（36.4%） | 147 | 33 |
+| 2.1、2.2 | `MF:16` | ◐ | 530 / 845（62.7%） | 257 | 58 |
+| 2.2 Update 1 | `MF:17` | ◐ | 514 / 846（60.8%） | 270 | 62 |
+| 2.2 Update 2、2.3、2.3 Update 1、2.3 Update 2 | `MF:18` | ◐ | 336 / 622（54.0%） | 219 | 67 |
+| 3.0、4.0 | `MF:19` | ◐ | 282 / 530（53.2%） | 176 | 72 |
+| 5.0 | `MF:20` | ◐ | 219 / 378（57.9%） | 90 | 69 |
+| 6.0、7.0 | `MF:21` | ◐ | 168 / 339（49.6%） | 130 | 41 |
+| 8.0、9.0 | `MF:22` | ◐ | 110 / 283（38.9%） | 142 | 31 |
 | 10.0、11.0、12.0 | `MF` | ◐ | 20 / 95（21.1%） | 66 | 9 |
 
 - 検査とは、他のレベルの版は作れてこのレベルの版は作れない文です。一つの文はレベルごとに一度だけ数えます。
@@ -146,30 +150,37 @@ IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）
   - `flagged (elsewhere)`：分析が報告します（`::` による修飾、ポインターの逆参照）。または、報告される文を書かずにはプログラムに書けません（cd-name。通信節は拒否されます）。
 - 欠落（未解決、T0489 と T0490）は、レベルが受け付けるのに、その版のどのページにもない構文です。
   - 12.0 または 9.0 の JVM COBOL リファレンスだけが描くマネージ構文（`PERFORM … UNTIL EXIT`、`PERFORM USING`）を、それより前のレベルで。
-  - 7.0 の `INSPECT … BEFORE x OR y` を、レベル 19 と 20 で。
+  - 7.0 の `INSPECT … BEFORE x OR y` を、レベル 16 から 20 で。
   - 3.0 と 4.0 だけが（ANS85 の枠の中に）描く `TO` なしの `ADD` を、レベル 20 以降で。
   - `OBJECT` の `IMPLEMENTS` のピリオドなし（12.0）と、`XML GENERATE` の suppress 指定の `CONTENT`（IBM）を、それより前のレベルで。
-  - 5.0 が描く構文を、レベル 19 で：`COMPUTE … EQUALS`、`NAMED` なしの `EXHIBIT`、`EVALUATE` の真理値の選択主体、`ENTRY` の呼び名、`OF` なしの `GOBACK GIVING ADDRESS`、`XML GENERATE` の `WHEN` なしの `SUPPRESS` identifier-8。またファイル記述の `STATIC` と `VOLATILE`。
-- 数えないもの：`FLAG` の検査（レベルではなく `FLAG` の方言のもの）、部分的な版のレベル 16 から 18。
-- 3.0 より前は言語リファレンスが一部しかなく、構文図もすべて画像なので、レベルは予約語、変更一覧、文法の一部の印に従います。
+  - 5.0 が描く構文を、レベル 16 から 19 で（`COMPUTE … EQUALS` と `SUPPRESS` identifier-8 は 18 と 19 だけ）：`COMPUTE … EQUALS`、`NAMED` なしの `EXHIBIT`、`EVALUATE` の真理値の選択主体、`ENTRY` の呼び名、`OF` なしの `GOBACK GIVING ADDRESS`、`XML GENERATE` の `WHEN` なしの `SUPPRESS` identifier-8。またファイル記述の `STATIC` と `VOLATILE`。
+- 数えないもの：`FLAG` の検査（レベルではなく `FLAG` の方言のもの）。
+- 2.1 より前は言語リファレンスが一部しかなく、構文図もすべて画像なので、レベルは予約語、変更一覧、文法の一部の印に従います。
 - 欠落のないレベルで厳格モードは ✔ です。数が変わるとテストが失敗するので、この表もそれに合わせて変わります。詳細：[compatibility-notes.md](../compatibility-notes/strict-mode.md#note-4)。
 
 ⁵ 各バージョンは自分の製品の予約語の表を使い（`words/mf`）、`MF"n"` はそのレベルまでの語を選びます（HRCDRHCDIR4E）。レベル 1 から 9 は HP MPE/iX 5.0 版 COBOL for UNIX の言語リファレンスの付録 D の表を使います。この表は各語のレベルを示しています。3.2 はこの表に、そのリリースノート（`changes.1`）が加え、外す語を反映して使います。10.0 から 12.0 はその言語リファレンスの英語の表を使います。amc の 10.0 と 11.0 の表は 8.0 のものだからです。◐：調べたどのマニュアルとアーカイブにも自分の表が見つからないため、レベル 13 から 15 は Net Express 5.0 の表に、ガイド「Upgrading to Visual COBOL」が 14 と 15 で追加されたとする語を加えて使います。詳細：[compatibility-notes.md](../compatibility-notes/strict-mode.md#note-5)。
 
 ⁶ `THREAD-POINTER` はアドレスと同じ長さです。`FUNCTION-POINTER`、`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`SEMAPHORE-POINTER` を持つ項目は、大きさを示すマニュアルがないため拒否します。◐：レベル 1 から 9 と 13 から 15 には自分の言語リファレンスがないため、最も近いバージョンのレイアウトを使います。3.2 の言語リファレンスはレイアウトについてまだ照合していません。2.1 から 2.3 Update 2、11.0、12.0 以外のレベルも ◐ です：記憶域のページを MF.toml と照合していないため、`layout` と `run` は `--rules` を求めます（[dialect-versions.md](../dialect-versions.md)）。詳細：[compatibility-notes.md](../compatibility-notes/README.md#note-6)。
 
-⁷ 3.0 から 11.0 の言語リファレンスの構文図はすべて文法と照合済みです（2026-12-17、[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)を参照）。ただし手に入らない 10 枚を除きます（Enterprise Developer 5.0 の 6 枚、Visual COBOL 8.0 の 1 枚、画像でない 3 枚）。2.1 から 2.3 Update 2 の日本語の言語リファレンスの図も、一枚ずつ仕様と照合しました（2.3、2.3 Update 1 と 2：T0433、2.1、2.2、2.2 Update 1 と 2：T0434、2026-12-25）。ページがその図を描く版は、ファミリーの仕様がその版を挙げます。ほかのファミリーは後の版から始まってその `before:` がその版のレベルでの扱いを示すか、その版より前に終わっています。
+⁷ 3.0 から 11.0 の言語リファレンスの構文図はすべて文法と照合済みです（[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)を参照）。ただし手に入らない 10 枚を除きます（Enterprise Developer 5.0 の 6 枚、Visual COBOL 8.0 の 1 枚、画像でない 3 枚）。2.1 から 2.3 Update 2 の日本語の言語リファレンスの図も、一枚ずつ仕様と照合しました。ページがその図を描く版は、ファミリーの仕様がその版を挙げます。ほかのファミリーは後の版から始まってその `before:` がその版のレベルでの扱いを示すか、その版より前に終わっています。
 
 - 678 のファミリーのうち描かれるもの：2.1 と 2.2 は 549、2.2 Update 1 は 560、2.2 Update 2 は 566、2.3 は 574、2.3 Update 1 は 576、2.3 Update 2 は 578。
-- T0434 は、ある版を挙げないファミリーのページを一つずつサイトに問い合わせました。PERFORM の JVM のページ（GUID-F6C97724）は 4.0 からではなく 2.1 から 4.0 まであり、ATTACH と DETACH のページは 2.3 にもあります。
+- ある版を挙げないファミリーについては、そのページをサイトにも問い合わせました。PERFORM の JVM のページ（GUID-F6C97724）は 2.1 から 4.0 まであり、ATTACH と DETACH のページは 2.3 にもあります。
 - 読んでいないもの：2.1 の英語版（`enterprise-developer-2.1-en`）の約 20 枚の図。日本語版を根拠にしたためです。ED23 は図 GUID-F6C97724 を提供しない（404）ので、2.3 は推定で挙げています。そのページはその図を参照し、2.2 Update 2 と 2.3 Update 1 は 4.0 と同じバイト列で提供します。
 - 終わったもの：RM/COBOL バージョン 2.0 の章の VALUE OF LABEL 句（`HRLHLHDRMF03IMG`、2.1 から 2.2 Update 2）。2.3 でページとともになくなりました。
-- テスト `diagrams_of_micro_focus` は、部分的な版の前と後の版を挙げながらその版を挙げないファミリーがあると失敗します。
+- テスト `diagrams_of_micro_focus` は、2.1 から 2.3 Update 2 のどれかの前と後の版を挙げながらその版を挙げないファミリーがあると失敗します。
 
-6.0 から 12.0 は完全です。そのレベルは、出典のある例外を除き、構文図から作る文をすべて受け付けます。3.0 から 5.0 にも欠けはありませんが、サイトが提供しない図があります。テスト `diagrams_of_micro_focus` が各バージョンのカバー率を出力し、固定しています（`crates/cobaltite-parser/tests/diagrams.rs` の `MF_COVERAGE`、2026-12-25）。
+6.0 から 12.0 は完全です。そのレベルは、出典のある例外を除き、構文図から作る文をすべて受け付けます。2.1 から 5.0 にも欠けはありません。2.3 と 3.0 から 5.0 には、サイトが提供しない図があります。テスト `diagrams_of_micro_focus` が各バージョンのカバー率を出力し、固定しています（`crates/cobaltite-parser/tests/diagrams.rs` の `MF_COVERAGE`）。
 
 | バージョン | レベル | 構文 | 欠けのない構文図 | 受け付ける文 | 出典のある例外 | 欠け | 欠けている画像 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2.1 | `MF:16` | ✔ | 544 / 544 | 4055 / 4135 (98.1%) | 80 | 0 | 0 |
+| 2.2 | `MF:16` | ✔ | 544 / 544 | 4055 / 4135 (98.1%) | 80 | 0 | 0 |
+| 2.2 Update 1 | `MF:17` | ✔ | 555 / 555 | 4234 / 4318 (98.1%) | 84 | 0 | 0 |
+| 2.2 Update 2 | `MF:18` | ✔ | 561 / 561 | 4240 / 4324 (98.1%) | 84 | 0 | 0 |
+| 2.3 | `MF:18` | ◐ | 568 / 568 | 4373 / 4457 (98.1%) | 84 | 0 | 1 |
+| 2.3 Update 1 | `MF:18` | ✔ | 570 / 570 | 4385 / 4469 (98.1%) | 84 | 0 | 0 |
+| 2.3 Update 2 | `MF:18` | ✔ | 572 / 572 | 4388 / 4472 (98.1%) | 84 | 0 | 0 |
 | 3.0 | `MF:19` | ◐ | 588 / 588 | 4484 / 4568 (98.2%) | 84 | 0 | 1 |
 | 4.0 | `MF:19` | ◐ | 510 / 510 | 4050 / 4106 (98.6%) | 56 | 0 | 3 |
 | 5.0 | `MF:20` | ◐ | 601 / 601 | 4539 / 4622 (98.2%) | 83 | 0 | 6 |

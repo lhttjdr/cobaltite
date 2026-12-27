@@ -120,8 +120,8 @@ The transcribed syntax diagrams of each dialect, by part of its manual, with the
 
 For Micro Focus, the grammar follows the Language References here: for 3.0 to 11.0 every diagram is compared
 with the grammar and transcribed into specs which the test `diagrams_of_micro_focus` checks. Before 3.0 the
-diagrams are images: 2.1 to 2.3 Update 2 are partial versions of those specs, and their pictures are read
-one by one (note 7); the other versions before 3.0 stay "in part". Which books are here or missing, and what each diagram changed:
+diagrams are images: those of 2.1 to 2.3 Update 2 are in the same specs, read
+one by one (note 7); the versions before 2.1 stay "in part". Which books are here or missing, and what each diagram changed:
 [compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams).
 
 The Japanese books of 2.1 to 11.0 come from the index `manuals.asp` of amc, and Cobaltite cites their Eclipse books ([dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus)).
@@ -139,6 +139,7 @@ The Japanese books of 2.1 to 11.0 come from the index `manuals.asp` of amc, and 
 - Two runs at the same time which open one relative or indexed file: the second `OPEN` has the status 9/065, unless both are `INPUT`, in every version (HRLHLHCPRO01U019, BKFHFHSHAFS012). Where `AUTOLOCK`, `FILESHARE`, `MS`, `RM`, `LOCK MODE` or `SHARING` would let both have it open, it is refused at the `OPEN`. Of sequential files, those with `LOCK MODE`, `SHARING` or `RM` are kept apart in the same way, others not yet. Where no lock can be had, the run goes on, with a warning if it writes. See [Two runs of Micro Focus with one relative or indexed file](execution.md#two-runs-of-micro-focus-with-one-relative-or-indexed-file).
 - With `NCHAR`, a quoted literal of DBCS characters only is an NCHAR literal up to level 15 and alphanumeric from 2.1, a defect of the old products fixed in Visual COBOL (AMC white paper "Visual COBOL アプリケーション互換性ガイド", 6.1 item 2; [national-dbcs.md](national-dbcs.md)). `FUNCTION LENGTH` of it gives its bytes from 2.1; up to 15 with `NCHAR` it is the point `UNC020`, refused by default, as `LENGTH` of every DBCS and NCHAR literal, while `LENGTH` of DBCS and NCHAR items counts characters ([evidence](../../evidence/README.md#length-nchar-t0443)). Tested: `nchar2_quoted_dbcs_literal_white_paper_6_1_2`, `nchar2_quoted_dbcs_literal_length_white_paper_6_1_2`, `nchar2_quoted_dbcs_literal_note_by_operand_white_paper_6_1_2`, `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`, `nchar_item_length_characters_lhedbc01_white_paper_074`, `length_dbcs_refused_mf32_language_reference_48`.
 - The call convention 1024 (`DEFAULTCALLS"1024"`, `CALL-CONVENTION 1024`), by which the item of `RETURNING` is the first parameter, is executed and compiled from 2.1 (level 16) on (HHMXCHMIXL19, HRCDRHCDIR2M). In the versions before it is refused, as bit 10 is reserved in the pages found; for Net Express 4.0 to 5.1 and Server Express 4.0 to 5.1 that is inferred. A nonnumeric item of `RETURNING` in a header needs a prototype in the source with 1024 (sjz1742952238557). Java refuses it in every version. See [The call convention 1024](execution.md#the-call-convention-1024).
+- `>>IF` and `>>EVALUATE` are in the books of levels 11 and 12 up to Server Express 4.0 SP2, and again from 5.0 (level 20) on: strict mode reports them at the other levels before 20 and for `MF:NE5.0` and `MF:SX5.0`, and `>>DEFINE` at every level before 20. See [the syntax by the release which brought it](../compatibility-notes/diagrams.md#syntax-by-the-release-which-brought-it).
 - Call prototypes (`PROGRAM-ID. X IS EXTERNAL.`, HRLHLHPDFX02), which the books have from COBOL 3.2 (level 10) on, are followed: they are not executed, and a `CALL` with a literal is checked against them and takes from them what it does not say (HRLHLHDPF602, HRLHLHPDF804). Program prototypes (`IS PROTOTYPE`) and `CALL ... AS` with them or with `NESTED` are taken from level 12 (Net Express 4.0, Server Express 4.0 SP1) on, as the books before do not have them; the external repository is not read (HRLHLHPDF206). Of `PROTOTYPE`, `REQUIRED`, `OPTIONAL` and the severity are taken from 6.0 (level 21) on (HRCDRHCDIR7K). See [Call prototypes of Micro Focus](execution.md#call-prototypes-of-micro-focus).
 - The item after `RETURNING` or `GIVING` of a `CALL` with the standard convention need not be a number in any version (HRLHLHPDF804), in `run`, compiled programs and, but for some kinds of items, Java. One of more bytes than the system area has is refused (`UCA022`), and any item where the `CALL` is of a routine of the run-time system, as DL/I or SQLLIB, which gives no value back (`UCA040`). The item of `RETURNING` in the header is the storage of that item, for numbers and `INVOKE` too (HRLHLHDPF602, HRLHLHPDF307). See [BY VALUE and RETURNING](execution.md#by-value-and-returning).
 
@@ -146,14 +147,17 @@ The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS 
 
 The formats of "COBOL2002 言語 拡張仕様編" 04-70 (3021-3-605-60) are transcribed the same way and checked by the test `diagrams_of_hitachi`. Transcribed: 348 of 348 (100%, 2026-12-18), chapters 1 to 25. The book has the extensions only; the standard part, "COBOL2002 言語 標準仕様編", is issued on CD-ROM alone and is not to be had, so its formats are not counted. How, and what the grammar took from them: [compatibility-notes.md](../compatibility-notes/diagrams.md#hitachi-diagrams).
 
-⁴ ◐ for every version. Strict mode goes by each level. The tests of the diagrams measure levels 19 to 22 (3.0 to 9.0) and `MF`, the latest level, for 10.0 to 12.0; level 23, which 10.0 alone has, is not measured apart: each level must report the sentences which only the diagrams of later or other versions make, by the versions of the specifications and the lists of changes. No level of 3.0 to 12.0 reports all of them yet. The test `diagrams_of_micro_focus` prints what each level reports and pins it (`MF_STRICT` in `crates/cobaltite-parser/tests/diagrams.rs`, 2026-12-25):
+⁴ ◐ for every version. Of level 12 nine pictures are measured (`diagrams_of_micro_focus_level_12`, [pictures of level 12](../compatibility-notes/diagrams.md#pictures-of-level-12)), of the other levels before 16 none. Strict mode goes by each level. The tests of the diagrams measure levels 16 to 22 (2.1 to 9.0) and `MF`, the latest level, for 10.0 to 12.0; level 23, which 10.0 alone has, is not measured apart: each level must report the sentences which only the diagrams of later or other versions make, by the versions of the specifications and the lists of changes. No level of 2.1 to 12.0 reports all of them yet. The test `diagrams_of_micro_focus` prints what each level reports and pins it (`MF_STRICT` in `crates/cobaltite-parser/tests/diagrams.rs`):
 
 | Versions | Level | Strict mode | Checks reported | Sourced exceptions | Gaps |
 | --- | --- | --- | --- | --- | --- |
-| 3.0, 4.0 | `MF:19` | ◐ | 275 / 530 (51.9%) | 181 | 74 |
-| 5.0 | `MF:20` | ◐ | 212 / 378 (56.1%) | 95 | 71 |
-| 6.0, 7.0 | `MF:21` | ◐ | 161 / 339 (47.5%) | 135 | 43 |
-| 8.0, 9.0 | `MF:22` | ◐ | 103 / 283 (36.4%) | 147 | 33 |
+| 2.1, 2.2 | `MF:16` | ◐ | 530 / 845 (62.7%) | 257 | 58 |
+| 2.2 Update 1 | `MF:17` | ◐ | 514 / 846 (60.8%) | 270 | 62 |
+| 2.2 Update 2, 2.3, 2.3 Update 1, 2.3 Update 2 | `MF:18` | ◐ | 336 / 622 (54.0%) | 219 | 67 |
+| 3.0, 4.0 | `MF:19` | ◐ | 282 / 530 (53.2%) | 176 | 72 |
+| 5.0 | `MF:20` | ◐ | 219 / 378 (57.9%) | 90 | 69 |
+| 6.0, 7.0 | `MF:21` | ◐ | 168 / 339 (49.6%) | 130 | 41 |
+| 8.0, 9.0 | `MF:22` | ◐ | 110 / 283 (38.9%) | 142 | 31 |
 | 10.0, 11.0, 12.0 | `MF` | ◐ | 20 / 95 (21.1%) | 66 | 9 |
 
 - A check is a sentence which the versions of other levels make and those of this level do not; a sentence counts once for each level.
@@ -166,12 +170,12 @@ The formats of "COBOL2002 言語 拡張仕様編" 04-70 (3021-3-605-60) are tran
   - `flagged (elsewhere)`: the analysis reports it (qualification with `::`, pointer dereferencing), or the program cannot have it without a sentence which is reported (a cd-name, as the communication section is refused).
 - The gaps (open in T0489 and T0490) are syntax which the level takes, though no page of its versions has it:
   - managed syntax drawn only by the JVM COBOL reference of 12.0, or of 9.0 (`PERFORM … UNTIL EXIT`, `PERFORM USING`), at the levels before;
-  - `INSPECT … BEFORE x OR y` of 7.0 at levels 19 and 20;
+  - `INSPECT … BEFORE x OR y` of 7.0 at levels 16 to 20;
   - `ADD` without `TO`, which only 3.0 and 4.0 draw (in a box of ANS85), at levels 20 and later;
   - `IMPLEMENTS` of `OBJECT` without its period (12.0), and `CONTENT` in the suppress phrase of `XML GENERATE` (IBM), at the levels before;
-  - what 5.0 draws, at level 19: `COMPUTE … EQUALS`, `EXHIBIT` without `NAMED`, a boolean subject of `EVALUATE`, a mnemonic-name in `ENTRY`, `GOBACK GIVING ADDRESS` without `OF`, `SUPPRESS` identifier-8 without `WHEN` in `XML GENERATE`; and `STATIC` or `VOLATILE` in a file description.
-- Not counted: the checks of `FLAG`, which are of the dialects of `FLAG`, not of the level; the partial levels 16 to 18.
-- Before 3.0 the Language References are here in part and their diagrams are images only, so the levels go by the reserved words, the lists of changes and some marks of the grammar.
+  - what 5.0 draws, at levels 16 to 19 (`COMPUTE … EQUALS` and `SUPPRESS` identifier-8 at 18 and 19 alone): `COMPUTE … EQUALS`, `EXHIBIT` without `NAMED`, a boolean subject of `EVALUATE`, a mnemonic-name in `ENTRY`, `GOBACK GIVING ADDRESS` without `OF`, `SUPPRESS` identifier-8 without `WHEN` in `XML GENERATE`; and `STATIC` or `VOLATILE` in a file description.
+- Not counted: the checks of `FLAG`, which are of the dialects of `FLAG`, not of the level.
+- Before 2.1 the Language References are here in part and their diagrams are images only, so the levels go by the reserved words, the lists of changes and some marks of the grammar.
 - Strict mode is ✔ where a level has no gap. The test fails when a number changes, so this table changes with it. Details: [compatibility-notes.md](../compatibility-notes/strict-mode.md#note-4).
 
 ⁵ Each version takes the table of reserved words of its own product (`words/mf`), and `MF"n"` chooses the
@@ -189,22 +193,29 @@ Also ◐: the levels other than 2.1 to 2.3 Update 2, 11.0 and 12.0, whose storag
 against MF.toml, so `layout` and `run` ask for `--rules` there ([dialect-versions.md](../dialect-versions.md)). Details:
 [compatibility-notes.md](../compatibility-notes/README.md#note-6).
 
-⁷ All diagrams of the Language References of 3.0 to 11.0 are compared with the grammar (2026-12-17, see
+⁷ All diagrams of the Language References of 3.0 to 11.0 are compared with the grammar (see
 [compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)), but for 10 images which are not to
 be had (6 of Enterprise Developer 5.0,
 one of Visual COBOL 8.0, 3 which are not images).
-The pictures of the Japanese Language References of 2.1 to 2.3 Update 2 are read one by one against the specs too (2.3, 2.3 Update 1 and 2: T0433; 2.1, 2.2, 2.2 Update 1 and 2: T0434; 2026-12-25). Each family names the version where its page draws the picture; every other family begins with a later version, and its `before:` says what the level of the version does with it, or it ended before the version.
+The pictures of the Japanese Language References of 2.1 to 2.3 Update 2 are read one by one against the specs too. Each family names the version where its page draws the picture; every other family begins with a later version, and its `before:` says what the level of the version does with it, or it ended before the version.
 
 - Families drawn, of 678: 549 in 2.1 and 2.2, 560 in 2.2 Update 1, 566 in 2.2 Update 2, 574 in 2.3, 576 in 2.3 Update 1, 578 in 2.3 Update 2.
-- T0434 also asked the site for the page of every family which does not name a version: the JVM page of PERFORM (GUID-F6C97724) is in 2.1 to 4.0, not from 4.0 on, and the ATTACH and DETACH pages are in 2.3 too.
+- Their pages were asked for on the site, too, where a family does not name a version: the JVM page of PERFORM (GUID-F6C97724) is in 2.1 to 4.0, and the ATTACH and DETACH pages are in 2.3 too.
 - Not read: about 20 pictures of the English book of 2.1 (`enterprise-developer-2.1-en`), as the Japanese books are the source. ED23 serves no picture GUID-F6C97724 (404), so 2.3 is named by inference: its page names that picture, and 2.2 Update 2 and 2.3 Update 1 serve it with the bytes of 4.0.
 - Ended: the VALUE OF LABEL clause of the chapter for RM/COBOL version 2.0 (`HRLHLHDRMF03IMG`, 2.1 to 2.2 Update 2), which 2.3 dropped with the page.
-- The test `diagrams_of_micro_focus` fails on a family which names versions before and after a partial version but not it.
+- The test `diagrams_of_micro_focus` fails on a family which names versions before and after one of 2.1 to 2.3 Update 2 but not it.
 
-6.0 to 12.0 are complete: their levels take every sentence of their diagrams but the sourced exceptions. 3.0 to 5.0 have no gap either, but images which the site does not serve. The test `diagrams_of_micro_focus` prints the coverage of each version and pins it (`MF_COVERAGE` in `crates/cobaltite-parser/tests/diagrams.rs`, 2026-12-25):
+6.0 to 12.0 are complete: their levels take every sentence of their diagrams but the sourced exceptions. 2.1 to 5.0 have no gap either; 2.3 and 3.0 to 5.0 have images which the site does not serve. The test `diagrams_of_micro_focus` prints the coverage of each version and pins it (`MF_COVERAGE` in `crates/cobaltite-parser/tests/diagrams.rs`):
 
 | Version | Level | Syntax | Diagrams without a gap | Sentences taken | Sourced exceptions | Gaps | Images missing |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2.1 | `MF:16` | ✔ | 544 / 544 | 4055 / 4135 (98.1%) | 80 | 0 | 0 |
+| 2.2 | `MF:16` | ✔ | 544 / 544 | 4055 / 4135 (98.1%) | 80 | 0 | 0 |
+| 2.2 Update 1 | `MF:17` | ✔ | 555 / 555 | 4234 / 4318 (98.1%) | 84 | 0 | 0 |
+| 2.2 Update 2 | `MF:18` | ✔ | 561 / 561 | 4240 / 4324 (98.1%) | 84 | 0 | 0 |
+| 2.3 | `MF:18` | ◐ | 568 / 568 | 4373 / 4457 (98.1%) | 84 | 0 | 1 |
+| 2.3 Update 1 | `MF:18` | ✔ | 570 / 570 | 4385 / 4469 (98.1%) | 84 | 0 | 0 |
+| 2.3 Update 2 | `MF:18` | ✔ | 572 / 572 | 4388 / 4472 (98.1%) | 84 | 0 | 0 |
 | 3.0 | `MF:19` | ◐ | 588 / 588 | 4484 / 4568 (98.2%) | 84 | 0 | 1 |
 | 4.0 | `MF:19` | ◐ | 510 / 510 | 4050 / 4106 (98.6%) | 56 | 0 | 3 |
 | 5.0 | `MF:20` | ◐ | 601 / 601 | 4539 / 4622 (98.2%) | 83 | 0 | 6 |
