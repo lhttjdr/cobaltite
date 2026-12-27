@@ -1048,5 +1048,18 @@ JDBC ドライバがテキストのバインドをどの大きさで宣言する
 - **ページにあること**：バインドの大きさはプログラムが宣言します（OCI Programmer's Guide 19c、GUID-2A4C92CD）。NVL は文字データに VARCHAR2 を返します（SQL Language Reference 23、"NVL"）。VARCHAR2 の `||` は 4000 文字まで、MAX_STRING_SIZE = EXTENDED なら 32767 文字までです（"Concatenation Operator"）。
 - **調べたところ**：JDBC Developer's Guide 19 と 23 の `defineParameterType`（なし）と 32767（PL/SQL 表の要素についてだけ）、PL/SQL Language Reference 19 から 26。
 - **実測**、Oracle Database Free 23.26.4（T0623）：ブロックの局所変数 VARCHAR2(32764) の値が 10 バイトのとき、文が受け取るバインドは最大 4000 バイトです。動的な文の `USING` にあるホスト変数は自分のバインドの大きさを文に渡し、PL/SQL の変数やパラメータは値の大きさを渡します（T0626）。
+- **比較**、同じデータベースの AL32UTF8 と JA16SJIS で実測：局所変数の CHAR と JDBC ドライバの固定長 CHAR（`setFixedCHAR`）は、CHAR と空白を補って比較されます。`NVL(Q, :e)` と `COALESCE(Q, :e)` は補いません。`CASE WHEN :e IS NULL THEN Q END` は補いますが、上限は 4000 バイトのままです。4001 バイトの局所変数の CHAR は、それ自体で文の上限を大きくします。
+- **長いテキストの比較**：同じ所で 10、1500、4000、4001、32000 バイトで実測。ドライバーの固定長 CHAR と、4000 バイトに制限されないローカルの CHAR では `f || 'X '` は `f || 'X'` と等しく、NVL では等しくありません。DUMP は 96 と 1 を示します。CONCAT、UPPER、CASE、FROM の副問い合わせ、LATERAL、APPLY、JOIN USING、NATURAL JOIN でも同じです。
+- **行の比較**：UNION、DISTINCT、GROUP BY、ORDER BY は空白を補いません。空白が一つ多いだけの二つのテキストは、三つの書き方のどれでも 2 行です。
 - **区切り文字**：LISTAGG の区切り文字と SYS_CONNECT_BY_PATH の文字（SQL Language Reference 23）はそのままで、NVL を付けません。
 - **テスト**：`a_text_bind_in_sql_of_a_block_t0626`（tests/oracle.rs）が、run と Java の各形を比べます。
+
+<a id="procobol-fetch-without-into"></a>
+
+## Pro\*COBOL：INTO のない FETCH と Figure 7-2
+
+Pro\*COBOL の FETCH には INTO か USING が必要です。INTO を省略可能とする構文図が 1 つありますが、DB2 の配列構文だけのものです。
+
+- **FETCH**（Programmer's Guide 19c、5-11、E-37）："the INTO clause and list of output host variables are part of the FETCH statement"。構文図には INTO と USING を避ける道がなく、FETCH DESCRIPTOR の図にもありません。
+- **Figure 7-2、"Additional Fetch Syntax"**（19c、7-20。11.1 から 26 のガイドも同じ）：INTO を省略できます。`DB2_ARRAY=YES` のときだけのもので（7-21）、このオプションは拒否します。このオプションを加えるときは、そのために INTO のない FETCH の拒否を外す必要があります。
+- **テスト**：拒否は `two_hyphens_inside_the_name_of_a_cursor_2_2_6`。`EXEC ORACLE OPTION (DB2_ARRAY=YES)` はオプションのテストで拒否を確かめています（cobaltite-interp）。

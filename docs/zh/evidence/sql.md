@@ -1048,5 +1048,18 @@ JDBC 驱动不返回送入 IN 参数的 PL/SQL 表，也没有任何页面说明
 - **页面的内容**：绑定的大小由程序声明（OCI Programmer's Guide 19c，GUID-2A4C92CD）。NVL 对字符数据给出 VARCHAR2（SQL Language Reference 23，"NVL"）。VARCHAR2 的 `||` 以 4000 个字符为限，MAX_STRING_SIZE = EXTENDED 时为 32767 个（"Concatenation Operator"）。
 - **查找过**：JDBC Developer's Guide 19 和 23，查 `defineParameterType`（没有）和 32767（只用于 PL/SQL 表的元素）；PL/SQL Language Reference 19 到 26。
 - **实测**，Oracle Database Free 23.26.4（T0623）：块的局部变量 VARCHAR2(32764) 的值为 10 字节时，语句得到的绑定最多 4000 字节。动态语句的 `USING` 中的宿主变量把自己绑定的大小交给语句，PL/SQL 的变量或参数则交出其值的大小（T0626）。
+- **比较**，在同一数据库的 AL32UTF8 和 JA16SJIS 下实测：局部变量 CHAR 和 JDBC 驱动的定长 CHAR（`setFixedCHAR`）与 CHAR 比较时补空格；`NVL(Q, :e)` 和 `COALESCE(Q, :e)` 不补。`CASE WHEN :e IS NULL THEN Q END` 补空格，但 4000 字节的上限不变。4001 字节的局部变量 CHAR 自身就使语句具有更大的上限。
+- **较长文本的比较**，在同处以 10、1500、4000、4001 和 32000 字节实测：驱动的定长 CHAR，以及不受 4000 字节限制的局部 CHAR，`f || 'X '` 等于 `f || 'X'`；NVL 则不等。DUMP 显示 96 和 1。在 CONCAT、UPPER、CASE、FROM 中的子查询、LATERAL、APPLY、JOIN USING 和 NATURAL JOIN 中也一样。
+- **行的比较**：UNION、DISTINCT、GROUP BY 和 ORDER BY 不补空格：两个这样的文本，其中一个多一个空格，在三种写法下都是两行。
 - **分隔符**：LISTAGG 的分隔符和 SYS_CONNECT_BY_PATH 的字符（SQL Language Reference 23）保持原样，不加 NVL。
 - **测试**：`a_text_bind_in_sql_of_a_block_t0626`（tests/oracle.rs）比较 run 和 Java 的每种形式。
+
+<a id="procobol-fetch-without-into"></a>
+
+## Pro\*COBOL：没有 INTO 的 FETCH 与 Figure 7-2
+
+Pro\*COBOL 的 FETCH 需要 INTO 或 USING。有一张语法图把 INTO 画成可选的，但它只属于 DB2 的数组语法。
+
+- **FETCH**（Programmer's Guide 19c，5-11，E-37）："the INTO clause and list of output host variables are part of the FETCH statement"。语法图中没有绕过 INTO 和 USING 的路径，FETCH DESCRIPTOR 的图也没有。
+- **Figure 7-2，"Additional Fetch Syntax"**（19c，7-20；11.1 到 26 的指南相同）：INTO 可以省略。它只在 `DB2_ARRAY=YES` 时成立（7-21），而该选项被拒绝。以后加入该选项时，必须为它取消对没有 INTO 的 FETCH 的拒绝。
+- **测试**：拒绝见 `two_hyphens_inside_the_name_of_a_cursor_2_2_6`；`EXEC ORACLE OPTION (DB2_ARRAY=YES)` 在选项的测试中被拒绝（cobaltite-interp）。

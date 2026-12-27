@@ -64,6 +64,8 @@ rows = [["SMITH"]]
 
 带 `PRIOR`、`FIRST`、`LAST`、`CURRENT`、`BEFORE`、`AFTER`、`ABSOLUTE` 和 `RELATIVE` 的 `FETCH` 需要带 `SCROLL` 的游标。Pro\*COBOL 的可滚动游标，用应答时和用数据库时一样，按 OCI（见下面“Pro\*COBOL 的数据库”）。其他的越过两端的 `FETCH` 之后游标所在的位置，按 Db2 的 SQL Reference 处理。该文档对最后一行之后的 `NEXT` 和第一行之前的 `PRIOR` 给出了两种说法，所以此时与之相关的 `FETCH` 需要自己的条目。
 
+Pro\*COBOL 的 `FETCH` 没有 `INTO` 或 `USING` 时，无论游标有没有行，都在程序运行之前被拒绝："the INTO clause and list of output host variables are part of the FETCH statement"（Pro\*COBOL Programmer's Guide 19c，5-11，E-37）。消息中有 "as it has no INTO or USING, which tell where the row goes"。同一行中位于它们之前的 `--` 会把它们变成注释，例如 `FETCH C--R INTO :N`：请给游标改名（`two_hyphens_inside_the_name_of_a_cursor_2_2_6`）。
+
 | | Db2：`FETCH NEXT ROWSET FROM C FOR :N ROWS INTO ...` | Oracle 和 HiRDB：带表的 `FETCH C INTO ...` |
 | --- | --- | --- |
 | 行数 | 按 `FOR` 所述，否则与上一个行集相同 | 与最短的表相同，或按 `FOR :N FETCH` 所述 |

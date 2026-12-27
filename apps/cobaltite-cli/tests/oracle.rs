@@ -6540,16 +6540,21 @@ fn database_of_each_set() -> Vec<(&'static str, String)> {
 
 /// The program `statements` with `data`, by `run` or Java, at the database `at` in `set`, which is that of NLS_LANG too.
 fn at_a_database(set: &str, at: &str, name: &str, data: &[&str], statements: &[String], options: &[&str], java: bool, work: &Path) -> Output {
+    try_at_a_database(set, at, name, data, statements, options, java, work).unwrap_or_else(|e| panic!("{set} {name}: {e}"))
+}
+
+/// `at_a_database`, with what the translator or javac says where there is no program in Java.
+fn try_at_a_database(set: &str, at: &str, name: &str, data: &[&str], statements: &[String], options: &[&str], java: bool, work: &Path) -> Result<Output, String> {
     let database = work.join(format!("{set}.toml"));
     fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.{set}\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"database\"\n")).unwrap();
     let source = work.join(format!("{set}-{name}.cbl"));
     fs::write(&source, t0535_program("ATDB", data, statements)).unwrap();
     if !java {
-        return t0535_way(&source, options, false, None, &database, work);
+        return Ok(t0535_way(&source, options, false, None, &database, work));
     }
     let args: Vec<String> = options.iter().flat_map(|o| ["--precompiler-option".to_string(), o.to_string()]).collect();
     let jars = [jdbc::ojdbc(), jdbc::orai18n()];
-    java_one_with(&format!("{set}-{name}"), &source, &args, &database, work, None, if set == "JA16SJIS" { &jars } else { &jars[..1] }).unwrap_or_else(|e| panic!("{set} {name}: {e}"))
+    java_one_with(&format!("{set}-{name}"), &source, &args, &database, work, None, if set == "JA16SJIS" { &jars } else { &jars[..1] })
 }
 
 /// A block which ends by RETURN gives its values back: "In an anonymous block, the RETURN statement exits its own block and all enclosing blocks"
@@ -6725,23 +6730,251 @@ fn a_range_of_host_variables_plsql_example_12_28() {
         for java in [false, true] {
             let o = at_a_database(set, &at, "range", &data, &statements, &[], java, &work);
             assert_eq!(shown(&o), "exit Some(0)\n--- out\nBEFORE\n 0002 0001\n 0001 0010\n 0002 0002\n--- errors\n", "{set}, java {java}");
-            // `--` in the name of a cursor starts a comment, which takes the INTO away: the rows are those of the database, no answer of a description.
-            let fetch = [
-                "    EXEC SQL DECLARE C--R",
-                "    CURSOR FOR SELECT K FROM CBL_RANGE END-EXEC.",
-                "    EXEC SQL OPEN C--R",
-                "    END-EXEC.",
-                "    EXEC SQL FETCH C--R INTO :N",
-                "    END-EXEC.",
-                "    DISPLAY N.",
-            ]
-            .map(String::from);
-            let o = shown(&at_a_database(set, &at, "range-fetch", &data, &fetch, &[], java, &work));
-            assert!(o.contains("the database has rows, but this statement does not get any: FETCH C") && !o.contains("description"), "{set}, java {java}: {o}");
         }
         db.execute(&"DROP TABLE CBL_RANGE".into(), &mut []).unwrap();
         db.disconnect().unwrap();
     }
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// A CHARF is a CHAR in a statement of SQL of a block, compared blank-padded with a CHAR (Pro*COBOL Programmer's Guide 10.2, 4-23; SQL Language Reference 23,
+/// "Blank-Padded and Nonpadded Comparison Semantics"), also where the statement makes a longer text with it, for which Java gives Oracle the size of the bind of
+/// run (`CobolDatabase.widened`, `direct`): with 10 bytes, with 4001 and 32000, which are more than 4000 in the database, and with 1500 and NLS_LANG in
+/// US7ASCII at a database in AL32UTF8, which only the bind of run makes so. The same in run and Java for each form which `CobolDatabase.inText` takes.
+///
+/// The forms which it does not take are refused in Java before the block, with the name of the form, except with 10 bytes, where they give what
+/// run gives. What run gives for the others is shown, not pinned, as no page tells it. LATERAL, APPLY and NATURAL JOIN, which only a text of dynamic SQL
+/// can have with a bind variable, are in the unit test of cobaltite-java. The way out of the guide, a variable of the block, is the same in both.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_charf_in_a_block_which_makes_a_longer_text_is_compared_blank_padded() {
+    use cobaltite_description::sql::database::Database;
+    // The name, the lines of the block, and N where the pages tell it; without one run and Java only have to be the same.
+    type Block = (String, Vec<String>, Option<i64>);
+    let block = |name: &str, lines: &[&str], shows: Option<i64>| -> Block { (name.to_string(), lines.iter().map(|l| l.to_string()).collect(), shows) };
+    let count = "BEGIN SELECT COUNT(*) INTO :N FROM CBL_LONGCMP";
+    let longer = "AND LENGTH(:SP || 'X') > 0; END;";
+    let mut taken = vec![
+        block("PARAMETER", &["DECLARE PROCEDURE P(C IN CHAR) IS BEGIN", "SELECT COUNT(*) INTO :N FROM CBL_LONGCMP", "WHERE :NM = C AND LENGTH(:NM || 'X') > 0;", "END; BEGIN P(RPAD('A', {n}, 'A') || '  '); END;"], Some(1)),
+        block("VARCHAR2", &["DECLARE PROCEDURE P(C IN VARCHAR2) IS BEGIN", "SELECT COUNT(*) INTO :N FROM CBL_LONGCMP", "WHERE :NM = C AND LENGTH(:NM || 'X') > 0;", "END; BEGIN P(RPAD('A', {n}, 'A') || '  '); END;"], Some(0)),
+        block("COLUMN", &[count, "WHERE K = :SP", longer], Some(1)),
+        block("LESS", &[count, "WHERE K <= :SP", longer], Some(1)),
+        block("BETWEEN", &[count, "WHERE K BETWEEN 'A' AND :SP", longer], Some(1)),
+        block("LIKE", &[count, "WHERE K LIKE :SP", longer], None),
+        block("IN", &[count, "WHERE K IN ('Z', :SP)", longer], Some(1)),
+        block("LITERAL", &[count, "WHERE :SP = 'AB'", longer], Some(1)),
+        block("CASE", &["BEGIN SELECT COUNT(CASE K WHEN :SP THEN 1 END)", "+ 10 * SIGN(LENGTH(:SP || 'X'))", "INTO :N FROM CBL_LONGCMP; END;"], Some(11)),
+        block("USING", &["BEGIN EXECUTE IMMEDIATE", "'SELECT COUNT(*) FROM CBL_LONGCMP WHERE ' ||", "'K = :A AND LENGTH(:B || ''X'') > 0'", "INTO :N USING :SP, :SP; END;"], Some(1)),
+        block("USING-RPAD", &["BEGIN EXECUTE IMMEDIATE", "'SELECT LENGTH(RPAD(:A, 32100)) FROM DUAL'", "INTO :N USING :SP; END;"], None),
+        block("UPDATE", &["BEGIN UPDATE CBL_LONGCMP", "SET V = SUBSTR(:SP || 'X', 1, 2)", "WHERE K = :SP; :N := SQL%ROWCOUNT; END;"], Some(1)),
+        block("MERGE-SET", &["BEGIN MERGE INTO CBL_LONGCMP USING DUAL", "ON (K = :SP) WHEN MATCHED THEN UPDATE", "SET V = SUBSTR(:SP || 'X', 1, 2);", ":N := SQL%ROWCOUNT; END;"], Some(1)),
+        block("SET", &["BEGIN UPDATE CBL_LONGCMP SET L = :SP || 'X';", "SELECT LENGTH(L) INTO :N FROM CBL_LONGCMP; END;"], None),
+        block("VALUES", &["BEGIN INSERT INTO CBL_LONGCMP (L)", "VALUES (:SP || 'X');", "SELECT LENGTH(L) INTO :N FROM CBL_LONGCMP", "WHERE K IS NULL;", "DELETE FROM CBL_LONGCMP WHERE K IS NULL; END;"], None),
+        block("ITEM", &["DECLARE V VARCHAR2(32767); BEGIN", "SELECT :SP || 'X' INTO V FROM DUAL;", ":N := LENGTH(V); END;"], None),
+        block("TYPE", &["BEGIN SELECT CASE WHEN DUMP(:SP) LIKE 'Typ=96 %'", "THEN 96 END * SIGN(LENGTH(:SP || 'X'))", "INTO :N FROM DUAL; END;"], Some(96)),
+        block("RPAD-CASE", &["BEGIN SELECT LENGTH(RPAD(CASE WHEN K = :SP", "THEN :SP END, 32100)) INTO :N", "FROM CBL_LONGCMP; END;"], None),
+        block("QUERY", &["BEGIN SELECT COUNT(*) INTO :N FROM (", "SELECT V || 'X' C FROM CBL_LONGCMP", "WHERE K = :SP); END;"], Some(1)),
+        // As a text of dynamic SQL: the grammar has no || before IS NULL in a statement with a host variable yet.
+        block("IS", &["BEGIN EXECUTE IMMEDIATE", "'SELECT COUNT(*) FROM CBL_LONGCMP WHERE ' ||", "':A || ''X'' IS NOT NULL' INTO :N USING :SP; END;"], Some(1)),
+        block("LENGTHB", &["BEGIN SELECT LENGTHB(:SP || 'X') INTO :N", "FROM DUAL; END;"], None),
+        block("INSTR", &["BEGIN SELECT INSTR(:SP || 'X', 'X') INTO :N", "FROM DUAL; END;"], None),
+        block("COUNT", &["BEGIN SELECT COUNT(:SP || 'X') INTO :N", "FROM DUAL; END;"], Some(1)),
+        block("CONCAT", &["BEGIN SELECT LENGTH(CONCAT(:SP, 'X')) INTO :N", "FROM DUAL; END;"], None),
+        // Two rows which would be equal only blank-padded: DISTINCT, GROUP BY, ORDER BY and the set operators do not pad.
+        block("DISTINCT", &["DECLARE V VARCHAR2(32767); BEGIN", "SELECT DISTINCT :SP || 'X' INTO V FROM DUAL;", ":N := LENGTH(V); END;"], None),
+        block("COUNT-DISTINCT", &["BEGIN SELECT COUNT(DISTINCT CASE WHEN LEVEL = 1", "THEN :SP || 'X ' ELSE :SP || 'X' END) INTO :N", "FROM DUAL CONNECT BY LEVEL <= 2; END;"], Some(2)),
+        block("GROUP", &["BEGIN SELECT COUNT(COUNT(*)) INTO :N", "FROM DUAL CONNECT BY LEVEL <= 2 GROUP BY CASE", "WHEN LEVEL = 1 THEN :SP || 'X ' ELSE :SQ || 'X'", "END; END;"], Some(2)),
+        block("ORDER", &["BEGIN SELECT LEVEL INTO :N FROM DUAL CONNECT BY", "LEVEL <= 2 ORDER BY CASE WHEN LEVEL = 1", "THEN :SP || 'X' ELSE :SP || 'X ' END,", "LEVEL DESC FETCH FIRST 1 ROW ONLY; END;"], Some(1)),
+        block("UNION", &["DECLARE TYPE T IS TABLE OF VARCHAR2(32767);", "V T; BEGIN SELECT :SP || 'X ' BULK COLLECT INTO V", "FROM DUAL UNION SELECT :SP || 'X' FROM DUAL;", ":N := V.COUNT; END;"], Some(2)),
+        block("INTERSECT", &["DECLARE TYPE T IS TABLE OF VARCHAR2(32767);", "V T; BEGIN SELECT :SP || 'X ' BULK COLLECT INTO V", "FROM DUAL INTERSECT SELECT :SP || 'X' FROM DUAL;", ":N := V.COUNT; END;"], Some(0)),
+        block("MINUS", &["DECLARE TYPE T IS TABLE OF VARCHAR2(32767);", "V T; BEGIN SELECT :SP || 'X ' BULK COLLECT INTO V", "FROM DUAL MINUS SELECT :SP || 'X' FROM DUAL;", ":N := V.COUNT; END;"], Some(1)),
+        // The way out of the guide (docs/using/input/interpreters.md).
+        block("VARIABLE", &["DECLARE V CHAR({n}) := :SP;", "BEGIN SELECT COUNT(*) INTO :N FROM CBL_LONGCMP", "WHERE K || 'X' = V || 'X'; END;"], None),
+    ];
+    // Each function of `CobolDatabase.OF_VARCHAR2` and `KEEPING`, in a longer text and compared.
+    for function in [
+        "ASCIISTR(:SP)", "CONVERT(:SP, 'AL32UTF8')", "LPAD(:SP, 32100)", "LTRIM(:SP, 'A')", "NVL(:SP, 'Z')", "REGEXP_REPLACE(:SP, 'B', 'CC')", "REGEXP_SUBSTR(:SP, '.*')",
+        "REPLACE(:SP, 'B', 'CC')", "RPAD(:SP, 32100)", "RTRIM(:SP)", "SUBSTR(:SP, 2)", "SUBSTRB(:SP, 2)", "TRANSLATE(:SP, 'B', 'C')", "TRIM(:SP)", "INITCAP(:SP)", "LOWER(:SP)", "UPPER(:SP)",
+    ] {
+        let name = format!("F-{}", function.split('(').next().unwrap());
+        taken.push(block(&name, &["BEGIN SELECT LENGTH(", function, "|| 'X') + CASE WHEN", function, "= K THEN 100000 ELSE 0 END", "INTO :N FROM CBL_LONGCMP; END;"], None));
+    }
+    // With NULL, by the indicator SI; then with a value which the block gives it afterwards, which Java refuses with NLS_LANG in another set.
+    taken.push(block("NULL", &["BEGIN SELECT LENGTH(RPAD(CASE WHEN K = 'AB'", "THEN :SP:SI END || K, 9000)) INTO :N", "FROM CBL_LONGCMP; END;"], None));
+    let given = block("NULL-GIVEN", &["BEGIN SELECT LENGTH(RPAD(CASE WHEN K = 'AB'", "THEN :SP:SI END || K, 9000)) INTO :N", "FROM CBL_LONGCMP; :SP:SI := 'X'; END;"], None);
+    let subquery = "a subquery which gives it on";
+    let not_taken: [(Block, &str); 7] = [
+        (block("COMPARED", &[count, "WHERE :SP || 'X ' = :SQ || 'X'; END;"], None), "a longer text which is itself compared"),
+        (block("COMPARED-UPPER", &[count, "WHERE UPPER(:SP || 'X ') = :SQ || 'X'; END;"], None), "a longer text which is itself compared"),
+        (block("MERGE", &["BEGIN MERGE INTO CBL_LONGCMP T USING (SELECT", ":SP C FROM DUAL) S ON (T.K = S.C)", "WHEN MATCHED THEN UPDATE", "SET V = LENGTH(RPAD(S.C, 32100));", "SELECT TO_NUMBER(V) INTO :N FROM CBL_LONGCMP;", "UPDATE CBL_LONGCMP SET V = 'AB'; END;"], None), subquery),
+        (block("FROM", &["BEGIN SELECT COUNT(*) INTO :N FROM (SELECT", ":SP || 'X' C FROM DUAL) WHERE ROWNUM = 1; END;"], None), subquery),
+        (block("JOIN-USING", &["BEGIN SELECT COUNT(*) INTO :N FROM (SELECT", ":SP || 'X ' C FROM DUAL) A JOIN (SELECT", ":SP || 'X' C FROM DUAL) B USING (C); END;"], None), subquery),
+        (block("ANY-VALUE", &["BEGIN SELECT COUNT(*) INTO :N FROM CBL_LONGCMP", "HAVING MAX(K) = ANY_VALUE(:SP || 'X'); END;"], None), "ANY_VALUE( )"),
+        (block("DUMP", &["BEGIN SELECT TO_NUMBER(REGEXP_SUBSTR(DUMP(", ":SP || 'X'), '[0-9]+')) INTO :N FROM DUAL; END;"], None), "DUMP( )"),
+    ];
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-longcmp-{}", std::process::id()));
+    let mut wrong = Vec::new();
+    for (set, at) in database_of_each_set() {
+        let work = work.join(set);
+        fs::create_dir_all(&work).unwrap();
+        let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
+        db.connect("COBALTITE", "COBALTITE", None).unwrap_or_else(|e| panic!("COBALTITE/COBALTITE, which tools/oracle-db.sh makes: {e:?}"));
+        let _ = db.execute(&"DROP TABLE CBL_LONGCMP".into(), &mut []);
+        db.execute(&"CREATE TABLE CBL_LONGCMP (K CHAR(10), V VARCHAR2(10), L CLOB)".into(), &mut []).unwrap();
+        db.execute(&"INSERT INTO CBL_LONGCMP VALUES ('AB', 'AB', NULL)".into(), &mut []).unwrap();
+        db.commit().unwrap();
+        let mut programs = vec![(set, 10), (set, 4001), (set, 32000)];
+        if set == "AL32UTF8" {
+            programs.push(("US7ASCII", 1500));
+        }
+        for (client, n) in programs {
+            let data = [
+                "01 N PIC S9(9) COMP-5.".to_string(),
+                "01 SI PIC S9(4) COMP-5 VALUE -1.".to_string(),
+                "01 SHOWN PIC -9(9).".to_string(),
+                "01 CODE PIC -9(9).".to_string(),
+                format!("01 NM PIC X({n}) VALUE ALL \"A\"."),
+                format!("01 SP PIC X({n}) VALUE \"AB\"."),
+                format!("01 SQ PIC X({n}) VALUE \"AB\"."),
+            ];
+            let data: Vec<&str> = data.iter().map(String::as_str).collect();
+            let statements = |blocks: &[&Block]| {
+                let mut statements = Vec::new();
+                for (name, lines, _) in blocks {
+                    statements.push("    MOVE -1 TO N. EXEC SQL EXECUTE".to_string());
+                    statements.extend(lines.iter().map(|l| format!("    {}", l.replace("{n}", &n.to_string()))));
+                    statements.push("    END-EXEC. MOVE SQLCODE TO CODE. MOVE N TO SHOWN.".to_string());
+                    statements.push(format!("    DISPLAY \"{name}\" CODE SHOWN."));
+                }
+                statements.push("    EXEC SQL ROLLBACK END-EXEC.".to_string());
+                statements
+            };
+            // An error is what the translator or javac says, so that one form does not hide the others.
+            let way = |name: &str, blocks: &[&Block], java: bool| try_at_a_database(client, &at, &format!("longcmp{n}-{name}"), &data, &statements(blocks), &["PICX=CHARF"], java, &work);
+            let mut both: Vec<&Block> = taken.iter().collect();
+            if n == 10 {
+                both.extend(not_taken.iter().map(|(b, _)| b));
+            }
+            if client == set {
+                both.push(&given);
+            }
+            // Programs of a few blocks each.
+            for (part, blocks) in both.chunks(12).enumerate() {
+                let [run, java] = [false, true].map(|java| way(&format!("taken{part}"), blocks, java).map_or_else(|e| e, |o| shown(&o)));
+                for (name, _, shows) in blocks {
+                    if let Some(shows) = shows {
+                        let line = format!("{name} {:09} {shows:09}", 0);
+                        if !run.lines().any(|l| l == line) {
+                            wrong.push(format!("{set} {client} {n}, run does not show {line}"));
+                        }
+                    }
+                }
+                if run != java || !run.starts_with("exit Some(0)") {
+                    let differ: Vec<String> = run.lines().zip(java.lines()).filter(|(a, b)| a != b).map(|(a, b)| format!("  {a} | {b}")).collect();
+                    wrong.push(format!("{set} {client} {n}, run | Java:\n{}\nrun\n{run}\nJava\n{java}", differ.join("\n")));
+                }
+            }
+            if n == 10 {
+                continue;
+            }
+            let others: Vec<&Block> = not_taken.iter().map(|(b, _)| b).collect();
+            eprintln!("what run gives for the forms which Java refuses, {set}, NLS_LANG {client}, {n} bytes:\n{}", way("others", &others, false).map_or_else(|e| e, |o| shown(&o)));
+            // One size of each kind is enough, as each is a program of its own.
+            if n == 32000 {
+                continue;
+            }
+            for (b, form) in &not_taken {
+                let o = match way(&b.0, &[b], true) {
+                    Ok(o) => o,
+                    Err(e) => {
+                        wrong.push(format!("{set} {client} {n}, {}: {e}", b.0));
+                        continue;
+                    }
+                };
+                // With NLS_LANG in another set these three are refused before that, in run too (USQ051): USING ( and ANY_VALUE ( are read as calls, which may give
+                // the host variable a value.
+                let why = if client != set && ["MERGE", "JOIN-USING", "ANY-VALUE"].contains(&b.0.as_str()) {
+                    "(USQ051 unspecified.sql.block-charf-longer, ".to_string()
+                } else {
+                    format!("which has || or a function such as RPAD or UPPER, here in {form}: it is not known that Java")
+                };
+                if o.status.success() || o.stdout != b"BEFORE\n" || !String::from_utf8_lossy(&o.stderr).contains(&why) {
+                    wrong.push(format!("{set} {client} {n}, {} is not refused for {form}\n{}", b.0, shown(&o)));
+                }
+            }
+        }
+        db.execute(&"DROP TABLE CBL_LONGCMP".into(), &mut []).unwrap();
+        db.disconnect().unwrap();
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// An element of a host table which a block only gives values, and which is NULL after it: a value which is too long leaves NULL in a new element of
+/// a PL/SQL table where a handler goes on, and Java, which has the host table as such a table, cannot tell it from a NULL which the block gives, while run
+/// keeps the value of the host variable. So Java refuses it after a block with an exception handler (PL/SQL Language Reference 19, "Exception
+/// Handler"), for texts, CHARF and RAW, whatever made it NULL; not for numbers, of which no element is made then, not after a block which
+/// only declares an exception, and not for a table which the driver binds itself, as run does: at a database in AL32UTF8 one of texts whose only place gets
+/// a value (`asLocal` of CobolDatabase.java).
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn an_element_which_is_null_after_a_block_with_a_handler_in_java() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-null-given-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let data = [
+        "01 TS.",
+        "   05 V PIC X(4) OCCURS 2 VALUE \"AB\".",
+        "   05 R PIC X(4) OCCURS 2 VALUE \"RSTU\".",
+        "    EXEC SQL VAR R IS RAW(4) END-EXEC.",
+        "   05 X PIC S9(4) COMP-5 OCCURS 2 VALUE 3.",
+        "01 IX.",
+        "   05 I PIC S9(4) COMP-5 OCCURS 2 VALUE 0.",
+        "01 CODE PIC -9(6).",
+        "01 A PIC -9(4).",
+    ];
+    // What is displayed of the element: a text, the bytes of a RAW, a number.
+    let text = "DISPLAY CODE \" \" V(1) I(1).";
+    let raw = "DISPLAY CODE \" \" R(1) I(1).";
+    let number = "MOVE X(1) TO A. DISPLAY CODE \" \" A.";
+    let handler = "EXCEPTION WHEN OTHERS THEN NULL; END;";
+    let varchar2 = "PICX=VARCHAR2";
+    let charf = "PICX=CHARF";
+    let own: &[&str] = &["AL32UTF8", "JA16SJIS"];
+    let (bytes, none) = (&own[1..], &own[..0]);
+    // The name, the option, the lines of the block, what is displayed, and the sets of the databases at which Java refuses it.
+    let cases: [(&str, &str, [&str; 3], &str, &[&str]); 11] = [
+        ("text-null", varchar2, ["BEGIN", ":V:I(1) := NULL;", handler], text, bytes),
+        ("text-long", varchar2, ["BEGIN", ":V:I(1) := RPAD('A', 32767, 'A');", handler], text, bytes),
+        ("text-two", varchar2, ["BEGIN :V:I(2) := 'X';", ":V:I(1) := NULL;", handler], text, own),
+        ("number-two", varchar2, ["BEGIN :X(2) := 5;", ":X(1) := TO_NUMBER('A');", handler], number, none),
+        ("charf-long", charf, ["BEGIN", ":V:I(1) := 'ABCDEF';", handler], text, own),
+        ("charf-null", charf, ["BEGIN", ":V:I(1) := NULL;", handler], text, own),
+        ("raw-null", varchar2, ["BEGIN", ":R:I(1) := NULL;", handler], raw, own),
+        ("number-long", varchar2, ["BEGIN", ":X(1) := TO_NUMBER('A');", handler], number, none),
+        ("text-declared", varchar2, ["DECLARE E EXCEPTION; BEGIN", ":V:I(1) := NULL;", "END;"], text, none),
+        ("charf-declared", charf, ["DECLARE E EXCEPTION; BEGIN", ":V:I(1) := NULL;", "END;"], text, none),
+        ("raw-declared", varchar2, ["DECLARE E EXCEPTION; BEGIN", ":R:I(1) := NULL;", "END;"], raw, none),
+    ];
+    let mut wrong = Vec::new();
+    for (set, at) in database_of_each_set() {
+        for (name, option, block, display, refused) in &cases {
+            let mut statements = vec!["    EXEC SQL EXECUTE".to_string()];
+            statements.extend(block.iter().map(|l| format!("    {l}")));
+            statements.push("    END-EXEC. MOVE SQLCODE TO CODE.".to_string());
+            statements.push(format!("    {display}"));
+            let [run, java] = [false, true].map(|java| at_a_database(set, &at, &format!("null-{name}"), &data, &statements, &[*option], java, &work));
+            if !run.status.success() {
+                wrong.push(format!("{set} {name}, run\n{}", shown(&run)));
+            }
+            let why = "which is NULL after a block of PL/SQL with an exception handler";
+            let refused = refused.contains(&set);
+            let right = if refused { !java.status.success() && java.stdout == b"BEFORE\n" && String::from_utf8_lossy(&java.stderr).contains(why) } else { shown(&java) == shown(&run) };
+            if !right {
+                wrong.push(format!("{set} {name}, refused {refused}: run\n{}\nJava\n{}", shown(&run), shown(&java)));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
     let _ = fs::remove_dir_all(&work);
 }
 

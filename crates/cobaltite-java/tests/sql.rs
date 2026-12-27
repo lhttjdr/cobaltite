@@ -34,6 +34,7 @@ const NOT_YET: &[(&str, &str)] = &[
     ("open_esql_through_odbc_without_a_driver_bcj1764777205979", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
     ("connect_through_odbc_bcj1764777205979", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
     ("sqlcode_of_the_driver_through_odbc_fne1742952527671", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
+    ("fetch_without_into_through_odbc_hrdbrhesql0i", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
     ("select_into_and_cursors_through_odbc_hrdbrhsqlo0b", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
     ("nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
     ("autocommit_through_odbc_hrdbrhsqlo06", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
@@ -1240,11 +1241,146 @@ fn a_text_bind_in_sql_of_a_block_in_java_t0626() {
         "slots 1In 2In 1Empty 2Empty 1Out 2Out",
         "columns 7 14 19 19 21 1",
         "SELECT NVL(CAST(:1 AS CHAR(1200 BYTE)), :E1) || :2 FROM T",
-        "NOT NOT OPERAND OPERAND OPERAND OPERAND WITHIN WITHIN WITHIN WITHIN NOT WITHIN NOT NOT NOT",
+        "NOT NOT OPERAND OPERAND OPERAND OPERAND WITHIN WITHIN OTHER OTHER NOT OTHER NOT NOT NOT OPERAND OTHER OTHER NOT OTHER",
     ];
     assert_eq!(shown.lines().collect::<Vec<_>>(), expected);
     let _ = std::fs::remove_dir_all(&folder);
 }
+
+/// A CHARF is a CHAR in a statement of SQL of a block, which a CHAR is compared with blank-padded, while NVL gives a VARCHAR2 (Pro*COBOL Programmer's
+/// Guide 10.2, 4-23; SQL Language Reference 23, "Blank-Padded and Nonpadded Comparison Semantics", "NVL"). So one which run binds as more than 4000 bytes is
+/// in an NVL only in a longer text, not where it is itself compared; and every form of a statement which is not one of those checked at a database
+/// (`a_charf_in_a_block_which_makes_a_longer_text_is_compared_blank_padded` of cobaltite-cli) is refused with its name. A short one, or a statement
+/// which makes no longer text, is in any form.
+///
+/// And which blocks have an exception handler, for the elements of a host table which come back NULL: not one which only declares an exception (PL/SQL
+/// Language Reference 19, "Exception Handler", "Exception Declaration"), and not a table of numbers.
+#[test]
+fn a_charf_in_sql_of_a_block_in_java_stays_a_char_where_it_is_compared() {
+    let block = |text: &str| format!("BEGIN {text}; END;");
+    let refused = |form: &str| {
+        format!(
+            "not supported in Java yet: the CHARF of the bind variable 1, which run binds as one of more than 4000 bytes, in a statement of SQL of a block of PL/SQL which has || or a function such as \
+             RPAD or UPPER, here in {form}: it is not known that Java, whose block has the value in a variable of its own, gives the same there. If the host variable has more than 4000 bytes, give its value to \
+             a variable which the block declares, as long as the host variable, such as V CHAR(5000) := :A for a PIC X(5000), and use that in the statement. Else run the program with \
+             `cobaltite run`, or with NLS_LANG in the character set of the database"
+        )
+    };
+    // The block, and what it is with a CHARF whose value may have less than 4000 bytes (CHAR) and with one which has more (OWN).
+    let taken = [
+        ("SELECT COUNT(*) INTO :2 FROM T WHERE K = :1 AND LENGTH(:1 || 'X') > 0", "SELECT COUNT(*) INTO Q2 FROM T WHERE K = Q1 AND LENGTH(NVL(Q1, :e1) || 'X') > 0"),
+        ("SELECT COUNT(*) INTO :2 FROM T WHERE K IN ('Z', :1) AND LENGTH(:1 || 'X') > 0", "SELECT COUNT(*) INTO Q2 FROM T WHERE K IN ('Z', Q1) AND LENGTH(NVL(Q1, :e1) || 'X') > 0"),
+        ("SELECT COUNT(CASE K WHEN :1 THEN 1 END) + LENGTH(:1 || 'X') INTO :2 FROM T", "SELECT COUNT(CASE K WHEN Q1 THEN 1 END) + LENGTH(NVL(Q1, :e1) || 'X') INTO Q2 FROM T"),
+        ("SELECT COUNT(*) INTO :2 FROM T WHERE K BETWEEN 'A' AND :1 AND V || 'X' = 'AX'", "SELECT COUNT(*) INTO Q2 FROM T WHERE K BETWEEN 'A' AND Q1 AND V || 'X' = 'AX'"),
+        ("UPDATE T SET V = SUBSTR(:1 || 'X', 1, 2) WHERE K = :1", "UPDATE T SET V = SUBSTR(NVL(Q1, :e1) || 'X', 1, 2) WHERE K = Q1"),
+        ("UPDATE T SET V = :1 || 'X' WHERE K = 'A'", "UPDATE T SET V = NVL(Q1, :e1) || 'X' WHERE K = 'A'"),
+        ("SELECT DUMP(:1), LENGTH(:1 || 'X') INTO :2, :3 FROM T", "SELECT DUMP(Q1), LENGTH(NVL(Q1, :e1) || 'X') INTO Q2, Q3 FROM T"),
+        ("SELECT :1, LENGTH(RPAD(A, 9)) INTO :2, :3 FROM T GROUP BY :1", "SELECT Q1, LENGTH(RPAD(A, 9)) INTO Q2, Q3 FROM T GROUP BY Q1"),
+        ("DELETE FROM T WHERE K = UPPER(:1)", "DELETE FROM T WHERE K = UPPER(Q1)"),
+        ("INSERT INTO T VALUES (UPPER(:1))", "INSERT INTO T VALUES (UPPER(NVL(Q1, :e1)))"),
+        ("SELECT CONCAT(:1, 'X') INTO :2 FROM T", "SELECT CONCAT(NVL(Q1, :e1), 'X') INTO Q2 FROM T"),
+        ("SELECT CASE WHEN A = 1 THEN :1 ELSE B END || 'X' INTO :2 FROM T", "SELECT CASE WHEN A = 1 THEN NVL(Q1, :e1) ELSE B END || 'X' INTO Q2 FROM T"),
+        ("SELECT RPAD(CASE WHEN K = :1 THEN :1 END, 9) INTO :2 FROM T", "SELECT RPAD(CASE WHEN K = Q1 THEN NVL(Q1, :e1) END, 9) INTO Q2 FROM T"),
+        ("SELECT COUNT(*) INTO :2 FROM (SELECT V || 'X' C FROM T WHERE K = :1)", "SELECT COUNT(*) INTO Q2 FROM (SELECT V || 'X' C FROM T WHERE K = Q1)"),
+        // The rows are compared without blanks, whatever the type.
+        ("SELECT DISTINCT :1 || 'X' INTO :2 FROM T", "SELECT DISTINCT NVL(Q1, :e1) || 'X' INTO Q2 FROM T"),
+        ("SELECT COUNT(DISTINCT CASE WHEN A = 1 THEN :1 || 'X' ELSE K || 'X' END) INTO :2 FROM T", "SELECT COUNT(DISTINCT CASE WHEN A = 1 THEN NVL(Q1, :e1) || 'X' ELSE K || 'X' END) INTO Q2 FROM T"),
+        ("SELECT COUNT(DISTINCT UPPER(:1)) INTO :2 FROM T", "SELECT COUNT(DISTINCT UPPER(Q1)) INTO Q2 FROM T"),
+        ("SELECT COUNT(*) INTO :2 FROM T GROUP BY :1 || K", "SELECT COUNT(*) INTO Q2 FROM T GROUP BY NVL(Q1, :e1) || K"),
+        ("SELECT K INTO :2 FROM T ORDER BY UPPER(:1)", "SELECT K INTO Q2 FROM T ORDER BY UPPER(NVL(Q1, :e1))"),
+        ("SELECT K || :1 C BULK COLLECT INTO :2 FROM T ORDER BY C", "SELECT K || NVL(Q1, :e1) C BULK COLLECT INTO Q2 FROM T ORDER BY C"),
+        ("SELECT :1 || 'X' BULK COLLECT INTO :2 FROM T UNION SELECT K FROM T", "SELECT NVL(Q1, :e1) || 'X' BULK COLLECT INTO Q2 FROM T UNION SELECT K FROM T"),
+        ("SELECT DISTINCT RPAD(:1, 9) INTO :2 FROM T", "SELECT DISTINCT RPAD(NVL(Q1, :e1), 9) INTO Q2 FROM T"),
+        ("SELECT LENGTH(:1 || 'X') INTO :2 FROM T ORDER BY K", "SELECT LENGTH(NVL(Q1, :e1) || 'X') INTO Q2 FROM T ORDER BY K"),
+        // No longer text: in any form.
+        ("MERGE INTO T USING (SELECT :1 C FROM DUAL) S ON (T.K = S.C) WHEN MATCHED THEN UPDATE SET N = 1", "MERGE INTO T USING (SELECT Q1 C FROM DUAL) S ON (T.K = S.C) WHEN MATCHED THEN UPDATE SET N = 1"),
+        ("SELECT COALESCE(:1, K) INTO :2 FROM T", "SELECT COALESCE(Q1, K) INTO Q2 FROM T"),
+    ];
+    let (compared, subquery) = ("a longer text which is itself compared", "a subquery which gives it on");
+    let not_taken = [
+        ("SELECT COUNT(*) INTO :2 FROM T WHERE K || 'X' = :1 || 'X'", compared),
+        ("SELECT COUNT(*) INTO :2 FROM T WHERE K BETWEEN 'A' AND UPPER(:1 || 'X')", compared),
+        ("SELECT COUNT(*) INTO :2 FROM T WHERE K IN ('Z', CONCAT(:1, 'X'))", compared),
+        ("SELECT COUNT(*) INTO :2 FROM (SELECT :1 C FROM DUAL) X, T WHERE K = C AND LENGTH(C || 'X') > 0", subquery),
+        ("SELECT COUNT(*) INTO :2 FROM (SELECT :1 || 'X' C FROM DUAL) WHERE ROWNUM = 1", subquery),
+        ("MERGE INTO T USING (SELECT :1 C FROM DUAL) S ON (T.K = S.C) WHEN MATCHED THEN UPDATE SET N = LENGTH(RPAD(S.C, 5000))", subquery),
+        ("MERGE INTO T USING (SELECT :1 || 'X' C FROM DUAL) S ON (T.K = S.C) WHEN MATCHED THEN UPDATE SET N = 1", subquery),
+        ("SELECT COUNT(*) INTO :2 FROM T, LATERAL (SELECT :1 || 'X' C FROM DUAL) S", subquery),
+        ("SELECT COUNT(*) INTO :2 FROM T CROSS APPLY (SELECT :1 || 'X' C FROM DUAL) S", subquery),
+        ("SELECT COUNT(*) INTO :2 FROM T JOIN (SELECT :1 || 'X' K FROM DUAL) X USING (K)", subquery),
+        ("SELECT COUNT(*) INTO :2 FROM T NATURAL JOIN (SELECT :1 || 'X' K FROM DUAL) X", subquery),
+        ("WITH S AS (SELECT :1 || 'X' K FROM DUAL) SELECT COUNT(*) INTO :2 FROM S", subquery),
+        ("SELECT COUNT(*) INTO :2 FROM (VALUES (:1 || 'X')) S (K)", "VALUES in FROM"),
+        ("SELECT COUNT(*) INTO :2 FROM T HAVING MAX(K) = ANY_VALUE(:1 || 'X')", "ANY_VALUE( )"),
+        ("SELECT COALESCE(:1, K) || 'X' INTO :2 FROM T", "COALESCE( )"),
+        ("SELECT NULLIF(:1 || 'X', K) INTO :2 FROM T", "NULLIF( )"),
+        ("SELECT DUMP(:1 || 'X') INTO :2 FROM T", "DUMP( )"),
+        ("SELECT PKG.UPPER(:1) || 'X' INTO :2 FROM T", "a function with a dot in its name"),
+        ("SELECT \"f\"(:1 || 'X') INTO :2 FROM T", "a function with its name in quotes"),
+        ("SELECT :1 || 'X' COLLATE BINARY_CI INTO :2 FROM T", "an expression with COLLATE"),
+    ];
+    let mut blocks = Vec::new();
+    let mut expected = Vec::new();
+    for (text, sent) in taken {
+        blocks.push(block(text));
+        expected.extend([block(sent), block(sent)]);
+    }
+    for (text, form) in not_taken {
+        blocks.push(block(text));
+        expected.extend([refused(form), refused(form)]);
+    }
+    // A dynamic statement: a bind of the client, or the variable of the block where that has the size.
+    blocks.push(block("EXECUTE IMMEDIATE S INTO :2 USING :1"));
+    expected.extend([block("EXECUTE IMMEDIATE S INTO Q2 USING :d1"), block("EXECUTE IMMEDIATE S INTO Q2 USING Q1")]);
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("stays-char-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("StaysChar.java"), STAYS_CHAR_PROBE).unwrap();
+    javac(&folder, &["StaysChar.java".to_string()], Some(runtime()));
+    let separator = if cfg!(windows) { ";" } else { ":" };
+    let out = Command::new("java")
+        .arg("-cp")
+        .arg(format!("{}{separator}{}", folder.display(), runtime().display()))
+        .arg("StaysChar")
+        .args(&blocks)
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
+    // A handler, only a declaration, one of an inner block, a table of numbers, one of RAW, and one after conditional compilation.
+    expected.push("handled true false true false true true".to_string());
+    assert_eq!(shown.lines().collect::<Vec<_>>(), expected);
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// The probe of `a_charf_in_sql_of_a_block_in_java_stays_a_char_where_it_is_compared`.
+const STAYS_CHAR_PROBE: &str = r#"import java.util.List;
+
+public class StaysChar {
+    static boolean handled(String text, String kind, String type) throws Exception {
+        return CobolDatabase.wrappedTables(text, List.of(kind), false, k -> 4, k -> type).text().contains("COBALTITE_N1");
+    }
+
+    public static void main(String[] a) throws Exception {
+        for (String text : a) {
+            for (CobolDatabase.InBlock as : List.of(CobolDatabase.InBlock.CHAR, CobolDatabase.InBlock.OWN)) {
+                try {
+                    CobolDatabase.Wrapped w = CobolDatabase.wrappedLongs(text, List.of("Text", "Text", "Text"), k -> null, k -> k == 1 ? as : CobolDatabase.InBlock.SHORT);
+                    String sent = w.text();
+                    System.out.println(sent.substring(w.prefix(), sent.indexOf(" :o1 := ")));
+                } catch (CobolDatabase.Failed f) {
+                    System.out.println(f.getMessage());
+                }
+            }
+        }
+        String with = "BEGIN :1(1) := 'A'; EXCEPTION WHEN OTHERS THEN NULL; END;";
+        System.out.println("handled " + handled(with, "PlainTable", " VARCHAR2(4 BYTE)")
+                + " " + handled("DECLARE E EXCEPTION; BEGIN :1(1) := 'A'; END;", "PlainTable", " VARCHAR2(4 BYTE)")
+                + " " + handled("DECLARE E EXCEPTION; BEGIN BEGIN :1(1) := 'A'; EXCEPTION WHEN E THEN NULL; END; END;", "CharPlain", " CHAR(4 BYTE)")
+                + " " + handled(with, "PlainTable", " NUMBER") + " " + handled(with, "RawTable", null)
+                + " " + handled("BEGIN :1(1) := 'A'; EXCEPTION $IF TRUE $THEN WHEN OTHERS THEN NULL; $END END;", "PlainTable", " VARCHAR2(4 BYTE)"));
+    }
+}
+"#;
 
 /// The probe of `a_text_bind_in_sql_of_a_block_in_java_t0626`.
 const WIDENED_PROBE: &str = r#"import java.util.List;
@@ -1323,8 +1459,13 @@ public class Widened {
                 "SELECT 1 FROM T WHERE C IN (:1 || 'x', 'y')",
                 "SELECT 1 FROM T WHERE C = UPPER(:1)",
                 "SELECT A || 'x' FROM T WHERE C = :1 AND D = 'y'",
-                "SELECT LISTAGG(C, :1) WITHIN GROUP (ORDER BY C) FROM T")) {
-            how.append(how.length() == 0 ? "" : " ").append(CobolDatabase.lengthens(text, 1));
+                "SELECT LISTAGG(C, :1) WITHIN GROUP (ORDER BY C) FROM T",
+                "UPDATE T SET B = 1, C = :1 || 'x' WHERE B = 2",
+                "SELECT 1 FROM T WHERE C BETWEEN 'a' AND :1 || 'x'",
+                "SELECT NULLIF(MAX(:1 || 'x'), C) FROM T",
+                "SELECT CASE C WHEN :1 THEN 'a' || B END FROM T",
+                "SELECT CASE C WHEN :1 || 'x' THEN 1 END FROM T")) {
+            how.append(how.length() == 0 ? "" : " ").append(CobolDatabase.inText(text, 1).how());
         }
         System.out.println(how);
     }

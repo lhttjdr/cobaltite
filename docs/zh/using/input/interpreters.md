@@ -120,9 +120,25 @@ plsql = "interpreter"
         - Java 在查询、INSERT、宿主表和 RETURNING 中，以及对 ANSI 描述符或 SQLDA 的项（包括 NULL），用相同的大小绑定。
         - 在 PL/SQL 块内的 SQL 语句中，Java 把文本放在块的变量里，PL/SQL 按其值绑定该变量。语句含有 `||` 或 RPAD、REPLACE 等函数时，Java 把它与一个 32764 字节绑定的空文本一起放进 NVL，使该语句具有同样的上限（T0626）。
         - 块中的动态语句也通过 `EXECUTE IMMEDIATE` 或 `OPEN` 的 `USING` 得到绑定的大小。Java 在那里绑定宿主变量本身（T0626）。
+        - CHARF 在两者中都保持为 CHAR，因此与 CHAR 比较时补空格（SQL Language Reference 23，"Blank-Padded and Nonpadded Comparison Semantics"），而 NVL 会给出 VARCHAR2：Java 只在它是较长文本的操作数时把它放进 NVL，在它自身被比较时不放。
         - NLS_LANG 和数据库都是 AL32UTF8 时，块外的 SQL 对 1001 到 2000 字节、不是有效 UTF-8 的 CHARF（Java 把它放进到 CHAR 的 CAST 中发送）也这样做。
-        - Java 尚未做到，并在执行任何内容之前拒绝（T0626）：这样的 CHARF 位于产生较长文本的表达式中的其他函数或 CASE 内，或其 `||` 被比较；以及在块中，`GROUP BY`（或带 `DISTINCT` 的 `ORDER BY`）里的文本同时出现在产生较长文本的语句的其他位置；以及可能产生较长文本的动态语句的 `USING` 中的文本，如果块可能给它赋值。
-        - 测试：`the_declared_size_of_a_text_bind_t0623` 和 `a_text_bind_in_sql_of_a_block_t0626`（tests/oracle.rs），`a_text_bind_in_sql_of_a_block_in_java_t0626`（cobaltite-java）。
+        - Java 尚未做到，并在执行任何内容之前拒绝（T0626）：在块外，这样的 CHARF 位于产生较长文本的表达式中的其他函数或 CASE 内，或其形式不在下面的列表中；在块中，`GROUP BY`（或带 `DISTINCT` 的 `ORDER BY`）里的文本同时出现在产生较长文本的语句的其他位置；以及可能产生较长文本的动态语句的 `USING` 中的文本，如果块可能给它赋值。
+        - Java 还会在块之前拒绝：使用 `PICX=CHARF` 时，run 绑定为超过 4000 字节的宿主变量，位于块中含有 `||` 或 RPAD、UPPER 等函数的 SQL 语句内，而其形式不在下面的列表中。无法确定 Java 在那里给出的结果与 run 相同。
+          - 受影响的程序：超过 4000 字节的 `PIC X`；NLS_LANG 与数据库字符集不同时，按 run 的计算方法（见上）超过 4000 字节的也受影响，例如 US7ASCII 和 AL32UTF8 数据库下的 1334 字节。更短的不受影响。
+          - 消息："not supported in Java yet: the CHARF of the bind variable 1, which run binds as one of more than 4000 bytes, in a statement of SQL of a block of PL/SQL which has || or a function such as RPAD or UPPER, here in …"，后面是该形式和解决办法。
+          - 接受：变量本身，无论被比较还是作为值；作为值的 `||` 和 CONCAT（查询带 UNION、DISTINCT、GROUP BY 或 ORDER BY 时也接受），但不能被比较；CASE；以及函数 `ASCIISTR`、`CONVERT`、`LPAD`、`LTRIM`、`NVL`、`REGEXP_REPLACE`、`REGEXP_SUBSTR`、`REPLACE`、`RPAD`、`RTRIM`、`SUBSTR`、`SUBSTRB`、`TRANSLATE`、`TRIM`、`INITCAP`、`LOWER`、`UPPER`、`COUNT`、`INSTR`、`LENGTH`、`LENGTHB`；以及对变量本身的 `DUMP`。
+          - 拒绝的例子：`K = :A || 'X'`；把值传出去的子查询（`FROM (SELECT :A …)`、MERGE 的 `USING`、LATERAL、APPLY、WITH），即使结果本来正确；其他所有函数，例如 COALESCE 或 MAX；COLLATE。
+          - 宿主变量超过 4000 字节时的解决办法：把值赋给块中声明的、与宿主变量一样长的变量，这里是 `PIC X(5000)`。更短的宿主变量不能这样做，因为用这种变量得到的文本上限是 4000 字节，RPAD 会不给消息就截断：
+
+          ```sql
+          DECLARE V CHAR(5000) := :A;
+          BEGIN
+            SELECT COUNT(*) INTO :N FROM T WHERE K || 'X' = V || 'X';
+          END;
+          ```
+
+          - 更短的宿主变量的解决办法：`cobaltite run`，它也适用于更长的；或把 NLS_LANG 设为数据库字符集。
+        - 测试：`the_declared_size_of_a_text_bind_t0623` 和 `a_text_bind_in_sql_of_a_block_t0626`（tests/oracle.rs），`a_text_bind_in_sql_of_a_block_in_java_t0626`（cobaltite-java）；关于比较：`a_charf_in_a_block_which_makes_a_longer_text_is_compared_blank_padded` 和 `a_charf_in_sql_of_a_block_in_java_stays_a_char_where_it_is_compared`。
       - 测试：`a_shared_cursor_with_binds_of_other_lengths_t0605` 和 `a_text_in_the_set_of_the_database_t0605`（tests/oracle.rs；后者在 AL32UTF8 和 JA16SJIS 的数据库上使用一、二、三字节的字符）。
       - 测试：`a_text_bind_sized_to_its_value_guid_2a4c92cd`（tests/oracle.rs，在 Oracle Database Free 23.26.4 上以 US7ASCII 的 NLS_LANG 实测）；`a_text_bind_is_sized_to_its_value_guid_2a4c92cd`（cobaltite-description）和 Java 的探测检查这些大小。
     - 过程给出的值超过 PL/SQL 所有字节数的 CALL，在其值返回之前作为不支持拒绝（DPI-1037 和 ORA-01406）。run 和 Java 相同；这不是策略的点（在默认级别和 `unguaranteed` 下测试；T0533，测试 `a_text_bind_cut_usq056_with_the_database_t0506`，tests/oracle.rs）。

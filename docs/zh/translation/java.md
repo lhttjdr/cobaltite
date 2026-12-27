@@ -113,7 +113,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
     - 唯一的使用处得到值时，以及块整体使用该表（需要参数的类型）时，由驱动绑定表本身。只作为 INTO 的目标整体使用（如 `FETCH ... BULK COLLECT INTO`）、又在别处被读取的表是局部表。
   - 块中 RAW、VARRAW 或 LONG VARRAW 的宿主表在任何数据库上都是 `RAW(32767)` 的局部表，其元素的十六进制字符放在三个绑定的表中（第三个用于第 32767 个字节），因为驱动只绑定数字和文本的 PL/SQL 表（T0656；[证据](../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)）。整体使用它的块在执行之前被拒绝，`run` 则执行（`a_host_table_of_raw_in_a_block_t0656`）。
   - 块只给元素赋值时，不向这样的局部表（文本或 RAW）送入任何内容：此时 Oracle 把表作为 OUT，最后一个得到值的元素之前的元素返回 NULL，与 `run` 相同（`a_host_table_which_a_block_only_gives_values_t0656`）。
-    - 对元素来说过长的值，在块的异常处理程序继续执行时，会在局部表中留下 NULL，而 `run` 中宿主变量保持原样。因此，带异常处理程序的块执行后，元素为 NULL 时 Java 在块执行后拒绝，数字的表除外（`the_interpreter_binds_a_charf_as_the_database_does_guid_c6e97cc3`）。
+    - 对元素来说过长的值，在块的异常处理程序继续执行时，会在局部表中留下 NULL，而 `run` 中宿主变量保持原样。因此，带异常处理程序的块执行后，元素为 NULL 时，无论由什么造成，Java 都在块执行后拒绝，数字的表和由驱动绑定的表除外。只声明异常的块没有处理程序（`an_element_which_is_null_after_a_block_with_a_handler_in_java`、`the_interpreter_binds_a_charf_as_the_database_does_guid_c6e97cc3`）。
   - 对于调用的参数，Java 查明形参的模式，`run` 则不需要（`the_mode_of_a_parameter_by_the_data_dictionary_guid_1f535054`；[证据](../evidence/sql.md#jdbc-parameter-modes)）：
     - 块中声明的子程序：按其声明；
     - 存储的子程序：按 `DBMS_UTILITY.NAME_RESOLVE`（也解析同义词；PL/SQL Packages and Types Reference 19，GUID-4A02342B）找到的对象的 `ALL_ARGUMENTS.IN_OUT`（Database Reference 19，2.72，GUID-1F535054）。块每次执行前为其所有参数只询问一次，且仅在块自身不能说明时询问；结果不保留，因为程序运行期间例程可能被替换；
@@ -167,7 +167,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 **错误消息是驱动的。** 照原样记录，不做修改：
 
 - JDBC 写 `ORA-n: text`、一个空行，然后是错误页面的 URL；OCI 写 `ORA-n: text`，然后是 `Help: ` 和 URL。
-- 所以文本短于约 70 个字符时，`SQLERRMC` 的前 70 个字符不同：JDBC 为 `ORA-00922: missing or invalid option\n\nhttps://docs.oracle.com/error-he`，ODPI-C 为 `ORA-00922: missing or invalid option\nHelp: https://docs.oracle.com/err`。`SQLCODE` 相同。体现这一点的程序是 commit、forupdate、loop、plsql 和 subquery（它们的 `.jdbc.out`）。
+- 所以文本短于约 70 个字符时，`SQLERRMC` 的前 70 个字符不同：JDBC 为 `ORA-00922: missing or invalid option\n\nhttps://docs.oracle.com/error-he`，ODPI-C 为 `ORA-00922: missing or invalid option\nHelp: https://docs.oracle.com/err`。`SQLCODE` 相同。体现这一点的程序是 commit、forupdate、hosttab、loop、plsql 和 subquery（它们的 `.jdbc.out`）。rowidget-delete 的 `.jdbc.out` 是拒绝：驱动在 DELETE 之后不给出 ROWID。
 - ORA-17000 到 ORA-17999 是驱动自身的错误（JDBC Developer's Guide 23，"JDBC Error Messages"），不是数据库的。它们被拒绝，与 ODPI-C 的 DPI- 错误相同。
 
 **取行。** 每次取一行。DATE、RAW、BINARY_FLOAT 和 BINARY_DOUBLE 作为数据库生成的文本取得，与字符宿主变量相同，也与 `cobaltite run` 相同：

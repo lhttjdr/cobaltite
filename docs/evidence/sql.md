@@ -1044,5 +1044,18 @@ No page tells which size the JDBC driver declares for a text bind, or with which
 - **What pages say**: the program declares the size of a bind (OCI Programmer's Guide 19c, GUID-2A4C92CD). NVL gives a VARCHAR2 for character data (SQL Language Reference 23, "NVL"). `||` of a VARCHAR2 is limited to 4000 characters, or 32767 with MAX_STRING_SIZE = EXTENDED ("Concatenation Operator").
 - **Searched**: the JDBC Developer's Guides 19 and 23 for `defineParameterType` (not there) and 32767 (only for the elements of PL/SQL tables); the PL/SQL Language References 19 to 26.
 - **Measured** on Oracle Database Free 23.26.4 (T0623): a local VARCHAR2(32764) of the block with a value of 10 bytes gives the statement a bind of at most 4000 bytes. A host variable in `USING` of a dynamic statement gives it the size of its own bind, and a variable of PL/SQL or a parameter that of its value (T0626).
+- **Comparison**, measured on the same database in AL32UTF8 and JA16SJIS: a local CHAR and a fixed CHAR of the JDBC driver (`setFixedCHAR`) are compared blank-padded with a CHAR; `NVL(Q, :e)` and `COALESCE(Q, :e)` are not. `CASE WHEN :e IS NULL THEN Q END` is, but leaves the limit of 4000 bytes. A local CHAR of 4001 bytes gives the statement the larger limit itself.
+- **Longer texts compared**, measured there with 10, 1500, 4000, 4001 and 32000 bytes: `f || 'X '` equals `f || 'X'` for the fixed CHAR of the driver, and for a local CHAR where it is not limited to 4000 bytes; not for an NVL. DUMP shows 96 and 1. The same holds in CONCAT, UPPER, CASE, a subquery in FROM, LATERAL, APPLY, JOIN USING and NATURAL JOIN.
+- **Rows compared**: UNION, DISTINCT, GROUP BY and ORDER BY do not pad: two such texts, one with a blank more, are two rows with each of the three.
 - **Delimiters**: the delimiter of LISTAGG and the character of SYS_CONNECT_BY_PATH (SQL Language Reference 23) stay as they are, without an NVL.
 - **Tests**: `a_text_bind_in_sql_of_a_block_t0626` (tests/oracle.rs) compares each form in run and Java.
+
+<a id="procobol-fetch-without-into"></a>
+
+## Pro\*COBOL: FETCH without INTO, and Figure 7-2
+
+A FETCH of Pro\*COBOL needs INTO or USING. One drawing shows INTO as optional; it is of the array syntax of DB2 only.
+
+- **FETCH** (Programmer's Guide 19c, 5-11, E-37): "the INTO clause and list of output host variables are part of the FETCH statement". The drawing has no way around INTO and USING, nor has that of FETCH DESCRIPTOR.
+- **Figure 7-2, "Additional Fetch Syntax"** (19c, 7-20; the same in the guides 11.1 to 26): INTO can be left out. It holds only with `DB2_ARRAY=YES` (7-21), an option which is refused. Whoever adds that option has to lift the refusal of FETCH without INTO for it.
+- **Tests**: `two_hyphens_inside_the_name_of_a_cursor_2_2_6` for the refusal; `EXEC ORACLE OPTION (DB2_ARRAY=YES)` is refused in the tests of the options (cobaltite-interp).

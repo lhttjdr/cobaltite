@@ -3565,11 +3565,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         "whether the cursor {name} is still open after {by} depends on the database: the description of the input needs an answer for {}",
                         s.text
                     )),
-                    // Without INTO and USING, such as after a comment took them, the row would be lost.
-                    // BEFORE and AFTER, which get none, are refused below.
-                    Some(_) if s.oracle.is_some() && s.into.is_empty() && s.into_ansi.is_none() && s.into_oracle.is_none() && !matches!(start, Start::Before | Start::After) => {
-                        wrong(format!("the cursor {name} has rows, but this statement does not get any: {}", short(&s.text)))
-                    }
                     // A scrollable cursor of Pro*COBOL (Programmer's Guide 23, 5.6.1.3), by the OCI
                     // which its runtime uses, as the guide points there: rows are numbered from 1,
                     // CURRENT is RELATIVE 0, and a FETCH which does not get its row is NOT FOUND, OER(1403)

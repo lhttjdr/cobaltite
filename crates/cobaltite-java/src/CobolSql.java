@@ -7412,11 +7412,6 @@ final class CobolSql {
                     if (open.endedBy != null) {
                         throw wrong("whether the cursor " + name + " is still open after " + open.endedBy + " depends on the database: the description of the input needs an answer for " + s.text);
                     }
-                    // Without INTO and USING, such as after a comment took them, the row would be lost.
-                    // BEFORE and AFTER, which get none, are refused below.
-                    if (s.oracle != null && s.into.isEmpty() && s.intoAnsi == null && s.intoOracle == null && !start.kind().equals("Before") && !start.kind().equals("After")) {
-                        throw wrong("the cursor " + name + " has rows, but this statement does not get any: " + shortly(s.text));
-                    }
                     // A scrollable cursor of Pro*COBOL (Programmer's Guide 23, 5.6.1.3), by OCI: rows are numbered from 1,
                     // CURRENT is RELATIVE 0, and a FETCH which does not get its row is NOT FOUND (OCI Programmer's Guide 19c,
                     // OCIStmtFetch2). SQLERRD(3) is the largest number of a row which it processed (Pro*C/C++ Programmer's Guide
