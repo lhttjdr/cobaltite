@@ -2032,9 +2032,9 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
             "ROWCOUNT" => Some(Family::Number),
             _ => None,
         },
-        ExprKind::SqlBulkRowcount(_) | ExprKind::SqlBulkExceptionCount | ExprKind::SqlBulkException { .. } => Some(Family::Number),
-        ExprKind::Interval(crate::datetime::Interval::YearMonth(_)) => Some(Family::YearMonth),
-        ExprKind::Interval(crate::datetime::Interval::DaySecond(_)) => Some(Family::DaySecond),
+        ExprKind::SqlBulkRowcount(_) | ExprKind::SqlBulkExceptionCount(_) | ExprKind::SqlBulkException { .. } => Some(Family::Number),
+        ExprKind::Interval(crate::datetime::Interval::YearMonth(_), _) => Some(Family::YearMonth),
+        ExprKind::Interval(crate::datetime::Interval::DaySecond(_), _) => Some(Family::DaySecond),
         ExprKind::AtTimeZone { .. } => Some(Family::Datetime),
         ExprKind::Extract { .. } => Some(Family::Number),
         ExprKind::Unary(Unary::Not, _)
@@ -2672,12 +2672,67 @@ fn match_arguments(sub: &Subprogram, arguments: &[Expr]) -> Result<Vec<Option<us
     Ok(assigned)
 }
 
-/// The text of an argument which Oracle puts in PLS-00363 (measured: '1', 'C', 'Y', '+(1, 2)').
-fn argument_show(m: &Machine, e: &Expr) -> String {
+/// A collection method in an expression, with the expression of its collection and its arguments:
+/// `T.COUNT`, `T.NEXT(1)`, `F().COUNT`.
+fn method_of(m: &Machine, e: &Expr) -> Option<(Expr, Name, Vec<Expr>)> {
+    // A method of what a function returns, which `designate` does not have.
+    let of_function = matches!(&e.kind, ExprKind::Component { base, name } if ["COUNT", "FIRST", "LAST", "LIMIT"].contains(&name.text.as_str())
+        && matches!(&base.kind, ExprKind::Call { name, .. } if m.callables(name).iter().any(|s| s.return_type.as_ref().is_some_and(|t| matches!(m.declared_type(t), Ok((Type::Collection(_), _)))))));
+    if !of_function && !matches!(m.designate(e), Some(composite::Designated::Method { .. })) {
+        return None;
+    }
+    let named = |n: &[Name], arguments: &[Expr]| {
+        let (method, of) = n.split_last()?;
+        Some((Expr { kind: ExprKind::Name(of.to_vec()), at: e.at, parentheses: Vec::new() }, method.clone(), arguments.to_vec()))
+    };
     match &e.kind {
+        ExprKind::Name(n) => named(n, &[]),
+        ExprKind::Call { name, arguments } => named(name, arguments),
+        ExprKind::Component { base, name } => Some(((**base).clone(), name.clone(), Vec::new())),
+        ExprKind::Element { base, arguments } => match &base.kind {
+            ExprKind::Component { base, name } => Some(((**base).clone(), name.clone(), arguments.clone())),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// The text of an argument which Oracle puts in PLS-00363 (each form measured at Oracle Database
+/// Free 23.26.4: '1', 'C', '+(1, 2)', 'F(1)', 'CASE expression', '<expression>' for AND and IN).
+/// `None` for a form which was not measured.
+fn argument_show(m: &Machine, e: &Expr) -> Option<String> {
+    let list = |all: &[Expr]| Some(all.iter().map(|a| argument_show(m, a)).collect::<Option<Vec<_>>>()?.join(", "));
+    let joined = |n: &[Name]| n.iter().map(|x| x.text.as_str()).collect::<Vec<_>>().join(".");
+    // The parentheses around a method are not shown (measured: (T.COUNT) is 'COUNT(T)').
+    if let Some((of, method, arguments)) = method_of(m, e) {
+        let of = argument_show(m, &of)?;
+        return Some(if arguments.is_empty() { format!("{}({of})", method.text) } else { format!("{}({of}, {})", method.text, list(&arguments)?) });
+    }
+    let shown = match &e.kind {
         ExprKind::Number(n) => n.clone(),
+        ExprKind::Text(t) if t.is_empty() => "<null>".into(),
         ExprKind::Text(t) => t.clone(),
-        ExprKind::Name(n) => n.iter().map(|x| x.text.as_str()).collect::<Vec<_>>().join("."),
+        ExprKind::Null => " NULL".into(),
+        ExprKind::Boolean(b) => if *b { "TRUE" } else { "FALSE" }.into(),
+        ExprKind::Bind(b) => format!(":{b}"),
+        // A name which is no variable is a function without arguments.
+        ExprKind::Name(n) if m.find(n).is_some() || matches!(m.designate(e), Some(composite::Designated::Path(_))) => joined(n),
+        ExprKind::Name(n) => format!("{}()", joined(n)),
+        // They are no functions (LR 23, ch. 3, "CASE Expressions": a short form of CASE).
+        ExprKind::Call { name, .. } if matches!(name.as_slice(), [one] if ["COALESCE", "NULLIF"].contains(&one.text.as_str())) && m.callables(name).is_empty() => "<expression>".into(),
+        ExprKind::Call { name, arguments } => format!("{}({})", joined(name), list(arguments)?),
+        ExprKind::Element { base, arguments } => format!("{}({})", argument_show(m, base)?, list(arguments)?),
+        ExprKind::Component { base, name } => format!("{}.{}", argument_show(m, base)?, name.text),
+        ExprKind::Association { choice: Some(choice), value } if matches!(choice.kind, ExprKind::Name(_)) => argument_show(m, value)?,
+        ExprKind::Association { .. } => return None,
+        ExprKind::Unary(op, v) => {
+            let name = match op {
+                Unary::Plus => "+",
+                Unary::Minus => "-",
+                Unary::Not => "NOT",
+            };
+            format!("{name}({})", argument_show(m, v)?)
+        }
         ExprKind::Binary { op, left, right, .. } => {
             let name = match op {
                 Binary::Power => "**",
@@ -2688,18 +2743,91 @@ fn argument_show(m: &Machine, e: &Expr) -> String {
                 Binary::Minus => "-",
                 Binary::Concat => "||",
                 Binary::Equal => "=",
-                Binary::NotEqual => "<>",
+                Binary::NotEqual => "!=",
                 Binary::Less => "<",
                 Binary::Greater => ">",
                 Binary::LessEqual => "<=",
                 Binary::GreaterEqual => ">=",
-                Binary::And => "AND",
-                Binary::Or => "OR",
+                Binary::And | Binary::Or => "",
             };
-            let _ = m;
-            format!("{name}({}, {})", argument_show(m, left), argument_show(m, right))
+            if name.is_empty() {
+                "<expression>".into()
+            } else {
+                format!("{name}({}, {})", argument_show(m, left)?, argument_show(m, right)?)
+            }
         }
-        _ => target_text(e),
+        ExprKind::Between { .. } | ExprKind::In { .. } => "<expression>".into(),
+        ExprKind::Like { value, pattern, escape, not } => {
+            let mut all = vec![argument_show(m, value)?, argument_show(m, pattern)?];
+            if let Some(escape) = escape {
+                all.push(argument_show(m, escape)?);
+            }
+            format!("{}({})", if *not { "NOT_LIKE" } else { "LIKE" }, all.join(", "))
+        }
+        ExprKind::IsNull { value, not } => format!("IS {}NULL({})", if *not { "NOT " } else { "" }, argument_show(m, value)?),
+        ExprKind::IsNan { value, not } => format!("IS {}NAN({})", if *not { "NOT " } else { "" }, argument_show(m, value)?),
+        ExprKind::IsInfinite { value, not } => format!("IS {}INFINITE({})", if *not { "NOT " } else { "" }, argument_show(m, value)?),
+        ExprKind::Case { .. } => "CASE expression".into(),
+        ExprKind::Cast { data_type, .. } if data_type.attribute.is_none() => joined(&data_type.name),
+        ExprKind::Cast { .. } => return None,
+        ExprKind::Datetime { timestamp, zone, text, .. } => {
+            let name = match (timestamp, zone) {
+                (false, _) => "SYS_LITERALTODATE",
+                (true, None) => "SYS_LITERALTOTIMESTAMP",
+                (true, Some(_)) => "SYS_LITERALTOTZTIMESTAMP",
+            };
+            format!("{name}({text})")
+        }
+        ExprKind::Interval(crate::datetime::Interval::YearMonth(_), text) => format!("SYS_LITERALTOYMINTERVAL({text})"),
+        ExprKind::Interval(crate::datetime::Interval::DaySecond(_), text) => format!("SYS_LITERALTODSINTERVAL({text})"),
+        ExprKind::AtTimeZone { value, zone } => {
+            let zone = match zone {
+                Some(z) => argument_show(m, z)?,
+                None => "SYS_LOCAL".into(),
+            };
+            format!("SYS_AT_TIME_ZONE({}, {zone})", argument_show(m, value)?)
+        }
+        ExprKind::Extract { field, value } => format!(" SYS$EXTRACT_FROM({}, {})", argument_show(m, value)?, field.text),
+        ExprKind::SqlAttribute(attribute) => format!("%{}", attribute.text),
+        ExprKind::CursorAttribute { cursor, attribute } => format!("{}%{}", joined(cursor), attribute.text),
+        ExprKind::SqlBulkRowcount(_) => "%BULK_ROWCOUNT".into(),
+        ExprKind::SqlBulkExceptionCount(_) => "COUNT(%BULK_EXCEPTIONS)".into(),
+        ExprKind::SqlBulkException { field, .. } => format!("%BULK_EXCEPTIONS.{}", field.text),
+    };
+    let n = e.parentheses.len();
+    Some(format!("{}{shown}{}", "(".repeat(n), ")".repeat(n)))
+}
+
+/// Where the text of an expression begins, its parentheses included.
+fn begins(e: &Expr) -> Pos {
+    if let Some(at) = e.parentheses.last() {
+        return *at;
+    }
+    match &e.kind {
+        ExprKind::Binary { left, .. } => begins(left),
+        ExprKind::Like { value, .. } | ExprKind::Between { value, .. } | ExprKind::In { value, .. } | ExprKind::IsNull { value, .. } | ExprKind::IsNan { value, .. } | ExprKind::IsInfinite { value, .. } | ExprKind::AtTimeZone { value, .. } => begins(value),
+        _ => e.at,
+    }
+}
+
+/// Where PLS-00363 is for an argument (measured): the operator of a comparison, the last name of a
+/// function or a method without parentheses, and of SQL%BULK_EXCEPTIONS; else where
+/// it begins.
+fn shown_at(m: &Machine, e: &Expr) -> Pos {
+    if !matches!(e.kind, ExprKind::Call { .. } | ExprKind::Element { .. }) {
+        if let Some((_, method, _)) = method_of(m, e) {
+            return method.at;
+        }
+    }
+    if !e.parentheses.is_empty() {
+        return begins(e);
+    }
+    match &e.kind {
+        ExprKind::Binary { op: Binary::Equal | Binary::NotEqual | Binary::Less | Binary::Greater | Binary::LessEqual | Binary::GreaterEqual, op_at, .. } => *op_at,
+        ExprKind::Name(n) if m.find(n).is_none() && m.designate(e).is_none() => n[n.len() - 1].at,
+        ExprKind::SqlBulkExceptionCount(at) => *at,
+        ExprKind::SqlBulkException { field, .. } => field.at,
+        _ => begins(e),
     }
 }
 
@@ -2825,8 +2953,8 @@ fn temporal_kind_of(m: &Machine, e: &Expr) -> Option<TemporalKind> {
         },
         ExprKind::Call { name, .. } if m.find(name).is_none() && matches!(name.as_slice(), [one] if one.text == "FROM_TZ") => Some(TemporalKind::TimestampTz),
         ExprKind::Call { name, .. } if m.find(name).is_none() && matches!(name.as_slice(), [one] if one.text == "SYS_EXTRACT_UTC") => Some(TemporalKind::Timestamp),
-        ExprKind::Interval(crate::datetime::Interval::YearMonth(_)) => Some(TemporalKind::YearMonth),
-        ExprKind::Interval(crate::datetime::Interval::DaySecond(_)) => Some(TemporalKind::DaySecond),
+        ExprKind::Interval(crate::datetime::Interval::YearMonth(_), _) => Some(TemporalKind::YearMonth),
+        ExprKind::Interval(crate::datetime::Interval::DaySecond(_), _) => Some(TemporalKind::DaySecond),
         ExprKind::Binary { op, left, right, .. } => {
             use Binary::{Divide, Minus, Plus, Times};
             use TemporalKind::*;
@@ -2909,8 +3037,8 @@ fn match_type_of_expr(m: &Machine, e: &Expr) -> MatchType {
                 MatchType::Timestamp
             }
         }
-        ExprKind::Interval(crate::datetime::Interval::YearMonth(_)) => MatchType::Interval(0),
-        ExprKind::Interval(crate::datetime::Interval::DaySecond(_)) => MatchType::Interval(1),
+        ExprKind::Interval(crate::datetime::Interval::YearMonth(_), _) => MatchType::Interval(0),
+        ExprKind::Interval(crate::datetime::Interval::DaySecond(_), _) => MatchType::Interval(1),
         ExprKind::AtTimeZone { .. } => MatchType::TimestampTz,
         ExprKind::Cast { data_type: ty, .. } => data_type(ty).ok().map(|t| match_type_of_type(&t)).unwrap_or(MatchType::Other),
         ExprKind::Bind(b) => match_type_of_type(&m.variable(m.bind(b)).data_type),
@@ -3536,19 +3664,20 @@ impl<'a> Checker<'_, '_, 'a> {
             if p.mode != ParameterMode::In {
                 self.assigned_arguments.push((value.at, p.mode == ParameterMode::InOut));
                 let not_target = match &value.kind {
-                    ExprKind::Name(n) => match self.m.find(n) {
-                        Some(pl) => self.m.variable(pl).constant,
-                        None => false,
-                    },
+                    ExprKind::Name(n) if self.m.find(n).is_some() => self.m.find(n).is_some_and(|pl| self.m.variable(pl).constant),
                     ExprKind::Bind(_) => false,
-                    ExprKind::Component { .. } | ExprKind::Element { .. } => {
+                    _ if matches!(self.m.designate(value), Some(composite::Designated::Path(_))) => {
                         self.refuse("an OUT or IN OUT argument which is a part of a record or a collection".into());
                         false
                     }
                     _ => true,
                 };
-                if not_target {
-                    targets.push((value.at, argument_show(self.m, value)));
+                // A variable in parentheses is none (measured: '(N)').
+                if not_target || !value.parentheses.is_empty() {
+                    match argument_show(self.m, value) {
+                        Some(shown) => targets.push((shown_at(self.m, value), shown)),
+                        None => self.refuse("an argument of an OUT or IN OUT parameter which is no variable, and whose text in PLS-00363 was not measured".into()),
+                    }
                 }
             }
         }
@@ -3624,7 +3753,7 @@ impl<'a> Checker<'_, '_, 'a> {
             ExprKind::Association { value, .. } => self.undeclared(value),
             ExprKind::SqlBulkRowcount(i) => self.undeclared(i),
             ExprKind::SqlBulkException { index, .. } => self.undeclared(index),
-            ExprKind::SqlBulkExceptionCount => None,
+            ExprKind::SqlBulkExceptionCount(_) => None,
             _ => None,
         }
     }
@@ -4715,8 +4844,8 @@ impl<'a> Checker<'_, '_, 'a> {
                                 if let Some(p) = self.m.find(std::slice::from_ref(&first)) {
                                     if let Type::Record(r) = &self.m.variable(p).data_type {
                                         if r.fields.iter().any(|f| f.name == second.text) {
-                                            let base = Expr { kind: ExprKind::Name(vec![first]), at: q.tokens[i].at };
-                                            let path = Expr { kind: ExprKind::Component { base: Box::new(base), name: second }, at: q.tokens[i].at };
+                                            let base = Expr { kind: ExprKind::Name(vec![first]), at: q.tokens[i].at, parentheses: Vec::new() };
+                                            let path = Expr { kind: ExprKind::Component { base: Box::new(base), name: second }, at: q.tokens[i].at, parentheses: Vec::new() };
                                             out.push(Candidate { start: i, end: i + 3, name: n, path: Some(path), binary: None });
                                             i += 3;
                                             continue;
@@ -4732,8 +4861,8 @@ impl<'a> Checker<'_, '_, 'a> {
                             if let Some(p) = self.m.find(std::slice::from_ref(&first)) {
                                 if matches!(self.m.variable(p).data_type, Type::Collection(_)) {
                                     if let Some(index) = parse_expression(&q.tokens[i + 2..close], self.m.reserved) {
-                                        let base = Expr { kind: ExprKind::Name(vec![first.clone()]), at: q.tokens[i].at };
-                                        let path = Expr { kind: ExprKind::Element { base: Box::new(base), arguments: vec![index] }, at: q.tokens[i].at };
+                                        let base = Expr { kind: ExprKind::Name(vec![first.clone()]), at: q.tokens[i].at, parentheses: Vec::new() };
+                                        let path = Expr { kind: ExprKind::Element { base: Box::new(base), arguments: vec![index] }, at: q.tokens[i].at, parentheses: Vec::new() };
                                         out.push(Candidate { start: i, end: close + 1, name: vec![first], path: Some(path), binary: None });
                                         i = close + 1;
                                         continue;
@@ -7584,7 +7713,7 @@ impl Machine<'_> {
             // A text literal is a CHAR for comparisons (SQL Language Reference 23, Text Literals,
             // 2-62): blank-padded against another CHAR, and not against a VARCHAR2.
             ExprKind::Text(t) => Value::Char(t.clone()),
-            ExprKind::Datetime { value, timestamp, zone } => match zone {
+            ExprKind::Datetime { value, timestamp, zone, .. } => match zone {
                 Some(o) if *timestamp => {
                     let dt = value.checked().map_err(|err| outside(err, e.at))?;
                     Value::Timestamp(Stamp { at: dt, zone: Zone::Offset(*o), digits: 9 })
@@ -7615,8 +7744,8 @@ impl Machine<'_> {
                 };
                 stamp_value(Stamp { at: zones::from_utc(utc, target), zone: Zone::Offset(target), digits: 9 }, e.at)?
             }
-            ExprKind::Interval(crate::datetime::Interval::YearMonth(m)) => Value::YearMonth(*m),
-            ExprKind::Interval(crate::datetime::Interval::DaySecond(n)) => Value::DaySecond(*n),
+            ExprKind::Interval(crate::datetime::Interval::YearMonth(m), _) => Value::YearMonth(*m),
+            ExprKind::Interval(crate::datetime::Interval::DaySecond(n), _) => Value::DaySecond(*n),
             ExprKind::Extract { field, value } => extract_value(&field.text, self.value(value)?, e.at)?,
             ExprKind::Boolean(b) => Value::Boolean(*b),
             ExprKind::Null => Value::Null,
@@ -7690,7 +7819,7 @@ impl Machine<'_> {
             // Statement Completes): COUNT, and the iteration (counted from 1) and positive ORA
             // code of each exception; measured: ORA-06531 before any FORALL, ORA-06532 outside
             // 1 to COUNT, ORA-06502 for a NULL index.
-            ExprKind::SqlBulkExceptionCount => match &self.bulk_exceptions {
+            ExprKind::SqlBulkExceptionCount(_) => match &self.bulk_exceptions {
                 None => return Err(raised(6531, "ORA-06531: Reference to uninitialized collection", e.at)),
                 Some(list) => Value::Number(Number::from_i32(list.len() as i32)),
             },
@@ -8390,8 +8519,8 @@ impl Machine<'_> {
                 // An element of a host table: a value as any other (measured: SELECT
                 // LENGTH(:1(2)) INTO :2 FROM DUAL reads the element).
                 Slot::Element { name, index } => {
-                    let base = Expr { kind: ExprKind::Bind(name.clone()), at: index.at };
-                    let e = Expr { kind: ExprKind::Element { base: Box::new(base), arguments: vec![index.clone()] }, at: index.at };
+                    let base = Expr { kind: ExprKind::Bind(name.clone()), at: index.at, parentheses: Vec::new() };
+                    let e = Expr { kind: ExprKind::Element { base: Box::new(base), arguments: vec![index.clone()] }, at: index.at, parentheses: Vec::new() };
                     let ty = match self.designate(&e) {
                         Some(composite::Designated::Path(p)) => p.data_type().clone(),
                         _ => return Err(not_yet("an element of a host table in a statement of SQL")),
@@ -8406,7 +8535,7 @@ impl Machine<'_> {
                     if !matches!(self.variable(p).data_type, Type::Collection(_)) {
                         return Err(not_yet("FORALL of a variable which is no collection"));
                     }
-                    let idx = Expr { kind: ExprKind::Name(vec![Name { text: index.clone(), at: Pos::default() }]), at: Pos::default() };
+                    let idx = Expr { kind: ExprKind::Name(vec![Name { text: index.clone(), at: Pos::default() }]), at: Pos::default(), parentheses: Vec::new() };
                     let Value::Integer(i, _) = self.value(&idx)? else {
                         return Err(Stop::Refused("an index of FORALL which is no integer".into()));
                     };
@@ -8419,10 +8548,10 @@ impl Machine<'_> {
                     if !present {
                         return Err(raised(22160, &format!("ORA-22160: element at index [{i}] does not exist"), Pos::default()));
                     }
-                    let base = Expr { kind: ExprKind::Name(collection.clone()), at: Pos::default() };
-                    let mut e = Expr { kind: ExprKind::Element { base: Box::new(base), arguments: vec![idx] }, at: Pos::default() };
+                    let base = Expr { kind: ExprKind::Name(collection.clone()), at: Pos::default(), parentheses: Vec::new() };
+                    let mut e = Expr { kind: ExprKind::Element { base: Box::new(base), arguments: vec![idx] }, at: Pos::default(), parentheses: Vec::new() };
                     for f in fields {
-                        e = Expr { kind: ExprKind::Component { base: Box::new(e), name: f.clone() }, at: Pos::default() };
+                        e = Expr { kind: ExprKind::Component { base: Box::new(e), name: f.clone() }, at: Pos::default(), parentheses: Vec::new() };
                     }
                     let ty = match self.designate(&e) {
                         Some(composite::Designated::Path(p)) => p.data_type().clone(),

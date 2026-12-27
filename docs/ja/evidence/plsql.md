@@ -297,7 +297,13 @@ ADD_MONTHS、LAST_DAY、MONTHS_BETWEEN、NEXT_DAY と、ROUND・TRUNC の日付�
 - **宣言部。** 変数、型、例外、pragma などの項目はサブプログラムの前に置きます。サブプログラムの後に変数、型、例外を置くと PLS-00103 で、期待されるのは "begin function pragma procedure" です（実測）。
 - **パラメーター。**
   - 呼び出し側の変数である IN パラメーターはその変数そのものです：サブプログラムは IN パラメーターを通して外側の変数の変化を見ます（`q(y IN NUMBER)` の中の `v := 5` で `y` が 5 になります）。OUT と IN OUT はコピーです：IN OUT パラメーターの変化は呼び出し側から復帰後に見え、呼び出し中には見えません。OUT パラメーターは最初 NULL で、読むこともできます。
-  - OUT や IN OUT パラメーターの実引数は定数でない変数でなければなりません：リテラル、式、定数、IN パラメーターは実引数の位置で PLS-00363 で、テキストは Oracle が示すものと同じです（'1'、'+(1, 2)'、'C'、'Y'）。
+  - OUT や IN OUT パラメーターの実引数は定数でない変数でなければなりません：リテラル、式、定数、IN パラメーターは実引数の位置で PLS-00363 で、テキストは Oracle が示すものと同じです（'1'、'+(1, 2)'、'C'、'Y'）。括弧に入れた変数も式です。
+  - PLS-00363 のテキスト（形ごとに `crates/cobaltite-plsql/tests/cases/out_arguments.toml` にあり、AL32UTF8 と JA16SJIS で同じ）：
+    - 演算子と関数：`-N` は '-(N)'、`N <> 1` は '!=(N, 1)'、`NOT B` は 'NOT(B)'、`F(1)` は 'F(1)'、引数のない関数 `G` は 'G()'、`T.COUNT` は 'COUNT(T)'、`N IS NULL` は 'IS NULL(N)'、`V NOT LIKE 'a%'` は 'NOT_LIKE(V, a%)'。括弧は示されます：`(N)` は '(N)'。
+    - AND、OR、BETWEEN、IN、COALESCE、NULLIF は '<expression>'、CASE は 'CASE expression'、CAST は型の名前、NULL は空白付きの ' NULL'、`''` は '<null>'。
+    - リテラルと日時：'SYS_LITERALTODATE(2020-01-02)'、'SYS_LITERALTOTIMESTAMP(...)'、'SYS_LITERALTOTZTIMESTAMP(...)'、'SYS_LITERALTODSINTERVAL(1, DAY)'、'SYS_LITERALTOYMINTERVAL(1-2, YEAR TO MONTH)'、'SYS_AT_TIME_ZONE(TS, SYS_LOCAL)'、' SYS$EXTRACT_FROM(D, YEAR)'。
+    - 属性：`SQL%ROWCOUNT` は '%ROWCOUNT'、`C%FOUND` は 'C%FOUND'、ほかに '%BULK_ROWCOUNT'、'COUNT(%BULK_EXCEPTIONS)'、'%BULK_EXCEPTIONS.ERROR_CODE'。
+    - 位置は実引数の先頭です。比較は演算子、括弧のないメソッドや関数は最後の名前の位置です。
   - OUT と IN OUT には既定値を持てません：パラメーターの位置で PLS-00230 で、Statement ignored は付きません。
   - 引数の数や型の誤りは呼び出しの位置で PLS-00306、同じパラメーターを二度与えると（名前で二度、または位置と名前で）呼び出しの位置で PLS-00703、名前付き引数の後の位置引数はその引数の位置で PLS-00312、パラメーターでない名前付き引数は PLS-00306 です。関数を文として呼ぶと呼び出しの位置で PLS-00221、プロシージャーを値として使うとその名前の位置で PLS-00222 です。引数のない関数、またはすべての引数に既定値がある関数は、括弧なしでその値です。必須の引数がある関数を括弧なしで呼ぶと PLS-00306 です（実測）。
   - 既定値の式は、呼び出しが引数を与えない所で評価されます。

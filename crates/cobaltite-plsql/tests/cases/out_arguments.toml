@@ -1,0 +1,2271 @@
+# How PLS-00363 shows an argument of an OUT parameter which is no variable, and where it is: a case
+# for each form, measured at Oracle Database Free 23.26.4 in AL32UTF8 and in JA16SJIS, the same in both.
+
+[[case]]
+name = "PLS-00363 of FALSE for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(FALSE);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression 'FALSE' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of NOT B for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  B BOOLEAN;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(NOT B);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'NOT(B)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of NOT (N = 1) for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(NOT (N = 1));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'NOT((=(N, 1)))' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of V NOT LIKE 'a%' for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  V VARCHAR2(9) := 'a';
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(V NOT LIKE 'a%');
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'NOT_LIKE(V, a%)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of V LIKE 'a!%' ESCAPE '!' for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  V VARCHAR2(9) := 'a';
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(V LIKE 'a!%' ESCAPE '!');
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'LIKE(V, a!%, !)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of V NOT LIKE 'a!%' ESCAPE '!' for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  V VARCHAR2(9) := 'a';
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(V NOT LIKE 'a!%' ESCAPE '!');
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'NOT_LIKE(V, a!%, !)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of N NOT BETWEEN 1 AND 2 for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(N NOT BETWEEN 1 AND 2);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression '<expression>' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of N NOT IN (1, 2) for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(N NOT IN (1, 2));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression '<expression>' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of N IN (1) for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(N IN (1));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression '<expression>' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of N NOT IN (1) for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(N NOT IN (1));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression '<expression>' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of N IS NOT NAN for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(N IS NOT NAN);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'IS NOT NAN(N)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of N IS NOT INFINITE for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(N IS NOT INFINITE);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'IS NOT INFINITE(N)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of B AND TRUE for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  B BOOLEAN;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(B AND TRUE);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression '<expression>' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of B OR N > 1 for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  B BOOLEAN;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(B OR N > 1);
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 5:", "PLS-00363: expression '<expression>' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of N >= 1 for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(N >= 1);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 7:", "PLS-00363: expression '>=(N, 1)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of N <> 1 for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(N <> 1);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 7:", "PLS-00363: expression '!=(N, 1)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of N != 1 for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(N != 1);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 7:", "PLS-00363: expression '!=(N, 1)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of N MOD 2 for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(N MOD 2);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'MOD(N, 2)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of N ** 2 for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(N ** 2);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression '**(N, 2)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of -F(N) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  FUNCTION F(A NUMBER) RETURN NUMBER IS BEGIN RETURN A; END;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(-F(N));
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 5:", "PLS-00363: expression '-(F(N))' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of - - N for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(- - N);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression '-(-(N))' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of N + NULL for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(N + NULL);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression '+(N,  NULL)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of F(NULL) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  FUNCTION F(A NUMBER) RETURN NUMBER IS BEGIN RETURN A; END;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(F(NULL));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'F( NULL)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of F(-1) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  FUNCTION F(A NUMBER) RETURN NUMBER IS BEGIN RETURN A; END;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(F(-1));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'F(-(1))' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of F(A => 1) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  FUNCTION F(A NUMBER) RETURN NUMBER IS BEGIN RETURN A; END;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(F(A => 1));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'F(1)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of G for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  FUNCTION G RETURN NUMBER IS BEGIN RETURN 1; END;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(G);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'G()' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of G() for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  FUNCTION G RETURN NUMBER IS BEGIN RETURN 1; END;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(G());
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'G()' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of F(CASE WHEN N = 1 THEN 2 END) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  FUNCTION F(A NUMBER) RETURN NUMBER IS BEGIN RETURN A; END;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(F(CASE WHEN N = 1 THEN 2 END));
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 5:", "PLS-00363: expression 'F(CASE expression)' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of F(N) + G for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  FUNCTION F(A NUMBER) RETURN NUMBER IS BEGIN RETURN A; END;
+  FUNCTION G RETURN NUMBER IS BEGIN RETURN 1; END;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(F(N) + G);
+END;"""
+error = 6550
+message = ["ORA-06550: line 7, column 5:", "PLS-00363: expression '+(F(N), G())' cannot be used as an assignment target", "ORA-06550: line 7, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of NVL(N, 1) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(NVL(N, 1));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'NVL(N, 1)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of LENGTH(V) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  V VARCHAR2(9) := 'a';
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(LENGTH(V));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'LENGTH(V)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of LENGTH('a') for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(LENGTH('a'));
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression 'LENGTH(a)' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of INSTR(V, 'a', 1) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  V VARCHAR2(9) := 'a';
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(INSTR(V, 'a', 1));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'INSTR(V, a, 1)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of TO_NUMBER('1') for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(TO_NUMBER('1'));
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression 'TO_NUMBER(1)' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of TO_CHAR(D, 'YYYY') for OUT VARCHAR2"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  D DATE;
+  PROCEDURE P(X OUT VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P(TO_CHAR(D, 'YYYY'));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'TO_CHAR(D, YYYY)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of SUBSTR(V, 1, 2) for OUT VARCHAR2"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  V VARCHAR2(9) := 'a';
+  PROCEDURE P(X OUT VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P(SUBSTR(V, 1, 2));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'SUBSTR(V, 1, 2)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of TRIM(V) for OUT VARCHAR2"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  V VARCHAR2(9) := 'a';
+  PROCEDURE P(X OUT VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P(TRIM(V));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'TRIM(V)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of DBMS_LOB.SUBSTR(V) for OUT VARCHAR2"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  V VARCHAR2(9) := 'a';
+  PROCEDURE P(X OUT VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P(DBMS_LOB.SUBSTR(V));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'DBMS_LOB.SUBSTR(V)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of ROUND(N) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(ROUND(N));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'ROUND(N)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of CHR(65) for OUT VARCHAR2"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P(CHR(65));
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression 'CHR(65)' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of USER for OUT VARCHAR2"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P(USER);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression 'USER()' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of SQLCODE for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(SQLCODE);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression 'SQLCODE()' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of SQLERRM for OUT VARCHAR2"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P(SQLERRM);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression 'SQLERRM()' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of SQLERRM(-1) for OUT VARCHAR2"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P(SQLERRM(-1));
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression 'SQLERRM(-(1))' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of SYSTIMESTAMP for OUT TIMESTAMP"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT TIMESTAMP) IS BEGIN NULL; END;
+BEGIN
+  P(SYSTIMESTAMP);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression 'SYSTIMESTAMP()' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of CASE WHEN N = 1 THEN 'a' END for OUT VARCHAR2"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P(CASE WHEN N = 1 THEN 'a' END);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'CASE expression' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of CAST(V AS NUMBER) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  V VARCHAR2(9) := 'a';
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(CAST(V AS NUMBER));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'NUMBER' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of CAST(TS AS DATE) for OUT DATE"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TS TIMESTAMP;
+  PROCEDURE P(X OUT DATE) IS BEGIN NULL; END;
+BEGIN
+  P(CAST(TS AS DATE));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'DATE' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of UPPER(CAST(N AS VARCHAR2)) for OUT VARCHAR2"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P(UPPER(CAST(N AS VARCHAR2)));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'UPPER(VARCHAR2)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of 'a' || V for OUT VARCHAR2"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  V VARCHAR2(9) := 'a';
+  PROCEDURE P(X OUT VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P('a' || V);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression '||(a, V)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of V || 'it''s' for OUT VARCHAR2"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  V VARCHAR2(9) := 'a';
+  PROCEDURE P(X OUT VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P(V || 'it''s');
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression '||(V, it's)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of '' for OUT VARCHAR2"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P('');
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression '<null>' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of 1.50 for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(1.50);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression '1.50' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of 1E3 for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(1E3);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression '1E3' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of .5 for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(.5);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression '.5' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of DATE '2020-1-2' for OUT DATE"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT DATE) IS BEGIN NULL; END;
+BEGIN
+  P(DATE '2020-1-2');
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression 'SYS_LITERALTODATE(2020-1-2)' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of TIMESTAMP '2020-01-02 03:04:05.670' for OUT TIMESTAMP"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT TIMESTAMP) IS BEGIN NULL; END;
+BEGIN
+  P(TIMESTAMP '2020-01-02 03:04:05.670');
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression 'SYS_LITERALTOTIMESTAMP(2020-01-02 03:04:05.670)' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of TIMESTAMP '2020-01-02 03:04:05 +09:00' for OUT TIMESTAMP WITH TIME ZONE"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT TIMESTAMP WITH TIME ZONE) IS BEGIN NULL; END;
+BEGIN
+  P(TIMESTAMP '2020-01-02 03:04:05 +09:00');
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression 'SYS_LITERALTOTZTIMESTAMP(2020-01-02 03:04:05 +09:00)' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of INTERVAL '1 02:03:04.5' DAY TO SECOND for OUT INTERVAL DAY TO SECOND"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT INTERVAL DAY TO SECOND) IS BEGIN NULL; END;
+BEGIN
+  P(INTERVAL '1 02:03:04.5' DAY TO SECOND);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression 'SYS_LITERALTODSINTERVAL(1 02:03:04.5, DAY TO SECOND)' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of INTERVAL '1-2' YEAR TO MONTH for OUT INTERVAL YEAR TO MONTH"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT INTERVAL YEAR TO MONTH) IS BEGIN NULL; END;
+BEGIN
+  P(INTERVAL '1-2' YEAR TO MONTH);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression 'SYS_LITERALTOYMINTERVAL(1-2, YEAR TO MONTH)' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of INTERVAL '1' YEAR for OUT INTERVAL YEAR TO MONTH"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT INTERVAL YEAR TO MONTH) IS BEGIN NULL; END;
+BEGIN
+  P(INTERVAL '1' YEAR);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression 'SYS_LITERALTOYMINTERVAL(1, YEAR)' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of INTERVAL '5' MONTH for OUT INTERVAL YEAR TO MONTH"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT INTERVAL YEAR TO MONTH) IS BEGIN NULL; END;
+BEGIN
+  P(INTERVAL '5' MONTH);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression 'SYS_LITERALTOYMINTERVAL(5, MONTH)' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of TS AT TIME ZONE '+09:00' for OUT TIMESTAMP WITH TIME ZONE"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TS TIMESTAMP;
+  PROCEDURE P(X OUT TIMESTAMP WITH TIME ZONE) IS BEGIN NULL; END;
+BEGIN
+  P(TS AT TIME ZONE '+09:00');
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'SYS_AT_TIME_ZONE(TS, +09:00)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of TS AT LOCAL for OUT TIMESTAMP WITH TIME ZONE"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TS TIMESTAMP;
+  PROCEDURE P(X OUT TIMESTAMP WITH TIME ZONE) IS BEGIN NULL; END;
+BEGIN
+  P(TS AT LOCAL);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'SYS_AT_TIME_ZONE(TS, SYS_LOCAL)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of EXTRACT(MONTH FROM D) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  D DATE;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(EXTRACT(MONTH FROM D));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression ' SYS$EXTRACT_FROM(D, MONTH)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of EXTRACT(SECOND FROM TS) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TS TIMESTAMP;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(EXTRACT(SECOND FROM TS));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression ' SYS$EXTRACT_FROM(TS, SECOND)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of F(EXTRACT(YEAR FROM D)) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  D DATE;
+  FUNCTION F(A NUMBER) RETURN NUMBER IS BEGIN RETURN A; END;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(F(EXTRACT(YEAR FROM D)));
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 5:", "PLS-00363: expression 'F( SYS$EXTRACT_FROM(D, YEAR))' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of SQL%NOTFOUND for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(SQL%NOTFOUND);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression '%NOTFOUND' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of SQL%ISOPEN for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(SQL%ISOPEN);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression '%ISOPEN' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of C%FOUND for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  CURSOR C IS SELECT 1 FROM DUAL;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(C%FOUND);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'C%FOUND' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of C%NOTFOUND for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  CURSOR C IS SELECT 1 FROM DUAL;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(C%NOTFOUND);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'C%NOTFOUND' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of C%ISOPEN for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  CURSOR C IS SELECT 1 FROM DUAL;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(C%ISOPEN);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'C%ISOPEN' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of C%ROWCOUNT for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  CURSOR C IS SELECT 1 FROM DUAL;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(C%ROWCOUNT);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'C%ROWCOUNT' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of RC%ROWCOUNT for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  RC SYS_REFCURSOR;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(RC%ROWCOUNT);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'RC%ROWCOUNT' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of F(SQL%ROWCOUNT) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  FUNCTION F(A NUMBER) RETURN NUMBER IS BEGIN RETURN A; END;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(F(SQL%ROWCOUNT));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'F(%ROWCOUNT)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of SQL%BULK_ROWCOUNT(1) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(SQL%BULK_ROWCOUNT(1));
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression '%BULK_ROWCOUNT' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of SQL%BULK_EXCEPTIONS.COUNT for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(SQL%BULK_EXCEPTIONS.COUNT);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 25:", "PLS-00363: expression 'COUNT(%BULK_EXCEPTIONS)' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of SQL%BULK_EXCEPTIONS(1).ERROR_INDEX for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(SQL%BULK_EXCEPTIONS(1).ERROR_INDEX);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 28:", "PLS-00363: expression '%BULK_EXCEPTIONS.ERROR_INDEX' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of SQL%BULK_EXCEPTIONS(1).ERROR_CODE for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(SQL%BULK_EXCEPTIONS(1).ERROR_CODE);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 28:", "PLS-00363: expression '%BULK_EXCEPTIONS.ERROR_CODE' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of TT.COUNT for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TYPE TB IS TABLE OF NUMBER;
+  TT TB;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(TT.COUNT);
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 8:", "PLS-00363: expression 'COUNT(TT)' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of TT.FIRST for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TYPE TB IS TABLE OF NUMBER;
+  TT TB;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(TT.FIRST);
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 8:", "PLS-00363: expression 'FIRST(TT)' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of TT.EXISTS(1) for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TYPE TB IS TABLE OF NUMBER;
+  TT TB;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(TT.EXISTS(1));
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 5:", "PLS-00363: expression 'EXISTS(TT, 1)' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of F(TT(1)) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TYPE TB IS TABLE OF NUMBER;
+  TT TB;
+  FUNCTION F(A NUMBER) RETURN NUMBER IS BEGIN RETURN A; END;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(F(TT(1)));
+END;"""
+error = 6550
+message = ["ORA-06550: line 7, column 5:", "PLS-00363: expression 'F(TT(1))' cannot be used as an assignment target", "ORA-06550: line 7, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of (N) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P((N));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression '(N)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of (1 + 2) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P((1 + 2));
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression '(+(1, 2))' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of (N + 1) * 2 for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P((N + 1) * 2);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression '*((+(N, 1)), 2)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of ((N)) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(((N)));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression '((N))' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of F((N)) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  FUNCTION F(A NUMBER) RETURN NUMBER IS BEGIN RETURN A; END;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(F((N)));
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 5:", "PLS-00363: expression 'F((N))' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of H(1) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  FUNCTION H(A NUMBER, B NUMBER := 2) RETURN NUMBER IS BEGIN RETURN A; END;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(H(1));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'H(1)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of H(B => 1, A => 2) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  B BOOLEAN;
+  FUNCTION H(A NUMBER, B NUMBER := 2) RETURN NUMBER IS BEGIN RETURN A; END;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(H(B => 1, A => 2));
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 5:", "PLS-00363: expression 'H(1, 2)' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of \"q\" for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  "q" CONSTANT NUMBER := 1;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P("q");
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 6:", "PLS-00363: expression 'q' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of K for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  K CONSTANT NUMBER := 1;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(K);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'K' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of \"g\" for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  FUNCTION "g" RETURN NUMBER IS BEGIN RETURN 1; END;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P("g");
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 6:", "PLS-00363: expression 'g()' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of F(R.F) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TYPE RT IS RECORD (F NUMBER); R RT;
+  FUNCTION F(A NUMBER) RETURN NUMBER IS BEGIN RETURN A; END;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(F(R.F));
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 5:", "PLS-00363: expression 'F(R.F)' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of TT.LAST for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TYPE TB IS TABLE OF NUMBER;
+  TT TB;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(TT.LAST);
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 8:", "PLS-00363: expression 'LAST(TT)' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of TT.LIMIT for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TYPE TB IS TABLE OF NUMBER;
+  TT TB;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(TT.LIMIT);
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 8:", "PLS-00363: expression 'LIMIT(TT)' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of TT.NEXT(1) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TYPE TB IS TABLE OF NUMBER;
+  TT TB;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(TT.NEXT(1));
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 5:", "PLS-00363: expression 'NEXT(TT, 1)' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of TT.PRIOR(1) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TYPE TB IS TABLE OF NUMBER;
+  TT TB;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(TT.PRIOR(1));
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 5:", "PLS-00363: expression 'PRIOR(TT, 1)' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of T1()(1) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TYPE TB IS TABLE OF NUMBER;
+  TT TB;
+  FUNCTION T1 RETURN TB IS BEGIN RETURN TT; END;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(T1()(1));
+END;"""
+error = 6550
+message = ["ORA-06550: line 7, column 5:", "PLS-00363: expression 'T1()(1)' cannot be used as an assignment target", "ORA-06550: line 7, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of T1().COUNT for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TYPE TB IS TABLE OF NUMBER;
+  TT TB;
+  FUNCTION T1 RETURN TB IS BEGIN RETURN TT; END;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(T1().COUNT);
+END;"""
+error = 6550
+message = ["ORA-06550: line 7, column 10:", "PLS-00363: expression 'COUNT(T1())' cannot be used as an assignment target", "ORA-06550: line 7, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of CAST(D AS TIMESTAMP) for OUT TIMESTAMP"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  D DATE;
+  PROCEDURE P(X OUT TIMESTAMP) IS BEGIN NULL; END;
+BEGIN
+  P(CAST(D AS TIMESTAMP));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'TIMESTAMP' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of CAST(D AS TIMESTAMP WITH TIME ZONE) for OUT TIMESTAMP WITH TIME ZONE"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  D DATE;
+  PROCEDURE P(X OUT TIMESTAMP WITH TIME ZONE) IS BEGIN NULL; END;
+BEGIN
+  P(CAST(D AS TIMESTAMP WITH TIME ZONE));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'TIMESTAMP WITH TIME ZONE' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of CAST(D AS TIMESTAMP WITH LOCAL TIME ZONE) for OUT TIMESTAMP WITH LOCAL TIME ZONE"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  D DATE;
+  PROCEDURE P(X OUT TIMESTAMP WITH LOCAL TIME ZONE) IS BEGIN NULL; END;
+BEGIN
+  P(CAST(D AS TIMESTAMP WITH LOCAL TIME ZONE));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'TIMESTAMP WITH LOCAL TIME ZONE' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of CAST(V AS INTERVAL DAY TO SECOND) for OUT INTERVAL DAY TO SECOND"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  V VARCHAR2(9) := 'a';
+  PROCEDURE P(X OUT INTERVAL DAY TO SECOND) IS BEGIN NULL; END;
+BEGIN
+  P(CAST(V AS INTERVAL DAY TO SECOND));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'INTERVAL DAY TO SECOND' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of CAST(V AS INTERVAL YEAR TO MONTH) for OUT INTERVAL YEAR TO MONTH"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  V VARCHAR2(9) := 'a';
+  PROCEDURE P(X OUT INTERVAL YEAR TO MONTH) IS BEGIN NULL; END;
+BEGIN
+  P(CAST(V AS INTERVAL YEAR TO MONTH));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'INTERVAL YEAR TO MONTH' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of CAST(V AS INTEGER) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  V VARCHAR2(9) := 'a';
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(CAST(V AS INTEGER));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'INTEGER' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of CAST(N AS CHAR) for OUT VARCHAR2"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P(CAST(N AS CHAR));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'CHAR' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of UPPER('') for OUT VARCHAR2"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P(UPPER(''));
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression 'UPPER(<null>)' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of V || '' for OUT VARCHAR2"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  V VARCHAR2(9) := 'a';
+  PROCEDURE P(X OUT VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P(V || '');
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression '||(V, <null>)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of D + 1 for OUT DATE"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  D DATE;
+  PROCEDURE P(X OUT DATE) IS BEGIN NULL; END;
+BEGIN
+  P(D + 1);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression '+(D, 1)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of TT IS NULL for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TYPE TB IS TABLE OF NUMBER;
+  TT TB;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(TT IS NULL);
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 5:", "PLS-00363: expression 'IS NULL(TT)' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of N = 1 AND N = 2 for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(N = 1 AND N = 2);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression '<expression>' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of NOT (B AND B) for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  B BOOLEAN;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(NOT (B AND B));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'NOT((<expression>))' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of F(1.0) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  FUNCTION F(A NUMBER) RETURN NUMBER IS BEGIN RETURN A; END;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(F(1.0));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'F(1.0)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of COALESCE(V, 'b') for OUT VARCHAR2"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  V VARCHAR2(9) := 'a';
+  PROCEDURE P(X OUT VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P(COALESCE(V, 'b'));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression '<expression>' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of NULLIF(V, 'a') for OUT VARCHAR2"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  V VARCHAR2(9) := 'a';
+  PROCEDURE P(X OUT VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P(NULLIF(V, 'a'));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression '<expression>' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of GREATEST(V, 'a') for OUT VARCHAR2"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  V VARCHAR2(9) := 'a';
+  PROCEDURE P(X OUT VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P(GREATEST(V, 'a'));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'GREATEST(V, a)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of CONCAT(V, V) for OUT VARCHAR2"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  V VARCHAR2(9) := 'a';
+  PROCEDURE P(X OUT VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P(CONCAT(V, V));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'CONCAT(V, V)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of REMAINDER(N, 2) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(REMAINDER(N, 2));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'REMAINDER(N, 2)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of MOD(N, 2) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(MOD(N, 2));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'MOD(N, 2)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of TS AT TIME ZONE V for OUT TIMESTAMP WITH TIME ZONE"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  V VARCHAR2(9) := 'a';
+  TS TIMESTAMP;
+  PROCEDURE P(X OUT TIMESTAMP WITH TIME ZONE) IS BEGIN NULL; END;
+BEGIN
+  P(TS AT TIME ZONE V);
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 5:", "PLS-00363: expression 'SYS_AT_TIME_ZONE(TS, V)' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of CURRENT_TIMESTAMP for OUT TIMESTAMP"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT TIMESTAMP) IS BEGIN NULL; END;
+BEGIN
+  P(CURRENT_TIMESTAMP);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression 'CURRENT_TIMESTAMP()' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of 1.5D for OUT BINARY_DOUBLE"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT BINARY_DOUBLE) IS BEGIN NULL; END;
+BEGIN
+  P(1.5D);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression '1.5D' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of 1f for OUT BINARY_FLOAT"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT BINARY_FLOAT) IS BEGIN NULL; END;
+BEGIN
+  P(1f);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression '1f' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of SQL%BULK_ROWCOUNT(1) > N for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(SQL%BULK_ROWCOUNT(1) > N);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 26:", "PLS-00363: expression '>(%BULK_ROWCOUNT, N)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of F(SQL%BULK_ROWCOUNT(N)) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  FUNCTION F(A NUMBER) RETURN NUMBER IS BEGIN RETURN A; END;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(F(SQL%BULK_ROWCOUNT(N)));
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 5:", "PLS-00363: expression 'F(%BULK_ROWCOUNT)' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of (N = 1) for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P((N = 1));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression '(=(N, 1))' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of (N = 1) AND B for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  B BOOLEAN;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P((N = 1) AND B);
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 5:", "PLS-00363: expression '<expression>' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of (N) = 1 for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P((N) = 1);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 9:", "PLS-00363: expression '=((N), 1)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of (TT.COUNT) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TYPE TB IS TABLE OF NUMBER;
+  TT TB;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P((TT.COUNT));
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 9:", "PLS-00363: expression 'COUNT(TT)' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of TT.COUNT + 1 for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TYPE TB IS TABLE OF NUMBER;
+  TT TB;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(TT.COUNT + 1);
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 5:", "PLS-00363: expression '+(COUNT(TT), 1)' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of (TT.COUNT) + 1 for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TYPE TB IS TABLE OF NUMBER;
+  TT TB;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P((TT.COUNT) + 1);
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 5:", "PLS-00363: expression '+(COUNT(TT), 1)' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of TT.COUNT = 1 for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TYPE TB IS TABLE OF NUMBER;
+  TT TB;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(TT.COUNT = 1);
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 14:", "PLS-00363: expression '=(COUNT(TT), 1)' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of TT.COUNT IS NULL for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TYPE TB IS TABLE OF NUMBER;
+  TT TB;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(TT.COUNT IS NULL);
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 5:", "PLS-00363: expression 'IS NULL(COUNT(TT))' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of TT.COUNT IN (1) for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TYPE TB IS TABLE OF NUMBER;
+  TT TB;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(TT.COUNT IN (1));
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 5:", "PLS-00363: expression '<expression>' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of TT.COUNT BETWEEN 1 AND 2 for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TYPE TB IS TABLE OF NUMBER;
+  TT TB;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(TT.COUNT BETWEEN 1 AND 2);
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 5:", "PLS-00363: expression '<expression>' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of SQL%BULK_EXCEPTIONS.COUNT + 1 for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(SQL%BULK_EXCEPTIONS.COUNT + 1);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression '+(COUNT(%BULK_EXCEPTIONS), 1)' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of SQL%BULK_EXCEPTIONS(1).ERROR_CODE * 2 for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(SQL%BULK_EXCEPTIONS(1).ERROR_CODE * 2);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression '*(%BULK_EXCEPTIONS.ERROR_CODE, 2)' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of -TT.COUNT for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TYPE TB IS TABLE OF NUMBER;
+  TT TB;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(-TT.COUNT);
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 5:", "PLS-00363: expression '-(COUNT(TT))' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of NOT N = 1 for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(NOT N = 1);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'NOT(=(N, 1))' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of (N = 1) IS NULL for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P((N = 1) IS NULL);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'IS NULL((=(N, 1)))' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of B = (N = 1) for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  B BOOLEAN;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(B = (N = 1));
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 7:", "PLS-00363: expression '=(B, (=(N, 1)))' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of B = TRUE for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  B BOOLEAN;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(B = TRUE);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 7:", "PLS-00363: expression '=(B, TRUE)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of TT.COUNT() for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TYPE TB IS TABLE OF NUMBER;
+  TT TB;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(TT.COUNT());
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 5:", "PLS-00363: expression 'COUNT(TT)' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of TB(1, 2) for OUT TB"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TYPE TB IS TABLE OF NUMBER;
+  PROCEDURE P(X OUT TB) IS BEGIN NULL; END;
+BEGIN
+  P(TB(1, 2));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'TB(1, 2)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of TB() for OUT TB"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TYPE TB IS TABLE OF NUMBER;
+  PROCEDURE P(X OUT TB) IS BEGIN NULL; END;
+BEGIN
+  P(TB());
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'TB()' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of R.F + 1 for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TYPE RT IS RECORD (F NUMBER); R RT;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(R.F + 1);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression '+(R.F, 1)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of N + 1 = 2 for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(N + 1 = 2);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 11:", "PLS-00363: expression '=(+(N, 1), 2)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of N = 1 OR B for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  B BOOLEAN;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(N = 1 OR B);
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 5:", "PLS-00363: expression '<expression>' cannot be used as an assignment target", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of '''' for OUT VARCHAR2"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P('''');
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression ''' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of TS AT LOCAL for OUT TIMESTAMP"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TS TIMESTAMP;
+  PROCEDURE P(X OUT TIMESTAMP) IS BEGIN NULL; END;
+BEGIN
+  P(TS AT LOCAL);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'SYS_AT_TIME_ZONE(TS, SYS_LOCAL)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of (TS) AT LOCAL for OUT TIMESTAMP WITH TIME ZONE"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TS TIMESTAMP;
+  PROCEDURE P(X OUT TIMESTAMP WITH TIME ZONE) IS BEGIN NULL; END;
+BEGIN
+  P((TS) AT LOCAL);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'SYS_AT_TIME_ZONE((TS), SYS_LOCAL)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of NULL for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(NULL);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression ' NULL' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of -1 for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(-1);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression '-(1)' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of -N for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(-N);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression '-(N)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of +N for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(+N);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression '+(N)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of TRUE for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(TRUE);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression 'TRUE' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of NOT TRUE for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(NOT TRUE);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression 'NOT(TRUE)' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of F(1) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  FUNCTION F(A NUMBER) RETURN NUMBER IS BEGIN RETURN A; END;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(F(1));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'F(1)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of UPPER(V) for OUT VARCHAR2"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  V VARCHAR2(9) := 'a';
+  PROCEDURE P(X OUT VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P(UPPER(V));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'UPPER(V)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of CASE N WHEN 1 THEN 2 ELSE 3 END for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(CASE N WHEN 1 THEN 2 ELSE 3 END);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'CASE expression' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of CAST(N AS VARCHAR2) for OUT VARCHAR2"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P(CAST(N AS VARCHAR2));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'VARCHAR2' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of N IS NULL for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(N IS NULL);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'IS NULL(N)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of N IS NOT NULL for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(N IS NOT NULL);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'IS NOT NULL(N)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of N IS NAN for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(N IS NAN);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'IS NAN(N)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of N IS INFINITE for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(N IS INFINITE);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'IS INFINITE(N)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of N BETWEEN 1 AND 2 for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(N BETWEEN 1 AND 2);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression '<expression>' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of V LIKE 'a%' for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  V VARCHAR2(9) := 'a';
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(V LIKE 'a%');
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'LIKE(V, a%)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of N IN (1, 2) for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  N NUMBER := 1;
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(N IN (1, 2));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression '<expression>' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of DATE '2020-01-02' for OUT DATE"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT DATE) IS BEGIN NULL; END;
+BEGIN
+  P(DATE '2020-01-02');
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression 'SYS_LITERALTODATE(2020-01-02)' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of TIMESTAMP '2020-01-02 03:04:05' for OUT TIMESTAMP"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT TIMESTAMP) IS BEGIN NULL; END;
+BEGIN
+  P(TIMESTAMP '2020-01-02 03:04:05');
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression 'SYS_LITERALTOTIMESTAMP(2020-01-02 03:04:05)' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of INTERVAL '1' DAY for OUT INTERVAL DAY TO SECOND"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT INTERVAL DAY TO SECOND) IS BEGIN NULL; END;
+BEGIN
+  P(INTERVAL '1' DAY);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression 'SYS_LITERALTODSINTERVAL(1, DAY)' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of EXTRACT(YEAR FROM D) for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  D DATE;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(EXTRACT(YEAR FROM D));
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression ' SYS$EXTRACT_FROM(D, YEAR)' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of SQL%ROWCOUNT for OUT NUMBER"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(SQL%ROWCOUNT);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression '%ROWCOUNT' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PLS-00363 of SQL%FOUND for OUT BOOLEAN"
+manual = "LR 23, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  PROCEDURE P(X OUT BOOLEAN) IS BEGIN NULL; END;
+BEGIN
+  P(SQL%FOUND);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression '%FOUND' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]

@@ -207,7 +207,7 @@ impl Machine<'_> {
             if a.text == "ROWTYPE" {
                 return self.row_type(&t.name);
             }
-            let e = Expr { kind: ExprKind::Name(t.name.clone()), at: t.at };
+            let e = Expr { kind: ExprKind::Name(t.name.clone()), at: t.at, parentheses: Vec::new() };
             return match self.designate(&e) {
                 Some(Designated::Path(p)) => Ok((p.ty, p.not_null)),
                 // Measured: PLS-00487 of x.a%TYPE where x is, not at a as in an expression.

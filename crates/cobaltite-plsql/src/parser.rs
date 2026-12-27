@@ -584,7 +584,7 @@ impl<'v> Parser<'v> {
             return Err(Unparsed::NotYet { at: word.at, what: "dates before Christ, about which Oracle Database Free 23.26 is not the same with itself, and which no page explains (SQL Language Reference 12.2 to 26, Using Julian Days and Table 2-4, give only the range from 4712 BC and the astronomical years of the Julian days; docs/evidence/plsql.md)".into() });
         }
         let kind = match w.as_str() {
-            "DATE" => ExprKind::Datetime { value: date_literal(&value).ok_or_else(bad)?, timestamp: false, zone: None },
+            "DATE" => ExprKind::Datetime { value: date_literal(&value).ok_or_else(bad)?, timestamp: false, zone: None, text: value.clone() },
             "TIMESTAMP" => {
                 let (dt, zone) = timestamp_zone_literal(&value).ok_or_else(bad)?;
                 let zone = match zone {
@@ -595,10 +595,11 @@ impl<'v> Parser<'v> {
                         None => return Err(Unparsed::NotYet { at: word.at, what: "a TIMESTAMP literal with a time zone region, whose offset needs the time zone file of the database".into() }),
                     },
                 };
-                ExprKind::Datetime { value: dt, timestamp: true, zone }
+                ExprKind::Datetime { value: dt, timestamp: true, zone, text: value.clone() }
             }
             _ => {
-                let field = |p: &mut Self| -> Option<Field> {
+                let mut fields: Vec<String> = Vec::new();
+                let mut field = |p: &mut Self| -> Option<Field> {
                     let f = match &p.peek().kind {
                         Kind::Word(f) => match f.as_str() {
                             "YEAR" => Field::Year,
@@ -611,7 +612,9 @@ impl<'v> Parser<'v> {
                         },
                         _ => return None,
                     };
-                    p.bump();
+                    if let Kind::Word(w) = p.bump().kind {
+                        fields.push(w);
+                    }
                     Some(f)
                 };
                 let Some(leading) = field(self) else { return self.unexpected("day hour minute month second year") };
@@ -639,10 +642,10 @@ impl<'v> Parser<'v> {
                     // values of Table 2-15 (measured), and which values they take no page tells.
                     _ => return self.not_yet("this form of interval literal, which Oracle Database Free 23.26 refuses with the values of Table 2-15"),
                 }
-                ExprKind::Interval(interval_literal(&value, leading, trailing).ok_or_else(bad)?)
+                ExprKind::Interval(interval_literal(&value, leading, trailing).ok_or_else(bad)?, format!("{value}, {}", fields.join(" TO ")))
             }
         };
-        Ok(Expr { kind, at: word.at })
+        Ok(Expr { kind, at: word.at, parentheses: Vec::new() })
     }
 
     fn data_type(&mut self) -> Parsed<DataType> {
@@ -744,7 +747,7 @@ impl<'v> Parser<'v> {
             };
             if self.eat_symbol("=>") {
                 let value = Box::new(self.expression()?);
-                arguments.push(Expr { kind: ExprKind::Association { choice, value }, at });
+                arguments.push(Expr { kind: ExprKind::Association { choice, value }, at, parentheses: Vec::new() });
             } else if let Some(e) = choice {
                 arguments.push(*e);
             } else {
@@ -1378,7 +1381,7 @@ impl<'v> Parser<'v> {
         if self.is_word("NOT") {
             let at = self.bump().at;
             let value = self.not()?;
-            return Ok(Expr { kind: ExprKind::Unary(Unary::Not, Box::new(value)), at });
+            return Ok(Expr { kind: ExprKind::Unary(Unary::Not, Box::new(value)), at, parentheses: Vec::new() });
         }
         self.comparison()
     }
@@ -1408,13 +1411,13 @@ impl<'v> Parser<'v> {
             let not = self.eat_word("NOT");
             let at = left.at;
             if self.eat_word("NAN") {
-                return Ok(Expr { kind: ExprKind::IsNan { value: Box::new(left), not }, at });
+                return Ok(Expr { kind: ExprKind::IsNan { value: Box::new(left), not }, at, parentheses: Vec::new() });
             }
             if self.eat_word("INFINITE") {
-                return Ok(Expr { kind: ExprKind::IsInfinite { value: Box::new(left), not }, at });
+                return Ok(Expr { kind: ExprKind::IsInfinite { value: Box::new(left), not }, at, parentheses: Vec::new() });
             }
             self.word("NULL")?;
-            return Ok(Expr { kind: ExprKind::IsNull { value: Box::new(left), not }, at });
+            return Ok(Expr { kind: ExprKind::IsNull { value: Box::new(left), not }, at, parentheses: Vec::new() });
         }
         // LIKE, BETWEEN and IN, with NOT before them (LR 23, 3-33 to 3-37).
         let at = left.at;
@@ -1428,13 +1431,13 @@ impl<'v> Parser<'v> {
         if self.eat_word("LIKE") {
             let pattern = self.additive()?;
             let escape = if self.eat_word("ESCAPE") { Some(Box::new(self.additive()?)) } else { None };
-            return Ok(Expr { kind: ExprKind::Like { value: Box::new(left), pattern: Box::new(pattern), escape, not }, at });
+            return Ok(Expr { kind: ExprKind::Like { value: Box::new(left), pattern: Box::new(pattern), escape, not }, at, parentheses: Vec::new() });
         }
         if self.eat_word("BETWEEN") {
             let low = self.additive()?;
             self.word("AND")?;
             let high = self.additive()?;
-            return Ok(Expr { kind: ExprKind::Between { value: Box::new(left), low: Box::new(low), high: Box::new(high), not }, at });
+            return Ok(Expr { kind: ExprKind::Between { value: Box::new(left), low: Box::new(low), high: Box::new(high), not }, at, parentheses: Vec::new() });
         }
         if self.eat_word("IN") {
             if !self.is_symbol("(") {
@@ -1449,7 +1452,7 @@ impl<'v> Parser<'v> {
                 }
             }
             self.symbol(")")?;
-            return Ok(Expr { kind: ExprKind::In { value: Box::new(left), list, not }, at });
+            return Ok(Expr { kind: ExprKind::In { value: Box::new(left), list, not }, at, parentheses: Vec::new() });
         }
         Ok(left)
     }
@@ -1463,13 +1466,13 @@ impl<'v> Parser<'v> {
             if self.is_word("AT") && matches!(self.peek_at(1), Kind::Word(w) if w == "TIME" || w == "LOCAL") {
                 let at = self.bump().at;
                 if self.eat_word("LOCAL") {
-                    left = Expr { kind: ExprKind::AtTimeZone { value: Box::new(left), zone: None }, at };
+                    left = Expr { kind: ExprKind::AtTimeZone { value: Box::new(left), zone: None }, at, parentheses: Vec::new() };
                     continue;
                 }
                 self.word("TIME")?;
                 self.word("ZONE")?;
                 let zone = self.multiplicative()?;
-                left = Expr { kind: ExprKind::AtTimeZone { value: Box::new(left), zone: Some(Box::new(zone)) }, at };
+                left = Expr { kind: ExprKind::AtTimeZone { value: Box::new(left), zone: Some(Box::new(zone)) }, at, parentheses: Vec::new() };
                 continue;
             }
             let op_at = self.peek().at;
@@ -1510,7 +1513,7 @@ impl<'v> Parser<'v> {
         };
         let at = self.bump().at;
         let value = self.signed()?;
-        Ok(Expr { kind: ExprKind::Unary(op, Box::new(value)), at })
+        Ok(Expr { kind: ExprKind::Unary(op, Box::new(value)), at, parentheses: Vec::new() })
     }
 
 fn power(&mut self) -> Parsed<Expr> {
@@ -1545,7 +1548,7 @@ fn power(&mut self) -> Parsed<Expr> {
         }
         let otherwise = if self.eat_word("ELSE") { Some(Box::new(self.expression()?)) } else { None };
         self.word("END")?;
-        Ok(Expr { kind: ExprKind::Case { selector, whens, otherwise }, at })
+        Ok(Expr { kind: ExprKind::Case { selector, whens, otherwise }, at, parentheses: Vec::new() })
     }
 
     /// EXTRACT(field FROM value) (SQL Language Reference 23, ch. 7, EXTRACT).
@@ -1564,7 +1567,7 @@ fn power(&mut self) -> Parsed<Expr> {
         self.word("FROM")?;
         let value = self.expression()?;
         self.symbol(")")?;
-        Ok(Expr { kind: ExprKind::Extract { field, value: Box::new(value) }, at })
+        Ok(Expr { kind: ExprKind::Extract { field, value: Box::new(value) }, at, parentheses: Vec::new() })
     }
 
     /// CAST ( expr AS type_name ) (SQL Language Reference 23, ch. 7, CAST). In PL/SQL the
@@ -1580,7 +1583,7 @@ fn power(&mut self) -> Parsed<Expr> {
             return self.not_yet("CAST with a format, an NLS parameter or DEFAULT ON CONVERSION ERROR");
         }
         self.symbol(")")?;
-        Ok(Expr { kind: ExprKind::Cast { value: Box::new(value), data_type }, at })
+        Ok(Expr { kind: ExprKind::Cast { value: Box::new(value), data_type }, at, parentheses: Vec::new() })
     }
 
     /// The type of a CAST: a name, or TIMESTAMP or INTERVAL YEAR TO MONTH or INTERVAL DAY TO
@@ -1673,14 +1676,14 @@ fn power(&mut self) -> Parsed<Expr> {
             // Database Free 23.26.4).
             Kind::Bind(b) => {
                 self.bump();
-                let mut e = Expr { kind: ExprKind::Bind(b), at };
+                let mut e = Expr { kind: ExprKind::Bind(b), at, parentheses: Vec::new() };
                 loop {
                     if self.eat_symbol(".") {
                         let name = self.component()?;
-                        e = Expr { kind: ExprKind::Component { base: Box::new(e), name }, at };
+                        e = Expr { kind: ExprKind::Component { base: Box::new(e), name }, at, parentheses: Vec::new() };
                     } else if self.eat_symbol("(") {
                         let arguments = self.arguments()?;
-                        e = Expr { kind: ExprKind::Element { base: Box::new(e), arguments }, at };
+                        e = Expr { kind: ExprKind::Element { base: Box::new(e), arguments }, at, parentheses: Vec::new() };
                     } else {
                         break;
                     }
@@ -1692,8 +1695,9 @@ fn power(&mut self) -> Parsed<Expr> {
             }
             Kind::Symbol("(") => {
                 self.bump();
-                let e = self.expression()?;
+                let mut e = self.expression()?;
                 self.symbol(")")?;
+                e.parentheses.push(at);
                 return Ok(e);
             }
             Kind::Word(w) if w == "NULL" => {
@@ -1726,7 +1730,7 @@ fn power(&mut self) -> Parsed<Expr> {
                         if field.text != "COUNT" {
                             return self.unexpected("count");
                         }
-                        ExprKind::SqlBulkExceptionCount
+                        ExprKind::SqlBulkExceptionCount(field.at)
                     } else if self.eat_symbol("(") {
                         let index = self.expression()?;
                         self.symbol(")")?;
@@ -1767,7 +1771,7 @@ fn power(&mut self) -> Parsed<Expr> {
                         }
                         _ => return self.unexpected("<an identifier>"),
                     };
-                    return Ok(Expr { kind: ExprKind::CursorAttribute { cursor: name, attribute }, at });
+                    return Ok(Expr { kind: ExprKind::CursorAttribute { cursor: name, attribute }, at, parentheses: Vec::new() });
                 }
                 if self.is_symbol("@") {
                     return self.not_yet("database links");
@@ -1778,14 +1782,14 @@ fn power(&mut self) -> Parsed<Expr> {
                     let arguments = self.arguments()?;
                     // What follows an element or a call: a field or a method of it, or an
                     // element of it (LR 23, ch. 6, "Multidimensional Collections", Example 6-17).
-                    let mut e = Expr { kind: ExprKind::Call { name, arguments }, at };
+                    let mut e = Expr { kind: ExprKind::Call { name, arguments }, at, parentheses: Vec::new() };
                     loop {
                         if self.eat_symbol(".") {
                             let name = self.component()?;
-                            e = Expr { kind: ExprKind::Component { base: Box::new(e), name }, at };
+                            e = Expr { kind: ExprKind::Component { base: Box::new(e), name }, at, parentheses: Vec::new() };
                         } else if self.eat_symbol("(") {
                             let arguments = self.arguments()?;
-                            e = Expr { kind: ExprKind::Element { base: Box::new(e), arguments }, at };
+                            e = Expr { kind: ExprKind::Element { base: Box::new(e), arguments }, at, parentheses: Vec::new() };
                         } else {
                             break;
                         }
@@ -1798,13 +1802,13 @@ fn power(&mut self) -> Parsed<Expr> {
             }
             _ => return self.unexpected("( - + case mod new not null <an identifier> <a double-quoted delimited-identifier> <a bind variable>"),
         };
-        Ok(Expr { kind, at })
+        Ok(Expr { kind, at, parentheses: Vec::new() })
     }
 }
 
 fn binary(op: Binary, left: Expr, right: Expr, op_at: Pos) -> Expr {
     let at = left.at;
-    Expr { kind: ExprKind::Binary { op, left: Box::new(left), right: Box::new(right), op_at }, at }
+    Expr { kind: ExprKind::Binary { op, left: Box::new(left), right: Box::new(right), op_at }, at, parentheses: Vec::new() }
 }
 
 /// The &'static str of a symbol, for comparing with [`Kind::Symbol`].

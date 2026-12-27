@@ -297,7 +297,13 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - **声明段。** 变量、类型、异常和 pragma 等项写在子程序之前；子程序之后再写变量、类型或异常是 PLS-00103，期望的是 "begin function pragma procedure"（实测）。
 - **参数。**
   - 作为调用方变量的 IN 参数就是该变量：子程序通过 IN 参数能看到外部变量的改动（`q(y IN NUMBER)` 里的 `v := 5` 使 `y` 为 5）。OUT 和 IN OUT 是副本：IN OUT 参数的改动在返回后才在调用方可见，调用期间不可见；OUT 参数起初是 NULL，可以读。
-  - OUT 或 IN OUT 参数的实参必须不是常量的变量：字面量、表达式、常量或 IN 参数在实参处报 PLS-00363，文本与 Oracle 显示的一致（'1'、'+(1, 2)'、'C'、'Y'）。
+  - OUT 或 IN OUT 参数的实参必须不是常量的变量：字面量、表达式、常量或 IN 参数在实参处报 PLS-00363，文本与 Oracle 显示的一致（'1'、'+(1, 2)'、'C'、'Y'）。括号中的变量也是表达式。
+  - PLS-00363 的文本，按形式（每种都在 `crates/cobaltite-plsql/tests/cases/out_arguments.toml` 中，AL32UTF8 和 JA16SJIS 相同）：
+    - 运算符和函数：`-N` 是 '-(N)'，`N <> 1` 是 '!=(N, 1)'，`NOT B` 是 'NOT(B)'，`F(1)` 是 'F(1)'，无参数的函数 `G` 是 'G()'，`T.COUNT` 是 'COUNT(T)'，`N IS NULL` 是 'IS NULL(N)'，`V NOT LIKE 'a%'` 是 'NOT_LIKE(V, a%)'。括号会显示：`(N)` 是 '(N)'。
+    - AND、OR、BETWEEN、IN、COALESCE 和 NULLIF 是 '<expression>'；CASE 是 'CASE expression'；CAST 是类型的名字；NULL 是带一个空格的 ' NULL'，`''` 是 '<null>'。
+    - 字面量和日期时间：'SYS_LITERALTODATE(2020-01-02)'、'SYS_LITERALTOTIMESTAMP(...)'、'SYS_LITERALTOTZTIMESTAMP(...)'、'SYS_LITERALTODSINTERVAL(1, DAY)'、'SYS_LITERALTOYMINTERVAL(1-2, YEAR TO MONTH)'、'SYS_AT_TIME_ZONE(TS, SYS_LOCAL)'、' SYS$EXTRACT_FROM(D, YEAR)'。
+    - 属性：`SQL%ROWCOUNT` 是 '%ROWCOUNT'，`C%FOUND` 是 'C%FOUND'，另有 '%BULK_ROWCOUNT'、'COUNT(%BULK_EXCEPTIONS)'、'%BULK_EXCEPTIONS.ERROR_CODE'。
+    - 位置是实参的开头；比较则在运算符处，不带括号的方法或函数在最后一个名字处。
   - OUT 和 IN OUT 不能有默认值：在参数处报 PLS-00230，不报 Statement ignored。
   - 参数个数或类型不对在调用处报 PLS-00306；同一个参数给了两次（两次按名字，或先按位置再按名字）在调用处报 PLS-00703；命名参数之后的位置参数在实参处报 PLS-00312；不是参数的命名参数报 PLS-00306。把函数当语句调用在调用处报 PLS-00221，把过程当值用在名字处报 PLS-00222。没有参数、或参数都有默认值的函数不用括号就是它的值；有必填参数的函数不用括号是 PLS-00306（实测）。
   - 默认值表达式在调用没有给实参时求值。
