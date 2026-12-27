@@ -7,11 +7,11 @@ size: M
 estimate_h: 3
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0608-opentp1-mcf
+branch: t0608-opentp1-mcf
 depends: T0607
-claims: OpenTP1 runtime (MCF)
+claims: [OpenTP1 runtime (MCF on TCP/IP), its tests and docs]
 ---
 
 ## Brief
@@ -23,6 +23,8 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 ## Log
 
 - 2026-12-26 pm: created from T0589's split.
+
+- 2026-12-28 02:50 pm: batch 290, code first; dispatched, the box is off.
 
 ## Result
 

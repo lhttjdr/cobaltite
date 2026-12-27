@@ -4,14 +4,14 @@ title: "RM syntax and semantics under DIALECT"RM" (R6)"
 owner: grammar-engineer
 priority: high
 size: L
-estimate_h: 6
+estimate_h: 3.5
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0599-rm-syntax
+branch: t0599-rm-syntax
 depends: T0594
-claims:
+claims: [crates/cobaltite-grammars/kg, MF rules for DIALECT RM, ir/interp RM semantics, its tests and docs]
 ---
 
 ## Brief
@@ -25,6 +25,8 @@ The ~45 behaviours of GUID-DE0AF376 / sjz1742952238557; ACCEPT/DISPLAY as a sepa
 - 2026-12-26 17:15 pm: order by the user: after T0688 to T0691 and T0692; T0598 also waits for T0687 (file formats).
 
 - 2026-12-26 pm: created from T0592's split.
+
+- 2026-12-28 02:50 pm: batch 290, code first; dispatched, the box is off.
 
 ## Result
 

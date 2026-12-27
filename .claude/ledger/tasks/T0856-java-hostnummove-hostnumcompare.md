@@ -1,16 +1,16 @@
 ---
 id: T0856
 title: Java - MOVE and comparisons under HOSTNUMMOVE and HOSTNUMCOMPARE (run does them, Java refuses all, valid numbers too)
-state: running
+state: review
 priority: medium
 owner: java-engineer
 size: S
 estimate_h: 0.8
-actual_min: 47
+actual_min: 55
 progress: 85
 depends: [T0704]
 started: 2026-12-28 01:25
-updated: 2026-12-28 02:45
+updated: 2026-12-28 02:55
 claims: [crates/cobaltite-java (MOVE and comparisons under HOSTNUMMOVE and HOSTNUMCOMPARE), its tests, docs (en, zh, ja)]
 branch: t0856-java-hostnum
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0856-java-hostnum
