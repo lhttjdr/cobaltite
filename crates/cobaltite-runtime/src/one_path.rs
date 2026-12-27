@@ -13,8 +13,14 @@
 //! (BKFHFHSHAFS012), and nothing happens to the file. The processes of a run, those of the service groups of OpenTP1, are on the
 //! same thread and in the same list: for them the rule is the same (HRLHLHCPRO01U019).
 //!
-//! Between separate runs the rule is that one too. A relative or indexed file is locked for it by [`crate::run_lock`] from its
-//! OPEN to its CLOSE, together with others for INPUT, else alone ([`OnePath::take`]). Here all versions agree: files opened OUTPUT,
+//! Two sequential files need locks for records only where one of them is a record sequential file open I-O: "Record sequential files opened for
+//! INPUT can be shared between run units but records cannot be locked", EXTEND with AUTOLOCK has "No lock", and in a line sequential file "records
+//! cannot be locked" in any mode (10.1.6.5.3, 10.1.6.5.4 and Tables 10-5 and 10-6 of lrpdf6, Server Express 2.0; HRLHLHPDF611, BKFHFHSHAFS003). What
+//! they have together is [`Together`].
+//!
+//! Between separate runs the rule is that one too. A file is locked for it by [`crate::run_lock`] from its
+//! OPEN to its CLOSE, together with others for INPUT, else alone ([`OnePath::take`]); sequential files which need no locks for records are open
+//! together. Here all versions agree: files opened OUTPUT,
 //! I-O or EXTEND are exclusive by default in COBOL 3.2 too (its release notes, main.1), which always looked at the requests of
 //! another run unit ("Detection of multiple OPENs", changes.1), and in Object COBOL 4.1, with 9/065 (6.2.1 and 6.2.2 of fhmusr).
 //!
@@ -24,7 +30,7 @@
 //! COBOL 3.2 and Object COBOL 4.1 do not look at the files of the same run unit on UNIX unless the run-time tunable
 //! `same_proc_excl_detection` is TRUE, and no page tells what each of two such files then sees of the other: UFI024.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -33,9 +39,9 @@ use std::time::SystemTime;
 use cobaltite_rules::unspecified::{registry, Decision, Policy};
 use serde::{Deserialize, Serialize};
 
-use crate::files::OpenMode;
+use crate::files::{OpenMode, Organization};
 use crate::keyed::Records;
-use crate::record_locks::{Locks, RecordLocks};
+use crate::record_locks::{Locks, RecordLocks, Table};
 use crate::run_lock::{self, RunLock};
 
 /// How a file is shared other than by its mode alone. Who shares it with those who write too needs a lock for each record.
@@ -78,10 +84,13 @@ pub struct OnePath {
     pub is_told: bool,
     /// `None`: by its mode alone. More than one for an EXTERNAL file whose programs, of those which were called, differ in it.
     pub shares: Vec<Option<Shares>>,
-    /// How it locks its records, if it is relative or indexed and locks for records are done: then two files can have the path open which need
+    /// How it locks its records, if it is not line sequential and locks for records are done: then two files can have the path open which need
     /// them. None where they are not: such an OPEN is refused. More than one for an EXTERNAL file whose programs differ in it.
     #[serde(default)]
     pub locks: Vec<RecordLocks>,
+    /// It is line sequential: its records are never locked.
+    #[serde(default)]
+    pub is_lines: bool,
     /// That of the program, for UFI024, UFI025 and UFI033.
     pub policy: Policy,
 }
@@ -159,7 +168,30 @@ fn can_be_shared((mode, shares, is_keyed): Opening, is_settled: bool) -> bool {
     is(sharing(mode, shares, is_keyed)) || !is_settled && is(written(mode, shares, is_keyed))
 }
 
-/// What keeps other runs from a relative or indexed file. Files of this run which are open on one path have it together.
+/// How a sequential file has its records on the disk, as far as two which are open together have to agree in it.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Layout {
+    pub(crate) organization: Organization,
+    pub(crate) largest: usize,
+}
+
+impl Layout {
+    /// Records without their length are found by that of the description.
+    fn is_as(self, other: Layout) -> bool {
+        self.organization == other.organization && (self.organization != Organization::Fixed || self.largest == other.largest)
+    }
+}
+
+/// What the sequential files have together which are open on one path in this run.
+#[derive(Debug, Default)]
+pub(crate) struct Together {
+    /// The locks for their records, by where these start in the file.
+    pub(crate) locks: RefCell<Table>,
+    /// How many records were replaced. Who reads can have the old ones in its buffer.
+    pub(crate) replaced: Cell<u64>,
+}
+
+/// What keeps other runs from a file. Files of this run which are open on one path have it together.
 #[derive(Debug)]
 pub(crate) struct Lease {
     lock: Rc<RunLock>,
@@ -172,8 +204,7 @@ pub(crate) struct Lease {
 
 /// What [`OnePath::take`] gives.
 pub(crate) enum Elsewhere {
-    /// The OPEN goes on, and other runs are kept from the file while this is there. None for what is no regular file, and for a sequential file
-    /// without a clause where no lock can be had.
+    /// The OPEN goes on, and other runs are kept from the file while this is there. None for what is no regular file.
     Free(Option<Rc<Lease>>),
     /// The OPEN goes on, but no lock can be had, for the reason of the second at the place of the first: see [`warn_unlocked`].
     Unlocked(PathBuf, std::io::Error),
@@ -184,9 +215,9 @@ pub(crate) enum Elsewhere {
 /// What the names of the files with the locks have after that of the data.
 const LOCK: &str = ".cobaltite-lock";
 const SHARED: &str = ".cobaltite-shared";
-/// Sequential files which write, without a clause or with AUTOLOCK.
+/// Sequential files which write and which others can have open too.
 const WRITES: &str = ".cobaltite-writes";
-/// Sequential files with LOCK MODE or SHARING for INPUT.
+/// Sequential files for INPUT beside which nobody can write.
 const READS: &str = ".cobaltite-reads";
 /// Who has the lock on this one makes one of the other two and then looks for the other one.
 const GATE: &str = ".cobaltite-gate";
@@ -203,13 +234,16 @@ struct Holder {
     is_told: bool,
     /// Where a relative or indexed file has its records, and the locks for them. None for a sequential one.
     records: Option<Records>,
+    /// None for a relative or indexed one.
+    layout: Option<Layout>,
+    together: Rc<Together>,
     lease: Option<Rc<Lease>>,
 }
 
 impl Holder {
     /// What the pages tell of the OPEN `new` while this one has the file, for each way in which this one can share it.
     fn verdicts(&self, new: Opening) -> impl Iterator<Item = Verdict> + '_ {
-        self.shares.iter().map(move |&theirs| verdict(new, (self.mode, theirs, self.records.is_some())))
+        self.shares.iter().map(move |&theirs| verdict(new, (self.mode, theirs, self.layout.is_none())))
     }
 
     /// Why the pages do not tell what this file, or the one which `mode` and `locks` are of, locks: `None` if they do.
@@ -268,9 +302,19 @@ pub(crate) fn warn_unlocked(name: &str, path: &Path, place: PathBuf, why: &std::
 
 /// While this is there the file is open.
 #[derive(Debug)]
-pub(crate) struct Held(u64);
+pub(crate) struct Held(u64, Rc<Together>);
 
 impl Held {
+    /// Who has the locks for records.
+    pub(crate) fn id(&self) -> u64 {
+        self.0
+    }
+
+    /// What a sequential file has with the others on its path.
+    pub(crate) fn together(&self) -> &Together {
+        &self.1
+    }
+
     /// Another program which was called has the open file `name`, an EXTERNAL one, too, so that these are its locks now. `Err`: another file has
     /// the path open too, and it is not known any more what each of them locks.
     pub(crate) fn has_locks(&self, name: &str, locks: &[RecordLocks]) -> Result<(), String> {
@@ -278,7 +322,8 @@ impl Held {
             let Some(own) = open.all.iter_mut().find(|h| h.id == self.0) else { return Ok(()) };
             own.locks = locks.to_vec();
             let (mode, path) = (own.mode, own.path.clone());
-            let is_other = |h: &&Holder| h.id != self.0 && is_same(&h.path, &path) == Some(true) && !(mode == OpenMode::Input && h.mode == OpenMode::Input);
+            // Records are locked only by one which is open I-O.
+            let is_other = |h: &&Holder| h.id != self.0 && (mode == OpenMode::Both || h.mode == OpenMode::Both) && is_same(&h.path, &path) == Some(true);
             match open.all.iter().find(is_other).filter(|_| locks.len() > 1) {
                 Some(h) => Err(format!(
                     "not supported: the file {name} ({}) is open {}, and the file {} of the same run unit has it open {}: {}",
@@ -296,6 +341,8 @@ impl Held {
 
 impl Drop for Held {
     fn drop(&mut self) {
+        // CLOSE frees them (BKFHFHSHAFS008).
+        self.1.locks.borrow_mut().free_all(self.0);
         // At the end of the thread the list can be gone before the files.
         let _ = OPEN.try_with(|open| open.borrow_mut().all.retain(|h| h.id != self.0));
     }
@@ -368,8 +415,8 @@ fn shown(mode: OpenMode) -> &'static str {
     }
 }
 
-/// Two sequential files which have the lock on `path` together although Table 14-3 does not let both be open (HRLHLHPDFA07): one without a clause or
-/// with AUTOLOCK which writes, and one with LOCK MODE or SHARING for INPUT. Each makes a mark, `ours`, for its own group and then looks for
+/// Two sequential files which have the lock on `path` together although Table 14-3 does not let both be open (HRLHLHPDFA07): one which writes and is
+/// shared with all, and one for INPUT which is shared only with those who read. Each makes a mark, `ours`, for its own group and then looks for
 /// one of the other group in another run; if that is there it takes its own off again. Only one run does that at a time ([`GATE`]): so of two which come
 /// at once one has the file, and nobody finds the mark of one which fails. Where the gate stays busy it goes on without it. As the mark comes before the
 /// look, runs of both groups never have the file together then either; two which come in the same moment can both fail. Gives the mark, none where it cannot be had. `Err`:
@@ -433,11 +480,33 @@ impl OnePath {
         }
     }
 
+    /// Whether others can write a sequential file too while this OPEN has it, as neither needs locks for records: EXTEND, and I-O of a line
+    /// sequential one, where they are shared with all. "Records that are appended to the file are in unspecified order" then (lrpdfb of Server
+    /// Express 2.0; HRLHLHPDFB03).
+    pub(crate) fn writes_with_others(&self, mode: OpenMode, locking: Option<Locking>, is_keyed: bool) -> bool {
+        let is_without_locks = mode == OpenMode::Extend || mode == OpenMode::Both && self.is_lines;
+        !is_keyed && is_without_locks && self.ways(locking).iter().all(|&own| sharing(mode, own, false) == Sharing::AllOther)
+    }
+
+    /// Before the OPEN itself of a sequential file which other runs can have open too: while this is there no other run makes it. So nobody finds one
+    /// without the header which it starts with, and no two write that.
+    pub(crate) fn alone_to_make(&self, path: &Path, mode: OpenMode, locking: Option<Locking>, is_keyed: bool) -> Option<RunLock> {
+        if path.as_os_str().is_empty() {
+            return None;
+        }
+        let is_there = std::fs::metadata(path).map(|m| m.len() > 0 || !m.is_file());
+        let is_meant = match mode {
+            OpenMode::Input => !is_keyed && matches!(is_there, Ok(false)),
+            _ => !is_there.unwrap_or(false) && self.writes_with_others(mode, locking, is_keyed),
+        };
+        if is_meant { run_lock::wait(&run_lock::beside(path, GATE), TRIES_OF_GATE).unwrap_or(None) } else { None }
+    }
+
     /// Before OPEN of the file `name`: `true` if another one has it so that the status is 9/065. `Err`: why the run is
     /// refused. A path of no regular file, as `/dev/null`, holds no records which one could lose.
     /// `by_sort`: USING or GIVING opens it, which cannot go together with locks for records. `joins`: with whom the OPEN would have its records
     /// together, none if its status is 39. Two which both can have the file open need that, as neither sees the locks and the changes of the other
-    /// one without it.
+    /// one without it. `layout`: that of a sequential file, none for a relative or indexed one.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn is_locked(
         &self,
@@ -445,13 +514,14 @@ impl OnePath {
         path: &Path,
         mode: OpenMode,
         locking: Option<Locking>,
-        is_keyed: bool,
+        layout: Option<Layout>,
         by_sort: bool,
         joins: &dyn Fn() -> Option<Records>,
     ) -> Result<bool, String> {
         if !path.is_file() {
             return Ok(false);
         }
+        let is_keyed = layout.is_none();
         let ours = self.ways(locking);
         let locks = self.locks(locking);
         OPEN.with_borrow(|open| {
@@ -509,7 +579,30 @@ impl OnePath {
                         registry().decide("UFI025", &self.policy).noted().map_err(|r| r.with(&place))?;
                         return Ok(true);
                     }
-                    if !by_sort && !locks.is_empty() && !h.locks.is_empty() {
+                    let unsettled = || match h.unsettled_locks(mode, &locks) {
+                        None => Ok(()),
+                        Some(Unsettled::Programs) => Err(format!("{place}: {}", programs_differ(if locks.len() > 1 { name } else { &h.name }))),
+                        // The value is that it locks nothing.
+                        Some(Unsettled::NoLockMode) => registry().decide("UFI033", &self.policy).noted().map(drop).map_err(|r| r.with(&place)),
+                    };
+                    let has_locks = !locks.is_empty() && !h.locks.is_empty();
+                    if let (Some(own), Some(theirs)) = (layout, h.layout) {
+                        let needs_locks = !self.is_lines && (mode == OpenMode::Both || h.mode == OpenMode::Both);
+                        if !own.is_as(theirs) {
+                            return Err(format!(
+                                "{place}, and the two do not describe its records in the same way, in the ORGANIZATION, in whether their length varies, or in the length which all \
+                                 have: both can have it open (HRLHLHPDFA07), which is not done here then"
+                            ));
+                        }
+                        if !needs_locks {
+                            continue;
+                        }
+                        if has_locks && !by_sort {
+                            unsettled()?;
+                            continue;
+                        }
+                    }
+                    if !by_sort && has_locks && is_keyed && h.layout.is_none() {
                         // With 39 nothing is opened.
                         let Some(records) = joins() else { continue };
                         if !h.records.is_some_and(|theirs| records.are_those_of(&theirs)) {
@@ -520,12 +613,7 @@ impl OnePath {
                             };
                             return Err(format!("{place}, {why}: both can have it open (HRLHLHPDFA07), with locks for each record, which are not done here"));
                         }
-                        match h.unsettled_locks(mode, &locks) {
-                            None => {}
-                            Some(Unsettled::Programs) => return Err(format!("{place}: {}", programs_differ(if locks.len() > 1 { name } else { &h.name }))),
-                            // The value is that it locks nothing.
-                            Some(Unsettled::NoLockMode) => registry().decide("UFI033", &self.policy).noted().map(drop).map_err(|r| r.with(&place))?,
-                        }
+                        unsettled()?;
                         continue;
                     }
                     let has = |all: &[Shares]| h.shares.iter().chain(&ours).flatten().any(|s| all.contains(s));
@@ -545,8 +633,8 @@ impl OnePath {
     }
 
     /// Before OPEN of the file `name`, after [`OnePath::is_locked`]: takes the file for this run, or tells that another run has it, or that no lock
-    /// can be had. `Err`: why the run is refused. A sequential file with LOCK MODE or SHARING is as a relative one. Others without them do not
-    /// hinder each other: they have the lock together in each mode, so that one who does not go with them finds it, or its mark ([`marked`]).
+    /// can be had. `Err`: why the run is refused. Who reads has the lock together with others, and so have sequential files which write where others
+    /// can do it too ([`OnePath::writes_with_others`]); those of the two who do not go together find the mark of the other one ([`marked`]).
     pub(crate) fn take(&self, name: &str, path: &Path, mode: OpenMode, locking: Option<Locking>, is_keyed: bool) -> Result<Elsewhere, String> {
         // Looked at once: between two looks another run can make the file or put a new one in its place.
         let is_other = path.as_os_str().is_empty() || std::fs::metadata(path).is_ok_and(|m| !m.is_file());
@@ -557,13 +645,12 @@ impl OnePath {
         let ways = self.ways(locking);
         // The programs of an EXTERNAL file agree in whether it is shared with no other (`externals` of cobaltite-ir).
         let is_alone = ways.contains(&Some(Shares::NoOther));
-        let is_kept = is_keyed || ways.iter().any(|w| matches!(w, Some(Shares::NoOther | Shares::LockMode | Shares::ReadOnly | Shares::AllOther)));
-        let is_exclusive = is_alone || is_kept && mode != OpenMode::Input;
+        let is_exclusive = is_alone || mode != OpenMode::Input && !self.writes_with_others(mode, locking, is_keyed);
         // Those who have the lock together, but not alone, and do not all go together.
         let mark = || match () {
             _ if is_keyed || is_exclusive => Ok(None),
-            _ if is_kept => marked(path, READS, WRITES),
             _ if mode != OpenMode::Input => marked(path, WRITES, READS),
+            _ if ways.iter().any(|&own| sharing(mode, own, false) != Sharing::AllOther) => marked(path, READS, WRITES),
             _ => Ok(None),
         };
         // Those of this run were looked at before.
@@ -581,7 +668,6 @@ impl OnePath {
                     }
                 }
                 Ok(false) => {}
-                Err(_) if !is_kept => return Ok(Elsewhere::Free(None)),
                 Err(e) => return Ok(Elsewhere::Unlocked(place, e)),
             }
         }
@@ -607,9 +693,6 @@ impl OnePath {
             Ok(run_lock::Taken::Busy) => drop(shared),
             Err(e) => {
                 UNAVAILABLE.with_borrow_mut(|places| places.insert(place.clone()));
-                if !is_kept {
-                    return Ok(Elsewhere::Free(None));
-                }
                 return Ok(Elsewhere::Unlocked(place, e));
             }
         }
@@ -642,7 +725,8 @@ impl OnePath {
     }
 
     /// After OPEN of the file `name`, which stays open as long as what this gives is there, and with it `lease`.
-    /// `records`: where it has them, if it is relative or indexed.
+    /// `records`: where it has them, if it is relative or indexed; else `layout`.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn hold(
         &self,
         name: &str,
@@ -650,6 +734,7 @@ impl OnePath {
         mode: OpenMode,
         locking: Option<Locking>,
         records: Option<Records>,
+        layout: Option<Layout>,
         lease: Option<Rc<Lease>>,
     ) -> Option<Held> {
         if !path.is_file() {
@@ -658,8 +743,23 @@ impl OnePath {
         let path = std::fs::canonicalize(path).unwrap_or_else(|_| path.into());
         OPEN.with_borrow_mut(|open| {
             open.last += 1;
-            open.all.push(Holder { id: open.last, name: name.into(), path, mode, shares: self.ways(locking), locks: self.locks(locking), is_told: self.is_told, records, lease });
-            Some(Held(open.last))
+            let other = open.all.iter().find(|h| layout.is_some() && h.layout.is_some() && is_same(&h.path, &path) == Some(true));
+            let together = other.map(|h| h.together.clone()).unwrap_or_default();
+            let held = Held(open.last, together.clone());
+            open.all.push(Holder {
+                id: open.last,
+                name: name.into(),
+                path,
+                mode,
+                shares: self.ways(locking),
+                locks: self.locks(locking),
+                is_told: self.is_told,
+                records,
+                layout,
+                together,
+                lease,
+            });
+            Some(held)
         })
     }
 }
@@ -669,6 +769,8 @@ mod tests {
     use super::*;
 
     const MODES: [OpenMode; 4] = [OpenMode::Input, OpenMode::Output, OpenMode::Both, OpenMode::Extend];
+    /// Of a sequential file.
+    const LAYOUT: Option<Layout> = Some(Layout { organization: Organization::Fixed, largest: 4 });
 
     thread_local! {
         /// As on a drive for which the system does not tell the numbers of the files.
@@ -691,10 +793,10 @@ mod tests {
         assert_eq!((is_same(&there, &hard), is_same(&hard, &other)), (Some(true), Some(false)));
         drop(file);
 
-        let by = OnePath { is_told: true, shares: vec![None], locks: Vec::new(), policy: Policy::default() };
-        let opened = |path: &Path, mode| by.is_locked("G", path, mode, None, false, false, &|| None);
+        let by = OnePath { is_told: true, shares: vec![None], locks: Vec::new(), is_lines: false, policy: Policy::default() };
+        let opened = |path: &Path, mode| by.is_locked("G", path, mode, None, LAYOUT, false, &|| None);
         for first in [OpenMode::Both, OpenMode::Input] {
-            let held = by.hold("F", &there, first, None, None, None);
+            let held = by.hold("F", &there, first, None, None, LAYOUT, None);
             for second in MODES {
                 let reads = first == OpenMode::Input && second == OpenMode::Input;
                 assert_eq!((opened(&hard, second), opened(&other, second)), (Ok(!reads), Ok(false)), "{first:?} {second:?}");
@@ -833,7 +935,7 @@ mod tests {
             if is_settled {
                 policy.take("UFI025=unguaranteed").unwrap();
             }
-            let by = |shares: &[Option<Shares>]| OnePath { is_told: true, shares: shares.to_vec(), locks: Vec::new(), policy: policy.clone() };
+            let by = |shares: &[Option<Shares>]| OnePath { is_told: true, shares: shares.to_vec(), locks: Vec::new(), is_lines: false, policy: policy.clone() };
             let folder = std::env::temp_dir().join(format!("cobaltite-one-path-{}-{i}-{is_settled}", std::process::id()));
             std::fs::create_dir_all(&folder).unwrap();
             let path = folder.join("data");
@@ -861,13 +963,8 @@ mod tests {
                 if theirs == Some(Shares::Directive) && other == OpenMode::Both {
                     assert!(by(&[None, Some(Shares::Directive)]).take("G", &path, OpenMode::Both, None, true).is_err());
                 }
-                // A sequential file of another run goes with those who have the lock together.
-                let sequential = by(&[None]).take("G", &path, OpenMode::Both, None, false);
-                match other != OpenMode::Input || theirs == Some(Shares::NoOther) {
-                    true => assert!(matches!(sequential, Ok(Elsewhere::Locked)), "{other:?} with {theirs:?}"),
-                    false => assert!(matches!(sequential, Ok(Elsewhere::Free(Some(_)))), "{other:?} with {theirs:?}"),
-                }
-                drop(sequential);
+                // A program which has the path as a sequential file is kept out as well.
+                assert!(matches!(by(&[None]).take("G", &path, OpenMode::Both, None, false), Ok(Elsewhere::Locked)), "{other:?} with {theirs:?}");
                 drop(lease);
                 assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1, "{other:?} with {theirs:?}");
             }
@@ -890,7 +987,7 @@ mod tests {
         std::fs::create_dir_all(&folder).unwrap();
         let path = folder.join("data");
         std::fs::write(&path, b"").unwrap();
-        let by = |shares| OnePath { is_told: true, shares: vec![shares], locks: Vec::new(), policy: Policy::default() };
+        let by = |shares| OnePath { is_told: true, shares: vec![shares], locks: Vec::new(), is_lines: false, policy: Policy::default() };
         for mode in MODES {
             let Ok(Elsewhere::Free(Some(lease))) = by(Some(Shares::NoOther)).take("F", &path, mode, None, false) else { panic!("{mode:?} alone") };
             for own in [None, Some(Shares::NoOther), Some(Shares::LockMode), Some(Shares::AllOther), Some(Shares::ReadOnly)] {
@@ -909,24 +1006,23 @@ mod tests {
         std::fs::remove_dir_all(&folder).unwrap();
     }
 
-    /// Two runs with a sequential file. Without a clause, and with AUTOLOCK, they do not hinder each other. With LOCK MODE IS MANUAL or
-    /// AUTOMATIC or SHARING two go together only for INPUT: else it is 9/065 beside one without a clause, by the table (HRLHLHPDFA07), and
-    /// refused beside one who can share the file, as there are no locks for records (HRLHLHPDF209, HRLHLHCPRO01U019).
+    /// Two runs with a sequential file. By the table they go together or the second one has 9/065 (HRLHLHPDFA07): so without a clause only two for
+    /// INPUT do, and with AUTOLOCK, LOCK MODE IS MANUAL or AUTOMATIC or SHARING WITH ALL OTHER all but OUTPUT. Where that needs locks for records,
+    /// which is beside I-O of a record sequential file and not of a line sequential one (HRLHLHPDF611), it is refused, as there are none between runs.
     #[test]
-    fn sequential_file_of_two_runs_hrlhlhpdf209_hrlhlhpdfa07() {
-        use OpenMode::{Input, Output};
-        let by = |shares| OnePath { is_told: true, shares: vec![shares], locks: Vec::new(), policy: Policy::default() };
-        let loose = [None, Some(Shares::Directive)];
-        let beside = |theirs: Option<Shares>, other: OpenMode| {
-            let folder = std::env::temp_dir().join(format!("cobaltite-sequential-two-{theirs:?}-{other:?}-{}", std::process::id()).replace(['(', ')'], "-"));
+    fn sequential_file_of_two_runs_hrlhlhpdf209_hrlhlhpdfa07_hrlhlhpdf611() {
+        use OpenMode::{Both, Output};
+        let beside = |theirs: Option<Shares>, other: OpenMode, is_lines: bool| {
+            let by = |shares| OnePath { is_told: true, shares: vec![shares], locks: Vec::new(), is_lines, policy: Policy::default() };
+            let folder = std::env::temp_dir().join(format!("cobaltite-sequential-two-{theirs:?}-{other:?}-{is_lines}-{}", std::process::id()).replace(['(', ')'], "-"));
             std::fs::create_dir_all(&folder).unwrap();
             let path = folder.join("data");
             std::fs::write(&path, b"").unwrap();
             let Ok(Elsewhere::Free(Some(lease))) = by(theirs).take("F", &path, other, None, false) else { panic!("{other:?} with {theirs:?}") };
             for own in [None, Some(Shares::Directive), Some(Shares::LockMode), Some(Shares::AllOther)] {
                 for new in MODES {
-                    let what = format!("{new:?} with {own:?} over {other:?} with {theirs:?}");
-                    let is_free = loose.contains(&own) && loose.contains(&theirs) || new == Input && other == Input;
+                    let what = format!("{new:?} with {own:?} over {other:?} with {theirs:?}, lines: {is_lines}");
+                    let is_free = verdict((new, own, false), (other, theirs, false)) == Verdict::Normal && (is_lines || new != Both && other != Both);
                     let can_be = can_be_shared((new, own, false), false) && can_be_shared((other, theirs, false), false);
                     match by(own).take("G", &path, new, None, false) {
                         Ok(Elsewhere::Free(Some(_))) => assert!(is_free, "{what}"),
@@ -945,7 +1041,8 @@ mod tests {
             for theirs in [None, Some(Shares::Directive), Some(Shares::LockMode), Some(Shares::AllOther)] {
                 for other in MODES {
                     let beside = &beside;
-                    scope.spawn(move || beside(theirs, other));
+                    scope.spawn(move || beside(theirs, other, false));
+                    scope.spawn(move || beside(theirs, other, true));
                 }
             }
         });
@@ -959,14 +1056,14 @@ mod tests {
         std::fs::create_dir_all(&folder).unwrap();
         let path = folder.join("data");
         std::fs::write(&path, b"").unwrap();
-        let by = |shares| OnePath { is_told: true, shares: vec![shares], locks: Vec::new(), policy: Policy::default() };
+        let by = |shares| OnePath { is_told: true, shares: vec![shares], locks: Vec::new(), is_lines: false, policy: Policy::default() };
         let reader = (Some(Shares::ReadOnly), OpenMode::Input);
-        for writer in [(None, OpenMode::Both), (None, OpenMode::Extend), (Some(Shares::Directive), OpenMode::Both)] {
+        for writer in [(None, OpenMode::Both), (None, OpenMode::Extend), (Some(Shares::Directive), OpenMode::Both), (Some(Shares::Directive), OpenMode::Extend)] {
             for (first, second) in [(reader, writer), (writer, reader)] {
                 let what = format!("{second:?} after {first:?}");
                 let Ok(Elsewhere::Free(Some(lease))) = by(first.0).take("F", &path, first.1, None, false) else { panic!("{first:?} alone") };
                 assert!(matches!(by(second.0).take("G", &path, second.1, None, false), Ok(Elsewhere::Locked)), "{what}");
-                let held = by(first.0).hold("F", &path, first.1, None, None, Some(lease));
+                let held = by(first.0).hold("F", &path, first.1, None, None, LAYOUT, Some(lease));
                 assert!(held.is_some());
                 let Ok(Elsewhere::Free(Some(lease))) = by(second.0).take("G", &path, second.1, None, false) else { panic!("{what}, in one run") };
                 // The mark of the second stays when the first is closed. What the first told of AUTOLOCK does too, so a third is not opened either way.
@@ -980,8 +1077,8 @@ mod tests {
         std::fs::remove_dir_all(&folder).unwrap();
     }
 
-    /// A writer without a clause which fails again and again, as a reader with SHARING has the file, does not keep other readers out; and of a reader
-    /// and a writer which come at once exactly one has it (HRLHLHPDFA07). Each thread is as a run of its own.
+    /// One who extends the file with AUTOLOCK and fails again and again, as a reader with SHARING WITH READ ONLY has it, does not keep other readers out;
+    /// and of a reader and one who extends which come at once exactly one has it (HRLHLHPDFA07). Each thread is as a run of its own.
     #[test]
     fn one_which_fails_keeps_nobody_out_hrlhlhpdfa07() {
         use std::sync::atomic::{AtomicBool, Ordering};
@@ -990,9 +1087,9 @@ mod tests {
         std::fs::create_dir_all(&folder).unwrap();
         let path = folder.join("data");
         std::fs::write(&path, b"").unwrap();
-        let by = |shares| OnePath { is_told: true, shares: vec![shares], locks: Vec::new(), policy: Policy::default() };
+        let by = |shares| OnePath { is_told: true, shares: vec![shares], locks: Vec::new(), is_lines: false, policy: Policy::default() };
         let read = || by(Some(Shares::ReadOnly)).take("R", &path, OpenMode::Input, None, false);
-        let write = || by(None).take("W", &path, OpenMode::Both, None, false);
+        let write = || by(Some(Shares::Directive)).take("W", &path, OpenMode::Extend, None, false);
         let Ok(Elsewhere::Free(Some(first))) = read() else { panic!("alone") };
         let is_over = AtomicBool::new(false);
         std::thread::scope(|scope| {
@@ -1031,22 +1128,23 @@ mod tests {
         std::fs::remove_dir_all(&folder).unwrap();
     }
 
-    /// While something keeps the gate, as a run which the system stopped, two writers without a clause are open together as before, one with SHARING
-    /// still finds them, and of a reader and a writer which come at once never both have the file (HRLHLHPDFA07).
+    /// While something keeps the gate, as a run which the system stopped, two who extend the file with AUTOLOCK are open together all the same, one with
+    /// SHARING WITH READ ONLY still finds them, and of a reader and a writer which come at once never both have the file (HRLHLHPDFA07).
     #[test]
     fn a_gate_which_stays_closed_hrlhlhpdfa07() {
         let folder = std::env::temp_dir().join(format!("cobaltite-sequential-closed-gate-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let path = folder.join("data");
         std::fs::write(&path, b"").unwrap();
-        let by = |shares| OnePath { is_told: true, shares: vec![shares], locks: Vec::new(), policy: Policy::default() };
+        let by = |shares| OnePath { is_told: true, shares: vec![shares], locks: Vec::new(), is_lines: false, policy: Policy::default() };
+        let extend = Some(Shares::Directive);
         let Ok(run_lock::Taken::Lock(gate)) = run_lock::take(&run_lock::beside(&path, GATE), true, 1) else { panic!("no gate") };
-        let Ok(Elsewhere::Free(Some(first))) = by(None).take("F", &path, OpenMode::Both, None, false) else { panic!("the first") };
-        let Ok(Elsewhere::Free(Some(second))) = by(None).take("G", &path, OpenMode::Extend, None, false) else { panic!("the second") };
+        let Ok(Elsewhere::Free(Some(first))) = by(extend).take("F", &path, OpenMode::Extend, None, false) else { panic!("the first") };
+        let Ok(Elsewhere::Free(Some(second))) = by(extend).take("G", &path, OpenMode::Extend, None, false) else { panic!("the second") };
         assert!(matches!(by(Some(Shares::ReadOnly)).take("H", &path, OpenMode::Input, None, false), Ok(Elsewhere::Locked)));
         drop((first, second));
         let Ok(Elsewhere::Free(Some(reader))) = by(Some(Shares::ReadOnly)).take("H", &path, OpenMode::Input, None, false) else { panic!("the reader") };
-        assert!(matches!(by(None).take("F", &path, OpenMode::Both, None, false), Ok(Elsewhere::Locked)));
+        assert!(matches!(by(extend).take("F", &path, OpenMode::Extend, None, false), Ok(Elsewhere::Locked)));
         drop(reader);
         // Each thread is as a run of its own, and keeps what it has until the other one has tried.
         let (start, tried) = (std::sync::Barrier::new(2), std::sync::Barrier::new(2));
@@ -1060,19 +1158,23 @@ mod tests {
             (0..5).map(once).collect()
         };
         std::thread::scope(|scope| {
-            let writer = scope.spawn(|| had(None, OpenMode::Both));
+            let writer = scope.spawn(|| had(extend, OpenMode::Extend));
             let readers = had(Some(Shares::ReadOnly), OpenMode::Input);
             for (i, (r, w)) in readers.into_iter().zip(writer.join().unwrap()).enumerate() {
                 assert!(!(r && w), "{i}: both have it");
             }
         });
         drop(gate);
-        assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1);
+        // Two which let go at the same moment can leave an empty file, which the next one removes.
+        for (shares, mode) in [(extend, OpenMode::Extend), (Some(Shares::ReadOnly), OpenMode::Input)] {
+            assert!(matches!(by(shares).take("F", &path, mode, None, false), Ok(Elsewhere::Free(Some(_)))), "{mode:?}");
+        }
+        let left: Vec<_> = std::fs::read_dir(&folder).unwrap().map(|e| e.unwrap().file_name()).collect();
+        assert_eq!(left, ["data"]);
         std::fs::remove_dir_all(&folder).unwrap();
     }
 
-    /// Where no lock can be had a sequential file without a clause is open as before, without a warning; one with LOCK MODE is told of
-    /// (HRLHLHPDF209).
+    /// Where no lock can be had a sequential file is open all the same, and that is told, with a clause and without one (HRLHLHPDF209, HRLHLHPDFA07).
     #[test]
     fn sequential_file_without_a_lock_hrlhlhpdf209() {
         let folder = std::env::temp_dir().join(format!("cobaltite-sequential-none-{}", std::process::id()));
@@ -1080,10 +1182,9 @@ mod tests {
         let path = folder.join("data");
         std::fs::write(&path, b"").unwrap();
         std::fs::write(folder.join("data.cobaltite-lock"), b"text").unwrap();
-        let by = |shares| OnePath { is_told: true, shares: vec![shares], locks: Vec::new(), policy: Policy::default() };
-        assert!(matches!(by(None).take("F", &path, OpenMode::Both, None, false), Ok(Elsewhere::Free(None))));
-        for shares in [Shares::LockMode, Shares::NoOther] {
-            assert!(matches!(by(Some(shares)).take("F", &path, OpenMode::Both, None, false), Ok(Elsewhere::Unlocked(..))), "{shares:?}");
+        let by = |shares| OnePath { is_told: true, shares: vec![shares], locks: Vec::new(), is_lines: false, policy: Policy::default() };
+        for shares in [None, Some(Shares::Directive), Some(Shares::LockMode), Some(Shares::NoOther)] {
+            assert!(matches!(by(shares).take("F", &path, OpenMode::Both, None, false), Ok(Elsewhere::Unlocked(..))), "{shares:?}");
         }
         std::fs::remove_dir_all(&folder).unwrap();
     }
@@ -1096,7 +1197,7 @@ mod tests {
         std::fs::create_dir_all(&folder).unwrap();
         let path = folder.join("data");
         std::fs::write(&path, b"").unwrap();
-        let by = |shares| OnePath { is_told: true, shares: vec![shares], locks: Vec::new(), policy: Policy::default() };
+        let by = |shares| OnePath { is_told: true, shares: vec![shares], locks: Vec::new(), is_lines: false, policy: Policy::default() };
         let Ok(Elsewhere::Free(Some(_lease))) = by(None).take("F", &path, OpenMode::Both, None, true) else { panic!("alone") };
         let place = run_lock::beside(&path, SHARED);
         let Ok(run_lock::Taken::Lock(moment)) = run_lock::take(&place, false, 1) else { panic!("{}", place.display()) };
@@ -1128,10 +1229,10 @@ mod tests {
         std::fs::create_dir_all(&folder).unwrap();
         let path = folder.join("data");
         std::fs::write(&path, b"").unwrap();
-        let rule = OnePath { is_told: false, shares: vec![None], locks: Vec::new(), policy: Policy::default() };
+        let rule = OnePath { is_told: false, shares: vec![None], locks: Vec::new(), is_lines: false, policy: Policy::default() };
         let open = |mode| {
             let Ok(Elsewhere::Free(Some(lease))) = rule.take("F", &path, mode, None, true) else { panic!("{mode:?}") };
-            rule.hold("F", &path, mode, None, None, Some(lease))
+            rule.hold("F", &path, mode, None, None, None, Some(lease))
         };
         // Another thread has a list of its own, as another run has.
         let elsewhere = |mode| {

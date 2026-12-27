@@ -948,6 +948,10 @@ impl Translator<'_> {
         };
         // What it does, which a run-time error ends.
         let start = out.len();
+        // [MF] WRITETHRU of the file handler configuration file (HRFLRHEXFH26), which is refused before anything runs.
+        if self.ir.rules.reads_configuration {
+            out.push(format!("        Cobol.handlerConfiguration({});", on_windows(self.ir.windows)));
+        }
         // As a native run: with EXEC SQL in any program it ends before the first one starts if
         // there is no description of the input, which has the answers.
         let is_sql = |o: &cobaltite_ir::Operation| matches!(o, cobaltite_ir::Operation::Sql(_));
@@ -1012,6 +1016,15 @@ impl Translator<'_> {
             out.push("        }".into());
         }
         catch_failure(out, start);
+    }
+}
+
+/// The platform of the rules as the Boolean of Java which the runtime takes, null if it is not known.
+pub(crate) fn on_windows(windows: Option<bool>) -> &'static str {
+    match windows {
+        Some(true) => "Boolean.TRUE",
+        Some(false) => "Boolean.FALSE",
+        None => "null",
     }
 }
 

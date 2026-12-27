@@ -846,6 +846,11 @@ Micro Focus 的手册都没有说明其编译器如何处理 `IF (A OF T1) NOT =
 
 - 已下载：Visual COBOL 2.3 Update 2 Eclipse 版的文件处理指南（`https://www.amc.rocketsoftware.co.jp/manuals/VC23U2/Eclipse/<page>`），共 96 页：BKFHFHCNFG*、GUID-E050FCC9、GUID-040699E3 及其标记页面、HRFLRHEXFH0P 以及 71 个选项各自的页面（HRFLRHEXFH0Q 到 HRFLRHEXFH32、GUID-*）；放在 `reference/micro-focus/visual-cobol-2.3-u2-ja/`。
 - 文件的位置：2.3 Update 2 的 BKFHFHCNFGU002 只给出 EXTFH 和默认文件名。Server Express 4.0 SP2（UNIX）的 fhcnfg 6.1：EXTFH、`COBDIR/etc/extfh.cfg`、当前文件夹。Visual COBOL 8.0 的 BKFHFHCNFGU002：UNIX 上相同；Windows 上为 EXTFH、当前文件夹、`%COBDIR%\etc\extfh.cfg`。Net Express 3.0 和 3.1（fhcnfg）只给出 EXTFH。
+- COBDIR 含有多个路径：没有页面说明是否在每个路径里查找 `extfh.cfg`、`cobconfig` 或 `cobopt.cfg`。
+  - 针对 `extfh.cfg` 查阅的页面：Visual COBOL 4.0 到 11.0（`https://www.amc.rocketsoftware.co.jp/manuals/VC<版本>/Eclipse/`）和 Enterprise Developer 8.0 到 11.0 的 BKFHFHCNFGU002，给出同样的两种顺序，只说一个文件夹；3.0 的该页没有提到 COBDIR，2.3 的该页不在镜像上（404）。Net Express 3.0 和 3.1、Server Express 1.0 和 2.0、REUZE 6.0d 的 fhcnfg 都没有提到 COBDIR；Object COBOL 4.1 的 fhexfh 没有就该文件提到 COBDIR，只在说其他文件时提到（`$COBDIR/src/extsm`、`xfhfcd.cpy`）。
+  - COBDIR 本身：Server Express 4.0 SP2 和 5.0 的 cyaenv 是一个路径（`COBDIR= pathname`）；Object COBOL 4.1 的 prwrit 1.12 是 `[;] path-name [; path-name ] ...`，开头的 `;` 表示先查当前文件夹；amc.rocketsoftware.co.jp 的 FAQ NX03001（Net Express）中有 `set COBDIR=C:\NetExpress\Base\Bin;C:\Myprgs`。Enterprise Developer 2.1 到 11.0 和 Visual COBOL 2.3 Update 2 到 11.0 的 HRENRHENVV01 只说 "The location of the COBOL system directory"，没有提到列表。
+  - 其他文件沿列表查找：被调用的程序（prwrit 1.12；Server Express 4.0 SP2 的 prcall 2.7.1）、Dialog System 的文件（Net Express 3.0 的 dcprog）、`mfextmap.dat`（BKFHFHNAMES017）和 `xfh2btr.cfg`（Object COBOL 4.1 的 fhbtrv）。
+  - 网络，用英文、日文和中文查询 `extfh.cfg` 与 `COBDIR` 的列表或顺序：Google、Bing 和 Yahoo! JAPAN 给出上述页面、amc.rocketsoftware.co.jp 的 FAQ CB05002 和 SX02007 以及 white_paper_072.pdf、Rocket 论坛的一个帖子（4334）和 Tek-Tips 的一个帖子（845081），都没有说到列表。docs.rocketsoftware.com 上 9.0 的页面打开后是空的，portal.microfocus.com 的 KM000019651 要求登录，DuckDuckGo 要求验证码。
 - 注释：说明格式的页面（GUID-040699E3、各标记页面、Server Express 4.0 SP2 和 Net Express 3.1 的 fhcnfg）都没有提到注释行；只说条带化选项不区分大小写（"ストライピングオプションでは、大文字小文字を区別しません"，Server Express 4.0 SP2 的 fhcnfg）。
 - 条带化（T0416 的审查）：2.3 Update 2 的 BKFHFHCNFGS008 已下载，但起初没有当作选项页面阅读；它另有六个选项：MAXSTRIPEDIGITS（2）、MAXSTRIPEFILES（16）、MAXSTRIPESIZE（1 GB，即 1,073,741,824 字节）、STRIPE-x（无默认值）、STRIPENAMETYPE（0）和 STRIPING（OFF），并说 "ストライプ化オプションでは、大文字と小文字を区別しません"；BKFHFHCNFGS009 写作 `Striping=on` 和 `Stripe-1=dir2`。HRFLRHEXFH15 说 IDXFORMAT 17 到 21 不能在 [XFH-DEFAULT] 之下。
 - IDXFORMAT：`"0"` 在指令（HRCDRHCDIR3N，2.3 Update 2 到 11.0）和选项（HRFLRHEXFH15）中都是"オペレーティング システムのデフォルトの形式 (8 と同等)"；指令优先于此文件。HRCDRHCDIR3N 还说明 IDXFORMAT"2" 不能与 ANS85 同用。
@@ -1770,6 +1775,7 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
 - `COMMIT` 和 `ROLLBACK`：HRLHLHPDF808、HRLHLHPDFB06。
 - 同一页中互相矛盾的两条规则：HRLHLHPDFA07 说以 `OUTPUT` 打开的文件，以及以 `EXTEND` 打开的相对文件或索引文件始终独占，而它的表在有 `SHARING WITH ALL OTHER` 或 `READ ONLY` 时允许别人打开（`UFI025`）。
 - 行顺序文件的 `LOCK MODE`：HRLHLHPDF209 和 HRLHLHPDF611 的表称其为“注释”，而 HRLHLHPDF611 的正文和 BKFHFHSHAFS002 说这类文件可以共享。这里以该子句的页面为准。
+- 顺序文件：Server Express 2.0 的 lrpdf6，10.1.6.5.3 和 10.1.6.5.4，表 10-5 和 10-6（HRLHLHPDF611）：记录顺序文件以 `INPUT`、`I-O` 和 `EXTEND` 打开时都可以共享，只有 `I-O` 锁定记录（`EXTEND` 为“No lock”）；行顺序文件的记录“cannot be locked”（BKFHFHSHAFS003）。HRLHLHPDFB03 说几个运行单元可以一起扩展一个文件，记录“in unspecified order”。
 - 知识库（community.rocketsoftware.com）：KB 4038（`REWRITE` 释放刚读取的记录的锁）、KB 4543 和 KB 7229（同一运行单元内的 9/068）、KB 7274（意外的 9/068）。
 - 还阅读了：Enterprise Developer 6.0、8.0 和 11.0，Visual COBOL 11.0 和 12.0 的相同章节；Net Express 3.1、Server Express 2.0 和 5.1 WP2；Object COBOL 4.1 的 fhmusr；MPE COBOL 5.0 的系统参考。
 - 关于记录锁，各页面都没有说明的：`READ IGNORE LOCK` 是否锁定空闲的记录（`UFI034`）；`UNLOCK` 与运行单元中另一个 `SELECT` 的锁（`UFI036`）；失败的操作是否释放单个锁（`UFI035`）；只因 `SHARING` 而允许别人打开的文件锁定什么（`UFI033`；HRLHLHCPRO01U019 说在 `READ ONLY` 和 `ALL OTHER` 时记录锁“有效”，HRLHLHPDF209 说 `SHARING` 决定记录锁是否有效，但两者都没有说哪个 `READ` 会锁定）；9/068 之后的 `RELATIVE KEY`（`UFI037`，见下）；`SORT USING` 遇到已锁定的记录，其 `OPEN` 被拒绝。

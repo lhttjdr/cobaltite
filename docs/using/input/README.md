@@ -752,26 +752,45 @@ The services and programs:
 
 A program of Micro Focus whose file another run has open gets the file status 9/065 at `OPEN`, or its run ends there. The rules are in [Two runs of Micro Focus with one relative or indexed file](../../dialects/compatibility/execution.md#two-runs-of-micro-focus-with-one-relative-or-indexed-file). The status 9/065 is the character `9` and a byte with the value 65, `X"3941"`.
 
-Who is affected with a record sequential file. "A clause" is `LOCK MODE IS MANUAL` or `AUTOMATIC`; the directive `RM"ANSI"` counts as `AUTOMATIC` for a file without any.
+Who is affected with a sequential file. "Shared" is a file with `LOCK MODE IS MANUAL` or `AUTOMATIC`, or without any clause in a program with `AUTOLOCK`, `FILESHARE` or `RM"ANSI"`. `SHARING WITH ALL OTHER` in the `SELECT` or the `OPEN` shares a record sequential file too, but to write it the file needs one of these two `LOCK MODE` clauses as well; `SHARING WITH READ ONLY` lets in only runs which read. **Two runs which have one sequential file open without sharing it, and of which one writes it, do not go together**: this is so for a program which sets nothing at all.
 
 | This run | The other run | What happens |
 | --- | --- | --- |
-| `I-O` or `EXTEND` with a clause, such as a common log | `I-O` or `EXTEND` with a clause or with `AUTOLOCK` | the run which comes second ends with exit code 3 |
-| `INPUT` with a clause | `I-O` or `EXTEND` with a clause or with `AUTOLOCK` | the same |
-| `INPUT` with a clause or `SHARING` | `I-O`, `EXTEND` or `OUTPUT` without one | 9/065 for the second |
-| `I-O` or `EXTEND` with a clause | any mode without one and without `AUTOLOCK`, `INPUT` too | 9/065 for the second |
+| `EXTEND`, shared, such as a common log | `EXTEND` or `INPUT`, shared | 00 for both |
+| `I-O`, shared | any mode but `OUTPUT`, shared | the run which comes second ends with exit code 3 |
+| `I-O`, `EXTEND` or `OUTPUT`, not shared | any | 9/065 for the second |
+| `INPUT`, not shared | `INPUT` | 00 for both |
+| `INPUT`, not shared | `I-O`, `EXTEND` or `OUTPUT` | 9/065 for the second |
 | `LOCK MODE IS EXCLUSIVE`, or `OPEN ... WITH LOCK` | any | 9/065 for the second |
-| without a clause | without a clause | 00 for both: they are not kept apart yet, and one can overwrite what the other wrote |
 
-For a `LINE SEQUENTIAL` file `LOCK MODE` does nothing, so it counts as one without a clause. The directive `RM` without `"ANSI"` makes every sequential file line sequential, also one with `ORGANIZATION SEQUENTIAL`. `OPEN ... WITH LOCK` works for these files too.
+For a `LINE SEQUENTIAL` file `LOCK MODE` and `RM` do nothing: only `AUTOLOCK` and `FILESHARE` share it, with `I-O` too, as its records are never locked. The directive `RM` without `"ANSI"` makes every sequential file line sequential, also one with `ORGANIZATION SEQUENTIAL`. `OPEN ... WITH LOCK` works for these files too.
 
-The message at exit code 3 begins with `not supported: OPEN EXTEND of the file LOG-FILE (app.log), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open`. The locks for single records which this needs are not there yet for sequential files.
+The message at exit code 3 begins with `not supported: OPEN I-O of the file LOG-FILE (app.log), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open`. The locks for single records which this needs are not there yet between runs.
 
 What to set:
 
-- **A common log or another file which several runs write.** Open it `WITH LOCK` in each of them, and try again while the status is 9/065, as below. This is safe for record sequential and line sequential files, with `RM`, `RM"ANSI"` or neither. Only leave out a `SHARING` clause, as it counts before `WITH LOCK`. `OPTIONAL` lets the first run make the file (status 05); with `RM` and `RM"ANSI"`, `OPEN EXTEND` is refused without it. Below level 19 (`MF:19`), a program with `RM` or `RM"ANSI"` and `FILE STATUS`, as here, is refused before it runs. The 100 tries take only a moment: if the other run keeps the file longer, end the loop by the time and not by a count.
+- **A common log, to which several runs add records.** Share it and open it `EXTEND`: put `LOCK MODE IS AUTOMATIC` in its `SELECT`, as in the first example, or for a `LINE SEQUENTIAL` file compile the program with `AUTOLOCK`. Do so in every program which opens the file. Each record is written whole, and those of several runs are mixed in no particular order.
+- **A file which each run needs for itself while it writes.** Open it `WITH LOCK` in each of them, and try again while the status is 9/065, as in the second example. This is safe for record sequential and line sequential files, with `RM`, `RM"ANSI"` or neither. Only leave out a `SHARING` clause, as it counts before `WITH LOCK`. The 100 tries take only a moment: if the other run keeps the file longer, end the loop by the time and not by a count.
+- **A reader which has to read while another run adds records.** Share the file in both programs, as for the common log, and open it `INPUT` and `EXTEND`. After the end of the file, close it and open it again to find more.
 - **A reader which can wait for the writer.** Open it `WITH LOCK` and try again in the same way.
-- **A reader which has to read while another run writes.** This works only if neither run has a clause, `LOCK MODE IS EXCLUSIVE`, `SHARING`, `WITH LOCK` or `RM"ANSI"`; leaving out only that of the reader gives 9/065. The reader can then get old records, or half of one. If the writer needs its lock, let it close the file after each record, or write a file of its own for each run.
+- **A file which one run changes with `REWRITE`.** No other run can have it open then. Leave out what shares it, or open it `WITH LOCK`, so that the second run gets 9/065 and does not end.
+
+`OPTIONAL` lets the first run make the file (status 05); with `RM` and `RM"ANSI"`, `OPEN EXTEND` is refused without it. Below level 19 (`MF:19`), a program with `RM` or `RM"ANSI"` and `FILE STATUS` is refused before it runs.
+
+```cobol
+       SELECT OPTIONAL LOG-FILE ASSIGN TO "app.log"
+           ORGANIZATION SEQUENTIAL
+           LOCK MODE IS AUTOMATIC
+           FILE STATUS IS LOG-STATUS.
+      *> ...
+       01 LOG-STATUS PIC X(2).
+      *> In the PROCEDURE DIVISION:
+           OPEN EXTEND LOG-FILE
+           WRITE LOG-RECORD
+           IF LOG-STATUS NOT = "00"
+               DISPLAY "app.log was not written"
+           END-IF
+```
 
 ```cobol
        SELECT OPTIONAL LOG-FILE ASSIGN TO "app.log"
@@ -791,9 +810,9 @@ What to set:
 
 ## A file which one run opens twice (Micro Focus)
 
-One run can have a relative or indexed file open by two `SELECT`s, in one program or in two. Clauses and directives for locks decide whether the second `OPEN` succeeds. If it does, a record which one of them has locked gives the other one the file status 9/068: the character `9` and a byte with the value 68, `X"3944"`. The rules are in [Locks for records of Micro Focus](../../dialects/compatibility/execution.md#locks-for-records-of-micro-focus).
+One run can have a file open by two `SELECT`s, in one program or in two. Clauses and directives for locks decide whether the second `OPEN` succeeds. If it does, a record which one of them has locked gives the other one the file status 9/068: the character `9` and a byte with the value 68, `X"3944"`. The rules are in [Locks for records of Micro Focus](../../dialects/compatibility/execution.md#locks-for-records-of-micro-focus).
 
-What a program does by what is set for its files. Each of the two files has to allow the other one, so set it for both; `OUTPUT`, and `EXTEND`, always have the file alone:
+What a program does by what is set for its files. Each of the two files has to allow the other one, so set it for both; `OUTPUT`, and `EXTEND` of a relative or indexed file, always have the file alone. A sequential file open `EXTEND` locks nothing, and neither does a `LINE SEQUENTIAL` file, for which only `AUTOLOCK` and `FILESHARE` count:
 
 | Set | Second `OPEN` | Records which are locked |
 | --- | --- | --- |
@@ -842,8 +861,39 @@ A run which ends with exit code 3 and one of these messages:
 | `as it is not known whether another file of the run unit still has it locked` | no manual tells whether the lock is still there after `UNLOCK` of the other file, after a statement which failed, or after `WITH IGNORE LOCK` in a file with `LOCK MODE IS AUTOMATIC`. End the lock with `COMMIT` or `CLOSE`. Or add the code of the message, such as `--unspecified UFI036=unguaranteed`: the record then counts as free |
 | `UFI033` | the file has `SHARING` and no `LOCK MODE`: add `LOCK MODE IS MANUAL` or `AUTOMATIC` |
 | `as its RELATIVE KEY has another number` | no manual tells whether the `RELATIVE KEY` of a relative file has the number of the locked record after `READ NEXT`. If the program does not use the item then, add `--unspecified UFI037=unguaranteed`: it stays as it was. Or leave the `RELATIVE KEY` out of a file which is only read in sequence |
-| `with locks for each record, which are not done here` | there are no locks for records in this case: a sequential file, a version before Server Express 5.0 or level 13, `SORT` with `USING`, two hard links to one file, or an indexed file which another program changed while the first file has it open. Close the first file before the second `OPEN` |
+| `with locks for each record, which are not done here` | there are no locks for records in this case: two files of different organizations, a version before Server Express 5.0 or level 13, `SORT` with `USING`, two hard links to one file, or an indexed file which another program changed while the first file has it open. Close the first file before the second `OPEN` |
+| `the two do not describe its records in the same way` | two sequential files: give both the same `ORGANIZATION`, the same `RECORDING MODE` and the same record length |
 | `the system does not tell whether these are two names, hard links, of one file` | on Windows, for a drive whose files have no index, such as some network drives: two files are open at once and one of them can be changed. Copy one of the files to a local drive and run the program with that copy |
+
+## A full disk (Micro Focus)
+
+When the disk is full, a program of Micro Focus gets the file status 9/007: the character `9` and a byte with the value 7, `X"3907"`. It is not 34, so a program which asks for `"34"` does not find it. `AT END` and `INVALID KEY` do not take it. A program without `FILE STATUS` ends with exit code 3 and `failed with the status 9/007`. The rules are in [the status of a full disk](../../dialects/compatibility/execution.md#the-status-of-a-full-disk).
+
+`WRITE` can have the status 00 and `CLOSE` then 9/007, as a file is written to the disk later. So ask for the status after `CLOSE` too, for each file which the program writes.
+
+To have the status at the statement itself:
+
+- **For one file.** Put `$SET WRITETHROUGH` before its `SELECT` and `$SET NOWRITETHROUGH` after it, as below.
+- **For all files of a program.** Compile it with the directive `WRITETHROUGH`.
+- **For all files of a run.** Set `WRITETHRU=ON` under `[XFH-DEFAULT]` in `extfh.cfg`. Write `ON` or `OFF` in capitals. Any other value, `on` too, stops the run before it starts, with exit code 3 and `not supported: the line "WRITETHRU=on" of the file handler configuration file extfh.cfg, as WRITETHRU is ON or OFF (HRFLRHEXFH26)`. That is a rule of Cobaltite, as for `SEARCHONCREATE`: the manual gives only these two values and does not tell what another one does.
+
+**Where `extfh.cfg` is.** Name it in the environment variable `EXTFH`, or put it in the current folder or in `etc` below `COBDIR`. If `COBDIR` has several folders and one of them has `etc/extfh.cfg`, name the file in `EXTFH`. Without that the run stops before it starts, with exit code 3 and, for example, `not supported: COBDIR has several paths, /opt/cobol:/opt/app, and there is /opt/app/etc/extfh.cfg, but no page tells whether the file handler configuration file is looked for in each of them`. A `COBDIR` whose folders have no such file stops nothing. It is the same with `etc/cobconfig` (`cobopt.cfg` on Windows), which `COBCONFIG` names; programs in Java do not read that file.
+
+Each `WRITE`, `REWRITE` and `DELETE` then waits for the disk. For a relative or indexed file each of them writes the whole file, so leave it out for a large one which a program fills record by record, and ask for the status after `CLOSE`.
+
+```cobol
+      $SET WRITETHROUGH
+           SELECT INVOICES ASSIGN TO "invoices.dat"
+               FILE STATUS IS INVOICE-STATUS.
+      $SET NOWRITETHROUGH
+      *> ...
+       01 INVOICE-STATUS PIC X(2).
+      *> In the PROCEDURE DIVISION:
+           WRITE INVOICE
+           IF INVOICE-STATUS = X"3907"
+               DISPLAY "no room for the invoice"
+           END-IF
+```
 
 ## Reading a file backwards (Micro Focus)
 

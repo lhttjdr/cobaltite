@@ -464,21 +464,44 @@ pub fn file(
     read: &dyn Fn(&Path) -> std::io::Result<String>,
 ) -> Result<Option<(PathBuf, String)>, String> {
     let named = named_file(windows, edition, found)?;
+    let is_named = named.is_some();
     let path = match named {
         Some(path) => PathBuf::from(path),
         None => {
             let Some(folder) = found("COBDIR").map(|f| f.to_string_lossy().into_owned()) else { return Ok(None) };
+            // Of several paths no page tells whether the file is looked for in each of them: refused where one has it.
+            let folders = crate::handler::folders_of_cobdir(&folder, windows);
+            if folders.len() > 1 {
+                let names: &[&str] = match (edition, windows) {
+                    (Edition::Later | Edition::Underscored, Some(true)) => &["\\cobopt.cfg"],
+                    (Edition::Later | Edition::Underscored, Some(false)) => &["/etc/cobconfig"],
+                    (Edition::Later | Edition::Underscored, None) => &["\\cobopt.cfg", "/etc/cobconfig"],
+                    (Edition::Cobol32, Some(false)) => &["/cobconfig"],
+                    (Edition::Cobol32, _) | (Edition::Level10, Some(true)) => &["\\cobopt.cfg", "/cobconfig"],
+                    (Edition::Level10, Some(false)) => &["/etc/cobconfig", "/cobconfig"],
+                    (Edition::Level10, None) => &["\\cobopt.cfg", "/etc/cobconfig", "/cobconfig"],
+                };
+                let mut files = folders.iter().flat_map(|f| names.iter().map(move |n| format!("{f}{n}")));
+                return match files.find(|f| !read(Path::new(f)).is_err_and(|e| crate::handler::is_not_in_cobdir(&e))) {
+                    None => Ok(None),
+                    Some(file) => Err(format!(
+                        "not supported: COBDIR has several paths, {folder}, and there is {file}, but no page tells whether the \
+                         run-time configuration file is looked for in each of them (14.2 of cyconf, Server Express 4.0 SP2; \
+                         3.5.3 of fhname, Net Express 3.1; p. 19 of B2433-90046): name it in {}",
+                        match (edition, windows) {
+                            (Edition::Underscored, Some(true)) => "COBCONFIG_",
+                            (Edition::Underscored, None) => "COBCONFIG_ on Windows, COBCONFIG on UNIX",
+                            _ => "COBCONFIG",
+                        }
+                    )),
+                };
+            }
+            let folder = &folders[0];
             let (windows_file, unix_file) = (PathBuf::from(format!("{folder}\\cobopt.cfg")), PathBuf::from(format!("{folder}/etc/cobconfig")));
             let file_32 = PathBuf::from(format!("{folder}/cobconfig"));
-            let missing = |f: &Path| read(f).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound);
+            let missing = |f: &Path| read(f).is_err_and(|e| crate::handler::is_not_in_cobdir(&e));
             let there = |files: &[&PathBuf]| files.iter().find(|f| read(f).is_ok()).map(|f| f.display().to_string());
             match (edition, windows) {
-                (Edition::Later | Edition::Underscored, Some(true)) if folder.contains(';') => {
-                    return Err(format!(
-                        "not supported: COBDIR has several paths, {folder}, and no page tells in which of them the run-time \
-                         configuration file is (3.5.3 of fhname, Net Express 3.1)"
-                    ))
-                }
                 (Edition::Later | Edition::Underscored, Some(true)) => windows_file,
                 (Edition::Later | Edition::Underscored, Some(false)) => unix_file,
                 (Edition::Cobol32, Some(false)) => file_32,
@@ -537,7 +560,7 @@ pub fn file(
     };
     match read(&path) {
         Ok(text) => Ok(Some((path, text))),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) if crate::handler::is_not_there(&e) || !is_named && crate::handler::is_not_in_cobdir(&e) => Ok(None),
         Err(e) => Err(format!("the run-time configuration file {} cannot be read: {e}", path.display())),
     }
 }
@@ -1469,10 +1492,63 @@ mod tests {
         assert!(path(Some(false), &[("COBCONFIG", "locked")]).is_err());
         assert_eq!(path(Some(false), &[("COBDIR", "/cob")]), Ok(Some("/cob/etc/cobconfig".into())));
         assert_eq!(path(Some(true), &[("COBDIR", "c:\\cob")]), Ok(Some("c:\\cob\\cobopt.cfg".into())));
-        assert!(path(Some(true), &[("COBDIR", "c:\\a;c:\\cob")]).is_err());
         assert_eq!(path(None, &[("COBDIR", "/elsewhere")]), Ok(None));
         assert!(matches!(path(None, &[("COBDIR", "/cob")]), Err(r) if r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));
         assert_eq!(path(Some(false), &[]), Ok(None));
+    }
+
+    /// A COBDIR with several paths: no page tells whether the file is looked for in each of them (14.2 of cyconf, Server
+    /// Express 4.0 SP2; 3.5.3 of fhname, Net Express 3.1; p. 19 of B2433-90046), so the run is refused where one of them
+    /// has it, and else it is as without the file.
+    #[test]
+    fn a_cobdir_with_several_paths_bb243390046_15153_19() {
+        let path = |windows: Option<bool>, edition: Edition, list: &str, there: &str| {
+            let read = |p: &Path| match p.to_str() {
+                Some(p) if p == there || p == "mine" => Ok("set lock_mode=2".to_string()),
+                _ => Err(std::io::Error::from(std::io::ErrorKind::NotFound)),
+            };
+            let env = |n: &str| (n == "COBDIR").then(|| list.into());
+            let named = |n: &str| match n {
+                "COBDIR" => Some(list.into()),
+                "COBCONFIG" => Some("mine".into()),
+                _ => None,
+            };
+            // The variable which names it comes first.
+            if edition != Edition::Underscored {
+                assert_eq!(file(windows, edition, &named, &read).map(|f| f.map(|(p, _)| p)), Ok(Some("mine".into())), "{list}");
+            }
+            file(windows, edition, &env, &read).map(|f| f.map(|(p, _)| p.display().to_string()))
+        };
+        use Edition::*;
+        let refused = [
+            (Some(true), Later, "c:\\a;c:\\cob", "c:\\cob\\cobopt.cfg", "COBCONFIG"),
+            (Some(true), Underscored, "c:\\a;c:\\cob", "c:\\a\\cobopt.cfg", "COBCONFIG_"),
+            (Some(false), Later, "/a:/cob", "/cob/etc/cobconfig", "COBCONFIG"),
+            (Some(false), Underscored, "/a:/cob", "/a/etc/cobconfig", "COBCONFIG"),
+            (Some(false), Cobol32, "/a:/cob", "/cob/cobconfig", "COBCONFIG"),
+            (Some(true), Cobol32, "c:\\a;c:\\cob", "c:\\cob/cobconfig", "COBCONFIG"),
+            (Some(false), Level10, "/a:/cob", "/cob/cobconfig", "COBCONFIG"),
+            (Some(true), Level10, "c:\\a;c:\\cob", "c:\\cob/cobconfig", "COBCONFIG"),
+            (None, Later, "/a:/cob", "/cob/etc/cobconfig", "COBCONFIG"),
+            (None, Later, "c:\\a;c:\\cob", "c:\\cob\\cobopt.cfg", "COBCONFIG"),
+            (None, Underscored, "/a:/cob", "/cob/etc/cobconfig", "COBCONFIG_ on Windows, COBCONFIG on UNIX"),
+        ];
+        for (windows, edition, list, there, variable) in refused {
+            let told = path(windows, edition, list, there).unwrap_err();
+            let begins = format!("not supported: COBDIR has several paths, {list}, and there is {there}, but no page tells");
+            assert!(told.starts_with(&begins) && told.ends_with(&format!(": name it in {variable}")), "{told}");
+            assert_eq!(path(windows, edition, list, "/elsewhere"), Ok(None), "{list}");
+        }
+        // Quotes around the paths of Windows.
+        assert_eq!(path(Some(true), Later, "\"c:\\my a\";\"c:\\cob\"", "/elsewhere"), Ok(None));
+        assert!(path(Some(true), Later, "\"c:\\my a\";\"c:\\cob\"", "c:\\cob\\cobopt.cfg").is_err());
+        // One path alone in quotes: a file which is there counts.
+        assert_eq!(path(Some(true), Later, "\"c:\\my a\"", "/elsewhere"), Ok(None));
+        assert_eq!(path(Some(true), Later, "\"c:\\my a\"", "c:\\my a\\cobopt.cfg"), Ok(Some("c:\\my a\\cobopt.cfg".into())));
+        // The file of another platform or version is none.
+        assert_eq!(path(Some(false), Later, "/a:/cob", "/cob/cobconfig"), Ok(None));
+        assert_eq!(path(Some(false), Cobol32, "/a:/cob", "/cob/etc/cobconfig"), Ok(None));
+        assert_eq!(path(Some(true), Later, "c:\\a;c:\\cob", "c:\\cob/etc/cobconfig"), Ok(None));
     }
 
     /// Enterprise Developer and Visual COBOL 2.1 to 5.0 name the file by COBCONFIG_ on Windows and by COBCONFIG on UNIX

@@ -1243,6 +1243,7 @@ mf	(none) tab_stop	af02599116823642	-	-
 mf	(none) traces	b447d6738631ab38	-	-
 mf	(none) working_storage_of_objects()	3d378dddfb098728	-	-
 mf	(none) write_locks	b447d6738631ab38	-	-
+mf	(none) writes_through	b447d6738631ab38	-	-
 mf	(none) zero_length_false	b447d6738631ab38	-	-
 mf	(list of ACU)	7f7b857421d03007	-	-
 mf	(list of ANS85)	0a2017036fcea0a3	-	-
@@ -4547,11 +4548,11 @@ mf	WRITELOCK	5c06b6eef3f6cf49	1f3e364d11118715	d9808e84db665225
 mf	WRITELOCK"1"	a7d9fc3fd4d0c605	95a3fc896f474765	96bc583930793f25
 mf	WRITELOCK"256"	b5c13e565f96db31	be34d571a42254d5	2f59003cd3a4f225
 mf	WRITELOCK"X"	ef828b82618bbae1	343e21fdb7302365	58de70b5f0caf725
-mf	WRITETHROUGH	94411afe7066919d	b081060096526095	06ed48e65e37ec25
+mf	WRITETHROUGH	431a4933ef65dbbd	b6e8380925a9137d	e090d3760b8baba5
 mf	WRITETHROUGH"1"	d6f735f732c75c55	0640a2d6e0cb881d	d66ab8811610d1a5
 mf	WRITETHROUGH"256"	a4a42e643baeb21d	790f2354fd669a9d	f57e7f56a4c6a2a5
 mf	WRITETHROUGH"X"	2f34fdedeb17f9ab	44ec5d7317483795	f282b84e4ffa3225
-mf	WRITETHRU	b8df3a6d59b1f16f	30b4f783233a0e59	7b8e5a34c5da9565
+mf	WRITETHRU	ea9aaad307d8cb0f	b4401f5e97726315	10051a433a83b625
 mf	WRITETHRU"1"	fc2fa113ab3fa240	d3ac090acc6af17d	abe0def4463841a5
 mf	WRITETHRU"256"	cb0643b6514e99ec	c6d760a6058cc655	fa75e7008a880825
 mf	WRITETHRU"X"	88fe40ac7ab90b9c	d0e93f7b11dbe16d	9f47b759bea57da5
@@ -6102,6 +6103,7 @@ ibm	(none) tab_stop	9c4837a4e989bbb5	-	-
 ibm	(none) traces	9f16d48883a23ad5	-	-
 ibm	(none) working_storage_of_objects()	9c4837a4e989bbb5	-	-
 ibm	(none) write_locks	9f16d48883a23ad5	-	-
+ibm	(none) writes_through	9f16d48883a23ad5	-	-
 ibm	(none) zero_length_false	9f16d48883a23ad5	-	-
 ibm	ADATA	64bb3ca1b30a16e5	64bb3ca1b30a16e5	-
 ibm	ADATA"1"	cae7ef2114fdd9a5	cae7ef2114fdd9a5	-
@@ -8859,6 +8861,7 @@ gc	(none) tab_stop	09c20305f21caadb	-	-
 gc	(none) traces	dd9fa6fbe4afc75e	-	-
 gc	(none) working_storage_of_objects()	09c20305f21caadb	-	-
 gc	(none) write_locks	dd9fa6fbe4afc75e	-	-
+gc	(none) writes_through	dd9fa6fbe4afc75e	-	-
 gc	(none) zero_length_false	dd9fa6fbe4afc75e	-	-
 gc	ADDRSV	10d996aade07b8be	e5a88d4b53eb861d	-
 gc	ADDRSV"1"	10d996aade07b8be	e5a88d4b53eb861d	-
@@ -10481,6 +10484,7 @@ iso	(none) tab_stop	70a8df3be9975209	-	-
 iso	(none) traces	7a9f4c0bd82d4bf5	-	-
 iso	(none) working_storage_of_objects()	70a8df3be9975209	-	-
 iso	(none) write_locks	7a9f4c0bd82d4bf5	-	-
+iso	(none) writes_through	7a9f4c0bd82d4bf5	-	-
 iso	(none) zero_length_false	7a9f4c0bd82d4bf5	-	-
 iso	ADDRSV	b38c5e4e19fe2c25	b38c5e4e19fe2c25	-
 iso	ADDRSV"1"	0018af745a6b3e75	0018af745a6b3e75	-

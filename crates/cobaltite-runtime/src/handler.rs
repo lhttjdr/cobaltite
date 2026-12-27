@@ -7,13 +7,15 @@
 //! the pages of 2.3 do not tell; those which do agree: on UNIX `$COBDIR/etc/extfh.cfg` and then the one in the current
 //! folder (6.1 of fhcnfg, Server Express 4.0 SP2, and BKFHFHCNFGU002 of Visual COBOL 8.0), on Windows the one in the
 //! current folder and then `%COBDIR%\etc\extfh.cfg` (BKFHFHCNFGU002 of Visual COBOL 8.0). The first which is there
-//! counts. None is no error. A COBDIR with several paths is refused, as no page tells in which of them to look.
+//! counts. None is no error. Of a COBDIR with several paths no page tells whether the file is looked for in each of them:
+//! where one of them has the file the run is refused, else it is as without a COBDIR.
 //!
 //! Its lines are tags in square brackets, which tell to which files the options after them apply (XFH-DEFAULT for all
 //! of them, a folder, an extension, a name; 構成ファイルのフォーマット, GUID-040699E3), and options as `NAME=value`.
 //! Of the 71 options of 2.3 (構成ファイルのオプション, HRFLRHEXFH0P) and the 6 of striping (BKFHFHCNFGS008):
-//! - 16 change only the speed, the memory, traces, logs, Fileshare or what is on the disk, which no program sees,
+//! - 15 change only the speed, the memory, traces, logs, Fileshare or how a file is kept on the disk, which no program sees,
 //!   and take any value (see [`OPTIONS`]);
+//! - WRITETHRU is OFF or ON, which puts each change on the disk at once (HRFLRHEXFH26; [`Handler::writes_through`]);
 //! - IDXFORMAT tells the format of indexed files (HRFLRHEXFH15). Indexed files are kept here in a format of their
 //!   own, which stands for the default, 0, and for 8, which the page makes the same. Another format is taken, but a run
 //!   with a statement which opens an indexed file is then refused when it starts, unless the program has IDXFORMAT,
@@ -124,8 +126,7 @@ const OPTIONS: &[(&str, &str, Value)] = &[
     ("TRACEFILEEXTEND", "HRFLRHEXFH24", Any),
     ("TRACEFILENAME", "HRFLRHEXFH25", Any),
     ("USEVSAMKEYDEFS", "HRFLRHEXFH2B", Default("ON")),
-    // Whether changes go to the disk at once.
-    ("WRITETHRU", "HRFLRHEXFH26", Any),
+
     ("WRITELINE", "HRFLRHEXFH27", Default("OFF")),
 ];
 
@@ -151,6 +152,10 @@ pub struct Handler {
     /// looks for it in them, and overwrites it where it is, instead of making it in the first (HRFLRHEXFH29 of
     /// Enterprise Developer 2.1 to 2.3 Update 1; BKFHFHNAMES009 of Visual COBOL 2.3 Update 2).
     pub search_on_create: bool,
+    /// WRITETHRU=ON, "Write out all modifications to disk immediately" (HRFLRHEXFH26; yza1742952086742 of Visual COBOL 12.0). Which files a tag
+    /// applies to is not decided here, so under any tag it is for all files: OFF, "Flush modifications later", does not tell when, and at once
+    /// is right for it too.
+    pub writes_through: bool,
 }
 
 impl Handler {
@@ -171,6 +176,45 @@ impl Handler {
     }
 }
 
+/// The paths of COBDIR, in order: apart by `;` on Windows ("[;] path-name [; path-name ] ...", 1.12 of prwrit, Object COBOL
+/// 4.1) and by `:` on UNIX. Where the platform is not known, both part them, but a `:` after a drive letter does not. An
+/// empty one is the current folder, as a leading `;` is there. The quotes around one are no part of its name but on UNIX.
+pub(crate) fn folders_of_cobdir(value: &str, windows: Option<bool>) -> Vec<String> {
+    let mut folders = Vec::new();
+    let mut start = 0;
+    for (i, c) in value.char_indices() {
+        // The letter can be after a quote.
+        let letter = value[start..i].strip_prefix('"').unwrap_or(&value[start..i]);
+        let is_drive = letter.len() == 1 && letter.as_bytes()[0].is_ascii_alphabetic();
+        let parts = match windows {
+            Some(true) => c == ';',
+            Some(false) => c == ':',
+            None => c == ';' || c == ':' && !is_drive,
+        };
+        if parts {
+            folders.push(&value[start..i]);
+            start = i + 1;
+        }
+    }
+    folders.push(&value[start..]);
+    let plain = |f: &str| match f.strip_prefix('"').and_then(|f| f.strip_suffix('"')) {
+        Some(inner) if windows != Some(false) => inner.to_string(),
+        _ => f.to_string(),
+    };
+    folders.into_iter().map(plain).map(|f| if f.is_empty() { ".".to_string() } else { f }).collect()
+}
+
+/// Whether a path of COBDIR does not have the file: also where its name can be no name of a file, which Windows tells by the
+/// errors 123 and 161.
+pub(crate) fn is_not_in_cobdir(e: &std::io::Error) -> bool {
+    is_not_there(e) || e.kind() == std::io::ErrorKind::InvalidFilename || cfg!(windows) && matches!(e.raw_os_error(), Some(123 | 161))
+}
+
+/// Whether the error tells that there is no such file; a path of COBDIR can be a library, which is no folder.
+pub(crate) fn is_not_there(e: &std::io::Error) -> bool {
+    matches!(e.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory)
+}
+
 /// The file, and its text: `None` if there is none.
 pub fn file(
     windows: Option<bool>,
@@ -180,7 +224,7 @@ pub fn file(
     let there = |path: PathBuf| -> Result<Option<(PathBuf, String)>, String> {
         match read(&path) {
             Ok(text) => Ok(Some((path, text))),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) if is_not_there(&e) => Ok(None),
             Err(e) => Err(format!("the file handler configuration file {} cannot be read: {e}", path.display())),
         }
     };
@@ -193,20 +237,16 @@ pub fn file(
     let folder = found("COBDIR").map(|f| f.to_string_lossy().into_owned());
     let in_cobdir = || -> Result<Option<(PathBuf, String)>, String> {
         let Some(folder) = &folder else { return Ok(None) };
-        // Paths are separated by ; on Windows and by : on UNIX; where the platform is not known, a : after a drive
-        // letter is no separator.
-        let several = match windows {
-            Some(true) => folder.contains(';'),
-            Some(false) => folder.contains(':'),
-            None => folder.contains(';') || folder.char_indices().any(|(i, c)| c == ':' && i != 1),
-        };
-        if several {
-            return Err(format!(
-                "not supported: COBDIR has several paths, {folder}, and no page tells in which of them the file handler \
-                 configuration file is (BKFHFHCNFGU002 of Visual COBOL 8.0; 6.1 of fhcnfg, Server Express 4.0 SP2)"
-            ));
+        let folders = folders_of_cobdir(folder, windows);
+        match folders.iter().map(|f| format!("{f}/etc/extfh.cfg")).find(|f| !read(Path::new(f)).is_err_and(|e| is_not_in_cobdir(&e))) {
+            None => Ok(None),
+            Some(file) if folders.len() == 1 => there(PathBuf::from(file)),
+            Some(file) => Err(format!(
+                "not supported: COBDIR has several paths, {folder}, and there is {file}, but no page tells whether the file \
+                 handler configuration file is looked for in each of them (BKFHFHCNFGU002 of Visual COBOL 8.0; 6.1 of fhcnfg, \
+                 Server Express 4.0 SP2): name it in EXTFH"
+            )),
         }
-        there(PathBuf::from(format!("{folder}/etc/extfh.cfg")))
     };
     match windows {
         Some(true) => match here {
@@ -234,7 +274,7 @@ pub fn file(
 
 /// What the text of the file `path` sets, or why it is refused.
 pub fn parse(text: &str, path: &Path, windows: Option<bool>) -> Result<Handler, String> {
-    let mut handler = Handler { path: Some(path.to_path_buf()), index_formats: Vec::new(), search_on_create: false };
+    let mut handler = Handler { path: Some(path.to_path_buf()), index_formats: Vec::new(), search_on_create: false, writes_through: false };
     let mut tag: Option<String> = None;
     for line in text.lines() {
         let line = line.trim();
@@ -294,6 +334,14 @@ pub fn parse(text: &str, path: &Path, windows: Option<bool>) -> Result<Handler, 
                     return Err(refused("as SEARCHONCREATE can be set only under [XFH-DEFAULT], not for single files (HRFLRHEXFH29)".into()))
                 }
                 _ => return Err(refused("as SEARCHONCREATE is ON or OFF (HRFLRHEXFH29)".into())),
+            }
+            continue;
+        }
+        if name == "WRITETHRU" {
+            match value {
+                "ON" => handler.writes_through = true,
+                "OFF" => {}
+                _ => return Err(refused("as WRITETHRU is ON or OFF (HRFLRHEXFH26)".into())),
             }
             continue;
         }
@@ -358,14 +406,19 @@ pub fn current() -> Handler {
     STARTED.get().cloned().unwrap_or_default()
 }
 
+/// Whether the run started with WRITETHRU=ON.
+pub(crate) fn writes_through() -> bool {
+    STARTED.get().is_some_and(|h| h.writes_through)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    /// HRFLRHEXFH0P of Visual COBOL 2.3 Update 2 lists 71 options; IDXFORMAT is not in [`OPTIONS`].
+    /// HRFLRHEXFH0P of Visual COBOL 2.3 Update 2 lists 71 options; IDXFORMAT and WRITETHRU are not in [`OPTIONS`].
     #[test]
     fn options_of_the_list_hrflrhexfh0p() {
-        assert_eq!(OPTIONS.len() + 1, 71);
+        assert_eq!(OPTIONS.len() + 2, 71);
         // And the 6 of striping (BKFHFHCNFGS008): STRIPE-x and these, none of them in the list.
         assert_eq!(STRIPING.len() + 1, 6);
         assert!(STRIPING.iter().all(|(s, _)| OPTIONS.iter().all(|(n, ..)| n != s)));
@@ -373,7 +426,7 @@ mod tests {
             assert!(OPTIONS[..i].iter().all(|(n, ..)| n != name), "{name}");
             assert!(page.starts_with("HRFLRHEXFH") || page.starts_with("GUID-"), "{name}");
         }
-        assert_eq!(OPTIONS.iter().filter(|o| matches!(o.2, Any)).count(), 16);
+        assert_eq!(OPTIONS.iter().filter(|o| matches!(o.2, Any)).count(), 15);
     }
 
     /// The lines of the file (GUID-040699E3, HRFLRHEXFH0P, HRFLRHEXFH15 of Visual COBOL 2.3 Update 2).
@@ -400,7 +453,12 @@ mod tests {
             assert!(refused(&format!("[XFH-DEFAULT]\n{wrong}\n"), unix).ends_with("as its value is an integer from 0 to 255 (HRFLRHEXFH15)"), "{wrong}");
         }
         // Options of speed, memory and traces: any value.
-        assert!(parse("[XFH-DEFAULT]\nINDEXCOUNT=64\nTRACE=ON\nWRITETHRU=ON\nSEQDATBUF=8192\n", p, None).is_ok());
+        assert!(parse("[XFH-DEFAULT]\nINDEXCOUNT=64\nTRACE=ON\nSEQDATBUF=8192\n", p, None).is_ok());
+        // WRITETHRU (HRFLRHEXFH26): ON or OFF, and ON under any tag is for all files.
+        let through = |text: &str| parse(text, p, None).unwrap().writes_through;
+        assert!(through("[XFH-DEFAULT]\nWRITETHRU=ON\n") && through("[*.dat]\nWRITETHRU=ON\n[XFH-DEFAULT]\nWRITETHRU=OFF\n"));
+        assert!(!through("[XFH-DEFAULT]\nWRITETHRU=OFF\n") && !through("[XFH-DEFAULT]\nTRACE=ON\n"));
+        assert!(refused("[XFH-DEFAULT]\nWRITETHRU=YES\n", None).ends_with("as WRITETHRU is ON or OFF (HRFLRHEXFH26)"));
         // Others only with their defaults.
         assert!(parse("[XFH-DEFAULT]\nSPACEFILL=ON\nKEYCHECK=ON\nLOCKTYPE=0\nFILEMAXSIZE=8\n", p, unix).is_ok());
         let spacefill = refused("[XFH-DEFAULT]\nSPACEFILL=OFF\n", unix);
@@ -486,13 +544,54 @@ mod tests {
         let unknown = at(None, None, Some("/cob"), both).unwrap_err();
         assert!(unknown.starts_with("not supported: there are the file handler configuration files"), "{unknown}");
         assert!(unknown.contains(cobaltite_rules::Platform::HOW_TO_SET), "{unknown}");
-        let several = at(Some(true), None, Some("c:/a;c:/b"), &[]).unwrap_err();
-        assert!(several.starts_with("not supported: COBDIR has several paths"), "{several}");
-        // On UNIX the paths are separated by :, and where the platform is not known by either, but for a drive letter.
-        let several = at(Some(false), None, Some("/a:/b"), &["/a/etc/extfh.cfg"]).unwrap_err();
-        assert!(several.starts_with("not supported: COBDIR has several paths, /a:/b,"), "{several}");
-        assert!(at(None, None, Some("/a:/b"), &[]).is_err());
-        assert!(at(None, None, Some("c:/a;c:/b"), &[]).is_err());
+        // A COBDIR with several paths, apart by ; on Windows, by : on UNIX, and where the platform is not known by either,
+        // but for a drive letter: refused only where one of them has the file, whichever it is.
+        let lists: [(Option<bool>, &str, [&'static [&'static str]; 2]); 5] = [
+            (Some(true), "c:/a;c:/b", [&["c:/a/etc/extfh.cfg"], &["c:/b/etc/extfh.cfg"]]),
+            (Some(false), "/a:/b", [&["/a/etc/extfh.cfg"], &["/b/etc/extfh.cfg"]]),
+            (None, "/a:/b", [&["/a/etc/extfh.cfg"], &["/b/etc/extfh.cfg"]]),
+            (None, "c:/a;c:/b", [&["c:/a/etc/extfh.cfg"], &["c:/b/etc/extfh.cfg"]]),
+            (None, "c:/a:c:/b", [&["c:/a/etc/extfh.cfg"], &["c:/b/etc/extfh.cfg"]]),
+        ];
+        for (windows, list, files) in lists {
+            assert_eq!(at(windows, None, Some(list), &[]), Ok(None), "{list}");
+            assert_eq!(at(windows, None, Some(list), &["extfh.cfg"]), Ok(Some("extfh.cfg".into())), "{list}");
+            for there in files {
+                let several = at(windows, None, Some(list), there).unwrap_err();
+                let told = format!("not supported: COBDIR has several paths, {list}, and there is {}, but no page tells", there[0]);
+                assert!(several.starts_with(&told) && several.ends_with(": name it in EXTFH"), "{several}");
+                // EXTFH comes first.
+                let named: &[&str] = &["/my/test.cfg", there[0]];
+                let named: &'static [&'static str] = Box::leak(named.to_vec().into_boxed_slice());
+                assert_eq!(at(windows, Some("/my/test.cfg"), Some(list), named), Ok(Some("/my/test.cfg".into())), "{list}");
+            }
+        }
+        // On Windows the one in the current folder comes before COBDIR, on UNIX after it.
+        assert_eq!(at(Some(true), None, Some("c:/a;c:/b"), &["extfh.cfg", "c:/b/etc/extfh.cfg"]), Ok(Some("extfh.cfg".into())));
+        assert!(at(Some(false), None, Some("/a:/b"), &["extfh.cfg", "/b/etc/extfh.cfg"]).is_err());
+        // Quotes around a path, and a name which can be none, stop nothing where there is no such file.
+        let quoted = "\"c:/my a\";\"c:/b\"";
+        for windows in [Some(true), None] {
+            assert_eq!(at(windows, None, Some(quoted), &[]), Ok(None));
+            assert!(at(windows, None, Some(quoted), &["c:/b/etc/extfh.cfg"]).unwrap_err().contains("and there is c:/b/etc/extfh.cfg, but"));
+        }
+        // One path alone in quotes: the same, and a file which is there counts.
+        for windows in [Some(true), None] {
+            assert_eq!(at(windows, None, Some("\"c:/my a\""), &[]), Ok(None));
+            assert_eq!(at(windows, None, Some("\"c:/my a\""), &["c:/my a/etc/extfh.cfg"]), Ok(Some("c:/my a/etc/extfh.cfg".into())));
+        }
+        assert_eq!(at(Some(false), None, Some("\"/a\""), &["/a/etc/extfh.cfg"]), Ok(None));
+        let no_file_here = |p: &Path| {
+            let kind = if p == Path::new("extfh.cfg") { std::io::ErrorKind::NotFound } else { std::io::ErrorKind::InvalidFilename };
+            Err(std::io::Error::from(kind))
+        };
+        let list = |name: &str| (name == "COBDIR").then(|| "c:/a\"b;c:/c".into());
+        assert_eq!(file(Some(true), &list, &no_file_here), Ok(None));
+        let alone = |name: &str| (name == "COBDIR").then(|| "c:/a\"b".into());
+        assert_eq!(file(Some(true), &alone, &no_file_here), Ok(None));
+        // An empty path is the current folder.
+        assert_eq!(folders_of_cobdir(";d:\\cobol", Some(true)), [".", "d:\\cobol"]);
+        assert!(at(Some(true), None, Some(";c:/a"), &["./etc/extfh.cfg"]).is_err());
         assert_eq!(at(None, None, Some("c:/cob"), &["c:/cob/etc/extfh.cfg"]), Ok(Some("c:/cob/etc/extfh.cfg".into())));
         assert_eq!(at(Some(true), None, Some("c:/cob"), &["c:/cob/etc/extfh.cfg"]), Ok(Some("c:/cob/etc/extfh.cfg".into())));
     }

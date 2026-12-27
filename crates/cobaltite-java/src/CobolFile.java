@@ -74,6 +74,9 @@ class CobolFile {
     /** The extended file status 9/068 of a READ, REWRITE or DELETE: another file has locked the record (BKFHFHSHAFS012), see {@link RecordLocks}. */
     static final String RECORD_LOCKED = "9" + (char) 68;
 
+    /** The extended file status 9/007 of a full disk (BKFHFHFSTAS008), see {@link #statusOf}. */
+    private static final String DISK_FULL = "9" + (char) 7;
+
     /** EXTERNAL files, by their names. */
     private static final java.util.Map<String, CobolFile> EXTERNALS = new java.util.HashMap<>();
 
@@ -133,6 +136,15 @@ class CobolFile {
 
     private InputStream input;
     private OutputStream output;
+    /**
+     * That of a file on the disk, and how long it was after the last change which {@link #putThrough} put there; -1 if something before could not be
+     * written.
+     */
+    private FileChannel outputChannel;
+    private long lengthOnDisk;
+    /** What {@link #writesThrough} says, and whether a SORT or MERGE writes it, whose CLOSE writes what GIVING has. */
+    private boolean writesThrough;
+    private boolean isWrittenBySort;
     /** To read and replace records. */
     private RandomAccessFile both;
     private String status = "00";
@@ -198,6 +210,18 @@ class CobolFile {
     /** The next OPEN is one of USING or GIVING of SORT. */
     private boolean isNextForSort;
     private boolean isForSort;
+    /** What {@link #reading} says for the READ which comes next, and the record which the last one found locked by another file. */
+    private ReadLock phrase = ReadLock.NONE;
+    String lockedRecord;
+    /** What a sequential file has with the others on its path, and how many records others had replaced at its last READ. */
+    private Together together = new Together();
+    private long replacedBefore;
+    /** Where the record starts which was read last, if it can be locked, or -1. */
+    private long recordAt = -1;
+    /** That of {@link #input}, if it is a file on the disk. */
+    private FileChannel inputChannel;
+    /** Whether others can write it too while it is open and writes, see {@link #canWriteWithOthers}. */
+    private boolean writesWithOthers;
     /** Where it was opened last if that was no device, and how. */
     private Path openedAt;
     private OpenMode openedAs;
@@ -468,6 +492,131 @@ class CobolFile {
         return withPointOfSharing(point);
     }
 
+    /** [MF] By WRITETHROUGH (HRCDRHCDIR7D) of a program which has the file: each change is on the disk before its statement has ended. */
+    CobolFile writesThrough() {
+        if (!writesThrough) {
+            writesThrough = true;
+            lengthOnDisk = -1;
+            if (output != null && outputChannel != null) {
+                try {
+                    // What was written before belongs to other statements.
+                    output.flush();
+                    lengthOnDisk = outputChannel.size();
+                } catch (IOException e) {
+                    // CLOSE tells it.
+                }
+            }
+        }
+        return this;
+    }
+
+    /**
+     * [MF] Whether OPEN, WRITE, REWRITE and DELETE put what they changed on the disk before they have ended, so that they have the status if it
+     * cannot be: as `put_through` of cobaltite-runtime, by WRITETHROUGH or WRITETHRU=ON of the file handler (HRFLRHEXFH26).
+     */
+    final boolean putsThrough() {
+        return microFocus && process == null && !isWrittenBySort && (writesThrough || Cobol.handlerWritesThrough);
+    }
+
+    /** After something was written to the file. */
+    private void putThrough() throws IOException {
+        if (!putsThrough()) {
+            return;
+        }
+        if (output != null && outputChannel != null) {
+            output.flush();
+            force(outputChannel);
+            lengthOnDisk = outputChannel.size();
+        } else if (both != null) {
+            force(both.getChannel());
+        }
+    }
+
+    /** A device, as /dev/null, has nothing which could be forced to the disk. */
+    private void force(FileChannel channel) throws IOException {
+        if (Files.isRegularFile(openedAt)) {
+            channel.force(false);
+        }
+    }
+
+    /** Where the printer is, on the line and on the page. */
+    private record Printer(boolean isInLine, Page page, long line, boolean isAbove, boolean isFresh, boolean isAtTop) {
+    }
+
+    /** Where it was before the WRITE which is executed now, see {@link #takeBack}. */
+    private Printer printer;
+
+    private void rememberPrinter() {
+        printer = new Printer(isInLine, page, line, isAbove, isFresh, isAtTop);
+    }
+
+    /** After a WRITE which failed so: nothing of its record stays, neither in the buffer nor on the disk, and the printer is where it was. */
+    private void takeBack() {
+        if (putsThrough() && outputChannel != null && lengthOnDisk >= 0 && printer != null) {
+            isInLine = printer.isInLine();
+            page = printer.page();
+            line = printer.line();
+            isAbove = printer.isAbove();
+            isFresh = printer.isFresh();
+            isAtTop = printer.isAtTop();
+        }
+        // What others write too must not be cut.
+        if (!putsThrough() || outputChannel == null || lengthOnDisk < 0 || writesWithOthers) {
+            return;
+        }
+        output = new BufferedOutputStream(java.nio.channels.Channels.newOutputStream(outputChannel));
+        try {
+            outputChannel.truncate(lengthOnDisk);
+        } catch (IOException e) {
+            // A device cannot be cut.
+        }
+    }
+
+    /** To write to a file on the disk. */
+    private OutputStream toFile(Path path, StandardOpenOption... options) throws IOException {
+        outputChannel = FileChannel.open(path, options);
+        lengthOnDisk = -1;
+        OutputStream file = java.nio.channels.Channels.newOutputStream(outputChannel);
+        return writesWithOthers ? new Whole(file) : new BufferedOutputStream(file);
+    }
+
+    /** A file which others can extend too, as `Handle::Whole` of cobaltite-runtime: a record goes to the disk whole, by one call of the system. */
+    private static final class Whole extends OutputStream {
+        private final OutputStream file;
+        private final java.io.ByteArrayOutputStream record = new java.io.ByteArrayOutputStream();
+
+        Whole(OutputStream file) {
+            this.file = file;
+        }
+
+        @Override
+        public void write(int b) {
+            record.write(b);
+        }
+
+        @Override
+        public void write(byte[] bytes, int from, int count) {
+            record.write(bytes, from, count);
+        }
+
+        @Override
+        public void flush() throws IOException {
+            byte[] all = record.toByteArray();
+            // One which fails is told, and not written later.
+            record.reset();
+            if (all.length > 0) {
+                file.write(all);
+            }
+        }
+
+        @Override
+        public void close() throws IOException {
+            try (file) {
+                flush();
+            }
+        }
+    }
+
     /** For the next OPEN: its own LOCKING, with MS (HRLHLHDMSO01U914), SHARING or WITH LOCK (HRLHLHPDFA07). */
     final CobolFile locking(Shares how, String... point) {
         nextLocking = how;
@@ -481,13 +630,13 @@ class CobolFile {
         return this;
     }
 
-    /** What locks the records of a relative or indexed file, as `Locks` of cobaltite-runtime. */
+    /** What locks the records of a file, as `Locks` of cobaltite-runtime. */
     enum Locks { MANUAL, AUTOMATIC, UNKNOWN }
 
     /** The phrase for locks of a READ, as `ReadLock` of cobaltite-runtime (HRLHLHPDFB03). */
     enum ReadLock { NONE, NO_LOCK, LOCK, WAIT, IGNORE }
 
-    /** How a relative or indexed file locks its records, as `RecordLocks` of cobaltite-runtime, which tells the rules and their pages. */
+    /** How a file locks its records which is not line sequential, as `RecordLocks` of cobaltite-runtime, which tells the rules and their pages. */
     record RecordLocks(Locks by, boolean isMultiple, boolean onWrite, boolean detects, boolean retries) {
 
         /** Whether a READ with this phrase locks the record. */
@@ -506,7 +655,7 @@ class CobolFile {
     }
 
     /**
-     * By its description, of an EXTERNAL file by that of each program which was called: for a relative or indexed file which another one can have
+     * By its description, of an EXTERNAL file by that of each program which was called: for a file which is not line sequential and which another one can have
      * open with it. `points`: what is decided at UFI033 to UFI037, each as for {@link #onOnePath}. As `is_shared_as` of cobaltite-runtime, if
      * the file is open together with another one and it is not known any more which locks count, the run is refused.
      */
@@ -520,8 +669,9 @@ class CobolFile {
         if (locksRecords.size() > 1 && isOpen() && !isNotThere() && openedAt != null) {
             recordLocks = java.util.List.copyOf(locksRecords);
             for (CobolFile other : OPEN) {
-                boolean read = openedAs == OpenMode.INPUT && other.openedAs == OpenMode.INPUT;
-                if (other != this && other.openedAt != null && !read && !other.isNotThere() && isOnePath(openedAt, other.openedAt)) {
+                // Records are locked only by one which is open I-O.
+                boolean locks = openedAs == OpenMode.BOTH || other.openedAs == OpenMode.BOTH;
+                if (other != this && other.openedAt != null && locks && !other.isNotThere() && isOnePath(openedAt, other.openedAt)) {
                     throw new IllegalStateException("not supported: the file " + name + " (" + openedAt + ") is open " + shown(openedAs) + ", and the file " + other.name
                             + " of the same run unit has it open " + shown(other.openedAs) + ": " + programsDiffer(name));
                 }
@@ -592,9 +742,268 @@ class CobolFile {
         return status.equals(RECORD_LOCKED);
     }
 
-    /** What UNLOCK and, with `all` false, COMMIT and ROLLBACK free in this file. */
+    /** Why it is not known whether a record is locked, as `Doubt` of cobaltite-runtime: each is a point. */
+    enum Doubt {
+        /** READ WITH IGNORE LOCK of a file which locks at each READ. */
+        IGNORED("UFI034"),
+        /** The file locks one record, and an I/O after that failed. */
+        FAILED("UFI035"),
+        /** Another file of the run unit had UNLOCK for the same path. */
+        UNLOCKED("UFI036");
+
+        final String code;
+
+        Doubt(String code) {
+            this.code = code;
+        }
+    }
+
+    /** A lock of a file on a record. One with doubts is there or not whatever becomes of another one: a file can have several of them on one record. */
+    static final class Lock {
+        final CobolFile owner;
+        /** Empty if it is certain. */
+        final java.util.List<Doubt> doubts = new java.util.ArrayList<>();
+
+        Lock(CobolFile owner, Doubt doubt) {
+            this.owner = owner;
+            if (doubt != null) {
+                doubts.add(doubt);
+            }
+        }
+
+        boolean isAs(Lock other) {
+            return owner == other.owner && doubts.equals(other.doubts);
+        }
+    }
+
+    /** What the sequential files have together which are open on one path in this run, as `Together` of cobaltite-runtime. */
+    private static final class Together {
+        /** By where the record starts in the file, see {@link #place}. */
+        final Map<String, java.util.List<Lock>> locks = new HashMap<>();
+        /** How many records were replaced. Who reads can have the old ones in its buffer. */
+        long replaced;
+    }
+
+    /** The locks on the records of the file, by what names a record: its first key or number, or where it starts. */
+    Map<String, java.util.List<Lock>> locks() {
+        return together.locks;
+    }
+
+    /** The READ which comes next has this phrase for locks. */
+    CobolFile reading(ReadLock lock) {
+        phrase = lock;
+        return this;
+    }
+
+    /** What the record area gets of a record which the last READ found locked (BKFHFHSHAFS010). */
+    final String lockedRecord() {
+        return lockedRecord;
+    }
+
+    /**
+     * As `is_locked` of `Table` in cobaltite-runtime: whether another file has locked the record. A lock which is accepted as none is gone. Where it is
+     * not known the statement is refused, and does nothing before.
+     */
+    final boolean isLockedByOther(String first, String statement) {
+        java.util.List<Lock> all = recordLocks() == null ? null : locks().get(first);
+        if (all == null) {
+            return false;
+        }
+        if (all.stream().anyMatch(l -> l.owner != this && l.doubts.isEmpty())) {
+            return true;
+        }
+        String[] refused = null;
+        for (Lock l : java.util.List.copyOf(all)) {
+            if (l.owner == this) {
+                continue;
+            }
+            // One of them is enough for that it is free.
+            String[] why = null;
+            boolean isFree = false;
+            for (Doubt doubt : l.doubts) {
+                String[] point = pointOfLocks(doubt.code);
+                if (isAccepted(point)) {
+                    isFree = true;
+                    break;
+                }
+                why = why == null ? point : why;
+            }
+            if (isFree) {
+                all.remove(l);
+            } else if (refused == null) {
+                refused = why;
+            }
+        }
+        if (all.isEmpty()) {
+            locks().remove(first);
+        }
+        if (refused != null) {
+            throw refusedRecord(statement, ", as it is not known whether another file of the run unit still has it locked (" + refused[2] + ")");
+        }
+        return false;
+    }
+
+    /** As `lock` there: with a doubt only if this file has not locked it for certain, and no other file has. */
+    private void lock(String first, Doubt doubt) {
+        java.util.List<Lock> all = locks().computeIfAbsent(first, k -> new java.util.ArrayList<>());
+        Lock own = new Lock(this, doubt);
+        if (doubt == null) {
+            all.removeIf(l -> l.owner == this);
+        } else if (all.stream().anyMatch(l -> l.doubts.isEmpty() || l.isAs(own))) {
+            return;
+        }
+        all.add(own);
+    }
+
+    final void free(String first) {
+        java.util.List<Lock> all = locks().get(first);
+        if (all != null && all.removeIf(l -> l.owner == this) && all.isEmpty()) {
+            locks().remove(first);
+        }
+    }
+
+    final void freeAll() {
+        locks().values().removeIf(all -> {
+            all.removeIf(l -> l.owner == this);
+            return all.isEmpty();
+        });
+    }
+
+    /** The locks of this file, or those of the others, may be free from now on. */
+    private void doubt(Doubt doubt, boolean isOwn) {
+        for (java.util.List<Lock> all : locks().values()) {
+            for (Lock l : all) {
+                if ((l.owner == this) == isOwn && !l.doubts.contains(doubt)) {
+                    l.doubts.add(doubt);
+                }
+            }
+            // Two with the same doubts are one, so that a loop does not add up locks.
+            java.util.List<Lock> seen = new java.util.ArrayList<>();
+            for (Lock l : all) {
+                if (seen.stream().noneMatch(l::isAs)) {
+                    seen.add(l);
+                }
+            }
+            all.retainAll(seen);
+        }
+    }
+
+    /** After an I/O other than START: where it failed, no page tells whether the lock of a file which locks one record is still there. */
+    final String ended(String result) {
+        RecordLocks locks = recordLocks();
+        if (locks != null && !locks.isMultiple() && !result.startsWith("0")) {
+            doubt(Doubt.FAILED, true);
+        }
+        return result;
+    }
+
+    /** After a WRITE or REWRITE of the record: a file which locks one has none any more, and WRITELOCK locks it in one which locks several. */
+    final void wrote(String first) {
+        RecordLocks locks = recordLocks();
+        if (locks != null && !locks.isMultiple()) {
+            freeAll();
+        } else if (locks != null && locks.onWrite() && openedAs == OpenMode.BOTH) {
+            lock(first, null);
+        }
+    }
+
+    /** Before a READ gives this record: whether it has the status 9/068 instead of its own. */
+    boolean meetsLock(String first) {
+        RecordLocks locks = recordLocks();
+        if (locks == null || !locks.looks(openedAs == OpenMode.BOTH, phrase) || !isLockedByOther(first, "READ")) {
+            return false;
+        }
+        if (phrase == ReadLock.WAIT) {
+            throw refusedRecord("READ", " WITH WAIT: another file of the same run unit has locked it, which cannot free it while the READ waits, so it would wait for ever (HRLHLHPDFB03)");
+        }
+        if (locks.retries()) {
+            throw refusedRecord("READ", ": another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever"
+                    + " (HRCDRHCDIR5P); with NORETRYLOCK its status is 9/068");
+        }
+        return true;
+    }
+
+    /** After a READ gave the record. */
+    final void lockRead(String first) {
+        RecordLocks locks = recordLocks();
+        if (locks == null) {
+            return;
+        }
+        if (!locks.isMultiple()) {
+            freeAll();
+        }
+        if (locks.byRead(openedAs == OpenMode.BOTH, phrase)) {
+            lock(first, phrase == ReadLock.IGNORE ? Doubt.IGNORED : null);
+        }
+    }
+
+    /** Whether the locks are meant which another file of the run unit has on the same path is the point UFI036. */
     void freeRecords(boolean byUnlock) {
-        // A sequential file has no locks for records.
+        if (recordLocks() != null) {
+            freeAll();
+            if (byUnlock) {
+                doubt(Doubt.UNLOCKED, false);
+            }
+        }
+    }
+
+    /** A sequential file: what names the record which starts there. */
+    private static String place(long at) {
+        return Long.toString(at);
+    }
+
+    /**
+     * Before a READ, as `before_reading` of cobaltite-runtime: records which others have replaced are read anew, not from the buffer. Gives where the
+     * record starts if it can be locked, or -1.
+     */
+    private long beforeReading() throws IOException {
+        if (isAtEnd || process != null || !isOpen() || isNotThere()) {
+            return -1;
+        }
+        if (replacedBefore != together.replaced) {
+            replacedBefore = together.replaced;
+            if (input != null) {
+                goTo(position);
+            }
+        }
+        if (recordLocks() == null) {
+            return -1;
+        }
+        // One who only reads locks nothing itself.
+        return both != null ? both.getFilePointer() : together.locks.isEmpty() ? -1 : position;
+    }
+
+    /** Reads on from there. */
+    private void goTo(long at) throws IOException {
+        if (both != null && input == null) {
+            both.seek(at);
+        } else if (both != null) {
+            readFrom(at);
+        } else if (inputChannel != null) {
+            inputChannel.position(at);
+            input = new BufferedInputStream(java.nio.channels.Channels.newInputStream(inputChannel));
+            position = at;
+        }
+    }
+
+    /**
+     * After a READ of the record which starts at `at`, as `after_reading` of cobaltite-runtime: null if another file has locked it. Then the position
+     * stays at it ("the file position indicator is left unchanged", lrpdfb of Server Express 2.0; HRLHLHPDFB03), and the area has it (BKFHFHSHAFS010).
+     */
+    private String afterReading(long at, String record) throws IOException {
+        if (at < 0 || !status.startsWith("0")) {
+            return record;
+        }
+        if (meetsLock(place(at))) {
+            lastRead = -1;
+            goTo(at);
+            status = RECORD_LOCKED;
+            lockedRecord = record;
+            return null;
+        }
+        recordAt = at;
+        lockRead(place(at));
+        return record;
     }
 
     /** COMMIT and ROLLBACK: no file of the run unit has a record locked any more (HRLHLHPDF808, HRLHLHPDFB06). */
@@ -710,7 +1119,22 @@ class CobolFile {
                     decided(pointOfSharing != null ? pointOfSharing : other.pointOfSharing, place);
                     return true;
                 }
-                if (!isForSort && !recordLocks.isEmpty() && !other.recordLocks.isEmpty()) {
+                boolean haveLocks = !isForSort && !recordLocks.isEmpty() && !other.recordLocks.isEmpty();
+                if (!isKeyed() && !other.isKeyed()) {
+                    if (kind != other.kind || kind == Kind.FIXED && size != other.size) {
+                        throw new IllegalStateException(place + ", and the two do not describe its records in the same way, in the ORGANIZATION, in whether their length varies, or in the length"
+                                + " which all have: both can have it open (HRLHLHPDFA07), which is not done here then");
+                    }
+                    if (kind == Kind.LINES || openedAs != OpenMode.BOTH && other.openedAs != OpenMode.BOTH) {
+                        // No record is locked then.
+                        continue;
+                    }
+                    if (haveLocks) {
+                        decideLocksWith(other, place);
+                        continue;
+                    }
+                }
+                if (haveLocks && isKeyed() && other.isKeyed()) {
                     String apart = apartFrom(other, path, newMode);
                     if (apart != null && apart.isEmpty()) {
                         // With 39 nothing is opened.
@@ -719,13 +1143,7 @@ class CobolFile {
                     if (apart != null) {
                         throw new IllegalStateException(place + ", " + apart + ": both can have it open (HRLHLHPDFA07), with locks for each record, which are not done here");
                     }
-                    if (recordLocks.size() > 1 || other.recordLocks.size() > 1) {
-                        throw new IllegalStateException(place + ": " + programsDiffer(recordLocks.size() > 1 ? name : other.name));
-                    }
-                    if (hasUnknownLocks() || other.hasUnknownLocks()) {
-                        // Its value is that it locks nothing.
-                        decided(pointOfLocks("UFI033"), place);
-                    }
+                    decideLocksWith(other, place);
                     continue;
                 }
                 java.util.Set<Shares> both = java.util.EnumSet.copyOf(shares);
@@ -742,6 +1160,52 @@ class CobolFile {
             decided(point, place);
         }
         return false;
+    }
+
+    /** Where the pages do not tell what this file or the other one locks. */
+    private void decideLocksWith(CobolFile other, String place) {
+        if (recordLocks.size() > 1 || other.recordLocks.size() > 1) {
+            throw new IllegalStateException(place + ": " + programsDiffer(recordLocks.size() > 1 ? name : other.name));
+        }
+        if (hasUnknownLocks() || other.hasUnknownLocks()) {
+            // Its value is that it locks nothing.
+            decided(pointOfLocks("UFI033"), place);
+        }
+    }
+
+    /**
+     * At an OPEN, after {@link #isLockedAt}, as `writes_with_others` of cobaltite-runtime: whether others can write a sequential file too while this OPEN has it, as
+     * neither needs locks for records.
+     */
+    private boolean canWriteWithOthers() {
+        boolean isWithoutLocks = openedAs == OpenMode.EXTEND || openedAs == OpenMode.BOTH && kind == Kind.LINES;
+        return microFocus && !isKeyed() && isWithoutLocks && shares.stream().allMatch(how -> sharing(how) == Sharing.ALL_OTHER);
+    }
+
+    /**
+     * Before the OPEN itself of a sequential file which other runs can have open too, as `alone_to_make` of cobaltite-runtime: while this is there no other
+     * run makes it. So nobody finds one without the header which it starts with, and no two write that. Null where that is not needed.
+     */
+    private RunLock aloneToMake(Path path) {
+        if (!microFocus || isKeyed()) {
+            return null;
+        }
+        boolean isEmpty = false;
+        try {
+            BasicFileAttributes is = Files.readAttributes(path, BasicFileAttributes.class);
+            isEmpty = is.isRegularFile() && is.size() == 0;
+            if (!isEmpty) {
+                return null;
+            }
+        } catch (IOException e) {
+            // It is not there.
+        }
+        try {
+            boolean isMeant = openedAs == OpenMode.INPUT ? isEmpty : canWriteWithOthers();
+            return isMeant ? RunLock.waitFor(RunLock.beside(path, ".cobaltite-gate"), 100) : null;
+        } catch (IOException e) {
+            return null;
+        }
     }
 
     /** As `unsettled_locks` of cobaltite-runtime: only SHARING tells that others can have the file, and nothing what a READ locks. */
@@ -1463,28 +1927,31 @@ class CobolFile {
         System.err.flush();
     }
 
-    /** After something was written: a pipe has it at once. */
+    /** After something was written: a pipe has it at once, a file which others extend too, and the disk by WRITETHROUGH. */
     private void toPipe() throws IOException {
-        if (process != null) {
+        if (process != null || writesWithOthers) {
             output.flush();
         }
+        putThrough();
     }
 
     /**
-     * As `status` of cobaltite-runtime: 34 if the disk is full, else 30. Java has no exception for it, only the text of the system. That is in the
-     * language of the user, so it is also asked whether there is room for the bytes which are `missing` at this path.
+     * As `status` of cobaltite-runtime: if the disk is full, 9/007 for Micro Focus and 34 for the others, else 30. Java has no exception for it, only
+     * the text of the system. That is in the language of the user, so it is also asked whether there is room for the bytes which are `missing` at
+     * this path.
      */
-    static String statusOf(IOException e, Path at, long missing) {
+    final String statusOf(IOException e, Path at, long missing) {
+        String full = microFocus ? DISK_FULL : "34";
         String text = String.valueOf(e.getMessage());
         if (text.contains("No space left on device") || text.contains("not enough space on the disk")) {
-            return "34";
+            return full;
         }
         // One of these tells of the name or of who may use it.
         if (at == null || e instanceof FileSystemException) {
             return "30";
         }
         try {
-            return Files.getFileStore(at).getUsableSpace() < missing ? "34" : "30";
+            return Files.getFileStore(at).getUsableSpace() < missing ? full : "30";
         } catch (IOException unknown) {
             return "30";
         }
@@ -1493,6 +1960,7 @@ class CobolFile {
     /** The status of a write which failed. */
     private String notWritten(IOException e) {
         if (process == null) {
+            takeBack();
             return statusOf(e, openedAt, 1);
         }
         isBroken = true;
@@ -1723,7 +2191,8 @@ class CobolFile {
             if (opensDirectories && Files.isDirectory(path)) {
                 input = new BufferedInputStream(kind == Kind.LINES || kind == Kind.PRINT ? InputStream.nullInputStream() : new Directory());
             } else {
-                input = new BufferedInputStream(Files.newInputStream(path));
+                inputChannel = FileChannel.open(path);
+                input = new BufferedInputStream(java.nio.channels.Channels.newInputStream(inputChannel));
             }
         });
     }
@@ -1738,7 +2207,7 @@ class CobolFile {
 
     void openingOutput() {
         open(true, path -> {
-            output = new BufferedOutputStream(Files.newOutputStream(path));
+            output = toFile(path, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
             startLine();
         });
     }
@@ -1753,10 +2222,17 @@ class CobolFile {
     /** To write after what is there. */
     void openingExtend() {
         open(false, path -> {
-            StandardOpenOption[] options = wasMissing
-                    ? new StandardOpenOption[] {StandardOpenOption.APPEND, StandardOpenOption.CREATE}
-                    : new StandardOpenOption[] {StandardOpenOption.APPEND};
-            output = new BufferedOutputStream(Files.newOutputStream(path, options));
+            if (wasMissing) {
+                try {
+                    // Of several runs only one makes it, and writes the header.
+                    output = toFile(path, StandardOpenOption.APPEND, writesWithOthers ? StandardOpenOption.CREATE_NEW : StandardOpenOption.CREATE);
+                } catch (FileAlreadyExistsException e) {
+                    wasMissing = false;
+                }
+            }
+            if (!wasMissing) {
+                output = toFile(path, StandardOpenOption.APPEND);
+            }
             startLine();
         });
     }
@@ -1824,6 +2300,10 @@ class CobolFile {
         }
         String result;
         wasMissing = false;
+        inputChannel = null;
+        lockedRecord = null;
+        recordAt = -1;
+        RunLock alone = null;
         try {
             Path path = path();
             wasMissing = isOptional(!isNew && !isInput) && Files.notExists(path);
@@ -1843,6 +2323,11 @@ class CobolFile {
                 done("opening", FILE_LOCKED);
                 return;
             }
+            writesWithOthers = canWriteWithOthers();
+            alone = aloneToMake(path);
+            // Another run can have made it meanwhile.
+            wasMissing = wasMissing && Files.notExists(path);
+            position = 0;
             opener.open(path);
             if (isUncreated) {
                 isAtEnd = false;
@@ -1861,12 +2346,24 @@ class CobolFile {
                 done("opening", wrong);
                 return;
             }
+            openedAt = path;
+            isWrittenBySort = false;
+            if (!isInput && putsThrough()) {
+                try {
+                    putThrough();
+                } catch (IOException e) {
+                    abandon();
+                    done("opening", statusOf(e, path, 1));
+                    return;
+                }
+            }
             isAtEnd = false;
             lastRead = -1;
-            position = 0;
             isInLine = false;
             isFresh = isNew;
             isAtTop = true;
+            together = joined(path);
+            replacedBefore = together.replaced;
             OPEN.add(this);
             // GnuCOBOL says it for new files with lines as well.
             boolean tells = !isNew || (kind == Kind.LINES && hasOnlyText);
@@ -1885,11 +2382,26 @@ class CobolFile {
         } catch (IOException | InvalidPathException e) {
             result = "30";
         } finally {
+            if (alone != null) {
+                alone.free();
+            }
             if (!isOpen()) {
                 freeForRuns();
             }
         }
         done("opening", result);
+    }
+
+    /** What the other sequential files of the run have together which have this path open, or something new if there is none. */
+    private Together joined(Path path) {
+        if (microFocus && Files.isRegularFile(path)) {
+            for (CobolFile other : OPEN) {
+                if (other != this && !other.isKeyed() && other.microFocus && other.openedAt != null && !other.isNotThere() && isOnePath(path, other.openedAt)) {
+                    return other.together;
+                }
+            }
+        }
+        return new Together();
     }
 
     /**
@@ -1900,18 +2412,30 @@ class CobolFile {
         if (isNew || wasMissing) {
             isWide = size >= 4095;
             byte[] header = fileHeader(isWide, size, shortest);
-            if (both != null) {
-                both.write(header);
-            } else {
-                output.write(header);
+            try {
+                if (both != null) {
+                    both.write(header);
+                } else {
+                    output.write(header);
+                    output.flush();
+                }
+            } catch (IOException e) {
+                return statusOf(e, path, header.length);
             }
             return null;
         }
         boolean isExtend = output != null;
         byte[] header;
         if (isExtend) {
-            try (InputStream content = Files.newInputStream(path)) {
-                header = content.readNBytes(FILE_HEADER);
+            // Another run which has just made it may be about to write the header.
+            for (int tries = writesWithOthers ? RunLock.TRIES : 1; ; tries--) {
+                try (InputStream content = Files.newInputStream(path)) {
+                    header = content.readNBytes(FILE_HEADER);
+                }
+                if (header.length == FILE_HEADER || tries <= 1) {
+                    break;
+                }
+                RunLock.pause();
             }
         } else {
             header = readBytes(FILE_HEADER);
@@ -2085,7 +2609,9 @@ class CobolFile {
             try {
                 both.seek(start);
                 both.write(line);
+                putThrough();
                 readFrom(position);
+                together.replaced++;
                 result = "00";
             } catch (IOException e) {
                 result = statusOf(e, openedAt, 1);
@@ -2102,15 +2628,22 @@ class CobolFile {
         }
     }
 
-    private void abandon() throws IOException {
+    private void abandon() {
         for (java.io.Closeable stream : new java.io.Closeable[] {input, output, both}) {
             if (stream != null) {
-                stream.close();
+                try {
+                    stream.close();
+                } catch (IOException e) {
+                    // The header of a new file did not fit on the disk, and the status is that of its writing.
+                }
             }
         }
         input = null;
+        inputChannel = null;
         output = null;
+        outputChannel = null;
         both = null;
+        writesWithOthers = false;
     }
 
     /**
@@ -2320,7 +2853,7 @@ class CobolFile {
         // Not searched: OPEN OUTPUT, unless SEARCHONCREATE is ON, which Java does not know.
         boolean searched = mode != OpenMode.OUTPUT;
         Boolean outputSearched = outputSearched(mappingVersion);
-        String handler = searched || Boolean.TRUE.equals(outputSearched) ? null : handlerFile();
+        String handler = searched || Boolean.TRUE.equals(outputSearched) ? null : Cobol.handlerFile(onWindows);
         if (!searched && Boolean.FALSE.equals(outputSearched) && handler == null) {
             return first;
         }
@@ -2372,28 +2905,6 @@ class CobolFile {
         };
     }
 
-    /**
-     * The file handler configuration file which `cobaltite run` would read (`handler::file` of cobaltite-runtime), if one
-     * is there: that of EXTFH, `extfh.cfg` in the current folder, or the one in the folder etc of COBDIR.
-     */
-    private static String handlerFile() {
-        java.util.List<String> files = new java.util.ArrayList<>();
-        String named = System.getenv("EXTFH");
-        if (named != null && !named.isEmpty()) {
-            files.add(named);
-        }
-        files.add("extfh.cfg");
-        String cobdir = System.getenv("COBDIR");
-        if (cobdir != null && !cobdir.isEmpty()) {
-            files.add(Path.of(cobdir, "etc", "extfh.cfg").toString());
-        }
-        for (String file : files) {
-            if (Files.exists(Path.of(file))) {
-                return file;
-            }
-        }
-        return null;
-    }
 
     /** As `with_cobdata` of cobaltite-runtime: COBDATA (HRENRHENVV01; cyaenv of Server Express 4.0 SP2). */
     private String withCobdata(String mapped) {
@@ -2864,12 +3375,23 @@ class CobolFile {
             }
         } catch (IOException e) {
             result = statusOf(e, openedAt, 1);
+            if (output != null) {
+                warnUnwritten(e.getMessage());
+            }
         }
         input = null;
         output = null;
+        outputChannel = null;
         both = null;
         isMissing = false;
         isUncreated = false;
+        writesWithOthers = false;
+        inputChannel = null;
+        // CLOSE frees them (BKFHFHSHAFS008).
+        freeAll();
+        together = new Together();
+        replacedBefore = 0;
+        recordAt = -1;
         OPEN.remove(this);
         freeForRuns();
         return result;
@@ -3110,7 +3632,7 @@ class CobolFile {
         }
     }
 
-    /** What {@link #warnUnsaved} told in this run, without the reasons. */
+    /** What {@link #warnUnsaved} and {@link #warnUnwritten} told in this run, without the reasons. */
     private static final Set<String> UNSAVED = new HashSet<>();
 
     /**
@@ -3119,7 +3641,15 @@ class CobolFile {
      */
     final void warnUnsaved(String why, boolean isOnly) {
         String lost = isOnly ? "lost" : "lost unless another file of the run which has it open saves them at its CLOSE";
-        String text = "warning: " + fileHere() + " could not be saved, so the changes made to it since OPEN are " + lost + ": ";
+        warnOnce("warning: " + fileHere() + " could not be saved, so the changes made to it since OPEN are " + lost + ": ", why);
+    }
+
+    /** The same for a sequential file, as `take_unsaved` in files.rs of cobaltite-runtime: CLOSE could not write what WRITE had left in the buffer. */
+    private void warnUnwritten(String why) {
+        warnOnce("warning: the end of " + fileHere() + " could not be written, so records may be missing in it although their WRITE was successful: ", why);
+    }
+
+    private static void warnOnce(String text, String why) {
         if (UNSAVED.add(text)) {
             System.err.println(text + why);
             System.err.flush();
@@ -3150,9 +3680,7 @@ class CobolFile {
         Path place = RunLock.beside(path, ".cobaltite-lock");
         Path placeOfShared = RunLock.beside(path, ".cobaltite-shared");
         boolean isAlone = shares.contains(Shares.NO_OTHER);
-        // Other sequential files have the lock together in each mode.
-        boolean isKept = isKeyed() || shares.stream().anyMatch(how -> how == Shares.NO_OTHER || how == Shares.LOCK_MODE || how == Shares.READ_ONLY || how == Shares.ALL_OTHER);
-        boolean isExclusive = isAlone || isKept && openedAs != OpenMode.INPUT;
+        boolean isExclusive = isAlone || openedAs != OpenMode.INPUT && !canWriteWithOthers();
         // With UFI025 accepted the general rule counts, not the words of SHARING.
         boolean isShared = canBeShared(pointOfSharing != null && pointOfSharing[1].equals("accept"));
         // Those of this run were looked at before.
@@ -3172,16 +3700,14 @@ class CobolFile {
                 runLock = RunLock.take(place, isExclusive, UNAVAILABLE.contains(place) ? 1 : RunLock.TRIES);
                 isTaken = runLock != null;
             }
-            if (isTaken && (isKeyed() || isExclusive || isMarked(path, isKept))) {
+            if (isTaken && (isKeyed() || isExclusive || isMarked(path))) {
                 return true;
             }
         } catch (IOException e) {
             freeForRuns();
             UNAVAILABLE.add(place);
-            if (isKept) {
-                unlocked = e.toString();
-                unlockedAt = place;
-            }
+            unlocked = e.toString();
+            unlockedAt = place;
             return true;
         }
         freeForRuns();
@@ -3225,19 +3751,20 @@ class CobolFile {
     }
 
     /**
-     * As `marked` there: of two sequential files which have the lock together, one without a clause or with AUTOLOCK which writes and one with
-     * LOCK MODE or SHARING for INPUT do not go together. Each makes a mark for its own group and then looks for one of the other group in
+     * As `marked` there: of two sequential files which have the lock together, one which writes and is shared with all and one for INPUT which is shared only
+     * with those who read do not go together. Each makes a mark for its own group and then looks for one of the other group in
      * another run; if that is there it takes its own off again, and gives false. Only one run does that at a time, so that nobody finds the mark of one
      * which fails. Where the gate stays busy it goes on without it: as the mark comes before the look, both never have the file then either.
      */
-    private boolean isMarked(Path path, boolean isKept) {
-        if (!isKept && openedAs == OpenMode.INPUT) {
+    private boolean isMarked(Path path) {
+        boolean isReader = openedAs == OpenMode.INPUT;
+        if (isReader && shares.stream().allMatch(how -> sharing(how) == Sharing.ALL_OTHER)) {
             return true;
         }
         Path reads = RunLock.beside(path, ".cobaltite-reads");
         Path writes = RunLock.beside(path, ".cobaltite-writes");
-        Path ours = isKept ? reads : writes;
-        Path theirs = isKept ? writes : reads;
+        Path ours = isReader ? reads : writes;
+        Path theirs = isReader ? writes : reads;
         RunLock gate;
         try {
             // Null if a run which the system stopped keeps it: then this one goes on without it.
@@ -3345,10 +3872,16 @@ class CobolFile {
     /** The next record. Null if there is none, or it cannot be read. */
     String read() {
         String record = null;
+        lockedRecord = null;
+        recordAt = -1;
         try {
-            record = readRecord();
+            long at = beforeReading();
+            record = afterReading(at, readRecord());
         } catch (IOException e) {
+            record = null;
             status = "30";
+        } finally {
+            phrase = ReadLock.NONE;
         }
         done("reading", status, true);
         return record;
@@ -3465,7 +3998,9 @@ class CobolFile {
 
     private byte[] readBytes(int count) throws IOException {
         if (both == null) {
-            return input.readNBytes(count);
+            byte[] read = input.readNBytes(count);
+            position += read.length;
+            return read;
         }
         byte[] bytes = new byte[(int) Math.min(count, both.length() - both.getFilePointer())];
         both.readFully(bytes);
@@ -3642,6 +4177,7 @@ class CobolFile {
 
     /** Writes one of the records of a SORT, which is the first one, the second one and so on. */
     void write(long number, String record) {
+        isWrittenBySort = true;
         String text = sorted(record);
         if (text == null) {
             done("writing", "44");
@@ -3727,6 +4263,7 @@ class CobolFile {
             return;
         }
         byte[] bytes = text == null ? null : Cobol.strip(text).getBytes(StandardCharsets.ISO_8859_1);
+        rememberPrinter();
         try {
             if (hasReportLines) {
                 newLines(bytes == null ? lines : lines - 1);
@@ -3761,6 +4298,7 @@ class CobolFile {
             done("printing a report to", "00");
             return;
         }
+        rememberPrinter();
         isInLine = false;
         isFresh = false;
         isAtTop = true;
@@ -3802,12 +4340,21 @@ class CobolFile {
         int length = lastRead;
         lastRead = -1;
         String result = length < 0 ? "43" : length != bytes.length ? "44" : "00";
+        // One which READ did not lock can have been locked by another file since.
+        if (result.equals("00") && recordAt >= 0 && isLockedByOther(place(recordAt), "REWRITE")) {
+            result = RECORD_LOCKED;
+        }
         if (result.equals("00")) {
             try {
                 int after = kind == Kind.HEADED ? padding(length) : 0;
                 both.seek(both.getFilePointer() - length - after);
                 both.write(bytes);
                 both.seek(both.getFilePointer() + after);
+                putThrough();
+                together.replaced++;
+                if (recordAt >= 0) {
+                    wrote(place(recordAt));
+                }
             } catch (IOException e) {
                 result = statusOf(e, openedAt, 1);
             }
@@ -3883,6 +4430,7 @@ class CobolFile {
         if (process != null) {
             flushDisplayed();
         }
+        rememberPrinter();
         try {
             if (process != null && pipeWay == '|' && kind == Kind.LINES && Cobol.strip(text).equals("\u001A")) {
                 // The end-of-file marker of BKFHFHNAMES015: at the point UFI021 it is not written, but ends the input.
@@ -3945,6 +4493,7 @@ class CobolFile {
         if (process != null) {
             flushDisplayed();
         }
+        rememberPrinter();
         try {
             if (isAbove) {
                 isAbove = false;
@@ -4083,6 +4632,9 @@ class CobolFile {
         declared = null;
         status = result;
         area = null;
+        if (!isKeyed() && !what.equals("opening") && !what.equals("closing")) {
+            ended(result);
+        }
         boolean isGood = result.startsWith("0");
         boolean isExpected = isHandledHere && (result.startsWith("1") || result.startsWith("2"));
         if (!isGood && !isExpected) {
@@ -4109,6 +4661,6 @@ class CobolFile {
 
     final void fail(String what) {
         throw new IllegalStateException(what + " " + name + " (" + placeOrName() + ") failed with the status " + (status.equals(BROKEN_PIPE) ? "9/042" : status.equals(FILE_LOCKED) ? "9/065"
-                : status.equals(RECORD_LOCKED) ? "9/068" : status));
+                : status.equals(RECORD_LOCKED) ? "9/068" : status.equals(DISK_FULL) ? "9/007" : status));
     }
 }

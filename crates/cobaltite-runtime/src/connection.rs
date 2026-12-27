@@ -48,6 +48,9 @@ pub struct Shape {
     pub is_optional_for_update: bool,
     pub rules: FileRules,
     pub keyed: Option<KeyedShape>,
+    /// [MF] WRITETHROUGH (HRCDRHCDIR7D): each change is on the disk before its statement has ended.
+    #[serde(default)]
+    pub writes_through: bool,
     /// [MF] What an OPEN does while another file, of the run unit or of another run, has its path open.
     #[serde(default)]
     pub one_path: Option<OnePath>,
@@ -158,21 +161,31 @@ impl<S> Opened<S> {
         }
     }
 
-    /// What was written to a device since this was asked last, see [`SequentialFile::take_output`]; or after CLOSE the warning of
-    /// [`KeyedFile::take_unsaved`], for the standard error.
-    pub fn take_output(&mut self) -> Option<(files::Device, Vec<u8>)> {
+    /// [MF] Whether each WRITE, REWRITE and DELETE puts its change on the disk, and tells by its own status if it cannot.
+    fn put_through(&mut self, through: bool) {
         match self {
-            Opened::Sequential(f) => f.take_output(),
-            Opened::Keyed(_) => self.take_unsaved().map(|text| (files::Device::Error, text.into_bytes())),
-            Opened::Sort(_) => None,
+            Opened::Sequential(f) => f.put_through(through),
+            Opened::Keyed(f) => f.put_through(through),
+            Opened::Sort(_) => {}
         }
     }
 
-    /// See [`KeyedFile::take_unsaved`].
+    /// What was written to a device since this was asked last, see [`SequentialFile::take_output`]; or after CLOSE the warning of
+    /// [`Opened::take_unsaved`], for the standard error.
+    pub fn take_output(&mut self) -> Option<(files::Device, Vec<u8>)> {
+        let written = match self {
+            Opened::Sequential(f) => f.take_output(),
+            _ => None,
+        };
+        written.or_else(|| self.take_unsaved().map(|text| (files::Device::Error, text.into_bytes())))
+    }
+
+    /// See [`KeyedFile::take_unsaved`] and [`SequentialFile::take_unsaved`].
     pub fn take_unsaved(&mut self) -> Option<String> {
         match self {
+            Opened::Sequential(f) => f.take_unsaved(),
             Opened::Keyed(f) => f.take_unsaved(),
-            _ => None,
+            Opened::Sort(_) => None,
         }
     }
 
@@ -249,8 +262,9 @@ impl<S> Opened<S> {
     /// After a READ, REWRITE or DELETE: why it is refused instead, see [`KeyedFile::refused_change`].
     pub fn refused_change(&mut self, name: &str, statement: &str) -> Option<String> {
         match self {
+            Opened::Sequential(f) => f.refused_change(name, statement),
             Opened::Keyed(f) => f.refused_change(name, statement),
-            _ => None,
+            Opened::Sort(_) => None,
         }
     }
 
@@ -292,29 +306,46 @@ impl<S> Opened<S> {
         }
     }
 
-    /// [MF] READ with its phrase for locks, which only a relative or indexed file looks at.
+    /// [MF] READ with its phrase for locks.
     pub fn read_locking(&mut self, record: &mut [u8], by: Reading, number: Option<u64>, lock: ReadLock) -> (Status, usize, Option<u64>) {
-        if let Opened::Keyed(f) = self {
-            f.with_phrase(lock);
-        }
+        self.with_phrase(lock);
         let read = self.read(record, by, number);
-        if let Opened::Keyed(f) = self {
-            f.with_phrase(ReadLock::None);
-        }
+        self.with_phrase(ReadLock::None);
         read
+    }
+
+    fn with_phrase(&mut self, lock: ReadLock) {
+        match self {
+            Opened::Sequential(f) => f.with_phrase(lock),
+            Opened::Keyed(f) => f.with_phrase(lock),
+            Opened::Sort(_) => {}
+        }
     }
 
     /// [MF] UNLOCK, see [`KeyedFile::unlock`].
     pub fn unlock(&mut self) {
-        if let Opened::Keyed(f) = self {
-            f.unlock();
+        match self {
+            Opened::Sequential(f) => f.unlock(),
+            Opened::Keyed(f) => f.unlock(),
+            Opened::Sort(_) => {}
         }
     }
 
     /// [MF] COMMIT and ROLLBACK, see [`KeyedFile::free_locks`].
     pub fn free_locks(&mut self) {
-        if let Opened::Keyed(f) = self {
-            f.free_locks();
+        match self {
+            Opened::Sequential(f) => f.free_locks(),
+            Opened::Keyed(f) => f.free_locks(),
+            Opened::Sort(_) => {}
+        }
+    }
+
+    /// [MF] After an I/O which the file did not see, see [`KeyedFile::ended`].
+    fn ended(&mut self, status: Status) {
+        match self {
+            Opened::Sequential(f) => f.ended(status),
+            Opened::Keyed(f) => f.ended(status),
+            Opened::Sort(_) => {}
         }
     }
 
@@ -333,15 +364,14 @@ impl<S> Opened<S> {
 
     /// REWRITE of `bytes`, see [`record_bytes`]; `None` if their length is not valid.
     pub fn rewrite(&mut self, bytes: Option<&[u8]>, area: &[u8], number: Option<u64>) -> Status {
-        match (bytes, self) {
-            (None, Opened::Keyed(f)) => {
-                f.ended(*b"44");
-                *b"44"
-            }
-            (None, _) => *b"44",
-            (Some(bytes), Opened::Sequential(f)) => f.rewrite(bytes),
-            (Some(bytes), Opened::Keyed(f)) => f.rewrite(area, bytes.len(), number),
-            (Some(_), Opened::Sort(_)) => unreachable!("is not rewritten"),
+        let Some(bytes) = bytes else {
+            self.ended(*b"44");
+            return *b"44";
+        };
+        match self {
+            Opened::Sequential(f) => f.rewrite(bytes),
+            Opened::Keyed(f) => f.rewrite(area, bytes.len(), number),
+            Opened::Sort(_) => unreachable!("is not rewritten"),
         }
     }
 
@@ -380,9 +410,7 @@ impl<S> Opened<S> {
     ) -> Wrote {
         let wrote = |status| Wrote { status, at_end_of_page: false, line: None, number: None };
         let Some(bytes) = bytes else {
-            if let Opened::Keyed(f) = self {
-                f.ended(*b"44");
-            }
+            self.ended(*b"44");
             return wrote(*b"44");
         };
         match self {
@@ -413,6 +441,8 @@ pub struct Connection<S> {
     /// CLOSE WITH LOCK was executed for it.
     pub is_locked: bool,
     one_path: Option<OnePath>,
+    /// See [`Shape::writes_through`]; of an EXTERNAL file, whether a program which was called has it so.
+    writes_through: bool,
 }
 
 impl<S> Connection<S> {
@@ -422,18 +452,26 @@ impl<S> Connection<S> {
             Some(work) => Opened::Sort(work),
             None => Opened::new(shape),
         };
-        Connection { opened, mode: None, is_locked: false, one_path: shape.one_path.clone() }
+        Connection { opened, mode: None, is_locked: false, one_path: shape.one_path.clone(), writes_through: shape.writes_through }
     }
 
     /// Another program which was called has this file `name` too, an EXTERNAL one, with the sharing `shares` and, if locks for records are done,
-    /// `locks`. `Err`: the file is open together with another one, and which locks count is not known any more.
-    pub fn is_shared_as(&mut self, name: &str, shares: Option<crate::one_path::Shares>, locks: Option<RecordLocks>) -> Result<(), String> {
+    /// `locks`, and with WRITETHROUGH if it writes `through`. `Err`: the file is open together with another one, and which locks count is not known
+    /// any more.
+    pub fn is_shared_as(&mut self, name: &str, shares: Option<crate::one_path::Shares>, locks: Option<RecordLocks>, through: bool) -> Result<(), String> {
+        // Without it changes are written "later" (yza1742952086742), which at once is too. So it counts if one of the programs has it.
+        if through && !self.writes_through {
+            self.writes_through = true;
+            self.opened.put_through(true);
+        }
         let Some(one_path) = &mut self.one_path else { return Ok(()) };
         let before = one_path.locks.len();
         one_path.also(shares, locks);
         match &self.opened {
-            Opened::Keyed(f) if one_path.locks.len() != before => f.has_locks(name, &one_path.locks),
-            _ => Ok(()),
+            _ if one_path.locks.len() == before => Ok(()),
+            Opened::Sequential(f) => f.has_locks(name, &one_path.locks),
+            Opened::Keyed(f) => f.has_locks(name, &one_path.locks),
+            Opened::Sort(_) => Ok(()),
         }
     }
 
@@ -463,8 +501,15 @@ impl<S> Connection<S> {
         if self.is_locked {
             return Ok(*b"38");
         }
-        if let Opened::Keyed(f) = &mut self.opened {
-            f.named(name, path);
+        match &mut self.opened {
+            Opened::Sequential(f) => f.named(name, path),
+            Opened::Keyed(f) => f.named(name, path),
+            Opened::Sort(_) => {}
+        }
+        if !self.opened.is_open() {
+            // WRITETHRU of the file handler too. SORT and MERGE are one operation, whose CLOSE writes what GIVING has.
+            let through = self.writes_through || crate::handler::writes_through();
+            self.opened.put_through(through && self.one_path.is_some() && !by_sort);
         }
         let Some(one_path) = self.one_path.as_ref().filter(|_| !self.opened.is_open()) else { return Ok(self.opened.open(path, mode)) };
         if let Opened::Keyed(f) = &mut self.opened {
@@ -474,9 +519,13 @@ impl<S> Connection<S> {
             Opened::Keyed(f) => Some(f),
             _ => None,
         };
+        let layout = match &self.opened {
+            Opened::Sequential(f) => Some(f.layout()),
+            _ => None,
+        };
         let is_keyed = keyed.is_some();
         let joins = || keyed.and_then(|f| f.joins(path, mode));
-        if one_path.is_locked(name, path, mode, locking, is_keyed, by_sort, &joins)? {
+        if one_path.is_locked(name, path, mode, locking, layout, by_sort, &joins)? {
             return Ok(files::FILE_LOCKED);
         }
         // Until CLOSE has written the file, or until here if it is not opened.
@@ -485,12 +534,19 @@ impl<S> Connection<S> {
             Elsewhere::Unlocked(place, why) => (None, Some((place, why))),
             Elsewhere::Locked => return Ok(files::FILE_LOCKED),
         };
-        if let Opened::Keyed(f) = &mut self.opened {
-            f.without_lock(unlocked.is_some());
-            // Where the programs of an EXTERNAL file differ in it no other file is open with it, and nobody finds the locks.
-            f.with_locks(one_path.locks(locking).first().copied());
+        // Where the programs of an EXTERNAL file differ in it no other file is open with it, and nobody finds the locks.
+        let locks = one_path.locks(locking).first().copied();
+        match &mut self.opened {
+            Opened::Sequential(f) => f.with_others(one_path.writes_with_others(mode, locking, false), locks, one_path.policy.clone()),
+            Opened::Keyed(f) => {
+                f.without_lock(unlocked.is_some());
+                f.with_locks(locks);
+            }
+            Opened::Sort(_) => {}
         }
+        let alone = one_path.alone_to_make(path, mode, locking, is_keyed);
         let status = self.opened.open(path, mode);
+        drop(alone);
         if self.opened.is_open() && !self.opened.is_missing() {
             // One who only reads undoes nothing of what others write.
             if let Some((place, why)) = unlocked.filter(|_| mode != OpenMode::Input) {
@@ -500,7 +556,7 @@ impl<S> Connection<S> {
                 Opened::Keyed(f) => Some(f.records()),
                 _ => None,
             };
-            let held = one_path.hold(name, path, mode, locking, records, lease);
+            let held = one_path.hold(name, path, mode, locking, records, layout, lease);
             match &mut self.opened {
                 Opened::Sequential(f) => f.hold(held),
                 Opened::Keyed(f) => f.hold(held),

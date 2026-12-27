@@ -81,13 +81,18 @@ pub fn shape(f: &crate::File, p: &crate::Program) -> cobaltite_runtime::connecti
         fits: f.fits,
         is_optional: f.is_optional,
         is_optional_for_update: rules.missing_for_update == cobaltite_rules::MissingForUpdate::Created && !f.is_not_optional,
-        rules: file_rules(rules, f.windows),
+        rules: cobaltite_runtime::files::FileRules {
+            has_micro_focus_statuses: matches!(f.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. }),
+            ..file_rules(rules, f.windows)
+        },
         keyed,
+        writes_through: f.writes_through,
         one_path: match f.mapping {
             cobaltite_runtime::files::Mapping::MicroFocus { version, .. } => Some(cobaltite_runtime::one_path::OnePath {
                 is_told: version.looks_at_one_path(),
                 shares: vec![f.shares_file],
                 locks: f.record_locks.into_iter().collect(),
+                is_lines: f.organization == cobaltite_runtime::files::Organization::Lines,
                 policy: p.unspecified.clone(),
             }),
             _ => None,
@@ -101,6 +106,8 @@ pub fn file_rules(rules: &Rules, windows: Option<bool>) -> cobaltite_runtime::fi
         keeps_rest_of_area: rules.keeps_rest_of_area(),
         writes_without_line: rules.writes_without_line,
         has_gnucobol_statuses: rules.has_gnucobol_statuses,
+        // By the file, see `shape`.
+        has_micro_focus_statuses: false,
         pages_have_whole_lines: rules.pages_have_whole_lines,
         report_pages_are_lines: rules.report_pages_are_lines(),
         lines_of_micro_focus: rules.lines_of_micro_focus,

@@ -264,13 +264,14 @@
 - Micro Focus 的 `DEFAULTBYTE"n"`（HRCDRHCDIR2L）：工作存储节中没有 `VALUE` 的每个字节（包括任何 `USAGE` 的数字和索引），以及有 `FDCLEAR` 时 `WRITE` 之后记录区的每个字节，都是字节 `n`（0 到 254），原样使用，与数据的字符集无关：页面说 EBCDIC 的空格用 `DEFAULTBYTE"64"`。默认是 `DEFAULTBYTE"32"`，`"0"` 时数据为 `LOW-VALUES`。规则 `run.data-without-value` 以数字的形式接受这样的字节。
 - Micro Focus 的 `DISPLAY-AT"fore back"`（GUID-3EEF8A6D）：带 `AT`（或其他指定位置的短语）、且既没有 `FOREGROUND-COLOR` 也没有 `BACKGROUND-COLOR` 的 `DISPLAY` 和 `ACCEPT` 取这两个颜色（0 到 15）。两者都指定的保持原样；不指定位置的语句和屏幕节的项不受影响。只指定其中一个时拒绝，因为页面没有说那时另一个是否取自该指令。默认的 `NODISPLAY-AT` 取消它。
 - Micro Focus 的 `AUTOLOCK`、`WRITELOCK`、两者合一的 `FILESHARE`、`DETECTLOCK` 和 `RETRYLOCK`（HRCDRHCDIR1F、HRCDRHCDIR7C、HRCDRHCDIR36、HRCDRHCDIR2N、HRCDRHCDIR5P）在运行单元的两个文件打开同一路径时起作用：见 [同一路径上打开的两个 Micro Focus 文件](execution.md#同一路径上打开的两个-micro-focus-文件)和 [Micro Focus 的记录锁](execution.md#micro-focus-的记录锁)。对只打开一次的文件，它们不改变任何东西。
+- Micro Focus 的 `WRITETHROUGH` 或 `WRITETHRU`（HRCDRHCDIR7D；12.0 的 deo1742953124871）：每个 `WRITE`、`REWRITE` 和 `DELETE` 在结束之前就把改动写到磁盘上，写不了时由它自己给出状态。它对其后的 `SELECT` 所述的文件起作用，写在两个 `SELECT` 之间的 `$SET` 中也可以。见[直接写入磁盘](execution.md#writing-through)。
 - Micro Focus 中作为无效果接受：
   - `GNTLITLINKSTD`（32 位 x86 上 `.gnt` 文件中的调用约定 8，GUID-941DC9BB、HRCDRHCDIR0H）。
   - `FCDALIGN`（`SYSIN`、`SYSOUT`、`SYSPUNCH` 的 FCD 如何对齐，GUID-333747C2）。
   - 默认值 `EBC-COL-SEQ"1"` 和 `SORTTYPE"DFSORT"`（GUID-AFB39961、GUID-F509BF2B）。
   - `DISPLAY-PICU`（GUID-D7ABC936，8.0 起），因为 Micro Focus 从 6.0 起才有的 `PIC U` 项会被拒绝（见[那里](national-dbcs.md#utf-8-items-of-micro-focus)）。
   - 默认值 `METHODDEFAULT"reference"`、`NOCHECKREFMOD`、`NOMAINFRAME-FLOATING-POINT` 和 `NOFCDCAT`。
-  - `WRITETHROUGH`（HRCDRHCDIR7D）绕过系统的缓冲区写入，只有崩溃时才看得出来。
+
   - `P64` 和 `NOP64` 被接受（见上文 Micro Focus 的地址）。
 - 拒绝：
   - `EBC-COL-SEQ"2"`（`MFCODESET` 所设代码集表的顺序）。

@@ -1,4 +1,4 @@
-//! Locks for single records between two files of a run unit of Micro Focus which are open at once on one path, relative and indexed ones: who
+//! Locks for single records between two files of a run unit of Micro Focus which are open at once on one path, relative, indexed and sequential ones: who
 //! locks (HRLHLHPDFB03, HRLHLHPDF209), what frees it (BKFHFHSHAFS008, BKFHFHSHAFS011), and what a statement does with a record which another
 //! file has locked, 9/068 (BKFHFHSHAFS010, BKFHFHSHAFS012, HRLHLHPDFB07, HRLHLHPDF80B). The files of one run unit see that by the default of
 //! RUNITLOCKDETECT (HRFLRHEXFH1W). Which files can be open together is in mf_one_path.rs. READ PREVIOUS (HRLHLHPDFB03) is here too, with and without locks.
@@ -46,6 +46,9 @@ fn refusal(source: &str) -> String {
 enum Of {
     Relative,
     Indexed,
+    /// Record sequential.
+    Sequential,
+    Lines,
 }
 
 const BOTH: [Of; 2] = [Of::Relative, Of::Indexed];
@@ -64,6 +67,8 @@ fn program(of: Of, head: &str, f: &str, g: &str, procedure: &str) -> String {
         let kind = match of {
             Of::Relative => format!("ORGANIZATION RELATIVE ACCESS DYNAMIC RELATIVE KEY {file}N"),
             Of::Indexed => format!("ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY {file}K"),
+            Of::Sequential => "ORGANIZATION SEQUENTIAL".to_string(),
+            Of::Lines => "ORGANIZATION LINE SEQUENTIAL".to_string(),
         };
         format!("    SELECT {file} ASSIGN TO '@/there' {kind} {clauses} FILE STATUS S.\n")
     };
@@ -667,6 +672,7 @@ fn back(of: Of, access: &str, procedure: &str) -> String {
     let (kind, key) = match of {
         Of::Relative => ("RELATIVE", "RELATIVE KEY FN"),
         Of::Indexed => ("INDEXED", "RECORD KEY FK ALTERNATE RECORD KEY FT WITH DUPLICATES"),
+        Of::Sequential | Of::Lines => unreachable!("has no READ PREVIOUS"),
     };
     let mut procedure = procedure.replace("KEY-OF-F", if matches!(of, Of::Relative) { "FN" } else { "FK" });
     for (step, way) in [("[-]", "PREVIOUS"), ("[+]", "NEXT")] {
@@ -822,6 +828,216 @@ fn read_previous_with_duplicates_hrlhlhpdfb03_hrlhlhpdfc05_hrlhlpdf613u904() {
     }
 }
 
+/// READ and REWRITE of a record of a sequential file which another file has locked (HRLHLHPDFB03, HRLHLHPDFB07): 9/068, with the record in the area
+/// (BKFHFHSHAFS010) and nothing changed, no AT END, and the next READ comes to the same record. A file for INPUT finds the lock too (HRFLRHEXFH17).
+#[test]
+fn a_locked_record_of_a_sequential_file_hrlhlhpdfb03_hrlhlhpdfb07_bkfhfhshafs010() {
+    let of = Of::Sequential;
+    for (g, phrase) in [(MANUAL, ""), (MANUAL, "WITH NO LOCK"), (MANUAL, "WITH LOCK"), (MANUAL_MANY, "WITH KEPT LOCK"), (AUTOMATIC, ""), (AUTOMATIC_MANY, "")] {
+        let after = format!("READ F ~F READ G {phrase} ~G MOVE SPACES TO GR READ G {phrase} ~G UNLOCK F READ G {phrase} ~G READ G {phrase} ~G");
+        assert_eq!(shown(&opened(of, AUTOMATIC, g, &after)), "00 01one 9/068 01one 9/068 01one 00 01one 00 02two", "{g} {phrase}");
+    }
+    let input = format!("{MADE} OPEN I-O F OPEN INPUT G READ F READ G ~G READ G ~G CLOSE F READ G ~G READ G ~G");
+    assert_eq!(shown(&program(of, "", AUTOMATIC, MANUAL, &input)), "9/068 01one 9/068 01one 00 01one 00 02two");
+    let phrases = "READ F READ G INTO W AT END DISPLAY 'END' NOT AT END DISPLAY 'NOT END' END-READ ~ DISPLAY W";
+    assert_eq!(shown(&opened(of, AUTOMATIC, MANUAL, phrases)), "9/068 empty");
+    // The record which G read without a lock is locked by F when G writes it. After that REWRITE no record is read any more: 43.
+    let rewrites = "READ G READ F MOVE 'bad' TO GT REWRITE GR ~ UNLOCK F REWRITE GR ~ READ G ~G MOVE 'TWO' TO GT REWRITE GR ~ READ F ~F CLOSE F G OPEN INPUT F READ F ~F READ F ~F READ F ~F READ F ~";
+    assert_eq!(shown(&opened(of, AUTOMATIC, MANUAL, rewrites)), "9/068 43 00 02two 00 00 02TWO 00 01one 00 02TWO 00 03six 10");
+    // The file which has the lock does what it likes.
+    assert_eq!(shown(&opened(of, AUTOMATIC, MANUAL, "READ F MOVE 'ONE' TO FT REWRITE FR ~ READ G ~G")), "00 00 01ONE");
+}
+
+/// A file which has read ahead finds what another one replaced or added all the same (HRLHLHCPRO01U019), in a file with lines, and in one whose records
+/// have their length with them, too.
+#[test]
+fn changes_which_another_sequential_file_sees_hrlhlhcpro01u019() {
+    let varying = |source: String| source.replace("FD F.", "FD F RECORDING MODE IS V.").replace("FD G.", "FD G RECORDING MODE IS V.");
+    let replaces = |of, head: &str, clause: &str| program(of, head, clause, clause, &format!("{MADE} OPEN INPUT F OPEN I-O G READ F ~F READ G READ G MOVE 'TWO' TO GT REWRITE GR ~ READ F ~F READ F ~F"));
+    let adds = |of, head: &str, clause: &str| program(of, head, clause, clause, &format!("{MADE} OPEN INPUT F OPEN EXTEND G PERFORM 3 TIMES READ F END-PERFORM MOVE '04new' TO GR WRITE GR ~ READ F ~F READ F ~"));
+    for (what, replaces, adds) in [
+        ("fixed", replaces(Of::Sequential, "", MANUAL), adds(Of::Sequential, "", MANUAL)),
+        ("varying", varying(replaces(Of::Sequential, "", MANUAL)), varying(adds(Of::Sequential, "", MANUAL))),
+        ("lines", replaces(Of::Lines, "$SET AUTOLOCK", ""), adds(Of::Lines, "$SET AUTOLOCK", "")),
+    ] {
+        assert_eq!(shown(&replaces), "00 01one 00 00 02TWO 00 03six", "{what}");
+        assert_eq!(shown(&adds), "00 00 04new 10", "{what}");
+    }
+    let locked = "READ F ~F READ G ~G UNLOCK F READ G ~G READ F ~F READ G ~G";
+    assert_eq!(shown(&varying(opened(Of::Sequential, AUTOMATIC, MANUAL, locked))), "00 01one 9/068 01one 00 01one 00 02two 9/068 02two");
+}
+
+/// What locks a record of a sequential file and what frees it: as in the other files (BKFHFHSHAFS008, BKFHFHSHAFS011, HRLHLHPDF611), but only the next record
+/// can be read. A file which is open INPUT or EXTEND locks none, also with WRITELOCK (HRLHLHPDF611, HRCDRHCDIR7C).
+#[test]
+fn what_frees_a_lock_of_a_sequential_file_bkfhfhshafs008_bkfhfhshafs011_hrlhlhpdf611_hrcdrhcdir7c() {
+    const LOCKED: &str = "9/068";
+    let of = Of::Sequential;
+    for (between, one, several) in [
+        ("", LOCKED, LOCKED),
+        ("READ F", "00", LOCKED),
+        ("READ F WITH NO LOCK", "00", LOCKED),
+        ("REWRITE FR", "00", LOCKED),
+        ("UNLOCK F", "00", "00"),
+        ("UNLOCK F RECORDS", "00", "00"),
+        ("COMMIT", "00", "00"),
+        ("ROLLBACK", "00", "00"),
+        ("CLOSE F", "00", "00"),
+    ] {
+        for (f, phrase, expected) in [(AUTOMATIC, "", one), (MANUAL, "WITH LOCK", one), (MANUAL, "WITH WAIT", one), (AUTOMATIC_MANY, "", several), (MANUAL_MANY, "WITH KEPT LOCK", several), (MANUAL_MANY, "WITH LOCK", several)] {
+            let source = opened(of, f, MANUAL, &format!("READ F {phrase} {between} READ G ~G"));
+            assert_eq!(shown(&source), format!("{expected} 01one"), "{f} {phrase}: {between}");
+        }
+    }
+    for (f, phrase) in [(AUTOMATIC, "WITH NO LOCK"), (AUTOMATIC_MANY, "WITH NO LOCK"), (MANUAL, ""), (MANUAL_MANY, "")] {
+        assert_eq!(shown(&opened(of, f, MANUAL, &format!("READ F {phrase} READ G ~"))), "00", "{f} {phrase}");
+    }
+    let input = format!("{MADE} OPEN INPUT F OPEN I-O G READ F ~ READ G ~");
+    assert_eq!(shown(&program(of, "", AUTOMATIC, AUTOMATIC, &input)), "00 00");
+    let extend = format!("{MADE} OPEN EXTEND F OPEN I-O G MOVE '04new' TO FR WRITE FR ~ PERFORM 3 TIMES READ G END-PERFORM READ G ~G");
+    assert_eq!(shown(&program(of, "$SET WRITELOCK", AUTOMATIC_MANY, MANUAL, &extend)), "00 00 04new");
+    let writes = "READ F WITH NO LOCK REWRITE FR READ G ~";
+    for (head, f, expected) in [("", AUTOMATIC_MANY, "00"), ("$SET WRITELOCK", AUTOMATIC_MANY, "9/068"), ("$SET FILESHARE", MANUAL_MANY, "9/068"), ("$SET WRITELOCK", AUTOMATIC, "00")] {
+        let writes = if f == MANUAL_MANY { writes.replace("WITH NO LOCK", "") } else { writes.to_string() };
+        assert_eq!(shown(&directed(of, head, f, MANUAL, &writes)), expected, "{head} {f}");
+    }
+}
+
+/// The directives for a sequential file without a clause (HRCDRHCDIR1F, HRCDRHCDIR36, HRCDRHCDIR5R), NODETECTLOCK (HRCDRHCDIR2N), and a READ which would wait
+/// for ever for the lock of its own run (HRLHLHPDFB03, HRCDRHCDIR5P).
+#[test]
+fn directives_and_a_sequential_file_hrcdrhcdir1f_hrcdrhcdir2n_hrcdrhcdir5r_hrcdrhcdir5p() {
+    let of = Of::Sequential;
+    for head in ["$SET AUTOLOCK", "$SET FILESHARE", "$SET RM\"ANSI\" NORETRYLOCK"] {
+        let syntax = if head.contains("RM") { "MF:19" } else { "MF:2.3U2" };
+        let r = ran_as(&[directed(of, head, "", "", "READ F READ G ~ READ F READ G ~")], syntax, &[]);
+        assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "9/068 00"), "{head}");
+    }
+    for (phrase, expected) in [("", "00 01one"), ("WITH LOCK", "9/068 01one")] {
+        assert_eq!(shown(&directed(of, "$SET NODETECTLOCK", AUTOMATIC, MANUAL, &format!("READ F READ G {phrase} ~G"))), expected, "{phrase}");
+    }
+    let text = refusal(&opened(of, AUTOMATIC, MANUAL, "READ F READ G WITH WAIT ~"));
+    assert!(text.starts_with("not supported: READ of a record of the file G WITH WAIT: another file of the same run unit has locked it") && text.ends_with("(HRLHLHPDFB03)"), "{text}");
+    let text = refusal(&directed(of, "$SET RETRYLOCK", AUTOMATIC, MANUAL, "READ F READ G ~"));
+    assert!(text.starts_with("not supported: READ of a record of the file G: ") && text.ends_with("(HRCDRHCDIR5P); with NORETRYLOCK its status is 9/068"), "{text}");
+}
+
+/// The points of locks in a sequential file: UFI033 at the OPEN, UFI035 after an operation which failed, and UFI036 after UNLOCK of another SELECT.
+#[test]
+fn points_of_locks_in_a_sequential_file_ufi033_ufi035_ufi036_hrlhlhpdfb03_bkfhfhshafs008_hrlhlhpdfc0a() {
+    let of = Of::Sequential;
+    let source = program(of, "", "SHARING WITH READ ONLY", "SHARING WITH ALL OTHER", &format!("{MADE} OPEN I-O F ~ OPEN INPUT G ~ READ F ~ READ G ~"));
+    point("UFI033", &source, "not supported: OPEN INPUT of the file G (", "00", "00 00 00 00");
+
+    let start = format!("not supported: READ of a record of the file G, {UNKNOWN}");
+    for fails in [
+        // WRITE to a file which is open I-O has 48, and after the last record comes 10.
+        "READ F WITH LOCK WRITE FR DISPLAY 'FAILED' READ G ~",
+        "PERFORM 3 TIMES READ F WITH LOCK END-PERFORM READ F DISPLAY 'FAILED' READ G WITH NO LOCK READ G WITH NO LOCK READ G ~",
+        // The next record is locked by G.
+        "READ G READ G WITH LOCK READ F WITH LOCK READ F DISPLAY 'FAILED' CLOSE G OPEN I-O G READ G ~",
+    ] {
+        point("UFI035", &opened(of, MANUAL, MANUAL, fails), &start, "FAILED", "FAILED 00");
+    }
+    assert_eq!(shown(&opened(of, MANUAL_MANY, MANUAL, "READ F WITH LOCK WRITE FR DISPLAY 'FAILED' READ G ~")), "FAILED 9/068");
+
+    point("UFI036", &opened(of, AUTOMATIC, MANUAL, "READ F UNLOCK G ~ READ G ~"), &start, "00", "00 00");
+}
+
+/// Several files which extend one sequential file (HRLHLHPDFB03: "Records that are appended to the file are in unspecified order"): each record is there whole,
+/// also behind the header of a file whose records have their length with them, and in one which the first OPEN makes. Who has read the end while another one
+/// extends the file has to close it before it finds more: 46 (HRLHLPDF613U908).
+#[test]
+fn several_extend_one_sequential_file_hrlhlhpdfb03_hrlhlhpdf611_hrlhlpdf613u908() {
+    let varying = |source: String| source.replace("FD F.", "FD F RECORDING MODE IS V.").replace("FD G.", "FD G RECORDING MODE IS V.");
+    let optional = |source: String| source.replace("SELECT F ", "SELECT OPTIONAL F ").replace("SELECT G ", "SELECT OPTIONAL G ");
+    let writes = "MOVE '04fff' TO FR WRITE FR ~ MOVE '05ggg' TO GR WRITE GR ~ MOVE '06fff' TO FR WRITE FR ~ CLOSE F G OPEN INPUT F";
+    for (of, head, f, g) in [(Of::Sequential, "", AUTOMATIC, MANUAL), (Of::Sequential, "$SET AUTOLOCK", "", ""), (Of::Lines, "$SET AUTOLOCK", "", "")] {
+        let there = program(of, head, f, g, &format!("{MADE} OPEN EXTEND F ~ OPEN EXTEND G ~ {writes} PERFORM 6 TIMES READ F ~F END-PERFORM READ F ~"));
+        let anew = optional(program(of, head, f, g, &format!("OPEN EXTEND F ~ OPEN EXTEND G ~ {writes} PERFORM 3 TIMES READ F ~F END-PERFORM READ F ~")));
+        let of_there = "00 00 00 00 00 00 01one 00 02two 00 03six 00 04fff 00 05ggg 00 06fff 10";
+        let of_anew = "05 00 00 00 00 00 04fff 00 05ggg 00 06fff 10";
+        assert_eq!(shown(&there), of_there, "{of:?} {head}");
+        assert_eq!(shown(&anew), of_anew, "{of:?} {head}");
+        if matches!(of, Of::Sequential) {
+            assert_eq!(shown(&varying(there)), of_there, "{head}");
+            assert_eq!(shown(&varying(anew)), of_anew, "{head}");
+        }
+    }
+    let end = format!("{MADE} OPEN EXTEND F OPEN INPUT G PERFORM 4 TIMES READ G END-PERFORM ~ MOVE '04new' TO FR WRITE FR READ G ~ CLOSE G OPEN INPUT G PERFORM 4 TIMES READ G END-PERFORM ~G");
+    assert_eq!(shown(&program(Of::Sequential, "", AUTOMATIC, MANUAL, &end)), "10 46 00 04new");
+}
+
+/// The records of a line sequential file are never locked (HRLHLHPDF611, BKFHFHSHAFS003): with AUTOLOCK two files can have it open I-O, and each reads and writes
+/// what it likes. LOCK MODE is documentary there (HRLHLHPDF209), so that it does not let another one have the file: 9/065.
+#[test]
+fn line_sequential_files_lock_nothing_hrlhlhpdf611_bkfhfhshafs003_hrlhlhpdf209() {
+    let both = "READ F ~F READ G ~G MOVE 'ONE' TO GT REWRITE GR ~ READ F ~F MOVE 'TWO' TO FT REWRITE FR ~ READ G ~G";
+    assert_eq!(shown(&directed(Of::Lines, "$SET AUTOLOCK", "", "", both)), "00 01one 00 01one 00 00 02two 00 00 02TWO");
+    for clause in [MANUAL, AUTOMATIC, AUTOMATIC_MANY] {
+        for (first, second) in [("I-O", "I-O"), ("EXTEND", "EXTEND"), ("EXTEND", "INPUT")] {
+            assert_eq!(shown(&program(Of::Lines, "", clause, clause, &format!("{MADE} OPEN {first} F ~ OPEN {second} G ~"))), "00 9/065", "{clause}: {second} after {first}");
+        }
+    }
+}
+
+/// Two programs and an EXTERNAL sequential file, as for the other files (HRRTRHRTCF0S, HRLHLHPDF409): the locks go with CANCEL, and where the programs differ
+/// in what locks its records the run is refused, unless no record can be locked, as with EXTEND (HRLHLHPDF611).
+#[test]
+fn two_programs_and_a_sequential_file_hrrtrhrtcf0s_hrlhlhpdf409_hrlhlhpdf611() {
+    let of = Of::Sequential;
+    let sub = |source: String| source.replace("PROGRAM-ID. T.", "PROGRAM-ID. U.").replace("STOP RUN", "GOBACK");
+    let main = program(of, "", AUTOMATIC, AUTOMATIC, &format!("{MADE} CALL 'U' OPEN I-O G READ G ~ CANCEL 'U' READ G ~"));
+    let r = ran_as(&[main, sub(program(of, "", AUTOMATIC, AUTOMATIC, "OPEN I-O F READ F"))], "MF:2.3U2", &[]);
+    assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "9/068 00"));
+
+    let external = |source: String| source.replace("FD F.", "FD F IS EXTERNAL.");
+    let two = |procedure: &str, other: &str| {
+        let main = external(program(of, "", AUTOMATIC, AUTOMATIC, &format!("{MADE} {procedure}")));
+        ran_as(&[main, sub(external(program(of, "", other, AUTOMATIC, "CONTINUE")))], "MF:2.3U2", &[])
+    };
+    for (procedure, start) in [("CALL 'U' OPEN I-O F ~ OPEN I-O G ~", "not supported: OPEN I-O of the file G ("), ("OPEN I-O F OPEN I-O G ~ CALL 'U' ~", "not supported: the file F (")] {
+        let r = two(procedure, MANUAL);
+        let text = r.ended.unwrap_or_else(|| panic!("{procedure} ended well: {}", r.out));
+        assert!(text.starts_with(start) && r.out == "00", "{procedure}: {text}: {}", r.out);
+        assert!(text.contains("is not the same in the programs which have the EXTERNAL file F, and no page tells by which of them its records are locked (HRLHLHPDF409, HRLHLHPDF209)"), "{text}");
+    }
+    for (procedure, other, expected) in [
+        ("CALL 'U' OPEN EXTEND F ~ OPEN EXTEND G ~", MANUAL, "00 00"),
+        ("OPEN EXTEND F OPEN EXTEND G ~ CALL 'U' ~", MANUAL, "00 00"),
+        ("CALL 'U' OPEN I-O F OPEN I-O G READ F READ G ~", AUTOMATIC, "9/068"),
+    ] {
+        let r = two(procedure, other);
+        assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, expected), "{procedure}");
+    }
+}
+
+/// SORT with USING of a sequential file which another one has open: I-O is refused, as no page tells what SORT does with a locked record, and beside EXTEND,
+/// where none is locked, it reads what is there (HRLHLHPDFA07, HRLHLHPDF611). The versions whose files of one run unit do not see the locks of each other
+/// (HRFLRHEXFH1W) refuse two for I-O too, and not two for EXTEND.
+#[test]
+fn sequential_files_which_need_no_locks_hrlhlhpdfa07_hrlhlhpdf611_hrflrhexfh1w() {
+    let sorts = |mode: &str| {
+        let source = program(Of::Sequential, "", AUTOMATIC, AUTOMATIC, &format!("{MADE} OPEN {mode} F DISPLAY 'OPEN' SORT WK ON DESCENDING KEY RW USING G GIVING H OPEN INPUT H READ H DISPLAY RH"));
+        let source = source.replace("DATA DIVISION.", "    SELECT WK ASSIGN TO 'work'.\n    SELECT H ASSIGN TO '@/other'.\nDATA DIVISION.");
+        ran_by(&source.replace("WORKING-STORAGE", "SD WK.\n01 RW PIC X(5).\nFD H.\n01 RH PIC X(5).\nWORKING-STORAGE"), &[])
+    };
+    let r = sorts("I-O");
+    let text = r.ended.unwrap_or_else(|| panic!("ended well: {}", r.out));
+    assert!(text.starts_with("not supported: OPEN INPUT of the file G (") && text.ends_with("with locks for each record, which are not done here") && r.out == "OPEN", "{text}: {}", r.out);
+    let r = sorts("EXTEND");
+    assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "OPEN 03six"));
+
+    for syntax in ["MF:NE3.0", "MF:SX4.0SP2"] {
+        let two = |mode: &str| ran_as(&[program(Of::Sequential, "", AUTOMATIC, AUTOMATIC, &format!("{MADE} OPEN {mode} F ~ OPEN {mode} G ~"))], syntax, &[]);
+        let r = two("I-O");
+        let text = r.ended.unwrap_or_else(|| panic!("{syntax} ended well: {}", r.out));
+        assert!(text.starts_with("not supported: OPEN I-O of the file G (") && text.ends_with("with locks for each record, which are not done here") && r.out == "00", "{syntax}: {text}");
+        let r = two("EXTEND");
+        assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "00 00"), "{syntax}");
+    }
+}
+
 /// The part "A file which one run opens twice" of docs/using/input/README.md: its example runs beside a file with LOCK MODE IS AUTOMATIC (HRLHLHPDF209), once
 /// while that one has the record locked (9/068, BKFHFHSHAFS012) and once after it. The three languages have the same example, and the texts with which a run
 /// ends there are those which it ends with here.
@@ -865,6 +1081,7 @@ fn the_example_of_the_guide_hrlhlhpdf209_bkfhfhshafs012() {
         refusal(&program(Of::Indexed, "", "SHARING WITH READ ONLY", "SHARING WITH ALL OTHER", &format!("{MADE} OPEN I-O F OPEN INPUT G"))),
         refusal(&opened(Of::Relative, AUTOMATIC, MANUAL, "<F1> READ F MOVE 77 TO GN READ G NEXT")),
         ran_as(&[opened(Of::Indexed, AUTOMATIC, AUTOMATIC, "")], "MF:NE3.0", &[]).ended.unwrap(),
+        refusal(&opened(Of::Sequential, AUTOMATIC, AUTOMATIC, "").replace(" 05 GT PIC X(3)", " 05 GT PIC X(4)")),
     ];
     for folder in ["", "zh/", "ja/"] {
         let text = guide(folder);
@@ -876,6 +1093,7 @@ fn the_example_of_the_guide_hrlhlhpdf209_bkfhfhshafs012() {
             "UFI033",
             "as its RELATIVE KEY has another number",
             "with locks for each record, which are not done here",
+            "the two do not describe its records in the same way",
         ].into_iter().zip(&ended) {
             assert!(text.contains(&format!("| `{told}` |")) && ended.contains(told), "{folder} {told}: {ended}");
         }

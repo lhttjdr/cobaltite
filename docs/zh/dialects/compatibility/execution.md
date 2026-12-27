@@ -830,7 +830,7 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 - 状态的第二个字节是数字 65，即 X"41"（BKFHFHSHAFS012）。没有 `FILE STATUS` 和声明部分时，运行以 `failed with the status 9/065` 结束。
 - 同一路径指磁盘上的同一文件：符号链接、硬链接、路径的其他写法，以及都在 `LPT1` 上的两个无名打印机也算在内。`/dev/null` 这样的设备不算，因为它不保存记录。
 - 另一个文件 `CLOSE` 之后，或其程序被 `CANCEL` 之后，`OPEN` 成功。`EXTERNAL` 文件对所有程序是同一个文件，所以第二次 `OPEN` 的状态是 41。不存在的 `OPTIONAL` 文件以 `INPUT` 打开时没有打开任何文件；`I-O` 和 `EXTEND` 会创建它，之后它与其他文件一样处于打开状态。
-- 使用 `AUTOLOCK` 或 `FILESHARE`（HRCDRHCDIR1F、HRCDRHCDIR36）时，以 `INPUT`、`I-O` 或 `EXTEND` 打开的文件共享该路径，并对每条记录加锁。相对文件和索引文件这样做，见[记录锁](#micro-focus-的记录锁)。对顺序文件，此时表中允许的 `OPEN`，除两个都是 `INPUT` 的以外，在发生处被拒绝。`OUTPUT` 以及相对文件和索引文件的 `EXTEND` 仍然独占，状态为 9/065。
+- 使用 `AUTOLOCK` 或 `FILESHARE`（HRCDRHCDIR1F、HRCDRHCDIR36）时，以 `INPUT`、`I-O` 或 `EXTEND` 打开的文件共享路径，顺序文件也一样，见[记录锁](#micro-focus-的记录锁)。`OUTPUT`，以及相对文件或索引文件的 `EXTEND`，仍然独占，状态为 9/065。
 - 使用指令 `MS` 时，相对文件和索引文件为 `LOCKING IS AUTOMATIC` 或 `MANUAL`，也对记录加锁（HRLHLHDMSO01U913），处理相同。`SELECT` 中有 `LOCKING IS EXCLUSIVE`，或 `OPEN` 中有 `LOCKING IS EXCLUSIVE` 或 `NO LOCKING`（HRLHLHDMSO01U914）时，以及对顺序文件，以上表为准。
 - `LOCK MODE`、`SHARING` 和 `OPEN` 的 `WITH LOCK` 会改变上表，见[下文](#micro-focus-的-lock-mode-和-sharing)。
 - 拥有同一 `EXTERNAL` 文件的各程序，其 `AUTOLOCK`、`FILESHARE`、`MS`、`LOCKING`、`LOCK MODE` 或 `SHARING` 可以不同。没有页面说明以哪个程序为准（HRCDRHCDIR1F、HRLHLHDMSO01U913），因此当另一个文件已打开该路径，并且结果取决于此时，`OPEN` 被拒绝：按一个已调用的程序是 9/065，按另一个则两者都能打开。其他情况下文件正常打开。
@@ -843,7 +843,7 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 
 ### Micro Focus 的 LOCK MODE 和 SHARING
 
-`LOCK MODE`、`SHARING`、`OPEN` 的 `WITH LOCK`、`READ` 的锁短语以及 `COMMIT` 和 `ROLLBACK` 都会执行。只打开一次的文件不需要加任何锁，因为此时没有别人能打开它。一个运行单元的两个相对文件或索引文件同时打开时，对它们的记录加锁，见[下文](#micro-focus-的记录锁)。同时进行的运行见[下文](#两个运行使用同一个-micro-focus-相对文件或索引文件)，那里也说明顺序文件有哪些情况不加锁。在其他所有情况下，如果第二个 `OPEN` 也可以打开该文件，并需要对每条记录加锁，则在发生处拒绝。
+`LOCK MODE`、`SHARING`、`OPEN` 的 `WITH LOCK`、`READ` 的锁短语以及 `COMMIT` 和 `ROLLBACK` 都会执行。只打开一次的文件不需要加任何锁，因为此时没有别人能打开它。一个运行单元的两个文件同时打开时，对它们的记录加锁，见[下文](#micro-focus-的记录锁)。同时进行的运行见[下文](#两个运行使用同一个-micro-focus-相对文件或索引文件)。在其他所有情况下，如果第二个 `OPEN` 也可以打开该文件，并需要对每条记录加锁，则在发生处拒绝。
 
 文件如何共享，由下列各项中最先出现的一项决定（HRLHLHCPRO01U019、BKFHFHSHAFS002）：
 
@@ -859,7 +859,7 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 
 - 两个文件都必须允许对方。“没有”对两个 `INPUT` 文件也成立：第二个 `OPEN` 的状态为 9/065。COBOL 3.2、Object COBOL 4.1 和级别 10 及以前不检查自己运行单元的文件，因此两者都会打开。
 - `OUTPUT` 以及相对文件和索引文件的 `EXTEND` 始终独占（HRLHLHPDFA07）。带 `SHARING WITH ALL OTHER` 或 `READ ONLY` 时，同一页的表却允许别人打开这样的文件。这是点 `UFI025`，默认拒绝；`unguaranteed` 给出 9/065，在两个运行之间也是如此。
-- 对行顺序文件，`LOCK MODE` 只是注释（HRLHLHPDF209）：以指令和打开方式为准。
+- 对行顺序文件，`LOCK MODE` 只是注释（HRLHLHPDF209）：以指令和打开方式为准。因此 `LOCK MODE IS AUTOMATIC` 不会让别人也能打开它，而 `LOCK MODE IS EXCLUSIVE` 加上 `AUTOLOCK` 则会。
 - 如果一个程序独占某个 `EXTERNAL` 文件（`LOCK MODE IS EXCLUSIVE`、`SHARING WITH NO OTHER`），而另一个程序不独占，则在 `CALL` 处拒绝，因为没有页面说明以哪个为准（HRLHLHPDF409）。
 - 执行之前拒绝：行顺序文件的 `OPEN` 中的 `SHARING`；没有 `LOCK MODE` 的文件不以 `INPUT` 打开时的 `SHARING WITH ALL OTHER`（HRLHLHPDFA07）；`RETRY`；`MS` 的 `LOCKING` 与 `LOCK MODE` 同时出现。
 
@@ -881,7 +881,7 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 
 ### Micro Focus 的记录锁
 
-一个运行单元的两个相对文件或索引文件在同一路径上同时打开时，它们相互锁定记录，在 `run`、Java 和编译后的程序中都是如此。对另一个文件已锁定的记录执行 `READ`、`REWRITE` 或 `DELETE`，状态为 9/068（BKFHFHSHAFS010、BKFHFHSHAFS012）。顺序文件、两个运行之间、OpenTP1 的各进程之间，以及带 `USING` 的 `SORT` 或 `MERGE` 没有记录锁：第二个 `OPEN` 被拒绝。
+一个运行单元的两个相对文件、索引文件或记录顺序文件在同一路径上同时打开时，它们相互锁定记录，在 `run`、Java 和编译后的程序中都是如此。对另一个文件已锁定的记录执行 `READ`、`REWRITE` 或 `DELETE`，状态为 9/068（BKFHFHSHAFS010、BKFHFHSHAFS012）。两个运行之间、OpenTP1 的各进程之间，以及带 `USING` 的 `SORT` 或 `MERGE` 没有记录锁：需要记录锁的第二个 `OPEN` 被拒绝。
 
 以 `I-O` 打开的文件中，锁定记录的是下列语句；以 `INPUT` 打开的文件不锁定记录：
 
@@ -910,6 +910,13 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 - 使用 `MS` 时 `WAIT` 只作说明（HRLHLHDMSO01U915）。
 - 状态的第二个字节是数值 68，即 X"44"。没有 `FILE STATUS` 和声明部分时，运行以 `failed with the status 9/068` 结束。
 
+顺序文件（HRLHLHPDF611、HRLHLHPDFB03、BKFHFHSHAFS003）：
+
+- 以 `I-O` 打开的记录顺序文件按上表加锁。得到 9/068 之后，下一个 `READ` 又到达同一条记录。
+- 两个文件可以同时扩展一个文件，其间别的文件可以读取它，都不需要锁。每条记录立即完整写入，次序就是 `WRITE` 语句的次序。读取者到达文件末尾后，必须先关闭文件才能读到新的记录：它的下一个 `READ` 状态为 46。
+- 行顺序文件的记录从不锁定：使用 `AUTOLOCK` 时，两个文件可以同时以 `I-O` 打开它，各自随意写入。
+- 以 `INPUT` 打开的文件能看到另一个文件替换或添加的内容。
+
 限制：
 
 - **版本**。一个运行单元的文件能看到彼此的锁，依据是 `RUNITLOCKDETECT` 的默认值：从 Server Express 5.0 起、在每个 Visual COBOL 中以及从级别 13 起为 ON（HRFLRHEXFH1W）。在那之前为 OFF，或没有页面说明（Net Express 4.0 至 5.1）：这时拒绝第二个 `OPEN`。
@@ -922,9 +929,10 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 - **记录不在一起的情况**。两个文件只有在内存中共用记录时，才能看到彼此的锁和改动。不共用时，除非两者都是 `INPUT`，否则拒绝第二个 `OPEN`：
   - 通过同一文件的两个硬链接打开。在 UNIX 上按设备号和文件号识别，在 Windows 上按卷序列号和文件索引识别。如果 Windows 不提供这些值（例如某些网络驱动器），则拒绝第二个 `OPEN`，除非两者都只读，或两个文件的创建时间不同。
   - 索引文件在第一个 `OPEN` 之后被别的程序在磁盘上改动，例如程序启动的命令。
-  - 一个是相对文件，另一个是索引文件。
+  - 两者的组织不同，例如一个是相对文件，另一个是索引文件或顺序文件。
+  - 两个顺序文件对记录的描述不同：只有一个是行顺序文件，只有一个的记录长度可变，或固定长度记录的长度不同。
 - **`EXTERNAL` 文件**。拥有该文件的各程序以不同方式锁定记录时，没有页面说明以哪个为准（HRLHLHPDF409、HRLHLHPDF209）。如果另一个文件也打开着该路径，则拒绝该 `OPEN`，或拒绝引入第二个程序的 `CALL`。
-- **记录长度**。第二个 `OPEN` 的记录长度不同，或索引文件的键不同，而两者之一可以写入时，状态为 39（HRLHLHPDFA07、HRLHLPDF613U907）。
+- **记录长度**。相对文件或索引文件的第二个 `OPEN` 的记录长度不同，或索引文件的键不同，而两者之一可以写入时，状态为 39（HRLHLHPDFA07、HRLHLPDF613U907）。
 
 程序中应当怎样设置，见[使用说明](../../using/input/README.md#一个运行两次打开的文件micro-focus)。
 
@@ -947,31 +955,38 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 
 ## 两个运行使用同一个 Micro Focus 相对文件或索引文件
 
-一个运行打开着相对文件或索引文件时，另一个运行不能打开它，除非双方都以 `INPUT` 打开：后者的 `OPEN` 状态为 9/065，文件不会有任何变化。因此任何运行都不会抹掉另一个运行写入的内容。无法加锁时，运行仍继续，会写入的运行发出警告。`run`、编译后的程序和 Java 相同，彼此之间也是如此。
+一个运行打开着相对文件、索引文件或顺序文件时，另一个运行不能打开它，除非双方都以 `INPUT` 打开：后者的 `OPEN` 状态为 9/065，文件不会有任何变化。因此任何运行都不会抹掉另一个运行写入的内容。无法加锁时，运行仍继续，会写入的运行发出警告。`run`、编译后的程序和 Java 相同，彼此之间也是如此。
 
 - 哪个 `OPEN` 失败，由[同一路径上打开的两个 Micro Focus 文件](#同一路径上打开的两个-micro-focus-文件)中的表决定：该规则适用于所有文件连接符，不论它们在哪里（HRLHLHCPRO01U019、BKFHFHSHAFS002、HRLHLHPDFA07、BKFHFHSHAFS012）。带 `USING` 的 `SORT` 同样会失败。
 - 对每个版本都成立。COBOL 3.2、Object COBOL 4.1 和级别 10 及以前不检查自己运行单元的文件，但会检查其他运行单元的文件（[evidence](../../evidence/README.md#mf-two-runs)）。
-- 使用 `AUTOLOCK`、`FILESHARE`、`MS`、`RM`、`LOCK MODE` 或 `SHARING` 时，两个运行本可以都打开该文件，并对每条记录加锁（HRCDRHCDIR1F、HRCDRHCDIR36、HRLHLHDMSO01U913、HRCDRHCDIR5R、HRLHLHPDF209）。这里没有实现，因此第二个 `OPEN` 在发生处被拒绝，运行结束。如果只有一个运行使用它们，状态为 9/065。`OUTPUT` 或 `EXTEND` 时也是如此，除非带有 `SHARING WITH ALL OTHER` 或 `READ ONLY`：那是 `UFI025`。
+- 使用 `AUTOLOCK`、`FILESHARE`、`MS`、`RM`、`LOCK MODE` 或 `SHARING` 时，两个运行本可以都打开该文件，并对每条记录加锁（HRCDRHCDIR1F、HRCDRHCDIR36、HRLHLHDMSO01U913、HRCDRHCDIR5R、HRLHLHPDF209）。这里没有实现，因此第二个 `OPEN` 在发生处被拒绝，运行结束。如果只有一个运行使用它们，状态为 9/065。`OUTPUT`，以及相对文件或索引文件的 `EXTEND` 也是如此，除非带有 `SHARING WITH ALL OTHER` 或 `READ ONLY`：那是 `UFI025`。
 - 使用 `LOCK MODE IS EXCLUSIVE`、`SHARING WITH NO OTHER` 或 `OPEN ... WITH LOCK` 时，运行独占该文件，`INPUT` 也是如此：另一个 `OPEN` 的状态为 9/065。
 - 第二个运行不知道第一个运行以什么 `SHARING` 打开了文件。因此使用 `SHARING` 时，有的按表应为 9/065 的情况会被拒绝：几个运行正在读取该文件，其中只有一部分带 `SHARING WITH ALL OTHER`，此时执行 `I-O SHARING WITH READ ONLY`。
-- 带 `LOCK MODE` 或 `SHARING` 的顺序文件与相对文件相同，与打开的先后无关：只要有别的运行打开着该文件，`EXCLUSIVE` 的状态就是 9/065；`MANUAL` 或 `AUTOMATIC` 以 `I-O` 或 `EXTEND` 打开时，遇到不带子句的运行为 9/065，遇到可以共享该文件的运行则拒绝。`MANUAL` 或 `AUTOMATIC` 的 `INPUT` 只能与其他 `INPUT` 同时打开：遇到会写入的运行时，对方不带子句则为 9/065，对方可以共享该文件则拒绝。对记录顺序文件，`RM` 等同于 `AUTOMATIC`。
-- 不带子句且不使用 `RM`，或使用 `AUTOLOCK` 的顺序文件，彼此之间尚未互相阻止：两个运行可以用任何方式同时打开该文件，状态都是 00，一个可能覆盖另一个写入的内容。按表，两个都不带子句时，除非双方都是 `INPUT`，否则应为 9/065。使用 `AUTOLOCK` 时，双方本可以都打开该文件并对每条记录加锁，但 `OUTPUT` 除外。顺序文件的记录锁尚未实现。
+- 顺序文件与相对文件相同，只是在不需要锁定记录时，几个运行可以写同一个文件：`EXTEND`，以及行顺序文件的 `I-O`。为此两个运行都需要 `LOCK MODE IS MANUAL` 或 `AUTOMATIC`、`RM`、`AUTOLOCK` 或 `FILESHARE`；对行顺序文件只有 `AUTOLOCK` 或 `FILESHARE` 有效（HRLHLHPDF209、HRLHLHPDF611、HRCDRHCDIR1F）。
+  - 只读取的运行如果也使用其中之一，也可以同时打开它；不使用的读取者得到 9/065。
+  - 每条记录立即完整写入文件。几个运行的记录之间没有确定的次序（HRLHLHPDFB03）。
+  - 两个这样的运行之一以 `I-O` 打开记录顺序文件时，第二个 `OPEN` 被拒绝，因为这需要记录锁。
 - 其他方言的程序不加锁，也不检查锁，与以前相同。
 
 实现方式：
 
-- 从 `OPEN` 到写回文件的 `CLOSE`，文件都在运行的内存中。在此期间，运行持有操作系统的锁，锁加在数据旁边的空文件 `<name>.cobaltite-lock` 上；如果另一个运行也可能打开该文件，还有 `<name>.cobaltite-shared`。顺序文件还可能有 `<name>.cobaltite-writes`（不带子句的运行正在写入）和 `<name>.cobaltite-reads`（带子句的运行正在读取），`OPEN` 时还会短暂地有 `<name>.cobaltite-gate`。失败的 `OPEN` 不会妨碍其他运行。最后一个打开该文件的运行会删除它们。
+- 从 `OPEN` 到写回文件的 `CLOSE`，相对文件或索引文件都在运行的内存中。在此期间，运行持有操作系统的锁，锁加在数据旁边的空文件 `<name>.cobaltite-lock` 上；如果另一个运行也可能打开该文件，还有 `<name>.cobaltite-shared`。顺序文件还可能有 `<name>.cobaltite-writes`（可以与别人共享的运行正在写入）和 `<name>.cobaltite-reads`（只与读取者共享的运行正在读取），`OPEN` 时还会短暂地有 `<name>.cobaltite-gate`。失败的 `OPEN` 不会妨碍其他运行。最后一个打开该文件的运行会删除它们。
 - 符号链接或路径的其他写法对应同一个锁。`CLOSE` 写入链接所指的文件，链接仍是链接，各方言都是如此。
 - 与运行内部不同，硬链接在这里各算一个名称：两个运行用不同的硬链接打开同一文件时，互相发现不了。`CLOSE` 修改过的文件时，该名称得到一个新文件，另一个名称保留原来的内容。
 - 运行结束时系统释放锁，被强行终止时也是如此。这时空文件可能留下，两个读取者同时关闭时也可能留下。它不妨碍任何运行，下一个运行会删除它。
 - 如果无法加锁，程序继续运行。`INPUT` 以外的 `OPEN` 对每个文件警告一次，指出文件名，说明其他运行没有被挡在外面。以下情况如此：运行不能在该文件夹中创建文件，文件系统不支持锁，锁文件的名称过长，该名称已被别的东西占用，或运行无法打开它。
-- 不带子句的顺序文件没有锁时也不警告，因为即使有锁，两个这样的运行也互不阻止。
 - 没有锁的 `OPEN INPUT` 不警告，因为它不会丢失别人写入的内容。但它也不挡住别人，所以另一个运行写入时，读取者可能看到旧记录，或看不到记录。
 - 没有锁时，`OPEN OUTPUT` 不清空文件，因为另一个运行可能正打开着它：由 `CLOSE` 替换。
 - `CLOSE` 写出一个新文件，再用它替换旧文件。如果运行不能在文件夹中创建文件，但能写该文件本身，`CLOSE` 就在原处写入，各方言都是如此。这种方式不是原子的：中途中断时，文件可能同时含有新旧两部分内容。如果该文件也不能写，`CLOSE` 的状态为 30，文件保持原样。
 - 文件被其他程序打开时，Windows 不允许替换它，例如病毒扫描程序；对 Java 程序来说，另一个运行在 `OPEN` 时查看该文件也算。`CLOSE` 会在最多 5 秒内反复重试。如果那时文件仍被打开，`CLOSE` 的状态为 30，文件保持原样。
-- `CLOSE` 的状态为 30，或因磁盘已满而为 34 时，运行从 `OPEN` 起对该文件所做的写入、修改和删除全部丢失，尽管每个 `WRITE`、`REWRITE` 和 `DELETE` 的状态都是 00。因此程序不仅要在 `WRITE` 之后，也要在 `CLOSE` 之后检查 `FILE STATUS`。
+- <a id="the-status-of-a-full-disk"></a>磁盘已满的状态，在 Micro Focus 中是 9/007，即字符 `9` 加上一个数值为 7 的字节，适用于所有组织方式和每条写入语句（Visual COBOL 2.3 Update 2 至 11.0 的 BKFHFHFSTAS008，12.0 的 hfq1742952287070；[证据](../../evidence/micro-focus.md#mf-full-disk)）。手册页以 `WRITE` 为例；`REWRITE`、`DELETE`、`OPEN` 和 `CLOSE` 也得到它，是我们对其一般规则的理解。手册页说 ANSI'74 的状态也是如此，但要求这种状态的 `NOANS85` 在这里被拒绝。`INVALID KEY` 不处理它，`USE` 过程会处理。没有 `FILE STATUS` 时运行结束，消息中有 `failed with the status 9/007`（错误 007，HRERRHRERR09）。其他方言中是 34。
+- `CLOSE` 的状态为 30，或为磁盘已满的状态时，运行从 `OPEN` 起对该文件所做的写入、修改和删除全部丢失，尽管每个 `WRITE`、`REWRITE` 和 `DELETE` 的状态都是 00。因此程序不仅要在 `WRITE` 之后，也要在 `CLOSE` 之后检查 `FILE STATUS`。
 - 相对文件或索引文件无法保存时，标准错误上也会有一条警告，一次运行中每个文件只提示一次，各方言都是如此，程序没有关闭的文件也一样：`warning: the file F (data) could not be saved, so the changes made to it since OPEN are lost: ...`，末尾是系统给出的原因。如果同一运行中另一个可写的文件也打开着这些记录，则写作 `lost unless another file of the run which has it open saves them at its CLOSE`。程序自己关闭文件时，状态也会说明这一点。文件若是被留着未关闭，在运行结束或 `CANCEL` 时就没有状态可以说明，运行以退出码 3 结束，并显示 `F could not be written`。`run`、编译后的程序和 Java 都一样。
+- <a id="writing-through"></a>在 Micro Focus 中，指令 `WRITETHROUGH`（HRCDRHCDIR7D）和文件处理器配置文件的 `WRITETHRU=ON`（HRFLRHEXFH26）使每次改动在其 `OPEN`、`WRITE`、`REWRITE` 或 `DELETE` 结束之前就写到磁盘上："Ensure that all modifications are flushed to disk before the completion of each operation that updates the file"（Server Express 2.0 的 fhcnfg）。磁盘已满时，得到 9/007 的是该语句而不是 `CLOSE`，它的改动也不在文件中。这样失败的 `WRITE` 也不移动 `LINAGE-COUNTER`。顺序文件的 `REWRITE` 这样失败后，文件中是旧记录还是新记录无法知道。
+  - 对相对文件或索引文件，每次改动都像 `CLOSE` 那样写出整个文件。
+  - `SORT` 和 `MERGE` 是一个操作：`GIVING` 的文件在 `CLOSE` 时写到磁盘上。
+  - `WRITETHRU=ON` 写在任何标签下都对运行的所有文件起作用；某个程序中的 `WRITETHROUGH` 对所有程序中的同一 `EXTERNAL` 文件起作用。没有它时，改动是稍后（"at a later stage"，yza1742952086742）写入的，立即写入也符合这一点。
+- <a id="a-full-disk-and-sequential-files"></a>对顺序文件的 `WRITE` 会把记录留在缓冲区里，缓冲区满时以及 `CLOSE` 时才写入磁盘；其他运行也能扩展该文件时除外。因此磁盘已满时，每个 `WRITE` 的状态都可能是 00，而 `CLOSE` 才是磁盘已满的状态。Micro Focus 的手册也讲到这样的缓冲区（`WRITETHRU`，HRFLRHEXFH26）。这时无法知道哪些记录已在文件中。各方言都会在标准错误上给出警告，一次运行中每个文件只提示一次：`warning: the end of the file F (data) could not be written, so records may be missing in it although their WRITE was successful: ...`。程序没有关闭的文件，会像上面那样结束运行。
 
 测试：`apps/cobaltite-cli/tests/two_runs.rs`，以及 `crates/cobaltite-runtime` 中 `run_lock.rs` 和 `one_path.rs` 的测试。
 
@@ -985,6 +1000,7 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 - 在 Windows 上，Enterprise Developer 和 Visual COBOL 2.1 到 5.0（级别 16 到 20）用 COBCONFIG_ 指定该文件（"COBCONFIG_ (Windows) または COBCONFIG (UNIX)"，Visual COBOL 2.3 Update 2 和 Enterprise Developer 5.0 的 HRRTRHRTCF01；2.1 到 5.0 的 HRENRHENVV01）；从 6.0 起又用 COBCONFIG（6.0 到 10.0 的 HRRTRHRTCF01）。在这些版本中设置了 COBCONFIG 时，运行开始时拒绝，与 COBCONFIG_ 同时设置时也拒绝，因为没有页面说明哪个优先，而 HODD00COMP 说两者都可能导致运行时错误；平台未知时，这些级别中设置任一变量都会被拒绝。测试：`cobaltite-runtime` 的 `where_the_file_of_2_1_to_5_0_is_hrrtrhrtcf01` 和 `cobaltite-interp` 的 `cobconfig_of_2_x_on_windows_hrrtrhrtcf01`。
 - COBOL 3.2（`MF:3.2`）读的是 `$COBDIR/cobconfig`（"called $COBDIR/cobconfig if COBCONFIG is undefined"，其 System Reference 第 2 卷 B2433-90046 第 19 页）。该书是 UNIX 版，所以在 Windows 上两处有文件都拒绝。只给级别 10（`MF:10`）时，`$COBDIR/cobconfig` 与 `$COBDIR/etc/cobconfig` 不相同则拒绝（`cobaltite-runtime` 的测试 `where_the_file_of_cobol_3_2_is_bb243390046_15153_19`，以及 `cobaltite-interp` 的 `cobconfig_of_cobol_3_2_bb243390046_15153_19`）。
 - 平台未知时，只有这两个文件之一存在才拒绝运行。
+- COBDIR 含有多个路径时，处理与[文件处理器配置](#micro-focus-的文件处理器配置)相同：其中之一有该文件就拒绝运行，可用 COBCONFIG 指定文件。测试：`cobaltite-runtime` 的 `a_cobdir_with_several_paths_bb243390046_15153_19` 和 `cobaltite-cli` 的 `cobconfig_with_several_paths_in_cobdir_hrrtrhrtcf01`。
 - 文件不存在不是错误（HRRTRHRTCF01）。
 
 文件的内容：
@@ -1087,7 +1103,7 @@ COBOL 3.2（`MF:3.2`）有自己的 14 个运行时可调参数，而不是上�
 - 由 EXTFH 指定，运行时配置文件的 `setenv` 设置的 EXTFH 也算；否则为 `extfh.cfg`（BKFHFHCNFGU002）。
 - 2.3 的页面没有说明 `extfh.cfg` 在哪里。说明了的页面一致：UNIX 上先 `$COBDIR/etc/extfh.cfg`，再当前文件夹（Server Express 4.0 SP2 的 fhcnfg 6.1；Visual COBOL 8.0 的 BKFHFHCNFGU002）；Windows 上先当前文件夹，再 `%COBDIR%\etc\extfh.cfg`（Visual COBOL 8.0 的 BKFHFHCNFGU002）。
 - 使用其中第一个存在的文件；都不存在不是错误。平台未知时，只有后两者都存在才拒绝运行。
-- COBDIR 含有多个路径（Windows 上用 `;`，UNIX 上用 `:` 分隔）时拒绝，因为没有页面说明在其中哪一个里查找。
+- COBDIR 含有多个路径时（Windows 上用 `;` 分隔，UNIX 上用 `:` 分隔，平台未知时两者都算）：没有页面说明是否在每个路径里查找该文件。如果其中之一有 `etc/extfh.cfg`，而且该文件会起作用，就拒绝运行；如果都没有，则按没有 COBDIR 运行。EXTFH 最先查看，所以可用它确定使用哪个文件。COBDIR 中路径（一个或多个）两边的引号不算路径的一部分，UNIX 除外；没有页面提到引号。解释器、本机代码和 Java 一致。测试：`cobaltite-runtime` 的 `where_the_file_is_bkfhfhcnfgu002`、`cobaltite-cli` 的 `a_cobdir_with_several_paths_bkfhfhcnfgu002` 和 `cobaltite-java` 的 `where_the_handler_file_is_bkfhfhcnfgu002`。
 
 文件的内容：
 
@@ -1099,7 +1115,8 @@ COBOL 3.2（`MF:3.2`）有自己的 14 个运行时可调参数，而不是上�
 
 | 选项 | 接受 |
 | --- | --- |
-| `COMMITFLUSH`、`FASTREAD`、`FILEPOINTERSIZE`、`FSIDXINTEGRITY`、`IDXDATBUF`、`INDEXCOUNT`、`LOADONTOHEAP`、`LOG`、`LOGFILENAME`、`NODESIZE`、`RELDATBUF`、`SEQDATBUF`、`TRACE`、`TRACEFILEEXTEND`、`TRACEFILENAME`、`WRITETHRU`（16 个） | 任何值：它们只改变速度、内存、跟踪、日志、Fileshare 或磁盘上的内容 |
+| `COMMITFLUSH`、`FASTREAD`、`FILEPOINTERSIZE`、`FSIDXINTEGRITY`、`IDXDATBUF`、`INDEXCOUNT`、`LOADONTOHEAP`、`LOG`、`LOGFILENAME`、`NODESIZE`、`RELDATBUF`、`SEQDATBUF`、`TRACE`、`TRACEFILEEXTEND`、`TRACEFILENAME`（15 个） | 任何值：它们只改变速度、内存、跟踪、日志、Fileshare 或文件在磁盘上的存放方式 |
+| `WRITETHRU` | 默认值 `OFF`，以及 `ON`（HRFLRHEXFH26）；写在任何标签下都对运行的所有文件起作用：见[直接写入磁盘](#writing-through)。没有手册页说明其他值（包括小写的 `on`）的作用，因此运行在开始前就停止，Java 也一样 |
 | `IDXFORMAT` | 默认值 `0`，以及与 `0` 相同的 `8`（"8 と同等"，HRFLRHEXFH15）；`17` 到 `21` 不能在 `[XFH-DEFAULT]` 之下（HRFLRHEXFH15），在那里被拒绝；其他格式也接受，但带有打开索引文件的语句（`OPEN`，或带 `USING`、`GIVING` 的 `SORT`、`MERGE`）的运行在开始时、第一条语句之前被拒绝，除非程序带有 `IDXFORMAT` 指令，指令优先于此文件 |
 | `IDXNAMETYPE`、`LSFILETERM`、`LSRECDELIM`、`RELRECDELIM` | 只接受平台的默认值（Windows 上为 `0`、`ON`、`0D0A`、`0D0A`；UNIX 上为 `1`、`OFF`、`0A`、`0A`）；平台未知时拒绝 |
 | `C$FORMAT`、`CONVERTSTATUS`、`DATAFILE`、`FILESUFFIX`、`INDEXFILE`、`INTEROP`、`STRIPE-x` | 完全不接受：它们没有默认值，其作用这里没有实现 |
@@ -1115,7 +1132,7 @@ COBOL 3.2（`MF:3.2`）有自己的 14 个运行时可调参数，而不是上�
 - 描述中格式与其他程序不同的程序在被调用时被拒绝，与 EXTERNAL 文件描述中的其他差异相同（`external-idxformat-differs-mf`）。`"0"`、`"8"` 和没有该指令视为同一格式（`external-idxformat-same-mf`）。
 - 查找过的：EXTERNAL 子句（HRLHLHPDF409）指向文件处理的手册，File Control Entry（HRLHLHPDF209）只列出必须相同的子句；见[检索记录](../../evidence/README.md)中 T0430 一节。
 
-JVM 翻译尚不读取文件处理器配置文件。`cobaltite-runtime` 的测试 `options_of_the_list_hrflrhexfh0p`、`lines_of_the_file_guid_040699e3` 和 `where_the_file_is_bkfhfhcnfgu002`，`cobaltite-interp` 的 `index_format_hrcdrhcdir3n`，以及 `cobaltite-cli` 编译测试的 `extfh-idxformat-mf`、`extfh-idxformat-sort-mf`、`extfh-idxformat-none-mf`、`extfh-idxformat-given-mf`、上述五个 EXTERNAL 和 GLOBAL 用例以及 `extfh-option-mf`（解释器和原生代码）固定了这些行为。
+JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU`。`cobaltite-runtime` 的测试 `options_of_the_list_hrflrhexfh0p`、`lines_of_the_file_guid_040699e3` 和 `where_the_file_is_bkfhfhcnfgu002`，`cobaltite-interp` 的 `index_format_hrcdrhcdir3n`，以及 `cobaltite-cli` 编译测试的 `extfh-idxformat-mf`、`extfh-idxformat-sort-mf`、`extfh-idxformat-none-mf`、`extfh-idxformat-given-mf`、上述五个 EXTERNAL 和 GLOBAL 用例以及 `extfh-option-mf`（解释器和原生代码）固定了这些行为。
 
 ## 可以执行的内容
 
@@ -1135,7 +1152,7 @@ JVM 翻译尚不读取文件处理器配置文件。`cobaltite-runtime` 的测�
 | `CALL` 中和 `PROCEDURE DIVISION` 头部中的 `BY VALUE` 和 `RETURNING`、`OMITTED` | ◐ 参见[下文](#by-value-和-returning) |
 | 省略实参条件 `IS OMITTED` | ◐ 按 Micro Focus 和 GnuCOBOL 的规则，参见[上文](#the-omitted-argument-condition) |
 | Micro Focus 的 INSTANCE OF 条件 `IS INSTANCE OF` | ◐ 用 COBOL 编写的类和类库的类，参见 [oo-micro-focus.md](oo-micro-focus.md#the-instance-of-condition) |
-| 顺序文件和 `LINE SEQUENTIAL` 文件、长度不同的记录、`FILE STATUS` | ✔ 对 Micro Focus，带其手册所描述的头部，但不含文件的创建时间。短记录连同头部占 8 字节，这是我们对手册的理解 |
+| 顺序文件和 `LINE SEQUENTIAL` 文件、长度不同的记录、`FILE STATUS` | ✔ 对 Micro Focus，带其手册所描述的头部，但不含文件的创建时间。短记录连同头部占 8 字节，这是我们对手册的理解。磁盘已满时，即使每个 `WRITE` 都是 00，`CLOSE` 也可能失败：[如何提示](#a-full-disk-and-sequential-files) |
 | 索引文件，带备用键 | ✔ 以顺序文件形式保存；不读取其他产品的索引文件 |
 | 相对文件 | ✔ 按 GnuCOBOL 的方式保存 |
 | 用于文件的 `SORT` 和 `MERGE`、`RELEASE`、`RETURN` | ✔ |

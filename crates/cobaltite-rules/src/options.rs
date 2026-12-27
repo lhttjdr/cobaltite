@@ -385,6 +385,10 @@ pub struct Settings {
     /// WRITELOCK of Micro Focus, or FILESHARE: WRITE and REWRITE lock the record too, for a file which locks several records (HRCDRHCDIR7C,
     /// HRCDRHCDIR36), see `record_locks` in cobaltite-runtime.
     pub write_locks: bool,
+    /// WRITETHROUGH or WRITETHRU of Micro Focus: each change of a file is on the disk before its statement has ended (HRCDRHCDIR7D), see
+    /// `Connection` in cobaltite-runtime. It counts for the files whose SELECT is after it: see `Program::settings_of_select` in
+    /// cobaltite-semantics.
+    pub writes_through: bool,
     /// DETECTLOCK of Micro Focus, the default: a READ which locks nothing gets 9/068 too for a record which another file has locked
     /// (HRCDRHCDIR2N).
     pub detects_locks: bool,
@@ -1204,6 +1208,8 @@ enum Effect {
     /// FILESHARE: AUTOLOCK and WRITELOCK.
     FileShare(bool),
     WriteLocks(bool),
+    /// See [`Settings::writes_through`].
+    WritesThrough(bool),
     DetectsLocks(bool),
     RetriesLocks(bool),
     /// ASSIGN-PRINTER with the empty value, and NOASSIGN-PRINTER (HRCDRHCDIR1E).
@@ -1452,6 +1458,7 @@ impl Settings {
             checks_keys: true,
             shares_files: false,
             write_locks: false,
+            writes_through: false,
             detects_locks: true,
             retries_locks: false,
             retries_unless_rm,
@@ -1927,6 +1934,7 @@ impl Settings {
             Effect::SharesFiles(shares) => self.shares_files = shares,
             Effect::FileShare(shares) => (self.shares_files, self.write_locks) = (shares, shares),
             Effect::WriteLocks(locks) => self.write_locks = locks,
+            Effect::WritesThrough(through) => self.writes_through = through,
             Effect::DetectsLocks(detects) => self.detects_locks = detects,
             Effect::RetriesLocks(retries) => self.retries_locks = retries,
             Effect::NamesPrinterFiles(names) => (self.names_printer_files, self.printer_file) = (names, None),
@@ -2467,11 +2475,16 @@ fn definition_of_micro_focus(directive: &Setting, named: Option<&Setting>) -> Op
 /// one in it, but those of the programs after it are: see `Program::assigned` in cobaltite-semantics.
 /// [MF] ASSIGN-PRINTER and PRINT-EXT too: "$SET: Any" with Phase Syntax check (HRCDRHCDIR1E, HRCDRHCDIR58), and a directive
 /// in a later $SET counts for what is compiled after that $SET (HHBUCHCOMP08 of Enterprise Developer 2.3).
+/// [MF] WRITETHROUGH too: "$SET: Any", and "use $SET statements in your source so that the directive is in effect only for the part of the
+/// source containing the file's SELECT statement" (HRCDRHCDIR7D; deo1742953124871 of 12.0).
 fn is_for_clauses_after(family: Family, s: &Setting) -> bool {
     let name = s.name.replace('-', "").to_uppercase();
     match family {
         Family::GnuCobol => name == "ASSIGN",
-        Family::MicroFocus => matches!(name.as_str(), "ASSIGNPRINTER" | "NOASSIGNPRINTER" | "PRINTEXT" | "NOPRINTEXT"),
+        Family::MicroFocus => matches!(
+            name.as_str(),
+            "ASSIGNPRINTER" | "NOASSIGNPRINTER" | "PRINTEXT" | "NOPRINTEXT" | "WRITETHROUGH" | "WRITETHRU" | "NOWRITETHROUGH" | "NOWRITETHRU"
+        ),
         _ => false,
     }
 }
@@ -5218,8 +5231,9 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // HRCDRHCDIR7C: whether WRITE and REWRITE lock their record too.
         ("WRITELOCK", _) if is_plain => Effect::WriteLocks(true),
         ("NOWRITELOCK", _) if is_plain => Effect::WriteLocks(false),
-        // HRCDRHCDIR7D: writes past the buffers of the system, which only a crash shows.
-        ("WRITETHROUGH" | "WRITETHRU" | "NOWRITETHROUGH" | "NOWRITETHRU", _) if is_plain => Effect::None,
+        // HRCDRHCDIR7D: each change is on the disk at once. It needs CALLFH, whose default is EXTFH (HRCDRHCDIR1N) and which has no NO.
+        ("WRITETHROUGH" | "WRITETHRU", _) if is_plain => Effect::WritesThrough(true),
+        ("NOWRITETHROUGH" | "NOWRITETHRU", _) if is_plain => Effect::WritesThrough(false),
         ("SEQUENTIAL", Some("LINE")) => Effect::SequentialLines(true),
         ("SEQUENTIAL", Some("RECORD")) => Effect::SequentialLines(false),
         ("SEQUENTIAL", Some("ADVANCING")) => Effect::SequentialAdvancing,
@@ -6064,6 +6078,13 @@ mod tests {
                     NOCHECKREFMOD NOMAINFRAME-FLOATING-POINT NOFCDCAT PROTOTYPE\"RELAXED OPTIONAL WARNING\" DISPLAY-PICU\"UTF8\" \
                     AUTOLOCK WRITE-LOCK FILESHARE WRITETHRU NOWRITETHROUGH NOFILESHARE NOWRITELOCK";
         assert_eq!(refusals(Dialect::MicroFocus, Line::Set(none.into()), Place::BeforeAll), [""; 0]);
+        // HRCDRHCDIR7D: in any $SET, for the files after it.
+        let through = |text: &str| set(text).writes_through;
+        assert_eq!((through("WRITETHRU"), through("WRITETHROUGH"), through("NOWRITETHRU")), (true, true, false));
+        assert_eq!((through("WRITETHRU NOWRITETHROUGH"), through("FILESHARE")), (false, false));
+        for place in [Place::BetweenPrograms, Place::InProgram] {
+            assert_eq!(refusals(Dialect::MicroFocus, Line::Set("WRITETHROUGH NOWRITETHRU".into()), place), [""; 0]);
+        }
         assert_eq!(set("NOP64").rules.run, set("RTNCODE-SIZE\"4\"").rules.run);
         // P64 (HRCDRHCDIR92): addresses of 8 bytes, and RTNCODE-SIZE"8", which HRCDRHCDIR5S has on UNIX alone:
         // without the platform, and on Windows, RETURN-CODE is not known.

@@ -119,9 +119,10 @@ pub struct ProgramMeta {
     /// Its EXTERNAL files, in the order of its files: which of [`Meta::external_files`], and
     /// which of the descriptions there.
     pub external_files: Vec<(u32, u32)>,
-    /// How it shares each of those with other files, and locks its records: which of [`Meta::files`], and `File::shares_file` and
-    /// `File::record_locks` of cobaltite-ir.
-    pub external_shares: Vec<(u32, Option<cobaltite_runtime::one_path::Shares>, Option<cobaltite_runtime::record_locks::RecordLocks>)>,
+    /// How it shares each of those with other files, locks its records and writes it: which of [`Meta::files`], and `File::shares_file`,
+    /// `File::record_locks` and `File::writes_through` of cobaltite-ir.
+    #[allow(clippy::type_complexity)]
+    pub external_shares: Vec<(u32, Option<cobaltite_runtime::one_path::Shares>, Option<cobaltite_runtime::record_locks::RecordLocks>, bool)>,
     /// Its CDs.
     pub cds: Vec<crate::communication::CdMeta>,
     /// The names of its parameters, and whether each is BY VALUE.

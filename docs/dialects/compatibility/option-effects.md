@@ -833,13 +833,16 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   HRCDRHCDIR7C, HRCDRHCDIR36, HRCDRHCDIR2N, HRCDRHCDIR5P) count where two files of the run unit have one path open: see
   [Two files of Micro Focus open on one path](execution.md#two-files-of-micro-focus-open-on-one-path) and
   [Locks for records of Micro Focus](execution.md#locks-for-records-of-micro-focus). For a file which is open once they change nothing.
+- `WRITETHROUGH` or `WRITETHRU` of Micro Focus (HRCDRHCDIR7D; deo1742953124871 of 12.0): each `WRITE`, `REWRITE` and `DELETE` puts its change
+  on the disk before it has ended, and has the status itself if it cannot. It counts for the files whose `SELECT` is after it,
+  also in a `$SET` between two `SELECT`s. See [writing through](execution.md#writing-through).
 - Taken without effect for Micro Focus:
   - `GNTLITLINKSTD` (calling convention 8 in `.gnt` files on 32-bit x86, GUID-941DC9BB, HRCDRHCDIR0H).
   - `FCDALIGN` (how the FCDs of `SYSIN`, `SYSOUT` and `SYSPUNCH` are aligned, GUID-333747C2).
   - `EBC-COL-SEQ"1"` and `SORTTYPE"DFSORT"`, the defaults (GUID-AFB39961, GUID-F509BF2B).
   - `DISPLAY-PICU` (GUID-D7ABC936, 8.0 on), as `PIC U` items, which Micro Focus has from 6.0 on, are refused (see [there](national-dbcs.md#utf-8-items-of-micro-focus)).
   - The defaults `METHODDEFAULT"reference"`, `NOCHECKREFMOD`, `NOMAINFRAME-FLOATING-POINT` and `NOFCDCAT`.
-  - `WRITETHROUGH` (HRCDRHCDIR7D) writes past the buffers of the system, which only a crash shows.
+
   - `P64` and `NOP64` are taken (see the addresses of Micro Focus above).
 - Refused:
   - `EBC-COL-SEQ"2"`, the order of the code set table which `MFCODESET` sets.

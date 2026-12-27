@@ -3,11 +3,13 @@
 use std::borrow::Cow;
 use std::fs::{File, OpenOptions};
 use std::io::{self, BufRead, BufReader, BufWriter, ErrorKind, Read, Seek, SeekFrom, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::charset;
 use crate::headed::{Headed, FILE_HEADER};
+use crate::keyed::Stopped;
 use crate::pipes::{self, Pipe, Process, Way};
+use crate::record_locks::{Doubt, ReadLock, RecordLocks, Table};
 
 /// How records are kept in a file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -94,16 +96,25 @@ pub const FILE_LOCKED: Status = [b'9', 65];
 /// [`crate::record_locks`].
 pub const RECORD_LOCKED: Status = [b'9', 68];
 
+/// [MF] The extended file status 9/007: the disk is full, for every organization (BKFHFHFSTAS008 of
+/// Visual COBOL 2.3 Update 2 to 11.0; hfq1742952287070 of 12.0). 34 and 24 are for boundaries defined outside (HRFLRHFSTA01).
+pub const DISK_FULL: Status = [b'9', 7];
+
+/// Whether it is an extended file status, whose second byte is a number.
+fn is_extended(status: Status) -> bool {
+    matches!(status, BROKEN_PIPE | FILE_LOCKED | RECORD_LOCKED | DISK_FULL)
+}
+
 /// A status as FILE STATUS has it, in the characters of the run; the number of an extended one is no character.
 pub fn status_bytes(status: Status) -> Status {
     let [first, second] = status;
-    [charset::local(first), if matches!(status, BROKEN_PIPE | FILE_LOCKED | RECORD_LOCKED) { second } else { charset::local(second) }]
+    [charset::local(first), if is_extended(status) { second } else { charset::local(second) }]
 }
 
 /// A status for a message.
 pub fn status_text(status: Status) -> String {
     match status {
-        BROKEN_PIPE | FILE_LOCKED | RECORD_LOCKED => format!("9/{:03}", status[1]),
+        _ if is_extended(status) => format!("9/{:03}", status[1]),
         _ => status.map(char::from).iter().collect(),
     }
 }
@@ -209,6 +220,11 @@ pub enum Device {
 /// order with what ACCEPT reads and DISPLAY writes.
 enum Handle {
     File(File),
+    /// [MF] A file which others can extend too: a record goes to the disk whole, by one call of the system, so that those of two files do not mix.
+    Whole {
+        file: File,
+        record: Vec<u8>,
+    },
     Process(Process),
     Device {
         given: std::collections::VecDeque<u8>,
@@ -228,7 +244,7 @@ impl Handle {
 impl Read for Handle {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         match self {
-            Handle::File(f) => f.read(buf),
+            Handle::File(f) | Handle::Whole { file: f, .. } => f.read(buf),
             Handle::Process(p) => p.read(buf),
             Handle::Device { given, read, .. } => {
                 let n = Read::read(given, buf)?;
@@ -243,6 +259,7 @@ impl Write for Handle {
     fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
         match self {
             Handle::File(f) => f.write(buf),
+            Handle::Whole { record, .. } => record.write(buf),
             Handle::Process(p) => p.write(buf),
             Handle::Device { discards: true, .. } => Ok(buf.len()),
             Handle::Device { written, .. } => written.write(buf),
@@ -252,6 +269,8 @@ impl Write for Handle {
     fn flush(&mut self) -> io::Result<()> {
         match self {
             Handle::File(f) => f.flush(),
+            // One which failed is told, and not written later.
+            Handle::Whole { file, record } => file.write_all(&std::mem::take(record)),
             Handle::Process(p) => p.flush(),
             Handle::Device { .. } => Ok(()),
         }
@@ -262,7 +281,7 @@ impl Seek for Handle {
     /// A device or a pipe only tells where it is: what was read, or written.
     fn seek(&mut self, to: SeekFrom) -> io::Result<u64> {
         match (self, to) {
-            (Handle::File(f), to) => f.seek(to),
+            (Handle::File(f) | Handle::Whole { file: f, .. }, to) => f.seek(to),
             (Handle::Device { read, written, .. }, SeekFrom::Current(0)) => Ok(*read + written.len() as u64),
             (Handle::Process(p), SeekFrom::Current(0)) => Ok(p.position()),
             (Handle::Device { .. } | Handle::Process(_), _) => Err(io::Error::new(ErrorKind::Unsupported, "a device cannot be positioned")),
@@ -276,6 +295,10 @@ struct Open {
     at_end: bool,
     /// The length of the record which was read last, for REWRITE.
     last_read: Option<usize>,
+    /// [MF] Where it starts, if it can be locked.
+    record_at: Option<u64>,
+    /// [MF] How many records others had replaced at the last READ, see [`crate::one_path::Together`].
+    replaced: u64,
     /// For Micro Focus: where the line which was read last starts, and its length on disk
     /// without its end.
     line_at: Option<(u64, usize)>,
@@ -296,10 +319,13 @@ struct Open {
     held: Option<crate::one_path::Held>,
 }
 
+/// Of an [`Open`]: `in_line`, `page`, `line`, `is_above`, `is_new` and `is_at_top`.
+type Printer = (bool, Option<Page>, usize, bool, bool, bool);
+
 impl Open {
     fn new(stream: Stream) -> Open {
         let (last_read, page) = (None, None);
-        Open { stream, at_end: false, last_read, line_at: None, headed: Headed::of(0), in_line: false, page, line: 0, is_above: false, is_new: true, is_at_top: true, held: None }
+        Open { stream, at_end: false, last_read, record_at: None, replaced: 0, line_at: None, headed: Headed::of(0), in_line: false, page, line: 0, is_above: false, is_new: true, is_at_top: true, held: None }
     }
 
     /// The process which it is open on, if it is on one.
@@ -311,7 +337,7 @@ impl Open {
         };
         match handle {
             Handle::Process(p) => Some(p),
-            Handle::File(_) | Handle::Device { .. } => None,
+            Handle::File(_) | Handle::Whole { .. } | Handle::Device { .. } => None,
         }
     }
 }
@@ -325,6 +351,9 @@ pub struct FileRules {
     pub writes_without_line: bool,
     /// The status codes are those of GnuCOBOL.
     pub has_gnucobol_statuses: bool,
+    /// The status codes are those of Micro Focus, with extended ones: a full disk is [`DISK_FULL`].
+    #[serde(default)]
+    pub has_micro_focus_statuses: bool,
     /// With LINAGE each record is a whole line, also with AFTER ADVANCING.
     pub pages_have_whole_lines: bool,
     /// The pages of reports are only empty lines, and nothing for the printer.
@@ -360,6 +389,29 @@ pub struct SequentialFile {
     refusal: Option<String>,
     /// See [`SequentialFile::take_kept`].
     kept: Vec<(Device, Vec<u8>)>,
+    /// What it is called in the program, and the path of the last OPEN, for [`SequentialFile::take_unsaved`].
+    called: Option<(String, PathBuf)>,
+    unsaved: Option<String>,
+    /// [MF] See [`SequentialFile::put_through`].
+    puts_through: bool,
+    /// How long the file was after the last change which was put on the disk so. None: something before could not be written.
+    length_on_disk: Option<u64>,
+    /// See [`SequentialFile::with_others`].
+    writes_with_others: bool,
+    locks: Option<RecordLocks>,
+    policy: cobaltite_rules::unspecified::Policy,
+    /// See [`SequentialFile::with_phrase`].
+    phrase: ReadLock,
+    /// See [`SequentialFile::refused_change`].
+    stopped: Option<Stopped>,
+}
+
+/// What was written is on the disk when this has ended. A device, as /dev/null, has nothing of the kind.
+pub(crate) fn synced(file: &File) -> io::Result<()> {
+    match file.sync_data() {
+        Err(e) if e.kind() == ErrorKind::InvalidInput => Ok(()),
+        done => done,
+    }
 }
 
 impl SequentialFile {
@@ -367,7 +419,84 @@ impl SequentialFile {
     /// [`Organization::Counted`] and starts with a longer one does not fit the
     /// program.
     pub fn new(organization: Organization, largest: usize, rules: FileRules) -> SequentialFile {
-        SequentialFile { organization, largest, smallest: 0, rules, is_optional: false, is_optional_for_update: false, open: None, fits: None, device: None, left: Vec::new(), openings: 0, refusal: None, kept: Vec::new() }
+        SequentialFile {
+            organization,
+            largest,
+            smallest: 0,
+            rules,
+            is_optional: false,
+            is_optional_for_update: false,
+            open: None,
+            fits: None,
+            device: None,
+            left: Vec::new(),
+            openings: 0,
+            refusal: None,
+            kept: Vec::new(),
+            called: None,
+            unsaved: None,
+            writes_with_others: false,
+            locks: None,
+            policy: Default::default(),
+            phrase: ReadLock::None,
+            stopped: None,
+            puts_through: false,
+            length_on_disk: None,
+        }
+    }
+
+    /// [MF] With WRITETHROUGH (HRCDRHCDIR7D) or WRITETHRU=ON (HRFLRHEXFH26): OPEN, WRITE and REWRITE put what they changed on the disk before
+    /// they have ended, "Ensure that all modifications are flushed to disk before the completion of each operation that updates the file"
+    /// (fhcnfg of Server Express 2.0), so they have the status if it cannot be.
+    pub(crate) fn put_through(&mut self, through: bool) {
+        self.puts_through = through;
+        self.length_on_disk = None;
+        if let (true, Some(Open { stream: Stream::Writer(w), .. })) = (through, &mut self.open) {
+            // What was written before belongs to other statements. If it cannot be written, CLOSE tells it.
+            let is_flushed = w.flush().is_ok();
+            if let Handle::File(f) = w.get_ref() {
+                self.length_on_disk = f.metadata().ok().filter(|_| is_flushed).map(|m| m.len());
+            }
+        }
+    }
+
+    /// After a statement with this status.
+    fn through(&mut self, done: Status) -> Status {
+        let is_failed = matches!(done, DISK_FULL | FAILED);
+        if !self.puts_through || !(is_failed || done[0] == b'0') {
+            return done;
+        }
+        let Some(open) = self.open.as_mut() else { return done };
+        let flushed = match &mut open.stream {
+            Stream::Writer(w) if !is_failed => w.flush(),
+            _ => Ok(()),
+        };
+        let handle = match &open.stream {
+            Stream::Writer(w) => Some(w.get_ref()),
+            Stream::Lines(r) => Some(r.get_ref()),
+            _ => None,
+        };
+        let file = match (&open.stream, handle) {
+            (Stream::Both(f), _) | (_, Some(Handle::File(f) | Handle::Whole { file: f, .. })) => f,
+            _ => return done,
+        };
+        let put = if is_failed { Ok(()) } else { flushed.and_then(|_| synced(file)).and_then(|_| file.metadata()).map(|m| self.length_on_disk = Some(m.len())) };
+        let status = if is_failed { done } else { self.rules.status(put) };
+        if status == OK {
+            return done;
+        }
+        // The record is not in the file then: nothing of it stays, neither in the buffer nor on the disk.
+        if let (Stream::Writer(_), Some(length)) = (&open.stream, self.length_on_disk) {
+            let Stream::Writer(w) = std::mem::replace(&mut open.stream, Stream::Missing) else { unreachable!("was looked at") };
+            let (handle, _) = w.into_parts();
+            if let Handle::File(f) = &handle {
+                let mut f = f;
+                // A device cannot be cut, and what others write too ([`Handle::Whole`]) must not be.
+                let _ = f.set_len(length).and_then(|_| f.seek(SeekFrom::Start(length)));
+            }
+            open.stream = Stream::Writer(BufWriter::new(handle));
+        }
+        status
     }
 
     /// For OPTIONAL: one which is not there is opened as if it had no records,
@@ -397,8 +526,157 @@ impl SequentialFile {
     /// [MF] After an OPEN: until CLOSE others find that it is open, see [`crate::one_path`].
     pub(crate) fn hold(&mut self, held: Option<crate::one_path::Held>) {
         if let Some(open) = &mut self.open {
+            open.replaced = held.as_ref().map_or(0, |h| h.together().replaced.get());
             open.held = held;
         }
+    }
+
+    /// How its records are on the disk.
+    pub(crate) fn layout(&self) -> crate::one_path::Layout {
+        crate::one_path::Layout { organization: self.organization, largest: self.largest }
+    }
+
+    /// [MF] Before OPEN: whether others can write the file while it is open and writes ([`OnePath::writes_with_others`](crate::one_path::OnePath)), how
+    /// it locks its records, none if it does not, and what is decided at the points of locks.
+    pub(crate) fn with_others(&mut self, writes_with_others: bool, locks: Option<RecordLocks>, policy: cobaltite_rules::unspecified::Policy) {
+        (self.writes_with_others, self.locks, self.policy) = (writes_with_others, locks, policy);
+    }
+
+    /// [MF] See [`Held::has_locks`](crate::one_path::Held::has_locks).
+    pub(crate) fn has_locks(&self, name: &str, locks: &[RecordLocks]) -> Result<(), String> {
+        self.open.as_ref().and_then(|o| o.held.as_ref()).map_or(Ok(()), |held| held.has_locks(name, locks))
+    }
+
+    // -- locks for records ---------------------------------------------------
+
+    /// [MF] The next READs have this phrase for locks.
+    pub(crate) fn with_phrase(&mut self, phrase: ReadLock) {
+        self.phrase = phrase;
+    }
+
+    /// After a READ or REWRITE: why it is refused, whatever status it gave: it is not known whether another file has locked the record, UFI035 and
+    /// UFI036, or the READ would wait for ever. Nothing was changed.
+    pub(crate) fn refused_change(&mut self, name: &str, statement: &str) -> Option<String> {
+        self.stopped.take().map(|why| why.told(name, statement))
+    }
+
+    /// [MF] After an I/O: where it failed, no page tells whether the lock of a file which locks one record is still there.
+    pub(crate) fn ended(&mut self, status: Status) {
+        if status[0] != b'0' && self.locks.is_some_and(|l| !l.is_multiple) {
+            self.on_locks(|table, id| table.doubt_own(id, Doubt::Failed));
+        }
+    }
+
+    /// [MF] COMMIT and ROLLBACK: it has no record locked any more (HRLHLHPDF808, HRLHLHPDFB06).
+    pub(crate) fn free_locks(&mut self) {
+        self.on_locks(|table, id| table.free_all(id));
+    }
+
+    /// [MF] UNLOCK, as [`KeyedFile::unlock`](crate::keyed::KeyedFile::unlock).
+    pub(crate) fn unlock(&mut self) {
+        self.on_locks(|table, id| {
+            table.free_all(id);
+            table.doubt_others(id, Doubt::Unlocked);
+        });
+    }
+
+    fn on_locks(&self, work: impl FnOnce(&mut Table, u64)) {
+        if let Some(held) = self.open.as_ref().and_then(|o| o.held.as_ref()).filter(|_| self.locks.is_some()) {
+            work(&mut held.together().locks.borrow_mut(), held.id());
+        }
+    }
+
+    /// The mode of a file which can be read.
+    fn mode_of_reading(&self) -> OpenMode {
+        match self.open {
+            Some(Open { stream: Stream::Both(_), .. }) => OpenMode::Both,
+            _ => OpenMode::Input,
+        }
+    }
+
+    /// Whether another file has locked the record which starts there. Where that is not known the statement is refused.
+    fn is_locked(&mut self, at: u64) -> bool {
+        let Some(held) = self.open.as_ref().and_then(|o| o.held.as_ref()).filter(|_| self.locks.is_some()) else { return false };
+        let found = held.together().locks.borrow_mut().is_locked(&at.to_be_bytes(), held.id(), &self.policy);
+        found.unwrap_or_else(|r| {
+            self.stopped = Some(Stopped::Lock(r));
+            true
+        })
+    }
+
+    /// Before a READ: records which others have replaced are read anew, not from the buffer. Gives where the record starts if it can be locked.
+    fn before_reading(&mut self) -> io::Result<Option<u64>> {
+        let Some(open) = self.open.as_mut().filter(|o| !o.at_end) else { return Ok(None) };
+        let Some(together) = open.held.as_ref().map(|h| h.together()) else { return Ok(None) };
+        let replaced = together.replaced.get();
+        if open.replaced != replaced {
+            open.replaced = replaced;
+            if let Stream::Reader(r) | Stream::Lines(r) = &mut open.stream {
+                let at = r.stream_position()?;
+                r.seek(SeekFrom::Start(at))?;
+            }
+        }
+        match &mut open.stream {
+            Stream::Both(f) if self.locks.is_some() => f.stream_position().map(Some),
+            // It locks nothing itself.
+            Stream::Reader(r) if self.locks.is_some() && !together.locks.borrow().is_empty() => r.stream_position().map(Some),
+            _ => Ok(None),
+        }
+    }
+
+    /// After a READ of the record which starts at `at`: whether it has the status 9/068 instead of its own. Then the position stays at it ("the file
+    /// position indicator is left unchanged", lrpdfb of Server Express 2.0; HRLHLHPDFB03), and the area has it (BKFHFHSHAFS010).
+    fn after_reading(&mut self, at: Option<u64>, status: Status) -> Status {
+        let Some(locks) = self.locks else { return status };
+        if status[0] != b'0' {
+            self.ended(status);
+            return status;
+        }
+        let Some(at) = at else { return status };
+        let (mode, phrase) = (self.mode_of_reading(), self.phrase);
+        if locks.looks(mode, phrase) && self.is_locked(at) {
+            let open = self.open.as_mut().expect("is open");
+            open.last_read = None;
+            let back = match &mut open.stream {
+                Stream::Both(f) => f.seek(SeekFrom::Start(at)),
+                Stream::Reader(r) => r.seek(SeekFrom::Start(at)),
+                _ => Ok(at),
+            };
+            if self.stopped.is_none() {
+                self.stopped = match phrase {
+                    ReadLock::Wait => Some(Stopped::Waits(true)),
+                    _ if locks.retries => Some(Stopped::Waits(false)),
+                    _ => None,
+                };
+            }
+            self.ended(RECORD_LOCKED);
+            return if back.is_ok() { RECORD_LOCKED } else { FAILED };
+        }
+        self.open.as_mut().expect("is open").record_at = Some(at);
+        self.on_locks(|table, id| {
+            if !locks.is_multiple {
+                table.free_all(id);
+            }
+            if let Some(doubt) = locks.by_read(mode, phrase) {
+                table.lock(&at.to_be_bytes(), id, doubt);
+            }
+        });
+        status
+    }
+
+    /// After a REWRITE: a file which locks one record has none any more, and WRITELOCK locks it in one which locks several.
+    fn after_rewriting(&mut self, status: Status) -> Status {
+        self.ended(status);
+        let Some(open) = self.open.as_ref().filter(|_| status[0] == b'0') else { return status };
+        let Some(held) = &open.held else { return status };
+        let together = held.together();
+        together.replaced.set(together.replaced.get() + 1);
+        match (self.locks, open.record_at) {
+            (Some(locks), _) if !locks.is_multiple => together.locks.borrow_mut().free_all(held.id()),
+            (Some(locks), Some(at)) if locks.on_write => together.locks.borrow_mut().lock(&at.to_be_bytes(), held.id(), None),
+            _ => {}
+        }
+        status
     }
 
     /// It is open, but not there.
@@ -485,6 +763,28 @@ impl SequentialFile {
         std::mem::take(&mut self.kept)
     }
 
+    /// Before OPEN: what the messages about it name.
+    pub fn named(&mut self, name: &str, path: &Path) {
+        if self.open.is_none() {
+            self.called = Some((name.into(), path.into()));
+        }
+    }
+
+    /// After CLOSE: the warning that it could not write what WRITE had left in the buffer ("the modifications may be buffered internally",
+    /// WRITETHRU, fhcnfg of Server Express 2.0; HRFLRHEXFH26 says the same), once in the run for each file and path. The WRITE of those records had 00, and which of them are in the
+    /// file is not known. `warnUnwritten` in `CobolFile.java` has the same text. See also [`KeyedFile::take_unsaved`](crate::keyed::KeyedFile::take_unsaved).
+    pub fn take_unsaved(&mut self) -> Option<String> {
+        self.unsaved.take()
+    }
+
+    fn not_written(&mut self, why: &io::Error) {
+        let Some((name, path)) = &self.called else { return };
+        let text = format!("warning: the end of the file {name} ({}) could not be written, so records may be missing in it although their WRITE was successful: ", path.display());
+        if crate::keyed::is_told_first(&text) {
+            self.unsaved = Some(format!("{text}{why}\n"));
+        }
+    }
+
     /// Before OPEN: a file whose process has ended too early, as a WRITE told by 9/042, is not open any more: "trap the
     /// error status of the write, then open the file again" (HRERRHRERR18).
     pub fn forget_broken(&mut self) {
@@ -494,16 +794,33 @@ impl SequentialFile {
     }
 
     /// After something was written: a pipe has it at once, and a broken one is told by its status.
-    fn after_writing(&mut self, done: Status) -> Status {
+    /// `printer`: where that was before it.
+    fn after_writing(&mut self, done: Status, printer: Option<Printer>) -> Status {
         let Some(open) = self.open.as_mut() else { return done };
         if open.process().is_none() {
-            return done;
+            // Those who extend the file too do not get their records into this one.
+            let done = match &mut open.stream {
+                Stream::Writer(w) if self.writes_with_others && done == OK => self.rules.status(w.flush()),
+                _ => done,
+            };
+            let status = self.through(done);
+            // Of what was taken back nothing was printed.
+            if let (true, DISK_FULL | FAILED, Some(_), Some(open), Some(printer)) = (self.puts_through, status, self.length_on_disk, &mut self.open, printer) {
+                (open.in_line, open.page, open.line, open.is_above, open.is_new, open.is_at_top) = printer;
+            }
+            self.ended(status);
+            return status;
         }
         let done = match &mut open.stream {
-            Stream::Writer(w) if done == OK => status(w.flush()),
+            Stream::Writer(w) if done == OK => self.rules.status(w.flush()),
             _ => done,
         };
         if open.process().is_some_and(|p| p.is_broken) { BROKEN_PIPE } else { done }
+    }
+
+    /// Where the printer is now.
+    fn printer(&self) -> Option<Printer> {
+        self.open.as_ref().map(|o| (o.in_line, o.page, o.line, o.is_above, o.is_new, o.is_at_top))
     }
 
     /// WRITE to a two-way pipe.
@@ -524,7 +841,7 @@ impl SequentialFile {
             (true, true, Some(windows)) => [&on_disk(&record)[..], line_end(windows)].concat(),
             (true, false, _) => [&record[..end], b"\n"].concat(),
         };
-        status(r.get_mut().write_all(&bytes))
+        self.rules.status(r.get_mut().write_all(&bytes))
     }
 
     /// CLOSE of a file on a pipe.
@@ -554,7 +871,7 @@ impl SequentialFile {
                 self.refusal = done.refusal;
                 let [output, errors] = done.written;
                 self.kept.extend([(Device::Output, output), (Device::Error, errors)].into_iter().filter(|(_, bytes)| !bytes.is_empty()));
-                status(ended)
+                self.rules.status(ended)
             }
             Err(_) => FAILED,
         }
@@ -615,6 +932,19 @@ impl SequentialFile {
     }
 
     pub fn open(&mut self, path: &Path, mode: OpenMode) -> Status {
+        let was_open = self.is_open();
+        if !was_open {
+            self.length_on_disk = None;
+        }
+        let done = self.open_here(path, mode);
+        let put = if was_open || mode == OpenMode::Input { done } else { self.through(done) };
+        if put != done {
+            self.open = None;
+        }
+        put
+    }
+
+    fn open_here(&mut self, path: &Path, mode: OpenMode) -> Status {
         self.forget_broken();
         if self.open.is_some() {
             return *b"41";
@@ -624,7 +954,7 @@ impl SequentialFile {
             return without_name(&self.rules);
         }
         let is_optional = self.is_optional || self.is_optional_for_update && matches!(mode, OpenMode::Both | OpenMode::Extend);
-        let is_missing = is_optional && matches!(path.try_exists(), Ok(false));
+        let mut is_missing = is_optional && matches!(path.try_exists(), Ok(false));
         if is_missing && mode == OpenMode::Input {
             self.open = Some(Open::new(Stream::Missing));
             return WAS_MISSING;
@@ -649,9 +979,18 @@ impl SequentialFile {
             OpenMode::Input => options.read(true),
             OpenMode::Output => options.write(true).create(true).truncate(true),
             OpenMode::Both => options.read(true).write(true).create(is_missing),
+            // Of several runs only one makes it, and writes the header.
+            OpenMode::Extend if self.writes_with_others => options.append(true).create_new(is_missing),
             OpenMode::Extend => options.append(true).create(is_missing),
         };
-        let mut file = match file.open(path) {
+        let opened = match file.open(path) {
+            Err(e) if is_missing && self.writes_with_others && mode == OpenMode::Extend && e.kind() == ErrorKind::AlreadyExists => {
+                is_missing = false;
+                OpenOptions::new().append(true).open(path)
+            }
+            opened => opened,
+        };
+        let mut file = match opened {
             Ok(f) => f,
             Err(e) if is_missing && mode == OpenMode::Both && self.rules.has_gnucobol_statuses && e.kind() == ErrorKind::NotFound => {
                 self.open = Some(Open::new(Stream::Uncreated));
@@ -675,13 +1014,22 @@ impl SequentialFile {
             if mode == OpenMode::Output || is_missing {
                 let header = headed.file_header(self.largest, self.smallest);
                 if let Err(e) = file.write_all(&header) {
-                    return status(Err(e));
+                    return self.rules.status(Err(e));
                 }
             } else {
                 let mut header = [0; FILE_HEADER];
                 let read = match mode {
-                    // That one is only for writing.
-                    OpenMode::Extend => File::open(path).and_then(|mut f| fill(&mut f, &mut header)),
+                    // That one is only for writing. Another run which has just made it may be about to write the header.
+                    OpenMode::Extend => {
+                        let mut tries = if self.writes_with_others { crate::run_lock::TRIES } else { 1 };
+                        loop {
+                            tries -= 1;
+                            match File::open(path).and_then(|mut f| fill(&mut f, &mut header)) {
+                                Ok(n) if n < FILE_HEADER && tries > 0 => std::thread::sleep(crate::run_lock::PAUSE),
+                                read => break read,
+                            }
+                        }
+                    }
                     _ => fill(&mut file, &mut header),
                 };
                 let fits = |longest: usize| match mode {
@@ -697,6 +1045,7 @@ impl SequentialFile {
         }
         let mut stream = match mode {
             OpenMode::Input => Stream::Reader(BufReader::new(Handle::File(file))),
+            OpenMode::Extend if self.writes_with_others => Stream::Writer(BufWriter::new(Handle::Whole { file, record: Vec::new() })),
             OpenMode::Output | OpenMode::Extend => Stream::Writer(BufWriter::new(Handle::File(file))),
             OpenMode::Both if rewrites_lines => Stream::Lines(BufReader::new(Handle::File(file))),
             // Records are replaced in place, which lines cannot be but by GnuCOBOL and Micro Focus.
@@ -722,16 +1071,24 @@ impl SequentialFile {
         }
         let Stream::Writer(w) = &mut open.stream else { return OK };
         let ended = if open.in_line { w.write_all(b"\n") } else { Ok(()) };
-        let flushed = status(ended.and_then(|_| w.flush()));
+        let flushed = ended.and_then(|_| w.flush());
         if let Handle::Device { written, .. } = w.get_mut() {
             self.left.append(written);
+        } else if let Err(why) = &flushed {
+            self.not_written(why);
         }
-        flushed
+        self.rules.status(flushed)
     }
 
     /// Reads the next record into `record`, with spaces after it. Also gives
     /// the length it has in the file.
     pub fn read(&mut self, record: &mut [u8]) -> (Status, usize) {
+        let Ok(at) = self.before_reading() else { return (FAILED, 0) };
+        let (status, length) = self.read_converted(record);
+        (self.after_reading(at, status), length)
+    }
+
+    fn read_converted(&mut self, record: &mut [u8]) -> (Status, usize) {
         let mut length = 0;
         // Text is read as ASCII, and converted after (8.11.1 of prnals). The bytes which are not
         // read come back as they were, as the tables are the inverse of each other.
@@ -748,6 +1105,7 @@ impl SequentialFile {
     fn read_record(&mut self, record: &mut [u8], length: &mut usize) -> Status {
         let Some(open) = &mut self.open else { return *b"47" };
         open.last_read = None;
+        open.record_at = None;
         open.line_at = None;
         let reader: &mut dyn Read = match &mut open.stream {
             Stream::Writer(_) => return *b"47",
@@ -890,11 +1248,12 @@ impl SequentialFile {
 
     /// `before`: the line is written before advancing, not after.
     pub fn write(&mut self, record: &[u8], advance: Option<(Advance, bool)>) -> Status {
+        let printer = self.printer();
         let done = match self.open {
             Some(Open { stream: Stream::TwoWay(_), .. }) => self.write_two_way(record),
             _ => self.write_record(record, advance),
         };
-        self.after_writing(done)
+        self.after_writing(done, printer)
     }
 
     fn write_record(&mut self, record: &[u8], advance: Option<(Advance, bool)>) -> Status {
@@ -903,9 +1262,9 @@ impl SequentialFile {
         let Some(Open { stream: Stream::Writer(w), in_line, headed, .. }) = &mut self.open else { return *b"48" };
         let more = if self.organization == Organization::Varying { 4 } else { 0 };
         match self.organization {
-            Organization::Fixed => status(w.write_all(record)),
+            Organization::Fixed => self.rules.status(w.write_all(record)),
             Organization::Varying | Organization::Counted => match u16::try_from(record.len() + more) {
-                Ok(n) => status(w.write_all(&[n.to_be_bytes(), [0, 0]].concat()).and_then(|_| w.write_all(record))),
+                Ok(n) => self.rules.status(w.write_all(&[n.to_be_bytes(), [0, 0]].concat()).and_then(|_| w.write_all(record))),
                 Err(_) => *b"44",
             },
             Organization::Headed if record.len() > self.largest => *b"44",
@@ -913,19 +1272,19 @@ impl SequentialFile {
                 let mut all = headed.record_header(record.len());
                 all.extend(record);
                 all.resize(all.len() + headed.padding(record.len()), b' ');
-                status(w.write_all(&all))
+                self.rules.status(w.write_all(&all))
             }
             Organization::Lines if self.rules.has_gnucobol_statuses && record.iter().any(|b| *b < b' ') => NOT_TEXT,
             Organization::Lines if self.rules.lines_of_micro_focus => {
                 let Some(windows) = self.rules.windows else { return NO_PLATFORM };
                 let line = [&on_disk(record)[..], line_end(windows)].concat();
-                status(w.write_all(&line))
+                self.rules.status(w.write_all(&line))
             }
             Organization::Lines => {
                 let end = record.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1);
-                status(w.write_all(&record[..end]).and_then(|_| w.write_all(b"\n")))
+                self.rules.status(w.write_all(&record[..end]).and_then(|_| w.write_all(b"\n")))
             }
-            Organization::Print if advance.is_none() && self.rules.writes_without_line => status(w.write_all(record)),
+            Organization::Print if advance.is_none() && self.rules.writes_without_line => self.rules.status(w.write_all(record)),
             Organization::Print => {
                 let (advance, before) = advance.unwrap_or((Advance::Lines(1), false));
                 let moved = |w: &mut BufWriter<Handle>| match advance {
@@ -940,7 +1299,7 @@ impl SequentialFile {
                     moved(w).and_then(|_| w.write_all(record))
                 };
                 *in_line = !before || advance == Advance::Lines(0);
-                status(done)
+                self.rules.status(done)
             }
             Organization::LineAdvancing => {
                 let (advance, before) = advance.unwrap_or((Advance::Lines(1), false));
@@ -950,7 +1309,7 @@ impl SequentialFile {
                 };
                 let end = record.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1);
                 let text = [&record[..end], b"\r"].concat();
-                status(w.write_all(&if before { [text, moved].concat() } else { [moved, text].concat() }))
+                self.rules.status(w.write_all(&if before { [text, moved].concat() } else { [moved, text].concat() }))
             }
         }
     }
@@ -973,8 +1332,9 @@ impl SequentialFile {
     /// WRITE for a file with LINAGE. `next` is for the page after this one. If
     /// that is not valid nothing more can be written, or only by some rules.
     pub fn write_on_page(&mut self, record: &[u8], advance: Option<(Advance, bool)>, next: Page) -> Written {
+        let printer = self.printer();
         let written = self.write_line_on_page(record, advance, next);
-        Written { status: self.after_writing(written.status), ..written }
+        Written { status: self.after_writing(written.status, printer), ..written }
     }
 
     fn write_line_on_page(&mut self, record: &[u8], advance: Option<(Advance, bool)>, next: Page) -> Written {
@@ -1001,14 +1361,14 @@ impl SequentialFile {
         };
         if std::mem::take(is_above) {
             if let Err(e) = lines(w, current.top) {
-                return done(status(Err(e)));
+                return done(self.rules.status(Err(e)));
             }
         }
         // It was found before that there is no next page.
         if *line == 0 {
             return done(match if before { text(w) } else { Ok(()) } {
                 Ok(()) => WRONG_PAGE,
-                failed => status(failed),
+                failed => self.rules.status(failed),
             });
         }
         let to = match advance {
@@ -1051,14 +1411,15 @@ impl SequentialFile {
         }
         let is_in_footing = current.footing.is_some_and(|f| *line >= f);
         let at_end_of_page = advance != Advance::Page && (to.is_none() || is_in_footing);
-        Written { status: status(written), at_end_of_page }
+        Written { status: self.rules.status(written), at_end_of_page }
     }
 
     /// A line of a report: so many after the one before it on the page. Without a
     /// text these are only empty lines. Spaces at the end are left out.
     pub fn print(&mut self, n: usize, text: Option<&[u8]>) -> Status {
+        let printer = self.printer();
         let done = self.print_line(n, text);
-        self.after_writing(done)
+        self.after_writing(done, printer)
     }
 
     fn print_line(&mut self, n: usize, text: Option<&[u8]>) -> Status {
@@ -1078,22 +1439,29 @@ impl SequentialFile {
             }
         };
         (*is_new, *is_at_top) = (false, false);
-        status(done)
+        self.rules.status(done)
     }
 
     /// The next page for a report. `starts`: only if something was printed yet.
     pub fn print_page(&mut self, starts: bool) -> Status {
+        let printer = self.printer();
         let Some(Open { stream: Stream::Writer(w), in_line, is_new, is_at_top, .. }) = &mut self.open else { return *b"48" };
         if starts && *is_new {
             return OK;
         }
         (*in_line, *is_new, *is_at_top) = (false, false, true);
-        let done = status(w.write_all(b"\x0C"));
-        self.after_writing(done)
+        let done = self.rules.status(w.write_all(b"\x0C"));
+        self.after_writing(done, printer)
     }
 
     /// Replaces the record which was read last.
     pub fn rewrite(&mut self, record: &[u8]) -> Status {
+        let done = self.rewrite_here(record);
+        let done = self.through(done);
+        self.after_rewriting(done)
+    }
+
+    fn rewrite_here(&mut self, record: &[u8]) -> Status {
         if matches!(self.open, Some(Open { stream: Stream::Uncreated, .. })) {
             return *b"43";
         }
@@ -1107,12 +1475,18 @@ impl SequentialFile {
         let record = &*converted;
         if let Some(Open { stream: Stream::Lines(r), last_read, line_at, .. }) = &mut self.open {
             if self.rules.lines_of_micro_focus {
-                return rewrite_line_of_micro_focus(r, line_at.take(), record);
+                return rewrite_line_of_micro_focus(r, line_at.take(), record, self.rules);
             }
-            return rewrite_line(r, last_read.take(), record);
+            return rewrite_line(r, last_read.take(), record, self.rules);
         }
-        let Some(Open { stream: Stream::Both(f), last_read, headed, .. }) = &mut self.open else { return *b"49" };
-        match last_read.take() {
+        let Some(Open { stream: Stream::Both(_), last_read, record_at, .. }) = &mut self.open else { return *b"49" };
+        let (read, at) = (last_read.take(), *record_at);
+        // One which READ did not lock can have been locked by another file since.
+        if read == Some(record.len()) && at.is_some_and(|at| self.is_locked(at)) {
+            return RECORD_LOCKED;
+        }
+        let Some(Open { stream: Stream::Both(f), headed, .. }) = &mut self.open else { return *b"49" };
+        match read {
             None => *b"43",
             Some(n) if n != record.len() => *b"44",
             Some(n) => {
@@ -1121,7 +1495,7 @@ impl SequentialFile {
                     _ => 0,
                 };
                 let written = f.seek(SeekFrom::Current(-(n as i64) - after)).and_then(|_| f.write_all(record));
-                status(written.and_then(|_| f.seek(SeekFrom::Current(after))).map(|_| ()))
+                self.rules.status(written.and_then(|_| f.seek(SeekFrom::Current(after))).map(|_| ()))
             }
         }
     }
@@ -1130,7 +1504,7 @@ impl SequentialFile {
 /// As GnuCOBOL does it: the record, without the spaces at its end, replaces the line which was
 /// read last, which took `read` bytes with its end; spaces fill the rest of the line. GnuCOBOL
 /// takes one of the bytes for the end even if the line was cut, or the last one has no end.
-fn rewrite_line(r: &mut BufReader<Handle>, read: Option<usize>, record: &[u8]) -> Status {
+fn rewrite_line(r: &mut BufReader<Handle>, read: Option<usize>, record: &[u8], rules: FileRules) -> Status {
     let Some(read) = read else { return *b"43" };
     let room = read.saturating_sub(1);
     let end = record.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1);
@@ -1152,7 +1526,7 @@ fn rewrite_line(r: &mut BufReader<Handle>, read: Option<usize>, record: &[u8]) -
         r.get_mut().write_all(&text)?;
         r.seek(SeekFrom::Start(after)).map(|_| ())
     };
-    status(replaced())
+    rules.status(replaced())
 }
 
 /// How Micro Focus ends lines: with x"0D0A" on Windows, with x"0A" on UNIX (BKFHFHORGSS005), by the platform of the
@@ -1228,7 +1602,7 @@ fn line_of_micro_focus(r: &mut BufReader<Handle>, record: &mut [u8], length: &mu
 
 /// As Micro Focus does it: the record replaces the line which was read last, if it is as long
 /// on disk; 44 if it is longer (HRLHLPDF613U908).
-fn rewrite_line_of_micro_focus(r: &mut BufReader<Handle>, at: Option<(u64, usize)>, record: &[u8]) -> Status {
+fn rewrite_line_of_micro_focus(r: &mut BufReader<Handle>, at: Option<(u64, usize)>, record: &[u8], rules: FileRules) -> Status {
     let Some((start, old)) = at else { return *b"43" };
     let line = on_disk(record);
     match line.len().cmp(&old) {
@@ -1241,7 +1615,7 @@ fn rewrite_line_of_micro_focus(r: &mut BufReader<Handle>, at: Option<(u64, usize
                 r.get_mut().write_all(&line)?;
                 r.seek(SeekFrom::Start(after)).map(|_| ())
             };
-            status(replaced())
+            rules.status(replaced())
         }
     }
 }
@@ -1250,11 +1624,14 @@ fn lines(w: &mut BufWriter<Handle>, n: usize) -> io::Result<()> {
     (0..n).try_for_each(|_| w.write_all(b"\n"))
 }
 
-fn status(done: io::Result<()>) -> Status {
-    match done {
-        Ok(()) => OK,
-        Err(e) if e.kind() == ErrorKind::StorageFull => *b"34",
-        Err(_) => FAILED,
+impl FileRules {
+    /// The status after something was written.
+    pub(crate) fn status(self, done: io::Result<()>) -> Status {
+        match done {
+            Ok(()) => OK,
+            Err(e) if e.kind() == ErrorKind::StorageFull => if self.has_micro_focus_statuses { DISK_FULL } else { *b"34" },
+            Err(_) => FAILED,
+        }
     }
 }
 
@@ -2401,6 +2778,81 @@ mod tests {
         assert!(why(Device::Null, Organization::Lines, false, OpenMode::Input).is_some());
     }
 
+    /// On a full disk CLOSE tells once in the run that records which WRITE left in the buffer (HRFLRHEXFH26) may be missing; a WRITE
+    /// which has the status of a full disk itself leaves nothing to tell. That is 9/007 for Micro Focus (BKFHFHFSTAS008), 34 for the others.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn records_which_close_cannot_write_are_told_once_hrflrhexfh26() {
+        let full = Path::new("/dev/full");
+        let written = |record: &[u8]| {
+            let rules = FileRules { has_micro_focus_statuses: true, ..FileRules::default() };
+            let mut f = SequentialFile::new(Organization::Fixed, record.len(), rules);
+            f.named("F", full);
+            assert_eq!(f.open(full, OpenMode::Output), OK);
+            let statuses = (f.write(record, None), f.close());
+            assert_eq!(f.take_output(), None);
+            (statuses, f.take_unsaved())
+        };
+        let told = |(statuses, text): ((Status, Status), Option<String>)| {
+            assert_eq!(statuses, (OK, DISK_FULL));
+            text.map(|t| t.starts_with("warning: the end of the file F (/dev/full) could not be written, so records may be missing in it although their WRITE was successful: "))
+        };
+        assert_eq!(told(written(b"AB")), Some(true));
+        assert_eq!(told(written(b"AB")), None);
+        crate::keyed::forget_unsaved();
+        assert_eq!(told(written(b"AB")), Some(true));
+        crate::keyed::forget_unsaved();
+        assert_eq!(written(&[b'A'; 9000]), ((DISK_FULL, OK), None));
+        assert_eq!(FileRules::default().status(Err(ErrorKind::StorageFull.into())), *b"34");
+    }
+
+    /// [MF] A WRITE which is put on the disk (HRCDRHCDIR7D) and cannot be leaves nothing of its record, and the records before it stay, also those
+    /// which were written before it was turned on.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn what_cannot_be_put_through_is_taken_back_hrcdrhcdir7d() {
+        let folder = std::env::temp_dir().join(format!("cobaltite-through-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("data");
+        std::fs::write(&path, b"old").unwrap();
+        let rules = FileRules { has_micro_focus_statuses: true, ..FileRules::default() };
+        let mut f = SequentialFile::new(Organization::Fixed, 3, rules);
+        assert_eq!((f.open(&path, OpenMode::Extend), f.write(b"one", None)), (OK, OK));
+        assert_eq!(std::fs::read(&path).unwrap(), b"old");
+        f.put_through(true);
+        assert_eq!(std::fs::read(&path).unwrap(), b"oldone");
+        assert_eq!(f.write(b"two", None), OK);
+        assert_eq!(std::fs::read(&path).unwrap(), b"oldonetwo");
+        // As a disk which takes only some of the bytes.
+        std::fs::write(&path, b"oldonetwoth").unwrap();
+        assert_eq!(f.through(DISK_FULL), DISK_FULL);
+        assert_eq!(std::fs::read(&path).unwrap(), b"oldonetwo");
+        assert_eq!((f.write(b"new", None), f.close()), (OK, OK));
+        assert_eq!(std::fs::read(&path).unwrap(), b"oldonetwonew");
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    /// [MF] After a WRITE which was taken back so (HRCDRHCDIR7D) the printer is where it was: LINAGE-COUNTER is as before, and CLOSE has no line to end.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_line_which_was_taken_back_is_not_ended_hrcdrhcdir7d() {
+        let full = Path::new("/dev/full");
+        let opened = || {
+            let rules = FileRules { has_micro_focus_statuses: true, ..FileRules::default() };
+            let mut f = SequentialFile::new(Organization::Print, 2, rules);
+            assert_eq!(f.open(full, OpenMode::Output), OK);
+            f.put_through(true);
+            f
+        };
+        let mut f = opened();
+        assert_eq!((f.write(b"AB", Some((Advance::Lines(1), false))), f.close()), (DISK_FULL, OK));
+        let mut f = opened();
+        let page = Page { lines: 5, footing: None, top: 1, bottom: 0 };
+        assert_eq!(f.start_page(page), OK);
+        assert_eq!(f.write_on_page(b"AB", Some((Advance::Lines(2), false)), page).status, DISK_FULL);
+        assert_eq!((f.line(), f.close()), (1, OK));
+    }
+
     /// A file on a device: the records read are those which are given, and those written are taken.
     #[test]
     fn files_on_devices() {
@@ -2436,6 +2888,7 @@ mod tests {
         assert_eq!((status_bytes(BROKEN_PIPE), status_text(BROKEN_PIPE)), ([b'9', 0x2A], "9/042".to_string()));
         assert_eq!((status_bytes(FILE_LOCKED), status_text(FILE_LOCKED)), ([b'9', 0x41], "9/065".to_string()));
         assert_eq!((status_bytes(RECORD_LOCKED), status_text(RECORD_LOCKED)), ([b'9', 0x44], "9/068".to_string()));
+        assert_eq!((status_bytes(DISK_FULL), status_text(DISK_FULL)), ([b'9', 7], "9/007".to_string()));
         assert_eq!((status_bytes(OK), status_text(*b"35")), (*b"00", "35".to_string()));
     }
 

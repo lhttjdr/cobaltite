@@ -1584,3 +1584,36 @@ What the form without a level sets is told for the levels 10 and 11 only.
   - Up to level 11 index and pointer items are not affected (lrpdf9). No page of these books names object references with `INITIALIZE`: the point [UDI072](../unspecified-behaviour.md#registered-points).
   - The web in English, Japanese and Chinese (Bing, Google, Yahoo! JAPAN) gave the pages of Server Express 5.1, Studio Enterprise Edition 6.0 SP2 and 2.1 and later, and none of the levels up to 11 or of level 13.
 - `MF"3"` "changes behavior of ALPHABETIC test to include lower-case, provided ANS85 is on. MF"n", n>3, includes MF"3"" (compatibility-guide-90 of COBOL for UNIX for HP MPE/iX). The later pages of `ANS85`, the default, let lower case be alphabetic without a condition on the level (cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1, rhcdir18 of REUZE Developer 6.0d, HRCDRHCDIR18 of 2.1 to 11.0). The later manual counts, so only `--dialect MF:1` and `MF:2` leave it out.
+
+<a id="mf-full-disk"></a>
+## Micro Focus: the file status of a full disk
+
+The status is 9/007: the character `9` and the binary number 7. It holds for every organization, and for `ANS85` as for `NOANS85`. 34 is not the status of a full disk.
+
+- "So, rather than return a generic file status, this COBOL system returns an extended file status of 9/007 … meaning "disk full"", and "When using ANSI'74 or ANSI'85 file status codes, the run-time system returns extended file status codes if the extended file status code is more specific". The same in:
+  - COBOL for UNIX for HP MPE/iX: system-reference-2-62; compatibility-guide-7 has "a hexadecimal value of X3907", where IBM/370 has 30.
+  - Object COBOL 4.1 (fhstat, fhscod) and 4.1.20 for UNIX (fhscod).
+  - Net Express 3.0 and 3.1 (fhfsta), Server Express 1.0 and 2.0 (fhfsta, fhscod) and 4.0 SP2 (fhfsta), REUZE Developer 6.0d (fhfsta).
+  - Visual COBOL 2.3 Update 2 to 11.0 and Enterprise Developer 11.0 in Japanese (BKFHFHFSTAS008), Visual COBOL 11.0 and 12.0 and Enterprise Developer 12.0 in English (hfq1742952287070).
+- The run-time error is COBRT007, "Disk space exhausted" (HRERRHRERR09 of 2.3 Update 2 to 11.0, rjv1742951691955 of 12.0). It can be trapped, but the program must then do a `STOP RUN`.
+- Without a `FILE STATUS` item the run-time system "displays an error number and aborts the program" (fhfsta, fhstat).
+- Organization: these pages name none. The chapter of the code tables in the MPE/iX books (system-reference-2-63) says that a code holds for any organization and access mode unless told otherwise.
+- Statement: the example is a `WRITE`. The status item is set after `OPEN`, `CLOSE`, `READ`, `WRITE`, `REWRITE`, `START` and `DELETE` (fhfsta). No page has another status for a full disk at `REWRITE` or `CLOSE`.
+- 34 is for a sequential file written "beyond the externally defined boundaries", and 24 the same for relative and indexed files (HRFLRHFSTA01, HRLHLPDF613U906 and U907). Object COBOL 4.1 (fhscod) lists 34 beside RT194, "File size too large".
+
+Conversions, which are asked for by `CONVERTSTATUS` or `COBFSTATCONV` (BKFHFHFSTAS007, HRFLRHEXFH0V):
+
+- Microsoft COBOL V2 (`msstat`): 24 and 34, both "Disk space full" (HRFLRHFSTA03; fhscod of Object COBOL 4.1).
+- RM/COBOL (`rmstat`, `FILETYPE"21"`): the tables have no row for 9/007 (BKCGCGRMSCS003, fhscod, system-reference-2-63).
+- IBM (`hoststat`): no table. compatibility-guide-7 names 30 for IBM/370, not what `hoststat` gives.
+
+Unbuffered writes, which decide the statement that tells of the full disk:
+
+- `WRITETHRU=ON` of the file handler: "Ensure that all modifications are flushed to disk before the completion of each operation that updates the file"; `OFF`, the default: "Flush modifications later" (fhcnfg of Server Express 2.0). HRFLRHEXFH26 of 2.3 Update 2 and 11.0 and yza1742952086742 of 12.0 have "Write out all modifications to disk immediately". So with `ON` the failure belongs to the `WRITE`, `REWRITE` or `DELETE` itself.
+- The directive `WRITETHROUGH` (`WRITETHRU`): "every write operation goes to the disk file straight away". It needs `CALLFH`, the default is `NOWRITETHROUGH`, and `$SET` around a `SELECT` gives it to single files (HRCDRHCDIR7D of 2.1 to 11.0, deo1742953124871 of 12.0; cyadir of Object COBOL 4.2).
+- No page names a file status together with either.
+
+Searched without result:
+
+- All HTML pages of `reference/micro-focus` for a full disk, in English and Japanese. No page of the copies here of COBOL 3.2 and 4.0.5, Personal COBOL 1.1, Net Express 4.0 to 5.1 and Server Express 2.2 SP1 and 5.0 to 6.0 names 9/007. The PDFs were not searched.
+- The web in English and Japanese: Google, DuckDuckGo and Yahoo! JAPAN gave the pages above; Bing asked for a captcha once and answered two other queries with the same pages. An article of the Micro Focus support site has the title "Job is failing with error code: 9/007" with "Disk space exhausted"; it was not opened. Pages of others which give 34 for a full disk are on IBM or on COBOL in general.

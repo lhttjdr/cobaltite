@@ -653,6 +653,11 @@ impl Program {
         self.assigned.iter().find(|(n, _)| Rc::ptr_eq(n, node)).map_or(&self.settings, |(_, settings)| settings)
     }
 
+    /// The settings where this SELECT begins, for the directives which count for single files: see [`Program::assigned`].
+    pub fn settings_of_select(&self, select: &Rc<Tree>) -> &Settings {
+        select.child_named("selectClause").map_or(&self.settings, |clause| self.settings_of_assigned(&clause))
+    }
+
     /// An item's name with that of the items and the file containing it, for
     /// display: `A OF B OF C`.
     pub fn qualified_name(&self, item: ItemId) -> String {

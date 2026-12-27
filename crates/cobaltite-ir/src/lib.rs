@@ -418,9 +418,11 @@ pub struct File {
     /// AUTOLOCK or FILESHARE of Micro Focus (HRCDRHCDIR1F, HRCDRHCDIR36), LOCKING with MS (HRLHLHDMSO01U913), or LOCK MODE and SHARING
     /// (HRLHLHPDF209), see `one_path` in cobaltite-runtime.
     pub shares_file: Option<cobaltite_runtime::one_path::Shares>,
-    /// [MF] How a relative or indexed file locks its records, in the versions which have the files of one run unit see that (HRFLRHEXFH1W); see
+    /// [MF] How a file which is not line sequential locks its records, in the versions which have the files of one run unit see that (HRFLRHEXFH1W); see
     /// `record_locks` in cobaltite-runtime.
     pub record_locks: Option<cobaltite_runtime::record_locks::RecordLocks>,
+    /// [MF] WRITETHROUGH (HRCDRHCDIR7D): each change is on the disk before its statement has ended.
+    pub writes_through: bool,
     /// Whether the platform of the rules is Windows, or UNIX; `None` if they do not tell it. LINE SEQUENTIAL files of
     /// Micro Focus end their lines by it (BKFHFHORGSS005), see `FileRules::windows` in cobaltite-runtime.
     pub windows: Option<bool>,

@@ -183,7 +183,7 @@ why = "the item is PIC X(65), as in level 10, the oldest level whose pages tell 
 name = "unspecified.files.shared-without-lock-mode"
 class = "unknown"
 scope = "MF"
-what = "what a READ locks in a relative or indexed file open I-O which only SHARING lets others have, without LOCK MODE IS MANUAL or AUTOMATIC, AUTOLOCK, FILESHARE, RM or MS"
+what = "what a READ locks in a record sequential, relative or indexed file open I-O which only SHARING lets others have, without LOCK MODE IS MANUAL or AUTOMATIC, AUTOLOCK, FILESHARE, RM or MS"
 searched = "docs/evidence/README.md#mf-record-locks: HRLHLHPDFB03 and HRLHLHPDF611 of Visual COBOL 2.3 Update 2 tell what is locked by the LOCK MODE clause, HRLHLHPDFA07 and BKFHFHSHAFS002 let such a file be shared, HRLHLHPDF209 tells the default of the clause for a file without SHARING, and that SHARING tells whether record locks have an effect, and HRLHLHCPRO01U019 has them in effect with READ ONLY and ALL OTHER; none tells what a READ locks here"
 values = ["no-locks"]
 

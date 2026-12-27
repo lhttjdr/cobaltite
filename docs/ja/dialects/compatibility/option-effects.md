@@ -275,13 +275,14 @@
 - Micro Focus の `DEFAULTBYTE"n"`（HRCDRHCDIR2L）：作業場所節の `VALUE` のない各バイト（任意の `USAGE` の数字と指標も含む）と、`FDCLEAR` があるときの `WRITE` 後のレコード領域の各バイトは、バイト `n`（0 から 254）をそのまま使います。データの文字セットには関係しません。ページは EBCDIC の空白に `DEFAULTBYTE"64"` を挙げています。既定は `DEFAULTBYTE"32"` で、`"0"` ではデータは `LOW-VALUES` になります。規則 `run.data-without-value` はこのバイトを数値として受け付けます。
 - Micro Focus の `DISPLAY-AT"fore back"`（GUID-3EEF8A6D）：`AT`（または位置を指定する他の指定）があり、`FOREGROUND-COLOR` も `BACKGROUND-COLOR` もない `DISPLAY` と `ACCEPT` は、この 2 つの色（0 から 15）を取ります。両方を指定したものはそのままです。位置のない文と画面節の項目は変わりません。片方だけを指定したものは、そのとき他方を指令から取るのかをページが述べていないため拒否します。既定の `NODISPLAY-AT` で元に戻ります。
 - Micro Focus の `AUTOLOCK`、`WRITELOCK`、その 2 つを合わせた `FILESHARE`、`DETECTLOCK`、`RETRYLOCK`（HRCDRHCDIR1F、HRCDRHCDIR7C、HRCDRHCDIR36、HRCDRHCDIR2N、HRCDRHCDIR5P）は、実行単位の 2 つのファイルが 1 つのパスを開くときに意味を持ちます。[1 つのパスで開いた 2 つの Micro Focus ファイル](execution.md#1-つのパスで開いた-2-つの-micro-focus-ファイル)と [Micro Focus のレコードのロック](execution.md#micro-focus-のレコードのロック)を参照。1 度だけ開いているファイルでは何も変えません。
+- Micro Focus の `WRITETHROUGH` または `WRITETHRU`（HRCDRHCDIR7D、12.0 の deo1742953124871）：各 `WRITE`、`REWRITE`、`DELETE` は、終わる前に変更をディスクに書き、書けなければその文自身が状態を返します。それより後の `SELECT` のファイルに効き、2 つの `SELECT` の間の `$SET` でも指定できます。[ディスクへの直接の書き込み](execution.md#writing-through)を参照してください。
 - Micro Focus で効果なしとして受け付けるもの：
   - `GNTLITLINKSTD`（32 ビット x86 の `.gnt` ファイルでの呼び出し規約 8、GUID-941DC9BB、HRCDRHCDIR0H）。
   - `FCDALIGN`（`SYSIN`、`SYSOUT`、`SYSPUNCH` の FCD の境界合わせ、GUID-333747C2）。
   - デフォルトの `EBC-COL-SEQ"1"` と `SORTTYPE"DFSORT"`（GUID-AFB39961、GUID-F509BF2B）。
   - `DISPLAY-PICU`（GUID-D7ABC936、8.0 から）。Micro Focus に 6.0 からある `PIC U` 項目は拒否するため（[そこ](national-dbcs.md#utf-8-items-of-micro-focus)を参照）。
   - デフォルトの `METHODDEFAULT"reference"`、`NOCHECKREFMOD`、`NOMAINFRAME-FLOATING-POINT`、`NOFCDCAT`。
-  - `WRITETHROUGH`（HRCDRHCDIR7D）はシステムのバッファーを通さずに書き込み、それはクラッシュのときにしか分かりません。
+
   - `P64` と `NOP64` は受け付けます（上の Micro Focus のアドレスを参照）。
 - 拒否するもの：
   - `EBC-COL-SEQ"2"`（`MFCODESET` が設定するコードセット表の順序）。
