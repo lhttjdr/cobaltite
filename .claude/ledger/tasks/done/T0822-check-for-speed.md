@@ -1,7 +1,7 @@
 ---
 id: T0822
 title: AI loop - "check --for" on a project of 64 programs takes 50 s (run) and 146 s (run, compile, java) against 2 s of plain check
-state: blocked
+state: merged
 priority: high
 owner: runtime-engineer
 size: M
@@ -11,10 +11,10 @@ worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0817-check-refusals
 branch: t0817-check-refusals
 depends: [T0817]
 claims: [apps/cobaltite-cli/src/{refusals,run,java,json,main}.rs, apps/cobaltite-cli/tests/check_for.rs, crates/cobaltite-java/src/lib.rs, crates/cobaltite-semantics/src/inherited.rs, docs/using/json.md, docs/ai/ai-loop.md]
-commits: [3777580ae]
+commits: [3777580ae, f69f57e76]
 started: 2026-12-27 11:10
-actual_min: 37
-updated: 2026-12-27 11:47
+actual_min: 55
+updated: 2026-12-27 14:08
 ---
 
 ## Brief
@@ -24,6 +24,7 @@ updated: 2026-12-27 11:47
 ## Time
 
 - 2026-12-27 11:10 → 2026-12-27 11:47 runtime-engineer (37 min)
+- 2026-12-27 13:19 → 2026-12-27 13:37 runtime-engineer (18 min, on EC2)
 
 ## Log
 
@@ -32,6 +33,9 @@ updated: 2026-12-27 11:47
 - 2026-12-27 11:20 runtime-engineer: measured first (64 x 3,000 lines, load about 850): read 60 s, analyse 13, lower 11, merge and back-end check 6; java did the first three again (84 s).
 - 2026-12-27 11:47 runtime-engineer: committed 3777580ae.
 - 2026-12-27 11:56 runtime-engineer: finding of the review corrected, untested (needs EC2; T0822-review.patch): `tell_reached` before both `continue`s of `each_lowered`; plain check lost them in the same way (`semantic_of`), corrected too. Test `accepted_in_a_file_which_cannot_be_parsed_usq052_guid_776f3add` (check, --for, run; --jobs 1 against 3). Time is in T0827.
+- 2026-12-27 13:37 runtime-engineer: f69f57e76 is the merge of d093b7ca9 with the finding of the review in it (one commit, as both touch run.rs and check_for.rs). The source of the new test was still parsed (`IF ( ( .` is skipped as water); it has a second program now which is not. Green: workspace check 0 warnings; cli check_for 18, json, unspecified, input, compile, unit_test, two_runs, lint*, semantics, project, unit tests; semantics; java lib, objects, mixed_sources; manual_pages, docs_contents.
+
+- 2026-12-27 14:56 pm: merged with batch 287, main 2e8aa757f.
 
 ## Result
 

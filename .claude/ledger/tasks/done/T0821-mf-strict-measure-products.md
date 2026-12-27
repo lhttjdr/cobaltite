@@ -1,17 +1,18 @@
 ---
 id: T0821
 title: Micro Focus strict mode - measure 2.1, 2.2U2, 2.3, 2.3U1, 3.0, 6.0, 8.0 and 10.0 by themselves; PROPERTY with AS under NOPRESERVECASE
-state: running
+state: merged
 priority: high
 owner: grammar-engineer
 size: M
 estimate_h: 1.2
-progress: 75
+actual_min: 44
+progress: 100
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0487-mf-gaps
 branch: t0487-mf-gaps
 depends: [T0490]
 claims: [strict marks of Micro Focus, tests/diagrams]
-commits: []
+commits: [af5a276e7, d90a81abe]
 ---
 
 ## Brief
@@ -22,6 +23,8 @@ These versions share a level with a newer product and may take what it added wit
 
 - 2026-12-27 11:09 → 11:19 grammar-engineer (interrupted by T0490)
 - 2026-12-27 11:36 → 11:50 grammar-engineer (code first)
+- 2026-12-27 13:04 → 13:09 grammar-engineer (return of the review)
+- 2026-12-27 13:19 → 13:34 grammar-engineer (runs)
 
 ## Log
 
@@ -40,7 +43,21 @@ These versions share a level with a newer product and may take what it added wit
     5. `COBALTITE_GOLDEN=full cargo test --locked --no-fail-fast --release -p cobaltite-cli --test golden -- --nocapture`.
   - Then two commits: PROPERTY with AS under NOPRESERVECASE; the products.
 
+- 2026-12-27 13:09 grammar-engineer: the three points of the review are done, code first; blocked, needs EC2 (the same five runs as above). Not compiled.
+  - Constructor: the rules constructorBody and constructorStart are gone, a constructor has methodBody (GUID-AD6B1202); 2 known: lines in GUID-123C80FB at 2.1, 16, 17, 2.2U2 (their text is by the generator, to confirm).
+  - COUNT IN after OCCURS: PREXML in the mark; test at 12, 16, 5.0, 8.0, 9.0 and MF, and reported without it at 5.0 and 8.0.
+  - DATE-AND-TIME, DAY-AND-TIME: MF>=2.3U1; known: only MF:2.3U1, MF:18, MF:3.0.
+  - Pins predicted anew: 2.1 850/262, 16 846/273, 2.3 660/253, the others as before.
+  - main 91fe02e7a is in by fast-forward, no conflict; branch t0487-mf-gaps is at 91fe02e7a with the work uncommitted. The patch is against 91fe02e7a. Its text on SHARING WITH READ ONLY follows: not from 4.0 on.
+  - Stashes of this task, to drop after the commit: "T0821 before main 91fe02e7a" (stash@{0}) and "WIP on t0487-mf-gaps: 55e0d872c".
+
+- 2026-12-27 13:34 grammar-engineer: the five runs are green on 91fe02e7a (logs ~/logs/T0821-*.log). Diagrams: 0 gaps in all 17 versions; two predicted check counts corrected (2.1 and 2.2: 845). Overview regenerated. grammars, kg, parser, semantics, graph, rules manual_pages and docs_contents: 55/55 binaries; interp all ok; workspace check 0 warnings; golden full 0 of 971 files differ. NIST and java not run (batch). target/tmp and target/release removed; the two stashes of the task dropped.
+
+- 2026-12-27 14:56 pm: merged with batch 287, main 2e8aa757f.
+
 ## Result
+
+Each version from 2.1 to 12.0 is its own dialect in the measurement and has no gap, so strict mode is ✔ from 2.1 on (note 4). PROPERTY with AS is taken with NOPRESERVECASE.
 
 ### Review
 

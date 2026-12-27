@@ -1,18 +1,18 @@
 ---
 id: T0812
 title: Pro*COBOL - SQLCHECK=SEMANTICS looks up a qualifier in the whole statement, not by scope (false report); lint.sql.host-length asks the schema for the owner of SCOTT.EMP
-state: blocked
+state: merged
 priority: high
 owner: procobol-engineer
 size: S
 estimate_h: 0.6
-actual_min: 14
-progress: 85
+actual_min: 21
+progress: 100
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0805-sql-joins
 branch: t0805-sql-joins
 depends: [T0810]
 claims: [objections in pro_cobol/semantics.rs, lint.sql.host-length]
-commits: [9ea9b2154]
+commits: [9ea9b2154, 7bd8efb6d]
 ---
 
 ## Brief
@@ -23,14 +23,19 @@ Three defects. `tables_of` in cobaltite-lint/src/rules/sql.rs needs the `OWN_COL
 
 - 2026-12-27 10:50 → 10:59 procobol-engineer
 - 2026-12-27 11:41 → 11:46 procobol-engineer (after the review)
+- 2026-12-27 13:20 → 13:48 procobol-engineer (runs on the box, shared by four tasks, a quarter booked on each)
 
 ## Log
+
+- 2026-12-27 13:48 procobol-engineer: committed as 7bd8efb6d, the merge of main 91fe02e7a with T0812, T0818, T0820 and T0826.  Runs (~/logs/t0820-*.log): parser, grammars, graph, semantics, lint, description, runtime, interp 2700 passed and 2 failed (dialects.rs), after the corrections parser, grammars, lint, description 603/0; golden full 0 differ; java sql and manual_pages 355/0; cli graph 69/0 with manual_pages; workspace check 0 warnings; diagram overview unchanged; Oracle, AL32UTF8 and JA16SJIS: with_host_variables_with_the_database 2/2, usq051 6/6, blank_padded (T0767) 1/1, an_index_... 1/1. Not run: whole Oracle suite, NIST, full suite; graph, semantics, interp and golden not again after the last corrections (strict mode only).
 
 - 2026-12-27 11:58 procobol-engineer: blocked, needs EC2. fixes of the review written, not compiled. C:/Users/lhttjdr/.cobaltite/patches/T0812.patch. Uncommitted in the worktree on 53c050ca5; the patches stack in the order T0812, T0818, T0826, T0820 (each is the difference to the one before; checked with git apply). Decisive test: sqlcheck_semantics_of_pro_cobol (dialects). Tests to run (one run for all four, scratchpad run5.sh and ora5.sh have the commands): cargo check --locked --workspace --tests; cargo test --locked --no-fail-fast -p cobaltite-parser -p cobaltite-grammars -p cobaltite-graph -p cobaltite-semantics -p cobaltite-lint -p cobaltite-description -p cobaltite-interp; -p cobaltite-java --test sql; -p cobaltite-cli --test graph --test lint; -p cobaltite-rules --test manual_pages; COBALTITE_GOLDEN=full --release -p cobaltite-cli --test golden.
 
 - 2026-12-27 08:45 pm: created from the report of T0810.
 
 - 2026-12-27 10:59 procobol-engineer: committed as 9ea9b2154 on d98490e96. On the box (~/logs/t0812-*.log): workspace check 0 warnings; parser dialects 182/0, cobaltite-lint and cli lint green, manual_pages 3/0; Oracle host_length_with_the_database green. Golden, NIST, whole Oracle suite, full suite: not run (no grammar change).
+
+- 2026-12-27 14:56 pm: merged with batch 287, main 2e8aa757f.
 
 ## Result
 

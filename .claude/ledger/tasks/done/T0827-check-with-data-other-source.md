@@ -1,19 +1,19 @@
 ---
 id: T0827
 title: check says "ITEM is not defined" for an item a class gets by WITH DATA from another source, run accepts it
-state: running
+state: merged
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.4
-actual_min: 11
+actual_min: 23
 started: 2026-12-27 11:48
-progress: 85
+progress: 100
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0817-check-refusals
 branch: t0817-check-refusals
 depends: [T0822]
 claims: [name check of inherited data in check.rs]
-commits: []
+commits: [e1dfc5323]
 ---
 
 ## Brief
@@ -23,6 +23,7 @@ Report of T0822. Plain `check` reads each file alone; when the superclass with t
 ## Time
 - 2026-12-27 11:48 → 2026-12-27 11:56 runtime-engineer (8 min, with the merge and the finding of T0822)
 - 2026-12-27 13:01 → 2026-12-27 13:04 runtime-engineer (3 min)
+- 2026-12-27 13:37 → 2026-12-27 13:49 runtime-engineer (12 min, on EC2)
 
 ## Log
 
@@ -31,18 +32,11 @@ Report of T0822. Plain `check` reads each file alone; when the superclass with t
 - 2026-12-27 11:56 runtime-engineer: written, nothing compiled or tested: needs EC2. Decided: check takes the other class in any order and from the whole project; not found is a warning (compiling may have made its files), private data is an error; run keeps its order.
 - 2026-12-27 13:04 runtime-engineer: findings of the review done, untested, needs EC2; T0827.patch is new (on T0822-review.patch). `lint::File` keeps only `Copied` (places, no tree). `source_of`: given sources, then the project; several in one step, an unreadable source, the same source and a circle each have a text of their own at CLASS-ID, as a warning. Tests: `several_sources_have_the_class_11_3_2_1`, `the_class_cannot_be_used_15_2_1`, `what_cannot_be_inherited_hrlhlhooxt02`. The runs under Result hold.
 
+- 2026-12-27 14:56 pm: merged with batch 287, main 2e8aa757f.
+
 ## Result
 
-Worktree, uncommitted (merge of d093b7ca9 in progress on 3777580ae). Patches in C:/Users/lhttjdr/.cobaltite/patches, one on the other: T0822-merge-d093b7ca9.patch (on 3777580ae), T0822-review.patch, T0827.patch.
-
-Runs left on the box, in the worktree:
-
-- `cargo check --locked --workspace --tests`, 0 warnings.
-- `-p cobaltite-cli --test with_data --test check_for --test json --test unspecified --test input --test compile --test unit_test --test two_runs`, `--test lint` (or the file which has lint), and the unit tests of the binary.
-- `-p cobaltite-semantics`; `-p cobaltite-interp --test objects --test pcw`; `-p cobaltite-java --test objects --test mixed_sources`.
-- `-p cobaltite-rules --test manual_pages --test docs_contents`.
-- With the batch: golden full, NIST, full suite.
-
+Commit e1dfc5323 on f69f57e76. Green: workspace check 0 warnings; cli with_data 8, check_for, json, unspecified, input, compile, unit_test, two_runs, lint*, unit tests; semantics; interp objects, pcw; java objects, mixed_sources; manual_pages, docs_contents. One test source corrected: its CLASS-ID line was longer than column 72, so WITH DATA was cut off. Speed: see T0828. With the batch: golden full, NIST, full suite.
 
 ### Review
 
@@ -67,5 +61,18 @@ Small:
 
 Not run: any test.
 
+
+2026-12-27 13:05 cobol-reviewer, second look at the new T0827.patch, by reading only, nothing compiled: **PASS**, once it compiles and its tests pass.
+
+- Finding 1 closed: `lint::File` keeps only `Copied`, a set of places; no tree leaves its thread.
+- Finding 2 closed: the given sources come first, then the project; several in one step are named at CLASS-ID and none is taken. Tests of both, in both orders, and of one file given twice.
+- Unreadable superclass, the class in the same source, and a circle each have their own text and test. The circle comes out right from either end, and the mark kept for a source does not depend on which one is checked first.
+- The refusals without a test in check have one now (CLASS-CONTROL, 17.3, no OBJECT paragraph, WORKING-STORAGE).
+- To watch on the box, as only a run tells: that the broken source in `the_class_cannot_be_used_15_2_1` really does not parse, and `$SET OOCTRL(+W)` in `what_cannot_be_inherited_hrlhlhooxt02`.
+- Small, can wait: every source with a CLASS-ID in the step is now parsed, on the main thread, to see whether several have the class. With `--project`, one file with WITH DATA in a project of many classes gets slower; measure it once. json.md (en, zh, ja) names only "not found" and "cannot be inherited" for the ID; the other causes are in oo-micro-focus.md.
+
+Not run: any test.
+
 ## Notes for others
 - A file with WITH DATA is parsed twice by check on threads, the second time on the main thread, one after the other.
+- 2026-12-27 13:05 pm: second look PASS; waits for the box. json.md (en, zh, ja) should list the new causes for the id: with T0828. Measure --project with many classes once.

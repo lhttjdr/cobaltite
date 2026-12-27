@@ -1,18 +1,18 @@
 ---
 id: T0783
 title: PL/SQL interpreter - a call of an overloaded procedure with an element of a RAW table gives a false PLS-00306
-state: running
+state: ready-to-merge
 priority: medium
 owner: procobol-engineer
 size: S
 estimate_h: 1.0
-actual_min: 70
+actual_min: 85
 progress: 95
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0686-given-tables
 branch: t0752-java-block-tables
 depends: [T0752]
 claims: [PL/SQL interpreter overload resolution]
-commits: [a07a38591]
+commits: [a07a38591, 495eb5a46]
 ---
 
 ## Brief
@@ -31,6 +31,10 @@ The PL/SQL interpreter refuses the call (PLS-00306), Oracle Database takes it. T
 
 - 2026-12-27 09:31 → 11:35 procobol-engineer (50 min, share of one session with T0767, T0784, T0795, T0808)
 
+- 2026-12-27 11:38 → 12:00, 13:01 → 13:20 procobol-engineer (share of one session with T0783, T0819, T0823, T0824, T0825)
+
+- 2026-12-27 13:20 → 14:00 procobol-engineer (share of one session with T0783, T0819, T0823, T0824, T0825)
+
 ## Log
 
 - 2026-12-27 02:46 pm: created from the report of T0752.
@@ -46,6 +50,10 @@ The PL/SQL interpreter refuses the call (PLS-00306), Oracle Database takes it. T
 - 2026-12-27 08:28 procobol-engineer: `target_text` gives NULL; both patches refreshed and checked in order; not compiled or run. Blocked: needs EC2.
 
 - 2026-12-27 11:35 procobol-engineer: measured at both databases, the choice of overloads rewritten by it, committed (a07a38591); green, Oracle included.
+
+- 2026-12-27 13:20 procobol-engineer: both returned points written: `patches/T0783-choice.patch` on 57f0f7121 (with the two small points of T0795). Not compiled or run. Needs EC2.
+
+- 2026-12-27 14:00 procobol-engineer: points of the review of 13:23 done, in `patches/T0783-four-2.patch`.
 
 ## Result
 
@@ -64,6 +72,19 @@ Open, by reading only:
 - A parameter of CHAR has a length of 1: P('abc') for P(X CHAR) would be ORA-06502.
 - An argument whose type the interpreter does not know (CASE) finds no overload: a false PLS-00306.
 - A text with overloads of CLOB and NUMBER chooses NUMBER.
+
+### The choice of overloads, second version (T0783-choice.patch), for the review
+
+Patches on e5ef8fc37: `patches/T0783-four-2.patch` (T0783, T0823, T0825, T0819 as one commit), then `patches/T0824-2.patch`.
+
+- Measured at Oracle Database Free 23.26.4, AL32UTF8 and JA16SJIS alike (probes `patches/T0783-probe-8/9/12.sql`): nineteen types alone and in pairs, three and four overloads, two numeric parameters (120 pairs, 100 calls each), three overloads with two parameters (644). The files in tests/measured and tests/overloads.rs have all.
+- The order of the manual holds (LR 19, ch. 8, "Formal Parameters that Differ Only in Numeric Data Type"): P(1d) with NUMBER and BINARY_DOUBLE chooses BINARY_DOUBLE. The rule is in the comment of `resolve_overload` and in plsql.md (en, zh, ja).
+- By analogy before, measured now: TIMESTAMP WITH LOCAL TIME ZONE, INTERVAL YEAR TO MONTH, NCLOB, NVARCHAR2.
+- Refused, with a case each: a CASE of a BOOLEAN and a number; a function whose numeric type was not measured, where it decides.
+- Not measured, and said in the docs: records, collections, cursor variables.
+- T0795: the length of an argument from one stored subprogram to another (sessions.rs); no PLS-00306 of its own beside another error (a case).
+
+To run: `cargo check --locked --workspace --tests`; `-p cobaltite-plsql`; `-p cobaltite-interp --test sql`; Oracle: the test of `-p cobaltite-description` which runs the cases of cobaltite-plsql at both databases; `-p cobaltite-rules --test manual_pages`.
 
 ### The choice of overloads (a07a38591), for the review
 
@@ -137,6 +158,34 @@ PLS-00363 of NULL: the text is not measured. PLS-00438 shows NULL with a blank b
 2. **plsql.md (en, zh, ja) says of the choice that "The manual has only" the data type family and PLS-00307.** It has the order of the numeric types too (the section above). Correct it, and say what holds for types outside the thirteen; now it is silent.
 
 In order: the tables are complete for what they name (117 rows of 17 arguments, 630 of 49, counted by the test), and described in the three languages alike; `not_yet` in tests/overloads.rs lets through only the conversions which are refused; the rule in `resolve_overload` agrees with the text. Not measured, and not said: three or more overloads.
+
+### Review of the choice, second round
+
+2026-12-27 13:23 cobaltite-reviewer, patches/T0783-choice.patch on 57f0f7121, by reading; no cargo. The rule of `fit` and `resolve_overload`, written again in a script, agrees with all 61,830 measured calls of the four tables. **RETURNED**, two small points.
+
+The two points of the last round are closed: BINARY_FLOAT, BINARY_DOUBLE, TIMESTAMP WITH LOCAL TIME ZONE, INTERVAL YEAR TO MONTH, NVARCHAR2 and NCLOB are measured and in the tables; three and four overloads too; plsql.md (en, zh, ja) has the order of the manual and says what holds for other types. The two small points of T0795 are done.
+
+1. **NULL beside a numeric argument is not measured, and the code does not do what its comment says.** The comment of `resolve_overload` has PLS-00307 "with NULL for an argument in which they differ". `fit(Null, _)` has rank 0 everywhere, so the other argument chooses: with `P(X NUMBER, Y PLS_INTEGER)` and `P(X PLS_INTEGER, Y NUMBER)`, `P(NULL, 1)` runs the first; with (NUMBER, NUMBER) and (PLS_INTEGER, PLS_INTEGER) the second. Two-parameter tables have no NULL. Measure both calls at both databases, add a case, and correct the code or the comment; plsql.md says nothing of it.
+2. The refusal "a CASE of a number and a DATE whose first result was not measured in PLS-00616" has no test at its place. Add one, or make it an internal error if no program reaches it.
+
+To say in the report and the docs, no reason to return: an overloaded name with PLS_INTEGER and NUMBER is now refused for a function such as SIGN, ROUND, INSTR or NVL; it ran before.
+
+### After the review of 13:23
+
+- NULL is left out of the choice of the numeric type: 60 of the measured calls had a false PLS-00307 (overloads-null.txt, both databases). The comment says it.
+- The numeric types of 1458 expressions with functions are measured (overloads-functions.txt); 52 stay refused: arithmetic with a CLOB, math of binary numbers, NVL and the like with NULL.
+- PLS-00616 of a number and a DATE is measured for every first result; what is left is an internal error no program reaches.
+- Also right now: `EXTRACT(YEAR FROM TRUNC(D))` gave a false PLS-00306; PLS-00307 of BITAND of an integer and a binary number.
+
+### Found by the runs at Oracle (14:00 to 14:25)
+
+- A parameter OUT of a record gets the initial values of its fields, and an associative array OUT is empty (before: a false refusal or ORA-06531); cases in records.toml.
+
+- 14:34: committed as 495eb5a46 in t0752-java-block-tables; related tests green. The full cli oracle at the final code is due in round 288.
+
+### Review of 495eb5a46 (2026-12-27 14:37): PASS, on condition of round 288
+
+By reading only. The points of 13:23 are closed: NULL arguments and PLS-00616 are measured, functions are measured with 52 calls not done yet, and OUT records have a case in records.toml.
 
 ## Notes for others
 - 2026-12-27 08:01 pm: paused at 04:41 by the usage limit; begun work is in the worktree.

@@ -105,6 +105,12 @@ stale: check with `pgrep` before trusting them.
 
 
 
+
+
+
+
+
+
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
 
 
@@ -115,6 +121,8 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-25 20:47 T0559 procobol-engineer used ~12 min (check touched crates + workspace --tests 0 warnings; interp sql 210/210, java sql 239/239 after fix, description 58+13, rules manual_pages 3/3; oracle-test.sh task slot KEEP=1: description 72+13, cli oracle 34/34, oracle_sjis 8/8; target/tmp removed; box left up)
 - 2026-12-25 20:20 merge agent batch 270 rerun (merge-1225s + T0552 fix 1dc84b773 + T0539/T0554 60c2d2c1a) used ~17 min: GREEN. T0539 conflicts: odbc.rs trait (both methods sets), options.rs Default (target_postgresql + cursor_type/concurrency fields), todo.md / compat note 19 en/zh/ja (not-yet list: stored procedures, host tables, WHERE CURRENT OF in dynamic SQL, INIT, Java; prefixes sentence and DESCRIBE forms kept), openesql.md en/zh/ja (HEAD list + WHERE CURRENT OF in dynamic SQL); registry unchanged by T0539 (332 points, USQ 50, inventory 567). fm4: checks 0 warnings x3, 261 binaries 3629/0, golden full 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 72+13+0+33+8=126 merge slot (wait 0), mq 13+8=21, total 705 s; main 5b64b76ce pushed; worktree, branch, w/merge-1225s removed; merge-warm kept; box left up; also removed w/t0539, t0540, t0552, t0555 (merged, idle)
 ## Log
+- 2026-12-27 14:33 grammar-engineer: T0441 used ~25 min (check, related crates, golden full after the full test of batch 287); target/tmp and target/release deleted, box left up
+- 2026-12-27 14:10 grammar-engineer: T0441 parser tests (diagrams, dialects), 9 short runs 13:37 to 14:06, not registered under In use while running; target/tmp of w/t0487-mf-gaps removed; box left up
 - 2026-12-27 10:38 grammar-engineer: T0489 review fixes (rules, parser diagrams; about 2 min); box left up, own folder t0490 removed
 - 2026-12-26 16:42 T0656 T0662 procobol-engineer used ~26 min (review fix e28405ca3; Oracle slot task), target/tmp deleted, box left up
 - 2026-12-26 16:12 T0653 T0626 T0569 T0526 T0656 T0662 procobol-engineer used ~99 min (Oracle slot task): check workspace --tests 0 warnings; Oracle suite 93/93, 13/13, 53/53, sjis 8/8; java 294/294; commit e91c17a99; target/tmp deleted, box left up
@@ -816,3 +824,13 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-27 11:36 grammar-engineer T0490 (return): done with the box (11:09 to 11:36); 3ba52b6b3, related tests green; T0821 interrupted; box left up.
 - 2026-12-27 11:38 procobol-engineer T0812 T0818: done with the box (10:50 to 11:36); 9ea9b2154 53c050ca5, related tests, golden full and two Oracle tests green; target/tmp and target/release removed; box left up.
 - 2026-12-27 13:02 pm: the box stopped itself between 12:01 and 13:00 (idle, all agents cut off by the usage limit at about 12:01); found stopped at 13:00. Approval of 09:29 used up. Full test of d093b7ca9 green but one test, 91fe02e7a corrects it. To remove at the next start: the links ~/standard-85/w/* except merge-warm and gui.  Round: 09:30 to about 12:12, 2.7 h, about 4 USD, CPU 63 %.
+- 2026-12-27 13:14 pm: the user approved one start (at most 3 h, 3-6 USD) for batch 287, 17 tasks. The box starts when T0828, T0829/T0830, T0783 and T0823-T0825/T0819 are written.
+- 2026-12-27 13:19 pm: box up 13:19 (approved 13:14: at most 3 h, 3-6 USD) for batch 287. Cap 16:19.
+- 2026-12-27 13:34 T0821 grammar-engineer used from 13:19 (five runs green; target/tmp and target/release removed; box left up)
+- 2026-12-27 13:48 procobol-engineer T0812 T0818 T0820 T0826: done with the box (13:20 to 13:48); 7bd8efb6d, related tests, golden full and the Oracle tests at both sets green; target/tmp and target/release removed; box left up.
+- 2026-12-27 14:08 runtime-engineer T0822 T0827 T0828: done with the box (13:19 to 14:08); f69f57e76 e1dfc5323 584a6344f cf6d1123d, related tests green; target/tmp and target/release removed; box left up.
+- 2026-12-27 14:35 procobol-engineer T0783 T0819 T0823 T0824 T0825: done with the box (13:20 to 14:35); 495eb5a46, 0104b7374; target/tmp removed; the Oracle containers of the task slot left up.
+- 2026-12-27 14:47 procobol-engineer T0840: done with the box (SQL scripts only, 14:46); output in patches/T0840-probe-1-*.txt.
+- 2026-12-27 14:56 merge-tester T0832: done with the box (13:20 to 14:56); batch 287 pushed (2e8aa757f), two full tests (1844 s, 1354 s); my folders removed, merge-warm kept; box left up.
+- 2026-12-27 14:59 runtime-engineer T0839: done with the box (14:15 to 14:59); related tests green, output compared and speed measured; not committed (second review); target/tmp and /dev/shm/t0839 removed; box left up.
+- 2026-12-27 15:01 pm: box down. Round of batch 287: 13:19 to 15:01, 1.7 h, about 2.6 USD, CPU 55 %. The approval of 13:14 is used up. Links in ~/standard-85/w removed, merge-warm kept.

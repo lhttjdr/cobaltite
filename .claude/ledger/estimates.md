@@ -779,3 +779,13 @@ Retro:
 - Two of three full tests were red by a test and not by the product (a statement left in the shared pool of Oracle; a wait of 200 ms on a loaded machine). From now: reviewers ask of each new test whether it holds on a second run at the same database and on a loaded machine.
 - Main 56246a6e8 was red on GitHub's Windows machine (T0829), which no run here had shown. From now: lock and file tests are run on this workstation too, before the push, when a batch changes them.
 - Strict-mode tasks: use 0.3 x the raw guess; review of a mark needs the examples of the manuals of the versions it excludes.
+
+### Batch 287 (2026-12-27 14:56, main 2e8aa757f)
+
+12 tasks closed: 7.7 h estimated, 6.4 h actual, ratio 0.83; median factor 0.70, median |factor - 1| 0.38 (batches 284 to 286: 0.56). Per task: tasks/done/.
+Over the estimate: T0818 2.42 (three review rounds about where NULL may stand), T0832 1.30 (second full test).
+Box: 13:19 to 15:01, 1.7 h, Spot 1.38 USD an hour, about 2.6 USD with tax (approved: 3 h, 3-6 USD). CPU 55 % on average; 18 to 41 % until 13:50, 62 to 92 % from 14:00.
+Retro:
+- The first full test was red by a rule about the structure of the policy questions (`no_new_questions_for_the_dialect`), which the author had not run. From now: whoever adds or moves a policy point runs `-p cobaltite-rules` whole before committing.
+- GitHub's Windows machine stopped a test at its own limit of 600 s, because programs were compiled while a file was held (T0843). From now: a test with a time limit does its slow preparation before the limit starts.
+- The first 23 minutes of the round had the CPU at about 30 %: patches were still being corrected after the reviews. From now: the start is asked for when all patches of the round have passed their review.
