@@ -10,11 +10,11 @@ binds = [{ type = "text" }, { type = "text" }]
 gives = [{ value = "[abc][abc  ][abc]" }, { value = "abcabc" }]
 
 [[case]]
-name = "a CLOB which is NULL or EMPTY_CLOB is NULL as a text; a temporary one which is empty fills a CHAR with blanks"
+name = "a CLOB which is NULL or EMPTY_CLOB() is NULL as a text; a temporary one which is empty fills a CHAR with blanks"
 manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
-block = "DECLARE L CLOB; C CHAR(5) := 'x'; V VARCHAR2(5) := 'x'; PROCEDURE P(X CHAR) IS BEGIN :3 := '[' || X || ']' || LENGTH(X); END; PROCEDURE O(X OUT CHAR) IS BEGIN X := L; END; FUNCTION G(X CLOB) RETURN CHAR IS BEGIN RETURN X; END; BEGIN C := L; V := L; :1 := '[' || C || V || ']'; DBMS_LOB.CREATETEMPORARY(L, TRUE); C := L; V := L; :2 := '[' || C || V || ']'; P(L); C := NULL; O(C); :4 := '[' || C || ']'; C := NULL; C := G(L); :5 := '[' || C || ']'; END;"
-binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
-gives = [{ value = "[]" }, { value = "[]" }, { value = "[     ]" }, { value = "[     ]" }, { value = "[     ]" }]
+block = "DECLARE L CLOB; C CHAR(5) := 'x'; V VARCHAR2(5) := 'x'; PROCEDURE P(X CHAR) IS BEGIN :3 := '[' || X || ']' || LENGTH(X); END; PROCEDURE O(X OUT CHAR) IS BEGIN X := L; END; FUNCTION G(X CLOB) RETURN CHAR IS BEGIN RETURN X; END; BEGIN C := L; V := L; :1 := '[' || C || V || ']'; DBMS_LOB.CREATETEMPORARY(L, TRUE); C := L; V := L; :2 := '[' || C || V || ']'; P(L); C := NULL; O(C); :4 := '[' || C || ']'; C := NULL; C := G(L); :5 := '[' || C || ']'; L := EMPTY_CLOB(); C := L; V := 'x'; V := L; :6 := '[' || C || V || ']'; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "[]" }, { value = "[]" }, { value = "[     ]" }, { value = "[     ]" }, { value = "[     ]" }, { value = "[]" }]
 
 [[case]]
 name = "a CLOB in an initial value, a constant, a field, an element, the value of a function and a bind variable"

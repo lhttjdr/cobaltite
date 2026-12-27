@@ -81,10 +81,10 @@ fn casts_of_numbers_as_measured() {
         let [ty, expression, measured] = parts[..] else { panic!("{line}") };
         let head = format!("DECLARE {declarations} BEGIN {statements} :1 := CAST(");
         let here = result(&format!("{head}{expression} AS {ty}); END;"), head.len() + 1);
-        // Not done yet: the functions of STANDARD of a CLOB and of the value of a binary number, and an infinite NUMBER.
+        // Not done yet: the functions of STANDARD of a CLOB but LENGTH and INSTR, and an infinite NUMBER.
         let not_done = here.starts_with("refused: ")
             && !measured.starts_with("!00382")
-            && (expression.contains("(L") && here.contains("a LOB as text") || expression == "SIGN(F)" && here.contains("SIGN of a BINARY_FLOAT or a BINARY_DOUBLE") || expression == "'-1e126'" && here.contains("beyond the range of NUMBER"));
+            && (expression.contains("(L") && here.contains("a LOB as text") || expression == "'-1e126'" && here.contains("beyond the range of NUMBER"));
         if not_done {
             refused += 1;
         } else if here != measured {
@@ -92,7 +92,7 @@ fn casts_of_numbers_as_measured() {
         }
     }
     assert!(wrong.is_empty(), "{} of {count}:\n{}", wrong.len(), wrong.join("\n"));
-    assert_eq!((count, refused), (2484, 81));
+    assert_eq!((count, refused), (2484, 56));
 }
 
 /// What the refusal of a CAST says where Oracle keeps its digits in some cases only.
@@ -499,7 +499,7 @@ fn casts_which_were_not_measured_are_refused() {
         ("", "CAST('7' AS POSITIVEN)"),
         ("", "CAST('7' AS SIMPLE_FLOAT)"),
         ("", "CAST('7' AS NCLOB)"),
-        ("V CLOB := '7';", "CAST(V AS DATE)"),
+        ("V NCLOB := '7';", "CAST(V AS DATE)"),
         ("V TIMESTAMP := TIMESTAMP '2020-01-02 03:04:05';", "CAST(V AS PLS_INTEGER)"),
         ("", "CAST(1.5d AS VARCHAR2)"),
         ("", "CAST(1.5f AS BOOLEAN)"),

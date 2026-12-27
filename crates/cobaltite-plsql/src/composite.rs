@@ -863,13 +863,12 @@ impl<'a> Checker<'_, '_, 'a> {
                         return false;
                     }
                 }
-                let element = c.element.family();
                 for a in arguments {
                     let v = match &a.kind {
                         ExprKind::Association { value, .. } => &**value,
                         _ => a,
                     };
-                    if family_of(self.m, v).is_some_and(|f| !assignable(f, element)) && !(gives_boolean_cast(v) && takes_boolean_cast(&c.element)) {
+                    if unassignable(self.m, v, &c.element) && !(gives_boolean_cast(v) && takes_boolean_cast(&c.element)) {
                         self.refuse(format!("a value of another type in a constructor of {}, whose error was not measured", name.text));
                         return false;
                     }

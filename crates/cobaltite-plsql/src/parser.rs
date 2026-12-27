@@ -1573,6 +1573,23 @@ fn power(&mut self) -> Parsed<Expr> {
         Ok(Expr { kind: ExprKind::Extract { field, value: Box::new(value) }, at, parentheses: Vec::new() })
     }
 
+    /// Whether the parentheses after the name here have an AS of their own, which no call of a subprogram has.
+    fn has_as_in_arguments(&self) -> bool {
+        let mut depth = 0;
+        for t in &self.tokens[self.at + 1..] {
+            match &t.kind {
+                Kind::Symbol("(") => depth += 1,
+                Kind::Symbol(")") => depth -= 1,
+                Kind::Word(w) if w == "AS" && depth == 1 => return true,
+                _ => {}
+            }
+            if depth == 0 {
+                return false;
+            }
+        }
+        false
+    }
+
     /// CAST ( expr AS type_name ) (SQL Language Reference 23, ch. 7, CAST). In PL/SQL the
     /// type_name has no length, precision or scale (measured on Oracle Database Free 23.26.4:
     /// CAST(123 AS VARCHAR2(10)) is PLS-00103 at the parenthesis).
@@ -1747,6 +1764,8 @@ fn power(&mut self) -> Parsed<Expr> {
             Kind::Word(w) if w == "CASE" => return self.case_expression(),
             Kind::Word(w) if w == "EXTRACT" && matches!(self.peek_at(1), Kind::Symbol("(")) => return self.extract_expression(),
             Kind::Word(w) if w == "CAST" && matches!(self.peek_at(1), Kind::Symbol("(")) => return self.cast_expression(),
+            // TREAT ( expr AS type ) and VALIDATE_CONVERSION ( expr AS type_name ) (SQL Language Reference 19, ch. 7).
+            Kind::Word(w) if ["TREAT", "VALIDATE_CONVERSION"].contains(&w.as_str()) && self.has_as_in_arguments() => return self.not_yet(&format!("the function {w}")),
             Kind::Word(w) if ["DATE", "TIMESTAMP", "INTERVAL"].contains(&w.as_str()) && matches!(self.peek_at(1), Kind::Text { .. }) => {
                 return self.datetime_literal()
             }

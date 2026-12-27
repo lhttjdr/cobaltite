@@ -1,0 +1,852 @@
+# ||, LENGTH, INSTR, EMPTY_CLOB and TO_CLOB of a CLOB (SQL Language Reference 19, ch. 4, Concatenation Operator, and ch. 7), and where
+# the CLOB of || goes. What the pages leave open is refused.
+
+[[case]]
+name = "|| with a CLOB is a CLOB of the characters of both, on either side"
+manual = "SQL Language Reference 19, ch. 4, Concatenation Operator"
+block = "DECLARE C CLOB := 'abc'; D CLOB; V VARCHAR2(20); BEGIN C := C || 'def' || 12; D := 'x' || C; V := D || D; :1 := C; :2 := D; :3 := V; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "abcdef12" }, { value = "xabcdef12" }, { value = "xabcdef12xabcdef12" }]
+
+[[case]]
+name = "a NULL beside || leaves the other operand; two are NULL"
+manual = "SQL Language Reference 19, ch. 4, Concatenation Operator: null can result only from the concatenation of two null strings"
+block = "DECLARE C CLOB; D CLOB; BEGIN D := C || 'x'; :1 := D; :2 := DBMS_LOB.GETLENGTH(C || 'xy'); D := C || NULL; :3 := CASE WHEN D IS NULL THEN 'null' ELSE 'not' END; C := 'a'; :4 := NULL || C; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "x" }, { value = "2" }, { value = "null" }, { value = "a" }]
+
+[[case]]
+name = "the CLOB of || can be longer than a VARCHAR2"
+manual = "SQL Language Reference 19, ch. 4, Concatenation Operator"
+block = "DECLARE C CLOB := RPAD('a', 32767, 'a'); BEGIN C := C || C || 'b'; :1 := LENGTH(C); :2 := INSTR(C, 'b'); :3 := DBMS_LOB.GETLENGTH(C); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "65535" }, { value = "65535" }, { value = "65535" }]
+
+[[case]]
+name = "the blanks of a CHAR beside a CLOB stay"
+manual = "SQL Language Reference 19, ch. 4, Concatenation Operator: trailing blanks are preserved"
+block = "DECLARE C CLOB := 'a'; H CHAR(3) := 'b'; BEGIN C := C || H || 'c'; :1 := C; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "ab  c" }]
+
+[[case]]
+name = "|| makes a new CLOB: its operands and their copies stay as they are"
+manual = "SQL Language Reference 19, ch. 4, Concatenation Operator: the result is a temporary CLOB"
+block = "DECLARE C CLOB := 'a'; D CLOB := C; BEGIN DBMS_LOB.OPEN(C, 1); D := C || 'b'; :1 := DBMS_LOB.ISOPEN(D); DBMS_LOB.WRITEAPPEND(D, 1, 'c'); :2 := C; :3 := D; DBMS_LOB.CLOSE(C); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "0" }, { value = "a" }, { value = "abc" }]
+
+[[case]]
+name = "a CLOB of || in DBMS_OUTPUT.PUT_LINE, and as the buffer and the pattern of DBMS_LOB"
+manual = "LR 19, ch. 9, Example 9-16"
+block = "DECLARE C CLOB := 'bc'; D CLOB := 'x'; V VARCHAR2(20); S INTEGER; BEGIN DBMS_OUTPUT.ENABLE; DBMS_OUTPUT.PUT_LINE('a' || C); DBMS_OUTPUT.GET_LINE(V, S); :1 := V; DBMS_LOB.WRITEAPPEND(D, 3, C || 'd'); :2 := D; :3 := DBMS_LOB.INSTR(D, 'b' || SUBSTR('cd', 1, 1)); :4 := DBMS_LOB.INSTR(D, C || 'd'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "abc" }, { value = "xbcd" }, { value = "2" }, { value = "2" }]
+
+[[case]]
+name = "LENGTH of a CLOB and an NCLOB is in characters, and NULL of NULL"
+manual = "SQL Language Reference 19, ch. 7, LENGTH"
+block = "DECLARE C CLOB := 'banana'; J CLOB := 'ああ'; Q NCLOB := 'abc'; E CLOB; BEGIN :1 := LENGTH(C); :2 := LENGTH(J); :3 := LENGTH(Q); :4 := LENGTH(E); :5 := LENGTH(C || J); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "6" }, { value = "2" }, { value = "3" }, {}, { value = "8" }]
+
+[[case]]
+name = "INSTR of a CLOB, forward and backward"
+manual = "SQL Language Reference 19, ch. 7, INSTR"
+block = "DECLARE C CLOB := 'banana'; BEGIN :1 := INSTR(C, 'an'); :2 := INSTR(C, 'an', 3); :3 := INSTR(C, 'an', 1, 2); :4 := INSTR(C, 'an', -1); :5 := INSTR(C, 'a', -1, 2); :6 := INSTR(C, 'x'); :7 := INSTR(C, 'a', 7); :8 := INSTR(C, 'a', 1, 4); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "2" }, { value = "4" }, { value = "4" }, { value = "4" }, { value = "4" }, { value = "0" }, { value = "0" }, { value = "0" }]
+
+[[case]]
+name = "the substring of INSTR can be a CLOB"
+manual = "SQL Language Reference 19, ch. 7, INSTR"
+block = "DECLARE C CLOB := 'banana'; P CLOB := 'nan'; Q NCLOB := 'na'; BEGIN :1 := INSTR('banana', P); :2 := INSTR(C, P); :3 := INSTR(C, Q, -1); :4 := INSTR(Q, 'a'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "3" }, { value = "3" }, { value = "5" }, { value = "2" }]
+
+[[case]]
+name = "a comparison and a function of a CLOB by way of a VARCHAR2, as the guide has it"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE C CLOB := 'abc'; V VARCHAR2(32767); BEGIN V := C; IF V = 'abc' THEN :1 := UPPER(V); END IF; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "ABC" }]
+
+[[case]]
+name = "another function of a text of a CLOB is not done yet"
+manual = "SQL Language Reference 19, ch. 7, UPPER"
+block = "DECLARE C CLOB := 'abc'; BEGIN :1 := UPPER(C); END;"
+binds = [{ type = "text" }]
+refused = "a LOB as text"
+
+[[case]]
+name = "a CLOB of a CASE beside || is refused where the type of the CASE is not known"
+manual = "SQL Language Reference 19, ch. 4, Concatenation Operator"
+block = "DECLARE C CLOB := 'abc'; BEGIN C := CASE WHEN 1 = 1 THEN C ELSE 'x' END || 'd'; :1 := C; END;"
+binds = [{ type = "text" }]
+refused = "a CLOB beside || which is no variable, no value of a function and no other ||"
+
+[[case]]
+name = "a BLOB beside || is PLS-00306"
+manual = "SQL Language Reference 19, ch. 4, Concatenation Operator; the error measured"
+block = "DECLARE B BLOB := HEXTORAW('41'); C CLOB; BEGIN C := B || 'd'; :1 := C; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 54:", "PLS-00306: wrong number or types of arguments in call to '||'", "..."]
+
+[[case]]
+name = "a freed CLOB beside || is ORA-22275"
+manual = "SQL Language Reference 19, ch. 4, Concatenation Operator; the error measured"
+block = "DECLARE C CLOB := 'abc'; BEGIN DBMS_LOB.FREETEMPORARY(C); C := C || 'd'; :1 := C; END;"
+binds = [{ type = "text" }]
+error = 22275
+message = ["ORA-22275: invalid LOB locator specified", "..."]
+
+[[case]]
+name = "an empty CLOB beside || with nothing is an empty CLOB"
+manual = "SQL Language Reference 19, ch. 4, Concatenation Operator; measured"
+block = "DECLARE C CLOB; BEGIN DBMS_LOB.CREATETEMPORARY(C, TRUE); C := C || ''; :1 := CASE WHEN C IS NULL THEN 'null' ELSE 'not null' END || DBMS_LOB.GETLENGTH(C); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "not null0" }]
+
+[[case]]
+name = "LENGTH of an empty CLOB is 0"
+manual = "SQL Language Reference 19, ch. 7, LENGTH; measured"
+block = "DECLARE C CLOB; BEGIN DBMS_LOB.CREATETEMPORARY(C, TRUE); :1 := LENGTH(C); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "0" }]
+
+[[case]]
+name = "LENGTH of a freed CLOB is ORA-22275"
+manual = "SQL Language Reference 19, ch. 7, LENGTH; the error measured"
+block = "DECLARE C CLOB := 'abc'; BEGIN DBMS_LOB.FREETEMPORARY(C); :1 := LENGTH(C); END;"
+binds = [{ type = "text" }]
+error = 22275
+message = ["ORA-22275: invalid LOB locator specified", "..."]
+
+[[case]]
+name = "LENGTH of a CLOB counts a character beyond U+FFFF as two"
+manual = "SQL Language Reference 19, ch. 7, LENGTH; measured"
+block = "DECLARE C CLOB := 'a😀'; BEGIN :1 := LENGTH(C); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "3" }]
+
+[[case]]
+name = "LENGTH of a BLOB is its bytes"
+manual = "SQL Language Reference 19, ch. 7, LENGTH; measured"
+block = "DECLARE B BLOB := HEXTORAW('41'); BEGIN :1 := LENGTH(B); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "1" }]
+
+[[case]]
+name = "INSTR of a CLOB from the position 0 is 0"
+manual = "SQL Language Reference 19, ch. 7, INSTR: position is a nonzero integer; measured"
+block = "DECLARE C CLOB := 'abc'; BEGIN :1 := INSTR(C, 'a', 0); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "0" }]
+
+[[case]]
+name = "INSTR of a CLOB for the occurrence 0 is ORA-01428"
+manual = "SQL Language Reference 19, ch. 7, INSTR: occurrence must be positive; the error measured"
+block = "DECLARE C CLOB := 'abc'; BEGIN :1 := INSTR(C, 'a', 1, 0); END;"
+binds = [{ type = "text" }]
+error = 1428
+message = ["ORA-01428: Argument 0 is out of range.", "..."]
+
+[[case]]
+name = "INSTR of a CLOB with a substring which is NULL is NULL"
+manual = "SQL Language Reference 19, ch. 7, INSTR; measured"
+block = "DECLARE C CLOB := 'abc'; BEGIN :1 := INSTR(C, NULL); END;"
+binds = [{ type = "text" }]
+gives = [{}]
+
+[[case]]
+name = "|| with an NCLOB is an NCLOB, on either side and with a CLOB"
+manual = "SQL Language Reference 19, ch. 7, CONCAT: CONCAT(CLOB, NCLOB), CONCAT(NCLOB, NCHAR), CONCAT(NCLOB, CHAR) and CONCAT(NCHAR, CLOB) return NCLOB"
+block = "DECLARE C CLOB := 'c'; Q NCLOB := 'q'; BEGIN :1 := CAST(Q || 'd' AS NVARCHAR2); :2 := CAST('d' || Q AS NVARCHAR2); :3 := CAST(C || Q AS NVARCHAR2); Q := Q || C || 1; :4 := Q; C := Q || C; :5 := C; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "qd" }, { value = "dq" }, { value = "cq" }, { value = "qc1" }, { value = "qc1c" }]
+
+[[case]]
+name = "a national text beside || with a CLOB or an NCLOB gives an NCLOB, and an NCHAR keeps its blanks"
+manual = "SQL Language Reference 19, ch. 7, CONCAT: CONCAT(CLOB, NCLOB), CONCAT(NCLOB, NCHAR), CONCAT(NCLOB, CHAR) and CONCAT(NCHAR, CLOB) return NCLOB"
+block = "DECLARE C CLOB := 'c'; Q NCLOB := 'q'; N NVARCHAR2(5) := 'n'; H NCHAR(3) := 'h'; BEGIN :1 := CAST(C || N AS NVARCHAR2); :2 := CAST(H || C AS NVARCHAR2); :3 := CAST(Q || N AS NVARCHAR2); C := C || UPPER(N); :4 := C; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "cn" }, { value = "h  c" }, { value = "qn" }, { value = "cN" }]
+
+[[case]]
+name = "a CLOB which is NULL beside || leaves a text, which goes where a text goes"
+manual = "SQL Language Reference 19, ch. 4, Concatenation Operator: null can result only from the concatenation of two null strings"
+block = "DECLARE C CLOB; V VARCHAR2(20); BEGIN :1 := UPPER(C || 'x'); IF C || 'x' = 'x' AND 'y' > C || 'x' THEN :2 := 'compared'; END IF; IF C || 'x' LIKE 'x%' AND C || 'x' IN ('y', 'x') AND C || 'x' BETWEEN 'w' AND 'y' THEN :3 := 'in'; END IF; :4 := CASE C || 'x' WHEN 'x' THEN 'case' END; :5 := CAST(C || 'n' AS NVARCHAR2); EXECUTE IMMEDIATE C || 'BEGIN :V := ''run''; END;' USING OUT V; :6 := V; RAISE_APPLICATION_ERROR(-20001, C || 'x'); EXCEPTION WHEN OTHERS THEN :7 := SQLERRM; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "X" }, { value = "compared" }, { value = "in" }, { value = "case" }, { value = "n" }, { value = "run" }, { value = "ORA-20001: x" }]
+
+[[case]]
+name = "a CLOB as a dynamic block of EXECUTE IMMEDIATE"
+manual = "LR 19, ch. 14, EXECUTE IMMEDIATE Statement: its type must be either CHAR, VARCHAR2, or CLOB"
+block = "DECLARE C CLOB := 'BEGIN :V := '; V VARCHAR2(20); BEGIN C := C || '''a''; END;'; EXECUTE IMMEDIATE C USING OUT V; :1 := V; EXECUTE IMMEDIATE C || RPAD(' ', 32767) || ' ' USING OUT V; :2 := V; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "a" }, { value = "a" }]
+
+[[case]]
+name = "an NCLOB as dynamic SQL"
+manual = "LR 19, ch. 14, EXECUTE IMMEDIATE Statement; measured"
+block = "DECLARE Q NCLOB := 'BEGIN :V := 1; END;'; V NUMBER; BEGIN EXECUTE IMMEDIATE Q USING OUT V; :1 := V; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "1" }]
+
+[[case]]
+name = "a freed CLOB as dynamic SQL is ORA-22275"
+manual = "LR 19, ch. 14, EXECUTE IMMEDIATE Statement; the error measured"
+block = "DECLARE C CLOB := 'BEGIN NULL; END;'; BEGIN DBMS_LOB.FREETEMPORARY(C); EXECUTE IMMEDIATE C; END;"
+error = 22275
+message = ["ORA-22275: invalid LOB locator specified", "..."]
+
+[[case]]
+name = "a CLOB as the message of RAISE_APPLICATION_ERROR"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; LR 19, ch. 11, RAISE_APPLICATION_ERROR Procedure"
+block = "DECLARE C CLOB := 'abc'; BEGIN RAISE_APPLICATION_ERROR(-20001, C || 'd'); EXCEPTION WHEN OTHERS THEN :1 := SQLERRM; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "ORA-20001: abcd" }]
+
+[[case]]
+name = "a CLOB as the error number of RAISE_APPLICATION_ERROR is PLS-00306"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '-20001'; BEGIN RAISE_APPLICATION_ERROR(C, 'x'); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 35:", "PLS-00306: wrong number or types of arguments in call to 'RAISE_APPLICATION_ERROR'", "..."]
+
+[[case]]
+name = "a CLOB for an element of a constructor which is a text or a CLOB, and for an iterand"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE TYPE T IS TABLE OF VARCHAR2(9); TYPE U IS TABLE OF CLOB; C CLOB := 'abc'; X T; Y U; BEGIN X := T(C, C || 'd'); Y := U(C, 'e'); :1 := X(1) || X(2); :2 := Y(1) || Y(2); FOR I VARCHAR2(9) IN C || 'f' LOOP :3 := I; END LOOP; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "abcabcd" }, { value = "abce" }, { value = "abcf" }]
+
+[[case]]
+name = "a comparison of a CLOB variable is not done yet, and is no error of the compilation"
+manual = "LR 19, ch. 3, Comparison Operators: Using CLOB values with comparison operators can create temporary LOB values"
+block = "DECLARE C CLOB := 'abc'; BEGIN IF C = 'abc' THEN :1 := 'x'; END IF; END;"
+binds = [{ type = "text" }]
+refused = "a CLOB or an NCLOB beside = (line 1, column 37)"
+
+[[case]]
+name = "the CLOB of || in a comparison is not done yet"
+manual = "LR 19, ch. 3, Comparison Operators: Using CLOB values with comparison operators can create temporary LOB values"
+block = "DECLARE C CLOB := 'abc'; BEGIN IF C || 'd' = 'abcd' THEN :1 := 'x'; END IF; END;"
+binds = [{ type = "text" }]
+refused = "a comparison of a CLOB or an NCLOB"
+
+[[case]]
+name = "a CLOB before IN is not done yet"
+manual = "LR 19, ch. 3, Comparison Operators: Using CLOB values with comparison operators can create temporary LOB values"
+block = "DECLARE C CLOB := 'abc'; BEGIN IF C IN ('abc') THEN :1 := 'x'; END IF; END;"
+binds = [{ type = "text" }]
+refused = "a comparison of a CLOB or an NCLOB"
+
+[[case]]
+name = "a CLOB in the list of IN is not done yet"
+manual = "LR 19, ch. 3, Comparison Operators: Using CLOB values with comparison operators can create temporary LOB values"
+block = "DECLARE C CLOB := 'abc'; BEGIN IF 'abc' IN ('x', C) THEN :1 := 'x'; END IF; END;"
+binds = [{ type = "text" }]
+refused = "a comparison of a CLOB or an NCLOB"
+
+[[case]]
+name = "a CLOB before BETWEEN is not done yet"
+manual = "LR 19, ch. 3, Comparison Operators: Using CLOB values with comparison operators can create temporary LOB values"
+block = "DECLARE C CLOB := 'abc'; BEGIN IF C BETWEEN 'a' AND 'b' THEN :1 := 'x'; END IF; END;"
+binds = [{ type = "text" }]
+refused = "a comparison of a CLOB or an NCLOB"
+
+[[case]]
+name = "a CLOB as a limit of BETWEEN is not done yet"
+manual = "LR 19, ch. 3, Comparison Operators: Using CLOB values with comparison operators can create temporary LOB values"
+block = "DECLARE C CLOB := 'abc'; BEGIN IF 'b' BETWEEN C AND 'c' THEN :1 := 'x'; END IF; END;"
+binds = [{ type = "text" }]
+refused = "a comparison of a CLOB or an NCLOB"
+
+[[case]]
+name = "a CLOB as the selector of a CASE is not done yet"
+manual = "LR 19, ch. 3, Comparison Operators: Using CLOB values with comparison operators can create temporary LOB values"
+block = "DECLARE C CLOB := 'abc'; BEGIN :1 := CASE C WHEN 'abc' THEN 'x' END; END;"
+binds = [{ type = "text" }]
+refused = "a comparison of a CLOB or an NCLOB"
+
+[[case]]
+name = "a CLOB before LIKE is not done yet"
+manual = "LR 19, ch. 3, LIKE Operator: compares a character, string, or CLOB value to a pattern"
+block = "DECLARE C CLOB := 'abc'; BEGIN IF C LIKE 'a%' THEN :1 := 'x'; END IF; END;"
+binds = [{ type = "text" }]
+refused = "LIKE of a CLOB or an NCLOB"
+
+[[case]]
+name = "a CLOB as the pattern of LIKE is not done yet"
+manual = "LR 19, ch. 3, LIKE Operator"
+block = "DECLARE C CLOB := 'a%'; BEGIN IF 'abc' LIKE C THEN :1 := 'x'; END IF; END;"
+binds = [{ type = "text" }]
+refused = "LIKE of a CLOB or an NCLOB"
+
+[[case]]
+name = "a CAST of the CLOB of || to a DATE is PLS-00382"
+manual = "SQL Language Reference 19, ch. 7, CAST; the error measured"
+block = "DECLARE C CLOB := '01-JAN-24'; BEGIN :1 := CAST(C || '' AS DATE); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 49:", "PLS-00382: expression is of wrong type", "..."]
+
+[[case]]
+name = "EMPTY_CLOB() and EMPTY_BLOB() are no NULL, and EMPTY_CLOB() is NULL as a text"
+manual = "SQL Language Reference 19, ch. 7, EMPTY_BLOB, EMPTY_CLOB: An empty LOB is not the same as a null LOB"
+block = "DECLARE C CLOB := EMPTY_CLOB(); Q NCLOB := EMPTY_CLOB(); B BLOB := EMPTY_BLOB(); V VARCHAR2(5) := 'x'; H CHAR(3) := 'x'; BEGIN :1 := CASE WHEN C IS NULL OR Q IS NULL OR B IS NULL THEN 'null' ELSE 'not' END; V := C; :2 := V; H := EMPTY_CLOB(); :3 := H; C := C || 'x'; :4 := C; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "not" }, {}, {}, { value = "x" }]
+
+[[case]]
+name = "EMPTY_CLOB with an argument is PLS-00306"
+manual = "SQL Language Reference 19, ch. 7, EMPTY_BLOB, EMPTY_CLOB"
+block = """
+DECLARE C CLOB;
+BEGIN
+  C := EMPTY_CLOB(1);
+END;"""
+error = 6550
+message = ["ORA-06550: line 3, column 8:", "PLS-00306: wrong number or types of arguments in call to 'EMPTY_CLOB'", "..."]
+
+[[case]]
+name = "EMPTY_CLOB without its parentheses is refused"
+manual = "SQL Language Reference 19, ch. 7, EMPTY_BLOB, EMPTY_CLOB; no page has it"
+block = "DECLARE C CLOB; BEGIN C := EMPTY_CLOB; END;"
+refused = "EMPTY_CLOB without parentheses (line 1, column 28). Write EMPTY_CLOB()"
+
+[[case]]
+name = "TO_CLOB, TO_NCLOB and TO_BLOB"
+manual = "SQL Language Reference 19, ch. 7, TO_CLOB (character), TO_NCLOB, TO_BLOB (raw); LR 19, ch. 9, Example 9-16"
+block = "DECLARE C CLOB := 'c'; Q NCLOB := 'q'; N NVARCHAR2(5) := 'n'; V VARCHAR2(5); B BLOB; W VARCHAR2(20); S INTEGER; BEGIN :1 := TO_CLOB('a') || TO_CLOB(C) || TO_CLOB(Q) || TO_CLOB(N); :2 := CAST(TO_NCLOB('a') || TO_NCLOB(C) AS NVARCHAR2); B := TO_BLOB(HEXTORAW('0AFF')); :3 := RAWTOHEX(DBMS_LOB.SUBSTR(TO_BLOB(B), 9, 1)); :4 := CASE WHEN TO_CLOB(V) IS NULL THEN 'null' ELSE 'not' END; DBMS_OUTPUT.ENABLE; DBMS_OUTPUT.PUT_LINE('x' || TO_CLOB('y')); DBMS_OUTPUT.GET_LINE(W, S); :5 := W; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "acqn" }, { value = "ac" }, { value = "0AFF" }, { value = "null" }, { value = "xy" }]
+
+[[case]]
+name = "TO_CLOB gives a new CLOB, which is as open as its argument"
+manual = "SQL Language Reference 19, ch. 7, TO_CLOB (character); the openness measured"
+block = "DECLARE C CLOB := 'c'; D CLOB; BEGIN DBMS_LOB.OPEN(C, 1); D := TO_CLOB(C); :1 := DBMS_LOB.ISOPEN(D); DBMS_LOB.WRITEAPPEND(D, 1, 'd'); :2 := C || '|' || D; DBMS_LOB.CLOSE(C); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "1" }, { value = "c|cd" }]
+
+[[case]]
+name = "TO_CLOB of an NCLOB, TO_NCLOB of a CLOB and TO_BLOB of a BLOB are not open, TO_NCLOB of an NCLOB is as open as it"
+manual = "SQL Language Reference 19, ch. 7, TO_CLOB (character), TO_NCLOB, TO_BLOB; the openness measured"
+block = "DECLARE C CLOB := 'c'; Q NCLOB := 'q'; B BLOB := HEXTORAW('41'); D CLOB; E NCLOB; F NCLOB; G BLOB; BEGIN DBMS_LOB.OPEN(C, 1); DBMS_LOB.OPEN(Q, 1); DBMS_LOB.OPEN(B, 1); D := TO_CLOB(Q); E := TO_NCLOB(C); F := TO_NCLOB(Q); G := TO_BLOB(B); :1 := DBMS_LOB.ISOPEN(D) || DBMS_LOB.ISOPEN(E) || DBMS_LOB.ISOPEN(F) || DBMS_LOB.ISOPEN(G); DBMS_LOB.CLOSE(C); DBMS_LOB.CLOSE(Q); DBMS_LOB.CLOSE(B); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "0010" }]
+
+[[case]]
+name = "TO_CLOB, TO_NCLOB and TO_BLOB of the literal NULL are NULL"
+manual = "SQL Language Reference 19, ch. 7, TO_CLOB (character), TO_NCLOB, TO_BLOB (raw); measured"
+block = "BEGIN :1 := CASE WHEN TO_CLOB(NULL) IS NULL AND TO_NCLOB(NULL) IS NULL AND TO_BLOB(NULL) IS NULL THEN 'null' END; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "null" }]
+
+[[case]]
+name = "TO_CLOB(B) is refused"
+manual = "SQL Language Reference 19, ch. 7, TO_CLOB (character), TO_CLOB (bfile|blob)"
+block = "DECLARE B BLOB := HEXTORAW('41'); C CLOB; BEGIN C := TO_CLOB(B); END;"
+refused = "TO_CLOB of a value of this type"
+
+[[case]]
+name = "TO_CLOB of a number, a DATE and a RAW, and TO_BLOB of a text"
+manual = "SQL Language Reference 19, ch. 7, TO_CLOB (character), TO_BLOB (raw); measured"
+block = "BEGIN :1 := TO_CLOB(12) || TO_NCLOB(3); :2 := TO_CLOB(DATE '2024-01-31'); :3 := TO_CLOB(HEXTORAW('0AFF')); :4 := RAWTOHEX(TO_BLOB('41')); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "123" }, { value = "31-JAN-24" }, { value = "0AFF" }, { value = "41" }]
+
+[[case]]
+name = "TO_CLOB of the locator of EMPTY_CLOB() is no NULL"
+manual = "SQL Language Reference 19, ch. 7, TO_CLOB (character); measured"
+block = "BEGIN :1 := CASE WHEN TO_CLOB(EMPTY_CLOB()) IS NULL THEN 'null' ELSE 'not null' END || LENGTH(TO_CLOB(EMPTY_CLOB())); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "not null0" }]
+
+[[case]]
+name = "TO_CLOB(B, 873) is refused"
+manual = "SQL Language Reference 19, ch. 7, TO_CLOB (character), TO_CLOB (bfile|blob)"
+block = "DECLARE B BLOB := HEXTORAW('41'); C CLOB; BEGIN C := TO_CLOB(B, 873); END;"
+refused = "TO_CLOB with a character set or a MIME type"
+
+[[case]]
+name = "TO_BLOB of a CLOB is PLS-00306"
+manual = "SQL Language Reference 19, ch. 7, TO_BLOB (raw); the error measured"
+block = "DECLARE C CLOB := '41'; B BLOB; BEGIN B := TO_BLOB(C); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 44:", "PLS-00306: wrong number or types of arguments in call to 'TO_BLOB'", "..."]
+
+[[case]]
+name = "BFILENAME is not done yet, and is no PLS-00201"
+manual = "LR 19, ch. 2, SQL Functions in PL/SQL Expressions; PL/SQL Users Guide 10.2, Table 2-4, Built-In Functions"
+block = "BEGIN :1 := CASE WHEN BFILENAME('D', 'f') IS NULL THEN 'null' END; END;"
+binds = [{ type = "text" }]
+refused = "the function BFILENAME (line 1, column 23)"
+
+[[case]]
+name = "CHARTOROWID is not done yet, and is no PLS-00201"
+manual = "LR 19, ch. 2, SQL Functions in PL/SQL Expressions; PL/SQL Users Guide 10.2, Table 2-4, Built-In Functions"
+block = "BEGIN :1 := CASE WHEN CHARTOROWID('x') IS NULL THEN 'null' END; END;"
+binds = [{ type = "text" }]
+refused = "the function CHARTOROWID (line 1, column 23)"
+
+[[case]]
+name = "CONVERT is not done yet, and is no PLS-00201"
+manual = "LR 19, ch. 2, SQL Functions in PL/SQL Expressions; PL/SQL Users Guide 10.2, Table 2-4, Built-In Functions"
+block = "BEGIN :1 := CASE WHEN CONVERT('x', 'UTF8') IS NULL THEN 'null' END; END;"
+binds = [{ type = "text" }]
+refused = "the function CONVERT (line 1, column 23)"
+
+[[case]]
+name = "NEW_TIME is not done yet, and is no PLS-00201"
+manual = "LR 19, ch. 2, SQL Functions in PL/SQL Expressions; PL/SQL Users Guide 10.2, Table 2-4, Built-In Functions"
+block = "BEGIN :1 := CASE WHEN NEW_TIME(SYSDATE, 'AST', 'PST') IS NULL THEN 'null' END; END;"
+binds = [{ type = "text" }]
+refused = "the function NEW_TIME (line 1, column 23)"
+
+[[case]]
+name = "NUMTODSINTERVAL is not done yet, and is no PLS-00201"
+manual = "LR 19, ch. 2, SQL Functions in PL/SQL Expressions; PL/SQL Users Guide 10.2, Table 2-4, Built-In Functions"
+block = "BEGIN :1 := CASE WHEN NUMTODSINTERVAL(1, 'DAY') IS NULL THEN 'null' END; END;"
+binds = [{ type = "text" }]
+refused = "the function NUMTODSINTERVAL (line 1, column 23)"
+
+[[case]]
+name = "NUMTOYMINTERVAL is not done yet, and is no PLS-00201"
+manual = "LR 19, ch. 2, SQL Functions in PL/SQL Expressions; PL/SQL Users Guide 10.2, Table 2-4, Built-In Functions"
+block = "BEGIN :1 := CASE WHEN NUMTOYMINTERVAL(1, 'YEAR') IS NULL THEN 'null' END; END;"
+binds = [{ type = "text" }]
+refused = "the function NUMTOYMINTERVAL (line 1, column 23)"
+
+[[case]]
+name = "RAWTONHEX is not done yet, and is no PLS-00201"
+manual = "LR 19, ch. 2, SQL Functions in PL/SQL Expressions; PL/SQL Users Guide 10.2, Table 2-4, Built-In Functions"
+block = "BEGIN :1 := CASE WHEN RAWTONHEX(HEXTORAW('41')) IS NULL THEN 'null' END; END;"
+binds = [{ type = "text" }]
+refused = "the function RAWTONHEX (line 1, column 23)"
+
+[[case]]
+name = "ROWIDTOCHAR is not done yet, and is no PLS-00201"
+manual = "LR 19, ch. 2, SQL Functions in PL/SQL Expressions; PL/SQL Users Guide 10.2, Table 2-4, Built-In Functions"
+block = "BEGIN :1 := CASE WHEN ROWIDTOCHAR(NULL) IS NULL THEN 'null' END; END;"
+binds = [{ type = "text" }]
+refused = "the function ROWIDTOCHAR (line 1, column 23)"
+
+[[case]]
+name = "ROWIDTONCHAR is not done yet, and is no PLS-00201"
+manual = "LR 19, ch. 2, SQL Functions in PL/SQL Expressions; SQL Language Reference 19, ch. 7, ROWIDTONCHAR"
+block = "BEGIN :1 := CASE WHEN ROWIDTONCHAR(NULL) IS NULL THEN 'null' END; END;"
+binds = [{ type = "text" }]
+refused = "the function ROWIDTONCHAR (line 1, column 23)"
+
+[[case]]
+name = "SCN_TO_TIMESTAMP is not done yet, and is no PLS-00201"
+manual = "LR 19, ch. 2, SQL Functions in PL/SQL Expressions; PL/SQL Users Guide 10.2, Table 2-4, Built-In Functions"
+block = "BEGIN :1 := CASE WHEN SCN_TO_TIMESTAMP(1) IS NULL THEN 'null' END; END;"
+binds = [{ type = "text" }]
+refused = "the function SCN_TO_TIMESTAMP (line 1, column 23)"
+
+[[case]]
+name = "TIMESTAMP_TO_SCN is not done yet, and is no PLS-00201"
+manual = "LR 19, ch. 2, SQL Functions in PL/SQL Expressions; PL/SQL Users Guide 10.2, Table 2-4, Built-In Functions"
+block = "BEGIN :1 := CASE WHEN TIMESTAMP_TO_SCN(SYSTIMESTAMP) IS NULL THEN 'null' END; END;"
+binds = [{ type = "text" }]
+refused = "the function TIMESTAMP_TO_SCN (line 1, column 23)"
+
+[[case]]
+name = "TO_DSINTERVAL is not done yet, and is no PLS-00201"
+manual = "LR 19, ch. 2, SQL Functions in PL/SQL Expressions; PL/SQL Users Guide 10.2, Table 2-4, Built-In Functions"
+block = "BEGIN :1 := CASE WHEN TO_DSINTERVAL('1 00:00:00') IS NULL THEN 'null' END; END;"
+binds = [{ type = "text" }]
+refused = "the function TO_DSINTERVAL (line 1, column 23)"
+
+[[case]]
+name = "TO_MULTI_BYTE is not done yet, and is no PLS-00201"
+manual = "LR 19, ch. 2, SQL Functions in PL/SQL Expressions; PL/SQL Users Guide 10.2, Table 2-4, Built-In Functions"
+block = "BEGIN :1 := CASE WHEN TO_MULTI_BYTE('x') IS NULL THEN 'null' END; END;"
+binds = [{ type = "text" }]
+refused = "the function TO_MULTI_BYTE (line 1, column 23)"
+
+[[case]]
+name = "TO_NCHAR is not done yet, and is no PLS-00201"
+manual = "LR 19, ch. 2, SQL Functions in PL/SQL Expressions; PL/SQL Users Guide 10.2, Table 2-4, Built-In Functions"
+block = "BEGIN :1 := CASE WHEN TO_NCHAR('x') IS NULL THEN 'null' END; END;"
+binds = [{ type = "text" }]
+refused = "the function TO_NCHAR (line 1, column 23)"
+
+[[case]]
+name = "TO_SINGLE_BYTE is not done yet, and is no PLS-00201"
+manual = "LR 19, ch. 2, SQL Functions in PL/SQL Expressions; PL/SQL Users Guide 10.2, Table 2-4, Built-In Functions"
+block = "BEGIN :1 := CASE WHEN TO_SINGLE_BYTE('x') IS NULL THEN 'null' END; END;"
+binds = [{ type = "text" }]
+refused = "the function TO_SINGLE_BYTE (line 1, column 23)"
+
+[[case]]
+name = "TO_TIMESTAMP_TZ is not done yet, and is no PLS-00201"
+manual = "LR 19, ch. 2, SQL Functions in PL/SQL Expressions; PL/SQL Users Guide 10.2, Table 2-4, Built-In Functions"
+block = "BEGIN :1 := CASE WHEN TO_TIMESTAMP_TZ('x') IS NULL THEN 'null' END; END;"
+binds = [{ type = "text" }]
+refused = "the function TO_TIMESTAMP_TZ (line 1, column 23)"
+
+[[case]]
+name = "TO_YMINTERVAL is not done yet, and is no PLS-00201"
+manual = "LR 19, ch. 2, SQL Functions in PL/SQL Expressions; PL/SQL Users Guide 10.2, Table 2-4, Built-In Functions"
+block = "BEGIN :1 := CASE WHEN TO_YMINTERVAL('1-0') IS NULL THEN 'null' END; END;"
+binds = [{ type = "text" }]
+refused = "the function TO_YMINTERVAL (line 1, column 23)"
+
+[[case]]
+name = "USERENV is not done yet, and is no PLS-00201"
+manual = "LR 19, ch. 2, SQL Functions in PL/SQL Expressions; PL/SQL Users Guide 10.2, Table 2-4, Built-In Functions"
+block = "BEGIN :1 := CASE WHEN USERENV('LANG') IS NULL THEN 'null' END; END;"
+binds = [{ type = "text" }]
+refused = "the function USERENV (line 1, column 23)"
+
+[[case]]
+name = "the CLOB of || into a NUMBER is PLS-00382"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; E CLOB; N NUMBER; I PLS_INTEGER; PROCEDURE P(X NUMBER) IS BEGIN NULL; END; BEGIN N := C || '1'; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 110:", "PLS-00382: expression is of wrong type", "..."]
+
+[[case]]
+name = "the CLOB of || into a NUMBER, where the CLOB is NULL is PLS-00382"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; E CLOB; N NUMBER; I PLS_INTEGER; PROCEDURE P(X NUMBER) IS BEGIN NULL; END; BEGIN N := E || '1'; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 110:", "PLS-00382: expression is of wrong type", "..."]
+
+[[case]]
+name = "the CLOB of || into a PLS_INTEGER is PLS-00382"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; E CLOB; N NUMBER; I PLS_INTEGER; PROCEDURE P(X NUMBER) IS BEGIN NULL; END; BEGIN I := C || '1'; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 110:", "PLS-00382: expression is of wrong type", "..."]
+
+[[case]]
+name = "the CLOB of TO_CLOB into a NUMBER is PLS-00382"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; E CLOB; N NUMBER; I PLS_INTEGER; PROCEDURE P(X NUMBER) IS BEGIN NULL; END; BEGIN N := TO_CLOB('1'); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 110:", "PLS-00382: expression is of wrong type", "..."]
+
+[[case]]
+name = "the CLOB of || for a parameter NUMBER is PLS-00306"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; E CLOB; N NUMBER; I PLS_INTEGER; PROCEDURE P(X NUMBER) IS BEGIN NULL; END; BEGIN P(C || '1'); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 105:", "PLS-00306: wrong number or types of arguments in call to 'P'", "..."]
+
+[[case]]
+name = "the CLOB of || before + is PLS-00306"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; E CLOB; N NUMBER; I PLS_INTEGER; PROCEDURE P(X NUMBER) IS BEGIN NULL; END; BEGIN N := (C || '1') + 1; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 110:", "PLS-00306: wrong number or types of arguments in call to '+'", "..."]
+
+[[case]]
+name = "the CLOB of || after + is PLS-00306"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; E CLOB; N NUMBER; I PLS_INTEGER; PROCEDURE P(X NUMBER) IS BEGIN NULL; END; BEGIN N := 1 + (C || '1'); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 110:", "PLS-00306: wrong number or types of arguments in call to '+'", "..."]
+
+[[case]]
+name = "a NULL CLOB of || before + is PLS-00306"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; E CLOB; N NUMBER; I PLS_INTEGER; PROCEDURE P(X NUMBER) IS BEGIN NULL; END; BEGIN N := (E || '1') + 1; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 110:", "PLS-00306: wrong number or types of arguments in call to '+'", "..."]
+
+[[case]]
+name = "a CLOB before + is PLS-00306"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; E CLOB; N NUMBER; I PLS_INTEGER; PROCEDURE P(X NUMBER) IS BEGIN NULL; END; BEGIN N := C + 1; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 110:", "PLS-00306: wrong number or types of arguments in call to '+'", "..."]
+
+[[case]]
+name = "a minus before the CLOB of || is PLS-00306"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; E CLOB; N NUMBER; I PLS_INTEGER; PROCEDURE P(X NUMBER) IS BEGIN NULL; END; BEGIN N := -(C || '1'); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 110:", "PLS-00306: wrong number or types of arguments in call to '-'", "..."]
+
+[[case]]
+name = "a minus before a CLOB is PLS-00306"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; E CLOB; N NUMBER; I PLS_INTEGER; PROCEDURE P(X NUMBER) IS BEGIN NULL; END; BEGIN N := -C; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 110:", "PLS-00306: wrong number or types of arguments in call to '-'", "..."]
+
+[[case]]
+name = "ABS of the CLOB of || is PLS-00306"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; E CLOB; N NUMBER; I PLS_INTEGER; PROCEDURE P(X NUMBER) IS BEGIN NULL; END; BEGIN N := ABS(C || '1'); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 110:", "PLS-00306: wrong number or types of arguments in call to 'ABS'", "..."]
+
+[[case]]
+name = "ABS of a CLOB is PLS-00306"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; E CLOB; N NUMBER; I PLS_INTEGER; PROCEDURE P(X NUMBER) IS BEGIN NULL; END; BEGIN N := ABS(C); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 110:", "PLS-00306: wrong number or types of arguments in call to 'ABS'", "..."]
+
+[[case]]
+name = "RAWTOHEX of a CLOB is PLS-00306"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; E CLOB; N NUMBER; I PLS_INTEGER; PROCEDURE P(X NUMBER) IS BEGIN NULL; END; BEGIN DBMS_OUTPUT.PUT_LINE(RAWTOHEX(C)); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 126:", "PLS-00306: wrong number or types of arguments in call to 'RAWTOHEX'", "..."]
+
+[[case]]
+name = "a CLOB in a bound of a FOR loop is PLS-00862"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; E CLOB; N NUMBER; I PLS_INTEGER; PROCEDURE P(X NUMBER) IS BEGIN NULL; END; BEGIN FOR K IN 1 .. C || '1' LOOP NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 114:", "PLS-00862: The type of the iterand is not compatible with an iteration control.", "..."]
+
+[[case]]
+name = "a CLOB before IS NAN is PLS-00306"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; E CLOB; N NUMBER; I PLS_INTEGER; PROCEDURE P(X NUMBER) IS BEGIN NULL; END; BEGIN IF C || '1' IS NAN THEN NULL; END IF; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 108:", "PLS-00306: wrong number or types of arguments in call to 'IS NAN'", "..."]
+
+[[case]]
+name = "a comparison of a CLOB with a BOOLEAN is PLS-00306"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; E CLOB; N NUMBER; I PLS_INTEGER; PROCEDURE P(X NUMBER) IS BEGIN NULL; END; BEGIN IF C || 'd' = TRUE THEN NULL; END IF; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 117:", "PLS-00306: wrong number or types of arguments in call to '='", "..."]
+
+[[case]]
+name = "a CAST of the CLOB of || to NUMBER is PLS-00382"
+manual = "SQL Language Reference 19, ch. 7, CAST; PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; BEGIN :1 := CAST(C || '1' AS NUMBER); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 41:", "PLS-00382: expression is of wrong type", "..."]
+
+[[case]]
+name = "a CAST of the CLOB of || to INTEGER is PLS-00382"
+manual = "SQL Language Reference 19, ch. 7, CAST; PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; BEGIN :1 := CAST(C || '1' AS INTEGER); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 41:", "PLS-00382: expression is of wrong type", "..."]
+
+[[case]]
+name = "a CAST of the CLOB of || to PLS_INTEGER is PLS-00382"
+manual = "SQL Language Reference 19, ch. 7, CAST; PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; BEGIN :1 := CAST(C || '1' AS PLS_INTEGER); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 41:", "PLS-00382: expression is of wrong type", "..."]
+
+[[case]]
+name = "a CAST of the CLOB of || to BINARY_DOUBLE is PLS-00382"
+manual = "SQL Language Reference 19, ch. 7, CAST; PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; BEGIN :1 := CAST(C || '1' AS BINARY_DOUBLE); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 41:", "PLS-00382: expression is of wrong type", "..."]
+
+[[case]]
+name = "a CAST of || to a text, where its CLOB or NCLOB is NULL"
+manual = "SQL Language Reference 19, ch. 4, Concatenation Operator, and ch. 7, CAST"
+block = "DECLARE E CLOB; Q NCLOB; BEGIN :1 := CAST(E || 'a' AS VARCHAR2) || CAST(E || 'b' AS NVARCHAR2) || CAST(Q || 'c' AS VARCHAR2) || CAST(Q || 'd' AS NVARCHAR2); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "abcd" }]
+
+[[case]]
+name = "a CAST of the CLOB of || to NVARCHAR2 and to CHAR"
+manual = "SQL Language Reference 19, ch. 7, CAST; measured"
+block = "DECLARE C CLOB := 'c'; BEGIN :1 := CAST(C || 'd' AS NVARCHAR2); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "cd" }]
+
+[[case]]
+name = "a NULL BLOB in B || x is PLS-00306"
+manual = "SQL Language Reference 19, ch. 4, Concatenation Operator; the error measured"
+block = "DECLARE B BLOB; BEGIN :1 := B || 'x'; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 29:", "PLS-00306: wrong number or types of arguments in call to '||'", "..."]
+
+[[case]]
+name = "a NULL BLOB in x || B is PLS-00306"
+manual = "SQL Language Reference 19, ch. 4, Concatenation Operator; the error measured"
+block = "DECLARE B BLOB; BEGIN :1 := 'x' || B; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 29:", "PLS-00306: wrong number or types of arguments in call to '||'", "..."]
+
+[[case]]
+name = "TREAT is not done yet, and is no error of the compilation"
+manual = "LR 19, ch. 2, SQL Functions in PL/SQL Expressions; SQL Language Reference 19, ch. 7, TREAT"
+block = "DECLARE C CLOB; BEGIN IF TREAT(C AS CLOB) IS NULL THEN NULL; END IF; END;"
+refused = "the function TREAT"
+
+[[case]]
+name = "VALIDATE_CONVERSION is not done yet, and is no error of the compilation"
+manual = "LR 19, ch. 2, SQL Functions in PL/SQL Expressions; SQL Language Reference 19, ch. 7, VALIDATE_CONVERSION"
+block = "DECLARE C CLOB; BEGIN IF VALIDATE_CONVERSION('1' AS NUMBER) IS NULL THEN NULL; END IF; END;"
+refused = "the function VALIDATE_CONVERSION"
+
+[[case]]
+name = "the CLOB of || into a NUMBER by way of a VARCHAR2, as the guide has it"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE C CLOB := '1'; E CLOB; V VARCHAR2(9); N NUMBER; BEGIN V := C || '1'; N := V; :1 := N + 1; V := E || '1'; N := V; :2 := N + 1; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "12" }, { value = "2" }]
+
+[[case]]
+name = "a CLOB which fits and a second argument too many are PLS-00306"
+manual = "LR 19, PLS-00306; SQL Language Reference 19, ch. 7, LENGTH"
+block = "DECLARE C CLOB := '1'; N NUMBER; BEGIN N := LENGTH(C, 1); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 45:", "PLS-00306: wrong number or types of arguments in call to 'LENGTH'", "..."]
+
+[[case]]
+name = "a CLOB which fits beside a BOOLEAN which does not is PLS-00306"
+manual = "LR 19, PLS-00306; SQL Language Reference 19, ch. 7, SUBSTR"
+block = "DECLARE C CLOB := '1'; N NUMBER; BEGIN C := SUBSTR(C, TRUE); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 45:", "PLS-00306: wrong number or types of arguments in call to 'SUBSTR'", "..."]
+
+[[case]]
+name = "the CLOB of || for a VARCHAR2 beside a BOOLEAN for a NUMBER is PLS-00306"
+manual = "LR 19, PLS-00306; PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE C CLOB := '1'; N NUMBER; PROCEDURE P(X VARCHAR2, Y NUMBER) IS BEGIN NULL; END; BEGIN P(C || 'x', TRUE); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 94:", "PLS-00306: wrong number or types of arguments in call to 'P'", "..."]
+
+[[case]]
+name = "the CLOB of || for a VARCHAR2 beside a BOOLEAN for a NUMBER of an overloaded name is PLS-00306"
+manual = "LR 19, PLS-00306; PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions"
+block = "DECLARE C CLOB := '1'; N NUMBER; PROCEDURE P(X VARCHAR2, Y NUMBER) IS BEGIN NULL; END; PROCEDURE P(X DATE, Y NUMBER) IS BEGIN NULL; END; BEGIN P(C || 'x', TRUE); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 144:", "PLS-00306: wrong number or types of arguments in call to 'P'", "..."]
+
+[[case]]
+name = "the CLOB of || for a NUMBER of an overloaded name is PLS-00306"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; N NUMBER; PROCEDURE P(X NUMBER) IS BEGIN NULL; END; PROCEDURE P(X DATE) IS BEGIN NULL; END; BEGIN P(C || '1'); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 122:", "PLS-00306: wrong number or types of arguments in call to 'P'", "..."]
+
+[[case]]
+name = "a CLOB for RETURN of a NUMBER is PLS-00382"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; B BLOB := HEXTORAW('41'); N NUMBER; FUNCTION F RETURN NUMBER IS BEGIN RETURN C || '1'; END; BEGIN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 101:", "PLS-00382: expression is of wrong type", "..."]
+
+[[case]]
+name = "a CLOB as the default of a parameter NUMBER is PLS-00382"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; B BLOB := HEXTORAW('41'); N NUMBER; PROCEDURE F(A NUMBER DEFAULT C || '1') IS BEGIN NULL; END; BEGIN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 89:", "PLS-00382: expression is of wrong type", "..."]
+
+[[case]]
+name = "a CLOB as the default of a parameter NUMBER of a cursor is PLS-00382"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; B BLOB := HEXTORAW('41'); N NUMBER; CURSOR H(A NUMBER DEFAULT C || '1') IS SELECT 1 FROM DUAL; BEGIN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 86:", "PLS-00382: expression is of wrong type", "..."]
+
+[[case]]
+name = "a CLOB for a parameter NUMBER of a cursor is PLS-00306"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; B BLOB := HEXTORAW('41'); N NUMBER; CURSOR K(A NUMBER) IS SELECT 1 FROM DUAL; BEGIN OPEN K(C || '1'); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 113:", "PLS-00306: wrong number or types of arguments in call to 'K'", "..."]
+
+[[case]]
+name = "a CLOB for a field NUMBER is PLS-00382"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; B BLOB := HEXTORAW('41'); N NUMBER; TYPE T IS RECORD (N NUMBER); X T; BEGIN X.N := C || '1'; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 107:", "PLS-00382: expression is of wrong type", "..."]
+
+[[case]]
+name = "a CLOB as the iterand NUMBER of a single expression is PLS-00862"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; B BLOB := HEXTORAW('41'); N NUMBER; BEGIN FOR W IN C || '1' LOOP NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 75:", "PLS-00862: The type of the iterand is not compatible with an iteration control.", "..."]
+
+[[case]]
+name = "a CLOB before AT TIME ZONE is PLS-00306"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; B BLOB := HEXTORAW('41'); N NUMBER; BEGIN IF C AT TIME ZONE 'UTC' IS NULL THEN NULL; END IF; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 69:", "PLS-00306: wrong number or types of arguments in call to 'SYS_AT_TIME_ZONE'", "..."]
+
+[[case]]
+name = "a CLOB for ENABLE of DBMS_OUTPUT is PLS-00306"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; B BLOB := HEXTORAW('41'); N NUMBER; BEGIN DBMS_OUTPUT.ENABLE(C); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 66:", "PLS-00306: wrong number or types of arguments in call to 'ENABLE'", "..."]
+
+[[case]]
+name = "a CLOB for VALUE of DBMS_RANDOM is PLS-00306"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; B BLOB := HEXTORAW('41'); N NUMBER; BEGIN N := DBMS_RANDOM.VALUE(C, 2); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 71:", "PLS-00306: wrong number or types of arguments in call to 'VALUE'", "..."]
+
+[[case]]
+name = "a CLOB for INITIALIZE of DBMS_RANDOM is PLS-00306"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; B BLOB := HEXTORAW('41'); N NUMBER; BEGIN DBMS_RANDOM.INITIALIZE(C); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 66:", "PLS-00306: wrong number or types of arguments in call to 'INITIALIZE'", "..."]
+
+[[case]]
+name = "a CLOB for LENGTH of UTL_RAW is PLS-00306"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; B BLOB := HEXTORAW('41'); N NUMBER; BEGIN N := UTL_RAW.LENGTH(C); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 71:", "PLS-00306: wrong number or types of arguments in call to 'LENGTH'", "..."]
+
+[[case]]
+name = "a minus before a BLOB is PLS-00306"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; the error measured"
+block = "DECLARE C CLOB := '1'; B BLOB := HEXTORAW('41'); N NUMBER; BEGIN N := -B; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 71:", "PLS-00306: wrong number or types of arguments in call to '-'", "..."]
+
+[[case]]
+name = "INSTR of a BLOB is PLS-00306"
+manual = "SQL Language Reference 19, ch. 7, INSTR; the error measured"
+block = "DECLARE C CLOB := '1'; B BLOB := HEXTORAW('41'); N NUMBER; BEGIN N := INSTR(B, '41'); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 71:", "PLS-00306: wrong number or types of arguments in call to 'INSTR'", "..."]
+
+[[case]]
+name = "TO_CLOB of a BOOLEAN is PLS-00306"
+manual = "SQL Language Reference 19, ch. 7, TO_CLOB (character); the error measured"
+block = "DECLARE C CLOB := '1'; B BLOB := HEXTORAW('41'); N NUMBER; BEGIN C := TO_CLOB(TRUE); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 71:", "PLS-00306: wrong number or types of arguments in call to 'TO_CLOB'", "..."]
+
+[[case]]
+name = "VSIZE is a function of SQL only"
+manual = "LR 19, ch. 2, SQL Functions in PL/SQL Expressions; the error measured"
+block = "DECLARE C CLOB := '1'; B BLOB := HEXTORAW('41'); N NUMBER; BEGIN N := VSIZE('abc'); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 71:", "PLS-00204: function or pseudo-column 'VSIZE' may be used inside a SQL statement only", "..."]
+
+[[case]]
+name = "a CLOB of || goes to CHAR in a CAST, and an NCLOB of || to VARCHAR2"
+manual = "SQL Language Reference 19, ch. 7, CAST; measured"
+block = "DECLARE C CLOB := 'c'; Q NCLOB := 'q'; V VARCHAR2(9); BEGIN V := CAST(C || 'd' AS CHAR); :1 := V; V := CAST(Q || 'd' AS VARCHAR2); :2 := V; V := CAST(C AS CHAR); :3 := V; V := CAST(C AS NVARCHAR2); :4 := V; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "cd" }, { value = "qd" }, { value = "c" }, { value = "c" }]

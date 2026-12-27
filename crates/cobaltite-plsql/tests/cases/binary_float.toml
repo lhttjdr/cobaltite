@@ -305,11 +305,102 @@ error = 1841
 message = ["ORA-01841: (full) year must be between -4713 and +9999, and not be 0", "ORA-06512: at line 1", "..."]
 
 [[case]]
-name = "the other SQL functions of a BINARY_DOUBLE are not done yet"
-manual = "SQL Language Reference 23, ch. 7, SQRT; measured: SQRT(2d) is 1.4142135623730951E+000"
-block = "BEGIN :1 := SQRT(2d); END;"
+name = "SQRT has the type of its argument; below 0 it is NaN, and of -0 it is 0"
+manual = "SQL Language Reference 19, ch. 7, SQRT; measured: SQRT(2d) is 1.4142135623730951E+000"
+block = "BEGIN :1 := SQRT(2d); :2 := SQRT(2f); :3 := SQRT(-1d); :4 := 1 / SQRT(0d * (-1)); :5 := SQRT(6.25f); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "1.4142135623730951E+000" }, { value = "1.41421354E+000" }, { value = "Nan" }, { value = "Inf" }, { value = "2.5E+000" }]
+
+[[case]]
+name = "TRUNC of a value between -1 and 0 is 0, and CEIL and ROUND keep the sign of the zero"
+manual = "SQL Language Reference 19, ch. 7, CEIL, FLOOR, ROUND (number), TRUNC (number); the sign measured"
+block = "DECLARE X BINARY_DOUBLE := -0.5; F BINARY_FLOAT := -0.5; BEGIN :1 := 1 / TRUNC(X) || ' ' || 1 / TRUNC(X * 0) || ' ' || 1 / TRUNC(F); :2 := 1 / CEIL(X) || ' ' || 1 / ROUND(X) || ' ' || 1 / FLOOR(X * 0) || ' ' || 1 / ABS(X * 0); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "Inf -Inf Inf" }, { value = "-Inf -Inf -Inf Inf" }]
+
+[[case]]
+name = "ABS, CEIL, FLOOR and TRUNC have the type of their argument"
+manual = "SQL Language Reference 19, ch. 7, ABS, CEIL, FLOOR, TRUNC (number)"
+block = "DECLARE F BINARY_FLOAT := -2.5; BEGIN :1 := ABS(F); :2 := ABS(BINARY_DOUBLE_NAN); :3 := CEIL(2.1d); :4 := CEIL(F); :5 := FLOOR(-2.1d); :6 := FLOOR(2.9f); :7 := TRUNC(-2.7d); :8 := TRUNC(F); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "2.5E+000" }, { value = "Nan" }, { value = "3.0E+000" }, { value = "-2.0E+000" }, { value = "-3.0E+000" }, { value = "2.0E+000" }, { value = "-2.0E+000" }, { value = "-2.0E+000" }]
+
+[[case]]
+name = "ROUND gives a half to the even integer"
+manual = "SQL Language Reference 19, ch. 7, ROUND (number), has FLOOR(n + 0.5); measured otherwise: ROUND(2.5d) is 2.0E+000"
+block = "BEGIN :1 := ROUND(2.5d); :2 := ROUND(3.5f); :3 := ROUND(-2.5d); :4 := ROUND(2.6d); :5 := ROUND(0.4d); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "2.0E+000" }, { value = "4.0E+000" }, { value = "-2.0E+000" }, { value = "3.0E+000" }, { value = "0" }]
+
+[[case]]
+name = "SIGN is -1 below 0, and 1 for 0 and NaN"
+manual = "SQL Language Reference 19, ch. 7, SIGN: +1 if n>=0 or n=NaN"
+block = "BEGIN :1 := SIGN(-2d); :2 := SIGN(0d); :3 := SIGN(BINARY_FLOAT_NAN); :4 := SIGN(1.5f); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "-1" }, { value = "1" }, { value = "1" }, { value = "1" }]
+
+[[case]]
+name = "SIGN of -0 is 1"
+manual = "SQL Language Reference 19, ch. 7, SIGN: +1 if n>=0; measured"
+block = "BEGIN :1 := SIGN(0d * (-1)); END;"
 binds = [{ type = "text" }]
-refused = "SQRT of a BINARY_FLOAT or a BINARY_DOUBLE"
+gives = [{ value = "1" }]
+
+[[case]]
+name = "CEIL, FLOOR, ROUND and TRUNC of NaN and of an infinity are these"
+manual = "SQL Language Reference 19, ch. 7, CEIL, FLOOR, ROUND (number), TRUNC (number); measured"
+block = "BEGIN :1 := ROUND(BINARY_DOUBLE_INFINITY) || TRUNC(-BINARY_DOUBLE_INFINITY) || CEIL(BINARY_FLOAT_NAN) || FLOOR(BINARY_FLOAT_INFINITY); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "Inf-InfNanInf" }]
+
+[[case]]
+name = "ROUND of a BINARY_DOUBLE to a number of digits is refused"
+manual = "SQL Language Reference 19, ch. 7, ROUND (number): a NUMBER, which may differ from ROUND of the same NUMBER"
+block = "BEGIN :1 := ROUND(2.55d, 1); END;"
+binds = [{ type = "text" }]
+refused = "ROUND of a BINARY_FLOAT or a BINARY_DOUBLE to a number of digits"
+
+[[case]]
+name = "EXP of a BINARY_DOUBLE is not done yet"
+manual = "SQL Language Reference 19, ch. 7, EXP; no page tells the last digits"
+block = "BEGIN :1 := EXP(1d); END;"
+binds = [{ type = "text" }]
+refused = "EXP of a BINARY_FLOAT or a BINARY_DOUBLE"
+
+[[case]]
+name = "POWER of a binary number is not done yet"
+manual = "SQL Language Reference 19, ch. 7, POWER: a BINARY_DOUBLE"
+block = "BEGIN :1 := POWER(2d, 3); END;"
+binds = [{ type = "text" }]
+refused = "POWER of a BINARY_FLOAT or a BINARY_DOUBLE"
+
+[[case]]
+name = "REMAINDER of a binary number is not done yet"
+manual = "SQL Language Reference 19, ch. 7, REMAINDER: NaN where n1 is 0 or n2 an infinity, and a half to the even integer"
+block = "BEGIN :1 := REMAINDER(5d, 3); END;"
+binds = [{ type = "text" }]
+refused = "REMAINDER of a BINARY_FLOAT or a BINARY_DOUBLE"
+
+[[case]]
+name = "GREATEST of a binary number is not done yet"
+manual = "SQL Language Reference 19, ch. 7, GREATEST: the argument with the highest numeric precedence"
+block = "BEGIN :1 := GREATEST(1d, 2); END;"
+binds = [{ type = "text" }]
+refused = "GREATEST of a BINARY_FLOAT or a BINARY_DOUBLE"
+
+[[case]]
+name = "LEAST of a binary number is not done yet"
+manual = "SQL Language Reference 19, ch. 7, LEAST: the argument with the highest numeric precedence"
+block = "BEGIN :1 := LEAST(1f, 2); END;"
+binds = [{ type = "text" }]
+refused = "LEAST of a BINARY_FLOAT or a BINARY_DOUBLE"
+
+[[case]]
+name = "NULLIF of a binary number is not done yet"
+manual = "SQL Language Reference 19, ch. 7, NULLIF: the argument with the higher numeric precedence"
+block = "BEGIN :1 := NULLIF(1d, 2); END;"
+binds = [{ type = "text" }]
+refused = "NULLIF of a BINARY_FLOAT or a BINARY_DOUBLE"
 
 [[case]]
 name = "CAST to and from BINARY_FLOAT and BINARY_DOUBLE"

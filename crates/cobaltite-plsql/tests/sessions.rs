@@ -873,3 +873,46 @@ fn a_time_of_the_database_without_an_offset_is_refused() {
         }
     }
 }
+
+/// OPEN FOR takes a string of the type "CHAR, VARCHAR2, or CLOB" (PL/SQL Language Reference 19, ch. 14, "OPEN FOR Statement"), so that it can
+/// be longer than a VARCHAR2, and a CLOB goes into a parameter VARCHAR2 of a cursor (PL/SQL User's Guide 10.2, Table 3-1).
+#[test]
+fn a_clob_opens_a_cursor() {
+    use cobaltite_plsql::{Answered, Checked, Executed, Sql, Statement};
+    struct Opened(Vec<(String, Vec<Option<String>>)>);
+    impl Sql for Opened {
+        fn parse(&mut self, text: &str) -> Answered<Checked> {
+            // P is no column of T.
+            if let Some(offset) = text.find("S = P") {
+                return Ok(Checked::Error { code: 904, message: "ORA-00904: \"P\": invalid identifier".into(), offset: offset + 4 });
+            }
+            Ok(Checked::Statement { columns: vec![2] })
+        }
+        fn execute(&mut self, s: &Statement) -> Answered<Executed> {
+            Err(Failed::Refused(format!("no statement is executed here: {}", s.text)))
+        }
+        fn open(&mut self, s: &Statement) -> Answered<u64> {
+            self.0.push((s.text.to_string(), s.binds.iter().map(|(_, b)| b.value.clone()).collect()));
+            Ok(self.0.len() as u64)
+        }
+        fn fetch(&mut self, _cursor: u64) -> Answered<Option<Vec<Bind>>> {
+            Ok(Some(vec![Bind { value: Some("7".into()), kind: BindKind::Number }]))
+        }
+        fn close(&mut self, _cursor: u64) -> Answered<()> {
+            Ok(())
+        }
+    }
+    let mut sql = Opened(Vec::new());
+    let mut binds = vec![Bind { value: None, kind: BindKind::Text }];
+    let text = "DECLARE C CLOB := 'SELECT N FROM T'; R SYS_REFCURSOR; V NUMBER; CURSOR K(P VARCHAR2 DEFAULT C) IS SELECT N FROM T WHERE S = P; BEGIN \
+                OPEN K(C || '!'); CLOSE K; OPEN K; CLOSE K; OPEN R FOR C || RPAD(' ', 32767) || 'WHERE N > 0'; FETCH R INTO V; CLOSE R; :1 := V; END;";
+    run(text, &mut binds, &mut sql, &mut Session::default(), &Options::default()).unwrap();
+    assert_eq!(binds[0].value.as_deref(), Some("7"));
+    let [(_, given), (_, default), (dynamic, _)] = sql.0.as_slice() else { panic!("{:?}", sql.0.len()) };
+    assert_eq!((given.as_slice(), default.as_slice()), ([Some("SELECT N FROM T!".to_string())].as_slice(), [Some("SELECT N FROM T".to_string())].as_slice()));
+    assert!(dynamic.len() == 15 + 32767 + 11 && dynamic.starts_with("SELECT N FROM T ") && dynamic.ends_with(" WHERE N > 0"), "{}", dynamic.len());
+    // An NCLOB opens one too, and a freed CLOB is ORA-22275 (measured).
+    run("DECLARE Q NCLOB := 'SELECT N FROM T'; R SYS_REFCURSOR; BEGIN OPEN R FOR Q; CLOSE R; END;", &mut [], &mut sql, &mut Session::default(), &Options::default()).unwrap();
+    let freed = run("DECLARE Q CLOB := 'SELECT N FROM T'; R SYS_REFCURSOR; BEGIN DBMS_LOB.FREETEMPORARY(Q); OPEN R FOR Q; END;", &mut [], &mut sql, &mut Session::default(), &Options::default());
+    assert!(matches!(&freed, Err(Failed::Database { code: 22275, .. })), "{freed:?}");
+}
