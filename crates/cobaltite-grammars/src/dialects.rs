@@ -2243,14 +2243,21 @@ impl Dialect {
         let when = match (mark.except, term.map(|t| t.range)) {
             (true, Some(Range::Before(v))) | (false, Some(Range::Since(v))) => format!("which came with {}", named(v)),
             (true, Some(Range::Since(v))) | (false, Some(Range::Before(v))) => format!("which {} removed", named(v)),
-            // Left out by this version, as `MF=NE5.0`: the next level which has it.
+            // Not in this version, as `MF=NE5.0`. If a level before had it, the next level which has it again; otherwise
+            // the version which brought it, a product of this level or a level.
             (true, Some(Range::At(_))) if self.name == "MF" => {
-                let next = releases::micro_focus().levels().iter().find(|l| {
-                    let level = Dialect::from_name(&format!("MF:{l}"));
-                    level.is_some_and(|d| d.micro_focus_level() > self.micro_focus_level() && !own.clone().any(|t| t.covers(&d)))
+                let has_it = |d: &Dialect| !own.clone().any(|t| t.covers(d));
+                let own_level = self.micro_focus_level();
+                let before = self.all_versions().any(|d| d.micro_focus_level() < own_level && has_it(&d));
+                let later = self.all_versions().skip_while(|d| d.version != self.version);
+                let next = later.filter(|d| !before || d.micro_focus_level() > own_level).find(has_it).and_then(|d| {
+                    let level = d.micro_focus_level()?;
+                    let title = d.version.and_then(title).filter(|_| Some(level) == own_level);
+                    Some(title.map_or_else(|| level.to_string(), str::to_string))
                 });
                 match next {
-                    Some(level) => format!("which came again with {level}"),
+                    Some(level) if before => format!("which came again with {level}"),
+                    Some(level) => format!("which came with {level}"),
                     None => return format!("{}: {} does not have this {}.", word, self.full_title(), rule),
                 }
             }
@@ -2326,9 +2333,10 @@ fn keywords(tree: &Rc<Tree>, skip: &[&str]) -> Vec<TokenRef> {
 /// defines an item of the name native. For CONSTANT, EXCEPTION-OBJECT and BIT of ISO2002, and for
 /// AWAIT, no page says that a managed program cannot define them: that such a program has none of that
 /// syntax is inferred. AWAIT, of the await-expression of .NET COBOL (GUID-CF8F85BD), is in no table, and BIT is
-/// of level 14 too, from 2.3 Update 1 on.
+/// of level 14 too, from 2.3 Update 1 on. FLOAT-LONG, FLOAT-SHORT and REPOSITORY are of level 11 with ISO2000 alone
+/// (column I2 of lrares of Net Express 3.0 and 3.1), and reserved from level 12 on.
 const MANAGED_OR_ISO2002: &[&str] =
-    &["AWAIT", "BIT", "CONDITION-VALUE", "CONSTANT", "CREATE", "DECIMAL", "DECLARE", "END-SYNC", "END-TRY", "EXCEPTION-OBJECT", "NEW", "RAISE"];
+    &["AWAIT", "BIT", "CONDITION-VALUE", "CONSTANT", "CREATE", "DECIMAL", "DECLARE", "END-SYNC", "END-TRY", "EXCEPTION-OBJECT", "FLOAT-LONG", "FLOAT-SHORT", "NEW", "RAISE", "REPOSITORY"];
 
 /// The directives in a tree.
 fn directives_in(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {

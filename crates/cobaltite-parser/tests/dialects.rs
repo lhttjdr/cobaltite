@@ -6885,6 +6885,111 @@ fn micro_focus_picture_symbol_and_thread_local_files_lhpdf204_lhpdf301() {
     }
 }
 
+/// What came between the books of levels 11 and 12, by the product whose Language Reference has it first; the books
+/// before do not. Net Express 3.0: REPOSITORY (lrpdf2, HRLHLHPDF206), FLOAT-SHORT and FLOAT-LONG (lrclan, 2.6.4.3).
+/// Net Express 3.1 and Server Express 2.0: FUNCTION-ID (lrpdfx, 5.8), the functions of REPOSITORY (lrpdf2), threads
+/// (lrpdf4, 8.1.1.23, and lrpdfc). Server Express 2.0.11 SP1 and Net Express 4.0: RECURSIVE (lrpdfx), LEADING
+/// and TRAILING (lrcomp). Net Express 4.0: NATIONAL and ANY LENGTH (lrpdf4;
+/// lrpdf7 of the books before gives functions alone the usage national), FILLER and VALUE of INITIALIZE (lrpdf9), FINAL,
+/// OVERRIDE and IMPLEMENTS (lrpdfx), object views (lrclan). Net Express and Server Express 5.0: PARTIAL (lhpdfx03),
+/// REDEFINE and the access modifiers (lhpdfx06). What is boxed NET (GUID-2A637728) from Server Express 4.0 SP1 on, whose
+/// table of words is the first with a column NET (lhares01), or from the first table which has the word there: ENUM-ID,
+/// VALUETYPE-ID, CLASS-ATTRIBUTES and INTERNAL from Server Express 4.0 SP2, OPERATOR-ID, CONSTRAINTS, DECIMAL and EVENT
+/// from Net Express and Server Express 5.0. XML GENERATE from Server Express 4.0 SP2 (lhpdfc0g).
+#[test]
+fn micro_focus_syntax_by_the_books_of_levels_11_and_12() {
+    const VERSIONS: [&str; 14] = [
+        "OC4.1", "NE3.0", "NE3.1", "SX2.0", "SX2.2", "11", "NE4.0", "SX4.0SP1", "SX4.0SP2", "NE5.0", "SX5.0", "NE5.1", "12", "12.0",
+    ];
+    let repository = |entry: &str| {
+        format!("IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. CONFIGURATION SECTION.\nREPOSITORY. {entry}.\nPROCEDURE DIVISION.\nSTOP RUN.\n")
+    };
+    let method = |phrase: &str| format!("CLASS-ID C1.\nOBJECT.\nMETHOD-ID M1 {phrase}.\nPROCEDURE DIVISION.\nEXIT METHOD.\nEND METHOD M1.\nEND OBJECT.\nEND CLASS C1.\n");
+    let data = |entry: &str| program(entry, "STOP RUN.");
+    let statement = |s: &str| program("01 A PIC X.\n01 O OBJECT REFERENCE.", s);
+    let since = |v: &str| &VERSIONS[VERSIONS.iter().position(|x| *x == v).unwrap()..];
+    let (ne30, ne31, sx20, ne40, sp1, sp2, ne50) =
+        (since("NE3.0"), since("NE3.1"), since("SX2.0"), since("NE4.0"), since("SX4.0SP1"), since("SX4.0SP2"), since("NE5.0"));
+    for (source, with) in [
+        (repository("CLASS C1 AS \"c1\" INTERFACE I1 PROPERTY P1"), ne30),
+        (data("01 F FLOAT-SHORT."), ne30),
+        (data("01 F FLOAT-LONG."), ne30),
+        (repository("FUNCTION ALL INTRINSIC"), ne31),
+        ("IDENTIFICATION DIVISION. FUNCTION-ID. F1.\nDATA DIVISION. LINKAGE SECTION. 01 R PIC X.\nPROCEDURE DIVISION RETURNING R.\nEXIT FUNCTION.\nEND FUNCTION F1.\n".into(), ne31),
+        ("IDENTIFICATION DIVISION. FUNCTION-ID. F1 IS PROTOTYPE.\nEND FUNCTION F1.\n".into(), ne31),
+        (data("01 E EVENT-POINTER."), ne31),
+        (data("01 E MONITOR-POINTER."), ne31),
+        (data("01 E MUTEX-POINTER."), ne31),
+        (data("01 E SEMAPHORE-POINTER."), ne31),
+        (data("01 E THREAD-POINTER."), ne31),
+        (data("01 E PIC X THREAD-LOCAL."), ne31),
+        (statement("WAIT FOR A."), ne31),
+        (statement("START \"P1\" IDENTIFIED BY A."), ne31),
+        ("IDENTIFICATION DIVISION. PROGRAM-ID. P IS RECURSIVE.\nPROCEDURE DIVISION.\nSTOP RUN.\n".into(), sx20),
+        ("IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. LINKAGE SECTION. 01 A PIC X.\nPROCEDURE DIVISION USING OPTIONAL A.\nSTOP RUN.\n".into(), ne31),
+        (repository("PROGRAM P1"), ne40),
+        (repository("DELEGATE D1"), sp1),
+        (repository("ENUM E1"), sp1),
+        (data("01 V STRING."), sp1),
+        (data("01 V DECIMAL."), ne50),
+        (data("01 V CHARACTER."), sp1),
+        (data("01 V OBJECT."), sp1),
+        (data("01 V CONDITION-VALUE."), sp1),
+        (data("01 V OBJECT REFERENCE C1 EVENT."), ne50),
+        ("CLASS-ID C1.\nSTATIC.\nEND STATIC.\nEND CLASS C1.\n".into(), sp1),
+        ("CLASS-ID C1.\nOPERATOR-ID + .\nPROCEDURE DIVISION.\nEND OPERATOR.\nEND CLASS C1.\n".into(), ne50),
+        ("ENUM-ID E1.\n78 RED VALUE 1.\nEND ENUM.\n".into(), sp2),
+        ("VALUETYPE-ID V1.\nEND VALUETYPE.\n".into(), sp2),
+        ("DELEGATE-ID D1.\nPROCEDURE DIVISION.\nEND DELEGATE.\n".into(), sp1),
+        ("CLASS-ID C1.\nPROPERTY-ID P1 BINARY-LONG.\nEND PROPERTY.\nEND CLASS C1.\n".into(), sp1),
+        ("INTERFACE-ID I1 ATTRIBUTE A1.\nEND INTERFACE I1.\n".into(), sp1),
+        (statement("PERFORM VARYING O THROUGH O DISPLAY A END-PERFORM."), sp1),
+        (statement("TRY DISPLAY A CATCH O DISPLAY A END-TRY."), sp1),
+        (statement("XML PARSE A PROCESSING PROCEDURE MAIN."), ne40),
+        (statement("XML GENERATE A FROM O."), sp2),
+        (data("01 N USAGE NATIONAL."), ne40),
+        ("IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. LINKAGE SECTION. 01 A PIC X ANY LENGTH.\nPROCEDURE DIVISION USING A.\nSTOP RUN.\n".into(), ne40),
+        (statement("INITIALIZE A WITH FILLER."), ne40),
+        (statement("INITIALIZE A ALL TO VALUE."), ne40),
+        (statement("INITIALIZE A TO DEFAULT."), ne40),
+        (statement("SET O TO O AS UNIVERSAL."), ne40),
+        ("CLASS-ID C1 IS FINAL.\nEND CLASS C1.\n".into(), ne40),
+        ("CLASS-ID C1.\nFACTORY. IMPLEMENTS I1.\nEND FACTORY.\nEND CLASS C1.\n".into(), ne40),
+        ("CLASS-ID C1.\nOBJECT. IMPLEMENTS I1.\nEND OBJECT.\nEND CLASS C1.\n".into(), ne40),
+        (method("OVERRIDE"), ne40),
+        (method("IS FINAL"), ne40),
+        (method("REDEFINE"), ne50),
+        (method("IS PUBLIC"), ne50),
+        (method("IS INTERNAL"), sp2),
+        ("CLASS-ID C1 PARTIAL.\nEND CLASS C1.\n".into(), ne50),
+    ] {
+        for version in VERSIONS {
+            let found = objections(&source, &format!("MF:{version}"));
+            assert_eq!(found.is_empty(), with.contains(&version), "{version}: {source}: {found:?}");
+        }
+    }
+    for version in VERSIONS {
+        let found = directive_words("       REPLACE LEADING ==AB== BY ==CD==.", &format!("MF:{version}"));
+        assert_eq!(found.is_empty(), sx20.contains(&version), "{version}: {found:?}");
+    }
+    // The message names the version which brought it; none before had it, so not "came again".
+    let message = |version: &str| parse("IDENTIFICATION DIVISION. PROGRAM-ID. P IS RECURSIVE.\nPROCEDURE DIVISION.\nSTOP RUN.\n", version).warnings[0].text.clone();
+    assert!(message("MF:NE3.1").contains("which came with Server Express 2.0"), "{}", message("MF:NE3.1"));
+    for (source, version, first) in [
+        (statement("TRY DISPLAY A CATCH O DISPLAY A END-TRY."), "NE4.0", "Server Express 4.0 SP1"),
+        ("DELEGATE-ID D1.\nPROCEDURE DIVISION.\nEND DELEGATE.\n".into(), "NE4.0", "Server Express 4.0 SP1"),
+        ("CLASS-ID C1.\nPROPERTY-ID P1 BINARY-LONG.\nEND PROPERTY.\nEND CLASS C1.\n".into(), "NE4.0", "Server Express 4.0 SP1"),
+        ("ENUM-ID E1.\n78 RED VALUE 1.\nEND ENUM.\n".into(), "NE4.0", "Server Express 4.0 SP2"),
+        ("ENUM-ID E1.\n78 RED VALUE 1.\nEND ENUM.\n".into(), "SX4.0SP1", "Server Express 4.0 SP2"),
+        ("VALUETYPE-ID V1.\nEND VALUETYPE.\n".into(), "NE4.0", "Server Express 4.0 SP2"),
+        (data("01 V DECIMAL."), "NE4.0", "Net Express 5.0"),
+        (data("01 V DECIMAL."), "SX4.0SP2", "Server Express 5.0"),
+    ] {
+        let found = &parse(&source, &format!("MF:{version}")).warnings[0].text;
+        assert!(found.contains(&format!("which came with {first}")), "{version}: {found}");
+    }
+}
+
 /// Managed COBOL by level. From level 12: what the reserved words table of Net Express 5.0 and
 /// Server Express 5.0 (lhares01, a table of words, not a diagram) has with the directive NET,
 /// ENUM-ID, DELEGATE-ID, VALUETYPE-ID, STATIC and TRY; no earlier table has them. From level 16,

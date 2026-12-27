@@ -1224,13 +1224,20 @@ Every picture of the Japanese Language References of 2.1 to 2.2 Update 2 was com
 
 ## Micro Focus: the pictures of Net Express 3.0 J read one by one (T0438, 2026-12-25)
 
-Every syntax picture of the body of the Net Express 3.0 J Language Reference was read by eye against the specs of 3.0: of 589 families named in 3.0, 303 draw the same syntax, 22 draw other syntax and 264 have no picture. The table, with the page and a note per family, is [mf-ne30-ja-reading.tsv](../../crates/cobaltite-parser/tests/diagrams/mf-ne30-ja-reading.tsv); Net Express is not yet a version of the diagram test (T0441, after NE 4.0 J in T0440).
+Every syntax picture of the body of the Net Express 3.0 J Language Reference was read by eye against the specs of 3.0: of 589 families named in 3.0, 303 draw the same syntax, 22 draw other syntax and 264 have no picture. The table, with the page and a note per family, is [mf-ne30-ja-reading.tsv](../../crates/cobaltite-parser/tests/diagrams/mf-ne30-ja-reading.tsv); the test `diagrams_of_micro_focus_levels_11_and_12_by_the_readings` reads it ([books of levels 11 and 12](../dialects/compatibility-notes/diagrams.md#books-of-levels-11-and-12)).
 
 - Book: `reference/micro-focus/net-express-3.0-ja/Language_Reference.pdf`, 678 pages; the pictures are rasters stored upside down at 5.549 times the size of the GIFs, flipped, scaled and overlaid on the 3.0 picture or put beside it.
 - Differs: mostly the syntax of the `@2.1-2.3` files or of the older Japanese pictures the specs' `#` lines name (no RECURSIVE, no partial-word REPLACING, cd-name qualification, the older USAGE, REPOSITORY, INITIALIZE, INVOKE and SET pictures); each row says what.
 - Absent: 144 GUID families (JVM, .NET and later features) and others such as the report writer, XML, threads, function definitions and DBCS pages; the book's text has no `FUNCTION-ID`, `XML PARSE` or `EXIT FUNCTION`.
 - Pictures with no family of 3.0: reference modification (p.65), `USAGE OBJECT REFERENCE` (p.519), `>>EVALUATE` (p.537), `>>REPOSITORY UPDATE` (p.539) and lrpdf607 (p.271), which HRLHLHPDF607IMG names only from 5.0.
 - Not compared pair by pair: Appendix A (pages 550 to 617, the general formats); the rows looked at repeat the body.
+
+## Micro Focus: USAGE NATIONAL before level 12
+
+The clause `USAGE NATIONAL` is taken from level 12 on. The books of levels 10 and 11 name the usage only for functions:
+
+- lrpdf7 (Intrinsic Functions) of Object COBOL 4.1, Net Express 3.0 and 3.1 and Server Express 1.0, 2.0, 2.0.11 SP1 and 2.2 SP1: "National functions have an implicit usage of NATIONAL", and `NATIONAL-OF` returns the "Usage national representation" of its argument.
+- lrpdf3 and lrpdf4 (Data Division) of the same books: no `NATIONAL` in the `USAGE` clause. The first with it is lrpdf4 of Net Express 4.0.
 
 <a id="dbspace-level-88"></a>
 
@@ -1247,7 +1254,7 @@ No page tells whether the values of a level 88 of a DBCS item are compiled with 
 
 ## Micro Focus: the pictures of the Net Express 4.0 J Language Reference read one by one (T0440, 2026-12-25)
 
-Every syntax picture of the body of the Net Express 4.0 J Language Reference was read against the 4.0 specs: of the 678 families, 334 are drawn the same, 47 differently and 297 not at all. The rows are in [mf-ne40-ja-reading.tsv](../../crates/cobaltite-parser/tests/diagrams/mf-ne40-ja-reading.tsv); the specs and the grammar are not changed yet (T0441 wires the reading in).
+Every syntax picture of the body of the Net Express 4.0 J Language Reference was read against the 4.0 specs: of the 678 families, 334 are drawn the same, 47 differently and 297 not at all. The rows are in [mf-ne40-ja-reading.tsv](../../crates/cobaltite-parser/tests/diagrams/mf-ne40-ja-reading.tsv); the test `diagrams_of_micro_focus_levels_11_and_12_by_the_readings` reads them.
 
 - Source: `reference/micro-focus/net-express-4.0-ja/bklr.pdf` (741 pages, 2002), pages 1 to 600. Appendix A (pages 601 to 656) repeats the general formats; the pages looked at agree with the body.
 - Method: the pictures are raster strips 1 pixel high. They were grouped into bands, rendered and read by eye beside each spec; the extractable text gave the headings and keyword searches. Some formats are typed text, whose underlines are not visible.
@@ -1259,7 +1266,7 @@ Every syntax picture of the body of the Net Express 4.0 J Language Reference was
 
 ## Micro Focus: the pictures of Server Express 4.0 SP1 compared by bytes
 
-The English Language Reference of Server Express 4.0 SP1 (level 12) draws the syntax of the oldest specs (2.1 to 4.0): of its 449 pictures, 399 are the same, 12 differ and 38 have no spec. The rows are in [mf-sx40sp1-reading.tsv](../../crates/cobaltite-parser/tests/diagrams/mf-sx40sp1-reading.tsv); no spec names this edition yet, because the versions of the specs start at 2.1.
+The English Language Reference of Server Express 4.0 SP1 (level 12) draws the syntax of the oldest specs (2.1 to 4.0): of its 449 pictures, 399 are the same, 12 differ and 38 have no spec. The rows are in [mf-sx40sp1-reading.tsv](../../crates/cobaltite-parser/tests/diagrams/mf-sx40sp1-reading.tsv); the test `diagrams_of_micro_focus_levels_11_and_12_by_the_readings` reads them, as no spec names this edition: the versions of the specs start at 2.1.
 
 - Source: `reference/micro-focus/server-express-4.0-sp1` (449 GIFs) and `server-express-4.0-sp1-ja` (432 GIFs).
 - Method: 308 pictures have the bytes of a picture which a spec was read from, 9 have the same black pixels; the other 94 with a spec, and the 19 of the 308 which only the English 2.1 has, were read by eye beside the Japanese picture of the same book.
