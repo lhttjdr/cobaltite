@@ -85,6 +85,14 @@ fn set_thread_encodings(settings: &ParserSettings) -> Result<(), ApiError> {
     Ok(())
 }
 
+/// Sets for this thread how files are read with the settings: their encodings, and whether a lone CR ends a line
+/// (`Dialect::cr_ends_lines`, T0411).
+pub(crate) fn set_thread(settings: &ParserSettings) -> Result<(), ApiError> {
+    set_thread_encodings(settings)?;
+    line_endings::set_thread_cr_ends_lines(cr_ends_lines(settings));
+    Ok(())
+}
+
 /// Reads a source file the way Koopa does (`Files.getReader`).
 pub fn read_source(path: &str, settings: &ParserSettings) -> Result<String, ApiError> {
     read_source_checked(path, settings).map(|(text, _)| text)
@@ -384,8 +392,7 @@ impl Session {
         let started = Instant::now();
         // Copybooks get read while parsing, with the reading of a lone CR of these settings (T0411), whatever this
         // thread read before: the text of an editor too, which read_source_checked did not read (T0429).
-        set_thread_encodings(settings)?;
-        line_endings::set_thread_cr_ends_lines(cr_ends_lines(settings));
+        set_thread(settings)?;
         let outside = directives(settings)?;
         // First, as it tells the settings which cannot be taken, with the file.
         let opts = ParseOptions { read, ..options(path, &text, settings)? };

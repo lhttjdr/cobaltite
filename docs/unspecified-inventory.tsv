@@ -601,7 +601,7 @@ UNC018	unknown	none	refused	crates/cobaltite-runtime/src/xml.rs:483	characters o
 UNC019	unknown	none	refused (T0403: registered; unguaranteed takes the statement)	crates/cobaltite-ir/src/operands.rs:144	not supported: the condition-name {}, whose conditional variable {} has DBCS characters, as DBSPACE is not the same at its level 88 entry and at this statement: a directive in a later $SET counts for what is compiled after it (HHBUCHCOMP08), and no page tells whether the DBCS space of its values is that of the entry or of the statement
 UNC020	unknown	none	refused (T0431: registered; unguaranteed counts characters)	crates/cobaltite-ir/src/functions.rs:986	not supported: FUNCTION LENGTH of a DBCS or NCHAR literal, as no page tells whether it counts characters or bytes
 UDT033	unknown	none	refused	crates/cobaltite-semantics/src/build.rs:83	not supported: a literal which goes on on the next line, with ALPHA-LIT-CONT'CR' and text after the right margin, as the page of ALPHA-LIT-CONT does not tell whether t...
-UDT034	unknown	none	refused	crates/cobaltite-semantics/src/build.rs:2174	not supported: {text}, as it is not known whether Pro*COBOL defines {symbol} itself where it is installed; \
+UDT034	unknown	none	refused	crates/cobaltite-semantics/src/build.rs:2178	not supported: {text}, as it is not known whether Pro*COBOL defines {symbol} itself where it is installed; \
 UCA011	unknown	none	refused	crates/cobaltite-semantics/src/calls.rs:1073	the flow of the program is not known in full
 UCA012	unknown	none	refused	crates/cobaltite-semantics/src/calls.rs:1082	which program the transaction {n} starts is not told
 UCA013	unknown	none	refused	crates/cobaltite-semantics/src/calls.rs:1117	the flow of the program is not known in full
@@ -624,8 +624,8 @@ UCA036	unknown	none	registered: refused by default; unguaranteed accepts it	crat
 UCA037	unknown	none	registered: refused by default; unguaranteed accepts it	crates/cobaltite-semantics/src/prototypes.rs:475	CALL of the literal {name} without AS, while {name} is only a program prototype in this source
 UCA040	undefined	none	registered: refused by default; unguaranteed keeps the item, with a warning	crates/cobaltite-description/src/services.rs:43	not supported: {item} after RETURNING of CALL {name}, a routine of the run-time system, which gives no value back: {why}
 USQ050	unknown	none (MF OpenESQL)	refused	crates/cobaltite-semantics/src/cobsql.rs:64	an item of USAGE COMP, COMP-4 or BINARY, which COBSQL converts to COMP-5 in a way that its pages do not tell alike", "fcx1742952535182, wsr1742952511382, znh1742952511316
-UDT035	unknown	none	refused	crates/cobaltite-semantics/src/inherited.rs:85	not supported: WITH DATA of {name}, which has no {what} paragraph, from {other}, which has data in it, as the manuals do not tell where the copy goes then
-UDT036	unknown	none	refused	crates/cobaltite-semantics/src/lib.rs:855	{} is not known in {}: the grammar skips it
+UDT035	unknown	none	refused	crates/cobaltite-semantics/src/inherited.rs:153	not supported: WITH DATA of {name}, which has no {what} paragraph, from {other}, which has data in it, as the manuals do not tell where the copy goes then
+UDT036	unknown	none	refused	crates/cobaltite-semantics/src/lib.rs:856	{} is not known in {}: the grammar skips it
 UDT037	unknown	none	refused	crates/cobaltite-semantics/src/resolve.rs:359	not supported: the octal literal {text}, as the rules do not tell whether there are such literals
 UDT038	unknown	none	refused	crates/cobaltite-semantics/src/storage.rs:193	the rules of {} do not tell the size of {what}
 UDT039	unknown	none	refused	crates/cobaltite-semantics/src/storage.rs:224	{u} is replaced by the precompiler, and its manual does not tell by what

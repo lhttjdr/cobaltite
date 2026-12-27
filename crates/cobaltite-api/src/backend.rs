@@ -22,6 +22,20 @@ impl CancelFlag {
     }
 }
 
+/// The sources of a project which have classes, for those of a file which get data of another class by WITH DATA: that is
+/// looked for in them (`cobaltite_semantics::with_data`).
+pub trait ClassSources: Send + Sync {
+    /// Each program of the project which has a class, or may get one from a copybook, with its settings.
+    fn jobs(&self) -> &[IndexJob];
+
+    /// Another one when these are other files or have other settings: what was found in a file whose classes have WITH DATA
+    /// has [`CLASS_SOURCES`] with it among the variables of its [`ReadInputs`], and is right only as long as it is the same.
+    fn fingerprint(&self) -> &str;
+}
+
+/// What stands before [`ClassSources::fingerprint`] among the variables of [`ReadInputs`]. It is no environment variable.
+pub const CLASS_SOURCES: &str = "CLASS-SOURCES=";
+
 /// A parsing backend as seen by a GUI.
 ///
 /// Implementations must be thread-safe: the GUI calls them from worker
@@ -29,6 +43,10 @@ impl CancelFlag {
 /// so that follow-up queries can run against the tree.
 pub trait Backend: Send + Sync {
     fn info(&self) -> BackendInfo;
+
+    /// Where the classes are looked for from now on whose data those of a file get by WITH DATA; `None` for the file only,
+    /// as without a project. To be given again when files of the project were changed, added or removed.
+    fn set_class_sources(&self, _sources: Option<Arc<dyn ClassSources>>) {}
 
     /// Parse one file, keeping its tree for later queries.
     fn parse(&self, request: &ParseRequest) -> Result<ParseResult, ApiError>;

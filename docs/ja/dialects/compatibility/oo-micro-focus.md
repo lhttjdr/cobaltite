@@ -44,7 +44,7 @@ Micro Focus については、ネイティブの OO COBOL を Server Express 2.0
 - レベル 78 の定数もそれとともにコピーされます。クラスオブジェクトの Object-Storage Section の定数は、その後でクラスメソッド、インスタンスデータ、インスタンスメソッドでも使えます。"a constant-name may be used wherever a literal appears in a format"（Visual COBOL 11.0 の GUID-286A88B5）、"your COBOL system replaces each reference to a constant-name by its value"（Object COBOL 4.1 の lrpdf4 8.1.1）だからです。定数はデータではなく、データは "may only be accessed in class methods"（Object COBOL 4.1 の lrooxt 17.9.1）です。Personal COBOL 1.1（1996）のクラスライブラリもそうしています：`base.cbl` の `maxNumberBytes` と `objectReferenceSize` を、WITH DATA でそれを継承するクラスが使います。値が 16 進数値リテラル（`H"0FFFFFFF"` など）の定数は、`PICTURE` と `OCCURS` ではその数になります（HRLHLHCLANU014F002）。定数名はデータ項目の `VALUE` にもなります。`bag.cbl` の `VALUE objectReferenceSize` がその例です。
 - クラスライブラリの Base は、実行の中にソースがなくてもかまいません。実行には Base が組み込まれています。Base から直接、またはそうして継承したクラスを経て `WITH DATA` で継承するクラスは、その 2 つの定数 `maxNumberBytes`（`H"0FFFFFFF"`）と `objectReferenceSize`（4）を得ます。これが Base のデータのすべてです。Personal COBOL 1.1 の `base.cbl` は 2 つの Object-Storage Section にほかに何も持たず、Server Express 4.0 SP2 のクラスライブラリリファレンスも Base のデータを挙げていません。このライブラリの `dependnt.cbl`、`callback.cbl`、`exptnmgr.cbl` がそう継承しています（テスト `micro_focus_with_data_of_base_pcw`）。
 
-`check`、`lint`、`layout`、`uses`、`flow` は、もう一方のクラスを、まず与えられたソースから順序に関係なく探し、`--project` のときは次にプロジェクト全体から探します。Checker は、先のコンパイルが作ったファイルからデータを取るからです（15.2.1）。
+`check`、`lint`、`layout`、`uses`、`flow` は、もう一方のクラスを、まず与えられたソースから順序に関係なく探し、`--project` のときは次にプロジェクト全体から探します。Checker は、先のコンパイルが作ったファイルからデータを取るからです（15.2.1）。`analyze`、`export`、`find`、言語サーバー、デスクトップアプリケーションは、ディスク上の内容でプロジェクト全体から探します。
 
 - コピーした記述の誤りは、もう一方のクラスのソースについてだけ報告します。
 - どこにもないクラスは、`CLASS-ID` の位置で 1 回だけ報告します。`check.objects.inherited-data` の警告です。このとき、継承するクラスで定義されていない名前は報告しません。そのデータにあるかもしれないからです。

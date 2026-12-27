@@ -73,12 +73,14 @@ fn same(a: &Path, b: &Path) -> bool {
 impl Opened {
     fn new(workspace: Workspace, error: Option<ConfigError>) -> Opened {
         let programs: BTreeSet<String> = workspace.programs().into_iter().collect();
+        let backend = CobaltiteBackend::new();
+        backend.set_class_sources(Some(workspace.class_sources()));
         Opened {
             workspace,
             error,
             // Not that of before: a thread may still be adding to it what it
             // read with other settings.
-            backend: Arc::new(CobaltiteBackend::new()),
+            backend: Arc::new(backend),
             todo: programs.clone(),
             programs,
             run: None,
@@ -133,6 +135,7 @@ impl Opened {
             Ok(r) => r.stale,
             Err(e) => return (Opened { error: Some(e), ..self }, BTreeSet::new(), false),
         };
+        self.backend.set_class_sources(Some(self.workspace.class_sources()));
         let programs = self.workspace.programs().into_iter().collect();
         let before = std::mem::replace(&mut self.programs, programs);
         self.todo.retain(|f| self.programs.contains(f));

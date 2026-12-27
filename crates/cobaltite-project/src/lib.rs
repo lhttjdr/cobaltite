@@ -7,6 +7,7 @@
 //! All paths in a `cobaltite.toml` are relative to the folder it is in.
 
 mod cache;
+mod class_sources;
 mod config;
 mod detect;
 mod workspace;
@@ -22,6 +23,7 @@ pub use detect::{detect, looks_fixed, Detected};
 pub use workspace::{ProjectInfo, Refresh, Workspace};
 #[doc(hidden)]
 pub use cache::without_cache;
+pub use class_sources::ProjectClasses;
 pub use cobaltite_rules::oracle_config::Source as OptionSource;
 
 /// ORACLE_HOME, below which the system configuration file of Pro*COBOL is. The unit tests of this crate do not depend on an

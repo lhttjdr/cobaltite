@@ -340,11 +340,11 @@ fn insert(own: &Rc<Tree>, mine: Option<Rc<Tree>>, theirs: &Rc<Tree>, entries: &[
     if let Some(section) = mine {
         let at = section.children().iter().position(|c| c.is_node_named("header")).map_or(0, |h| h + 1);
         for (i, e) in entries.iter().enumerate() {
-            section.insert_child(at + i, copy(e));
+            section.insert_child(at + i, e.copied());
         }
         return Ok(());
     }
-    let section = copy(theirs);
+    let section = theirs.copied();
     if crate::class_body::is_of_class_body(own) {
         // One made of a class body of OOCTRL(-N), which has no words of its own.
         own.insert_child(0, section);
@@ -378,18 +378,6 @@ fn insert(own: &Rc<Tree>, mine: Option<Rc<Tree>>, theirs: &Rc<Tree>, entries: &[
     };
     own.insert_child(at, made);
     Ok(())
-}
-
-/// A copy of a tree, with the same data.
-fn copy(tree: &Rc<Tree>) -> Rc<Tree> {
-    let made = Tree::new(tree.data().clone());
-    if tree.is_applied() {
-        made.set_applied();
-    }
-    for c in tree.children() {
-        made.add_child(copy(&c));
-    }
-    made
 }
 
 /// Whether the class is that of this file in its own CLASS-CONTROL paragraph.

@@ -2,7 +2,7 @@
 
 English · [简体中文](../../zh/ai/graph-export/units.md) · [日本語](../../ja/ai/graph-export/units.md)
 
-Part of [Graph export: control flow and data flow as JSON lines (format 19)](README.md). Related: [all docs](../../README.md)
+Part of [Graph export: control flow and data flow as JSON lines (format 20)](README.md). Related: [all docs](../../README.md)
 
 ## Units, keys and the manifest
 
@@ -26,6 +26,9 @@ The key of a unit is the SHA-256 of all of these:
 - [MF] where a level 78 constant uses DATE-COMPILED (HRLHLHPDF40R), the date it gave: `read.variables` then has
   `SOURCE_DATE_EPOCH` (whose value counts as that of any variable) and `DATE-COMPILED=<YYYYMMDD>`, the date the
   analysis used, which is no variable; a unit whose date is not today's has no key, so it is analysed again;
+- [MF] where a class has WITH DATA (HRLHLHOOXT02), the bytes of every program of the project which has a class, and of its
+  copybooks, and which programs these are, with their settings: `read.variables` then has `CLASS-SOURCES=<hash>`, which is
+  no variable. So a change of any class, a new one or a removed one makes the units with WITH DATA be analysed again;
 - the version of cobaltite and the hash of its executable;
 - the version of the format;
 - the names of its programs whose ids have `@<unit>` because another unit has a program of that id

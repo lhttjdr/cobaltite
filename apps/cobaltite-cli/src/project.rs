@@ -9,7 +9,7 @@ use cobaltite_api::{Backend, CallEntry, CancelFlag, CopyEntry, FileIndex, IndexJ
 use cobaltite_backend::CobaltiteBackend;
 use cobaltite_project::Workspace;
 
-use crate::index_cache::{self, Kept};
+use crate::index_cache::{Kept, Tool};
 use crate::Options;
 
 /// The index of the project of `--project`, or of the current folder.
@@ -23,7 +23,7 @@ fn indexed(o: &Options) -> Result<Index, ExitCode> {
     let jobs = workspace.jobs(&workspace.programs());
     // What is kept from the runs before: the files for which nothing changed are not indexed again.
     let kept = (!o.no_cache).then(|| Kept::load(&o.index.clone().unwrap_or_else(|| root.join(".cobaltite").join("index.json"))));
-    let tool = if kept.is_some() { index_cache::tool() } else { String::new() };
+    let tool = if kept.is_some() { Tool::of(&workspace) } else { Tool::default() };
     let mut kept = kept;
     let this_run = kept.as_ref().map_or(0, |k| k.runs + 1);
     let (mut done, mut todo) = (Vec::new(), Vec::new());
@@ -35,6 +35,7 @@ fn indexed(o: &Options) -> Result<Index, ExitCode> {
     }
     let mut by_file: HashMap<String, IndexJob> = todo.iter().map(|j| (j.file.clone(), j.clone())).collect();
     let backend = CobaltiteBackend::new();
+    backend.set_class_sources(Some(workspace.class_sources()));
     // One whose job is not known by its file is used, but not kept.
     let mut not_kept = Vec::new();
     backend.index(todo, &mut |p| match by_file.remove(&p.entry.row.file) {

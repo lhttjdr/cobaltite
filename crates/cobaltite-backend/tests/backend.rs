@@ -1004,3 +1004,62 @@ fn storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q() {
     assert!(names.definitions.iter().any(|d| d.layout.as_deref() == Some("offset 3, length 2")));
     assert!(!names.messages.iter().any(|m| m.text.contains("storage rules")));
 }
+
+/// [MF] A class gets the data of a class in another file by WITH DATA (HRLHLHOOXT02; 11.3.2.1 of "OO Programming with Object
+/// COBOL", Server Express 2.0) once, however often what its names stand for is asked; XPath and the outline show the file as
+/// it is. Without the other sources the class is told.
+#[test]
+fn data_of_another_class_hrlhlhooxt02() {
+    let dir = temp_dir("with-data");
+    let class = |head: &str, item: &str, shown: &str| {
+        format!(
+            "CLASS-ID. {head}.\nOBJECT SECTION.\nCLASS-CONTROL.\nAccount IS CLASS \"account\"\nSavings IS CLASS \"savings\"\nBase IS CLASS \"base\".\nOBJECT.\nOBJECT-STORAGE SECTION.\n01 {item} PIC X(5).\nMETHOD-ID. \"show\".\nPROCEDURE DIVISION.\nDISPLAY {shown}\nEXIT METHOD.\nEND METHOD \"show\".\nEND OBJECT.\nEND CLASS {}.\n",
+            head.split(' ').next().unwrap()
+        )
+    };
+    std::fs::write(dir.join("Account.cbl"), class("Account DATA IS PROTECTED INHERITS FROM Base", "Item", "Item")).unwrap();
+    std::fs::write(dir.join("Savings.cbl"), class("Savings INHERITS FROM Account WITH DATA", "Own", "Item Own")).unwrap();
+    std::fs::write(dir.join("cobaltite.toml"), "[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    let workspace = cobaltite_project::Workspace::open(&dir).unwrap();
+    let file = workspace.programs().into_iter().find(|f| f.ends_with("Savings.cbl")).unwrap();
+    let settings = workspace.jobs(&[file.clone()])[0].settings.clone();
+    let b = CobaltiteBackend::new();
+    let named = |s: &cobaltite_api::Semantics, name: &str| s.definitions.iter().filter(|d| d.name == name).map(|d| d.place.resource.clone().unwrap()).collect::<Vec<_>>();
+
+    let alone = parse(&b, &file, &settings);
+    let s = b.semantics(alone.parse_id, &settings).unwrap();
+    // Not the remarks.
+    let told = |s: &cobaltite_api::Semantics| s.messages.iter().map(|m| m.text.clone()).filter(|t| t.contains("not defined") || t.contains("WITH DATA")).collect::<Vec<_>>();
+    assert!(told(&s).len() == 1 && told(&s)[0].contains("the class \"account\" was not found"), "{:?}", s.messages);
+
+    b.set_class_sources(Some(workspace.class_sources()));
+    let r = parse(&b, &file, &settings);
+    for _ in 0..2 {
+        let s = b.semantics(r.parse_id, &settings).unwrap();
+        assert!(told(&s).is_empty(), "{:?}", s.messages);
+        let places = named(&s, "ITEM");
+        assert!(places.len() == 1 && places[0].ends_with("Account.cbl"), "{places:?}");
+        assert!(named(&s, "OWN")[0].ends_with("Savings.cbl"));
+    }
+    let entries = |r: &ParseResult| b.query_xpath(r.parse_id, "count(//*)").unwrap().hits[0].text.clone();
+    assert_eq!(entries(&r), entries(&alone));
+    // What was found is stale once the other class is changed.
+    let mut workspace = workspace;
+    let mut found = Vec::new();
+    b.index(workspace.jobs(&workspace.programs()), &mut |p| found.push(p.entry), &Default::default());
+    found.into_iter().for_each(|e| workspace.add(e));
+    assert_eq!(workspace.refresh(&[]).unwrap().stale, Vec::<String>::new());
+    let account = file.replace("Savings.cbl", "Account.cbl");
+    assert_eq!(workspace.refresh(&[account.clone()]).unwrap().stale, [account.clone(), file.clone()]);
+    // What was read of the class is not used for the file which replaces it, though that is older, and nobody told the change.
+    let written = |item: &str, hours: u64| {
+        std::fs::write(&account, class("Account DATA IS PROTECTED INHERITS FROM Base", item, item)).unwrap();
+        let time = std::time::SystemTime::now() - std::time::Duration::from_secs(hours * 3600);
+        std::fs::File::options().write(true).open(&account).unwrap().set_modified(time).unwrap();
+        let r = parse(&b, &file, &settings);
+        told(&b.semantics(r.parse_id, &settings).unwrap())
+    };
+    assert_eq!(written("Item", 1), Vec::<String>::new());
+    assert_eq!(written("Atem", 2), ["ITEM is not defined"]);
+    let _ = std::fs::remove_dir_all(&dir);
+}

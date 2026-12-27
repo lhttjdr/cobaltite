@@ -16,6 +16,7 @@
 //! The parsing itself sits behind [`parser::Parser`]: the plain grammar
 //! parser, or `cobaltite_parser::CobolParser` when preprocessing is on.
 
+mod class_sources;
 pub mod convert;
 pub mod grammars;
 mod index;
@@ -31,7 +32,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Instant;
 
 use cobaltite_api::{
-    ApiError, Backend, BackendInfo, BatchRow, CallEntry, CancelFlag, CopyEntry, DetectedDialect, ExecutedSql, FileIndex, FileStatus, GrammarText, IndexJob,
+    ApiError, Backend, BackendInfo, BatchRow, CallEntry, CancelFlag, ClassSources, CopyEntry, DetectedDialect, ExecutedSql, FileIndex, FileStatus, GrammarText, IndexJob,
     IndexProgress, Message, Metrics, ParseId, ParseRequest, ParseResult, ParserSettings, Place,
     ProgramEntry, QueryHit, QueryResult, ReadInputs, Semantics, Severity, SkippedEntry, TableEntry,
 };
@@ -40,12 +41,16 @@ use cobaltite_rules::Rules;
 use cobaltite_semantics::calls::{link_all, summarize, Finding, Settled, Unit};
 use cobaltite_semantics::Model;
 
+use crate::class_sources::ClassTrees;
 use crate::convert::Retained;
 pub use crate::semantics::Names;
 use crate::semantics::Outside;
 use crate::session::Session;
 
 type Job = Box<dyn FnOnce(&mut Worker) + Send>;
+
+/// Those of [`Backend::set_class_sources`], for all workers.
+type SharedClassSources = Arc<Mutex<Option<Arc<dyn ClassSources>>>>;
 
 /// State of the worker thread.
 #[derive(Default)]
@@ -58,9 +63,23 @@ struct Worker {
     /// Those which were made for [`CobaltiteBackend::index_parsed`], by the rules
     /// which apply to them.
     models: HashMap<ParseId, (Arc<Rules>, Model)>,
+    class_sources: SharedClassSources,
+    /// Read when a file first needs them.
+    classes: Option<ClassTrees>,
 }
 
 impl Worker {
+    /// Gives the classes of a file which was just parsed the data which they get by WITH DATA, before a model is made of it.
+    fn inherit(&mut self, parsed: &mut session::Parsed, settings: &ParserSettings) -> Result<(), ApiError> {
+        if !parsed.retained.tree.as_ref().is_some_and(cobaltite_semantics::inherited::needs_earlier) {
+            return Ok(());
+        }
+        let sources = self.class_sources.lock().unwrap().clone();
+        ClassTrees::inherit(&mut self.classes, sources, &mut self.session, parsed);
+        // The other files were read with settings of their own.
+        session::set_thread(settings)
+    }
+
     /// The model of a parse. It takes as long to make as a small change takes to
     /// parse, so it is kept as long as the parse is.
     fn model(&mut self, id: ParseId, settings: &ParserSettings) -> Result<(&Retained, &Model), ApiError> {
@@ -94,20 +113,18 @@ fn panic_text(e: Box<dyn std::any::Any + Send>) -> String {
 }
 
 impl WorkerThread {
-    fn spawn(name: &str) -> WorkerThread {
-        Self::spawn_with(name, None)
+    fn spawn(name: &str, class_sources: &SharedClassSources) -> WorkerThread {
+        Self::spawn_with(name, None, class_sources)
     }
 
-    fn spawn_with(name: &str, session: Option<Session>) -> WorkerThread {
+    fn spawn_with(name: &str, session: Option<Session>, class_sources: &SharedClassSources) -> WorkerThread {
         let (tx, rx) = channel::<Job>();
+        let class_sources = class_sources.clone();
         std::thread::Builder::new()
             .name(name.into())
             .stack_size(STACK_SIZE)
             .spawn(move || {
-                let mut worker = match session {
-                    Some(session) => Worker { session, ..Default::default() },
-                    None => Worker::default(),
-                };
+                let mut worker = Worker { session: session.unwrap_or_default(), class_sources, ..Default::default() };
                 while let Ok(job) = rx.recv() {
                     job(&mut worker);
                 }
@@ -150,6 +167,7 @@ pub struct CobaltiteBackend {
     units: Arc<Mutex<HashMap<String, Vec<Unit<Place>>>>>,
     /// What came of the last [`Backend::link`].
     linked: Arc<Mutex<Linked>>,
+    class_sources: SharedClassSources,
 }
 
 #[derive(Default)]
@@ -166,12 +184,14 @@ impl Default for CobaltiteBackend {
 
 impl CobaltiteBackend {
     pub fn new() -> Self {
+        let class_sources = SharedClassSources::default();
         CobaltiteBackend {
-            main: WorkerThread::spawn("cobaltite-parser"),
-            batch: WorkerThread::spawn("cobaltite-batch"),
+            main: WorkerThread::spawn("cobaltite-parser", &class_sources),
+            batch: WorkerThread::spawn("cobaltite-batch", &class_sources),
             indexers: OnceLock::new(),
             units: Arc::default(),
             linked: Arc::default(),
+            class_sources,
         }
     }
 
@@ -180,12 +200,14 @@ impl CobaltiteBackend {
     pub fn with_grammars(grammars: Arc<grammars::GrammarSet>, settings: &ParserSettings) -> Result<Self, ApiError> {
         let main = Session::with_grammars(grammars.clone(), settings)?;
         let batch = Session::with_grammars(grammars, settings)?;
+        let class_sources = SharedClassSources::default();
         Ok(CobaltiteBackend {
-            main: WorkerThread::spawn_with("cobaltite-parser", Some(main)),
-            batch: WorkerThread::spawn_with("cobaltite-batch", Some(batch)),
+            main: WorkerThread::spawn_with("cobaltite-parser", Some(main), &class_sources),
+            batch: WorkerThread::spawn_with("cobaltite-batch", Some(batch), &class_sources),
             indexers: OnceLock::new(),
             units: Arc::default(),
             linked: Arc::default(),
+            class_sources,
         })
     }
 
@@ -206,10 +228,11 @@ impl CobaltiteBackend {
         let path = path.to_string();
         let settings = settings.clone();
         self.main.call(move |w| {
-            let parsed = match read {
+            let mut parsed = match read {
                 Some(read) => w.session.parse_read(&path, text, read, &settings)?,
                 None => w.session.parse_text(&path, text, &settings)?,
             };
+            w.inherit(&mut parsed, &settings)?;
             w.next_id += 1;
             let id = w.next_id;
             w.parses.insert(id, parsed.retained);
@@ -228,7 +251,8 @@ impl CobaltiteBackend {
             let mut kept = w.kept.remove(&path).unwrap_or_default();
             let parsed = w.session.parse_again(&path, text, &settings, &mut kept);
             w.kept.insert(path, kept);
-            let parsed = parsed?;
+            let mut parsed = parsed?;
+            w.inherit(&mut parsed, &settings)?;
             w.next_id += 1;
             let id = w.next_id;
             w.parses.insert(id, parsed.retained);
@@ -263,9 +287,12 @@ impl CobaltiteBackend {
         let (id, own) = (result.parse_id, settings.clone());
         let found = self.main.call(move |w| {
             let (retained, model) = w.model(id, &own)?;
-            find(retained, model, &own)
+            Ok((find(retained, model, &own)?, retained.read_for_classes.clone()))
         })?;
-        let (entry, units) = found.entry(result, settings);
+        let (found, read) = found;
+        let (mut entry, units) = found.entry(result, settings);
+        // What the parse read is not known here, but the classes of other files, for `Workspace::refresh`.
+        entry.read = read;
         self.units.lock().unwrap().insert(result.file.clone(), units);
         Ok(entry)
     }
@@ -289,7 +316,9 @@ impl CobaltiteBackend {
         let (job, root, unit, shared_names) = (job.clone(), root.to_path_buf(), unit.to_string(), shared_names.to_vec());
         let answer = self.batch.call(move |w| {
             let (lines, read) = cobaltite_core::inputs::recorded(|| -> Result<cobaltite_graph::Unit, ApiError> {
-                let session::Parsed { result, retained, endings } = w.session.parse_file(&job.file, &job.settings)?;
+                let mut parsed = w.session.parse_file(&job.file, &job.settings)?;
+                w.inherit(&mut parsed, &job.settings)?;
+                let session::Parsed { result, retained, endings } = parsed;
                 let tree = retained.tree.clone().ok_or_else(|| ApiError::new(format!("{}: could not be parsed", job.file)))?;
                 let model = semantics::model(&retained, session::rules(&job.settings)?);
                 let parse_sql = |sql: &str| w.session.parse_sql(sql);
@@ -327,6 +356,22 @@ impl CobaltiteBackend {
                         text: e.text,
                     })
                     .collect();
+                // A class whose data is not known, so that names of it have no edges (HRLHLHOOXT02).
+                graph.warnings.extend(retained.lacks().iter().map(|i| {
+                    let at = semantics::place(&retained, &i.node);
+                    cobaltite_graph::Warning {
+                        file: at.resource.unwrap_or_else(|| job.file.clone()),
+                        line: at.line.unwrap_or(0),
+                        column: at.column.unwrap_or(0),
+                        id: i.id.to_string(),
+                        kind: if i.certainty == cobaltite_semantics::Certainty::Sure { "problem" } else { "uncertain" }.to_string(),
+                        name: None,
+                        class: None,
+                        level: None,
+                        source: None,
+                        text: i.text.clone(),
+                    }
+                }));
                 Ok(graph)
             });
             let shown = |paths: std::collections::BTreeSet<std::path::PathBuf>| paths.into_iter().map(|p| p.to_string_lossy().into_owned()).collect();
@@ -509,7 +554,9 @@ impl Found {
 }
 
 fn index_file(w: &mut Worker, job: &IndexJob) -> Result<(FileIndex, Vec<Unit<Place>>), ApiError> {
-    let session::Parsed { result, retained, .. } = w.session.parse_file(&job.file, &job.settings)?;
+    let mut parsed = w.session.parse_file(&job.file, &job.settings)?;
+    w.inherit(&mut parsed, &job.settings)?;
+    let session::Parsed { result, retained, .. } = parsed;
     let model = semantics::model(&retained, session::rules(&job.settings)?);
     Ok(find(&retained, &model, &job.settings)?.entry(&result, &job.settings))
 }
@@ -544,11 +591,15 @@ fn indexed_or_error(w: &mut Worker, job: &IndexJob) -> (FileIndex, Vec<Unit<Plac
 }
 
 impl Backend for CobaltiteBackend {
+    fn set_class_sources(&self, sources: Option<Arc<dyn ClassSources>>) {
+        *self.class_sources.lock().unwrap() = sources;
+    }
+
     /// Parses on several threads, so the entries come in any order.
     fn index(&self, jobs: Vec<IndexJob>, progress: &mut dyn FnMut(IndexProgress), cancel: &CancelFlag) {
         let workers = self.indexers.get_or_init(|| {
             let n = std::thread::available_parallelism().map_or(1, |n| n.get().saturating_sub(1).clamp(1, 8));
-            (0..n).map(|i| WorkerThread::spawn(&format!("cobaltite-index-{i}"))).collect()
+            (0..n).map(|i| WorkerThread::spawn(&format!("cobaltite-index-{i}"), &self.class_sources)).collect()
         });
         let total = jobs.len();
         let queue = Arc::new(Mutex::new(VecDeque::from(jobs)));

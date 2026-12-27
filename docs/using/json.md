@@ -194,7 +194,7 @@ not by the text.
 | `check.files.xml-phrase` | AT END or INVALID KEY of READ or WRITE for an XML file of Micro Focus |
 | `check.objects.invoked` | a verb-signature of INVOKED without one of `<OBJECT>`, `<SELF>` and `<THIS>`, or with more than one (HRLHLHOOXT08) |
 | `check.objects.invoked-place` | INVOKED in the PROCEDURE DIVISION header of a unit which is neither a method of an external class nor a call prototype (HRLHLHOOXT08) |
-| `check.objects.inherited-data` | data which a class gets by WITH DATA and which is not known, as the source of the other class was not found, or cannot be inherited (HRLHLHOOXT02) |
+| `check.objects.inherited-data` | data which a class gets by WITH DATA and which is not known, as the source of the other class was not found, is one of several, could not be read, is the same source or gets data back, or cannot be inherited (15.2.1, HRLHLHOOXT02) |
 | `check.cics.commarea-size` | a COMMAREA of another length than DFHCOMMAREA |
 | `check.unsupported.feature` | what Cobaltite does not support, or the rules do not tell |
 | `run.program.not-executable` | what the sources have which cannot be executed |

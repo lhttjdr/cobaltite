@@ -52,6 +52,7 @@ mod syntax;
 mod texts;
 mod types;
 mod uses;
+pub mod with_data;
 mod xml_syntax;
 
 use std::collections::{HashMap, HashSet};

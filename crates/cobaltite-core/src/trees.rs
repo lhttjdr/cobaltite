@@ -67,6 +67,18 @@ impl Tree {
         &self.data
     }
 
+    /// A copy of the tree, with all that is noted in it, which is in no other one.
+    pub fn copied(&self) -> Rc<Tree> {
+        let made = Tree::new(self.data.clone());
+        made.is_applied.set(self.is_applied.get());
+        made.access.set(self.access.get());
+        if let Some(file) = self.copybook() {
+            made.set_copybook(file);
+        }
+        self.children().iter().for_each(|c| made.add_child(c.copied()));
+        made
+    }
+
     /// What the grammar says that the statement does with the items named in
     /// this node. That goes for the nodes in it as well, unless one has a mark
     /// of its own.
@@ -588,5 +600,21 @@ mod tests {
         assert!(Rc::ptr_eq(&gone, &a) && a.parent().is_none() && a.child_index() == -1);
         assert_eq!((b.child_index(), c.child_index()), (0, 1));
         assert!(root.parent().is_none());
+    }
+
+    /// A copy has what is noted in the nodes, and is a tree of its own.
+    #[test]
+    fn copied_with_its_marks() {
+        let (root, copy) = (Tree::new(Data::InWater), Tree::new(Data::InWater));
+        copy.set_applied();
+        copy.set_copybook(Path::new("A.cpy"));
+        copy.access.set(Some(Access::Read));
+        root.add_child(copy.clone());
+        let made = root.copied();
+        let child = &made.children()[0];
+        assert!(!Rc::ptr_eq(child, &copy) && Rc::ptr_eq(&child.parent().unwrap(), &made));
+        assert!(child.is_applied() && !made.is_applied());
+        assert_eq!((child.copybook(), child.access()), (Some(Path::new("A.cpy")), Some(Access::Read)));
+        assert_eq!(copy.parent().map(|p| Rc::ptr_eq(&p, &root)), Some(true));
     }
 }

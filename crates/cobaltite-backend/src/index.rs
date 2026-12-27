@@ -135,7 +135,7 @@ pub(crate) fn tables(retained: &Retained, model: &Model) -> Vec<TableEntry> {
     let mut execs = Vec::new();
     if let Some(tree) = &retained.tree {
         visit(tree, &mut |n| {
-            if n.is_node_named("execSQLStatement") {
+            if n.is_node_named("execSQLStatement") && !retained.is_inherited(n) {
                 execs.push(n.clone());
             }
         });
@@ -167,7 +167,7 @@ pub(crate) fn copies(retained: &Retained, settings: &ParserSettings) -> Result<V
         folder => Some(PathBuf::from(folder)),
     };
     let mut out = Vec::new();
-    if let Some(tree) = &retained.tree {
+    if let Some(tree) = retained.own_tree() {
         visit(tree, &mut |n| {
             if !n.is_node_named("copyStatement") {
                 return;
@@ -279,7 +279,7 @@ pub(crate) fn place_missing_copybooks(retained: &Retained, settings: &ParserSett
 }
 
 pub(crate) fn skipped(retained: &Retained) -> Vec<SkippedEntry> {
-    let Some(tree) = &retained.tree else { return Vec::new() };
+    let Some(tree) = retained.own_tree() else { return Vec::new() };
     let mut out = Vec::new();
     for s in not_understood(tree) {
         let (Some(first), Some(last)) = (s.tokens.first(), s.tokens.last()) else { continue };
