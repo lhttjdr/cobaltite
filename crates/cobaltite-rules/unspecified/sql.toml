@@ -254,7 +254,7 @@ name = "unspecified.sql.var-length-field-big-endian"
 class = "unknown"
 scope = "SQL"
 what = "the length field of EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW, or of a buffer of CALL \"SQLADR\" of Oracle dynamic SQL Method 4, or an indicator whose address that CALL puts into SELDI or BNDDI, in a binary item which is big-endian (COMP, BINARY, COMP-4) on a little-endian machine, which SQLLIB reads in the order of the machine unless the precompiler makes the item COMP-5"
-searched = "Pro*COBOL Programmer's Guide 19c, F.1.2 (GUID-5EBBE48C), 23 and 26 (Oracle libraries expect binary numbers in Little Endian format); Getting Started for Windows 10.2, 2-2 (COMP-5=yes converts COMP items if they are potential host variables, which no page explains); 10.2 and 26, the note before Table 14-2 (COMP5 is left to the platform manuals); 10.2, 11-3 (\"For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA\", not what a COMP indicator gets; ledger T0632); docs/evidence/sql.md, procobol-var-length-field-byte-order (ledger T0445)"
+searched = "Pro*COBOL Programmer's Guide 19c, F.1.2 (GUID-5EBBE48C), 23 and 26 (Oracle libraries expect binary numbers in Little Endian format); Getting Started for Windows 10.2, 2-2 (COMP-5=yes converts COMP items if they are potential host variables, which is followed where it is given; no page tells what holds without it); 10.2 and 26, the note before Table 14-2 (COMP5 is left to the platform manuals); 10.2, 11-3 (\"For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA\", not what a COMP indicator gets; ledger T0632); docs/evidence/sql.md, procobol-var-length-field-byte-order (ledger T0445)"
 
 [USQ054]
 name = "unspecified.sql.var-varying-group-shape"

@@ -2237,13 +2237,13 @@ fn oracle_options() {
     refused(&option("CLOSE_ON_COMMIT=YES"), "not supported: EXEC ORACLE OPTION (CLOSE_ON_COMMIT=YES), as Pro*COBOL takes CLOSE_ON_COMMIT only on its command line or in a configuration file (Pro*COBOL Programmer's Guide 10.2, 14-11)");
     refused(&option("COMMON_PARSER=YES"), "not supported: EXEC ORACLE OPTION (COMMON_PARSER=YES), as Pro*COBOL takes COMMON_PARSER only on its command line or in a configuration file (Pro*COBOL Programmer's Guide 11.1, 14-13)");
     // FORMAT, IRECLEN and ORECLEN: "Cannot be entered inline" (26, GUID-B054DAC4, GUID-251BA944,
-    // GUID-0CB1B401; 10.2, 14-16, 14-19, 14-24). COMP5 is refused anywhere (10.2, A96113-04, 2-2).
+    // GUID-0CB1B401; 10.2, 14-16, 14-19, 14-24). COMP5 is only told for pcbcfg.cfg (10.2, A96113-04, 2-2).
     refused(&option("FORMAT=VARIABLE"), "not supported: EXEC ORACLE OPTION (FORMAT=VARIABLE), as Pro*COBOL takes FORMAT only on its command line or in a configuration file (Pro*COBOL Programmer's Guide 10.2, 14-16; 26, GUID-B054DAC4)");
     refused(&option("FORMAT=ANSI"), "EXEC ORACLE OPTION (FORMAT=ANSI), as Pro*COBOL takes FORMAT only on its command line");
     refused(&option("IRECLEN=132"), "EXEC ORACLE OPTION (IRECLEN=132), as Pro*COBOL takes IRECLEN only on its command line or in a configuration file (Pro*COBOL Programmer's Guide 10.2, 14-19; 26, GUID-251BA944)");
     refused(&option("ORECLEN=132"), "EXEC ORACLE OPTION (ORECLEN=132), as Pro*COBOL takes ORECLEN only on its command line or in a configuration file (Pro*COBOL Programmer's Guide 10.2, 14-24; 26, GUID-0CB1B401)");
-    refused(&option("COMP5=YES"), "EXEC ORACLE OPTION (COMP5=YES): not supported: the option COMP5 of Pro*COBOL, as only the Getting Started for Windows describes it (10.2, A96113-04, 2-2;");
-    refused(&option("COMP5=NO"), "EXEC ORACLE OPTION (COMP5=NO): not supported: the option COMP5 of Pro*COBOL");
+    refused(&option("COMP5=YES"), "EXEC ORACLE OPTION (COMP5=YES): not supported: the option COMP5 of Pro*COBOL here, as the Getting Started for Windows has it only in pcbcfg.cfg (10.2, A96113-04, 2-2;");
+    refused(&option("COMP5=NO"), "EXEC ORACLE OPTION (COMP5=NO): not supported: the option COMP5 of Pro*COBOL here");
     // Those which do nothing take only the values of their pages: HOLD_CURSOR and RELEASE_CURSOR
     // {YES | NO}, MAXLITERAL and MAXOPENCURSORS an integer, SQLCHECK {SEMANTICS | FULL | SYNTAX |
     // LIMITED} (Programmer's Guide 19c, 14.7.20 GUID-5E21903D, 14.7.51 GUID-79149A44, 14.7.31
@@ -4130,6 +4130,313 @@ SQL<CLOSE C1>.
 const METHOD_4_BUFFERS: &str = "other-sql = { sqlcode = 0 }\n[[sql]]\nstatement = 'SELECT A, B, C FROM T WHERE A = :F AND B = :V AND C = :L'\n\
     with = { 'F' = 2.5, 'V' = 'AB', 'L' = '5051' }\nrows = [[-0.75, 'XYZ', { hex = 'D1D2D3D4' }]]\n";
 
+/// COMP5=YES of Pro*COBOL (Getting Started for Windows 10.2, A96113-04, 2-2): the COMP, COMP-4 and BINARY items which can
+/// be host variables, and the NAME-LEN which the precompiler makes of VARYING, are COMP-5, in the order of the machine: all
+/// with DECLARE_SECTION=NO, with YES those in a Declare Section (26, 14.8.12; wsr1742952511382). The bytes show it with the
+/// rules of Micro Focus, whose COMP is big-endian. What SQLLIB writes: `comp5_areas_of_sqllib_udt053_cpe1742952510998`.
+#[test]
+fn comp5_converts_comp_items_a96113_04_2_2() {
+    let source = "IDENTIFICATION DIVISION.
+PROGRAM-ID. P.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SQLCA. 05 SQLCODE PIC S9(9) COMP. 05 SQLERRM. 49 SQLERRML PIC S9(4) COMP. 49 SQLERRMC PIC X(70).
+    05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP. 05 SQLWARN. 10 SQLWARN0 PIC X. 05 SQLEXT. 10 SQLSTATE PIC X(5).
+EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+01 A PIC S9(4) COMP. 01 AX REDEFINES A PIC X(2).
+01 V PIC X(3) VARYING.
+EXEC SQL END DECLARE SECTION END-EXEC.
+01 B PIC S9(4) BINARY. 01 BX REDEFINES B PIC X(2).
+01 G USAGE COMP-4. 05 C PIC 9(4). 01 GX REDEFINES G PIC X(2).
+01 D PIC S9(4) COMP-5. 01 DX REDEFINES D PIC X(2).
+01 N PIC -(5)9.
+PROCEDURE DIVISION.
+EXEC SQL SELECT A, V INTO :A, :V FROM T END-EXEC.
+MOVE SQLCODE TO N. DISPLAY 'SQLCODE' N.
+MOVE A TO N. DISPLAY 'A' N.
+MOVE A TO B C D.
+IF AX = X'0201' DISPLAY 'A COMP-5' ELSE DISPLAY 'A COMP'.
+IF V(1:2) = X'0200' DISPLAY 'V-LEN COMP-5' ELSE DISPLAY 'V-LEN COMP'.
+IF BX = X'0201' DISPLAY 'B COMP-5' ELSE DISPLAY 'B COMP'.
+IF GX = X'0201' DISPLAY 'C COMP-5' ELSE DISPLAY 'C COMP'.
+IF DX = X'0201' DISPLAY 'D COMP-5' ELSE DISPLAY 'D COMP'.
+";
+    let toml = "[[sql]]\nstatement = 'SELECT A, V INTO ...'\nrows = [[258, 'xy']]\n";
+    let run = |options: OracleOptions| {
+        let (out, result, _) = with_micro_focus(&|| outcome_with(toml, source, Some(options)));
+        assert_eq!(result, Ok(0), "{out}");
+        out
+    };
+    let shown = |a: &str, v: &str, others: &str| format!("SQLCODE     0\nA   258\nA {a}\nV-LEN {v}\nB {others}\nC {others}\nD COMP-5\n");
+    let comp5 = OracleOptions { comp5: true, ..Default::default() };
+    assert_eq!(run(OracleOptions::default()), shown("COMP", "COMP", "COMP"));
+    assert_eq!(run(comp5), shown("COMP-5", "COMP-5", "COMP-5"));
+    assert_eq!(run(OracleOptions { declare_section: true, ..comp5 }), shown("COMP-5", "COMP-5", "COMP"));
+
+    // The length fields which SQLLIB reads in the order of the machine are then COMP-5: not the point USQ053.
+    let (out, result, _) = with_micro_focus(&|| outcome_with(METHOD_4_BUFFERS, &method_4_buffers("COMP-5", "COMP", false), Some(comp5)));
+    assert_eq!((out.as_str(), result), ("   -0.75\n          3\n[XYZ       ]\n          4\n", Ok(0)));
+}
+
+/// COMP5=YES outside a Declare Section with DECLARE_SECTION=YES. The NAME-LEN of VARYING is COMP-5, as "All data items
+/// generated by the precompiler will be declared as COMP-5" (Getting Started for Windows 10.2, A96113-04, 2-2). So is, where
+/// UDT053 is accepted, what SQLLIB writes in the machine format (19c, F.1.2, GUID-5EBBE48C), by what it is and not by its
+/// name: the ORACA, the descriptors of Method 4 (10.2, Figure 11-1 on 11-4) and SQLCODE where it is a status variable (10.2,
+/// Table 8-5 on 8-28, Table 8-6 on 8-29). Other items stay COMP.
+#[test]
+fn comp5_outside_the_declare_section_guid_5ebbe48c() {
+    let run = |options: &[&str], data: &str, procedure: &str, shown: &[(&str, &str)]| {
+        let options: Vec<String> = options.iter().map(|o| o.to_string()).collect();
+        let options = OracleOptions::of(&[&options]).unwrap();
+        let shown: String = shown.iter().map(|(item, bytes)| format!("IF {item} = X'{bytes}' DISPLAY '{item} COMP-5' ELSE DISPLAY '{item} COMP'.\n")).collect();
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n{shown}");
+        let (out, result, _) = with_unspecified("UDT053=unguaranteed", || with_micro_focus(&|| outcome_with("", &source, Some(options))));
+        assert_eq!(result, Ok(0), "{out}");
+        out
+    };
+    let descriptor = |level: &str, name: &str, p: &str| {
+        format!("{level} {name}. 10 SQLDNUM PIC S9(9) COMP. 10 SQLDFND PIC S9(9) COMP. 10 {p}DVAR OCCURS 2 TIMES. 15 {p}DVLN PIC S9(9) COMP. 15 {p}DVTYP PIC S9(4) COMP.\n")
+    };
+    let data = format!(
+        "01 W PIC X(3) VARYING.\n{ORACA}\n{}01 BOTH.\n{}05 REST PIC S9(4) COMP.\n01 SQLDA. 05 OTHER PIC S9(4) COMP.\n01 G. 05 B PIC S9(4) COMP.",
+        descriptor("01", "SELDSC", "SEL"),
+        descriptor("05", "BNDDSC", "BND")
+    );
+    // In BOTH: the descriptor of 8 bytes and twice 6, then REST.
+    let shown = [("W(1:2)", "0100"), ("ORACA(9:4)", "01000000"), ("SELDSC(13:2)", "0100"), ("BNDDSC(5:4)", "01000000"), ("BOTH(21:2)", "0100"), ("SQLDA(1:2)", "0100"), ("G(1:2)", "0100")];
+    let procedure = "MOVE 1 TO W-LEN ORACABC SELDVTYP(1) SQLDFND IN BNDDSC REST OTHER B.";
+    let expected = |native: usize| shown.iter().enumerate().map(|(i, (item, _))| format!("{item} COMP{}\n", if i < native { "-5" } else { "" })).collect::<String>();
+    for mode in [&["MODE=ANSI"][..], &["DECLARE_SECTION=YES"]] {
+        assert_eq!(run(mode, &data, procedure, &shown), expected(0), "{mode:?}");
+        assert_eq!(run(&[mode, &["COMP5=YES"]].concat(), &data, procedure, &shown), expected(4), "{mode:?}");
+    }
+    assert_eq!(run(&["COMP5=YES"], &data, procedure, &shown), expected(shown.len()));
+
+    // SQLCODE of the program's own, outside a Declare Section.
+    let state = "EXEC SQL BEGIN DECLARE SECTION END-EXEC.\n01 SQLSTATE PIC X(5).\nEXEC SQL END DECLARE SECTION END-EXEC.\n";
+    for (options, state, native) in [
+        (&["MODE=ANSI", "COMP5=YES"][..], "", true),
+        (&["MODE=ANSI", "COMP5=YES"], state, false),
+        (&["MODE=ANSI", "ASSUME_SQLCODE=YES", "COMP5=YES"], state, true),
+        (&["DECLARE_SECTION=YES", "COMP5=YES"], "", false),
+    ] {
+        let data = format!("{state}01 SQLCODE PIC S9(9) COMP.\n01 CX REDEFINES SQLCODE PIC X(4).");
+        let out = run(options, &data, "MOVE 1 TO SQLCODE.", &[("CX", "01000000")]);
+        assert_eq!(out, if native { "CX COMP-5\n" } else { "CX COMP\n" }, "{options:?} {state}");
+    }
+
+    // By default the point is asked for the same items, and only for those.
+    let asked = |options: &[&str], data: &str, procedure: &str| {
+        let options: Vec<String> = options.iter().map(|o| o.to_string()).collect();
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n");
+        errors_of_areas(&source, OracleOptions::of(&[&options]).unwrap(), None).iter().any(|e| e.contains("UDT053"))
+    };
+    for options in [&["COMP5=YES"][..], &["MODE=ANSI", "COMP5=YES"]] {
+        for (item, _) in shown {
+            let expected = !["W(1:2)", "SQLDA(1:2)", "G(1:2)"].contains(&item);
+            assert_eq!(asked(options, &data, &format!("DISPLAY {item}.")), expected, "{options:?} {item}");
+        }
+    }
+    let code = |state: &str| format!("{state}01 SQLCODE PIC S9(9) COMP.\n01 CX REDEFINES SQLCODE PIC X(4).");
+    assert!(asked(&["MODE=ANSI", "COMP5=YES"], &code(""), "DISPLAY CX."));
+    assert!(!asked(&["MODE=ANSI", "COMP5=YES"], &code(state), "DISPLAY CX."));
+    // In a Declare Section it is a host variable, which the page of the option converts.
+    let declared = format!("EXEC SQL BEGIN DECLARE SECTION END-EXEC.\n{}\nEXEC SQL END DECLARE SECTION END-EXEC.", code(""));
+    assert!(!asked(&["MODE=ANSI", "COMP5=YES"], &declared, "DISPLAY CX."));
+}
+
+/// The errors of a program with the rules of Micro Focus and `--unspecified level`.
+fn errors_of_areas(source: &str, options: OracleOptions, level: Option<&str>) -> Vec<String> {
+    let lowered = || {
+        MICRO_FOCUS.with(|m| m.set(true));
+        let errors = lowered_with(source, Some(options)).map(|_| ()).err().unwrap_or_default();
+        MICRO_FOCUS.with(|m| m.set(false));
+        errors
+    };
+    match level {
+        Some(level) => with_unspecified(level, lowered),
+        None => lowered(),
+    }
+}
+
+/// UDT053: whether COMP5=YES makes the SQLCA, the ORACA, the SQLDA and the status variable SQLCODE COMP-5. "All COMP data items
+/// (if they are potential host variables)" (A96113-04, 2-2) and "all COMP, BINARY or COMP-4 data items" (wsr1742952511382) have
+/// them, but "If you are using the comp5=yes Oracle directive, you must set the COBSQL directive MAKESYN to convert the COMP
+/// items in the SQLCA to COMP-5" (cpe1742952510998), with either DECLARE_SECTION. A program is refused where their bytes count,
+/// the CALL of a program with a COMP copy of the SQLCA too. One which uses only the values runs without a warning. With
+/// `unguaranteed` they are COMP-5, in the order of the machine.
+#[test]
+fn comp5_areas_of_sqllib_udt053_cpe1742952510998() {
+    let comp5 = OracleOptions { comp5: true, ..Default::default() };
+    let modes = [comp5, OracleOptions { declare_section: true, ..comp5 }];
+    let area = SQLCA.replace("COMP-5", "COMP");
+    let program = |area: &str, data: &str, header: &str, procedure: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{area}\n{data}\n01 SAVED PIC X(16). 01 SAVED-G. 05 SAVED-X PIC X(4). 01 N PIC -(5)9.\n\
+             EXEC SQL BEGIN DECLARE SECTION END-EXEC.\n01 A PIC S9(4) COMP.\nEXEC SQL END DECLARE SECTION END-EXEC.\n\
+             PROCEDURE DIVISION{header}.\nEXEC SQL SELECT A INTO :A FROM T END-EXEC.\n{procedure}\n"
+        )
+    };
+    let levels = [None, Some("UDT053=refuse"), Some("UDT053=measured")];
+    let refused = |source: &str, what: &str| {
+        for options in modes {
+            for level in levels {
+                let errors = errors_of_areas(source, options, level);
+                let expected = format!("not supported: {what}, as no page settles whether COMP5=YES of Pro*COBOL makes the COMP items which SQLLIB writes");
+                let ways = "include sqlca5.cob, oraca5.cob or sqlda5.cob, whose items are COMP-5, declare the items COMP-5, or set the directive MAKESYN \"COMP-5\" = \"COMP\"";
+                let point = unspecified_text("UDT053", level);
+                assert!(errors.iter().any(|e| e.contains(&expected) && e.contains(ways) && e.contains(&point)), "{level:?} {what}: {errors:?}\n{source}");
+            }
+            assert!(!errors_of_areas(source, options, Some("UDT053=unguaranteed")).iter().any(|e| e.contains("UDT053")), "{source}");
+            assert!(!errors_of_areas(source, OracleOptions { comp5: false, ..options }, None).iter().any(|e| e.contains("UDT053")), "{source}");
+        }
+    };
+    let view = "01 OTHER-VIEW REDEFINES SQLCA PIC X(16).";
+    for (data, procedure, what) in [
+        ("", "MOVE SQLCA TO SAVED.", "the bytes of SQLCA"),
+        ("", "MOVE SAVED TO SQLCA.", "the bytes of SQLCA"),
+        ("", "MOVE SQLCA(1:4) TO SAVED.", "the bytes of SQLCA"),
+        ("", "MOVE SQLCODE(1:4) TO SAVED.", "the bytes of SQLCODE"),
+        ("", "DISPLAY SQLERRM.", "the bytes of SQLERRM"),
+        (view, "MOVE OTHER-VIEW TO SAVED.", "the bytes of OTHER-VIEW"),
+        ("", "MOVE SQLCODE TO SAVED-G.", "the bytes of SQLCODE"),
+        ("", "MOVE SAVED-G TO SQLCODE.", "the bytes of SQLCODE"),
+        ("", "IF SAVED-G = SQLCODE DISPLAY 'A'.", "the bytes of SQLCODE"),
+        ("", "EVALUATE SQLCODE WHEN SAVED-G DISPLAY 'A' END-EVALUATE.", "the bytes of SQLCODE"),
+        ("", "EVALUATE SAVED-G WHEN SQLCODE DISPLAY 'A' END-EVALUATE.", "the bytes of SQLCODE"),
+        ("", "EVALUATE TRUE ALSO SQLCODE WHEN TRUE ALSO SAVED-G DISPLAY 'A' END-EVALUATE.", "the bytes of SQLCODE"),
+        ("", "EXEC CICS WRITEQ TS QUEUE('Q') FROM(SQLCA) END-EXEC.", "the bytes of SQLCA"),
+        ("", "EXEC CICS WRITEQ TS QUEUE('Q') FROM(SQLCODE) END-EXEC.", "the bytes of SQLCODE"),
+        ("", "EXEC DLI GU USING PCB(1) SEGMENT(CUST) INTO(SQLCODE) END-EXEC.", "the bytes of SQLCODE"),
+        ("", "CALL 'ERR' USING SQLCA.", "the bytes of SQLCA"),
+        ("", "CALL 'ERR' USING SQLCODE.", "the bytes of SQLCODE"),
+        ("", "CALL 'ERR' USING BY CONTENT SQLERRD(3).", "the bytes of SQLERRD"),
+        ("", "CHAIN 'ERR' USING SQLCODE.", "the bytes of SQLCODE"),
+        ("01 OBJ OBJECT REFERENCE.", "INVOKE OBJ 'show' USING SQLCODE.", "the bytes of SQLCODE"),
+        ("01 PTR POINTER.", "SET PTR TO ADDRESS OF SQLCODE.", "the bytes of SQLCODE"),
+        ("66 R RENAMES SQLCODE THRU SQLERRML.", "DISPLAY R.", "the bytes of R"),
+    ] {
+        refused(&program(&area, data, "", procedure), what);
+    }
+    refused(&program(&area.replace("01 SQLCA.", "01 SQLCA EXTERNAL."), "", "", "DISPLAY 'A'."), "the EXTERNAL record SQLCA");
+    let called = |header: &str, procedure: &str| program("", "", header, procedure).replace("\nPROCEDURE DIVISION", &format!("\nLINKAGE SECTION.\n{area}\nPROCEDURE DIVISION"));
+    refused(&called(" USING SQLCA", "DISPLAY 'A'."), "the bytes of SQLCA");
+    refused(&called("", "GOBACK. ENTRY 'E' USING SQLCA. DISPLAY 'A'."), "the bytes of SQLCA");
+    let file = "ENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO 'F'.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n";
+    let descriptor = "01 SELDSC. 05 SQLDNUM PIC S9(9) COMP. 05 SQLDFND PIC S9(9) COMP.";
+    let in_file = program("", "", "", "DISPLAY 'A'.").replace("DATA DIVISION.\n", &format!("{file}{descriptor}\n"));
+    refused(&in_file, "the record of a file SELDSC");
+    let from = program(&area, "", "", "WRITE REC FROM SQLCODE.").replace("DATA DIVISION.\n", &format!("{file}01 REC PIC X(4).\n"));
+    refused(&from, "the bytes of SQLCODE");
+
+    // Not such uses: a group which is compared with another subject, and the length of the area in EXEC CICS.
+    for procedure in [
+        "EVALUATE SQLCODE ALSO SAVED-G WHEN 1403 ALSO 'ABCD' DISPLAY 'A' WHEN 0 ALSO ANY MOVE SAVED-G TO SAVED END-EVALUATE.",
+        "EXEC CICS WRITEQ TS QUEUE('Q') FROM(SAVED) LENGTH(LENGTH OF SQLCA) END-EXEC.",
+    ] {
+        let errors = errors_of_areas(&program(&area, "", "", procedure), comp5, None);
+        assert!(!errors.iter().any(|e| e.contains("UDT053")), "{procedure}: {errors:?}");
+    }
+
+    // Only the values, and what gives the same in both: no refusal and no warning, at any level.
+    let toml = "[[sql]]\nstatement = 'SELECT A INTO ...'\nrows = []\n";
+    let values = program(
+        &area,
+        "",
+        "",
+        "IF SQLCODE = 1403 DISPLAY 'NONE'. MOVE SQLCODE OF SQLCA TO N. DISPLAY N. MOVE SQLERRD(3) TO N. DISPLAY N. MOVE LENGTH OF SQLCA TO N. DISPLAY N.\n\
+         INITIALIZE SQLCA. MOVE SQLCODE TO N. DISPLAY N. MOVE LOW-VALUES TO SQLCA. MOVE SQLERRML TO N. DISPLAY N.",
+    );
+    let noticed = || cobaltite_rules::unspecified::take_reached().into_iter().map(|(n, _)| n.code).collect::<Vec<_>>();
+    noticed();
+    for options in modes {
+        for level in ["UDT053=refuse", "UDT053=unguaranteed"] {
+            let model = with_unspecified(level, || {
+                MICRO_FOCUS.with(|m| m.set(true));
+                let model = model_with(&values, Some(options));
+                MICRO_FOCUS.with(|m| m.set(false));
+                model
+            });
+            assert_eq!(noticed(), [""; 0], "{level}");
+            let (out, result, _) = ran(&[model], true, Some(&description(toml)));
+            assert_eq!((out.as_str(), result), ("NONE\n  1403\n     0\n   106\n     0\n     0\n", Ok(0)), "{level}");
+        }
+    }
+
+    // `unguaranteed`: the called program, which Pro*COBOL does not read, sees COMP-5, so that its COMP copy has another value.
+    let caller = program(&area, "", "", "CALL 'ERR' USING SQLCA. MOVE SQLCODE TO SAVED-G. IF SAVED-G = X'7B050000' DISPLAY 'COMP-5'.");
+    let called = |area: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. ERR.\nDATA DIVISION.\nLINKAGE SECTION.\n{area}\nPROCEDURE DIVISION USING SQLCA.\nIF SQLCODE = 1403 DISPLAY '1403' ELSE DISPLAY 'ANOTHER VALUE'.\nEXIT PROGRAM.\n")
+    };
+    for options in modes {
+        for (copy, seen) in [(area.as_str(), "ANOTHER VALUE"), (SQLCA, "1403")] {
+            let models = with_unspecified("UDT053=unguaranteed", || {
+                MICRO_FOCUS.with(|m| m.set(true));
+                let models = [model_with(&caller, Some(options)), model_with(&called(copy), None)];
+                MICRO_FOCUS.with(|m| m.set(false));
+                models
+            });
+            assert_eq!(noticed(), ["UDT053"]);
+            let (out, result, _) = ran(&models, true, Some(&description(toml)));
+            assert_eq!((out, result), (format!("{seen}\nCOMP-5\n"), Ok(0)));
+        }
+    }
+
+    // The ways out which the message names: an area of COMP-5 items, as in sqlca5.cob, and MAKESYN.
+    let call = "CALL 'ERR' USING SQLCA. MOVE SQLCA TO SAVED.";
+    for options in modes {
+        assert_eq!(errors_of_areas(&program(SQLCA, "", "", call), options, None), [""; 0]);
+        let source = format!("$SET MAKESYN \"COMP-5\" = \"COMP\"\n{}", program(&area, "", "", call));
+        let lowered = cobaltite_ir::lower(&micro_focus_model_with(&source, options), cobaltite_ir::Options { utf8: true, coverage: false });
+        assert_eq!(lowered.map(|_| ()).err().map(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>()).unwrap_or_default(), [""; 0]);
+    }
+    assert_eq!(noticed(), [""; 0]);
+}
+
+/// What COMP5=YES of Pro*COBOL is refused with: a scaled binary item, which cannot be a host variable ("scaled binary
+/// numbers are not supported", Programmer's Guide 10.2, 4-13), so that "All COMP data items (if they are potential host
+/// variables)" (Getting Started for Windows 10.2, A96113-04, 2-2) and Micro Focus's "all COMP, BINARY or COMP-4 data items"
+/// (wsr1742952511382) disagree; and an item whose USAGE has a number of bytes, or which a directive gives another USAGE, as
+/// COMP"DISPLAY" of Micro Focus (HRCDRHCDIR1Z). MAKESYN "COMP-5" = "COMP" is no such one: it gives COMP-5. With DECLARE_SECTION=YES only such an item in
+/// a Declare Section, and none without COMP5.
+#[test]
+fn comp5_refused_items_wsr1742952511382() {
+    let of = |item: &str, options: OracleOptions| -> Vec<String> {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G. 05 S {item}.\nPROCEDURE DIVISION.\nDISPLAY 'A'.\n");
+        MICRO_FOCUS.with(|m| m.set(true));
+        let errors = lowered_with(&source, Some(options)).map(|_| ()).err().unwrap_or_default();
+        MICRO_FOCUS.with(|m| m.set(false));
+        errors
+    };
+    let comp5 = OracleOptions { comp5: true, ..Default::default() };
+    for (item, why) in [
+        ("PIC S9(3)V99 COMP", "not supported: S, a scaled item of USAGE COMP, COMP-4 or BINARY, with COMP5=YES of Pro*COBOL"),
+        ("PIC S9(4) COMP-4 (2)", "not supported: S, whose USAGE COMP, COMP-4 or BINARY a directive or a number of bytes makes another one"),
+    ] {
+        let errors = of(item, comp5);
+        assert!(errors.iter().any(|e| e.contains(why) && e.contains("A96113-04, 2-2")), "{item}: {errors:?}");
+        for options in [OracleOptions::default(), OracleOptions { declare_section: true, ..comp5 }] {
+            let errors = of(item, options);
+            assert!(!errors.iter().any(|e| e.contains("COMP5")), "{item}: {errors:?}");
+        }
+    }
+    for item in ["PIC S9(3)V99 COMP-3", "PIC S9(3)V99 COMP-5", "PIC S9(4) COMP"] {
+        assert!(of(item, comp5).is_empty(), "{item}");
+    }
+    // A directive which changes the USAGE.
+    let with = |set: &str, options: OracleOptions| -> Vec<String> {
+        let source = format!("$SET {set}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G. 05 S PIC S9(4) COMP.\nPROCEDURE DIVISION.\nDISPLAY 'A'.\n");
+        let lowered = cobaltite_ir::lower(&micro_focus_model_with(&source, options), cobaltite_ir::Options { utf8: true, coverage: false });
+        lowered.map(|_| ()).err().map(|e| e.into_iter().map(|e| e.text).collect()).unwrap_or_default()
+    };
+    let errors = with("COMP\"DISPLAY\"", comp5);
+    assert!(errors.iter().any(|e| e.contains("not supported: S, whose USAGE COMP, COMP-4 or BINARY a directive or a number of bytes makes another one") && e.contains("A96113-04, 2-2")), "{errors:?}");
+    for options in [OracleOptions::default(), OracleOptions { declare_section: true, ..comp5 }] {
+        assert_eq!(with("COMP\"DISPLAY\"", options), [""; 0]);
+    }
+    assert_eq!(with("MAKESYN \"COMP-5\" = \"COMP\"", comp5), [""; 0]);
+}
+
 fn with_micro_focus(f: &dyn Fn() -> (String, Result<i32, String>, Described)) -> (String, Result<i32, String>, Described) {
     MICRO_FOCUS.with(|m| m.set(true));
     let out = f();
@@ -4151,6 +4458,9 @@ fn oracle_method_4_length_fields() {
     assert_eq!((out.as_str(), result), (expected, Ok(0)));
     // Micro Focus: COMP-5 length fields, lowest byte first.
     let (out, result, _) = with_micro_focus(&|| outcome_with(METHOD_4_BUFFERS, &method_4_buffers("COMP-5", "COMP-5", false), Some(OracleOptions::default())));
+    assert_eq!((out.as_str(), result), (expected, Ok(0)));
+    // The fields of the SQLDA are read by their own USAGE, so a COMP one (`sqlda.cob`) gives the same as `sqlda5.cob`.
+    let (out, result, _) = with_micro_focus(&|| outcome_with(METHOD_4_BUFFERS, &method_4_buffers("COMP", "COMP-5", false), Some(OracleOptions::default())));
     assert_eq!((out.as_str(), result), (expected, Ok(0)));
     // A COMP length field there is big-endian, which SQLLIB would read byte-swapped: 256 as 1, a
     // silently wrong length. With COMP-5=no "precompiled files generally do not run on Intel

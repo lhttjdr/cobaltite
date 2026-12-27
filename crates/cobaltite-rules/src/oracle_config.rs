@@ -35,9 +35,42 @@ pub fn system_files(oracle_home: &Path, release: u16) -> Vec<PathBuf> {
 /// An error which an option of the files brings in names its file and line. The files are told to
 /// [`cobaltite_core::inputs`] with what they had, also a system configuration file which is not there.
 pub fn with_files(levels: &[&[String]], release: u16, current: &Path, oracle_home: Option<&Path>, encoding: Option<&str>) -> Result<Vec<Vec<String>>, String> {
-    let config = |o: &String| o.split_once('=').filter(|(name, _)| option_name(name) == Ok("CONFIG")).map(|(_, value)| value.trim().to_string());
-    let user = levels.iter().flat_map(|l| l.iter()).filter_map(config).last();
-    let given: Vec<Vec<String>> = levels.iter().map(|l| l.iter().filter(|o| config(o).is_none()).cloned().collect()).collect();
+    let files = file_options(levels, release, current, oracle_home, encoding)?;
+    let of_files = files.into_iter().map(|options| options.into_iter().map(|o| o.text).collect());
+    Ok(of_files.chain(levels.iter().map(|l| l.iter().filter(|o| config_of(o).is_none()).cloned().collect())).collect())
+}
+
+/// Where an option of Pro*COBOL is from.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Source {
+    /// A configuration file, and the line, from 1.
+    File(PathBuf, usize),
+    /// Between END-C and ENDP of PREPROCESS(cobsql).
+    Cobsql,
+    /// `precompiler-options` of the `cobaltite.toml`.
+    Project,
+    /// `--precompiler-option`.
+    CommandLine,
+}
+
+/// As [`with_files`], with where each option is from.
+pub fn with_sources(levels: Vec<Vec<(String, Source)>>, release: u16, current: &Path, oracle_home: Option<&Path>, encoding: Option<&str>) -> Result<Vec<Vec<(String, Source)>>, String> {
+    let plain: Vec<Vec<String>> = levels.iter().map(|l| l.iter().map(|(o, _)| o.clone()).collect()).collect();
+    let plain: Vec<&[String]> = plain.iter().map(Vec::as_slice).collect();
+    let files = file_options(&plain, release, current, oracle_home, encoding)?;
+    let of_files = files.into_iter().map(|options| options.into_iter().map(|o| (o.text, Source::File(o.file, o.line))).collect());
+    Ok(of_files.chain(levels.into_iter().map(|l| l.into_iter().filter(|(o, _)| config_of(o).is_none()).collect())).collect())
+}
+
+/// The file which an option names, if it is CONFIG=.
+fn config_of(option: &str) -> Option<String> {
+    option.split_once('=').filter(|(name, _)| option_name(name) == Ok("CONFIG")).map(|(_, value)| value.trim().to_string())
+}
+
+/// The options of the configuration files, the lowest file first, see [`with_files`].
+fn file_options(levels: &[&[String]], release: u16, current: &Path, oracle_home: Option<&Path>, encoding: Option<&str>) -> Result<Vec<Vec<FileOption>>, String> {
+    let user = levels.iter().flat_map(|l| l.iter()).filter_map(|o| config_of(o)).last();
+    let given: Vec<Vec<String>> = levels.iter().map(|l| l.iter().filter(|o| config_of(o).is_none()).cloned().collect()).collect();
     let system = oracle_home.filter(|h| !h.as_os_str().is_empty()).and_then(|h| {
         system_files(&current.join(h), release).into_iter().find(|f| cobaltite_core::inputs::is_file(f))
     });
@@ -67,24 +100,24 @@ pub fn with_files(levels: &[&[String]], release: u16, current: &Path, oracle_hom
         let levels: Vec<&[String]> = levels.iter().map(Vec::as_slice).collect();
         OracleOptions::of(&levels).and_then(|o| o.for_release(&levels, release)).map(|_| ())
     };
-    let all = without(0);
-    if let Err(why) = checked(&all) {
+    if let Err(why) = checked(&without(0)) {
         // That of the files which brings it in is the one without which it is gone. What stays without the files too is
         // told where the options are taken.
         for (dropped, option) in files.iter().flatten().enumerate() {
             if checked(&without(dropped + 1)) != Err(why.clone()) {
-                return Err(format!("{}: {why}", option.place));
+                return Err(format!("{}:{}: {why}", option.file.display(), option.line));
             }
         }
     }
-    Ok(all)
+    Ok(files)
 }
 
 /// An option of a configuration file.
 #[derive(Debug)]
 struct FileOption {
-    /// `<file>:<line>`.
-    place: String,
+    file: PathBuf,
+    /// From 1.
+    line: usize,
     /// As `NAME=VALUE`.
     text: String,
 }
@@ -120,7 +153,7 @@ fn options_of(text: &str, file: &Path) -> Result<Vec<FileOption>, String> {
         if let Some(another) = another {
             return Err(format!("{place}: {another} is a second option on the line of {}: each line of a configuration file of Pro*COBOL \"contains one option\" ({PAGES})", name.to_uppercase()));
         }
-        out.push(FileOption { place, text: format!("{name}={value}") });
+        out.push(FileOption { file: file.to_path_buf(), line: n + 1, text: format!("{name}={value}") });
     }
     Ok(out)
 }
@@ -184,6 +217,25 @@ mod tests {
         assert_eq!(f.with(&[&["CONFIG=both.cfg"], &[&whole]], 1900).unwrap(), list(&[system, &["END_OF_FETCH=1403"], &[], &[]]));
     }
 
+    /// Each option with the file and line it is from (26, 14.4.3), in the levels of [`with_files`].
+    #[test]
+    fn options_with_their_sources_14_4_3() {
+        let f = Folder::new("sources", &[("home/precomp/admin/pcbcfg.cfg", b"FIPS=YES\n\nMODE = ANSI\n"), ("my.cfg", b"ORACA=YES\n")]);
+        let home = f.0.join("home");
+        let levels = vec![vec![("PICX=CHARF".to_string(), Source::Project), ("CONFIG=my.cfg".to_string(), Source::Project)], vec![("NESTED=NO".to_string(), Source::CommandLine)]];
+        let found = with_sources(levels, 2600, &f.0, Some(&home), None).unwrap();
+        let system = home.join("precomp").join("admin").join("pcbcfg.cfg");
+        let expected = vec![
+            vec![("FIPS=YES".to_string(), Source::File(system.clone(), 1)), ("MODE=ANSI".to_string(), Source::File(system, 3))],
+            vec![("ORACA=YES".to_string(), Source::File(f.0.join("my.cfg"), 1))],
+            vec![("PICX=CHARF".to_string(), Source::Project)],
+            vec![("NESTED=NO".to_string(), Source::CommandLine)],
+        ];
+        assert_eq!(found, expected);
+        let plain: Vec<Vec<String>> = expected.iter().map(|l| l.iter().map(|(o, _)| o.clone()).collect()).collect();
+        assert_eq!(f.with(&[&["PICX=CHARF", "CONFIG=my.cfg"], &["NESTED=NO"]], 2600).unwrap(), plain);
+    }
+
     /// `pcbcfg.cfg` in precomp/admin from 8.0 on (26, 14.4.3); `pcccob.cfg` in procob for 1.8 (Precompilers 1.8, Table 6-2),
     /// on Windows in precomp\admin (Getting Started for Windows 10.2, 2-2). Without one nothing is added.
     #[test]
@@ -201,16 +253,18 @@ mod tests {
     }
 
     /// Each line has one option (26, 14.4.3; 10.2, 14-6), blank ones none, with the `COMP-5= yes` of the Getting Started for
-    /// Windows (10.2, 2-2), which is refused as COMP5 is; no CONFIG ("You cannot nest configuration files", 26, 14.8.8).
+    /// Windows (10.2, 2-2), of which COMP5=NO is refused; no CONFIG ("You cannot nest configuration files", 26, 14.8.8).
     #[test]
     fn lines_of_a_file() {
-        let f = Folder::new("lines", &[("ok.cfg", b"\xEF\xBB\xBF\n  FIPS = YES  \n\nINCLUDE=C:\\Program Files\\cob\n"), ("nest.cfg", b"FIPS=YES\nconfig=ok.cfg\n"), ("comment.cfg", b"# mine\n"), ("two.cfg", b"FIPS=YES MODE=ANSI\n"), ("comp.cfg", b"COMP-5= yes\n"), ("bad.cfg", b"DEFINE=\xFF\n"), ("wrong.cfg", b"END_OF_FETCH=7\n")]);
+        let f = Folder::new("lines", &[("ok.cfg", b"\xEF\xBB\xBF\n  FIPS = YES  \n\nINCLUDE=C:\\Program Files\\cob\n"), ("nest.cfg", b"FIPS=YES\nconfig=ok.cfg\n"), ("comment.cfg", b"# mine\n"), ("two.cfg", b"FIPS=YES MODE=ANSI\n"), ("comp.cfg", b"COMP-5= no\n"), ("shipped.cfg", b"COMP-5= yes\n"), ("empty.cfg", b"FIPS=YES\nCOMP-5=\n"), ("bad.cfg", b"DEFINE=\xFF\n"), ("wrong.cfg", b"END_OF_FETCH=7\n")]);
         assert_eq!(f.with(&[&["CONFIG=ok.cfg"]], 1900).unwrap()[0], ["FIPS=YES", "INCLUDE=C:\\Program Files\\cob"]);
+        assert_eq!(f.with(&[&["CONFIG=shipped.cfg"]], 1900).unwrap()[0], ["COMP-5=yes"]);
         for (file, why) in [
             ("nest.cfg", "nest.cfg:2: CONFIG in a configuration file of Pro*COBOL: \"You cannot nest configuration files\""),
             ("comment.cfg", "comment.cfg:1: \"# mine\" is no option NAME=VALUE"),
             ("two.cfg", "two.cfg:1: MODE is a second option on the line of FIPS"),
-            ("comp.cfg", "comp.cfg:1: not supported: the option COMP5 of Pro*COBOL"),
+            ("comp.cfg", "comp.cfg:1: not supported: COMP5=NO of Pro*COBOL"),
+            ("empty.cfg", "empty.cfg:2: COMP5= is neither YES nor NO"),
             ("bad.cfg", "bad.cfg of Pro*COBOL: bytes X'FF"),
             ("wrong.cfg", "wrong.cfg:1: END_OF_FETCH=7"),
             ("none.cfg", "none.cfg of Pro*COBOL: "),
@@ -229,17 +283,20 @@ mod tests {
     fn refused_option_of_one_of_two_files_14_3_1() {
         let f = Folder::new(
             "two-files",
-            &[("home/precomp/admin/pcbcfg.cfg", b"ORACA=YES\nFIPS=YES\n"), ("user.cfg", b"PICX=CHARF\n\nCOMP-5=no\n"), ("old/precomp/admin/pcbcfg.cfg", b"FIPS=YES\nCOMP-5= yes\n"), ("fine.cfg", b"ORACA=YES\n")],
+            &[("home/precomp/admin/pcbcfg.cfg", b"ORACA=YES\nFIPS=YES\n"), ("user.cfg", b"PICX=CHARF\n\nCOMP-5=no\n"), ("old/precomp/admin/pcbcfg.cfg", b"FIPS=YES\nCOMP-5= no\n"), ("fine.cfg", b"ORACA=YES\n")],
         );
         let why = f.with(&[&["CONFIG=user.cfg"]], 1900).unwrap_err();
-        assert!(why.contains("user.cfg:3: not supported: the option COMP5") && !why.contains("pcbcfg.cfg:"), "{why}");
+        assert!(why.contains("user.cfg:3: not supported: COMP5=NO") && !why.contains("pcbcfg.cfg:"), "{why}");
         let old = |options: &[&str]| {
             let options: Vec<String> = options.iter().map(|o| o.to_string()).collect();
             with_files(&[&options], 1900, &f.0, Some(Path::new("old")), None).unwrap_err()
         };
         let why = old(&["CONFIG=fine.cfg"]);
-        assert!(why.contains("pcbcfg.cfg:2: not supported: the option COMP5") && !why.contains("fine.cfg"), "{why}");
+        assert!(why.contains("pcbcfg.cfg:2: not supported: COMP5=NO") && !why.contains("fine.cfg"), "{why}");
         let why = old(&["CONFIG=user.cfg"]);
         assert!(why.contains("COMP5") && (why.contains("user.cfg:3: ") || why.contains("pcbcfg.cfg:2: ")), "{why}");
+        // YES above it counts instead (26, 14.3.1).
+        let above = ["CONFIG=fine.cfg".to_string(), "COMP5=YES".to_string()];
+        assert!(with_files(&[&above], 1900, &f.0, Some(Path::new("old")), None).is_ok());
     }
 }

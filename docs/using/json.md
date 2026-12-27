@@ -1,14 +1,14 @@
 # Machine-readable output (`--json`)
 
-The JSON output of `check`, `lint`, `run` and `test`, for tools and AI agents.
+The JSON output of `check`, `lint`, `run`, `test` and `rules`, for tools and AI agents.
 
 Related: [graph-export](../ai/graph-export/README.md) · [lint](lint.md) · [ai-loop](../ai/ai-loop.md) · [all docs](../README.md)
 
-`cobaltite check --json`, `cobaltite lint --json`, `cobaltite run --json` and `cobaltite test --json` write their outcome as
+`cobaltite check --json`, `cobaltite lint --json`, `cobaltite run --json`, `cobaltite test --json` and `cobaltite rules --json` write their outcome as
 one JSON document on standard output, for tools and for AI agents which develop COBOL. Positions and names are written as in the CFG/DFD export
 (docs/ai/graph-export/README.md, "Ids" and "Positions"), so the two can be joined.
 
-The tests are `apps/cobaltite-cli/tests/json.rs`.
+The tests are `apps/cobaltite-cli/tests/json.rs`; that of rules is in `input.rs` there.
 
 ## The document of check
 
@@ -242,7 +242,7 @@ checked.
 | 3 | a file could not be read, or the output could not be written; there is no document |
 
 These are the same with and without `--json`. `--json` with another command than `check`, `lint`,
-`run` and `test` is refused with code 2.
+`run`, `test` and `rules` is refused with code 2.
 
 ## The document of lint
 
@@ -405,3 +405,36 @@ The exit codes are those of the runner (GUID-C5A44CCA, mfunit.md), with and with
 | 1 | one or more failed or errored | yes |
 | 36 | the sources have errors | yes, with the diagnostics and no test case; not when the suite which was read cannot be compiled (`--compiled`) or translated (`--java`) |
 | 32, 34, 35, 38, 42 | an invalid argument, no suite, no such test case, a report which cannot be written, what is refused | no; standard error tells why |
+
+## The document of rules
+
+The rules of the dialect, and with Pro\*COBOL the options in force ([Which options are in force](input/procobol-options.md#procobol-in-force)). In part:
+
+```json
+{
+  "version": 1,
+  "command": "rules",
+  "rules": [{ "key": "storage.address", "value": "4", "evidence": "manual", "file": "IBM" }],
+  "missing": [],
+  "pro_cobol": "26",
+  "options": [
+    { "name": "END_OF_FETCH", "value": "100", "source": "file", "file": "home/precomp/admin/pcbcfg.cfg", "line": 2, "by_mode": "ANSI" },
+    { "name": "NESTED", "value": "NO", "source": "command-line" }
+  ],
+  "files": [
+    {
+      "file": "p.cob",
+      "pro_cobol": "26",
+      "options": [{ "name": "NESTED", "value": "NO", "source": "command-line" }],
+      "inline": [{ "name": "MAXOPENCURSORS", "value": "20", "position": { "file": "p.cob", "line": 4, "column": 12, "copy": [] } }]
+    }
+  ],
+  "exit": 0
+}
+```
+
+- `rules`: `key`, `value` (in TOML), `evidence` (`null` where the file tells none) and `file`. `missing`: the rules without a value. Both only without `--project`.
+- `pro_cobol`: the version of Pro\*COBOL, `null` for another precompiler or none. `options` then is empty. At the top both are only there without `--project`; in `files` they are for each source.
+- `options`: `value` is `null` for an option without a value and a default. `source`: `default`, `file` with `file` and `line`, `project`, `command-line` or `cobsql`. `by_mode`: the value of MODE, where MODE gives the value; `source` is that of MODE. `unspecified`: the point, such as `USQ080`, which the run meets in place of a value, as the pages disagree on it; `value` then is `null`.
+- `files`: the sources given; without `--project` only with Pro\*COBOL. `inline`: their `EXEC ORACLE OPTION`, with `position` as [above](#positions).
+- `exit`: 1 where a source could not be parsed, so that `inline` may lack some; 0 otherwise.

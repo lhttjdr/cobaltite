@@ -434,6 +434,266 @@ fn pro_cobol_configuration_files_14_3_1_14_4_3_14_8_8() {
     }
 }
 
+/// `rules` shows "the complete option set, along with current values" as `procob ?` does (Programmer's Guide 26, 14.3.3; 10.2,
+/// 14-4), and where each is from, by the precedence of 14.3.1: the system file, that of CONFIG=, the project, the command line;
+/// a value which MODE gives with that of MODE (Table 14-1); and the EXEC ORACLE OPTION of the sources. As
+/// docs/using/input/procobol-options.md, "Which options are in force", and docs/using/json.md show it.
+#[test]
+fn options_of_pro_cobol_in_force_with_their_sources_14_3_3() {
+    let p = Place::new("pro-cobol-in-force");
+    std::fs::create_dir_all(p.0.join("home/precomp/admin")).unwrap();
+    p.write("home/precomp/admin/pcbcfg.cfg", "COMP-5= yes\nMODE=ANSI\nPICX=VARCHAR2\n");
+    p.write("my.cfg", "\nPICX=CHARF\n");
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    EXEC ORACLE OPTION (MAXO=20) END-EXEC.\n    STOP RUN.\n";
+    p.write("p.cob", &fixed(program));
+    // The name, the value and the source of each option.
+    let options = |text: &str| -> Vec<(String, String, String)> {
+        let (_, list) = text.split_once("Options of Pro*COBOL ").unwrap_or_else(|| panic!("{text}"));
+        let lines = list.lines().skip(1).take_while(|l| !l.is_empty());
+        lines.map(|l| l.split_once(' ').and_then(|(name, rest)| rest.trim_start().split_once(' ').map(|(value, source)| (name.into(), value.into(), source.trim_start().replace('\\', "/")))).unwrap_or_else(|| panic!("{l}"))).collect()
+    };
+    let has = |text: &str, name: &str, value: &str, source: &str| {
+        let found: Vec<_> = options(text).into_iter().filter(|(n, _, _)| n == name).collect();
+        assert!(matches!(&found[..], [(_, v, s)] if v == value && (s == source || source.starts_with('/') && s.ends_with(source))), "{name}={value} of {source}: {found:?}");
+    };
+
+    // Without a file and an option: the defaults. The rules come first.
+    let (code, out, messages) = p.run_at(None, &["rules", "--sql", "oracle"]);
+    assert_eq!((code, messages.as_str()), (0, ""));
+    assert!(out.starts_with(&p.run_at(None, &["rules"]).1) && out.contains("\n\nOptions of Pro*COBOL 26:\nASACC "), "{out}");
+    has(&out, "MODE", "ORACLE", "default");
+    has(&out, "END_OF_FETCH", "1403", "default");
+    assert!(!options(&out).iter().any(|(name, _, source)| name == "COMP5" || source != "default"), "{out}");
+    assert!(!p.run_at(None, &["rules", "--sql", "db2"]).1.contains("Pro*COBOL"));
+
+    // The files, the command line and MODE.
+    let given = ["rules", "--sql", "oracle:19", "--precompiler-option", "CONFIG=my.cfg", "--precompiler-option", "NESTED=NO", "p.cob"];
+    let (code, out, messages) = p.run_at(Some("home"), &given);
+    assert_eq!((code, messages.as_str()), (0, ""), "{out}");
+    assert!(out.contains("\nOptions of Pro*COBOL 19:\n"), "{out}");
+    has(&out, "COMP5", "YES", "/home/precomp/admin/pcbcfg.cfg:1");
+    has(&out, "MODE", "ANSI", "/home/precomp/admin/pcbcfg.cfg:2");
+    has(&out, "PICX", "CHARF", "/my.cfg:2");
+    has(&out, "NESTED", "NO", "--precompiler-option");
+    let (_, _, source) = options(&out).into_iter().find(|(name, value, _)| name == "END_OF_FETCH" && value == "100").unwrap();
+    assert!(source.starts_with("MODE=ANSI, ") && source.ends_with("/pcbcfg.cfg:2"), "{source}");
+    assert!(out.ends_with("\nEXEC ORACLE OPTION in p.cob, from its line on:\nMAXOPENCURSORS  20  p.cob:4\n"), "{out}");
+
+    // PREPROCESS(cobsql) (qfm1742952511753).
+    p.write("cobsql.cob", &format!("      $SET P(cobsql) END-C ORACA=YES ENDP\n{}", fixed(program)));
+    let (_, out, _) = p.run_at(None, &["rules", "--dialect", "MF", "cobsql.cob"]);
+    has(&out, "ORACA", "YES", "PREPROCESS(cobsql)");
+
+    // MODE=ANSI14 leaves open whether COMMIT closes the cursors, which the run meets as the point USQ080 (Table 14-1; 26,
+    // 3.6); CLOSE_ON_COMMIT settles it.
+    let mode = ["rules", "--sql", "oracle", "--precompiler-option", "MODE=ANSI14"];
+    has(&p.run_at(None, &mode).1, "CLOSE_ON_COMMIT", "USQ080", "MODE=ANSI14, --precompiler-option");
+    has(&p.run_at(None, &[&mode[..], &["--precompiler-option", "CLOSE_ON_COMMIT=NO"]].concat()).1, "CLOSE_ON_COMMIT", "NO", "--precompiler-option");
+
+    // As JSON.
+    let json = |home: Option<&str>, args: &[&str]| -> (i32, serde_json::Value) {
+        let (code, out, messages) = p.run_at(home, args);
+        (code, serde_json::from_str(&out).unwrap_or_else(|e| panic!("{e}: {out}{messages}")))
+    };
+    let (code, d) = json(Some("home"), &[&given[..], &["--json"]].concat());
+    assert_eq!((code, serde_json::json!([d["version"], d["command"], d["pro_cobol"], d["exit"]])), (0, serde_json::json!([1, "rules", "19", 0])));
+    let option = |list: &serde_json::Value, name: &str| list.as_array().unwrap().iter().find(|o| o["name"] == name).cloned().unwrap_or_default();
+    let system = "home/precomp/admin/pcbcfg.cfg";
+    for (name, expected) in [
+        ("END_OF_FETCH", serde_json::json!({ "name": "END_OF_FETCH", "value": "100", "source": "file", "file": system, "line": 2, "by_mode": "ANSI" })),
+        ("PICX", serde_json::json!({ "name": "PICX", "value": "CHARF", "source": "file", "file": "my.cfg", "line": 2 })),
+        ("NESTED", serde_json::json!({ "name": "NESTED", "value": "NO", "source": "command-line" })),
+        ("ORACA", serde_json::json!({ "name": "ORACA", "value": "NO", "source": "default" })),
+        ("USERID", serde_json::json!({ "name": "USERID", "value": null, "source": "default" })),
+    ] {
+        assert_eq!(option(&d["options"], name), expected);
+        assert_eq!(option(&d["files"][0]["options"], name), expected);
+    }
+    let inline = &d["files"][0]["inline"][0];
+    assert_eq!(serde_json::json!([d["files"][0]["file"], inline["name"], inline["value"], inline["position"]["line"]]), serde_json::json!(["p.cob", "MAXOPENCURSORS", "20", 4]), "{d}");
+    let (code, d_cobsql) = json(None, &["rules", "--dialect", "MF", "--json", "cobsql.cob"]);
+    assert_eq!((code, option(&d_cobsql["options"], "ORACA")), (0, serde_json::json!({ "name": "ORACA", "value": "YES", "source": "cobsql" })));
+    let (code, d_mode) = json(None, &[&mode[..], &["--json"]].concat());
+    let open = serde_json::json!({ "name": "CLOSE_ON_COMMIT", "value": null, "source": "command-line", "by_mode": "ANSI14", "unspecified": "USQ080" });
+    assert_eq!((code, option(&d_mode["options"], "CLOSE_ON_COMMIT")), (0, open));
+
+    // The password of USERID is not shown, neither in the text nor as JSON.
+    p.write("user.cob", &fixed(&program.replace("MAXO=20", "USERID=SCOTT/TIGER")));
+    let user = ["rules", "--sql", "oracle", "user.cob"];
+    let (code, out, _) = p.run_at(None, &user);
+    assert!(code == 0 && out.ends_with("\nUSERID  ...  user.cob:4\n") && !out.contains("TIGER"), "{code} {out}");
+    let (code, d_user) = json(None, &[&user[..], &["--json"]].concat());
+    assert_eq!((code, &d_user["files"][0]["inline"][0]["value"]), (0, &serde_json::json!("...")));
+    assert!(!d_user.to_string().contains("TIGER"), "{d_user}");
+
+    // A source which is not parsed: exit 1, and a message, as its EXEC ORACLE OPTION may be missing. No such file: exit 3.
+    p.write("bad.cob", &fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID BAD\nXYZ.\n"));
+    let bad = ["rules", "--sql", "oracle", "bad.cob"];
+    let (code, out, messages) = p.run_at(None, &bad);
+    assert!(code == 1 && out.contains("\nOptions of Pro*COBOL 26:\n"), "{code} {out}");
+    assert_eq!(messages, "bad.cob: not parsed, so EXEC ORACLE OPTION may be missing here; see check\n");
+    let (code, d_bad) = json(None, &[&bad[..], &["--json"]].concat());
+    assert_eq!((code, &d_bad["exit"]), (1, &serde_json::json!(1)));
+    let (code, out, messages) = p.run_at(None, &["rules", "--sql", "oracle", "none.cob"]);
+    assert_eq!((code, out.as_str(), messages.as_str()), (3, "", "No such file or folder: none.cob\n"));
+
+    assert!(d["rules"].as_array().is_some_and(|r| r.iter().all(|r| r["key"].is_string() && r["value"].is_string() && r["file"].is_string())) && d["missing"].is_array(), "{d}");
+
+    // Of a project: for each source, by its settings.
+    p.write("db2.cob", &fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. D.\nPROCEDURE DIVISION.\n    STOP RUN.\n"));
+    p.write("cobaltite.toml", "[source]\nformat = \"fixed\"\nsql = \"oracle\"\nprecompiler-options = [\"END_OF_FETCH=1403\", \"CONFIG=my.cfg\"]\n[[override]]\nfiles = \"db2.cob\"\nsql = \"db2\"\nprecompiler-options = []\n");
+    let project = ["rules", "--project", ".", "--precompiler-option", "NESTED=NO", "p.cob"];
+    let (code, out, messages) = p.run_at(Some("home"), &project);
+    assert_eq!((code, messages.as_str()), (0, ""), "{out}");
+    assert!(out.starts_with("Options of Pro*COBOL 26 for p.cob:\n"), "{out}");
+    has(&out, "END_OF_FETCH", "1403", "cobaltite.toml");
+    has(&out, "NESTED", "NO", "--precompiler-option");
+    has(&out, "MODE", "ANSI", "/home/precomp/admin/pcbcfg.cfg:2");
+    let (_, d) = json(Some("home"), &[&project[..], &["--json"]].concat());
+    assert_eq!(option(&d["files"][0]["options"], "END_OF_FETCH"), serde_json::json!({ "name": "END_OF_FETCH", "value": "1403", "source": "project" }));
+    assert!(d.get("rules").is_none() && d.get("options").is_none(), "{d}");
+    let (code, out, messages) = p.run_at(Some("home"), &["rules", "--project", ".", "db2.cob"]);
+    assert_eq!((code, out.as_str(), messages.as_str()), (0, "No Pro*COBOL for db2.cob.\n", ""));
+
+    // What is refused is told, and nothing is shown.
+    for (args, why) in [
+        (&["rules", "--project", ".", "--precompiler-option", "END_OF_FETCH=7", "p.cob"][..], "END_OF_FETCH=7"),
+        (&["rules", "--sql", "oracle", "--precompiler-option", "CONFIG=none.cfg"][..], "none.cfg of Pro*COBOL: "),
+        (&["rules", "--project", "."][..], "No source files given."),
+        // Not an option of `rules`, as the guide says.
+        (&["rules", "--sql", "oracle", "--unspecified", "USQ080=unguaranteed"][..], "--unspecified is only for check, run, test, ir, java and compile."),
+    ] {
+        let (code, out, messages) = p.run_at(None, args);
+        assert!(code == 2 && out.is_empty() && messages.contains(why), "{args:?}: {code} {out} {messages}");
+    }
+}
+
+/// The `pcbcfg.cfg` of Oracle on Windows, with `COMP-5= yes` and `include=` (Getting Started for Windows 10.2, A96113-04,
+/// 2-2), as docs/using/input/procobol-options.md, "With ORACLE_HOME set", shows it: the COMP items of the program are COMP-5,
+/// those of a copybook of COPY, which Pro*COBOL does not read (26, 2.2.8, GUID-0499C071), are not. `COMP-5= no` is refused
+/// with the file and line, unless COMP5=YES is given above it (26, 14.3.1).
+#[test]
+fn pro_cobol_configuration_file_of_windows_a96113_04_2_2() {
+    let p = Place::new("pro-cobol-comp5");
+    for folder in ["home/precomp/admin", "home/precomp/public"] {
+        std::fs::create_dir_all(p.0.join(folder)).unwrap();
+    }
+    let include = format!("include={}\n", p.0.join("home/precomp/public").display());
+    p.write("home/precomp/admin/pcbcfg.cfg", &format!("{include}COMP-5= yes\n"));
+    p.write("REC.cpy", &fixed("01 C PIC S9(4) COMP.\n01 CX REDEFINES C PIC X(2)."));
+    p.write("WS.cob", &fixed("01 I PIC S9(4) COMP.\n01 IX REDEFINES I PIC X(2)."));
+    p.write(
+        "p.cob",
+        &fixed(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n    COPY REC.\n    EXEC SQL INCLUDE WS END-EXEC.\n\
+             01 A PIC S9(4) COMP.\n01 AX REDEFINES A PIC X(2).\nPROCEDURE DIVISION.\n    MOVE 1 TO A C I.\n\
+             \x20   IF AX = X'0100' DISPLAY 'A COMP-5' ELSE DISPLAY 'A COMP'.\n\
+             \x20   IF CX = X'0100' DISPLAY 'C COMP-5' ELSE DISPLAY 'C COMP'.\n\
+             \x20   IF IX = X'0100' DISPLAY 'I COMP-5' ELSE DISPLAY 'I COMP'.\n    STOP RUN.\n",
+        ),
+    );
+    let start = ["run", "--dialect", "MF", "--sql", "oracle", "--preprocess"];
+    let run = |home: Option<&str>, more: &[&str]| p.run_at(home, &[&start, more, &["p.cob"]].concat());
+    let (code, out, messages) = run(None, &[]);
+    assert_eq!((code, out.as_str()), (0, "A COMP\nC COMP\nI COMP\n"), "{messages}");
+    let converted = "A COMP-5\nC COMP\nI COMP-5\n";
+    let (code, out, messages) = run(Some("home"), &[]);
+    assert_eq!((code, out.as_str()), (0, converted), "{messages}");
+
+    p.write("home/precomp/admin/pcbcfg.cfg", &format!("{include}COMP-5= no\n"));
+    let (code, out, messages) = run(Some("home"), &[]);
+    // As the guide quotes it, in each language, with the workaround of the page.
+    let quoted = format!("pcbcfg.cfg:2: {}", cobaltite_rules::oracle::COMP5_NO_REFUSED);
+    assert!(code == 2 && out.is_empty() && messages.contains(&quoted), "{code} {out} {messages}");
+    assert!(quoted.contains("COMP5=NO of Pro*COBOL (COMP-5=no in pcbcfg.cfg)") && quoted.contains("MAKESYN \"COMP-5\" = \"COMP\""));
+    for guide in [
+        include_str!("../../../docs/using/input/procobol-options.md"),
+        include_str!("../../../docs/zh/using/input/procobol-options.md"),
+        include_str!("../../../docs/ja/using/input/procobol-options.md"),
+    ] {
+        assert!(guide.contains(&quoted));
+    }
+    let (code, out, messages) = run(Some("home"), &["--precompiler-option", "COMP5=YES"]);
+    assert_eq!((code, out.as_str()), (0, converted), "{messages}");
+    // The copy without the line, and no ORACLE_HOME: as the source declares them.
+    p.write("cobaltite.cfg", &include);
+    let (code, out, messages) = run(None, &["--precompiler-option", "CONFIG=cobaltite.cfg"]);
+    assert_eq!((code, out.as_str()), (0, "A COMP\nC COMP\nI COMP\n"), "{messages}");
+    // The workaround of the page for COMP-5=no, the directive of the compiler, which takes the copybook too.
+    let source = std::fs::read_to_string(p.0.join("p.cob")).unwrap();
+    p.write("p.cob", &format!("      $SET MAKESYN \"COMP-5\" = \"COMP\"\n{source}"));
+    for more in [&["--precompiler-option", "CONFIG=cobaltite.cfg"][..], &["--precompiler-option", "COMP5=YES"]] {
+        let (code, out, messages) = run(None, more);
+        assert_eq!((code, out.as_str()), (0, "A COMP-5\nC COMP-5\nI COMP-5\n"), "{messages}");
+    }
+    p.write("p.cob", &source);
+    p.write("cobaltite.toml", "[source]\nformat = \"fixed\"\ndialect = \"mf\"\nsql = \"oracle\"\nprecompiler-options = [\"COMP5=YES\"]\n[copybooks]\nexpand = true\n");
+    for home in [None, Some("home")] {
+        let (code, out, messages) = p.run_at(home, &["run", "--project", ".", "p.cob"]);
+        assert_eq!((code, out.as_str()), (0, converted), "{messages}");
+    }
+}
+
+/// docs/using/input/procobol-options.md, "COMP5=YES with the SQLCA, ORACA, SQLDA and SQLCODE": its program, which passes the SQLCA
+/// to one with a COMP copy of it, is refused with the message which the guide quotes in each language (the point UDT053; Visual
+/// COBOL 12.0, cpe1742952510998, against wsr1742952511382), and runs with each of the three ways out.
+#[test]
+fn pro_cobol_comp5_and_the_sqlca_cpe1742952510998() {
+    let p = Place::new("pro-cobol-comp5-sqlca");
+    let guides = [
+        include_str!("../../../docs/using/input/procobol-options.md"),
+        include_str!("../../../docs/zh/using/input/procobol-options.md"),
+        include_str!("../../../docs/ja/using/input/procobol-options.md"),
+    ]
+    .map(|g| g.replace("\r\n", "\n"));
+    let example = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n    EXEC SQL INCLUDE SQLCA END-EXEC.\nPROCEDURE DIVISION.\n\
+                   \x20   MOVE 1403 TO SQLCODE.\n    CALL \"ERR\" USING SQLCA.\n    STOP RUN.\n";
+    let called = |copy: &str| {
+        fixed(&format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. ERR.\nDATA DIVISION.\nLINKAGE SECTION.\n    COPY {copy}.\nPROCEDURE DIVISION USING SQLCA.\n\
+             \x20   IF SQLCODE = 1403 DISPLAY '1403'\n    ELSE DISPLAY 'ANOTHER VALUE'.\n    GOBACK.\n"
+        ))
+    };
+    p.write("SQLCA.cpy", include_str!("../../../crates/cobaltite-copybooks/builtin/oracle/SQLCA.cpy"));
+    p.write("SQLCA5.cpy", include_str!("../../../crates/cobaltite-copybooks/builtin/oracle/SQLCA5.cpy"));
+    p.write("p.cob", &fixed(example));
+    p.write("err.cob", &called("SQLCA"));
+    let run = |more: &[&str]| p.run_at(None, &[&["run", "--dialect", "MF", "--sql", "oracle", "--preprocess"], more, &["p.cob", "err.cob"]].concat());
+    let comp5 = ["--precompiler-option", "COMP5=YES"];
+    let (code, out, messages) = run(&[]);
+    assert_eq!((code, out.as_str()), (0, "1403\n"), "{messages}");
+    let (code, out, messages) = run(&comp5);
+    assert!(code != 0 && out.is_empty() && messages.contains("(UDT053 unspecified.data.sql-areas-comp5-procobol, unknown: "), "{code} {out} {messages}");
+    let from = messages.find("not supported: the bytes of SQLCA").unwrap_or_else(|| panic!("{messages}"));
+    let message = messages[from..].split(" (UDT053 ").next().unwrap();
+    let set = "      $SET MAKESYN \"COMP-5\" = \"COMP\"\n";
+    let project = "[unspecified]\nrules = { UDT053 = \"unguaranteed\" }\n";
+    for guide in &guides {
+        // The guide indents what is in a list by two columns.
+        for text in [example, message, &format!("  {set}"), &project.lines().map(|l| format!("  {l}\n")).collect::<String>(), "--unspecified UDT053=unguaranteed"] {
+            assert!(guide.contains(text), "{text}");
+        }
+    }
+
+    // Accepted: with a warning, and the COMP copy reads another value.
+    let (code, out, messages) = run(&[&comp5[..], &["--unspecified", "UDT053=unguaranteed"]].concat());
+    assert!(code == 0 && out == "ANOTHER VALUE\n" && messages.contains("UDT053"), "{code} {out} {messages}");
+    p.write("cobaltite.toml", &format!("[source]\nformat = \"fixed\"\ndialect = \"mf\"\nsql = \"oracle\"\nprecompiler-options = [\"COMP5=YES\"]\n[copybooks]\nexpand = true\n{project}"));
+    let (code, out, messages) = p.run_at(None, &["run", "--project", ".", "p.cob", "err.cob"]);
+    assert!(code == 0 && out == "ANOTHER VALUE\n" && messages.contains("UDT053"), "{code} {out} {messages}");
+    std::fs::remove_file(p.0.join("cobaltite.toml")).unwrap();
+
+    // The files with COMP-5 items, and MAKESYN, in both programs.
+    p.write("p.cob", &fixed(&example.replace("INCLUDE SQLCA ", "INCLUDE SQLCA5 ")));
+    p.write("err.cob", &called("SQLCA5"));
+    let (code, out, messages) = run(&comp5);
+    assert!(code == 0 && out == "1403\n" && !messages.contains("UDT053"), "{code} {out} {messages}");
+    p.write("p.cob", &format!("{set}{}", fixed(example)));
+    p.write("err.cob", &format!("{set}{}", called("SQLCA")));
+    let (code, out, messages) = run(&comp5);
+    assert!(code == 0 && out == "1403\n" && !messages.contains("UDT053"), "{code} {out} {messages}");
+}
+
 /// `pcbcfg.cfg` has `include=ORACLE_BASE\ORACLE_HOME\precomp\public`, for "the provided .cob files" (Getting Started for
 /// Windows 10.2, 2-2), so INCLUDE= on the command line is a second level. A standard file is the same member whether the
 /// levels add or not (19c, 14.3.1; 2.3.3.2, GUID-29FE45D4): it is taken, as is a member of the folder of the command line.
@@ -667,9 +927,9 @@ fn pro_cobol_format_and_ireclen() {
     p.write("p.cob", &program(&[&to(251)]));
     refused(&long, "text in column 251 of a line of Pro*COBOL, beyond column 250, where the format VARIABLE of Cobaltite ends");
 
-    // TERMINAL and COMP5.
+    // TERMINAL and COMP5=NO.
     p.write("p.cob", &program(&[]));
-    for (option, text) in [("FORMAT=TERMINAL", "not supported: FORMAT=TERMINAL of Pro*COBOL"), ("COMP5=YES", "A96113-04, 2-2"), ("COMP5=NO", "GUID-AFBB4EE2")] {
+    for (option, text) in [("FORMAT=TERMINAL", "not supported: FORMAT=TERMINAL of Pro*COBOL"), ("COMP5=NO", "A96113-04, 2-2")] {
         let (code, _, messages) = run(&["--sql", "oracle", "--precompiler-option", option]);
         assert!(code == 2 && messages.contains(text), "{option}: {messages}");
     }
