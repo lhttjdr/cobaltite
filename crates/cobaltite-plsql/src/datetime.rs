@@ -235,48 +235,79 @@ pub fn nanos_as_days(n: i128) -> Number {
     total.div(&Number::from_i32(86_400)).expect("not zero")
 }
 
-/// Digits only, at most `most` of them: the value. Leading zeros count as digits.
-fn digits(s: &str, most: usize) -> Option<i64> {
-    (!s.is_empty() && s.len() <= most && s.bytes().all(|b| b.is_ascii_digit())).then(|| s.parse().ok()).flatten()
-}
+/// The parts of a literal, with any blanks before and after each of them, but not within the digits of a number (measured: DATE
+/// '2020 - 01 - 02' and TIMESTAMP '2020-01-02 03 :04: 05 .5' are values; a tab or an end of line is PLS-00166).
+pub(crate) struct Parts<'a>(pub &'a str);
 
-/// The fraction of a second, from 1 to 9 digits, as nanoseconds.
-fn fraction(s: &str) -> Option<i64> {
-    let n = digits(s, 9)?;
-    Some(n * 10i64.pow(9 - s.len() as u32))
-}
-
-/// Year, month and day of `Y-M-D`: a year of up to 4 digits, a month and a day of up to 2, which
-/// are a date (measured: DATE '2024-1-3' is a date, DATE '2024-02-30' and DATE '2024-13-01' are
-/// PLS-00166).
-fn ymd(s: &str) -> Option<(i64, u32, u32)> {
-    let mut parts = s.split('-');
-    let (y, m, d) = (digits(parts.next()?, 4)?, digits(parts.next()?, 2)? as u32, digits(parts.next()?, 2)? as u32);
-    if parts.next().is_some() || y == 0 || !(1..=12).contains(&m) || d == 0 || d > days_in_month(y, m) {
-        return None;
+impl<'a> Parts<'a> {
+    fn next(&mut self) -> &'a str {
+        self.0 = self.0.trim_start_matches(' ');
+        self.0
     }
-    Some((y, m, d))
-}
 
-/// `H:M:S[.f]`, each of one or two digits, the hour from 0 to 23, the minute and the second from 0
-/// to 59 (measured: TIMESTAMP '2024-01-31 1:2:3' is a timestamp, '... 24:00:00' is PLS-00166).
-fn hms(s: &str) -> Option<i64> {
-    let mut parts = s.split(':');
-    let (h, m, rest) = (digits(parts.next()?, 2)?, digits(parts.next()?, 2)?, parts.next()?);
-    if parts.next().is_some() {
-        return None;
+    /// A character, if it is the next.
+    pub fn eat(&mut self, c: char) -> Option<()> {
+        self.0 = self.next().strip_prefix(c)?;
+        Some(())
     }
-    let (sec, nanos) = match rest.split_once('.') {
-        Some((s, f)) => (digits(s, 2)?, fraction(f)?),
-        None => (digits(rest, 2)?, 0),
-    };
-    (h <= 23 && m <= 59 && sec <= 59).then(|| (h * 3600 + m * 60 + sec) * NANOS_PER_SECOND as i64 + nanos)
+
+    /// Digits, at most `most` of them, with leading zeros: the value and how many they are.
+    pub fn number(&mut self, most: usize) -> Option<(i64, usize)> {
+        let rest = self.next();
+        let end = rest.find(|c: char| !c.is_ascii_digit()).unwrap_or(rest.len());
+        if end == 0 || end > most {
+            return None;
+        }
+        self.0 = &rest[end..];
+        Some((rest[..end].parse().ok()?, end))
+    }
+
+    /// Whether nothing is left.
+    pub fn end(&mut self) -> Option<()> {
+        self.next().is_empty().then_some(())
+    }
+
+    /// Year, month and day of `Y-M-D`: a year from 1 to 9999, a month and a day of up to 2 digits, which are a date (measured: DATE
+    /// '2024-1-3' is a date, DATE '20-01-02' of the year 20, DATE '02020-01-02' and '+2020-01-02' of 2020; DATE '2024-02-30' and DATE
+    /// '2024-13-01' are PLS-00166).
+    fn ymd(&mut self) -> Option<(i64, u32, u32)> {
+        let _ = self.eat('+');
+        let (y, _) = self.number(5)?;
+        self.eat('-')?;
+        let m = self.number(2)?.0 as u32;
+        self.eat('-')?;
+        let d = self.number(2)?.0 as u32;
+        ((1..=9999).contains(&y) && (1..=12).contains(&m) && d > 0 && d <= days_in_month(y, m)).then_some((y, m, d))
+    }
+
+    /// The fraction of a second, from 1 to 9 digits, as nanoseconds, if a point is next.
+    fn fraction(&mut self) -> Option<i64> {
+        if self.eat('.').is_none() {
+            return Some(0);
+        }
+        let (n, digits) = self.number(9)?;
+        Some(n * 10i64.pow(9 - digits as u32))
+    }
+
+    /// `H:M:S[.f]`, each of one or two digits, the hour from 0 to 23, the minute and the second from 0
+    /// to 59 (measured: TIMESTAMP '2024-01-31 1:2:3' is a timestamp, '... 24:00:00' is PLS-00166).
+    fn hms(&mut self) -> Option<i64> {
+        let h = self.number(2)?.0;
+        self.eat(':')?;
+        let m = self.number(2)?.0;
+        self.eat(':')?;
+        let s = self.number(2)?.0;
+        let nanos = self.fraction()?;
+        (h <= 23 && m <= 59 && s <= 59).then(|| (h * 3600 + m * 60 + s) * NANOS_PER_SECOND as i64 + nanos)
+    }
 }
 
 /// The text of a DATE literal: `YYYY-MM-DD` without a time (SQL Language Reference 23, Date
 /// Literals, 2-66; measured: a time after it is PLS-00166). None is PLS-00166.
 pub fn date_literal(s: &str) -> Option<DateTime> {
-    let (y, m, d) = ymd(s)?;
+    let mut parts = Parts(s);
+    let (y, m, d) = parts.ymd()?;
+    parts.end()?;
     Some(DateTime::new(y, m, d, 0))
 }
 
@@ -293,12 +324,10 @@ pub fn timestamp_literal(s: &str) -> Option<DateTime> {
 /// blanks between (TIMESTAMP Literals, 2-67; measured: '2024-01-01 00:00:00+05:00' and
 /// '... 00:00:00  +05:00' are +05:00): the date and time, and the text of the zone, empty if none.
 pub fn timestamp_zone_literal(s: &str) -> Option<(DateTime, &str)> {
-    let (date, time) = s.split_once(' ')?;
-    let (y, m, d) = ymd(date)?;
-    let time = time.trim_start();
-    let end = time.find(|c: char| !(c.is_ascii_digit() || c == ':' || c == '.')).unwrap_or(time.len());
-    let (clock, zone) = time.split_at(end);
-    Some((DateTime::new(y, m, d, hms(clock)?), zone.trim()))
+    let mut parts = Parts(s);
+    let (y, m, d) = parts.ymd()?;
+    let time = parts.hms()?;
+    Some((DateTime::new(y, m, d, time), parts.0.trim_matches(' ')))
 }
 
 /// An interval of a literal: months, or nanoseconds.
@@ -325,36 +354,39 @@ pub enum Field {
 /// a day and an hour; SECOND with a fraction), YEAR TO MONTH as `Y-M` with M from 0 to 11, and DAY
 /// TO SECOND as `D H:M:S[.f]`; a sign before any. None is PLS-00166.
 pub fn interval_literal(s: &str, leading: Field, trailing: Option<Field>) -> Option<Interval> {
-    let (negative, body) = match s.trim().strip_prefix('-') {
-        Some(rest) => (true, rest),
-        None => (false, s.trim().strip_prefix('+').unwrap_or(s.trim())),
-    };
-    let sign = if negative { -1 } else { 1 };
-    let nanos = |n: i128| Some(Interval::DaySecond(sign as i128 * n));
-    match (leading, trailing) {
-        (Field::Year, Some(Field::Month)) => {
-            let (y, m) = body.split_once('-')?;
-            let (y, m) = (digits(y, 9)?, digits(m, 2)?);
-            (m <= 11).then(|| Interval::YearMonth(sign * (y * 12 + m)))
-        }
-        (Field::Year, None) => Some(Interval::YearMonth(sign * digits(body, 9)? * 12)),
-        (Field::Month, None) => Some(Interval::YearMonth(sign * digits(body, 9)?)),
-        (Field::Day, None) => nanos(digits(body, 9)? as i128 * NANOS_PER_DAY),
-        (Field::Hour, None) => nanos(digits(body, 9)? as i128 * 3600 * NANOS_PER_SECOND),
-        (Field::Minute, None) => nanos(digits(body, 9)? as i128 * 60 * NANOS_PER_SECOND),
-        (Field::Second, None) => {
-            let (s, f) = match body.split_once('.') {
-                Some((s, f)) => (digits(s, 9)?, fraction(f)?),
-                None => (digits(body, 9)?, 0),
-            };
-            nanos(s as i128 * NANOS_PER_SECOND + f as i128)
-        }
-        (Field::Day, Some(Field::Second)) => {
-            let (d, time) = body.split_once(' ')?;
-            nanos(digits(d, 9)? as i128 * NANOS_PER_DAY + hms(time)? as i128)
-        }
-        _ => None,
+    let mut parts = Parts(s);
+    let negative = parts.eat('-').is_some();
+    if !negative {
+        let _ = parts.eat('+');
     }
+    let sign = if negative { -1 } else { 1 };
+    let days = |n: i64, nanos: i128| Interval::DaySecond(sign as i128 * (n as i128 * nanos));
+    let first = parts.number(9)?.0;
+    let value = match (leading, trailing) {
+        (Field::Year, Some(Field::Month)) => {
+            parts.eat('-')?;
+            let m = parts.number(2)?.0;
+            (m <= 11).then(|| Interval::YearMonth(sign * (first * 12 + m)))?
+        }
+        (Field::Year, None) => Interval::YearMonth(sign * first * 12),
+        (Field::Month, None) => Interval::YearMonth(sign * first),
+        (Field::Day, None) => days(first, NANOS_PER_DAY),
+        (Field::Hour, None) => days(first, 3600 * NANOS_PER_SECOND),
+        (Field::Minute, None) => days(first, 60 * NANOS_PER_SECOND),
+        (Field::Second, None) => Interval::DaySecond(sign as i128 * (first as i128 * NANOS_PER_SECOND + parts.fraction()? as i128)),
+        (Field::Day, Some(Field::Second)) => Interval::DaySecond(sign as i128 * (first as i128 * NANOS_PER_DAY + parts.hms()? as i128)),
+        _ => return None,
+    };
+    parts.end()?;
+    Some(value)
+}
+
+/// The text which is converted to an interval, by an assignment or a CAST: as the literal, with blanks at its ends and one between the days
+/// and the time only. Others were not measured.
+pub fn interval_text(s: &str, leading: Field, trailing: Option<Field>) -> Option<Interval> {
+    let t = s.trim();
+    let blanks = t.chars().filter(|c| c.is_whitespace()).count();
+    (blanks <= usize::from(leading == Field::Day)).then(|| interval_literal(t, leading, trailing)).flatten()
 }
 
 #[cfg(test)]

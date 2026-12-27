@@ -40,6 +40,8 @@ plsql = "interpreter"
   resolved by the types of the arguments ([evidence.md](../../evidence/plsql.md#plsql-stored),
   [evidence.md](../../evidence/plsql.md#plsql-overloads)). NOCOPY, AUTHID and clauses of CREATE other than OR
   REPLACE and EDITIONABLE are refused.
+- An overloaded name whose parameters differ in PLS_INTEGER and NUMBER, called with NVL, GREATEST or the like of NULL (`P(NVL(NULL, 5))`), is refused:
+  `a call of the overloaded P with an argument whose type is not known before it runs, such as a CASE with results of different types, or a function whose numeric type was not measured`. Put the value into a variable of the type wanted, and give that.
 - A subprogram with a parameter `OUT CHAR` or `IN OUT CHAR` (or NCHAR), whose argument is not a CHAR, is refused before the block runs, also a stored one and by CALL:
   `not supported yet in PL/SQL: an OUT or IN OUT parameter of CHAR or NCHAR whose argument is of another type, as no manual tells its length` (`UPL001`).
   - `--unspecified UPL001=measured` takes the length of the argument, as Oracle Database Free does, with a warning ([unspecified behaviour](../../unspecified-behaviour.md#points-of-the-plsql-interpreter)). It serves a variable of the block. A host variable is bound with at least 8191 characters, so that the padded value is longer than it and is refused after the block, also with `plsql = "database"`. An argument which is no text is refused also then.
@@ -74,7 +76,7 @@ plsql = "interpreter"
   - Or change the parameter to VARCHAR2, or compile with `PICX=CHARF`.
   - Searched: [evidence.md](../../evidence/plsql.md#plsql-char-parameters). Test: `a_char_out_parameter_of_another_type_in_the_guide` (cobaltite-interp).
 - DBMS_LOB works on the internal LOBs of a block, without the database or answers: CLOB, BLOB and NCLOB variables, temporary LOBs (CREATETEMPORARY and FREETEMPORARY), assignment of text to CLOB or NCLOB, and OPEN, CLOSE, ISOPEN, GETLENGTH, READ, WRITE, WRITEAPPEND, APPEND, ERASE, TRIM, SUBSTR, INSTR, COPY and COMPARE ([evidence.md](../../evidence/plsql.md#plsql-dbms-lob)). A locator of a LOB as a bind variable of a block is refused, as the LOB is of the description or of the database.
-- Time zones: TIMESTAMP WITH TIME ZONE and TIMESTAMP WITH LOCAL TIME ZONE variables and literals with an offset, SESSIONTIMEZONE, DBTIMEZONE, CURRENT_TIMESTAMP, LOCALTIMESTAMP, SYSTIMESTAMP, FROM_TZ, SYS_EXTRACT_UTC, TZ_OFFSET, AT TIME ZONE and AT LOCAL, and EXTRACT of TIMEZONE_HOUR, TIMEZONE_MINUTE, TIMEZONE_REGION and TIMEZONE_ABBR ([evidence.md](../../evidence/plsql.md#plsql-time-zones)). A block reads the session's and the database's time zones from the database when its text has a word of time zones; without a database they are `+00:00`. A time zone region (Europe/Paris, US/Eastern) is refused where its offset is needed, as it needs the time zone file of the database.
+- Time zones: TIMESTAMP WITH TIME ZONE and TIMESTAMP WITH LOCAL TIME ZONE variables and literals with an offset, SESSIONTIMEZONE, DBTIMEZONE, SYSDATE, CURRENT_DATE, CURRENT_TIMESTAMP, LOCALTIMESTAMP, SYSTIMESTAMP, FROM_TZ, SYS_EXTRACT_UTC, TZ_OFFSET, AT TIME ZONE and AT LOCAL, and EXTRACT of TIMEZONE_HOUR, TIMEZONE_MINUTE, TIMEZONE_REGION and TIMEZONE_ABBR ([evidence.md](../../evidence/plsql.md#plsql-time-zones)). A block reads the session's and the database's time zones from the database when its text, or that of a stored subprogram, has a word of time zones; without a database they are `+00:00`. SYSDATE and SYSTIMESTAMP are the time of the database server, so that a program gives the same with `plsql = "interpreter"` as with `"database"`; without a database they are the clock of this machine at `+00:00`. A time zone region (Europe/Paris, US/Eastern) is refused where its offset is needed, as it needs the time zone file of the database.
 - What it does not do yet, and what the manual does not tell, is refused with `not supported yet`; nothing
   is guessed ([evidence.md](../../evidence/plsql.md#plsql-number-arithmetic)).
 - A message of an error is that of the release of `kind`: those of 19 and 21 without the `Help:` line, and
@@ -217,7 +219,10 @@ it goes to the answers of the description of the input; a statement without an a
 - NCHAR and NVARCHAR2 variables (national character set AL16UTF16, sizes in characters) and, in
   expressions, SOUNDEX, COMPOSE, DECOMPOSE, NCHR and CAST (SQL Language Reference 23, ch. 7,
   Table 7-1 on p. 61). A CAST is `CAST(expr AS type)` with no length, precision or scale in
-  PL/SQL; the conversions it takes, the character sets of its results and the errors are in
+  PL/SQL. A number to INTEGER, SMALLINT, DECIMAL or NUMERIC is rounded to a whole number, but where
+  Oracle does not do it the block ends: `not supported yet in PL/SQL: a CAST of a text to INTEGER, SMALLINT, DECIMAL or NUMERIC with digits after the point, or more than 38 before it, which goes straight into a NUMBER …: Oracle does not round it there. Put it into a variable of the block first`.
+  With `N NUMBER` in the block, write `N := CAST(T AS INTEGER); :HV := N;`. The
+  conversions it takes, the character sets of its results and the errors are in
   [evidence.md](../../evidence/plsql.md#plsql-national-functions).
 - NLS_UPPER, NLS_LOWER, NLS_INITCAP, NLSSORT (BINARY and BINARY_CI), NLS_CHARSET_NAME,
   NLS_CHARSET_ID, NLS_CHARSET_DECL_LEN and EXTRACT of datetimes and intervals (SQL Language
@@ -542,7 +547,7 @@ BINARY_FLOAT and BINARY_DOUBLE in a block (LR 23, ch. 3; SQL Language Reference 
 - IEEE arithmetic and comparisons with NaN and the infinities, IS [NOT] NAN and IS [NOT] INFINITE.
 - Conversions to and from NUMBER, PLS_INTEGER and text in Oracle's text form (`1.5E+000`), TO_BINARY_FLOAT, TO_BINARY_DOUBLE, NANVL, TO_CHAR and TO_NUMBER, and a DATE plus a number of days.
 - Their variables and columns in static SQL.
-- Refused: an infinity or a value of 1.0E+126 or more into a NUMBER (Oracle makes a NUMBER which it shows as `~`), the other SQL functions of these types, CAST, and BULK COLLECT of their columns ([evidence.md](../../evidence/plsql.md#plsql-binary-float)).
+- Refused: an infinity or a value of 1.0E+126 or more into a NUMBER (Oracle makes a NUMBER which it shows as `~`), the other SQL functions of these types, a CAST of them to a text or a BOOLEAN, and BULK COLLECT of their columns ([evidence.md](../../evidence/plsql.md#plsql-binary-float)).
 - Tests: crates/cobaltite-plsql/tests/cases/binary_float.toml, checked against Oracle Database Free 23.26.4.
 
 The session functions USER, UID, SYS_CONTEXT and SYS_GUID (SQL Language Reference 23, chapter 7)

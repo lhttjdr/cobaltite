@@ -54,6 +54,7 @@ The interpreter follows the SQL Language Reference 23 (2-18 to 2-23, 2-66 to 2-7
 - **Literals.**
   - DATE takes no time and TIMESTAMP must have one (PLS-00166).
   - Fields of one or two digits are taken (`DATE '2024-1-3'`).
+  - Blanks go before and after the fields and beside a sign: `DATE ' 2020-01-02 '`, `DATE '2020 - 01 - 02'`, `TIMESTAMP '2020-01-02 03 :04:05'`, `INTERVAL '- 1' DAY`. A tab, an end of line, a T between date and time, and other marks between the fields (`DATE '2020/01/02'`) are PLS-00166 (59 literals measured, tests/measured/literals.txt). A blank after the sign of a year was not measured and is refused.
   - PLS-00166 is reported where DATE, TIMESTAMP or INTERVAL is.
 - **Arithmetic.**
   - A number of days added to a DATE is rounded to the nearest second, half away from zero.
@@ -206,8 +207,27 @@ The interpreter follows the PL/SQL Language Reference 23, ch. 4 ("PL/SQL Data Ty
 - **COMPOSE** (ch. 7, COMPOSE, p. 89) is canonical composition of what it gets, without decomposing the input or reordering its marks: `'e'` + U+0301 is U+00E9; `'e'` + U+0301 + U+0323 is U+00E9 + U+0323; U+212B stays; and Hangul jamo U+1100 + U+1161 compose to U+AC00. An NVARCHAR2 gives an NVARCHAR2: `LENGTHB(COMPOSE(NVARCHAR2 'abc'))` is 6.
 - **DECOMPOSE** (ch. 7, DECOMPOSE, p. 119) is NFD, or NFKD with `'COMPATIBILITY'`: `'é'` is `'e'` + U+0301, `'Å'` is `'A'` + U+030A, `'ﬁ'` (U+FB01) stays in canonical form and is `'fi'` with COMPATIBILITY, `'²'` stays and is `'2'` with COMPATIBILITY. Combining marks are ordered by canonical class: `DECOMPOSE('é' + U+0323)` is `'e'` + U+0323 + U+0301. An NVARCHAR2 gives an NVARCHAR2 (`LENGTHB(DECOMPOSE(NVARCHAR2 'é'))` is 4). A NULL or unknown form is ORA-06502 without a detail.
 - **NCHR** (ch. 7, NCHR) returns an NVARCHAR2 of the UTF-16 unit of its number after cutting the fraction toward zero, of its low 16 bits: `NCHR(65)` is `'A'` (`LENGTHB` 2), `NCHR(26085)` is `'日'`, `NCHR(131137)` is `'A'`, `NCHR(65.9)` is `'A'`. A negative number is ORA-06502 without a detail, with ORA-06512 at "SYS.STANDARD", line 563 before that of the statement.
-- **CAST** (ch. 7, CAST, Table 7-1, "Allowed Conversions for CAST", p. 61). In PL/SQL the type has no length, precision or scale: `CAST('1' AS VARCHAR2(10))` is PLS-00103 at the parenthesis, where Oracle adds that "," was substituted for "(" to continue. A CAST which Oracle does not take is PLS-00382 "expression is of wrong type" at the operand, with "Statement ignored" at the statement: the same text family (VARCHAR2, CHAR, NVARCHAR2, NCHAR), the same TIMESTAMP or interval type, RAW from a number, PLS_INTEGER, a DATE from a number or a number from a DATE.
+- **CAST** (ch. 7, CAST, Table 7-1, "Allowed Conversions for CAST", p. 61). In PL/SQL the type has no length, precision or scale: `CAST('1' AS VARCHAR2(10))` is PLS-00103 at the parenthesis, where Oracle adds that "," was substituted for "(" to continue. A CAST which Oracle does not take is PLS-00382 "expression is of wrong type" at the operand, with "Statement ignored" at the statement: the same text family (VARCHAR2, CHAR, NVARCHAR2, NCHAR), the same TIMESTAMP or interval type, RAW from a number, a DATE from a number or a number from a DATE.
   - Numbers, texts and BOOLEANs: `CAST(123 AS VARCHAR2)` and `CAST(123 AS CHAR)` are `'123'`; `CAST(TRUE AS NUMBER)` is 1, `CAST(FALSE AS NUMBER)` 0; `CAST(TRUE AS VARCHAR2)` is `'TRUE'`; `CAST(0 AS BOOLEAN)` and `CAST(0.0 AS BOOLEAN)` are FALSE, `CAST(2 AS BOOLEAN)` and `CAST(-1 AS BOOLEAN)` TRUE. A text is trimmed of spaces and in any case TRUE, YES, ON, T, Y, 1 or FALSE, NO, OFF, F, N, 0; anything else is ORA-06502 without a detail. `CAST(NULL AS BOOLEAN)` compiles and is NULL.
+  - Between numbers it depends on the declared type (each pair measured, tests/measured/casts.txt and casts-numbers.txt; PLS-00382 is Oracle's answer, not a refusal of the interpreter):
+
+    | From | INTEGER, INT | SMALLINT | DECIMAL, DEC, NUMERIC | NUMBER | PLS_INTEGER and its kin |
+    |---|---|---|---|---|---|
+    | a text, BINARY_FLOAT, BINARY_DOUBLE | yes | yes | yes | yes | yes |
+    | PLS_INTEGER, BINARY_INTEGER, NATURAL, POSITIVE, SIGNTYPE | yes | yes | yes | yes | only to its own type |
+    | INTEGER, INT | yes | PLS-00382 | PLS-00382 | PLS-00382 | yes |
+    | SMALLINT | PLS-00382 | yes | PLS-00382 | PLS-00382 | yes |
+    | DECIMAL, DEC, NUMERIC without a precision | PLS-00382 | PLS-00382 | yes | PLS-00382 | yes |
+    | NUMBER, DECIMAL and the like with a precision | PLS-00382 | PLS-00382 | PLS-00382 | PLS-00382 | yes |
+    | NUMBER, a numeric host variable | PLS-00382 | PLS-00382 | PLS-00382 | yes | yes |
+
+  - An expression has a type there too: arithmetic, ABS, ROUND, NVL and INSTR of integers are a PLS_INTEGER; a literal such as `5`, the methods of a collection, and a CASE or COALESCE of different integers are a BINARY_INTEGER; LENGTH is a NATURAL, SIGN a SIGNTYPE, ASCII and the functions of DBMS_LOB an INTEGER. Arithmetic with a NUMBER or an INTEGER, MOD and `/` are a NUMBER. SIMPLE_INTEGER is as BINARY_INTEGER.
+  - INTEGER, SMALLINT, DECIMAL, DEC and NUMERIC round to a whole number: `CAST('12.5' AS DECIMAL)` is 13. DECIMAL, DEC and NUMERIC without a precision have no digits after the point as variables and parameters either ("the scale (s) defaults to 0", SQL Language Reference 19, ch. 2, "ANSI, DB2, and SQL/DS Data Types"). More than 38 digits are ORA-06502 "number precision too large".
+  - Oracle does not round a text cast to one of these types where the value goes straight into a NUMBER which is a host variable, a parameter, a variable of an outer subprogram, or the value of a function or of a constructor: `:1 := CAST('12.5' AS INTEGER)` gives 12.5 in a numeric host variable, and 1e40 is taken. The manual has INTEGER as NUMBER(p,0). The interpreter refuses a value which would be rounded, or is too long, there; in a variable of the block, an element or a text it is rounded as at Oracle.
+    - Beside `+`, `-`, `*` and `/` and in NVL, NVL2 and TO_NUMBER it is refused too, as Oracle rounds there in some cases only. In CASE, after a minus, and in the other functions it is rounded.
+    - Measured: 2909 blocks (tests/measured/casts-targets.txt).
+  - CLOB takes a text, a CLOB and an NCLOB, BLOB a RAW and a BLOB, VARCHAR2 a CLOB, NVARCHAR2 an NCLOB, and RAW a BLOB. CLOB from a number, and BLOB from a text or a number, are PLS-00382.
+  - Refused, as they were not measured: NATURALN and POSITIVEN as the type; ROUND, NVL and the like of a SIMPLE_INTEGER to an integer type; a LOB to another type than those above. Refused also: a text with a number of 1E126 or more, of which Oracle makes an infinite NUMBER; FLOAT, REAL and LONG.
   - Characters: `CAST(123 AS NCHAR)` and `CAST(123 AS CHAR)` are in the database character set (`LENGTHB` 3), where `CAST(123 AS NVARCHAR2)` is in the national character set (`LENGTHB` 6); they are not padded.
   - Dates and timestamps: a DATE to VARCHAR2 is in NLS_DATE_FORMAT (`02-JAN-24`); `CAST(TIMESTAMP '2024-01-02 03:04:05.6' AS DATE)` drops the fraction; a TIMESTAMP to VARCHAR2 is in NLS_TIMESTAMP_FORMAT with nine digits of the fraction (`02-JAN-24 03.04.05.600000000 AM`); a text is read in the default formats. DATE to DATE is allowed; TIMESTAMP to TIMESTAMP is PLS-00382.
   - Intervals and RAW: a text is read as an interval (`'2-3'` as INTERVAL YEAR TO MONTH, `'1 02:03:04'` as INTERVAL DAY TO SECOND); `CAST('123' AS RAW)` is `0123` (LENGTH 4), `CAST('abc' AS RAW)` is `0ABC`, a text which is not hexadecimal is ORA-06502 "hex to raw conversion error", and a RAW to VARCHAR2 is its hexadecimal characters.
@@ -246,7 +266,7 @@ The interpreter follows LR 23, ch. 3 ("BINARY_FLOAT and BINARY_DOUBLE Data Types
 - **Refused.**
   - An infinity or a value of 1.0E+126 or more into a NUMBER: Oracle gives no error but a NUMBER which it shows as `~` (`NUMBER := BINARY_DOUBLE_INFINITY`, `:= 1e300d`, `TO_NUMBER(BINARY_DOUBLE_INFINITY)`). So TO_CHAR with a format of such a value is refused too, although Oracle formats it (`TO_CHAR(1e300d, '9.9EEEE')`).
   - The other SQL functions of either type, whose results are of that type (`SQRT(2d)` is `1.4142135623730951E+000`, `ROUND(2.5d)` `2.0E+000`).
-  - CAST to or from either type.
+  - CAST of either type to a text or a BOOLEAN. To and from the numbers it goes.
   - TO_NUMBER of either type with a format; a TME format in TO_NUMBER.
   - BULK COLLECT of their columns, and their texts `Nan`, `Inf` and `-Inf` into a NUMBER other than by SELECT INTO, whose error depends on the type of the column.
   - Either type in USING of dynamic SQL.
@@ -347,12 +367,17 @@ The interpreter follows chapter 8 of the PL/SQL Language Reference 23 ("Overload
 - **How a call chooses.**
   - Only PROCEDUREs are considered in a statement and only FUNCTIONs in an expression; where both have the same parameter list, `P(1);` runs the procedure and `x := P(1);` the function (measured).
   - Each overload must take the arguments by position or by name (`name => value`) with defaults for those left out. A candidate using a default competes with one which does not: `P(X NUMBER)` and `P(X NUMBER, Y NUMBER := 2)` both match `P(1)`, which is PLS-00307.
-  - The choice, measured for each pair of thirteen types and for pairs of overloads with two parameters (crates/cobaltite-plsql/tests/measured, test tests/overloads.rs). The manual has only that overloads differ by the "data type family" of the parameters, and that "If there is more than one match, then compile-time error PLS-00307 occurs" (PL/SQL Language Reference 19, ch. 8, "Overloaded Subprograms", "Subprogram Overload Errors").
-    - The families: the numbers, PLS_INTEGER among them; the texts with RAW and ROWID; DATE, TIMESTAMP, TIMESTAMP WITH TIME ZONE, the intervals, CLOB, BLOB and BOOLEAN each alone.
+  - The choice follows the manual for the numeric types and the measurements for the rest.
+    - The manual (PL/SQL Language Reference 19, ch. 8): overloads differ by the "data type family" of the parameters ("Overloaded Subprograms"); numeric parameters match "in this order: PLS_INTEGER (or BINARY_INTEGER, an identical data type), NUMBER, BINARY_FLOAT, BINARY_DOUBLE" ("Formal Parameters that Differ Only in Numeric Data Type"); "If there is more than one match, then compile-time error PLS-00307 occurs" ("Subprogram Overload Errors").
+    - Measured: one parameter of each of nineteen types, two overloads of each pair of them, three and four overloads of the numeric types and of nine types; two parameters of six types and of the four numeric types; three overloads with two parameters (crates/cobaltite-plsql/tests/measured, test tests/overloads.rs).
+    - The families: the numbers (PLS_INTEGER, NUMBER, BINARY_FLOAT, BINARY_DOUBLE); the texts, NVARCHAR2 too, with RAW and ROWID; CLOB with NCLOB; DATE, TIMESTAMP, TIMESTAMP WITH TIME ZONE, TIMESTAMP WITH LOCAL TIME ZONE, INTERVAL DAY TO SECOND, INTERVAL YEAR TO MONTH, BLOB and BOOLEAN each alone.
     - An overload which converts no argument to another family goes before one which does. So a text chooses RAW, not NUMBER.
-    - Where the overloads which are left differ in a parameter by more than NUMBER and PLS_INTEGER, the call is PLS-00307 "too many declarations of 'P' match this call" at the call, with "PL/SQL: Statement ignored". So is a RAW or a text with overloads of RAW and VARCHAR2.
-    - Else the numbers choose: PLS_INTEGER for a PLS_INTEGER, NUMBER for all else, a text too. Two the same are PLS-00307.
+    - Where the overloads which are left differ in a parameter by more than the numeric type, the call is PLS-00307 "too many declarations of 'P' match this call" at the call, with "PL/SQL: Statement ignored". So is a RAW or a text with overloads of RAW and VARCHAR2.
+    - Else the numbers choose. A number takes its own type, else the nearest after it in the order above, else the nearest before it. A text is taken as a NUMBER, and a literal `1f` or `1d` is a BINARY_FLOAT or a BINARY_DOUBLE.
+    - With several numeric parameters, the overloads in which the fewest arguments go to a type before their own are left, and of these the one is chosen which fits each argument at least as well as every other. Where none does, or two are the same, it is PLS-00307.
+    - Three or more overloads follow the same rule.
     - What converts to another family: a number, a datetime, an interval and a CLOB to a text and back; a datetime to another; a RAW to a BLOB and back. Nothing else does, RAW and ROWID into one another neither: PLS-00306 "wrong number or types of arguments in call to 'P'".
+    - Types outside these nineteen were not measured: a record or a collection goes only to a parameter of its own type, a cursor variable only to one of a cursor variable.
   - Examples, measured:
     - `NUMBER` and `VARCHAR2`: `1` chooses NUMBER, `'a'` chooses VARCHAR2, a DATE chooses VARCHAR2, NULL is PLS-00307.
     - `PLS_INTEGER` (and `BINARY_INTEGER`) and `NUMBER`: `1` chooses PLS_INTEGER, `1.5` chooses NUMBER, `'1'` chooses NUMBER; PLS_INTEGER and INTEGER with `1` choose PLS_INTEGER.
@@ -361,7 +386,22 @@ The interpreter follows chapter 8 of the PL/SQL Language Reference 23 ("Overload
     - `DATE` and `TIMESTAMP`: a DATE literal chooses DATE, a TIMESTAMP literal TIMESTAMP, and a text `'2020-01-01'` is PLS-00307; with NUMBER and DATE a text is PLS-00307.
     - A BOOLEAN matches none of NUMBER and VARCHAR2: PLS-00306.
   - An element of a collection, a field of a record and the value of a function have the type of their declaration, as a variable has (measured).
-  - A CASE has the type of its results, NULL aside (PL/SQL Language Reference 19, ch. 2, "CASE Expressions"; measured).
+  - A CASE has the type of its results, NULL aside (PL/SQL Language Reference 19, ch. 2, "CASE Expressions"; measured). Of different numeric types it has the later one in the order above; a number with a text is a NUMBER, and a DATE with a text a DATE. A number with a DATE as its two results is PLS-00616 "type mismatch found at '1' among result expressions in a CASE expression".
+  - NULL as an argument fits every parameter as well, so the other arguments choose: with `P(X NUMBER, Y NUMBER)` and `P(X VARCHAR2, Y PLS_INTEGER)`, `P(NULL, 1)` runs the second. Where they leave more than one, it is PLS-00307 (each pair of two parameters measured, tests/measured/overloads-null.txt).
+  - An operation on two numbers has the later of their types, a text taken as a NUMBER. `/`, `**` and MOD of PLS_INTEGERs give a NUMBER, and `**` with a BINARY_FLOAT a BINARY_DOUBLE.
+  - The functions of STANDARD, by measuring 1458 expressions (tests/measured/overloads-functions.txt; I is PLS_INTEGER, N NUMBER):
+
+    | Function | Type |
+    |---|---|
+    | ABS, ROUND and TRUNC with one argument, NULLIF | that of the first argument |
+    | ROUND and TRUNC with two | I for I, else N |
+    | SIGN, INSTR, LENGTH, LENGTHC, LENGTH2, LENGTH4, REGEXP_COUNT, REGEXP_INSTR of a text, NLS_CHARSET_ID, NLS_CHARSET_DECL_LEN, SQLCODE, UID, the methods of a collection | I |
+    | LENGTHB, ASCII, MONTHS_BETWEEN, TO_NUMBER, EXTRACT, SQL%ROWCOUNT, the functions of DBMS_LOB, the difference of two DATEs | N |
+    | CEIL, FLOOR, SQRT | BINARY_FLOAT or BINARY_DOUBLE as the argument, else N |
+    | EXP, LN, LOG, POWER, SIN, COS, TAN, ASIN, ACOS, ATAN, ATAN2, SINH, COSH, TANH | BINARY_DOUBLE with an argument of a binary number, else N |
+    | MOD, REMAINDER, NANVL | the later type of the arguments, at least N |
+    | NVL, GREATEST, LEAST, COALESCE | the later type of the arguments; NVL, GREATEST and LEAST with a text first are a text |
+    | BITAND | I for two I, else N; of a PLS_INTEGER and a binary number it is PLS-00307 itself |
   - A parameter and the value of a function of CHAR or NCHAR have no length of their own (PL/SQL Language Reference 19, ch. 13, "Formal Parameter Declaration"; ch. 8, "Formal Parameters of Constrained Subtypes"): IN and RETURN have the length of the value, OUT and IN OUT that of the argument (by the manual, and measured). An argument IN which is a VARCHAR2 for a CHAR, or the reverse, is converted, so that the parameter is compared by its own type. For OUT and IN OUT with an argument of another type see [the search](#plsql-char-parameters).
   - A name with one subprogram is not overloaded: only the number and the names of the arguments choose it, and each argument is converted as in an assignment. A RAW or a ROWID for a NUMBER, a DATE or the other, and a number or a date for one of them, is PLS-00306, for OUT and IN OUT in both directions (measured).
   - Named arguments follow the names of each overload: with `P(A NUMBER, B VARCHAR2)` and `P(A VARCHAR2, B NUMBER)`, `P(A => 1, B => 'x')` and `P(B => 'x', A => 1)` choose the first; with `P(A NUMBER := 1, B NUMBER := 2)` and `P(A NUMBER, B VARCHAR2)`, `P(A => 1, B => 2)` chooses the first and `P(B => 'x', A => 1)` the second. Overloads whose parameters all have defaults make `P;` PLS-00307, while `P(2)` and `P('b')` choose NUMBER and VARCHAR2.
@@ -370,7 +410,7 @@ The interpreter follows chapter 8 of the PL/SQL Language Reference 23 ("Overload
   - A specification declares the overloads and the body defines each by its signature; an overload of the specification without its body is PLS-00323 at the declaration of the specification: "subprogram or cursor 'P' is declared in a package specification and must be defined in the package body". (SQL*Plus prints it as a warning with USER_ERRORS at the specification's name; a dynamic CREATE OR REPLACE PACKAGE BODY through EXECUTE IMMEDIATE raises ORA-24344, "A compilation error occurred while creating an object".)
   - A subprogram declared only in the body is private: the body and its subprograms call it, and a call from outside is PLS-00302 "component 'HIDDEN' must be declared" at the name in the package.
 - **Stored subprograms of a session.** Oracle Database keeps one standalone subprogram of a name: a second CREATE with another parameter list replaces it with OR REPLACE (one object in USER_OBJECTS) and, without OR REPLACE, is ORA-00955 "name is already used by an existing object". The interpreter keeps the overloads of different signatures in the session (CREATE OR REPLACE adds one of a new signature and replaces the one of the same signature); without OR REPLACE a name which is there is ORA-00955 as on Oracle Database. Resolution is as above.
-- **Not done yet, and refused:** an argument of an overloaded name which is a CASE with results of different types; an OUT or IN OUT parameter of CHAR or NCHAR whose argument is of another type, as no manual tells its length; a CLOB as an argument for a parameter of a text, and a RAW for one of BLOB or the reverse, which Oracle converts; the other parts of overloading not named here; NOCOPY, AUTHID, a package body without its spec, and the other refusals of subprograms.
+- **Not done yet, and refused:** an argument of an overloaded name whose type was not measured: a CASE of a BOOLEAN and a number, and NVL, GREATEST and the like with NULL among their arguments (`P(NVL(NULL, 5))`) where PLS_INTEGER and NUMBER compete; an OUT or IN OUT parameter of CHAR or NCHAR whose argument is of another type, as no manual tells its length; the other parts of overloading not named here; NOCOPY, AUTHID, a package body without its spec, and the other refusals of subprograms.
 
 ## PL/SQL: exceptions on Oracle Database Free 23.26
 
@@ -783,7 +823,9 @@ The interpreter follows the SQL Language Reference 23 ("SQL LR"): "Datetime and 
   - A TIMESTAMP WITH TIME ZONE plus or minus an interval keeps its zone, and a TIMESTAMP WITH LOCAL TIME ZONE its kind; a TIMESTAMP plus days is a DATE of the wall clock (`2024-03-10 01:30 +05:30` plus 1 is `11-MAR-24`).
   - The difference of two datetimes is an INTERVAL DAY TO SECOND of their instants (`a - l` is `-000000000 05:30:00.000000000` for `a` at `+05:30` and `l` at `+00:00` of the same wall clock; `l - t` is `-000000000 03:30:00.000000000` in a session at `-03:30`).
 - **Functions.**
-  - SESSIONTIMEZONE, DBTIMEZONE, CURRENT_TIMESTAMP, LOCALTIMESTAMP and SYSTIMESTAMP take no argument, with or without empty parentheses (`SESSIONTIMEZONE()` and `DBTIMEZONE()` compile); `CURRENT_TIMESTAMP(3)` is PLS-00306 at its name in PL/SQL. CURRENT_TIMESTAMP is a TIMESTAMP WITH TIME ZONE in the session's zone, LOCALTIMESTAMP a TIMESTAMP, SYSTIMESTAMP a TIMESTAMP WITH TIME ZONE in the database's, all with nine digits.
+  - SESSIONTIMEZONE, DBTIMEZONE, SYSDATE, CURRENT_DATE, CURRENT_TIMESTAMP, LOCALTIMESTAMP and SYSTIMESTAMP take no argument, with or without empty parentheses (`SESSIONTIMEZONE()` and `DBTIMEZONE()` compile); `CURRENT_TIMESTAMP(3)` is PLS-00306 at its name in PL/SQL. CURRENT_TIMESTAMP is a TIMESTAMP WITH TIME ZONE in the session's zone, LOCALTIMESTAMP a TIMESTAMP, SYSTIMESTAMP a TIMESTAMP WITH TIME ZONE, all with nine digits.
+  - SYSDATE and SYSTIMESTAMP are the clock and the zone of the operating system of the database server, not DBTIMEZONE; CURRENT_DATE, CURRENT_TIMESTAMP and LOCALTIMESTAMP are that instant in the zone of the session (SQL Language Reference 19, ch. 7). The interpreter asks the database for each; without a database it takes the clock of the machine at `+00:00`. An answer which is no time with an offset is refused. Tests: `the_time_is_that_of_the_system_of_the_database`, and at Oracle `the_time_of_the_interpreter_is_that_of_the_database`.
+  - A name SYSDATE of the block, a variable or a subprogram, goes before the function. With the prefix STANDARD or SYS.STANDARD it is the function.
   - FROM_TZ(timestamp, zone) gives a TIMESTAMP WITH TIME ZONE of that offset with the wall clock of the timestamp (its own for WITH TIME ZONE, the session's for WITH LOCAL TIME ZONE, a text by the format of a TIMESTAMP).
   - SYS_EXTRACT_UTC(datetime) gives the instant as a TIMESTAMP with nine digits; a DATE or a TIMESTAMP in the session's zone, a text by the default format of WITH TIME ZONE.
   - TZ_OFFSET(zone) gives the offset as text.
@@ -812,7 +854,11 @@ The interpreter follows chapter DBMS_LOB of the PL/SQL Packages and Types Refere
 
 - **The LOBs of a block.** A variable of CLOB, BLOB, NCLOB or BFILE is a locator; uninitialized, it is NULL. The interpreter keeps the units of an internal LOB in the variable itself (bytes of a BLOB, characters of a CLOB or NCLOB), so the LOBs it has are those a block makes.
   - CREATETEMPORARY makes an empty temporary LOB in a CLOB, BLOB or NCLOB variable, replacing what the variable had (also while that LOB is open). The cache is a BOOLEAN: NULL is ORA-06502 without a detail. dur is SESSION (10) or CALL (12), the default SESSION; another value is ORA-21560 at position 3, and a NULL dur ORA-06502.
-  - A CLOB or NCLOB variable takes a VARCHAR2 or a text literal as a temporary LOB of its characters (`c := 'abc'`); a BLOB variable does not (PLS-00382).
+  - A CLOB or NCLOB variable takes a VARCHAR2 or a text literal as a temporary LOB of its characters (`c := 'abc'`), a BLOB variable a RAW (`b := HEXTORAW('0AFF')`). The other way a CLOB or NCLOB goes into a text and a BLOB into a RAW, also as arguments of IN, OUT and IN OUT parameters and as values of functions (PL/SQL User's Guide 10.2, Table 3-1, "Implicit Conversions"; each pair measured). A BLOB and a text are PLS-00382.
+    - A value of more than 32767 bytes is ORA-06502 without a detail; a shorter one which does not fit has the detail "character string buffer too small", a RAW "raw variable length too long".
+    - NULL and EMPTY_CLOB() are NULL as a text. A temporary LOB which is empty is a text of no characters: NULL in a VARCHAR2, blanks in a CHAR(n).
+    - A LOB which FREETEMPORARY freed is ORA-22275 "invalid LOB locator specified" there.
+    - Not done yet, and refused: a LOB as an operand of `||` and as an argument of the functions of texts, such as LENGTH. DBMS_LOB has functions for both.
   - Assignment of one LOB variable to another copies its value, its kind (CLOB and NCLOB are one character kind) and its openness at the assignment: `c := a` of an open `a` is open, and after `b := a` opening `a` or writing to `b` does not show in the other. A BFILE cannot be assigned. APPEND of a LOB to itself doubles its value.
   - FREETEMPORARY frees a temporary LOB; the variable is not NULL (IS NULL is FALSE), its locator is invalid, GETLENGTH and ISOPEN raise ORA-22275, and a second FREETEMPORARY does nothing.
   - A procedure with a NULL locator raises ORA-06502 with the detail "invalid LOB locator specified: ORA-22275"; a function with a NULL locator gives NULL, but ISOPEN(NULL) is the same ORA-06502 (measured). BFILE variables have no locator which a block can make, and their functions give NULL.

@@ -278,3 +278,27 @@ manual = "LR 23, ch. 14, Qualified Expression; measured"
 block = "DECLARE TYPE r IS RECORD (a NUMBER, b NUMBER); x r; BEGIN x := r(a => 1, a => 2); END;"
 error = 6550
 message = ["ORA-06550: line 1, column 64:", "PLS-00703: multiple instances of named argument in list", "ORA-06550: line 1, column 59:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a parameter OUT of a record has the initial values of its fields, one of an associative array no elements, one of a nested table NULL"
+manual = "LR 19, ch. 8, Subprogram Parameter Modes; measured"
+block = """
+DECLARE
+  TYPE I IS RECORD (C NUMBER := 7);
+  TYPE R IS RECORD (A NUMBER, B VARCHAR2(5) := 'b', N I);
+  TYPE T IS TABLE OF NUMBER INDEX BY PLS_INTEGER;
+  TYPE U IS TABLE OF NUMBER;
+  X R; Y T; Z U := U(1);
+  PROCEDURE P(M OUT R, N OUT T, O OUT U) IS
+  BEGIN
+    :1 := '[' || M.A || M.B || M.N.C || N.COUNT || CASE WHEN O IS NULL THEN 'null' END || ']';
+    M.A := 1;
+    N(3) := 3;
+  END;
+BEGIN
+  X.A := 9; X.B := 'x'; X.N.C := 8; Y(1) := 1; Y(2) := 2;
+  P(X, Y, Z);
+  :2 := X.A || X.B || X.N.C || Y.COUNT || Y(3) || CASE WHEN Z IS NULL THEN 'null' END;
+END;"""
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "[b70null]" }, { value = "1b713null" }]

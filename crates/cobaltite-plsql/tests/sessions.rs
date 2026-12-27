@@ -4,7 +4,7 @@
 //! Free 23.26 in one session of SQL*Plus without SET SERVEROUTPUT (docs/evidence/plsql.md, "PL/SQL:
 //! DBMS_OUTPUT on Oracle Database Free 23.26").
 
-use cobaltite_plsql::{run, run_block, Bind, BindKind, BlockBind, Failed, LobType, NoSql, Options, Session, TableKind};
+use cobaltite_plsql::{create, run, run_block, Bind, BindKind, BlockBind, Failed, LobType, NoSql, Options, Session, TableKind};
 
 /// The line and the status which GET_LINE gives in a block of its own.
 fn get_line(session: &mut Session) -> (Option<String>, Option<String>) {
@@ -73,7 +73,7 @@ fn sessions_are_apart() {
 /// takes it away.
 #[test]
 fn stored_subprograms() {
-    use cobaltite_plsql::{create, drop_object};
+    use cobaltite_plsql::drop_object;
     let options = Options::default();
     let mut session = Session::default();
     create("CREATE OR REPLACE PROCEDURE ADD(A IN NUMBER, B IN OUT NUMBER) IS BEGIN B := B + A; END;", &mut NoSql, &mut session, &options).unwrap();
@@ -808,4 +808,68 @@ fn the_length_of_a_char_parameter_out() {
     }
     // An argument of the same type has a length of its own, by the manual.
     assert_eq!(run_with(&Options::default(), "CHAR", "OUT", "CHAR(5)", "'AB'"), (Ok("NULL 5 5".into()), false));
+}
+
+/// A parameter OUT and IN OUT without a length of a stored subprogram, which it passes to another stored one, has the length of the first
+/// argument there too: LR 19, ch. 13, "Formal Parameter Declaration"; ch. 8, "Formal Parameters of Constrained Subtypes".
+#[test]
+fn the_length_of_an_argument_goes_from_one_stored_subprogram_to_another() {
+    let (mut session, options) = (Session::default(), Options::default());
+    let mut stored = |text: &str| create(text, &mut NoSql, &mut session, &options).unwrap_or_else(|e| panic!("{text}: {e:?}"));
+    stored("CREATE OR REPLACE PROCEDURE GIVE(X OUT VARCHAR2, HOW OUT VARCHAR2) IS BEGIN X := 'abcd'; HOW := 'fits'; X := 'abcde'; HOW := 'longer'; EXCEPTION WHEN VALUE_ERROR THEN X := 'v'; HOW := HOW || ' then too long'; END;");
+    stored("CREATE OR REPLACE PROCEDURE OUTER_GIVE(Y OUT VARCHAR2, HOW OUT VARCHAR2) IS BEGIN GIVE(Y, HOW); END;");
+    stored("CREATE OR REPLACE PROCEDURE PAD(X IN OUT CHAR, N OUT NUMBER) IS BEGIN X := 'q'; N := LENGTH(X); END;");
+    stored("CREATE OR REPLACE PACKAGE LENS AS PROCEDURE PASS(Y IN OUT CHAR, N OUT NUMBER); END LENS;");
+    stored("CREATE OR REPLACE PACKAGE BODY LENS AS PROCEDURE PASS(Y IN OUT CHAR, N OUT NUMBER) IS BEGIN PAD(Y, N); END; END LENS;");
+    let mut binds = vec![Bind { value: None, kind: BindKind::Text }];
+    let text = "DECLARE V VARCHAR2(4); W VARCHAR2(5); H VARCHAR2(40); C CHAR(6); N NUMBER; BEGIN OUTER_GIVE(V, H); :1 := V || ' ' || H; OUTER_GIVE(W, H); :1 := :1 || ', ' || W || ' ' || H; LENS.PASS(C, N); :1 := :1 || ', ' || N || '[' || C || ']'; END;";
+    run(text, &mut binds, &mut NoSql, &mut session, &options).unwrap();
+    assert_eq!(binds[0].value.as_deref(), Some("v fits then too long, abcde longer, 6[q     ]"));
+}
+
+/// A database whose system is at +09:00, with a session at -03:30 and DBTIMEZONE +00:00.
+struct ClockSql(&'static str);
+
+impl cobaltite_plsql::Sql for ClockSql {
+    fn parse(&mut self, text: &str) -> cobaltite_plsql::Answered<cobaltite_plsql::Checked> {
+        cobaltite_plsql::Sql::parse(&mut NoSql, text)
+    }
+    fn execute(&mut self, s: &cobaltite_plsql::Statement) -> cobaltite_plsql::Answered<cobaltite_plsql::Executed> {
+        cobaltite_plsql::Sql::execute(&mut NoSql, s)
+    }
+    fn session_timezone(&mut self) -> cobaltite_plsql::Answered<String> {
+        Ok("-03:30".into())
+    }
+    fn system_time(&mut self) -> cobaltite_plsql::Answered<Option<String>> {
+        Ok(Some(self.0.into()))
+    }
+}
+
+/// SYSDATE and SYSTIMESTAMP are the clock of the system of the database, not in DBTIMEZONE, and CURRENT_DATE, CURRENT_TIMESTAMP and
+/// LOCALTIMESTAMP the same instant in the time zone of the session (SQL Language Reference 19, ch. 7), also in a stored subprogram.
+#[test]
+fn the_time_is_that_of_the_system_of_the_database() {
+    let clock = || ClockSql("2024-03-10 01:30:59.987654321 +09:00");
+    let (mut session, options) = (Session::default(), Options::default());
+    let expression = "TO_CHAR(SYSDATE, 'YYYY-MM-DD HH24:MI:SS') || '|' || SYSTIMESTAMP || '|' || TO_CHAR(CURRENT_DATE, 'YYYY-MM-DD HH24:MI:SS') || '|' || CURRENT_TIMESTAMP || '|' || LOCALTIMESTAMP";
+    let expected = "2024-03-10 01:30:59|10-MAR-24 01.30.59.987654321 AM +09:00|2024-03-09 13:00:59|09-MAR-24 01.00.59.987654321 PM -03:30|09-MAR-24 01.00.59.987654321 PM";
+    create(&format!("CREATE FUNCTION NOWS RETURN VARCHAR2 IS BEGIN RETURN {expression}; END;"), &mut clock(), &mut session, &options).unwrap();
+    for text in [expression, "NOWS"] {
+        let mut binds = vec![Bind { value: None, kind: BindKind::Text }];
+        run(&format!("BEGIN :1 := {text}; END;"), &mut binds, &mut clock(), &mut session, &options).unwrap();
+        assert_eq!(binds[0].value.as_deref(), Some(expected), "{text}");
+    }
+}
+
+/// An answer of the database which is no time with an offset is refused, and no other time is taken for it.
+#[test]
+fn a_time_of_the_database_without_an_offset_is_refused() {
+    for answer in ["2024-03-10 01:30:59", "2024-03-10 01:30:59.000000000 Asia/Tokyo", ""] {
+        for function in ["SYSDATE", "SYSTIMESTAMP", "CURRENT_DATE"] {
+            let mut binds = vec![Bind { value: None, kind: BindKind::Text }];
+            let given = run(&format!("BEGIN :1 := {function}; END;"), &mut binds, &mut ClockSql(answer), &mut Session::default(), &Options::default());
+            let Err(Failed::Refused(why)) = given else { panic!("{answer} {function}: {given:?}") };
+            assert!(why.contains(&format!("SYSTIMESTAMP of the database as {answer}, which is no time with an offset")), "{why}");
+        }
+    }
 }

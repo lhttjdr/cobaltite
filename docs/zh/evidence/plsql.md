@@ -56,6 +56,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - **字面量。**
   - DATE 不带时间，TIMESTAMP 必须带时间（PLS-00166）。
   - 字段可以是一位或两位数字（`DATE '2024-1-3'`）。
+  - 字段前后以及正负号旁可以有空格：`DATE ' 2020-01-02 '`、`DATE '2020 - 01 - 02'`、`TIMESTAMP '2020-01-02 03 :04:05'`、`INTERVAL '- 1' DAY`。制表符、换行、日期与时间之间的 T，以及字段之间的其他符号（`DATE '2020/01/02'`）是 PLS-00166（实测 59 个字面量，tests/measured/literals.txt）。年份正负号之后的空格未实测，予以拒绝。
   - PLS-00166 报在 DATE、TIMESTAMP 或 INTERVAL 一词的位置。
 - **运算。**
   - DATE 加上的天数舍入到最近的秒，四舍五入远离零。
@@ -208,8 +209,27 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - **COMPOSE**（第 7 章 COMPOSE，第 89 页）对得到的字符做规范合成，不分解输入，也不重排其组合记号：`'e'` + U+0301 是 U+00E9；`'e'` + U+0301 + U+0323 是 U+00E9 + U+0323；U+212B 保持不变；谚文字母 U+1100 + U+1161 合成为 U+AC00。NVARCHAR2 得到 NVARCHAR2：`LENGTHB(COMPOSE(NVARCHAR2 'abc'))` 是 6。
 - **DECOMPOSE**（第 7 章 DECOMPOSE，第 119 页）是 NFD，指定 `'COMPATIBILITY'` 时是 NFKD：`'é'` 是 `'e'` + U+0301，`'Å'` 是 `'A'` + U+030A，`'ﬁ'`（U+FB01）在规范形式下不变，在 COMPATIBILITY 下是 `'fi'`，`'²'` 不变，在 COMPATIBILITY 下是 `'2'`。组合记号按规范类别排序：`DECOMPOSE('é' + U+0323)` 是 `'e'` + U+0323 + U+0301。NVARCHAR2 得到 NVARCHAR2（`LENGTHB(DECOMPOSE(NVARCHAR2 'é'))` 是 4）。形式为 NULL 或未知时是 ORA-06502，不带详细信息。
 - **NCHR**（第 7 章 NCHR）把数字向零截断小数后取其低 16 位作为 UTF-16 单元，返回 NVARCHAR2：`NCHR(65)` 是 `'A'`（`LENGTHB` 为 2），`NCHR(26085)` 是 `'日'`，`NCHR(131137)` 是 `'A'`，`NCHR(65.9)` 是 `'A'`。负数是不带详细信息的 ORA-06502，并且 ORA-06512 在语句的那一行之前先给出 "SYS.STANDARD" 第 563 行。
-- **CAST**（第 7 章 CAST，表 7-1 "Allowed Conversions for CAST"，第 61 页）。在 PL/SQL 中类型不能带长度、精度或标度：`CAST('1' AS VARCHAR2(10))` 在左括号处是 PLS-00103，Oracle 还会说用 "," 替换了 "(" 以继续。Oracle 不接受的 CAST 在操作数处是 PLS-00382 "expression is of wrong type"，语句处是 "Statement ignored"：同一文本族（VARCHAR2、CHAR、NVARCHAR2、NCHAR）、同一 TIMESTAMP 或区间类型、从数字到 RAW、PLS_INTEGER、从数字到 DATE 或从 DATE 到数字。
+- **CAST**（第 7 章 CAST，表 7-1 "Allowed Conversions for CAST"，第 61 页）。在 PL/SQL 中类型不能带长度、精度或标度：`CAST('1' AS VARCHAR2(10))` 在左括号处是 PLS-00103，Oracle 还会说用 "," 替换了 "(" 以继续。Oracle 不接受的 CAST 在操作数处是 PLS-00382 "expression is of wrong type"，语句处是 "Statement ignored"：同一文本族（VARCHAR2、CHAR、NVARCHAR2、NCHAR）、同一 TIMESTAMP 或区间类型、从数字到 RAW、从数字到 DATE 或从 DATE 到数字。
   - 数字、文本和 BOOLEAN：`CAST(123 AS VARCHAR2)` 和 `CAST(123 AS CHAR)` 是 `'123'`；`CAST(TRUE AS NUMBER)` 是 1，`CAST(FALSE AS NUMBER)` 是 0；`CAST(TRUE AS VARCHAR2)` 是 `'TRUE'`；`CAST(0 AS BOOLEAN)` 和 `CAST(0.0 AS BOOLEAN)` 是 FALSE，`CAST(2 AS BOOLEAN)` 和 `CAST(-1 AS BOOLEAN)` 是 TRUE。文本去掉首尾空格，不区分大小写地接受 TRUE、YES、ON、T、Y、1 或 FALSE、NO、OFF、F、N、0；其他文本是不带详细信息的 ORA-06502。`CAST(NULL AS BOOLEAN)` 能编译，值为 NULL。
+  - 数字之间的 CAST 取决于声明的类型（每一对都已实测，tests/measured/casts.txt 和 casts-numbers.txt；表中的 PLS-00382 是 Oracle 的结果，不是解释器的拒绝）：
+
+    | 从 | INTEGER、INT | SMALLINT | DECIMAL、DEC、NUMERIC | NUMBER | PLS_INTEGER 及同类 |
+    |---|---|---|---|---|---|
+    | 文本、BINARY_FLOAT、BINARY_DOUBLE | 可以 | 可以 | 可以 | 可以 | 可以 |
+    | PLS_INTEGER、BINARY_INTEGER、NATURAL、POSITIVE、SIGNTYPE | 可以 | 可以 | 可以 | 可以 | 只能到自身的类型 |
+    | INTEGER、INT | 可以 | PLS-00382 | PLS-00382 | PLS-00382 | 可以 |
+    | SMALLINT | PLS-00382 | 可以 | PLS-00382 | PLS-00382 | 可以 |
+    | 不带精度的 DECIMAL、DEC、NUMERIC | PLS-00382 | PLS-00382 | 可以 | PLS-00382 | 可以 |
+    | 带精度的 NUMBER、DECIMAL 等 | PLS-00382 | PLS-00382 | PLS-00382 | PLS-00382 | 可以 |
+    | NUMBER、数值宿主变量 | PLS-00382 | PLS-00382 | PLS-00382 | 可以 | 可以 |
+
+  - 表达式在这里也有类型：整数的算术、ABS、ROUND、NVL 和 INSTR 是 PLS_INTEGER；`5` 这样的字面量、集合的方法，以及结果为不同整数类型的 CASE 或 COALESCE 是 BINARY_INTEGER；LENGTH 是 NATURAL，SIGN 是 SIGNTYPE，ASCII 和 DBMS_LOB 的函数是 INTEGER。含 NUMBER 或 INTEGER 的算术、MOD 和 `/` 是 NUMBER。SIMPLE_INTEGER 与 BINARY_INTEGER 相同。
+  - INTEGER、SMALLINT、DECIMAL、DEC 和 NUMERIC 舍入为整数：`CAST('12.5' AS DECIMAL)` 是 13。不带精度的 DECIMAL、DEC 和 NUMERIC 作为变量和参数时同样没有小数（"the scale (s) defaults to 0"，SQL Language Reference 19，第 2 章，"ANSI, DB2, and SQL/DS Data Types"）。超过 38 位是 ORA-06502 "number precision too large"。
+  - 文本 CAST 到这些类型后，如果值直接进入以下 NUMBER，Oracle 不舍入：宿主变量、参数、外层子程序的变量、函数值或构造器的值。例如 `:1 := CAST('12.5' AS INTEGER)` 使数值宿主变量得到 12.5，1e40 也被接受。手册把 INTEGER 定义为 NUMBER(p,0)。在这些位置，解释器拒绝需要舍入或过长的值；放入块的变量、元素或文本时，与 Oracle 一样舍入。
+    - 与 `+`、`-`、`*`、`/` 一起使用时，以及在 NVL、NVL2 和 TO_NUMBER 中，也予以拒绝，因为 Oracle 只在部分情况下舍入。在 CASE 中、负号之后和其他函数中会舍入。
+    - 实测 2909 个块（tests/measured/casts-targets.txt）。
+  - CLOB 接受文本、CLOB 和 NCLOB，BLOB 接受 RAW 和 BLOB，VARCHAR2 接受 CLOB，NVARCHAR2 接受 NCLOB，RAW 接受 BLOB。从数字到 CLOB，以及从文本或数字到 BLOB，都是 PLS-00382。
+  - 因未实测而拒绝：以 NATURALN 和 POSITIVEN 为目标类型；对 SIMPLE_INTEGER 的 ROUND、NVL 等到整数类型；LOB 到上述以外的类型。同样拒绝：数值为 1E126 以上的文本，Oracle 会得到无穷的 NUMBER；FLOAT、REAL 和 LONG。
   - 字符：`CAST(123 AS NCHAR)` 和 `CAST(123 AS CHAR)` 使用数据库字符集（`LENGTHB` 为 3），`CAST(123 AS NVARCHAR2)` 使用国家字符集（`LENGTHB` 为 6）；都不补齐。
   - 日期和时间戳：DATE 到 VARCHAR2 按 NLS_DATE_FORMAT（`02-JAN-24`）；`CAST(TIMESTAMP '2024-01-02 03:04:05.6' AS DATE)` 丢弃小数部分；TIMESTAMP 到 VARCHAR2 按 NLS_TIMESTAMP_FORMAT，小数有九位（`02-JAN-24 03.04.05.600000000 AM`）；文本按默认格式读取。DATE 到 DATE 允许；TIMESTAMP 到 TIMESTAMP 是 PLS-00382。
   - 区间和 RAW：文本读作区间（`'2-3'` 为 INTERVAL YEAR TO MONTH，`'1 02:03:04'` 为 INTERVAL DAY TO SECOND）；`CAST('123' AS RAW)` 是 `0123`（LENGTH 4），`CAST('abc' AS RAW)` 是 `0ABC`，不是十六进制的文本是 ORA-06502 "hex to raw conversion error"，RAW 到 VARCHAR2 得到其十六进制字符。
@@ -248,7 +268,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - **拒绝。**
   - 无穷或 1.0E+126 以上的值放入 NUMBER：Oracle 不报错，而是给出显示为 `~` 的 NUMBER（`NUMBER := BINARY_DOUBLE_INFINITY`、`:= 1e300d`、`TO_NUMBER(BINARY_DOUBLE_INFINITY)`）。因此这样的值的带格式 TO_CHAR 也被拒绝，尽管 Oracle 能格式化它（`TO_CHAR(1e300d, '9.9EEEE')`）。
   - 这两种类型的其他 SQL 函数，其结果是该类型（`SQRT(2d)` 是 `1.4142135623730951E+000`，`ROUND(2.5d)` 是 `2.0E+000`）。
-  - 到或从这两种类型的 CAST。
+  - 从这两种类型到文本或 BOOLEAN 的 CAST。与数字之间的 CAST 可以执行。
   - 带格式的这两种类型的 TO_NUMBER；TO_NUMBER 中的 TME 格式。
   - 其列的 BULK COLLECT，以及 SELECT INTO 以外把文本 `Nan`、`Inf`、`-Inf` 放入 NUMBER，其错误取决于列的类型。
   - 动态 SQL 的 USING 中的这两种类型。
@@ -349,12 +369,17 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - **调用如何选择。**
   - 语句中只考虑 PROCEDURE，表达式中只考虑 FUNCTION；两者有同一参数列表时，`P(1);` 运行过程，`x := P(1);` 运行函数（实测）。
   - 每个重载必须能按位置或按名字（`name => value`）接受实参，省略的参数有默认值。使用默认值的候选与不使用默认值的候选同样竞争：`P(X NUMBER)` 和 `P(X NUMBER, Y NUMBER := 2)` 都匹配 `P(1)`，是 PLS-00307。
-  - 选择规则，已对十三种类型的每一对以及有两个参数的重载对实测（crates/cobaltite-plsql/tests/measured，测试 tests/overloads.rs）。手册只说重载按参数的 "data type family" 区分，以及 "If there is more than one match, then compile-time error PLS-00307 occurs"（PL/SQL Language Reference 19，第 8 章，"Overloaded Subprograms"、"Subprogram Overload Errors"）。
-    - 族：数字为一族，包括 PLS_INTEGER；文本与 RAW、ROWID 为一族；DATE、TIMESTAMP、TIMESTAMP WITH TIME ZONE、各种间隔、CLOB、BLOB 和 BOOLEAN 各自为一族。
+  - 数值类型的选择依照手册，其余依照实测。
+    - 手册（PL/SQL Language Reference 19，第 8 章）：重载按参数的 "data type family" 区分（"Overloaded Subprograms"）；数值参数按 "in this order: PLS_INTEGER (or BINARY_INTEGER, an identical data type), NUMBER, BINARY_FLOAT, BINARY_DOUBLE" 的顺序匹配（"Formal Parameters that Differ Only in Numeric Data Type"）；"If there is more than one match, then compile-time error PLS-00307 occurs"（"Subprogram Overload Errors"）。
+    - 实测范围：十九种类型各一个参数、其中每两种类型的两个重载、数值类型以及九种类型的三个和四个重载；六种类型以及四种数值类型的两个参数；有两个参数的三个重载（crates/cobaltite-plsql/tests/measured，测试 tests/overloads.rs）。
+    - 族：数字（PLS_INTEGER、NUMBER、BINARY_FLOAT、BINARY_DOUBLE）为一族；文本（包括 NVARCHAR2）与 RAW、ROWID 为一族；CLOB 与 NCLOB 为一族；DATE、TIMESTAMP、TIMESTAMP WITH TIME ZONE、TIMESTAMP WITH LOCAL TIME ZONE、INTERVAL DAY TO SECOND、INTERVAL YEAR TO MONTH、BLOB 和 BOOLEAN 各自为一族。
     - 不需要把实参转换到另一族的重载优先。因此文本选 RAW，而不是 NUMBER。
-    - 剩下的重载如果有参数不同，而且不只是 NUMBER 与 PLS_INTEGER 之差，则在调用处报 PLS-00307 "too many declarations of 'P' match this call"，并报 "PL/SQL: Statement ignored"。重载为 RAW 和 VARCHAR2 时，RAW 或文本就是这样。
-    - 否则由数字决定：PLS_INTEGER 选 PLS_INTEGER，其他都选 NUMBER，文本也一样。两个相同则是 PLS-00307。
+    - 剩下的重载如果有参数不同，而且不只是数值类型之差，则在调用处报 PLS-00307 "too many declarations of 'P' match this call"，并报 "PL/SQL: Statement ignored"。重载为 RAW 和 VARCHAR2 时，RAW 或文本就是这样。
+    - 否则由数字决定：先选自己的类型，其次选上述顺序中在其后且最近的，最后选在其前且最近的。文本当作 NUMBER；字面量 `1f` 和 `1d` 是 BINARY_FLOAT 和 BINARY_DOUBLE。
+    - 有多个数值参数时，先留下“实参转到其自身类型之前的类型”次数最少的重载，再从中选对每个实参都不比其他重载差的那一个。没有这样的重载，或有两个相同，则是 PLS-00307。
+    - 三个及以上的重载遵循同一规则。
     - 可转换到另一族的：数字、日期时间、间隔和 CLOB 与文本互相转换；日期时间之间互相转换；RAW 与 BLOB 互相转换。其他都不转换，RAW 与 ROWID 之间也不转换：PLS-00306 "wrong number or types of arguments in call to 'P'"。
+    - 这十九种以外的类型未实测：记录和集合只能传给同一类型的参数，游标变量只能传给游标变量参数。
   - 实测的例子：
     - `NUMBER` 和 `VARCHAR2`：`1` 选 NUMBER，`'a'` 选 VARCHAR2，DATE 选 VARCHAR2，NULL 是 PLS-00307。
     - `PLS_INTEGER`（和 `BINARY_INTEGER`）与 `NUMBER`：`1` 选 PLS_INTEGER，`1.5` 选 NUMBER，`'1'` 选 NUMBER；PLS_INTEGER 与 INTEGER 用 `1` 选 PLS_INTEGER。
@@ -363,7 +388,22 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
     - `DATE` 和 `TIMESTAMP`：DATE 字面量选 DATE，TIMESTAMP 字面量选 TIMESTAMP，文本 `'2020-01-01'` 是 PLS-00307；NUMBER 和 DATE 重载时文本也是 PLS-00307。
     - BOOLEAN 不匹配 NUMBER 和 VARCHAR2：PLS-00306。
   - 集合的元素、记录的字段和函数的值与变量一样，类型就是其声明的类型（实测）。
-  - CASE 的类型是其结果的类型，NULL 不计（PL/SQL Language Reference 19，第 2 章，"CASE Expressions"；实测）。
+  - CASE 的类型是其结果的类型，NULL 不计（PL/SQL Language Reference 19，第 2 章，"CASE Expressions"；实测）。结果为不同数值类型时，取上述顺序中较后的；数值与文本是 NUMBER，DATE 与文本是 DATE。两个结果是数值和 DATE 时报 PLS-00616 "type mismatch found at '1' among result expressions in a CASE expression"。
+  - NULL 作为实参同样适合每个参数，因此由其他实参决定：有 `P(X NUMBER, Y NUMBER)` 和 `P(X VARCHAR2, Y PLS_INTEGER)` 时，`P(NULL, 1)` 执行第二个。剩下不止一个时是 PLS-00307（两个参数的每一对都已实测，tests/measured/overloads-null.txt）。
+  - 两个数的运算取两者中靠后的类型，文本按 NUMBER 处理。PLS_INTEGER 的 `/`、`**` 和 MOD 得到 NUMBER，含 BINARY_FLOAT 的 `**` 得到 BINARY_DOUBLE。
+  - STANDARD 的函数，依据对 1458 个表达式的实测（tests/measured/overloads-functions.txt；I 表示 PLS_INTEGER，N 表示 NUMBER）：
+
+    | 函数 | 类型 |
+    |---|---|
+    | 一个参数的 ABS、ROUND、TRUNC，以及 NULLIF | 第一个参数的类型 |
+    | 两个参数的 ROUND 和 TRUNC | 参数为 I 时是 I，否则是 N |
+    | SIGN、INSTR、LENGTH、LENGTHC、LENGTH2、LENGTH4，对文本的 REGEXP_COUNT 和 REGEXP_INSTR，NLS_CHARSET_ID、NLS_CHARSET_DECL_LEN、SQLCODE、UID，集合的方法 | I |
+    | LENGTHB、ASCII、MONTHS_BETWEEN、TO_NUMBER、EXTRACT、SQL%ROWCOUNT，DBMS_LOB 的函数，两个 DATE 的差 | N |
+    | CEIL、FLOOR、SQRT | 参数为 BINARY_FLOAT 或 BINARY_DOUBLE 时同参数，否则是 N |
+    | EXP、LN、LOG、POWER、SIN、COS、TAN、ASIN、ACOS、ATAN、ATAN2、SINH、COSH、TANH | 有二进制数参数时是 BINARY_DOUBLE，否则是 N |
+    | MOD、REMAINDER、NANVL | 参数中靠后的类型，至少是 N |
+    | NVL、GREATEST、LEAST、COALESCE | 参数中靠后的类型；NVL、GREATEST、LEAST 的第一个参数是文本时结果是文本 |
+    | BITAND | 两个 I 时是 I，否则是 N；PLS_INTEGER 与二进制数时，调用本身是 PLS-00307 |
   - CHAR 或 NCHAR 的参数和函数值自身没有长度（PL/SQL Language Reference 19，第 13 章，"Formal Parameter Declaration"；第 8 章，"Formal Parameters of Constrained Subtypes"）：IN 和 RETURN 取值的长度，OUT 和 IN OUT 取实参的长度（依据手册，并已实测）。IN 的实参是 VARCHAR2 而参数是 CHAR，或者相反时，会转换，因此参数按自己的类型比较。OUT 和 IN OUT 的实参为其他类型时，见[查找记录](#plsql-char-parameters)。
   - 只有一个子程序的名称不是重载：只由参数的个数和名称选择它，每个参数像赋值一样转换。把 RAW 或 ROWID 传给 NUMBER、DATE 或彼此，或把数值、日期传给它们，都是 PLS-00306；OUT 和 IN OUT 参数按两个方向检查（实测）。
   - 命名参数按每个重载的参数名匹配：`P(A NUMBER, B VARCHAR2)` 与 `P(A VARCHAR2, B NUMBER)` 时，`P(A => 1, B => 'x')` 和 `P(B => 'x', A => 1)` 都选第一个；`P(A NUMBER := 1, B NUMBER := 2)` 与 `P(A NUMBER, B VARCHAR2)` 时，`P(A => 1, B => 2)` 选第一个，`P(B => 'x', A => 1)` 选第二个。参数都有默认值的重载使 `P;` 为 PLS-00307，而 `P(2)` 和 `P('b')` 分别选 NUMBER 和 VARCHAR2。
@@ -372,7 +412,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 说明声明重载，体按签名定义每个重载；说明中的重载没有体时，在说明的声明处报 PLS-00323 "subprogram or cursor 'P' is declared in a package specification and must be defined in the package body"（SQL*Plus 作为警告显示，USER_ERRORS 在说明的名字处；通过 EXECUTE IMMEDIATE 动态 CREATE OR REPLACE PACKAGE BODY 抛出 ORA-24344 "A compilation error occurred while creating an object."）。
   - 只在体中声明的子程序是私有的：体及其子程序可以调用，外部调用在包中的名字处报 PLS-00302 "component 'HIDDEN' must be declared"。
 - **会话的存储子程序。** Oracle Database 对一个名字只保留一个独立子程序：换参数列表的第二次 CREATE 用 OR REPLACE 会替换它（USER_OBJECTS 中只有一个对象），没有 OR REPLACE 是 ORA-00955 "name is already used by an existing object"。解释器在会话中保留不同签名的重载（CREATE OR REPLACE 添加新签名的重载，替换同签名的重载）；没有 OR REPLACE 时已存在的名字与 Oracle Database 一样是 ORA-00955。选择规则同上。
-- **尚未实现，予以拒绝：** 重载名称的实参是结果类型不同的 CASE；实参为其他类型的 CHAR 或 NCHAR 的 OUT 或 IN OUT 参数，因为没有手册说明其长度；把 CLOB 作为实参传给文本参数，把 RAW 传给 BLOB 参数或相反，而 Oracle 会转换；这里未列出的重载其他部分、NOCOPY、AUTHID、没有说明的包体，以及子程序的其他拒绝项。
+- **尚未实现，予以拒绝：** 重载名称的实参类型未实测：结果为 BOOLEAN 和数值的 CASE，以及在 PLS_INTEGER 与 NUMBER 之间选择时，参数中有 NULL 的 NVL、GREATEST 等（`P(NVL(NULL, 5))`）；实参为其他类型的 CHAR 或 NCHAR 的 OUT 或 IN OUT 参数，因为没有手册说明其长度；这里未列出的重载其他部分、NOCOPY、AUTHID、没有说明的包体，以及子程序的其他拒绝项。
 
 ## PL/SQL：Oracle Database Free 23.26 上的异常
 
@@ -767,7 +807,9 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - TIMESTAMP WITH TIME ZONE 加减区间保留其时区，TIMESTAMP WITH LOCAL TIME ZONE 保留其类型；TIMESTAMP 加天数得钟面日期的 DATE（`2024-03-10 01:30 +05:30` 加 1 是 `11-MAR-24`）。
   - 两个日期时间的差是它们时刻的 INTERVAL DAY TO SECOND（钟面时间相同、`a` 在 `+05:30`、`l` 在 `+00:00` 时，`a - l` 是 `-000000000 05:30:00.000000000`；`-03:30` 的会话中 `l - t` 是 `-000000000 03:30:00.000000000`）。
 - **函数。**
-  - SESSIONTIMEZONE、DBTIMEZONE、CURRENT_TIMESTAMP、LOCALTIMESTAMP、SYSTIMESTAMP 不带参数，可以带空括号（`SESSIONTIMEZONE()` 和 `DBTIMEZONE()` 能编译）；PL/SQL 中 `CURRENT_TIMESTAMP(3)` 是函数名处的 PLS-00306。CURRENT_TIMESTAMP 是会话时区的 TIMESTAMP WITH TIME ZONE，LOCALTIMESTAMP 是 TIMESTAMP，SYSTIMESTAMP 是数据库时区的 TIMESTAMP WITH TIME ZONE，都是九位。
+  - SESSIONTIMEZONE、DBTIMEZONE、SYSDATE、CURRENT_DATE、CURRENT_TIMESTAMP、LOCALTIMESTAMP、SYSTIMESTAMP 不带参数，可以带空括号（`SESSIONTIMEZONE()` 和 `DBTIMEZONE()` 能编译）；PL/SQL 中 `CURRENT_TIMESTAMP(3)` 是函数名处的 PLS-00306。CURRENT_TIMESTAMP 是会话时区的 TIMESTAMP WITH TIME ZONE，LOCALTIMESTAMP 是 TIMESTAMP，SYSTIMESTAMP 是 TIMESTAMP WITH TIME ZONE，都是九位。
+  - SYSDATE 和 SYSTIMESTAMP 取数据库服务器操作系统的时钟和时区，而不是 DBTIMEZONE；CURRENT_DATE、CURRENT_TIMESTAMP 和 LOCALTIMESTAMP 是同一时刻在会话时区中的值（SQL Language Reference 19，第 7 章）。解释器每次都向数据库查询；没有数据库时取本机时钟，时区为 `+00:00`。返回的不是带偏移的时间时，予以拒绝。测试：`the_time_is_that_of_the_system_of_the_database`，以及在 Oracle 上的 `the_time_of_the_interpreter_is_that_of_the_database`。
+  - 块中名为 SYSDATE 的变量或子程序优先于该函数。带前缀 STANDARD 或 SYS.STANDARD 时是该函数。
   - FROM_TZ(timestamp, zone) 给出该偏移的 TIMESTAMP WITH TIME ZONE，钟面时间取自参数（WITH TIME ZONE 用它自己的，WITH LOCAL TIME ZONE 用会话的，文本按 TIMESTAMP 的格式）。
   - SYS_EXTRACT_UTC(datetime) 给出该时刻的 TIMESTAMP（九位）；DATE 或 TIMESTAMP 按会话时区，文本按 WITH TIME ZONE 的默认格式。
   - TZ_OFFSET(zone) 返回偏移文本。
@@ -796,7 +838,11 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 
 - **块中的 LOB。** CLOB、BLOB、NCLOB 或 BFILE 变量是定位符；未初始化时为 NULL。解释器把内部 LOB 的内容直接放在变量里（BLOB 的字节，CLOB 或 NCLOB 的字符），所以它有的 LOB 是块自己创建的。
   - CREATETEMPORARY 在 CLOB、BLOB 或 NCLOB 变量中建立空的临时 LOB，替换变量原来的值（即使原来的 LOB 已打开）。cache 是 BOOLEAN：NULL 是 ORA-06502，无详细信息。dur 是 SESSION（10）或 CALL（12），默认 SESSION；其他值在位置 3 报 ORA-21560，dur 为 NULL 报 ORA-06502。
-  - CLOB 或 NCLOB 变量可以把 VARCHAR2 或文本字面量作为临时 LOB 接收（`c := 'abc'`）；BLOB 变量不行（PLS-00382）。
+  - CLOB 或 NCLOB 变量接受 VARCHAR2 或文本字面量，作为其字符的临时 LOB（`c := 'abc'`）；BLOB 变量接受 RAW（`b := HEXTORAW('0AFF')`）。反过来，CLOB 或 NCLOB 可以放入文本，BLOB 可以放入 RAW，作为 IN、OUT、IN OUT 参数的实参和函数值时也一样（PL/SQL User's Guide 10.2，表 3-1，"Implicit Conversions"；每一对都已实测）。BLOB 与文本之间是 PLS-00382。
+    - 超过 32767 字节的值是不带详细信息的 ORA-06502；更短但放不下的值带有详细信息 "character string buffer too small"，RAW 则是 "raw variable length too long"。
+    - NULL 和 EMPTY_CLOB() 作为文本是 NULL。空的临时 LOB 是没有字符的文本：在 VARCHAR2 中是 NULL，在 CHAR(n) 中是空格。
+    - 被 FREETEMPORARY 释放的 LOB 在这里是 ORA-22275 "invalid LOB locator specified"。
+    - 尚未实现，予以拒绝：LOB 作为 `||` 的操作数，以及作为 LENGTH 等文本函数的参数。DBMS_LOB 有对应的函数。
   - 一个 LOB 变量赋给另一个时，复制它的值、类型（CLOB 和 NCLOB 属于同一种字符类型）以及赋值时的打开状态：打开的 `a` 赋值给 `c` 后 `c` 也是打开的；`b := a` 之后再打开 `a` 或写入 `b` 不影响另一个。BFILE 不能赋值。把 LOB 追加到自己会使其值加倍。
   - FREETEMPORARY 释放临时 LOB；变量不是 NULL（IS NULL 为 FALSE），其定位符失效，GETLENGTH 和 ISOPEN 报 ORA-22275，再次 FREETEMPORARY 什么也不做。
   - 过程收到 NULL 定位符时引发 ORA-06502，详细信息是 "invalid LOB locator specified: ORA-22275"；函数收到 NULL 定位符时返回 NULL，但 ISOPEN(NULL) 是同样的 ORA-06502（实测）。块无法创建 BFILE 定位符，BFILE 的函数返回 NULL。

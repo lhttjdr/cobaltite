@@ -108,9 +108,89 @@ error = 6550
 message = ["ORA-06550: line 1, column 18:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
 
 [[case]]
-name = "CAST of a number to PLS_INTEGER is PLS-00382"
+name = "CAST of a literal which is a whole number to PLS_INTEGER is PLS-00382"
 manual = "SQL Language Reference 23, ch. 7, CAST, Table 7-1 on p. 61; measured"
 block = "BEGIN :1 := CAST(1 AS PLS_INTEGER); END;"
 binds = [{ type = "number" }]
 error = 6550
 message = ["ORA-06550: line 1, column 18:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "CAST of a text to PLS_INTEGER, INTEGER and a subtype is rounded and not held to the range"
+manual = "SQL Language Reference 23, ch. 7, CAST, Table 7-1 on p. 61; measured"
+block = "DECLARE N NUMBER; BEGIN :1 := CAST('12.5' AS PLS_INTEGER); N := CAST('12.5' AS INTEGER); :2 := N; :3 := CAST('12.5' AS SIGNTYPE); :4 := CAST('1' AS INTEGER) / 3; :5 := CAST(12 AS BINARY_INTEGER); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "13" }, { value = "13" }, { value = "13" }, { value = "0.3333333333333333333333333333333333333333" }, { value = "12" }]
+
+[[case]]
+name = "a sum with a CAST to PLS_INTEGER is a PLS_INTEGER"
+manual = "SQL Language Reference 23, ch. 7, CAST, Table 7-1 on p. 61; measured"
+block = "BEGIN :1 := CAST('2147483647' AS PLS_INTEGER) + 1; END;"
+binds = [{ type = "number" }]
+error = 1426
+message = ["ORA-01426: numeric overflow", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01426/"]
+
+[[case]]
+name = "CAST between LOBs and texts"
+manual = "SQL Language Reference 23, ch. 7, CAST, Table 7-1 on p. 61; measured"
+block = "DECLARE L CLOB := 'abc'; Q NCLOB := 'abc'; B BLOB := HEXTORAW('0AFF'); BEGIN :1 := CAST(L AS VARCHAR2); :2 := CAST(Q AS NVARCHAR2); :3 := CAST(B AS RAW); :4 := CAST('ab' AS CLOB); :5 := CAST(L AS CLOB); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "abc" }, { value = "abc" }, { value = "0AFF" }, { value = "ab" }, { value = "abc" }]
+
+[[case]]
+name = "CAST(NULL AS BLOB), and CAST of a BLOB and a RAW to BLOB"
+manual = "SQL Language Reference 23, ch. 7, CAST, Table 7-1 on p. 61; measured"
+block = "DECLARE B BLOB; Q BLOB; BEGIN B := CAST(NULL AS BLOB); :1 := CASE WHEN B IS NULL THEN 'null' END; B := CAST(HEXTORAW('4142') AS BLOB); Q := CAST(B AS BLOB); :2 := RAWTOHEX(DBMS_LOB.SUBSTR(Q, 9, 1)); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "null" }, { value = "4142" }]
+
+[[case]]
+name = "CAST to a type which is not done yet"
+manual = "SQL Language Reference 23, ch. 7, CAST, Table 7-1 on p. 61; measured"
+block = "BEGIN :1 := CAST('1' AS FLOAT); END;"
+binds = [{ type = "number" }]
+refused = "CAST to FLOAT"
+
+[[case]]
+name = "CAST of an INTEGER variable goes to INTEGER and to the integers, that of a NUMBER(5,2) to the integers only"
+manual = "SQL Language Reference 23, ch. 7, CAST, Table 7-1 on p. 61; measured"
+block = "DECLARE V INTEGER := 1; W NUMBER(5,2) := 7.4; BEGIN :1 := CAST(V AS INTEGER) + CAST(V AS PLS_INTEGER) + CAST(W AS PLS_INTEGER); END;"
+binds = [{ type = "number" }]
+gives = [{ value = "9" }]
+
+[[case]]
+name = "CAST of a NUMBER(5,2) variable to NUMBER is PLS-00382"
+manual = "SQL Language Reference 23, ch. 7, CAST, Table 7-1 on p. 61; measured"
+block = "DECLARE W NUMBER(5,2) := 7.4; BEGIN :1 := CAST(W AS NUMBER); END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 48:", "PLS-00382: expression is of wrong type", "..."]
+
+[[case]]
+name = "a text with more than 38 digits before the point to INTEGER is ORA-06502"
+manual = "SQL Language Reference 23, ch. 7, CAST, Table 7-1 on p. 61; measured"
+block = "DECLARE N NUMBER; BEGIN N := CAST('1e40' AS INTEGER); :1 := N; END;"
+binds = [{ type = "number" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: number precision too large", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "DECIMAL, DEC and NUMERIC without a precision have no digits after the point"
+manual = "SQL Language Reference 19, ch. 2, ANSI, DB2, and SQL/DS Data Types: the scale defaults to 0"
+block = "DECLARE A DECIMAL := 2.5; B DEC := 2.4; C NUMERIC := 2.6; BEGIN :1 := A; :2 := B; :3 := C; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "3" }, { value = "2" }, { value = "3" }]
+
+[[case]]
+name = "a CAST of a text to INTEGER straight into a host variable of a number is refused, as Oracle gives 12.5 there"
+manual = "SQL Language Reference 19, ch. 2, ANSI, DB2, and SQL/DS Data Types, has INTEGER as NUMBER(p,0); measured otherwise"
+block = "BEGIN :1 := CAST('12.5' AS INTEGER); END;"
+binds = [{ type = "number" }]
+refused = "Oracle does not round it there"
+
+[[case]]
+name = "a CAST of a text to INTEGER as the value of a function of NUMBER is refused, as Oracle gives 12.5 there"
+manual = "SQL Language Reference 19, ch. 2, ANSI, DB2, and SQL/DS Data Types, has INTEGER as NUMBER(p,0); measured otherwise"
+block = "DECLARE FUNCTION F(T VARCHAR2) RETURN NUMBER IS BEGIN RETURN CAST(T AS INTEGER); END; BEGIN :1 := F('12'); :1 := F('12.5'); END;"
+binds = [{ type = "text" }]
+refused = "Put it into a variable of the block first"

@@ -32,14 +32,15 @@ impl<'d> Inner<'d> {
     }
 
     /// SESSIONTIMEZONE or DBTIMEZONE of the database which the block runs in, as text.
-    fn zone_text(&mut self, query: &str) -> Answered<String> {
+    /// The one text which a query gives; `what` is what it asks for.
+    fn text_of(&mut self, query: &str, what: &str) -> Answered<String> {
         let _ = self.db.close(SELECTED);
         self.db.open(SELECTED, &Chars::utf8(query), &[], false, &[], &[], &[]).map_err(inner_failed)?;
         let rows = self.db.fetch(SELECTED, 1, &[]).map_err(inner_failed);
         let _ = self.db.close(SELECTED);
         match rows?.into_iter().next().and_then(|r| r.into_iter().next()) {
             Some(Cell::Value(Value::Text(t))) => Ok(t),
-            _ => Err(Failed::Refused("not supported yet in PL/SQL: the time zone of the session is no text".into())),
+            _ => Err(Failed::Refused(format!("not supported yet in PL/SQL: {what} is no text"))),
         }
     }
 }
@@ -254,11 +255,15 @@ impl Sql for Inner<'_> {
     }
 
     fn session_timezone(&mut self) -> Answered<String> {
-        self.zone_text("SELECT SESSIONTIMEZONE FROM DUAL")
+        self.text_of("SELECT SESSIONTIMEZONE FROM DUAL", "SESSIONTIMEZONE, the time zone of the session,")
     }
 
     fn database_timezone(&mut self) -> Answered<String> {
-        self.zone_text("SELECT DBTIMEZONE FROM DUAL")
+        self.text_of("SELECT DBTIMEZONE FROM DUAL", "DBTIMEZONE, the time zone of the database,")
+    }
+
+    fn system_time(&mut self) -> Answered<Option<String>> {
+        self.text_of("SELECT TO_CHAR(SYSTIMESTAMP, 'YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM') FROM DUAL", "SYSTIMESTAMP, the time of the database,").map(Some)
     }
 
     fn execute_returning(&mut self, s: &Statement, kinds: &[ReturnKind], kept: u64) -> Answered<(u64, Vec<Vec<Bind>>)> {

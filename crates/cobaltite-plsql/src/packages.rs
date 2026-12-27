@@ -324,7 +324,7 @@ impl Machine<'_> {
                     None => Some(Number::from_i32(20000)),
                     Some(v) if v.is_null_like() => None,
                     // buffer_size IN INTEGER (measured: ENABLE('3000') is taken).
-                    Some(v) => match fitted(v.clone(), &Type::Number { precision: None, scale: None }, false, at)? {
+                    Some(v) => match fitted(v.clone(), &Type::NUMBER, false, at)? {
                         Value::Number(n) => Some(n.round_scale(0)),
                         _ => return Err(not_yet("this size of DBMS_OUTPUT.ENABLE")),
                     },
@@ -368,7 +368,7 @@ impl Machine<'_> {
                 };
                 let want = match &values[0] {
                     v if v.is_null_like() => 0,
-                    v => match fitted(v.clone(), &Type::Number { precision: None, scale: None }, false, at)? {
+                    v => match fitted(v.clone(), &Type::NUMBER, false, at)? {
                         Value::Number(n) => n.round_scale(0).as_integer().unwrap_or(0).clamp(0, i32::MAX as i64) as usize,
                         Value::Integer(i, _) => i.max(0) as usize,
                         _ => return Err(not_yet("this numlines of DBMS_OUTPUT.GET_LINES")),
@@ -653,7 +653,7 @@ impl Random {
 /// A value as NUMBER for an argument of DBMS_RANDOM (a text is converted, as Oracle does:
 /// VALUE('1', '2') and STRING('u', '10') are taken; measured).
 fn random_number(v: &Value, at: Pos) -> Done<Number> {
-    match fitted(v.clone(), &Type::Number { precision: None, scale: None }, false, at)? {
+    match fitted(v.clone(), &Type::NUMBER, false, at)? {
         Value::Number(n) => Ok(n),
         _ => Err(not_yet("a value which is not a number where DBMS_RANDOM takes one")),
     }

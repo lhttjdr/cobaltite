@@ -169,6 +169,12 @@ pub trait Sql {
     fn database_timezone(&mut self) -> Answered<String> {
         Ok("+00:00".into())
     }
+    /// SYSTIMESTAMP of the database as `YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM`: the clock and the time zone "of the system on which the
+    /// database resides" (SQL Language Reference 19, ch. 7, SYSTIMESTAMP), which is not DBTIMEZONE. `None` without a database: the clock of
+    /// this machine, in +00:00.
+    fn system_time(&mut self) -> Answered<Option<String>> {
+        Ok(None)
+    }
 }
 
 /// What a session function asks of the database or of `[database.session]` of the description of

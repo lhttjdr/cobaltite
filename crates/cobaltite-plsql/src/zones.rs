@@ -64,6 +64,11 @@ impl Zones {
     }
 }
 
+/// Whether the time zones of the block which runs were read.
+pub fn are_read() -> bool {
+    ZONES.with(|c| !c.borrow().session.text.is_empty())
+}
+
 pub fn set(z: Zones) {
     ZONES.with(|c| *c.borrow_mut() = z);
 }
@@ -166,20 +171,21 @@ pub fn offset_of(t: &str) -> Result<i32, BadOffset> {
 
 /// The offset of a TIMESTAMP literal: `[+|-]h:m` of one or two digits each, within -15:59 to
 /// +15:00; anything else is PLS-00166 (measured: '+05', '05:00', '+05:60', '+001:00' and
-/// '+16:00' are PLS-00166, '+5:3' is +05:03). `None` for a region name, which is refused.
+/// '+16:00' are PLS-00166, '+5:3' is +05:03; blanks may be between its parts, '+ 05: 00'). `None` for a region name, which is refused.
 pub fn literal_offset(t: &str) -> Option<Result<i32, ()>> {
     let first = t.chars().next()?;
     if first.is_alphabetic() {
         return None;
     }
     let ok = (|| {
-        let rest = t.strip_prefix(['+', '-'])?;
-        let (h, m) = rest.split_once(':')?;
-        let digits = |s: &str| (1..=2).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_digit());
-        if !digits(h) || !digits(m) {
-            return None;
-        }
-        offset_of(t).ok()
+        let sign = if first == '-' { '-' } else { '+' };
+        let mut parts = crate::datetime::Parts(t);
+        parts.eat(sign)?;
+        let h = parts.number(2)?.0;
+        parts.eat(':')?;
+        let m = parts.number(2)?.0;
+        parts.end()?;
+        offset_of(&format!("{sign}{h}:{m}")).ok()
     })();
     Some(ok.ok_or(()))
 }

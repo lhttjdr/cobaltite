@@ -433,7 +433,7 @@ fn invalid_lob(at: Pos) -> Stop {
     value_error(Some("invalid LOB locator specified: ORA-22275"), at)
 }
 
-fn freed_lob(at: Pos) -> Stop {
+pub(super) fn freed_lob(at: Pos) -> Stop {
     raised(22275, "ORA-22275: invalid LOB locator specified", at)
 }
 
@@ -514,7 +514,7 @@ fn function_lob(v: &Value, at: Pos) -> Done<Option<Lob>> {
 
 /// A number parameter, an INTEGER of PL/SQL (rounded, as an assignment to INTEGER).
 fn integer_arg(v: &Value, at: Pos) -> Done<i64> {
-    let n = match fitted(v.clone(), &Type::Number { precision: Some(38), scale: Some(0) }, false, at)? {
+    let n = match fitted(v.clone(), &Type::Number { precision: Some(38), scale: Some(0), whole: None }, false, at)? {
         Value::Number(n) => n,
         Value::Integer(i, _) => Number::from_i32(i),
         Value::Null => return Ok(0),

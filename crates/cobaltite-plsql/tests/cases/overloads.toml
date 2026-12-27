@@ -381,11 +381,96 @@ binds = [{ type = "text" }, { type = "text" }]
 gives = [{ value = "n" }, { value = "vv" }]
 
 [[case]]
-name = "a CASE with results of different types as an argument of an overloaded name is refused"
-manual = "LR 19, ch. 2, CASE Expressions; no page tells the type"
-block = "DECLARE N NUMBER := 2; PROCEDURE P(X NUMBER) IS BEGIN :1 := :1 || 'n'; END; PROCEDURE P(X VARCHAR2) IS BEGIN :2 := :2 || 'v'; END; BEGIN P(CASE N WHEN 2 THEN 1 ELSE 'a' END); END;"
+name = "a CASE of a number and a text chooses NUMBER, in either order"
+manual = "LR 19, ch. 2, CASE Expressions; no page tells the type; measured"
+block = "DECLARE N NUMBER := 2; PROCEDURE P(X NUMBER) IS BEGIN :1 := :1 || 'n'; END; PROCEDURE P(X VARCHAR2) IS BEGIN :2 := :2 || 'v'; END; BEGIN P(CASE N WHEN 2 THEN 1 ELSE '2' END); P(CASE N WHEN 2 THEN '2' ELSE 1 END); P(CASE N WHEN 2 THEN 1 ELSE 1d END); END;"
 binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "nnn" }, {}]
+
+[[case]]
+name = "a CASE of a number and a DATE is PLS-00616, and an overloaded call of it has no error of its own"
+manual = "LR 19, ch. 2, CASE Expressions; measured"
+block = """
+DECLARE
+  PROCEDURE P(X NUMBER) IS BEGIN NULL; END;
+  PROCEDURE P(X VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P(CASE WHEN 1 = 1 THEN 1 ELSE SYSDATE END);
+  P(CASE WHEN 1 = 1 THEN SYSDATE ELSE 1 END);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 26:", "PLS-00616: type mismatch found at '1' among result expressions in a CASE expression", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "ORA-06550: line 6, column 26:", "PLS-00616: type mismatch found at 'SYSDATE()' among result expressions in a CASE expression", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a CASE of a number and a text for an overloaded name beside another error: only that error"
+manual = "LR 19, ch. 8, Subprogram Overload Errors; measured"
+block = """
+DECLARE
+  PROCEDURE P(X NUMBER) IS BEGIN NULL; END;
+  PROCEDURE P(X VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P(CASE WHEN 1 = 1 THEN 1 ELSE '2' END);
+  NOSUCH := 1;
+  P(CASE WHEN 1 = 1 THEN '2' ELSE 1 END);
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 3:", "PLS-00201: identifier 'NOSUCH' must be declared", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a CASE of a BOOLEAN and a number for an overloaded name is refused"
+manual = "LR 19, ch. 2, CASE Expressions; no page tells the type"
+block = "DECLARE N NUMBER := 2; PROCEDURE P(X NUMBER) IS BEGIN :1 := 'n'; END; PROCEDURE P(X VARCHAR2) IS BEGIN :1 := 'v'; END; BEGIN P(CASE N WHEN 2 THEN 1 ELSE TRUE END); END;"
+binds = [{ type = "text" }]
 refused = "a call of the overloaded P with an argument whose type is not known before it runs"
+
+[[case]]
+name = "a function whose numeric type was not measured does not choose between PLS_INTEGER and NUMBER, but chooses a number"
+manual = "LR 19, ch. 8, Formal Parameters that Differ Only in Numeric Data Type"
+block = "DECLARE PROCEDURE P(X PLS_INTEGER) IS BEGIN :1 := 'i'; END; PROCEDURE P(X NUMBER) IS BEGIN :1 := 'n'; END; BEGIN P(NVL(NULL, 5)); END;"
+binds = [{ type = "text" }]
+refused = "or a function whose numeric type was not measured"
+oracle = false
+
+[[case]]
+name = "a function of a number, and TO_CHAR and TO_DATE, choose NUMBER, VARCHAR2 and DATE"
+manual = "SQL Language Reference 19, ch. 7, SIGN, TO_CHAR, TO_DATE"
+block = "DECLARE PROCEDURE P(X NUMBER) IS BEGIN :1 := :1 || 'n'; END; PROCEDURE P(X VARCHAR2) IS BEGIN :1 := :1 || 'v'; END; PROCEDURE P(X DATE) IS BEGIN :1 := :1 || 'd'; END; BEGIN P(SIGN(-5)); P(TO_CHAR(5)); P(TO_DATE('2020-01-02', 'YYYY-MM-DD')); P(TO_NUMBER('5')); P(DATE '2020-01-02' - DATE '2020-01-01'); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "nvdnn" }]
+
+[[case]]
+name = "a BINARY_DOUBLE and a BINARY_FLOAT choose their own types, not NUMBER"
+manual = "LR 19, ch. 8, Formal Parameters that Differ Only in Numeric Data Type; measured"
+block = "DECLARE PROCEDURE P(X NUMBER) IS BEGIN :1 := :1 || 'n'; END; PROCEDURE P(X BINARY_FLOAT) IS BEGIN :1 := :1 || 'f'; END; PROCEDURE P(X BINARY_DOUBLE) IS BEGIN :1 := :1 || 'd'; END; PROCEDURE P(X PLS_INTEGER) IS BEGIN :1 := :1 || 'i'; END; BEGIN P(1d); P(1f); P(1); P(1.5); P('1'); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "dfinn" }]
+
+[[case]]
+name = "the result of an operator has the type of its operands for overloads"
+manual = "LR 19, ch. 3, PLS_INTEGER and BINARY_INTEGER Data Types; SQL Language Reference 19, ch. 2, Numeric Precedence"
+block = "DECLARE I PLS_INTEGER := 2; N NUMBER := 2; PROCEDURE P(X NUMBER) IS BEGIN :1 := :1 || 'n'; END; PROCEDURE P(X BINARY_FLOAT) IS BEGIN :1 := :1 || 'f'; END; PROCEDURE P(X BINARY_DOUBLE) IS BEGIN :1 := :1 || 'd'; END; PROCEDURE P(X PLS_INTEGER) IS BEGIN :1 := :1 || 'i'; END; BEGIN P(I + 1); P(I * N); P(I / 2); P(N + 1f); P(1f * 1d); P(-I); P(BINARY_DOUBLE_NAN); P(TO_BINARY_FLOAT('1')); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "innfdidf" }]
+
+[[case]]
+name = "without the type of the argument the later numeric types go before the earlier ones"
+manual = "LR 19, ch. 8, Formal Parameters that Differ Only in Numeric Data Type; measured"
+block = "DECLARE PROCEDURE P(X PLS_INTEGER) IS BEGIN :1 := :1 || 'i'; END; PROCEDURE P(X BINARY_DOUBLE) IS BEGIN :1 := :1 || 'd'; END; PROCEDURE P(X BINARY_FLOAT) IS BEGIN :1 := :1 || 'f'; END; PROCEDURE Q(X PLS_INTEGER) IS BEGIN :1 := :1 || 'i'; END; PROCEDURE Q(X NUMBER) IS BEGIN :1 := :1 || 'n'; END; BEGIN P(1.5); Q(1.5d); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "fn" }]
+
+[[case]]
+name = "two numeric arguments of which each fits another overload better: PLS-00307"
+manual = "LR 19, ch. 8, Subprogram Overload Errors; measured"
+block = """
+DECLARE
+  PROCEDURE P(X NUMBER, Y BINARY_DOUBLE) IS BEGIN NULL; END;
+  PROCEDURE P(X BINARY_DOUBLE, Y NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(1, 1);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 3:", "PLS-00307: too many declarations of 'P' match this call", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
 
 [[case]]
 name = "a text chooses VARCHAR2, not CLOB, and CLOB, not BLOB"

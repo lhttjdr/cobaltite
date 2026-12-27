@@ -149,6 +149,15 @@ pub(super) fn gives_raw(f: Function) -> bool {
     family(f) == Family::Text && !matches!(f, Function::CastToVarchar2 | Function::CastToNvarchar2)
 }
 
+/// The type of the value of a function which gives a BINARY_FLOAT or a BINARY_DOUBLE.
+pub(super) fn binary_number(f: Function) -> Option<Type> {
+    match f {
+        Function::CastToBinaryFloat => Some(Type::BinaryFloat { not_null: false }),
+        Function::CastToBinaryDouble => Some(Type::BinaryDouble { not_null: false }),
+        _ => None,
+    }
+}
+
 /// The name of a function, as Oracle writes it in a message.
 pub(super) fn name_of(f: Function) -> &'static str {
     match f {

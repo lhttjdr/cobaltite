@@ -1,0 +1,179 @@
+# SYSDATE and CURRENT_DATE in PL/SQL (SQL Language Reference 19, ch. 7: "the current date and time set for the operating system on which the
+# database server resides", "the current date in the session time zone, in a value in the Gregorian calendar of data type DATE"). The values and
+# the errors are those of Oracle AI Database 26ai Free 23.26.4 (docs/evidence/plsql.md, "PL/SQL: time zones on Oracle Database Free 23.26").
+
+[[case]]
+name = "SYSDATE and CURRENT_DATE are a DATE of now, with and without parentheses and prefixes"
+manual = "SQL Language Reference 19, ch. 7, SYSDATE, CURRENT_DATE; measured"
+block = "DECLARE D DATE; BEGIN D := SYSDATE; :1 := CASE WHEN D > DATE '2020-01-01' AND SYSDATE() >= D AND STANDARD.SYSDATE >= D AND SYS.STANDARD.SYSDATE >= D THEN 'y' ELSE 'n' END; D := CURRENT_DATE; :2 := CASE WHEN D > DATE '2020-01-01' AND CURRENT_DATE() >= D AND STANDARD.CURRENT_DATE >= D THEN 'y' ELSE 'n' END; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "y" }, { value = "y" }]
+
+[[case]]
+name = "SYSDATE and CURRENT_DATE are those of SYSTIMESTAMP and CURRENT_TIMESTAMP"
+manual = "SQL Language Reference 19, ch. 7, SYSDATE, CURRENT_DATE; measured"
+block = "BEGIN :1 := CASE WHEN ABS(SYSDATE - CAST(SYSTIMESTAMP AS DATE)) < 1/8640 THEN 'y' ELSE 'n' END; :2 := CASE WHEN ABS(CURRENT_DATE - CAST(CURRENT_TIMESTAMP AS DATE)) < 1/8640 THEN 'y' ELSE 'n' END; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "y" }, { value = "y" }]
+
+[[case]]
+name = "arithmetic, EXTRACT, TRUNC and conversions of SYSDATE"
+manual = "SQL Language Reference 19, ch. 7, SYSDATE, CURRENT_DATE; measured"
+block = "BEGIN :1 := LENGTH(SYSDATE); :2 := CASE WHEN SYSDATE + 1 > SYSDATE THEN 'y' ELSE 'n' END; :3 := ROUND(SYSDATE + INTERVAL '1' DAY - SYSDATE, 3); :4 := CASE WHEN EXTRACT(YEAR FROM SYSDATE) > 2000 THEN 'y' ELSE 'n' END; :5 := CASE WHEN SYSDATE BETWEEN SYSDATE - 1 AND SYSDATE THEN 'y' ELSE 'n' END; :6 := ROUND(SYSDATE - TRUNC(SYSDATE)) * 0; :7 := CASE WHEN CAST(SYSDATE AS TIMESTAMP) > SYSDATE - 1 THEN 'y' ELSE 'n' END; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "9" }, { value = "y" }, { value = "1" }, { value = "y" }, { value = "y" }, { value = "0" }, { value = "y" }]
+
+[[case]]
+name = "a variable, a function and a procedure of the names SYSDATE and CURRENT_DATE go first"
+manual = "SQL Language Reference 19, ch. 7, SYSDATE, CURRENT_DATE; measured"
+block = "DECLARE SYSDATE NUMBER := 5; FUNCTION CURRENT_DATE RETURN NUMBER IS BEGIN RETURN 6; END; PROCEDURE SYSTIMESTAMP IS BEGIN :2 := '7'; END; BEGIN :1 := SYSDATE || CURRENT_DATE; SYSTIMESTAMP; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "7" }, { value = "56" }]
+
+[[case]]
+name = "an overload for a DATE is chosen for SYSDATE"
+manual = "SQL Language Reference 19, ch. 7, SYSDATE, CURRENT_DATE; measured"
+block = "DECLARE PROCEDURE P(X DATE) IS BEGIN :1 := 'd'; END; PROCEDURE P(X TIMESTAMP) IS BEGIN :1 := 't'; END; BEGIN P(SYSDATE); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "d" }]
+
+[[case]]
+name = "SYSDATE := is PLS-00321"
+manual = "SQL Language Reference 19, ch. 7, SYSDATE, CURRENT_DATE; measured"
+block = "BEGIN SYSDATE := NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 7:", "PLS-00321: expression 'SYSDATE' is inappropriate as the left hand side of an assignment statement", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "SYSDATE as a statement is PLS-00221"
+manual = "SQL Language Reference 19, ch. 7, SYSDATE, CURRENT_DATE; measured"
+block = "BEGIN SYSDATE; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 7:", "PLS-00221: 'SYSDATE' is not a procedure or is undefined", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "SYSDATE(1) is PLS-00306"
+manual = "SQL Language Reference 19, ch. 7, SYSDATE, CURRENT_DATE; measured"
+block = "BEGIN :1 := SYSDATE(1); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00306: wrong number or types of arguments in call to 'SYSDATE'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "SYSDATE for an OUT parameter is PLS-00363"
+manual = "SQL Language Reference 19, ch. 7, SYSDATE, CURRENT_DATE; measured"
+block = "DECLARE PROCEDURE P(X OUT DATE) IS BEGIN X := NULL; END; BEGIN P(SYSDATE); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 66:", "PLS-00363: expression 'SYSDATE()' cannot be used as an assignment target", "ORA-06550: line 1, column 64:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "CURRENT_DATE := is PLS-00321"
+manual = "SQL Language Reference 19, ch. 7, SYSDATE, CURRENT_DATE; measured"
+block = "BEGIN CURRENT_DATE := NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 7:", "PLS-00321: expression 'CURRENT_DATE' is inappropriate as the left hand side of an assignment statement", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "CURRENT_DATE as a statement is PLS-00221"
+manual = "SQL Language Reference 19, ch. 7, SYSDATE, CURRENT_DATE; measured"
+block = "BEGIN CURRENT_DATE; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 7:", "PLS-00221: 'CURRENT_DATE' is not a procedure or is undefined", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "CURRENT_DATE(1) is PLS-00306"
+manual = "SQL Language Reference 19, ch. 7, SYSDATE, CURRENT_DATE; measured"
+block = "BEGIN :1 := CURRENT_DATE(1); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00306: wrong number or types of arguments in call to 'CURRENT_DATE'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "CURRENT_DATE for an OUT parameter is PLS-00363"
+manual = "SQL Language Reference 19, ch. 7, SYSDATE, CURRENT_DATE; measured"
+block = "DECLARE PROCEDURE P(X OUT DATE) IS BEGIN X := NULL; END; BEGIN P(CURRENT_DATE); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 66:", "PLS-00363: expression 'CURRENT_DATE()' cannot be used as an assignment target", "ORA-06550: line 1, column 64:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "SYSTIMESTAMP := is PLS-00321"
+manual = "SQL Language Reference 19, ch. 7, SYSDATE, CURRENT_DATE; measured"
+block = "BEGIN SYSTIMESTAMP := NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 7:", "PLS-00321: expression 'SYSTIMESTAMP' is inappropriate as the left hand side of an assignment statement", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "SYSTIMESTAMP as a statement is PLS-00221"
+manual = "SQL Language Reference 19, ch. 7, SYSDATE, CURRENT_DATE; measured"
+block = "BEGIN SYSTIMESTAMP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 7:", "PLS-00221: 'SYSTIMESTAMP' is not a procedure or is undefined", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "SYSTIMESTAMP(1) is PLS-00306"
+manual = "SQL Language Reference 19, ch. 7, SYSDATE, CURRENT_DATE; measured"
+block = "BEGIN :1 := SYSTIMESTAMP(1); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00306: wrong number or types of arguments in call to 'SYSTIMESTAMP'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "SYSTIMESTAMP for an OUT parameter is PLS-00363"
+manual = "SQL Language Reference 19, ch. 7, SYSDATE, CURRENT_DATE; measured"
+block = "DECLARE PROCEDURE P(X OUT DATE) IS BEGIN X := NULL; END; BEGIN P(SYSTIMESTAMP); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 66:", "PLS-00363: expression 'SYSTIMESTAMP()' cannot be used as an assignment target", "ORA-06550: line 1, column 64:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "SYSDATE + SYSDATE is PLS-00306"
+manual = "SQL Language Reference 19, ch. 7, SYSDATE, CURRENT_DATE; measured"
+block = "BEGIN :1 := SYSDATE + SYSDATE; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00306: wrong number or types of arguments in call to '+'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "-SYSDATE is PLS-00306"
+manual = "SQL Language Reference 19, ch. 7, SYSDATE, CURRENT_DATE; measured"
+block = "BEGIN :1 := -SYSDATE; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00306: wrong number or types of arguments in call to '-'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "NOT SYSDATE is PLS-00306"
+manual = "SQL Language Reference 19, ch. 7, SYSDATE, CURRENT_DATE; measured"
+block = "BEGIN :1 := NOT SYSDATE; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00306: wrong number or types of arguments in call to 'NOT'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a DATE has no hour for EXTRACT"
+manual = "SQL Language Reference 19, ch. 7, SYSDATE, CURRENT_DATE; measured"
+block = "BEGIN :1 := EXTRACT(HOUR FROM SYSDATE); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 21:", "PLS-00656: field 'HOUR' not available in input argument", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "TO_CHAR of SYSDATE with FF is ORA-01821"
+manual = "SQL Language Reference 19, ch. 7, SYSDATE, CURRENT_DATE; measured"
+block = "BEGIN :1 := TO_CHAR(SYSDATE, 'FF'); END;"
+binds = [{ type = "text" }]
+error = 1821
+message = ["ORA-01821: date format not recognized", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01821/"]
+
+[[case]]
+name = "TO_CHAR of SYSDATE with TZR is ORA-01821"
+manual = "SQL Language Reference 19, ch. 7, SYSDATE, CURRENT_DATE; measured"
+block = "BEGIN :1 := TO_CHAR(SYSDATE, 'TZR'); END;"
+binds = [{ type = "text" }]
+error = 1821
+message = ["ORA-01821: date format not recognized", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01821/"]
+
+[[case]]
+name = "CURRENT_TIMESTAMP as a statement was not measured"
+manual = "SQL Language Reference 19, ch. 7, CURRENT_TIMESTAMP"
+block = "BEGIN CURRENT_TIMESTAMP; END;"
+refused = "CURRENT_TIMESTAMP as a statement, whose error was not measured"

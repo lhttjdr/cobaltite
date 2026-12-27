@@ -5,9 +5,9 @@
 
 use std::collections::BTreeMap;
 
-use super::{as_text, compare, fitted, raised, text_bytes, value_error, Done, Stop};
+use super::{as_text, compare, fitted, pls_integer, raised, text_bytes, value_error, Done, Stop};
 use crate::ast::{Binary, Pos};
-use crate::value::{Collection, CollectionKind, CollectionType, Type, Value};
+use crate::value::{Collection, CollectionKind, CollectionType, Value};
 
 /// An index of a collection, as its type has it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -70,7 +70,7 @@ pub(super) fn key(t: &CollectionType, v: &Value, at: Pos) -> Done<Key> {
         }
         // A number is rounded to a PLS_INTEGER (measured: a(1.6) is a(2), a(1.4) is a(1));
         // beyond PLS_INTEGER ORA-01426, a text which is no number ORA-06502.
-        _ => match fitted(v.clone(), &Type::Integer { wrap: false, min: i32::MIN, max: i32::MAX, not_null: false }, false, at)? {
+        _ => match fitted(v.clone(), &pls_integer(), false, at)? {
             Value::Integer(i, _) => Ok(Key::Integer(i)),
             _ => Err(Stop::Refused("an index of a collection which is no PLS_INTEGER".into())),
         },

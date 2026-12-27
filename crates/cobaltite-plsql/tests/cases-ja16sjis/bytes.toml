@@ -237,3 +237,17 @@ name = "a character which JA16SJIS does not have, made in the block, is refused 
 manual = "LR 23, 3-1"
 block = "DECLARE V VARCHAR2(10); BEGIN V := UNISTR('\\00E9'); END;"
 refused = "the character é (U+00E9), which the database character set JA16SJIS does not have as itself"
+
+[[case]]
+name = "a CLOB is measured in bytes of the database for its variable"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; LR 19, ch. 3, VARCHAR2 Data Type"
+block = "DECLARE L CLOB := 'アイウエオ'; V VARCHAR2(10); W VARCHAR2(9); BEGIN V := L; :1 := V; W := L; EXCEPTION WHEN VALUE_ERROR THEN :2 := 'too long'; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "アイウエオ" }, { value = "too long" }]
+
+[[case]]
+name = "a CLOB of 10923 characters of two bytes goes into VARCHAR2(32767)"
+manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; LR 19, ch. 3, VARCHAR2 Data Type"
+block = "DECLARE S VARCHAR2(200) := 'アアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアア'; V VARCHAR2(32767) := SUBSTR(S, 1, 23); L CLOB; W VARCHAR2(32767); BEGIN FOR K IN 1..109 LOOP V := V || S; END LOOP; L := V; W := L; :1 := LENGTH(W) || ' ' || LENGTHB(W); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "10923 21846" }]

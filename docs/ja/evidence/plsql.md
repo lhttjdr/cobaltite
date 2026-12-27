@@ -56,6 +56,7 @@ Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれて
 - **リテラル。**
   - DATE は時刻を持たず、TIMESTAMP は時刻が必須です（PLS-00166）。
   - フィールドは 1 桁でも 2 桁でも構いません（`DATE '2024-1-3'`）。
+  - フィールドの前後と符号の隣には空白を置けます：`DATE ' 2020-01-02 '`、`DATE '2020 - 01 - 02'`、`TIMESTAMP '2020-01-02 03 :04:05'`、`INTERVAL '- 1' DAY`。タブ、改行、日付と時刻の間の T、フィールドの間のほかの記号（`DATE '2020/01/02'`）は PLS-00166 です（59 のリテラルを実測、tests/measured/literals.txt）。年の符号の後の空白は実測していないため拒否します。
   - PLS-00166 は DATE、TIMESTAMP、INTERVAL の語の位置で報告されます。
 - **演算。**
   - DATE に足す日数は、最も近い秒へ 0 から遠い方へ丸められます。
@@ -208,8 +209,27 @@ NCHAR と NVARCHAR2 については PL/SQL Language Reference 23 の第 4 章（
 - **COMPOSE**（第 7 章 COMPOSE、89 ページ）は与えられた文字の正準合成で、入力を分解せず、結合文字も並べ替えません：`'e'` + U+0301 は U+00E9、`'e'` + U+0301 + U+0323 は U+00E9 + U+0323、U+212B はそのまま、ハングルの字母 U+1100 + U+1161 は U+AC00 に合成されます。NVARCHAR2 からは NVARCHAR2 を返します：`LENGTHB(COMPOSE(NVARCHAR2 'abc'))` は 6 です。
 - **DECOMPOSE**（第 7 章 DECOMPOSE、119 ページ）は NFD、`'COMPATIBILITY'` のときは NFKD です：`'é'` は `'e'` + U+0301、`'Å'` は `'A'` + U+030A、`'ﬁ'`（U+FB01）は正準形式ではそのまま、COMPATIBILITY では `'fi'`、`'²'` はそのまま、COMPATIBILITY では `'2'` です。結合文字は正準結合クラスで並べ替えます：`DECOMPOSE('é' + U+0323)` は `'e'` + U+0323 + U+0301 です。NVARCHAR2 からは NVARCHAR2 を返します（`LENGTHB(DECOMPOSE(NVARCHAR2 'é'))` は 4）。形式が NULL または未知なら ORA-06502 で詳細なしです。
 - **NCHR**（第 7 章 NCHR）は数値をゼロへ切り捨てた小数を除き、その下位 16 ビットを UTF-16 単位として NVARCHAR2 を返します：`NCHR(65)` は `'A'`（`LENGTHB` は 2）、`NCHR(26085)` は `'日'`、`NCHR(131137)` は `'A'`、`NCHR(65.9)` は `'A'` です。負の数は詳細なしの ORA-06502 で、文の行の前に "SYS.STANDARD" の 563 行目の ORA-06512 が出ます。
-- **CAST**（第 7 章 CAST、表 7-1 "Allowed Conversions for CAST"、61 ページ）。PL/SQL では型に長さ、精度、スケールを書けません：`CAST('1' AS VARCHAR2(10))` は括弧の位置で PLS-00103 で、Oracle は "(" の代わりに "," を続けて使ったとも述べます。Oracle が受け付けない CAST はオペランドの位置で PLS-00382 "expression is of wrong type"、文の位置で "Statement ignored" になります：同じテキストの系統（VARCHAR2、CHAR、NVARCHAR2、NCHAR）、同じ TIMESTAMP や間隔の型、数から RAW、PLS_INTEGER、数から DATE、DATE から数。
+- **CAST**（第 7 章 CAST、表 7-1 "Allowed Conversions for CAST"、61 ページ）。PL/SQL では型に長さ、精度、スケールを書けません：`CAST('1' AS VARCHAR2(10))` は括弧の位置で PLS-00103 で、Oracle は "(" の代わりに "," を続けて使ったとも述べます。Oracle が受け付けない CAST はオペランドの位置で PLS-00382 "expression is of wrong type"、文の位置で "Statement ignored" になります：同じテキストの系統（VARCHAR2、CHAR、NVARCHAR2、NCHAR）、同じ TIMESTAMP や間隔の型、数から RAW、数から DATE、DATE から数。
   - 数、テキスト、BOOLEAN：`CAST(123 AS VARCHAR2)` と `CAST(123 AS CHAR)` は `'123'`、`CAST(TRUE AS NUMBER)` は 1、`CAST(FALSE AS NUMBER)` は 0、`CAST(TRUE AS VARCHAR2)` は `'TRUE'`、`CAST(0 AS BOOLEAN)` と `CAST(0.0 AS BOOLEAN)` は FALSE、`CAST(2 AS BOOLEAN)` と `CAST(-1 AS BOOLEAN)` は TRUE です。テキストは前後の空白を除き、大文字小文字を問わず TRUE、YES、ON、T、Y、1 または FALSE、NO、OFF、F、N、0 を受け付け、それ以外は詳細なしの ORA-06502 です。`CAST(NULL AS BOOLEAN)` はコンパイルでき、NULL です。
+  - 数の間の CAST は宣言した型によります（すべての組を実測、tests/measured/casts.txt と casts-numbers.txt。表の PLS-00382 は Oracle の結果で、インタープリターの拒否ではありません）。
+
+    | 元 | INTEGER、INT | SMALLINT | DECIMAL、DEC、NUMERIC | NUMBER | PLS_INTEGER とその仲間 |
+    |---|---|---|---|---|---|
+    | テキスト、BINARY_FLOAT、BINARY_DOUBLE | 可 | 可 | 可 | 可 | 可 |
+    | PLS_INTEGER、BINARY_INTEGER、NATURAL、POSITIVE、SIGNTYPE | 可 | 可 | 可 | 可 | 自身の型だけ |
+    | INTEGER、INT | 可 | PLS-00382 | PLS-00382 | PLS-00382 | 可 |
+    | SMALLINT | PLS-00382 | 可 | PLS-00382 | PLS-00382 | 可 |
+    | 精度のない DECIMAL、DEC、NUMERIC | PLS-00382 | PLS-00382 | 可 | PLS-00382 | 可 |
+    | 精度のある NUMBER、DECIMAL など | PLS-00382 | PLS-00382 | PLS-00382 | PLS-00382 | 可 |
+    | NUMBER、数値のホスト変数 | PLS-00382 | PLS-00382 | PLS-00382 | 可 | 可 |
+
+  - 式にもここでの型があります。整数の算術、ABS、ROUND、NVL、INSTR は PLS_INTEGER です。`5` のようなリテラル、コレクションのメソッド、異なる整数型の CASE や COALESCE は BINARY_INTEGER です。LENGTH は NATURAL、SIGN は SIGNTYPE、ASCII と DBMS_LOB の関数は INTEGER です。NUMBER か INTEGER を含む算術、MOD、`/` は NUMBER です。SIMPLE_INTEGER は BINARY_INTEGER と同じです。
+  - INTEGER、SMALLINT、DECIMAL、DEC、NUMERIC は整数に丸めます。`CAST('12.5' AS DECIMAL)` は 13 です。精度のない DECIMAL、DEC、NUMERIC は、変数やパラメーターでも小数部を持ちません（"the scale (s) defaults to 0"、SQL Language Reference 19、第 2 章、"ANSI, DB2, and SQL/DS Data Types"）。38 桁を超えると ORA-06502 "number precision too large" です。
+  - テキストをこれらの型に CAST した値が次の NUMBER に直接入るとき、Oracle は丸めません。ホスト変数、パラメーター、外側のサブプログラムの変数、関数やコンストラクターの値です。たとえば `:1 := CAST('12.5' AS INTEGER)` では数値のホスト変数が 12.5 になり、1e40 も受け付けます。マニュアルでは INTEGER は NUMBER(p,0) です。インタープリターは、そこで丸めが必要な値と長すぎる値を拒否します。ブロックの変数、要素、テキストに入れるときは Oracle と同じく丸めます。
+    - `+`、`-`、`*`、`/` と一緒に使うときと、NVL、NVL2、TO_NUMBER の中でも拒否します。Oracle が丸めるのは一部の場合だけのためです。CASE の中、マイナスの後、ほかの関数の中では丸めます。
+    - 2909 のブロックを実測しました（tests/measured/casts-targets.txt）。
+  - CLOB はテキスト、CLOB、NCLOB を、BLOB は RAW と BLOB を、VARCHAR2 は CLOB を、NVARCHAR2 は NCLOB を、RAW は BLOB を受け付けます。数から CLOB と、テキストや数から BLOB は PLS-00382 です。
+  - 実測していないため拒否するもの：NATURALN と POSITIVEN への CAST、SIMPLE_INTEGER の ROUND や NVL などから整数型へ、LOB から上記以外の型へ。ほかに、1E126 以上の数のテキスト（Oracle は無限大の NUMBER にします）と、FLOAT、REAL、LONG も拒否します。
   - 文字：`CAST(123 AS NCHAR)` と `CAST(123 AS CHAR)` はデータベースの文字セット（`LENGTHB` は 3）、`CAST(123 AS NVARCHAR2)` は国家文字セット（`LENGTHB` は 6）で、どちらも埋めません。
   - 日付とタイムスタンプ：DATE から VARCHAR2 は NLS_DATE_FORMAT（`02-JAN-24`）です。`CAST(TIMESTAMP '2024-01-02 03:04:05.6' AS DATE)` は小数を捨てます。TIMESTAMP から VARCHAR2 は NLS_TIMESTAMP_FORMAT で小数が 9 桁です（`02-JAN-24 03.04.05.600000000 AM`）。テキストは既定の書式で読みます。DATE から DATE は許され、TIMESTAMP から TIMESTAMP は PLS-00382 です。
   - 間隔と RAW：テキストは間隔として読みます（`'2-3'` は INTERVAL YEAR TO MONTH、`'1 02:03:04'` は INTERVAL DAY TO SECOND）。`CAST('123' AS RAW)` は `0123`（LENGTH 4）、`CAST('abc' AS RAW)` は `0ABC`、16 進数でないテキストは ORA-06502 "hex to raw conversion error"、RAW から VARCHAR2 はその 16 進の文字です。
@@ -248,7 +268,7 @@ NLS_UPPER、NLS_LOWER、NLS_INITCAP、NLSSORT、NLS_CHARSET_NAME、NLS_CHARSET_I
 - **拒否するもの。**
   - 無限大か 1.0E+126 以上の値を NUMBER に入れること：Oracle はエラーにせず、`~` と表示される NUMBER にします（`NUMBER := BINARY_DOUBLE_INFINITY`、`:= 1e300d`、`TO_NUMBER(BINARY_DOUBLE_INFINITY)`）。そのためそのような値の書式付き TO_CHAR も、Oracle は書式化しますが（`TO_CHAR(1e300d, '9.9EEEE')`）拒否します。
   - この二つの型のほかの SQL 関数で、結果がその型のもの（`SQRT(2d)` は `1.4142135623730951E+000`、`ROUND(2.5d)` は `2.0E+000`）。
-  - この二つの型への、またはこの二つの型からの CAST。
+  - この二つの型からテキストや BOOLEAN への CAST。数との間の CAST は実行します。
   - この二つの型の書式付き TO_NUMBER、TO_NUMBER の TME 書式。
   - その列の BULK COLLECT、および SELECT INTO 以外でテキスト `Nan`、`Inf`、`-Inf` を NUMBER に入れること（エラーが列の型によるため）。
   - 動的 SQL の USING のこの二つの型。
@@ -349,12 +369,17 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 - **呼び出しの選び方。**
   - 文では PROCEDURE だけ、式では FUNCTION だけを考えます。両方が同じ引数リストを持つとき、`P(1);` はプロシージャーを、`x := P(1);` は関数を実行します（実測）。
   - 各オーバーロードは、位置または名前（`name => value`）で引数を受け取り、省略した引数には既定値がなければなりません。既定値を使う候補も使わない候補と同じように競います：`P(X NUMBER)` と `P(X NUMBER, Y NUMBER := 2)` はどちらも `P(1)` に合い、PLS-00307 です。
-  - 選び方は、十三の型のすべての組と、パラメーターが二つのオーバーロードの組で実測しました（crates/cobaltite-plsql/tests/measured、テスト tests/overloads.rs）。マニュアルにあるのは、オーバーロードがパラメーターの "data type family" で区別されることと、"If there is more than one match, then compile-time error PLS-00307 occurs" だけです（PL/SQL Language Reference 19、第 8 章、"Overloaded Subprograms"、"Subprogram Overload Errors"）。
-    - 族：数値は PLS_INTEGER も含めて一つの族、テキストは RAW、ROWID と合わせて一つの族です。DATE、TIMESTAMP、TIMESTAMP WITH TIME ZONE、間隔、CLOB、BLOB、BOOLEAN はそれぞれ別の族です。
+  - 数値型の選び方はマニュアルに、それ以外は実測に従います。
+    - マニュアル（PL/SQL Language Reference 19、第 8 章）：オーバーロードはパラメーターの "data type family" で区別されます（"Overloaded Subprograms"）。数値のパラメーターは "in this order: PLS_INTEGER (or BINARY_INTEGER, an identical data type), NUMBER, BINARY_FLOAT, BINARY_DOUBLE" の順で照合されます（"Formal Parameters that Differ Only in Numeric Data Type"）。"If there is more than one match, then compile-time error PLS-00307 occurs"（"Subprogram Overload Errors"）。
+    - 実測の範囲：十九の型のパラメーター一つ、そのすべての組の二つのオーバーロード、数値型と九つの型の三つおよび四つのオーバーロード。六つの型と四つの数値型のパラメーター二つ。パラメーターが二つの三つのオーバーロード（crates/cobaltite-plsql/tests/measured、テスト tests/overloads.rs）。
+    - 族：数値（PLS_INTEGER、NUMBER、BINARY_FLOAT、BINARY_DOUBLE）は一つの族、テキスト（NVARCHAR2 も）は RAW、ROWID と合わせて一つの族、CLOB と NCLOB は一つの族です。DATE、TIMESTAMP、TIMESTAMP WITH TIME ZONE、TIMESTAMP WITH LOCAL TIME ZONE、INTERVAL DAY TO SECOND、INTERVAL YEAR TO MONTH、BLOB、BOOLEAN はそれぞれ別の族です。
     - 引数を別の族に変換しないオーバーロードが優先します。そのためテキストは NUMBER ではなく RAW を選びます。
-    - 残ったオーバーロードのパラメーターに NUMBER と PLS_INTEGER 以外の違いがあれば、呼び出しの位置で PLS-00307 "too many declarations of 'P' match this call" と "PL/SQL: Statement ignored" です。RAW と VARCHAR2 のオーバーロードに RAW やテキストを渡したときがそうです。
-    - それ以外は数値が決めます。PLS_INTEGER は PLS_INTEGER を、ほかはテキストも含めて NUMBER を選びます。同じものが二つなら PLS-00307 です。
+    - 残ったオーバーロードのパラメーターに数値型以外の違いがあれば、呼び出しの位置で PLS-00307 "too many declarations of 'P' match this call" と "PL/SQL: Statement ignored" です。RAW と VARCHAR2 のオーバーロードに RAW やテキストを渡したときがそうです。
+    - それ以外は数値が決めます。数値はまず自身の型、次に上の順で後ろにある最も近い型、最後に前にある最も近い型を選びます。テキストは NUMBER とみなします。リテラル `1f` と `1d` は BINARY_FLOAT と BINARY_DOUBLE です。
+    - 数値のパラメーターが複数あるときは、自身の型より前の型に渡る引数が最も少ないオーバーロードを残し、その中から、どの引数についてもほかに劣らないものを選びます。それがないとき、または同じものが二つあるときは PLS-00307 です。
+    - 三つ以上のオーバーロードも同じ規則に従います。
     - 別の族への変換：数値、日時、間隔、CLOB はテキストと相互に、日時はほかの日時に、RAW は BLOB と相互に変換されます。ほかは変換されず、RAW と ROWID の間も変換されません。PLS-00306 "wrong number or types of arguments in call to 'P'" です。
+    - この十九以外の型は実測していません。レコードとコレクションは同じ型のパラメーターにだけ、カーソル変数はカーソル変数のパラメーターにだけ渡せます。
   - 実測した例：
     - `NUMBER` と `VARCHAR2`：`1` は NUMBER、`'a'` は VARCHAR2、DATE は VARCHAR2、NULL は PLS-00307。
     - `PLS_INTEGER`（および `BINARY_INTEGER`）と `NUMBER`：`1` は PLS_INTEGER、`1.5` は NUMBER、`'1'` は NUMBER。PLS_INTEGER と INTEGER に `1` は PLS_INTEGER。
@@ -363,7 +388,22 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
     - `DATE` と `TIMESTAMP`：DATE リテラルは DATE、TIMESTAMP リテラルは TIMESTAMP、テキスト `'2020-01-01'` は PLS-00307。NUMBER と DATE ではテキストは PLS-00307。
     - BOOLEAN は NUMBER にも VARCHAR2 にも合わず PLS-00306。
   - コレクションの要素、レコードのフィールド、関数の値は、変数と同じく宣言の型を持ちます（実測）。
-  - CASE の型は、NULL を除いた結果の型です（PL/SQL Language Reference 19、第 2 章、"CASE Expressions"。実測）。
+  - CASE の型は、NULL を除いた結果の型です（PL/SQL Language Reference 19、第 2 章、"CASE Expressions"。実測）。数値型が異なるときは上の順で後ろの型、数値とテキストでは NUMBER、DATE とテキストでは DATE です。二つの結果が数値と DATE のときは PLS-00616 "type mismatch found at '1' among result expressions in a CASE expression" です。
+  - 引数の NULL はどのパラメーターにも同じように合うので、ほかの引数が選びます。`P(X NUMBER, Y NUMBER)` と `P(X VARCHAR2, Y PLS_INTEGER)` があるとき、`P(NULL, 1)` は 2 番目を実行します。二つ以上残れば PLS-00307 です（パラメーターが二つのすべての組を実測、tests/measured/overloads-null.txt）。
+  - 二つの数の演算は、両者のうち後の型になります。テキストは NUMBER とみなします。PLS_INTEGER 同士の `/`、`**`、MOD は NUMBER、BINARY_FLOAT を含む `**` は BINARY_DOUBLE です。
+  - STANDARD の関数は、1458 の式の実測によります（tests/measured/overloads-functions.txt。I は PLS_INTEGER、N は NUMBER）。
+
+    | 関数 | 型 |
+    |---|---|
+    | 引数が一つの ABS、ROUND、TRUNC と、NULLIF | 最初の引数の型 |
+    | 引数が二つの ROUND と TRUNC | 引数が I なら I、それ以外は N |
+    | SIGN、INSTR、LENGTH、LENGTHC、LENGTH2、LENGTH4、テキストの REGEXP_COUNT と REGEXP_INSTR、NLS_CHARSET_ID、NLS_CHARSET_DECL_LEN、SQLCODE、UID、コレクションのメソッド | I |
+    | LENGTHB、ASCII、MONTHS_BETWEEN、TO_NUMBER、EXTRACT、SQL%ROWCOUNT、DBMS_LOB の関数、二つの DATE の差 | N |
+    | CEIL、FLOOR、SQRT | 引数が BINARY_FLOAT か BINARY_DOUBLE ならその型、それ以外は N |
+    | EXP、LN、LOG、POWER、SIN、COS、TAN、ASIN、ACOS、ATAN、ATAN2、SINH、COSH、TANH | 二進の数の引数があれば BINARY_DOUBLE、それ以外は N |
+    | MOD、REMAINDER、NANVL | 引数のうち後の型、少なくとも N |
+    | NVL、GREATEST、LEAST、COALESCE | 引数のうち後の型。NVL、GREATEST、LEAST は最初の引数がテキストならテキスト |
+    | BITAND | 二つとも I なら I、それ以外は N。PLS_INTEGER と二進の数では呼び出し自体が PLS-00307 |
   - CHAR や NCHAR のパラメーターと関数の値は、自身の長さを持ちません（PL/SQL Language Reference 19、第 13 章、"Formal Parameter Declaration"、第 8 章、"Formal Parameters of Constrained Subtypes"）。IN と RETURN は値の長さ、OUT と IN OUT は引数の長さです（マニュアルによるもので、実測もしました）。IN の引数が VARCHAR2 でパラメーターが CHAR のとき、またはその逆のときは変換されるので、パラメーターは自身の型で比較されます。OUT と IN OUT の引数が別の型のときは[検索の記録](#plsql-char-parameters)を参照してください。
   - サブプログラムが 1 つだけの名前はオーバーロードではありません。引数の数と名前だけで選ばれ、各引数は代入と同じように変換されます。RAW や ROWID を NUMBER、DATE、または互いに渡すことも、数値や日付をこれらに渡すことも PLS-00306 です。OUT と IN OUT のパラメーターでは両方向を調べます（実測）。
   - 名前付き引数は各オーバーロードのパラメーター名に従います：`P(A NUMBER, B VARCHAR2)` と `P(A VARCHAR2, B NUMBER)` では `P(A => 1, B => 'x')` も `P(B => 'x', A => 1)` も一つ目。`P(A NUMBER := 1, B NUMBER := 2)` と `P(A NUMBER, B VARCHAR2)` では `P(A => 1, B => 2)` は一つ目、`P(B => 'x', A => 1)` は二つ目です。パラメーターがすべて既定値を持つオーバーロードでは `P;` は PLS-00307 で、`P(2)` と `P('b')` は NUMBER と VARCHAR2 を選びます。
@@ -372,7 +412,7 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - 仕様がオーバーロードを宣言し、本体がシグネチャーでそれぞれを定義します。仕様のオーバーロードに本体がないときは、仕様の宣言の位置で PLS-00323 "subprogram or cursor 'P' is declared in a package specification and must be defined in the package body" です（SQL*Plus は警告として示し、USER_ERRORS は仕様の名前の位置です。EXECUTE IMMEDIATE による動的な CREATE OR REPLACE PACKAGE BODY は ORA-24344 "A compilation error occurred while creating an object." を投げます）。
   - 本体にだけ宣言されたサブプログラムは非公開で、本体とそのサブプログラムからは呼べますが、外から呼ぶとパッケージのメンバーの名前の位置で PLS-00302 "component 'HIDDEN' must be declared" です。
 - **セッションのストアド サブプログラム。** Oracle Database は名前ごとに一つの独立したサブプログラムを持ちます：引数リストの違う二度目の CREATE は OR REPLACE なら置き換え（USER_OBJECTS のオブジェクトは一つ）、OR REPLACE なしなら ORA-00955 "name is already used by an existing object" です。インタープリターはセッションでシグネチャーの違うオーバーロードを保ちます（CREATE OR REPLACE は新しいシグネチャーのオーバーロードを加え、同じシグネチャーのものを置き換えます）。OR REPLACE なしで既にある名前は Oracle Database と同じく ORA-00955 です。選択の規則は上と同じです。
-- **未実装で拒否するもの：** オーバーロードされた名前の引数で、結果の型が異なる CASE、引数が別の型である CHAR や NCHAR の OUT または IN OUT パラメーター（長さを述べたマニュアルがないため）、テキストのパラメーターへの CLOB の引数と、BLOB のパラメーターへの RAW の引数またはその逆（Oracle は変換します）、ここに挙げていないオーバーロードの他の部分、NOCOPY、AUTHID、仕様のないパッケージ本体、その他のサブプログラムの拒否。
+- **未実装で拒否するもの：** オーバーロードされた名前の引数で型が実測されていないもの。BOOLEAN と数値の CASE と、PLS_INTEGER と NUMBER が競合するときの、引数に NULL を含む NVL や GREATEST など（`P(NVL(NULL, 5))`）です。ほかに、引数が別の型である CHAR や NCHAR の OUT または IN OUT パラメーター（長さを述べたマニュアルがないため）、ここに挙げていないオーバーロードの他の部分、NOCOPY、AUTHID、仕様のないパッケージ本体、その他のサブプログラムの拒否。
 
 ## PL/SQL：Oracle Database Free 23.26 での例外
 
@@ -767,7 +807,9 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - TIMESTAMP WITH TIME ZONE に区間を加減するとゾーンを保ち、TIMESTAMP WITH LOCAL TIME ZONE はその型を保つ。TIMESTAMP に日数を足すと時計の日付の DATE（`2024-03-10 01:30 +05:30` に 1 は `11-MAR-24`）。
   - 2 つの日時の差は瞬間の INTERVAL DAY TO SECOND（同じ時計の時刻で `a` が `+05:30`、`l` が `+00:00` のとき `a - l` は `-000000000 05:30:00.000000000`。`-03:30` のセッションで `l - t` は `-000000000 03:30:00.000000000`）。
 - **関数。**
-  - SESSIONTIMEZONE、DBTIMEZONE、CURRENT_TIMESTAMP、LOCALTIMESTAMP、SYSTIMESTAMP は引数を取らず、空の括弧を付けてもよい（`SESSIONTIMEZONE()` と `DBTIMEZONE()` はコンパイルできる）。PL/SQL では `CURRENT_TIMESTAMP(3)` は名前の位置の PLS-00306。CURRENT_TIMESTAMP はセッションのゾーンの TIMESTAMP WITH TIME ZONE、LOCALTIMESTAMP は TIMESTAMP、SYSTIMESTAMP はデータベースのゾーンの TIMESTAMP WITH TIME ZONE で、いずれも 9 桁。
+  - SESSIONTIMEZONE、DBTIMEZONE、SYSDATE、CURRENT_DATE、CURRENT_TIMESTAMP、LOCALTIMESTAMP、SYSTIMESTAMP は引数を取らず、空の括弧を付けてもよい（`SESSIONTIMEZONE()` と `DBTIMEZONE()` はコンパイルできる）。PL/SQL では `CURRENT_TIMESTAMP(3)` は名前の位置の PLS-00306。CURRENT_TIMESTAMP はセッションのゾーンの TIMESTAMP WITH TIME ZONE、LOCALTIMESTAMP は TIMESTAMP、SYSTIMESTAMP は TIMESTAMP WITH TIME ZONE で、いずれも 9 桁。
+  - SYSDATE と SYSTIMESTAMP はデータベースサーバーの OS の時計とゾーンで、DBTIMEZONE ではありません。CURRENT_DATE、CURRENT_TIMESTAMP、LOCALTIMESTAMP は同じ時点をセッションのゾーンで表したものです（SQL Language Reference 19、第 7 章）。インタープリターはそのたびにデータベースに尋ねます。データベースがなければこのマシンの時計を `+00:00` で使います。オフセットの付いた時刻でない答えは拒否します。テスト：`the_time_is_that_of_the_system_of_the_database`、Oracle では `the_time_of_the_interpreter_is_that_of_the_database`。
+  - ブロックにある SYSDATE という名前の変数やサブプログラムは、この関数より優先します。STANDARD か SYS.STANDARD を前に付ければこの関数です。
   - FROM_TZ(timestamp, zone) はそのオフセットの TIMESTAMP WITH TIME ZONE で、時計の時刻は引数のもの（WITH TIME ZONE は自身の、WITH LOCAL TIME ZONE はセッションの、テキストは TIMESTAMP の書式で）。
   - SYS_EXTRACT_UTC(datetime) はその瞬間の TIMESTAMP（9 桁）。DATE または TIMESTAMP はセッションのゾーン、テキストは WITH TIME ZONE のデフォルト書式。
   - TZ_OFFSET(zone) はオフセットをテキストで返す。
@@ -796,7 +838,11 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 
 - **ブロックの LOB。** CLOB、BLOB、NCLOB、BFILE の変数はロケータで、初期化していなければ NULL です。インタプリタは内部 LOB の内容を変数の中に直接持ちます（BLOB はバイト、CLOB と NCLOB は文字）。したがって持てる LOB はブロックが作る LOB だけです。
   - CREATETEMPORARY は CLOB、BLOB、NCLOB の変数に空の一時 LOB を作り、変数にあった値を置き換えます（その LOB が開いていても）。cache は BOOLEAN で、NULL は詳細なしの ORA-06502 です。dur は SESSION（10）か CALL（12）で、既定は SESSION。他の値は位置 3 の ORA-21560、NULL の dur は ORA-06502 です。
-  - CLOB や NCLOB の変数は VARCHAR2 やテキスト定数をその文字の一時 LOB として受け取ります（`c := 'abc'`）。BLOB の変数は受け取りません（PLS-00382）。
+  - CLOB や NCLOB の変数は、VARCHAR2 やテキストのリテラルをその文字の一時 LOB として受け取ります（`c := 'abc'`）。BLOB の変数は RAW を受け取ります（`b := HEXTORAW('0AFF')`）。逆に CLOB や NCLOB はテキストに、BLOB は RAW に入ります。IN、OUT、IN OUT のパラメーターの引数や関数の値でも同じです（PL/SQL User's Guide 10.2、表 3-1、"Implicit Conversions"。すべての組を実測）。BLOB とテキストの間は PLS-00382 です。
+    - 32767 バイトを超える値は、詳細のない ORA-06502 です。それより短くて入らない値には詳細 "character string buffer too small" が付き、RAW では "raw variable length too long" です。
+    - NULL と EMPTY_CLOB() はテキストでは NULL です。空の一時 LOB は文字のないテキストで、VARCHAR2 では NULL、CHAR(n) では空白です。
+    - FREETEMPORARY で解放した LOB は、ここでは ORA-22275 "invalid LOB locator specified" です。
+    - 未実装で拒否するもの：`||` のオペランドとしての LOB と、LENGTH などテキストの関数の引数としての LOB。DBMS_LOB にそれぞれの関数があります。
   - LOB 変数の代入は値、種類（CLOB と NCLOB は同じ文字の種類）、代入時の開閉状態をコピーします：開いた `a` を `c` に代入すると `c` も開き、`b := a` の後に `a` を開いたり `b` に書いたりしても他方には見えません。BFILE は代入できません。LOB を自分自身に APPEND すると値が二倍になります。
   - FREETEMPORARY は一時 LOB を解放します。変数は NULL ではなく（IS NULL は FALSE）、ロケータは無効になり、GETLENGTH と ISOPEN は ORA-22275 を起こし、もう一度 FREETEMPORARY しても何もしません。
   - 手続きに NULL のロケータを渡すと ORA-06502 を起こし、詳細は "invalid LOB locator specified: ORA-22275" です。関数に NULL のロケータを渡すと NULL ですが、ISOPEN(NULL) は同じ ORA-06502 です（実測）。ブロックは BFILE のロケータを作れないので、BFILE の関数は NULL を返します。

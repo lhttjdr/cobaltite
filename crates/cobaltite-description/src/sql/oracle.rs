@@ -1902,6 +1902,41 @@ mod plsql_cases {
         assert!(wrong.is_empty(), "{} of {count} runs are not as the cases say:\n{}", wrong.len(), wrong.join("\n\n"));
     }
 
+    /// SYSDATE and SYSTIMESTAMP of the interpreter are the time and the offset of the system of the database, and CURRENT_DATE and
+    /// CURRENT_TIMESTAMP that instant in the time zone of the session (SQL Language Reference 19, ch. 7): between what Oracle gives before and
+    /// after.
+    #[test]
+    #[ignore = "needs an Oracle database: set COBALTITE_ORACLE and COBALTITE_ORACLE_JA16SJIS, see tools/oracle-test.sh"]
+    fn the_time_of_the_interpreter_is_that_of_the_database() {
+        for db_env in ["COBALTITE_ORACLE", "COBALTITE_ORACLE_JA16SJIS"] {
+            let Ok(at) = std::env::var(db_env) else {
+                eprintln!("Skipped: {db_env} is not set, see tools/oracle-db.sh");
+                continue;
+            };
+            let open = || {
+                let mut db = Oracle::new(at.clone(), Some(23));
+                db.connect("COBALTITE", "COBALTITE", None).unwrap();
+                db.execute(&Chars::utf8("ALTER SESSION SET TIME_ZONE = '-03:30'"), &mut []).unwrap();
+                db
+            };
+            let mut oracle = open();
+            let mut interpreter = Interpreted::new(Some(Box::new(open())), 23);
+            let block = "BEGIN :1 := TO_CHAR(SYSTIMESTAMP, 'YYYY-MM-DD HH24:MI:SS TZH:TZM'); :2 := TO_CHAR(SYSDATE, 'YYYY-MM-DD HH24:MI:SS'); \
+                         :3 := TO_CHAR(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS TZH:TZM'); :4 := TO_CHAR(CURRENT_DATE, 'YYYY-MM-DD HH24:MI:SS'); END;";
+            let times = |db: &mut dyn Database| {
+                let mut binds = vec![cobaltite_plsql_base::Bind { value: None, kind: cobaltite_plsql_base::BindKind::Text }; 4];
+                in_utf8(db, block, &mut binds).unwrap();
+                binds.into_iter().map(|b| b.value.unwrap()).collect::<Vec<String>>()
+            };
+            let (before, here, after) = (times(&mut oracle), times(&mut interpreter), times(&mut oracle));
+            for i in 0..4 {
+                assert!(before[i] <= here[i] && here[i] <= after[i], "{db_env} {i}: {before:?} {here:?} {after:?}");
+            }
+            assert_eq!(here[0][20..], before[0][20..], "{db_env}");
+            assert_eq!(&here[2][20..], "-03:30", "{db_env}");
+        }
+    }
+
     /// UPL001: the length of a parameter OUT or IN OUT of CHAR or NCHAR whose argument is a text of another type, which no manual tells
     /// (docs/evidence/plsql.md, plsql-char-parameters): that of the argument, by Oracle Database Free 23.26.4 in AL32UTF8 and in JA16SJIS, and the same by the
     /// interpreter with `measured`.

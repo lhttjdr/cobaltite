@@ -181,11 +181,13 @@ pub enum Family {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Type {
-    /// NUMBER with its precision and scale, if it has them.
-    Number { precision: Option<u32>, scale: Option<i32> },
+    /// NUMBER with its precision and scale, if it has them; `whole` is the name of a type of whole numbers without a size, which only CAST tells
+    /// apart (measured).
+    Number { precision: Option<u32>, scale: Option<i32>, whole: Option<Whole> },
     /// PLS_INTEGER, BINARY_INTEGER, SIMPLE_INTEGER and their subtypes with a range: `wrap` for
-    /// SIMPLE_INTEGER; `not_null` for SIMPLE_INTEGER and NATURALN and POSITIVEN.
-    Integer { wrap: bool, min: i32, max: i32, not_null: bool },
+    /// SIMPLE_INTEGER; `not_null` for SIMPLE_INTEGER and NATURALN and POSITIVEN; `binary` for the name BINARY_INTEGER, which is the same
+    /// type but for CAST (measured).
+    Integer { wrap: bool, min: i32, max: i32, not_null: bool, binary: bool },
     /// VARCHAR2 of at most this many bytes or characters.
     Varchar2 { size: u32, chars: bool },
     /// CHAR of this many bytes or characters; a variable holds it blank-padded.
@@ -230,7 +232,18 @@ pub enum Type {
     Lob(LobType),
 }
 
+/// The types of whole numbers which are a NUMBER: INTEGER and INT; SMALLINT; DECIMAL, DEC and NUMERIC without a size.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Whole {
+    Integer,
+    Smallint,
+    Decimal,
+}
+
 impl Type {
+    /// NUMBER without a precision.
+    pub const NUMBER: Type = Type::Number { precision: None, scale: None, whole: None };
+
     pub fn family(&self) -> Family {
         match self {
             Type::Number { .. } | Type::Integer { .. } | Type::BinaryFloat { .. } | Type::BinaryDouble { .. } => Family::Number,

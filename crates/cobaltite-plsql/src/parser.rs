@@ -579,8 +579,11 @@ impl<'v> Parser<'v> {
         let Kind::Word(w) = word.kind else { unreachable!() };
         let Kind::Text { value, .. } = self.bump().kind else { unreachable!() };
         let bad = || Unparsed::Syntax { at: word.at, pls: 166, message: "bad format for date, time, timestamp or interval literal".into() };
-        // A year before Christ, which Oracle writes with a minus (measured: DATE '-0001-01-01').
-        if w != "INTERVAL" && value.trim_start().starts_with('-') {
+        // A year before Christ, which Oracle writes with a minus (measured: DATE '-0001-01-01'; with a blank before it, PLS-00166).
+        if w != "INTERVAL" && value.trim_start_matches(' ').strip_prefix('+').is_some_and(|rest| rest.starts_with(' ')) {
+            return Err(Unparsed::NotYet { at: word.at, what: "a blank after the sign of a year in a literal, which was not measured".into() });
+        }
+        if w != "INTERVAL" && value.starts_with('-') {
             return Err(Unparsed::NotYet { at: word.at, what: "dates before Christ, about which Oracle Database Free 23.26 is not the same with itself, and which no page explains (SQL Language Reference 12.2 to 26, Using Julian Days and Table 2-4, give only the range from 4712 BC and the astronomical years of the Julian days; docs/evidence/plsql.md)".into() });
         }
         let kind = match w.as_str() {
