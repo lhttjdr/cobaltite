@@ -360,7 +360,37 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 
 - 级别 13 到 15 在这里没有图，所以级别 12 缺少的语法中，`CLASS-ID` 的各项以及 `PERFORM VARYING` 的 `AS`，在那里不报告。有自己级别的语法则报告：`PERFORM VARYING` 的 `KEY` 和 `VALUE`（从 16 起）、`AUTO`（从 7.0 起）和 `THROUGH` 之后的字面量（从 9.0 起），`PERFORM USING`（从 2.2 起），`SET` 的 `=`（从 2.3 起）。12 之前的级别与级别 12 相同。
 - `lhpdf80d` 的格式 4 `DISPLAY SUBWINDOW` 和 `DISPLAY WINDOW`（`lhpdf830`）不接受：只有 Net Express 5.1 WrapPack 1 画了这个格式，其页面没有任何相关规则，图中的花括号也没有闭合，因此无法得知哪些短语可以省略。带 `PREPROCESS"window1"` 的 `DISPLAY WINDOW` 是另一种语法（BKUIUIWNSYS003F003），予以接受（测试 `display_subwindow_of_lhpdf830_is_not_taken`）。
-- 级别 12 的其他图尚未转写。
+
+### 级别 11 和 12 的书
+
+这些书中的图如果与后来版本的图相同，该级别就接受图中的全部语法。这些图已逐一与规格对照阅读，测试 `diagrams_of_micro_focus_levels_11_and_12_by_the_readings` 按各书的级别解析这些规格的每个句子：
+
+| 书 | 版本 | 图相同的规格 | 句子 |
+| --- | --- | --- | --- |
+| Net Express 3.0 J | `MF:NE3.0` | 298 | 2170 |
+| Net Express 4.0 J | `MF:NE4.0` | 329 | 1924 |
+| Server Express 4.0 SP1 | `MF:SX4.0SP1` | 403 | 3009 |
+
+- 不计入的句子：页面规则拒绝的，以及需要 `OSVS` 等指令的。
+- 阅读结果是 `crates/cobaltite-parser/tests/diagrams` 中的表 `mf-ne30-ja-reading.tsv`、`mf-ne40-ja-reading.tsv` 和 `mf-sx40sp1-reading.tsv`。
+
+下列语法在书中首次出现之前的产品中，由严格模式报告（测试 `micro_focus_syntax_by_the_books_of_levels_11_and_12`，其中写有页面）：
+
+| 首个产品 | 语法 |
+| --- | --- |
+| Net Express 3.0 | `REPOSITORY`、`FLOAT-SHORT`、`FLOAT-LONG` |
+| Net Express 3.1、Server Express 2.0 | `FUNCTION-ID`、`REPOSITORY` 中的 `FUNCTION`、过程部头中的 `OPTIONAL`、`WAIT`、启动线程的 `START`、数据项的 `THREAD-LOCAL`、线程的指针（`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`SEMAPHORE-POINTER`、`THREAD-POINTER`） |
+| Server Express 2.0.11 SP1、Net Express 4.0 | `RECURSIVE`、`COPY` 和 `REPLACE` 中的 `LEADING` 和 `TRAILING` |
+| Net Express 4.0 | `USAGE NATIONAL`、`ANY LENGTH`、`INITIALIZE` 的 `FILLER`、`VALUE` 和 `DEFAULT`、对象视图（`AS`）、`FINAL`、`OVERRIDE`、`FACTORY` 和 `OBJECT` 的 `IMPLEMENTS`、`REPOSITORY` 中的 `PROGRAM` |
+| Server Express 4.0 SP1 | 页面上框为 `NET` 的语法：`USAGE` 的 `STRING`、`CHARACTER`、`OBJECT` 和 `CONDITION-VALUE`，`STATIC`、`DELEGATE-ID`、`PROPERTY-ID`、`ITERATOR-ID`，子句 `ATTRIBUTE` 和 `CUSTOM-ATTRIBUTE`，`ASSEMBLY-ATTRIBUTES`，`TRY`，对集合的 `PERFORM VARYING ... THROUGH`，`REPOSITORY` 的 `DELEGATE` 和 `ENUM` |
+| Server Express 4.0 SP2 | `XML GENERATE`、`ENUM-ID`、`VALUETYPE-ID`、`CLASS-ATTRIBUTES`、`INTERNAL` |
+| Net Express 5.0、Server Express 5.0 | `PARTIAL`、`REDEFINE`、`PUBLIC`、`PRIVATE`、`PROTECTED`、`OPERATOR-ID`、`CONSTRAINTS`，`USAGE` 的 `DECIMAL` 和 `EVENT` |
+
+- `MF:SX2.0` 代表 Server Express 2.0 及其服务包，所以接受 2.0.11 SP1 带来的语法。
+- 托管语法的起始版本，取第一张在指令 `NET` 一列中列有该字的保留字表（lhares01）。`PROPERTY-ID`、`ITERATOR-ID`、`ASSEMBLY-ATTRIBUTES` 和子句 `ATTRIBUTE` 不在级别 12 的这一列中：从第一个有这一列的产品起接受，那是可能的最早产品。
+
+- 级别 11 只在指令 `ISO2000` 下保留 `FLOAT-SHORT`、`FLOAT-LONG` 和 `REPOSITORY`（`lrares`），所以定义了同名数据项的程序仍把它们当作名称。
+- 尚未检查：与规格不同的图除本表所列之外还缺少哪些后来的语法，例如 `XML PARSE` 的 `ENCODING` 和级别 78 的运算符。书中没有某张图并不说明该级别没有这种语法，因为它可能在另一本书中。
 
 ### JVM COBOL 参考
 
@@ -442,7 +472,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 
 托管 COBOL 按级别：
 
-- 级别 12 起：`ENUM-ID`、`DELEGATE-ID`、`VALUETYPE-ID`、`PROPERTY-ID`、修饰符 `STATIC`（在 `CLASS-ID` 中从级别 13 起，见[上文](#级别-12-的图)）和 `TRY`，因为 Net Express 5.0 和 Server Express 5.0 的保留字表（lhares01）在指令 `NET` 下有这些词，更早的表都没有。那是保留字表，不是语法图，而且级别 12 中 5.0 之前的产品（Net Express 4.0）无法区分。变更列表只对 JVM COBOL 把它们定在 2010 R4（第 103 页）。
+- 级别 12 起：`ENUM-ID`、`DELEGATE-ID`、`VALUETYPE-ID`、`PROPERTY-ID`、修饰符 `STATIC`（在 `CLASS-ID` 中从级别 13 起，见[上文](#级别-12-的图)）和 `TRY`，因为从 Server Express 4.0 SP1 起保留字表（lhares01）有 `NET` 一列；Net Express 4.0 没有这一列，所以在那里予以报告，`ENUM-ID` 和 `VALUETYPE-ID` 在 Server Express 4.0 SP1 中也予以报告（[级别 11 和 12 的书](#级别-11-和-12-的书)）。那是保留字表，不是语法图。变更列表只对 JVM COBOL 把它们定在 2010 R4（第 103 页）。
 - 级别 16 起：`SHARING PARENT`、`EXTENSION`（在方法头中也连同 `STATIC`，见 3.0 和 4.0 的 GUID-77E5950C；它们的 `lrpdf109` 是原生的方法头）、`SYNC` 语句（此前保留字表中的 `SYNC` 是子句）和 `GIVING` 在 `USING` 之前的 `CALL`（2010 R4，第 103、104 页）；`DECLARE`、`GETTER`、`SETTER` 和 `INDEXER-ID`（2.0，第 101 页）；`ATTACH`、`DETACH`、委托的 `RUN` 和用 `+`、`-` 组合委托（2.2，第 92 页；该列表说其中一些委托和事件的功能在更早的版本中已有，但没有指明是哪些，这里也没有更早的页面有它们）。
 - 级别 18 起：`ATTRIBUTE-ID`（2.3，第 81 页）和 `VOLATILE`（2.3 Update 1，第 75 页）。
 

@@ -1933,6 +1933,88 @@ fn diagrams_of_micro_focus_level_12() {
     check(&MICRO_FOCUS_12);
 }
 
+/// A Language Reference of level 11 or 12 whose pictures were read against the specs of [`MICRO_FOCUS`]: the table of
+/// the reading in tests/diagrams (one row per family or picture), the columns of its spec and of its verdict, the
+/// versions whose spec a row of a family was compared with, the dialect, and how many specs have the picture of the
+/// book and how many of their sentences are tried; and the sentences which the book does not have though the picture
+/// is the same, as a part of it is drawn elsewhere.
+struct Reading {
+    table: &'static str,
+    spec: usize,
+    verdict: usize,
+    against: &'static [&'static str],
+    dialect: &'static str,
+    same: (usize, usize),
+    without: &'static [&'static str],
+}
+
+const READINGS: &[Reading] = &[
+    Reading { table: "mf-ne30-ja-reading.tsv", spec: 0, verdict: 2, against: &["3.0"], dialect: "MF:NE3.0", same: (298, 2170), without: NO_FUNCTIONS },
+    Reading { table: "mf-ne40-ja-reading.tsv", spec: 0, verdict: 2, against: &["4.0", "3.0"], dialect: "MF:NE4.0", same: (329, 1924), without: &[] },
+    Reading { table: "mf-sx40sp1-reading.tsv", spec: 1, verdict: 3, against: &[], dialect: "MF:SX4.0SP1", same: (403, 3009), without: &[] },
+];
+
+/// The repository-entry of Net Express 3.0 has no function-specifier (p. 132 of its Japanese book).
+const NO_FUNCTIONS: &[&str] = &["REPOSITORY . FUNCTION ALL INTRINSIC ."];
+
+/// Where a picture of Net Express 3.0 or 4.0 (the Japanese books) or of Server Express 4.0 SP1 is that of a spec of
+/// the later versions, the level takes every sentence of it, but those which a rule of the page refuses.
+#[test]
+fn diagrams_of_micro_focus_levels_11_and_12_by_the_readings() {
+    let specs = specs(&MICRO_FOCUS);
+    let mut failures = Vec::new();
+    for reading in READINGS {
+        let table = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/diagrams").join(reading.table);
+        let text = std::fs::read_to_string(table).unwrap();
+        let mut same: BTreeMap<&str, &Spec> = BTreeMap::new();
+        for row in text.lines().filter(|l| !l.starts_with('#') && !l.trim().is_empty()) {
+            let cols: Vec<&str> = row.split('\t').collect();
+            if cols[reading.verdict] != "same" {
+                continue;
+            }
+            for name in cols[reading.spec].split(' ').filter(|n| *n != "-") {
+                // Of the specs which name the version, that of the oldest versions: two drawings of one format differ
+                // by product in 3.0 and 4.0 (`HRLHLHPDFB06IMG@3.0-4.0`), and the books of Net Express have the older.
+                let of = |v: &str| {
+                    let named = specs.iter().filter(|s| s.family == name && s.versions.iter().any(|x| x == v));
+                    named.min_by_key(|s| s.versions.len())
+                };
+                let exact = || specs.iter().find(|s| s.file.trim_end_matches(".ebnf") == name);
+                let newest = || specs.iter().rfind(|s| s.family == name);
+                match reading.against.iter().find_map(|v| of(v)).or_else(exact).or_else(newest) {
+                    Some(spec) => drop(same.insert(&spec.file, spec)),
+                    None => failures.push(format!("{}: no spec {name}", reading.table)),
+                }
+            }
+        }
+        let jobs: Vec<&Spec> = same.into_values().filter(|s| s.check.is_none()).collect();
+        let done = parallel::each(&jobs, || (), |_, spec| {
+            let texts = sentences(&spec.diagram, &spec.file).into_iter().map(|s| s.text());
+            // Not what a rule of the page refuses, nor what its own oldest level does not take either, as what needs a
+            // directive (`accepted (with OSVS)`).
+            let oldest = levels(spec)[0];
+            let left_out = |k: &Known| k.what == "refused" || k.what.split_once(' ').is_some_and(|(l, o)| l.split(',').any(|l| l == oldest) && o.starts_with("accepted"));
+            let tried = texts.filter(|t| !spec.known.iter().any(|k| k.sentence == *t && left_out(k)));
+            tried.map(|t| (complaints(&parse(&program(spec, &t, None), reading.dialect)), format!("{}: {t}", spec.file))).collect::<Vec<_>>()
+        });
+        let tried = done.iter().flatten().count();
+        if (jobs.len(), tried) != reading.same {
+            failures.push(format!("{}: {:?} specs and sentences, not {:?}", reading.table, (jobs.len(), tried), reading.same));
+        }
+        for (complaints, sentence) in done.into_iter().flatten() {
+            let without = reading.without.iter().any(|w| sentence.ends_with(&format!(": {w}")));
+            if without && complaints.is_empty() {
+                failures.push(format!("{}: {sentence}: taken", reading.dialect));
+            }
+            if without || complaints.is_empty() {
+                continue;
+            }
+            failures.push(format!("{}: {sentence}: {}", reading.dialect, complaints.join("; ")));
+        }
+    }
+    assert!(failures.is_empty(), "{} failures:\n{}", failures.len(), failures.join("\n"));
+}
+
 #[test]
 fn diagrams_of_ibm() {
     check(&IBM);

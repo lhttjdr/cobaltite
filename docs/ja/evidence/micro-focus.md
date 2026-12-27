@@ -1224,13 +1224,20 @@ NOBWZSTAR は PICTURE に `*` がある項目の `BLANK WHEN ZERO` を拒否し�
 
 ## Micro Focus：Net Express 3.0 J の図を一枚ずつ読む（T0438、2026-12-25）
 
-Net Express 3.0 J の言語リファレンス本文の構文図をすべて、3.0 の仕様と目で照合した。3.0 に名のある 589 ファミリのうち、303 は同じ構文、22 は別の構文を描き、264 は図がない。ファミリごとのページと注記の表は [mf-ne30-ja-reading.tsv](../../../crates/cobaltite-parser/tests/diagrams/mf-ne30-ja-reading.tsv)。Net Express はまだ構文図テストのバージョンではない（T0441、T0440 で NE 4.0 J を読んだ後）。
+Net Express 3.0 J の言語リファレンス本文の構文図をすべて、3.0 の仕様と目で照合した。3.0 に名のある 589 ファミリのうち、303 は同じ構文、22 は別の構文を描き、264 は図がない。ファミリごとのページと注記の表は [mf-ne30-ja-reading.tsv](../../../crates/cobaltite-parser/tests/diagrams/mf-ne30-ja-reading.tsv)。テスト `diagrams_of_micro_focus_levels_11_and_12_by_the_readings` がこの表を読む（[レベル 11 と 12 の本](../dialects/compatibility-notes/diagrams.md#レベル-11-と-12-の本)）。
 
 - 本：`reference/micro-focus/net-express-3.0-ja/Language_Reference.pdf`、678 ページ。図は上下逆に格納されたラスタで GIF の 5.549 倍の大きさ。反転・縮小して 3.0 の図に重ねるか、横に並べて比べた。
 - 別の構文：多くは `@2.1-2.3` ファイルの構文、または仕様の `#` 行が挙げる古い日本語版の図（RECURSIVE なし、部分語の REPLACING なし、cd-name による修飾、古い USAGE、REPOSITORY、INITIALIZE、INVOKE、SET の図）。各行に違いを書いた。
 - 図なし：GUID ファミリ 144（JVM、.NET、後の機能）と、報告書作成機能、XML、スレッド、関数定義、DBCS などのページ。本文に `FUNCTION-ID`、`XML PARSE`、`EXIT FUNCTION` はない。
 - 3.0 のファミリがない図：部分参照（p.65）、`USAGE OBJECT REFERENCE`（p.519）、`>>EVALUATE`（p.537）、`>>REPOSITORY UPDATE`（p.539）、lrpdf607（p.271、HRLHLHPDF607IMG は 5.0 からしか挙げない）。
 - 一対ずつは比べていない：付録 A（550 から 617 ページ、一般形式）。見た行は本文の繰り返し。
+
+## Micro Focus：レベル 12 より前の USAGE NATIONAL
+
+句 `USAGE NATIONAL` はレベル 12 から受け付ける。レベル 10 と 11 の本がこの用途を挙げるのは関数についてだけである。
+
+- Object COBOL 4.1、Net Express 3.0 と 3.1、Server Express 1.0、2.0、2.0.11 SP1、2.2 SP1 の lrpdf7（組込み関数）："National functions have an implicit usage of NATIONAL"。`NATIONAL-OF` は引数の "Usage national representation" を返す。
+- 同じ本の lrpdf3 と lrpdf4（データ部）：`USAGE` 句に `NATIONAL` はない。最初にあるのは Net Express 4.0 の lrpdf4 である。
 
 <a id="dbspace-level-88"></a>
 
@@ -1247,7 +1254,7 @@ DBCS 項目のレベル 88 の値が、その記述項の DBSPACE でコンパ�
 
 ## Micro Focus：Net Express 4.0 J 言語リファレンスの図を一枚ずつ読む（T0440、2026-12-25）
 
-Net Express 4.0 J 言語リファレンスの本文の構文図をすべて 4.0 の仕様と照合しました。678 のファミリーのうち、同じに描かれたものが 334、違うものが 47、描かれていないものが 297 です。各行は [mf-ne40-ja-reading.tsv](../../../crates/cobaltite-parser/tests/diagrams/mf-ne40-ja-reading.tsv) にあります。仕様と文法はまだ変えていません（T0441 が取り込みます）。
+Net Express 4.0 J 言語リファレンスの本文の構文図をすべて 4.0 の仕様と照合しました。678 のファミリーのうち、同じに描かれたものが 334、違うものが 47、描かれていないものが 297 です。各行は [mf-ne40-ja-reading.tsv](../../../crates/cobaltite-parser/tests/diagrams/mf-ne40-ja-reading.tsv) にあります。テスト `diagrams_of_micro_focus_levels_11_and_12_by_the_readings` が読みます。
 
 - 出典：`reference/micro-focus/net-express-4.0-ja/bklr.pdf`（741 ページ、2002 年）の 1 から 600 ページ。付録 A（601 から 656 ページ）は一般形式の繰り返しで、見たページは本文と一致します。
 - 方法：図は高さ 1 ピクセルのラスターの帯です。帯をまとめて描画し、仕様と並べて目で読みました。抽出できるテキストは見出しとキーワード検索に使いました。いくつかの形式は組版された文字で、下線が見えません。
@@ -1259,7 +1266,7 @@ Net Express 4.0 J 言語リファレンスの本文の構文図をすべて 4.0 
 
 ## Micro Focus：Server Express 4.0 SP1 の構文図をバイトで比べる
 
-Server Express 4.0 SP1（レベル 12）の英語の言語リファレンスは、最も古い仕様（2.1 ～ 4.0）の構文を描いています。449 枚の図のうち、399 枚が同じ、12 枚が違い、38 枚には仕様がありません。各行は [mf-sx40sp1-reading.tsv](../../../crates/cobaltite-parser/tests/diagrams/mf-sx40sp1-reading.tsv) にあります。この版を名指す仕様はまだありません。仕様の版が 2.1 から始まるためです。
+Server Express 4.0 SP1（レベル 12）の英語の言語リファレンスは、最も古い仕様（2.1 ～ 4.0）の構文を描いています。449 枚の図のうち、399 枚が同じ、12 枚が違い、38 枚には仕様がありません。各行は [mf-sx40sp1-reading.tsv](../../../crates/cobaltite-parser/tests/diagrams/mf-sx40sp1-reading.tsv) にあります。この版を名指す仕様はないので（仕様の版は 2.1 から始まります）、テスト `diagrams_of_micro_focus_levels_11_and_12_by_the_readings` が読みます。
 
 - 出典：`reference/micro-focus/server-express-4.0-sp1`（GIF 449 個）と `server-express-4.0-sp1-ja`（GIF 432 個）。
 - 方法：308 枚は仕様のもとになった図とバイトが同じで、9 枚は黒い画素が同じです。仕様のある残りの 94 枚と、308 枚のうち英語の 2.1 だけにある 19 枚は、同じ本の日本語の図と並べて目で読みました。

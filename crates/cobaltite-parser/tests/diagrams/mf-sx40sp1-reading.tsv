@@ -215,7 +215,7 @@ lhpdf601.gif	HRLHLHPDF601IMG	bytes	same
 lhpdf602.gif	HRLHLHPDF602IMG	bytes	same	
 lhpdf603.gif	-	eye	no-spec	procedure division header with [ OPTIONAL ] and RETURNING outside the USING phrase, boxed ISO2002, as GUID-429DB6B2; the Japanese picture is older, without OPTIONAL
 lhpdf604.gif	HRLHLHPDF604IMG	bytes	same	
-lhpdf605.gif	HRLHLHPDF605IMG HRLHLHPDF605IMG@2.1-2.3	bytes	same	
+lhpdf605.gif	HRLHLHPDF605IMG@2.1-2.3	bytes	same	
 lhpdf606.gif	HRLHLHPDF606IMG	bytes	same	
 lhpdf607.gif	HRLHLHPDF607IMG	eye	differs	comparison of procedure pointers: identifier-1 and identifier-2 for the object identifiers, EQUALS without NOT; the form of 2.1 to 3.0 which the before line of the spec names
 lhpdf608.gif	HRLHLHPDF608IMG	bytes	same	

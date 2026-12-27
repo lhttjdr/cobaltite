@@ -358,7 +358,37 @@ Nine pictures of level 12 draw less than those of the later versions. They are t
 
 - Levels 13 to 15 have no picture here, so what level 12 lacks in `CLASS-ID`, and `AS` in `PERFORM VARYING`, is not reported there. What has a level of its own is: `KEY` and `VALUE` of `PERFORM VARYING` (from 16), its `AUTO` (from 7.0), a literal after its `THROUGH` (from 9.0), `PERFORM USING` (from 2.2) and `=` of `SET` (from 2.3). The levels before 12 are as level 12.
 - `DISPLAY SUBWINDOW` and `DISPLAY WINDOW`, format 4 of `lhpdf80d` (`lhpdf830`), are not taken: Net Express 5.1 WrapPack 1 alone draws the format, its page has no rule for it, and its braces do not close, so which phrases may be left out is not known. `DISPLAY WINDOW` with `PREPROCESS"window1"` is another syntax (BKUIUIWNSYS003F003), which is taken (test `display_subwindow_of_lhpdf830_is_not_taken`).
-- The other pictures of level 12 are not transcribed yet.
+
+### Books of levels 11 and 12
+
+Where a picture of these books is that of a later version, the level takes its whole syntax. The pictures were read one by one against the specs, and the test `diagrams_of_micro_focus_levels_11_and_12_by_the_readings` parses each sentence of those specs at the level of the book:
+
+| Book | Version | Specs with the same picture | Sentences |
+| --- | --- | --- | --- |
+| Net Express 3.0 J | `MF:NE3.0` | 298 | 2170 |
+| Net Express 4.0 J | `MF:NE4.0` | 329 | 1924 |
+| Server Express 4.0 SP1 | `MF:SX4.0SP1` | 403 | 3009 |
+
+- Left out: what a rule of the page refuses, and what needs a directive such as `OSVS`.
+- The results of the reading are the tables `mf-ne30-ja-reading.tsv`, `mf-ne40-ja-reading.tsv` and `mf-sx40sp1-reading.tsv` in `crates/cobaltite-parser/tests/diagrams`.
+
+Strict mode reports these forms before the first product whose book has them (test `micro_focus_syntax_by_the_books_of_levels_11_and_12`, which names the pages):
+
+| First product | Syntax |
+| --- | --- |
+| Net Express 3.0 | `REPOSITORY`, `FLOAT-SHORT`, `FLOAT-LONG` |
+| Net Express 3.1, Server Express 2.0 | `FUNCTION-ID`, `FUNCTION` in `REPOSITORY`, `OPTIONAL` in the procedure division header, `WAIT`, `START` of a thread, `THREAD-LOCAL` of an item, the pointers of threads (`EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER`, `SEMAPHORE-POINTER`, `THREAD-POINTER`) |
+| Server Express 2.0.11 SP1, Net Express 4.0 | `RECURSIVE`, `LEADING` and `TRAILING` in `COPY` and `REPLACE` |
+| Net Express 4.0 | `USAGE NATIONAL`, `ANY LENGTH`, `FILLER`, `VALUE` and `DEFAULT` of `INITIALIZE`, object views (`AS`), `FINAL`, `OVERRIDE`, `IMPLEMENTS` of `FACTORY` and `OBJECT`, `PROGRAM` in `REPOSITORY` |
+| Server Express 4.0 SP1 | what the pages box `NET`: `STRING`, `CHARACTER`, `OBJECT` and `CONDITION-VALUE` of `USAGE`, `STATIC`, `DELEGATE-ID`, `PROPERTY-ID`, `ITERATOR-ID`, the clauses `ATTRIBUTE` and `CUSTOM-ATTRIBUTE`, `ASSEMBLY-ATTRIBUTES`, `TRY`, `PERFORM VARYING ... THROUGH` a collection, `DELEGATE` and `ENUM` of `REPOSITORY` |
+| Server Express 4.0 SP2 | `XML GENERATE`, `ENUM-ID`, `VALUETYPE-ID`, `CLASS-ATTRIBUTES`, `INTERNAL` |
+| Net Express 5.0, Server Express 5.0 | `PARTIAL`, `REDEFINE`, `PUBLIC`, `PRIVATE`, `PROTECTED`, `OPERATOR-ID`, `CONSTRAINTS`, `DECIMAL` and `EVENT` of `USAGE` |
+
+- `MF:SX2.0` stands for Server Express 2.0 with its service packs, so it takes what came with 2.0.11 SP1.
+- The managed syntax is dated by the first table of reserved words that has the word with the directive `NET` (lhares01). `PROPERTY-ID`, `ITERATOR-ID`, `ASSEMBLY-ATTRIBUTES` and the clause `ATTRIBUTE` are not in that column of level 12: they are taken from the first product that has the column, the earliest one possible.
+
+- Level 11 reserves `FLOAT-SHORT`, `FLOAT-LONG` and `REPOSITORY` with the directive `ISO2000` alone (`lrares`), so a program which defines an item of such a name keeps it as a name.
+- Not checked yet: which later syntax the pictures that differ from the specs leave out, besides the forms of this table. Examples are `ENCODING` of `XML PARSE` and the operators of a level 78. A picture which a book lacks does not tell that the level lacks the syntax, as it can be in another book.
 
 ### The JVM COBOL reference
 
@@ -440,7 +470,7 @@ Test: `micro_focus_by_the_list_of_changes`.
 
 Managed COBOL by level:
 
-- From level 12: `ENUM-ID`, `DELEGATE-ID`, `VALUETYPE-ID`, `PROPERTY-ID`, the modifier `STATIC` (in `CLASS-ID` from 13, see [above](#pictures-of-level-12)) and `TRY`, as the reserved words table of Net Express 5.0 and Server Express 5.0 (lhares01) has these words with the directive `NET` and no earlier table has them. That is a table of words, not a diagram, and the products of level 12 before 5.0 (Net Express 4.0) cannot be told apart. The lists of changes date these to 2010 R4 only for JVM COBOL (p. 103).
+- From level 12: `ENUM-ID`, `DELEGATE-ID`, `VALUETYPE-ID`, `PROPERTY-ID`, the modifier `STATIC` (in `CLASS-ID` from 13, see [above](#pictures-of-level-12)) and `TRY`, as the reserved words tables from Server Express 4.0 SP1 on (lhares01) have a column `NET`; Net Express 4.0 has none, so they are reported there, and `ENUM-ID` and `VALUETYPE-ID` in Server Express 4.0 SP1 too ([books of levels 11 and 12](#books-of-levels-11-and-12)). That is a table of words, not a diagram. The lists of changes date these to 2010 R4 only for JVM COBOL (p. 103).
 - From level 16: `SHARING PARENT`, `EXTENSION`, also with `STATIC` in the header of a method (GUID-77E5950C of 3.0 and 4.0, whose `lrpdf109` is the native header), the `SYNC` statement (the `SYNC` of the tables of words before it is the clause) and `CALL ... GIVING` before `USING` (2010 R4, pp. 103 and 104); `DECLARE`, `GETTER`, `SETTER` and `INDEXER-ID` (2.0, p. 101); `ATTACH`, `DETACH`, `RUN` of a delegate and delegates combined with `+` and `-` (2.2, p. 92; the list says that some of its features of delegates and events were in earlier versions without naming them, and no earlier page here has them).
 - From level 18: `ATTRIBUTE-ID` (2.3, p. 81) and `VOLATILE` (2.3 Update 1, p. 75).
 

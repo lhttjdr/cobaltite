@@ -1223,13 +1223,20 @@ NOBWZSTAR 拒绝图像中有 `*` 的项的 `BLANK WHEN ZERO`；没有 CURRENCY-S
 
 ## Micro Focus：逐张读 Net Express 3.0 J 的图（T0438，2026-12-25）
 
-Net Express 3.0 J《语言参考》正文的每张语法图都已对照 3.0 的规格逐张目视读过：3.0 中的 589 个族里，303 个画的是相同语法，22 个画的是不同语法，264 个没有图。按族列出页码和说明的表是 [mf-ne30-ja-reading.tsv](../../../crates/cobaltite-parser/tests/diagrams/mf-ne30-ja-reading.tsv)；Net Express 还不是语法图测试的版本（T0441，在 T0440 读完 NE 4.0 J 之后）。
+Net Express 3.0 J《语言参考》正文的每张语法图都已对照 3.0 的规格逐张目视读过：3.0 中的 589 个族里，303 个画的是相同语法，22 个画的是不同语法，264 个没有图。按族列出页码和说明的表是 [mf-ne30-ja-reading.tsv](../../../crates/cobaltite-parser/tests/diagrams/mf-ne30-ja-reading.tsv)；测试 `diagrams_of_micro_focus_levels_11_and_12_by_the_readings` 读取这张表（[级别 11 和 12 的书](../dialects/compatibility-notes/diagrams.md#级别-11-和-12-的书)）。
 
 - 书：`reference/micro-focus/net-express-3.0-ja/Language_Reference.pdf`，678 页；图是上下颠倒存储的位图，大小是 GIF 的 5.549 倍，翻转、缩放后与 3.0 的图叠合或并排比较。
 - 不同：多为 `@2.1-2.3` 文件的语法，或规格 `#` 行所指的较早日文图（无 RECURSIVE、无部分字 REPLACING、按 cd-name 限定、较早的 USAGE、REPOSITORY、INITIALIZE、INVOKE 和 SET 图）；每行写明差别。
 - 没有图：144 个 GUID 族（JVM、.NET 和后来的功能），以及报表编写器、XML、线程、函数定义、DBCS 等页；书的正文里没有 `FUNCTION-ID`、`XML PARSE` 或 `EXIT FUNCTION`。
 - 没有 3.0 族的图：引用修改（p.65）、`USAGE OBJECT REFERENCE`（p.519）、`>>EVALUATE`（p.537）、`>>REPOSITORY UPDATE`（p.539）和 lrpdf607（p.271），HRLHLHPDF607IMG 从 5.0 起才列出它。
 - 未逐对比较：附录 A（第 550 到 617 页，通用格式）；看过的行与正文重复。
+
+## Micro Focus：级别 12 之前的 USAGE NATIONAL
+
+子句 `USAGE NATIONAL` 从级别 12 起接受。级别 10 和 11 的书只在函数中提到这种用法：
+
+- Object COBOL 4.1、Net Express 3.0 和 3.1、Server Express 1.0、2.0、2.0.11 SP1 和 2.2 SP1 的 lrpdf7（内部函数）："National functions have an implicit usage of NATIONAL"，`NATIONAL-OF` 返回其参数的 "Usage national representation"。
+- 同样这些书的 lrpdf3 和 lrpdf4（数据部）：`USAGE` 子句没有 `NATIONAL`。最早有它的是 Net Express 4.0 的 lrpdf4。
 
 <a id="dbspace-level-88"></a>
 
@@ -1246,7 +1253,7 @@ Net Express 3.0 J《语言参考》正文的每张语法图都已对照 3.0 的�
 
 ## Micro Focus：逐张读 Net Express 4.0 J 语言参考的图（T0440，2026-12-25）
 
-Net Express 4.0 J 语言参考正文中的每张语法图都已与 4.0 规格对照：678 个家族中，画法相同的 334 个，不同的 47 个，没有画出的 297 个。各行见 [mf-ne40-ja-reading.tsv](../../../crates/cobaltite-parser/tests/diagrams/mf-ne40-ja-reading.tsv)；规格和语法尚未修改（由 T0441 接入）。
+Net Express 4.0 J 语言参考正文中的每张语法图都已与 4.0 规格对照：678 个家族中，画法相同的 334 个，不同的 47 个，没有画出的 297 个。各行见 [mf-ne40-ja-reading.tsv](../../../crates/cobaltite-parser/tests/diagrams/mf-ne40-ja-reading.tsv)；由测试 `diagrams_of_micro_focus_levels_11_and_12_by_the_readings` 读取。
 
 - 来源：`reference/micro-focus/net-express-4.0-ja/bklr.pdf`（741 页，2002 年），第 1 至 600 页。附录 A（第 601 至 656 页）重复一般格式；看过的页与正文一致。
 - 方法：图是高 1 像素的光栅条。将其合成带状区域后渲染，与各规格并排目视阅读；可提取的文本用于标题和关键字搜索。有些格式是排版文字，看不出下划线。
@@ -1258,7 +1265,7 @@ Net Express 4.0 J 语言参考正文中的每张语法图都已与 4.0 规格对
 
 ## Micro Focus：按字节比较 Server Express 4.0 SP1 的语法图
 
-Server Express 4.0 SP1（级别 12）英文《语言参考》画的是最早规格（2.1 到 4.0）的语法：449 张图中，399 张相同，12 张不同，38 张没有对应规格。各行见 [mf-sx40sp1-reading.tsv](../../../crates/cobaltite-parser/tests/diagrams/mf-sx40sp1-reading.tsv)；目前还没有规格写入这个版本，因为规格的版本从 2.1 开始。
+Server Express 4.0 SP1（级别 12）英文《语言参考》画的是最早规格（2.1 到 4.0）的语法：449 张图中，399 张相同，12 张不同，38 张没有对应规格。各行见 [mf-sx40sp1-reading.tsv](../../../crates/cobaltite-parser/tests/diagrams/mf-sx40sp1-reading.tsv)；由测试 `diagrams_of_micro_focus_levels_11_and_12_by_the_readings` 读取，因为没有规格写入这个版本：规格的版本从 2.1 开始。
 
 - 来源：`reference/micro-focus/server-express-4.0-sp1`（449 个 GIF）和 `server-express-4.0-sp1-ja`（432 个 GIF）。
 - 方法：308 张与某个规格所依据的图字节相同，9 张黑色像素相同；其余 94 张有规格的图，以及 308 张中只有英文 2.1 才有的 19 张，都与同一本书的日文图并排目视读过。
