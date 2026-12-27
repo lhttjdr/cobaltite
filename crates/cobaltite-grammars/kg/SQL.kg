@@ -4831,7 +4831,7 @@ def tableReferenceList =
                    [unknown: _*]
                  ) %upto { afterJoinCondition } )
            )
-      | USING ( '(' columnReference (',' columnReference)* ')'
+      | USING ( columnList
               | unknown: --> afterJoinCondition
               )
       )

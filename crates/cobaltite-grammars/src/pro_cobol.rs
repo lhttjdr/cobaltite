@@ -919,6 +919,12 @@ const NAME_PLACES: &[&str] = &[
     "columnReference", "pseudocolumn",
 ];
 
+/// The nodes of SQL.kg right around a `columnReference` which names a column and is no expression, so that NULL there is no value.
+const COLUMNS_NAMED: &[&str] = &[
+    "insertColumns", "columnList", "tableElement", "assignmentTargets", "commonTableExpression", "viewDefinition", "updatability", "columnModification",
+    "alterAction", "triggerEvent", "lobStorage", "analyzeFor", "privilege", "unpivotInValue",
+];
+
 /// BULK COLLECT outside a block of PL/SQL, in any version.
 const BULK_COLLECT: &str = "BULK COLLECT is of PL/SQL (\"BULK COLLECT Clause\" of the PL/SQL Language Reference 26); the embedded SELECT, FETCH and RETURNING of Pro*COBOL have INTO alone (E.54, E.26, E.18, E.30 and E.56 of the Programmer's Guide 26).";
 
@@ -1018,7 +1024,12 @@ pub fn objections(tree: &Rc<Tree>, version: &str, options: Options) -> Vec<(Toke
             let delimited = node.children().iter().any(|c| c.is_node_named("delimitedIdentifier"));
             let word = name.to_uppercase();
             // NULL as a value ("Nulls", chapter 2 of the SQL Language Reference 19), which the grammar takes for a column.
-            let is_null = word == "NULL" && node.parent().is_some_and(|p| p.is_node_named("columnReference") && !p.has_child("tableQualifier"));
+            let is_null = word == "NULL"
+                && node.parent().is_some_and(|p| {
+                    p.is_node_named("columnReference")
+                        && !p.has_child("tableQualifier")
+                        && !p.parent().is_some_and(|around| COLUMNS_NAMED.iter().any(|n| around.is_node_named(n)))
+                });
             // With SQLCHECK=NONE of 1.8 and 8.0.5 the precompiler checks no syntax (7-35 of the guide 8.0.5).
             if in_place && !in_plsql && !delimited && !is_null && sqlcheck_now != SqlCheck::None && reserved.contains(&word.as_str())
                 && !node.start_token().is_some_and(|t| literal_words.iter().any(|w| Rc::ptr_eq(w, &t))) {

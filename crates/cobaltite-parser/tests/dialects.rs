@@ -7872,6 +7872,46 @@ fn sqlcheck_semantics_of_pro_cobol() {
     ] {
         none(at(&semantics, &with(query)));
     }
+    // But where a column is named, NULL is the reserved word (Table D-1 of the PL/SQL Language Reference 19).
+    for query in [
+        "INSERT INTO T (NULL) VALUES (1)",
+        "INSERT INTO T (A, NULL) VALUES (1, NULL)",
+        "CREATE TABLE T (NULL NUMBER)",
+        "CREATE TABLE T (A NUMBER NULL, NULL NUMBER)",
+        "UPDATE T SET NULL = NULL",
+    ] {
+        one(at(&[], &sql(query)), "NULL: a reserved word of PL/SQL");
+    }
+    // The other nodes of the grammar which name a column (COLUMNS_NAMED of pro_cobol.rs).
+    for (node, query) in [
+        ("columnList", "CREATE TABLE T (A NUMBER, PRIMARY KEY (NULL))"),
+        ("columnList", "SELECT A INTO :X FROM T JOIN U USING (NULL)"),
+        ("columnList", "SELECT A INTO :X FROM T JOIN U USING (K, NULL)"),
+        ("commonTableExpression", "WITH Q (NULL) AS (SELECT A FROM T) SELECT B INTO :X FROM Q"),
+        ("viewDefinition", "CREATE VIEW V (NULL) AS SELECT A FROM T"),
+        ("updatability", "DECLARE C CURSOR FOR SELECT A FROM T FOR UPDATE OF NULL"),
+        ("columnModification", "ALTER TABLE T MODIFY (NULL NUMBER)"),
+        ("alterAction", "ALTER TABLE T DROP COLUMN NULL"),
+        ("alterAction", "ALTER TABLE T RENAME COLUMN A TO NULL"),
+        ("triggerEvent", "CREATE TRIGGER G BEFORE UPDATE OF NULL ON T BEGIN NULL; END;"),
+        ("lobStorage", "CREATE TABLE T (L CLOB) LOB (NULL) STORE AS (CHUNK 8192)"),
+        ("analyzeFor", "ANALYZE TABLE T COMPUTE STATISTICS FOR COLUMNS NULL"),
+        ("privilege", "GRANT UPDATE (NULL) ON T TO U"),
+        ("unpivotInValue", "DECLARE C CURSOR FOR SELECT V FROM T UNPIVOT (V FOR N IN (A, NULL))"),
+    ] {
+        let found = at(&["COMMON_PARSER=YES"], &sql(query));
+        assert!(found.len() == 1 && found[0].starts_with("NULL: a reserved word of PL/SQL"), "{node}, {query}: {found:?}");
+    }
+    for query in [
+        "INSERT INTO T (A) VALUES (NULL)",
+        "CREATE TABLE T (A NUMBER NULL)",
+        "UPDATE T SET A = NULL",
+        "ALTER TABLE T MODIFY (A NULL)",
+        "ALTER TABLE T MODIFY (A NUMBER NULL)",
+    ] {
+        none(at(&[], &sql(query)));
+    }
+    none(at(&["COMMON_PARSER=YES"], &sql("SELECT A INTO :X FROM T JOIN U USING (K, L)")));
     // A scalar subquery in VALUES and CASE are taken with COMMON_PARSER=YES only.
     let common = ["SQLCHECK=SEMANTICS", "COMMON_PARSER=YES"];
     none(at(&common, &with("INSERT INTO EMP (ENAME) VALUES ((SELECT EMP.JOB FROM DUAL@FAR))")));
