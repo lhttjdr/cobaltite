@@ -391,11 +391,7 @@ impl Resolver<'_> {
             self.data(first, &qualifiers[1..], None);
             return true;
         }
-        // 8.0 has the level of 9.0, so the product tells it.
-        let version = self.rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:"));
-        let before_9_0 = version.is_some_and(|v| cobaltite_rules::micro_focus_product_before(v, "9.0"))
-            || self.rules.level_of_micro_focus().is_some_and(|l| l < 22);
-        if !pointer && before_9_0 {
+        if !pointer && !self.rules.mf_has_qualification_with_colons() {
             let text = format!("{}: qualification with :: came with 9.0, level 22 (Cumulative Changes 10.0, p. 22)", text_of(node));
             self.issues.push(Issue { id: ids::QUALIFICATION_LEVEL, certainty: Certainty::Sure, text, node: node.clone() });
         }

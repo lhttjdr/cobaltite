@@ -84,7 +84,7 @@ crates/cobaltite-semantics/src/build.rs	syntax split at ':'	4
 crates/cobaltite-semantics/src/constant_expressions.rs	is_micro_focus	3
 crates/cobaltite-semantics/src/line_endings.rs	is_gnucobol	1
 crates/cobaltite-semantics/src/line_endings.rs	is_micro_focus	1
-crates/cobaltite-semantics/src/resolve.rs	level_of_micro_focus	3
+crates/cobaltite-semantics/src/resolve.rs	level_of_micro_focus	2
 crates/cobaltite-semantics/src/resolve.rs	name of a dialect compared	2
 crates/cobaltite-semantics/src/resolve.rs	syntax split at ':'	1
 crates/cobaltite-semantics/src/storage.rs	mf_level	1
