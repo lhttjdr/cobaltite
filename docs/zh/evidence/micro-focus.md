@@ -207,6 +207,18 @@
 
 - Object COBOL 4.1 和 Net Express 3.x、4.0 的图，以及 Net Express 5.0 的书都得不到。
 
+<a id="mf-oo-private-same-name"></a>
+
+## Micro Focus：与超类的 PRIVATE 方法同名的方法
+
+对于子类的对象，超类中的 `INVOKE SELF` 执行两个方法中的哪一个，没有页面说明（2026-12-27）。结论：[unspecified-behaviour.md](../unspecified-behaviour.md#已登记的点) 的点 UDT058。
+
+- `METHOD-ID`（HRLHLHPDFX06）：`PRIVATE` 方法 "may be invoked only from within the containing class"；没有 `OVERRIDE` 时 "no inherited method may have the same name"。它没有说明 `PRIVATE` 方法是否被继承。
+- 托管 COBOL，Visual COBOL 12.0："private methods can be called only from other methods within the same type"（访问修饰符，k9VLM2C8h_uoyUoj037N2Q）；"Methods are virtual by default"、"An abstract method cannot be private" 和 "You can override only virtual methods"（方法，L~sgAzfTLui2B4yRxcgBDA）。两页都没有这种情况。
+- 本机 OO COBOL："A subclass always inherits all the methods of its superclass, which it can override"（Server Express 2.0 的 opglos）。那里的私有方法只是一种约定，"only intended for use from inside the object or from its subclasses"（opobmu）；Server Express 4.0 SP2 的 opobmu、opclin、opclap 和 opcclw 都不知道 `METHOD-ID` 的 `PRIVATE` 一词。
+- Enterprise Developer 和 Visual COBOL 5.0 至 11.0 的编译消息：关于 `ABSTRACT`、`OVERRIDE`、`REDEFINE` 和继承方法的消息（COBCH0870 至 0872、0952 至 0956、1417 至 1419、1731、1758 至 1760）没有提到 `PRIVATE` 方法与子类中同名的方法。
+- 用英文、日文和中文的网络搜索（Bing、Yahoo! JAPAN）只找到消息列表、IBM 的页面和这些手册的副本。DuckDuckGo 和 Google 没有给浏览器返回结果。
+
 <a id="mf-oo-nilobject-storingobjects"></a>
 
 ## Micro Focus：NilObject 的 storingObjects

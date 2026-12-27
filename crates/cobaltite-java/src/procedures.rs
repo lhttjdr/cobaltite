@@ -60,10 +60,10 @@ pub(crate) enum Jump {
 
 impl Translator<'_> {
     pub fn find_units(&mut self) {
-        let Some(division) = self.program.named(&["procedureDivision"]).into_iter().next()
-        else {
-            return;
-        };
+        let division = self.program.named(&["procedureDivision"]).into_iter().next();
+        // [MF] An ABSTRACT method can be without one (HRLHLHPDFX06): it does nothing, and is one empty unit.
+        let is_method = matches!(self.ir.unit, cobaltite_ir::Unit::Method(_));
+        let Some(division) = division.or_else(|| is_method.then(|| self.program.node.clone())) else { return };
         ["main", "run", "start", "perform", "execute", "enterAt"].iter().for_each(|m| self.fields.methods.reserve(m));
         if self.files_of(self.id) {
             self.fields.methods.reserve("closeFiles");

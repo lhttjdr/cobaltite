@@ -299,6 +299,17 @@ fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<A
     if !errors.is_empty() {
         return Err(errors);
     }
+    // [MF OO COBOL] What only all classes of the run together tell, as `run` refuses it or warns of it.
+    let faults = ir::check_classes(&lowered);
+    for (k, notice) in faults.notices {
+        let file = options.files.get(k).cloned().unwrap_or_default();
+        if !accepted.iter().any(|(f, a)| *f == file && a.code == notice.code) {
+            accepted.push((file, notice));
+        }
+    }
+    if !faults.errors.is_empty() {
+        return Err(faults.errors.into_iter().map(|(_, e)| e).collect());
+    }
     let mut programs = Vec::new();
     // The source file of each program.
     let mut sources = Vec::new();

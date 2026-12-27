@@ -4343,7 +4343,7 @@ fn is_within(programs: &[Program], i: usize, outer: usize) -> bool {
 fn unit_meta(p: &Program) -> UnitMeta {
     match &p.unit {
         Unit::Program => UnitMeta::Program,
-        Unit::Class { name, parent, word, extends, initializes, with_data, is_abstract } => {
+        Unit::Class { name, parent, word, extends, initializes, with_data, is_abstract, .. } => {
             UnitMeta::Class { name: name.clone(), parent: parent.clone(), word: word.clone(), extends: extends.clone(), initializes: *initializes, with_data: *with_data, is_abstract: *is_abstract }
         }
         Unit::Factory => UnitMeta::Factory,
