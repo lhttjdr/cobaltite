@@ -189,4 +189,7 @@ fn names_upper_case_without_preservecase_hrcdrhcdirc9() {
     assert!(lowered_as(&fixed("", data, "    JSON GENERATE D FROM Grp"), SourceFormat::FIXED).is_ok());
     let errors = lowered_as(&fixed("NOPRESERVECASE", "01 Fred PIC 9 PROPERTY.", "    DISPLAY Fred"), SourceFormat::FIXED).map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("not supported: PROPERTY with NOPRESERVECASE")), "{errors:?}");
+    // AS gives the external name, which the page does not make upper case ("PROPERTY without AS").
+    let with_as = fixed("NOPRESERVECASE", "01 Fred PIC 9 VALUE 7 PROPERTY AS 'Fred'.", "    DISPLAY Fred");
+    assert_eq!(shown(lowered_as(&with_as, SourceFormat::FIXED)), "7\n");
 }

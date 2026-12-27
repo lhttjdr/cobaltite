@@ -210,9 +210,9 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
   - `run` 在实参较少的 `CALL` 发生时拒绝，因为页面此时要求 `PARAMCOUNTCHECK`。
   - 有 `LINKAGE SECTION` 的主程序也需要 `PARAMCOUNTCHECK`；`run` 只在其 `USING` 的参数得不到存储时于运行开始前拒绝。由 `COMMAND-LINE-LINKAGE` 或描述的 `parm` 和 `parameters` 给出的参数、没有 `USING` 的 `LINKAGE SECTION`，以及由运行给出 EIB 和 COMMAREA 的 CICS 程序，都照常运行。
   - Java 和编译后的程序不检查实参个数，所以带 `NOPARAMCOUNTCHECK` 且有参数的程序在翻译时拒绝（编译后的程序也包括 CICS 程序）。
-- `NOPRESERVECASE`（HRCDRHCDIRC9；ED 2.1 HRLHLHPDFC0G）：`XML GENERATE` 写出的数据名为大写，“如 COBOL 通常所做”；`NAME OF` 给出的名字保持原样。`$SET` 可以在任何地方写它，但这里只在程序之间。到 2.3 为止它是默认值（2.1 到 2.3 的 HRCDRHCDIRC9；`MF:16`、`MF:17`），所以在这些版本中不给出 `PRESERVECASE` 时 `PROPERTY` 被拒绝；2.3 Update 1 起默认为 `PRESERVECASE`（测试 `preservecase_default_until_2_3_hrcdrhcdirc9`）。
+- `NOPRESERVECASE`（HRCDRHCDIRC9；ED 2.1 HRLHLHPDFC0G）：`XML GENERATE` 写出的数据名为大写，“如 COBOL 通常所做”；`NAME OF` 给出的名字保持原样。`$SET` 可以在任何地方写它，但这里只在程序之间。到 2.3 为止它是默认值（2.1 到 2.3 的 HRCDRHCDIRC9；`MF:16`、`MF:17`），所以在这些版本中不给出 `PRESERVECASE` 时，不带 `AS` 的 `PROPERTY` 被拒绝；2.3 Update 1 起默认为 `PRESERVECASE`（测试 `preservecase_default_until_2_3_hrcdrhcdirc9`）。
   - 有它时拒绝 `JSON GENERATE`，因为页面只提到 `XML GENERATE`。
-  - 有它时拒绝 `PROPERTY`，因为页面此时把属性的外部名变为大写，这里没有这样做。
+  - 有它时拒绝不带 `AS` 的 `PROPERTY`，因为页面此时把属性的外部名变为大写，这里没有这样做。带 `AS` 时由字面量给出外部名（GUID-AD6B1202），所以接受。
 - 程序中的 `LITVAL-SIZE`（“$SET：任意”，HRCDRHCDIR47）以该页面为理由拒绝，因为这里程序的设置是程序之前的设置；在程序之间接受。
 - `DBSPACE"MIXED"`（2J）自 T0228 起接受（从 2.3 Update 1 起），见“Micro Focus 的国家字符和 DBCS 数据项”。`RWHARDPAGE` 自 T0217 起接受，见“报表的页和 Initial 指令”；`DIRECTIVES-IN-COMMENTS` 自 T0226 起接受，见“注释行中的指令”；`SPZERO`（64）自 T0232 起接受，见“SPZERO”。
 - 测试：options.rs 中的 `micro_focus_run_time_refusals_t0205` 和 mf_directives.rs 的各行；interp 的 micro_focus.rs 中的 `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a`、`comp_packed_hrcdrhcdir1z`、`symbolic_characters_from_zero_hrcdrhcdir6w`、`parameter_count_check_hrcdrhcdir51` 和 `names_upper_case_without_preservecase_hrcdrhcdirc9`，以及 micro_focus_probes.rs 的 PROBE14；cobaltite-java 的 micro_focus.rs 中的 `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a` 和 `parameter_count_check_off_hrcdrhcdir51`；cobaltite-cli 的 compile.rs 中的 `parameter_count_check_off_is_not_supported` 和程序 `division-undefined-mf.cbl`。

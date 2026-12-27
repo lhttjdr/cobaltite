@@ -1707,9 +1707,10 @@ impl DataBuilder<'_> {
             }
         }
         // NOPRESERVECASE of Micro Focus: the external name of a PROPERTY without AS is then upper case (HRCDRHCDIRC9),
-        // which the names of properties here do not follow.
+        // which the names of properties here do not follow. With AS its literal is the external name, as written: the page
+        // names only "the name of a PROPERTY specified without an AS clause".
         if !self.p.settings.preserves_case {
-            if let Some(c) = clause("propertyClause") {
+            if let Some(c) = clause("propertyClause").filter(|c| !c.children().iter().any(|t| t.is_node_named("literal"))) {
                 self.p.refused.push((c, "not supported: PROPERTY with NOPRESERVECASE, as the external name of the property, \
                     which is then upper case, is not made so here (HRCDRHCDIRC9)".to_string()));
             }
