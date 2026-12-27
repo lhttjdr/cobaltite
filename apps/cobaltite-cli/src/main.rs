@@ -313,12 +313,12 @@ Options for all commands:
                                    RM (RM/COBOL), TANDEM (HP NonStop) and ISO.
                                    Some have versions, the latest being the
                                    default: ISO:1985, :2002, :2014, :2023,
-                                   IBM:4.2 to IBM:6.4, MF:1 to MF:22 (the
+                                   IBM:4.2 to IBM:6.4, MF:LEVEL-1 to MF:LEVEL-22 (the
                                    levels of MFLEVEL) and FUJITSU:10.2 to :13.
                                    A version has the storage rules of its
                                    dialect only where its storage pages were
-                                   read (MF:2.1 to MF:2.3U2, MF:11.0,
-                                   MF:12.0, IBM:6.4, FUJITSU:10.2); others
+                                   read (MF:VC-2.1 to MF:VC-2.3-U2, MF:VC-11.0,
+                                   MF:VC-12.0, IBM:6.4, FUJITSU:10.2); others
                                    need --rules, and check warns.
                                    The command dialects lists them.
   --rules <names>                  Rules to use instead of those of the
@@ -769,6 +769,9 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                 has_syntax = true;
                 named_dialect = v.clone();
                 o.syntax = Dialect::from_name(v.strip_suffix("64").unwrap_or(&v)).ok_or_else(|| {
+                    if let Some(now) = Dialect::renamed(&v) {
+                        return format!("Unknown dialect: {v}. It is now called {now}.");
+                    }
                     let known = cobaltite_parser::DIALECTS.iter().flat_map(|d| d.all_versions()).map(|d| d.full_name());
                     let known: Vec<String> = known.collect();
                     format!("Unknown dialect: {v} (use {}).", known.join(", "))
@@ -784,7 +787,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                     "ISO:1985" => Some(cobaltite_semantics::Dialect::Iso1985),
                     "RM" => Some(cobaltite_semantics::Dialect::Rm),
                     other if other.ends_with("64") => return Err(format!("Unknown dialect: {v}.")),
-                    // A version, as MF:2.3U2, has the storage rules of its dialect only where they are known to hold
+                    // A version, as MF:VC-2.3-U2, has the storage rules of its dialect only where they are known to hold
                     // there (cobaltite_rules::STORAGE_CHECKED: the pages were read); Rules::with_syntax then gives what
                     // differs at that version. Any other version, and ISO after 1985, has none: --rules gives them.
                     _ if !cobaltite_rules::storage_checked(&o.syntax.full_name()) => None,
@@ -892,7 +895,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     o.syntax = o.syntax.with_rules(&o.rules)?.with_pro_cobol(pro_cobol)?.with_open_esql(o.sql == Some(Precompiler::OpenEsql));
     // Where the files of directives are depends on the version, and none is not the latest there, as in a project.
     let rules_of_files = o.rules.with_syntax(&named_dialect);
-    // The version of --dialect, as MF:12, counts for the options in the source and the functions.
+    // The version of --dialect, as MF:LEVEL-12, counts for the options in the source and the functions.
     o.rules = o.rules.with_syntax(&o.syntax.full_name());
     if o.syntax.name == "MF" && o.project.is_none() {
         let current = std::env::current_dir().map_err(|e| e.to_string())?;
@@ -1520,7 +1523,7 @@ fn storage_unknown(o: &Options) -> String {
 }
 
 /// Why the storage rules of `--dialect` are not known at its version, where it is a version of a dialect with built-in
-/// ones (MF:12, IBM:6.2): check warns and goes on with those (T0415). None for other dialects, which have no versions
+/// ones (MF:LEVEL-12, IBM:6.2): check warns and goes on with those (T0415). None for other dialects, which have no versions
 /// of storage rules to check, and with --rules.
 fn unchecked_storage(o: &Options) -> Option<String> {
     let versioned = o.syntax.version.is_some() && matches!(o.syntax.name, "MF" | "IBM" | "FUJITSU");
@@ -2042,7 +2045,7 @@ fn cmd_dialects(o: &Options) -> ExitCode {
     }
     eprintln!("{} files, {} failed to parse. Places with syntax which the dialect does not have:", files.len(), failed);
     for (d, n) in dialects.iter().zip(&lacking) {
-        eprintln!("{:>8}  {:<8} {}", n, d.full_name(), d.full_title());
+        eprintln!("{:>8}  {:<13} {}", n, d.full_name(), d.full_title());
     }
     if failed > 0 { ExitCode::from(1) } else { ExitCode::SUCCESS }
 }

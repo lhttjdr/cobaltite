@@ -57,7 +57,7 @@ writes `our-mf.toml`:
 ```toml
 format = 1
 name = "our-mf"
-syntax = "MF:12"                 # for strict mode
+syntax = "MF:LEVEL-12"                 # for strict mode
 extends = ["MF", "ibmcomp.toml"] # later ones win
 
 [storage]
@@ -192,7 +192,7 @@ known. What is different then depends on them. So no rule needs code of its own 
 ### Releases of compilers
 
 Which releases of a compiler are told apart is data too: one file for each vendor in
-[releases](../../crates/cobaltite-rules/releases). `--dialect MF:2.3U2` takes its names from there, and so do the marks of the grammars.
+[releases](../../crates/cobaltite-rules/releases). `--dialect MF:VC-2.3-U2` takes its names from there, and so do the marks of the grammars.
 A new release of a level which is there already needs only a few lines there. Two things also need a change of Rust:
 
 - a new table of reserved words also goes into the list of `apps/cobaltite-lsp/src/words.rs`, by hand;
@@ -200,8 +200,8 @@ A new release of a level which is there already needs only a few lines there. Tw
   (`MF_LEVELS`, `MF_LEVELS_16_TO_19`), and into the lists of `src/options/dump.rs`.
 
 ```toml
-[release."2.3U2"]
-parent = "2.3U1"
+[release."VC-2.3-U2"]
+parent = "VC-2.3-U1"
 level = 18
 words = "3.0"
 title = "Visual COBOL and Enterprise Developer 2.3 Update 2"
@@ -213,13 +213,14 @@ title = "Visual COBOL and Enterprise Developer 2.3 Update 2"
 | `level` | its level of `MFLEVEL` (HRCDRHCDIR4E) |
 | `words` | its table of reserved words, a file of `words/mf`; a release with a `level` needs one |
 | `title` | the product, as messages name it |
-| `stands-for` | only another name for that release, the last one of its level: `MF:18` is `MF:2.3U2`, and what holds since 2.3 holds for it |
+| `stands-for` | only another name for that release, the last one of its level: `MF:LEVEL-18` is `MF:VC-2.3-U2`, and what holds since 2.3 holds for it |
+| `was` | the name which the release had before. It is not taken: the message on it says the new one |
 
 - The parents, not the numbers, tell what came before: Net Express and Server Express both come from Object COBOL 4.1.
 - `latest` at the top is what `MF` alone means.
 - These are errors, with their line (`tests/releases.rs`): an unknown key, a parent which is not above, a name given
-  twice, a `vendor` which is not the name of the file, a `level` without `words`, and a `stands-for` which is not
-  the last release of its level.
+  twice, a `vendor` which is not the name of the file, a `level` without `words`, a `was` which is a name of another
+  release, and a `stands-for` which is not the last release of its level.
 
 Two tests watch over what differs by release:
 
@@ -603,7 +604,7 @@ Twelve rules have values which are only for Micro Focus:
   - `NOTRUNC` binary items, `COMP-5` and `COMP-X` keep the whole result while it fits their bytes (163 in the
     table of e_tGrNvvqQi1SuyfwFUsHw; gor1gbCfj_mv7KpGDb7mTQ, HRLHLHCLANU943). Beyond the bytes it is undefined
     ("ADD 250" in the same table, from Net Express 5.0 on). Net Express 3.0 to 4.0 show 7, the byte which fits, so
-    `--dialect MF:NE3.0`, `MF:NE3.1` and `MF:NE4.0` keep the bytes of `NOTRUNC` binary items (`size-error-bytes =
+    `--dialect MF:NE-3.0`, `MF:NE-3.1` and `MF:NE-4.0` keep the bytes of `NOTRUNC` binary items (`size-error-bytes =
     "notrunc-cut"`). The page names `NOTRUNC` `COMP` only, and no page of those versions covers `COMP-5` or `COMP-X`
     beyond their bytes, so those stay refused there.
   - No page gives the value of a floating-point target whose number does not fit; computing with `COMP-1` and
@@ -687,7 +688,7 @@ display-numbers = "digits-and-sign"
 display-comp-5 = "as-described"
 ```
 
-Up to level 12 (`syntax = "MF:12"`) the communication module is there without it; for a program of a later level which needs it, add `communication = "standard"`.
+Up to level 12 (`syntax = "MF:LEVEL-12"`) the communication module is there without it; for a program of a later level which needs it, add `communication = "standard"`.
 
 ### The double-byte environment of Micro Focus
 

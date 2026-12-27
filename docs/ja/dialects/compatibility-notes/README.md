@@ -12,7 +12,7 @@
 
 ## 注 2：Micro Focus のレベルとバージョン
 
-番号は指令 `MFLEVEL`（11.0 からは `LANGLEVEL`）のレベルです：10 は COBOL 3.2、11 は Net Express 3.0、12 は Net Express 4.0 から 5.1 と Server Express 4.0 から 5.1、13 から 18 は Net Express 5.1 WrapPack 2 から Visual COBOL と Enterprise Developer 2.2 Update 2、19 はその 3.0 と 4.0、20 は 5.0、21 は 6.0 と 7.0、22 は 8.0 と 9.0、23 は 10.0、24 は 11.0 です（2.2 Update 2 と 11.0 の HRCDRHCDIR4E）。Server Express 2.0、2.2 SP1 と Net Express 3.1 は、予約語の表の最高のレベルである 11 です。自分の表を持つ製品はそれぞれ一つのバージョン（`MF:NE4.0`）で、製品のあるレベルはその最新の製品を指します（`MF:12` は `MF:NE5.1`）。製品のないレベル（`MF:5` など）は最も近い製品の表を使います。すべて [dialect-versions.md](../dialect-versions.md) にあります。12.0 は新しいレベルを加えていません（Cumulative Changes 12.0）。
+番号は指令 `MFLEVEL`（11.0 からは `LANGLEVEL`）のレベルです：10 は COBOL 3.2、11 は Net Express 3.0、12 は Net Express 4.0 から 5.1 と Server Express 4.0 から 5.1、13 から 18 は Net Express 5.1 WrapPack 2 から Visual COBOL と Enterprise Developer 2.2 Update 2、19 はその 3.0 と 4.0、20 は 5.0、21 は 6.0 と 7.0、22 は 8.0 と 9.0、23 は 10.0、24 は 11.0 です（2.2 Update 2 と 11.0 の HRCDRHCDIR4E）。Server Express 2.0、2.2 SP1 と Net Express 3.1 は、予約語の表の最高のレベルである 11 です。自分の表を持つ製品はそれぞれ一つのバージョン（`MF:NE-4.0`）で、製品のあるレベルはその最新の製品を指します（`MF:LEVEL-12` は `MF:NE-5.1`）。製品のないレベル（`MF:LEVEL-5` など）は最も近い製品の表を使います。すべて [dialect-versions.md](../dialect-versions.md) にあります。12.0 は新しいレベルを加えていません（Cumulative Changes 12.0）。
 
 - [Micro Focus：言語リファレンスと構文図](diagrams.md#micro-focus言語リファレンスと構文図)
 - [IBM Enterprise COBOL：言語リファレンスと構文図](diagrams.md#ibm-enterprise-cobol言語リファレンスと構文図)

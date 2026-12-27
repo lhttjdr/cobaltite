@@ -7,7 +7,7 @@ icons: ANS85 | the mark of GUID-FF194F09 on the in-line PERFORM
 note: by the rules of the page, each literal is a numeric literal.
 note: 12.0 draws UNTIL { condition-1 | EXIT }, EXIT alone boxed ROCKET ENT, where the Japanese image of 11.0 boxes UNTIL EXIT MF; and UNTIL { condition-3 | EXIT } after BY of VARYING, which 9.0 has (GUID-0A827FF0) and 10.0 not. The page marks the in-line PERFORM ANSI 85.
 note: "If the TEST phrase is specified, the EXIT phrase must not be specified" (syntax rules of the page): sentences with both are refused.
-known: PERFORM VARYING ID2 FROM ID3 BY ID4 UNTIL EXIT DISPLAY "S1" END-PERFORM | MF:22 flagged (sourced) | the PERFORM of JVM COBOL of 9.0, level 22, has it (GUID-0A827FF0), though the image of this format in 9.0 does not draw it
+known: PERFORM VARYING ID2 FROM ID3 BY ID4 UNTIL EXIT DISPLAY "S1" END-PERFORM | MF:LEVEL-22 flagged (sourced) | the PERFORM of JVM COBOL of 9.0, level 22, has it (GUID-0A827FF0), though the image of this format in 9.0 does not draw it
 ---
 PERFORM
 [ { identifier-1 | numeric-literal-1 } TIMES

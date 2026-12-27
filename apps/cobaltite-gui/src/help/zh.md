@@ -13,9 +13,9 @@ exclude = ["src/old/**"]
 
 [source]
 format = "fixed"       # fixed、free、variable、tandem 或 auto
-dialect = "ibm"        # 采用哪种存储规则：ibm、mf、fujitsu、fujitsu64、hitachi、hitachi64、gc、iso:1985；带版本时（如 "MF:2.3U2"）等同于该方言加 syntax = "MF:2.3U2"
+dialect = "ibm"        # 采用哪种存储规则：ibm、mf、fujitsu、fujitsu64、hitachi、hitachi64、gc、iso:1985；带版本时（如 "MF:VC-2.3-U2"）等同于该方言加 syntax = "MF:VC-2.3-U2"
 strict = false         # true：对该编译器不支持的语法给出警告
-syntax = ""            # strict 所用的方言与上面的 dialect 不同时填写：ISO:1985、IBM:6.2、MF:12、ACU 等
+syntax = ""            # strict 所用的方言与上面的 dialect 不同时填写：ISO:1985、IBM:6.2、MF:LEVEL-12、ACU 等
 directives = []        # 仅用于 dialect = "mf"：与其命令行相同的指令，例如 ["IBMCOMP", "USE\"proj\""]
 sql = "none"           # SQL 预编译器：none、oracle、db2、hirdb 或 openesql
 precompiler-options = []  # 仅用于 sql = "oracle"：与其命令行相同的选项，例如 ["MODE=ANSI"]

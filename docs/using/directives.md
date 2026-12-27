@@ -27,7 +27,7 @@ Related: [effects of the directives](../dialects/compatibility/option-effects.md
 | `not supported: COBDIR has several paths, …, and there is …, but no page tells whether the file of directives … is looked for in each of them …` | `USE` or `DIRECTIVES` names a file which is only in a folder of the list | [Put the file in the current folder, or give its whole path](#cobdir-with-several-folders) |
 | `not supported: … is there, but no version of Micro Focus is set, and up to 2.2 Update 1 the compiler looks for cobol.dir in the folder of COBDIR itself, later in its folder etc …` | `cobol.dir` is in the folder of `COBDIR` itself, where older compilers look, and no version is set | [Set the version](#cobol-dir-and-cobopt-by-version) |
 | `not supported: … is there, but no page was found which tells whether this version looks for cobol.dir in the folder of COBDIR itself or in its folder etc: …` | The version is one whose manual was not found | [Put the file in the current folder](#cobol-dir-and-cobopt-by-version) |
-| `not supported: … is there, but the page of 2.3 tells that cobol.dir is looked for in the folder of COBDIR itself, but those of 2.2 Update 2 and 2.3 Update 1 in its folder etc …` | `MF:2.3` is set, and a `cobol.dir` is in `etc` | [Put the file which counts in the current folder](#cobol-dir-and-cobopt-by-version) |
+| `not supported: … is there, but the page of 2.3 tells that cobol.dir is looked for in the folder of COBDIR itself, but those of 2.2 Update 2 and 2.3 Update 1 in its folder etc …` | `MF:VC-2.3` is set, and a `cobol.dir` is in `etc` | [Put the file which counts in the current folder](#cobol-dir-and-cobopt-by-version) |
 | `not supported: … is there, but no version of Micro Focus is set, and COBOL 3.2 reads cobopt in the folder of COBDIR itself, Server Express 4.0 SP2 and later ones in its folder etc …` | `cobopt` is in the folder of `COBDIR` itself, for UNIX, and no version is set | [Set the version](#cobol-dir-and-cobopt-by-version) |
 | `not supported: … is there, but no page was found which tells whether this version reads cobopt in the folder of COBDIR itself or in its folder etc: …` | The version is one whose manual was not found, for UNIX | [Give the file with `COBOPT`](#cobol-dir-and-cobopt-by-version) |
 | `not supported: … gives directives for …, but neither it nor one in a folder above is marked @root …` | `directives.mf` has directives for the source, and no file on the way up has `@root` | [Write `@root` in the uppermost one](#directives-mf) |
@@ -108,7 +108,7 @@ This program is refused, as `SSRANGE"3"` came after 2.3 Update 2:
 ```
 
 ```
-cobaltite run --dialect MF:2.3U2 PART.cbl
+cobaltite run --dialect MF:VC-2.3-U2 PART.cbl
 ```
 
 - **If your compiler takes the value,** the version is set too low. Set the one which you use, in `cobaltite.toml` or on the command line:
@@ -118,13 +118,13 @@ cobaltite run --dialect MF:2.3U2 PART.cbl
 sources = ["."]
 
 [source]
-dialect = "MF:3.0"
+dialect = "MF:VC-3.0"
 rules = ["MF"]
 ```
 
 ```
 cobaltite run --project . PART.cbl
-cobaltite run --dialect MF:3.0 --rules MF PART.cbl
+cobaltite run --dialect MF:VC-3.0 --rules MF PART.cbl
 ```
 
   `rules = ["MF"]` and `--rules MF` name the storage rules, for which `run` asks at every version whose storage pages were not read, such as 3.0, 4.0 and 5.0. They are those of the dialect.
@@ -139,7 +139,7 @@ cobaltite run --dialect MF:3.0 --rules MF PART.cbl
 - **For `SSRANGE"2"` and `COMP-6"3"` in an earlier version** no page tells whether the compiler has the value. Cobaltite does the same with `SSRANGE"2"` as with `SSRANGE`, and nothing with `COMP-6"3"`. So leave the value or the directive out, or accept the point for one command or for the project:
 
 ```
-cobaltite run --dialect MF:2.3U2 --unspecified UDI073=unguaranteed PART.cbl
+cobaltite run --dialect MF:VC-2.3-U2 --unspecified UDI073=unguaranteed PART.cbl
 ```
 
 ```toml
@@ -204,26 +204,26 @@ export COBDIR=/opt/app
 | 2.2 Update 2, 2.3 Update 1 and later | `$COBDIR/etc` | `$COBDIR/etc` |
 | Other versions before 2.1 | no page found: a file in either place is refused | the same up to Server Express 4.0 SP1 |
 
-Without a version, that of the latest counts, and a file in the other place is refused. So is a `cobol.dir` in `$COBDIR/etc` with `MF:2.3`, as the versions before and after 2.3 look there. With a file `/opt/microfocus/cobol.dir`, this is refused:
+Without a version, that of the latest counts, and a file in the other place is refused. So is a `cobol.dir` in `$COBDIR/etc` with `MF:VC-2.3`, as the versions before and after 2.3 look there. With a file `/opt/microfocus/cobol.dir`, this is refused:
 
 ```
 export COBDIR=/opt/microfocus
 cobaltite run --dialect MF HELLO.cbl
 ```
 
-- **Set the version**, here Server Express 5.0. In `cobaltite.toml` it is `dialect = "MF:SX5.0"` with `rules = ["MF"]` under `[source]`:
+- **Set the version**, here Server Express 5.0. In `cobaltite.toml` it is `dialect = "MF:SX-5.0"` with `rules = ["MF"]` under `[source]`:
 
 ```
-cobaltite run --dialect MF:SX5.0 --rules MF HELLO.cbl
+cobaltite run --dialect MF:SX-5.0 --rules MF HELLO.cbl
 ```
 
-- **For `MF:2.3`, and for a version whose page was not found,** put the `cobol.dir` which your compiler reads in the current folder, with `--project` in the folder of the project. Give `NOCOBOLDIR` only if it reads none: neither file is then read.
+- **For `MF:VC-2.3`, and for a version whose page was not found,** put the `cobol.dir` which your compiler reads in the current folder, with `--project` in the folder of the project. Give `NOCOBOLDIR` only if it reads none: neither file is then read.
 - **For a `cobopt` with a version whose page was not found,** first put the `cobol.dir` and the `cobsql.dir` which your compiler reads in the current folder, as they are no longer looked for in the old `COBDIR`. Then set `COBOPT` to the path of the `cobopt` which it reads, if it reads one, and `COBDIR` to a folder without these files. If `COBOPT` has options already, write them at the end of a copy of that file, and name the copy. Here `unix.toml` is [the rule file for UNIX](#pic-n-and-pic-g-without-dbcs):
 
 ```
 export COBOPT=/opt/microfocus/cobopt
 export COBDIR=/opt/empty
-cobaltite run --dialect MF:SX2.2 --rules unix.toml HELLO.cbl
+cobaltite run --dialect MF:SX-2.2 --rules unix.toml HELLO.cbl
 ```
 
 `COBOPT` has either options, as `-C TRUNC`, or the path of a file with such options, seen from the current folder, as `COBOPT=temp/options`. If there is no such file, Cobaltite says so and runs nothing.

@@ -32,7 +32,7 @@ pub use run::{point_of, Decided, FILE_RULES, POINTS, AdvancingNames, ByValue, Di
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Rules {
     pub name: String,
-    /// The dialect whose syntax it has, as the grammars name them: `MF:12`.
+    /// The dialect whose syntax it has, as the grammars name them: `MF:LEVEL-12`.
     pub syntax: Option<String>,
     /// The operating system the programs were compiled and executed on, where a compiler has other
     /// defaults for each, as Micro Focus has for DBCS (HRCDRHCDIR2I) and EOF-1A (GUID-F58A04C3).
@@ -573,9 +573,9 @@ pub fn built_in() -> impl Iterator<Item = (&'static str, &'static str)> {
 /// no one read the pages of the others. What needs INTLEVEL"4" up to level 17 is in [`Rules::with_syntax`]. FUJITSU.toml is
 /// the COBOL文法書 of NetCOBOL V10.2 (B1WD-1361-03Z0): 1.3.5, 5.4.12 and 5.4.15 there give its sizes and
 /// boundaries (BINARY 2, 4, 8 bytes; INDEX and POINTER 4; SYNCHRONIZED on 2 and 4 bytes, COMP-1 4, COMP-2 8).
-pub const STORAGE_CHECKED: &[&str] = &["MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:2.3U1", "MF:2.3U2", "MF:11.0", "MF:12.0", "IBM:6.4", "FUJITSU:10.2"];
+pub const STORAGE_CHECKED: &[&str] = &["MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:VC-11.0", "MF:VC-12.0", "IBM:6.4", "FUJITSU:10.2"];
 
-/// Whether the built-in storage rules of a dialect hold at the syntax `syntax`, a full name as `MF:2.3U2` (that of
+/// Whether the built-in storage rules of a dialect hold at the syntax `syntax`, a full name as `MF:VC-2.3-U2` (that of
 /// cobaltite_grammars, so a level is the product of the level): without a version they do, with one only where
 /// it is in [`STORAGE_CHECKED`].
 pub fn storage_checked(syntax: &str) -> bool {
@@ -604,10 +604,10 @@ pub fn storage_unchecked(why: &str) -> String {
 
 /// [MF] The products whose manuals give the bytes which fit for a size error of a NOTRUNC item without ON SIZE
 /// ERROR: see [`Rules::with_syntax`].
-const NET_EXPRESS_BYTES: [&str; 3] = ["NE3.0", "NE3.1", "NE4.0"];
+const NET_EXPRESS_BYTES: [&str; 3] = ["NE-3.0", "NE-3.1", "NE-4.0"];
 
 /// The level of `MFLEVEL` (`LANGLEVEL`) which a version of Micro Focus is: a level by its number, as `12` and as the
-/// marks of the grammars name it, or that of a product, as `NE4.0` (`releases/MF.toml`).
+/// marks of the grammars name it, or that of a product, as `NE-4.0` (`releases/MF.toml`).
 pub fn micro_focus_level(version: &str) -> Option<u32> {
     let all = releases::micro_focus();
     version.parse().ok().filter(|l| all.has_level(*l)).or_else(|| all.find(version)?.level)
@@ -620,7 +620,7 @@ pub fn micro_focus_product_before(version: &str, first: &str) -> bool {
 }
 
 impl Rules {
-    /// The level of MFLEVEL in `syntax`, as in `MF:12`, or that of its product, as `MF:NE4.0`;
+    /// The level of MFLEVEL in `syntax`, as in `MF:LEVEL-12`, or that of its product, as `MF:NE-4.0`;
     /// none for `MF` alone, which is the last level, and for the other dialects.
     pub fn mf_level(&self) -> Option<u8> {
         self.level_of_micro_focus().and_then(|l| l.try_into().ok())
@@ -636,7 +636,7 @@ impl Rules {
     /// [MF] Whether qualification with `::` is there, which came with 9.0, level 22 (Cumulative Changes 10.0, p. 22). 8.0 has that
     /// level too, so the product tells it.
     pub fn mf_has_qualification_with_colons(&self) -> bool {
-        !(self.level_of_micro_focus().is_some_and(|l| l < 22) || options::product_before(self, "9.0"))
+        !(self.level_of_micro_focus().is_some_and(|l| l < 22) || options::product_before(self, "VC-9.0"))
     }
 
     /// [MF] Whether bit data items and bit groups are those of Micro Focus: a picture and a group of up to 64 bits (HRLHLHPDF40G,
@@ -659,7 +659,7 @@ impl Rules {
     /// of Server Express 5.1, whose English original has separate ones, see docs/evidence/micro-focus.md#mf-perform-type-section-ends.
     pub fn mf_section_ends_with_its_last_paragraph(&self) -> bool {
         let Some(version) = self.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")) else { return false };
-        self.mf_level().is_some_and(|l| l < 12) || releases::micro_focus().meant(version).is_some_and(|r| matches!(r.name, "NE4.0" | "SX4.0SP1"))
+        self.mf_level().is_some_and(|l| l < 12) || releases::micro_focus().meant(version).is_some_and(|r| matches!(r.name, "NE-4.0" | "SX-4.0-SP1"))
     }
 
     /// [MF] Whether ODOSLIDE is on, with which a record cannot have boolean data items after a variable-length table, nor data after
@@ -688,7 +688,7 @@ impl Rules {
     pub fn mf_console_devices_disagree(&self) -> bool {
         let Some(version) = self.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")) else { return false };
         let all = releases::micro_focus();
-        all.meant(version).is_some_and(|r| r.name == "OC4.1" || all.descends(r.name, "SX2.0"))
+        all.meant(version).is_some_and(|r| r.name == "OC-4.1" || all.descends(r.name, "SX-2.0"))
     }
 
     /// [MF] The PICTURE of the item which the compiler makes for a word after ASSIGN TO which the program does not declare: PIC
@@ -708,9 +708,9 @@ impl Rules {
     pub fn assigned_word_is_file(&self) -> Option<&'static str> {
         let version = self.syntax.as_deref()?.strip_prefix("MF:")?;
         match releases::micro_focus().meant(version)?.name {
-            "2.3U1" => Some("Enterprise Developer 2.3 Update 1"),
-            "2.3U2" => Some("Visual COBOL and Enterprise Developer 2.3 Update 2"),
-            "6.0" => Some("Visual COBOL and Enterprise Developer 6.0"),
+            "VC-2.3-U1" => Some("Enterprise Developer 2.3 Update 1"),
+            "VC-2.3-U2" => Some("Visual COBOL and Enterprise Developer 2.3 Update 2"),
+            "VC-6.0" => Some("Visual COBOL and Enterprise Developer 6.0"),
             _ => None,
         }
     }
@@ -728,13 +728,13 @@ impl Rules {
         file::load(names, folder)
     }
 
-    /// The level of Micro Focus whose syntax these rules have, as `MF:12` (see [`Rules::with_syntax`]);
+    /// The level of Micro Focus whose syntax these rules have, as `MF:LEVEL-12` (see [`Rules::with_syntax`]);
     /// `None` without one, which is the last, or for another dialect.
     pub fn level_of_micro_focus(&self) -> Option<u32> {
         micro_focus_level(self.syntax.as_deref()?.strip_prefix("MF:")?)
     }
 
-    /// These rules with the version of `syntax`, as `--dialect MF:12` tells it, if they are for
+    /// These rules with the version of `syntax`, as `--dialect MF:LEVEL-12` tells it, if they are for
     /// the syntax of that dialect: the options in the source and the intrinsic functions depend
     /// on it. Otherwise, or without a version, they are left as they are.
     pub fn with_syntax(self: &Arc<Rules>, syntax: &str) -> Arc<Rules> {

@@ -41,7 +41,7 @@ The lines before `---` give `key: value`, one per line. `#` starts a comment lin
 | `select` | the SELECT entry of FN1, if not `SELECT FN1 ASSIGN TO "F1".`, as for a clause which needs an organization |
 | `icons` | the line of icons over the page, if a whole section belongs to other dialects |
 | `flag` | `none \| why`: `FLAG` is not checked, for a page drawn without the boxes and icons of the Language Reference (the JVM COBOL reference), whose `FLAG` the diagrams of the Language Reference check; no `icons` then |
-| `known` | `sentence \| check \| why`: a check which fails on purpose, and where that is written (docs/dialects/compatibility-notes/diagrams.md, a page). There can be more than one. With the check `refused`, every level must report the sentence, as a rule of the page forbids it, and nothing else is checked. A check `accepted` of a level of the spec, which that level fails, is a gap of the grammar unless it says why it need not be one: `MF:20 accepted (with OSVS)`, the syntax is there only with that directive, and the test checks that the level takes the sentence after `$SET OSVS`; `MF:19 accepted (slip)`, a slip of the drawing, or a sentence which only the drawing makes and which a rule or another page forbids, named in why. The coverage which the test prints counts both kinds (`Coverage` in `tests/diagrams.rs`). Likewise a check `flagged` of a level, which that level does not report, is a gap of strict mode unless it says why it need not be one: `MF:19 flagged (sourced)`, a page, a rule, an example or a list of changes of that level has the syntax, named in why; `MF:19 flagged (elsewhere)`, the analysis reports it, or the program cannot have it without a sentence which is reported. The strict mode which the test prints counts both kinds (`Strict` in `tests/diagrams.rs`). |
+| `known` | `sentence \| check \| why`: a check which fails on purpose, and where that is written (docs/dialects/compatibility-notes/diagrams.md, a page). There can be more than one. With the check `refused`, every level must report the sentence, as a rule of the page forbids it, and nothing else is checked. A check `accepted` of a level of the spec, which that level fails, is a gap of the grammar unless it says why it need not be one: `MF:LEVEL-20 accepted (with OSVS)`, the syntax is there only with that directive, and the test checks that the level takes the sentence after `$SET OSVS`; `MF:LEVEL-19 accepted (slip)`, a slip of the drawing, or a sentence which only the drawing makes and which a rule or another page forbids, named in why. The coverage which the test prints counts both kinds (`Coverage` in `tests/diagrams.rs`). Likewise a check `flagged` of a level, which that level does not report, is a gap of strict mode unless it says why it need not be one: `MF:LEVEL-19 flagged (sourced)`, a page, a rule, an example or a list of changes of that level has the syntax, named in why; `MF:LEVEL-19 flagged (elsewhere)`, the analysis reports it, or the program cannot have it without a sentence which is reported. The strict mode which the test prints counts both kinds (`Strict` in `tests/diagrams.rs`). |
 | `name` | `name \| text`: what the sentences write for a name of this diagram, in place of what `name_for` gives, where the page asks for a particular kind of it, as `function-name-1 \| CURRENT-DATE` |
 | `before` | `flagged \| why`: the syntax is new in the first version of the spec, so each level of the versions of the book before it (which no other file of the diagram has) must report each sentence; `accepted \| why`: the syntax is older than the page, so those levels must take each sentence. Levels which a version of the diagram has are left out, as versions share levels (Micro Focus 3.0 and 4.0 are 19), and strict mode goes by level. A sentence which, by `known:`, no level of the spec takes is left out too. With `by_level` of the book, each diagram which the first version does not have needs `before:` (Micro Focus: docs/dialects/compatibility-notes/strict-mode.md, note 4) |
 | `check` | `kind \| why`, for a diagram of a string which the program gives at run time: the sentences go to that check of the run time (`numval`, `numval-c`, `numval-f`, `control`; `CHECKS` in `tests/diagrams.rs`), which has to take each, but those which `known: sentence \| refused \| why` names. No `place`, `template`, `icons` or levels then. For `numval`, `numval-c` and `numval-f` the words are put together without spaces, `space` and `space-string` are a space, `digit` and `n` are `12` and `cs` is `$`; `numval-f` gives the value of the part before `E` with the exponent; for `control` they have a space between them |
@@ -51,8 +51,8 @@ The lines before `---` give `key: value`, one per line. `#` starts a comment lin
 
 The checks are named as the test prints them:
 
-- `MF:20 accepted`: Micro Focus takes it at that level;
-- `MF:19 flagged`: that level reports it, as its version of the diagram does not have it;
+- `MF:LEVEL-20 accepted`: Micro Focus takes it at that level;
+- `MF:LEVEL-19 flagged`: that level reports it, as its version of the diagram does not have it;
 - `FLAG"ANS85" flagged`, `FLAG"ANS85" not flagged`: what `FLAG` with `FLAGAS"S"` does.
 
 The levels are those of `LANGLEVEL` (HRCDRHCDIR4E of 11.0): 3.0 and 4.0 are 19, 5.0 is 20, 6.0
@@ -70,15 +70,15 @@ in `tests/diagrams.rs`), of which every picture was read against the specs:
 - 2.3U1 and 2.3U2 show, on most pages, the pictures of 2.3. Where they show a picture of 3.0
   instead, the spec of 3.0 names them and a `#` line says which page draws it; the `@2.1-2.3`
   file of the same diagram then stops at 2.3 or 2.3U1. The file names keep the versions they had.
-- Their sentences are checked at their levels: `MF:18` for 2.2U2 to 2.3U2, which stands for 2.3U2,
+- Their sentences are checked at their levels: `MF:LEVEL-18` for 2.2U2 to 2.3U2, which stands for 2.3U2,
   the latest product of level 18. What 2.3U1 or 2.3U2 draws and 2.3 does not has a mark of the
-  grammar that names the product (`MF<2.3U1`, `MF<2.3U2`); the test
-  `micro_focus_2_3_updates_by_product` of `tests/dialects.rs` checks that `MF:2.3` and `MF:2.2U2`
+  grammar that names the product (`MF<VC-2.3-U1`, `MF<VC-2.3-U2`); the test
+  `micro_focus_2_3_updates_by_product` of `tests/dialects.rs` checks that `MF:VC-2.3` and `MF:VC-2.2-U2`
   report it.
 - `by_level` and `before:` start at 2.1: a diagram which one of these versions lacks says
   `before:`, and its value is checked at the levels of 2.1 to 2.3U2 too.
 - Each level has its own `known:` lines; the levels of one reason stand in one line
-  (`MF:16,MF:17,MF:18,MF:19 flagged`).
+  (`MF:LEVEL-16,MF:LEVEL-17,MF:LEVEL-18,MF:LEVEL-19 flagged`).
 - The test prints, for each, how many families name it, how many begin with a later version and how
   many end before it (a family of 2.x only, as `HRLHLHDRMF03IMG` of 2.1 to 2.2U2, listed in
   `lists/old.tsv`), and fails if a family names versions before and after it but not it. Every picture
@@ -159,7 +159,7 @@ The test prints, for each list, how many of its diagrams are transcribed, and th
 versions, in the same format, checked by the test `diagrams_of_micro_focus_level_12` as a book of its own.
 
 - The id is the name of the picture in Net Express 5.1 WrapPack 1, as `lhpdfx03`; `page` is its page there.
-- The versions are `4.0SP2` (Server Express, `MF:SX4.0SP2`), `5.0` (`MF:NE5.0`) and `5.1` (`MF:NE5.1`).
+- The versions are `4.0SP2` (Server Express, `MF:SX-4.0-SP2`), `5.0` (`MF:NE-5.0`) and `5.1` (`MF:NE-5.1`).
 - `FLAG` is not checked: the specs of 3.0 in `mf/` have the same boxes.
 - `lists/mf12/level12.tsv` lists them. `lhpdf830` is left out, with the reason in
   docs/dialects/compatibility-notes/diagrams.md.

@@ -29,10 +29,10 @@ fn micro_focus_undefined_yagifm() {
 #[test]
 fn net_express_keeps_bytes_e_tgrnvvqqi1suyfwfushw() {
     let at = |syntax: &str| Rules::of(Dialect::MicroFocus).with_syntax(syntax).run.bytes_size_errors;
-    for old in ["MF:NE3.0", "MF:NE3.1", "MF:NE4.0"] {
+    for old in ["MF:NE-3.0", "MF:NE-3.1", "MF:NE-4.0"] {
         assert_eq!(at(old), Some(SizeErrors::NotruncCut), "{old}");
     }
-    for later in ["MF:NE5.0", "MF:SX4.0SP2", "MF:11.0", "MF:12"] {
+    for later in ["MF:NE-5.0", "MF:SX-4.0-SP2", "MF:VC-11.0", "MF:LEVEL-12"] {
         assert_eq!(at(later), Some(SizeErrors::Undefined), "{later}");
     }
 }

@@ -208,7 +208,7 @@ fn lists_of_reserved_words() {
     assert_eq!(editions("01 QUEUE PIC X.", "CONTINUE."), ["1985", "2002"]);
     assert_eq!(versions("IBM", "01 JSON PIC X.", "CONTINUE."), ["6.1", "6.2", "6.3", "6.4"]);
     // Net Express 4.0 (level 12) is the first which reserves it (`lrares`).
-    assert_eq!(versions("MF", "01 XML PIC X.", "CONTINUE.").first().unwrap(), "NE4.0");
+    assert_eq!(versions("MF", "01 XML PIC X.", "CONTINUE.").first().unwrap(), "NE-4.0");
 }
 
 /// Each version of Micro Focus reserves the words of the table of its product (`lrares` of
@@ -224,7 +224,7 @@ fn lists_of_reserved_words() {
 fn micro_focus_versions_of_reserved_words() {
     let all: Vec<Dialect> = Dialect::from_name("MF").unwrap().all_versions().collect();
     let names: Vec<&str> = all.iter().map(|d| d.version.unwrap()).collect();
-    assert_eq!(names.join(" "), "1 2 3 4 5 6 7 8 9 3.2 OC4.1 NE3.0 NE3.1 SX2.0 SX2.2 NE4.0 SX4.0SP1 SX4.0SP2 NE5.0 SX5.0 NE5.1 13 14 15 2.1 2.2 2.2U1 2.2U2 2.3 2.3U1 2.3U2 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0");
+    assert_eq!(names.join(" "), "LEVEL-1 LEVEL-2 LEVEL-3 LEVEL-4 LEVEL-5 LEVEL-6 LEVEL-7 LEVEL-8 LEVEL-9 COBOL-3.2 OC-4.1 NE-3.0 NE-3.1 SX-2.0 SX-2.2 NE-4.0 SX-4.0-SP1 SX-4.0-SP2 NE-5.0 SX-5.0 NE-5.1 LEVEL-13 LEVEL-14 LEVEL-15 VC-2.1 VC-2.2 VC-2.2-U1 VC-2.2-U2 VC-2.3 VC-2.3-U1 VC-2.3-U2 VC-3.0 VC-4.0 VC-5.0 VC-6.0 VC-7.0 VC-8.0 VC-9.0 VC-10.0 VC-11.0 VC-12.0");
     // The versions which reserve the word, with these directives from outside.
     let which = |word: &str, outside: &[&str]| {
         let directives = Directives { outside: outside.iter().map(|d| d.to_string()).collect(), ..Default::default() };
@@ -244,101 +244,101 @@ fn micro_focus_versions_of_reserved_words() {
     // FORMAT (MF7): Object COBOL 4.1, Net Express 3.0 and 4.0, Server Express 4.0 SP1; not Net Express 3.1 and Server
     // Express 2.0 and 2.2 SP1, whose tables are otherwise those of Net Express 3.0, nor Net Express
     // 5.0, 5.1 and Server Express 4.0 SP2, nor 2.1 on.
-    assert_eq!(which("FORMAT", &[]), format!("{} NE3.0 NE4.0 SX4.0SP1", span("7", "OC4.1")));
+    assert_eq!(which("FORMAT", &[]), format!("{} NE-3.0 NE-4.0 SX-4.0-SP1", span("LEVEL-7", "OC-4.1")));
     // INTRINSIC (MF12): Net Express 5.0 and 5.1 WrapPack 1 and Server Express 5.0; not Server Express 4.0 SP2, whose
     // table differs from theirs only in it, nor 2.1 on; 13 to 15 by that of Net Express 5.0.
-    assert_eq!(which("INTRINSIC", &[]), "NE5.0 SX5.0 NE5.1 13 14 15");
+    assert_eq!(which("INTRINSIC", &[]), "NE-5.0 SX-5.0 NE-5.1 LEVEL-13 LEVEL-14 LEVEL-15");
     // The words of screens: Object COBOL 4.1 (MF3), Server Express 4.0 SP2 and Net Express 5.0;
     // Net Express 3.0 to 4.0 have them only in their syntax, 2.1 to 5.0 as context-sensitive.
-    assert_eq!(which("AUTO", &[]), format!("{} SX4.0SP2 NE5.0 SX5.0 NE5.1 13 14 15", span("3", "OC4.1")));
+    assert_eq!(which("AUTO", &[]), format!("{} SX-4.0-SP2 NE-5.0 SX-5.0 NE-5.1 LEVEL-13 LEVEL-14 LEVEL-15", span("LEVEL-3", "OC-4.1")));
     // RECURSIVE (MF12): Net Express 4.0 to 5.1 and Server Express 4.0 SP1 and SP2, not 2.1 on.
-    assert_eq!(which("RECURSIVE", &[]), "NE4.0 SX4.0SP1 SX4.0SP2 NE5.0 SX5.0 NE5.1 13 14 15");
+    assert_eq!(which("RECURSIVE", &[]), "NE-4.0 SX-4.0-SP1 SX-4.0-SP2 NE-5.0 SX-5.0 NE-5.1 LEVEL-13 LEVEL-14 LEVEL-15");
     // FIXED (MF3): all tables up to 8.0; 9.0 on have it only as context-sensitive (HRLHLHARES04 of 9.0; the
     // Context-sensitive Words Tables of 10.0 to 12.0).
-    assert_eq!(which("FIXED", &[]), format!("{} 8.0", span("3", "7.0")));
+    assert_eq!(which("FIXED", &[]), format!("{} VC-8.0", span("LEVEL-3", "VC-7.0")));
     // POINTER-32 (MF22): 8.0 on.
-    assert_eq!(which("POINTER-32", &[]), "8.0 9.0 10.0 11.0 12.0");
+    assert_eq!(which("POINTER-32", &[]), "VC-8.0 VC-9.0 VC-10.0 VC-11.0 VC-12.0");
     // NAME (MF3): context-sensitive from 2.2 Update 2 on (HRLHLHARES04 of 2.2 Update 2 and 2.3).
-    assert_eq!(which("NAME", &[]), span("3", "2.2U1"));
+    assert_eq!(which("NAME", &[]), span("LEVEL-3", "VC-2.2-U1"));
     // The names of SQL types (MF1): Server Express 4.0 SP2, Net Express 5.0 and 5.1 and 2.1 to 5.0; from 6.0 on
     // context-sensitive. CHAR-VARYING with them: the context tables of 6.0 to 11.0 list every other
     // SQL type, and it is one (GUID-4F4D6B22 of 11.0).
     for word in ["BLOB", "CHAR-VARYING", "SQL"] {
-        assert_eq!(which(word, &[]), span("SX4.0SP2", "5.0"), "{word}");
+        assert_eq!(which(word, &[]), span("SX-4.0-SP2", "VC-5.0"), "{word}");
     }
     // Net Express 4.0 does not have these, Server Express 4.0 SP2 and Net Express 5.0 do.
     for word in ["END-XML", "EXTERNAL-FORM", "FUNCTION-POINTER", "GET", "IMPLEMENTS"] {
-        assert_eq!(which(word, &[]), span("SX4.0SP2", "12.0"), "{word}");
+        assert_eq!(which(word, &[]), span("SX-4.0-SP2", "VC-12.0"), "{word}");
     }
     // NESTED (MF12): from Server Express 4.0 SP1 on (lhares01 of the mirror of 4.0 SP1).
-    assert_eq!(which("NESTED", &[]), span("SX4.0SP1", "12.0"));
-    assert_eq!(which("XML", &[]), span("NE4.0", "12.0"));
-    assert_eq!(which("THREAD-LOCAL-STORAGE", &[]), span("NE3.0", "12.0"));
+    assert_eq!(which("NESTED", &[]), span("SX-4.0-SP1", "VC-12.0"));
+    assert_eq!(which("XML", &[]), span("NE-4.0", "VC-12.0"));
+    assert_eq!(which("THREAD-LOCAL-STORAGE", &[]), span("NE-3.0", "VC-12.0"));
     // 2.1 has no level above 15, which adds OBJECT-REFERENCE.
-    assert_eq!(which("OBJECT-REFERENCE", &[]), span("15", "12.0"));
+    assert_eq!(which("OBJECT-REFERENCE", &[]), span("LEVEL-15", "VC-12.0"));
     // The tables of 2.3 Update 1 on date JOINING back to 13 (HRLHLHARES01U005 of ED23U1, VC23U2), but 2.3 Update 1 is the
     // first which has it.
-    assert_eq!(which("JOINING", &[]), span("2.3U1", "12.0"));
+    assert_eq!(which("JOINING", &[]), span("VC-2.3-U1", "VC-12.0"));
     // The words added at 14 and 15 by the guides "Upgrading to Visual COBOL" of 2.0 and 10.0
     // (pp. 5 and 6): 14 and 15 have them from these lists, 2.1 to 2.3 not (2.3 Update 1 on do), as their own tables
     // have BIT and BOOLEAN only for ISO 2002, GROUP-USAGE not at all and DATA-POINTER as
     // context-sensitive (HRLHLHARES04), as later tables have it too.
     for word in ["BIT", "BOOLEAN", "GROUP-USAGE"] {
-        assert_eq!(which(word, &[]), format!("14 15 {}", span("2.3U1", "12.0")), "{word}");
+        assert_eq!(which(word, &[]), format!("LEVEL-14 LEVEL-15 {}", span("VC-2.3-U1", "VC-12.0")), "{word}");
     }
-    assert_eq!(which("DATA-POINTER", &[]), "15");
+    assert_eq!(which("DATA-POINTER", &[]), "LEVEL-15");
     // And those added at 16 (Visual COBOL R4): the tables of 2.1 to 2.3, with no column above
     // MF15, list five of them with no mark (HRLHLHARES01U005).
     for word in ["ATTRIBUTES", "ENCODING", "NAMESPACE", "NAMESPACE-PREFIX", "XML-DECLARATION"] {
-        assert_eq!(which(word, &[]), span("2.1", "5.0"), "{word}");
+        assert_eq!(which(word, &[]), span("VC-2.1", "VC-5.0"), "{word}");
     }
     // The English tables of 10.0 to 12.0 (Reserved Words Table: ts_AAzlpNLhEtIU66aNXAg of 10.0,
     // FS3BfOSjm3z70o3SWTOicQ of 11.0, jutqn6Ry1JwIvl3NwdEOsg of 12.0) have VALIDATING at 16 again, and these
     // at their levels, which the tables of 6.0 to 9.0 have as context-sensitive or not at all: 10.0 those
     // of its new level 23 and before (release notes of 10.0, "a new default level (MF"23") of reserved
     // words", 666134), 11.0 also CONDITION-VALUE and IGNORING at 24 (release notes of 11.0).
-    assert_eq!(which("VALIDATING", &[]), format!("{} 10.0 11.0 12.0", span("2.1", "5.0")));
+    assert_eq!(which("VALIDATING", &[]), format!("{} VC-10.0 VC-11.0 VC-12.0", span("VC-2.1", "VC-5.0")));
     for word in ["CONSTANT", "LOC", "UTF-8", "BOOL", "BYTE-LENGTH", "CODEPAGE"] {
-        assert_eq!(which(word, &[]), "10.0 11.0 12.0", "{word}");
+        assert_eq!(which(word, &[]), "VC-10.0 VC-11.0 VC-12.0", "{word}");
     }
     for word in ["CONDITION-VALUE", "IGNORING"] {
-        assert_eq!(which(word, &[]), "11.0 12.0", "{word}");
+        assert_eq!(which(word, &[]), "VC-11.0 VC-12.0", "{word}");
     }
-    assert_eq!(which("XML-SCHEMA", &[]), span("2.1", "12.0"));
-    assert_eq!(which("JSON", &[]), span("3.0", "12.0"));
-    assert_eq!(which("DECLARE", &[]), span("6.0", "12.0"));
+    assert_eq!(which("XML-SCHEMA", &[]), span("VC-2.1", "VC-12.0"));
+    assert_eq!(which("JSON", &[]), span("VC-3.0", "VC-12.0"));
+    assert_eq!(which("DECLARE", &[]), span("VC-6.0", "VC-12.0"));
     // Not in the tables of 2.3 Update 1 and 2 (HRLHLHARES01U005 of ED23U1, VC23U2), nor later.
-    assert_eq!(which("TRANSACTION", &[]), span("7", "2.3"));
+    assert_eq!(which("TRANSACTION", &[]), span("LEVEL-7", "VC-2.3"));
     // 2.1 writes NCHAR "N CHAR".
-    assert_eq!(which("NCHAR", &[]), span("5", "12.0"));
+    assert_eq!(which("NCHAR", &[]), span("LEVEL-5", "VC-12.0"));
     // The words of object orientation: up to Net Express 4.0 only with MF-OO (MFOO), and which of
     // them each table has; from Server Express 4.0 SP1 on by level (MF11; MF10 and MF11 from 4.0 SP2 on).
-    assert_eq!(which("SELF", &[]), span("SX4.0SP1", "12.0"));
+    assert_eq!(which("SELF", &[]), span("SX-4.0-SP1", "VC-12.0"));
     // Levels 1 to 9 have none of them, not even with MFOO, which reserves only SELFCLASS there
     // (MPE/iX 5.0, Appendix D, p. 83).
-    assert_eq!(which("SELF", &["MF-OO"]), span("3.2", "12.0"));
-    assert_eq!(which("METHOD", &[]), span("NE3.0", "12.0"));
-    assert_eq!(which("METHOD", &["MFOO"]), span("3.2", "12.0"));
+    assert_eq!(which("SELF", &["MF-OO"]), span("COBOL-3.2", "VC-12.0"));
+    assert_eq!(which("METHOD", &[]), span("NE-3.0", "VC-12.0"));
+    assert_eq!(which("METHOD", &["MFOO"]), span("COBOL-3.2", "VC-12.0"));
     assert_eq!(which("SELFCLASS", &["MFOO"]), all_but(&[]));
-    assert_eq!(which("INVOKE", &[]), span("NE4.0", "12.0"));
-    assert_eq!(which("CLASS-CONTROL", &["MF-OO"]), span("NE3.0", "12.0"));
+    assert_eq!(which("INVOKE", &[]), span("NE-4.0", "VC-12.0"));
+    assert_eq!(which("CLASS-CONTROL", &["MF-OO"]), span("NE-3.0", "VC-12.0"));
     // DIALECT"MF" does not have MF-OO in its list (HRCDRHCDIRB7; rhcdirb7 of Server Express 4.0), so an earlier one stays:
     // SELF in Net Express 4.0, which reserves it only with MF-OO (`lrares`).
-    let self_in_ne4 = |outside: &[&str]| which("SELF", outside).split(' ').any(|v| v == "NE4.0");
+    let self_in_ne4 = |outside: &[&str]| which("SELF", outside).split(' ').any(|v| v == "NE-4.0");
     assert!(self_in_ne4(&["MF-OO", "DIALECT\"MF\""]) && !self_in_ne4(&["DIALECT\"MF\""]));
     assert!(!self_in_ne4(&["MF-OO", "DIALECT\"MF\"", "NOMF-OO"]));
     // SIGNED (MF12) is reserved by Server Express 4.0 SP2 and Net Express 5.0 (`lhares01`) and at 13 to 15
     // (that of Net Express 5.0), and context-sensitive from 2.1 on (HRLHLHARES04).
-    assert_eq!(which("SIGNED", &[]), "SX4.0SP2 NE5.0 SX5.0 NE5.1 13 14 15");
+    assert_eq!(which("SIGNED", &[]), "SX-4.0-SP2 NE-5.0 SX-5.0 NE-5.1 LEVEL-13 LEVEL-14 LEVEL-15");
     // Levels 1 to 9 by the book of MPE/iX 5.0 (pp. 81 to 83), which agrees with Object COBOL 4.1 on
     // them but for these: MODIFIED, which Object COBOL 4.1 reserves from level 7, it does not
     // have; RIGHT-JUSTIFY it marks MF without a number, and is at 3, the level of LEFT-JUSTIFY in it
     // (p. 82) and of both in Object COBOL 4.1; REPEATED it reserves at 10, COBOL 3.2,
     // as the later tables do.
-    assert_eq!(which("MODIFIED", &[]), span("OC4.1", "12.0"));
-    assert_eq!(which("RIGHT-JUSTIFY", &[]), span("3", "12.0"));
-    assert_eq!(which("LEFT-JUSTIFY", &[]), span("3", "12.0"));
-    assert_eq!(which("REPEATED", &[]), span("3.2", "12.0"));
+    assert_eq!(which("MODIFIED", &[]), span("OC-4.1", "VC-12.0"));
+    assert_eq!(which("RIGHT-JUSTIFY", &[]), span("LEVEL-3", "VC-12.0"));
+    assert_eq!(which("LEFT-JUSTIFY", &[]), span("LEVEL-3", "VC-12.0"));
+    assert_eq!(which("REPEATED", &[]), span("COBOL-3.2", "VC-12.0"));
     // Only reserved in some contexts.
     for word in ["ELEMENT", "INITIALIZED", "UNBOUNDED"] {
         assert_eq!(which(word, &[]), "", "{word}");
@@ -371,8 +371,8 @@ fn versions_of_reserved_words() {
     }
     // A name in one version, not in another.
     let source = program("01 ENCODING PIC X. 01 AUTO PIC X.", "MOVE ENCODING TO AUTO.");
-    assert_eq!(objections(&source, "MF:20"), ["ENCODING"]);
-    assert_eq!(objections(&source, "MF:22"), [""; 0]);
+    assert_eq!(objections(&source, "MF:LEVEL-20"), ["ENCODING"]);
+    assert_eq!(objections(&source, "MF:LEVEL-22"), [""; 0]);
 }
 
 #[test]
@@ -494,7 +494,7 @@ fn micro_focus_screen_phrases_after_with_hrlhlhpdf80d() {
     let unreserved = ["AUTO", "BACKGROUND-COLOUR", "BELL", "BLINK", "ERASE", "FOREGROUND-COLOR", "FULL", "HIGHLIGHT", "LOWLIGHT"];
     let unreserved = unreserved.iter().chain(&["REQUIRED", "REVERSE-VIDEO", "SECURE", "UNDERLINE"]);
     let mut tried = 0;
-    for version in ["MF:2.3U2", "MF:9.0", "MF:SX4.0SP2", "MF"] {
+    for version in ["MF:VC-2.3-U2", "MF:VC-9.0", "MF:SX-4.0-SP2", "MF"] {
         let d = Dialect::from_name(version).unwrap();
         let free: Vec<&str> = never.iter().chain(unreserved.clone()).copied().filter(|w| d.reserves(w) == Some(false)).collect();
         for word in &free {
@@ -517,7 +517,7 @@ fn micro_focus_screen_phrases_after_with_hrlhlhpdf80d() {
         "01 A PIC X. 01 BLINK PIC X. 01 AUTO PIC X.",
         "DISPLAY A WITH BLINK. DISPLAY A BLINK. DISPLAY BLINK WITH BLINK. ACCEPT AUTO WITH AUTO. ACCEPT AUTO. STOP RUN.",
     );
-    let d = Dialect::from_name("MF:2.3U2");
+    let d = Dialect::from_name("MF:VC-2.3-U2");
     let config = ParserConfig { format: SourceFormat::FREE, dialect: d, strict: d, ..Default::default() };
     let r = CobolParser::new(config).unwrap().parse_string(&source);
     assert!(r.valid && r.warnings.is_empty(), "{:?}", r.warnings);
@@ -615,7 +615,7 @@ fn micro_focus_managed_words_are_names_in_native_code_hrlhlhares01u005() {
         "01 T. 05 E PIC X OCCURS 5. 01 NEW PIC 9. 01 RAISE PIC X. 01 DECIMAL PIC X. 01 CREATE PIC X.",
         "P1. DISPLAY NEW E (1) RAISE. MOVE NEW TO DECIMAL. IF RAISE = CREATE DISPLAY CREATE T. PERFORM AWAIT. GO TO DECLARE.\nAWAIT. DISPLAY T.\nDECLARE SECTION. P2. STOP RUN.",
     );
-    for version in ["MF:SX4.0SP2", "MF:2.3U2", "MF:9.0"] {
+    for version in ["MF:SX-4.0-SP2", "MF:VC-2.3-U2", "MF:VC-9.0"] {
         let d = Dialect::from_name(version);
         let r = CobolParser::new(ParserConfig { format: SourceFormat::FREE, dialect: d, strict: d, ..Default::default() }).unwrap().parse_string(&source);
         assert!(r.valid && r.warnings.is_empty(), "{version}: {:?} {:?}", r.errors, r.warnings);
@@ -687,7 +687,7 @@ fn micro_focus_managed_words_as_keywords_hrlhlhares01u005() {
         "SET O TO NEW System.Object() CREATE L.\nSET O TO NULL DECLARE X AS TYPE System.Object.\nSET O TO NULL SYNC O DISPLAY O END-SYNC.\n\
          SET O TO NULL TRY DISPLAY O CATCH DISPLAY O END-TRY.\nSTOP RUN.",
     );
-    for version in ["MF:2.3U2", "MF:9.0", "MF"] {
+    for version in ["MF:VC-2.3-U2", "MF:VC-9.0", "MF"] {
         for d in [Dialect::from_name(version).unwrap(), managed(version, "ILGEN"), managed(version, "JVMGEN\"SUB\""), managed(version, "DOTNET")] {
             let (tree, warnings) = parse(d, &source);
             assert_eq!(warnings, [""; 0], "{version}");
@@ -730,7 +730,7 @@ fn micro_focus_managed_words_as_keywords_hrlhlhares01u005() {
     // With a directive of managed code an item does not make the source native: CONSTANT, which 2.3 Update 2 does not
     // reserve, stays the clause of a field too (level 17; Cumulative Changes 12.0, p. 88).
     let constant = program("01 CONSTANT PIC X. 01 C PIC X CONSTANT VALUE 'A'.", "STOP RUN.");
-    let (tree, warnings) = parse(managed("MF:2.3U2", "JVMGEN"), &constant);
+    let (tree, warnings) = parse(managed("MF:VC-2.3-U2", "JVMGEN"), &constant);
     assert_eq!((warnings, skipped(&tree)), (Vec::new(), 0));
 }
 
@@ -744,16 +744,16 @@ fn micro_focus_managed_words_of_each_version_hrlhlhares01u005() {
         Dialect::from_name(version).unwrap().with_outside(&directives).unwrap()
     };
     for (word, first, before, last) in [
-        ("RAISE", "MF:SX4.0SP1", Some("MF:NE4.0"), "MF:12.0"),
-        ("ENUM-ID", "MF:SX4.0SP2", Some("MF:SX4.0SP1"), "MF:12.0"),
-        ("DECIMAL", "MF:NE5.0", Some("MF:SX4.0SP2"), "MF:12.0"),
-        ("CREATE", "MF:2.3U1", Some("MF:2.3"), "MF:12.0"),
-        ("LIST", "MF:2.3U1", Some("MF:2.2U2"), "MF:12.0"),
-        ("PARENT", "MF:2.3U1", Some("MF:2.3"), "MF:5.0"),
-        ("BYTE", "MF:4.0", Some("MF:3.0"), "MF:12.0"),
-        ("ATTACH", "MF:6.0", Some("MF:5.0"), "MF:12.0"),
-        ("NULLABLE", "MF:6.0", Some("MF:5.0"), "MF:12.0"),
-        ("PARENT", "MF:2.3U2", None, "MF:4.0"),
+        ("RAISE", "MF:SX-4.0-SP1", Some("MF:NE-4.0"), "MF:VC-12.0"),
+        ("ENUM-ID", "MF:SX-4.0-SP2", Some("MF:SX-4.0-SP1"), "MF:VC-12.0"),
+        ("DECIMAL", "MF:NE-5.0", Some("MF:SX-4.0-SP2"), "MF:VC-12.0"),
+        ("CREATE", "MF:VC-2.3-U1", Some("MF:VC-2.3"), "MF:VC-12.0"),
+        ("LIST", "MF:VC-2.3-U1", Some("MF:VC-2.2-U2"), "MF:VC-12.0"),
+        ("PARENT", "MF:VC-2.3-U1", Some("MF:VC-2.3"), "MF:VC-5.0"),
+        ("BYTE", "MF:VC-4.0", Some("MF:VC-3.0"), "MF:VC-12.0"),
+        ("ATTACH", "MF:VC-6.0", Some("MF:VC-5.0"), "MF:VC-12.0"),
+        ("NULLABLE", "MF:VC-6.0", Some("MF:VC-5.0"), "MF:VC-12.0"),
+        ("PARENT", "MF:VC-2.3-U2", None, "MF:VC-4.0"),
     ] {
         for directive in ["ILGEN", "DOTNET", "JVMGEN"] {
             assert_eq!(managed(first, directive).reserves(word), Some(true), "{first} {directive} {word}");
@@ -764,11 +764,11 @@ fn micro_focus_managed_words_of_each_version_hrlhlhares01u005() {
         }
         assert_eq!(Dialect::from_name(first).unwrap().reserves(word), Some(false), "{first} {word}");
     }
-    assert_eq!(managed("MF:6.0", "JVMGEN").reserves("PARENT"), Some(false));
+    assert_eq!(managed("MF:VC-6.0", "JVMGEN").reserves("PARENT"), Some(false));
     // CONSTANT, at level 21 for every program too.
-    assert_eq!(managed("MF:10.0", "MF\"20\"").reserves("CONSTANT"), Some(false));
-    assert_eq!(managed("MF:10.0", "MF\"20\" JVMGEN").reserves("CONSTANT"), Some(true));
-    assert_eq!(managed("MF:9.0", "JVMGEN").reserves("CONSTANT"), Some(false));
+    assert_eq!(managed("MF:VC-10.0", "MF\"20\"").reserves("CONSTANT"), Some(false));
+    assert_eq!(managed("MF:VC-10.0", "MF\"20\" JVMGEN").reserves("CONSTANT"), Some(true));
+    assert_eq!(managed("MF:VC-9.0", "JVMGEN").reserves("CONSTANT"), Some(false));
     // The message at the item.
     let warnings = |version: &str, directive: &str, word: &str| {
         let d = Some(managed(version, directive));
@@ -777,9 +777,9 @@ fn micro_focus_managed_words_of_each_version_hrlhlhares01u005() {
         assert!(r.valid, "{version} {word}: {:?}", r.errors);
         r.warnings.iter().map(|w| w.text.clone()).collect::<Vec<_>>()
     };
-    assert_eq!(warnings("MF:2.3", "ILGEN", "LIST"), [""; 0]);
-    assert_eq!(warnings("MF:2.3U2", "JVMGEN", "BYTE"), [""; 0]);
-    let parent = warnings("MF:2.3U2", "JVMGEN", "PARENT");
+    assert_eq!(warnings("MF:VC-2.3", "ILGEN", "LIST"), [""; 0]);
+    assert_eq!(warnings("MF:VC-2.3-U2", "JVMGEN", "BYTE"), [""; 0]);
+    let parent = warnings("MF:VC-2.3-U2", "JVMGEN", "PARENT");
     assert!(parent.len() == 1 && parent[0].starts_with("PARENT is a reserved word of ") && parent[0].ends_with(" with JVMGEN."), "{parent:?}");
 }
 
@@ -808,7 +808,7 @@ fn words_of_statements_after_set_call_accept_and_go_to_guid_057a5a55() {
         "01 L PIC 9.",
         "IF L = 1 GO TO CREATE ELSE DISPLAY L END-IF. IF L = 2 GO TO CREATE. GO TO CREATE.\nCREATE.\nDISPLAY L. STOP RUN.",
     );
-    for dialect in ["IBM", "ILE", "GC", "RM", "FUJITSU", "TANDEM", "ISO:2014", "MF:2.3U2"] {
+    for dialect in ["IBM", "ILE", "GC", "RM", "FUJITSU", "TANDEM", "ISO:2014", "MF:VC-2.3-U2"] {
         let tree = parse(dialect, &items);
         let counts = ["acceptStatement", "callStatement", "setStatement", "displayStatement", "createStatement"].map(|rule| count(&tree, rule));
         assert_eq!((counts, skipped(&tree), skipped_statement(&tree)), ([2, 2, 2, 3, 0], 0, false), "{dialect}");
@@ -831,7 +831,7 @@ fn words_of_statements_after_set_call_accept_and_go_to_guid_057a5a55() {
         "01 N PIC 9. 01 O TYPE System.Object. 01 L LIST[TYPE System.String].",
         "CALL \"Q\" USING N CREATE L. ACCEPT N CREATE L. SET O TO NULL CREATE L. STOP RUN.",
     );
-    let tree = parse("MF:2.3U2", &source);
+    let tree = parse("MF:VC-2.3-U2", &source);
     let counts = ["callStatement", "acceptStatement", "setStatement", "createStatement"].map(|rule| count(&tree, rule));
     assert_eq!((counts, skipped(&tree), skipped_statement(&tree)), ([1, 1, 1, 3], 0, false));
 }
@@ -964,7 +964,7 @@ fn words_of_syntax_which_a_dialect_does_not_have() {
 /// EXEC, which takes it itself: a data item may be so named.
 #[test]
 fn micro_focus_end_exec_is_a_name_hrlhlhares01u005() {
-    for version in ["MF:2.3U2", "MF:9.0", "MF:SX4.0SP2", "MF"] {
+    for version in ["MF:VC-2.3-U2", "MF:VC-9.0", "MF:SX-4.0-SP2", "MF"] {
         assert_eq!(Dialect::from_name(version).unwrap().reserves("END-EXEC"), Some(false), "{version}");
         assert!(is_always_a_name("END-EXEC", version), "{version}");
     }
@@ -974,7 +974,7 @@ fn micro_focus_end_exec_is_a_name_hrlhlhares01u005() {
     assert_eq!(objections(&source, "MF"), ["END-EXEC"]);
     // VALIDATE is reserved only with ISO2002 (the column I2 of the same tables), and Micro Focus has
     // no VALIDATE statement: a word after a statement is no verb that starts another.
-    for version in ["MF:2.3U2", "MF:9.0", "MF:SX4.0SP2", "MF"] {
+    for version in ["MF:VC-2.3-U2", "MF:VC-9.0", "MF:SX-4.0-SP2", "MF"] {
         assert_eq!(Dialect::from_name(version).unwrap().reserves("VALIDATE"), Some(false), "{version}");
         assert!(is_always_a_name("VALIDATE", version), "{version}");
     }
@@ -992,10 +992,10 @@ fn micro_focus_screen_section_with_ms2_hrlhlhares01u005() {
              PROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
         )
     };
-    assert_eq!(objections(&source("$SET MS\"2\"\n"), "MF:2"), [""; 0]);
-    assert_eq!(objections(&source("$SET MS\"1\"\n"), "MF:2"), ["SCREEN"]);
-    assert_eq!(objections(&source(""), "MF:2"), ["SCREEN"]);
-    assert_eq!(objections(&source(""), "MF:3"), [""; 0]);
+    assert_eq!(objections(&source("$SET MS\"2\"\n"), "MF:LEVEL-2"), [""; 0]);
+    assert_eq!(objections(&source("$SET MS\"1\"\n"), "MF:LEVEL-2"), ["SCREEN"]);
+    assert_eq!(objections(&source(""), "MF:LEVEL-2"), ["SCREEN"]);
+    assert_eq!(objections(&source(""), "MF:LEVEL-3"), [""; 0]);
 }
 
 /// [MF] SD, FD and REPORT are reserved words from level 1 on (the table of reserved words,
@@ -2181,10 +2181,10 @@ fn names_of_editions() {
     assert_eq!(Dialect::from_name("iso").unwrap().full_name(), "ISO:2023");
     assert_eq!(Dialect::from_name("iso:1985").unwrap().full_title(), "ISO standard COBOL 1985");
     assert_eq!(Dialect::from_name("GC").unwrap().full_name(), "GC");
-    assert_eq!(Dialect::from_name("mf:12").unwrap().full_title(), "Micro Focus Net Express 5.1 (MFLEVEL 12)");
-    assert_eq!(Dialect::from_name("mf:12").unwrap().full_name(), "MF:NE5.1");
-    assert_eq!(Dialect::from_name("MF:5").unwrap().full_title(), "Micro Focus MFLEVEL 5");
-    assert_eq!(Dialect::from_name("MF").unwrap().full_name(), "MF:12.0");
+    assert_eq!(Dialect::from_name("mf:level-12").unwrap().full_title(), "Micro Focus Net Express 5.1 (MFLEVEL 12)");
+    assert_eq!(Dialect::from_name("mf:level-12").unwrap().full_name(), "MF:NE-5.1");
+    assert_eq!(Dialect::from_name("MF:LEVEL-5").unwrap().full_title(), "Micro Focus MFLEVEL 5");
+    assert_eq!(Dialect::from_name("MF").unwrap().full_name(), "MF:VC-12.0");
     assert_eq!(Dialect::from_name("IBM").unwrap().full_name(), "IBM:6.4");
     assert!(Dialect::from_name("ISO:1999").is_none() && Dialect::from_name("GC:3.2").is_none());
     let says = |d: &str, s: &str| parse(&program("01 A PIC X.", s), d).warnings[0].text.clone();
@@ -2261,10 +2261,10 @@ fn micro_focus_statements_by_level_and_drawing() {
     // Before the product 2.3: the levels before 18 and 2.2 Update 2, the one product of level 18 before it.
     let before_2_3: Vec<String> = mf
         .all_versions()
-        .filter(|d| d.micro_focus_level().unwrap() < 18 || d.version == Some("2.2U2"))
+        .filter(|d| d.micro_focus_level().unwrap() < 18 || d.version == Some("VC-2.2-U2"))
         .map(|d| d.version.unwrap().to_string())
         .collect();
-    assert!(before_2_3.contains(&"2.2U2".to_string()) && before_2_3.len() < before_20.len());
+    assert!(before_2_3.contains(&"VC-2.2-U2".to_string()) && before_2_3.len() < before_20.len());
     let none: Vec<String> = Vec::new();
     let d = "01 A PIC X. 01 B PIC X(9).";
     for (statement, objecting) in [
@@ -2303,13 +2303,13 @@ fn micro_focus_rewrite_collection_from_a_literal_guid_7fc564f6() {
     let source = |statement: &str| format!("CLASS-ID C1.\nMETHOD-ID M1.\nPROCEDURE DIVISION.\n{statement}\nEND METHOD.\nEND CLASS C1.\n");
     let literal = source("REWRITE COL1 FROM \"LIT1\" KEY \"K1\".");
     // GUID-54161CCB (2.1 on) and GUID-CE0C473B (2.2, 2.2 Update 1 and 2).
-    for level in ["MF:16", "MF:2.1", "MF:2.2", "MF:17", "MF:2.2U1", "MF:2.2U2", "MF:18", "MF:2.3", "MF:2.3U1", "MF:19", "MF:20", "MF"] {
+    for level in ["MF:LEVEL-16", "MF:VC-2.1", "MF:VC-2.2", "MF:LEVEL-17", "MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:LEVEL-18", "MF:VC-2.3", "MF:VC-2.3-U1", "MF:LEVEL-19", "MF:LEVEL-20", "MF"] {
         assert_eq!(objections(&literal, level), [""; 0], "{level}");
     }
     // Before level 16 there is no KEY of a collection (Cumulative Changes 12.0, p. 101).
-    assert_ne!(objections(&literal, "MF:15"), [""; 0]);
+    assert_ne!(objections(&literal, "MF:LEVEL-15"), [""; 0]);
     let identifier = source("REWRITE COL1 FROM ID1 KEY \"K1\".");
-    for level in ["MF:16", "MF:17", "MF:2.2U2", "MF:19"] {
+    for level in ["MF:LEVEL-16", "MF:LEVEL-17", "MF:VC-2.2-U2", "MF:LEVEL-19"] {
         assert_eq!(objections(&identifier, level), [""; 0], "{level}");
     }
     // Under FLAG the literal is reported, at every level, on top of what the program reports with an
@@ -2318,7 +2318,7 @@ fn micro_focus_rewrite_collection_from_a_literal_guid_7fc564f6() {
     for flag in ["OSVS", "DOSVS", "VSC2"] {
         let set = format!("$SET FLAG\"{flag}\" FLAGAS\"S\"
 ");
-        for level in ["MF:2.2", "MF:2.2U2", "MF:2.3", "MF:20", "MF"] {
+        for level in ["MF:VC-2.2", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:LEVEL-20", "MF"] {
             let with_literal = objections(&format!("{set}{}", program(d, "REWRITE COL1 FROM \"LIT1\" KEY \"K1\".")), level);
             let mut with_identifier = objections(&format!("{set}{}", program(d, "REWRITE COL1 FROM ID1 KEY \"K1\".")), level);
             with_identifier.push("\"LIT1\"".into());
@@ -2338,17 +2338,17 @@ fn micro_focus_entries_without_data_division_and_section_headers_guid_cde1f36e()
     let environment = "ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n";
     for before in [identification.to_string(), format!("{identification}{environment}"), environment.to_string()] {
         let source = format!("{before}01 A PIC X.\n77 B PIC X.\nPROCEDURE DIVISION.\nDISPLAY A B.\n");
-        let xml = parse(&source, "MF:20").to_xml(false);
+        let xml = parse(&source, "MF:LEVEL-20").to_xml(false);
         assert!(xml.contains("<workingStorageSection>") && xml.contains("<dataDivision>"), "{xml}");
-        for level in ["MF:20", "MF:21"] {
+        for level in ["MF:LEVEL-20", "MF:LEVEL-21"] {
             assert_eq!(objections(&source, level), [""; 0], "{level} {before}");
         }
-        for level in ["MF:19", "MF:22", "MF"] {
+        for level in ["MF:LEVEL-19", "MF:LEVEL-22", "MF"] {
             assert_ne!(objections(&source, level), [""; 0], "{level} {before}");
         }
     }
     let alone = "01 A PIC X.\n77 B PIC X.\nPROCEDURE DIVISION.\nDISPLAY A B.\n";
-    let xml = parse(alone, "MF:20").to_xml(false);
+    let xml = parse(alone, "MF:LEVEL-20").to_xml(false);
     assert!(!xml.contains("<workingStorageSection>"), "{xml}");
 }
 
@@ -2363,7 +2363,7 @@ fn micro_focus_call_prototype_without_headers_hrlhlhexam02() {
                      ENTRY \"c_function\" USING BY VALUE INT BY REFERENCE UCHAR DELIMITED BY REFERENCE PAIR RETURNING INT.\n\
                      END PROGRAM \"c_types\".\n";
     let source = format!("{prototype}{}", program("01 P1 USAGE PAIR.\n01 R1 USAGE INT.", "CALL \"c_function\" USING 1 \"TEXT\" P1 RETURNING R1."));
-    for level in ["MF:3.2", "MF:SX4.0SP2", "MF:16", "MF:19", "MF"] {
+    for level in ["MF:COBOL-3.2", "MF:SX-4.0-SP2", "MF:LEVEL-16", "MF:LEVEL-19", "MF"] {
         assert_eq!(objections(&source, level), [""; 0], "{level}");
     }
     let r = parse(&source, "MF");
@@ -2384,7 +2384,7 @@ fn micro_focus_method_data_without_section_header_opmeth() {
     let source = "CLASS-ID. C1 INHERITS FROM B1.\nCLASS-CONTROL.\n    B1 IS CLASS \"base\".\nOBJECT.\n\
                   METHOD-ID. \"add\".\n01 E1 OBJECT REFERENCE.\nLINKAGE SECTION.\n01 L1 OBJECT REFERENCE.\n\
                   PROCEDURE DIVISION USING BY VALUE L1.\nSET E1 TO L1.\nEND METHOD \"add\".\nEND OBJECT.\nEND CLASS C1.\n";
-    for level in ["MF:SX4.0SP2", "MF:16", "MF:19", "MF"] {
+    for level in ["MF:SX-4.0-SP2", "MF:LEVEL-16", "MF:LEVEL-19", "MF"] {
         assert_eq!(objections(source, level), [""; 0], "{level}");
     }
     let xml = parse(source, "MF").to_xml(false);
@@ -2402,7 +2402,7 @@ fn micro_focus_method_data_without_section_header_opmeth() {
 fn micro_focus_exit_iterator_from_2_1_guid_08d4e27f() {
     for statement in ["EXIT ITERATOR.", "STOP ITERATOR."] {
         let source = format!("CLASS-ID C1.\nITERATOR-ID IT1.\nPROCEDURE DIVISION.\n{statement}\nEND ITERATOR.\nEND CLASS C1.\n");
-        for level in ["MF:16", "MF:17", "MF:18", "MF:19", "MF"] {
+        for level in ["MF:LEVEL-16", "MF:LEVEL-17", "MF:LEVEL-18", "MF:LEVEL-19", "MF"] {
             assert_eq!(objections(&source, level), [""; 0], "{statement} {level}");
         }
     }
@@ -2415,16 +2415,16 @@ fn micro_focus_exit_iterator_from_2_1_guid_08d4e27f() {
 fn micro_focus_enum_id_modifiers_of_lhpdfx15_at_16_and_17() {
     for header in ["IS PARTIAL", "FINAL", "IS ABSTRACT", "CUSTOM-ATTRIBUTE IS A1"] {
         let source = format!("ENUM-ID E1 {header}.\n78 RED VALUE 1.\nEND ENUM.\n");
-        for level in ["MF:16", "MF:17"] {
+        for level in ["MF:LEVEL-16", "MF:LEVEL-17"] {
             assert_eq!(objections(&source, level), [""; 0], "{header} {level}");
         }
         // From 18 the first word of the modifier is objected to, and nothing else.
         let first = header.split(' ').next().unwrap();
-        for level in ["MF:18", "MF:19", "MF"] {
+        for level in ["MF:LEVEL-18", "MF:LEVEL-19", "MF"] {
             assert_eq!(objections(&source, level), [first], "{header} {level}");
         }
     }
-    for level in ["MF:18", "MF:19", "MF"] {
+    for level in ["MF:LEVEL-18", "MF:LEVEL-19", "MF"] {
         assert_eq!(objections("ENUM-ID E1.\n78 RED VALUE 1.\nEND ENUM.\n", level), [""; 0], "{level}");
     }
 }
@@ -2476,26 +2476,26 @@ fn micro_focus_2x_later_syntax_by_level() {
     };
     let d = "01 A PIC X(30). 01 N PIC X(8). 01 W PIC X(3). 01 K PIC 9(4).";
     for (statement, first) in [
-        ("ACCEPT A FROM DATE-AND-TIME.", "2.3U1"),
-        ("ACCEPT A FROM DAY-AND-TIME.", "2.3U1"),
-        ("ACCEPT A FROM ENVIRONMENT N ON EXCEPTION MOVE \"EXC\" TO W END-ACCEPT.", "4.0"),
-        ("CHAIN \"P2\" ON EXCEPTION MOVE \"EXC\" TO W END-CHAIN.", "4.0"),
-        ("CHAIN \"P2\" ON OVERFLOW MOVE \"OVF\" TO W END-CHAIN.", "4.0"),
+        ("ACCEPT A FROM DATE-AND-TIME.", "VC-2.3-U1"),
+        ("ACCEPT A FROM DAY-AND-TIME.", "VC-2.3-U1"),
+        ("ACCEPT A FROM ENVIRONMENT N ON EXCEPTION MOVE \"EXC\" TO W END-ACCEPT.", "VC-4.0"),
+        ("CHAIN \"P2\" ON EXCEPTION MOVE \"EXC\" TO W END-CHAIN.", "VC-4.0"),
+        ("CHAIN \"P2\" ON OVERFLOW MOVE \"OVF\" TO W END-CHAIN.", "VC-4.0"),
         // DBCS and KANJI: from 2.3 Update 1, below (micro_focus_2_3_updates_by_product).
         // JAPANESE is older, of the NCHAR extension from level 10 (additional-topics-49.htm of COBOL 3.2,
         // HRLHLHEDBC0U of the English 2.1): it stays at every level, below.
         // The NOT phrase of READ before the one without NOT, from 3.0 (HRLHLHPDFB02 of Visual COBOL 3.0 with
         // HRLHLHPDFB06IMG, B09 and B10, double bars): AT END and INVALID KEY first in READ of 2.1 to 2.3 Update 2
         // (HRLHLHPDFB03 with lrpdfb06, b09 and b10; HRLHLHPDFB02 of the English 2.1).
-        ("READ F NOT AT END MOVE \"N\" TO W AT END MOVE \"E\" TO W END-READ.", "3.0"),
-        ("READ F NOT INVALID KEY MOVE \"N\" TO W INVALID KEY MOVE \"E\" TO W END-READ.", "3.0"),
+        ("READ F NOT AT END MOVE \"N\" TO W AT END MOVE \"E\" TO W END-READ.", "VC-3.0"),
+        ("READ F NOT INVALID KEY MOVE \"N\" TO W INVALID KEY MOVE \"E\" TO W END-READ.", "VC-3.0"),
         // POSITION with AT and NUMBER or IS from 4.0: ACCEPT and DISPLAY of 2.1 to 3.0 have COLUMN and COL after AT
         // (HRLHLHPDF804IMG, HRLHLHPDF805IMG, HRLHLHPDF821IMG, HRLHLHPDF822IMG), the RM/COBOL chapter
         // of 2.3 AT POSITION without NUMBER (micro_focus_rm_screen_phrases_from_2_3).
-        ("ACCEPT A AT POSITION NUMBER 5.", "4.0"),
-        ("ACCEPT A AT LINE 2 POSITION NUMBER 5.", "4.0"),
-        ("DISPLAY A AT POSITION IS 5.", "4.0"),
-        ("DISPLAY A AT LINE NUMBER 2 POSITION 5.", "4.0"),
+        ("ACCEPT A AT POSITION NUMBER 5.", "VC-4.0"),
+        ("ACCEPT A AT LINE 2 POSITION NUMBER 5.", "VC-4.0"),
+        ("DISPLAY A AT POSITION IS 5.", "VC-4.0"),
+        ("DISPLAY A AT LINE NUMBER 2 POSITION 5.", "VC-4.0"),
     ] {
         assert_eq!(versions(d, statement), before(first), "{statement}");
     }
@@ -2531,7 +2531,7 @@ fn micro_focus_2x_later_syntax_by_level() {
         "INVOKE O \"M\" USING VALUE 2 SIZE 3.",
         "INVOKE O \"M\" RETURNING ADDRESS A.",
     ] {
-        assert_eq!(versions(o, statement), before("4.0"), "{statement}");
+        assert_eq!(versions(o, statement), before("VC-4.0"), "{statement}");
     }
     for statement in [
         "INVOKE O \"M\" USING ADDRESS OF A.",
@@ -2541,10 +2541,10 @@ fn micro_focus_2x_later_syntax_by_level() {
     ] {
         assert_eq!(versions(o, statement), Vec::<String>::new(), "{statement}");
     }
-    for level in ["MF:2.3", "MF:16"] {
+    for level in ["MF:VC-2.3", "MF:LEVEL-16"] {
         assert_ne!(directive_warnings("      $REGION R1\n      $END-REGION", level), 0, "{level}");
     }
-    assert_eq!(directive_warnings("      $REGION R1\n      $END-REGION", "MF:19"), 0);
+    assert_eq!(directive_warnings("      $REGION R1\n      $END-REGION", "MF:LEVEL-19"), 0);
     // Managed COBOL, in a method of a class.
     let method = |data: &str, statement: &str| {
         format!(
@@ -2561,20 +2561,20 @@ fn micro_focus_2x_later_syntax_by_level() {
         ("SET O TO NEW C1(PROP F1 = \"a\")", 19),
     ] {
         let source = method(locals, statement);
-        assert_eq!(at(&source, &format!("MF:{level}")), [""; 0], "{statement}");
-        assert_ne!(at(&source, &format!("MF:{}", level - 1)), [""; 0], "{statement}");
-        assert_ne!(at(&source, "MF:16"), [""; 0], "{statement}");
+        assert_eq!(at(&source, &format!("MF:LEVEL-{level}")), [""; 0], "{statement}");
+        assert_ne!(at(&source, &format!("MF:LEVEL-{}", level - 1)), [""; 0], "{statement}");
+        assert_ne!(at(&source, "MF:LEVEL-16"), [""; 0], "{statement}");
     }
     // A subscript in square brackets and a named argument stay at level 16 (GUID-FB81E549; PARAM,
     // Cumulative Changes 12.0, p. 92).
-    assert_eq!(at(&method(locals, "SET S TO L[1]"), "MF:16"), [""; 0]);
+    assert_eq!(at(&method(locals, "SET S TO L[1]"), "MF:LEVEL-16"), [""; 0]);
     // = for TO in SET from 2.3 (GUID-EB68BB01 of ED23; TO alone in ED21 to ED22U2).
-    assert_eq!(at(&method(locals, "SET S = \"a\""), "MF:18"), [""; 0]);
-    assert_ne!(at(&method(locals, "SET S = \"a\""), "MF:17"), [""; 0]);
-    assert_eq!(at(&method(locals, "SET S TO \"a\""), "MF:16"), [""; 0]);
+    assert_eq!(at(&method(locals, "SET S = \"a\""), "MF:LEVEL-18"), [""; 0]);
+    assert_ne!(at(&method(locals, "SET S = \"a\""), "MF:LEVEL-17"), [""; 0]);
+    assert_eq!(at(&method(locals, "SET S TO \"a\""), "MF:LEVEL-16"), [""; 0]);
     let serializable = "CLASS-ID C1 SERIALIZABLE.\nMETHOD-ID M1.\nPROCEDURE DIVISION.\nGOBACK.\nEND METHOD.\nEND CLASS C1.\n";
-    assert_eq!(at(serializable, "MF:18"), [""; 0]);
-    assert_ne!(at(serializable, "MF:17"), [""; 0]);
+    assert_eq!(at(serializable, "MF:LEVEL-18"), [""; 0]);
+    assert_ne!(at(serializable, "MF:LEVEL-17"), [""; 0]);
     // NUMERIC SIGN IS TRAILING without SEPARATE from 2.3: HRLHLHDRMF01U908 of 2.3 draws
     // GUID-120E9C49, where SEPARATE is optional; SPECIAL-NAMES of the English 2.1 (GUID-E680C92B) and
     // HRLHLHDRMF04IMG of 2.1 to 2.2 Update 2 have it required.
@@ -2584,19 +2584,19 @@ fn micro_focus_2x_later_syntax_by_level() {
              SPECIAL-NAMES. {clause}.\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
         )
     };
-    assert_eq!(at(&sign("NUMERIC SIGN IS TRAILING"), "MF:18"), [""; 0]);
-    assert_ne!(at(&sign("NUMERIC SIGN IS TRAILING"), "MF:17"), [""; 0]);
-    assert_ne!(at(&sign("NUMERIC SIGN TRAILING"), "MF:16"), [""; 0]);
-    assert_eq!(at(&sign("NUMERIC SIGN IS TRAILING SEPARATE"), "MF:16"), [""; 0]);
+    assert_eq!(at(&sign("NUMERIC SIGN IS TRAILING"), "MF:LEVEL-18"), [""; 0]);
+    assert_ne!(at(&sign("NUMERIC SIGN IS TRAILING"), "MF:LEVEL-17"), [""; 0]);
+    assert_ne!(at(&sign("NUMERIC SIGN TRAILING"), "MF:LEVEL-16"), [""; 0]);
+    assert_eq!(at(&sign("NUMERIC SIGN IS TRAILING SEPARATE"), "MF:LEVEL-16"), [""; 0]);
     // The number of bytes after BINARY, COMP-4 and COMP-5 from 2.3 (GUID-19C46888 of the
     // chapter for RM/COBOL of 2.3; GUID-BA7A2ACD of the English 2.1 has none), after COMPUTATIONAL
     // from 4.0 (GUID-2A637728). BIT is in GUID-BA7A2ACD of the English 2.1.
     for (entry, first) in [
-        ("01 X1 USAGE BINARY (2).", "2.3"),
-        ("01 X1 USAGE COMP-4 (2).", "2.3"),
-        ("01 X1 USAGE COMPUTATIONAL-5 (2).", "2.3"),
-        ("01 X1 USAGE COMPUTATIONAL (2).", "4.0"),
-        ("01 X1 USAGE COMP (2).", "4.0"),
+        ("01 X1 USAGE BINARY (2).", "VC-2.3"),
+        ("01 X1 USAGE COMP-4 (2).", "VC-2.3"),
+        ("01 X1 USAGE COMPUTATIONAL-5 (2).", "VC-2.3"),
+        ("01 X1 USAGE COMPUTATIONAL (2).", "VC-4.0"),
+        ("01 X1 USAGE COMP (2).", "VC-4.0"),
     ] {
         assert_eq!(versions(entry, "DISPLAY X1."), before(first), "{entry}");
     }
@@ -2604,16 +2604,16 @@ fn micro_focus_2x_later_syntax_by_level() {
     // ADDRESS OF before UP and DOWN from 4.0: HRLHLHPDFC11IMG of the English 2.1 has pointer
     // names alone (HRLHLHPDFC03).
     let p = "01 P1 USAGE POINTER. 01 A PIC X(30).";
-    assert_eq!(versions(p, "SET ADDRESS OF A UP BY 2."), before("4.0"));
-    assert_eq!(versions(p, "SET ADDRESS A DOWN BY 2."), before("4.0"));
+    assert_eq!(versions(p, "SET ADDRESS OF A UP BY 2."), before("VC-4.0"));
+    assert_eq!(versions(p, "SET ADDRESS A DOWN BY 2."), before("VC-4.0"));
     assert_eq!(versions(p, "SET P1 UP BY 2."), Vec::<String>::new());
     // Identifiers among the values of SET CONTENT from 4.0 (GUID-924AD690 of the English 2.1:
     // literals alone).
     let arrays = "01 S STRING. 01 N BINARY-LONG OCCURS ANY.";
     let content = method(arrays, "SET CONTENT OF N TO (1 S)");
-    assert_eq!(at(&content, "MF:19"), [""; 0]);
-    assert_ne!(at(&content, "MF:18"), [""; 0]);
-    assert_eq!(at(&method(arrays, "SET CONTENT OF N TO (1 2)"), "MF:16"), [""; 0]);
+    assert_eq!(at(&content, "MF:LEVEL-19"), [""; 0]);
+    assert_ne!(at(&content, "MF:LEVEL-18"), [""; 0]);
+    assert_eq!(at(&method(arrays, "SET CONTENT OF N TO (1 2)"), "MF:LEVEL-16"), [""; 0]);
     // INVALID KEY, NOT INVALID KEY and the end marker of DELETE after a literal key or a value of a
     // collection from 2.3: GUID-81641E74 of 2.1 to 2.2 Update 2 draws KEY identifier alone
     // (GUID-D45B9275), that of 2.3 the phrases; the key itself from 16 (Cumulative Changes 12.0,
@@ -2625,8 +2625,8 @@ fn micro_focus_2x_later_syntax_by_level() {
         "DELETE L VALUE S END-DELETE",
     ] {
         let source = method(dl, statement);
-        assert_eq!(at(&source, "MF:18"), [""; 0], "{statement}");
-        assert_ne!(at(&source, "MF:17"), [""; 0], "{statement}");
+        assert_eq!(at(&source, "MF:LEVEL-18"), [""; 0], "{statement}");
+        assert_ne!(at(&source, "MF:LEVEL-17"), [""; 0], "{statement}");
     }
     for statement in [
         "READ D INTO S KEY \"K\"",
@@ -2634,40 +2634,40 @@ fn micro_focus_2x_later_syntax_by_level() {
         "READ D INTO S KEY \"K\" END-READ",
         "DELETE L VALUE S",
     ] {
-        assert_eq!(at(&method(dl, statement), "MF:16"), [""; 0], "{statement}");
+        assert_eq!(at(&method(dl, statement), "MF:LEVEL-16"), [""; 0], "{statement}");
     }
     // A constant field without a type and without a value from 2.3: GUID-DFCD0020 of 2.1 to
     // 2.2 Update 2 has the type-specifier required (GUID-AD6B1202); format 4 of the English 2.1
     // (HRLHLHPDF310IMG) has VALUE.
     let class = |entry: &str| format!("CLASS-ID. C1.\n{entry}\nEND CLASS C1.\n");
     for entry in ["78 K1 PUBLIC.", "78 K1 STATIC.", "78 K1."] {
-        assert_eq!(at(&class(entry), "MF:18"), [""; 0], "{entry}");
-        assert_ne!(at(&class(entry), "MF:17"), [""; 0], "{entry}");
+        assert_eq!(at(&class(entry), "MF:LEVEL-18"), [""; 0], "{entry}");
+        assert_ne!(at(&class(entry), "MF:LEVEL-17"), [""; 0], "{entry}");
     }
     for entry in ["78 K1 BINARY-LONG.", "78 K1 VALUE 1.", "78 K1 BINARY-LONG VALUE 1 PUBLIC."] {
-        assert_eq!(at(&class(entry), "MF:16"), [""; 0], "{entry}");
+        assert_eq!(at(&class(entry), "MF:LEVEL-16"), [""; 0], "{entry}");
     }
     // An arithmetic expression is no literal, though it starts with one. One value in the parentheses
     // is a list of values as well, not an arithmetic expression in parentheses.
     for values in ["(1 + S 2)", "(2 1 + 2)", "(S)", "(1 + 2)"] {
         let content = method(arrays, &format!("SET CONTENT OF N TO {values}"));
-        assert_eq!(at(&content, "MF:19"), [""; 0], "{values}");
-        assert_ne!(at(&content, "MF:18"), [""; 0], "{values}");
+        assert_eq!(at(&content, "MF:LEVEL-19"), [""; 0], "{values}");
+        assert_ne!(at(&content, "MF:LEVEL-18"), [""; 0], "{values}");
     }
     for values in ["(1)", "(\"a\")", "((1 2) (3 4))"] {
-        assert_eq!(at(&method(arrays, &format!("SET CONTENT OF N TO {values}")), "MF:16"), [""; 0], "{values}");
+        assert_eq!(at(&method(arrays, &format!("SET CONTENT OF N TO {values}")), "MF:LEVEL-16"), [""; 0], "{values}");
     }
     // PERFORM USING from 2.2: COBCH1660 of 2.2 (GUID-2AE60433) names "the item specified in
     // the PERFORM USING statement", though the pictures of PERFORM before 2.3 do not draw it (GUID-4FAFD785); no page of 2.1 has it.
     let using = method(locals, "PERFORM USING U AS TYPE C1 = O\nCONTINUE\nEND-PERFORM");
-    for level in ["MF:16", "MF:17", "MF:18", "MF:19"] {
+    for level in ["MF:LEVEL-16", "MF:LEVEL-17", "MF:LEVEL-18", "MF:LEVEL-19"] {
         assert_eq!(at(&using, level), [""; 0], "{level}");
     }
-    assert_ne!(at(&using, "MF:2.1"), [""; 0]);
+    assert_ne!(at(&using, "MF:VC-2.1"), [""; 0]);
     // IMPLEMENTS of the OBJECT paragraph ends with a period to 11.0 in the Japanese pages; the English
     // pages of 11.0 and 12.0 draw none (HRLHLHPDZ114IMG), level 24.
     let object = |implements: &str| format!("CLASS-ID. C1.\nOBJECT. IMPLEMENTS I1{implements}\nEND OBJECT.\nEND CLASS C1.\n");
-    for level in ["MF:16", "MF:17", "MF:18", "MF:19", "MF:20", "MF:22", "MF:23"] {
+    for level in ["MF:LEVEL-16", "MF:LEVEL-17", "MF:LEVEL-18", "MF:LEVEL-19", "MF:LEVEL-20", "MF:LEVEL-22", "MF:LEVEL-23"] {
         assert_ne!(at(&object(""), level), [""; 0], "{level}");
         assert_eq!(at(&object("."), level), [""; 0], "{level}");
     }
@@ -2683,9 +2683,9 @@ fn micro_focus_2x_later_syntax_by_level() {
         assert_eq!(at(example, &format!("MF:{version}")), [""; 0], "{version}");
     }
     let headed = constructor("PROCEDURE DIVISION.\nDISPLAY \"S1\".");
-    assert_eq!(at(&headed, "MF:16"), [""; 0]);
+    assert_eq!(at(&headed, "MF:LEVEL-16"), [""; 0]);
     let other = "CLASS-ID C1.\nMETHOD-ID M1.\nDISPLAY \"S1\".\nEND METHOD.\nEND CLASS C1.\n";
-    assert_eq!(at(other, "MF:16"), [""; 0]);
+    assert_eq!(at(other, "MF:LEVEL-16"), [""; 0]);
 }
 
 /// OPERATOR-ID B-NOT, B-LEFT, B-RIGHT and = EXTENSION at every level from 16: the English HRLHLHPDFX11 of
@@ -2697,7 +2697,7 @@ fn micro_focus_operators_from_2_1_operatoridext2010img() {
     let operator = |name: &str| format!("CLASS-ID C1.\nOPERATOR-ID {name}.\nPROCEDURE DIVISION.\nEND OPERATOR.\nEND CLASS C1.\n");
     for name in ["B-NOT", "B-LEFT", "B-RIGHT", "B-AND", "= EXTENSION"] {
         let source = operator(name);
-        for version in ["MF:16", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:2.3U1", "MF:18", "MF:19", "MF"] {
+        for version in ["MF:LEVEL-16", "MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:VC-2.3-U1", "MF:LEVEL-18", "MF:LEVEL-19", "MF"] {
             assert!(has(&source, version), "{name} {version}");
         }
     }
@@ -2724,16 +2724,16 @@ fn micro_focus_rm_screen_phrases_from_2_3() {
         "DISPLAY A COLUMN \"5\".",
         "DISPLAY A COL \"5\".",
     ] {
-        for version in ["MF:2.3", "MF:2.3U1", "MF:18", "MF:19"] {
+        for version in ["MF:VC-2.3", "MF:VC-2.3-U1", "MF:LEVEL-18", "MF:LEVEL-19"] {
             assert!(has(&source(statement), version), "{statement} {version}");
         }
-        for version in ["MF:16", "MF:2.2", "MF:17", "MF:2.2U2"] {
+        for version in ["MF:LEVEL-16", "MF:VC-2.2", "MF:LEVEL-17", "MF:VC-2.2-U2"] {
             assert!(!has(&source(statement), version), "{statement} {version}");
         }
     }
     // A nonnumeric literal after POSITION is of the chapter of 2.1 too (GUID-279929B9@2.1-2.2U1).
     for statement in ["ACCEPT A POSITION \"5\".", "DISPLAY A POSITION \"5\".", "ACCEPT A ON EXCEPTION CONTINUE END-ACCEPT."] {
-        assert!(has(&source(statement), "MF:16"), "{statement}");
+        assert!(has(&source(statement), "MF:LEVEL-16"), "{statement}");
     }
 }
 
@@ -2757,23 +2757,23 @@ fn micro_focus_method_final_with_static_and_for_type_from_2_3_u2() {
         "STATIC USING T FOR I1 FINAL",
         "FOR TYPE I1",
     ] {
-        for version in ["MF:2.3U2", "MF:18", "MF:19", "MF"] {
+        for version in ["MF:VC-2.3-U2", "MF:LEVEL-18", "MF:LEVEL-19", "MF"] {
             assert!(has(phrases, version), "{phrases} {version}");
         }
-        for version in ["MF:16", "MF:17", "MF:2.2U2", "MF:2.3", "MF:2.3U1"] {
+        for version in ["MF:LEVEL-16", "MF:LEVEL-17", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:VC-2.3-U1"] {
             assert!(!has(phrases, version), "{phrases} {version}");
         }
     }
     // "method-id Min using T static" (GUID-C9A2889E and GUID-EE7AAA74 of 2.1), "Finalize override protected".
     for phrases in ["USING T STATIC", "STATIC PUBLIC USING T", "OVERRIDE PROTECTED", "ATTRIBUTE A1 PUBLIC", "IS PUBLIC OVERRIDE IS FINAL", "FOR I1"] {
-        for version in ["MF:16", "MF:17", "MF:2.3", "MF:18"] {
+        for version in ["MF:LEVEL-16", "MF:LEVEL-17", "MF:VC-2.3", "MF:LEVEL-18"] {
             assert!(has(phrases, version), "{phrases} {version}");
         }
     }
 }
 
 /// Syntax which 2.3 Update 1 or 2 draws and 2.3 does not, though all three, and 2.2 Update 2, are level 18:
-/// marks of the grammar name the product (`MF<2.3U1`), and `MF:18` stands for 2.3 Update 2, the latest.
+/// marks of the grammar name the product (`MF<VC-2.3-U1`), and `MF:LEVEL-18` stands for 2.3 Update 2, the latest.
 /// - 78 ... VALUE TRUE and FALSE from 2.3 Update 2: HRLHLHPDF402 of ED23U2 and VC23U2 draws
 ///   HRLHLHPDF310IMG with the bytes of 3.0, that of ED21 to ED23U1 lrpdf310.gif without them.
 /// - The class tests DBCS and KANJI from 2.3 Update 1: HRLHLHDBCS0ZU903 of ED23U1, ED23U2 and VC23U2
@@ -2792,44 +2792,44 @@ fn micro_focus_2_3_updates_by_product() {
     let has = |source: &str, dialect: &str| objections(source, dialect).is_empty();
     // What strict mode says names the product with which it came.
     let dbcs = program("01 A PIC X(30).", "IF A IS DBCS CONTINUE END-IF.");
-    let texts: Vec<String> = parse(&dbcs, "MF:2.3").warnings.iter().map(|w| w.text.clone()).collect();
+    let texts: Vec<String> = parse(&dbcs, "MF:VC-2.3").warnings.iter().map(|w| w.text.clone()).collect();
     assert!(
         texts.iter().any(|t| t.contains("which came with Visual COBOL and Enterprise Developer 2.3 Update 1")),
         "{texts:?}"
     );
     for value in ["TRUE", "FALSE"] {
         let source = program(&format!("78 K1 VALUE {value}."), "STOP RUN.");
-        for version in ["MF:2.3U2", "MF:18", "MF:19"] {
+        for version in ["MF:VC-2.3-U2", "MF:LEVEL-18", "MF:LEVEL-19"] {
             assert!(has(&source, version), "{value} {version}");
         }
-        for version in ["MF:2.3U1", "MF:2.3", "MF:2.2U2", "MF:17"] {
+        for version in ["MF:VC-2.3-U1", "MF:VC-2.3", "MF:VC-2.2-U2", "MF:LEVEL-17"] {
             assert!(!has(&source, version), "{value} {version}");
         }
     }
     for class in ["DBCS", "KANJI"] {
         let source = program("01 A PIC X(30).", &format!("IF A IS {class} CONTINUE END-IF."));
-        for version in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:19"] {
+        for version in ["MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:LEVEL-18", "MF:LEVEL-19"] {
             assert!(has(&source, version), "{class} {version}");
         }
-        for version in ["MF:2.3", "MF:2.2U2", "MF:17", "MF:16"] {
+        for version in ["MF:VC-2.3", "MF:VC-2.2-U2", "MF:LEVEL-17", "MF:LEVEL-16"] {
             assert!(!has(&source, version), "{class} {version}");
         }
     }
     // Before a boolean expression from 2.3 Update 2; before an arithmetic one from 5.0 (HRLHLHPDF816IMG).
-    let of_5_0 = ["MF:20", "MF"];
+    let of_5_0 = ["MF:LEVEL-20", "MF"];
     for (statement, with, without) in [
-        ("COMPUTE K EQUALS B\"1\".", ["MF:2.3U2", "MF:18", "MF:19", "MF"].as_slice(), [].as_slice()),
-        ("COMPUTE K EQUALS 1 + 2.", &of_5_0, &["MF:2.3U2", "MF:18", "MF:19", "MF:4.0"]),
-        ("COMPUTE K EQUALS -1.", &of_5_0, &["MF:2.3U2", "MF:18", "MF:19", "MF:4.0"]),
-        ("COMPUTE K EQUALS (K + 1) * 2.", &of_5_0, &["MF:2.3U2", "MF:18", "MF:19", "MF:4.0"]),
+        ("COMPUTE K EQUALS B\"1\".", ["MF:VC-2.3-U2", "MF:LEVEL-18", "MF:LEVEL-19", "MF"].as_slice(), [].as_slice()),
+        ("COMPUTE K EQUALS 1 + 2.", &of_5_0, &["MF:VC-2.3-U2", "MF:LEVEL-18", "MF:LEVEL-19", "MF:VC-4.0"]),
+        ("COMPUTE K EQUALS -1.", &of_5_0, &["MF:VC-2.3-U2", "MF:LEVEL-18", "MF:LEVEL-19", "MF:VC-4.0"]),
+        ("COMPUTE K EQUALS (K + 1) * 2.", &of_5_0, &["MF:VC-2.3-U2", "MF:LEVEL-18", "MF:LEVEL-19", "MF:VC-4.0"]),
         // An item alone is either.
-        ("COMPUTE K EQUALS K.", &["MF:2.3U2", "MF:18", "MF:19", "MF"], &[]),
+        ("COMPUTE K EQUALS K.", &["MF:VC-2.3-U2", "MF:LEVEL-18", "MF:LEVEL-19", "MF"], &[]),
     ] {
         let source = program("01 K PIC 9(4).", statement);
         for version in with {
             assert!(has(&source, version), "{statement} {version}");
         }
-        for version in ["MF:2.3U1", "MF:2.3", "MF:2.2U2", "MF:17", "MF:16"].iter().chain(without) {
+        for version in ["MF:VC-2.3-U1", "MF:VC-2.3", "MF:VC-2.2-U2", "MF:LEVEL-17", "MF:LEVEL-16"].iter().chain(without) {
             assert!(!has(&source, version), "{statement} {version}");
         }
     }
@@ -2843,14 +2843,14 @@ fn micro_focus_2_3_updates_by_product() {
         "A NOT EXCEEDS B",
         "C = B AND A NOT >= B",
     ] {
-        for version in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:19"] {
+        for version in ["MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:LEVEL-18", "MF:LEVEL-19"] {
             assert!(has(&compare(condition), version), "{condition} {version}");
         }
-        for version in ["MF:2.3", "MF:2.2U2", "MF:17", "MF:16"] {
+        for version in ["MF:VC-2.3", "MF:VC-2.2-U2", "MF:LEVEL-17", "MF:LEVEL-16"] {
             assert!(!has(&compare(condition), version), "{condition} {version}");
         }
     }
-    let texts: Vec<String> = parse(&compare("A NOT >= B"), "MF:2.3").warnings.iter().map(|w| w.text.clone()).collect();
+    let texts: Vec<String> = parse(&compare("A NOT >= B"), "MF:VC-2.3").warnings.iter().map(|w| w.text.clone()).collect();
     assert!(
         texts.iter().any(|t| t.contains("which came with Visual COBOL and Enterprise Developer 2.3 Update 1")),
         "{texts:?}"
@@ -2859,25 +2859,25 @@ fn micro_focus_2_3_updates_by_product() {
     // OR EQUAL c"), NOT before a condition negates it, and NOT before > and = is older. START has its own
     // pictures, HRLHLHPDFC17IMG and HRLHLHPDFC18IMG of 2.1 with NOT.
     for condition in ["A = B OR NOT >= C", "A EQUALS B OR NOT GREATER OR EQUAL C", "NOT A >= B", "A NOT > B", "A NOT = B", "A >= B"] {
-        assert!(has(&compare(condition), "MF:16"), "{condition}");
+        assert!(has(&compare(condition), "MF:LEVEL-16"), "{condition}");
     }
     let start = program("01 A PIC X.", "START F KEY NOT >= K END-START.");
-    assert!(has(&start, "MF:16"));
+    assert!(has(&start, "MF:LEVEL-16"));
     let region = "      $REGION R1\n      $END-REGION";
-    for version in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:19"] {
+    for version in ["MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:LEVEL-18", "MF:LEVEL-19"] {
         assert_eq!(directive_warnings(region, version), 0, "{version}");
     }
-    for version in ["MF:2.3", "MF:2.2U2", "MF:17"] {
+    for version in ["MF:VC-2.3", "MF:VC-2.2-U2", "MF:LEVEL-17"] {
         assert_ne!(directive_warnings(region, version), 0, "{version}");
     }
     // The messages, where strict mode reports them.
-    let texts = parse(&program("78 K1 VALUE TRUE.", "STOP RUN."), "MF:2.3U1").warnings.iter().map(|w| w.text.clone()).collect::<Vec<_>>();
+    let texts = parse(&program("78 K1 VALUE TRUE.", "STOP RUN."), "MF:VC-2.3-U1").warnings.iter().map(|w| w.text.clone()).collect::<Vec<_>>();
     assert!(texts.iter().any(|t| t.contains("which came with Visual COBOL and Enterprise Developer 2.3 Update 2")), "{texts:?}");
     let source = format!(
         "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n\
          \x20      WORKING-STORAGE SECTION.\n{region}\n       PROCEDURE DIVISION.\n           CONTINUE.\n"
     );
-    let strict = Some(Dialect::from_name("MF:2.3").unwrap());
+    let strict = Some(Dialect::from_name("MF:VC-2.3").unwrap());
     let config = ParserConfig { preprocessing: true, strict, dialect: strict, ..Default::default() };
     let texts = CobolParser::new(config).unwrap().parse_string(&source).warnings.iter().map(|w| w.text.clone()).collect::<Vec<_>>();
     assert!(texts.iter().any(|t| t.contains("which came with Visual COBOL and Enterprise Developer 2.3 Update 1")), "{texts:?}");
@@ -2907,8 +2907,8 @@ fn micro_focus_has_these() {
     assert_eq!(micro_focus("", json, "JSON GENERATE A FROM G CONVERTING F1 TO JSON BOOLEAN USING 'Y'."), [""; 0]);
     // PICTURE (HRLHLHPDF40G) and ALLOCATE (GUID-EE81BF4C), both since Visual COBOL 6.0.
     let before_6 = |data: &str, s: &str| versions("MF", data, s).last().cloned();
-    assert_eq!(before_6("01 U PIC U(5) BYTE-LENGTH IS 10.", "CONTINUE."), Some("5.0".to_string()));
-    assert_eq!(before_6("01 P POINTER.", "ALLOCATE 10 CHARACTERS LOC 31 RETURNING P."), Some("5.0".to_string()));
+    assert_eq!(before_6("01 U PIC U(5) BYTE-LENGTH IS 10.", "CONTINUE."), Some("VC-5.0".to_string()));
+    assert_eq!(before_6("01 P POINTER.", "ALLOCATE 10 CHARACTERS LOC 31 RETURNING P."), Some("VC-5.0".to_string()));
     // COPY formats 3 and 4 (HRLHLHCOMP02), "Fujitsu's syntax", without a directive.
     let copies = "WORKING-STORAGE SECTION. 01 G. COPY SOME JOINING X AS PREFIX.\n\
                   01 H. COPY SOME DISJOINING SOME JOINING Y AS PREFIX.";
@@ -3236,7 +3236,7 @@ fn micro_focus_does_not_have_these_directives() {
     assert_eq!(directive_warnings("       >>DEFINE X AS 1", "MF"), 0);
     // Since Visual COBOL 9.0, which has the level of 8.0.
     assert_eq!(directive_warnings("       >>JAVA-CALLABLE", "MF"), 0);
-    assert_ne!(directive_warnings("       >>JAVA-CALLABLE", "MF:21"), 0);
+    assert_ne!(directive_warnings("       >>JAVA-CALLABLE", "MF:LEVEL-21"), 0);
 }
 
 /// Syntax of others which Micro Focus does not have, by the Language Reference of
@@ -3304,9 +3304,9 @@ fn json_null_of_micro_focus_from_11_0() {
         "JSON PARSE A INTO G CONVERTING F1 FROM JSON NULL USING ZERO.",
     ] {
         let source = format!("IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. {json}\nPROCEDURE DIVISION.\nMAIN.\n{statement}\n");
-        assert_eq!(objections(&source, "MF:11.0"), [""; 0], "{statement}");
+        assert_eq!(objections(&source, "MF:VC-11.0"), [""; 0], "{statement}");
         assert_eq!(objections(&source, "MF"), [""; 0], "{statement}");
-        assert_ne!(objections(&source, "MF:10.0"), [""; 0], "{statement}");
+        assert_ne!(objections(&source, "MF:VC-10.0"), [""; 0], "{statement}");
     }
 }
 
@@ -3360,7 +3360,7 @@ fn types_of_micro_focus() {
     assert_eq!(condition("", "MF"), [""; 0]);
     // NOT INSTANCE OF from level 24: the JVM COBOL reference of 12.0 draws it (GUID-F5B0C316).
     assert_eq!(condition("NOT ", "MF"), [""; 0]);
-    assert_ne!(condition("NOT ", "MF:22"), [""; 0]);
+    assert_ne!(condition("NOT ", "MF:LEVEL-22"), [""; 0]);
 }
 
 /// Syntax which needs words that only the directives OSVS, DOSVS and VSC2 reserve: Micro
@@ -3954,36 +3954,36 @@ fn micro_focus_object_orientation_directive() {
         objections(&source, dialect)
     };
     let self_item = "01 SELF PIC X.";
-    assert_eq!(with("MF:NE4.0", "", self_item), [""; 0]);
-    assert_eq!(with("MF:NE4.0", "$SET MF-OO\n", self_item), ["SELF"]);
-    assert_eq!(with("MF:NE4.0", "$SET MFOO\n", self_item), ["SELF"]);
-    assert_eq!(with("MF:NE4.0", "$SET MF-OO NOMF-OO\n", self_item), [""; 0]);
+    assert_eq!(with("MF:NE-4.0", "", self_item), [""; 0]);
+    assert_eq!(with("MF:NE-4.0", "$SET MF-OO\n", self_item), ["SELF"]);
+    assert_eq!(with("MF:NE-4.0", "$SET MFOO\n", self_item), ["SELF"]);
+    assert_eq!(with("MF:NE-4.0", "$SET MF-OO NOMF-OO\n", self_item), [""; 0]);
     // MF-OO sets MF: after NOMF the words of Micro Focus are back.
-    assert_eq!(with("MF:NE4.0", "$SET NOMF MF-OO\n", self_item), ["SELF"]);
-    assert_eq!(with("MF:SX4.0SP1", "", self_item), ["SELF"]);
-    assert_eq!(with("MF:SX4.0SP2", "", self_item), ["SELF"]);
-    assert_eq!(with("MF:12", "", self_item), ["SELF"]);
+    assert_eq!(with("MF:NE-4.0", "$SET NOMF MF-OO\n", self_item), ["SELF"]);
+    assert_eq!(with("MF:SX-4.0-SP1", "", self_item), ["SELF"]);
+    assert_eq!(with("MF:SX-4.0-SP2", "", self_item), ["SELF"]);
+    assert_eq!(with("MF:LEVEL-12", "", self_item), ["SELF"]);
     assert_eq!(with("MF", "", self_item), ["SELF"]);
     // MF without a level is MF"10" in Server Express 1.0 to 2.2 SP1 (cyadir), which does not have the words of level 11; so not
     // after DIALECT"MF", whose list has MF"11", nor in Net Express 3.0, whose book of directives was not found.
-    for version in ["MF:SX2.0", "MF:SX2.2"] {
+    for version in ["MF:SX-2.0", "MF:SX-2.2"] {
         assert_eq!(with(version, "", "01 METHOD PIC X."), ["METHOD"], "{version}");
         for set in ["$SET MF\n", "$SET MFLEVEL\n", "$SET LANGLEVEL\n", "$SET MF\"10\"\n"] {
             assert_eq!(with(version, set, "01 METHOD PIC X."), [""; 0], "{version} {set}");
         }
         assert_eq!(with(version, "$SET MF DIALECT\"MF\"\n", "01 METHOD PIC X."), ["METHOD"], "{version}");
     }
-    assert_eq!(with("MF:NE3.0", "$SET MF\n", "01 METHOD PIC X."), ["METHOD"]);
+    assert_eq!(with("MF:NE-3.0", "$SET MF\n", "01 METHOD PIC X."), ["METHOD"]);
     // METHOD needs it in Object COBOL 4.1 but not in Net Express 3.0; INVOKE in 3.0 but not in 4.0.
-    assert_eq!(with("MF:OC4.1", "", "01 METHOD PIC X."), [""; 0]);
-    assert_eq!(with("MF:OC4.1", "$SET MF-OO\n", "01 METHOD PIC X."), ["METHOD"]);
-    assert_eq!(with("MF:NE3.0", "", "01 METHOD PIC X."), ["METHOD"]);
-    assert_eq!(with("MF:NE3.0", "", "01 INVOKE PIC X."), [""; 0]);
-    assert_eq!(with("MF:NE3.0", "$SET MF-OO\n", "01 INVOKE PIC X."), ["INVOKE"]);
-    assert_eq!(with("MF:NE4.0", "", "01 INVOKE PIC X."), ["INVOKE"]);
+    assert_eq!(with("MF:OC-4.1", "", "01 METHOD PIC X."), [""; 0]);
+    assert_eq!(with("MF:OC-4.1", "$SET MF-OO\n", "01 METHOD PIC X."), ["METHOD"]);
+    assert_eq!(with("MF:NE-3.0", "", "01 METHOD PIC X."), ["METHOD"]);
+    assert_eq!(with("MF:NE-3.0", "", "01 INVOKE PIC X."), [""; 0]);
+    assert_eq!(with("MF:NE-3.0", "$SET MF-OO\n", "01 INVOKE PIC X."), ["INVOKE"]);
+    assert_eq!(with("MF:NE-4.0", "", "01 INVOKE PIC X."), ["INVOKE"]);
 }
 
-/// Micro Focus COBOL 3.2 (`MF:3.2`, the compiler of 3.2J), level 10: "The default setting of the MF directive is
+/// Micro Focus COBOL 3.2 (`MF:COBOL-3.2`, the compiler of 3.2J), level 10: "The default setting of the MF directive is
 /// now MF(10)" ("COMPATIBILITY ISSUES IN RELEASE V3.2", release notes of 3.2, changes.1), and MF(10) is "9 plus
 /// additional features in Micro Focus COBOL Version 3.2" (Appendix D of the Language Reference, Issue 14, April 1994,
 /// HP's reprint for MPE/iX 5.0, language-reference-81 to -83). Its words are those of Appendix D with what changes.1
@@ -3993,46 +3993,46 @@ fn micro_focus_object_orientation_directive() {
 /// CLASS-OBJECT, not among the words of MFOO.
 #[test]
 fn micro_focus_3_2_changes_1_and_mpe_appendix_d() {
-    let v32 = Dialect::from_name("MF:3.2").unwrap();
+    let v32 = Dialect::from_name("MF:COBOL-3.2").unwrap();
     assert_eq!(v32.micro_focus_level(), Some(10));
     assert_eq!(v32.full_title(), "Micro Focus COBOL 3.2 (MFLEVEL 10)");
-    // MF:10 stays the latest product of level 10, Object COBOL 4.1.
-    assert_eq!(Dialect::from_name("MF:10").unwrap().version, Some("OC4.1"));
+    // MF:LEVEL-10 stays the latest product of level 10, Object COBOL 4.1.
+    assert_eq!(Dialect::from_name("MF:LEVEL-10").unwrap().version, Some("OC-4.1"));
     let reserves = |dialect: &str, word: &str, outside: &[&str]| {
         let directives = Directives { outside: outside.iter().map(|d| d.to_string()).collect(), ..Default::default() };
         Dialect::from_name(dialect).unwrap().with_outside(&directives).unwrap().reserves(word).unwrap()
     };
     for word in ["TYPEDEF", "REPEATED", "OMITTED"] {
-        assert!(reserves("MF:3.2", word, &[]), "{word}");
+        assert!(reserves("MF:COBOL-3.2", word, &[]), "{word}");
     }
     for word in ["MODIFIED", "COMP-6", "COMPUTATIONAL-6"] {
-        assert!(!reserves("MF:3.2", word, &[]), "{word}");
-        assert!(reserves("MF:OC4.1", word, &[]), "{word}");
+        assert!(!reserves("MF:COBOL-3.2", word, &[]), "{word}");
+        assert!(reserves("MF:OC-4.1", word, &[]), "{word}");
     }
     let mfoo = [
         "SELF", "SELFCLASS", "OOSTACKPTR", "SUPER", "FACTORY", "METHOD", "OBJECT", "INHERITING", "OBJECT-STORAGE",
         "PRIVATE", "PUBLIC", "INVOKE", "END-INVOKE", "INVOKED",
     ];
     for word in mfoo {
-        assert!(!reserves("MF:3.2", word, &[]), "{word}");
-        assert!(reserves("MF:3.2", word, &["MFOO"]), "{word}");
+        assert!(!reserves("MF:COBOL-3.2", word, &[]), "{word}");
+        assert!(reserves("MF:COBOL-3.2", word, &["MFOO"]), "{word}");
     }
     for word in ["AS", "CLASS-OBJECT"] {
-        assert!(!reserves("MF:3.2", word, &["MFOO"]), "{word}");
-        assert!(reserves("MF:OC4.1", word, &["MFOO"]), "{word}");
+        assert!(!reserves("MF:COBOL-3.2", word, &["MFOO"]), "{word}");
+        assert!(reserves("MF:OC-4.1", word, &["MFOO"]), "{word}");
     }
     // TYPEDEF and REPEATED from MF(10), so not with MF(9), the level before 3.2.
-    assert!(!reserves("MF:3.2", "TYPEDEF", &["MF\"9\""]));
-    assert!(!reserves("MF:3.2", "REPEATED", &["MF\"9\""]));
+    assert!(!reserves("MF:COBOL-3.2", "TYPEDEF", &["MF\"9\""]));
+    assert!(!reserves("MF:COBOL-3.2", "REPEATED", &["MF\"9\""]));
     // COMP-6 with ADDRSV (changes.1, "V3.0").
-    assert!(reserves("MF:3.2", "COMP-6", &["ADDRSV\"COMP-6\""]));
+    assert!(reserves("MF:COBOL-3.2", "COMP-6", &["ADDRSV\"COMP-6\""]));
     // In strict mode.
     let with = |set: &str, data: &str| {
         let source = format!(
             "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
              {data}\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
         );
-        objections(&source, "MF:3.2")
+        objections(&source, "MF:COBOL-3.2")
     };
     assert_eq!(with("", "01 MODIFIED PIC X."), [""; 0]);
     assert_eq!(with("", "01 INVOKED PIC X."), [""; 0]);
@@ -4047,8 +4047,8 @@ fn micro_focus_3_2_changes_1_and_mpe_appendix_d() {
     let source = |set: &str| {
         format!("{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n{comp6}\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n")
     };
-    assert_eq!(objections(&source(""), "MF:OC4.1"), [""; 0]);
-    let r = parse(&source(""), "MF:3.2");
+    assert_eq!(objections(&source(""), "MF:OC-4.1"), [""; 0]);
+    let r = parse(&source(""), "MF:COBOL-3.2");
     let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
     assert_eq!(
         texts,
@@ -4081,42 +4081,42 @@ fn micro_focus_levels_within_a_version() {
     // The tables of 11.0 and 12.0 give JOINING 13 and GROUP-USAGE 14; 2.3 has neither.
     assert_eq!(reserved_at("MF", "01 JOINING PIC X."), from(13, 24));
     assert_eq!(reserved_at("MF", "01 GROUP-USAGE PIC X."), from(14, 24));
-    assert_eq!(reserved_at("MF:2.3", "01 JOINING PIC X."), [0u32; 0]);
+    assert_eq!(reserved_at("MF:VC-2.3", "01 JOINING PIC X."), [0u32; 0]);
     // 2.3 Update 1 and 2 take the table of 3.0 up to 18 (HRLHLHARES01U005 of ED23U1 and VC23U2): JOINING at 13,
     // ATTRIBUTE at 18, no TRANSACTION, and not JSON, which 3.0 reserves at 19.
-    for version in ["MF:2.3U1", "MF:2.3U2", "MF:18"] {
+    for version in ["MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:LEVEL-18"] {
         assert_eq!(reserved_at(version, "01 JOINING PIC X."), from(13, 18), "{version}");
         assert_eq!(reserved_at(version, "01 ATTRIBUTE PIC X."), [18], "{version}");
         assert_eq!(reserved_at(version, "01 TRANSACTION PIC X."), [0u32; 0], "{version}");
         assert_eq!(reserved_at(version, "01 JSON PIC X."), [0u32; 0], "{version}");
     }
-    assert_eq!(reserved_at("MF:2.3", "01 TRANSACTION PIC X."), from(7, 18));
+    assert_eq!(reserved_at("MF:VC-2.3", "01 TRANSACTION PIC X."), from(7, 18));
     // BOOL is at 22 in the tables of 10.0 on, CODEPAGE at 23, IGNORING at 24 in those of 11.0 on; the
     // table of 9.0 has neither BOOL nor CODEPAGE.
-    assert_eq!(reserved_at("MF:12.0", "01 BOOL PIC X."), from(22, 24));
-    assert_eq!(reserved_at("MF:10.0", "01 BOOL PIC X."), from(22, 23));
-    assert_eq!(reserved_at("MF:10.0", "01 CODEPAGE PIC X."), [23]);
-    assert_eq!(reserved_at("MF:11.0", "01 IGNORING PIC X."), [24]);
-    assert_eq!(reserved_at("MF:10.0", "01 IGNORING PIC X."), [0u32; 0]);
-    assert_eq!(reserved_at("MF:9.0", "01 BOOL PIC X."), [0u32; 0]);
+    assert_eq!(reserved_at("MF:VC-12.0", "01 BOOL PIC X."), from(22, 24));
+    assert_eq!(reserved_at("MF:VC-10.0", "01 BOOL PIC X."), from(22, 23));
+    assert_eq!(reserved_at("MF:VC-10.0", "01 CODEPAGE PIC X."), [23]);
+    assert_eq!(reserved_at("MF:VC-11.0", "01 IGNORING PIC X."), [24]);
+    assert_eq!(reserved_at("MF:VC-10.0", "01 IGNORING PIC X."), [0u32; 0]);
+    assert_eq!(reserved_at("MF:VC-9.0", "01 BOOL PIC X."), [0u32; 0]);
     // 2.3 reserves OBJECT-REFERENCE from 15, its last level; NAME is context-sensitive there,
     // not in 2.2 Update 1.
-    assert_eq!(reserved_at("MF:2.3", "01 OBJECT-REFERENCE PIC X."), from(15, 18));
-    assert_eq!(reserved_at("MF:2.2U1", "01 NAME PIC X."), from(3, 17));
-    assert_eq!(reserved_at("MF:2.3", "01 NAME PIC X."), [0u32; 0]);
+    assert_eq!(reserved_at("MF:VC-2.3", "01 OBJECT-REFERENCE PIC X."), from(15, 18));
+    assert_eq!(reserved_at("MF:VC-2.2-U1", "01 NAME PIC X."), from(3, 17));
+    assert_eq!(reserved_at("MF:VC-2.3", "01 NAME PIC X."), [0u32; 0]);
     // FORMAT (MF7) and the words of screens (MF3) by the tables of the products of level 12.
-    assert_eq!(reserved_at("MF:NE4.0", "01 FORMAT PIC X."), from(7, 12));
-    assert_eq!(reserved_at("MF:NE5.0", "01 FORMAT PIC X."), [0u32; 0]);
-    assert_eq!(reserved_at("MF:NE5.0", "01 AUTO PIC X."), from(3, 12));
-    assert_eq!(reserved_at("MF:NE4.0", "01 AUTO PIC X."), [0u32; 0]);
+    assert_eq!(reserved_at("MF:NE-4.0", "01 FORMAT PIC X."), from(7, 12));
+    assert_eq!(reserved_at("MF:NE-5.0", "01 FORMAT PIC X."), [0u32; 0]);
+    assert_eq!(reserved_at("MF:NE-5.0", "01 AUTO PIC X."), from(3, 12));
+    assert_eq!(reserved_at("MF:NE-4.0", "01 AUTO PIC X."), [0u32; 0]);
     // The names of SQL types: MF1 in Net Express 5.0.
-    assert_eq!(reserved_at("MF:NE5.0", "01 BLOB PIC X."), from(1, 12));
+    assert_eq!(reserved_at("MF:NE-5.0", "01 BLOB PIC X."), from(1, 12));
     // The words of object orientation: MF11 in Server Express 4.0 SP1, SELF MF10 in 4.0 SP2; NESTED
     // (MF12) from 4.0 SP1 on (lhares01 of the mirrors of 4.0 SP1 and SP2).
-    assert_eq!(reserved_at("MF:SX4.0SP1", "01 SELF PIC X."), from(11, 12));
-    assert_eq!(reserved_at("MF:SX4.0SP2", "01 SELF PIC X."), from(10, 12));
-    assert_eq!(reserved_at("MF:SX4.0SP1", "01 NESTED PIC X."), from(12, 12));
-    assert_eq!(reserved_at("MF:NE4.0", "01 NESTED PIC X."), [0u32; 0]);
+    assert_eq!(reserved_at("MF:SX-4.0-SP1", "01 SELF PIC X."), from(11, 12));
+    assert_eq!(reserved_at("MF:SX-4.0-SP2", "01 SELF PIC X."), from(10, 12));
+    assert_eq!(reserved_at("MF:SX-4.0-SP1", "01 NESTED PIC X."), from(12, 12));
+    assert_eq!(reserved_at("MF:NE-4.0", "01 NESTED PIC X."), [0u32; 0]);
     // A level after that of the version: refused, as the command line and the backend parse.
     let refused = |dialect: &str, level: u32| {
         let source = format!("$SET MF\"{level}\"\n{}", program("01 A PIC X.", "STOP RUN."));
@@ -4126,11 +4126,11 @@ fn micro_focus_levels_within_a_version() {
         r.errors.iter().map(|e| e.text.clone()).collect::<Vec<_>>()
     };
     assert_eq!(
-        refused("MF:NE4.0", 19),
+        refused("MF:NE-4.0", 19),
         ["not supported: MF\"19\" with Micro Focus Net Express 4.0 (MFLEVEL 12), whose levels go up to 12: its manual does not say what a later level does"]
     );
-    assert!(refused("MF:9.0", 23)[0].contains("whose levels go up to 22"));
-    assert_eq!(refused("MF:NE4.0", 12), [""; 0]);
+    assert!(refused("MF:VC-9.0", 23)[0].contains("whose levels go up to 22"));
+    assert_eq!(refused("MF:NE-4.0", 12), [""; 0]);
     assert_eq!(refused("MF", 24), [""; 0]);
 }
 
@@ -4608,8 +4608,8 @@ fn flags_of_micro_focus_by_the_standard_of_1985() {
     // The lists of the others have NOFLAGSTD too (HRCDRHCDIRB1 to BC), but for those of the mainframe of IBM at level 11
     // (cyadir of Server Express 2.2 SP1), where an earlier one stays.
     for dialect in ["VSC23", "COBOL370", "BS2000", "ISO2002"] {
-        for version in ["MF", "MF:12", "MF:16", "MF:11"] {
-            let stays = version == "MF:11" && matches!(dialect, "VSC23" | "COBOL370");
+        for version in ["MF", "MF:LEVEL-12", "MF:LEVEL-16", "MF:LEVEL-11"] {
+            let stays = version == "MF:LEVEL-11" && matches!(dialect, "VSC23" | "COBOL370");
             let found = alter_at(version, &format!("FLAGSTD\"H O\" DIALECT\"{dialect}\" NOFLAG FLAGAS\"S\""));
             assert_eq!(found, if stays { vec!["ALTER"] } else { vec![] }, "{dialect} {version}");
         }
@@ -6024,9 +6024,9 @@ fn micro_focus_by_the_diagrams_of_3_0() {
         objections(&source, level)
     };
     // READ ONLY is of 3.0 alone (lrpdf206 to 209), not of 4.0, though both are level 19.
-    assert_eq!(at("MF:3.0", file, fd, "CONTINUE."), [""; 0]);
-    assert_ne!(at("MF:4.0", file, fd, "CONTINUE."), [""; 0]);
-    assert_ne!(at("MF:20", file, fd, "CONTINUE."), [""; 0]);
+    assert_eq!(at("MF:VC-3.0", file, fd, "CONTINUE."), [""; 0]);
+    assert_ne!(at("MF:VC-4.0", file, fd, "CONTINUE."), [""; 0]);
+    assert_ne!(at("MF:LEVEL-20", file, fd, "CONTINUE."), [""; 0]);
     assert_ne!(micro_focus(file, fd, "CONTINUE."), [""; 0]);
     assert_eq!(micro_focus("", ws, "ADD N B GIVING N."), [""; 0]);
     assert!(parse(&program("01 N PIC 9(4). 01 B PIC 9(4).", "ADD N B GIVING N."), "MF").to_xml(false).contains("<giving>"));
@@ -6047,10 +6047,10 @@ fn micro_focus_by_the_diagrams_of_3_0() {
     // 5.0 to 7.0, levels 20 and 21); elsewhere it would hide a wrong entry of the section before.
     // 3.0 and 4.0 (lrcpro03) and 8.0 to 11.0 (HRLHLHPDF330IMG) do not box the header.
     let headless = "01 A PIC X. 01 B PIC 9.\nLINKAGE SECTION. 01 L PIC X.";
-    for level in ["MF:20", "MF:21"] {
+    for level in ["MF:LEVEL-20", "MF:LEVEL-21"] {
         assert_eq!(at(level, "", headless, "DISPLAY A B."), [""; 0], "{level}");
     }
-    for level in ["MF:19", "MF:22", "MF"] {
+    for level in ["MF:LEVEL-19", "MF:LEVEL-22", "MF"] {
         assert_ne!(at(level, "", headless, "DISPLAY A B."), [""; 0], "{level}");
     }
     let headerless = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION.\n01 A PIC X.\nPROCEDURE DIVISION.\nDISPLAY A.\n";
@@ -6075,10 +6075,10 @@ fn micro_focus_method_without_data_headers() {
     let headless = class("78 E1 VALUE 1. 78 E2 VALUE 2.");
     let tree = parse(&headless, "MF").to_xml(false);
     assert!(tree.contains("<workingStorageSection>") && tree.contains("<localStorageSection>"), "{tree}");
-    for level in ["MF:OC4.1", "MF:10", "MF:20", "MF:21", "MF:19", "MF:22", "MF"] {
+    for level in ["MF:OC-4.1", "MF:LEVEL-10", "MF:LEVEL-20", "MF:LEVEL-21", "MF:LEVEL-19", "MF:LEVEL-22", "MF"] {
         let with_header = objections(&class("WORKING-STORAGE SECTION. 78 E1 VALUE 1. 78 E2 VALUE 2."), level);
         let without = objections(&headless, level);
-        if ["MF:OC4.1", "MF:10", "MF:20", "MF:21"].contains(&level) {
+        if ["MF:OC-4.1", "MF:LEVEL-10", "MF:LEVEL-20", "MF:LEVEL-21"].contains(&level) {
             assert_eq!(without, with_header, "{level}");
         } else {
             assert_ne!(without, with_header, "{level}");
@@ -6088,8 +6088,8 @@ fn micro_focus_method_without_data_headers() {
     let constant_first = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION.\n78 K VALUE 1.\n01 A PIC X.\n\
                           PROCEDURE DIVISION.\nDISPLAY A K.\n";
     assert!(parse(constant_first, "MF").to_xml(false).contains("<workingStorageSection>"));
-    assert_eq!(objections(constant_first, "MF:20"), [""; 0]);
-    assert_ne!(objections(constant_first, "MF:19"), [""; 0]);
+    assert_eq!(objections(constant_first, "MF:LEVEL-20"), [""; 0]);
+    assert_ne!(objections(constant_first, "MF:LEVEL-19"), [""; 0]);
 }
 
 /// What 5.0 added, which level 19 (3.0 and 4.0) reports and level 20 takes: `FROM` a literal in
@@ -6112,8 +6112,8 @@ fn micro_focus_what_5_0_added() {
     let method = |header: &str| format!("CLASS-ID. C1.\nMETHOD-ID M1 {header}.\nPROCEDURE DIVISION.\nEND METHOD.\nEND CLASS C1.\n");
     let added = [file("", "REWRITE R FROM \"X\"."), file("", "RELEASE R FROM \"X\".")];
     for source in &added {
-        assert_ne!(objections(source, "MF:19"), [""; 0], "{source}");
-        assert_eq!(objections(source, "MF:20"), [""; 0], "{source}");
+        assert_ne!(objections(source, "MF:LEVEL-19"), [""; 0], "{source}");
+        assert_eq!(objections(source, "MF:LEVEL-20"), [""; 0], "{source}");
     }
     let mut drawn = vec![file("", "REWRITE R FROM R."), file("", "RELEASE R FROM R."), file(" IS THREAD-LOCAL", "CONTINUE.")];
     for h in ["IS PARTIAL", "IS FINAL IS ABSTRACT", "INHERITS FROM TS1", "USING PAR1", "STATIC", "PUBLIC", "INTERNAL", "PARTIAL", "FINAL", "ATTRIBUTE ATT1", "IMPLEMENTS TS2"] {
@@ -6128,7 +6128,7 @@ fn micro_focus_what_5_0_added() {
         drawn.push(method(h));
     }
     for source in &drawn {
-        assert_eq!(objections(source, "MF:19"), [""; 0], "{source}");
+        assert_eq!(objections(source, "MF:LEVEL-19"), [""; 0], "{source}");
     }
 }
 
@@ -6152,31 +6152,31 @@ fn micro_focus_flag_by_the_boxes_of_its_level() {
     // LOCK MODE: MF XOPEN in 3.0 to 5.0 (lrpdf206 to 209, HRLHLHPDF206IMG to 209IMG of 4.0 and 5.0);
     // 6.0 to 11.0 add ISO2002 (HRLHLHPDF209).
     let (lock, plain) = (select("LOCK MODE IS MANUAL"), select(""));
-    assert!(flagged("MF:20", "ISO2002", (&lock, ""), (&plain, "")));
-    assert!(!flagged("MF:21", "ISO2002", (&lock, ""), (&plain, "")));
+    assert!(flagged("MF:LEVEL-20", "ISO2002", (&lock, ""), (&plain, "")));
+    assert!(!flagged("MF:LEVEL-21", "ISO2002", (&lock, ""), (&plain, "")));
     // OPTIONAL of a relative or indexed file: ANS85 in 3.0 to 5.0 (lrpdf208, 209), no box after;
     // of a sequential file, no box.
     let relative = select("ORGANIZATION RELATIVE ACCESS RANDOM RELATIVE KEY K");
     let optional = relative.replace("SELECT", "SELECT OPTIONAL");
-    assert!(flagged("MF:20", "ANS74", (&optional, ""), (&relative, "")));
-    assert!(!flagged("MF:21", "ANS74", (&optional, ""), (&relative, "")));
+    assert!(flagged("MF:LEVEL-20", "ANS74", (&optional, ""), (&relative, "")));
+    assert!(!flagged("MF:LEVEL-21", "ANS74", (&optional, ""), (&relative, "")));
     let sequential = select("ORGANIZATION SEQUENTIAL");
-    assert!(!flagged("MF:20", "ANS74", (&sequential.replace("SELECT", "SELECT OPTIONAL"), ""), (&sequential, "")));
+    assert!(!flagged("MF:LEVEL-20", "ANS74", (&sequential.replace("SELECT", "SELECT OPTIONAL"), ""), (&sequential, "")));
     // INDEXED without ORGANIZATION: ANS85 in 3.0 to 5.0 (lrpdf209), XOPEN in 6.0 to 11.0.
     let (bare, organization) = (select("INDEXED RECORD KEY K2"), select("ORGANIZATION INDEXED RECORD KEY K2"));
-    assert!(!flagged("MF:20", "ISO2002", (&bare, ""), (&organization, "")));
-    assert!(flagged("MF:21", "ISO2002", (&bare, ""), (&organization, "")));
+    assert!(!flagged("MF:LEVEL-20", "ISO2002", (&bare, ""), (&organization, "")));
+    assert!(flagged("MF:LEVEL-21", "ISO2002", (&bare, ""), (&organization, "")));
     // ALTERNATE without RECORD: OSVS VSC2 MF in 3.0 to 5.0 (lrpdf209), plain brackets after.
     let (without, with) = (select("ORGANIZATION INDEXED RECORD KEY K2 ALTERNATE KEY K"), select("ORGANIZATION INDEXED RECORD KEY K2 ALTERNATE RECORD KEY K"));
-    assert!(flagged("MF:20", "ANS85", (&without, ""), (&with, "")));
-    assert!(!flagged("MF:21", "ANS85", (&without, ""), (&with, "")));
+    assert!(flagged("MF:LEVEL-20", "ANS85", (&without, ""), (&with, "")));
+    assert!(!flagged("MF:LEVEL-21", "ANS85", (&without, ""), (&with, "")));
     // WHEN SET TO FALSE: MF in 3.0 and 4.0 (HRLHLHPDF415IMG), ISO2002 added by 5.0, ENT by 6.0
     // (GUID-EF1A710F).
     let (falsity, truth) = ("01 C PIC X. 88 C1 VALUE 'A' WHEN SET TO FALSE 'B'.", "01 C PIC X. 88 C1 VALUE 'A'.");
-    assert!(flagged("MF:19", "ISO2002", (&plain, falsity), (&plain, truth)));
-    assert!(!flagged("MF:20", "ISO2002", (&plain, falsity), (&plain, truth)));
-    assert!(flagged("MF:20", "ENTCOBOL", (&plain, falsity), (&plain, truth)));
-    assert!(!flagged("MF:21", "ENTCOBOL", (&plain, falsity), (&plain, truth)));
+    assert!(flagged("MF:LEVEL-19", "ISO2002", (&plain, falsity), (&plain, truth)));
+    assert!(!flagged("MF:LEVEL-20", "ISO2002", (&plain, falsity), (&plain, truth)));
+    assert!(flagged("MF:LEVEL-20", "ENTCOBOL", (&plain, falsity), (&plain, truth)));
+    assert!(!flagged("MF:LEVEL-21", "ENTCOBOL", (&plain, falsity), (&plain, truth)));
 }
 
 /// The boxes of SET by level: format 4 of 4.0 to 6.0, ISO2002 MF, beside format 3, VSC2, with OF
@@ -6195,22 +6195,22 @@ fn micro_focus_flag_of_set_by_level() {
     let flagged = |level: &str, flag: &str, statement: &str| words(level, flag, statement) > words(level, flag, "CONTINUE.");
     // ADDRESS without OF is of format 4 alone, below level 22.
     for set in ["SET ADDRESS L1 TO ADDRESS L2.", "SET P1 TO ADDRESS L2.", "SET ADDRESS L1 TO NULL.", "SET ADDRESS L1 TO P2."] {
-        for level in ["MF:19", "MF:20", "MF:21"] {
+        for level in ["MF:LEVEL-19", "MF:LEVEL-20", "MF:LEVEL-21"] {
             assert!(!flagged(level, "ISO2002", set), "{level} {set}");
             assert!(flagged(level, "COBOL370", set), "{level} {set}");
         }
     }
     // With OF, either format: neither ISO2002 nor VSC2 reports it below level 22; ISO2002 from 22.
     for set in ["SET ADDRESS OF L1 TO ADDRESS OF L2.", "SET P1 TO P2.", "SET ADDRESS OF L1 TO NULL."] {
-        assert!(!flagged("MF:21", "ISO2002", set), "{set}");
-        assert!(!flagged("MF:21", "COBOL370", set), "{set}");
-        assert!(flagged("MF:22", "ISO2002", set), "{set}");
-        assert!(!flagged("MF:22", "COBOL370", set), "{set}");
+        assert!(!flagged("MF:LEVEL-21", "ISO2002", set), "{set}");
+        assert!(!flagged("MF:LEVEL-21", "COBOL370", set), "{set}");
+        assert!(flagged("MF:LEVEL-22", "ISO2002", set), "{set}");
+        assert!(!flagged("MF:LEVEL-22", "COBOL370", set), "{set}");
     }
     // FALSE: under the icon ANS85 of the format at levels 19 and 20; MF ENT ISO2002 from 21.
-    assert!(!flagged("MF:20", "ANS85", "SET C1 TO FALSE."));
-    assert!(flagged("MF:21", "ANS85", "SET C1 TO FALSE."));
-    assert!(!flagged("MF:21", "ISO2002", "SET C1 TO FALSE."));
+    assert!(!flagged("MF:LEVEL-20", "ANS85", "SET C1 TO FALSE."));
+    assert!(flagged("MF:LEVEL-21", "ANS85", "SET C1 TO FALSE."));
+    assert!(!flagged("MF:LEVEL-21", "ISO2002", "SET C1 TO FALSE."));
 }
 
 /// The headers of classes and methods by level: IS before each of PARTIAL, FINAL and ABSTRACT in
@@ -6226,8 +6226,8 @@ fn micro_focus_class_and_method_headers_by_level() {
     let class = |header: &str| format!("CLASS-ID C1 {header}.\nEND CLASS C1.\n");
     let method = |header: &str| format!("CLASS-ID. C1.\nMETHOD-ID M1 {header}.\nPROCEDURE DIVISION.\nEND METHOD.\nEND CLASS C1.\n");
     for source in [class("IS PARTIAL IS FINAL"), class("IS ABSTRACT IS PARTIAL"), method("CUSTOM-ATTRIBUTE IS CLS1")] {
-        assert_eq!(objections(&source, "MF:19"), [""; 0], "{source}");
-        assert_ne!(objections(&source, "MF:20"), [""; 0], "{source}");
+        assert_eq!(objections(&source, "MF:LEVEL-19"), [""; 0], "{source}");
+        assert_ne!(objections(&source, "MF:LEVEL-20"), [""; 0], "{source}");
         assert_ne!(objections(&source, "MF"), [""; 0], "{source}");
     }
     for source in [class("IS FINAL IS ABSTRACT"), class("IS PARTIAL FINAL ABSTRACT"), class("PARTIAL")] {
@@ -6238,8 +6238,8 @@ fn micro_focus_class_and_method_headers_by_level() {
         with(source) > with(base)
     };
     for (source, base) in [(class("USING PAR1"), class("")), (method("REDEFINE"), method(""))] {
-        assert!(!flagged("MF:19", &source, &base), "{source}");
-        assert!(flagged("MF:20", &source, &base), "{source}");
+        assert!(!flagged("MF:LEVEL-19", &source, &base), "{source}");
+        assert!(flagged("MF:LEVEL-20", &source, &base), "{source}");
     }
     let set = |statement: &str| {
         format!("$SET FLAG\"ANS85\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nPROCEDURE DIVISION.\nMAIN.\n{statement}\nSTOP RUN.\n")
@@ -6294,22 +6294,22 @@ fn micro_focus_by_the_jvm_cobol_reference() {
         ok(&method(locals, statement));
     }
     // AUTO after VARYING, which 9.0 draws, is in an example of 10.0 too (GUID-F371F594).
-    for dialect in ["MF:9.0", "MF:10.0", "MF:11.0", "MF"] {
+    for dialect in ["MF:VC-9.0", "MF:VC-10.0", "MF:VC-11.0", "MF"] {
         assert_eq!(objections(&method(locals, "PERFORM VARYING AUTO C THROUGH A\nCONTINUE\nEND-PERFORM"), dialect), [""; 0], "{dialect}");
     }
     // What Enterprise Developer 9.0 has, which 10.0 left out and the English pages of 11.0 and 12.0 have
     // again, level 24: the PERFORM of JVM COBOL (GUID-0A827FF0; GUID-4FAFD785, GUID-1C3D56C7) and the
     // parameterized sections (GUID-B01D26E1, GUID-BDFEB990, GUID-507DB86F): reported at level 23 alone.
     let not_10 = |source: &str| {
-        for dialect in ["MF:9.0", "MF:22", "MF:11.0", "MF"] {
+        for dialect in ["MF:VC-9.0", "MF:LEVEL-22", "MF:VC-11.0", "MF"] {
             let r = parse(source, dialect);
             assert!(r.valid, "{dialect}: {source}\n{:?}", r.errors);
             assert_eq!(objections(source, dialect), [""; 0], "{dialect}: {source}");
             assert!(!r.tree.as_ref().is_some_and(skipped_statement), "{dialect} skips: {source}");
         }
-        let r = parse(source, "MF:10.0");
-        assert!(r.valid, "MF:10.0: {source}\n{:?}", r.errors);
-        assert!(!r.warnings.is_empty() || r.tree.as_ref().is_some_and(skipped_statement), "MF:10.0: {source}");
+        let r = parse(source, "MF:VC-10.0");
+        assert!(r.valid, "MF:VC-10.0: {source}\n{:?}", r.errors);
+        assert!(!r.warnings.is_empty() || r.tree.as_ref().is_some_and(skipped_statement), "MF:VC-10.0: {source}");
     };
     for statement in [
         "PERFORM VARYING S THROUGH \"abc\"\nCONTINUE\nEND-PERFORM",
@@ -6334,8 +6334,8 @@ fn micro_focus_by_the_jvm_cobol_reference() {
     not_10(&program("01 N BINARY-LONG.", "PERFORM ADDS(1 2) RETURNING N."));
     // The header of the section ADDS is of 9.0 alone, so COMPUTE is tried with 9.0 there.
     let compute = program("01 B1 PIC 1(8). 01 B2 PIC 1(8).", "COMPUTE B1 = B1 B-AND B2.");
-    assert!(parse(&compute, "MF:9.0").valid);
-    assert_eq!(objections(&compute, "MF:9.0"), [""; 0]);
+    assert!(parse(&compute, "MF:VC-9.0").valid);
+    assert_eq!(objections(&compute, "MF:VC-9.0"), [""; 0]);
 }
 
 /// The diagrams of Visual COBOL 11.0 which are not under a heading 一般形式 (the sixth batch).
@@ -6410,10 +6410,10 @@ fn micro_focus_by_the_other_diagrams() {
         let data = "01 R1.\n05 B1 OCCURS 10 TIMES COUNT IN C1.\n10 F1 PIC X(80).\n01 C1 PIC 99.";
         objections(&format!("{flag}{}", program(data, "CONTINUE.")), dialect)
     };
-    for dialect in ["MF:12", "MF:16", "MF:5.0", "MF:8.0", "MF:9.0", "MF"] {
+    for dialect in ["MF:LEVEL-12", "MF:LEVEL-16", "MF:VC-5.0", "MF:VC-8.0", "MF:VC-9.0", "MF"] {
         assert_eq!(counted(prexml, dialect), [""; 0], "{dialect}");
     }
-    for dialect in ["MF:5.0", "MF:8.0"] {
+    for dialect in ["MF:VC-5.0", "MF:VC-8.0"] {
         assert_eq!(counted("", dialect), ["COUNT"], "{dialect}");
     }
 }
@@ -6433,10 +6433,10 @@ fn communication_of_micro_focus() {
     let cds = "CD I FOR INPUT SYMBOLIC QUEUE IS IQ STATUS KEY IS ISTAT MESSAGE COUNT IS ICNT.\nCD O FOR OUTPUT STATUS KEY IS OSTAT.";
     let of_1974 = "ACCEPT I MESSAGE COUNT. RECEIVE I MESSAGE INTO X NO DATA CONTINUE.\n\
                    SEND O FROM X WITH EMI AFTER ADVANCING 1 LINE. ENABLE INPUT I WITH KEY 'K'. DISABLE OUTPUT O KEY 'K'.";
-    for level in ["MF:12", "MF:10"] {
+    for level in ["MF:LEVEL-12", "MF:LEVEL-10"] {
         assert_eq!(with(level, "", cds, of_1974), [""; 0], "{level}");
     }
-    for level in ["MF:13", "MF"] {
+    for level in ["MF:LEVEL-13", "MF"] {
         assert_eq!(with(level, "", cds, "CONTINUE."), ["COMMUNICATION"], "{level}");
     }
     let both = "CD B FOR I-O STATUS KEY IS BSTAT.";
@@ -6447,16 +6447,16 @@ fn communication_of_micro_focus() {
         (cds, "SEND O FROM X WITH EMI REPLACING LINE.", vec!["REPLACING"]),
         (cds, "ENABLE I-O TERMINAL I KEY 'K'.", vec!["I-O"]),
     ] {
-        assert_eq!(with("MF:12", "", cds, procedure), objected, "{procedure}");
-        assert_eq!(with("MF:12", "$SET COMS85\n", cds, procedure), [""; 0], "{procedure}");
+        assert_eq!(with("MF:LEVEL-12", "", cds, procedure), objected, "{procedure}");
+        assert_eq!(with("MF:LEVEL-12", "$SET COMS85\n", cds, procedure), [""; 0], "{procedure}");
         assert_eq!(with("ISO:1985", "", cds, procedure), [""; 0], "{procedure}");
     }
     // DIALECT"ANS85" sets COMS85 (rhcdirb0 of Server Express 4.0; HRCDRHCDIRB0 of 2.1 to 4.0), DIALECT"MF" sets NOCOMS85
     // (rhcdirb7; HRCDRHCDIRB7).
-    assert_eq!(with("MF:12", "$SET DIALECT\"ANS85\"\n", cds, "PURGE O."), [""; 0]);
-    assert_eq!(with("MF:12", "$SET DIALECT\"ANS85\" DIALECT\"MF\"\n", cds, "PURGE O."), ["PURGE"]);
+    assert_eq!(with("MF:LEVEL-12", "$SET DIALECT\"ANS85\"\n", cds, "PURGE O."), [""; 0]);
+    assert_eq!(with("MF:LEVEL-12", "$SET DIALECT\"ANS85\" DIALECT\"MF\"\n", cds, "PURGE O."), ["PURGE"]);
     // FLAGSTD (HRCDRHCDIR3E) by the table of the Communication module of the standard of 1985.
-    let std = |levels: &str, procedure: &str| with("MF:12", &format!("$SET FLAGSTD\"{levels}\" FLAGAS\"S\"\n"), cds, procedure);
+    let std = |levels: &str, procedure: &str| with("MF:LEVEL-12", &format!("$SET FLAGSTD\"{levels}\" FLAGAS\"S\"\n"), cds, procedure);
     let level1 = "ACCEPT I MESSAGE COUNT. RECEIVE I MESSAGE INTO X NO DATA CONTINUE. SEND O FROM X WITH EMI AFTER ADVANCING 1 LINE.";
     assert_eq!(std("H", "CONTINUE."), ["COMMUNICATION"]);
     assert_eq!(std("H C1", level1), [""; 0]);
@@ -6610,7 +6610,7 @@ fn constants_which_micro_focus_defines() {
     };
     let shown = |dialect: &str, target: CodeTarget| shown_on(dialect, target, Some(Platform::Unix));
     // The platform is that of the rules, not the computer which parses.
-    for dialect in ["MF", "MF:9.0", "MF:22", "MF:10.0", "MF:11.0"] {
+    for dialect in ["MF", "MF:VC-9.0", "MF:LEVEL-22", "MF:VC-10.0", "MF:VC-11.0"] {
         assert_eq!(shown(dialect, CodeTarget::Native), ["N1", "U1"], "{dialect}");
         assert_eq!(shown(dialect, CodeTarget::Jvm), ["J1", "U1", "X1"], "{dialect}");
         assert_eq!(shown_on(dialect, CodeTarget::Native, Some(Platform::Windows)), ["N1", "W1"], "{dialect}");
@@ -6618,7 +6618,7 @@ fn constants_which_micro_focus_defines() {
         // `platform_constants_not_known` of cobaltite-interp).
         assert_eq!(shown_on(dialect, CodeTarget::Native, None), ["N1", "W1", "U1"], "{dialect}");
     }
-    for dialect in ["MF:8.0", "MF:21", "MF:12", "IBM", "GC"] {
+    for dialect in ["MF:VC-8.0", "MF:LEVEL-21", "MF:LEVEL-12", "IBM", "GC"] {
         assert_eq!(shown(dialect, CodeTarget::Native), ["X1"], "{dialect}");
         assert_eq!(shown_on(dialect, CodeTarget::Native, None), ["X1"], "{dialect}");
     }
@@ -6688,8 +6688,8 @@ fn a_program_of_its_end_marker_alone() {
 #[test]
 fn micro_focus_by_the_list_of_changes() {
     let by_level = |source: &str, level: u32| {
-        let before = format!("MF:{}", level - 1);
-        let from = format!("MF:{level}");
+        let before = format!("MF:LEVEL-{}", level - 1);
+        let from = format!("MF:LEVEL-{level}");
         assert!(parse(source, &from).valid, "{from}: {source}");
         assert_eq!(objections(source, &from), [""; 0], "{from}: {source}");
         assert_eq!(objections(source, "MF"), [""; 0], "MF: {source}");
@@ -6711,14 +6711,14 @@ fn micro_focus_by_the_list_of_changes() {
     let adds = "ADDS SECTION (P1 AS BINARY-LONG, P2 AS BINARY-LONG) RETURNING R AS BINARY-LONG.\nADD P1 P2 GIVING R.\n";
     for statement in ["PERFORM ADDS(1 2) RETURNING N.", "COMPUTE N = ADDS(BY VALUE 1 BY VALUE 2)."] {
         let source = program("01 N BINARY-LONG.", statement, adds);
-        assert_eq!(objections(&source, "MF:22"), [""; 0], "{source}");
-        assert_ne!(objections(&source, "MF:21"), [""; 0], "{source}");
+        assert_eq!(objections(&source, "MF:LEVEL-22"), [""; 0], "{source}");
+        assert_ne!(objections(&source, "MF:LEVEL-21"), [""; 0], "{source}");
     }
     // Cumulative Changes 12.0, p. 32: what 10.0 (level 23) brought.
     let based = "01 P POINTER.\nLINKAGE SECTION. 01 X PIC X(8).";
     by_level(&program(based, "FREE ADDRESS OF X.", ""), 23);
     by_level(&program(based, "FREE ADDRESS X.", ""), 23);
-    assert_eq!(objections(&program(based, "FREE P.", ""), "MF:19"), [""; 0]);
+    assert_eq!(objections(&program(based, "FREE P.", ""), "MF:LEVEL-19"), [""; 0]);
     let json = "01 A PIC X(80). 01 G. 05 F1 PIC X.";
     by_level(&program(json, "JSON GENERATE A FROM G ENCODING 1208.", ""), 23);
     by_level(&program(json, "JSON PARSE A INTO G WITH ENCODING 1208.", ""), 23);
@@ -6739,8 +6739,8 @@ fn micro_focus_by_the_list_of_changes() {
     ] {
         by_level(&program(json, statement, ""), 22);
     }
-    assert_eq!(objections(&program(json, "JSON GENERATE A FROM G NAME OF F1 IS 'f' SUPPRESS F1.", ""), "MF:19"), [""; 0]);
-    assert_eq!(objections(&program(json, "JSON PARSE A INTO G NAME OF F1 IS 'f' SUPPRESS F1.", ""), "MF:20"), [""; 0]);
+    assert_eq!(objections(&program(json, "JSON GENERATE A FROM G NAME OF F1 IS 'f' SUPPRESS F1.", ""), "MF:LEVEL-19"), [""; 0]);
+    assert_eq!(objections(&program(json, "JSON PARSE A INTO G NAME OF F1 IS 'f' SUPPRESS F1.", ""), "MF:LEVEL-20"), [""; 0]);
     // Cumulative Changes 12.0, p. 41: the NAME OF expression of JVM COBOL came with 8.0 (level 22),
     // tried there before a name qualified by another, which level 21 reads it as and reports.
     fn has_name_of(tree: &Rc<Tree>) -> bool {
@@ -6748,11 +6748,11 @@ fn micro_focus_by_the_list_of_changes() {
     }
     for value in ["NAME OF TYPE STRING", "NAME OF TYPE C1::M1"] {
         let source = format!("CLASS-ID C1.\nMETHOD-ID M1.\nLOCAL-STORAGE SECTION.\n01 S STRING.\nPROCEDURE DIVISION.\nSET S TO {value}\nGOBACK.\nEND METHOD.\nEND CLASS C1.\n");
-        for level in ["MF:22", "MF"] {
+        for level in ["MF:LEVEL-22", "MF"] {
             let r = parse(&source, level);
             assert!(r.valid && r.warnings.is_empty() && r.tree.as_ref().is_some_and(has_name_of), "{level}: {value}");
         }
-        assert_ne!(objections(&source, "MF:21"), [""; 0], "{value}");
+        assert_ne!(objections(&source, "MF:LEVEL-21"), [""; 0], "{value}");
     }
     // Format 5 of qualification, G1::N1 (HRLHLHCLANU045F001 of 9.0; Cumulative Changes 10.0, p. 22): a
     // qualified data name at every level, as only the analysis tells it from the access of a member
@@ -6761,7 +6761,7 @@ fn micro_focus_by_the_list_of_changes() {
         tree.is_node_named(name) || tree.children().iter().any(|c| has(c, name))
     }
     let qualified = program("01 G1. 05 N1 PIC X.\n01 S PIC X.", "MOVE G1::N1 TO S.", "");
-    for level in ["MF:21", "MF:22", "MF"] {
+    for level in ["MF:LEVEL-21", "MF:LEVEL-22", "MF"] {
         assert_eq!(objections(&qualified, level), [""; 0], "{level}");
         let tree = parse(&qualified, level).tree.unwrap();
         assert!(has(&tree, "qualifiedDataName") && !has(&tree, "memberAccess"), "{level}");
@@ -6777,13 +6777,13 @@ fn micro_focus_by_the_list_of_changes() {
         assert_eq!(objections(&function(clauses), "IBM:6.4"), [""; 0], "{clauses}");
         assert_ne!(objections(&function(clauses), "IBM:6.3"), [""; 0], "{clauses}");
     }
-    assert_eq!(objections(&function(""), "MF:19"), [""; 0]);
+    assert_eq!(objections(&function(""), "MF:LEVEL-19"), [""; 0]);
     // Cumulative Changes 12.0, p. 84: NAME, TYPE and SUPPRESS of XML GENERATE came with 2.2 Update 2
     // (level 18).
     for statement in ["XML GENERATE A FROM G NAME OF F1 IS 'f'.", "XML GENERATE A FROM G TYPE OF F1 IS ATTRIBUTE.", "XML GENERATE A FROM G SUPPRESS EVERY NONNUMERIC WHEN SPACE."] {
         by_level(&program(json, statement, ""), 18);
     }
-    assert_eq!(objections(&program(&format!("{json} 01 N PIC 9(4)."), "XML GENERATE A FROM G COUNT IN N.", ""), "MF:12"), [""; 0]);
+    assert_eq!(objections(&program(&format!("{json} 01 N PIC 9(4)."), "XML GENERATE A FROM G COUNT IN N.", ""), "MF:LEVEL-12"), [""; 0]);
     // Intrinsic functions by the release which brought them: 2.2 Update 2 (level 18, p. 84), 6.0
     // (level 21, p. 50), 7.0 (level 21, p. 45) and 8.0 (level 22, p. 41).
     let functions = "01 S PIC X(30). 01 N PIC S9(9) COMP. 01 U PIC N(4).";
@@ -6809,18 +6809,18 @@ fn micro_focus_by_the_list_of_changes() {
     // (level 19); the text of the cast-expression of GUID-CF8F85BD tells of it, its drawing does not.
     let objects = "01 O1 OBJECT REFERENCE. 01 O2 OBJECT REFERENCE.";
     by_level(&program(objects, "SET O1 TO O2 AS IF C1.", ""), 19);
-    assert_eq!(objections(&program(objects, "SET O1 TO O2 AS C1.", ""), "MF:18"), [""; 0]);
+    assert_eq!(objections(&program(objects, "SET O1 TO O2 AS C1.", ""), "MF:LEVEL-18"), [""; 0]);
     // Cumulative Changes 12.0, p. 57: the conditional compilation of ISO 2002 came with 5.0 (level
     // 20); GUID-2C559AC9 is not in 3.0 and 4.0. Older books have it too, below
     // (micro_focus_conditional_compilation_of_levels_11_and_12_lhcomp04_lhcomp09_lhcomp0b).
     for line in ["       >>DEFINE X AS 1", "       >>DEFINE X AS 1\n       >>IF X = 1\n       >>ELSE\n       >>END-IF", "       >>DEFINE X AS 1\n       >>EVALUATE X\n       >>WHEN 1\n       >>END-EVALUATE"] {
-        assert_eq!(directive_warnings(line, "MF:20"), 0, "{line}");
-        assert_ne!(directive_warnings(line, "MF:19"), 0, "{line}");
+        assert_eq!(directive_warnings(line, "MF:LEVEL-20"), 0, "{line}");
+        assert_ne!(directive_warnings(line, "MF:LEVEL-19"), 0, "{line}");
     }
     // Cumulative Changes 12.0, p. 37: JAVA-CALLABLE and JAVA-SHAREABLE came with 9.0 (level 22).
     for line in ["       >>JAVA-CALLABLE", "       >>JAVA-SHAREABLE ON"] {
-        assert_eq!(directive_warnings(line, "MF:22"), 0, "{line}");
-        assert_ne!(directive_warnings(line, "MF:21"), 0, "{line}");
+        assert_eq!(directive_warnings(line, "MF:LEVEL-22"), 0, "{line}");
+        assert_ne!(directive_warnings(line, "MF:LEVEL-21"), 0, "{line}");
     }
 }
 
@@ -6828,11 +6828,11 @@ fn micro_focus_by_the_list_of_changes() {
 /// 12 up to Server Express 4.0 SP2: lrcomp.htm of Net Express 3.0 ("The IF directive provides for 1 or 2-way
 /// conditional compilation") and 4.0, lhcomp04, lhcomp09 (lhcomp20.gif, lhcomp22.gif) and lhcomp0b (lhcomp21.gif)
 /// of Server Express 4.0 SP1. The books of Object COBOL 4.1, Net Express 5.0, Server Express 5.0 and Enterprise
-/// Developer 2.1 to 4.0 do not have them. MF:12 is Net Express 5.1 (releases/MF.toml): the level has them.
+/// Developer 2.1 to 4.0 do not have them. MF:LEVEL-12 is Net Express 5.1 (releases/MF.toml): the level has them.
 #[test]
 fn micro_focus_conditional_compilation_of_levels_11_and_12_lhcomp04_lhcomp09_lhcomp0b() {
-    let with = ["MF:NE3.0", "MF:NE3.1", "MF:SX2.0", "MF:SX2.2", "MF:11", "MF:NE4.0", "MF:SX4.0SP1", "MF:SX4.0SP2", "MF:12"];
-    let without = ["MF:3.2", "MF:OC4.1", "MF:10", "MF:NE5.0", "MF:SX5.0", "MF:13", "MF:15", "MF:16", "MF:17", "MF:2.2U2", "MF:18", "MF:3.0", "MF:19"];
+    let with = ["MF:NE-3.0", "MF:NE-3.1", "MF:SX-2.0", "MF:SX-2.2", "MF:LEVEL-11", "MF:NE-4.0", "MF:SX-4.0-SP1", "MF:SX-4.0-SP2", "MF:LEVEL-12"];
+    let without = ["MF:COBOL-3.2", "MF:OC-4.1", "MF:LEVEL-10", "MF:NE-5.0", "MF:SX-5.0", "MF:LEVEL-13", "MF:LEVEL-15", "MF:LEVEL-16", "MF:LEVEL-17", "MF:VC-2.2-U2", "MF:LEVEL-18", "MF:VC-3.0", "MF:LEVEL-19"];
     let conditional = [
         "       >>IF 1 = 1\n       >>ELSE\n       >>END-IF",
         "       >>EVALUATE 1\n       >>WHEN 1\n       >>WHEN OTHER\n       >>END-EVALUATE",
@@ -6846,13 +6846,13 @@ fn micro_focus_conditional_compilation_of_levels_11_and_12_lhcomp04_lhcomp09_lhc
             // Each of the directives, not the first alone.
             assert_eq!(directive_warnings(lines, version), lines.lines().count(), "{lines} {version}");
         }
-        assert_eq!(directive_warnings(lines, "MF:20"), 0, "{lines}");
+        assert_eq!(directive_warnings(lines, "MF:LEVEL-20"), 0, "{lines}");
     }
     for line in ["       >>REPOSITORY UPDATE ON", "       >>REPOSITORY UPDATE OFF WITH CHECKING"] {
         for version in with {
             assert_eq!(card_warnings(line, version), 0, "{line} {version}");
         }
-        for version in without.into_iter().chain(["MF:20", "MF"]) {
+        for version in without.into_iter().chain(["MF:LEVEL-20", "MF"]) {
             assert_ne!(card_warnings(line, version), 0, "{line} {version}");
         }
     }
@@ -6865,9 +6865,9 @@ fn micro_focus_conditional_compilation_of_levels_11_and_12_lhcomp04_lhcomp09_lhc
         let config = ParserConfig { preprocessing: true, strict, dialect: strict, ..Default::default() };
         CobolParser::new(config).unwrap().parse_string(source).warnings[0].text.clone()
     };
-    assert!(message("MF:19").contains("which came again with 20"), "{}", message("MF:19"));
-    assert!(message("MF:NE5.0").contains("Net Express 5.0") && message("MF:NE5.0").contains("which came again with 20"), "{}", message("MF:NE5.0"));
-    assert!(message("MF:10").contains("which came with 11"), "{}", message("MF:10"));
+    assert!(message("MF:LEVEL-19").contains("which came again with 20"), "{}", message("MF:LEVEL-19"));
+    assert!(message("MF:NE-5.0").contains("Net Express 5.0") && message("MF:NE-5.0").contains("which came again with 20"), "{}", message("MF:NE-5.0"));
+    assert!(message("MF:LEVEL-10").contains("which came with 11"), "{}", message("MF:LEVEL-10"));
 }
 
 /// Two phrases which the pictures of Server Express 4.0 SP1, level 12, draw and those of 3.0 do not: PICTURE SYMBOL
@@ -6880,7 +6880,7 @@ fn micro_focus_picture_symbol_and_thread_local_files_lhpdf204_lhpdf301() {
                   INPUT-OUTPUT SECTION. FILE-CONTROL. SELECT F ASSIGN TO \"f\".\n\
                   DATA DIVISION. FILE SECTION. FD F IS THREAD-LOCAL. 01 R PIC X.\n\
                   PROCEDURE DIVISION.\nSTOP RUN.\n";
-    for version in ["MF:SX4.0SP1", "MF:12", "MF:16", "MF:19", "MF"] {
+    for version in ["MF:SX-4.0-SP1", "MF:LEVEL-12", "MF:LEVEL-16", "MF:LEVEL-19", "MF"] {
         assert_eq!(objections(source, version), [""; 0], "{version}");
     }
 }
@@ -6904,7 +6904,7 @@ fn micro_focus_picture_symbol_and_thread_local_files_lhpdf204_lhpdf301() {
 #[test]
 fn micro_focus_syntax_by_the_books_of_levels_11_and_12() {
     const VERSIONS: [&str; 14] = [
-        "OC4.1", "NE3.0", "NE3.1", "SX2.0", "SX2.2", "11", "NE4.0", "SX4.0SP1", "SX4.0SP2", "NE5.0", "SX5.0", "NE5.1", "12", "12.0",
+        "OC-4.1", "NE-3.0", "NE-3.1", "SX-2.0", "SX-2.2", "LEVEL-11", "NE-4.0", "SX-4.0-SP1", "SX-4.0-SP2", "NE-5.0", "SX-5.0", "NE-5.1", "LEVEL-12", "VC-12.0",
     ];
     let repository = |entry: &str| {
         format!("IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. CONFIGURATION SECTION.\nREPOSITORY. {entry}.\nPROCEDURE DIVISION.\nSTOP RUN.\n")
@@ -6914,7 +6914,7 @@ fn micro_focus_syntax_by_the_books_of_levels_11_and_12() {
     let statement = |s: &str| program("01 A PIC X.\n01 O OBJECT REFERENCE.", s);
     let since = |v: &str| &VERSIONS[VERSIONS.iter().position(|x| *x == v).unwrap()..];
     let (ne30, ne31, sx20, ne40, sp1, sp2, ne50, later) =
-        (since("NE3.0"), since("NE3.1"), since("SX2.0"), since("NE4.0"), since("SX4.0SP1"), since("SX4.0SP2"), since("NE5.0"), since("12.0"));
+        (since("NE-3.0"), since("NE-3.1"), since("SX-2.0"), since("NE-4.0"), since("SX-4.0-SP1"), since("SX-4.0-SP2"), since("NE-5.0"), since("VC-12.0"));
     for (source, with) in [
         (repository("CLASS C1 AS \"c1\" INTERFACE I1 PROPERTY P1"), ne30),
         (data("01 F FLOAT-SHORT."), ne30),
@@ -7027,19 +7027,19 @@ fn micro_focus_syntax_by_the_books_of_levels_11_and_12() {
     }
     // The message names the version which brought it; none before had it, so not "came again".
     let message = |version: &str| parse("IDENTIFICATION DIVISION. PROGRAM-ID. P IS RECURSIVE.\nPROCEDURE DIVISION.\nSTOP RUN.\n", version).warnings[0].text.clone();
-    assert!(message("MF:NE3.1").contains("which came with Server Express 2.0"), "{}", message("MF:NE3.1"));
+    assert!(message("MF:NE-3.1").contains("which came with Server Express 2.0"), "{}", message("MF:NE-3.1"));
     for (source, version, first) in [
-        (statement("TRY DISPLAY A CATCH O DISPLAY A END-TRY."), "NE4.0", "Server Express 4.0 SP1"),
-        ("DELEGATE-ID D1.\nPROCEDURE DIVISION.\nEND DELEGATE.\n".into(), "NE4.0", "Server Express 4.0 SP1"),
-        ("CLASS-ID C1.\nPROPERTY-ID P1 BINARY-LONG.\nEND PROPERTY.\nEND CLASS C1.\n".into(), "NE4.0", "Server Express 4.0 SP1"),
-        ("ENUM-ID E1.\n78 RED VALUE 1.\nEND ENUM.\n".into(), "NE4.0", "Server Express 4.0 SP2"),
-        ("ENUM-ID E1.\n78 RED VALUE 1.\nEND ENUM.\n".into(), "SX4.0SP1", "Server Express 4.0 SP2"),
-        ("VALUETYPE-ID V1.\nEND VALUETYPE.\n".into(), "NE4.0", "Server Express 4.0 SP2"),
-        (data("01 V DECIMAL."), "NE4.0", "Net Express 5.0"),
-        (data("01 V DECIMAL."), "SX4.0SP2", "Server Express 5.0"),
-        (data("78 K1 VALUE (2 + 3)."), "NE5.1", "20"),
-        (statement("CALL \"P1\" AS NESTED."), "SX2.2", "12"),
-        (program(table, "DISPLAY E(J * 2)."), "NE4.0", "Server Express 4.0 SP1"),
+        (statement("TRY DISPLAY A CATCH O DISPLAY A END-TRY."), "NE-4.0", "Server Express 4.0 SP1"),
+        ("DELEGATE-ID D1.\nPROCEDURE DIVISION.\nEND DELEGATE.\n".into(), "NE-4.0", "Server Express 4.0 SP1"),
+        ("CLASS-ID C1.\nPROPERTY-ID P1 BINARY-LONG.\nEND PROPERTY.\nEND CLASS C1.\n".into(), "NE-4.0", "Server Express 4.0 SP1"),
+        ("ENUM-ID E1.\n78 RED VALUE 1.\nEND ENUM.\n".into(), "NE-4.0", "Server Express 4.0 SP2"),
+        ("ENUM-ID E1.\n78 RED VALUE 1.\nEND ENUM.\n".into(), "SX-4.0-SP1", "Server Express 4.0 SP2"),
+        ("VALUETYPE-ID V1.\nEND VALUETYPE.\n".into(), "NE-4.0", "Server Express 4.0 SP2"),
+        (data("01 V DECIMAL."), "NE-4.0", "Net Express 5.0"),
+        (data("01 V DECIMAL."), "SX-4.0-SP2", "Server Express 5.0"),
+        (data("78 K1 VALUE (2 + 3)."), "NE-5.1", "20"),
+        (statement("CALL \"P1\" AS NESTED."), "SX-2.2", "12"),
+        (program(table, "DISPLAY E(J * 2)."), "NE-4.0", "Server Express 4.0 SP1"),
     ] {
         let found = &parse(&source, &format!("MF:{version}")).warnings[0].text;
         assert!(found.contains(&format!("which came with {first}")), "{version}: {found}");
@@ -7053,8 +7053,8 @@ fn micro_focus_syntax_by_the_books_of_levels_11_and_12() {
 #[test]
 fn micro_focus_level_78_expressions_from_5_0_hrlhlhpdf40r() {
     let value = |v: &str| program(&format!("01 V PIC X.\n78 K1 VALUE {v}."), "STOP RUN.");
-    let before = ["13", "14", "15", "2.1", "16", "2.2", "17", "2.3", "2.3U2", "18", "3.0", "4.0", "19"];
-    let since = ["5.0", "20", "6.0", "11.0", "12.0"];
+    let before = ["LEVEL-13", "LEVEL-14", "LEVEL-15", "VC-2.1", "LEVEL-16", "VC-2.2", "LEVEL-17", "VC-2.3", "VC-2.3-U2", "LEVEL-18", "VC-3.0", "VC-4.0", "LEVEL-19"];
+    let since = ["VC-5.0", "LEVEL-20", "VC-6.0", "VC-11.0", "VC-12.0"];
     for v in [
         "SIZE OF V",
         "SIZE V",
@@ -7102,7 +7102,7 @@ fn micro_focus_xml_parse_phrases_by_level_hrlhlhclanu020() {
     for (phrase, from) in [("RETURNING NATIONAL", 14), ("ENCODING 1208", 16), ("WITH ENCODING 1208", 16), ("VALIDATING WITH A", 16)] {
         let source = program("01 A PIC X.", &format!("XML PARSE A {phrase} PROCESSING PROCEDURE MAIN."));
         for level in 12..=20 {
-            let texts: Vec<String> = parse(&source, &format!("MF:{level}")).warnings.iter().map(|w| w.text.clone()).collect();
+            let texts: Vec<String> = parse(&source, &format!("MF:LEVEL-{level}")).warnings.iter().map(|w| w.text.clone()).collect();
             if level < from {
                 assert!(texts.len() == 1 && texts[0].ends_with(&format!("which came with {from}.")), "{level}: {phrase}: {texts:?}");
             } else {
@@ -7123,8 +7123,8 @@ fn micro_focus_xml_parse_phrases_by_level_hrlhlhclanu020() {
 #[test]
 fn micro_focus_managed_by_level() {
     let by_level = |source: &str, level: u32| {
-        let from = format!("MF:{level}");
-        let before = format!("MF:{}", level - 1);
+        let from = format!("MF:LEVEL-{level}");
+        let before = format!("MF:LEVEL-{}", level - 1);
         assert!(parse(source, &from).valid, "{from}: {source}");
         assert_eq!(objections(source, &from), [""; 0], "{from}: {source}");
         assert_ne!(objections(source, &before), [""; 0], "{before}: {source}");
@@ -7199,22 +7199,22 @@ fn micro_focus_level_12_reports_what_its_pictures_do_not_draw() {
         (statement("PERFORM USING AUTO U = A DISPLAY A END-PERFORM."), false),
         (statement("SET SIZE OF B = 5."), false),
     ] {
-        for version in ["MF:NE5.0", "MF:NE5.1", "MF:12"] {
+        for version in ["MF:NE-5.0", "MF:NE-5.1", "MF:LEVEL-12"] {
             assert_ne!(objections(&source, version), [""; 0], "{version}: {source}");
         }
-        for version in ["MF:13", "MF:15"] {
+        for version in ["MF:LEVEL-13", "MF:LEVEL-15"] {
             let found = objections(&source, version);
             assert_eq!(found.is_empty(), before_16, "{version}: {source}: {found:?}");
         }
         // AUTO is of 7.0 (GUID-F371F594), after USING of 9.0, as a literal after THROUGH (GUID-0A827FF0).
         let of_9_0 = source.contains(" AUTO ") || source.contains("THROUGH \"abc\"");
-        assert_eq!(objections(&source, "MF:19").is_empty(), !of_9_0, "{source}");
-        assert_eq!(objections(&source, "MF:9.0"), [""; 0], "{source}");
+        assert_eq!(objections(&source, "MF:LEVEL-19").is_empty(), !of_9_0, "{source}");
+        assert_eq!(objections(&source, "MF:VC-9.0"), [""; 0], "{source}");
     }
     // CUSTOM-ATTRIBUTE after the period of CLASS-ID (lhpdfx03): the picture of 2.1 to 4.0 has none.
     let after = "CLASS-ID. C1.\nCUSTOM-ATTRIBUTE IS A1\nEND CLASS C1.\n";
-    assert_eq!(objections(after, "MF:NE5.1"), [""; 0]);
-    assert_ne!(objections(after, "MF:19"), [""; 0]);
+    assert_eq!(objections(after, "MF:NE-5.1"), [""; 0]);
+    assert_ne!(objections(after, "MF:LEVEL-19"), [""; 0]);
     let xml = |clauses: &str, version: &str| {
         let source = format!(
             "$SET PREPROCESS(PREXML) ENDP\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION. FILE-CONTROL.\n\
@@ -7223,7 +7223,7 @@ fn micro_focus_level_12_reports_what_its_pictures_do_not_draw() {
         );
         objections(&source, version).is_empty()
     };
-    let versions = ["MF:SX4.0SP2", "MF:NE5.0", "MF:SX5.0", "MF:NE5.1", "MF:12", "MF:16", "MF"];
+    let versions = ["MF:SX-4.0-SP2", "MF:NE-5.0", "MF:SX-5.0", "MF:NE-5.1", "MF:LEVEL-12", "MF:LEVEL-16", "MF"];
     // The clauses, and the first of the versions which takes them.
     for (clauses, first) in [
         ("'F' ORGANIZATION IS XML", 0),
@@ -7243,8 +7243,8 @@ fn micro_focus_level_12_reports_what_its_pictures_do_not_draw() {
 #[test]
 fn display_subwindow_of_lhpdf830_is_not_taken() {
     let source = |statement: &str| program("01 A PIC X.", statement);
-    assert!(!parse(&source("DISPLAY SUBWINDOW LINES 5 SIZE 20."), "MF:NE5.1").to_xml(false).contains("<displayWindow"));
-    assert_ne!(objections(&source("DISPLAY WINDOW LINE 3 COL 5 BOXED."), "MF:NE5.1"), [""; 0]);
+    assert!(!parse(&source("DISPLAY SUBWINDOW LINES 5 SIZE 20."), "MF:NE-5.1").to_xml(false).contains("<displayWindow"));
+    assert_ne!(objections(&source("DISPLAY WINDOW LINE 3 COL 5 BOXED."), "MF:NE-5.1"), [""; 0]);
 }
 
 /// More of managed and native COBOL by level, from the lists of changes (Cumulative Changes from
@@ -7258,7 +7258,7 @@ fn display_subwindow_of_lhpdf830_is_not_taken() {
 /// on a field (2.2 Update 1, CC pp. 87 and 88). From level 18: TYPE OF type-name[ANY] (2.3, CC p.
 /// 81) and generic iterators, and the class conditions DBCS and KANJI (2.3 Update 1, CC pp. 75 and
 /// 76; HRLHLHDBCS0ZU903 of ED23U1 draws GUID-30277FCB), which HRLHLHDBCS0ZU903 of Enterprise
-/// Developer 2.1 to 2.3 and lhdbcs0z of Net Express 5.0 call "not supported": `MF:18` stands for 2.3
+/// Developer 2.1 to 2.3 and lhdbcs0z of Net Express 5.0 call "not supported": `MF:LEVEL-18` stands for 2.3
 /// Update 2, and 2.3 reports them (micro_focus_2_3_updates_by_product).
 #[test]
 fn micro_focus_managed_by_the_lists_of_changes() {
@@ -7268,8 +7268,8 @@ fn micro_focus_managed_by_the_lists_of_changes() {
         (tree.is_node_named("unknown") && !tree.children().is_empty()) || tree.children().iter().any(skipped)
     }
     let by_level = |source: &str, level: u32| {
-        let from = format!("MF:{level}");
-        let before = format!("MF:{}", level - 1);
+        let from = format!("MF:LEVEL-{level}");
+        let before = format!("MF:LEVEL-{}", level - 1);
         for dialect in [from.as_str(), "MF"] {
             let r = parse(source, dialect);
             assert!(r.valid && !r.tree.as_ref().is_some_and(skipped), "{dialect}: {source}");
@@ -7322,11 +7322,11 @@ fn micro_focus_managed_by_the_lists_of_changes() {
         let r = parse(source, dialect);
         assert!(r.valid && r.warnings.is_empty() && !r.tree.as_ref().is_some_and(skipped), "{dialect}: {source}");
     };
-    taken(&method("01 O1 OBJECT REFERENCE.\n01 N BINARY-LONG.", "SET N TO O1::M2(1)"), "MF:15");
-    taken(&method("01 A BINARY-LONG OCCURS 3.\n01 N BINARY-LONG.", "SET N TO A(1)"), "MF:12");
-    taken("CLASS-ID C1.\nMETHOD-ID M1.\nPROCEDURE DIVISION USING BY VALUE P1 AS BINARY-LONG RETURNING R AS BINARY-LONG.\nGOBACK.\nEND METHOD.\nEND CLASS C1.\n", "MF:12");
-    taken(&method("01 T TYPE System.Type.", "SET T TO TYPE OF List[STRING]"), "MF:17");
-    taken(&method("01 T TYPE System.Type.", "SET T TO TYPE OF STRING"), "MF:17");
+    taken(&method("01 O1 OBJECT REFERENCE.\n01 N BINARY-LONG.", "SET N TO O1::M2(1)"), "MF:LEVEL-15");
+    taken(&method("01 A BINARY-LONG OCCURS 3.\n01 N BINARY-LONG.", "SET N TO A(1)"), "MF:LEVEL-12");
+    taken("CLASS-ID C1.\nMETHOD-ID M1.\nPROCEDURE DIVISION USING BY VALUE P1 AS BINARY-LONG RETURNING R AS BINARY-LONG.\nGOBACK.\nEND METHOD.\nEND CLASS C1.\n", "MF:LEVEL-12");
+    taken(&method("01 T TYPE System.Type.", "SET T TO TYPE OF List[STRING]"), "MF:LEVEL-17");
+    taken(&method("01 T TYPE System.Type.", "SET T TO TYPE OF STRING"), "MF:LEVEL-17");
 }
 
 /// Managed COBOL by level, from the drawings of the expressions page (GUID-CF8F85BD) in the older
@@ -7337,8 +7337,8 @@ fn micro_focus_managed_by_the_lists_of_changes() {
 #[test]
 fn micro_focus_managed_expressions_by_level() {
     let by_level = |source: &str, level: u32| {
-        let from = format!("MF:{level}");
-        let before = format!("MF:{}", level - 1);
+        let from = format!("MF:LEVEL-{level}");
+        let before = format!("MF:LEVEL-{}", level - 1);
         for dialect in [from.as_str(), "MF"] {
             assert!(parse(source, dialect).valid, "{dialect}: {source}");
             assert_eq!(objections(source, dialect), [""; 0], "{dialect}: {source}");
@@ -8803,12 +8803,12 @@ fn other_precompilers_in_open_esql() {
 #[test]
 fn micro_focus_program_prototype_from_level_12_hrlhlhpdfx02() {
     let prototype = |phrase: &str| format!("PROGRAM-ID. PX {phrase}.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X.\nPROCEDURE DIVISION USING L.\nEND PROGRAM PX.\n{}", program("01 A PIC X.", "DISPLAY A."));
-    for level in ["MF:NE3.0", "MF:NE3.1", "MF:SX2.0", "MF:SX2.2"] {
+    for level in ["MF:NE-3.0", "MF:NE-3.1", "MF:SX-2.0", "MF:SX-2.2"] {
         let r = parse(&prototype("IS PROTOTYPE"), level);
         assert!(!r.valid || !r.warnings.is_empty(), "{level}");
         assert_eq!(objections(&prototype("IS EXTERNAL"), level), [""; 0], "{level}");
     }
-    for level in ["MF:NE4.0", "MF:SX4.0SP1", "MF:16", "MF:19", "MF"] {
+    for level in ["MF:NE-4.0", "MF:SX-4.0-SP1", "MF:LEVEL-16", "MF:LEVEL-19", "MF"] {
         for phrase in ["IS PROTOTYPE", "AS 'PY' IS PROTOTYPE", "IS EXTERNAL"] {
             assert_eq!(objections(&prototype(phrase), level), [""; 0], "{level} {phrase}");
         }
@@ -8837,18 +8837,18 @@ fn micro_focus_attribute_of_a_parameter_without_as_hrlhlhdpf602() {
         "USING A RETURNING B CUSTOM-ATTRIBUTE IS C1",
         "GIVING B CUSTOM-ATTRIBUTE IS C1",
     ] {
-        for level in ["MF:11.0", "MF"] {
+        for level in ["MF:VC-11.0", "MF"] {
             let r = parse(&source(header), level);
             let tree = r.tree.as_ref().unwrap();
             assert!(r.valid && r.warnings.is_empty() && skipped(tree) == 0, "{level}: {header}");
             assert_eq!(named(tree, "attributeClause"), 1, "{level}: {header}");
         }
-        for level in ["MF:16", "MF:17", "MF:18", "MF:19", "MF:20", "MF:21", "MF:22", "MF:10.0"] {
+        for level in ["MF:LEVEL-16", "MF:LEVEL-17", "MF:LEVEL-18", "MF:LEVEL-19", "MF:LEVEL-20", "MF:LEVEL-21", "MF:LEVEL-22", "MF:VC-10.0"] {
             let r = parse(&source(header), level);
             assert!(!r.valid || !r.warnings.is_empty() || r.tree.as_ref().is_some_and(|t| skipped(t) > 0), "{level}: {header}");
         }
     }
-    for level in ["MF:16", "MF:19", "MF"] {
+    for level in ["MF:LEVEL-16", "MF:LEVEL-19", "MF"] {
         let r = parse(&source("USING BY OUTPUT A B"), level);
         let tree = r.tree.as_ref().unwrap();
         assert!(r.valid && r.warnings.is_empty() && skipped(tree) == 0, "{level}");
@@ -8890,7 +8890,7 @@ fn micro_focus_syntax_of_levels_20_and_21() {
         ("INSPECT A CONVERTING \"C\" TO \"D\" AFTER \"A\" OR \"B\".", 20),
     ] {
         assert_eq!(reported(statement), before(level), "{statement}");
-        assert_ne!(objections(&program(data, statement), "MF:12"), [""; 0], "MF:12: {statement}");
+        assert_ne!(objections(&program(data, statement), "MF:LEVEL-12"), [""; 0], "MF:LEVEL-12: {statement}");
     }
     // What the pictures before have stays at every level.
     for statement in [
@@ -8975,7 +8975,7 @@ fn micro_focus_phrases_of_a_field_are_no_types() {
     let method = |parameters: &str| class(&format!("METHOD-ID M1 ({parameters}).\nGOBACK.\nEND METHOD."));
     let of_method = ["formalParameter", "nullableType"];
     assert_eq!(counts(&method("A AS BINARY-LONG NULLABLE B AS STRING"), "MF", &of_method), [2, 1]);
-    assert_eq!(counts(&method("A AS BINARY-LONG NULLABLE AS STRING"), "MF:5.0", &of_method), [2, 0]);
+    assert_eq!(counts(&method("A AS BINARY-LONG NULLABLE AS STRING"), "MF:VC-5.0", &of_method), [2, 0]);
 }
 
 /// FINAL of the PROPERTY clause is of the standard, and its IS an optional word (13.16.40 PROPERTY clause, p. 337 of the
@@ -9019,34 +9019,34 @@ fn iso_property_final() {
 ///   LENGTH OF UP BY (HRLHLHPDFC03), COUNT BYTES and COUNT CHARACTERS of JSON GENERATE, and control literals.
 #[test]
 fn micro_focus_syntax_by_product() {
-    let all = ["2.1", "2.2", "2.2U1", "2.2U2", "2.3", "2.3U1", "2.3U2", "3.0", "4.0", "5.0", "6.0", "7.0", "8.0", "9.0", "10.0", "11.0", "12.0"];
+    let all = ["VC-2.1", "VC-2.2", "VC-2.2-U1", "VC-2.2-U2", "VC-2.3", "VC-2.3-U1", "VC-2.3-U2", "VC-3.0", "VC-4.0", "VC-5.0", "VC-6.0", "VC-7.0", "VC-8.0", "VC-9.0", "VC-10.0", "VC-11.0", "VC-12.0"];
     let from = |first: &str| all[all.iter().position(|v| *v == first).unwrap()..].to_vec();
     let class = |member: &str| format!("CLASS-ID. C1.\n{member}\nEND CLASS C1.\n");
     let statement = |text: &str| program("01 A PIC X(9). 01 N PIC 9(4). 01 G. 05 F PIC X. 01 T USAGE OBJECT.", text);
     let in_method = |text: &str| class(&format!("METHOD-ID M1.\nLOCAL-STORAGE SECTION.\n01 A STRING.\n01 I BINARY-LONG.\n01 L OBJECT.\nPROCEDURE DIVISION.\n{text}\nEND METHOD."));
-    let nine = vec!["9.0", "11.0", "12.0"];
-    let last = vec!["12.0"];
+    let nine = vec!["VC-9.0", "VC-11.0", "VC-12.0"];
+    let last = vec!["VC-12.0"];
     for (source, with) in [
-        (class("01 P1 STRING PROPERTY OVERRIDE."), from("2.3U2")),
-        (class("01 P1 STRING PROPERTY AS \"Q\" FINAL."), from("2.3U2")),
-        (class("01 P1 STRING PROPERTY FOR I1."), from("2.3U2")),
-        (class("01 E1 TYPE D1 EVENT REDEFINE."), from("2.3U2")),
+        (class("01 P1 STRING PROPERTY OVERRIDE."), from("VC-2.3-U2")),
+        (class("01 P1 STRING PROPERTY AS \"Q\" FINAL."), from("VC-2.3-U2")),
+        (class("01 P1 STRING PROPERTY FOR I1."), from("VC-2.3-U2")),
+        (class("01 E1 TYPE D1 EVENT REDEFINE."), from("VC-2.3-U2")),
         (class("01 P1 STRING PROPERTY OVERRIDE ABSTRACT."), last.clone()),
-        (class("01 N BINARY-LONG NULLABLE."), from("6.0")),
-        (class("ITERATOR-ID SELF YIELDING R AS STRING.\nGOBACK.\nEND ITERATOR."), from("4.0")),
+        (class("01 N BINARY-LONG NULLABLE."), from("VC-6.0")),
+        (class("ITERATOR-ID SELF YIELDING R AS STRING.\nGOBACK.\nEND ITERATOR."), from("VC-4.0")),
         (class("ITERATOR-ID I1 YIELDING R AS STRING STATIC EXTENSION.\nGOBACK.\nEND ITERATOR."), last.clone()),
-        (in_method("PERFORM VARYING AUTO C THROUGH A\nCONTINUE\nEND-PERFORM."), from("7.0")),
+        (in_method("PERFORM VARYING AUTO C THROUGH A\nCONTINUE\nEND-PERFORM."), from("VC-7.0")),
         (in_method("PERFORM USING AUTO X = \"a\"\nCONTINUE\nEND-PERFORM."), nine.clone()),
         (in_method("PERFORM VARYING A THROUGH \"abc\"\nCONTINUE\nEND-PERFORM."), nine.clone()),
         (in_method("PERFORM USING X AS STRING = \"a\" Y AS STRING = \"b\"\nCONTINUE\nEND-PERFORM."), nine.clone()),
         (in_method("PERFORM VARYING I FROM 1 BY 1 UNTIL EXIT\nEXIT PERFORM\nEND-PERFORM."), nine.clone()),
-        (in_method("SET L TO TABLE OF BINARY-LONG SIZE (I + 1)."), vec!["9.0", "12.0"]),
+        (in_method("SET L TO TABLE OF BINARY-LONG SIZE (I + 1)."), vec!["VC-9.0", "VC-12.0"]),
         (in_method("IF L IS NOT INSTANCE OF TYPE C1 CONTINUE END-IF."), last.clone()),
         (in_method("IF A NOT CONTAINS \"a\" CONTINUE END-IF."), last.clone()),
         (program("01 T1 IS TYPEDEF PIC X. 01 B TYPE TO T1.", "CONTINUE."), last.clone()),
         (statement("ENTRY \"E\" USING BY REFERENCE A CONSTANT."), last.clone()),
-        (statement("CALL \"X\" USING BY REFERENCE A AS FIXED LENGTH 4."), from("7.0")),
-        (statement("CALL \"X\" USING BY CONTENT A AS FIXED LENGTH 4."), from("7.0")),
+        (statement("CALL \"X\" USING BY REFERENCE A AS FIXED LENGTH 4."), from("VC-7.0")),
+        (statement("CALL \"X\" USING BY CONTENT A AS FIXED LENGTH 4."), from("VC-7.0")),
         (statement("SET LENGTH OF A UP BY 1."), last.clone()),
         (statement("SET SIZE OF A DOWN BY N."), last.clone()),
         (statement("JSON GENERATE A FROM G COUNT BYTES IN N."), last.clone()),
@@ -9056,40 +9056,40 @@ fn micro_focus_syntax_by_product() {
         // Products of one level, where only the newer has the page.
         // Named arguments, optional parameters (Cumulative Changes 12.0, p. 92) and PERFORM USING (COBCH1660,
         // GUID-2AE60433 of 2.2): 2.2, not 2.1.
-        (in_method("INVOKE SELF::M2(PARAMETER X = 1)"), from("2.2")),
-        (class("METHOD-ID M1.\nPROCEDURE DIVISION USING BY VALUE P AS BINARY-LONG = 1.\nGOBACK.\nEND METHOD."), from("2.2")),
-        (in_method("PERFORM USING X AS STRING = \"a\"\nCONTINUE\nEND-PERFORM."), from("2.2")),
+        (in_method("INVOKE SELF::M2(PARAMETER X = 1)"), from("VC-2.2")),
+        (class("METHOD-ID M1.\nPROCEDURE DIVISION USING BY VALUE P AS BINARY-LONG = 1.\nGOBACK.\nEND METHOD."), from("VC-2.2")),
+        (in_method("PERFORM USING X AS STRING = \"a\"\nCONTINUE\nEND-PERFORM."), from("VC-2.2")),
         // 2.3, not 2.2 Update 2: SERIALIZABLE (GUID-FCE41781), ATTRIBUTE-ID (Cumulative Changes 12.0, p. 81), a constant without a type and a value
         // (GUID-AD6B1202), = in SET (GUID-EB68BB01), [ANY] (p. 81), the phrases of DELETE after a literal key
         // (GUID-D45B9275) and the number of bytes after BINARY (GUID-19C46888).
-        ("CLASS-ID C1 SERIALIZABLE.\nEND CLASS C1.\n".to_string(), from("2.3")),
-        ("ATTRIBUTE-ID AT1.\nEND ATTRIBUTE.\n".to_string(), from("2.3")),
-        (class("78 K1 PUBLIC."), from("2.3")),
-        (in_method("SET A = \"a\"."), from("2.3")),
-        (in_method("SET L TO TYPE OF List[ANY]."), from("2.3")),
-        (in_method("DELETE L KEY \"K\" NOT INVALID KEY CONTINUE END-DELETE."), from("2.3")),
-        (program("01 X1 USAGE BINARY (2).", "CONTINUE."), from("2.3")),
+        ("CLASS-ID C1 SERIALIZABLE.\nEND CLASS C1.\n".to_string(), from("VC-2.3")),
+        ("ATTRIBUTE-ID AT1.\nEND ATTRIBUTE.\n".to_string(), from("VC-2.3")),
+        (class("78 K1 PUBLIC."), from("VC-2.3")),
+        (in_method("SET A = \"a\"."), from("VC-2.3")),
+        (in_method("SET L TO TYPE OF List[ANY]."), from("VC-2.3")),
+        (in_method("DELETE L KEY \"K\" NOT INVALID KEY CONTINUE END-DELETE."), from("VC-2.3")),
+        (program("01 X1 USAGE BINARY (2).", "CONTINUE."), from("VC-2.3")),
         // 2.3 Update 1, not 2.3: VOLATILE and generic iterators (Cumulative Changes 12.0, p. 75).
-        (program("01 V PIC X VOLATILE.", "CONTINUE."), from("2.3U1")),
-        (class("ITERATOR-ID I1 YIELDING R AS T USING T.\nGOBACK.\nEND ITERATOR."), from("2.3U1")),
+        (program("01 V PIC X VOLATILE.", "CONTINUE."), from("VC-2.3-U1")),
+        (class("ITERATOR-ID I1 YIELDING R AS T USING T.\nGOBACK.\nEND ITERATOR."), from("VC-2.3-U1")),
         // 4.0, not 3.0: format 6 of ACCEPT, the phrases of CHAIN (HRLHLHPDF806), ADDRESS OF before UP (HRLHLHPDFC11IMG),
         // the number of bytes after COMPUTATIONAL (GUID-2A637728), LENGTH without OF in INVOKE (HRLHLHPDF922IMG) and
         // identifiers among the values of SET CONTENT (GUID-924AD690).
-        (statement("ACCEPT A FROM ENVIRONMENT A."), from("4.0")),
-        (statement("CHAIN \"P2\" ON EXCEPTION CONTINUE END-CHAIN."), from("4.0")),
-        (statement("SET ADDRESS OF G UP BY 2."), from("4.0")),
-        (program("01 X1 USAGE COMPUTATIONAL (2).", "CONTINUE."), from("4.0")),
-        (statement("INVOKE T \"M\" USING VALUE LENGTH A."), from("4.0")),
-        (in_method("SET CONTENT OF L TO (1 A)."), from("4.0")),
+        (statement("ACCEPT A FROM ENVIRONMENT A."), from("VC-4.0")),
+        (statement("CHAIN \"P2\" ON EXCEPTION CONTINUE END-CHAIN."), from("VC-4.0")),
+        (statement("SET ADDRESS OF G UP BY 2."), from("VC-4.0")),
+        (program("01 X1 USAGE COMPUTATIONAL (2).", "CONTINUE."), from("VC-4.0")),
+        (statement("INVOKE T \"M\" USING VALUE LENGTH A."), from("VC-4.0")),
+        (in_method("SET CONTENT OF L TO (1 A)."), from("VC-4.0")),
         // 7.0, not 6.0: DYNAMIC LENGTH with format 22 of SET (Cumulative Changes 12.0, p. 45; HRLHLHPDFC03) and two functions of
         // dates (p. 45).
-        (program("01 D PIC X DYNAMIC LENGTH LIMIT 20.", "CONTINUE."), from("7.0")),
-        (statement("SET LENGTH OF A TO 5."), from("7.0")),
-        (statement("MOVE FUNCTION TEST-DATE-YYYYMMDD(N) TO N."), from("7.0")),
-        (statement("MOVE FUNCTION TEST-DAY-YYYYDDD(N) TO N."), from("7.0")),
+        (program("01 D PIC X DYNAMIC LENGTH LIMIT 20.", "CONTINUE."), from("VC-7.0")),
+        (statement("SET LENGTH OF A TO 5."), from("VC-7.0")),
+        (statement("MOVE FUNCTION TEST-DATE-YYYYMMDD(N) TO N."), from("VC-7.0")),
+        (statement("MOVE FUNCTION TEST-DAY-YYYYDDD(N) TO N."), from("VC-7.0")),
         // 9.0, not 8.0: COUNT IN of OCCURS (HRLHLHPDF40F). CONTENT-OF (GUID-1DA1E20E) and parameterized sections
         // (GUID-B01D26E1, GUID-BDFEB990) are not in 10.0 either.
-        (program("01 C PIC 9(4). 01 T1. 05 E PIC X OCCURS 5 TIMES COUNT IN C.", "CONTINUE."), from("9.0")),
+        (program("01 C PIC 9(4). 01 T1. 05 E PIC X OCCURS 5 TIMES COUNT IN C.", "CONTINUE."), from("VC-9.0")),
         (statement("MOVE FUNCTION CONTENT-OF(A) TO A."), nine.clone()),
         (program("01 N BINARY-LONG.", "GOBACK.\nADDS SECTION (P1 AS BINARY-LONG) RETURNING R AS BINARY-LONG.\nMOVE P1 TO R.").replace("MAIN.\n", "MAIN SECTION.\n"), nine.clone()),
         (statement("PERFORM ADDS(1 2) RETURNING N."), nine.clone()),
@@ -9112,7 +9112,7 @@ fn micro_focus_syntax_by_product() {
          end-sync\nend method.\nend class.\n".to_string(),
         program("01 D PIC X DYNAMIC LENGTH LIMIT 20.", "CALL \"X\" USING BY REFERENCE D AS FIXED LENGTH 10."),
     ] {
-        for version in ["7.0", "8.0", "10.0", "11.0"] {
+        for version in ["VC-7.0", "VC-8.0", "VC-10.0", "VC-11.0"] {
             let dialect = format!("MF:{version}");
             let r = parse(&source, &dialect);
             assert!(r.valid, "{version}: {source}\n{:?}", r.errors);

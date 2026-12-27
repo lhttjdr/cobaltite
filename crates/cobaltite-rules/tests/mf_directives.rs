@@ -367,7 +367,7 @@ fn rejected_directive_of_cobol_dir_hhbuchcomp09() {
     let still = |why: &str| {
         vec![format!("not supported: the option ALPHALITCONT, {why}"), "not supported: the option NOSUCHDIRECTIVE".to_string(), "not supported: the option ALPHASTART\"256\", as a number above 255 is not supported here: the page takes any integer (HRCDRHCDIR15), but Cobaltite does not yet count characters from it".to_string()]
     };
-    for (syntax, level) in [("MF:SX4.0SP2", 12), ("MF:2.1", 16), ("MF:2.2", 16), ("MF:2.2U1", 17), ("MF:2.2U2", 18), ("MF:2.3", 18), ("MF:16", 16), ("MF:17", 17)] {
+    for (syntax, level) in [("MF:SX-4.0-SP2", 12), ("MF:VC-2.1", 16), ("MF:VC-2.2", 16), ("MF:VC-2.2-U1", 17), ("MF:VC-2.2-U2", 18), ("MF:VC-2.3", 18), ("MF:LEVEL-16", 16), ("MF:LEVEL-17", 17)] {
         let rules = Rules::of(Dialect::MicroFocus).with_syntax(syntax);
         assert!(passes_over_rejected_in_cobol_dir(&rules), "{syntax}");
         let (refused, passed) = Settings::new(rules).apply_cobol_dir(text, own);
@@ -381,23 +381,23 @@ fn rejected_directive_of_cobol_dir_hhbuchcomp09() {
     // NATIONAL came with 2.3 Update 2: passed over at 2.2 Update 1 to 2.3, taken at 2.3 Update 2 (HRCDRHCDIR0W of
     // VC23U2 has it, those of ED23 and ED23U1 do not).
     let national = |syntax: &str| Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax)).apply_cobol_dir("NATIONAL", &[true]);
-    for syntax in ["MF:2.2U1", "MF:2.2U2", "MF:2.3"] {
+    for syntax in ["MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:VC-2.3"] {
         let (refused, passed) = national(syntax);
         assert!(refused.is_empty() && passed.len() == 1 && passed[0].contains("which came with Visual COBOL and Enterprise Developer 2.3 Update 2"), "{syntax}: {refused:?} {passed:?}");
     }
     // Taken at 2.3 Update 2: answered as at the last level, and not passed over.
-    assert_eq!(national("MF:2.3U2"), national("MF"));
-    assert!(national("MF:2.3U2").1.is_empty());
+    assert_eq!(national("MF:VC-2.3-U2"), national("MF"));
+    assert!(national("MF:VC-2.3-U2").1.is_empty());
     // Ends compilation from 2.3 Update 1 on (HHBUCHCOMP09 of ED23U1 and VC23U2, as of 3.0 to 11.0), so also at level 18
     // alone, which stands for 2.3 Update 2; no page for the other products of level 12, for levels up to 11 and 13 to 15.
-    for syntax in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:3.0", "MF:4.0", "MF:19", "MF:NE4.0", "MF:SX5.0", "MF:12", "MF:NE3.0", "MF:10", "MF:14"] {
+    for syntax in ["MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:LEVEL-18", "MF:VC-3.0", "MF:VC-4.0", "MF:LEVEL-19", "MF:NE-4.0", "MF:SX-5.0", "MF:LEVEL-12", "MF:NE-3.0", "MF:LEVEL-10", "MF:LEVEL-14"] {
         let rules = Rules::of(Dialect::MicroFocus).with_syntax(syntax);
         assert!(!passes_over_rejected_in_cobol_dir(&rules), "{syntax}");
         let (refused, passed) = Settings::new(rules).apply_cobol_dir(text, own);
         assert!(passed.is_empty(), "{syntax}: {passed:?}");
         assert!(refused.len() == 4 && refused[..2].iter().all(|r| r.starts_with("not supported: the option ALPHALITCONT, ")), "{syntax}: {refused:?}");
     }
-    for syntax in ["MF:SX4.0SP2", "MF:2.3", "MF:3.0", "MF:11.0", "MF"] {
+    for syntax in ["MF:SX-4.0-SP2", "MF:VC-2.3", "MF:VC-3.0", "MF:VC-11.0", "MF"] {
         let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
         let all = settings.apply(&Line::Set("NOTRUNC NOSUCHDIRECTIVE".into()), Place::Outside);
         assert_eq!(all, ["not supported: the option NOSUCHDIRECTIVE"], "{syntax}");
@@ -413,7 +413,7 @@ fn rejected_directive_of_cobol_dir_hhbuchcomp09() {
 #[test]
 fn parameters_in_apostrophes_hrcdrhcdir0x() {
     let quoted = "not supported: the option OOCTRL'-W', as a parameter of a directive is in quotation marks or parentheses, and no page takes apostrophes for it (HRCDRHCDIR0X of Visual COBOL 11.0; HHBUCHCOMP08 of Visual COBOL 8.0 and Enterprise Developer 2.3; 6.5.1 of cycomp, Server Express 4.0 SP2)";
-    for syntax in ["MF", "MF:2.3", "MF:SX4.0SP2"] {
+    for syntax in ["MF", "MF:VC-2.3", "MF:SX-4.0-SP2"] {
         for place in [Place::Outside, Place::BeforeAll] {
             let at = |text: &str| Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax)).apply(&Line::Set(text.into()), place);
             assert_eq!(at("OOCTRL'-W'"), [quoted], "{syntax} {place:?}");

@@ -51,7 +51,7 @@ Micro Focus 的 UTF-8 数据项（`PIC U`、`U"…"`、`UX"…"`）在每个级�
 - Windows 上的级别 11（Net Express 3.0 和 3.1）：`UDI007`，因为那里的默认值是 `NODIALECT`，而且所有默认值都与 Object COBOL 4.0 相同（mcdire）。
 - 级别 7 及以前：在所有平台上，策略的任何级别都拒绝。按这些页面，`MF"7"` 设置 `DBCS"2"`，更低的值不设置 `DBCS`，所以 `DBCS"3"` 是错的。
 - 级别 11 而没有 `platform`：拒绝，并提示写上 `DBCS"3"`，因为它在两个平台上都不是默认值。
-- 在 2.1 至 4.0（`MF:2.1` 至 `MF:4.0`，以及 `MF:16` 至 `MF:19`）中，`DBCS` 的页面在所有平台上都给出 `NODBCS`，所以 `UDI007` 在 Windows 上也适用。
+- 在 2.1 至 4.0（`MF:VC-2.1` 至 `MF:VC-4.0`，以及 `MF:LEVEL-16` 至 `MF:LEVEL-19`）中，`DBCS` 的页面在所有平台上都给出 `NODBCS`，所以 `UDI007` 在 Windows 上也适用。
 - 程序中有 `NODBCS` 时不涉及这个点，这些数据项被拒绝，因为没有页面说明此时它们是什么。
 - `SAA`、`VSC2"2"`、`VSC2"3"` 和 `MF"7"` 设置 `DBCS"2"`；`COBOL370`、`MF"8"` 及以上和 `XOPEN` 设置 `DBCS"3"`（HRCDRHCDIR2I）。
 
@@ -60,7 +60,7 @@ Micro Focus 的 UTF-8 数据项（`PIC U`、`U"…"`、`UX"…"`）在每个级�
 - 字符采用源程序的代码页，由 `--encoding` 给出，即 Shift_JIS 或 EUC-JP；没有它则这些数据项被拒绝。
 - 固定格式和可变格式的列按该代码页的字节计数，所以 EUC 的半角片假名占两列（FLAGEUC 的消息 1092，HRCDRHCDIRCH；HRLHLHINTR01U999）；IBM 和 GC 也一样（[input.md](../../using/input/README.md#源程序的编码)）。
 - 在 `DBSPACE`（`MF"7"` 以上的默认值）下，DBCS 空格在 Shift JIS 中为 X'8140'，在 EUC 中为 X'A1A1'（HRLHLHEDBC0N）；在 `NODBSPACE` 下为 x"2020"（HRCDRHCDIR2J）。
-- `DBSPACE"MIXED"` 从 2.3 Update 1 起被接受（自 T0228 起）；`MF:2.3` 及以前拒绝，因为 2.3 的页面没有 MIXED（ED23 的 HRCDRHCDIR2J）。它是 `DBSPACE` 的一种形式，所以 DBCS 空格和填充与 `DBSPACE` 相同；它自己的规则只针对与 `SPACE` 的比较（HRCDRHCDIR2J）。
+- `DBSPACE"MIXED"` 从 2.3 Update 1 起被接受（自 T0228 起）；`MF:VC-2.3` 及以前拒绝，因为 2.3 的页面没有 MIXED（ED23 的 HRCDRHCDIR2J）。它是 `DBSPACE` 的一种形式，所以 DBCS 空格和填充与 `DBSPACE` 相同；它自己的规则只针对与 `SPACE` 的比较（HRCDRHCDIR2J）。
   - 在 `IF`、`EVALUATE` 和 `PERFORM UNTIL` 中，数据项与 `SPACE` 的等于或不等于比较按该页面进行。PIC G 或 N 的项，若每两个字节是一个 DBCS 空格或两个单字节空格，则等于 `SPACE`。字母数字项（也包括组项和引用修改的部分），若只含单字节空格和 DBCS 空格，则等于 `SPACE`；DBCS 空格可在任何字节位置，但须在项内。
   - 长度不同的两个数据项，在较短者的长度内没有差异时，若较长者的其余部分按上述规则等于 `SPACE`，则相等。
   - 页面没有提到其他比较：大小顺序（`<`、`>`、`THRU`）、字面量、88 级、`SEARCH` 和其他表意常量。它们按一般规则执行。只有当页面规则认为两者相等、一般规则认为不等，并且该关系因此给出与相等时不同的结果时，程序才停止，并给出指明 HRCDRHCDIR2J 的消息。
@@ -104,7 +104,7 @@ Micro Focus 的 UTF-8 数据项（`PIC U`、`U"…"`、`UX"…"`）在每个级�
 - 带 `B` 的 `PIC G` 是 DBCS 编辑数据项，每个 `B` 插入一个 DBCS 空格（HRLHLHDBCS0T）；这种数据项不能是 `JUSTIFIED`，也不能是 `STRING` 或 `UNSTRING` 的接收项；`B` 与 `N` 一起时被拒绝，因为页面只有 `G` 和 `B`。
 - DBCS 数据项的 `LENGTH` 按字符计数，因为 "the length of the data item for all purposes is the number of" 其 `G` 和 `B`（Net Express 5.1 WP1 的 lhdbcs01.htm，HRLHLHDBCS01S010）；AMC 白皮书 074（MFWPV3-2402-00MFB）也按字符计算这类数据项。`BYTE-LENGTH` 给出 DBCS 数据项和字面量的字节数（HRLHLHDBCS01S014）。测试 `lengths`；查找记录见[证据](../../evidence/README.md#length-nchar-t0443)。
   - DBCS 字面量的 `LENGTH` 是点 `UNC020`，默认拒绝：`LENGTH` 的 Returned Values 只提到 "alphanumeric literal" 和 "national literal"（HRLHLHPDF70O）。`unguaranteed` 按字符计数（[unspecified-behaviour.md](../../unspecified-behaviour.md)）。测试 `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
-  - COBOL 3.2（`MF:3.2`）在此拒绝 DBCS 数据项或字面量："For MF only: It must not be DBCS"（Language Reference，Issue 14，language-reference-48.htm）。测试 `length_dbcs_refused_mf32_language_reference_48`。
+  - COBOL 3.2（`MF:COBOL-3.2`）在此拒绝 DBCS 数据项或字面量："For MF only: It must not be DBCS"（Language Reference，Issue 14，language-reference-48.htm）。测试 `length_dbcs_refused_mf32_language_reference_48`。
   - IBM 的 `LENGTH` 不接受 DBCS 数据项（其 6.4 Language Reference 第 583 页）。
   - Java 拒绝 DBCS 数据项；字面量只在 `unguaranteed` 下以折叠好的数到达 Java。测试 `dbcs_length_unc020_hrlhlhpdf70o`（cobaltite-java）。
 - 其他函数不接受 DBCS 字面量，因为其页面没有说明它们按一个字节还是两个字节取字符，而 `REVERSE` 和 `UPPER-CASE` 必须知道这一点（测试见 `micro_focus_dbcs.rs`）。
@@ -117,7 +117,7 @@ Micro Focus 的 UTF-8 数据项（`PIC U`、`U"…"`、`UX"…"`）在每个级�
 - 代码集是区域设置（locale）的代码集。在 UTF-8 区域设置下，DBCS 空格输出为单字节空格（Rocket 白皮书 MFWPV3-2402-00MFB，第 4 页），没有页面说明此时 NCHAR 类是什么：Shift JIS 和 EUC 以外的编码被拒绝。
 - 执行：没有 `VALUE` 的数据项为单字节空格（lhedbc01.htm “Spaces”）；`VALUE` 中的 N 字面量和 `SPACE`（HRLHLHEDBC0P）；`SPACE` 和不带 `REPLACING` 的 `INITIALIZE`，给出 DBCS 空格（Net Express 5.1 WP1 的 lhedbc01.htm）。
 - `INITIALIZE ... REPLACING NCHAR` 或 `JAPANESE` 初始化 NCHAR 类别的数据项，且只初始化它们，与 `MOVE` 相同：N 字面量或 `SPACE` 以 DBCS 空格填充，字母数字字面量或数据项按下表转换。两者同时给出，或与 `DBCS`、`NATIONAL` 一起给出，按该页的语法规则是错误（HRLHLHEDBC0W；COBOL 3.2 的 additional-topics-49.htm）；`NATIONAL-EDITED` 可以同时给出，它不指 NCHAR 数据项。`BY` 后的 `ZERO`、`QUOTE`、`HIGH-VALUE` 和数字与 `MOVE` 一样被拒绝；没有指令 `NCHAR`（它开启该扩展，HRLHLHEDBC01）时两个类别都被拒绝。测试 `nchar2_initialize_replacing_nchar_hrlhlhedbc0w`。
-- 类测试 `JAPANESE` 以及 `INITIALIZE` 的类别 `NCHAR` 和 `JAPANESE` 从级别 10（`MF:10`）起是语法：COBOL 3.2 的 Additional Topics 中的 NCHAR 一章有它们（additional-topics-49.htm，HP 为 MPE/iX 5.0 印行的版本），Net Express 5.0（lhedbc0u.htm、lhedbc0w.htm）和 Enterprise Developer 2.1（HRLHLHEDBC0U、HRLHLHEDBC0W）也有。`DBCS` 和 `KANJI` 仍从级别 19 起。测试 `nchar_extension_of_cobol_3_2_additional_topics_49`。
+- 类测试 `JAPANESE` 以及 `INITIALIZE` 的类别 `NCHAR` 和 `JAPANESE` 从级别 10（`MF:LEVEL-10`）起是语法：COBOL 3.2 的 Additional Topics 中的 NCHAR 一章有它们（additional-topics-49.htm，HP 为 MPE/iX 5.0 印行的版本），Net Express 5.0（lhedbc0u.htm、lhedbc0w.htm）和 Enterprise Developer 2.1（HRLHLHEDBC0U、HRLHLHEDBC0W）也有。`DBCS` 和 `KANJI` 仍从级别 19 起。测试 `nchar_extension_of_cobol_3_2_additional_topics_49`。
 
 `MOVE` 按 HRLHLHEDBC0Y 的表执行：
 
@@ -204,7 +204,7 @@ IBM 某版本没有的函数：
 - 规则的 `syntax` 中给出的 IBM 版本尚没有的函数（按该版本的 Language Reference）也会被拒绝，例如 `IBM:6.1` 下的 `TRIM`。5.1 具有 5.2 的函数，因为 6.4 的 Migration Guide 说明了 5.1 的变更。
 - 对不在这些版本之中的版本，函数是未知的，每一个都会被拒绝。
 
-对 Micro Focus，同样按 `syntax` 中 `MFLEVEL` 的级别（`syntax = "MF:21"`）处理，函数取自其 Language Reference（`crates/cobaltite-ir/src/functions.rs` 中的 `OF_MF`）。级别和 IBM 的版本一样：`--dialect` 带版本时取它的（例如 `--dialect MF:12`，有 `--rules` 时也一样），否则取 `syntax` 的；源程序中的选项也用它（`FLAGCD`）。一个级别具有其所有产品的函数。任何级别都没有的名称，例如 `CONCATENATE`，与 IBM 一样被拒绝。
+对 Micro Focus，同样按 `syntax` 中 `MFLEVEL` 的级别（`syntax = "MF:LEVEL-21"`）处理，函数取自其 Language Reference（`crates/cobaltite-ir/src/functions.rs` 中的 `OF_MF`）。级别和 IBM 的版本一样：`--dialect` 带版本时取它的（例如 `--dialect MF:LEVEL-12`，有 `--rules` 时也一样），否则取 `syntax` 的；源程序中的选项也用它（`FLAGCD`）。一个级别具有其所有产品的函数。任何级别都没有的名称，例如 `CONCATENATE`，与 IBM 一样被拒绝。
 
 各级别有的函数：
 

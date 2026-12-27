@@ -51,7 +51,7 @@ Micro Focus の UTF-8 項目（`PIC U`、`U"…"`、`UX"…"`）は、どのレ�
 - Windows のレベル 11（Net Express 3.0 と 3.1）：`UDI007` です。既定は `NODIALECT` で、既定値はすべて Object COBOL 4.0 と同じだからです（mcdire）。
 - レベル 7 まで：すべてのプラットフォームで、方針のどのレベルでも拒否します。これらのページでは `MF"7"` が `DBCS"2"` を設定し、それより小さい値は `DBCS` を設定しないので、`DBCS"3"` は誤りになります。
 - `platform` のないレベル 11：拒否し、`DBCS"3"` を書くよう案内します。どちらのプラットフォームでも既定ではないためです。
-- 2.1 から 4.0（`MF:2.1` から `MF:4.0`、および `MF:16` から `MF:19`）では `DBCS` のページがすべてのプラットフォームで `NODBCS` としているので、`UDI007` は Windows でも当てはまります。
+- 2.1 から 4.0（`MF:VC-2.1` から `MF:VC-4.0`、および `MF:LEVEL-16` から `MF:LEVEL-19`）では `DBCS` のページがすべてのプラットフォームで `NODBCS` としているので、`UDI007` は Windows でも当てはまります。
 - プログラムに `NODBCS` があればこの点は生じず、これらの項目は拒否されます。そのときそれらが何であるかを述べるページがないためです。
 - `SAA`、`VSC2"2"`、`VSC2"3"`、`MF"7"` は `DBCS"2"` を、`COBOL370`、`MF"8"` 以上、`XOPEN` は `DBCS"3"` を設定します（HRCDRHCDIR2I）。
 
@@ -60,7 +60,7 @@ Micro Focus の UTF-8 項目（`PIC U`、`U"…"`、`UX"…"`）は、どのレ�
 - 文字はソースのコードページのもので、`--encoding` が Shift_JIS か EUC-JP として与えます。与えなければこれらの項目は拒否されます。
 - 固定形式と可変形式の桁はそのコードページのバイトで数えるので、EUC の半角カタカナは 2 桁です（FLAGEUC のメッセージ 1092、HRCDRHCDIRCH；HRLHLHINTR01U999）。IBM と GC も同じです（[input.md](../../using/input/README.md#ソースのエンコーディング)）。
 - `DBSPACE`（`MF"7"` より上で既定）では、DBCS の空白はシフト JIS で X'8140'、EUC で X'A1A1' です（HRLHLHEDBC0N）。`NODBSPACE` では x"2020" です（HRCDRHCDIR2J）。
-- `DBSPACE"MIXED"` は 2.3 Update 1 から受け付けます（T0228 から）。`MF:2.3` 以前では拒否します。2.3 のページに MIXED がないためです（ED23 の HRCDRHCDIR2J）。`DBSPACE` の一形式なので、DBCS 空白と埋め方は `DBSPACE` と同じです。独自の規則は `SPACE` との比較だけです（HRCDRHCDIR2J）。
+- `DBSPACE"MIXED"` は 2.3 Update 1 から受け付けます（T0228 から）。`MF:VC-2.3` 以前では拒否します。2.3 のページに MIXED がないためです（ED23 の HRCDRHCDIR2J）。`DBSPACE` の一形式なので、DBCS 空白と埋め方は `DBSPACE` と同じです。独自の規則は `SPACE` との比較だけです（HRCDRHCDIR2J）。
   - `IF`、`EVALUATE`、`PERFORM UNTIL` での、データ項目と `SPACE` の等しい・等しくないの比較はページのとおりです。PIC G または N の項目は、2 バイトの各組が 2 バイトの空白か 1 バイトの空白 2 つなら `SPACE` と等しくなります。英数字項目（集団項目と部分参照も）は、1 バイトの空白と 2 バイトの空白だけなら `SPACE` と等しくなります。2 バイトの空白はどのバイト位置でもよく、項目の長さの中に収まる必要があります。
   - 長さの違う 2 つのデータ項目は、短い方の長さの中で違いがなく、長い方の残りが上の規則で `SPACE` と等しければ等しくなります。
   - ページはほかの比較を挙げていません：大小（`<`、`>`、`THRU`）、定数、レベル 88、`SEARCH`、ほかの表意定数です。これらは一般の規則のまま実行します。ページの規則では等しく、一般の規則では等しくなく、そのため関係の結果が等しい場合と変わるところだけ、HRCDRHCDIR2J を示すメッセージでプログラムを止めます。
@@ -104,7 +104,7 @@ Micro Focus の UTF-8 項目（`PIC U`、`U"…"`、`UX"…"`）は、どのレ�
 - `B` を含む `PIC G` は DBCS 編集項目で、各 `B` には DBCS の空白が挿入されます（HRLHLHDBCS0T）。この項目は `JUSTIFIED` にできず、`STRING` や `UNSTRING` の受け取り側にもなれません。`B` と `N` の組み合わせは、ページに `G` と `B` しかないので拒否します。
 - DBCS 項目の `LENGTH` は文字数を数えます。"the length of the data item for all purposes is the number of" その `G` と `B` だからです（Net Express 5.1 WP1 の lhdbcs01.htm、HRLHLHDBCS01S010）。AMC ホワイトペーパー 074（MFWPV3-2402-00MFB）もそのような項目を文字数で数えます。`BYTE-LENGTH` は DBCS 項目と定数のバイト数を返します（HRLHLHDBCS01S014）。テスト `lengths`。調査の記録は[証拠](../../evidence/README.md#length-nchar-t0443)。
   - DBCS 定数の `LENGTH` は点 `UNC020` で、既定では拒否します。`LENGTH` の Returned Values が挙げるのは "alphanumeric literal" と "national literal" だけです（HRLHLHPDF70O）。`unguaranteed` は文字数を数えます（[unspecified-behaviour.md](../../unspecified-behaviour.md)）。テスト `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
-  - COBOL 3.2（`MF:3.2`）はここで DBCS 項目や定数を拒否します："For MF only: It must not be DBCS"（Language Reference、Issue 14、language-reference-48.htm）。テスト `length_dbcs_refused_mf32_language_reference_48`。
+  - COBOL 3.2（`MF:COBOL-3.2`）はここで DBCS 項目や定数を拒否します："For MF only: It must not be DBCS"（Language Reference、Issue 14、language-reference-48.htm）。テスト `length_dbcs_refused_mf32_language_reference_48`。
   - IBM の `LENGTH` は DBCS 項目を受け付けません（その 6.4 の Language Reference の 583 ページ）。
   - Java は DBCS 項目を拒否し、定数は `unguaranteed` のときに畳み込まれた数としてだけ受け取ります。テスト `dbcs_length_unc020_hrlhlhpdf70o`（cobaltite-java）。
 - ほかの関数は DBCS 定数を受け付けません。文字を 1 バイトずつ取るか 2 バイトずつ取るかをそのページが示さず、`REVERSE` や `UPPER-CASE` にはそれが必要なためです（テストは `micro_focus_dbcs.rs`）。
@@ -117,7 +117,7 @@ Micro Focus の UTF-8 項目（`PIC U`、`U"…"`、`UX"…"`）は、どのレ�
 - コードセットはロケールのものです。UTF-8 のロケールでは DBCS の空白は 1 バイトの空白として出力され（Rocket ホワイトペーパー MFWPV3-2402-00MFB、4 ページ）、そのとき NCHAR 字類が何かを述べるページはありません：シフト JIS と EUC 以外のエンコーディングは拒否します。
 - 実行するもの：`VALUE` のない項目は 1 バイトの空白（lhedbc01.htm「Spaces」）。`VALUE` の N 定数と `SPACE`（HRLHLHEDBC0P）。`SPACE` と `REPLACING` のない `INITIALIZE` は DBCS の空白（Net Express 5.1 WP1 の lhedbc01.htm）。
 - `INITIALIZE ... REPLACING NCHAR` または `JAPANESE` は、NCHAR 範疇の項目だけを `MOVE` と同じように初期化します。N 定数と `SPACE` は DBCS の空白で埋め、英数字定数と項目は下の表のとおり変換します。両方を指定すること、`DBCS` や `NATIONAL` と一緒に指定することは、そのページの構文規則によりエラーです（HRLHLHEDBC0W、COBOL 3.2 の additional-topics-49.htm）。`NATIONAL-EDITED` は一緒に指定でき、NCHAR 項目を指しません。`BY` の後の `ZERO`、`QUOTE`、`HIGH-VALUE` と数値は `MOVE` と同じく拒否し、拡張を有効にする指令 `NCHAR` がなければ両方の範疇を拒否します（HRLHLHEDBC01）。テスト `nchar2_initialize_replacing_nchar_hrlhlhedbc0w`。
-- 字類条件 `JAPANESE` と、`INITIALIZE` の範疇 `NCHAR` と `JAPANESE` は、水準 10（`MF:10`）からの構文です。COBOL 3.2 の Additional Topics の NCHAR の章にあり（HP が MPE/iX 5.0 向けに印刷した additional-topics-49.htm）、Net Express 5.0（lhedbc0u.htm、lhedbc0w.htm）と Enterprise Developer 2.1（HRLHLHEDBC0U、HRLHLHEDBC0W）にもあります。`DBCS` と `KANJI` は水準 19 からのままです。テスト `nchar_extension_of_cobol_3_2_additional_topics_49`。
+- 字類条件 `JAPANESE` と、`INITIALIZE` の範疇 `NCHAR` と `JAPANESE` は、水準 10（`MF:LEVEL-10`）からの構文です。COBOL 3.2 の Additional Topics の NCHAR の章にあり（HP が MPE/iX 5.0 向けに印刷した additional-topics-49.htm）、Net Express 5.0（lhedbc0u.htm、lhedbc0w.htm）と Enterprise Developer 2.1（HRLHLHEDBC0U、HRLHLHEDBC0W）にもあります。`DBCS` と `KANJI` は水準 19 からのままです。テスト `nchar_extension_of_cobol_3_2_additional_topics_49`。
 
 `MOVE` は HRLHLHEDBC0Y の表どおりです：
 
@@ -204,7 +204,7 @@ IBM のバージョンが持たない関数：
 - 規則の `syntax` にある IBM のバージョンがまだ持たない関数も、そのバージョンの Language Reference により拒否されます。たとえば `IBM:6.1` での `TRIM` です。6.4 の Migration Guide が 5.1 で変わったことを示しているので、5.1 は 5.2 の関数を持ちます。
 - これら以外のバージョンについては関数がわからず、すべて拒否されます。
 
-Micro Focus でも同じく、`syntax` にある `MFLEVEL` のレベル（`syntax = "MF:21"`）により、その Language Reference の関数で判断します（`crates/cobaltite-ir/src/functions.rs` の `OF_MF`）。レベルは IBM のバージョンと同じく、`--dialect` にあればそれ（例：`--dialect MF:12`。`--rules` があっても同じ）、なければ `syntax` のものです。ソースの中のオプションもこれを使います（`FLAGCD`）。レベルはその製品すべての関数を持ちます。どのレベルにもない名前、たとえば `CONCATENATE` は、IBM と同じく拒否されます。
+Micro Focus でも同じく、`syntax` にある `MFLEVEL` のレベル（`syntax = "MF:LEVEL-21"`）により、その Language Reference の関数で判断します（`crates/cobaltite-ir/src/functions.rs` の `OF_MF`）。レベルは IBM のバージョンと同じく、`--dialect` にあればそれ（例：`--dialect MF:LEVEL-12`。`--rules` があっても同じ）、なければ `syntax` のものです。ソースの中のオプションもこれを使います（`FLAGCD`）。レベルはその製品すべての関数を持ちます。どのレベルにもない名前、たとえば `CONCATENATE` は、IBM と同じく拒否されます。
 
 各レベルが持つもの：
 

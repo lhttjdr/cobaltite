@@ -103,12 +103,12 @@ fn library() -> Option<std::path::PathBuf> {
     found
 }
 
-/// The sources as `cobaltite run --dialect MF:OC4.1 --rules MF --preprocess -I copybooks` takes
+/// The sources as `cobaltite run --dialect MF:OC-4.1 --rules MF --preprocess -I copybooks` takes
 /// them, in fixed format, OC4.1 being the level of this code: each lowered after those before it,
 /// for WITH DATA. Gives back the programs, or what is refused, as `file:line:column: text`.
 fn lowered_files(files: &[std::path::PathBuf], copybooks: &std::path::Path) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     let rules = Rules::of(Dialect::MicroFocus);
-    let syntax = cobaltite_parser::Dialect::from_name("MF:OC4.1").unwrap().with_rules(&rules).unwrap();
+    let syntax = cobaltite_parser::Dialect::from_name("MF:OC-4.1").unwrap().with_rules(&rules).unwrap();
     let rules = rules.with_syntax(&syntax.full_name());
     let config = ParserConfig { format: SourceFormat::FIXED, preprocessing: true, copybook_paths: vec![copybooks.to_path_buf()], dialect: Some(syntax), executing: true, ..Default::default() };
     let parser = CobolParser::new(config).unwrap();

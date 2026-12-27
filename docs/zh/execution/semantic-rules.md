@@ -43,7 +43,7 @@
 ```toml
 format = 1
 name = "our-mf"
-syntax = "MF:12"                 # for strict mode
+syntax = "MF:LEVEL-12"                 # for strict mode
 extends = ["MF", "ibmcomp.toml"] # later ones win
 
 [storage]
@@ -137,14 +137,14 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 
 ### 编译器的发行版
 
-区分编译器的哪些发行版也是数据：[releases](../../../crates/cobaltite-rules/releases) 中每个厂商一个文件。`--dialect MF:2.3U2` 的名字取自那里，文法中的标记也是如此。如果级别已经存在，新增一个发行版只需在那里加几行。有两件事还需要修改 Rust：
+区分编译器的哪些发行版也是数据：[releases](../../../crates/cobaltite-rules/releases) 中每个厂商一个文件。`--dialect MF:VC-2.3-U2` 的名字取自那里，文法中的标记也是如此。如果级别已经存在，新增一个发行版只需在那里加几行。有两件事还需要修改 Rust：
 
 - 新的保留字表还要手工加入 `apps/cobaltite-lsp/src/words.rs` 的列表；
 - Micro Focus 的新级别还要加入 `crates/cobaltite-rules/src/options.rs` 中的指令表（`MF_LEVELS`、`MF_LEVELS_16_TO_19`），以及 `src/options/dump.rs` 的列表。
 
 ```toml
-[release."2.3U2"]
-parent = "2.3U1"
+[release."VC-2.3-U2"]
+parent = "VC-2.3-U1"
 level = 18
 words = "3.0"
 title = "Visual COBOL and Enterprise Developer 2.3 Update 2"
@@ -156,11 +156,12 @@ title = "Visual COBOL and Enterprise Developer 2.3 Update 2"
 | `level` | 它的 `MFLEVEL` 级别（HRCDRHCDIR4E） |
 | `words` | 它的保留字表，即 `words/mf` 中的一个文件；有 `level` 的发行版必须给出 |
 | `title` | 消息中使用的产品名 |
-| `stands-for` | 只是该发行版（该级别的最后一个）的另一个名字：`MF:18` 就是 `MF:2.3U2`，自 2.3 起成立的规则对它也成立 |
+| `stands-for` | 只是该发行版（该级别的最后一个）的另一个名字：`MF:LEVEL-18` 就是 `MF:VC-2.3-U2`，自 2.3 起成立的规则对它也成立 |
+| `was` | 该发行版以前的名字。不接受它：用到它时，消息给出新名字 |
 
 - 先后由 `parent` 决定，而不是由数字决定：Net Express 和 Server Express 都来自 Object COBOL 4.1。
 - 文件开头的 `latest` 是单独的 `MF` 所表示的发行版。
-- 以下都是错误，并给出行号（`tests/releases.rs`）：未知的键，不在前面的 `parent`，重复的名字，与文件名不符的 `vendor`，有 `level` 而没有 `words`，以及 `stands-for` 不是该级别的最后一个发行版。
+- 以下都是错误，并给出行号（`tests/releases.rs`）：未知的键，不在前面的 `parent`，重复的名字，与文件名不符的 `vendor`，有 `level` 而没有 `words`，`was` 是另一个发行版的名字，以及 `stands-for` 不是该级别的最后一个发行版。
 
 有两个测试监督随发行版而不同的内容：
 
@@ -419,7 +420,7 @@ Fujitsu 和 Hitachi 没有这样的规则。
   - 一般规则：“When a size error condition occurs, the value of those resultant-identifier(s) affected is undefined”（Visual COBOL 11.0 的 yaGIFm~isanvDJYFRzN45g，HRLHLHPDF60TU902；直到 Net Express 3.0 都相同）。有 `ON SIZE ERROR` 时目标不变（X~izEPBZ_fizqEGvwTzZCw）。
   - `HOSTARITHMETIC` 设定 `size-error-decimal = "host-arithmetic"`：源中没有浮点项、没有 `**` 和内部函数、操作数和中间结果都不超过 31 位时，`DISPLAY` 或 `COMP-3` 目标截去高位数字（HRCDRHCDIR8C）。除此之外，以及该页没有提到的数字编辑项和 national 目标，值仍未定义。
   - 不带参数的 `TRUNC` 设定 `size-error-binary = "cut"`：`COMP`、`BINARY` 和 `COMP-4` 按十进制截断到图形，`PIC 99 COMP` 的 13 + 150 得 63（HRCDRHCDIR73；e_tGrNvvqQi1SuyfwFUsHw）。默认的 `TRUNC"ANSI"` 下结果不可预测（HRCDRHCDIR73）。
-  - `NOTRUNC` 的二进制项、`COMP-5` 和 `COMP-X` 在结果装得下其字节时保留整个结果（e_tGrNvvqQi1SuyfwFUsHw 表中的 163；gor1gbCfj_mv7KpGDb7mTQ，HRLHLHCLANU943）。超出字节时未定义（同一表中的 “ADD 250”，Net Express 5.0 起）。Net Express 3.0 至 4.0 给出 7，即装得下的字节，因此 `--dialect MF:NE3.0`、`MF:NE3.1` 和 `MF:NE4.0` 保留 `NOTRUNC` 二进制项的字节（`size-error-bytes = "notrunc-cut"`）。该页只提到 `NOTRUNC` 的 `COMP`，这些版本没有任何页面说明 `COMP-5` 或 `COMP-X` 超出字节时的结果，所以它们在那里仍被拒绝。
+  - `NOTRUNC` 的二进制项、`COMP-5` 和 `COMP-X` 在结果装得下其字节时保留整个结果（e_tGrNvvqQi1SuyfwFUsHw 表中的 163；gor1gbCfj_mv7KpGDb7mTQ，HRLHLHCLANU943）。超出字节时未定义（同一表中的 “ADD 250”，Net Express 5.0 起）。Net Express 3.0 至 4.0 给出 7，即装得下的字节，因此 `--dialect MF:NE-3.0`、`MF:NE-3.1` 和 `MF:NE-4.0` 保留 `NOTRUNC` 二进制项的字节（`size-error-bytes = "notrunc-cut"`）。该页只提到 `NOTRUNC` 的 `COMP`，这些版本没有任何页面说明 `COMP-5` 或 `COMP-X` 超出字节时的结果，所以它们在那里仍被拒绝。
   - 没有页面给出装不下其数的浮点目标的值；对 Micro Focus，用 `COMP-1` 和 `COMP-2` 计算在此之前就被拒绝。`COMP` 指令的溢出是 “defined (but nonstandard)”，但没有描述，因此带该指令时，放不下二进制项目的数在存入时拒绝，先于这些规则（HRCDRHCDIR1Z；T0216）。
   - `HOSTARITHMETIC` 无论其 `$SET` 在哪里都对整个程序有效：这里对整个源文件有效，以最后一个为准。
   - `not-on-size-error-alone = "no-phrase"`：该页是 “ON SIZE ERROR Phrase Not Specified”（yaGIFm~isanvDJYFRzN45g），并且 “any NOT ON SIZE ERROR phrase is ignored whether or not an ON SIZE ERROR phrase is specified”（X~izEPBZ_fizqEGvwTzZCw）。所以只有 `NOT ON SIZE ERROR` 时目标与没有短语时相同，长度错误跳过该短语。Java 也这样做，只有 DIVIDE、ALL 下标、`**` 和十六进制浮点除外，这些被拒绝。
@@ -459,7 +460,7 @@ display-numbers = "digits-and-sign"
 display-comp-5 = "as-described"
 ```
 
-到 12 级为止（`syntax = "MF:12"`）不加它也有通信模块；对需要通信模块的更高级别的程序，添加 `communication = "standard"`。
+到 12 级为止（`syntax = "MF:LEVEL-12"`）不加它也有通信模块；对需要通信模块的更高级别的程序，添加 `communication = "standard"`。
 
 ### Micro Focus 的双字节环境
 

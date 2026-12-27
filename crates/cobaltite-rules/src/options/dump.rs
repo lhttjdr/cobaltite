@@ -43,11 +43,11 @@ use crate::{Dialect, Provided, Run, Storage};
 
 /// Without a version, each product, and each level.
 const MF: &[&str] = &[
-    "MF", "MF:1", "MF:2", "MF:3", "MF:4", "MF:5", "MF:6", "MF:7", "MF:8", "MF:9", "MF:3.2", "MF:OC4.1", "MF:NE3.0", "MF:NE3.1",
-    "MF:SX2.0", "MF:SX2.2", "MF:NE4.0", "MF:SX4.0SP1", "MF:SX4.0SP2", "MF:NE5.0", "MF:SX5.0", "MF:NE5.1", "MF:13", "MF:14", "MF:15",
-    "MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:2.3U1", "MF:2.3U2", "MF:3.0", "MF:4.0", "MF:5.0", "MF:6.0", "MF:7.0",
-    "MF:8.0", "MF:9.0", "MF:10.0", "MF:11.0", "MF:12.0", "MF:10", "MF:11", "MF:12", "MF:16", "MF:17", "MF:18", "MF:19", "MF:20",
-    "MF:21", "MF:22", "MF:23", "MF:24",
+    "MF", "MF:LEVEL-1", "MF:LEVEL-2", "MF:LEVEL-3", "MF:LEVEL-4", "MF:LEVEL-5", "MF:LEVEL-6", "MF:LEVEL-7", "MF:LEVEL-8", "MF:LEVEL-9", "MF:COBOL-3.2", "MF:OC-4.1", "MF:NE-3.0", "MF:NE-3.1",
+    "MF:SX-2.0", "MF:SX-2.2", "MF:NE-4.0", "MF:SX-4.0-SP1", "MF:SX-4.0-SP2", "MF:NE-5.0", "MF:SX-5.0", "MF:NE-5.1", "MF:LEVEL-13", "MF:LEVEL-14", "MF:LEVEL-15",
+    "MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:VC-3.0", "MF:VC-4.0", "MF:VC-5.0", "MF:VC-6.0", "MF:VC-7.0",
+    "MF:VC-8.0", "MF:VC-9.0", "MF:VC-10.0", "MF:VC-11.0", "MF:VC-12.0", "MF:LEVEL-10", "MF:LEVEL-11", "MF:LEVEL-12", "MF:LEVEL-16", "MF:LEVEL-17", "MF:LEVEL-18", "MF:LEVEL-19", "MF:LEVEL-20",
+    "MF:LEVEL-21", "MF:LEVEL-22", "MF:LEVEL-23", "MF:LEVEL-24",
 ];
 const IBM: &[&str] = &["IBM", "IBM:4.2", "IBM:5.1", "IBM:5.2", "IBM:6.1", "IBM:6.2", "IBM:6.3", "IBM:6.4"];
 const GC: &[&str] = &["GC"];
@@ -623,10 +623,10 @@ fn locks_files_with_micro_focus_hrlhlhpdf209() {
 #[test]
 fn sees_record_locks_by_version_hrflrhexfh1w() {
     let sees = |syntax: &str| Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax)).sees_record_locks;
-    for syntax in ["MF", "MF:SX5.0", "MF:13", "MF:15", "MF:16", "MF:2.1", "MF:2.3U2", "MF:11.0", "MF:12.0"] {
+    for syntax in ["MF", "MF:SX-5.0", "MF:LEVEL-13", "MF:LEVEL-15", "MF:LEVEL-16", "MF:VC-2.1", "MF:VC-2.3-U2", "MF:VC-11.0", "MF:VC-12.0"] {
         assert!(sees(syntax), "{syntax}");
     }
-    for syntax in ["MF:3.2", "MF:OC4.1", "MF:10", "MF:NE3.0", "MF:NE4.0", "MF:NE5.1", "MF:SX2.0", "MF:SX4.0SP1", "MF:SX4.0SP2", "MF:11", "MF:12"] {
+    for syntax in ["MF:COBOL-3.2", "MF:OC-4.1", "MF:LEVEL-10", "MF:NE-3.0", "MF:NE-4.0", "MF:NE-5.1", "MF:SX-2.0", "MF:SX-4.0-SP1", "MF:SX-4.0-SP2", "MF:LEVEL-11", "MF:LEVEL-12"] {
         assert!(!sees(syntax), "{syntax}");
     }
     assert!(!Settings::new(Rules::of(Dialect::GnuCobol)).sees_record_locks);

@@ -74,7 +74,7 @@ fn versions_in_syntax() {
         f.load(&["v.toml"]).map(|r| r.syntax)
     };
     for (given, name) in [
-        ("MF:SX4.0SP2", "MF:SX4.0SP2"), ("mf:sx4.0sp2", "MF:SX4.0SP2"), ("MF:12", "MF:12"), ("mf:12", "MF:12"), ("mf", "MF"),
+        ("MF:SX-4.0-SP2", "MF:SX-4.0-SP2"), ("mf:sx-4.0-sp2", "MF:SX-4.0-SP2"), ("MF:LEVEL-12", "MF:LEVEL-12"), ("mf:level-12", "MF:LEVEL-12"), ("mf", "MF"),
         ("ibm:6.2", "IBM:6.2"), ("ISO:2002", "ISO:2002"), ("FUJITSU:11", "FUJITSU:11"), ("GC", "GC"),
     ] {
         assert_eq!(with(given), Ok(Some(name.to_string())), "{given}");
@@ -86,7 +86,7 @@ fn versions_in_syntax() {
     // The products and the levels of Micro Focus.
     for wrong in ["MF:2.4", "MF:25", "MF:0", "MF:012"] {
         let e = with(wrong).unwrap_err();
-        assert!(e.starts_with(&format!("v.toml:4: syntax is {wrong}, but MF has no version ")) && e.contains(", SX4.0SP2, ") && e.ends_with(", 24"), "{e}");
+        assert!(e.starts_with(&format!("v.toml:4: syntax is {wrong}, but MF has no version ")) && e.contains(", SX-4.0-SP2, ") && e.ends_with(", LEVEL-24"), "{e}");
     }
     // In a file which another one extends.
     f.write("old.toml", "format = 1\nname = 'old'\n\nsyntax = 'IBM:7'\n");

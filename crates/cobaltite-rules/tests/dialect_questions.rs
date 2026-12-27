@@ -166,7 +166,7 @@ fn no_new_questions_for_the_dialect() {
 #[test]
 fn questions_are_found_in_code_alone() {
     let text = "//! is_micro_focus\nfn a() {\n    // mf_level\n    if is_micro_focus(r) && r.mf_level() > 3 { } // is_gnucobol\n    is_micro_focus_objects(r) && p.is_gnucobol;\n}\nfn mf_level() {}\n\
-                #[cfg(test)]\nmod tests {\n    is_gnucobol(r);\n}\nfn b() {\n    syntax.split(':');\n    x == \"MF:3.2\";\n}\n\
+                #[cfg(test)]\nmod tests {\n    is_gnucobol(r);\n}\nfn b() {\n    syntax.split(':');\n    x == \"MF:COBOL-3.2\";\n}\n\
                 use a::{is_gnucobol, releases::vendor};\nfn c() {\n    r.is_some_and(is_micro_focus) && f(b::is_gnucobol) && [is_micro_focus];\n    r.is_exact();\n    \
                 d.name == \"MF\" || s == \"RM\" || s.starts_with(\"RM:\") || d.name == \"MFX\";\n    micro_focus().descends(a, b);\n}\n";
     let found: Vec<(String, usize)> = code(text).into_iter().flat_map(questions).collect();

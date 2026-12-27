@@ -37,16 +37,16 @@ For those who work on it. What can be chosen is in the [README](../../README.md#
 - `crates/cobaltite-parser/tests/dialects.rs`: tests, such as `versions_of_compilers`.
 - Projects: `dialect` chooses the record layouts, and `syntax` the dialect of strict mode if it is another one.
 - Storage rules of a version (T0415): a version takes the built-in storage rules of its dialect only where they are known to hold there (`cobaltite_rules::STORAGE_CHECKED`). `layout`, `run` and `rules` refuse any other version, on the command line and through a project (`dialect` with `syntax`) alike, with a message that names `--rules` or `rules`; `check` goes on with the rules of the dialect.
-  - Known: `MF:11.0` and `IBM:6.4`, whose manuals MF.toml and IBM.toml cite; `MF:12.0`, whose storage pages are those of 11.0 ([note 6](compatibility-notes/README.md#note-6)); `FUJITSU:10.2`, as FUJITSU.toml rests on the COBOL文法書 of V10.2 (B1WD-1361-03Z0: 1.3.5, 5.4.12, 5.4.15; BINARY of 2, 4, 8 bytes, INDEX and POINTER 4, SYNCHRONIZED on 2 and 4 bytes); `MF:2.1`, `MF:2.2`, `MF:2.2U1`, `MF:2.2U2`, `MF:2.3`, `MF:2.3U1`, `MF:2.3U2` (and the levels 16 to 18, which stand for them), whose storage pages say what MF.toml says (table below).
+  - Known: `MF:VC-11.0` and `IBM:6.4`, whose manuals MF.toml and IBM.toml cite; `MF:VC-12.0`, whose storage pages are those of 11.0 ([note 6](compatibility-notes/README.md#note-6)); `FUJITSU:10.2`, as FUJITSU.toml rests on the COBOL文法書 of V10.2 (B1WD-1361-03Z0: 1.3.5, 5.4.12, 5.4.15; BINARY of 2, 4, 8 bytes, INDEX and POINTER 4, SYNCHRONIZED on 2 and 4 bytes); `MF:VC-2.1`, `MF:VC-2.2`, `MF:VC-2.2-U1`, `MF:VC-2.2-U2`, `MF:VC-2.3`, `MF:VC-2.3-U1`, `MF:VC-2.3-U2` (and the levels 16 to 18, which stand for them), whose storage pages say what MF.toml says (table below).
   - Not known: the other levels of Micro Focus (before 2.1, 3.0 to 10.0), IBM before 6.4, Fujitsu after V10.2. From 4.0 on USAGE BINARY takes a number of bytes (HRLHLHPDF40Q), which shows that the layouts of a dialect can change between versions.
-  - `dialect = "MF:2.3U2"` in `cobaltite.toml` is `dialect = "mf"` with `syntax = "MF:2.3U2"`; `ibm:` and `fujitsu:` likewise.
+  - `dialect = "MF:VC-2.3-U2"` in `cobaltite.toml` is `dialect = "mf"` with `syntax = "MF:VC-2.3-U2"`; `ibm:` and `fujitsu:` likewise.
   - What differs at a known version comes from `Rules::with_syntax`, as the Net Express truncation table, and that binary items have at most 18 digits up to 2.2 Update 1 without `INTLEVEL"4"` ([evidence](../evidence/micro-focus.md#mf-long-binaries)).
   - `check` at such a version warns once a file (`check.dialect.storage-unchecked`, kind `uncertain`) and goes on with the rules of the dialect. `layout` does not take `--project`.
   - The language server and the desktop application show no offsets or lengths at such a version (T0425). The names, clauses and rows of the records stay; one warning for the file says why.
     - Hover on a data item says "Offset and length not shown" with the reason.
     - The inspector and the table of layouts in the desktop application show the reason instead of the bytes.
-    - Tests: `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q` (backend), `hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q` (language server), each at `MF:3.0` and `MF:11.0`.
-  - The graph export of `analyze`, which indexers read, has no offsets, lengths or group sizes at such a version either; each `Program` has the reason as `storage_unknown` and each `DataItem` `unknown: ["storage-rules"]` ([graph export](../ai/graph-export/README.md#storage-rules-not-known), T0436). Test: `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q` in `apps/cobaltite-cli/tests/graph.rs`, at `MF:3.0` and `MF:11.0`.
+    - Tests: `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q` (backend), `hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q` (language server), each at `MF:VC-3.0` and `MF:VC-11.0`.
+  - The graph export of `analyze`, which indexers read, has no offsets, lengths or group sizes at such a version either; each `Program` has the reason as `storage_unknown` and each `DataItem` `unknown: ["storage-rules"]` ([graph export](../ai/graph-export/README.md#storage-rules-not-known), T0436). Test: `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q` in `apps/cobaltite-cli/tests/graph.rs`, at `MF:VC-3.0` and `MF:VC-11.0`.
 
 The storage pages of Micro Focus 2.1 to 2.3 Update 2 (Japanese Enterprise Developer books of each, and Visual COBOL 2.3 Update 2), read for T0415. Each says the same in all seven, and what MF.toml has:
 
@@ -251,7 +251,7 @@ So 12.0 is a version here with the level of 11.0, 24, and the table of 11.0, as 
 
 Each version of Micro Focus takes the table of reserved words of its own product (`words/mf`, checked 2026-12-17), and `MF"n"` in the source chooses the words of that table up to that level (HRCDRHCDIR4E: the level "enables the reserved words" of that level). The tables are:
 
-- Appendix D of the Language Reference of COBOL 3.2 (HP's reprint for MPE/iX 5.0), as `changes.1` corrects it, for COBOL 3.2 (level 10, `MF:3.2`);
+- Appendix D of the Language Reference of COBOL 3.2 (HP's reprint for MPE/iX 5.0), as `changes.1` corrects it, for COBOL 3.2 (level 10, `MF:COBOL-3.2`);
 - `lrares` of Object COBOL 4.1 (level 10), Net Express 3.0 and 3.1 and Server Express 2.0 and 2.2 SP1 (11) and Net Express 4.0 (12);
 - `lhares01` of Net Express 5.0 and 5.1 WrapPack 1 and Server Express 4.0 SP1, SP2 and 5.0 (12);
 - HRLHLHARES01U005 with HRLHLHARES04 of Enterprise Developer 2.1 and Visual COBOL and Enterprise Developer 2.2, 2.2 Update 1 and 2 and 2.3, and of 3.0 to 9.0;
@@ -260,8 +260,8 @@ Each version of Micro Focus takes the table of reserved words of its own product
 Levels and versions:
 
 - Each product's level is the highest of its table, and for 2.1 to 2.3 that of the page of `MFLEVEL` of 2.2 Update 2, the first which names levels 13 to 18: 16 is "Visual COBOL R3 or later; Enterprise Developer 2.0", 17 2.2 Update 1, 18 2.2 Update 2 (default `MF"18"`), so 2.1 and 2.2 are 16; earlier pages, those of 2.1, 2.2 and 2.2 Update 1, name only 1 to 12.
-- Products of one level whose tables differ are versions apart (`MF:NE3.0`, `MF:NE3.1`).
-- A level with products is the latest of them: `MF:10` is `MF:OC4.1`, `MF:11` `MF:SX2.2`, `MF:12` `MF:NE5.1`, `MF:16` `MF:2.2`, `MF:17` `MF:2.2U1`, `MF:18` `MF:2.3U2`, `MF:19` `MF:4.0`, `MF:20` `MF:5.0`, `MF:21` `MF:7.0`, `MF:22` `MF:9.0`, `MF:23` `MF:10.0` and `MF:24` `MF:12.0`, the default (12.0 adds no level; 11.0 is `MF:11.0`).
+- Products of one level whose tables differ are versions apart (`MF:NE-3.0`, `MF:NE-3.1`).
+- A level with products is the latest of them: `MF:LEVEL-10` is `MF:OC-4.1`, `MF:LEVEL-11` `MF:SX-2.2`, `MF:LEVEL-12` `MF:NE-5.1`, `MF:LEVEL-16` `MF:VC-2.2`, `MF:LEVEL-17` `MF:VC-2.2-U1`, `MF:LEVEL-18` `MF:VC-2.3-U2`, `MF:LEVEL-19` `MF:VC-4.0`, `MF:LEVEL-20` `MF:VC-5.0`, `MF:LEVEL-21` `MF:VC-7.0`, `MF:LEVEL-22` `MF:VC-9.0`, `MF:LEVEL-23` `MF:VC-10.0` and `MF:LEVEL-24` `MF:VC-12.0`, the default (12.0 adds no level; 11.0 is `MF:VC-11.0`).
 - Levels 1 to 9 take the table of Appendix D of the Language Reference of COBOL for UNIX for HP MPE/iX 5.0, and 13 to 15 that of Net Express 5.0 with the words added at 14 and 15 (below), as no table of their products was found.
 - A level above that of the version is refused, as no manual says what it does there.
 
@@ -277,7 +277,7 @@ How the tables differ:
 - Levels 16 to 18: 2.1, 2.2 and 2.2 Update 1 have the same tables; 2.2 Update 2 and 2.3 have the same main table, and their table of context-sensitive words has `ELEMENT`, `NAME` and `NONNUMERIC` in place of `ATTRIBUTE`, so that `NAME` is no longer reserved. Their levels stop at `MF15`, which adds `OBJECT-REFERENCE`.
 - 2.3 Update 1 and 2: their main table (HRLHLHARES01U005 of `ED23U1` and `VC23U2`, the same) is that of 3.0 without `ALLOCATE`, `FREE`, `JSON` and `END-JSON`, which 3.0 reserves at 19, and their table of context-sensitive words is that of 2.3; so up to 18 they take the table of 3.0. Unlike 2.3 they reserve `JOINING` at 13, `BIT`, `BOOLEAN` and `GROUP-USAGE` at 14, `DATE-AND-TIME` at 17 and `ATTRIBUTE` at 18, and not `TRANSACTION`.
 - 2.3 Update 1 and 2 differ from 2.3 in their directives too (pages of `ED23`, `ED23U1` and `VC23U2` on amc; `ED23U2/html/` answers 404, as that edition has a folder per IDE):
-  - `DBSPACE"MIXED"` first in 2.3 Update 1 (HRCDRHCDIR2J); refused with `MF:2.3` and before.
+  - `DBSPACE"MIXED"` first in 2.3 Update 1 (HRCDRHCDIR2J); refused with `MF:VC-2.3` and before.
   - `$SET DBSPACE` and `NODBSPACE` may be anywhere up to 2.3 ("$SET: 任意"), and are Initial from 2.3 Update 1 on ("初期", HRCDRHCDIR2J); see "Report pages and Initial directives" in compatibility/options.md.
   - `CHECKREFMOD` has no restriction in 2.3, is for managed COBOL only from 2.3 Update 1 to 5.0, and for JVM COBOL only from 6.0 (GUID-874F9C72, HRCDRHCDIR0D); refused at every level, with the reason of its product; up to 2.3, where the page does not tell what a failed check does, it is the point `UDI008` of unspecified-behaviour.md.
   - `NATIONAL`, `COMMAND-LINE-LINKAGE` and `EBC-COL-SEQ` first in 2.3 Update 2 (its list of the directives, HRCDRHCDIR0W).
@@ -329,7 +329,7 @@ How the tables differ:
   - 10.0 adds `VALIDATING` (16), `CONSTANT`, `LOC` and `UTF-8` (21), `BOOL` and `BYTE-LENGTH` (22) and `CODEPAGE` (23);
   - 11.0 `CONDITION-VALUE` and `IGNORING` (24);
   - 12.0 has the table of 11.0.
-- The tables of 3.0 on date words back to levels whose own products did not reserve them: 3.0 gives `JOINING`, `DISJOINING`, `PREFIXING` and `SUFFIXING` the level 13, `BIT`, `BOOLEAN` and `GROUP-USAGE` 14, the words of XML 16, `DATE-AND-TIME` and `DAY-AND-TIME` 17 and `ATTRIBUTE` 18; so `MF"13"` reserves `JOINING` with 11.0, and `MF:2.3` never does.
+- The tables of 3.0 on date words back to levels whose own products did not reserve them: 3.0 gives `JOINING`, `DISJOINING`, `PREFIXING` and `SUFFIXING` the level 13, `BIT`, `BOOLEAN` and `GROUP-USAGE` 14, the words of XML 16, `DATE-AND-TIME` and `DAY-AND-TIME` 17 and `ATTRIBUTE` 18; so `MF"13"` reserves `JOINING` with 11.0, and `MF:VC-2.3` never does.
 
 <a id="japanese-manuals-of-micro-focus"></a>
 
@@ -366,7 +366,7 @@ From Server Express 4.0 SP1 on they have levels: 11, and from 4.0 SP2 on 10 for 
 
 #### COBOL 3.2 and 3.2J
 
-Micro Focus COBOL 3.2 is the compiler of 1994 for UNIX, at level 10. "3.2J" follows the way Micro Focus Japan named its Japanese editions, as "V3.1J for UNIX". No manual of the Japanese edition was found. Cobaltite has it as the version `MF:3.2` ([below](#mf-3-2-version)); `MF:10` stays Object COBOL 4.1 (`MF:OC4.1`), the latest product of the level.
+Micro Focus COBOL 3.2 is the compiler of 1994 for UNIX, at level 10. "3.2J" follows the way Micro Focus Japan named its Japanese editions, as "V3.1J for UNIX". No manual of the Japanese edition was found. Cobaltite has it as the version `MF:COBOL-3.2` ([below](#mf-3-2-version)); `MF:LEVEL-10` stays Object COBOL 4.1 (`MF:OC-4.1`), the latest product of the level.
 
 - The release notes of Micro Focus COBOL V3.2.20 for Solaris 2.3 (SunOS 5.3) on SPARC (`main.1`, typewritten.org) list the printed manuals of 3.2. Among them are the Language Reference (Issue 14, April 1994), the Language Reference - Additional Topics (Issue 2, April 1994) and the COBOL System Reference (Issue 2, April 1994).
 - HP's reprint of the Language Reference for MPE/iX 5.0 says "Issue 14 April 1994" (`language-reference-2.htm`). It is therefore the Language Reference of 3.2, and its Appendix D is the table of reserved words of 3.2 (`MPE5.0`).
@@ -382,13 +382,13 @@ Micro Focus COBOL 3.2 is the compiler of 1994 for UNIX, at level 10. "3.2J" foll
 
 <a id="mf-3-2-version"></a>
 
-`MF:3.2` is level 10 with the table of Appendix D as the release notes of 3.2 correct it (`words/mf/3.2.txt`). So it reserves `TYPEDEF`, but not `MODIFIED` or `COMP-6`, which `MF:OC4.1` reserves.
+`MF:COBOL-3.2` is level 10 with the table of Appendix D as the release notes of 3.2 correct it (`words/mf/3.2.txt`). So it reserves `TYPEDEF`, but not `MODIFIED` or `COMP-6`, which `MF:OC-4.1` reserves.
 
 - Level 10: MF(10) is "9 plus additional features in Micro Focus COBOL Version 3.2" (Appendix D, `language-reference-81.htm`), and "The default setting of the MF directive is now MF(10)" (`changes.1`, "Compatibility issues in release V3.2").
 - Appendix D has an eleventh column, without a heading in HP's reprint, which marks `ER` the words of early release: `AS`, `COMP-6`, `COMPUTATIONAL-6`, `TYPEDEF` and the words of object orientation. In the column of MF, `INVOKED` is `MFER` and `SELFCLASS` is `MFOO` (`language-reference-81.htm` to `-83.htm`).
 - `TYPEDEF` is reserved from level 10: `changes.1` lists it with `REPEATED` and `OMITTED` as new at MF(10). `REPEATED` is MF10 in Appendix D too; `OMITTED` is a word of the standards of 1974 and 1985 anyway.
 - With `MFOO`, the fourteen words that `changes.1` lists: `SELF`, `SELFCLASS`, `OOSTACKPTR`, `SUPER`, `FACTORY`, `METHOD`, `OBJECT`, `INHERITING`, `OBJECT-STORAGE`, `PRIVATE`, `PUBLIC`, `INVOKE`, `END-INVOKE` and `INVOKED`. `AS` and `CLASS-OBJECT`, which Object COBOL 4.1 reserves with MF-OO, are not among them.
-- Not reserved: `MODIFIED` (not in Appendix D; MF7 in Object COBOL 4.1), and `COMP-6` and `COMPUTATIONAL-6` (`ER`). The notes of 3.0 in `changes.1` say that COMP-6 needs the directives `COMP-6` and `ADDRSV(COMP-6)`; with `ADDRSV"COMP-6"` it is reserved here too. Without it, strict mode reports `USAGE COMP-6` at `MF:3.2`, as the syntax is only there with the word; the same goes for every word that `words/mf/3.2.txt` marks `ER`.
+- Not reserved: `MODIFIED` (not in Appendix D; MF7 in Object COBOL 4.1), and `COMP-6` and `COMPUTATIONAL-6` (`ER`). The notes of 3.0 in `changes.1` say that COMP-6 needs the directives `COMP-6` and `ADDRSV(COMP-6)`; with `ADDRSV"COMP-6"` it is reserved here too. Without it, strict mode reports `USAGE COMP-6` at `MF:COBOL-3.2`, as the syntax is only there with the word; the same goes for every word that `words/mf/3.2.txt` marks `ER`.
 - The new default of the run-time tunable `lock_mode`, 2, changes nothing here: Cobaltite takes any `lock_mode`, which only tells how locks are put in the files for other processes (HRRTRHRTCF0C).
 - Test: `micro_focus_3_2_changes_1_and_mpe_appendix_d` in `crates/cobaltite-parser/tests/dialects.rs`.
 
@@ -489,7 +489,7 @@ With GnuCOBOL 3.2 on the programs of its test suite, before the versions of the 
 | 2002 | 811 | 485 | 243 | 48 |
 | 2014 | 862 | 476 | 195 | 54 |
 
-The 510 files of the NIST suite for COBOL 85 in strict mode: with `ISO:1985` only placeholders (`XXXXX`) are reported, with `IBM:4.2` also the communication facility, and with `FUJITSU:10.2` and `MF:12` nothing.
+The 510 files of the NIST suite for COBOL 85 in strict mode: with `ISO:1985` only placeholders (`XXXXX`) are reported, with `IBM:4.2` also the communication facility, and with `FUJITSU:10.2` and `MF:LEVEL-12` nothing.
 
 18 of the 510 files are not parsed completely, none of them for lack of syntax:
 

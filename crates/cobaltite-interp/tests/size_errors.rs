@@ -7,7 +7,7 @@ use cobaltite_semantics::{Dialect, Options};
 
 const UNDEFINED: &str = "not supported: a size error without ON SIZE ERROR, ";
 
-/// What the program shows, by the rules of `dialect`, with those of `syntax` if given (`MF:NE4.0`), and the error which
+/// What the program shows, by the rules of `dialect`, with those of `syntax` if given (`MF:NE-4.0`), and the error which
 /// ended it after that.
 fn shown(dialect: Dialect, syntax: Option<&str>, data: &str, procedure: &str) -> String {
     shown_with(dialect, syntax, "", data, procedure)
@@ -108,10 +108,10 @@ fn micro_focus_not_on_size_error_alone_yagifm() {
 fn net_express_keeps_bytes_e_tgrnvvqqi1suyfwfushw() {
     let data = "01 B PIC 99 COMP VALUE 13.\n01 N PIC 9(3).\n01 F PIC 99 COMP-5 VALUE 13.";
     let notrunc = |syntax: &str| shown_with(Dialect::MicroFocus, Some(syntax), "NOTRUNC", data, "ADD 250 TO B MOVE B TO N DISPLAY N.");
-    assert_eq!(notrunc("MF:NE4.0"), "007\n");
-    assert_eq!(notrunc("MF:NE3.0"), "007\n");
-    assert!(notrunc("MF:NE5.0").starts_with(UNDEFINED));
-    assert!(shown(Dialect::MicroFocus, Some("MF:NE4.0"), data, "ADD 250 TO F DISPLAY F.").starts_with(UNDEFINED));
+    assert_eq!(notrunc("MF:NE-4.0"), "007\n");
+    assert_eq!(notrunc("MF:NE-3.0"), "007\n");
+    assert!(notrunc("MF:NE-5.0").starts_with(UNDEFINED));
+    assert!(shown(Dialect::MicroFocus, Some("MF:NE-4.0"), data, "ADD 250 TO F DISPLAY F.").starts_with(UNDEFINED));
 }
 
 /// [MF] COMP-5 and COMP-X: "When either clause is present [ON SIZE ERROR or NOT ON SIZE ERROR], only arithmetic results

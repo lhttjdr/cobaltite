@@ -831,7 +831,7 @@ fn completion_offers_the_reserved_words_of_the_version() {
        PROCEDURE DIVISION.
            GOBACK.
 ";
-    let cases = [("words-mf11", "syntax = \"MF:11.0\"\n", true), ("words-oc41", "syntax = \"MF:OC4.1\"\n", false), ("words-mf", "", true)];
+    let cases = [("words-mf11", "syntax = \"MF:VC-11.0\"\n", true), ("words-oc41", "syntax = \"MF:OC-4.1\"\n", false), ("words-mf", "", true)];
     for (name, syntax, has_json) in cases {
         let config = format!("[source]\ndialect = \"mf\"\n{syntax}");
         let f = Folder::new(name, &[("cobaltite.toml", &config), ("MFPROG.cbl", program)]);
@@ -861,7 +861,7 @@ fn completion_follows_the_directives_of_cobol_dir() {
         labels(&found, KEYWORD).into_iter().map(String::from).collect()
     };
 
-    let config = "[source]\ndialect = \"mf\"\nsyntax = \"MF:11.0\"\n";
+    let config = "[source]\ndialect = \"mf\"\nsyntax = \"MF:VC-11.0\"\n";
     let f = Folder::new("words-cobol-dir", &[("cobaltite.toml", config), ("MFPROG.cbl", program)]);
     let mut e = Editor::new(Some(&f), json!({}));
     let uri = f.uri("MFPROG.cbl");
@@ -1000,7 +1000,7 @@ fn hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q() 
            MOVE 1 TO TOTAL.
            GOBACK.
 ";
-    for (name, syntax, known) in [("storage-mf30", "MF:3.0", false), ("storage-mf11", "MF:11.0", true)] {
+    for (name, syntax, known) in [("storage-mf30", "MF:VC-3.0", false), ("storage-mf11", "MF:VC-11.0", true)] {
         let config = format!("[source]\ndialect = \"mf\"\nsyntax = \"{syntax}\"\n");
         let f = Folder::new(name, &[("cobaltite.toml", &config), ("MFPROG.cbl", program)]);
         let mut e = Editor::new(Some(&f), json!({}));
@@ -1019,7 +1019,7 @@ fn hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q() 
             assert!(warned[0]["message"].as_str().unwrap().contains("Offsets and lengths of data items are not shown."), "{warned:#?}");
             assert!(!text.contains("offset 0"), "{syntax}: {text}");
             assert!(text.contains("Offset and length not shown: The storage rules of"), "{syntax}: {text}");
-            assert!(text.contains("MF:2.1, MF:2.2"), "{syntax}: names the versions where they are known: {text}");
+            assert!(text.contains("MF:VC-2.1, MF:VC-2.2"), "{syntax}: names the versions where they are known: {text}");
         }
         e.stop();
     }

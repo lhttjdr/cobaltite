@@ -21,7 +21,7 @@
 ほかの場合：
 
 - `::` による修飾（9.0）は、構文解析ではなく解析が報告します（`crates/cobaltite-interp/tests/micro_focus.rs` の `qualification_with_colons`）。
-- 10.0 が 9.0 から外した構文（`PERFORM VARYING` の `THROUGH` の後の定数と[上](diagrams.md#micro-focus-diagrams)に挙げるほかの構文、およびパラメーター化セクション）は、レベル 23（`MF:10.0`）で報告します。文法の印 `MF<23 MF>=24` と `MF=23`（`=` は一つのレベルだけの印です）によります。11.0 と 12.0 の英語のページ（レベル 24）がまた描いているからです。9.0 より前のレベルも、どのページにもないので報告します。
+- 10.0 が 9.0 から外した構文（`PERFORM VARYING` の `THROUGH` の後の定数と[上](diagrams.md#micro-focus-diagrams)に挙げるほかの構文、およびパラメーター化セクション）は、レベル 23（`MF:VC-10.0`）で報告します。文法の印 `MF<23 MF>=24` と `MF=23`（`=` は一つのレベルだけの印です）によります。11.0 と 12.0 の英語のページ（レベル 24）がまた描いているからです。9.0 より前のレベルも、どのページにもないので報告します。
 - 3.0 より前の言語リファレンスは一部しかなく、構文図もすべて画像です（[上記](diagrams.md#micro-focus-diagrams)を参照）。レベル 19 より前は予約語、変更一覧（下記）、文法の印に従い、厳格モードは 2.1 より前の版では ◐ のままです。2.1 からは版ごとに測っています。各版が報告する数と出典のある例外は[版の表](../compatibility/README.md)の注 4 にあります。
 - Enterprise Developer 2.1 から 2.3 Update 2（レベル 16 から 18）は、後のレベルと同じように確かめます（[下記](#micro-focus-2x)）。
 - すべてのレベルで：`FLAG"BS2000"`、`"MVS"`、`"SAA"` を `FLAGAS"S"` または `"E"` と使うと、それを表すアイコンがないため拒否し、`FLAGCD` も拒否します。
@@ -60,7 +60,7 @@
     - 7.0 から：`PERFORM VARYING AUTO`（7.0 から 11.0 の GUID-F371F594 と Visual COBOL 8.0 の GUID-6F526207 の例）と `CALL` の `AS FIXED LENGTH`（7.0 から 11.0 の HRLHLHPDF804 の規則、12.0 の図）。
     - 9.0 と 12.0：`TABLE OF` の `SIZE` の後の算術式（GUID-CF0C407E。ほかの版が描くのは GUID-0B8BD1F7）。
     - 12.0 だけ：`TYPE TO`（GUID-BAE7479C）、反復子の `EXTENSION`（GUID-CCCCC604）、プロパティの指定の後の `ABSTRACT`（GUID-718D1097）、`NOT INSTANCE OF` と `NOT CONTAINS`（GUID-8A3CA9A1）、`ULENGTH` の argument-2 と argument-3、`ENTRY` の `CONSTANT`、`SET LENGTH OF … UP BY`、`JSON GENERATE` の `COUNT BYTES` と `COUNT CHARACTERS`、制御リテラル。
-  - 製品による印：2.3 Update 1 または 2 が描き、2.3 が描かない構文で、三つともレベル 18 です（テスト `micro_focus_2_3_updates_by_product`）。`MF:18` はこのレベルの最新の製品 2.3 Update 2 を表し、`MF:2.3` と `MF:2.2U2` はこれらを報告します。
+  - 製品による印：2.3 Update 1 または 2 が描き、2.3 が描かない構文で、三つともレベル 18 です（テスト `micro_focus_2_3_updates_by_product`）。`MF:LEVEL-18` はこのレベルの最新の製品 2.3 Update 2 を表し、`MF:VC-2.3` と `MF:VC-2.2-U2` はこれらを報告します。
     - 2.3 から：`ACCEPT` と `DISPLAY` で `AT`、`COLUMN`、`COL` の後の英数字定数、`POSITION` の前の `AT`、`ACCEPT` の `ON EXCEPTION` の後の `NEXT SENTENCE`（RM/COBOL の章、GUID-279929B9 と HRLHLHDRMF07IMG。2.1 の HRLHLHPDF805IMG と 822 にはどれもない）。`AT` のない `POSITION` は、後に定数を書く形も含めて、2.1 の章にもあります。
     - 2.3 Update 1 から：比較条件の左辺の直後で、`>=`、`<=`、`GREATER THAN OR EQUAL TO`、`LESS THAN OR EQUAL TO`、`EQUALS`、`EXCEEDS` の前の `NOT`（GUID-5654E958。2.1 から 2.3 の HRLHLHPDF605IMG にはない）。`AND` と `OR` の後の `NOT` は論理演算子で、2.1 にもあります（HRLHLHPDF60Q）。`START` には `NOT` を描く専用の図があります（HRLHLHPDFC17IMG）。
     - 2.3 Update 2 から：`METHOD-ID` で `STATIC` または `EXTENSION` と一緒に書く `FINAL`（間にほかの指定があっても同じ）と、`FOR TYPE`（GUID-E8D2C1D1。2.1 から 2.3 Update 1 の GUID-8A2449BE は択一と `FOR interface-name` を描く）。`COMPUTE` の `EQUALS`（2.3 Update 2 の表記のページ HRLHLHNOTN は、それを含むブールの `COMPUTE` を例として描く（GUID-DAF10DD2）。2.3 Update 1 の表記のページにはない。2.1 から 2.3 の HRLHLHPDF816IMG と GUID-AC747432 は `=` と `EQUAL` だけ）。算術式の前の `EQUALS` は 5.0 から（HRLHLHPDF816IMG）。項目または関数だけの前では、ブール式でもありうるので、2.3 Update 2 から 4.0 も受け付ける。
@@ -86,7 +86,7 @@
 
 ### Visual COBOL 12.0
 
-12.0 のレベルは 11.0 と同じ 24 ですが、製品の印が両者を区別するので、`MF:11.0` は 12.0 が加えた構文を報告します。その言語リファレンスと JVM COBOL リファレンスの構文の画像はすべて 2026-12-20 までに仕様と突き合わせ、653 個の仕様ファイルが 12.0 を持ちます。厳格モードは、どちらにも欠落がないので両方とも ✔ です（[版の表](../compatibility/README.md)の注 4）。
+12.0 のレベルは 11.0 と同じ 24 ですが、製品の印が両者を区別するので、`MF:VC-11.0` は 12.0 が加えた構文を報告します。その言語リファレンスと JVM COBOL リファレンスの構文の画像はすべて 2026-12-20 までに仕様と突き合わせ、653 個の仕様ファイルが 12.0 を持ちます。厳格モードは、どちらにも欠落がないので両方とも ✔ です（[版の表](../compatibility/README.md)の注 4）。
 
 英語の言語リファレンスを 11.0 のものと比べた方法（571 の画像それぞれの `data-hash` による）：
 
@@ -114,7 +114,7 @@
 11.0 と 12.0 の英語のページにあって 11.0 の日本語のページにない 18 の構文図にも、11.0 と 12.0 の仕様があります（`lists/b12.tsv`）。文法がそこから受け付けるもの：
 
 - JSON PARSE（ENCODING、IGNORING、INDICATING、`NAME OF ... IS OMITTED`、CONVERTING）。バージョンはリリースノートによります（8.0、10.0、11.0）。indicating 指定の `IN identifier` のない `literal AND literal` はレベル 24 から。
-- `OCCURS ... COUNT IN data-name`（OCCURS の書き方 4）は 9.0 から。最初に描くのは 9.0 の英語のページで、7.0 と 8.0 のページにはありません（The OCCURS Clause、GyHFf_dA_o7BdlHw5wlU5w、HRLHLHPDF40F）。変更の一覧には載っていません。同じレベル 22 の `MF:8.0` は報告します。
+- `OCCURS ... COUNT IN data-name`（OCCURS の書き方 4）は 9.0 から。最初に描くのは 9.0 の英語のページで、7.0 と 8.0 のページにはありません（The OCCURS Clause、GyHFf_dA_o7BdlHw5wlU5w、HRLHLHPDF40F）。変更の一覧には載っていません。同じレベル 22 の `MF:VC-8.0` は報告します。
 - PIC N DYNAMIC の `SET SIZE OF`（11.0）。`OF` は省略できます。
 - FUNCTION-ID の `ENTRY-NAME` と `ENTRY-INTERFACE` はレベル 23 から（10.0、CC 32 ページ）。英語のページの枠のとおり ENT の印を付けます。
 - 連結式の書き方 2 の `&`。NET と JVM の印を付けます。
@@ -145,7 +145,7 @@ MOVE の書き方 3、メソッド定義の書き方 2、修飾の書き方 5、
 - `LIST` と `DICTIONARY` とともに入った `CREATE`、`RESET` と、`READ`、`WRITE`、`REWRITE`、`DELETE`、`PERFORM VARYING` の `KEY` と `VALUE` 指定（2.0、CC 101 ページ。この二つは型の名前で、予約語ではありません）。
 - 角括弧の添字（2.0、CC 102 ページ）。
 - メソッドグループの前の `METHOD`（2.1、VS 88 ページ。JVM では 2.1 Update 1、CC 95 ページで、これはターゲットであって構文ではありません）。
-- 名前付き引数の前の `PARAM` と `PARAMETER`。名前と `=` だけの形は、カスタム属性が前から持っていたので残します。省略可能なパラメーター（2.2、CC 92 ページ。同じレベル 16 の `MF:2.1` は報告します）。
+- 名前付き引数の前の `PARAM` と `PARAMETER`。名前と `=` だけの形は、カスタム属性が前から持っていたので残します。省略可能なパラメーター（2.2、CC 92 ページ。同じレベル 16 の `MF:VC-2.1` は報告します）。
 
 レベル 17 から：メソッド、インデクサー、反復子、コンストラクター、デリゲートの見出しのパラメーターと `RETURNING`、フィールドの `CONSTANT`（2.2 Update 1、CC 87、88 ページ）。
 
@@ -178,7 +178,7 @@ MOVE の書き方 3、メソッド定義の書き方 2、修飾の書き方 5、
 
 定義する版：
 
-- `MF:9.0` 以降、`MF:22` と `MF` で定義し、同じレベル 22 でもページにこれらがない `MF:8.0` では定義しない。
+- `MF:VC-9.0` 以降、`MF:LEVEL-22` と `MF` で定義し、同じレベル 22 でもページにこれらがない `MF:VC-8.0` では定義しない。
 - 10.0 と 11.0 のページはもう触れていないが、どちらの変更一覧も削除していない（VS で 10.0 がサポートしない、または非推奨にしたのは SafeNet と `HOSTSIGNS` だけ）ので残す。
 
 値の決め方：
@@ -279,7 +279,7 @@ REUZE Developer 6.0d の表（microfocus.com の `lhares01`、2026-12-17）は�
 
 12.0 は docs.rocketsoftware.com にあるその言語リファレンスの Reserved Words Table を使います（Visual COBOL 12.0 for Eclipse (Windows) の `jutqn6Ry1JwIvl3NwdEOsg`、2026-12-02 版、英語。Enterprise Developer 12.0 for Eclipse と Visual COBOL 12.0 for Visual Studio でも同じ。`reference/micro-focus/visual-cobol-12.0-en/`）。
 
-- そのレベルは 24 までで、12.0 の `LANGLEVEL` のページ（「24: Visual COBOL and Enterprise Developer 11.0 or later」）のとおりなので、`MF:24` と `MF` は 12.0 です。
+- そのレベルは 24 までで、12.0 の `LANGLEVEL` のページ（「24: Visual COBOL and Enterprise Developer 11.0 or later」）のとおりなので、`MF:LEVEL-24` と `MF` は 12.0 です。
 - 6.0 から 9.0 の表と違い、21 に `CONSTANT`、`LOC`、`UTF-8`、22 に `BOOL`、`BYTE-LENGTH`、23 に `CODEPAGE`、24 に `CONDITION-VALUE`、`IGNORING`、16 に `VALIDATING` があり、`FIXED` はありません。`CHAR-VARYING` は 6.0 以降と同じく入れません。
 - 3.0 以降の表と同じく 13 に `DISJOINING`、`JOINING`、`PREFIXING`、`SUFFIXING` があり、`DATA-POINTER` はありません。
 

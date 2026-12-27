@@ -7,23 +7,23 @@ template: {}
 template: END ENUM.
 note: the JVM COBOL reference of 12.0 draws a level-78 field with VALUE constant-expression optional, and a level-01 constant field, its data name optional, with constant (in italics, taken as the word CONSTANT).
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
-known: 78 DN1 . | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19,MF:20,MF:6.0,MF:21,MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | examples of enumerations leave the value out: "78 Monday." of GUID-2A646F5E (2.1 to 11.0), "78 #Start." of GUID-F371F594 (2.3 Update 2 to 11.0), and the text of GUID-F371F594 of 2.1 on gives the value which an item then has
-known: 78 DN1 TS1 . | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19,MF:20,MF:6.0,MF:21,MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the value can be left out (78 DN1 .), and the picture of 2.1 to 11.0 (GUID-133F7EF0) has the type specifier after the name; a constant field is drawn with a type and no value from 2.1 on (GUID-DFCD0020)
+known: 78 DN1 . | MF:VC-2.1,MF:LEVEL-16,MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19,MF:LEVEL-20,MF:VC-6.0,MF:LEVEL-21,MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | examples of enumerations leave the value out: "78 Monday." of GUID-2A646F5E (2.1 to 11.0), "78 #Start." of GUID-F371F594 (2.3 Update 2 to 11.0), and the text of GUID-F371F594 of 2.1 on gives the value which an item then has
+known: 78 DN1 TS1 . | MF:VC-2.1,MF:LEVEL-16,MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19,MF:LEVEL-20,MF:VC-6.0,MF:LEVEL-21,MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the value can be left out (78 DN1 .), and the picture of 2.1 to 11.0 (GUID-133F7EF0) has the type specifier after the name; a constant field is drawn with a type and no value from 2.1 on (GUID-DFCD0020)
 known: 78 DN1 VALUE 2 + 3 . | refused | the grammar takes the managed syntax of the JVM COBOL reference at every level, as a level does not tell managed from native code; the JVM COBOL reference of 11.0 in Japanese does not draw it
 known: 01 . | refused | the drawing lets every part of a level-01 field be left out, which leaves 01 alone; a field is named by its data-name or its type
-known: 01 DN1 . | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the same
-known: 01 DN1 . | MF:20 flagged (sourced) | the same
-known: 01 DN1 . | MF:6.0,MF:21 flagged (sourced) | the same
-known: 01 DN1 . | MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the same
-known: 01 TS1 . | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the same
-known: 01 TS1 . | MF:20 flagged (sourced) | the same
-known: 01 TS1 . | MF:6.0,MF:21 flagged (sourced) | the same
-known: 01 TS1 . | MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the same
-known: 01 CONSTANT . | MF:2.1,MF:16 flagged (sourced) | CONSTANT is no reserved word of the level, so it is a name, as in 01 DN1 .
-known: 01 CONSTANT . | MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the same as 01 DN1 .
-known: 01 CONSTANT . | MF:20 flagged (sourced) | the same
-known: 01 CONSTANT . | MF:6.0,MF:21 flagged (sourced) | the same
-known: 01 CONSTANT . | MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the same
+known: 01 DN1 . | MF:VC-2.1,MF:LEVEL-16,MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 flagged (sourced) | the same
+known: 01 DN1 . | MF:LEVEL-20 flagged (sourced) | the same
+known: 01 DN1 . | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the same
+known: 01 DN1 . | MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the same
+known: 01 TS1 . | MF:VC-2.1,MF:LEVEL-16,MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 flagged (sourced) | the same
+known: 01 TS1 . | MF:LEVEL-20 flagged (sourced) | the same
+known: 01 TS1 . | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the same
+known: 01 TS1 . | MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the same
+known: 01 CONSTANT . | MF:VC-2.1,MF:LEVEL-16 flagged (sourced) | CONSTANT is no reserved word of the level, so it is a name, as in 01 DN1 .
+known: 01 CONSTANT . | MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 flagged (sourced) | the same as 01 DN1 .
+known: 01 CONSTANT . | MF:LEVEL-20 flagged (sourced) | the same
+known: 01 CONSTANT . | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the same
+known: 01 CONSTANT . | MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the same
 known: 01 VALUE 2 + 3 . | refused | an enum value is an integer (VALUE integer, the enum field of 11.0); the grammar takes no constant expression there, nor a level-01 value without a name
 ---
 { 78 data-name [ type-specifier ] [ VALUE constant-expression ] "."

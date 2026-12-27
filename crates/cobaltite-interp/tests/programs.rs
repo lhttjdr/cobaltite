@@ -688,7 +688,7 @@ fn omitted_argument_condition_refused_hrlhlhpdf60l() {
         rules.syntax = Some(syntax.to_string());
         lowered_with(source, rules.into()).map(|_| ())
     };
-    for (syntax, level) in [("MF:NE3.1", 11), ("MF:SX2.2", 11), ("MF:11", 11), ("MF:3.2", 10)] {
+    for (syntax, level) in [("MF:NE-3.1", 11), ("MF:SX-2.2", 11), ("MF:LEVEL-11", 11), ("MF:COBOL-3.2", 10)] {
         has(
             at(syntax).unwrap_err(),
             &format!(
@@ -697,7 +697,7 @@ fn omitted_argument_condition_refused_hrlhlhpdf60l() {
             ),
         );
     }
-    for syntax in ["MF:NE4.0", "MF:SX4.0SP1", "MF:12", "MF:2.3U2"] {
+    for syntax in ["MF:NE-4.0", "MF:SX-4.0-SP1", "MF:LEVEL-12", "MF:VC-2.3-U2"] {
         assert_eq!(at(syntax), Ok(()), "{syntax}");
     }
 }
@@ -1879,56 +1879,56 @@ fn functions_of_levels_of_micro_focus() {
         assert!(errors.iter().any(|e| e.contains(expected)), "{version}: {errors:?}");
     };
     let trim = "DISPLAY '[' FUNCTION TRIM(' ab ') ']'.";
-    refused("MF:20", trim, "not supported: FUNCTION TRIM, which Micro Focus level 20 does not have, as a function of the user");
-    runs("MF:21", trim, "[ab]\n");
+    refused("MF:LEVEL-20", trim, "not supported: FUNCTION TRIM, which Micro Focus level 20 does not have, as a function of the user");
+    runs("MF:LEVEL-21", trim, "[ab]\n");
     runs("MF", trim, "[ab]\n");
     let combined = "COMPUTE N = FUNCTION COMBINED-DATETIME(1 1) * 100000 DISPLAY N.";
-    refused("MF:21", combined, "FUNCTION COMBINED-DATETIME, which Micro Focus level 21 does not have");
-    runs("MF:22", combined, "+00100001\n");
-    runs("MF:24", combined, "+00100001\n");
-    runs("MF:24", trim, "[ab]\n");
-    refused("MF:24", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "FUNCTION CONCATENATE, which Micro Focus level 24 does not have");
-    refused("MF:17", "DISPLAY FUNCTION ULENGTH('ab').", "FUNCTION ULENGTH, which Micro Focus level 17 does not have");
-    refused("MF:2.2U1", "DISPLAY FUNCTION UVALID('ab').", "FUNCTION UVALID, which Micro Focus level 2.2U1 does not have");
-    for level in ["MF:18", "MF:2.2U2", "MF:19", "MF:20", "MF"] {
+    refused("MF:LEVEL-21", combined, "FUNCTION COMBINED-DATETIME, which Micro Focus level 21 does not have");
+    runs("MF:LEVEL-22", combined, "+00100001\n");
+    runs("MF:LEVEL-24", combined, "+00100001\n");
+    runs("MF:LEVEL-24", trim, "[ab]\n");
+    refused("MF:LEVEL-24", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "FUNCTION CONCATENATE, which Micro Focus level 24 does not have");
+    refused("MF:LEVEL-17", "DISPLAY FUNCTION ULENGTH('ab').", "FUNCTION ULENGTH, which Micro Focus level 17 does not have");
+    refused("MF:VC-2.2-U1", "DISPLAY FUNCTION UVALID('ab').", "FUNCTION UVALID, which Micro Focus VC-2.2-U1 does not have");
+    for level in ["MF:LEVEL-18", "MF:VC-2.2-U2", "MF:LEVEL-19", "MF:LEVEL-20", "MF"] {
         for name in ["ULENGTH", "UPOS", "USUBSTR", "USUPPLEMENTARY", "UVALID", "UWIDTH"] {
             let errors = at(level, &format!("DISPLAY FUNCTION {name}('ab').")).map(|_| ()).unwrap_err();
             assert!(errors.iter().any(|e| e.contains("GUID-B1074B5A") && e.contains("not executed yet")), "{level}: {errors:?}");
             assert!(!errors.iter().any(|e| e.contains("does not have")), "{level}: {errors:?}");
         }
     }
-    runs("MF:11", "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
-    refused("MF:10", trim, "not supported: FUNCTION TRIM, which Micro Focus level 10 does not have, as a function of the user");
-    runs("MF:10", "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
-    refused("MF:10", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99).", "FUNCTION YEAR-TO-YYYY, which Micro Focus level 10 does not have");
-    runs("MF:11", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99 50 2000) DISPLAY N.", "+00001999\n");
+    runs("MF:LEVEL-11", "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
+    refused("MF:LEVEL-10", trim, "not supported: FUNCTION TRIM, which Micro Focus level 10 does not have, as a function of the user");
+    runs("MF:LEVEL-10", "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
+    refused("MF:LEVEL-10", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99).", "FUNCTION YEAR-TO-YYYY, which Micro Focus level 10 does not have");
+    runs("MF:LEVEL-11", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99 50 2000) DISPLAY N.", "+00001999\n");
     // Levels 13 to 15, whose books are not here: the 56 of levels 12 and 16 run; one which came
     // after level 12 is not known there, which is not the same as one which no level has.
-    runs("MF:14", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99 50 2000) DISPLAY N.", "+00001999\n");
-    runs("MF:13", "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
-    for (level, procedure) in [("MF:13", "DISPLAY FUNCTION ULENGTH('ab')."), ("MF:14", trim), ("MF:15", combined)] {
+    runs("MF:LEVEL-14", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99 50 2000) DISPLAY N.", "+00001999\n");
+    runs("MF:LEVEL-13", "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
+    for (level, procedure) in [("MF:LEVEL-13", "DISPLAY FUNCTION ULENGTH('ab')."), ("MF:LEVEL-14", trim), ("MF:LEVEL-15", combined)] {
         let errors = at(level, procedure).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.contains("is not known: it came after level 12, and the books of levels 13 to 15 are not here")), "{level}: {errors:?}");
         assert!(!errors.iter().any(|e| e.contains("does not have")), "{level}: {errors:?}");
     }
-    refused("MF:15", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "FUNCTION CONCATENATE, which Micro Focus level 15 does not have");
-    runs("MF:NE5.1", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99 50 2000) DISPLAY N.", "+00001999\n");
-    refused("MF:NE5.1", trim, "FUNCTION TRIM, which Micro Focus level NE5.1 does not have");
-    refused("MF:12", "DISPLAY FUNCTION ULENGTH('ab').", "FUNCTION ULENGTH, which Micro Focus level 12 does not have");
-    runs("MF:2.1", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99 50 2000) DISPLAY N.", "+00001999\n");
-    runs("MF:2.2U1", "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
-    refused("MF:2.3", trim, "FUNCTION TRIM, which Micro Focus level 2.3 does not have");
-    refused("MF:9", trim, "not supported: FUNCTION TRIM, which Micro Focus level 9 does not have, as a function of the user");
-    runs("MF:9", "DISPLAY FUNCTION UPPER-CASE('ab').", "AB\n");
-    runs("MF:9", "COMPUTE N = FUNCTION ORD-MAX(1 5 3) DISPLAY N.", "+00000002\n");
-    refused("MF:9", "COMPUTE N = FUNCTION ABS(-1).", "FUNCTION ABS, which Micro Focus level 9 does not have");
-    refused("MF:9", "COMPUTE N = FUNCTION PI.", "FUNCTION PI, which Micro Focus level 9 does not have");
-    refused("MF:9", "DISPLAY FUNCTION NATIONAL-OF('ab').", "FUNCTION NATIONAL-OF, which Micro Focus level 9 does not have");
-    runs("MF:8", "DISPLAY FUNCTION UPPER-CASE('ab').", "AB\n");
-    runs("MF:7", "COMPUTE N = FUNCTION MOD(11 4) DISPLAY N.", "+00000003\n");
-    refused("MF:8", "COMPUTE N = FUNCTION FRACTION-PART(2.5).", "FUNCTION FRACTION-PART, which Micro Focus level 8 does not have");
-    refused("MF:7", "COMPUTE N = FUNCTION PI.", "FUNCTION PI, which Micro Focus level 7 does not have");
-    refused("MF:6", "COMPUTE N = FUNCTION MOD(11 4).", "FUNCTION MOD, which Micro Focus level 6 does not have");
+    refused("MF:LEVEL-15", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "FUNCTION CONCATENATE, which Micro Focus level 15 does not have");
+    runs("MF:NE-5.1", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99 50 2000) DISPLAY N.", "+00001999\n");
+    refused("MF:NE-5.1", trim, "FUNCTION TRIM, which Micro Focus NE-5.1 does not have");
+    refused("MF:LEVEL-12", "DISPLAY FUNCTION ULENGTH('ab').", "FUNCTION ULENGTH, which Micro Focus level 12 does not have");
+    runs("MF:VC-2.1", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99 50 2000) DISPLAY N.", "+00001999\n");
+    runs("MF:VC-2.2-U1", "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
+    refused("MF:VC-2.3", trim, "FUNCTION TRIM, which Micro Focus VC-2.3 does not have");
+    refused("MF:LEVEL-9", trim, "not supported: FUNCTION TRIM, which Micro Focus level 9 does not have, as a function of the user");
+    runs("MF:LEVEL-9", "DISPLAY FUNCTION UPPER-CASE('ab').", "AB\n");
+    runs("MF:LEVEL-9", "COMPUTE N = FUNCTION ORD-MAX(1 5 3) DISPLAY N.", "+00000002\n");
+    refused("MF:LEVEL-9", "COMPUTE N = FUNCTION ABS(-1).", "FUNCTION ABS, which Micro Focus level 9 does not have");
+    refused("MF:LEVEL-9", "COMPUTE N = FUNCTION PI.", "FUNCTION PI, which Micro Focus level 9 does not have");
+    refused("MF:LEVEL-9", "DISPLAY FUNCTION NATIONAL-OF('ab').", "FUNCTION NATIONAL-OF, which Micro Focus level 9 does not have");
+    runs("MF:LEVEL-8", "DISPLAY FUNCTION UPPER-CASE('ab').", "AB\n");
+    runs("MF:LEVEL-7", "COMPUTE N = FUNCTION MOD(11 4) DISPLAY N.", "+00000003\n");
+    refused("MF:LEVEL-8", "COMPUTE N = FUNCTION FRACTION-PART(2.5).", "FUNCTION FRACTION-PART, which Micro Focus level 8 does not have");
+    refused("MF:LEVEL-7", "COMPUTE N = FUNCTION PI.", "FUNCTION PI, which Micro Focus level 7 does not have");
+    refused("MF:LEVEL-6", "COMPUTE N = FUNCTION MOD(11 4).", "FUNCTION MOD, which Micro Focus level 6 does not have");
     refused("MF", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "FUNCTION CONCATENATE, which Micro Focus does not have");
 }
 
@@ -2077,12 +2077,12 @@ fn comp_0_by_the_level_of_micro_focus() {
         rules.syntax = Some(version.to_string());
         lowered_with(source, rules.into())
     };
-    for version in ["MF", "MF:19", "MF:24"] {
+    for version in ["MF", "MF:LEVEL-19", "MF:LEVEL-24"] {
         let mut out = Vec::new();
         run(&at(version).unwrap(), &mut out, &mut Vec::new()).unwrap();
         assert_eq!(String::from_utf8(out).unwrap(), "000000002 000000005 000000006\n", "{version}");
     }
-    for version in ["MF:12", "MF:16", "MF:18"] {
+    for version in ["MF:LEVEL-12", "MF:LEVEL-16", "MF:LEVEL-18"] {
         let errors = at(version).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.contains("COMP-0 of five digits with MS at level") && e.contains("atamso")), "{version}: {errors:?}");
     }

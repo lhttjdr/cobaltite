@@ -79,7 +79,7 @@ const DATA: &str = "01 G.\n  05 FOUR PIC 1(4) BIT.\n  05 THREE PIC 1(3) BIT.\n  
 fn value_and_display_hrlhlhpdf40r_hrlhlhpdf80d() {
     let data = "01 G.\n  05 A1 PIC 1(4) BIT VALUE B\"1010\".\n  05 B1 PIC 1(3) BIT VALUE B\"1\".\n  05 C1 PIC 1 BIT VALUE ALL B\"1\".\n  05 D1 PIC 1(8) BIT VALUE ZERO.\n01 X REDEFINES G PIC X(2).\n01 H GROUP-USAGE BIT.\n  05 H1 PIC 1(2) VALUE B\"10\".\n  05 H2 PIC 1(3) VALUE B\"011\".\n01 T.\n  05 E OCCURS 2.\n    10 F PIC 1(4) BIT VALUE B\"0110\".";
     let procedure = "    DISPLAY A1 ' ' B1 ' ' C1 ' ' D1\n    IF X = X'A900' DISPLAY 'BITS' END-IF\n    DISPLAY H ' ' H2\n    DISPLAY F(1) F(2)";
-    for syntax in ["MF", "MF:14", "MF:2.3U2", "MF:11.0"] {
+    for syntax in ["MF", "MF:LEVEL-14", "MF:VC-2.3-U2", "MF:VC-11.0"] {
         assert_eq!(output(lowered(&fixed("", data, procedure), syntax, &[])), "1010 100 1 00000000\nBITS\n10011 011\n01100110\n", "{syntax}");
     }
     refused("01 A1 PIC 1(4) BIT VALUE B\"10101\".", "    DISPLAY A1", "the VALUE is longer than the item");

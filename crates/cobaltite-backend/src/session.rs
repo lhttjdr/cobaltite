@@ -224,7 +224,7 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
     })
 }
 
-/// The rules which the settings ask for, with the version of their syntax, as `MF:12`: see
+/// The rules which the settings ask for, with the version of their syntax, as `MF:LEVEL-12`: see
 /// [`Rules::with_syntax`].
 pub fn rules(settings: &ParserSettings) -> Result<Arc<Rules>, ApiError> {
     // Settings which cannot be taken (ParserSettings::refused) give no rules.

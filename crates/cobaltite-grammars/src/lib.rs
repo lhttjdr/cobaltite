@@ -289,7 +289,8 @@ pub fn build_grammars_from(sources: &GrammarSources, words: CobolWords) -> Resul
     let ids = define_grammars(&mut b, sources, &Arc::new(words))?;
     let grammars = b.finish()?;
     if let Some((dialect, rule)) = dialects::unknown_dialect(&grammars) {
-        return Err(Error::Link(BuildError(format!("rule {}: unknown dialect `{}`", rule, dialect))));
+        let now = dialects::renamed_mark(&dialect).map_or(String::new(), |now| format!(", it is now called `{now}`"));
+        return Err(Error::Link(BuildError(format!("rule {}: unknown dialect `{}`{now}", rule, dialect))));
     }
     Ok((grammars, ids))
 }

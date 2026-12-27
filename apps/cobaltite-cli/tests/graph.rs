@@ -1103,8 +1103,8 @@ fn mq_pointer_fields_as_byte_strings_q094690() {
 /// IBM MQ 9.4 q098100_ and q096320_, where the size of a POINTER is not known: in a rule file
 /// without `storage.address` a group with a POINTER in it has no length, so no field of MQOD, MQSTS
 /// or MQIMPO is told apart, only the argument as a whole; a structure without POINTERs (MQDMHO,
-/// MQDMPO, MQSMPO) is. At MF:3.0, whose storage rules are not known (HRLHLHPDF40Q), the fields are
-/// told apart as at MF:11.0, with POINTERs of 4 bytes, though the items have no offsets.
+/// MQDMPO, MQSMPO) is. At MF:VC-3.0, whose storage rules are not known (HRLHLHPDF40Q), the fields are
+/// told apart as at MF:VC-11.0, with POINTERs of 4 bytes, though the items have no offsets.
 #[test]
 fn mq_fields_without_the_size_of_a_pointer_q098100_q096320() {
     let root = copy_of("mq-options", "mq-no-address");
@@ -1124,10 +1124,10 @@ fn mq_fields_without_the_size_of_a_pointer_q098100_q096320() {
     let whole = json_lines(&out.join("graph.ndjson"));
     assert!(whole.iter().any(|v| v["label"] == "USES" && v["start"]["id"] == "statement:MAIN//#3" && v["end"]["id"] == "data:MAIN/OBJDESC" && v["properties"]["mq_parameters"] == serde_json::json!(["ObjDesc"])));
 
-    toml("dialect = \"MF:11.0\"");
+    toml("dialect = \"MF:VC-11.0\"");
     let known = mq_field_uses(&root);
     assert!(known.iter().any(|u| u.1 == "MQOD-RESOLVEDTYPE"), "{known:?}");
-    toml("dialect = \"MF:3.0\"");
+    toml("dialect = \"MF:VC-3.0\"");
     assert_eq!(mq_field_uses(&root), known);
     analyze(&root, &out);
     let graph = json_lines(&out.join("graph.ndjson"));
@@ -1226,7 +1226,7 @@ fn files_assigned_to_words_hrlhlhpdf209_hrcdrhcdir1d() {
         ("mf", "", "DYNAMIC DISK dataf", None),
         ("mf", "", "EXTERNAL DISK UT-S-MASTER", Some("MASTER")),
         ("mf", "", "DISK", None),
-        ("mf:2.3U2", "", "DISK dataf", Some("dataf")),
+        ("mf:vc-2.3-u2", "", "DISK dataf", Some("dataf")),
         ("mf", "", "\"Mixed.dat\"", Some("Mixed.dat")),
         ("mf", "", "PRINTER \"out.txt\"", Some("out.txt")),
         ("mf", external, "PRINTER dataf", Some("DATAF")),
@@ -1241,13 +1241,13 @@ fn files_assigned_to_words_hrlhlhpdf209_hrcdrhcdir1d() {
         ("mf", "", "OTHER-FILE.\n    SELECT OTHER-FILE ASSIGN TO DYNAMIC WS-NAME", None),
         // A word which only ASSIGN has: the name of the file by the page of 2.3 Update 1, 2.3 Update 2 and 6.0, else the point UFI027,
         // which the policy of the project decides.
-        ("mf:2.3U1", "", "dataf", Some("dataf")),
-        ("mf:2.3U2", "", "UT-S-MASTER", Some("UT-S-MASTER")),
-        ("mf:6.0", "", "PRINTER dataf", Some("dataf")),
-        ("mf:2.3U2", "", "DYNAMIC dataf", None),
-        ("mf:2.3U2", "", "WS-NAME", None),
-        ("mf:2.3", "", "dataf", None),
-        ("mf:7.0", "", "dataf", None),
+        ("mf:vc-2.3-u1", "", "dataf", Some("dataf")),
+        ("mf:vc-2.3-u2", "", "UT-S-MASTER", Some("UT-S-MASTER")),
+        ("mf:vc-6.0", "", "PRINTER dataf", Some("dataf")),
+        ("mf:vc-2.3-u2", "", "DYNAMIC dataf", None),
+        ("mf:vc-2.3-u2", "", "WS-NAME", None),
+        ("mf:vc-2.3", "", "dataf", None),
+        ("mf:vc-7.0", "", "dataf", None),
         ("mf", accepted, "dataf", Some("dataf")),
         ("mf", accepted, "DYNAMIC dataf", None),
         ("mf", accepted, "WS-NAME", None),
@@ -3120,14 +3120,14 @@ fn storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q() {
         let nodes = |label: &str| -> std::collections::BTreeMap<String, serde_json::Value> {
             graph.iter().filter(|v| v["type"] == "node" && v["labels"][0] == label).map(|v| (v["id"].as_str().unwrap().to_string(), v["properties"].clone())).collect()
         };
-        // The ids of the edges, with the size of the group in the method id as it is at MF:3.0.
+        // The ids of the edges, with the size of the group in the method id as it is at MF:VC-3.0.
         let edges: std::collections::BTreeSet<String> =
             graph.iter().filter(|v| v["type"] == "relationship").map(|v| v["properties"]["id"].as_str().unwrap().replace("show(G5)", "show(G?)")).collect();
         (nodes("Program"), nodes("DataItem"), edges)
     };
     use serde_json::json;
 
-    let (programs, items, known_edges) = at("MF:11.0");
+    let (programs, items, known_edges) = at("MF:VC-11.0");
     assert!(programs.contains_key("program:SHOWS/OBJECT/show(G5)"), "{programs:?}");
     assert!(programs.values().all(|p| p.get("storage_unknown").is_none()), "{programs:?}");
     let place = |id: &str| (items[id]["offset"].clone(), items[id]["length"].clone(), items[id].get("unknown").cloned());
@@ -3135,11 +3135,11 @@ fn storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q() {
     assert_eq!(place("data:T/R.B"), (json!(3), json!(2), None));
     assert_eq!(place("data:SHOWS/OBJECT/show(G5)/G"), (json!(0), json!(5), None));
 
-    let (programs, items, edges) = at("MF:3.0");
+    let (programs, items, edges) = at("MF:VC-3.0");
     assert_eq!(programs.keys().cloned().collect::<Vec<_>>(), ["program:SHOWS", "program:SHOWS/OBJECT", "program:SHOWS/OBJECT/show(G?)", "program:T"]);
     for (id, p) in &programs {
         let why = p["storage_unknown"].as_str().unwrap_or_else(|| panic!("{id}: {p}"));
-        assert!(why.starts_with("The storage rules of ") && why.contains("MF:2.1, MF:2.2"), "{id}: {why}");
+        assert!(why.starts_with("The storage rules of ") && why.contains("MF:VC-2.1, MF:VC-2.2"), "{id}: {why}");
     }
     assert!(items.contains_key("data:T/R.B") && items.contains_key("data:SHOWS/OBJECT/show(G?)/G.D"), "{items:?}");
     for (id, p) in &items {
@@ -3187,7 +3187,7 @@ fn group_parameter_of_unknown_size_is_g_question_mark() {
 }
 
 /// Overloads which differ only in the size of a group parameter have one signature where the storage rules are not
-/// known (MF:3.0; HRLHLHPDF40Q): the first in the source is `show(G?)`, the second `show(G?)~2`, so their ids follow
+/// known (MF:VC-3.0; HRLHLHPDF40Q): the first in the source is `show(G?)`, the second `show(G?)~2`, so their ids follow
 /// the order of the methods and swap when the methods do (T0436; docs/ai/graph-export/README.md, "Storage rules not
 /// known"). At 11.0 each has its size, `show(G3)` and `show(G4)`, whatever the order.
 #[test]
@@ -3223,8 +3223,8 @@ fn overloads_by_group_size_follow_their_order_where_the_storage_rules_are_not_kn
             .collect()
     };
     let set = |ids: &[&str]| ids.iter().map(|s| format!("data:SHOWS/OBJECT/{s}")).collect::<std::collections::BTreeSet<_>>();
-    assert_eq!(ids("MF:11.0", [&three, &four]), set(&["show(G3)/G1", "show(G4)/G2"]));
-    assert_eq!(ids("MF:11.0", [&four, &three]), set(&["show(G3)/G1", "show(G4)/G2"]));
-    assert_eq!(ids("MF:3.0", [&three, &four]), set(&["show(G?)/G1", "show(G?)~2/G2"]));
-    assert_eq!(ids("MF:3.0", [&four, &three]), set(&["show(G?)/G2", "show(G?)~2/G1"]));
+    assert_eq!(ids("MF:VC-11.0", [&three, &four]), set(&["show(G3)/G1", "show(G4)/G2"]));
+    assert_eq!(ids("MF:VC-11.0", [&four, &three]), set(&["show(G3)/G1", "show(G4)/G2"]));
+    assert_eq!(ids("MF:VC-3.0", [&three, &four]), set(&["show(G?)/G1", "show(G?)~2/G2"]));
+    assert_eq!(ids("MF:VC-3.0", [&four, &three]), set(&["show(G?)/G2", "show(G?)~2/G1"]));
 }

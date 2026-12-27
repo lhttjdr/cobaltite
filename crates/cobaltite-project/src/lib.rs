@@ -784,7 +784,10 @@ fn syntax_uncached(settings: &ParserSettings) -> Result<cobaltite_grammars::dial
         "" => rules.syntax.clone().ok_or_else(|| format!("The rules of {} do not tell whose syntax it has. Set it in the settings.", rules.name))?,
         name => name.to_string(),
     };
-    let dialect = cobaltite_grammars::dialects::Dialect::from_name(&name).ok_or_else(|| format!("Unknown dialect: {name}"))?;
+    let dialect = cobaltite_grammars::dialects::Dialect::from_name(&name).ok_or_else(|| {
+        let now = cobaltite_grammars::dialects::Dialect::renamed(&name).map_or(String::new(), |now| format!(". It is now called {now}."));
+        format!("Unknown dialect: {name}{now}")
+    })?;
     dialect.with_rules(&rules)?.with_outside(&outside_directives(settings)?)
 }
 
@@ -891,8 +894,8 @@ fn walk(folder: &Path, visit: &mut dyn FnMut(&Path)) {
 }
 
 /// Why the storage rules of the settings are not known, where they are not (T0415): `syntax` is a version of the
-/// dialect of the built-in rules, as `dialect = "mf"` with `syntax = "MF:12"`, at which those rules are not known to
-/// hold (cobaltite_rules::STORAGE_CHECKED). What lays out or runs programs refuses such settings, as `--dialect MF:12`
+/// dialect of the built-in rules, as `dialect = "mf"` with `syntax = "MF:LEVEL-12"`, at which those rules are not known to
+/// hold (cobaltite_rules::STORAGE_CHECKED). What lays out or runs programs refuses such settings, as `--dialect MF:LEVEL-12`
 /// on the command line; `rules`, or another dialect, gives the storage rules. None for rule files, which say what
 /// they are for, and for a syntax of another dialect, as the storage rules are then chosen apart from it.
 pub fn storage_unknown(settings: &ParserSettings) -> Option<String> {

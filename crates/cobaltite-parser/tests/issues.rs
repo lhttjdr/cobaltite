@@ -1411,7 +1411,7 @@ fn micro_focus_names_with_folders_and_cobcpy_hhbuchcomp0d() {
         assert!(found.is_empty() && problems.len() == 1 && parts.iter().all(|p| problems[0].contains(p)), "{parts:?}: {found:?} {problems:?}");
     };
     for platform in [Some(Platform::Unix), Some(Platform::Windows), None] {
-        for version in ["MF:3.2", "MF:9"] {
+        for version in ["MF:COBOL-3.2", "MF:LEVEL-9"] {
             assert_eq!(run(version, platform, "COPY \"SUB/OWN\"."), one("MAIN-OWN"), "{version} {platform:?}");
             assert_eq!(run(version, platform, "COPY \"SUB/BOOK\"."), one("COBCPY-BOOK"), "{version} {platform:?}");
             assert_eq!(run(version, platform, "COPY \"SUB/BOOK.cpy\"."), one("COBCPY-BOOK"), "{version} {platform:?}");
@@ -1420,7 +1420,7 @@ fn micro_focus_names_with_folders_and_cobcpy_hhbuchcomp0d() {
             refused(run(version, platform, "COPY \"SUB/NONE.cpy\"."), &["Missing copybook"]);
         }
         // The levels 10 and 11 stand for the last products which have them; no version is the latest.
-        for version in ["MF:OC4.1", "MF:10", "MF:NE3.0", "MF:SX2.0", "MF:SX2.2", "MF:SX4.0SP1", "MF:SX4.0SP2", "MF:SX5.0", "MF:NE5.1", "MF:2.1", "MF:2.3U2", "MF:11.0", "MF"] {
+        for version in ["MF:OC-4.1", "MF:LEVEL-10", "MF:NE-3.0", "MF:SX-2.0", "MF:SX-2.2", "MF:SX-4.0-SP1", "MF:SX-4.0-SP2", "MF:SX-5.0", "MF:NE-5.1", "MF:VC-2.1", "MF:VC-2.3-U2", "MF:VC-11.0", "MF"] {
             assert_eq!(run(version, platform, "COPY \"SUB/OWN\"."), one("MAIN-OWN"), "{version} {platform:?}");
             for statement in ["COPY \"SUB/BOOK\".", "COPY \"SUB/BOOK.cpy\"."] {
                 refused(run(version, platform, statement), &["BOOK.cpy is there, which is not taken", "not in the copybook paths or COBCPY", "HHBUCHCOMP0D", "\"Search Sequence\" in cycomp"]);

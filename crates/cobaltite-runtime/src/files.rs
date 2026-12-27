@@ -2600,19 +2600,19 @@ mod tests {
     fn mapping_by_version() {
         use MappingVersion as V;
         assert_eq!(V::of(None), V::EveryElement);
-        assert_eq!(V::of(Some("OC4.1")), V::ObjectCobol);
-        assert_eq!(V::of(Some("NE3.1")), V::NetExpress);
-        assert_eq!(V::of(Some("NE4.0")), V::NetExpress);
-        assert_eq!(V::of(Some("SX2.0")), V::ServerExpress);
-        assert_eq!(V::of(Some("SX4.0SP1")), V::ServerExpress40Sp1);
-        assert_eq!(V::of(Some("SX4.0SP2")), V::EveryElement);
-        assert_eq!(V::of(Some("NE5.0")), V::EveryElement);
-        assert_eq!(V::of(Some("11")), V::Level11);
-        assert_eq!(V::of(Some("12")), V::Level12);
-        assert_eq!(V::of(Some("10")), V::Level10);
-        assert_eq!(V::of(Some("3.2")), V::Cobol32);
-        assert_eq!(V::of(Some("5")), V::Older);
-        assert_eq!(V::of(Some("24")), V::EveryElement);
+        assert_eq!(V::of(Some("OC-4.1")), V::ObjectCobol);
+        assert_eq!(V::of(Some("NE-3.1")), V::NetExpress);
+        assert_eq!(V::of(Some("NE-4.0")), V::NetExpress);
+        assert_eq!(V::of(Some("SX-2.0")), V::ServerExpress);
+        assert_eq!(V::of(Some("SX-4.0-SP1")), V::ServerExpress40Sp1);
+        assert_eq!(V::of(Some("SX-4.0-SP2")), V::EveryElement);
+        assert_eq!(V::of(Some("NE-5.0")), V::EveryElement);
+        assert_eq!(V::of(Some("LEVEL-11")), V::Level11);
+        assert_eq!(V::of(Some("LEVEL-12")), V::Level12);
+        assert_eq!(V::of(Some("LEVEL-10")), V::Level10);
+        assert_eq!(V::of(Some("COBOL-3.2")), V::Cobol32);
+        assert_eq!(V::of(Some("LEVEL-5")), V::Older);
+        assert_eq!(V::of(Some("LEVEL-24")), V::EveryElement);
         let env = |more: &'static [(&'static str, &'static str)]| move |name: &str| more.iter().find(|(n, _)| *n == name).map(|(_, v)| (*v).into());
         let at = |name: &str, windows, external, version, found: &dyn Fn(&str) -> Option<std::ffi::OsString>| {
             micro_focus_mapped_path(name, external, Some(windows), version, found).map(|m| std::path::PathBuf::from(m.shown()))
@@ -2657,10 +2657,10 @@ mod tests {
     #[test]
     fn mapping_of_2_x_bkfhfhnameu002_bkfhfhnames009() {
         use MappingVersion as V;
-        for v in ["2.3", "2.3U1", "2.3U2"] {
+        for v in ["VC-2.3", "VC-2.3-U1", "VC-2.3-U2"] {
             assert_eq!(V::of(Some(v)), V::EveryElement, "{v}");
         }
-        for v in ["2.1", "2.2", "2.2U1", "2.2U2", "16", "17", "18"] {
+        for v in ["VC-2.1", "VC-2.2", "VC-2.2-U1", "VC-2.2-U2", "LEVEL-16", "LEVEL-17", "LEVEL-18"] {
             assert_eq!(V::of(Some(v)), V::ReservedCobdata, "{v}");
         }
         for v in [V::EveryElement, V::ReservedCobdata] {
@@ -2729,14 +2729,14 @@ mod tests {
         let output = |name: &str, version| {
             micro_focus_path_on(name, false, Some(false), false, version, false, &c, &|ch: char| ch.to_string(), &found, &|_: &std::path::Path| None, &there, &Search { searched: false, present: &there })
         };
-        for v in ["NE3.0", "NE3.1", "NE4.0", "SX2.0", "SX2.2", "11"] {
+        for v in ["NE-3.0", "NE-3.1", "NE-4.0", "SX-2.0", "SX-2.2", "LEVEL-11"] {
             assert_eq!(output("D/f", V::of(Some(v))), Ok("/b/f".into()), "{v}");
             assert_eq!(output("D/g", V::of(Some(v))), Ok("/a/g".into()), "{v}");
         }
-        for v in ["SX4.0SP2", "NE5.0", "SX5.0", "NE5.1", "2.3U2"] {
+        for v in ["SX-4.0-SP2", "NE-5.0", "SX-5.0", "NE-5.1", "VC-2.3-U2"] {
             assert_eq!(output("D/f", V::of(Some(v))), Ok("/a/f".into()), "{v}");
         }
-        for v in ["12", "SX4.0SP1"] {
+        for v in ["LEVEL-12", "SX-4.0-SP1"] {
             let r = output("D/f", V::of(Some(v)));
             assert!(matches!(&r, Err(Unlocated::Refused(why)) if why.contains("is opened OUTPUT and is in /b/f") && why.contains("3.3.1 of fhname")), "{v}: {r:?}");
             assert_eq!(output("D/g", V::of(Some(v))), Ok("/a/g".into()), "{v}");
@@ -2752,9 +2752,9 @@ mod tests {
         use std::ffi::OsString;
         use std::path::{Path, PathBuf};
         use MappingVersion as V;
-        assert_eq!(V::of(Some("3.2")), V::Cobol32);
-        assert_eq!(V::of(Some("10")), V::Level10);
-        assert_eq!(V::of(Some("OC4.1")), V::ObjectCobol);
+        assert_eq!(V::of(Some("COBOL-3.2")), V::Cobol32);
+        assert_eq!(V::of(Some("LEVEL-10")), V::Level10);
+        assert_eq!(V::of(Some("OC-4.1")), V::ObjectCobol);
         let c = crate::configuration::Configuration::default();
         type Env = &'static [(&'static str, &'static str)];
         let in_env = |env: Env| move |name: &str| env.iter().find(|(n, _)| *n == name).map(|(_, v)| OsString::from(*v));
@@ -2836,13 +2836,13 @@ mod tests {
         // The external file mapper, which only Windows has and no page of 3.2 tells of (HRRTRHRTCF06).
         let mapper = crate::configuration::Configuration { mapper: true, ..Default::default() };
         refused(on("f", false, V::Cobol32, &[], &[], &mapper), "external file mapper");
-        refused(on("f", false, V::Level10, &[], &[], &mapper), "name the product, as MF:3.2 or MF:OC4.1");
+        refused(on("f", false, V::Level10, &[], &[], &mapper), "name the product, as MF:COBOL-3.2 or MF:OC-4.1");
         // Level 10 alone: the same file by both, or refused.
         let ten = |name: &str, env: Env| on(name, false, V::Level10, env, &[], &c);
         assert_eq!(ten("F", &[]), ok("F"));
         assert_eq!(ten("dir/f", &[("dd_dir", "d")]), ok("d/f"));
-        refused(ten("dir/f", &[("dd_dir", "a:b")]), "name the product, as MF:3.2 or MF:OC4.1");
-        refused(ten("$x", &[]), "name the product, as MF:3.2 or MF:OC4.1");
+        refused(ten("dir/f", &[("dd_dir", "a:b")]), "name the product, as MF:COBOL-3.2 or MF:OC-4.1");
+        refused(ten("$x", &[]), "name the product, as MF:COBOL-3.2 or MF:OC-4.1");
     }
 
     /// Device names of Micro Focus (device_name_detection, HRRTRHRTCF1S; デバイス名の割り当て, BKFHFHNAMES011; Table
@@ -3729,7 +3729,7 @@ fn reserved_cobdata(
     Err(Unlocated::Refused(format!(
         "not supported: the file {name}, as COBDATA is set, which on Windows \"システムで使用するために予約されています\" in \
          Enterprise Developer 2.1 to 2.2 Update 2 (HRENRHENVV01 of 2.1, 2.2, 2.2 Update 1 and 2.2 Update 2), and no page \
-         tells what it does then; levels 16 to 18 may be one of those (name the product, as MF:2.3){unknown}"
+         tells what it does then; levels 16 to 18 may be one of those (name the product, as MF:VC-2.3){unknown}"
     )))
 }
 
@@ -3935,7 +3935,7 @@ fn with_cobdata(
 const PAGE_32: &str = "ch 11, p. 51 of the System Reference Vol 1 of COBOL 3.2, B2433-90044";
 
 /// What the mapping of level 10 alone adds to a refusal, and to the files of 3.2 and 4.1 where they differ.
-const LEVEL_10: &str = "level 10 is COBOL 3.2 or Object COBOL 4.1, and does not tell which (name the product, as MF:3.2 or MF:OC4.1)";
+const LEVEL_10: &str = "level 10 is COBOL 3.2 or Object COBOL 4.1, and does not tell which (name the product, as MF:COBOL-3.2 or MF:OC-4.1)";
 
 /// The file of a name by the file-name mapping of COBOL 3.2 ("Operation" in ch 11, External File-name Mapping, p. 51 of
 /// the Micro Focus COBOL System Reference Vol 1, B2433-90044, Issue 2 April 1994; COBDATA also in App L, p. 72 of Vol
@@ -4338,17 +4338,17 @@ pub enum MappingVersion {
 }
 
 impl MappingVersion {
-    /// That of `MF:<version>`: `version` is a level, as `12`, or a product, as `NE4.0`; none is the last.
+    /// That of `MF:<version>`: `version` is a level, as `LEVEL-12`, or a product, as `NE-4.0`; none is the last.
     pub fn of(version: Option<&str>) -> MappingVersion {
         let Some(version) = version else { return MappingVersion::EveryElement };
         match version.to_ascii_uppercase().as_str() {
-            "OC4.1" => MappingVersion::ObjectCobol,
-            "3.2" => MappingVersion::Cobol32,
-            "NE3.0" | "NE3.1" | "NE4.0" => MappingVersion::NetExpress,
-            "SX2.0" | "SX2.2" => MappingVersion::ServerExpress,
-            "SX4.0SP1" => MappingVersion::ServerExpress40Sp1,
-            "SX4.0SP2" | "NE5.0" | "SX5.0" | "NE5.1" => MappingVersion::EveryElement,
-            "2.3" | "2.3U1" | "2.3U2" => MappingVersion::EveryElement,
+            "OC-4.1" => MappingVersion::ObjectCobol,
+            "COBOL-3.2" => MappingVersion::Cobol32,
+            "NE-3.0" | "NE-3.1" | "NE-4.0" => MappingVersion::NetExpress,
+            "SX-2.0" | "SX-2.2" => MappingVersion::ServerExpress,
+            "SX-4.0-SP1" => MappingVersion::ServerExpress40Sp1,
+            "SX-4.0-SP2" | "NE-5.0" | "SX-5.0" | "NE-5.1" => MappingVersion::EveryElement,
+            "VC-2.3" | "VC-2.3-U1" | "VC-2.3-U2" => MappingVersion::EveryElement,
             _ => match cobaltite_rules::micro_focus_level(version) {
                 Some(1..=9) => MappingVersion::Older,
                 Some(10) => MappingVersion::Level10,
@@ -4393,10 +4393,10 @@ impl MappingVersion {
     /// Why it does not tell which procedure it has.
     fn told(self) -> &'static str {
         match self {
-            MappingVersion::Level11 => "level 11, Net Express 3.0 and 3.1 or Server Express 2.0 and 2.2 (name the product, as MF:NE3.1)",
+            MappingVersion::Level11 => "level 11, Net Express 3.0 and 3.1 or Server Express 2.0 and 2.2 (name the product, as MF:NE-3.1)",
             MappingVersion::Level12 => {
                 "level 12, Net Express 4.0, which maps only the first element, or Server Express 4.0 SP2, 5.0 and Net \
-                 Express 5.0, 5.1, which map every one (name the product, as MF:NE4.0)"
+                 Express 5.0, 5.1, which map every one (name the product, as MF:NE-4.0)"
             }
             MappingVersion::ServerExpress40Sp1 => "Server Express 4.0 SP1, whose File Handling is on no mirror",
             MappingVersion::Older => "a level before 10, whose File Handling is not here",

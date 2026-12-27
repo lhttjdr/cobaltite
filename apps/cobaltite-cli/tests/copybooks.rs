@@ -362,7 +362,7 @@ fn cobcpy_copypath_and_the_order_hhbuchcomp0d() {
     let both = std::env::join_paths([&c1, &c2]).unwrap();
     let both = both.to_str().unwrap();
     // Micro Focus, the latest: the folder of the program, -I, COBCPY in its order; one value parted as PATH is.
-    for mf in [&["--dialect", "MF"][..], &["--dialect", "MF:4.0", "--rules", "MF"]] {
+    for mf in [&["--dialect", "MF"][..], &["--dialect", "MF:VC-4.0", "--rules", "MF"]] {
         let given = [mf, &["-I", &inc, "--cobcpy", both]].concat();
         assert_eq!(ran(&given, "SI"), ok("d"), "{mf:?}");
         assert_eq!(ran(&given, "IC"), ok("inc"), "{mf:?}");
@@ -376,21 +376,21 @@ fn cobcpy_copypath_and_the_order_hhbuchcomp0d() {
     // Without --cobcpy no COBCPY.
     assert!(ran(&["--dialect", "MF", "-I", &inc], "C2").unwrap_err().contains("Missing copybook C2"));
     // 2.1 to 3.0: the copybook paths before the folder of the program.
-    for version in ["MF:2.1", "MF:2.3U2", "MF:18", "MF:3.0"] {
+    for version in ["MF:VC-2.1", "MF:VC-2.3-U2", "MF:LEVEL-18", "MF:VC-3.0"] {
         let given = ["--dialect", version, "--rules", "MF", "-I", &inc, "--cobcpy", both];
         assert_eq!(ran(&given, "SI"), ok("inc"), "{version}");
         assert_eq!(ran(&given, "IC"), ok("inc"), "{version}");
         assert_eq!(ran(&given, "CC"), ok("c1"), "{version}");
     }
     // Before 2.1: the copybook paths against COBCPY are not known, unless only one has the copybook.
-    let old = ["--dialect", "MF:SX4.0SP2", "--rules", "MF", "-I", &inc, "--cobcpy", both];
+    let old = ["--dialect", "MF:SX-4.0-SP2", "--rules", "MF", "-I", &inc, "--cobcpy", both];
     assert_eq!(ran(&old, "SI"), ok("d"));
     assert_eq!(ran(&old, "C2"), ok("c2"));
     let why = ran(&old, "IC").unwrap_err();
     assert!(why.contains("COPY IC: not supported:") && why.contains("Server Express 4.0 SP2"), "{why}");
     // COPYPATH in place of COBCPY, from 2.3 Update 2 on.
     let copypath = format!("COPYPATH\"{c2}\"");
-    for version in ["MF", "MF:2.3U2"] {
+    for version in ["MF", "MF:VC-2.3-U2"] {
         let given = ["--dialect", version, "--rules", "MF", "--cobcpy", &c1, "--directives", &copypath];
         assert_eq!(ran(&given, "CC"), ok("c2"), "{version}");
         assert!(ran(&given, "O1").unwrap_err().contains("Missing copybook O1"), "{version}");
@@ -398,7 +398,7 @@ fn cobcpy_copypath_and_the_order_hhbuchcomp0d() {
     let two = format!("COPYPATH\"{c2};{c1}\"");
     assert_eq!(ran(&["--dialect", "MF", "--directives", &two], "O1"), ok("c1"));
     // Up to 2.3 Update 1 it does nothing for native code: COBCPY counts.
-    assert_eq!(ran(&["--dialect", "MF:2.3U1", "--rules", "MF", "--cobcpy", &c1, "--directives", &copypath], "CC"), ok("c1"));
+    assert_eq!(ran(&["--dialect", "MF:VC-2.3-U1", "--rules", "MF", "--cobcpy", &c1, "--directives", &copypath], "CC"), ok("c1"));
     // NOCOPYPATH: COBCPY again, or no folder; taken where both give the same file.
     let no = ["--dialect", "MF", "--cobcpy", &c1, "--directives", "NOCOPYPATH"];
     assert_eq!(ran(&no, "SI"), ok("d"));
@@ -406,7 +406,7 @@ fn cobcpy_copypath_and_the_order_hhbuchcomp0d() {
     assert!(why.contains("COPY O1: not supported:") && why.contains("NOCOPYPATH") && why.contains("HRCDRHCDIRCQ"), "{why}");
     assert!(ran(&["--dialect", "MF", "--directives", "NOCOPYPATH"], "O1").unwrap_err().contains("Missing copybook O1"));
     // COPYPATH($COBCPY), the default each edition writes: the folders of COBCPY, as without it.
-    for version in ["MF", "MF:2.3U2"] {
+    for version in ["MF", "MF:VC-2.3-U2"] {
         let given = ["--dialect", version, "--rules", "MF", "--cobcpy", &c1, "--directives", "COPYPATH($COBCPY)"];
         assert_eq!(ran(&given, "CC"), ok("c1"), "{version}");
         assert_eq!(ran(&given, "O1"), ok("c1"), "{version}");
@@ -414,7 +414,7 @@ fn cobcpy_copypath_and_the_order_hhbuchcomp0d() {
     // Up to 2.3 Update 1, where it does nothing for native code, nothing of it is refused either.
     let empty = format!("COPYPATH\"{c2};;{c2}\"");
     for directives in ["COPYPATH\"$X\"", empty.as_str()] {
-        assert_eq!(ran(&["--dialect", "MF:2.3U1", "--rules", "MF", "--cobcpy", &c1, "--directives", directives], "CC"), ok("c1"), "{directives}");
+        assert_eq!(ran(&["--dialect", "MF:VC-2.3-U1", "--rules", "MF", "--cobcpy", &c1, "--directives", directives], "CC"), ok("c1"), "{directives}");
     }
     // What COPYPATH does not take: refused before anything runs.
     for (directives, reason) in [("COPYPATH\"$CPY\"", "environment variable"), ("COPYPATH($CPY)", "environment variable"), (&*format!("COPYPATH\"{c1};;{c2}\""), "empty folder")] {
@@ -444,7 +444,7 @@ fn cobcpy_copypath_and_the_order_hhbuchcomp0d() {
     let (out, messages, code) = run_in(&f.0, &["run", "--preprocess", "--dialect", "MF", "--sql", "openesql", "--cobcpy", both], &f.0.join("d/SQL.cbl"));
     assert!(code == Some(0) && out.trim() == "c2", "{code:?} {out} {messages}");
     f.write("d/SQLSI.cbl", &program("SI").replace("COPY SI.", "EXEC SQL INCLUDE SI END-EXEC."));
-    for (version, tag) in [("MF", "d"), ("MF:2.3U2", "inc")] {
+    for (version, tag) in [("MF", "d"), ("MF:VC-2.3-U2", "inc")] {
         let (out, messages, code) = run_in(&f.0, &["run", "--preprocess", "--dialect", version, "--rules", "MF", "--sql", "openesql", "-I", &inc], &f.0.join("d/SQLSI.cbl"));
         assert!(code == Some(0) && out.trim() == tag, "{version}: {code:?} {out} {messages}");
     }
@@ -470,9 +470,9 @@ fn cobcpy_copypath_and_the_order_hhbuchcomp0d() {
 fn names_with_folders_and_cobcpy_by_version_hhbuchcomp0d() {
     let f = Folder::new("folder-cobcpy", &[("PROG.cbl", &custrec("\"SUB/BOOK\"")), ("cobcpy/SUB/BOOK.cpy", CUSTREC)]);
     let run = |version: &str| run_in(&f.0, &["run", "--preprocess", "--dialect", version, "--rules", "MF", "--cobcpy", "cobcpy"], Path::new("PROG.cbl"));
-    let (out, messages, code) = run("MF:3.2");
+    let (out, messages, code) = run("MF:COBOL-3.2");
     assert!(code == Some(0) && out.trim() == "low", "{code:?} {out} {messages}");
-    for version in ["MF:OC4.1", "MF:SX2.2", "MF:2.3U2", "MF"] {
+    for version in ["MF:OC-4.1", "MF:SX-2.2", "MF:VC-2.3-U2", "MF"] {
         let (out, messages, code) = run(version);
         assert!(code != Some(0) && out.is_empty() && messages.contains("BOOK.cpy is there, which is not taken: a name with a folder is looked for only in that folder"), "{version}: {code:?} {out} {messages}");
     }
@@ -524,7 +524,7 @@ fn copybooks_by_directives_mf_and_cobopt_chw1776857187575_avm1743378378012_1_mtq
         assert_eq!(ran(&["run", "--preprocess", "--dialect", "MF", "--rules", "unix.toml", "--directives", &list, "a/PA.cbl"], &[]), ok("one"), "{list}");
     }
     for (dialect, rules, list, why) in [
-        ("MF:9.0", "unix.toml", "COPYPATH(c1:c2)", "with a : in its list, which parts the folders on UNIX alone, from 10.0 on"),
+        ("MF:VC-9.0", "unix.toml", "COPYPATH(c1:c2)", "with a : in its list, which parts the folders on UNIX alone, from 10.0 on"),
         ("MF", "windows.toml", "COPYPATH(c1:c2)", "with a : in its list, which parts the folders on UNIX alone, from 10.0 on"),
         ("MF", "MF", "COPYPATH(c1:c2)", "and the rules do not tell the platform"),
         ("MF", "unix.toml", "COPYPATH(c1::c2)", "with an empty folder in its list"),
@@ -533,7 +533,7 @@ fn copybooks_by_directives_mf_and_cobopt_chw1776857187575_avm1743378378012_1_mtq
         let error = ran(&["run", "--preprocess", "--dialect", dialect, "--rules", rules, "--directives", list, "a/PA.cbl"], &[]).unwrap_err();
         assert!(error.contains("not supported: ") && error.contains(why), "{dialect} {rules} {list}: {error}");
     }
-    assert_eq!(ran(&["run", "--preprocess", "--dialect", "MF:9.0", "--rules", "unix.toml", "--directives", "COPYPATH(c1;c2)", "d/POWN.cbl"], &[]), ok("own"));
+    assert_eq!(ran(&["run", "--preprocess", "--dialect", "MF:VC-9.0", "--rules", "unix.toml", "--directives", "COPYPATH(c1;c2)", "d/POWN.cbl"], &[]), ok("own"));
 
     // cobopt and COBOPT.
     let set = |value: &str| format!("set COBCPY={value}\n");
@@ -608,8 +608,8 @@ fn copybooks_by_directives_mf_and_cobopt_chw1776857187575_avm1743378378012_1_mtq
     let rm = ["--directives", "COPYSEARCH\"RM-EXPANDED\""];
     let esql = [&rm[..], &["--sql", "openesql"]].concat();
     for (dialect, more, file, taken, order) in [
-        ("MF:SX4.0SP2", &[][..], "a/PA.cbl", "e/PE.cbl", old),
-        ("MF:3.2", &[][..], "a/SUB.cbl", "e/PE.cbl", old),
+        ("MF:SX-4.0-SP2", &[][..], "a/PA.cbl", "e/PE.cbl", old),
+        ("MF:COBOL-3.2", &[][..], "a/SUB.cbl", "e/PE.cbl", old),
         ("MF", &rm[..], "a/PA.cbl", "e/HERE.cbl", expanded),
         ("MF", &esql[..], "a/SQL.cbl", "e/HERE.cbl", expanded),
     ] {

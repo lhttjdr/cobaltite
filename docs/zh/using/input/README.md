@@ -742,7 +742,7 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
 - **可以等写入方结束的读取程序**。用 `WITH LOCK` 打开，以同样的方法重试。
 - **几个运行都用 `REWRITE` 修改的记录顺序文件**。在每个程序的 `SELECT` 中写 `LOCK MODE IS AUTOMATIC`，用 `I-O` 打开，并在 `REWRITE` 之前用 `WITH WAIT` 读取每条记录，如第三个例子。`READ` 锁定记录，`REWRITE` 释放它。使用 `LOCK MODE IS MANUAL` 时，不带 `WITH LOCK` 或 `WITH WAIT` 的 `READ` 什么都不锁定，另一个运行就可能在 `REWRITE` 之前修改该记录，而它的修改会丢失。
 
-`OPTIONAL` 让第一个运行创建文件（状态 05）；用 `RM` 或 `RM"ANSI"` 时，没有它 `OPEN EXTEND` 会被拒绝。级别 19（`MF:19`）以下，同时用 `RM` 或 `RM"ANSI"` 和 `FILE STATUS` 的程序在运行前就被拒绝。
+`OPTIONAL` 让第一个运行创建文件（状态 05）；用 `RM` 或 `RM"ANSI"` 时，没有它 `OPEN EXTEND` 会被拒绝。级别 19（`MF:LEVEL-19`）以下，同时用 `RM` 或 `RM"ANSI"` 和 `FILE STATUS` 的程序在运行前就被拒绝。
 
 ```cobol
        SELECT OPTIONAL LOG-FILE ASSIGN TO "app.log"
@@ -1024,7 +1024,7 @@ PROGRAM PROG
              SELECT LISTING ASSIGN TO PRINTER PRTLIST.
   ```
 
-- 运行方法如下。如果版本的存储规则未知，例如 `MF:SX4.0SP2`，`run` 还需要 `--rules MF`，或者在 `cobaltite.toml` 的 `[source]` 下写 `rules = ["MF"]`。
+- 运行方法如下。如果版本的存储规则未知，例如 `MF:SX-4.0-SP2`，`run` 还需要 `--rules MF`，或者在 `cobaltite.toml` 的 `[source]` 下写 `rules = ["MF"]`。
 
   ```
   cobaltite run --dialect MF PROG.cbl
@@ -1041,7 +1041,7 @@ PROGRAM PROG
 
 在较早的版本中，手册对 `KEYBOARD` 和 `DISPLAY` 的说法不一致：一处说文件是行顺序文件，另一处说忽略该词。
 
-- 受影响的程序：针对 Object COBOL 4.1 或 Server Express 2.0 到 5.1（`MF:OC4.1`、`MF:SX2.0` 到 `MF:SX5.0`、`MF:10`、`MF:11`），并且使用带名称的 `KEYBOARD` 或 `DISPLAY`。Visual COBOL 和 Enterprise Developer 不受影响。
+- 受影响的程序：针对 Object COBOL 4.1 或 Server Express 2.0 到 5.1（`MF:OC-4.1`、`MF:SX-2.0` 到 `MF:SX-5.0`、`MF:LEVEL-10`、`MF:LEVEL-11`），并且使用带名称的 `KEYBOARD` 或 `DISPLAY`。Visual COBOL 和 Enterprise Developer 不受影响。
 - 执行任何内容之前显示的消息：
 
   ```
@@ -1067,7 +1067,7 @@ PROGRAM PROG
   然后运行：
 
   ```
-  cobaltite run --dialect MF:SX4.0SP2 --rules unix.toml PROG.cbl
+  cobaltite run --dialect MF:SX-4.0-SP2 --rules unix.toml PROG.cbl
   ```
 
 - 如果文件由没有换行符的定长记录组成：去掉该词，例如 `ASSIGN TO "cust.dat"`。
@@ -1075,7 +1075,7 @@ PROGRAM PROG
 
   ```toml
   [source]
-  dialect = "MF:SX4.0SP2"
+  dialect = "MF:SX-4.0-SP2"
   rules = ["unix.toml"]
 
   [unspecified]
@@ -1091,7 +1091,7 @@ PROGRAM PROG
   或者在命令行中：
 
   ```
-  cobaltite run --dialect MF:SX4.0SP2 --rules unix.toml --unspecified UFI029=unguaranteed PROG.cbl
+  cobaltite run --dialect MF:SX-4.0-SP2 --rules unix.toml --unspecified UFI029=unguaranteed PROG.cbl
   ```
 
 ### 程序没有声明的单词
@@ -1102,14 +1102,14 @@ PROGRAM PROG
 - 2.3 Update 1、2.3 Update 2 和 6.0 打开以该单词为名的文件。如果程序针对其中之一，指定版本即可，不必修改程序。这时 `check` 和 `lint` 给出警告 `PRT004`，因为该程序在其他版本中的行为不同。
 
   ```
-  cobaltite run --dialect MF:2.3U2 PROG.cbl
+  cobaltite run --dialect MF:VC-2.3-U2 PROG.cbl
   ```
 
   或者在 `cobaltite.toml` 中：
 
   ```toml
   [source]
-  dialect = "MF:2.3U2"
+  dialect = "MF:VC-2.3-U2"
   ```
 
   ```
@@ -1119,7 +1119,7 @@ PROGRAM PROG
   对于 6.0，`run` 还要求给出存储规则，因为该版本的存储规则未知。使用该方言的规则时写 `--rules MF`，或在 `[source]` 下写 `rules = ["MF"]`：
 
   ```
-  cobaltite run --dialect MF:6.0 --rules MF PROG.cbl
+  cobaltite run --dialect MF:VC-6.0 --rules MF PROG.cbl
   ```
 
 - 在其他所有版本中，以及只写 `MF` 时，执行任何内容之前显示的消息是：
@@ -1181,7 +1181,7 @@ PROGRAM PROG
 
 编译器为没有声明的单词生成的数据项是 `PIC X(255)`，在 COBOL 3.2 和 Object COBOL 4.1 中是 `PIC X(65)`。更长的名称会被截断。对于级别 1 到 9，没有手册说明其大小。
 
-- 受影响的程序：使用 `--dialect MF:1` 到 `MF:9`，并且 `ASSIGN` 中有没有声明的单词，包括 `DYNAMIC` 之后的单词。
+- 受影响的程序：使用 `--dialect MF:LEVEL-1` 到 `MF:LEVEL-9`，并且 `ASSIGN` 中有没有声明的单词，包括 `DYNAMIC` 之后的单词。
 - 执行任何内容之前显示的消息：
 
   ```
@@ -1193,7 +1193,7 @@ PROGRAM PROG
 
   ```toml
   [source]
-  dialect = "MF:9"
+  dialect = "MF:LEVEL-9"
   rules = ["MF"]
 
   [unspecified]
@@ -1207,7 +1207,7 @@ PROGRAM PROG
   或者在命令行中：
 
   ```
-  cobaltite run --dialect MF:9 --rules MF --unspecified UFI032=unguaranteed PROG.cbl
+  cobaltite run --dialect MF:LEVEL-9 --rules MF --unspecified UFI032=unguaranteed PROG.cbl
   ```
 
 ### 还没有名称的数据项
@@ -1276,7 +1276,7 @@ cobaltite check --dialect MF --directives "DIALECT(OSVS) USE(proj)" PROG.cbl
 - 不属于该编码字符的字节是错误，错误信息给出文件名；绝不读成 U+FFFD。
 - 单引号中的文件名（如 `USE'name'`）被拒绝：查过的页面都把参数放在双引号或括号中（HRCDRHCDIR0X），没有一个接受单引号。
 - 其他用单引号括起的参数（如 `OOCTRL'-W'`）也被拒绝：在 `$SET`、指令文件以及 `cob` 的 `-C` 文本内部都一样；括住整个 `-C` 文本的引号可以接受。`cobopt` 或 `COBOPT` 中的 `-C name=value` 按 `name(value)` 读取，与 `cob` 的映射相同（Server Express 4.0 SP2 cycomp 的 6.5.1）。详情：[evidence.md](../../evidence/micro-focus.md#mf-directive-quotes)。
-- 所选级别的手册中没有的 `cobol.dir` 指令，在 2.3 Update 1 之前的 Enterprise Developer 2.1 到 2.3（`MF:2.1`、`MF:2.2`、`MF:2.2U1`、`MF:2.2U2`、`MF:2.3`，以及 16 和 17 级）和 Server Express 4.0 SP2（`MF:SX4.0SP2`）被跳过并给出提示 `PRT002`：这些编译器跳过它继续编译（HHBUCHCOMP09；cycobc 的 10.2.6.2.1）。在其他级别被拒绝；从 2.3 Update 1 起（`MF:2.3U1`、`MF:2.3U2`、`MF:18`）编译器会终止编译（ED23U1、VC23U2 以及 3.0 至 11.0 的 HHBUCHCOMP09）。错误的值以及 `cobol.dir` 所指定文件中的指令在所有级别都被拒绝。
+- 所选级别的手册中没有的 `cobol.dir` 指令，在 2.3 Update 1 之前的 Enterprise Developer 2.1 到 2.3（`MF:VC-2.1`、`MF:VC-2.2`、`MF:VC-2.2-U1`、`MF:VC-2.2-U2`、`MF:VC-2.3`，以及 16 和 17 级）和 Server Express 4.0 SP2（`MF:SX-4.0-SP2`）被跳过并给出提示 `PRT002`：这些编译器跳过它继续编译（HHBUCHCOMP09；cycobc 的 10.2.6.2.1）。在其他级别被拒绝；从 2.3 Update 1 起（`MF:VC-2.3-U1`、`MF:VC-2.3-U2`、`MF:LEVEL-18`）编译器会终止编译（ED23U1、VC23U2 以及 3.0 至 11.0 的 HHBUCHCOMP09）。错误的值以及 `cobol.dir` 所指定文件中的指令在所有级别都被拒绝。
 - 测试：`files_in_the_encoding_of_the_sources`、`names_of_files_in_single_quotes_hrcdrhcdir0x`、`equals_in_options_of_cob_cycomp` 和 `directives_of_cobol_dir_itself_hhbuchcomp09`（`directives.rs`），`rejected_directive_of_cobol_dir_hhbuchcomp09` 和 `parameters_in_apostrophes_hrcdrhcdir0x`（`mf_directives.rs`），`rejected_directive_of_cobol_dir_hhbuchcomp09`（cobaltite-semantics），`cobol_dir_by_the_encoding_hhbuchcomp09`（cobaltite-project）。
 
 **`$` 的位置。** Micro Focus 的 `$SET`、`$IF`、`$ELSE`、`$END` 或 `$DISPLAY` 行，在固定格式和可变格式中 `$` 位于第 7 列，在自由格式中位于第 1 列。方言为 `mf` 时，`$` 在其他位置的这类行被拒绝：含有它的程序不执行，分析时给出警告。详见 [evidence.md](../../evidence/micro-focus.md#mf-dollar-column)。
@@ -1327,13 +1327,13 @@ cobaltite --% check --dialect MF --directives "PROTOTYPE\"REQUIRED WARNING\"" PR
 
 `LANGLEVEL"n"`，也写作 `MFLEVEL"n"` 或 `MF"n"`，使 Micro Focus COBOL 与级别 `n` 兼容（HRCDRHCDIR4E）。旧产品的程序把后来才保留的词用作数据名时，请设置它。2.1 之前该指令只叫 `MFLEVEL` 或 `MF`。
 
-- `n` 是从 1 到该版本级别的数：`MF` 为 24，`MF:2.3` 为 18。其他值被拒绝。
+- `n` 是从 1 到该版本级别的数：`MF` 为 24，`MF:VC-2.3` 为 18。其他值被拒绝。
 - 它选择到该级别为止的保留字。`"7"` 设置 `DBCS"2"`；更高的级别设置 `DBCS"3"` 和 `DBSPACE`。到 `"7"` 为止，默认是 `NODBSPACE`。
-- 在版本级别 10 和 11（`MF:OC4.1`、`MF:SX2.2`），`"11"` 被拒绝，因为它需要 `EARLY-RELEASE`（cyadir），而后者不受支持。`MF:NE3.0` 和 `MF:NE3.1` 也拒绝它，因为没有找到其指令手册。
+- 在版本级别 10 和 11（`MF:OC-4.1`、`MF:SX-2.2`），`"11"` 被拒绝，因为它需要 `EARLY-RELEASE`（cyadir），而后者不受支持。`MF:NE-3.0` 和 `MF:NE-3.1` 也拒绝它，因为没有找到其指令手册。
 - 它必须位于第一行代码之前。更靠后的 `$SET` 中有它时被拒绝，不带级别的 `$SET MF`、`$SET NOMF`、`$SET NOMFLEVEL` 和 `$SET NOLANGLEVEL` 也一样。
-- 低于 `"15"` 时，以及有 `NOMF`（`DIALECT"ENTCOBOL"` 等主机方言会设置它）时，`INITIALIZE` 保持指针和对象引用不变。如果要把它们设为 `NULL`，从 `MF:2.1` 起请加上 `INITPTR`（GUID-71314EC2）；更早的产品没有这个指令。
-- 请写出数字：不带级别的 `MF` 位于另一个级别、`DBCS` 或 `DBSPACE` 之后时被拒绝，因为没有页面说明它设置什么。只有 `MF:OC4.1`、`MF:SX2.0` 和 `MF:SX2.2` 接受它，作为 `MF"10"`（cyadir）。
-- 到 `"10"` 为止，数据名被截为 30 个字符，但 `MF:SX2.2` 等级别 11 的产品除外。Cobaltite 不截断，所以拒绝含有更长数据名的程序，并且不执行任何内容：
+- 低于 `"15"` 时，以及有 `NOMF`（`DIALECT"ENTCOBOL"` 等主机方言会设置它）时，`INITIALIZE` 保持指针和对象引用不变。如果要把它们设为 `NULL`，从 `MF:VC-2.1` 起请加上 `INITPTR`（GUID-71314EC2）；更早的产品没有这个指令。
+- 请写出数字：不带级别的 `MF` 位于另一个级别、`DBCS` 或 `DBSPACE` 之后时被拒绝，因为没有页面说明它设置什么。只有 `MF:OC-4.1`、`MF:SX-2.0` 和 `MF:SX-2.2` 接受它，作为 `MF"10"`（cyadir）。
+- 到 `"10"` 为止，数据名被截为 30 个字符，但 `MF:SX-2.2` 等级别 11 的产品除外。Cobaltite 不截断，所以拒绝含有更长数据名的程序，并且不执行任何内容：
 
 ```cobol
       $SET LANGLEVEL"10"
@@ -1363,19 +1363,19 @@ dialect = "mf"
 directives = ['LANGLEVEL"11"']
 ```
 
-使用级别 10 及以下的产品（如 `MF:OC4.1` 和 `MF:3.2`）时，无论是否给出级别，超过 30 个字符的名称都被拒绝，因为那里一个词最多 30 个字符。上面的程序去掉 `$SET` 行后（`--rules MF` 给出存储规则，这些产品的存储规则未知）：
+使用级别 10 及以下的产品（如 `MF:OC-4.1` 和 `MF:COBOL-3.2`）时，无论是否给出级别，超过 30 个字符的名称都被拒绝，因为那里一个词最多 30 个字符。上面的程序去掉 `$SET` 行后（`--rules MF` 给出存储规则，这些产品的存储规则未知）：
 
 ```
-cobaltite run --dialect MF:OC4.1 --rules MF PROG.cbl
+cobaltite run --dialect MF:OC-4.1 --rules MF PROG.cbl
 ```
 
 ```
 not supported: the name CUSTOMER-NAME-FOR-THE-INVOICE-2, which has more than 30 characters, the most a word has in the books of the products up to level 10 (lrclan of Object COBOL 4.1)
 ```
 
-请缩短该名称，或者选择现在编译该程序的产品：`MF:SX2.2` 接受 31 个字符。
+请缩短该名称，或者选择现在编译该程序的产品：`MF:SX-2.2` 接受 31 个字符。
 
-如果手册没有说明 `INITIALIZE` 是否把指针或对象引用设为 `NULL`，则拒绝它：`MF:13` 和 `MF:14`（其手册不一致），以及级别 11 及以下的产品中的对象引用（`UDI072`，其手册没有提到）：
+如果手册没有说明 `INITIALIZE` 是否把指针或对象引用设为 `NULL`，则拒绝它：`MF:LEVEL-13` 和 `MF:LEVEL-14`（其手册不一致），以及级别 11 及以下的产品中的对象引用（`UDI072`，其手册没有提到）：
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -1391,7 +1391,7 @@ not supported: the name CUSTOMER-NAME-FOR-THE-INVOICE-2, which has more than 30 
 ```
 
 ```
-cobaltite run --dialect MF:14 --rules MF PROG.cbl
+cobaltite run --dialect MF:LEVEL-14 --rules MF PROG.cbl
 ```
 
 ```
@@ -1401,5 +1401,5 @@ not supported: INITIALIZE of P, which is or has a pointer or an object reference
 如果程序需要的正是 `NULL`，请写 `SET P TO NULL`。也可以接受该点并得到警告：`UDI071` 此时设为 `NULL`，`UDI072` 则保持对象引用不变（[手册没有确定的行为](../../unspecified-behaviour.md#已登记的点)）：
 
 ```
-cobaltite run --dialect MF:14 --rules MF --unspecified UDI071=unguaranteed PROG.cbl
+cobaltite run --dialect MF:LEVEL-14 --rules MF --unspecified UDI071=unguaranteed PROG.cbl
 ```

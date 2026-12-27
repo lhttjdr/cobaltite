@@ -271,7 +271,7 @@ fn by_value_is_no_subscript() {
     let mf = Dialect::from_name("MF").unwrap();
     let data = "01 ID1 PIC 9.\n01 ID2 PIC 9.";
     let statement = "MOVE PN1 ( BY VALUE ID1 ) TO ID2.";
-    let level22 = Dialect::from_name("MF:22").unwrap();
+    let level22 = Dialect::from_name("MF:LEVEL-22").unwrap();
     let r = parse(&program("", data, statement), level22);
     assert!(r.valid && r.warnings.is_empty(), "{:?} {:?}", r.errors, warnings(&r));
     let xml = r.to_xml(false);
@@ -280,7 +280,7 @@ fn by_value_is_no_subscript() {
     // again the English pages of 11.0 and 12.0 (level 24).
     let r = parse(&program("", data, statement), mf);
     assert!(r.valid && r.warnings.is_empty(), "{:?} {:?}", r.errors, warnings(&r));
-    let level23 = Dialect::from_name("MF:10.0").unwrap();
+    let level23 = Dialect::from_name("MF:VC-10.0").unwrap();
     for (before, dialect) in [("$SET FLAG\"ANS85\" FLAGAS\"S\"", level22), ("", level23)] {
         let r = parse(&program(before, data, statement), dialect);
         assert!(!r.valid || !r.warnings.is_empty(), "{before}: {:?}", r.tree.map(|t| t.all_text()));

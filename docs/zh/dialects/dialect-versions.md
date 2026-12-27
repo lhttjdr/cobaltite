@@ -39,16 +39,16 @@
 - `crates/cobaltite-parser/tests/dialects.rs`：测试，例如 `versions_of_compilers`。
 - 项目：`dialect` 选择记录布局，`syntax` 在严格模式的方言不同时选择严格模式的方言。
 - 版本的存储规则（T0415）：只有在已知内置存储规则在该版本成立时（`cobaltite_rules::STORAGE_CHECKED`），版本才沿用其方言的存储规则。其他版本一律被 `layout`、`run` 和 `rules` 拒绝，命令行和项目（`dialect` 加 `syntax`）都一样，消息会指明 `--rules` 或 `rules`；`check` 则继续使用该方言的规则。
-  - 已知：`MF:11.0` 和 `IBM:6.4`，即 MF.toml 和 IBM.toml 所引用手册的版本；存储相关页面与 11.0 相同的 `MF:12.0`（[注 6](compatibility-notes/README.md#note-6)）；`FUJITSU:10.2`，因为 FUJITSU.toml 依据 V10.2 的 COBOL文法書（B1WD-1361-03Z0：1.3.5、5.4.12、5.4.15；BINARY 为 2、4、8 字节，INDEX 和 POINTER 为 4 字节，SYNCHRONIZED 对齐到 2 和 4 字节）；`MF:2.1`、`MF:2.2`、`MF:2.2U1`、`MF:2.2U2`、`MF:2.3`、`MF:2.3U1`、`MF:2.3U2`（以及代表它们的级别 16 到 18），其存储相关页面与 MF.toml 一致（见下表）。
+  - 已知：`MF:VC-11.0` 和 `IBM:6.4`，即 MF.toml 和 IBM.toml 所引用手册的版本；存储相关页面与 11.0 相同的 `MF:VC-12.0`（[注 6](compatibility-notes/README.md#note-6)）；`FUJITSU:10.2`，因为 FUJITSU.toml 依据 V10.2 的 COBOL文法書（B1WD-1361-03Z0：1.3.5、5.4.12、5.4.15；BINARY 为 2、4、8 字节，INDEX 和 POINTER 为 4 字节，SYNCHRONIZED 对齐到 2 和 4 字节）；`MF:VC-2.1`、`MF:VC-2.2`、`MF:VC-2.2-U1`、`MF:VC-2.2-U2`、`MF:VC-2.3`、`MF:VC-2.3-U1`、`MF:VC-2.3-U2`（以及代表它们的级别 16 到 18），其存储相关页面与 MF.toml 一致（见下表）。
   - 未知：Micro Focus 的其他级别（2.1 之前、3.0 到 10.0）、6.4 之前的 IBM、V10.2 之后的 Fujitsu。从 4.0 起 USAGE BINARY 可指定字节数（HRLHLHPDF40Q），说明方言的布局会随版本变化。
-  - `cobaltite.toml` 中的 `dialect = "MF:2.3U2"` 等同于 `dialect = "mf"` 加 `syntax = "MF:2.3U2"`；`ibm:` 和 `fujitsu:` 同理。
+  - `cobaltite.toml` 中的 `dialect = "MF:VC-2.3-U2"` 等同于 `dialect = "mf"` 加 `syntax = "MF:VC-2.3-U2"`；`ibm:` 和 `fujitsu:` 同理。
   - 已知版本特有的差异来自 `Rules::with_syntax`，例如 Net Express 的截断表，以及到 2.2 Update 1 为止没有 `INTLEVEL"4"` 时二进制项最多 18 位（[依据](../evidence/micro-focus.md#mf-long-binaries)）。
   - 在这样的版本下，`check` 对每个文件警告一次（`check.dialect.storage-unchecked`，种类 `uncertain`），并继续使用该方言的规则。`layout` 不接受 `--project`。
   - 在这样的版本下，语言服务器和桌面应用程序不显示偏移量和长度（T0425）。名字、子句和记录的各行保留；文件有一条警告说明原因。
     - 数据项的悬停提示写 "Offset and length not shown" 并附上原因。
     - 桌面应用程序的检查器和布局表显示原因，而不是字节。
-    - 测试：`storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q`（backend）、`hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q`（语言服务器），各在 `MF:3.0` 和 `MF:11.0` 下。
-  - 索引工具读取的 `analyze` 图导出在这样的版本下也不写偏移、长度和组的大小；每个 `Program` 以 `storage_unknown` 给出原因，每个 `DataItem` 带 `unknown: ["storage-rules"]`（[图导出](../ai/graph-export/README.md#存储规则未知)，T0436）。测试：`apps/cobaltite-cli/tests/graph.rs` 的 `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q`，在 `MF:3.0` 和 `MF:11.0` 下。
+    - 测试：`storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q`（backend）、`hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q`（语言服务器），各在 `MF:VC-3.0` 和 `MF:VC-11.0` 下。
+  - 索引工具读取的 `analyze` 图导出在这样的版本下也不写偏移、长度和组的大小；每个 `Program` 以 `storage_unknown` 给出原因，每个 `DataItem` 带 `unknown: ["storage-rules"]`（[图导出](../ai/graph-export/README.md#存储规则未知)，T0436）。测试：`apps/cobaltite-cli/tests/graph.rs` 的 `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q`，在 `MF:VC-3.0` 和 `MF:VC-11.0` 下。
 
 为 T0415 核对的 Micro Focus 2.1 到 2.3 Update 2 的存储相关页面（各版本的日文 Enterprise Developer 手册，以及 Visual COBOL 2.3 Update 2）。每页在这七个版本中说法相同，且与 MF.toml 一致：
 
@@ -253,7 +253,7 @@ Visual COBOL 12.0（2026 年 10 月）没有自己的级别：
 
 Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026-12-17 核对），源程序中的 `MF"n"` 选择该表中到该级别为止的词（HRCDRHCDIR4E：级别"启用"该级别的保留字）。这些表是：
 
-- COBOL 3.2 语言参考的附录 D（HP 为 MPE/iX 5.0 的重印本），按 `changes.1` 修正，用于 COBOL 3.2（级别 10，`MF:3.2`）；
+- COBOL 3.2 语言参考的附录 D（HP 为 MPE/iX 5.0 的重印本），按 `changes.1` 修正，用于 COBOL 3.2（级别 10，`MF:COBOL-3.2`）；
 - Object COBOL 4.1（级别 10）、Net Express 3.0 和 3.1、Server Express 2.0 和 2.2 SP1（11）以及 Net Express 4.0（12）的 `lrares`；
 - Net Express 5.0、5.1 WrapPack 1 和 Server Express 4.0 SP1、SP2 和 5.0（12）的 `lhares01`；
 - Enterprise Developer 2.1，Visual COBOL 和 Enterprise Developer 2.2、2.2 Update 1、Update 2、2.3，以及 3.0 至 9.0 的 HRLHLHARES01U005 和 HRLHLHARES04；
@@ -262,8 +262,8 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026
 级别与版本：
 
 - 每个产品的级别是其表中最高的级别；2.1 至 2.3 则按 2.2 Update 2 的 `MFLEVEL` 页面，它是第一个列出级别 13 至 18 的：16 为 "Visual COBOL R3 or later; Enterprise Developer 2.0"，17 为 2.2 Update 1，18 为 2.2 Update 2（默认 `MF"18"`），所以 2.1 和 2.2 为 16；更早的 2.1、2.2 和 2.2 Update 1 的页面只列出 1 至 12。
-- 同一级别中表不同的产品是不同的版本（`MF:NE3.0`、`MF:NE3.1`）。
-- 有产品的级别代表其中最新的产品：`MF:10` 即 `MF:OC4.1`，`MF:11` 即 `MF:SX2.2`，`MF:12` 即 `MF:NE5.1`，`MF:16` 即 `MF:2.2`，`MF:17` 即 `MF:2.2U1`，`MF:18` 即 `MF:2.3U2`，`MF:19` 即 `MF:4.0`，`MF:20` 即 `MF:5.0`，`MF:21` 即 `MF:7.0`，`MF:22` 即 `MF:9.0`，`MF:23` 即 `MF:10.0`，`MF:24` 即默认的 `MF:12.0`（12.0 没有新增级别；11.0 是 `MF:11.0`）。
+- 同一级别中表不同的产品是不同的版本（`MF:NE-3.0`、`MF:NE-3.1`）。
+- 有产品的级别代表其中最新的产品：`MF:LEVEL-10` 即 `MF:OC-4.1`，`MF:LEVEL-11` 即 `MF:SX-2.2`，`MF:LEVEL-12` 即 `MF:NE-5.1`，`MF:LEVEL-16` 即 `MF:VC-2.2`，`MF:LEVEL-17` 即 `MF:VC-2.2-U1`，`MF:LEVEL-18` 即 `MF:VC-2.3-U2`，`MF:LEVEL-19` 即 `MF:VC-4.0`，`MF:LEVEL-20` 即 `MF:VC-5.0`，`MF:LEVEL-21` 即 `MF:VC-7.0`，`MF:LEVEL-22` 即 `MF:VC-9.0`，`MF:LEVEL-23` 即 `MF:VC-10.0`，`MF:LEVEL-24` 即默认的 `MF:VC-12.0`（12.0 没有新增级别；11.0 是 `MF:VC-11.0`）。
 - 级别 1 至 9 取 HP MPE/iX 5.0 版 COBOL for UNIX 的语言参考附录 D 的表，13 至 15 取 Net Express 5.0 的表加上在 14 和 15 新增的词（见下），因为找不到它们的产品的表。
 - 高于版本级别的级别被拒绝，因为没有手册说明它在那里的作用。
 
@@ -279,7 +279,7 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026
 - 级别 16 至 18：2.1、2.2 和 2.2 Update 1 的表相同；2.2 Update 2 和 2.3 的主表相同，其上下文相关词表用 `ELEMENT`、`NAME` 和 `NONNUMERIC` 代替了 `ATTRIBUTE`，所以 `NAME` 不再保留。它们的级别到 `MF15` 为止，`MF15` 增加了 `OBJECT-REFERENCE`。
 - 2.3 Update 1 和 2：它们的主表（`ED23U1` 和 `VC23U2` 的 HRLHLHARES01U005，两者相同）是 3.0 的表去掉 3.0 在 19 保留的 `ALLOCATE`、`FREE`、`JSON` 和 `END-JSON`，上下文相关词表与 2.3 相同；所以到 18 为止它们采用 3.0 的表。与 2.3 不同，它们在 13 保留 `JOINING`，在 14 保留 `BIT`、`BOOLEAN` 和 `GROUP-USAGE`，在 17 保留 `DATE-AND-TIME`，在 18 保留 `ATTRIBUTE`，不保留 `TRANSACTION`。
 - 2.3 Update 1 和 2 的指令也与 2.3 不同（amc 上 `ED23`、`ED23U1` 和 `VC23U2` 的页面；`ED23U2/html/` 返回 404，因为该版本按 IDE 分目录）：
-  - `DBSPACE"MIXED"` 从 2.3 Update 1 起才有（HRCDRHCDIR2J）；`MF:2.3` 及以前拒绝。
+  - `DBSPACE"MIXED"` 从 2.3 Update 1 起才有（HRCDRHCDIR2J）；`MF:VC-2.3` 及以前拒绝。
   - `$SET DBSPACE` 和 `NODBSPACE` 到 2.3 为止可写在任何位置（“$SET: 任意”），从 2.3 Update 1 起是 Initial（“初期”，HRCDRHCDIR2J）；见 compatibility/options.md 的“报表页和 Initial 指令”。
   - `CHECKREFMOD` 在 2.3 中没有限制，从 2.3 Update 1 到 5.0 只用于托管 COBOL，从 6.0 起只用于 JVM COBOL（GUID-874F9C72、HRCDRHCDIR0D）；各级别都拒绝，理由按其产品给出；到 2.3 为止，页面没有说检查失败时怎样，这是 unspecified-behaviour.md 的 `UDI008` 点。
   - `NATIONAL`、`COMMAND-LINE-LINKAGE` 和 `EBC-COL-SEQ` 从 2.3 Update 2 起才有（其指令列表 HRCDRHCDIR0W）。
@@ -331,7 +331,7 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026
   - 10.0 增加 `VALIDATING`（16）、`CONSTANT`、`LOC` 和 `UTF-8`（21）、`BOOL` 和 `BYTE-LENGTH`（22）以及 `CODEPAGE`（23）；
   - 11.0 增加 `CONDITION-VALUE` 和 `IGNORING`（24）；
   - 12.0 的表与 11.0 相同。
-- 3.0 起的表把一些词追溯到其产品并未保留它们的级别：3.0 给 `JOINING`、`DISJOINING`、`PREFIXING` 和 `SUFFIXING` 级别 13，`BIT`、`BOOLEAN` 和 `GROUP-USAGE` 14，XML 的词 16，`DATE-AND-TIME` 和 `DAY-AND-TIME` 17，`ATTRIBUTE` 18；所以在 11.0 下 `MF"13"` 保留 `JOINING`，而 `MF:2.3` 从不保留。
+- 3.0 起的表把一些词追溯到其产品并未保留它们的级别：3.0 给 `JOINING`、`DISJOINING`、`PREFIXING` 和 `SUFFIXING` 级别 13，`BIT`、`BOOLEAN` 和 `GROUP-USAGE` 14，XML 的词 16，`DATE-AND-TIME` 和 `DAY-AND-TIME` 17，`ATTRIBUTE` 18；所以在 11.0 下 `MF"13"` 保留 `JOINING`，而 `MF:VC-2.3` 从不保留。
 
 <a id="japanese-manuals-of-micro-focus"></a>
 
@@ -368,7 +368,7 @@ Visual COBOL 和 Enterprise Developer 2.1 到 11.0 的日文手册来自一个�
 
 #### COBOL 3.2 和 3.2J
 
-Micro Focus COBOL 3.2 是 1994 年的 UNIX 编译器，级别 10。“3.2J”沿用 Micro Focus 日本对日文版的命名方式，如“V3.1J for UNIX”。没有找到日文版的手册。Cobaltite 把它作为版本 `MF:3.2`（[见下](#mf-3-2-version)）；`MF:10` 仍是该级别最新的产品 Object COBOL 4.1（`MF:OC4.1`）。
+Micro Focus COBOL 3.2 是 1994 年的 UNIX 编译器，级别 10。“3.2J”沿用 Micro Focus 日本对日文版的命名方式，如“V3.1J for UNIX”。没有找到日文版的手册。Cobaltite 把它作为版本 `MF:COBOL-3.2`（[见下](#mf-3-2-version)）；`MF:LEVEL-10` 仍是该级别最新的产品 Object COBOL 4.1（`MF:OC-4.1`）。
 
 - Solaris 2.3（SunOS 5.3）SPARC 版 Micro Focus COBOL V3.2.20 的发行说明（`main.1`，typewritten.org）列出了 3.2 的印刷手册，其中有 Language Reference（Issue 14，1994 年 4 月）、Language Reference - Additional Topics（Issue 2，1994 年 4 月）和 COBOL System Reference（Issue 2，1994 年 4 月）。
 - HP 为 MPE/iX 5.0 重印的语言参考写着“Issue 14 April 1994”（`language-reference-2.htm`）。因此它就是 3.2 的语言参考，其附录 D 就是 3.2 的保留字表（`MPE5.0`）。
@@ -384,13 +384,13 @@ Micro Focus COBOL 3.2 是 1994 年的 UNIX 编译器，级别 10。“3.2J”沿
 
 <a id="mf-3-2-version"></a>
 
-`MF:3.2` 是级别 10，用附录 D 的表，并按 3.2 的发行说明修正（`words/mf/3.2.txt`）。所以它保留 `TYPEDEF`，但不保留 `MF:OC4.1` 保留的 `MODIFIED` 和 `COMP-6`。
+`MF:COBOL-3.2` 是级别 10，用附录 D 的表，并按 3.2 的发行说明修正（`words/mf/3.2.txt`）。所以它保留 `TYPEDEF`，但不保留 `MF:OC-4.1` 保留的 `MODIFIED` 和 `COMP-6`。
 
 - 级别 10：MF(10) 是“9 plus additional features in Micro Focus COBOL Version 3.2”（附录 D，`language-reference-81.htm`），并且“The default setting of the MF directive is now MF(10)”（`changes.1`，“Compatibility issues in release V3.2”）。
 - 附录 D 有第十一栏，在 HP 的重印本中没有栏名，用 `ER` 标出早期发布（early release）的词：`AS`、`COMP-6`、`COMPUTATIONAL-6`、`TYPEDEF` 和面向对象的词。在 MF 栏中，`INVOKED` 为 `MFER`，`SELFCLASS` 为 `MFOO`（`language-reference-81.htm` 至 `-83.htm`）。
 - `TYPEDEF` 自级别 10 起保留：`changes.1` 把它与 `REPEATED`、`OMITTED` 一起列为 MF(10) 的新词。`REPEATED` 在附录 D 中也是 MF10；`OMITTED` 本来就是 1974 和 1985 年标准的词。
 - 有 `MFOO` 时，保留 `changes.1` 列出的十四个词：`SELF`、`SELFCLASS`、`OOSTACKPTR`、`SUPER`、`FACTORY`、`METHOD`、`OBJECT`、`INHERITING`、`OBJECT-STORAGE`、`PRIVATE`、`PUBLIC`、`INVOKE`、`END-INVOKE` 和 `INVOKED`。Object COBOL 4.1 在 MF-OO 下保留的 `AS` 和 `CLASS-OBJECT` 不在其中。
-- 不保留：`MODIFIED`（不在附录 D 中；Object COBOL 4.1 中为 MF7），以及 `COMP-6` 和 `COMPUTATIONAL-6`（`ER`）。`changes.1` 中 3.0 的说明写道，COMP-6 需要指令 `COMP-6` 和 `ADDRSV(COMP-6)`；在这里用 `ADDRSV"COMP-6"` 也会保留它。没有它时，严格模式在 `MF:3.2` 下报告 `USAGE COMP-6`，因为只有这个词保留时才有该语法；`words/mf/3.2.txt` 中标为 `ER` 的词都是如此。
+- 不保留：`MODIFIED`（不在附录 D 中；Object COBOL 4.1 中为 MF7），以及 `COMP-6` 和 `COMPUTATIONAL-6`（`ER`）。`changes.1` 中 3.0 的说明写道，COMP-6 需要指令 `COMP-6` 和 `ADDRSV(COMP-6)`；在这里用 `ADDRSV"COMP-6"` 也会保留它。没有它时，严格模式在 `MF:COBOL-3.2` 下报告 `USAGE COMP-6`，因为只有这个词保留时才有该语法；`words/mf/3.2.txt` 中标为 `ER` 的词都是如此。
 - 运行时参数 `lock_mode` 的新默认值 2 在这里不改变任何东西：Cobaltite 接受任何 `lock_mode`，它只决定为其他进程在文件中如何加锁（HRRTRHRTCF0C）。
 - 测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `micro_focus_3_2_changes_1_and_mpe_appendix_d`。
 
@@ -491,7 +491,7 @@ Pro\*COBOL 在这里不增加词，因此不拒绝它的关键字：
 | 2002 | 811 | 485 | 243 | 48 |
 | 2014 | 862 | 476 | 195 | 54 |
 
-COBOL 85 的 NIST 测试套件的 510 个文件在严格模式下：使用 `ISO:1985` 时只报告占位符（`XXXXX`），使用 `IBM:4.2` 时还报告通信功能，使用 `FUJITSU:10.2` 和 `MF:12` 时什么也不报告。
+COBOL 85 的 NIST 测试套件的 510 个文件在严格模式下：使用 `ISO:1985` 时只报告占位符（`XXXXX`），使用 `IBM:4.2` 时还报告通信功能，使用 `FUJITSU:10.2` 和 `MF:LEVEL-12` 时什么也不报告。
 
 510 个文件中有 18 个未被完整解析，没有一个是因为缺少语法：
 

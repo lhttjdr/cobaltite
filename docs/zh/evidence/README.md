@@ -1020,7 +1020,7 @@ N 为数字项、Z 为字母数字项时，`IF (N) = Z` 和 `EVALUATE (N) WHEN Z
 - NCHAR 项目（NCHAR"1"、NCHAR"2"）与 DBCS 项目：字符数。章节规则 "for all purposes" 和白皮书 074 都指向字符数。字节数只靠借术语表把 "alphanumeric character positions" 读成字节，没有任何页面对这些字类说是字节。
 - NCHAR 字面量（NCHAR 下引号括起的 DBCS 字符、NCHAR 下的 N"..."）与 DBCS 字面量（G"..."、DBCS 下的 N"..."）：在所有级别都没有定论。LENGTH 只提到 alphanumeric 与 national 字面量；字面量各章只说可以用在哪里；VALUE 规则拿字面量与按字符计的 PICTURE 大小比较；白皮书 074 只量过 alphanumeric 字面量。应作为拒绝的未规定点。
 - 不在 NCHAR 下、引号括起的 DBCS 字符是混合字面量，属于 alphanumeric：字节数（HRLHLHPDF70O；白皮书 074，SJIS 下为 10）。
-- COBOL 3.2（`MF:3.2`）：DBCS 项目或字面量的 LENGTH 拒绝（"It must not be DBCS"）。NCHAR 项目："character positions" 加上该章的 "2-byte character position"，读作字符数。
+- COBOL 3.2（`MF:COBOL-3.2`）：DBCS 项目或字面量的 LENGTH 拒绝（"It must not be DBCS"）。NCHAR 项目："character positions" 加上该章的 "2-byte character position"，读作字符数。
 
 未找到结果的搜索（2026-12-25）：
 

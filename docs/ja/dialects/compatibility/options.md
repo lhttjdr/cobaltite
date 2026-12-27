@@ -238,7 +238,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - `run` は、引数の少ない `CALL` を起きたときに拒否します。ページはそのとき `PARAMCOUNTCHECK` を求めているためです。
   - `LINKAGE SECTION` のある主プログラムも `PARAMCOUNTCHECK` を必要とします。`run` は、`USING` のパラメーターが記憶域を得られない場合に限り、実行の開始前に拒否します。`COMMAND-LINE-LINKAGE` や記述の `parm` と `parameters` が与えるパラメーター、`USING` のない `LINKAGE SECTION`、実行が EIB と COMMAREA を与える CICS のプログラムはそのまま実行します。
   - Java とコンパイルしたプログラムは引数の数を調べないので、`NOPARAMCOUNTCHECK` でパラメーターのあるプログラムは変換時に拒否します（コンパイルしたプログラムでは CICS のプログラムも）。
-- `NOPRESERVECASE`（HRCDRHCDIRC9；ED 2.1 HRLHLHPDFC0G）：`XML GENERATE` が書くデータ名は「COBOL が通常行うように」大文字になります。`NAME OF` が与える名前は書いたとおりです。`$SET` ではどこにでも書けますが、ここではプログラムの間だけです。2.3 まではこれが既定値なので（2.1 ～ 2.3 の HRCDRHCDIRC9。`MF:16`、`MF:17`）、そこでは `PRESERVECASE` を与えない限り `AS` のない `PROPERTY` を拒否します。2.3 Update 1 からは `PRESERVECASE` が既定値です（テスト `preservecase_default_until_2_3_hrcdrhcdirc9`）。
+- `NOPRESERVECASE`（HRCDRHCDIRC9；ED 2.1 HRLHLHPDFC0G）：`XML GENERATE` が書くデータ名は「COBOL が通常行うように」大文字になります。`NAME OF` が与える名前は書いたとおりです。`$SET` ではどこにでも書けますが、ここではプログラムの間だけです。2.3 まではこれが既定値なので（2.1 ～ 2.3 の HRCDRHCDIRC9。`MF:LEVEL-16`、`MF:LEVEL-17`）、そこでは `PRESERVECASE` を与えない限り `AS` のない `PROPERTY` を拒否します。2.3 Update 1 からは `PRESERVECASE` が既定値です（テスト `preservecase_default_until_2_3_hrcdrhcdirc9`）。
   - これがあると `JSON GENERATE` は拒否します。ページは `XML GENERATE` しか挙げていないためです。
   - これがあると `AS` のない `PROPERTY` は拒否します。ページはそのときプロパティの外部名を大文字にしますが、ここではそうしないためです。`AS` があれば定数が外部名を与えるので（GUID-AD6B1202）、受け付けます。
 - プログラムの中の `LITVAL-SIZE`（「$SET：任意」、HRCDRHCDIR47）は、そのページを理由に拒否します。ここではプログラムの設定はその前の設定だからです。プログラムの間では受け付けます。
@@ -283,14 +283,14 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - 「$SET: 任意」の指令はどこでも書けます（`KEYCHECK`、HRCDRHCDIR3Z）。
   - `DBSPACE` と `NODBSPACE` はバージョンによります（T0398 から）。ページは 2.1 から 2.3 では「$SET: 任意」、2.3 Update 1 から 4.0 では「初期」、5.0 からは「最初の行」です（各版の HRCDRHCDIR2J）。
     - 古いマニュアルもどこにでも書けるとしています：Object COBOL 4.1（レベル 10）と Server Express 2.2 SP1（レベル 11）の cyadir は「$SET: Any」、Server Express 4.0 SP2（レベル 12）の cyadir は「$SET 任意の行」です。レベル 13 から 15 は 12 と 16 に共通するものとします。
-    - `MF:2.1` から `MF:2.3` と 17 以下のレベルでは、プログラムの間でもプログラムの中でも受け付けます（T0403 から）。
+    - `MF:VC-2.1` から `MF:VC-2.3` と 17 以下のレベルでは、プログラムの間でもプログラムの中でも受け付けます（T0403 から）。
     - プログラムの中では、その `$SET` 以降のコンパイルで有効になります（Enterprise Developer 2.3 の HHBUCHCOMP08）。後のデータ記述の `VALUE` と後の文は、その設定の DBCS 空白を `SPACE` と埋め字に使います。`$SET` より前のものは前の設定のままです。
       - 外側のプログラムの GLOBAL 項目を入れ子のプログラムで使うと、それを使う文の設定になります。
       - DBCS 項目のレベル 88 は、その記述項と使う文とで DBSPACE が違えば、条件でも `SET ... TO TRUE` でも拒否します。その値の DBCS 空白が記述項のものか文のものかを述べたページはありません。これは点 `UNC019` です（[unspecified-behaviour.md](../../unspecified-behaviour.md)）。`unguaranteed` は文の DBCS 空白を使い、警告を出します。
       - `B` のある `NCHAR` 編集項目は、後の `$SET` の後でも、`NODBSPACE` の文ごとに拒否したままです。
       - テスト：cobaltite-interp の micro_focus_dbcs.rs の `dbspace_later_set_hhbuchcomp08`、`dbspace_later_set_move_to_alphanumeric_hhbuchcomp08`、`dbspace_later_set_convspace_hhbuchcomp08`、`dbspace_later_set_nchar_edited_b_refused_hhbuchcomp08`、`dbspace_later_set_nested_global_hhbuchcomp08`、`dbspace_later_set_level_88_hhbuchcomp08`。コンパイル：`dbspace-later-set-mf.cbl` と `dbspace-later-set-nested-mf.cbl`。
       - Java には DBCS 項目がなく、どの場合も拒否します。
-    - `MF:2.3U1` 以降と、2.3 Update 2 を表す `MF:18` では、COBOL のコードの第 1 行目より後にあれば、ページの文言とともに拒否します。
+    - `MF:VC-2.3-U1` 以降と、2.3 Update 2 を表す `MF:LEVEL-18` では、COBOL のコードの第 1 行目より後にあれば、ページの文言とともに拒否します。
     - テスト：options.rs の `micro_focus_dbspace_set_anywhere_until_2_3_hrcdrhcdir2j`。
   - `$SET` の `ARITHMETIC` はバージョンによります。ページがそこでの指定を認めない版では、式の計算方法を変える値をどの `$SET` でも拒否します。`--directives` で指定してください。何も変えない値（既定の `"MF"` など）は、警告 `PRT003` を出して受け付けます。
 
@@ -456,7 +456,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 
 ## Micro Focus の各レベルの指令
 
-Micro Focus のあるレベルにどの指令があるかは、その手引きから取ります。あるレベルには、その製品のどれかにあるものがあるとします。24 より下の `--dialect MF:n` では、`$SET` やソースの外から直接与えた指令がそのレベルの手引きになければ拒否し、理由にその手引きを書きます。すべての手引きにあるわけではない指令は 212 あります（`crates/cobaltite-rules/src/options.rs` の `MF_LEVELS`）。たとえば 6.0（レベル 21）からの `DPC-IN-DATA`、レベル 12 までのどの手引きにもない `INITPTR`、`ACU`、`RTNCODE-TYPE` です。`MF` と `MFLEVEL` は `LANGLEVEL` の旧名で、今も使えます。
+Micro Focus のあるレベルにどの指令があるかは、その手引きから取ります。あるレベルには、その製品のどれかにあるものがあるとします。24 より下の `--dialect MF:LEVEL-n` では、`$SET` やソースの外から直接与えた指令がそのレベルの手引きになければ拒否し、理由にその手引きを書きます。すべての手引きにあるわけではない指令は 212 あります（`crates/cobaltite-rules/src/options.rs` の `MF_LEVELS`）。たとえば 6.0（レベル 21）からの `DPC-IN-DATA`、レベル 12 までのどの手引きにもない `INITPTR`、`ACU`、`RTNCODE-TYPE` です。`MF` と `MFLEVEL` は `LANGLEVEL` の旧名で、今も使えます。
 
 `LANGLEVEL`（Visual COBOL 11.0 の HRCDRHCDIR4E）は各レベルの製品を挙げています：
 
@@ -532,7 +532,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
 
 `SOURCE-ENCODING`（GUID-8D8BB85B）と `RUNTIME-ENCODING`（GUID-12D27CD2）：ソースはプロジェクトまたは `--encoding` の指定どおりに、UTF-8 のバイト順マークを持つファイルは UTF-8 で読みますが（[input.md](../../using/input/README.md#byte-order-mark)）、英数字データはこれらの指令によるソースのエンコーディングで符号化します：
 
-- 既定は `ANSI`（2.1 ～ 2.3 Update 1、`MF:16`、`MF:17` では `OEM`：それらの版の GUID-8D8BB85B。テスト `source_encoding_default_until_2_3_update_1_guid_8d8bb85b`）、バイト順マークがあれば UTF です（読み込み時に取り除くため、`run` などのコマンドはファイルを見て確かめます。言語サーバは分かりません）。`RUNTIME-ENCODING` があればその値で、どの UTF も UTF-8 になります。
+- 既定は `ANSI`（2.1 ～ 2.3 Update 1、`MF:LEVEL-16`、`MF:LEVEL-17` では `OEM`：それらの版の GUID-8D8BB85B。テスト `source_encoding_default_until_2_3_update_1_guid_8d8bb85b`）、バイト順マークがあれば UTF です（読み込み時に取り除くため、`run` などのコマンドはファイルを見て確かめます。言語サーバは分かりません）。`RUNTIME-ENCODING` があればその値で、どの UTF も UTF-8 になります。
 - 両者が同じなら、リテラルのバイトはファイルのバイトそのままです。
 - 異なるとき、またはソースのエンコーディングが分からないときは、英数字リテラルの ASCII 以外の文字を拒否します。変換に関わるシステムのコードページ `ANSI` と `OEM` がここでは分からないためです。ASCII はどれでも同じです。
 - `SOURCE-ENCODING` は `ANSI`、`OEM`、`UTF8`、`UTF16` を受け付け、`$SET` にあれば拒否します（そのページが認めていないため）。`RUNTIME-ENCODING` は `ANSI`、`OEM`、`UTF8` を受け付け、最初のプログラムより前に書きます。

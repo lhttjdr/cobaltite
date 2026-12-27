@@ -26,7 +26,7 @@ fn ran_as(sources: &[String], syntax: &str, levels: &[&str]) -> Ran {
 }
 
 fn ran_by(source: &str, levels: &[&str]) -> Ran {
-    ran_as(&[source.to_string()], "MF:2.3U2", levels)
+    ran_as(&[source.to_string()], "MF:VC-2.3-U2", levels)
 }
 
 /// What the program displays, which has to end well.
@@ -220,7 +220,7 @@ fn directives_which_lock_hrcdrhcdir1f_hrcdrhcdir36_hrcdrhcdir5r() {
     for of in BOTH {
         for head in ["$SET AUTOLOCK", "$SET FILESHARE", "$SET RM\"ANSI\" NORETRYLOCK"] {
             // With RM a file cannot have FILE STATUS up to level 18.
-            let syntax = if head.contains("RM") { "MF:19" } else { "MF:2.3U2" };
+            let syntax = if head.contains("RM") { "MF:LEVEL-19" } else { "MF:VC-2.3-U2" };
             for (procedure, expected) in [
                 ("<F1> READ F <G1> READ G ~ <G2> READ G ~", "9/068 00"),
                 ("<F1> READ F WITH NO LOCK <G1> READ G ~", "00"),
@@ -279,8 +279,8 @@ fn reads_which_would_wait_for_ever_hrlhlhpdfb03_hrcdrhcdir5p() {
 /// (HRLHLHDRMF01U923), so all three are there only from level 19 on.
 #[test]
 fn retrylock_by_version_hrcdrhcdir5p() {
-    let new = ["MF:2.3U1", "MF:2.3U2", "MF:19"];
-    let old = ["MF:SX5.0", "MF:2.3"];
+    let new = ["MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:LEVEL-19"];
+    let old = ["MF:SX-5.0", "MF:VC-2.3"];
     // FILE STATUS of G, what a USE is for, and whether the READ waits in the new versions, there with RM, and in the old ones with and without RM.
     let cases = [
         (true, None, [true, true, true]),
@@ -307,7 +307,7 @@ fn retrylock_by_version_hrcdrhcdir5p() {
             let of_new = new.map(|v| (v, waits[usize::from(is_rm)]));
             for (syntax, waits) in of_new.into_iter().chain(old.map(|v| (v, waits[2]))) {
                 // FILE STATUS with RM is refused there, which the test `rm` of micro_focus.rs checks.
-                if is_rm && has_status && syntax != "MF:19" {
+                if is_rm && has_status && syntax != "MF:LEVEL-19" {
                     continue;
                 }
                 // For which files a USE for a mode is after CLOSE is a point of its own.
@@ -400,7 +400,7 @@ fn two_hard_links_are_refused_hrlhlhcpro01u019_hrlhlhpdfa07() {
             let dir = folder();
             let run = |procedure: &str| {
                 let source = program(of, "", AUTOMATIC, AUTOMATIC, procedure).replace("SELECT G ASSIGN TO '@/there'", "SELECT G ASSIGN TO '@/hard'");
-                ran_in(&dir, &[source], "MF:2.3U2", &[])
+                ran_in(&dir, &[source], "MF:VC-2.3-U2", &[])
             };
             assert_eq!(run(MADE).ended, None);
             std::fs::hard_link(dir.join("there"), dir.join("hard")).unwrap();
@@ -461,11 +461,11 @@ fn an_indexed_file_changed_meanwhile_is_refused_hrlhlhcpro01u019_hrlhlhpdfa07() 
 #[test]
 fn versions_which_see_the_locks_hrflrhexfh1w() {
     let source = opened(Of::Indexed, AUTOMATIC, AUTOMATIC, "<F1> READ F <G1> READ G ~");
-    for syntax in ["MF", "MF:SX5.0", "MF:2.1", "MF:2.3", "MF:2.3U2", "MF:3.0", "MF:12.0"] {
+    for syntax in ["MF", "MF:SX-5.0", "MF:VC-2.1", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:VC-3.0", "MF:VC-12.0"] {
         let r = ran_as(&[source.clone()], syntax, &[]);
         assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "9/068"), "{syntax}");
     }
-    for syntax in ["MF:NE3.0", "MF:NE4.0", "MF:NE5.1", "MF:SX2.0", "MF:SX4.0SP2", "MF:11", "MF:12"] {
+    for syntax in ["MF:NE-3.0", "MF:NE-4.0", "MF:NE-5.1", "MF:SX-2.0", "MF:SX-4.0-SP2", "MF:LEVEL-11", "MF:LEVEL-12"] {
         let r = ran_as(&[source.clone()], syntax, &[]);
         let text = r.ended.unwrap_or_else(|| panic!("{syntax} ended well: {}", r.out));
         assert!(text.starts_with("not supported: OPEN I-O of the file G (") && text.ends_with("with locks for each record, which are not done here"), "{syntax}: {text}");
@@ -479,14 +479,14 @@ fn two_programs_hrrtrhrtcf0s_hrlhlhpdf409() {
     for of in BOTH {
         let sub = |name: &str, procedure: &str| program(of, "", AUTOMATIC, AUTOMATIC, procedure).replace("PROGRAM-ID. T.", &format!("PROGRAM-ID. {name}.")).replace("STOP RUN", "GOBACK");
         let main = program(of, "", AUTOMATIC, AUTOMATIC, &format!("{MADE} CALL 'U' OPEN I-O G <G1> READ G ~ <G2> READ G ~ CANCEL 'U' <G1> READ G ~"));
-        let r = ran_as(&[main, sub("U", "OPEN I-O F <F1> READ F")], "MF:2.3U2", &[]);
+        let r = ran_as(&[main, sub("U", "OPEN I-O F <F1> READ F")], "MF:VC-2.3-U2", &[]);
         assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "9/068 00 00"), "{of:?}");
     }
     // Indexed, as the RELATIVE KEY of an EXTERNAL file has to be EXTERNAL too.
     let external = |source: String| source.replace("FD F.", "FD F IS EXTERNAL.");
     let main = external(program(Of::Indexed, "", AUTOMATIC, AUTOMATIC, &format!("{MADE} OPEN I-O F OPEN I-O G CALL 'U' <G1> READ G ~ UNLOCK F <G1> READ G ~")));
     let sub = external(program(Of::Indexed, "", AUTOMATIC, AUTOMATIC, "<F1> READ F")).replace("PROGRAM-ID. T.", "PROGRAM-ID. U.").replace("STOP RUN", "GOBACK");
-    let r = ran_as(&[main, sub], "MF:2.3U2", &[]);
+    let r = ran_as(&[main, sub], "MF:VC-2.3-U2", &[]);
     assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "9/068 00"));
 }
 
@@ -498,7 +498,7 @@ fn external_file_locked_in_two_ways_hrlhlhpdf409_hrlhlhpdf209() {
     let two = |procedure: &str, other: &str| {
         let main = external(program(Of::Indexed, "", AUTOMATIC, AUTOMATIC, &format!("{MADE} {procedure}")));
         let sub = external(program(Of::Indexed, "", other, AUTOMATIC, "CONTINUE")).replace("PROGRAM-ID. T.", "PROGRAM-ID. U.").replace("STOP RUN", "GOBACK");
-        ran_as(&[main, sub], "MF:2.3U2", &[])
+        ran_as(&[main, sub], "MF:VC-2.3-U2", &[])
     };
     for other in [MANUAL, AUTOMATIC_MANY] {
         for (procedure, start) in [
@@ -777,10 +777,10 @@ fn read_previous_of_an_external_file_ufi038_hrlhlhpdfb03() {
     let second = format!("{}{}", &second[..made], &second[made + second[made..].find('\n').unwrap() + 1..]);
     let start = "not supported: READ NEXT of the file F after READ PREVIOUS found no record before the first one";
     let sources = [first, second];
-    let r = ran_as(&sources, "MF:2.3U2", &[]);
+    let r = ran_as(&sources, "MF:VC-2.3-U2", &[]);
     let text = r.ended.unwrap_or_else(|| panic!("ended well: {}", r.out));
     assert!(text.starts_with(start) && text.contains("(UFI038 ") && r.out == "END 10", "{text}: {}", r.out);
-    let r = ran_as(&sources, "MF:2.3U2", &["UFI038=unguaranteed"]);
+    let r = ran_as(&sources, "MF:VC-2.3-U2", &["UFI038=unguaranteed"]);
     assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "END 10 01c 00"));
 }
 
@@ -909,7 +909,7 @@ fn what_frees_a_lock_of_a_sequential_file_bkfhfhshafs008_bkfhfhshafs011_hrlhlhpd
 fn directives_and_a_sequential_file_hrcdrhcdir1f_hrcdrhcdir2n_hrcdrhcdir5r_hrcdrhcdir5p() {
     let of = Of::Sequential;
     for head in ["$SET AUTOLOCK", "$SET FILESHARE", "$SET RM\"ANSI\" NORETRYLOCK"] {
-        let syntax = if head.contains("RM") { "MF:19" } else { "MF:2.3U2" };
+        let syntax = if head.contains("RM") { "MF:LEVEL-19" } else { "MF:VC-2.3-U2" };
         let r = ran_as(&[directed(of, head, "", "", "READ F READ G ~ READ F READ G ~")], syntax, &[]);
         assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "9/068 00"), "{head}");
     }
@@ -988,13 +988,13 @@ fn two_programs_and_a_sequential_file_hrrtrhrtcf0s_hrlhlhpdf409_hrlhlhpdf611() {
     let of = Of::Sequential;
     let sub = |source: String| source.replace("PROGRAM-ID. T.", "PROGRAM-ID. U.").replace("STOP RUN", "GOBACK");
     let main = program(of, "", AUTOMATIC, AUTOMATIC, &format!("{MADE} CALL 'U' OPEN I-O G READ G ~ CANCEL 'U' READ G ~"));
-    let r = ran_as(&[main, sub(program(of, "", AUTOMATIC, AUTOMATIC, "OPEN I-O F READ F"))], "MF:2.3U2", &[]);
+    let r = ran_as(&[main, sub(program(of, "", AUTOMATIC, AUTOMATIC, "OPEN I-O F READ F"))], "MF:VC-2.3-U2", &[]);
     assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "9/068 00"));
 
     let external = |source: String| source.replace("FD F.", "FD F IS EXTERNAL.");
     let two = |procedure: &str, other: &str| {
         let main = external(program(of, "", AUTOMATIC, AUTOMATIC, &format!("{MADE} {procedure}")));
-        ran_as(&[main, sub(external(program(of, "", other, AUTOMATIC, "CONTINUE")))], "MF:2.3U2", &[])
+        ran_as(&[main, sub(external(program(of, "", other, AUTOMATIC, "CONTINUE")))], "MF:VC-2.3-U2", &[])
     };
     for (procedure, start) in [("CALL 'U' OPEN I-O F ~ OPEN I-O G ~", "not supported: OPEN I-O of the file G ("), ("OPEN I-O F OPEN I-O G ~ CALL 'U' ~", "not supported: the file F (")] {
         let r = two(procedure, MANUAL);
@@ -1028,7 +1028,7 @@ fn sequential_files_which_need_no_locks_hrlhlhpdfa07_hrlhlhpdf611_hrflrhexfh1w()
     let r = sorts("EXTEND");
     assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "OPEN 03six"));
 
-    for syntax in ["MF:NE3.0", "MF:SX4.0SP2"] {
+    for syntax in ["MF:NE-3.0", "MF:SX-4.0-SP2"] {
         let two = |mode: &str| ran_as(&[program(Of::Sequential, "", AUTOMATIC, AUTOMATIC, &format!("{MADE} OPEN {mode} F ~ OPEN {mode} G ~"))], syntax, &[]);
         let r = two("I-O");
         let text = r.ended.unwrap_or_else(|| panic!("{syntax} ended well: {}", r.out));
@@ -1080,7 +1080,7 @@ fn the_example_of_the_guide_hrlhlhpdf209_bkfhfhshafs012() {
         refusal(&opened(Of::Indexed, AUTOMATIC, MANUAL, "<F1> READ F UNLOCK G <G1> READ G")),
         refusal(&program(Of::Indexed, "", "SHARING WITH READ ONLY", "SHARING WITH ALL OTHER", &format!("{MADE} OPEN I-O F OPEN INPUT G"))),
         refusal(&opened(Of::Relative, AUTOMATIC, MANUAL, "<F1> READ F MOVE 77 TO GN READ G NEXT")),
-        ran_as(&[opened(Of::Indexed, AUTOMATIC, AUTOMATIC, "")], "MF:NE3.0", &[]).ended.unwrap(),
+        ran_as(&[opened(Of::Indexed, AUTOMATIC, AUTOMATIC, "")], "MF:NE-3.0", &[]).ended.unwrap(),
         refusal(&opened(Of::Sequential, AUTOMATIC, AUTOMATIC, "").replace(" 05 GT PIC X(3)", " 05 GT PIC X(4)")),
     ];
     for folder in ["", "zh/", "ja/"] {

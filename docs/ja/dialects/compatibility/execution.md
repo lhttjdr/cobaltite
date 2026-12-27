@@ -591,7 +591,7 @@ Micro Focus は、ファイル名（定数、データ項目の内容、また�
 - どのパスにもないファイルは、それを作る `I-O` と `EXTEND` が最初のパスに作ります。`INPUT` は 35 です。
 - Server Express 4.0 SP2 と Net Express 5.0 からは、`OUTPUT` と `SORT ... GIVING` は最初のパスを取ります（"定義されている最初のパス"。"expanded to the first path named"、Server Express 4.0 SP2 の fhname）。ただし、ファイル ハンドラー構成ファイルの `[XFH-DEFAULT]` に `SEARCHONCREATE=ON` があれば（HRFLRHEXFH29）、ファイルが見つかった最初のパスを取ってそのファイルを上書きし、なければ最初のパスです。
 - それより前、Server Express 1.0 から 2.2、Net Express 3.0 から 4.0 とレベル 11 では、`OUTPUT` もファイルを探します。「I/O、OUTPUT または EXTEND として開かれたファイルについて、パスのどの部分でもファイルが見つからない場合、このファイルは、検索順序の最初にあるディレクトリに作成されます」（Server Express 2.2 の fhname の 3.3.1。英語版の各バージョンも同じ）。
-- `dd_dir=/a;/b;` でファイルが `/b` にだけあるとき、`dir/f` の `INPUT` と `EXTEND` は `/b/f` を使い、`OUTPUT` は `/a/f` を作ります（`MF:SX2.2` と `MF:NE3.1` では `/b/f`）。
+- `dd_dir=/a;/b;` でファイルが `/b` にだけあるとき、`dir/f` の `INPUT` と `EXTEND` は `/b/f` を使い、`OUTPUT` は `/a/f` を作ります（`MF:SX-2.2` と `MF:NE-3.1` では `/b/f`）。
 - レベル 13 から 24 では `:` はパスの区切りではありません。UNIX の `dd_C=d:x` はパス `d:x` です（`:` を使うのは COBOL 3.2 だけです）。
 
 OPEN のとき、ファイルを作る前に拒否するもの：
@@ -617,14 +617,14 @@ Object COBOL 4.1 と COBOL 3.2 には複数パスの独自の規則がありま�
 - Server Express 4.0 SP2 以降は `dd_` の次に `DD_` を探します（4.0 SP2 の mgfile、BKFHFHNAMEU002）。それより前の fhname は `dd_` だけを挙げますが、`DD_` を探さないとは述べていません（Object COBOL 4.1 は両方を探します）。そのため、これらのバージョンでは `DD_` の変数だけがマップする名前を拒否します。
 - Server Express 1.0 から 2.2 では、要素の `.` を変数名で `_` と書きます（"you must replace the "." with the underscore character"、fhname）。Net Express と Server Express 4.0 SP2 以降はそうしません。
 
-Object COBOL 4.1（`MF:OC4.1`）には独自の手順があります（その fhname の 2.3）。
+Object COBOL 4.1（`MF:OC-4.1`）には独自の手順があります（その fhname の 2.3）。
 
 - 最初の要素だけを、`.` を `_` として `dd_` または `DD_` でマップし、`ASSIGN TO EXTERNAL` では要素そのものでもマップします。
 - 区切り文字、`-` または数字で始まる名前はマップしません。
 - EXTERNAL の名前は最後のハイフンより後の部分でマップします（"only the last element of the filename following the final hyphen is significant"、2.3.2）。`UT-S-MASTER` は `dd_MASTER` です。
 - 拒否するもの：ページが何も述べない `$`。どの変数もマップしないハイフン付きの EXTERNAL の名前（そのときどのファイルかをページが述べません）。`dd_` と `DD_` が両方とも異なるパスに設定されている場合。
 
-COBOL 3.2（`MF:3.2`）にも UNIX での独自の手順があります。Micro Focus COBOL System Reference 第 1 巻（HP B2433-90044、Issue 2 April 1994。COBOL 3.2.20 の `main.1` が挙げる本）第 11 章 External File-name Mapping の "Operation"、51 ページで、COBDATA は第 2 巻（B2433-90046）の 72 ページにもあります。実質は Object COBOL 4.1 の手順で、違いは次のとおりです。
+COBOL 3.2（`MF:COBOL-3.2`）にも UNIX での独自の手順があります。Micro Focus COBOL System Reference 第 1 巻（HP B2433-90044、Issue 2 April 1994。COBOL 3.2.20 の `main.1` が挙げる本）第 11 章 External File-name Mapping の "Operation"、51 ページで、COBDATA は第 2 巻（B2433-90046）の 72 ページにもあります。実質は Object COBOL 4.1 の手順で、違いは次のとおりです。
 
 - 値の中の複数のパスは `:` で区切り、順に探します。先頭の `:` はカレントディレクトリです。どこにもないファイルは最初のパスで開くか作ります（"it will be created in the first directory in the search sequence"、"If no file is found, the first directory is used if a file is to be created"、72 ページ）。EXTEND を含め、どの開き方でも同じように探します。72 ページは開き方を区別せず、51 ページは複数のパスを "for files OPENed for INPUT or I/O" とするものの、次の文で OUTPUT にも使っています。
 - `ASSIGN TO EXTERNAL`：変数は最後のハイフンより後の部分です（`a-b-c-defg` は `dd_defg`、次に `defg`）。
@@ -634,7 +634,7 @@ COBOL 3.2（`MF:3.2`）にも UNIX での独自の手順があります。Micro 
 - 数字で始まる名前は `dd_` ではマップしませんが、ページが `/` と `-` しか挙げない COBDATA はマップします。
 - COBCONFIG がないときの実行時構成ファイルは `$COBDIR/cobconfig` です（下記）。
 
-`MF:3.2` で OPEN のときに理由を示して拒否するもの：
+`MF:COBOL-3.2` で OPEN のときに理由を示して拒否するもの：
 
 - UNIX 以外のプラットフォーム、またはわからないプラットフォーム：本は UNIX のものです。
 - `dd_` と `DD_` が両方とも異なるパスに設定されている場合。
@@ -646,18 +646,18 @@ COBOL 3.2（`MF:3.2`）にも UNIX での独自の手順があります。Micro 
 - 外部ファイルマッパー（`environment_mapper`、HRRTRHRTCF06）。3.2 のどのページも述べません。
 - 実行時構成ファイルの `setenv` が環境と異なる値を与えた変数：その値は "override values already set in the environment"（第 2 巻 19 ページ）ですが、マッピングは cobconfig の変数より先に `dd_` の環境変数を見ます。
 
-水準 10（`MF:10`）だけのときは COBOL 3.2 か Object COBOL 4.1 です。両方の手順が同じファイルを与えるときだけ名前を開き、そうでなければ製品（`MF:3.2` か `MF:OC4.1`）を求めて拒否します。
+水準 10（`MF:LEVEL-10`）だけのときは COBOL 3.2 か Object COBOL 4.1 です。両方の手順が同じファイルを与えるときだけ名前を開き、そうでなければ製品（`MF:COBOL-3.2` か `MF:OC-4.1`）を求めて拒否します。
 
-Java にはまだ 3.2 の手順がありません。`MF:3.2` や水準 10 だけのファイルは、プログラムを翻訳するときに拒否します。
+Java にはまだ 3.2 の手順がありません。`MF:COBOL-3.2` や水準 10 だけのファイルは、プログラムを翻訳するときに拒否します。
 
 テスト：`cobaltite-runtime` の `mapping_of_cobol_3_2_bb243390044_15145_51`、`cobaltite-interp` の `micro_focus_3_2_files` のプログラム、`cobaltite-java` の `filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51`。
 
-水準 11（`MF:11`）だけのときは、Windows では Net Express 3.0、3.1、UNIX では Server Express 2.0、2.2 で、規則のプラットフォームが決めます。
+水準 11（`MF:LEVEL-11`）だけのときは、Windows では Net Express 3.0、3.1、UNIX では Server Express 2.0、2.2 で、規則のプラットフォームが決めます。
 
 マニュアルがバージョンを区別できないときは、そのバージョンのとりうるすべての手順が同じファイルを与える場合だけ名前を開きます。そうでなければプログラムは止まり、各手順が与えるファイルを示します。
 
 - 水準 12：Net Express 4.0 は最初の要素だけを、Server Express 4.0 SP2 はすべての要素をマップします。
-- Server Express 4.0 SP1（`MF:SX4.0SP1`）：英語の File Handling はどのミラーにもなく、Wayback Machine にもありません。日本語の fhname は 2.2 のものとバイト単位で同じで、Server Express 5.0 と 5.1 の日本語ページは英語ページがすべての要素と書くところをまだ最初の要素と書いています。そのため 2.2 より後の日本語ページは手順を示しません。
+- Server Express 4.0 SP1（`MF:SX-4.0-SP1`）：英語の File Handling はどのミラーにもなく、Wayback Machine にもありません。日本語の fhname は 2.2 のものとバイト単位で同じで、Server Express 5.0 と 5.1 の日本語ページは英語ページがすべての要素と書くところをまだ最初の要素と書いています。そのため 2.2 より後の日本語ページは手順を示しません。
 - 水準 1 から 9：`dd_` によるマッピングはあります（DG/UX の COBOL 4.0.5）が、その手順のページは見つかっていないので、上のすべての手順が対象です。
 
 `ASSIGN TO DYNAMIC data-item` は、ファイルを開くときにデータ項目からファイル名を取り（HRLHLHPDF209。BKFHFHNAMES005 とその例 HHFLCHNAME02）、ほかのデータ項目の内容と同じくマップします。つまり `dd_` と `DD_` を使い、名前だけの変数は使いません。定数は指定できません（HRLHLHPDF209）。プログラムがデータ項目を宣言していないとき、Micro Focus のコンパイラは PIC X(255) のデータ項目を自動的に作り（BKFHFHNAMES005）、Cobaltite も同じようにします。作業場所節に、VALUE のないレベル 77 のデータ項目を作り、プログラムはそこへ MOVE できます。`DYNAMIC` がないときも、`PRINTER` の後でも、`ASSIGN"EXTERNAL"` を指定しない限り同じです（HRLHLHPDF209、HRCDRHCDIR1D）。
@@ -1004,7 +1004,7 @@ Java とコンパイルしたプログラムも同じ動作をします。テス
 
 - COBCONFIG がファイルを示します。COBCONFIG がなければ、UNIX では `$COBDIR/etc/cobconfig`（Server Express 4.0 SP2 の cyconf の 14.2）、Windows では `$COBDIR\cobopt.cfg`（Net Express 3.1 の fhname の 3.5.3）です。
 - Windows では、Enterprise Developer と Visual COBOL 2.1 から 5.0（レベル 16 から 20）はそのファイルを COBCONFIG_ で示します（"COBCONFIG_ (Windows) または COBCONFIG (UNIX)"、Visual COBOL 2.3 Update 2 と Enterprise Developer 5.0 の HRRTRHRTCF01。2.1 から 5.0 の HRENRHENVV01）。6.0 からは再び COBCONFIG です（6.0 から 10.0 の HRRTRHRTCF01）。これらのバージョンで COBCONFIG が設定されていれば、COBCONFIG_ と並んでいても実行の開始時に拒否します。どちらが優先されるかをどのページも述べず、HODD00COMP はどちらも実行時エラーになりうるとするためです。プラットフォームがわからないときは、これらのレベルでどちらかの変数があれば拒否します。テスト：`cobaltite-runtime` の `where_the_file_of_2_1_to_5_0_is_hrrtrhrtcf01` と `cobaltite-interp` の `cobconfig_of_2_x_on_windows_hrrtrhrtcf01`。
-- COBOL 3.2（`MF:3.2`）は代わりに `$COBDIR/cobconfig` を読みます（"called $COBDIR/cobconfig if COBCONFIG is undefined"、その System Reference 第 2 巻 B2433-90046 の 19 ページ）。本は UNIX のものなので、Windows ではどちらかの場所にファイルがあれば拒否します。水準 10（`MF:10`）だけのときは、`$COBDIR/cobconfig` と `$COBDIR/etc/cobconfig` が同じでなければ拒否します（`cobaltite-runtime` のテスト `where_the_file_of_cobol_3_2_is_bb243390046_15153_19` と `cobaltite-interp` の `cobconfig_of_cobol_3_2_bb243390046_15153_19`）。
+- COBOL 3.2（`MF:COBOL-3.2`）は代わりに `$COBDIR/cobconfig` を読みます（"called $COBDIR/cobconfig if COBCONFIG is undefined"、その System Reference 第 2 巻 B2433-90046 の 19 ページ）。本は UNIX のものなので、Windows ではどちらかの場所にファイルがあれば拒否します。水準 10（`MF:LEVEL-10`）だけのときは、`$COBDIR/cobconfig` と `$COBDIR/etc/cobconfig` が同じでなければ拒否します（`cobaltite-runtime` のテスト `where_the_file_of_cobol_3_2_is_bb243390046_15153_19` と `cobaltite-interp` の `cobconfig_of_cobol_3_2_bb243390046_15153_19`）。
 - プラットフォームがわからないときは、そのどちらかがある場合だけ実行を拒否します。
 - COBDIR に複数のパスがあるときの扱いは[ファイル ハンドラー構成](#micro-focus-のファイル-ハンドラー構成)と同じです。そのどれかにファイルがあれば実行を拒否します。ファイルは COBCONFIG で指定できます。テスト：`cobaltite-runtime` の `a_cobdir_with_several_paths_bb243390046_15153_19` と `cobaltite-cli` の `cobconfig_with_several_paths_in_cobdir_hrrtrhrtcf01`。
 - ファイルがないことはエラーではありません（HRRTRHRTCF01）。
@@ -1074,7 +1074,7 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 
 ### COBOL 3.2 のチューナブル
 
-COBOL 3.2（`MF:3.2`）には上の 53 のチューナーではなく、独自の 14 のランタイム チューナブルがあります：System Reference Vol 2（B2433-90046）第 26 章 p. 19 の "Run-time Tunables"。そこにない名前は、後のレベルのチューナーも含め、実行の開始時に拒否します。
+COBOL 3.2（`MF:COBOL-3.2`）には上の 53 のチューナーではなく、独自の 14 のランタイム チューナブルがあります：System Reference Vol 2（B2433-90046）第 26 章 p. 19 の "Run-time Tunables"。そこにない名前は、後のレベルのチューナーも含め、実行の開始時に拒否します。
 
 - 後のレベルと同じく、ページが同じことを述べているので実装：`cobconfig_error_report`（FALSE でその後の誤った行を省く）と `command_line_accept`（最初の ACCEPT がコマンド行を取る）。
 - 実行の結果が変わらないので、ページが許す任意の値を受け入れます：
@@ -1097,7 +1097,7 @@ COBOL 3.2（`MF:3.2`）には上の 53 のチューナーではなく、独自�
 - 点 `URR043`（すべてのレベルで拒否）：3.2 のチューナブルでない名前、コメント以外の 80 文字を超える行（ページは 80 をコメントについてだけ述べています）、行末を含めて 80 文字を超えるコメント（"The maximum number of characters permitted in a comment line is 80, including any new-line"）、0 で始まる数値（ページは "integer" とだけ言い、8 進と 16 進は Server Express 4.0 SP2 の cyconf 14.3 のものです）。
 - チューナブルの構文が許さない値は、その行を示して実行を終えますが、ページが番号を挙げていないので COBRT079 の番号は付けません（"Any errors detected will be reported and the RTS will terminate"）。
 - Windows と、プラットフォームが不明な場合は、ファイルのすべての行を拒否します。`set` も `setenv` も同じです：この本は UNIX 版で、3.2 がそこでどのファイルをどう読むかを述べていません。
-- レベル 10 だけ（`MF:10`、3.2 または Object COBOL 4.1）では各行を両方で読み、読み方が違う行は製品の指定を求めて拒否します。プラットフォームが不明な場合は、3.2 がファイルを UNIX でしか読まないので、代わりにプラットフォームを挙げて拒否します。
+- レベル 10 だけ（`MF:LEVEL-10`、3.2 または Object COBOL 4.1）では各行を両方で読み、読み方が違う行は製品の指定を求めて拒否します。プラットフォームが不明な場合は、3.2 がファイルを UNIX でしか読まないので、代わりにプラットフォームを挙げて拒否します。
 - テスト：`cobaltite-runtime` の `tunables_of_cobol_3_2_bb243390046_15153_19` と `unchecked_keys_of_cobol_3_2_bb243390046_15153_19`、`cobaltite-interp` の `tunables_of_cobol_3_2_when_run_bb243390046_15153_19`、`isam_open_key_check_of_cobol_3_2_language_reference_58_80_85`、`cobconfig_of_level_10_without_platform_bb243390046_15153_19`、コンパイル テストの `keycheck-mf32` と `keycheck-on-mf32`、`cobaltite-java` の `filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51`。検索の記録は [evidence](../../evidence/README.md#mf-3-2-tunables) にあります。
 
 ## Micro Focus のファイル ハンドラー構成

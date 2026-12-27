@@ -1,4 +1,4 @@
-//! The file-name mapping of COBOL 3.2 by programs run with `MF:3.2`, and with `MF:10`, which is 3.2 or Object COBOL
+//! The file-name mapping of COBOL 3.2 by programs run with `MF:COBOL-3.2`, and with `MF:LEVEL-10`, which is 3.2 or Object COBOL
 //! 4.1: "Operation" in ch 11, External File-name Mapping, p. 51 of the Micro Focus COBOL System Reference Vol 1 (HP
 //! B2433-90044, Issue 2 April 1994: BB243390044.15145/51), COBDATA also in App L, p. 72 of Vol 2 (B2433-90046:
 //! BB243390046.15153/72), the run-time configuration file in ch 26, p. 19 of Vol 2 (BB243390046.15153/19). The programs
@@ -47,7 +47,7 @@ fn opened_by(to: &str, variables: &[(&str, &str)], mode: &str, syntax: &str, pla
 }
 
 fn opened(to: &str, variables: &[(&str, &str)]) -> String {
-    opened_by(to, variables, "INPUT", "MF:3.2", Some(Platform::Unix))
+    opened_by(to, variables, "INPUT", "MF:COBOL-3.2", Some(Platform::Unix))
 }
 
 /// A folder of its own, with in.txt, which holds "abc".
@@ -71,7 +71,7 @@ fn mapped_by_cobol_3_2_bb243390044_15145_51() {
     assert_eq!(opened("\"D32/in.txt\"", &[("dd_D32", &d)]), "00\nabc\n");
     assert_eq!(opened("\"F32.PNT\"", &[("dd_F32_PNT", &file)]), "00\nabc\n");
     assert_eq!(opened("\"L32/in.txt\"", &[("dd_L32", &format!("{d}/none:{d}"))]), "00\nabc\n");
-    let written = opened_by("\"L32/out.txt\"", &[("dd_L32", &format!("{d}/sub:{d}"))], "OUTPUT", "MF:3.2", Some(Platform::Unix));
+    let written = opened_by("\"L32/out.txt\"", &[("dd_L32", &format!("{d}/sub:{d}"))], "OUTPUT", "MF:COBOL-3.2", Some(Platform::Unix));
     assert_eq!(written, "00\n");
     assert!(dir.join("sub").join("out.txt").exists());
     assert_eq!(opened("EXTERNAL UT-X32", &[("X32", &file)]), "00\nabc\n");
@@ -79,16 +79,16 @@ fn mapped_by_cobol_3_2_bb243390044_15145_51() {
     assert_eq!(opened("\"$G32\"", &[("dd_G32", &file)]), "00\nabc\n");
     assert_eq!(opened("\"$G32\"", &[]), "35\n");
     assert_eq!(opened("\"in.txt\"", &[("COBDATA", &format!(":{d}/none:{d}"))]), "00\nabc\n");
-    assert_eq!(opened_by("\"D32/in.txt\"", &[("dd_D32", &d)], "INPUT", "MF:10", Some(Platform::Unix)), "00\nabc\n");
+    assert_eq!(opened_by("\"D32/in.txt\"", &[("dd_D32", &d)], "INPUT", "MF:LEVEL-10", Some(Platform::Unix)), "00\nabc\n");
     // EXTEND with a path list: looked for in turn, as for any mode ("If the file-name is not found ... the search
     // continues with the next directory", p. 72 of Vol 2: BB243390046.15153/72), so the file of the second path grows.
     std::fs::write(dir.join("ext.txt"), "abc\n").unwrap();
-    let extended = opened_by("\"L32/ext.txt\"", &[("dd_L32", &format!("{d}/none:{d}"))], "EXTEND", "MF:3.2", Some(Platform::Unix));
+    let extended = opened_by("\"L32/ext.txt\"", &[("dd_L32", &format!("{d}/none:{d}"))], "EXTEND", "MF:COBOL-3.2", Some(Platform::Unix));
     assert_eq!(extended, "00\n");
     assert_eq!(std::fs::read_to_string(dir.join("ext.txt")).unwrap(), "abc\nnew\n");
     // ASSIGN TO EXTERNAL with hyphens, by what follows the final one, in 3.2, Object COBOL 4.1 (2.3.2 of fhname) and
     // level 10 alone, which maps it as both do.
-    for syntax in ["MF:3.2", "MF:OC4.1", "MF:10"] {
+    for syntax in ["MF:COBOL-3.2", "MF:OC-4.1", "MF:LEVEL-10"] {
         assert_eq!(opened_by("EXTERNAL UT-S-MASTER", &[("dd_MASTER", &file)], "INPUT", syntax, Some(Platform::Unix)), "00\nabc\n", "{syntax}");
     }
     let _ = std::fs::remove_dir_all(&dir);
@@ -102,8 +102,8 @@ fn refused_by_cobol_3_2_bb243390044_15145_51() {
     let d = dir.display().to_string();
     let has = |shown: String, part: &str| assert!(shown.starts_with("not supported: the file ") && shown.contains(part), "{part:?}: {shown}");
     // Only the book of UNIX is here.
-    has(opened_by("\"A32\"", &[], "INPUT", "MF:3.2", None), Platform::HOW_TO_SET);
-    has(opened_by("\"A32\"", &[], "INPUT", "MF:3.2", Some(Platform::Windows)), "that of UNIX");
+    has(opened_by("\"A32\"", &[], "INPUT", "MF:COBOL-3.2", None), Platform::HOW_TO_SET);
+    has(opened_by("\"A32\"", &[], "INPUT", "MF:COBOL-3.2", Some(Platform::Windows)), "that of UNIX");
     // dd_ and DD_ to different paths, which are one variable on Windows; an empty path for a name of one element.
     if !cfg!(windows) {
         has(opened("\"K32\"", &[("dd_K32", "a"), ("DD_K32", "b")]), "both set");
@@ -115,7 +115,7 @@ fn refused_by_cobol_3_2_bb243390044_15145_51() {
     has(opened("\"$H32/x\"", &[]), "no file-name");
     // EXTERNAL with a hyphen which nothing maps, or a $ variable.
     has(opened("EXTERNAL UT-NONE32", &[]), "final hyphen");
-    for syntax in ["MF:OC4.1", "MF:10"] {
+    for syntax in ["MF:OC-4.1", "MF:LEVEL-10"] {
         has(opened_by("EXTERNAL UT-S-NONE41", &[], "INPUT", syntax, Some(Platform::Unix)), "final hyphen");
     }
     has(opened("EXTERNAL UT-Z32", &[("$Z32", "a")]), "$filename environment variables");
@@ -132,8 +132,8 @@ fn refused_by_cobol_3_2_bb243390044_15145_51() {
     has(opened("\"M32\"", &[("dd_M32", &only_there), ("COBDATA", &format!(":{d}"))]), "does not tell whether COBDATA also applies");
     has(opened("\"N32/in.txt\"", &[("dd_N32", &format!("{d}/none:{d}")), ("COBDATA", &format!(":{d}"))]), "whether COBDATA applies");
     // Level 10 alone, where 3.2 and Object COBOL 4.1 give different files, or one refuses.
-    has(opened_by("\"Q32/in.txt\"", &[("dd_Q32", &format!("{d}/none:{d}"))], "INPUT", "MF:10", Some(Platform::Unix)), "name the product, as MF:3.2 or MF:OC4.1");
-    has(opened_by("\"$G32\"", &[], "INPUT", "MF:10", Some(Platform::Unix)), "name the product, as MF:3.2 or MF:OC4.1");
+    has(opened_by("\"Q32/in.txt\"", &[("dd_Q32", &format!("{d}/none:{d}"))], "INPUT", "MF:LEVEL-10", Some(Platform::Unix)), "name the product, as MF:COBOL-3.2 or MF:OC-4.1");
+    has(opened_by("\"$G32\"", &[], "INPUT", "MF:LEVEL-10", Some(Platform::Unix)), "name the product, as MF:COBOL-3.2 or MF:OC-4.1");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -151,16 +151,16 @@ fn cobconfig_of_cobol_3_2_bb243390046_15153_19() {
     // A relative name, as a line of more than 80 characters is refused (URR043).
     std::fs::write(dir.join("cobconfig"), "setenv dd_C32 in.txt\n").unwrap();
     let run = |syntax: &str, environment: Option<&str>| cobconfig_of_cobol_3_2(&dir, syntax, environment, None, None);
-    assert_eq!(run("MF:3.2", None), "00 abc");
-    let refused = run("MF:3.2", Some("elsewhere"));
+    assert_eq!(run("MF:COBOL-3.2", None), "00 abc");
+    let refused = run("MF:COBOL-3.2", Some("elsewhere"));
     assert!(refused.starts_with("not supported: the file C32, as dd_C32 is set in the environment") && refused.contains("override values already set"), "{refused}");
     // The same value in both is no conflict.
-    assert_eq!(run("MF:3.2", Some("in.txt")), "00 abc");
-    let refused = run("MF:10", None);
-    assert!(refused.contains("name the product, as MF:3.2 or MF:OC4.1"), "{refused}");
+    assert_eq!(run("MF:COBOL-3.2", Some("in.txt")), "00 abc");
+    let refused = run("MF:LEVEL-10", None);
+    assert!(refused.contains("name the product, as MF:COBOL-3.2 or MF:OC-4.1"), "{refused}");
     // The external file mapper (HRRTRHRTCF06), turned on by the configuration of the first program of the run, of a
     // later level on Windows, and no page of 3.2 tells of it: refused at the OPEN of the program of 3.2.
-    let mapper = cobconfig_of_cobol_3_2(&dir, "MF:3.2", None, Some("set environment_mapper=TRUE\n"), Some("MF"));
+    let mapper = cobconfig_of_cobol_3_2(&dir, "MF:COBOL-3.2", None, Some("set environment_mapper=TRUE\n"), Some("MF"));
     assert!(mapper.starts_with("called\nnot supported: the file C32, as the run-time configuration file turns on the external file mapper"), "{mapper}");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -177,9 +177,9 @@ fn tunables_of_cobol_3_2_when_run_bb243390046_15153_19() {
     std::fs::write(dir.join("cobconfig"), "setenv dd_C32 in.txt\n").unwrap();
     let run = |syntax: &str, config: &str| cobconfig_of_cobol_3_2(&dir, syntax, None, Some(config), None);
     let config = |text: &str| format!("setenv dd_C32 in.txt\n{text}");
-    assert_eq!(run("MF:3.2", &config("set lock_mode=2\nset isam_block_size=4096\nset program_search_order=2\nset long_filenames=TRUE\n")), "00 abc");
+    assert_eq!(run("MF:COBOL-3.2", &config("set lock_mode=2\nset isam_block_size=4096\nset program_search_order=2\nset long_filenames=TRUE\n")), "00 abc");
     // command_line_accept, done as in 11.0: the first ACCEPT would take the command line; this program has none.
-    assert_eq!(run("MF:3.2", &config("set command_line_accept=FALSE\n")), "00 abc");
+    assert_eq!(run("MF:COBOL-3.2", &config("set command_line_accept=FALSE\n")), "00 abc");
     for (text, code) in [
         ("set environment_mapper=FALSE\n", "URR043"),
         ("set current_year=2000\n", "URR043"),
@@ -187,33 +187,33 @@ fn tunables_of_cobol_3_2_when_run_bb243390046_15153_19() {
         ("set long_filenames=FALSE\n", "URR044"),
         ("set command_line_linkage=FALSE\n", "URR044"),
     ] {
-        let refused = run("MF:3.2", &config(text));
+        let refused = run("MF:COBOL-3.2", &config(text));
         assert!(refused.starts_with(&format!("not supported: the line {:?}", text.trim_end())) && refused.contains(code), "{text}: {refused}");
-        let refused = cobconfig_of_cobol_3_2(&dir, "MF:3.2", None, Some(&config(text)), Some("unguaranteed"));
+        let refused = cobconfig_of_cobol_3_2(&dir, "MF:COBOL-3.2", None, Some(&config(text)), Some("unguaranteed"));
         assert!(refused.starts_with("not supported") && refused.contains(code) && refused.contains("no level accepts it"), "{text}: {refused}");
     }
     // A comment of more than 80 characters with its line end, and a line of more than 80 which is none (URR043).
     for text in [format!("#{}\n", "c".repeat(80)), format!("set lock_mode=1 {}\n", " ".repeat(70) + "x")] {
-        let refused = run("MF:3.2", &config(&text));
+        let refused = run("MF:COBOL-3.2", &config(&text));
         assert!(refused.starts_with("not supported: the line") && refused.contains("URR043") && refused.contains("80 characters"), "{text}: {refused}");
     }
     // same_proc_excl_detection TRUE: settled by the manuals of 3.2 (9/065 as between run units: release notes
     // "Detection of multiple OPENs"; User Guide pp. 35 and 36; Vol 1 p. 30), and not done here.
-    let refused = run("MF:3.2", &config("set same_proc_excl_detection=TRUE\n"));
+    let refused = run("MF:COBOL-3.2", &config("set same_proc_excl_detection=TRUE\n"));
     assert!(refused.starts_with("not supported: the line \"set same_proc_excl_detection=TRUE\"") && refused.contains("9/065"), "{refused}");
     // Every line on Windows, of which the book of 3.2 tells nothing, set as well as setenv.
     for text in ["setenv dd_C32 in.txt", "set lock_mode=1"] {
-        let refused = cobconfig_of_cobol_3_2(&dir, "MF:3.2", None, Some(&format!("{text}\n")), Some("windows"));
+        let refused = cobconfig_of_cobol_3_2(&dir, "MF:COBOL-3.2", None, Some(&format!("{text}\n")), Some("windows"));
         assert!(refused.starts_with(&format!("not supported: the line {text:?}")) && refused.contains("that of UNIX"), "{refused}");
     }
-    let refused = run("MF:3.2", &config("set skip_on_lock=TRUE\n"));
+    let refused = run("MF:COBOL-3.2", &config("set skip_on_lock=TRUE\n"));
     assert!(refused.starts_with("not supported: the line \"set skip_on_lock=TRUE\"") && refused.contains("not done here"), "{refused}");
     // A value which the page does not allow is an error, which ends the run, with no number of an error.
-    let wrong = run("MF:3.2", &config("set lock_mode=3\n"));
+    let wrong = run("MF:COBOL-3.2", &config("set lock_mode=3\n"));
     assert!(wrong.starts_with("the line \"set lock_mode=3\"") && wrong.contains("ends the run-time system") && !wrong.contains("COBRT079"), "{wrong}");
     // Level 10: a tuner of 11.0 which 3.2 does not have.
-    let refused = run("MF:10", &config("set current_year=2000\n"));
-    assert!(refused.starts_with("not supported: the line \"set current_year=2000\"") && refused.contains("name the product, as MF:3.2 or MF:OC4.1"), "{refused}");
+    let refused = run("MF:LEVEL-10", &config("set current_year=2000\n"));
+    assert!(refused.starts_with("not supported: the line \"set current_year=2000\"") && refused.contains("name the product, as MF:COBOL-3.2 or MF:OC-4.1"), "{refused}");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -230,11 +230,11 @@ fn isam_open_key_check_of_cobol_3_2_language_reference_58_80_85() {
     let dir = folder("keys");
     let run = |syntax: &str, config: Option<&str>| cobconfig_of_cobol_3_2(&dir, syntax, None, config, Some("keys"));
     let (on, off) = (Some("set isam_open_key_check=TRUE\n"), Some("set isam_open_key_check=FALSE\n"));
-    assert_eq!(run("MF:3.2", on), "39");
+    assert_eq!(run("MF:COBOL-3.2", on), "39");
     let unchecked = cobaltite_runtime::keyed::unchecked_keys_of_cobol_32_text("B", false);
     // The point URR054, which records no value: refused at the default level, and at the levels which would take a
     // value with the text of the level asked, which only a policy which reached the OPEN gives.
-    for refused in [run("MF:3.2", off), run("MF:3.2", None)] {
+    for refused in [run("MF:COBOL-3.2", off), run("MF:COBOL-3.2", None)] {
         assert!(refused.starts_with(&unchecked) && refused.contains("URR054") && refused.contains("unspecified.run.isam-open-key-check-false-mf"), "{refused}");
         assert!(!refused.contains(" was asked, but "), "{refused}");
     }
@@ -243,24 +243,24 @@ fn isam_open_key_check_of_cobol_3_2_language_reference_58_80_85() {
         ("unguaranteed", "unguaranteed was asked, but no choice is recorded; no level accepts it"),
     ] {
         for config in [off, None] {
-            let refused = cobconfig_of_cobol_3_2(&dir, "MF:3.2", None, config, Some(&format!("keys:{level}")));
+            let refused = cobconfig_of_cobol_3_2(&dir, "MF:COBOL-3.2", None, config, Some(&format!("keys:{level}")));
             assert!(refused.starts_with(&unchecked) && refused.contains("URR054") && refused.contains(said), "{level}: {refused}");
         }
     }
     assert!(unchecked.contains("isam_open_key_check is FALSE") && unchecked.contains("BB243390046.15153/19"), "{unchecked}");
-    assert_eq!(run("MF:10", on), "39");
+    assert_eq!(run("MF:LEVEL-10", on), "39");
     let level_10 = cobaltite_runtime::keyed::unchecked_keys_of_cobol_32_text("B", true);
     // Level 10 alone stays a plain refusal, which asks for the product.
-    let refused = run("MF:10", off);
+    let refused = run("MF:LEVEL-10", off);
     assert!(refused.starts_with(&level_10) && !refused.contains("URR05"), "{refused}");
-    assert!(level_10.contains("name the product, as MF:3.2 or MF:OC4.1"), "{level_10}");
-    for later in ["MF:OC4.1", "MF:SX4.0SP2", "MF"] {
+    assert!(level_10.contains("name the product, as MF:COBOL-3.2 or MF:OC-4.1"), "{level_10}");
+    for later in ["MF:OC-4.1", "MF:SX-4.0-SP2", "MF"] {
         assert_eq!(run(later, off), "39", "{later}");
         assert_eq!(run(later, None), "39", "{later}");
     }
     // A run whose first program is of a later level, which reads the file by its rules and has no such tunable: the
     // program of 3.2 does not know what the file sets, TRUE here, so the refusal says so, not "FALSE, its default".
-    let mixed = cobconfig_of_cobol_3_2(&dir, "MF:3.2", None, on, Some("keys-after:MF"));
+    let mixed = cobconfig_of_cobol_3_2(&dir, "MF:COBOL-3.2", None, on, Some("keys-after:MF"));
     assert!(mixed.starts_with(&format!("called\n{}", cobaltite_runtime::keyed::unchecked_keys_not_read_text("B", false))) && !mixed.contains("URR05"), "{mixed}");
     assert!(!mixed.contains("its default"), "{mixed}");
     let _ = std::fs::remove_dir_all(&dir);
@@ -272,7 +272,7 @@ fn isam_open_key_check_of_cobol_3_2_language_reference_58_80_85() {
 #[test]
 fn cobconfig_of_level_10_without_platform_bb243390046_15153_19() {
     let dir = folder("level10-platform");
-    let refused = cobconfig_of_cobol_3_2(&dir, "MF:10", None, Some("set lock_mode=2\n"), Some("noplatform"));
+    let refused = cobconfig_of_cobol_3_2(&dir, "MF:LEVEL-10", None, Some("set lock_mode=2\n"), Some("noplatform"));
     assert!(refused.starts_with("not supported: the line \"set lock_mode=2\"") && refused.contains("that of UNIX, and the platform is not known"), "{refused}");
     assert!(!refused.contains("name the product") && refused.contains("3.2 reads the file only on UNIX"), "{refused}");
     let _ = std::fs::remove_dir_all(&dir);

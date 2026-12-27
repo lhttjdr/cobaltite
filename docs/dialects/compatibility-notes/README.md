@@ -17,8 +17,8 @@ Express 3.0, 12 Net Express 4.0 to 5.1 and Server Express 4.0 to 5.1, 13 to 18 N
 to Visual COBOL and Enterprise Developer 2.2 Update 2, 19 their 3.0 and 4.0, 20 5.0, 21 6.0 and 7.0, 22 8.0
 and 9.0, 23 10.0 and 24 11.0 (HRCDRHCDIR4E of 2.2 Update 2 and 11.0). Server Express 2.0 and 2.2 SP1 and Net
 Express 3.1 are of level 11, the highest of their tables of reserved words. Each product with a table of
-its own is a version (`MF:NE4.0`), and a level with products stands for the latest of them (`MF:12` is
-`MF:NE5.1`); a level without one, as `MF:5`, takes the table of the nearest product. All are in
+its own is a version (`MF:NE-4.0`), and a level with products stands for the latest of them (`MF:LEVEL-12` is
+`MF:NE-5.1`); a level without one, as `MF:LEVEL-5`, takes the table of the nearest product. All are in
 [dialect-versions.md](../dialect-versions.md). 12.0 adds no level (Cumulative Changes 12.0).
 
 - [Micro Focus: Language References and diagrams](diagrams.md#micro-focus-language-references-and-diagrams)

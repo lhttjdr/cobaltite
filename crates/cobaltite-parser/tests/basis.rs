@@ -128,7 +128,7 @@ fn assert_edited(r: &ParseResults) {
 fn edit_control_file_inserts_and_deletes_vxx5ldb2l5() {
     let dir = folder("edit");
     let subject = format!("\"{}\"", dir.join("SUBJ.cbl").display());
-    for version in ["MF", "MF:5.0", "MF:12.0"] {
+    for version in ["MF", "MF:VC-5.0", "MF:VC-12.0"] {
         for outside in ["P(BASIS) ENDP", "PREPROCESS(BASIS)"] {
             let r = parse_in(&dir, &control(&subject), dialect(version, &[outside], &[]));
             assert_edited(&r);
@@ -156,9 +156,9 @@ fn basis_without_the_directive_vxx5ldb2l5_udi069() {
     let problems = |d: Dialect| parse_in(&dir, program, d).preprocessing_problems;
     let p = problems(dialect("MF", &[], &[]));
     assert!(p.len() == 1 && p[0].contains("BASIS SUBJ, as the BASIS mechanism needs PREPROCESS(BASIS)") && !p[0].contains("UDI069"), "{p:?}");
-    let p = problems(dialect("MF:4.0", &[], &[]));
+    let p = problems(dialect("MF:VC-4.0", &[], &[]));
     assert!(p.len() == 1 && p[0].contains("at MFLEVEL 19, before 5.0 (UDI069 unspecified.directives.basis-before-5"), "{p:?}");
-    let p = problems(dialect("MF:4.0", &[], &["UDI069=unguaranteed"]));
+    let p = problems(dialect("MF:VC-4.0", &[], &["UDI069=unguaranteed"]));
     assert!(p.len() == 1 && p[0].contains("needs PREPROCESS(BASIS)") && p[0].contains("UDI069 unspecified.directives.basis-before-5") && p[0].contains("as-5.0 is used"), "{p:?}");
     // Under the directive (USR010 accepted, as the first line is no BASIS): BASIS on the third line.
     let p = problems(dialect("MF", &["P(BASIS) ENDP"], &["USR010=unguaranteed"]));
@@ -172,7 +172,7 @@ fn basis_without_the_directive_vxx5ldb2l5_udi069() {
 fn basis_before_5_is_a_point_udi069() {
     let dir = folder("level");
     let subject = format!("\"{}\"", dir.join("SUBJ.cbl").display());
-    for version in ["MF:4.0", "MF:2.3U2", "MF:2.1", "MF:SX4.0SP2"] {
+    for version in ["MF:VC-4.0", "MF:VC-2.3-U2", "MF:VC-2.1", "MF:SX-4.0-SP2"] {
         let r = parse_in(&dir, &control(&subject), dialect(version, &["P(BASIS) ENDP"], &[]));
         assert_refused(&r, &["not supported: the BASIS mechanism with PREPROCESS(BASIS) at MFLEVEL", "(UDI069 unspecified.directives.basis-before-5"]);
         let r = parse_in(&dir, &control(&subject), dialect(version, &["P(BASIS) ENDP"], &["UDI069=unguaranteed"]));

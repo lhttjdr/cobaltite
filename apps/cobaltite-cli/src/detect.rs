@@ -273,13 +273,12 @@ fn evidence(line: &mut impl FnMut(&str, String), name: &str, list: &[Evidence], 
 }
 
 fn range(d: &Dialect, versions: &[&str]) -> String {
-    let level = if d.name == "MF" { "MFLEVEL " } else { "" };
     let (Some(first), Some(last)) = (versions.first(), versions.last()) else { return "none".into() };
     match (Some(first) == d.versions.first(), Some(last) == d.versions.last()) {
-        (false, true) => format!("from {level}{first} on"),
-        (true, false) => format!("up to {level}{last}"),
-        _ if first == last => format!("{level}{first}"),
-        _ => format!("{level}{first} to {last}"),
+        (false, true) => format!("from {first} on"),
+        (true, false) => format!("up to {last}"),
+        _ if first == last => first.to_string(),
+        _ => format!("{first} to {last}"),
     }
 }
 
@@ -322,10 +321,10 @@ mod tests {
             let at = |name: &str| d.versions.iter().position(|v| Some(*v) == Dialect::from_name(name).expect(name).version).expect(name);
             range(&d, &d.versions[at(first)..=at(last)])
         };
-        assert_eq!(of("MF", "MF:13", "MF"), "from MFLEVEL 13 on");
-        assert_eq!(of("MF", "MF:1", "MF:NE5.1"), "up to MFLEVEL NE5.1");
-        assert_eq!(of("MF", "MF:2.1", "MF:5.0"), "MFLEVEL 2.1 to 5.0");
-        assert_eq!(of("MF", "MF:15", "MF:15"), "MFLEVEL 15");
+        assert_eq!(of("MF", "MF:LEVEL-13", "MF"), "from LEVEL-13 on");
+        assert_eq!(of("MF", "MF:LEVEL-1", "MF:NE-5.1"), "up to NE-5.1");
+        assert_eq!(of("MF", "MF:VC-2.1", "MF:VC-5.0"), "VC-2.1 to VC-5.0");
+        assert_eq!(of("MF", "MF:LEVEL-15", "MF:LEVEL-15"), "LEVEL-15");
         assert_eq!(of("IBM", "IBM:6.2", "IBM"), "from 6.2 on");
         assert_eq!(range(&Dialect::from_name("MF").expect("MF"), &[]), "none");
     }

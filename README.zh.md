@@ -106,8 +106,8 @@
 
 - **严格模式**只对已知某方言缺少的语法提出异议，因此没有警告并不能证明程序能够编译。对于只有 RM/COBOL 和 ACUCOBOL-GT 才有或才缺少的内容，所知甚少。
 - **保留字**：严格模式是否也报告该方言保留的名称。
-- **记录布局**：版本只有在其存储相关页面已核对过时才沿用其方言的存储规则：`MF:2.1` 到 `MF:2.3U2`、`MF:11.0`、`MF:12.0`、`IBM:6.4` 和 `FUJITSU:10.2`（[dialect-versions.md](docs/zh/dialects/dialect-versions.md)）。因此 `--dialect MF:2.3U2` 不需要 `--rules`。`cobaltite layout`、`run` 和 `rules` 拒绝其他版本以及没有存储规则的方言（ILE、ACU、TANDEM、1985 之后的 ISO），消息会指明可提供规则的 `--rules`。此时 `cobaltite check` 使用最接近的规则：ACUCOBOL-GT 和 Micro Focus 的各级别使用 Micro Focus 的，Fujitsu 的各版本使用 Fujitsu 的，其他方言使用 IBM 的；对某个版本会警告这些规则不一定成立。
-- 在项目（`cobaltite.toml`）和桌面应用程序中，`dialect` 选择记录布局，如果严格模式要用另一种方言，则由 `syntax` 选择该方言及其版本。版本也可以直接写在 `dialect` 中：`dialect = "MF:2.3U2"` 等同于 `dialect = "mf"` 加 `syntax = "MF:2.3U2"`（`ibm:` 和 `fujitsu:` 同理）。与命令行一样，`run` 会拒绝存储规则未知的版本，除非 `rules` 给出了规则。
+- **记录布局**：版本只有在其存储相关页面已核对过时才沿用其方言的存储规则：`MF:VC-2.1` 到 `MF:VC-2.3-U2`、`MF:VC-11.0`、`MF:VC-12.0`、`IBM:6.4` 和 `FUJITSU:10.2`（[dialect-versions.md](docs/zh/dialects/dialect-versions.md)）。因此 `--dialect MF:VC-2.3-U2` 不需要 `--rules`。`cobaltite layout`、`run` 和 `rules` 拒绝其他版本以及没有存储规则的方言（ILE、ACU、TANDEM、1985 之后的 ISO），消息会指明可提供规则的 `--rules`。此时 `cobaltite check` 使用最接近的规则：ACUCOBOL-GT 和 Micro Focus 的各级别使用 Micro Focus 的，Fujitsu 的各版本使用 Fujitsu 的，其他方言使用 IBM 的；对某个版本会警告这些规则不一定成立。
+- 在项目（`cobaltite.toml`）和桌面应用程序中，`dialect` 选择记录布局，如果严格模式要用另一种方言，则由 `syntax` 选择该方言及其版本。版本也可以直接写在 `dialect` 中：`dialect = "MF:VC-2.3-U2"` 等同于 `dialect = "mf"` 加 `syntax = "MF:VC-2.3-U2"`（`ibm:` 和 `fujitsu:` 同理）。与命令行一样，`run` 会拒绝存储规则未知的版本，除非 `rules` 给出了规则。
 
 ### 超出通用 COBOL 的语法
 
@@ -151,7 +151,7 @@
 | --- | --- | --- |
 | ISO | `ISO:1985`、`ISO:2002`、`ISO:2014`、`ISO:2023` | 2014 年的草案；2023 年版的新功能列表，未与任何东西做过比较 |
 | IBM Enterprise COBOL | `IBM:4.2`、`5.1`、`5.2`、`6.1`、`6.2`、`6.3`、`6.4` | 语言参考和迁移指南。各版本均包含其更新（PTF）所添加的内容 |
-| Micro Focus | `MF:1` 至 `MF:22` | 这些是指令 `MFLEVEL` 的级别：12 为 Net Express 4.0 至 5.1，16 为 Visual COBOL R3，19 为 Visual COBOL 3.0，22 为 Visual COBOL 8.0。保留字来自其手册和发行说明。缺少级别 23 和 24 |
+| Micro Focus | `MF:LEVEL-1` 至 `MF:LEVEL-22` | 这些是指令 `MFLEVEL` 的级别：12 为 Net Express 4.0 至 5.1，16 为 Visual COBOL R3，19 为 Visual COBOL 3.0，22 为 Visual COBOL 8.0。保留字来自其手册和发行说明。缺少级别 23 和 24 |
 | Fujitsu NetCOBOL | `FUJITSU:10.2`、`10.4`、`11`、`11.1`、`12`、`13` | V10.2 至 V12.2 的保留字和发行说明；V13 新增的内容未经核对 |
 
 其他方言只有一套语法，根据其手册整理而成。记录布局不依赖于版本。手册对应哪些版本、哪些内容与编译器做过比较、各功能支持哪些内容，列于 [compatibility.md](docs/zh/dialects/compatibility/README.md)。各版本的发布时间见 [dialect-history.md](docs/zh/dialects/dialect-history.md)。
@@ -221,7 +221,7 @@ vim.lsp.enable("cobaltite")
 - 转到定义适用于数据、文件、节和段落，以及从 `COPY` 和 `EXEC SQL INCLUDE` 转到拷贝簿。从 `CALL` 中的字面量，或 `EXEC CICS LINK` 和 `XCTL` 中的字面量，可转到同一项目中的程序。
 - 悬停在名称上时显示其声明：它是什么、层号和子句（`PICTURE`、`USAGE`、`OCCURS` 等）、已知时的偏移和长度，以及声明所在的文件和行，也包括拷贝簿中的声明。有歧义的名称显示其所有声明；由编译器、CICS 或 HiRDB 提供的名称显示已知的信息。
 - 补全提供光标所在程序声明的名称（数据、条件名、索引、文件、节和段落），也包括其拷贝簿中的名称，以及该方言的保留字。
-  - 只有解析器知道该方言的保留字表时才提供保留字（ISO 2023 没有）。Micro Focus 用其版本的表（`syntax = "MF:11.0"`），按其 `MFLEVEL`。源程序之外的指令（`cobol.dir`、`cobaltite.toml` 中的 `directives`）会被考虑，包括 `ADDRSV`、`ADDSYN` 和 `MAKESYN` 添加的字；源程序中的指令（如 `$SET`）不考虑。
+  - 只有解析器知道该方言的保留字表时才提供保留字（ISO 2023 没有）。Micro Focus 用其版本的表（`syntax = "MF:VC-11.0"`），按其 `MFLEVEL`。源程序之外的指令（`cobol.dir`、`cobaltite.toml` 中的 `directives`）会被考虑，包括 `ADDRSV`、`ADDSYN` 和 `MAKESYN` 添加的字；源程序中的指令（如 `$SET`）不考虑。
   - 在嵌套程序中，不提供包含它的程序的 `GLOBAL` 名称。
 - 调用的检查方式与应用程序中相同。打开项目中的某个程序后，项目的其他程序会在后台读取，因此程序之间的错误会稍晚一些显示。已打开的程序以编辑器中的内容为准。
 - 拷贝簿保存后，程序才能看到其改动。

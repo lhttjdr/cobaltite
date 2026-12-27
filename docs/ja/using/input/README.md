@@ -742,7 +742,7 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
 - **書く側の終わりを待てる、読むプログラム**。`WITH LOCK` を付けて開き、同じ方法でやり直します。
 - **複数の実行が `REWRITE` で変更するレコード順ファイル**。すべてのプログラムで `SELECT` に `LOCK MODE IS AUTOMATIC` を書き、`I-O` で開き、3 つ目の例のように、`REWRITE` の前に各レコードを `WITH WAIT` で読みます。`READ` がレコードをロックし、`REWRITE` が解除します。`LOCK MODE IS MANUAL` では、`WITH LOCK` も `WITH WAIT` もない `READ` は何もロックしません。そのため `REWRITE` の前に別の実行がレコードを変更でき、その変更は失われます。
 
-`OPTIONAL` があると、最初の実行がファイルを作ります（状態 05）。`RM` や `RM"ANSI"` では、これがないと `OPEN EXTEND` は拒否されます。レベル 19（`MF:19`）より前では、`RM` か `RM"ANSI"` と `FILE STATUS` があるプログラムは、実行の前に拒否されます。
+`OPTIONAL` があると、最初の実行がファイルを作ります（状態 05）。`RM` や `RM"ANSI"` では、これがないと `OPEN EXTEND` は拒否されます。レベル 19（`MF:LEVEL-19`）より前では、`RM` か `RM"ANSI"` と `FILE STATUS` があるプログラムは、実行の前に拒否されます。
 
 ```cobol
        SELECT OPTIONAL LOG-FILE ASSIGN TO "app.log"
@@ -1024,7 +1024,7 @@ Micro Focus の `ASSIGN` 句には、1 つのファイル名のほかにも書�
              SELECT LISTING ASSIGN TO PRINTER PRTLIST.
   ```
 
-- 実行方法は次のとおりです。`MF:SX4.0SP2` のように記憶域の規則が分かっていない版では、`run` に `--rules MF` も要ります。`cobaltite.toml` なら `[source]` の下に `rules = ["MF"]` と書きます。
+- 実行方法は次のとおりです。`MF:SX-4.0-SP2` のように記憶域の規則が分かっていない版では、`run` に `--rules MF` も要ります。`cobaltite.toml` なら `[source]` の下に `rules = ["MF"]` と書きます。
 
   ```
   cobaltite run --dialect MF PROG.cbl
@@ -1041,7 +1041,7 @@ Micro Focus の `ASSIGN` 句には、1 つのファイル名のほかにも書�
 
 古い版では、`KEYBOARD` と `DISPLAY` についてマニュアルが食い違っています。一方ではファイルが行順になり、他方では語を無視します。
 
-- 影響を受けるプログラム：Object COBOL 4.1 か Server Express 2.0 から 5.1（`MF:OC4.1`、`MF:SX2.0` から `MF:SX5.0`、`MF:10`、`MF:11`）用で、名前の付いた `KEYBOARD` か `DISPLAY` を使うもの。Visual COBOL と Enterprise Developer は影響を受けません。
+- 影響を受けるプログラム：Object COBOL 4.1 か Server Express 2.0 から 5.1（`MF:OC-4.1`、`MF:SX-2.0` から `MF:SX-5.0`、`MF:LEVEL-10`、`MF:LEVEL-11`）用で、名前の付いた `KEYBOARD` か `DISPLAY` を使うもの。Visual COBOL と Enterprise Developer は影響を受けません。
 - 何も実行しないうちに出るメッセージ：
 
   ```
@@ -1067,7 +1067,7 @@ Micro Focus の `ASSIGN` 句には、1 つのファイル名のほかにも書�
   実行します。
 
   ```
-  cobaltite run --dialect MF:SX4.0SP2 --rules unix.toml PROG.cbl
+  cobaltite run --dialect MF:SX-4.0-SP2 --rules unix.toml PROG.cbl
   ```
 
 - ファイルが改行のない固定長レコードからなる場合：`ASSIGN TO "cust.dat"` のように、語を書かないでおきます。
@@ -1075,7 +1075,7 @@ Micro Focus の `ASSIGN` 句には、1 つのファイル名のほかにも書�
 
   ```toml
   [source]
-  dialect = "MF:SX4.0SP2"
+  dialect = "MF:SX-4.0-SP2"
   rules = ["unix.toml"]
 
   [unspecified]
@@ -1091,7 +1091,7 @@ Micro Focus の `ASSIGN` 句には、1 つのファイル名のほかにも書�
   コマンドラインでは：
 
   ```
-  cobaltite run --dialect MF:SX4.0SP2 --rules unix.toml --unspecified UFI029=unguaranteed PROG.cbl
+  cobaltite run --dialect MF:SX-4.0-SP2 --rules unix.toml --unspecified UFI029=unguaranteed PROG.cbl
   ```
 
 ### プログラムが宣言していない語
@@ -1102,14 +1102,14 @@ Micro Focus の `ASSIGN` 句には、1 つのファイル名のほかにも書�
 - 2.3 Update 1、2.3 Update 2、6.0 は、語の名前のファイルを開きます。プログラムがこのどれか用なら、版を指定するだけで、プログラムの変更は要りません。このとき `check` と `lint` は、ほかの版では動作が違うため、警告 `PRT004` を出します。
 
   ```
-  cobaltite run --dialect MF:2.3U2 PROG.cbl
+  cobaltite run --dialect MF:VC-2.3-U2 PROG.cbl
   ```
 
   または `cobaltite.toml` で：
 
   ```toml
   [source]
-  dialect = "MF:2.3U2"
+  dialect = "MF:VC-2.3-U2"
   ```
 
   ```
@@ -1119,7 +1119,7 @@ Micro Focus の `ASSIGN` 句には、1 つのファイル名のほかにも書�
   6.0 では記憶域規則がわかっていないため、`run` はその指定も求めます。方言の規則を使うには `--rules MF`、または `[source]` の下に `rules = ["MF"]` と書きます。
 
   ```
-  cobaltite run --dialect MF:6.0 --rules MF PROG.cbl
+  cobaltite run --dialect MF:VC-6.0 --rules MF PROG.cbl
   ```
 
 - ほかのすべての版と、`MF` だけを指定したときに、何も実行しないうちに出るメッセージ：
@@ -1181,7 +1181,7 @@ Micro Focus の `ASSIGN` 句には、1 つのファイル名のほかにも書�
 
 宣言していない語のためにコンパイラが作る項目は `PIC X(255)` で、COBOL 3.2 と Object COBOL 4.1 では `PIC X(65)` です。長い名前は切られます。レベル 1 から 9 については、大きさを述べたマニュアルがありません。
 
-- 影響を受けるプログラム：`--dialect MF:1` から `MF:9` を使い、`ASSIGN` に宣言していない語があるもの（`DYNAMIC` の後の語も含む）。
+- 影響を受けるプログラム：`--dialect MF:LEVEL-1` から `MF:LEVEL-9` を使い、`ASSIGN` に宣言していない語があるもの（`DYNAMIC` の後の語も含む）。
 - 何も実行しないうちに出るメッセージ：
 
   ```
@@ -1193,7 +1193,7 @@ Micro Focus の `ASSIGN` 句には、1 つのファイル名のほかにも書�
 
   ```toml
   [source]
-  dialect = "MF:9"
+  dialect = "MF:LEVEL-9"
   rules = ["MF"]
 
   [unspecified]
@@ -1207,7 +1207,7 @@ Micro Focus の `ASSIGN` 句には、1 つのファイル名のほかにも書�
   コマンドラインでは：
 
   ```
-  cobaltite run --dialect MF:9 --rules MF --unspecified UFI032=unguaranteed PROG.cbl
+  cobaltite run --dialect MF:LEVEL-9 --rules MF --unspecified UFI032=unguaranteed PROG.cbl
   ```
 
 ### まだ名前の入っていない項目
@@ -1276,7 +1276,7 @@ cobaltite check --dialect MF --directives "DIALECT(OSVS) USE(proj)" PROG.cbl
 - そのエンコーディングの文字でないバイトはエラーで、メッセージはファイル名を示します。U+FFFD として読むことはしません。
 - 単一引用符で囲んだファイル名（`USE'name'` など）は拒否します：調べたページはパラメータを二重引用符かかっこで囲み（HRCDRHCDIR0X）、単一引用符を認めるものはありません。
 - ほかの単一引用符で囲んだパラメータ（`OOCTRL'-W'` など）も拒否します。`$SET`、指令ファイル、`cob` の `-C` のテキストの中でも同じです。`-C` のテキスト全体を囲む引用符は受け付けます。`cobopt` や `COBOPT` の `-C name=value` は、`cob` のマップと同じく `name(value)` として読みます（Server Express 4.0 SP2 cycomp の 6.5.1）。詳細：[evidence.md](../../evidence/micro-focus.md#mf-directive-quotes)。
-- 選んだレベルのマニュアルにない `cobol.dir` の指令は、2.3 Update 1 より前の Enterprise Developer 2.1 ～ 2.3（`MF:2.1`、`MF:2.2`、`MF:2.2U1`、`MF:2.2U2`、`MF:2.3`、およびレベル 16 と 17）と Server Express 4.0 SP2（`MF:SX4.0SP2`）では注意 `PRT002` を出して飛ばします。これらのコンパイラはそれを飛ばしてコンパイルを続けます（HHBUCHCOMP09、cycobc の 10.2.6.2.1）。ほかのレベルでは拒否します。2.3 Update 1（`MF:2.3U1`、`MF:2.3U2`、`MF:18`）と 3.0 からはコンパイラがコンパイルを終了します（3.0 ～ 11.0 の HHBUCHCOMP09）。誤った値と、`cobol.dir` が指定するファイルの指令は、すべてのレベルで拒否します。
+- 選んだレベルのマニュアルにない `cobol.dir` の指令は、2.3 Update 1 より前の Enterprise Developer 2.1 ～ 2.3（`MF:VC-2.1`、`MF:VC-2.2`、`MF:VC-2.2-U1`、`MF:VC-2.2-U2`、`MF:VC-2.3`、およびレベル 16 と 17）と Server Express 4.0 SP2（`MF:SX-4.0-SP2`）では注意 `PRT002` を出して飛ばします。これらのコンパイラはそれを飛ばしてコンパイルを続けます（HHBUCHCOMP09、cycobc の 10.2.6.2.1）。ほかのレベルでは拒否します。2.3 Update 1（`MF:VC-2.3-U1`、`MF:VC-2.3-U2`、`MF:LEVEL-18`）と 3.0 からはコンパイラがコンパイルを終了します（3.0 ～ 11.0 の HHBUCHCOMP09）。誤った値と、`cobol.dir` が指定するファイルの指令は、すべてのレベルで拒否します。
 - テスト：`files_in_the_encoding_of_the_sources`、`names_of_files_in_single_quotes_hrcdrhcdir0x`、`equals_in_options_of_cob_cycomp`、`directives_of_cobol_dir_itself_hhbuchcomp09`（`directives.rs`）、`rejected_directive_of_cobol_dir_hhbuchcomp09` と `parameters_in_apostrophes_hrcdrhcdir0x`（`mf_directives.rs`）、`rejected_directive_of_cobol_dir_hhbuchcomp09`（cobaltite-semantics）、`cobol_dir_by_the_encoding_hhbuchcomp09`（cobaltite-project）。
 
 **`$` の位置。** Micro Focus の `$SET`、`$IF`、`$ELSE`、`$END`、`$DISPLAY` の行は、固定形式と可変形式では `$` を 7 桁目に、自由形式では 1 桁目に置きます。方言 `mf` では、`$` がそれ以外の位置にあるこの種の行は拒否されます。それを含むプログラムは実行されず、解析では警告が出ます。詳細は [evidence.md](../../evidence/micro-focus.md#mf-dollar-column)。
@@ -1327,13 +1327,13 @@ cobaltite --% check --dialect MF --directives "PROTOTYPE\"REQUIRED WARNING\"" PR
 
 `LANGLEVEL"n"` は、`MFLEVEL"n"` や `MF"n"` とも書き、Micro Focus COBOL をレベル `n` と互換にします（HRCDRHCDIR4E）。古い製品のプログラムが、後から予約された語をデータ名に使っているときに設定します。2.1 より前では、指令の名前は `MFLEVEL` か `MF` だけです。
 
-- `n` は 1 からそのリリースのレベルまでの数です。`MF` では 24、`MF:2.3` では 18 です。それ以外は拒否します。
+- `n` は 1 からそのリリースのレベルまでの数です。`MF` では 24、`MF:VC-2.3` では 18 です。それ以外は拒否します。
 - そのレベルまでの予約語を選びます。`"7"` は `DBCS"2"` を、それより上のレベルは `DBCS"3"` と `DBSPACE` を設定します。`"7"` までは `NODBSPACE` が既定です。
-- リリースのレベルが 10 と 11 のとき（`MF:OC4.1`、`MF:SX2.2`）、`"11"` は拒否します。`EARLY-RELEASE` が必要ですが（cyadir）、これはサポートしていません。指令の手引きが見つからなかった `MF:NE3.0` と `MF:NE3.1` でも拒否します。
+- リリースのレベルが 10 と 11 のとき（`MF:OC-4.1`、`MF:SX-2.2`）、`"11"` は拒否します。`EARLY-RELEASE` が必要ですが（cyadir）、これはサポートしていません。指令の手引きが見つからなかった `MF:NE-3.0` と `MF:NE-3.1` でも拒否します。
 - 最初のコード行より前に書く必要があります。それより後の `$SET` にあるものは拒否します。レベルのない `$SET MF`、`$SET NOMF`、`$SET NOMFLEVEL`、`$SET NOLANGLEVEL` も同じです。
-- `"15"` より下と、`NOMF`（`DIALECT"ENTCOBOL"` などのメインフレーム方言が設定します）では、`INITIALIZE` はポインタとオブジェクト参照をそのまま残します。`NULL` にする必要があれば、`MF:2.1` 以降では `INITPTR` を加えます（GUID-71314EC2）。それより前の製品にこの指令はありません。
-- 数を書いてください。レベルのない `MF` は、別のレベル、`DBCS`、`DBSPACE` の後では拒否します。何を設定するかを述べたページがないからです。`MF:OC4.1`、`MF:SX2.0`、`MF:SX2.2` だけが、`MF"10"` として受け付けます（cyadir）。
-- `"10"` までは、データ名が 30 文字に切り詰められます。ただし `MF:SX2.2` など、レベル 11 の製品は除きます。Cobaltite は切り詰めないので、それより長い名前のあるプログラムを拒否し、何も実行しません：
+- `"15"` より下と、`NOMF`（`DIALECT"ENTCOBOL"` などのメインフレーム方言が設定します）では、`INITIALIZE` はポインタとオブジェクト参照をそのまま残します。`NULL` にする必要があれば、`MF:VC-2.1` 以降では `INITPTR` を加えます（GUID-71314EC2）。それより前の製品にこの指令はありません。
+- 数を書いてください。レベルのない `MF` は、別のレベル、`DBCS`、`DBSPACE` の後では拒否します。何を設定するかを述べたページがないからです。`MF:OC-4.1`、`MF:SX-2.0`、`MF:SX-2.2` だけが、`MF"10"` として受け付けます（cyadir）。
+- `"10"` までは、データ名が 30 文字に切り詰められます。ただし `MF:SX-2.2` など、レベル 11 の製品は除きます。Cobaltite は切り詰めないので、それより長い名前のあるプログラムを拒否し、何も実行しません：
 
 ```cobol
       $SET LANGLEVEL"10"
@@ -1363,19 +1363,19 @@ dialect = "mf"
 directives = ['LANGLEVEL"11"']
 ```
 
-レベル 10 までの製品（`MF:OC4.1` や `MF:3.2` など）では、レベルの指定があってもなくても、30 文字を超える名前を拒否します。そこでは語は 30 文字までだからです。上のプログラムから `$SET` の行を除くと、次のようになります（`--rules MF` は記憶域の規則を与えます。これらの製品の規則は分かっていません）：
+レベル 10 までの製品（`MF:OC-4.1` や `MF:COBOL-3.2` など）では、レベルの指定があってもなくても、30 文字を超える名前を拒否します。そこでは語は 30 文字までだからです。上のプログラムから `$SET` の行を除くと、次のようになります（`--rules MF` は記憶域の規則を与えます。これらの製品の規則は分かっていません）：
 
 ```
-cobaltite run --dialect MF:OC4.1 --rules MF PROG.cbl
+cobaltite run --dialect MF:OC-4.1 --rules MF PROG.cbl
 ```
 
 ```
 not supported: the name CUSTOMER-NAME-FOR-THE-INVOICE-2, which has more than 30 characters, the most a word has in the books of the products up to level 10 (lrclan of Object COBOL 4.1)
 ```
 
-名前を短くするか、現在そのプログラムをコンパイルしている製品を選んでください。`MF:SX2.2` は 31 文字を受け付けます。
+名前を短くするか、現在そのプログラムをコンパイルしている製品を選んでください。`MF:SX-2.2` は 31 文字を受け付けます。
 
-`INITIALIZE` がポインタやオブジェクト参照を `NULL` にするかどうかを手引きが述べていない場合は拒否します。手引きが一致しない `MF:13` と `MF:14` の場合と、レベル 11 までの製品でのオブジェクト参照の場合（`UDI072`、手引きに記述がありません）です：
+`INITIALIZE` がポインタやオブジェクト参照を `NULL` にするかどうかを手引きが述べていない場合は拒否します。手引きが一致しない `MF:LEVEL-13` と `MF:LEVEL-14` の場合と、レベル 11 までの製品でのオブジェクト参照の場合（`UDI072`、手引きに記述がありません）です：
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -1391,7 +1391,7 @@ not supported: the name CUSTOMER-NAME-FOR-THE-INVOICE-2, which has more than 30 
 ```
 
 ```
-cobaltite run --dialect MF:14 --rules MF PROG.cbl
+cobaltite run --dialect MF:LEVEL-14 --rules MF PROG.cbl
 ```
 
 ```
@@ -1401,5 +1401,5 @@ not supported: INITIALIZE of P, which is or has a pointer or an object reference
 プログラムに必要なのが `NULL` なら、`SET P TO NULL` と書いてください。または、警告付きでこの項目を受け入れます。`UDI071` では `NULL` にし、`UDI072` ではオブジェクト参照をそのまま残します（[マニュアルが定めていない動作](../../unspecified-behaviour.md#登録済みの点)）：
 
 ```
-cobaltite run --dialect MF:14 --rules MF --unspecified UDI071=unguaranteed PROG.cbl
+cobaltite run --dialect MF:LEVEL-14 --rules MF --unspecified UDI071=unguaranteed PROG.cbl
 ```

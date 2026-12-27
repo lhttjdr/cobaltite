@@ -83,8 +83,8 @@ pub fn define(b: &mut GrammarsBuilder) -> Gid {
             "sequence"
         ],
     );
-    // `ISO`, or some of its versions: `ISO<2002`, `IBM>=6.1`, `MF=23` (that one alone), `MF<2.3U1` and
-    // `MF=NE5.0` (products of Micro Focus, of which a level has several).
+    // `ISO`, or some of its versions: `ISO<2002`, `IBM>=6.1`, `MF=23` (that one alone), `MF<VC-2.3-U1` and
+    // `MF=NE-5.0` (products of Micro Focus, of which a level has several).
     def(
         "dialect",
         els![
@@ -96,7 +96,8 @@ pub fn define(b: &mut GrammarsBuilder) -> Gid {
         "version",
         els![one_of(els![
             all(els!["number", optional(els![noskip(els!["==.==", "number"])]), optional(els![noskip(els!["word"])])]),
-            all(els!["word", optional(els![noskip(els!["==.==", "number"])]), optional(els![noskip(els!["word"])])])
+            // `VC-2.3-U1`: the word has the first hyphen and number. The last word is for an old name with a service pack, whose message has the new one.
+            all(els!["word", optional(els![noskip(els!["==.==", "number", optional(els!["==-==", "word"])])]), optional(els![noskip(els!["word"])])])
         ])],
     );
     def("nested", els!["==(==", alternating("sequence", "==|=="), "==)=="]);

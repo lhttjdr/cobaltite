@@ -369,7 +369,7 @@
   - amc 在 2.x 的文件包中提供 3.0 的文件：该版本没有页面引用的图（ED22U1 和 ED22U2 的 GUID-19C46888 与 GUID-BEFE7D3F，ED22U2 中带 EQUAL 和 EQUALS 的 GUID-DAF10DD2，ED23 的 GUID-C858519F），以及 2.x 页面画的是旧图、却以 3.0 名字提供的图。因此只靠 2.1 英文页面引用的文件名来定年的图不采用：`STOP ITERATOR`、`INSPECT` 的书写形式 5、`ITERATOR-ID` 和 `XML PARSE` 按英文 2.1 的正文转写（HRLHLHPDFC06、HRLHLHPDF90C、2.1 至 2.2 Update 1 的日文 HRLHLHPDFX14、HRLHLHPDFC0F）。
   - 在 amc 的 ED21 至 ED23 上读过：HRLHLHDBCS0ZU903（“DBCS and KANJI class tests are not supported”）、HRLHLHPDFC06、HRLHLHPDF809、HRLHLHPDF90C、HRLHLHPDFX14、HRLHLHPDFC0F、HRLHLHPDF60B、60C 和 60D、HRLHLHDRMF01 及 HRLHLHDRMF01U901 至 U935、GUID-09EFFEEC、GUID-4ED9B3DC（语句列表，ED21 至 ED22U2 没有 ATTACH 和 DETACH）、BKUIUIWNSYS003F003。
   - 返回 404：五个版本中的 HRLHLHDRMF01U901、902、905、910、925 至 935；ED23 中的 U906 和 U907；ED21 中的 BKUIUIWNSYS003F003；ED23 之前的 GUID-E7356F19；ED22U2 之前的 GUID-FF194F09；五个版本中的 GUID-9D3EA245（`$REGION`）；五个版本中的图 GUID-501EA7C4、AA225442、AB420206、CEC56D88、30277FCB、E8D2C1D1、63DF25DD 和 5654E958；ED23 之前的 C858519F、4D853FB7、B06EF9E6、EE1CD0E2、120E9C49、1CDEB574 和 279929B9。
-  - 2.3 Update 1 中的 `$REGION`（2026-12-25 检索，T0404）：`ED23U1/html/` 中 GUID-9D3EA245 同样返回 404，ED23U1 的 HRLHLHCOMP0J（条件编译）只列出 `$IF`、`$ELSE`、`$END` 和 `$DISPLAY`；最先有 GUID-9D3EA245 的是 ED23U2 和 VC23U2（GUID-C858519F）。12.0 的 Cumulative Changes（第 75 页）把 `$REGION` 记在 2.3 Update 1，它是较晚的手册，以它为准：语法标记为 `MF<2.3U1`。
+  - 2.3 Update 1 中的 `$REGION`（2026-12-25 检索，T0404）：`ED23U1/html/` 中 GUID-9D3EA245 同样返回 404，ED23U1 的 HRLHLHCOMP0J（条件编译）只列出 `$IF`、`$ELSE`、`$END` 和 `$DISPLAY`；最先有 GUID-9D3EA245 的是 ED23U2 和 VC23U2（GUID-C858519F）。12.0 的 Cumulative Changes（第 75 页）把 `$REGION` 记在 2.3 Update 1，它是较晚的手册，以它为准：语法标记为 `MF<VC-2.3-U1`。
   - 12.0 与 10.0 的 Cumulative Changes 没有给出日期的：INSPECT 的 TRAILING、布尔 COMPUTE、STOP ITERATOR、XML PARSE 的各短语、ACCEPT FROM ENVIRONMENT（书写形式 6）、ALLOCATE、FREE、JSON GENERATE，以及 RM/COBOL 一章的 CODE-SET、RECORD DELIMITER 和 CONTROL 子句。
 - **amc 上留下的 2.1 到 2.3 英文图片**（T0103，2026-12-22）。ED21 到 ED23 站点在日文页面旁还保留着英文版的图片；其中 63 个已存档（`reference/README.md` 中 T0103 的两行）。
   - 断代规则：该版本有可读页面点名的图片（`reference/micro-focus/enterprise-developer-2.1-en` 的英文 2.1，以及日文站点上留下的英文页面，如 2.2 Update 2 的 GUID-FF194F09）可以为其语法断代。只有某版本站点上有、却没有该版本可读页面点名的图片，不把级别提前：保持较晚的界限（PM 决定，T0103）。
@@ -755,11 +755,11 @@
 - typewritten.org，`Manual/Sun/`：`thirdparty/MicroFocus/` 下只有 `COBOL_3.2`。DG/UX 的 `MicroFocus_COBOL_3.1.39` 和 `4.0.5` 目录此前已知。
 - `reference/micro-focus/object-cobol-4.1/cyadir.htm`：NCHAR 和 JAPANESE，默认 NONCHAR。这是级别 10 最接近的指令参考，但属于国际版产品。
 
-3.2 的手册对版本 `MF:3.2` 未定下的地方（T0240，2026-12-23）：
+3.2 的手册对版本 `MF:COBOL-3.2` 未定下的地方（T0240，2026-12-23）：
 
 - 附录 D 的第十一栏在 HP 的重印本中没有栏名（`language-reference-81.htm` 至 `-83.htm`）。它唯一的值 `ER` 按图例“MFER Word reserved as part of Early Release syntax”理解。
 - `TYPEDEF`（附录 D 中为 `ER`）和 `INVOKED`（`MFER`）按 `changes.1` 的说法处理：在 MF(10) 保留，以及在 MFOO 下保留。发行说明说的是实际发布版本保留的词。
-- 文件名映射（`dd_`、`COBDATA`）：`changes.1` 指向没有找到的 COBOL System Reference，重印本的 User Guide（73 页）没有描述。运行时 `MF:3.2` 按其级别 10 处理，即 Object COBOL 4.1 的做法。
+- 文件名映射（`dd_`、`COBDATA`）：`changes.1` 指向没有找到的 COBOL System Reference，重印本的 User Guide（73 页）没有描述。运行时 `MF:COBOL-3.2` 按其级别 10 处理，即 Object COBOL 4.1 的做法。
 
 <a id="mf-directive-files"></a>
 
@@ -779,12 +779,12 @@
 - Object COBOL 4.1、Server Express 2.0 和 2.2 SP1 的 cyadir：“Parameters for directives are shown in quotation marks (" "), although you can use parentheses instead”；在 UNIX 上还可用 `=`。这里没有页面说指令的“quotation marks”可以是单引号。
 - 编译器是否把单引号当作其他指令参数的引号（如 `OOCTRL'-W'`），后来已调查（T0254）：没有任何页面这样说，这样的指令被拒绝；见 [Micro Focus：指令参数的引号](#mf-directive-quotes)。
 
-所选级别的编译器拒绝的 `cobol.dir` 指令，在 2.3 Update 1 之前的 Enterprise Developer 2.1 到 2.3（`MF:2.1` 到 `MF:2.3`、`MF:16` 和 `MF:17`）和 Server Express 4.0 SP2 被跳过，并给出提示 `PRT002`；在 2.3 Update 1 和 2（`MF:2.3U1`、`MF:2.3U2`、`MF:18`）以及其他所有级别都被拒绝。这里的“拒绝”指该级别的手册中没有的指令。测试：`crates/cobaltite-rules/tests/mf_directives.rs` 和 `crates/cobaltite-semantics/tests/options.rs` 中的 `rejected_directive_of_cobol_dir_hhbuchcomp09`，`directives.rs` 中的 `directives_of_cobol_dir_itself_hhbuchcomp09`。
+所选级别的编译器拒绝的 `cobol.dir` 指令，在 2.3 Update 1 之前的 Enterprise Developer 2.1 到 2.3（`MF:VC-2.1` 到 `MF:VC-2.3`、`MF:LEVEL-16` 和 `MF:LEVEL-17`）和 Server Express 4.0 SP2 被跳过，并给出提示 `PRT002`；在 2.3 Update 1 和 2（`MF:VC-2.3-U1`、`MF:VC-2.3-U2`、`MF:LEVEL-18`）以及其他所有级别都被拒绝。这里的“拒绝”指该级别的手册中没有的指令。测试：`crates/cobaltite-rules/tests/mf_directives.rs` 和 `crates/cobaltite-semantics/tests/options.rs` 中的 `rejected_directive_of_cobol_dir_hhbuchcomp09`，`directives.rs` 中的 `directives_of_cobol_dir_itself_hhbuchcomp09`。
 
 - Server Express 4.0 SP2（日文版 cycobc 10.2.6.2.1）和 Enterprise Developer 2.1、2.2、2.2 Update 1 和 2 以及 2.3（日文版 HHBUCHCOMP09，在 amc.rocketsoftware.co.jp 的 `/manuals/ED21/html/` 等路径下；2.3 原已在 `reference/` 中，其余于 2026-12-23 下载）：编译器拒绝的 `cobol.dir` 指令被跳过，编译继续；命令行上的指令或命令行指定的指令文件中的指令被拒绝时，编译终止。
-- Enterprise Developer 2.3 Update 1（`ED23U1/html/`）和 Visual COBOL 2.3 Update 2（`VC23U2/Eclipse/`）（日文版 HHBUCHCOMP09，2026-12-24 由 T0389 下载到 `reference/micro-focus/visual-cobol-2.3-ja/`）：与 3.0 的文字相同，`cobol.dir` 没有例外。所以这个例外到 2.3 为止；单写 `MF:18` 代表 2.3 Update 2，同样终止编译。
+- Enterprise Developer 2.3 Update 1（`ED23U1/html/`）和 Visual COBOL 2.3 Update 2（`VC23U2/Eclipse/`）（日文版 HHBUCHCOMP09，2026-12-24 由 T0389 下载到 `reference/micro-focus/visual-cobol-2.3-ja/`）：与 3.0 的文字相同，`cobol.dir` 没有例外。所以这个例外到 2.3 为止；单写 `MF:LEVEL-18` 代表 2.3 Update 2，同样终止编译。
 - Visual COBOL 3.0 至 11.0，以及 Enterprise Developer 3.0、4.0、6.0、8.0、10.0 和 11.0（日文版 HHBUCHCOMP09，2026-12-23 从 amc.rocketsoftware.co.jp 下载到 `reference/`）：命令行或指令文件中的指令被编译器拒绝时，编译终止；`cobol.dir` 没有例外。
-- 未找到：Net Express 5.1 至 6.0 的该页面（`NX51` 返回 404，这里的 Net Express 5.1 WS1 和 6.0 手册中没有这句话）。这里的 Enterprise Developer 10.0 至 12.0 英文页面只在 COBSQL 中提到被拒绝的指令（CSQL-I-006）。所以 12 级的其他产品（Net Express 4.0 到 5.1、Server Express 4.0 SP1 和 5.0，以及写作 `MF:12` 时）、11 级及以下和 13 到 15 级仍然拒绝。
+- 未找到：Net Express 5.1 至 6.0 的该页面（`NX51` 返回 404，这里的 Net Express 5.1 WS1 和 6.0 手册中没有这句话）。这里的 Enterprise Developer 10.0 至 12.0 英文页面只在 COBSQL 中提到被拒绝的指令（CSQL-I-006）。所以 12 级的其他产品（Net Express 4.0 到 5.1、Server Express 4.0 SP1 和 5.0，以及写作 `MF:LEVEL-12` 时）、11 级及以下和 13 到 15 级仍然拒绝。
 - 什么算“拒绝”：所选级别的手册中没有的指令（`options.rs` 的 `missing_at_level`：12 级按 cyadir，16 到 18 级按 Enterprise Developer 2.1 到 2.3 的列表 HRCDRHCDIR0W，NATIONAL、COMMANDLINELINKAGE 和 EBCCOLSEQ 按变更列表）。该级别的编译器不认识它，所以拒绝它。
 - 仍然拒绝的：编译器接受而 Cobaltite 不执行的指令；错误的值（如 `ALPHASTART"2"`），因为这里对值的检查依据的是较新级别的页面，不是各级别的页面；这里任何列表中都没有的名字，因为这里没有各级别全部指令名的完整列表；`cobol.dir` 所指定文件中的指令，因为页面只说到 `cobol.dir` 本身。
 - 位置：`Directives::cobol_dir`（`directives.rs`）标出第一行外部指令中哪些在 `cobol.dir` 本身；`Settings::apply_cobol_dir` 和 `passes_over_rejected_in_cobol_dir`（`options.rs`）跳过它们；语义分析在第一个程序上给出提示 `PRT002`（`lint.portability.cobol-dir-rejected`，[lint.md](../using/lint.md)）。
@@ -976,7 +976,7 @@ Enterprise Developer 和 Visual COBOL 的 3.0 到 5.0 有几张图画法不同�
 - Enterprise Developer 5.0（Eclipse）：目录中 READ 一项链接到旧的 RAISE 页面，所以 READ 只在其 Visual Studio 2019 手册中；该目录不提供 `lrpdfb17` 和 `lrpdf915`（404），Visual COBOL 5.0 提供这两张图，字节与 4.0 相同。
 - THREAD-LOCAL-STORAGE（`HRLHLHPDF304`）：2.1 到 4.0 显示 `lrpdf325`，字节与 5.0 的 `HRLHLHPDF325IMG` 相同。
 
-2.3、2.3 Update 1 和 2.3 Update 2 的指令页面在少数规则上不同，`MF:2.3`、`MF:2.3U1` 和 `MF:2.3U2` 都按各自的页面处理（T0389，2026-12-24）。方法：`ED23/html/`、`ED23U1/html/` 和 `VC23U2/Eclipse/` 中由 HRCDRHCDIR0W 链接的 349 个页面，比较其语法、默认值和 `$SET` 字段；措辞和只涉及 IL 的改动不计。决定规则的页面在 `reference/micro-focus/visual-cobol-2.3-ja/`。
+2.3、2.3 Update 1 和 2.3 Update 2 的指令页面在少数规则上不同，`MF:VC-2.3`、`MF:VC-2.3-U1` 和 `MF:VC-2.3-U2` 都按各自的页面处理（T0389，2026-12-24）。方法：`ED23/html/`、`ED23U1/html/` 和 `VC23U2/Eclipse/` 中由 HRCDRHCDIR0W 链接的 349 个页面，比较其语法、默认值和 `$SET` 字段；措辞和只涉及 IL 的改动不计。决定规则的页面在 `reference/micro-focus/visual-cobol-2.3-ja/`。
 
 - `DBSPACE"MIXED"` 首见于 2.3 Update 1（`ED23` 与 `ED23U1` 的 HRCDRHCDIR2J）；测试 `micro_focus_dbspace_mixed_from_2_3_update_1_hrcdrhcdir2j`（`options.rs`）和 `dbspace_mixed_from_2_3_update_1_hrcdrhcdir2j`（`micro_focus_dbcs.rs`）。
 - `NATIONAL`、`COMMAND-LINE-LINKAGE` 和 `EBC-COL-SEQ` 首见于 2.3 Update 2（`VC23U2` 的 HRCDRHCDIR0W；`ED23` 和 `ED23U1` 中没有）。
@@ -1020,7 +1020,7 @@ DBSPACE 可以出现在哪些 `$SET` 中、CHECKREFMOD 为什么被拒绝，都�
 
 - 2.1 到 4.0 的 HRCDRHCDIR2I（包括 `VC23U2/Eclipse/`）：默认 NODBCS，不分平台。5.0 起：Windows 上 DBCS"3"，UNIX 上 NODBCS。
 - HRCDRHCDIR2P 和 HRCDRHCDIRB7：默认方言 DIALECT"MF" 设定 DBCS"3"。
-- 2.1 之前，页面（rhcdir2i）写的是各产品平台的默认值。Windows：Net Express 5.1 WrapPack 1（级别 12）和 REUZE Developer 6.0d（级别 14）为 DBCS"3"，所以 `MF:12` 到 `MF:15` 在 Windows 上取 DBCS"3"。UNIX：Server Express 4.0、4.0 SP2、5.0、5.1 和 5.1 WrapPack 2 为 NODBCS。
+- 2.1 之前，页面（rhcdir2i）写的是各产品平台的默认值。Windows：Net Express 5.1 WrapPack 1（级别 12）和 REUZE Developer 6.0d（级别 14）为 DBCS"3"，所以 `MF:LEVEL-12` 到 `MF:LEVEL-15` 在 Windows 上取 DBCS"3"。UNIX：Server Express 4.0、4.0 SP2、5.0、5.1 和 5.1 WrapPack 2 为 NODBCS。
 - 2.1 的日文页面与 UNIX 产品 Server Express 5.1 的页面逐字相同，只丢了默认值后面的“方言”一词。只在 Windows 上运行的 Visual Studio 版 2.3 Update 2、3.0 和 4.0 的页面也写 NODBCS。所以在 Windows 上，2.1 到 4.0 的 NODBCS 很可能是 UNIX 文本的残留，但这些版本没有任何页面写 DBCS"3"。
 - 默认值后的 "( Dialect )" 表示该指令由 DIALECT 设置（Server Express 4.0 和 REUZE 6.0d 的 rhcdir0x："Directives that are set by DIALECT are indicated by ( Dialect )"）。它没有说明默认方言是否算作已设置。
 - 在这些手册中 MF 的默认值都大于 7，它 "sets DBCS"3" and DBSPACE immediately"（rhcdir4e、HRCDRHCDIR4E）；DBSPACE 的页面把这个默认值计算在内（HRCDRHCDIR2J），DBCS 的页面没有说明。
@@ -1032,7 +1032,7 @@ DBSPACE 可以出现在哪些 `$SET` 中、CHECKREFMOD 为什么被拒绝，都�
 - 级别 7 及以前：按上述页面，MF"7" 设置 DBCS"2"，更低的值不设置 DBCS。所以 DBCS"3" 是错的：在所有平台上，策略的任何级别都拒绝。
 - 查过但没有结果：Wayback Machine 中 Net Express 3.0 和 3.1 的指令列表。级别 1 至 10 的产品用于 DOS、Windows 和 OS/2 的帮助文件，在网上只有第三方的副本（discmaster.textfiles.com、dos-help.soulsphere.org），其发布权不明；这个点不以它们为依据。
 - 除 DBCS 页面本身外，没有页面支持 NODBCS，所以 `unguaranteed` 取 DBCS"3"，即 DIALECT"MF" 和 MF 的默认值所设置的值。
-- 所以没有 DBCS 或 NODBCS 时，使用 DBCS 数据项或文字的程序默认被拒绝（`UDI007`）：`MF:2.1` 到 `MF:4.0`（以及 `MF:16` 到 `MF:19`）和级别 8 至 10 在所有平台上，级别 11 在 Windows 上，从级别 12 起的其他版本在 UNIX 上。`unguaranteed` 取 DBCS"3" 并给出警告。
+- 所以没有 DBCS 或 NODBCS 时，使用 DBCS 数据项或文字的程序默认被拒绝（`UDI007`）：`MF:VC-2.1` 到 `MF:VC-4.0`（以及 `MF:LEVEL-16` 到 `MF:LEVEL-19`）和级别 8 至 10 在所有平台上，级别 11 在 Windows 上，从级别 12 起的其他版本在 UNIX 上。`unguaranteed` 取 DBCS"3" 并给出警告。
 - 测试：`micro_focus_dbcs_levels`（`options.rs`）、`dbcs_default_of_2_3_hrcdrhcdir2i`（`micro_focus_dbcs.rs`）、该文件中的 `dbcs_default_before_level_12_cyadir_dbcs_dialect_mf_b2433_90046_mcdire`，以及该文件和 cobaltite-java 的 `micro_focus.rs` 中的 `dbcs_default_on_unix_udi007_rhcdir2i_hrcdrhcdir2i_hrcdrhcdirb7`。
 
 ## Micro Focus：副本的查找顺序、COBCPY 与 COPYPATH（T0419，2026-12-25）
@@ -1317,7 +1317,7 @@ UNIX 版 Object COBOL 4.1（级别 10）的《语言参考》画的是最早规�
 
 ## Micro Focus：Enterprise Developer 5.0 之前的手册中的 >>IF 和 >>EVALUATE
 
-级别 11 和 12 中较旧的手册写有 `>>IF`、`>>ELSE`、`>>END-IF`、`>>EVALUATE`、`>>WHEN`、`>>END-EVALUATE` 和 `>>REPOSITORY UPDATE`；较新的手册没有，直到 Enterprise Developer 5.0。Cobaltite 遵循这些手册：严格模式在级别 11 和 12 接受这些指令，在低于 20 的其他级别以及 Net Express 5.0 和 Server Express 5.0（`MF:NE5.0`、`MF:SX5.0`）报告它们。`MF:NE5.1` 与 `MF:12` 是同一个版本，虽然其手册没有这些指令，也接受。
+级别 11 和 12 中较旧的手册写有 `>>IF`、`>>ELSE`、`>>END-IF`、`>>EVALUATE`、`>>WHEN`、`>>END-EVALUATE` 和 `>>REPOSITORY UPDATE`；较新的手册没有，直到 Enterprise Developer 5.0。Cobaltite 遵循这些手册：严格模式在级别 11 和 12 接受这些指令，在低于 20 的其他级别以及 Net Express 5.0 和 Server Express 5.0（`MF:NE-5.0`、`MF:SX-5.0`）报告它们。`MF:NE-5.1` 与 `MF:LEVEL-12` 是同一个版本，虽然其手册没有这些指令，也接受。
 
 - 有：Net Express 3.0、3.1、4.0，Server Express 1.0、2.0、2.0.11 SP1、2.2、2.2 SP1、4.0，日文的 4.0 SP1 和 4.0 SP2，以及 Mainframe Express 2.5 SP1 和 3.0 的 `lrcomp`；英文 Server Express 4.0 SP1 的 lhcomp04、lhcomp09 和 lhcomp0b；Net Express 4.0 J 语言参考第 583 到 588 页。"The IF directive provides for 1 or 2-way conditional compilation"（Net Express 3.0）。
 - 没有：Object COBOL 4.1、4.1.20、4.1.40 的 `lrcomp`；`reference/` 中 Server Express 4.0 SP2 的英文页面；Net Express 5.0 和 5.1、Server Express 5.0 和 5.1、REUZE Developer 6.0d；Enterprise Developer 2.1 到 4.0。
@@ -1582,7 +1582,7 @@ COBOL 和 Visual COBOL 2.3 及其更新不需要指令就有最多 38 位的 `CO
   - 级别 14 的手册不一致：REUZE Developer 6.0d 没有这个条件（lhpdf90b），Studio Enterprise Edition 6.0 for UNIX 有（HRLHLHPDF90B）。级别 13 没有手册。因此这是登记点 [UDI071](../unspecified-behaviour.md#已登记的点)。
   - 到级别 11 为止，索引和指针数据项不受影响（lrpdf9）。这些手册中没有页面在 `INITIALIZE` 处提到对象引用：登记点 [UDI072](../unspecified-behaviour.md#已登记的点)。
   - 用英文、日文和中文检索网络（Bing、Google、Yahoo! JAPAN），只找到 Server Express 5.1、Studio Enterprise Edition 6.0 SP2 以及 2.1 及以后的页面，没有级别 11 及以下或级别 13 的页面。
-- `MF"3"` "changes behavior of ALPHABETIC test to include lower-case, provided ANS85 is on. MF"n", n>3, includes MF"3""（COBOL for UNIX for HP MPE/iX 的 compatibility-guide-90）。之后的页面说明默认的 `ANS85` 把小写字母看作字母，没有级别条件（Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir、REUZE Developer 6.0d 的 rhcdir18、2.1 至 11.0 的 HRCDRHCDIR18）。以较新的手册为准，所以只有 `--dialect MF:1` 和 `MF:2` 不包括小写字母。
+- `MF"3"` "changes behavior of ALPHABETIC test to include lower-case, provided ANS85 is on. MF"n", n>3, includes MF"3""（COBOL for UNIX for HP MPE/iX 的 compatibility-guide-90）。之后的页面说明默认的 `ANS85` 把小写字母看作字母，没有级别条件（Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir、REUZE Developer 6.0d 的 rhcdir18、2.1 至 11.0 的 HRCDRHCDIR18）。以较新的手册为准，所以只有 `--dialect MF:LEVEL-1` 和 `MF:LEVEL-2` 不包括小写字母。
 
 <a id="mf-full-disk"></a>
 ## Micro Focus：磁盘已满时的文件状态

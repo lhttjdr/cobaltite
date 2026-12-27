@@ -139,7 +139,7 @@ fn rules(dialect: &str) -> Vec<String> {
     if !dialect.starts_with("MF:") {
         return Vec::new();
     }
-    let platform = if cfg!(windows) && dialect != "MF:3.2" { "windows" } else { "unix" };
+    let platform = if cfg!(windows) && dialect != "MF:COBOL-3.2" { "windows" } else { "unix" };
     let file = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("two-runs-platform-{platform}.toml"));
     if !file.exists() {
         // Tests at the same time write the same.
@@ -531,7 +531,7 @@ fn modes_of_two_runs_bkfhfhshafs002_hrlhlhpdfa07() {
 #[test]
 fn older_versions_look_at_other_runs_fhmusr_6_2_same_proc_excl_detection() {
     let place = Place::new("older");
-    parallel::each(&["MF:3.2", "MF:OC4.1", "MF:10", "MF:9", "MF:2.3U2"], || (), |_, dialect| {
+    parallel::each(&["MF:COBOL-3.2", "MF:OC-4.1", "MF:LEVEL-10", "MF:LEVEL-9", "MF:VC-2.3-U2"], || (), |_, dialect| {
         let name = dialect.replace([':', '.'], "-");
         let folder = place.data(&format!("data-{name}"), Some(&made(&place, RELATIVE, dialect)));
         let program = |what: &str, mode: &str, then: &str| Program::new(&format!("{what}-{mode}-{name}"), &opening("", RELATIVE, mode, then), dialect, Way::Run);
@@ -696,9 +696,9 @@ fn extend_with_sharing_between_runs_ufi025_hrlhlhpdfa07() {
 #[test]
 fn rm_between_runs_hrcdrhcdir5r() {
     let place = Place::new("rm");
-    let there = made(&place, RELATIVE, "MF:19");
+    let there = made(&place, RELATIVE, "MF:LEVEL-19");
     let program = |name: &str, clause: &str, mode: &str, then: &str, way: Way| {
-        Program::new(name, &opening("$SET RM\"ANSI\"", &format!("{RELATIVE} {clause}"), mode, then), "MF:19", way)
+        Program::new(name, &opening("$SET RM\"ANSI\"", &format!("{RELATIVE} {clause}"), mode, then), "MF:LEVEL-19", way)
     };
     parallel::each(&ways(), || (), |_, &way| {
         let folder = place.data(&format!("data-{way:?}"), Some(&there));
@@ -718,7 +718,7 @@ fn rm_between_runs_hrcdrhcdir5r() {
 #[test]
 fn rm_between_runs_with_a_sequential_file_hrcdrhcdir5r_hrlhlhpdf611() {
     let place = Place::new("rm-sequential");
-    let there = made(&place, "SEQUENTIAL", "MF:19");
+    let there = made(&place, "SEQUENTIAL", "MF:LEVEL-19");
     const RM: &str = "$SET RM\"ANSI\"";
     let ways = ways();
     let cases: Vec<_> = ways.iter().flat_map(|way| ["I-O", "EXTEND"].map(|mode| (*way, mode))).collect();
@@ -726,7 +726,7 @@ fn rm_between_runs_with_a_sequential_file_hrcdrhcdir5r_hrlhlhpdf611() {
         let name = format!("{first:?}-{mode}");
         let folder = place.data(&format!("data-{name}"), Some(&there));
         let program = |what: &str, head: &str, mode: &str, then: &str, way: Way| {
-            Program::new(&format!("{what}-{name}"), &optional(&opening(head, "SEQUENTIAL", mode, then)), "MF:19", way)
+            Program::new(&format!("{what}-{name}"), &optional(&opening(head, "SEQUENTIAL", mode, then)), "MF:LEVEL-19", way)
         };
         let seconds: Vec<_> = ways.iter().map(|way| (way, program("second", RM, mode, "CONTINUE", *way), program("without", "", mode, "CONTINUE", *way))).collect();
         let holding = program("first", RM, mode, "ACCEPT W", *first).holding(&folder);
@@ -967,8 +967,8 @@ fn the_log_of_the_guide_hrlhlhpdfa07_hrlhlhpdf209_bkfhfhshafs012_hrcdrhcdir5r() 
         for (name, head, organization, is_lines) in cases {
             let folder = place.data(&format!("data-{name}-{way:?}"), None);
             fs::write(folder.join("app.log"), b"").unwrap();
-            let first = Program::new(&format!("first-{name}"), &log(head, organization, "ACCEPT W"), "MF:19", way);
-            let second = Program::new(&format!("second-{name}"), &log(head, organization, ""), "MF:19", way);
+            let first = Program::new(&format!("first-{name}"), &log(head, organization, "ACCEPT W"), "MF:LEVEL-19", way);
+            let second = Program::new(&format!("second-{name}"), &log(head, organization, ""), "MF:LEVEL-19", way);
             let holding = first.holding(&folder);
             assert_eq!(second.shown(&folder), "app.log is in use\n", "{name}: {way:?}");
             assert_eq!(holding.end(), "001\n", "{name}: {way:?}");
@@ -1002,9 +1002,9 @@ fn the_common_log_of_the_guide_hrlhlhpdf611_hrlhlhpdfb03_hrcdrhcdir1f() {
     parallel::each(&ways(), || (), |_, &way| {
         for (name, head, select, written) in [("records", "", select, "line line "), ("lines", "$SET AUTOLOCK", lines.as_str(), "line\nline\n")] {
             let folder = place.data(&format!("data-{name}-{way:?}"), None);
-            let first = Program::new(&format!("first-{name}"), &program(head, select, &held(statements)), "MF:19", way);
-            let second = Program::new(&format!("second-{name}"), &program(head, select, statements), "MF:19", way);
-            let reads = Program::new(&format!("reads-{name}"), &program(head, select, "OPEN INPUT LOG-FILE READ LOG-FILE DISPLAY LOG-RECORD"), "MF:19", way);
+            let first = Program::new(&format!("first-{name}"), &program(head, select, &held(statements)), "MF:LEVEL-19", way);
+            let second = Program::new(&format!("second-{name}"), &program(head, select, statements), "MF:LEVEL-19", way);
+            let reads = Program::new(&format!("reads-{name}"), &program(head, select, "OPEN INPUT LOG-FILE READ LOG-FILE DISPLAY LOG-RECORD"), "MF:LEVEL-19", way);
             let holding = first.holding(&folder);
             assert_eq!(second.shown(&folder), "00\n", "{name}: {way:?}");
             assert_eq!(reads.shown(&folder), "line \n00\n", "{name}: {way:?}");
@@ -1048,12 +1048,12 @@ fn the_counter_of_the_guide_hrlhlhpdfb03_hrlhlhpdfa07_bkfhfhshafs008() {
          01 COUNTER-RECORD.\n 02 COUNTER PIC 9(6).\nWORKING-STORAGE SECTION.\n{items}\n01 W PIC X(2).\nPROCEDURE DIVISION.\nACCEPT W\nPERFORM 40 TIMES\n{statements}\n\
          IF COUNTER-STATUS NOT = \"00\" DISPLAY COUNTER-STATUS END-IF\nEND-PERFORM\nDISPLAY \"done\" STOP RUN.\n"
     );
-    let programs: Vec<Program> = ways().into_iter().map(|way| Program::new("counts", &text, "MF:19", way)).collect();
+    let programs: Vec<Program> = ways().into_iter().map(|way| Program::new("counts", &text, "MF:LEVEL-19", way)).collect();
     // One which has the file open all the time, so that no lock is ever removed by the last one while another run comes, which on a busy machine can take longer than an
     // OPEN waits.
     let (before, after) = text.split_once("ACCEPT W\n").unwrap();
     let keeps = format!("{before}OPEN EXTEND COUNTER-FILE DISPLAY COUNTER-STATUS ACCEPT W CLOSE COUNTER-FILE\nSTOP RUN.{}", after.rsplit_once("STOP RUN.").unwrap().1);
-    let keeps = Program::new("keeps", &keeps, "MF:19", Way::Run);
+    let keeps = Program::new("keeps", &keeps, "MF:LEVEL-19", Way::Run);
     let folder = place.data("data", None);
     fs::write(folder.join("counter.dat"), "000000").unwrap();
     let keeps = keeps.holding(&folder);
@@ -1306,7 +1306,7 @@ fn a_reader_beside_runs_which_extend_finds_whole_records_hrlhlhpdfb03_hrlhlhpdf6
     let reads = "ACCEPT W PERFORM 25 TIMES OPEN INPUT F PERFORM UNTIL S1 NOT = '0' READ F NOT AT END IF S NOT = '00' OR V NOT = ALL 'v' DISPLAY 'PART ' S END-IF END-READ END-PERFORM \
          IF S NOT = '10' PERFORM TELL END-IF CLOSE F END-PERFORM DISPLAY 'done'";
     let ways = ways();
-    let made = |text: &str| ways.iter().map(|way| Program::new("whole", &long(text), "MF:19", *way)).collect::<Vec<_>>();
+    let made = |text: &str| ways.iter().map(|way| Program::new("whole", &long(text), "MF:LEVEL-19", *way)).collect::<Vec<_>>();
     let (writers, readers) = (made(writes), made(reads));
     let folder = place.data("data", Some(b""));
     let runs: Vec<(Way, Child)> = writers.iter().chain(&readers).map(|p| (p.way, p.started(&folder, "go"))).collect();
@@ -1393,7 +1393,7 @@ fn programs_which_differ_and_cannot_be_told_hrlhlhpdf409_hrlhlhpdf209() {
     let there = made(&place, "SEQUENTIAL", "MF");
     parallel::each(&ways(), || (), |_, &way| {
         let folder = place.data(&format!("data-{way:?}"), Some(&there));
-        let program = Program::new("differs", &external("OPEN I-O F PERFORM TELL CALL 'SUB' PERFORM TELL"), "MF:2.3U2", way);
+        let program = Program::new("differs", &external("OPEN I-O F PERFORM TELL CALL 'SUB' PERFORM TELL"), "MF:VC-2.3-U2", way);
         let (runs, turn) = RunRecords::join(&folder.join("data.cobaltite-records")).unwrap();
         assert!(runs.fill(Area::Differs).unwrap());
         drop(turn);
@@ -1468,8 +1468,8 @@ fn records_which_two_runs_cannot_share_hrlhlhpdfa07_hrlhlhpdf409_hrlhlhpdf209() 
         let (first, second, before, text) = &cases[i];
         let name = format!("{i}-{one:?}-{two:?}");
         let folder = place.data(&format!("data-{name}"), Some(&there));
-        let second = Program::new(&name, second, "MF:2.3U2", two);
-        let holding = Program::new(&name, first, "MF:2.3U2", one).holding(&folder);
+        let second = Program::new(&name, second, "MF:VC-2.3-U2", two);
+        let holding = Program::new(&name, first, "MF:VC-2.3-U2", one).holding(&folder);
         let (code, out, errors) = second.ran(&folder);
         assert_eq!((code, out.as_str()), (Some(3), *before), "{name}: {errors}");
         assert!(errors.contains(text), "{name}: {errors}");
@@ -1541,7 +1541,7 @@ fn lock_mode_of_lines_is_documentary_hrlhlhpdf209_hrcdrhcdir5r_hrlhlhpdf611_hrcd
     parallel::each(&ways(), || (), |_, &way| {
         for (name, head, organization, mode, shown) in cases {
             let folder = place.data(&format!("data-{name}-{way:?}"), Some(b""));
-            let program = |what: &str, then: &str| Program::new(&format!("{what}-{name}"), &optional(&opening(head, organization, mode, then)), "MF:19", way);
+            let program = |what: &str, then: &str| Program::new(&format!("{what}-{name}"), &optional(&opening(head, organization, mode, then)), "MF:LEVEL-19", way);
             let (first, second) = (program("first", "ACCEPT W"), program("second", "CONTINUE"));
             let holding = first.holding(&folder);
             assert_eq!(second.shown(&folder), shown, "{name}: {way:?}");
@@ -1563,9 +1563,9 @@ fn many_runs_extend_one_sequential_file_hrlhlhpdfb03_hrlhlhpdf611_hrcdrhcdir1f()
         let writes = "ACCEPT W OPEN EXTEND F IF S1 NOT = '0' PERFORM TELL END-IF PERFORM VARYING N FROM 1 BY 1 UNTIL N > 200 MOVE W TO K MOVE N TO V WRITE R IF S NOT = '00' PERFORM TELL END-IF END-PERFORM \
              CLOSE F PERFORM TELL";
         let writes = described(source(head, organization, writes));
-        let programs: Vec<Program> = ways.iter().map(|way| Program::new(&format!("writes-{name}"), &writes, "MF:19", *way)).collect();
+        let programs: Vec<Program> = ways.iter().map(|way| Program::new(&format!("writes-{name}"), &writes, "MF:LEVEL-19", *way)).collect();
         let reads = "OPEN INPUT F PERFORM UNTIL S1 NOT = '0' READ F NOT AT END DISPLAY R END-READ END-PERFORM PERFORM TELL CLOSE F";
-        let list = Program::new(&format!("list-{name}"), &described(source(head, organization, reads)), "MF:19", Way::Run);
+        let list = Program::new(&format!("list-{name}"), &described(source(head, organization, reads)), "MF:LEVEL-19", Way::Run);
         for round in 0..3 {
             let folder = place.data(&format!("data-{name}-{round}"), None);
             let runs: Vec<(Way, Child)> = (0..9).map(|i| (i, &programs[i % programs.len()])).map(|(i, p)| (p.way, p.started(&folder, &format!("{:02}", i + 1)))).collect();
@@ -1599,7 +1599,7 @@ fn a_file_which_another_run_made_meanwhile_hrlhlhpdfb03_hrlhlhpdfa07() {
     let two = described("DISPLAY 'AT' ACCEPT W OPEN EXTEND F PERFORM TELL MOVE '002two' TO R WRITE R CLOSE F PERFORM TELL");
     let list = described("OPEN INPUT F PERFORM UNTIL S1 NOT = '0' READ F NOT AT END DISPLAY R END-READ END-PERFORM PERFORM TELL CLOSE F");
     parallel::each(&ways(), || (), |_, &way| {
-        let [one, two, list] = [("one", &one), ("two", &two), ("list", &list)].map(|(name, text)| Program::new(name, text, "MF:19", way));
+        let [one, two, list] = [("one", &one), ("two", &two), ("list", &list)].map(|(name, text)| Program::new(name, text, "MF:LEVEL-19", way));
         let made = place.data(&format!("made-{way:?}"), None);
         assert_eq!(one.shown(&made), "05\n", "{way:?}");
         let folder = place.data(&format!("data-{way:?}"), None);
@@ -1747,15 +1747,15 @@ fn a_file_replaced_between_two_readers_hrlhlhcpro01u019() {
 #[test]
 fn a_reader_which_writes_too_has_the_file_alone_ufi024_fhmusr_6_2_2() {
     let place = Place::new("stronger");
-    let there = made(&place, RELATIVE, "MF:OC4.1");
+    let there = made(&place, RELATIVE, "MF:OC-4.1");
     let ways = ways();
     parallel::each(&ways, || (), |_, way| {
         let folder = place.data(&format!("data-{way:?}"), Some(&there));
         let first = with_g(&source("", RELATIVE_IN_ORDER, "OPEN INPUT F IF S1 = '0' OPEN I-O G END-IF IF S1 = '0' CLOSE F END-IF PERFORM TELL IF S1 = '0' ACCEPT W CLOSE G PERFORM TELL END-IF"));
-        let first = Program::by("first", &first, "MF:OC4.1", *way, &["UFI024=unguaranteed"]);
+        let first = Program::by("first", &first, "MF:OC-4.1", *way, &["UFI024=unguaranteed"]);
         for other in &ways {
             let what = format!("{other:?} beside {way:?}");
-            let program = |mode: &str, then: &str| Program::new(&format!("{mode}-{way:?}-{}", &then[..1]), &opening("", RELATIVE_IN_ORDER, mode, then), "MF:OC4.1", *other);
+            let program = |mode: &str, then: &str| Program::new(&format!("{mode}-{way:?}-{}", &then[..1]), &opening("", RELATIVE_IN_ORDER, mode, then), "MF:OC-4.1", *other);
             let (reads, updates, reading) = (program("INPUT", "CONTINUE"), program("I-O", "CONTINUE"), program("INPUT", "ACCEPT W"));
             let holding = first.holding(&folder);
             assert_eq!(reads.shown(&folder), "9/065\n", "{what}");
@@ -2183,7 +2183,7 @@ fn giving(organization: &str) -> String {
 #[test]
 fn a_sequential_file_on_a_full_disk_bkfhfhfstas008_hfq1742952287070_hrflrhexfh26() {
     let place = Place::new("full-sequential");
-    let organizations = [("MF", "SEQUENTIAL"), ("MF:19", "LINE SEQUENTIAL"), ("MF:24", "SEQUENTIAL"), ("GC", "SEQUENTIAL"), ("GC", "LINE SEQUENTIAL")];
+    let organizations = [("MF", "SEQUENTIAL"), ("MF:LEVEL-19", "LINE SEQUENTIAL"), ("MF:LEVEL-24", "SEQUENTIAL"), ("GC", "SEQUENTIAL"), ("GC", "LINE SEQUENTIAL")];
     let cases: Vec<(&str, &str, Way)> = organizations.into_iter().flat_map(|(dialect, organization)| ways().into_iter().map(move |way| (dialect, organization, way))).collect();
     let writes = "MOVE '003new' TO R WRITE R PERFORM TELL";
     let missing = |errors: &str| errors.matches("warning: the end of the file F (data) could not be written, so records may be missing in it although their WRITE was successful: ").count();
@@ -2250,7 +2250,7 @@ fn writes_through_to_a_full_disk_hrcdrhcdir7d_hrflrhexfh26() {
         };
         let on = "[XFH-DEFAULT]\nWRITETHRU=ON\n";
         let writes = "MOVE '003new' TO R WRITE R PERFORM TELL";
-        for (dialect, organization) in [("MF", "SEQUENTIAL"), ("MF:19", "LINE SEQUENTIAL")] {
+        for (dialect, organization) in [("MF", "SEQUENTIAL"), ("MF:LEVEL-19", "LINE SEQUENTIAL")] {
             let folder = with_configuration(place.data(&format!("data-{configured}-{}-{way:?}", &organization[..3]), None), on);
             std::os::unix::fs::symlink("/dev/full", folder.join("data")).unwrap();
             let ran = |name: &str, text: &str| Program::new(name, text, dialect, way).ran(&folder);
@@ -2330,7 +2330,7 @@ fn a_cobdir_with_several_paths_bkfhfhcnfgu002() {
     let writes = source("", "SEQUENTIAL", "DISPLAY 'BEFORE' OPEN OUTPUT F PERFORM TELL CLOSE F");
     let without_files = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nDISPLAY 'BEFORE'\nSTOP RUN.\n";
     let own = if cfg!(windows) { ';' } else { ':' };
-    let cases: Vec<(Way, &str, char)> = ways().into_iter().flat_map(|way| [("MF", ';'), ("MF", ':'), ("MF:19", own)].map(|(d, s)| (way, d, s))).collect();
+    let cases: Vec<(Way, &str, char)> = ways().into_iter().flat_map(|way| [("MF", ';'), ("MF", ':'), ("MF:LEVEL-19", own)].map(|(d, s)| (way, d, s))).collect();
     parallel::each(&cases, || (), |_, &(way, dialect, separator)| {
         let what = format!("{way:?}, {dialect}, {separator}");
         let number = if separator == ';' { 1 } else { 2 };

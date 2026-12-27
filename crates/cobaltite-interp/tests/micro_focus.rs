@@ -48,7 +48,7 @@ fn lowered_unix(source: &str, format: SourceFormat) -> Result<Vec<cobaltite_ir::
     cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
-/// In fixed format, with the syntax of a level of Micro Focus, as `--dialect MF:16`.
+/// In fixed format, with the syntax of a level of Micro Focus, as `--dialect MF:LEVEL-16`.
 fn lowered_at(source: &str, syntax: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
     let results = parser.parse_string(source);
@@ -828,7 +828,7 @@ fn nchar_items() {
     refused("01 S USAGE SEMAPHORE-POINTER.", "DISPLAY 'A'.", "the length of S is not known");
     refused("01 F USAGE FUNCTION-POINTER.", "DISPLAY 'A'.", "the length of F is not known");
     let fixed = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 X USAGE MUTEX-POINTER.\n       PROCEDURE DIVISION.\n           DISPLAY 'A'.\n";
-    for syntax in ["MF:2.2U1", "MF:2.3", "MF:11.0", "MF:12.0"] {
+    for syntax in ["MF:VC-2.2-U1", "MF:VC-2.3", "MF:VC-11.0", "MF:VC-12.0"] {
         let errors = lowered_at(fixed, syntax).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.contains("the length of X is not known")), "{syntax}: {errors:?}");
     }
@@ -924,7 +924,7 @@ fn binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943() {
     // NOTRUNC (HRCDRHCDIR73) keeps what the 9 bytes hold.
     let notrunc = "    MOVE 1234567890123456789012 TO C\n    MOVE C TO N\n    DISPLAY N";
     let numbers = "01 C PIC S9(21) COMP.\n01 N PIC 9(38).";
-    assert_eq!(shown(lowered_at(&fixed("NOTRUNC", numbers, notrunc), "MF:11.0")), "00000000000000001234567890123456789012\n");
+    assert_eq!(shown(lowered_at(&fixed("NOTRUNC", numbers, notrunc), "MF:VC-11.0")), "00000000000000001234567890123456789012\n");
     // A VALUE is limited by the bytes; 2 ** 127 and more has no room for its 39 digits, and is refused where it is read (T0655).
     refused("01 X PIC X(9) COMP-5 VALUE 4722366482869645213696.", "GOBACK.", "the VALUE does not fit the 9 bytes of the COMP-5 or COMP-X item (HRLHLHCLANU943)");
     let sixteen = "01 X PIC X(16) COMP-X.\n01 XX REDEFINES X PIC X(16).\n01 Y PIC 9(37) COMP-5.\n01 YX REDEFINES Y PIC X(16).\n01 N PIC 9(38).";
@@ -936,9 +936,9 @@ fn binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943() {
     refused(data, "CALL 'S' USING BY VALUE B.", "B cannot be passed BY VALUE, as it has more than 4 bytes");
     // Up to 2.2 Update 1 they need INTLEVEL"4"; at 2.3 Update 2 they run.
     let source = fixed("", "01 B PIC 9(20) COMP-5.", "    MOVE 1 TO B\n    DISPLAY B");
-    let errors = lowered_at(&source, "MF:2.1").map(|_| ()).unwrap_err();
+    let errors = lowered_at(&source, "MF:VC-2.1").map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("need INTLEVEL\"4\"")), "{errors:?}");
-    assert_eq!(shown(lowered_at(&source, "MF:2.3U2")), "000000000000000000001\n");
+    assert_eq!(shown(lowered_at(&source, "MF:VC-2.3-U2")), "000000000000000000001\n");
 }
 
 /// The point UDT046 (HRLHLHPDF40Q): BINARY (n) with fewer bytes than its picture needs is refused at every level, as
@@ -2737,8 +2737,8 @@ fn rm() {
     );
     let with_rm = format!("      $SET RM\"ANSI\"\n{status}");
     assert_eq!(shown(lowered_as(&with_rm, SourceFormat::FIXED, None)), "35\n");
-    assert_eq!(shown(lowered_at(&with_rm, "MF:19")), "35\n");
-    for level in ["MF:18", "MF:16", "MF:12"] {
+    assert_eq!(shown(lowered_at(&with_rm, "MF:LEVEL-19")), "35\n");
+    for level in ["MF:LEVEL-18", "MF:LEVEL-16", "MF:LEVEL-12"] {
         let e = lowered_at(&with_rm, level).unwrap_err();
         assert!(e.iter().any(|e| e.contains("not supported: FILE STATUS with RM up to level 18") && e.contains("HRLHLHDRMF01U923")), "{level}: {e:?}");
     }
@@ -3314,18 +3314,18 @@ fn double_byte_spaces_of_the_source() {
     assert_eq!(run_sjis("MF", &["NODBSPACE CONVSPACE"]), "A  B\n");
     assert_eq!(run("MF", &["NODBSPACE NOCONVSPACE"]), "A\u{3000}B\n");
     // Up to MF"7" NODBSPACE is the default; MF"8" and the directives which set DBSPACE turn it on.
-    assert_eq!(run_sjis("MF:7", &[]), "A  B\n");
-    assert_eq!(run("MF:7", &["NOCONVSPACE"]), "A\u{3000}B\n");
-    assert_eq!(run("MF:8", &[]), "A\u{3000}B\n");
+    assert_eq!(run_sjis("MF:LEVEL-7", &[]), "A  B\n");
+    assert_eq!(run("MF:LEVEL-7", &["NOCONVSPACE"]), "A\u{3000}B\n");
+    assert_eq!(run("MF:LEVEL-8", &[]), "A\u{3000}B\n");
     // So with the directive (HRCDRHCDIR4E), unless another one tells DBSPACE, before it or after it.
     for name in ["MF", "MFLEVEL", "LANGLEVEL"] {
         assert_eq!(run_sjis("MF", &[&format!("{name}\"7\"")]), "A  B\n", "{name}");
         assert_eq!(run("MF", &[&format!("{name}\"8\"")]), "A\u{3000}B\n", "{name}");
         assert_eq!(run("MF", &[&format!("DBSPACE {name}\"7\"")]), "A\u{3000}B\n", "{name}");
         assert_eq!(run("MF", &[&format!("{name}\"7\" DBSPACE")]), "A\u{3000}B\n", "{name}");
-        assert_eq!(run("MF:7", &["NODBSPACE", &format!("{name}\"7\" DBSPACE")]), "A\u{3000}B\n", "{name}");
+        assert_eq!(run("MF:LEVEL-7", &["NODBSPACE", &format!("{name}\"7\" DBSPACE")]), "A\u{3000}B\n", "{name}");
     }
-    assert_eq!(run("MF:7", &["DBSPACE"]), "A\u{3000}B\n");
+    assert_eq!(run("MF:LEVEL-7", &["DBSPACE"]), "A\u{3000}B\n");
     assert_eq!(run("MF", &["NODBSPACE", "DBSPACE"]), "A\u{3000}B\n");
     // Outside a literal too: the line is read with two single-byte spaces in place of each.
     let parser = CobolParser::new(config("MF")).unwrap();
@@ -3340,8 +3340,8 @@ fn double_byte_spaces_of_the_source() {
     // Without a level it is MF"10" with the products of level 11 (cyadir), and else that of the release where the settings take it
     // (UDI070): both set DBSPACE.
     for (dialect, sets, expected) in [
-        ("MF:SX2.2", "NODBSPACE", false), ("MF:SX2.2", "NODBSPACE MF", true), ("MF:SX2.2", "NODBSPACE LANGLEVEL", true), ("MF:SX2.2", "MF NODBSPACE", false),
-        ("MF", "NODBSPACE MF", true), ("MF", "NODBSPACE MFLEVEL", true), ("MF", "MF NODBSPACE", false), ("MF:7", "MF", false),
+        ("MF:SX-2.2", "NODBSPACE", false), ("MF:SX-2.2", "NODBSPACE MF", true), ("MF:SX-2.2", "NODBSPACE LANGLEVEL", true), ("MF:SX-2.2", "MF NODBSPACE", false),
+        ("MF", "NODBSPACE MF", true), ("MF", "NODBSPACE MFLEVEL", true), ("MF", "MF NODBSPACE", false), ("MF:LEVEL-7", "MF", false),
     ] {
         let parser = CobolParser::new(config(dialect)).unwrap();
         let wide = in_sjis(&|| {
@@ -3359,7 +3359,7 @@ fn double_byte_spaces_of_the_source() {
     // as it is, once for each line.
     let why = "in a source in UTF-8 with CONVSPACE and NODBSPACE";
     let executing = |dialect: &str| ParserConfig { executing: true, ..config(dialect) };
-    let converted: [(&str, &[&str]); 3] = [("MF", &["NODBSPACE"]), ("MF", &["NODBSPACE CONVSPACE"]), ("MF:7", &[])];
+    let converted: [(&str, &[&str]); 3] = [("MF", &["NODBSPACE"]), ("MF", &["NODBSPACE CONVSPACE"]), ("MF:LEVEL-7", &[])];
     for (dialect, sets) in converted {
         let r = CobolParser::new(executing(dialect)).unwrap().parse_string(&source(sets, literal));
         assert!(!r.valid);
@@ -3370,7 +3370,7 @@ fn double_byte_spaces_of_the_source() {
     assert!(r.valid && r.tree.unwrap().tokens().iter().any(|t| t.text().contains('\u{3000}')));
     assert!(r.warnings.iter().any(|w| w.text.contains(why)), "{:?}", r.warnings);
     // Not refused where nothing is converted.
-    let kept: [(&str, &[&str]); 3] = [("MF", &[]), ("MF", &["NODBSPACE NOCONVSPACE"]), ("MF:8", &[])];
+    let kept: [(&str, &[&str]); 3] = [("MF", &[]), ("MF", &["NODBSPACE NOCONVSPACE"]), ("MF:LEVEL-8", &[])];
     for (dialect, sets) in kept {
         assert!(CobolParser::new(executing(dialect)).unwrap().parse_string(&source(sets, literal)).valid);
     }
@@ -3399,7 +3399,7 @@ fn double_byte_spaces_of_the_source() {
     // A directive too, whose text is parsed before the areas are taken out: in the value of $SET CONSTANT,
     // under NODBSPACE, the default of MF"7", on the first line. Not after its text.
     let in_directive = |set: &str| {
-        let r = CobolParser::new(executing("MF:7")).unwrap().parse_string(&source(&[set], "           DISPLAY \"X\""));
+        let r = CobolParser::new(executing("MF:LEVEL-7")).unwrap().parse_string(&source(&[set], "           DISPLAY \"X\""));
         r.errors.iter().map(|e| e.text.clone()).filter(|e| e.contains(why)).collect::<Vec<_>>()
     };
     let errors = in_directive("CONSTANT GREETING \"A\u{3000}B\"");
@@ -3412,7 +3412,7 @@ fn double_byte_spaces_of_the_source() {
     assert_eq!(in_directive(&format!("CONSTANT GREETING \"AB\"\u{3000}{}X", " ".repeat(38))), Vec::<String>::new());
     // Free format has no areas: between two words of a directive it is not refused, in a literal it is.
     let in_free = |set: &str| {
-        let config = ParserConfig { format: SourceFormat::FREE, executing: true, ..config("MF:7") };
+        let config = ParserConfig { format: SourceFormat::FREE, executing: true, ..config("MF:LEVEL-7") };
         let source = format!("$SET {set}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    DISPLAY \"X\"\n    STOP RUN.\n");
         let r = CobolParser::new(config).unwrap().parse_string(&source);
         r.errors.iter().map(|e| e.text.clone()).filter(|e| e.contains(why)).collect::<Vec<_>>()
@@ -3779,8 +3779,8 @@ fn directives_up_to_level_12() {
     };
     let both = program("T", "    SET IX TO 3\n    CALL 'S'\n    SET N TO IX\n    DISPLAY N\n    STOP RUN.")
         + &program("S", "    SET N TO IX\n    DISPLAY N\n    SET IX TO 5\n    EXIT PROGRAM.");
-    assert_eq!(shown(lowered_at(&fixed_lines("EXTINDEX", &both), "MF:12")), "3\n5\n");
-    let own = shown(lowered_at(&fixed_lines("NOEXTINDEX", &both), "MF:12"));
+    assert_eq!(shown(lowered_at(&fixed_lines("EXTINDEX", &both), "MF:LEVEL-12")), "3\n5\n");
+    let own = shown(lowered_at(&fixed_lines("NOEXTINDEX", &both), "MF:LEVEL-12"));
     assert!(own.ends_with("\n3\n"), "{own}");
     // From level 13 on no book has it.
     let e = lowered_at(&fixed_lines("EXTINDEX", &both), "MF").unwrap_err();
@@ -3788,9 +3788,9 @@ fn directives_up_to_level_12() {
     // TRUNCALLNAME (SE 0172a) cuts the names which CALL calls, as TRUNCCALLNAME does later.
     let call = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    CALL 'SUBX'\n    STOP RUN.\nEND PROGRAM T.\n\
                 IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nPROCEDURE DIVISION.\n    DISPLAY 'SUB'\n    EXIT PROGRAM.\nEND PROGRAM SUB.\n";
-    assert_eq!(shown(lowered_at(&fixed_lines("TRUNCALLNAME\"3\"", call), "MF:12")), "SUB\n");
+    assert_eq!(shown(lowered_at(&fixed_lines("TRUNCALLNAME\"3\"", call), "MF:LEVEL-12")), "SUB\n");
     let mut out = Vec::new();
-    let uncut = run(&lowered_at(&fixed_lines("", call), "MF:12").unwrap(), &mut out, &mut Vec::new());
+    let uncut = run(&lowered_at(&fixed_lines("", call), "MF:LEVEL-12").unwrap(), &mut out, &mut Vec::new());
     assert!(uncut.is_err() && out.is_empty(), "{out:?}");
 }
 
@@ -3858,8 +3858,8 @@ fn pointer_dereferencing() {
     assert!(errors.iter().any(|e| e.contains("not supported") && e.contains("in PERFORM")), "{errors:?}");
     // Level 23, and boxed MF.
     let fixed: String = examples.lines().map(|l| format!("       {}\n", l.trim_start())).collect();
-    assert_eq!(shown(lowered_at(&fixed, "MF:23")), "a\ncd\nbcd\n ab\n abcd\ncd\nbcd\n");
-    assert!(lowered_at(&fixed, "MF:22").is_err());
+    assert_eq!(shown(lowered_at(&fixed, "MF:LEVEL-23")), "a\ncd\nbcd\n ab\n abcd\ncd\nbcd\n");
+    assert!(lowered_at(&fixed, "MF:LEVEL-22").is_err());
     let errors = lowered_at(&format!("      $SET FLAG\"ISO2002\" FLAGAS\"S\"\n{fixed}"), "MF").unwrap_err();
     assert!(errors.iter().any(|e| e.contains("does not take pointer dereferencing") && e.contains("la9sNSuv1cVrJ577_SFSKA")), "{errors:?}");
 }
@@ -3878,8 +3878,8 @@ fn qualification_with_colons() {
     let wrong = source.replace("DISPLAY A2::N1 G1::A1::N1", "DISPLAY N1::A1");
     assert!(lowered_source(&wrong).is_err());
     let fixed: String = source.lines().map(|l| format!("       {}\n", l.trim_start())).collect();
-    assert_eq!(shown(lowered_at(&fixed, "MF:22")), "ABCDEF\nCDAB\n");
-    for before in ["MF:21", "MF:8.0"] {
+    assert_eq!(shown(lowered_at(&fixed, "MF:LEVEL-22")), "ABCDEF\nCDAB\n");
+    for before in ["MF:LEVEL-21", "MF:VC-8.0"] {
         let errors = lowered_at(&fixed, before).unwrap_err();
         assert!(errors.iter().any(|e| e.contains("came with 9.0, level 22")), "{before}: {errors:?}");
     }
@@ -3916,8 +3916,8 @@ fn qualification_with_colons_and_subscripts() {
     let errors = lowered_source(&wrong).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("TABLE1 has 1 subscripts up to it, but 0 OCCURS") && e.contains("MINrWe_o30Xc_kMAiR6GUg")), "{errors:?}");
     let fixed: String = source.lines().map(|l| format!("       {}\n", l.trim_start())).collect();
-    assert_eq!(shown(lowered_at(&fixed, "MF:23")), "1456789ABC\nABC1\n");
-    let errors = lowered_at(&fixed, "MF:22").unwrap_err();
+    assert_eq!(shown(lowered_at(&fixed, "MF:LEVEL-23")), "1456789ABC\nABC1\n");
+    let errors = lowered_at(&fixed, "MF:LEVEL-22").unwrap_err();
     assert!(errors.iter().any(|e| e.contains("came with 10.0, level 23") && e.contains("GUID-CC7AE3C9")), "{errors:?}");
     let flagged = |flag: &str| lowered_at(&format!("      $SET FLAG\"{flag}\" FLAGAS\"S\"\n{fixed}"), "MF");
     let errors = flagged("ISO2002").unwrap_err();
@@ -3940,8 +3940,8 @@ fn compiled_as_native_code() {
         shown(lowered_with(source, ParserConfig { format: SourceFormat::FREE, dialect, ..Default::default() }, None))
     };
     assert_eq!(at("MF"), "native\n");
-    assert_eq!(at("MF:9.0"), "native\n");
-    assert_eq!(at("MF:8.0"), "other\n");
+    assert_eq!(at("MF:VC-9.0"), "native\n");
+    assert_eq!(at("MF:VC-8.0"), "other\n");
 }
 
 /// The run-time configuration file of Micro Focus, which COBCONFIG names (HRRTRHRTCF01; without it

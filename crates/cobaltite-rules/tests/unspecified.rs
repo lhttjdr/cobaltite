@@ -488,7 +488,7 @@ fn points_of_run_rules_are_registered() {
         assert!(p.what.contains(key), "{code}: what does not name {key}");
         assert_eq!(cobaltite_rules::point_of(scope, key), Some(*code));
     }
-    let scopes = [("MF", "MF"), ("MF:12", "MF"), ("IBM", "IBM"), ("GC", "GC"), ("RM", "RM"), ("ISO:1985", "ISO"), ("FUJITSU", "FJ"), ("HITACHI", "HI")];
+    let scopes = [("MF", "MF"), ("MF:LEVEL-12", "MF"), ("IBM", "IBM"), ("GC", "GC"), ("RM", "RM"), ("ISO:1985", "ISO"), ("FUJITSU", "FJ"), ("HITACHI", "HI")];
     for (syntax, scope) in scopes {
         let rules = cobaltite_rules::Rules { syntax: Some(syntax.into()), ..Default::default() };
         assert_eq!(rules.scope(), Some(scope), "{syntax}");

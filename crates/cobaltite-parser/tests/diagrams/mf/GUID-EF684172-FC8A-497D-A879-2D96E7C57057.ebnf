@@ -4,13 +4,13 @@ versions: 7.0-12.0
 place: procedure
 template: {}.
 note: INITIAL is not underlined.
-known: INSPECT ID1 TALLYING ID2 FOR CHARACTERS BEFORE ID4 OR ID5 | MF:20,MF:6.0 flagged (sourced) | the messages of 5.0 and 6.0 have COBCH0753, "OR phrase in INSPECT BEFORE/AFTER" (HRERRHSERRJG), though their pictures draw one operand, and no page says that it is an error
-known: INSPECT ID1 TALLYING ID2 FOR CHARACTERS BEFORE "LIT2" OR "LIT3" | MF:20,MF:6.0 flagged (sourced) | the same
-known: INSPECT ID1 TALLYING ID2 FOR ALL ID3 BEFORE ID4 OR ID5 | MF:20,MF:6.0 flagged (sourced) | the same
-known: INSPECT ID1 TALLYING ID2 FOR ALL ID3 BEFORE "LIT2" OR "LIT3" | MF:20,MF:6.0 flagged (sourced) | the same
-known: INSPECT ID1 TALLYING ID2 FOR ALL ID3 ID3 BEFORE "LIT2" OR "LIT3" | MF:20,MF:6.0 flagged (sourced) | the same
-known: INSPECT ID1 TALLYING ID2 FOR CHARACTERS ALL ID3 ID3 BEFORE "LIT2" OR "LIT3" | MF:20,MF:6.0 flagged (sourced) | the same
-known: INSPECT ID1 TALLYING ID2 FOR CHARACTERS ID2 FOR CHARACTERS ALL ID3 ID3 BEFORE "LIT2" OR "LIT3" | MF:20,MF:6.0 flagged (sourced) | the same
+known: INSPECT ID1 TALLYING ID2 FOR CHARACTERS BEFORE ID4 OR ID5 | MF:LEVEL-20,MF:VC-6.0 flagged (sourced) | the messages of 5.0 and 6.0 have COBCH0753, "OR phrase in INSPECT BEFORE/AFTER" (HRERRHSERRJG), though their pictures draw one operand, and no page says that it is an error
+known: INSPECT ID1 TALLYING ID2 FOR CHARACTERS BEFORE "LIT2" OR "LIT3" | MF:LEVEL-20,MF:VC-6.0 flagged (sourced) | the same
+known: INSPECT ID1 TALLYING ID2 FOR ALL ID3 BEFORE ID4 OR ID5 | MF:LEVEL-20,MF:VC-6.0 flagged (sourced) | the same
+known: INSPECT ID1 TALLYING ID2 FOR ALL ID3 BEFORE "LIT2" OR "LIT3" | MF:LEVEL-20,MF:VC-6.0 flagged (sourced) | the same
+known: INSPECT ID1 TALLYING ID2 FOR ALL ID3 ID3 BEFORE "LIT2" OR "LIT3" | MF:LEVEL-20,MF:VC-6.0 flagged (sourced) | the same
+known: INSPECT ID1 TALLYING ID2 FOR CHARACTERS ALL ID3 ID3 BEFORE "LIT2" OR "LIT3" | MF:LEVEL-20,MF:VC-6.0 flagged (sourced) | the same
+known: INSPECT ID1 TALLYING ID2 FOR CHARACTERS ID2 FOR CHARACTERS ALL ID3 ID3 BEFORE "LIT2" OR "LIT3" | MF:LEVEL-20,MF:VC-6.0 flagged (sourced) | the same
 ---
 INSPECT identifier-1 TALLYING
 { identifier-2 FOR

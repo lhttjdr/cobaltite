@@ -5,19 +5,19 @@ place: procedure
 template: {}.
 icons: ENT MF | the line of icons over the page
 note: NAMESPACE-PREFIX is not underlined, a slip: it is the only word before its operand, written required. identifier-8-when-phrase and generic-suppress-phrase are drawn apart (GUID-846684AB, GUID-117DEEB2) and written as one example each.
-known: XML GENERATE ID1 FROM ID2 NAME ID6 "LIT6" | MF:2.2U2 flagged (sourced) | XML GENERATE has NAME, TYPE and SUPPRESS from 2.2 Update 2 (Cumulative Changes 12.0, p. 84), though the picture of that version (HRLHLHPDFC49IMG@2.1-2.2U2) does not draw them
-known: XML GENERATE ID1 FROM ID2 NAME OF ID6 "LIT6" | MF:2.2U2 flagged (sourced) | the same
-known: XML GENERATE ID1 FROM ID2 NAME ID6 IS "LIT6" | MF:2.2U2 flagged (sourced) | the same
-known: XML GENERATE ID1 FROM ID2 NAME ID6 "LIT6" ID6 IS "LIT6" | MF:2.2U2 flagged (sourced) | the same
-known: XML GENERATE ID1 FROM ID2 TYPE ID7 ATTRIBUTE | MF:2.2U2 flagged (sourced) | the same
-known: XML GENERATE ID1 FROM ID2 TYPE OF ID7 ATTRIBUTE | MF:2.2U2 flagged (sourced) | the same
-known: XML GENERATE ID1 FROM ID2 TYPE ID7 IS ATTRIBUTE | MF:2.2U2 flagged (sourced) | the same
-known: XML GENERATE ID1 FROM ID2 TYPE ID7 ELEMENT | MF:2.2U2 flagged (sourced) | the same
-known: XML GENERATE ID1 FROM ID2 TYPE ID7 CONTENT | MF:2.2U2 flagged (sourced) | the same
-known: XML GENERATE ID1 FROM ID2 TYPE ID7 ATTRIBUTE ID7 CONTENT | MF:2.2U2 flagged (sourced) | the same
-known: XML GENERATE ID1 FROM ID2 SUPPRESS ID8 WHEN ZERO | MF:2.2U2 flagged (sourced) | the same
-known: XML GENERATE ID1 FROM ID2 SUPPRESS EVERY NUMERIC WHEN SPACE | MF:2.2U2 flagged (sourced) | the same
-known: XML GENERATE ID1 FROM ID2 SUPPRESS ID8 WHEN ZERO EVERY NUMERIC WHEN SPACE | MF:2.2U2 flagged (sourced) | the same
+known: XML GENERATE ID1 FROM ID2 NAME ID6 "LIT6" | MF:VC-2.2-U2 flagged (sourced) | XML GENERATE has NAME, TYPE and SUPPRESS from 2.2 Update 2 (Cumulative Changes 12.0, p. 84), though the picture of that version (HRLHLHPDFC49IMG@2.1-2.2U2) does not draw them
+known: XML GENERATE ID1 FROM ID2 NAME OF ID6 "LIT6" | MF:VC-2.2-U2 flagged (sourced) | the same
+known: XML GENERATE ID1 FROM ID2 NAME ID6 IS "LIT6" | MF:VC-2.2-U2 flagged (sourced) | the same
+known: XML GENERATE ID1 FROM ID2 NAME ID6 "LIT6" ID6 IS "LIT6" | MF:VC-2.2-U2 flagged (sourced) | the same
+known: XML GENERATE ID1 FROM ID2 TYPE ID7 ATTRIBUTE | MF:VC-2.2-U2 flagged (sourced) | the same
+known: XML GENERATE ID1 FROM ID2 TYPE OF ID7 ATTRIBUTE | MF:VC-2.2-U2 flagged (sourced) | the same
+known: XML GENERATE ID1 FROM ID2 TYPE ID7 IS ATTRIBUTE | MF:VC-2.2-U2 flagged (sourced) | the same
+known: XML GENERATE ID1 FROM ID2 TYPE ID7 ELEMENT | MF:VC-2.2-U2 flagged (sourced) | the same
+known: XML GENERATE ID1 FROM ID2 TYPE ID7 CONTENT | MF:VC-2.2-U2 flagged (sourced) | the same
+known: XML GENERATE ID1 FROM ID2 TYPE ID7 ATTRIBUTE ID7 CONTENT | MF:VC-2.2-U2 flagged (sourced) | the same
+known: XML GENERATE ID1 FROM ID2 SUPPRESS ID8 WHEN ZERO | MF:VC-2.2-U2 flagged (sourced) | the same
+known: XML GENERATE ID1 FROM ID2 SUPPRESS EVERY NUMERIC WHEN SPACE | MF:VC-2.2-U2 flagged (sourced) | the same
+known: XML GENERATE ID1 FROM ID2 SUPPRESS ID8 WHEN ZERO EVERY NUMERIC WHEN SPACE | MF:VC-2.2-U2 flagged (sourced) | the same
 ---
 XML GENERATE identifier-1 FROM identifier-2
   [ COUNT [ IN ] identifier-3 ]

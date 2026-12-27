@@ -173,7 +173,7 @@
 - 使用 `COPYSEARCH"RM"` 时不查 COBCPY：它只查当前文件夹，而 `"RM-EXPANDED"` "与 RM 相同"，但加上 COBCPY（GUID-FBE3DF53）。使用 `"RM-EXPANDED"` 时先查当前文件夹；副本路径与 COBCPY 谁先，该页没有说明，所以两种顺序找到不同文件的副本会被拒绝。
 - OpenESQL 的 `EXEC SQL INCLUDE` 与 `COPY` 的查找方式相同，也查 COBCPY（HRDBRHESQL0J）。Pro\*COBOL 的不查 COBCPY。
 
-**Micro Focus：名字中带文件夹的副本（`COPY "sub/book.cpy"`）从 Object COBOL 4.1 起只在该文件夹中查找**，不查副本路径，也不查 COBCPY。在此之前（`MF:3.2` 和级别 1 至 9），先查该文件夹，再查这些地方。
+**Micro Focus：名字中带文件夹的副本（`COPY "sub/book.cpy"`）从 Object COBOL 4.1 起只在该文件夹中查找**，不查副本路径，也不查 COBCPY。在此之前（`MF:COBOL-3.2` 和级别 1 至 9），先查该文件夹，再查这些地方。
 
 - 2.1 至 11.0，以及不带版本的 `MF`：每个版本的 "コピーブックの検索順序"（HHBUCHCOMP0D）都这样说。
 - Object COBOL 4.1 和 Server Express 1.0 至 5.0：编译器 "only looks for the file in the directory specified in the COPY filename"，COBCPY 无效（Compiler 一章 cycomp 的 "Search Sequence" 和 "COBCPY Environment Variable"）。这里的 Net Express 页面没有说明这一点，按前后一致的相邻版本处理。

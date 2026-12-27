@@ -9,7 +9,7 @@ template: {}
 note: the page (managed COBOL reference) has no line of icons; the class is the whole source unit (コンテキスト: プログラム構造, 型). The drawing has END CLASS with a period.
 known: CLASS-ID . C1 . CONSTRAINTS . CONSTRAIN PAR1 . END CLASS . | FLAG"ISO2002" not flagged | the constraints paragraph is NET JVM (the line of icons of HRLHLHPDF210), which FLAG"ISO2002" reports; this page draws no box
 known: CLASS-ID . C1 . ASSEMBLY-ATTRIBUTES . END CLASS . | FLAG"ISO2002" not flagged | the assembly attributes paragraph is NET JVM (the line of icons of HRLHLHPDF212), which FLAG"ISO2002" reports; this page draws no box
-known: CLASS-ID . C1 . ASSEMBLY-ATTRIBUTES . END CLASS . | MF:2.1,MF:16,MF:17,MF:2.2U2 flagged (sourced) | the assembly attributes paragraph is in 2.1 (HRLHLHPDF212IMG of the English 2.1, reference/micro-focus/enterprise-developer-2.1-en), though the picture of the class of 2.1 to 2.2 Update 2 does not draw it
+known: CLASS-ID . C1 . ASSEMBLY-ATTRIBUTES . END CLASS . | MF:VC-2.1,MF:LEVEL-16,MF:LEVEL-17,MF:VC-2.2-U2 flagged (sourced) | the assembly attributes paragraph is in 2.1 (HRLHLHPDF212IMG of the English 2.1, reference/micro-focus/enterprise-developer-2.1-en), though the picture of the class of 2.1 to 2.2 Update 2 does not draw it
 ---
 class-header
   [ constraints-paragraph ]

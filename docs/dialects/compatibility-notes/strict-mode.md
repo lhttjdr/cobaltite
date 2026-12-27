@@ -19,7 +19,7 @@ The tests of the diagrams check it (`diagrams_of_micro_focus` in `crates/cobalti
 Other cases:
 
 - Qualification with `::` (9.0) is reported by the analysis, not by the parser (`qualification_with_colons` in `crates/cobaltite-interp/tests/micro_focus.rs`).
-- What 10.0 left out of 9.0 (a literal after `THROUGH` in `PERFORM VARYING` and the others named [above](diagrams.md#micro-focus-diagrams), and parameterized sections) is reported at level 23 (`MF:10.0`), by the marks `MF<23 MF>=24` and `MF=23` of the grammar (`=` marks one level): the English pages of 11.0 and 12.0, level 24, draw it again. The levels before 9.0 report it too, as none of their pages has it.
+- What 10.0 left out of 9.0 (a literal after `THROUGH` in `PERFORM VARYING` and the others named [above](diagrams.md#micro-focus-diagrams), and parameterized sections) is reported at level 23 (`MF:VC-10.0`), by the marks `MF<23 MF>=24` and `MF=23` of the grammar (`=` marks one level): the English pages of 11.0 and 12.0, level 24, draw it again. The levels before 9.0 report it too, as none of their pages has it.
 - Before 3.0 the Language References are here in part, and their diagrams are images only ([above](diagrams.md#micro-focus-diagrams)): the levels before 19 go by the reserved words, the lists of changes (below) and the marks of the grammar, and strict mode stays ◐ for those before 2.1. From 2.1 on each version is measured: note 4 of the [version table](../compatibility/README.md) gives what each reports and its sourced exceptions.
 - Enterprise Developer 2.1 to 2.3 Update 2 (levels 16 to 18) are checked as the later levels are ([below](#micro-focus-2x)).
 - For all levels: `FLAG"BS2000"`, `"MVS"` and `"SAA"` with `FLAGAS"S"` or `"E"` are refused, as no icon stands for them, and `FLAGCD` is refused.
@@ -58,7 +58,7 @@ Levels 16 to 18 are measured as the later ones: Enterprise Developer 2.1, 2.2, 2
     - From 7.0: `PERFORM VARYING AUTO` (the examples of GUID-F371F594 of 7.0 to 11.0 and GUID-6F526207 of Visual COBOL 8.0) and `AS FIXED LENGTH` in `CALL` (the rules of HRLHLHPDF804 of 7.0 to 11.0; the drawing of 12.0).
     - In 9.0 and 12.0: an arithmetic expression after `SIZE` of `TABLE OF` (GUID-CF0C407E; the others draw GUID-0B8BD1F7).
     - In 12.0 alone: `TYPE TO` (GUID-BAE7479C), `EXTENSION` of an iterator (GUID-CCCCC604), `ABSTRACT` after the phrases of a property (GUID-718D1097), `NOT INSTANCE OF` and `NOT CONTAINS` (GUID-8A3CA9A1), argument-2 and argument-3 of `ULENGTH`, `CONSTANT` in `ENTRY`, `SET LENGTH OF … UP BY`, `COUNT BYTES` and `COUNT CHARACTERS` in `JSON GENERATE`, and control literals.
-  - Marks by product, where 2.3 Update 1 or 2 draws what 2.3 does not, all three of level 18 (the test `micro_focus_2_3_updates_by_product`). `MF:18` stands for 2.3 Update 2, the latest product of the level; `MF:2.3` and `MF:2.2U2` report these.
+  - Marks by product, where 2.3 Update 1 or 2 draws what 2.3 does not, all three of level 18 (the test `micro_focus_2_3_updates_by_product`). `MF:LEVEL-18` stands for 2.3 Update 2, the latest product of the level; `MF:VC-2.3` and `MF:VC-2.2-U2` report these.
     - From 2.3: in `ACCEPT` and `DISPLAY` an alphanumeric literal after `AT`, `COLUMN` and `COL`, `AT` before `POSITION`, and `NEXT SENTENCE` after `ON EXCEPTION` of `ACCEPT` (the chapter for RM/COBOL, GUID-279929B9 and HRLHLHDRMF07IMG; HRLHLHPDF805IMG and 822 of 2.1 have none of them). `POSITION` without `AT`, also with a literal, is in the chapter of 2.1 too.
     - From 2.3 Update 1: `NOT` before `>=`, `<=`, `GREATER THAN OR EQUAL TO`, `LESS THAN OR EQUAL TO`, `EQUALS` and `EXCEEDS` right after the subject of a relation condition (GUID-5654E958; not in HRLHLHPDF605IMG of 2.1 to 2.3). After `AND` and `OR` the `NOT` is the logical operator, which 2.1 has (HRLHLHPDF60Q), and `START` has pictures of its own with it (HRLHLHPDFC17IMG).
     - From 2.3 Update 2: in `METHOD-ID`, `FINAL` together with `STATIC` or `EXTENSION`, also with other phrases between them, and `FOR TYPE` (GUID-E8D2C1D1; GUID-8A2449BE of 2.1 to 2.3 Update 1 draws alternatives and `FOR interface-name`); `EQUALS` in `COMPUTE` (the notation page HRLHLHNOTN of 2.3 Update 2 draws the boolean `COMPUTE` with it as its example, GUID-DAF10DD2, and that of 2.3 Update 1 does not; HRLHLHPDF816IMG and GUID-AC747432 of 2.1 to 2.3 have `=` and `EQUAL`). Before an arithmetic expression `EQUALS` is from 5.0 (HRLHLHPDF816IMG); before an item or a function alone 2.3 Update 2 to 4.0 take it, as that can be boolean.
@@ -84,7 +84,7 @@ Levels 16 to 18 are measured as the later ones: Enterprise Developer 2.1, 2.2, 2
 
 ### Visual COBOL 12.0
 
-12.0 has the level of 11.0 (24); marks of the product tell the two apart, so `MF:11.0` reports what 12.0 added. Every syntax image of its Language Reference and its JVM COBOL reference was compared with the specifications by 2026-12-20, and 653 specification files have 12.0. The strict mode of both is ✔, as neither has a gap (note 4 of the [version table](../compatibility/README.md)).
+12.0 has the level of 11.0 (24); marks of the product tell the two apart, so `MF:VC-11.0` reports what 12.0 added. Every syntax image of its Language Reference and its JVM COBOL reference was compared with the specifications by 2026-12-20, and 653 specification files have 12.0. The strict mode of both is ✔, as neither has a gap (note 4 of the [version table](../compatibility/README.md)).
 
 How its English Language Reference was compared with that of 11.0, by the `data-hash` of each of its 571 images:
 
@@ -112,7 +112,7 @@ What else changed:
 The 18 diagrams which the English pages of 11.0 and 12.0 have and the Japanese pages of 11.0 do not have specifications of 11.0 and 12.0 too (`lists/b12.tsv`). What the grammar takes from them:
 
 - JSON PARSE (ENCODING, IGNORING, INDICATING, `NAME OF ... IS OMITTED`, CONVERTING), dated by the release notes (8.0, 10.0, 11.0); `literal AND literal` of the indicating phrase without `IN identifier` from level 24;
-- `OCCURS ... COUNT IN data-name` (OCCURS format 4) from 9.0: the English pages of 9.0 draw it first, those of 7.0 and 8.0 do not (The OCCURS Clause, GyHFf_dA_o7BdlHw5wlU5w; HRLHLHPDF40F), and no list of changes names it; `MF:8.0`, also of level 22, reports it;
+- `OCCURS ... COUNT IN data-name` (OCCURS format 4) from 9.0: the English pages of 9.0 draw it first, those of 7.0 and 8.0 do not (The OCCURS Clause, GyHFf_dA_o7BdlHw5wlU5w; HRLHLHPDF40F), and no list of changes names it; `MF:VC-8.0`, also of level 22, reports it;
 - `SET SIZE OF` of PIC N DYNAMIC (11.0), `OF` optional;
 - `ENTRY-NAME` and `ENTRY-INTERFACE` of FUNCTION-ID from level 23 (10.0, CC p. 32), marked ENT as the English pages box them;
 - format 2 of the concatenation expression, `&`, marked NET and JVM;
@@ -143,7 +143,7 @@ From level 16:
 - `CREATE`, `RESET` and the `KEY` and `VALUE` phrases of `READ`, `WRITE`, `REWRITE`, `DELETE` and `PERFORM VARYING`, which came with `LIST` and `DICTIONARY` (2.0, CC p. 101; these two are names of types, not reserved words);
 - subscripts in square brackets (2.0, CC p. 102);
 - `METHOD` before a method group (2.1, VS p. 88; on JVM with 2.1 Update 1, CC p. 95, which is the target, not syntax);
-- `PARAM` and `PARAMETER` before a named argument, while a name and `=` alone stay, as custom attributes had them before, and optional parameters (2.2, CC p. 92; `MF:2.1`, also of level 16, reports them).
+- `PARAM` and `PARAMETER` before a named argument, while a name and `=` alone stay, as custom attributes had them before, and optional parameters (2.2, CC p. 92; `MF:VC-2.1`, also of level 16, reports them).
 
 From level 17: parameters and `RETURNING` in the header of a method, an indexer, an iterator, a constructor and a delegate, and `CONSTANT` on a field (2.2 Update 1, CC pp. 87 and 88).
 
@@ -176,7 +176,7 @@ Sources: the pages of `$IF` and `$DISPLAY` of Visual COBOL and Enterprise Develo
 
 Which versions define them:
 
-- They are defined for `MF:9.0` and later, `MF:22` and `MF`, not for `MF:8.0`, also of level 22, whose pages do not have them.
+- They are defined for `MF:VC-9.0` and later, `MF:LEVEL-22` and `MF`, not for `MF:VC-8.0`, also of level 22, whose pages do not have them.
 - The pages of 10.0 and 11.0 no longer tell of them, but neither list of changes takes them away (what 10.0 does not support or deprecates in VS is SafeNet and `HOSTSIGNS`), so they stay.
 
 How their values are set:
@@ -277,7 +277,7 @@ The words which the guides list as added at 16 (Visual COBOL R4: `ATTRIBUTES`, `
 
 12.0 takes the Reserved Words Table of its Language Reference on docs.rocketsoftware.com (`jutqn6Ry1JwIvl3NwdEOsg` of Visual COBOL 12.0 for Eclipse (Windows), edition of 2026-12-02, in English; the same in Enterprise Developer 12.0 for Eclipse and Visual COBOL 12.0 for Visual Studio; `reference/micro-focus/visual-cobol-12.0-en/`).
 
-- Its levels end at 24, as the page of `LANGLEVEL` of 12.0 says ("24: Visual COBOL and Enterprise Developer 11.0 or later"), so `MF:24` and `MF` are 12.0.
+- Its levels end at 24, as the page of `LANGLEVEL` of 12.0 says ("24: Visual COBOL and Enterprise Developer 11.0 or later"), so `MF:LEVEL-24` and `MF` are 12.0.
 - Unlike the tables of 6.0 to 9.0 it has `CONSTANT`, `LOC` and `UTF-8` at 21, `BOOL` and `BYTE-LENGTH` at 22, `CODEPAGE` at 23, `CONDITION-VALUE` and `IGNORING` at 24 and `VALIDATING` at 16, and no `FIXED`; `CHAR-VARYING` is left out as from 6.0 on.
 - It has `DISJOINING`, `JOINING`, `PREFIXING` and `SUFFIXING` at 13, as the tables of 3.0 on do, and no `DATA-POINTER`.
 

@@ -24,8 +24,8 @@ when: ENUM-ID | post | END ENUM.
 when: OPERATOR-ID | post | PROCEDURE DIVISION.\nEND OPERATOR.\nEND CLASS C1.
 when: VALUETYPE-ID | post | END VALUETYPE.
 note: what comes before and after the paragraphs depends on which ID paragraph the sentence has, by `when`.
-known: PROGRAM-ID . PROG1 . REMARKS . | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 accepted (with OSVS) | REMARKS is a reserved word only with OSVS and DOSVS (HRLHLHARES01U005), as its box says, and the grammar follows that; the test sets no directive
-known: PROGRAM-ID . PROG1 . REMARKS . COMMENT1 | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 accepted (with OSVS) | the same
+known: PROGRAM-ID . PROG1 . REMARKS . | MF:VC-2.1,MF:LEVEL-16,MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 accepted (with OSVS) | REMARKS is a reserved word only with OSVS and DOSVS (HRLHLHARES01U005), as its box says, and the grammar follows that; the test sets no directive
+known: PROGRAM-ID . PROG1 . REMARKS . COMMENT1 | MF:VC-2.1,MF:LEVEL-16,MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 accepted (with OSVS) | the same
 ---
 <omit ISO2002 MF: [ { <OSVS VSC2 MF: ID> | IDENTIFICATION } DIVISION "." ]>
 { program-id-paragraph

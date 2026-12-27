@@ -7,7 +7,7 @@ template: {}
 template: END CLASS C1.
 note: the JVM COBOL reference of 12.0 adds, after PROPERTY or EVENT, one of FINAL, REDEFINE, OVERRIDE and FOR interface-name, and then ABSTRACT, all in one bracket.
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
-known: 01 DN1 TS1 CONSTANT . | MF:17,MF:2.2U2 flagged (sourced) | the CONSTANT keyword came with 2.2 Update 1, level 17 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 79), though the pictures of 2.2 Update 1 and 2 do not draw it
+known: 01 DN1 TS1 CONSTANT . | MF:LEVEL-17,MF:VC-2.2-U2 flagged (sourced) | the CONSTANT keyword came with 2.2 Update 1, level 17 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 79), though the pictures of 2.2 Update 1 and 2 do not draw it
 ---
 01 data-name type-specifier [ STATIC ] [ CONSTANT ] [ VALUE value-expression ] [ INITIALIZE ONLY ]
   [ { PROPERTY [ NO { GET | SET } ] | EVENT } { FINAL | REDEFINE | OVERRIDE | FOR interface-name } ABSTRACT ]

@@ -185,7 +185,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   (HRLHLHDMSO01, the same in Visual COBOL and Enterprise Developer 5.0 to 11.0, and lhdmso01 of Net Express 5.0), and
   `run` and `java` do it as follows:
   - `COMP` is `DISPLAY`. `COMP-0` with at most four digits and no decimals is `PIC S9(4) COMP`, otherwise `DISPLAY`. Five digits
-    are `DISPLAY` from level 19 on and without a level (`--dialect MF:n`), and refused below it, as the books of
+    are `DISPLAY` from level 19 on and without a level (`--dialect MF:LEVEL-n`), and refused below it, as the books of
     level 12 do not agree (below).
   - The registers `LIN` and `COL` are `PIC S9(4) COMP`. A position `(LIN + 2, COL - 1)` takes a register, a name or an
     integer, each with an integer added or taken away.
@@ -346,9 +346,9 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     and Enterprise Developer 8.0 to 11.0). `NOP64`, the default, gives back 4 bytes and `RTNCODE-SIZE"4"`.
   - `P64` also sets `RTNCODE-SIZE"8"` at once (HRCDRHCDIR92), a `RETURN-CODE` of 8 bytes. Whether it does so on
     Windows depends on the version, so programs with `P64` run as follows:
-    - Levels 16 to 19 (`MF:16` to `MF:19`): on any platform. The pages of Enterprise Developer 2.1 to 4.0 and
+    - Levels 16 to 19 (`MF:LEVEL-16` to `MF:LEVEL-19`): on any platform. The pages of Enterprise Developer 2.1 to 4.0 and
       Visual COBOL 3.0 and 4.0 (HRCDRHCDIR92, HRCDRHCDIR5S) name no platform.
-    - From level 20 (`MF:20`) on, and with `MF` alone: where the rules say `platform = "unix"`, as HRCDRHCDIR5S of
+    - From level 20 (`MF:LEVEL-20`) on, and with `MF` alone: where the rules say `platform = "unix"`, as HRCDRHCDIR5S of
       Visual COBOL and Enterprise Developer 5.0 to 11.0 has it "on UNIX alone". On Windows that page and
       HRCDRHCDIR92 disagree, and without `platform` it is not known which holds: such programs get layouts but are not
       run, and the message names `P64`, the two pages and how to set `platform`.
@@ -621,7 +621,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     `MF-OO` (whose reserved words the grammar of the level has) and `LINKCOUNT` (0154 of Object COBOL 4.1, the most
     items of the Linkage Section and `EXTERNAL` ones), which allow what is allowed here anyway; and the defaults of
     those which follow. The 18 `$SET` lines of the class-library sources of Personal COBOL for Windows 1.1 (`MFOO`,
-    `LINKCOUNT(n)`, `NOSMALLDD`, `LOCALCOUNT(n)`) are so taken with `--dialect MF:OC4.1` or any level up to 12, while
+    `LINKCOUNT(n)`, `NOSMALLDD`, `LOCALCOUNT(n)`) are so taken with `--dialect MF:OC-4.1` or any level up to 12, while
     the last level refuses all but `LOCALCOUNT` (test `personal_cobol_class_library_directives`).
   - Taken only from outside the source: `ANALYZE`, `EANIM`, `EDITOR`, `GANIM`, `LOGICOPT`, `RNIM`, `STRUCT` and
     `XNIM`, which are for tools and which their entries do not allow in `$SET` (refused there).
@@ -850,8 +850,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - `METHODDEFAULT"value"` and `MAINFRAME-FLOATING-POINT`, which their pages tell are for JVM COBOL only.
   - `CHECKREFMOD`, with the reason of the page of its product (GUID-874F9C72, since T0398; test `micro_focus_checkrefmod_reason_by_product_guid_874f9c72` in options.rs):
     - Before 2.2: not there, as the list of the directives of Enterprise Developer 2.1 (HRCDRHCDIR0W) does not have it; `NOCHECKREFMOD` is refused too.
-    - 2.2 to 2.3, `MF:16` and `MF:17`: the page of 2.3 has no restriction, but does not tell what a failed check does: the point `UDI008` ([unspecified-behaviour.md](../../unspecified-behaviour.md)), refused at every level of the policy.
-    - 2.3 Update 1 to 5.0, `MF:18` to `MF:20`: for managed COBOL only (GUID-874F9C72 of 2.3 Update 1 and 2, HRCDRHCDIR0D of 3.0, 4.0 and 5.0).
+    - 2.2 to 2.3, `MF:LEVEL-16` and `MF:LEVEL-17`: the page of 2.3 has no restriction, but does not tell what a failed check does: the point `UDI008` ([unspecified-behaviour.md](../../unspecified-behaviour.md)), refused at every level of the policy.
+    - 2.3 Update 1 to 5.0, `MF:LEVEL-18` to `MF:LEVEL-20`: for managed COBOL only (GUID-874F9C72 of 2.3 Update 1 and 2, HRCDRHCDIR0D of 3.0, 4.0 and 5.0).
     - 6.0 and later, and `MF`: for JVM COBOL only (HRCDRHCDIR0D of 6.0 to 10.0, the page of 11.0).
   - `FCDCAT` (GUID-9803B53C), which uses the catalog of Enterprise Server.
 - `PROTOTYPE` (HRCDRHCDIR7K) sets how a `CALL` is checked against its [call prototype](execution.md#call-prototypes-of-micro-focus). A value takes one level, one of `OPTIONAL` and `REQUIRED`, and one severity; what is left out has its default.
@@ -944,7 +944,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - Up to `"10"` a data name of more than 30 characters is refused, as the page cuts it. Not with the products of level 11, whose page does not say so (cyadir) and whose words may have 31 characters (lrclan).
   - With the products up to level 10 a name of more than 30 characters is refused with any directives, also that of a file or a procedure: a word has "not more than 30 characters" (lrclan of Object COBOL 4.1).
   - `INITIALIZE` sets pointers and object references to `NULL` only from `"15"` on, or with `INITPTR` ([execution](execution.md)).
-  - It does not change the class test `ALPHABETIC`: lower-case letters are alphabetic with `ANS85`, the default (HRCDRHCDIR18, cyadir). Only `--dialect MF:1` and `MF:2` do not take them, as `MF"3"` added them (compatibility-guide-90 of COBOL for UNIX for HP MPE/iX).
+  - It does not change the class test `ALPHABETIC`: lower-case letters are alphabetic with `ANS85`, the default (HRCDRHCDIR18, cyadir). Only `--dialect MF:LEVEL-1` and `MF:LEVEL-2` do not take them, as `MF"3"` added them (compatibility-guide-90 of COBOL for UNIX for HP MPE/iX).
   - Without a level: `MF"10"` with the products of the levels 10 and 11 (cyadir), with its reserved words and `DBSPACE`. With others it is refused after a level, `DBCS` or `DBSPACE` which it could change ([UDI070](../../unspecified-behaviour.md#registered-points)).
   - `DIALECT` with `MF` or `NOMF` in its list takes the place of a level before it.
   - Refused: a number which is no level of the release; `"11"` at the levels 10 and 11, as it needs `EARLY-RELEASE` (cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1), and with Net Express 3.0 and 3.1, whose book of directives was not found; the directive after the first line of code.

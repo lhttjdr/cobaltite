@@ -4,7 +4,7 @@ versions: 11.0 12.0
 place: procedure
 template: {}.
 icons: ENT MF | the line of icons of the page, ROCKET ENT
-known: FREE ADDRESS OF DN2 | MF:10.0 flagged (sourced) | FREE with ADDRESS OF came with 10.0 (Cumulative Changes 12.0, p. 32)
-known: FREE DN1 ADDRESS OF DN2 | MF:10.0 flagged (sourced) | the same
+known: FREE ADDRESS OF DN2 | MF:VC-10.0 flagged (sourced) | FREE with ADDRESS OF came with 10.0 (Cumulative Changes 12.0, p. 32)
+known: FREE DN1 ADDRESS OF DN2 | MF:VC-10.0 flagged (sourced) | the same
 ---
 FREE { data-name-1 | <MF: ADDRESS OF data-name-2> } ...

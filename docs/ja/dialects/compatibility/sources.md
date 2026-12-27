@@ -173,7 +173,7 @@
 - `COPYSEARCH"RM"` では COBCPY を探しません：カレント フォルダーだけを探し、`"RM-EXPANDED"` は「RM と同じ」で COBCPY を加えます（GUID-FBE3DF53）。`"RM-EXPANDED"` ではカレント フォルダーが最初です。コピーブックのパスと COBCPY のどちらが先かはそのページに書かれていないため、2 つの順序で別のファイルになるコピーブックは拒否します。
 - OpenESQL の `EXEC SQL INCLUDE` は `COPY` と同じように探し、COBCPY も探します（HRDBRHESQL0J）。Pro\*COBOL のものは COBCPY を探しません。
 
-**Micro Focus：名前にフォルダーを含むコピーブック（`COPY "sub/book.cpy"`）は、Object COBOL 4.1 から、そのフォルダーだけを探します。** コピーブックのパスも COBCPY も探しません。それより前（`MF:3.2` とレベル 1 から 9）では、そのフォルダーの次にこれらを探します。
+**Micro Focus：名前にフォルダーを含むコピーブック（`COPY "sub/book.cpy"`）は、Object COBOL 4.1 から、そのフォルダーだけを探します。** コピーブックのパスも COBCPY も探しません。それより前（`MF:COBOL-3.2` とレベル 1 から 9）では、そのフォルダーの次にこれらを探します。
 
 - 2.1 から 11.0 と、バージョンなしの `MF`：どの版の「コピーブックの検索順序」（HHBUCHCOMP0D）にもそう書かれています。
 - Object COBOL 4.1 と Server Express 1.0 から 5.0：コンパイラは "only looks for the file in the directory specified in the COPY filename" で、COBCPY は無効です（Compiler の章 cycomp の "Search Sequence" と "COBCPY Environment Variable"）。ここにある Net Express のページには書かれていないため、一致している前後の製品に合わせます。

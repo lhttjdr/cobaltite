@@ -1,5 +1,5 @@
 # The places which still ask for the dialect, see dialect_questions.rs. May only get shorter.
-apps/cobaltite-cli/src/detect.rs	name of a dialect compared	3
+apps/cobaltite-cli/src/detect.rs	name of a dialect compared	2
 apps/cobaltite-cli/src/main.rs	"ISO:	1
 apps/cobaltite-cli/src/main.rs	name of a dialect compared	2
 apps/cobaltite-cli/src/reading.rs	name of a dialect compared	2

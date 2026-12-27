@@ -2,5 +2,5 @@
 format = 1
 name = 'keycheck-on-mf32'
 extends = ['MF']
-syntax = 'MF:3.2'
+syntax = 'MF:COBOL-3.2'
 platform = 'unix'

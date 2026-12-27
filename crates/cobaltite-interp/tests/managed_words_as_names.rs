@@ -12,7 +12,7 @@ fn items_named_as_words_of_managed_cobol_hrlhlhares01u005() {
                   01 NEW PIC 9(3) VALUE 5.\n01 DECIMAL PIC 9(3) VALUE 6.\n01 RAISE PIC X VALUE 'R'.\n\
                   01 T.\n05 CREATE PIC X OCCURS 2.\nPROCEDURE DIVISION.\nMOVE 'AB' TO T.\nADD NEW TO DECIMAL.\n\
                   DISPLAY NEW CREATE (2) DECIMAL RAISE.\nIF RAISE = 'R' MOVE DECIMAL TO NEW.\nDISPLAY NEW.\nSTOP RUN.\n";
-    for version in ["MF:SX4.0SP2", "MF:2.3U2", "MF:9.0"] {
+    for version in ["MF:SX-4.0-SP2", "MF:VC-2.3-U2", "MF:VC-9.0"] {
         let dialect = cobaltite_parser::Dialect::from_name(version);
         let config = ParserConfig { format: SourceFormat::FREE, dialect, strict: dialect, ..Default::default() };
         let results = CobolParser::new(config).unwrap().parse_string(source);

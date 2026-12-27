@@ -132,14 +132,14 @@ fn odoslide_with_boolean_data_items_guid_653c3e8b_hrcdrhcdir4n() {
     f.tells(&changed(&command, "run ", "run --unspecified unguaranteed "), &rows[0]);
 
     f.write("FLAGS.cbl", &changed(&program, item, &starting("       01 PAID-REC.\n")));
-    for version in ["2.1", "4.0", "5.0", "11.0"] {
+    for version in ["VC-2.1", "VC-4.0", "VC-5.0", "VC-11.0"] {
         f.shows(&by_version(version), "done");
     }
     f.shows(&command, "done");
 
     f.write("FLAGS.cbl", &changed(&changed(&program, item, ""), table, &format!("{item}{table}")));
-    f.shows(&by_version("4.0"), "done");
-    for command in [by_version("5.0"), command.clone()] {
+    f.shows(&by_version("VC-4.0"), "done");
+    for command in [by_version("VC-5.0"), command.clone()] {
         f.tells(&command, &rows[2]);
     }
 
@@ -287,17 +287,17 @@ fn files_of_directives_by_version_hhbuchcomp09_cycobc() {
     for command in [command, in_project, "cobaltite analyze --project . -o graph"].into_iter().chain(others.iter().map(String::as_str)) {
         tells(command, &cobdir, no_version);
     }
-    shows(starting("cobaltite run --dialect MF:SX5.0").trim(), &cobdir);
-    project("MF:SX5.0");
+    shows(starting("cobaltite run --dialect MF:SX-5.0").trim(), &cobdir);
+    project("MF:SX-5.0");
     shows(in_project, &cobdir);
     // That file is the one which was read.
     std::fs::write(system.join("cobol.dir"), "NOSUCHDIRECTIVE\n").unwrap();
     tells(in_project, &cobdir, "NOSUCHDIRECTIVE");
     std::fs::write(system.join("cobol.dir"), "TRUNC\n").unwrap();
     // A version without a page, and the current folder first.
-    let no_page_command = "cobaltite run --dialect MF:SX2.2 --rules MF HELLO.cbl";
+    let no_page_command = "cobaltite run --dialect MF:SX-2.2 --rules MF HELLO.cbl";
     tells(no_page_command, &cobdir, no_page);
-    project("MF:SX2.2");
+    project("MF:SX-2.2");
     tells(in_project, &cobdir, no_page);
     f.write("cobol.dir", "TRUNC\n");
     shows(no_page_command, &cobdir);
@@ -306,8 +306,8 @@ fn files_of_directives_by_version_hhbuchcomp09_cycobc() {
 
     // 2.3 with both files: NOCOBOLDIR would leave out both, the one which counts goes to the current folder.
     std::fs::write(system.join("etc").join("cobol.dir"), "NOTRUNC\n").unwrap();
-    project("MF:2.3");
-    for command in ["cobaltite run --dialect MF:2.3 HELLO.cbl", in_project] {
+    project("MF:VC-2.3");
+    for command in ["cobaltite run --dialect MF:VC-2.3 HELLO.cbl", in_project] {
         tells(command, &cobdir, of_2_3);
         f.write("cobol.dir", "TRUNC\n");
         shows(command, &cobdir);
@@ -326,8 +326,8 @@ fn files_of_directives_by_version_hhbuchcomp09_cycobc() {
     for command in ["cobaltite run --dialect MF --rules unix.toml HELLO.cbl", in_project] {
         tells(command, &cobdir, cobopt_no_version);
     }
-    project_of_unix("MF:12.0");
-    for command in ["cobaltite run --dialect MF:12.0 --rules unix.toml HELLO.cbl", in_project] {
+    project_of_unix("MF:VC-12.0");
+    for command in ["cobaltite run --dialect MF:VC-12.0 --rules unix.toml HELLO.cbl", in_project] {
         shows(command, &cobdir);
     }
     let remedy = starting("export COBOPT=/opt/microfocus/cobopt\n");
@@ -335,7 +335,7 @@ fn files_of_directives_by_version_hhbuchcomp09_cycobc() {
     let real = |line: &str, name: &str| line.strip_prefix(&format!("export {name}=")).unwrap().replace("/opt/", &format!("{}/opt/", f.0.display()));
     let (cobopt, empty) = (real(cobopt, "COBOPT"), real(empty, "COBDIR"));
     let variables = [("COBOPT", cobopt.as_str()), ("COBDIR", empty.as_str())];
-    project_of_unix("MF:SX2.2");
+    project_of_unix("MF:SX-2.2");
     for command in [of_remedy, in_project] {
         tells(command, &cobdir, cobopt_no_page);
         f.write("cobol.dir", "TRUNC\n");
@@ -393,10 +393,10 @@ fn files_of_directives_by_version_hhbuchcomp09_cycobc() {
 
     // Colons between the folders of COPYPATH: for UNIX from 10.0 on (avm1743378378012_1, mtq1742953117195_1; not in mqm1743705986778_1 of 9.0).
     let copy_path = |dialect: &str, separator: &str| format!("cobaltite run --dialect {dialect} --rules unix.toml --directives COPYPATH(temp{separator}opt) HELLO.cbl");
-    for dialect in ["MF", "MF:10.0", "MF:12.0"] {
+    for dialect in ["MF", "MF:VC-10.0", "MF:VC-12.0"] {
         shows(&copy_path(dialect, ":"), &[]);
     }
-    for command in [copy_path("MF:9.0", ":"), copy_path("MF", ":").replace("unix.toml", "MF")] {
+    for command in [copy_path("MF:VC-9.0", ":"), copy_path("MF", ":").replace("unix.toml", "MF")] {
         tells(&command, &[], colon);
         shows(&command.replace("temp:opt", "temp;opt"), &[]);
     }
@@ -437,7 +437,7 @@ fn directives_mf_of_the_guide_guid_f4e050fe_chw1776857187575_pby1745568686328() 
         tells(command, &[], "the file of directives nowhere is not there");
     }
     // Not by versions before 9.0, nor for other sources.
-    shows("cobaltite run --dialect MF:2.3U2 HELLO.cbl", &[]);
+    shows("cobaltite run --dialect MF:VC-2.3-U2 HELLO.cbl", &[]);
     f.write("directives.mf", "@root\n[*.{psb,PSB}]\nuse\"nowhere\"\n");
     shows(alone, &[]);
 
@@ -521,35 +521,35 @@ fn pic_n_without_dbcs_udi007_hrcdrhcdir2i_hrcdrhcdirb7() {
     f.write("NAMES.cbl", &program);
     f.tells(&before, on_unix);
     f.tells(&changed(&before, "run ", "run --unspecified measured "), on_unix);
-    for version in ["12", "14", "5.0", "11.0"] {
+    for version in ["LEVEL-12", "LEVEL-14", "VC-5.0", "VC-11.0"] {
         f.tells(&at(version), on_unix);
         f.shows(&windows(&at(version)), "done");
     }
     f.shows(&windows(&before), "done");
-    for version in ["2.1", "2.3U2", "4.0", "17", "8", "9", "3.2", "OC4.1"] {
+    for version in ["VC-2.1", "VC-2.3-U2", "VC-4.0", "LEVEL-17", "LEVEL-8", "LEVEL-9", "COBOL-3.2", "OC-4.1"] {
         f.tells(&at(version), everywhere);
         f.tells(&windows(&at(version)), everywhere);
     }
     f.tells(&changed(&before, "--rules unix.toml ", ""), no_platform);
-    for version in ["11", "SX2.2", "NE3.1"] {
+    for version in ["LEVEL-11", "SX-2.2", "NE-3.1"] {
         f.tells(&changed(&at(version), "--rules unix.toml", "--rules MF"), no_platform_11);
     }
     // At level 11 on UNIX and up to level 7 it is not the point, and no level accepts it.
-    for version in ["11", "SX2.2", "7"] {
+    for version in ["LEVEL-11", "SX-2.2", "LEVEL-7"] {
         for command in [at(version), accepting_at(version)] {
-            f.tells(&command, if version == "7" { level_7 } else { level_11 });
+            f.tells(&command, if version == "LEVEL-7" { level_7 } else { level_11 });
             assert!(!f.command(&command).2.contains("UDI007"), "{command}");
         }
     }
-    for command in [at("7"), accepting_at("7")] {
+    for command in [at("LEVEL-7"), accepting_at("LEVEL-7")] {
         f.tells(&windows(&command), level_7);
     }
-    for version in ["11", "NE3.1"] {
+    for version in ["LEVEL-11", "NE-3.1"] {
         f.tells(&windows(&at(version)), everywhere);
     }
 
     // Accepted, with the warning.
-    for command in [accepting.clone(), accepting_at("3.2"), accepting_at("12"), accepting_at("2.3U2"), windows(&accepting_at("2.3U2")), windows(&accepting_at("3.2")), windows(&accepting_at("11")), accepting_at("5.0")] {
+    for command in [accepting.clone(), accepting_at("COBOL-3.2"), accepting_at("LEVEL-12"), accepting_at("VC-2.3-U2"), windows(&accepting_at("VC-2.3-U2")), windows(&accepting_at("COBOL-3.2")), windows(&accepting_at("LEVEL-11")), accepting_at("VC-5.0")] {
         f.shows(&command, "done");
         let errors = f.command(&command).2;
         assert!(errors.contains("warning: ") && errors.contains("UDI007"), "{command}: {errors}");
@@ -557,7 +557,7 @@ fn pic_n_without_dbcs_udi007_hrcdrhcdir2i_hrcdrhcdirb7() {
 
     // With the directive there is no question and no warning.
     f.write("NAMES.cbl", &format!("{set}{program}"));
-    for command in [before.clone(), windows(&at("7")), windows(&at("3.2")), windows(&at("11")), at("7"), at("3.2"), at("11"), at("12"), at("2.3U2"), at("5.0"), accepting.clone(), changed(&before, "--rules unix.toml ", "")] {
+    for command in [before.clone(), windows(&at("LEVEL-7")), windows(&at("COBOL-3.2")), windows(&at("LEVEL-11")), at("LEVEL-7"), at("COBOL-3.2"), at("LEVEL-11"), at("LEVEL-12"), at("VC-2.3-U2"), at("VC-5.0"), accepting.clone(), changed(&before, "--rules unix.toml ", "")] {
         f.shows(&command, "done");
         assert!(!f.command(&command).2.contains("UDI007"), "{command}");
     }
@@ -583,10 +583,10 @@ fn pic_n_without_dbcs_udi007_hrcdrhcdir2i_hrcdrhcdirb7() {
 #[test]
 fn values_which_came_with_a_version_hrcdrhcdir6q_guid_338e190e_hrcdrhcdir21() {
     let f = Folder::new("values");
-    let (program, before) = (starting("      $SET SSRANGE\"3\"\n"), starting("cobaltite run --dialect MF:2.3U2 PART.cbl"));
+    let (program, before) = (starting("      $SET SSRANGE\"3\"\n"), starting("cobaltite run --dialect MF:VC-2.3-U2 PART.cbl"));
     let with_set = |set: &str| f.write("PART.cbl", &changed(&program, "SSRANGE\"3\"", set));
     let rows = quoted();
-    let at = |version: &str| changed(&before, "MF:2.3U2", &format!("{version} --rules MF"));
+    let at = |version: &str| changed(&before, "MF:VC-2.3-U2", &format!("{version} --rules MF"));
     let [three, two, comp_6] = &rows[3..6] else { panic!("{rows:?}") };
 
     f.write("PART.cbl", &program);
@@ -598,7 +598,7 @@ fn values_which_came_with_a_version_hrcdrhcdir6q_guid_338e190e_hrcdrhcdir21() {
     let settings = starting("[project]\n");
     f.write("cobaltite.toml", &settings);
     f.shows(in_project, "ab");
-    f.write("cobaltite.toml", &changed(&settings, "MF:3.0", "MF:2.3U2"));
+    f.write("cobaltite.toml", &changed(&settings, "MF:VC-3.0", "MF:VC-2.3-U2"));
     f.tells(in_project, three);
     std::fs::remove_file(f.0.join("cobaltite.toml")).unwrap();
 
@@ -612,9 +612,9 @@ fn values_which_came_with_a_version_hrcdrhcdir6q_guid_338e190e_hrcdrhcdir21() {
         let errors = f.command(command).2;
         assert!(errors.contains("warning: ") && errors.contains(code), "{command}: {errors}");
     };
-    let accepting = starting("cobaltite run --dialect MF:2.3U2 --unspecified UDI073=unguaranteed PART.cbl");
+    let accepting = starting("cobaltite run --dialect MF:VC-2.3-U2 --unspecified UDI073=unguaranteed PART.cbl");
     warns(accepting.trim(), "UDI073");
-    let accepted = format!("{}\n{}", changed(&settings, "MF:3.0", "MF:2.2U1"), starting("[unspecified]\n"));
+    let accepted = format!("{}\n{}", changed(&settings, "MF:VC-3.0", "MF:VC-2.2-U1"), starting("[unspecified]\n"));
     f.write("cobaltite.toml", &accepted);
     warns(in_project, "UDI073");
     with_set("COMP-6\"3\"");
@@ -624,9 +624,9 @@ fn values_which_came_with_a_version_hrcdrhcdir6q_guid_338e190e_hrcdrhcdir21() {
     f.write("PART.cbl", &program);
     f.tells(&changed(&before, "run ", "run --unspecified unguaranteed "), three);
     with_set("COMP-6\"3\"");
-    f.tells(&at("MF:2.2U1"), comp_6);
-    f.tells(&at("MF:17"), comp_6);
-    for version in ["MF:2.2U2", "MF:18", "MF"] {
+    f.tells(&at("MF:VC-2.2-U1"), comp_6);
+    f.tells(&at("MF:LEVEL-17"), comp_6);
+    for version in ["MF:VC-2.2-U2", "MF:LEVEL-18", "MF"] {
         f.shows(&at(version), "ab");
     }
 
@@ -635,7 +635,7 @@ fn values_which_came_with_a_version_hrcdrhcdir6q_guid_338e190e_hrcdrhcdir21() {
     f.write("PART.cbl", &plain);
     f.shows(&before, "ab");
     f.write("PART.cbl", &changed(&program, "      $SET SSRANGE\"3\"\n", ""));
-    f.shows(&at("MF:2.2U1"), "ab");
+    f.shows(&at("MF:VC-2.2-U1"), "ab");
 
     // A part of the length 0 is for "3" alone.
     let empty = |source: &str| f.write("PART.cbl", &changed(source, "L PIC 9 VALUE 2.", "L PIC 9 VALUE 0."));
@@ -656,9 +656,9 @@ fn values_from_outside_the_source_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hhbuch
     let rows = quoted();
     let [three, two, comp_6] = &rows[3..6] else { panic!("{rows:?}") };
     let cases = [
-        ("SSRANGE\"3\"", ["MF:2.1", "MF:2.3U2"], "MF:3.0", three, None),
-        ("SSRANGE\"2\"", ["MF:2.1", "MF:2.3U2"], "MF:3.0", two, Some("UDI073")),
-        ("COMP-6\"3\"", ["MF:2.1", "MF:2.2U1"], "MF:2.2U2", comp_6, Some("UDI074")),
+        ("SSRANGE\"3\"", ["MF:VC-2.1", "MF:VC-2.3-U2"], "MF:VC-3.0", three, None),
+        ("SSRANGE\"2\"", ["MF:VC-2.1", "MF:VC-2.3-U2"], "MF:VC-3.0", two, Some("UDI073")),
+        ("COMP-6\"3\"", ["MF:VC-2.1", "MF:VC-2.2-U1"], "MF:VC-2.2-U2", comp_6, Some("UDI074")),
     ];
     for (directive, before, from, message, code) in cases {
         for in_cobol_dir in [true, false] {

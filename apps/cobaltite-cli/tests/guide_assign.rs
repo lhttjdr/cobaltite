@@ -107,7 +107,7 @@ const FIRST: &str = "       IDENTIFICATION DIVISION.\n";
 
 /// LANGLEVEL"10" cuts data names to 30 characters (HRCDRHCDIR4E), so a longer one is refused, from $SET and from the project;
 /// with "11" in the project the program runs. With Object COBOL 4.1 the name is refused with and without the level (lrclan), and
-/// with `MF:14` INITIALIZE of a pointer, the point UDI071, which can be accepted (lhpdf90b, HRLHLHPDF90B).
+/// with `MF:LEVEL-14` INITIALIZE of a pointer, the point UDI071, which can be accepted (lhpdf90b, HRLHLHPDF90B).
 #[test]
 fn level_of_micro_focus_hrcdrhcdir4e() {
     let all = examples(["The level: LANGLEVEL, MFLEVEL and MF", "级别：LANGLEVEL、MFLEVEL 和 MF", "レベル：LANGLEVEL、MFLEVEL、MF"]);
@@ -156,7 +156,7 @@ fn several_names_and_a_qualified_name_hrlhlhpdf209_hrcdrhcdir1d() {
     folder.refuses(plain, message);
     folder.program(first, select, "LISTING", data);
     folder.makes(plain, "list.prt");
-    folder.makes(&plain.replace("--dialect MF", "--dialect MF:SX4.0SP2 --rules MF"), "list.prt");
+    folder.makes(&plain.replace("--dialect MF", "--dialect MF:SX-4.0-SP2 --rules MF"), "list.prt");
     folder.program(&format!("{external}{FIRST}"), word, "LISTING", "");
     folder.makes(plain, "PRTLIST");
 

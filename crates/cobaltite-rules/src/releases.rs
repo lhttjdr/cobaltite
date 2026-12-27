@@ -22,7 +22,7 @@ pub const FORMAT: i64 = 1;
 /// One release. All names are as the file has them.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Release {
-    /// As after the colon in `MF:2.3U2`.
+    /// As after the colon in `MF:VC-2.3-U2`.
     pub name: &'static str,
     /// The release from which it comes; only the first of a vendor has none.
     pub parent: Option<&'static str>,
@@ -34,6 +34,8 @@ pub struct Release {
     pub title: Option<&'static str>,
     /// This is only a name for another release, as a level of Micro Focus for its latest product.
     pub stands_for: Option<&'static str>,
+    /// The name which it had before, only for the message on it ([`renamed`]): [`Vendor::find`] does not take it.
+    pub was: Option<&'static str>,
 }
 
 /// The releases of a vendor.
@@ -69,7 +71,7 @@ pub fn micro_focus() -> &'static Vendor {
 }
 
 /// The dialect which `syntax` of a rule file names, with its version if it has one, as the file of its releases writes
-/// them: `mf:sx4.0sp2` is `MF:SX4.0SP2`, as the rules are asked by these names. A version which there is not is an
+/// them: `mf:sx-4.0-sp2` is `MF:SX-4.0-SP2`, as the rules are asked by these names. A version which there is not is an
 /// error, not the latest one. A name without a file of releases is given as it is: which dialects there are, the grammars
 /// tell.
 pub fn syntax(name: &str) -> Result<String, String> {
@@ -83,10 +85,22 @@ pub fn syntax(name: &str) -> Result<String, String> {
     match vendor.find(version) {
         Some(release) => Ok(format!("{}:{}", vendor.name, release.name)),
         None => {
+            if let Some(now) = renamed(name) {
+                return Err(format!("is {name}, which is now called {now}"));
+            }
             let names: Vec<&str> = vendor.releases.iter().map(|r| r.name).collect();
             Err(format!("is {name}, but {} has no version \"{version}\": it has {}", vendor.name, names.join(", ")))
         }
     }
+}
+
+/// The name which a release has now, with its dialect, for the one which it had before (`was`); `None` for any other name.
+/// For the message on an old name, which is an error everywhere.
+pub fn renamed(name: &str) -> Option<String> {
+    let (dialect, version) = name.split_once(':')?;
+    let vendor = vendor(dialect)?;
+    let release = vendor.releases.iter().find(|r| r.was.is_some_and(|was| was.eq_ignore_ascii_case(version)))?;
+    Some(format!("{}:{}", vendor.name, release.name))
 }
 
 impl Vendor {
@@ -202,6 +216,15 @@ fn read(file: &str, source: &str) -> Result<Vendor, Problem> {
             return Err((format!("{} stands for {other}, but the last release of its level is {}", r.name, last.name), span));
         }
     }
+    // An old name which is one of today as well would mean two releases.
+    for (at, r) in vendor.releases.iter().enumerate() {
+        let Some(was) = r.was else { continue };
+        let twice = vendor.releases[..at].iter().any(|o| o.was.is_some_and(|w| w.eq_ignore_ascii_case(was)));
+        if twice || vendor.find(was).is_some() {
+            let span = all.get(r.name).and_then(Item::span);
+            return Err((format!("{} was {was}, which is a name of another release", r.name), span));
+        }
+    }
     vendor.versions = vendor.releases.iter().filter(|r| r.stands_for.is_none()).map(|r| r.name).collect();
     if !vendor.versions.contains(&latest) {
         return Err((format!("latest is {latest}, which is no release"), document.get("latest").and_then(Item::span)));
@@ -215,7 +238,7 @@ fn read(file: &str, source: &str) -> Result<Vendor, Problem> {
 fn release(vendor: &Vendor, name: &str, item: &Item) -> Result<Release, Problem> {
     let wrong = |message: String| Err((message, None));
     let Some(table) = item.as_table_like() else { return wrong(format!("the release {name} must be a table")) };
-    if let Some((key, item)) = table.iter().find(|(k, _)| !["parent", "level", "words", "title", "stands-for"].contains(k)) {
+    if let Some((key, item)) = table.iter().find(|(k, _)| !["parent", "level", "words", "title", "stands-for", "was"].contains(k)) {
         return Err((format!("a release has no {key}"), item.span()));
     }
     if vendor.find(name).is_some() {
@@ -232,6 +255,7 @@ fn release(vendor: &Vendor, name: &str, item: &Item) -> Result<Release, Problem>
         words: text(table, "words", name)?,
         title: text(table, "title", name)?,
         stands_for: text(table, "stands-for", name)?,
+        was: text(table, "was", name)?,
     };
     if release.stands_for.is_some() {
         if release.parent.or(release.words).or(release.title).is_some() {

@@ -130,7 +130,7 @@ pub(crate) fn gather(asked: &Asked) -> Result<Vec<String>, String> {
             if is_configured && !asked.has_configurations {
                 return Err(format!(
                     "not supported: {} gives directives, and MFCROW_CONFIG names it, but the pages of 9.0 and 10.0 do not have such files, which came with 11.0 (pby1745568686328 of Visual \
-                     COBOL 11.0): set the version, as MF:11.0, or take the name out of MFCROW_CONFIG, {INSTEAD}",
+                     COBOL 11.0): set the version, as MF:VC-11.0, or take the name out of MFCROW_CONFIG, {INSTEAD}",
                     file.path.display(),
                 ));
             }

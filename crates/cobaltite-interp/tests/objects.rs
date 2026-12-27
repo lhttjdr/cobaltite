@@ -10,7 +10,7 @@ fn lowered(sources: &[&str], dialect: Dialect) -> Result<Vec<cobaltite_ir::Progr
     lowered_at(sources, dialect, None)
 }
 
-/// The same at a version of the dialect, as `MF:11`.
+/// The same at a version of the dialect, as `MF:LEVEL-11`.
 fn lowered_at(sources: &[&str], dialect: Dialect, syntax: Option<&str>) -> Result<Vec<cobaltite_ir::Program>, String> {
     let rules = syntax.map_or_else(|| Rules::of(dialect), |s| Rules::of(dialect).with_syntax(s));
     lowered_by(sources, dialect, rules)
@@ -1049,7 +1049,7 @@ fn micro_focus_initialize_objects_up_to_level_11_udi072_lrpdf9() {
         rules.unspecified.take(level).unwrap();
         lowered_by(&[&program(statement), &class], Dialect::MicroFocus, rules.into())
     };
-    for syntax in ["MF:SX2.2", "MF:NE3.0", "MF:OC4.1"] {
+    for syntax in ["MF:SX-2.2", "MF:NE-3.0", "MF:OC-4.1"] {
         for (statement, item, accepted) in [("INITIALIZE A", "A", "kept gx\n"), ("INITIALIZE G", "G", "kept   \n")] {
             for level in ["refuse", "measured"] {
                 let wrong = by(statement, syntax, level).err().unwrap_or_else(|| panic!("{syntax} accepts {statement}"));
@@ -1917,9 +1917,9 @@ fn micro_focus_working_storage_of_objects() {
     // HRLHLHOOXT01 of Visual COBOL 8.0 and 11.0).
     let sources = [mf_client(data, statements), class.clone()];
     let sources: Vec<&str> = sources.iter().map(|s| s.as_str()).collect();
-    assert_eq!(outcome_at(&sources, mf, Some("MF:11")), "3\n3\n2\n");
-    assert_eq!(outcome_at(&sources, mf, Some("MF:SX2.0")), "3\n3\n2\n");
-    let wrong = lowered_at(&sources, mf, Some("MF:12")).err().unwrap_or_default();
+    assert_eq!(outcome_at(&sources, mf, Some("MF:LEVEL-11")), "3\n3\n2\n");
+    assert_eq!(outcome_at(&sources, mf, Some("MF:SX-2.0")), "3\n3\n2\n");
+    let wrong = lowered_at(&sources, mf, Some("MF:LEVEL-12")).err().unwrap_or_default();
     assert!(wrong.contains("without OOCTRL(+W) or (-W), as from level 12 on the pages of one version disagree on the default"), "{wrong}");
     // With -W "the Compiler interprets the Working Storage Section in a factory (class object) or
     // instance object source element as a Working-Storage Section .. The scope of the
@@ -1948,7 +1948,7 @@ fn micro_focus_working_storage_of_objects() {
     assert_eq!(mf_run(data, statements, &format!("$SET OOCTRL(+W)\n{counter}")), "1\n");
     let sources = [mf_client(data, statements), counter.clone()];
     let sources: Vec<&str> = sources.iter().map(|s| s.as_str()).collect();
-    assert_eq!(outcome_at(&sources, mf, Some("MF:11")), "2\n");
+    assert_eq!(outcome_at(&sources, mf, Some("MF:LEVEL-11")), "2\n");
     // "When Working-Storage is used to mean Local-Storage .. a Local-Storage Section .. must not be
     // specified" (cyadir of Server Express 2.0).
     let both = mf_method("count", "WORKING-STORAGE SECTION.\n01 Calls PIC 9 VALUE 0.\nLOCAL-STORAGE SECTION.\n01 Here PIC 9.\nLINKAGE SECTION.\n01 L PIC 9.", " RETURNING L", "ADD 1 TO Calls\nMOVE Calls TO L");
@@ -1973,7 +1973,7 @@ fn micro_focus_method_data_without_section_header_opmeth() {
         let counter = mf_class("Account INHERITS FROM Base", "", "", &counting);
         let sources = [mf_client(data, statements), counter.clone()];
         let sources: Vec<&str> = sources.iter().map(|s| s.as_str()).collect();
-        for level in [None, Some("MF:SX2.0"), Some("MF:SX4.0SP2"), Some("MF:16")] {
+        for level in [None, Some("MF:SX-2.0"), Some("MF:SX-4.0-SP2"), Some("MF:LEVEL-16")] {
             assert_eq!(outcome_at(&sources, mf, level), "1\n", "{section:?} {level:?}");
         }
     }
@@ -2799,7 +2799,7 @@ fn micro_focus_instance_of_hrlhlhpdf60m() {
     refused_at(&interface, mf, "not supported: the instance-of condition A IS INSTANCE OF PRINTABLE with the interface PRINTABLE (HRLHLHPDF60M, interface-name-1), as Cobaltite does not execute interfaces");
     // Before level 12 of Micro Focus: the condition came with Net Express 4.0 and Server Express 4.0 (lhpdf60m of Server
     // Express 4.0 SP1; no page of Net Express 3.1 or Server Express 2.2 SP1 tells of it).
-    for (syntax, level) in [("MF:NE3.1", 11), ("MF:11", 11), ("MF:OC4.1", 10)] {
+    for (syntax, level) in [("MF:NE-3.1", 11), ("MF:LEVEL-11", 11), ("MF:OC-4.1", 10)] {
         let wrong = lowered_at(&[condition("A IS INSTANCE OF Account").as_str()], mf, Some(syntax)).map(|_| ()).unwrap_err();
         let expected = format!(
             "not supported: the instance-of condition A IS INSTANCE OF ACCOUNT at level {level} of Micro Focus, as it came with Net Express \
@@ -2807,7 +2807,7 @@ fn micro_focus_instance_of_hrlhlhpdf60m() {
         );
         assert!(wrong.contains(&expected), "{syntax}: {wrong}");
     }
-    assert!(lowered_at(&[condition("A IS INSTANCE OF Account").as_str()], mf, Some("MF:NE4.0")).is_ok());
+    assert!(lowered_at(&[condition("A IS INSTANCE OF Account").as_str()], mf, Some("MF:NE-4.0")).is_ok());
     // With the classes of Java the page does not apply.
     let file = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("java-objects-{}.toml", std::process::id()));
     std::fs::write(&file, "format = 1\nname = 'java-objects'\nextends = ['MF']\n[run]\nobjects = 'java'\n").unwrap();

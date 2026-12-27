@@ -67,7 +67,7 @@
   - 执行程序时 `DG` 被拒绝，因为它为 Data General Interactive COBOL 1.3 所改变的内容（如开关 A 到 Z 和文件的锁）这里没有实现（HRLHLHDDGI01）。
   - 无论是否在严格模式下，`DG` 也不保留任何词：该章在这里的所有版本中都这样说（Visual COBOL 和 Enterprise Developer 3.0 至 11.0 的 HRLHLHDDGI01，Server Express 4.0 SP2 的 lhddgi01）。保留字表从 Visual COBOL 3.0 起有 `DG` 列，但表的图例（为其他每个代码写明对应的指令）在这里的任何版本中都没有 `DG`（Visual COBOL 和 Enterprise Developer 3.0 至 11.0 的 HRLHLHARES01U005），Enterprise Developer 2.1 至 2.3、Net Express 3.0 至 5.0、Server Express 2.0 至 4.0 SP2 和 Object COBOL 4.1 的表也没有这一列；因此该列表示的是 Data General Interactive COBOL 的词，而不是该指令的作用，两页并不矛盾。
 - `MS`、`MS"2"`、`IBM-MS` 和 `PC1` 设定 `DEFAULTBYTE"0"` 和 `ACCEPTREFRESH`（Visual COBOL 8.0 的 HRCDRHCDIR4H，Object COBOL 4.1 的 cyadir）。它们的其他改变写在语言参考的 Microsoft COBOL 一章（HRLHLHDMSO01，Visual COBOL 和 Enterprise Developer 5.0 到 11.0 中相同，以及 Net Express 5.0 的 lhdmso01），`run` 和 `java` 按以下方式实现：
-  - `COMP` 等于 `DISPLAY`。最多四位且没有小数的 `COMP-0` 等于 `PIC S9(4) COMP`，否则等于 `DISPLAY`。五位的从级别 19 起以及没有级别时（`--dialect MF:n`）等于 `DISPLAY`，低于 19 则被拒绝，因为级别 12 的书互相矛盾（见下）。
+  - `COMP` 等于 `DISPLAY`。最多四位且没有小数的 `COMP-0` 等于 `PIC S9(4) COMP`，否则等于 `DISPLAY`。五位的从级别 19 起以及没有级别时（`--dialect MF:LEVEL-n`）等于 `DISPLAY`，低于 19 则被拒绝，因为级别 12 的书互相矛盾（见下）。
   - 寄存器 `LIN` 和 `COL` 是 `PIC S9(4) COMP`。位置 `(LIN + 2, COL - 1)` 可以是寄存器、名字或整数，各自可以加上或减去一个整数。
   - 带屏幕短语的 `ACCEPT` 和 `DISPLAY` 把组项当作一个基本项，没有位置时从光标处开始；屏幕节中的项仍从第 1 行第 1 列开始。`ERASE` 从光标处起清除。
   - 不带 `UPDATE` 的 `ACCEPT` 开始时字段里是空格，而不是数据项的值，结束时数据项得到字段中的内容。对数值字段或编辑字段，该章没有说明这时得到什么，所以 `run` 拒绝不带 `UPDATE` 的这种 `ACCEPT`。`LENGTH-CHECK` 隐含 `EMPTY-CHECK`。
@@ -111,8 +111,8 @@
   - `OBJECT REFERENCE` 总是 4 字节（Visual COBOL 和 Enterprise Developer 4.0 至 11.0 的 HRLHLHPDF40Q，Server Express 4.0 SP2 和 Net Express 5.0 的 lhpdf40q），`INDEX` 为 4，只有 `AMODE"64"` 时为 8（HRLHLHPDF40Q），而 `AMODE"64"` 被拒绝。
   - `P64` 保留给 COBOL 系统，为 64 位环境设定（HRCDRHCDIR92），它使 `POINTER` 为 8 字节，`PROCEDURE-POINTER` 和 `PROGRAM-POINTER` 也是（“with a mainframe dialect or the P64 directive, 8 bytes”，Visual COBOL 和 Enterprise Developer 8.0 至 11.0 的 HRLHLHCLANU945）。默认的 `NOP64` 恢复 4 字节和 `RTNCODE-SIZE"4"`。
   - `P64` 还立即设定 `RTNCODE-SIZE"8"`（HRCDRHCDIR92），即 8 字节的 `RETURN-CODE`。在 Windows 上是否如此取决于版本，所以带 `P64` 的程序这样运行：
-    - 级别 16 至 19（`MF:16` 至 `MF:19`）：任何平台。Enterprise Developer 2.1 至 4.0 和 Visual COBOL 3.0、4.0 的页面（HRCDRHCDIR92、HRCDRHCDIR5S）没有提平台。
-    - 从级别 20（`MF:20`）起以及只有 `MF` 时：规则写明 `platform = "unix"` 时运行，因为 Visual COBOL 和 Enterprise Developer 5.0 至 11.0 的 HRCDRHCDIR5S 说“只在 UNIX 上”。在 Windows 上该页面与 HRCDRHCDIR92 说法不一，没有 `platform` 时也不知道哪个成立：这样的程序有布局但不运行，消息会指出 `P64`、这两个页面以及如何设置 `platform`。
+    - 级别 16 至 19（`MF:LEVEL-16` 至 `MF:LEVEL-19`）：任何平台。Enterprise Developer 2.1 至 4.0 和 Visual COBOL 3.0、4.0 的页面（HRCDRHCDIR92、HRCDRHCDIR5S）没有提平台。
+    - 从级别 20（`MF:LEVEL-20`）起以及只有 `MF` 时：规则写明 `platform = "unix"` 时运行，因为 Visual COBOL 和 Enterprise Developer 5.0 至 11.0 的 HRCDRHCDIR5S 说“只在 UNIX 上”。在 Windows 上该页面与 HRCDRHCDIR92 说法不一，没有 `platform` 时也不知道哪个成立：这样的程序有布局但不运行，消息会指出 `P64`、这两个页面以及如何设置 `platform`。
     - 级别 15 及以下：不运行，见下面的 `RTNCODE-SIZE"8"`。
     - `P64` 之后的 `RTNCODE-SIZE` 给出大小，程序就能运行。
     - `P64` 设定的其他指令中，`FCD3` 本来就是默认值；Server Express 2.0 至 5.1 和 Enterprise Developer 2.1 至 4.0 中它设定的 `INTLEVEL"5"` 在级别 11 到 17 按下述方式起作用。
@@ -200,7 +200,7 @@
 - 只有级别 12 及以下的手册才有的 72 个指令（Object COBOL 4.1 和 Server Express 1.0 至 4.0 SP2 的 cyadir；见 options.rs 中的 `MF_LEVELS`），已逐个按其中的条目处理（2026-12-17；options.rs 中的测试 `micro_focus_directives_up_to_level_12` 固定了每一个）。
   - 从级别 13 起，该级别的列表中没有的就被拒绝：16 至 19 按其产品的指令列表，这些列表中 `EDITOR`、`ENSUITE`、`HOSTSIGNS`、`KEEPINT` 和 `TRUNCALLNAME` 到 18 都有，`FAULTFIND`、`FLAGCD` 和 `GNTANLZ` 在 16 有（在那里按级别 12 及以下处理）；13 至 15 是级别 16 没有的；20 至 23 按其产品的目录；最后的级别因为 Visual COBOL 11.0 的 430 个指令页面（HRCDRHCDIR01）中都没有；`COMS85` 按 COBCH1895 拒绝（见 [communication.md](../../execution/communication.md)）。
   - 级别 12 及以下：已实现的有 `EXTINDEX`（Object COBOL 4.1 的 0107），使 `EXTERNAL` 记录中的表的索引名也成为 `EXTERNAL`，在所有有它们的程序中相同（Java 拒绝，因为那里索引是其程序的字段）；`TRUNCALLNAME`（Server Express 4.0 SP2 的 0172a），像后来的 `TRUNCCALLNAME` 一样截短 `CALL` 调用的名字。`FLAGCD` 见上文。
-  - 不起作用而接受的有：用于列表、构建和调试用的文件、为 16 位机器生成的代码的指令（`64KPARA`、`64KSECT`、`ASMLIST`、`ASSUME`、`BROWSE`、`CHECKSTACK`、`CHIP`、`DATALIT`、`DEFFILE`、`DEFFILETYPE`、`DLL`、`FAULTFIND`、`FIXING`、`FLAG-CHIP`、`GNTANLZ`、`GNTLEVEL`、`INCLUDE-FILLER`、`KEEP-INT`、`LINKLIB`、`MASM`、`MFSCCS`、`MODEL`、`OPTSIZE`、`OPTSPEED`、`PARAS`、`PROTMODE`、`PUBLICENTRY`、`REALOVL`、`REGPARM`、`SEGCROSS`、`SEGSIZE`、`SHOWSHUFFLE`、`SMALLDD`、`SOURCE-EXT`、`TABLESEGCROSS`、`TARGET`、`TRICKLECHECK`，以及 `SIGNCOMPARE`，因为中间代码本来就像带它时那样比较）；允许这里本来就允许的东西的 `NESTCALL`、`NESTLOCALSTORAGE`、`MF-OO`（其保留字在该级别的语法中）和 `LINKCOUNT`（Object COBOL 4.1 的 0154，链接节项和 `EXTERNAL` 项的最大个数）；以及下面各指令的默认值。Personal COBOL for Windows 1.1 类库源程序中的 18 个 `$SET` 行（`MFOO`、`LINKCOUNT(n)`、`NOSMALLDD`、`LOCALCOUNT(n)`）在 `--dialect MF:OC4.1` 或 12 及以下任一级别下照此接受，在最后的级别下除 `LOCALCOUNT` 外均拒绝（测试 `personal_cobol_class_library_directives`）。
+  - 不起作用而接受的有：用于列表、构建和调试用的文件、为 16 位机器生成的代码的指令（`64KPARA`、`64KSECT`、`ASMLIST`、`ASSUME`、`BROWSE`、`CHECKSTACK`、`CHIP`、`DATALIT`、`DEFFILE`、`DEFFILETYPE`、`DLL`、`FAULTFIND`、`FIXING`、`FLAG-CHIP`、`GNTANLZ`、`GNTLEVEL`、`INCLUDE-FILLER`、`KEEP-INT`、`LINKLIB`、`MASM`、`MFSCCS`、`MODEL`、`OPTSIZE`、`OPTSPEED`、`PARAS`、`PROTMODE`、`PUBLICENTRY`、`REALOVL`、`REGPARM`、`SEGCROSS`、`SEGSIZE`、`SHOWSHUFFLE`、`SMALLDD`、`SOURCE-EXT`、`TABLESEGCROSS`、`TARGET`、`TRICKLECHECK`，以及 `SIGNCOMPARE`，因为中间代码本来就像带它时那样比较）；允许这里本来就允许的东西的 `NESTCALL`、`NESTLOCALSTORAGE`、`MF-OO`（其保留字在该级别的语法中）和 `LINKCOUNT`（Object COBOL 4.1 的 0154，链接节项和 `EXTERNAL` 项的最大个数）；以及下面各指令的默认值。Personal COBOL for Windows 1.1 类库源程序中的 18 个 `$SET` 行（`MFOO`、`LINKCOUNT(n)`、`NOSMALLDD`、`LOCALCOUNT(n)`）在 `--dialect MF:OC-4.1` 或 12 及以下任一级别下照此接受，在最后的级别下除 `LOCALCOUNT` 外均拒绝（测试 `personal_cobol_class_library_directives`）。
   - 只从源程序之外接受：用于工具、条目不允许写在 `$SET` 中的 `ANALYZE`、`EANIM`、`EDITOR`、`GANIM`、`LOGICOPT`、`RNIM`、`STRUCT` 和 `XNIM`（在 `$SET` 中拒绝）。
   - 拒绝并给出理由的有：改变 CICS 的 BLL 单元处理方式的 `CICS-CPY`、`CICSOPT` 和 `CICSOPTIMIZE`；没有说明无效符号得到什么的 `BADSIGNS` 和 `HOSTSIGNS`；没有说明如何调用其指定程序的 `CALLADIS`、`CALLMAP` 和 `CALLMCS`；把重定义 `POINTER` 的项与机器中地址的字节联系起来的 `CONVERTPTR` 和 `RDEFPTR`；只供内部使用的 `ENSUITE` 和 `OLDFILEIO`；使 `IS INITIAL` 和 `CANCEL` 不再设置初值的 `EXPANDDATA`，以及没有说明 `CANCEL` 何时不设置初值的 `OBJLITE`；没有说明改变哪些行为的 `ISO2000`（Server Express 2.2 SP1）；没有说明每个下标在语句的哪一次传送之后求值的 `OLDSTRSUB`；与 `INDD` 同理的 `SYSIN`；以及没有说明增加哪些语法的 `EARLY-RELEASE`。
 - Micro Focus 的 `ZEROLENGTHFALSE`（HRCDRHCDIR7G）：两个长度为 0 的组之间，以及长度为 0 的数据项与表意常量之间的所有比较都为假，不论是什么关系。
@@ -279,8 +279,8 @@
   - `METHODDEFAULT"value"` 和 `MAINFRAME-FLOATING-POINT`（页面说只用于 JVM COBOL）。
   - `CHECKREFMOD`，理由按其产品的页面给出（GUID-874F9C72，自 T0398 起；测试为 options.rs 的 `micro_focus_checkrefmod_reason_by_product_guid_874f9c72`）：
     - 2.2 之前：没有这个指令，Enterprise Developer 2.1 的指令列表（HRCDRHCDIR0W）中没有它；`NOCHECKREFMOD` 也拒绝。
-    - 2.2 到 2.3、`MF:16` 和 `MF:17`：2.3 的页面没有限制，但没有说明检查失败时怎样：这是 `UDI008` 点（[unspecified-behaviour.md](../../unspecified-behaviour.md)），策略的所有级别都拒绝。
-    - 2.3 Update 1 到 5.0、`MF:18` 到 `MF:20`：只用于托管 COBOL（2.3 Update 1 和 2 的 GUID-874F9C72，3.0、4.0 和 5.0 的 HRCDRHCDIR0D）。
+    - 2.2 到 2.3、`MF:LEVEL-16` 和 `MF:LEVEL-17`：2.3 的页面没有限制，但没有说明检查失败时怎样：这是 `UDI008` 点（[unspecified-behaviour.md](../../unspecified-behaviour.md)），策略的所有级别都拒绝。
+    - 2.3 Update 1 到 5.0、`MF:LEVEL-18` 到 `MF:LEVEL-20`：只用于托管 COBOL（2.3 Update 1 和 2 的 GUID-874F9C72，3.0、4.0 和 5.0 的 HRCDRHCDIR0D）。
     - 6.0 及以后，以及 `MF`：只用于 JVM COBOL（6.0 到 10.0 的 HRCDRHCDIR0D，11.0 的页面）。
   - `FCDCAT`（GUID-9803B53C，使用 Enterprise Server 的目录）。
 - `PROTOTYPE`（HRCDRHCDIR7K）决定如何对照[调用原型](execution.md#call-prototypes-of-micro-focus)检查 `CALL`。一个值可以含一个检查级别、`OPTIONAL` 和 `REQUIRED` 之一，以及一个严重级别；没有写的取默认值。
@@ -323,7 +323,7 @@
   - 到 `"10"` 为止，超过 30 个字符的数据名被拒绝，因为该页面把它截断。级别 11 的产品除外：其页面没有这样说（cyadir），且其中的词可以有 31 个字符（lrclan）。
   - 级别 10 及以下的产品无论有什么指令，都拒绝超过 30 个字符的名称，文件名和过程名也一样：一个词 "not more than 30 characters"（Object COBOL 4.1 的 lrclan）。
   - 只有从 `"15"` 起，或有 `INITPTR` 时，`INITIALIZE` 才把指针和对象引用设为 `NULL`（[execution](execution.md)）。
-  - 它不改变类别测试 `ALPHABETIC`：在默认的 `ANS85` 下小写字母属于字母（HRCDRHCDIR18、cyadir）。只有 `--dialect MF:1` 和 `MF:2` 不接受小写字母，因为 `MF"3"` 才加入（COBOL for UNIX for HP MPE/iX 的 compatibility-guide-90）。
+  - 它不改变类别测试 `ALPHABETIC`：在默认的 `ANS85` 下小写字母属于字母（HRCDRHCDIR18、cyadir）。只有 `--dialect MF:LEVEL-1` 和 `MF:LEVEL-2` 不接受小写字母，因为 `MF"3"` 才加入（COBOL for UNIX for HP MPE/iX 的 compatibility-guide-90）。
   - 不带级别：级别 10 和 11 的产品为 `MF"10"`（cyadir），包括其保留字和 `DBSPACE`。其他产品中，若位于它可能改变的级别、`DBCS` 或 `DBSPACE` 之后，则被拒绝（[UDI070](../../unspecified-behaviour.md#已登记的点)）。
   - 列表中有 `MF` 或 `NOMF` 的 `DIALECT` 取代它之前的级别。
   - 拒绝：不是该版本级别的数；级别 10 和 11 时的 `"11"`，因为它需要 `EARLY-RELEASE`（Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir），以及 Net Express 3.0 和 3.1 的 `"11"`，因为没有找到其指令手册；第一行代码之后的该指令。

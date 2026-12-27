@@ -341,10 +341,10 @@ fn index_format_hrcdrhcdir3n() {
     let sixteen = |syntax: &str| lowered_at(&two_keys("IDXFORMAT\"16\"", &path), syntax).expect_err(syntax);
     let documentary = "not supported: opening F1, an indexed file, with IDXFORMAT\"16\", which is documentary from 6.0 on, as its page does \
                        not tell in which format the file is then (HRCDRHCDIR3N)";
-    for syntax in ["MF:6.0", "MF:11.0", "MF"] {
+    for syntax in ["MF:VC-6.0", "MF:VC-11.0", "MF"] {
         assert!(sixteen(syntax).contains(&documentary.to_string()), "{syntax}: {:?}", sixteen(syntax));
     }
-    for syntax in ["MF:2.3U2", "MF:5.0"] {
+    for syntax in ["MF:VC-2.3-U2", "MF:VC-5.0"] {
         assert!(sixteen(syntax).iter().any(|e| e.contains("with IDXFORMAT\"16\", as indexed files are kept here in a format of their own")), "{syntax}: {:?}", sixteen(syntax));
     }
     // SORT and MERGE with USING and GIVING.

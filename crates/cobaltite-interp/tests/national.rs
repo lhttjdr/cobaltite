@@ -388,7 +388,7 @@ fn micro_focus_utf8_items_from_level_21_are_refused_with_their_pages() {
         "GUID-D7ABC936",
         "not executed yet",
     ];
-    for syntax in [None, Some("MF:21"), Some("MF:22"), Some("MF:23")] {
+    for syntax in [None, Some("MF:LEVEL-21"), Some("MF:LEVEL-22"), Some("MF:LEVEL-23")] {
         refused_in(Dialect::MicroFocus, syntax, "01 U PIC U(4).", "DISPLAY 'a'.", &["USAGE UTF-8"]);
         refused_in(Dialect::MicroFocus, syntax, "01 U PIC U(4).", "DISPLAY 'a'.", &pages);
         refused_in(Dialect::MicroFocus, syntax, "01 X PIC X(4).", "MOVE U'ab' TO X.", &pages);
@@ -405,7 +405,7 @@ fn micro_focus_utf8_items_from_level_21_are_refused_with_their_pages() {
 /// COBOL Server 2.3J, which has only the U functions on alphanumeric text (GUID-B1074B5A).
 #[test]
 fn micro_focus_utf8_items_below_level_21_are_refused_as_not_in_the_version() {
-    for (syntax, level) in [("MF:18", "level 18"), ("MF:20", "level 20")] {
+    for (syntax, level) in [("MF:LEVEL-18", "level 18"), ("MF:LEVEL-20", "level 20")] {
         let expected = ["from Visual COBOL and Enterprise Developer 6.0", "HRLHLHPDF40G", "HRCDRHCDIR4E", level];
         refused_in(Dialect::MicroFocus, Some(syntax), "01 U PIC U(4).", "DISPLAY 'a'.", &expected);
         refused_in(Dialect::MicroFocus, Some(syntax), "01 X PIC X(4).", "MOVE U'ab' TO X.", &expected);

@@ -238,7 +238,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
   - `run` 在实参较少的 `CALL` 发生时拒绝，因为页面此时要求 `PARAMCOUNTCHECK`。
   - 有 `LINKAGE SECTION` 的主程序也需要 `PARAMCOUNTCHECK`；`run` 只在其 `USING` 的参数得不到存储时于运行开始前拒绝。由 `COMMAND-LINE-LINKAGE` 或描述的 `parm` 和 `parameters` 给出的参数、没有 `USING` 的 `LINKAGE SECTION`，以及由运行给出 EIB 和 COMMAREA 的 CICS 程序，都照常运行。
   - Java 和编译后的程序不检查实参个数，所以带 `NOPARAMCOUNTCHECK` 且有参数的程序在翻译时拒绝（编译后的程序也包括 CICS 程序）。
-- `NOPRESERVECASE`（HRCDRHCDIRC9；ED 2.1 HRLHLHPDFC0G）：`XML GENERATE` 写出的数据名为大写，“如 COBOL 通常所做”；`NAME OF` 给出的名字保持原样。`$SET` 可以在任何地方写它，但这里只在程序之间。到 2.3 为止它是默认值（2.1 到 2.3 的 HRCDRHCDIRC9；`MF:16`、`MF:17`），所以在这些版本中不给出 `PRESERVECASE` 时，不带 `AS` 的 `PROPERTY` 被拒绝；2.3 Update 1 起默认为 `PRESERVECASE`（测试 `preservecase_default_until_2_3_hrcdrhcdirc9`）。
+- `NOPRESERVECASE`（HRCDRHCDIRC9；ED 2.1 HRLHLHPDFC0G）：`XML GENERATE` 写出的数据名为大写，“如 COBOL 通常所做”；`NAME OF` 给出的名字保持原样。`$SET` 可以在任何地方写它，但这里只在程序之间。到 2.3 为止它是默认值（2.1 到 2.3 的 HRCDRHCDIRC9；`MF:LEVEL-16`、`MF:LEVEL-17`），所以在这些版本中不给出 `PRESERVECASE` 时，不带 `AS` 的 `PROPERTY` 被拒绝；2.3 Update 1 起默认为 `PRESERVECASE`（测试 `preservecase_default_until_2_3_hrcdrhcdirc9`）。
   - 有它时拒绝 `JSON GENERATE`，因为页面只提到 `XML GENERATE`。
   - 有它时拒绝不带 `AS` 的 `PROPERTY`，因为页面此时把属性的外部名变为大写，这里没有这样做。带 `AS` 时由字面量给出外部名（GUID-AD6B1202），所以接受。
 - 程序中的 `LITVAL-SIZE`（“$SET：任意”，HRCDRHCDIR47）以该页面为理由拒绝，因为这里程序的设置是程序之前的设置；在程序之间接受。
@@ -283,14 +283,14 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
   - “$SET: 任意”的指令仍可写在任何位置（`KEYCHECK`，HRCDRHCDIR3Z）。
   - `DBSPACE` 和 `NODBSPACE` 按版本处理（自 T0398 起）：其页面在 2.1 到 2.3 写“$SET: 任意”，在 2.3 Update 1 到 4.0 写“初期”，从 5.0 起写“最初の行”（各版本的 HRCDRHCDIR2J）。
     - 更早的手册也允许写在任何位置：Object COBOL 4.1（级别 10）和 Server Express 2.2 SP1（级别 11）的 cyadir 写“$SET: Any”，Server Express 4.0 SP2（级别 12）的 cyadir 写“$SET 任意の行”。级别 13 到 15 取 12 和 16 共同的内容。
-    - `MF:2.1` 到 `MF:2.3` 以及 17 及以下的级别，写在程序之间和程序之中都接受（自 T0403 起）。
+    - `MF:VC-2.1` 到 `MF:VC-2.3` 以及 17 及以下的级别，写在程序之间和程序之中都接受（自 T0403 起）。
     - 写在程序之中时，对该 `$SET` 之后编译的部分有效（Enterprise Developer 2.3 的 HHBUCHCOMP08）。其后每个数据描述的 `VALUE` 和其后每个语句按该设置取 DBCS 空格，用于 `SPACE` 和填充；`$SET` 之前的部分保持之前的设置。
       - 外层程序的 GLOBAL 数据项在嵌套程序中使用时，取使用它的语句处的设置。
       - DBCS 数据项的 88 级条件名，若其条目处与使用它的语句处的 DBSPACE 不同，则在条件和 `SET ... TO TRUE` 中拒绝。没有页面说明其值的 DBCS 空格取条目处的还是语句处的。这是 `UNC019` 点（[unspecified-behaviour.md](../../unspecified-behaviour.md)）：`unguaranteed` 取语句处的 DBCS 空格，并给出警告。
       - 带 `B` 的 `NCHAR` 编辑数据项在每个 `NODBSPACE` 下的语句处仍被拒绝，写在后面的 `$SET` 之后也是如此。
       - 测试：cobaltite-interp 的 micro_focus_dbcs.rs 中的 `dbspace_later_set_hhbuchcomp08`、`dbspace_later_set_move_to_alphanumeric_hhbuchcomp08`、`dbspace_later_set_convspace_hhbuchcomp08`、`dbspace_later_set_nchar_edited_b_refused_hhbuchcomp08`、`dbspace_later_set_nested_global_hhbuchcomp08` 和 `dbspace_later_set_level_88_hhbuchcomp08`；编译：`dbspace-later-set-mf.cbl` 和 `dbspace-later-set-nested-mf.cbl`。
       - Java 没有 DBCS 数据项，总是拒绝它们。
-    - `MF:2.3U1` 及以后，以及代表 2.3 Update 2 的 `MF:18` 下，写在 COBOL 代码第一行之后时拒绝，并给出页面的原话。
+    - `MF:VC-2.3-U1` 及以后，以及代表 2.3 Update 2 的 `MF:LEVEL-18` 下，写在 COBOL 代码第一行之后时拒绝，并给出页面的原话。
     - 测试：options.rs 的 `micro_focus_dbspace_set_anywhere_until_2_3_hrcdrhcdir2j`。
   - `$SET` 中的 `ARITHMETIC` 取决于版本。页面不允许它出现在那里时，改变表达式求值方式的取值在任何 `$SET` 中都被拒绝，请用 `--directives` 给出；什么都不改变的取值（如默认的 `"MF"`）被接受，并给出警告 `PRT003`。
 
@@ -456,7 +456,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 
 ## Micro Focus 各级别的指令
 
-Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有其任一产品所具有的。使用低于 24 的 `--dialect MF:n` 时，直接给出的指令（在 `$SET` 中或来自源程序之外）如果该级别的手册中没有，就会被拒绝，理由中写明是哪些手册。有 212 个指令并非所有手册都有（`crates/cobaltite-rules/src/options.rs` 中的 `MF_LEVELS`），例如从 6.0（级别 21）起才有的 `DPC-IN-DATA`，以及级别 12 及以下的手册中都没有的 `INITPTR`、`ACU` 和 `RTNCODE-TYPE`。`MF` 和 `MFLEVEL` 是 `LANGLEVEL` 的旧名字，仍然可以使用。
+Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有其任一产品所具有的。使用低于 24 的 `--dialect MF:LEVEL-n` 时，直接给出的指令（在 `$SET` 中或来自源程序之外）如果该级别的手册中没有，就会被拒绝，理由中写明是哪些手册。有 212 个指令并非所有手册都有（`crates/cobaltite-rules/src/options.rs` 中的 `MF_LEVELS`），例如从 6.0（级别 21）起才有的 `DPC-IN-DATA`，以及级别 12 及以下的手册中都没有的 `INITPTR`、`ACU` 和 `RTNCODE-TYPE`。`MF` 和 `MFLEVEL` 是 `LANGLEVEL` 的旧名字，仍然可以使用。
 
 `LANGLEVEL`（Visual COBOL 11.0 的 HRCDRHCDIR4E）列出了各级别的产品：
 
@@ -532,7 +532,7 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
 
 `SOURCE-ENCODING`（GUID-8D8BB85B）和 `RUNTIME-ENCODING`（GUID-12D27CD2）：源文件按项目或 `--encoding` 的设定读取，带 UTF-8 字节顺序标记的文件用 UTF-8 读取（[input.md](../../using/input/README.md#byte-order-mark)），而字母数字数据按这两个指令所定的源文件编码来编码：
 
-- 默认是 `ANSI`（2.1 到 2.3 Update 1、`MF:16` 和 `MF:17` 为 `OEM`：这些版本的 GUID-8D8BB85B；测试 `source_encoding_default_until_2_3_update_1_guid_8d8bb85b`）；有字节顺序标记时是 UTF（读取时会去掉它；`run` 等命令会在文件中检查它，语言服务器不知道它）；给出 `RUNTIME-ENCODING` 时按它的值，任何 UTF 都对应 UTF-8。
+- 默认是 `ANSI`（2.1 到 2.3 Update 1、`MF:LEVEL-16` 和 `MF:LEVEL-17` 为 `OEM`：这些版本的 GUID-8D8BB85B；测试 `source_encoding_default_until_2_3_update_1_guid_8d8bb85b`）；有字节顺序标记时是 UTF（读取时会去掉它；`run` 等命令会在文件中检查它，语言服务器不知道它）；给出 `RUNTIME-ENCODING` 时按它的值，任何 UTF 都对应 UTF-8。
 - 两者相同时，字面量的字节就是文件中的字节。
 - 两者不同，或者不知道源文件的编码时，字母数字字面量中的非 ASCII 字符会被拒绝，因为这里不知道转换所涉及的系统代码页 `ANSI` 和 `OEM`；ASCII 在所有这些编码中都相同。
 - `SOURCE-ENCODING` 接受 `ANSI`、`OEM`、`UTF8` 和 `UTF16`，出现在 `$SET` 中会被拒绝，因为它的页面不允许；`RUNTIME-ENCODING` 接受 `ANSI`、`OEM` 和 `UTF8`，须在第一个程序之前。

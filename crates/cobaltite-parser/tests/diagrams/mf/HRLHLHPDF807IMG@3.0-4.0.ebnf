@@ -7,42 +7,42 @@ place: procedure
 template: {}.
 note: lrpdf807 draws "... TO" in a box of ANS85 and OSVS, and the second operands on a line of their own: TO is what goes
 note: through the box, the form without it is that of the standard of 1985.
-known: ADD ID1 ID2 GIVING ID3 | MF:20 flagged (sourced) | TO left out is the form of the standard of 1985 (lrpdf807 boxes TO ANS85 OSVS), all of which the product has by HRLHLHNOTN of 5.0 to 11.0 (ANS X3.23-1985 および X3.23a-1989 のすべての機能); an example of 9.0, 11.0 and 12.0 is "add p1 p2 giving res" (GUID-5F718DAC)
-known: ADD ID1 ID2 GIVING ID3 | MF:6.0,MF:21 flagged (sourced) | the same
-known: ADD ID1 ID2 GIVING ID3 | MF:8.0,MF:22 flagged (sourced) | the same
-known: ADD ID1 ID2 GIVING ID3 | MF:10.0,MF:11.0,MF flagged (sourced) | the same
-known: ADD "LIT1" ID2 GIVING ID3 | MF:20 flagged (sourced) | the same
-known: ADD "LIT1" ID2 GIVING ID3 | MF:6.0,MF:21 flagged (sourced) | the same
-known: ADD "LIT1" ID2 GIVING ID3 | MF:8.0,MF:22 flagged (sourced) | the same
-known: ADD "LIT1" ID2 GIVING ID3 | MF:10.0,MF:11.0,MF flagged (sourced) | the same
-known: ADD ID1 "LIT1" ID2 GIVING ID3 | MF:20 flagged (sourced) | the same
-known: ADD ID1 "LIT1" ID2 GIVING ID3 | MF:6.0,MF:21 flagged (sourced) | the same
-known: ADD ID1 "LIT1" ID2 GIVING ID3 | MF:8.0,MF:22 flagged (sourced) | the same
-known: ADD ID1 "LIT1" ID2 GIVING ID3 | MF:10.0,MF:11.0,MF flagged (sourced) | the same
-known: ADD ID1 "LIT2" GIVING ID3 | MF:20 flagged (sourced) | the same
-known: ADD ID1 "LIT2" GIVING ID3 | MF:6.0,MF:21 flagged (sourced) | the same
-known: ADD ID1 "LIT2" GIVING ID3 | MF:8.0,MF:22 flagged (sourced) | the same
-known: ADD ID1 "LIT2" GIVING ID3 | MF:10.0,MF:11.0,MF flagged (sourced) | the same
-known: ADD ID1 ID2 GIVING ID3 ROUNDED | MF:20 flagged (sourced) | the same
-known: ADD ID1 ID2 GIVING ID3 ROUNDED | MF:6.0,MF:21 flagged (sourced) | the same
-known: ADD ID1 ID2 GIVING ID3 ROUNDED | MF:8.0,MF:22 flagged (sourced) | the same
-known: ADD ID1 ID2 GIVING ID3 ROUNDED | MF:10.0,MF:11.0,MF flagged (sourced) | the same
-known: ADD ID1 ID2 GIVING ID3 ID3 ROUNDED | MF:20 flagged (sourced) | the same
-known: ADD ID1 ID2 GIVING ID3 ID3 ROUNDED | MF:6.0,MF:21 flagged (sourced) | the same
-known: ADD ID1 ID2 GIVING ID3 ID3 ROUNDED | MF:8.0,MF:22 flagged (sourced) | the same
-known: ADD ID1 ID2 GIVING ID3 ID3 ROUNDED | MF:10.0,MF:11.0,MF flagged (sourced) | the same
-known: ADD ID1 ID2 GIVING ID3 ON SIZE ERROR DISPLAY "S1" | MF:20 flagged (sourced) | the same
-known: ADD ID1 ID2 GIVING ID3 ON SIZE ERROR DISPLAY "S1" | MF:6.0,MF:21 flagged (sourced) | the same
-known: ADD ID1 ID2 GIVING ID3 ON SIZE ERROR DISPLAY "S1" | MF:8.0,MF:22 flagged (sourced) | the same
-known: ADD ID1 ID2 GIVING ID3 ON SIZE ERROR DISPLAY "S1" | MF:10.0,MF:11.0,MF flagged (sourced) | the same
-known: ADD ID1 ID2 GIVING ID3 NOT ON SIZE ERROR DISPLAY "S2" | MF:20 flagged (sourced) | the same
-known: ADD ID1 ID2 GIVING ID3 NOT ON SIZE ERROR DISPLAY "S2" | MF:6.0,MF:21 flagged (sourced) | the same
-known: ADD ID1 ID2 GIVING ID3 NOT ON SIZE ERROR DISPLAY "S2" | MF:8.0,MF:22 flagged (sourced) | the same
-known: ADD ID1 ID2 GIVING ID3 NOT ON SIZE ERROR DISPLAY "S2" | MF:10.0,MF:11.0,MF flagged (sourced) | the same
-known: ADD ID1 ID2 GIVING ID3 END-ADD | MF:20 flagged (sourced) | the same
-known: ADD ID1 ID2 GIVING ID3 END-ADD | MF:6.0,MF:21 flagged (sourced) | the same
-known: ADD ID1 ID2 GIVING ID3 END-ADD | MF:8.0,MF:22 flagged (sourced) | the same
-known: ADD ID1 ID2 GIVING ID3 END-ADD | MF:10.0,MF:11.0,MF flagged (sourced) | the same
+known: ADD ID1 ID2 GIVING ID3 | MF:LEVEL-20 flagged (sourced) | TO left out is the form of the standard of 1985 (lrpdf807 boxes TO ANS85 OSVS), all of which the product has by HRLHLHNOTN of 5.0 to 11.0 (ANS X3.23-1985 および X3.23a-1989 のすべての機能); an example of 9.0, 11.0 and 12.0 is "add p1 p2 giving res" (GUID-5F718DAC)
+known: ADD ID1 ID2 GIVING ID3 | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the same
+known: ADD ID1 ID2 GIVING ID3 | MF:VC-8.0,MF:LEVEL-22 flagged (sourced) | the same
+known: ADD ID1 ID2 GIVING ID3 | MF:VC-10.0,MF:VC-11.0,MF flagged (sourced) | the same
+known: ADD "LIT1" ID2 GIVING ID3 | MF:LEVEL-20 flagged (sourced) | the same
+known: ADD "LIT1" ID2 GIVING ID3 | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the same
+known: ADD "LIT1" ID2 GIVING ID3 | MF:VC-8.0,MF:LEVEL-22 flagged (sourced) | the same
+known: ADD "LIT1" ID2 GIVING ID3 | MF:VC-10.0,MF:VC-11.0,MF flagged (sourced) | the same
+known: ADD ID1 "LIT1" ID2 GIVING ID3 | MF:LEVEL-20 flagged (sourced) | the same
+known: ADD ID1 "LIT1" ID2 GIVING ID3 | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the same
+known: ADD ID1 "LIT1" ID2 GIVING ID3 | MF:VC-8.0,MF:LEVEL-22 flagged (sourced) | the same
+known: ADD ID1 "LIT1" ID2 GIVING ID3 | MF:VC-10.0,MF:VC-11.0,MF flagged (sourced) | the same
+known: ADD ID1 "LIT2" GIVING ID3 | MF:LEVEL-20 flagged (sourced) | the same
+known: ADD ID1 "LIT2" GIVING ID3 | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the same
+known: ADD ID1 "LIT2" GIVING ID3 | MF:VC-8.0,MF:LEVEL-22 flagged (sourced) | the same
+known: ADD ID1 "LIT2" GIVING ID3 | MF:VC-10.0,MF:VC-11.0,MF flagged (sourced) | the same
+known: ADD ID1 ID2 GIVING ID3 ROUNDED | MF:LEVEL-20 flagged (sourced) | the same
+known: ADD ID1 ID2 GIVING ID3 ROUNDED | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the same
+known: ADD ID1 ID2 GIVING ID3 ROUNDED | MF:VC-8.0,MF:LEVEL-22 flagged (sourced) | the same
+known: ADD ID1 ID2 GIVING ID3 ROUNDED | MF:VC-10.0,MF:VC-11.0,MF flagged (sourced) | the same
+known: ADD ID1 ID2 GIVING ID3 ID3 ROUNDED | MF:LEVEL-20 flagged (sourced) | the same
+known: ADD ID1 ID2 GIVING ID3 ID3 ROUNDED | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the same
+known: ADD ID1 ID2 GIVING ID3 ID3 ROUNDED | MF:VC-8.0,MF:LEVEL-22 flagged (sourced) | the same
+known: ADD ID1 ID2 GIVING ID3 ID3 ROUNDED | MF:VC-10.0,MF:VC-11.0,MF flagged (sourced) | the same
+known: ADD ID1 ID2 GIVING ID3 ON SIZE ERROR DISPLAY "S1" | MF:LEVEL-20 flagged (sourced) | the same
+known: ADD ID1 ID2 GIVING ID3 ON SIZE ERROR DISPLAY "S1" | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the same
+known: ADD ID1 ID2 GIVING ID3 ON SIZE ERROR DISPLAY "S1" | MF:VC-8.0,MF:LEVEL-22 flagged (sourced) | the same
+known: ADD ID1 ID2 GIVING ID3 ON SIZE ERROR DISPLAY "S1" | MF:VC-10.0,MF:VC-11.0,MF flagged (sourced) | the same
+known: ADD ID1 ID2 GIVING ID3 NOT ON SIZE ERROR DISPLAY "S2" | MF:LEVEL-20 flagged (sourced) | the same
+known: ADD ID1 ID2 GIVING ID3 NOT ON SIZE ERROR DISPLAY "S2" | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the same
+known: ADD ID1 ID2 GIVING ID3 NOT ON SIZE ERROR DISPLAY "S2" | MF:VC-8.0,MF:LEVEL-22 flagged (sourced) | the same
+known: ADD ID1 ID2 GIVING ID3 NOT ON SIZE ERROR DISPLAY "S2" | MF:VC-10.0,MF:VC-11.0,MF flagged (sourced) | the same
+known: ADD ID1 ID2 GIVING ID3 END-ADD | MF:LEVEL-20 flagged (sourced) | the same
+known: ADD ID1 ID2 GIVING ID3 END-ADD | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the same
+known: ADD ID1 ID2 GIVING ID3 END-ADD | MF:VC-8.0,MF:LEVEL-22 flagged (sourced) | the same
+known: ADD ID1 ID2 GIVING ID3 END-ADD | MF:VC-10.0,MF:VC-11.0,MF flagged (sourced) | the same
 known: ADD ID1 TO ID2 GIVING ID3 | FLAG"ANS74" flagged | FLAG follows HRLHLHPDF807IMG of 5.0 to 11.0, where TO is not boxed
 ---
 ADD { identifier-1 | literal-1 } ... <ANS85 OSVS: [ TO ]> { identifier-2 | literal-2 }

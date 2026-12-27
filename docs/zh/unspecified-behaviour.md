@@ -774,7 +774,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `URR014`、`URR015`、`URR020`：`MF-run.toml` 中没有值的三条运行时规则，查过的手册都没有说明（HRLHLHPDFC0C、HRLHLHRWRI1C、HRLHLHCLANU020）。`unguaranteed` 取登记表中写明的 `IBM-run.toml` 或 `GC-run.toml` 的值。
 - `URR040`：cobc 3.2 在 `-std=acu` 和 `-std=rm` 下的 `run.accept`，探测程序没能实测。`unguaranteed` 取 `-std=default` 的行为；用 `cobc` 实测之后它就成为规则。
 - `URR041`、`URR042`：RM/COBOL 的 `run.arithmetic` 和 `run.program-names`，其手册没有确定（LRM p. 201、UG p. 448；UG p. 240）。没有记录选择，所以没有级别能接受它们。
-- `URR043`、`URR044`（台账 T0503）：COBOL 3.2（`MF:3.2`）的运行时配置文件，其 14 个可调参数见 System Reference Vol 2（B2433-90046）第 26 章 p. 19。两者都没有记录选择，所以没有级别接受；运行在开始时即被拒绝，什么都不执行。
+- `URR043`、`URR044`（台账 T0503）：COBOL 3.2（`MF:COBOL-3.2`）的运行时配置文件，其 14 个可调参数见 System Reference Vol 2（B2433-90046）第 26 章 p. 19。两者都没有记录选择，所以没有级别接受；运行在开始时即被拒绝，什么都不执行。
   - `URR043`：该页没有说明如何读取的行：不是 3.2 可调参数的名称（包括后来级别的调优参数）、注释以外超过 80 个字符的行、连行尾超过 80 个字符的注释、以 0 开头的数字。
   - `URR044`：`command_line_linkage=FALSE`（p. 19；User Guide p. 18 的 Passing the Command Line）和 `long_filenames=FALSE`（p. 19；Vol 1 p. 59 没有给出状态码），各页没有说明其效果。`isam_open_key_check=TRUE` 和 `same_proc_excl_detection=TRUE` 由 3.2 的手册确定，不是点（见 [execution](dialects/compatibility/execution.md#tunables-of-cobol-3-2)）。
   - 搜索记录见 [evidence](evidence/README.md#mf-3-2-tunables)。

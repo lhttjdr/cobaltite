@@ -254,7 +254,7 @@ fn the_messages_of_the_table_hrlhlhcomp02_hrcdrhcdir3g_hhbuchcomp0d() {
     let with_directives = |given: &str| alone.replace("src/", &format!("--directives {given} src/"));
     f.finds("", &with_directives("FOLDCOPYNAME(LOWER)"), "a name in upper case with a file in lower case");
     // Before Server Express 4.0 DIALECT"MF" sets no COPYEXT (cyadir).
-    let before_4_0 = with_directives("DIALECT(MF),FOLDCOPYNAME(LOWER)").replace("--dialect MF", "--dialect MF:SX2.2");
+    let before_4_0 = with_directives("DIALECT(MF),FOLDCOPYNAME(LOWER)").replace("--dialect MF", "--dialect MF:SX-2.2");
     let (code, out, errors) = f.command("", &before_4_0);
     assert!(code == Some(0) && !format!("{out}{errors}").contains("custrec"), "{before_4_0}: {code:?} {out} {errors}");
     f.tells(&with_directives("DIALECT(MF)"), &rows[3][0]);
@@ -270,7 +270,7 @@ fn the_messages_of_the_table_hrlhlhcomp02_hrcdrhcdir3g_hhbuchcomp0d() {
     f.tells(&alone.replace("-I copy", "-I copy -I other"), &rows[6][0]);
     f.write("other/two.cpy", BOOK);
     f.remove("other/two.cbl");
-    f.tells(&alone.replace("--dialect MF --rules unix.toml", "--dialect MF:SX2.2 --rules MF").replace("-I copy", "-I copy --cobcpy other"), &rows[6][1]);
+    f.tells(&alone.replace("--dialect MF --rules unix.toml", "--dialect MF:SX-2.2 --rules MF").replace("-I copy", "-I copy --cobcpy other"), &rows[6][1]);
 
     copy("\"custrec\"");
     f.tells(&alone.replace("--preprocess ", ""), &rows[7][0]);

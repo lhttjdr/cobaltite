@@ -120,15 +120,15 @@ fn spellings_of_the_empty_value_by_version_hrcdrhcdir1e() {
         let to = dir.join("printed");
         writes(&format!("$SET {set}"), "    SELECT PRTOUT ASSIGN TO PRINTER.", &["PRTOUT"], "dd_PRTOUT", &to.display().to_string())
     };
-    for syntax in ["MF:3.2", "MF:OC4.1", "MF:SX2.0", "MF:SX4.0SP2", "MF:2.1", "MF:2.3", "MF:2.3U1", "MF:2.3U2", "MF:3.0", "MF:11.0", "MF:12.0"] {
+    for syntax in ["MF:COBOL-3.2", "MF:OC-4.1", "MF:SX-2.0", "MF:SX-4.0-SP2", "MF:VC-2.1", "MF:VC-2.3", "MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:VC-3.0", "MF:VC-11.0", "MF:VC-12.0"] {
         let dir = folder(&format!("spelling-{}", syntax.replace([':', '.'], "")));
         assert_eq!(files(lowered_at(&program("ASSIGN-PRINTER()", &dir), syntax, &[]), &dir), printed(&["printed"]), "{syntax}");
     }
-    for syntax in ["MF:2.3U1", "MF:2.3U2", "MF:3.0", "MF:11.0", "MF:12.0"] {
+    for syntax in ["MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:VC-3.0", "MF:VC-11.0", "MF:VC-12.0"] {
         let dir = folder(&format!("quotes-{}", syntax.replace([':', '.'], "")));
         assert_eq!(files(lowered_at(&program("ASSIGN-PRINTER\"\"", &dir), syntax, &[]), &dir), printed(&["printed"]), "{syntax}");
     }
-    for syntax in ["MF:3.2", "MF:OC4.1", "MF:SX2.0", "MF:SX4.0SP2", "MF:2.1", "MF:2.3"] {
+    for syntax in ["MF:COBOL-3.2", "MF:OC-4.1", "MF:SX-2.0", "MF:SX-4.0-SP2", "MF:VC-2.1", "MF:VC-2.3"] {
         let source = program("ASSIGN-PRINTER\"\"", std::path::Path::new("nowhere"));
         refused(lowered_at(&source, syntax, &[]), &["not supported: the option ASSIGN-PRINTER\"\", which came with Visual COBOL and Enterprise Developer 2.3 Update 1"]);
     }
@@ -240,7 +240,7 @@ fn sets_listing(source: &str) -> String {
 #[test]
 fn an_undeclared_word_is_an_item_which_the_program_sets_hrlhlhpdf209_bkfhfhnames005_hrcdrhcdir1d() {
     for (i, set) in ["", "$SET ASSIGN\"DYNAMIC\""].into_iter().enumerate() {
-        for (syntax, size) in [("MF", 255), ("MF:12.0", 255), ("MF:6.0", 255), ("MF:2.3U1", 255), ("MF:2.3U2", 255), ("MF:SX4.0SP2", 255), ("MF:SX2.0", 255)] {
+        for (syntax, size) in [("MF", 255), ("MF:VC-12.0", 255), ("MF:VC-6.0", 255), ("MF:VC-2.3-U1", 255), ("MF:VC-2.3-U2", 255), ("MF:SX-4.0-SP2", 255), ("MF:SX-2.0", 255)] {
             for (j, to) in ["LISTING", "UT-S-LISTING", "DYNAMIC LISTING", "PRINTER LISTING", "LISTING 'other.txt'"].into_iter().enumerate() {
                 let dir = folder(&format!("undeclared{i}{j}{}", syntax.replace([':', '.'], "")));
                 let organization = if to.starts_with("PRINTER") { "" } else { " ORGANIZATION LINE SEQUENTIAL" };
@@ -270,8 +270,8 @@ fn an_undeclared_word_is_an_item_which_the_program_sets_hrlhlhpdf209_bkfhfhnames
 #[test]
 fn the_size_of_the_item_by_version_b2433_90044_fhname_bkfhfhnames005() {
     for (syntax, size) in [
-        ("MF:3.2", 65), ("MF:OC4.1", 65), ("MF:10", 65), ("MF:NE3.0", 255), ("MF:SX2.0", 255), ("MF:11", 255), ("MF:SX4.0SP2", 255),
-        ("MF:2.3U2", 255), ("MF:6.0", 255), ("MF", 255),
+        ("MF:COBOL-3.2", 65), ("MF:OC-4.1", 65), ("MF:LEVEL-10", 65), ("MF:NE-3.0", 255), ("MF:SX-2.0", 255), ("MF:LEVEL-11", 255), ("MF:SX-4.0-SP2", 255),
+        ("MF:VC-2.3-U2", 255), ("MF:VC-6.0", 255), ("MF", 255),
     ] {
         for to in ["LISTING", "DYNAMIC LISTING", "PRINTER LISTING"] {
             let source = writes("", &format!("    SELECT DATAF ASSIGN TO {to}."), &[], "COBDATA", "x")
@@ -300,24 +300,24 @@ fn the_size_of_the_item_before_level_10_is_ufi032_b2433_90044_fhname() {
             .replace("    STOP RUN.", "    DISPLAY LENGTH OF LISTING\n    STOP RUN.")
     };
     for to in ["LISTING", "DYNAMIC LISTING", "PRINTER LISTING"] {
-        for syntax in ["MF:1", "MF:9"] {
+        for syntax in ["MF:LEVEL-1", "MF:LEVEL-9"] {
             for levels in [&[][..], &["UFI032=refuse"][..], &["UFI032=measured"][..]] {
                 let expected = ["not supported: a file assigned to LISTING, which the program does not declare, ", "declare LISTING", "(UFI032 unspecified.files.assigned-item-size, unknown: "];
                 refused(lowered_at(&shows(to, ""), syntax, levels), &expected);
             }
         }
-        let programs = lowered_at(&shows(to, ""), "MF:9", &["UFI032=unguaranteed"]).unwrap();
+        let programs = lowered_at(&shows(to, ""), "MF:LEVEL-9", &["UFI032=unguaranteed"]).unwrap();
         assert_eq!(programs[0].unspecified_notices.iter().map(|n| n.code.as_str()).collect::<Vec<_>>(), ["UFI032"], "{to}");
         let mut out = Vec::new();
         run(&programs, &mut out, &mut Vec::new()).map(|_| ()).unwrap();
         assert_eq!(String::from_utf8(out).unwrap().trim().parse::<u32>().unwrap(), 65, "{to}");
     }
     for to in ["LISTING", "'a.txt'"] {
-        let programs = lowered_at(&shows(to, "01 LISTING PIC X(20)."), "MF:9", &[]).unwrap();
+        let programs = lowered_at(&shows(to, "01 LISTING PIC X(20)."), "MF:LEVEL-9", &[]).unwrap();
         assert!(programs[0].unspecified_notices.is_empty(), "{to}");
     }
     let only = writes("", "    SELECT DATAF ASSIGN TO LISTING.", &["DATAF"], "COBDATA", "x");
-    let errors = lowered_at(&only, "MF:9", &[]).map(|_| ()).unwrap_err();
+    let errors = lowered_at(&only, "MF:LEVEL-9", &[]).map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("(UFI027 ")) && !errors.iter().any(|e| e.contains("UFI032")), "{errors:?}");
 }
 
@@ -330,14 +330,14 @@ fn what_to_write_for_a_word_with_a_hyphen_hrlhlhpdf209_hrcdrhcdir1d() {
     let external = "$SET ASSIGN\"EXTERNAL\"";
     let taken: &[&str] = &["UFI027=unguaranteed"];
     // PRINTER stays before the literal: without it the file is not printer sequential and has other bytes.
-    for (i, (syntax, levels, to)) in [("MF", taken, "PRINTER OUT-FILE"), ("MF:2.3U2", &[][..], "PRINTER OUT-FILE"), ("MF", &[][..], "PRINTER \"OUT-FILE\"")].into_iter().enumerate() {
+    for (i, (syntax, levels, to)) in [("MF", taken, "PRINTER OUT-FILE"), ("MF:VC-2.3-U2", &[][..], "PRINTER OUT-FILE"), ("MF", &[][..], "PRINTER \"OUT-FILE\"")].into_iter().enumerate() {
         let dir = folder(&format!("hyphen-printer{i}"));
         let source = writes("", &format!("    SELECT DATAF ASSIGN TO {to}."), &["DATAF"], "COBDATA", &dir.display().to_string());
         assert_eq!(files(lowered_at(&source, syntax, levels), &dir), printed(&["OUT-FILE"]), "{syntax} {to}");
     }
     // Level 10 does not tell which file a word with a hyphen is after EXTERNAL when nothing maps it (p. 51 of B2433-90044; 2.3.2
     // of fhname): OPEN refuses it. A word without one is in upper case there too, and later versions cut at the hyphen.
-    for (i, syntax) in ["MF:3.2", "MF:OC4.1", "MF:10", "MF:NE3.0", "MF:SX2.0"].into_iter().enumerate() {
+    for (i, syntax) in ["MF:COBOL-3.2", "MF:OC-4.1", "MF:LEVEL-10", "MF:NE-3.0", "MF:SX-2.0"].into_iter().enumerate() {
         for (to, name) in [("EXTERNAL OUT-FILE", "FILE"), ("EXTERNAL listing", "LISTING")] {
             let dir = folder(&format!("hyphen-old{i}{name}"));
             // The folder is given by the variable of the name, as COBDATA has other rules in these versions.
@@ -356,14 +356,14 @@ fn what_to_write_for_a_word_with_a_hyphen_hrlhlhpdf209_hrcdrhcdir1d() {
     }
     for (i, (syntax, levels, set, to, name)) in [
         ("MF", &[][..], "", "\"OUT-FILE\"", "OUT-FILE"),
-        ("MF:2.3U2", &[][..], "", "\"OUT-FILE\"", "OUT-FILE"),
-        ("MF:2.3U2", &[][..], "", "OUT-FILE", "OUT-FILE"),
+        ("MF:VC-2.3-U2", &[][..], "", "\"OUT-FILE\"", "OUT-FILE"),
+        ("MF:VC-2.3-U2", &[][..], "", "OUT-FILE", "OUT-FILE"),
         ("MF", taken, "", "OUT-FILE", "OUT-FILE"),
         ("MF", &[][..], "", "EXTERNAL OUT-FILE", "FILE"),
-        ("MF:2.3U2", &[][..], "", "EXTERNAL OUT-FILE", "FILE"),
+        ("MF:VC-2.3-U2", &[][..], "", "EXTERNAL OUT-FILE", "FILE"),
         ("MF", &[][..], external, "OUT-FILE", "FILE"),
         ("MF", &[][..], "", "\"listing\"", "listing"),
-        ("MF:2.3U2", &[][..], "", "listing", "listing"),
+        ("MF:VC-2.3-U2", &[][..], "", "listing", "listing"),
         ("MF", taken, "", "listing", "listing"),
         ("MF", &[][..], "", "EXTERNAL listing", "LISTING"),
     ]
@@ -395,7 +395,7 @@ fn what_to_write_for_a_word_with_a_hyphen_hrlhlhpdf209_hrcdrhcdir1d() {
 /// word, so that PRINTER before it stays, or to declare the word.
 #[test]
 fn a_word_which_only_assign_has_is_ufi027_hrcdrhcdir1d_hrlhlhpdf209() {
-    for (i, syntax) in ["MF", "MF:12.0", "MF:7.0", "MF:21", "MF:5.0", "MF:3.0", "MF:2.3", "MF:2.1", "MF:SX4.0SP2", "MF:OC4.1", "MF:3.2"].into_iter().enumerate() {
+    for (i, syntax) in ["MF", "MF:VC-12.0", "MF:VC-7.0", "MF:LEVEL-21", "MF:VC-5.0", "MF:VC-3.0", "MF:VC-2.3", "MF:VC-2.1", "MF:SX-4.0-SP2", "MF:OC-4.1", "MF:COBOL-3.2"].into_iter().enumerate() {
         for (j, (to, word)) in [("LISTING", "LISTING"), ("UT-S-LISTING", "UT-S-LISTING"), ("PRINTER LISTING", "LISTING"), ("LISTING 'other.txt'", "LISTING")].into_iter().enumerate() {
             let dir = folder(&format!("only-assigned{i}{j}"));
             let source = writes("", &format!("    SELECT DATAF ASSIGN TO {to}."), &["DATAF"], &format!("dd_{word}"), &dir.join("made").display().to_string());
@@ -416,7 +416,7 @@ fn a_word_which_only_assign_has_is_ufi027_hrcdrhcdir1d_hrlhlhpdf209() {
 /// crates/cobaltite-semantics/tests/options.rs.
 #[test]
 fn a_word_which_only_assign_has_is_the_file_in_2_3_u1_2_3_u2_and_6_0_hrcdrhcdir1d() {
-    for (i, syntax) in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:6.0"].into_iter().enumerate() {
+    for (i, syntax) in ["MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:LEVEL-18", "MF:VC-6.0"].into_iter().enumerate() {
         for (j, (to, word)) in [("listing", "listing"), ("UT-S-LISTING", "UT-S-LISTING"), ("PRINTER LISTING", "LISTING")].into_iter().enumerate() {
             let dir = folder(&format!("word-is-file{i}{j}"));
             let source = writes("", &format!("    SELECT DATAF ASSIGN TO {to}."), &["DATAF"], &format!("dd_{word}"), &dir.join("made").display().to_string());
@@ -488,7 +488,7 @@ fn the_word_of_a_sort_file_is_not_refused_hrlhlhpdf209() {
         MAIN SECTION.\n    SORT W ON ASCENDING KEY WR INPUT PROCEDURE P-IN OUTPUT PROCEDURE P-OUT\n    STOP RUN.\n\
         P-IN SECTION.\n    MOVE 'B' TO WR RELEASE WR MOVE 'A' TO WR RELEASE WR.\n\
         P-OUT SECTION.\n    PERFORM UNTIL E = 'Y' RETURN W AT END MOVE 'Y' TO E NOT AT END DISPLAY WR END-RETURN END-PERFORM.\n";
-    for syntax in ["MF", "MF:2.3U2", "MF:SX4.0SP2"] {
+    for syntax in ["MF", "MF:VC-2.3-U2", "MF:SX-4.0-SP2"] {
         let programs = lowered_at(source, syntax, &[]).unwrap();
         assert!(programs[0].unspecified_notices.is_empty(), "{syntax}");
         let mut out = Vec::new();
@@ -503,7 +503,7 @@ fn the_word_of_a_sort_file_is_not_refused_hrlhlhpdf209() {
 /// is made, in no version: the program has the item, here after OPEN, or the clause has DYNAMIC.
 #[test]
 fn an_undeclared_word_which_is_not_set_names_no_file_bkfhfhnames005() {
-    let clauses = [("MF", "LISTING"), ("MF", "PRINTER LISTING"), ("MF", "DYNAMIC LISTING"), ("MF:2.3U2", "LISTING"), ("MF:2.3U2", "DYNAMIC LISTING"), ("MF:6.0", "LISTING")];
+    let clauses = [("MF", "LISTING"), ("MF", "PRINTER LISTING"), ("MF", "DYNAMIC LISTING"), ("MF:VC-2.3-U2", "LISTING"), ("MF:VC-2.3-U2", "DYNAMIC LISTING"), ("MF:VC-6.0", "LISTING")];
     for (i, (syntax, to, variable)) in clauses.into_iter().flat_map(|(s, t)| [(s, t, "dd_LISTING"), (s, t, "COBDATA")]).enumerate() {
         let dir = folder(&format!("unset{i}"));
         let value = if variable == "COBDATA" { dir.clone() } else { dir.join("made") };
@@ -524,7 +524,7 @@ fn an_undeclared_word_which_is_not_set_names_no_file_bkfhfhnames005() {
 #[test]
 fn only_spaces_name_no_file_with_cobdata_hrenrhenvv01_bkfhfhnames005() {
     let (unix, windows) = (Some(Platform::Unix), Some(Platform::Windows));
-    let cases = [("MF", unix, "N"), ("MF", None, "N"), ("MF:2.3U2", unix, "N"), ("MF:2.2U2", windows, "N"), ("MF", unix, "N ORGANIZATION RELATIVE"), ("MF", unix, "'\"\"'")];
+    let cases = [("MF", unix, "N"), ("MF", None, "N"), ("MF:VC-2.3-U2", unix, "N"), ("MF:VC-2.2-U2", windows, "N"), ("MF", unix, "N ORGANIZATION RELATIVE"), ("MF", unix, "'\"\"'")];
     for (i, (syntax, platform, to)) in cases.into_iter().enumerate() {
         let dir = folder(&format!("spaces{i}"));
         let texts = ["COBDATA", "OTHER"].map(|variable| {
@@ -578,7 +578,7 @@ fn on_unix_the_default_is_lpt1_mapped_by_dd_lpt1_bkcgcgrmcis002f004() {
             assert_eq!(files(lowered(&source(set, clause, &dir)), &dir), printed(&["spool.txt"]), "{set} {clause}");
         }
     }
-    for syntax in ["MF:3.2", "MF:OC4.1", "MF:10", "MF:SX2.0", "MF:SX4.0SP2", "MF:2.1", "MF:2.3U2", "MF:3.0", "MF:8.0", "MF:11.0", "MF:12.0"] {
+    for syntax in ["MF:COBOL-3.2", "MF:OC-4.1", "MF:LEVEL-10", "MF:SX-2.0", "MF:SX-4.0-SP2", "MF:VC-2.1", "MF:VC-2.3-U2", "MF:VC-3.0", "MF:VC-8.0", "MF:VC-11.0", "MF:VC-12.0"] {
         let dir = folder(&format!("lpt1-{}", syntax.replace([':', '.'], "")));
         assert_eq!(files(lowered_at(&source("", "ASSIGN TO PRINTER", &dir), syntax, &[]), &dir), printed(&["spool.txt"]), "{syntax}");
     }
@@ -639,7 +639,7 @@ fn on_unix_the_file_is_named_lpt1_prdevc() {
 #[cfg(unix)]
 #[test]
 fn a_pipe_in_dd_lpt1_gets_the_output_bkcgcgrmcis002f004_bkfhfhnames012() {
-    for syntax in ["MF", "MF:SX2.0", "MF:SX4.0SP2", "MF:2.3", "MF:2.3U2", "MF:8.0", "MF:11.0"] {
+    for syntax in ["MF", "MF:SX-2.0", "MF:SX-4.0-SP2", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:VC-8.0", "MF:VC-11.0"] {
         for (printer, variable) in [("PRINTER", "dd_LPT1"), ("PRINTER-1", "dd_LPT2")] {
             let dir = folder(&format!("pipe-{}-{printer}", syntax.replace([':', '.'], "")));
             let source = writes("", &format!("    SELECT PRTOUT ASSIGN TO {printer}."), &["PRTOUT"], variable, &format!(">cat > {}/spool.txt", dir.display()));
@@ -652,7 +652,7 @@ fn a_pipe_in_dd_lpt1_gets_the_output_bkcgcgrmcis002f004_bkfhfhnames012() {
 /// dd_LPT1 and makes no file.
 #[test]
 fn a_pipe_in_dd_lpt1_is_refused_in_older_versions_b2433_90044() {
-    for syntax in ["MF:OC4.1", "MF:3.2"] {
+    for syntax in ["MF:OC-4.1", "MF:COBOL-3.2"] {
         let dir = folder(&format!("pipe-{}", syntax.replace([':', '.'], "")));
         let source = also_sets(&writes("", "    SELECT PRTOUT ASSIGN TO PRINTER.", &["PRTOUT"], "COBDATA", &dir.display().to_string()), "dd_LPT1", ">lp");
         match run(&lowered_at(&source, syntax, &[]).unwrap(), &mut Vec::new(), &mut Vec::new()) {
@@ -675,7 +675,7 @@ fn printer_1_is_lpt2_on_unix_prdevc_hrlhlhpdf209() {
         let source = also_sets(&source, "dd_LPT2", &dir.join("second.txt").display().to_string()).replace("OPEN OUTPUT PRTB MOVE 'AB'", "OPEN OUTPUT PRTB MOVE 'CD'");
         assert_eq!(files(lowered(&source), &dir), [("first.txt".to_string(), PRINTED.to_string()), ("second.txt".to_string(), "\r\nCD\r".to_string())], "{set}");
     }
-    for syntax in ["MF:3.2", "MF:OC4.1", "MF:SX2.0", "MF:SX4.0SP2", "MF:2.3", "MF:2.3U2", "MF:11.0", "MF:12.0"] {
+    for syntax in ["MF:COBOL-3.2", "MF:OC-4.1", "MF:SX-2.0", "MF:SX-4.0-SP2", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:VC-11.0", "MF:VC-12.0"] {
         let dir = folder(&format!("lpt2-{}", syntax.replace([':', '.'], "")));
         let source = writes("", "    SELECT PRTOUT ASSIGN TO PRINTER-1.", &["PRTOUT"], "dd_LPT2", &dir.join("spool.txt").display().to_string());
         assert_eq!(files(lowered_at(&source, syntax, &[]), &dir), printed(&["spool.txt"]), "{syntax}");
@@ -744,7 +744,7 @@ fn on_windows_or_unknown_the_default_is_refused_hrcdrhcdir1e() {
     let place = "not supported: ASSIGN TO PRINTER without the name of a file, whose output NOASSIGN-PRINTER, the default, sends to the device LST: on Windows (HRCDRHCDIR1E)";
     for set in DEFAULTS {
         let source = writes(set, "    SELECT PRTOUT ASSIGN TO PRINTER.", &["PRTOUT"], "COBDATA", "x");
-        for syntax in ["MF", "MF:12.0", "MF:OC4.1"] {
+        for syntax in ["MF", "MF:VC-12.0", "MF:OC-4.1"] {
             refused(lowered_in(&source, syntax, &[], true, Some(Platform::Windows)), &[place, ", a printer, which is not done here; ASSIGN-PRINTER() names a file after its SELECT"]);
             refused(lowered_in(&source, syntax, &[], true, None), &[place, " and to the file LPT1 on UNIX (BKCGCGRMCIS002F004), and the platform is not known: ", Platform::HOW_TO_SET]);
         }
@@ -775,7 +775,7 @@ fn the_first_of_several_names_after_printer_counts_hrlhlhpdf209() {
             assert_eq!(files(lowered(&source), &dir), printed(&[name]), "{set} {to}");
         }
     }
-    for syntax in ["MF:OC4.1", "MF:SX2.0", "MF:SX4.0SP2", "MF:2.3U2", "MF:12.0"] {
+    for syntax in ["MF:OC-4.1", "MF:SX-2.0", "MF:SX-4.0-SP2", "MF:VC-2.3-U2", "MF:VC-12.0"] {
         let dir = folder(&format!("several-{}", syntax.replace([':', '.'], "")));
         let source = writes("", "    SELECT PRTOUT ASSIGN TO PRINTER 'PRTA' 'PRTB'.", &["PRTOUT"], "dd_PRTA", &dir.join("first.txt").display().to_string());
         assert_eq!(files(lowered_at(&source, syntax, &[]), &dir), printed(&["first.txt"]), "{syntax}");
@@ -834,7 +834,7 @@ fn the_first_of_several_names_counts_without_printer_hrlhlhpdf209() {
     .into_iter()
     .enumerate()
     {
-        for syntax in ["MF", "MF:SX2.0", "MF:2.3U2"] {
+        for syntax in ["MF", "MF:SX-2.0", "MF:VC-2.3-U2"] {
             let dir = folder(&format!("plain{i}{}", syntax.replace([':', '.'], "")));
             let source = more(&writes(set, &format!("    SELECT DATAF ASSIGN TO {to} ORGANIZATION LINE SEQUENTIAL."), &["DATAF"], "COBDATA", &dir.display().to_string()));
             let source = if name == "set.txt" { sets_listing(&source) } else { source };
@@ -873,7 +873,7 @@ fn assign_printer_with_the_name_of_a_file_hrcdrhcdir1e_sej1742953123279() {
     let dir = folder("given-path");
     let source = writes(&format!("$SET ASSIGN-PRINTER\"{}\"", dir.join("Full.prt").display()), "    SELECT PRTOUT ASSIGN TO PRINTER.", &["PRTOUT"], "dd_NONE", "nowhere");
     assert_eq!(files(lowered(&source), &dir), printed(&["Full.prt"]));
-    for syntax in ["MF:3.2", "MF:OC4.1", "MF:SX2.0", "MF:SX4.0SP2", "MF:2.1", "MF:2.3", "MF:2.3U2", "MF:3.0", "MF:11.0", "MF:12.0"] {
+    for syntax in ["MF:COBOL-3.2", "MF:OC-4.1", "MF:SX-2.0", "MF:SX-4.0-SP2", "MF:VC-2.1", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:VC-3.0", "MF:VC-11.0", "MF:VC-12.0"] {
         let dir = folder(&format!("given-{}", syntax.replace([':', '.'], "")));
         let source = writes("$SET ASSIGN-PRINTER\"PRTFILE\"", "    SELECT PRTOUT ASSIGN TO PRINTER.", &["PRTOUT"], "dd_PRTFILE", &dir.join("mapped.txt").display().to_string());
         assert_eq!(files(lowered_at(&source, syntax, &[]), &dir), printed(&["mapped.txt"]), "{syntax}");
@@ -1002,9 +1002,9 @@ fn a_name_after_a_device_is_that_of_the_file_hrlhlhpdf209() {
     .enumerate()
     {
         let is_console = to.contains("KEYBOARD") || to.contains("DISPLAY");
-        for syntax in ["MF", "MF:SX2.0", "MF:2.1", "MF:2.3U2", "MF:12.0"] {
+        for syntax in ["MF", "MF:SX-2.0", "MF:VC-2.1", "MF:VC-2.3-U2", "MF:VC-12.0"] {
             // The pages of Server Express disagree on it: UFI029, tested below.
-            if is_console && bytes != line && syntax == "MF:SX2.0" {
+            if is_console && bytes != line && syntax == "MF:SX-2.0" {
                 continue;
             }
             let dir = folder(&format!("device{i}{}", syntax.replace([':', '.'], "")));
@@ -1014,7 +1014,7 @@ fn a_name_after_a_device_is_that_of_the_file_hrlhlhpdf209() {
         }
     }
     // The oldest versions, whose language reference has the same sentence, by a variable.
-    for (syntax, to) in [("MF:3.2", "DISK DATAF"), ("MF:3.2", "DISPLAY DATAF"), ("MF:OC4.1", "DISK DATAF")] {
+    for (syntax, to) in [("MF:COBOL-3.2", "DISK DATAF"), ("MF:COBOL-3.2", "DISPLAY DATAF"), ("MF:OC-4.1", "DISK DATAF")] {
         let dir = folder(&format!("device-old-{}{}", &to[..4], syntax.replace([':', '.'], "")));
         let source = writes("", &format!("    SELECT DATAF ASSIGN TO {to}."), &["DATAF"], "dd_DATAF", &dir.join("mapped").display().to_string());
         assert_eq!(files(lowered_at(&source, syntax, &[]), &dir), [("mapped".to_string(), record.to_string())], "{syntax} {to}");
@@ -1039,7 +1039,7 @@ fn keyboard_and_display_with_a_name_ufi029_prdevc_hrlhlhpdf209() {
     };
     let clauses = [("", "KEYBOARD DATAF"), ("", "DISPLAY DATAF ORGANIZATION SEQUENTIAL"), ("$SET SEQUENTIAL\"ADVANCING\"", "EXTERNAL DISPLAY DATAF")];
     let lines = [("", "KEYBOARD DATAF ORGANIZATION LINE SEQUENTIAL"), ("$SET SEQUENTIAL\"LINE\"", "DISPLAY DATAF")];
-    for syntax in ["MF:OC4.1", "MF:10", "MF:SX2.0", "MF:SX2.2", "MF:11", "MF:SX4.0SP1", "MF:SX4.0SP2", "MF:SX5.0"] {
+    for syntax in ["MF:OC-4.1", "MF:LEVEL-10", "MF:SX-2.0", "MF:SX-2.2", "MF:LEVEL-11", "MF:SX-4.0-SP1", "MF:SX-4.0-SP2", "MF:SX-5.0"] {
         for (set, to) in clauses {
             for levels in [&[][..], &["UFI029=measured"][..]] {
                 let errors = written(syntax, set, to, levels).unwrap_err();
@@ -1052,7 +1052,7 @@ fn keyboard_and_display_with_a_name_ufi029_prdevc_hrlhlhpdf209() {
             assert_eq!(written(syntax, set, to, &[]).unwrap(), ("AB\n".to_string(), false), "{syntax} {set} {to}");
         }
     }
-    for syntax in ["MF:9", "MF:3.2", "MF:NE3.1", "MF:NE4.0", "MF:NE5.1", "MF:12", "MF:14", "MF:2.1", "MF:2.3U2", "MF:11.0", "MF"] {
+    for syntax in ["MF:LEVEL-9", "MF:COBOL-3.2", "MF:NE-3.1", "MF:NE-4.0", "MF:NE-5.1", "MF:LEVEL-12", "MF:LEVEL-14", "MF:VC-2.1", "MF:VC-2.3-U2", "MF:VC-11.0", "MF"] {
         assert_eq!(written(syntax, "", "KEYBOARD DATAF", &[]).unwrap(), ("AB  ".to_string(), false), "{syntax}");
     }
 }
@@ -1110,7 +1110,7 @@ fn devices_which_are_refused_hrlhlhpdf209_bkfhfhnames006() {
 #[test]
 fn hyphens_with_external_ufi017_hrlhlhpdf209() {
     let source = writes("$SET ASSIGN-PRINTER() ASSIGN\"EXTERNAL\"", "    SELECT PRT-OUT ASSIGN TO PRINTER.", &["PRT-OUT"], "COBDATA", "x");
-    for syntax in ["MF", "MF:12.0", "MF:SX4.0SP2", "MF:OC4.1", "MF:3.2", "MF:10"] {
+    for syntax in ["MF", "MF:VC-12.0", "MF:SX-4.0-SP2", "MF:OC-4.1", "MF:COBOL-3.2", "MF:LEVEL-10"] {
         for levels in [&[][..], &["UFI017=unguaranteed"][..], &["unguaranteed"][..], &["measured"][..]] {
             refused(
                 lowered_at(&source, syntax, levels),

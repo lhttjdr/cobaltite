@@ -9,119 +9,119 @@ template: END METHOD.
 template: END CLASS C1.
 icons: NET JVM | the box of NET and JVM around the paragraph
 note: the JVM COBOL reference of 12.0 adds a period after METHOD-ID, NEW for a constructor, ASYNC, ASYNC-VALUE and ASYNC-VOID boxed NET, and YIELDING beside RETURNING.
-known: METHOD-ID . M1 . | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0; its picture draws none
-known: METHOD-ID . M1 . | MF:20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0; its picture draws none
-known: METHOD-ID . M1 . | MF:6.0,MF:21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0; its picture draws none
-known: METHOD-ID . M1 . | MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0; its picture draws none
+known: METHOD-ID . M1 . | MF:VC-2.1,MF:LEVEL-16,MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0; its picture draws none
+known: METHOD-ID . M1 . | MF:LEVEL-20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0; its picture draws none
+known: METHOD-ID . M1 . | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0; its picture draws none
+known: METHOD-ID . M1 . | MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0; its picture draws none
 known: METHOD-ID . M1 . | FLAG"ISO2002" flagged | the same words as the METHOD-ID paragraph of the COBOL language reference (HRLHLHPDFX06), whose icons are ISO2002 and MF
-known: METHOD-ID . NEW . | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . NEW . | MF:20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . NEW . | MF:6.0,MF:21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . NEW . | MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . NEW . | MF:VC-2.1,MF:LEVEL-16,MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . NEW . | MF:LEVEL-20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . NEW . | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . NEW . | MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
 known: METHOD-ID . NEW . | FLAG"ISO2002" flagged | the same
-known: METHOD-ID . M1 AS "LIT1" . | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 AS "LIT1" . | MF:20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 AS "LIT1" . | MF:6.0,MF:21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 AS "LIT1" . | MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 AS "LIT1" . | MF:VC-2.1,MF:LEVEL-16,MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 AS "LIT1" . | MF:LEVEL-20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 AS "LIT1" . | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 AS "LIT1" . | MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
 known: METHOD-ID . M1 AS "LIT1" . | FLAG"ISO2002" flagged | the same
-known: METHOD-ID . M1 SYNC . | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 SYNC . | MF:20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 SYNC . | MF:6.0,MF:21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 SYNC . | MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 ABSTRACT . | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 ABSTRACT . | MF:20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 ABSTRACT . | MF:6.0,MF:21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 ABSTRACT . | MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 STATIC . | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 STATIC . | MF:20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 STATIC . | MF:6.0,MF:21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 STATIC . | MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 SYNC . | MF:VC-2.1,MF:LEVEL-16,MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 SYNC . | MF:LEVEL-20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 SYNC . | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 SYNC . | MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 ABSTRACT . | MF:VC-2.1,MF:LEVEL-16,MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 ABSTRACT . | MF:LEVEL-20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 ABSTRACT . | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 ABSTRACT . | MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 STATIC . | MF:VC-2.1,MF:LEVEL-16,MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 STATIC . | MF:LEVEL-20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 STATIC . | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 STATIC . | MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
 known: METHOD-ID . M1 STATIC . | FLAG"ISO2002" flagged | the same
-known: METHOD-ID . M1 FINAL . | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 FINAL . | MF:20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 FINAL . | MF:6.0,MF:21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 FINAL . | MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 FINAL . | MF:VC-2.1,MF:LEVEL-16,MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 FINAL . | MF:LEVEL-20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 FINAL . | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 FINAL . | MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
 known: METHOD-ID . M1 FINAL . | FLAG"ISO2002" flagged | the same
-known: METHOD-ID . M1 EXTENSION . | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 EXTENSION . | MF:20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 EXTENSION . | MF:6.0,MF:21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 EXTENSION . | MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 STATIC FINAL EXTENSION . | MF:18,MF:3.0,MF:19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 STATIC FINAL EXTENSION . | MF:20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 STATIC FINAL EXTENSION . | MF:6.0,MF:21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 STATIC FINAL EXTENSION . | MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 EXTENSION FINAL STATIC . | MF:18,MF:3.0,MF:19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 EXTENSION FINAL STATIC . | MF:20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 EXTENSION FINAL STATIC . | MF:6.0,MF:21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 EXTENSION FINAL STATIC . | MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 OVERRIDE . | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 OVERRIDE . | MF:20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 OVERRIDE . | MF:6.0,MF:21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 OVERRIDE . | MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 EXTENSION . | MF:VC-2.1,MF:LEVEL-16,MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 EXTENSION . | MF:LEVEL-20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 EXTENSION . | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 EXTENSION . | MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 STATIC FINAL EXTENSION . | MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 STATIC FINAL EXTENSION . | MF:LEVEL-20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 STATIC FINAL EXTENSION . | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 STATIC FINAL EXTENSION . | MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 EXTENSION FINAL STATIC . | MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 EXTENSION FINAL STATIC . | MF:LEVEL-20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 EXTENSION FINAL STATIC . | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 EXTENSION FINAL STATIC . | MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 OVERRIDE . | MF:VC-2.1,MF:LEVEL-16,MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 OVERRIDE . | MF:LEVEL-20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 OVERRIDE . | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 OVERRIDE . | MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
 known: METHOD-ID . M1 OVERRIDE . | FLAG"ISO2002" flagged | the same
-known: METHOD-ID . M1 REDEFINE . | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 REDEFINE . | MF:20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 REDEFINE . | MF:6.0,MF:21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 REDEFINE . | MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 PUBLIC . | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 PUBLIC . | MF:20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 PUBLIC . | MF:6.0,MF:21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 PUBLIC . | MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 PRIVATE . | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 PRIVATE . | MF:20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 PRIVATE . | MF:6.0,MF:21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 PRIVATE . | MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 PROTECTED . | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 PROTECTED . | MF:20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 PROTECTED . | MF:6.0,MF:21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 PROTECTED . | MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 PROTECTED INTERNAL . | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 PROTECTED INTERNAL . | MF:20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 PROTECTED INTERNAL . | MF:6.0,MF:21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 PROTECTED INTERNAL . | MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 INTERNAL . | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 INTERNAL . | MF:20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 INTERNAL . | MF:6.0,MF:21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 INTERNAL . | MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 INTERNAL PROTECTED . | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 INTERNAL PROTECTED . | MF:20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 INTERNAL PROTECTED . | MF:6.0,MF:21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 INTERNAL PROTECTED . | MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 FOR TYPE IF1 . | MF:18,MF:3.0,MF:19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 FOR TYPE IF1 . | MF:20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 FOR TYPE IF1 . | MF:6.0,MF:21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 FOR TYPE IF1 . | MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 (PAR1 AS BINARY-LONG) . | MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 (PAR1 AS BINARY-LONG) . | MF:20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 (PAR1 AS BINARY-LONG) . | MF:6.0,MF:21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 (PAR1 AS BINARY-LONG) . | MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 REDEFINE . | MF:VC-2.1,MF:LEVEL-16,MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 REDEFINE . | MF:LEVEL-20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 REDEFINE . | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 REDEFINE . | MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 PUBLIC . | MF:VC-2.1,MF:LEVEL-16,MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 PUBLIC . | MF:LEVEL-20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 PUBLIC . | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 PUBLIC . | MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 PRIVATE . | MF:VC-2.1,MF:LEVEL-16,MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 PRIVATE . | MF:LEVEL-20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 PRIVATE . | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 PRIVATE . | MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 PROTECTED . | MF:VC-2.1,MF:LEVEL-16,MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 PROTECTED . | MF:LEVEL-20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 PROTECTED . | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 PROTECTED . | MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 PROTECTED INTERNAL . | MF:VC-2.1,MF:LEVEL-16,MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 PROTECTED INTERNAL . | MF:LEVEL-20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 PROTECTED INTERNAL . | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 PROTECTED INTERNAL . | MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 INTERNAL . | MF:VC-2.1,MF:LEVEL-16,MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 INTERNAL . | MF:LEVEL-20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 INTERNAL . | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 INTERNAL . | MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 INTERNAL PROTECTED . | MF:VC-2.1,MF:LEVEL-16,MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 INTERNAL PROTECTED . | MF:LEVEL-20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 INTERNAL PROTECTED . | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 INTERNAL PROTECTED . | MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 FOR TYPE IF1 . | MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 FOR TYPE IF1 . | MF:LEVEL-20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 FOR TYPE IF1 . | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 FOR TYPE IF1 . | MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 (PAR1 AS BINARY-LONG) . | MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 (PAR1 AS BINARY-LONG) . | MF:LEVEL-20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 (PAR1 AS BINARY-LONG) . | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 (PAR1 AS BINARY-LONG) . | MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
 known: METHOD-ID . M1 (PAR1 AS BINARY-LONG) . | FLAG"ISO2002" flagged | the same
-known: METHOD-ID . M1 RETURNING R1 AS BINARY-LONG . | MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 RETURNING R1 AS BINARY-LONG . | MF:20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 RETURNING R1 AS BINARY-LONG . | MF:6.0,MF:21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 RETURNING R1 AS BINARY-LONG . | MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 RETURNING R1 AS BINARY-LONG . | MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 RETURNING R1 AS BINARY-LONG . | MF:LEVEL-20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 RETURNING R1 AS BINARY-LONG . | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 RETURNING R1 AS BINARY-LONG . | MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
 known: METHOD-ID . M1 RETURNING R1 AS BINARY-LONG . | FLAG"ISO2002" flagged | the same
-known: METHOD-ID . M1 YIELDING R1 AS BINARY-LONG . | MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 YIELDING R1 AS BINARY-LONG . | MF:20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 YIELDING R1 AS BINARY-LONG . | MF:6.0,MF:21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 YIELDING R1 AS BINARY-LONG . | MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 USING PAR1 . | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 USING PAR1 . | MF:20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 USING PAR1 . | MF:6.0,MF:21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 USING PAR1 . | MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 USING PAR1 PAR1 . | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 USING PAR1 PAR1 . | MF:20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 USING PAR1 PAR1 . | MF:6.0,MF:21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 USING PAR1 PAR1 . | MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 ATTRIBUTE ATT1 . | MF:2.1,MF:16,MF:17,MF:2.2U2,MF:2.3,MF:2.3U1,MF:18,MF:3.0,MF:19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 ATTRIBUTE ATT1 . | MF:20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 ATTRIBUTE ATT1 . | MF:6.0,MF:21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 ATTRIBUTE ATT1 . | MF:8.0,MF:22,MF:10.0,MF:11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
-known: METHOD-ID . M1 ASYNC . | MF:11.0 flagged (sourced) | the METHOD-ID paragraph of the English Language Reference of 11.0 has ASYNC, ASYNC-VALUE and ASYNC-VOID (GUID-AFDE1C5D)
-known: METHOD-ID . M1 ASYNC-VALUE . | MF:11.0 flagged (sourced) | the same
-known: METHOD-ID . M1 ASYNC-VOID . | MF:11.0 flagged (sourced) | the same
-known: METHOD-ID . M1 ASYNC SYNC ABSTRACT OVERRIDE PUBLIC USING PAR1 ATTRIBUTE ATT1 . | MF:11.0 flagged (sourced) | the same
-known: METHOD-ID . M1 ATTRIBUTE ATT1 USING PAR1 PUBLIC OVERRIDE ABSTRACT SYNC ASYNC . | MF:11.0 flagged (sourced) | the same
+known: METHOD-ID . M1 YIELDING R1 AS BINARY-LONG . | MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 YIELDING R1 AS BINARY-LONG . | MF:LEVEL-20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 YIELDING R1 AS BINARY-LONG . | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 YIELDING R1 AS BINARY-LONG . | MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 USING PAR1 . | MF:VC-2.1,MF:LEVEL-16,MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 USING PAR1 . | MF:LEVEL-20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 USING PAR1 . | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 USING PAR1 . | MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 USING PAR1 PAR1 . | MF:VC-2.1,MF:LEVEL-16,MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 USING PAR1 PAR1 . | MF:LEVEL-20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 USING PAR1 PAR1 . | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 USING PAR1 PAR1 . | MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 ATTRIBUTE ATT1 . | MF:VC-2.1,MF:LEVEL-16,MF:LEVEL-17,MF:VC-2.2-U2,MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0,MF:LEVEL-19 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 ATTRIBUTE ATT1 . | MF:LEVEL-20 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 ATTRIBUTE ATT1 . | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 ATTRIBUTE ATT1 . | MF:VC-8.0,MF:LEVEL-22,MF:VC-10.0,MF:VC-11.0 flagged (sourced) | the period: METHOD-ID. GET PROPERTY data-name. on HRLHLHPDF40H of every version from 2.1 to 11.0
+known: METHOD-ID . M1 ASYNC . | MF:VC-11.0 flagged (sourced) | the METHOD-ID paragraph of the English Language Reference of 11.0 has ASYNC, ASYNC-VALUE and ASYNC-VOID (GUID-AFDE1C5D)
+known: METHOD-ID . M1 ASYNC-VALUE . | MF:VC-11.0 flagged (sourced) | the same
+known: METHOD-ID . M1 ASYNC-VOID . | MF:VC-11.0 flagged (sourced) | the same
+known: METHOD-ID . M1 ASYNC SYNC ABSTRACT OVERRIDE PUBLIC USING PAR1 ATTRIBUTE ATT1 . | MF:VC-11.0 flagged (sourced) | the same
+known: METHOD-ID . M1 ATTRIBUTE ATT1 USING PAR1 PUBLIC OVERRIDE ABSTRACT SYNC ASYNC . | MF:VC-11.0 flagged (sourced) | the same
 ---
 METHOD-ID "." { method-name | NEW } [ AS string-literal ]
   [ {| <NET: { ASYNC | ASYNC-VALUE | ASYNC-VOID }>

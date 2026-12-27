@@ -907,7 +907,7 @@ of the name comes after it. Which path is taken depends on the OPEN:
   too: "For files opened I/O, OUTPUT or EXTEND, if the file is not found on any part of the path, it will be created
   in the first directory in the search sequence" (3.3.1 of fhname; the same in Japanese in Server Express 2.2).
 - With `dd_dir=/a;/b;` and the file only in `/b`, `INPUT` and `EXTEND` of `dir/f` use `/b/f`, `OUTPUT` makes `/a/f`
-  (`MF:SX2.2` and `MF:NE3.1`: `/b/f`).
+  (`MF:SX-2.2` and `MF:NE-3.1`: `/b/f`).
 - `:` is no separator of paths at levels 13 to 24: `dd_C=d:x` on UNIX is the path `d:x` (only COBOL 3.2 uses `:`).
 
 Refused at the OPEN, before a file is made:
@@ -960,7 +960,7 @@ follows its own pages:
 - `.` in the element is written `_` in the name of the variable in Server Express 1.0 to 2.2 ("you must replace the
   "." with the underscore character", fhname); not in Net Express, nor from Server Express 4.0 SP2 on.
 
-Object COBOL 4.1 (`MF:OC4.1`) has a procedure of its own (2.3 of its fhname):
+Object COBOL 4.1 (`MF:OC-4.1`) has a procedure of its own (2.3 of its fhname):
 
 - only the first element, by `dd_` or `DD_` with `.` written `_`, and with `ASSIGN TO EXTERNAL` by the element
   alone;
@@ -970,7 +970,7 @@ Object COBOL 4.1 (`MF:OC4.1`) has a procedure of its own (2.3 of its fhname):
 - refused: `$`, of which the page tells nothing; an EXTERNAL name with a hyphen which no variable maps, as the page
   does not tell what file it is then; and `dd_` and `DD_` both set, to different paths.
 
-COBOL 3.2 (`MF:3.2`) has a procedure of its own too, on UNIX: "Operation" in chapter 11, External File-name Mapping,
+COBOL 3.2 (`MF:COBOL-3.2`) has a procedure of its own too, on UNIX: "Operation" in chapter 11, External File-name Mapping,
 p. 51 of the Micro Focus COBOL System Reference Volume 1 (HP B2433-90044, Issue 2 April 1994, the book which `main.1`
 of COBOL 3.2.20 lists), with COBDATA also on p. 72 of Volume 2 (B2433-90046). It is that of Object COBOL 4.1 in
 substance, with these differences:
@@ -991,7 +991,7 @@ substance, with these differences:
 - A name which begins with a digit is not mapped by `dd_`, but COBDATA, whose page lists only `/` and `-`, maps it.
 - The run-time configuration file is `$COBDIR/cobconfig` without COBCONFIG (see below).
 
-Refused with `MF:3.2`, at the OPEN, saying why:
+Refused with `MF:COBOL-3.2`, at the OPEN, saying why:
 
 - Another platform than UNIX, or one which is not known: the book is of UNIX.
 - `dd_` and `DD_` both set, to different paths.
@@ -1009,24 +1009,24 @@ Refused with `MF:3.2`, at the OPEN, saying why:
   values "override values already set in the environment" (p. 19 of Volume 2), while the mapping looks at `dd_`
   environment variables before those of cobconfig.
 
-Level 10 alone (`MF:10`) is COBOL 3.2 or Object COBOL 4.1: a name is opened only if both procedures give the same
-file, and otherwise refused, asking for the product (`MF:3.2` or `MF:OC4.1`).
+Level 10 alone (`MF:LEVEL-10`) is COBOL 3.2 or Object COBOL 4.1: a name is opened only if both procedures give the same
+file, and otherwise refused, asking for the product (`MF:COBOL-3.2` or `MF:OC-4.1`).
 
-Java does not have the procedure of 3.2 yet: a file of `MF:3.2` or of level 10 alone is refused when the program is
+Java does not have the procedure of 3.2 yet: a file of `MF:COBOL-3.2` or of level 10 alone is refused when the program is
 translated.
 
 Tests: `mapping_of_cobol_3_2_bb243390044_15145_51` of `cobaltite-runtime`, the programs of
 `micro_focus_3_2_files` of `cobaltite-interp`, and `filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51`
 of `cobaltite-java`.
 
-Level 11 alone (`MF:11`) is Net Express 3.0 and 3.1 on Windows and Server Express 2.0 and 2.2 on UNIX: the platform
+Level 11 alone (`MF:LEVEL-11`) is Net Express 3.0 and 3.1 on Windows and Server Express 2.0 and 2.2 on UNIX: the platform
 of the rules tells which.
 
 Where the pages do not tell the version apart, a name is opened only if every procedure that the version can have
 gives the same file; otherwise the program stops, saying which files the procedures give:
 
 - level 12: Net Express 4.0 maps the first element, Server Express 4.0 SP2 every element.
-- Server Express 4.0 SP1 (`MF:SX4.0SP1`): its English File Handling is on no mirror and in no capture of the
+- Server Express 4.0 SP1 (`MF:SX-4.0-SP1`): its English File Handling is on no mirror and in no capture of the
   Wayback Machine. Its Japanese fhname has the same bytes as that of 2.2, and the Japanese pages of Server Express
   5.0 and 5.1 still say the first element where the English ones say every element, so the Japanese pages after
   2.2 do not tell the procedure.
@@ -1495,9 +1495,9 @@ Where it is:
   give a run-time error; where the platform is not known, either variable is refused at those levels. Tests
   `where_the_file_of_2_1_to_5_0_is_hrrtrhrtcf01` of `cobaltite-runtime` and `cobconfig_of_2_x_on_windows_hrrtrhrtcf01`
   of `cobaltite-interp`.
-- COBOL 3.2 (`MF:3.2`) reads `$COBDIR/cobconfig` instead ("called $COBDIR/cobconfig if COBCONFIG is undefined",
+- COBOL 3.2 (`MF:COBOL-3.2`) reads `$COBDIR/cobconfig` instead ("called $COBDIR/cobconfig if COBCONFIG is undefined",
   p. 19 of its System Reference Volume 2, B2433-90046). Its book is of UNIX, so on Windows a file in either place
-  is refused. Level 10 alone (`MF:10`) is refused when `$COBDIR/cobconfig` and `$COBDIR/etc/cobconfig` are not the
+  is refused. Level 10 alone (`MF:LEVEL-10`) is refused when `$COBDIR/cobconfig` and `$COBDIR/etc/cobconfig` are not the
   same (test `where_the_file_of_cobol_3_2_is_bb243390046_15153_19` of `cobaltite-runtime`, and
   `cobconfig_of_cobol_3_2_bb243390046_15153_19` of `cobaltite-interp`).
 - Where the platform is not known, the run is refused only if one of the two is there.
@@ -1590,7 +1590,7 @@ the interpreter.
 
 ### The tunables of COBOL 3.2
 
-COBOL 3.2 (`MF:3.2`) has its own 14 run-time tunables, not the 53 tuners above: "Run-time Tunables" in ch 26, p. 19 of its System Reference Vol 2 (B2433-90046). A name which is not among them, a tuner of later levels too, is refused when the run starts.
+COBOL 3.2 (`MF:COBOL-3.2`) has its own 14 run-time tunables, not the 53 tuners above: "Run-time Tunables" in ch 26, p. 19 of its System Reference Vol 2 (B2433-90046). A name which is not among them, a tuner of later levels too, is refused when the run starts.
 
 - Done as in later levels, whose pages tell the same: `cobconfig_error_report` (FALSE leaves wrong lines after it out) and `command_line_accept` (the first ACCEPT takes the command line).
 - Any value which the page allows, as nothing that the run gives changes:
@@ -1613,7 +1613,7 @@ COBOL 3.2 (`MF:3.2`) has its own 14 run-time tunables, not the 53 tuners above: 
 - The point `URR043`, refused at every level: a name which is no tunable of 3.2, a line other than a comment of more than 80 characters (the page tells 80 only of comments), a comment of more than 80 characters with its line end ("The maximum number of characters permitted in a comment line is 80, including any new-line"), a number which begins with 0 (the page says "integer"; octal and hexadecimal are of 14.3 of cyconf, Server Express 4.0 SP2).
 - A value which the syntax of a tunable does not allow ends the run with the line, but without the number COBRT079, as the page gives none ("Any errors detected will be reported and the RTS will terminate").
 - On Windows, and where the platform is not known, every line of the file is refused, `set` as well as `setenv`: the book is of UNIX, and tells neither which file 3.2 reads there nor how.
-- Level 10 alone (`MF:10`, 3.2 or Object COBOL 4.1) reads each line by both, and refuses one which they read otherwise, asking for the product. Where the platform is not known, the refusal names the platform instead, as 3.2 reads the file only on UNIX.
+- Level 10 alone (`MF:LEVEL-10`, 3.2 or Object COBOL 4.1) reads each line by both, and refuses one which they read otherwise, asking for the product. Where the platform is not known, the refusal names the platform instead, as 3.2 reads the file only on UNIX.
 - Tests: `tunables_of_cobol_3_2_bb243390046_15153_19` and `unchecked_keys_of_cobol_3_2_bb243390046_15153_19` of `cobaltite-runtime`; `tunables_of_cobol_3_2_when_run_bb243390046_15153_19`, `isam_open_key_check_of_cobol_3_2_language_reference_58_80_85` and `cobconfig_of_level_10_without_platform_bb243390046_15153_19` of `cobaltite-interp`; `keycheck-mf32` and `keycheck-on-mf32` of the compile tests; `filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51` of `cobaltite-java`. The search is in [evidence](../../evidence/README.md#mf-3-2-tunables).
 
 ## The file handler configuration of Micro Focus

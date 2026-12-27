@@ -211,7 +211,7 @@ not supported: CALL with AS or of a program prototype, which came with Net Expre
 not supported: the option PROTOTYPE"REQUIRED", as REQUIRED, OPTIONAL and the severity came with Visual COBOL and Enterprise Developer 6.0 (level 21): the pages of 2.1 to 5.0 have the level alone (HRCDRHCDIR7K)
 ```
 
-- They come only if a version is set. The first one comes with a level below 12, as in `dialect = "MF:10"` or `--dialect MF:10`, the second one with a version before 6.0, as in `dialect = "MF:2.3U2"` or `--dialect MF:2.3U2`. Set the version of the compiler which you use.
+- They come only if a version is set. The first one comes with a level below 12, as in `dialect = "MF:LEVEL-10"` or `--dialect MF:LEVEL-10`, the second one with a version before 6.0, as in `dialect = "MF:VC-2.3-U2"` or `--dialect MF:VC-2.3-U2`. Set the version of the compiler which you use.
 - `dialect = "mf"` or `--dialect MF`, without a version, takes all of them.
 - If the version is right, your compiler does not have the word: take it away. `PROTOTYPE"STRICT"` alone is taken at every version which has the directive.
 

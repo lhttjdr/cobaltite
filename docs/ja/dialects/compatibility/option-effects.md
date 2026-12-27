@@ -78,7 +78,7 @@
   - プログラムを実行するとき `DG` は拒否します。Data General Interactive COBOL 1.3 のために変えること（スイッチ A から Z やファイルのロックなど）をここでは行わないためです（HRLHLHDDGI01）。
   - 厳格モードかどうかにかかわらず、`DG` は語も予約しません。その章がここにあるすべての版でそう述べています（Visual COBOL と Enterprise Developer 3.0 から 11.0 の HRLHLHDDGI01、Server Express 4.0 SP2 の lhddgi01）。予約語一覧表には Visual COBOL 3.0 から `DG` 列がありますが、ほかの各コードの指令を示す凡例には、ここにあるどの版にも `DG` がありません（Visual COBOL と Enterprise Developer 3.0 から 11.0 の HRLHLHARES01U005）。Enterprise Developer 2.1 から 2.3、Net Express 3.0 から 5.0、Server Express 2.0 から 4.0 SP2、Object COBOL 4.1 の表にはこの列がありません。したがってこの列は Data General Interactive COBOL の語を示すもので、指令の働きではなく、2 つのページは矛盾しません。
 - `MS`、`MS"2"`、`IBM-MS`、`PC1` は `DEFAULTBYTE"0"` と `ACCEPTREFRESH` を設定します（Visual COBOL 8.0 の HRCDRHCDIR4H、Object COBOL 4.1 の cyadir）。ほかの変更は言語リファレンスの Microsoft COBOL の章にあり（HRLHLHDMSO01。Visual COBOL と Enterprise Developer 5.0 から 11.0 で同じ。Net Express 5.0 では lhdmso01）、`run` と `java` は次のように扱います：
-  - `COMP` は `DISPLAY` です。4 桁以下で小数のない `COMP-0` は `PIC S9(4) COMP`、それ以外は `DISPLAY` です。5 桁のものはレベル 19 以降とレベルのないとき（`--dialect MF:n`）は `DISPLAY` で、19 未満では拒否します。レベル 12 の本が食い違っているからです（下記）。
+  - `COMP` は `DISPLAY` です。4 桁以下で小数のない `COMP-0` は `PIC S9(4) COMP`、それ以外は `DISPLAY` です。5 桁のものはレベル 19 以降とレベルのないとき（`--dialect MF:LEVEL-n`）は `DISPLAY` で、19 未満では拒否します。レベル 12 の本が食い違っているからです（下記）。
   - レジスタ `LIN` と `COL` は `PIC S9(4) COMP` です。位置 `(LIN + 2, COL - 1)` にはレジスタ、名前、整数を書け、それぞれに整数を足したり引いたりできます。
   - 画面の句を持つ `ACCEPT` と `DISPLAY` は集団項目を 1 つの基本項目として扱い、位置がなければカーソルから始めます。画面節の項目は引き続き 1 行 1 桁目から始まります。`ERASE` はカーソルから先を消します。
   - `UPDATE` のない `ACCEPT` は、項目の値ではなく空白でフィールドを始め、終わりにフィールドの内容を項目に入れます。数字や編集のフィールドではそのとき何が入るかを章が述べていないので、`run` は `UPDATE` のないそのような `ACCEPT` を拒否します。`LENGTH-CHECK` は `EMPTY-CHECK` を含みます。
@@ -122,8 +122,8 @@
   - `OBJECT REFERENCE` は常に 4 バイト（Visual COBOL と Enterprise Developer 4.0 から 11.0 の HRLHLHPDF40Q、Server Express 4.0 SP2 と Net Express 5.0 の lhpdf40q）、`INDEX` は 4 で、8 になるのは `AMODE"64"` のときだけですが（HRLHLHPDF40Q）、`AMODE"64"` は拒否します。
   - `P64` は COBOL システム用に予約され、64 ビット環境のために設定されるもので（HRCDRHCDIR92）、`POINTER` を 8 バイトにし、`PROCEDURE-POINTER` と `PROGRAM-POINTER` も同じです（「with a mainframe dialect or the P64 directive, 8 bytes」、Visual COBOL と Enterprise Developer 8.0 から 11.0 の HRLHLHCLANU945）。デフォルトの `NOP64` は 4 バイトと `RTNCODE-SIZE"4"` に戻します。
   - `P64` は `RTNCODE-SIZE"8"`、つまり 8 バイトの `RETURN-CODE` もすぐに設定します（HRCDRHCDIR92）。Windows でもそうなるかはバージョンによるので、`P64` のプログラムは次のように実行されます。
-    - レベル 16 から 19（`MF:16` から `MF:19`）：どのプラットフォームでも。Enterprise Developer 2.1 から 4.0 と Visual COBOL 3.0、4.0 のページ（HRCDRHCDIR92、HRCDRHCDIR5S）はプラットフォームを挙げていません。
-    - レベル 20（`MF:20`）以降と `MF` だけのとき：規則が `platform = "unix"` とするとき。Visual COBOL と Enterprise Developer 5.0 から 11.0 の HRCDRHCDIR5S が「UNIX 環境にのみ該当」とするためです。Windows ではこのページと HRCDRHCDIR92 が食い違い、`platform` がなければどちらが成り立つか分かりません。そのようなプログラムはレイアウトを得ますが実行はせず、メッセージは `P64`、二つのページ、`platform` の設定のしかたを示します。
+    - レベル 16 から 19（`MF:LEVEL-16` から `MF:LEVEL-19`）：どのプラットフォームでも。Enterprise Developer 2.1 から 4.0 と Visual COBOL 3.0、4.0 のページ（HRCDRHCDIR92、HRCDRHCDIR5S）はプラットフォームを挙げていません。
+    - レベル 20（`MF:LEVEL-20`）以降と `MF` だけのとき：規則が `platform = "unix"` とするとき。Visual COBOL と Enterprise Developer 5.0 から 11.0 の HRCDRHCDIR5S が「UNIX 環境にのみ該当」とするためです。Windows ではこのページと HRCDRHCDIR92 が食い違い、`platform` がなければどちらが成り立つか分かりません。そのようなプログラムはレイアウトを得ますが実行はせず、メッセージは `P64`、二つのページ、`platform` の設定のしかたを示します。
     - レベル 15 以下：実行しません。下の `RTNCODE-SIZE"8"` を参照。
     - `P64` の後の `RTNCODE-SIZE` が大きさを決めれば実行されます。
     - `P64` が設定する他の指令のうち、`FCD3` はもともとデフォルトです。Server Express 2.0 から 5.1 と Enterprise Developer 2.1 から 4.0 で設定する `INTLEVEL"5"` は、レベル 11 から 17 で次のように働きます。
@@ -211,7 +211,7 @@
 - レベル 12 までのマニュアルだけにある 72 の指令（Object COBOL 4.1 と Server Express 1.0 から 4.0 SP2 の cyadir。options.rs の `MF_LEVELS` を参照）は、それぞれそこにある項目から扱いを決めました（2026-12-17。options.rs のテスト `micro_focus_directives_up_to_level_12` がそれぞれを固定します）。
   - レベル 13 からは、そのレベルの一覧にないものを拒否します：16 から 19 はその製品の指令の一覧によります。これらの一覧には `EDITOR`、`ENSUITE`、`HOSTSIGNS`、`KEEPINT`、`TRUNCALLNAME` が 18 まであり、`FAULTFIND`、`FLAGCD`、`GNTANLZ` が 16 にあります（そこではレベル 12 までと同じに扱います）。13 から 15 はレベル 16 にないもの、20 から 23 はその製品の目次により、最後のレベルは Visual COBOL 11.0 の 430 の指令のページ（HRCDRHCDIR01）のどれにもないためです。`COMS85` は COBCH1895 によります（[communication.md](../../execution/communication.md) を参照）。
   - レベル 12 まで：実装したもの：`EXTINDEX`（Object COBOL 4.1 の 0107）で `EXTERNAL` レコードの表の指標名も `EXTERNAL` になり、それを持つすべてのプログラムで同じになります（Java は拒否します。そこでは指標はそのプログラムのフィールドだからです）。`TRUNCALLNAME`（Server Express 4.0 SP2 の 0172a）は、後の `TRUNCCALLNAME` と同じく `CALL` が呼ぶ名前を切り詰めます。`FLAGCD` は上で述べました。
-  - 効果なしで受け付けるもの：リスト、ビルドとデバッグのためのファイル、16 ビット機のために生成するコードのための指令（`64KPARA`、`64KSECT`、`ASMLIST`、`ASSUME`、`BROWSE`、`CHECKSTACK`、`CHIP`、`DATALIT`、`DEFFILE`、`DEFFILETYPE`、`DLL`、`FAULTFIND`、`FIXING`、`FLAG-CHIP`、`GNTANLZ`、`GNTLEVEL`、`INCLUDE-FILLER`、`KEEP-INT`、`LINKLIB`、`MASM`、`MFSCCS`、`MODEL`、`OPTSIZE`、`OPTSPEED`、`PARAS`、`PROTMODE`、`PUBLICENTRY`、`REALOVL`、`REGPARM`、`SEGCROSS`、`SEGSIZE`、`SHOWSHUFFLE`、`SMALLDD`、`SOURCE-EXT`、`TABLESEGCROSS`、`TARGET`、`TRICKLECHECK`、そして中間コードはもともとこれがあるように比較するので `SIGNCOMPARE`）。ここではもともと認めるものを認める `NESTCALL`、`NESTLOCALSTORAGE`、`MF-OO`（その予約語はそのレベルの文法にあります）、`LINKCOUNT`（Object COBOL 4.1 の 0154、連絡節の項目と `EXTERNAL` 項目の最大数）。そして次に挙げるものの既定値。Personal COBOL for Windows 1.1 のクラスライブラリのソースにある 18 の `$SET` 行（`MFOO`、`LINKCOUNT(n)`、`NOSMALLDD`、`LOCALCOUNT(n)`）は、`--dialect MF:OC4.1` または 12 以下のどのレベルでもこのように受け付け、最後のレベルでは `LOCALCOUNT` 以外を拒否します（テスト `personal_cobol_class_library_directives`）。
+  - 効果なしで受け付けるもの：リスト、ビルドとデバッグのためのファイル、16 ビット機のために生成するコードのための指令（`64KPARA`、`64KSECT`、`ASMLIST`、`ASSUME`、`BROWSE`、`CHECKSTACK`、`CHIP`、`DATALIT`、`DEFFILE`、`DEFFILETYPE`、`DLL`、`FAULTFIND`、`FIXING`、`FLAG-CHIP`、`GNTANLZ`、`GNTLEVEL`、`INCLUDE-FILLER`、`KEEP-INT`、`LINKLIB`、`MASM`、`MFSCCS`、`MODEL`、`OPTSIZE`、`OPTSPEED`、`PARAS`、`PROTMODE`、`PUBLICENTRY`、`REALOVL`、`REGPARM`、`SEGCROSS`、`SEGSIZE`、`SHOWSHUFFLE`、`SMALLDD`、`SOURCE-EXT`、`TABLESEGCROSS`、`TARGET`、`TRICKLECHECK`、そして中間コードはもともとこれがあるように比較するので `SIGNCOMPARE`）。ここではもともと認めるものを認める `NESTCALL`、`NESTLOCALSTORAGE`、`MF-OO`（その予約語はそのレベルの文法にあります）、`LINKCOUNT`（Object COBOL 4.1 の 0154、連絡節の項目と `EXTERNAL` 項目の最大数）。そして次に挙げるものの既定値。Personal COBOL for Windows 1.1 のクラスライブラリのソースにある 18 の `$SET` 行（`MFOO`、`LINKCOUNT(n)`、`NOSMALLDD`、`LOCALCOUNT(n)`）は、`--dialect MF:OC-4.1` または 12 以下のどのレベルでもこのように受け付け、最後のレベルでは `LOCALCOUNT` 以外を拒否します（テスト `personal_cobol_class_library_directives`）。
   - ソースの外からだけ受け付けるもの：ツール用で、項目が `$SET` に書くことを認めない `ANALYZE`、`EANIM`、`EDITOR`、`GANIM`、`LOGICOPT`、`RNIM`、`STRUCT`、`XNIM`（`$SET` では拒否）。
   - 理由を付けて拒否するもの：CICS の BLL セルの扱いを変える `CICS-CPY`、`CICSOPT`、`CICSOPTIMIZE`。有効でない符号が何になるかを述べない `BADSIGNS` と `HOSTSIGNS`。名前を挙げたプログラムをどう呼ぶかを述べない `CALLADIS`、`CALLMAP`、`CALLMCS`。`POINTER` を再定義する項目を機械のアドレスのバイトに結び付ける `CONVERTPTR` と `RDEFPTR`。内部用だけの `ENSUITE` と `OLDFILEIO`。`IS INITIAL` と `CANCEL` が初期値を設定し直さなくなる `EXPANDDATA` と、`CANCEL` がいつそうしないかを述べない `OBJLITE`。どの動作を変えるかを述べない `ISO2000`（Server Express 2.2 SP1）。各添え字を文のどの転記の後で評価するかを述べない `OLDSTRSUB`。`INDD` と同じ理由の `SYSIN`。そして追加する構文を述べない `EARLY-RELEASE`。
 - Micro Focus の `ZEROLENGTHFALSE`（HRCDRHCDIR7G）：長さ 0 の二つの集団の間の比較、および長さ 0 の項目と表意定数の間の比較は、関係の種類を問わずすべて偽になります。
@@ -290,8 +290,8 @@
   - `METHODDEFAULT"value"`、`MAINFRAME-FLOATING-POINT`（ページによれば JVM COBOL 専用）。
   - `CHECKREFMOD`。理由はその製品のページによります（GUID-874F9C72、T0398 から。テストは options.rs の `micro_focus_checkrefmod_reason_by_product_guid_874f9c72`）。
     - 2.2 より前：ありません。Enterprise Developer 2.1 の指令の一覧（HRCDRHCDIR0W）にないためです。`NOCHECKREFMOD` も拒否します。
-    - 2.2 から 2.3、`MF:16`、`MF:17`：2.3 のページには制約がありませんが、チェックに失敗したときどうなるかを書いていません。これは `UDI008` の点で（[unspecified-behaviour.md](../../unspecified-behaviour.md)）、ポリシーのどのレベルでも拒否します。
-    - 2.3 Update 1 から 5.0、`MF:18` から `MF:20`：マネージ COBOL 専用（2.3 Update 1 と 2 の GUID-874F9C72、3.0、4.0、5.0 の HRCDRHCDIR0D）。
+    - 2.2 から 2.3、`MF:LEVEL-16`、`MF:LEVEL-17`：2.3 のページには制約がありませんが、チェックに失敗したときどうなるかを書いていません。これは `UDI008` の点で（[unspecified-behaviour.md](../../unspecified-behaviour.md)）、ポリシーのどのレベルでも拒否します。
+    - 2.3 Update 1 から 5.0、`MF:LEVEL-18` から `MF:LEVEL-20`：マネージ COBOL 専用（2.3 Update 1 と 2 の GUID-874F9C72、3.0、4.0、5.0 の HRCDRHCDIR0D）。
     - 6.0 以降と `MF`：JVM COBOL 専用（6.0 から 10.0 の HRCDRHCDIR0D、11.0 のページ）。
   - `FCDCAT`（GUID-9803B53C。Enterprise Server のカタログを使う）。
 - `PROTOTYPE`（HRCDRHCDIR7K）は、`CALL` を[呼び出しプロトタイプ](execution.md#call-prototypes-of-micro-focus)とどう照合するかを決める。値には検査のレベルを 1 つ、`OPTIONAL` か `REQUIRED` を 1 つ、重大度を 1 つ書け、書かないものは既定になる。
@@ -334,7 +334,7 @@
   - `"10"` までは、30 文字を超えるデータ名を拒否します。ページがそれを切り詰めるとしているからです。レベル 11 の製品は除きます。そのページにこの記述はなく（cyadir）、語は 31 文字まで許されます（lrclan）。
   - レベル 10 までの製品では、どの指令があっても、30 文字を超える名前を拒否します。ファイルや手続きの名前も同じです。語は "not more than 30 characters" です（Object COBOL 4.1 の lrclan）。
   - `INITIALIZE` がポインタとオブジェクト参照を `NULL` にするのは、`"15"` 以上のとき、または `INITPTR` があるときだけです（[execution](execution.md)）。
-  - 字類条件 `ALPHABETIC` は変えません。既定の `ANS85` では小文字も英字です（HRCDRHCDIR18、cyadir）。小文字を受け付けないのは `--dialect MF:1` と `MF:2` だけです。`MF"3"` がそれを加えたからです（COBOL for UNIX for HP MPE/iX の compatibility-guide-90）。
+  - 字類条件 `ALPHABETIC` は変えません。既定の `ANS85` では小文字も英字です（HRCDRHCDIR18、cyadir）。小文字を受け付けないのは `--dialect MF:LEVEL-1` と `MF:LEVEL-2` だけです。`MF"3"` がそれを加えたからです（COBOL for UNIX for HP MPE/iX の compatibility-guide-90）。
   - レベルなし：レベル 10 と 11 の製品では、予約語と `DBSPACE` も含めて `MF"10"` です（cyadir）。ほかの製品では、変えうるレベル、`DBCS`、`DBSPACE` の後にあれば拒否します（[UDI070](../../unspecified-behaviour.md#登録済みの点)）。
   - 一覧に `MF` か `NOMF` がある `DIALECT` は、その前のレベルに取って代わります。
   - 拒否するもの：リリースのレベルでない数、レベル 10 と 11 での `"11"`（`EARLY-RELEASE` が必要なため。Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1 の cyadir）、指令の手引きが見つからなかった Net Express 3.0 と 3.1 での `"11"`、最初のコード行より後の指令。

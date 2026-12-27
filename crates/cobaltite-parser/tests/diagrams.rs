@@ -142,22 +142,22 @@ struct Strict {
 /// (✔ where it has no gap). A change here changes that note too. The checks of `FLAG` are not
 /// counted: they are of the dialects of `FLAG`, not of the level.
 const MF_STRICT: &[(&str, Strict)] = &[
-    ("MF:2.1", strict(845, 262, 0)),
-    ("MF:16", strict(845, 273, 0)),
-    ("MF:17", strict(846, 290, 0)),
-    ("MF:2.2U2", strict(814, 315, 0)),
-    ("MF:2.3", strict(660, 253, 0)),
-    ("MF:2.3U1", strict(650, 256, 0)),
-    ("MF:18", strict(645, 260, 0)),
-    ("MF:3.0", strict(628, 255, 0)),
-    ("MF:19", strict(521, 189, 0)),
-    ("MF:20", strict(378, 140, 0)),
-    ("MF:6.0", strict(376, 177, 0)),
-    ("MF:21", strict(339, 156, 0)),
-    ("MF:8.0", strict(301, 159, 0)),
-    ("MF:22", strict(282, 165, 0)),
-    ("MF:10.0", strict(273, 160, 0)),
-    ("MF:11.0", strict(195, 143, 0)),
+    ("MF:VC-2.1", strict(845, 262, 0)),
+    ("MF:LEVEL-16", strict(845, 273, 0)),
+    ("MF:LEVEL-17", strict(846, 290, 0)),
+    ("MF:VC-2.2-U2", strict(814, 315, 0)),
+    ("MF:VC-2.3", strict(660, 253, 0)),
+    ("MF:VC-2.3-U1", strict(650, 256, 0)),
+    ("MF:LEVEL-18", strict(645, 260, 0)),
+    ("MF:VC-3.0", strict(628, 255, 0)),
+    ("MF:LEVEL-19", strict(521, 189, 0)),
+    ("MF:LEVEL-20", strict(378, 140, 0)),
+    ("MF:VC-6.0", strict(376, 177, 0)),
+    ("MF:LEVEL-21", strict(339, 156, 0)),
+    ("MF:VC-8.0", strict(301, 159, 0)),
+    ("MF:LEVEL-22", strict(282, 165, 0)),
+    ("MF:VC-10.0", strict(273, 160, 0)),
+    ("MF:VC-11.0", strict(195, 143, 0)),
     ("MF", strict(95, 75, 0)),
 ];
 
@@ -209,7 +209,7 @@ const MICRO_FOCUS_12: Book = Book {
     title: "Micro Focus, level 12",
     dir: "mf12",
     lists: "lists/mf12",
-    versions: &[("4.0SP2", "MF:SX4.0SP2"), ("5.0", "MF:NE5.0"), ("5.1", "MF:NE5.1")],
+    versions: &[("4.0SP2", "MF:SX-4.0-SP2"), ("5.0", "MF:NE-5.0"), ("5.1", "MF:NE-5.1")],
     flags: &[],
     all: 9,
     older: &[],
@@ -358,26 +358,26 @@ const OPEN_ESQL: Book = Book {
 };
 
 /// The versions of Visual COBOL and Enterprise Developer, each with a dialect of its own. A bare level is the latest
-/// product which has it (`LANGLEVEL`, HRCDRHCDIR4E of 11.0): `MF:18` is 2.3 Update 2; `MF` is 12.0. A spec has 12.0 where the image of
+/// product which has it (`LANGLEVEL`, HRCDRHCDIR4E of 11.0): `MF:LEVEL-18` is 2.3 Update 2; `MF` is 12.0. A spec has 12.0 where the image of
 /// 11.0 has the same bytes in the English pages of 12.0 and 11.0, and the same size in the
 /// Japanese pages of 11.0, which the specs transcribe (docs/dialects/compatibility-notes/strict-mode.md for the others).
 const VERSIONS: &[(&str, &str)] = &[
-    ("2.1", "MF:2.1"),
-    ("2.2", "MF:16"),
-    ("2.2U1", "MF:17"),
-    ("2.2U2", "MF:2.2U2"),
-    ("2.3", "MF:2.3"),
-    ("2.3U1", "MF:2.3U1"),
-    ("2.3U2", "MF:18"),
-    ("3.0", "MF:3.0"),
-    ("4.0", "MF:19"),
-    ("5.0", "MF:20"),
-    ("6.0", "MF:6.0"),
-    ("7.0", "MF:21"),
-    ("8.0", "MF:8.0"),
-    ("9.0", "MF:22"),
-    ("10.0", "MF:10.0"),
-    ("11.0", "MF:11.0"),
+    ("2.1", "MF:VC-2.1"),
+    ("2.2", "MF:LEVEL-16"),
+    ("2.2U1", "MF:LEVEL-17"),
+    ("2.2U2", "MF:VC-2.2-U2"),
+    ("2.3", "MF:VC-2.3"),
+    ("2.3U1", "MF:VC-2.3-U1"),
+    ("2.3U2", "MF:LEVEL-18"),
+    ("3.0", "MF:VC-3.0"),
+    ("4.0", "MF:LEVEL-19"),
+    ("5.0", "MF:LEVEL-20"),
+    ("6.0", "MF:VC-6.0"),
+    ("7.0", "MF:LEVEL-21"),
+    ("8.0", "MF:VC-8.0"),
+    ("9.0", "MF:LEVEL-22"),
+    ("10.0", "MF:VC-10.0"),
+    ("11.0", "MF:VC-11.0"),
     ("12.0", "MF"),
 ];
 
@@ -462,13 +462,13 @@ struct Spec {
 #[derive(Debug)]
 struct Known {
     sentence: String,
-    /// The check as the test names it: `MF:20 accepted`, `MF:19 flagged`, `FLAG"ANS85" flagged`,
+    /// The check as the test names it: `MF:LEVEL-20 accepted`, `MF:LEVEL-19 flagged`, `FLAG"ANS85" flagged`,
     /// `FLAG"ISO2002" not flagged`. Several levels with one outcome and one why are written
-    /// with commas: `MF:16,MF:17 flagged`.
+    /// with commas: `MF:LEVEL-16,MF:LEVEL-17 flagged`.
     what: String,
     /// Why a level does not take what the diagram draws (a check `accepted`), or does not report
     /// what other versions draw (a check `flagged`), where that is no gap of the grammar: written
-    /// after the check, as `MF:20 accepted (with OSVS)` or `MF:19 flagged (sourced)`. `None`: a gap.
+    /// after the check, as `MF:LEVEL-20 accepted (with OSVS)` or `MF:LEVEL-19 flagged (sourced)`. `None`: a gap.
     exception: Option<Exception>,
 }
 
@@ -524,8 +524,8 @@ fn parse_spec(file: &Path, book: &'static Book) -> Spec {
             let sentence = parts.next().unwrap().to_string();
             let what = parts.next().unwrap_or_else(|| panic!("{name}: known needs `sentence | what | why`")).to_string();
             assert!(parts.next().is_some_and(|w| !w.is_empty()), "{name}: known needs a reason: {k}");
-            // `MF:20 accepted (with OSVS)`, `MF:19 accepted (slip)`: why the level does not take it;
-            // `MF:19 flagged (sourced)`, `MF:19 flagged (elsewhere)`: why it does not report it.
+            // `MF:LEVEL-20 accepted (with OSVS)`, `MF:LEVEL-19 accepted (slip)`: why the level does not take it;
+            // `MF:LEVEL-19 flagged (sourced)`, `MF:LEVEL-19 flagged (elsewhere)`: why it does not report it.
             let (what, exception) = match what.split_once(" (") {
                 Some((check, rest)) => {
                     let class = rest.strip_suffix(')').unwrap_or_else(|| panic!("{name}: no ) after the exception: {k}"));
@@ -1840,7 +1840,7 @@ fn levels(spec: &Spec) -> Vec<&'static str> {
 /// syntax of 11.0 away, so what a picture of 12.0 leaves out is no syntax to report there. 11.0 has to
 /// report what 12.0 added.
 fn goes_on_from(level: &str) -> Option<&'static str> {
-    (level == "MF").then_some("MF:11.0")
+    (level == "MF").then_some("MF:VC-11.0")
 }
 
 /// [`levels`], where a variable has its name.
@@ -1949,9 +1949,9 @@ struct Reading {
 }
 
 const READINGS: &[Reading] = &[
-    Reading { table: "mf-ne30-ja-reading.tsv", spec: 0, verdict: 2, against: &["3.0"], dialect: "MF:NE3.0", same: (298, 2170), without: NO_FUNCTIONS },
-    Reading { table: "mf-ne40-ja-reading.tsv", spec: 0, verdict: 2, against: &["4.0", "3.0"], dialect: "MF:NE4.0", same: (329, 1924), without: &[] },
-    Reading { table: "mf-sx40sp1-reading.tsv", spec: 1, verdict: 3, against: &[], dialect: "MF:SX4.0SP1", same: (402, 2993), without: &[] },
+    Reading { table: "mf-ne30-ja-reading.tsv", spec: 0, verdict: 2, against: &["3.0"], dialect: "MF:NE-3.0", same: (298, 2170), without: NO_FUNCTIONS },
+    Reading { table: "mf-ne40-ja-reading.tsv", spec: 0, verdict: 2, against: &["4.0", "3.0"], dialect: "MF:NE-4.0", same: (329, 1924), without: &[] },
+    Reading { table: "mf-sx40sp1-reading.tsv", spec: 1, verdict: 3, against: &[], dialect: "MF:SX-4.0-SP1", same: (402, 2993), without: &[] },
 ];
 
 /// The repository-entry of Net Express 3.0 has no function-specifier (p. 132 of its Japanese book).

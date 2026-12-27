@@ -16,15 +16,15 @@
 
 3.0 之前的语言参考。它们的语法图都是 GIF 图片、扫描件或 PDF 中的绘图，不是 3.0 以后的文本形式；2.1 到 2.3 Update 2 的图已转写（每个家族都列出它们、为它们另有规格，或写有 `before:`；见下文）；其余的只转写了级别 12 的九张图（[下文](#级别-12-的图)）：
 
-- `MF:1`：LEVEL II COBOL，语言参考有两份扫描件（`level-ii-cobol/`：1984 年 2 月，1985 年 5 月）。图中的 OCR 文本是乱的。
-- `MF:2` 到 `MF:9`：这里没有语言参考，查过的档案中也没有（见 `reference/` 的 README），T0435 用浏览器的搜索也没有找到（[证据](../../evidence/README.md#browser-search-t0435)）。只有级别 1 到 10 的保留字，来自 HP MPE/iX 5.0 重印的 COBOL for UNIX 语言参考（`cobol-for-unix-hp-mpeix-5.0/`，只有几页）。
-- `MF:OC4.1`（级别 10）：`object-cobol-4.1/` 有语言参考各章（37 页），520 张图中有 210 张；`object-cobol-developer-suite-4.1.40/` 27 页，521 张中有 134 张；`object-cobol-4.1.20-unix/` 18 页，315 张中有 1 张；`object-cobol-developer-suite-4.2/` 7 页。
-- `MF:NE3.0`、`MF:NE3.1`、`MF:SX2.0`、`MF:SX2.2`（级别 11）：`net-express-3.0/` 27 页，525 张图都没有；`net-express-3.1/` 28 页，389 张中有 50 张；`server-express-2.0/` 28 页，390 张中有 68 张；`server-express-2.2-sp1/` 27 页，389 张都没有；`server-express-2.2-ja/` 完整的语言参考（118 页，544 张图）；`net-express-3.0-ja/` 日文 Net Express 3.0 J 的完整语言参考及其补充主题（678 页和 171 页的 PDF，语法图画在其中；其文本没有 Unicode 映射，因此按页面阅读），尚未转写（T0438）。amc 上 Server Express 2.0 J 的语言参考与 `server-express-2.2-ja/` 字节相同，因此没有新的图（[证据](../../evidence/README.md#browser-search-t0435)）。
-- `MF:NE4.0`、`MF:NE5.0`、`MF:NE5.1`、`MF:SX4.0SP1`、`MF:SX4.0SP2`、`MF:SX5.0`（级别 12）：`net-express-4.0/` 26 页，378 张图中有 3 张；`net-express-4.0-ja/bklr.pdf` 日文 Net Express 4.0 J 的完整语言参考（741 页，2003 年 5 月，含语法图；文本同 3.0 J），尚未转写（T0438）；`net-express-5.0/` 418 页，图不在；`net-express-5.0-ja/lrpubb.pdf`（日文，222 页）；`net-express-5.1-wp1/` 完整的语言参考（832 页，图是指向 Rocket 网站的链接）；`server-express-4.0-sp1/` 完整的语言参考（395 页），页面引用的语法图都在；`server-express-4.0-sp1-ja/` 日文的完整版本（119 页，432 张图，缺 9 张）；`server-express-4.0-sp2/` 有英文和日文（`classic/lr…`）；`server-express-5.0/` 406 页，454 张图中有 3 张；`server-express-5.0-ja/` 和 `server-express-5.1-ja/` 是日文的完整版本（各 287 页、512 张图）；`server-express-5.1-wp2/` 完整的语言参考（832 页，图是链接）。
-- `MF:SX1.0`（这里的资料都没说它的级别）：`server-express-1.0/` 有 22 页语言参考，340 张图都没有。Server Express 2.0.11 SP1：27 页，389 张中有 112 张。
-- `MF:13` 到 `MF:15`：这里没有语言参考，查过的档案中也没有，T0435 用浏览器的搜索也没有找到（[证据](../../evidence/README.md#browser-search-t0435)）。
-- `MF:2.1`、`MF:2.2`、`MF:2.2U1`、`MF:2.2U2`、`MF:2.3`（级别 16 到 18）：日文的完整语言参考（436、436、428、425、425 页），以及英文的 Enterprise Developer 2.1（886 个文件）。3.0 的 592 个语法图规格中，有 267 个在五个版本中的图片字节与 3.0 完全相同，16 个是另一张图，其余的在 2.x 没有的页面上，或者 2.x 页面引用了但没有的图。
-- `MF:2.3U1`、`MF:2.3U2`（级别 18；`MF:18` 代表 2.3U2）：Enterprise Developer 2.3 Update 1 和 2 以及 Visual COBOL 2.3 Update 2 的日文语言参考（456、457、464 页；`enterprise-developer-2.3-u1-ja`、`enterprise-developer-2.3-u2-ja`、`visual-cobol-2.3-u2-ja`，[证据](../../evidence/micro-focus.md)）。多数页面显示 2.3 的图，部分显示 3.0 的图，由 3.0 的规格写明；语法需要区分时，其标记写明产品，如 `MF<2.3U1`（[strict-mode.md](strict-mode.md#micro-focus-2x)）。
+- `MF:LEVEL-1`：LEVEL II COBOL，语言参考有两份扫描件（`level-ii-cobol/`：1984 年 2 月，1985 年 5 月）。图中的 OCR 文本是乱的。
+- `MF:LEVEL-2` 到 `MF:LEVEL-9`：这里没有语言参考，查过的档案中也没有（见 `reference/` 的 README），T0435 用浏览器的搜索也没有找到（[证据](../../evidence/README.md#browser-search-t0435)）。只有级别 1 到 10 的保留字，来自 HP MPE/iX 5.0 重印的 COBOL for UNIX 语言参考（`cobol-for-unix-hp-mpeix-5.0/`，只有几页）。
+- `MF:OC-4.1`（级别 10）：`object-cobol-4.1/` 有语言参考各章（37 页），520 张图中有 210 张；`object-cobol-developer-suite-4.1.40/` 27 页，521 张中有 134 张；`object-cobol-4.1.20-unix/` 18 页，315 张中有 1 张；`object-cobol-developer-suite-4.2/` 7 页。
+- `MF:NE-3.0`、`MF:NE-3.1`、`MF:SX-2.0`、`MF:SX-2.2`（级别 11）：`net-express-3.0/` 27 页，525 张图都没有；`net-express-3.1/` 28 页，389 张中有 50 张；`server-express-2.0/` 28 页，390 张中有 68 张；`server-express-2.2-sp1/` 27 页，389 张都没有；`server-express-2.2-ja/` 完整的语言参考（118 页，544 张图）；`net-express-3.0-ja/` 日文 Net Express 3.0 J 的完整语言参考及其补充主题（678 页和 171 页的 PDF，语法图画在其中；其文本没有 Unicode 映射，因此按页面阅读），尚未转写（T0438）。amc 上 Server Express 2.0 J 的语言参考与 `server-express-2.2-ja/` 字节相同，因此没有新的图（[证据](../../evidence/README.md#browser-search-t0435)）。
+- `MF:NE-4.0`、`MF:NE-5.0`、`MF:NE-5.1`、`MF:SX-4.0-SP1`、`MF:SX-4.0-SP2`、`MF:SX-5.0`（级别 12）：`net-express-4.0/` 26 页，378 张图中有 3 张；`net-express-4.0-ja/bklr.pdf` 日文 Net Express 4.0 J 的完整语言参考（741 页，2003 年 5 月，含语法图；文本同 3.0 J），尚未转写（T0438）；`net-express-5.0/` 418 页，图不在；`net-express-5.0-ja/lrpubb.pdf`（日文，222 页）；`net-express-5.1-wp1/` 完整的语言参考（832 页，图是指向 Rocket 网站的链接）；`server-express-4.0-sp1/` 完整的语言参考（395 页），页面引用的语法图都在；`server-express-4.0-sp1-ja/` 日文的完整版本（119 页，432 张图，缺 9 张）；`server-express-4.0-sp2/` 有英文和日文（`classic/lr…`）；`server-express-5.0/` 406 页，454 张图中有 3 张；`server-express-5.0-ja/` 和 `server-express-5.1-ja/` 是日文的完整版本（各 287 页、512 张图）；`server-express-5.1-wp2/` 完整的语言参考（832 页，图是链接）。
+- `MF:SX-1.0`（这里的资料都没说它的级别）：`server-express-1.0/` 有 22 页语言参考，340 张图都没有。Server Express 2.0.11 SP1：27 页，389 张中有 112 张。
+- `MF:LEVEL-13` 到 `MF:LEVEL-15`：这里没有语言参考，查过的档案中也没有，T0435 用浏览器的搜索也没有找到（[证据](../../evidence/README.md#browser-search-t0435)）。
+- `MF:VC-2.1`、`MF:VC-2.2`、`MF:VC-2.2-U1`、`MF:VC-2.2-U2`、`MF:VC-2.3`（级别 16 到 18）：日文的完整语言参考（436、436、428、425、425 页），以及英文的 Enterprise Developer 2.1（886 个文件）。3.0 的 592 个语法图规格中，有 267 个在五个版本中的图片字节与 3.0 完全相同，16 个是另一张图，其余的在 2.x 没有的页面上，或者 2.x 页面引用了但没有的图。
+- `MF:VC-2.3-U1`、`MF:VC-2.3-U2`（级别 18；`MF:LEVEL-18` 代表 VC-2.3-U2）：Enterprise Developer 2.3 Update 1 和 2 以及 Visual COBOL 2.3 Update 2 的日文语言参考（456、457、464 页；`enterprise-developer-2.3-u1-ja`、`enterprise-developer-2.3-u2-ja`、`visual-cobol-2.3-u2-ja`，[证据](../../evidence/micro-focus.md)）。多数页面显示 2.3 的图，部分显示 3.0 的图，由 3.0 的规格写明；语法需要区分时，其标记写明产品，如 `MF<VC-2.3-U1`（[strict-mode.md](strict-mode.md#micro-focus-2x)）。
 
 所以 2.1 之前的 Syntax 格子仍为 ◐（“部分”），所有级别的严格模式也仍为 ◐。2.1 到 2.3 Update 2 的每张图都已与规格对照，其句子与之后的版本一样计入覆盖率；2.3 有一张网站不提供的图（GUID-F6C97724）。
 
@@ -367,9 +367,9 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 
 | 书 | 版本 | 图相同的规格 | 句子 |
 | --- | --- | --- | --- |
-| Net Express 3.0 J | `MF:NE3.0` | 298 | 2170 |
-| Net Express 4.0 J | `MF:NE4.0` | 329 | 1924 |
-| Server Express 4.0 SP1 | `MF:SX4.0SP1` | 402 | 2993 |
+| Net Express 3.0 J | `MF:NE-3.0` | 298 | 2170 |
+| Net Express 4.0 J | `MF:NE-4.0` | 329 | 1924 |
+| Server Express 4.0 SP1 | `MF:SX-4.0-SP1` | 402 | 2993 |
 
 - 不计入的句子：页面规则拒绝的，以及需要 `OSVS` 等指令的。
 - 阅读结果是 `crates/cobaltite-parser/tests/diagrams` 中的表 `mf-ne30-ja-reading.tsv`、`mf-ne40-ja-reading.tsv` 和 `mf-sx40sp1-reading.tsv`。
@@ -389,7 +389,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 | Visual COBOL R4（级别 16） | `XML PARSE` 的 `ENCODING` 和 `VALIDATING`（同一测试） |
 | 5.0（级别 20） | 级别 78 中的 `SIZE OF`、数值的 `LENGTH OF`、括号、`EXCLUSIVE OR` 和 `NOT`（测试 `micro_focus_level_78_expressions_from_5_0_hrlhlhpdf40r`） |
 
-- `MF:SX2.0` 代表 Server Express 2.0 及其服务包，所以接受 2.0.11 SP1 带来的语法。
+- `MF:SX-2.0` 代表 Server Express 2.0 及其服务包，所以接受 2.0.11 SP1 带来的语法。
 - 托管语法的起始版本，取第一张在指令 `NET` 一列中列有该字的保留字表（lhares01）。`PROPERTY-ID`、`ITERATOR-ID` 和子句 `ATTRIBUTE` 不在级别 12 的这一列中：从第一个有这一列的产品起接受，那是可能的最早产品。
 
 - 级别 11 只在指令 `ISO2000` 下保留 `FLOAT-SHORT`、`FLOAT-LONG` 和 `REPOSITORY`（`lrares`），所以定义了同名数据项的程序仍把它们当作名称。
@@ -456,7 +456,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 - 级别 19（3.0，第 68 页）起：`AS IF`，失败时给出 null 的转换，GUID-CF8F85BD 的 cast-expression 的正文提到它，图中没有。
 - 级别 20（5.0，第 57 页）起：ISO 2002 的条件编译 `>>DEFINE`、`>>IF`、`>>ELSE`、`>>END-IF`、`>>EVALUATE`、`>>WHEN` 和 `>>END-EVALUATE`（3.0 和 4.0 没有 GUID-2C559AC9）。
   - 级别 11 和 12 接受其中除 `>>DEFINE` 以外的全部指令，以及 `>>REPOSITORY UPDATE`，因为这两个级别较旧的手册写有它们：Net Express 3.0 到 4.0 和 Server Express 1.0 到 4.0 的 `lrcomp`，Server Express 4.0 SP1 的 lhcomp04、lhcomp09 和 lhcomp0b，以及日文版 4.0 SP2。
-  - `MF:NE5.0` 和 `MF:SX5.0` 报告它们，因为这两个产品的手册没有它们。Net Express 5.1 的手册也没有，但 `MF:NE5.1` 与 `MF:12` 是同一个版本，所以接受。
+  - `MF:NE-5.0` 和 `MF:SX-5.0` 报告它们，因为这两个产品的手册没有它们。Net Express 5.1 的手册也没有，但 `MF:NE-5.1` 与 `MF:LEVEL-12` 是同一个版本，所以接受。
 - 级别 22 起，由 8.0（第 41 页）带来的：`JSON GENERATE` 和 `JSON PARSE` 的 `NAME` 中的 `OMITTED`；`SUPPRESS` 的 `WHEN` 短语和 `CONVERTING`（8.0 的 GUID-EA039140、GUID-B0078DBA 最先画出它们）；JVM COBOL 的 `NAME OF` 表达式（从这个级别起先于被另一个名字限定的名字尝试：`NAME OF TYPE ...`、`NAME OF` 成员）。
 - 级别 22 起，由 9.0（第 37 页）带来的：带参数的节、对它们的 `PERFORM` 和作为函数调用的节，以及指令 `>>JAVA-CALLABLE` 和 `>>JAVA-SHAREABLE`。
 - 级别 23（10.0，第 32 页）起：

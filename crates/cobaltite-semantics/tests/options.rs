@@ -104,7 +104,7 @@ fn rejected_directive_of_cobol_dir_hhbuchcomp09() {
         let rules = Rules::of(Dialect::MicroFocus).with_syntax(syntax);
         analyze(&results.tree.unwrap(), Options { directives, rules, ..Options::of(Dialect::MicroFocus) })
     };
-    let m = at("MF:2.3");
+    let m = at("MF:VC-2.3");
     let _ = std::fs::remove_dir_all(&folder);
     let p = &m.programs[0];
     assert_eq!(size(p, "B"), 2);
@@ -114,7 +114,7 @@ fn rejected_directive_of_cobol_dir_hhbuchcomp09() {
     assert!(told(p).is_empty(), "{:?}", told(p));
     std::fs::create_dir_all(&folder).unwrap();
     std::fs::write(folder.join("cobol.dir"), "ALPHALITCONT IBMCOMP\n").unwrap();
-    let m = at("MF:3.0");
+    let m = at("MF:VC-3.0");
     let _ = std::fs::remove_dir_all(&folder);
     let p = &m.programs[0];
     assert!(p.issues.iter().all(|i| i.id != remarks::COBOL_DIR_REJECTED), "{:?}", p.issues);
@@ -165,14 +165,14 @@ fn intlevel_in_set_hrcdrhcdir3t() {
     };
     let remarks = |m: &Model| m.programs[0].issues.iter().filter(|i| i.id == remarks::NOT_IN_SET).map(|i| (i.certainty, i.text.clone())).collect::<Vec<_>>();
     for directive in ["INTLEVEL\"2\"", "NOINTLEVEL"] {
-        let m = at("MF:2.1", directive);
+        let m = at("MF:VC-2.1", directive);
         let found = remarks(&m);
         assert!(found.len() == 1 && found[0].0 == Certainty::Remark, "{:?}", m.programs[0].issues);
         assert!(found[0].1.starts_with(&format!("the directive {directive} in the source is taken here, but its page does not let it be in $SET (HRCDRHCDIR3T")), "{found:?}");
         assert!(told(&m.programs[0]).is_empty(), "{:?}", told(&m.programs[0]));
-        assert!(remarks(&at("MF:2.3", directive)).is_empty());
+        assert!(remarks(&at("MF:VC-2.3", directive)).is_empty());
     }
-    let m = at("MF:2.1", "INTLEVEL\"4\"");
+    let m = at("MF:VC-2.1", "INTLEVEL\"4\"");
     assert!(remarks(&m).is_empty());
     assert!(told(&m.programs[0]).iter().any(|(_, t)| t.starts_with("not supported: the option INTLEVEL\"4\", in the source, as its page does not let it be in $SET")), "{:?}", told(&m.programs[0]));
 }
@@ -188,7 +188,7 @@ fn arithmetic_in_set_cyadir_hrcdrhcdir1a() {
         analyze(&results.tree.unwrap(), Options { rules: Rules::of(Dialect::MicroFocus).with_syntax(syntax), ..Options::of(Dialect::MicroFocus) })
     };
     let remarks = |m: &Model| m.programs[0].issues.iter().filter(|i| i.id == remarks::NOT_IN_SET).map(|i| (i.certainty, i.text.clone())).collect::<Vec<_>>();
-    for syntax in ["MF:OC4.1", "MF:SX4.0SP2", "MF:2.2"] {
+    for syntax in ["MF:OC-4.1", "MF:SX-4.0-SP2", "MF:VC-2.2"] {
         let m = at(syntax, "ARITHMETIC\"MF\"");
         let found = remarks(&m);
         assert!(found.len() == 1 && found[0].0 == Certainty::Remark, "{syntax}: {:?}", m.programs[0].issues);
@@ -198,7 +198,7 @@ fn arithmetic_in_set_cyadir_hrcdrhcdir1a() {
         assert!(remarks(&m).is_empty(), "{syntax}");
         assert!(told(&m.programs[0]).iter().any(|(_, t)| t.starts_with("not supported: the option ARITHMETIC\"OSVS\", in the source, as its page does not let it be in $SET")), "{syntax}: {:?}", told(&m.programs[0]));
     }
-    assert!(remarks(&at("MF:2.3", "ARITHMETIC\"MF\"")).is_empty());
+    assert!(remarks(&at("MF:VC-2.3", "ARITHMETIC\"MF\"")).is_empty());
 }
 
 /// ASSIGN TO a word which the program neither declares nor has elsewhere: the name of the file by HRCDRHCDIR1D of 2.3 Update 1,
@@ -216,10 +216,10 @@ fn a_word_which_only_assign_has_is_prt004_hrcdrhcdir1d() {
         m.programs[0].issues.iter().filter(|i| i.id == remarks::ASSIGNED_WORD).map(|i| (i.certainty, i.text.clone())).collect::<Vec<_>>()
     };
     for (syntax, page) in [
-        ("MF:2.3U1", "Enterprise Developer 2.3 Update 1"),
-        ("MF:2.3U2", "Visual COBOL and Enterprise Developer 2.3 Update 2"),
-        ("MF:18", "Visual COBOL and Enterprise Developer 2.3 Update 2"),
-        ("MF:6.0", "Visual COBOL and Enterprise Developer 6.0"),
+        ("MF:VC-2.3-U1", "Enterprise Developer 2.3 Update 1"),
+        ("MF:VC-2.3-U2", "Visual COBOL and Enterprise Developer 2.3 Update 2"),
+        ("MF:LEVEL-18", "Visual COBOL and Enterprise Developer 2.3 Update 2"),
+        ("MF:VC-6.0", "Visual COBOL and Enterprise Developer 6.0"),
     ] {
         for to in ["LISTING", "PRINTER LISTING"] {
             let found = remarks(syntax, to, "FD", "CONTINUE");
@@ -230,7 +230,7 @@ fn a_word_which_only_assign_has_is_prt004_hrcdrhcdir1d() {
             assert!(remarks(syntax, to, description, statement).is_empty(), "{syntax} {to} {description} {statement}");
         }
     }
-    for syntax in ["MF", "MF:2.3", "MF:3.0", "MF:5.0", "MF:7.0", "MF:21", "MF:12.0"] {
+    for syntax in ["MF", "MF:VC-2.3", "MF:VC-3.0", "MF:VC-5.0", "MF:VC-7.0", "MF:LEVEL-21", "MF:VC-12.0"] {
         assert!(remarks(syntax, "LISTING", "FD", "CONTINUE").is_empty(), "{syntax}");
     }
 }

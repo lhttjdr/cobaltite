@@ -167,12 +167,12 @@ fn showing_rules() {
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
-/// `--dialect MF:2.3U2` without --rules, and `dialect = "MF:2.3U2"` in cobaltite.toml (T0415): a version has the
+/// `--dialect MF:VC-2.3-U2` without --rules, and `dialect = "MF:VC-2.3-U2"` in cobaltite.toml (T0415): a version has the
 /// storage rules of its dialect where they are known to hold there (cobaltite_rules::STORAGE_CHECKED): the
 /// storage pages of Micro Focus 2.1 to 2.3 Update 2 say what MF.toml says (HRCDRHCDIR61, HRCDRHCDIR1T,
 /// HRCDRHCDIR83, HRLHLHPDF40N, HRLHLHPDF40Q, HRLHLHCLANU935, HRLHLHCLANU933, HRCDRHCDIR4N, HRLHLHEDBC0O);
 /// IBM.toml is of 6.4. layout,
-/// rules, check and run take those, with --json too, as with --dialect MF. Other versions (MF:SX4.0SP2,
+/// rules, check and run take those, with --json too, as with --dialect MF. Other versions (MF:SX-4.0-SP2,
 /// IBM:6.2), and dialects without storage rules, are refused by layout, run and rules before anything is read,
 /// on the command line and through a project alike, with the setting which gives them; check goes on.
 #[test]
@@ -207,7 +207,7 @@ fn dialect_with_a_version_has_its_storage_rules() {
         let line = out.lines().find(|l| l.split_whitespace().any(|w| w == "A")).unwrap_or_else(|| panic!("{out}"));
         line.split_whitespace().filter_map(|w| w.parse::<u64>().ok()).nth(1)
     };
-    for dialect in ["MF:2.3U2", "MF:18", "MF:2.1", "MF:2.3U1", "IBM:6.4"] {
+    for dialect in ["MF:VC-2.3-U2", "MF:LEVEL-18", "MF:VC-2.1", "MF:VC-2.3-U1", "IBM:6.4"] {
         let plain = dialect.split(':').next().unwrap();
         // layout: the storage rules of the dialect, 2 bytes for PIC 9(3) COMP in both.
         let (out, error, code) = cobaltite(&["layout", "--dialect", dialect, "P.cbl"]);
@@ -235,13 +235,13 @@ fn dialect_with_a_version_has_its_storage_rules() {
     assert!(code == Some(0) && !has_storage_warning(&check), "{check}");
 
     // layout does not take --project at all, so it lays out nothing by the settings of a project.
-    std::fs::write(folder.join("cobaltite.toml"), "[source]\ndialect = \"MF:SX4.0SP2\"\n").unwrap();
+    std::fs::write(folder.join("cobaltite.toml"), "[source]\ndialect = \"MF:SX-4.0-SP2\"\n").unwrap();
     let (out, error, code) = cobaltite(&["layout", "--project", ".", "P.cbl"]);
     assert_eq!((out.as_str(), code), ("", Some(2)), "{error}");
     assert!(error.starts_with("--project is only for check,"), "{error}");
 
     // The same from cobaltite.toml.
-    std::fs::write(folder.join("cobaltite.toml"), "[source]\ndialect = \"MF:2.3U2\" # production\n").unwrap();
+    std::fs::write(folder.join("cobaltite.toml"), "[source]\ndialect = \"MF:VC-2.3-U2\" # production\n").unwrap();
     let (check, code) = json(&["check", "--json", "--project", ".", "P.cbl"]);
     assert_eq!((code, &check["summary"]["errors"]), (Some(0), &serde_json::json!(0)), "{check}");
     let (run, code) = json(&["run", "--json", "--project", ".", "P.cbl"]);
@@ -253,7 +253,7 @@ fn dialect_with_a_version_has_its_storage_rules() {
     assert!(error.contains("line 3: unknown version in dialect = \"MF:2.4\""), "{error}");
     // A version where the storage rules are not known: run refuses it before anything is read or run, with dialect
     // and syntax alike; check goes on.
-    for toml in ["[source]\ndialect = \"MF:SX4.0SP2\"\n", "[source]\ndialect = \"mf\"\nsyntax = \"MF:12\"\n", "[source]\ndialect = \"IBM:6.2\"\n"] {
+    for toml in ["[source]\ndialect = \"MF:SX-4.0-SP2\"\n", "[source]\ndialect = \"mf\"\nsyntax = \"MF:LEVEL-12\"\n", "[source]\ndialect = \"IBM:6.2\"\n"] {
         std::fs::write(folder.join("cobaltite.toml"), toml).unwrap();
         let (out, error, code) = cobaltite(&["run", "--project", ".", "P.cbl"]);
         assert_eq!((out.as_str(), code), ("", Some(2)), "{toml}: {error}");
@@ -263,7 +263,7 @@ fn dialect_with_a_version_has_its_storage_rules() {
         assert!(has_storage_warning(&check), "{toml}: {check}");
     }
     // With rules the project gives them.
-    std::fs::write(folder.join("cobaltite.toml"), "[source]\ndialect = \"MF:SX4.0SP2\"\nrules = [\"MF\"]\n").unwrap();
+    std::fs::write(folder.join("cobaltite.toml"), "[source]\ndialect = \"MF:SX-4.0-SP2\"\nrules = [\"MF\"]\n").unwrap();
     let (out, error, code) = cobaltite(&["run", "--project", ".", "P.cbl"]);
     assert_eq!((code, out.trim()), (Some(0), "251"), "{error}");
     std::fs::remove_file(folder.join("cobaltite.toml")).unwrap();
@@ -271,16 +271,16 @@ fn dialect_with_a_version_has_its_storage_rules() {
     // Without storage rules: refused before anything is read or run, naming --rules.
     // A version where they are not known to hold: refused alike, naming the versions where they are; check goes on
     // with those of the dialect, as before.
-    for (command, dialect) in [("layout", "MF:SX4.0SP2"), ("run", "IBM:6.2"), ("rules", "MF:3.0"), ("run", "MF:12"), ("layout", "FUJITSU:12")] {
+    for (command, dialect) in [("layout", "MF:SX-4.0-SP2"), ("run", "IBM:6.2"), ("rules", "MF:VC-3.0"), ("run", "MF:LEVEL-12"), ("layout", "FUJITSU:12")] {
         let (out, error, code) = cobaltite(&[command, "--dialect", dialect, "P.cbl"]);
         assert_eq!((out.as_str(), code), ("", Some(2)), "{command} {dialect}: {error}");
-        assert!(error.contains(" are not known: give them with --rules") && error.contains("known to hold only at MF:2.1,"), "{command} {dialect}: {error}");
+        assert!(error.contains(" are not known: give them with --rules") && error.contains("known to hold only at MF:VC-2.1,"), "{command} {dialect}: {error}");
     }
     // check warns (check.dialect.storage-unchecked, uncertain), in the text and with --json.
-    let (check, code) = json(&["check", "--json", "--dialect", "MF:SX4.0SP2", "P.cbl"]);
+    let (check, code) = json(&["check", "--json", "--dialect", "MF:SX-4.0-SP2", "P.cbl"]);
     assert_eq!((code, &check["summary"]["errors"]), (Some(0), &serde_json::json!(0)), "{check}");
     assert!(has_storage_warning(&check), "{check}");
-    let (_, error, code) = cobaltite(&["check", "--dialect", "MF:SX4.0SP2", "P.cbl"]);
+    let (_, error, code) = cobaltite(&["check", "--dialect", "MF:SX-4.0-SP2", "P.cbl"]);
     assert_eq!(code, Some(0), "{error}");
     assert!(error.contains("P.cbl: warning: The storage rules of Micro Focus Server Express 4.0 SP2") && error.contains("check uses the built-in ones of the dialect"), "{error}");
     // A version of Fujitsu that was not checked: check takes the built-in rules of Fujitsu, not those of IBM, and warns.
@@ -319,11 +319,11 @@ fn unknown_version_in_a_rule_file() {
             .unwrap();
         (String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap(), out.status.code())
     };
-    for options in [&["--dialect", "MF"][..], &["--dialect", "MF:2.3U2"], &[]] {
+    for options in [&["--dialect", "MF"][..], &["--dialect", "MF:VC-2.3-U2"], &[]] {
         let (out, error, code) = run("MF:2.4", options);
         assert_eq!((out.as_str(), code), ("", Some(2)), "{options:?}: {error}");
         assert!(error.contains("our.toml, line 4: syntax is MF:2.4, but MF has no version \"2.4\": it has "), "{options:?}: {error}");
-        let (out, error, code) = run("mf:2.3u2", options);
+        let (out, error, code) = run("mf:vc-2.3-u2", options);
         assert_eq!((out.trim(), code), ("RUN", Some(0)), "{options:?}: {error}");
     }
     std::fs::remove_dir_all(&folder).unwrap();

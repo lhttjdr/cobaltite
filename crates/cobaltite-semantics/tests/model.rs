@@ -403,7 +403,7 @@ fn micro_focus_bit_items_hhpfchperf1k_hrlhlhpdf40v() {
     let data = "01 G. 05 A PIC 1(3) BIT. 05 B PIC 1(2) BIT SYNC. 05 C PIC X. 05 D PIC 1(9) BIT. 05 E GROUP-USAGE BIT. 10 F PIC 1(4). 10 H PIC 1(5).
         05 I. 10 J PIC 1 BIT. 05 K PIC X.";
     let expected = ["G 0+7", "A 0+1", "B 0+1", "C 1+1", "D 2+2", "E 3+2", "F 3+1", "H 3+2", "I 5+1", "J 5+1", "K 6+1"].map(String::from).to_vec();
-    for syntax in ["MF", "MF:14", "MF:2.1", "MF:2.3U2", "MF:11.0"] {
+    for syntax in ["MF", "MF:LEVEL-14", "MF:VC-2.1", "MF:VC-2.3-U2", "MF:VC-11.0"] {
         assert_eq!(at(syntax, data), (expected.clone(), vec![]), "{syntax}");
     }
     // Those of level 1 and 77 start at a byte.
@@ -504,7 +504,7 @@ fn micro_focus_bit_items_hhpfchperf1k_hrlhlhpdf40v() {
         assert_eq!((places[0].as_str(), issues.contains(&format!("Sure {why}"))), ("R ?", true), "{data}: {issues:?}");
     }
     // Before level 14 the books have no USAGE BIT.
-    for syntax in ["MF:12", "MF:13", "MF:SX4.0SP2"] {
+    for syntax in ["MF:LEVEL-12", "MF:LEVEL-13", "MF:SX-4.0-SP2"] {
         let (places, issues) = at(syntax, "01 A PIC 1(4) BIT.");
         assert_eq!((places, issues), (vec!["A ?".to_string()], vec!["Unsure the length of A is not known: the rules of MF do not tell the size of USAGE BIT".to_string()]), "{syntax}");
     }
@@ -700,12 +700,12 @@ fn micro_focus_long_binaries_hrlhlhclanu935_hrlhlhclanu943() {
         m.programs[0].items.iter().map(|i| format!("{} {}", i.name.as_deref().unwrap(), i.layout.map_or("?".to_string(), |l| format!("{}+{}", l.offset, l.size)))).collect()
     };
     let long = ["R 0+59", "A 0+9", "B 9+8", "C 17+16", "D 33+9", "E 42+16", "F 58+1"];
-    for syntax in ["MF:2.2U2", "MF:2.3", "MF:2.3U2", "MF:11.0"] {
+    for syntax in ["MF:VC-2.2-U2", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:VC-11.0"] {
         assert_eq!(at(syntax, &[]), long, "{syntax}");
     }
-    assert_eq!(at("MF:2.1", &["INTLEVEL\"4\""]), long);
+    assert_eq!(at("MF:VC-2.1", &["INTLEVEL\"4\""]), long);
     for outside in [&[][..], &["INTLEVEL\"2\""]] {
-        let found = at("MF:2.1", outside);
+        let found = at("MF:VC-2.1", outside);
         for item in ["A ?", "B ?", "C ?", "D ?", "E ?"] {
             assert!(found.iter().any(|f| f == item), "{outside:?}: {found:?}");
         }

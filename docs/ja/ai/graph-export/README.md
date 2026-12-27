@@ -398,7 +398,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
   - フィールドは MQOD バージョン 4 のすべてで、COBOL の宣言（q098100_）が与えるとおり前のフィールドの直後に置く（SYNCHRONIZED がないので埋め草バイトはない）：ObjectName は 12-59 バイト目。
   - ObjectRecPtr 以降のオフセットは POINTER の大きさによる。ページは一つの大きさを示さない（MQOD_CURRENT_LENGTH は「value differs by platform or version」、ポインタは 32 ビットのアプリケーションで 4 バイト、64 ビットで 8 バイト）。コピー集はこれらのフィールドを POINTER と宣言するので、プログラムの POINTER と同じ長さとする：方言 IBM では 4、Micro Focus の P64 では 8。MQCHARV（ObjectString、SelectionString、ResObjectString）は POINTER と 16 バイト（q094690_）。
   - 記憶域規則が POINTER の大きさを示さないとき（組み込みの規則はすべて示す。`storage.address` のない自前の規則ファイルだけが当たる）、POINTER を含む集団項目には長さがない。そのときその構造体のフィールドは、POINTER より前のものも含めて区別せず、実引数全体の辺だけがある。POINTER のない構造体（MQDMHO など）は区別する。
-  - 記憶域規則が分からないバージョン（MF:3.0 など。[記憶域規則が分からないとき](#記憶域規則が分からないとき)）では、方言の組み込みの規則、つまり 4 バイトの POINTER でフィールドを区別する。項目に `offset` はない。
+  - 記憶域規則が分からないバージョン（MF:VC-3.0 など。[記憶域規則が分からないとき](#記憶域規則が分からないとき)）では、方言の組み込みの規則、つまり 4 バイトの POINTER でフィールドを区別する。項目に `offset` はない。
   - プログラムはポインタのフィールドをバイト列として宣言できる（MQCHARV、q094690_、p. 238：`COPY CMQCHRVV REPLACING POINTER BY ==BINARY PIC S9(9)==`）。最初の POINTER からは、各ポインタ（または MQCHARV 全体）があるはずの位置にちょうど実引数の項目がある間だけフィールドを区別する。バイト列の長さが違うとき（P64 でのこの 4 バイトなど）は、最初のポインタ以降のフィールドを区別しない。
   - 方向は「Field details for MQOD」（q098105_）による：KnownDestCount、UnknownDestCount、InvalidDestCount、ResolvedQName、ResolvedQMgrName、ResObjectString、ResolvedType は output、ほかは input。そのうち 3 つはページが input とも output とも呼ばないので、方向は文面から推定した（pp. 451-452）：SelectionString（「If SelectionString is provided」）、ResObjectString（「will not be returned, but the length will be returned」）、ResolvedType（「the type of the resolved (base) object being opened」）。
   - output の MQCHARV（ResObjectString、MQSTS の ObjectString と SubName）は、呼び出し側が MQCHARV に記したバッファーに文字列を返す（q094690_、p. 240）。メンバーはそれぞれの `access` を持つ：VSPtr、VSOffset、VSBufSize（「must be initialised with the length of the buffer provided」）は `read`、VSLength は `write`、VSCCSID は `update`（呼び出し側の値を読むのか自分の値を返すのかをページは述べない）、MQCHARV 全体は `update`。したがって `MOVE 100 TO MQOD-RESOBJECTSTRING-VSBUFSIZE` は MQOPEN に届く。
@@ -426,10 +426,10 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 
 方言のそのバージョンの記憶域規則が分からないとき、グラフはオフセット、長さ、集団項目のサイズを書かず、各プログラムが理由を持つ。`cobaltite layout` と `run` はそのようなバージョンを拒否し、言語サーバーのホバーもそこではオフセットを示さない。
 
-- どのバージョンか：`cobaltite_rules::STORAGE_CHECKED` のうち読んでいないもの。たとえば `dialect = "MF:3.0"`。あるバージョンの規則はそのままほかに使えない：Micro Focus の 2.2 Update 1 までは `INTLEVEL"4"` がなければ COMP-X は 8 バイトまで、その後は 16 バイトまで（HRLHLHCLANU943）。`cobaltite.toml` の `rules` か別の方言が記憶域規則を与える（[dialect-versions.md](../../dialects/dialect-versions.md)）。
-- `Program`：`storage_unknown`。理由のテキストで、"The storage rules of ... are not known ... known to hold only at MF:2.1, MF:2.2, ..." のようになる。規則が分かるときは書かない。
+- どのバージョンか：`cobaltite_rules::STORAGE_CHECKED` のうち読んでいないもの。たとえば `dialect = "MF:VC-3.0"`。あるバージョンの規則はそのままほかに使えない：Micro Focus の 2.2 Update 1 までは `INTLEVEL"4"` がなければ COMP-X は 8 バイトまで、その後は 16 バイトまで（HRLHLHCLANU943）。`cobaltite.toml` の `rules` か別の方言が記憶域規則を与える（[dialect-versions.md](../../dialects/dialect-versions.md)）。
+- `Program`：`storage_unknown`。理由のテキストで、"The storage rules of ... are not known ... known to hold only at MF:VC-2.1, MF:VC-2.2, ..." のようになる。規則が分かるときは書かない。
 - `DataItem`：`offset`、`length`、`offset_varies`、`assumed` を持たず、代わりに `unknown: ["storage-rules"]` を持つ。名前、レベル、picture、usage、OCCURS、REDEFINES と辺は残る。
-- メソッドの ID：集団項目のパラメーターは `G<バイト数>` ではなく `G?`。MF:3.0 では `show(G?)`、MF:11.0 では `show(G5)`。
+- メソッドの ID：集団項目のパラメーターは `G<バイト数>` ではなく `G?`。MF:VC-3.0 では `show(G?)`、MF:VC-11.0 では `show(G5)`。
 - 集団項目のサイズだけが違う多重定義はこのとき同じシグネチャになり、ソースで二つ目のものは `show(G?)~2` になる（[プログラムの名前](#プログラムの名前)）。その ID はメソッドの順序に依存し、一つを動かすと二つが入れ替わる。これらの ID をキーにするインデクサーは、並べ替えの後にそのような ID を同じメソッドとみなさないこと。
 - 形式 14 はこのときから。形式 13 の基底層は拒否する。そのようなバージョンの単位にオフセットがあったため。
 

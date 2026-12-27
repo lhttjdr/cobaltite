@@ -216,7 +216,7 @@ not supported: CALL with AS or of a program prototype, which came with Net Expre
 not supported: the option PROTOTYPE"REQUIRED", as REQUIRED, OPTIONAL and the severity came with Visual COBOL and Enterprise Developer 6.0 (level 21): the pages of 2.1 to 5.0 have the level alone (HRCDRHCDIR7K)
 ```
 
-- 只有设置了版本才会出现。第一条在级别低于 12 时出现，例如 `dialect = "MF:10"` 或 `--dialect MF:10`；第二条在版本低于 6.0 时出现，例如 `dialect = "MF:2.3U2"` 或 `--dialect MF:2.3U2`。请设置所用编译器的版本。
+- 只有设置了版本才会出现。第一条在级别低于 12 时出现，例如 `dialect = "MF:LEVEL-10"` 或 `--dialect MF:LEVEL-10`；第二条在版本低于 6.0 时出现，例如 `dialect = "MF:VC-2.3-U2"` 或 `--dialect MF:VC-2.3-U2`。请设置所用编译器的版本。
 - 不带版本的 `dialect = "mf"` 或 `--dialect MF` 全部接受。
 - 如果版本是对的，说明您的编译器没有这个词：请去掉它。单独的 `PROTOTYPE"STRICT"` 在有该指令的每个版本中都接受。
 

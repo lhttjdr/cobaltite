@@ -291,7 +291,7 @@ guides; for GnuCOBOL that is the baseline, as for executing programs.
 - With `COPYSEARCH"RM"` COBCPY is not looked in: it looks only in the current folder, and `"RM-EXPANDED"` is "the same as RM" but adds COBCPY (GUID-FBE3DF53). With `"RM-EXPANDED"` the current folder comes first; where the copybook paths come against COBCPY that page does not tell, so a copybook which the two orders find in other files is refused.
 - `EXEC SQL INCLUDE` of OpenESQL looks as `COPY` does, COBCPY too (HRDBRHESQL0J). That of Pro\*COBOL does not look in COBCPY.
 
-**Micro Focus: a copybook whose name has a folder (`COPY "sub/book.cpy"`) is looked for only in that folder, from Object COBOL 4.1 on**, not in the copybook paths or COBCPY. Before it, with `MF:3.2` and the levels 1 to 9, these come after that folder.
+**Micro Focus: a copybook whose name has a folder (`COPY "sub/book.cpy"`) is looked for only in that folder, from Object COBOL 4.1 on**, not in the copybook paths or COBCPY. Before it, with `MF:COBOL-3.2` and the levels 1 to 9, these come after that folder.
 
 - 2.1 to 11.0, and `MF` without a version: every edition of "Copybook search order" (HHBUCHCOMP0D).
 - Object COBOL 4.1 and Server Express 1.0 to 5.0: the compiler "only looks for the file in the directory specified in the COPY filename", and COBCPY has no effect ("Search Sequence" and "COBCPY Environment Variable" of the chapter Compiler, cycomp). Net Express, whose pages here do not tell it, follows its neighbours, which agree.

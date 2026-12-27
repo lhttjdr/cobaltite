@@ -65,14 +65,14 @@ fn preservecase_default_until_2_3_hrcdrhcdirc9() {
     let plain = shown(at(&fixed("", data, xml), "MF"));
     assert!(plain.contains("<Grp>") && plain.contains("<Ac-No>x</Ac-No>"), "{plain}");
     let upper = plain.replace("Grp", "GRP").replace("Ac-No", "AC-NO");
-    for syntax in ["MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:16", "MF:17"] {
+    for syntax in ["MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:LEVEL-16", "MF:LEVEL-17"] {
         assert_eq!(shown(at(&fixed("", data, xml), syntax)), upper, "{syntax}");
         assert_eq!(shown(at(&fixed("PRESERVECASE", data, xml), syntax)), plain, "{syntax}");
         refused(at(&fixed("", "01 Fred PIC 9 PROPERTY.", "    DISPLAY Fred"), syntax), "not supported: PROPERTY with NOPRESERVECASE");
         let with = at(&fixed("PRESERVECASE", "01 Fred PIC 9 PROPERTY.", "    DISPLAY Fred"), syntax).err().unwrap_or_default();
         assert!(with.iter().all(|e| !e.contains("PROPERTY with NOPRESERVECASE")), "{syntax}: {with:?}");
     }
-    for syntax in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:3.0", "MF:11.0"] {
+    for syntax in ["MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:LEVEL-18", "MF:VC-3.0", "MF:VC-11.0"] {
         assert_eq!(shown(at(&fixed("", data, xml), syntax)), plain, "{syntax}");
         assert_eq!(shown(at(&fixed("NOPRESERVECASE", data, xml), syntax)), upper, "{syntax}");
     }
@@ -86,13 +86,13 @@ fn fastinit_default_from_3_0_guid_4addae29() {
     let data = "01 T.\n  05 TE OCCURS 3.\n    10 FILLER PIC X.\n    10 TX PIC X.\n01 TV REDEFINES T PIC X(6).";
     let procedure = "    MOVE 'abcdef' TO TV\n    INITIALIZE T\n    DISPLAY '[' TV ']'";
     let (fast, standard) = ("[a a a ]\n", "[a c e ]\n");
-    for syntax in ["MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:2.3U1", "MF:2.3U2", "MF:16", "MF:17", "MF:18", "MF:12"] {
+    for syntax in ["MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:LEVEL-16", "MF:LEVEL-17", "MF:LEVEL-18", "MF:LEVEL-12"] {
         assert_eq!(shown(at(&fixed("", data, procedure), syntax)), standard, "{syntax}");
     }
-    for syntax in ["MF:2.1", "MF:2.3", "MF:2.3U2", "MF:18"] {
+    for syntax in ["MF:VC-2.1", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:LEVEL-18"] {
         assert_eq!(shown(at(&fixed("FASTINIT", data, procedure), syntax)), fast, "{syntax}");
     }
-    for syntax in ["MF:3.0", "MF:4.0", "MF:19", "MF:5.0", "MF:11.0", "MF"] {
+    for syntax in ["MF:VC-3.0", "MF:VC-4.0", "MF:LEVEL-19", "MF:VC-5.0", "MF:VC-11.0", "MF"] {
         assert_eq!(shown(at(&fixed("", data, procedure), syntax)), fast, "{syntax}");
         assert_eq!(shown(at(&fixed("NOFASTINIT", data, procedure), syntax)), standard, "{syntax}");
     }
@@ -109,12 +109,12 @@ fn source_encoding_default_until_2_3_update_1_guid_8d8bb85b() {
         .map(|l| if l.starts_with('$') { format!("      {l}\n") } else { format!("       {l}\n") })
         .collect::<String>();
     let converts = "characters other than ASCII in alphanumeric literals when RUNTIME-ENCODING is not the encoding of the source";
-    for syntax in ["MF:2.1", "MF:2.2", "MF:2.2U2", "MF:2.3", "MF:2.3U1", "MF:16", "MF:17"] {
+    for syntax in ["MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:VC-2.3-U1", "MF:LEVEL-16", "MF:LEVEL-17"] {
         refused(at(&program("$SET RUNTIME-ENCODING\"ANSI\"\n"), syntax), converts);
         assert_eq!(shown(at(&program("$SET RUNTIME-ENCODING\"OEM\"\n"), syntax)), "é\n", "{syntax}");
         assert_eq!(shown(lowered(&program("$SET RUNTIME-ENCODING\"ANSI\"\n"), syntax, &["SOURCE-ENCODING\"ANSI\""], &[])), "é\n", "{syntax}");
     }
-    for syntax in ["MF:2.3U2", "MF:18", "MF:3.0", "MF"] {
+    for syntax in ["MF:VC-2.3-U2", "MF:LEVEL-18", "MF:VC-3.0", "MF"] {
         assert_eq!(shown(at(&program("$SET RUNTIME-ENCODING\"ANSI\"\n"), syntax)), "é\n", "{syntax}");
         refused(at(&program("$SET RUNTIME-ENCODING\"OEM\"\n"), syntax), converts);
     }
@@ -130,7 +130,7 @@ fn arithmetic_not_in_set_up_to_2_2_update_1_cyadir_hrcdrhcdir1a() {
     let data = "01 N PIC 9(3) VALUE 7.";
     let procedure = "    DISPLAY N";
     let page = "its page does not let it be in $SET (HRCDRHCDIR1A of Studio Enterprise Edition 6.0 SP1 and of Enterprise Developer 2.2 and 2.2 Update 1, rhcdir1a of REUZE Developer 6.0d, cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1)";
-    for syntax in ["MF:3.2", "MF:OC4.1", "MF:SX2.0", "MF:SX2.2", "MF:NE4.0", "MF:SX4.0SP2", "MF:SX5.0", "MF:NE5.1", "MF:14", "MF:15", "MF:2.2", "MF:2.2U1", "MF:16", "MF:17"] {
+    for syntax in ["MF:COBOL-3.2", "MF:OC-4.1", "MF:SX-2.0", "MF:SX-2.2", "MF:NE-4.0", "MF:SX-4.0-SP2", "MF:SX-5.0", "MF:NE-5.1", "MF:LEVEL-14", "MF:LEVEL-15", "MF:VC-2.2", "MF:VC-2.2-U1", "MF:LEVEL-16", "MF:LEVEL-17"] {
         for value in ["ARITHMETIC\"OSVS\"", "ARITHMETIC\"VSC2\""] {
             let not_in_set = format!("not supported: the option {value}, in the source, as {page}, and it changes how arithmetic expressions are evaluated: give it outside the source");
             refused(at(&fixed(value, data, procedure), syntax), &not_in_set);
@@ -138,7 +138,7 @@ fn arithmetic_not_in_set_up_to_2_2_update_1_cyadir_hrcdrhcdir1a() {
         }
         assert_eq!(shown(at(&fixed("ARITHMETIC\"MF\"", data, procedure), syntax)), "007\n", "{syntax}");
     }
-    for syntax in ["MF:2.1", "MF:2.2U2", "MF:2.3", "MF:2.3U2", "MF:18", "MF"] {
+    for syntax in ["MF:VC-2.1", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:LEVEL-18", "MF"] {
         for value in ["ARITHMETIC\"MF\"", "ARITHMETIC\"OSVS\""] {
             assert_eq!(shown(at(&fixed(value, data, procedure), syntax)), "007\n", "{syntax}");
         }
@@ -152,14 +152,14 @@ fn arithmetic_not_in_set_up_to_2_2_update_1_cyadir_hrcdrhcdir1a() {
 fn checkrefmod_of_2_3_is_udi008_guid_874f9c72() {
     let source = fixed("CHECKREFMOD", "01 X PIC X(3) VALUE 'abc'.", "    DISPLAY X(2:1)");
     let point = "(UDI008 unspecified.directives.checkrefmod-failure-2x, unknown: ";
-    for syntax in ["MF:2.2", "MF:2.3", "MF:17"] {
+    for syntax in ["MF:VC-2.2", "MF:VC-2.3", "MF:LEVEL-17"] {
         for levels in [&[][..], &["UDI008=unguaranteed"], &["unguaranteed"], &["measured"]] {
             let errors = lowered(&source, syntax, &[], levels).map(|_| ()).unwrap_err();
             let why = "not supported: the option CHECKREFMOD, as the page of CHECKREFMOD of 2.3 (GUID-874F9C72 of Enterprise Developer 2.3) turns on the check of the bounds of reference modification but does not tell what a failed check does";
             assert!(errors.iter().any(|e| e.contains(why) && e.contains(point) && e.contains("no level accepts it")), "{syntax} {levels:?}: {errors:?}");
         }
     }
-    for syntax in ["MF:2.3U1", "MF:18"] {
+    for syntax in ["MF:VC-2.3-U1", "MF:LEVEL-18"] {
         let errors = at(&source, syntax).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.contains("supported only for managed COBOL")) && errors.iter().all(|e| !e.contains("UDI008")), "{syntax}: {errors:?}");
     }
@@ -190,14 +190,14 @@ fn directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir90_hrcdrhcd
         ("MF", "FDCLEAR\"2\"", "UDI017", "whether the first OPEN is that of the file or of the run"),
         ("MF", "FDCLEAR\"3\"", "UDI018", "which files are print files"),
         ("MF", "RM\"BEEP\"", "UDI019", "whether it sets RM\"ANSI\" as well"),
-        ("MF:12", "CICSOPTIMIZE", "UDI020", "BLL cells of CICS"),
-        ("MF:12", "BADSIGNS", "UDI021", "what a sign which is not valid gives"),
-        ("MF:12", "CALLMCS", "UDI022", "how the program which it names is called"),
-        ("MF:12", "OBJLITE", "UDI023", "when CANCEL does not give the data its first values again"),
-        ("MF:12", "ISO2000", "UDI024", "which behaviours it changes"),
-        ("MF:12", "OLDSTRSUB", "UDI025", "each subscript is evaluated"),
-        ("MF:12", "SYSIN", "UDI026", "SYSIN and SYSOUT"),
-        ("MF:12", "EARLY-RELEASE", "UDI027", "which syntax it adds"),
+        ("MF:LEVEL-12", "CICSOPTIMIZE", "UDI020", "BLL cells of CICS"),
+        ("MF:LEVEL-12", "BADSIGNS", "UDI021", "what a sign which is not valid gives"),
+        ("MF:LEVEL-12", "CALLMCS", "UDI022", "how the program which it names is called"),
+        ("MF:LEVEL-12", "OBJLITE", "UDI023", "when CANCEL does not give the data its first values again"),
+        ("MF:LEVEL-12", "ISO2000", "UDI024", "which behaviours it changes"),
+        ("MF:LEVEL-12", "OLDSTRSUB", "UDI025", "each subscript is evaluated"),
+        ("MF:LEVEL-12", "SYSIN", "UDI026", "SYSIN and SYSOUT"),
+        ("MF:LEVEL-12", "EARLY-RELEASE", "UDI027", "which syntax it adds"),
         ("MF", "RM-FILE-ERRORS", "UDI028", "what it does without a number"),
         ("MF", "SORTTYPE\"SYNCSORT\"", "UDI029", "what differs from DFSORT"),
         ("MF", "INDD", "UDI030", "when the file is opened and closed"),
@@ -278,7 +278,7 @@ fn comp_unpacked_bytes_zms1742952256573_ldo1742952238637_bkcgcgrmdf() {
                      \x20   COMPUTE U = U * 10 + 3\n    DISPLAY U\n\
                      \x20   IF G(15:3) = X\"010203\" DISPLAY 'U AFTER' END-IF";
     let expected = "17\nS RM\nP RM\nU RM\n-729.74\nS AFTER\n-876.5433\nP AFTER\n123\nU AFTER\n";
-    for syntax in ["MF:2.3U2", "MF:18", "MF:4.0", "MF"] {
+    for syntax in ["MF:VC-2.3-U2", "MF:LEVEL-18", "MF:VC-4.0", "MF"] {
         assert_eq!(shown(at(&fixed("COMP\"UNPACKED\"", data, procedure), syntax)), expected, "{syntax}");
     }
     let length = "    MOVE LENGTH OF G TO L\n    DISPLAY L";

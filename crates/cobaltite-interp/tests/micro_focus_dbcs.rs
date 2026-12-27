@@ -283,18 +283,18 @@ fn dbspace_mixed_refusals_hrcdrhcdir2j() {
 }
 
 /// DBSPACE"MIXED" came with 2.3 Update 1: the page of DBSPACE of Enterprise Developer 2.3 has only DBSPACE and NODBSPACE,
-/// that of 2.3 Update 1 has MIXED (HRCDRHCDIR2J of ED23 and ED23U1). A program with it is refused under `MF:2.3` and
-/// before, and runs under `MF:2.3U1` and `MF:2.3U2`.
+/// that of 2.3 Update 1 has MIXED (HRCDRHCDIR2J of ED23 and ED23U1). A program with it is refused under `MF:VC-2.3` and
+/// before, and runs under `MF:VC-2.3-U1` and `MF:VC-2.3-U2`.
 #[test]
 fn dbspace_mixed_from_2_3_update_1_hrcdrhcdir2j() {
     let program = source("DBSPACE\"MIXED\"", "", "01 X PIC X(4).", "    MOVE X\"20208140\" TO X\n    IF X = SPACE DISPLAY \"S\" END-IF");
     let win = Some(Platform::Windows);
-    for syntax in ["MF:2.3", "MF:2.2U2", "MF:2.1"] {
+    for syntax in ["MF:VC-2.3", "MF:VC-2.2-U2", "MF:VC-2.1"] {
         let e = lowered_with(&program, win, Some(SJIS), true, Some(syntax)).unwrap_err();
         let why = "not supported: the option DBSPACE\"MIXED\", which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of DBSPACE of 2.3 (HRCDRHCDIR2J of Enterprise Developer 2.3)";
         assert!(e.iter().any(|e| e.contains(why)), "{syntax}: {e:?}");
     }
-    for syntax in ["MF:2.3U1", "MF:2.3U2"] {
+    for syntax in ["MF:VC-2.3-U1", "MF:VC-2.3-U2"] {
         let programs = lowered_with(&program, win, Some(SJIS), true, Some(syntax)).unwrap();
         let mut out = Vec::new();
         run(&programs, &mut out, &mut Vec::new()).unwrap();
@@ -312,7 +312,7 @@ fn dbcs_default_of_2_3_hrcdrhcdir2i() {
     let data = "01 N PIC N(2).";
     let moved = "    MOVE SPACES TO N\n    DISPLAY N";
     let win = Some(Platform::Windows);
-    for syntax in ["MF:2.3", "MF:2.3U1", "MF:2.3U2", "MF:4.0"] {
+    for syntax in ["MF:VC-2.3", "MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:VC-4.0"] {
         let e = lowered_with(&source("", "", data, moved), win, Some(SJIS), true, Some(syntax)).unwrap_err();
         let why = format!("the page of DBCS of {} gives NODBCS as the default on every platform (HRCDRHCDIR2I)", &syntax[3..]);
         assert!(e.iter().any(|e| e.contains(&why) && e.contains("give DBCS or NODBCS in the program") && e.contains("(UDI007 unspecified.directives.dbcs-default-2x")), "{syntax}: {e:?}");
@@ -321,20 +321,20 @@ fn dbcs_default_of_2_3_hrcdrhcdir2i() {
         run(&programs, &mut out, &mut Vec::new()).unwrap();
         assert_eq!(out, bytes(&[&SPACE, &SPACE, b"\n"]), "{syntax}");
     }
-    assert!(lowered_with(&source("", "", data, moved), win, Some(SJIS), true, Some("MF:5.0")).is_ok());
+    assert!(lowered_with(&source("", "", data, moved), win, Some(SJIS), true, Some("MF:VC-5.0")).is_ok());
     let unix = Some(Platform::Unix);
     for levels in [&["UDI007=unguaranteed"][..], &["unguaranteed"]] {
-        let programs = lowered_with_policy(&source("", "", data, moved), unix, Some(SJIS), true, Some("MF:2.3"), levels).unwrap();
+        let programs = lowered_with_policy(&source("", "", data, moved), unix, Some(SJIS), true, Some("MF:VC-2.3"), levels).unwrap();
         let notices: Vec<&str> = programs[0].unspecified_notices.iter().map(|n| n.code.as_str()).collect();
         assert_eq!(notices.iter().filter(|c| **c == "UDI007").count(), 1, "{levels:?}: {notices:?}");
         let mut out = Vec::new();
         run(&programs, &mut out, &mut Vec::new()).unwrap();
         assert_eq!(out, bytes(&[&SPACE, &SPACE, b"\n"]), "{levels:?}");
     }
-    let e = lowered_with_policy(&source("", "", data, moved), unix, Some(SJIS), true, Some("MF:2.3U2"), &["UDI007=measured"]).unwrap_err();
+    let e = lowered_with_policy(&source("", "", data, moved), unix, Some(SJIS), true, Some("MF:VC-2.3-U2"), &["UDI007=measured"]).unwrap_err();
     assert!(e.iter().any(|e| e.contains("UDI007") && e.contains("measured was asked, but no source may be measured for MF")), "{e:?}");
     // A program which uses no DBCS item does not reach the point, and gets no warning.
-    let programs = lowered_with_policy(&source("", "", "01 X PIC X.", "    DISPLAY X"), unix, Some(SJIS), true, Some("MF:2.3"), &["unguaranteed"]).unwrap();
+    let programs = lowered_with_policy(&source("", "", "01 X PIC X.", "    DISPLAY X"), unix, Some(SJIS), true, Some("MF:VC-2.3"), &["unguaranteed"]).unwrap();
     assert!(programs[0].unspecified_notices.iter().all(|n| n.code != "UDI007"));
 }
 
@@ -354,7 +354,7 @@ fn dbcs_default_on_unix_udi007_rhcdir2i_hrcdrhcdir2i_hrcdrhcdirb7() {
         out
     };
     let noticed = |programs: &[cobaltite_ir::Program]| programs[0].unspecified_notices.iter().filter(|n| n.code == "UDI007").count();
-    for syntax in [Some("MF:12"), Some("MF:SX4.0SP2"), Some("MF:14"), Some("MF:5.0"), Some("MF:11.0"), None] {
+    for syntax in [Some("MF:LEVEL-12"), Some("MF:SX-4.0-SP2"), Some("MF:LEVEL-14"), Some("MF:VC-5.0"), Some("MF:VC-11.0"), None] {
         for levels in [&[][..], &["UDI007=measured"]] {
             let e = on_unix("", syntax, levels).unwrap_err();
             let why = "as on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I), but DIALECT\"MF\", the default dialect, sets DBCS\"3\"";
@@ -377,7 +377,7 @@ fn dbcs_default_on_unix_udi007_rhcdir2i_hrcdrhcdir2i_hrcdrhcdirb7() {
         let programs = lowered_with(&source("", "", data, moved), Some(Platform::Windows), Some(SJIS), true, syntax).unwrap();
         assert_eq!((noticed(&programs), output(&programs)), (0, shown.clone()), "{syntax:?}");
     }
-    let plain = lowered_with(&source("", "", "01 X PIC X VALUE \"a\".", "    DISPLAY X"), Some(Platform::Unix), Some(SJIS), true, Some("MF:12")).unwrap();
+    let plain = lowered_with(&source("", "", "01 X PIC X VALUE \"a\".", "    DISPLAY X"), Some(Platform::Unix), Some(SJIS), true, Some("MF:LEVEL-12")).unwrap();
     assert_eq!((noticed(&plain), output(&plain)), (0, b"a\n".to_vec()));
 }
 
@@ -399,30 +399,30 @@ fn dbcs_default_before_level_12_cyadir_dbcs_dialect_mf_b2433_90046_mcdire() {
         (programs[0].unspecified_notices.iter().filter(|n| n.code == "UDI007").count(), out)
     };
     let shown = bytes(&[&NICHI, b"\n"]);
-    for syntax in ["MF:SX2.0", "MF:SX2.2", "MF:11"] {
+    for syntax in ["MF:SX-2.0", "MF:SX-2.2", "MF:LEVEL-11"] {
         for levels in [&[][..], &["unguaranteed"]] {
             let e = on(unix, &program, syntax, levels).unwrap_err();
             let why = "NODBCS is in effect, the default on UNIX at level 11 (DBCS and DIALECT\"ANS85\" of cyadir";
             assert!(e.iter().any(|e| e.contains(why) && e.contains("give DBCS\"3\" in the program")) && e.iter().all(|e| !e.contains("UDI007")), "{syntax}: {e:?}");
         }
     }
-    let old = ["MF:8", "MF:9", "MF:3.2", "MF:OC4.1"].into_iter().flat_map(|s| [(unix, s), (windows, s), (None, s)]);
-    for (platform, syntax) in old.chain(["MF:NE3.0", "MF:NE3.1", "MF:11"].map(|s| (windows, s))) {
+    let old = ["MF:LEVEL-8", "MF:LEVEL-9", "MF:COBOL-3.2", "MF:OC-4.1"].into_iter().flat_map(|s| [(unix, s), (windows, s), (None, s)]);
+    for (platform, syntax) in old.chain(["MF:NE-3.0", "MF:NE-3.1", "MF:LEVEL-11"].map(|s| (windows, s))) {
         for levels in [&[][..], &["UDI007=measured"]] {
             let e = on(platform, &program, syntax, levels).unwrap_err();
             assert!(e.iter().any(|e| e.contains("the default of MF, above 7, sets DBCS\"3\"") && e.contains("(UDI007 unspecified.directives.dbcs-default-2x")), "{syntax} {platform:?}: {e:?}");
         }
         assert_eq!(ran(on(platform, &program, syntax, &["UDI007=unguaranteed"]).unwrap()), (1, shown.clone()), "{syntax} {platform:?}");
     }
-    for (platform, syntax) in ["MF:5", "MF:7"].into_iter().flat_map(|s| [(unix, s), (windows, s), (None, s)]) {
+    for (platform, syntax) in ["MF:LEVEL-5", "MF:LEVEL-7"].into_iter().flat_map(|s| [(unix, s), (windows, s), (None, s)]) {
         let e = on(platform, &program, syntax, &["unguaranteed"]).unwrap_err();
         assert!(e.iter().any(|e| e.contains("MF\"7\" set DBCS\"2\"") && e.contains("give DBCS or NODBCS in the program, DBCS\"3\" if it is to have PIC N, PIC G and DBCS literals") && !e.contains("UDI007")), "{syntax} {platform:?}: {e:?}");
     }
-    for syntax in ["MF:SX2.2", "MF:NE3.1", "MF:11"] {
+    for syntax in ["MF:SX-2.2", "MF:NE-3.1", "MF:LEVEL-11"] {
         let e = on(None, &program, syntax, &["unguaranteed"]).unwrap_err();
         assert!(e.iter().any(|e| e.contains("do not tell the platform: give DBCS\"3\" in the program")) && e.iter().all(|e| !e.contains("DBCS\"3\" on Windows")), "{syntax}: {e:?}");
     }
-    for syntax in ["MF:7", "MF:8", "MF:9", "MF:3.2", "MF:OC4.1", "MF:SX2.2", "MF:NE3.1", "MF:11"] {
+    for syntax in ["MF:LEVEL-7", "MF:LEVEL-8", "MF:LEVEL-9", "MF:COBOL-3.2", "MF:OC-4.1", "MF:SX-2.2", "MF:NE-3.1", "MF:LEVEL-11"] {
         for platform in [unix, windows, None] {
             assert_eq!(ran(on(platform, &given, syntax, &[]).unwrap()), (0, shown.clone()), "{syntax} {platform:?}");
         }
@@ -436,7 +436,7 @@ fn dbcs_default_before_level_12_cyadir_dbcs_dialect_mf_b2433_90046_mcdire() {
 fn plain_program_on_windows_before_level_12_does_not_ask_for_dbcs_b2433_90046_mcdire() {
     let data = "01 X PIC X(4) VALUE \"日\".\n01 L PIC 99 VALUE 7.";
     let program = source("", "", data, "    DISPLAY X \"|\"\n    MOVE SPACES TO X\n    MOVE \"ab\" TO X\n    DISPLAY X \"|\" L");
-    for syntax in ["MF:5", "MF:7", "MF:8", "MF:9", "MF:3.2", "MF:OC4.1", "MF:NE3.0", "MF:NE3.1", "MF:11"] {
+    for syntax in ["MF:LEVEL-5", "MF:LEVEL-7", "MF:LEVEL-8", "MF:LEVEL-9", "MF:COBOL-3.2", "MF:OC-4.1", "MF:NE-3.0", "MF:NE-3.1", "MF:LEVEL-11"] {
         let programs = lowered_with_policy(&program, Some(Platform::Windows), Some(SJIS), false, Some(syntax), &[]).unwrap_or_else(|e| panic!("{syntax}: {e:?}"));
         assert!(programs[0].unspecified_notices.iter().all(|n| n.code != "UDI007"), "{syntax}");
         let mut out = Vec::new();
@@ -923,8 +923,8 @@ fn nchar2_value_needs_nchar_literal_hrlhlhedbc0p() {
 /// The manuals disagree at 2.1: the English Enterprise Developer 2.1 has already put HRLHLHEDBC01S010 "Literals" under
 /// the DBCS chapter (HRLHLHDBCS01), and only cross-references it, without defining an NCHAR literal. The explicit text of
 /// the Japanese 2.x pages, with which Net Express 5.1 WP1 and the English manuals before agree, decides up to level 18
-/// for the figurative constants (PM decision, T0390); for the quoted literal the white paper decides (T0428). MF:2.3U1
-/// and 2.3U2 follow by their level.
+/// for the figurative constants (PM decision, T0390); for the quoted literal the white paper decides (T0428). MF:VC-2.3-U1
+/// and VC-2.3-U2 follow by their level.
 #[test]
 fn nchar2_value_by_version_hrlhlhedbc01_s012() {
     let win = Some(Platform::Windows);
@@ -941,44 +941,44 @@ fn nchar2_value_by_version_hrlhlhedbc01_s012() {
         assert!(e.iter().any(|e| e.contains(expected)), "{syntax}: {expected}: {e:?}");
     };
     // The quoted literal: an NCHAR literal for the products before Visual COBOL (levels up to 15; white paper 6.1-2).
-    for syntax in ["MF:NE5.1", "MF:SX4.0SP2", "MF:3.2", "MF:12", "MF:15"] {
+    for syntax in ["MF:NE-5.1", "MF:SX-4.0-SP2", "MF:COBOL-3.2", "MF:LEVEL-12", "MF:LEVEL-15"] {
         assert_eq!(run_at(syntax, &value("\"日本\""), SJIS), bytes(&[&NICHI, &HON, &SPACE, b"\n"]), "{syntax}");
     }
     // From Visual COBOL 2.1 (level 16) alphanumeric (white paper 6.1-2), so refused, with the white paper named.
-    for syntax in ["MF:2.1", "MF:16", "MF:2.2U2", "MF:2.3", "MF:2.3U2", "MF:18", "MF:3.0", "MF:12.0"] {
+    for syntax in ["MF:VC-2.1", "MF:LEVEL-16", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:LEVEL-18", "MF:VC-3.0", "MF:VC-12.0"] {
         let expected = "a defect fixed in Visual COBOL, where it is alphanumeric (AMC white paper \"Visual COBOL アプリケーション互換性ガイド\", 6.1 item 2; by item 1 `PIC G(10) VALUE \"あいう\"` then has an alphanumeric literal";
         refused_at(syntax, &value("\"日本\""), expected);
     }
     // ZERO: an NCHAR literal at 2.1 to 2.3 Update 2 (levels 16 to 18), and by the English manuals before (levels up to 12).
-    for syntax in ["MF:2.1", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:18", "MF:NE5.1", "MF:SX4.0SP2", "MF:3.2"] {
+    for syntax in ["MF:VC-2.1", "MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:LEVEL-18", "MF:NE-5.1", "MF:SX-4.0-SP2", "MF:COBOL-3.2"] {
         assert_eq!(run_at(syntax, &value("ZERO"), SJIS), bytes(&[&[0x82, 0x4F], &[0x82, 0x4F], &[0x82, 0x4F], b"\n"]), "{syntax}");
     }
     let ff = [0xFF, 0xFF];
     let zz = [0x00, 0x00];
     let q = [0x81, 0x8D];
-    assert_eq!(run_at("MF:2.3", &value("HIGH-VALUE"), SJIS), bytes(&[&ff, &ff, &ff, b"\n"]));
-    assert_eq!(run_at("MF:2.3", &value("LOW-VALUES"), SJIS), bytes(&[&zz, &zz, &zz, b"\n"]));
-    assert_eq!(run_at("MF:2.3", &value("QUOTE"), SJIS), bytes(&[&q, &q, &q, b"\n"]));
+    assert_eq!(run_at("MF:VC-2.3", &value("HIGH-VALUE"), SJIS), bytes(&[&ff, &ff, &ff, b"\n"]));
+    assert_eq!(run_at("MF:VC-2.3", &value("LOW-VALUES"), SJIS), bytes(&[&zz, &zz, &zz, b"\n"]));
+    assert_eq!(run_at("MF:VC-2.3", &value("QUOTE"), SJIS), bytes(&[&q, &q, &q, b"\n"]));
     // EUC: the literal in EUC (an NCHAR literal up to level 15), and the EUC values of ZERO and QUOTE.
-    assert_eq!(run_at("MF:NE5.1", &value("\"日\""), "EUC-JP"), bytes(&[&[0xC6, 0xFC], &[0xA1, 0xA1], &[0xA1, 0xA1], b"\n"]));
-    assert_eq!(run_at("MF:2.3", &value("ZERO"), "EUC-JP"), bytes(&[&[0xA3, 0xB0], &[0xA3, 0xB0], &[0xA3, 0xB0], b"\n"]));
-    assert_eq!(run_at("MF:2.3", &value("QUOTE"), "EUC-JP"), bytes(&[&[0xA1, 0xED], &[0xA1, 0xED], &[0xA1, 0xED], b"\n"]));
+    assert_eq!(run_at("MF:NE-5.1", &value("\"日\""), "EUC-JP"), bytes(&[&[0xC6, 0xFC], &[0xA1, 0xA1], &[0xA1, 0xA1], b"\n"]));
+    assert_eq!(run_at("MF:VC-2.3", &value("ZERO"), "EUC-JP"), bytes(&[&[0xA3, 0xB0], &[0xA3, 0xB0], &[0xA3, 0xB0], b"\n"]));
+    assert_eq!(run_at("MF:VC-2.3", &value("QUOTE"), "EUC-JP"), bytes(&[&[0xA1, 0xED], &[0xA1, 0xED], &[0xA1, 0xED], b"\n"]));
     // s030: not longer than the item.
-    refused_at("MF:NE5.1", &program("NCHAR\"2\"", "01 N PIC N(1) VALUE \"日本\"."), "the VALUE is longer than the item");
+    refused_at("MF:NE-5.1", &program("NCHAR\"2\"", "01 N PIC N(1) VALUE \"日本\"."), "the VALUE is longer than the item");
     // Refused at 2.3 too: what the table gives no value for, ALL, and characters of one byte.
-    refused_at("MF:2.3", &program("NCHAR\"2\" APOST", "01 N PIC N(2) VALUE QUOTE."), "not supported: QUOTE with APOST as the VALUE of N, which is of class NCHAR");
+    refused_at("MF:VC-2.3", &program("NCHAR\"2\" APOST", "01 N PIC N(2) VALUE QUOTE."), "not supported: QUOTE with APOST as the VALUE of N, which is of class NCHAR");
     let sequence = source(
         "NCHAR\"2\"",
         "CONFIGURATION SECTION.\nOBJECT-COMPUTER. X PROGRAM COLLATING SEQUENCE IS S.\nSPECIAL-NAMES.\n    ALPHABET S IS 148, 131.",
         "01 N PIC N(2) VALUE HIGH-VALUE.",
         "    DISPLAY N",
     );
-    refused_at("MF:2.3", &sequence, "in a program with a PROGRAM COLLATING SEQUENCE: HIGH-VALUE and LOW-VALUE are then the highest and lowest character");
-    refused_at("MF:2.3", &value("ALL \"日\""), "not supported: ALL with a literal as the VALUE of N, which is of class NCHAR");
-    refused_at("MF:2.3", &value("\"a日\""), "N is of class NCHAR, and its VALUE has to be an NCHAR literal, such as N\"...\", or SPACE (HRLHLHEDBC0P)");
+    refused_at("MF:VC-2.3", &sequence, "in a program with a PROGRAM COLLATING SEQUENCE: HIGH-VALUE and LOW-VALUE are then the highest and lowest character");
+    refused_at("MF:VC-2.3", &value("ALL \"日\""), "not supported: ALL with a literal as the VALUE of N, which is of class NCHAR");
+    refused_at("MF:VC-2.3", &value("\"a日\""), "N is of class NCHAR, and its VALUE has to be an NCHAR literal, such as N\"...\", or SPACE (HRLHLHEDBC0P)");
     // s012 defines an NCHAR literal by its form, a quoted string: a hexadecimal literal of DBCS bytes, and a
     // concatenation expression (HRLHLHCLANU014F006), also with an X part, are not one, at 5.1 WP1, 2.3 nor 3.0.
-    for syntax in ["MF:NE5.1", "MF:2.3", "MF:3.0"] {
+    for syntax in ["MF:NE-5.1", "MF:VC-2.3", "MF:VC-3.0"] {
         let hex = "not supported: X\"93FA967B\" as the VALUE of N, which is of class NCHAR and needs an NCHAR literal (HRLHLHEDBC0P): a \
                    hexadecimal literal is alphanumeric whatever its bytes; an NCHAR literal is a string of DBCS characters between quotation \
                    marks or apostrophes (the Japanese HRLHLHEDBC01 of Enterprise Developer 2.1 to 2.3 Update 2, \"NCHAR 定数\", s012)";
@@ -989,22 +989,22 @@ fn nchar2_value_by_version_hrlhlhedbc01_s012() {
     }
     // A constant-name stands for the literal of its VALUE (GUID-286A88B5); whose form is not traced, so refused.
     let constant = program("NCHAR\"2\"", "78 K VALUE \"日本\".\n01 N PIC N(2) VALUE K.");
-    refused_at("MF:2.3", &constant, "not supported: K as the VALUE of N, which is of class NCHAR and needs an NCHAR literal (HRLHLHEDBC0P): a constant-name stands for the literal of its VALUE (GUID-286A88B5), which is not traced here");
+    refused_at("MF:VC-2.3", &constant, "not supported: K as the VALUE of N, which is of class NCHAR and needs an NCHAR literal (HRLHLHEDBC0P): a constant-name stands for the literal of its VALUE (GUID-286A88B5), which is not traced here");
     // A symbolic character is no NCHAR literal, with its own message (not that of QUOTE).
     let symbolic = source("NCHAR\"2\"", "CONFIGURATION SECTION.\nSPECIAL-NAMES.\n    SYMBOLIC CHARACTERS SQ IS 40.", "01 N PIC N(2) VALUE SQ.", "    DISPLAY N");
-    for syntax in ["MF:2.3", "MF:12.0"] {
+    for syntax in ["MF:VC-2.3", "MF:VC-12.0"] {
         let e = lowered_with(&symbolic, win, Some(SJIS), false, Some(syntax)).unwrap_err();
         assert!(e.iter().any(|e| e.contains("not supported: SQ as the VALUE of N") && e.contains("a symbolic character is a character of one byte")), "{syntax}: {e:?}");
         assert!(!e.iter().any(|e| e.contains("QUOTE with APOST")), "{syntax}: {e:?}");
     }
     // From 3.0 refused, also at 12.0.
-    for syntax in ["MF:3.0", "MF:12.0", "MF:19"] {
+    for syntax in ["MF:VC-3.0", "MF:VC-12.0", "MF:LEVEL-19"] {
         refused_at(syntax, &value("\"日本\""), "from 3.0 the literals of the NCHAR chapter are those of the DBCS chapter (HRLHLHEDBC01S010)");
         refused_at(syntax, &value("ZERO"), "not supported: ZERO as the VALUE of N, which is of class NCHAR and needs an NCHAR literal (HRLHLHEDBC0P)");
     }
     // Under DBCS, in every version, a quoted literal is alphanumeric.
     let dbcs = program("DBCS\"3\"", "01 N PIC N(2) VALUE \"日本\".");
-    for syntax in ["MF:2.3", "MF:12.0"] {
+    for syntax in ["MF:VC-2.3", "MF:VC-12.0"] {
         refused_at(syntax, &dbcs, "a quoted literal is alphanumeric even with DBCS characters (HRLHLHDBCS01S015)");
     }
 }
@@ -1033,34 +1033,34 @@ fn nchar2_quoted_dbcs_literal_white_paper_6_1_2() {
     let example = "    MOVE \"あいう\" TO A-WK\n    IF A-WK = \"あいう\"\n        DISPLAY \"TRUE\"\n    ELSE\n        DISPLAY \"FALSE\"\n    END-IF";
     let white_paper = |set: &str| source(set, "", "01 A-WK PIC X(08).", example);
     // Visual COBOL: true.
-    for syntax in [Some("MF:2.1"), Some("MF:16"), Some("MF:2.3U2"), Some("MF:3.0"), Some("MF:12.0"), None] {
+    for syntax in [Some("MF:VC-2.1"), Some("MF:LEVEL-16"), Some("MF:VC-2.3-U2"), Some("MF:VC-3.0"), Some("MF:VC-12.0"), None] {
         assert_eq!(run_at(syntax, &white_paper("NCHAR\"2\"")), b"TRUE\n", "{syntax:?}");
     }
     // The products before: an NCHAR literal compared with an alphanumeric item, refused with the white paper named.
     let expected = "comparing a DBCS literal with what is not an item of class DBCS (HRLHLHDBCS0ZU902): with NCHAR, up to level 15 a quoted \
                     literal of DBCS characters only is an NCHAR literal too, as the products before Visual COBOL took it (AMC white paper \
                     \"Visual COBOL アプリケーション互換性ガイド\", 6.1 item 2)";
-    for syntax in ["MF:NE5.1", "MF:SX4.0SP2", "MF:3.2", "MF:15"] {
+    for syntax in ["MF:NE-5.1", "MF:SX-4.0-SP2", "MF:COBOL-3.2", "MF:LEVEL-15"] {
         refused_at(syntax, &white_paper("NCHAR\"2\""), expected);
     }
     // Without NCHAR it is alphanumeric, also at 5.1 WP1.
-    assert_eq!(run_at(Some("MF:NE5.1"), &white_paper("")), b"TRUE\n");
+    assert_eq!(run_at(Some("MF:NE-5.1"), &white_paper("")), b"TRUE\n");
     // With an NCHAR item: compared, padded with DBCS spaces, and moved to a JUSTIFIED item, up to level 15.
     let data = "01 N PIC N(2) VALUE N\"日\".\n01 J PIC N(3) JUSTIFIED.";
     let procedure = "    IF N = \"日\" DISPLAY \"EQ\" END-IF\n    MOVE \"日\" TO J\n    DISPLAY J\n    DISPLAY \"あいう\"";
     let nchar = source("NCHAR\"2\"", "", data, procedure);
     let expected = bytes(&[b"EQ\n", &SPACE, &SPACE, &NICHI, b"\n", &A, &[0x82, 0xA2], &[0x82, 0xA4], b"\n"]);
-    for syntax in ["MF:NE5.1", "MF:3.2"] {
+    for syntax in ["MF:NE-5.1", "MF:COBOL-3.2"] {
         assert_eq!(run_at(Some(syntax), &nchar), expected, "{syntax}");
     }
     // ALL with it is ALL with an NCHAR literal, as ALL N"日" is.
     for value in ["ALL \"日\"", "ALL N\"日\""] {
         let all = source("NCHAR\"2\"", "", &format!("01 N PIC N(3) VALUE {value}."), "    DISPLAY N");
-        assert_eq!(run_at(Some("MF:NE5.1"), &all), bytes(&[&NICHI, &NICHI, &NICHI, b"\n"]), "{value}");
+        assert_eq!(run_at(Some("MF:NE-5.1"), &all), bytes(&[&NICHI, &NICHI, &NICHI, b"\n"]), "{value}");
     }
     // HRLHLHEDBC0Y G2: moved to an alphanumeric item it keeps its bytes, padded with spaces of one byte, at 5.1 WP1 as at 2.1.
     let moved = source("NCHAR\"2\"", "", "01 A-WK PIC X(08).", "    MOVE \"あいう\" TO A-WK\n    DISPLAY A-WK \"|\"");
-    for syntax in ["MF:NE5.1", "MF:2.1"] {
+    for syntax in ["MF:NE-5.1", "MF:VC-2.1"] {
         assert_eq!(run_at(Some(syntax), &moved), bytes(&[&A, &[0x82, 0xA2], &[0x82, 0xA4], b"  |\n"]), "{syntax}");
     }
     // The value of a level 88 whose item is not of class NCHAR is an alphanumeric literal (Net Express 5.1 WP1
@@ -1071,7 +1071,7 @@ fn nchar2_quoted_dbcs_literal_white_paper_6_1_2() {
         "01 X PIC X(4).\n   88 C VALUE \"日本\".",
         "    MOVE \"日本\" TO X\n    IF C DISPLAY \"C\" END-IF\n    MOVE SPACES TO X\n    SET C TO TRUE\n    DISPLAY X",
     );
-    for syntax in ["MF:NE5.1", "MF:2.1"] {
+    for syntax in ["MF:NE-5.1", "MF:VC-2.1"] {
         assert_eq!(run_at(Some(syntax), &named), bytes(&[b"C\n", &NICHI, &HON, b"\n"]), "{syntax}");
     }
     // STRING, UNSTRING and INSPECT: all operands are NCHAR if one is (HRLHLHEDBC0X, HRLHLHEDBC10, HRLHLHEDBC11), so
@@ -1084,17 +1084,17 @@ fn nchar2_quoted_dbcs_literal_white_paper_6_1_2() {
     ];
     for (statement, shown) in statements {
         let program = source("NCHAR\"2\"", "", strings, statement);
-        refused_at("MF:NE5.1", &program, "if one item or literal of this statement is of class DBCS, all are");
-        assert_eq!(run_at(Some("MF:2.1"), &program), shown, "{statement}");
+        refused_at("MF:NE-5.1", &program, "if one item or literal of this statement is of class DBCS, all are");
+        assert_eq!(run_at(Some("MF:VC-2.1"), &program), shown, "{statement}");
     }
     // N"..." compared with an alphanumeric item: refused at every level, without the note on quoted literals.
     let n = source("NCHAR\"2\"", "", "01 A-WK PIC X(08).", "    IF A-WK = N\"あいう\" DISPLAY \"T\" END-IF");
-    for syntax in ["MF:NE5.1", "MF:2.1"] {
+    for syntax in ["MF:NE-5.1", "MF:VC-2.1"] {
         let e = lowered_with(&n, win, Some(SJIS), false, Some(syntax)).unwrap_err();
         assert!(e.iter().any(|e| e.contains("comparing a DBCS literal with what is not an item of class DBCS (HRLHLHDBCS0ZU902)")), "{syntax}: {e:?}");
         assert!(!e.iter().any(|e| e.contains("6.1 item 2")), "{syntax}: {e:?}");
     }
-    for syntax in ["MF:2.1", "MF:12.0"] {
+    for syntax in ["MF:VC-2.1", "MF:VC-12.0"] {
         let compared = source("NCHAR\"2\"", "", data, "    IF N = \"日\" DISPLAY \"EQ\" END-IF");
         refused_at(syntax, &compared, "a quoted literal is alphanumeric even with DBCS characters (HRLHLHDBCS01S015)");
         let moved = source("NCHAR\"2\"", "", data, "    MOVE \"日\" TO J");
@@ -1125,17 +1125,17 @@ fn nchar2_quoted_dbcs_literal_length_white_paper_6_1_2() {
     let data = "01 L PIC 99.";
     let lengths = "    MOVE FUNCTION LENGTH(\"日本\") TO L\n    DISPLAY L\n    IF FUNCTION LENGTH(\"日本\") = 4 DISPLAY \"EQ\" END-IF";
     let program = source("NCHAR\"2\"", "", data, lengths);
-    for syntax in [Some("MF:2.1"), Some("MF:3.0"), None] {
+    for syntax in [Some("MF:VC-2.1"), Some("MF:VC-3.0"), None] {
         assert_eq!(run_at(syntax, &program), b"04\nEQ\n", "{syntax:?}");
     }
     // Without NCHAR a mixed literal, alphanumeric, at every level (HRLHLHDBCS01S015; white paper 074).
     let mixed = source("", "", data, "    MOVE FUNCTION LENGTH(\"日本\") TO L\n    DISPLAY L\n    MOVE FUNCTION LENGTH(\"あいうえお\") TO L\n    DISPLAY L");
-    for syntax in [Some("MF:NE5.1"), Some("MF:15"), Some("MF:2.1"), None] {
+    for syntax in [Some("MF:NE-5.1"), Some("MF:LEVEL-15"), Some("MF:VC-2.1"), None] {
         assert_eq!(run_at(syntax, &mixed), b"04\n10\n", "{syntax:?}");
     }
     let byte_length = source("NCHAR\"2\"", "", data, "    MOVE FUNCTION BYTE-LENGTH(\"日本\") TO L\n    DISPLAY L");
-    refused_at("MF:NE5.1", &byte_length, "BYTE-LENGTH");
-    refused_at("MF:15", &byte_length, "not supported: FUNCTION BYTE-LENGTH, as whether Micro Focus level 15 has it is not known");
+    refused_at("MF:NE-5.1", &byte_length, "BYTE-LENGTH");
+    refused_at("MF:LEVEL-15", &byte_length, "not supported: FUNCTION BYTE-LENGTH, as whether Micro Focus level 15 has it is not known");
     assert_eq!(run_at(None, &byte_length), b"04\n");
 }
 
@@ -1152,13 +1152,13 @@ fn dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o() {
     let place = "not supported: FUNCTION LENGTH of a DBCS or NCHAR literal, as no page tells whether it counts characters or bytes: the \
                  Returned Values of LENGTH name only an \"alphanumeric literal\" and a \"national literal\" (HRLHLHPDF70O";
     let cases = [
-        ("NCHAR\"2\"", "N\"日本\"", "MF:NE5.1"),
-        ("NCHAR\"2\"", "\"日本\"", "MF:NE5.1"),
-        ("NCHAR\"2\"", "\"日本\"", "MF:15"),
-        ("NCHAR\"2\"", "N\"日本\"", "MF:2.1"),
-        ("NCHAR\"2\"", "N\"日本\"", "MF:12.0"),
-        ("DBCS\"3\"", "G\"日本\"", "MF:2.1"),
-        ("DBCS\"3\"", "N\"日本\"", "MF:12.0"),
+        ("NCHAR\"2\"", "N\"日本\"", "MF:NE-5.1"),
+        ("NCHAR\"2\"", "\"日本\"", "MF:NE-5.1"),
+        ("NCHAR\"2\"", "\"日本\"", "MF:LEVEL-15"),
+        ("NCHAR\"2\"", "N\"日本\"", "MF:VC-2.1"),
+        ("NCHAR\"2\"", "N\"日本\"", "MF:VC-12.0"),
+        ("DBCS\"3\"", "G\"日本\"", "MF:VC-2.1"),
+        ("DBCS\"3\"", "N\"日本\"", "MF:VC-12.0"),
     ];
     for (set, literal, syntax) in cases {
         let program = source(set, "", "01 L PIC 99.", &format!("    DISPLAY \"BEFORE\"\n    MOVE FUNCTION LENGTH({literal}) TO L\n    DISPLAY L"));
@@ -1190,7 +1190,7 @@ fn nchar_item_length_characters_lhedbc01_white_paper_074() {
     let procedure = "    MOVE FUNCTION LENGTH(N) TO L\n    DISPLAY L\n    MOVE FUNCTION LENGTH(E) TO L\n    DISPLAY L\n\
                      \x20   MOVE FUNCTION LENGTH(U) TO L\n    DISPLAY L\n    IF FUNCTION LENGTH(N) = 3 DISPLAY \"EQ\" END-IF";
     for set in ["NCHAR\"2\"", "NCHAR"] {
-        for syntax in [Some("MF:3.2"), Some("MF:NE5.1"), Some("MF:15"), Some("MF:2.1"), None] {
+        for syntax in [Some("MF:COBOL-3.2"), Some("MF:NE-5.1"), Some("MF:LEVEL-15"), Some("MF:VC-2.1"), None] {
             let programs = lowered_with(&source(set, "", data, procedure), win, Some(SJIS), false, syntax).unwrap_or_else(|e| panic!("{set} {syntax:?}: {e:?}"));
             let mut out = Vec::new();
             run(&programs, &mut out, &mut Vec::new()).unwrap();
@@ -1205,7 +1205,7 @@ fn nchar_item_length_characters_lhedbc01_white_paper_074() {
 }
 
 /// COBOL 3.2: the argument of LENGTH "For MF only: It must not be DBCS" (Language Reference, Issue 14, HP MPE/iX 5.0
-/// reprint, language-reference-48.htm): an item of class DBCS or a DBCS literal is refused at MF:3.2, before anything
+/// reprint, language-reference-48.htm): an item of class DBCS or a DBCS literal is refused at MF:COBOL-3.2, before anything
 /// runs; from NE 3.0 an item counts its characters (`lengths`).
 #[test]
 fn length_dbcs_refused_mf32_language_reference_48() {
@@ -1215,14 +1215,14 @@ fn length_dbcs_refused_mf32_language_reference_48() {
     let data = "01 G PIC G(3) USAGE DISPLAY-1.\n01 L PIC 99.";
     for argument in ["G", "G\"日本\""] {
         let program = source("DBCS\"3\"", "", data, &format!("    DISPLAY \"BEFORE\"\n    MOVE FUNCTION LENGTH({argument}) TO L"));
-        let e = lowered_with(&program, win, Some(SJIS), false, Some("MF:3.2")).unwrap_err();
+        let e = lowered_with(&program, win, Some(SJIS), false, Some("MF:COBOL-3.2")).unwrap_err();
         assert!(e.iter().any(|e| e.contains(expected)), "{argument}: {e:?}");
         // Not the point UNC020, which the level does not reach.
-        let e = lowered_with_policy(&program, win, Some(SJIS), false, Some("MF:3.2"), &["unguaranteed"]).unwrap_err();
+        let e = lowered_with_policy(&program, win, Some(SJIS), false, Some("MF:COBOL-3.2"), &["unguaranteed"]).unwrap_err();
         assert!(e.iter().any(|e| e.contains(expected)), "{argument}: {e:?}");
     }
     let program = source("DBCS\"3\"", "", data, "    MOVE FUNCTION LENGTH(G) TO L\n    DISPLAY L");
-    let programs = lowered_with(&program, win, Some(SJIS), false, Some("MF:NE3.0")).unwrap_or_else(|e| panic!("{e:?}"));
+    let programs = lowered_with(&program, win, Some(SJIS), false, Some("MF:NE-3.0")).unwrap_or_else(|e| panic!("{e:?}"));
     let mut out = Vec::new();
     run(&programs, &mut out, &mut Vec::new()).unwrap();
     assert_eq!(out, b"03\n");
@@ -1230,7 +1230,7 @@ fn length_dbcs_refused_mf32_language_reference_48() {
     let point = "(UNC020 unspecified.national.length-of-dbcs-literal-mf, unknown:";
     for literal in ["N\"日本\"", "\"日本\""] {
         let program = source("NCHAR\"2\"", "", "01 L PIC 99.", &format!("    DISPLAY \"BEFORE\"\n    MOVE FUNCTION LENGTH({literal}) TO L"));
-        let e = lowered_with(&program, win, Some(SJIS), false, Some("MF:3.2")).unwrap_err();
+        let e = lowered_with(&program, win, Some(SJIS), false, Some("MF:COBOL-3.2")).unwrap_err();
         assert!(e.iter().any(|e| e.contains(point)) && !e.iter().any(|e| e.contains("For MF only")), "{literal}: {e:?}");
     }
 }
@@ -1245,7 +1245,7 @@ fn nchar2_quoted_dbcs_literal_note_by_operand_white_paper_6_1_2() {
     let base = "comparing a DBCS literal with what is not an item of class DBCS (HRLHLHDBCS0ZU902)";
     let first = |objects: &str| -> String {
         let program = source("NCHAR\"2\"", "", "01 A-WK PIC X(08).", &format!("    IF A-WK = {objects} DISPLAY \"T\" END-IF"));
-        let e = lowered_with(&program, win, Some(SJIS), false, Some("MF:NE5.1")).unwrap_err();
+        let e = lowered_with(&program, win, Some(SJIS), false, Some("MF:NE-5.1")).unwrap_err();
         e.into_iter().find(|e| e.contains(base)).unwrap_or_else(|| panic!("{objects}"))
     };
     assert!(!first("N\"あいう\" OR \"日本\"").contains("6.1 item 2"));
@@ -1254,7 +1254,7 @@ fn nchar2_quoted_dbcs_literal_note_by_operand_white_paper_6_1_2() {
     // Literals"; HRLHLHCLANU014F006): `"日" & "本"` is alphanumeric, so compared with the alphanumeric item it runs, with
     // neither refusal nor note, up to level 15 as from 2.1.
     let joined = source("NCHAR\"2\"", "", "01 A-WK PIC X(08).", "    MOVE X\"93FA967B\" TO A-WK\n    IF A-WK = \"日\" & \"本\" DISPLAY \"T\" END-IF");
-    for syntax in ["MF:NE5.1", "MF:2.1"] {
+    for syntax in ["MF:NE-5.1", "MF:VC-2.1"] {
         let programs = lowered_with(&joined, win, Some(SJIS), false, Some(syntax)).unwrap_or_else(|e| panic!("{syntax}: {e:?}"));
         let mut out = Vec::new();
         run(&programs, &mut out, &mut Vec::new()).unwrap();
@@ -1503,7 +1503,7 @@ fn nchar2_refusals() {
     refused_in("    ACCEPT R AT 0101 MODE IS BLOCK", "as one field with NCHAR, as it holds items of class NCHAR");
 }
 
-/// Parsed, read and lowered at the level or product `syntax` of Micro Focus (`MF:2.3`), on Windows, with the source in
+/// Parsed, read and lowered at the level or product `syntax` of Micro Focus (`MF:VC-2.3`), on Windows, with the source in
 /// Shift JIS; then what it shows, or why it is refused.
 fn at_level(source: &str, syntax: &str) -> Result<Vec<u8>, Vec<String>> {
     at_level_policy(source, syntax, &[]).map(|(out, _)| out)
@@ -1537,7 +1537,7 @@ fn at_level_policy(source: &str, syntax: &str, levels: &[&str]) -> Result<(Vec<u
 
 /// The levels and products whose page of DBSPACE has "$SET: 任意" (HRCDRHCDIR2J of Enterprise Developer 2.1 to 2.3; cyadir
 /// of Object COBOL 4.1, Server Express 2.2 SP1 and 4.0 SP2), DBSPACE being their default (above MF"7").
-const DBSPACE_ANYWHERE: [&str; 9] = ["MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:16", "MF:17", "MF:12", "MF:OC4.1"];
+const DBSPACE_ANYWHERE: [&str; 9] = ["MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:LEVEL-16", "MF:LEVEL-17", "MF:LEVEL-12", "MF:OC-4.1"];
 
 /// DBSPACE and NODBSPACE in a later $SET, where the page of DBSPACE has "$SET: 任意" (HRCDRHCDIR2J of 2.1 to 2.3): "最初の
 /// $SET 以外の $SET に設定した指令は、その指令が設定された $SET 以降のコンパイルで有効になります" (HHBUCHCOMP08 of Enterprise
@@ -1562,7 +1562,7 @@ fn dbspace_later_set_hhbuchcomp08() {
         assert_eq!(at_level(program, syntax), Ok(expected.clone()), "{syntax}");
     }
     // Where the page has "初期" (2.3 Update 1 to 4.0) or "最初の行" (from 5.0), a later $SET is refused, before anything runs.
-    for (syntax, word) in [("MF:2.3U1", "初期"), ("MF:18", "初期"), ("MF:4.0", "初期"), ("MF", "最初の行")] {
+    for (syntax, word) in [("MF:VC-2.3-U1", "初期"), ("MF:LEVEL-18", "初期"), ("MF:VC-4.0", "初期"), ("MF", "最初の行")] {
         let e = at_level(program, syntax).unwrap_err();
         let expected = format!("not supported: the option NODBSPACE, which is not before the first line of COBOL code (HRCDRHCDIR2J: \"$SET: {word}\", Initial, HRCDRHCDIR0X)");
         assert!(e.iter().any(|e| e.contains(&expected)), "{syntax}: {e:?}");

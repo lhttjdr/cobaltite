@@ -72,7 +72,7 @@ impl Operand {
 }
 
 impl Lowerer<'_> {
-    /// Whether the program has the syntax of Micro Focus (`MF`, `MF:12`, ...).
+    /// Whether the program has the syntax of Micro Focus (`MF`, `MF:LEVEL-12`, ...).
     pub(crate) fn is_micro_focus(&self) -> bool {
         self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("MF")
     }

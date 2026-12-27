@@ -76,22 +76,22 @@ fn marks_of_dialects() {
     assert!(code.contains("only(&[\"ISO<2002\", \"GC\", \"MF>=9\", \"IBM<6.1\"]"), "{code}");
     // A product of Micro Focus, as 2.3 Update 1 of level 18 (Cobol.kg, OPERATOR-ID); what follows
     // after a space is the next dialect.
-    let src = "grammar Demo extends DemoBase.\n def top = %except(MF<2.3U1 TANDEM MF<19 ICONMF) ALPHA end\n";
+    let src = "grammar Demo extends DemoBase.\n def top = %except(MF<VC-2.3-U1 TANDEM MF<19 ICONMF) ALPHA end\n";
     let tree = cobaltite_kg::parse_tokens(&g, Box::new(ListSource::new(tokens(src)))).expect("parses");
     let code = cobaltite_kg::generator::Generator { source_name: "Demo.kg".into() }.generate(&tree).unwrap();
-    assert!(code.contains("except(&[\"MF<2.3U1\", \"TANDEM\", \"MF<19\", \"ICONMF\"]"), "{code}");
+    assert!(code.contains("except(&[\"MF<VC-2.3-U1\", \"TANDEM\", \"MF<19\", \"ICONMF\"]"), "{code}");
 }
 
 /// With the tokenizer which reads the .kg files: a mark has the whole name of a product, and what follows it.
 #[test]
 fn marks_name_a_whole_product() {
-    let src = "grammar Demo extends DemoBase.\n def top = %only(MF<2.3U1 MF>=19 MF>=2.3) %except(IBM<6.1) ALPHA end\n";
+    let src = "grammar Demo extends DemoBase.\n def top = %only(MF<VC-2.3-U1 MF>=19 MF>=VC-2.3) %except(IBM<6.1) ALPHA end\n";
     let tree = cobaltite_kg::parse_tokens(&cobaltite_kg::kg_grammars(), cobaltite_kg::tokens("Demo.kg", src)).expect("parses");
     let code = cobaltite_kg::generator::Generator { source_name: "Demo.kg".into() }.generate(&tree).unwrap();
-    assert!(code.contains("only(&[\"MF<2.3U1\", \"MF>=19\", \"MF>=2.3\"]") && code.contains("except(&[\"IBM<6.1\"]"), "{code}");
+    assert!(code.contains("only(&[\"MF<VC-2.3-U1\", \"MF>=19\", \"MF>=VC-2.3\"]") && code.contains("except(&[\"IBM<6.1\"]"), "{code}");
     // A name which starts with letters, as Net Express 5.0 and Server Express 4.0 SP2.
-    let src = "grammar Demo extends DemoBase.\n def top = %except(MF<11 MF=NE5.0 MF=SX4.0SP2 GC MF=13) ALPHA end\n";
+    let src = "grammar Demo extends DemoBase.\n def top = %except(MF<11 MF=NE-5.0 MF=SX-4.0-SP2 GC MF=13) ALPHA end\n";
     let tree = cobaltite_kg::parse_tokens(&cobaltite_kg::kg_grammars(), cobaltite_kg::tokens("Demo.kg", src)).expect("parses");
     let code = cobaltite_kg::generator::Generator { source_name: "Demo.kg".into() }.generate(&tree).unwrap();
-    assert!(code.contains("except(&[\"MF<11\", \"MF=NE5.0\", \"MF=SX4.0SP2\", \"GC\", \"MF=13\"]"), "{code}");
+    assert!(code.contains("except(&[\"MF<11\", \"MF=NE-5.0\", \"MF=SX-4.0-SP2\", \"GC\", \"MF=13\"]"), "{code}");
 }

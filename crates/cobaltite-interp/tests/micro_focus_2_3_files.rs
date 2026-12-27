@@ -1,5 +1,5 @@
 //! The filename mapping of Enterprise Developer and Visual COBOL 2.1 to 2.3 Update 2 (levels 16 to 18), by programs
-//! run with `MF:2.3U2` and the others: every element (ファイル名マッピング, BKFHFHNAMEU002 of Visual COBOL 2.3 Update 2),
+//! run with `MF:VC-2.3-U2` and the others: every element (ファイル名マッピング, BKFHFHNAMEU002 of Visual COBOL 2.3 Update 2),
 //! several paths apart by `;` (複数パス, BKFHFHNAMES009) with SEARCHONCREATE (HRFLRHEXFH29), COBDATA reserved on Windows
 //! before 2.3 (HRENRHENVV01 of 2.1 to 2.2 Update 2), COBCONFIG_ on Windows (HRRTRHRTCF01 of Visual COBOL 2.3 Update 2,
 //! HODD00COMP). The programs set the variables themselves (DISPLAY UPON ENVIRONMENT-NAME and ENVIRONMENT-VALUE), which
@@ -56,7 +56,7 @@ fn opened_by(to: &str, variables: &[(&str, &str)], mode: &str, syntax: &str, pla
 }
 
 fn opened(to: &str, variables: &[(&str, &str)], mode: &str) -> String {
-    opened_by(to, variables, mode, "MF:2.3U2", Some(Platform::Unix))
+    opened_by(to, variables, mode, "MF:VC-2.3-U2", Some(Platform::Unix))
 }
 
 /// A folder of its own, with the folders a and b, and b/f.txt, which holds "abc".
@@ -84,7 +84,7 @@ fn path_lists_of_2_3_bkfhfhnames009() {
     let list = format!("{d}/a;{d}/b;");
     let dd = [("dd_DIR", list.as_str())];
     assert_eq!(opened("\"DIR/f.txt\"", &dd, "INPUT"), "00\nabc\n");
-    for syntax in ["MF:2.1", "MF:18"] {
+    for syntax in ["MF:VC-2.1", "MF:LEVEL-18"] {
         assert_eq!(opened_by("\"DIR/f.txt\"", &dd, "INPUT", syntax, Some(Platform::Unix)), "00\nabc\n", "{syntax}");
     }
     assert_eq!(opened("\"DIR/f.txt\"", &dd, "EXTEND"), "00\n");
@@ -95,7 +95,7 @@ fn path_lists_of_2_3_bkfhfhnames009() {
     assert_eq!(std::fs::read_to_string(dir.join("b").join("f.txt")).unwrap(), "abc\nnew\n");
     // In none of the paths.
     assert_eq!(opened("\"DIR/g.txt\"", &dd, "INPUT"), "35\n");
-    assert_eq!(ran(&program("", "\"DIR/g.txt\"", true, &dd, "EXTEND"), "MF:2.3U2", Some(Platform::Unix)), "05\n");
+    assert_eq!(ran(&program("", "\"DIR/g.txt\"", true, &dd, "EXTEND"), "MF:VC-2.3-U2", Some(Platform::Unix)), "05\n");
     assert_eq!(std::fs::read_to_string(dir.join("a").join("g.txt")).unwrap(), "new\n");
     assert!(!dir.join("b").join("g.txt").exists());
     let _ = std::fs::remove_dir_all(&dir);
@@ -108,7 +108,7 @@ fn path_lists_of_2_3_bkfhfhnames009() {
 /// before the file is made.
 #[test]
 fn output_of_lists_before_4_0_sp2_fhname() {
-    for syntax in ["MF:SX2.2", "MF:NE3.1", "MF:11"] {
+    for syntax in ["MF:SX-2.2", "MF:NE-3.1", "MF:LEVEL-11"] {
         let dir = folder("older");
         let d = dir.display().to_string();
         let list = format!("{d}/a;{d}/b;");
@@ -120,7 +120,7 @@ fn output_of_lists_before_4_0_sp2_fhname() {
         assert_eq!(std::fs::read_to_string(dir.join("a").join("g.txt")).unwrap(), "new\n", "{syntax}");
         let _ = std::fs::remove_dir_all(&dir);
     }
-    for syntax in ["MF:12", "MF:SX4.0SP1"] {
+    for syntax in ["MF:LEVEL-12", "MF:SX-4.0-SP1"] {
         let dir = folder("either");
         let d = dir.display().to_string();
         let list = format!("{d}/a;{d}/b;");
@@ -162,7 +162,7 @@ fn path_lists_refused_bkfhfhnames009() {
     let acu = "$SET DIALECT\"ACU\" DISPLAY\"CONSOLE\"\n";
     let list = format!("{d}/a;{d}/b");
     let source = program(acu, "\"DIR/n.txt\"", false, &[("dd_DIR", &list), ("COBDATA", &d)], "OUTPUT");
-    refused(ran(&source, "MF:2.3U2", Some(Platform::Unix)), "DIALECT\"ACU\"");
+    refused(ran(&source, "MF:VC-2.3-U2", Some(Platform::Unix)), "DIALECT\"ACU\"");
     for made in [dir.join("a").join("n.txt"), dir.join("b").join("n.txt"), dir.join("na"), "na".into()] {
         assert!(!made.exists(), "{}", made.display());
     }
@@ -181,7 +181,7 @@ fn elements_of_2_3_bkfhfhnameu002() {
     let colon = format!("{d}/c:x");
     std::fs::write(&colon, "col\n").unwrap();
     std::fs::write(dir.join("$X"), "dol\n").unwrap();
-    assert_eq!(opened_by("\"C\"", &[("dd_C", &colon)], "INPUT", "MF:18", Some(Platform::Unix)), "00\ncol\n");
+    assert_eq!(opened_by("\"C\"", &[("dd_C", &colon)], "INPUT", "MF:LEVEL-18", Some(Platform::Unix)), "00\ncol\n");
     let (lower, upper) = (format!("{d}/b/f.txt"), format!("{d}/c:x"));
     // Windows has them as one variable.
     if !cfg!(windows) {
@@ -202,18 +202,18 @@ fn cobdata_on_windows_hrenrhenvv01() {
     let d = dir.display().to_string();
     let cobdata = [("COBDATA", d.as_str())];
     let windows = Some(Platform::Windows);
-    for syntax in ["MF:2.1", "MF:2.2U2", "MF:16", "MF:18"] {
+    for syntax in ["MF:VC-2.1", "MF:VC-2.2-U2", "MF:LEVEL-16", "MF:LEVEL-18"] {
         let shown = opened_by("\"out.txt\"", &cobdata, "OUTPUT", syntax, windows);
         refused(shown, "HRENRHENVV01 of 2.1, 2.2, 2.2 Update 1 and 2.2 Update 2");
     }
-    refused(opened_by("\"out.txt\"", &cobdata, "OUTPUT", "MF:2.2U2", None), Platform::HOW_TO_SET);
+    refused(opened_by("\"out.txt\"", &cobdata, "OUTPUT", "MF:VC-2.2-U2", None), Platform::HOW_TO_SET);
     let made = std::path::PathBuf::from(format!("{d}\\out.txt"));
     assert!(!made.exists());
-    assert_eq!(opened_by("\"out.txt\"", &cobdata, "OUTPUT", "MF:2.3U2", windows), "00\n");
+    assert_eq!(opened_by("\"out.txt\"", &cobdata, "OUTPUT", "MF:VC-2.3-U2", windows), "00\n");
     // A line of Windows ends with x"0D0A" (BKFHFHORGSS005).
     assert_eq!(std::fs::read_to_string(&made).unwrap(), "new\r\n");
     let _ = std::fs::remove_file(&made);
-    assert_eq!(opened_by("\"f.txt\"", &[("COBDATA", &format!("{d}/b"))], "INPUT", "MF:2.2U2", Some(Platform::Unix)), "00\nabc\n");
+    assert_eq!(opened_by("\"f.txt\"", &[("COBDATA", &format!("{d}/b"))], "INPUT", "MF:VC-2.2-U2", Some(Platform::Unix)), "00\nabc\n");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -250,19 +250,19 @@ fn search_on_create_hrflrhexfh29() {
     let source = program("", "\"DIR/f.txt\"", false, &[("dd_DIR", &list)], "OUTPUT");
     let on = dir.join("on.cfg");
     std::fs::write(&on, "[XFH-DEFAULT]\nSEARCHONCREATE=ON\n").unwrap();
-    assert_eq!(run_alone(&dir, "MF:2.3U2", false, &source, &[("EXTFH", on.to_str().unwrap())]), "00");
+    assert_eq!(run_alone(&dir, "MF:VC-2.3-U2", false, &source, &[("EXTFH", on.to_str().unwrap())]), "00");
     assert_eq!(std::fs::read_to_string(dir.join("b").join("f.txt")).unwrap(), "new\n");
     assert!(!dir.join("a").join("f.txt").exists());
     // Searched, so a file in no path of a list with an empty last entry, but at the name without the list, is refused
     // as by OPEN INPUT (BKFHFHNAMES009), and nothing is made.
     std::fs::write(dir.join("u.txt"), "abc\n").unwrap();
     let unlisted = program("", &format!("\"{d}/DIR/u.txt\""), false, &[("dd_DIR", "a;c;")], "OUTPUT");
-    let shown = run_alone(&dir, "MF:2.3U2", false, &unlisted, &[("EXTFH", on.to_str().unwrap())]);
+    let shown = run_alone(&dir, "MF:VC-2.3-U2", false, &unlisted, &[("EXTFH", on.to_str().unwrap())]);
     assert!(shown.starts_with("not supported: the file ") && shown.contains("the list ends with an empty entry"), "{shown}");
     assert!(!dir.join("a").join("u.txt").exists() && !std::path::Path::new("a").join("u.txt").exists());
     let tagged = dir.join("tagged.cfg");
     std::fs::write(&tagged, "[f.txt]\nSEARCHONCREATE=ON\n").unwrap();
-    let shown = run_alone(&dir, "MF:2.3U2", false, &source, &[("EXTFH", tagged.to_str().unwrap())]);
+    let shown = run_alone(&dir, "MF:VC-2.3-U2", false, &source, &[("EXTFH", tagged.to_str().unwrap())]);
     assert!(shown.contains("SEARCHONCREATE can be set only under [XFH-DEFAULT], not for single files (HRFLRHEXFH29)"), "{shown}");
     assert!(!dir.join("a").join("f.txt").exists());
     let _ = std::fs::remove_dir_all(&dir);
@@ -278,15 +278,15 @@ fn cobconfig_of_2_x_on_windows_hrrtrhrtcf01() {
     std::fs::write(&wrong, "set device_name_detection=MAYBE\n").unwrap();
     let wrong = wrong.to_str().unwrap();
     let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    DISPLAY \"ran\"\n    STOP RUN.\n";
-    let read = run_alone(&dir, "MF:2.3", true, source, &[("COBCONFIG_", wrong)]);
+    let read = run_alone(&dir, "MF:VC-2.3", true, source, &[("COBCONFIG_", wrong)]);
     assert!(read != "ran" && read.contains("wrong.cfg"), "{read}");
-    let refused = run_alone(&dir, "MF:2.3", true, source, &[("COBCONFIG", wrong)]);
+    let refused = run_alone(&dir, "MF:VC-2.3", true, source, &[("COBCONFIG", wrong)]);
     assert!(refused.starts_with("not supported: COBCONFIG is set") && refused.contains("HODD00COMP"), "{refused}");
-    assert_eq!(run_alone(&dir, "MF:2.3", true, source, &[("COBCONFIG_", "none.cfg")]), "ran");
-    let later = run_alone(&dir, "MF:6.0", true, source, &[("COBCONFIG", wrong)]);
+    assert_eq!(run_alone(&dir, "MF:VC-2.3", true, source, &[("COBCONFIG_", "none.cfg")]), "ran");
+    let later = run_alone(&dir, "MF:VC-6.0", true, source, &[("COBCONFIG", wrong)]);
     assert!(later != "ran" && later.contains("wrong.cfg"), "{later}");
-    assert_eq!(run_alone(&dir, "MF:6.0", true, source, &[("COBCONFIG_", wrong)]), "ran");
-    let unix = run_alone(&dir, "MF:2.3", false, source, &[("COBCONFIG", wrong)]);
+    assert_eq!(run_alone(&dir, "MF:VC-6.0", true, source, &[("COBCONFIG_", wrong)]), "ran");
+    let unix = run_alone(&dir, "MF:VC-2.3", false, source, &[("COBCONFIG", wrong)]);
     assert!(unix != "ran" && unix.contains("wrong.cfg"), "{unix}");
     let _ = std::fs::remove_dir_all(&dir);
 }

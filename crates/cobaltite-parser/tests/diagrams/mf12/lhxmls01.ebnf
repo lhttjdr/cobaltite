@@ -28,7 +28,7 @@ template: PROCEDURE DIVISION.
 template: PN1.
 template: STOP RUN.
 icons: MF | the XML syntax extensions
-known: SELECT FN1 ASSIGN LINE ADVANCING "LIT1" ORGANIZATION XML STATUS DN5 | MF:SX4.0SP2,MF:NE5.0 flagged (sourced) | LINE ADVANCING [FILE] before the name of the file is in the ASSIGN of any sequential file (lhpdf206 of Server Express 4.0 SP2, page lhpdf209)
+known: SELECT FN1 ASSIGN LINE ADVANCING "LIT1" ORGANIZATION XML STATUS DN5 | MF:SX-4.0-SP2,MF:NE-5.0 flagged (sourced) | LINE ADVANCING [FILE] before the name of the file is in the ASSIGN of any sequential file (lhpdf206 of Server Express 4.0 SP2, page lhpdf209)
 ---
 SELECT file-name-1 ASSIGN [ TO ]
   [ [ NOT ] LINE [ ADVANCING ] ]

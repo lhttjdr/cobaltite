@@ -149,7 +149,7 @@ A copybook whose name has no folder is looked for in this order. The first file 
 
 ### A name with a folder
 
-**`COPY "sub/custrec.cpy"` is looked for only in that folder**, seen from the current folder of the compiler (in a project the folder of the project) and from the folder of the main program. The copybook paths and COBCPY do not count. This holds from Object COBOL 4.1 (`MF:10`) on and for `MF` without a version. Before it (`MF:3.2`, `MF:1` to `MF:9`) they are looked in after that folder ([details](../dialects/compatibility/sources.md#cobcpy-and-copypath)).
+**`COPY "sub/custrec.cpy"` is looked for only in that folder**, seen from the current folder of the compiler (in a project the folder of the project) and from the folder of the main program. The copybook paths and COBCPY do not count. This holds from Object COBOL 4.1 (`MF:LEVEL-10`) on and for `MF` without a version. Before it (`MF:COBOL-3.2`, `MF:LEVEL-1` to `MF:LEVEL-9`) they are looked in after that folder ([details](../dialects/compatibility/sources.md#cobcpy-and-copypath)).
 
 - If the build compiles in a folder from which `sub` is found, put `cobaltite.toml` in that folder; without a project, run Cobaltite from there. The programs stay as they are.
 - Else change the `COPY`, as in the example below.

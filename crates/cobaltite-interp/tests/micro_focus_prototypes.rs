@@ -1217,7 +1217,7 @@ fn examples_of_the_guide_on_calls_hrlhlhdpf602_hrlhlhpdf101_sjz1742952238557_hrl
     assert_eq!(shown(lowered(&[main, &by_directive], &[])), "Hanna\n");
 
     // Those of the version come with a level below 12 and one below 21.
-    for (version, source, message) in [("MF:10", nested.clone(), of_level_12), ("MF:2.3U2", format!("$SET PROTOTYPE\"REQUIRED\"\n{main}"), of_level_21)] {
+    for (version, source, message) in [("MF:LEVEL-10", nested.clone(), of_level_12), ("MF:VC-2.3-U2", format!("$SET PROTOTYPE\"REQUIRED\"\n{main}"), of_level_21)] {
         let told = |rules: std::sync::Arc<Rules>| {
             let config = ParserConfig { format: SourceFormat::FREE, dialect: cobaltite_parser::Dialect::from_name("MF"), ..Default::default() };
             let results = CobolParser::new(config).unwrap().parse_string(&source);

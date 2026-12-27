@@ -984,7 +984,7 @@ fn processes_do_not_share_an_open_file_pcbl0114_hrlhlhcpro01u019_hrlhlhpdfa07_bk
     }
     // Where both can have it open by locks for each record, with AUTOLOCK (HRCDRHCDIR1F), FILESHARE (HRCDRHCDIR36) and MS
     // (HRLHLHDMSO01U913), it is refused, and so it is with a version or dialect whose rule is another or not told.
-    for (dialect, rules) in [("MF:10", "MF"), ("GC", "GC")] {
+    for (dialect, rules) in [("MF:LEVEL-10", "MF"), ("GC", "GC")] {
         p.run_programs(&[], &description, "", &others);
         p.write("main.cbl", &program(&format!("{made}{}    DISPLAY 'BEFORE'\n{}", mine("UPDT--"), theirs("G", "UPDT--"))));
         let sources = ["p0.cbl", "p1.cbl", "p2.cbl", "p3.cbl", "p4.cbl", "p5.cbl"];

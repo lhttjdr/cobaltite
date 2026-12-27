@@ -96,7 +96,7 @@ Which one is the default, the manuals do not agree:
 
 So:
 
-- Up to level 11 (Object COBOL 4.1, Net Express 3.0 and 3.1, Server Express 1.0 to 2.2) every page gives -W, so it is the default there (MF:11 and MF:SX2.0 in `micro_focus_working_storage_of_objects`).
+- Up to level 11 (Object COBOL 4.1, Net Express 3.0 and 3.1, Server Express 1.0 to 2.2) every page gives -W, so it is the default there (MF:LEVEL-11 and MF:SX-2.0 in `micro_focus_working_storage_of_objects`).
 - From level 12 on the pages of one version disagree (optrbl and cyadir of Server Express 4.0 SP2, HRCDRHCDIR4U and HRLHLHOOXT01 of Visual COBOL 8.0 and 11.0), so there the WORKING-STORAGE of an object or class object needs OOCTRL(+W) or (-W).
 - That of a method keeps its values with -W (HRLHLHOOXT07), and with +W it is "Working-Storage to mean Local-Storage in methods" (cyadir of Server Express 1.0, 2.0, 2.2 SP1 and 4.0 SP2; those of Visual COBOL do not tell of it), so each call starts from its VALUEs (`oo-local-data-mf` compiled and in Java); from level 12 on, without OOCTRL W it is refused.
 - With +W "a Local-Storage Section or Object-Storage Section, respectively, must not be specified" (cyadir of Server Express 2.0; HRCDRHCDIR4U the same), so an OBJECT-STORAGE SECTION beside it is an error.
@@ -336,8 +336,8 @@ When the source of Dependent is in the run, as `dependnt.cbl` itself, that is th
 Five classes of the Personal COBOL 1.1 class library run as they are, each with a driver that names the pages it rests on: delegate, recurset, text, event and dependnt (test `class_library_classes_run_pcw` of cobaltite-interp).
 
 - It reads the sources from `reference/` or from the folder that COBALTITE_PCW names, and says "Skipped" without them, as they are not in the repository.
-- All 76 sources of the library parse with `check --dialect MF:OC4.1 --preprocess`; guibase.cbl was the last, with a method which has neither a DATA DIVISION nor a WORKING-STORAGE SECTION header (test `micro_focus_method_without_data_headers`).
-- Run in the order of their inheritance (`run --dialect MF:OC4.1 --rules MF --preprocess`), they give 98 messages, which the test `class_library_refusals_pcw` pins (`tests/pcw/library-refusals.txt`). Reducing them cause by cause is T0452.
+- All 76 sources of the library parse with `check --dialect MF:OC-4.1 --preprocess`; guibase.cbl was the last, with a method which has neither a DATA DIVISION nor a WORKING-STORAGE SECTION header (test `micro_focus_method_without_data_headers`).
+- Run in the order of their inheritance (`run --dialect MF:OC-4.1 --rules MF --preprocess`), they give 98 messages, which the test `class_library_refusals_pcw` pins (`tests/pcw/library-refusals.txt`). Reducing them cause by cause is T0452.
 
 Refused:
 

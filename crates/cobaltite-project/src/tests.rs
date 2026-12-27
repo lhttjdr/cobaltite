@@ -475,19 +475,19 @@ fn updates_of_sql_with_a_version() {
     assert_eq!(Config::parse(&new).unwrap(), c);
 }
 
-/// `dialect = "MF:2.3U2"` is `--dialect MF:2.3U2` (T0415): `dialect = "mf"` with `syntax = "MF:2.3U2"`, in
+/// `dialect = "MF:VC-2.3-U2"` is `--dialect MF:VC-2.3-U2` (T0415): `dialect = "mf"` with `syntax = "MF:VC-2.3-U2"`, in
 /// `[source]` and in an `[[override]]`; the storage rules are those of Micro Focus, and the version is that of the
-/// rules (cobaltite_rules::Rules::with_syntax). A level, as `MF:18`
+/// rules (cobaltite_rules::Rules::with_syntax). A level, as `MF:LEVEL-18`
 /// (HRCDRHCDIR4E of 2.3 Update 2), stands for its product. IBM and Fujitsu alike; ISO:2002 has no storage rules.
 #[test]
 fn dialect_with_a_version() {
-    let c = Config::parse("[source]\ndialect = \"MF:2.3U2\"\n").unwrap();
-    assert_eq!((c.source.dialect, c.source.syntax.as_str()), (Dialect::Mf, "MF:2.3U2"));
-    assert_eq!(c, Config::parse("[source]\ndialect = \"mf\"\nsyntax = \"MF:2.3U2\"\n").unwrap());
+    let c = Config::parse("[source]\ndialect = \"MF:VC-2.3-U2\"\n").unwrap();
+    assert_eq!((c.source.dialect, c.source.syntax.as_str()), (Dialect::Mf, "MF:VC-2.3-U2"));
+    assert_eq!(c, Config::parse("[source]\ndialect = \"mf\"\nsyntax = \"MF:VC-2.3-U2\"\n").unwrap());
     for (given, dialect, syntax) in [
-        ("mf:2.3u2", Dialect::Mf, "MF:2.3U2"),
-        ("MF:18", Dialect::Mf, "MF:2.3U2"),
-        ("MF:12", Dialect::Mf, "MF:NE5.1"),
+        ("mf:vc-2.3-u2", Dialect::Mf, "MF:VC-2.3-U2"),
+        ("MF:LEVEL-18", Dialect::Mf, "MF:VC-2.3-U2"),
+        ("MF:LEVEL-12", Dialect::Mf, "MF:NE-5.1"),
         ("IBM:6.2", Dialect::Ibm, "IBM:6.2"),
         ("fujitsu:12", Dialect::Fujitsu, "FUJITSU:12"),
         ("ISO:1985", Dialect::Iso1985, ""),
@@ -496,30 +496,30 @@ fn dialect_with_a_version() {
         assert_eq!((c.source.dialect, c.source.syntax.as_str()), (dialect, syntax), "{given}");
     }
     // The same version given in syntax as well: taken as it is written.
-    let c = Config::parse("[source]\ndialect = \"MF:2.3U2\"\nsyntax = \"MF:18\"\n").unwrap();
-    assert_eq!((c.source.dialect, c.source.syntax.as_str()), (Dialect::Mf, "MF:18"));
+    let c = Config::parse("[source]\ndialect = \"MF:VC-2.3-U2\"\nsyntax = \"MF:LEVEL-18\"\n").unwrap();
+    assert_eq!((c.source.dialect, c.source.syntax.as_str()), (Dialect::Mf, "MF:LEVEL-18"));
 
-    let text = "[source]\ndialect = \"MF:2.3U2\" # production\n\
-                [[override]]\nfiles = \"old/**\"\ndialect = \"MF:SX4.0SP2\"\n\
+    let text = "[source]\ndialect = \"MF:VC-2.3-U2\" # production\n\
+                [[override]]\nfiles = \"old/**\"\ndialect = \"MF:SX-4.0-SP2\"\n\
                 [[override]]\nfiles = \"ibm/**\"\ndialect = \"ibm\"\nsyntax = \"IBM:6.2\"\n";
     let p = Project::new(Path::new("x"), Config::parse(text).unwrap()).unwrap();
     let at = |f: &str| {
         let s = p.settings_for(Path::new(f));
         (s.dialect, s.syntax.clone(), crate::rules_of(&s).unwrap().name.clone(), crate::rules_of(&s).unwrap().syntax.clone())
     };
-    assert_eq!(at("x/A.cbl"), (Dialect::Mf, "MF:2.3U2".into(), "MF".into(), Some("MF:2.3U2".into())));
-    assert_eq!(at("x/old/A.cbl"), (Dialect::Mf, "MF:SX4.0SP2".into(), "MF".into(), Some("MF:SX4.0SP2".into())));
+    assert_eq!(at("x/A.cbl"), (Dialect::Mf, "MF:VC-2.3-U2".into(), "MF".into(), Some("MF:VC-2.3-U2".into())));
+    assert_eq!(at("x/old/A.cbl"), (Dialect::Mf, "MF:SX-4.0-SP2".into(), "MF".into(), Some("MF:SX-4.0-SP2".into())));
     assert_eq!(at("x/ibm/A.cbl").0, Dialect::Ibm);
-    let inline = Config::parse("override = [{ files = \"a\", dialect = \"MF:2.3U1\" }]\n").unwrap();
-    assert_eq!((inline.overrides[0].dialect, inline.overrides[0].syntax.as_deref()), (Some(Dialect::Mf), Some("MF:2.3U1")));
+    let inline = Config::parse("override = [{ files = \"a\", dialect = \"MF:VC-2.3-U1\" }]\n").unwrap();
+    assert_eq!((inline.overrides[0].dialect, inline.overrides[0].syntax.as_deref()), (Some(Dialect::Mf), Some("MF:VC-2.3-U1")));
 
     // Whether the storage rules hold at the version (cobaltite_rules::STORAGE_CHECKED): at 2.3 Update 2, whose
-    // pages were read, they do; at SX4.0SP2 and IBM 6.2 they are not known, so layout and run refuse them.
+    // pages were read, they do; at SX-4.0-SP2 and IBM 6.2 they are not known, so layout and run refuse them.
     let unknown = |f: &str| crate::storage_unknown(&p.settings_for(Path::new(f)));
     assert_eq!(unknown("x/A.cbl"), None);
     let why = unknown("x/old/A.cbl").unwrap();
     assert!(why.starts_with("The storage rules of Micro Focus ") && why.contains("Server Express 4.0 SP2") && why.contains("give them with `rules` in cobaltite.toml"), "{why}");
-    assert!(why.contains("known to hold only at MF:2.1, MF:2.2, MF:2.2U1, MF:2.2U2, MF:2.3, MF:2.3U1, MF:2.3U2, MF:11.0, MF:12.0, IBM:6.4, FUJITSU:10.2"), "{why}");
+    assert!(why.contains("known to hold only at MF:VC-2.1, MF:VC-2.2, MF:VC-2.2-U1, MF:VC-2.2-U2, MF:VC-2.3, MF:VC-2.3-U1, MF:VC-2.3-U2, MF:VC-11.0, MF:VC-12.0, IBM:6.4, FUJITSU:10.2"), "{why}");
     assert!(unknown("x/ibm/A.cbl").unwrap().starts_with("The storage rules of IBM Enterprise COBOL for z/OS 6.2 are not known"));
     let settings = |dialect: Dialect, syntax: &str, rules: &[&str]| ParserSettings {
         dialect,
@@ -528,22 +528,22 @@ fn dialect_with_a_version() {
         ..ParserSettings::default()
     };
     for (dialect, syntax, rules, known) in [
-        (Dialect::Mf, "MF:2.1", &[][..], true),
-        (Dialect::Mf, "MF:16", &[], true),
-        (Dialect::Mf, "MF:18", &[], true),
-        (Dialect::Mf, "MF:2.3U1", &[], true),
-        (Dialect::Mf, "MF:11.0", &[], true),
+        (Dialect::Mf, "MF:VC-2.1", &[][..], true),
+        (Dialect::Mf, "MF:LEVEL-16", &[], true),
+        (Dialect::Mf, "MF:LEVEL-18", &[], true),
+        (Dialect::Mf, "MF:VC-2.3-U1", &[], true),
+        (Dialect::Mf, "MF:VC-11.0", &[], true),
         (Dialect::Mf, "", &[], true),
-        (Dialect::Mf, "MF:3.0", &[], false),
-        (Dialect::Mf, "MF:12", &[], false),
-        (Dialect::Mf, "MF:12.0", &[], true),
+        (Dialect::Mf, "MF:VC-3.0", &[], false),
+        (Dialect::Mf, "MF:LEVEL-12", &[], false),
+        (Dialect::Mf, "MF:VC-12.0", &[], true),
         (Dialect::Ibm, "IBM:6.4", &[], true),
         (Dialect::Ibm, "IBM:4.2", &[], false),
         (Dialect::Fujitsu, "FUJITSU:12", &[], false),
         (Dialect::Fujitsu, "FUJITSU:10.2", &[], true),
         // The storage rules chosen apart from the syntax: those of IBM, or of the rule files.
-        (Dialect::Ibm, "MF:3", &[], true),
-        (Dialect::Mf, "MF:3", &["MF"], true),
+        (Dialect::Ibm, "MF:LEVEL-3", &[], true),
+        (Dialect::Mf, "MF:LEVEL-3", &["MF"], true),
     ] {
         assert_eq!(crate::storage_unknown(&settings(dialect, syntax, rules)).is_none(), known, "{dialect:?} {syntax} {rules:?}");
     }
@@ -562,8 +562,8 @@ fn dialect_with_a_version() {
         ),
         ("[source]\nstrict = true\n[[override]]\nfiles = \"a\"\ndialect = \"MF:99\"\n", "unknown version in dialect = \"MF:99\"", 5),
         (
-            "[source]\ndialect = \"MF:2.3U2\"\nsyntax = \"MF:2.3U1\"\n",
-            "dialect = \"MF:2.3U2\" and syntax = \"MF:2.3U1\" disagree: give the version of the dialect in one of them",
+            "[source]\ndialect = \"MF:VC-2.3-U2\"\nsyntax = \"MF:VC-2.3-U1\"\n",
+            "dialect = \"MF:VC-2.3-U2\" and syntax = \"MF:VC-2.3-U1\" disagree: give the version of the dialect in one of them",
             3,
         ),
     ] {
@@ -571,13 +571,13 @@ fn dialect_with_a_version() {
         assert!(e.message.starts_with(message), "{text}: {e:?}");
         assert_eq!(e.line, Some(line), "{text}");
     }
-    assert!(wrong("[source]\ndialect = \"MF:2.4\"\n").message.contains("MF:2.3U2, MF:3.0"));
+    assert!(wrong("[source]\ndialect = \"MF:2.4\"\n").message.contains("MF:VC-2.3-U2, MF:VC-3.0"));
     // A syntax which is none: as without a version in `dialect`, not a disagreement.
-    assert!(wrong("[source]\ndialect = \"MF:2.3U2\"\nsyntax = \"COBOL\"\n").message.starts_with("unknown syntax `COBOL`"));
+    assert!(wrong("[source]\ndialect = \"MF:VC-2.3-U2\"\nsyntax = \"COBOL\"\n").message.starts_with("unknown syntax `COBOL`"));
     // Without a version the deserializer still says what it takes.
     assert!(wrong("[source]\ndialect = \"MF\"\n").message.contains("unknown variant"));
     // The lines of other messages are where they were.
-    assert_eq!(wrong("[source]\ndialect = \"MF:2.3U2\"\nformat = \"wide\"\n").line, Some(3));
+    assert_eq!(wrong("[source]\ndialect = \"MF:VC-2.3-U2\"\nformat = \"wide\"\n").line, Some(3));
 
     // The names listed are those of serde, all of them.
     for dialect in [
@@ -598,16 +598,16 @@ fn dialect_with_a_version() {
     }
 }
 
-/// update keeps `dialect = "MF:2.3U2"` and gives it the new version, without a syntax beside it; with another
+/// update keeps `dialect = "MF:VC-2.3-U2"` and gives it the new version, without a syntax beside it; with another
 /// dialect the two are written apart.
 #[test]
 fn updates_of_dialect_with_a_version() {
-    let text = "[source]\ndialect = \"MF:2.3U2\" # production\nstrict = true\n";
+    let text = "[source]\ndialect = \"MF:VC-2.3-U2\" # production\nstrict = true\n";
     let mut c = Config::parse(text).unwrap();
     assert_eq!(update(text, &c).unwrap(), text);
-    c.source.syntax = "MF:2.3U1".into();
+    c.source.syntax = "MF:VC-2.3-U1".into();
     let new = update(text, &c).unwrap();
-    assert_eq!(new, "[source]\ndialect = \"MF:2.3U1\" # production\nstrict = true\n");
+    assert_eq!(new, "[source]\ndialect = \"MF:VC-2.3-U1\" # production\nstrict = true\n");
     assert_eq!(Config::parse(&new).unwrap(), c);
     c.source.syntax = String::new();
     let new = update(text, &c).unwrap();
@@ -618,7 +618,7 @@ fn updates_of_dialect_with_a_version() {
     c.source.dialect = Dialect::Ibm;
     let new = update(text, &c).unwrap();
     assert_eq!(Config::parse(&new).unwrap(), c);
-    assert!(new.contains("dialect = \"ibm\"") && new.contains("syntax = \"MF:2.3U2\""), "{new}");
+    assert!(new.contains("dialect = \"ibm\"") && new.contains("syntax = \"MF:VC-2.3-U2\""), "{new}");
 }
 
 #[test]

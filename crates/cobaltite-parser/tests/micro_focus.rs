@@ -334,7 +334,7 @@ fn copy_formats_need_their_words() {
     };
     let formats = ["COPY BOOK PREFIXING ZZ.", "COPY BOOK SUFFIXING ZZ.", "COPY BOOK JOINING ZZ AS PREFIX.", "COPY BOOK DISJOINING A JOINING ZZ AS PREFIX."];
     for copy in formats {
-        for (set, dialect) in [("", "MF"), ("$SET MF\"13\"\n", "MF"), ("", "MF:3.0"), ("", "MF:9.0")] {
+        for (set, dialect) in [("", "MF"), ("$SET MF\"13\"\n", "MF"), ("", "MF:VC-3.0"), ("", "MF:VC-9.0")] {
             assert_eq!(problems(set, dialect, copy), [""; 0], "{set} {dialect} {copy}");
         }
     }
@@ -346,7 +346,7 @@ fn copy_formats_need_their_words() {
     assert_eq!(problems("$SET NOMF\n", "MF", formats[1]), [format!("COPY BOOK: SUFFIXING is no reserved word of {title} with NOMF, so COPY cannot have it")]);
     let osvs = problems("$SET DIALECT\"OSVS\" SOURCEFORMAT\"FREE\"\n", "MF", formats[2]);
     assert!(osvs.len() == 1 && osvs[0].starts_with("COPY BOOK: JOINING is no reserved word of "), "{osvs:?}");
-    for dialect in ["MF:2.1", "MF:2.3", "MF:NE5.1"] {
+    for dialect in ["MF:VC-2.1", "MF:VC-2.3", "MF:NE-5.1"] {
         let found = problems("", dialect, formats[3]);
         assert!(found.len() == 1 && found[0].starts_with("COPY BOOK: DISJOINING is no reserved word of "), "{dialect} {found:?}");
     }
@@ -449,13 +449,13 @@ fn verbs_of_others_as_procedure_names() {
 fn default_in_initialize() {
     let source = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 G.\n 05 DEFAULT PIC X.\n\
                   PROCEDURE DIVISION.\nINITIALIZE DEFAULT OF G.\nSTOP RUN.\n";
-    let r = parse(source, config("MF:10", SourceFormat::FREE));
+    let r = parse(source, config("MF:LEVEL-10", SourceFormat::FREE));
     assert_eq!(complaints(&r), Vec::<String>::new());
     assert_eq!(count(r.tree.as_ref().unwrap(), "toDefault"), 0);
     let phrase = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 G PIC X.\n\
                   PROCEDURE DIVISION.\nINITIALIZE G TO DEFAULT.\nSTOP RUN.\n";
-    assert_eq!(complaints(&parse(phrase, config("MF:12", SourceFormat::FREE))), Vec::<String>::new());
-    assert!(complaints(&parse(phrase, config("MF:11", SourceFormat::FREE)))[0].contains("which came with 12"));
+    assert_eq!(complaints(&parse(phrase, config("MF:LEVEL-12", SourceFormat::FREE))), Vec::<String>::new());
+    assert!(complaints(&parse(phrase, config("MF:LEVEL-11", SourceFormat::FREE)))[0].contains("which came with 12"));
 }
 
 /// Null-terminated literals, `Z"string"` (lhclan of Server Express 5.1, Net Express 5.0 WS3 and
@@ -465,12 +465,12 @@ fn default_in_initialize() {
 fn null_terminated_literals() {
     let source = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 S PIC X(80) VALUE z\"Hello world\".\n\
                   PROCEDURE DIVISION.\nDISPLAY Z'abc'.\nSTOP RUN.\n";
-    for level in ["MF:11", "MF:12", "MF"] {
+    for level in ["MF:LEVEL-11", "MF:LEVEL-12", "MF"] {
         let r = parse(source, config(level, SourceFormat::FREE));
         assert_eq!(complaints(&r), Vec::<String>::new(), "{level}");
         assert_eq!(count(r.tree.as_ref().unwrap(), "nullTerminatedStringLiteral"), 2, "{level}");
     }
-    let complained = complaints(&parse(source, config("MF:10", SourceFormat::FREE)));
+    let complained = complaints(&parse(source, config("MF:LEVEL-10", SourceFormat::FREE)));
     assert!(complained.iter().any(|c| c.contains("which came with 11")), "{complained:?}");
 }
 
@@ -480,12 +480,12 @@ fn null_terminated_literals() {
 fn hexadecimal_numeric_literals() {
     let source = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 B PIC 9(5) COMP-5 VALUE h'8AE9'.\n\
                   PROCEDURE DIVISION.\nMOVE H\"0A\" TO B.\nSTOP RUN.\n";
-    for level in ["MF:10", "MF:11", "MF"] {
+    for level in ["MF:LEVEL-10", "MF:LEVEL-11", "MF"] {
         let r = parse(source, config(level, SourceFormat::FREE));
         assert_eq!(complaints(&r), Vec::<String>::new(), "{level}");
         assert_eq!(count(r.tree.as_ref().unwrap(), "hexadecimal"), 2, "{level}");
     }
-    let complained = complaints(&parse(source, config("MF:9", SourceFormat::FREE)));
+    let complained = complaints(&parse(source, config("MF:LEVEL-9", SourceFormat::FREE)));
     assert!(complained.iter().any(|c| c.contains("which came with 10")), "{complained:?}");
 }
 
@@ -499,7 +499,7 @@ fn nchar_extension_of_cobol_3_2_additional_topics_49() {
     let source = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 G.\n 05 N PIC N(2) USAGE NCHAR.\n\
                   PROCEDURE DIVISION.\nIF N IS JAPANESE DISPLAY 'J' END-IF.\nIF N IS NOT JAPANESE DISPLAY 'K' END-IF.\n\
                   INITIALIZE G REPLACING NCHAR BY SPACE.\nINITIALIZE G REPLACING JAPANESE DATA BY SPACE.\nSTOP RUN.\n";
-    for level in ["MF:10", "MF:11", "MF:12", "MF:18", "MF:19", "MF"] {
+    for level in ["MF:LEVEL-10", "MF:LEVEL-11", "MF:LEVEL-12", "MF:LEVEL-18", "MF:LEVEL-19", "MF"] {
         let r = parse(source, config(level, SourceFormat::FREE));
         assert_eq!(complaints(&r), Vec::<String>::new(), "{level}");
         let tree = r.tree.as_ref().unwrap();
@@ -508,13 +508,13 @@ fn nchar_extension_of_cobol_3_2_additional_topics_49() {
     }
     let initialize = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 G PIC X.\n\
                       PROCEDURE DIVISION.\nINITIALIZE G REPLACING NCHAR BY SPACE.\nSTOP RUN.\n";
-    let complained = complaints(&parse(initialize, config("MF:9", SourceFormat::FREE)));
+    let complained = complaints(&parse(initialize, config("MF:LEVEL-9", SourceFormat::FREE)));
     assert!(complained.iter().any(|c| c.contains("which came with 10")), "{complained:?}");
     // DBCS and KANJI came with 2.3 Update 1 (Cumulative Changes 12.0, p. 76; HRLHLHDBCS0ZU903 of ED23U1 draws
     // GUID-30277FCB, that of 2.3 says they "are not supported").
     let dbcs = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 X PIC X(2).\n\
                 PROCEDURE DIVISION.\nIF X IS KANJI DISPLAY 'K' END-IF.\nSTOP RUN.\n";
-    let complained = complaints(&parse(dbcs, config("MF:10", SourceFormat::FREE)));
+    let complained = complaints(&parse(dbcs, config("MF:LEVEL-10", SourceFormat::FREE)));
     assert!(complained.iter().any(|c| c.contains("which came with Visual COBOL and Enterprise Developer 2.3 Update 1")), "{complained:?}");
 }
 

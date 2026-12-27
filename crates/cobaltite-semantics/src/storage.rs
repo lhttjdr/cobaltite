@@ -448,19 +448,19 @@ mod tests {
         };
         let long = [("S9(19)", "COMP", 9), ("9(19)", "BINARY", 8), ("S9(38)", "COMP-5", 16), ("9(20)", "COMP-X", 9), ("X(9)", "COMP-X", 9), ("X(16)", "COMP-5", 16)];
         for (pic, usage, bytes) in long {
-            for syntax in ["MF:SX2.2", "MF:NE5.1", "MF:2.1", "MF:2.2", "MF:2.2U1", "MF:16", "MF:17"] {
+            for syntax in ["MF:SX-2.2", "MF:NE-5.1", "MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U1", "MF:LEVEL-16", "MF:LEVEL-17"] {
                 let Err(NoSize::Wrong(why)) = at(pic, usage, syntax) else { panic!("{pic} {usage} {syntax}") };
                 assert!(why.contains("need INTLEVEL\"4\"") && why.contains("HRLHLHCLANU943"), "{syntax}: {why}");
             }
-            for syntax in ["MF:2.2U2", "MF:2.3", "MF:2.3U1", "MF:2.3U2", "MF:18", "MF:3.0", "MF:11.0", "MF:12.0"] {
+            for syntax in ["MF:VC-2.2-U2", "MF:VC-2.3", "MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:LEVEL-18", "MF:VC-3.0", "MF:VC-11.0", "MF:VC-12.0"] {
                 assert_eq!(at(pic, usage, syntax), Ok(bytes), "{pic} {usage} {syntax}");
             }
         }
         for (pic, usage, bytes) in [("S9(18)", "COMP", 8), ("9(18)", "COMP-X", 8), ("X(8)", "COMP-X", 8), ("X(8)", "COMP-5", 8), ("S9(38)", "COMP-3", 20)] {
-            assert_eq!(at(pic, usage, "MF:2.1"), Ok(bytes), "{pic} {usage}");
+            assert_eq!(at(pic, usage, "MF:VC-2.1"), Ok(bytes), "{pic} {usage}");
         }
         for (pic, usage) in [("X(9)", "NCHAR"), ("9(39)", "COMP"), ("X(17)", "COMP-X")] {
-            let Err(NoSize::Wrong(why)) = at(pic, usage, "MF:2.1") else { panic!("{pic} {usage}") };
+            let Err(NoSize::Wrong(why)) = at(pic, usage, "MF:VC-2.1") else { panic!("{pic} {usage}") };
             assert!(!why.contains("INTLEVEL"), "{why}");
         }
     }

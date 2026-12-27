@@ -43,7 +43,7 @@
 ```toml
 format = 1
 name = "our-mf"
-syntax = "MF:12"                 # for strict mode
+syntax = "MF:LEVEL-12"                 # for strict mode
 extends = ["MF", "ibmcomp.toml"] # later ones win
 
 [storage]
@@ -137,14 +137,14 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 
 ### コンパイラのリリース
 
-コンパイラのどのリリースを区別するかもデータです。[releases](../../../crates/cobaltite-rules/releases) にベンダーごとのファイルがあります。`--dialect MF:2.3U2` の名前はそこから取られ、文法の印も同じです。既にあるレベルのリリースなら、そこに数行を加えるだけです。次の二つには Rust の変更も要ります。
+コンパイラのどのリリースを区別するかもデータです。[releases](../../../crates/cobaltite-rules/releases) にベンダーごとのファイルがあります。`--dialect MF:VC-2.3-U2` の名前はそこから取られ、文法の印も同じです。既にあるレベルのリリースなら、そこに数行を加えるだけです。次の二つには Rust の変更も要ります。
 
 - 新しい予約語の表は、`apps/cobaltite-lsp/src/words.rs` の一覧にも手で加えます。
 - Micro Focus の新しいレベルは、`crates/cobaltite-rules/src/options.rs` の指令の表（`MF_LEVELS`、`MF_LEVELS_16_TO_19`）と `src/options/dump.rs` の一覧にも加えます。
 
 ```toml
-[release."2.3U2"]
-parent = "2.3U1"
+[release."VC-2.3-U2"]
+parent = "VC-2.3-U1"
 level = 18
 words = "3.0"
 title = "Visual COBOL and Enterprise Developer 2.3 Update 2"
@@ -156,11 +156,12 @@ title = "Visual COBOL and Enterprise Developer 2.3 Update 2"
 | `level` | `MFLEVEL` のレベル（HRCDRHCDIR4E） |
 | `words` | 予約語の表。`words/mf` のファイルです。`level` のあるリリースには必要です |
 | `title` | メッセージで使う製品名 |
-| `stands-for` | そのリリース（そのレベルの最後のもの）の別名にすぎないもの：`MF:18` は `MF:2.3U2` で、2.3 以降に成り立つことはこれにも成り立ちます |
+| `stands-for` | そのリリース（そのレベルの最後のもの）の別名にすぎないもの：`MF:LEVEL-18` は `MF:VC-2.3-U2` で、2.3 以降に成り立つことはこれにも成り立ちます |
+| `was` | そのリリースの以前の名前。受け付けず、使われたときのメッセージが新しい名前を示します |
 
 - 前後を決めるのは番号ではなく `parent` です。Net Express と Server Express はどちらも Object COBOL 4.1 から来ています。
 - 先頭の `latest` は、`MF` だけを書いたときのリリースです。
-- 次のものは行番号付きのエラーです（`tests/releases.rs`）：未知のキー、前にない `parent`、同じ名前の重複、ファイル名と異なる `vendor`、`words` のない `level`、そのレベルの最後のリリースではない `stands-for`。
+- 次のものは行番号付きのエラーです（`tests/releases.rs`）：未知のキー、前にない `parent`、同じ名前の重複、ファイル名と異なる `vendor`、`words` のない `level`、別のリリースの名前である `was`、そのレベルの最後のリリースではない `stands-for`。
 
 リリースによって異なるものは、二つのテストが見張ります：
 
@@ -419,7 +420,7 @@ Fujitsu と Hitachi にはそのような規則はありません。
   - 一般の規則：「When a size error condition occurs, the value of those resultant-identifier(s) affected is undefined」（Visual COBOL 11.0 の yaGIFm~isanvDJYFRzN45g、HRLHLHPDF60TU902。Net Express 3.0 まで同じ）。`ON SIZE ERROR` があればターゲットは変わりません（X~izEPBZ_fizqEGvwTzZCw）。
   - `HOSTARITHMETIC` は `size-error-decimal = "host-arithmetic"` にします：浮動小数点のソースも `**` も組み込み関数もなく、オペランドと中間結果が 31 桁を超えないとき、`DISPLAY` または `COMP-3` のターゲットは上位の桁を切り捨てます（HRCDRHCDIR8C）。それ以外の場合と、ページが挙げない数字編集項目と national のターゲットでは、値は未定義のままです。
   - パラメーターなしの `TRUNC` は `size-error-binary = "cut"` にします：`COMP`、`BINARY`、`COMP-4` は 10 進でピクチャに切り捨てられ、`PIC 99 COMP` の 13 + 150 は 63 です（HRCDRHCDIR73、e_tGrNvvqQi1SuyfwFUsHw）。既定の `TRUNC"ANSI"` では結果は予測できません（HRCDRHCDIR73）。
-  - `NOTRUNC` の 2 進項目、`COMP-5`、`COMP-X` は、結果がバイトに収まる間は結果全体を保ちます（e_tGrNvvqQi1SuyfwFUsHw の表の 163、gor1gbCfj_mv7KpGDb7mTQ、HRLHLHCLANU943）。バイトを超えると未定義です（同じ表の "ADD 250"、Net Express 5.0 から）。Net Express 3.0 から 4.0 は 7、つまり収まるバイトを示すので、`--dialect MF:NE3.0`、`MF:NE3.1`、`MF:NE4.0` は `NOTRUNC` の 2 進項目のバイトを保ちます（`size-error-bytes = "notrunc-cut"`）。ページが挙げるのは `NOTRUNC` の `COMP` だけで、これらの版には `COMP-5` や `COMP-X` がバイトを超えたときのページがないため、それらはそこでも拒否します。
+  - `NOTRUNC` の 2 進項目、`COMP-5`、`COMP-X` は、結果がバイトに収まる間は結果全体を保ちます（e_tGrNvvqQi1SuyfwFUsHw の表の 163、gor1gbCfj_mv7KpGDb7mTQ、HRLHLHCLANU943）。バイトを超えると未定義です（同じ表の "ADD 250"、Net Express 5.0 から）。Net Express 3.0 から 4.0 は 7、つまり収まるバイトを示すので、`--dialect MF:NE-3.0`、`MF:NE-3.1`、`MF:NE-4.0` は `NOTRUNC` の 2 進項目のバイトを保ちます（`size-error-bytes = "notrunc-cut"`）。ページが挙げるのは `NOTRUNC` の `COMP` だけで、これらの版には `COMP-5` や `COMP-X` がバイトを超えたときのページがないため、それらはそこでも拒否します。
   - 数が収まらない浮動小数点のターゲットの値を示すページはありません。Micro Focus では `COMP-1` と `COMP-2` による計算はその前に拒否されます。`COMP` 指令のオーバーフローは "defined (but nonstandard)" ですが説明がないため、この指令では 2 進の項目に収まらない数を格納するときに、これらの規則より先に拒否します（HRCDRHCDIR1Z、T0216）。
   - `HOSTARITHMETIC` は `$SET` がどこにあってもプログラム全体に効きます：ここではソース全体に効き、最後のものが有効です。
   - `not-on-size-error-alone = "no-phrase"`：ページは「ON SIZE ERROR Phrase Not Specified」（yaGIFm~isanvDJYFRzN45g）で、「any NOT ON SIZE ERROR phrase is ignored whether or not an ON SIZE ERROR phrase is specified」（X~izEPBZ_fizqEGvwTzZCw）とあります。そのため `NOT ON SIZE ERROR` だけのときターゲットは句がないときと同じで、サイズエラーはその句を飛ばします。Java も同じで、DIVIDE、ALL 添字、`**`、16 進浮動小数点だけは拒否します。
@@ -459,7 +460,7 @@ display-numbers = "digits-and-sign"
 display-comp-5 = "as-described"
 ```
 
-レベル 12 まで（`syntax = "MF:12"`）は、これがなくても通信モジュールがあります。それより後のレベルでこれを必要とするプログラムでは、`communication = "standard"` を追加します。
+レベル 12 まで（`syntax = "MF:LEVEL-12"`）は、これがなくても通信モジュールがあります。それより後のレベルでこれを必要とするプログラムでは、`communication = "standard"` を追加します。
 
 ### Micro Focus の 2 バイト環境
 

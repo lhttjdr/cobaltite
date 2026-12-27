@@ -69,7 +69,7 @@ Which level of `DBCS` applies:
 - Level 11 on Windows (Net Express 3.0 and 3.1): `UDI007`, as `NODIALECT` is the default there and all defaults are those of Object COBOL 4.0 (mcdire).
 - Up to level 7: refused at every level of the policy, on every platform. By these pages `MF"7"` sets `DBCS"2"`, and nothing below it sets `DBCS`, so `DBCS"3"` would be wrong.
 - At level 11 without a `platform`: refused, with the advice to give `DBCS"3"`, as it is the default on neither.
-- With 2.1 to 4.0 (`MF:2.1` to `MF:4.0`, and `MF:16` to `MF:19`) the page of `DBCS` gives `NODBCS` on every platform, so `UDI007` holds on Windows too.
+- With 2.1 to 4.0 (`MF:VC-2.1` to `MF:VC-4.0`, and `MF:LEVEL-16` to `MF:LEVEL-19`) the page of `DBCS` gives `NODBCS` on every platform, so `UDI007` holds on Windows too.
 - With `NODBCS` in the program the point does not arise, and these items are refused, as no page tells what they are then.
 - `SAA`, `VSC2"2"`, `VSC2"3"` and `MF"7"` set `DBCS"2"`; `COBOL370`, `MF"8"` and
   higher, and `XOPEN` set `DBCS"3"` (HRCDRHCDIR2I).
@@ -83,7 +83,7 @@ Characters and spaces:
 - With `DBSPACE`, the default above
   `MF"7"`, the DBCS space is X'8140' in Shift JIS and X'A1A1' in EUC (HRLHLHEDBC0N); with `NODBSPACE` it is x"2020"
   (HRCDRHCDIR2J).
-- `DBSPACE"MIXED"` is accepted (since T0228) from 2.3 Update 1 on; with `MF:2.3` and before it is refused, as the page of 2.3 has no MIXED (HRCDRHCDIR2J of ED23). It is a form of `DBSPACE`, so the DBCS space and the padding are those of `DBSPACE`; its own rules are for comparisons with `SPACE` (HRCDRHCDIR2J).
+- `DBSPACE"MIXED"` is accepted (since T0228) from 2.3 Update 1 on; with `MF:VC-2.3` and before it is refused, as the page of 2.3 has no MIXED (HRCDRHCDIR2J of ED23). It is a form of `DBSPACE`, so the DBCS space and the padding are those of `DBSPACE`; its own rules are for comparisons with `SPACE` (HRCDRHCDIR2J).
   - In `IF`, `EVALUATE` and `PERFORM UNTIL`, a comparison for equal or not equal of a data item with `SPACE` follows the page. A PIC G or N item is equal to `SPACE` if each pair of bytes is a DBCS space or two single-byte spaces. An alphanumeric item (also a group or a reference-modified part) is equal to `SPACE` if it has only single-byte spaces and DBCS spaces, the DBCS spaces at any byte offset but within the item.
   - Two data items of different lengths with no difference within the shorter are equal if the rest of the longer is equal to `SPACE` by these rules.
   - The page names no other comparison: an order (`<`, `>`, `THRU`), a literal, a level 88, `SEARCH` and other figurative constants. These keep the general rule. Only where the page's rules make the operands equal, the general rule does not, and the relation then gives another answer than it would for equal operands, the program stops with a message naming HRCDRHCDIR2J.
@@ -151,7 +151,7 @@ Names, editing and functions:
   `G` and `B`.
 - `LENGTH` of a DBCS item counts its characters, as "the length of the data item for all purposes is the number of" its `G` and `B` (lhdbcs01.htm of Net Express 5.1 WP1, HRLHLHDBCS01S010); AMC white paper 074 (MFWPV3-2402-00MFB) counts such items in characters too. `BYTE-LENGTH` gives the bytes of DBCS items and literals (HRLHLHDBCS01S014). Test `lengths`; the search: [evidence](../../evidence/README.md#length-nchar-t0443).
   - `LENGTH` of a DBCS literal is the point `UNC020`, refused by default: the Returned Values of `LENGTH` name only an "alphanumeric literal" and a "national literal" (HRLHLHPDF70O). `unguaranteed` counts characters ([unspecified-behaviour.md](../../unspecified-behaviour.md)). Test `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`.
-  - COBOL 3.2 (`MF:3.2`) refuses a DBCS item or literal there: "For MF only: It must not be DBCS" (Language Reference, Issue 14, language-reference-48.htm). Test `length_dbcs_refused_mf32_language_reference_48`.
+  - COBOL 3.2 (`MF:COBOL-3.2`) refuses a DBCS item or literal there: "For MF only: It must not be DBCS" (Language Reference, Issue 14, language-reference-48.htm). Test `length_dbcs_refused_mf32_language_reference_48`.
   - IBM excludes DBCS items from `LENGTH` (p. 583 of its Language Reference of 6.4).
   - Java refuses DBCS items, and gets a literal only as the number folded at `unguaranteed`. Test `dbcs_length_unc020_hrlhlhpdf70o` (cobaltite-java).
 - Other functions do not take DBCS literals, as their pages do not tell whether they take the characters by one byte or
@@ -165,7 +165,7 @@ The directive `NCHAR"2"` (also `NCHAR` and `JAPANESE` without a value) is accept
 - The code set is that of the locale. With a UTF-8 locale a DBCS space comes out as a space of one byte (Rocket white paper MFWPV3-2402-00MFB, p. 4), and no page tells what class NCHAR then is: an encoding other than Shift JIS or EUC is refused.
 - Executed: SBCS spaces in items without `VALUE` (lhedbc01.htm "Spaces"); N literals and `SPACE` in `VALUE` (HRLHLHEDBC0P); `SPACE` and `INITIALIZE` without `REPLACING`, which give DBCS spaces (lhedbc01.htm of Net Express 5.1 WP1).
 - `INITIALIZE ... REPLACING NCHAR` or `JAPANESE` initializes the items of the category NCHAR, and only them, as `MOVE` does: an N literal or `SPACE` padded with DBCS spaces, an alphanumeric literal or item converted by the table below. The two together, or with `DBCS` or `NATIONAL`, are an error by the syntax rule of the page (HRLHLHEDBC0W; additional-topics-49.htm of COBOL 3.2); `NATIONAL-EDITED` may be there too and names no NCHAR item. `ZERO`, `QUOTE`, `HIGH-VALUE` and numbers after `BY` are refused as `MOVE` refuses them, and both categories without the directive `NCHAR`, which turns the extension on (HRLHLHEDBC01). Test `nchar2_initialize_replacing_nchar_hrlhlhedbc0w`.
-- The class test `JAPANESE` and the categories `NCHAR` and `JAPANESE` of `INITIALIZE` are syntax from level 10 (`MF:10`): the NCHAR chapter of the Additional Topics of COBOL 3.2 has them (additional-topics-49.htm, as HP printed it for MPE/iX 5.0), and so have Net Express 5.0 (lhedbc0u.htm, lhedbc0w.htm) and Enterprise Developer 2.1 (HRLHLHEDBC0U, HRLHLHEDBC0W). `DBCS` and `KANJI` stay from level 19. Test `nchar_extension_of_cobol_3_2_additional_topics_49`.
+- The class test `JAPANESE` and the categories `NCHAR` and `JAPANESE` of `INITIALIZE` are syntax from level 10 (`MF:LEVEL-10`): the NCHAR chapter of the Additional Topics of COBOL 3.2 has them (additional-topics-49.htm, as HP printed it for MPE/iX 5.0), and so have Net Express 5.0 (lhedbc0u.htm, lhedbc0w.htm) and Enterprise Developer 2.1 (HRLHLHEDBC0U, HRLHLHEDBC0W). `DBCS` and `KANJI` stay from level 19. Test `nchar_extension_of_cobol_3_2_additional_topics_49`.
 
 `MOVE` follows the table of HRLHLHEDBC0Y:
 
@@ -309,8 +309,8 @@ Functions which a version of IBM does not have:
   those of 5.2, as the Migration Guide of 6.4 tells what 5.1 changed.
 - Of a version which is not among these, the functions are not known, and every one is refused.
 
-For Micro Focus the same goes by the level of `MFLEVEL` in `syntax` (`syntax = "MF:21"`), with the
-functions of its Language References (`OF_MF` in `crates/cobaltite-ir/src/functions.rs`). The level, as the version of IBM, is that of `--dialect` when it has one, as `--dialect MF:12`, also with `--rules`, and otherwise that of `syntax`; the options in the source take it too (`FLAGCD`).
+For Micro Focus the same goes by the level of `MFLEVEL` in `syntax` (`syntax = "MF:LEVEL-21"`), with the
+functions of its Language References (`OF_MF` in `crates/cobaltite-ir/src/functions.rs`). The level, as the version of IBM, is that of `--dialect` when it has one, as `--dialect MF:LEVEL-12`, also with `--rules`, and otherwise that of `syntax`; the options in the source take it too (`FLAGCD`).
 A level has the functions of all its products. Names which no level has, such as `CONCATENATE`, are refused as for IBM.
 
 What each level has:

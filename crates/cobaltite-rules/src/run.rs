@@ -676,7 +676,7 @@ impl Run {
 
 impl crate::Rules {
     /// The scope of the registry of behaviour no manual settles which these rules are for: that of the
-    /// dialect of their syntax, `MF` for `MF:12`. `None` for a syntax which is none of them.
+    /// dialect of their syntax, `MF` for `MF:LEVEL-12`. `None` for a syntax which is none of them.
     pub fn scope(&self) -> Option<&'static str> {
         let dialect = self.syntax.as_deref()?.split(':').next()?;
         let scope = match dialect {

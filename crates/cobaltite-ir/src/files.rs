@@ -545,7 +545,7 @@ impl Lowerer<'_> {
                 _ => cobaltite_runtime::files::Allocated::Qsam,
             }),
             // The separator of the elements of a name is that of the platform (BKFHFHNAMEU002); the procedure is that
-            // of the version of the syntax, as MF:NE4.0 (see `MappingVersion`). With DIALECT"ACU", a sub-path is looked for in the
+            // of the version of the syntax, as MF:NE-4.0 (see `MappingVersion`). With DIALECT"ACU", a sub-path is looked for in the
             // locations of COBDATA (HRENRHENVV01).
             VariableContents::MicroFocus => {
                 let rules = &self.program.settings.rules;

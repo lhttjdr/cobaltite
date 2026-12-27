@@ -13,9 +13,9 @@ exclude = ["src/old/**"]
 
 [source]
 format = "fixed"       # fixed、free、variable、tandem、auto
-dialect = "ibm"        # 記憶域の規則: ibm, mf, fujitsu, fujitsu64, hitachi, hitachi64, gc, iso:1985。バージョン付き（"MF:2.3U2" など）はその方言と syntax = "MF:2.3U2" と同じ
+dialect = "ibm"        # 記憶域の規則: ibm, mf, fujitsu, fujitsu64, hitachi, hitachi64, gc, iso:1985。バージョン付き（"MF:VC-2.3-U2" など）はその方言と syntax = "MF:VC-2.3-U2" と同じ
 strict = false         # true: そのコンパイラーにない構文を警告する
-syntax = ""            # strict の対象が上の dialect と異なる場合: ISO:1985、IBM:6.2、MF:12、ACU など
+syntax = ""            # strict の対象が上の dialect と異なる場合: ISO:1985、IBM:6.2、MF:LEVEL-12、ACU など
 directives = []        # dialect = "mf" のときのみ: そのコマンド行と同じ指令。例: ["IBMCOMP", "USE\"proj\""]
 sql = "none"           # SQL プリコンパイラー: none、oracle、db2、hirdb または openesql
 precompiler-options = []  # sql = "oracle" のときだけ：そのコマンド行と同じオプション。例 ["MODE=ANSI"]

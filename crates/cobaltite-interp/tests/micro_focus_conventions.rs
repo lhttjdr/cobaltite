@@ -522,7 +522,7 @@ fn other_call_conventions_are_refused_hhmxchmixl19_hrlhlhpdf205() {
         refused(&header(number), "MF", &expected);
         assert!(lowered(&[&main(number, "")], &[]).is_ok(), "{number}");
     }
-    refused(&main("1024", "CONV "), "MF:SX2.0", "not supported: CALL-CONVENTION 1024 IS CONV, as bit 10 of the call convention, 1024, came with Visual COBOL and Enterprise Developer 2.1");
+    refused(&main("1024", "CONV "), "MF:SX-2.0", "not supported: CALL-CONVENTION 1024 IS CONV, as bit 10 of the call convention, 1024, came with Visual COBOL and Enterprise Developer 2.1");
     let other = program("MAIN", "CALL-CONVENTION 1024 IS CONV\n    CONSOLE IS SCREEN1", DATA, "", "    CALL SCREEN1 'SUB' USING A\n    STOP RUN.");
     refused(&other, "MF", "SCREEN1 is not a mnemonic name of CALL-CONVENTION in the SPECIAL-NAMES paragraph (HRLHLHPDF205, HRLHLHPDF804)");
 }
@@ -636,11 +636,11 @@ fn object_reference_after_returning_of_a_prototype_hrlhlhdpf602_hhmxchmixl19_hrl
 fn call_as_before_level_12_hrlhlhpdf804() {
     let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nPROCEDURE DIVISION.\n    CALL 'INNER' AS NESTED\n    STOP RUN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. INNER.\nPROCEDURE DIVISION.\n    DISPLAY 'inner'\n    GOBACK.\nEND PROGRAM INNER.\nEND PROGRAM MAIN.\n";
     for level in [&[][..], &["unguaranteed"]] {
-        let errors = lowered_at(&[source], "MF:10", level).map(|_| ()).unwrap_err();
+        let errors = lowered_at(&[source], "MF:LEVEL-10", level).map(|_| ()).unwrap_err();
         let text = "not supported: CALL with AS or of a program prototype, which came with Net Express 4.0 and Server Express 4.0 (level 12): the books before do not have this format of CALL (HRLHLHPDF804)";
         assert!(errors.iter().any(|e| e == text), "{errors:?}");
     }
-    assert_eq!(shown(lowered_at(&[source], "MF:12", &[])), "inner\n");
+    assert_eq!(shown(lowered_at(&[source], "MF:LEVEL-12", &[])), "inner\n");
 }
 
 /// With the standard convention, by default or by name, the item of RETURNING in the header can be of any class: the rules of

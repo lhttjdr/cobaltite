@@ -81,7 +81,7 @@ end
 # (the same pages of Enterprise Developer 11.0). lrcomp of Server Express 2.0.11 SP1 and Net Express 4.0 has them,
 # that of Net Express 3.0 and 3.1 does not.
 def replacementInstruction =
-	( %except(MF<11 MF=NE3.0 MF=NE3.1 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) ((leading | trailing) (%at partsOfWords) replacementOperand BY replacementOperand)
+	( %except(MF<11 MF=NE-3.0 MF=NE-3.1 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) ((leading | trailing) (%at partsOfWords) replacementOperand BY replacementOperand)
 	| %except(MF) (leading | trailing) replacementOperand BY replacementOperand
 	| replacementOperand BY replacementOperand
 	)
@@ -306,7 +306,7 @@ end
 # English pages of Visual COBOL 12.0 (Control Literals, 8kfo6_Dgq24rHRNIhKKfRg), under the mark
 # ROCKET, not of 11.0.
 def controlLiteral =
-    %only(MF>=12.0 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'C' ++ str
+    %only(MF>=VC-12.0 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'C' ++ str
 end
 
 def alphanumericLiteral =

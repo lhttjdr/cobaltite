@@ -29,7 +29,7 @@
 | `not supported: COBDIR has several paths, …, and there is …, but no page tells whether the file of directives … is looked for in each of them …` | `USE` または `DIRECTIVES` の指すファイルが、リストのフォルダにしかありません | [ファイルを現在のフォルダに置くか、完全なパスを書く](#複数のフォルダがある-cobdir) |
 | `not supported: … is there, but no version of Micro Focus is set, and up to 2.2 Update 1 the compiler looks for cobol.dir in the folder of COBDIR itself, later in its folder etc …` | `cobol.dir` が、古いコンパイラーの探す `COBDIR` のフォルダそのものにあり、バージョンの設定がありません | [バージョンを設定する](#cobol-dir-and-cobopt-by-version) |
 | `not supported: … is there, but no page was found which tells whether this version looks for cobol.dir in the folder of COBDIR itself or in its folder etc: …` | 設定したバージョンのマニュアルが見つかっていません | [ファイルを現在のフォルダに置く](#cobol-dir-and-cobopt-by-version) |
-| `not supported: … is there, but the page of 2.3 tells that cobol.dir is looked for in the folder of COBDIR itself, but those of 2.2 Update 2 and 2.3 Update 1 in its folder etc …` | `MF:2.3` を設定していて、`etc` に `cobol.dir` があります | [使われるファイルを現在のフォルダに置く](#cobol-dir-and-cobopt-by-version) |
+| `not supported: … is there, but the page of 2.3 tells that cobol.dir is looked for in the folder of COBDIR itself, but those of 2.2 Update 2 and 2.3 Update 1 in its folder etc …` | `MF:VC-2.3` を設定していて、`etc` に `cobol.dir` があります | [使われるファイルを現在のフォルダに置く](#cobol-dir-and-cobopt-by-version) |
 | `not supported: … is there, but no version of Micro Focus is set, and COBOL 3.2 reads cobopt in the folder of COBDIR itself, Server Express 4.0 SP2 and later ones in its folder etc …` | UNIX 向けで、`cobopt` が `COBDIR` のフォルダそのものにあり、バージョンの設定がありません | [バージョンを設定する](#cobol-dir-and-cobopt-by-version) |
 | `not supported: … is there, but no page was found which tells whether this version reads cobopt in the folder of COBDIR itself or in its folder etc: …` | UNIX 向けで、設定したバージョンのマニュアルが見つかっていません | [ファイルを `COBOPT` で指定する](#cobol-dir-and-cobopt-by-version) |
 | `not supported: … gives directives for …, but neither it nor one in a folder above is marked @root …` | `directives.mf` にソースのための指令があり、上のフォルダまでのどのファイルにも `@root` がありません | [いちばん上のファイルに `@root` を書く](#directives-mf) |
@@ -110,7 +110,7 @@ not supported: IS-PAID, a boolean data item after the variable-length table ITEM
 ```
 
 ```
-cobaltite run --dialect MF:2.3U2 PART.cbl
+cobaltite run --dialect MF:VC-2.3-U2 PART.cbl
 ```
 
 - **お使いのコンパイラーがその値を受け付けるなら、** 設定したバージョンが低すぎます。使っているバージョンを `cobaltite.toml` またはコマンドラインで設定してください：
@@ -120,13 +120,13 @@ cobaltite run --dialect MF:2.3U2 PART.cbl
 sources = ["."]
 
 [source]
-dialect = "MF:3.0"
+dialect = "MF:VC-3.0"
 rules = ["MF"]
 ```
 
 ```
 cobaltite run --project . PART.cbl
-cobaltite run --dialect MF:3.0 --rules MF PART.cbl
+cobaltite run --dialect MF:VC-3.0 --rules MF PART.cbl
 ```
 
   `rules = ["MF"]` と `--rules MF` は、記憶域の規則としてこの方言のものを指定します。記憶域のページを読んでいないバージョン（3.0、4.0、5.0 など）では、`run` がこの指定を求めます。
@@ -141,7 +141,7 @@ cobaltite run --dialect MF:3.0 --rules MF PART.cbl
 - **それより前のバージョンの `SSRANGE"2"` と `COMP-6"3"`** については、コンパイラーにその値があるかどうかを述べるページがありません。Cobaltite では `SSRANGE"2"` は `SSRANGE` と同じ動作で、`COMP-6"3"` には効果がありません。値または指令を外すか、一つのコマンドまたはプロジェクト全体で点を受け入れてください：
 
 ```
-cobaltite run --dialect MF:2.3U2 --unspecified UDI073=unguaranteed PART.cbl
+cobaltite run --dialect MF:VC-2.3-U2 --unspecified UDI073=unguaranteed PART.cbl
 ```
 
 ```toml
@@ -206,26 +206,26 @@ export COBDIR=/opt/app
 | 2.2 Update 2、2.3 Update 1 以降 | `$COBDIR/etc` | `$COBDIR/etc` |
 | 2.1 より前のほかのバージョン | ページが見つからず、どちらにあっても拒否します | Server Express 4.0 SP1 までは同じ |
 
-バージョンの設定がなければ最新のものとして扱い、もう一方の場所にあるファイルは拒否します。`MF:2.3` では、`$COBDIR/etc` の `cobol.dir` も拒否します。2.3 の前と後のバージョンがそこを探すためです。ファイル `/opt/microfocus/cobol.dir` があると、次のコマンドは拒否されます：
+バージョンの設定がなければ最新のものとして扱い、もう一方の場所にあるファイルは拒否します。`MF:VC-2.3` では、`$COBDIR/etc` の `cobol.dir` も拒否します。2.3 の前と後のバージョンがそこを探すためです。ファイル `/opt/microfocus/cobol.dir` があると、次のコマンドは拒否されます：
 
 ```
 export COBDIR=/opt/microfocus
 cobaltite run --dialect MF HELLO.cbl
 ```
 
-- **バージョンを設定します。** ここでは Server Express 5.0 です。`cobaltite.toml` では `[source]` の下に `dialect = "MF:SX5.0"` と `rules = ["MF"]` を書きます：
+- **バージョンを設定します。** ここでは Server Express 5.0 です。`cobaltite.toml` では `[source]` の下に `dialect = "MF:SX-5.0"` と `rules = ["MF"]` を書きます：
 
 ```
-cobaltite run --dialect MF:SX5.0 --rules MF HELLO.cbl
+cobaltite run --dialect MF:SX-5.0 --rules MF HELLO.cbl
 ```
 
-- **`MF:2.3` と、ページが見つかっていないバージョンでは、** コンパイラーが読んでいる `cobol.dir` を現在のフォルダに置きます。`--project` のときはプロジェクトのフォルダです。`NOCOBOLDIR` を与えるのは、どれも読んでいないときだけです。その場合、どちらのファイルも読みません。
+- **`MF:VC-2.3` と、ページが見つかっていないバージョンでは、** コンパイラーが読んでいる `cobol.dir` を現在のフォルダに置きます。`--project` のときはプロジェクトのフォルダです。`NOCOBOLDIR` を与えるのは、どれも読んでいないときだけです。その場合、どちらのファイルも読みません。
 - **ページが見つかっていないバージョンの `cobopt` では、** まず、コンパイラーが読んでいる `cobol.dir` と `cobsql.dir` を現在のフォルダに置きます。元の `COBDIR` ではもう探さなくなるためです。次に、コンパイラーが `cobopt` を読んでいるなら `COBOPT` をそのパスにし、`COBDIR` をこれらのファイルのないフォルダにします。`COBOPT` にすでにオプションがあれば、そのファイルのコピーの終わりに書き、コピーのほうを指定します。ここの `unix.toml` は [UNIX 用の規則ファイル](#dbcs-のない-pic-n-と-pic-g)です：
 
 ```
 export COBOPT=/opt/microfocus/cobopt
 export COBDIR=/opt/empty
-cobaltite run --dialect MF:SX2.2 --rules unix.toml HELLO.cbl
+cobaltite run --dialect MF:SX-2.2 --rules unix.toml HELLO.cbl
 ```
 
 `COBOPT` は、`-C TRUNC` のようなオプションか、そのようなオプションのあるファイルのパス（現在のフォルダから見たもの。例：`COBOPT=temp/options`）です。そのファイルがなければ、Cobaltite はそう伝え、何も実行しません。

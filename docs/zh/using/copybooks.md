@@ -151,7 +151,7 @@ platform = "unix"
 
 ### 带文件夹的名字
 
-**`COPY "sub/custrec.cpy"` 只在那个文件夹中查找**，从编译器的当前文件夹（有项目时是项目的文件夹）和主程序所在的文件夹算起。副本路径和 COBCPY 都不算在内。这适用于 Object COBOL 4.1（`MF:10`）及以后的版本，以及不带版本的 `MF`。更早的版本（`MF:3.2`、`MF:1` 至 `MF:9`）在那个文件夹之后还会查找它们（[详情](../dialects/compatibility/sources.md#cobcpy-与-copypath)）。
+**`COPY "sub/custrec.cpy"` 只在那个文件夹中查找**，从编译器的当前文件夹（有项目时是项目的文件夹）和主程序所在的文件夹算起。副本路径和 COBCPY 都不算在内。这适用于 Object COBOL 4.1（`MF:LEVEL-10`）及以后的版本，以及不带版本的 `MF`。更早的版本（`MF:COBOL-3.2`、`MF:LEVEL-1` 至 `MF:LEVEL-9`）在那个文件夹之后还会查找它们（[详情](../dialects/compatibility/sources.md#cobcpy-与-copypath)）。
 
 - 如果构建是在能找到 `sub` 的文件夹中编译的，请把 `cobaltite.toml` 放在那个文件夹中；没有项目时，在那里运行 Cobaltite。程序不用改。
 - 否则请修改 `COPY`，见下面的例子。

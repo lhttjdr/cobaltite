@@ -7,10 +7,10 @@ place: procedure
 also: working-storage | 01 PP1 USAGE PROCEDURE-POINTER. 01 PP2 USAGE PROCEDURE-POINTER.
 template: {}.
 icons: MF | the box of MF around the format
-known: SET PP1 TO ENTRY 2 | MF:19,MF:20 flagged (sourced) | an integer is a literal, which literal-1 of HRLHLHPDFC14IMG covers
-known: SET PP1 TO ENTRY 2 | MF:6.0,MF:21 flagged (sourced) | the same
-known: SET PP1 TO ENTRY 2 | MF:8.0,MF:22 flagged (sourced) | the same
-known: SET PP1 TO ENTRY 2 | MF:10.0,MF:11.0,MF flagged (sourced) | the same
+known: SET PP1 TO ENTRY 2 | MF:LEVEL-19,MF:LEVEL-20 flagged (sourced) | an integer is a literal, which literal-1 of HRLHLHPDFC14IMG covers
+known: SET PP1 TO ENTRY 2 | MF:VC-6.0,MF:LEVEL-21 flagged (sourced) | the same
+known: SET PP1 TO ENTRY 2 | MF:VC-8.0,MF:LEVEL-22 flagged (sourced) | the same
+known: SET PP1 TO ENTRY 2 | MF:VC-10.0,MF:VC-11.0,MF flagged (sourced) | the same
 ---
 SET { procedure-pointer-name-1 } TO
   { procedure-pointer-name-2 | ENTRY { identifier-8 | integer-1 } | NULL | NULLS }

@@ -134,7 +134,7 @@ pub fn unchecked_keys_of_cobol_32_text(name: &str, level_10: bool) -> String {
             "not supported: OPEN of {name}, as the keys of its records do not match those of the program: COBOL 3.2 does not \
              verify them when the file is opened, as the run-time tunable isam_open_key_check is FALSE, its default ({page}), \
              and Object COBOL 4.1 is run here as later levels are, which check them and give 39 (KEYCHECK, HRCDRHCDIR3Z) \
-             (level 10 is 3.2 or Object COBOL 4.1: name the product, as MF:3.2 or MF:OC4.1, or set isam_open_key_check=TRUE)"
+             (level 10 is 3.2 or Object COBOL 4.1: name the product, as MF:COBOL-3.2 or MF:OC-4.1, or set isam_open_key_check=TRUE)"
         )
     } else {
         format!(
@@ -2235,7 +2235,7 @@ mod tests {
             assert_eq!(matching.close(), OK);
         }
         assert!(unchecked_keys_of_cobol_32_text("F", false).contains("isam_open_key_check is FALSE") && unchecked_keys_of_cobol_32_text("F", false).contains("BB243390046.15153/19"));
-        assert!(unchecked_keys_of_cobol_32_text("F", true).contains("name the product, as MF:3.2 or MF:OC4.1"));
+        assert!(unchecked_keys_of_cobol_32_text("F", true).contains("name the product, as MF:COBOL-3.2 or MF:OC-4.1"));
         // Read by a later level, whatever the file sets: not "FALSE, its default".
         assert!(unchecked_keys_not_read_text("F", false).contains("read by the rules of a later level") && !unchecked_keys_not_read_text("F", false).contains("its default"));
         std::fs::remove_file(&path).unwrap();

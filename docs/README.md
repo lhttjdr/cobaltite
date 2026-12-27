@@ -21,6 +21,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [methods](using/methods.md): what to write instead when a phrase of `METHOD-ID` of Micro Focus is refused.
 - [directives](using/directives.md): what to change or set when a directive of Micro Focus, or a value of one, is refused.
 - [strict mode](using/strict.md): what to write or set when `--strict` reports syntax of a later version of Micro Focus.
+- [names of versions](using/versions.md): how the versions of Micro Focus are named in settings, with a table from the old names to the new ones.
 - [formatter](using/formatter.md): `cobaltite format`, which changes only the layout.
 - [lint](using/lint.md): `cobaltite lint`, its rules, codes and suppressions.
 - [json](using/json.md): the JSON output of `check`, `lint`, `run` and `test`.

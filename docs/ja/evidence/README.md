@@ -1020,7 +1020,7 @@ NCHAR や DBCS の項目・定数に対して LENGTH が何を返すかを明言
 - NCHAR 項目（NCHAR"1"、NCHAR"2"）と DBCS 項目：文字数。章の規則 "for all purposes" とホワイトペーパー 074 が文字数を示します。バイト数は "alphanumeric character positions" を用語集でバイトと読むことにしか拠らず、これらの字類についてバイトと書くページはありません。
 - NCHAR 定数（NCHAR 指令での引用符内の 2 バイト文字、NCHAR 指令での N"..."）と DBCS 定数（G"..."、DBCS 指令での N"..."）：どのレベルでも決まりません。LENGTH が挙げるのは英数字定数と national 定数だけで、定数の章は使える場所を述べるだけです。VALUE の規則は定数を文字数で数える PICTURE の大きさと比べ、ホワイトペーパー 074 が測ったのは英数字定数だけです。拒否する未規定点になります。
 - NCHAR 指令なしで引用符に 2 バイト文字だけを書いたものは混合定数で英数字：バイト数（HRLHLHPDF70O；ホワイトペーパー 074、SJIS で 10）。
-- COBOL 3.2（`MF:3.2`）：DBCS の項目・定数の LENGTH は拒否（"It must not be DBCS"）。NCHAR 項目は "character positions" と章の "2-byte character position" から文字数と読めます。
+- COBOL 3.2（`MF:COBOL-3.2`）：DBCS の項目・定数の LENGTH は拒否（"It must not be DBCS"）。NCHAR 項目は "character positions" と章の "2-byte character position" から文字数と読めます。
 
 結果のなかった検索（2026-12-25）：
 

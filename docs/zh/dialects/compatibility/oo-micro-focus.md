@@ -94,7 +94,7 @@ OOCTRL 的选项（Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR4U）：
 
 因此：
 
-- 到级别 11 为止（Object COBOL 4.1、Net Express 3.0 和 3.1、Server Express 1.0 到 2.2）所有页面都给出 -W，所以那里以它为默认值（`micro_focus_working_storage_of_objects` 中的 MF:11 和 MF:SX2.0）。
+- 到级别 11 为止（Object COBOL 4.1、Net Express 3.0 和 3.1、Server Express 1.0 到 2.2）所有页面都给出 -W，所以那里以它为默认值（`micro_focus_working_storage_of_objects` 中的 MF:LEVEL-11 和 MF:SX-2.0）。
 - 从级别 12 起同一版本的页面彼此不一致（Server Express 4.0 SP2 的 optrbl 和 cyadir，Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR4U 和 HRLHLHOOXT01），所以那里对象或类对象的 WORKING-STORAGE 需要 OOCTRL(+W) 或 (-W)。
 - 方法的 WORKING-STORAGE 在 -W 时保持其值（HRLHLHOOXT07），在 +W 时是 "Working-Storage to mean Local-Storage in methods"（Server Express 1.0、2.0、2.2 SP1 和 4.0 SP2 的 cyadir；Visual COBOL 的没有说明），所以每次调用都从其 VALUE 开始（`oo-local-data-mf` 编译后及 Java 中）；从级别 12 起没有 OOCTRL W 时拒绝。
 - +W 时 "a Local-Storage Section or Object-Storage Section, respectively, must not be specified"（Server Express 2.0 的 cyadir；HRCDRHCDIR4U 相同），所以与它并存的 OBJECT-STORAGE SECTION 是错误。
@@ -335,8 +335,8 @@ Dependent 的源程序在运行中时（如 `dependnt.cbl` 本身），它就是
 Personal COBOL 1.1 类库中有五个类按原样运行，每个都有一个注明所依据页面的驱动程序：delegate、recurset、text、event 和 dependnt（cobaltite-interp 的测试 `class_library_classes_run_pcw`）。
 
 - 它从 `reference/` 或 COBALTITE_PCW 指定的文件夹读取源程序；源程序不在仓库中，没有时输出 "Skipped"。
-- 类库的 76 个源程序都能用 `check --dialect MF:OC4.1 --preprocess` 解析；最后一个是 guibase.cbl，其中有一个既没有 DATA DIVISION 标题也没有 WORKING-STORAGE SECTION 标题的方法（测试 `micro_focus_method_without_data_headers`）。
-- 按继承顺序运行它们（`run --dialect MF:OC4.1 --rules MF --preprocess`）会给出 98 条消息，由测试 `class_library_refusals_pcw` 固定（`tests/pcw/library-refusals.txt`）。按原因逐一减少它们是 T0452。
+- 类库的 76 个源程序都能用 `check --dialect MF:OC-4.1 --preprocess` 解析；最后一个是 guibase.cbl，其中有一个既没有 DATA DIVISION 标题也没有 WORKING-STORAGE SECTION 标题的方法（测试 `micro_focus_method_without_data_headers`）。
+- 按继承顺序运行它们（`run --dialect MF:OC-4.1 --rules MF --preprocess`）会给出 98 条消息，由测试 `class_library_refusals_pcw` 固定（`tests/pcw/library-refusals.txt`）。按原因逐一减少它们是 T0452。
 
 拒绝：
 

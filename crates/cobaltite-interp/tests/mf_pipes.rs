@@ -132,7 +132,7 @@ fn an_output_pipe_gets_the_records_bkfhfhnames013_hhflchname08() {
 /// in 12.0.
 #[test]
 fn pipes_by_version_fhname_bkfhfhnames012() {
-    for syntax in ["MF:NE3.0", "MF:NE4.0", "MF:SX2.0", "MF:SX2.2", "MF:11", "MF:12", "MF:SX4.0SP2", "MF:SX5.0", "MF:2.3", "MF:2.3U2", "MF:8.0", "MF:11.0", "MF:12.0"] {
+    for syntax in ["MF:NE-3.0", "MF:NE-4.0", "MF:SX-2.0", "MF:SX-2.2", "MF:LEVEL-11", "MF:LEVEL-12", "MF:SX-4.0-SP2", "MF:SX-5.0", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:VC-8.0", "MF:VC-11.0", "MF:VC-12.0"] {
         for (to, set) in [("\">cat > @/a.txt\"", String::new()), ("\"OUT\"", sets("dd_OUT", ">cat > @/a.txt"))] {
             let r = ran_in(&program(to, LINES, &format!("{set}{WRITES}")), syntax, Some(Platform::Unix), &[]).shows("00\n00\n00\n00\n");
             assert_eq!(r.file("a.txt").as_deref(), Some("AB\nCD\n"), "{syntax} {to}");
@@ -389,8 +389,8 @@ fn pipes_of_other_platforms_and_versions_are_refused_bkfhfhnames012_b2433_90044(
         ran_in(source, "MF", Some(Platform::Windows), &[]).refused(&["whose name starts a process, >touch started (BKFHFHNAMES012), a command of Windows, which is not run here"]);
         ran_in(source, "MF", None, &[]).refused(&["whose name starts a process, >touch started (BKFHFHNAMES012), a command of UNIX or of Windows, and the platform is not known: ", Platform::HOW_TO_SET]);
     }
-    ran_in(&literal, "MF:9", Some(Platform::Unix), &[]).refused(&["whose name starts a process", "a level before 10"]);
-    for syntax in ["MF:OC4.1", "MF:3.2", "MF:10"] {
+    ran_in(&literal, "MF:LEVEL-9", Some(Platform::Unix), &[]).refused(&["whose name starts a process", "a level before 10"]);
+    for syntax in ["MF:OC-4.1", "MF:COBOL-3.2", "MF:LEVEL-10"] {
         ran_in(&by_variable, syntax, Some(Platform::Unix), &[]).refused(&["not supported: the file OUT, ", "sets up a pipe"]);
     }
 }

@@ -370,7 +370,7 @@ Wayback Machine で（その CDX、2026-12-17）：
   - amc は 2.x のバンドルで 3.0 のファイルを返します：その版のどのページも名指さない図（ED22U1 と ED22U2 の GUID-19C46888 と GUID-BEFE7D3F、ED22U2 の EQUAL と EQUALS を含む GUID-DAF10DD2、ED23 の GUID-C858519F）や、2.x のページが古い図を描いているのに 3.0 の名前で返る図です。そのため、2.1 の英語ページが参照するファイル名だけで年代を決めた図は使いません：`STOP ITERATOR`、`INSPECT` の書き方 5、`ITERATOR-ID`、`XML PARSE` は英語の 2.1 の本文から書き写しました（HRLHLHPDFC06、HRLHLHPDF90C、2.1 から 2.2 Update 1 の日本語の HRLHLHPDFX14、HRLHLHPDFC0F）。
   - amc の ED21 から ED23 で読んだもの：HRLHLHDBCS0ZU903（「DBCS and KANJI class tests are not supported」）、HRLHLHPDFC06、HRLHLHPDF809、HRLHLHPDF90C、HRLHLHPDFX14、HRLHLHPDFC0F、HRLHLHPDF60B、60C、60D、HRLHLHDRMF01 と HRLHLHDRMF01U901 から U935、GUID-09EFFEEC、GUID-4ED9B3DC（文の一覧。ED21 から ED22U2 に ATTACH と DETACH はない）、BKUIUIWNSYS003F003。
   - 404 だったもの：5 つの版すべての HRLHLHDRMF01U901、902、905、910、925 から 935。ED23 の U906 と U907。ED21 の BKUIUIWNSYS003F003。ED23 より前の GUID-E7356F19。ED22U2 より前の GUID-FF194F09。5 つの版すべての GUID-9D3EA245（`$REGION`）。5 つの版すべての図 GUID-501EA7C4、AA225442、AB420206、CEC56D88、30277FCB、E8D2C1D1、63DF25DD、5654E958。ED23 より前の C858519F、4D853FB7、B06EF9E6、EE1CD0E2、120E9C49、1CDEB574、279929B9。
-  - 2.3 Update 1 の `$REGION`（2026-12-25 に検索、T0404）：`ED23U1/html/` でも GUID-9D3EA245 は 404 で、ED23U1 の HRLHLHCOMP0J（条件付き翻訳）は `$IF`、`$ELSE`、`$END`、`$DISPLAY` だけを挙げます。GUID-9D3EA245 が最初にあるのは ED23U2 と VC23U2 です（GUID-C858519F）。12.0 の Cumulative Changes（75 ページ）は `$REGION` を 2.3 Update 1 とし、後のマニュアルとしてこれに従います：文法の印は `MF<2.3U1` です。
+  - 2.3 Update 1 の `$REGION`（2026-12-25 に検索、T0404）：`ED23U1/html/` でも GUID-9D3EA245 は 404 で、ED23U1 の HRLHLHCOMP0J（条件付き翻訳）は `$IF`、`$ELSE`、`$END`、`$DISPLAY` だけを挙げます。GUID-9D3EA245 が最初にあるのは ED23U2 と VC23U2 です（GUID-C858519F）。12.0 の Cumulative Changes（75 ページ）は `$REGION` を 2.3 Update 1 とし、後のマニュアルとしてこれに従います：文法の印は `MF<VC-2.3-U1` です。
   - 12.0 と 10.0 の Cumulative Changes に年代のないもの：INSPECT の TRAILING、ブール型の COMPUTE、STOP ITERATOR、XML PARSE の各句、ACCEPT FROM ENVIRONMENT（書き方 6）、ALLOCATE、FREE、JSON GENERATE、RM/COBOL の章の CODE-SET、RECORD DELIMITER、CONTROL 句。
 - **amc に残る 2.1 から 2.3 の英語の図**（T0103、2026-12-22）。ED21 から ED23 のサイトは、日本語のページの横に英語版の図を残しています。そのうち 63 を保存しました（`reference/README.md` の T0103 の 2 行）。
   - 年代の決め方：その版の読めるページが名指す図（`reference/micro-focus/enterprise-developer-2.1-en` の英語 2.1、日本語サイトに残る英語のページ、たとえば 2.2 Update 2 の GUID-FF194F09）は、その構文の年代を決めます。ある版のサイトにだけあり、その版の読めるページが名指さない図では、レベルを早めません。遅いほうの境界のままです（PM の決定、T0103）。
@@ -756,11 +756,11 @@ Wayback Machine で（その CDX、2026-12-17）：
 - typewritten.org、`Manual/Sun/`：`thirdparty/MicroFocus/` の下には `COBOL_3.2` しかありません。DG/UX の `MicroFocus_COBOL_3.1.39` と `4.0.5` は既知でした。
 - `reference/micro-focus/object-cobol-4.1/cyadir.htm`：NCHAR と JAPANESE、既定値は NONCHAR。レベル 10 で最も近い指令リファレンスですが、国際版の製品のものです。
 
-3.2 のマニュアルがバージョン `MF:3.2` について決めていないこと（T0240、2026-12-23）：
+3.2 のマニュアルがバージョン `MF:COBOL-3.2` について決めていないこと（T0240、2026-12-23）：
 
 - 付録 D の 11 番目の欄には HP の再版で見出しがありません（`language-reference-81.htm` から `-83.htm`）。その唯一の値 `ER` は、凡例「MFER Word reserved as part of Early Release syntax」によって読みます。
 - `TYPEDEF`（付録 D では `ER`）と `INVOKED`（`MFER`）は `changes.1` のとおりに扱います：MF(10) で予約し、MFOO で予約します。リリースノートは出荷されたリリースが予約する語を述べています。
-- ファイル名のマッピング（`dd_`、`COBDATA`）：`changes.1` は見つかっていない COBOL System Reference を参照しており、再版の User Guide（73 ページ）には記述がありません。実行時 `MF:3.2` はそのレベル 10、すなわち Object COBOL 4.1 の手順に従います。
+- ファイル名のマッピング（`dd_`、`COBDATA`）：`changes.1` は見つかっていない COBOL System Reference を参照しており、再版の User Guide（73 ページ）には記述がありません。実行時 `MF:COBOL-3.2` はそのレベル 10、すなわち Object COBOL 4.1 の手順に従います。
 
 <a id="mf-directive-files"></a>
 
@@ -780,12 +780,12 @@ Wayback Machine で（その CDX、2026-12-17）：
 - Object COBOL 4.1、Server Express 2.0、2.2 SP1 の cyadir：「Parameters for directives are shown in quotation marks (" "), although you can use parentheses instead」。UNIX ではさらに `=`。指令の「quotation marks」が単一引用符でもよいと書いたページはここにありません。
 - ほかの指令のパラメータ（`OOCTRL'-W'` など）で、コンパイラが単一引用符を引用符として扱うかは、その後に調べました（T0254）：そう書いたページはなく、そのような指令は拒否します。[Micro Focus：指令のパラメータの引用符](#mf-directive-quotes) を参照。
 
-選んだレベルのコンパイラが拒否する `cobol.dir` の指令は、2.3 Update 1 より前の Enterprise Developer 2.1 ～ 2.3（`MF:2.1` ～ `MF:2.3`、`MF:16`、`MF:17`）と Server Express 4.0 SP2 では飛ばし、注意 `PRT002` を出します。2.3 Update 1 と 2（`MF:2.3U1`、`MF:2.3U2`、`MF:18`）とほかのすべてのレベルでは拒否します。ここでの「拒否」は、そのレベルのマニュアルにない指令です。テスト：`crates/cobaltite-rules/tests/mf_directives.rs` と `crates/cobaltite-semantics/tests/options.rs` の `rejected_directive_of_cobol_dir_hhbuchcomp09`、`directives.rs` の `directives_of_cobol_dir_itself_hhbuchcomp09`。
+選んだレベルのコンパイラが拒否する `cobol.dir` の指令は、2.3 Update 1 より前の Enterprise Developer 2.1 ～ 2.3（`MF:VC-2.1` ～ `MF:VC-2.3`、`MF:LEVEL-16`、`MF:LEVEL-17`）と Server Express 4.0 SP2 では飛ばし、注意 `PRT002` を出します。2.3 Update 1 と 2（`MF:VC-2.3-U1`、`MF:VC-2.3-U2`、`MF:LEVEL-18`）とほかのすべてのレベルでは拒否します。ここでの「拒否」は、そのレベルのマニュアルにない指令です。テスト：`crates/cobaltite-rules/tests/mf_directives.rs` と `crates/cobaltite-semantics/tests/options.rs` の `rejected_directive_of_cobol_dir_hhbuchcomp09`、`directives.rs` の `directives_of_cobol_dir_itself_hhbuchcomp09`。
 
 - Server Express 4.0 SP2（日本語版 cycobc 10.2.6.2.1）と Enterprise Developer 2.1、2.2、2.2 Update 1 と 2、2.3（日本語版 HHBUCHCOMP09。amc.rocketsoftware.co.jp の `/manuals/ED21/html/` などの下にあります。2.3 はすでに `reference/` にあり、ほかは 2026-12-23 に取得）：`cobol.dir` の指令がコンパイラに拒否されてもコンパイルは継続します。コマンド行の指令、またはコマンド行で指定した指令ファイルの指令が拒否されると、コンパイルは終了します。
-- Enterprise Developer 2.3 Update 1（`ED23U1/html/`）と Visual COBOL 2.3 Update 2（`VC23U2/Eclipse/`）（日本語版 HHBUCHCOMP09、2026-12-24 に T0389 が `reference/micro-focus/visual-cobol-2.3-ja/` に取得）：3.0 と同じ文で、`cobol.dir` の例外はありません。したがって例外は 2.3 までです。`MF:18` だけの指定は 2.3 Update 2 を表し、やはりコンパイルを打ち切ります。
+- Enterprise Developer 2.3 Update 1（`ED23U1/html/`）と Visual COBOL 2.3 Update 2（`VC23U2/Eclipse/`）（日本語版 HHBUCHCOMP09、2026-12-24 に T0389 が `reference/micro-focus/visual-cobol-2.3-ja/` に取得）：3.0 と同じ文で、`cobol.dir` の例外はありません。したがって例外は 2.3 までです。`MF:LEVEL-18` だけの指定は 2.3 Update 2 を表し、やはりコンパイルを打ち切ります。
 - Visual COBOL 3.0 ～ 11.0、Enterprise Developer 3.0、4.0、6.0、8.0、10.0、11.0（日本語版 HHBUCHCOMP09、2026-12-23 に amc.rocketsoftware.co.jp から `reference/` に取得）：コマンド行や指令ファイルの指令がコンパイラに拒否されると、コンパイルは打ち切られます。`cobol.dir` の例外はありません。
-- 見つからなかったもの：Net Express 5.1 ～ 6.0 のこのページ（`NX51` は 404、ここにある Net Express 5.1 WS1 と 6.0 のマニュアルにこの文はありません）。ここにある Enterprise Developer 10.0 ～ 12.0 の英語ページは、拒否された指令に COBSQL（CSQL-I-006）でしか触れていません。そのため、レベル 12 のほかの製品（Net Express 4.0 ～ 5.1、Server Express 4.0 SP1 と 5.0、および `MF:12` と書いた場合）、レベル 11 以下、レベル 13 ～ 15 は拒否のままです。
+- 見つからなかったもの：Net Express 5.1 ～ 6.0 のこのページ（`NX51` は 404、ここにある Net Express 5.1 WS1 と 6.0 のマニュアルにこの文はありません）。ここにある Enterprise Developer 10.0 ～ 12.0 の英語ページは、拒否された指令に COBSQL（CSQL-I-006）でしか触れていません。そのため、レベル 12 のほかの製品（Net Express 4.0 ～ 5.1、Server Express 4.0 SP1 と 5.0、および `MF:LEVEL-12` と書いた場合）、レベル 11 以下、レベル 13 ～ 15 は拒否のままです。
 - 何を「拒否」とするか：選んだレベルのマニュアルにない指令（`options.rs` の `missing_at_level`：レベル 12 は cyadir、16 ～ 18 は Enterprise Developer 2.1 ～ 2.3 の一覧 HRCDRHCDIR0W、NATIONAL、COMMANDLINELINKAGE、EBCCOLSEQ は変更一覧）。そのレベルのコンパイラはそれを知らないので拒否します。
 - 拒否のままのもの：コンパイラは受け付けるが Cobaltite が実行しない指令。誤った値（`ALPHASTART"2"` など）：ここでの値の検査は各レベルのページでなく、後のレベルのページによるため。ここのどの一覧にもない名前：各レベルの指令名の完全な一覧がここにないため。`cobol.dir` が指定するファイルの指令：ページは `cobol.dir` そのものについてしか述べていないため。
 - 場所：`Directives::cobol_dir`（`directives.rs`）が、最初の外部指令の行のどの指令が `cobol.dir` そのものにあるかを示します。`Settings::apply_cobol_dir` と `passes_over_rejected_in_cobol_dir`（`options.rs`）がそれを飛ばし、意味解析が最初のプログラムに注意 `PRT002`（`lint.portability.cobol-dir-rejected`、[lint.md](../using/lint.md)）を付けます。
@@ -977,7 +977,7 @@ Enterprise Developer と Visual COBOL の 3.0 ～ 5.0 は一部の図の描き�
 - Enterprise Developer 5.0（Eclipse）：目次の READ の項目が古い RAISE のページにリンクしているため、READ は Visual Studio 2019 版にしかありません。このフォルダーは `lrpdfb17` と `lrpdf915` を提供しません（404）。Visual COBOL 5.0 は 4.0 と同じバイト列で提供します。
 - THREAD-LOCAL-STORAGE（`HRLHLHPDF304`）：2.1 ～ 4.0 は `lrpdf325` を表示し、5.0 の `HRLHLHPDF325IMG` と同じバイト列です。
 
-2.3、2.3 Update 1、2.3 Update 2 の指令ページはいくつかの規則で違い、`MF:2.3`、`MF:2.3U1`、`MF:2.3U2` はそれぞれのページに従います（T0389、2026-12-24）。方法：`ED23/html/`、`ED23U1/html/`、`VC23U2/Eclipse/` の HRCDRHCDIR0W からリンクされた 349 ページを、構文、既定値、`$SET` の欄で比べました。言い回しと IL だけの変更は除いています。規則を決めるページは `reference/micro-focus/visual-cobol-2.3-ja/` にあります。
+2.3、2.3 Update 1、2.3 Update 2 の指令ページはいくつかの規則で違い、`MF:VC-2.3`、`MF:VC-2.3-U1`、`MF:VC-2.3-U2` はそれぞれのページに従います（T0389、2026-12-24）。方法：`ED23/html/`、`ED23U1/html/`、`VC23U2/Eclipse/` の HRCDRHCDIR0W からリンクされた 349 ページを、構文、既定値、`$SET` の欄で比べました。言い回しと IL だけの変更は除いています。規則を決めるページは `reference/micro-focus/visual-cobol-2.3-ja/` にあります。
 
 - `DBSPACE"MIXED"` は 2.3 Update 1 から（`ED23` と `ED23U1` の HRCDRHCDIR2J）。テスト `micro_focus_dbspace_mixed_from_2_3_update_1_hrcdrhcdir2j`（`options.rs`）と `dbspace_mixed_from_2_3_update_1_hrcdrhcdir2j`（`micro_focus_dbcs.rs`）。
 - `NATIONAL`、`COMMAND-LINE-LINKAGE`、`EBC-COL-SEQ` は 2.3 Update 2 から（`VC23U2` の HRCDRHCDIR0W。`ED23` と `ED23U1` にはない）。
@@ -1021,7 +1021,7 @@ DBSPACE をどの `$SET` に書けるか、CHECKREFMOD をなぜ拒否するか�
 
 - 2.1 ～ 4.0 の HRCDRHCDIR2I（`VC23U2/Eclipse/` を含む）：既定値は NODBCS で、プラットフォームの区別はありません。5.0 から：Windows では DBCS"3"、UNIX では NODBCS。
 - HRCDRHCDIR2P と HRCDRHCDIRB7：既定の方言 DIALECT"MF" は DBCS"3" を設定します。
-- 2.1 より前のページ（rhcdir2i）は、その製品のプラットフォームの既定値を書いています。Windows：Net Express 5.1 WrapPack 1（レベル 12）と REUZE Developer 6.0d（レベル 14）は DBCS"3" なので、`MF:12` ～ `MF:15` は Windows で DBCS"3" を採ります。UNIX：Server Express 4.0、4.0 SP2、5.0、5.1、5.1 WrapPack 2 は NODBCS です。
+- 2.1 より前のページ（rhcdir2i）は、その製品のプラットフォームの既定値を書いています。Windows：Net Express 5.1 WrapPack 1（レベル 12）と REUZE Developer 6.0d（レベル 14）は DBCS"3" なので、`MF:LEVEL-12` ～ `MF:LEVEL-15` は Windows で DBCS"3" を採ります。UNIX：Server Express 4.0、4.0 SP2、5.0、5.1、5.1 WrapPack 2 は NODBCS です。
 - 2.1 の日本語のページは、UNIX の製品である Server Express 5.1 のページと一字一句同じで、既定値の後の「方言」だけが抜けています。Windows だけで動く Visual Studio 用の 2.3 Update 2、3.0、4.0 のページも NODBCS です。したがって Windows での 2.1 ～ 4.0 の NODBCS は UNIX の文の名残と思われますが、これらの版に DBCS"3" と書いたページはありません。
 - 既定値の後の "( Dialect )" は、DIALECT が設定する指令の印です（Server Express 4.0 と REUZE 6.0d の rhcdir0x："Directives that are set by DIALECT are indicated by ( Dialect )"）。既定の方言が設定に数えられるかどうかは述べていません。
 - これらの本では MF の既定値はどれも 7 より大きく、MF は "sets DBCS"3" and DBSPACE immediately" です（rhcdir4e、HRCDRHCDIR4E）。DBSPACE のページはこの既定値を数えますが（HRCDRHCDIR2J）、DBCS のページは述べていません。
@@ -1033,7 +1033,7 @@ DBSPACE をどの `$SET` に書けるか、CHECKREFMOD をなぜ拒否するか�
 - レベル 7 まで：上のページでは MF"7" は DBCS"2" を設定し、それより小さい値は DBCS を設定しません。したがって DBCS"3" は誤りになり、すべてのプラットフォームで、方針のどのレベルでも拒否します。
 - 探して見つからなかったもの：Wayback Machine にある Net Express 3.0 と 3.1 の指令の一覧。レベル 1 ～ 10 の製品の DOS、Windows、OS/2 用のヘルプは、Web には第三者による複製（discmaster.textfiles.com、dos-help.soulsphere.org）しかなく、公開する権利があるかどうかは分かりません。この点はそれらを根拠にしていません。
 - DBCS のページ自身のほかに NODBCS を支持するページはないので、`unguaranteed` は DIALECT"MF" と MF の既定値が設定する DBCS"3" を採ります。
-- したがって DBCS も NODBCS もなく DBCS の項目や定数を使うプログラムは、既定では拒否します（`UDI007`）。`MF:2.1` ～ `MF:4.0`（と `MF:16` ～ `MF:19`）とレベル 8 ～ 10 ではすべてのプラットフォームで、レベル 11 では Windows で、12 以降のほかのバージョンでは UNIX でです。`unguaranteed` では警告付きで DBCS"3" を採ります。
+- したがって DBCS も NODBCS もなく DBCS の項目や定数を使うプログラムは、既定では拒否します（`UDI007`）。`MF:VC-2.1` ～ `MF:VC-4.0`（と `MF:LEVEL-16` ～ `MF:LEVEL-19`）とレベル 8 ～ 10 ではすべてのプラットフォームで、レベル 11 では Windows で、12 以降のほかのバージョンでは UNIX でです。`unguaranteed` では警告付きで DBCS"3" を採ります。
 - テスト：`micro_focus_dbcs_levels`（`options.rs`）、`dbcs_default_of_2_3_hrcdrhcdir2i`（`micro_focus_dbcs.rs`）、同じファイルの `dbcs_default_before_level_12_cyadir_dbcs_dialect_mf_b2433_90046_mcdire`、およびそのファイルと cobaltite-java の `micro_focus.rs` の `dbcs_default_on_unix_udi007_rhcdir2i_hrcdrhcdir2i_hrcdrhcdirb7`。
 
 ## Micro Focus：コピーブックの検索順序、COBCPY と COPYPATH（T0419、2026-12-25）
@@ -1318,7 +1318,7 @@ UNIX 版 Object COBOL 4.1（レベル 10）の言語リファレンスは、最�
 
 ## Micro Focus：Enterprise Developer 5.0 より前の本にある >>IF と >>EVALUATE
 
-レベル 11 と 12 の古い本には `>>IF`、`>>ELSE`、`>>END-IF`、`>>EVALUATE`、`>>WHEN`、`>>END-EVALUATE`、`>>REPOSITORY UPDATE` があります。新しい本にはなく、Enterprise Developer 5.0 で再び現れます。Cobaltite はこれらの本に従います。厳格モードはレベル 11 と 12 でこれらの指令を受け付け、20 より低いほかのレベルと、Net Express 5.0、Server Express 5.0（`MF:NE5.0`、`MF:SX5.0`）では指摘します。`MF:NE5.1` は `MF:12` と同じ版なので、その本にはありませんが受け付けます。
+レベル 11 と 12 の古い本には `>>IF`、`>>ELSE`、`>>END-IF`、`>>EVALUATE`、`>>WHEN`、`>>END-EVALUATE`、`>>REPOSITORY UPDATE` があります。新しい本にはなく、Enterprise Developer 5.0 で再び現れます。Cobaltite はこれらの本に従います。厳格モードはレベル 11 と 12 でこれらの指令を受け付け、20 より低いほかのレベルと、Net Express 5.0、Server Express 5.0（`MF:NE-5.0`、`MF:SX-5.0`）では指摘します。`MF:NE-5.1` は `MF:LEVEL-12` と同じ版なので、その本にはありませんが受け付けます。
 
 - あるもの：Net Express 3.0、3.1、4.0、Server Express 1.0、2.0、2.0.11 SP1、2.2、2.2 SP1、4.0、日本語の 4.0 SP1 と 4.0 SP2、Mainframe Express 2.5 SP1 と 3.0 の `lrcomp`。英語の Server Express 4.0 SP1 の lhcomp04、lhcomp09、lhcomp0b。Net Express 4.0 J 言語リファレンスの 583 ～ 588 ページ。"The IF directive provides for 1 or 2-way conditional compilation"（Net Express 3.0）。
 - ないもの：Object COBOL 4.1、4.1.20、4.1.40 の `lrcomp`。`reference/` にある Server Express 4.0 SP2 の英語のページ。Net Express 5.0 と 5.1、Server Express 5.0 と 5.1、REUZE Developer 6.0d。Enterprise Developer 2.1 ～ 4.0。
@@ -1583,7 +1583,7 @@ COBOL と Visual COBOL の 2.3 とその更新は、指令なしで 38 桁まで
   - レベル 14 の手引きは一致しません。REUZE Developer 6.0d にこの条件はなく（lhpdf90b）、Studio Enterprise Edition 6.0 for UNIX にはあります（HRLHLHPDF90B）。レベル 13 の手引きはありません。したがって登録項目 [UDI071](../unspecified-behaviour.md#登録済みの点) です。
   - レベル 11 までは、指標とポインタの項目は影響を受けません（lrpdf9）。これらの手引きに、`INITIALIZE` についてオブジェクト参照を挙げるページはありません。登録項目 [UDI072](../unspecified-behaviour.md#登録済みの点) です。
   - 英語、日本語、中国語でのウェブ検索（Bing、Google、Yahoo! JAPAN）で見つかったのは、Server Express 5.1、Studio Enterprise Edition 6.0 SP2、2.1 以降のページで、レベル 11 までとレベル 13 のページはありません。
-- `MF"3"` "changes behavior of ALPHABETIC test to include lower-case, provided ANS85 is on. MF"n", n>3, includes MF"3""（COBOL for UNIX for HP MPE/iX の compatibility-guide-90）。後のページは、既定の `ANS85` が小文字を英字とみなすとし、レベルの条件を付けていません（Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1 の cyadir、REUZE Developer 6.0d の rhcdir18、2.1 から 11.0 の HRCDRHCDIR18）。新しい手引きに従うので、小文字を除くのは `--dialect MF:1` と `MF:2` だけです。
+- `MF"3"` "changes behavior of ALPHABETIC test to include lower-case, provided ANS85 is on. MF"n", n>3, includes MF"3""（COBOL for UNIX for HP MPE/iX の compatibility-guide-90）。後のページは、既定の `ANS85` が小文字を英字とみなすとし、レベルの条件を付けていません（Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1 の cyadir、REUZE Developer 6.0d の rhcdir18、2.1 から 11.0 の HRCDRHCDIR18）。新しい手引きに従うので、小文字を除くのは `--dialect MF:LEVEL-1` と `MF:LEVEL-2` だけです。
 
 <a id="mf-full-disk"></a>
 ## Micro Focus：ディスクがいっぱいのときのファイル状態

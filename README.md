@@ -167,8 +167,8 @@ matters for strict mode and for record layouts:
 - **Reserved words**: whether strict mode also reports names which the dialect
   reserves.
 - **Record layouts**: a version has the storage rules of its dialect only where its
-  storage pages were read: `MF:2.1` to `MF:2.3U2`, `MF:11.0`, `MF:12.0`, `IBM:6.4` and `FUJITSU:10.2`
-  ([dialect-versions.md](docs/dialects/dialect-versions.md)). So `--dialect MF:2.3U2`
+  storage pages were read: `MF:VC-2.1` to `MF:VC-2.3-U2`, `MF:VC-11.0`, `MF:VC-12.0`, `IBM:6.4` and `FUJITSU:10.2`
+  ([dialect-versions.md](docs/dialects/dialect-versions.md)). So `--dialect MF:VC-2.3-U2`
   needs no `--rules`. `cobaltite layout`, `run` and `rules` refuse other versions and
   dialects without storage rules (ILE, ACU, TANDEM, ISO after 1985), and the message
   names `--rules`, which gives them. `cobaltite check` then uses the nearest ones: those
@@ -177,8 +177,8 @@ matters for strict mode and for record layouts:
   at a version it warns that they are not known to hold there.
 - In projects (`cobaltite.toml`) and the desktop application, `dialect` chooses the
   record layouts, and `syntax` the dialect and version for strict mode if it is
-  another one. The version can be written in `dialect` instead: `dialect = "MF:2.3U2"`
-  is `dialect = "mf"` with `syntax = "MF:2.3U2"` (`ibm:` and `fujitsu:` alike). `run`
+  another one. The version can be written in `dialect` instead: `dialect = "MF:VC-2.3-U2"`
+  is `dialect = "mf"` with `syntax = "MF:VC-2.3-U2"` (`ibm:` and `fujitsu:` alike). `run`
   refuses a version of the dialect whose storage rules are not known, as on the command
   line, unless `rules` gives them.
 
@@ -227,7 +227,7 @@ Without one it is the latest:
 | --- | --- | --- |
 | ISO | `ISO:1985`, `ISO:2002`, `ISO:2014`, `ISO:2023` | a draft of 2014; lists of new features for 2023, which nothing was compared with |
 | IBM Enterprise COBOL | `IBM:4.2`, `5.1`, `5.2`, `6.1`, `6.2`, `6.3`, `6.4` | language references and migration guide. Each with what its updates (PTFs) added |
-| Micro Focus | `MF:1` to `MF:22` | these are the levels of the directive `MFLEVEL`: 12 is Net Express 4.0 to 5.1, 16 Visual COBOL R3, 19 Visual COBOL 3.0, 22 Visual COBOL 8.0. Reserved words from its manuals, and release notes. Levels 23 and 24 are missing |
+| Micro Focus | `MF:LEVEL-1` to `MF:LEVEL-22` | these are the levels of the directive `MFLEVEL`: 12 is Net Express 4.0 to 5.1, 16 Visual COBOL R3, 19 Visual COBOL 3.0, 22 Visual COBOL 8.0. Reserved words from its manuals, and release notes. Levels 23 and 24 are missing |
 | Fujitsu NetCOBOL | `FUJITSU:10.2`, `10.4`, `11`, `11.1`, `12`, `13` | reserved words of V10.2 to V12.2 and release notes; what V13 added is not checked |
 
 The others have one set of syntax, put together from their manuals. Record layouts
@@ -327,7 +327,7 @@ packed and installed as described there.
   indexes, files, sections and paragraphs), those of its copybooks too, and the reserved
   words of the dialect.
   - Reserved words are offered only where the parser knows the dialect's list (ISO 2023 has
-    none). For Micro Focus it is the table of the version (`syntax = "MF:11.0"`), at its `MFLEVEL`.
+    none). For Micro Focus it is the table of the version (`syntax = "MF:VC-11.0"`), at its `MFLEVEL`.
     Directives from outside the source (`cobol.dir`, `directives` in `cobaltite.toml`) count,
     also the words which `ADDRSV`, `ADDSYN` and `MAKESYN` add; those in the source, such as
     `$SET`, do not.

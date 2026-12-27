@@ -368,7 +368,7 @@ pub(crate) fn dialect_name(dialect: Dialect) -> &'static str {
     }
 }
 
-/// The dialects whose versions `dialect` takes, as `dialect = "MF:2.3U2"`: those which have versions
+/// The dialects whose versions `dialect` takes, as `dialect = "MF:VC-2.3-U2"`: those which have versions
 /// (cobaltite_grammars::dialects) and storage rules. The version goes to `syntax`; whether the storage rules
 /// hold at it is told where programs are laid out or run (crate::storage_unknown).
 const VERSIONED: [Dialect; 3] = [Dialect::Ibm, Dialect::Mf, Dialect::Fujitsu];
@@ -376,8 +376,8 @@ const VERSIONED: [Dialect; 3] = [Dialect::Ibm, Dialect::Mf, Dialect::Fujitsu];
 /// What is written after the name in `[source]` or an `[[override]]`, read as two settings:
 /// - `sql = "oracle:19"`: the version of Pro*COBOL, as with `--sql oracle:19`. It stands for `sql = "oracle"`
 ///   with `pro-cobol = "19"`.
-/// - `dialect = "MF:2.3U2"`: the version of the dialect, as with `--dialect MF:2.3U2`. It stands for
-///   `dialect = "mf"` with `syntax = "MF:2.3U2"`.
+/// - `dialect = "MF:VC-2.3-U2"`: the version of the dialect, as with `--dialect MF:VC-2.3-U2`. It stands for
+///   `dialect = "mf"` with `syntax = "MF:VC-2.3-U2"`.
 #[derive(Default)]
 struct SqlVersions {
     /// Where such a value is in the text, and what it is read as there (`"oracle"`, `"mf"`).
@@ -385,7 +385,7 @@ struct SqlVersions {
     source: Option<String>,
     /// By the place of the `[[override]]`.
     overrides: Vec<Option<String>>,
-    /// The syntax which `dialect` of `[source]` names, as `MF:2.3U2`.
+    /// The syntax which `dialect` of `[source]` names, as `MF:VC-2.3-U2`.
     source_syntax: Option<String>,
     /// By the place of the `[[override]]`.
     override_syntax: Vec<Option<String>>,
@@ -457,9 +457,9 @@ impl SqlVersions {
         Ok(Some(version.to_string()))
     }
 
-    /// `dialect = "MF:2.3U2"`: the syntax it names, `MF:2.3U2`; none for a name without a version, which the
+    /// `dialect = "MF:VC-2.3-U2"`: the syntax it names, `MF:VC-2.3-U2`; none for a name without a version, which the
     /// deserializer reads. The name is taken in either case, as `--dialect` takes it, and so is a level of
-    /// Micro Focus, as `MF:18`, which stands for the product of that level.
+    /// Micro Focus, as `MF:LEVEL-18`, which stands for the product of that level.
     fn dialect(&mut self, text: &str, table: &dyn toml_edit::TableLike) -> Result<Option<String>, ConfigError> {
         let Some((item, given)) = table.get("dialect").and_then(|i| Some((i, i.as_str()?))) else { return Ok(None) };
         if !given.contains(':') || given == dialect_name(Dialect::Iso1985) {
@@ -494,7 +494,8 @@ impl SqlVersions {
         };
         let syntax = Syntax::from_name(&format!("{}:{version}", name.to_uppercase())).filter(|s| s.version.is_some());
         let Some(syntax) = syntax.map(|s| s.full_name()) else {
-            return Err(ConfigError::at(text, &format!("unknown version in dialect = \"{given}\", {}", accepted()), span));
+            let why = Syntax::renamed(given).map_or_else(accepted, |now| format!("it is now called \"{now}\""));
+            return Err(ConfigError::at(text, &format!("unknown version in dialect = \"{given}\", {why}"), span));
         };
         let other = table.get("syntax").and_then(Item::as_str);
         // One which is no syntax: Config::check says so, as without a version in `dialect`.
@@ -572,6 +573,9 @@ impl Config {
         }
         for s in self.overrides.iter().filter_map(|o| o.syntax.as_ref()).chain([&self.source.syntax]) {
             if !s.is_empty() && Syntax::from_name(s).is_none() {
+                if let Some(now) = Syntax::renamed(s) {
+                    return Err(ConfigError::new(format!("unknown syntax `{s}`, it is now called `{now}`")));
+                }
                 let known = DIALECTS.iter().flat_map(|d| d.all_versions()).map(|d| d.full_name());
                 let known = known.collect::<Vec<_>>().join(", ");
                 return Err(ConfigError::new(format!("unknown syntax `{s}`, expected one of {known}")));
@@ -675,7 +679,7 @@ pub fn update(text: &str, config: &Config) -> Result<String, ConfigError> {
             }
         }
     }
-    // `dialect = "MF:2.3U2"`: the dialect and its version stay in one value where they still fit, so that
+    // `dialect = "MF:VC-2.3-U2"`: the dialect and its version stay in one value where they still fit, so that
     // no `syntax` is added beside it; where they do not, as with another dialect, the two are written apart,
     // and the syntax is not lost.
     if had_versioned_dialect && (old.source.dialect != config.source.dialect || old.source.syntax != config.source.syntax) {

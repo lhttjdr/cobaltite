@@ -39,16 +39,16 @@
 - `crates/cobaltite-parser/tests/dialects.rs`：テスト。たとえば `versions_of_compilers`。
 - プロジェクト：`dialect` はレコードの配置を選び、`syntax` は、それが別の方言である場合に厳格モードの方言を選びます。
 - バージョンの記憶域の規則（T0415）：バージョンがその方言の組み込みの記憶域の規則を使うのは、その規則がそのバージョンで成り立つとわかっている場合だけです（`cobaltite_rules::STORAGE_CHECKED`）。それ以外のバージョンは、コマンド行でもプロジェクト（`dialect` と `syntax`）でも `layout`、`run`、`rules` が拒否し、メッセージは `--rules` または `rules` を示します。`check` は方言の規則で続けます。
-  - わかっているもの：MF.toml と IBM.toml が引くマニュアルの版である `MF:11.0` と `IBM:6.4`、記憶域のページが 11.0 と同じ `MF:12.0`（[注 6](compatibility-notes/README.md#note-6)）、FUJITSU.toml の元である V10.2 の COBOL文法書（B1WD-1361-03Z0：1.3.5、5.4.12、5.4.15。BINARY は 2、4、8 バイト、INDEX と POINTER は 4 バイト、SYNCHRONIZED は 2 と 4 バイト境界）による `FUJITSU:10.2`、記憶域のページが MF.toml と同じことを述べている `MF:2.1`、`MF:2.2`、`MF:2.2U1`、`MF:2.2U2`、`MF:2.3`、`MF:2.3U1`、`MF:2.3U2`（とそれらを表すレベル 16 から 18）（下の表）。
+  - わかっているもの：MF.toml と IBM.toml が引くマニュアルの版である `MF:VC-11.0` と `IBM:6.4`、記憶域のページが 11.0 と同じ `MF:VC-12.0`（[注 6](compatibility-notes/README.md#note-6)）、FUJITSU.toml の元である V10.2 の COBOL文法書（B1WD-1361-03Z0：1.3.5、5.4.12、5.4.15。BINARY は 2、4、8 バイト、INDEX と POINTER は 4 バイト、SYNCHRONIZED は 2 と 4 バイト境界）による `FUJITSU:10.2`、記憶域のページが MF.toml と同じことを述べている `MF:VC-2.1`、`MF:VC-2.2`、`MF:VC-2.2-U1`、`MF:VC-2.2-U2`、`MF:VC-2.3`、`MF:VC-2.3-U1`、`MF:VC-2.3-U2`（とそれらを表すレベル 16 から 18）（下の表）。
   - わからないもの：Micro Focus のほかのレベル（2.1 より前、3.0 から 10.0）、6.4 より前の IBM、V10.2 より後の Fujitsu。4.0 からは USAGE BINARY にバイト数を書けます（HRLHLHPDF40Q）。方言のレイアウトはバージョンで変わりうるということです。
-  - `cobaltite.toml` の `dialect = "MF:2.3U2"` は `dialect = "mf"` と `syntax = "MF:2.3U2"` と同じです。`ibm:` と `fujitsu:` も同様です。
+  - `cobaltite.toml` の `dialect = "MF:VC-2.3-U2"` は `dialect = "mf"` と `syntax = "MF:VC-2.3-U2"` と同じです。`ibm:` と `fujitsu:` も同様です。
   - わかっているバージョンでの違いは `Rules::with_syntax` から来ます（Net Express の切り捨ての表や、2.2 Update 1 までは `INTLEVEL"4"` がなければ 2 進項目が 18 桁までであることなど。[根拠](../evidence/micro-focus.md#mf-long-binaries)）。
   - そのようなバージョンでは `check` がファイルごとに一度警告し（`check.dialect.storage-unchecked`、種類 `uncertain`）、方言の規則で続けます。`layout` は `--project` を受け付けません。
   - そのようなバージョンでは、言語サーバーとデスクトップアプリケーションはオフセットと長さを表示しません（T0425）。名前、句、レコードの行は残り、ファイルに一つの警告が理由を示します。
     - データ項目のホバーは "Offset and length not shown" と理由を表示します。
     - デスクトップアプリケーションのインスペクターとレイアウトの表は、バイトの代わりに理由を表示します。
-    - テスト：`storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q`（backend）、`hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q`（言語サーバー）、それぞれ `MF:3.0` と `MF:11.0` で。
-  - インデクサーが読む `analyze` のグラフ出力も、そのようなバージョンではオフセット、長さ、集団項目のサイズを書きません。各 `Program` は理由を `storage_unknown` として持ち、各 `DataItem` は `unknown: ["storage-rules"]` を持ちます（[グラフ出力](../ai/graph-export/README.md#記憶域規則が分からないとき)、T0436）。テスト：`apps/cobaltite-cli/tests/graph.rs` の `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q`、`MF:3.0` と `MF:11.0` で。
+    - テスト：`storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q`（backend）、`hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q`（言語サーバー）、それぞれ `MF:VC-3.0` と `MF:VC-11.0` で。
+  - インデクサーが読む `analyze` のグラフ出力も、そのようなバージョンではオフセット、長さ、集団項目のサイズを書きません。各 `Program` は理由を `storage_unknown` として持ち、各 `DataItem` は `unknown: ["storage-rules"]` を持ちます（[グラフ出力](../ai/graph-export/README.md#記憶域規則が分からないとき)、T0436）。テスト：`apps/cobaltite-cli/tests/graph.rs` の `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q`、`MF:VC-3.0` と `MF:VC-11.0` で。
 
 T0415 で読んだ Micro Focus 2.1 から 2.3 Update 2 の記憶域のページ（各版の日本語の Enterprise Developer のマニュアルと Visual COBOL 2.3 Update 2）。どのページも 7 つの版で同じことを述べ、MF.toml とも一致します：
 
@@ -253,7 +253,7 @@ Visual COBOL 12.0（2026 年 10 月）には独自のレベルがありません
 
 Micro Focus の各バージョンは自分の製品の予約語の表を使い（`words/mf`、2026-12-17 に確認）、ソースの `MF"n"` はその表のそのレベルまでの語を選びます（HRCDRHCDIR4E：レベルはそのレベルの「予約語を有効にする」）。表は次のとおりです：
 
-- COBOL 3.2（レベル 10、`MF:3.2`）の言語リファレンスの付録 D（HP による MPE/iX 5.0 向けの再版）を `changes.1` で訂正したもの
+- COBOL 3.2（レベル 10、`MF:COBOL-3.2`）の言語リファレンスの付録 D（HP による MPE/iX 5.0 向けの再版）を `changes.1` で訂正したもの
 - Object COBOL 4.1（レベル 10）、Net Express 3.0、3.1、Server Express 2.0、2.2 SP1（11）、Net Express 4.0（12）の `lrares`
 - Net Express 5.0、5.1 WrapPack 1、Server Express 4.0 SP1、SP2、5.0（12）の `lhares01`
 - Enterprise Developer 2.1、Visual COBOL と Enterprise Developer 2.2、2.2 Update 1、Update 2、2.3、そして 3.0 から 9.0 の HRLHLHARES01U005 と HRLHLHARES04
@@ -262,8 +262,8 @@ Micro Focus の各バージョンは自分の製品の予約語の表を使い�
 レベルとバージョン：
 
 - 各製品のレベルはその表の最高のレベルで、2.1 から 2.3 は、レベル 13 から 18 を初めて挙げた 2.2 Update 2 の `MFLEVEL` のページによります：16 は "Visual COBOL R3 or later; Enterprise Developer 2.0"、17 は 2.2 Update 1、18 は 2.2 Update 2（既定 `MF"18"`）なので、2.1 と 2.2 は 16 です。それより前の 2.1、2.2、2.2 Update 1 のページは 1 から 12 だけを挙げています。
-- 同じレベルで表が異なる製品は別のバージョンです（`MF:NE3.0`、`MF:NE3.1`）。
-- 製品のあるレベルはその最新の製品を指します：`MF:10` は `MF:OC4.1`、`MF:11` は `MF:SX2.2`、`MF:12` は `MF:NE5.1`、`MF:16` は `MF:2.2`、`MF:17` は `MF:2.2U1`、`MF:18` は `MF:2.3U2`、`MF:19` は `MF:4.0`、`MF:20` は `MF:5.0`、`MF:21` は `MF:7.0`、`MF:22` は `MF:9.0`、`MF:23` は `MF:10.0`、`MF:24` は既定の `MF:12.0` です（12.0 は新しいレベルを加えません。11.0 は `MF:11.0`）。
+- 同じレベルで表が異なる製品は別のバージョンです（`MF:NE-3.0`、`MF:NE-3.1`）。
+- 製品のあるレベルはその最新の製品を指します：`MF:LEVEL-10` は `MF:OC-4.1`、`MF:LEVEL-11` は `MF:SX-2.2`、`MF:LEVEL-12` は `MF:NE-5.1`、`MF:LEVEL-16` は `MF:VC-2.2`、`MF:LEVEL-17` は `MF:VC-2.2-U1`、`MF:LEVEL-18` は `MF:VC-2.3-U2`、`MF:LEVEL-19` は `MF:VC-4.0`、`MF:LEVEL-20` は `MF:VC-5.0`、`MF:LEVEL-21` は `MF:VC-7.0`、`MF:LEVEL-22` は `MF:VC-9.0`、`MF:LEVEL-23` は `MF:VC-10.0`、`MF:LEVEL-24` は既定の `MF:VC-12.0` です（12.0 は新しいレベルを加えません。11.0 は `MF:VC-11.0`）。
 - レベル 1 から 9 は HP MPE/iX 5.0 版 COBOL for UNIX の言語リファレンスの付録 D の表を、13 から 15 は Net Express 5.0 の表に 14 と 15 で追加された語を加えたもの（下記）を使います。それらの製品の表が見つからないためです。
 - バージョンのレベルより上のレベルは、そこでの働きを述べたマニュアルがないので拒否します。
 
@@ -279,7 +279,7 @@ Micro Focus の各バージョンは自分の製品の予約語の表を使い�
 - レベル 16 から 18：2.1、2.2、2.2 Update 1 の表は同じです。2.2 Update 2 と 2.3 は主な表が同じで、その文脈依存語の表は `ATTRIBUTE` の代わりに `ELEMENT`、`NAME`、`NONNUMERIC` を持つので、`NAME` はもう予約されません。これらのレベルは `MF15` までで、`MF15` が `OBJECT-REFERENCE` を加えます。
 - 2.3 Update 1 と 2：主な表（`ED23U1` と `VC23U2` の HRLHLHARES01U005、両者は同じ）は 3.0 の表から 3.0 がレベル 19 で予約する `ALLOCATE`、`FREE`、`JSON`、`END-JSON` を除いたもので、文脈依存語の表は 2.3 と同じです。そのため 18 までは 3.0 の表を使います。2.3 と違い、13 で `JOINING`、14 で `BIT`、`BOOLEAN`、`GROUP-USAGE`、17 で `DATE-AND-TIME`、18 で `ATTRIBUTE` を予約し、`TRANSACTION` は予約しません。
 - 2.3 Update 1 と 2 は指令も 2.3 と違います（amc の `ED23`、`ED23U1`、`VC23U2` のページ。`ED23U2/html/` は 404 で、この版は IDE ごとのフォルダーです）：
-  - `DBSPACE"MIXED"` は 2.3 Update 1 からです（HRCDRHCDIR2J）。`MF:2.3` 以前では拒否します。
+  - `DBSPACE"MIXED"` は 2.3 Update 1 からです（HRCDRHCDIR2J）。`MF:VC-2.3` 以前では拒否します。
   - `$SET DBSPACE` と `NODBSPACE` は 2.3 まではどこにでも書けます（「$SET: 任意」）。2.3 Update 1 からは Initial です（「初期」、HRCDRHCDIR2J）。compatibility/options.md の「レポートのページと Initial の指令」を参照。
   - `CHECKREFMOD` は 2.3 では制約がなく、2.3 Update 1 から 5.0 まではマネージ COBOL 専用、6.0 からは JVM COBOL 専用です（GUID-874F9C72、HRCDRHCDIR0D）。どのレベルでも拒否し、理由はその製品のページによります。2.3 までは、チェックに失敗したときどうなるかをページが書いておらず、unspecified-behaviour.md の `UDI008` の点です。
   - `NATIONAL`、`COMMAND-LINE-LINKAGE`、`EBC-COL-SEQ` は 2.3 Update 2 からです（その指令一覧 HRCDRHCDIR0W）。
@@ -331,7 +331,7 @@ Micro Focus の各バージョンは自分の製品の予約語の表を使い�
   - 10.0 は `VALIDATING`（16）、`CONSTANT`、`LOC`、`UTF-8`（21）、`BOOL`、`BYTE-LENGTH`（22）、`CODEPAGE`（23）を加えます。
   - 11.0 は `CONDITION-VALUE` と `IGNORING`（24）を加えます。
   - 12.0 の表は 11.0 と同じです。
-- 3.0 からの表は、その製品が予約していなかったレベルに語をさかのぼらせています：3.0 は `JOINING`、`DISJOINING`、`PREFIXING`、`SUFFIXING` にレベル 13、`BIT`、`BOOLEAN`、`GROUP-USAGE` に 14、XML の語に 16、`DATE-AND-TIME` と `DAY-AND-TIME` に 17、`ATTRIBUTE` に 18 を与えています。そのため 11.0 では `MF"13"` が `JOINING` を予約し、`MF:2.3` は決して予約しません。
+- 3.0 からの表は、その製品が予約していなかったレベルに語をさかのぼらせています：3.0 は `JOINING`、`DISJOINING`、`PREFIXING`、`SUFFIXING` にレベル 13、`BIT`、`BOOLEAN`、`GROUP-USAGE` に 14、XML の語に 16、`DATE-AND-TIME` と `DAY-AND-TIME` に 17、`ATTRIBUTE` に 18 を与えています。そのため 11.0 では `MF"13"` が `JOINING` を予約し、`MF:VC-2.3` は決して予約しません。
 
 <a id="japanese-manuals-of-micro-focus"></a>
 
@@ -368,7 +368,7 @@ Server Express 4.0 SP1 からはレベルを持ちます：11 で、4.0 SP2 か�
 
 #### COBOL 3.2 と 3.2J
 
-Micro Focus COBOL 3.2 は 1994 年の UNIX 用コンパイラで、レベル 10 です。「3.2J」は、「V3.1J for UNIX」のように、マイクロフォーカス日本が日本語版に付けた名前の付け方に従っています。日本語版のマニュアルは見つかりませんでした。Cobaltite ではバージョン `MF:3.2` です（[後述](#mf-3-2-version)）。`MF:10` はそのレベルで最新の製品である Object COBOL 4.1（`MF:OC4.1`）のままです。
+Micro Focus COBOL 3.2 は 1994 年の UNIX 用コンパイラで、レベル 10 です。「3.2J」は、「V3.1J for UNIX」のように、マイクロフォーカス日本が日本語版に付けた名前の付け方に従っています。日本語版のマニュアルは見つかりませんでした。Cobaltite ではバージョン `MF:COBOL-3.2` です（[後述](#mf-3-2-version)）。`MF:LEVEL-10` はそのレベルで最新の製品である Object COBOL 4.1（`MF:OC-4.1`）のままです。
 
 - Solaris 2.3（SunOS 5.3）SPARC 版 Micro Focus COBOL V3.2.20 のリリースノート（`main.1`、typewritten.org）は 3.2 の印刷マニュアルを挙げています。その中に Language Reference（Issue 14、1994 年 4 月）、Language Reference - Additional Topics（Issue 2、1994 年 4 月）、COBOL System Reference（Issue 2、1994 年 4 月）があります。
 - HP が MPE/iX 5.0 用に再版した言語リファレンスには「Issue 14 April 1994」とあります（`language-reference-2.htm`）。したがってこれは 3.2 の言語リファレンスであり、その付録 D は 3.2 の予約語表（`MPE5.0`）です。
@@ -384,13 +384,13 @@ Micro Focus COBOL 3.2 は 1994 年の UNIX 用コンパイラで、レベル 10 
 
 <a id="mf-3-2-version"></a>
 
-`MF:3.2` はレベル 10 で、付録 D の表を 3.2 のリリースノートで訂正したものを使います（`words/mf/3.2.txt`）。そのため `TYPEDEF` は予約しますが、`MF:OC4.1` が予約する `MODIFIED` と `COMP-6` は予約しません。
+`MF:COBOL-3.2` はレベル 10 で、付録 D の表を 3.2 のリリースノートで訂正したものを使います（`words/mf/3.2.txt`）。そのため `TYPEDEF` は予約しますが、`MF:OC-4.1` が予約する `MODIFIED` と `COMP-6` は予約しません。
 
 - レベル 10：MF(10) は「9 plus additional features in Micro Focus COBOL Version 3.2」です（付録 D、`language-reference-81.htm`）。また「The default setting of the MF directive is now MF(10)」とあります（`changes.1`、「Compatibility issues in release V3.2」）。
 - 付録 D には、HP の再版では見出しのない 11 番目の欄があり、アーリーリリース（early release）の語に `ER` を付けています：`AS`、`COMP-6`、`COMPUTATIONAL-6`、`TYPEDEF` とオブジェクト指向の語です。MF の欄では `INVOKED` が `MFER`、`SELFCLASS` が `MFOO` です（`language-reference-81.htm` から `-83.htm`）。
 - `TYPEDEF` はレベル 10 から予約されます：`changes.1` はこれを `REPEATED`、`OMITTED` とともに MF(10) の新しい語に挙げています。`REPEATED` は付録 D でも MF10 で、`OMITTED` はもともと 1974 年と 1985 年の規格の語です。
 - `MFOO` では、`changes.1` が挙げる 14 語を予約します：`SELF`、`SELFCLASS`、`OOSTACKPTR`、`SUPER`、`FACTORY`、`METHOD`、`OBJECT`、`INHERITING`、`OBJECT-STORAGE`、`PRIVATE`、`PUBLIC`、`INVOKE`、`END-INVOKE`、`INVOKED`。Object COBOL 4.1 が MF-OO で予約する `AS` と `CLASS-OBJECT` はこれに含まれません。
-- 予約しないもの：`MODIFIED`（付録 D になく、Object COBOL 4.1 では MF7）、`COMP-6` と `COMPUTATIONAL-6`（`ER`）。`changes.1` の 3.0 のノートによると、COMP-6 には指令 `COMP-6` と `ADDRSV(COMP-6)` が必要です。ここでも `ADDRSV"COMP-6"` で予約されます。それがないと、`MF:3.2` では厳密モードが `USAGE COMP-6` を報告します。その構文は語が予約されているときだけあるからです。`words/mf/3.2.txt` で `ER` の付いた語はすべて同じです。
+- 予約しないもの：`MODIFIED`（付録 D になく、Object COBOL 4.1 では MF7）、`COMP-6` と `COMPUTATIONAL-6`（`ER`）。`changes.1` の 3.0 のノートによると、COMP-6 には指令 `COMP-6` と `ADDRSV(COMP-6)` が必要です。ここでも `ADDRSV"COMP-6"` で予約されます。それがないと、`MF:COBOL-3.2` では厳密モードが `USAGE COMP-6` を報告します。その構文は語が予約されているときだけあるからです。`words/mf/3.2.txt` で `ER` の付いた語はすべて同じです。
 - 実行時チューナ `lock_mode` の新しい既定値 2 は、ここでは何も変えません：Cobaltite はどの `lock_mode` も受け付け、それは他のプロセスのためにファイルにどうロックを置くかだけを決めます（HRRTRHRTCF0C）。
 - テスト：`crates/cobaltite-parser/tests/dialects.rs` の `micro_focus_3_2_changes_1_and_mpe_appendix_d`。
 
@@ -491,7 +491,7 @@ Pro\*COBOL はここで語を加えません。そのためそのキーワード
 | 2002 | 811 | 485 | 243 | 48 |
 | 2014 | 862 | 476 | 195 | 54 |
 
-厳格モードでの COBOL 85 用 NIST スイートの 510 ファイル：`ISO:1985` ではプレースホルダ（`XXXXX`）だけが報告され、`IBM:4.2` では通信機能も報告され、`FUJITSU:10.2` と `MF:12` では何も報告されません。
+厳格モードでの COBOL 85 用 NIST スイートの 510 ファイル：`ISO:1985` ではプレースホルダ（`XXXXX`）だけが報告され、`IBM:4.2` では通信機能も報告され、`FUJITSU:10.2` と `MF:LEVEL-12` では何も報告されません。
 
 510 ファイルのうち 18 は完全には構文解析されませんが、構文が足りないためのものはありません：
 

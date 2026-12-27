@@ -514,7 +514,7 @@ pub fn file(
                             "not supported: COBCONFIG is not set, and the run-time configuration file is then \
                              $COBDIR/cobconfig in COBOL 3.2 (p. 19 of B2433-90046) and $COBDIR/etc/cobconfig in Object \
                              COBOL 4.1 and after (14.2 of cyconf): {} and {} are not the same, and level 10 does not tell \
-                             which of them runs (name the product, as MF:3.2 or MF:OC4.1)",
+                             which of them runs (name the product, as MF:COBOL-3.2 or MF:OC-4.1)",
                             file_32.display(),
                             unix_file.display()
                         ))
@@ -529,7 +529,7 @@ pub fn file(
                              here (p. 19 of B2433-90046) is that of UNIX, and no page tells which run-time configuration \
                              file 3.2 reads on DOS, Windows or OS/2{}",
                             match edition {
-                                Edition::Level10 => " (level 10 is 3.2 or Object COBOL 4.1: name the product, as MF:OC4.1)",
+                                Edition::Level10 => " (level 10 is 3.2 or Object COBOL 4.1: name the product, as MF:OC-4.1)",
                                 _ => "",
                             }
                         ))
@@ -599,7 +599,7 @@ pub fn parse(text: &str, path: &Path, windows: Option<bool>, edition: Edition, p
                 Edition::Level10 if long => format!(
                     "which is a comment of more than 80 characters with its line end, which COBOL 3.2 does not permit \
                      ({PAGE_32}), and Object COBOL 4.1 does (level 10 is 3.2 or Object COBOL 4.1: name the product, as \
-                     MF:3.2 or MF:OC4.1)"
+                     MF:COBOL-3.2 or MF:OC-4.1)"
                 ),
                 _ => continue,
             };
@@ -633,7 +633,7 @@ pub fn parse(text: &str, path: &Path, windows: Option<bool>, edition: Edition, p
                     (Err(Line::Refused(_)), Err(Line::Refused(why))) => Err(Line::Refused(why)),
                     _ => Err(Line::Refused(format!(
                         "which COBOL 3.2 ({PAGE_32}) and Object COBOL 4.1 (HRRTRHRTCF02) do not read alike (level 10 is 3.2 or \
-                         Object COBOL 4.1: name the product, as MF:3.2 or MF:OC4.1)"
+                         Object COBOL 4.1: name the product, as MF:COBOL-3.2 or MF:OC-4.1)"
                     ))),
                 }
             }
@@ -1222,7 +1222,7 @@ mod tests {
             assert!(r.contains("the platform is not known") && !r.contains("name the product"), "{text}: {r}");
         }
         for text in ["set lock_mode=3", "set current_year=2000", "set noretry_on_decl=TRUE", "set no_such_tunable=1", "set lock_mode=010", format!("#{}", "c".repeat(80)).as_str()] {
-            assert!(refused(text, Edition::Level10).contains("name the product, as MF:3.2 or MF:OC4.1"), "{text}");
+            assert!(refused(text, Edition::Level10).contains("name the product, as MF:COBOL-3.2 or MF:OC-4.1"), "{text}");
         }
         // Both refuse, or both find it wrong.
         assert!(refused("set screen_cols=80", Edition::Level10).contains("screen_cols to other than its default"));
@@ -1563,36 +1563,36 @@ mod tests {
         };
         let env = |pairs: &'static [(&'static str, &'static str)]| move |n: &str| pairs.iter().find(|(k, _)| *k == n).map(|(_, v)| (*v).into());
         let path = |windows, version: &str, pairs| file(windows, Edition::of(Some(version)), &env(pairs), &read).map(|f| f.map(|(p, _)| p.display().to_string()));
-        for version in ["2.1", "2.3", "2.3U2", "16", "18", "3.0", "5.0", "20"] {
+        for version in ["VC-2.1", "VC-2.3", "VC-2.3-U2", "LEVEL-16", "LEVEL-18", "VC-3.0", "VC-5.0", "LEVEL-20"] {
             assert_eq!(Edition::of(Some(version)), Edition::Underscored, "{version}");
         }
-        for version in ["6.0", "21", "11.0", "15", "SX4.0SP2", "NE5.0"] {
+        for version in ["VC-6.0", "LEVEL-21", "VC-11.0", "LEVEL-15", "SX-4.0-SP2", "NE-5.0"] {
             assert_eq!(Edition::of(Some(version)), Edition::Later, "{version}");
         }
         let windows = Some(true);
-        assert_eq!(path(windows, "2.3", &[("COBCONFIG_", "mine")]), Ok(Some("mine".into())));
-        let both = path(windows, "2.3", &[("COBCONFIG_", "mine"), ("COBCONFIG", "other")]);
+        assert_eq!(path(windows, "VC-2.3", &[("COBCONFIG_", "mine")]), Ok(Some("mine".into())));
+        let both = path(windows, "VC-2.3", &[("COBCONFIG_", "mine"), ("COBCONFIG", "other")]);
         assert!(matches!(&both, Err(r) if r.contains("HRRTRHRTCF01") && r.contains("HODD00COMP") && r.ends_with("while COBCONFIG_ is set too")), "{both:?}");
-        let plain = path(windows, "2.3", &[("COBCONFIG", "mine")]);
+        let plain = path(windows, "VC-2.3", &[("COBCONFIG", "mine")]);
         assert!(matches!(&plain, Err(r) if r.starts_with("not supported: COBCONFIG is set") && r.ends_with("(HODD00COMP)")), "{plain:?}");
         // Without it, where the later ones look; 6.0 reads COBCONFIG.
-        assert_eq!(path(windows, "2.3", &[("COBDIR", "c:\\cob")]), Ok(Some("c:\\cob\\cobopt.cfg".into())));
-        assert_eq!(path(windows, "6.0", &[("COBCONFIG", "mine")]), Ok(Some("mine".into())));
-        assert_eq!(path(windows, "6.0", &[("COBCONFIG_", "mine")]), Ok(None));
+        assert_eq!(path(windows, "VC-2.3", &[("COBDIR", "c:\\cob")]), Ok(Some("c:\\cob\\cobopt.cfg".into())));
+        assert_eq!(path(windows, "VC-6.0", &[("COBCONFIG", "mine")]), Ok(Some("mine".into())));
+        assert_eq!(path(windows, "VC-6.0", &[("COBCONFIG_", "mine")]), Ok(None));
         // UNIX: COBCONFIG, else $COBDIR/etc/cobconfig.
         let unix = Some(false);
-        assert_eq!(path(unix, "2.3", &[("COBCONFIG", "mine"), ("COBCONFIG_", "other")]), Ok(Some("mine".into())));
-        assert_eq!(path(unix, "2.3", &[("COBDIR", "/cob")]), Ok(Some("/cob/etc/cobconfig".into())));
+        assert_eq!(path(unix, "VC-2.3", &[("COBCONFIG", "mine"), ("COBCONFIG_", "other")]), Ok(Some("mine".into())));
+        assert_eq!(path(unix, "VC-2.3", &[("COBDIR", "/cob")]), Ok(Some("/cob/etc/cobconfig".into())));
         // Where the platform is not known, either variable is refused.
-        assert!(matches!(path(None, "2.3", &[("COBCONFIG", "mine")]), Err(r) if r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));
-        assert!(matches!(path(None, "2.3", &[("COBCONFIG_", "mine")]), Err(r) if r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));
-        assert_eq!(path(None, "2.3", &[]), Ok(None));
+        assert!(matches!(path(None, "VC-2.3", &[("COBCONFIG", "mine")]), Err(r) if r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));
+        assert!(matches!(path(None, "VC-2.3", &[("COBCONFIG_", "mine")]), Err(r) if r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));
+        assert_eq!(path(None, "VC-2.3", &[]), Ok(None));
     }
 
     /// COBOL 3.2 reads COBCONFIG, or else "$COBDIR/cobconfig if COBCONFIG is undefined" (ch 26, p. 19 of the System
     /// Reference Vol 2, B2433-90046, Issue 2 April 1994: BB243390046.15153/19), not $COBDIR/etc/cobconfig, which
     /// Object COBOL 4.1 and after read (14.2 of cyconf); its book is of UNIX, so on Windows a file there is refused.
-    /// Level 10 alone (MF:10) is 3.2 or Object COBOL 4.1: refused where the two files are not the same.
+    /// Level 10 alone (MF:LEVEL-10) is 3.2 or Object COBOL 4.1: refused where the two files are not the same.
     #[test]
     fn where_the_file_of_cobol_3_2_is_bb243390046_15153_19() {
         let read = |p: &Path| match p.to_str() {
@@ -1602,9 +1602,9 @@ mod tests {
         };
         let env = |pairs: &'static [(&'static str, &'static str)]| move |n: &str| pairs.iter().find(|(k, _)| *k == n).map(|(_, v)| (*v).into());
         let path = |windows, edition, pairs| file(windows, edition, &env(pairs), &read).map(|f| f.map(|(p, _)| p.display().to_string()));
-        assert_eq!(Edition::of(Some("3.2")), Edition::Cobol32);
-        assert_eq!(Edition::of(Some("10")), Edition::Level10);
-        assert_eq!(Edition::of(Some("OC4.1")), Edition::Later);
+        assert_eq!(Edition::of(Some("COBOL-3.2")), Edition::Cobol32);
+        assert_eq!(Edition::of(Some("LEVEL-10")), Edition::Level10);
+        assert_eq!(Edition::of(Some("OC-4.1")), Edition::Later);
         assert_eq!(Edition::of(None), Edition::Later);
         let unix = Some(false);
         assert_eq!(path(unix, Edition::Cobol32, &[("COBDIR", "/cob")]), Ok(Some("/cob/cobconfig".into())));
@@ -1616,14 +1616,14 @@ mod tests {
         assert_eq!(path(unix, Edition::Level10, &[("COBDIR", "/both")]), Ok(Some("/both/etc/cobconfig".into())));
         for folder in ["/cob", "/old"] {
             let pairs: &'static [(&'static str, &'static str)] = if folder == "/cob" { &[("COBDIR", "/cob")] } else { &[("COBDIR", "/old")] };
-            assert!(matches!(path(unix, Edition::Level10, pairs), Err(r) if r.contains("name the product, as MF:3.2 or MF:OC4.1")), "{folder}");
+            assert!(matches!(path(unix, Edition::Level10, pairs), Err(r) if r.contains("name the product, as MF:COBOL-3.2 or MF:OC-4.1")), "{folder}");
         }
         // Not on UNIX.
         assert!(matches!(path(Some(true), Edition::Cobol32, &[("COBDIR", "c:\\win")]), Err(r) if r.contains("that of UNIX")));
         assert_eq!(path(Some(true), Edition::Cobol32, &[("COBDIR", "c:\\none")]), Ok(None));
         assert!(matches!(path(None, Edition::Cobol32, &[("COBDIR", "/cob")]), Err(r) if r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));
         // Level 10 alone on Windows, where 3.2 is not told, and where the platform is not known.
-        assert!(matches!(path(Some(true), Edition::Level10, &[("COBDIR", "c:\\win")]), Err(r) if r.contains("that of UNIX") && r.contains("level 10 is 3.2 or Object COBOL 4.1: name the product, as MF:OC4.1")));
+        assert!(matches!(path(Some(true), Edition::Level10, &[("COBDIR", "c:\\win")]), Err(r) if r.contains("that of UNIX") && r.contains("level 10 is 3.2 or Object COBOL 4.1: name the product, as MF:OC-4.1")));
         assert_eq!(path(Some(true), Edition::Level10, &[("COBDIR", "c:\\none")]), Ok(None));
         assert!(matches!(path(None, Edition::Level10, &[("COBDIR", "/old")]), Err(r) if r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));
         assert!(matches!(path(None, Edition::Level10, &[("COBDIR", "/cob")]), Err(r) if r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));

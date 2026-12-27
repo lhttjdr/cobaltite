@@ -4,6 +4,6 @@ versions: 4.0-12.0
 place: procedure
 template: {}.
 icons: NET JVM | the line of icons before format 18
-known: SET SIZE ID12 = ID13 | MF:2.3,MF:2.3U1,MF:18,MF:3.0 flagged (sourced) | the SET statement of the JVM COBOL reference of 2.3 draws = for TO (GUID-EB68BB01 of ED23, readable page), and the grammar takes = in all formats of SET alike; lrpdfc50 to lrpdfc53 of 2.1 to 3.0 have TO alone
+known: SET SIZE ID12 = ID13 | MF:VC-2.3,MF:VC-2.3-U1,MF:LEVEL-18,MF:VC-3.0 flagged (sourced) | the SET statement of the JVM COBOL reference of 2.3 draws = for TO (GUID-EB68BB01 of ED23, readable page), and the grammar takes = in all formats of SET alike; lrpdfc50 to lrpdfc53 of 2.1 to 3.0 have TO alone
 ---
 SET SIZE [ OF ] identifier-12 { TO | "=" } { identifier-13 | integer-5 } ...

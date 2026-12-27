@@ -16,15 +16,15 @@ Micro Focus では、文法はここにある言語リファレンス（最後�
 
 3.0 より前の言語リファレンス。どの版でも構文図は GIF 画像、スキャン、または PDF 内の図で、3.0 以降のようなテキストではなく、2.1 から 2.3 Update 2 の図は書き写してあります（各ファミリーがそれを挙げるか、専用の仕様を持つか、`before:` を持ちます。下記）。ほかで書き写したのはレベル 12 の九つの図だけです（[下記](#レベル-12-の図)）：
 
-- `MF:1`：LEVEL II COBOL、言語リファレンスのスキャン 2 冊（`level-ii-cobol/`：1984 年 2 月、1985 年 5 月）。図の OCR テキストは崩れています。
-- `MF:2` から `MF:9`：言語リファレンスはここにも、調べたアーカイブにもありません（`reference/` の README を参照）。T0435 のブラウザーによる検索でも見つかりませんでした（[証拠](../../evidence/README.md#browser-search-t0435)）。あるのはレベル 1 から 10 の予約語だけで、HP MPE/iX 5.0 向けに再版された COBOL for UNIX の言語リファレンス（`cobol-for-unix-hp-mpeix-5.0/`、数ページ）によります。
-- `MF:OC4.1`（レベル 10）：`object-cobol-4.1/` に言語リファレンスの各章（37 ページ）と、520 枚の図のうち 210 枚；`object-cobol-developer-suite-4.1.40/` 27 ページ、521 枚のうち 134 枚；`object-cobol-4.1.20-unix/` 18 ページ、315 枚のうち 1 枚；`object-cobol-developer-suite-4.2/` 7 ページ。
-- `MF:NE3.0`、`MF:NE3.1`、`MF:SX2.0`、`MF:SX2.2`（レベル 11）：`net-express-3.0/` 27 ページ、525 枚の図はどれもなし；`net-express-3.1/` 28 ページ、389 枚のうち 50 枚；`server-express-2.0/` 28 ページ、390 枚のうち 68 枚；`server-express-2.2-sp1/` 27 ページ、389 枚はどれもなし；`server-express-2.2-ja/` 言語リファレンス全体（118 ページ、544 枚の図）；`net-express-3.0-ja/` 日本語の Net Express 3.0 J の言語リファレンスと追加トピックの全体（678 ページと 171 ページの PDF、構文図はその中に描かれている。テキストに Unicode の対応表がないため、ページとして読む）、まだ書き写していない（T0438）。amc にある Server Express 2.0 J の言語リファレンスは `server-express-2.2-ja/` とバイトが同じなので、新しい図はありません（[証拠](../../evidence/README.md#browser-search-t0435)）。
-- `MF:NE4.0`、`MF:NE5.0`、`MF:NE5.1`、`MF:SX4.0SP1`、`MF:SX4.0SP2`、`MF:SX5.0`（レベル 12）：`net-express-4.0/` 26 ページ、378 枚の図のうち 3 枚；`net-express-4.0-ja/bklr.pdf` 日本語の Net Express 4.0 J の言語リファレンス全体（741 ページ、2003 年 5 月、構文図を含む。テキストは 3.0 J と同様）、まだ書き写していない（T0438）；`net-express-5.0/` 418 ページ、図はなし；`net-express-5.0-ja/lrpubb.pdf`（日本語、222 ページ）；`net-express-5.1-wp1/` 言語リファレンス全体（832 ページ、図は Rocket のサイトへのリンク）；`server-express-4.0-sp1/` 言語リファレンス全体（395 ページ）、ページが参照する構文図はすべてあり；`server-express-4.0-sp1-ja/` 日本語の全体（119 ページ、432 枚の図、うち 9 枚なし）；`server-express-4.0-sp2/` 英語と日本語（`classic/lr…`）；`server-express-5.0/` 406 ページ、454 枚の図のうち 3 枚；`server-express-5.0-ja/` と `server-express-5.1-ja/` は日本語の全体（各 287 ページ、512 枚の図）；`server-express-5.1-wp2/` 言語リファレンス全体（832 ページ、図はリンク）。
-- `MF:SX1.0`（そのレベルを述べた資料はここにありません）：`server-express-1.0/` に言語リファレンス 22 ページ、340 枚の図はどれもなし。Server Express 2.0.11 SP1：27 ページ、389 枚のうち 112 枚。
-- `MF:13` から `MF:15`：言語リファレンスはここにも、調べたアーカイブにもありません。T0435 のブラウザーによる検索でも見つかりませんでした（[証拠](../../evidence/README.md#browser-search-t0435)）。
-- `MF:2.1`、`MF:2.2`、`MF:2.2U1`、`MF:2.2U2`、`MF:2.3`（レベル 16 から 18）：日本語の言語リファレンス全体（436、436、428、425、425 ページ）と、英語の Enterprise Developer 2.1（886 ファイル）。3.0 の図の仕様 592 個のうち、267 個は五つの版すべてで 3.0 と同じ画像のバイト列、16 個は別の画像、残りは 2.x にないページか、2.x のページが参照するのにない画像です。
-- `MF:2.3U1`、`MF:2.3U2`（レベル 18。`MF:18` は 2.3U2 を表します）：Enterprise Developer 2.3 Update 1 と 2、Visual COBOL 2.3 Update 2 の日本語の言語リファレンス（456、457、464 ページ。`enterprise-developer-2.3-u1-ja`、`enterprise-developer-2.3-u2-ja`、`visual-cobol-2.3-u2-ja`、[根拠](../../evidence/micro-focus.md)）。ほとんどのページは 2.3 の図を、一部は 3.0 の図を示し、3.0 の仕様がそれを記します。文法で区別が要るところでは、その印が製品を名指しします（`MF<2.3U1` など、[strict-mode.md](strict-mode.md#micro-focus-2x)）。
+- `MF:LEVEL-1`：LEVEL II COBOL、言語リファレンスのスキャン 2 冊（`level-ii-cobol/`：1984 年 2 月、1985 年 5 月）。図の OCR テキストは崩れています。
+- `MF:LEVEL-2` から `MF:LEVEL-9`：言語リファレンスはここにも、調べたアーカイブにもありません（`reference/` の README を参照）。T0435 のブラウザーによる検索でも見つかりませんでした（[証拠](../../evidence/README.md#browser-search-t0435)）。あるのはレベル 1 から 10 の予約語だけで、HP MPE/iX 5.0 向けに再版された COBOL for UNIX の言語リファレンス（`cobol-for-unix-hp-mpeix-5.0/`、数ページ）によります。
+- `MF:OC-4.1`（レベル 10）：`object-cobol-4.1/` に言語リファレンスの各章（37 ページ）と、520 枚の図のうち 210 枚；`object-cobol-developer-suite-4.1.40/` 27 ページ、521 枚のうち 134 枚；`object-cobol-4.1.20-unix/` 18 ページ、315 枚のうち 1 枚；`object-cobol-developer-suite-4.2/` 7 ページ。
+- `MF:NE-3.0`、`MF:NE-3.1`、`MF:SX-2.0`、`MF:SX-2.2`（レベル 11）：`net-express-3.0/` 27 ページ、525 枚の図はどれもなし；`net-express-3.1/` 28 ページ、389 枚のうち 50 枚；`server-express-2.0/` 28 ページ、390 枚のうち 68 枚；`server-express-2.2-sp1/` 27 ページ、389 枚はどれもなし；`server-express-2.2-ja/` 言語リファレンス全体（118 ページ、544 枚の図）；`net-express-3.0-ja/` 日本語の Net Express 3.0 J の言語リファレンスと追加トピックの全体（678 ページと 171 ページの PDF、構文図はその中に描かれている。テキストに Unicode の対応表がないため、ページとして読む）、まだ書き写していない（T0438）。amc にある Server Express 2.0 J の言語リファレンスは `server-express-2.2-ja/` とバイトが同じなので、新しい図はありません（[証拠](../../evidence/README.md#browser-search-t0435)）。
+- `MF:NE-4.0`、`MF:NE-5.0`、`MF:NE-5.1`、`MF:SX-4.0-SP1`、`MF:SX-4.0-SP2`、`MF:SX-5.0`（レベル 12）：`net-express-4.0/` 26 ページ、378 枚の図のうち 3 枚；`net-express-4.0-ja/bklr.pdf` 日本語の Net Express 4.0 J の言語リファレンス全体（741 ページ、2003 年 5 月、構文図を含む。テキストは 3.0 J と同様）、まだ書き写していない（T0438）；`net-express-5.0/` 418 ページ、図はなし；`net-express-5.0-ja/lrpubb.pdf`（日本語、222 ページ）；`net-express-5.1-wp1/` 言語リファレンス全体（832 ページ、図は Rocket のサイトへのリンク）；`server-express-4.0-sp1/` 言語リファレンス全体（395 ページ）、ページが参照する構文図はすべてあり；`server-express-4.0-sp1-ja/` 日本語の全体（119 ページ、432 枚の図、うち 9 枚なし）；`server-express-4.0-sp2/` 英語と日本語（`classic/lr…`）；`server-express-5.0/` 406 ページ、454 枚の図のうち 3 枚；`server-express-5.0-ja/` と `server-express-5.1-ja/` は日本語の全体（各 287 ページ、512 枚の図）；`server-express-5.1-wp2/` 言語リファレンス全体（832 ページ、図はリンク）。
+- `MF:SX-1.0`（そのレベルを述べた資料はここにありません）：`server-express-1.0/` に言語リファレンス 22 ページ、340 枚の図はどれもなし。Server Express 2.0.11 SP1：27 ページ、389 枚のうち 112 枚。
+- `MF:LEVEL-13` から `MF:LEVEL-15`：言語リファレンスはここにも、調べたアーカイブにもありません。T0435 のブラウザーによる検索でも見つかりませんでした（[証拠](../../evidence/README.md#browser-search-t0435)）。
+- `MF:VC-2.1`、`MF:VC-2.2`、`MF:VC-2.2-U1`、`MF:VC-2.2-U2`、`MF:VC-2.3`（レベル 16 から 18）：日本語の言語リファレンス全体（436、436、428、425、425 ページ）と、英語の Enterprise Developer 2.1（886 ファイル）。3.0 の図の仕様 592 個のうち、267 個は五つの版すべてで 3.0 と同じ画像のバイト列、16 個は別の画像、残りは 2.x にないページか、2.x のページが参照するのにない画像です。
+- `MF:VC-2.3-U1`、`MF:VC-2.3-U2`（レベル 18。`MF:LEVEL-18` は VC-2.3-U2 を表します）：Enterprise Developer 2.3 Update 1 と 2、Visual COBOL 2.3 Update 2 の日本語の言語リファレンス（456、457、464 ページ。`enterprise-developer-2.3-u1-ja`、`enterprise-developer-2.3-u2-ja`、`visual-cobol-2.3-u2-ja`、[根拠](../../evidence/micro-focus.md)）。ほとんどのページは 2.3 の図を、一部は 3.0 の図を示し、3.0 の仕様がそれを記します。文法で区別が要るところでは、その印が製品を名指しします（`MF<VC-2.3-U1` など、[strict-mode.md](strict-mode.md#micro-focus-2x)）。
 
 したがって 2.1 より前の Syntax のセルは ◐（「一部」）のままで、厳格モードはすべてのレベルで ◐ のままです。2.1 から 2.3 Update 2 の図はすべて仕様と照合し、その文は後の版と同じくカバー率に数えます。2.3 にはサイトが提供しない図が 1 枚あります（GUID-F6C97724）。
 
@@ -367,9 +367,9 @@ Enterprise Developer と Visual COBOL 3.0 から 10.0 にしかない図（第�
 
 | 本 | 版 | 図が同じ仕様 | 文 |
 | --- | --- | --- | --- |
-| Net Express 3.0 J | `MF:NE3.0` | 298 | 2170 |
-| Net Express 4.0 J | `MF:NE4.0` | 329 | 1924 |
-| Server Express 4.0 SP1 | `MF:SX4.0SP1` | 402 | 2993 |
+| Net Express 3.0 J | `MF:NE-3.0` | 298 | 2170 |
+| Net Express 4.0 J | `MF:NE-4.0` | 329 | 1924 |
+| Server Express 4.0 SP1 | `MF:SX-4.0-SP1` | 402 | 2993 |
 
 - 除く文：ページの規則が拒否するものと、`OSVS` などの指令が要るもの。
 - 見比べた結果は `crates/cobaltite-parser/tests/diagrams` の表 `mf-ne30-ja-reading.tsv`、`mf-ne40-ja-reading.tsv`、`mf-sx40sp1-reading.tsv` にあります。
@@ -389,7 +389,7 @@ Enterprise Developer と Visual COBOL 3.0 から 10.0 にしかない図（第�
 | Visual COBOL R4（レベル 16） | `XML PARSE` の `ENCODING` と `VALIDATING`（同じテスト） |
 | 5.0（レベル 20） | レベル 78 の `SIZE OF`、数字の `LENGTH OF`、括弧、`EXCLUSIVE OR`、`NOT`（テスト `micro_focus_level_78_expressions_from_5_0_hrlhlhpdf40r`） |
 
-- `MF:SX2.0` は Server Express 2.0 とそのサービスパックを表すので、2.0.11 SP1 で加わった構文を受け付けます。
+- `MF:SX-2.0` は Server Express 2.0 とそのサービスパックを表すので、2.0.11 SP1 で加わった構文を受け付けます。
 - マネージド構文の最初の製品は、指令 `NET` の列にその語がある最初の予約語表（lhares01）で決めています。`PROPERTY-ID`、`ITERATOR-ID` と句 `ATTRIBUTE` はレベル 12 のこの列にありません。この列を持つ最初の製品、つまり考えられる最も早い製品から受け付けます。
 
 - レベル 11 が `FLOAT-SHORT`、`FLOAT-LONG`、`REPOSITORY` を予約するのは指令 `ISO2000` のときだけなので（`lrares`）、同じ名前の項目を定義するプログラムでは名前のままです。
@@ -456,7 +456,7 @@ Enterprise Developer 9.0 にあり 10.0 で消えたもの：`PERFORM` の `THRO
 - レベル 19（3.0、68 ページ）から：失敗すると null になるキャスト `AS IF`（GUID-CF8F85BD の cast-expression の本文にあり、図にはありません）。
 - レベル 20（5.0、57 ページ）から：ISO 2002 の条件付きコンパイル `>>DEFINE`、`>>IF`、`>>ELSE`、`>>END-IF`、`>>EVALUATE`、`>>WHEN`、`>>END-EVALUATE`（3.0 と 4.0 に GUID-2C559AC9 はありません）。
   - レベル 11 と 12 は、`>>DEFINE` を除くこれらの指令と `>>REPOSITORY UPDATE` を受け付けます。このレベルの古いマニュアルに載っているためです：Net Express 3.0 から 4.0 と Server Express 1.0 から 4.0 の `lrcomp`、Server Express 4.0 SP1 の lhcomp04、lhcomp09、lhcomp0b、日本語版の 4.0 SP2。
-  - `MF:NE5.0` と `MF:SX5.0` は指摘します。この二つの製品のマニュアルには載っていないためです。Net Express 5.1 のマニュアルにもありませんが、`MF:NE5.1` は `MF:12` と同じ版なので受け付けます。
+  - `MF:NE-5.0` と `MF:SX-5.0` は指摘します。この二つの製品のマニュアルには載っていないためです。Net Express 5.1 のマニュアルにもありませんが、`MF:NE-5.1` は `MF:LEVEL-12` と同じ版なので受け付けます。
 - レベル 22 から、8.0（41 ページ）が持ち込んだもの：`JSON GENERATE` と `JSON PARSE` の `NAME` の `OMITTED`、`SUPPRESS` の `WHEN` 指定、`CONVERTING`（8.0 の GUID-EA039140、GUID-B0078DBA が最初に描きます）、JVM COBOL の `NAME OF` 式（このレベルからは、ほかの名前で修飾された名前より先に試します：`NAME OF TYPE ...`、メンバーの `NAME OF`）。
 - レベル 22 から、9.0（37 ページ）が持ち込んだもの：パラメーター付きのセクション、それへの `PERFORM`、関数として呼ぶセクション、指令 `>>JAVA-CALLABLE` と `>>JAVA-SHAREABLE`。
 - レベル 23（10.0、32 ページ）から：

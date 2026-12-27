@@ -18,7 +18,7 @@ Hitachi 和 Fujitsu 也没有通信模块：对 `--dialect HITACHI`、`HITACHI64
 - Fujitsu：NetCOBOL 的十个模块中没有通信模块（NetCOBOL V11.1 Language Reference B1WD-3304-05ENZ0，第 2 章）。
 - 这些方言执行程序的其他规则尚不知道，所以 `cobaltite run` 仍然整体拒绝它们的程序，并列出缺少的规则。
 
-Micro Focus 到 12 级为止有该模块（`--dialect MF:12` 及更低，或规则中的 `syntax = "MF:12"`）：
+Micro Focus 到 12 级为止有该模块（`--dialect MF:LEVEL-12` 及更低，或规则中的 `syntax = "MF:LEVEL-12"`）：
 
 - 1974 年标准的通信模块总是有；
 - 加上指令 `COMS85` 时，还有 1985 年标准对它的补充，即《语言参考 - 附加主题》中该模块一章标为 ANS85 的部分（Server Express 4.0 SP2 的 atcomm，日文；cyadir）：`I-O` 的 `CD`、`ENABLE` 和 `DISABLE` 的 `I-O TERMINAL`、`RECEIVE` 的 `WITH DATA` 和 `END-RECEIVE`、`SEND` 的 `REPLACING LINE`，以及 `PURGE`。`DIALECT"ANS85"` 也会设定 `COMS85`，`DIALECT"MF"` 则设定 `NOCOMS85`（Server Express 4.0 SP2 的 rhcdirb0 和 rhcdirb7）。

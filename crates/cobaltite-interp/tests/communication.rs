@@ -30,7 +30,7 @@ fn lowered(source: &str, dialect: Dialect) -> Result<Vec<cobaltite_ir::Program>,
     lowered_with(source, cobaltite_semantics::Options::of(dialect))
 }
 
-/// With the rules of Micro Focus of the level in `syntax`, `MF:12`.
+/// With the rules of Micro Focus of the level in `syntax`, `MF:LEVEL-12`.
 fn micro_focus(syntax: &str, source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
     rules.syntax = Some(syntax.to_string());
@@ -199,10 +199,10 @@ fn micro_focus_up_to_level_12() {
     let text = program(IN, "MOVE 'Q' TO IQ. MOVE SPACES TO IQ1. RECEIVE I MESSAGE INTO X. DISPLAY X ISTAT.");
     let mut mcs = local(None);
     mcs.put(queue("A"), "T", vec![b"first".to_vec()], false).unwrap();
-    let programs = micro_focus("MF:12", &text).unwrap_or_else(|e| panic!("{e:?}"));
+    let programs = micro_focus("MF:LEVEL-12", &text).unwrap_or_else(|e| panic!("{e:?}"));
     assert_eq!(outcome_of(&programs, Some(&mut mcs), None), "first   00\n");
     let no = "this compiler does not have the communication module of COBOL 85, by the rule run.communication";
-    for syntax in ["MF:13", "MF"] {
+    for syntax in ["MF:LEVEL-13", "MF"] {
         let errors = micro_focus(syntax, &text).map(|_| ()).unwrap_err();
         assert!(!errors.is_empty() && errors.iter().all(|e| e == no), "{syntax}: {errors:?}");
     }
@@ -318,7 +318,7 @@ fn micro_focus_advancing_by_floating_item_uar001_hrlhlhclanu941() {
     let integer = "not supported: G here, as a COMP-1 or COMP-2 item cannot be used where an integer is required (HRLHLHCLANU941)";
     for level in [None, Some("UAR001=unguaranteed")] {
         let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
-        rules.syntax = Some("MF:12".to_string());
+        rules.syntax = Some("MF:LEVEL-12".to_string());
         if let Some(level) = level {
             rules.unspecified.take(level).unwrap();
         }

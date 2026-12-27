@@ -94,9 +94,9 @@ fn with_program(name: &str) -> (Folder, [String; 7]) {
 
 /// The commands which execute or translate, with --strict; compile writes SIZES.ll, for which it needs no clang.
 const EXECUTING: [&str; 3] = [
-    "cobaltite run --strict --dialect MF:2.3 SIZES.cbl",
-    "cobaltite java --strict --dialect MF:2.3 SIZES.cbl",
-    "cobaltite compile --emit-llvm -o SIZES --strict --dialect MF:2.3 SIZES.cbl",
+    "cobaltite run --strict --dialect MF:VC-2.3 SIZES.cbl",
+    "cobaltite java --strict --dialect MF:VC-2.3 SIZES.cbl",
+    "cobaltite compile --emit-llvm -o SIZES --strict --dialect MF:VC-2.3 SIZES.cbl",
 ];
 
 /// --strict: the program is reported at 2.3 by check and lint, and not executed or translated by run, java and compile. Without
@@ -119,10 +119,10 @@ fn level_78_of_a_later_version_hrlhlhpdf40r() {
     assert!(!f.0.join("SIZES.ll").exists());
 
     f.passes(&check.replace("--strict ", ""));
-    f.passes(&check.replace("MF:2.3", "MF"));
+    f.passes(&check.replace("MF:VC-2.3", "MF"));
     for command in EXECUTING {
         f.passes(&command.replace("--strict ", ""));
-        f.passes(&command.replace("MF:2.3", "MF"));
+        f.passes(&command.replace("MF:VC-2.3", "MF"));
     }
     assert!(f.0.join("SIZES.ll").exists());
     let (_, out, errors) = f.command(&EXECUTING[0].replace("--strict ", ""));
@@ -144,7 +144,7 @@ fn strict_in_a_project() {
         }
     }
 
-    f.write("cobaltite.toml", &project.replace("MF:5.0", "MF:2.3"));
+    f.write("cobaltite.toml", &project.replace("MF:VC-5.0", "MF:VC-2.3"));
     for message in messages.lines() {
         f.tells("cobaltite check --project . SIZES.cbl", message);
         f.tells("cobaltite lint --project . SIZES.cbl", message);
@@ -158,7 +158,7 @@ fn strict_in_a_project() {
     let (code, out, _) = f.command("cobaltite run --strict --project . SIZES.cbl");
     assert!(code != Some(0) && out.is_empty(), "{code:?} {out}");
 
-    f.write("cobaltite.toml", &project.replace("MF:5.0", "MF:2.3").replace("strict = true", "strict = false"));
+    f.write("cobaltite.toml", &project.replace("MF:VC-5.0", "MF:VC-2.3").replace("strict = true", "strict = false"));
     f.passes("cobaltite check --project . SIZES.cbl");
 }
 
@@ -170,19 +170,19 @@ fn versions_whose_storage_rules_are_not_known() {
     let unknown = unknown.trim();
     for command in EXECUTING {
         let without = command.replace("--strict ", "");
-        f.tells(&without.replace("MF:2.3", "MF:5.0"), unknown);
-        f.tells(&command.replace("MF:2.3", "MF:5.0"), unknown);
-        for version in ["MF:2.1", "MF:2.3U2", "MF:11.0", "MF:12.0", "MF"] {
-            f.passes(&without.replace("MF:2.3", version));
+        f.tells(&without.replace("MF:VC-2.3", "MF:VC-5.0"), unknown);
+        f.tells(&command.replace("MF:VC-2.3", "MF:VC-5.0"), unknown);
+        for version in ["MF:VC-2.1", "MF:VC-2.3-U2", "MF:VC-11.0", "MF:VC-12.0", "MF"] {
+            f.passes(&without.replace("MF:VC-2.3", version));
         }
-        f.passes(&without.replace("MF:2.3", "MF:5.0 --rules MF"));
-        f.passes(&without.replace("MF:2.3", "MF:4.0 --rules MF"));
+        f.passes(&without.replace("MF:VC-2.3", "MF:VC-5.0 --rules MF"));
+        f.passes(&without.replace("MF:VC-2.3", "MF:VC-4.0 --rules MF"));
     }
-    f.warns("cobaltite check --dialect MF:5.0 SIZES.cbl", unknown);
+    f.warns("cobaltite check --dialect MF:VC-5.0 SIZES.cbl", unknown);
     f.write("cobaltite.toml", &project.replace("rules = [\"MF\"]\n", ""));
     f.tells("cobaltite run --project . SIZES.cbl", unknown);
     for message in messages.lines() {
-        f.tells(&check.trim().replace("MF:2.3", "MF:2.3 --rules MF"), message);
+        f.tells(&check.trim().replace("MF:VC-2.3", "MF:VC-2.3 --rules MF"), message);
     }
 }
 
@@ -193,8 +193,8 @@ fn level_78_lines_for_every_version_hrlhlhpdf40r() {
     let old = "       78 MAX-LEN VALUE (2 + 3) * 4.\n       78 CODE-LEN VALUE SIZE OF CODE-NO.\n";
     assert_eq!(program.matches(old).count(), 1);
     f.write("SIZES.cbl", &program.replace(old, &lines));
-    for version in ["MF:OC4.1", "MF:12", "MF:2.3", "MF:4.0", "MF:5.0", "MF"] {
-        f.passes(&check.trim().replace("MF:2.3", version));
+    for version in ["MF:OC-4.1", "MF:LEVEL-12", "MF:VC-2.3", "MF:VC-4.0", "MF:VC-5.0", "MF"] {
+        f.passes(&check.trim().replace("MF:VC-2.3", version));
         let run = format!("cobaltite run --strict --dialect {version} --rules MF SIZES.cbl");
         let (code, out, errors) = f.command(&run);
         assert_eq!((code, out.trim()), (Some(0), "20 4"), "{run}: {errors}");

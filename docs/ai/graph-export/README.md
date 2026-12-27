@@ -614,7 +614,7 @@ as the parameter's direction says.
     your own without `storage.address`), a group with a POINTER in it has no length. No field of
     such a structure is then told apart, those before the POINTER neither; only the edge of the
     argument as a whole is there. A structure without POINTERs, such as MQDMHO, is still split.
-  - At a version whose storage rules are not known, such as MF:3.0
+  - At a version whose storage rules are not known, such as MF:VC-3.0
     ([Storage rules not known](#storage-rules-not-known)), the fields are told apart with the
     built-in rules of the dialect, so with POINTERs of 4 bytes, though the items have no `offset`.
   - A program may declare the pointer fields as byte strings (MQCHARV, q094690_, p. 238: `COPY
@@ -670,10 +670,10 @@ as the parameter's direction says.
 
 Where the storage rules of the dialect at its version are not known, the graph tells no offsets, lengths or group sizes, and each program says why. `cobaltite layout` and `run` refuse such a version, and the hover of the language server shows no offsets there either.
 
-- Which versions: those of `cobaltite_rules::STORAGE_CHECKED` that were not read, such as `dialect = "MF:3.0"`. The rules of a version do not simply carry over: up to 2.2 Update 1 of Micro Focus COMP-X has 8 bytes without `INTLEVEL"4"`, later 16 (HRLHLHCLANU943). `rules` in `cobaltite.toml`, or another dialect, gives the storage rules ([dialect-versions.md](../../dialects/dialect-versions.md)).
-- `Program`: `storage_unknown`, the reason as text, as in "The storage rules of ... are not known ... known to hold only at MF:2.1, MF:2.2, ...". Not written where the rules are known.
+- Which versions: those of `cobaltite_rules::STORAGE_CHECKED` that were not read, such as `dialect = "MF:VC-3.0"`. The rules of a version do not simply carry over: up to 2.2 Update 1 of Micro Focus COMP-X has 8 bytes without `INTLEVEL"4"`, later 16 (HRLHLHCLANU943). `rules` in `cobaltite.toml`, or another dialect, gives the storage rules ([dialect-versions.md](../../dialects/dialect-versions.md)).
+- `Program`: `storage_unknown`, the reason as text, as in "The storage rules of ... are not known ... known to hold only at MF:VC-2.1, MF:VC-2.2, ...". Not written where the rules are known.
 - `DataItem`: no `offset`, `length`, `offset_varies` or `assumed`; `unknown: ["storage-rules"]` instead. Name, level, picture, usage, OCCURS, REDEFINES and the edges stay.
-- Method ids: a group parameter is `G?`, not `G<bytes>`: `show(G?)` at MF:3.0 where MF:11.0 has `show(G5)`.
+- Method ids: a group parameter is `G?`, not `G<bytes>`: `show(G?)` at MF:VC-3.0 where MF:VC-11.0 has `show(G5)`.
 - Overloads that differ only in the size of a group then have the same signature, and the second in the source is `show(G?)~2` ([Names of programs](#names-of-programs)). Their ids then depend on the order of the methods: moving one swaps them. An indexer that keys on these ids should not take such an id as the same method after a reorder.
 - Format 14 started with this. A base layer of format 13 is refused, since its units at such versions had offsets.
 

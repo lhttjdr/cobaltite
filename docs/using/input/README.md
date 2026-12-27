@@ -791,7 +791,7 @@ What to set:
 - **A reader which can wait for the writer.** Open it `WITH LOCK` and try again in the same way.
 - **A record sequential file which several runs change with `REWRITE`.** Put `LOCK MODE IS AUTOMATIC` in its `SELECT` in every program, open it `I-O`, and read each record `WITH WAIT` before the `REWRITE`, as in the third example. The `READ` locks the record, and `REWRITE` lets it go. With `LOCK MODE IS MANUAL` a `READ` without `WITH LOCK` or `WITH WAIT` locks nothing, so that another run can change the record before the `REWRITE`, and its change is lost.
 
-`OPTIONAL` lets the first run make the file (status 05); with `RM` and `RM"ANSI"`, `OPEN EXTEND` is refused without it. Below level 19 (`MF:19`), a program with `RM` or `RM"ANSI"` and `FILE STATUS` is refused before it runs.
+`OPTIONAL` lets the first run make the file (status 05); with `RM` and `RM"ANSI"`, `OPEN EXTEND` is refused without it. Below level 19 (`MF:LEVEL-19`), a program with `RM` or `RM"ANSI"` and `FILE STATUS` is refused before it runs.
 
 ```cobol
        SELECT OPTIONAL LOG-FILE ASSIGN TO "app.log"
@@ -1117,7 +1117,7 @@ A name such as `FNAME OF PATHS` is a data item with the name of the file. With t
              SELECT LISTING ASSIGN TO PRINTER PRTLIST.
   ```
 
-- How to run it. For a version whose storage rules are not known, such as `MF:SX4.0SP2`, `run` also needs `--rules MF`, or `rules = ["MF"]` under `[source]` in `cobaltite.toml`.
+- How to run it. For a version whose storage rules are not known, such as `MF:SX-4.0-SP2`, `run` also needs `--rules MF`, or `rules = ["MF"]` under `[source]` in `cobaltite.toml`.
 
   ```
   cobaltite run --dialect MF PROG.cbl
@@ -1133,7 +1133,7 @@ A name such as `FNAME OF PATHS` is a data item with the name of the file. With t
 
 In older versions the manuals disagree on `KEYBOARD` and `DISPLAY`: one makes the file line sequential, the other ignores the word.
 
-- Who is affected: programs with `KEYBOARD` or `DISPLAY` and a name, for Object COBOL 4.1 or Server Express 2.0 to 5.1 (`MF:OC4.1`, `MF:SX2.0` to `MF:SX5.0`, `MF:10`, `MF:11`). Visual COBOL and Enterprise Developer are not.
+- Who is affected: programs with `KEYBOARD` or `DISPLAY` and a name, for Object COBOL 4.1 or Server Express 2.0 to 5.1 (`MF:OC-4.1`, `MF:SX-2.0` to `MF:SX-5.0`, `MF:LEVEL-10`, `MF:LEVEL-11`). Visual COBOL and Enterprise Developer are not.
 - The message, before anything runs:
 
   ```
@@ -1159,7 +1159,7 @@ In older versions the manuals disagree on `KEYBOARD` and `DISPLAY`: one makes th
   and run it:
 
   ```
-  cobaltite run --dialect MF:SX4.0SP2 --rules unix.toml PROG.cbl
+  cobaltite run --dialect MF:SX-4.0-SP2 --rules unix.toml PROG.cbl
   ```
 
 - What to write, if the file has records of a fixed length without line feeds: leave the word out, as in `ASSIGN TO "cust.dat"`.
@@ -1167,7 +1167,7 @@ In older versions the manuals disagree on `KEYBOARD` and `DISPLAY`: one makes th
 
   ```toml
   [source]
-  dialect = "MF:SX4.0SP2"
+  dialect = "MF:SX-4.0-SP2"
   rules = ["unix.toml"]
 
   [unspecified]
@@ -1183,7 +1183,7 @@ In older versions the manuals disagree on `KEYBOARD` and `DISPLAY`: one makes th
   or on the command line:
 
   ```
-  cobaltite run --dialect MF:SX4.0SP2 --rules unix.toml --unspecified UFI029=unguaranteed PROG.cbl
+  cobaltite run --dialect MF:SX-4.0-SP2 --rules unix.toml --unspecified UFI029=unguaranteed PROG.cbl
   ```
 
 ### A word which the program does not declare
@@ -1194,14 +1194,14 @@ In `SELECT CUST ASSIGN TO OUT-FILE` the word `OUT-FILE` is not the name of the f
 - The versions 2.3 Update 1, 2.3 Update 2 and 6.0 open the file with the name of the word. If the program is for one of them, name the version, and the program needs no change. `check` and `lint` then give the warning `PRT004`, as the program would not do the same in another version.
 
   ```
-  cobaltite run --dialect MF:2.3U2 PROG.cbl
+  cobaltite run --dialect MF:VC-2.3-U2 PROG.cbl
   ```
 
   or in `cobaltite.toml`:
 
   ```toml
   [source]
-  dialect = "MF:2.3U2"
+  dialect = "MF:VC-2.3-U2"
   ```
 
   ```
@@ -1211,7 +1211,7 @@ In `SELECT CUST ASSIGN TO OUT-FILE` the word `OUT-FILE` is not the name of the f
   For 6.0, `run` also asks for the storage rules, which are not known for that version. Those of the dialect are `--rules MF`, or `rules = ["MF"]` under `[source]`:
 
   ```
-  cobaltite run --dialect MF:6.0 --rules MF PROG.cbl
+  cobaltite run --dialect MF:VC-6.0 --rules MF PROG.cbl
   ```
 
 - In all other versions, and with `MF` alone, the message before anything runs is:
@@ -1273,7 +1273,7 @@ In `SELECT CUST ASSIGN TO OUT-FILE` the word `OUT-FILE` is not the name of the f
 
 The item which the compiler makes for an undeclared word is `PIC X(255)`, and `PIC X(65)` in COBOL 3.2 and Object COBOL 4.1. A longer name is cut. For the levels 1 to 9 no manual tells the size.
 
-- Who is affected: programs with `--dialect MF:1` to `MF:9`, whose `ASSIGN` has a word, also after `DYNAMIC`, which is not declared.
+- Who is affected: programs with `--dialect MF:LEVEL-1` to `MF:LEVEL-9`, whose `ASSIGN` has a word, also after `DYNAMIC`, which is not declared.
 - The message, before anything runs:
 
   ```
@@ -1285,7 +1285,7 @@ The item which the compiler makes for an undeclared word is `PIC X(255)`, and `P
 
   ```toml
   [source]
-  dialect = "MF:9"
+  dialect = "MF:LEVEL-9"
   rules = ["MF"]
 
   [unspecified]
@@ -1299,7 +1299,7 @@ The item which the compiler makes for an undeclared word is `PIC X(255)`, and `P
   or on the command line:
 
   ```
-  cobaltite run --dialect MF:9 --rules MF --unspecified UFI032=unguaranteed PROG.cbl
+  cobaltite run --dialect MF:LEVEL-9 --rules MF --unspecified UFI032=unguaranteed PROG.cbl
   ```
 
 ### An item which has no name in it yet
@@ -1380,7 +1380,7 @@ COBOL 8.0), and what comes later overrides what comes before it:
 - Bytes which are no characters of that encoding are an error that names the file; they are never read as U+FFFD.
 - A file name in single quotes, as `USE'name'`, is refused: the pages searched put a parameter in double quotes or parentheses (HRCDRHCDIR0X), and none takes single quotes.
 - Any other parameter in apostrophes, as `OOCTRL'-W'`, is refused too, in `$SET`, in files of directives and inside the text of `-C` of `cob`; quotes around the whole text of `-C` are taken. `-C name=value` in `cobopt` or `COBOPT` is read as `name(value)`, as `cob` maps it (cycomp 6.5.1 of Server Express 4.0 SP2). Details: [evidence.md](../../evidence/micro-focus.md#mf-directive-quotes).
-- A directive of `cobol.dir` which the books of the chosen level do not have is passed over with the remark `PRT002` at Enterprise Developer 2.1 to 2.3 before 2.3 Update 1 (`MF:2.1`, `MF:2.2`, `MF:2.2U1`, `MF:2.2U2`, `MF:2.3`, and levels 16 and 17) and Server Express 4.0 SP2 (`MF:SX4.0SP2`): their compilers go on without it (HHBUCHCOMP09; 10.2.6.2.1 of cycobc). At the other levels it is refused; from 2.3 Update 1 on (`MF:2.3U1`, `MF:2.3U2`, `MF:18`) the compiler ends compilation (HHBUCHCOMP09 of ED23U1, VC23U2 and of 3.0 to 11.0). Wrong values and the directives of files which `cobol.dir` names are refused at every level.
+- A directive of `cobol.dir` which the books of the chosen level do not have is passed over with the remark `PRT002` at Enterprise Developer 2.1 to 2.3 before 2.3 Update 1 (`MF:VC-2.1`, `MF:VC-2.2`, `MF:VC-2.2-U1`, `MF:VC-2.2-U2`, `MF:VC-2.3`, and levels 16 and 17) and Server Express 4.0 SP2 (`MF:SX-4.0-SP2`): their compilers go on without it (HHBUCHCOMP09; 10.2.6.2.1 of cycobc). At the other levels it is refused; from 2.3 Update 1 on (`MF:VC-2.3-U1`, `MF:VC-2.3-U2`, `MF:LEVEL-18`) the compiler ends compilation (HHBUCHCOMP09 of ED23U1, VC23U2 and of 3.0 to 11.0). Wrong values and the directives of files which `cobol.dir` names are refused at every level.
 - Tests: `files_in_the_encoding_of_the_sources`, `names_of_files_in_single_quotes_hrcdrhcdir0x`, `equals_in_options_of_cob_cycomp` and `directives_of_cobol_dir_itself_hhbuchcomp09` (`directives.rs`), `rejected_directive_of_cobol_dir_hhbuchcomp09` and `parameters_in_apostrophes_hrcdrhcdir0x` (`mf_directives.rs`), `rejected_directive_of_cobol_dir_hhbuchcomp09` (cobaltite-semantics), `cobol_dir_by_the_encoding_hhbuchcomp09` (cobaltite-project).
 
 **Where the `$` goes.** A line of `$SET`, `$IF`, `$ELSE`, `$END` or `$DISPLAY` of Micro Focus has its `$` in column 7 in fixed and variable format and in column 1 in free format. With the dialect `mf`, such a line with its `$` elsewhere is refused: a program with it is not executed, and an analysis warns of it. Details: [evidence.md](../../evidence/micro-focus.md#mf-dollar-column).
@@ -1433,13 +1433,13 @@ cobaltite --% check --dialect MF --directives "PROTOTYPE\"REQUIRED WARNING\"" PR
 
 `LANGLEVEL"n"`, also written `MFLEVEL"n"` or `MF"n"`, makes Micro Focus COBOL compatible with the level `n` (HRCDRHCDIR4E). Set it for a program of an older product which uses a word that was reserved later as a data name. Before 2.1 the directive is called `MFLEVEL` or `MF` only.
 
-- `n` is a number from 1 to the level of the release: 24 for `MF`, 18 for `MF:2.3`. Others are refused.
+- `n` is a number from 1 to the level of the release: 24 for `MF`, 18 for `MF:VC-2.3`. Others are refused.
 - It chooses the reserved words up to that level. `"7"` sets `DBCS"2"`; higher levels set `DBCS"3"` and `DBSPACE`. Up to `"7"` the default is `NODBSPACE`.
-- At the levels 10 and 11 of a release (`MF:OC4.1`, `MF:SX2.2`) `"11"` is refused, as it needs `EARLY-RELEASE` (cyadir), which is not supported. So it is with `MF:NE3.0` and `MF:NE3.1`, whose book of directives was not found.
+- At the levels 10 and 11 of a release (`MF:OC-4.1`, `MF:SX-2.2`) `"11"` is refused, as it needs `EARLY-RELEASE` (cyadir), which is not supported. So it is with `MF:NE-3.0` and `MF:NE-3.1`, whose book of directives was not found.
 - It has to come before the first line of code. A later `$SET` with it is refused, also `$SET MF` without a level, `$SET NOMF`, `$SET NOMFLEVEL` and `$SET NOLANGLEVEL`.
-- Below `"15"`, and with `NOMF`, which the mainframe dialects such as `DIALECT"ENTCOBOL"` set, `INITIALIZE` leaves pointers and object references as they are. From `MF:2.1` on add `INITPTR` if it has to set them to `NULL` (GUID-71314EC2); the products before have no such directive.
-- Give the number: `MF` without one after another level, `DBCS` or `DBSPACE` is refused, as no page tells what it sets. Only `MF:OC4.1`, `MF:SX2.0` and `MF:SX2.2` take it, as `MF"10"` (cyadir).
-- Up to `"10"` data names are cut to 30 characters, but not with `MF:SX2.2` and the other products of level 11. Cobaltite does not cut them, so it refuses a program with a longer one and executes nothing:
+- Below `"15"`, and with `NOMF`, which the mainframe dialects such as `DIALECT"ENTCOBOL"` set, `INITIALIZE` leaves pointers and object references as they are. From `MF:VC-2.1` on add `INITPTR` if it has to set them to `NULL` (GUID-71314EC2); the products before have no such directive.
+- Give the number: `MF` without one after another level, `DBCS` or `DBSPACE` is refused, as no page tells what it sets. Only `MF:OC-4.1`, `MF:SX-2.0` and `MF:SX-2.2` take it, as `MF"10"` (cyadir).
+- Up to `"10"` data names are cut to 30 characters, but not with `MF:SX-2.2` and the other products of level 11. Cobaltite does not cut them, so it refuses a program with a longer one and executes nothing:
 
 ```cobol
       $SET LANGLEVEL"10"
@@ -1469,19 +1469,19 @@ dialect = "mf"
 directives = ['LANGLEVEL"11"']
 ```
 
-With the products up to level 10, such as `MF:OC4.1` and `MF:3.2`, a name of more than 30 characters is refused with any level and without one, as a word has at most 30 characters there. The program above, without its line `$SET` (`--rules MF` gives the storage rules, which are not known for these products):
+With the products up to level 10, such as `MF:OC-4.1` and `MF:COBOL-3.2`, a name of more than 30 characters is refused with any level and without one, as a word has at most 30 characters there. The program above, without its line `$SET` (`--rules MF` gives the storage rules, which are not known for these products):
 
 ```
-cobaltite run --dialect MF:OC4.1 --rules MF PROG.cbl
+cobaltite run --dialect MF:OC-4.1 --rules MF PROG.cbl
 ```
 
 ```
 not supported: the name CUSTOMER-NAME-FOR-THE-INVOICE-2, which has more than 30 characters, the most a word has in the books of the products up to level 10 (lrclan of Object COBOL 4.1)
 ```
 
-Shorten the name, or choose the product which the program is compiled with today: `MF:SX2.2` takes 31 characters.
+Shorten the name, or choose the product which the program is compiled with today: `MF:SX-2.2` takes 31 characters.
 
-`INITIALIZE` of a pointer or an object reference is refused where the books do not tell whether it becomes `NULL`: with `MF:13` and `MF:14`, whose books do not agree, and for object references with the products up to level 11 (`UDI072`), whose books do not name them:
+`INITIALIZE` of a pointer or an object reference is refused where the books do not tell whether it becomes `NULL`: with `MF:LEVEL-13` and `MF:LEVEL-14`, whose books do not agree, and for object references with the products up to level 11 (`UDI072`), whose books do not name them:
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -1497,7 +1497,7 @@ Shorten the name, or choose the product which the program is compiled with today
 ```
 
 ```
-cobaltite run --dialect MF:14 --rules MF PROG.cbl
+cobaltite run --dialect MF:LEVEL-14 --rules MF PROG.cbl
 ```
 
 ```
@@ -1507,5 +1507,5 @@ not supported: INITIALIZE of P, which is or has a pointer or an object reference
 Write `SET P TO NULL` if that is what the program needs. Or accept the point with a warning: `UDI071` then sets `NULL`, and `UDI072` leaves the object reference as it is ([behaviour no manual settles](../../unspecified-behaviour.md#registered-points)):
 
 ```
-cobaltite run --dialect MF:14 --rules MF --unspecified UDI071=unguaranteed PROG.cbl
+cobaltite run --dialect MF:LEVEL-14 --rules MF --unspecified UDI071=unguaranteed PROG.cbl
 ```

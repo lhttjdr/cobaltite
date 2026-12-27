@@ -2991,9 +2991,9 @@ class CobolFile {
 
         String told() {
             return switch (this) {
-                case Level11 -> "level 11, Net Express 3.0 and 3.1 or Server Express 2.0 and 2.2 (name the product, as MF:NE3.1)";
+                case Level11 -> "level 11, Net Express 3.0 and 3.1 or Server Express 2.0 and 2.2 (name the product, as MF:NE-3.1)";
                 case Level12 -> "level 12, Net Express 4.0, which maps only the first element, or Server Express 4.0 SP2, 5.0 and Net"
-                        + " Express 5.0, 5.1, which map every one (name the product, as MF:NE4.0)";
+                        + " Express 5.0, 5.1, which map every one (name the product, as MF:NE-4.0)";
                 case ServerExpress40Sp1 -> "Server Express 4.0 SP1, whose File Handling is on no mirror";
                 case Older -> "a level before 10, whose File Handling is not here";
                 default -> "the File Handling of the version";
@@ -3030,7 +3030,7 @@ class CobolFile {
         String unknown = onWindows == null ? ", and the platform is not known: " + HOW_TO_SET : "";
         throw new IllegalStateException("not supported: the file " + literalName() + ", as COBDATA is set, which on Windows \"システムで使用するために"
                 + "予約されています\" in Enterprise Developer 2.1 to 2.2 Update 2 (HRENRHENVV01 of 2.1, 2.2, 2.2 Update 1 and 2.2 Update 2), and no"
-                + " page tells what it does then; levels 16 to 18 may be one of those (name the product, as MF:2.3)" + unknown);
+                + " page tells what it does then; levels 16 to 18 may be one of those (name the product, as MF:VC-2.3)" + unknown);
     }
 
     /**

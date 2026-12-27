@@ -94,7 +94,7 @@ OOCTRL のオプション（Visual COBOL 8.0 と 11.0 の HRCDRHCDIR4U）：
 
 したがって：
 
-- レベル 11 まで（Object COBOL 4.1、Net Express 3.0 と 3.1、Server Express 1.0 から 2.2）はすべてのページが -W を示すので、そこではそれが既定値です（`micro_focus_working_storage_of_objects` の MF:11 と MF:SX2.0）。
+- レベル 11 まで（Object COBOL 4.1、Net Express 3.0 と 3.1、Server Express 1.0 から 2.2）はすべてのページが -W を示すので、そこではそれが既定値です（`micro_focus_working_storage_of_objects` の MF:LEVEL-11 と MF:SX-2.0）。
 - レベル 12 からは同じ版のページどうしが一致しない（Server Express 4.0 SP2 の optrbl と cyadir、Visual COBOL 8.0 と 11.0 の HRCDRHCDIR4U と HRLHLHOOXT01）ので、そこではオブジェクトやクラスオブジェクトの WORKING-STORAGE に OOCTRL(+W) か (-W) が必要です。
 - メソッドの WORKING-STORAGE は -W では値を保ち（HRLHLHOOXT07）、+W では "Working-Storage to mean Local-Storage in methods" です（Server Express 1.0、2.0、2.2 SP1、4.0 SP2 の cyadir。Visual COBOL のものは述べていません）。そのため呼び出しのたびにその VALUE から始まります（`oo-local-data-mf` をコンパイルしたものと Java で）。レベル 12 からは OOCTRL W がなければ拒否します。
 - +W のときは "a Local-Storage Section or Object-Storage Section, respectively, must not be specified"（Server Express 2.0 の cyadir、HRCDRHCDIR4U も同じ）なので、それと並ぶ OBJECT-STORAGE SECTION は誤りです。
@@ -335,8 +335,8 @@ Dependent のソースが実行の中にあるとき（`dependnt.cbl` そのも�
 Personal COBOL 1.1 のクラスライブラリのうち 5 つのクラスがそのまま実行されます。それぞれに、よりどころのページを挙げたドライバがあります：delegate、recurset、text、event、dependnt（cobaltite-interp のテスト `class_library_classes_run_pcw`）。
 
 - ソースは `reference/` か COBALTITE_PCW が指すフォルダから読みます。ソースはリポジトリにないので、なければ "Skipped" と出します。
-- ライブラリの 76 のソースはすべて `check --dialect MF:OC4.1 --preprocess` で解析できます。最後は guibase.cbl で、DATA DIVISION の見出しも WORKING-STORAGE SECTION の見出しもないメソッドがありました（テスト `micro_focus_method_without_data_headers`）。
-- 継承の順に実行すると（`run --dialect MF:OC4.1 --rules MF --preprocess`）98 のメッセージが出て、テスト `class_library_refusals_pcw` がそれを固定しています（`tests/pcw/library-refusals.txt`）。原因ごとに減らすのは T0452 です。
+- ライブラリの 76 のソースはすべて `check --dialect MF:OC-4.1 --preprocess` で解析できます。最後は guibase.cbl で、DATA DIVISION の見出しも WORKING-STORAGE SECTION の見出しもないメソッドがありました（テスト `micro_focus_method_without_data_headers`）。
+- 継承の順に実行すると（`run --dialect MF:OC-4.1 --rules MF --preprocess`）98 のメッセージが出て、テスト `class_library_refusals_pcw` がそれを固定しています（`tests/pcw/library-refusals.txt`）。原因ごとに減らすのは T0452 です。
 
 拒否するもの：
 

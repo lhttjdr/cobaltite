@@ -398,7 +398,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
   - 字段是 MQOD 版本 4 的全部字段，偏移按 COBOL 声明（q098100_）逐个相接（没有 SYNCHRONIZED，所以没有填充字节）：ObjectName 是第 12-59 字节。
   - 从 ObjectRecPtr 起，偏移取决于 POINTER 的大小。页面没有给出唯一的大小（MQOD_CURRENT_LENGTH “value differs by platform or version”；32 位应用中指针为 4 字节，64 位中为 8 字节）。副本把这些字段声明为 POINTER，所以它们和程序的 POINTER 一样长：方言 IBM 中为 4，Micro Focus 的 P64 下为 8。MQCHARV（ObjectString、SelectionString、ResObjectString）是一个 POINTER 加 16 字节（q094690_）。
   - 存储规则没有给出 POINTER 的大小时（内置规则都给出；只有自己的规则文件没有 `storage.address` 时才会如此），含 POINTER 的组没有长度。这时该结构的字段都不加以区分，POINTER 之前的也不例外；只有实参整体的边。没有 POINTER 的结构（如 MQDMHO）仍然拆分。
-  - 在存储规则未知的版本（如 MF:3.0，见[存储规则未知](#存储规则未知)），字段按该方言的内置规则区分，即 POINTER 为 4 字节，尽管各项没有 `offset`。
+  - 在存储规则未知的版本（如 MF:VC-3.0，见[存储规则未知](#存储规则未知)），字段按该方言的内置规则区分，即 POINTER 为 4 字节，尽管各项没有 `offset`。
   - 程序可以把指针字段声明为字节串（MQCHARV，q094690_，p. 238：`COPY CMQCHRVV REPLACING POINTER BY ==BINARY PIC S9(9)==`）。从第一个 POINTER 起，只有当实参中有一项恰好位于每个指针（或每个完整的 MQCHARV）应在的位置时，才区分字段。字节串长度不同时（例如 P64 下的这 4 字节），从第一个指针起的字段都不区分。
   - 方向取自 “Field details for MQOD”（q098105_）：KnownDestCount、UnknownDestCount、InvalidDestCount、ResolvedQName、ResolvedQMgrName、ResObjectString 和 ResolvedType 为 output，其余为 input。其中三个字段，页面既没有称为 input 也没有称为 output，方向由措辞推断（pp. 451-452）：SelectionString（“If SelectionString is provided”）、ResObjectString（“will not be returned, but the length will be returned”）和 ResolvedType（“the type of the resolved (base) object being opened”）。
   - 作为 output 的 MQCHARV（ResObjectString；MQSTS 的 ObjectString 和 SubName）把字符串返回到调用者在 MQCHARV 中描述的缓冲区（q094690_，p. 240）。它的成员各有自己的 `access`：VSPtr、VSOffset 和 VSBufSize（“must be initialised with the length of the buffer provided”）为 `read`，VSLength 为 `write`，VSCCSID 为 `update`（页面没有说明调用是读取调用者的值还是返回自己的值），整个 MQCHARV 为 `update`。所以 `MOVE 100 TO MQOD-RESOBJECTSTRING-VSBUFSIZE` 到达 MQOPEN。
@@ -426,10 +426,10 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 
 方言在该版本的存储规则未知时，图不写偏移、长度和组的大小，每个程序说明原因。`cobaltite layout` 和 `run` 拒绝这样的版本，语言服务器的悬停在那里也不显示偏移。
 
-- 哪些版本：`cobaltite_rules::STORAGE_CHECKED` 里没有读过的版本，例如 `dialect = "MF:3.0"`。一个版本的规则不能直接沿用：Micro Focus 到 2.2 Update 1 为止，没有 `INTLEVEL"4"` 时 COMP-X 最多 8 字节，之后为 16 字节（HRLHLHCLANU943）。`cobaltite.toml` 里的 `rules` 或另一种方言给出存储规则（[dialect-versions.md](../../dialects/dialect-versions.md)）。
-- `Program`：`storage_unknown`，原因的文本，如 "The storage rules of ... are not known ... known to hold only at MF:2.1, MF:2.2, ..."。规则已知时不写。
+- 哪些版本：`cobaltite_rules::STORAGE_CHECKED` 里没有读过的版本，例如 `dialect = "MF:VC-3.0"`。一个版本的规则不能直接沿用：Micro Focus 到 2.2 Update 1 为止，没有 `INTLEVEL"4"` 时 COMP-X 最多 8 字节，之后为 16 字节（HRLHLHCLANU943）。`cobaltite.toml` 里的 `rules` 或另一种方言给出存储规则（[dialect-versions.md](../../dialects/dialect-versions.md)）。
+- `Program`：`storage_unknown`，原因的文本，如 "The storage rules of ... are not known ... known to hold only at MF:VC-2.1, MF:VC-2.2, ..."。规则已知时不写。
 - `DataItem`：没有 `offset`、`length`、`offset_varies` 和 `assumed`，代之以 `unknown: ["storage-rules"]`。名字、层号、picture、usage、OCCURS、REDEFINES 和各条边保留。
-- 方法 ID：组参数写作 `G?` 而不是 `G<字节数>`：MF:3.0 下是 `show(G?)`，MF:11.0 下是 `show(G5)`。
+- 方法 ID：组参数写作 `G?` 而不是 `G<字节数>`：MF:VC-3.0 下是 `show(G?)`，MF:VC-11.0 下是 `show(G5)`。
 - 只在组的大小上不同的重载这时签名相同，源里的第二个是 `show(G?)~2`（[程序的名字](#程序的名字)）。它们的 ID 于是取决于方法的顺序：移动其中一个会使两者互换。以这些 ID 为键的索引工具不应在重排之后把这样的 ID 当作同一个方法。
 - 格式 14 从这里开始。格式 13 的基础层被拒绝，因为其中这类版本的单元带偏移。
 

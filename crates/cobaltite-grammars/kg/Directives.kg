@@ -57,7 +57,7 @@ def iso =
       # and Server Express 1.0 to 4.0, lhcomp04 and lhcomp09 of 4.0 SP1, lrcomp of the Japanese 4.0
       # SP2. Net Express 5.0 and 5.1 and Server Express 5.0 do not have them; 5.1 stands for level 12
       # (releases/MF.toml), so it takes what that level takes. The books of level 10 have none.
-      ( %except(IBM<6.2 MF<11 MF=NE5.0 MF=SX5.0 MF=13 MF=14 MF=15 MF=16 MF=17 MF=18 MF=19 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF)
+      ( %except(IBM<6.2 MF<11 MF=NE-5.0 MF=SX-5.0 MF=13 MF=14 MF=15 MF=16 MF=17 MF=18 MF=19 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF)
         ( else:        ELSE
         | endEvaluate: END-EVALUATE
         | endIf:       END-IF
@@ -87,7 +87,7 @@ def iso =
       | %except(MF) refModZeroLength     # GnuCOBOL
       # [MF] In the same books of levels 11 and 12 as >>IF (lrcomp of Net Express 3.0; lhcomp0b with
       # lhcomp21.gif of Server Express 4.0 SP1), in none before or after.
-      | %only(MF) %except(MF<11 MF=NE5.0 MF=SX5.0 MF>=13) repository
+      | %only(MF) %except(MF<11 MF=NE-5.0 MF=SX-5.0 MF>=13) repository
       | %except(MF) display      # GnuCOBOL
       | %except(MF) set          # GnuCOBOL
       # [IBM] The Summaries of changes: CALLINTERFACE is the one directive of 5.2 (p. 567), INLINE
@@ -437,10 +437,10 @@ def mf =
       # date them: the later manual wins where the pages are silent. No page of ED23U1 has them (no
       # GUID-9D3EA245, and HRLHLHCOMP0J names $IF, $ELSE, $END and $DISPLAY alone); ED23U2 and VC23U2
       # are the first with GUID-9D3EA245 (GUID-C858519F with the bytes of 3.0). ED21 to ED23 have none.
-      | %except(MF<2.3U1 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) endRegion
+      | %except(MF<VC-2.3-U1 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) endRegion
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) `end
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) if
-      | %except(MF<2.3U1 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) region
+      | %except(MF<VC-2.3-U1 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) region
       )
     )
 

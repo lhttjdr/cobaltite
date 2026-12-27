@@ -310,12 +310,12 @@ fn check_refuses_checkrefmod_of_2_3_udi008_guid_874f9c72() {
                   \x20          DISPLAY X(2:1)\n           STOP RUN.\n";
     std::fs::write(dir.join("C.cbl"), source).unwrap();
     for (levels, level) in [(&[][..], "refuse"), (&["--unspecified", "measured"][..], "measured")] {
-        let args = [&["check", "--dialect", "MF:2.3"][..], levels, &["C.cbl"]].concat();
+        let args = [&["check", "--dialect", "MF:VC-2.3"][..], levels, &["C.cbl"]].concat();
         let out = cobaltite(&dir, &args);
         let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
         assert_eq!(out.status.code(), Some(1), "{levels:?}: {text}");
         assert!(text.contains("not supported: the option CHECKREFMOD") && text.contains("(UDI008 ") && !text.contains("uncertain: not supported: the option CHECKREFMOD"), "{levels:?}: {text}");
-        let args = [&["check", "--json", "--dialect", "MF:2.3"][..], levels, &["C.cbl"]].concat();
+        let args = [&["check", "--json", "--dialect", "MF:VC-2.3"][..], levels, &["C.cbl"]].concat();
         let out = cobaltite(&dir, &args);
         assert_eq!(out.status.code(), Some(1), "{levels:?}: {}", String::from_utf8_lossy(&out.stderr));
         let document: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
@@ -403,7 +403,7 @@ fn run_java_and_compile_refuse_assign_keyboard_ufi029_prdevc_lhpdf209() {
     for command in ["run", "java", "compile"] {
         // The refusal comes before clang is looked for.
         let output: &[&str] = if command == "compile" { &["-o", "P"] } else { &[] };
-        let out = cobaltite(&dir, &[&[command, "--dialect", "MF:SX4.0SP2", "--rules", "MF", "P.cbl"][..], output].concat());
+        let out = cobaltite(&dir, &[&[command, "--dialect", "MF:SX-4.0-SP2", "--rules", "MF", "P.cbl"][..], output].concat());
         let errors = String::from_utf8_lossy(&out.stderr);
         assert_eq!((out.status.code(), String::from_utf8_lossy(&out.stdout).contains("STARTED")), (Some(1), false), "{command}: {errors}");
         assert!(errors.contains("not supported: ASSIGN TO KEYBOARD or DISPLAY with the name of a file for F") && errors.contains("(UFI029 unspecified.files.assign-console-with-name, unknown:"), "{command}: {errors}");
@@ -580,13 +580,13 @@ fn a_word_which_only_assign_has_ufi027_with_copy_hrcdrhcdir1d_hrlhlhpdf209() {
         let errors = String::from_utf8_lossy(&out.stderr).into_owned();
         assert!(out.status.success() && errors.contains("warning: UFI027 "), "{select}: {errors}");
         std::fs::remove_file(dir.join("OUTWORD")).unwrap();
-        let out = run("mf:2.3U2", &[]);
+        let out = run("mf:vc-2.3-u2", &[]);
         assert!(out.status.success(), "{select}: {}", String::from_utf8_lossy(&out.stderr));
         std::fs::remove_file(dir.join("OUTWORD")).unwrap();
-        let out = cobaltite(&dir, &["check", "--dialect", "mf:2.3U2", "--preprocess", "-I", ".", "P.cbl"]);
+        let out = cobaltite(&dir, &["check", "--dialect", "mf:vc-2.3-u2", "--preprocess", "-I", ".", "P.cbl"]);
         let told = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
         assert!(told.contains("OUTWORD is taken as the name of the file") && told.contains("[PRT004]"), "{select}: {told}");
-        for (statement, dialect) in [("MOVE 'set.txt' TO OUTWORD", "mf"), ("COPY SETS.", "mf"), ("COPY SETS.", "mf:2.3U2")] {
+        for (statement, dialect) in [("MOVE 'set.txt' TO OUTWORD", "mf"), ("COPY SETS.", "mf"), ("COPY SETS.", "mf:vc-2.3-u2")] {
             std::fs::write(dir.join("P.cbl"), program(select, statement)).unwrap();
             let out = run(dialect, &[]);
             assert!(out.status.success(), "{select} {statement} {dialect}: {}", String::from_utf8_lossy(&out.stderr));

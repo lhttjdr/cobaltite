@@ -247,7 +247,7 @@ Changed by this test:
   - `run` refuses a `CALL` with fewer arguments when it happens, as the page asks for `PARAMCOUNTCHECK` then.
   - A main program with a `LINKAGE SECTION` needs `PARAMCOUNTCHECK` too; `run` refuses it before it starts only where parameters of its `USING` get no storage. Parameters which `COMMAND-LINE-LINKAGE` or `parm` and `parameters` of the description give, a `LINKAGE SECTION` without `USING`, and a program for CICS, whose EIB and COMMAREA the run gives, are run.
   - Java and compiled programs do not check the number of arguments, so a program with `NOPARAMCOUNTCHECK` and parameters is refused when it is translated (for compiled programs also one for CICS).
-- `NOPRESERVECASE` (HRCDRHCDIRC9; ED 2.1 HRLHLHPDFC0G): the data names in what `XML GENERATE` writes are upper case, "as COBOL normally does"; a name which `NAME OF` gives stays as written. `$SET` can have it anywhere, but here between programs only. It is the default up to 2.3 (HRCDRHCDIRC9 of 2.1 to 2.3; `MF:16`, `MF:17`), so there `PROPERTY` without `AS` is refused unless `PRESERVECASE` is given; `PRESERVECASE` from 2.3 Update 1 on (test `preservecase_default_until_2_3_hrcdrhcdirc9`).
+- `NOPRESERVECASE` (HRCDRHCDIRC9; ED 2.1 HRLHLHPDFC0G): the data names in what `XML GENERATE` writes are upper case, "as COBOL normally does"; a name which `NAME OF` gives stays as written. `$SET` can have it anywhere, but here between programs only. It is the default up to 2.3 (HRCDRHCDIRC9 of 2.1 to 2.3; `MF:LEVEL-16`, `MF:LEVEL-17`), so there `PROPERTY` without `AS` is refused unless `PRESERVECASE` is given; `PRESERVECASE` from 2.3 Update 1 on (test `preservecase_default_until_2_3_hrcdrhcdirc9`).
   - `JSON GENERATE` is refused with it, as the page names only `XML GENERATE`.
   - `PROPERTY` without `AS` is refused with it, as the external name of a property, which the page then makes upper case, is not made so here. With `AS` the literal gives the external name (GUID-AD6B1202), so it is taken.
 - `LITVAL-SIZE` in a program ("$SET: 任意", HRCDRHCDIR47) is refused with that page, as the settings of a program are those before it here; between programs it is taken.
@@ -292,14 +292,14 @@ Changed by this test:
   - Directives with "$SET: 任意" stay allowed anywhere (`KEYCHECK`, HRCDRHCDIR3Z).
   - `DBSPACE` and `NODBSPACE` by version (since T0398): their page has "$SET: 任意" in 2.1 to 2.3, "初期" in 2.3 Update 1 to 4.0 and "最初の行" from 5.0 (HRCDRHCDIR2J of each).
     - The older books also allow them anywhere: "$SET: Any" in cyadir of Object COBOL 4.1 (level 10) and Server Express 2.2 SP1 (level 11), "$SET 任意の行" in that of Server Express 4.0 SP2 (level 12). Levels 13 to 15 take what 12 and 16 both have.
-    - With `MF:2.1` to `MF:2.3` and the levels up to 17 they are taken between programs and in a program (since T0403).
+    - With `MF:VC-2.1` to `MF:VC-2.3` and the levels up to 17 they are taken between programs and in a program (since T0403).
     - In a program they count for what is compiled after their `$SET` (HHBUCHCOMP08 of Enterprise Developer 2.3). The `VALUE` of each later data description and each later statement take the DBCS space of that setting, for `SPACE` and for padding; what is before the `$SET` keeps the setting before it.
       - A GLOBAL item of a program around, used in a nested program, takes the setting of the statement which uses it.
       - A level 88 of a DBCS item is refused where DBSPACE differs between its entry and the statement which uses it, in a condition and in `SET ... TO TRUE`. No page tells whether the DBCS space of its values is that of the entry or of the statement. It is the point `UNC019` ([unspecified-behaviour.md](../../unspecified-behaviour.md)): `unguaranteed` takes the statement's DBCS space, with a warning.
       - `NCHAR`-edited items with `B` stay refused at each statement with `NODBSPACE`, also after a later `$SET`.
       - Tests: `dbspace_later_set_hhbuchcomp08`, `dbspace_later_set_move_to_alphanumeric_hhbuchcomp08`, `dbspace_later_set_convspace_hhbuchcomp08`, `dbspace_later_set_nchar_edited_b_refused_hhbuchcomp08`, `dbspace_later_set_nested_global_hhbuchcomp08` and `dbspace_later_set_level_88_hhbuchcomp08` in micro_focus_dbcs.rs of cobaltite-interp; compiled: `dbspace-later-set-mf.cbl` and `dbspace-later-set-nested-mf.cbl`.
       - Java has no DBCS items and refuses them in any case.
-    - With `MF:2.3U1` and later, and `MF:18`, which stands for 2.3 Update 2, they are refused after the first line of COBOL code, with the word of the page.
+    - With `MF:VC-2.3-U1` and later, and `MF:LEVEL-18`, which stands for 2.3 Update 2, they are refused after the first line of COBOL code, with the word of the page.
     - Test: `micro_focus_dbspace_set_anywhere_until_2_3_hrcdrhcdir2j` in options.rs.
   - `ARITHMETIC` in `$SET` depends on the version. Where its page does not let it be there, a value which changes how expressions are evaluated is refused in any `$SET`: give it with `--directives`. One which changes nothing, such as the default `"MF"`, is taken with the warning `PRT003`.
 
@@ -465,7 +465,7 @@ Formats 2 to 4 of `COPY`, the syntax of Hitachi and of Fujitsu, which Enterprise
 
 ## Directives of each level of Micro Focus
 
-Which directives a level of Micro Focus has is taken from its books. A level has what one of its products has. With `--dialect MF:n` below 24, a directive which is given, in `$SET` or from outside the source, and which the books of that level do not have is refused, and the reason names the books. 212 directives are not in all of them (`MF_LEVELS` in `crates/cobaltite-rules/src/options.rs`), as `DPC-IN-DATA`, from 6.0 (level 21) on, or `INITPTR`, `ACU` and `RTNCODE-TYPE`, which are in no book up to level 12. `MF` and `MFLEVEL` are older names of `LANGLEVEL`, which it still allows.
+Which directives a level of Micro Focus has is taken from its books. A level has what one of its products has. With `--dialect MF:LEVEL-n` below 24, a directive which is given, in `$SET` or from outside the source, and which the books of that level do not have is refused, and the reason names the books. 212 directives are not in all of them (`MF_LEVELS` in `crates/cobaltite-rules/src/options.rs`), as `DPC-IN-DATA`, from 6.0 (level 21) on, or `INITPTR`, `ACU` and `RTNCODE-TYPE`, which are in no book up to level 12. `MF` and `MFLEVEL` are older names of `LANGLEVEL`, which it still allows.
 
 `LANGLEVEL` (HRCDRHCDIR4E of Visual COBOL 11.0) names the products of each level:
 
@@ -541,7 +541,7 @@ With `IGNOREEXEC` the EXEC statements of the procedure division are comments (GU
 
 `SOURCE-ENCODING` (GUID-8D8BB85B) and `RUNTIME-ENCODING` (GUID-12D27CD2): the source is read as the project or `--encoding` tells, a file with the byte order mark of UTF-8 in UTF-8 ([input.md](../../using/input/README.md#byte-order-mark)), but alphanumeric data is encoded as the source is by these directives:
 
-- `ANSI` by default (`OEM` with 2.1 to 2.3 Update 1, `MF:16` and `MF:17`: GUID-8D8BB85B of those versions; test `source_encoding_default_until_2_3_update_1_guid_8d8bb85b`), UTF with a byte order mark (which the reader takes away; `run` and the other commands look for it in the file, the language server does not know it), and as `RUNTIME-ENCODING` says if it is given, UTF-8 for any UTF.
+- `ANSI` by default (`OEM` with 2.1 to 2.3 Update 1, `MF:LEVEL-16` and `MF:LEVEL-17`: GUID-8D8BB85B of those versions; test `source_encoding_default_until_2_3_update_1_guid_8d8bb85b`), UTF with a byte order mark (which the reader takes away; `run` and the other commands look for it in the file, the language server does not know it), and as `RUNTIME-ENCODING` says if it is given, UTF-8 for any UTF.
 - When the two are the same, the bytes of a literal are those of the file.
 - When they differ, or the encoding of the source is not known, characters other than ASCII in alphanumeric literals are refused, as the code pages `ANSI` and `OEM` of the system, from which or into which they are converted, are not known here; ASCII is the same in all of them.
 - `SOURCE-ENCODING` takes `ANSI`, `OEM`, `UTF8` and `UTF16`, and is refused in `$SET`, which its page does not allow; `RUNTIME-ENCODING` takes `ANSI`, `OEM` and `UTF8`, before the first program.

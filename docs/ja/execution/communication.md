@@ -18,7 +18,7 @@ Hitachi と Fujitsu にも通信モジュールはありません：`--dialect H
 - Fujitsu：NetCOBOL の十のモジュールに通信モジュールはありません（NetCOBOL V11.1 Language Reference B1WD-3304-05ENZ0、2 章）。
 - これらの方言でプログラムを実行するほかの規則はまだ分からないので、`cobaltite run` はそのプログラムを今も全体として拒否し、足りない規則の名前を挙げます。
 
-Micro Focus はレベル 12 まで（`--dialect MF:12` 以下、または規則の `syntax = "MF:12"`）このモジュールを持ちます：
+Micro Focus はレベル 12 まで（`--dialect MF:LEVEL-12` 以下、または規則の `syntax = "MF:LEVEL-12"`）このモジュールを持ちます：
 
 - 1974 年の規格の通信機能単位はつねにあり、
 - 指令 `COMS85` を付けると、1985 年の規格がそれに加えたもの、すなわち『言語リファレンス - 追加トピック』の通信機能単位の章が ANS85 と印したもの（Server Express 4.0 SP2 の atcomm、日本語；cyadir）も使えます：`I-O` の `CD`、`ENABLE` と `DISABLE` の `I-O TERMINAL`、`RECEIVE` の `WITH DATA` と `END-RECEIVE`、`SEND` の `REPLACING LINE`、`PURGE` です。`DIALECT"ANS85"` も `COMS85` を設定し、`DIALECT"MF"` は `NOCOMS85` を設定します（Server Express 4.0 SP2 の rhcdirb0 と rhcdirb7）。

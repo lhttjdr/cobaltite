@@ -1020,7 +1020,7 @@ Conclusions:
 - NCHAR item (NCHAR"1", NCHAR"2") and DBCS item: characters. The chapter rule "for all purposes" and white paper 074 say characters. Bytes rests only on reading "alphanumeric character positions" through the glossary, and no page says bytes for these classes.
 - NCHAR literal (quoted DBCS characters under NCHAR, N"..." under NCHAR) and DBCS literal (G"...", N"..." under DBCS): not settled, at every level. LENGTH names only alphanumeric and national literals. The literal chapters only say where the literals may be used. The VALUE rule measures the literal against the PICTURE size, which counts characters. White paper 074 measures only an alphanumeric literal. This makes a refused unspecified point.
 - A quoted literal of DBCS characters without NCHAR is a mixed literal, which is alphanumeric: bytes (HRLHLHPDF70O; white paper 074, 10 under SJIS).
-- COBOL 3.2 (`MF:3.2`): LENGTH of a DBCS item or literal is refused ("It must not be DBCS"). For NCHAR items, "character positions" together with the chapter's "2-byte character position" reads as characters.
+- COBOL 3.2 (`MF:COBOL-3.2`): LENGTH of a DBCS item or literal is refused ("It must not be DBCS"). For NCHAR items, "character positions" together with the chapter's "2-byte character position" reads as characters.
 
 Searched without result (2026-12-25):
 

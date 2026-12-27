@@ -75,7 +75,7 @@ fn initialize_pointers_at_level_14_udi071_lhpdf90b_hrlhlhpdf90b() {
         ("INITIALIZE G", "G", "runs\nNULL \n"), ("INITIALIZE X Q", "Q", "runs\nNULL\n"), ("INITIALIZE GG(2)", "GG", "runs\nNULLx\n"), ("INITIALIZE O", "O", "runs\n"),
         ("INITIALIZE G REPLACING DATA-POINTER BY Q", "G", "runs\n"),
     ] {
-        for syntax in ["MF:14", "MF:13"] {
+        for syntax in ["MF:LEVEL-14", "MF:LEVEL-13"] {
             for level in ["refuse", "measured"] {
                 let expected = format!("not supported: INITIALIZE of {item}, which is or has a pointer or an object reference, as the books of level 14 do not agree on whether it sets it (lhpdf90b, HRLHLHPDF90B) (UDI071 unspecified.directives.initialize-pointers-level-14, unknown: ");
                 refused(accepting(&program(statement), syntax, level), &expected);
@@ -84,7 +84,7 @@ fn initialize_pointers_at_level_14_udi071_lhpdf90b_hrlhlhpdf90b() {
         }
     }
     for statement in ["INITIALIZE X", "INITIALIZE F", "INITIALIZE G Q REPLACING ALPHANUMERIC BY 'y'"] {
-        assert_eq!(shown(at(&program(statement), "MF:14")), "runs\n", "{statement}");
+        assert_eq!(shown(at(&program(statement), "MF:LEVEL-14")), "runs\n", "{statement}");
     }
 }
 
@@ -96,22 +96,22 @@ fn initialize_pointers_by_the_level_hrlhlhpdf90b_guid_71314ec2() {
     let procedure = "    SET P Q TO ADDRESS OF R\n    MOVE 'x' TO X\n    INITIALIZE G Q\n    IF P = NULL AND Q = NULL DISPLAY 'NULL' X END-IF\n    IF P = ADDRESS OF R AND Q = P DISPLAY 'KEPT' X END-IF";
     for (syntax, line, expected) in [
         ("MF", "", "NULL \n"), ("MF", "LANGLEVEL\"15\"", "NULL \n"), ("MF", "LANGLEVEL\"14\"", "KEPT \n"), ("MF", "NOMF", "KEPT \n"),
-        ("MF", "LANGLEVEL\"14\" INITPTR", "NULL \n"), ("MF", "LANGLEVEL\"15\" NOINITPTR", "KEPT \n"), ("MF:2.1", "MF\"14\"", "KEPT \n"),
-        ("MF:SX5.0", "MF\"9\"", "NULL \n"), ("MF:SX2.2", "", "KEPT \n"), ("MF:OC4.1", "", "KEPT \n"),
+        ("MF", "LANGLEVEL\"14\" INITPTR", "NULL \n"), ("MF", "LANGLEVEL\"15\" NOINITPTR", "KEPT \n"), ("MF:VC-2.1", "MF\"14\"", "KEPT \n"),
+        ("MF:SX-5.0", "MF\"9\"", "NULL \n"), ("MF:SX-2.2", "", "KEPT \n"), ("MF:OC-4.1", "", "KEPT \n"),
     ] {
         assert_eq!(shown(at(&fixed(line, data, procedure), syntax)), expected, "{syntax} {line}");
     }
 }
 
-/// `--dialect MF:1` and `MF:2`: ALPHABETIC takes no lower-case letters, which MF"3" adds (compatibility-guide-90 of COBOL for UNIX
+/// `--dialect MF:LEVEL-1` and `MF:LEVEL-2`: ALPHABETIC takes no lower-case letters, which MF"3" adds (compatibility-guide-90 of COBOL for UNIX
 /// for HP MPE/iX). With LANGLEVEL"1" and "2" in later products it does, as ANS85, the default, has it at every level (HRCDRHCDIR18,
 /// cyadir).
 #[test]
 fn alphabetic_by_the_level_compatibility_guide_90() {
     let procedure = "    IF A ALPHABETIC DISPLAY 'A' ELSE DISPLAY '-' END-IF\n    IF B ALPHABETIC DISPLAY 'B' ELSE DISPLAY '-' END-IF";
     for (syntax, line, expected) in [
-        ("MF", "", "A\nB\n"), ("MF", "LANGLEVEL\"2\"", "A\nB\n"), ("MF", "LANGLEVEL\"1\"", "A\nB\n"), ("MF:OC4.1", "MF\"2\"", "A\nB\n"),
-        ("MF:1", "", "-\nB\n"), ("MF:2", "", "-\nB\n"), ("MF:3", "", "A\nB\n"),
+        ("MF", "", "A\nB\n"), ("MF", "LANGLEVEL\"2\"", "A\nB\n"), ("MF", "LANGLEVEL\"1\"", "A\nB\n"), ("MF:OC-4.1", "MF\"2\"", "A\nB\n"),
+        ("MF:LEVEL-1", "", "-\nB\n"), ("MF:LEVEL-2", "", "-\nB\n"), ("MF:LEVEL-3", "", "A\nB\n"),
     ] {
         assert_eq!(shown(at(&fixed(line, "01 A PIC X(3) VALUE 'aB '.\n01 B PIC X(3) VALUE 'AB '.", procedure), syntax)), expected, "{syntax} {line}");
     }
@@ -126,18 +126,18 @@ fn names_of_31_characters_by_the_level_hrcdrhcdir4e_cyadir_lrclan() {
     let name = "A".repeat(31);
     let source = fixed("", &format!("01 {name} PIC X."), "    DISPLAY 'OK'");
     for (syntax, line) in [
-        ("MF:SX2.0", ""), ("MF:SX2.0", "MF\"10\""), ("MF:SX2.2", "MF\"9\" MF"), ("MF:NE3.1", "MF\"10\""),
-        ("MF", "MF\"9\" DIALECT\"MF\""), ("MF:SX2.0", "MF\"9\" DIALECT\"MF\""), ("MF:SX2.2", "MF\"9\" DIALECT\"MF\""),
+        ("MF:SX-2.0", ""), ("MF:SX-2.0", "MF\"10\""), ("MF:SX-2.2", "MF\"9\" MF"), ("MF:NE-3.1", "MF\"10\""),
+        ("MF", "MF\"9\" DIALECT\"MF\""), ("MF:SX-2.0", "MF\"9\" DIALECT\"MF\""), ("MF:SX-2.2", "MF\"9\" DIALECT\"MF\""),
     ] {
         assert_eq!(shown(lowered(&source, syntax, &[line])), "OK\n", "{syntax} {line}");
     }
-    for syntax in ["MF", "MF:SX5.0", "MF:2.1"] {
+    for syntax in ["MF", "MF:SX-5.0", "MF:VC-2.1"] {
         refused(lowered(&source, syntax, &["MF\"10\""]), "which has more than 30 characters, of which only so many count");
         refused(lowered(&source, syntax, &["MF\"9\" MF"]), "UDI070 unspecified.directives.mf-without-level");
     }
     let paragraph = fixed("", "01 A PIC X.", &format!("    DISPLAY 'runs'.\n{name}.\n    DISPLAY 'OK'"));
     let expected = format!("not supported: the name {name}, which has more than 30 characters, the most a word has in the books of the products up to level 10 (lrclan of Object COBOL 4.1)");
-    for syntax in ["MF:OC4.1", "MF:3.2", "MF:9"] {
+    for syntax in ["MF:OC-4.1", "MF:COBOL-3.2", "MF:LEVEL-9"] {
         for line in ["", "MF\"9\"", "NOMF"] {
             refused(lowered(&source, syntax, &[line]), &expected);
             refused(lowered(&paragraph, syntax, &[line]), &expected);
@@ -156,13 +156,13 @@ fn dialect_mf_sets_fastinit_from_3_0_hrcdrhcdirb7() {
     let data = "01 T.\n  05 TE OCCURS 3.\n    10 FILLER PIC X.\n    10 TX PIC X.\n01 TV REDEFINES T PIC X(6).\n01 C PIC S9(4) COMP-5 VALUE -2.";
     let procedure = "    MOVE 'abcdef' TO TV\n    INITIALIZE T\n    DISPLAY '[' TV '] ' C";
     let (fast, standard) = ("[a a a ] -00002\n", "[a c e ] -00002\n");
-    for syntax in ["MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:2.3U1", "MF:2.3U2", "MF:16", "MF:17", "MF:18"] {
+    for syntax in ["MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:LEVEL-16", "MF:LEVEL-17", "MF:LEVEL-18"] {
         assert_eq!(shown(at(&fixed("NOFASTINIT DIALECT\"MF\"", data, procedure), syntax)), standard, "{syntax}");
         assert_eq!(shown(at(&fixed("DIALECT\"MF\"", data, procedure), syntax)), standard, "{syntax}");
         assert_eq!(shown(at(&fixed("FASTINIT DIALECT\"MF\"", data, procedure), syntax)), fast, "{syntax}");
         assert_eq!(shown(lowered(&fixed("", data, procedure), syntax, &["FASTINIT", "DIALECT\"MF\""])), fast, "{syntax}");
     }
-    for syntax in ["MF:3.0", "MF:4.0", "MF:5.0", "MF:11.0", "MF"] {
+    for syntax in ["MF:VC-3.0", "MF:VC-4.0", "MF:VC-5.0", "MF:VC-11.0", "MF"] {
         assert_eq!(shown(at(&fixed("NOFASTINIT DIALECT\"MF\"", data, procedure), syntax)), fast, "{syntax}");
     }
 }
@@ -173,11 +173,11 @@ fn dialect_mf_sets_fastinit_from_3_0_hrcdrhcdirb7() {
 fn dialect_ans85_sets_coms85_up_to_4_0_hrcdrhcdirb0() {
     let source = fixed("DIALECT\"ANS85\"", "01 N PIC 9 VALUE 7.", "    DISPLAY N");
     let coms85 = "not supported: the option DIALECT\"ANS85\", as it sets COMS85: not supported: the option COMS85, as the compiler does not support the communication module from level 13 on (COBCH1895)";
-    for syntax in ["MF:2.1", "MF:2.2U1", "MF:2.3", "MF:2.3U2", "MF:18", "MF:3.0", "MF:4.0", "MF:19"] {
+    for syntax in ["MF:VC-2.1", "MF:VC-2.2-U1", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:LEVEL-18", "MF:VC-3.0", "MF:VC-4.0", "MF:LEVEL-19"] {
         refused(at(&source, syntax), coms85);
         refused(lowered(&fixed("", "01 N PIC 9 VALUE 7.", "    DISPLAY N"), syntax, &["DIALECT\"ANS85\""]), coms85);
     }
-    for syntax in ["MF:5.0", "MF:6.0", "MF"] {
+    for syntax in ["MF:VC-5.0", "MF:VC-6.0", "MF"] {
         assert_eq!(shown(at(&source, syntax)), "7\n", "{syntax}");
     }
 }
@@ -187,10 +187,10 @@ fn dialect_ans85_sets_coms85_up_to_4_0_hrcdrhcdirb0() {
 #[test]
 fn dialect_dosvs_without_page_in_2_1_and_2_2_guid_890698bf() {
     let source = fixed("DIALECT\"DOSVS\"", "01 N PIC 9 VALUE 7.", "    DISPLAY N");
-    for syntax in ["MF:2.1", "MF:2.2", "MF:16"] {
+    for syntax in ["MF:VC-2.1", "MF:VC-2.2", "MF:LEVEL-16"] {
         refused(at(&source, syntax), "not supported: the option DIALECT\"DOSVS\", as the page of what it sets is not in the books of Enterprise Developer 2.1 and 2.2");
     }
-    for syntax in ["MF:2.2U1", "MF:2.3", "MF:3.0", "MF"] {
+    for syntax in ["MF:VC-2.2-U1", "MF:VC-2.3", "MF:VC-3.0", "MF"] {
         refused(at(&source, syntax), "not supported: the option DIALECT\"DOSVS\", as it sets NOANS85");
     }
 }
@@ -202,12 +202,12 @@ fn dialect_dosvs_without_page_in_2_1_and_2_2_guid_890698bf() {
 fn dialect_cob370_names_hrcdrhcdirb3() {
     let program = |dialect: &str| fixed(&format!("DIALECT\"{dialect}\""), "01 N PIC 9 VALUE 7.", "    DISPLAY N");
     let cobfstatconv = "as it sets COBFSTATCONV: not supported: the option COBFSTATCONV";
-    for syntax in ["MF:2.1", "MF:2.3", "MF:2.3U2", "MF:18"] {
+    for syntax in ["MF:VC-2.1", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:LEVEL-18"] {
         for dialect in ["COB370", "COB371", "COB372", "COBOL370", "COBOL371", "COBOL372"] {
             refused(at(&program(dialect), syntax), &format!("not supported: the option DIALECT\"{dialect}\", {cobfstatconv}"));
         }
     }
-    for syntax in ["MF:3.0", "MF:5.0", "MF"] {
+    for syntax in ["MF:VC-3.0", "MF:VC-5.0", "MF"] {
         refused(at(&program("COB370"), syntax), "not supported: the option DIALECT\"COB370\", which is the name of the dialect on its page in Enterprise Developer 2.1 to 2.3 Update 2 only (HRCDRHCDIRB3)");
         refused(at(&program("COBOL370"), syntax), &format!("not supported: the option DIALECT\"COBOL370\", {cobfstatconv}"));
     }
@@ -229,16 +229,16 @@ fn recmode_cob370_up_to_2_3_hrcdrhcdir5h() {
             )
     };
     let fixed_length = |programs: Result<Vec<cobaltite_ir::Program>, Vec<String>>| programs.unwrap()[0].files[0].organization == cobaltite_runtime::files::Organization::Fixed;
-    for syntax in ["MF:2.1", "MF:2.2U1", "MF:2.3", "MF:16", "MF:17", "MF:12", "MF:SX4.0SP2", "MF:15"] {
+    for syntax in ["MF:VC-2.1", "MF:VC-2.2-U1", "MF:VC-2.3", "MF:LEVEL-16", "MF:LEVEL-17", "MF:LEVEL-12", "MF:SX-4.0-SP2", "MF:LEVEL-15"] {
         assert!(fixed_length(at(&program("RECMODE\"COB370\""), syntax)), "{syntax}");
         assert!(!fixed_length(at(&program("RECMODE\"OSVS\""), syntax)), "{syntax}");
         refused(at(&program("RECMODE\"COBOL370\""), syntax), "not supported: the option RECMODE\"COBOL370\", which came with Visual COBOL and Enterprise Developer 2.3 Update 1");
     }
-    for syntax in ["MF:2.3U1", "MF:18", "MF"] {
+    for syntax in ["MF:VC-2.3-U1", "MF:LEVEL-18", "MF"] {
         assert!(fixed_length(at(&program("RECMODE\"COBOL370\""), syntax)), "{syntax}");
         refused(at(&program("RECMODE\"COB370\""), syntax), "not supported: the option RECMODE\"COB370\", which is the name on the page of RECMODE of Enterprise Developer 2.1 to 2.3 only (HRCDRHCDIR5H)");
     }
-    for syntax in ["MF:11", "MF:SX2.2", "MF:OC4.1"] {
+    for syntax in ["MF:LEVEL-11", "MF:SX-2.2", "MF:OC-4.1"] {
         assert!(!fixed_length(at(&program("RECMODE\"OSVS\""), syntax)), "{syntax}");
         // cyadir, RECMODE, Comments: VSC23 is fixed length if the FD has RECORD CONTAINS x CHARACTERS.
         assert!(fixed_length(at(&program("RECMODE\"VSC23\""), syntax)), "{syntax}");
@@ -256,7 +256,7 @@ fn perform_type_cob370_up_to_4_0_hrcdrhcdir53() {
     let out = "    PERFORM A THRU A-EXIT\n    DISPLAY \"BACK\"\n    STOP RUN.\nA.\n    PERFORM B THRU B-EXIT.\n    DISPLAY \"AFTER B\".\n\
                A-EXIT.\n    DISPLAY \"A-EXIT\".\nB.\n    ADD 1 TO N\n    IF N = 1 GO TO A-EXIT.\n    DISPLAY \"B \" N.\nB-EXIT.\n    DISPLAY \"B-EXIT\".\nZ.";
     let program = |set: &str| fixed(set, "01 N PIC 9 VALUE 0.", out);
-    for syntax in ["MF:2.1", "MF:2.3", "MF:2.3U2", "MF:3.0", "MF:4.0", "MF:19", "MF:12", "MF:SX4.0SP2", "MF:15"] {
+    for syntax in ["MF:VC-2.1", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:VC-3.0", "MF:VC-4.0", "MF:LEVEL-19", "MF:LEVEL-12", "MF:SX-4.0-SP2", "MF:LEVEL-15"] {
         assert_eq!(shown(at(&program("PERFORM-TYPE\"COB370\""), syntax)), "A-EXIT\nBACK\n", "{syntax}");
         for value in ["COBOL370", "OS390"] {
             refused(at(&program(&format!("PERFORM-TYPE\"{value}\"")), syntax), &format!("not supported: the option PERFORM-TYPE\"{value}\", which came with Visual COBOL and Enterprise Developer 5.0"));
@@ -264,14 +264,14 @@ fn perform_type_cob370_up_to_4_0_hrcdrhcdir53() {
     }
     // Up to level 11 the page of PERFORM-TYPE describes only MF, OSVS and RM (cyadir; its DIALECT tables set VSC2 and COB370,
     // which no page describes); OSVS works there.
-    for syntax in ["MF:11", "MF:SX2.2", "MF:OC4.1"] {
+    for syntax in ["MF:LEVEL-11", "MF:SX-2.2", "MF:OC-4.1"] {
         assert_eq!(shown(at(&program("PERFORM-TYPE\"OSVS\""), syntax)), "A-EXIT\nBACK\n", "{syntax}");
         refused(at(&program("PERFORM-TYPE\"COB370\""), syntax), "while the pages up to level 11 describe only MF, OSVS and RM");
         for value in ["ENTCOBOL", "VSC2"] {
             refused(at(&program(&format!("PERFORM-TYPE\"{value}\"")), syntax), &format!("not supported: the option PERFORM-TYPE\"{value}\", which came with level 12: the pages of PERFORM-TYPE up to level 11 describe only MF, OSVS and RM"));
         }
     }
-    for syntax in ["MF:5.0", "MF"] {
+    for syntax in ["MF:VC-5.0", "MF"] {
         assert_eq!(shown(at(&program("PERFORM-TYPE\"COBOL370\""), syntax)), "A-EXIT\nBACK\n", "{syntax}");
         refused(at(&program("PERFORM-TYPE\"COB370\""), syntax), "not supported: the option PERFORM-TYPE\"COB370\", which is the name on the page of PERFORM-TYPE of Visual COBOL and Enterprise Developer 2.1 to 4.0 only (HRCDRHCDIR53)");
     }
@@ -295,8 +295,8 @@ fn perform_type_ends_of_sections_hrcdrhcdir53() {
                   S2.\n    DISPLAY \"S2 \" N.\nZ SECTION.\nZ1.";
     // Within each other, which is the same either way.
     let within = "M SECTION.\n    PERFORM S\n    DISPLAY \"BACK\"\n    STOP RUN.\nS SECTION.\nS1.\n    PERFORM S2.\nS2.\n    DISPLAY \"S2\".\nZ SECTION.\nZ1.";
-    let separate = ["MF:SX4.0SP2", "MF:12", "MF:NE5.0", "MF:15", "MF:2.1", "MF:3.0", "MF:4.0", "MF:5.0", "MF:11.0", "MF"];
-    let one = ["MF:OC4.1", "MF:SX2.0", "MF:SX2.2", "MF:11", "MF:NE4.0", "MF:SX4.0SP1"];
+    let separate = ["MF:SX-4.0-SP2", "MF:LEVEL-12", "MF:NE-5.0", "MF:LEVEL-15", "MF:VC-2.1", "MF:VC-3.0", "MF:VC-4.0", "MF:VC-5.0", "MF:VC-11.0", "MF"];
+    let one = ["MF:OC-4.1", "MF:SX-2.0", "MF:SX-2.2", "MF:LEVEL-11", "MF:NE-4.0", "MF:SX-4.0-SP1"];
     let run = |set: &str, procedure: &str, syntax: &str| shown(at(&fixed(set, n, procedure), syntax));
     let three = "S2 1\nS2 1\nS2 2\n";
     for syntax in separate {
@@ -316,7 +316,7 @@ fn perform_type_ends_of_sections_hrcdrhcdir53() {
         assert_eq!(run("PERFORM-TYPE\"MF\"", left, syntax), "S2 1\nS1\nS2 2\nBACK FROM S\n", "{syntax}");
         assert_eq!(run("PERFORM-TYPE\"MF\"", nested, syntax), three, "{syntax}");
     }
-    for (value, syntax) in [("COBOL370", "MF:5.0"), ("OS390", "MF:5.0"), ("ENTCOBOL", "MF:4.0"), ("VSC2", "MF:4.0"), ("COB370", "MF:4.0")] {
+    for (value, syntax) in [("COBOL370", "MF:VC-5.0"), ("OS390", "MF:VC-5.0"), ("ENTCOBOL", "MF:VC-4.0"), ("VSC2", "MF:VC-4.0"), ("COB370", "MF:VC-4.0")] {
         assert_eq!(run(&format!("PERFORM-TYPE\"{value}\""), left, syntax), "S2 1\nS1\nS2 2\nBACK FROM S2\n", "{value} {syntax}");
     }
 }
@@ -329,14 +329,14 @@ fn perform_type_ends_of_sections_hrcdrhcdir53() {
 fn comp5_byte_order_of_2_1_to_2_2_update_2_hrcdrhcdircd() {
     let data = "01 C PIC S9(4) COMP-5 VALUE -2.\n01 X REDEFINES C PIC X(2).";
     let procedure = "    DISPLAY C";
-    for syntax in ["MF:2.1", "MF:2.2U1", "MF:2.2U2", "MF:16", "MF:17"] {
+    for syntax in ["MF:VC-2.1", "MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:LEVEL-16", "MF:LEVEL-17"] {
         assert_eq!(shown(at(&fixed("COMP5-BYTE-ORDER\"NATIVE\"", data, procedure), syntax)), shown(at(&fixed("", data, procedure), syntax)), "{syntax}");
         refused(
             at(&fixed("COMP5-BYTE-ORDER\"PORTABLE\"", data, procedure), syntax),
             "not supported: the option COMP5-BYTE-ORDER\"PORTABLE\", which makes COMP-5 items big-endian, as on the mainframe, whatever the machine (HRCDRHCDIRCD",
         );
     }
-    for syntax in ["MF:2.3", "MF:2.3U1", "MF:2.3U2", "MF:18"] {
+    for syntax in ["MF:VC-2.3", "MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:LEVEL-18"] {
         for value in ["NATIVE", "PORTABLE"] {
             refused(
                 at(&fixed(&format!("COMP5-BYTE-ORDER\"{value}\""), data, procedure), syntax),
@@ -345,7 +345,7 @@ fn comp5_byte_order_of_2_1_to_2_2_update_2_hrcdrhcdircd() {
             refused(lowered(&fixed("", data, procedure), syntax, &[&format!("COMP5-BYTE-ORDER\"{value}\"")]), "which went with Visual COBOL and Enterprise Developer 2.3");
         }
     }
-    refused(at(&fixed("COMP5-BYTE-ORDER\"NATIVE\"", data, procedure), "MF:19"), "not supported: the option COMP5-BYTE-ORDER\"NATIVE\", which is no directive of level 19");
+    refused(at(&fixed("COMP5-BYTE-ORDER\"NATIVE\"", data, procedure), "MF:LEVEL-19"), "not supported: the option COMP5-BYTE-ORDER\"NATIVE\", which is no directive of level 19");
     refused(at(&fixed("COMP5-BYTE-ORDER\"NATIVE\"", data, procedure), "MF"), "not supported: the option COMP5-BYTE-ORDER\"NATIVE\", which none of the 430 pages of the directives of Visual COBOL 11.0 has");
 }
 
@@ -360,21 +360,21 @@ fn dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0() {
     let data = "01 T.\n  05 TE OCCURS 3.\n    10 FILLER PIC X.\n    10 TX PIC X.\n01 TV REDEFINES T PIC X(6).";
     let procedure = "    MOVE 'abcdef' TO TV\n    INITIALIZE T\n    DISPLAY '[' TV ']'";
     let standard = "[a c e ]\n";
-    for syntax in ["MF:11", "MF:SX2.0", "MF:SX2.2", "MF:12", "MF:NE5.1", "MF:SX4.0SP2", "MF:SX5.0", "MF:13", "MF:15"] {
+    for syntax in ["MF:LEVEL-11", "MF:SX-2.0", "MF:SX-2.2", "MF:LEVEL-12", "MF:NE-5.1", "MF:SX-4.0-SP2", "MF:SX-5.0", "MF:LEVEL-13", "MF:LEVEL-15"] {
         assert_eq!(shown(at(&fixed("DIALECT\"MF\"", data, procedure), syntax)), standard, "{syntax}");
         assert_eq!(shown(lowered(&fixed("", data, procedure), syntax, &["DIALECT\"MF\""])), standard, "{syntax}");
         assert_eq!(shown(at(&fixed("", data, procedure), syntax)), standard, "{syntax}");
     }
-    for syntax in ["MF:12", "MF:SX4.0SP2"] {
+    for syntax in ["MF:LEVEL-12", "MF:SX-4.0-SP2"] {
         assert_eq!(shown(at(&fixed("DIALECT\"ANS85\"", data, procedure), syntax)), standard, "{syntax}");
     }
     let coms85 = "not supported: the option DIALECT\"ANS85\", as it sets COMS85: not supported: the option COMS85, as the compiler does not support the communication module from level 13 on (COBCH1895)";
-    for syntax in ["MF:13", "MF:15"] {
+    for syntax in ["MF:LEVEL-13", "MF:LEVEL-15"] {
         refused(at(&fixed("DIALECT\"ANS85\"", data, procedure), syntax), coms85);
         refused(lowered(&fixed("", data, procedure), syntax, &["DIALECT\"ANS85\""]), coms85);
     }
     let none = "which is no directive of level 10: the book of the directives of Object COBOL 4.1 (cyadir) has no DIALECT";
-    for syntax in ["MF:10", "MF:OC4.1"] {
+    for syntax in ["MF:LEVEL-10", "MF:OC-4.1"] {
         for dialect in ["MF", "ANS85"] {
             refused(at(&fixed(&format!("DIALECT\"{dialect}\""), data, procedure), syntax), none);
             refused(lowered(&fixed("", data, procedure), syntax, &[&format!("DIALECT\"{dialect}\"")]), none);
@@ -388,7 +388,7 @@ fn dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0() {
 /// by itself is refused: the page of APOST has no NO form.
 #[test]
 fn quote_with_dialect_mf_of_level_11_cyadir() {
-    for syntax in ["MF:11", "MF:SX2.0", "MF:SX2.2"] {
+    for syntax in ["MF:LEVEL-11", "MF:SX-2.0", "MF:SX-2.2"] {
         for (options, quote) in [("", "\"\n"), ("DIALECT\"MF\"", "\"\n"), ("APOST DIALECT\"MF\"", "\"\n"), ("APOST", "'\n"), ("DIALECT\"MF\" APOST", "'\n")] {
             assert_eq!(shown(at(&fixed(options, "01 A PIC X.", "    DISPLAY QUOTE"), syntax)), quote, "{syntax}: {options}");
         }
@@ -400,7 +400,7 @@ fn quote_with_dialect_mf_of_level_11_cyadir() {
 /// for is refused before anything runs, also if no statement names it. What it does from level 14 on: micro_focus_bits.rs.
 #[test]
 fn bit_items_before_level_14_are_refused_before_the_run_hrlhlhpdf40q() {
-    for syntax in ["MF:12", "MF:13"] {
+    for syntax in ["MF:LEVEL-12", "MF:LEVEL-13"] {
         for (data, what) in [
             ("01 A PIC 1(4) USAGE BIT.", "not supported: A has USAGE BIT (HRLHLHPDF40Q), which no book before level 14 has (REUZE Developer 6.0d)"),
             ("01 G.\n  05 X PIC X.\n  05 A PIC 1(4) BIT.", "not supported: G, as A has USAGE BIT (HRLHLHPDF40Q), which no book before level 14 has (REUZE Developer 6.0d)"),
@@ -421,13 +421,13 @@ fn dialect_rm_by_version_guid_ffb75d4d() {
     let (data, procedure) = ("01 N PIC 9 VALUE 7.", "    DISPLAY N");
     let source = fixed("DIALECT\"RM\"", data, procedure);
     let before = "not supported: the option DIALECT\"RM\", which came with Enterprise Developer and Visual COBOL 2.3 Update 1 (GUID-FFB75D4D): the list of DIALECT of Enterprise Developer 2.1 to 2.3 has no RM (HRCDRHCDIR2P), nor have those of Server Express and Net Express";
-    for syntax in ["MF:2.1", "MF:2.2U2", "MF:2.3", "MF:16", "MF:17", "MF:SX2.2", "MF:SX4.0SP2", "MF:NE5.1", "MF:15"] {
+    for syntax in ["MF:VC-2.1", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:LEVEL-16", "MF:LEVEL-17", "MF:SX-2.2", "MF:SX-4.0-SP2", "MF:NE-5.1", "MF:LEVEL-15"] {
         refused(at(&source, syntax), before);
         refused(lowered(&fixed("", data, procedure), syntax, &["DIALECT\"RM\""]), before);
     }
     let unpacked = "not supported: the option DIALECT\"RM\", as it sets COMP\"UNPACKED\": not supported: the option COMP\"UNPACKED\", which came with Visual COBOL and Enterprise Developer 2.3 Update 2";
     let files = "not supported: the option DIALECT\"RM\", as it sets FILETYPE\"21\": not supported: the option FILETYPE\"21\", as files are not written in other formats than the default here (HRCDRHCDIR37)";
-    for (syntax, why) in [("MF:2.3U1", unpacked), ("MF:2.3U2", files), ("MF:18", files), ("MF:3.0", files), ("MF:5.0", files), ("MF:11.0", files), ("MF:12.0", files), ("MF", files)] {
+    for (syntax, why) in [("MF:VC-2.3-U1", unpacked), ("MF:VC-2.3-U2", files), ("MF:LEVEL-18", files), ("MF:VC-3.0", files), ("MF:VC-5.0", files), ("MF:VC-11.0", files), ("MF:VC-12.0", files), ("MF", files)] {
         refused(at(&source, syntax), why);
         refused(lowered(&fixed("", data, procedure), syntax, &["DIALECT\"RM\""]), why);
     }
@@ -529,7 +529,7 @@ fn boolean_items_and_variable_tables_with_odoslide_guid_653c3e8b_hrcdrhcdir4n() 
     let after = "not supported: B, a boolean data item after the variable-length table T in the same record, which ODOSLIDE does not allow (GUID-653C3E8B; HRCDRHCDIR4N from 5.0 on)";
     // Data after a table with boolean data items.
     let holds = "not supported: C, which is after the variable-length table T in the same record, as that holds the boolean data item B, which ODOSLIDE does not allow (GUID-653C3E8B)";
-    for syntax in ["MF:2.1", "MF:4.0", "MF:5.0", "MF"] {
+    for syntax in ["MF:VC-2.1", "MF:VC-4.0", "MF:VC-5.0", "MF"] {
         for items in [
             format!("{table}\n   05 B PIC 1(4)."),
             format!("{table}\n   05 G.\n      10 C PIC X.\n      10 B PIC 1."),
@@ -554,11 +554,11 @@ fn boolean_items_and_variable_tables_with_odoslide_guid_653c3e8b_hrcdrhcdir4n() 
     // A table after a boolean data item.
     let before = "not supported: T, a variable-length table after the boolean data item B in the same record, which ODOSLIDE does not allow (HRCDRHCDIR4N from 5.0 on)";
     for items in [format!("   05 B PIC 1(4).\n{table}"), format!("   05 A PIC X.\n   05 B REDEFINES A PIC 1.\n{table}")] {
-        for syntax in ["MF:5.0", "MF:11.0", "MF"] {
+        for syntax in ["MF:VC-5.0", "MF:VC-11.0", "MF"] {
             refused(run("ODOSLIDE", &items, syntax), before);
             assert_eq!(shown(run("NOODOSLIDE", &items, syntax)), "RUNS\n", "{syntax} {items}");
         }
-        for syntax in ["MF:2.1", "MF:4.0"] {
+        for syntax in ["MF:VC-2.1", "MF:VC-4.0"] {
             assert_eq!(shown(run("ODOSLIDE", &items, syntax)), "RUNS\n", "{syntax} {items}");
         }
     }

@@ -434,7 +434,7 @@ impl Lowerer<'_> {
         let (dialect, version) = syntax.split_once(':').map_or((syntax, None), |(d, v)| (d, Some(v)));
         let has = match dialect {
             "IBM" => Some((ibm_has(version, &name), version.map_or("IBM".to_string(), |v| format!("IBM {v}")))),
-            "MF" => Some((mf_has(version, &name), version.map_or("Micro Focus".to_string(), |v| format!("Micro Focus level {v}")))),
+            "MF" => Some((mf_has(version, &name), version.map_or("Micro Focus".to_string(), |v| format!("Micro Focus {}", v.strip_prefix("LEVEL-").map_or_else(|| v.to_string(), |level| format!("level {level}")))))),
             d => functions_of(d, version).map(|f| {
                 let of = match d {
                     "ISO" => version.map_or("ISO COBOL".to_string(), |v| format!("ISO COBOL {v}")),
@@ -974,7 +974,7 @@ impl Lowerer<'_> {
         }
         let is_nchar_item = matches!(operand, Operand::Item(p) if matches!(*p.kind, Kind::Dbcs(_, _, Some(_))));
         let is_nchar_literal = literal && self.program.settings.nchar;
-        let at_3_2 = self.program.settings.rules.syntax.as_deref() == Some("MF:3.2");
+        let at_3_2 = self.program.settings.rules.syntax.as_deref() == Some("MF:COBOL-3.2");
         if at_3_2 && ((is_item && !is_nchar_item) || (literal && !is_nchar_literal)) {
             return error(
                 node,

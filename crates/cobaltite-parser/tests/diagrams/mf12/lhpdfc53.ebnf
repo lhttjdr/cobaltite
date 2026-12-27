@@ -7,6 +7,6 @@ place: procedure
 template: {}.
 icons: NET | the box around the format
 note: The drawing has identifier-17, identifier-18 and arithmetic-expression-1; numbered here as in GUID-CAD90412.
-known: SET ID18 TO ID19 2 + 3 | MF:NE5.1 accepted (slip) | the ellipsis after the values has no meaning with one receiving item, as in lrpdfc53 of 3.0; the grammar takes one value
+known: SET ID18 TO ID19 2 + 3 | MF:NE-5.1 accepted (slip) | the ellipsis after the values has no meaning with one receiving item, as in lrpdfc53 of 3.0; the grammar takes one value
 ---
 SET identifier-18 TO { identifier-19 | literal-3 | arithmetic-expression-3 } ...

@@ -774,7 +774,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `URR014`、`URR015`、`URR020`：`MF-run.toml` に値のない三つの実行時規則で、調べたどのマニュアルも述べていません（HRLHLHPDFC0C、HRLHLHRWRI1C、HRLHLHCLANU020）。`unguaranteed` は登録簿に書いた `IBM-run.toml` または `GC-run.toml` の値を取ります。
 - `URR040`：cobc 3.2 の `-std=acu` と `-std=rm` での `run.accept` で、プローブでは測れませんでした。`unguaranteed` は `-std=default` の動作を取ります。`cobc` で測れば規則になります。
 - `URR041`、`URR042`：RM/COBOL の `run.arithmetic` と `run.program-names` で、マニュアルが定めていません（LRM p. 201、UG p. 448；UG p. 240）。選択を記録していないので、どのレベルも受け入れません。
-- `URR043`、`URR044`（台帳 T0503）：COBOL 3.2（`MF:3.2`）のランタイム構成ファイルで、その 14 個のチューナブルは System Reference Vol 2（B2433-90046）第 26 章 p. 19 にあります。どちらも選択を記録していないので、どのレベルも受け入れません。実行は開始時に拒否され、何も実行されません。
+- `URR043`、`URR044`（台帳 T0503）：COBOL 3.2（`MF:COBOL-3.2`）のランタイム構成ファイルで、その 14 個のチューナブルは System Reference Vol 2（B2433-90046）第 26 章 p. 19 にあります。どちらも選択を記録していないので、どのレベルも受け入れません。実行は開始時に拒否され、何も実行されません。
   - `URR043`：そのページが読み方を述べていない行：3.2 のチューナブルでない名前（後のレベルのチューナーを含む）、コメント以外の 80 文字を超える行、行末を含めて 80 文字を超えるコメント、0 で始まる数値。
   - `URR044`：`command_line_linkage=FALSE`（p. 19、User Guide p. 18 の Passing the Command Line）と `long_filenames=FALSE`（p. 19、Vol 1 p. 59 は状態コードを挙げません）で、ページがその効果を述べていません。`isam_open_key_check=TRUE` と `same_proc_excl_detection=TRUE` は 3.2 のマニュアルで決まるので点ではありません（[execution](dialects/compatibility/execution.md#tunables-of-cobol-3-2) を参照）。
   - 検索の記録は [evidence](evidence/README.md#mf-3-2-tunables) にあります。

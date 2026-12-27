@@ -821,7 +821,7 @@ fn initialize_of_tables_with_filler() {
 fn initialize_of_tables_without_fastinit_2_3_guid_4addae29() {
     let data = "01 T.\n  05 TE OCCURS 3.\n    10 FILLER PIC X.\n    10 TX PIC X.\n01 TV REDEFINES T PIC X(6).\n";
     let procedure = "MOVE 'abcdef' TO TV INITIALIZE T DISPLAY TV MOVE 'abcdef' TO TV INITIALIZE TE(2) DISPLAY TV STOP RUN.";
-    let rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax("MF:2.3")).clone();
+    let rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax("MF:VC-2.3")).clone();
     common::with_rules(rules, || check("mf-nofastinit-2-3", data, procedure));
 }
 
@@ -1183,7 +1183,7 @@ fn pic_n_and_call_prototypes_hrcdrhcdir8a_hrlhlhdbcs01s014() {
 fn dbcs_default_on_unix_udi007_rhcdir2i_hrcdrhcdir2i_hrcdrhcdirb7() {
     let sub = program("DBNSUB", "01 W PIC X.", "01 L PIC X(4).", "USING L", "IF L = X\"93FA967B\" DISPLAY 'two characters' END-IF GOBACK.");
     let main = |set: &str| format!("{set}{}", program("DBNMAIN", "01 D PIC X(8).", "", "", "CALL 'DBNSUB' USING N\"日本\" STOP RUN."));
-    // `MF:NE3.1` is for Windows; the others are taken for UNIX, and 3.2 for both.
+    // `MF:NE-3.1` is for Windows; the others are taken for UNIX, and 3.2 for both.
     let on_unix = |syntax: &str, level: Option<&str>| {
         let (syntax, windows) = syntax.strip_suffix(" on Windows").map_or((syntax, false), |s| (s, true));
         let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
@@ -1198,8 +1198,8 @@ fn dbcs_default_on_unix_udi007_rhcdir2i_hrcdrhcdir2i_hrcdrhcdirb7() {
         common::with_rules(on_unix(syntax, level), || translated_together(&[main(set), sub.clone()], Dialect::MicroFocus)).map(|_| ()).unwrap_err()
     };
     let mut found = Vec::new();
-    let at_11 = refused("MF:SX2.2", Some("unguaranteed"), "");
-    for (i, syntax) in ["MF:3.2", "MF:12", "MF:5.0", "MF:11.0", "MF:3.2 on Windows", "MF:NE3.1 on Windows"].into_iter().enumerate() {
+    let at_11 = refused("MF:SX-2.2", Some("unguaranteed"), "");
+    for (i, syntax) in ["MF:COBOL-3.2", "MF:LEVEL-12", "MF:VC-5.0", "MF:VC-11.0", "MF:COBOL-3.2 on Windows", "MF:NE-3.1 on Windows"].into_iter().enumerate() {
         let errors = [refused(syntax, None, ""), refused(syntax, Some("UDI007=measured"), ""), refused(syntax, Some("unguaranteed"), "$SET NODBCS\n")];
         for (j, (level, set)) in [(Some("UDI007=unguaranteed"), ""), (None, "$SET DBCS\"3\"\n")].into_iter().enumerate() {
             let group = vec![main(set), sub.clone()];
@@ -1286,7 +1286,7 @@ fn sequential_advancing() {
 fn external_indexes() {
     let program = "$SET EXTINDEX\nIDENTIFICATION DIVISION.\nPROGRAM-ID. XI.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
                    01 R EXTERNAL.\n    05 E PIC X OCCURS 9 INDEXED BY IX.\nPROCEDURE DIVISION.\nSET IX TO 3 STOP RUN.\n";
-    let rules = cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax("MF:12");
+    let rules = cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax("MF:LEVEL-12");
     let model = common::model_with(program, cobaltite_semantics::Options { rules, ..cobaltite_semantics::Options::of(Dialect::MicroFocus) });
     let errors = cobaltite_java::translate(&[&model], common::options()).map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.text == "not supported in Java: the EXTERNAL index IX, with EXTINDEX"), "{:?}", errors.iter().map(|e| &e.text).collect::<Vec<_>>());
@@ -1296,7 +1296,7 @@ fn external_indexes() {
 /// NOAPOST and QUOTE, so an APOST before it is undone and one after it counts.
 #[test]
 fn quote_with_dialect_mf_of_level_11_cyadir() {
-    for (i, syntax) in ["MF:SX2.0", "MF:SX2.2"].into_iter().enumerate() {
+    for (i, syntax) in ["MF:SX-2.0", "MF:SX-2.2"].into_iter().enumerate() {
         let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
         rules.syntax = Some(syntax.to_string());
         common::with_rules(rules, || {
@@ -1399,7 +1399,7 @@ fn filename_mapping_by_version() {
         .collect::<Vec<_>>()
         .join(" ")
         + " STOP RUN.";
-    for (label, syntax) in [("sx20", Some("MF:SX2.0")), ("last", None)] {
+    for (label, syntax) in [("sx20", Some("MF:SX-2.0")), ("last", None)] {
         let group = vec![with_files("VERSIONS", &select.join("\n"), &files.join("\n"), "01 S PIC XX.", &procedure)];
         let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
         rules.platform = Some(cobaltite_semantics::Platform::Unix);
@@ -1410,9 +1410,9 @@ fn filename_mapping_by_version() {
 }
 
 /// Several paths in an environment variable, apart by `;` on UNIX too (複数パス, BKFHFHNAMES009 of Visual COBOL 2.3
-/// Update 2), the same in Java as in the interpreter, at MF:2.3U2 and MF:2.1: OPEN INPUT and EXTEND take the first path
+/// Update 2), the same in Java as in the interpreter, at MF:VC-2.3-U2 and MF:VC-2.1: OPEN INPUT and EXTEND take the first path
 /// where the file is, OPEN OUTPUT the first path (SEARCHONCREATE OFF, HRFLRHEXFH29); a file in none is made in the
-/// first by OPTIONAL EXTEND, and INPUT of one which is not OPTIONAL gives 35. At MF:SX2.2 OPEN OUTPUT looks for the
+/// first by OPTIONAL EXTEND, and INPUT of one which is not OPTIONAL gives 35. At MF:SX-2.2 OPEN OUTPUT looks for the
 /// file too (3.3.1 of fhname of Server Express 2.2, in Japanese, and 2.0). An unmapped last element with `$` stays
 /// (BKFHFHNAMEU002, HHFLCHNAME06).
 #[test]
@@ -1433,7 +1433,7 @@ fn path_lists_bkfhfhnames009() {
                      OPEN EXTEND G DISPLAY S WRITE RG FROM 'gee' CLOSE G \
                      OPEN INPUT X DISPLAY S READ X DISPLAY RX CLOSE X STOP RUN.";
     let there: &[(&str, &[u8])] = &[("a/keep", b""), ("b/f.txt", b"abc\n"), ("$X", b"dol\n")];
-    for syntax in ["MF:2.3U2", "MF:2.1", "MF:SX2.2"] {
+    for syntax in ["MF:VC-2.3-U2", "MF:VC-2.1", "MF:SX-2.2"] {
         let group = vec![with_files("LISTS", &select.join("\n"), &files.join("\n"), "01 S PIC XX.", procedure)];
         let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
         rules.platform = Some(cobaltite_semantics::Platform::Unix);
@@ -1454,11 +1454,11 @@ fn only_spaces_name_no_file_with_cobdata_hrenrhenvv01_bkfhfhnames005() {
     };
     let (none, cobdata): (&[(&str, &str)], &[(&str, &str)]) = (&[], &[("COBDATA", ".")]);
     for (what, to, syntax, platform, env) in [
-        ("mf-no-name", "N", "MF:2.3U2", Platform::Unix, none),
-        ("mf-no-name-cobdata", "N", "MF:2.3U2", Platform::Unix, cobdata),
-        ("mf-no-name-relative", "N ORGANIZATION RELATIVE", "MF:2.3U2", Platform::Unix, cobdata),
-        ("mf-no-name-reserved", "N", "MF:2.2U2", Platform::Windows, cobdata),
-        ("mf-no-name-quotes", "'\"\"'", "MF:2.3U2", Platform::Unix, cobdata),
+        ("mf-no-name", "N", "MF:VC-2.3-U2", Platform::Unix, none),
+        ("mf-no-name-cobdata", "N", "MF:VC-2.3-U2", Platform::Unix, cobdata),
+        ("mf-no-name-relative", "N ORGANIZATION RELATIVE", "MF:VC-2.3-U2", Platform::Unix, cobdata),
+        ("mf-no-name-reserved", "N", "MF:VC-2.2-U2", Platform::Windows, cobdata),
+        ("mf-no-name-quotes", "'\"\"'", "MF:VC-2.3-U2", Platform::Unix, cobdata),
     ] {
         let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
         rules.platform = Some(platform);
@@ -1500,24 +1500,24 @@ fn path_lists_refused_bkfhfhnames009() {
         }
         folder
     };
-    has(run("mf-list-two", program("LTWO", "'DIR/DIR/f.txt'", "a;b"), "MF:2.3U2", unix, &[]), "both have several paths");
-    has(run("mf-list-empty", program("LEMPTY", "'DIR/f.txt'", "a;;b"), "MF:2.3U2", unix, &[]), "with an empty one before the last");
-    has(run("mf-list-lbr", program("LLBR", "'DIR/f.txt'", "a;l.lbr"), "MF:2.3U2", unix, &[]), "BKFHFHNAMES010");
-    has(run("mf-list-cobdata", program("LCOBDATA", "'DIR'", "a;b"), "MF:2.3U2", unix, &[("COBDATA", "c")]), "of which a has no separator");
+    has(run("mf-list-two", program("LTWO", "'DIR/DIR/f.txt'", "a;b"), "MF:VC-2.3-U2", unix, &[]), "both have several paths");
+    has(run("mf-list-empty", program("LEMPTY", "'DIR/f.txt'", "a;;b"), "MF:VC-2.3-U2", unix, &[]), "with an empty one before the last");
+    has(run("mf-list-lbr", program("LLBR", "'DIR/f.txt'", "a;l.lbr"), "MF:VC-2.3-U2", unix, &[]), "BKFHFHNAMES010");
+    has(run("mf-list-cobdata", program("LCOBDATA", "'DIR'", "a;b"), "MF:VC-2.3-U2", unix, &[("COBDATA", "c")]), "of which a has no separator");
     // DIALECT"ACU" looks for a sub-path in COBDATA too (HRENRHENVV01).
     let acu = |name: &str| vec![format!("$SET DIALECT\"ACU\" DISPLAY\"CONSOLE\"\n$SET SIGN\"ASCII\"\n{}", program(name, "'DIR/f.txt'", "/a;/b")[0])];
-    has(run("mf-list-acu", acu("LACU"), "MF:2.3U2", unix, &[("COBDATA", "/c")]), "DIALECT\"ACU\"");
+    has(run("mf-list-acu", acu("LACU"), "MF:VC-2.3-U2", unix, &[("COBDATA", "/c")]), "DIALECT\"ACU\"");
     // A trailing empty entry where the file is only at the name without the list (f.txt in the current folder), by
     // OPEN OUTPUT of Server Express 2.2, which looks for the file (3.3.1 of fhname), as OPEN INPUT does.
     made("mf-list-unlisted", &["f.txt"]);
-    has(run("mf-list-unlisted", program("LUNL", "'DIR/f.txt'", "@/a;@/c;"), "MF:SX2.2", unix, &[]), "the list ends with an empty entry");
+    has(run("mf-list-unlisted", program("LUNL", "'DIR/f.txt'", "@/a;@/c;"), "MF:SX-2.2", unix, &[]), "the list ends with an empty entry");
     // Level 12 may be Net Express 4.0, which makes the file of OPEN OUTPUT where it is, or 5.0, which makes it in the
     // first path.
     made("mf-list-either", &["java/b/f.txt"]);
-    has(run("mf-list-either", program("LEITHER", "'DIR/f.txt'", "@/a;@/b"), "MF:12", unix, &[]), "is opened OUTPUT and is in");
+    has(run("mf-list-either", program("LEITHER", "'DIR/f.txt'", "@/a;@/b"), "MF:LEVEL-12", unix, &[]), "is opened OUTPUT and is in");
     let windows = Some(cobaltite_semantics::Platform::Windows);
-    has(run("mf-cobdata-reserved", program("LRES", "'out.txt'", "x"), "MF:2.2U2", windows, &[("COBDATA", "c")]), "HRENRHENVV01 of 2.1, 2.2, 2.2 Update 1 and 2.2 Update 2");
-    let unknown = run("mf-cobdata-unknown", program("LRESU", "'out.txt'", "x"), "MF:2.2U2", None, &[("COBDATA", "c")]);
+    has(run("mf-cobdata-reserved", program("LRES", "'out.txt'", "x"), "MF:VC-2.2-U2", windows, &[("COBDATA", "c")]), "HRENRHENVV01 of 2.1, 2.2, 2.2 Update 1 and 2.2 Update 2");
+    let unknown = run("mf-cobdata-unknown", program("LRESU", "'out.txt'", "x"), "MF:VC-2.2-U2", None, &[("COBDATA", "c")]);
     has(unknown.clone(), "HRENRHENVV01 of 2.1, 2.2, 2.2 Update 1 and 2.2 Update 2");
     assert!(unknown.contains(cobaltite_semantics::Platform::HOW_TO_SET), "{unknown}");
     // The file is only in the second path, and a file handler configuration file is there.
@@ -1526,14 +1526,14 @@ fn path_lists_refused_bkfhfhnames009() {
     std::fs::write(folder.join("b").join("f.txt"), "abc\n").unwrap();
     let handler = folder.join("on.cfg");
     std::fs::write(&handler, "[XFH-DEFAULT]\nSEARCHONCREATE=ON\n").unwrap();
-    let failures = run("mf-list-search", program("LSEARCH", "'DIR/f.txt'", "@/a;@/b"), "MF:2.3U2", unix, &[("EXTFH", handler.to_str().unwrap())]);
+    let failures = run("mf-list-search", program("LSEARCH", "'DIR/f.txt'", "@/a;@/b"), "MF:VC-2.3-U2", unix, &[("EXTFH", handler.to_str().unwrap())]);
     assert!(failures.contains("not supported in Java") && failures.contains("HRFLRHEXFH29"), "{failures}");
     // In no path but at the name without the list, which the interpreter refuses with SEARCHONCREATE=ON (test
     // search_on_create_hrflrhexfh29 of cobaltite-interp) and makes in the first path without it.
     let folder = made("mf-list-search-unlisted", &["f.txt"]);
     let handler = folder.join("on.cfg");
     std::fs::write(&handler, "[XFH-DEFAULT]\nSEARCHONCREATE=ON\n").unwrap();
-    let failures = run("mf-list-search-unlisted", program("LSEARCHU", "'DIR/f.txt'", "@/a;@/c;"), "MF:2.3U2", unix, &[("EXTFH", handler.to_str().unwrap())]);
+    let failures = run("mf-list-search-unlisted", program("LSEARCHU", "'DIR/f.txt'", "@/a;@/c;"), "MF:VC-2.3-U2", unix, &[("EXTFH", handler.to_str().unwrap())]);
     assert!(failures.contains("not supported in Java") && failures.contains("HRFLRHEXFH29"), "{failures}");
 }
 
@@ -1969,7 +1969,7 @@ fn omitted_parameter_passed_on_is_not_translated_hrlhlhpdf60l() {
 
 /// The file-name mapping of COBOL 3.2 (ch 11, p. 51 of the System Reference Vol 1, B2433-90044: BB243390044.15145/51),
 /// which the interpreter has (`crates/cobaltite-interp/tests/micro_focus_3_2_files.rs`), is not in CobolFile yet: a file of
-/// MF:3.2, or of level 10 alone, which may be 3.2, is refused before anything runs. So is an indexed file, whose OPEN
+/// MF:COBOL-3.2, or of level 10 alone, which may be 3.2, is refused before anything runs. So is an indexed file, whose OPEN
 /// checks its keys only with the run-time tunable isam_open_key_check TRUE (ch 26, p. 19 of the System Reference Vol 2,
 /// B2433-90046: BB243390046.15153/19), which JVM COBOL does not read (HRRTRHRTCF01): Java does not reach that OPEN.
 #[test]
@@ -1980,7 +1980,7 @@ fn filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51() {
         [with_files("MAP32", select, "FD F.\n01 R PIC X(3).", "01 S PIC XX.", "OPEN INPUT F DISPLAY S STOP RUN.")],
         [with_files("KEY32", indexed, "FD F.\n01 R.\n   03 K PIC XX.", "01 S PIC XX.", "OPEN INPUT F DISPLAY S STOP RUN.")],
     ];
-    for ((syntax, which), group) in [("MF:3.2", ""), ("MF:10", ", which level 10 may have,")].into_iter().flat_map(|s| groups.iter().map(move |g| (s, g))) {
+    for ((syntax, which), group) in [("MF:COBOL-3.2", ""), ("MF:LEVEL-10", ", which level 10 may have,")].into_iter().flat_map(|s| groups.iter().map(move |g| (s, g))) {
         let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
         rules.platform = Some(cobaltite_semantics::Platform::Unix);
         rules.syntax = Some(syntax.to_string());
@@ -2015,7 +2015,7 @@ fn external_names_of_object_cobol_4_1() {
     let group = vec![with_files("OC41EXT", &select.join("\n"), &files.join("\n"), "01 S PIC XX.", &procedure)];
     let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
     rules.platform = Some(cobaltite_semantics::Platform::Unix);
-    rules.syntax = Some("MF:OC4.1".to_string());
+    rules.syntax = Some("MF:OC-4.1".to_string());
     common::with_rules(rules.clone(), || check_groups_by("mf-oc41-external", &[group], &[], Dialect::MicroFocus));
     // One with a hyphen which nothing maps is refused, with the same text as by the interpreter.
     let none = with_files("OC41NONE", "SELECT F ASSIGN TO EXTERNAL UT-S-NONE41 ORGANIZATION LINE SEQUENTIAL FILE STATUS S.", "FD F.\n01 R PIC X(3).", "01 S PIC XX.", "OPEN INPUT F DISPLAY S STOP RUN.");
@@ -2138,7 +2138,7 @@ fn dialect_rm_refused_guid_ffb75d4d() {
     let before = "not supported: the option DIALECT\"RM\", which came with Enterprise Developer and Visual COBOL 2.3 Update 1 (GUID-FFB75D4D)";
     let unpacked = "not supported: the option DIALECT\"RM\", as it sets COMP\"UNPACKED\": not supported: the option COMP\"UNPACKED\", which came with Visual COBOL and Enterprise Developer 2.3 Update 2";
     let files = "not supported: the option DIALECT\"RM\", as it sets FILETYPE\"21\": not supported: the option FILETYPE\"21\", as files are not written in other formats than the default here (HRCDRHCDIR37)";
-    for (syntax, why) in [("MF:2.3", before), ("MF:SX4.0SP2", before), ("MF:2.3U1", unpacked), ("MF:3.0", files), ("MF", files)] {
+    for (syntax, why) in [("MF:VC-2.3", before), ("MF:SX-4.0-SP2", before), ("MF:VC-2.3-U1", unpacked), ("MF:VC-3.0", files), ("MF", files)] {
         let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
         rules.syntax = Some(syntax.to_string());
         let errors = common::with_rules(rules, || translated_together(std::slice::from_ref(&program), Dialect::MicroFocus)).map(|_| ()).unwrap_err();
@@ -2214,10 +2214,10 @@ fn a_word_which_only_assign_has_ufi027_hrcdrhcdir1d_hrlhlhpdf209() {
         rules
     };
     for level in [None, Some("UFI027=measured")] {
-        let errors = common::with_rules(of("MF:12.0", level), || translated_together(&[program.clone()], Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+        let errors = common::with_rules(of("MF:VC-12.0", level), || translated_together(&[program.clone()], Dialect::MicroFocus)).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.starts_with("not supported: a file assigned to ONLY-HERE, ") && e.contains("(UFI027 unspecified.files.assigned-word-only, unknown:")), "{errors:?}");
     }
-    for (what, rules) in [("ufi027", of("MF:12.0", Some("UFI027=unguaranteed"))), ("2-3-u2", of("MF:2.3U2", None)), ("6-0", of("MF:6.0", None))] {
+    for (what, rules) in [("ufi027", of("MF:VC-12.0", Some("UFI027=unguaranteed"))), ("2-3-u2", of("MF:VC-2.3-U2", None)), ("6-0", of("MF:VC-6.0", None))] {
         common::with_rules(rules, || check_groups_by(&format!("mf-assign-only-{what}"), &[vec![program.clone()]], &[], Dialect::MicroFocus));
     }
     cobaltite_rules::unspecified::take_reached();
@@ -2232,7 +2232,7 @@ fn the_size_of_the_item_of_assign_before_level_10_ufi032_b2433_90044_fhname() {
     assert_ne!(changed, program);
     let of = |level: Option<&str>| {
         let mut rules = unix_rules(level);
-        rules.syntax = Some("MF:9".to_string());
+        rules.syntax = Some("MF:LEVEL-9".to_string());
         rules
     };
     for level in [None, Some("UFI032=measured")] {
@@ -2292,7 +2292,7 @@ fn keyboard_and_display_with_a_name_ufi029_prdevc_lhpdf209() {
     let program = printer_program("", &[("KEYLIT", "ASSIGN TO KEYBOARD 'k.txt'"), ("DSPITEM", "ASSIGN TO DISPLAY W ORGANIZATION SEQUENTIAL")]);
     let rules = |level: Option<&str>| {
         let mut rules = unix_rules(level);
-        rules.syntax = Some("MF:SX4.0SP2".to_string());
+        rules.syntax = Some("MF:SX-4.0-SP2".to_string());
         rules
     };
     let errors = common::with_rules(rules(None), || translated_together(std::slice::from_ref(&program), Dialect::MicroFocus)).map(|_| ()).unwrap_err();
@@ -2640,7 +2640,7 @@ fn external_files_shared_in_two_ways_hrcdrhcdir1f_hrlhlhdmso01u913() {
 fn two_files_on_one_path_refused_ufi024_hrcdrhcdir1f_hrcdrhcdir36() {
     let made = "OPEN OUTPUT F WRITE RF FROM 'one' CLOSE F OPEN INPUT F OPEN I-O G PERFORM TELL";
     let program = |head: &str, name: &str| one_path_program(head, name, ("'@/there'", "'@/there'"), "", made);
-    let old = |level| cobaltite_semantics::Rules { syntax: Some("MF:OC4.1".into()), ..unix_rules(level) };
+    let old = |level| cobaltite_semantics::Rules { syntax: Some("MF:OC-4.1".into()), ..unix_rules(level) };
     let records = |name: &str, clauses: &str, opens: &str| one_path_program("$SET MS\"2\"", name, ("'@/there'", "'@/there'"), &format!("ORGANIZATION RELATIVE {clauses}"), &format!("OPEN OUTPUT F WRITE RF FROM 'one' CLOSE F {opens} PERFORM TELL"));
     let bare = program("", "PATHJ").replacen("G ASSIGN TO '@/there'  FILE STATUS S", "G ASSIGN TO '@/there'", 1);
     let beside_relative = |source: String| source.replacen("G ASSIGN TO '@/there' ", "G ASSIGN TO '@/there' ORGANIZATION RELATIVE ", 1);
@@ -2695,7 +2695,7 @@ fn change_of_a_deleted_record_ufi028_ufi030_hrlhlhpdfb07_hrlhlhpdf80b() {
         rules
     };
     let old = |level: Option<&str>| {
-        let mut rules = cobaltite_semantics::Rules { syntax: Some("MF:OC4.1".into()), ..unix_rules(Some("UFI024=unguaranteed")) };
+        let mut rules = cobaltite_semantics::Rules { syntax: Some("MF:OC-4.1".into()), ..unix_rules(Some("UFI024=unguaranteed")) };
         level.into_iter().for_each(|level| rules.unspecified.take(level).unwrap());
         rules
     };

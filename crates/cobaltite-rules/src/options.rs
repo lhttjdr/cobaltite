@@ -646,10 +646,10 @@ const MF_LEVELS_16_TO_19: &[(&str, u8)] = &[
 /// before. The list of the directives of 2.3 Update 2 (HRCDRHCDIR0W of VC23U2) has NATIONAL, COMMAND-LINE-LINKAGE and
 /// EBC-COL-SEQ; those of 2.2 Update 2, 2.3 and 2.3 Update 1 (ED22U2, ED23, ED23U1) do not.
 const MF_CAME_WITH: &[(&str, u32, &str, &str)] = &[
-    ("NATIONAL", 18, "2.3U2", CAME_WITH_2_3_UPDATE_2),
-    ("COMMANDLINELINKAGE", 18, "2.3U2", CAME_WITH_2_3_UPDATE_2),
-    ("EBCCOLSEQ", 18, "2.3U2", CAME_WITH_2_3_UPDATE_2),
-    ("CHECKREFMOD", 16, "2.2", CHECKREFMOD_CAME_WITH_2_2),
+    ("NATIONAL", 18, "VC-2.3-U2", CAME_WITH_2_3_UPDATE_2),
+    ("COMMANDLINELINKAGE", 18, "VC-2.3-U2", CAME_WITH_2_3_UPDATE_2),
+    ("EBCCOLSEQ", 18, "VC-2.3-U2", CAME_WITH_2_3_UPDATE_2),
+    ("CHECKREFMOD", 16, "VC-2.2", CHECKREFMOD_CAME_WITH_2_2),
 ];
 
 /// [MF] CHECKREFMOD is in the list of the directives (HRCDRHCDIR0W) of Enterprise Developer 2.2, not in that of 2.1.
@@ -664,7 +664,7 @@ const COMP5_PORTABLE: &str = "which makes COMP-5 items big-endian, as on the mai
 /// has them, by the pages of each Japanese edition (tools/mf-manuals/ja-editions-directives.tsv): the name without hyphens,
 /// the level, the first product without it (refused there and at the later products of that level, and at level 18
 /// alone, which stands for 2.3 Update 2), and why. The later levels do not have it either (MF_LEVELS_16_TO_19, MF_LEVELS).
-const MF_GONE_WITH: &[(&str, u32, &str, &str)] = &[("COMP5BYTEORDER", 18, "2.3", COMP5_BYTE_ORDER_GONE_WITH_2_3)];
+const MF_GONE_WITH: &[(&str, u32, &str, &str)] = &[("COMP5BYTEORDER", 18, "VC-2.3", COMP5_BYTE_ORDER_GONE_WITH_2_3)];
 
 /// [MF] HRCDRHCDIRCD, the page of COMP5-BYTE-ORDER, is in the books of the directives of Enterprise Developer 2.1 to 2.2
 /// Update 2 and in none from 2.3 on (tools/mf-manuals/ja-editions-directives.tsv: absent in 2.3, 2.3 Update 1, 2.3 Update 2
@@ -673,7 +673,7 @@ const COMP5_BYTE_ORDER_GONE_WITH_2_3: &str = "which went with Visual COBOL and E
 
 /// [MF] The products whose page of DBCS gives NODBCS as the default with no platform (see [`Settings::dbcs_level`]), and the
 /// levels which stand for the latest of them, 16 to 19 (2.2, 2.2 Update 1, 2.3 Update 2, 4.0).
-const NODBCS_ON_EVERY_PLATFORM: [&str; 13] = ["2.1", "2.2", "2.2U1", "2.2U2", "2.3", "2.3U1", "2.3U2", "3.0", "4.0", "16", "17", "18", "19"];
+const NODBCS_ON_EVERY_PLATFORM: [&str; 13] = ["VC-2.1", "VC-2.2", "VC-2.2-U1", "VC-2.2-U2", "VC-2.3", "VC-2.3-U1", "VC-2.3-U2", "VC-3.0", "VC-4.0", "LEVEL-16", "LEVEL-17", "LEVEL-18", "LEVEL-19"];
 
 /// [MF] DBSPACE"MIXED", which the page of DBSPACE of Enterprise Developer 2.3 does not have (HRCDRHCDIR2J of ED23: only
 /// DBSPACE and NODBSPACE), and that of 2.3 Update 1 has (HRCDRHCDIR2J of ED23U1), as all later ones.
@@ -688,7 +688,7 @@ pub(crate) fn product_before(rules: &Rules, first: &str) -> bool {
 /// [MF] Whether COPYPATH has no effect for native code: before 2.3 Update 2 its page says that it is for .NET in Visual
 /// Studio and "無効" otherwise (HRCDRHCDIRCQ of 2.1 to 2.3 Update 1). `MF` alone is the latest.
 fn copy_path_without_effect(rules: &Rules) -> bool {
-    rules.mf_level().is_some_and(|level| level < 18) || product_before(rules, "2.3U2")
+    rules.mf_level().is_some_and(|level| level < 18) || product_before(rules, "VC-2.3-U2")
 }
 
 /// [MF] Whether DBSPACE and NODBSPACE may be in any $SET: "$SET: Any" in cyadir of Object COBOL 4.1 (level 10) and
@@ -698,7 +698,7 @@ fn copy_path_without_effect(rules: &Rules) -> bool {
 /// books up to 12 have (see MF_LEVELS). The levels 16 and 17 are 2.2 and 2.2 Update 1; level 18 alone stands for 2.3
 /// Update 2.
 fn dbspace_is_anywhere(rules: &Rules) -> bool {
-    level_of_micro_focus(rules).is_some_and(|l| l <= 17) || product_before(rules, "2.3U1")
+    level_of_micro_focus(rules).is_some_and(|l| l <= 17) || product_before(rules, "VC-2.3-U1")
 }
 
 /// [MF] Whether NOPRESERVECASE is the default: "NOPRESERVECASE (or PRESERVECASE if the DIALECT"ENTCOBOL" compiler
@@ -708,7 +708,7 @@ fn dbspace_is_anywhere(rules: &Rules) -> bool {
 /// directive (MF_LEVELS) and stay as they were. DIALECT"ENTCOBOL", with which the default would be PRESERVECASE, is
 /// refused here in any case, as it sets COBFSTATCONV.
 fn nopreservecase_by_default(rules: &Rules) -> bool {
-    matches!(level_of_micro_focus(rules), Some(16 | 17)) || product_before(rules, "2.3U1")
+    matches!(level_of_micro_focus(rules), Some(16 | 17)) || product_before(rules, "VC-2.3-U1")
 }
 
 /// [MF] Whether NOFASTINIT is the default: "省略値： NOFASTINIT" on the page of FASTINIT (GUID-4ADDAE29) of Enterprise
@@ -723,19 +723,19 @@ fn nofastinit_by_default(rules: &Rules) -> bool {
 
 /// [MF] See [`Settings::repeats_reads`]: HRCDRHCDIR5P has other words from 2.3 Update 1 on. Level 18 alone stands for 2.3 Update 2.
 fn retries_unless_rm(rules: &Rules) -> bool {
-    !(level_of_micro_focus(rules).is_some_and(|l| l <= 17) || product_before(rules, "2.3U1"))
+    !(level_of_micro_focus(rules).is_some_and(|l| l <= 17) || product_before(rules, "VC-2.3-U1"))
 }
 
 /// [MF] See [`Settings::sees_record_locks`]: Server Express 5.0, and the levels after it, 13 on.
 fn sees_record_locks(rules: &Rules) -> bool {
-    level_of_micro_focus(rules).is_none_or(|l| l >= 13) || rules.syntax.as_deref().is_some_and(|s| s.eq_ignore_ascii_case("MF:SX5.0"))
+    level_of_micro_focus(rules).is_none_or(|l| l >= 13) || rules.syntax.as_deref().is_some_and(|s| s.eq_ignore_ascii_case("MF:SX-5.0"))
 }
 
 /// [MF] Whether SOURCE-ENCODING"OEM" is the default: the page of SOURCE-ENCODING (GUID-8D8BB85B) of Enterprise
 /// Developer 2.1, 2.2, 2.2 Update 1, 2.2 Update 2, 2.3 and 2.3 Update 1 gives "OEM", that of 2.3 Update 2 and the later
 /// ones "ANSI". Level 18 alone stands for 2.3 Update 2. The levels before 16 have no such directive (MF_LEVELS).
 fn oem_source_by_default(rules: &Rules) -> bool {
-    matches!(level_of_micro_focus(rules), Some(16 | 17)) || product_before(rules, "2.3U2")
+    matches!(level_of_micro_focus(rules), Some(16 | 17)) || product_before(rules, "VC-2.3-U2")
 }
 
 /// [MF] Whether ARITHMETIC may not be in $SET: "$SET: No" in cyadir of Object COBOL 4.1 (level 10), as in the System Reference
@@ -744,7 +744,7 @@ fn oem_source_by_default(rules: &Rules) -> bool {
 /// its updates, 3.0 and 4.0, "最初の行" from 5.0. The levels 16 and 17 alone stand for 2.2 and 2.2 Update 1; 2.1, of level 16,
 /// came before 2.2. Level 13, of which no page is here, takes what levels 12 and 14 both have.
 fn arithmetic_not_in_set(rules: &Rules) -> bool {
-    level_of_micro_focus(rules).is_some_and(|l| l <= 17) && !(level_of_micro_focus(rules) == Some(16) && product_before(rules, "2.2"))
+    level_of_micro_focus(rules).is_some_and(|l| l <= 17) && !(level_of_micro_focus(rules) == Some(16) && product_before(rules, "VC-2.2"))
 }
 
 /// [MF] The pages where ARITHMETIC may not be in $SET, see [`arithmetic_not_in_set`]. They do not tell what the compiler does
@@ -818,7 +818,7 @@ fn intlevel(given: &Rules, is_long: bool) -> Vec<(&'static str, &'static str)> {
 /// every level of the policy.
 fn checkrefmod_refused(rules: &Rules) -> Effect {
     use crate::unspecified::{registry, Decision};
-    let is_untold = level_of_micro_focus(rules).is_some_and(|l| l < 18 || (l == 18 && product_before(rules, "2.3U1")));
+    let is_untold = level_of_micro_focus(rules).is_some_and(|l| l < 18 || (l == 18 && product_before(rules, "VC-2.3-U1")));
     if is_untold {
         return match registry().decide("UDI008", &rules.unspecified) {
             Decision::Refuse(r) => Effect::Unsettled(r.with(CHECKREFMOD_UNTOLD)),
@@ -870,7 +870,7 @@ const CHECKREFMOD_UNTOLD: &str = "as the page of CHECKREFMOD of 2.3 (GUID-874F9C
 /// parameter ROCKET, which came with 11.0 (Cumulative Changes 12.0, p. 28). Each is
 /// refused at the products of its level before the first one which has it and at all lower levels, whose books do not
 /// have it either (the pages of 2.1 to 2.3, cyadir of Object COBOL 4.1 and Server Express 4.0 SP2). A level alone stands
-/// for its latest product, so `MF:18` has what 2.3 Update 2 has and `MF:19` what 4.0 has. Only what is given is checked,
+/// for its latest product, so `MF:LEVEL-18` has what 2.3 Update 2 has and `MF:LEVEL-19` what 4.0 has. Only what is given is checked,
 /// not what a DIALECT sets (DIALECT"ACU" sets SIGN"ACU").
 fn value_missing_at_level(s: &Setting, rules: &Rules) -> Option<&'static str> {
     let before = |level: u32, first: &str| level_of_micro_focus(rules).is_some_and(|l| l < level) || product_before(rules, first);
@@ -882,26 +882,26 @@ fn value_missing_at_level(s: &Setting, rules: &Rules) -> Option<&'static str> {
         _ => return None,
     };
     match (name.as_str(), argument) {
-        ("NOSOURCETABSTOP", None) if before(18, "2.3U1") => Some(NO_SOURCETABSTOP_CAME_WITH_2_3_UPDATE_1),
+        ("NOSOURCETABSTOP", None) if before(18, "VC-2.3-U1") => Some(NO_SOURCETABSTOP_CAME_WITH_2_3_UPDATE_1),
         // The parameter ROCKET, a new name of MF, came with 11.0, the only product of level 24 before 12.0.
-        ("SIGN" | "DIALECT" | "ARITHMETIC" | "PERFORMTYPE" | "FLAG", Some("ROCKET")) if before(24, "11.0") => Some(ROCKET_CAME_WITH_11_0),
-        ("SIGN", Some(value)) if !matches!(value, "ASCII" | "EBCDIC") && before(18, "2.3U1") => Some(SIGN_CAME_WITH_2_3_UPDATE_1),
-        ("COMP", Some(_)) if before(18, "2.3U2") => Some(COMP_VALUE_CAME_WITH_2_3_UPDATE_2),
-        ("RECMODE", Some("RMCOBOL")) if before(18, "2.3U1") => Some(RMCOBOL_CAME_WITH_2_3_UPDATE_1),
-        ("CHECKDIV", Some("ACOS" | "ISO2002")) if before(19, "4.0") => Some(CHECKDIV_CAME_WITH_4_0),
-        ("SSRANGE", Some("3")) if before(19, "3.0") => Some(SSRANGE_3_FROM_3_0),
-        ("DIALECT", Some("ACU")) if before(18, "2.3U1") => Some(DIALECT_ACU_CAME_WITH_2_3_UPDATE_1),
-        ("NOPRINTEXT", None) if before(18, "2.3U1") => Some(NOPRINT_EXT_CAME_WITH_2_3_UPDATE_1),
+        ("SIGN" | "DIALECT" | "ARITHMETIC" | "PERFORMTYPE" | "FLAG", Some("ROCKET")) if before(24, "VC-11.0") => Some(ROCKET_CAME_WITH_11_0),
+        ("SIGN", Some(value)) if !matches!(value, "ASCII" | "EBCDIC") && before(18, "VC-2.3-U1") => Some(SIGN_CAME_WITH_2_3_UPDATE_1),
+        ("COMP", Some(_)) if before(18, "VC-2.3-U2") => Some(COMP_VALUE_CAME_WITH_2_3_UPDATE_2),
+        ("RECMODE", Some("RMCOBOL")) if before(18, "VC-2.3-U1") => Some(RMCOBOL_CAME_WITH_2_3_UPDATE_1),
+        ("CHECKDIV", Some("ACOS" | "ISO2002")) if before(19, "VC-4.0") => Some(CHECKDIV_CAME_WITH_4_0),
+        ("SSRANGE", Some("3")) if before(19, "VC-3.0") => Some(SSRANGE_3_FROM_3_0),
+        ("DIALECT", Some("ACU")) if before(18, "VC-2.3-U1") => Some(DIALECT_ACU_CAME_WITH_2_3_UPDATE_1),
+        ("NOPRINTEXT", None) if before(18, "VC-2.3-U1") => Some(NOPRINT_EXT_CAME_WITH_2_3_UPDATE_1),
         // `()` is no value here (`Setting::whole`), so only `""`.
-        ("ASSIGNPRINTER", Some("")) if before(18, "2.3U1") => Some(ASSIGN_PRINTER_QUOTES_CAME_WITH_2_3_UPDATE_1),
+        ("ASSIGNPRINTER", Some("")) if before(18, "VC-2.3-U1") => Some(ASSIGN_PRINTER_QUOTES_CAME_WITH_2_3_UPDATE_1),
         // The names of the dialect of COBOL/370 by product (T0401): COB370 for DIALECT in 2.1 to 2.3 Update 2 (HRCDRHCDIRB3), for
         // RECMODE up to 2.3 (HRCDRHCDIR5H) and for PERFORM-TYPE up to 4.0 (HRCDRHCDIR53), from level 12 on (rhcdir5h and rhcdir53
         // of Server Express 4.0 to 5.1 and REUZE Developer 6.0d, T0420); COBOL370 after them.
         ("DIALECT", Some("COB370" | "COB371" | "COB372")) if !level_of_micro_focus(rules).is_some_and(|l| (16..=18).contains(&l)) => Some(COB370_NAME_OF_2X),
-        ("RECMODE", Some("COB370")) if !matches!(level_of_micro_focus(rules), Some(12..=18)) || !before(18, "2.3U1") => Some(RECMODE_COB370_UP_TO_2_3),
-        ("RECMODE", Some("COBOL370")) if before(18, "2.3U1") => Some(RECMODE_COBOL370_CAME_WITH_2_3_UPDATE_1),
+        ("RECMODE", Some("COB370")) if !matches!(level_of_micro_focus(rules), Some(12..=18)) || !before(18, "VC-2.3-U1") => Some(RECMODE_COB370_UP_TO_2_3),
+        ("RECMODE", Some("COBOL370")) if before(18, "VC-2.3-U1") => Some(RECMODE_COBOL370_CAME_WITH_2_3_UPDATE_1),
         ("PERFORMTYPE", Some("COB370")) if !matches!(level_of_micro_focus(rules), Some(12..=19)) => Some(PERFORM_TYPE_COB370_UP_TO_4_0),
-        ("PERFORMTYPE", Some("COBOL370" | "OS390")) if before(20, "5.0") => Some(PERFORM_TYPE_CAME_WITH_5_0),
+        ("PERFORMTYPE", Some("COBOL370" | "OS390")) if before(20, "VC-5.0") => Some(PERFORM_TYPE_CAME_WITH_5_0),
         // Up to level 11 the page of RECMODE gives F, V and OSVS as parameters and describes VSC23 too, under Comments, with the
         // rule of rhcdir5h (cyadir of Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1): VSC23 is taken there. The
         // page of PERFORM-TYPE describes MF, OSVS and RM; the DIALECT tables of the same books set PERFORM-TYPE"VSC2" and "COB370",
@@ -948,8 +948,8 @@ fn value_untold_at_level(s: &Setting, rules: &Rules) -> Option<String> {
     let before = |level: u32, first: &str| level_of_micro_focus(rules).is_some_and(|l| l < level) || product_before(rules, first);
     let [value] = s.whole.as_slice() else { return None };
     let (decision, place) = match (s.name.replace('-', "").as_str(), value.as_str()) {
-        ("SSRANGE", "2") if before(19, "3.0") => (crate::unspecified::registry().decide("UDI073", &rules.unspecified), SSRANGE_2_UNTOLD),
-        ("COMP6", "3") if before(18, "2.2U2") => (crate::unspecified::registry().decide("UDI074", &rules.unspecified), COMP_6_3_UNTOLD),
+        ("SSRANGE", "2") if before(19, "VC-3.0") => (crate::unspecified::registry().decide("UDI073", &rules.unspecified), SSRANGE_2_UNTOLD),
+        ("COMP6", "3") if before(18, "VC-2.2-U2") => (crate::unspecified::registry().decide("UDI074", &rules.unspecified), COMP_6_3_UNTOLD),
         _ => return None,
     };
     decision.noted().err().map(|refusal| refusal.with(place))
@@ -1016,10 +1016,10 @@ fn only_up_to_level_12(name: &str) -> bool {
 
 /// [MF] Net Express 3.0 or 3.1, of whose directives no book was found.
 fn is_net_express_3(rules: &Rules) -> bool {
-    rules.syntax.as_deref().is_some_and(|s| s.eq_ignore_ascii_case("MF:NE3.0") || s.eq_ignore_ascii_case("MF:NE3.1"))
+    rules.syntax.as_deref().is_some_and(|s| s.eq_ignore_ascii_case("MF:NE-3.0") || s.eq_ignore_ascii_case("MF:NE-3.1"))
 }
 
-/// The level of Micro Focus whose syntax the rules have, as `MF:12` (see [`Rules::with_syntax`]);
+/// The level of Micro Focus whose syntax the rules have, as `MF:LEVEL-12` (see [`Rules::with_syntax`]);
 /// `None` without one, which is the last.
 fn level_of_micro_focus(rules: &Rules) -> Option<u32> {
     rules.level_of_micro_focus()
@@ -2270,7 +2270,7 @@ impl Settings {
         self.given_mf_level.is_some_and(|level| level <= 10) && !matches!(self.rules.mf_level(), Some(..=11))
     }
 
-    /// [MF] The class test ALPHABETIC takes no lower-case letters with `--dialect MF:1` and `MF:2`: MF"3" "changes behavior of
+    /// [MF] The class test ALPHABETIC takes no lower-case letters with `--dialect MF:LEVEL-1` and `MF:LEVEL-2`: MF"3" "changes behavior of
     /// ALPHABETIC test to include lower-case ... MF"n", n>3, includes MF"3"" (compatibility-guide-90 of COBOL for UNIX for HP
     /// MPE/iX, level 5). Not with the directive in a later product: there ANS85, the default, "regards lower case as alphabetic"
     /// at every level (cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1, HRCDRHCDIR18).
@@ -2367,7 +2367,7 @@ impl Settings {
         use crate::unspecified::{registry, Decision};
         let version = self.rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")).unwrap_or_default();
         let nodbcs_everywhere = NODBCS_ON_EVERY_PLATFORM.iter().any(|v| v.eq_ignore_ascii_case(version));
-        let label = if version.parse::<u32>().is_ok() { format!("level {version}") } else { version.to_string() };
+        let label = version.strip_prefix("LEVEL-").map_or_else(|| version.to_string(), |level| format!("level {level}"));
         // The point UDI007, with the pages which contradict each other.
         let decided = |why: &str| match registry().decide("UDI007", &self.rules.unspecified) {
             Decision::Accept { value, notice } => Ok((value.parse::<u8>().expect("the values of UDI007 are levels"), Some(notice))),
@@ -2519,8 +2519,8 @@ const PASSES_OVER: &str = "HHBUCHCOMP09 of Enterprise Developer 2.1 to 2.3; 10.2
 pub fn passes_over_rejected_in_cobol_dir(rules: &Rules) -> bool {
     let Some(version) = rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")) else { return false };
     match crate::micro_focus_level(version) {
-        Some(16..=18) => !(version == "18" || crate::micro_focus_product_before("2.3", version)),
-        Some(12) => version.eq_ignore_ascii_case("SX4.0SP2"),
+        Some(16..=18) => !(version == "LEVEL-18" || crate::micro_focus_product_before("VC-2.3", version)),
+        Some(12) => version.eq_ignore_ascii_case("SX-4.0-SP2"),
         _ => false,
     }
 }
@@ -4333,7 +4333,7 @@ const DIALECT_WITHOUT_BOOK_NE_3: &str = "as no book of the directives of Net Exp
 
 /// [MF] The book of what DIALECT"MF" and DIALECT"ANS85" set before level 16 ([`OldDialectBook`]): `Ok(None)` from level
 /// 16 on, `Err` with why they are refused where no page gives their lists. A level alone stands for its latest product
-/// (`MF:11` for Server Express 2.2, `MF:12` for Net Express and Server Express 5.1). Levels 13 to 15 take `Se51`: no book
+/// (`MF:LEVEL-11` for Server Express 2.2, `MF:LEVEL-12` for Net Express and Server Express 5.1). Levels 13 to 15 take `Se51`: no book
 /// of a product of theirs names its level, but the lists of level 12 (5.1) and of level 16 (HRCDRHCDIRB0, B7 of 2.1) are
 /// the same, and so are those of REUZE Developer 6.0d (2009), whose table of reserved words goes up to MF14. Net Express
 /// 4.0 and Server Express 4.0 SP1, of which no list is here, take those of Server Express 4.0 and 5.0 and Net Express 5.0,
@@ -4345,10 +4345,10 @@ fn old_dialect_book(rules: &Rules) -> Result<Option<OldDialectBook>, &'static st
     Ok(Some(match (level, version.as_str()) {
         (16.., _) => return Ok(None),
         (13..=15, _) => Se51,
-        (12, "NE4.0" | "SX4.0SP1" | "SX4.0SP2" | "NE5.0" | "SX5.0") => Se40To50,
+        (12, "NE-4.0" | "SX-4.0-SP1" | "SX-4.0-SP2" | "NE-5.0" | "SX-5.0") => Se40To50,
         (12, _) => Se51,
-        (11, "SX2.0") => Se20,
-        (11, "NE3.0" | "NE3.1") => return Err(DIALECT_WITHOUT_BOOK_NE_3),
+        (11, "SX-2.0") => Se20,
+        (11, "NE-3.0" | "NE-3.1") => return Err(DIALECT_WITHOUT_BOOK_NE_3),
         (11, _) => Se22,
         _ => return Err(DIALECT_CAME_WITH_LEVEL_11),
     }))
@@ -4369,15 +4369,15 @@ fn old_dialect_list(dialect: &str, rules: &Rules) -> Option<Result<&'static str,
 
 /// [MF] The book of the dialects for the product of the rules; `None` where those of 11.0 count: from level 21 on, for `MF`
 /// alone, and before level 16, where DIALECT"MF" and "ANS85" follow [`MF_OLD_DIALECTS`] and the other dialects are refused for what they set. A level alone
-/// stands for its latest product: `MF:16` for 2.2, `MF:18` for 2.3 Update 2, `MF:19` for 4.0.
+/// stands for its latest product: `MF:LEVEL-16` for 2.2, `MF:LEVEL-18` for 2.3 Update 2, `MF:LEVEL-19` for 4.0.
 fn dialect_book(rules: &Rules) -> Option<DialectBook> {
     use DialectBook::*;
     Some(match level_of_micro_focus(rules)? {
         16 => Ed21To22,
         17 => Ed22U1,
-        18 if product_before(rules, "2.3U1") => Ed22U2To23,
+        18 if product_before(rules, "VC-2.3-U1") => Ed22U2To23,
         18 => Ed23U1To23U2,
-        19 if product_before(rules, "4.0") => Ed30,
+        19 if product_before(rules, "VC-4.0") => Ed30,
         19 => Ed40,
         20 => Ed50,
         _ => return None,
@@ -4652,7 +4652,7 @@ pub fn dbspace_by(name: &str, arguments: &[&str], is_given: bool) -> Option<bool
 /// Else that of the release, the point UDI070.
 pub fn mf_alone(version: Option<&str>) -> (u8, bool) {
     let own = version.and_then(crate::micro_focus_level).and_then(|l| u8::try_from(l).ok()).unwrap_or(24);
-    let has_book = !version.is_some_and(|v| v.eq_ignore_ascii_case("NE3.0") || v.eq_ignore_ascii_case("NE3.1"));
+    let has_book = !version.is_some_and(|v| v.eq_ignore_ascii_case("NE-3.0") || v.eq_ignore_ascii_case("NE-3.1"));
     match own {
         10 | 11 if has_book => (10, true),
         _ => (own, false),
@@ -4710,7 +4710,7 @@ pub fn micro_focus_dialect_at(dialect: &str, version: Option<&str>) -> Option<&'
     let of_cyadir = CYADIR_DIALECTS.iter().find(|(d, _)| *d == dialect).filter(|_| matches!(book, OldDialectBook::Se20 | OldDialectBook::Se22));
     match of_cyadir {
         Some((_, list)) => Some(list),
-        None => micro_focus_dialect_of(&dialect, &of("MF:16")),
+        None => micro_focus_dialect_of(&dialect, &of("MF:LEVEL-16")),
     }
 }
 
@@ -5564,7 +5564,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("DIALECT", Some(_)) if level_of_micro_focus(given).is_some_and(|l| l <= 10) => Refused(DIALECT_CAME_WITH_LEVEL_11),
         ("DIALECT", Some(_)) if old_dialect.is_some() => old_dialect.expect("the guard checked it"),
         // DIALECT"RM" came with 2.3 Update 1 (GUID-FFB75D4D); not in Server Express and Net Express (levels 11 to 15).
-        ("DIALECT", Some(dialect)) if dialect.eq_ignore_ascii_case("RM") && (level_of_micro_focus(given).is_some_and(|l| l < 18) || product_before(given, "2.3U1")) => {
+        ("DIALECT", Some(dialect)) if dialect.eq_ignore_ascii_case("RM") && (level_of_micro_focus(given).is_some_and(|l| l < 18) || product_before(given, "VC-2.3-U1")) => {
             Refused(RM_CAME_WITH_2_3_UPDATE_1)
         }
         // DOSVS has no page in 2.1 and 2.2 (level 16).
@@ -5605,7 +5605,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("NODBCS" | "NODBCHECK" | "NODBSPACE" | "DBSPACE", _) if is_plain => Effect::None,
         // DBSPACE"MIXED" too, whose comparisons with SPACE lowering makes `Condition::MixedTexts` of cobaltite-ir (HRCDRHCDIR2J).
         // Not before 2.3 Update 1 (HRCDRHCDIR2J of ED23 and ED23U1).
-        ("DBSPACE", Some("MIXED")) if level_of_micro_focus(given).is_some_and(|l| l < 18) || product_before(given, "2.3U1") => Refused(MIXED_CAME_WITH_2_3_UPDATE_1),
+        ("DBSPACE", Some("MIXED")) if level_of_micro_focus(given).is_some_and(|l| l < 18) || product_before(given, "VC-2.3-U1") => Refused(MIXED_CAME_WITH_2_3_UPDATE_1),
         ("DBSPACE", Some("MIXED")) => Effect::None,
         // XML GENERATE and XML PARSE are those of XMLSS, the default (GUID-958A71F1); COMPAT is refused. PRESERVECASE,
         // the default, keeps the case of the names, and NOPRESERVECASE upper-cases those of XML GENERATE (HRCDRHCDIRC9).
@@ -6120,20 +6120,20 @@ mod tests {
         // Levels 16 to 19 (Enterprise Developer 2.1 to 4.0, Visual COBOL 3.0 and 4.0): P64 sets RTNCODE-SIZE"8" on any
         // platform (HRCDRHCDIR92, HRCDRHCDIR5S of those versions). Up to level 15 the books here give S9(16) COMP or
         // nothing (cyadir of Server Express 2.0, 2.2 SP1 and 4.0 SP2; Object COBOL 4.1, Server Express 1.0).
-        for version in ["MF:16", "MF:18", "MF:19"] {
+        for version in ["MF:LEVEL-16", "MF:LEVEL-18", "MF:LEVEL-19"] {
             for platform in [None, Some(Platform::Windows), Some(Platform::Unix)] {
                 assert_eq!(at(Some(version), platform, "P64"), Some(crate::ReturnCode::Integer18), "{version} {platform:?}");
                 assert_eq!(at(Some(version), platform, "RTNCODE-SIZE\"8\""), Some(crate::ReturnCode::Integer18), "{version}");
             }
         }
-        for version in ["MF:12", "MF:15"] {
+        for version in ["MF:LEVEL-12", "MF:LEVEL-15"] {
             assert_eq!(at(Some(version), Some(Platform::Unix), "P64"), None, "{version}");
             assert!(why(Some(version), Some(Platform::Unix)).contains("S9(16) COMP"), "{version}");
             let (_, refused) = settings_at(Some(version), Some(Platform::Unix), "RTNCODE-SIZE\"8\"");
             assert!(refused.len() == 1 && refused[0].contains("cyadir of Server Express 2.0"), "{version}: {refused:?}");
         }
-        assert_eq!(at(Some("MF:20"), Some(Platform::Windows), "P64"), None);
-        assert_eq!(at(Some("MF:20"), Some(Platform::Unix), "P64"), Some(crate::ReturnCode::Integer18));
+        assert_eq!(at(Some("MF:LEVEL-20"), Some(Platform::Windows), "P64"), None);
+        assert_eq!(at(Some("MF:LEVEL-20"), Some(Platform::Unix), "P64"), Some(crate::ReturnCode::Integer18));
         let (eight, four, two) = (Some(crate::ReturnCode::Integer18), Some(crate::ReturnCode::Integer9), Some(crate::ReturnCode::Binary4));
         assert_eq!(on(Some(Platform::Unix), "P64"), eight);
         assert_eq!(on(Some(Platform::Windows), "P64"), None);
@@ -6182,11 +6182,11 @@ mod tests {
         // HRLHLHPDF40Q) those of 2.2 (compared on 2026-12-18); those of 12.0 are those of 11.0, with "a mainframe
         // dialect or P64 directive" in HRLHLHCLANU945 (reference/micro-focus/visual-cobol-12.0-en).
         let level_of = |syntax: &str| Rules::of(Dialect::MicroFocus).with_syntax(syntax).level_of_micro_focus().and_then(|l| u8::try_from(l).ok());
-        for version in ["MF:2.2U1", "MF:2.2U2", "MF:2.3"] {
+        for version in ["MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:VC-2.3"] {
             assert!(!eight_byte_procedure_pointers("ENTCOBOL", level_of(version)), "{version}");
         }
-        assert!(eight_byte_procedure_pointers("ENTCOBOL", level_of("MF:12.0")));
-        assert_eq!(level_of("MF:12.0"), level_of("MF:11.0"));
+        assert!(eight_byte_procedure_pointers("ENTCOBOL", level_of("MF:VC-12.0")));
+        assert_eq!(level_of("MF:VC-12.0"), level_of("MF:VC-11.0"));
         assert_eq!(micro_focus_dialect_name("rocket"), "MF");
         assert_eq!(micro_focus_dialect_name("entcobol"), "ENTCOBOL");
         // The dialects of the mainframe compilers are all refused for other directives which they set
@@ -6235,14 +6235,14 @@ mod tests {
         }
         assert_eq!(mf("PROTOTYPE\"\"", Place::BeforeAll), ["not supported: the option PROTOTYPE\"\", without a value, which its page does not have (HRCDRHCDIR7K)"]);
         let at = |syntax: &str, value: &str| Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax)).apply(&Line::Set(format!("PROTOTYPE\"{value}\"")), Place::BeforeAll);
-        for syntax in ["MF:2.1", "MF:5.0"] {
+        for syntax in ["MF:VC-2.1", "MF:VC-5.0"] {
             assert_eq!(at(syntax, "STRICT"), [""; 0], "{syntax}");
             for value in ["REQUIRED", "RELAXED OPTIONAL", "RELAXED ERROR"] {
                 let refused = at(syntax, value);
                 assert!(refused.len() == 1 && refused[0].contains("came with Visual COBOL and Enterprise Developer 6.0 (level 21)"), "{syntax} {value}: {refused:?}");
             }
         }
-        assert_eq!(at("MF:6.0", "STRICT REQUIRED SEVERE"), [""; 0]);
+        assert_eq!(at("MF:VC-6.0", "STRICT REQUIRED SEVERE"), [""; 0]);
     }
 
     /// TRUNCINC is "$SET: Initial" (BRiMJM_KwBhc0QKOTiep9A of Visual COBOL 12.0; "$SET: 最初の行" in
@@ -6390,7 +6390,7 @@ mod tests {
         }
         // Up to level 12 COMS85 adds to the communication module (atcomm of Server Express 4.0 SP2).
         // Later levels refuse it by COBCH1895, though the lists of the directives of 2.1 to 4.0 have it.
-        for (syntax, why) in [("MF:12", None), ("MF:1", None), ("MF:13", Some("from level 13 on (COBCH1895)")), ("MF:19", Some("COBCH1895")), ("MF", Some("from level 13 on (COBCH1895)"))] {
+        for (syntax, why) in [("MF:LEVEL-12", None), ("MF:LEVEL-1", None), ("MF:LEVEL-13", Some("from level 13 on (COBCH1895)")), ("MF:LEVEL-19", Some("COBCH1895")), ("MF", Some("from level 13 on (COBCH1895)"))] {
             let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
             rules.syntax = Some(syntax.into());
             let all = Settings::new(rules.into()).apply(&Line::Set("COMS85 NOCOMS85".into()), Place::BeforeAll);
@@ -6539,36 +6539,36 @@ mod tests {
             }
         }
         // At the levels 10 and 11 the last is 10, as 11 needs EARLY-RELEASE (cyadir), but in the list of DIALECT"MF".
-        for syntax in ["MF:OC4.1", "MF:11", "MF:SX2.0", "MF:SX2.2"] {
+        for syntax in ["MF:OC-4.1", "MF:LEVEL-11", "MF:SX-2.0", "MF:SX-2.2"] {
             let expected = "not supported: the option MF\"11\", as it cannot be set unless EARLY-RELEASE has been, which is not supported, and the default is \"10\" (cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1)";
             assert_eq!(applied(syntax, "MF\"11\"").1, [expected], "{syntax}");
         }
-        for syntax in ["MF:NE3.0", "MF:NE3.1"] {
+        for syntax in ["MF:NE-3.0", "MF:NE-3.1"] {
             let expected = "not supported: the option MF\"11\", as it needs EARLY-RELEASE in the books of the other products of level 11 (cyadir of Server Express 1.0 to 2.2 SP1), and no book of the directives of Net Express 3.0 or 3.1 was found which would tell whether it does here";
             assert_eq!(applied(syntax, "MF\"11\"").1, [expected], "{syntax}");
         }
         // The products of level 11 cut no names: their page of MF does not say so (cyadir), and a word may have 31 characters
         // (lrclan). Those of level 12 do (rhcdir4e); those up to level 10 have words of 30 characters at most (lrclan of OC4.1).
         for (syntax, only_30, cuts) in [
-            ("MF:9", true, false), ("MF:3.2", true, false), ("MF:OC4.1", true, false), ("MF:SX2.0", false, false), ("MF:NE3.1", false, false),
-            ("MF:SX2.2", false, false), ("MF:SX5.0", false, true), ("MF:2.1", false, true), ("MF", false, true),
+            ("MF:LEVEL-9", true, false), ("MF:COBOL-3.2", true, false), ("MF:OC-4.1", true, false), ("MF:SX-2.0", false, false), ("MF:NE-3.1", false, false),
+            ("MF:SX-2.2", false, false), ("MF:SX-5.0", false, true), ("MF:VC-2.1", false, true), ("MF", false, true),
         ] {
-            let level = if syntax == "MF:9" { 9 } else { 10 };
+            let level = if syntax == "MF:LEVEL-9" { 9 } else { 10 };
             let settings = applied(syntax, &format!("MF\"{level}\"")).0;
             assert_eq!((settings.allows_only_30_characters(), settings.cuts_data_names()), (only_30, cuts), "{syntax}");
         }
         // Only the products of the levels 1 and 2 have ALPHABETIC without lower case (compatibility-guide-90); with the directive
         // in a later one ANS85 tells it (HRCDRHCDIR18, cyadir).
-        for (syntax, line, upper) in [("MF:1", "", true), ("MF:2", "", true), ("MF:3", "", false), ("MF", "MF\"1\"", false), ("MF:OC4.1", "MF\"2\"", false)] {
+        for (syntax, line, upper) in [("MF:LEVEL-1", "", true), ("MF:LEVEL-2", "", true), ("MF:LEVEL-3", "", false), ("MF", "MF\"1\"", false), ("MF:OC-4.1", "MF\"2\"", false)] {
             assert_eq!(applied(syntax, line).0.alphabetic_is_upper_case(), upper, "{syntax} {line}");
         }
         // DIALECT with MF, MF"11" or NOMF in its list takes the place of a level before it (HRCDRHCDIRB7, HRCDRHCDIRB0, cyadir).
-        for (syntax, dialect) in [("MF", "MF"), ("MF", "ANS85"), ("MF:SX2.0", "MF"), ("MF:SX2.2", "MF"), ("MF:SX5.0", "MF"), ("MF:2.1", "MF")] {
+        for (syntax, dialect) in [("MF", "MF"), ("MF", "ANS85"), ("MF:SX-2.0", "MF"), ("MF:SX-2.2", "MF"), ("MF:SX-5.0", "MF"), ("MF:VC-2.1", "MF")] {
             let (s, out) = applied(syntax, &format!("MF\"9\" DIALECT\"{dialect}\""));
             assert_eq!((out, s.given_mf_level), (Vec::<String>::new(), None), "{syntax} {dialect}");
         }
         // By the release: its own level is the last.
-        for (syntax, own) in [("MF:OC4.1", 10), ("MF:SX2.2", 10), ("MF:SX4.0SP2", 12), ("MF:2.3", 18), ("MF:4.0", 19), ("MF:10.0", 23), ("MF:12.0", 24)] {
+        for (syntax, own) in [("MF:OC-4.1", 10), ("MF:SX-2.2", 10), ("MF:SX-4.0-SP2", 12), ("MF:VC-2.3", 18), ("MF:VC-4.0", 19), ("MF:VC-10.0", 23), ("MF:VC-12.0", 24)] {
             assert_eq!(applied(syntax, &format!("MF\"{own}\"")).1, Vec::<String>::new(), "{syntax}");
             assert_eq!(applied(syntax, &format!("MF\"{}\"", own + 1)).1.len(), 1, "{syntax}");
         }
@@ -6599,8 +6599,8 @@ mod tests {
         for name in ["MF", "MFLEVEL", "LANGLEVEL"] {
             // LANGLEVEL is a directive from 2.1 on only.
             let is_there = |syntax: &str| name != "LANGLEVEL" || Rules::of(Dialect::MicroFocus).with_syntax(syntax).mf_level().is_none_or(|l| l >= 16);
-            assert_eq!(applied("MF:OC4.1", "refuse", name).0.is_empty(), name != "LANGLEVEL", "{name}");
-            for syntax in ["MF:OC4.1", "MF:SX2.0", "MF:SX2.2", "MF:10", "MF:11"].into_iter().filter(|s| is_there(s)) {
+            assert_eq!(applied("MF:OC-4.1", "refuse", name).0.is_empty(), name != "LANGLEVEL", "{name}");
+            for syntax in ["MF:OC-4.1", "MF:SX-2.0", "MF:SX-2.2", "MF:LEVEL-10", "MF:LEVEL-11"].into_iter().filter(|s| is_there(s)) {
                 for before in ["", "MF\"7\" ", "NODBCS NODBSPACE ", "NOMF "] {
                     assert_eq!(applied(syntax, "refuse", &format!("{before}{name}")), (vec![], (Some(10), Some(3), true, false)), "{syntax} {before}{name}");
                 }
@@ -6610,7 +6610,7 @@ mod tests {
                 let (out, (.., no_mf)) = applied("MF", "refuse", &format!("{before}{name}"));
                 assert_eq!((out, no_mf), (vec![], false), "{before}{name}");
             }
-            for (syntax, own) in [("MF", 24), ("MF:NE3.0", 11), ("MF:NE3.1", 11), ("MF:SX4.0SP2", 12), ("MF:14", 14), ("MF:2.3", 18), ("MF:11.0", 24)].into_iter().filter(|(s, _)| is_there(s)) {
+            for (syntax, own) in [("MF", 24), ("MF:NE-3.0", 11), ("MF:NE-3.1", 11), ("MF:SX-4.0-SP2", 12), ("MF:LEVEL-14", 14), ("MF:VC-2.3", 18), ("MF:VC-11.0", 24)].into_iter().filter(|(s, _)| is_there(s)) {
                 for before in ["MF\"9\"", "DBCS\"2\"", "NODBCS", "NODBSPACE"] {
                     let line = format!("{before} {name}");
                     let start = format!("not supported: the option {name}, after a level, DBCS or DBSPACE which it could change, as no page tells what it sets without a level (HRCDRHCDIR4E) (UDI070 unspecified.directives.mf-without-level, unknown: ");
@@ -6630,11 +6630,11 @@ mod tests {
     /// The reading of the source and the settings agree on what MF without a level does to DBSPACE (cyadir, HRCDRHCDIR2J).
     #[test]
     fn micro_focus_without_a_level_dbspace_cyadir_hrcdrhcdir2j() {
-        for (version, level) in [("OC4.1", (10, true)), ("SX2.2", (10, true)), ("11", (10, true)), ("NE3.1", (11, false)), ("SX5.0", (12, false)), ("7", (7, false))] {
+        for (version, level) in [("OC-4.1", (10, true)), ("SX-2.2", (10, true)), ("LEVEL-11", (10, true)), ("NE-3.1", (11, false)), ("SX-5.0", (12, false)), ("LEVEL-7", (7, false))] {
             assert_eq!(mf_alone(Some(version)), level, "{version}");
         }
         assert_eq!(mf_alone(None), (24, false));
-        for syntax in ["MF", "MF:SX2.2", "MF:7", "MF:2.1"] {
+        for syntax in ["MF", "MF:SX-2.2", "MF:LEVEL-7", "MF:VC-2.1"] {
             let version = syntax.strip_prefix("MF:");
             for before in ["", "NODBSPACE", "DBSPACE", "MF\"7\"", "MF\"6\" DBSPACE"] {
                 let mut rules = (*Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
@@ -6655,9 +6655,9 @@ mod tests {
     #[test]
     fn micro_focus_initialize_asks_udi071_udi072_lhpdf90b_lrpdf9() {
         for (syntax, pointers, objects, code) in [
-            ("MF:14", true, false, Some("UDI071")), ("MF:14", false, true, Some("UDI071")), ("MF:13", true, false, Some("UDI071")), ("MF:14", false, false, None),
-            ("MF:SX2.2", false, true, Some("UDI072")), ("MF:OC4.1", true, true, Some("UDI072")), ("MF:NE3.0", false, true, Some("UDI072")), ("MF:SX2.2", true, false, None),
-            ("MF:SX5.0", true, true, None), ("MF:15", true, true, None), ("MF", true, true, None),
+            ("MF:LEVEL-14", true, false, Some("UDI071")), ("MF:LEVEL-14", false, true, Some("UDI071")), ("MF:LEVEL-13", true, false, Some("UDI071")), ("MF:LEVEL-14", false, false, None),
+            ("MF:SX-2.2", false, true, Some("UDI072")), ("MF:OC-4.1", true, true, Some("UDI072")), ("MF:NE-3.0", false, true, Some("UDI072")), ("MF:SX-2.2", true, false, None),
+            ("MF:SX-5.0", true, true, None), ("MF:LEVEL-15", true, true, None), ("MF", true, true, None),
         ] {
             let asked = |level: &str| {
                 let mut rules = (*Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
@@ -6685,9 +6685,9 @@ mod tests {
         for (syntax, line, sets) in [
             ("MF", "", true), ("MF", "MF\"15\"", true), ("MF", "MF\"14\"", false), ("MF", "NOMF", false), ("MF", "DIALECT\"ANS85\"", false),
             ("MF", "MF\"14\" DIALECT\"MF\"", true), ("MF", "MF\"14\" INITPTR", true), ("MF", "INITPTR MF\"14\"", true), ("MF", "NOINITPTR MF\"15\"", false),
-            ("MF:15", "", true), ("MF:15", "MF\"14\"", false), ("MF:2.1", "MF\"14\"", false), ("MF:2.3", "", true),
-            ("MF:14", "", true), ("MF:SX4.0SP2", "MF\"9\"", true), ("MF:NE5.1", "NOMF", true),
-            ("MF:SX2.2", "", false), ("MF:NE3.0", "", false), ("MF:OC4.1", "", false),
+            ("MF:LEVEL-15", "", true), ("MF:LEVEL-15", "MF\"14\"", false), ("MF:VC-2.1", "MF\"14\"", false), ("MF:VC-2.3", "", true),
+            ("MF:LEVEL-14", "", true), ("MF:SX-4.0-SP2", "MF\"9\"", true), ("MF:NE-5.1", "NOMF", true),
+            ("MF:SX-2.2", "", false), ("MF:NE-3.0", "", false), ("MF:OC-4.1", "", false),
         ] {
             let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
             assert_eq!(settings.apply(&Line::Set(line.into()), Place::BeforeAll), Vec::<String>::new(), "{syntax} {line}");
@@ -6774,14 +6774,14 @@ mod tests {
             Settings::new(rules).apply(&Line::Set(line.into()), Place::BeforeAll)
         };
         // DPC-IN-DATA is in the contents from Visual COBOL 6.0 (level 21) on.
-        assert!(at("MF:20", "DPC-IN-DATA\"ALL\"")[0].ends_with("the contents of Visual COBOL and Enterprise Developer 5.0 do not have it"));
-        assert_eq!(at("MF:21", "DPC-IN-DATA\"ALL\""), [""; 0]);
+        assert!(at("MF:LEVEL-20", "DPC-IN-DATA\"ALL\"")[0].ends_with("the contents of Visual COBOL and Enterprise Developer 5.0 do not have it"));
+        assert_eq!(at("MF:LEVEL-21", "DPC-IN-DATA\"ALL\""), [""; 0]);
         assert_eq!(at("MF", "NODPC-IN-DATA"), [""; 0]);
         // INITPTR is in the contents of 5.0 and in the list of the directives of Enterprise Developer 2.1
         // (HRCDRHCDIR0W), but in no book up to level 12, and so not taken to be there for 13 to 15.
-        assert!(at("MF:12", "NOINITPTR")[0].contains("no directive up to level 12"));
-        assert!(at("MF:15", "INITPTR")[0].contains("levels 13 to 15"));
-        for level in ["MF:16", "MF:19", "MF:20"] {
+        assert!(at("MF:LEVEL-12", "NOINITPTR")[0].contains("no directive up to level 12"));
+        assert!(at("MF:LEVEL-15", "INITPTR")[0].contains("levels 13 to 15"));
+        for level in ["MF:LEVEL-16", "MF:LEVEL-19", "MF:LEVEL-20"] {
             assert_eq!(at(level, "NOINITPTR"), [""; 0], "{level}");
         }
         // By the lists of the directives (HRCDRHCDIR0W) and the pages of the directives of each product of levels
@@ -6790,45 +6790,45 @@ mod tests {
         // lists of changes have them too (Cumulative Changes 12.0, pp. 85, 78 and 63); TRUNCALLNAME of the books up
         // to level 12 is in the lists of 2.1 to 2.3, not in those of 3.0 and 4.0.
         for (line, refused, from) in [
-            ("ILPARAMS\"X\"", "MF:16", "MF:17"),
-            ("EOF-1A", "MF:17", "MF:18"),
-            ("DISPSIGN\"ALL\"", "MF:18", "MF:19"),
-            ("ILSMARTTRIM", "MF:18", "MF:19"),
+            ("ILPARAMS\"X\"", "MF:LEVEL-16", "MF:LEVEL-17"),
+            ("EOF-1A", "MF:LEVEL-17", "MF:LEVEL-18"),
+            ("DISPSIGN\"ALL\"", "MF:LEVEL-18", "MF:LEVEL-19"),
+            ("ILSMARTTRIM", "MF:LEVEL-18", "MF:LEVEL-19"),
         ] {
-            assert!(at(refused, line)[0].contains(&format!("no directive of level {}", &refused[3..])), "{line}: {:?}", at(refused, line));
+            assert!(at(refused, line)[0].contains(&format!("no directive of level {}", &refused["MF:LEVEL-".len()..])), "{line}: {:?}", at(refused, line));
             assert_eq!(at(from, line), at("MF", line), "{line}");
         }
         // ACU is in no book up to level 12, and so not taken to be there for 13 to 15, though 2.1 has it.
-        assert!(at("MF:15", "ACU")[0].contains("levels 13 to 15"));
-        assert_eq!(at("MF:16", "ACU"), at("MF", "ACU"));
-        assert_eq!(at("MF:18", "TRUNCALLNAME\"6\""), [""; 0]);
-        assert!(at("MF:19", "TRUNCALLNAME\"6\"")[0].contains("of level 19: the lists of the directives (HRCDRHCDIR0W) of Visual COBOL"));
+        assert!(at("MF:LEVEL-15", "ACU")[0].contains("levels 13 to 15"));
+        assert_eq!(at("MF:LEVEL-16", "ACU"), at("MF", "ACU"));
+        assert_eq!(at("MF:LEVEL-18", "TRUNCALLNAME\"6\""), [""; 0]);
+        assert!(at("MF:LEVEL-19", "TRUNCALLNAME\"6\"")[0].contains("of level 19: the lists of the directives (HRCDRHCDIR0W) of Visual COBOL"));
         // NATIONAL, which allows numbers and edited items with USAGE NATIONAL, came with 2.3 Update 2, of level 18
         // (Cumulative Changes 12.0, p. 72), with COMMAND-LINE-LINKAGE and EBC-COL-SEQ: known there, although the list
         // of 2.3 does not have them, and from there answered as at the last level (where national items are refused,
         // whatever it says). The products of level 18 before 2.3 Update 2 do not have them (HRCDRHCDIR0W of ED22U2,
         // ED23 and ED23U1; that of VC23U2 has them); level 18 alone stands for 2.3 Update 2.
         for line in ["NATIONAL\"2\"", "COMMAND-LINE-LINKAGE", "EBC-COL-SEQ"] {
-            for level in ["MF:12", "MF:17", "MF:2.2U2", "MF:2.3", "MF:2.3U1"] {
+            for level in ["MF:LEVEL-12", "MF:LEVEL-17", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:VC-2.3-U1"] {
                 assert!(at(level, line)[0].contains("2.3 Update 2"), "{line} {level}");
             }
-            for level in ["MF:18", "MF:2.3U2", "MF:19", "MF:20"] {
+            for level in ["MF:LEVEL-18", "MF:VC-2.3-U2", "MF:LEVEL-19", "MF:LEVEL-20"] {
                 assert_eq!(at(level, line), at("MF", line), "{line} {level}");
             }
         }
         // NOTRUNC is in all of them; MF is an older name of LANGLEVEL, which HRCDRHCDIR4E still allows.
-        for level in ["MF:10", "MF:15", "MF:22"] {
+        for level in ["MF:LEVEL-10", "MF:LEVEL-15", "MF:LEVEL-22"] {
             assert_eq!(at(level, "NOTRUNC"), [""; 0], "{level}");
         }
         assert!(!MF_LEVELS.iter().any(|(name, _)| matches!(*name, "MF" | "MFLEVEL" | "TRUNC")));
         // Up to level 10 there is no DIALECT (cyadir of Object COBOL 4.1); before level 16 MF and ANS85 set the lists of the
         // books of their products (T0420, see micro_focus_dialects_before_16_rhcdirb7_rhcdirb0).
-        for level in ["MF:10", "MF:OC4.1", "MF:3.2", "MF:5"] {
+        for level in ["MF:LEVEL-10", "MF:OC-4.1", "MF:COBOL-3.2", "MF:LEVEL-5"] {
             for line in ["DIALECT\"MF\"", "DIALECT\"ANS85\"", "DIALECT\"OSVS\""] {
                 assert_eq!(at(level, line), [format!("not supported: the option {line}, {DIALECT_CAME_WITH_LEVEL_11}")], "{line} {level}");
             }
         }
-        for level in ["MF:12", "MF:SX4.0SP2", "MF:15"] {
+        for level in ["MF:LEVEL-12", "MF:SX-4.0-SP2", "MF:LEVEL-15"] {
             assert_eq!(at(level, "DIALECT\"MF\""), [""; 0], "{level}");
         }
     }
@@ -6848,14 +6848,14 @@ mod tests {
                     TARGET\"486\" TRICKLECHECK EXTINDEX NOEXTINDEX TRUNCALLNAME\"8\" NOTRUNCALLNAME NOBADSIGNS NOHOSTSIGNS NOCALLADIS \
                     NOCALLMAP NOCALLMCS NOCONVERTPTR NORDEFPTR NOOLDFILEIO NOEXPANDDATA NOOBJLITE NOISO2000 NOOLDSTRSUB NOSYSIN \
                     NOEARLYRELEASE";
-        assert_eq!(at("MF:12", none), [""; 0]);
+        assert_eq!(at("MF:LEVEL-12", none), [""; 0]);
         let set_at = |level: &str, line: &str| {
             let mut s = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(level));
             assert_eq!(s.apply(&Line::Set(line.into()), Place::BeforeAll), [""; 0], "{line}");
             s
         };
-        assert!(set_at("MF:12", "EXTINDEX").external_indexes && !set_at("MF:12", "EXTINDEX NOEXTINDEX").external_indexes);
-        assert_eq!(set_at("MF:12", "TRUNCALLNAME\"6\"").call_names_cut, Some(6));
+        assert!(set_at("MF:LEVEL-12", "EXTINDEX").external_indexes && !set_at("MF:LEVEL-12", "EXTINDEX NOEXTINDEX").external_indexes);
+        assert_eq!(set_at("MF:LEVEL-12", "TRUNCALLNAME\"6\"").call_names_cut, Some(6));
         for (line, why) in [
             ("ANALYZE", "does not let it be in $SET (cyadir of Object COBOL 4.1)"),
             ("NOCICS-CPY", "BLL cells of CICS"),
@@ -6884,7 +6884,7 @@ mod tests {
             ("EARLY-RELEASE", "which syntax it adds"),
             ("TRUNCALLNAME\"0\"", ""),
         ] {
-            let all = at("MF:12", line);
+            let all = at("MF:LEVEL-12", line);
             assert!(all.len() == 1 && all[0].contains(why), "{line}: {all:?}");
         }
         // At the last level each of them is refused as the pages of Visual COBOL 11.0 do not have it, but COMS85.
@@ -6924,7 +6924,7 @@ mod tests {
             Settings::new(rules).apply(&Line::Set(line.into()), Place::BeforeAll)
         };
         for line in lines {
-            assert_eq!(at("MF:OC4.1", line), [""; 0], "{line}");
+            assert_eq!(at("MF:OC-4.1", line), [""; 0], "{line}");
             let all = at("MF", line);
             let refused = line.split(' ').filter(|w| !w.to_ascii_uppercase().starts_with("LOCALCOUNT")).count();
             assert!(all.len() == refused && all.iter().all(|m| m.contains("none of the 430 pages")), "{line}: {all:?}");
@@ -6987,50 +6987,50 @@ mod tests {
             Settings::new(rules).apply(&Line::Set(line.into()), Place::BeforeAll)
         };
         for line in [r#"FLAG"VSC2" FLAGCD"S""#, r#"FLAGCD"e" FLAG"OSVS""#, r#"FLAGAS"S" FLAGCD FLAG"VSC2""#, r#"FLAG"VSC2" FLAGCD FLAGAS"E""#] {
-            let all = at("MF:12", line);
+            let all = at("MF:LEVEL-12", line);
             assert!(all.len() == 1 && all[0].ends_with("does not list which settings conflict with a dialect"), "{line}: {all:?}");
         }
         for line in [r#"FLAG"VSC2" FLAGCD"W""#, r#"FLAG"VSC2" FLAGCD"I""#, r#"FLAG"VSC2" FLAGCD"#, r#"FLAGCD"S""#, r#"FLAGCD"S" NOFLAGCD FLAG"VSC2""#, r#"FLAG"VSC2" FLAGCD FLAGAS"W""#] {
-            assert_eq!(at("MF:10", line), [""; 0], "{line}");
+            assert_eq!(at("MF:LEVEL-10", line), [""; 0], "{line}");
         }
-        assert_eq!(at("MF:12", r#"FLAGCD"X""#), ["not supported: the option FLAGCD\"X\""]);
+        assert_eq!(at("MF:LEVEL-12", r#"FLAGCD"X""#), ["not supported: the option FLAGCD\"X\""]);
         // The list of the directives of Enterprise Developer 2.1 and 2.2 (HRCDRHCDIR0W) has it, and those of 2.2
         // Update 1 to 4.0 do not; 13 to 15 are taken to have it, as 12 and 16 have it.
-        for level in ["MF:13", "MF:16"] {
+        for level in ["MF:LEVEL-13", "MF:LEVEL-16"] {
             assert_eq!(at(level, "FLAGCD"), [""; 0], "{level}");
         }
-        for level in ["MF:17", "MF:19"] {
-            assert!(at(level, "FLAGCD")[0].contains(&format!("no directive of level {}", &level[3..])), "{level}");
+        for level in ["MF:LEVEL-17", "MF:LEVEL-19"] {
+            assert!(at(level, "FLAGCD")[0].contains(&format!("no directive of level {}", &level["MF:LEVEL-".len()..])), "{level}");
         }
-        assert!(at("MF:22", "NOFLAGCD")[0].contains("no directive of level 22"));
-        for level in ["MF", "MF:24"] {
+        assert!(at("MF:LEVEL-22", "NOFLAGCD")[0].contains("no directive of level 22"));
+        for level in ["MF", "MF:LEVEL-24"] {
             assert!(at(level, "NOFLAGCD")[0].contains("430 pages"), "{level}");
         }
-        assert_eq!(Rules::of(Dialect::MicroFocus).with_syntax("MF:12").syntax.as_deref(), Some("MF:12"));
+        assert_eq!(Rules::of(Dialect::MicroFocus).with_syntax("MF:LEVEL-12").syntax.as_deref(), Some("MF:LEVEL-12"));
         assert_eq!(Rules::of(Dialect::MicroFocus).with_syntax("IBM:6.2").syntax.as_deref(), Some("MF"));
         assert_eq!(Rules::of(Dialect::MicroFocus).with_syntax("MF").syntax.as_deref(), Some("MF"));
         // Products are their levels (HRCDRHCDIR4E of 2.2 Update 2 and 11.0; the highest level of
         // their tables of reserved words), for the directives as for the communication module.
         let level = |syntax: &str| Rules::of(Dialect::MicroFocus).with_syntax(syntax).level_of_micro_focus();
-        assert_eq!(level("MF:NE4.0"), Some(12));
-        assert_eq!(level("MF:SX2.2"), Some(11));
-        assert_eq!(level("MF:2.2U1"), Some(17));
+        assert_eq!(level("MF:NE-4.0"), Some(12));
+        assert_eq!(level("MF:SX-2.2"), Some(11));
+        assert_eq!(level("MF:VC-2.2-U1"), Some(17));
         // 2.3 Update 1 and 2 add no level (HRCDRHCDIR4E of ED23U1 and VC23U2 end at 18, as that of ED23). Among the
         // products of one level, the parents in releases/MF.toml tell which came before; a level alone is none.
-        for version in ["MF:2.3", "MF:2.3U1", "MF:2.3U2", "MF:2.3u1"] {
+        for version in ["MF:VC-2.3", "MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:vc-2.3-u1"] {
             assert_eq!(level(version), Some(18), "{version}");
         }
-        assert!(crate::micro_focus_product_before("2.3", "2.3U1") && crate::micro_focus_product_before("2.2U2", "2.3U2"));
-        assert!(!crate::micro_focus_product_before("2.3U1", "2.3U1") && !crate::micro_focus_product_before("2.3U2", "2.3U1"));
-        assert!(!crate::micro_focus_product_before("18", "2.3U2") && !crate::micro_focus_product_before("2.2U1", "2.3U1"));
-        assert_eq!(level("MF:9.0"), Some(22));
-        assert_eq!(level("MF:11.0"), Some(24));
+        assert!(crate::micro_focus_product_before("VC-2.3", "VC-2.3-U1") && crate::micro_focus_product_before("VC-2.2-U2", "VC-2.3-U2"));
+        assert!(!crate::micro_focus_product_before("VC-2.3-U1", "VC-2.3-U1") && !crate::micro_focus_product_before("VC-2.3-U2", "VC-2.3-U1"));
+        assert!(!crate::micro_focus_product_before("LEVEL-18", "VC-2.3-U2") && !crate::micro_focus_product_before("VC-2.2-U1", "VC-2.3-U1"));
+        assert_eq!(level("MF:VC-9.0"), Some(22));
+        assert_eq!(level("MF:VC-11.0"), Some(24));
         // 12.0 adds no level: its default is LANGLEVEL"24" ("24: Visual COBOL and Enterprise Developer 11.0 or
         // later", the page of LANGLEVEL of 12.0, ~E4ZeWhLTSvyOkPcN7EanA).
-        assert_eq!(level("MF:12.0"), Some(24));
-        assert!(Rules::of(Dialect::MicroFocus).with_syntax("MF:NE5.1").mf_has_communication());
-        assert!(!Rules::of(Dialect::MicroFocus).with_syntax("MF:2.1").mf_has_communication());
-        assert_eq!(at("MF:NE4.0", "FLAGCD"), at("MF:12", "FLAGCD"));
+        assert_eq!(level("MF:VC-12.0"), Some(24));
+        assert!(Rules::of(Dialect::MicroFocus).with_syntax("MF:NE-5.1").mf_has_communication());
+        assert!(!Rules::of(Dialect::MicroFocus).with_syntax("MF:VC-2.1").mf_has_communication());
+        assert_eq!(at("MF:NE-4.0", "FLAGCD"), at("MF:LEVEL-12", "FLAGCD"));
     }
 
     /// DBSPACE"MIXED" sets DBSPACE and its rules for SPACE; DBSPACE and NODBSPACE, the other forms of the directive,
@@ -7074,8 +7074,8 @@ mod tests {
             let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
             settings.apply(&Line::Set(line.into()), place)
         };
-        let u1 = ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:3.0", "MF:4.0", "MF"];
-        let before_u1 = ["MF:2.3", "MF:2.2U2", "MF:2.2U1", "MF:2.1", "MF:17", "MF:16"];
+        let u1 = ["MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:LEVEL-18", "MF:VC-3.0", "MF:VC-4.0", "MF"];
+        let before_u1 = ["MF:VC-2.3", "MF:VC-2.2-U2", "MF:VC-2.2-U1", "MF:VC-2.1", "MF:LEVEL-17", "MF:LEVEL-16"];
         for (line, page) in [
             ("NO-SOURCETABSTOP", "HRCDRHCDIRCE"),
             ("SIGN\"MF\"", "HRCDRHCDIR61"),
@@ -7107,50 +7107,50 @@ mod tests {
             }
         }
         // The levels up to 12 have SIGN too, with ASCII and EBCDIC only (cyadir of Object COBOL 4.1 and Server Express 4.0 SP2).
-        for syntax in ["MF:12", "MF:SX4.0SP2", "MF:OC4.1"] {
+        for syntax in ["MF:LEVEL-12", "MF:SX-4.0-SP2", "MF:OC-4.1"] {
             assert!(refused(syntax, "SIGN\"LEADING\"", Place::BeforeAll)[0].contains("came with Visual COBOL and Enterprise Developer 2.3 Update 1"), "{syntax}");
         }
         for syntax in before_u1.iter().chain(&u1) {
             assert_eq!(refused(syntax, "SIGN\"ASCII\" SIGN\"EBCDIC\" SOURCETABSTOP\"4\" PRINT-EXT\"PRN\" RECMODE\"F\"", Place::BeforeAll), Vec::<String>::new(), "{syntax}");
         }
         // COMP"opt" from 2.3 Update 2; COMP and NOCOMP are on the page of 2.3.
-        for syntax in ["MF:2.3U1", "MF:2.3", "MF:2.1", "MF:17", "MF:12"] {
+        for syntax in ["MF:VC-2.3-U1", "MF:VC-2.3", "MF:VC-2.1", "MF:LEVEL-17", "MF:LEVEL-12"] {
             for line in ["COMP\"BINARY\"", "COMP\"DISPLAY\"", "COMP\"PACKED\"", "COMP\"UNPACKED\""] {
                 let all = refused(syntax, line, Place::BeforeAll);
                 assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {line}, which came with Visual COBOL and Enterprise Developer 2.3 Update 2: the page of COMP of 2.3 and 2.3 Update 1 (HRCDRHCDIR1Z")), "{line} {syntax}: {all:?}");
             }
             assert_eq!(refused(syntax, "COMP NOCOMP", Place::BeforeAll), Vec::<String>::new(), "{syntax}");
         }
-        for syntax in ["MF:2.3U2", "MF:18", "MF:4.0", "MF"] {
+        for syntax in ["MF:VC-2.3-U2", "MF:LEVEL-18", "MF:VC-4.0", "MF"] {
             assert_eq!(refused(syntax, "COMP\"PACKED\"", Place::BeforeAll), Vec::<String>::new(), "{syntax}");
             assert_eq!(refused(syntax, "COMP\"UNPACKED\"", Place::BeforeAll), Vec::<String>::new(), "{syntax}");
         }
         // CHECKDIV"ACOS" and "ISO2002" from 4.0; 3.0 is of the same level 19, which alone stands for 4.0.
-        for syntax in ["MF:3.0", "MF:2.3U2", "MF:2.3", "MF:18", "MF:16", "MF:12"] {
+        for syntax in ["MF:VC-3.0", "MF:VC-2.3-U2", "MF:VC-2.3", "MF:LEVEL-18", "MF:LEVEL-16", "MF:LEVEL-12"] {
             for line in ["CHECKDIV\"ACOS\"", "CHECKDIV\"ISO2002\""] {
                 let all = refused(syntax, line, Place::BeforeAll);
                 assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {line}, which came with Visual COBOL and Enterprise Developer 4.0: the page of CHECKDIV of 2.3 to 3.0 (HRCDRHCDIR1U")), "{line} {syntax}: {all:?}");
             }
             assert_eq!(refused(syntax, "CHECKDIV\"OSVS\"", Place::BeforeAll), Vec::<String>::new(), "{syntax}");
         }
-        for syntax in ["MF:4.0", "MF:19", "MF:5.0", "MF"] {
+        for syntax in ["MF:VC-4.0", "MF:LEVEL-19", "MF:VC-5.0", "MF"] {
             assert_eq!(refused(syntax, "CHECKDIV\"ACOS\" CHECKDIV\"ISO2002\"", Place::BeforeAll), Vec::<String>::new(), "{syntax}");
         }
         // The parameter ROCKET, the name of MF from 11.0 ("What was new in 11.0", p. 28 of the Cumulative Changes of
         // 12.0), is refused before 11.0, also at 2.3 where SIGN has only ASCII and EBCDIC (HRCDRHCDIR61).
         let rocket = "which came with Visual COBOL and Enterprise Developer 11.0, which renamed the parameter MF to ROCKET (\"What was new in 11.0\", p. 28 of the Cumulative Changes";
         for line in ["SIGN\"ROCKET\"", "DIALECT\"ROCKET\"", "ARITHMETIC\"ROCKET\"", "PERFORM-TYPE\"ROCKET\"", "FLAG\"ROCKET\""] {
-            for syntax in ["MF:10.0", "MF:23", "MF:5.0", "MF:4.0", "MF:2.3U1", "MF:2.3", "MF:16"] {
+            for syntax in ["MF:VC-10.0", "MF:LEVEL-23", "MF:VC-5.0", "MF:VC-4.0", "MF:VC-2.3-U1", "MF:VC-2.3", "MF:LEVEL-16"] {
                 for place in [Place::Outside, Place::BeforeAll] {
                     let all = refused(syntax, line, place);
                     assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {line}, {rocket}")), "{line} {syntax}: {all:?}");
                 }
             }
-            for syntax in ["MF:11.0", "MF:12.0", "MF:24", "MF"] {
+            for syntax in ["MF:VC-11.0", "MF:VC-12.0", "MF:LEVEL-24", "MF"] {
                 assert_eq!(refused(syntax, line, Place::BeforeAll), Vec::<String>::new(), "{line} {syntax}");
             }
         }
-        for syntax in ["MF:10.0", "MF:2.3U1"] {
+        for syntax in ["MF:VC-10.0", "MF:VC-2.3-U1"] {
             assert_eq!(refused(syntax, "SIGN\"MF\" DIALECT\"MF\" ARITHMETIC\"MF\" PERFORM-TYPE\"MF\" FLAG\"MF\"", Place::BeforeAll), Vec::<String>::new(), "{syntax}");
         }
     }
@@ -7175,22 +7175,22 @@ mod tests {
             settings
         };
         let books = [
-            ("MF:2.1", DialectBook::Ed21To22),
-            ("MF:16", DialectBook::Ed21To22),
-            ("MF:2.2U1", DialectBook::Ed22U1),
-            ("MF:2.2U2", DialectBook::Ed22U2To23),
-            ("MF:2.3", DialectBook::Ed22U2To23),
-            ("MF:2.3U1", DialectBook::Ed23U1To23U2),
-            ("MF:18", DialectBook::Ed23U1To23U2),
-            ("MF:3.0", DialectBook::Ed30),
-            ("MF:4.0", DialectBook::Ed40),
-            ("MF:19", DialectBook::Ed40),
-            ("MF:5.0", DialectBook::Ed50),
+            ("MF:VC-2.1", DialectBook::Ed21To22),
+            ("MF:LEVEL-16", DialectBook::Ed21To22),
+            ("MF:VC-2.2-U1", DialectBook::Ed22U1),
+            ("MF:VC-2.2-U2", DialectBook::Ed22U2To23),
+            ("MF:VC-2.3", DialectBook::Ed22U2To23),
+            ("MF:VC-2.3-U1", DialectBook::Ed23U1To23U2),
+            ("MF:LEVEL-18", DialectBook::Ed23U1To23U2),
+            ("MF:VC-3.0", DialectBook::Ed30),
+            ("MF:VC-4.0", DialectBook::Ed40),
+            ("MF:LEVEL-19", DialectBook::Ed40),
+            ("MF:VC-5.0", DialectBook::Ed50),
         ];
         for (syntax, book) in books {
             assert_eq!(dialect_book(&rules(syntax)), Some(book), "{syntax}");
         }
-        for syntax in ["MF:6.0", "MF:10.0", "MF:24", "MF", "MF:12", "MF:15"] {
+        for syntax in ["MF:VC-6.0", "MF:VC-10.0", "MF:LEVEL-24", "MF", "MF:LEVEL-12", "MF:LEVEL-15"] {
             assert_eq!(dialect_book(&rules(syntax)), None, "{syntax}");
         }
         // Each change names known dialects, and each item it removes is in the list of 11.0 but FCDCAT, which that list
@@ -7207,7 +7207,7 @@ mod tests {
             }
         }
         let list = |dialect: &str, syntax: &str| micro_focus_dialect_of(dialect, &rules(syntax)).unwrap().split_whitespace().map(String::from).collect::<Vec<_>>();
-        for syntax in ["MF:2.1", "MF:2.2U1", "MF:2.3", "MF:2.3U2", "MF:18"] {
+        for syntax in ["MF:VC-2.1", "MF:VC-2.2-U1", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:LEVEL-18"] {
             let mf = list("MF", syntax);
             assert!(mf.contains(&"ALIGN\"8\"".into()) && !mf.iter().any(|i| i.contains("FASTINIT")) && mf.contains(&"NOEXTINDEX".into()), "{syntax}: {mf:?}");
             // The position of the item which takes another's place stays.
@@ -7215,42 +7215,42 @@ mod tests {
             assert!(list("ANS85", syntax).contains(&"COMS85".into()) && !list("ANS85", syntax).iter().any(|i| i.starts_with("TRUNCCALLNAME")), "{syntax}");
             assert!(list("COBOL370", syntax).contains(&"RECMODE\"COB370\"".into()) && list("COBOL370", syntax).contains(&"HOSTNUMMOVE\"2\"".into()), "{syntax}");
         }
-        assert!(list("MF", "MF:2.1").contains(&"COMP5BYTEORDER\"NATIVE\"".into()) && !list("MF", "MF:2.2U2").iter().any(|i| i.starts_with("COMP5BYTEORDER")));
-        assert!(list("ENTCOBOL", "MF:2.3").contains(&"NONSYMBOL\"NATIONAL\"".into()) && list("ENTCOBOL", "MF:2.3U1").contains(&"TRUNCCALLNAME\"8\"".into()));
-        assert!(list("ANS85", "MF:3.0").contains(&"TRUNCCALLNAME\"8\"".into()) && list("ANS85", "MF:4.0").contains(&"COMS85".into()) && !list("ANS85", "MF:5.0").contains(&"COMS85".into()));
-        assert!(list("MF", "MF:3.0").contains(&"FASTINIT".into()) && list("MF", "MF:5.0").contains(&"NOFLAGCD".into()) && !list("MF", "MF").contains(&"NOFLAGCD".into()));
-        assert_eq!(micro_focus_dialect_of("MF", &rules("MF:12")), micro_focus_dialect("MF"));
+        assert!(list("MF", "MF:VC-2.1").contains(&"COMP5BYTEORDER\"NATIVE\"".into()) && !list("MF", "MF:VC-2.2-U2").iter().any(|i| i.starts_with("COMP5BYTEORDER")));
+        assert!(list("ENTCOBOL", "MF:VC-2.3").contains(&"NONSYMBOL\"NATIONAL\"".into()) && list("ENTCOBOL", "MF:VC-2.3-U1").contains(&"TRUNCCALLNAME\"8\"".into()));
+        assert!(list("ANS85", "MF:VC-3.0").contains(&"TRUNCCALLNAME\"8\"".into()) && list("ANS85", "MF:VC-4.0").contains(&"COMS85".into()) && !list("ANS85", "MF:VC-5.0").contains(&"COMS85".into()));
+        assert!(list("MF", "MF:VC-3.0").contains(&"FASTINIT".into()) && list("MF", "MF:VC-5.0").contains(&"NOFLAGCD".into()) && !list("MF", "MF").contains(&"NOFLAGCD".into()));
+        assert_eq!(micro_focus_dialect_of("MF", &rules("MF:LEVEL-12")), micro_focus_dialect("MF"));
 
         // FASTINIT: DIALECT"MF" leaves it as it is in 2.1 to 2.3 Update 2, and sets it from 3.0 on.
-        for syntax in ["MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:2.3U1", "MF:2.3U2", "MF:16", "MF:17", "MF:18"] {
+        for syntax in ["MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:LEVEL-16", "MF:LEVEL-17", "MF:LEVEL-18"] {
             assert!(!taken(syntax, "NOFASTINIT DIALECT\"MF\"").fast_init && taken(syntax, "FASTINIT DIALECT\"MF\"").fast_init, "{syntax}");
             // DIALECT"MF" sets the defaults again; COMP5-BYTE-ORDER"NATIVE" of 2.1 to 2.2 Update 1 is the default.
             assert!(taken(syntax, "DIALECT\"MF\"").does_same(&Settings::new(rules(syntax))), "{syntax}");
         }
-        for syntax in ["MF:3.0", "MF:4.0", "MF:5.0", "MF:6.0", "MF"] {
+        for syntax in ["MF:VC-3.0", "MF:VC-4.0", "MF:VC-5.0", "MF:VC-6.0", "MF"] {
             assert!(taken(syntax, "NOFASTINIT DIALECT\"MF\"").fast_init, "{syntax}");
         }
         // ANS85 sets COMS85 up to 4.0, which the compilers of these levels do not support (COBCH1895).
         let coms85 = "not supported: the option DIALECT\"ANS85\", as it sets COMS85: not supported: the option COMS85, as the compiler does not support the communication module from level 13 on (COBCH1895)";
-        for syntax in ["MF:2.1", "MF:2.2U1", "MF:2.3", "MF:2.3U2", "MF:18", "MF:3.0", "MF:4.0", "MF:19"] {
+        for syntax in ["MF:VC-2.1", "MF:VC-2.2-U1", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:LEVEL-18", "MF:VC-3.0", "MF:VC-4.0", "MF:LEVEL-19"] {
             assert_eq!(refused(syntax, "DIALECT\"ANS85\""), [coms85], "{syntax}");
         }
-        for syntax in ["MF:5.0", "MF:20", "MF"] {
+        for syntax in ["MF:VC-5.0", "MF:LEVEL-20", "MF"] {
             assert_eq!(taken(syntax, "DIALECT\"ANS85\"").call_names_cut, Some(8), "{syntax}");
         }
         // DOSVS has no page in 2.1 and 2.2; from 2.2 Update 1 on it is refused as it sets NOANS85, as at 11.0.
         let dosvs = format!("not supported: the option DIALECT\"DOSVS\", {DOSVS_WITHOUT_PAGE}");
-        for syntax in ["MF:2.1", "MF:2.2", "MF:16"] {
+        for syntax in ["MF:VC-2.1", "MF:VC-2.2", "MF:LEVEL-16"] {
             assert_eq!(refused(syntax, "DIALECT\"DOSVS\""), [dosvs.clone()], "{syntax}");
             assert_eq!(applied(syntax, "DIALECT\"DOSVS\"", Place::Outside).1, [dosvs.clone()], "{syntax}");
         }
-        for syntax in ["MF:2.2U1", "MF:2.3", "MF:3.0"] {
+        for syntax in ["MF:VC-2.2-U1", "MF:VC-2.3", "MF:VC-3.0"] {
             assert_eq!(refused(syntax, "DIALECT\"DOSVS\""), refused("MF", "DIALECT\"DOSVS\""), "{syntax}");
         }
         // COB370 to COB372, the names on their page in 2.1 to 2.3 Update 2, and COBOL370 to COBOL372, those of the list of
         // DIALECT there, give the same list, which is refused by either name as it sets COBFSTATCONV.
         let cobfstatconv = |line: &str| format!("not supported: the option {line}, as it sets COBFSTATCONV: not supported: the option COBFSTATCONV, as the module which the environment variable COBFSTATCONV names is not called");
-        for syntax in ["MF:2.1", "MF:2.2U1", "MF:2.3", "MF:2.3U2", "MF:16", "MF:17", "MF:18"] {
+        for syntax in ["MF:VC-2.1", "MF:VC-2.2-U1", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:LEVEL-16", "MF:LEVEL-17", "MF:LEVEL-18"] {
             for (old, new) in [("COB370", "COBOL370"), ("COB371", "COBOL371"), ("COB372", "COBOL372")] {
                 for line in [format!("DIALECT\"{old}\""), format!("DIALECT\"{new}\"")] {
                     assert_eq!(refused(syntax, &line), [cobfstatconv(&line)], "{syntax}");
@@ -7258,7 +7258,7 @@ mod tests {
                 assert_eq!(cob370_of_2x(&old.to_lowercase()), Some(new));
             }
         }
-        for syntax in ["MF:3.0", "MF:19", "MF:5.0", "MF", "MF:12"] {
+        for syntax in ["MF:VC-3.0", "MF:LEVEL-19", "MF:VC-5.0", "MF", "MF:LEVEL-12"] {
             for old in ["COB370", "COB371", "COB372"] {
                 for place in [Place::BeforeAll, Place::Outside] {
                     let line = format!("DIALECT\"{old}\"");
@@ -7271,48 +7271,48 @@ mod tests {
         // Express 4.0 SP2 and 5.1, REUZE Developer 6.0d; levels 13 to 15 as 12 and 16), up to level 11 neither (F, V and OSVS in
         // cyadir of Object COBOL 4.1, Server Express 2.0 and 2.2 SP1; T0420).
         let records = |s: &Settings| s.rules.run.record_lengths.clone();
-        for syntax in ["MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:16", "MF:17", "MF:12", "MF:SX4.0SP2", "MF:13", "MF:15"] {
+        for syntax in ["MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:LEVEL-16", "MF:LEVEL-17", "MF:LEVEL-12", "MF:SX-4.0-SP2", "MF:LEVEL-13", "MF:LEVEL-15"] {
             assert_eq!(records(&taken(syntax, "RECMODE\"COB370\"")), records(&taken("MF", "RECMODE\"COBOL370\"")), "{syntax}");
             for place in [Place::BeforeAll, Place::Outside] {
                 let all = applied(syntax, "RECMODE\"COBOL370\"", place).1;
                 assert_eq!(all, [format!("not supported: the option RECMODE\"COBOL370\", {RECMODE_COBOL370_CAME_WITH_2_3_UPDATE_1}")], "{syntax}");
             }
         }
-        for syntax in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:3.0", "MF", "MF:11", "MF:SX2.2", "MF:10"] {
+        for syntax in ["MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:LEVEL-18", "MF:VC-3.0", "MF", "MF:LEVEL-11", "MF:SX-2.2", "MF:LEVEL-10"] {
             for place in [Place::BeforeAll, Place::Outside] {
                 assert_eq!(applied(syntax, "RECMODE\"COB370\"", place).1, [format!("not supported: the option RECMODE\"COB370\", {RECMODE_COB370_UP_TO_2_3}")], "{syntax}");
             }
         }
-        assert_eq!(refused("MF:12", "RECMODE\"COBOL370\""), [format!("not supported: the option RECMODE\"COBOL370\", {RECMODE_COBOL370_CAME_WITH_2_3_UPDATE_1}")]);
+        assert_eq!(refused("MF:LEVEL-12", "RECMODE\"COBOL370\""), [format!("not supported: the option RECMODE\"COBOL370\", {RECMODE_COBOL370_CAME_WITH_2_3_UPDATE_1}")]);
         // PERFORM-TYPE: COB370 up to 4.0, COBOL370 and OS390 from 5.0 (HRCDRHCDIR53).
         for line in ["PERFORM-TYPE\"COBOL370\"", "PERFORM-TYPE\"OS390\""] {
-            assert_eq!(refused("MF:12", line), [format!("not supported: the option {line}, {PERFORM_TYPE_CAME_WITH_5_0}")]);
+            assert_eq!(refused("MF:LEVEL-12", line), [format!("not supported: the option {line}, {PERFORM_TYPE_CAME_WITH_5_0}")]);
         }
-        for syntax in ["MF:2.1", "MF:2.3", "MF:2.3U2", "MF:18", "MF:3.0", "MF:4.0", "MF:19", "MF:12", "MF:SX4.0SP2", "MF:13", "MF:15"] {
+        for syntax in ["MF:VC-2.1", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:LEVEL-18", "MF:VC-3.0", "MF:VC-4.0", "MF:LEVEL-19", "MF:LEVEL-12", "MF:SX-4.0-SP2", "MF:LEVEL-13", "MF:LEVEL-15"] {
             assert_eq!(taken(syntax, "PERFORM-TYPE\"COB370\"").perform_depth, taken("MF", "PERFORM-TYPE\"COBOL370\"").perform_depth, "{syntax}");
             for line in ["PERFORM-TYPE\"COBOL370\"", "PERFORM-TYPE\"OS390\""] {
                 assert_eq!(refused(syntax, line), [format!("not supported: the option {line}, {PERFORM_TYPE_CAME_WITH_5_0}")], "{syntax}");
             }
         }
-        for syntax in ["MF:5.0", "MF:20", "MF", "MF:11", "MF:SX2.0", "MF:OC4.1"] {
+        for syntax in ["MF:VC-5.0", "MF:LEVEL-20", "MF", "MF:LEVEL-11", "MF:SX-2.0", "MF:OC-4.1"] {
             for place in [Place::BeforeAll, Place::Outside] {
                 assert_eq!(applied(syntax, "PERFORM-TYPE\"COB370\"", place).1, [format!("not supported: the option PERFORM-TYPE\"COB370\", {PERFORM_TYPE_COB370_UP_TO_4_0}")], "{syntax}");
             }
         }
-        for syntax in ["MF:5.0", "MF"] {
+        for syntax in ["MF:VC-5.0", "MF"] {
             taken(syntax, "PERFORM-TYPE\"COBOL370\" PERFORM-TYPE\"OS390\"");
         }
         // COMP5-BYTE-ORDER is a directive of 2.1 to 2.2 Update 2 (HRCDRHCDIRCD), NATIVE its default; gone from 2.3 on.
-        for syntax in ["MF:2.1", "MF:2.2U1", "MF:2.2U2", "MF:16", "MF:17"] {
+        for syntax in ["MF:VC-2.1", "MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:LEVEL-16", "MF:LEVEL-17"] {
             assert!(taken(syntax, "COMP5-BYTE-ORDER\"NATIVE\"").does_same(&Settings::new(rules(syntax))), "{syntax}");
             assert_eq!(refused(syntax, "COMP5-BYTE-ORDER\"PORTABLE\""), [format!("not supported: the option COMP5-BYTE-ORDER\"PORTABLE\", {COMP5_PORTABLE}")], "{syntax}");
         }
-        for syntax in ["MF:2.3", "MF:2.3U1", "MF:2.3U2", "MF:18"] {
+        for syntax in ["MF:VC-2.3", "MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:LEVEL-18"] {
             for line in ["COMP5-BYTE-ORDER\"NATIVE\"", "COMP5-BYTE-ORDER\"PORTABLE\""] {
                 assert_eq!(refused(syntax, line), [format!("not supported: the option {line}, {COMP5_BYTE_ORDER_GONE_WITH_2_3}")], "{syntax}");
             }
         }
-        for syntax in ["MF:19", "MF", "MF:12"] {
+        for syntax in ["MF:LEVEL-19", "MF", "MF:LEVEL-12"] {
             let all = refused(syntax, "COMP5-BYTE-ORDER\"NATIVE\"");
             assert!(all.len() == 1 && all[0].starts_with("not supported: the option COMP5-BYTE-ORDER\"NATIVE\", "), "{syntax}: {all:?}");
         }
@@ -7346,37 +7346,37 @@ mod tests {
 
         // The book of each product and level; a level alone stands for its latest product.
         let books = [
-            ("MF:SX2.0", Se20),
-            ("MF:SX2.2", Se22),
-            ("MF:11", Se22),
-            ("MF:NE4.0", Se40To50),
-            ("MF:SX4.0SP1", Se40To50),
-            ("MF:SX4.0SP2", Se40To50),
-            ("MF:NE5.0", Se40To50),
-            ("MF:SX5.0", Se40To50),
-            ("MF:NE5.1", Se51),
-            ("MF:12", Se51),
-            ("MF:13", Se51),
-            ("MF:14", Se51),
-            ("MF:15", Se51),
+            ("MF:SX-2.0", Se20),
+            ("MF:SX-2.2", Se22),
+            ("MF:LEVEL-11", Se22),
+            ("MF:NE-4.0", Se40To50),
+            ("MF:SX-4.0-SP1", Se40To50),
+            ("MF:SX-4.0-SP2", Se40To50),
+            ("MF:NE-5.0", Se40To50),
+            ("MF:SX-5.0", Se40To50),
+            ("MF:NE-5.1", Se51),
+            ("MF:LEVEL-12", Se51),
+            ("MF:LEVEL-13", Se51),
+            ("MF:LEVEL-14", Se51),
+            ("MF:LEVEL-15", Se51),
         ];
         for (syntax, book) in books {
             assert_eq!(old_dialect_book(&rules(syntax)), Ok(Some(book)), "{syntax}");
         }
-        for syntax in ["MF:16", "MF:2.1", "MF:18", "MF:5.0", "MF"] {
+        for syntax in ["MF:LEVEL-16", "MF:VC-2.1", "MF:LEVEL-18", "MF:VC-5.0", "MF"] {
             assert_eq!(old_dialect_book(&rules(syntax)), Ok(None), "{syntax}");
         }
-        for syntax in ["MF:NE3.0", "MF:NE3.1"] {
+        for syntax in ["MF:NE-3.0", "MF:NE-3.1"] {
             assert_eq!(old_dialect_book(&rules(syntax)), Err(DIALECT_WITHOUT_BOOK_NE_3), "{syntax}");
         }
-        for syntax in ["MF:OC4.1", "MF:3.2", "MF:10", "MF:1"] {
+        for syntax in ["MF:OC-4.1", "MF:COBOL-3.2", "MF:LEVEL-10", "MF:LEVEL-1"] {
             assert_eq!(old_dialect_book(&rules(syntax)), Err(DIALECT_CAME_WITH_LEVEL_11), "{syntax}");
         }
 
         // The lists against each other: 5.1 is 2.1 word for word (HRCDRHCDIRB7, B0); 4.0 to 5.0 have NOAMODE and lack
         // COMP5-BYTE-ORDER"NATIVE" and DPC-IN-SUBSCRIPT; Server Express 2.0 has NOAMODE, and NESTCALL in ANS85, besides 2.2 SP1.
         for dialect in ["MF", "ANS85"] {
-            assert_eq!(sorted(old(Se51, dialect)), sorted(micro_focus_dialect_of(dialect, &rules("MF:2.1")).unwrap()), "{dialect}");
+            assert_eq!(sorted(old(Se51, dialect)), sorted(micro_focus_dialect_of(dialect, &rules("MF:VC-2.1")).unwrap()), "{dialect}");
         }
         assert_eq!(differ(old(Se40To50, "MF"), old(Se51, "MF")), (vec!["NOAMODE".to_string()], vec!["COMP5BYTEORDER\"NATIVE\"".to_string()]));
         assert_eq!(differ(old(Se40To50, "ANS85"), old(Se51, "ANS85")), (vec!["NOAMODE".to_string()], vec!["DPCINSUBSCRIPT".to_string()]));
@@ -7386,7 +7386,7 @@ mod tests {
         assert_eq!((settings(old(Se51, "MF")).unwrap().len(), settings(old(Se51, "ANS85")).unwrap().len()), (104, 80));
 
         // Levels 12 to 15: DIALECT"MF" sets the defaults again, as at level 16; it has no FASTINIT.
-        for syntax in ["MF:12", "MF:NE5.1", "MF:SX4.0SP2", "MF:SX5.0", "MF:NE4.0", "MF:13", "MF:15"] {
+        for syntax in ["MF:LEVEL-12", "MF:NE-5.1", "MF:SX-4.0-SP2", "MF:SX-5.0", "MF:NE-4.0", "MF:LEVEL-13", "MF:LEVEL-15"] {
             let (settings, out) = applied(syntax, "DIALECT\"MF\"");
             assert_eq!(out, Vec::<String>::new(), "{syntax}");
             assert!(settings.does_same(&Settings::new(rules(syntax))), "{syntax}");
@@ -7394,20 +7394,20 @@ mod tests {
         }
         // DIALECT"ANS85": taken at level 12, which has the communication module with COMS85 (atcomm of Server Express 4.0 SP2);
         // refused from level 13 on, as it sets COMS85 (COBCH1895).
-        for syntax in ["MF:12", "MF:SX4.0SP2", "MF:SX5.0"] {
+        for syntax in ["MF:LEVEL-12", "MF:SX-4.0-SP2", "MF:SX-5.0"] {
             let (settings, out) = applied(syntax, "DIALECT\"ANS85\"");
             assert_eq!(out, Vec::<String>::new(), "{syntax}");
             assert_eq!(settings.mf_dialect, "ANS85", "{syntax}");
         }
         let coms85 = "not supported: the option DIALECT\"ANS85\", as it sets COMS85: not supported: the option COMS85, as the compiler does not support the communication module from level 13 on (COBCH1895)";
-        for syntax in ["MF:13", "MF:15"] {
+        for syntax in ["MF:LEVEL-13", "MF:LEVEL-15"] {
             assert_eq!(applied(syntax, "DIALECT\"ANS85\"").1, [coms85], "{syntax}");
         }
         // Level 11 (cyadir of Server Express 2.0 and 2.2 SP1): with DIALECT"MF" programs do the same as without it. NOAPOST in
         // its list is QUOTE, which is there too, so an APOST before it is undone and one after it counts. By itself NOAPOST is
         // no directive: the page of APOST has no NO form. MF"11" in the list is not the default, MF"10", but changes nothing
         // here (see `apply_in_source`). DIALECT"ANS85" is refused for CURRENT-DATE"MMDDYYYY".
-        for syntax in ["MF:11", "MF:SX2.2", "MF:SX2.0"] {
+        for syntax in ["MF:LEVEL-11", "MF:SX-2.2", "MF:SX-2.0"] {
             for line in ["DIALECT\"MF\"", "APOST DIALECT\"MF\""] {
                 let (settings, out) = applied(syntax, line);
                 assert_eq!(out, Vec::<String>::new(), "{syntax}: {line}");
@@ -7424,26 +7424,26 @@ mod tests {
                 "{syntax}"
             );
         }
-        for syntax in ["MF:NE3.0", "MF:NE3.1"] {
+        for syntax in ["MF:NE-3.0", "MF:NE-3.1"] {
             for line in ["DIALECT\"MF\"", "DIALECT\"ANS85\""] {
                 assert_eq!(applied(syntax, line).1, [format!("not supported: the option {line}, {DIALECT_WITHOUT_BOOK_NE_3}")], "{syntax}");
             }
         }
         // Up to level 10 no DIALECT at all, from outside the source too.
-        for syntax in ["MF:10", "MF:OC4.1"] {
+        for syntax in ["MF:LEVEL-10", "MF:OC-4.1"] {
             let mut settings = Settings::new(rules(syntax));
             let out = settings.apply(&Line::Set("DIALECT\"ANS85\"".into()), Place::Outside);
             assert_eq!(out, [format!("not supported: the option DIALECT\"ANS85\", {DIALECT_CAME_WITH_LEVEL_11}")], "{syntax}");
         }
         // The other dialects stay refused there for what they set.
-        for syntax in ["MF:11", "MF:12", "MF:15"] {
+        for syntax in ["MF:LEVEL-11", "MF:LEVEL-12", "MF:LEVEL-15"] {
             assert!(applied(syntax, "DIALECT\"OSVS\"").1[0].starts_with("not supported: the option DIALECT\"OSVS\", as it sets "), "{syntax}");
         }
 
         // RECMODE and PERFORM-TYPE: the values of the mainframe dialects came with level 12 (rhcdir5h, rhcdir53 of Server
         // Express 4.0); up to level 11 the pages have F, V and OSVS, and MF, OSVS and RM. RECMODE"VSC23" is described there too,
         // under Comments of the RECMODE page of cyadir (Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1, 2.2 SP1): taken.
-        for syntax in ["MF:11", "MF:SX2.2", "MF:10", "MF:OC4.1"] {
+        for syntax in ["MF:LEVEL-11", "MF:SX-2.2", "MF:LEVEL-10", "MF:OC-4.1"] {
             for value in ["ENTCOBOL", "MVS", "OS390", "VSC21", "VSC24"] {
                 let line = format!("RECMODE\"{value}\"");
                 assert_eq!(applied(syntax, &line).1, [format!("not supported: the option {line}, {RECMODE_CAME_WITH_LEVEL_12}")], "{syntax}");
@@ -7456,7 +7456,7 @@ mod tests {
                 assert_eq!(applied(syntax, line).1, Vec::<String>::new(), "{syntax} {line}");
             }
         }
-        for syntax in ["MF:12", "MF:SX4.0SP2", "MF:15"] {
+        for syntax in ["MF:LEVEL-12", "MF:SX-4.0-SP2", "MF:LEVEL-15"] {
             for line in ["RECMODE\"ENTCOBOL\"", "RECMODE\"VSC24\"", "PERFORM-TYPE\"ENTCOBOL\"", "PERFORM-TYPE\"VSC2\""] {
                 assert_eq!(applied(syntax, line).1, Vec::<String>::new(), "{syntax} {line}");
             }
@@ -7479,12 +7479,12 @@ mod tests {
             ("SIGN\"LEADING\"", "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of SIGN of 2.3 (HRCDRHCDIR61"),
             ("SIGN\"ROCKET\"", "which came with Visual COBOL and Enterprise Developer 11.0"),
         ] {
-            let (refused, passed) = at("MF:2.3", text);
+            let (refused, passed) = at("MF:VC-2.3", text);
             assert!(refused.len() == 1 && refused[0].starts_with(&format!("not supported: the option {text}, {why}")), "{text}: {refused:?}");
             assert!(passed.is_empty(), "{text}: {passed:?}");
         }
         // A directive which 2.3 does not have is passed over there, as before.
-        let (refused, passed) = at("MF:2.3", "EBC-COL-SEQ");
+        let (refused, passed) = at("MF:VC-2.3", "EBC-COL-SEQ");
         assert!(refused.is_empty() && passed.len() == 1 && passed[0].contains("is passed over"), "{refused:?} {passed:?}");
     }
 
@@ -7502,7 +7502,7 @@ mod tests {
             let refused = settings.apply(&Line::Set(line.into()), place);
             (refused, settings.dbcs_space)
         };
-        for syntax in ["MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:16", "MF:17", "MF:OC4.1", "MF:SX2.2", "MF:SX4.0SP2", "MF:10", "MF:12", "MF:14"] {
+        for syntax in ["MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:LEVEL-16", "MF:LEVEL-17", "MF:OC-4.1", "MF:SX-2.2", "MF:SX-4.0-SP2", "MF:LEVEL-10", "MF:LEVEL-12", "MF:LEVEL-14"] {
             // Between programs it is taken for the programs after it.
             assert_eq!(at(syntax, "NODBSPACE", Place::BetweenPrograms), (vec![], false), "{syntax}");
             assert_eq!(at(syntax, "NODBSPACE DBSPACE", Place::BetweenPrograms), (vec![], true), "{syntax}");
@@ -7515,12 +7515,12 @@ mod tests {
             format!("not supported: the option {text}, which is not before the first line of COBOL code (HRCDRHCDIR2J: \"$SET: {word}\", Initial, HRCDRHCDIR0X)")
         };
         for (syntax, word) in [
-            ("MF:2.3U1", "初期"),
-            ("MF:2.3U2", "初期"),
-            ("MF:18", "初期"),
-            ("MF:3.0", "初期"),
-            ("MF:4.0", "初期"),
-            ("MF:5.0", "最初の行"),
+            ("MF:VC-2.3-U1", "初期"),
+            ("MF:VC-2.3-U2", "初期"),
+            ("MF:LEVEL-18", "初期"),
+            ("MF:VC-3.0", "初期"),
+            ("MF:VC-4.0", "初期"),
+            ("MF:VC-5.0", "最初の行"),
             ("MF", "最初の行"),
         ] {
             for place in [Place::BetweenPrograms, Place::InProgram] {
@@ -7556,7 +7556,7 @@ mod tests {
             }
             Settings::new(Arc::new(rules)).apply(&Line::Set("CHECKREFMOD".into()), Place::BeforeAll)
         };
-        for syntax in ["MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:16", "MF:17"] {
+        for syntax in ["MF:VC-2.2", "MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:LEVEL-16", "MF:LEVEL-17"] {
             for (levels, then) in [
                 (&[][..], "the manuals (searched: GUID-874F9C72 of Enterprise Developer 2.3"),
                 (&["UDI008=unguaranteed"], "unguaranteed was asked, but no choice is recorded"),
@@ -7570,8 +7570,8 @@ mod tests {
             assert_eq!(at(syntax, "NOCHECKREFMOD"), [""; 0], "{syntax}");
         }
         for (syntaxes, why) in [
-            (&["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:3.0", "MF:4.0", "MF:19", "MF:5.0", "MF:20"][..], managed),
-            (&["MF:6.0", "MF:21", "MF:10.0", "MF:11.0", "MF"][..], jvm),
+            (&["MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:LEVEL-18", "MF:VC-3.0", "MF:VC-4.0", "MF:LEVEL-19", "MF:VC-5.0", "MF:LEVEL-20"][..], managed),
+            (&["MF:VC-6.0", "MF:LEVEL-21", "MF:VC-10.0", "MF:VC-11.0", "MF"][..], jvm),
         ] {
             for syntax in syntaxes {
                 assert_eq!(at(syntax, "CHECKREFMOD"), [format!("not supported: the option CHECKREFMOD, {why}")], "{syntax}");
@@ -7580,7 +7580,7 @@ mod tests {
         }
         // HRCDRHCDIR0W of Enterprise Developer 2.1 does not list it; that of 2.2 does.
         let came = "which came with Visual COBOL and Enterprise Developer 2.2: the list of the directives of Enterprise Developer 2.1 (HRCDRHCDIR0W) does not have it, nor do the books of the levels before 16";
-        for syntax in ["MF:2.1", "MF:12", "MF:15"] {
+        for syntax in ["MF:VC-2.1", "MF:LEVEL-12", "MF:LEVEL-15"] {
             for text in ["CHECKREFMOD", "NOCHECKREFMOD"] {
                 assert_eq!(at(syntax, text), [format!("not supported: the option {text}, {came}")], "{syntax} {text}");
             }
@@ -7599,26 +7599,26 @@ mod tests {
             let s = of(syntax);
             (s.preserves_case, s.fast_init, s.source_encoding)
         };
-        for syntax in ["MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:16", "MF:17"] {
+        for syntax in ["MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:LEVEL-16", "MF:LEVEL-17"] {
             assert_eq!(defaults(syntax), (false, false, Encoding::Oem), "{syntax}");
         }
-        assert_eq!(defaults("MF:2.3U1"), (true, false, Encoding::Oem));
-        for syntax in ["MF:2.3U2", "MF:18"] {
+        assert_eq!(defaults("MF:VC-2.3-U1"), (true, false, Encoding::Oem));
+        for syntax in ["MF:VC-2.3-U2", "MF:LEVEL-18"] {
             assert_eq!(defaults(syntax), (true, false, Encoding::Ansi), "{syntax}");
         }
-        for syntax in ["MF:3.0", "MF:19", "MF:5.0", "MF:11.0", "MF:12.0", "MF"] {
+        for syntax in ["MF:VC-3.0", "MF:LEVEL-19", "MF:VC-5.0", "MF:VC-11.0", "MF:VC-12.0", "MF"] {
             assert_eq!(defaults(syntax), (true, true, Encoding::Ansi), "{syntax}");
         }
         // Before level 16 there is no FASTINIT, PRESERVECASE nor SOURCE-ENCODING (MF_LEVELS): INITIALIZE as the Language
         // Reference has it, and the others as they were.
-        for syntax in ["MF:12", "MF:15", "MF:SX4.0SP2", "MF:OC4.1"] {
+        for syntax in ["MF:LEVEL-12", "MF:LEVEL-15", "MF:SX-4.0-SP2", "MF:OC-4.1"] {
             assert_eq!(defaults(syntax), (true, false, Encoding::Ansi), "{syntax}");
         }
         // The other dialects are not touched.
         assert!(Settings::new(Rules::of(Dialect::Ibm)).preserves_case);
         // PRESERVECASE given is taken. DIALECT"ENTCOBOL", with which the default would be PRESERVECASE, is refused for
         // COBFSTATCONV, which it sets, so that case does not arise.
-        for syntax in ["MF:2.3", "MF:2.1", "MF:16"] {
+        for syntax in ["MF:VC-2.3", "MF:VC-2.1", "MF:LEVEL-16"] {
             let mut settings = of(syntax);
             assert_eq!(settings.apply(&Line::Set("PRESERVECASE".into()), Place::BeforeAll), [""; 0], "{syntax}");
             assert!(settings.preserves_case, "{syntax}");
@@ -7632,8 +7632,8 @@ mod tests {
             assert_eq!(settings.apply(&Line::Set(text.into()), Place::Outside), [""; 0]);
             settings.source_encoding
         };
-        assert_eq!(outside("MF:2.3", "SOURCE-ENCODING\"ANSI\""), Encoding::Ansi);
-        assert_eq!(outside("MF:2.3U2", "SOURCE-ENCODING\"OEM\""), Encoding::Oem);
+        assert_eq!(outside("MF:VC-2.3", "SOURCE-ENCODING\"ANSI\""), Encoding::Ansi);
+        assert_eq!(outside("MF:VC-2.3-U2", "SOURCE-ENCODING\"OEM\""), Encoding::Oem);
     }
 
     /// ARITHMETIC: "$SET: No" in cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1, rhcdir1a of REUZE Developer 6.0d
@@ -7655,7 +7655,7 @@ mod tests {
         let why = |text: &str| format!("not supported: the option {text}, in the source, as {page}, and it changes how arithmetic expressions are evaluated: give it outside the source, as with --directives");
         let warning = format!("the directive ARITHMETIC\"MF\" in the source is taken here, but {page}");
         let (osvs, mf) = ("ARITHMETIC\"OSVS\"", "ARITHMETIC\"MF\"");
-        for syntax in ["MF:3.2", "MF:OC4.1", "MF:10", "MF:SX2.0", "MF:SX2.2", "MF:11", "MF:NE4.0", "MF:SX4.0SP2", "MF:SX5.0", "MF:NE5.1", "MF:12", "MF:13", "MF:14", "MF:15", "MF:2.2", "MF:2.2U1", "MF:16", "MF:17"] {
+        for syntax in ["MF:COBOL-3.2", "MF:OC-4.1", "MF:LEVEL-10", "MF:SX-2.0", "MF:SX-2.2", "MF:LEVEL-11", "MF:NE-4.0", "MF:SX-4.0-SP2", "MF:SX-5.0", "MF:NE-5.1", "MF:LEVEL-12", "MF:LEVEL-13", "MF:LEVEL-14", "MF:LEVEL-15", "MF:VC-2.2", "MF:VC-2.2-U1", "MF:LEVEL-16", "MF:LEVEL-17"] {
             for place in [Place::BeforeAll, Place::BetweenPrograms, Place::InProgram] {
                 assert_eq!(after(syntax, "", osvs, place), ((vec![why(osvs)], vec![]), true), "{syntax} {place:?}");
                 assert_eq!(after(syntax, "", "ARITHMETIC(VSC2)", place), ((vec![why("ARITHMETIC(VSC2)")], vec![]), true), "{syntax} {place:?}");
@@ -7667,10 +7667,10 @@ mod tests {
             assert_eq!(after(syntax, "", "ARITHMETIC\"X\"", Place::BeforeAll), ((vec!["not supported: the option ARITHMETIC\"X\"".to_string()], vec![]), true), "{syntax}");
             assert_eq!(after(syntax, "", osvs, Place::Outside), ((vec![], vec![]), false), "{syntax}");
         }
-        for syntax in ["MF:2.2", "MF:2.2U1", "MF:16", "MF:17"] {
+        for syntax in ["MF:VC-2.2", "MF:VC-2.2-U1", "MF:LEVEL-16", "MF:LEVEL-17"] {
             assert_eq!(after(syntax, "", "DIALECT\"MF\"", Place::BeforeAll), ((vec![], vec![]), true), "{syntax}");
         }
-        for syntax in ["MF:2.1", "MF:2.2U2", "MF:2.3", "MF:2.3U2", "MF:18", "MF"] {
+        for syntax in ["MF:VC-2.1", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:LEVEL-18", "MF"] {
             assert_eq!(after(syntax, "", osvs, Place::BeforeAll), ((vec![], vec![]), false), "{syntax}");
             assert_eq!(after(syntax, "", mf, Place::BeforeAll), ((vec![], vec![]), true), "{syntax}");
         }
@@ -7698,7 +7698,7 @@ mod tests {
         let short = |one: u64| [None, None, Some(one), None, None, None];
         let long = [Some(9), Some(8), Some(1), Some(16), Some(16), Some(16)];
         let long_words = [Some(16), Some(8), Some(2), Some(16), Some(16), Some(16)];
-        for syntax in ["MF:SX2.2", "MF:SX4.0SP2", "MF:SX5.0", "MF:NE5.1", "MF:2.1", "MF:2.2", "MF:2.2U1"] {
+        for syntax in ["MF:SX-2.2", "MF:SX-4.0-SP2", "MF:SX-5.0", "MF:NE-5.1", "MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U1"] {
             for (text, expected) in [
                 ("", short(1)),
                 ("INTLEVEL\"4\"", long),
@@ -7717,14 +7717,14 @@ mod tests {
                 assert_eq!((refused, sizes(&storage)), (Vec::<String>::new(), expected), "{syntax} {text}");
             }
         }
-        for syntax in ["MF:2.2U2", "MF:2.3", "MF:2.3U2", "MF:3.0", "MF:11.0", "MF"] {
+        for syntax in ["MF:VC-2.2-U2", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:VC-3.0", "MF:VC-11.0", "MF"] {
             for (text, expected) in [("", long), ("INTLEVEL\"2\"", long), ("INTLEVEL\"4\"", long), ("IBMCOMP", long_words), ("IBMCOMP NOIBMCOMP", long)] {
                 let (refused, storage) = run(syntax, text, Place::BeforeAll);
                 assert_eq!((refused, sizes(&storage)), (Vec::<String>::new(), expected), "{syntax} {text}");
             }
         }
         // P64 sets INTLEVEL"5" "at once", also in $SET, where it may be.
-        for syntax in ["MF:SX4.0SP2", "MF:2.1", "MF:2.2", "MF:2.2U1"] {
+        for syntax in ["MF:SX-4.0-SP2", "MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U1"] {
             for place in [Place::Outside, Place::BeforeAll] {
                 for (text, expected) in [("P64", long), ("IBMCOMP P64", long_words), ("COBOL370 P64", long), ("P64 INTLEVEL\"2\"", short(1))] {
                     let (refused, storage) = run(syntax, text, place);
@@ -7746,7 +7746,7 @@ mod tests {
         };
         let none = Vec::<String>::new;
         let page = "its page does not let it be in $SET (HRCDRHCDIR3T of Enterprise Developer 2.1 to 2.2 Update 1, cyadir of Server Express 1.0 to 5.1)";
-        for syntax in ["MF:SX2.2", "MF:NE4.0", "MF:NE5.1", "MF:SX4.0SP2", "MF:SX5.0", "MF:2.1", "MF:2.2", "MF:2.2U1", "MF:11", "MF:12", "MF:16", "MF:17"] {
+        for syntax in ["MF:SX-2.2", "MF:NE-4.0", "MF:NE-5.1", "MF:SX-4.0-SP2", "MF:SX-5.0", "MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U1", "MF:LEVEL-11", "MF:LEVEL-12", "MF:LEVEL-16", "MF:LEVEL-17"] {
             for place in [Place::BeforeAll, Place::BetweenPrograms, Place::InProgram] {
                 for text in ["INTLEVEL\"4\"", "INTLEVEL\"5\"", "INTLEVEL(4)"] {
                     let why = format!("not supported: the option {text}, in the source, as {page}, and it changes how many digits numbers can have: give it outside the source, as with --directives");
@@ -7762,7 +7762,7 @@ mod tests {
             }
         }
         for text in ["INTLEVEL\"2\"", "INTLEVEL\"4\"", "NOINTLEVEL"] {
-            assert_eq!(run("MF:2.2U2", text, Place::BeforeAll), (none(), none(), Some(16)), "{text}");
+            assert_eq!(run("MF:VC-2.2-U2", text, Place::BeforeAll), (none(), none(), Some(16)), "{text}");
         }
     }
 
@@ -7777,7 +7777,7 @@ mod tests {
             (refused, settings.dbcs_space_mixed)
         };
         let why = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of DBSPACE of 2.3 (HRCDRHCDIR2J of Enterprise Developer 2.3)";
-        for syntax in ["MF:2.3", "MF:2.2U2", "MF:2.1", "MF:17", "MF:16"] {
+        for syntax in ["MF:VC-2.3", "MF:VC-2.2-U2", "MF:VC-2.1", "MF:LEVEL-17", "MF:LEVEL-16"] {
             for line in ["DBSPACE\"MIXED\"", "DBSPACE(MIXED)"] {
                 let (refused, mixed) = at(syntax, line);
                 assert!(refused.len() == 1 && refused[0].starts_with(&format!("not supported: the option {line}, {why}")), "{syntax} {line}: {refused:?}");
@@ -7786,7 +7786,7 @@ mod tests {
             // DBSPACE and NODBSPACE are on every page.
             assert_eq!(at(syntax, "NODBSPACE DBSPACE").0, [""; 0], "{syntax}");
         }
-        for syntax in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:19", "MF"] {
+        for syntax in ["MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:LEVEL-18", "MF:LEVEL-19", "MF"] {
             assert_eq!(at(syntax, "DBSPACE\"MIXED\""), (vec![], true), "{syntax}");
         }
     }
@@ -7856,7 +7856,7 @@ mod tests {
             }
             s.dbcs_level()
         };
-        for syntax in ["MF:2.1", "MF:2.2U2", "MF:2.3", "MF:2.3U1", "MF:2.3U2", "MF:3.0", "MF:4.0"] {
+        for syntax in ["MF:VC-2.1", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:VC-3.0", "MF:VC-4.0"] {
             for platform in [Some(Platform::Windows), Some(Platform::Unix), None] {
                 let why = of_version(syntax, platform, "").unwrap_err();
                 assert!(why.contains(&format!("the page of DBCS of {} gives NODBCS as the default on every platform (HRCDRHCDIR2I)", &syntax[3..])) && why.contains("HRCDRHCDIRB7"), "{syntax} {platform:?}: {why}");
@@ -7868,14 +7868,14 @@ mod tests {
         }
         // The levels 16 to 19 alone stand for the latest of their products.
         for level in ["16", "18", "19"] {
-            let why = of_version(&format!("MF:{level}"), Some(Platform::Windows), "").unwrap_err();
+            let why = of_version(&format!("MF:LEVEL-{level}"), Some(Platform::Windows), "").unwrap_err();
             assert!(why.contains(&format!("the page of DBCS of level {level} gives NODBCS")), "{level}: {why}");
         }
         // Before 2.1 the page has the platform of its product: rhcdir2i gives DBCS"3" for Net Express 5.1 WrapPack 1 (level
         // 12) and REUZE Developer 6.0d (level 14), both for Windows, and NODBCS for Server Express 4.0 to 5.1 WrapPack 2,
         // for UNIX, where DIALECT"MF" (rhcdirb7) contradicts it as later.
         // So there the point UDI007 is on UNIX only.
-        for syntax in ["MF", "MF:12", "MF:SX4.0SP2", "MF:14", "MF:15", "MF:5.0", "MF:20", "MF:11.0"] {
+        for syntax in ["MF", "MF:LEVEL-12", "MF:SX-4.0-SP2", "MF:LEVEL-14", "MF:LEVEL-15", "MF:VC-5.0", "MF:LEVEL-20", "MF:VC-11.0"] {
             assert_eq!(of_version(syntax, Some(Platform::Windows), ""), Ok(3), "{syntax}");
             let why = of_version(syntax, Some(Platform::Unix), "").unwrap_err();
             assert!(why.contains("on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I)") && why.contains("give DBCS or NODBCS in the program, DBCS\"3\" if it is to have PIC N"), "{syntax}: {why}");
@@ -7885,7 +7885,7 @@ mod tests {
         }
         // Level 11: the page of DBCS and DIALECT"ANS85", the default dialect, which has NOMF too, both give NODBCS (cyadir of
         // Server Express 1.0 to 2.2 SP1, DBCS and DIALECT).
-        for syntax in ["MF:SX2.0", "MF:SX2.2", "MF:11"] {
+        for syntax in ["MF:SX-2.0", "MF:SX-2.2", "MF:LEVEL-11"] {
             assert_eq!(of_version(syntax, Some(Platform::Unix), ""), Ok(0), "{syntax}");
             assert_eq!(of_version(syntax, Some(Platform::Unix), "DBCS\"3\""), Ok(3), "{syntax}");
         }
@@ -7893,23 +7893,23 @@ mod tests {
         // of Object COBOL 4.1), sets DBCS"3" against the page of DBCS, "Environment: All": UDI007 on every platform. Level 11 on
         // Windows has the defaults of Object COBOL 4.0, and NODIALECT (mcdire of Net Express 3.0 and 3.1): UDI007 too.
         let every = [Some(Platform::Windows), Some(Platform::Unix), None];
-        let old = ["MF:8", "MF:9", "MF:10", "MF:3.2", "MF:OC4.1"].into_iter().flat_map(|s| every.map(|p| (s, p)));
-        for (syntax, platform) in old.chain(["MF:11", "MF:NE3.0", "MF:NE3.1"].map(|s| (s, Some(Platform::Windows)))) {
+        let old = ["MF:LEVEL-8", "MF:LEVEL-9", "MF:LEVEL-10", "MF:COBOL-3.2", "MF:OC-4.1"].into_iter().flat_map(|s| every.map(|p| (s, p)));
+        for (syntax, platform) in old.chain(["MF:LEVEL-11", "MF:NE-3.0", "MF:NE-3.1"].map(|s| (s, Some(Platform::Windows)))) {
             let why = of_version(syntax, platform, "").unwrap_err();
             assert!(why.contains("gives NODBCS as the default on every platform, but the default of MF, above 7, sets DBCS\"3\" (") && why.contains("give DBCS or NODBCS in the program, DBCS\"3\" if"), "{syntax} {platform:?}: {why}");
             assert!(why.contains("(UDI007 unspecified.directives.dbcs-default-2x, unknown: ") && !why.contains("DIALECT\"MF\", the default dialect, sets DBCS\"3\" (HRCDRHCDIR2P"), "{syntax} {platform:?}: {why}");
-            assert_eq!(why.contains("(mcdire), and the page of DBCS of level 10"), ["MF:11", "MF:NE3.0", "MF:NE3.1"].contains(&syntax), "{syntax}: {why}");
+            assert_eq!(why.contains("(mcdire), and the page of DBCS of level 10"), ["MF:LEVEL-11", "MF:NE-3.0", "MF:NE-3.1"].contains(&syntax), "{syntax}: {why}");
             assert_eq!(of_version(syntax, platform, "NODBCS"), Ok(0), "{syntax} {platform:?}");
             assert_eq!(of_version(syntax, platform, "DBCS\"3\""), Ok(3), "{syntax} {platform:?}");
         }
         // Level 11 without a platform: DBCS"3" is the default on neither, so the platform alone does not help.
-        for syntax in ["MF:11", "MF:SX2.2", "MF:NE3.1"] {
+        for syntax in ["MF:LEVEL-11", "MF:SX-2.2", "MF:NE-3.1"] {
             let why = of_version(syntax, None, "").unwrap_err();
             assert!(why.contains("at level 11 NODBCS is the default on UNIX") && why.contains("do not tell the platform: give DBCS\"3\" in the program") && !why.contains("DBCS\"3\" on Windows"), "{syntax}: {why}");
             assert_eq!(of_version(syntax, None, "DBCS\"3\""), Ok(3), "{syntax}");
         }
         // Up to level 7 DBCS"3" would be wrong, as MF"7" sets DBCS"2" by the same pages, and nothing below it sets DBCS.
-        for (syntax, platform) in ["MF:1", "MF:5", "MF:7"].into_iter().flat_map(|s| every.map(|p| (s, p))) {
+        for (syntax, platform) in ["MF:LEVEL-1", "MF:LEVEL-5", "MF:LEVEL-7"].into_iter().flat_map(|s| every.map(|p| (s, p))) {
             let why = of_version(syntax, platform, "").unwrap_err();
             assert!(why.contains("MF\"7\" set DBCS\"2\"") && why.contains("give DBCS or NODBCS in the program, DBCS\"3\" if it is to have PIC N, PIC G and DBCS literals") && !why.contains("UDI007"), "{syntax} {platform:?}: {why}");
             assert_eq!(of_version(syntax, platform, "NODBCS"), Ok(0), "{syntax} {platform:?}");
@@ -7930,23 +7930,23 @@ mod tests {
             s.dbcs_level_noticed()
         };
         for levels in [&["UDI007=unguaranteed"][..], &["unguaranteed"], &["UDI=unguaranteed"]] {
-            for syntax in ["MF:9", "MF:3.2", "MF:OC4.1", "MF:2.3", "MF:12", "MF:14", "MF:5.0", "MF:11.0", "MF"] {
+            for syntax in ["MF:LEVEL-9", "MF:COBOL-3.2", "MF:OC-4.1", "MF:VC-2.3", "MF:LEVEL-12", "MF:LEVEL-14", "MF:VC-5.0", "MF:VC-11.0", "MF"] {
                 let (level, notice) = with_policy(syntax, levels, "").unwrap();
                 let notice = notice.unwrap();
                 assert_eq!((level, notice.code.as_str(), notice.value.as_str()), (3, "UDI007", "3"), "{syntax} {levels:?}");
                 assert!(notice.text.contains("3 is used, which no manual guarantees"), "{}", notice.text);
             }
-            assert_eq!(with_policy("MF:SX2.2", levels, ""), Ok((0, None)), "{levels:?}");
-            assert!(with_policy("MF:7", levels, "").is_err(), "{levels:?}");
+            assert_eq!(with_policy("MF:SX-2.2", levels, ""), Ok((0, None)), "{levels:?}");
+            assert!(with_policy("MF:LEVEL-7", levels, "").is_err(), "{levels:?}");
         }
-        for syntax in ["MF:3.2", "MF:2.3U2", "MF:12", "MF:5.0"] {
+        for syntax in ["MF:COBOL-3.2", "MF:VC-2.3-U2", "MF:LEVEL-12", "MF:VC-5.0"] {
             let why = with_policy(syntax, &["UDI007=measured"], "").unwrap_err();
             assert!(why.contains("measured was asked, but no source may be measured for MF"), "{syntax}: {why}");
         }
-        assert_eq!(with_policy("MF:12", &["UDI007=unguaranteed"], "NODBCS"), Ok((0, None)));
-        assert_eq!(with_policy("MF:12", &["UDI007=unguaranteed"], "DBCS\"3\""), Ok((3, None)));
-        assert_eq!(with_policy("MF:2.3", &["UDI007=unguaranteed"], "NODBCS"), Ok((0, None)));
-        assert_eq!(with_policy("MF:5.0", &["UDI007=unguaranteed"], "DBCS\"2\""), Ok((2, None)));
+        assert_eq!(with_policy("MF:LEVEL-12", &["UDI007=unguaranteed"], "NODBCS"), Ok((0, None)));
+        assert_eq!(with_policy("MF:LEVEL-12", &["UDI007=unguaranteed"], "DBCS\"3\""), Ok((3, None)));
+        assert_eq!(with_policy("MF:VC-2.3", &["UDI007=unguaranteed"], "NODBCS"), Ok((0, None)));
+        assert_eq!(with_policy("MF:VC-5.0", &["UDI007=unguaranteed"], "DBCS\"2\""), Ok((2, None)));
     }
 
     #[test]
@@ -8042,35 +8042,35 @@ mod tests {
             micro_focus_dialect_at(dialect, version).unwrap_or_else(|| panic!("{dialect} {version:?}")).split_whitespace().any(|i| i == item)
         };
         // COMS85 up to 4.0.
-        for (version, coms85) in [(Some("11"), true), (Some("12"), true), (Some("14"), true), (Some("16"), true), (Some("19"), true), (Some("20"), false), (Some("24"), false), (None, false)] {
+        for (version, coms85) in [(Some("LEVEL-11"), true), (Some("LEVEL-12"), true), (Some("LEVEL-14"), true), (Some("LEVEL-16"), true), (Some("LEVEL-19"), true), (Some("LEVEL-20"), false), (Some("LEVEL-24"), false), (None, false)] {
             for dialect in ["ANS85", "COBOL370", "VSC23"] {
                 assert_eq!(has(dialect, version, "COMS85"), coms85, "{dialect} {version:?}");
             }
         }
         for dialect in ["ENTCOBOL", "MVS", "OS390"] {
-            assert!(has(dialect, Some("12"), "COMS85") && !has(dialect, Some("20"), "COMS85"), "{dialect}");
+            assert!(has(dialect, Some("LEVEL-12"), "COMS85") && !has(dialect, Some("LEVEL-20"), "COMS85"), "{dialect}");
         }
         // NOFLAGSTD and NOPROGID-COMMENT, but for the dialects of a mainframe of IBM in cyadir.
         for dialect in ["OSVS", "DOSVS", "VSC21", "VSC24", "COBOL370"] {
             for item in ["NOFLAGSTD", "NOPROGIDCOMMENT"] {
-                assert!(!has(dialect, Some("SX2.0"), item) && !has(dialect, Some("11"), item), "{dialect} {item}");
-                assert!(has(dialect, Some("12"), item) && has(dialect, Some("16"), item) && has(dialect, None, item), "{dialect} {item}");
+                assert!(!has(dialect, Some("SX-2.0"), item) && !has(dialect, Some("LEVEL-11"), item), "{dialect} {item}");
+                assert!(has(dialect, Some("LEVEL-12"), item) && has(dialect, Some("LEVEL-16"), item) && has(dialect, None, item), "{dialect} {item}");
             }
         }
         for dialect in ["BS2000", "BS2000-OFFLOAD", "bs2000offload"] {
-            assert!(has(dialect, Some("11"), "ISO2000") && has(dialect, Some("12"), "ISO2002"), "{dialect}");
+            assert!(has(dialect, Some("LEVEL-11"), "ISO2000") && has(dialect, Some("LEVEL-12"), "ISO2002"), "{dialect}");
         }
         // The names: COB370 on the page of 2.1 to 2.3 Update 2 (HRCDRHCDIRB3), ISO2000 of cyadir, ROCKET.
-        assert_eq!(micro_focus_dialect_at("cob371", Some("18")), micro_focus_dialect_at("COBOL371", Some("18")));
-        assert!(micro_focus_dialect_at("COB371", Some("19")).is_none() && micro_focus_dialect_at("COB371", Some("11")).is_none());
-        assert!(has("ISO2000", Some("11"), "ISO2000") && micro_focus_dialect_at("ISO2000", Some("12")).is_none() && micro_focus_dialect_at("ISO2000", None).is_none());
-        for version in [Some("11"), Some("12"), Some("20"), None] {
+        assert_eq!(micro_focus_dialect_at("cob371", Some("LEVEL-18")), micro_focus_dialect_at("COBOL371", Some("LEVEL-18")));
+        assert!(micro_focus_dialect_at("COB371", Some("LEVEL-19")).is_none() && micro_focus_dialect_at("COB371", Some("LEVEL-11")).is_none());
+        assert!(has("ISO2000", Some("LEVEL-11"), "ISO2000") && micro_focus_dialect_at("ISO2000", Some("LEVEL-12")).is_none() && micro_focus_dialect_at("ISO2000", None).is_none());
+        for version in [Some("LEVEL-11"), Some("LEVEL-12"), Some("LEVEL-20"), None] {
             assert_eq!(micro_focus_dialect_at("Rocket", version), micro_focus_dialect_at("MF", version), "{version:?}");
             assert!(micro_focus_dialect_at("OTHER", version).is_none());
         }
         assert_eq!(micro_focus_dialect_at("MF", None), micro_focus_dialect("MF"));
-        assert_eq!(micro_focus_dialect_at("ANS85", Some("NE3.0")), micro_focus_dialect_at("ANS85", Some("11")));
-        assert_ne!(micro_focus_dialect_at("ANS85", Some("SX2.0")), micro_focus_dialect_at("ANS85", Some("11")));
+        assert_eq!(micro_focus_dialect_at("ANS85", Some("NE-3.0")), micro_focus_dialect_at("ANS85", Some("LEVEL-11")));
+        assert_ne!(micro_focus_dialect_at("ANS85", Some("SX-2.0")), micro_focus_dialect_at("ANS85", Some("LEVEL-11")));
     }
 
     /// The directives in the source which change what a program does and stay refused, each with why; what was
@@ -8228,36 +8228,36 @@ mod tests {
                 }
             }
         };
-        for syntax in ["MF:SX2.0", "MF:12", "MF:15", "MF:2.1", "MF:2.2U2", "MF:2.3", "MF:2.3U2", "MF:18"] {
+        for syntax in ["MF:SX-2.0", "MF:LEVEL-12", "MF:LEVEL-15", "MF:VC-2.1", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:LEVEL-18"] {
             refused(syntax, "SSRANGE\"3\"", SSRANGE_3_FROM_3_0);
             untold(syntax, "SSRANGE\"2\"", SSRANGE_2_UNTOLD, "UDI073");
             assert!(!taken(syntax, "SSRANGE").allows_empty_parts && !taken(syntax, "SSRANGE\"1\"").allows_empty_parts, "{syntax}");
         }
-        for syntax in ["MF:3.0", "MF:19", "MF:4.0", "MF:5.0", "MF:11.0", "MF"] {
+        for syntax in ["MF:VC-3.0", "MF:LEVEL-19", "MF:VC-4.0", "MF:VC-5.0", "MF:VC-11.0", "MF"] {
             assert!(taken(syntax, "SSRANGE\"3\"").allows_empty_parts && !taken(syntax, "SSRANGE\"2\"").allows_empty_parts, "{syntax}");
         }
-        for syntax in ["MF:OC4.1", "MF:12", "MF:2.1", "MF:2.2U1", "MF:17"] {
+        for syntax in ["MF:OC-4.1", "MF:LEVEL-12", "MF:VC-2.1", "MF:VC-2.2-U1", "MF:LEVEL-17"] {
             untold(syntax, "COMP-6\"3\"", COMP_6_3_UNTOLD, "UDI074");
             taken(syntax, "COMP-6\"1\" COMP-6\"2\"");
         }
-        for syntax in ["MF:2.2U2", "MF:2.3", "MF:18", "MF:4.0", "MF:5.0", "MF"] {
+        for syntax in ["MF:VC-2.2-U2", "MF:VC-2.3", "MF:LEVEL-18", "MF:VC-4.0", "MF:VC-5.0", "MF"] {
             taken(syntax, "COMP-6\"3\"");
         }
-        for syntax in ["MF:12", "MF:2.1", "MF:2.3U2", "MF:4.0"] {
+        for syntax in ["MF:LEVEL-12", "MF:VC-2.1", "MF:VC-2.3-U2", "MF:VC-4.0"] {
             refused(syntax, "DEFAULTBYTE\"255\"", "as 255 cannot be used (HRCDRHCDIR2L of 5.0 to 11.0; the page of 2.1 to 4.0 and those before it give no range of values)");
         }
-        for syntax in ["MF:5.0", "MF:11.0", "MF"] {
+        for syntax in ["MF:VC-5.0", "MF:VC-11.0", "MF"] {
             refused(syntax, "DEFAULTBYTE\"255\"", "as its value has to be a number from 0 to 254, and 255 cannot be used (HRCDRHCDIR2L)");
         }
-        for syntax in ["MF:2.1", "MF"] {
+        for syntax in ["MF:VC-2.1", "MF"] {
             refused(syntax, "DEFAULTBYTE\"256\"", "as its value has to be a number from 0 to 254, and 255 cannot be used (HRCDRHCDIR2L)");
             assert_eq!(taken(syntax, "DEFAULTBYTE\"254\"").rules.run.first_value, Some(crate::FirstValue::Byte(254)), "{syntax}");
         }
         let on_unix = ["not supported: the option PROTECT-LINKAGE, as it is not supported on UNIX (the note of HRCDRHCDIR5A from 5.0 on)"];
-        for syntax in ["MF:5.0", "MF:11.0", "MF"] {
+        for syntax in ["MF:VC-5.0", "MF:VC-11.0", "MF"] {
             assert_eq!(applied(syntax, Some(Platform::Unix), "PROTECT-LINKAGE").1, on_unix, "{syntax}");
         }
-        for (syntax, platform) in [("MF:2.3U2", Some(Platform::Unix)), ("MF:4.0", Some(Platform::Unix)), ("MF:5.0", Some(Platform::Windows)), ("MF", Some(Platform::Windows)), ("MF", None)] {
+        for (syntax, platform) in [("MF:VC-2.3-U2", Some(Platform::Unix)), ("MF:VC-4.0", Some(Platform::Unix)), ("MF:VC-5.0", Some(Platform::Windows)), ("MF", Some(Platform::Windows)), ("MF", None)] {
             let out = applied(syntax, platform, "PROTECT-LINKAGE").1;
             assert!(matches!(out.as_slice(), [one] if one.contains("as the positions of a parameter which the caller does not pass are undefined (HRCDRHCDIR5A) (UDI040 ")), "{syntax} {platform:?}: {out:?}");
         }
@@ -8399,7 +8399,7 @@ mod tests {
             (errors, s.default_returning_first)
         };
         let fine = |first: Option<bool>| (Vec::<String>::new(), first);
-        for syntax in ["MF", "MF:2.1", "MF:2.3U1", "MF:16", "MF:19", "MF:12.0"] {
+        for syntax in ["MF", "MF:VC-2.1", "MF:VC-2.3-U1", "MF:LEVEL-16", "MF:LEVEL-19", "MF:VC-12.0"] {
             assert_eq!(applied(syntax, "DEFAULTCALLS\"1024\""), fine(Some(true)), "{syntax}");
             assert_eq!(applied(syntax, "DEFAULTCALLS(1024)"), fine(Some(true)), "{syntax}");
         }
@@ -8419,7 +8419,7 @@ mod tests {
         refused("MF", "65535", CALL_CONVENTION_RESERVED);
         refused("MF", "65536", CALL_CONVENTION_NUMBER);
         refused("MF", "RM", CALL_CONVENTION_NUMBER);
-        for syntax in ["MF:SX2.0", "MF:OC4.1", "MF:12", "MF:SX4.0SP2", "MF:15"] {
+        for syntax in ["MF:SX-2.0", "MF:OC-4.1", "MF:LEVEL-12", "MF:SX-4.0-SP2", "MF:LEVEL-15"] {
             refused(syntax, "1024", CALL_CONVENTION_1024_CAME_WITH_2_1);
             assert_eq!(applied(syntax, "DEFAULTCALLS\"0\""), fine(Some(false)), "{syntax}");
         }
@@ -8448,34 +8448,34 @@ mod tests {
         let rules = |syntax: &str| Rules::of(Dialect::MicroFocus).with_syntax(syntax);
         let applied = |syntax: &str, line: &str, place: Place| Settings::new(rules(syntax)).apply(&Line::Set(line.into()), place);
         let before = format!("not supported: the option DIALECT\"RM\", {RM_CAME_WITH_2_3_UPDATE_1}");
-        for syntax in ["MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:16", "MF:17", "MF:11", "MF:SX2.0", "MF:SX2.2", "MF:12", "MF:SX4.0SP2", "MF:NE5.1", "MF:15"] {
+        for syntax in ["MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:LEVEL-16", "MF:LEVEL-17", "MF:LEVEL-11", "MF:SX-2.0", "MF:SX-2.2", "MF:LEVEL-12", "MF:SX-4.0-SP2", "MF:NE-5.1", "MF:LEVEL-15"] {
             for place in [Place::BeforeAll, Place::Outside] {
                 assert_eq!(applied(syntax, "DIALECT\"RM\"", place), [before.clone()], "{syntax} {place:?}");
             }
             assert_eq!(applied(syntax, "DIALECT\"rm\"", Place::BeforeAll), [before.replace("\"RM\"", "\"rm\"")], "{syntax}");
         }
         // Up to level 10 there is no DIALECT at all.
-        for syntax in ["MF:10", "MF:OC4.1"] {
+        for syntax in ["MF:LEVEL-10", "MF:OC-4.1"] {
             assert_eq!(applied(syntax, "DIALECT\"RM\"", Place::BeforeAll), [format!("not supported: the option DIALECT\"RM\", {DIALECT_CAME_WITH_LEVEL_11}")], "{syntax}");
         }
         let list = |syntax: &str| -> Vec<String> { settings(micro_focus_dialect_of("RM", &rules(syntax)).unwrap()).unwrap().into_iter().map(|s| s.text).collect() };
-        for syntax in ["MF:2.3U1", "MF:2.3U2", "MF:18"] {
+        for syntax in ["MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:LEVEL-18"] {
             let all = list(syntax);
             assert_eq!((all.len(), all[0].as_str()), (26, "ALIGN\"4\""), "{syntax}: {all:?}");
             assert!(!all.iter().any(|i| i.contains("FASTINIT")), "{syntax}: {all:?}");
             assert_eq!(all[1..], list("MF")[1..].iter().filter(|i| *i != "NOFASTINIT").cloned().collect::<Vec<_>>()[..], "{syntax}");
         }
-        for syntax in ["MF:3.0", "MF:4.0", "MF:19", "MF:5.0", "MF:20", "MF:6.0", "MF:11.0", "MF:12.0", "MF"] {
+        for syntax in ["MF:VC-3.0", "MF:VC-4.0", "MF:LEVEL-19", "MF:VC-5.0", "MF:LEVEL-20", "MF:VC-6.0", "MF:VC-11.0", "MF:VC-12.0", "MF"] {
             let all = list(syntax);
             assert_eq!((all.len(), all[0].as_str(), all[11].as_str()), (27, "ALIGN\"4 FIXED\"", "NOFASTINIT"), "{syntax}: {all:?}");
             assert!(all.contains(&"RM\"ANSI\"".to_string()) && all.contains(&"DEFAULTCALLS\"1024\"".to_string()), "{syntax}");
         }
         // From 2.3 Update 1 on it is refused by the first directive of its list which is refused.
         for place in [Place::BeforeAll, Place::Outside] {
-            for syntax in ["MF:2.3U2", "MF:18", "MF:3.0", "MF:5.0", "MF:11.0", "MF"] {
+            for syntax in ["MF:VC-2.3-U2", "MF:LEVEL-18", "MF:VC-3.0", "MF:VC-5.0", "MF:VC-11.0", "MF"] {
                 assert_eq!(applied(syntax, "DIALECT\"RM\"", place), [RM_BY_FILETYPE], "{syntax} {place:?}");
             }
-            let all = applied("MF:2.3U1", "DIALECT\"RM\"", place);
+            let all = applied("MF:VC-2.3-U1", "DIALECT\"RM\"", place);
             assert!(all.len() == 1 && all[0].starts_with(RM_BY_UNPACKED), "{place:?}: {all:?}");
         }
         // A refused dialect changes nothing.
@@ -8490,12 +8490,12 @@ mod tests {
             Box::leak(rest.join(" ").into_boxed_str())
         };
         // In 2.3 Update 1 COMP"UNPACKED" of the list is refused as well: COMP has no parameter there (HRCDRHCDIR1Z).
-        let mut s = Settings::new(rules("MF:2.3U1"));
+        let mut s = Settings::new(rules("MF:VC-2.3-U1"));
         let dialect = settings("DIALECT\"RM\"").unwrap().remove(0);
-        let without = Effect::Dialect("RM", dialect_without("MF:2.3U1", &RM_REFUSED_ITEMS));
+        let without = Effect::Dialect("RM", dialect_without("MF:VC-2.3-U1", &RM_REFUSED_ITEMS));
         let why = s.take(&dialect, without, Family::MicroFocus, Place::BeforeAll).unwrap_err();
         assert!(why.starts_with("not supported: the option DIALECT\"RM\", as it sets COMP\"UNPACKED\": not supported: the option COMP\"UNPACKED\", which came with Visual COBOL and Enterprise Developer 2.3 Update 2"), "{why}");
-        for syntax in ["MF:2.3U2", "MF"] {
+        for syntax in ["MF:VC-2.3-U2", "MF"] {
             let rest = dialect_without(syntax, &RM_REFUSED_ITEMS);
             let mut s = Settings::new(rules(syntax));
             let dialect = settings("DIALECT\"RM\"").unwrap().remove(0);
@@ -8686,12 +8686,12 @@ mod tests {
             let all = s.apply(&Line::Set(line.into()), Place::BeforeAll);
             (all, s.names_printer_files)
         };
-        for syntax in ["MF:OC4.1", "MF:SX2.0", "MF:SX4.0SP2", "MF:NE5.1", "MF:2.1", "MF:2.3"] {
+        for syntax in ["MF:OC-4.1", "MF:SX-2.0", "MF:SX-4.0-SP2", "MF:NE-5.1", "MF:VC-2.1", "MF:VC-2.3"] {
             assert_eq!(given(syntax, "ASSIGN-PRINTER()"), (vec![], true), "{syntax}");
             let why = format!("not supported: the option ASSIGN-PRINTER\"\", {ASSIGN_PRINTER_QUOTES_CAME_WITH_2_3_UPDATE_1}");
             assert_eq!(given(syntax, "ASSIGN-PRINTER\"\""), (vec![why], false), "{syntax}");
         }
-        for syntax in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:3.0", "MF:11.0", "MF:12.0", "MF"] {
+        for syntax in ["MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:LEVEL-18", "MF:VC-3.0", "MF:VC-11.0", "MF:VC-12.0", "MF"] {
             for line in ["ASSIGN-PRINTER()", "ASSIGN-PRINTER\"\""] {
                 assert_eq!(given(syntax, line), (vec![], true), "{syntax} {line}");
             }
@@ -8837,7 +8837,7 @@ mod tests {
             }
         }
         // The tools of cyadir of Object COBOL 4.1: from outside the source only, up to level 12.
-        let at_12 = |line: &str, place: Place| Settings::new(Rules::of(Dialect::MicroFocus).with_syntax("MF:12")).apply(&Line::Set(line.into()), place);
+        let at_12 = |line: &str, place: Place| Settings::new(Rules::of(Dialect::MicroFocus).with_syntax("MF:LEVEL-12")).apply(&Line::Set(line.into()), place);
         for tool in ["ANALYZE", "NOANALYZE", "EANIM", "GANIM", "RNIM", "XNIM", "STRUCT", "EDITOR\"MF\"", "LOGICOPT"] {
             assert_eq!(at_12(tool, Place::Outside), [""; 0], "{tool}");
             assert_eq!(at_12(tool, Place::BeforeAll), not(tool, "in the source, as its page does not let it be in $SET (cyadir of Object COBOL 4.1)"), "{tool}");
@@ -8939,10 +8939,10 @@ mod tests {
             assert_eq!(s.apply(&Line::Set(text.into()), Place::BeforeAll), [""; 0], "{syntax} {text}");
             [(false, false), (false, true), (true, false), (true, true)].map(|(status, declared)| s.repeats_reads(status, declared))
         };
-        for syntax in ["MF", "MF:2.3U1", "MF:2.3U2", "MF:18", "MF:3.0", "MF:12.0"] {
+        for syntax in ["MF", "MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:LEVEL-18", "MF:VC-3.0", "MF:VC-12.0"] {
             assert_eq!((repeats(syntax, "RETRYLOCK"), repeats(syntax, "RM\"ANSI\"")), ([true; 4], [true, true, true, false]), "{syntax}");
         }
-        for syntax in ["MF:SX5.0", "MF:15", "MF:16", "MF:17", "MF:2.1", "MF:2.2U2", "MF:2.3"] {
+        for syntax in ["MF:SX-5.0", "MF:LEVEL-15", "MF:LEVEL-16", "MF:LEVEL-17", "MF:VC-2.1", "MF:VC-2.2-U2", "MF:VC-2.3"] {
             assert_eq!((repeats(syntax, "RETRYLOCK"), repeats(syntax, "RM\"ANSI\"")), ([false, false, true, false], [false, false, true, false]), "{syntax}");
         }
         assert_eq!(repeats("MF", "NORETRYLOCK"), [false; 4]);

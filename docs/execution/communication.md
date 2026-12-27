@@ -16,7 +16,7 @@ Hitachi and Fujitsu do not have the communication module either: `run.communicat
 - Fujitsu: the ten modules of NetCOBOL have none for communication (NetCOBOL V11.1 Language Reference B1WD-3304-05ENZ0, chapter 2).
 - The other rules for executing programs of these dialects are not known, so `cobaltite run` still refuses their programs as a whole, naming the missing rules.
 
-Micro Focus has the module up to level 12 (`--dialect MF:12` and lower, or `syntax = "MF:12"` in the rules):
+Micro Focus has the module up to level 12 (`--dialect MF:LEVEL-12` and lower, or `syntax = "MF:LEVEL-12"` in the rules):
 
 - that of the standard of 1974 always,
 - and with the directive `COMS85` what the standard of 1985 added to it, which the chapter of the module in the Language Reference - Additional Topics marks ANS85 (atcomm of Server Express 4.0 SP2, in Japanese; cyadir): `CD` for `I-O`, `I-O TERMINAL` of `ENABLE` and `DISABLE`, `WITH DATA` and `END-RECEIVE` of `RECEIVE`, `REPLACING LINE` of `SEND`, and `PURGE`. `DIALECT"ANS85"` sets `COMS85` too, `DIALECT"MF"` sets `NOCOMS85` (rhcdirb0 and rhcdirb7 of Server Express 4.0 SP2).

@@ -47,7 +47,7 @@
 ```
 
 ```sh
-cobaltite check --strict --dialect MF:2.3 SIZES.cbl
+cobaltite check --strict --dialect MF:VC-2.3 SIZES.cbl
 ```
 
 ```
@@ -62,7 +62,7 @@ cobaltite check --strict --dialect MF:2.3 SIZES.cbl
 sources = ["."]
 
 [source]
-dialect = "MF:5.0"
+dialect = "MF:VC-5.0"
 strict = true
 rules = ["MF"]
 ```
@@ -70,8 +70,8 @@ rules = ["MF"]
 ```sh
 cobaltite check --project . SIZES.cbl
 cobaltite run --project . SIZES.cbl
-cobaltite check --strict --dialect MF:5.0 --rules MF SIZES.cbl
-cobaltite run --strict --dialect MF:5.0 --rules MF SIZES.cbl
+cobaltite check --strict --dialect MF:VC-5.0 --rules MF SIZES.cbl
+cobaltite run --strict --dialect MF:VC-5.0 --rules MF SIZES.cbl
 ```
 
   在 5.0 上，`run`、`compile` 和 `java` 需要 `rules` 或 `--rules`：见[下文](#存储规则未知的版本)。

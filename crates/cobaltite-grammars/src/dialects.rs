@@ -771,7 +771,7 @@ impl Dialect {
 
     /// Micro Focus from 9.0 on, or without a version.
     fn has_predefined(&self) -> bool {
-        let since = self.versions.iter().position(|v| *v == "9.0");
+        let since = self.versions.iter().position(|v| *v == "VC-9.0");
         let at = self.version.and_then(|v| self.versions.iter().position(|each| *each == v));
         self.name == "MF" && !at.zip(since).is_some_and(|(at, since)| at < since)
     }
@@ -816,9 +816,9 @@ impl Dialect {
 
     pub fn full_title(&self) -> String {
         match (self.name, self.version) {
-            ("MF", Some(v)) => match self.micro_focus_version().1 {
+            ("MF", Some(_)) => match self.micro_focus_version().1 {
                 Some(product) => format!("{} {} (MFLEVEL {})", self.title, product, self.micro_focus_level().unwrap_or_default()),
-                None => format!("{} MFLEVEL {}", self.title, v),
+                None => format!("{} MFLEVEL {}", self.title, self.micro_focus_level().unwrap_or_default()),
             },
             (_, Some(v)) => format!("{} {}", self.title, v),
             (_, None) => self.title.into(),
@@ -1517,22 +1517,22 @@ impl Dialect {
                 }
                 // `set COBCPY=...` of `cobopt` and COBOPT sets the variable of the compiler, whatever it had (10.2.2.1.2 of cycobc, Server Express 4.0 SP2).
                 let cobcpy = self.outside.and_then(|o| o.cobcpy.as_deref()).unwrap_or(cobcpy);
-                let (folders, or_none) = match self.word_directives.copy_path.filter(|_| from("2.3U2")) {
+                let (folders, or_none) = match self.word_directives.copy_path.filter(|_| from("VC-2.3-U2")) {
                     None => (cobcpy.to_vec(), None),
                     Some(CopyPath::Listed(list)) => (copy_path_folders(list, self.version, self.platform), None),
                     Some(CopyPath::No) => (cobcpy.to_vec(), Some("the page of COPYPATH does not tell whether with NOCOPYPATH the compiler looks in the folders of COBCPY again or in none (HRCDRHCDIRCQ)")),
                 };
                 let order = match () {
                     _ if search == Some("RM-EXPANDED") => PathsOrder::NotKnown("COPYSEARCH\"RM-EXPANDED\" adds COBCPY to \"RM\", and its page does not tell where the copybook paths come against COBCPY (GUID-FBE3DF53)"),
-                    _ if from("4.0") => PathsOrder::AfterFirst,
-                    _ if from("2.1") => PathsOrder::BeforeFirst,
+                    _ if from("VC-4.0") => PathsOrder::AfterFirst,
+                    _ if from("VC-2.1") => PathsOrder::BeforeFirst,
                     _ => PathsOrder::NotKnown("the manual of this version names only the folder of the program and COBCPY (6.6.1 \"Search order\" of the Compiler chapter of Server Express 4.0 SP2), so where the copybook paths come against COBCPY is not known"),
                 };
                 // The last `set COBCPY` counts in place of the folders given, though what it sets is not told.
-                let is_listed = matches!(self.word_directives.copy_path, Some(CopyPath::Listed(_))) && from("2.3U2");
+                let is_listed = matches!(self.word_directives.copy_path, Some(CopyPath::Listed(_))) && from("VC-2.3-U2");
                 let untold = self.outside.and_then(|o| o.cobcpy_untold.clone()).filter(|_| !is_listed);
                 let folders = if untold.is_some() { Vec::new() } else { folders };
-                Later { folders, order, under_library: false, or_none, for_names_with_folders: !from("OC4.1"), untold }
+                Later { folders, order, under_library: false, or_none, for_names_with_folders: !from("OC-4.1"), untold }
             }
             _ => Later::default(),
         }
@@ -2062,7 +2062,7 @@ impl Dialect {
         // An arithmetic expression as a subscript came with Server Express 4.0 SP1: lhclan24 of its lhclan draws it, and
         // lrclan24 of Net Express 3.0 to 4.0 and Server Express 2.2 does not. The grammar takes a subscripted item and a
         // function without its keyword as one.
-        let is_before = ["MF<12", "MF=NE4.0"].iter().any(|t| Term::new(t).is_some_and(|t| t.covers(&this)));
+        let is_before = ["MF<12", "MF=NE-4.0"].iter().any(|t| Term::new(t).is_some_and(|t| t.covers(&this)));
         let expressions = tree.filter(|_| is_before && flag.is_none()).map(expression_subscripts).unwrap_or_default().into_iter().map(|token| {
             let word = all_words.starting_with(&token);
             let say = format!(
@@ -2265,7 +2265,7 @@ impl Dialect {
         }
         // Do some other versions have it?
         let own = terms.iter().filter(|t| t.directive.is_none() && t.icon.is_none() && t.std.is_none() && t.dialect.name == self.name);
-        // Of several terms of `%except`, as `MF<11 MF=NE5.0 MF=13`, the one which this version is.
+        // Of several terms of `%except`, as `MF<11 MF=NE-5.0 MF=13`, the one which this version is.
         let term = own.clone().find(|t| mark.except && t.covers(self)).or_else(|| own.clone().next());
         // A product of Micro Focus by its name: "Visual COBOL and Enterprise Developer 2.3 Update 1".
         let title = |v: &str| releases::vendor(self.name)?.find(v)?.title;
@@ -2273,7 +2273,7 @@ impl Dialect {
         let when = match (mark.except, term.map(|t| t.range)) {
             (true, Some(Range::Before(v))) | (false, Some(Range::Since(v))) => format!("which came with {}", named(v)),
             (true, Some(Range::Since(v))) | (false, Some(Range::Before(v))) => format!("which {} removed", named(v)),
-            // Not in this version, as `MF=NE5.0`. If a level before had it, the next level which has it again; otherwise
+            // Not in this version, as `MF=NE-5.0`. If a level before had it, the next level which has it again; otherwise
             // the version which brought it, a product of this level or a level.
             (true, Some(Range::At(_))) if self.name == "MF" => {
                 let has_it = |d: &Dialect| !own.clone().any(|t| t.covers(d));
@@ -2780,12 +2780,20 @@ struct Term {
 }
 
 /// [MF] Whether the version `own` comes before `bound` of a mark: a level, as `19`, which its products
-/// are, or a product, as `2.3U1`, which the products of its level before it are not (2.2 Update 2 and
+/// are, or a product, as `VC-2.3-U1`, which the products of its level before it are not (2.2 Update 2 and
 /// 2.3 come before 2.3 Update 1, all of level 18). A level alone stands for its latest product
-/// (`MF:18` is 2.3 Update 2), so it is never before a product of its level.
+/// (`MF:LEVEL-18` is 2.3 Update 2), so it is never before a product of its level.
 fn micro_focus_before(own: &str, bound: &str) -> bool {
     let (mine, theirs) = (cobaltite_rules::micro_focus_level(own), cobaltite_rules::micro_focus_level(bound));
     mine < theirs || (mine == theirs && cobaltite_rules::micro_focus_product_before(own, bound))
+}
+
+impl Dialect {
+    /// The name which a version has now, for the one which it had before: what the message says on an old name, which
+    /// [`Dialect::from_name`] does not take.
+    pub fn renamed(name: &str) -> Option<String> {
+        releases::renamed(name)
+    }
 }
 
 /// The directives of Micro Focus in marks, with their levels.
@@ -2829,7 +2837,7 @@ impl Term {
             Some((n, levels)) => (Dialect::from_name("MF")?, *levels, Some(*n)),
             None if flag => return None,
             // Marks of Micro Focus name levels, which its products are (see `Dialect::age`), or a
-            // product where the products of one level differ, as `MF<2.3U1` (see `micro_focus_before`).
+            // product where the products of one level differ, as `MF<VC-2.3-U1` (see `micro_focus_before`).
             None if name == "MF" => (Dialect::from_name("MF")?, releases::micro_focus().levels(), None),
             None => {
                 let d = *DIALECTS.iter().find(|d| d.name == name)?;
@@ -4183,6 +4191,15 @@ pub(crate) fn unknown_dialect(grammars: &Grammars) -> Option<(String, String)> {
     })
 }
 
+/// A mark which names a product by the name which it had before (`was` of its release), with the one which it has now. A level
+/// is a number in marks, as ever.
+pub(crate) fn renamed_mark(mark: &str) -> Option<String> {
+    let at = mark.find(['<', '>', '='])?;
+    let version = mark[at..].trim_start_matches(['<', '>', '=']);
+    let now = Dialect::renamed(&format!("{}:{version}", &mark[..at]))?;
+    Some(format!("{}{}", &mark[..mark.len() - version.len()], now.split_once(':')?.1))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -4255,10 +4272,10 @@ mod tests {
             INC-FORMAT"MAINFRAME" MF-OO PROGID-COMMENT MF"7" FLAG"VSC2" FLAGAS"S" FLAGSTD"H" TRUNCCOPY"9" COPYEXT"abc"
             COPYSEARCH"RM" COPYPATH"abc" FOLDCOPYNAME"LOWER" COMS85 ILGEN NOMF NOANS85"#;
         for ibm in ["OSVS", "DOSVS"] {
-            for level in [Some("11"), Some("12"), Some("16"), Some("19"), Some("20"), Some("24"), None] {
+            for level in [Some("LEVEL-11"), Some("LEVEL-12"), Some("LEVEL-16"), Some("LEVEL-19"), Some("LEVEL-20"), Some("LEVEL-24"), None] {
                 let old = WordDirectives::NONE.set(&format!("{before} {ibm}"), level);
                 assert!(old.no_mf && old.no_ans85 && old.osvs != old.dosvs, "{old:?}");
-                let cyadir = level == Some("11");
+                let cyadir = level == Some("LEVEL-11");
                 let named = WordDirectives {
                     no_ans85: false,
                     dg: false,
@@ -4307,7 +4324,7 @@ mod tests {
                 };
                 assert_eq!(old.set("DIALECT\"ANS85\"", level), ans85, "{level:?}");
                 let without = old.set("NOCOMS85 DIALECT\"ANS85\"", level).coms85;
-                assert_eq!(without, matches!(level, Some("11" | "12" | "16" | "19")), "{level:?}");
+                assert_eq!(without, matches!(level, Some("LEVEL-11" | "LEVEL-12" | "LEVEL-16" | "LEVEL-19")), "{level:?}");
             }
         }
     }
@@ -4339,8 +4356,8 @@ mod tests {
         let ibm = |old: WordDirectives| WordDirectives { flag_as: Some('S'), panvalet: None, copy_names: Some(8), copy_extensions: extensions("CPY,CBL"), os390: false, ..common(old) };
         // Those before COBOL/370 and the ones after it end the other systems and SAA too.
         let single = |old: WordDirectives| WordDirectives { cobol370: None, osvs: false, dosvs: false, vsc2: None, mvs: false, saa: None, ..ibm(old) };
-        for level in [Some("12"), Some("14"), Some("16"), Some("19"), Some("20"), Some("24"), None] {
-            let coms85 = matches!(level, Some("12" | "14" | "16" | "19"));
+        for level in [Some("LEVEL-12"), Some("LEVEL-14"), Some("LEVEL-16"), Some("LEVEL-19"), Some("LEVEL-20"), Some("LEVEL-24"), None] {
+            let coms85 = matches!(level, Some("LEVEL-12" | "LEVEL-14" | "LEVEL-16" | "LEVEL-19"));
             for system in ["OSVS", "DOSVS"] {
                 for (coms85_before, given) in [(false, "NOCOMS85"), (true, "COMS85")] {
                     let old = WordDirectives::NONE.set(&format!("{before} {system} NOANS85 {given}"), level);
@@ -4374,8 +4391,8 @@ mod tests {
             }
         }
         // Level 11: the dialects of IBM name neither FLAGSTD, PROGID-COMMENT nor the words of each other.
-        let old = WordDirectives::NONE.set(&format!("{before} NOANS85"), Some("11"));
-        let to = |dialect: &str| old.set(&format!("DIALECT\"{dialect}\""), Some("11"));
+        let old = WordDirectives::NONE.set(&format!("{before} NOANS85"), Some("LEVEL-11"));
+        let to = |dialect: &str| old.set(&format!("DIALECT\"{dialect}\""), Some("LEVEL-11"));
         let ibm = WordDirectives { no_mf: true, mf_level: None, flag_as: None, copy_names: Some(8), copy_extensions: extensions("CPY,CBL"), fold_copy_name: upper, ..old };
         assert_eq!(to("OSVS"), WordDirectives { osvs: true, flag: Some("OSVS"), ..ibm });
         assert_eq!(to("DOSVS"), WordDirectives { dosvs: true, flag: Some("DOSVS"), ..ibm });
@@ -4395,14 +4412,14 @@ mod tests {
     /// (HRCDRHCDIRB7, BA), the table of cyadir for MF and the dialects of IBM not.
     #[test]
     fn dialect_sets_the_format_by_its_version_hrcdrhcdir2p() {
-        for version in [Some("12"), Some("20"), None] {
+        for version in [Some("LEVEL-12"), Some("LEVEL-20"), None] {
             for dialect in ["MF", "ANS85", "OSVS"] {
                 assert_eq!(source_format_by(&format!("DIALECT\"{dialect}\""), Some(SourceFormat::FREE), version), Some(SourceFormat::FIXED), "{dialect} {version:?}");
             }
         }
         for (dialect, format) in [("MF", SourceFormat::FREE), ("OSVS", SourceFormat::FREE), ("ANS85", SourceFormat::FIXED), ("BS2000", SourceFormat::FIXED)] {
-            assert_eq!(source_format_by(&format!("DIALECT\"{dialect}\""), Some(SourceFormat::FREE), Some("11")), Some(format), "{dialect}");
-            assert_eq!(mf_comment(&format!("DIALECT\"{dialect}\""), dialect != "MF", Some("11")), dialect == "MF", "{dialect}");
+            assert_eq!(source_format_by(&format!("DIALECT\"{dialect}\""), Some(SourceFormat::FREE), Some("LEVEL-11")), Some(format), "{dialect}");
+            assert_eq!(mf_comment(&format!("DIALECT\"{dialect}\""), dialect != "MF", Some("LEVEL-11")), dialect == "MF", "{dialect}");
         }
     }
 
@@ -4415,30 +4432,30 @@ mod tests {
     #[test]
     fn micro_focus_without_a_version_e4zewhltsvyokpcn7eana() {
         let mf = Dialect::from_name("MF").unwrap();
-        assert_eq!(mf.version, Some("12.0"));
+        assert_eq!(mf.version, Some("VC-12.0"));
         assert_eq!(mf.micro_focus_level(), Some(24));
-        assert_eq!(Dialect::from_name("MF:24").unwrap().version, Some("12.0"));
+        assert_eq!(Dialect::from_name("MF:LEVEL-24").unwrap().version, Some("VC-12.0"));
         // Words which the table of 11.0 and 12.0 reserves at 24, and JSON at 19.
         for word in ["IGNORING", "CONDITION-VALUE", "JSON", "MOVE"] {
             assert_eq!(mf.reserves(word), Some(true), "{word}");
         }
-        assert_eq!(Dialect::from_name("MF:10.0").unwrap().reserves("IGNORING"), Some(false));
+        assert_eq!(Dialect::from_name("MF:VC-10.0").unwrap().reserves("IGNORING"), Some(false));
         // The rules: no level of their own is the last, 24, as the reserved words.
         let rules = cobaltite_rules::Rules::of(cobaltite_rules::Dialect::MicroFocus);
         assert_eq!(rules.syntax.as_deref(), Some("MF"));
         assert_eq!(rules.level_of_micro_focus(), None);
-        assert!(!rules.mf_has_communication() && !rules.with_syntax("MF:24").mf_has_communication());
-        assert_eq!(rules.with_syntax("MF:12.0").level_of_micro_focus(), mf.micro_focus_level());
+        assert!(!rules.mf_has_communication() && !rules.with_syntax("MF:LEVEL-24").mf_has_communication());
+        assert_eq!(rules.with_syntax("MF:VC-12.0").level_of_micro_focus(), mf.micro_focus_level());
         // MFLEVEL"10" without a version: the table of 12.0 up to 10, so no JSON (19) nor IGNORING
         // (24), and no FORMAT, which that table does not have, though Object COBOL 4.1, the
         // product of level 10, reserves it (MF7).
         let directives = Directives { outside: vec!["MFLEVEL\"10\"".into()], ..Default::default() };
         let ten = mf.with_outside(&directives).unwrap();
-        assert_eq!(ten.version, Some("12.0"));
+        assert_eq!(ten.version, Some("VC-12.0"));
         for (word, reserved) in [("JSON", false), ("IGNORING", false), ("FORMAT", false), ("MOVE", true)] {
             assert_eq!(ten.reserves(word), Some(reserved), "{word}");
         }
-        assert_eq!(Dialect::from_name("MF:OC4.1").unwrap().reserves("FORMAT"), Some(true));
+        assert_eq!(Dialect::from_name("MF:OC-4.1").unwrap().reserves("FORMAT"), Some(true));
     }
 
     /// The table of reserved words and the title of each version of Micro Focus (HRCDRHCDIR4E, HRLHLHARES01U005;
@@ -4446,35 +4463,35 @@ mod tests {
     #[test]
     fn tables_and_titles_of_micro_focus_hrcdrhcdir4e() {
         let products = [
-            ("3.2", "3.2", "COBOL 3.2"),
-            ("OC4.1", "OC4.1", "Object COBOL 4.1"),
-            ("NE3.0", "NE3.0", "Net Express 3.0"),
-            ("NE3.1", "NE3.1", "Net Express 3.1"),
-            ("SX2.0", "NE3.1", "Server Express 2.0"),
-            ("SX2.2", "NE3.1", "Server Express 2.2"),
-            ("NE4.0", "NE4.0", "Net Express 4.0"),
-            ("SX4.0SP1", "SX4.0SP1", "Server Express 4.0 SP1"),
-            ("SX4.0SP2", "SX4.0SP2", "Server Express 4.0 SP2"),
-            ("NE5.0", "NE5.0", "Net Express 5.0"),
-            ("SX5.0", "NE5.0", "Server Express 5.0"),
-            ("NE5.1", "NE5.0", "Net Express 5.1"),
-            ("2.1", "2.1", "Enterprise Developer 2.1"),
-            ("2.2", "2.1", "Visual COBOL and Enterprise Developer 2.2"),
-            ("2.2U1", "2.1", "Visual COBOL and Enterprise Developer 2.2 Update 1"),
-            ("2.2U2", "2.3", "Visual COBOL and Enterprise Developer 2.2 Update 2"),
-            ("2.3", "2.3", "Visual COBOL and Enterprise Developer 2.3"),
-            ("2.3U1", "3.0", "Visual COBOL and Enterprise Developer 2.3 Update 1"),
-            ("2.3U2", "3.0", "Visual COBOL and Enterprise Developer 2.3 Update 2"),
-            ("3.0", "3.0", "Visual COBOL and Enterprise Developer 3.0"),
-            ("4.0", "3.0", "Visual COBOL and Enterprise Developer 4.0"),
-            ("5.0", "3.0", "Visual COBOL and Enterprise Developer 5.0"),
-            ("6.0", "6.0", "Visual COBOL and Enterprise Developer 6.0"),
-            ("7.0", "6.0", "Visual COBOL and Enterprise Developer 7.0"),
-            ("8.0", "8.0", "Visual COBOL and Enterprise Developer 8.0"),
-            ("9.0", "9.0", "Visual COBOL and Enterprise Developer 9.0"),
-            ("10.0", "10.0", "Visual COBOL and Enterprise Developer 10.0"),
-            ("11.0", "11.0", "Visual COBOL and Enterprise Developer 11.0"),
-            ("12.0", "11.0", "Visual COBOL and Enterprise Developer 12.0"),
+            ("COBOL-3.2", "3.2", "COBOL 3.2"),
+            ("OC-4.1", "OC4.1", "Object COBOL 4.1"),
+            ("NE-3.0", "NE3.0", "Net Express 3.0"),
+            ("NE-3.1", "NE3.1", "Net Express 3.1"),
+            ("SX-2.0", "NE3.1", "Server Express 2.0"),
+            ("SX-2.2", "NE3.1", "Server Express 2.2"),
+            ("NE-4.0", "NE4.0", "Net Express 4.0"),
+            ("SX-4.0-SP1", "SX4.0SP1", "Server Express 4.0 SP1"),
+            ("SX-4.0-SP2", "SX4.0SP2", "Server Express 4.0 SP2"),
+            ("NE-5.0", "NE5.0", "Net Express 5.0"),
+            ("SX-5.0", "NE5.0", "Server Express 5.0"),
+            ("NE-5.1", "NE5.0", "Net Express 5.1"),
+            ("VC-2.1", "2.1", "Enterprise Developer 2.1"),
+            ("VC-2.2", "2.1", "Visual COBOL and Enterprise Developer 2.2"),
+            ("VC-2.2-U1", "2.1", "Visual COBOL and Enterprise Developer 2.2 Update 1"),
+            ("VC-2.2-U2", "2.3", "Visual COBOL and Enterprise Developer 2.2 Update 2"),
+            ("VC-2.3", "2.3", "Visual COBOL and Enterprise Developer 2.3"),
+            ("VC-2.3-U1", "3.0", "Visual COBOL and Enterprise Developer 2.3 Update 1"),
+            ("VC-2.3-U2", "3.0", "Visual COBOL and Enterprise Developer 2.3 Update 2"),
+            ("VC-3.0", "3.0", "Visual COBOL and Enterprise Developer 3.0"),
+            ("VC-4.0", "3.0", "Visual COBOL and Enterprise Developer 4.0"),
+            ("VC-5.0", "3.0", "Visual COBOL and Enterprise Developer 5.0"),
+            ("VC-6.0", "6.0", "Visual COBOL and Enterprise Developer 6.0"),
+            ("VC-7.0", "6.0", "Visual COBOL and Enterprise Developer 7.0"),
+            ("VC-8.0", "8.0", "Visual COBOL and Enterprise Developer 8.0"),
+            ("VC-9.0", "9.0", "Visual COBOL and Enterprise Developer 9.0"),
+            ("VC-10.0", "10.0", "Visual COBOL and Enterprise Developer 10.0"),
+            ("VC-11.0", "11.0", "Visual COBOL and Enterprise Developer 11.0"),
+            ("VC-12.0", "11.0", "Visual COBOL and Enterprise Developer 12.0"),
         ];
         let is_product = |v: &str| products.iter().any(|(p, ..)| *p == v);
         for (version, table, title) in products {
@@ -4491,7 +4508,7 @@ mod tests {
             assert_eq!(d.full_title(), format!("Micro Focus MFLEVEL {level}"));
         }
         // A level which has products is the latest of them; a name in any case; no others.
-        for (name, full) in [("MF:18", "MF:2.3U2"), ("MF:12", "MF:NE5.1"), ("mf:sx4.0sp2", "MF:SX4.0SP2"), ("MF:13", "MF:13"), ("IBM", "IBM:6.4"), ("iso:2002", "ISO:2002")] {
+        for (name, full) in [("MF:LEVEL-18", "MF:VC-2.3-U2"), ("MF:LEVEL-12", "MF:NE-5.1"), ("mf:sx-4.0-sp2", "MF:SX-4.0-SP2"), ("MF:LEVEL-13", "MF:LEVEL-13"), ("IBM", "IBM:6.4"), ("iso:2002", "ISO:2002")] {
             assert_eq!(Dialect::from_name(name).map(|d| d.full_name()).as_deref(), Some(full), "{name}");
         }
         for name in ["MF:2.4", "MF:25", "MF:0", "MF:", "GC:3.2", "IBM:7"] {

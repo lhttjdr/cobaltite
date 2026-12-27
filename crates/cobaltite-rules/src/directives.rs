@@ -523,13 +523,13 @@ fn place_of_cobol_dir(version: Option<&str>) -> Told {
         return Told {
             told: Some(Place::Etc),
             others: Some("no version of Micro Focus is set, and up to 2.2 Update 1 the compiler looks for cobol.dir in the folder of COBDIR itself, later in its folder etc (HHBUCHCOMP09 of Enterprise Developer 2.1 and 2.2 Update 2; 10.2.6.2.1 of cycobc, Server Express 4.0 SP2)"),
-            settled_by: "set the version, as MF:12.0 or MF:SX5.0, or ",
+            settled_by: "set the version, as MF:VC-12.0 or MF:SX-5.0, or ",
         };
     };
     let release = releases::micro_focus().meant(version);
     match release.map(|r| (r.name, r.level)) {
-        Some(("3.2" | "SX4.0SP2" | "SX5.0" | "2.1" | "2.2" | "2.2U1", _)) => Told::by_page(Place::Itself),
-        Some(("2.3", _)) => Told {
+        Some(("COBOL-3.2" | "SX-4.0-SP2" | "SX-5.0" | "VC-2.1" | "VC-2.2" | "VC-2.2-U1", _)) => Told::by_page(Place::Itself),
+        Some(("VC-2.3", _)) => Told {
             told: Some(Place::Itself),
             others: Some("the page of 2.3 tells that cobol.dir is looked for in the folder of COBDIR itself, but those of 2.2 Update 2 and 2.3 Update 1 in its folder etc (HHBUCHCOMP09)"),
             settled_by: "",
@@ -546,13 +546,13 @@ fn place_of_cobopt(version: Option<&str>) -> Told {
         return Told {
             told: Some(Place::Etc),
             others: Some("no version of Micro Focus is set, and COBOL 3.2 reads cobopt in the folder of COBDIR itself, Server Express 4.0 SP2 and later ones in its folder etc (system-reference-1-39 of COBOL for UNIX; 10.2.2.1.1 of cycobc, Server Express 4.0 SP2)"),
-            settled_by: "set the version, as MF:12.0 or MF:3.2, or ",
+            settled_by: "set the version, as MF:VC-12.0 or MF:COBOL-3.2, or ",
         };
     };
     let release = releases::micro_focus().meant(version);
     match release.map(|r| (r.name, r.level)) {
-        Some(("3.2", _)) => Told::by_page(Place::Itself),
-        Some((name, Some(12..))) if !matches!(name, "NE4.0" | "SX4.0SP1") => Told::by_page(Place::Etc),
+        Some(("COBOL-3.2", _)) => Told::by_page(Place::Itself),
+        Some((name, Some(12..))) if !matches!(name, "NE-4.0" | "SX-4.0-SP1") => Told::by_page(Place::Etc),
         _ => Told { told: None, others: Some("no page was found which tells whether this version reads cobopt in the folder of COBDIR itself or in its folder etc"), settled_by: "" },
     }
 }
@@ -580,7 +580,7 @@ struct Looked {
 /// Whether the compiler of a version reads `directives.mf`: from 9.0 on (GUID-F4E050FE of 9.0, a technology preview there; ocv1760453527613 of 10.0,
 /// abv1742951388503 of 11.0, yqb1776857029111 of 12.0). 8.0 has the level of 9.0, but not the page.
 fn has_common_directives(version: Option<&str>) -> bool {
-    version.is_none_or(|v| crate::micro_focus_level(v).is_some_and(|l| l >= 22) && !crate::micro_focus_product_before(v, "9.0"))
+    version.is_none_or(|v| crate::micro_focus_level(v).is_some_and(|l| l >= 22) && !crate::micro_focus_product_before(v, "VC-9.0"))
 }
 
 /// The variables which the lines `set` of the options of `cob` set, as `set COBCPY=/usr/lib/cblcpy`: each line with its name and value,
@@ -1209,10 +1209,10 @@ mod tests {
             let f = Folder::new(name, &[("here/x", ""), ("system/cobol.dir", own), ("system/etc/cobol.dir", etc)]);
             at_version(&f, version, None, None, given).map(|d| d.outside)
         };
-        for version in ["3.2", "SX4.0SP2", "SX5.0", "2.1", "2.2", "2.2U1", "16", "17"] {
+        for version in ["COBOL-3.2", "SX-4.0-SP2", "SX-5.0", "VC-2.1", "VC-2.2", "VC-2.2-U1", "LEVEL-16", "LEVEL-17"] {
             assert_eq!(at("place-own", "NOMF\n", "OSVS\n", Some(version), &[]).unwrap(), ["NOMF"], "{version}");
         }
-        for version in ["2.2U2", "2.3U1", "2.3U2", "18", "3.0", "8.0", "11.0", "12.0"] {
+        for version in ["VC-2.2-U2", "VC-2.3-U1", "VC-2.3-U2", "LEVEL-18", "VC-3.0", "VC-8.0", "VC-11.0", "VC-12.0"] {
             assert_eq!(at("place-etc", "NOMF\n", "OSVS\n", Some(version), &[]).unwrap(), ["OSVS"], "{version}");
         }
         // No version: the latest, whose file is in etc; one in the folder itself would count for the older ones.
@@ -1226,17 +1226,17 @@ mod tests {
         refused(at("place-none", "NOMF\n", "OSVS\n", None, &[]), "system/cobol.dir", "no version of Micro Focus is set");
         assert_eq!(at("place-none", "NOMF\n", "", None, &["NOCOBOLDIR"]).unwrap(), ["NOCOBOLDIR"]);
         // 2.3, between two whose pages tell the other place.
-        assert_eq!(at("place-23", "NOMF\n", "", Some("2.3"), &[]).unwrap(), ["NOMF"]);
-        refused(at("place-23", "", "OSVS\n", Some("2.3"), &[]), "system/etc/cobol.dir", "the page of 2.3 tells");
-        refused(at("place-23", "NOMF\n", "OSVS\n", Some("2.3"), &[]), "system/etc/cobol.dir", "the page of 2.3 tells");
+        assert_eq!(at("place-23", "NOMF\n", "", Some("VC-2.3"), &[]).unwrap(), ["NOMF"]);
+        refused(at("place-23", "", "OSVS\n", Some("VC-2.3"), &[]), "system/etc/cobol.dir", "the page of 2.3 tells");
+        refused(at("place-23", "NOMF\n", "OSVS\n", Some("VC-2.3"), &[]), "system/etc/cobol.dir", "the page of 2.3 tells");
         // No page.
-        for version in ["OC4.1", "10", "NE3.0", "SX2.2", "11", "NE4.0", "SX4.0SP1", "NE5.1", "12", "14"] {
+        for version in ["OC-4.1", "LEVEL-10", "NE-3.0", "SX-2.2", "LEVEL-11", "NE-4.0", "SX-4.0-SP1", "NE-5.1", "LEVEL-12", "LEVEL-14"] {
             refused(at("place-untold", "NOMF\n", "", Some(version), &[]), "system/cobol.dir", "no page was found");
             refused(at("place-untold", "", "OSVS\n", Some(version), &[]), "system/etc/cobol.dir", "no page was found");
             assert_eq!(at("place-untold", "", "", Some(version), &["OSVS"]).unwrap(), ["OSVS"], "{version}");
         }
         // The current folder comes first at every version.
-        for version in [None, Some("2.3"), Some("NE3.0")] {
+        for version in [None, Some("VC-2.3"), Some("NE-3.0")] {
             let f = Folder::new("place-here", &[("here/cobol.dir", "ANS85\n"), ("system/cobol.dir", "NOMF\n"), ("system/etc/cobol.dir", "OSVS\n")]);
             assert_eq!(at_version(&f, version, None, None, &[]).unwrap().outside, ["ANS85"]);
         }
@@ -1250,16 +1250,16 @@ mod tests {
             let f = Folder::new("place-cobopt", &[("here/x", ""), ("system/cobopt", own), ("system/etc/cobopt", etc)]);
             at_version(&f, version, Some(platform), None, &[]).map(|d| d.outside)
         };
-        assert_eq!(at("-C NOMF\n", "-C OSVS\n", Some("3.2"), Platform::Unix).unwrap(), ["NOMF"]);
-        for version in ["SX4.0SP2", "SX5.0", "2.1", "2.3", "2.3U2", "12.0"] {
+        assert_eq!(at("-C NOMF\n", "-C OSVS\n", Some("COBOL-3.2"), Platform::Unix).unwrap(), ["NOMF"]);
+        for version in ["SX-4.0-SP2", "SX-5.0", "VC-2.1", "VC-2.3", "VC-2.3-U2", "VC-12.0"] {
             assert_eq!(at("-C NOMF\n", "-C OSVS\n", Some(version), Platform::Unix).unwrap(), ["OSVS"], "{version}");
         }
         assert_eq!(at("set COBPATH=/a\n", "-C OSVS\n", None, Platform::Unix).unwrap(), ["OSVS"]);
         for (own, etc, version, why) in [
             ("-C NOMF\n", "-C OSVS\n", None, "no version of Micro Focus is set"),
             ("set COBCPY=/a\n", "", None, "no version of Micro Focus is set"),
-            ("-C NOMF\n", "", Some("SX2.2"), "no page was found"),
-            ("", "-C OSVS\n", Some("OC4.1"), "no page was found"),
+            ("-C NOMF\n", "", Some("SX-2.2"), "no page was found"),
+            ("", "-C OSVS\n", Some("OC-4.1"), "no page was found"),
         ] {
             let error = at(own, etc, version, Platform::Unix).unwrap_err();
             assert!(error.starts_with("not supported: ") && error.contains(&format!("cobopt is there, but {why}")) && error.contains("COBOPT to the path of the cobopt which counts"), "{error}");
@@ -1269,8 +1269,8 @@ mod tests {
         let f = Folder::new("place-list", &[("here/x", ""), ("one/x", ""), ("two/cobol.dir", "NOMF\n")]);
         let (here, list) = (f.0.join("here"), [f.0.join("one"), f.0.join("two")].map(|p| p.to_str().unwrap().to_string()).join(";"));
         let gather = |version: Option<&str>| Directives::gather_at(&Around { current: &here, cobdir: Some(Path::new(&list)), platform: None, version, cobopt: None, compiled: Compiled::NotTold, environment: &|_| None }, &[]);
-        assert_eq!(gather(Some("12.0")).unwrap().outside, Vec::<String>::new());
-        for version in [None, Some("SX5.0"), Some("NE5.1")] {
+        assert_eq!(gather(Some("VC-12.0")).unwrap().outside, Vec::<String>::new());
+        for version in [None, Some("SX-5.0"), Some("NE-5.1")] {
             assert!(gather(version).unwrap_err().starts_with("not supported: COBDIR has several paths, "), "{version:?}");
         }
     }
@@ -1280,7 +1280,7 @@ mod tests {
     #[test]
     fn cobopt_names_a_file_cyaenv() {
         let f = Folder::new("cobopt-file", &[("here/temp/options", "set COBCPY=/a\n-C ANS85\n-C \"USE(mine)\"\n"), ("here/mine.dir", "OSVS\n"), ("system/etc/cobopt", "-C NOMF\n")]);
-        let at = |platform: Option<Platform>, cobopt: &str| at_version(&f, Some("SX5.0"), platform, Some(cobopt), &["IBMCOMP"]).map(|d| d.outside);
+        let at = |platform: Option<Platform>, cobopt: &str| at_version(&f, Some("SX-5.0"), platform, Some(cobopt), &["IBMCOMP"]).map(|d| d.outside);
         let whole = f.0.join("here").join("temp").join("options");
         for cobopt in ["temp/options", " temp/options ", whole.to_str().unwrap()] {
             assert_eq!(at(Some(Platform::Unix), cobopt).unwrap(), ["NOMF", "ANS85", "OSVS", "IBMCOMP"], "{cobopt}");
@@ -1339,10 +1339,10 @@ mod tests {
             Here { version, platform: Some(Platform::Unix), cobopt: Some(cobopt), ..LATEST }.gather(&f, "top/here/a.cbl", &["NOTRUNC"]).unwrap()
         };
         let text = "@root\n# Of all\n[*.cbl]\nOSVS\n";
-        for version in [None, Some("9.0"), Some("10.0"), Some("11.0"), Some("12.0"), Some("22"), Some("24")] {
+        for version in [None, Some("VC-9.0"), Some("VC-10.0"), Some("VC-11.0"), Some("VC-12.0"), Some("LEVEL-22"), Some("LEVEL-24")] {
             assert_eq!(at(text, version, "-C ANS85"), ["NOMF", "OSVS", "ANS85", "NOTRUNC"], "{version:?}");
         }
-        for version in ["8.0", "7.0", "2.3U2", "SX5.0"] {
+        for version in ["VC-8.0", "VC-7.0", "VC-2.3-U2", "SX-5.0"] {
             assert_eq!(at(text, Some(version), "-C ANS85"), ["NOMF", "ANS85", "NOTRUNC"], "{version}");
         }
         assert_eq!(at("@root\n[*.cbl]\nNOCOBOLDIR\nOSVS\n", None, "-v"), ["NOCOBOLDIR", "OSVS", "NOTRUNC"]);
@@ -1444,7 +1444,7 @@ mod tests {
         ];
         let f = Folder::new("common-configurations", &files);
         let at = |version: Option<&str>, value: &str| Here { version, variables: &[("MFCROW_CONFIG", value)], ..LATEST }.gather(&f, "top/here/a.cbl", &[]);
-        for version in [None, Some("11.0"), Some("12.0")] {
+        for version in [None, Some("VC-11.0"), Some("VC-12.0")] {
             assert_eq!(at(version, "debug,64").unwrap(), ["NOLIST", "P64", "constant DEBUG (1)"], "{version:?}");
             assert_eq!(at(version, "64,debug").unwrap(), ["NOLIST", "constant DEBUG (1)", "P64"]);
             assert_eq!(at(version, "debug").unwrap(), ["NOLIST", "constant DEBUG (1)"]);
@@ -1453,7 +1453,7 @@ mod tests {
             assert_eq!(at(version, "").unwrap(), ["NOLIST"]);
             is_refused(at(version, "debug, 64"), "MFCROW_CONFIG has the name ` 64`");
         }
-        for version in ["9.0", "10.0"] {
+        for version in ["VC-9.0", "VC-10.0"] {
             is_refused(at(Some(version), "debug,64"), "the pages of 9.0 and 10.0 do not have such files, which came with 11.0");
             assert_eq!(at(Some(version), "release").unwrap(), ["NOLIST"], "{version}");
         }
@@ -1486,7 +1486,7 @@ mod tests {
         assert_eq!(unix("set MFCROW_CONFIG=debug").gather(&f, "top/here/a.cbl", &[]).unwrap(), ["NOLIST", "OSVS"]);
         is_refused(unix("set MFCROW_CONFIG=$MINE").gather(&f, "top/here/a.cbl", &[]), "the line `set MFCROW_CONFIG=$MINE`, but its value has a $ or quotes");
         // 10.0 has no configurations.
-        assert_eq!(Here { version: Some("10.0"), ..unix("set MFCROW_CONFIG=$MINE") }.gather(&f, "top/here/a.cbl", &[]).unwrap(), ["NOLIST"]);
+        assert_eq!(Here { version: Some("VC-10.0"), ..unix("set MFCROW_CONFIG=$MINE") }.gather(&f, "top/here/a.cbl", &[]).unwrap(), ["NOLIST"]);
         let f = Folder::new("common-configuration-alone", &[common]);
         assert_eq!(unix("set MFCROW_CONFIG=$MINE").gather(&f, "top/here/a.cbl", &[]).unwrap(), ["NOLIST"]);
 
@@ -1506,12 +1506,12 @@ mod tests {
             Here { version: Some(version), ..LATEST }.gather(&f, "top/here/a.cbl", &[])
         };
         for text in ["@root\n[*.cbl] # COBOL\nOSVS\n", "@root\n[*.cbl]\nOSVS # old\n", "@root # top\n[*.cbl]\nOSVS\n"] {
-            assert_eq!(at(text, "10.0").unwrap(), ["OSVS"]);
-            assert_eq!(at(text, "12.0").unwrap(), ["OSVS"]);
-            is_refused(at(text, "9.0"), "(tqm1743705955857 of Visual COBOL 9.0): put the comment on a line of its own, ");
+            assert_eq!(at(text, "VC-10.0").unwrap(), ["OSVS"]);
+            assert_eq!(at(text, "VC-12.0").unwrap(), ["OSVS"]);
+            is_refused(at(text, "VC-9.0"), "(tqm1743705955857 of Visual COBOL 9.0): put the comment on a line of its own, ");
         }
-        assert_eq!(at("# top\n@root\n[*.cbl]\n  # old\nOSVS\n", "9.0").unwrap(), ["OSVS"]);
-        is_refused(at("@root\n[*.cbl]\nCONSTANT A \"#1\"\n", "12.0"), "a # in quotes");
+        assert_eq!(at("# top\n@root\n[*.cbl]\n  # old\nOSVS\n", "VC-9.0").unwrap(), ["OSVS"]);
+        is_refused(at("@root\n[*.cbl]\nCONSTANT A \"#1\"\n", "VC-12.0"), "a # in quotes");
     }
 
     /// What the pages leave open (chw1776857187575, syf1742953090009, quc1743088039063 of 12.0) is refused where it counts for the source, with what to
@@ -1584,7 +1584,7 @@ mod tests {
     fn set_lines_of_cobopt_cycobc_system_reference_1_39_system_reference_2_78() {
         let at = |own: &str, cobopt: Option<&str>, platform: Platform| {
             let f = Folder::new("set-lines", &[("here/mine.dir", "OSVS\n"), ("system/etc/cobopt", own)]);
-            let found = at_version(&f, Some("SX5.0"), Some(platform), cobopt, &[]);
+            let found = at_version(&f, Some("SX-5.0"), Some(platform), cobopt, &[]);
             (found, f.0.join("here"), f.0.join("system"))
         };
         let (found, here, _) = at("set COBCPY=/a:rel:\n-C NOMF\n", None, Platform::Unix);
@@ -1678,7 +1678,7 @@ mod tests {
     #[test]
     fn cobcpy_of_cobopt_instead_of_the_one_given_cycobc_system_reference_1_39() {
         let f = Folder::new("cobcpy-instead", &[("here/x", ""), ("system/etc/cobopt", "-v\nset COBCPY=/a:rel:\n")]);
-        let d = at_version(&f, Some("SX5.0"), Some(Platform::Unix), None, &[]).unwrap();
+        let d = at_version(&f, Some("SX-5.0"), Some(Platform::Unix), None, &[]).unwrap();
         let told = |given: &[&str]| d.cobcpy_instead(&given.iter().map(PathBuf::from).collect::<Vec<_>>(), "--cobcpy");
         let text = told(&["/b"]).unwrap();
         let file = f.0.join("system").join("etc").join("cobopt");
@@ -1688,10 +1688,10 @@ mod tests {
         assert_eq!(told(&["/a", "rel", ""]), None);
         assert_eq!(told(&["/a", f.0.join("here").join("rel").to_str().unwrap(), f.0.join("here").to_str().unwrap()]), None);
         assert!(told(&["rel", "/a", ""]).is_some());
-        let of_variable = at_version(&f, Some("SX5.0"), Some(Platform::Unix), Some("set COBCPY="), &[]).unwrap();
+        let of_variable = at_version(&f, Some("SX-5.0"), Some(Platform::Unix), Some("set COBCPY="), &[]).unwrap();
         let text = of_variable.cobcpy_instead(&[PathBuf::from("/b")], "--cobcpy").unwrap();
         assert!(text.starts_with("the environment variable COBOPT has the line `set COBCPY=`, so the folders of COBCPY are none, not those of --cobcpy, "), "{text}");
-        assert_eq!(at_version(&f, Some("SX5.0"), Some(Platform::Windows), None, &[]).unwrap().cobcpy_instead(&[PathBuf::from("/b")], "--cobcpy"), None);
+        assert_eq!(at_version(&f, Some("SX-5.0"), Some(Platform::Windows), None, &[]).unwrap().cobcpy_instead(&[PathBuf::from("/b")], "--cobcpy"), None);
     }
 
     /// Semicolons part the folders at every version (HRCDRHCDIRCQ; mqm1743705986778_1 of 9.0), colons on UNIX from 10.0 on (avm1743378378012_1 of 10.0;
@@ -1700,7 +1700,7 @@ mod tests {
     fn parts_of_copypath_hrcdrhcdircq_mqm1743705986778_1_avm1743378378012_1_mtq1742953117195_1() {
         let (unix, windows) = (Some(Platform::Unix), Some(Platform::Windows));
         let platforms = [None, unix, windows];
-        for version in [None, Some("12.0"), Some("11.0"), Some("10.0"), Some("23"), Some("9.0"), Some("8.0"), Some("2.3U2")] {
+        for version in [None, Some("VC-12.0"), Some("VC-11.0"), Some("VC-10.0"), Some("LEVEL-23"), Some("VC-9.0"), Some("VC-8.0"), Some("VC-2.3-U2")] {
             for platform in platforms {
                 for (list, parts) in [
                     ("cpy", &["cpy"][..]),
@@ -1713,7 +1713,7 @@ mod tests {
                     assert_eq!(copy_path_parts(list, version, platform), (parts.to_vec(), None), "{version:?} {platform:?} {list}");
                 }
             }
-            let has_colons = !matches!(version, Some("9.0" | "8.0" | "2.3U2"));
+            let has_colons = !matches!(version, Some("VC-9.0" | "VC-8.0" | "VC-2.3-U2"));
             for (list, parts) in [
                 ("/a:/b;c", &["/a", "/b", "c"][..]),
                 ("C:\\cpy: D:\\cpy", &["C:\\cpy", " D:\\cpy"]),

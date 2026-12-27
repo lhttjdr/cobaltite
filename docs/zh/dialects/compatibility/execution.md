@@ -591,7 +591,7 @@ Micro Focus 对文件名（常量、数据项的内容或 `ASSIGN TO EXTERNAL` �
 - 哪条路径里都没有的文件，由创建它的 `I-O` 和 `EXTEND` 在第一条路径中创建；`INPUT` 给出 35。
 - 从 Server Express 4.0 SP2 和 Net Express 5.0 起，`OUTPUT` 以及 `SORT ... GIVING` 取第一条路径（"定義されている最初のパス"；"expanded to the first path named"，Server Express 4.0 SP2 的 fhname），除非文件处理器配置文件在 `[XFH-DEFAULT]` 下有 `SEARCHONCREATE=ON`（HRFLRHEXFH29）：这时取找到文件的第一条路径并覆盖该文件，否则取第一条。
 - 在此之前，即 Server Express 1.0 到 2.2、Net Express 3.0 到 4.0 以及级别 11 中，`OUTPUT` 也查找文件："For files opened I/O, OUTPUT or EXTEND, if the file is not found on any part of the path, it will be created in the first directory in the search sequence"（fhname 的 3.3.1；Server Express 2.2 的日文版相同）。
-- `dd_dir=/a;/b;` 且文件只在 `/b` 中时，`dir/f` 的 `INPUT` 和 `EXTEND` 用 `/b/f`，`OUTPUT` 创建 `/a/f`（`MF:SX2.2` 和 `MF:NE3.1` 下为 `/b/f`）。
+- `dd_dir=/a;/b;` 且文件只在 `/b` 中时，`dir/f` 的 `INPUT` 和 `EXTEND` 用 `/b/f`，`OUTPUT` 创建 `/a/f`（`MF:SX-2.2` 和 `MF:NE-3.1` 下为 `/b/f`）。
 - 在级别 13 到 24 中，`:` 不是路径的分隔符：UNIX 上 `dd_C=d:x` 就是路径 `d:x`（只有 COBOL 3.2 使用 `:`）。
 
 在 OPEN 时、创建任何文件之前拒绝的有：
@@ -617,14 +617,14 @@ Object COBOL 4.1 和 COBOL 3.2 对多条路径有各自的规则（见下文）�
 - 从 Server Express 4.0 SP2 起在 `dd_` 之后找 `DD_`（4.0 SP2 的 mgfile，BKFHFHNAMEU002）。更早的 fhname 都只说 `dd_`，但没说不找 `DD_`（Object COBOL 4.1 两者都找），所以在这些版本中，只有 `DD_` 变量能映射的名字被拒绝。
 - Server Express 1.0 到 2.2 在变量名中把元素里的 `.` 写作 `_`（"you must replace the "." with the underscore character"，fhname）；Net Express 不这样，Server Express 4.0 SP2 起也不这样。
 
-Object COBOL 4.1（`MF:OC4.1`）有自己的步骤（其 fhname 的 2.3）：
+Object COBOL 4.1（`MF:OC-4.1`）有自己的步骤（其 fhname 的 2.3）：
 
 - 只映射第一个元素，用 `dd_` 或 `DD_`，`.` 写作 `_`；`ASSIGN TO EXTERNAL` 时也用元素本身；
 - 以分隔符、`-` 或数字开头的名字不映射；
 - EXTERNAL 名字按最后一个连字符之后的部分映射（"only the last element of the filename following the final hyphen is significant"，2.3.2），所以 `UT-S-MASTER` 找 `dd_MASTER`；
 - 拒绝：`$`，该页没有说明；没有变量映射的带连字符的 EXTERNAL 名字，因为该页没说这时是哪个文件；`dd_` 和 `DD_` 都设置且路径不同。
 
-COBOL 3.2（`MF:3.2`）在 UNIX 上也有自己的步骤：Micro Focus COBOL System Reference 第 1 卷（HP B2433-90044，Issue 2 April 1994，即 COBOL 3.2.20 的 `main.1` 列出的那本书）第 11 章 External File-name Mapping 的 "Operation"，第 51 页；COBDATA 另见第 2 卷（B2433-90046）第 72 页。它在实质上就是 Object COBOL 4.1 的步骤，区别如下：
+COBOL 3.2（`MF:COBOL-3.2`）在 UNIX 上也有自己的步骤：Micro Focus COBOL System Reference 第 1 卷（HP B2433-90044，Issue 2 April 1994，即 COBOL 3.2.20 的 `main.1` 列出的那本书）第 11 章 External File-name Mapping 的 "Operation"，第 51 页；COBDATA 另见第 2 卷（B2433-90046）第 72 页。它在实质上就是 Object COBOL 4.1 的步骤，区别如下：
 
 - 值中的多条路径用 `:` 分隔，依次查找，开头的 `:` 表示当前目录；哪里都没有的文件在第一条路径中打开或创建（"it will be created in the first directory in the search sequence"；"If no file is found, the first directory is used if a file is to be created"，第 72 页）。每种打开方式都这样查找，包括 EXTEND：第 72 页不分方式；第 51 页虽说多条路径 "for files OPENed for INPUT or I/O"，但其下一句也用于 OUTPUT。
 - `ASSIGN TO EXTERNAL`：变量是最后一个连字符之后的部分（`a-b-c-defg` 找 `dd_defg`，再找 `defg`）。
@@ -634,7 +634,7 @@ COBOL 3.2（`MF:3.2`）在 UNIX 上也有自己的步骤：Micro Focus COBOL Sys
 - 以数字开头的名字不用 `dd_` 映射，但 COBDATA 会映射它，因为其页面只列出 `/` 和 `-`。
 - 没有 COBCONFIG 时，运行时配置文件是 `$COBDIR/cobconfig`（见下文）。
 
-`MF:3.2` 在 OPEN 时拒绝以下情况，并说明原因：
+`MF:COBOL-3.2` 在 OPEN 时拒绝以下情况，并说明原因：
 
 - UNIX 以外的平台或平台未知：该书是 UNIX 版。
 - `dd_` 和 `DD_` 都设置且路径不同。
@@ -646,18 +646,18 @@ COBOL 3.2（`MF:3.2`）在 UNIX 上也有自己的步骤：Micro Focus COBOL Sys
 - 外部文件映射器（`environment_mapper`，HRRTRHRTCF06），3.2 没有任何页面说明它。
 - 运行时配置文件的 `setenv` 给变量的值与环境原有的值不同：这些值 "override values already set in the environment"（第 2 卷第 19 页），而映射先看 `dd_` 环境变量，再看 cobconfig 的变量。
 
-只给级别 10（`MF:10`）时，它是 COBOL 3.2 或 Object COBOL 4.1：只有两个步骤得到同一个文件时才打开该名字，否则拒绝，并要求给出产品（`MF:3.2` 或 `MF:OC4.1`）。
+只给级别 10（`MF:LEVEL-10`）时，它是 COBOL 3.2 或 Object COBOL 4.1：只有两个步骤得到同一个文件时才打开该名字，否则拒绝，并要求给出产品（`MF:COBOL-3.2` 或 `MF:OC-4.1`）。
 
-Java 还没有 3.2 的步骤：`MF:3.2` 或只给级别 10 的文件在翻译程序时被拒绝。
+Java 还没有 3.2 的步骤：`MF:COBOL-3.2` 或只给级别 10 的文件在翻译程序时被拒绝。
 
 测试：`cobaltite-runtime` 的 `mapping_of_cobol_3_2_bb243390044_15145_51`，`cobaltite-interp` 的 `micro_focus_3_2_files` 中的程序，以及 `cobaltite-java` 的 `filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51`。
 
-只给级别 11（`MF:11`）时，Windows 上是 Net Express 3.0、3.1，UNIX 上是 Server Express 2.0、2.2，由规则的平台决定。
+只给级别 11（`MF:LEVEL-11`）时，Windows 上是 Net Express 3.0、3.1，UNIX 上是 Server Express 2.0、2.2，由规则的平台决定。
 
 手册分不出版本时，只有该版本可能的每种步骤都得到同一个文件，才打开这个名字；否则程序停止，并说明各步骤得到的文件：
 
 - 级别 12：Net Express 4.0 只映射第一个元素，Server Express 4.0 SP2 映射每个元素。
-- Server Express 4.0 SP1（`MF:SX4.0SP1`）：其英文 File Handling 不在任何镜像上，Wayback Machine 也没有存档。其日文 fhname 与 2.2 的字节相同，而 Server Express 5.0 和 5.1 的日文页仍写第一个元素、英文页已写每个元素，所以 2.2 之后的日文页不能说明步骤。
+- Server Express 4.0 SP1（`MF:SX-4.0-SP1`）：其英文 File Handling 不在任何镜像上，Wayback Machine 也没有存档。其日文 fhname 与 2.2 的字节相同，而 Server Express 5.0 和 5.1 的日文页仍写第一个元素、英文页已写每个元素，所以 2.2 之后的日文页不能说明步骤。
 - 级别 1 到 9：有 `dd_` 映射（DG/UX 的 COBOL 4.0.5），但没有找到其步骤的页面，所以上面每种步骤都算。
 
 `ASSIGN TO DYNAMIC data-item` 在打开文件时从数据项取文件名（HRLHLHPDF209；BKFHFHNAMES005 及其示例 HHFLCHNAME02），并像其他数据项的内容一样映射，即用 `dd_` 和 `DD_`，不用只有名字的变量。它不能带常量（HRLHLHPDF209）。程序没有声明该数据项时，Micro Focus 的编译器会自动生成一个 PIC X(255) 的数据项（BKFHFHNAMES005），Cobaltite 也这样做：在工作存储节中生成一个 77 级、不带 VALUE 的数据项，程序可以向它 MOVE。没有 `DYNAMIC` 时也是如此，在 `PRINTER` 之后同样，除非指定了 `ASSIGN"EXTERNAL"`（HRLHLHPDF209、HRCDRHCDIR1D）：
@@ -1004,7 +1004,7 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 
 - COBCONFIG 指定该文件；没有 COBCONFIG 时，UNIX 上是 `$COBDIR/etc/cobconfig`（Server Express 4.0 SP2 cyconf 的 14.2），Windows 上是 `$COBDIR\cobopt.cfg`（Net Express 3.1 fhname 的 3.5.3）。
 - 在 Windows 上，Enterprise Developer 和 Visual COBOL 2.1 到 5.0（级别 16 到 20）用 COBCONFIG_ 指定该文件（"COBCONFIG_ (Windows) または COBCONFIG (UNIX)"，Visual COBOL 2.3 Update 2 和 Enterprise Developer 5.0 的 HRRTRHRTCF01；2.1 到 5.0 的 HRENRHENVV01）；从 6.0 起又用 COBCONFIG（6.0 到 10.0 的 HRRTRHRTCF01）。在这些版本中设置了 COBCONFIG 时，运行开始时拒绝，与 COBCONFIG_ 同时设置时也拒绝，因为没有页面说明哪个优先，而 HODD00COMP 说两者都可能导致运行时错误；平台未知时，这些级别中设置任一变量都会被拒绝。测试：`cobaltite-runtime` 的 `where_the_file_of_2_1_to_5_0_is_hrrtrhrtcf01` 和 `cobaltite-interp` 的 `cobconfig_of_2_x_on_windows_hrrtrhrtcf01`。
-- COBOL 3.2（`MF:3.2`）读的是 `$COBDIR/cobconfig`（"called $COBDIR/cobconfig if COBCONFIG is undefined"，其 System Reference 第 2 卷 B2433-90046 第 19 页）。该书是 UNIX 版，所以在 Windows 上两处有文件都拒绝。只给级别 10（`MF:10`）时，`$COBDIR/cobconfig` 与 `$COBDIR/etc/cobconfig` 不相同则拒绝（`cobaltite-runtime` 的测试 `where_the_file_of_cobol_3_2_is_bb243390046_15153_19`，以及 `cobaltite-interp` 的 `cobconfig_of_cobol_3_2_bb243390046_15153_19`）。
+- COBOL 3.2（`MF:COBOL-3.2`）读的是 `$COBDIR/cobconfig`（"called $COBDIR/cobconfig if COBCONFIG is undefined"，其 System Reference 第 2 卷 B2433-90046 第 19 页）。该书是 UNIX 版，所以在 Windows 上两处有文件都拒绝。只给级别 10（`MF:LEVEL-10`）时，`$COBDIR/cobconfig` 与 `$COBDIR/etc/cobconfig` 不相同则拒绝（`cobaltite-runtime` 的测试 `where_the_file_of_cobol_3_2_is_bb243390046_15153_19`，以及 `cobaltite-interp` 的 `cobconfig_of_cobol_3_2_bb243390046_15153_19`）。
 - 平台未知时，只有这两个文件之一存在才拒绝运行。
 - COBDIR 含有多个路径时，处理与[文件处理器配置](#micro-focus-的文件处理器配置)相同：其中之一有该文件就拒绝运行，可用 COBCONFIG 指定文件。测试：`cobaltite-runtime` 的 `a_cobdir_with_several_paths_bb243390046_15153_19` 和 `cobaltite-cli` 的 `cobconfig_with_several_paths_in_cobdir_hrrtrhrtcf01`。
 - 文件不存在不是错误（HRRTRHRTCF01）。
@@ -1074,7 +1074,7 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 
 ### COBOL 3.2 的可调参数
 
-COBOL 3.2（`MF:3.2`）有自己的 14 个运行时可调参数，而不是上面的 53 个调节项：见其 System Reference Vol 2（B2433-90046）第 26 章 p. 19 的 "Run-time Tunables"。不在其中的名称（包括后来级别的调节项）在运行开始时即被拒绝。
+COBOL 3.2（`MF:COBOL-3.2`）有自己的 14 个运行时可调参数，而不是上面的 53 个调节项：见其 System Reference Vol 2（B2433-90046）第 26 章 p. 19 的 "Run-time Tunables"。不在其中的名称（包括后来级别的调节项）在运行开始时即被拒绝。
 
 - 与后来级别相同、其页面说法一致而实现的：`cobconfig_error_report`（FALSE 时略去其后的错误行）和 `command_line_accept`（第一个 ACCEPT 取命令行）。
 - 接受页面允许的任何值，因为不改变运行结果：
@@ -1097,7 +1097,7 @@ COBOL 3.2（`MF:3.2`）有自己的 14 个运行时可调参数，而不是上�
 - 点 `URR043`，所有级别都拒绝：不是 3.2 可调参数的名称、注释以外超过 80 个字符的行（页面只对注释说明 80）、连行尾超过 80 个字符的注释（"The maximum number of characters permitted in a comment line is 80, including any new-line"）、以 0 开头的数字（页面只说 "integer"；八进制和十六进制出自 Server Express 4.0 SP2 的 cyconf 14.3）。
 - 可调参数的语法不允许的值会带着该行结束运行，但没有 COBRT079 这个编号，因为页面没有给出（"Any errors detected will be reported and the RTS will terminate"）。
 - 在 Windows 上以及平台未知时，文件的每一行都被拒绝，`set` 和 `setenv` 都一样：这本书是 UNIX 版，既没说 3.2 在那里读哪个文件，也没说如何读。
-- 只有级别 10（`MF:10`，即 3.2 或 Object COBOL 4.1）按两者读取每一行，两者读法不同的行被拒绝，并要求指明产品。平台未知时，拒绝信息改为指出平台，因为 3.2 只在 UNIX 上读该文件。
+- 只有级别 10（`MF:LEVEL-10`，即 3.2 或 Object COBOL 4.1）按两者读取每一行，两者读法不同的行被拒绝，并要求指明产品。平台未知时，拒绝信息改为指出平台，因为 3.2 只在 UNIX 上读该文件。
 - 测试：`cobaltite-runtime` 的 `tunables_of_cobol_3_2_bb243390046_15153_19` 和 `unchecked_keys_of_cobol_3_2_bb243390046_15153_19`；`cobaltite-interp` 的 `tunables_of_cobol_3_2_when_run_bb243390046_15153_19`、`isam_open_key_check_of_cobol_3_2_language_reference_58_80_85` 和 `cobconfig_of_level_10_without_platform_bb243390046_15153_19`；编译测试的 `keycheck-mf32` 和 `keycheck-on-mf32`；`cobaltite-java` 的 `filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51`。搜索记录见 [evidence](../../evidence/README.md#mf-3-2-tunables)。
 
 ## Micro Focus 的文件处理器配置

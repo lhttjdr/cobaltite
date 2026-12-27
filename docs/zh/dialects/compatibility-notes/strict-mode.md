@@ -21,7 +21,7 @@
 其他情况：
 
 - 用 `::` 限定（9.0）由分析报告，而不是由语法分析器报告（`crates/cobaltite-interp/tests/micro_focus.rs` 中的 `qualification_with_colons`）。
-- 10.0 从 9.0 中去掉的语法（`PERFORM VARYING` 中 `THROUGH` 之后的字面量以及[上文](diagrams.md#micro-focus-diagrams)列出的其他语法，还有参数化节）在级别 23（`MF:10.0`）上报告，由语法的标记 `MF<23 MF>=24` 和 `MF=23`（`=` 只标一个级别）：11.0 和 12.0 的英文页面（级别 24）又画出了它们。9.0 之前的级别也报告它们，因为那些版本的页面都没有。
+- 10.0 从 9.0 中去掉的语法（`PERFORM VARYING` 中 `THROUGH` 之后的字面量以及[上文](diagrams.md#micro-focus-diagrams)列出的其他语法，还有参数化节）在级别 23（`MF:VC-10.0`）上报告，由语法的标记 `MF<23 MF>=24` 和 `MF=23`（`=` 只标一个级别）：11.0 和 12.0 的英文页面（级别 24）又画出了它们。9.0 之前的级别也报告它们，因为那些版本的页面都没有。
 - 3.0 之前的语言参考只有一部分，语法图都只是图片（见[上文](diagrams.md#micro-focus-diagrams)）：级别 19 之前依据保留字、变更列表（见下文）和语法的标记，严格模式对 2.1 之前的版本仍为 ◐。从 2.1 起每个版本都已测量：[版本表](../compatibility/README.md)的注 4 给出每个版本报告了多少，以及有出处的例外。
 - Enterprise Developer 2.1 到 2.3 Update 2（级别 16 到 18）与之后的级别一样检查（[见下文](#micro-focus-2x)）。
 - 对所有级别：`FLAG"BS2000"`、`"MVS"` 和 `"SAA"` 与 `FLAGAS"S"` 或 `"E"` 同用时被拒绝，因为没有图标代表它们；`FLAGCD` 被拒绝。
@@ -60,7 +60,7 @@
     - 从 7.0 起：`PERFORM VARYING AUTO`（7.0 至 11.0 的 GUID-F371F594 和 Visual COBOL 8.0 的 GUID-6F526207 的示例）以及 `CALL` 的 `AS FIXED LENGTH`（7.0 至 11.0 的 HRLHLHPDF804 的规则；12.0 的图）。
     - 9.0 和 12.0：`TABLE OF` 的 `SIZE` 之后的算术表达式（GUID-CF0C407E；其他版本画的是 GUID-0B8BD1F7）。
     - 只有 12.0：`TYPE TO`（GUID-BAE7479C）、迭代器的 `EXTENSION`（GUID-CCCCC604）、属性短语之后的 `ABSTRACT`（GUID-718D1097）、`NOT INSTANCE OF` 和 `NOT CONTAINS`（GUID-8A3CA9A1）、`ULENGTH` 的 argument-2 和 argument-3、`ENTRY` 的 `CONSTANT`、`SET LENGTH OF … UP BY`、`JSON GENERATE` 的 `COUNT BYTES` 和 `COUNT CHARACTERS`，以及控制字面量。
-  - 按产品的标记：2.3 Update 1 或 2 画出、2.3 没有画出的语法，三者同为级别 18（测试 `micro_focus_2_3_updates_by_product`）。`MF:18` 代表该级别最新的产品 2.3 Update 2；`MF:2.3` 和 `MF:2.2U2` 报告这些语法。
+  - 按产品的标记：2.3 Update 1 或 2 画出、2.3 没有画出的语法，三者同为级别 18（测试 `micro_focus_2_3_updates_by_product`）。`MF:LEVEL-18` 代表该级别最新的产品 2.3 Update 2；`MF:VC-2.3` 和 `MF:VC-2.2-U2` 报告这些语法。
     - 从 2.3 起：`ACCEPT` 和 `DISPLAY` 中 `AT`、`COLUMN`、`COL` 之后的字母数字字面量、`POSITION` 之前的 `AT`，以及 `ACCEPT` 的 `ON EXCEPTION` 之后的 `NEXT SENTENCE`（RM/COBOL 一章，GUID-279929B9 和 HRLHLHDRMF07IMG；2.1 的 HRLHLHPDF805IMG 和 822 都没有）。不带 `AT` 的 `POSITION`（包括后跟字面量）在 2.1 的那一章里就有。
     - 从 2.3 Update 1 起：比较条件中紧跟在主语之后、`>=`、`<=`、`GREATER THAN OR EQUAL TO`、`LESS THAN OR EQUAL TO`、`EQUALS`、`EXCEEDS` 之前的 `NOT`（GUID-5654E958；2.1 到 2.3 的 HRLHLHPDF605IMG 没有）。`AND` 和 `OR` 之后的 `NOT` 是逻辑运算符，2.1 就有（HRLHLHPDF60Q）；`START` 有自己的图，画了它（HRLHLHPDFC17IMG）。
     - 从 2.3 Update 2 起：`METHOD-ID` 中与 `STATIC` 或 `EXTENSION` 连用的 `FINAL`（中间夹着其他短语时也一样），以及 `FOR TYPE`（GUID-E8D2C1D1；2.1 到 2.3 Update 1 的 GUID-8A2449BE 画的是多选一和 `FOR interface-name`）；`COMPUTE` 中的 `EQUALS`（2.3 Update 2 的表记页 HRLHLHNOTN 以带它的布尔 `COMPUTE` 为例，即 GUID-DAF10DD2，2.3 Update 1 的表记页没有；2.1 到 2.3 的 HRLHLHPDF816IMG 和 GUID-AC747432 只有 `=` 和 `EQUAL`）。算术表达式之前的 `EQUALS` 从 5.0 起（HRLHLHPDF816IMG）；在单独一个数据项或函数之前，2.3 Update 2 至 4.0 接受它，因为那可能是布尔表达式。
@@ -86,7 +86,7 @@
 
 ### Visual COBOL 12.0
 
-12.0 的级别与 11.0 相同，都是 24；产品的标记区分两者，所以 `MF:11.0` 报告 12.0 新增的语法。其语言参考和 JVM COBOL 参考的每张语法图都已于 2026-12-20 与规格对照，653 个规格文件带有 12.0。两者的严格模式都为 ✔，因为都没有缺口（[版本表](../compatibility/README.md)的注 4）。
+12.0 的级别与 11.0 相同，都是 24；产品的标记区分两者，所以 `MF:VC-11.0` 报告 12.0 新增的语法。其语言参考和 JVM COBOL 参考的每张语法图都已于 2026-12-20 与规格对照，653 个规格文件带有 12.0。两者的严格模式都为 ✔，因为都没有缺口（[版本表](../compatibility/README.md)的注 4）。
 
 其英文语言参考与 11.0 的比较方法（按 571 张图各自的 `data-hash`）：
 
@@ -114,7 +114,7 @@
 11.0 和 12.0 的英文页面有而 11.0 日文页面没有的 18 个语法图，也有了 11.0 和 12.0 的规格（`lists/b12.tsv`）。语法从中接受的：
 
 - JSON PARSE（ENCODING、IGNORING、INDICATING、`NAME OF ... IS OMITTED`、CONVERTING），由 release notes 定出版本（8.0、10.0、11.0）；indicating 短语中不带 `IN identifier` 的 `literal AND literal` 从级别 24 起；
-- `OCCURS ... COUNT IN data-name`（OCCURS 格式 4）从 9.0 起：9.0 的英文页面最先画出它，7.0 和 8.0 的没有（The OCCURS Clause，GyHFf_dA_o7BdlHw5wlU5w；HRLHLHPDF40F），变更列表都没有提到它；同为级别 22 的 `MF:8.0` 报告它；
+- `OCCURS ... COUNT IN data-name`（OCCURS 格式 4）从 9.0 起：9.0 的英文页面最先画出它，7.0 和 8.0 的没有（The OCCURS Clause，GyHFf_dA_o7BdlHw5wlU5w；HRLHLHPDF40F），变更列表都没有提到它；同为级别 22 的 `MF:VC-8.0` 报告它；
 - PIC N DYNAMIC 的 `SET SIZE OF`（11.0），`OF` 可省；
 - FUNCTION-ID 的 `ENTRY-NAME` 和 `ENTRY-INTERFACE` 从级别 23 起（10.0，CC 第 32 页），按英文页面的框标为 ENT；
 - 连接表达式格式 2 的 `&`，标为 NET 和 JVM；
@@ -145,7 +145,7 @@ MOVE 格式 3、方法定义格式 2、限定格式 5 和过程指针的比较�
 - 随 `LIST` 和 `DICTIONARY` 而来的 `CREATE`、`RESET`，以及 `READ`、`WRITE`、`REWRITE`、`DELETE` 和 `PERFORM VARYING` 的 `KEY` 与 `VALUE` 短语（2.0，CC 第 101 页；这两个是类型名，不是保留字）；
 - 方括号中的下标（2.0，CC 第 102 页）；
 - 方法组前的 `METHOD`（2.1，VS 第 88 页；JVM 上为 2.1 Update 1，CC 第 95 页，那是目标平台而非语法）；
-- 具名实参前的 `PARAM` 和 `PARAMETER`，而单独的名字加 `=` 保留，因为自定义属性早已有这种写法；以及可选参数（2.2，CC 第 92 页；同为级别 16 的 `MF:2.1` 报告它们）。
+- 具名实参前的 `PARAM` 和 `PARAMETER`，而单独的名字加 `=` 保留，因为自定义属性早已有这种写法；以及可选参数（2.2，CC 第 92 页；同为级别 16 的 `MF:VC-2.1` 报告它们）。
 
 从级别 17 起：方法、索引器、迭代器、构造函数和委托头部中的参数和 `RETURNING`，以及字段上的 `CONSTANT`（2.2 Update 1，CC 第 87、88 页）。
 
@@ -178,7 +178,7 @@ MOVE 格式 3、方法定义格式 2、限定格式 5 和过程指针的比较�
 
 哪些版本定义它们：
 
-- `MF:9.0` 及以后、`MF:22` 和 `MF` 定义它们；同属 22 级的 `MF:8.0` 不定义，其页面没有这些常量。
+- `MF:VC-9.0` 及以后、`MF:LEVEL-22` 和 `MF` 定义它们；同属 22 级的 `MF:VC-8.0` 不定义，其页面没有这些常量。
 - 10.0 和 11.0 的页面不再提到它们，但两份变更列表都没有删除它们（VS 中 10.0 不支持或弃用的只有 SafeNet 和 `HOSTSIGNS`），所以保留。
 
 它们的值如何确定：
@@ -279,7 +279,7 @@ REUZE Developer 6.0d 的表（microfocus.com 上的 `lhares01`，2026-12-17）�
 
 12.0 采用 docs.rocketsoftware.com 上其语言参考的 Reserved Words Table（Visual COBOL 12.0 for Eclipse (Windows) 的 `jutqn6Ry1JwIvl3NwdEOsg`，2026-12-02 版，英文；Enterprise Developer 12.0 for Eclipse 和 Visual COBOL 12.0 for Visual Studio 中相同；`reference/micro-focus/visual-cobol-12.0-en/`）。
 
-- 它的级别到 24 为止，与 12.0 的 `LANGLEVEL` 页面所说的一致（「24: Visual COBOL and Enterprise Developer 11.0 or later」），所以 `MF:24` 和 `MF` 是 12.0。
+- 它的级别到 24 为止，与 12.0 的 `LANGLEVEL` 页面所说的一致（「24: Visual COBOL and Enterprise Developer 11.0 or later」），所以 `MF:LEVEL-24` 和 `MF` 是 12.0。
 - 与 6.0 至 9.0 的表不同，它在 21 有 `CONSTANT`、`LOC` 和 `UTF-8`，在 22 有 `BOOL` 和 `BYTE-LENGTH`，在 23 有 `CODEPAGE`，在 24 有 `CONDITION-VALUE` 和 `IGNORING`，在 16 有 `VALIDATING`，没有 `FIXED`；`CHAR-VARYING` 与 6.0 起一样不算。
 - 它和 3.0 起的表一样在 13 有 `DISJOINING`、`JOINING`、`PREFIXING` 和 `SUFFIXING`，没有 `DATA-POINTER`。
 

@@ -47,7 +47,7 @@ fn ran_together(sources: &[&str], dialect: Dialect, syntax: Option<&str>, levels
     std::fs::hard_link(dir.join("there"), dir.join("hard")).unwrap();
     let mut rules = (*Rules::of(dialect)).clone();
     // The System Reference of COBOL 3.2 here is that of UNIX.
-    let is_old = matches!(syntax, Some("MF:3.2" | "MF:10" | "MF:9"));
+    let is_old = matches!(syntax, Some("MF:COBOL-3.2" | "MF:LEVEL-10" | "MF:LEVEL-9"));
     rules.platform = Some(if cfg!(windows) && !is_old { Platform::Windows } else { Platform::Unix });
     if let Some(syntax) = syntax {
         rules.syntax = Some(syntax.to_string());
@@ -75,7 +75,7 @@ fn ran_together(sources: &[&str], dialect: Dialect, syntax: Option<&str>, levels
 }
 
 fn ran(source: &str) -> Ran {
-    ran_by(source, Dialect::MicroFocus, Some("MF:2.3U2"), &[])
+    ran_by(source, Dialect::MicroFocus, Some("MF:VC-2.3-U2"), &[])
 }
 
 /// A program with the files F and G, assigned to `f` and `g`, with records of 5 bytes, and what it displays of the status of
@@ -112,7 +112,7 @@ fn only_two_files_for_input_share_a_path_hrlhlhcpro01u019_hrlhlhpdfa07_bkfhfhsha
 /// So it is from Net Express 3.0 and Server Express 1.0 on (lrcpro; HRRTRHRTCF0S; GUID-0DC41FD2).
 #[test]
 fn the_versions_which_look_at_the_run_unit_lrcpro_hrrtrhrtcf0s_guid_0dc41fd2() {
-    for syntax in ["MF", "MF:NE3.0", "MF:NE5.1", "MF:SX2.0", "MF:SX4.0SP1", "MF:SX4.0SP2", "MF:SX5.0", "MF:11", "MF:12", "MF:2.1", "MF:2.3U2", "MF:11.0", "MF:12.0"] {
+    for syntax in ["MF", "MF:NE-3.0", "MF:NE-5.1", "MF:SX-2.0", "MF:SX-4.0-SP1", "MF:SX-4.0-SP2", "MF:SX-5.0", "MF:LEVEL-11", "MF:LEVEL-12", "MF:VC-2.1", "MF:VC-2.3-U2", "MF:VC-11.0", "MF:VC-12.0"] {
         let r = ran_by(&both("", "INPUT", "OUTPUT"), Dialect::MicroFocus, Some(syntax), &[]);
         assert_eq!((r.ended.as_deref(), r.out.as_str(), r.there.as_str()), (None, "00\n9/065\n", THERE), "{syntax}");
     }
@@ -250,7 +250,7 @@ fn files_of_two_programs_hrlhlhcpro01u019() {
     assert_eq!(two(" IS EXTERNAL").out, "00\n41\n41\n");
     // The programs can differ in how it is shared, as no other file has the path (HRCDRHCDIR1F).
     let shared = format!("$SET AUTOLOCK\n{}", files("U", " IS EXTERNAL", "OPEN INPUT F DISPLAY S GOBACK"));
-    let r = ran_together(&[&files("T", " IS EXTERNAL", &format!("DISPLAY 'FIRST' {main}")), &shared], Dialect::MicroFocus, Some("MF:2.3U2"), &[]);
+    let r = ran_together(&[&files("T", " IS EXTERNAL", &format!("DISPLAY 'FIRST' {main}")), &shared], Dialect::MicroFocus, Some("MF:VC-2.3-U2"), &[]);
     assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "FIRST\n00\n41\n41\n"));
 }
 
@@ -265,7 +265,7 @@ fn external_files_shared_in_two_ways_hrcdrhcdir1f_hrlhlhdmso01u913() {
     };
     let two = |(head, clauses): (&str, &str), (other_head, other_clauses): (&str, &str), procedure: &str| {
         let main = source(head, "T", clauses, &format!("OPEN OUTPUT F CLOSE F {procedure}"));
-        ran_together(&[&main, &source(other_head, "U", other_clauses, "GOBACK.")], Dialect::MicroFocus, Some("MF:2.3U2"), &[])
+        ran_together(&[&main, &source(other_head, "U", other_clauses, "GOBACK.")], Dialect::MicroFocus, Some("MF:VC-2.3-U2"), &[])
     };
     let opens = |first: &str, second: &str| format!("OPEN {first} PERFORM TELL OPEN {second} PERFORM TELL");
     let ms = "$SET MS\"2\"";
@@ -343,7 +343,7 @@ fn autolock_and_fileshare_hrcdrhcdir1f_hrcdrhcdir36_hrlhlhpdfa07_hrlhlhpdf611() 
 #[test]
 fn older_versions_ufi024_same_proc_excl_detection() {
     let old = |source: &str, syntax: &str, levels: &[&str]| ran_by(source, Dialect::MicroFocus, Some(syntax), levels);
-    for syntax in ["MF:3.2", "MF:OC4.1", "MF:10", "MF:9"] {
+    for syntax in ["MF:COBOL-3.2", "MF:OC-4.1", "MF:LEVEL-10", "MF:LEVEL-9"] {
         assert_eq!(old(&both("", "INPUT", "INPUT"), syntax, &[]).out, "00\n00\n", "{syntax}");
         for (levels, asked) in [(&[][..], "it with unguaranteed"), (&["UFI024=measured"][..], "measured was asked")] {
             let r = old(&both("", "INPUT", "OUTPUT"), syntax, levels);
@@ -377,7 +377,7 @@ fn change_of_a_deleted_record_ufi028_ufi030_hrlhlhpdfb07_hrlhlhpdf80b() {
             assert!(text.starts_with(&format!("{place}UFI030 ")) && text.contains("accepts it with measured"), "{text}");
             assert_eq!(r.out, "00\n", "{statement}");
         }
-        for (dialect, syntax, before) in [(Dialect::Ibm, None, &[][..]), (Dialect::Iso1985, None, &[][..]), (Dialect::MicroFocus, Some("MF:OC4.1"), &[OPENS][..])] {
+        for (dialect, syntax, before) in [(Dialect::Ibm, None, &[][..]), (Dialect::Iso1985, None, &[][..]), (Dialect::MicroFocus, Some("MF:OC-4.1"), &[OPENS][..])] {
             let what = format!("{statement} in {dialect:?}");
             for (level, asked) in [(None, "accepts it with unguaranteed"), (Some("UFI028=measured"), "measured was asked")] {
                 let levels: Vec<&str> = before.iter().copied().chain(level).collect();
@@ -538,7 +538,7 @@ fn what_tells_how_a_file_is_shared_hrlhlhcpro01u019_hrlhlhpdfa07() {
         let r = ran(&source);
         let text = r.ended.unwrap_or_else(|| panic!("{clauses}: {first}, {second} ended well: {}", r.out));
         assert!(text.starts_with("not supported: OPEN ") && text.contains("(UFI033 unspecified.files.shared-without-lock-mode, unknown:") && r.out == "00\n", "{text}: {}", r.out);
-        let r = ran_by(&source, Dialect::MicroFocus, Some("MF:2.3U2"), &["UFI033=unguaranteed"]);
+        let r = ran_by(&source, Dialect::MicroFocus, Some("MF:VC-2.3-U2"), &["UFI033=unguaranteed"]);
         assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, BOTH), "{clauses}: {first}, {second}");
     }
     // SHARING ALL is of F alone; for G, which has no LOCK MODE, it would be refused.
@@ -552,7 +552,7 @@ fn rm_locks_automatically_hrcdrhcdir5r() {
     // OPTIONAL, as RM"ANSI" sets NOOPTIONAL-FILE.
     let opens = |clauses: &str, first: &str, second: &str| {
         let source = opened("$SET RM\"ANSI\"", clauses, first, second).replace("SELECT F", "SELECT OPTIONAL F");
-        ran_by(&source, Dialect::MicroFocus, Some("MF:19"), &[])
+        ran_by(&source, Dialect::MicroFocus, Some("MF:LEVEL-19"), &[])
     };
     for clauses in ["", "ORGANIZATION RELATIVE"] {
         assert_eq!(opens(clauses, "I-O F", "I-O G").out, "00\n00\n", "{clauses}");
@@ -567,7 +567,7 @@ fn rm_locks_automatically_hrcdrhcdir5r() {
 /// An OPEN OUTPUT while another one has the file has that by both.
 #[test]
 fn output_and_extend_with_sharing_ufi025_hrlhlhpdfa07() {
-    let run = |source: &str, levels: &[&str]| ran_by(source, Dialect::MicroFocus, Some("MF:2.3U2"), levels);
+    let run = |source: &str, levels: &[&str]| ran_by(source, Dialect::MicroFocus, Some("MF:VC-2.3-U2"), levels);
     let (sequential, relative) = ("LOCK MODE IS AUTOMATIC", "ORGANIZATION RELATIVE LOCK MODE IS AUTOMATIC");
     for (clauses, first, second) in [
         (sequential, "OUTPUT SHARING WITH ALL OTHER F", "I-O G"),
@@ -596,7 +596,7 @@ fn output_and_extend_with_sharing_ufi025_hrlhlhpdfa07() {
 /// EXCLUSIVE, as neither changes what the other reads.
 #[test]
 fn older_versions_open_two_exclusive_readers_same_proc_excl_detection() {
-    for syntax in ["MF:OC4.1", "MF:10"] {
+    for syntax in ["MF:OC-4.1", "MF:LEVEL-10"] {
         let r = ran_by(&opened("", "LOCK MODE IS EXCLUSIVE", "INPUT F", "INPUT G"), Dialect::MicroFocus, Some(syntax), &[]);
         assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "00\n00\n"), "{syntax}");
     }
@@ -611,7 +611,7 @@ fn external_file_exclusive_in_one_program_hrlhlhpdf409_hrlhlhpdf209() {
     };
     let two = |one: &str, other: &str| {
         let main = source("T", one, "DISPLAY 'FIRST' CALL 'U' OPEN INPUT F PERFORM TELL");
-        ran_together(&[&main, &source("U", other, "GOBACK.")], Dialect::MicroFocus, Some("MF:2.3U2"), &[])
+        ran_together(&[&main, &source("U", other, "GOBACK.")], Dialect::MicroFocus, Some("MF:VC-2.3-U2"), &[])
     };
     for (one, other) in [("LOCK MODE IS EXCLUSIVE", ""), ("LOCK MODE IS MANUAL", "SHARING WITH NO OTHER")] {
         let r = two(one, other);
@@ -637,7 +637,7 @@ fn reading(head: &str, clauses: &str, read: &str, phrase: &str) -> String {
 fn refused_before(source: &str) -> String {
     let results = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap().parse_string(source);
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    let rules = Rules::of(Dialect::MicroFocus).with_syntax("MF:2.3U2");
+    let rules = Rules::of(Dialect::MicroFocus).with_syntax("MF:VC-2.3-U2");
     let mut rules = (*rules).clone();
     rules.platform = Some(Platform::Unix);
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: std::sync::Arc::new(rules), ..Options::of(Dialect::MicroFocus) });

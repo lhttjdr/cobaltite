@@ -91,7 +91,7 @@ fn initialize_pointers_at_level_14_udi071_lhpdf90b() {
     let data = "WORKING-STORAGE SECTION.\n01 G. 05 GP USAGE POINTER. 05 GX PIC X.\n01 R PIC XX VALUE 'ab'.";
     let all = groups("PTR14", data, &["SET GP TO ADDRESS OF R INITIALIZE G IF GP = NULL DISPLAY 'NULL' END-IF"]);
     let by = |levels: &str| {
-        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax("MF:14")).clone();
+        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax("MF:LEVEL-14")).clone();
         rules.unspecified.take(levels).unwrap();
         rules
     };

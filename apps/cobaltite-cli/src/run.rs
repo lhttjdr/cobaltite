@@ -186,7 +186,7 @@ impl Reader<'_> {
                 let mut settings = project.settings_with(Path::new(&*full), &o.precompiler_options);
                 // --unspecified, for the points met while the lines are read (Dialect::with_unspecified).
                 settings.unspecified_command = o.unspecified_arguments.clone();
-                // A version whose storage rules are not known, as --dialect MF:12 (T0415): nothing is read or run.
+                // A version whose storage rules are not known, as --dialect MF:LEVEL-12 (T0415): nothing is read or run.
                 if let Some(why) = cobaltite_project::storage_unknown(&settings) {
                     complain(&format!("{}: {why}", file.display()));
                     return Err(ExitCode::from(2));

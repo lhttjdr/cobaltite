@@ -12,7 +12,7 @@
 
 ## 注 2：Micro Focus 的级别和版本
 
-这些数字是指令 `MFLEVEL`（11.0 起为 `LANGLEVEL`）的级别：10 为 COBOL 3.2，11 为 Net Express 3.0，12 为 Net Express 4.0 至 5.1 和 Server Express 4.0 至 5.1，13 至 18 为 Net Express 5.1 WrapPack 2 至 Visual COBOL 和 Enterprise Developer 2.2 Update 2，19 为其 3.0 和 4.0，20 为 5.0，21 为 6.0 和 7.0，22 为 8.0 和 9.0，23 为 10.0，24 为 11.0（2.2 Update 2 和 11.0 的 HRCDRHCDIR4E）。Server Express 2.0、2.2 SP1 和 Net Express 3.1 属于级别 11，即其保留字表中最高的级别。每个有自己保留字表的产品是一个版本（`MF:NE4.0`），有产品的级别代表其中最新的产品（`MF:12` 即 `MF:NE5.1`）；没有产品的级别（如 `MF:5`）取最近产品的表。全部列于 [dialect-versions.md](../dialect-versions.md)。12.0 没有新的级别（Cumulative Changes 12.0）。
+这些数字是指令 `MFLEVEL`（11.0 起为 `LANGLEVEL`）的级别：10 为 COBOL 3.2，11 为 Net Express 3.0，12 为 Net Express 4.0 至 5.1 和 Server Express 4.0 至 5.1，13 至 18 为 Net Express 5.1 WrapPack 2 至 Visual COBOL 和 Enterprise Developer 2.2 Update 2，19 为其 3.0 和 4.0，20 为 5.0，21 为 6.0 和 7.0，22 为 8.0 和 9.0，23 为 10.0，24 为 11.0（2.2 Update 2 和 11.0 的 HRCDRHCDIR4E）。Server Express 2.0、2.2 SP1 和 Net Express 3.1 属于级别 11，即其保留字表中最高的级别。每个有自己保留字表的产品是一个版本（`MF:NE-4.0`），有产品的级别代表其中最新的产品（`MF:LEVEL-12` 即 `MF:NE-5.1`）；没有产品的级别（如 `MF:LEVEL-5`）取最近产品的表。全部列于 [dialect-versions.md](../dialect-versions.md)。12.0 没有新的级别（Cumulative Changes 12.0）。
 
 - [Micro Focus：语言参考和语法图](diagrams.md#micro-focus语言参考和语法图)
 - [IBM Enterprise COBOL：语言参考和语法图](diagrams.md#ibm-enterprise-cobol语言参考和语法图)

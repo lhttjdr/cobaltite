@@ -23,5 +23,5 @@ fn versions_of_micro_focus_by_their_names() {
     let (text, err) = (String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
     assert_eq!(out.status.code(), Some(0), "{text}{err}");
     assert!(text.contains("probably Micro Focus (MF)"), "{text}{err}");
-    assert!(text.lines().any(|l| l.trim_start().starts_with("Versions") && l.ends_with("up to MFLEVEL NE5.1")), "{text}{err}");
+    assert!(text.lines().any(|l| l.trim_start().starts_with("Versions") && l.ends_with("up to NE-5.1")), "{text}{err}");
 }
