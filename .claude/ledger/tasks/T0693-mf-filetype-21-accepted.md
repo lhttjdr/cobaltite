@@ -1,20 +1,20 @@
 ---
 id: T0693
 title: Micro Focus - FILETYPE"21" accepted; only indexed files of RM format are refused, at OPEN (split a)
-state: review
+state: ready-to-merge
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.6
-actual_min: 100
-progress: 85
+actual_min: 128
+progress: 90
 depends: [T0690]
 claims: [crates/cobaltite-rules FILETYPE and IDXFORMAT arms and their MF.toml records, crates/cobaltite-ir/src/files.rs, crates/cobaltite-ir/src/lower.rs, docs (en, zh, ja), reference pages of T0687]
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0693-mf-filetype21
 branch: t0693-mf-filetype21
 commits: []
 started: 2026-12-27 19:49
-updated: 2026-12-28 03:00
+updated: 2026-12-28 05:05
 ---
 
 ## Brief
@@ -27,6 +27,7 @@ Evidence: tasks/T0687-rm-file-formats-research.md, Result. Tests name the page I
 
 - 2026-12-27 19:49 → 20:01 (12 min) runtime-engineer
 - 2026-12-28 01:25 → 02:53 (88 min) runtime-engineer
+- 2026-12-28 04:18 → 04:46 (28 min) runtime-engineer
 
 ## Log
 
@@ -67,9 +68,32 @@ Evidence: tasks/T0687-rm-file-formats-research.md, Result. Tests name the page I
 - 2026-12-28 02:53 runtime-engineer: reference: 59 pages of pending-reference/T0687 copied to reference/ of the main checkout (51 micro-focus pages: 10+10+23 from mf/ into visual-cobol-{5.0,8.0,11.0}-ja and 8 from last/ into 11.0; 6 extend 9.2.5 pages into acucobol/acucobol-gt-9.2.5/rm-cobol/; RM/COBOL 12.20 User Guide and CodeBridge guide into rm-cobol/); sources.tsv lines added (10+10+31, and BKCGCGRMSCS003); worktree reference/README.md 4 rows and SHA256SUMS 59 lines, hashes checked against the copied files. Not stored: wotsit.org, Tek-Tips, rm-decode (decision), Liant old guides/FAQs (all rights reserved, cited only), VC230U2 404s, mf-toc (already in reference), supp1220.pdf (HTML misnamed), a_BKTRTRAREMS004 (not fetched). S3 backup left to the PM.
 - 2026-12-28 02:53 runtime-engineer: self-check of .claude/rules/testing.md "Before reporting" by reading twice: no compile errors found; every refusal added or moved has a test at its place; no registered unspecified point added; no program which runs on main stops or changes (FILETYPE"0" in a program stays a no-op; FILETYPE"21" and DIALECT"RM" were refused on main), so docs/using is unchanged; docs cite page IDs all named in code/tests (simulated manual_pages ids); CJK spacing checked; patch T0693.patch renewed (1796 lines, 43 files, whole diff of the worktree against main; `git apply --check` on main passes). Nothing compiled or run, no commit.
 - 2026-12-28 02:53 runtime-engineer: state blocked: needs EC2. Run first `COBALTITE_WRITE_OPTIONS_DUMP=1 COBALTITE_GOLDEN=full cargo test --locked -p cobaltite-rules --lib options::dump` and commit the regenerated crates/cobaltite-rules/tests/options_dump/hashes.tsv: expected new rows `(none) file_type` for mf, ibm, gc and iso; changed `mf FILETYPE"0"`, `mf FILETYPE"21"`, `mf DIALECT"RM"` (alone/under); changed `after` column of mf rows whose effect after DIALECT"RM" differs (full golden). Then `cargo check --locked --workspace --tests`; `cargo test --locked --no-fail-fast` with `-p cobaltite-rules` (includes manual_pages); `-p cobaltite-interp --test mf_run_time_directives --test micro_focus_dialects --test micro_focus_conventions --test micro_focus`; `-p cobaltite-semantics --test model --test options`; `-p cobaltite-java --test micro_focus`; `-p cobaltite-parser --test issues --test dialects`; `-p cobaltite-cli --test compile --test check_for --test rules --test guide_directives --test graph --test unspecified`. Progress 85% = Left 1-5 and 7 done; EC2 tests and writing hashes.tsv left.
+- 2026-12-28 04:46 runtime-engineer: review fixes (1, 2): reference/README.md rows and docs/evidence/micro-focus.md (en/zh/ja) now say the ten RM/COBOL pages are in all three sets and BKCGCGRMSCS003, GUID-D5474B13, the conversion/utility pages and the REBUILD pages only in 11.0; the acucobol-gt-9.2.5/rm-cobol row has the Wayback capture timestamps (003 20250320012417, 005 20250425131743, 006 20250327041952, 007 20250425132735, 008 20250420093659; acu925b has no Wayback capture and is from the live page), and reference/acucobol/acucobol-gt-9.2.5/rm-cobol/sources.tsv now has the six lines (main checkout, ignored).
+- 2026-12-28 04:46 runtime-engineer: review fixes (3, 4, 5): execution.md COBDATA bullet (en/zh/ja) now refuses only an `IDXFORMAT` other than "0"/"8", which `FILETYPE"21"` sets too, at OPEN (no `FILETYPE"8"`); the FILE STATUS with FILETYPE"21" test covers indexed too (refused; IDXFORMAT"21" refused at OPEN; plain runnable lowered ok); directive_files.rs no longer asserts FILETYPE"11" at LEVEL-1 and its comment notes no page names it before level 11 (no behaviour change). T0693.patch renewed (1813 lines, 43 files; applies cleanly to main). Progress 90% = review fixes folded; EC2 tests, hashes.tsv and commit left.
 
 ## Result
 
-Left 1-7 answered in the log of 2026-12-28 02:53. Worktree `C:/Users/lhttjdr/Workspace/koopa-rs-t0693-mf-filetype21` (branch t0693-mf-filetype21, on main cee675998): code, tests, docs (en/zh/ja), inventory, reference README/SHA256SUMS; nothing compiled, run or committed. Patch: `C:/Users/lhttjdr/.cobaltite/patches/T0693.patch` (whole diff against main, 1796 lines, 43 files; applies cleanly to main). Reference pages of T0687 are copied into `C:/Users/lhttjdr/Workspace/koopa-rs/reference/` (ignored by git) with their `sources.tsv` lines; S3 sync is the PM's.
+Left 1-7 answered in the log of 2026-12-28 02:53; review points 1-5 folded in the log of 2026-12-28 04:46. Worktree `C:/Users/lhttjdr/Workspace/koopa-rs-t0693-mf-filetype21` (branch t0693-mf-filetype21, on main cee675998): code, tests, docs (en/zh/ja), inventory, reference README/SHA256SUMS; nothing compiled, run or committed. Patch: `C:/Users/lhttjdr/.cobaltite/patches/T0693.patch` (whole diff against main, 1813 lines, 43 files; applies cleanly to main). Reference pages of T0687 are copied into `C:/Users/lhttjdr/Workspace/koopa-rs/reference/` (ignored by git) with their `sources.tsv` lines (including the six acucobol pages); S3 sync is the PM's.
 
 Blocked on EC2: regenerate `crates/cobaltite-rules/tests/options_dump/hashes.tsv` with `COBALTITE_WRITE_OPTIONS_DUMP=1 COBALTITE_GOLDEN=full cargo test --locked -p cobaltite-rules --lib options::dump`, then the commands of the last log line; expected hash rows are named there (not written by hand). No user guide change: no program that runs on main stops or changes.
+
+## Review
+
+Verdict: **PASS** (reading review; ready for EC2; nothing compiled or run yet).
+
+Checked by reading:
+- T0693.patch applies to main 47bd2243f (`git apply --check`) and contains nothing of T0690.
+- Code: FILETYPE"0"/"21" taken from 2.2 Update 2 (VC-2.2-U2 checked against the ED 2.2 U2 page: 21 RM, 22-255 reserved; 2.1 to 2.2 U1: 12-255 reserved); `$SET FILETYPE"0"` in a program is a no-op (`Effect::FileType(0)` arm), FILETYPE"21" there refused "not before a program"; FILE STATUS with FILETYPE"21" refused in `describe_file`; indexed OPEN/SORT/MERGE refused through `check_index_format` (message for 21 longer); sequential/relative untouched (`index_format` filtered to indexed); `DIALECT"RM"` settings taken 2.3 U2+ and `why_not_run` refused at top-level programs in lower.rs (shared by run, compile, Java). No program that runs on main stops or changes.
+- Tests: every new refusal is reached at its place in options.rs, cobaltite-interp, cobaltite-java (with `check_groups_by` cross-check) and cobaltite-cli compile; `mf_directives.rs` and `directive_files.rs` updated; test helpers/insertion points checked for compile errors and stolen `#[test]`.
+- Inventory: all 81 changed rows of `docs/unspecified-inventory.tsv` point to the same source line content as before, in options.rs / files.rs / lower.rs.
+- Reference: 59 SHA256SUMS lines match the 59 copied files; the 51 micro-focus pages are in their folders' `sources.tsv`; all 59 are vendor manuals (amc.rocketsoftware.co.jp, docs-be.rocketsoftware.com, Wayback of microfocus.com docs). `reference/` is gitignored (`/reference/*`), so they do not enter the public repo; only `reference/README.md` rows and hashes are committed. Community sources (wotsit.org, Tek-Tips, Liant, rm-decode, comp.lang.cobol) are cited only, not stored.
+- Docs: en/zh/ja changed together; conclusions only and no new task ids in added lines; CJK spacing checked; compatibility/options.md FILETYPE row updated in all three; anchors exist; cited page IDs all named in code/tests. No vendor compiler comparison added.
+
+Pending on EC2 (already in Left/log, not defects): compile checks, the test list, regenerating `crates/cobaltite-rules/tests/options_dump/hashes.tsv` (expected new `(none) file_type` rows for mf/ibm/gc/iso; changed mf FILETYPE"0", FILETYPE"21", DIALECT"RM" rows and the `after` column), then commit.
+
+Doubts (minor, fixable in the same commit):
+1. `docs/evidence/micro-focus.md` (en/ja/zh) says "the RM/COBOL pages of each set (BKCGCGRMSCS003, GUID-8F9ACEE9, GUID-D5474B13 and others)"; GUID-D5474B13 is only in visual-cobol-11.0-ja (not 5.0/8.0). `reference/README.md` groups it the same way.
+2. The six `acucobol/acucobol-gt-9.2.5/rm-cobol/` pages have no `sources.tsv`/`toc.tsv` and the README row has no Wayback capture timestamp, unlike neighbouring rows.
+3. execution.md (en/ja/zh) COBDATA bullet says "an `IDXFORMAT` or `FILETYPE` other than `"0"` and `"8"` is refused where an indexed file is opened": `FILETYPE"8"` is not a value of the page and other FILETYPE values are refused at the directive; only `"21"` is refused at the OPEN.
+4. `file_status_with_filetype_21_refused_*` covers sequential, line sequential and relative, not indexed (same clause before the OPEN).
+5. `directive_files.rs` asserts `("FILETYPE", Some("11"), "LEVEL-1", ...)`; no page before level 11 is named for that value (no behaviour change from main: unknown forms pass at all releases).

@@ -1,18 +1,18 @@
 ---
 id: T0707
 title: Micro Focus - HOSTFD: record areas of files that are not open
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 size: L
 estimate_h: 3.5
-actual_min: 11
-progress: 5
+actual_min: 167
+progress: 55
 started: 2026-12-27 19:49
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0707-mf-hostfd
 branch: t0707-mf-hostfd
 depends: [T0689, T0690]
-updated: 2026-12-28 01:25
+updated: 2026-12-28 04:15
 claims: [HOSTFD: rules settings and effects, cobaltite-ir, cobaltite-runtime, cobaltite-interp, cobaltite-native and cobaltite-llvm, cobaltite-java, tests, docs (en, zh, ja)]
 ---
 
@@ -23,6 +23,7 @@ Row d of the table in section 4 of tasks/T0692-mf-entcobol-four-directives.md (w
 ## Time
 
 - 2026-12-27 19:49 → 2026-12-27 20:00 runtime-engineer (11 min)
+- 2026-12-28 01:26 → 2026-12-28 04:02 runtime-engineer (156 min)
 
 ## Log
 
@@ -51,6 +52,17 @@ Row d of the table in section 4 of tasks/T0692-mf-entcobol-four-directives.md (w
 
 - 2026-12-28 01:25 pm: batch 290, code first; dispatched, the box is off.
 
+- 2026-12-28 04:02 runtime-engineer: code, tests and docs (en, zh, ja) written, NOT COMPILED, no cargo was run. Patch C:/Users/lhttjdr/.cobaltite/patches/T0707.patch (69 files, on main cee675998); also uncommitted in the worktree. blocked: needs EC2. progress 55: all five design points written, tests in the three ways written and docs written; unproved until compiled. UFI039 and UFI040 were still free; native meta VERSION 35 → 36 (no other task raised it on main).
+  - What changed: rules (options.rs Settings.hostfd, Effect::HostFd, arms, MF_PAGE_DEFAULTS without NOHOSTFD, dump.rs; MF.toml already had HOSTFD line 726, unchanged), ir hostfd.rs new (area_while_open, operation/end/leaf-condition places, lowering refusals, GLOBAL file in nested.rs, SELECT/FD items, DECLARE CURSOR in sql.rs), ir File.area_while_open, undefined.rs holds_marks/watched/forgotten (String/Unstring/INSPECT/Outside targets), runtime Marks Opened/opened/forget_reads/forget_opened/check(policy), interp checks + OPEN/CLOSE/close_files marks + Fill pieces, native Undefined/FileMeta flag/version 36/cbl_hostfd/cbl_forget_reads/cbl_used and cbl_writing with program, llvm emit (hostfd checks, Fill, meta), java (Cobol marks opened/closed/initialized, UFI040 in usedPart, joins in lines/strings/conditions, CobolFile.hostfd, generator open/close/read/Fill/staticmethod arrays, conditions and named conditions), docs option-effects/options/README/unspecified-behaviour/unspecified-inventory.tsv/using input README (3 languages).
+  - Tests written: options.rs record_areas_while_open_hrcdrhcdir8s, mf_directives HOSTFD Accepted (Whole/Partly/Accepted counts 61/35/181), unspecified_files hostfd_points_hrcdrhcdir8s; new shared cases crates/cobaltite-interp/tests/mf_hostfd/cases.rs in mf_hostfd.rs (interp) and cobaltite-java/tests/mf_hostfd.rs (Java): area_outside_open_is_ufi039_hrcdrhcdir8s, area_after_open_is_ufi040_hrcdrhcdir8s, external_and_same_record_area_are_not_affected_hrcdrhcdir8s, statements_of_a_closed_file_keep_their_status_hrcdrhcdir8s, initialize_leaves_filler_undefined_hrcdrhcdir8s, hostfd_refuses_what_is_not_followed_hrcdrhcdir8s (AFTER out-of-area etc); compile.rs record_areas_while_open_in_compiled_programs_hrcdrhcdir8s with new fixtures apps/cobaltite-cli/tests/compile/hostfd-{ufi039,ufi040,unguaranteed,status}-mf.{cbl,args,shows}; two_runs.rs record_areas_of_the_guide_hrcdrhcdir8s (guide example in Run/Compiled/Java, all 3 languages).
+  - On EC2 (box needed; I did not start it):
+    1. `cargo check --locked --workspace --tests` (0 new warnings) and `cargo test --locked --no-fail-fast -p cobaltite-rules` (options::dump will fail hashes.tsv: run `COBALTITE_GOLDEN=full COBALTITE_WRITE_OPTIONS_DUMP=1 cargo test --locked -p cobaltite-rules --lib options::dump` and bring crates/cobaltite-rules/tests/options_dump/hashes.tsv back; expected rows changed: the new `(none) hostfd` rows for all families, `mf HOSTFD`/`NOHOSTFD` and its valued forms, and every MF option whose settings text includes hostfd (all accepted options after HOSTFD/NO forms and DIALECT lists which set HOSTFD or the mainframe dialects' first refusal text changed from HOSTFD to INDD) — the tool names the exact lines).
+    2. `cargo test --locked --no-fail-fast -p cobaltite-ir` (hostfd lowering unit paths via compile tests below), `-p cobaltite-runtime` (undefined Marks tests), `-p cobaltite-interp --test mf_hostfd --test micro_focus_dialects --test micro_focus_defaults --test micro_focus` (related points).
+    3. `-p cobaltite-java --test mf_hostfd`; `COBALTITE_WRITE_UNSPECIFIED=1 cargo test --locked -p cobaltite-java --test unspecified` then copy crates/cobaltite-java/src/Unspecified.java back (UFI039/UFI040 rows) and rerun `-p cobaltite-java --test unspecified`.
+    4. `-p cobaltite-llvm -p cobaltite-native`; `cargo test --locked --no-fail-fast -p cobaltite-cli --test compile record_areas_while_open_in_compiled_programs_hrcdrhcdir8s` (needs clang) and `-p cobaltite-cli --test two_runs record_areas_of_the_guide_hrcdrhcdir8s`; `-p cobaltite-cli --test guide_directives --test unspecified`; `-p cobaltite-rules --test manual_pages`.
+    5. Full merge test once per batch; nothing run on branch.
+  - Expected risks to check first on EC2: syntax of free-format EXEC CICS/DLI/INVOKE/DECLARE CURSOR/screen statements in the lowering-refusal test; Java translation of `SET P TO ADDRESS OF FA`, XML GENERATE, GLOBAL file and cursor under both unguaranteed; Java `CobolFile.hostfd` visibility; the options_dump counts; `docs/contents` and `manual_pages` for new page-name HRERRHRERR2B (named in options.rs comment).
+
 ## Result
 
-Paused by the user before any code was written; design and findings are in the log.
+Code first, written in `C:/Users/lhttjdr/.cobaltite/patches/T0707.patch` on main `cee675998`; not compiled, not committed. State blocked: needs EC2. Details, expected test commands and hashes rows are in the log above.
