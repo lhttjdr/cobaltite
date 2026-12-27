@@ -205,6 +205,18 @@ plsql = "interpreter"
 
 块中的 RAW 值（SQL Language Reference 23，HEXTORAW 和 RAWTOHEX；PTR 23，UTL_RAW 一章）：
 
+文本中的日期，TO_DATE 和 TO_TIMESTAMP（SQL Language Reference 19 第 2 章“String-to-Date Conversion Rules”）：
+
+- 不带 FX 时，可以用别的标点代替格式中的标点。文本中的空格和标点可以比格式多，也可以比格式少：`TO_DATE('Jan  5 2024', 'Mon DD YYYY')` 和 `TO_DATE('Jan 5 2024', 'Mon  DD YYYY')` 都是 2024 年 1 月 5 日。
+- 文本中完全没有与格式的标点和空格对应的字符时，其后的数字必须位数齐全。`'Jan05 2024'` 符合 `Mon DD YYYY`；`'Jan5 2024'` 是 ORA-01861。
+- 在下列情况下，块以 `not supported yet in PL/SQL: …` 终止，因为结果取决于当前日期。最后一列是可用的写法。
+
+| 使块终止 | 消息 | 改写为 |
+| --- | --- | --- |
+| `TO_DATE('31-01-24', 'DD-MM-YY')` | `YY in TO_DATE, whose century is that of the current year` | `TO_DATE('31-01-24', 'DD-MM-RR')` |
+| `TO_DATE('31-01', 'DD-MM')` | `a date without a year in TO_DATE, whose year is that of the current date` | `TO_DATE('31-01-2024', 'DD-MM-YYYY')` |
+| `TO_DATE('2024', 'YYYY')` | `a date without a month in TO_DATE, whose month is that of the current date` | `TO_DATE('2024-01', 'YYYY-MM')` |
+
 - 表达式中的 HEXTORAW 和 RAWTOHEX，以及 UTL_RAW（也写作 SYS.UTL_RAW）的函数和常量 BIG_ENDIAN、LITTLE_ENDIAN、MACHINE_ENDIAN：位运算、字节、比较、连接、转换、复制、覆盖和范围函数，与文本、BINARY_INTEGER、NUMBER、BINARY_FLOAT、BINARY_DOUBLE 的互转，以及 AL32UTF8、UTF8、WE8ISO8859P1、US7ASCII 之间的 CONVERT。包内的错误带有 Oracle 给出的 SYS.UTL_RAW 行号（[evidence.md](../../evidence/plsql.md#plsql-utl-raw)）。
 - 拒绝：不是合法 UTF-8（CAST_TO_VARCHAR2）或 AL16UTF16（CAST_TO_NVARCHAR2）的字节、NaN 和无穷，以及其他字符集。
 - 测试：crates/cobaltite-plsql/tests/cases/utl_raw.toml，对照 Oracle Database Free 23.26.4 检查。
