@@ -5056,8 +5056,15 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // The names of copybooks, which the parser folds, see `fold_copy_name` in cobaltite-grammars.
         ("FOLDCOPYNAME", Some("UPPER" | "LOWER")) => Effect::None,
         ("FOLDCOPYNAME", _) => Refused("as it needs a value, FOLDCOPYNAME\"UPPER\" or FOLDCOPYNAME\"LOWER\" (HRCDRHCDIR3G)"),
+        // Up to level 11 they need a value, "1" or "2"; from Server Express 4.0 SP2 on they have none, and their pages tell in
+        // the same words what "2" did (HRCDRHCDIR8U, HRCDRHCDIR8T; cyadir). "1" differs only where the characters are no valid
+        // number: cyadir has HOST-NUMCOMPARE of both values only affect such comparisons, and tells of a MOVE with "1" that its
+        // result is then not that of the mainframe. The program stops there with either. HOST-NUMMOVE without a value is "1" in
+        // cyadir of Server Express 2.0, 2.0.11 SP1 and 2.2 SP1, which is the same here.
+        ("HOSTNUMMOVE", Some("1" | "2")) => Effect::HostNumMove(true),
         ("HOSTNUMMOVE", _) if is_plain => Effect::HostNumMove(true),
         ("NOHOSTNUMMOVE", _) if is_plain => Effect::HostNumMove(false),
+        ("HOSTNUMCOMPARE", Some("1" | "2")) => Effect::HostNumCompare(true),
         ("HOSTNUMCOMPARE", _) if is_plain => Effect::HostNumCompare(true),
         ("NOHOSTNUMCOMPARE", _) if is_plain => Effect::HostNumCompare(false),
         ("PERFORMTYPE", Some("MF")) => Effect::PerformDepth(None),
@@ -7402,6 +7409,32 @@ mod tests {
         }
         for text in ["INTLEVEL\"2\"", "INTLEVEL\"4\"", "NOINTLEVEL"] {
             assert_eq!(run("MF:VC-2.2-U2", text, Place::BeforeAll), (none(), none(), Some(16)), "{text}");
+        }
+    }
+
+    /// HOST-NUMMOVE and HOST-NUMCOMPARE "2" are the form without a value, whose page tells from Server Express 4.0 SP2 on in the
+    /// same words what "2" did before (cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1; HRCDRHCDIR8U, HRCDRHCDIR8T);
+    /// "1" differs only for characters which are no valid number, and there the program stops. Any other value is refused.
+    #[test]
+    fn micro_focus_host_numbers_with_a_value_hrcdrhcdir8t_8u_cyadir() {
+        let at = |syntax: &str, line: &str| {
+            let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            let refused = settings.apply(&Line::Set(line.into()), Place::BeforeAll);
+            (refused, settings.host_num_move, settings.host_num_compare)
+        };
+        for syntax in ["MF:OC-4.1", "MF:SX-1.0", "MF:SX-2.2", "MF:SX-4.0-SP2", "MF:VC-2.1", "MF:VC-2.3-U2", "MF:VC-5.0", "MF:VC-12.0", "MF"] {
+            for (name, both) in [("HOST-NUMMOVE", (true, false)), ("HOST-NUMCOMPARE", (false, true))] {
+                let bare = name.replace('-', "");
+                assert_eq!(at(syntax, name), (vec![], both.0, both.1), "{syntax} {name}");
+                for value in ["1", "2"] {
+                    for form in [format!("{name}\"{value}\""), format!("{bare}({value})"), format!("NO{name} {name}\"{value}\"")] {
+                        assert_eq!(at(syntax, &form), (vec![], both.0, both.1), "{syntax} {form}");
+                    }
+                    let form = format!("{name}\"{value}\" NO{name}");
+                    assert_eq!(at(syntax, &form), (vec![], false, false), "{syntax} {form}");
+                }
+                assert_eq!(at(syntax, &format!("{name}\"3\"")).0, [format!("not supported: the option {name}\"3\"")], "{syntax}");
+            }
         }
     }
 

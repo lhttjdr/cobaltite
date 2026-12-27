@@ -601,3 +601,24 @@ fn ibmcomp_raises_given_bytes_hrlhlhpdf40q() {
     assert_eq!(shown(at(&fixed("IBMCOMP", data, procedure), "MF")), "000000006\nN\nM\n");
     refused(at(&fixed("", data, procedure), "MF"), "(UDT046 ");
 }
+
+/// HOST-NUMMOVE and HOST-NUMCOMPARE with "1" and "2" do what the form without a value does (cyadir of Object COBOL 4.1 and
+/// Server Express 1.0 to 2.2 SP1; HRCDRHCDIR8U and HRCDRHCDIR8T of the later ones): valid numbers are moved and compared as
+/// without them, and an item whose characters are no valid number stops the program there.
+#[test]
+fn host_numbers_with_a_value_hrcdrhcdir8t_8u_cyadir() {
+    let data = |x: &str| format!("01 X PIC X(3) VALUE \"{x}\".\n01 N REDEFINES X PIC 9(3).\n01 T PIC X(3).");
+    let moves = "    DISPLAY \"BEFORE\"\n    MOVE N TO T\n    DISPLAY T";
+    let compares = "    DISPLAY \"BEFORE\"\n    IF N > 5 DISPLAY \"Y\" ELSE DISPLAY \"N\" END-IF";
+    for syntax in ["MF:SX-2.2", "MF:VC-2.3-U2", "MF:VC-5.0", "MF"] {
+        let run = |set: &str, x: &str, procedure: &str| shown(at(&fixed(set, &data(x), procedure), syntax));
+        for set in ["HOST-NUMMOVE", "HOST-NUMMOVE\"1\"", "HOST-NUMMOVE\"2\"", "HOSTNUMMOVE(2)"] {
+            assert_eq!(run(set, "123", moves), "BEFORE\n123\n", "{syntax} {set}");
+            assert_eq!(run(set, "A1B", moves), "BEFORE\nnot supported: moving N with HOST-NUMMOVE, as its characters are not a valid number", "{syntax} {set}");
+        }
+        for set in ["HOST-NUMCOMPARE", "HOST-NUMCOMPARE\"1\"", "HOST-NUMCOMPARE\"2\"", "HOSTNUMCOMPARE(2)"] {
+            assert_eq!(run(set, "012", compares), "BEFORE\nY\n", "{syntax} {set}");
+            assert_eq!(run(set, "A1B", compares), "BEFORE\nnot supported: comparing N with HOST-NUMCOMPARE, as its characters are not a valid number", "{syntax} {set}");
+        }
+    }
+}

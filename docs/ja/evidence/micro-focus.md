@@ -1617,3 +1617,17 @@ COBOL と Visual COBOL の 2.3 とその更新は、指令なしで 38 桁まで
 
 - `reference/micro-focus` のすべての HTML ページを、ディスクの不足について英語と日本語で検索しました。ここにある COBOL 3.2 と 4.0.5、Personal COBOL 1.1、Net Express 4.0 から 5.1、Server Express 2.2 SP1 と 5.0 から 6.0 の写しに、9/007 を挙げるページはありません。PDF は検索していません。
 - 英語と日本語でのウェブ検索：Google、DuckDuckGo、Yahoo! JAPAN は上のページを示しました。Bing は一度 captcha を求め、別の 2 回の検索では同じページを示しました。Micro Focus のサポート サイトに「Job is failing with error code: 9/007」という題名の記事があり、「Disk space exhausted」とありますが、開いていません。ディスクの不足を 34 とする他のサイトのページは、IBM または COBOL 一般についてのものです。
+
+<a id="mf-entcobol-directives"></a>
+## Micro Focus：メインフレーム方言の COBFSTATCONV、HOSTFD、INDD、OUTDD
+
+`COBFSTATCONV`、`HOSTFD`、`INDD` は、それを使わないプログラムを変えません。`OUTDD` は、通常の `DISPLAY` をすべて変えます。新しい版の `DIALECT"ENTCOBOL"`、`"VSC23"`、`"VSC24"`、`"COBOL370"`、`"OS390"` は四つとも設定します。`INDD` のファイルの終わりで `ACCEPT` が何をするか、`HOSTFD` で `OPEN` の後のレコード領域に何があるか、`OUTDD"SYSOUT 121 R"` のレコードが 120 桁より後でどう並ぶかを述べるページはありません。
+
+検索した場所：
+
+- `reference/micro-focus`：Object COBOL 4.1 から Enterprise Developer 12.0 までの、この四つを挙げるすべてのページ。`HOST-NUMMOVE` と `HOST-NUMCOMPARE` の値 1 と 2 の働きは、Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1 の cyadir にあります。
+- community.rocketsoftware.com の検索機能で約 186 件のスレッド。4989、10431、20953、20479、11694、3605、35737、4415、11855、15820、5566、2958 のスレッドに関係する記述がありますが、ファイルの終わり、`HOSTFD`、ファイルを閉じる時期についてはありません。スレッド 2958 によると、値のない `HOST-NUMCOMPARE` は Object COBOL では `"1"` で、Server Express では `NOHOST-NUMCOMPARE` と同じ動作をし、そこでも `"1"` は受け付けられます。Server Express のマニュアルにはその記述がありません。スレッドは引用だけとし、リポジトリには入れません。
+- リリース ノート：COBOL Server 4.0（readkong.com の写し、修正 1109745 と 1111421）、Enterprise Developer 7.0 とその Mainframe Express からの累積の変更、Enterprise Server 3.0（Wayback Machine）。
+- 検索結果で見ただけで開いていないもの：`OUTDD` と `NO ADVANCING`（Net Express 5.1 WrapPack 7）、SYSOUT「without truncation」（Enterprise Developer 4.0、修正 1109429）、`HOSTFD` は `JVMGEN` と併用不可（Enterprise Developer 3.0）。
+- 英語と日本語でのウェブ検索：`OUTDD` と SYSOUT、truncated、wrapped、121 R、132 L、`NO ADVANCING`、`EXTEND`、COBRT226。`INDD` と `ACCEPT` とファイルの終わり。`HOSTFD` と 114。`COBFSTATCONV` と hoststat。`ODOOSVS`、`NOANS85`、`HOST-NUMMOVE"2"`。Bing は英語、日本語、中国語のどれでも関係するものを示しませんでした。Google は captcha を求め、DuckDuckGo は確認の画面を出しました。
+- 応答なし：supportline（タイムアウト）、microfocus.com の PDF（404）、community.microfocus.com（サインインが必要）、portal.microfocus.com（閉鎖）、Wayback Machine の Enterprise Developer 3.0 と 4.0、COBOL Server 2.3 Update 2 のリリース ノート（404）。

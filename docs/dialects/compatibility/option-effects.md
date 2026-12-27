@@ -645,10 +645,14 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
 - `HOST-NUMMOVE` and `HOST-NUMCOMPARE` of Micro Focus (HRCDRHCDIR8U, 8T): a `MOVE` from a numeric item of
   `USAGE DISPLAY`, and a comparison with one, stop the program when its characters are not a valid number. The pages
   only tell that they are like the mainframe for "a subset" of such moves and comparisons, not "100%", and in the same
-  words both that they avoid run-time error 163 and that they give it where the mainframe has S0C7; Server Express 1.0
-  and 2.0 give the values `"1"` and `"2"` without telling what they do. Valid numbers are moved and compared as without
-  them. An item in an arithmetic expression of the comparison counts too, one in the arguments of a function does not.
-  Java refuses such comparisons.
+  words both that they avoid run-time error 163 and that they give it where the mainframe has S0C7. Valid numbers are
+  moved and compared as without them. An item in an arithmetic expression of the comparison counts too, one in the
+  arguments of a function does not. Java refuses such moves and comparisons, whatever the characters are. Their values (cyadir of Object COBOL 4.1 and Server
+  Express 1.0 to 2.2 SP1; from Server Express 4.0 SP2 on the pages have none):
+  - `"2"` is taken as the form without a value: cyadir tells of it what the later pages tell of that form.
+  - `"1"` is taken in the same way. It differs from `"2"` only where the characters are not a valid number, and there the program stops with either.
+  - `HOST-NUMMOVE"1"`: there is no error 163 for such characters, and the result is not that of the mainframe; no book tells what it is. Without a value `HOST-NUMMOVE` is `"1"` in Server Express 2.0, 2.0.11 SP1 and 2.2 SP1.
+  - `HOST-NUMCOMPARE"1"`: the item is compared as if it was redefined as alphanumeric. Both values are for integer items of `USAGE DISPLAY` compared with alphanumeric literals or figurative constants (with `ZWB` only unsigned items), and "only affects comparisons where the numeric data item contains nonnumeric data at the time of the comparison".
 - `PERFORM-TYPE` of Micro Focus (HRCDRHCDIR53; cyadir of Object COBOL 4.1 and Server Express 1.0 and 2.0): with `"OSVS"`,
   `"VSC2"`, `"COBOL370"`, `"ENTCOBOL"` and `"OS390"`, and with `"RM"`, the end of a procedure comes back from any
   `PERFORM` which ends there and has not come back, the last one first: each such end has a bucket which a `PERFORM`

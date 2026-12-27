@@ -1617,3 +1617,17 @@ Searched without result:
 
 - All HTML pages of `reference/micro-focus` for a full disk, in English and Japanese. No page of the copies here of COBOL 3.2 and 4.0.5, Personal COBOL 1.1, Net Express 4.0 to 5.1 and Server Express 2.2 SP1 and 5.0 to 6.0 names 9/007. The PDFs were not searched.
 - The web in English and Japanese: Google, DuckDuckGo and Yahoo! JAPAN gave the pages above; Bing asked for a captcha once and answered two other queries with the same pages. An article of the Micro Focus support site has the title "Job is failing with error code: 9/007" with "Disk space exhausted"; it was not opened. Pages of others which give 34 for a full disk are on IBM or on COBOL in general.
+
+<a id="mf-entcobol-directives"></a>
+## Micro Focus: COBFSTATCONV, HOSTFD, INDD and OUTDD in the mainframe dialects
+
+`COBFSTATCONV`, `HOSTFD` and `INDD` leave a program unchanged which does not use them; `OUTDD` changes every plain `DISPLAY`. All four are set by `DIALECT"ENTCOBOL"`, `"VSC23"`, `"VSC24"`, `"COBOL370"` and `"OS390"` of the later versions. No page tells what `ACCEPT` does at the end of the file of `INDD`, what the record area has after `OPEN` with `HOSTFD`, nor how a record of `OUTDD"SYSOUT 121 R"` is laid out beyond column 120.
+
+Where it was looked for:
+
+- `reference/micro-focus`: all pages which name the four, from Object COBOL 4.1 to Enterprise Developer 12.0. What the values 1 and 2 of `HOST-NUMMOVE` and `HOST-NUMCOMPARE` do is in cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1.
+- community.rocketsoftware.com with its own search, about 186 threads. The threads 4989, 10431, 20953, 20479, 11694, 3605, 35737, 4415, 11855, 15820, 5566 and 2958 tell something, but nothing on the end of the file, on `HOSTFD` or on when the file is closed. Thread 2958 tells that `HOST-NUMCOMPARE` without a value is `"1"` in Object COBOL and does what `NOHOST-NUMCOMPARE` does in Server Express, where `"1"` is still taken; the manuals of Server Express do not say so. The threads are cited and not stored in the repository.
+- Release notes: COBOL Server 4.0 (copy on readkong.com; fixes 1109745 and 1111421), Enterprise Developer 7.0 with its cumulative changes from Mainframe Express, and Enterprise Server 3.0 (Wayback Machine).
+- Seen only in the results of a search, not opened: `NO ADVANCING` with `OUTDD` (Net Express 5.1 WrapPack 7), SYSOUT "without truncation" (Enterprise Developer 4.0, fix 1109429), `HOSTFD` not with `JVMGEN` (Enterprise Developer 3.0).
+- The web in English and Japanese: `OUTDD` with SYSOUT, truncated, wrapped, 121 R, 132 L, `NO ADVANCING`, `EXTEND`, COBRT226; `INDD` with `ACCEPT` and end of file; `HOSTFD` with 114; `COBFSTATCONV` with hoststat; `ODOOSVS`; `NOANS85`; `HOST-NUMMOVE"2"`. Bing in English, Japanese and Chinese gave nothing on the subject. Google asked for a captcha and DuckDuckGo gave a challenge.
+- No answer: supportline (timeout), the PDFs of microfocus.com (404), community.microfocus.com (sign-in), portal.microfocus.com (closed), the Wayback Machine for the release notes of Enterprise Developer 3.0 and 4.0 and of COBOL Server 2.3 Update 2 (404).

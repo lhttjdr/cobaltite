@@ -1616,3 +1616,17 @@ COBOL 和 Visual COBOL 2.3 及其更新不需要指令就有最多 38 位的 `CO
 
 - 在 `reference/micro-focus` 的全部 HTML 页面中用英文和日文检索磁盘已满。这里的 COBOL 3.2 和 4.0.5、Personal COBOL 1.1、Net Express 4.0 到 5.1、Server Express 2.2 SP1 和 5.0 到 6.0 的副本中没有页面提到 9/007。PDF 没有检索。
 - 用英文和日文检索网络：Google、DuckDuckGo 和 Yahoo! JAPAN 给出上述页面；Bing 有一次要求验证码，另外两次查询给出相同的页面。Micro Focus 支持网站有一篇标题为 “Job is failing with error code: 9/007” 的文章，内容为 “Disk space exhausted”，没有打开。其他网站上说磁盘已满为 34 的页面讲的是 IBM 或一般的 COBOL。
+
+<a id="mf-entcobol-directives"></a>
+## Micro Focus：大型机方言中的 COBFSTATCONV、HOSTFD、INDD 和 OUTDD
+
+程序不使用 `COBFSTATCONV`、`HOSTFD` 和 `INDD` 时，这三个指令不改变程序；`OUTDD` 则改变每个普通的 `DISPLAY`。后期版本的 `DIALECT"ENTCOBOL"`、`"VSC23"`、`"VSC24"`、`"COBOL370"` 和 `"OS390"` 会设定全部四个。没有页面说明：`ACCEPT` 在 `INDD` 的文件末尾做什么；使用 `HOSTFD` 时 `OPEN` 之后记录区里是什么；`OUTDD"SYSOUT 121 R"` 的记录在第 120 列之后如何排列。
+
+检索过的地方：
+
+- `reference/micro-focus`：从 Object COBOL 4.1 到 Enterprise Developer 12.0，提到这四个指令的全部页面。`HOST-NUMMOVE` 和 `HOST-NUMCOMPARE` 的值 1 和 2 的作用写在 Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir 中。
+- community.rocketsoftware.com，用其自带的检索，约 186 个帖子。帖子 4989、10431、20953、20479、11694、3605、35737、4415、11855、15820、5566 和 2958 有一些内容，但没有说明文件末尾、`HOSTFD` 或文件何时关闭。帖子 2958 说明：不带值的 `HOST-NUMCOMPARE` 在 Object COBOL 中是 `"1"`，在 Server Express 中则与 `NOHOST-NUMCOMPARE` 相同，而那里仍然接受 `"1"`；Server Express 的手册没有这样说。这些帖子只引用，不存入仓库。
+- 发行说明：COBOL Server 4.0（readkong.com 上的副本；修复 1109745 和 1111421）、Enterprise Developer 7.0 及其相对 Mainframe Express 的累积变更、Enterprise Server 3.0（Wayback Machine）。
+- 只在检索结果中看到、没有打开：`OUTDD` 与 `NO ADVANCING`（Net Express 5.1 WrapPack 7）、SYSOUT “without truncation”（Enterprise Developer 4.0，修复 1109429）、`HOSTFD` 不能与 `JVMGEN` 合用（Enterprise Developer 3.0）。
+- 用英文和日文检索网络：`OUTDD` 与 SYSOUT、truncated、wrapped、121 R、132 L、`NO ADVANCING`、`EXTEND`、COBRT226；`INDD` 与 `ACCEPT` 和文件末尾；`HOSTFD` 与 114；`COBFSTATCONV` 与 hoststat；`ODOOSVS`；`NOANS85`；`HOST-NUMMOVE"2"`。Bing 用英文、日文和中文都没有给出相关内容。Google 要求验证码，DuckDuckGo 给出人机验证。
+- 没有回应：supportline（超时）、microfocus.com 的 PDF（404）、community.microfocus.com（要求登录）、portal.microfocus.com（已关闭），以及 Wayback Machine 上 Enterprise Developer 3.0、4.0 和 COBOL Server 2.3 Update 2 的发行说明（404）。

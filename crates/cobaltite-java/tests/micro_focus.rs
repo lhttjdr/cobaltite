@@ -2957,3 +2957,21 @@ fn fewer_arguments_refused_beside_callbacks_hrlhlhpdf620s001_clentr09() {
         check_groups_by(&format!("mf-fewer-arguments-callbacks-{i}"), &[vec![main("A B"), sub.clone()]], &[], Dialect::MicroFocus);
     }
 }
+
+/// HOST-NUMMOVE and HOST-NUMCOMPARE (HRCDRHCDIR8U, HRCDRHCDIR8T; with "1" and "2" in cyadir of Server Express 1.0 to 2.2 SP1): Java
+/// refuses a MOVE of a numeric item of USAGE DISPLAY and a comparison with one with each value, and runs other statements.
+#[test]
+fn host_nummove_and_host_numcompare_are_refused_hrcdrhcdir8u_8t() {
+    let program = |set: &str, procedure: &str| {
+        let data = "01 X PIC X(3) VALUE '123'.\n01 N REDEFINES X PIC 9(3).\n01 T PIC X(3).";
+        format!("$SET {set}\n{}", source("HOSTNUM", data, &format!("{procedure} STOP RUN.")))
+    };
+    for value in ["", "\"1\"", "\"2\""] {
+        for (name, statement) in [("HOST-NUMMOVE", "MOVE N TO T."), ("HOST-NUMCOMPARE", "IF N > 5 DISPLAY 'Y' END-IF.")] {
+            let set = format!("{name}{value}");
+            let errors = translated_together(&[program(&set, statement)], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+            assert!(!errors.is_empty() && errors.iter().all(|e| e.starts_with("not supported in Java: ")), "{set}: {errors:?}");
+            check_groups_by("mf-host-num", &[vec![program(&set, "MOVE X TO T. DISPLAY T.")]], &[], Dialect::MicroFocus);
+        }
+    }
+}

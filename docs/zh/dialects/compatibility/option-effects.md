@@ -207,7 +207,11 @@
 - Micro Focus 的 `ADV` "has no effect unless FILETYPE"11" is set"（Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR7J；Object
   COBOL 4.1、Server Express 1.0 和 2.0 的 cyadir），而 `FILETYPE"11"` 被拒绝，所以它按不起作用处理。
 - Micro Focus 的 `AREACHECK`（HRCDRHCDIR8F；Server Express 2.0 的 cyadir）：过程部中在 A 区开始一行的词，不论前面是什么，都被当作段落或节的名称。那里的其他词被拒绝；在没有句号的句子之后的这种名称也被拒绝，因为页面只说明消息的严重程度较低。不带它时，句子也可以从 A 区开始。
-- Micro Focus 的 `HOST-NUMMOVE` 和 `HOST-NUMCOMPARE`（HRCDRHCDIR8U、8T）：从 `USAGE DISPLAY` 的数字数据项进行的 `MOVE`，以及与这种数据项的比较，在其字符不是有效数字时使程序停止。页面只说明它们对这类传送和比较的"一部分"与大型机相同，并非"100%"，并且同时说它们避免运行时错误 163，又说在大型机出现 S0C7 之处给出该错误；Server Express 1.0 和 2.0 给出值 `"1"` 和 `"2"`，但没有说明其作用。有效数字的传送和比较与不带它们时相同。比较中算术表达式里的数据项也算在内，函数实参中的则不算。Java 拒绝这样的比较。
+- Micro Focus 的 `HOST-NUMMOVE` 和 `HOST-NUMCOMPARE`（HRCDRHCDIR8U、8T）：从 `USAGE DISPLAY` 的数字数据项进行的 `MOVE`，以及与这种数据项的比较，在其字符不是有效数字时使程序停止。页面只说明它们对这类传送和比较的"一部分"与大型机相同，并非"100%"，并且同时说它们避免运行时错误 163，又说在大型机出现 S0C7 之处给出该错误。有效数字的传送和比较与不带它们时相同。比较中算术表达式里的数据项也算在内，函数实参中的则不算。Java 拒绝这样的传送和比较，不论字符是什么。它们的值（Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir；从 Server Express 4.0 SP2 起页面上没有值）：
+  - `"2"` 按不带值的形式处理：cyadir 对它的说明与后来的页面对该形式的说明相同。
+  - `"1"` 也同样处理。它只在字符不是有效数字时与 `"2"` 不同，而那时无论哪个值程序都会停止。
+  - `HOST-NUMMOVE"1"`：对这样的字符不出现错误 163，结果也与大型机不同；没有手册说明结果是什么。在 Server Express 2.0、2.0.11 SP1 和 2.2 SP1 中，不带值的 `HOST-NUMMOVE` 就是 `"1"`。
+  - `HOST-NUMCOMPARE"1"`：数据项按重定义为字母数字项的方式比较。两个值都针对 `USAGE DISPLAY` 的整数项与字母数字文字或表意常量的比较（带 `ZWB` 时只针对无符号项），并且 "only affects comparisons where the numeric data item contains nonnumeric data at the time of the comparison"。
 - Micro Focus 的 `PERFORM-TYPE`（HRCDRHCDIR53；Object COBOL 4.1、Server Express 1.0 和 2.0 的 cyadir）：带 `"OSVS"`、`"VSC2"`、`"COBOL370"`、`"ENTCOBOL"` 和 `"OS390"`，以及带 `"RM"` 时，过程的结尾从在那里结束且尚未返回的任何 `PERFORM` 返回，最后一个优先：每个这样的结尾有一个桶，`PERFORM` 填入，结尾取出并清空（HRCDRHCDIR6T）。因此从内层 `PERFORM` 用 `GO TO` 跳到外层的结尾时，从外层返回，而默认的 `"MF"` 则继续执行。在手册没有说明会发生什么之处程序停止：在同一处结束的 `PERFORM` 多于两个（`"RM"` 为一个）时；以及 `PERFORM` 在返回之前再次执行时，例如用 `GO TO` 跳出其范围又跳回时。从 Server Express 4.0 SP2 起，节的结尾和其最后一个段落的结尾是不同处，各有自己的桶。在此之前（level 11 及以下、Net Express 4.0 和 Server Express 4.0 SP1），除 `"RM"` 外它们是同一处：在该段落的结尾，两者的 `PERFORM` 中最后一个返回（[依据](../../evidence/micro-focus.md#mf-perform-type-section-ends)）。只有 `DIALECT"MVS"` 的页面提到的 `PERFORM-TYPE"MVS"`（HRCDRHCDIRB8；Visual COBOL 11.0、Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 `PERFORM-TYPE` 页面都没有它）被拒绝。Java 拒绝 `"MF"` 以外的值。
 - Micro Focus 的 `ODOSLIDE`：布尔数据项与可变长表在同一记录中的以下情形在运行之前被拒绝：
   - 布尔数据项在这样的表之后（2.1 到 11.0 的 GUID-653C3E8B；5.0 起的 HRCDRHCDIR4N）；
