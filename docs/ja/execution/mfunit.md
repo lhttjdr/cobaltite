@@ -70,6 +70,8 @@ errors and continue with the test run in the event of a test case failure"（GUI
 メッセージは三つの実行で同じです。Java が
 翻訳しないもの、たとえば与えられていないプログラムの `CALL` は、実行の前にコード 42 で拒否します。
 
+テスト ケースの終わりには、開いたままのファイルを閉じます。実行時エラーの後も同じで、書いた内容は保存されます。そのファイルに書き込めないときは、テスト ケースは `F could not be written` のエラーになります。先に実行時エラーがあれば、そのエラーを伝えます。三つの実行とも同じです（テスト `files_left_open_at_an_error_are_saved_guid_4f11d926` と `files_left_open_which_cannot_be_written_guid_e3d17bf8`）。
+
 ## 単体テスト ルーチン
 
 単体テスト ルーチン（GUID-D6AC86CD）のうち次のものを、`cobaltite test` が実行するテスト ケースの中でだけ使えます。

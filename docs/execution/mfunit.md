@@ -78,6 +78,11 @@ The text report says `in Java`. A run-time error tells where it happened, as in 
 messages are the same in all three runs; what Java does not translate, as a `CALL` of a program which is not
 given, is refused before the run, with 42.
 
+At the end of a test case the files which it left open are closed, also after a run-time error, so that what it wrote is
+saved. If such a file cannot be written, the test case errored with `F could not be written`; after a run-time error that
+error is told. All three runs do the same (tests `files_left_open_at_an_error_are_saved_guid_4f11d926` and
+`files_left_open_which_cannot_be_written_guid_e3d17bf8`).
+
 ## The unit test routines
 
 From the unit test routines (GUID-D6AC86CD), only in a test case which `cobaltite test` runs:

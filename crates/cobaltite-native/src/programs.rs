@@ -181,7 +181,9 @@ impl Ctx {
             // As `cobaltite run` reports what cannot be written, without a place.
             let _ = self.close_all();
             let _ = self.out.flush();
-            eprintln!("{e}");
+            if !self.failed_for_runner(&e, false) {
+                eprintln!("{e}");
+            }
             self.exit(3);
         }
     }
