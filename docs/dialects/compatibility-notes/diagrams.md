@@ -367,7 +367,7 @@ Where a picture of these books is that of a later version, the level takes its w
 | --- | --- | --- | --- |
 | Net Express 3.0 J | `MF:NE3.0` | 298 | 2170 |
 | Net Express 4.0 J | `MF:NE4.0` | 329 | 1924 |
-| Server Express 4.0 SP1 | `MF:SX4.0SP1` | 403 | 3009 |
+| Server Express 4.0 SP1 | `MF:SX4.0SP1` | 402 | 2993 |
 
 - Left out: what a rule of the page refuses, and what needs a directive such as `OSVS`.
 - The results of the reading are the tables `mf-ne30-ja-reading.tsv`, `mf-ne40-ja-reading.tsv` and `mf-sx40sp1-reading.tsv` in `crates/cobaltite-parser/tests/diagrams`.
@@ -379,16 +379,26 @@ Strict mode reports these forms before the first product whose book has them (te
 | Net Express 3.0 | `REPOSITORY`, `FLOAT-SHORT`, `FLOAT-LONG` |
 | Net Express 3.1, Server Express 2.0 | `FUNCTION-ID`, `FUNCTION` in `REPOSITORY`, `OPTIONAL` in the procedure division header, `WAIT`, `START` of a thread, `THREAD-LOCAL` of an item, the pointers of threads (`EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER`, `SEMAPHORE-POINTER`, `THREAD-POINTER`) |
 | Server Express 2.0.11 SP1, Net Express 4.0 | `RECURSIVE`, `LEADING` and `TRAILING` in `COPY` and `REPLACE` |
-| Net Express 4.0 | `USAGE NATIONAL`, `ANY LENGTH`, `FILLER`, `VALUE` and `DEFAULT` of `INITIALIZE`, object views (`AS`), `FINAL`, `OVERRIDE`, `IMPLEMENTS` of `FACTORY` and `OBJECT`, `PROGRAM` in `REPOSITORY` |
-| Server Express 4.0 SP1 | what the pages box `NET`: `STRING`, `CHARACTER`, `OBJECT` and `CONDITION-VALUE` of `USAGE`, `STATIC`, `DELEGATE-ID`, `PROPERTY-ID`, `ITERATOR-ID`, the clauses `ATTRIBUTE` and `CUSTOM-ATTRIBUTE`, `ASSEMBLY-ATTRIBUTES`, `TRY`, `PERFORM VARYING ... THROUGH` a collection, `DELEGATE` and `ENUM` of `REPOSITORY` |
+| Net Express 4.0 | `USAGE NATIONAL`, `ANY LENGTH`, `FILLER`, `VALUE` and `DEFAULT` of `INITIALIZE`, object views (`AS`), `FINAL`, `OVERRIDE`, `IMPLEMENTS` of `FACTORY` and `OBJECT`, `PROGRAM` in `REPOSITORY`, several classes after `INHERITS`, `VALUE ... FROM` a table element, `CALL` with `AS NESTED` or a prototype, `OMITTED` in `INVOKE`, arithmetic expressions as arguments of `CALL` and `INVOKE` |
+| Server Express 4.0 SP1 | what the pages box `NET`: `STRING`, `CHARACTER`, `OBJECT` and `CONDITION-VALUE` of `USAGE`, `STATIC`, `DELEGATE-ID`, `PROPERTY-ID`, `ITERATOR-ID`, the clauses `ATTRIBUTE` and `CUSTOM-ATTRIBUTE`, `TRY`, `PERFORM VARYING ... THROUGH` a collection, `DELEGATE` and `ENUM` of `REPOSITORY`; and arithmetic expressions as subscripts |
 | Server Express 4.0 SP2 | `XML GENERATE`, `ENUM-ID`, `VALUETYPE-ID`, `CLASS-ATTRIBUTES`, `INTERNAL` |
-| Net Express 5.0, Server Express 5.0 | `PARTIAL`, `REDEFINE`, `PUBLIC`, `PRIVATE`, `PROTECTED`, `OPERATOR-ID`, `CONSTRAINTS`, `DECIMAL` and `EVENT` of `USAGE` |
+| Net Express 5.0, Server Express 5.0 | `PARTIAL`, `REDEFINE`, `PUBLIC`, `PRIVATE`, `PROTECTED`, `OPERATOR-ID`, `CONSTRAINTS`, `ASSEMBLY-ATTRIBUTES`, `DECIMAL` and `EVENT` of `USAGE` |
+| Studio Enterprise Edition 6.0 (level 14) | `RETURNING NATIONAL` of `XML PARSE` (test `micro_focus_xml_parse_phrases_by_level_hrlhlhclanu020`) |
+| Visual COBOL R4 (level 16) | `ENCODING` and `VALIDATING` of `XML PARSE` (the same test) |
+| 5.0 (level 20) | in a level 78, `SIZE OF`, `LENGTH OF` a number, parentheses, `EXCLUSIVE OR` and `NOT` (test `micro_focus_level_78_expressions_from_5_0_hrlhlhpdf40r`) |
 
 - `MF:SX2.0` stands for Server Express 2.0 with its service packs, so it takes what came with 2.0.11 SP1.
-- The managed syntax is dated by the first table of reserved words that has the word with the directive `NET` (lhares01). `PROPERTY-ID`, `ITERATOR-ID`, `ASSEMBLY-ATTRIBUTES` and the clause `ATTRIBUTE` are not in that column of level 12: they are taken from the first product that has the column, the earliest one possible.
+- The managed syntax is dated by the first table of reserved words that has the word with the directive `NET` (lhares01). `PROPERTY-ID`, `ITERATOR-ID` and the clause `ATTRIBUTE` are not in that column of level 12: they are taken from the first product that has the column, the earliest one possible.
 
 - Level 11 reserves `FLOAT-SHORT`, `FLOAT-LONG` and `REPOSITORY` with the directive `ISO2000` alone (`lrares`), so a program which defines an item of such a name keeps it as a name.
-- Not checked yet: which later syntax the pictures that differ from the specs leave out, besides the forms of this table. Examples are `ENCODING` of `XML PARSE` and the operators of a level 78. A picture which a book lacks does not tell that the level lacks the syntax, as it can be in another book.
+- An arithmetic expression is a subscript other than a name with `+` or `-` and an integer, as `E(J * 2)` or `E(J + K)` with a data item `K`. In a source which names functions in `REPOSITORY`, a name with arguments may be a function and is not reported.
+- No book settles these, so they stay accepted ([what was searched](../../evidence/micro-focus.md#mf-later-syntax-levels-11-12)):
+  - `XML PARSE` without `PROCESSING PROCEDURE` at level 12;
+  - an arithmetic expression in a `CALL` without `AS` at level 12, which only the format of a prototype has.
+- What a program can have instead of a form which is reported: [the user guide](../../using/strict.md).
+- No book of level 13 was found: it is taken as level 12 for these phrases.
+- `LENGTH OF` an alphanumeric literal is taken at every level: the special register may be followed by one and sets the value of a level 78 (lrclan of Object COBOL 4.1, HRLHLHCLANU020 of 2.1).
+- The books of 2.1 to 4.0 (HRLHLHPDF40R) say of the value of a level 78 that no parentheses can be used, and name `AND` and `OR` as its only logical operators.
 
 ### The JVM COBOL reference
 

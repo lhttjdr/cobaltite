@@ -20,6 +20,7 @@
 - [calls](using/calls.md)：Micro Focus の `CALL` がプロトタイプのために拒否されるとき、何を直し、何を設定するか。
 - [methods](using/methods.md)：Micro Focus の `METHOD-ID` の句が拒否されるとき、代わりに何を書くか。
 - [directives](using/directives.md)：Micro Focus の指令やその値が拒否されるとき、何を直し、何を設定するか。
+- [厳格モード](using/strict.md)：`--strict` が Micro Focus の後の版の構文を報告したときに、何を書き、何を設定するか。
 - [formatter](using/formatter.md)：レイアウトだけを変える `cobaltite format`。
 - [lint](using/lint.md)：`cobaltite lint` とそのルール、コード、抑止。
 - [json](using/json.md)：`check`、`lint`、`run`、`test` の JSON 出力。

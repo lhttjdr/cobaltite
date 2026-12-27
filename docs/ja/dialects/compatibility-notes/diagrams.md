@@ -369,7 +369,7 @@ Enterprise Developer と Visual COBOL 3.0 から 10.0 にしかない図（第�
 | --- | --- | --- | --- |
 | Net Express 3.0 J | `MF:NE3.0` | 298 | 2170 |
 | Net Express 4.0 J | `MF:NE4.0` | 329 | 1924 |
-| Server Express 4.0 SP1 | `MF:SX4.0SP1` | 403 | 3009 |
+| Server Express 4.0 SP1 | `MF:SX4.0SP1` | 402 | 2993 |
 
 - 除く文：ページの規則が拒否するものと、`OSVS` などの指令が要るもの。
 - 見比べた結果は `crates/cobaltite-parser/tests/diagrams` の表 `mf-ne30-ja-reading.tsv`、`mf-ne40-ja-reading.tsv`、`mf-sx40sp1-reading.tsv` にあります。
@@ -381,16 +381,26 @@ Enterprise Developer と Visual COBOL 3.0 から 10.0 にしかない図（第�
 | Net Express 3.0 | `REPOSITORY`、`FLOAT-SHORT`、`FLOAT-LONG` |
 | Net Express 3.1、Server Express 2.0 | `FUNCTION-ID`、`REPOSITORY` の `FUNCTION`、手続き部の見出しの `OPTIONAL`、`WAIT`、スレッドの `START`、項目の `THREAD-LOCAL`、スレッドのポインタ（`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`SEMAPHORE-POINTER`、`THREAD-POINTER`） |
 | Server Express 2.0.11 SP1、Net Express 4.0 | `RECURSIVE`、`COPY` と `REPLACE` の `LEADING` と `TRAILING` |
-| Net Express 4.0 | `USAGE NATIONAL`、`ANY LENGTH`、`INITIALIZE` の `FILLER`、`VALUE`、`DEFAULT`、オブジェクトビュー（`AS`）、`FINAL`、`OVERRIDE`、`FACTORY` と `OBJECT` の `IMPLEMENTS`、`REPOSITORY` の `PROGRAM` |
-| Server Express 4.0 SP1 | ページが `NET` の枠で囲む構文：`USAGE` の `STRING`、`CHARACTER`、`OBJECT`、`CONDITION-VALUE`、`STATIC`、`DELEGATE-ID`、`PROPERTY-ID`、`ITERATOR-ID`、句 `ATTRIBUTE` と `CUSTOM-ATTRIBUTE`、`ASSEMBLY-ATTRIBUTES`、`TRY`、コレクションの `PERFORM VARYING ... THROUGH`、`REPOSITORY` の `DELEGATE` と `ENUM` |
+| Net Express 4.0 | `USAGE NATIONAL`、`ANY LENGTH`、`INITIALIZE` の `FILLER`、`VALUE`、`DEFAULT`、オブジェクトビュー（`AS`）、`FINAL`、`OVERRIDE`、`FACTORY` と `OBJECT` の `IMPLEMENTS`、`REPOSITORY` の `PROGRAM`、`INHERITS` の後の複数のクラス、表要素の `VALUE ... FROM`、`AS NESTED` またはプロトタイプを伴う `CALL`、`INVOKE` の `OMITTED`、`CALL` と `INVOKE` の引数としての算術式 |
+| Server Express 4.0 SP1 | ページが `NET` の枠で囲む構文：`USAGE` の `STRING`、`CHARACTER`、`OBJECT`、`CONDITION-VALUE`、`STATIC`、`DELEGATE-ID`、`PROPERTY-ID`、`ITERATOR-ID`、句 `ATTRIBUTE` と `CUSTOM-ATTRIBUTE`、`TRY`、コレクションの `PERFORM VARYING ... THROUGH`、`REPOSITORY` の `DELEGATE` と `ENUM`。ほかに、添字としての算術式 |
 | Server Express 4.0 SP2 | `XML GENERATE`、`ENUM-ID`、`VALUETYPE-ID`、`CLASS-ATTRIBUTES`、`INTERNAL` |
-| Net Express 5.0、Server Express 5.0 | `PARTIAL`、`REDEFINE`、`PUBLIC`、`PRIVATE`、`PROTECTED`、`OPERATOR-ID`、`CONSTRAINTS`、`USAGE` の `DECIMAL` と `EVENT` |
+| Net Express 5.0、Server Express 5.0 | `PARTIAL`、`REDEFINE`、`PUBLIC`、`PRIVATE`、`PROTECTED`、`OPERATOR-ID`、`CONSTRAINTS`、`ASSEMBLY-ATTRIBUTES`、`USAGE` の `DECIMAL` と `EVENT` |
+| Studio Enterprise Edition 6.0（レベル 14） | `XML PARSE` の `RETURNING NATIONAL`（テスト `micro_focus_xml_parse_phrases_by_level_hrlhlhclanu020`） |
+| Visual COBOL R4（レベル 16） | `XML PARSE` の `ENCODING` と `VALIDATING`（同じテスト） |
+| 5.0（レベル 20） | レベル 78 の `SIZE OF`、数字の `LENGTH OF`、括弧、`EXCLUSIVE OR`、`NOT`（テスト `micro_focus_level_78_expressions_from_5_0_hrlhlhpdf40r`） |
 
 - `MF:SX2.0` は Server Express 2.0 とそのサービスパックを表すので、2.0.11 SP1 で加わった構文を受け付けます。
-- マネージド構文の最初の製品は、指令 `NET` の列にその語がある最初の予約語表（lhares01）で決めています。`PROPERTY-ID`、`ITERATOR-ID`、`ASSEMBLY-ATTRIBUTES` と句 `ATTRIBUTE` はレベル 12 のこの列にありません。この列を持つ最初の製品、つまり考えられる最も早い製品から受け付けます。
+- マネージド構文の最初の製品は、指令 `NET` の列にその語がある最初の予約語表（lhares01）で決めています。`PROPERTY-ID`、`ITERATOR-ID` と句 `ATTRIBUTE` はレベル 12 のこの列にありません。この列を持つ最初の製品、つまり考えられる最も早い製品から受け付けます。
 
 - レベル 11 が `FLOAT-SHORT`、`FLOAT-LONG`、`REPOSITORY` を予約するのは指令 `ISO2000` のときだけなので（`lrares`）、同じ名前の項目を定義するプログラムでは名前のままです。
-- まだ調べていないこと：仕様と異なる図に、この表のほかに後の版のどの構文がないか。例は `XML PARSE` の `ENCODING` とレベル 78 の演算子です。本に図がないことは、そのレベルに構文がないことを意味しません。別の本にある場合があるからです。
+- 算術式の添字とは、名前と整数を `+` か `-` でつないだもの以外の、演算子のある添字です。例は `E(J * 2)` や、`K` がデータ項目のときの `E(J + K)` です。`REPOSITORY` に関数を書いたソースでは、引数の付いた名前は関数かもしれないので報告しません。
+- 次のものはどの本でも決まらないため、受け付けたままです（[調べた場所](../../evidence/micro-focus.md#mf-later-syntax-levels-11-12)）：
+  - レベル 12 で `PROCESSING PROCEDURE` のない `XML PARSE`
+  - レベル 12 で `AS` のない `CALL` の算術式。プロトタイプの形式だけにあります
+- 報告される形の代わりに何を書けるかは[利用者ガイド](../../using/strict.md)にあります。
+- レベル 13 の本は見つかっていません。これらの句についてはレベル 12 と同じに扱います。
+- 英数字定数の `LENGTH OF` はどのレベルでも受け付けます。この特殊レジスタの後には英数字定数を書くことができ、レベル 78 の値を設定できます（Object COBOL 4.1 の lrclan、2.1 の HRLHLHCLANU020）。
+- 2.1 から 4.0 の本（HRLHLHPDF40R）は、レベル 78 の値に括弧を使用できないとし、論理演算子として `AND` と `OR` だけを挙げています。
 
 ### JVM COBOL リファレンス
 

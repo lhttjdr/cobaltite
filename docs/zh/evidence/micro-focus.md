@@ -1238,6 +1238,35 @@ Net Express 3.0 J《语言参考》正文的每张语法图都已对照 3.0 的�
 - Object COBOL 4.1、Net Express 3.0 和 3.1、Server Express 1.0、2.0、2.0.11 SP1 和 2.2 SP1 的 lrpdf7（内部函数）："National functions have an implicit usage of NATIONAL"，`NATIONAL-OF` 返回其参数的 "Usage national representation"。
 - 同样这些书的 lrpdf3 和 lrpdf4（数据部）：`USAGE` 子句没有 `NATIONAL`。最早有它的是 Net Express 4.0 的 lrpdf4。
 
+<a id="mf-later-syntax-levels-11-12"></a>
+
+## Micro Focus：级别 11 和 12 上的后来语法
+
+级别 11 和 12 的哪个产品最先有某种形式，由各产品的《语言参考》决定。没有书能确定的，仍然接受。
+
+检索范围：Net Express 3.0、3.1、4.0、5.0、5.1 WrapPack 1 以及 Server Express 2.0、2.0.11 SP1、2.2、4.0 SP1、4.0 SP2、5.0、5.1 WrapPack 2 的《语言参考》的正文和图，英文和日文，以 `reference/micro-focus` 中已有的为限。
+
+| 形式 | 所见 | 结果 |
+| --- | --- | --- |
+| `VALUE ... FROM` | `VALUE` 的格式 4，lrpdf420，从 Net Express 4.0 起；Server Express 2.2 的 lrpdf4 有格式 1 到 3 | 从级别 12 起 |
+| 带 `AS NESTED` 或原型的 `CALL`，以及作为参数的表达式 | lrpdf829，从 Net Express 4.0 起；级别 11 的 lrpdf8 只有格式 1 | 从级别 12 起 |
+| `INVOKE` 中的 `OMITTED` 和表达式 | Net Express 4.0 J 的 lrpdf922（第 452 页）和 Server Express 4.0 SP1 的 lhpdf922；Net Express 3.0 J（第 521 页）和 Server Express 2.0.11 SP1 的 lrpdf922 没有 | 从级别 12 起 |
+| `INHERITS` 后的多个类 | Net Express 4.0 的 lrpdfx；Net Express 3.0 和 3.1 的 lrpdfx 以及 Server Express 2.2 的 lrooxt01 只有一个类 | 从级别 12 起 |
+| 作为下标的算术表达式 | Server Express 4.0 SP1 的 lhclan24；Net Express 3.0、3.1、4.0 和 Server Express 2.2 的 lrclan24 没有 | 从 Server Express 4.0 SP1 起 |
+| `XML PARSE` 的 `ENCODING`、`RETURNING NATIONAL`、`VALIDATING` | 图中没有（lhpdfc48，级别 12 所有带 GIF 的书字节相同），级别 12 的正文中也没有（lhpdfc0f）。`RETURNING NATIONAL` 最早见于 Studio Enterprise Edition 6.0（级别 14）的 HRLHLHCLANU020。2.0 的 "Upgrading to Visual COBOL"（第 5 页）把 `ENCODING` 和 `VALIDATING` 列为 `MFLEVEL"16"` 新增的字 | `RETURNING NATIONAL` 从级别 14 起，其余从级别 16 起 |
+| 级别 78 中的 `SIZE OF`、数值的 `LENGTH OF`、括号、`EXCLUSIVE OR`、`NOT` | 图中没有（lhpdf310、lhpdf416，从 Server Express 2.2 到 Net Express 5.1 相同），正文中也没有："No parentheses can be used"（Object COBOL 4.1 的 lrpdf4，Net Express 5.0 和 5.1 的 lhpdf40r），2.1 到 4.0 的 HRLHLHPDF40R 同样如此；最早见于 5.0 的 HRLHLHPDF40R 和 GUID-B76959B4 | 从 5.0（级别 20）起 |
+| 级别 78 中字母数字字面量的 `LENGTH OF` | "The LENGTH OF special register may be followed by an alphanumeric literal when using the Micro Focus dialect"，以及 "It can also be used to set the value of a level 78 item"：Object COBOL 4.1、Net Express 3.0 到 4.0、Server Express 1.0 到 4.0 的 lrclan，直到 Net Express 6.0 的 lhclan，2.1 到 2.2 Update 2 的 HRLHLHCLANU020 | 每个级别 |
+
+Net Express 3.0 和 3.1、Server Express 2.0 和 2.2 的术语表（lrglos）写道 "A subclass inherits from one or more superclasses"，而这些书中 `CLASS-ID` 的语法在 `INHERITS` 后只有一个类。以语法为准。
+
+此外还在示例和变更列表中查找了级别 78 的后来形式：`reference/micro-focus` 中 2.1 到 4.0 的所有页面（Enterprise Developer 和 Visual COBOL，英文和日文），以及 10.0（自 Net Express 起）和 12.0（自 Server Express 起）的 Cumulative Changes。示例中的值是字面量、`NEXT` 或 `START`，没有一处使用这些形式；变更列表只提到 11.0 的指令 `LEVEL78-PREC`。
+
+未能确定：
+
+- 没有 `PROCESSING PROCEDURE` 的 `XML PARSE`：级别 12 的每张图都要求这个短语，后来的图不要求。正文没有说明缺少它时编译器怎样处理。
+- 级别 12 上不带 `AS` 的 `CALL` 中的表达式：格式 1（lhpdf810）没有，格式 2（lhpdf829）有。书中没有说明不带 `AS` 的调用怎样与格式 2 区分。
+- Net Express 4.0 J 的图中没有、而同一级别的 Server Express 4.0 SP1 的图中有的形式：`ACCEPT` 和 `DISPLAY` 中不带 `POSITION` 的 `COLUMN`、`WAIT ... RETURNING` 指针、指针运算中的 `SET ADDRESS OF`、行顺序文件的 `RECORD DELIMITER`、`ACCEPT` 中不带字面量的 `PROMPT`、带字面量的 `METHOD-ID ... AS`。Net Express 4.0 的 lrpdf8 正文提到 `POSITION`；其余各项，正文没有说明是否缺少。
+
 <a id="dbspace-level-88"></a>
 
 ## Micro Focus：跨越后面的 $SET DBSPACE 的 88 级（T0403，2026-12-25）

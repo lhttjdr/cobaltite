@@ -369,7 +369,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 | --- | --- | --- | --- |
 | Net Express 3.0 J | `MF:NE3.0` | 298 | 2170 |
 | Net Express 4.0 J | `MF:NE4.0` | 329 | 1924 |
-| Server Express 4.0 SP1 | `MF:SX4.0SP1` | 403 | 3009 |
+| Server Express 4.0 SP1 | `MF:SX4.0SP1` | 402 | 2993 |
 
 - 不计入的句子：页面规则拒绝的，以及需要 `OSVS` 等指令的。
 - 阅读结果是 `crates/cobaltite-parser/tests/diagrams` 中的表 `mf-ne30-ja-reading.tsv`、`mf-ne40-ja-reading.tsv` 和 `mf-sx40sp1-reading.tsv`。
@@ -381,16 +381,26 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 | Net Express 3.0 | `REPOSITORY`、`FLOAT-SHORT`、`FLOAT-LONG` |
 | Net Express 3.1、Server Express 2.0 | `FUNCTION-ID`、`REPOSITORY` 中的 `FUNCTION`、过程部头中的 `OPTIONAL`、`WAIT`、启动线程的 `START`、数据项的 `THREAD-LOCAL`、线程的指针（`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`SEMAPHORE-POINTER`、`THREAD-POINTER`） |
 | Server Express 2.0.11 SP1、Net Express 4.0 | `RECURSIVE`、`COPY` 和 `REPLACE` 中的 `LEADING` 和 `TRAILING` |
-| Net Express 4.0 | `USAGE NATIONAL`、`ANY LENGTH`、`INITIALIZE` 的 `FILLER`、`VALUE` 和 `DEFAULT`、对象视图（`AS`）、`FINAL`、`OVERRIDE`、`FACTORY` 和 `OBJECT` 的 `IMPLEMENTS`、`REPOSITORY` 中的 `PROGRAM` |
-| Server Express 4.0 SP1 | 页面上框为 `NET` 的语法：`USAGE` 的 `STRING`、`CHARACTER`、`OBJECT` 和 `CONDITION-VALUE`，`STATIC`、`DELEGATE-ID`、`PROPERTY-ID`、`ITERATOR-ID`，子句 `ATTRIBUTE` 和 `CUSTOM-ATTRIBUTE`，`ASSEMBLY-ATTRIBUTES`，`TRY`，对集合的 `PERFORM VARYING ... THROUGH`，`REPOSITORY` 的 `DELEGATE` 和 `ENUM` |
+| Net Express 4.0 | `USAGE NATIONAL`、`ANY LENGTH`、`INITIALIZE` 的 `FILLER`、`VALUE` 和 `DEFAULT`、对象视图（`AS`）、`FINAL`、`OVERRIDE`、`FACTORY` 和 `OBJECT` 的 `IMPLEMENTS`、`REPOSITORY` 中的 `PROGRAM`、`INHERITS` 后的多个类、表元素的 `VALUE ... FROM`、带 `AS NESTED` 或原型的 `CALL`、`INVOKE` 中的 `OMITTED`、作为 `CALL` 和 `INVOKE` 参数的算术表达式 |
+| Server Express 4.0 SP1 | 页面上框为 `NET` 的语法：`USAGE` 的 `STRING`、`CHARACTER`、`OBJECT` 和 `CONDITION-VALUE`，`STATIC`、`DELEGATE-ID`、`PROPERTY-ID`、`ITERATOR-ID`，子句 `ATTRIBUTE` 和 `CUSTOM-ATTRIBUTE`，`TRY`，对集合的 `PERFORM VARYING ... THROUGH`，`REPOSITORY` 的 `DELEGATE` 和 `ENUM`；以及作为下标的算术表达式 |
 | Server Express 4.0 SP2 | `XML GENERATE`、`ENUM-ID`、`VALUETYPE-ID`、`CLASS-ATTRIBUTES`、`INTERNAL` |
-| Net Express 5.0、Server Express 5.0 | `PARTIAL`、`REDEFINE`、`PUBLIC`、`PRIVATE`、`PROTECTED`、`OPERATOR-ID`、`CONSTRAINTS`，`USAGE` 的 `DECIMAL` 和 `EVENT` |
+| Net Express 5.0、Server Express 5.0 | `PARTIAL`、`REDEFINE`、`PUBLIC`、`PRIVATE`、`PROTECTED`、`OPERATOR-ID`、`CONSTRAINTS`、`ASSEMBLY-ATTRIBUTES`，`USAGE` 的 `DECIMAL` 和 `EVENT` |
+| Studio Enterprise Edition 6.0（级别 14） | `XML PARSE` 的 `RETURNING NATIONAL`（测试 `micro_focus_xml_parse_phrases_by_level_hrlhlhclanu020`） |
+| Visual COBOL R4（级别 16） | `XML PARSE` 的 `ENCODING` 和 `VALIDATING`（同一测试） |
+| 5.0（级别 20） | 级别 78 中的 `SIZE OF`、数值的 `LENGTH OF`、括号、`EXCLUSIVE OR` 和 `NOT`（测试 `micro_focus_level_78_expressions_from_5_0_hrlhlhpdf40r`） |
 
 - `MF:SX2.0` 代表 Server Express 2.0 及其服务包，所以接受 2.0.11 SP1 带来的语法。
-- 托管语法的起始版本，取第一张在指令 `NET` 一列中列有该字的保留字表（lhares01）。`PROPERTY-ID`、`ITERATOR-ID`、`ASSEMBLY-ATTRIBUTES` 和子句 `ATTRIBUTE` 不在级别 12 的这一列中：从第一个有这一列的产品起接受，那是可能的最早产品。
+- 托管语法的起始版本，取第一张在指令 `NET` 一列中列有该字的保留字表（lhares01）。`PROPERTY-ID`、`ITERATOR-ID` 和子句 `ATTRIBUTE` 不在级别 12 的这一列中：从第一个有这一列的产品起接受，那是可能的最早产品。
 
 - 级别 11 只在指令 `ISO2000` 下保留 `FLOAT-SHORT`、`FLOAT-LONG` 和 `REPOSITORY`（`lrares`），所以定义了同名数据项的程序仍把它们当作名称。
-- 尚未检查：与规格不同的图除本表所列之外还缺少哪些后来的语法，例如 `XML PARSE` 的 `ENCODING` 和级别 78 的运算符。书中没有某张图并不说明该级别没有这种语法，因为它可能在另一本书中。
+- 算术表达式下标，是指除“名称加 `+` 或 `-` 加整数”以外带运算符的下标，例如 `E(J * 2)`，或 `K` 为数据项时的 `E(J + K)`。在 `REPOSITORY` 中列出函数的源程序里，带参数的名称可能是函数，因此不报告。
+- 以下各项没有书能确定，所以仍然接受（[检索记录](../../evidence/micro-focus.md#mf-later-syntax-levels-11-12)）：
+  - 级别 12 上没有 `PROCESSING PROCEDURE` 的 `XML PARSE`；
+  - 级别 12 上不带 `AS` 的 `CALL` 中的算术表达式，只有原型的格式才有它。
+- 被报告的形式可以改写成什么，见[用户指南](../../using/strict.md)。
+- 没有找到级别 13 的书：这些短语在该级别上按级别 12 处理。
+- 字母数字字面量的 `LENGTH OF` 在每个级别都接受：这个特殊寄存器后面可以跟字母数字字面量，并可设置级别 78 的值（Object COBOL 4.1 的 lrclan、2.1 的 HRLHLHCLANU020）。
+- 2.1 到 4.0 的书（HRLHLHPDF40R）说明，级别 78 的值中不能使用括号，逻辑运算符也只列出 `AND` 和 `OR`。
 
 ### JVM COBOL 参考
 
