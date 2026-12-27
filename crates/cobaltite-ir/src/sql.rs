@@ -3116,6 +3116,8 @@ impl Lowerer<'_> {
             // after which what it has is not known, it is marked so, and a compiled program refuses (`Executing::tell`).
             reads_offset: self.oracle.is_some()
                 && (uses("SQLCA") || referenced.iter().any(|(node, s)| matches!(s, None | Some(5)) && !only_written(node))),
+            // Not known after a block of Pro*COBOL which gave a longer text than its host variable (`Executing::tell`).
+            reads_warnings: self.oracle.is_some() && (uses("SQLCA") || self.program.references.iter().any(|r| r.name.starts_with("SQLWARN"))),
             reads_oraca_text: ["ORACA", "ORASTXT", "ORASTXTL", "ORASTXTC", "ORASFNM", "ORASFNML", "ORASFNMC", "ORASLNR"].iter().any(|n| uses(n)),
             reads_oraca_statistics: ["ORACA", "ORAHOC", "ORAMOC", "ORACOC", "ORANOR", "ORANPR", "ORANEX"].iter().any(|n| uses(n)),
             long_message: self.long_message()?,

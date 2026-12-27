@@ -1283,7 +1283,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 `UPL001`：子程序有 CHAR 或 NCHAR 的 OUT 或 IN OUT 参数，而实参是另一种文本类型，例如 VARCHAR2。没有手册说明该参数的长度。默认在块执行之前拒绝；`measured` 取实参的长度，与 Oracle Database Free 23.26.4 相同，并给出警告；`unguaranteed` 拒绝，因为没有登记任何选择。
 
-- 长度取自实参的声明，按字节或字符：对 VARCHAR2(10)，`OUT CHAR` 长 10 字节；对 VARCHAR2(10 CHAR) 或 NVARCHAR2(10)，长 10 个字符。返回的值用空格补到这个长度，更长的值在子程序内赋值时报 ORA-06502。实参本身是没有长度的参数时，取它自己的实参的长度。宿主变量的长度是绑定的大小，至少 8191 个字符：值比较短的宿主变量长，在块执行之后拒绝，与 `plsql = "database"` 相同。
+- 长度取自实参的声明，按字节或字符：对 VARCHAR2(10)，`OUT CHAR` 长 10 字节；对 VARCHAR2(10 CHAR) 或 NVARCHAR2(10)，长 10 个字符。返回的值用空格补到这个长度，更长的值在子程序内赋值时报 ORA-06502。实参本身是没有长度的参数时，取它自己的实参的长度。宿主变量的长度是绑定的大小，至少 8191 个字符：值比较短的宿主变量长，因此被[截断](using/input/sql.md#块给出的文本)，与 `plsql = "database"` 相同；该宿主变量有指示变量时在块执行之后拒绝，因为指示变量会得到该绑定的长度。
 - 实参不是文本（例如 NUMBER 或 CLOB）时，每个级别都拒绝。
 - 只有 `plsql = "interpreter"` 有这个点。`plsql = "database"` 时由 Oracle 决定。`plsql = "interpreter"` 的程序不翻译成 Java。
 - 测试：`a_char_out_parameter_of_another_type_in_the_guide`（cobaltite-interp，两个级别）、`the_length_of_a_char_parameter_out_upl001`（cobaltite-description，用两种字符集的 Oracle）、`a_char_parameter_out_for_a_host_variable_upl001`（cobaltite-cli，用 Oracle）、`the_length_of_a_char_parameter_out`（登记表）。

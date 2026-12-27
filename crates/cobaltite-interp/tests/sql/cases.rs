@@ -1613,13 +1613,13 @@ fn blocks_of_pl_sql_by_the_interpreter() {
     let old = OracleOptions { release: 1202, ..Default::default() };
     let (out, result, _) = outcome_with(INTERPRETER, &source(block), Some(old));
     assert_eq!((out.as_str(), result), ("abc  +0008+0000000000\n", Ok(0)));
-    // A text longer than its host variable of PICX=VARCHAR2 (a VARCHAR2 for the block) is refused,
-    // as from an answer (`blocks_which_give_back_a_text_too_long`); one which fits is not. With
+    // A text longer than its host variable of PICX=VARCHAR2 (a VARCHAR2 for the block) is cut, as
+    // from an answer (`blocks_which_give_back_a_text_too_long`). With
     // PICX=CHARF, the default, the block has a CHAR of the bytes of the item, which takes no
     // longer text: ORA-06502, USQ051 (`charf_host_variables_by_the_interpreter_guid_c6e97cc3`).
     let varchar2 = || Some(OracleOptions { picx: cobaltite_rules::oracle::Picx::Varchar2, ..Default::default() });
-    let (_, result, _) = outcome_with(INTERPRETER, &source("MOVE 0 TO I. SQL{EXECUTE BEGIN :NAME:I := 'abcdef'; END;}. DISPLAY NAME I."), varchar2());
-    assert!(result.as_ref().is_err_and(|e| e.contains(TOO_LONG_FROM_A_BLOCK)), "{result:?}");
+    let (out, result, _) = outcome_with(INTERPRETER, &source("MOVE 0 TO I. SQL{EXECUTE BEGIN :NAME:I := 'abcdef'; END;}. DISPLAY NAME I."), varchar2());
+    assert_eq!((out.as_str(), result), ("abcde+0006\n", Ok(0)));
     let (out, result, _) = outcome_with(INTERPRETER, &source("MOVE 0 TO I. SQL{EXECUTE BEGIN :NAME:I := 'abcde'; END;}. DISPLAY NAME I."), varchar2());
     assert_eq!((out.as_str(), result), ("abcde+0000\n", Ok(0)));
     let (out, result, _) = run("", "MOVE 0 TO I. SQL{EXECUTE BEGIN :NAME:I := 'abcde'; END;}. DISPLAY NAME I.");
@@ -2098,8 +2098,9 @@ fn charf_host_variables_by_the_interpreter_guid_c6e97cc3() {
 /// interpreter refuses the block before it runs. The two examples of docs/using/input/interpreters.md, in each language, with the message which it quotes:
 /// the first is refused for a VARCHAR2 host variable (PICX=VARCHAR2, Pro*COBOL Programmer's Guide 10.2, 14-25) and runs with PICX=CHARF, the
 /// default; the second runs with both. So does a stored procedure by CALL. That is the point UPL001: with `measured` the length is
-/// that of the argument, for a VARCHAR2 of the block that of its declaration, for a host variable that of its bind, which is longer, so that the value is refused after the
-/// block, as with the database (cli tests/oracle.rs `a_char_parameter_out_for_a_host_variable_upl001`). An argument which is no text is refused at both levels.
+/// that of the argument, for a VARCHAR2 of the block that of its declaration, for a host variable that of its bind, which is longer: the value is cut (26, 6.1.3.2),
+/// as with the database (cli tests/oracle.rs `a_char_parameter_out_for_a_host_variable_upl001`), and refused with an indicator, whose length would be that of the bind.
+/// An argument which is no text is refused at both levels.
 #[test]
 fn a_char_out_parameter_of_another_type_in_the_guide() {
     let toml = "[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
@@ -2114,10 +2115,10 @@ fn a_char_out_parameter_of_another_type_in_the_guide() {
         assert_eq!(out, "BEFORE\n", "{procedure}");
         assert!(result.as_ref().is_err_and(|e| e.contains(why) && e.contains("(UPL001 unspecified.plsql.out-char-length, unknown: ")), "{procedure}: {result:?}");
     };
-    let too_long = |procedure: &str| {
-        let (out, result) = with_unspecified("UPL001=measured", || run(procedure, Picx::Varchar2));
+    let indicated = |procedure: &str| {
+        let (out, result) = with_unspecified("UPL001=measured", || run(&procedure.replace("(:NAME)", "(:NAME:I)"), Picx::Varchar2));
         assert_eq!(out, "BEFORE\n", "{procedure}");
-        assert!(result.as_ref().is_err_and(|e| e.contains("the block gives \"") && e.contains(" to :NAME, which has 5 bytes") && !e.contains("UPL001")), "{procedure}: {result:?}");
+        assert!(result.as_ref().is_err_and(|e| e.contains(PADDED_TO_THE_BIND) && !e.contains("UPL001")), "{procedure}: {result:?}");
     };
     for guide in ["docs/using", "docs/zh/using", "docs/ja/using"] {
         let path = format!("{}/../../{guide}/input/interpreters.md", env!("CARGO_MANIFEST_DIR"));
@@ -2128,7 +2129,8 @@ fn a_char_out_parameter_of_another_type_in_the_guide() {
         let program = |example: &str| format!("MOVE 'xyz' TO NAME. DISPLAY 'BEFORE'.\n{example}.\nDISPLAY '[' NAME ']' SQLCODE.");
         refused(&program(first));
         let right = ("BEFORE\n[AB   ]+0000000000\n".to_string(), Ok(0));
-        too_long(&program(first));
+        assert_eq!(with_unspecified("UPL001=measured", || run(&program(first), Picx::Varchar2)), right, "{path}");
+        indicated(&program(first));
         assert_eq!(run(&program(first), Picx::Charf), right, "{path}");
         assert_eq!(run(&program(second), Picx::Charf), right, "{path}");
         assert_eq!(run(&program(second), Picx::Varchar2), right, "{path}");
@@ -2141,7 +2143,8 @@ fn a_char_out_parameter_of_another_type_in_the_guide() {
     let call = "MOVE \"CREATE OR REPLACE PROCEDURE CBL_GIVES(X OUT CHAR) IS BEGIN X := 'q'; END;\" TO Q. SQL{EXECUTE IMMEDIATE :Q}. DISPLAY 'BEFORE'. SQL{CALL CBL_GIVES(:NAME)}. DISPLAY '[' NAME ']'.";
     refused(call);
     assert_eq!(run(call, Picx::Charf), ("BEFORE\n[q    ]\n".to_string(), Ok(0)));
-    too_long(call);
+    assert_eq!(with_unspecified("UPL001=measured", || run(call, Picx::Varchar2)), ("BEFORE\n[q    ]\n".to_string(), Ok(0)));
+    indicated(call);
     let number = "DISPLAY 'BEFORE'. SQL{EXECUTE DECLARE PROCEDURE GIVE(X OUT CHAR) IS BEGIN X := '1'; END; BEGIN GIVE(:N); END;}. DISPLAY N.";
     for level in ["refuse", "measured"] {
         let (out, result) = with_unspecified(&format!("UPL001={level}"), || run(number, Picx::Charf));
@@ -2242,22 +2245,82 @@ fn blocks_which_give_back_null() {
 /// Pro*COBOL: a block which gives a host variable a text longer than it. The Pro*COBOL
 /// Programmer's Guide tells that it is cut with no exception and that the indicator gets its
 /// length (26, 6.1.3.2 and 6.5.2; 8.0.5, 10.2, 12.2 and 19 the same), but not whether SQLWARN and
-/// SQLSTATE 01004 tell it, so it is refused; from the interpreter of PL/SQL as well, see
-/// `blocks_of_pl_sql_by_the_interpreter`.
+/// SQLSTATE 01004 tell it: only a program which looks at them, or acts on SQLWARNING, ends. From the
+/// interpreter of PL/SQL as well, see `blocks_of_pl_sql_by_the_interpreter`.
 #[test]
 fn blocks_which_give_back_a_text_too_long() {
     let run = |toml: &str, procedure: &str| outcome_for(toml, &source(procedure), true);
     let block = "MOVE 0 TO I. SQL{EXECUTE BEGIN :NAME:I := 'abcdef'; END;}. DISPLAY NAME I.";
-    let toml = answer("EXECUTE BEGIN :NAME:I := 'abcdef'; END;", "sqlcode = 0\nsets = { NAME = 'abcdef' }");
-    let (_, result, _) = run(&toml, block);
-    assert!(result.as_ref().is_err_and(|e| e.contains(TOO_LONG_FROM_A_BLOCK)), "{result:?}");
+    let long = answer("EXECUTE BEGIN :NAME:I := 'abcdef'; END;", "sqlcode = 0\nsets = { NAME = 'abcdef' }");
+    let (out, result, _) = run(&long, block);
+    assert_eq!((out.as_str(), result), ("abcde+0006\n", Ok(0)));
+    // Without an indicator, and by CALL; a VARCHAR gets the length of what it holds.
+    let bare = "SQL{EXECUTE BEGIN :NAME := 'abcdef'; END;}. DISPLAY NAME SQLCODE.";
+    let (out, result, _) = run(&answer("EXECUTE BEGIN :NAME := 'abcdef'; END;", "sqlcode = 0\nsets = { NAME = 'abcdef' }"), bare);
+    assert_eq!((out.as_str(), result), ("abcde+0000000000\n", Ok(0)));
+    let (out, result, _) = run(&answer("CALL P(:NAME:I)", "sqlcode = 0\nsets = { NAME = 'abcdefg' }"), "MOVE 0 TO I. SQL{CALL P(:NAME:I)}. DISPLAY NAME I.");
+    assert_eq!((out.as_str(), result), ("abcde+0007\n", Ok(0)));
+    let varchar = "MOVE 0 TO I. SQL{EXECUTE BEGIN :V:I := F; END;}. DISPLAY V-L '[' V-T ']' I.";
+    let toml = answer("EXECUTE BEGIN :V:I := F; END;", "sqlcode = 0\nsets = { V = 'abcdefghijklmnopqrstuvw' }");
+    let (out, result, _) = outcome_with(&toml, &source(varchar), Some(OracleOptions::of(&[&["VARCHAR=YES".to_string()]]).unwrap()));
+    assert_eq!((out.as_str(), result), ("+0020[abcdefghijklmnopqrst]+0023\n", Ok(0)));
+    // What tells a warning is not known after it, until another statement.
+    let cut = "a block or CALL which gave :NAME a longer text than it holds: the Pro*COBOL Programmer's Guide (26, 6.1.3.2 and 6.5.2; 8.0.5, 10.2, 12.2, 19)";
+    let statement = "MOVE 0 TO I. DISPLAY 'BEFORE'. SQL{EXECUTE BEGIN :NAME:I := 'abcdef'; END;}.";
+    let refused = |text: &str| {
+        let (out, result, _) = run(&long, text);
+        assert_eq!(out, "BEFORE\n", "{text}");
+        assert!(result.as_ref().is_err_and(|e| e.contains(cut) && e.contains("but not whether SQLWARN and SQLSTATE 01004 tell it")), "{text}: {result:?}");
+    };
+    refused(&format!("{statement} DISPLAY SQLWARN0."));
+    refused(&format!("{statement} DISPLAY SQLSTATE."));
+    refused(&format!("SQL{{WHENEVER SQLWARNING GO TO WARNED}}. {statement} DISPLAY 'NOT HERE'. STOP RUN. WARNED. DISPLAY 'WARNED'."));
+    // WHENEVER SQLERROR and NOT FOUND do not ask for it.
+    let (out, result, _) = run(&long, &format!("SQL{{WHENEVER SQLERROR GO TO WARNED}}. SQL{{WHENEVER NOT FOUND GO TO WARNED}}. {statement} DISPLAY NAME. STOP RUN. WARNED. DISPLAY 'WARNED'."));
+    assert_eq!((out.as_str(), result), ("BEFORE\nabcde\n", Ok(0)));
+    // The ORACA of ORASTXTF 2, "on SQLERROR or SQLWARNING" (19, 8.4.5.4); with 1 it does not ask.
+    let oraca = |flag: u32| {
+        let text = format!("MOVE 0 TO ORASTXTL. MOVE {flag} TO ORASTXTF. {statement} DISPLAY ORASTXTL.");
+        let text = source(&text).replacen("01 C PIC", &format!("{ORACA}\nEXEC ORACLE OPTION (ORACA=YES) END-EXEC.\n01 C PIC"), 1);
+        let (out, result, _) = outcome_for(&long, &text, true);
+        (out, result)
+    };
+    let (out, result) = oraca(2);
+    assert_eq!(out, "BEFORE\n");
+    assert!(result.as_ref().is_err_and(|e| e.contains(&format!("the ORACA after {cut}"))), "{result:?}");
+    assert_eq!(oraca(1), ("BEFORE\n+0000\n".to_string(), Ok(0)));
+    // Only blanks beyond what fits, as long as the shortest bind of a text: an indicator would get the length of the bind.
+    let padded = |n: usize, text: &str| {
+        let toml = answer("EXECUTE BEGIN ... := F; END;", &format!("sqlcode = 0\nsets = {{ NAME = '{text}{}' }}", " ".repeat(n - text.len())));
+        let block = |host: &str| format!("MOVE 0 TO I. DISPLAY 'BEFORE'. SQL{{EXECUTE BEGIN {host} := F; END;}}. DISPLAY NAME I.");
+        [":NAME:I", ":NAME"].map(|host| {
+            let (out, result, _) = run(&toml, &block(host));
+            (out, result)
+        })
+    };
+    let [with, without] = padded(8191, "AB");
+    assert_eq!(with.0, "BEFORE\n");
+    assert!(with.1.as_ref().is_err_and(|e| e.contains(PADDED_TO_THE_BIND)), "{with:?}");
+    assert_eq!(without, ("BEFORE\nAB   +0000\n".to_string(), Ok(0)));
+    assert_eq!(padded(8190, "AB")[0], ("BEFORE\nAB   +8190\n".to_string(), Ok(0)));
+    assert_eq!(padded(8191, "ABCDEF")[0], ("BEFORE\nABCDE+8191\n".to_string(), Ok(0)));
     // One which fits is no truncation.
     let toml = answer("EXECUTE BEGIN :NAME:I := 'abcdef'; END;", "sqlcode = 0\nsets = { NAME = 'abcde' }");
     let (out, result, _) = run(&toml, block);
     assert_eq!((out.as_str(), result), ("abcde+0000\n", Ok(0)));
 }
 
-const TOO_LONG_FROM_A_BLOCK: &str = "the block gives \"abcdef\" to :NAME, which has 5 bytes: the Pro*COBOL Programmer's Guide (26, 6.1.3.2 and 6.5.2";
+/// A text of a block as long as the bind of Cobaltite, of which only blanks are cut (`Executing::padded_to_the_bind`).
+const PADDED_TO_THE_BIND: &str = "with only blanks after what fits, and its indicator the length of the text (Pro*COBOL Programmer's Guide 26, 6.1.3.2)";
+
+/// After a block which cut a text ([`blocks_which_give_back_a_text_too_long`]) the next statement tells its own warnings again.
+#[test]
+fn a_statement_after_a_block_which_cut_a_text_tells_its_warnings() {
+    let toml = format!("other-sql = {{ sqlcode = 0, row-count = 1 }}\n{}", answer("EXECUTE BEGIN :NAME := 'abcdef'; END;", "sqlcode = 0\nsets = { NAME = 'abcdef' }"));
+    let text = "SQL{EXECUTE BEGIN :NAME := 'abcdef'; END;}. SQL{DELETE FROM T}. DISPLAY '[' SQLWARN0 ']' SQLSTATE.";
+    let (out, result, _) = outcome_for(&toml, &source(text), true);
+    assert_eq!((out.as_str(), result), ("[ ]00000\n", Ok(0)));
+}
 
 /// A host variable in START WITH of Oracle (G E-60) is one of the statement.
 #[test]

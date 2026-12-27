@@ -782,6 +782,9 @@ pub struct SqlArea<P> {
     /// SQLERRD(5) of Pro*COBOL, or SQLERRD with a subscript which is not a number: see `offset`.
     #[serde(default)]
     pub reads_offset: bool,
+    /// SQLWARN, one of its flags, or all of the SQLCA.
+    #[serde(default)]
+    pub reads_warnings: bool,
     /// The program has the names of the text, the file or the line of the ORACA, or of its
     /// statistics of the cursor cache, or of all of it.
     pub reads_oraca_text: bool,
@@ -827,6 +830,7 @@ impl<P> Default for SqlArea<P> {
             reads_first: false,
             reads_reserved: false,
             reads_offset: false,
+            reads_warnings: false,
             reads_oraca_text: false,
             reads_oraca_statistics: false,
             oraca: None,
@@ -845,6 +849,8 @@ pub struct AreasUse {
     pub first: bool,
     pub reserved: bool,
     pub offset: bool,
+    #[serde(default)]
+    pub warnings: bool,
     pub oraca_text: bool,
     pub oraca_statistics: bool,
 }
@@ -860,6 +866,7 @@ impl AreasUse {
             out.first |= a.reads_first;
             out.reserved |= a.reads_reserved;
             out.offset |= a.reads_offset;
+            out.warnings |= a.reads_warnings;
             out.oraca_text |= a.reads_oraca_text;
             out.oraca_statistics |= a.reads_oraca_statistics;
         }
@@ -1135,6 +1142,7 @@ impl<P> SqlArea<P> {
             reads_first: self.reads_first,
             reads_reserved: self.reads_reserved,
             reads_offset: self.reads_offset,
+            reads_warnings: self.reads_warnings,
             reads_oraca_text: self.reads_oraca_text,
             reads_oraca_statistics: self.reads_oraca_statistics,
             oraca: self.oraca.as_ref().map(|o| OracaArea {

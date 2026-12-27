@@ -1,0 +1,12 @@
+SQLCODE    0 [abcde] [  ]
+I1    0
+I2    0
+VC    0
+SQLCODE    0 [ABCDE] [12]
+I1    8
+I2    9
+VC    4
+SQLCODE    0 [fit  ] [12]
+I1    0
+I2    0
+VC    2

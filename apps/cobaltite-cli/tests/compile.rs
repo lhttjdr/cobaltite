@@ -770,6 +770,48 @@ fn method_modifiers_are_refused_when_compiling_as_run_does_hrlhlhpdfx06() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// Pro*COBOL: a block which gives a host variable a longer text, which is cut (Programmer's Guide 26, 6.1.3.2). Whether SQLWARN and
+/// SQLSTATE tell it is not known: a compiled program cannot mark bytes, so one which looks at them stops at the statement. One which
+/// only has the SQLCA goes on.
+#[test]
+fn a_text_cut_by_a_block_stops_a_compiled_program_which_looks_at_sqlwarn_6_1_3_2() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("cut-by-block-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let input = work.join("input.toml");
+    fs::write(&input, "format = 1\n[[sql]]\nstatement = \"EXECUTE BEGIN :T:I := F; END;\"\nsqlcode = 0\nsets = { T = \"abcdef\" }\n").unwrap();
+    for (name, data, reading, stops) in [
+        ("goes-on", "01 S PIC X.", "    CONTINUE.", false),
+        ("warnings", "01 S PIC X.", "    DISPLAY SQLWARN0.", true),
+        ("state", "01 SQLSTATE PIC X(5).", "    DISPLAY SQLSTATE.", true),
+    ] {
+        let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. T.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "    EXEC SQL INCLUDE SQLCA END-EXEC.",
+            "    EXEC SQL BEGIN DECLARE SECTION END-EXEC.", data, "01 T PIC X(5).", "01 I PIC S9(4) COMP VALUE 0.", "    EXEC SQL END DECLARE SECTION END-EXEC.",
+            "01 L PIC 9(4).", "PROCEDURE DIVISION.", "    DISPLAY \"STARTED\".",
+            "    EXEC SQL EXECUTE BEGIN :T:I := F; END; END-EXEC.", "    MOVE I TO L.", "    DISPLAY T L.", reading, "    STOP RUN."];
+        let source = work.join(format!("{name}.cbl"));
+        fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+        let program = work.join(name);
+        // MODE=ANSI fills a SQLSTATE of the program itself (10.2, 8-3).
+        let mode: &[&str] = if name == "state" { &["--precompiler-option", "MODE=ANSI"] } else { &[] };
+        let made = cobaltite().arg("compile").args(options).args(["--dialect", "ibm", "--sql", "oracle", "--preprocess"]).args(mode).arg(&source).arg("-o").arg(&program).output().unwrap();
+        assert!(made.status.success(), "{name}: {}", shown(&made));
+        let executed = Command::new(&program).env("COBALTITE_INPUT", &input).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        let out = String::from_utf8_lossy(&executed.stdout).into_owned();
+        if stops {
+            assert_eq!((executed.status.code(), out.as_str()), (Some(3), "STARTED\n"), "{name}: {}", shown(&executed));
+            let refusal = "not supported in a compiled program which looks at them: a block or CALL which gave :T a longer text than it holds";
+            assert!(String::from_utf8_lossy(&executed.stderr).contains(refusal), "{name}: {}", shown(&executed));
+        } else {
+            assert_eq!((executed.status.code(), out.as_str()), (Some(0), "STARTED\nabcde0006\n"), "{name}: {}", shown(&executed));
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 #[test]
 fn what_is_not_supported_is_reported() {
     let options = match native::options() {

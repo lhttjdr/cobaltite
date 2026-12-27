@@ -113,9 +113,11 @@ The interpreter follows the SQL Language Reference 23: Implicit Data Conversion 
   - The client sizes a VARCHAR2 bind in characters of up to 4 bytes, so a bind of n takes 4n bytes (measured: a bind of 5 took 20 characters, and 21 were ORA-06502).
   - PL/SQL takes a bind of more than 32767 bytes as a LONG, into which a DATE is PLS-00382. 8191 takes a DATE; 8192 does not.
   - So a text bind takes 32764 bytes, and a longer value is ORA-06502. The interpreter binds a VARCHAR2 of 32764 bytes to match.
-- **A block which gives a host variable a longer text is refused.**
+- **A block which gives a host variable a longer text cuts it.**
   - The Pro*COBOL Programmer's Guide says it is cut with no exception, and the indicator gets its length (26, 6.1.3.2 and 6.5.2; the same in 8.0.5, 10.2, 12.2 and 19).
-  - None of these says whether SQLWARN1 and SQLSTATE 01004 report it, as they do for a column (SQLCA, and the SQLSTATE table of 26).
+  - None of these says whether SQLWARN1 and SQLSTATE 01004 report it, as they do for a column (SQLCA, and the SQLSTATE table of 26). So a program which looks at one of them, or acts on WHENEVER SQLWARNING, ends there; every other program runs on. They are known again after the next statement.
+  - The length which the indicator gets is not known where PL/SQL padded a CHAR to the bind: that is 8191 characters or more here, and Oracle's own runtime can bind another length. A text of that length with only blanks after what fits is refused where the host variable has an indicator.
+  - A RAW which is too long stays refused: the guides tell only of "a truncated string value".
 
 ## PL/SQL: control statements on Oracle Database Free 23.26
 

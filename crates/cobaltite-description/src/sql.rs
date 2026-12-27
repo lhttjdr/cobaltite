@@ -205,6 +205,9 @@ pub struct Session<P = ()> {
     pub outcome: Option<SqlOutcome>,
     /// Why it is not known how the last statement ended: only part of its text was known.
     pub unknown: Option<String>,
+    /// Why it is not known whether the last statement ended with a warning: a block gave a longer text than its host variable
+    /// ([`Executing::give_back`]).
+    pub cut_by_block: Option<String>,
     /// Pro*COBOL: the handles which ALLOCATE and CONTEXT ALLOCATE gave, which are not freed,
     /// with what each is for; and the last one which was given.
     handles: HashMap<u64, HandleKind>,
@@ -313,6 +316,7 @@ impl<P> Default for Session<P> {
             descriptors: HashMap::new(),
             outcome: None,
             unknown: None,
+            cut_by_block: None,
             handles: HashMap::new(),
             last_handle: 0,
             locators: HashMap::new(),
@@ -539,7 +543,8 @@ impl<P> Session<P> {
     /// The same, and why that is not known if it is not.
     pub fn ended_if_known(&self, outcome: SqlOutcome) -> Result<bool, String> {
         let ended = self.ended(outcome);
-        match self.unknown.as_ref().or(self.odbc_kept.as_ref().filter(|_| ended)) {
+        let warned = self.cut_by_block.as_ref().filter(|_| outcome == SqlOutcome::Warning && self.outcome.is_none());
+        match self.unknown.as_ref().or(warned).or(self.odbc_kept.as_ref().filter(|_| ended)) {
             Some(why) => Err(format!("WHENEVER looks at how the last SQL statement ended, which is not known, as it is {why}")),
             None => Ok(ended),
         }
@@ -2519,9 +2524,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             if s.oracle.is_some() {
                 self.lock_may_be_held();
             }
+            self.session.cut_by_block = None;
             return self.not_known(s, other.as_deref().unwrap_or_default());
         }
         self.session.unknown = None;
+        self.session.cut_by_block = None;
         self.source_bytes_kept(s)?;
         self.text_in_nls_lang(s)?;
         // Pro*COBOL: what must be done before a transaction is committed (13-7, 13-9).
@@ -2860,6 +2867,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let what = words(&s.text);
         self.seen = Some(Seen { dynamic: None, executes: None, values: Vec::new(), code: None, partial: false, ending: None });
         self.session.unknown = None;
+        self.session.cut_by_block = None;
         self.map_errors(s, &mut result.ending)?;
         self.tell(&result, &what, s)?;
         if let Some(seen) = &mut self.seen {
@@ -3172,6 +3180,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let reads = program.uses.oraca_text;
         // How it ended is not known, so neither is whether the text is saved, nor what it is.
         if let Some(why) = self.session.unknown.clone() {
+            return self.oraca_not_known(&places, reads, &format!("the ORACA after {why}"));
+        }
+        if let (Some(why), Some(2), false) = (self.session.cut_by_block.clone(), flag, saved) {
             return self.oraca_not_known(&places, reads, &format!("the ORACA after {why}"));
         }
         if !saved {
@@ -5297,7 +5308,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             return Ok(None);
         }
-        self.cut_refused(s, &h.name, h.indicator.is_some(), o, t, size, unit, is_table, from_block)?;
+        // A block cuts a text ([`Executing::give_back`]); of a RAW the guides do not tell that.
+        if from_block && !h.external.as_ref().is_some_and(|e| e.kind.is_raw()) {
+            self.padded_to_the_bind(s, h, t, length, size)?;
+        } else {
+            self.cut_refused(s, &h.name, h.indicator.is_some(), o, t, size, unit, is_table, from_block)?;
+        }
         if let Some(c) = chars {
             let set = if c.0.is_ascii() { None } else { self.client_charset(false)?.map(|(_, set)| set) };
             let (n, _) = nls::fitting(set, &c.0, size);
@@ -5382,6 +5398,26 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
     }
 
+    /// The indicator gets "the original length of the string" which a block gives (Pro*COBOL Programmer's Guide 26, 6.1.3.2), here
+    /// `length` of the text `t`. Where only blanks are cut, and the value is as long as the shortest bind of a text of Cobaltite, the length
+    /// can be that of the bind and not that of the program: a parameter OUT CHAR pads its value to the bind
+    /// (docs/evidence/plsql.md, plsql-char-parameters). Then no indicator gets it.
+    fn padded_to_the_bind(&self, s: &Sql<M::Place>, h: &Host<M::Place>, t: &str, length: usize, size: usize) -> Done<()> {
+        const SHORTEST_BIND: usize = 8191;
+        let blanks = t.len() - t.trim_end_matches(' ').len();
+        if h.indicator.is_none() || length < SHORTEST_BIND || length - blanks.min(length) > size {
+            return Ok(());
+        }
+        wrong(format!(
+            "not supported: the block or CALL gives {}, which has {size}, a text of {length} with only blanks after what fits, and its indicator \
+             the length of the text (Pro*COBOL Programmer's Guide 26, 6.1.3.2), but Cobaltite binds a text with {SHORTEST_BIND} characters or \
+             more, to which PL/SQL pads a CHAR, so that this length is not that of Oracle's own bind. Leave out the indicator, or give the host variable a \
+             CHAR variable of the length wanted: {}",
+            h.name,
+            short(&s.text)
+        ))
+    }
+
     /// What the indicator of `h` gets for a value which was cut from `length` (characters or bytes, see
     /// [`Executing::fitted`]): that length, or -2 where it is too large for the indicator, a 2-byte
     /// integer (Pro*COBOL Programmer's Guide 10.2, 4-19: "the original column value could not be
@@ -5415,14 +5451,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// Method 4, is refused instead of cut, see [`Executing::fitted`]: `t` is how the messages show it.
     #[allow(clippy::too_many_arguments)]
     fn cut_refused(&self, s: &Sql<M::Place>, name: &str, has_indicator: bool, o: OracleOptions, t: &str, size: usize, unit: &str, is_table: bool, from_block: bool) -> Done<()> {
-        // A block cuts it with no exception, and its indicator gets the length (Pro*COBOL Programmer's
-        // Guide 26, 6.1.3.2 and 6.5.2; the same in those of 8.0.5, 10.2, 12.2 and 19). None of them
-        // tells whether SQLWARN1 and SQLSTATE 01004 tell it then, as they do for a column.
+        // Of a RAW: the guides tell only of a "truncated string value" that a block cuts it (Pro*COBOL Programmer's Guide 26, 6.1.3.2 and
+        // 6.5.2; the same in those of 8.0.5, 10.2, 12.2 and 19).
         if from_block {
             return wrong(format!(
                 "not supported: the block gives {t:?} to {}, which has {size} {unit}: the Pro*COBOL Programmer's Guide (26, 6.1.3.2 \
-                 and 6.5.2; 8.0.5, 10.2, 12.2, 19) tells that it is cut with no exception and that the indicator gets its length, \
-                 but not whether SQLWARN and SQLSTATE 01004 tell it: {}",
+                 and 6.5.2; 8.0.5, 10.2, 12.2, 19) tells of a text that it is cut with no exception and that the indicator gets its length, \
+                 but not of a RAW: {}",
                 name,
                 short(&s.text)
             ));
@@ -5915,7 +5950,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 
     /// Puts what a CALL or a block of PL/SQL gives back into its host variables, and 0 into their
-    /// indicators; a locator of a LOB, or a ROWID, as `put_handle_value` does (13-7). A NULL
+    /// indicators. A longer text than the host variable is cut: "PL/SQL does not raise an exception when a truncated string value is
+    /// assigned to a host variable. However, if you use an indicator variable, PL/SQL sets it to the original length of the string"
+    /// (Pro*COBOL Programmer's Guide 26, 6.1.3.2; the same in 8.0.3 to 23, in the Precompilers 1.8, chapter 5, and in the PL/SQL User's Guide
+    /// 2.3, chapter 9). None tells whether SQLWARN1 and SQLSTATE 01004 tell it then, as they do for a column, so that these are not known
+    /// ([`Session::cut_by_block`]). A locator of a LOB, or a ROWID, as `put_handle_value` does (13-7). A NULL
     /// leaves the host variable and sets its indicator to -1 (Pro*COBOL Programmer's Guide 10.2,
     /// 6-2). Without an indicator it is ORA-01405 whatever UNSAFE_NULL is (14-30): `false`, and
     /// the host variables which get NULL are left, as with FETCH. The manual does not tell what
@@ -5941,13 +5980,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         // What is refused is refused before any of them gets a value, and with the length fields as they were before the
         // statement, also where one host variable is given twice (`Executing::short_length_field`).
-        for (h, value) in given.iter().filter(|(h, _)| s.oracle.is_some() && h.handle.is_none()) {
-            if let Some(value) = value {
-                let value = self.as_received(h, value)?;
-                self.fitted(s, h, &value, false, true)?;
-            }
-        }
+        let mut cuts = Vec::with_capacity(given.len());
         for (h, value) in given {
+            cuts.push(match value {
+                Some(value) if s.oracle.is_some() && h.handle.is_none() => {
+                    let value = self.as_received(h, value)?;
+                    self.fitted(s, h, &value, false, true)?
+                }
+                _ => None,
+            });
+        }
+        for ((h, value), cut) in given.iter().zip(cuts) {
             let Some(value) = value else {
                 if self.put_handle_value(s, h, &Cell::Null)? {
                     continue;
@@ -5957,6 +6000,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 continue;
             };
             if self.put_handle_value(s, h, &Cell::Value(value.clone()))? {
+                continue;
+            }
+            if let Some((cut, length)) = cut {
+                self.cut_indicated(s, h, length)?;
+                self.set_host(h, &cut)?;
+                self.session.cut_by_block = Some(format!(
+                    "a block or CALL which gave {} a longer text than it holds: the Pro*COBOL Programmer's Guide (26, 6.1.3.2 and 6.5.2; 8.0.5, \
+                     10.2, 12.2, 19) tells that it is cut with no exception and that the indicator gets its length, but not whether SQLWARN and \
+                     SQLSTATE 01004 tell it: {}",
+                    h.name,
+                    short(&s.text)
+                ));
                 continue;
             }
             let value = &self.as_received(h, value)?;
@@ -6128,7 +6183,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if let Some(p) = &area.code {
             self.set_place(p, &Value::Number(Decimal::new(ending.code as i128, 0)))?;
         }
-        if let Some(p) = &area.state {
+        // Only a program which looks at them ends: a mark ends other statements which can use any storage too.
+        let cut_by_block = self.session.cut_by_block.clone().filter(|_| ending.code == 0);
+        if let (Some(p), Some(why), None) = (&area.state, &cut_by_block, &ending.state) {
+            if uses.state {
+                self.oraca_not_known(&[p], true, why)?;
+            }
+        } else if let Some(p) = &area.state {
             let state = match &ending.state {
                 Some(s) => Some(s.as_str()),
                 // A warning when a text was cut (Pro*COBOL Programmer's Guide 10.2, 7-4), which is
@@ -6245,7 +6306,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if !ending.warnings.is_empty() && s.oracle.is_none() && s.open_esql.is_none() {
             return wrong(format!("`sqlwarn` in the description of the input is for Pro*COBOL and OpenESQL, whose flags it sets: {}", short(&s.text)));
         }
-        if let Some(p) = &area.warnings {
+        if let (Some(p), Some(why)) = (&area.warnings, &cut_by_block) {
+            if uses.warnings {
+                self.oraca_not_known(&[p], true, why)?;
+            }
+        } else if let Some(p) = &area.warnings {
             let size = self.m.size(p)?;
             let mut flags = vec![b' '; 8];
             if self.truncated {

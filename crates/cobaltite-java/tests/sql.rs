@@ -147,6 +147,7 @@ const OTHER_WORDS: &[(&str, &str, &str)] = &[
     ),
     ("file_statements_reading_sqlerrd5_not_known_end_there_8_3_3_4_usq076", "ERRD5-X is used", "SQLERRD is used"),
     ("file_statements_reading_sqlerrd5_not_known_end_there_8_3_3_4_usq076", "ERRD5 is used", "SQLERRD is used"),
+    ("blocks_which_give_back_a_text_too_long", "SQLWARN0 is used", "SQLWARN is used"),
 ];
 
 /// Where the runtime is compiled, with the compiler of the tests.

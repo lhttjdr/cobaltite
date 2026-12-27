@@ -1169,6 +1169,7 @@ final class CobolSql {
         boolean first;
         boolean reserved;
         boolean offset;
+        boolean warnings;
         boolean oracaText;
         boolean oracaStatistics;
     }
@@ -1224,6 +1225,7 @@ final class CobolSql {
         out.uses.first = bool(u.get("first"));
         out.uses.reserved = bool(u.get("reserved"));
         out.uses.offset = bool(u.get("offset"));
+        out.uses.warnings = bool(u.get("warnings"));
         out.uses.oracaText = bool(u.get("oraca_text"));
         out.uses.oracaStatistics = bool(u.get("oraca_statistics"));
         return out;
@@ -2495,8 +2497,9 @@ final class CobolSql {
 
     /** `Session::ended_if_known`, for WHENEVER. */
     static boolean ended(Outcome outcome) {
-        if (SESSION.unknown != null) {
-            throw wrong("WHENEVER looks at how the last SQL statement ended, which is not known, as it is " + SESSION.unknown);
+        String why = SESSION.unknown != null ? SESSION.unknown : outcome == Outcome.WARNING && SESSION.outcome == null ? SESSION.cutByBlock : null;
+        if (why != null) {
+            throw wrong("WHENEVER looks at how the last SQL statement ended, which is not known, as it is " + why);
         }
         return SESSION.ended(outcome);
     }
@@ -2728,6 +2731,8 @@ final class CobolSql {
         HashMap<AnsiKey, AnsiArea> descriptors = new HashMap<>();
         Outcome outcome;
         String unknown;
+        /** `Session::cut_by_block`: why it is not known whether the last statement ended with a warning. */
+        String cutByBlock;
         final HashMap<Long, String> handles = new HashMap<>();
         final HashMap<Long, Locator> locators = new HashMap<>();
         /** `Session::files_opened`, `files_unknown`, `files_released`: by `Executing.fileSession`. */
@@ -6073,10 +6078,12 @@ final class CobolSql {
                 if (s.oracle != null) {
                     lockMayBeHeld();
                 }
+                session.cutByBlock = null;
                 notKnown(s, other);
                 return;
             }
             session.unknown = null;
+            session.cutByBlock = null;
             sourceBytesKept(s);
             textInNlsLang(s);
             if (s.oracle != null) {
@@ -6476,6 +6483,7 @@ final class CobolSql {
             List<String> what = CobolDescription.words(s.text);
             seen = new Seen();
             session.unknown = null;
+            session.cutByBlock = null;
             mapErrors(s, result.ending);
             tell(result, what, s);
             session.outcome = outcome(description, s, result.ending, false);
@@ -6774,6 +6782,10 @@ final class CobolSql {
             boolean reads = program.uses.oracaText;
             if (session.unknown != null) {
                 oracaNotKnown(places, reads, "the ORACA after " + session.unknown);
+                return;
+            }
+            if (session.cutByBlock != null && !saved && f.equals(BigInteger.TWO)) {
+                oracaNotKnown(places, reads, "the ORACA after " + session.cutByBlock);
                 return;
             }
             if (!saved) {
@@ -10627,7 +10639,12 @@ final class CobolSql {
                 }
                 return null;
             }
-            cutRefused(s, h.name, h.indicator != null, o, t, size, unit, isTable, fromBlock);
+            // A block cuts a text (`giveBack`); of a RAW the guides do not tell that.
+            if (fromBlock && !(h.external != null && h.external.kind.isRaw())) {
+                paddedToTheBind(s, h, t, length, size);
+            } else {
+                cutRefused(s, h.name, h.indicator != null, o, t, size, unit, isTable, fromBlock);
+            }
             if (chars != null) {
                 return new CobolDescription.Pair<>(CobolDescription.Value.chars(Arrays.copyOf(chars, fitting(chars, size))), (long) length);
             }
@@ -10651,6 +10668,25 @@ final class CobolSql {
                 cut = prefixBytes(t, size);
             }
             return new CobolDescription.Pair<>(CobolDescription.Value.text(cut), (long) length);
+        }
+
+        /**
+         * `Executing::padded_to_the_bind`: no indicator gets the length of a text of which only blanks are cut and which is as long as the
+         * shortest bind of a text, as a parameter OUT CHAR pads its value to the bind.
+         */
+        void paddedToTheBind(Sql s, Host h, String t, int length, int size) {
+            int shortestBind = 8191;
+            int text = t.length();
+            while (text > 0 && t.charAt(text - 1) == ' ') {
+                text--;
+            }
+            if (h.indicator == null || length < shortestBind || length - Math.min(t.length() - text, length) > size) {
+                return;
+            }
+            throw wrong("not supported: the block or CALL gives " + h.name + ", which has " + size + ", a text of " + length + " with only blanks after what fits, and its indicator "
+                    + "the length of the text (Pro*COBOL Programmer's Guide 26, 6.1.3.2), but Cobaltite binds a text with " + shortestBind + " characters or "
+                    + "more, to which PL/SQL pads a CHAR, so that this length is not that of Oracle's own bind. Leave out the indicator, or give the host variable a "
+                    + "CHAR variable of the length wanted: " + shortly(s.text));
         }
 
         /** `Executing::fitted_bytes`: for Pro*COBOL, the bytes of a RAW which are more than its host variable of RAW, VARRAW, LONG RAW
@@ -10711,12 +10747,12 @@ final class CobolSql {
 
         /** `Executing::cut_refused`: where a value longer than its host variable, or its buffer of Method 4, is refused instead of cut. */
         void cutRefused(Sql s, String name, boolean hasIndicator, OracleOptions o, String t, int size, String unit, boolean isTable, boolean fromBlock) {
-            // A block cuts it with no exception, and its indicator gets the length (Pro*COBOL Programmer's Guide 26, 6.1.3.2 and
-            // 6.5.2; the same in 8.0.5, 10.2, 12.2 and 19); none tells whether SQLWARN1 and SQLSTATE 01004 tell it then.
+            // Of a RAW: the guides tell only of a "truncated string value" that a block cuts it (Pro*COBOL Programmer's Guide 26, 6.1.3.2
+            // and 6.5.2; the same in 8.0.5, 10.2, 12.2 and 19).
             if (fromBlock) {
                 throw wrong("not supported: the block gives " + debug(t) + " to " + name + ", which has " + size + " " + unit + ": the Pro*COBOL Programmer's Guide (26, 6.1.3.2 "
-                        + "and 6.5.2; 8.0.5, 10.2, 12.2, 19) tells that it is cut with no exception and that the indicator gets its length, "
-                        + "but not whether SQLWARN and SQLSTATE 01004 tell it: " + shortly(s.text));
+                        + "and 6.5.2; 8.0.5, 10.2, 12.2, 19) tells of a text that it is cut with no exception and that the indicator gets its length, "
+                        + "but not of a RAW: " + shortly(s.text));
             }
             if (!hasIndicator && isTable && !o.dbms.equals("Native")) {
                 throw wrong("not supported: the description of the input has " + debug(t) + " for " + name + ", which has " + size + " " + unit + " and no indicator: with DBMS=V7 "
@@ -11259,7 +11295,8 @@ final class CobolSql {
         /**
          * `Executing::give_back`: what a CALL or a block of PL/SQL gives back, into its host variables, and 0 into their indicators;
          * a NULL leaves the host variable and sets its indicator to -1 (Pro*COBOL Programmer's Guide 10.2, 6-2). Without an indicator
-         * it is ORA-01405 (14-30): `false`, and the others are not known.
+         * it is ORA-01405 (14-30): `false`, and the others are not known. A longer text than the host variable is cut, and the indicator gets
+         * its length (26, 6.1.3.2); whether that is a warning is not known (`Session.cutByBlock`).
          */
         boolean giveBack(Sql s, List<CobolDescription.Pair<Host, CobolDescription.Value>> given) {
             boolean anyNull = false;
@@ -11288,14 +11325,14 @@ final class CobolSql {
                 return false;
             }
             // What is refused is refused before any of them gets a value, and with the length fields as they were before the statement.
+            List<CobolDescription.Pair<CobolDescription.Value, Long>> cuts = new ArrayList<>();
             for (CobolDescription.Pair<Host, CobolDescription.Value> g : given) {
-                if (s.oracle != null && g.first.handle == null && g.second != null) {
-                    fitted(s, g.first, asReceived(g.first, g.second), false, true);
-                }
+                cuts.add(s.oracle != null && g.first.handle == null && g.second != null ? fitted(s, g.first, asReceived(g.first, g.second), false, true) : null);
             }
-            for (CobolDescription.Pair<Host, CobolDescription.Value> g : given) {
-                Host h = g.first;
-                CobolDescription.Value value = g.second;
+            for (int n = 0; n < given.size(); n++) {
+                Host h = given.get(n).first;
+                CobolDescription.Value value = given.get(n).second;
+                CobolDescription.Pair<CobolDescription.Value, Long> cut = cuts.get(n);
                 if (value == null) {
                     if (putHandleValue(s, h, CobolDescription.Cell.NULL)) {
                         continue;
@@ -11304,6 +11341,14 @@ final class CobolSql {
                     continue;
                 }
                 if (putHandleValue(s, h, CobolDescription.Cell.value(value))) {
+                    continue;
+                }
+                if (cut != null) {
+                    cutIndicated(s, h, cut.second);
+                    setHost(h, cut.first);
+                    session.cutByBlock = "a block or CALL which gave " + h.name + " a longer text than it holds: the Pro*COBOL Programmer's Guide (26, 6.1.3.2 and 6.5.2; 8.0.5, "
+                            + "10.2, 12.2, 19) tells that it is cut with no exception and that the indicator gets its length, but not whether SQLWARN and "
+                            + "SQLSTATE 01004 tell it: " + shortly(s.text);
                     continue;
                 }
                 value = asReceived(h, value);
@@ -11472,7 +11517,13 @@ final class CobolSql {
             if (area.code != null) {
                 setPlace(area.code, whole(ending.code));
             }
-            if (area.state != null) {
+            // Only a program which looks at them ends.
+            String cutByBlock = ending.code == 0 ? session.cutByBlock : null;
+            if (area.state != null && cutByBlock != null && ending.state == null) {
+                if (uses.state) {
+                    oracaNotKnown(List.of(area.state), true, cutByBlock);
+                }
+            } else if (area.state != null) {
                 String state;
                 if (ending.state != null) {
                     state = ending.state;
@@ -11559,7 +11610,11 @@ final class CobolSql {
             if (!ending.warnings.isEmpty() && s.oracle == null && s.openEsql == null) {
                 throw wrong("`sqlwarn` in the description of the input is for Pro*COBOL and OpenESQL, whose flags it sets: " + shortly(s.text));
             }
-            if (area.warnings != null) {
+            if (area.warnings != null && cutByBlock != null) {
+                if (uses.warnings) {
+                    oracaNotKnown(List.of(area.warnings), true, cutByBlock);
+                }
+            } else if (area.warnings != null) {
                 int size = m.rawBytes(area.warnings).length;
                 char[] flags = "        ".toCharArray();
                 if (truncated) {

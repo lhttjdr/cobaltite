@@ -37,7 +37,7 @@ plsql = "interpreter"
   `a call of the overloaded P with an argument whose type is not known before it runs, such as a CASE with results of different types, or a function whose numeric type was not measured`。値を必要な型の変数に入れて、その変数を渡してください。
 - サブプログラムのパラメーターが `OUT CHAR` か `IN OUT CHAR`（または NCHAR）で、引数が CHAR でないときは、ブロックの実行前に拒否します。ストアド サブプログラムと CALL も同じです：
   `not supported yet in PL/SQL: an OUT or IN OUT parameter of CHAR or NCHAR whose argument is of another type, as no manual tells its length`（`UPL001`）。
-  - `--unspecified UPL001=measured` は Oracle Database Free と同じく引数の長さを取り、警告を出します（[マニュアルが定めない動作](../../unspecified-behaviour.md#plsql-インタープリターの点)）。これはブロックの変数に使えます。ホスト変数は 8191 文字以上でバインドするため、空白で埋めた値がホスト変数より長くなり、ブロックの実行後に拒否します。`plsql = "database"` でも同じです。引数がテキストでないときはそれでも拒否します。
+  - `--unspecified UPL001=measured` は Oracle Database Free と同じく引数の長さを取り、警告を出します（[マニュアルが定めない動作](../../unspecified-behaviour.md#plsql-インタープリターの点)）。これはブロックの変数に使えます。ホスト変数は 8191 文字以上でバインドするため、空白で埋めた値がホスト変数より長くなり、[切り詰めます](sql.md#ブロックが返すテキスト)。`plsql = "database"` でも同じです。標識変数があるときは、そのバインドの長さが標識変数に入ることになるため、ブロックの実行後に拒否します。標識変数を外すか、必要な長さの CHAR 変数をホスト変数に代入してください。引数がテキストでないときはそれでも拒否します。
   - 該当するもの：VARCHAR2 の変数と、CHAR でないホスト変数、つまり `PICX=VARCHAR2` のときの `PIC X` と VARCHAR。
   - 該当しないもの：`PICX=CHARF`（既定）のときの `PIC X`、CHAR の変数、`IN CHAR` のパラメーター。
   - NAME が `PIC X(5)` のとき、次のブロックは `PICX=VARCHAR2` で拒否されます：

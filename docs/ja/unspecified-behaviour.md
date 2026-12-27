@@ -1284,7 +1284,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 `UPL001`：サブプログラムに CHAR か NCHAR の OUT または IN OUT のパラメーターがあり、引数が VARCHAR2 など別の型のテキストであるもの。パラメーターの長さを述べたマニュアルはありません。既定ではブロックの実行前に拒否します。`measured` は Oracle Database Free 23.26.4 と同じく引数の長さを取り、警告を出します。`unguaranteed` は、登録した選択がないため拒否します。
 
-- 長さは引数の宣言のもので、バイトか文字で数えます。`OUT CHAR` は VARCHAR2(10) に対して 10 バイト、VARCHAR2(10 CHAR) や NVARCHAR2(10) に対して 10 文字です。値はその長さまで空白で埋めて返り、それより長い値はサブプログラムの中の代入で ORA-06502 になります。引数自身が長さのないパラメーターのときは、その引数の長さです。ホスト変数ではバインドの大きさ、つまり 8191 文字以上です。値はそれより短いホスト変数より長くなり、`plsql = "database"` と同じく、ブロックの実行後に拒否します。
+- 長さは引数の宣言のもので、バイトか文字で数えます。`OUT CHAR` は VARCHAR2(10) に対して 10 バイト、VARCHAR2(10 CHAR) や NVARCHAR2(10) に対して 10 文字です。値はその長さまで空白で埋めて返り、それより長い値はサブプログラムの中の代入で ORA-06502 になります。引数自身が長さのないパラメーターのときは、その引数の長さです。ホスト変数ではバインドの大きさ、つまり 8191 文字以上です。値はそれより短いホスト変数より長くなり、`plsql = "database"` と同じく[切り詰めます](using/input/sql.md#ブロックが返すテキスト)。そのホスト変数に標識変数があるときは、そのバインドの長さが標識変数に入ることになるため、ブロックの実行後に拒否します。
 - 引数がテキストでないとき（NUMBER や CLOB など）は、どのレベルでも拒否します。
 - `plsql = "interpreter"` だけの点です。`plsql = "database"` では Oracle が決めます。`plsql = "interpreter"` のプログラムは Java に翻訳しません。
 - テスト：`a_char_out_parameter_of_another_type_in_the_guide`（cobaltite-interp、両方のレベル）、`the_length_of_a_char_parameter_out_upl001`（cobaltite-description、二つの文字セットの Oracle）、`a_char_parameter_out_for_a_host_variable_upl001`（cobaltite-cli、Oracle を使用）、`the_length_of_a_char_parameter_out`（登録簿）。

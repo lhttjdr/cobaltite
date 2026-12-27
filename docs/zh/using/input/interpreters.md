@@ -36,7 +36,7 @@ plsql = "interpreter"
   `a call of the overloaded P with an argument whose type is not known before it runs, such as a CASE with results of different types, or a function whose numeric type was not measured`。请先把值放入所需类型的变量，再传该变量。
 - 子程序有 `OUT CHAR` 或 `IN OUT CHAR`（或 NCHAR）参数，而实参不是 CHAR 时，在块执行之前拒绝；存储子程序和 CALL 也一样：
   `not supported yet in PL/SQL: an OUT or IN OUT parameter of CHAR or NCHAR whose argument is of another type, as no manual tells its length`（`UPL001`）。
-  - `--unspecified UPL001=measured` 取实参的长度，与 Oracle Database Free 相同，并给出警告（[手册未规定的行为](../../unspecified-behaviour.md#plsql-解释器的点)）。它适用于块中的变量。宿主变量至少按 8191 个字符绑定，补了空格的值比宿主变量长，因此在块执行之后拒绝，`plsql = "database"` 时也一样。实参不是文本时仍然拒绝。
+  - `--unspecified UPL001=measured` 取实参的长度，与 Oracle Database Free 相同，并给出警告（[手册未规定的行为](../../unspecified-behaviour.md#plsql-解释器的点)）。它适用于块中的变量。宿主变量至少按 8191 个字符绑定，补了空格的值比宿主变量长，因此被[截断](sql.md#块给出的文本)，`plsql = "database"` 时也一样。有指示变量时在块执行之后拒绝，因为指示变量会得到该绑定的长度：请去掉指示变量，或把所需长度的 CHAR 变量赋给宿主变量。实参不是文本时仍然拒绝。
   - 受影响：VARCHAR2 变量，以及不是 CHAR 的宿主变量，即 `PICX=VARCHAR2` 时的 `PIC X` 和 VARCHAR。
   - 不受影响：`PICX=CHARF`（默认）时的 `PIC X`、CHAR 变量，以及 `IN CHAR` 参数。
   - NAME 为 `PIC X(5)` 时，下面的块在 `PICX=VARCHAR2` 下被拒绝：
