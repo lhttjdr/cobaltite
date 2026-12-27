@@ -9,6 +9,7 @@ use cobaltite_ir::undefined;
 use cobaltite_ir::{Advance, Area, Closing, Expression, File, FileId, Operand, Operation, Place, Reading};
 use cobaltite_runtime::files::{OpenMode, Organization};
 use cobaltite_runtime::one_path::{Locking, Shares};
+use cobaltite_runtime::record_locks::{Locks, ReadLock};
 use cobaltite_runtime::Kind;
 use cobaltite_semantics::{Definition, ItemId};
 
@@ -24,6 +25,8 @@ use crate::{comments, Translator};
 
 /// The field with what is decided at the points of files whose name starts a process.
 const PIPES: &str = "POINTS_OF_PIPES";
+/// The one with what is decided at the points of locks for records.
+const LOCKS: &str = "POINTS_OF_LOCKS";
 
 impl Translator<'_> {
     /// `.sharesFile(...)` for a file of Micro Focus, by `File::shares_file`.
@@ -32,6 +35,31 @@ impl Translator<'_> {
             return String::new();
         }
         format!(".sharesFile({})", self.shares(file.shares_file))
+    }
+
+    /// [MF] Whether the file can be open together with another one so that they lock records: only if a clause, a directive or an OPEN tells that it
+    /// is shared. Of an EXTERNAL one another program can tell it.
+    fn can_lock(&self, id: FileId) -> bool {
+        let (owner, home) = self.home_of(self.id, id);
+        let file = &self.world.all[owner].1.files[home];
+        let is_opened_so = || {
+            (0..self.world.all.len()).filter(|&i| self.world.is_in(i, owner)).any(|i| {
+                let mut all = self.world.all[i].1.blocks.iter().flat_map(|b| &b.operations);
+                all.any(|(o, _)| matches!(*o, Operation::Open { file, locking: Some(_), .. } if self.home_of(i, file) == (owner, home)))
+            })
+        };
+        file.record_locks.is_some() && (file.shares_file.is_some() || cobaltite_ir::externals::external_name(file).is_some() || is_opened_so())
+    }
+
+    /// `.locksRecords(...)` for such a file, by `File::record_locks`.
+    fn locks_records(&self, id: FileId) -> String {
+        let Some(l) = self.ir.files[id].record_locks.filter(|_| self.can_lock(id)) else { return String::new() };
+        let by = match l.by {
+            Locks::Manual => "MANUAL",
+            Locks::Automatic => "AUTOMATIC",
+            Locks::Unknown => "UNKNOWN",
+        };
+        format!(".locksRecords(CobolFile.Locks.{by}, {}, {}, {}, {}, {LOCKS})", l.is_multiple, l.on_write, l.detects, l.retries)
     }
 
     /// How a file is shared, with what is decided at UFI025 where SHARING can lead to it.
@@ -190,19 +218,31 @@ impl Translator<'_> {
     /// The constant which has, for each of the points of pipes, its code, whether it is accepted, and the text, as the
     /// policy of the program decides them when it is translated.
     fn declare_points_of_pipes(&self, out: &mut Vec<String>) {
-        if !self.ir.files.iter().any(|f| f.outer.is_none() && Self::can_be_pipe(f)) {
-            return;
+        if self.ir.files.iter().any(|f| f.outer.is_none() && Self::can_be_pipe(f)) {
+            let about = "What is decided where no manual tells what a file does whose name starts a process.";
+            self.declare_points(PIPES, about, &["UFI019", "UFI020", "UFI021", "UFI022"], out);
         }
-        let decided = |code: &&str| format!("        {{{}}},", self.decided_point(code));
-        out.push("    /** What is decided where no manual tells what a file does whose name starts a process. */".into());
-        out.push(format!("    private final String[][] {PIPES} = {{"));
-        out.extend(["UFI019", "UFI020", "UFI021", "UFI022"].iter().map(decided));
+    }
+
+    /// The same for the points of locks for records.
+    fn declare_points_of_locks(&self, out: &mut Vec<String>) {
+        if (0..self.ir.files.len()).any(|id| self.ir.files[id].outer.is_none() && self.can_lock(id)) {
+            let about = "What is decided where no manual tells whether a record is locked, or what a READ of a locked one does.";
+            self.declare_points(LOCKS, about, &["UFI033", "UFI034", "UFI035", "UFI036", "UFI037"], out);
+        }
+    }
+
+    fn declare_points(&self, field: &str, about: &str, codes: &[&str], out: &mut Vec<String>) {
+        out.push(format!("    /** {about} */"));
+        out.push(format!("    private final String[][] {field} = {{"));
+        out.extend(codes.iter().map(|code| format!("        {{{}}},", self.decided_point(code))));
         out.push("    };".into());
     }
 
     pub fn declare_files(&mut self, out: &mut Vec<String>) {
         self.declarative_fields(out);
         self.declare_points_of_pipes(out);
+        self.declare_points_of_locks(out);
         let has_modes = self.ir.rules.closed_files_have_modes && self.has_mode_declaratives();
         for (id, file) in self.ir.files.iter().enumerate().filter(|(_, f)| f.outer.is_none()) {
             // Its characters in the encoding of the source: `translate` refused bytes which are none. One
@@ -327,7 +367,10 @@ impl Translator<'_> {
             let made = match file.mapping {
                 Mapping::MicroFocus { version, .. } => {
                     // An EXTERNAL one has that of each program which was called.
-                    let shares = if external.is_none() && file.shares_file.is_some() { self.shares_file(file) } else { String::new() };
+                    let mut shares = if external.is_none() && file.shares_file.is_some() { self.shares_file(file) } else { String::new() };
+                    if external.is_none() {
+                        shares.push_str(&self.locks_records(id));
+                    }
                     let point = if version.looks_at_one_path() { String::new() } else { format!(".onOnePath({})", self.decided_point("UFI024")) };
                     format!("{made}{shares}{point}")
                 }
@@ -336,7 +379,7 @@ impl Translator<'_> {
             let made = match external {
                 Some(e) => {
                     let key = if self.ir.rules.external_files_have_case { e.to_string() } else { e.to_ascii_uppercase() };
-                    let shares = if self.shares_when_it_runs() { String::new() } else { self.shares_file(file) };
+                    let shares = if self.shares_when_it_runs() { String::new() } else { self.shares_file(file) + &self.locks_records(id) };
                     format!("CobolFile.external({}, () -> {made}){shares}", quoted(key.as_bytes()))
                 }
                 None => made,
@@ -354,7 +397,7 @@ impl Translator<'_> {
     /// The statements for that at the start of `run()`.
     pub fn external_shares(&self) -> Vec<String> {
         let files = self.ir.files.iter().enumerate().filter(|(_, f)| self.shares_when_it_runs() && cobaltite_ir::externals::external_name(f).is_some());
-        files.map(|(id, f)| (id, self.shares_file(f))).filter(|(_, s)| !s.is_empty()).map(|(id, s)| format!("        {}{s};", self.fields.files[id])).collect()
+        files.map(|(id, f)| (id, self.shares_file(f) + &self.locks_records(id))).filter(|(_, s)| !s.is_empty()).map(|(id, s)| format!("        {}{s};", self.fields.files[id])).collect()
     }
 
     /// An EXTERNAL file is one object, which the first program makes: what it
@@ -462,6 +505,7 @@ impl Translator<'_> {
             let no_rewind = if matches!(o, Operation::Open { no_rewind: true, .. }) { "noRewind()." } else { "" };
             // [MF] LOCKING of the OPEN itself, with MS, SHARING or WITH LOCK.
             let locking = match o {
+                Operation::Open { locking: Some(Locking::Records { is_manual }), .. } => format!("lockingRecords({is_manual})."),
                 Operation::Open { locking: Some(own), .. } => {
                     let own = match own {
                         Locking::Exclusive => None,
@@ -508,7 +552,7 @@ impl Translator<'_> {
         })
     }
 
-    /// UNLOCK, which only sets the status, as the interpreter does.
+    /// UNLOCK, which sets the status, and frees the locks for records of Micro Focus.
     pub fn unlock(&mut self, s: &Rc<Tree>) -> Result<()> {
         for o in self.operations(s) {
             let Operation::Unlock { file, open_needed } = *o else { return unsupported(s) };
@@ -539,10 +583,10 @@ impl Translator<'_> {
 
     pub fn read(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         let operations = self.operations(s);
-        let (file, by, handled, of_sort) = match operations.first().copied() {
-            Some(&Operation::Read { file, by, handled, .. }) => (file, by, handled, false),
+        let (file, by, handled, lock, of_sort) = match operations.first().copied() {
+            Some(&Operation::Read { file, by, handled, lock }) => (file, by, handled, lock, false),
             // That there are no more is not an error.
-            Some(&Operation::Return { file }) => (file, Reading::Next, true, true),
+            Some(&Operation::Return { file }) => (file, Reading::Next, true, ReadLock::None, true),
             _ => return unsupported(s),
         };
         let into = match operations[1..] {
@@ -563,6 +607,8 @@ impl Translator<'_> {
             Some(_) => format!("over({}).", self.area_text(file)?.full),
             None => String::new(),
         };
+        let can_lock = !of_sort && self.can_lock(file);
+        let over = if can_lock { over + &self.locking_read(file, by, lock)? } else { over };
         // Then the end of the file or an invalid key is not an error by itself.
         let declares = !of_sort && self.declares(file);
         let looks = has_status || declares;
@@ -613,6 +659,13 @@ impl Translator<'_> {
             self.method.line(format!("{read};"));
         }
         self.set_status(file)?;
+        // [MF] The record area has also a record which another file has locked, for a declarative too (BKFHFHSHAFS010). Without a status and one
+        // the program has ended.
+        if can_lock && looks && self.fields.file_records[file].is_some() {
+            self.method.open(&format!("if ({name}.isRecordLocked())"));
+            self.set_record(file, None, &format!("{name}.lockedRecord()"), &[], true)?;
+            self.method.close("");
+        }
         // After a declarative the rest of the statement is left out.
         if declares {
             self.method.open(&format!("if (!{name}.declare())"));
@@ -665,6 +718,24 @@ impl Translator<'_> {
             self.method.close("");
         }
         Ok(reach)
+    }
+
+    /// [MF] The phrase of a READ for locks, and the RELATIVE KEY, at which a READ NEXT or PREVIOUS of a locked record looks: UFI037.
+    fn locking_read(&mut self, file: FileId, by: Reading, lock: ReadLock) -> Result<String> {
+        let lock = match lock {
+            ReadLock::None => None,
+            ReadLock::NoLock => Some("NO_LOCK"),
+            ReadLock::Lock => Some("LOCK"),
+            ReadLock::Wait => Some("WAIT"),
+            ReadLock::Ignore => Some("IGNORE"),
+        };
+        let mut out = lock.map_or(String::new(), |l| format!("reading(CobolFile.ReadLock.{l})."));
+        if !matches!(by, Reading::Key(_)) {
+            if let Some(number) = self.relative_key(file)? {
+                out += &format!("relativeKey(() -> {number}).");
+            }
+        }
+        Ok(out)
     }
 
     /// What was read goes to the record, and to the item of INTO. `after` is

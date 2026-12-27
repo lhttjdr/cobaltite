@@ -80,7 +80,8 @@ declare void @cbl_release(ptr, i32, ptr, i64)
 declare void @cbl_return_record(ptr, i32, ptr, i64)
 declare i32 @cbl_stop_sort(ptr, ptr, i32, ptr)
 declare void @cbl_close(ptr, i32, ptr, i32)
-declare void @cbl_read(ptr, i32, ptr, i32, i32, i1 zeroext)
+declare void @cbl_read(ptr, i32, ptr, i32, i32, i1 zeroext, i32)
+declare void @cbl_free_record_locks(ptr)
 declare void @cbl_write_begin(ptr, i32, i32, i32, i1 zeroext)
 declare void @cbl_write(ptr, i32, ptr, ptr, i64, i1 zeroext)
 declare void @cbl_rewrite(ptr, i32, ptr, ptr, i64, i1 zeroext)
@@ -648,6 +649,7 @@ impl<'a> Gen<'a> {
                     // Each program which has it adds its own when it is called for the first time.
                     if let Some(one_path) = shape.one_path.as_mut().filter(|_| group.is_some()) {
                         one_path.shares.clear();
+                        one_path.locks.clear();
                     }
                     self.t.meta.files.push(FileMeta {
                         name: f.name.clone(),
@@ -666,7 +668,7 @@ impl<'a> Gen<'a> {
                 }
                 if group.is_some() {
                     let index = self.files[&(i, id)];
-                    self.t.meta.programs[i].external_shares.push((index, f.shares_file));
+                    self.t.meta.programs[i].external_shares.push((index, f.shares_file, f.record_locks));
                 }
             }
         }
@@ -2003,8 +2005,8 @@ impl<'a> Gen<'a> {
             Operation::Count(probe) => self.line(format!("call void @cbl_count(ptr %ctx, i32 {program}, i32 {probe})")),
             Operation::SaveFrame(n) => self.line(format!("call void @cbl_save_frame(ptr %perf, ptr @m{program}, i32 {n})")),
             Operation::RestoreFrame(n) => self.line(format!("call void @cbl_restore_frame(ptr %perf, ptr @m{program}, i32 {n})")),
-            // Two files which could have locks for records are not open at once on one path in a compiled program: that OPEN is refused.
-            Operation::ForgetException | Operation::FreeRecordLocks => {}
+            Operation::ForgetException => {}
+            Operation::FreeRecordLocks => self.line("call void @cbl_free_record_locks(ptr %ctx)"),
             Operation::Open { file, mode, no_rewind, locking } => {
                 let Some((index, areas)) = self.file_areas(*file) else { return };
                 let mode = match mode {
@@ -2016,7 +2018,7 @@ impl<'a> Gen<'a> {
                 let locking = match locking {
                     None => 0,
                     Some(cobaltite_runtime::one_path::Locking::Exclusive) => 1,
-                    Some(cobaltite_runtime::one_path::Locking::Records { .. }) => 2,
+                    Some(cobaltite_runtime::one_path::Locking::Records { is_manual }) => if *is_manual { 6 } else { 2 },
                     Some(cobaltite_runtime::one_path::Locking::NoOther) => 3,
                     Some(cobaltite_runtime::one_path::Locking::ReadOnly) => 4,
                     Some(cobaltite_runtime::one_path::Locking::AllOther) => 5,
@@ -2043,14 +2045,15 @@ impl<'a> Gen<'a> {
                 };
                 self.line(format!("call void @cbl_close(ptr %ctx, i32 {index}, ptr {areas}, i32 {how})"));
             }
-            Operation::Read { file, by, handled, .. } => {
+            Operation::Read { file, by, handled, lock } => {
                 let (by, key) = match by {
                     Reading::Next => (cobaltite_native::NEXT, 0),
                     Reading::Previous => (cobaltite_native::PREVIOUS, 0),
                     Reading::Key(k) => (cobaltite_native::BY_KEY, *k),
                 };
                 let Some((index, areas)) = self.file_areas(*file) else { return };
-                self.line(format!("call void @cbl_read(ptr %ctx, i32 {index}, ptr {areas}, i32 {by}, i32 {key}, i1 {handled})"));
+                let lock = *lock as u32;
+                self.line(format!("call void @cbl_read(ptr %ctx, i32 {index}, ptr {areas}, i32 {by}, i32 {key}, i1 {handled}, i32 {lock})"));
             }
             Operation::Write { file, record, advance, before, handled } => {
                 let (kind, lines) = match advance {

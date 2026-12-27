@@ -2,9 +2,9 @@
       * LOCKING of the directive MS where two files have one path: that
       * of the OPEN, NO LOCKING, is exclusive, so that the other OPEN
       * has the status 9/065 (HRLHLHDMSO01U914). Without it a relative
-      * file has AUTOMATIC (HRLHLHDMSO01U913), alone as before. What a
-      * compiled program refuses, as it needs locks for the records, is
-      * in locks_for_records_are_refused_in_compiled_programs.
+      * file has AUTOMATIC (HRLHLHDMSO01U913), alone as before. Two with
+      * locks for their records are in the test
+      * locks_for_records_in_compiled_programs.
        IDENTIFICATION DIVISION.
        PROGRAM-ID. T.
        ENVIRONMENT DIVISION.

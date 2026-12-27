@@ -87,8 +87,7 @@ pub fn shape(f: &crate::File, p: &crate::Program) -> cobaltite_runtime::connecti
             cobaltite_runtime::files::Mapping::MicroFocus { version, .. } => Some(cobaltite_runtime::one_path::OnePath {
                 is_told: version.looks_at_one_path(),
                 shares: vec![f.shares_file],
-                // Only the interpreter has them, which adds them.
-                locks: Vec::new(),
+                locks: f.record_locks.into_iter().collect(),
                 policy: p.unspecified.clone(),
             }),
             _ => None,

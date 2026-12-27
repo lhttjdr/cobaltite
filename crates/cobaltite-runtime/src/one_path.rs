@@ -28,6 +28,7 @@ use std::cell::RefCell;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::time::SystemTime;
 
 use cobaltite_rules::unspecified::{registry, Decision, Policy};
 use serde::{Deserialize, Serialize};
@@ -277,7 +278,7 @@ impl Held {
             let Some(own) = open.all.iter_mut().find(|h| h.id == self.0) else { return Ok(()) };
             own.locks = locks.to_vec();
             let (mode, path) = (own.mode, own.path.clone());
-            let is_other = |h: &&Holder| h.id != self.0 && is_same(&h.path, &path) && !(mode == OpenMode::Input && h.mode == OpenMode::Input);
+            let is_other = |h: &&Holder| h.id != self.0 && is_same(&h.path, &path) == Some(true) && !(mode == OpenMode::Input && h.mode == OpenMode::Input);
             match open.all.iter().find(is_other).filter(|_| locks.len() > 1) {
                 Some(h) => Err(format!(
                     "not supported: the file {name} ({}) is open {}, and the file {} of the same run unit has it open {}: {}",
@@ -300,17 +301,62 @@ impl Drop for Held {
     }
 }
 
-/// Whether two paths are of one file which is there, whatever they look like.
-fn is_same(a: &Path, b: &Path) -> bool {
+/// What a file on the disk is known by, whatever its name is.
+#[derive(Clone, Copy, Debug)]
+struct Identity {
+    /// The device and the number of the file on UNIX, and on Windows the serial number of the volume and the index of the file. None where the
+    /// system does not tell them, as for some drives of a network.
+    number: Option<(u64, u64)>,
+    /// When it was made, on Windows: names of one file have that together.
+    made: Option<SystemTime>,
+}
+
+/// None if no file is there.
+#[cfg(unix)]
+fn identity(path: &Path) -> Option<Identity> {
+    use std::os::unix::fs::MetadataExt;
+    let is = std::fs::metadata(path).ok()?;
+    Some(Identity { number: Some((is.dev(), is.ino())), made: None })
+}
+
+#[cfg(windows)]
+fn identity(path: &Path) -> Option<Identity> {
+    use std::os::windows::fs::OpenOptionsExt;
+    // Without a right to read or write, which is enough for this, and possible whoever has the file open.
+    let file = match std::fs::OpenOptions::new().access_mode(0).open(path) {
+        Ok(file) => file,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
+        Err(_) => return Some(Identity { number: None, made: None }),
+    };
+    let number = winapi_util::file::information(&file).ok().map(|i| (i.volume_serial_number(), i.file_index()));
+    // An index of only zeros or only ones is none.
+    Some(Identity { number: number.filter(|n| !matches!(n.1, 0 | u64::MAX)), made: file.metadata().and_then(|m| m.created()).ok() })
+}
+
+#[cfg(not(any(unix, windows)))]
+fn identity(path: &Path) -> Option<Identity> {
+    path.exists().then_some(Identity { number: None, made: None })
+}
+
+/// Whether two files are one: `None` if that is not known.
+fn are_one(a: Identity, b: Identity) -> Option<bool> {
+    if matches!((a.made, b.made), (Some(a), Some(b)) if a != b) {
+        return Some(false);
+    }
+    Some(a.number? == b.number?)
+}
+
+/// Whether two paths are of one file which is there, whatever they look like: also two hard links. `None` if that is not known.
+fn is_same(a: &Path, b: &Path) -> Option<bool> {
     if matches!((std::fs::canonicalize(a), std::fs::canonicalize(b)), (Ok(a), Ok(b)) if a == b) {
-        return true;
+        return Some(true);
     }
-    #[cfg(unix)]
-    if let (Ok(a), Ok(b)) = (std::fs::metadata(a), std::fs::metadata(b)) {
-        use std::os::unix::fs::MetadataExt;
-        return (a.dev(), a.ino()) == (b.dev(), b.ino());
+    match (identity(a), identity(b)) {
+        #[cfg(test)]
+        (Some(_), Some(_)) if tests::HAS_NO_NUMBERS.get() => None,
+        (Some(a), Some(b)) => are_one(a, b),
+        _ => Some(false),
     }
-    false
 }
 
 fn shown(mode: OpenMode) -> &'static str {
@@ -416,10 +462,28 @@ impl OnePath {
                 let is_free = || ours.iter().all(|&own| h.verdicts((mode, own, is_keyed)).all(|v| v == Verdict::Normal));
                 mode == OpenMode::Input && h.mode == OpenMode::Input && (!is_told(h) || is_free())
             };
-            let others: Vec<&Holder> = open.all.iter().filter(|&h| !only_read(h) && is_same(&h.path, path)).collect();
+            let (mut others, mut unknown) = (Vec::new(), None);
+            for h in open.all.iter().filter(|&h| !only_read(h)) {
+                match is_same(&h.path, path) {
+                    Some(true) => others.push(h),
+                    Some(false) => {}
+                    None => unknown = unknown.or(Some(h)),
+                }
+            }
             let refuses = |h: &Holder, own| is_told(h) && h.verdicts((mode, own, is_keyed)).all(|v| v == Verdict::Locked);
             if ours.iter().all(|&own| others.iter().any(|h| refuses(h, own))) {
                 return Ok(true);
+            }
+            if let Some(h) = unknown {
+                return Err(format!(
+                    "not supported: OPEN {} of the file {name} ({}), as the file {} of the same run unit has {} open {}, and the system does not tell whether \
+                     these are two names, hard links, of one file, which the two could not have open together (HRLHLHCPRO01U019)",
+                    shown(mode),
+                    path.display(),
+                    h.name,
+                    h.path.display(),
+                    shown(h.mode)
+                ));
             }
             for h in others {
                 let place = format!(
@@ -605,6 +669,66 @@ mod tests {
     use super::*;
 
     const MODES: [OpenMode; 4] = [OpenMode::Input, OpenMode::Output, OpenMode::Both, OpenMode::Extend];
+
+    thread_local! {
+        /// As on a drive for which the system does not tell the numbers of the files.
+        pub(super) static HAS_NO_NUMBERS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    }
+
+    /// Two names of one file, hard links, are found by the numbers of the file, on Windows as on UNIX, and another file is another one (HRLHLHCPRO01U019:
+    /// "regardless of the location of the file connector"). Where the system tells no numbers the second OPEN is refused, unless both only read.
+    #[test]
+    fn hard_links_are_one_file_hrlhlhcpro01u019() {
+        let folder = std::env::temp_dir().join(format!("cobaltite-one-path-hard-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let [there, hard, other] = ["there", "hard", "other"].map(|name| folder.join(name));
+        std::fs::write(&there, b"text").unwrap();
+        std::fs::hard_link(&there, &hard).unwrap();
+        std::fs::write(&other, b"text").unwrap();
+        assert_eq!((is_same(&there, &hard), is_same(&there, &other), is_same(&there, &folder.join("none"))), (Some(true), Some(false), Some(false)));
+        // Also while it is open, for reading and for writing.
+        let file = std::fs::OpenOptions::new().read(true).write(true).open(&there).unwrap();
+        assert_eq!((is_same(&there, &hard), is_same(&hard, &other)), (Some(true), Some(false)));
+        drop(file);
+
+        let by = OnePath { is_told: true, shares: vec![None], locks: Vec::new(), policy: Policy::default() };
+        let opened = |path: &Path, mode| by.is_locked("G", path, mode, None, false, false, &|| None);
+        for first in [OpenMode::Both, OpenMode::Input] {
+            let held = by.hold("F", &there, first, None, None, None);
+            for second in MODES {
+                let reads = first == OpenMode::Input && second == OpenMode::Input;
+                assert_eq!((opened(&hard, second), opened(&other, second)), (Ok(!reads), Ok(false)), "{first:?} {second:?}");
+                HAS_NO_NUMBERS.set(true);
+                // The same path is the same file all the same.
+                assert_eq!(opened(&there, second), Ok(!reads), "{first:?} {second:?}");
+                for path in [&hard, &other] {
+                    match opened(path, second) {
+                        Ok(is_locked) => assert!(reads && !is_locked, "{first:?} {second:?}"),
+                        Err(text) => {
+                            assert!(!reads && text.starts_with(&format!("not supported: OPEN {} of the file G (", shown(second))), "{text}");
+                            assert!(text.contains("as the file F of the same run unit has ") && text.contains("the system does not tell whether these are two names, hard links, of one file"), "{text}");
+                        }
+                    }
+                }
+                HAS_NO_NUMBERS.set(false);
+            }
+            drop(held);
+        }
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    /// What is known by the numbers and by the time at which a file was made: other times are other files.
+    #[test]
+    fn what_a_file_is_known_by() {
+        let at = |s| Some(SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(s));
+        let is = |number, made| Identity { number, made };
+        assert_eq!(are_one(is(Some((1, 2)), at(1)), is(Some((1, 2)), at(1))), Some(true));
+        assert_eq!(are_one(is(Some((1, 2)), None), is(Some((1, 3)), None)), Some(false));
+        assert_eq!(are_one(is(Some((1, 2)), None), is(Some((2, 2)), None)), Some(false));
+        assert_eq!(are_one(is(Some((1, 2)), at(1)), is(Some((1, 2)), at(2))), Some(false));
+        assert_eq!(are_one(is(None, at(1)), is(None, at(2))), Some(false));
+        assert_eq!((are_one(is(None, at(1)), is(None, at(1))), are_one(is(Some((1, 2)), at(1)), is(None, None))), (None, None));
+    }
 
     /// Without the clauses only two files for INPUT go together (BKFHFHSHAFS002 with Table 14-3 of HRLHLHPDFA07).
     #[test]

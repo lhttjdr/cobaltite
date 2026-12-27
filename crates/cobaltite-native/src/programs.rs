@@ -136,9 +136,9 @@ impl Ctx {
                 }
             }
         }
-        for &(file, shares) in &self.meta.programs[id].external_shares {
-            // Compiled programs have no locks for records yet, so nothing can be refused here.
-            if let Err(text) = self.files[file as usize].is_shared_as(&self.meta.files[file as usize].name, shares, None) {
+        for &(file, shares, locks) in &self.meta.programs[id].external_shares {
+            // Refused if the file is open together with another one and locks its records in another way now.
+            if let Err(text) = self.files[file as usize].is_shared_as(&self.meta.files[file as usize].name, shares, locks) {
                 self.fail(&text);
             }
         }
