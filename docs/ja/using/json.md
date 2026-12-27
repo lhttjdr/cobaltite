@@ -190,6 +190,7 @@
 | `check.files.xml-phrase` | Micro Focus の XML ファイルの READ や WRITE の AT END や INVALID KEY |
 | `check.objects.invoked` | INVOKED の verb-signature に `<OBJECT>`、`<SELF>`、`<THIS>` のどれもない、または複数ある（HRLHLHOOXT08） |
 | `check.objects.invoked-place` | 外部クラスのメソッドでも呼び出しプロトタイプでもない単位の PROCEDURE DIVISION 見出しにある INVOKED（HRLHLHOOXT08） |
+| `check.objects.inherited-data` | クラスが WITH DATA で得るデータで、もう一方のクラスのソースが見つからず不明なもの、または継承できないもの（HRLHLHOOXT02） |
 | `check.cics.commarea-size` | DFHCOMMAREA と長さの違う COMMAREA |
 | `check.unsupported.feature` | Cobaltite が対応していない、または規則が示さないもの |
 | `run.program.not-executable` | ソースにある、実行できないもの |
@@ -303,7 +304,7 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 
 1 つの実行の中で文字の異なるプログラム（`CHARSET"EBCDIC"` と `CHARSET"ASCII"`）は、`run` だけが拒否します。`compile` は受け入れ、コンパイルしたプログラムは開始時に同じテキストで終了し、文を 1 つも実行しません。
 
-ソースは、`run` と `compile` のためにまとめて 1 回、`java` のためにもう 1 回、ファイルごとに順に読み直して IR に変換（lowering）します。プロジェクトに必要なコマンドだけを書いてください。
+ソースは、書いたコマンドすべてのために 1 回だけ、`--jobs` の数のスレッドで読み込みます。解析と IR への変換（lowering）は、`run` と `compile` のために 1 回、`java` のために 1 回行います。`--jobs 1` のとき、またはクラスが `WITH DATA` で継承か拡張をするときは、ファイルごとに順に行います。結果は同じで、遅くなるだけです。クラスと、ソースに `__jvm` か `__native` があるときは、Java のために別に読み込みます。
 
 ## 位置
 

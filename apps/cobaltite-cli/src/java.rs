@@ -57,6 +57,57 @@ pub fn translated(o: &Options, unit_test: bool) -> Result<Vec<cobaltite_java::Cl
 pub fn translated_into(o: &Options, unit_test: bool, sink: &mut Sink) -> Result<Vec<cobaltite_java::Class>, (ExitCode, bool)> {
     let mut reader = Reader::new(o, cobaltite_parser::CodeTarget::Jvm).map_err(|c| (c, false))?;
     let files = inputs(o, 0).map_err(|c| (c, false))?;
+    let (mut sources, mut code) = (Vec::new(), 0);
+    for file in &files {
+        match reader.read(file, sink).map_err(|c| (c, false))? {
+            Some(source) => sources.push(source),
+            None => code = 1,
+        }
+        let read = cobaltite_rules::unspecified::take_reached();
+        noticed_while_read(read.iter().map(|(n, _)| n), file, sink);
+    }
+    if code != 0 {
+        return Err((ExitCode::from(code), false));
+    }
+    let sources = sources.into_iter().zip(&files).map(|(s, file)| Analysed::new(s, file)).collect();
+    translated_from(o, unit_test, &files, sources, sink)
+}
+
+/// The points no manual settles which the policy accepted while the lines of a file were read, as a tab in a line of
+/// EXEC SQL (cobaltite_rules::oracle::TAB_IN_SQL_LINE): a warning each, as `run` gives them.
+pub fn noticed_while_read<'n>(notices: impl Iterator<Item = &'n Notice>, file: &Path, sink: &mut Sink) {
+    notices.for_each(|n| warn(sink, file, n));
+}
+
+/// A source, analysed and lowered for [`translated_from`].
+pub struct Analysed {
+    source: crate::run::Source,
+    model: cobaltite_semantics::Model,
+    /// The points no manual settles which its analysis accepted (as INVOKED in a call prototype, UCA017), told with those
+    /// which its lowering accepted, file by file, as `run` tells them.
+    noticed: Vec<Notice>,
+    lowered: cobaltite_java::Lowering,
+}
+
+impl Analysed {
+    /// By its own settings of the project, as `run` reads it: its dialect, rules and encoding.
+    pub fn new(s: crate::run::Source, file: &Path) -> Analysed {
+        let model = cobaltite_semantics::analyze(&s.tree, cobaltite_semantics::Options { rules: s.rules.clone(), hirdb: s.hirdb, pro_cobol: s.pro_cobol, open_esql: s.open_esql, oracle: s.oracle, directives: s.directives.clone(), source_bytes: s.source_bytes.clone(), encoding: Some(s.encoding.clone()), ..Default::default() });
+        let noticed = cobaltite_rules::unspecified::take_reached().into_iter().map(|(n, _)| n).collect();
+        let lowered = cobaltite_java::lowered(&model, s.utf8, Some(&encoding_of(&s)), Some(&file.display().to_string()));
+        // The programs have those which lowering accepted.
+        cobaltite_rules::unspecified::take_reached();
+        Analysed { source: s, model, noticed, lowered }
+    }
+}
+
+/// The literals of a source are lowered in the encoding of its file, named as it was written, as messages name it.
+fn encoding_of(s: &crate::run::Source) -> cobaltite_java::SourceEncoding {
+    cobaltite_java::SourceEncoding { utf8: s.utf8, name: s.encoding_name.clone() }
+}
+
+/// As [`translated_into`], of the files, each read, analysed and lowered.
+pub fn translated_from(o: &Options, unit_test: bool, files: &[std::path::PathBuf], all: Vec<Analysed>, sink: &mut Sink) -> Result<Vec<cobaltite_java::Class>, (ExitCode, bool)> {
     let names: Vec<String> = files.iter().map(|f| f.display().to_string()).collect();
     let told = |e: &cobaltite_java::Error, kind: &str| {
         // The name of a source as it was given.
@@ -67,42 +118,20 @@ pub fn translated_into(o: &Options, unit_test: bool, sink: &mut Sink) -> Result<
         };
         format!("{place}:{}:{}: {kind}{}", e.position.line, e.position.column, e.text)
     };
-    let (mut sources, mut code) = (Vec::new(), 0);
-    for file in &files {
-        match reader.read(file, sink).map_err(|c| (c, false))? {
-            Some(source) => sources.push((file, source)),
-            None => code = 1,
-        }
-        // The points no manual settles which the policy accepted while the lines were read, as a tab in a line
-        // of EXEC SQL (cobaltite_rules::oracle::TAB_IN_SQL_LINE): a warning each, as `run` gives them.
-        for (notice, _) in cobaltite_rules::unspecified::take_reached() {
-            warn(sink, file, &notice);
-        }
-    }
-    if code != 0 {
-        return Err((ExitCode::from(code), false));
-    }
     // `inputs` gives at least one.
-    let Some((_, first)) = sources.first() else { return Err((ExitCode::from(2), false)) };
-    // Each file by its own settings of the project, as `run` reads it: its dialect, rules and encoding.
-    let model = |s: &crate::run::Source| cobaltite_semantics::analyze(&s.tree, cobaltite_semantics::Options { rules: s.rules.clone(), hirdb: s.hirdb, pro_cobol: s.pro_cobol, open_esql: s.open_esql, oracle: s.oracle, directives: s.directives.clone(), source_bytes: s.source_bytes.clone(), encoding: Some(s.encoding.clone()), ..Default::default() });
-    // The points no manual settles which the analysis of each file accepted (as INVOKED in a call prototype, UCA017), with
-    // the name of the file: told below with those which its lowering accepted, file by file, as `run` tells them.
-    let mut noticed: Vec<Vec<Notice>> = Vec::new();
-    let models: Vec<cobaltite_semantics::Model> = sources
-        .iter()
-        .map(|(_, s)| {
-            let made = model(s);
-            noticed.push(cobaltite_rules::unspecified::take_reached().into_iter().map(|(n, _)| n).collect());
-            made
-        })
-        .collect();
-    // The literals of each are lowered in the encoding of its file, named as it was written, as messages name it.
-    let encodings = sources.iter().map(|(_, s)| cobaltite_java::SourceEncoding { utf8: s.utf8, name: s.encoding_name.clone() }).collect();
+    let Some(utf8) = all.first().map(|a| a.source.utf8) else { return Err((ExitCode::from(2), false)) };
+    let encodings = all.iter().map(|a| encoding_of(&a.source)).collect();
+    let (mut sources, mut models, mut noticed, mut lowered) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    for a in all {
+        sources.push(a.source);
+        models.push(a.model);
+        noticed.push(a.noticed);
+        lowered.push(a.lowered);
+    }
     // All together, as they can call each other.
     let all: Vec<&cobaltite_semantics::Model> = models.iter().collect();
-    let options = cobaltite_java::Options { utf8: first.utf8, switches: o.switches.clone().unwrap_or_default(), unit_test, files: names.clone(), encodings };
-    let (made, accepted) = cobaltite_java::translate_noting(&all, options);
+    let options = cobaltite_java::Options { utf8, switches: o.switches.clone().unwrap_or_default(), unit_test, files: names.clone(), encodings };
+    let (made, accepted) = cobaltite_java::translate_lowered(&all, lowered, options);
     // The warnings of each file, those of the run-time rules among them: once for each file and point, as `run` gives
     // them, also when the translation fails (docs/unspecified-behaviour.md).
     for (k, name) in names.iter().enumerate() {
@@ -116,7 +145,7 @@ pub fn translated_into(o: &Options, unit_test: bool, sink: &mut Sink) -> Result<
                 // The source which it is in, also for a place in a copybook, as the outermost COPY statement has it.
                 let outermost = std::iter::successors(Some(&e.position), |p| p.copied_at.as_deref()).last().and_then(|p| p.file.as_deref());
                 let k = names.iter().position(|n| Some(n.as_str()) == outermost).unwrap_or(0);
-                crate::refusals::tell(sink, &told(e, ""), e, &files[k], &sources[k].1.rules.unspecified);
+                crate::refusals::tell(sink, &told(e, ""), e, &files[k], &sources[k].rules.unspecified);
             }
             let refused = errors.iter().all(|e| e.text.starts_with("not supported"));
             return Err((ExitCode::from(1), refused));

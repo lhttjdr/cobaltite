@@ -1,0 +1,230 @@
+//! `check` and what reads like it, with classes which get data of another class by WITH DATA: "the WITH DATA clause causes the
+//! Checker to look for two files", which compiling the other class made (11.3.2.1 and 15.2.1 of "OO Programming with Object
+//! COBOL", Server Express 2.0; HRLHLHOOXT02). The other class is looked for in the sources given and in the project.
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use serde_json::{json, Value};
+
+fn folder(name: &str, files: &[(&str, String)]) -> PathBuf {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("with-data-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    for (file, text) in files {
+        std::fs::write(dir.join(file), text).unwrap();
+    }
+    dir
+}
+
+/// The exit code, standard output and standard error.
+fn cobaltite(dir: &Path, args: &[&str]) -> (Option<i32>, String, String) {
+    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(args).current_dir(dir).output().unwrap();
+    (out.status.code(), String::from_utf8_lossy(&out.stdout).into_owned(), String::from_utf8_lossy(&out.stderr).into_owned())
+}
+
+/// The errors and warnings of `check --json`, which are the same on threads and one after the other, and the exit code.
+fn check(dir: &Path, args: &[&str]) -> (Vec<Value>, Option<i32>) {
+    let [one, threads] = ["1", "4"].map(|jobs| cobaltite(dir, &[&["check", "--json", "--jobs", jobs], args].concat()));
+    assert_eq!(one, threads, "{args:?}");
+    let document: Value = serde_json::from_str(&one.1).unwrap_or_else(|e| panic!("{args:?}: {e}: {one:?}"));
+    let told = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["severity"] != "info").cloned().collect();
+    (told, one.0)
+}
+
+/// A class in fixed format: the text after its name in CLASS-ID, the entry in its Object-Storage Section, and the item which
+/// its method shows. Line 1 has the CLASS-ID.
+fn class(name: &str, head: &str, entry: &str, shown: &str) -> String {
+    let lines = [
+        &format!("CLASS-ID. {name} {head}."), "OBJECT SECTION.", "CLASS-CONTROL.", "    Root IS CLASS \"root\"", "    Account IS CLASS \"account\"",
+        "    Savings IS CLASS \"savings\"", "    Base IS CLASS \"base\".", "OBJECT.", "OBJECT-STORAGE SECTION.", &format!("01 {entry}."),
+        "METHOD-ID. \"show\".", "PROCEDURE DIVISION.", &format!("    DISPLAY {shown}"), "    EXIT METHOD.", "END METHOD \"show\".", "END OBJECT.", &format!("END CLASS {name}."),
+    ];
+    lines.iter().map(|l| format!("       {l}\n")).collect()
+}
+
+fn account() -> String {
+    class("Account", "DATA IS PROTECTED INHERITS FROM Base", "Item PIC X(5) VALUE \"start\"", "Item")
+}
+
+fn savings(shown: &str) -> String {
+    class("Savings", "INHERITS FROM Account WITH DATA", "Own PIC X(5) VALUE \"mine\"", shown)
+}
+
+const MF: [&str; 2] = ["--dialect", "mf"];
+
+/// The class is in another source of the call, whichever comes first; what is not in its data either is not defined.
+#[test]
+fn the_class_is_in_another_source_hrlhlhooxt02() {
+    let dir = folder("given", &[("Account.cbl", account()), ("Savings.cbl", savings("Item")), ("Wrong.cbl", savings("Itme"))]);
+    for files in [["Account.cbl", "Savings.cbl"], ["Savings.cbl", "Account.cbl"]] {
+        assert_eq!(check(&dir, &[&MF[..], &files].concat()), (vec![], Some(0)), "{files:?}");
+        let (code, out, errors) = cobaltite(&dir, &[&["check"], &MF[..], &files].concat());
+        assert!(code == Some(0) && !out.contains("not defined") && errors.is_empty(), "{out}{errors}");
+    }
+    let (told, code) = check(&dir, &[&MF[..], &["Account.cbl", "Wrong.cbl"]].concat());
+    let told: Vec<_> = told.iter().map(|d| (&d["id"], &d["position"]["file"], &d["position"]["line"], &d["text"])).collect();
+    assert_eq!((told, code), (vec![(&json!("check.names.undefined"), &json!("Wrong.cbl"), &json!(13), &json!("ITME is not defined"))], Some(1)));
+    // The layout has the data too.
+    let (code, out, errors) = cobaltite(&dir, &[&["layout"], &MF[..], &["Savings.cbl", "Account.cbl"]].concat());
+    let own = out.split("OWN").next().unwrap();
+    assert!(code == Some(0) && own.contains("ITEM") && errors.is_empty(), "{out}{errors}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A class which is in no source is said not to be found, once, at CLASS-ID, as a warning: compiling it may have made its
+/// files. Names which may be in its data are not said to be undefined. Base needs no source.
+#[test]
+fn the_class_is_not_found_15_2_1() {
+    let dir = folder("missing", &[("Savings.cbl", savings("Item Own Other")), ("Account.cbl", class("Account", "INHERITS FROM Base WITH DATA", "Item PIC X", "Item"))]);
+    let text = "SAVINGS inherits from ACCOUNT WITH DATA, but the class \"account\" was not found in the sources given or in the project: names of its data are not checked (15.2.1, HRLHLHOOXT02)";
+    let (told, code) = check(&dir, &[&MF[..], &["Savings.cbl"]].concat());
+    assert_eq!((told.len(), code), (1, Some(0)), "{told:?}");
+    let d = &told[0];
+    assert_eq!((&d["id"], &d["severity"], &d["kind"], &d["text"]), (&json!("check.objects.inherited-data"), &json!("warning"), &json!("uncertain"), &json!(text)));
+    assert_eq!((&d["position"]["file"], &d["position"]["line"]), (&json!("Savings.cbl"), &json!(1)));
+    for command in ["check", "lint", "layout", "uses", "flow"] {
+        let (code, out, errors) = cobaltite(&dir, &[&[command], &MF[..], &["Savings.cbl"]].concat());
+        let all = format!("{out}{errors}");
+        assert!(code == Some(0) || command == "lint", "{command}: {all}");
+        assert!(all.matches(&format!(": uncertain: {text}")).count() == 1 && !all.contains("not defined"), "{command}: {all}");
+    }
+    assert_eq!(check(&dir, &[&MF[..], &["Account.cbl"]].concat()), (vec![], Some(0)));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// With --project the class is looked for in the whole project, and through a class which gets its data so itself; where that
+/// one is not known in full, it is said.
+#[test]
+fn the_class_is_in_the_project_11_3_2_1() {
+    let root = class("Root", "DATA IS PROTECTED INHERITS FROM Base", "Deep PIC X(5)", "Deep");
+    let middle = class("Account", "DATA IS PROTECTED INHERITS FROM Root WITH DATA", "Item PIC X(5)", "Item Deep");
+    let toml = "[source]\nformat = \"fixed\"\ndialect = \"mf\"\n".to_string();
+    let dir = folder("project", &[("Top.cbl", root), ("Middle.cbl", middle), ("Savings.cbl", savings("Item Deep Own")), ("cobaltite.toml", toml)]);
+    assert_eq!(check(&dir, &["--project", ".", "Savings.cbl"]), (vec![], Some(0)));
+    std::fs::remove_file(dir.join("Top.cbl")).unwrap();
+    let (told, code) = check(&dir, &["--project", ".", "Savings.cbl", "Middle.cbl"]);
+    let texts: Vec<&str> = told.iter().map(|d| d["text"].as_str().unwrap()).collect();
+    assert!(code == Some(0) && texts.len() == 2 && texts[0].starts_with("SAVINGS inherits from ACCOUNT WITH DATA, which itself has WITH DATA of a class whose data is not known") && texts[1].contains("the class \"root\" was not found"), "{texts:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The diagnostics of WITH DATA: severity, file, line and text. No name is said to be undefined beside them.
+fn of_with_data(told: &[Value]) -> Vec<(&str, &str, i64, &str)> {
+    assert!(!told.iter().any(|d| d["id"] == "check.names.undefined"), "{told:?}");
+    told.iter()
+        .filter(|d| d["id"] == "check.objects.inherited-data")
+        .map(|d| (d["severity"].as_str().unwrap(), d["position"]["file"].as_str().unwrap(), d["position"]["line"].as_i64().unwrap(), d["text"].as_str().unwrap()))
+        .collect()
+}
+
+/// A source which is given comes before one of the project which is named like the class, as for `run`; where several of the
+/// same kind have the class, none is taken, and that is said at CLASS-ID (the Checker takes the files a.cls and a.ins of one
+/// class, 11.3.2.1).
+#[test]
+fn several_sources_have_the_class_11_3_2_1() {
+    let with = |item: &str| class("Account", "DATA IS PROTECTED INHERITS FROM Base", &format!("{item} PIC X(5)"), item);
+    let toml = "[source]\nformat = \"fixed\"\ndialect = \"mf\"\n".to_string();
+    let dir = folder("several", &[("Account.cbl", with("Older")), ("acct2.cbl", with("Newer")), ("Savings.cbl", savings("Newer")), ("cobaltite.toml", toml)]);
+    // The given one is taken, whichever comes first, without a word of the other.
+    for files in [["acct2.cbl", "Savings.cbl"], ["Savings.cbl", "acct2.cbl"]] {
+        assert_eq!(check(&dir, &[&["--project", "."][..], &files].concat()), (vec![], Some(0)), "{files:?}");
+    }
+    // One of the other's items is not there then.
+    std::fs::write(dir.join("Savings.cbl"), savings("Older")).unwrap();
+    let (told, code) = check(&dir, &["--project", ".", "acct2.cbl", "Savings.cbl"]);
+    assert_eq!((told.iter().map(|d| d["text"].as_str().unwrap()).collect::<Vec<_>>(), code), (vec!["OLDER is not defined"], Some(1)));
+    // Two in the project, and two which are given.
+    for args in [&["--project", ".", "Savings.cbl"][..], &["--dialect", "mf", "Account.cbl", "Savings.cbl", "acct2.cbl"]] {
+        let (told, code) = check(&dir, args);
+        let of = of_with_data(&told);
+        assert!(code == Some(0) && of.len() == 1 && of[0].0 == "warning" && (of[0].1, of[0].2) == ("Savings.cbl", 1), "{told:?}");
+        assert!(of[0].3.contains("but several sources have the class \"account\", ") && of[0].3.contains("Account.cbl") && of[0].3.contains("acct2.cbl"), "{told:?}");
+    }
+    // The same file given twice is one.
+    let (told, _) = check(&dir, &["--dialect", "mf", "Account.cbl", "Account.cbl", "Savings.cbl"]);
+    assert!(of_with_data(&told).is_empty(), "{told:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The source of the class is there, but cannot be parsed, which is not the same as not being there; and a class in the same
+/// source, or which gets data back, cannot have been compiled first (15.2.1).
+#[test]
+fn the_class_cannot_be_used_15_2_1() {
+    let broken = format!("{}           IF ( ( .\n", account().replace("DISPLAY Item", "IF ( ( ."));
+    let circle = class("Account", "DATA IS PROTECTED\n           INHERITS FROM Savings WITH DATA", "Item PIC X", "Item");
+    let back = class("Savings", "DATA IS PROTECTED\n           INHERITS FROM Account WITH DATA", "Own PIC X", "Own Item");
+    let files = [("Account.cbl", broken), ("Savings.cbl", savings("Item")), ("Both.cbl", account() + &savings("Item")), ("A.cbl", circle), ("S.cbl", back)];
+    let dir = folder("unusable", &files);
+    let (told, code) = check(&dir, &[&MF[..], &["Account.cbl", "Savings.cbl"]].concat());
+    let of = of_with_data(&told);
+    assert!(code == Some(1) && of.len() == 1 && of[0].3.contains("but Account.cbl, which seems to have the class \"account\", could not be read or parsed"), "{told:?}");
+    let (told, code) = check(&dir, &[&MF[..], &["Both.cbl"]].concat());
+    let of = of_with_data(&told);
+    assert!(code == Some(0) && of.len() == 1 && of[0].0 == "warning" && of[0].2 == 18 && of[0].3.contains("but the class \"account\" is in the same source"), "{told:?}");
+    let (told, code) = check(&dir, &[&MF[..], &["A.cbl", "S.cbl"]].concat());
+    let of = of_with_data(&told);
+    assert!(code == Some(0) && of.len() == 2 && of.iter().all(|d| d.0 == "warning" && d.3.contains("itself gets data back")), "{told:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// What `run` refuses of the classes themselves, at CLASS-ID: an error where a page forbids it, a warning where no page tells
+/// what is done. A class which is not in CLASS-CONTROL (HRLHLHOOXT02), data in a class extension (17.3 of lrooxt), the
+/// WORKING-STORAGE of an object (15.2.1), and no OBJECT paragraph for the data of the other's.
+#[test]
+fn what_cannot_be_inherited_hrlhlhooxt02() {
+    let extension = class("Savings", "EXTEND Account WITH DATA", "Own PIC X", "Item");
+    let without_object = savings("\"x\"").replace("       OBJECT.\n", "       CLASS-OBJECT.\n").replace("END OBJECT.", "END CLASS-OBJECT.");
+    let without_control = savings("Item").replace("           Account IS CLASS \"account\"\n", "");
+    let working = format!("      $SET OOCTRL(+W)\n{}", account().replace("OBJECT-STORAGE", "WORKING-STORAGE"));
+    let cases = [
+        (account(), without_control, "error", "ACCOUNT is not a class in the CLASS-CONTROL paragraph of SAVINGS"),
+        (account(), extension, "error", "the class extension SAVINGS has data in the Object-Storage Section of its OBJECT paragraph"),
+        (account(), without_object, "warning", "not supported: WITH DATA of SAVINGS, which has no OBJECT paragraph, from ACCOUNT"),
+        (working, savings("Item"), "warning", "not supported: WITH DATA with the WORKING-STORAGE of an object or class object"),
+    ];
+    for (i, (account, savings, severity, text)) in cases.into_iter().enumerate() {
+        let dir = folder(&format!("refused-{i}"), &[("Account.cbl", account), ("Savings.cbl", savings)]);
+        let (told, code) = check(&dir, &[&MF[..], &["Account.cbl", "Savings.cbl"]].concat());
+        let of = of_with_data(&told);
+        assert!(of.len() == 1 && (of[0].0, of[0].1, of[0].2) == (severity, "Savings.cbl", 1) && of[0].3.starts_with(text), "{text}: {told:?}");
+        assert!(severity == "warning" || code == Some(1), "{text}: {code:?}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// "DATA IS PRIVATE cannot be specified explicitly or implicitly in the source code of class-name-2" (HRLHLHOOXT02): an error at
+/// CLASS-ID, which is the one of run as well.
+#[test]
+fn private_data_is_an_error_hrlhlhooxt02() {
+    let private = class("Account", "INHERITS FROM Base", "Item PIC X(5)", "Item");
+    let dir = folder("private", &[("Account.cbl", private), ("Savings.cbl", savings("Item"))]);
+    for (asked, by) in [(&[][..], Value::Null), (&["--for", "run"], json!(["run"]))] {
+        let (told, code) = check(&dir, &[&MF[..], asked, &["Account.cbl", "Savings.cbl"]].concat());
+        assert_eq!((told.len(), code), (1, Some(1)), "{told:?}");
+        let d = &told[0];
+        assert!(d["text"].as_str().unwrap().starts_with("SAVINGS inherits WITH DATA from ACCOUNT, whose data is private"), "{d}");
+        assert_eq!((&d["id"], &d["severity"], &d["position"]["line"], &d["refused_by"]), (&json!("check.objects.inherited-data"), &json!("error"), &json!(1), &by));
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// What is wrong in the data of the other class is told of its source, and only once (the copyfiles have "the data
+/// definitions" of that class, 11.3.2.1).
+#[test]
+fn what_is_wrong_in_the_data_is_told_of_its_class_11_3_2_1() {
+    let wrong = class("Account", "DATA IS PROTECTED INHERITS FROM Base", "Item PIC 9S", "\"x\"");
+    let dir = folder("wrong", &[("Account.cbl", wrong), ("Savings.cbl", savings("Own"))]);
+    for command in ["check", "lint"] {
+        let all = |files: &[&str]| {
+            let (_, out, _) = cobaltite(&dir, &[&[command, "--json"], &MF[..], files].concat());
+            let document: Value = serde_json::from_str(&out).unwrap_or_else(|e| panic!("{e}: {out}"));
+            document["diagnostics"].as_array().unwrap().iter().filter(|d| d["position"]["file"] == "Account.cbl").cloned().collect::<Vec<_>>()
+        };
+        let alone = all(&["Account.cbl"]);
+        assert!(alone.iter().any(|d| d["position"]["line"] == 10), "{alone:?}");
+        assert_eq!(all(&["Account.cbl", "Savings.cbl"]), alone, "{command}");
+        assert_eq!(all(&["Savings.cbl"]), Vec::<Value>::new(), "{command}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

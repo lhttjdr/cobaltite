@@ -4,15 +4,20 @@
 //! The functions of the commands themselves say what they refuse, so that kind, ID, text and place are theirs.
 
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
-use cobaltite_rules::unspecified::Policy;
-use cobaltite_semantics::ids;
+use cobaltite_core::util::{set_thread_source_encoding, thread_source_encoding};
+use cobaltite_parser::CodeTarget;
+use cobaltite_rules::unspecified::{note, take_reached, Policy};
+use cobaltite_semantics::{ids, inherited};
 use serde_json::{json, Map, Value};
 
 use crate::json::{self, Sink};
-use crate::run::Lowered;
+use crate::java::Analysed;
+use crate::reading::Shared;
+use crate::run::{Each, Lowered, Reader};
 use crate::Options;
 
 /// A command which --for asks about.
@@ -55,7 +60,7 @@ struct Count {
 /// Adds what the commands of --for refuse to the diagnostics which check found in the files. Gives the object `for` of
 /// the document, and whether one of the commands refuses the files; or the exit code, if one could not even start to
 /// read them, which was told.
-pub fn add(o: &Options, found: &mut Vec<Value>) -> Result<(Value, bool), ExitCode> {
+pub fn add(o: &Options, shared: &Shared, files: &[PathBuf], found: &mut Vec<Value>) -> Result<(Value, bool), ExitCode> {
     let mut told = Told::of(found);
     let mut document = Map::new();
     let mut is_refused = false;
@@ -64,11 +69,15 @@ pub fn add(o: &Options, found: &mut Vec<Value>) -> Result<(Value, bool), ExitCod
         document.insert(command.name().into(), json!({ "refused": count.refused, "withheld": count.withheld, "complete": accepted }));
     };
     let sink = || Sink::new(true, o.project.as_deref());
+    let mut each = on_threads(o, shared, files)?;
     // Lowering is the same for both.
     let lowering: Vec<Command> = o.asked.iter().copied().filter(|c| *c != Command::Java).collect();
     if !lowering.is_empty() {
         let mut said = sink();
-        let lowered = unless_refused(crate::run::lowered_with(o, false, &mut said))?;
+        let lowered = match each.as_mut().and_then(|e| e.lowered.take()) {
+            Some(files) => unless_refused(gathered(files, &mut said).and_then(|each| crate::run::lowered_together(each, &mut said)))?,
+            None => unless_refused(crate::run::lowered_with(o, false, &mut said))?,
+        };
         let count = told.take(found, said, &lowering);
         for &command in &lowering {
             match (command, &lowered) {
@@ -88,10 +97,218 @@ pub fn add(o: &Options, found: &mut Vec<Value>) -> Result<(Value, bool), ExitCod
     }
     if o.asked.contains(&Command::Java) {
         let mut said = sink();
-        let made = unless_refused(crate::java::translated_into(o, false, &mut said).map_err(|(code, _)| code))?;
+        let made = match each.and_then(|e| e.analysed) {
+            Some(files_of) => match all_analysed(files_of, &mut said)? {
+                Some(all) => crate::java::translated_from(o, false, files, all, &mut said),
+                None => Err((ExitCode::from(json::exit::FOUND), false)),
+            },
+            None => crate::java::translated_into(o, false, &mut said),
+        };
+        let made = unless_refused(made.map_err(|(code, _)| code))?;
         close(Command::Java, told.take(found, said, &[Command::Java]), made.is_some());
     }
     Ok((Value::Object(document), is_refused))
+}
+
+/// What a file gave, and what was told of it.
+struct Of<T> {
+    said: Vec<Value>,
+    made: Result<T, ExitCode>,
+}
+
+/// What each file gave, in their order: for run and compile, and for java, if they are asked about.
+struct Files {
+    lowered: Option<Vec<Of<Each>>>,
+    analysed: Option<Vec<Of<Option<Analysed>>>>,
+}
+
+/// What one file gave, with its number. Nothing which is bound to its thread but by `Rc` may be in it (see [`Made`]).
+struct One {
+    number: usize,
+    lowered: Option<Of<Each>>,
+    analysed: Option<Of<Option<Analysed>>>,
+    /// A class of it needs the sources before it (WITH DATA), so that this is not what it gives.
+    needs_earlier: bool,
+    /// The encoding which the thread reads with after it.
+    encoding: Option<String>,
+}
+
+/// What a thread made, for the one which waits for its end.
+struct Made(Result<Vec<One>, String>);
+
+// SAFETY: the trees, models and programs count their owners without atomics (`Rc`), so no two threads may have owners of
+// the same one. A thread of `on_threads` gives everything it made as its result, which is taken from `join`, so after the
+// thread has ended, the destructors of its thread-locals included. Nothing which it shares with other threads holds an `Rc`
+// (`Options` and `Shared` are `Sync`), so after its end the thread which joined it has the only owners.
+unsafe impl Send for Made {}
+
+/// Reads, analyses and lowers each file, on threads as check itself, once for all commands. `None` where that has to be done
+/// one after the other: with --jobs 1, and with a class which takes the data of a source before it (WITH DATA).
+fn on_threads(o: &Options, shared: &Shared, files: &[PathBuf]) -> Result<Option<Files>, ExitCode> {
+    let jobs = o.jobs.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get()));
+    // What refuses every file at once is told once, by the reader which reads one after the other.
+    if o.jobs == Some(1) || !is_storage_known(o, shared, files) {
+        return Ok(None);
+    }
+    let (next, stop) = (AtomicUsize::new(0), AtomicBool::new(false));
+    let work = || {
+        let made = Readers::new(o, shared).map(|mut readers| {
+            let mut made = Vec::new();
+            while !stop.load(Ordering::SeqCst) {
+                let number = next.fetch_add(1, Ordering::SeqCst);
+                let Some(file) = files.get(number) else { break };
+                let one = readers.one(number, file);
+                if one.needs_earlier {
+                    stop.store(true, Ordering::SeqCst);
+                }
+                made.push(one);
+            }
+            made
+        });
+        Made(made)
+    };
+    let mut all: Vec<One> = Vec::new();
+    let failed = |e: String| {
+        crate::terminal::complain(&e);
+        ExitCode::from(json::exit::USAGE)
+    };
+    let ended: Vec<_> = std::thread::scope(|scope| {
+        let start = || std::thread::Builder::new().stack_size(cobaltite_cli::scan::STACK_SIZE).spawn_scoped(scope, work);
+        let threads: Vec<_> = (0..jobs.min(files.len()).max(1)).map(|_| start()).collect();
+        // Each has ended before anything which one of them made is looked at, or dropped.
+        threads.into_iter().map(|thread| thread.map(|t| t.join())).collect()
+    });
+    for thread in ended {
+        let made = thread.map_err(|e| failed(format!("The threads could not start: {e}")))?;
+        let Made(made) = made.unwrap_or_else(|panic| std::panic::resume_unwind(panic));
+        all.extend(made.map_err(failed)?);
+    }
+    if all.iter().any(|one| one.needs_earlier) {
+        return Ok(None);
+    }
+    all.sort_by_key(|one| one.number);
+    // What looks at all programs together goes on as after reading the last file.
+    if let Some(one) = all.last() {
+        // The thread which read it had it, so it is known.
+        let _ = set_thread_source_encoding(one.encoding.as_deref());
+    }
+    let mut out = Files { lowered: lowers(o).then(Vec::new), analysed: o.asked.contains(&Command::Java).then(Vec::new) };
+    for one in all {
+        out.lowered.iter_mut().zip(one.lowered).for_each(|(all, l)| all.push(l));
+        out.analysed.iter_mut().zip(one.analysed).for_each(|(all, a)| all.push(a));
+    }
+    Ok(Some(out))
+}
+
+/// Whether run or compile is asked about.
+fn lowers(o: &Options) -> bool {
+    o.asked.iter().any(|c| *c != Command::Java)
+}
+
+/// Whether the storage rules are known for every file ([`cobaltite_project::storage_unknown`]).
+fn is_storage_known(o: &Options, shared: &Shared, files: &[PathBuf]) -> bool {
+    match shared {
+        Shared::Options(_) => o.storage_known,
+        Shared::Project { project, .. } => files.iter().all(|file| {
+            let settings = project.settings_with(Path::new(&*crate::run::full_name(file)), &o.precompiler_options);
+            cobaltite_project::storage_unknown(&settings).is_none()
+        }),
+    }
+}
+
+/// How a thread reads: for native code, and for Java.
+struct Readers<'a> {
+    o: &'a Options,
+    native: Reader<'a>,
+    java: Reader<'a>,
+}
+
+impl<'a> Readers<'a> {
+    fn new(o: &'a Options, shared: &Shared) -> Result<Readers<'a>, String> {
+        Ok(Readers { o, native: Reader::sharing(o, shared, CodeTarget::Native)?, java: Reader::sharing(o, shared, CodeTarget::Jvm)? })
+    }
+
+    /// A file for the commands which are asked about. One reading is for all, but where the source asks what it is compiled
+    /// to.
+    fn one(&mut self, number: usize, file: &Path) -> One {
+        let sink = || Sink::new(true, self.o.project.as_deref());
+        let translates = self.o.asked.contains(&Command::Java);
+        let mut one = One { number, lowered: None, analysed: None, needs_earlier: false, encoding: None };
+        // The reading of native code, for java too.
+        let mut read_already = None;
+        if lowers(self.o) {
+            let mut said = sink();
+            let (read, inputs) = cobaltite_core::inputs::recorded(|| self.native.read(file, &mut said));
+            let noticed = take_reached();
+            let tree = read.as_ref().ok().and_then(|s| s.as_ref()).map(|s| &s.tree);
+            one.needs_earlier = tree.is_some_and(inherited::needs_earlier);
+            if one.needs_earlier {
+                return one;
+            }
+            // Lowering changes the tree of a class (inherited::inherit_data), which java does not.
+            if translates && read.is_ok() && !tree.is_some_and(inherited::has_classes) && !names_target(file, &inputs) {
+                read_already = Some((read.clone(), said.values().to_vec(), noticed.clone()));
+            }
+            // Told after lowering, with what that accepts.
+            noticed.iter().for_each(|(n, _)| note(n));
+            let mut read = Some(read);
+            let each = crate::run::each_lowered(&[file.to_path_buf()], false, &Default::default(), &mut said, |_, _| read.take().unwrap_or(Ok(None)));
+            one.lowered = Some(Of { said: said.values().to_vec(), made: each });
+        }
+        if translates {
+            let mut said = sink();
+            let (read, noticed) = match read_already {
+                Some((read, before, noticed)) => {
+                    said.extend(before);
+                    (read, noticed)
+                }
+                None => (self.java.read(file, &mut said), take_reached()),
+            };
+            crate::java::noticed_while_read(noticed.iter().map(|(n, _)| n), file, &mut said);
+            let made = read.map(|source| source.map(|s| Analysed::new(s, file)));
+            one.analysed = Some(Of { said: said.values().to_vec(), made });
+        }
+        one.encoding = thread_source_encoding();
+        one
+    }
+}
+
+/// Whether the source, or a file which was read or looked for with it, names one of the constants which tell what it is
+/// compiled to (`Dialect::predefined`: HRLHLHCOMP0N of 9.0), so that Java can get other lines. One in UTF-16 can as well.
+fn names_target(file: &Path, inputs: &cobaltite_core::inputs::Inputs) -> bool {
+    let names = |path: &Path| {
+        let Ok(bytes) = std::fs::read(path) else { return false };
+        let has = |name: &[u8]| bytes.windows(name.len()).any(|w| w.eq_ignore_ascii_case(name));
+        bytes.contains(&0) || has(b"__jvm") || has(b"__native")
+    };
+    names(file) || inputs.files.iter().any(|f| names(f))
+}
+
+/// The files for run and compile, with what was told of them, up to one which could not be read.
+fn gathered(files: Vec<Of<Each>>, sink: &mut Sink) -> Result<Each, ExitCode> {
+    let mut all = Each::default();
+    for of in files {
+        sink.extend(of.said);
+        all.append(of.made?);
+    }
+    Ok(all)
+}
+
+/// The files for java, with what was told of them; `None` if one of them was refused.
+fn all_analysed(files: Vec<Of<Option<Analysed>>>, sink: &mut Sink) -> Result<Option<Vec<Analysed>>, ExitCode> {
+    let mut all = Some(Vec::new());
+    for of in files {
+        sink.extend(of.said);
+        match of.made? {
+            Some(a) => {
+                if let Some(all) = &mut all {
+                    all.push(a);
+                }
+            }
+            None => all = None,
+        }
+    }
+    Ok(all)
 }
 
 /// Whether a run of these programs gets to its first statement, whichever of them starts it; what is refused is told to
@@ -177,7 +394,11 @@ impl Told {
                 }
                 continue;
             }
-            if let Some(&i) = here.iter().find(|&&i| is_same(&found[i], &d) || is_same_refusal(&found[i], &d, by)) {
+            // A class which cannot have the data of another one: check tells it at CLASS-ID, the commands of the source.
+            let of_class = |v: &Value| v["id"] == ids::OBJECTS_INHERITED_DATA && is_same(v, &d) && source(v) == source(&d);
+            let known = here.iter().copied().find(|&i| is_same(&found[i], &d) || is_same_refusal(&found[i], &d, by));
+            let known = known.or_else(|| (d["id"] == ids::RUN_INHERITED_DATA).then(|| found.iter().position(of_class)).flatten());
+            if let Some(i) = known {
                 let same = &mut found[i];
                 let mut all = same["refused_by"].as_array().cloned().unwrap_or_default();
                 let new: Vec<Value> = names.clone().map(Value::from).filter(|n| !all.contains(n)).collect();

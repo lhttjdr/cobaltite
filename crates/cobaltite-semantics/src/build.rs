@@ -193,6 +193,10 @@ fn program(
             p.define(name, Definition::Constant(p.constants.len() - 1));
         }
     }
+    // [MF OO COBOL] What is missing is the data which the class should have by WITH DATA.
+    if crate::inherited::lacks_data(unit) {
+        p.gaps.push(unit.clone());
+    }
     if let Some(d) = part(unit, "environmentDivision") {
         p.environment(&d, encodings);
     }

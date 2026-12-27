@@ -46,6 +46,14 @@ The `PROCEDURE DIVISION` of a class, which holds "class initialization code", in
 - Level-78 constants come along with them. A constant of the Object-Storage Section of the class object is used, after it, also by the class methods, the instance data and the instance methods, as "a constant-name may be used wherever a literal appears in a format" (GUID-286A88B5 of Visual COBOL 11.0) and "your COBOL system replaces each reference to a constant-name by its value" (8.1.1 of lrpdf4 of Object COBOL 4.1): it is no data, which "may only be accessed in class methods" (17.9.1 of lrooxt of Object COBOL 4.1). So does the class library of Personal COBOL 1.1 (1996) does: `maxNumberBytes` and `objectReferenceSize` of `base.cbl`, used in the classes which inherit from it WITH DATA. One whose value is a hexadecimal numeric literal, as `H"0FFFFFFF"`, counts as that number in a `PICTURE` and in `OCCURS` (HRLHLHCLANU014F002). A constant-name is also the `VALUE` of an item, as `VALUE objectReferenceSize` of `bag.cbl`.
 - Base of the class library needs no source in the run, which has Base of its own: a class which inherits `WITH DATA` from it, directly or through classes which do, gets its two constants, `maxNumberBytes` (`H"0FFFFFFF"`) and `objectReferenceSize` (4). They are all the data of Base: `base.cbl` of Personal COBOL 1.1 has nothing else in either Object-Storage Section, and the class library reference of Server Express 4.0 SP2 names no data of Base. `dependnt.cbl`, `callback.cbl` and `exptnmgr.cbl` of that library inherit so (test `micro_focus_with_data_of_base_pcw`).
 
+`check`, `lint`, `layout`, `uses` and `flow` look for the other class in the sources given, in any order, and then, with `--project`, in the whole project, as the Checker takes the data from files which an earlier compilation made (15.2.1).
+
+- What is wrong in the copied entries is told of the source of the other class only.
+- A class which is in none of them is told once, at `CLASS-ID`: `check.objects.inherited-data`, a warning. Names which are not defined in the inheriting class are then not told, as its data may have them.
+- The same warning says that several of the sources given, or several of the project, have the class; that its source could not be read or parsed; that it is in the same source; or that it gets data back from the class.
+- Data which cannot be inherited, as private data (HRLHLHOOXT02), is an error with the same ID.
+- `run` needs the source of the other class before that of the class.
+
 Refused as the manuals say:
 
 - a class whose data is private, by `DATA IS PRIVATE` or by having no `DATA` phrase (HRLHLHOOXT02);

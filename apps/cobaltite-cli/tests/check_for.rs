@@ -306,6 +306,121 @@ fn a_refusal_of_java_has_its_file() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// The files are read on threads, once for all commands; the document is byte for byte that of --jobs 1, which reads them
+/// one after the other and again for java: with files which are refused, which nothing refuses, which cannot be parsed,
+/// which only a back end refuses, and with points which are accepted.
+#[test]
+fn on_threads_as_one_after_the_other() {
+    let point = |name: &str| program("", name, TEXTS, "           IF (X) = (Y) DISPLAY 'EQ' END-IF.\n           EXIT PROGRAM.\n");
+    let clean = |name: &str, called: &str| program("", name, TEXTS, &format!("           DISPLAY X.\n           CALL '{called}'.\n           EXIT PROGRAM.\n"));
+    let files = [
+        ("A.cbl", clean("A", "B")),
+        ("B.cbl", clean("B", "C")),
+        ("C.cbl", program("      $SET COMP\n", "C", "       01 C PIC 99 COMP.\n", "           ADD 1 TO C.\n           EXIT PROGRAM.\n")),
+        ("D.cbl", point("D")),
+        ("E.cbl", program("", "E", TEXTS, SEVERAL)),
+        ("F.cbl", program("", "F", TEXTS, "           MOVE X TO NOT-THERE.\n           COPY MISSING.\n           STOP RUN.\n")),
+        ("G.cbl", program("", "G", "       01 A PIC 9S.\n", "           MOVE 1 TO A.\n           STOP RUN.\n")),
+        ("H.cbl", "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. H.\n       PROCEDURE DIVISION.\n           IF ( ( .\n".to_string()),
+        ("I.cbl", point("I")),
+        ("cobaltite.toml", "[source]\nformat = \"fixed\"\ndialect = \"mf\"\n".to_string()),
+    ];
+    let dir = folder("threads", &files);
+    let sets: [&[&str]; 6] = [
+        &["A.cbl", "B.cbl"],
+        &["A.cbl", "B.cbl", "C.cbl"],
+        &["A.cbl", "D.cbl", "E.cbl", "I.cbl"],
+        &["--unspecified", "UDT042=unguaranteed", "D.cbl", "A.cbl", "B.cbl", "I.cbl"],
+        &["A.cbl", "F.cbl", "G.cbl", "D.cbl"],
+        &["E.cbl", "H.cbl", "C.cbl", "D.cbl"],
+    ];
+    for (way, asks) in [(&["--dialect", "mf"][..], &["run,compile,java"][..]), (&["--project", "."][..], &["run,compile,java", "java"][..])] {
+        for asked in asks {
+            for set in sets {
+                let start = [&["check", "--json", "--for", *asked][..], way].concat();
+                let threads = cobaltite(&dir, &[&start[..], &["--jobs", "4"], set].concat());
+                let one = cobaltite(&dir, &[&start[..], &["--jobs", "1"], set].concat());
+                let text = |o: &Output| (o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned());
+                assert_eq!(text(&threads), text(&one), "{way:?} {asked} {set:?}");
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A point which is accepted while the lines are read, a tab in EXEC SQL (USQ052, GUID-776F3ADD), is told of the file which
+/// has it, also when that file cannot be parsed, and not of the next one: by run, java and check, on threads and one after
+/// the other.
+#[test]
+fn accepted_in_a_file_which_cannot_be_parsed_usq052_guid_776f3add() {
+    let next = |name: &str| program("", name, TEXTS, "           DISPLAY X.\n           STOP RUN.\n");
+    let tab = "           EXEC SQL DELETE FROM T WHERE NAME = 'A\tB' END-EXEC.\n           STOP RUN.\n";
+    let broken = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID BAD\n       XYZ.\n";
+    let files = [("A.cbl", program("", "A", TEXTS, tab) + broken), ("B.cbl", next("B")), ("C.cbl", next("C"))];
+    let dir = folder("reached", &files);
+    let options = ["--dialect", "mf", "--preprocess", "--sql", "oracle", "--unspecified", "USQ052=unguaranteed"];
+    let sources = ["A.cbl", "B.cbl", "C.cbl"];
+    for asked in [&[][..], &["--for", "run"], &["--for", "java"], &["--for", "run,compile,java"]] {
+        let of_jobs = ["1", "3"].map(|jobs| {
+            let (all, code) = document(&dir, &[&["check", "--json", "--jobs", jobs], asked, &options, &sources].concat());
+            assert_eq!(code, Some(1), "{all}");
+            let told: Vec<&Value> = all["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "USQ052").collect();
+            assert_eq!(told.iter().map(|d| (&d["severity"], &d["position"]["file"])).collect::<Vec<_>>(), [(&json!("warning"), &json!("A.cbl"))], "{asked:?} {jobs}: {all}");
+            all
+        });
+        assert_eq!(of_jobs[0], of_jobs[1], "{asked:?}");
+    }
+    for command in ["run", "check"] {
+        let out = cobaltite(&dir, &[&[command], &options[..], &sources].concat());
+        let errors = String::from_utf8_lossy(&out.stderr);
+        let told: Vec<&str> = errors.lines().filter(|l| l.contains("warning: USQ052")).collect();
+        assert!(out.status.code() == Some(1) && told.len() == 1 && told[0].starts_with("A.cbl: "), "{command}: {errors}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// One reading serves run and java but where the source asks what it is compiled to: `__jvm` and `__native` (the page of
+/// $IF of 9.0, HRLHLHCOMP0N), here in a copybook.
+#[test]
+fn what_only_java_reads_hrlhlhcomp0n() {
+    let text = program("", "P", TEXTS, "           COPY LINES.\n           STOP RUN.\n");
+    let lines = "      $IF __jvm DEFINED\n           IF (X) = (Y) DISPLAY 'EQ' END-IF.\n      $ELSE\n           STRING X DELIMITED BY SIZE INTO N.\n      $END\n";
+    let dir = folder("target", &[("P.cbl", text.as_str()), ("LINES.cpy", lines)]);
+    let (all, code) = check(&dir, "run,java", &["--preprocess", "-I", ".", "P.cbl"]);
+    assert_eq!(code, Some(1), "{all}");
+    let told: Vec<(&Value, &Value)> = refusals(&all).into_iter().map(|d| (&d["id"], &d["refused_by"])).collect();
+    assert_eq!(told, [(&json!("UDT043"), &json!(["run"])), (&json!("UDT042"), &json!(["java"]))], "{all}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A class which inherits WITH DATA needs the source of the other before it (15.2.1 of Object COBOL 4.1), so these files
+/// are lowered one after the other: nothing is said to be missing, by check neither, which takes it in any order.
+#[test]
+fn a_class_with_data_of_another_file_hrlhlhooxt02() {
+    let class = |name: &str, head: &str, item: &str| {
+        let lines = [
+            &format!("CLASS-ID. {name} {head}."), "OBJECT SECTION.", "CLASS-CONTROL.", "    Account IS CLASS \"account\"", "    Savings IS CLASS \"savings\"",
+            "    Base IS CLASS \"base\".", "OBJECT.", "OBJECT-STORAGE SECTION.", &format!("01 {item} PIC X(5) VALUE \"start\"."),
+            "METHOD-ID. \"show\".", "PROCEDURE DIVISION.", "    DISPLAY Item", "    EXIT METHOD.", "END METHOD \"show\".", "END OBJECT.", &format!("END CLASS {name}."),
+        ];
+        lines.iter().map(|l| format!("       {l}\n")).collect::<String>()
+    };
+    let files = [
+        ("Account.cbl", class("Account", "DATA IS PROTECTED INHERITS FROM Base", "Item")),
+        ("Savings.cbl", class("Savings", "INHERITS FROM Account WITH DATA", "Own")),
+        ("P.cbl", program("", "P", TEXTS, "           STOP RUN.\n")),
+    ];
+    let dir = folder("with-data", &files);
+    let (all, code) = check(&dir, "run", &["P.cbl", "Account.cbl", "Savings.cbl"]);
+    assert_eq!((code, &all["summary"]["errors"], &all["summary"]["warnings"]), (Some(0), &json!(0), &json!(0)), "{all}");
+    assert_eq!(all["for"], json!({ "run": { "refused": 0, "withheld": 0, "complete": true } }), "{all}");
+    // In the other order the source is not there yet.
+    let (all, code) = check(&dir, "run", &["P.cbl", "Savings.cbl", "Account.cbl"]);
+    assert_eq!((code, &all["summary"]["errors"]), (Some(1), &json!(1)), "{all}");
+    assert!(refusals(&all).iter().any(|d| d["text"].as_str().unwrap().contains("whose source does not come before it")), "{all}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// What only all classes of the run together tell, a method with the name of a PRIVATE one of the superclass (UDT058,
 /// HRLHLHPDFX06), is told once, by all three commands, in the source which has the method and not in the first one.
 #[test]

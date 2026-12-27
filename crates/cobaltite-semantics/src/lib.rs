@@ -632,7 +632,7 @@ pub mod remarks {
     ];
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Issue {
     /// See [`ids`]; for a remark, one of [`remarks::ALL`].
     pub id: &'static str,

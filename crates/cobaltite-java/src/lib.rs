@@ -257,23 +257,37 @@ pub type Accepted = (String, cobaltite_rules::unspecified::Notice);
 /// the sources whose lowering did not. Those which the analysis accepted are in the sink of the thread
 /// ([`cobaltite_rules::unspecified::take_reached`]), as for `run`.
 pub fn translate_noting(models: &[&sem::Model], options: Options) -> (Result<Vec<Class>, Vec<Error>>, Vec<Accepted>) {
+    let lowered = models.iter().enumerate().map(|(k, m)| {
+        let encoding = options.encodings.get(k);
+        lowered(m, encoding.map_or(options.utf8, |e| e.utf8), encoding, options.files.get(k).map(String::as_str))
+    });
+    let lowered = lowered.collect();
+    translate_lowered(models, lowered, options)
+}
+
+/// The programs of a source, or why it cannot be lowered: see [`lowered`].
+pub type Lowering = Result<Vec<ir::Program>, Vec<Error>>;
+
+/// Lowers a source for [`translate_lowered`], in the encoding of the source (`Options::encodings`); `file` is its name.
+pub fn lowered(model: &sem::Model, utf8: bool, encoding: Option<&SourceEncoding>, file: Option<&str>) -> Lowering {
+    // Java executes programs as `cobaltite run` does without --debugging: USE FOR DEBUGGING is left out.
+    let lowering = lowered_in(encoding, || ir::lower_debugging(model, ir::Options { utf8, coverage: false }, false));
+    lowering.map_err(|text| vec![Error { position: Position { file: file.map(Into::into), ..Position::default() }, text }]).and_then(|l| l)
+}
+
+/// As [`translate_noting`], with what [`lowered`] gave for each model.
+pub fn translate_lowered(models: &[&sem::Model], lowered: Vec<Lowering>, options: Options) -> (Result<Vec<Class>, Vec<Error>>, Vec<Accepted>) {
     let mut accepted = Vec::new();
-    let made = translate_into(models, options, &mut accepted);
+    let made = translate_into(models, lowered, options, &mut accepted);
     (made, accepted)
 }
 
-fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<Accepted>) -> Result<Vec<Class>, Vec<Error>> {
+fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Options, accepted: &mut Vec<Accepted>) -> Result<Vec<Class>, Vec<Error>> {
     let (mut lowered, mut errors) = (Vec::new(), Vec::new());
     lines::start();
-    for (k, m) in models.iter().enumerate() {
+    for (k, (m, lowering)) in models.iter().zip(lowerings).enumerate() {
         let before = errors.len();
-        // Each in the encoding of its source (`Options::encodings`).
-        let encoding = options.encodings.get(k);
-        let utf8 = encoding.map_or(options.utf8, |e| e.utf8);
-        // Java executes programs as `cobaltite run` does without --debugging: USE FOR DEBUGGING is left out.
-        let lowering = lowered_in(encoding, || ir::lower_debugging(m, ir::Options { utf8, coverage: false }, false));
-        let lowering = lowering.map_err(|text| vec![Error { position: Position { file: options.files.get(k).map(|f| f.as_str().into()), ..Position::default() }, text }]);
-        match lowering.and_then(|l| l) {
+        match lowering {
             Ok(programs) => {
                 let file = options.files.get(k).cloned().unwrap_or_default();
                 for notice in programs.iter().flat_map(|p| &p.unspecified_notices) {

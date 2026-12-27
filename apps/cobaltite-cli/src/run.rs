@@ -82,6 +82,7 @@ pub enum Reader<'a> {
 }
 
 /// A source without mistakes.
+#[derive(Clone)]
 pub struct Source {
     pub tree: Rc<Tree>,
     pub rules: Arc<Rules>,
@@ -127,6 +128,23 @@ impl Reader<'_> {
         let project = Project::open(folder);
         let project = project.map_err(|e| wrong(format!("{}: {e}", folder.join(cobaltite_project::FILE_NAME).display())))?;
         Ok(Reader::Project(project, Session::default(), o, target))
+    }
+
+    /// As [`Reader::new`], with the grammars which the threads of a command share.
+    pub fn sharing<'a>(o: &'a Options, shared: &crate::reading::Shared, target: CodeTarget) -> Result<Reader<'a>, String> {
+        match shared {
+            crate::reading::Shared::Options(grammars) => {
+                if !o.storage_known {
+                    return Err(crate::storage_unknown(o));
+                }
+                let config = crate::config_for(o, false, true, target);
+                CobolParser::with_grammars(config, grammars.clone()).map(|p| Reader::Options(o, p)).map_err(|e| e.to_string())
+            }
+            crate::reading::Shared::Project { project, grammars, settings } => {
+                let session = Session::with_grammars(grammars.clone(), settings).map_err(|e| e.message)?;
+                Ok(Reader::Project(project.clone(), session, o, target))
+            }
+        }
     }
 
     /// Reports the mistakes, to `sink`. A file whose lines do not all end alike is decided here, for every
@@ -268,28 +286,56 @@ pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowe
         })?,
         _ => crate::coverage::SharedIds::default(),
     };
+    let each = each_lowered(&files, coverage, &shared_ids, sink, |file, sink| reader.read(file, sink))?;
+    lowered_together(each, sink)
+}
+
+/// Sources of a run, each lowered by itself.
+#[derive(Default)]
+pub struct Each {
+    lowered: Vec<Vec<Program>>,
+    sources: Vec<PathBuf>,
+    models: Vec<(PathBuf, Model)>,
+    texts: Vec<String>,
+    ids: Vec<String>,
+    /// The exit code, not 0 if one of them is refused.
+    code: u8,
+}
+
+impl Each {
+    /// Adds those which come after these.
+    pub fn append(&mut self, mut more: Each) {
+        self.lowered.append(&mut more.lowered);
+        self.sources.append(&mut more.sources);
+        self.models.append(&mut more.models);
+        self.texts.append(&mut more.texts);
+        self.ids.append(&mut more.ids);
+        self.code = self.code.max(more.code);
+    }
+}
+
+/// Lowers each of the files, which `read` reads, telling `sink` what is refused.
+pub fn each_lowered(files: &[PathBuf], coverage: bool, shared_ids: &crate::coverage::SharedIds, sink: &mut Sink, mut read: impl FnMut(&Path, &mut Sink) -> Result<Option<Source>, ExitCode>) -> Result<Each, ExitCode> {
     let (mut lowered, mut sources, mut models, mut trees, mut texts, mut ids) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut code = 0;
-    for file in &files {
-        let Some(Source { tree, rules, utf8, encoding, hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, source_bytes, .. }) = reader.read(file, sink)? else {
+    for file in files {
+        let Some(Source { tree, rules, utf8, encoding, hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, source_bytes, .. }) = read(file, sink)? else {
+            // Those of its lines are told of it, not of the next file.
+            tell_reached(file, sink);
             code = 1;
             continue;
         };
         // [MF OO COBOL] WITH DATA copies the data of a class of a source before it.
         if let Err(e) = cobaltite_semantics::inherited::inherit_data(&trees, &tree) {
             sink.error(&format!("{}: {e}", file.display()), "problem", ids::RUN_INHERITED_DATA, &e.to_string(), |p| p.file(file));
+            tell_reached(file, sink);
             code = 1;
             continue;
         }
         trees.push(tree.clone());
         let model = cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, source_bytes, encoding: Some(encoding), ..Default::default() });
         let lowering = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8, coverage });
-        // The points of behaviour no manual settles which lowering accepted, as warnings of the file
-        // (docs/using/json.md, "Behaviour no manual settles").
-        for (notice, _) in cobaltite_rules::unspecified::take_reached() {
-            let line = format!("{}: warning: {}", file.display(), notice.text);
-            sink.made(&line, false, |p| cobaltite_cli::unspecified::noticed(&notice, p.file(file)));
-        }
+        tell_reached(file, sink);
         match lowering {
             Ok(programs) => {
                 accepted_points(&programs, file, sink);
@@ -313,6 +359,22 @@ pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowe
             }
         }
     }
+    Ok(Each { lowered, sources, models, texts, ids, code })
+}
+
+/// The points of behaviour no manual settles which were accepted while the file was read, analysed and lowered, as warnings
+/// of it (docs/using/json.md, "Behaviour no manual settles"). They wait in the thread, so this comes after each file,
+/// whatever became of it.
+fn tell_reached(file: &Path, sink: &mut Sink) {
+    for (notice, _) in cobaltite_rules::unspecified::take_reached() {
+        let line = format!("{}: warning: {}", file.display(), notice.text);
+        sink.made(&line, false, |p| cobaltite_cli::unspecified::noticed(&notice, p.file(file)));
+    }
+}
+
+/// The sources of a run together, if none of them was refused.
+pub fn lowered_together(each: Each, sink: &mut Sink) -> Result<Lowered, ExitCode> {
+    let Each { lowered, sources, models, texts, ids, mut code } = each;
     // [MF OO COBOL] What only all classes of the run together tell.
     if code == 0 {
         let faults = cobaltite_ir::check_classes(&lowered);

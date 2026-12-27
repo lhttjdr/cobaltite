@@ -180,6 +180,21 @@ impl Sink {
         if json { Sink::Json(Paths::new(project), Vec::new()) } else { Sink::Text }
     }
 
+    /// The diagnostics so far; none for text, which was written.
+    pub fn values(&self) -> &[Value] {
+        match self {
+            Sink::Text => &[],
+            Sink::Json(_, all) => all,
+        }
+    }
+
+    /// Adds diagnostics which another sink for JSON got.
+    pub fn extend(&mut self, more: Vec<Value>) {
+        if let Sink::Json(_, all) = self {
+            all.extend(more);
+        }
+    }
+
     /// The messages of the parser, with those of `--strict` which count (see `json_messages`).
     pub fn parsed(&mut self, file: &Path, results: &cobaltite_parser::ParseResults, strict: &[(TokenRef, String)]) {
         match self {

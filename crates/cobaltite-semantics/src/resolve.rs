@@ -1304,6 +1304,8 @@ impl Resolver<'_> {
                  and two codes of one character are two characters (HRLHLHDBCS01S007)",
                 if procedure { format!("the section or paragraph {full}") } else { full.clone() }
             )),
+            // It may be in the data which was not found, which is told once, at CLASS-ID (`crate::inherited`).
+            Outcome::Undefined if !procedure && crate::inherited::lacks_data(&self.model.programs[self.id].node) => None,
             Outcome::Undefined if procedure => Some(format!("there is no section or paragraph {full}")),
             Outcome::Undefined => Some(match unfilled_after(node) {
                 Some(p) => format!("{full} is not defined; {}", cobaltite_core::placeholders::advice(&p)),
