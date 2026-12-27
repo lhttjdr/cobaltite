@@ -193,7 +193,10 @@ which shows what is changed in the rows while it is open. Where OpenESQL differs
 - An item `MFSQLMESSAGETEXT` of its own, `PIC X(n)`, gets the whole `message` of the answer whenever SQLCODE is
   not 0, also beyond the 70 bytes of `SQLERRMC`, and stays as it is otherwise (BKDBDBESQLS015).
 - `SQLERRD(1)` and `SQLERRD(2)` are the number and the severity of an error of the server. A program which
-  looks at them is refused, as the description does not give them.
+  looks at them is refused, as the description does not give them, also by another name of their storage, as
+  that of an item which redefines the SQLCA. One which moves the SQLCA as a whole or passes it on is not
+  refused but warned of: the two then have what the program put there itself, not the number and the severity ([The SQLCA as a whole](sql.md#the-sqlca-as-a-whole)).
+- An error of OpenESQL itself, as -19701, has no SQLSTATE (hqm1742952528237). It stops a program which looks at SQLSTATE, but not one which only moves or passes the SQLCA as a whole.
 - `sqlwarn` can set `SQLWARN2` to `SQLWARN4`, as for Pro*COBOL.
 
 What is still refused is in [compatibility.md](../../dialects/compatibility/README.md#precompilers).

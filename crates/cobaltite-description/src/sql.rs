@@ -3249,6 +3249,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         self.set_place(&area.line, &Value::Number(Decimal::new(line as i128, 0)))
     }
 
+    /// A field of the SQLCA whose contents are not known after the statement, as `why` says, for a program which looks at
+    /// it (`looks`) or uses the SQLCA as a whole. One which only moves or passes that goes on, also compiled, where nothing
+    /// is marked; run and Java end where something looks at the field, in the copy or in the program which got it. Another
+    /// program can leave the field as it is: a mark ends other statements which can use any storage too.
+    fn sqlca_not_known(&mut self, p: &M::Place, looks: bool, why: &str) -> Done<()> {
+        let uses = self.program.uses;
+        match looks || uses.whole || uses.passes {
+            true => self.oraca_not_known(&[p], looks || uses.whole, why),
+            false => Ok(()),
+        }
+    }
+
     /// Places of the ORACA whose contents are not known. A compiled program cannot keep them
     /// apart, so it ends if it looks at them.
     fn oraca_not_known(&mut self, places: &[&M::Place], reads: bool, why: &str) -> Done<()> {
@@ -5490,20 +5502,29 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// 7-4, 7-7), and SQLERRMC has the text of ORA-01405 of the release, see [`fetched_null`].
     /// SQLERRD(3) is not known then: after a statement which failed it is undefined, but for an
     /// operation on host tables, where it is the number of rows processed successfully (8-9),
-    /// which the manual does not tell of the row with the NULL.
+    /// which the manual does not tell of the row with the NULL. A program which only moves or passes the
+    /// SQLCA as a whole goes on, with SQLERRD(3) not known, and the text if it is not.
     fn null_without_indicator(&self, s: &Sql<M::Place>) -> Done<Result2> {
         let uses = self.program.uses;
         let (start, end) = ("not supported: a NULL for a host variable without an indicator ends with ORA-01405, and the program uses", short(&s.text));
+        let why = "SQLERRD, whose third element is undefined after a statement which failed, and for host tables the number of rows processed successfully, which the manual does not tell of the row with the NULL (Pro*COBOL Programmer's Guide 10.2, 8-9)";
+        let rows = refused_at(self.decide("USQ032"), format!("{start} {why}: {end}"));
         if uses.count {
-            let why = "SQLERRD, whose third element is undefined after a statement which failed, and for host tables the number of rows processed successfully, which the manual does not tell of the row with the NULL (Pro*COBOL Programmer's Guide 10.2, 8-9)";
-            return wrong(refused_at(self.decide("USQ032"), format!("{start} {why}: {end}")));
+            return wrong(rows);
         }
-        let message = match fetched_null(s.oracle.unwrap_or_default().release) {
-            Ok(text) => Some(text.to_string()),
-            Err(why) if uses.message => return wrong(refused_at(self.decide("USQ017"), format!("{start} SQLERRM, whose text {why}: {end}"))),
-            Err(_) => None,
+        let (message, message_not_known) = match fetched_null(s.oracle.unwrap_or_default().release) {
+            Ok(text) => (Some(text.to_string()), None),
+            Err(why) => {
+                let why = refused_at(self.decide("USQ017"), format!("{start} SQLERRM, whose text {why}: {end}"));
+                if uses.message {
+                    return wrong(why);
+                }
+                (None, Some(why))
+            }
         };
-        Ok(Result2 { ending: Ending { code: -1405, state: Some("22002".into()), message, ..Ending::default() }, ..Result2::default() })
+        // An error of SQLLIB, for which there is no offset of a parse error: `parse_offset` as for one of the database.
+        let ending = Ending { code: -1405, state: Some("22002".into()), message, message_not_known, rows_not_known: Some(rows), from_database: true, ..Ending::default() };
+        Ok(Result2 { ending, ..Result2::default() })
     }
 
     fn set_place(&mut self, p: &M::Place, value: &Value) -> Done<()> {
@@ -6047,8 +6068,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             ending.state = Some(r.new_state.clone());
             match &r.message {
                 MapMessage::Kept => {}
-                MapMessage::Cleared => ending.message = Some(String::new()),
-                MapMessage::Text(text) => ending.message = Some(text.clone()),
+                MapMessage::Cleared => (ending.message, ending.message_not_known) = (Some(String::new()), None),
+                MapMessage::Text(text) => (ending.message, ending.message_not_known) = (Some(text.clone()), None),
             }
         }
         Ok(())
@@ -6089,9 +6110,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// has it (its text went as it is, in ASCII; or 0, where the text which went starts as the statement does).
     ///
     /// The guides leave open, the point USQ076. Refused, SQLERRD(5) is not known after the statement, and the program
-    /// ends where it looks at it, also through the SQLCA as a whole (a compiled program, which cannot keep it apart,
-    /// ends at the statement if it looks at SQLERRD(5) or the SQLCA: `AreasUse::offset`). Accepted, the warning is
-    /// counted only where the program looks at them:
+    /// ends where it looks at it, also in a copy of the SQLCA as a whole (a compiled program, which cannot keep it apart,
+    /// ends at the statement if it looks at SQLERRD(5) itself: `AreasUse::offset`). Accepted, the warning is
+    /// counted only where the program looks at them, or uses the SQLCA as a whole:
     /// - the offset of the database in another text, as where host variables went as bind variables: the guide counts
     ///   in "the SQL statement", and the text which the precompiler gives Oracle is in no guide;
     /// - a statement which Oracle may not parse: "Statements parsed by Pro*COBOL, such as CONNECT, FETCH, and COMMIT"
@@ -6101,7 +6122,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     ///
     /// `unguaranteed` takes the offset which the database gave, and 0 where it gave none.
     fn parse_offset(&self, ending: &Ending, s: &Sql<M::Place>) -> Done<Offset> {
-        let reads = self.program.uses.offset;
+        let uses = self.program.uses;
+        let (reads, passes) = (uses.offset, uses.passes || uses.whole);
         let text = short(&s.text);
         let page = "Pro*COBOL Programmer's Guide 19, 8.3.3.4, p. 8-7";
         let first = words(&s.text).into_iter().next().unwrap_or_default();
@@ -6114,7 +6136,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 Err(defect) => wrong(format!("{place} ({defect})")),
                 Ok(Decision::Refuse(r)) => Ok(Offset::Unknown(r.with(&place))),
                 // Accepted where the program does not look at it: nothing to warn about.
-                Ok(_) if !reads => Ok(Offset::Set(value)),
+                Ok(_) if !reads && !passes => Ok(Offset::Set(value)),
                 Ok(d) => match d.noted() {
                     Ok(_) => Ok(Offset::Set(value)),
                     Err(r) => Ok(Offset::Unknown(r.with(&place))),
@@ -6183,12 +6205,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if let Some(p) = &area.code {
             self.set_place(p, &Value::Number(Decimal::new(ending.code as i128, 0)))?;
         }
-        // Only a program which looks at them ends: a mark ends other statements which can use any storage too.
         let cut_by_block = self.session.cut_by_block.clone().filter(|_| ending.code == 0);
+        let mut state_is_known = true;
         if let (Some(p), Some(why), None) = (&area.state, &cut_by_block, &ending.state) {
-            if uses.state {
-                self.oraca_not_known(&[p], true, why)?;
-            }
+            self.sqlca_not_known(p, uses.state, why)?;
+            state_is_known = false;
         } else if let Some(p) = &area.state {
             let state = match &ending.state {
                 Some(s) => Some(s.as_str()),
@@ -6205,7 +6226,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let text = format!("the program uses SQLSTATE, so the description of the input needs `sqlstate` with the SQLCODE {} for {}", ending.code, short(&s.text));
                     return wrong(text);
                 }
-                None => {}
+                None => {
+                    let text = short(&s.text);
+                    let why = match ending.from_database {
+                        true => format!("SQLSTATE after {text}, which ended with SQLCODE {}, for which the pages of OpenESQL give no SQLSTATE", ending.code),
+                        false => format!("the description of the input, which has no `sqlstate` with the SQLCODE {} for {text}", ending.code),
+                    };
+                    self.sqlca_not_known(p, false, &why)?;
+                    state_is_known = false;
+                }
             }
         }
         // [MF] With GEN-SQLCA the program's own SQLCODE and SQLSTATE get the values of those of the SQLCA after each
@@ -6215,7 +6244,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if let Some(p) = &area.own_code {
             self.set_place(p, &Value::Number(Decimal::new(ending.code as i128, 0)))?;
         }
-        if let (Some(from), Some(to)) = (&area.state, &area.own_state) {
+        // One which is not known stays as it is: a program which names it was refused above.
+        if let (Some(from), Some(to), true) = (&area.state, &area.own_state, state_is_known) {
             let bytes = self.m.bytes(from)?.to_vec();
             let into = self.m.bytes_mut(to)?;
             if into.len() != bytes.len() {
@@ -6225,10 +6255,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         let changes_rows = what.first().is_some_and(|w| ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&w.as_str()));
         let oracle_count = self.oracle_count(result, s);
-        if let Some(p) = area.count.as_ref().filter(|_| too_many_for_tables(s, ending)) {
+        if let (Some(p), Some(why)) = (&area.count, &ending.rows_not_known) {
+            self.sqlca_not_known(p, uses.count, why)?;
+        } else if let Some(p) = area.count.as_ref().filter(|_| too_many_for_tables(s, ending)) {
             let why = format!("SQLERRD(3) after SQL-02112 of SELECT INTO host tables, which the manuals do not tell: after an error it is \"undefined\", but for one \"during a table operation\" it has the rows processed before the row of the error, and they do not tell whether SQL-02112 is such an error, nor at which row (Pro*COBOL Programmer's Guide 23, 7-6, 8-9; Programmer's Guide to the Oracle Precompilers 1.8, chapter 8, \"SQLERRD\"): {}", short(&s.text));
             let why = refused_at(decide("USQ035", s), why);
-            self.oraca_not_known(&[p], uses.count, &why)?;
+            self.sqlca_not_known(p, uses.count, &why)?;
         } else if let (Some(p), Some(n)) = (&area.count, result.count) {
             let n = ending.rows.map_or(n as i128, |n| n as i128);
             self.set_place(p, &Value::Number(Decimal::new(n, 0)))?;
@@ -6242,7 +6274,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let text = format!("the program uses SQLERRD, so the description of the input needs `row-count` for {}", short(&s.text));
                     return wrong(text);
                 }
-                None => {}
+                None => {
+                    let why = format!("the description of the input, which has no `row-count` for {}", short(&s.text));
+                    self.sqlca_not_known(p, false, &why)?;
+                }
             }
         }
         match &result.total {
@@ -6270,13 +6305,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if let Some(p) = &area.offset {
             match self.parse_offset(ending, s)? {
                 Offset::Set(n) => self.set_place(p, &Value::Number(Decimal::new(n as i128, 0)))?,
-                // Ends the program where it looks at it, also through the SQLCA as a whole. A program which does not look at it
-                // can leave it as it is: marked, other statements which can use any storage (OPEN of a file) would end.
-                Offset::Unknown(why) if uses.offset => self.oraca_not_known(&[p], uses.offset, &why)?,
-                Offset::Unknown(_) => {}
+                Offset::Unknown(why) => self.sqlca_not_known(p, uses.offset, &why)?,
             }
         }
-        if let Some((length_place, text)) = &area.message {
+        if let (Some((length_place, text)), Some(why)) = (&area.message, &ending.message_not_known) {
+            self.sqlca_not_known(length_place, uses.message, why)?;
+            self.sqlca_not_known(text, uses.message, why)?;
+        } else if let Some((length_place, text)) = &area.message {
             let message = ending.message.as_deref().unwrap_or_default();
             // Its size only: what is in it may not be known, and is replaced.
             let size = self.m.size(text)?;
@@ -6307,9 +6342,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return wrong(format!("`sqlwarn` in the description of the input is for Pro*COBOL and OpenESQL, whose flags it sets: {}", short(&s.text)));
         }
         if let (Some(p), Some(why)) = (&area.warnings, &cut_by_block) {
-            if uses.warnings {
-                self.oraca_not_known(&[p], true, why)?;
-            }
+            self.sqlca_not_known(p, uses.warnings, why)?;
         } else if let Some(p) = &area.warnings {
             let size = self.m.size(p)?;
             let mut flags = vec![b' '; 8];

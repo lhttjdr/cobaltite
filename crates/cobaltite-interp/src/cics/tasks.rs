@@ -18,6 +18,12 @@ impl Machine<'_> {
         self.ends_web()?;
         self.no_open_report("the end of the task")?;
         self.cspg_after_task()?;
+        // What is copied for the next task is only its bytes.
+        if self.cics.state.starts.is_pending() {
+            for (name, range) in self.cics.state.areas.kept() {
+                self.check_known_at(&range, &name)?;
+            }
+        }
         let Some(s) = self.next_started() else { return Ok(None) };
         let program = s.program;
         // All that the task had is gone.

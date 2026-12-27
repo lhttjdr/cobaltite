@@ -46,6 +46,7 @@ pub mod picture;
 pub mod pro_cobol;
 pub mod prototypes;
 mod resolve;
+pub mod sqlca;
 pub mod storage;
 pub mod water;
 mod syntax;
@@ -912,6 +913,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
         pro_cobol::warn_of_mixed_values(&mut model);
     }
     uses::analyze(&mut model, options);
+    sqlca::warn_of_copies(&mut model, options.hirdb);
     for id in 0..model.programs.len() {
         calls::check_data_lengths(&mut model, id);
     }

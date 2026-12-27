@@ -455,9 +455,6 @@ impl<'a> Translator<'a> {
                 format!("Cobol.Objects.sendToSuper({}.this.handle, {}.KIND, {sent})", self.world.classes[unit], self.world.classes[class])
             }
         };
-        let found = self.method.names.add("found");
-        self.method.line(format!("Object {found} = {send};"));
-
         let copies = self.operations(s).into_iter().filter_map(|o| match o {
             ir::Operation::Move { from, to } => Some((&to[0], from)),
             _ => None,
@@ -471,6 +468,10 @@ impl<'a> Translator<'a> {
             _ => None,
         };
         let call = Call { copies: copies.collect(), addresses: addresses.collect(), arguments, returning };
+        self.check_known_for_invoke(s, &call)?;
+        let found = self.method.names.add("found");
+        self.method.line(format!("Object {found} = {send};"));
+
         let alone = Call { copies: Vec::new(), addresses: Vec::new(), arguments: &[], returning: None };
         // The methods which can have the name, and "doesNotUnderstand", which gets no arguments.
         let world = self.world;

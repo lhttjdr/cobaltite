@@ -3585,6 +3585,52 @@ final class Cobol {
         unknown.add(new Unknown(all, from, to, why, name));
     }
 
+    /**
+     * The marks of the characters of an area which are not known, while a MOVE or a CALL copies them: the interpreter
+     * moves them on with the characters, and ends the program only where something looks at them.
+     */
+    static final class NotKnown {
+        private final Area from;
+        private final List<Unknown> marks = new ArrayList<>();
+
+        private NotKnown(Area from) {
+            this.from = from;
+        }
+
+        /** `area` got the characters, from its start and as many as it has room for. */
+        void to(Area area) {
+            int at = area.offset();
+            for (Unknown u : marks) {
+                int end = Math.min(u.to, area.size);
+                if (u.from < end) {
+                    unknown.add(new Unknown(area.root(), at + u.from, at + end, u.why, u.name));
+                }
+            }
+        }
+
+        /** The characters were read: those which are not known are so again. */
+        void back() {
+            to(from);
+        }
+    }
+
+    /** Takes the marks of `area` away, so that its characters can be read. */
+    static NotKnown takeNotKnown(Area area) {
+        NotKnown out = new NotKnown(area);
+        int at = area.offset();
+        int end = at + area.size;
+        char[] all = area.root();
+        for (Unknown u : unknown) {
+            if (u.all == all && u.from < end && at < u.to) {
+                out.marks.add(new Unknown(null, Math.max(u.from, at) - at, Math.min(u.to, end) - at, u.why, u.name));
+            }
+        }
+        if (!out.marks.isEmpty()) {
+            unknownKnows(all, at, end);
+        }
+        return out;
+    }
+
     /** The parts of `area` which are not known, each as {from, to} from its start. */
     static List<int[]> unknownRanges(Area area) {
         int base = area.offset();
@@ -3691,27 +3737,6 @@ final class Cobol {
     private static final char UNKNOWN_LAST = '\uF8FF';
     private static final java.util.Map<String, Character> UNKNOWN_CHARS = new java.util.HashMap<>();
     private static final java.util.Map<Character, String> UNKNOWN_REASONS = new java.util.HashMap<>();
-
-    /** The storages which got such characters. */
-    private static final java.util.Set<char[]> UNKNOWN_IN = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-
-    /**
-     * Why something in storage is not known, or null if all of it is: for a statement which the interpreter ends while
-     * anything is not known. A copy which a MOVE put into an item outside of an area is not found.
-     */
-    static String anyUnknown() {
-        for (Unknown u : unknown) {
-            return u.why;
-        }
-        for (char[] all : UNKNOWN_IN) {
-            for (char c : all) {
-                if (isUnknown(c)) {
-                    return UNKNOWN_REASONS.get(c);
-                }
-            }
-        }
-        return null;
-    }
 
     static char unknownChar(String why) {
         Character c = UNKNOWN_CHARS.get(why);
@@ -4211,9 +4236,6 @@ final class Cobol {
             }
             pad(text, size).getChars(0, size, storage(a).all, at);
             defines(a.all, at, at + size);
-            if (!UNKNOWN_CHARS.isEmpty() && unknownReasonOf(text) != null) {
-                UNKNOWN_IN.add(a.all);
-            }
         }
     }
 

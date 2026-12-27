@@ -3,7 +3,7 @@
 
 use std::io::Write;
 
-use cobaltite_ir::{Expression, InProgram, Operand, Operation, Place};
+use cobaltite_ir::{unknown, Expression, InProgram, Operand, Operation, Place};
 use cobaltite_runtime::screen::{Key, Terminal};
 use cobaltite_runtime::{Decimal, Figurative};
 
@@ -56,20 +56,35 @@ impl<'m> Executes for Machine<'m> {
     }
 
     fn bytes(&self, i: &Place) -> Result1<Vec<u8>> {
-        Ok(self.memory[self.range(i)?].to_vec())
+        Ok(self.memory[self.known_range_at(i, &[])?].to_vec())
+    }
+
+    fn length_of(&self, i: &Place) -> Result1<usize> {
+        Ok(self.range(i)?.len())
     }
 
     fn put_bytes(&mut self, i: &Place, bytes: &[u8]) -> Result1<()> {
         let range = self.range(i)?;
+        self.defines(&range);
+        self.memory[range].copy_from_slice(bytes);
+        Ok(())
+    }
+
+    fn put_first(&mut self, i: &Place, bytes: &[u8]) -> Result1<()> {
+        let start = self.range(i)?.start;
+        let range = start..start + bytes.len();
+        self.defines(&range);
         self.memory[range].copy_from_slice(bytes);
         Ok(())
     }
 
     fn number_in(&self, i: &Place) -> Result1<Decimal> {
+        self.check_known(&unknown::place_uses(i))?;
         Machine::number(self, i)
     }
 
     fn number(&self, n: &Expression) -> Result1<Decimal> {
+        self.check_known(&unknown::expression_uses(n))?;
         self.evaluate(n)
     }
 
@@ -86,6 +101,7 @@ impl<'m> Executes for Machine<'m> {
     }
 
     fn characters(&self, t: &Operand, length: usize) -> Result1<Vec<u8>> {
+        self.check_known(&unknown::operand_uses(t))?;
         Machine::characters(self, t, length)
     }
 

@@ -359,14 +359,23 @@ pub fn call_forgotten(end: &End) -> Vec<&Place> {
 ///   LENGTH as a target) are received.
 /// - EXEC DLI: the I/O area of a segment of ISRT, REPL, DLET and LOAD (FROM), as many bytes as the
 ///   segment has, the KEYS of a segment, FROM of LOG (by its LENGTH) and the areas of CHKP and
-///   SYMCHKP; the values of WHERE are names. INTO and KEYFEEDBACK of the GET commands and of
-///   RETRIEVE, and the areas of XRST, are received ("EXEC DLI commands" of IMS Application
-///   Programming APIs).
+///   SYMCHKP, and the first bytes of ID of XRST; the values of WHERE are names. INTO and
+///   KEYFEEDBACK of the GET commands and of RETRIEVE are received ("EXEC DLI commands" of IMS
+///   Application Programming APIs).
 pub fn end_sent(end: &End) -> Vec<Cow<'_, Place>> {
+    match end {
+        End::Cics { command, .. } if matches!(command.command, CicsCommand::Link | CicsCommand::Xctl) => Vec::new(),
+        _ => command_uses(end).into_iter().map(Cow::Borrowed).collect(),
+    }
+}
+
+/// What an EXEC CICS or EXEC DLI uses to find its storage, and its names and numbers, but not the
+/// storage which it sends or receives.
+pub(crate) fn command_uses(end: &End) -> Vec<&Place> {
     use cobaltite_runtime::cics::Value as C;
     let mut out: Vec<&Place> = Vec::new();
     match end {
-        End::Cics { command, .. } if !matches!(command.command, CicsCommand::Link | CicsCommand::Xctl) => {
+        End::Cics { command, .. } => {
             for (_, value) in &command.options {
                 match value {
                     C::Name(n, _) => operand(n, &mut out),
@@ -401,7 +410,7 @@ pub fn end_sent(end: &End) -> Vec<Cow<'_, Place>> {
         }
         _ => {}
     }
-    out.into_iter().map(Cow::Borrowed).collect()
+    out
 }
 
 fn dli_value<'a>(v: &'a cobaltite_runtime::dli::Value<crate::cics::InProgram>, out: &mut Vec<&'a Place>) {

@@ -274,6 +274,10 @@ pub struct Ending {
     /// Which of the flags SQLWARN2, SQLWARN3 and SQLWARN4 of the SQLCA of Pro*COBOL are set, by
     /// their numbers (Pro*COBOL Programmer's Guide 10.2, 8-8, 8-9). SQLWARN0 is set with any.
     pub warnings: Vec<u8>,
+    /// Why SQLERRD(3), or the text of SQLERRMC, is not known after it, where the program only moves or passes the
+    /// SQLCA as a whole: they are marked so (`Executing::tell`). A program which looks at them itself was refused.
+    pub rows_not_known: Option<String>,
+    pub message_not_known: Option<String>,
 }
 
 /// A record of an error map of OpenESQL: `{SC-ret-val|0},{SS-ret-val|0},[msg-substr],SC-repl-val,SS-repl-val,[msg-substr-repl-val]`

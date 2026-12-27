@@ -310,6 +310,7 @@ impl<'a> Translator<'a> {
             Operation::Move { from, to } => {
                 let mut sources = Vec::new();
                 operand(from, &mut sources);
+                let taken = self.take_not_known_for(from, to)?;
                 for (i, t) in to.iter().enumerate() {
                     // COBOL takes what is moved only once.
                     let is_itself = matches!(from, Operand::Item(p) if t.item == p.item && self.path(p)? == self.path(t)?);
@@ -322,6 +323,9 @@ impl<'a> Translator<'a> {
                     }
                     let code = self.moved(from, t)?;
                     self.method.line(code + ";");
+                }
+                if let Some(taken) = taken {
+                    self.give_not_known(&taken, to)?;
                 }
             }
             Operation::Compute { value, stores, checked: false, unchecked, .. } => self.undefined_by(*unchecked, |t| t.compute(value, stores))?,

@@ -21,6 +21,7 @@ impl Machine<'_> {
                 let source = Source::Literal(Decimal::new(count as i128, 0), 1);
                 // [MF] COMP without a value (HRCDRHCDIR1Z).
                 self.comp_fits(to, &range, source)?;
+                self.defines(&range);
                 move_to(&to.kind, &mut self.memory[range], source)?;
                 true
             }
@@ -150,6 +151,7 @@ impl Machine<'_> {
 
     fn put_outside(&mut self, to: &Place, text: &[u8]) -> Result1<()> {
         let range = self.range(to)?;
+        self.defines(&range);
         self.put_converted(to, range, text)
     }
 }

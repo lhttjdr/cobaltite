@@ -519,7 +519,7 @@ fn is_assignment(node: &Rc<Tree>) -> bool {
 
 /// The nodes from the kind of statement, such as `moveStatement`, down to a
 /// node in it. Empty outside of statements.
-fn path(node: &Rc<Tree>) -> Vec<Rc<Tree>> {
+pub(crate) fn path(node: &Rc<Tree>) -> Vec<Rc<Tree>> {
     let mut out = vec![node.clone()];
     while let Some(parent) = out[out.len() - 1].parent() {
         if parent.is_node_named("statement") {
@@ -600,7 +600,7 @@ fn is_number(item: &DataItem) -> bool {
 }
 
 /// The nodes of which only the value counts.
-const VALUES: [&str; 10] = [
+pub(crate) const VALUES: [&str; 10] = [
     "subscript",
     "referenceModifier",
     "function",
@@ -614,7 +614,7 @@ const VALUES: [&str; 10] = [
 ];
 
 /// How the statement it is in uses a name.
-fn access(node: &Rc<Tree>) -> Access {
+pub(crate) fn access(node: &Rc<Tree>) -> Access {
     use Access::*;
     let path = path(node);
     let names: Vec<&str> = path.iter().map(|n| n.name().unwrap_or_default()).collect();

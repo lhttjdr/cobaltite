@@ -346,7 +346,9 @@ impl<'a> Translator<'a> {
     pub fn based_part(&mut self, p: &Place) -> Result<Option<String>> {
         let Some(item) = p.item.filter(|_| p.part.is_some() && p.cut.is_none() && p.slides.is_none()) else { return Ok(None) };
         let is_number = crate::data::number_of_item(self.program, item).is_some() || crate::places::number_of(p).is_some();
-        if is_number || !self.based_records().contains(&self.record_of(item)) {
+        // An SQLCA, or a copy of it, can have characters which are not known outside of the part (`unknown.rs`).
+        let is_sqlca = || self.is_viewed(item) && self.can_carry(p) && self.program.items[item].layout.is_some() && self.world.has_sqlca(self.id, p);
+        if is_number || !(self.based_records().contains(&self.record_of(item)) || is_sqlca()) {
             return Ok(None);
         }
         self.area_of(item, p).map(Some)

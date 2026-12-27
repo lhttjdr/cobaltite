@@ -59,8 +59,18 @@ pub trait Executes {
     fn item<'a>(&'a self, i: &'a Item<Self>) -> ItemOf<'a>;
     /// The bytes which an item has.
     fn bytes(&self, i: &Item<Self>) -> Done<Vec<u8>>;
+    /// How many bytes it has, without a look at them.
+    fn length_of(&self, i: &Item<Self>) -> Done<usize> {
+        Ok(self.bytes(i)?.len())
+    }
     /// Puts as many bytes into an item as it has.
     fn put_bytes(&mut self, i: &Item<Self>, bytes: &[u8]) -> Done<()>;
+    /// Puts bytes at the start of an item: what is after them stays.
+    fn put_first(&mut self, i: &Item<Self>, bytes: &[u8]) -> Done<()> {
+        let mut all = self.bytes(i)?;
+        all[..bytes.len()].copy_from_slice(bytes);
+        self.put_bytes(i, &all)
+    }
     /// The value of an item which is a number.
     fn number_in(&self, i: &Item<Self>) -> Done<Decimal>;
     fn number(&self, n: &Number<Self>) -> Done<Decimal>;
@@ -335,8 +345,8 @@ pub trait Screens: Executes {
         let mut has_bell = false;
         for (p, &at) in form.fields.pieces.iter().zip(&places) {
             let What::Field(input) = &p.what else { continue };
-            let bytes = self.bytes(&input.place)?;
-            if at + bytes.len() > screen.size() {
+            let length = self.length_of(&input.place)?;
+            if at + length > screen.size() {
                 return Err(Problem::Text(format!("{} has no room on the screen", self.item(&input.place).name)));
             }
             // As with the clauses, BELL, BLANK and ERASE do nothing here.
@@ -344,7 +354,7 @@ pub trait Screens: Executes {
             let look = self.controlled(p)?;
             let paint = self.paint(&look.colours, &screen, matches!(p.spot, Spot::Grid { .. }))?;
             // MS without UPDATE: only fields of characters, see the IR.
-            let bytes = if look.field.starts_empty { vec![b' '; bytes.len()] } else { bytes };
+            let bytes = if look.field.starts_empty { vec![b' '; length] } else { self.bytes(&input.place)? };
             fields.push(Field::new(at, self.item(&input.place).kind, &bytes, look.field, paint, form.comma_is_point).in_encoding(source_characters(self.screen_encoding())));
             inputs.push(input);
         }
@@ -441,10 +451,9 @@ pub trait Screens: Executes {
         }
         self.set_failed(matches!(ended, Ended::Function(_)));
         if let Some(status) = &form.status {
-            let mut target = self.bytes(status)?;
             // The last byte is only defined for Enter.
             match ended {
-                Ended::Enter => target.copy_from_slice(&[b'0', b'0', 13]),
+                Ended::Enter => self.put_bytes(status, &[b'0', b'0', 13])?,
                 // The second byte is "PIC 9 DISPLAY" 1 by the Language Reference (HRLHLHPDF205 of
                 // Visual COBOL 11.0, lrpdf2 of Server Express 2.0), the number 1 in a PIC 9(2) COMP-X
                 // by the book of Adis (BKCICIADISS031, 032).
@@ -453,9 +462,8 @@ pub trait Screens: Executes {
                     let decision = registry().decide("USC041", &self.on_screen().levels.policy());
                     return Err(Problem::Text(unsettled(decision, &format!("not supported: CRT STATUS after the ACCEPT ended by going on from its last field, {why}"))));
                 }
-                Ended::Function(n) => target[..2].copy_from_slice(&[b'1', n]),
+                Ended::Function(n) => self.put_first(status, &[b'1', n])?,
             }
-            self.put_bytes(status, &target)?;
         }
         Ok(())
     }

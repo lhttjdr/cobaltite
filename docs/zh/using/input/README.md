@@ -359,6 +359,8 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 
 对它的其他任何使用都会以指出该参数的错误结束程序：比较、算术、DISPLAY、对国家字符或数字做上述操作、未知的分隔符、POINTER 或模式、其他函数、对不在本次运行中的程序的调用，或文件语句。它可以放入动态 SQL 语句的文本中，该语句此时只部分已知（见下文）。编译后的程序没有它。
 
+针对程序之外的语句，只有在它读取的数据项含有未知部分时才结束程序：屏幕的 DISPLAY 和 ACCEPT、EXEC CICS、EXEC DLI、INVOKE，以及用于 JSON、XML 和消息的语句。它放入数据项的内容是已知的。Java 对 INVOKE、JSON 和 XML 的处理相同，其余语句它不翻译。关于 INVOKE，以及一个 CICS 任务留给下一个任务的内容，见[整个 SQLCA](sql.md#整个-sqlca)。
+
 如果程序在 `USING` 之后有 `COMMAREA`，它也以同样方式描述。对于带 `EXEC CICS` 的程序，它改为写在 `cics.commarea` 中。
 
 ## CICS

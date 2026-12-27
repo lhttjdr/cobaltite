@@ -129,12 +129,13 @@ impl<'a> Executes for Machine<'a> {
 
     /// Exactly the bytes sent, which can go on past the item (FROM without SEGLENGTH).
     fn sent(&self, a: &Argument, r: Range<usize>) -> Result1<()> {
-        self.undefined.check(r, &a.place.name).map_err(Problem::Text)
+        self.undefined.check(r.clone(), &a.place.name).map_err(Problem::Text)?;
+        self.check_known_at(&r, &a.place.name)
     }
 
-    /// What DL/I puts there is not undefined any more, and only that (`undefined::end_forgotten`).
+    /// What DL/I puts there is known and not undefined any more, and only that (`undefined::end_forgotten`).
     fn bytes_mut(&mut self, r: Range<usize>) -> &mut [u8] {
-        self.undefined.defines(r.clone());
+        self.defines(&r);
         &mut self.memory[r]
     }
 

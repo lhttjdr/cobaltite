@@ -41,8 +41,8 @@ sqlstate = "40001"
 
 有 `rows` 时，若没有 `sqlcode` 则为 0。一行为每个宿主变量给出一个值，对结构则为其中每个数据项给出一个值。表在每个出现中得到一行。`{ null = true }` 需要指示变量，并使该变量保持原值。还可以有以下内容：
 
-- `sqlstate`：没有它时，对 0 和“未找到”分别为 `00000` 或 `02000`。对任何其他 `SQLCODE`，如果没有它而某个程序使用了 `SQLSTATE`，就是错误。
-- `row-count`：用于 `SQLERRD(3)`，规则相同，在 `INSERT`、`UPDATE`、`DELETE` 和 `MERGE` 之后。
+- `sqlstate`：没有它时，对 0 和“未找到”分别为 `00000` 或 `02000`。对任何其他 `SQLCODE`，如果没有它而某个程序使用了 `SQLSTATE`，就是错误。其存储区的任何名称都算：它下面的条件名（88 层）或数据项、包含它的组、重定义它的项。只给它赋值（如 `INITIALIZE SQLCA`）、或只整体移动或传递 SQLCA 的程序不需要它：见[整个 SQLCA](#整个-sqlca)。
+- `row-count`：用于 `SQLERRD(3)`，规则相同，其存储区的任何名称都算，在 `INSERT`、`UPDATE`、`DELETE` 和 `MERGE` 之后。
 - `rowid`：Pro*COBOL 中该语句最后插入、更新或选取的行的 ROWID，由 `CALL "SQLROWIDGET"` 给出（G 10.2, 4-27）。
 - `parse-offset`：Pro*COBOL 中出错语句的解析错误偏移，用于 `SQLERRD(5)`；第一个字符为 0（G 19, 8.3.3.4, p. 8-7）。出错后没有它、而某个程序查看 `SQLERRD(5)` 时是错误；对没有出错的语句只能为 0。
 - `message`：用于 `SQLERRM`，没有它时为空。
@@ -81,6 +81,46 @@ Pro\*COBOL 的 `FETCH` 没有 `INTO` 或 `USING` 时，无论游标有没有行�
 - 在有自己条目的 `FETCH` 之后。
 
 带表的 `SELECT ... INTO` 在行数少于出现次数时需要 `sqlcode`，因为文档没有说明这种情况。带表的 `INSERT`、`UPDATE`、`DELETE` 和 `EXECUTE` 是一次执行，行数取最短的表，或按 `FOR :N INSERT`、`FOR :N ROWS`（Db2）或 `BY :N ROWS`（HiRDB 的 `EXECUTE`）所述。对 `INSERT ... VALUES`，如果其条目没有 `row-count`，则 `row-count` 就是该数字。`statement` 可以省略语句前的 `FOR :N`。
+
+## 整个 SQLCA
+
+整体移动 SQLCA（`MOVE SQLCA TO SAVED`）或把它传给另一个程序（`CALL "ERR" USING SQLCA`）的程序会继续执行，即使某条语句之后其中有字段的值未知。只有在查看该字段的地方才停止。
+
+- 在 run 和 Java 中，该字段的字节带有标记，副本和得到 SQLCA 的程序中也一样。查看它们会结束程序："S-ROWS is used, but what is in it is not known, as it comes from ..."。
+- 编译后的程序无法标记字节。它继续执行，该字段保持语句之前的内容。
+- 以存储区的任何名称使用该字段，以及以其他方式使用 SQLCA（如 `DISPLAY SQLCA` 或 `IF SQLCA = ...`），都算查看。`INITIALIZE SQLCA` 和 `LENGTH OF SQLCA` 不算。
+- 程序自己在任何地方查看该字段时，在该 SQL 语句处就停止，不会走到复制。
+- 屏幕的 DISPLAY 和 ACCEPT、EXEC CICS、EXEC DLI、INVOKE，以及用于 JSON、XML 和消息的语句，只有在它们读取的数据项含有带标记的字节时才结束程序，如 `EXEC CICS RETURN ... COMMAREA(SQLCA)`。使用其他数据项时继续执行。Java 对 INVOKE、JSON 和 XML 的处理相同；其余语句它不翻译。
+- LINK 和 XCTL 把 COMMAREA 的标记交给它们启动的程序。对于 INVOKE，每个实参都必须已知，方法只写入的实参也一样：请先给它赋值。
+- CICS 任务以 RETURN 或 GOBACK 结束时，如果还有待启动的 START，则 CWA 和用 LOAD 加 HOLD 装入的内容不能含有带标记的字节，因为下一个任务会得到它们的副本，即使它从不查看。运行以 "the CWA is used, but what is in it is not known, as it comes from ..." 或 "what LOAD loaded of TABLE1 is used, ..." 结束。请在任务结束前给那里的字段赋值，如 `MOVE 0 TO CWA-ROWS`。
+- 从调用方得到 SQLCA（`PROCEDURE DIVISION USING SQLCA`）并执行 SQL 的程序也会给该字段加标记。调用方在查看该字段的地方停止，即使用的是它自己的名称。
+
+以下字段的值可能未知：
+
+| SQL | 字段 | 在什么之后 |
+| --- | --- | --- |
+| 全部 | `SQLSTATE` | 出错，而描述中的应答没有 `sqlstate` |
+| 全部 | `SQLERRD(3)` | `INSERT`、`UPDATE`、`DELETE` 或 `MERGE`，而应答没有 `row-count` |
+| Pro*COBOL | `SQLERRD(3)` | 没有指示变量的 NULL，即 ORA-01405（`USQ032`），以及宿主表的 SQL-02112（`USQ035`） |
+| Pro*COBOL | `SQLERRMC`、`SQLERRML` | 手册没有给出文本的那些版本的 ORA-01405（`USQ017`） |
+| Pro*COBOL | `SQLERRD(5)` | `USQ076` 的各种情况 |
+| Pro*COBOL | `SQLSTATE`、`SQLWARN` | [块给出更长的文本](#块给出的文本) |
+| 经 ODBC 的 OpenESQL | `SQLSTATE` | OpenESQL 自身的错误，如 -19701（hqm1742952528237） |
+| 经 ODBC 的 OpenESQL | `SQLERRMC`、`SQLERRML` | -19701 和 -19702（`USQ059`），以及值被截断（`USQ083`） |
+
+**哪些程序受影响。** `check`、`run`、`compile` 和 `java` 对每个这样的程序给出一次警告，位置是第一个移动或 CALL："the SQLCA goes as a whole to a copy or to another program. ..."。其 ID 为 `check.sql.sqlca-not-filled`（[json.md](../json.md#id)）。它针对含有 `SQLCODE` 且名为 `SQLCA`、或还含有 SQLCA 其他字段的组，不针对程序自己的只含 `SQLCODE` 的记录。警告说明处理办法，并写明上面的字段，以及从不填写的字段；副本中的后者是程序自己放入的内容：
+
+| SQL | 不填写的字段 | 出处 |
+| --- | --- | --- |
+| Pro*COBOL | `SQLERRD(1)`、`(2)`、`(4)`、`(6)`，保留给将来使用 | Programmer's Guide 19 与 23，8.3.4.5，p. 8-9 |
+| OpenESQL | `SQLERRD(1)`、`(2)`、`(4)`、`(5)`、`(6)`；前两个是服务器错误的编号和严重程度 | Visual COBOL 11.0 的 HRDBRHESQL15，12.0 的 iaf1742952518103 |
+| Db2 | `SQLERRD(1)`、`(4)`、`(5)`、`(6)`，以及 `(2)`（给出静态游标行数的 `FETCH` 之后除外） | Db2 12 for z/OS SQL Reference，SC27-8859-02，Table 236，p. 2423 |
+
+HiRDB 还没有这个警告，因为 Cobaltite 在那里不填写哪些字段尚未与其手册对照。
+
+**处理办法。** 如果只向副本查询 `SQLCODE` 和总是已知的内容，则无需处理。否则在描述的应答中给出 `sqlstate`、`row-count` 和 `parse-offset`，并为每个可能得到 NULL 的宿主变量加上指示变量。
+
+测试：`the_sqlca_as_a_whole_goes_on_until_a_look_8_9`、`the_sqlca_of_the_program_which_calls_8_9`、`the_sqlca_as_a_whole_after_an_own_error_of_open_esql_hqm1742952528237`、`the_sqlca_of_gen_sqlca_as_a_whole_guid_f3afccf2`、`the_sqlca_as_a_whole_warns_of_fields_not_filled_8_3_4_5`、`fields_of_the_sqlca_by_other_names_of_their_storage`、`json_and_xml_after_sqlerrd5_not_known_8_3_3_4_usq076`、`invoke_after_sqlerrd5_not_known_8_3_3_4_usq076`（`crates/cobaltite-interp/tests/sql/cases.rs`）、`screens_after_sqlerrd5_not_known_8_3_3_4_usq076`、`exec_cics_after_sqlerrd5_not_known_8_3_3_4_usq076`、`exec_dli_after_sqlerrd5_not_known_8_3_3_4_usq076`、`copy_of_an_object_after_sqlerrd5_not_known_8_3_3_4_usq076`（`crates/cobaltite-interp/tests/sql.rs`）、`the_sqlca_as_a_whole_goes_on_in_a_compiled_program_8_9_hqm1742952528237`（`apps/cobaltite-cli/tests/compile.rs`）、`a_copy_of_the_sqlca_is_a_warning_of_each_command_8_3_4_5`（`apps/cobaltite-cli/tests/json.rs`）。
 
 ## Pro*COBOL 的关键字用作名字
 
@@ -298,15 +338,18 @@ PL/SQL 块或 CALL 给 VARCHAR 或 `PICX=VARCHAR2` 的 `PIC X` 的文本比它�
 
 `NAME` 为 `abcde`，`I` 为 6，SQLCODE 为 0。
 
-**哪些程序需要处理。** 对列的截断，SQLWARN 和 SQLSTATE 01004 会报告；对这种截断，没有手册说明是否报告。在这样的块之后查看它们的程序会在该处停止，消息中写明宿主变量：
+**哪些程序需要处理。** 对列的截断，SQLWARN 和 SQLSTATE 01004 会报告；对这种截断，没有手册说明是否报告。在这样的块之后查看它们的程序会停止，消息中写明宿主变量：
 
 - 消息为："a block or CALL which gave :NAME a longer text than it holds: … tells that it is cut with no exception and that the indicator gets its length, but not whether SQLWARN and SQLSTATE 01004 tell it"。
+- run 和 Java 在查看它们的位置停止。编译后的程序只要在任何位置写有其中之一，就在块本身停止，即使那条语句从不执行。
+- 用其存储的任何名字查看都算：SQLWARN0 至 SQLWARN7，SQLSTATE 或 SQLWARN 之下的数据项或条件名（88 层），以及用 REDEFINES 重定义它们的数据项。只移动或传递[整个 SQLCA](#整个-sqlca) 的程序会继续执行，编译后也一样。
+- 这种停止没有代码，因此 `--unspecified` 不改变它。
 - 涉及的程序：读取 SQLWARN 或 SQLSTATE，使用带动作的 WHENEVER SQLWARNING，或让 ORACA 在警告时保存语句文本（ORASTXTF 为 2）。
 - 处理办法：改为读取指示变量（截断后大于 0），或把宿主变量定义得足够长。下一条 SQL 语句会重新设置 SQLWARN 和 SQLSTATE。
 
 **PL/SQL 补了空格的 CHAR。** 宿主变量有指示变量时，8191 个字符以上、放得下的部分之后只有空格的文本予以拒绝，因为长度会是 Cobaltite 绑定的长度。请去掉指示变量，或把所需长度的 CHAR 变量赋给宿主变量。
 
-测试：`crates/cobaltite-interp/tests/sql/cases.rs` 的 `blocks_which_give_back_a_text_too_long`（run 和 Java），`apps/cobaltite-cli/tests/oracle` 的 `textblock.cbl`（数据库、解释器和答案），`tests/oracle-refused` 的 `text-block-warned`。
+测试：`crates/cobaltite-interp/tests/sql/cases.rs` 的 `blocks_which_give_back_a_text_too_long`（run 和 Java），`apps/cobaltite-cli/tests/compile.rs` 的 `a_text_cut_by_a_block_stops_a_compiled_program_which_looks_at_sqlwarn_6_1_3_2`，`apps/cobaltite-cli/tests/oracle` 的 `textblock.cbl`（数据库、解释器和答案），`tests/oracle-refused` 的 `text-block-warned`。
 
 ## Pro*COBOL 的伪类型
 
@@ -591,7 +634,7 @@ INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），
 | `EXEC ORACLE OPTION` | 只说明预编译器如何工作的，忽略；改变程序行为的，在任何部中都拒绝该程序（[选项](procobol-options.md#procobol-的选项)） | G 14-5 至 14-7 | `oracle_options`、`options_of_pro_cobol_in_strict_mode` |
 | 单独成行的 `EXEC ORACLE DEFINE`、`IFDEF`、`IFNDEF`、`ELSE`、`ENDIF` | 是指令。Pro\*COBOL 可能自己定义的 CMS、MVS、UNIX 和 VMS，除非由 `--define` 定义，否则拒绝该程序；其他符号视为未定义，并给出提示。除这四个以外，Pro\*COBOL 自己定义哪些符号不得而知 | G 2-18 | `conditional_precompilation` |
 | `PIC X(n) VARYING` | 是 VARCHAR，作为动态语句的文本也一样 | | `varying_of_pro_cobol` |
-| 没有指示变量的 NULL | SQLCODE -1405、SQLSTATE 22002，不再放入行；SQLERRMC 见[选项](procobol-options.md#procobol-的选项) | G 14-30、7-4、7-7、8-9 | `null_without_indicator`、`defaults_of_pro_cobol` |
+| 没有指示变量的 NULL | SQLCODE -1405、SQLSTATE 22002，不再放入行；SQLERRD(3) 的值未知（`USQ032`），查看它的程序会停止，只移动或传递[整个 SQLCA](#整个-sqlca) 的程序不会；SQLERRMC 见[选项](procobol-options.md#procobol-的选项) | G 14-30、7-4、7-7、8-9 | `null_without_indicator`、`defaults_of_pro_cobol` |
 | `ROLLBACK TO sp`（带或不带 SAVEPOINT）；`ROLLBACK FORCE` | 不结束任何游标 | G E-56、E-57 | `defaults_of_pro_cobol`、`rollback_force_of_pro_cobol` |
 | `COMMIT`、`ROLLBACK` | CLOSE_ON_COMMIT=NO 时只结束 FOR UPDATE 的游标，以及源代码中任何地方用于 CURRENT OF 的游标；为 YES 时结束所有不带 WITH HOLD 的游标。此后对 FOR UPDATE 的游标 FETCH 需要答案，因为由数据库给出 Fetch out of Sequence 错误（G 3-16）；其他游标的 FETCH 属于 `USQ077`，任何已结束游标的 CLOSE 都有定论（见下）。从 11.2 起，除非 CWH_SQL99=NO，ROLLBACK 也结束 WITH HOLD 的游标。MODE=ANSI14 或 ISO14 且未指定 CLOSE_ON_COMMIT 时，其他游标是否结束，页面互相矛盾：这样的游标的下一条 OPEN、FETCH 或 CLOSE 属于 `USQ080`，默认拒绝 | G 3-11、3-12、5-11、14-11；11.2，What's New xxvii；26，E.14；26，3.6、3.7 与 Table 14-1、14.8.6 相对 | `defaults_of_pro_cobol`、`cursors_after_commit`、`cwh_sql99_rollback_closes_held_cursor`、`cursor_after_commit_with_mode_ansi14_usq080` |
 | `COMMIT ... RELEASE`、`ROLLBACK ... RELEASE`，然后 `CONNECT` | 释放该运行时上下文中该数据库（AT）上打开的游标和在其上准备的语句。在再次 OPEN 或 PREPARE 之前，这样的游标的 FETCH 和 CLOSE、这样的语句的 EXECUTE 和 DESCRIBE，以及为它声明的游标的 OPEN，在发送之前就被拒绝，在所有级别下都是如此，使用答案时与使用数据库时相同：没有页面说明它们的结果。CONNECT 之前它们属于 `USQ067` | G 3-11、3-12、9-10 | `cursors_and_statements_after_release_3_11_9_10` |
@@ -602,7 +645,7 @@ INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），
 | 行的结束 | `--sql oracle` 时 SQLCODE 为 +1403，或按 END_OF_FETCH；描述写了 `not-found` 时以描述为准 | G 14-14 | `defaults_of_pro_cobol` |
 | `SQLERRD(3)` | SELECT INTO 后为 1 或 0；FETCH 后为累计数 | G 8-6 | `defaults_of_pro_cobol` |
 | `SQLERRD(1)`、`(2)`、`(4)`、`(6)` | 保留给将来使用：查看其中之一、或以非数字下标查看 SQLERRD 的程序在运行前被拒绝（`USQ057`）；使用 `USQ057=unguaranteed` 时每条语句在其中留下 0。给它们赋值和移动整个 SQLCA 不被拒绝 | 19 与 23，8.3.4.5，p. 8-9 | `sqlerrd_reserved_for_future_use_usq057` |
-| `SQLERRD(5)` | 解析错误的偏移。Oracle 解析且无错误结束的语句之后为 0；出错后取应答的 `parse-offset`，或在文本按程序中的原样发送时取数据库给出的偏移。手册未确定时（CONNECT、FETCH、COMMIT、CLOSE 等手册没说 Oracle 会解析的语句；在带绑定变量的文本中的偏移；没有偏移的错误），该语句之后它的值未知，程序在查看它的地方结束，也包括通过整个 SQLCA 查看，如 MOVE SQLCA（`USQ076`）；使用 `USQ076=unguaranteed` 时取数据库的偏移或 0 | 19，8.3.3.4，p. 8-7、8-8；10.2，8-20 | `sqlerrd5_parse_error_offset_8_3_3_4_usq076`、`parse_error_offset_in_sqlerrd5_8_3_3_4`（Oracle） |
+| `SQLERRD(5)` | 解析错误的偏移。Oracle 解析且无错误结束的语句之后为 0；出错后取应答的 `parse-offset`，或在文本按程序中的原样发送时取数据库给出的偏移。手册未确定时（CONNECT、FETCH、COMMIT、CLOSE 等手册没说 Oracle 会解析的语句；在带绑定变量的文本中的偏移；没有偏移的错误），该语句之后它的值未知，程序在查看它的地方结束，也包括在[整个 SQLCA](#整个-sqlca) 的副本中查看（`USQ076`）；使用 `USQ076=unguaranteed` 时取数据库的偏移或 0 | 19，8.3.3.4，p. 8-7、8-8；10.2，8-20 | `sqlerrd5_parse_error_offset_8_3_3_4_usq076`、`parse_error_offset_in_sqlerrd5_8_3_3_4`（Oracle） |
 | `MINUS`、`START WITH`、`CONNECT BY`；一个或多个表的 `LOCK TABLE` | 解析并执行 | G E-60、3-17 | `start_with`、`sql_of_oracle`、`oracle_sql_of_pro_cobol` |
 | `EXECUTE IMMEDIATE` | 文本可以不带引号，也可以是不带冒号的宿主变量 | G E-32、10-17 | `execute_immediate_of_pro_cobol` |
 | `WHENEVER ... DO PERFORM`、`DO CALL ... USING`、`STOP`、`NOTFOUND` | 按 Guide 所说（[WHENEVER](#procobol-的-whenever)） | G E-68、8-11 至 8-13 | `whenever_of_pro_cobol` |

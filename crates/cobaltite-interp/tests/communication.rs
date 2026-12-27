@@ -122,6 +122,26 @@ fn receive_without_a_message() {
         "20\nDATA\n");
 }
 
+/// A parameter with `rest = 'unknown'` in the description of the input is not known (docs/using/input/README.md, "Parameters"): SEND of
+/// another item goes on ("The SEND statement" of the standard), and SEND of the parameter, or with it in the area of the CD, ends the
+/// program before the message is sent.
+#[test]
+fn send_with_a_parameter_which_is_not_known() {
+    let run = |procedure: &str| {
+        let text = format!("MOVE 1 TO OCNT. MOVE 3 TO OLEN. MOVE 'BACK' TO ODEST(1). MOVE 'abcdefgh' TO X. {procedure}");
+        let source = program(OUT, &text)
+            .replacen("COMMUNICATION SECTION.", "LINKAGE SECTION.\n01 PRM PIC X(8).\nCOMMUNICATION SECTION.", 1)
+            .replacen("PROCEDURE DIVISION.", "PROCEDURE DIVISION USING PRM.", 1);
+        let mut described = Described::new(Description::parse("format = 1\nnow = 2026-01-02T03:04:05+00:00\n[[parameters]]\nname = 'PRM'\nrest = 'unknown'", "in.toml", Path::new("")).unwrap());
+        outcome(&source, Some(&mut local(None)), Some(&mut described))
+    };
+    let why = "is used, but what is in it is not known, as it comes from the parameter PRM, of which the description of the input does not tell all";
+    assert_eq!(run("SEND O FROM X WITH EMI. DISPLAY OSTAT."), "00\n");
+    assert_eq!(run("SEND O FROM PRM WITH EMI. DISPLAY OSTAT."), format!("PRM {why}"));
+    let area = run("MOVE PRM TO ODEST(1). SEND O FROM X WITH EMI. DISPLAY OSTAT.");
+    assert!(area.ends_with(why), "{area}");
+}
+
 #[test]
 fn send() {
     let start = "MOVE 1 TO OCNT. MOVE 3 TO OLEN. MOVE 'BACK' TO ODEST(1). MOVE 'OFF' TO ODEST(2). MOVE 'abcdefgh' TO X. MOVE 'Q' TO IQ. MOVE SPACES TO IQ1.\n";

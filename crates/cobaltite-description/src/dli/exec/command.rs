@@ -127,6 +127,7 @@ trait Executing: Executes {
             Restart => {
                 if let Some(Value::Area(a)) = option(c, "ID") {
                     let r = self.area(a)?;
+                    self.sent(a, r.start..r.end.min(r.start + 14))?;
                     if self.bytes(r.start..r.end.min(r.start + 14)).iter().any(|&b| b != b' ') {
                         return wrong("not supported: XRST which restarts the program from a checkpoint");
                     }
@@ -422,6 +423,10 @@ trait Executing: Executes {
             Some(e) => self.dli_number(e)?.min(r.len()),
             None => r.len(),
         };
+        // The length of a segment of variable length is read before the rest.
+        if d.segments[kind].shortest.is_some() {
+            self.sent(a, r.start..r.start + room.min(2))?;
+        }
         match segment_data(d, kind, self.bytes(r.start..r.start + room)) {
             // Exactly the bytes of the segment are sent, which without SEGLENGTH can go on past
             // the item up to the end of its record.

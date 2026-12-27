@@ -196,6 +196,7 @@ not by the text.
 | `check.objects.invoked-place` | INVOKED in the PROCEDURE DIVISION header of a unit which is neither a method of an external class nor a call prototype (HRLHLHOOXT08) |
 | `check.objects.inherited-data` | data which a class gets by WITH DATA and which is not known, as the source of the other class was not found, is one of several, could not be read, is the same source or gets data back, or cannot be inherited (15.2.1, HRLHLHOOXT02) |
 | `check.cics.commarea-size` | a COMMAREA of another length than DFHCOMMAREA |
+| `check.sql.sqlca-not-filled` | the SQLCA moved as a whole or passed on, in which fields are not filled or can be not known ([SQL](input/sql.md#the-sqlca-as-a-whole)) |
 | `check.unsupported.feature` | what Cobaltite does not support, or the rules do not tell |
 | `run.program.not-executable` | what the sources have which cannot be executed |
 | `run.program.inherited-data` | data of a class which cannot be inherited |

@@ -14,12 +14,13 @@ use mcs::{Answer, End, Request};
 use crate::{Machine, Outcome, Problem, Result1};
 
 impl<'a> Machine<'a> {
-    /// The CD `cd` of the program which runs, with its area.
+    /// The CD `cd` of the program which runs, with its area, which the statement reads and
+    /// puts its answer into: all of it has to be known.
     fn described_area(&self, cd: usize) -> Result1<(Direction, Range<usize>, Cd<'a>)> {
         let programs: &'a [cobaltite_ir::Program] = self.programs;
         let program = &programs[self.current.program];
         let c = &program.communications[cd];
-        Ok((c.direction, self.range(&c.area)?, Cd { name: &c.name, encoding: program.source_encoding.as_deref() }))
+        Ok((c.direction, self.known_range_at(&c.area, &[])?, Cd { name: &c.name, encoding: program.source_encoding.as_deref() }))
     }
 
     fn ask(&mut self, request: Request) -> Result1<Answer> {
@@ -61,7 +62,9 @@ impl<'a> Machine<'a> {
         let (got, text) = self.terminals.received(self.key(cd), at, direction, &mut self.memory[area], answer).map_err(Problem::Text)?;
         self.outcome = if got { Outcome::Succeeded } else { Outcome::Failed };
         if let Some(text) = text {
-            self.memory[to.start..to.start + text.len()].copy_from_slice(&text);
+            let to = to.start..to.start + text.len();
+            self.defines(&to);
+            self.memory[to].copy_from_slice(&text);
         }
         Ok(())
     }

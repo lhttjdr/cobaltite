@@ -11,7 +11,7 @@ use cobaltite_rules::unspecified::{registry, Decision, Level, Policy};
 use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, Codes, External as VarType, ExternalType, HandleKind, LobAttribute, LobPiece, LobRole, LobStatement, LobVerb, OracaArea, OracleSqlda};
 use cobaltite_runtime::{Decimal, Kind, Number, Signs, Repr};
 use cobaltite_semantics::flow::StepKind;
-use cobaltite_semantics::{DataItem, Definition, ItemId, NotUnderstood, ProgramId, SqlPseudo, Target, Usage};
+use cobaltite_semantics::{sqlca, DataItem, Definition, ItemId, NotUnderstood, ProgramId, SqlPseudo, Target, Usage};
 
 use crate::lower::Lowerer;
 use crate::operands::unquoted;
@@ -3067,6 +3067,13 @@ impl Lowerer<'_> {
 
     fn sqlca_area(&self) -> Result<SqlArea> {
         let uses = |name: &str| self.program.references.iter().any(|r| r.name == name);
+        // The storage of a field by any of its names (`cobaltite_semantics::sqlca`).
+        let scope: Vec<_> = self.outwards().map(|l| (l.id, l.program)).collect();
+        let looks_at = |named: &dyn Fn(&str) -> bool| sqlca::look_at(&scope, named, None, true).is_some();
+        // SQLERRD(n), by another name than SQLERRD: with others of them, or not.
+        let element = |n: u64, wider: bool| sqlca::look_at(&scope, &|name| name == "SQLERRD", Some(n), wider);
+        // All of the SQLCA at once. That which GEN-SQLCA adds is no item: only its own names stand for it.
+        let whole = sqlca::whole_sqlca(&scope, !self.sqlca.is_empty());
         // Which one of SQLERRD the program looks at, if it is a number.
         let referenced = self.program.references.iter().filter(|r| r.name == "SQLERRD").map(|r| {
             // The smallest node around the name with a subscript.
@@ -3091,11 +3098,16 @@ impl Lowerer<'_> {
         };
         let reserved_read =
             referenced.iter().find(|(node, s)| matches!(s, None | Some(1 | 2 | 4 | 6)) && !only_written(node)).filter(|_| self.oracle.is_some());
-        if let Some((node, subscript)) = reserved_read {
-            let which = match subscript {
-                Some(n) => format!("SQLERRD({n})"),
-                None => "SQLERRD with a subscript which is not a number, which can be SQLERRD(1), (2), (4) or (6),".to_string(),
-            };
+        let reserved_read = match reserved_read {
+            Some((node, Some(n))) => Some((*node, format!("SQLERRD({n})"))),
+            Some((node, None)) => Some((*node, "SQLERRD with a subscript which is not a number, which can be SQLERRD(1), (2), (4) or (6),".to_string())),
+            // By another name: what redefines it, or an item or a condition under it. Not the SQLCA as a whole: a move of it carries the four as they are.
+            None if self.oracle.is_some() => {
+                [1, 2, 4, 6].into_iter().find_map(|n| element(n, false).map(|r| (&r.node, format!("SQLERRD({n}), by the name {},", r.name))))
+            }
+            None => None,
+        };
+        if let Some((node, which)) = &reserved_read {
             let place = format!(
                 "not supported: the program looks at {which} of the SQLCA of Pro*COBOL, which the Programmer's Guide reserves for \
                  future use (19 and 23, 8.3.4.5, p. 8-9; GUID-FC85E714), so that what SQLLIB leaves there is not known"
@@ -3104,22 +3116,30 @@ impl Lowerer<'_> {
                 return error(node, text);
             }
         }
+        const TEXTS: [&str; 7] = ["ORASTXT", "ORASTXTL", "ORASTXTC", "ORASFNM", "ORASFNML", "ORASFNMC", "ORASLNR"];
+        const STATISTICS: [&str; 6] = ["ORAHOC", "ORAMOC", "ORACOC", "ORANOR", "ORANPR", "ORANEX"];
         let nothing = SqlArea {
-            uses_state: uses("SQLSTATE"),
-            uses_count: uses("SQLERRD"),
-            uses_message: ["SQLERRM", "SQLERRML", "SQLERRMC", "SQLCA"].iter().any(|n| uses(n)),
-            reads_total: subscripts.iter().any(|s| *s != Some(3)),
-            reads_first: subscripts.iter().any(|s| !matches!(s, Some(2 | 3))),
+            uses_state: uses("SQLSTATE") || looks_at(&|n| n == "SQLSTATE"),
+            uses_count: uses("SQLERRD") || element(3, true).is_some(),
+            uses_message: ["SQLERRM", "SQLERRML", "SQLERRMC"].iter().any(|n| uses(n)) || looks_at(&|n| matches!(n, "SQLERRM" | "SQLERRML" | "SQLERRMC")),
+            // A program which only moves or passes all of it goes on: what is not known is marked so, and only a look at it ends the program.
+            // So does one which gets it from the program which calls: that one can look at it by names of its own.
+            passes_sqlca: whole.carried.is_some() || whole.received.is_some(),
+            looks_at_sqlca: whole.looked_at.is_some(),
+            // Not by the SQLCA as a whole: nearly every program which passes it on would be refused for two fields which few look at.
+            reads_total: subscripts.iter().any(|s| *s != Some(3)) || element(1, false).or_else(|| element(2, false)).is_some(),
+            reads_first: subscripts.iter().any(|s| !matches!(s, Some(2 | 3))) || element(1, false).is_some(),
             reads_reserved: reserved_read.is_some(),
             // SQLERRD(5) of Pro*COBOL, the offset of a parse error (Programmer's Guide 19, 8.3.3.4, p. 8-7), or SQLERRD with a
-            // subscript which is not a number, or the SQLCA as a whole (MOVE SQLCA, CALL ... USING SQLCA): after a statement
-            // after which what it has is not known, it is marked so, and a compiled program refuses (`Executing::tell`).
+            // subscript which is not a number: after a statement after which what it has is not known, it is marked so, and a
+            // compiled program refuses (`Executing::tell`).
             reads_offset: self.oracle.is_some()
-                && (uses("SQLCA") || referenced.iter().any(|(node, s)| matches!(s, None | Some(5)) && !only_written(node))),
+                && (referenced.iter().any(|(node, s)| matches!(s, None | Some(5)) && !only_written(node)) || element(5, true).is_some()),
             // Not known after a block of Pro*COBOL which gave a longer text than its host variable (`Executing::tell`).
-            reads_warnings: self.oracle.is_some() && (uses("SQLCA") || self.program.references.iter().any(|r| r.name.starts_with("SQLWARN"))),
-            reads_oraca_text: ["ORACA", "ORASTXT", "ORASTXTL", "ORASTXTC", "ORASFNM", "ORASFNML", "ORASFNMC", "ORASLNR"].iter().any(|n| uses(n)),
-            reads_oraca_statistics: ["ORACA", "ORAHOC", "ORAMOC", "ORACOC", "ORANOR", "ORANPR", "ORANEX"].iter().any(|n| uses(n)),
+            reads_warnings: self.oracle.is_some()
+                && (self.program.references.iter().any(|r| r.name.starts_with("SQLWARN")) || looks_at(&|n| n.starts_with("SQLWARN"))),
+            reads_oraca_text: uses("ORACA") || TEXTS.iter().any(|n| uses(n)) || looks_at(&|n| TEXTS.contains(&n)),
+            reads_oraca_statistics: uses("ORACA") || STATISTICS.iter().any(|n| uses(n)) || looks_at(&|n| STATISTICS.contains(&n)),
             long_message: self.long_message()?,
             ..SqlArea::default()
         };

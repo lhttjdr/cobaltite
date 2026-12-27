@@ -142,7 +142,8 @@ ids! {
     // CICS.
     CICS_COMMAREA_SIZE = "check.cics.commarea-size", "a COMMAREA of another length than DFHCOMMAREA";
 
-    // Pro*COBOL.
+    // Pro*COBOL and other embedded SQL.
+    SQL_SQLCA_NOT_FILLED = "check.sql.sqlca-not-filled", "the SQLCA moved as a whole or passed on, in which fields are not filled or can be not known";
 
     // What is not supported.
     UNSUPPORTED = "check.unsupported.feature", "what Cobaltite does not support, or the rules do not tell";

@@ -904,7 +904,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - テスト：`var_group_of_another_shape_usq054`（crates/cobaltite-interp/tests/sql/cases.rs。Java のランタイムも実行します：項目一つのグループ、テキスト二つ、項目三つ、VARCHAR での 4 バイトの項目、LONG VARCHAR での 2 バイトの項目を、IBM と Micro Focus の規則で、既定レベル、`measured`、`unguaranteed` で）と `var_group_of_another_shape_guid_98db158d`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobol-var-length-field-byte-order) にあります。
 
-`USQ057`：Pro*COBOL のプログラムが SQLCA の SQLERRD(1)、(2)、(4) または (6) を、あるいは数字でない添字で SQLERRD を参照する場合です。どの版のガイドもこの 4 つについて "This field is reserved for future use" と書き（Programmer's Guide 19 と 23、8.3.4.5、p. 8-9；日本語版 GUID-FC85E714；8.0.5 から 26 と Precompilers 1.8 も同じ）、SQLLIB がそこに何を残すかはどこにも書かれていません。デフォルトではプログラムの実行前に拒否します。自分の文を持たないプログラムでも同じです。
+`USQ057`：Pro*COBOL のプログラムが SQLCA の SQLERRD(1)、(2)、(4) または (6) を、あるいは数字でない添字で SQLERRD を参照する場合です。その記憶域の別の名前で参照する場合も含みますが、SQLCA 全体を転記するか渡すだけの場合は含みません。どの版のガイドもこの 4 つについて "This field is reserved for future use" と書き（Programmer's Guide 19 と 23、8.3.4.5、p. 8-9；日本語版 GUID-FC85E714；8.0.5 から 26 と Precompilers 1.8 も同じ）、SQLLIB がそこに何を残すかはどこにも書かれていません。デフォルトではプログラムの実行前に拒否します。自分の文を持たないプログラムでも同じです。
 
 - `measured`：プリコンパイラには測定してよい情報源がありません（scope `SQL`；Pro*C も情報源ではありません、ユーザー 2026-12-25）。そのため拒否します。
 - `unguaranteed`：値 `zero`；各文はこの 4 つのフィールドに 0 を残し、この点の警告を出します。
@@ -928,7 +928,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - テスト：`connect_reset_and_connection_texts_of_openesql_bcj1764777205979_hqm1742952528237`（crates/cobaltite-rules）、`connect_reset_with_changes_through_odbc_usq058`（crates/cobaltite-interp/tests/sql、PostgreSQL を使う。両レベル、行がコミットされていないこと、行のない UPDATE のあとの RESET はこの点でないこと）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobolマニュアルが決めていない-exec-sql-の点t03622026-12-24) にあります。
 
-`USQ059`：OpenESQL の SQLCODE -19701 または -19702 のあとの SQLERRMC のテキスト。ページはそれぞれに 2 つのテキスト、"NULL connection name" または "Connection name not found"、"Connection name not found" または "Attempt to close non-existent connection" を示し（hqm1742952528237）、どちらがいつ来るかは書いていません。SQLERRM、SQLERRML、SQLERRMC または SQLCA を読むプログラムだけがここに来ます。
+`USQ059`：OpenESQL の SQLCODE -19701 または -19702 のあとの SQLERRMC のテキスト。ページはそれぞれに 2 つのテキスト、"NULL connection name" または "Connection name not found"、"Connection name not found" または "Attempt to close non-existent connection" を示し（hqm1742952528237）、どちらがいつ来るかは書いていません。SQLERRM、SQLERRML、SQLERRMC を読むプログラムがここに来ます。SQLCA 全体を転記するか渡すだけのプログラムは続行し、コピーの中でそのテキストを参照するところで止まります（[SQLCA 全体](using/input/sql.md#sqlca-全体)）。
 
 - `measured`：Micro Focus（スコープ `MF`）には測ってよい情報源がないので、拒否します。
 - `unguaranteed`：値 `by-statement`。接続のない文は "NULL connection name"、接続のない CONNECT RESET と DISCONNECT は "Attempt to close non-existent connection" です。
@@ -987,7 +987,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - テスト：`scrollable_cursors_through_odbc_wyi1742952484157`（crates/cobaltite-interp/tests/sql、PostgreSQL で、`SCROLL` を既定、`measured`、`unguaranteed` で）、`scroll_and_optimistic_options_through_odbc_vrs1742952484075`（crates/cobaltite-description、両方の選択）、`option_of_the_driver_of_openesql_vrs1742952484075`（crates/cobaltite-rules）。
 - 検索の記録は [evidence.md](evidence/sql.md#openesql-cursor-options-t0539) にあります。
 
-`USQ076`：Pro*COBOL のプログラムが SQLERRD(5)（解析エラーのオフセット）を参照し、その値をガイドが決めていない場合です。ガイドはオフセットを "the SQL statement" の中で数え、解析エラーのない文の後は 0 とします（Programmer's Guide 19、8.3.3.4 "Parse Error Offset"、p. 8-7 と 8-8）。これで決まるところでは Cobaltite が SQLERRD(5) を設定し、次の 3 つの場合にこの点を判断します。拒否のときは、その文の後の SQLERRD(5) は不明です。プログラムは続行し、それを参照するところで終わります。SQLCA 全体を通して参照する場合（MOVE SQLCA の後にそのコピーを参照）も同じです。コンパイルしたプログラムはそれを区別できないため、SQLERRD(5) か SQLCA を参照するなら、その文で終わります。3 つの場合：
+`USQ076`：Pro*COBOL のプログラムが SQLERRD(5)（解析エラーのオフセット）を参照し、その値をガイドが決めていない場合です。ガイドはオフセットを "the SQL statement" の中で数え、解析エラーのない文の後は 0 とします（Programmer's Guide 19、8.3.3.4 "Parse Error Offset"、p. 8-7 と 8-8）。これで決まるところでは Cobaltite が SQLERRD(5) を設定し、次の 3 つの場合にこの点を判断します。拒否のときは、その文の後の SQLERRD(5) は不明です。プログラムは続行し、それを参照するところで終わります。SQLCA 全体のコピーの中で参照する場合も同じです。コンパイルしたプログラムはそれを区別できないため、SQLERRD(5) を参照するなら、その文で終わります。SQLCA を転記するか渡すだけなら続行します（[SQLCA 全体](using/input/sql.md#sqlca-全体)）。3 つの場合：
 
 - Oracle が解析するとガイドが書いていない文："Statements parsed by Pro*COBOL, such as CONNECT, FETCH, and COMMIT"（10.2、8-20）と、`USQ028` のその他の文（CLOSE、DESCRIBE、LOB の文など）。そのとき Oracle または SQLLIB が SQLERRD(5) を設定するかは分かりません。
 - データベースが、プログラムにある文そのものではない別のテキストでオフセットを返す解析エラー。たとえばホスト変数がバインド変数として送られた場合です。プリコンパイラが Oracle に送るテキストはどのガイドにもなく、ODPI-C のオフセットはクライアントが送ったテキストのバイトで数えます。

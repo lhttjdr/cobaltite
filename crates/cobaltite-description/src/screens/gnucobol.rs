@@ -36,7 +36,8 @@ pub(super) trait GnuCobol: Shared {
 
     /// Puts what MOVE would into an item.
     fn move_into(&mut self, place: &Item<Self>, source: Moved) -> Done<()> {
-        let mut bytes = self.bytes(place)?;
+        // MOVE puts something into all of them.
+        let mut bytes = vec![b' '; self.length_of(place)?];
         move_to(self.item(place).kind, &mut bytes, source)?;
         self.put_bytes(place, &bytes)
     }
@@ -252,7 +253,7 @@ pub(super) trait GnuCobol: Shared {
         self.on_screen_mut().escape_key = status;
         self.set_failed(status != ENTER);
         if let Some(place) = &form.status {
-            let size = self.bytes(place)?.len();
+            let size = self.length_of(place)?;
             let digits = format!("{status:04}");
             match (self.item(place).kind, size) {
                 (Kind::Number(_), _) => self.move_into(place, Moved::Literal(Decimal::new(status as i128, 0), 4))?,
@@ -297,16 +298,15 @@ pub(super) trait GnuCobol: Shared {
         };
         let (shape, width) = shape_of(&kind, size, form.comma_is_point);
         // A part of the item, by reference modification.
-        let width = if let Shape::Digits { .. } = shape { width } else { self.bytes(place)?.len() };
+        let width = if let Shape::Digits { .. } = shape { width } else { self.length_of(place)? };
         let width = input.options.size.unwrap_or(width);
         if start % screen.columns() + width > screen.columns() {
             return refused(&format!("ACCEPT of {name}, which does not end on the line where it starts, as cobc then shows it elsewhere"));
         }
-        let bytes = self.bytes(place)?;
         let content = match (input.options.updates, &kind) {
             (false, _) => vec![b' '; width],
-            (true, Kind::Number(_)) => cobaltite_runtime::screen::shown(&kind, &bytes),
-            (true, _) => bytes.clone(),
+            (true, Kind::Number(_)) => cobaltite_runtime::screen::shown(&kind, &self.bytes(place)?),
+            (true, _) => self.bytes(place)?,
         };
         let mut content = content;
         content.resize(width, b' ');
