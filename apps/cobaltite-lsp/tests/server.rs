@@ -1024,3 +1024,56 @@ fn hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q() 
         e.stop();
     }
 }
+
+/// A class in fixed format: the text after CLASS-ID, the entry in its Object-Storage Section, and what its method shows.
+fn class(head: &str, entry: &str, shown: &str) -> String {
+    let lines = [
+        &format!("CLASS-ID. {head}."), "OBJECT SECTION.", "CLASS-CONTROL.", "    Account IS CLASS \"account\"", "    Savings IS CLASS \"savings\"",
+        "    Base IS CLASS \"base\".", "OBJECT.", "OBJECT-STORAGE SECTION.", &format!("01 {entry} PIC X(5)."), "METHOD-ID. \"show\".",
+        "PROCEDURE DIVISION.", &format!("    DISPLAY {shown}"), "    EXIT METHOD.", "END METHOD \"show\".", "END OBJECT.",
+        &format!("END CLASS {}.", head.split(' ').next().unwrap()),
+    ];
+    lines.iter().map(|l| format!("       {l}\n")).collect()
+}
+
+/// [MF] The data which a class gets by WITH DATA is that of the class in another file of the project (HRLHLHOOXT02; 11.3.2.1
+/// and 15.2.1 of "OO Programming with Object COBOL", Server Express 2.0), as for `check --project`: its names are known, lead
+/// to that file, and follow it when it is changed on disk. Without it the class is told, not the names.
+#[test]
+fn data_of_another_class_hrlhlhooxt02() {
+    let account = |item: &str| class("Account DATA IS PROTECTED INHERITS FROM Base", item, item);
+    let savings = class("Savings INHERITS FROM Account WITH DATA", "Own", "Item Gone Own");
+    let config = "[source]\nformat = \"fixed\"\ndialect = \"mf\"\n";
+    let f = Folder::new("with-data", &[("cobaltite.toml", config), ("Account.cbl", &account("Item")), ("Savings.cbl", &savings)]);
+    let mut e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("Savings.cbl");
+    e.open(&uri, &savings);
+    // Not the remarks.
+    let texts = |found: Vec<Value>| -> Vec<String> {
+        let all = found.iter().map(|d| format!("{} {}", show(&d["range"]), d["message"].as_str().unwrap()));
+        all.filter(|t| t.contains("not defined") || t.contains("WITH DATA")).collect()
+    };
+    assert_eq!(texts(e.diagnostics(&uri).1), ["11:24-11:28 GONE is not defined"]);
+    let found = e.definition(&uri, &savings, "Item Gone");
+    assert!(found.len() == 1 && same_file(&found[0].0, &f.0.join("Account.cbl")) && found[0].1 == "8:10-8:14", "{found:?}");
+    let hover = e.hover(&uri, position(&savings, "Item Gone")).unwrap();
+    assert!(hover.0.contains("X(5)"), "{hover:?}");
+
+    // The text in the editor is parsed again, with the same data once.
+    let edited = savings.replace("Gone Own", "Own");
+    e.change(&uri, 2, &edited);
+    let (version, found) = e.diagnostics(&uri);
+    assert_eq!((version, texts(found)), (json!(2), vec![]));
+
+    // The class has another item now.
+    f.write("Account.cbl", &account("Entry-1"));
+    changed(&e, &f, "Account.cbl");
+    assert_eq!(texts(e.diagnostics(&uri).1), ["11:19-11:23 ITEM is not defined"]);
+
+    // It is gone.
+    std::fs::remove_file(f.0.join("Account.cbl")).unwrap();
+    e.tell("workspace/didChangeWatchedFiles", json!({ "changes": [{ "uri": f.uri("Account.cbl"), "type": 3 }] }));
+    let found = texts(e.diagnostics(&uri).1);
+    assert!(found.len() == 1 && found[0].starts_with("0:") && found[0].contains("the class \"account\" was not found"), "{found:?}");
+    e.stop();
+}

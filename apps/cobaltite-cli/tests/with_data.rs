@@ -228,3 +228,126 @@ fn what_is_wrong_in_the_data_is_told_of_its_class_11_3_2_1() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// The lines of the graph of a unit in an output of `analyze`.
+fn unit_lines(out: &Path, unit: &str) -> Vec<Value> {
+    let text = std::fs::read_to_string(out.join("units").join(format!("{unit}.jsonl"))).unwrap();
+    text.lines().map(|l| serde_json::from_str(l).unwrap()).collect()
+}
+
+fn document(file: &Path) -> Value {
+    serde_json::from_str(&std::fs::read_to_string(file).unwrap()).unwrap()
+}
+
+/// `analyze` gives the items of the other class as those of the class, in its file, and what the methods do with them. A
+/// change of a source with a class, and a new one, make the units whose classes have WITH DATA be analysed again, and no
+/// other one; a class whose data is not known is a warning in the manifest.
+#[test]
+fn the_graph_has_the_data_of_the_class_11_3_2_1() {
+    let toml = "[source]\nformat = \"fixed\"\ndialect = \"mf\"\n".to_string();
+    let plain = "       PROGRAM-ID. PLAIN.\n       PROCEDURE DIVISION.\n           GOBACK.\n".to_string();
+    let dir = folder("graph", &[("Account.cbl", account()), ("Savings.cbl", savings("Item")), ("Plain.cbl", plain), ("cobaltite.toml", toml)]);
+    let outside = |name: &str| dir.with_file_name(format!("{}-{name}", dir.file_name().unwrap().to_str().unwrap()));
+    let analyze = |out: &Path, base: Option<&Path>| -> (Value, String) {
+        let _ = std::fs::remove_dir_all(out);
+        let mut args = vec!["analyze", "--project", ".", "--compress", "none", "--units-plain", "-o", out.to_str().unwrap()];
+        let manifest = base.map(|b| b.join("manifest.json").to_str().unwrap().to_string());
+        args.extend(manifest.iter().flat_map(|m| ["--base", m.as_str()]));
+        let (code, _, errors) = cobaltite(&dir, &args);
+        assert_eq!(code, Some(0), "{errors}");
+        (document(&out.join("manifest.json")), errors)
+    };
+    let (base, upper) = (outside("base"), outside("upper"));
+    let (manifest, errors) = analyze(&base, None);
+    assert!(errors.is_empty() && manifest["format"] == 20, "{errors}{manifest}");
+    let lines = unit_lines(&base, "Savings.cbl");
+    let item = lines.iter().find(|v| v["labels"][0] == "DataItem" && v["properties"]["name"] == "ITEM").unwrap_or_else(|| panic!("{lines:#?}"));
+    assert_eq!((&item["properties"]["file"], &item["properties"]["line"], &item["properties"]["unit"]), (&json!("Account.cbl"), &json!(10), &json!("Savings.cbl")));
+    assert!(item["id"].as_str().unwrap().starts_with("data:SAVINGS/"), "{item}");
+    assert!(lines.iter().any(|v| v["label"] == "USES" && v["end"]["id"] == item["id"] && v["properties"]["access"] == "read"), "{lines:#?}");
+    let inputs = manifest["units"]["Savings.cbl"]["inputs"].to_string();
+    assert!(inputs.contains("Account.cbl") && !inputs.contains("Plain.cbl"), "{inputs}");
+    // Nothing changed.
+    assert_eq!(analyze(&upper, Some(&base)).0["analyzed"], json!([]));
+    // The class changes, then another source which has no class.
+    std::fs::write(dir.join("Account.cbl"), account().replace("X(5)", "X(7)")).unwrap();
+    assert_eq!(analyze(&upper, Some(&base)).0["analyzed"], json!(["Account.cbl", "Savings.cbl"]));
+    std::fs::write(dir.join("Account.cbl"), account()).unwrap();
+    std::fs::write(dir.join("Other.cbl"), "       PROGRAM-ID. OTHER.\n       PROCEDURE DIVISION.\n           GOBACK.\n").unwrap();
+    assert_eq!(analyze(&upper, Some(&base)).0["analyzed"], json!(["Other.cbl"]));
+    // A second source has the class, so that neither is taken.
+    std::fs::write(dir.join("Other.cbl"), account()).unwrap();
+    let (manifest, errors) = analyze(&upper, Some(&base));
+    assert!(manifest["analyzed"].as_array().unwrap().contains(&json!("Savings.cbl")) && !manifest["analyzed"].as_array().unwrap().contains(&json!("Plain.cbl")), "{manifest}");
+    let warnings = &manifest["units"]["Savings.cbl"]["warnings"];
+    assert_eq!((&warnings[0]["id"], &warnings[0]["kind"], &warnings[0]["position"]["line"]), (&json!("check.objects.inherited-data"), &json!("uncertain"), &json!(1)), "{manifest}");
+    assert!(errors.contains("several sources have the class \"account\""), "{errors}");
+    for d in [dir.clone(), base, upper] {
+        let _ = std::fs::remove_dir_all(d);
+    }
+}
+
+/// `export` indexes a class again whose data of another class changed, from the index which it keeps.
+#[test]
+fn the_kept_index_follows_the_class_15_2_1() {
+    let toml = "[source]\nformat = \"fixed\"\ndialect = \"mf\"\n".to_string();
+    let dir = folder("kept", &[("Account.cbl", account()), ("Savings.cbl", savings("Item")), ("cobaltite.toml", toml)]);
+    let names = || {
+        let (code, out, errors) = cobaltite(&dir, &["export", "--project", ".", "-o", "csv"]);
+        assert_eq!(code, Some(0), "{out}{errors}");
+        let index = document(&dir.join(".cobaltite").join("index.json"));
+        let files = index["files"].as_object().unwrap();
+        let (_, kept) = files.iter().find(|(f, _)| f.ends_with("Savings.cbl")).unwrap();
+        kept["entry"]["names"].as_array().unwrap().iter().map(|m| m["text"].as_str().unwrap().to_string()).filter(|t| t.contains("not defined")).collect::<Vec<_>>()
+    };
+    assert_eq!(names(), Vec::<String>::new());
+    std::fs::write(dir.join("Account.cbl"), account().replace("Item", "Entry-1")).unwrap();
+    assert_eq!(names(), ["ITEM is not defined"]);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// What an incremental run writes of a class whose data of another class changed is what a full run writes: after a change of
+/// the source of the other class, and of a copybook of it. An item of the class with the name of one it inherits is told
+/// apart from it, which comes first, as the Checker inserts the data at the start of the section (11.3.2.1).
+#[test]
+fn an_incremental_graph_is_the_full_one_11_3_2_1() {
+    let toml = "[source]\nformat = \"fixed\"\ndialect = \"mf\"\n".to_string();
+    let base_class = |size: u32| class("Account", "DATA IS PROTECTED INHERITS FROM Base", &format!("Item PIC X({size}). COPY MORE"), "Item More");
+    let more = |size: u32| format!("       01 More PIC X({size}).\n");
+    let own = class("Savings", "INHERITS FROM Account WITH DATA", "Own PIC X. 01 Item PIC 9", "Own More");
+    let dir = folder("full", &[("Account.cbl", base_class(5)), ("MORE.cpy", more(3)), ("Savings.cbl", own), ("cobaltite.toml", toml)]);
+    let analyze = |name: &str, base: Option<&Path>| -> PathBuf {
+        let out = dir.with_file_name(format!("{}-{name}", dir.file_name().unwrap().to_str().unwrap()));
+        let _ = std::fs::remove_dir_all(&out);
+        let mut args = vec!["analyze", "--project", ".", "--compress", "none", "--units-plain", "-o", out.to_str().unwrap()];
+        let manifest = base.map(|b| b.join("manifest.json").to_str().unwrap().to_string());
+        args.extend(manifest.iter().flat_map(|m| ["--base", m.as_str()]));
+        let (code, _, errors) = cobaltite(&dir, &args);
+        assert!(code == Some(0) && errors.is_empty(), "{errors}");
+        out
+    };
+    let base = analyze("base", None);
+    let lines = unit_lines(&base, "Savings.cbl");
+    let items: Vec<(&str, &str)> = lines
+        .iter()
+        .filter(|v| v["labels"][0] == "DataItem" && v["properties"]["name"] == "ITEM")
+        .map(|v| (v["id"].as_str().unwrap(), v["properties"]["file"].as_str().unwrap()))
+        .collect();
+    assert!(items.len() == 2 && items[0].1 == "Account.cbl" && items[1] == (format!("{}~2", items[0].0).as_str(), "Savings.cbl"), "{items:?}");
+    let mut all = vec![dir.clone(), base.clone()];
+    for (step, file, text) in [("class", "Account.cbl", base_class(7)), ("copybook", "MORE.cpy", more(9))] {
+        std::fs::write(dir.join(file), text).unwrap();
+        let (upper, full) = (analyze(&format!("{step}-upper"), Some(&base)), analyze(&format!("{step}-full"), None));
+        let [of_upper, of_full] = [&upper, &full].map(|out| document(&out.join("manifest.json")));
+        assert_eq!(of_upper["analyzed"], json!(["Account.cbl", "Savings.cbl"]), "{step}");
+        for unit in ["Account.cbl", "Savings.cbl"] {
+            assert_eq!(unit_lines(&upper, unit), unit_lines(&full, unit), "{step}: {unit}");
+            assert_eq!(of_upper["units"][unit]["key"], of_full["units"][unit]["key"], "{step}: {unit}");
+        }
+        assert_ne!(unit_lines(&full, "Savings.cbl"), lines, "{step}");
+        all.extend([upper, full]);
+    }
+    for d in all {
+        let _ = std::fs::remove_dir_all(d);
+    }
+}

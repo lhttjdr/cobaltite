@@ -6,9 +6,11 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::SystemTime;
 
-use cobaltite_api::{FileIndex, IndexJob, ReadInputs};
+use cobaltite_api::{ClassSources, FileIndex, IndexJob, ReadInputs, CLASS_SOURCES};
+use cobaltite_project::{ProjectClasses, Workspace};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
@@ -46,7 +48,7 @@ impl Kept {
     }
 
     /// The entry of the job, and the run in which it was indexed, if nothing changed for it since.
-    pub fn take(&mut self, job: &IndexJob, tool: &str) -> Option<(FileIndex, u64)> {
+    pub fn take(&mut self, job: &IndexJob, tool: &Tool) -> Option<(FileIndex, u64)> {
         let (key, entry, run) = self.files.remove(&job.file)?;
         (key_of(job, &entry.read, tool, &self.path).as_deref() == Some(key.as_str())).then_some((entry, run))
     }
@@ -56,7 +58,7 @@ impl Kept {
     /// are computed now, after the files were read: an entry one of whose inputs changed since the
     /// run began is not kept ([`unchanged_since`]), as its key would be that of the new files with
     /// what was found in the old ones.
-    pub fn save(&self, entries: &[(IndexJob, FileIndex, u64)], tool: &str) -> std::io::Result<()> {
+    pub fn save(&self, entries: &[(IndexJob, FileIndex, u64)], tool: &Tool) -> std::io::Result<()> {
         let mut files = serde_json::Map::new();
         for (job, entry, run) in entries {
             let Some(key) = key_of(job, &entry.read, tool, &self.path) else { continue };
@@ -92,10 +94,20 @@ fn read(text: &str) -> Option<(u64, BTreeMap<String, (String, FileIndex, u64)>)>
     Some((runs, files))
 }
 
-/// What this program is: a hash of its own file, as what it finds can change with any change of it.
-pub fn tool() -> String {
-    let bytes = std::env::current_exe().and_then(std::fs::read).unwrap_or_default();
-    hex(&Sha256::digest(&bytes))
+/// What the keys of all files of a project have in common.
+#[derive(Default)]
+pub struct Tool {
+    /// What this program is: a hash of its own file, as what it finds can change with any change of it.
+    pub hash: String,
+    /// Where classes are looked for whose data others get by WITH DATA: only in the keys of files which need them.
+    pub classes: Option<Arc<ProjectClasses>>,
+}
+
+impl Tool {
+    pub fn of(workspace: &Workspace) -> Tool {
+        let bytes = std::env::current_exe().and_then(std::fs::read).unwrap_or_default();
+        Tool { hash: hex(&Sha256::digest(&bytes)), classes: Some(workspace.class_sources()) }
+    }
 }
 
 pub fn hex(bytes: &[u8]) -> String {
@@ -108,20 +120,20 @@ pub fn hex(bytes: &[u8]) -> String {
 /// after the keys are taken, so that it would change them on every run. Such a folder is
 /// listed where it is the current folder of the compiler, as the project root is for IBM,
 /// which looks there first.
-pub fn key_of(job: &IndexJob, read: &ReadInputs, tool: &str, kept: &Path) -> Option<String> {
+pub fn key_of(job: &IndexJob, read: &ReadInputs, tool: &Tool, kept: &Path) -> Option<String> {
     key_on(job, read, tool, kept, cobaltite_semantics::compile_date().ok())
 }
 
 /// [`key_of`] on the day `today` (YYYYMMDD; `None` if SOURCE_DATE_EPOCH is not a number), for a unit whose
 /// constants use DATE-COMPILED.
-fn key_on(job: &IndexJob, read: &ReadInputs, tool: &str, kept: &Path, today: Option<i64>) -> Option<String> {
+fn key_on(job: &IndexJob, read: &ReadInputs, tool: &Tool, kept: &Path, today: Option<i64>) -> Option<String> {
     let mut h = Sha256::new();
     let mut part = |tag: &str, bytes: &[u8]| {
         h.update(tag.as_bytes());
         h.update((bytes.len() as u64).to_le_bytes());
         h.update(bytes);
     };
-    part("tool", tool.as_bytes());
+    part("tool", tool.hash.as_bytes());
     part("settings", &serde_json::to_vec(&job.settings).ok()?);
     part("source", &std::fs::read(&job.file).ok()?);
     // What the directives from outside the sources depend on (cobaltite_rules::Directives::gather).
@@ -133,6 +145,14 @@ fn key_on(job: &IndexJob, read: &ReadInputs, tool: &str, kept: &Path, today: Opt
         if let Some(used) = variable.strip_prefix("DATE-COMPILED=") {
             (used == today?.to_string()).then_some(())?;
             part("date", used.as_bytes());
+            continue;
+        }
+        // [MF] Where a class has WITH DATA, the other class is looked for in the sources of the project which have classes
+        // (HRLHLHOOXT02, 15.2.1). They are among `files`, so that a change of one counts; that one was added, was removed or
+        // has another setting shows here.
+        if let Some(used) = variable.strip_prefix(CLASS_SOURCES) {
+            (tool.classes.as_ref()?.fingerprint() == used).then_some(())?;
+            part("classes", used.as_bytes());
             continue;
         }
         part("value", std::env::var_os(variable).map(|v| v.to_string_lossy().into_owned()).unwrap_or_else(|| "\0none".into()).as_bytes());
@@ -298,9 +318,10 @@ mod tests {
         let job = IndexJob { file: source.to_string_lossy().into_owned(), settings: Default::default() };
         let dated = |date: &str| ReadInputs { folders: Vec::new(), files: Vec::new(), variables: vec![format!("DATE-COMPILED={date}"), "SOURCE_DATE_EPOCH".into()] };
         let plain = ReadInputs { folders: Vec::new(), files: Vec::new(), variables: Vec::new() };
+        let tool = Tool { hash: "t".into(), classes: None };
         let keys = |epoch: &str| {
             std::env::set_var("SOURCE_DATE_EPOCH", epoch);
-            [dated("20241225"), dated("20241226"), plain.clone()].map(|read| key_of(&job, &read, "t", &dir))
+            [dated("20241225"), dated("20241226"), plain.clone()].map(|read| key_of(&job, &read, &tool, &dir))
         };
         // 2024-12-25 and 2024-12-26 in UTC.
         let (one, two) = (keys("1735084800"), keys("1735171200"));
@@ -310,10 +331,10 @@ mod tests {
         assert_ne!(one[0], two[1]);
         assert!(one[2].is_some() && one[2] == two[2]);
         // Without SOURCE_DATE_EPOCH the day is that of the computer: two dates, each on its own day, give two keys.
-        let first = key_on(&job, &dated("20241225"), "t", &dir, Some(20241225));
-        let second = key_on(&job, &dated("20241226"), "t", &dir, Some(20241226));
+        let first = key_on(&job, &dated("20241225"), &tool, &dir, Some(20241225));
+        let second = key_on(&job, &dated("20241226"), &tool, &dir, Some(20241226));
         assert!(first.is_some() && second.is_some() && first != second, "{first:?} {second:?}");
-        assert_eq!(key_on(&job, &dated("20241225"), "t", &dir, Some(20241226)), None);
+        assert_eq!(key_on(&job, &dated("20241225"), &tool, &dir, Some(20241226)), None);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -102,7 +102,7 @@ fn manifest() {
     let out = root.join("out");
     analyze(&root, &out);
     let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
-    assert_eq!(manifest["format"], 19);
+    assert_eq!(manifest["format"], 20);
     assert_eq!(manifest["layer"], "base");
     let unit = &manifest["units"]["src/main.cbl"];
     assert_eq!(unit["programs"], serde_json::json!(["program:MAIN", "program:MAIN/INNER"]));
@@ -1633,9 +1633,10 @@ fn units_plain_and_gzip_graph() {
 /// calls of IBM MQ did not tell the fields from ObjectRecPtr on, nor those of the option structures,
 /// nor `mq_version` (format 15); format 15, whose statements of SQL did not tell what is left out (`sql-text` and
 /// `sql-name`, format 16); format 16, whose `text` of a CONNECT had its password (format 17); format 17, without the names of files
-/// which ASSIGN gives as words (format 18); and format 18, whose ids of methods did not tell the type after AS, nor the
+/// which ASSIGN gives as words (format 18); format 18, whose ids of methods did not tell the type after AS, nor the
 /// parameters in the header of the method, nor the interface after FOR,
-/// nor those of indexers and iterators their parameters (format 19).
+/// nor those of indexers and iterators their parameters (format 19); and format 19, without the items which a class gets of
+/// another one by WITH DATA (HRLHLHOOXT02, format 20).
 #[test]
 fn old_base_format_is_refused() {
     let root = copy_of("incremental", "old-base");
@@ -1643,14 +1644,14 @@ fn old_base_format_is_refused() {
     analyze(&root, &base);
     let path = base.join("manifest.json");
     let upper = outside(&root, "upper");
-    for old in [1, 11, 12, 13, 14, 15, 16, 17, 18] {
+    for old in [1, 11, 12, 13, 14, 15, 16, 17, 18, 19] {
         let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         m["format"] = serde_json::json!(old);
         std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
         let run = cobaltite().arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
         assert_ne!(run.status.code(), Some(0));
         let err = String::from_utf8_lossy(&run.stderr);
-        assert!(err.contains(&format!("format {old},")) && err.contains("format 19") && err.contains("write a new base layer"), "{err}");
+        assert!(err.contains(&format!("format {old},")) && err.contains("format 20") && err.contains("write a new base layer"), "{err}");
     }
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&base);
@@ -3085,7 +3086,7 @@ fn storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q() {
         for unit in ["t.cbl", "shows.cbl"] {
             assert_eq!(manifest["units"][unit]["errors"], serde_json::json!([]), "{dialect}: {manifest}");
         }
-        assert_eq!(manifest["format"], serde_json::json!(19));
+        assert_eq!(manifest["format"], serde_json::json!(20));
         let graph: Vec<serde_json::Value> = read_text(&out.join("graph.ndjson")).lines().map(|l| serde_json::from_str(l).unwrap()).collect();
         let _ = std::fs::remove_dir_all(&root);
         let nodes = |label: &str| -> std::collections::BTreeMap<String, serde_json::Value> {

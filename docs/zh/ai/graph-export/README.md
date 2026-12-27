@@ -1,10 +1,10 @@
-# 图导出：控制流与数据流的 JSON lines（格式 19）
+# 图导出：控制流与数据流的 JSON lines（格式 20）
 
 `cobaltite analyze` 输出的 JSON lines：每个程序的控制流和数据流，供图数据库使用。
 
 相关：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文档目录](../../README.md#文档目录)
 
-状态：格式 19。旧格式的基础层会被拒绝，请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
+状态：格式 20。旧格式的基础层会被拒绝，请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -19,6 +19,7 @@
 - [数据流](#数据流)
 - [程序之间](#程序之间)
 - [存储规则未知](#存储规则未知)
+- [其他类的数据](#其他类的数据)
 - [未知](#未知)
 - [单元、键与清单](units.md#单元键与清单)
 - [上层](units.md#上层)
@@ -431,6 +432,14 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 - 方法 ID：组参数写作 `G?` 而不是 `G<字节数>`：MF:3.0 下是 `show(G?)`，MF:11.0 下是 `show(G5)`。
 - 只在组的大小上不同的重载这时签名相同，源里的第二个是 `show(G?)~2`（[程序的名字](#程序的名字)）。它们的 ID 于是取决于方法的顺序：移动其中一个会使两者互换。以这些 ID 为键的索引工具不应在重排之后把这样的 ID 当作同一个方法。
 - 格式 14 从这里开始。格式 13 的基础层被拒绝，因为其中这类版本的单元带偏移。
+
+## 其他类的数据
+
+[MF] 用 `WITH DATA` 继承或扩展的类也有另一个类的数据项，如同 Checker 插入它们（HRLHLHOOXT02；Server Express 2.0 的 "OO Programming with Object COBOL" 11.3.2.1）。另一个类在项目的程序中查找（[oo-micro-focus.md](../../dialects/compatibility/oo-micro-focus.md#with-data)）。
+
+- 每个这样的项是该类的 `DataItem`（`data:SAVINGS/...`），`unit` 是该类的单元；`file` 和 `line` 在另一个类的源程序中。方法对它的读写与其他项一样有边。
+- 数据未知时，清单中该单元的 `warnings` 有 `check.objects.inherited-data`，与 `check --json` 相同：这些数据的名字这时没有边。
+- 格式 20 含有这些项。
 
 ## 未知
 

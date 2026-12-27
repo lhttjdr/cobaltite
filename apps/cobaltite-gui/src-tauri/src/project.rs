@@ -117,7 +117,7 @@ pub fn folder_of(path: String) -> String {
 /// Opens a folder as a project, in place of the one which is open.
 #[tauri::command]
 pub async fn open_project(app: AppHandle, state: State<'_, AppState>, root: String) -> CmdResult<OpenedProject> {
-    let open = state.open.clone();
+    let (open, backend) = (state.open.clone(), state.backend.clone());
     blocking(move || {
         let root = PathBuf::from(&root);
         if !root.is_dir() {
@@ -128,10 +128,13 @@ pub async fn open_project(app: AppHandle, state: State<'_, AppState>, root: Stri
             Err(e) => (Workspace::open_with_defaults(&root).map_err(api_error)?, Some(e.into())),
         };
         let info = workspace.info();
+        let classes = workspace.class_sources();
         let opened = Opened { _watcher: watch(app, &workspace), workspace, cancel: CancelFlag::new() };
-        if let Some(old) = open.0.lock().unwrap().replace(opened) {
+        let mut open = open.0.lock().unwrap();
+        if let Some(old) = open.replace(opened) {
             old.cancel.cancel();
         }
+        backend.set_class_sources(Some(classes));
         Ok(OpenedProject { info, error })
     })
     .await
@@ -141,6 +144,7 @@ pub async fn open_project(app: AppHandle, state: State<'_, AppState>, root: Stri
 pub fn close_project(state: State<'_, AppState>) {
     if let Some(old) = state.open.0.lock().unwrap().take() {
         old.cancel.cancel();
+        state.backend.set_class_sources(None);
     }
 }
 
@@ -200,6 +204,8 @@ pub async fn refresh_project(app: AppHandle, state: State<'_, AppState>, changed
                     o.cancel.cancel();
                     o.cancel = CancelFlag::new();
                 }
+                // Before what is stale is read again, which the page asks for next.
+                backend.set_class_sources(Some(o.workspace.class_sources()));
                 Refreshed { info: o.workspace.info(), stale: r.stale, restart: r.restart, error: None }
             }
             Err(e) => Refreshed { info: o.workspace.info(), stale: Vec::new(), restart: false, error: Some(e.into()) },

@@ -44,7 +44,7 @@
 - 级别 78 的常量也随之复制。类对象的 Object-Storage Section 中的常量，在其后也可用于类方法、实例数据和实例方法，因为 "a constant-name may be used wherever a literal appears in a format"（Visual COBOL 11.0 的 GUID-286A88B5），且 "your COBOL system replaces each reference to a constant-name by its value"（Object COBOL 4.1 的 lrpdf4 8.1.1）：常量不是数据，而数据 "may only be accessed in class methods"（Object COBOL 4.1 的 lrooxt 17.9.1）。Personal COBOL 1.1（1996）的类库也这样做：`base.cbl` 的 `maxNumberBytes` 和 `objectReferenceSize` 用于 WITH DATA 继承它的类。值为十六进制数值字面量（如 `H"0FFFFFFF"`）的常量，在 `PICTURE` 和 `OCCURS` 中算作那个数（HRLHLHCLANU014F002）。常量名也可作数据项的 `VALUE`，如 `bag.cbl` 的 `VALUE objectReferenceSize`。
 - 类库的 Base 不需要其源程序出现在运行中，运行本身就有 Base：直接或经由这样继承的类以 `WITH DATA` 继承它的类，得到它的两个常量 `maxNumberBytes`（`H"0FFFFFFF"`）和 `objectReferenceSize`（4）。这就是 Base 的全部数据：Personal COBOL 1.1 的 `base.cbl` 在两个 Object-Storage Section 中没有别的内容，Server Express 4.0 SP2 的类库参考也没有列出 Base 的数据。该类库的 `dependnt.cbl`、`callback.cbl` 和 `exptnmgr.cbl` 就是这样继承的（测试 `micro_focus_with_data_of_base_pcw`）。
 
-`check`、`lint`、`layout`、`uses` 和 `flow` 先在给出的源程序中查找另一个类，顺序不限；用 `--project` 时再在整个项目中查找，因为 Checker 是从先前编译生成的文件取得数据的（15.2.1）。
+`check`、`lint`、`layout`、`uses` 和 `flow` 先在给出的源程序中查找另一个类，顺序不限；用 `--project` 时再在整个项目中查找，因为 Checker 是从先前编译生成的文件取得数据的（15.2.1）。`analyze`、`export`、`find`、语言服务器和桌面应用在整个项目中查找，以磁盘上的内容为准。
 
 - 复制来的条目中的错误，只在另一个类的源程序中报告。
 - 都找不到的类，在 `CLASS-ID` 处报告一次：`check.objects.inherited-data`，是警告。这时不再报告该继承类中未定义的名字，因为那些数据里可能有它们。

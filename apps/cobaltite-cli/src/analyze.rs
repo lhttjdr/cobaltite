@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::SystemTime;
 
-use cobaltite_api::{IndexJob, ReadInputs};
+use cobaltite_api::{Backend, IndexJob, ReadInputs};
 use cobaltite_backend::CobaltiteBackend;
 use cobaltite_project::Workspace;
 use flate2::read::{GzDecoder, MultiGzDecoder};
@@ -17,7 +17,7 @@ use flate2::Compression;
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 
-use crate::index_cache;
+use crate::index_cache::{self, Tool};
 use cobaltite_cli::scan::on_threads;
 use crate::Options;
 
@@ -349,7 +349,7 @@ fn node_id<'a>(line: & 'a str, prefix: &str) -> Option<&'a str> {
 /// The key of a unit; `shared` are its programs whose ids have `@<unit>` because another unit has
 /// a program of that id too (docs/ai/graph-export/README.md#ids). Without them the key is what it was before
 /// ids could have `@<unit>`.
-fn key_of(job: &IndexJob, read: &ReadInputs, tool: &str, kept: &Path, shared: &[String]) -> Option<String> {
+fn key_of(job: &IndexJob, read: &ReadInputs, tool: &Tool, kept: &Path, shared: &[String]) -> Option<String> {
     index_cache::key_of(job, read, tool, kept).map(|k| {
         let mut h = Sha256::new();
         h.update(k.as_bytes());
@@ -757,7 +757,7 @@ struct Analyzed {
 struct Context<'a> {
     root: &'a Path,
     kept: &'a Path,
-    tool: &'a str,
+    tool: &'a Tool,
     out: &'a Path,
     units: Units,
     level: Level,
@@ -842,9 +842,13 @@ fn analyze_indices(
     let stopped = on_threads(
         workers,
         n,
-        || match shared {
-            Some((set, settings)) => CobaltiteBackend::with_grammars(set.clone(), settings).map_err(|e| (e.to_string(), 2)),
-            None => Ok(CobaltiteBackend::new()),
+        || {
+            let backend = match shared {
+                Some((set, settings)) => CobaltiteBackend::with_grammars(set.clone(), settings).map_err(|e| (e.to_string(), 2))?,
+                None => CobaltiteBackend::new(),
+            };
+            backend.set_class_sources(ctx.tool.classes.clone().map(|c| c as _));
+            Ok(backend)
         },
         |backend, k| {
             let i = indices[k];
@@ -1086,7 +1090,7 @@ impl NameCache {
     }
 
     /// The names kept for `unit`, if its key is still the one they were found with.
-    fn hit(&self, unit: &str, job: &IndexJob, tool: &str, kept: &Path) -> Option<&Names> {
+    fn hit(&self, unit: &str, job: &IndexJob, tool: &Tool, kept: &Path) -> Option<&Names> {
         let names = self.units.get(unit)?;
         (index_cache::key_of(job, &names.read, tool, kept).as_deref() == Some(names.key.as_str())).then_some(names)
     }
@@ -1138,7 +1142,7 @@ impl NameCache {
 /// left out, as [`shared_names_of`] parses it for its names in its own way, and so is one of whose
 /// files one changed after `since`, the time before the units were parsed
 /// ([`index_cache::unchanged_since`]).
-fn keep_names(analyzed: &[Analyzed], entries: &[(String, IndexJob)], tool: &str, kept: &Path, since: SystemTime) {
+fn keep_names(analyzed: &[Analyzed], entries: &[(String, IndexJob)], tool: &Tool, kept: &Path, since: SystemTime) {
     let index: HashMap<&str, usize> = entries.iter().enumerate().map(|(i, (u, _))| (u.as_str(), i)).collect();
     let mut now = BTreeMap::new();
     for a in analyzed.iter().filter(|a| a.errors.is_empty()) {
@@ -1163,7 +1167,7 @@ fn keep_names(analyzed: &[Analyzed], entries: &[(String, IndexJob)], tool: &str,
 /// ([`shared_of`]), as `analyze` finds them: each program file is parsed for the names of its
 /// programs ([`cobaltite_graph::top_program_ids`]), not for its graph, unless the [`NameCache`] in
 /// `kept` has them for its key. A file which cannot be parsed has no programs, as in `analyze`.
-fn shared_names_of(entries: &[(String, IndexJob)], threads: Option<usize>, tool: &str, kept: &Path) -> Result<BTreeMap<String, Vec<String>>, String> {
+fn shared_names_of(entries: &[(String, IndexJob)], threads: Option<usize>, tool: &Tool, kept: &Path) -> Result<BTreeMap<String, Vec<String>>, String> {
     // Before any file is parsed: a file changed after this is not kept ([`index_cache::unchanged_since`]).
     let since = SystemTime::now();
     let cache = NameCache::load(kept);
@@ -1230,7 +1234,7 @@ pub(crate) fn project_shared_names(folder: &Path, precompiler_options: &[String]
     let workspace = Workspace::open(folder).map_err(|e| e.to_string())?.with_precompiler_options(precompiler_options);
     let root = workspace.project().root().to_path_buf();
     let entries = job_entries(&workspace, &root);
-    let names = shared_names_of(&entries, None, &index_cache::tool(), &kept_of(&root))?;
+    let names = shared_names_of(&entries, None, &Tool::of(&workspace), &kept_of(&root))?;
     let mut files = BTreeMap::new();
     for (unit, job) in &entries {
         let path = std::fs::canonicalize(&job.file).map_err(|e| format!("{}: {e}", job.file))?;
@@ -1252,7 +1256,7 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
         std::fs::remove_dir_all(out).map_err(|e| e.to_string())?;
     }
     std::fs::create_dir_all(out.join("units")).map_err(|e| e.to_string())?;
-    let tool = index_cache::tool();
+    let tool = Tool::of(workspace);
     let kept = kept_of(root);
     let none = BTreeMap::new();
     let ctx = Context { root, kept: &kept, tool: &tool, out, units, level, shared: &none };
@@ -1431,7 +1435,7 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
     }
     let manifest = json!({
         "format": cobaltite_graph::FORMAT,
-        "cobaltite": format!("{}+{}", env!("CARGO_PKG_VERSION"), tool),
+        "cobaltite": format!("{}+{}", env!("CARGO_PKG_VERSION"), tool.hash),
         "layer": "base",
         "base": null,
         "units": manifest_units,
@@ -1623,7 +1627,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     let base_shared_path = base_dir.join(base["shared"]["file"].as_str().unwrap_or("shared.jsonl"));
     let entries = job_entries(workspace, root);
     let n = entries.len();
-    let tool = index_cache::tool();
+    let tool = Tool::of(workspace);
     let kept = kept_of(root);
     let none = BTreeMap::new();
     let ctx = Context { root, kept: &kept, tool: &tool, out, units, level, shared: &none };
@@ -2058,20 +2062,21 @@ mod name_cache_test {
             file: String::new(),
         };
         let kept = kept_of(&root);
+        let tool = Tool { hash: "tool".into(), classes: None };
         std::thread::sleep(index_cache::FILE_TIME_LAG * 3);
         let since = SystemTime::now();
         // The edit, during the parse: later than the lag of file times (index_cache::FILE_TIME_LAG).
         std::thread::sleep(index_cache::FILE_TIME_LAG * 3);
         std::fs::write(&file, "IDENTIFICATION DIVISION.\nPROGRAM-ID. Q.\n").unwrap();
-        keep_names(&[analyzed()], &entries, "tool", &kept, since);
+        keep_names(&[analyzed()], &entries, &tool, &kept, since);
         assert!(NameCache::load(&kept).units.is_empty(), "an entry of a file edited during the parse was kept");
         std::fs::write(&file, "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\n").unwrap();
         std::thread::sleep(index_cache::FILE_TIME_LAG * 3);
         let since = SystemTime::now();
-        keep_names(&[analyzed()], &entries, "tool", &kept, since);
+        keep_names(&[analyzed()], &entries, &tool, &kept, since);
         let cache = NameCache::load(&kept);
         assert_eq!(cache.units["p.cbl"].names, vec!["P".to_string()]);
-        assert!(cache.hit("p.cbl", &entries[0].1, "tool", &kept).is_some());
+        assert!(cache.hit("p.cbl", &entries[0].1, &tool, &kept).is_some());
         let _ = std::fs::remove_dir_all(&root);
     }
 }

@@ -8,14 +8,17 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use cobaltite_api::{
-    ExpandedLine, ExpandedToken, Expansion, HitKind, Location, Message, Metrics, OutlineItem, OutlineKind, ParserSettings, Position as ApiPosition, QueryHit, Severity,
+    ExpandedLine, ExpandedToken, Expansion, HitKind, Location, Message, Metrics, OutlineItem, OutlineKind, ParserSettings, Position as ApiPosition, QueryHit, ReadInputs, Severity,
     SqlPrecompiler, TokenInfo, TreeNode,
 };
+use cobaltite_core::inputs::Inputs;
 use cobaltite_core::data::{Data, Position, Replaced, Tag, Token, TokenRef};
-use cobaltite_core::sources::canonical_name;
+use cobaltite_core::sources::{canonical_name, SourceBytes};
 use cobaltite_core::targets::all_tokens;
 use cobaltite_core::trees::Tree;
 use cobaltite_core::util::{FastMap, FastSet};
+use cobaltite_semantics::inherited::{Copied, Inherited};
+use cobaltite_semantics::{Issue, Model};
 use cobaltite_xpath::{Mode, Node, Value};
 
 use crate::parser::ParseOutcome;
@@ -50,6 +53,15 @@ pub struct Retained {
     pub file: MainFile,
     node_ids: FastMap<*const Tree, u32>,
     spans: Vec<Span>,
+    /// What came of [`Retained::inherit`].
+    inherited: Option<Inherited>,
+    /// The tree as the file has it, where `tree` has data of other classes since [`Retained::inherit`].
+    own: Option<Rc<Tree>>,
+    /// The nodes there were before [`Retained::inherit`], also those which it took out of the tree: they are kept so that
+    /// no other node gets the address of one, by which `node_ids` has them.
+    _before: Vec<Rc<Tree>>,
+    /// The files read for [`Retained::inherit`], and which ones classes were looked for in.
+    pub read_for_classes: ReadInputs,
 }
 
 /// The converted parse.
@@ -557,7 +569,7 @@ pub fn convert(outcome: ParseOutcome, resource: &str, mode: Mode, settings: &Par
         outline: outline_items,
         messages,
         metrics,
-        retained: Retained { tree: outcome.tree, mode, sql: settings.sql, oracle, transactions, directives, source_bytes: Arc::new(outcome.source_bytes), encoding, file, node_ids, spans },
+        retained: Retained { tree: outcome.tree, mode, sql: settings.sql, oracle, transactions, directives, source_bytes: Arc::new(outcome.source_bytes), encoding, file, node_ids, spans, inherited: None, own: None, _before: Vec::new(), read_for_classes: ReadInputs::default() },
     }
 }
 
@@ -571,7 +583,59 @@ fn abbreviate(s: String) -> String {
     }
 }
 
+/// What was read, as the index keeps it.
+pub(crate) fn read_inputs(read: &Inputs) -> ReadInputs {
+    let shown = |paths: &std::collections::BTreeSet<std::path::PathBuf>| paths.iter().map(|p| p.to_string_lossy().into_owned()).collect();
+    ReadInputs { folders: shown(&read.folders), files: shown(&read.files), variables: read.variables.iter().cloned().collect() }
+}
+
 impl Retained {
+    /// Puts the data of other classes into the tree by `inherit`; what the file has itself stays in [`Retained::own_tree`].
+    /// `read` and `bytes`: what was read for it, and the codes of the characters there.
+    pub(crate) fn inherit(&mut self, read: &Inputs, bytes: &SourceBytes, inherit: impl FnOnce(&Rc<Tree>) -> Inherited) {
+        let Some(tree) = self.tree.clone() else { return };
+        let own = tree.copied();
+        self.number_as(&tree, &own);
+        self.inherited = Some(inherit(&tree));
+        self.own = Some(own);
+        self.read_for_classes = read_inputs(read);
+        Arc::make_mut(&mut self.source_bytes).extend(bytes.clone());
+    }
+
+    /// The nodes of a copy are where those are which it is made of.
+    fn number_as(&mut self, tree: &Rc<Tree>, copy: &Rc<Tree>) {
+        self._before.push(tree.clone());
+        if let Some(&id) = self.node_ids.get(&Rc::as_ptr(tree)) {
+            self.node_ids.insert(Rc::as_ptr(copy), id);
+        }
+        for (a, b) in tree.children().iter().zip(&copy.children()) {
+            self.number_as(a, b);
+        }
+    }
+
+    /// The tree of what the file and its copybooks have, without the data of other classes.
+    pub fn own_tree(&self) -> Option<&Rc<Tree>> {
+        self.own.as_ref().or(self.tree.as_ref())
+    }
+
+    /// Whether a node of the tree is of another class, whose file it is in.
+    pub(crate) fn is_inherited(&self, node: &Rc<Tree>) -> bool {
+        let has = |copied: &Copied| node.start_position().is_some_and(|at| copied.has(at.resource_name(), at.linenumber, at.position_in_line));
+        self.inherited.as_ref().is_some_and(|i| has(&i.copied))
+    }
+
+    /// The classes whose data is not known.
+    pub(crate) fn lacks(&self) -> &[Issue] {
+        self.inherited.as_ref().map_or(&[], |i| i.lacks())
+    }
+
+    /// Puts into the model of the tree what came of [`Retained::inherit`].
+    pub(crate) fn tell(&self, model: &mut Model) {
+        if let Some(inherited) = &self.inherited {
+            inherited.tell(model);
+        }
+    }
+
     pub(crate) fn span_of(&self, tree: &Rc<Tree>) -> (Option<u32>, Span) {
         match self.node_ids.get(&Rc::as_ptr(tree)) {
             Some(&id) => (Some(id), self.spans[id as usize]),
@@ -581,7 +645,7 @@ impl Retained {
 
     /// Evaluates an XPath expression against the tree.
     pub fn query(&self, xpath: &str) -> Result<Vec<QueryHit>, String> {
-        let tree = self.tree.as_ref().ok_or_else(|| "There is no syntax tree to query.".to_string())?;
+        let tree = self.own_tree().ok_or_else(|| "There is no syntax tree to query.".to_string())?;
         let compiled = cobaltite_xpath::compile_with(xpath, self.mode).map_err(|e| e.to_string())?;
         let value = compiled.evaluate(tree).map_err(|e| e.to_string())?;
         let hits = match value {

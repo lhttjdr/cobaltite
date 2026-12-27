@@ -1,10 +1,10 @@
-# Graph export: control flow and data flow as JSON lines (format 19)
+# Graph export: control flow and data flow as JSON lines (format 20)
 
 The JSON lines that `cobaltite analyze` writes: control flow and data flow of each program, for a graph database.
 
 Related: [ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [all docs](../../README.md)
 
-Status: format 19. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
+Status: format 20. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
 [Compression and speed](speed.md#compression-and-speed). Each part is fixed by a test which pins its output (see
 [Tests](speed.md#tests)).
 
@@ -24,6 +24,7 @@ It is built for ArcadeDB, and its base layer is in the format that ArcadeDB's Ne
 - [Data flow](#data-flow)
 - [Between programs](#between-programs)
 - [Storage rules not known](#storage-rules-not-known)
+- [Data of other classes](#data-of-other-classes)
 - [Unknown](#unknown)
 - [Units, keys and the manifest](units.md#units-keys-and-the-manifest)
 - [The upper layer](units.md#the-upper-layer)
@@ -675,6 +676,14 @@ Where the storage rules of the dialect at its version are not known, the graph t
 - Method ids: a group parameter is `G?`, not `G<bytes>`: `show(G?)` at MF:3.0 where MF:11.0 has `show(G5)`.
 - Overloads that differ only in the size of a group then have the same signature, and the second in the source is `show(G?)~2` ([Names of programs](#names-of-programs)). Their ids then depend on the order of the methods: moving one swaps them. An indexer that keys on these ids should not take such an id as the same method after a reorder.
 - Format 14 started with this. A base layer of format 13 is refused, since its units at such versions had offsets.
+
+## Data of other classes
+
+[MF] A class which inherits or extends `WITH DATA` has the items of the other class too, as the Checker inserts them (HRLHLHOOXT02; 11.3.2.1 of "OO Programming with Object COBOL" of Server Express 2.0). The other class is looked for in the programs of the project ([oo-micro-focus.md](../../dialects/compatibility/oo-micro-focus.md#with-data)).
+
+- Each such item is a `DataItem` of the class, `data:SAVINGS/...`, with the `unit` of the class; its `file` and `line` are in the source of the other class. What the methods do with it has the edges of any item.
+- Where the data is not known, `warnings` of the unit in the manifest has `check.objects.inherited-data`, as in `check --json`: names of that data then have no edges.
+- Format 20 has these items.
 
 ## Unknown
 

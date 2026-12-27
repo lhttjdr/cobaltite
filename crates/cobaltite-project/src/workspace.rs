@@ -2,12 +2,13 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
-use cobaltite_api::{CallEntry, ExecutedSql, FileIndex, IndexJob, Message, ParserSettings, ProjectFile, ProjectFileKind};
+use cobaltite_api::{CallEntry, ClassSources, ExecutedSql, FileIndex, IndexJob, Message, ParserSettings, ProjectFile, ProjectFileKind, CLASS_SOURCES};
+use cobaltite_core::sources::canonical_name;
 use serde::Serialize;
 
-use crate::{detect, Config, ConfigError, Project, FILE_NAME};
+use crate::{detect, Config, ConfigError, Project, ProjectClasses, FILE_NAME};
 
 pub struct Workspace {
     project: Project,
@@ -25,6 +26,8 @@ pub struct Workspace {
     /// `cobaltite.toml`, with all they had when they were read, `None` where one was not there: the configuration files
     /// of Pro*COBOL (cobaltite_rules::oracle_config), those of the directives from outside the sources, and rule files.
     settings_from: Mutex<BTreeMap<PathBuf, BTreeSet<Option<Vec<u8>>>>>,
+    /// See [`Workspace::class_sources`].
+    classes: Mutex<Option<Arc<ProjectClasses>>>,
 }
 
 /// A project as shown to the user.
@@ -52,7 +55,7 @@ pub struct Refresh {
 }
 
 /// File names are the same in any case on Windows.
-fn key(path: &str) -> String {
+pub(crate) fn key(path: &str) -> String {
     if cfg!(windows) {
         path.replace('/', "\\").to_lowercase()
     } else {
@@ -81,6 +84,7 @@ impl Workspace {
             changes: 0,
             command_line: Vec::new(),
             settings_from: Mutex::default(),
+            classes: Mutex::default(),
         })
     }
 
@@ -88,6 +92,7 @@ impl Workspace {
     /// ([`Project::settings_with`]).
     pub fn with_precompiler_options(mut self, command_line: &[String]) -> Workspace {
         self.command_line = command_line.to_vec();
+        self.classes = Mutex::default();
         self
     }
 
@@ -105,6 +110,7 @@ impl Workspace {
             changes: 0,
             command_line: Vec::new(),
             settings_from: Mutex::default(),
+            classes: Mutex::default(),
         })
     }
 
@@ -205,6 +211,14 @@ impl Workspace {
         self.executed.iter().filter(|e| e.file == file).cloned().collect()
     }
 
+    /// The programs which have classes, for [`cobaltite_api::Backend::set_class_sources`]: the same ones until
+    /// [`Workspace::refresh`] finds that files were changed.
+    pub fn class_sources(&self) -> Arc<ProjectClasses> {
+        let mut classes = self.classes.lock().unwrap_or_else(|e| e.into_inner());
+        let anew = || Arc::new(ProjectClasses::new(self.project.clone(), self.command_line.clone(), self.programs()));
+        classes.get_or_insert_with(anew).clone()
+    }
+
     pub fn jobs(&self, files: &[String]) -> Vec<IndexJob> {
         let job = |f: &String| IndexJob { file: f.clone(), settings: self.project.settings_with(Path::new(f), &self.command_line) };
         self.noting_files(|| files.iter().map(job).collect())
@@ -259,12 +273,15 @@ impl Workspace {
         self.index.retain(|f, _| present.contains(f));
         if *self.project.config() != before || self.settings_changed() {
             self.settings_from = Mutex::default();
+            self.classes = Mutex::default();
             self.index.clear();
             self.executed.clear();
             self.changes += 1;
             return Ok(Refresh { stale: programs, restart: true });
         }
         let changed: HashSet<String> = changed.iter().map(|p| key(p)).collect();
+        let classes = Arc::new(self.class_sources().after(self.project.clone(), &changed, programs.clone()));
+        self.classes = Mutex::new(Some(classes.clone()));
         // A new copybook may be one which was missing, or come before
         // another one with the same name.
         let new_copybooks: HashSet<String> = self
@@ -273,9 +290,17 @@ impl Workspace {
             .filter(|f| f.kind == ProjectFileKind::Copybook && !had.contains(&key(&f.path)))
             .filter_map(|f| PathBuf::from(&f.path).file_stem().map(|s| s.to_string_lossy().to_lowercase()))
             .collect();
+        // One whose classes have WITH DATA: another class can be the one which is looked for now, or one of those which were
+        // read for it has other data. A copybook which was missing in one of them can be there now.
+        let has_other_classes = |entry: &FileIndex| {
+            let had = entry.read.variables.iter().find_map(|v| v.strip_prefix(CLASS_SOURCES));
+            let is_changed = |f: &String| changed.contains(&key(f)) || changed.contains(&key(&canonical_name(Path::new(f))));
+            had.is_some_and(|had| !new_copybooks.is_empty() || entry.read.files.iter().any(is_changed) || had != classes.fingerprint())
+        };
         let stale = |file: &String| {
             let Some(entry) = self.index.get(file) else { return true };
             changed.contains(&key(file))
+                || has_other_classes(entry)
                 || entry.copies.iter().any(|c| {
                     let stem = Path::new(&c.name).file_stem().unwrap_or_default().to_string_lossy().to_lowercase();
                     c.path.as_ref().is_some_and(|p| changed.contains(&key(p))) || new_copybooks.contains(&stem)

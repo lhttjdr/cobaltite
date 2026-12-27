@@ -25,7 +25,9 @@ pub fn model(retained: &Retained, rules: Arc<Rules>) -> Model {
     let pro_cobol = retained.sql == SqlPrecompiler::Oracle;
     let open_esql = retained.sql == SqlPrecompiler::OpenEsql;
     let options = Options { rules, hirdb, pro_cobol, open_esql, oracle: retained.oracle, initialized: false, transactions: retained.transactions.clone(), directives: retained.directives.clone(), byte_order_mark: None, source_bytes: retained.source_bytes.clone(), encoding: Some(retained.encoding.clone()) };
-    retained.tree.as_ref().map(|t| analyze(t, options)).unwrap_or_default()
+    let mut model = retained.tree.as_ref().map(|t| analyze(t, options)).unwrap_or_default();
+    retained.tell(&mut model);
+    model
 }
 
 /// The problems found with names and data descriptions, and code which is
