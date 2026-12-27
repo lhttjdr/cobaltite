@@ -1,18 +1,18 @@
 ---
 id: T0824
 title: Pro*COBOL - a blank-padded value of a block for a shorter PIC X with PICX=VARCHAR2 is refused after the block
-state: running
+state: merged
 priority: high
 owner: procobol-engineer
 size: S
 estimate_h: 0.5
-actual_min: 19
-progress: 85
+actual_min: 36
+progress: 100
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0686-given-tables
 branch: t0752-java-block-tables
 depends: []
 claims: [host variable results of blocks]
-commits: [0104b7374]
+commits: [0104b7374, 47489b2c6]
 ---
 
 ## Brief
@@ -27,6 +27,9 @@ Report of T0795: refused after the block has run, also with the database (bind o
 
 - 2026-12-27 14:38 → 14:44 procobol-engineer (share of one session with T0840)
 
+- 2026-12-27 14:48 → 14:50 procobol-engineer (share of one session with T0840, T0841)
+- 2026-12-27 16:11 → 17:12 procobol-engineer (box, shared T0824 T0840 T0841 T0846)
+
 ## Log
 
 - 2026-12-27 11:38 pm: created from a report of this round.
@@ -34,6 +37,9 @@ Report of T0795: refused after the block has run, also with the database (bind o
 - 2026-12-27 13:20 procobol-engineer: `patches/T0824.patch`: code of run, compiled programs and Java; not compiled or run; the tests and docs are not written yet. The patch is replaced when they are.
 
 - 2026-12-27 14:00 procobol-engineer: tests and docs written, `patches/T0824-2.patch` on `patches/T0783-four-2.patch`.
+- 2026-12-27 17:12 Committed (47489b2c6). Box: interp, java, cli, Oracle suite at both sets green.
+
+- 2026-12-27 17:37 pm: merged with batch 288, main 279f4e789.
 
 ## Result
 
@@ -80,5 +86,9 @@ By reading only, on 0104b7374; nothing was built or run. The four points of 14:3
 2. The names in OTHER_WORDS of java tests/sql.rs are a guess, as the author says. The Java run decides.
 
 Not part of this patch: SQLERRD, SQLERRM and the ORACA are still found by name only, and SQLSTATE outside Pro*COBOL. The same silent old value is possible there, so it is worth a task.
+
+### After the PASS of 14:47: needs EC2
+
+`patches/T0824-3.patch` replaced: the case with a level 88 and an error without `sqlstate` (changing_rows, run and Java), and the sentence in sql.md in the three languages. Not compiled or run.
 
 ## Notes for others

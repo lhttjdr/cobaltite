@@ -1,13 +1,13 @@
 ---
 id: T0783
 title: PL/SQL interpreter - a call of an overloaded procedure with an element of a RAW table gives a false PLS-00306
-state: ready-to-merge
+state: merged
 priority: medium
 owner: procobol-engineer
 size: S
 estimate_h: 1.0
 actual_min: 85
-progress: 95
+progress: 100
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0686-given-tables
 branch: t0752-java-block-tables
 depends: [T0752]
@@ -54,6 +54,8 @@ The PL/SQL interpreter refuses the call (PLS-00306), Oracle Database takes it. T
 - 2026-12-27 13:20 procobol-engineer: both returned points written: `patches/T0783-choice.patch` on 57f0f7121 (with the two small points of T0795). Not compiled or run. Needs EC2.
 
 - 2026-12-27 14:00 procobol-engineer: points of the review of 13:23 done, in `patches/T0783-four-2.patch`.
+
+- 2026-12-27 17:37 pm: merged with batch 288, main 279f4e789.
 
 ## Result
 

@@ -111,6 +111,7 @@ stale: check with `pgrep` before trusting them.
 
 
 
+
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
 
 
@@ -834,3 +835,10 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-27 14:56 merge-tester T0832: done with the box (13:20 to 14:56); batch 287 pushed (2e8aa757f), two full tests (1844 s, 1354 s); my folders removed, merge-warm kept; box left up.
 - 2026-12-27 14:59 runtime-engineer T0839: done with the box (14:15 to 14:59); related tests green, output compared and speed measured; not committed (second review); target/tmp and /dev/shm/t0839 removed; box left up.
 - 2026-12-27 15:01 pm: box down. Round of batch 287: 13:19 to 15:01, 1.7 h, about 2.6 USD, CPU 55 %. The approval of 13:14 is used up. Links in ~/standard-85/w removed, merge-warm kept.
+- 2026-12-27 16:11 pm: box up 16:11 (approved 16:10: at most 3 h, 3-5 USD) for batch 288, 22 tasks. Cap 19:11.
+- 2026-12-27 17:04 runtime-engineer T0835 T0834 T0836 T0837 T0843 T0674: done with the box (16:11 to 17:04); 6a3ff9018 684034918 81512296d 13cdbc26f, related tests green; target/tmp, target-win and my stages removed; box left up.
+- 2026-12-27 16:23 procobol-engineer T0833: done with the box (16:11 to 16:23); d3b0a15e2, related tests and golden full green; target/tmp and target/release removed; box left up.
+- 2026-12-27 16:22 runtime-engineer T0839: done with the box (16:11 to 16:22); 47da77bfb, related tests green, output compared with main; target/tmp and /dev/shm/t0839 removed; box left up.
+- 2026-12-27 16:11 T0824 T0841 T0846 T0840 procobol-engineer used ~60 min (47489b2c6, b6b7f1cdd, c6e28c474: check 0 warnings, Oracle suite both sets, ODBC green); target/tmp deleted, box left up
+- 2026-12-27 17:37 merge-tester T0848: done with the box (16:12 to 17:37); batch 288 pushed (279f4e789, 22 tasks), one full test (Oracle lane last, 1227 s) and java sql once more; batch288 removed, merge-warm kept; box left up.
+- 2026-12-27 17:38 pm: box down. Round of batch 288: 16:10 to 17:38, 1.5 h, about 2.3 USD, CPU 39 %. The approval of 16:10 is used up. The security group admits 60.120.196.153/32 (new address of the workstation, added 17:32) and still 60.87.146.228/32. Links in ~/standard-85/w removed; merge-warm kept; / 85 % full: clean at the next start.

@@ -1,13 +1,13 @@
 ---
 id: T0795
 title: PL/SQL interpreter - CHAR parameters of length 1, CASE as an argument of an overloaded name, a text with CLOB and NUMBER overloads
-state: ready-to-merge
+state: merged
 priority: medium
 owner: procobol-engineer
 size: S
 estimate_h: 0.8
 actual_min: 94
-progress: 95
+progress: 100
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0686-given-tables
 branch: t0752-java-block-tables
 depends: [T0783]
@@ -38,6 +38,8 @@ By reading only: (1) a CHAR parameter has length 1, so P('abc') would be ORA-065
 - 2026-12-27 08:24 procobol-engineer: review findings 1 to 6 written, not compiled or run; `patches/T0795.patch` replaced (applies after T0767-T0784-r284.patch and T0783.patch, checked). Blocked: needs EC2.
 
 - 2026-12-27 11:35 procobol-engineer: the three points of the review of UPL001 done, tip 57f0f7121; green, Oracle included.
+
+- 2026-12-27 17:37 pm: merged with batch 288, main 279f4e789.
 
 ## Result
 

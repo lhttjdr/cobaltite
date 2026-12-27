@@ -1,18 +1,18 @@
 ---
 id: T0834
 title: A sequential file whose buffered records cannot be written at CLOSE (full disk, status 34) loses them without the warning of T0830
-state: running
+state: merged
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.4
-actual_min: 8
-progress: 70
+actual_min: 13
+progress: 100
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-r284-locks
 branch: r284-locks
 depends: [T0831]
 claims: [CLOSE of sequential files in the runtimes]
-commits: []
+commits: [684034918]
 ---
 
 ## Brief
@@ -23,6 +23,7 @@ Also from T0831: win.sh leaves a link `tests/sql/C:` which makes manual_pages fa
 ## Time
 
 - 2026-12-27 13:51 → 13:58 runtime-engineer (code first)
+- 2026-12-27 16:11 → 17:04 runtime-engineer (build, tests, commits of T0835, T0834, T0836, T0837, T0843, T0674 together; 5 min counted here)
 
 ## Log
 
@@ -32,6 +33,13 @@ Also from T0831: win.sh leaves a link `tests/sql/C:` which makes manual_pages fa
   Runs: `check --locked --workspace --tests`; `-p cobaltite-runtime --lib`; `-p cobaltite-cli --test two_runs --test json --test unit_test --test compile`; `-p cobaltite-interp -p cobaltite-native -p cobaltite-java`; `-p cobaltite-rules --test manual_pages`. Once `win.sh r284-locks build '-p cobaltite-runtime --lib'`, then manual_pages again in that folder: the link must be gone.
 - 13:58: win.sh (outside the repo, not in the patch): the link `tests/sql/C:` is removed by a trap when the remote build ends, also after a failed one. Only `bash -n` was run.
 - 2026-12-27 14:16 runtime-engineer: 34 pinned for Micro Focus changed to 9/007 with T0836. Before that change: check without warnings, two_runs 29, unit_test 24, json 34, compile 12, manual_pages 3, runtime 192, interp + native + java 88 binaries, all passed.
+- 2026-12-27 15:07: needs EC2: on tree 7faa4be7 (all of T0834 to T0837) the rest of the runs, `cargo test --locked -p cobaltite-java` from `mf_record_locks` on, `-p cobaltite-llvm`, `-p cobaltite-native`. Green on it: check of the workspace, cobaltite-runtime, -rules, -semantics, -ir, -interp, cobaltite-cli two_runs 38, unit_test 12, compile 29, json 24, manual_pages 3, cobaltite-java before `mf_record_locks`. The box is stopped since about 15:01. Nothing committed. Patch: C:/Users/lhttjdr/.cobaltite/patches/T0834-T0837.patch (HEAD 1f20366b7 to 7faa4be7), after T0835.patch.
+- 2026-12-27 15:17: patch file is now T0834-T0836-T0837.patch; series in the log of T0835.
+- 2026-12-27 15:34: its patch is saved again for T0837 (tree dca3805f); nothing of this task changed.
+- 2026-12-27 15:39: patch series saved again, trees in the log of T0835; nothing of this task changed.
+- 2026-12-27 17:04: committed in 684034918 with T0836 and T0837; tests in the log of T0835. manual_pages is green in a folder after win.sh built there, so the link is gone.
+
+- 2026-12-27 17:37 pm: merged with batch 288, main 279f4e789.
 
 ## Result
 
@@ -50,6 +58,12 @@ Also from T0831: win.sh leaves a link `tests/sql/C:` which makes manual_pages fa
 Small, docs: the new item is in the section "Two runs of Micro Focus with one relative or indexed file". Who looks for sequential files does not find it there; a line with a link where sequential files are told would do.
 
 Depends on the run: OPEN EXTEND of /dev/full, and the long record in Java. win.sh: the trap is there; not run.
+
+### Review of the combined patch
+
+2026-12-27 cobol-reviewer, T0834-T0837.patch, by reading only: **PASS**. Nothing of the part reviewed above got worse. The warning now follows a status of 9/007 too, WRITETHROUGH leaves nothing to warn of, and the section on sequential files has its link in the table.
+
+- T0834-T0837.patch already contains T0835.patch: it applies to 1f20366b7 alone (tree 7faa4be7), then T0843.patch. After T0835.patch it fails in four files.
 
 ## Notes for others
 

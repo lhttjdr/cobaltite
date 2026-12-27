@@ -6,7 +6,7 @@ priority: high
 owner: runtime-engineer
 size: M
 estimate_h: 0.6
-depends: [T0672]
+depends: [T0672, T0844]
 ---
 
 ## Brief

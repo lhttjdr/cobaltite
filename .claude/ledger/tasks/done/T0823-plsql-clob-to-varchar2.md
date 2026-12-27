@@ -1,13 +1,13 @@
 ---
 id: T0823
 title: PL/SQL interpreter - a CLOB assigned to a VARCHAR2 gives a false PLS-00382
-state: ready-to-merge
+state: merged
 priority: high
 owner: procobol-engineer
 size: S
 estimate_h: 0.4
 actual_min: 15
-progress: 95
+progress: 100
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0686-given-tables
 branch: t0752-java-block-tables
 depends: []
@@ -32,6 +32,8 @@ Found by reading only (report of T0783). Confirm by the PL/SQL Language Referenc
 - 2026-12-27 13:20 procobol-engineer: `patches/T0823.patch`: code and tests; not compiled or run; the docs are not written yet.
 
 - 2026-12-27 14:00 procobol-engineer: points of the review of 13:23 done, in `patches/T0783-four-2.patch`.
+
+- 2026-12-27 17:37 pm: merged with batch 288, main 279f4e789.
 
 ## Result
 

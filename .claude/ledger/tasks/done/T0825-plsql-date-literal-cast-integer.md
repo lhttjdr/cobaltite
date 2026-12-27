@@ -1,13 +1,13 @@
 ---
 id: T0825
 title: PL/SQL interpreter - DATE ' 2020-01-02 ' (PLS-00166 here, Oracle takes it) and CAST(text AS PLS_INTEGER) (PLS-00382 here)
-state: ready-to-merge
+state: merged
 priority: medium
 owner: procobol-engineer
 size: XS
 estimate_h: 0.3
 actual_min: 15
-progress: 95
+progress: 100
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0686-given-tables
 branch: t0752-java-block-tables
 depends: []
@@ -32,6 +32,8 @@ Report of T0783. Measure at both databases which blanks a date and timestamp lit
 - 2026-12-27 13:20 procobol-engineer: `patches/T0825.patch`: code and tests; not compiled or run; the docs are not written yet.
 
 - 2026-12-27 14:00 procobol-engineer: points of the review of 13:23 done, in `patches/T0783-four-2.patch`.
+
+- 2026-12-27 17:37 pm: merged with batch 288, main 279f4e789.
 
 ## Result
 

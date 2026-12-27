@@ -1,13 +1,13 @@
 ---
 id: T0808
 title: PL/SQL interpreter - PLS-00363 shows "?" for expressions such as a function call, CASE, NOT, a literal of DATE
-state: ready-to-merge
+state: merged
 priority: medium
 owner: procobol-engineer
 size: S
 estimate_h: 0.4
 actual_min: 24
-progress: 95
+progress: 100
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0686-given-tables
 branch: t0752-java-block-tables
 depends: [T0783, T0795]
@@ -28,6 +28,8 @@ commits: [bcc5b87cf]
 - 2026-12-27 08:29 pm: created from the report of T0783. Waits for the probe on the box.
 
 - 2026-12-27 11:35 procobol-engineer: committed (bcc5b87cf); green, Oracle included.
+
+- 2026-12-27 17:37 pm: merged with batch 288, main 279f4e789.
 
 ## Result
 

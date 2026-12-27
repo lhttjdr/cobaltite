@@ -1,12 +1,12 @@
 ---
 id: T0819
 title: PL/SQL interpreter - SYSDATE gives PLS-00201 (valid code)
-state: ready-to-merge
+state: merged
 priority: medium
 owner: procobol-engineer
 size: S
 estimate_h: 0.4
-progress: 95
+progress: 100
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0686-given-tables
 branch: t0752-java-block-tables
 depends: [T0795]
@@ -31,6 +31,8 @@ SYSDATE, SYSTIMESTAMP, CURRENT_DATE, CURRENT_TIMESTAMP, LOCALTIMESTAMP, USER, UI
 - 2026-12-27 13:20 procobol-engineer: `patches/T0819.patch`: code and tests; not compiled or run; the docs are not written yet.
 
 - 2026-12-27 14:00 procobol-engineer: points of the review of 13:23 done, in `patches/T0783-four-2.patch`.
+
+- 2026-12-27 17:37 pm: merged with batch 288, main 279f4e789.
 
 ## Result
 

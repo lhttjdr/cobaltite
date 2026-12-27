@@ -7,7 +7,7 @@ size: XL
 estimate_h: 1.5
 actual_min: 59
 progress: 100
-state: review
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0487-mf-gaps
 branch: t0487-mf-gaps
 commits: [1a1139a27, 3006ef938]
@@ -43,6 +43,8 @@ After T0438 and T0440 give the reading tables: add MF:11/MF:12 to VERSIONS in on
 
 - 2026-12-25 11:49 planner: split proposed in Result (counts from specs and the NE reading TSVs at main dc2062e68); no code, state stays planned.
 - 2026-12-27 14:17 grammar-engineer: review points 1 to 5 done in the worktree (INTERNAL, ENUM-ID, VALUETYPE-ID, CLASS-ATTRIBUTES from SX4.0SP2; OPERATOR-ID, CONSTRAINTS, DECIMAL, EVENT from 5.0; PUBLIC, PRIVATE, PROTECTED are MF11 in the tables, not NET, so stay at 5.0). First run of the related crates on the code before that: green but dialect_questions of d90a81abe, fixed by 3cd274dbc of batch287, cherry-picked.
+
+- 2026-12-27 17:37 pm: merged with batch 288, main 279f4e789.
 
 ## Result
 

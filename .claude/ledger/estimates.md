@@ -789,3 +789,15 @@ Retro:
 - The first full test was red by a rule about the structure of the policy questions (`no_new_questions_for_the_dialect`), which the author had not run. From now: whoever adds or moves a policy point runs `-p cobaltite-rules` whole before committing.
 - GitHub's Windows machine stopped a test at its own limit of 600 s, because programs were compiled while a file was held (T0843). From now: a test with a time limit does its slow preparation before the limit starts.
 - The first 23 minutes of the round had the CPU at about 30 %: patches were still being corrected after the reviews. From now: the start is asked for when all patches of the round have passed their review.
+
+### Batch 288 (2026-12-27 17:37, main 279f4e789)
+
+23 tasks closed (22 and the merge). Sum: 14.7 h estimated, 14.8 h actual, ratio 1.00; median factor 1.04, median |factor - 1| 0.40. Per task: tasks/done/.
+Over the estimate: T0833 to T0843 found by reviews were small on paper and grew by further findings (T0837 1.87: COBDIR with several paths; T0841 1.79; T0839 1.81: three reviews). Under it: T0674.
+Box: 16:10 to 17:38, 1.5 h, Spot 1.38 USD an hour, about 2.3 USD with tax (approved: 3 h, 3-5 USD). CPU 39 % on average (batch 287: 55 %), 10-minute values between 16 and 80.
+Retro:
+- All patches were reviewed before the start, and the whole round took 1.5 h from start to push: the shortest for more than 20 tasks. The start can be asked for as soon as the last review runs.
+- The CPU was low all the same: tests written with the box off get their first corrections on it, by one agent for each line, each waiting for the next run. From now: while the box is up, a line runs its whole list in one go, collects all failures and corrects them together; the first full test of what is in runs beside it.
+- Reviews of a patch found faults which main had already (screens stopped after CONNECT, cobol.dir left out in silence). From now: the brief of a review asks for "the same fault elsewhere, on main too".
+- The connection was lost for 10 minutes (new address after a restart of the router); the test went on at the box. T0852 makes the full test independent of the connection.
+- One red test came from the JVM (T0852), none from the product.
