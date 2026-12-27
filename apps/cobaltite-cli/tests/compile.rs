@@ -771,8 +771,8 @@ fn method_modifiers_are_refused_when_compiling_as_run_does_hrlhlhpdfx06() {
 }
 
 /// Pro*COBOL: a block which gives a host variable a longer text, which is cut (Programmer's Guide 26, 6.1.3.2). Whether SQLWARN and
-/// SQLSTATE tell it is not known: a compiled program cannot mark bytes, so one which looks at them stops at the statement. One which
-/// only has the SQLCA goes on.
+/// SQLSTATE tell it is not known: a compiled program cannot mark bytes, so one which looks at them anywhere, by any name of their storage,
+/// stops at the statement. One which only has the SQLCA goes on.
 #[test]
 fn a_text_cut_by_a_block_stops_a_compiled_program_which_looks_at_sqlwarn_6_1_3_2() {
     let options = match native::options() {
@@ -787,16 +787,28 @@ fn a_text_cut_by_a_block_stops_a_compiled_program_which_looks_at_sqlwarn_6_1_3_2
         ("goes-on", "01 S PIC X.", "    CONTINUE.", false),
         ("warnings", "01 S PIC X.", "    DISPLAY SQLWARN0.", true),
         ("state", "01 SQLSTATE PIC X(5).", "    DISPLAY SQLSTATE.", true),
+        ("state-condition", "01 SQLSTATE PIC X(5). 88 S-OK VALUE \"00000\".", "    IF S-OK DISPLAY \"OK\".", true),
+        ("state-item", "01 SQLSTATE. 05 S-CLASS PIC XX. 05 S-REST PIC XXX.", "    DISPLAY S-CLASS.", true),
+        ("state-view", "01 SQLSTATE PIC X(5). 01 S-V REDEFINES SQLSTATE PIC XX.", "    DISPLAY S-V.", true),
+        ("moved", "01 S PIC X(200).", "    MOVE SQLCA TO S.", true),
+        ("passed", "01 S PIC X.", "    CALL \"SHOW\" USING SQLCA.", true),
+        ("never", "01 S PIC X.", "    IF S = HIGH-VALUE AND S = SPACE DISPLAY SQLWARN0.", true),
+        ("other-condition", "01 S PIC X VALUE \"B\". 88 S-OK VALUE \"A\".", "    IF S-OK DISPLAY \"OK\".", false),
     ] {
         let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. T.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "    EXEC SQL INCLUDE SQLCA END-EXEC.",
             "    EXEC SQL BEGIN DECLARE SECTION END-EXEC.", data, "01 T PIC X(5).", "01 I PIC S9(4) COMP VALUE 0.", "    EXEC SQL END DECLARE SECTION END-EXEC.",
             "01 L PIC 9(4).", "PROCEDURE DIVISION.", "    DISPLAY \"STARTED\".",
             "    EXEC SQL EXECUTE BEGIN :T:I := F; END; END-EXEC.", "    MOVE I TO L.", "    DISPLAY T L.", reading, "    STOP RUN."];
+        let called: &[&str] = match name {
+            "passed" => &["IDENTIFICATION DIVISION.", "PROGRAM-ID. SHOW.", "DATA DIVISION.", "LINKAGE SECTION.", "01 A PIC X(8).", "PROCEDURE DIVISION USING A.",
+                "    EXIT PROGRAM.", "END PROGRAM SHOW.", "END PROGRAM T."],
+            _ => &[],
+        };
         let source = work.join(format!("{name}.cbl"));
-        fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+        fs::write(&source, lines.iter().chain(called).map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
         let program = work.join(name);
         // MODE=ANSI fills a SQLSTATE of the program itself (10.2, 8-3).
-        let mode: &[&str] = if name == "state" { &["--precompiler-option", "MODE=ANSI"] } else { &[] };
+        let mode: &[&str] = if name.starts_with("state") { &["--precompiler-option", "MODE=ANSI"] } else { &[] };
         let made = cobaltite().arg("compile").args(options).args(["--dialect", "ibm", "--sql", "oracle", "--preprocess"]).args(mode).arg(&source).arg("-o").arg(&program).output().unwrap();
         assert!(made.status.success(), "{name}: {}", shown(&made));
         let executed = Command::new(&program).env("COBALTITE_INPUT", &input).current_dir(&work).stdin(Stdio::null()).output().unwrap();

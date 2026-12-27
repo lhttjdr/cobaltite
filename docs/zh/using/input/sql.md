@@ -41,7 +41,7 @@ sqlstate = "40001"
 
 有 `rows` 时，若没有 `sqlcode` 则为 0。一行为每个宿主变量给出一个值，对结构则为其中每个数据项给出一个值。表在每个出现中得到一行。`{ null = true }` 需要指示变量，并使该变量保持原值。还可以有以下内容：
 
-- `sqlstate`：没有它时，对 0 和“未找到”分别为 `00000` 或 `02000`。对任何其他 `SQLCODE`，如果没有它而某个程序使用了 `SQLSTATE`，就是错误。
+- `sqlstate`：没有它时，对 0 和“未找到”分别为 `00000` 或 `02000`。对任何其他 `SQLCODE`，如果没有它而某个程序使用了 `SQLSTATE`，就是错误。在 Pro*COBOL 中，其存储区的任何名称都算：它下面的条件名（88 层）或数据项、包含它的组、重定义它的项。
 - `row-count`：用于 `SQLERRD(3)`，规则相同，在 `INSERT`、`UPDATE`、`DELETE` 和 `MERGE` 之后。
 - `rowid`：Pro*COBOL 中该语句最后插入、更新或选取的行的 ROWID，由 `CALL "SQLROWIDGET"` 给出（G 10.2, 4-27）。
 - `parse-offset`：Pro*COBOL 中出错语句的解析错误偏移，用于 `SQLERRD(5)`；第一个字符为 0（G 19, 8.3.3.4, p. 8-7）。出错后没有它、而某个程序查看 `SQLERRD(5)` 时是错误；对没有出错的语句只能为 0。
@@ -298,15 +298,18 @@ PL/SQL 块或 CALL 给 VARCHAR 或 `PICX=VARCHAR2` 的 `PIC X` 的文本比它�
 
 `NAME` 为 `abcde`，`I` 为 6，SQLCODE 为 0。
 
-**哪些程序需要处理。** 对列的截断，SQLWARN 和 SQLSTATE 01004 会报告；对这种截断，没有手册说明是否报告。在这样的块之后查看它们的程序会在该处停止，消息中写明宿主变量：
+**哪些程序需要处理。** 对列的截断，SQLWARN 和 SQLSTATE 01004 会报告；对这种截断，没有手册说明是否报告。在这样的块之后查看它们的程序会停止，消息中写明宿主变量：
 
 - 消息为："a block or CALL which gave :NAME a longer text than it holds: … tells that it is cut with no exception and that the indicator gets its length, but not whether SQLWARN and SQLSTATE 01004 tell it"。
+- run 和 Java 在查看它们的位置停止。编译后的程序只要在任何位置写有其中之一，就在块本身停止，即使那条语句从不执行。
+- 用其存储的任何名字查看都算：SQLWARN0 至 SQLWARN7，SQLSTATE 或 SQLWARN 之下的数据项或条件名（88 层），用 REDEFINES 重定义它们的数据项，以及整个 SQLCA，如 `MOVE SQLCA` 和 `CALL ... USING SQLCA`。
+- 这种停止没有代码，因此 `--unspecified` 不改变它。
 - 涉及的程序：读取 SQLWARN 或 SQLSTATE，使用带动作的 WHENEVER SQLWARNING，或让 ORACA 在警告时保存语句文本（ORASTXTF 为 2）。
 - 处理办法：改为读取指示变量（截断后大于 0），或把宿主变量定义得足够长。下一条 SQL 语句会重新设置 SQLWARN 和 SQLSTATE。
 
 **PL/SQL 补了空格的 CHAR。** 宿主变量有指示变量时，8191 个字符以上、放得下的部分之后只有空格的文本予以拒绝，因为长度会是 Cobaltite 绑定的长度。请去掉指示变量，或把所需长度的 CHAR 变量赋给宿主变量。
 
-测试：`crates/cobaltite-interp/tests/sql/cases.rs` 的 `blocks_which_give_back_a_text_too_long`（run 和 Java），`apps/cobaltite-cli/tests/oracle` 的 `textblock.cbl`（数据库、解释器和答案），`tests/oracle-refused` 的 `text-block-warned`。
+测试：`crates/cobaltite-interp/tests/sql/cases.rs` 的 `blocks_which_give_back_a_text_too_long`（run 和 Java），`apps/cobaltite-cli/tests/compile.rs` 的 `a_text_cut_by_a_block_stops_a_compiled_program_which_looks_at_sqlwarn_6_1_3_2`，`apps/cobaltite-cli/tests/oracle` 的 `textblock.cbl`（数据库、解释器和答案），`tests/oracle-refused` 的 `text-block-warned`。
 
 ## Pro*COBOL 的伪类型
 

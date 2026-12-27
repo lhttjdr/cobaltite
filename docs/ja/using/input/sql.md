@@ -41,7 +41,7 @@ sqlstate = "40001"
 
 `rows` がある場合、`sqlcode` を書かなければ 0 です。1 行は各ホスト変数に対する値を持ち、構造の場合はその中の各データ項目に対する値を持ちます。表は各出現に 1 行ずつ受け取ります。`{ null = true }` には標識変数が必要で、ホスト変数は元の値のままです。次のものも書けます：
 
-- `sqlstate`：なければ、0 に対しては `00000`、「見つからない」に対しては `02000` です。それ以外の `SQLCODE` では、これがなく、かついずれかのプログラムが `SQLSTATE` を使う場合はエラーになります。
+- `sqlstate`：なければ、0 に対しては `00000`、「見つからない」に対しては `02000` です。それ以外の `SQLCODE` では、これがなく、かついずれかのプログラムが `SQLSTATE` を使う場合はエラーになります。Pro*COBOL では、その記憶域のどの名前も数えます。下にある条件名（レベル 88）や項目、それを含む集団、それを再定義する項目です。
 - `row-count`：`SQLERRD(3)` 用です。`INSERT`、`UPDATE`、`DELETE`、`MERGE` の後について、同じ規則に従います。
 - `rowid`：Pro*COBOL で、その文が最後に挿入、更新、選択した行の ROWID です。`CALL "SQLROWIDGET"` がこれを返します（G 10.2, 4-27）。
 - `parse-offset`：Pro*COBOL で、失敗した文の解析エラーのオフセットで、`SQLERRD(5)` に入ります。最初の文字が 0 です（G 19, 8.3.3.4, p. 8-7）。エラーの後にこれがなく、どれかのプログラムが `SQLERRD(5)` を参照するとエラーです。失敗しなかった文では 0 しか書けません。
@@ -298,15 +298,18 @@ PL/SQL のブロックや CALL が VARCHAR、または `PICX=VARCHAR2` の `PIC 
 
 `NAME` は `abcde`、`I` は 6、SQLCODE は 0 です。
 
-**対応が必要なプログラム。** 列の切り詰めは SQLWARN と SQLSTATE 01004 が知らせますが、この切り詰めを知らせるかどうかを述べたマニュアルはありません。このようなブロックの後でこれらを見るプログラムはそこで停止し、メッセージにホスト変数の名前が出ます。
+**対応が必要なプログラム。** 列の切り詰めは SQLWARN と SQLSTATE 01004 が知らせますが、この切り詰めを知らせるかどうかを述べたマニュアルはありません。このようなブロックの後でこれらを見るプログラムは停止し、メッセージにホスト変数の名前が出ます。
 
 - メッセージ："a block or CALL which gave :NAME a longer text than it holds: … tells that it is cut with no exception and that the indicator gets its length, but not whether SQLWARN and SQLSTATE 01004 tell it"。
+- run と Java では、これらを見た場所で停止します。コンパイルしたプログラムは、どこかにこれらのどれかを書いていれば、その文が一度も実行されなくても、ブロックそのもので停止します。
+- 記憶域をどの名前で見ても対象です。SQLWARN0 から SQLWARN7、SQLSTATE や SQLWARN の下の項目と条件名（レベル 88）、これらを REDEFINES で再定義する項目、`MOVE SQLCA` や `CALL ... USING SQLCA` のような SQLCA 全体です。
+- この停止にはコードがないため、`--unspecified` では変わりません。
 - 対象は、SQLWARN か SQLSTATE を読むプログラム、動作を指定した WHENEVER SQLWARNING のあるプログラム、警告のときに ORACA に文のテキストを保存させるプログラム（ORASTXTF が 2）です。
 - 対処：代わりに標識変数を読むか（切り詰めの後は 0 より大きい）、ホスト変数を十分長くしてください。次の SQL 文が SQLWARN と SQLSTATE を設定し直します。
 
 **PL/SQL が空白で埋めた CHAR。** ホスト変数に標識変数があるとき、8191 文字以上で、入る部分の後が空白だけのテキストは拒否します。長さが Cobaltite のバインドの長さになってしまうためです。標識変数を外すか、必要な長さの CHAR 変数をホスト変数に代入してください。
 
-テスト：`crates/cobaltite-interp/tests/sql/cases.rs` の `blocks_which_give_back_a_text_too_long`（run と Java）、`apps/cobaltite-cli/tests/oracle` の `textblock.cbl`（データベース、インタープリター、答え）、`tests/oracle-refused` の `text-block-warned`。
+テスト：`crates/cobaltite-interp/tests/sql/cases.rs` の `blocks_which_give_back_a_text_too_long`（run と Java）、`apps/cobaltite-cli/tests/compile.rs` の `a_text_cut_by_a_block_stops_a_compiled_program_which_looks_at_sqlwarn_6_1_3_2`、`apps/cobaltite-cli/tests/oracle` の `textblock.cbl`（データベース、インタープリター、答え）、`tests/oracle-refused` の `text-block-warned`。
 
 ## Pro*COBOL の疑似型
 

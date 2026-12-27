@@ -48,7 +48,8 @@ structure one for each item in it. Tables get one row in each occurrence. `{ nul
 it was. These can be there as well:
 
 - `sqlstate`: without it `00000` or `02000` for 0 and "not found". For any other `SQLCODE` it is
-  an error if it is not there, and one of the programs uses `SQLSTATE`.
+  an error if it is not there, and one of the programs uses `SQLSTATE`. In Pro*COBOL any name of its
+  storage counts: a condition (level 88) or an item under it, a group with it, and what redefines it.
 - `row-count`: for `SQLERRD(3)`, with the same rule, after `INSERT`, `UPDATE`, `DELETE` and `MERGE`.
 - `rowid`: Pro*COBOL, the ROWID of the last row which the statement inserted, updated or selected, which `CALL "SQLROWIDGET"` gives (G 10.2, 4-27).
 - `parse-offset`: Pro*COBOL, the offset of the parse error of a statement which failed, for `SQLERRD(5)`; the first character is 0 (G 19, 8.3.3.4, p. 8-7). It is an error if it is not there after an error and one of the programs looks at `SQLERRD(5)`, and with a statement which did not fail it can only be 0.
@@ -331,15 +332,18 @@ With `PICX=VARCHAR2`:
 
 `NAME` is `abcde`, `I` is 6 and SQLCODE is 0.
 
-**Who has to act.** No guide tells whether SQLWARN and SQLSTATE 01004 report this cut, as they do for a column. A program which looks at them after such a block stops there, with a message which names the host variable:
+**Who has to act.** No guide tells whether SQLWARN and SQLSTATE 01004 report this cut, as they do for a column. A program which looks at them after such a block stops, with a message which names the host variable:
 
 - It says: "a block or CALL which gave :NAME a longer text than it holds: … tells that it is cut with no exception and that the indicator gets its length, but not whether SQLWARN and SQLSTATE 01004 tell it".
+- In run and in Java it stops where it looks at them. A compiled program stops at the block itself if it names one of them anywhere, also in a statement which is never executed.
+- By any name of their storage: SQLWARN0 to SQLWARN7, an item or a condition (level 88) under SQLSTATE or SQLWARN, an item which redefines them, and the SQLCA as a whole, as in `MOVE SQLCA` and `CALL ... USING SQLCA`.
+- The stop has no code, so `--unspecified` does not change it.
 - It concerns a program which reads SQLWARN or SQLSTATE, has WHENEVER SQLWARNING with an action, or has the ORACA save the text of the statement at a warning (ORASTXTF 2).
 - What to do: read the indicator instead, which is greater than 0 after a cut, or make the host variable long enough. The next SQL statement sets SQLWARN and SQLSTATE again.
 
 **CHAR padded by PL/SQL.** A text of 8191 characters or more with only blanks after what fits is refused where the host variable has an indicator: the length would be that of Cobaltite's bind. Leave out the indicator, or give the host variable a CHAR variable of the length wanted.
 
-Tests: `blocks_which_give_back_a_text_too_long` of `crates/cobaltite-interp/tests/sql/cases.rs` (run and Java), `textblock.cbl` of `apps/cobaltite-cli/tests/oracle` (the database, the interpreter and the answers) and `text-block-warned` of `tests/oracle-refused`.
+Tests: `blocks_which_give_back_a_text_too_long` of `crates/cobaltite-interp/tests/sql/cases.rs` (run and Java), `a_text_cut_by_a_block_stops_a_compiled_program_which_looks_at_sqlwarn_6_1_3_2` of `apps/cobaltite-cli/tests/compile.rs`, `textblock.cbl` of `apps/cobaltite-cli/tests/oracle` (the database, the interpreter and the answers) and `text-block-warned` of `tests/oracle-refused`.
 
 ## Pseudotypes of Pro*COBOL
 

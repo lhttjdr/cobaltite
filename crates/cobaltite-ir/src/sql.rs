@@ -11,7 +11,7 @@ use cobaltite_rules::unspecified::{registry, Decision, Level, Policy};
 use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, Codes, External as VarType, ExternalType, HandleKind, LobAttribute, LobPiece, LobRole, LobStatement, LobVerb, OracaArea, OracleSqlda};
 use cobaltite_runtime::{Decimal, Kind, Number, Signs, Repr};
 use cobaltite_semantics::flow::StepKind;
-use cobaltite_semantics::{DataItem, Definition, ItemId, NotUnderstood, ProgramId, SqlPseudo, Target, Usage};
+use cobaltite_semantics::{share_storage, DataItem, Definition, ItemId, NotUnderstood, Outcome, ProgramId, SqlPseudo, Target, Usage};
 
 use crate::lower::Lowerer;
 use crate::operands::unquoted;
@@ -3067,6 +3067,23 @@ impl Lowerer<'_> {
 
     fn sqlca_area(&self) -> Result<SqlArea> {
         let uses = |name: &str| self.program.references.iter().any(|r| r.name == name);
+        // Whether it looks at the storage of an item with such a name: at a group with it, at an item or a condition (level 88) under it, or at what redefines it.
+        let looks_at = |named: &dyn Fn(&str) -> bool| {
+            let wanted: Vec<(ProgramId, &cobaltite_semantics::Program, Vec<ItemId>)> = self
+                .outwards()
+                .map(|l| (l.id, l.program, (0..l.program.items.len()).filter(|&i| l.program.items[i].name.as_deref().is_some_and(named)).collect()))
+                .collect();
+            self.program.references.iter().any(|r| {
+                let Outcome::Resolved(target) = &r.outcome else { return false };
+                let Some((_, p, ids)) = wanted.iter().find(|(id, _, _)| *id == target.program) else { return false };
+                let item = match target.definition {
+                    Definition::Item(i) => i,
+                    Definition::Condition(c) => p.conditions[c].item,
+                    _ => return false,
+                };
+                ids.iter().any(|&i| share_storage(p, i, item))
+            })
+        };
         // Which one of SQLERRD the program looks at, if it is a number.
         let referenced = self.program.references.iter().filter(|r| r.name == "SQLERRD").map(|r| {
             // The smallest node around the name with a subscript.
@@ -3105,7 +3122,7 @@ impl Lowerer<'_> {
             }
         }
         let nothing = SqlArea {
-            uses_state: uses("SQLSTATE"),
+            uses_state: uses("SQLSTATE") || self.oracle.is_some() && looks_at(&|n| n == "SQLSTATE"),
             uses_count: uses("SQLERRD"),
             uses_message: ["SQLERRM", "SQLERRML", "SQLERRMC", "SQLCA"].iter().any(|n| uses(n)),
             reads_total: subscripts.iter().any(|s| *s != Some(3)),
@@ -3117,7 +3134,8 @@ impl Lowerer<'_> {
             reads_offset: self.oracle.is_some()
                 && (uses("SQLCA") || referenced.iter().any(|(node, s)| matches!(s, None | Some(5)) && !only_written(node))),
             // Not known after a block of Pro*COBOL which gave a longer text than its host variable (`Executing::tell`).
-            reads_warnings: self.oracle.is_some() && (uses("SQLCA") || self.program.references.iter().any(|r| r.name.starts_with("SQLWARN"))),
+            reads_warnings: self.oracle.is_some()
+                && (uses("SQLCA") || self.program.references.iter().any(|r| r.name.starts_with("SQLWARN")) || looks_at(&|n| n.starts_with("SQLWARN"))),
             reads_oraca_text: ["ORACA", "ORASTXT", "ORASTXTL", "ORASTXTC", "ORASFNM", "ORASFNML", "ORASFNMC", "ORASLNR"].iter().any(|n| uses(n)),
             reads_oraca_statistics: ["ORACA", "ORAHOC", "ORAMOC", "ORACOC", "ORANOR", "ORANPR", "ORANEX"].iter().any(|n| uses(n)),
             long_message: self.long_message()?,

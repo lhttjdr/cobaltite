@@ -368,6 +368,12 @@ fn changing_rows() {
     check(&answer("DELETE ...", "sqlcode = 100"), count, "+0000000000\n");
     fails(&answer("DELETE ...", "sqlcode = -904"), "SQL{DELETE FROM T1}. DISPLAY SQLSTATE.",
         "the program uses SQLSTATE, so the description of the input needs `sqlstate` with the SQLCODE -904 for DELETE FROM T1");
+    // Also by a condition (level 88) under it.
+    let condition = source("SQL{DELETE FROM T1}. IF SQL-OK DISPLAY 'OK' ELSE DISPLAY 'NOT OK' END-IF.").replacen("10 SQLSTATE PIC X(5).", "10 SQLSTATE PIC X(5). 88 SQL-OK VALUE '00000'.", 1);
+    assert_eq!(outcome_for(&answer("DELETE ...", "sqlcode = -904"), &condition, true).1.unwrap_err(),
+        "the program uses SQLSTATE, so the description of the input needs `sqlstate` with the SQLCODE -904 for DELETE FROM T1");
+    let (out, result, _) = outcome_for(&answer("DELETE ...", "sqlcode = -904\nsqlstate = '42000'"), &condition, true);
+    assert_eq!((out.as_str(), result), ("NOT OK\n", Ok(0)));
     // It gives rows, so no answer for others is taken.
     fails("other-sql = { sqlcode = 0 }", "SQL{SELECT A INTO :N FROM T1}.", "the description of the input has no answer for SELECT A INTO :N FROM T1");
 }
@@ -2275,6 +2281,32 @@ fn blocks_which_give_back_a_text_too_long() {
     refused(&format!("{statement} DISPLAY SQLWARN0."));
     refused(&format!("{statement} DISPLAY SQLSTATE."));
     refused(&format!("SQL{{WHENEVER SQLWARNING GO TO WARNED}}. {statement} DISPLAY 'NOT HERE'. STOP RUN. WARNED. DISPLAY 'WARNED'."));
+    // Also by another name of the same storage: a condition (level 88) or an item under SQLSTATE or SQLWARN, what redefines the SQLCA, a
+    // copy of it, and a program which gets it.
+    let refused_with = |from: &str, to: &str, text: &str| {
+        let text = source(&format!("{statement} {text}"));
+        assert!(text.contains(from), "{from}");
+        let (out, result, _) = outcome_for(&long, &text.replacen(from, to, 1), true);
+        assert_eq!(out, "BEFORE\n", "{to}");
+        assert!(result.as_ref().is_err_and(|e| e.contains(cut)), "{to}: {result:?}");
+    };
+    let (state, warning) = ("10 SQLSTATE PIC X(5).", "10 SQLWARN0 PIC X.");
+    refused_with(state, "10 SQLSTATE PIC X(5). 88 SQL-OK VALUE '00000'.", "IF SQL-OK DISPLAY 'OK' ELSE DISPLAY 'NOT OK' END-IF.");
+    refused_with(state, "10 SQLSTATE. 15 STATE-CLASS PIC XX. 15 STATE-REST PIC X(3).", "DISPLAY STATE-CLASS.");
+    refused_with(warning, "10 W-ANY PIC X. 88 W-CUT VALUE 'W'.", "IF W-CUT DISPLAY 'CUT' ELSE DISPLAY 'NOT CUT' END-IF.");
+    refused_with(warning, "10 W-ANY PIC X.", "DISPLAY W-ANY.");
+    refused_with("01 C PIC", "01 AREA-VIEW REDEFINES SQLCA. 05 FILLER PIC X(100). 05 VIEW-WARN PIC X.\n01 C PIC", "DISPLAY VIEW-WARN.");
+    refused_with("01 C PIC", "01 SAVE-SQLCA PIC X(136).\n01 C PIC", "MOVE SQLCA TO SAVE-SQLCA. DISPLAY SAVE-SQLCA(101:1).");
+    refused_with(
+        "01 C PIC",
+        "01 C PIC",
+        "CALL 'SHOW' USING SQLCA. STOP RUN. IDENTIFICATION DIVISION. PROGRAM-ID. SHOW. DATA DIVISION. LINKAGE SECTION. 01 L. 05 FILLER PIC X(100). 05 L-WARN PIC X.
+         PROCEDURE DIVISION USING L. DISPLAY L-WARN. END PROGRAM SHOW. END PROGRAM P.",
+    );
+    // A condition of another item does not ask for it.
+    let other = source(&format!("{statement} IF SQL-GOOD DISPLAY NAME END-IF.")).replacen("05 SQLCODE PIC S9(9) COMP-5.", "05 SQLCODE PIC S9(9) COMP-5. 88 SQL-GOOD VALUE 0.", 1);
+    let (out, result, _) = outcome_for(&long, &other, true);
+    assert_eq!((out.as_str(), result), ("BEFORE\nabcde\n", Ok(0)));
     // WHENEVER SQLERROR and NOT FOUND do not ask for it.
     let (out, result, _) = run(&long, &format!("SQL{{WHENEVER SQLERROR GO TO WARNED}}. SQL{{WHENEVER NOT FOUND GO TO WARNED}}. {statement} DISPLAY NAME. STOP RUN. WARNED. DISPLAY 'WARNED'."));
     assert_eq!((out.as_str(), result), ("BEFORE\nabcde\n", Ok(0)));
