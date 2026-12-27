@@ -101,5 +101,17 @@ scope = "MF"
 what = "the boundary on which SYNCHRONIZED puts a binary item of more than 8 bytes, of BINARY (n) and the like, of 19 to 38 digits or X(9) to X(16) of COMP-5, with IBMCOMP"
 searched = "HRLHLHCLANU935 gives words of up to 16 bytes, but boundaries of 2, 4 and 8 bytes; HRLHLHCLANU936 aligns an item to the boundary for its storage and names one of 4 only; HRLHLHCLANU937 puts records on 8; MFSYNC (HRCDRHCDIR83) names 2, 4 and 8; docs/evidence/README.md, T0596"
 
+[UDT053]
+name = "unspecified.data.sql-areas-comp5-procobol"
+class = "unknown"
+scope = "SQL"
+what = "whether COMP5=YES of Pro*COBOL makes the COMP items of the SQLCA, the ORACA, the SQLDA and the status variable SQLCODE COMP-5"
+searched = "docs/evidence/sql.md#procobol-comp5-format: \"All COMP data items (if they are potential host variables)\" (Getting Started for Windows 10.2, A96113-04, 2-2) and \"all COMP, BINARY or COMP-4 data items\" (Visual COBOL 12.0, wsr1742952511382) against \"you must set the COBSQL directive MAKESYN to convert the COMP items in the SQLCA to COMP-5\" with comp5=yes (cpe1742952510998); the Programmer's Guides 10.2, 19 and 26 do not tell it"
+values = ["comp-5"]
+
+[UDT053.unguaranteed]
+value = "comp-5"
+why = "SQLLIB writes them in the order of the machine (Programmer's Guide 19c, F.1.2, GUID-5EBBE48C), as COMP5=YES has the host variables"
+
 [retired]
 UDT011 = "proposed by the inventory (T0356) for BINARY (n) with fewer bytes than its picture needs, which is UDT046 (T0463)"

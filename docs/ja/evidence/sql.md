@@ -25,7 +25,7 @@
 
 - `$SET` に UNIX の例の `==` を書けるか（`cob -C "p(cobsql) csqlt==ora …"`）。`==` は `cob` のコマンド行にしか出てきません。今は拒否します。
 - `$SET` の Pro\*COBOL オプションと、コマンド行や `pcbcfg.cfg` のオプションとの順序：比べているページはありません。
-- COMP から COMP-5 への既定の変換が Pro\*COBOL のオプション COMP5 によるか。MAKESYN のページは述べず、KEEPCOMP のページは `comp5=yes` を挙げ、CP のページは `comp5=yes` なら MAKESYN が SQLCA を変換すると述べています。DECLARE_SECTION と MODE=ANSI にもより、これらは変換を Declare Section に限ります（wsr1742952511382）。`comp5=yes` なら BINARY の項目も変換されます（znh1742952511316）。Oracle のガイドは COBSQL では MAKESYN が「自動的に指定される」と述べ（Pro\*COBOL 26ai、F.1）、MAKESYN のページ（fcx1742952535182）の、既定では MAKESYN も NOMAKESYN も指定されないという記述と合いません。COMP5 は台帳 T0069 で調べています。
+- COMP から COMP-5 への既定の変換が Pro\*COBOL のオプション COMP5 によるか。MAKESYN のページは述べず、KEEPCOMP のページは `comp5=yes` を挙げ、CP のページは `comp5=yes` なら MAKESYN が SQLCA を変換すると述べています。DECLARE_SECTION と MODE=ANSI にもより、これらは変換を Declare Section に限ります（wsr1742952511382）。`comp5=yes` なら BINARY の項目も変換されます（znh1742952511316）。Oracle のガイドは COBSQL では MAKESYN が「自動的に指定される」と述べ（Pro\*COBOL 26ai、F.1）、MAKESYN のページ（fcx1742952535182）の、既定では MAKESYN も NOMAKESYN も指定されないという記述と合いません。COMP5 自体は[下記](#procobol-comp5-format)を参照してください。
 - 入れ子のプログラム：Known Issues のページは受け付けないとしますが、同じバージョンの Migration and Development は Pro\*COBOL 8 に移す方法を述べています。
 - CSTOP がないとき、異常終了で Micro Focus の実行時が何をするか：書かれていません（調べたもの：CSTOP のページ kzt1742952534548。Visual COBOL 11.0 と 12.0、Enterprise Developer 11.0 と 12.0 で同じです。CSTART のページ ozg1742952534466 と Building COBSQL Applications のページ zir1742952510930）。ここでは結論に影響しません：Oracle は「異常終了した」（terminates unusually）プログラムがコミットしなかったものをロールバックし（Pro\*COBOL Developer's Guide 26、3.5、3.6、3.9）、ここではどの実行方法も CSTOP の有無にかかわらずそう終わります。そのため CSTOP は Windows では受け付け、そこでは何も変えません（テスト `cstop_abnormal_end_rolls_back_kzt1742952534548`、[互換性](../dialects/compatibility/README.md#cobsql-of-micro-focus)）。CSTOP のページの Comments の節には "This directive is not available on UNIX" とあり、UNIX で COBSQL がそれをどう扱うかは書かれていないので、UNIX と、規則がプラットフォームを示さないときは拒否します。
 - CSTART（ozg1742952534466）にも、Visual COBOL 11.0 と 12.0、Enterprise Developer 11.0 と 12.0 で同じ Comments「This directive is not available on UNIX」があるので、CSTOP と同じく UNIX とプラットフォームなしでは拒否します。ほかの COBSQL オプションのページ（vso1742952352784 と各オプションのページ、同じ 4 つの版。SQLBGP は Enterprise Developer だけ）には UNIX のことは書かれていません。
@@ -78,19 +78,31 @@
   - COMP5 を含む Linux と UNIX 版の Administrator's Reference を検索：見つかりません。ある検索結果が My Oracle Support note 412258.1 を挙げています：Linux x86-64 と Solaris x86-64 の 10.2.0.1 から 10.2.0.4 では、COMP5 でプリコンパイルすると「PCB-S-0001: CMD-LINE: Option does not exist: comp5」になる、とのことです。この note はログインが必要で、読んでいません。
   - www.bnl.gov にある Getting Started 8.0.4（a55974）のミラーは別のホストにリダイレクトされ、たどっていません：Oracle のサイトではありません。
 - **FORMAT=ANSI での 73 から 80 桁目、2026-12-22。** 触れているのは 8.0.5 だけです：「You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)」（Programmer's Guide 8.0.5、3-2）。8.1.5、9.2、10.2、11.2、12.2、19、23、26 のガイドは B 領域が 12 から 72 桁目であること（10.2、2-8；26、GUID-776F3ADD）だけを述べ、73 から 80 桁目には触れません。Cobaltite は 8.0.5 に従い、注意を出さずに無視します。
-- **どれも述べていないこと：** どの項目が「potential host variables」か、NO が COMP-5 のホスト変数をどうするか、IRECLEN 桁より後のテキストがどうなるか。
+- **どの項目が「potential host variables」か：** DECLARE_SECTION=NO ではすべての宣言、YES では Declare Section の中の宣言です。
+  - DECLARE_SECTION は「specifies whether or not only declarations in a Declare Section are allowed as host variables」（Programmer's Guide 26、14.8.12 と 2.3.2；10.2、14-13 と 2-14）。
+  - Micro Focus もこの変換について同じことを述べ（Visual COBOL 12.0、wsr1742952511382）、BINARY も変換されるとしています（znh1742952511316）。
+  - SQLCA、ORACA、SQLDA、SQLCODE：YES が変換するかどうかは、DECLARE_SECTION の値にかかわらず、ページからは決まりません。点 `UDT053` です。COBSQL のときは、YES でも COMP のままであることが CP のページで決まります。SQLCA、SQLDA、ORACA、COMP5、`sqlca5` を、Programmer's Guide 10.2 と 26、Windows 版 Getting Started 8.1.6 から 10.2、Net Express 3.0 から 5.1、Enterprise Developer 2.1 から 2.3 Update 1（日本語）、Visual COBOL 12.0 の COBSQL のページで探しました。見つかったもの：
+    - 変換する側：「All COMP data items (if they are potential host variables)」（Getting Started 10.2、2-2）と、DECLARE_SECTION=NO での「all COMP, BINARY or COMP-4 data items」（wsr1742952511382）。
+    - 変換する側：「Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)」（19c、F.1.2、GUID-5EBBE48C）。
+    - 「The SQLCA must be declared outside the Declare Section」（10.2、8-5；26、8.3.2）。
+    - `sqlca5.cob`、`oraca5.cob`、`sqlda5.cob` は、これらのファイルの COMP-5 版（Getting Started 10.2、Table 1-2；26、1.7.1）。
+    - 「For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA」（10.2、11-3；26、GUID-55C667BD）。
+    - 「If you are using the comp5=yes Oracle directive, you must set the COBSQL directive MAKESYN to convert the COMP items in the SQLCA to COMP-5」（変換しない側：Visual COBOL 12.0、cpe1742952510998；Net Express 3.0 から 5.1、`dbcsql.htm`；Enterprise Developer 2.1 から 2.3 Update 1、`BKDBDBCSQL.html`）。CP は、Pro\*COBOL がソースを読む前に SQLCA を展開します。
+  - COPY の登録集の項目は変換されません。「Copy statements are not parsed by Pro*COBOL」とあるためです（26、2.2.8、GUID-0499C071）。
+- **小数桁を持つバイナリ項目：** ページが一致しません。ホスト変数として「scaled binary numbers are not supported」（10.2、Table 4-6 の注 6、4-13）ですが、wsr1742952511382 はすべての項目を変換するとします。
+- **どれも述べていないこと：** NO が COMP-5 のホスト変数をどうするか、オプションを指定しないとどうなるか、COMP5 をインラインで指定できるか、IRECLEN 桁より後のテキストがどうなるか。
 
 <a id="procobol-var-length-field-byte-order"></a>
 
 ## Pro\*COBOL：EXEC SQL VAR の長さフィールドのバイト順（T0445、2026-12-25）
 
-[sql.md](../using/input/sql.md) のために検索しました。VARCHAR、VARRAW、LONG VARCHAR、LONG VARRAW の長さフィールドはマシンのバイト順です。それを持つ COMP の項目をプリコンパイラが変換するかどうかは書かれていません（点 USQ053）。ほかの形のグループをどう扱うかも書かれていません（点 USQ054）。
+[sql.md](../using/input/sql.md) のために検索しました。VARCHAR、VARRAW、LONG VARCHAR、LONG VARRAW の長さフィールドはマシンのバイト順です。それを持つ COMP の項目を COMP5=YES なしでプリコンパイラが変換するかどうかは書かれていません（点 USQ053）。ほかの形のグループをどう扱うかも書かれていません（点 USQ054）。
 
 - **ローカルのマニュアル `reference/oracle/` で "Little Endian"、"byte-swapped"、MAKESYN、COMP-5、"length field" を検索。**
   - Programmer's Guide 19c、F.1.2（GUID-5EBBE48C）："MERANT Micro Focus COBOL stores binary numbers in Big Endian format. Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)"。F.1.1 と F.1.3（GUID-68A666E6、GUID-33EAECC5）は `MAKESYN "COMP-5" = "COMP"` でプログラムをビルドします。23 と 26 のガイドも同じで、Getting Started for Windows 10.2（2-2、2-3）も同じです。Programmer's Guide 10.2 にはこの付録がありません。
   - 19c、4.1.2.11（GUID-98DB158D）、4.1.2.12（GUID-E2CC1BD7）、4.1.2.19（GUID-967EC0BE）、4.1.2.22（GUID-2B8C56B9）と VAR（4-38、4-39）：2 または 4 バイトの長さフィールドで、VAR の長さはそれを含みません。LONG VARCHAR のグループの例は `05 UC-LEN PIC S9(9) COMP` です。長さフィールドのバイト順を示したものはありません。
   - 19c、4.1.2.8 INTEGER（GUID-282854D2）："The order of the bytes in a word is platform-dependent."
-  - Getting Started for Windows 10.2、2-2：`COMP-5=yes` では "All COMP data items (if they are potential host variables) are converted to COMP-5"。それがどの項目かは以前に検索しましたが答えはありません（[上記](#procobol-comp5-format)）。
+  - Getting Started for Windows 10.2、2-2：`COMP-5=yes` では "All COMP data items (if they are potential host variables) are converted to COMP-5"。それがどの項目かは[上記](#procobol-comp5-format)のとおりです。
 - **ほかの形のグループ（点 USQ054）。** 上のページと 10.2 の 4-35 は、VARCHAR のグループを長さフィールドとその後のテキストフィールドとして述べています。項目が一つ、三つ以上、または最初の項目が長さフィールドの大きさの 2 進項目でないグループを SQLLIB がどう扱うかは、どれにも書かれていません。
 - **ほかのプラットフォーム。** F.1.2 は Windows（Net Express）の付録にあります。10.2、19c、23、26 のガイドで "Endian"、"byte order"、Linux、Solaris を検索しました。Linux と Windows をリトルエンディアン、Solaris をビッグエンディアンと書くのは 23 の 4.14「Platform Endianness Support」だけで、それも PIC N についてだけです（オプション PICN_ENDIAN）。SQLLIB が Linux でも長さフィールドをマシンのバイト順で読むというのは、「machine format」からの推測です。
 - **ANSI 動的 SQL と `CALL "SQLADR"` のバッファ（T0500、2026-12-25）。** F.1.2 を F.1.1、F.1.3、F.1.4 とともに読み直しました。SQLLIB が読む 2 進数について述べており、EXEC SQL VAR に限っていないので、TYPE が 9、15、94、95 の `PIC X(n)` の DATA の長さフィールドも同じ順で扱います。10.2 と 19c のガイドで "endian"、"byte order"、"length field" を検索し直しました。長さフィールドは述べています（10.2 の 4-21 と第 4 章のデータ型。11-12 の Table 11-2 はそこを参照し、その注 2 は "Include the n-byte length field"）が、バイト順は述べていません。バイト順を述べるのは 19c の 4.13 "Platform Endianness Support" だけで、PIC N についてです。COMP の項目で始まる `CALL "SQLADR"` のバッファは EXEC SQL VAR と同じ未解決の問いを持つので、これも点 USQ053 です。

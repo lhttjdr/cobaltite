@@ -2063,7 +2063,7 @@ fn oracle_options(node: &Rc<Tree>, refused: &mut Vec<(Rc<Tree>, String)>, releas
             _ if ONLY_HOW.contains(&name.as_str()) => only_how(&name, &value, release).err().map(|why| format!("EXEC ORACLE OPTION ({option}): {why}")),
             "ORACA" if matches!(value.as_str(), "YES" | "NO") => None,
             "ORACA" => Some(format!("EXEC ORACLE OPTION ({option}): ORACA={value} is neither YES nor NO (10.2, 14-24)")),
-            "COMP5" => Some(format!("EXEC ORACLE OPTION ({option}): {}", cobaltite_rules::oracle::COMP5_REFUSED)),
+            "COMP5" => Some(format!("EXEC ORACLE OPTION ({option}): {}", cobaltite_rules::oracle::COMP5_INLINE)),
             _ if not_inline(&name).is_some() => {
                 let page = not_inline(&name).unwrap_or_default();
                 Some(format!("not supported: EXEC ORACLE OPTION ({option}), as Pro*COBOL takes {name} only on its command line or in a configuration file (Pro*COBOL Programmer's Guide {page}): here --precompiler-option, or precompiler-options in a cobaltite.toml"))

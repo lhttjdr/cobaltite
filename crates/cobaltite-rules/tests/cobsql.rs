@@ -144,9 +144,10 @@ fn cobsql_options_reach_pro_cobol() {
     assert_eq!(s.apply(&Line::Set("P(cobsql) END-C MODE=ANSI ENDP".into()), Place::Outside), [""; 0]);
     assert_eq!(s.apply(&Line::Set("P(cobsql) END-C END_OF_FETCH=100 ENDP".into()), Place::BeforeAll), [""; 0]);
     assert_eq!(s.cobsql.unwrap().precompiler_options, ["MODE=ANSI", "END_OF_FETCH=100"]);
-    // The second example of the page has `comp5=yes`, which is refused for Pro*COBOL (docs/using/input/procobol-options.md, COMP5).
+    // As the second example of the page has it; NO is refused (docs/using/input/procobol-options.md, COMP5).
+    assert_eq!(taken("P(cobsql) END-C comp5=yes ENDP").precompiler_options.len(), 1);
     for (text, why) in [
-        ("P(cobsql) END-C COMP5=YES ENDP", "COMP5"),
+        ("P(cobsql) END-C COMP5=NO ENDP", "COMP5=NO"),
         ("P(cobsql) END-C MODE=WRONG ENDP", "MODE=WRONG"),
         ("P(cobsql) END-C FORMAT=TERMINAL ENDP", "FORMAT=TERMINAL"),
         ("P(cobsql) END-C NOSUCH=1 ENDP", "the option NOSUCH of Pro*COBOL, which is in none of the tables of options"),

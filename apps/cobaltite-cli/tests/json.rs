@@ -118,7 +118,7 @@ fn only_for_check_and_run() {
     let f = Folder::new("usage", &[("X.cbl", "")]);
     let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").current_dir(&f.0).args(["parse", "--json", "X.cbl"]).output().unwrap();
     assert_eq!((out.status.code(), out.stdout.is_empty()), (Some(2), true));
-    assert!(String::from_utf8_lossy(&out.stderr).starts_with("--json is only for check, lint, run and test."));
+    assert!(String::from_utf8_lossy(&out.stderr).starts_with("--json is only for check, lint, run, test and rules."));
 }
 
 /// A file which cannot be read: 3, without a document.

@@ -35,7 +35,8 @@
 | `THREADS` | YES：`ENABLE THREADS` を使え、各実行文は実行時コンテキストの `CONTEXT USE` の後になければなりません（12-5、14-29）。MODE のマイクロ・オプションではなく、デフォルトは NO です。 |
 | `MEMFORPREFETCH` | `PREFETCH` と同じく結果は変わりません：OPEN が行を先に取り出すためのメモリーで、単一行の FETCH を速くするもので、既定値はありません（Programmer's Guide 12.2、14-35、14-36）。`EXEC ORACLE OPTION` にも書けます。12.1 からのオプションなので、それより前のリリース（`--sql oracle:11.2`）では拒否します。値は 0 から 4294967294 です（12.1 から 26 のオプションの表）。最後のものだけが有効です（26、14.3.1）。 |
 | `PREFETCH` | 結果は変わりません：OPEN が行を先に取り出し、サーバーとの往復を減らすだけです（10.2、5-13；26、14.8.50）。`EXEC ORACLE OPTION` にも書けます。8.1.5 から 26 までのどのガイドも、そのために後の行のエラーが OPEN で報告されるとは述べていません。8.1.3 で入ったため（Programmer's Guide 9.2、xli；8.1.5、A-2）、8.0.5 と 1.8 では拒否します。値は 0 から 9999 です（8.1.5、5-20；10.2、5-13）。11.1 以降はスクロール可能カーソルの下の 2 つ目の節が 0 から 65535 とし（11.1、5-16；26、5.6.3）、1 つ目の節の 9999（11.1、5-13；26、5.5.9）と食い違います。オプションのページはどのガイドでも範囲を示さないため、10000 から 65535 は拒否します（テスト `prefetch_ranges_by_release`）。リリースがまだわからない `PREPROCESS(cobsql)` でも、どのリリースも拒否するため拒否します。最後のものだけが有効です（26、14.3.1）。 |
-| `FORMAT`、`IRECLEN`、`ORECLEN` | Pro\*COBOL がソースの行を読む方法で、Cobaltite がそれを読む形式と一致しなければなりません。[COMP5 と FORMAT](#comp5-と-format) を参照してください。`EXEC ORACLE OPTION` には書けません。FORMAT=TERMINAL と COMP5 は拒否します。 |
+| `FORMAT`、`IRECLEN`、`ORECLEN` | Pro\*COBOL がソースの行を読む方法で、Cobaltite がそれを読む形式と一致しなければなりません。[COMP5 と FORMAT](#comp5-と-format) を参照してください。`EXEC ORACLE OPTION` には書けません。FORMAT=TERMINAL は拒否します。 |
+| `COMP5` | YES は、ホスト変数になりうる COMP、COMP-4、BINARY の項目を COMP-5 にします。NO は拒否します。[COMP5](#procobol-comp5) を参照してください。`EXEC ORACLE OPTION` には書けません。 |
 
 UNSAFE_NULL=NO（デフォルト）のとき、標識変数のない NULL は文を SQLCODE -1405、SQLSTATE 22002 で終わらせます（14-30、7-4、7-7）。そのとき SQLERRMC には、`pro-cobol` のリリースの Oracle Database Error Messages にある ORA-01405 のテキストが入ります：8.0.5 から 19 では `ORA-01405: fetched column value is NULL`（8.0.5、15-112；19、72-58；10.1 から 11.2 のマニュアルにはこの項目がなく、その前後のマニュアルは一致しています）、26 では `ORA-01405: The fetched column returned a NULL value.`（その error help のページ）。1.8、20、21、23 では、SQLERRM を使うプログラムは拒否します：1.8、20、23 のこのマニュアルはここになく、21 のもの（72-59）は 21c の error help のページと食い違うためです。SQLERRD を使うプログラムも拒否します。失敗した文の後の SQLERRD(3) は未定義で、ホスト表についてはマニュアルが NULL の行を数えるかどうかを述べていないためです（8-9）。
 
@@ -81,6 +82,8 @@ UNSAFE_NULL=NO（デフォルト）のとき、標識変数のない NULL は文
 
 テスト：`listing_and_output_options_do_nothing`、`options_which_only_check_or_speed`、`default_values_accepted_others_refused`、`outline_and_plan_options`、`options_by_release`、`unknown_option_reason_names_its_page`（crates/cobaltite-rules/src/oracle.rs）と `inline_options_by_table_14_2`（sql/cases.rs。Java も実行します）。
 
+<a id="procobol-mode-ansi14"></a>
+
 CLOSE_ON_COMMIT を指定しない MODE=ANSI14 または ISO14 では、COMMIT と ROLLBACK がすべてのカーソルを閉じるのか（26 の 3.6 と 3.7、10.2 の 3-11 と 3-12）、FOR UPDATE と CURRENT OF のカーソルだけを閉じるのか（Table 14-1）、ページどうしが食い違います。そのようなカーソルの次の OPEN、FETCH または CLOSE は `USQ080` で、既定では拒否します（[マニュアルが定めていない動作](../../unspecified-behaviour.md#exec-sql-の点)）。CLOSE_ON_COMMIT=YES か NO を指定するか、閉じたものとして扱う `USQ080=unguaranteed` を受け入れてください。テスト：`cursor_after_commit_with_mode_ansi14_usq080`（sql/cases.rs と oracle.rs）。
 
 <a id="procobol-configuration-files"></a>
@@ -114,7 +117,7 @@ Pro\*COBOL のシステム構成ファイルと、CONFIG= が指すファイル�
   - 構成ファイルの中の CONFIG（26、14.4.3）
   - `NAME=VALUE` でない行。そこにコメントを書けるとするガイドはないため、コメントも同じです
   - 1 行の 2 つ目のオプション。"Each record (line) in the file contains one option" とあるためです（26、14.4.3）
-  - コマンド行で拒否するオプション。Windows の Oracle に付属する `pcbcfg.cfg` の `COMP-5=` もその 1 つです（[COMP5](#comp5-と-format)）。対処は[こちら](#procobol-oracle-home)
+  - コマンド行で拒否するオプション。`COMP-5= no` など（[COMP5](#procobol-comp5)）。対処は[こちら](#procobol-oracle-home)
 - 調べたもの：[evidence.md](../../evidence/sql.md#procobol-configuration-files)。
 - テスト：`levels_by_14_3_1_and_14_3_2`、`system_file_by_release`、`lines_of_a_file`、`refused_option_of_one_of_two_files_14_3_1`（crates/cobaltite-rules/src/oracle_config.rs）、`pro_cobol_configuration_file_14_8_8`、`an_edited_configuration_file_starts_the_index_again_14_8_8`、`system_configuration_file_of_pro_cobol_14_4_3`（crates/cobaltite-project）、`pro_cobol_configuration_files_14_3_1_14_4_3_14_8_8`（apps/cobaltite-cli/tests/input.rs）、`index_key_has_the_configuration_file_of_pro_cobol_14_8_8`（apps/cobaltite-cli/tests/project.rs）。
 
@@ -124,24 +127,30 @@ Pro\*COBOL のシステム構成ファイルと、CONFIG= が指すファイル�
 
 Cobaltite を実行する環境に ORACLE_HOME が設定され、そこにシステム構成ファイルがあれば、そのオプションは Pro\*COBOL を使うすべてのプログラムに効きます。`--sql oracle` の場合、プロジェクトに `sql = "oracle"` がある場合、`PREPROCESS(cobsql)` の場合です。たとえば、そこに MODE=ANSI があると、行がないときの SQLCODE は 1403 ではなく 100 になります。言語サーバーとデスクトップ アプリケーションでも同じで、起動したときの ORACLE_HOME を使います。`java` と `compile` は、変換するときにオプションを取り込みます。
 
-- **読まれるファイル：** 上の表のファイルが、あれば読まれます。`ls "$ORACLE_HOME/precomp/admin/pcbcfg.cfg"`、PowerShell では `dir "$env:ORACLE_HOME\precomp\admin\pcbcfg.cfg"` で確かめられます。そこから取ったオプションを一覧するコマンドはありません。ファイルと行番号を示すのは、オプションを拒否したときのメッセージだけです。
-- **オプションを上書きするには：** `precompiler-options` に書くか、`--precompiler-option MODE=ORACLE` のように `--precompiler-option` で指定します。DEFINE= と INCLUDE= は上書きではなく、ファイルのものに加わります（[2 つのレベルの INCLUDE](#procobol-include-option)）。ファイルの中の COMP5 は、上のレベルで何を指定しても拒否します。
+- **読まれるファイル：** 上の表のファイルが、あれば読まれます。`ls "$ORACLE_HOME/precomp/admin/pcbcfg.cfg"`、PowerShell では `dir "$env:ORACLE_HOME\precomp\admin\pcbcfg.cfg"` で確かめられます。そこから取ったオプションとその行番号は `cobaltite rules` で表示できます：[有効なオプション](#procobol-in-force)。
+- **オプションを上書きするには：** `precompiler-options` に書くか、`--precompiler-option MODE=ORACLE` のように `--precompiler-option` で指定します。DEFINE= と INCLUDE= は上書きではなく、ファイルのものに加わります（[2 つのレベルの INCLUDE](#procobol-include-option)）。ファイルに `COMP-5= no` があっても、上のレベルで指定した COMP5=YES が有効です。
 - **ファイルを使わないには：** ORACLE_HOME を未設定にします。Oracle のクライアントが ORACLE_HOME を必要とする場合は、このファイルのないクライアントを設定します。空の ORACLE_HOME は未設定とみなします。
 
-例：Windows の Oracle の `pcbcfg.cfg` には `COMP-5=` の行があります。
+例：Windows の Oracle の `pcbcfg.cfg` にはオプション `COMP-5= yes | no` があります（Getting Started for Windows 10.2、A96113-04、2-2）。ここでは `yes` です。
 
 ```text
 include=C:\oracle\dbhome\precomp\public
 COMP-5= yes
 ```
 
-どのコマンドも、Pro\*COBOL を使うプログラムを次のメッセージで拒否します。`--project` では、その前にプログラムの名前が付きます。
+この例のように `yes` なら、Pro\*COBOL を使うすべてのプログラムの COMP、COMP-4、BINARY の項目は COMP-5 になり、そのバイトはマシンの順に並びます。これは REDEFINES、集団項目の転記、ファイルのレコードに現れるので、Micro Focus の規則では、このファイルのないマシンとは違うバイトになります（[対象の項目と例](#procobol-comp5)）。このとき、SQLCA を別のプログラムに渡すプログラムや、そのバイトを別の形で使うプログラムは拒否します（[設定](#procobol-comp5-sqlca)）。ORACLE_HOME のないマシンで同じ結果を得るには、オプションを自分で指定します。
 
-```text
-C:\oracle\dbhome\precomp\admin\pcbcfg.cfg:2: not supported: the option COMP5 of Pro*COBOL, as only the Getting Started for Windows describes it (10.2, A96113-04, 2-2; 26, GUID-AFBB4EE2 points there): YES converts COMP items which are "potential host variables", which no manual defines, to COMP-5, and what NO does is not told
+```powershell
+cobaltite run --sql oracle --preprocess --precompiler-option COMP5=YES PROG.cbl
 ```
 
-Oracle のプリコンパイラーも同じファイルを読むので、両方を使う場合は元のファイルを変更しないでください。その行を除いたコピー（ここでは `cobaltite.cfg`）を作り、それを指定します。
+`no` なら、どのコマンドも、Pro\*COBOL を使うプログラムを次のメッセージで拒否します。`--project` では、その前にプログラムの名前が付きます。
+
+```text
+C:\oracle\dbhome\precomp\admin\pcbcfg.cfg:2: not supported: COMP5=NO of Pro*COBOL (COMP-5=no in pcbcfg.cfg), with which "The precompiler ignores COMP-5 host variables" and "Precompiled files generally do not run on Intel platforms" (Getting Started for Windows 10.2, A96113-04, 2-2), and no manual tells what becomes of such a variable: take the option out, or give COMP5=YES above it, which makes the COMP items COMP-5; without the option, the directive MAKESYN "COMP-5" = "COMP" of the compiler, the workaround of that page, does it too
+```
+
+このとき上のように COMP5=YES を指定すると、その行の代わりに有効になります。COMP の項目をソースの宣言のままにするには、その行を除きます。Oracle のプリコンパイラーも同じファイルを読むので、両方を使う場合は元のファイルを変更しないでください。その行を除いたコピー（ここでは `cobaltite.cfg`）を作り、それを指定します。
 
 ```text
 include=C:\oracle\dbhome\precomp\public
@@ -158,7 +167,47 @@ UNIX の場合：
 env -u ORACLE_HOME cobaltite run --sql oracle --preprocess --precompiler-option CONFIG=cobaltite.cfg PROG.cbl
 ```
 
-プロジェクトでは、このコマンド行オプションの代わりに `[source]` に `precompiler-options = ["CONFIG=cobaltite.cfg"]` と書きます。このとき COMP の項目はソースの宣言のままです。変換に依存する項目は、ソースで COMP-5 と宣言する必要があります。
+`COMP-5= no` について、このページは回避策として Micro Focus の指令 `MAKESYN "COMP-5" = "COMP"` を挙げています。これは「directs the compiler to treat COMP items as if they are COMP-5 items」というものです。COMP5=YES の代わりになるので、上のようにその行を除き、指令をプログラムの前に書いてください。COPY の登録集の項目も含め、すべての COMP の項目に効きます。
+
+```cobol
+      $SET MAKESYN "COMP-5" = "COMP"
+       IDENTIFICATION DIVISION.
+```
+
+プロジェクトでは、このコマンド行オプションの代わりに `[source]` に `precompiler-options = ["CONFIG=cobaltite.cfg"]` と書きます。COMP5=YES も同じリストに `precompiler-options = ["COMP5=YES"]` と書きます。
+
+<a id="procobol-in-force"></a>
+
+### 有効なオプション
+
+`cobaltite rules` に `--sql oracle` を付けると、[方言の規則](../../execution/semantic-rules.md)の後に、Pro\*COBOL のすべてのオプションを、有効な値とその出どころとともに一覧します。`run` のオプションのうち、`--dialect`、`--format`、`--sql`、`--precompiler-option` など、ソースの読み方を指定するものを使えます。`--unspecified` は拒否します。プリコンパイラは `procob ?` で値を表示しますが、出どころは表示しません（Programmer's Guide 26、14.3.3；10.2、14-4）。
+
+```powershell
+cobaltite rules --sql oracle --precompiler-option NESTED=NO PROG.cbl
+```
+
+```text
+Options of Pro*COBOL 26:
+ASACC            NO             default
+...
+COMP5            YES            C:\oracle\dbhome\precomp\admin\pcbcfg.cfg:2
+...
+END_OF_FETCH     100            MODE=ANSI, C:\oracle\dbhome\precomp\admin\pcbcfg.cfg:3
+...
+NESTED           NO             --precompiler-option
+
+EXEC ORACLE OPTION in PROG.cbl, from its line on:
+MAXOPENCURSORS  20  PROG.cbl:14
+```
+
+- **最後の列：** `default`、構成ファイルとその行番号、`cobaltite.toml`、`--precompiler-option`、`PREPROCESS(cobsql)` のいずれかです。その前に `MODE=ANSI, …` があれば、値は MODE によるもので（26、Table 14-1）、後ろは MODE の出どころです。
+- **`EXEC ORACLE OPTION`：** 指定したソースにあるものは、ソースの中のその位置から効くため、別に一覧します（26、14.6）。どれを拒否するかは `cobaltite check` が示します。
+- **プロジェクトの場合：** `cobaltite rules --project <フォルダー> <ソース>...` は、ソースごとにオプションを一覧します。規則は表示しません。
+- CLOSE_ON_COMMIT の値が `USQ080` のとき：MODE=ANSI14 または ISO14 だけを指定した場合、COMMIT がすべてのカーソルを閉じるかどうかについてページどうしが食い違い、`run` はそのようなカーソルの次の文を拒否します（[MODE=ANSI14](#procobol-mode-ansi14)）。CLOSE_ON_COMMIT=YES か NO を指定してください。
+- `-` は、値の指定も既定値もないオプションです。USERID の値は `...` と表示します。COMP5 は、既定値を述べたマニュアルがないため、指定したときだけ一覧します。
+- 拒否するオプションがあると、コマンドはそのメッセージを出して止まります。
+- **JSON：** `--json`（[rules の文書](../json.md#rules-の文書)）。
+- テスト：`options_of_pro_cobol_in_force_with_their_sources_14_3_3`（apps/cobaltite-cli/tests/input.rs）、`options_in_force_are_those_taken_14_3_3` と `defaults_by_14_8_and_version`（crates/cobaltite-rules/src/oracle.rs）。
 
 <a id="procobol-include-option"></a>
 
@@ -180,14 +229,98 @@ INCLUDE= は `EXEC SQL INCLUDE` がメンバーを探すフォルダーを与え
 
 ## COMP5 と FORMAT
 
-COMP5 はどちらの値でも、コマンドライン、プロジェクト、構成ファイルのオプションでも（`COMP-5=` も）、`EXEC ORACLE OPTION` でも拒否します。マニュアルが名指ししない項目の USAGE を変え、NO の効果は書かれていないためです。調査記録は [evidence.md](../../evidence/sql.md#procobol-comp5-format) にあります。
+<a id="procobol-comp5"></a>
 
+### COMP5：マシンのバイト順の COMP の項目
+
+COMP5=YES は、ホスト変数になりうる COMP、COMP-4、BINARY の項目を COMP-5 にします。コマンドライン、プロジェクト、構成ファイル（`COMP-5= yes`）、END-C と ENDP の間で受け付けます。COMP5=NO は拒否します。オプションを指定しないと、項目は宣言のままです。調査記録は [evidence.md](../../evidence/sql.md#procobol-comp5-format) にあります。
+
+例（COMP がビッグエンディアンの Micro Focus の規則）：
+
+```cobol
+01 A PIC S9(4) COMP.
+01 AX REDEFINES A PIC X(2).
+...
+MOVE 1 TO A.
+```
+
+AX は、オプションを指定しないと `X'0001'`、Intel で COMP5=YES を指定すると `X'0100'` です。このとき A には、4 桁までではなく、2 バイトに入る範囲の値がすべて入ります。
+
+- **対象の項目：** DECLARE_SECTION=NO（MODE=ORACLE での既定値）なら、すべての節の項目。DECLARE_SECTION=YES（MODE=ANSI での既定値）なら、Declare Section の中の項目です（26、14.8.12；10.2、2-14；Visual COBOL 12.0、wsr1742952511382）。
+- **`PIC X(n) VARYING` の -LEN** は、DECLARE_SECTION=YES でも、すべての節で COMP-5 になります。「All data items generated by the precompiler will be declared as COMP-5」とあるためです（10.2、A96113-04、2-2）。
+- **Oracle が書き込む項目**、つまり SQLCA、ORACA、SQLDA、SQLCODE については、マニュアルからは決まりません。その COMP の項目のバイトを使うプログラムは拒否します（[影響を受けるプログラムと設定](#procobol-comp5-sqlca)）。
+- **対象でない項目：** USAGE が COPY の登録集に書かれている項目。Pro\*COBOL は登録集を読まないためです（26、2.2.8、GUID-0499C071）。`EXEC SQL INCLUDE` のメンバーの項目は変換します。オプションによって変わると困る項目は、ソースで COMP-5 と宣言するか、COPY の登録集に置いてください。
+- **YES のとき拒否するもの：** `PIC S9(3)V99 COMP` のような小数桁を持つバイナリ項目。ページによって述べることが違うためです（10.2、4-13；wsr1742952511382）。また、指令（`COMP"DISPLAY"` など）やバイト数（`COMP-4 (2)` など）によって別の USAGE になる項目。COMP-5 と宣言してください。
+- **NO は拒否します：** 「The precompiler ignores COMP-5 host variables」と「Precompiled files generally do not run on Intel platforms」からは、そのようなプログラムがどう動くのかがわかりません。このページが挙げる回避策は `MAKESYN "COMP-5" = "COMP"` です（[設定のしかた](#procobol-oracle-home)）。
+- **空の値**はエラーで、ファイルと行番号が付きます：`COMP5= is neither YES nor NO`。
+- **`EXEC ORACLE OPTION (COMP5=...)` は拒否します：** このオプションの説明は `pcbcfg.cfg` についてだけです。
 - 1.8 から 26 までのどの Programmer's Guide も、COMP5 をオプションの表に載せていません。「on byte-swapped platforms the option COMP5 governs the use of certain COMPUTATIONAL items」とだけ述べ、プラットフォームのマニュアルを参照させています（10.2、Table 14-2 の前の注、14-7、および A-2；26、GUID-AFBB4EE2 と GUID-1DC74BAF）。
-- これを説明しているのは Windows 版の Getting Started だけで、ファイル `pcbcfg.cfg` の `COMP-5= yes | no`（8.1.6 では `comp5`）としてです（8.1.6 A73024-01、2-3；9.0.1 A90168-01、2-3；9.2 A96113-01、2-3；10.2 A96113-04、2-2；日本語版 E05651-01、`build.htm#sthref64`）。
-- YES：「All COMP data items (if they are potential host variables) are converted to COMP-5」とあり、プリコンパイラが生成する項目も COMP-5 になります。これはバイト順序と、その項目に入る値の範囲を変え、REDEFINES、集団項目の転記、ファイルに現れます。どの項目が「potential host variables」なのかを述べるマニュアルはありません。
-- NO：「The precompiler ignores COMP-5 host variables」、「Precompiled files generally do not run on Intel platforms」とあります。これでは、そのようなプログラムがどう動くのかがわかりません。
+- これを説明しているのは Windows 版の Getting Started で、ファイル `pcbcfg.cfg` の `COMP-5= yes | no`（8.1.6 では `comp5`）としてです（8.1.6 A73024-01、2-3；9.0.1 A90168-01、2-3；9.2 A96113-01、2-3；10.2 A96113-04、2-2；日本語版 E05651-01、`build.htm#sthref64`）。YES では「All COMP data items (if they are potential host variables) are converted to COMP-5」とあります。
+- テスト：`comp5_of_pcbcfg_a96113_04_2_2`（crates/cobaltite-rules/src/oracle.rs）、`comp5_converts_comp_items_a96113_04_2_2`、`comp5_outside_the_declare_section_guid_5ebbe48c`、`comp5_areas_of_sqllib_udt053_cpe1742952510998`、`comp5_refused_items_wsr1742952511382`（sql/cases.rs）、`pro_cobol_configuration_file_of_windows_a96113_04_2_2`、`pro_cobol_comp5_and_the_sqlca_cpe1742952510998`（apps/cobaltite-cli/tests/input.rs）、`cobsql_comp5_leaves_the_sqlca_cpe1742952510998`（crates/cobaltite-interp/tests/cobsql.rs）。
 - 26 からは、COMP5 は「is not supported on SPARC Solaris 64 bit Computers」（GUID-AFBB4EE2）、「The COMP5 precompiler option is not available on SPARC Solaris 64 bit computers」（GUID-2A80FF01）です。
-- まだテストしていないこと：ここで SQLDA にこのオプションが要るかどうか。SQLDA のフィールドは名前で探し、それぞれの USAGE で読むので、`sqlda5.cob`（COMP-5）と `sqlda.cob`（COMP）は同じ値になるはずですが、これを固定するテストはまだありません。
+- このオプションがなくても、Cobaltite は SQLDA を読めます。フィールドは名前で探し、それぞれの USAGE で読むので、`sqlda5.cob`（COMP-5）と `sqlda.cob`（COMP）は同じ値になります（テスト `oracle_method_4_length_fields`、sql/cases.rs）。SQLLIB は COMP の SQLDA を読み違えるかもしれないので（[sql.md](sql.md)）、Oracle でも使うプログラムでは COMP-5 と宣言してください。
+
+<a id="procobol-comp5-sqlca"></a>
+
+#### COMP5=YES と SQLCA、ORACA、SQLDA、SQLCODE
+
+COMP5=YES のとき、Oracle が書き込む COMP の項目のバイトを使うプログラムは、実行の前に拒否します。これらの項目が COMP-5 になるかどうかを決めるページがないためです。`IF SQLCODE = 1403` や `MOVE SQLERRD(3) TO N` のように値だけを使うプログラムは、警告なしで動きます。
+
+対象の項目は、SQLCA と ORACA の項目、および Declare Section の外にある、動的 SQL の Method 4 の記述子（SELDSC や BNDDSC のように SQLDNUM と SQLDFND を持つ集団項目）の項目と、状態変数である SQLCODE です（10.2、Table 8-5、8-28）。DECLARE_SECTION の値にはよりません。
+
+次の使い方を拒否します。
+
+- 領域の全体、またはその中の COMP の項目を持つ集団項目の全体を使うもの：`MOVE SQLCA TO SAVED`、`DISPLAY SQLERRM`、`CALL "ERR" USING SQLCA`。
+- その COMP の項目を `CALL ... USING SQLCODE` で渡すもの、部分参照するもの、集団項目との間で転記または比較するもの。
+- その REDEFINES を手続き部で使うもの、EXTERNAL の領域、ファイルのレコードや `PROCEDURE DIVISION USING` にある領域。
+
+INITIALIZE、MOVE CORRESPONDING、LENGTH OF、`MOVE LOW-VALUES TO SQLCA`、EXEC SQL 文、`CALL "SQLADR"` のような Oracle のルーチンは、これに当たりません。
+
+例：ERR は Linkage Section に COMP の SQLCA を持ちます。P の SQLCA が COMP-5 なら、SQLCODE が 1403 のとき、ERR が読む値は 2063925248 です。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. P.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+    EXEC SQL INCLUDE SQLCA END-EXEC.
+PROCEDURE DIVISION.
+    MOVE 1403 TO SQLCODE.
+    CALL "ERR" USING SQLCA.
+    STOP RUN.
+```
+
+メッセージは次のとおりで、そのあとに点 `UDT053` の説明が続きます。
+
+```
+not supported: the bytes of SQLCA, as no page settles whether COMP5=YES of Pro*COBOL makes the COMP items which SQLLIB writes (SQLCA, ORACA, SQLDA, SQLCODE) COMP-5, in another order of the bytes (Visual COBOL 12.0, wsr1742952511382 and cpe1742952510998); their values can be used; include sqlca5.cob, oraca5.cob or sqlda5.cob, whose items are COMP-5, declare the items COMP-5, or set the directive MAKESYN "COMP-5" = "COMP"
+```
+
+対処は次のどれかです。
+
+- **ソースで COMP-5 の項目を使う：** SQLCA の代わりに `EXEC SQL INCLUDE SQLCA5 END-EXEC` を、呼ばれるプログラムでは `COPY SQLCA5` を使います。自分で宣言した SQLCODE や記述子は COMP-5 と宣言します。
+- **指令 MAKESYN** を、このバイトを受け取るすべてのプログラムに指定します。COPY の登録集のものも含めて、すべての COMP の項目が COMP-5 になります。
+
+  ```cobol
+        $SET MAKESYN "COMP-5" = "COMP"
+  ```
+
+- **保証なしで COMP-5 を受け入れる。** 警告が出ます。COMP の写しを持つ、呼ばれるプログラムは、このとき別の値を読みます。
+
+  ```toml
+  [unspecified]
+  rules = { UDT053 = "unguaranteed" }
+  ```
+
+  コマンドラインでは `--unspecified UDT053=unguaranteed` です。
+
+ページの記述：
+
+- 「All COMP data items (if they are potential host variables) are converted to COMP-5」（Getting Started for Windows 10.2、A96113-04、2-2）。DECLARE_SECTION=NO では「all COMP, BINARY or COMP-4 data items」（Visual COBOL 12.0、wsr1742952511382）。
+- これに反するもの：「If you are using the comp5=yes Oracle directive, you must set the COBSQL directive MAKESYN to convert the COMP items in the SQLCA to COMP-5」（Visual COBOL 12.0、cpe1742952510998）。
+- `PREPROCESS(cobsql)` のときは、このページで決まります。COMP5=YES はこれらの項目を変えず、COMP のままです。COBSQL 自体が拒否するものは [COBSQL](../../dialects/compatibility/README.md#cobsql-of-micro-focus) にあります。
+
+### FORMAT と IRECLEN
 
 FORMAT は Pro\*COBOL がソースを読む形式で、Cobaltite がそれを読む形式（`--format` または `[source]` の `format`）と一致しなければなりません。Cobaltite はソースを一度だけ読むためです。Pro\*COBOL が別の形で読む行を含むプログラムは実行しません。
 
