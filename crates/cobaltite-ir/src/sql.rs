@@ -944,6 +944,13 @@ impl Lowerer<'_> {
             }
             "enableThreadsStatement" => SqlAction::EnableThreads,
             "lobStatement" => SqlAction::Lob(self.lob(&s)?),
+            // BEFORE and AFTER of Db2, which get no row, have a message of their own.
+            "fetchStatement"
+                if self.oracle.is_some() && into.is_empty() && into_ansi.is_none() && into_oracle.is_none() && !s.child_named("fetchOrientation").is_some_and(|o| matches!(upper(&o).as_str(), "BEFORE" | "AFTER")) =>
+            {
+                let why = "as it has no INTO or USING, which tell where the row goes (Pro*COBOL Programmer's Guide 19c, 5-11, E-37); `--` before them makes them a comment (2.2.6)";
+                return error(&s, format!("not supported: {}, {why}", text_of(&s)));
+            }
             "fetchStatement" => self.fetch(&s, &into, rows.as_ref(), into_ansi.is_some() || into_oracle.is_some())?,
             _ => SqlAction::Execute,
         };

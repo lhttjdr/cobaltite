@@ -64,6 +64,8 @@ rows = [["SMITH"]]
 
 `PRIOR`、`FIRST`、`LAST`、`CURRENT`、`BEFORE`、`AFTER`、`ABSOLUTE`、`RELATIVE` 付きの `FETCH` には、`SCROLL` 付きのカーソルが必要です。Pro\*COBOL のスクロール可能カーソルは、応答でもデータベースでも OCI に従います（下の「Pro\*COBOL のデータベース」）。それ以外では、両端を越える `FETCH` の後の位置は、Db2 の SQL Reference に従います。SQL Reference は、最後の行の後の `NEXT` と最初の行の前の `PRIOR` について 2 通りのことを述べているので、その違いが問題になる `FETCH` には、その場合専用のエントリが必要です。
 
+`INTO` も `USING` もない Pro\*COBOL の `FETCH` は、カーソルに行があってもなくても、プログラムの実行前に拒否します："the INTO clause and list of output host variables are part of the FETCH statement"（Pro\*COBOL Programmer's Guide 19c、5-11、E-37）。メッセージには "as it has no INTO or USING, which tell where the row goes" とあります。`FETCH C--R INTO :N` のように、同じ行でその前に `--` があると、それらはコメントになります。カーソルの名前を変えてください（`two_hyphens_inside_the_name_of_a_cursor_2_2_6`）。
+
 | | Db2：`FETCH NEXT ROWSET FROM C FOR :N ROWS INTO ...` | Oracle と HiRDB：表を使う `FETCH C INTO ...` |
 | --- | --- | --- |
 | 行数 | `FOR` の指定どおり。なければ直前の行セットと同じ数 | 最も短い表の出現数、または `FOR :N FETCH` の指定どおり |

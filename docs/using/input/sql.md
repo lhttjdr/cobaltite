@@ -83,6 +83,11 @@ cursor with `SCROLL`. For Pro\*COBOL, with answers as with a database, a scrolla
 is as in the SQL Reference of Db2. That tells two things about `NEXT` after the last row and `PRIOR`
 before the first one, so a `FETCH` for which it matters needs its own entry then.
 
+A `FETCH` of Pro\*COBOL without `INTO` or `USING` is refused before the program runs, whether the cursor has rows or not: "the INTO clause and
+list of output host variables are part of the FETCH statement" (Pro\*COBOL Programmer's Guide 19c, 5-11, E-37). The message says "as it has no INTO or
+USING, which tell where the row goes". A `--` before them on the same line, as in `FETCH C--R INTO :N`, makes them a comment: rename the cursor
+(`two_hyphens_inside_the_name_of_a_cursor_2_2_6`).
+
 | | Db2: `FETCH NEXT ROWSET FROM C FOR :N ROWS INTO ...` | Oracle and HiRDB: `FETCH C INTO ...` with tables |
 | --- | --- | --- |
 | Rows | as `FOR` says, or else as many as the last rowset | as many as the shortest table has, or as `FOR :N FETCH` says |

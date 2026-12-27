@@ -1186,20 +1186,41 @@ fn two_hyphens_inside_a_name_without_a_colon_4_34() {
 }
 
 /// The name of a cursor is no host variable: `--` in it starts a comment (Pro*COBOL Programmer's Guide 10.2, 2.2.6). What the comment takes away
-/// is missed: the query of DECLARE on the same line, and the INTO of FETCH, whose rows have no place then.
+/// is missed: the query of DECLARE on the same line, and the INTO of FETCH, without which its row has no place: "the INTO clause and list of output host
+/// variables are part of the FETCH statement" (Pro*COBOL Programmer's Guide 19c, 5-11; the syntax on E-37 has INTO or USING). So it is refused before
+/// the program runs, whether the cursor has rows or not.
 #[test]
 fn two_hyphens_inside_the_name_of_a_cursor_2_2_6() {
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
     let results = parser.parse_string(&source("SQL{DECLARE C--R CURSOR FOR SELECT A FROM T}. SQL{OPEN C--R}."));
     assert!(!results.valid && results.errors.iter().any(|e| e.text.starts_with("Incomplete parse")), "{:?}", results.errors);
     let program = source("SQL{DECLARE C--R\nCURSOR FOR SELECT A FROM T}. SQL{OPEN C--R\n}. DISPLAY 'OPEN'. SQL{FETCH C--R INTO :N\n}. DISPLAY N.");
-    for (answers, whose) in [
-        (answer("OPEN C", "rows = [[3]]"), "the cursor C"),
-        (answer("OPEN C", "rows = [[3]]") + &answer("FETCH C", "rows = [[3]]"), "the answer in line 5 of the description of the input"),
-    ] {
-        let (out, result, _) = outcome_for(&answers, &program, true);
-        assert_eq!((out, result), ("OPEN\n".to_string(), Err(format!("{whose} has rows, but this statement does not get any: FETCH C"))));
+    let why = "as it has no INTO or USING, which tell where the row goes (Pro*COBOL Programmer's Guide 19c, 5-11, E-37)";
+    for program in [program, source("SQL{DECLARE C1 CURSOR FOR SELECT A FROM T}. SQL{OPEN C1}. SQL{FETCH C1}."), source("SQL{DECLARE C1 SCROLL CURSOR FOR SELECT A FROM T}. SQL{OPEN C1}. SQL{FETCH LAST C1}.")] {
+        let errors = lowered_for(&program, true).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.starts_with("not supported: FETCH") && e.contains(why)), "{errors:?}");
     }
+}
+
+/// FETCH of OpenESQL may be without INTO and USING, which its syntax draws as optional (FETCH, HRDBRHESQL0I of Visual COBOL 11.0): its row, of the answer
+/// to the FETCH here, has no place then. With the rows of a database: `fetch_without_into_through_odbc_hrdbrhesql0i`.
+#[test]
+fn fetch_without_into_of_open_esql_hrdbrhesql0i() {
+    let program = source("SQL{DECLARE C1 CURSOR FOR SELECT A FROM T}. SQL{OPEN C1}. DISPLAY 'OPEN'. SQL{FETCH C1}. DISPLAY SQLCODE.").replace(SQLCA, OPEN_ESQL_SQLCA);
+    let run = |answers: String| open_esql(|| outcome(&answers, &program));
+    let (out, result, _) = run(answer("OPEN C1", "rows = [[3]]") + &answer("FETCH C1", "rows = [[3]]"));
+    assert_eq!((out, result), ("OPEN\n".to_string(), Err("the answer in line 5 of the description of the input has rows, but this statement does not get any: FETCH C1".to_string())));
+}
+
+/// The same with a row of a database, which no answer of a description has.
+#[test]
+fn fetch_without_into_through_odbc_hrdbrhesql0i() {
+    let Some(c) = odbc_connection("fetch_without_into_through_odbc_hrdbrhesql0i") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let procedure = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{DECLARE C1 CURSOR FOR SELECT 1} SQL{OPEN C1} DISPLAY SQLCODE. SQL{FETCH C1} DISPLAY 'NOT REACHED'.";
+    let (out, result) = odbc_outcome(&toml, procedure, &c);
+    assert_eq!((out, result), ("+0000000000\n".to_string(), Err("the database has rows, but this statement does not get any: FETCH C1".to_string())));
 }
 
 #[test]
