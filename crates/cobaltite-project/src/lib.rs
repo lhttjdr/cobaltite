@@ -337,6 +337,7 @@ impl Project {
             directives: c.source.directives.clone(),
             // Where the compiler would be started.
             directives_folder: self.root.to_string_lossy().into_owned(),
+            directives_source: String::new(),
             sql: c.source.sql,
             precompiler_options: vec![c.source.precompiler_options.clone()],
             pro_cobol: c.source.pro_cobol.clone(),
@@ -444,6 +445,10 @@ impl Project {
             Ok(Some(e)) if self.detected => s.encoding = e,
             Err(why) if self.detected => s.refused.push(why),
             _ => {}
+        }
+        // Only where a directives.mf is, so that the files of other projects have the same settings.
+        if s.dialect == cobaltite_api::Dialect::Mf && has_common_directives(&self.root, &s) {
+            s.directives_source = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf()).to_string_lossy().into_owned();
         }
         if let Err(why) = micro_focus_tabs(&mut s, tab_length) {
             s.refused.push(why);
@@ -687,7 +692,7 @@ pub fn same_encoding(a: &str, b: &str) -> bool {
 }
 
 /// The directives of Micro Focus from outside the sources: those of `cobol.dir` (in `directives_folder`, else the
-/// current folder of this process) and of the settings, with the folders where files of directives are looked
+/// current folder of this process), of `directives.mf` for `directives_source`, and of the settings, with the folders where files of directives are looked
 /// for (HHBUCHCOMP09, HHBUCHCOMP0A). None for another dialect, which may not have any. Files are read once while
 /// they do not change, in the encoding of the settings (else that of the process), which is part of the key.
 pub fn outside_directives(settings: &ParserSettings) -> Result<cobaltite_rules::directives::Directives, String> {
@@ -723,15 +728,39 @@ pub fn outside_directives(settings: &ParserSettings) -> Result<cobaltite_rules::
         let before = thread_source_encoding();
         set_thread_source_encoding(encoding.as_deref())?;
         let _back = Back(before);
-        cobaltite_rules::directives::Directives::gather_for(&current, cobdir.as_deref(), &rules, &settings.directives)
+        use cobaltite_rules::directives::{Compiled, Directives};
+        let compiled = match &*settings.directives_source {
+            "" => Compiled::NotTold,
+            source => Compiled::Source(Path::new(source)),
+        };
+        Directives::gather_for(&current, cobdir.as_deref(), &rules, compiled, &settings.directives)
     })
 }
 
-/// What [`outside_directives`] depends on besides the files it reads: the folder, the directives of the settings,
-/// and COBDIR and COBOPT, which Directives::gather reads without telling them (cobaltite_core::inputs).
+/// Whether a file with common directives is around the folder of a project: `directives.mf`, or one which MFCROW_CONFIG names, in the
+/// environment or by a line `set` of `cobopt`, which the directives of no source have. Where these are refused, it may be for want of
+/// the source.
+fn has_common_directives(root: &Path, s: &ParserSettings) -> bool {
+    use cobaltite_rules::directives::has_common_directives_around;
+    has_common_directives_around(root, None) || outside_directives(s).map_or(true, |found| has_common_directives_around(root, Some(&found)))
+}
+
+/// What to tell where a line `set COBCPY=...` of `cobopt` or COBOPT counts for these settings of a project in place of its `cobcpy` (10.2.2.1.2
+/// of cycobc, Server Express 4.0 SP2).
+pub fn cobcpy_instead(settings: &ParserSettings) -> Option<String> {
+    if settings.cobcpy.is_empty() {
+        return None;
+    }
+    let given: Vec<PathBuf> = settings.cobcpy.iter().map(PathBuf::from).collect();
+    // Settings whose syntax cannot be known are refused when a file is read.
+    syntax_of(settings).ok()?.cobcpy_instead(&given, "`cobcpy` in cobaltite.toml")
+}
+
+/// What [`outside_directives`] depends on besides the files it reads: the folder, the source, the directives of the
+/// settings, and COBDIR and COBOPT, which Directives::gather reads without telling them (cobaltite_core::inputs).
 fn directives_key(current: &Path, settings: &ParserSettings) -> String {
     let variable = |name: &str| std::env::var_os(name);
-    format!("{:?} {:?} {:?} {:?}", current, variable("COBDIR"), variable("COBOPT"), settings.directives)
+    format!("{:?} {:?} {:?} {:?} {:?}", current, settings.directives_source, variable("COBDIR"), variable("COBOPT"), settings.directives)
 }
 
 /// The syntax of the settings as the grammars name it: `syntax`, else that of the rules ([`rules_of`]), with the

@@ -89,6 +89,17 @@ pub fn tell_encoding(project: &Project, file: &Path) {
     }
 }
 
+/// Tells on standard error, once, that a line `set COBCPY=...` of `cobopt` or COBOPT counts in place of the `cobcpy` of a project
+/// (cobaltite_project::cobcpy_instead), as the command line tells it of --cobcpy.
+pub fn tell_cobcpy(settings: &cobaltite_api::ParserSettings) {
+    static TOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if let Some(text) = cobaltite_project::cobcpy_instead(settings) {
+        if !TOLD.swap(true, std::sync::atomic::Ordering::Relaxed) {
+            eprintln!("warning: {text}");
+        }
+    }
+}
+
 /// The project of `folder`, whose lint settings are checked.
 fn open_project(folder: &std::path::PathBuf) -> Result<Project, Failed> {
     if !folder.is_dir() {
@@ -156,6 +167,7 @@ impl Reading {
                 // --unspecified, for the points met while the lines are read (Dialect::with_unspecified).
                 settings.unspecified_command = o.unspecified_arguments.clone();
                 tell_encoding(project, Path::new(&*full));
+                tell_cobcpy(&settings);
                 // FORMAT=VARIABLE of them may give the format (Project::imply_format).
                 project.imply_format(Path::new(&*full), &mut settings);
                 let wrong = |e: cobaltite_api::ApiError| io(e.message);

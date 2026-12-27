@@ -825,7 +825,16 @@ Micro Focus 的手册都没有说明其编译器如何处理 `IF (A OF T1) NOT =
 - `cobopt`：system-reference-1-39 中是 `$COBDIR/cobopt`；Server Express 4.0 SP2、5.0 和 5.1 的 cycobc 中是 `$COBDIR/etc/cobopt`。
 - `COBOPT` 作为文件的路径：Server Express 4.0 SP2 的 cyaenv 和 cycobc、system-reference-2-78；Server Express 2.0.11 和 2.2 SP1 的 dbedb2（`COBOPT=pathname/filename`）。
 - `directives.mf`：在 9.0 中是技术预览（GUID-F4E050FE、GUID-6CA90745、GUID-10EA0775）；10.0 的 ocv1760453527613、11.0 的 abv1742951388503、12.0 的 yqb1776857029111、chw1776857187575 和 syf1742953090009。8.0 的日文目录中没有。10.0 和 11.0 的日文页面不在 amc.rocketsoftware.co.jp 上（404），11.0 日文版的 GUID-BC811861 没有提到它；11.0 英文版的 iqb1742952353169 提到了。
-- 查找 `cobol.dir` 的位置而没有结果之处：`reference/micro-focus/` 中的 Object COBOL 4.1、Net Express 3.0 至 5.1、Server Express 1.0 至 4.0 SP1；amc.rocketsoftware.co.jp 的 VC21、VC22、VC22U1、VC22U2、VC23 和 VC23U1 下的 `cycobc.htm` 和 HHBUCHCOMP09（不存在）。Bing 对 `directives.mf` 与 `MFCROW_DISABLE` 没有结果。
+- 查找 `cobol.dir` 的位置而没有结果之处：`reference/micro-focus/` 中的 Object COBOL 4.1、Net Express 3.0 至 5.1、Server Express 1.0 至 4.0 SP1；amc.rocketsoftware.co.jp 的 VC21、VC22、VC22U1、VC22U2、VC23 和 VC23U1 下的 `cycobc.htm` 和 HHBUCHCOMP09（不存在）。
+- `directives.mf` 的页面没有说明的：任何文件夹中都没有 `@root`，`@root` 在块之后（`mfcrown lint` 对此发出警告，12.0 的 quc1743088039063），第一个模式之前的指令，一行多个指令，源程序在文件夹之外，配置分布在多个文件夹中，没有设置的变量。查找而没有结果之处：
+  - 上面列出的 9.0 至 12.0 的页面，以及其中关于顺序（yrq1743705125260、kdj1743377586382、iqb1742952353169）、文件夹（syf1742953090009、acq1743705956004、eab1743378350130）、格式（tqm1743705955857、cdq1761133693009、edi1742953089859、chw1776857187575）、示例（oex1742953089935）和配置（11.0 和 12.0 的 pby1745568686328；9.0 和 10.0 没有）的页面；
+  - Visual Studio Code 扩展（GUID-73AE92B6：“follow the editorconfig style”）和 `.editorconfig` 规范 0.17.2；
+  - 用 Bing、Google、DuckDuckGo 和 Yahoo! JAPAN 查找 `directives.mf` 与 `MFCROW_DISABLE`、`MFCROW_CONFIG` 或 `@root`；Rocket Software 的论坛；GitHub，其中 Rocket Software 的示例把 `@root` 放在最前，每行一个指令。
+- COPYPATH 的文件夹用什么分隔：
+  - 只有分号：2.1 至 11.0 的日文 HRCDRHCDIRCQ，7.0、8.0 和 9.0（mqm1743705986778_1）的英文页面，以及 Server Express 5.1 WP2 的 rhcdircq；
+  - Windows 上是分号，UNIX 上是冒号：10.0 的 avm1743378378012_1，11.0 和 12.0 的 mtq1742953117195_1。没有页面说明 10.0 之前冒号在 UNIX 上是什么。
+- `cobopt` 中的 `set`：Server Express 4.0 SP2 的 cycobc 10.2.2.1.1 和 10.2.2.1.2、system-reference-1-39 和 system-reference-2-78，以 COBCPY 为例。对 `COBOPT`，10.2.2.1.2 说明 shell 在双引号中代入 `$COBDIR` 和 `$HOME`，在单引号中则不代入。都没有说明 `cob` 如何处理传到它的 `$`、引号或空格，以及一行中的第二个变量。
+- MFCROW_DISABLE：12.0 的 omy1763463770907 中为 `Y` 或 `N`，默认为 `N`；12.0 的 yqb1776857029111 中为 `true`。没有页面说明其他值。
 
 <a id="mf-cobdir-list"></a>
 ## Micro Focus：指令文件与含有多个路径的 COBDIR

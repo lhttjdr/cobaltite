@@ -253,17 +253,20 @@ pub struct WordDirectives {
 /// What COPYPATH of Micro Focus gives (HRCDRHCDIRCQ).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CopyPath {
-    /// `COPYPATH"list-of-directories"`: folders parted by semicolons.
+    /// `COPYPATH"list-of-directories"`: the folders by [`copy_path_folders`].
     Listed(&'static str),
     /// NOCOPYPATH.
     No,
 }
 
 /// The folders of `COPYPATH"list-of-directories"`: "Separate the directories with semicolons. Enclose a
-/// path which has spaces in quotes" (HRCDRHCDIRCQ). An empty one, and one with an environment variable,
-/// which the page says cannot be a parameter, cobaltite-rules refuses (`copy_path_problem`).
-pub fn copy_path_folders(list: &str) -> Vec<PathBuf> {
-    list.split(';')
+/// path which has spaces in quotes" (HRCDRHCDIRCQ); on UNIX with colons too, from 10.0 on (avm1743378378012_1 of 10.0, mtq1742953117195_1 of 11.0 and 12.0).
+/// An empty one, a colon elsewhere, and an environment variable, which the page says cannot be a parameter, cobaltite-rules refuses
+/// (`options.rs`).
+pub fn copy_path_folders(list: &str, version: Option<&str>, platform: Option<Platform>) -> Vec<PathBuf> {
+    cobaltite_rules::directives::copy_path_parts(list, version, platform)
+        .0
+        .into_iter()
         .map(str::trim)
         .map(|f| f.strip_prefix('"').and_then(|f| f.strip_suffix('"')).or_else(|| f.strip_prefix('\'').and_then(|f| f.strip_suffix('\''))).unwrap_or(f))
         .filter(|f| !f.is_empty())
@@ -1512,9 +1515,11 @@ impl Dialect {
                 if search == Some("RM") {
                     return Later::default();
                 }
+                // `set COBCPY=...` of `cobopt` and COBOPT sets the variable of the compiler, whatever it had (10.2.2.1.2 of cycobc, Server Express 4.0 SP2).
+                let cobcpy = self.outside.and_then(|o| o.cobcpy.as_deref()).unwrap_or(cobcpy);
                 let (folders, or_none) = match self.word_directives.copy_path.filter(|_| from("2.3U2")) {
                     None => (cobcpy.to_vec(), None),
-                    Some(CopyPath::Listed(list)) => (copy_path_folders(list), None),
+                    Some(CopyPath::Listed(list)) => (copy_path_folders(list, self.version, self.platform), None),
                     Some(CopyPath::No) => (cobcpy.to_vec(), Some("the page of COPYPATH does not tell whether with NOCOPYPATH the compiler looks in the folders of COBCPY again or in none (HRCDRHCDIRCQ)")),
                 };
                 let order = match () {
@@ -1523,10 +1528,22 @@ impl Dialect {
                     _ if from("2.1") => PathsOrder::BeforeFirst,
                     _ => PathsOrder::NotKnown("the manual of this version names only the folder of the program and COBCPY (6.6.1 \"Search order\" of the Compiler chapter of Server Express 4.0 SP2), so where the copybook paths come against COBCPY is not known"),
                 };
-                Later { folders, order, under_library: false, or_none, for_names_with_folders: !from("OC4.1") }
+                // The last `set COBCPY` counts in place of the folders given, though what it sets is not told.
+                let is_listed = matches!(self.word_directives.copy_path, Some(CopyPath::Listed(_))) && from("2.3U2");
+                let untold = self.outside.and_then(|o| o.cobcpy_untold.clone()).filter(|_| !is_listed);
+                let folders = if untold.is_some() { Vec::new() } else { folders };
+                Later { folders, order, under_library: false, or_none, for_names_with_folders: !from("OC4.1"), untold }
             }
             _ => Later::default(),
         }
+    }
+
+    /// What to tell where a line `set COBCPY=...` of `cobopt` or COBOPT counts in place of the folders of COBCPY which were given (`by` the
+    /// option or the setting), see [`Directives::cobcpy_instead`]; none where COBCPY is not looked in, as with COPYPATH.
+    pub fn cobcpy_instead(&self, given: &[PathBuf], by: &str) -> Option<String> {
+        let outside = self.outside.filter(|_| self.name == "MF")?;
+        let is_looked_in = outside.cobcpy.as_ref().is_some_and(|set| self.copy_later(&[]).folders == *set);
+        outside.cobcpy_instead(given, by).filter(|_| is_looked_in)
     }
 
     /// Whether the library of `COPY X OF LIB` is an environment variable which names its folders,

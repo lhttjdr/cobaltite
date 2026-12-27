@@ -220,10 +220,12 @@ fn listing(folder: &Path, kept: &Path, settings: &cobaltite_api::ParserSettings)
         }
         _ => Vec::new(),
     };
+    // Those of cobol.dir, directives.mf and cobopt too; where they are refused, the unit has only that.
+    let outside = cobaltite_project::outside_directives(settings).unwrap_or_default();
     let keeps_programs = settings.copybook_paths.iter().any(|p| canonical(Path::new(p)) == here)
-        || settings.cobcpy.iter().any(|p| canonical(&working.join(p)) == here)
+        || settings.cobcpy.iter().map(PathBuf::from).chain(outside.cobcpy.iter().flatten().cloned()).any(|p| canonical(&working.join(p)) == here)
         || include.iter().any(|p| canonical(&working.join(p)) == here)
-        || settings.directives.iter().any(|d| ["COPYEXT", "COPYPATH"].iter().any(|n| d.to_uppercase().contains(n)));
+        || settings.directives.iter().chain(&outside.outside).any(|d| ["COPYEXT", "COPYPATH"].iter().any(|n| d.to_uppercase().contains(n)));
     let is_program = |name: &str| {
         let Some((_, ext)) = name.rsplit_once('.') else { return false };
         let ext = ext.to_lowercase();
@@ -302,6 +304,20 @@ mod tests {
         assert!(listing(&dir, &kept, &copypath).contains("X.cbl"));
         let cobcpy = cobaltite_api::ParserSettings { cobcpy: vec![folder], ..plain.clone() };
         assert!(listing(&dir, &kept, &cobcpy).contains("X.cbl"));
+        // From cobol.dir and directives.mf too (HHBUCHCOMP09; chw1776857187575 of Visual COBOL 12.0).
+        for (name, text) in [("cobol.dir", "COPYPATH(books)\n"), ("directives.mf", "@root\n[*.cbl]\nCOPYPATH(books)\n")] {
+            let project = dir.join(name.replace('.', "-"));
+            std::fs::create_dir_all(&project).unwrap();
+            let settings = cobaltite_api::ParserSettings {
+                dialect: cobaltite_api::Dialect::Mf,
+                directives_folder: project.to_string_lossy().into_owned(),
+                directives_source: project.join("P.cbl").to_string_lossy().into_owned(),
+                ..plain.clone()
+            };
+            assert!(!listing(&dir, &kept, &settings).contains("X.cbl"), "{name}");
+            std::fs::write(project.join(name), text).unwrap();
+            assert!(listing(&dir, &kept, &settings).contains("X.cbl"), "{name}");
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 

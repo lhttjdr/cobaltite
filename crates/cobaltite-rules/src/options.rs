@@ -5390,10 +5390,13 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("COPYPATH", Some(list)) if list.contains('$') => {
             Refused("with an environment variable other than its default COPYPATH($COBCPY), as its page says that one cannot be its parameter, and does not tell what the compiler does with one (HRCDRHCDIRCQ)")
         }
-        ("COPYPATH", Some(list)) if list.split(';').any(|f| f.trim().trim_matches(['"', '\'']).is_empty()) => {
-            Refused("with an empty folder in its list, as its page does not tell what one is (HRCDRHCDIRCQ)")
-        }
-        ("COPYPATH", Some(_)) | ("NOCOPYPATH", None) => Effect::OnlyOutside("in the source, as its page does not let it be in $SET (HRCDRHCDIRCQ: \"$SET: なし\")"),
+        // On UNIX colons part the folders too, from 10.0 on (`directives::copy_path_parts`).
+        ("COPYPATH", Some(list)) => match crate::directives::copy_path_parts(list, given.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")), given.platform) {
+            (_, Some(why)) => Refused(why),
+            (parts, None) if parts.iter().any(|f| f.trim().trim_matches(['"', '\'']).is_empty()) => Refused("with an empty folder in its list, as its page does not tell what one is (HRCDRHCDIRCQ)"),
+            _ => Effect::OnlyOutside("in the source, as its page does not let it be in $SET (HRCDRHCDIRCQ: \"$SET: なし\")"),
+        },
+        ("NOCOPYPATH", None) => Effect::OnlyOutside("in the source, as its page does not let it be in $SET (HRCDRHCDIRCQ: \"$SET: なし\")"),
         ("DPCINSUBSCRIPT", _) if is_plain => Effect::CommaInSubscripts(true),
         ("NODPCINSUBSCRIPT", _) if is_plain => Effect::CommaInSubscripts(false),
         // The grammars take its words away, see WordDirectives in cobaltite-grammars.

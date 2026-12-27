@@ -825,7 +825,16 @@ The pages of the versions name different places. For some versions no page was f
 - `cobopt`: `$COBDIR/cobopt` in system-reference-1-39; `$COBDIR/etc/cobopt` in cycobc of Server Express 4.0 SP2, 5.0 and 5.1.
 - `COBOPT` as the path of a file: cyaenv and cycobc of Server Express 4.0 SP2, system-reference-2-78; dbedb2 of Server Express 2.0.11 and 2.2 SP1 (`COBOPT=pathname/filename`).
 - `directives.mf`: a technology preview in 9.0 (GUID-F4E050FE, GUID-6CA90745, GUID-10EA0775); ocv1760453527613 of 10.0, abv1742951388503 of 11.0, yqb1776857029111, chw1776857187575 and syf1742953090009 of 12.0. Not in the Japanese contents of 8.0. The Japanese pages of 10.0 and 11.0 are not on amc.rocketsoftware.co.jp (404), and GUID-BC811861 of 11.0 in Japanese does not name it; iqb1742952353169 of 11.0 in English does.
-- Searched for a place of `cobol.dir` without result: `reference/micro-focus/` of Object COBOL 4.1, Net Express 3.0 to 5.1, Server Express 1.0 to 4.0 SP1; `cycobc.htm` and HHBUCHCOMP09 under VC21, VC22, VC22U1, VC22U2, VC23 and VC23U1 of amc.rocketsoftware.co.jp (not there). Bing gives nothing for `directives.mf` with `MFCROW_DISABLE`.
+- Searched for a place of `cobol.dir` without result: `reference/micro-focus/` of Object COBOL 4.1, Net Express 3.0 to 5.1, Server Express 1.0 to 4.0 SP1; `cycobc.htm` and HHBUCHCOMP09 under VC21, VC22, VC22U1, VC22U2, VC23 and VC23U1 of amc.rocketsoftware.co.jp (not there).
+- What the pages of `directives.mf` leave open: no `@root` in any folder, `@root` after a block (`mfcrown lint` warns of it, quc1743088039063 of 12.0), a directive before the first pattern, several on a line, a source outside the folder, configurations in several folders, a variable which is not set. Searched without result:
+  - the pages of 9.0 to 12.0 named above, with their order (yrq1743705125260, kdj1743377586382, iqb1742952353169), folders (syf1742953090009, acq1743705956004, eab1743378350130), format (tqm1743705955857, cdq1761133693009, edi1742953089859, chw1776857187575), examples (oex1742953089935) and configurations (pby1745568686328 of 11.0 and 12.0; none in 9.0 and 10.0);
+  - the extension for Visual Studio Code (GUID-73AE92B6: "follow the editorconfig style") and the specification of `.editorconfig` 0.17.2;
+  - Bing, Google, DuckDuckGo and Yahoo! JAPAN for `directives.mf` with `MFCROW_DISABLE`, `MFCROW_CONFIG` or `@root`; the forum of Rocket Software; GitHub, where the samples of Rocket Software have `@root` first and one directive a line.
+- What parts the folders of COPYPATH:
+  - semicolons alone: HRCDRHCDIRCQ in Japanese of 2.1 to 11.0, the English pages of 7.0, 8.0 and 9.0 (mqm1743705986778_1), and rhcdircq of Server Express 5.1 WP2;
+  - semicolons on Windows, colons on UNIX: avm1743378378012_1 of 10.0, mtq1742953117195_1 of 11.0 and 12.0. No page tells what a colon is on UNIX before 10.0.
+- `set` in `cobopt`: 10.2.2.1.1 and 10.2.2.1.2 of cycobc (Server Express 4.0 SP2), system-reference-1-39 and system-reference-2-78, with COBCPY as the example. For `COBOPT`, 10.2.2.1.2 tells that the shell puts in `$COBDIR` and `$HOME` in double quotes, and not in single ones. None tells what `cob` does with a `$`, quotes or a space which reach it, or with a second variable on a line.
+- MFCROW_DISABLE: `Y` or `N`, by default `N`, in omy1763463770907 of 12.0; `true` in yqb1776857029111 of 12.0. No page tells of other values.
 
 <a id="mf-cobdir-list"></a>
 ## Micro Focus: files of directives and a COBDIR with several paths

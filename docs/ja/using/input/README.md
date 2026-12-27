@@ -1236,13 +1236,12 @@ cobaltite check --dialect MF --directives "DIALECT(OSVS) USE(proj)" PROG.cbl
 指令は Micro Focus のマニュアル（Visual COBOL 8.0 の GUID-BC811861）の順序で効きます。後ろのものが前のものを上書きします。
 
 1. `cobol.dir`。現在のフォルダ、次に `COBDIR` の下の `etc`、または[バージョンによっては](../directives.md#cobol-dir-and-cobopt-by-version) `COBDIR` そのもので探します。`NOCOBOLDIR` を与えたときは読みません。
-2. `$COBDIR/etc/cobopt` の `-C` オプション、次に環境変数 `COBOPT` のもの、またはそれが指すファイルのもの。マニュアルはこれらを UNIX のみのものとしているので、Cobaltite を動かすマシンにかかわらず、規則の `platform` が `"unix"` のときだけ読みます。`platform` がなければ、どちらかがあるとエラーになります。
-3. `cobaltite.toml` の指令とコマンドラインの指令。
-4. ソースの中の `$SET`。
+2. 9.0 以降、現在のフォルダとその上のフォルダの `directives.mf`。ソースの名前によります（[directives.mf](../directives.md#directives-mf)）。
+3. `$COBDIR/etc/cobopt` の `-C` オプション、次に環境変数 `COBOPT` のもの、またはそれが指すファイルのもの。マニュアルはこれらを UNIX のみのものとしているので、Cobaltite を動かすマシンにかかわらず、規則の `platform` が `"unix"` のときだけ読みます。`platform` がなければ、どちらかがあるとエラーになります。
+4. `cobaltite.toml` の指令とコマンドラインの指令。
+5. ソースの中の `$SET`。
 
 **`COBDIR` に複数のフォルダがあるとき**（区切りは `:` または `;`）：そのどれかに、使われることになる `cobol.dir`、`cobopt` または `USE` のファイルがあれば、コマンドはそのファイルを示すメッセージで拒否されます。それぞれのフォルダで探すかどうかを述べるページがないためです。対処：[複数のフォルダがある COBDIR](../directives.md#複数のフォルダがある-cobdir)。
-
-**`directives.mf`**（コンパイラーが 9.0 から読むもの）は読みません。それが使われることになる場合、コマンドは拒否されます。対処：[directives.mf](../directives.md#directives-mf)。
 
 **指令ファイルの読み方。** `cobol.dir`、`$COBDIR/etc/cobopt`、`USE` と `DIRECTIVES` のファイルは、ソースのエンコーディング（`--encoding`）で読みます。たとえば Shift_JIS や EUC-JP です。詳細は [evidence.md](../../evidence/micro-focus.md#mf-directive-files)。
 

@@ -131,8 +131,8 @@ pub fn locate_sql_include_in_order(
     later: &Later,
 ) -> Result<Option<PathBuf>, String> {
     let from = |start: Option<&Path>, paths: Option<&[PathBuf]>, later: &Later| {
-        let readings = arranged(text_name, None, source_file, start, paths.unwrap_or_default(), later, working);
-        agreed(readings, |stops| include_from(text_name, source_file, stops, extensions))
+        let found = |paths: &[PathBuf]| agreed(arranged(text_name, None, source_file, start, paths, later, working), |stops| include_from(text_name, source_file, stops, extensions));
+        later.told(found(paths.unwrap_or_default())?, || found(&[]))
     };
     match first {
         FirstFolder::OfSource => from(source_file.and_then(Path::parent), copybook_paths, later),

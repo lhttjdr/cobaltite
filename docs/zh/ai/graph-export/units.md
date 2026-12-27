@@ -16,8 +16,8 @@
 - 为它读入的每个 copybook 的字节，以及查找过但没找到的 copybook 路径；
 - 查找 copybook 的每个目录的文件列表；其中不含程序文件（扩展名是源文件扩展名而不是 copybook 扩展名），除非该目录是 copybook 路径或指令设置了 COPYEXT。所以增删一个程序不会改变其他单元的键；
 - 适用于该文件的设置（`cobaltite.toml` 及其 overrides：方言、格式、编码、SQL、CICS、指令）；
-- 除 `cobaltite.toml` 外读取设置所用文件的字节，以及查找过但不存在的路径：规则文件及其 extends 的文件、当前文件夹、`$COBDIR` 和 `$COBDIR/etc` 中的 `cobol.dir`，后两者中的 `cobopt`，COBOPT 指定的文件，项目文件夹及其上级文件夹中的 `directives.mf`，USE 或 DIRECTIVES 指定的指令文件；
-- 环境变量 COBDIR、COBOPT 和 MFCROW_DISABLE，以及 USE 或 DIRECTIVES 用 `$` 指定的变量；
+- 除 `cobaltite.toml` 外读取设置所用文件的字节，以及查找过但不存在的路径：规则文件及其 extends 的文件、当前文件夹、`$COBDIR` 和 `$COBDIR/etc` 中的 `cobol.dir`，后两者中的 `cobopt`，COBOPT 指定的文件，项目文件夹及其上级文件夹中的 `directives.mf` 和 MFCROW_CONFIG 指定的 `directives.CONFIG.mf`，USE 或 DIRECTIVES 指定的指令文件；
+- 环境变量 COBDIR、COBOPT、MFCROW_DISABLE 和 MFCROW_CONFIG，以及 USE、DIRECTIVES 或 `directives.mf` 所用的变量；
 - [MF] 78 级常量使用 DATE-COMPILED 时（HRLHLHPDF40R），它给出的日期：此时 `read.variables` 含有 `SOURCE_DATE_EPOCH`（其值与其他变量一样计入）和 `DATE-COMPILED=<YYYYMMDD>`，即分析所用的日期，它不是变量；日期不是今天的单元没有键，所以会重新分析；
 - [MF] 类带有 WITH DATA 时（HRLHLHOOXT02），为找到那个类（以及它自己以 WITH DATA 取得数据的类）而解析的程序及其 copybook 的字节，以及项目中哪些程序含有类、各自的设置和类的名称：此时 `read.variables` 含有 `CLASS-SOURCES=<哈希>`，它不是变量。所以那个类被修改时，或者有类新增、删除或改名时，带 WITH DATA 的单元会重新分析；
 - cobaltite 的版本和其可执行文件的哈希；

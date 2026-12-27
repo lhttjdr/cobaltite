@@ -141,6 +141,7 @@ platform = "unix"
 | コピーブックのパス | `paths = ["copy", "../shared/copy"]` | `-I copy -I ../shared/copy` |
 | COBCPY | `cobcpy = ["copy", "../shared/copy"]` | `--cobcpy "$COBCPY"` |
 
+- UNIX では、Micro Focus の `cobopt` または `COBOPT` の行 `set COBCPY=…` が、ここで与えた COBCPY の代わりになります。フォルダーが違うときは警告が出ます（[詳細](directives.md#cobol-dir-and-cobopt-by-version)）。
 - 相対パスはプロジェクトのフォルダーから、コマンドラインでは現在のフォルダーからのものです。
 - その下のフォルダーは探しません。コピーブックのあるフォルダーをすべて書いてください。
 - `paths` にある存在しないフォルダーは、メッセージなしに飛ばされます。書き間違いがないか確かめてください。`-I` に存在しないフォルダーを指定するとエラーになります。

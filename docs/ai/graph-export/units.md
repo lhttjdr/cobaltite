@@ -21,9 +21,9 @@ The key of a unit is the SHA-256 of all of these:
   encoding, SQL, CICS, directives);
 - the bytes of the files the settings are read from besides `cobaltite.toml`, and the paths probed
   for them that were not there: rule files and those they extend, `cobol.dir` in the current folder, it and `cobopt` in `$COBDIR` and `$COBDIR/etc`,
-  the file which COBOPT names, `directives.mf` in the folder of the project and those above it,
+  the file which COBOPT names, `directives.mf` and the `directives.CONFIG.mf` which MFCROW_CONFIG names in the folder of the project and those above it,
   files of directives named by USE or DIRECTIVES;
-- the environment variables COBDIR, COBOPT and MFCROW_DISABLE, and those that USE or DIRECTIVES name with `$`;
+- the environment variables COBDIR, COBOPT, MFCROW_DISABLE and MFCROW_CONFIG, and those that USE, DIRECTIVES or `directives.mf` name;
 - [MF] where a level 78 constant uses DATE-COMPILED (HRLHLHPDF40R), the date it gave: `read.variables` then has
   `SOURCE_DATE_EPOCH` (whose value counts as that of any variable) and `DATE-COMPILED=<YYYYMMDD>`, the date the
   analysis used, which is no variable; a unit whose date is not today's has no key, so it is analysed again;

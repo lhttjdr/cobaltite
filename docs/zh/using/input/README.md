@@ -1236,13 +1236,12 @@ cobaltite check --dialect MF --directives "DIALECT(OSVS) USE(proj)" PROG.cbl
 指令按 Micro Focus 手册（Visual COBOL 8.0 的 GUID-BC811861）的顺序生效，后面的覆盖前面的：
 
 1. `cobol.dir`：先在当前文件夹中找，再到 `COBDIR` 下的 `etc` 中找，或[按版本](../directives.md#cobol-dir-and-cobopt-by-version)在 `COBDIR` 本身中找；给出 `NOCOBOLDIR` 时不读。
-2. `$COBDIR/etc/cobopt` 中的 `-C` 选项，然后是环境变量 `COBOPT` 中的，或它指定的文件中的。手册注明这两项仅适用于 UNIX，所以只在规则的 `platform` 为 `"unix"` 时读取，与运行 Cobaltite 的机器无关；没有 `platform` 时，两者中任何一个存在都是错误。
-3. `cobaltite.toml` 的指令和命令行的指令。
-4. 源程序中的 `$SET`。
+2. 从 9.0 起，当前文件夹及其上级文件夹中的 `directives.mf`，按源程序的名称（[directives.mf](../directives.md#directives-mf)）。
+3. `$COBDIR/etc/cobopt` 中的 `-C` 选项，然后是环境变量 `COBOPT` 中的，或它指定的文件中的。手册注明这两项仅适用于 UNIX，所以只在规则的 `platform` 为 `"unix"` 时读取，与运行 Cobaltite 的机器无关；没有 `platform` 时，两者中任何一个存在都是错误。
+4. `cobaltite.toml` 的指令和命令行的指令。
+5. 源程序中的 `$SET`。
 
 **`COBDIR` 含有多个文件夹时**（用 `:` 或 `;` 分隔）：如果其中之一有会起作用的 `cobol.dir`、`cobopt` 或 `USE` 的文件，命令被拒绝，消息给出该文件，因为没有页面说明是否在每个文件夹里查找。怎么办：[含有多个文件夹的 COBDIR](../directives.md#含有多个文件夹的-cobdir)。
-
-**`directives.mf`**（编译器从 9.0 起读取）不被读取：在它会起作用的地方，命令被拒绝。怎么办：[directives.mf](../directives.md#directives-mf)。
 
 **指令文件的读取方式。** `cobol.dir`、`$COBDIR/etc/cobopt` 以及 `USE` 和 `DIRECTIVES` 的文件按源程序的编码（`--encoding`）读取，例如 Shift_JIS 或 EUC-JP。详见 [evidence.md](../../evidence/micro-focus.md#mf-directive-files)。
 

@@ -659,6 +659,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | 严格模式 | `--strict` | ✔ |
 | `COPY`、`REPLACE`、`EXEC SQL INCLUDE` | `--preprocess` | ✔；各方言中名字对应哪个文件，见 [sources.md](sources.md#cobcpy-与-copypath) |
 | COBCPY 与 COPYPATH，按各版本的顺序，见 [sources.md](sources.md#cobcpy-与-copypath) | `--cobcpy`、`[copybooks]` 中的 `cobcpy`、`COPYPATH` | ✔ Micro Focus（HHBUCHCOMP0D、HRCDRHCDIRCQ）与 GnuCOBOL（cobc 3.2）；其他方言不读取，因为它们的编译器不读取 |
+| 9.0 起的 `directives.mf`、11.0 起的 `directives.CONFIG.mf`，以及 `cobopt` 中的 `set`，见 [options.md](options.md) | 这些文件、`MFCROW_CONFIG`、`MFCROW_DISABLE` | ✔ Micro Focus（12.0 的 yqb1776857029111、chw1776857187575、pby1745568686328；cycobc 10.2.2.1.2）；各页面没有说明之处被拒绝 |
 | 条件编译的变量 | `-D` | ✘ |
 | 内置拷贝簿 | `--preprocess`、`--sql` | ✔ |
 | 记录布局 | `layout` | ✔ |

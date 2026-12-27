@@ -1245,6 +1245,7 @@ pub(crate) fn project_shared_names(folder: &Path, precompiler_options: &[String]
 
 fn job_entries(workspace: &Workspace, root: &Path) -> Vec<(String, IndexJob)> {
     let mut jobs = workspace.jobs(&workspace.programs());
+    jobs.iter().for_each(|j| crate::reading::tell_cobcpy(&j.settings));
     let mut entries: Vec<(String, IndexJob)> = jobs.drain(..).map(|j| (relative(root, Path::new(&j.file)), j)).collect();
     entries.sort_by(|a, b| a.0.cmp(&b.0));
     entries

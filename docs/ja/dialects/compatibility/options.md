@@ -22,23 +22,32 @@ CICS トランスレータのオプションは [cics.md](../../execution/cics.m
 Micro Focus では、指令はソースの外からも来ます。順序はそのマニュアル（Visual COBOL 8.0 の GUID-BC811861）のとおりです。これらは Micro Focus の方言のときだけで、ほかの方言では拒否されます。プロジェクトでは、現在のフォルダはプロジェクトのフォルダです。形式をどう設定するかは下に述べます。
 
 1. `cobol.dir`（現在のフォルダ、なければ、バージョンにより `COBDIR` の `etc` または `COBDIR` そのものにあるもの。`NOCOBOLDIR` のときは読みません）。
-2. UNIX のみ（規則の `platform` による）、`$COBDIR/etc/cobopt` と `COBOPT` の `-C` オプション。`cobol.dir` と次のものの間に効きます。`platform` がなければ、どちらかがあるとエラーになります。
-3. `--directives` で与えたもの（例：`--directives "IBMCOMP USE(proj)"`。[シェルごとの引用符](../../using/input/README.md#quotation-marks-on-the-command-line)）または `cobaltite.toml` の `[source]` の `directives`（例：`directives = ["IBMCOMP", 'USE"proj"']`）。
-4. `$SET`。
+2. 9.0 以降、現在のフォルダとその上のフォルダの `directives.mf`。そのパターンに合うソースのためのものです。
+3. UNIX のみ（規則の `platform` による）、`$COBDIR/etc/cobopt` と `COBOPT` の `-C` オプション。`cobol.dir` と次のものの間に効きます。`platform` がなければ、どちらかがあるとエラーになります。
+4. `--directives` で与えたもの（例：`--directives "IBMCOMP USE(proj)"`。[シェルごとの引用符](../../using/input/README.md#quotation-marks-on-the-command-line)）または `cobaltite.toml` の `[source]` の `directives`（例：`directives = ["IBMCOMP", 'USE"proj"']`）。
+5. `$SET`。
 
-これらのファイルの場所と、読まないもの（[検索の記録](../../evidence/README.md#mf-cobdir-place)、[設定のしかた](../../using/directives.md#cobol-dir-and-cobopt-by-version)）：
+これらのファイルの場所と、拒否するもの（[検索の記録](../../evidence/README.md#mf-cobdir-place)、[設定のしかた](../../using/directives.md#cobol-dir-and-cobopt-by-version)）：
 
 - `cobol.dir` が `COBDIR` そのものにある：3.2（COBOL for UNIX の system-reference-1-39）、Server Express 4.0 SP2 ～ 5.1（cycobc）、2.1 ～ 2.2 Update 1 と 2.3（HHBUCHCOMP09）。その `etc` にある：2.2 Update 2、2.3 Update 1 以降（HHBUCHCOMP09）。
 - `cobopt` が `COBDIR` そのものにある：3.2。その `etc` にある：Server Express 4.0 SP2 以降（cycobc 10.2.2.1.1、GUID-BC811861）。
 - 場所を述べるページがなければ、どちらにあるファイルも拒否します。バージョンの設定がなければ `COBDIR` そのものにあるものを、2.3 では `etc` の `cobol.dir` を拒否します。2.2 Update 2 と 2.3 Update 1 がそこを探すためです。
 - `COBOPT` は、オプションか、オプションのあるファイルのパスです（Server Express 4.0 SP2 の cyaenv と cycobc 10.2.2.1.2）。パスのファイルがなければエラーです。
-- `directives.mf` は 9.0 から `cobol.dir` の後に使われます（9.0 の GUID-F4E050FE、12.0 の yqb1776857029111）。その指令はパターンに合うソースのためのもので、Cobaltite は読みません。使われることになる場合は拒否し、`MFCROW_DISABLE`（GUID-18794181）があれば拒否しません。`.psb`、`.dbd`、`.mfs`（IMS のソース）だけのブロックは使われません（12.0 の oex1742953089935）。
-- テスト（`directives.rs`）：`place_of_cobol_dir_by_version_hhbuchcomp09`、`place_of_cobopt_by_version_guid_bc811861`、`cobopt_names_a_file_cyaenv`、`directives_mf_guid_f4e050fe_yqb1776857029111`、`files_of_directives_by_version_hhbuchcomp09_guid_f4e050fe`（`guide_directives.rs`）。
+- `directives.mf`（9.0 の GUID-F4E050FE、10.0 の ocv1760453527613、11.0 の abv1742951388503、12.0 の yqb1776857029111）は `cobol.dir` の後、`cobopt` の前です（9.0 の yrq1743705125260、10.0 の kdj1743377586382、11.0 と 12.0 の iqb1742952353169）。その中、`cobopt`、コマンド行の `NOCOBOLDIR` は `cobol.dir` を外し、最後のものが有効です。
+  - フォルダ：現在のフォルダから上へ、`@root` のあるフォルダまで。後者の指令が先です（12.0 の syf1742953090009、9.0 の GUID-10EA0775）。
+  - パターン、注記、変数：12.0 の chw1776857187575、10.0 の cdq1761133693009、9.0 の tqm1743705955857。パターンは `.editorconfig` のものです（Visual Studio Code 拡張の GUID-73AE92B6）。指令の後の注記は 10.0 からです。
+  - `MFCROW_CONFIG` と使う `directives.CONFIG.mf`：11.0 から（pby1745568686328）。
+  - `MFCROW_DISABLE` が `Y`（9.0 の GUID-18794181、12.0 の omy1763463770907）か `true`（yqb1776857029111）なら無効です。
+  - ページに述べられていないことは、ソースに効く場合に拒否します（[一覧](../../using/directives.md#directives-mf)）。
+- `cobopt` と `COBOPT` の `set NAME=value` は、コンパイラーのために変数を設定します（Server Express 4.0 SP2 の cycobc 10.2.2.1.1 と 10.2.2.1.2、COBOL for UNIX の system-reference-1-39 と system-reference-2-78）。COBCPY、`MFCROW_DISABLE`、`MFCROW_CONFIG` と、`USE`、`DIRECTIVES`、`directives.mf` が使う変数に効きます。`COBDIR` と `COBOPT` では、環境の値と同じでなければ拒否します。
+  - 変数は 1 行に 1 つです。`$`、引用符、空白のある値と、行の 2 つ目の変数は、それが読まれるところで拒否します。値への置き換えは、シェルがするとだけ述べられているためです（cycobc の 10.2.2.1.2）。COBCPY では最後の行だけを見て、その前のフォルダーのどれにもコピーブックがないときに拒否します。コピーブックのパスと COBCPY の順序がわからないとき（[sources.md](sources.md#cobcpy-と-copypath)）は、パスにあるコピーブックも拒否します。
+  - COBCPY のフォルダーが `--cobcpy` やプロジェクトの `cobcpy` と違うときは、どれが有効かを警告で伝えます。
+- テスト（`directives.rs`）：`place_of_cobol_dir_by_version_hhbuchcomp09`、`place_of_cobopt_by_version_guid_bc811861`、`cobopt_names_a_file_cyaenv`、`order_of_directives_mf_yrq1743705125260_kdj1743377586382_iqb1742952353169` とほかの `…_of_directives_mf_…`、`configurations_pby1745568686328`、`configuration_by_cobopt_cycobc_pby1745568686328`、`mfcrow_disable_guid_18794181_omy1763463770907_yqb1776857029111`、`set_lines_of_cobopt_cycobc_system_reference_1_39_system_reference_2_78`、`cobcpy_of_cobopt_instead_of_the_one_given_cycobc_system_reference_1_39`、`copybooks_by_directives_mf_and_cobopt_chw1776857187575_avm1743378378012_1_mtq1742953117195_1_system_reference_1_39`（`copybooks.rs`）、`files_of_directives_by_version_hhbuchcomp09_cycobc` と `directives_mf_of_the_guide_guid_f4e050fe_chw1776857187575_pby1745568686328`（`guide_directives.rs`）。
 
 `COBDIR` に複数のパスがあるとき、そのどれかに、これらのファイルのうち使われることになるものがあれば拒否します（[検索の記録](../../evidence/README.md#mf-cobdir-list)）：
 
 - パスの区切りは `;`（Object COBOL 4.1 の prwrit 1.12）または `:`（Server Express 2.0 の prcall 2.2.1.2）です。空のパスは現在のフォルダです。
-- 指令のないファイルは使われません。空のもの、注記だけのもの、`set` や `cobextn:` のような行だけの `cobopt` です（Server Express 4.0 SP2 の cycobc 10.2.2.1.1）。
+- 指令のないファイルは使われません。空のもの、注記だけのもの、`cobextn:` や、ここで読まない変数の `set` だけの `cobopt` です（Server Express 4.0 SP2 の cycobc 10.2.2.1.1）。
 - `cobol.dir`：`NOCOBOLDIR` のとき、または現在のフォルダに 1 つあるとき（それが先です。HHBUCHCOMP09）は拒否しません。
 - `cobopt`：UNIX でだけ拒否します（GUID-BC811861）。
 - `DIRECTIVES` または `USE` のファイル：現在のフォルダにあるとき、または完全なパスで書いたときは拒否しません（HHBUCHCOMP0A、HRCDRHCDIR2R）。

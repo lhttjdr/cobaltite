@@ -2,7 +2,7 @@
 
 本文是英文版 [`docs/using/directives.md`](../../using/directives.md) 的翻译，以英文版为准。
 
-Cobaltite 因某个指令、因所设版本的指令没有某个值，因缺少一个手册未能确定其默认值的指令，或因有一个可能起作用或 Cobaltite 不读取的指令文件而拒绝程序时，应该修改或设置什么。
+Cobaltite 因某个指令、因所设版本的指令没有某个值，因缺少一个手册未能确定其默认值的指令，或因有一个可能起作用的指令文件而拒绝程序时，应该修改或设置什么。
 
 相关：[指令的效果](../dialects/compatibility/option-effects.md) · [各版本之间的差异](../dialects/dialect-versions.md) · [Micro Focus 的指令](input/README.md#micro-focus-的指令) · [文档目录](../README.md#文档目录)
 
@@ -32,8 +32,14 @@ Cobaltite 因某个指令、因所设版本的指令没有某个值，因缺少�
 | `not supported: … is there, but the page of 2.3 tells that cobol.dir is looked for in the folder of COBDIR itself, but those of 2.2 Update 2 and 2.3 Update 1 in its folder etc …` | 设定了 `MF:2.3`，而 `etc` 中有 `cobol.dir` | [把起作用的文件放到当前文件夹](#cobol-dir-and-cobopt-by-version) |
 | `not supported: … is there, but no version of Micro Focus is set, and COBOL 3.2 reads cobopt in the folder of COBDIR itself, Server Express 4.0 SP2 and later ones in its folder etc …` | 用于 UNIX，`cobopt` 在 `COBDIR` 文件夹本身中，而没有设定版本 | [设定版本](#cobol-dir-and-cobopt-by-version) |
 | `not supported: … is there, but no page was found which tells whether this version reads cobopt in the folder of COBDIR itself or in its folder etc: …` | 用于 UNIX，所设版本的手册没有找到 | [用 `COBOPT` 指定文件](#cobol-dir-and-cobopt-by-version) |
-| `not supported: … is there, whose directives count from 9.0 on, after those of cobol.dir, for each source which its patterns match, and Cobaltite does not read it …` | 当前文件夹或其上级文件夹中有 `directives.mf` | [自己给出其中的指令](#directives-mf) |
+| `not supported: … gives directives for …, but neither it nor one in a folder above is marked @root …` | `directives.mf` 有适用于该源程序的指令，而向上各级文件夹中没有一个文件标有 `@root` | [在最上层的文件中写上 `@root`](#directives-mf) |
+| `not supported: …directives.mf, line …: …, or give the directives with --directives, …` | `directives.mf` 的某一行对该源程序起作用，而各页面没有说明它的含义 | [按消息所说的改写](#directives-mf) |
+| `directives.mf gives … other directives than …: they are taken once for all the sources given …` | 一起给出的源程序匹配不同的模式 | [分开给出，或用项目](#directives-mf) |
+| `not supported: … has the line …, but …, and no page tells what cob makes of that …` | 要在 COBCPY 中查找副本，而 `cobopt` 或 `COBOPT` 中最后的 `set COBCPY=…` 行含有 `$`、引号、空格或第二个变量 | [直接写出文件夹，每行一个变量](#cobol-dir-and-cobopt-by-version) |
+| `not supported: … has the line …, and no page tells whether cob, which has read its files by then, reads others by the new value …` | `cobopt` 的某一行设置 `COBDIR` 或 `COBOPT` | [去掉该行，在环境中设置](#cobol-dir-and-cobopt-by-version) |
 | `The environment variable COBOPT names a file with options of cob, …, which is not there …` | `COBOPT` 是一个路径，而该文件不存在 | [更正 `COBOPT`](#cobol-dir-and-cobopt-by-version) |
+| `warning: … has the line …, so the folders of COBCPY are …, not those of …` | `cobopt` 或 `COBOPT` 为 COBCPY 设置的文件夹与 `--cobcpy` 或 `cobaltite.toml` 的不同，以该行为准 | [去掉两者之一](#cobol-dir-and-cobopt-by-version) |
+| `not supported: the option COPYPATH…, with a : in its list, which parts the folders on UNIX alone …` | 只有用于 UNIX、并且从 10.0 起，冒号才分隔 `COPYPATH` 的文件夹 | [在文件夹之间写 `;`](../dialects/compatibility/sources.md#cobcpy-与-copypath)，或[设置平台](copybooks.md#设置平台) |
 
 ## ODOSLIDE 与布尔数据项
 
@@ -147,7 +153,7 @@ rules = { UDI073 = "unguaranteed", UDI074 = "unguaranteed" }
 
 ## 含有多个文件夹的 COBDIR
 
-**如果 `COBDIR` 是文件夹的列表，其中之一有指令文件，而且该文件会起作用，命令就被拒绝。** 文件夹之间用 `:` 或 `;` 分隔。这些文件是 `etc/cobol.dir`、UNIX 上的 `etc/cobopt`，以及 `USE` 和 `DIRECTIVES` 指定的文件。Micro Focus 的页面对它们只讲一个文件夹，所以 Cobaltite 无法知道你的编译器是否读取该文件。不给出指令的文件不起作用：空文件、只有注释的文件，或只有 `set COBCPY=…` 之类行的 `cobopt`。如果列表中没有文件夹含有起作用的文件，则一切照旧。
+**如果 `COBDIR` 是文件夹的列表，其中之一有指令文件，而且该文件会起作用，命令就被拒绝。** 文件夹之间用 `:` 或 `;` 分隔。这些文件是 `etc/cobol.dir`、UNIX 上的 `etc/cobopt`，以及 `USE` 和 `DIRECTIVES` 指定的文件。Micro Focus 的页面对它们只讲一个文件夹，所以 Cobaltite 无法知道你的编译器是否读取该文件。不给出指令的文件不起作用：空文件、只有注释的文件，或只有 `set COBPATH=…`、`cobextn: …` 之类行的 `cobopt`。如果列表中没有文件夹含有起作用的文件，则一切照旧。
 
 有文件 `/opt/app/etc/cobol.dir` 时，这个程序被拒绝：
 
@@ -224,10 +230,23 @@ cobaltite run --dialect MF:SX2.2 --rules unix.toml HELLO.cbl
 
 `COBOPT` 要么是选项，如 `-C TRUNC`，要么是含有这种选项的文件的路径（相对于当前文件夹），如 `COBOPT=temp/options`。如果没有该文件，Cobaltite 会说明，并且什么都不执行。
 
+**`cobopt` 或 `COBOPT` 中的 `set COBCPY=…` 行在 UNIX 上给出 COBCPY 的文件夹**，取代 `--cobcpy` 和 `cobaltite.toml` 的 `cobcpy`，因为 `cob` 为编译器设置该变量。文件夹不同时会给出警告。以最后一个这样的行为准：
+
+```
+set COBCPY=/u/app/copy:/u/shared/copy
+```
+
+- 请直接写出文件夹，并且每行只写一个变量：含有 `$HOME`、引号、空格或第二个变量的行被拒绝，因为没有页面说明 `cob` 如何处理它。只有当 COBCPY 之前的文件夹中都没有该副本时，它才使 `COPY` 停止；使用 `COPYPATH` 或 `COPYSEARCH"RM"` 时，或后面另有一行设置 COBCPY 时，则不会。
+  - 对 2.1 之前的版本，以及使用 `COPYSEARCH"RM-EXPANDED"` 时，只有第一个文件夹中的副本才算数：即程序所在的文件夹，使用 `COPYSEARCH"RM-EXPANDED"` 时则是当前文件夹。`-I` 或 `paths` 中的副本此时也被拒绝，因为没有页面说明它们是否在 COBCPY 之前。
+  - Cobaltite 看不到这种行的文件夹中有什么。如果在它们之前的文件夹中有 `CUSTREC.cpy`，而它们之中有 `CUSTREC.cbl`，则直接取前者而没有消息；知道文件夹时，两者并存会被拒绝。要检查这一点，请直接写出文件夹。
+- 在 shell 中设置 `COBOPT` 时请用双引号，如 `export COBOPT="set COBCPY=$HOME/copy"`：shell 会代入 `$HOME` 的值。用单引号时 `$` 原样保留，该行被拒绝。
+- 设置 `COBDIR` 或 `COBOPT` 的行被拒绝，除非环境中的值相同。请去掉该行，在环境中设置该变量。含有 `$`、引号或空格的值总是被拒绝。
+- 在那里设置的变量，在 `USE"$name"` 或 `directives.mf` 用到它时也起作用。其他变量，如 `COBPATH` 和 `LANG`，在 Cobaltite 中不改变任何东西。
+
 <a id="directives-mf"></a>
 ## directives.mf
 
-**Cobaltite 不读取 `directives.mf`，在它会起作用的地方拒绝继续。** Visual COBOL 和 Enterprise Developer 从 9.0 起读取它，位置是当前文件夹及其上级文件夹，直到标有 `@root` 的那个。受影响的是这些版本和不带版本的 `MF`。没有指令的文件不起作用；只用于 `.psb`、`.dbd` 或 `.mfs` 文件的模式（如 `[*.{psb,PSB}]`）之下的指令也不起作用。下面这个文件被拒绝：
+**Cobaltite 像 9.0 起的 Visual COBOL 和 Enterprise Developer 那样读取 `directives.mf`。** 其中的指令在 `cobol.dir` 之后、`cobopt` 和 `--directives` 之前起作用。9.0 之前的版本不读取它；不带版本的 `MF` 读取。下面这个文件把 `TRUNC` 给予扩展名为 `.cbl` 的所有源程序：
 
 ```
 @root
@@ -235,7 +254,40 @@ cobaltite run --dialect MF:SX2.2 --rules unix.toml HELLO.cbl
 trunc
 ```
 
-- **给出其中适用于你的源程序的指令**，用 `--directives` 或 `cobaltite.toml` 的 `directives`，并用 `MFCROW_DISABLE` 告诉 Cobaltite 该文件不起作用：
+- **文件夹：** 当前文件夹（使用 `--project` 时是项目的文件夹）及其上级文件夹，直到标有 `@root` 的文件。源程序所在的文件夹不算。最上层文件的指令在先，所以离当前文件夹最近的优先。
+- **模式：** 与 `.editorconfig` 相同，须含扩展名，并区分文件名的大小写。`[*.cbl]` 匹配其下所有文件夹中的文件，`[sql/*.cbl]` 只匹配该文件旁边的 `sql` 中的文件。每个指令各占一行。
+- **变量：** `${root.dir}`、`${directives.dir}`、`${source.path}`、`${source.dir}`、`${source.basename}`、`${source.name}`、`${source.ext}`、`${env.NAME}`、`${os.ds}` 和 `${os.ps}`。文件夹以分隔符结尾，例如 `copypath(${root.dir}cpy)`。最后两个需要平台（[设置平台](copybooks.md#设置平台)）。
+- **一个命令中的多个源程序** 须有相同的指令。其他的请分开给出，或者使用项目，在项目中每个源程序有自己的指令。
+
+**配置**（从 11.0 起，以及不带版本的 `MF`）是最后一个 `directives.mf` 所在文件夹中的文件 `directives.NAME.mf`。`MFCROW_CONFIG` 指定它们时（如 `debug` 或 `debug,64`），它们在 `directives.mf` 之后起作用；有多个时，第一个名称优先。名称之间写逗号，不加空格。例如文件 `directives.debug.mf`：
+
+```
+[*.cbl]
+constant DEBUG (1)
+```
+
+```
+export MFCROW_CONFIG=debug
+cobaltite run --dialect MF HELLO.cbl
+```
+
+**在各页面没有说明编译器如何处理的地方，命令被拒绝，但只在对你的源程序有影响时。** 消息给出文件、行号，以及应当改写成什么：
+
+| 文件中 | 请写 |
+| --- | --- |
+| 向上各级的文件都没有 `@root` | 在最上层文件的第一行写 `@root` |
+| `@root` 在模式之后 | 把 `@root` 放在第一行 |
+| 其他带 `@` 的词，如 `@other` 或 `@ROOT` | 去掉它，或写成 `@root` |
+| 第一个模式之前的指令 | 在它上面写一个模式，如 `[*.cbl]` |
+| 一行两个指令 | 每个指令各占一行 |
+| 模式没有扩展名，或含有 `\`、`{1..3}` 之类的数字范围，或花括号中只有一个名称 | 名称本身，文件夹之间用 `/` |
+| `[a-c]`，而源程序名在该处是 `b` 或 `-`：`.editorconfig` 把它当作这三个字符，shell 则当作范围 | 每个字符，如 `[abc]` |
+| 9.0 中指令之后的注释 | 让注释单独占一行 |
+| 源程序不在该文件的文件夹之下 | 在源程序的文件夹或其上级文件夹中启动 Cobaltite |
+| 配置在最后一个 `directives.mf` 的上级文件夹中，或用于 9.0 或 10.0 | 把文件放在最后一个 `directives.mf` 旁边；设置版本 |
+| 没有设置的 `${env.NAME}` | 设置该变量 |
+
+- **如果你不能修改该文件，** 用 `--directives` 或 `cobaltite.toml` 的 `directives` 给出其中适用于你的源程序的指令，并用 `MFCROW_DISABLE` 关掉该文件：
 
 ```
 export MFCROW_DISABLE=Y

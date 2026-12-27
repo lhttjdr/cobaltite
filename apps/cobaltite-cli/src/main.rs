@@ -255,7 +255,10 @@ Options for all commands:
   --cobcpy <folders>               The value of COBCPY, folders parted as in PATH
                                    (repeatable): Micro Focus and GnuCOBOL look
                                    in them after the copybook paths. COBCPY of
-                                   the environment is not read.
+                                   the environment is not read. A line
+                                   `set COBCPY=...` in cobopt or COBOPT of Micro
+                                   Focus on UNIX counts in place of these, with a
+                                   warning.
   --sql <precompiler>              The SQL precompiler of the sources: none (the
                                    default), oracle, db2, hirdb or openesql, as
                                    `sql` in a cobaltite.toml. Its SQLCA and the
@@ -894,8 +897,11 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     if o.syntax.name == "MF" && o.project.is_none() {
         let current = std::env::current_dir().map_err(|e| e.to_string())?;
         let cobdir = std::env::var_os("COBDIR").map(PathBuf::from);
-        o.directives = Arc::new(cobaltite_semantics::Directives::gather_for(&current, cobdir.as_deref(), &rules_of_files, &directives)?);
+        o.directives = Arc::new(directives_of_inputs(&o, |compiled| cobaltite_semantics::Directives::gather_for(&current, cobdir.as_deref(), &rules_of_files, compiled, &directives))?);
         o.syntax = o.syntax.with_outside(&o.directives)?;
+        if let Some(text) = o.syntax.cobcpy_instead(&o.config.cobcpy, "--cobcpy") {
+            eprintln!("warning: {text}");
+        }
         // SOURCEFORMAT of these is the format of the sources (HRCDRHCDIR63); --format, which Micro
         // Focus does not have, may not say another.
         if let Some(format) = o.syntax.source_format() {
@@ -1081,6 +1087,33 @@ fn inputs(o: &Options, skip: usize) -> Result<Vec<PathBuf>, ExitCode> {
         eprintln!("{}", e);
         ExitCode::from(3)
     })
+}
+
+/// The directives from outside the sources given. They are taken once for all of them, but `directives.mf` has them by the name
+/// of the source (chw1776857187575), so where that gives the sources different ones, that is an error.
+fn directives_of_inputs(
+    o: &Options,
+    gather: impl Fn(cobaltite_rules::directives::Compiled) -> Result<cobaltite_semantics::Directives, String>,
+) -> Result<cobaltite_semantics::Directives, String> {
+    use cobaltite_rules::directives::Compiled;
+    let given: Vec<PathBuf> = o.args.iter().map(PathBuf::from).filter(|p| p.exists()).collect();
+    let files = files::expand(&given, o.recursive).unwrap_or_default();
+    let Some(first) = files.first() else { return gather(Compiled::Nothing) };
+    let found = gather(Compiled::Source(first))?;
+    let current = std::env::current_dir().map_err(|e| e.to_string())?;
+    if !cobaltite_rules::directives::has_common_directives_around(&current, Some(&found)) {
+        return Ok(found);
+    }
+    for other in &files[1..] {
+        if gather(Compiled::Source(other))? != found {
+            return Err(format!(
+                "directives.mf gives {} other directives than {}: they are taken once for all the sources given, so give them separately or in a project.",
+                other.display(),
+                first.display()
+            ));
+        }
+    }
+    Ok(found)
 }
 
 /// PREPROCESS(cobsql) in the directives from outside the sources and at the start of the sources given
@@ -1868,6 +1901,7 @@ fn cmd_format(o: &Options) -> ExitCode {
                 // is empty, and as it executes nothing it refuses no point either.
                 settings.unspecified_command = o.unspecified_arguments.clone();
                 reading::tell_encoding(project, Path::new(&*full));
+                reading::tell_cobcpy(&settings);
                 match session.formatting(&full, &settings) {
                     Ok(f) => {
                         let encoding = Some(f.encoding.as_str()).filter(|e| !e.trim().is_empty());
