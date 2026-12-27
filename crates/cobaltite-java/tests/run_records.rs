@@ -1,0 +1,240 @@
+//! What two runs tell each other of a file which both have open: a run in Java and one of `cobaltite run` or a compiled program see the same bytes
+//! (`RunRecords` in CobolFile.java, `run_records` of cobaltite-runtime). For a record which another file has locked: BKFHFHSHAFS012.
+
+use std::collections::BTreeSet;
+use std::io::{BufRead, BufReader, Write};
+use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+
+use cobaltite_runtime::run_records::{Area, Member, RunRecords};
+
+mod common;
+
+/// Does what each line says, and answers with a line.
+const PROBE: &str = r#"
+import java.io.*;
+import java.nio.file.*;
+
+public class RecordsProbe {
+    public static void main(String[] names) throws Exception {
+        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));
+        Path path = Paths.get(names[0]);
+        CobolFile.RunRecords runs = null;
+        CobolFile.RunRecords.Member member = null;
+        for (String line = in.readLine(); line != null; line = in.readLine()) {
+            String[] w = line.split(" ");
+            String answer = "ok";
+            try {
+                switch (w[0]) {
+                    case "join":
+                        try (CobolFile.RunRecords.Turn turn = CobolFile.RunRecords.join(path)) {
+                            runs = turn.runs;
+                            member = runs.member();
+                            for (int i = 1; i < w.length; i++) {
+                                member.enter(CobolFile.RunRecords.Area.valueOf(w[i]));
+                            }
+                        }
+                        break;
+                    case "leave":
+                        member.leave();
+                        break;
+                    case "layout":
+                        member.enterLayout(Long.parseLong(w[1]));
+                        break;
+                    case "differ":
+                        answer = "" + runs.othersDiffer(Long.parseLong(w[1]));
+                        break;
+                    case "others":
+                        answer = "";
+                        for (CobolFile.RunRecords.Area area : CobolFile.RunRecords.Area.values()) {
+                            answer += runs.others(area) ? 1 : 0;
+                        }
+                        break;
+                    case "changes":
+                        answer = "" + runs.changes();
+                        break;
+                    case "locked":
+                        answer = "" + runs.locked(Long.parseLong(w[1]));
+                        break;
+                    case "later":
+                        answer = "" + CobolFile.RunRecords.isOfLaterVersion(path.resolveSibling(w[1]));
+                        break;
+                    case "order":
+                        // Each file has its number in it.
+                        java.util.List<Path> files = new java.util.ArrayList<>();
+                        try (DirectoryStream<Path> all = Files.newDirectoryStream(path.resolveSibling("names"))) {
+                            all.forEach(files::add);
+                        }
+                        files.sort(CobolFile.RunRecords::order);
+                        answer = "";
+                        for (Path file : files) {
+                            answer += Files.readString(file);
+                        }
+                        break;
+                    case "publish":
+                        runs.publish(Long.parseLong(w[1]), Integer.parseInt(w[2]));
+                        break;
+                    case "count":
+                        for (int i = 0; i < Integer.parseInt(w[1]); i++) {
+                            try (CobolFile.RunRecords.Turn turn = runs.turn(true)) {
+                                Path number = turn.runs.path().resolveSibling("number");
+                                Files.writeString(number, "" + (Integer.parseInt(Files.readString(number)) + 1));
+                            }
+                        }
+                        break;
+                    default:
+                        answer = "?";
+                }
+            } catch (IOException e) {
+                answer = e.getMessage();
+            }
+            System.out.println(answer);
+        }
+    }
+}
+"#;
+
+struct Java {
+    run: Child,
+    to: ChildStdin,
+    from: BufReader<ChildStdout>,
+}
+
+impl Java {
+    fn say(&mut self, line: &str) {
+        writeln!(self.to, "{line}").unwrap();
+        self.to.flush().unwrap();
+    }
+
+    fn answer(&mut self) -> String {
+        let mut answer = String::new();
+        self.from.read_line(&mut answer).unwrap();
+        answer.trim_end().to_string()
+    }
+
+    fn ask(&mut self, line: &str) -> String {
+        self.say(line);
+        self.answer()
+    }
+}
+
+fn own(path: &std::path::Path, areas: &[Area]) -> Member {
+    let (runs, _turn) = RunRecords::join(path).unwrap();
+    let member = runs.member();
+    areas.iter().for_each(|a| member.enter(*a).unwrap());
+    member
+}
+
+fn sets(all: &[u8]) -> BTreeSet<u8> {
+    all.iter().copied().collect()
+}
+
+/// The order in which the gates of several names are taken is the same in both, that of the bytes, also for names which are no text in the encoding of the system; and a pipe with
+/// the name of the file does not stop the look at it.
+#[cfg(target_os = "linux")]
+fn names_and_pipes(java: &mut Java, folder: &std::path::Path) {
+    use std::os::unix::ffi::OsStrExt;
+    let mut names: Vec<&[u8]> = vec![b"a\xe3\x81\x82", b"a\xff", b"ab", b"a\x83\x5c", b"a", b"a\xf0\xa0\xae\xb7", b"a\xef\xbd\xb1"];
+    std::fs::create_dir_all(folder.join("names")).unwrap();
+    names.iter().enumerate().for_each(|(i, name)| std::fs::write(folder.join("names").join(std::ffi::OsStr::from_bytes(name)), i.to_string()).unwrap());
+    let given = names.clone();
+    names.sort();
+    let sorted: String = names.iter().map(|name| given.iter().position(|n| n == name).unwrap().to_string()).collect();
+    assert_eq!(java.ask("order"), sorted);
+    assert!(Command::new("mkfifo").arg(folder.join("pipe")).status().unwrap().success());
+    assert!(!cobaltite_runtime::run_records::is_of_later_version(&folder.join("pipe")));
+    assert_eq!(java.ask("later pipe"), "false");
+}
+
+#[test]
+fn a_run_in_java_and_another_one_see_the_same_locks_bkfhfhshafs012() {
+    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("run-records-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("RecordsProbe.java"), PROBE).unwrap();
+    let classes = std::env::join_paths([common::runtime_classes(), folder.as_path()]).unwrap();
+    let made = Command::new("javac").args(common::JAVAC_FLAGS).args(["-encoding", "UTF-8", "-cp"]).arg(&classes).arg("RecordsProbe.java").current_dir(&folder).output().unwrap();
+    assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+    let path = folder.join("records");
+    let start = || {
+        let mut run = Command::new("java").args(common::JAVA_FLAGS).arg("-cp").arg(&classes).arg("RecordsProbe").arg(&path)
+            .stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+        Java { to: run.stdin.take().unwrap(), from: BufReader::new(run.stdout.take().unwrap()), run }
+    };
+    let mut java = start();
+
+    #[cfg(target_os = "linux")]
+    names_and_pipes(&mut java, &folder);
+
+    // Who is there: open, replaces, locks, unknown, differs, blind.
+    assert_eq!(java.ask("join OPEN LOCKS DIFFERS"), "ok");
+    assert_eq!(java.ask("others"), "000000");
+    let here = own(&path, &[Area::Open, Area::Replaces, Area::Unknown, Area::Blind]);
+    assert_eq!(java.ask("others"), "110101");
+    let seen = [Area::Open, Area::Replaces, Area::Locks, Area::Unknown, Area::Differs, Area::Blind].map(|a| here.runs.others(a).unwrap());
+    assert_eq!(seen, [true, false, true, false, true, false]);
+    // A look at the file, as each OPEN has one, loses none of the locks of the run, on its files and on records.
+    assert_eq!(java.ask("publish 7 1"), "ok");
+    assert_eq!(java.ask("later records"), "false");
+    assert!(here.runs.others(Area::Open).unwrap() && here.runs.others(Area::Locks).unwrap());
+    assert_eq!(here.runs.locked(7).unwrap(), [0]);
+    assert_eq!(java.ask("publish 7 0"), "ok");
+    // The number which grows, from both.
+    assert_eq!(java.ask("changes"), "1");
+    here.enter_layout(80).unwrap();
+    assert_eq!((java.ask("differ 80"), java.ask("differ 81"), java.ask("differ 4294967297")), ("false".into(), "true".into(), "true".into()));
+    assert_eq!(java.ask("layout 4294967297"), "ok");
+    assert!(here.runs.others_differ(80).unwrap() && !here.runs.others_differ((1 << 32) + 1).unwrap());
+
+    // Records: the first, one in the middle and the last which there can be.
+    for record in [0u64, 160, (1 << 49) - 1] {
+        here.runs.publish(record, &sets(&[0, 5])).unwrap();
+        assert_eq!((java.ask(&format!("locked {record}")), java.ask(&format!("locked {}", record / 2 + 1))), ("33".into(), "0".into()));
+        assert_eq!(java.ask(&format!("publish {record} 1")), "no lock is free");
+        assert_eq!(java.ask(&format!("publish {record} 160")), "ok");
+        assert_eq!(here.runs.locked(record).unwrap(), [5, 7]);
+        here.runs.publish(record, &sets(&[])).unwrap();
+        assert_eq!(java.ask(&format!("locked {record}")), "0");
+        assert_eq!(java.ask(&format!("publish {record} 1")), "ok");
+        assert_eq!(here.runs.locked(record).unwrap(), [0]);
+        assert!(here.runs.publish(record, &sets(&[0])).is_err());
+    }
+    assert_eq!(java.ask(&format!("publish {} 1", 1u64 << 49)), "the file is too long for locks on its records");
+
+    // The gate: neither loses what the other one writes.
+    std::fs::write(folder.join("number"), "0").unwrap();
+    java.say("count 300");
+    for _ in 0..300 {
+        let _turn = here.runs.turn(true).unwrap();
+        let number: u32 = std::fs::read_to_string(folder.join("number")).unwrap().parse().unwrap();
+        std::fs::write(folder.join("number"), (number + 1).to_string()).unwrap();
+    }
+    assert_eq!((java.answer().as_str(), std::fs::read_to_string(folder.join("number")).unwrap().as_str()), ("ok", "600"));
+
+    // The locks of a run which is killed are free, and the one which is left removes the file.
+    java.run.kill().unwrap();
+    java.run.wait().unwrap();
+    assert!(here.runs.locked(160).unwrap().is_empty() && !here.runs.others(Area::Open).unwrap());
+    drop(here);
+    assert!(!path.exists());
+
+    // The same the other way: Java leaves last, and takes over what a killed run left.
+    std::fs::write(&path, [&b"cobrec1\n"[..], &7u64.to_be_bytes()].concat()).unwrap();
+    let mut java = start();
+    assert_eq!(java.ask("join OPEN REPLACES"), "ok");
+    assert_eq!(java.ask("changes"), "8");
+    let here = own(&path, &[Area::Open]);
+    assert_eq!(here.runs.changes().unwrap(), 8);
+    drop(here);
+    assert!(path.exists());
+    assert_eq!((java.ask("leave").as_str(), path.exists()), ("ok", false));
+    std::fs::write(&path, "text").unwrap();
+    assert_eq!(java.ask("join OPEN"), "the file is not one of these files with locks");
+    // What a later version keeps there is not removed or written over, also if it comes while the file is open; and a part of the beginning is as a new file.
+    std::fs::write(&path, "cobr").unwrap();
+    assert_eq!((java.ask("join OPEN REPLACES"), java.ask("changes")), ("ok".into(), "1".into()));
+    std::fs::write(&path, b"cobrec2\n\0\0\0\0\0\0\0\x04entries").unwrap();
+    assert_eq!(java.ask("leave"), "ok");
+    assert_eq!(std::fs::read(&path).unwrap(), b"cobrec2\n\0\0\0\0\0\0\0\x04entries");
+    drop(java.to);
+    java.run.wait().unwrap();
+    let _ = std::fs::remove_dir_all(&folder);
+}

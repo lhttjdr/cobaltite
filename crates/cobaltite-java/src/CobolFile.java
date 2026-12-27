@@ -20,11 +20,13 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 /**
  * A sequential file of a program which was made from COBOL.
@@ -3607,6 +3609,396 @@ class CobolFile {
             } catch (IOException e) {
                 // An empty file stays, without a lock.
             }
+        }
+    }
+
+    /**
+     * What separate runs which have one file open together tell each other, as `run_records` of cobaltite-runtime, which tells how: the same
+     * file beside the data with the same bytes. The sets of doubts of a record are bits here, bit 0 for a certain lock.
+     */
+    static final class RunRecords {
+        private static final int TRIES = 100;
+        private static final byte[] MAGIC = "cobrec1\n".getBytes(StandardCharsets.US_ASCII);
+        /** How all versions of it begin. */
+        private static final byte[] FAMILY = "cobrec".getBytes(StandardCharsets.US_ASCII);
+        private static final long BASE = 1L << 60;
+        private static final long GATE = BASE;
+        private static final long AREA = 1L << 20;
+        private static final long LAYOUTS = BASE + (1L << 56);
+        private static final long LAYOUT = 1L << 16;
+        private static final long LAYOUTS_END = LAYOUTS + (LAYOUT << 34);
+        private static final long RECORDS = BASE + (1L << 59);
+        private static final long SPAN = 1024;
+        private static final long SLOTS = 128;
+        private static final long LAST_RECORD = (1L << 49) - 1;
+
+        /** What a run tells of a file which it has open, in the order of `Area` there. */
+        enum Area {
+            OPEN, REPLACES, LOCKS, UNKNOWN, DIFFERS, BLIND;
+
+            private long first() {
+                return BASE + (ordinal() + 1) * AREA;
+            }
+        }
+
+        /** Those of this run: one channel for each path, as {@link RunLock} has it. */
+        private static final Map<Path, RunRecords> JOINED = new HashMap<>();
+
+        private final Path path;
+        private final FileChannel channel;
+        private int depth;
+        private boolean isAlone;
+        private FileLock gate;
+        /** The bytes which this run holds. */
+        private final TreeMap<Long, FileLock> bytes = new TreeMap<>();
+        /** The areas in which this run is, by their first bytes: the byte which it has, and for how many files. */
+        private final Map<Long, long[]> areas = new HashMap<>();
+        /** The locks on records: for each the byte of each set of doubts, or 0. */
+        private final TreeMap<Long, long[]> records = new TreeMap<>();
+        private int members;
+
+        private RunRecords(Path path, FileChannel channel) {
+            this.path = path;
+            this.channel = channel;
+        }
+
+        /** While this is there the run has the gate. */
+        final class Turn implements AutoCloseable {
+            final RunRecords runs = RunRecords.this;
+
+            @Override
+            public void close() {
+                if (--depth > 0) {
+                    return;
+                }
+                release(gate);
+                gate = null;
+                if (members == 0) {
+                    JOINED.remove(path);
+                    try {
+                        channel.close();
+                    } catch (IOException e) {
+                        // The system frees what is left at the end of the run.
+                    }
+                }
+            }
+        }
+
+        /** A file of the run which is open: what it told goes with it. */
+        final class Member {
+            final RunRecords runs = RunRecords.this;
+            private final Set<Long> entered = new HashSet<>();
+
+            void enter(Area area) throws IOException {
+                enter(area.first(), AREA);
+            }
+
+            void enterLayout(long layout) throws IOException {
+                enter(LAYOUTS + layout * LAYOUT, LAYOUT);
+            }
+
+            private void enter(long first, long count) throws IOException {
+                if (!entered.contains(first)) {
+                    RunRecords.this.enter(first, count);
+                    entered.add(first);
+                }
+            }
+
+            /** As `drop` there: the last run which leaves removes the file. */
+            void leave() {
+                try (Turn turn = turn(true)) {
+                    for (long first : entered) {
+                        turn.runs.leave(first);
+                    }
+                    entered.clear();
+                    members--;
+                    if (members == 0 && !others(Area.OPEN) && isOurs(start())) {
+                        Files.delete(path);
+                        channel.write(ByteBuffer.wrap(new byte[] {'x'}), 0);
+                    }
+                } catch (IOException e) {
+                    // Without the gate the bytes go when the run ends, and the file stays.
+                }
+            }
+        }
+
+        /** As `join` there, also if this run has it already: with the gate for this run alone. */
+        static Turn join(Path path) throws IOException {
+            RunRecords own = JOINED.get(path);
+            if (own != null) {
+                return own.turn(true);
+            }
+            for (int tried = 1; ; tried++) {
+                boolean isLast = tried >= TRIES;
+                FileChannel channel = null;
+                try {
+                    channel = RunLock.opened(path);
+                } catch (AccessDeniedException | FileAlreadyExistsException e) {
+                    if (isLast || !RunLock.isPassing(path, e)) {
+                        throw e;
+                    }
+                }
+                if (channel != null) {
+                    RunRecords runs = new RunRecords(path, channel);
+                    boolean isJoined = false;
+                    try {
+                        Turn turn = runs.turn(true);
+                        byte[] start = runs.start();
+                        if (isOurs(start)) {
+                            isJoined = true;
+                            JOINED.put(path, runs);
+                            return turn;
+                        }
+                        if (start[0] != 'x' || isLast) {
+                            throw new IOException("the file is not one of these files with locks");
+                        }
+                        // It was removed after it was opened here.
+                    } finally {
+                        if (!isJoined) {
+                            channel.close();
+                        }
+                    }
+                }
+                RunLock.pause();
+            }
+        }
+
+        Path path() {
+            return path;
+        }
+
+        private byte[] start() throws IOException {
+            return start(channel);
+        }
+
+        private static byte[] start(FileChannel channel) throws IOException {
+            ByteBuffer start = ByteBuffer.allocate(8);
+            return Arrays.copyOf(start.array(), Math.max(channel.read(start, 0), 0));
+        }
+
+        /** As `is_ours` there: nothing, or a part of how it begins, is as a new one. */
+        private static boolean isOurs(byte[] start) {
+            return Arrays.equals(start, Arrays.copyOf(MAGIC, start.length));
+        }
+
+        /**
+         * As `is_of_later_version` there: whether the file is there and has what only a later version knows, so that the data beside it can be old. A file which
+         * this run has joined is read by its own channel: on UNIX all locks of the process on a file go when any channel on it is closed.
+         */
+        static boolean isOfLaterVersion(Path path) {
+            RunRecords own = JOINED.get(path);
+            try {
+                if (own != null) {
+                    return isLater(own.start());
+                }
+                // A pipe would wait for one who writes.
+                if (!Files.isRegularFile(path)) {
+                    return false;
+                }
+                try (FileChannel channel = FileChannel.open(path)) {
+                    return isLater(start(channel));
+                }
+            } catch (IOException e) {
+                return false;
+            }
+        }
+
+        private static boolean isLater(byte[] start) {
+            return start.length >= FAMILY.length && Arrays.equals(Arrays.copyOf(start, FAMILY.length), FAMILY) && !isOurs(start);
+        }
+
+        /**
+         * The order of two of these files by the bytes of their names, as Rust has it. On UNIX a path of Java compares the bytes which the system has, also of a name
+         * which is no text in the encoding of the system.
+         */
+        static int order(Path one, Path other) {
+            return File.separatorChar == '/' ? one.compareTo(other)
+                    : Arrays.compareUnsigned(one.toString().getBytes(StandardCharsets.UTF_8), other.toString().getBytes(StandardCharsets.UTF_8));
+        }
+
+        /** Takes the gate, for this run alone or together with others who only look, and waits for it. */
+        Turn turn(boolean alone) throws IOException {
+            if (depth == 0 || alone && !isAlone) {
+                release(gate);
+                gate = null;
+                gate = channel.lock(GATE, 1, !alone);
+                isAlone = alone;
+            }
+            depth++;
+            return new Turn();
+        }
+
+        /** One more file of the run which has it open. With the gate for this run alone. */
+        Member member() {
+            members++;
+            return new Member();
+        }
+
+        private void enter(long first, long count) throws IOException {
+            long[] area = areas.get(first);
+            if (area != null) {
+                area[1]++;
+                return;
+            }
+            areas.put(first, new long[] {firstFree(first, count), 1});
+            if (first == Area.REPLACES.first()) {
+                boolean isCounted = false;
+                try {
+                    countChange();
+                    isCounted = true;
+                } finally {
+                    if (!isCounted) {
+                        leave(first);
+                    }
+                }
+            }
+        }
+
+        private void countChange() throws IOException {
+            ByteBuffer all = ByteBuffer.allocate(16).put(MAGIC).putLong(changes() + 1);
+            all.flip();
+            // How it begins is written once only.
+            all.position(start().length == MAGIC.length ? MAGIC.length : 0);
+            while (all.hasRemaining()) {
+                channel.write(all, all.position());
+            }
+        }
+
+        private void leave(long first) {
+            long[] area = areas.get(first);
+            if (area != null && --area[1] == 0) {
+                giveBack(area[0]);
+                areas.remove(first);
+            }
+        }
+
+        /** The number which grows when a run comes which can replace records. */
+        long changes() throws IOException {
+            ByteBuffer number = ByteBuffer.allocate(8);
+            return channel.read(number, 8) == 8 ? number.getLong(0) : 0;
+        }
+
+        /** Whether another run is in this area. */
+        boolean others(Area area) throws IOException {
+            return isTaken(area.first(), area.first() + AREA);
+        }
+
+        /** Whether another run describes the records in another way than {@code layout}. */
+        boolean othersDiffer(long layout) throws IOException {
+            long first = LAYOUTS + layout * LAYOUT;
+            return isTaken(LAYOUTS, first) || isTaken(first + LAYOUT, LAYOUTS_END);
+        }
+
+        /** How other runs have locked the record. With the gate. */
+        int locked(long record) throws IOException {
+            long first = firstOf(record);
+            int all = 0;
+            if (isTaken(first, first + SPAN)) {
+                for (int set = 0; set < SPAN / SLOTS; set++) {
+                    if (isTaken(first + set * SLOTS, first + (set + 1) * SLOTS)) {
+                        all |= 1 << set;
+                    }
+                }
+            }
+            return all;
+        }
+
+        /** The locks of this run on the record are these from now on. */
+        void publish(long record, int sets) throws IOException {
+            long[] now = records.get(record);
+            if (now == null) {
+                if (sets == 0) {
+                    return;
+                }
+                now = new long[(int) (SPAN / SLOTS)];
+            }
+            long first = firstOf(record);
+            Turn turn = null;
+            try {
+                // The new ones first, so that a record which stays locked is never free between.
+                for (int set = 0; set < now.length; set++) {
+                    if ((sets >> set & 1) != 0 && now[set] == 0) {
+                        turn = turn == null ? turn(true) : turn;
+                        now[set] = firstFree(first + set * SLOTS, set == 0 ? 1 : SLOTS);
+                        records.put(record, now);
+                    }
+                }
+            } finally {
+                if (turn != null) {
+                    turn.close();
+                }
+            }
+            for (int set = 0; set < now.length; set++) {
+                if ((sets >> set & 1) == 0 && now[set] != 0) {
+                    giveBack(now[set]);
+                    now[set] = 0;
+                }
+            }
+            if (sets == 0) {
+                records.remove(record);
+            }
+        }
+
+        /** The records which this run has locked. */
+        Set<Long> published() {
+            return new HashSet<>(records.keySet());
+        }
+
+        /** Takes the first byte of these which is free. With the gate for this run alone. */
+        private long firstFree(long first, long count) throws IOException {
+            for (long at = first; at < first + count; at++) {
+                if (!bytes.containsKey(at)) {
+                    FileLock lock = channel.tryLock(at, 1, false);
+                    if (lock != null) {
+                        bytes.put(at, lock);
+                        return at;
+                    }
+                }
+            }
+            throw new IOException("no lock is free");
+        }
+
+        private void giveBack(long at) {
+            release(bytes.remove(at));
+        }
+
+        private static void release(FileLock lock) {
+            if (lock != null) {
+                try {
+                    lock.release();
+                } catch (IOException e) {
+                    // It goes with the channel.
+                }
+            }
+        }
+
+        /** Whether another run holds one of the bytes from {@code from} to before {@code to}. */
+        private boolean isTaken(long from, long to) throws IOException {
+            long at = from;
+            for (long own : bytes.subMap(from, to).keySet()) {
+                if (isTakenBetween(at, own)) {
+                    return true;
+                }
+                at = own + 1;
+            }
+            return isTakenBetween(at, to);
+        }
+
+        /** The same where this run has none. */
+        private boolean isTakenBetween(long from, long to) throws IOException {
+            if (from >= to) {
+                return false;
+            }
+            FileLock lock = channel.tryLock(from, to - from, true);
+            release(lock);
+            return lock == null;
+        }
+
+        private static long firstOf(long record) throws IOException {
+            if (record > LAST_RECORD) {
+                throw new IOException("the file is too long for locks on its records");
+            }
+            return RECORDS + record * SPAN;
         }
     }
 

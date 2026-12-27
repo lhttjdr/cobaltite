@@ -50,6 +50,7 @@ pub mod pipes;
 pub mod programs;
 pub mod record_locks;
 pub mod run_lock;
+pub mod run_records;
 pub mod screen;
 pub mod sql;
 pub mod statements;

@@ -483,7 +483,7 @@ struct Ran {
 
 /// The classes of the Java runtime (Cobol, CobolSql, ...), compiled once for the test binary:
 /// javac on the 30000 lines of it took about 15 s of CPU each time, for every program tested.
-fn runtime_classes() -> &'static Path {
+pub fn runtime_classes() -> &'static Path {
     static CLASSES: OnceLock<PathBuf> = OnceLock::new();
     CLASSES.get_or_init(|| {
         let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("java-runtime-{}", std::process::id()));
