@@ -157,7 +157,7 @@ fn well(what: &str, o: &Output) {
 /// Makes classes in the folder. The compiler of the machine code of Java is told not to take the time for the best code.
 fn javac(name: &str, folder: &Path, class_path: &Path, sources: &[PathBuf]) {
     let mut c = Command::new("javac");
-    c.args(["-J-XX:TieredStopAtLevel=1", "-encoding", "UTF-8", "-nowarn", "-cp"]).arg(class_path).arg("-d").arg(folder).args(sources);
+    c.args(["-J-XX:TieredStopAtLevel=1", "-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-cp"]).arg(class_path).arg("-d").arg(folder).args(sources);
     well(name, &c.output().expect("javac has to be on the PATH"));
 }
 
@@ -217,7 +217,7 @@ impl Program {
             Way::Java => {
                 let mut c = Command::new("java");
                 // Most of the time of so short a run is its start.
-                c.args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-cp"]).arg(&self.file).arg("T");
+                c.arg("-XX:-UsePerfData").args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-cp"]).arg(&self.file).arg("T");
                 c
             }
         };

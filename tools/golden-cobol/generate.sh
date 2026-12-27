@@ -10,7 +10,7 @@ SEP=":"
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) SEP=";" ;; esac
 CP="$K/koopa.jar${SEP}$K/lib/*"
 OUT=$(mktemp -d)
-javac -nowarn -cp "$CP" -d "$OUT" tools/golden-cobol/GoldenCobol.java
+javac -J-XX:-UsePerfData -nowarn -cp "$CP" -d "$OUT" tools/golden-cobol/GoldenCobol.java
 DATA=crates/cobaltite-cobol/tests/data
 GOLD=crates/cobaltite-cobol/tests/golden
 
@@ -18,7 +18,7 @@ GOLD=crates/cobaltite-cobol/tests/golden
 grep -v '^#' tools/golden-cobol/cases.txt | while read -r name file format stage rest; do
   [ -z "$name" ] && continue
   # shellcheck disable=SC2086
-  java -cp "$OUT${SEP}$CP" GoldenCobol "$DATA/$file" "$format" "$stage" $rest > "$GOLD/$name.txt"
+  java -XX:-UsePerfData -cp "$OUT${SEP}$CP" GoldenCobol "$DATA/$file" "$format" "$stage" $rest > "$GOLD/$name.txt"
   echo "$name"
 done
 rm -rf "$OUT"

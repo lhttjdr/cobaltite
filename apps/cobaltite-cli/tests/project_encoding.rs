@@ -359,9 +359,9 @@ fn program_with_a_byte_order_mark_in_java_guid_8d8bb85b() {
     assert_eq!(code, Some(0), "{errors}");
     let folder = f.0.join("java");
     let sources: Vec<PathBuf> = std::fs::read_dir(&folder).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "java")).collect();
-    let made = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-d"]).arg(&folder).args(&sources).output().unwrap();
+    let made = Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d"]).arg(&folder).args(&sources).output().unwrap();
     assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
-    let java = Command::new("java").arg("-cp").arg(&folder).arg("P").current_dir(&f.0).output().expect("java has to be on the PATH");
+    let java = Command::new("java").arg("-XX:-UsePerfData").arg("-cp").arg(&folder).arg("P").current_dir(&f.0).output().expect("java has to be on the PATH");
     assert_eq!(without_cr(&java.stdout), expected, "{}", String::from_utf8_lossy(&java.stderr));
 }
 

@@ -25,13 +25,14 @@ use std::sync::Mutex;
 
 /// The options for the JVM of `java` in the tests (see `JAVAC_FLAGS` of `common`).
 #[cfg(not(windows))]
-pub const JAVA_FLAGS: &[&str] = &["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC"];
+pub const JAVA_FLAGS: &[&str] = &["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData"];
 /// On Windows a JVM writes messages in the encoding of the system, which LC_ALL does not change, and which may not have
 /// Japanese characters; the tests read UTF-8. The names with `sun.` are those before Java 19.
 #[cfg(windows)]
 pub const JAVA_FLAGS: &[&str] = &[
     "-XX:TieredStopAtLevel=1",
     "-XX:+UseSerialGC",
+    "-XX:-UsePerfData",
     "-Dfile.encoding=UTF-8",
     "-Dstdout.encoding=UTF-8",
     "-Dstderr.encoding=UTF-8",

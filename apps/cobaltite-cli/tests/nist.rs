@@ -455,7 +455,7 @@ impl Suite {
         fs::write(&compiler, COMPILER).unwrap();
         files.push(compiler);
         let made = Command::new("javac")
-            .args(["-encoding", "UTF-8", "-nowarn", "-d"])
+            .args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d"])
             .arg(&dir)
             .args(&files)
             .output()
@@ -540,6 +540,7 @@ impl Suite {
             }
             let classpath = std::env::join_paths([&runtime, &classes]).unwrap();
             let mut child = Command::new("java")
+                .arg("-XX:-UsePerfData")
                 .args(["-XX:ActiveProcessorCount=1", "-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-Xss64m", "-cp"])
                 .arg(&classpath)
                 .arg(main)
@@ -866,6 +867,7 @@ impl Server {
         let stderr = dir.join(format!("compiler-{number}.err"));
         let log = fs::OpenOptions::new().create(true).append(true).open(&stderr).unwrap();
         let mut child = Command::new("java")
+            .arg("-XX:-UsePerfData")
             .args(["-XX:ActiveProcessorCount=1", "-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:+DisplayVMOutputToStderr"])
             .args(stray.then_some("-Dnist.stray=true"))
             .arg("-cp")
@@ -1235,7 +1237,7 @@ fn a_stray_line_fails_one_program() {
     let compiler = dir.join("NistCompiler.java");
     fs::write(&compiler, COMPILER).unwrap();
     let made = Command::new("javac")
-        .args(["-encoding", "UTF-8", "-nowarn", "-d"])
+        .args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d"])
         .arg(&dir)
         .arg(&compiler)
         .output()

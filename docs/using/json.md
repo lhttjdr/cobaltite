@@ -484,6 +484,7 @@ The reports are still written as the options of the runner say.
 
 - A test case fails with a return code which is not 0 (unless `-ignore-return-code`), or with a
   message of a unit test routine (GUID-338FFB06).
+- `--java` starts `javac` and `java` with `-XX:-UsePerfData`, so that a JVM writes no warning about its performance file into the output; `jps` and `jstat` do not list these processes.
 - With `--compiled` and `--java` each test case runs as a process of its own. Its output is taken
   into the document as well. The position of an error is then `null`, and its text starts with the
   place, as without `--json`.

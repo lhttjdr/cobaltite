@@ -100,6 +100,85 @@ fn test_cases_which_pass() {
     assert_eq!(p.test(&["-testcase:@list.txt", "suite.cbl"]).0, 42);
 }
 
+/// `test --java` starts javac and java without the performance file of the JVM, whose warning ("Cannot use file /tmp/hsperfdata_...") would be in the output of the
+/// suite. Both show their flags here, as JAVA_TOOL_OPTIONS asks them to.
+#[test]
+fn a_suite_in_java_has_no_performance_file() {
+    let p = Place::new("perf-data");
+    p.write("suite.cbl", &suite(PASSING));
+    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+        .env_remove("ORACLE_HOME")
+        .env("JAVA_TOOL_OPTIONS", "-XX:+PrintFlagsFinal")
+        .args(["test", "--java", "-report:noprintfile", "-testcase:MFUT_One", "suite.cbl"])
+        .current_dir(&p.0)
+        .output()
+        .unwrap();
+    let shown = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    let flags: Vec<&str> = shown.lines().filter(|l| l.split_whitespace().nth(1) == Some("UsePerfData")).collect();
+    assert_eq!(flags.len(), 2, "javac and java: {flags:?}");
+    assert!(flags.iter().all(|l| l.split_whitespace().nth(3) == Some("false")), "{flags:?}");
+}
+
+/// Every JVM which the tool and the tests start is started so: one of many tests at once failed when a JVM wrote that warning into its output.
+#[test]
+fn every_jvm_is_started_without_a_performance_file() {
+    fn sources(folder: &std::path::Path, found: &mut Vec<PathBuf>) {
+        for entry in std::fs::read_dir(folder).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                if !path.ends_with("target") && !path.ends_with("node_modules") {
+                    sources(&path, found);
+                }
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                found.push(path);
+            }
+        }
+    }
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut files = Vec::new();
+    sources(&root.join("apps"), &mut files);
+    sources(&root.join("crates"), &mut files);
+    let (mut count, mut wrong) = (0, Vec::new());
+    for file in files {
+        let text = std::fs::read_to_string(&file).unwrap();
+        // The second names are the constants of cobaltite-java's tests/common, which have the option.
+        for (program, option, flags) in [("java", "\"-XX:-UsePerfData\"", "JAVA_FLAGS"), ("javac", "\"-J-XX:-UsePerfData\"", "JAVAC_FLAGS")] {
+            for (at, start) in text.match_indices(&format!("Command::new(\"{program}\")")) {
+                let rest: String = text[at + start.len()..].chars().take(400).collect();
+                if rest.starts_with(".arg(\"-version\")") {
+                    continue;
+                }
+                count += 1;
+                if !rest.contains(option) && !rest.contains(flags) {
+                    wrong.push(format!("{}:{}", file.display(), text[..at].lines().count()));
+                }
+            }
+        }
+    }
+    // The scripts which write the golden files from the output of java.
+    let mut scripts = 0;
+    for script in ["golden/regen.sh", "golden-cobol/generate.sh", "golden-parser/regen.sh"] {
+        let text = std::fs::read_to_string(root.join("tools").join(script)).unwrap();
+        for (number, line) in text.lines().enumerate() {
+            let line = line.trim_start();
+            let option = if line.starts_with("javac ") {
+                " -J-XX:-UsePerfData "
+            } else if line.starts_with("java ") || line.starts_with("\"$JAVA\" ") {
+                " -XX:-UsePerfData "
+            } else {
+                continue;
+            };
+            scripts += 1;
+            if !line.contains(option) {
+                wrong.push(format!("tools/{script}:{}", number + 1));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    assert!(count > 40, "{count}");
+    assert_eq!(scripts, 7);
+}
+
 /// The JUnit report of GUID-8BC34B95: a file TEST-<package-name>-<test-case-name>.xml for each test
 /// case (GUID-E3D17BF8), and an error element for a test case which errored (GUID-C5A44CCA: 1, one
 /// or more errors).

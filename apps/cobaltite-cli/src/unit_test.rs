@@ -599,7 +599,7 @@ impl Compiled {
         crate::java::write(&classes, &compiled.folder).map_err(|_| Stop(CANNOT_CREATE))?;
         let mut files: Vec<String> = classes.iter().map(|c| format!("{}.java", c.name)).collect();
         files.extend(cobaltite_java::runtime(&classes).into_iter().map(|(name, _)| format!("{name}.java")));
-        let made = std::process::Command::new("javac").args(["-encoding", "UTF-8", "-nowarn"]).args(&files).current_dir(&compiled.folder).status();
+        let made = std::process::Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn"]).args(&files).current_dir(&compiled.folder).status();
         match made {
             Ok(s) if s.success() => {
                 // The lines of COBOL in the classes, for JaCoCo and debuggers.
@@ -630,7 +630,7 @@ impl Compiled {
             // The driver gets the numbers of the entry points.
             None => {
                 let mut c = std::process::Command::new("java");
-                c.args(["-Xss64m", "-cp"]).arg(&self.folder).arg(cobaltite_java::UNIT_DRIVER);
+                c.arg("-XX:-UsePerfData").args(["-Xss64m", "-cp"]).arg(&self.folder).arg(cobaltite_java::UNIT_DRIVER);
                 let entries = &all.programs[0].entries;
                 c.args(case.entries().iter().map(|n| entries.iter().position(|e| e.name == *n).expect("a test case of the suite").to_string()));
                 c

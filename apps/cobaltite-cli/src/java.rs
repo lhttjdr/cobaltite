@@ -25,7 +25,7 @@ fn java(o: &Options) -> Result<ExitCode, ExitCode> {
         // javac compiles them, and each class gets the lines of COBOL in it (SMAP of JSR-45).
         let mut files: Vec<String> = classes.iter().map(|c| format!("{}.java", c.name)).collect();
         files.extend(cobaltite_java::runtime(&classes).into_iter().map(|(name, _)| format!("{name}.java")));
-        let made = std::process::Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-d", "."]).args(&files).current_dir(folder).output();
+        let made = std::process::Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "."]).args(&files).current_dir(folder).output();
         match made {
             Ok(out) if out.status.success() => {}
             Ok(out) => {

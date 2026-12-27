@@ -266,7 +266,7 @@ fn java_classes_carry_the_cobol_lines() {
     assert_eq!(java, name.replace(".class", ".java"));
     assert!(places.iter().any(|(_, p)| p == "shop.cbl:8:5"), "{smap}");
     // The JVM reads the class as it is: running it without a main says that.
-    let ran = Command::new("java").current_dir(&folder).args(["-Xss64m", "-cp", "classes", name.trim_end_matches(".class")]).output().unwrap();
+    let ran = Command::new("java").arg("-XX:-UsePerfData").current_dir(&folder).args(["-Xss64m", "-cp", "classes", name.trim_end_matches(".class")]).output().unwrap();
     let err = String::from_utf8_lossy(&ran.stderr);
     assert!(err.contains("Main method not found") || ran.status.success(), "{err}");
     let _ = std::fs::remove_dir_all(&folder);
@@ -309,10 +309,10 @@ fn jacoco_report_maps_to_the_cobol() {
     let shown = run(&["run", "--free-format", "--coverage=run.json", "shop.cbl"]);
     run(&["java", "--free-format", "--classes", "-o", "classes", "shop.cbl"]);
     let agent = format!("-javaagent:{}=destfile=jacoco.exec", lib.join("jacocoagent.jar").display());
-    let java = Command::new("java").current_dir(&folder).args([agent.as_str(), "-Xss64m", "-cp", "classes", "Shop"]).output().unwrap();
+    let java = Command::new("java").arg("-XX:-UsePerfData").current_dir(&folder).args([agent.as_str(), "-Xss64m", "-cp", "classes", "Shop"]).output().unwrap();
     assert_eq!(String::from_utf8_lossy(&java.stdout), shown, "{}", String::from_utf8_lossy(&java.stderr));
     let cli = lib.join("jacococli.jar");
-    let report = Command::new("java").current_dir(&folder).arg("-jar").arg(&cli).args(["report", "jacoco.exec", "--classfiles", "classes", "--xml", "jacoco.xml"]).output().unwrap();
+    let report = Command::new("java").arg("-XX:-UsePerfData").current_dir(&folder).arg("-jar").arg(&cli).args(["report", "jacoco.exec", "--classfiles", "classes", "--xml", "jacoco.xml"]).output().unwrap();
     assert!(report.status.success(), "{}", String::from_utf8_lossy(&report.stderr));
     run(&["coverage", "jacoco", "jacoco.xml", "classes", "-o", "java.json", "--free-format", "shop.cbl"]);
     let read = |name: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(folder.join(name)).unwrap()).unwrap() };

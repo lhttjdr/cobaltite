@@ -52,7 +52,7 @@ fn runtime() -> &'static Path {
             std::fs::write(folder.join(files.last().unwrap()), source).unwrap();
         }
         let made = Command::new("javac")
-            .args(["-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC", "-encoding", "UTF-8", "-Xlint:all", "-Werror"])
+            .args(["-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC", "-J-XX:-UsePerfData", "-encoding", "UTF-8", "-Xlint:all", "-Werror"])
             .args(&files)
             .current_dir(&folder)
             .output()
@@ -100,6 +100,7 @@ fn in_java(classes: &[cobaltite_java::Class], name: &str) -> (String, Result<i32
     }
     let separator = if cfg!(windows) { ";" } else { ":" };
     let out = Command::new("java")
+        .arg("-XX:-UsePerfData")
         .args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-cp"])
         .arg(format!("{}{separator}{}", folder.display(), runtime().display()))
         .arg(&classes[0].name)

@@ -325,7 +325,7 @@ fn in_java_one(name: &str, work: &Path, jar: &Path, separator: &str) -> Vec<Stri
         wrong.push(format!("{name}: no class with main"));
         return wrong;
     };
-    let made = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-d"]).arg(&folder).args(&sources).output().expect("javac has to be on the PATH");
+    let made = Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d"]).arg(&folder).args(&sources).output().expect("javac has to be on the PATH");
     if !made.status.success() {
         wrong.push(format!("{name}: not compiled by javac\n{}", shown(&made)));
         return wrong;
@@ -333,7 +333,7 @@ fn in_java_one(name: &str, work: &Path, jar: &Path, separator: &str) -> Vec<Stri
     let classpath = format!("{}{separator}{}", folder.display(), jar.display());
     let java = |input: &Path, log: Option<&Path>| {
         let mut c = Command::new("java");
-        c.arg("-cp").arg(&classpath).arg(format!("-Dcobaltite.input={}", input.display()));
+        c.arg("-XX:-UsePerfData").arg("-cp").arg(&classpath).arg(format!("-Dcobaltite.input={}", input.display()));
         if let Some(log) = log {
             c.arg(format!("-Dcobaltite.database.log={}", log.display()));
         }
@@ -487,14 +487,14 @@ fn java_one_with(name: &str, source: &Path, args: &[String], database: &Path, wo
     let sources: Vec<PathBuf> = fs::read_dir(&folder).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "java")).collect();
     let main = sources.iter().find(|p| fs::read_to_string(p).unwrap().contains("public static void main(")).and_then(|p| p.file_stem()).map(|s| s.to_string_lossy().into_owned());
     let main = main.ok_or("no class with main")?;
-    let made = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-d"]).arg(&folder).args(&sources).output().expect("javac has to be on the PATH");
+    let made = Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d"]).arg(&folder).args(&sources).output().expect("javac has to be on the PATH");
     if !made.status.success() {
         return Err(format!("not compiled by javac\n{}", shown(&made)));
     }
     let separator = if cfg!(windows) { ";" } else { ":" };
     let classpath = std::iter::once(&folder).chain(jars).map(|p| p.display().to_string()).collect::<Vec<_>>().join(separator);
     let mut java = Command::new("java");
-    java.arg("-cp").arg(&classpath).arg(format!("-Dcobaltite.input={}", database.display()));
+    java.arg("-XX:-UsePerfData").arg("-cp").arg(&classpath).arg(format!("-Dcobaltite.input={}", database.display()));
     if let Some(log) = log {
         java.arg(format!("-Dcobaltite.database.log={}", log.display()));
     }
@@ -2537,11 +2537,11 @@ public class JdbcTable {
 }
 "#;
     fs::write(work.join("JdbcTable.java"), probe).unwrap();
-    let made = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-cp"]).arg(ojdbc()).arg("-d").arg(&work).arg(work.join("JdbcTable.java")).output().expect("javac has to be on the PATH");
+    let made = Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-cp"]).arg(ojdbc()).arg("-d").arg(&work).arg(work.join("JdbcTable.java")).output().expect("javac has to be on the PATH");
     assert!(made.status.success(), "{}", shown(&made));
     let separator = if cfg!(windows) { ";" } else { ":" };
     let classpath = format!("{}{separator}{}", work.display(), ojdbc().display());
-    let ran = shown(&Command::new("java").arg("-cp").arg(&classpath).args(["JdbcTable", &at, "COBALTITE", "COBALTITE"]).output().unwrap());
+    let ran = shown(&Command::new("java").arg("-XX:-UsePerfData").arg("-cp").arg(&classpath).args(["JdbcTable", &at, "COBALTITE", "COBALTITE"]).output().unwrap());
     println!("{ran}");
     for line in ["32766 a 8001 8001 8001", "32766 a 32766 32766 32766", "32766 kana 10922 32766 10922"] {
         assert!(ran.lines().any(|l| l == line), "no line {line}\n{ran}");
@@ -3176,11 +3176,11 @@ public class JdbcBytes {
 }
 "#;
     fs::write(work.join("JdbcBytes.java"), probe).unwrap();
-    let made = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-cp"]).arg(ojdbc()).arg("-d").arg(&work).arg(work.join("JdbcBytes.java")).output().expect("javac has to be on the PATH");
+    let made = Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-cp"]).arg(ojdbc()).arg("-d").arg(&work).arg(work.join("JdbcBytes.java")).output().expect("javac has to be on the PATH");
     assert!(made.status.success(), "{}", shown(&made));
     let separator = if cfg!(windows) { ";" } else { ":" };
     let classpath = format!("{}{separator}{}", work.display(), ojdbc().display());
-    let ran = Command::new("java").arg("-cp").arg(&classpath).args(["JdbcBytes", &at, "COBALTITE", "COBALTITE"]).output().unwrap();
+    let ran = Command::new("java").arg("-XX:-UsePerfData").arg("-cp").arg(&classpath).args(["JdbcBytes", &at, "COBALTITE", "COBALTITE"]).output().unwrap();
     let expected = [
         "set AL32UTF8",
         "JA16SJIS CHAR ORA-17056",
@@ -4725,11 +4725,11 @@ public class JdbcLong {
 }
 "#;
     fs::write(work.join("JdbcLong.java"), probe).unwrap();
-    let made = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-cp"]).arg(ojdbc()).arg("-d").arg(&work).arg(work.join("JdbcLong.java")).output().expect("javac has to be on the PATH");
+    let made = Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-cp"]).arg(ojdbc()).arg("-d").arg(&work).arg(work.join("JdbcLong.java")).output().expect("javac has to be on the PATH");
     assert!(made.status.success(), "{}", shown(&made));
     let separator = if cfg!(windows) { ";" } else { ":" };
     let classpath = format!("{}{separator}{}", work.display(), ojdbc().display());
-    let ran = Command::new("java").arg("-cp").arg(&classpath).args(["JdbcLong", &at, "COBALTITE", "COBALTITE"]).output().unwrap();
+    let ran = Command::new("java").arg("-XX:-UsePerfData").arg("-cp").arg(&classpath).args(["JdbcLong", &at, "COBALTITE", "COBALTITE"]).output().unwrap();
     // ORA-1460 (unimplemented or unreasonable conversion) in SQL beyond the 32767 bytes of a VARCHAR2; ORA-22835 for
     // an NCLOB (setNString above 32766 characters) into a LONG. ORA-17157 only for setFixedCHAR, above 32766 characters.
     let expected = [
