@@ -227,6 +227,19 @@ impl Program {
         (o.status.code(), text(&o.stdout), text(&o.stderr))
     }
 
+    /// As `ran`, on a disk which is full when CLOSE writes the file `data` anew: the name of the new file, with the number of the process, leads to
+    /// /dev/full. The shell becomes the program, which so has the same number.
+    #[cfg(target_os = "linux")]
+    fn ran_on_a_full_disk(&self, folder: &Path) -> (Option<i32>, String, String) {
+        let plain = self.command(folder);
+        let mut c = Command::new("sh");
+        c.args(["-c", "ln -s /dev/full \"data.$$.new\" && exec \"$@\"", "sh"]).arg(plain.get_program()).args(plain.get_args());
+        c.current_dir(folder).stdin(Stdio::null()).env_remove("COBALTITE_INPUT").env("LC_ALL", "C");
+        let o = output_of(c.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap());
+        let text = |b: &[u8]| String::from_utf8_lossy(b).into_owned();
+        (o.status.code(), text(&o.stdout), text(&o.stderr))
+    }
+
     /// What it displays, if it ends well.
     fn shown(&self, folder: &Path) -> String {
         let (code, out, errors) = self.ran(folder);
@@ -336,6 +349,18 @@ fn within(sub: &str, attribute: &str, procedure: &str) -> String {
 /// How often it is told that CLOSE did not save the file: the program which does not look at the status loses its changes otherwise without a word.
 fn unsaved(errors: &str) -> usize {
     errors.matches("warning: the file F (data) could not be saved, so the changes made to it since OPEN are lost: ").count()
+}
+
+/// A program which calls SUB and cancels it. SUB changes a record and leaves its file open.
+fn cancelling() -> String {
+    within(&source("", INDEXED, &format!("OPEN I-O F PERFORM TELL {}", changing(1, "one"))), "", "CALL 'SUB' CANCEL 'SUB' DISPLAY 'AFTER'")
+}
+
+/// A file which the program left open could not be saved: the run ends with 3, and tells it, in each way.
+fn not_closed(ran: &(Option<i32>, String, String), what: &str) {
+    let (code, out, errors) = ran;
+    assert_eq!((*code, out.as_str(), unsaved(errors)), (Some(3), "00\n00\n00\n", 1), "{what}: {errors}");
+    assert!(errors.lines().any(|l| l == "F could not be written"), "{what}: {errors}");
 }
 
 /// The bytes of the file with the records 001 and 002, both with the value `old`.
@@ -1295,9 +1320,11 @@ fn a_folder_which_cannot_be_written() {
                 seen.push((calls.ran(&folder), "00\n00\n00\n30\n00\n00\n00\n30\n", 1, "001old", "001one", fs::read(&data).unwrap()));
             }
             let left = format!("OPEN I-O F PERFORM TELL {}", changing(1, "one"));
-            let (_, out, errors) = Program::new("left", &source("", INDEXED, &left), dialect, way).ran(&folder);
-            assert_eq!((out.as_str(), unsaved(&errors)), ("00\n00\n00\n", 1), "{dialect}, {way:?}: {errors}");
+            let left = Program::new("left", &source("", INDEXED, &left), dialect, way).ran(&folder);
+            let cancelled = Program::new("cancels", &cancelling(), dialect, way).ran(&folder);
             mode(&folder, 0o755);
+            not_closed(&left, &format!("{dialect}, {way:?}, left open"));
+            not_closed(&cancelled, &format!("{dialect}, {way:?}, CANCEL"));
             for (i, ((code, out, errors), shown, times, has, has_not, bytes)) in seen.into_iter().enumerate() {
                 let what = format!("{dialect}, {way:?}, {i}");
                 assert_eq!((code, out.as_str()), (Some(0), shown), "{what}: {errors}");
@@ -1342,6 +1369,61 @@ fn records_of_two_files_which_cannot_be_saved_hrcdrhcdir1f() {
             assert_eq!(errors.matches(told).count(), 1, "{way:?}: {errors}");
         }
         assert_eq!(errors.matches("could not be saved").count(), 2, "{way:?}: {errors}");
+    }
+}
+
+/// On a full disk CLOSE has the status 34 in each way, not the 30 of another error. The file stays as
+/// it was, and it is told that the changes are lost, also for a file left open and at CANCEL. SORT ends the run, as GIVING cannot be closed.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_full_disk_at_close_is_34() {
+    let place = Place::new("full");
+    let cases: Vec<(&str, Way)> = ["MF", "GC"].into_iter().flat_map(|dialect| ways().into_iter().map(move |way| (dialect, way))).collect();
+    let there: Vec<(&str, Vec<u8>)> = ["MF", "GC"].into_iter().map(|dialect| (dialect, made(&place, INDEXED, dialect))).collect();
+    let gives = source("", INDEXED_IN_ORDER, "SORT O ON ASCENDING KEY O-KEY USING G GIVING F DISPLAY 'SORTED'")
+        .replace("DATA DIVISION.", "    SELECT O ASSIGN TO \"work\".\n    SELECT G ASSIGN TO \"given\".\nDATA DIVISION.")
+        .replace("WORKING-STORAGE", "SD O.\n01 RO.\n 02 O-KEY PIC X(3).\n 02 O-VALUE PIC X(3).\nFD G.\n01 RG PIC X(6).\nWORKING-STORAGE");
+    parallel::each(&cases, || (), |_, &(dialect, way)| {
+        let what = format!("{dialect}, {way:?}");
+        let there = &there.iter().find(|t| t.0 == dialect).unwrap().1;
+        let folder = place.data(&format!("data-{dialect}-{way:?}"), Some(there));
+        let on_full = |name: &str, text: &str| {
+            let ran = Program::new(name, text, dialect, way).ran_on_a_full_disk(&folder);
+            // The new file is gone.
+            assert_eq!(names(&folder), ["data"], "{what}, {name}");
+            ran
+        };
+        let (code, out, errors) = on_full("updates", &opening("", INDEXED, "I-O", &changing(1, "one")));
+        assert_eq!((code, out.as_str(), unsaved(&errors)), (Some(0), "00\n00\n00\n34\n", 1), "{what}: {errors}");
+        not_closed(&on_full("left", &source("", INDEXED, &format!("OPEN I-O F PERFORM TELL {}", changing(1, "one")))), &format!("{what}, left open"));
+        not_closed(&on_full("cancels", &cancelling()), &format!("{what}, CANCEL"));
+        assert_eq!(&fs::read(folder.join("data")).unwrap(), there, "{what}");
+        if dialect == "MF" {
+            let folder = place.data(&format!("giving-{way:?}"), Some(there));
+            fs::write(folder.join("given"), "003new").unwrap();
+            let (code, out, errors) = Program::new("gives", &gives, dialect, way).ran_on_a_full_disk(&folder);
+            assert_eq!((code, out.as_str(), unsaved(&errors)), (Some(3), "", 1), "{what}, GIVING: {errors}");
+            assert!(errors.contains("closing F ") && errors.contains("failed with the status 34"), "{what}, GIVING: {errors}");
+        }
+    });
+}
+
+/// A sequential file on a full disk has the status 34, that of a boundary violation (HRLHLHPDFC0E), at the same statement in each way: at CLOSE, or at WRITE if that writes at once.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_sequential_file_on_a_full_disk_is_34_hrlhlhpdfc0e() {
+    let place = Place::new("full-sequential");
+    for (dialect, organization) in [("MF", "SEQUENTIAL"), ("MF:19", "LINE SEQUENTIAL"), ("GC", "SEQUENTIAL")] {
+        let text = opening("", organization, "OUTPUT", "MOVE '003new' TO R WRITE R PERFORM TELL");
+        let shown = parallel::each(&ways(), || (), |_, way| {
+            let folder = place.data(&format!("data-{}-{}-{way:?}", dialect.replace(':', "-"), &organization[..3]), None);
+            std::os::unix::fs::symlink("/dev/full", folder.join("data")).unwrap();
+            Program::new("writes", &text, dialect, *way).ran(&folder)
+        });
+        for (code, out, errors) in &shown {
+            assert_eq!((*code, out), (Some(0), &shown[0].1), "{dialect}, {organization}: {errors}");
+            assert!(out.contains("34\n"), "{dialect}, {organization}: {out}{errors}");
+        }
     }
 }
 

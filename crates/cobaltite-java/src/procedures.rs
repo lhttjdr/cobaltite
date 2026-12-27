@@ -987,10 +987,14 @@ impl Translator<'_> {
                 out.push("            // This is how the program ends.".into());
             }
             if has_files {
-                out.push("        } finally {".into());
-                out.push("            CobolFile.closeAll();".into());
+                out.push("        } catch (RuntimeException | Error e) {".into());
+                out.push("            CobolFile.closeAllAfterError();".into());
+                out.push("            throw e;".into());
             }
             out.push("        }".into());
+            if has_files {
+                out.push("        CobolFile.closeAll();".into());
+            }
         } else {
             out.push("        program.run();".into());
         }
