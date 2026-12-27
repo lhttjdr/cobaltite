@@ -377,7 +377,7 @@ mod tests {
     fn names_of_files_in_single_quotes_hrcdrhcdir0x() {
         let f = Folder::new("quotes", &[("mine.dir", "NOTRUNC\n"), ("a.dir", "USE'mine'\n")]);
         let d = Directives::gather_with(&f.0, None, None, None, &[]).unwrap();
-        assert_eq!(d.expand("USE\"mine\" DIR(mine.dir) DIRECTIVES\"mine\"").unwrap(), "NOTRUNC NOTRUNC NOTRUNC");
+        assert_eq!(d.expand("USE\"mine\" DIR(mine.dir) DIRECTIVES\"mine\" USE(mine)").unwrap(), "NOTRUNC NOTRUNC NOTRUNC NOTRUNC");
         for form in ["USE'mine'", "DIRECTIVES'mine.dir'", "OSVS DIR'mine'", "USE\"a\""] {
             let error = d.expand(form).unwrap_err();
             assert!(error.contains("a file name in single quotes is not read: the pages searched") && error.contains("HRCDRHCDIR0X"), "{form}: {error}");

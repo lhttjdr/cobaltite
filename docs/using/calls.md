@@ -237,7 +237,7 @@ For one program, before its first line, with the `$` in column 7 (column 1 in fr
       $SET PROTOTYPE"REQUIRED WARNING"
 ```
 
-On the command line:
+On the command line, in bash and in PowerShell 7.3 or later ([the form for `cmd.exe` and Windows PowerShell 5.1](input/README.md#quotation-marks-on-the-command-line)):
 
 ```
 cobaltite check --dialect MF --directives 'PROTOTYPE"REQUIRED WARNING"' PROG.cbl

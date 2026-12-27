@@ -663,7 +663,7 @@ Java 还没有 3.2 的步骤：`MF:3.2` 或只给级别 10 的文件在翻译程
 `ASSIGN TO DYNAMIC data-item` 在打开文件时从数据项取文件名（HRLHLHPDF209；BKFHFHNAMES005 及其示例 HHFLCHNAME02），并像其他数据项的内容一样映射，即用 `dd_` 和 `DD_`，不用只有名字的变量。它不能带常量（HRLHLHPDF209）。程序没有声明该数据项时，Micro Focus 的编译器会自动生成一个 PIC X(255) 的数据项（BKFHFHNAMES005），Cobaltite 也这样做：在工作存储节中生成一个 77 级、不带 VALUE 的数据项，程序可以向它 MOVE。没有 `DYNAMIC` 时也是如此，在 `PRINTER` 之后同样，除非指定了 `ASSIGN"EXTERNAL"`（HRLHLHPDF209、HRCDRHCDIR1D）：
 
 - `SELECT F ASSIGN TO OUTNAME` 打开的是程序放进 `OUTNAME` 的文件名，无论该数据项是否声明，而不是名为 `OUTNAME` 的文件。
-- 程序必须在 `OPEN` 之前给该数据项赋值（BKFHFHNAMES005）。没有赋值时文件名全是空格，没有页面说明此时会怎样，运行在 `OPEN` 处以该信息结束。
+- 程序必须在 `OPEN` 之前给该数据项赋值（BKFHFHNAMES005）。没有赋值时文件名全是空格，没有页面说明此时会怎样，无论是否设置了 `COBDATA`，运行都在 `OPEN` 处以该信息结束。
 - 该数据项的大小如下，带 `DYNAMIC` 时也一样：
   - 从 Net Express 3.0 和 Server Express 1.0 起是 PIC X(255)（Net Express 3.0 到 5.1、Server Express 1.0 到 5.1 的 fhname，BKFHFHNAMES005）。
   - 级别 10 的 COBOL 3.2（System Reference Vol 1，B2433-90044 的 Dynamic File Assignment）和 Object COBOL 4.1（fhname 的 2.2.2）是 PIC X(65)。

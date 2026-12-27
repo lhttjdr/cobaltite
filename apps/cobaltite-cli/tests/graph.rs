@@ -1172,9 +1172,10 @@ fn files_assigned_to_words_hrlhlhpdf209_hrcdrhcdir1d() {
         let toml = format!("[project]\nname = \"t\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"{dialect}\"\n{directives}");
         std::fs::write(root.join("cobaltite.toml"), toml).unwrap();
         let description = if sort { "SD" } else { "FD" };
+        let other = if assign.contains("OTHER-FILE") { "FD OTHER-FILE.\n01 Q PIC X(10).\n" } else { "" };
         let source = format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO {assign}.\n\
-             DATA DIVISION.\nFILE SECTION.\n{description} F.\n01 R PIC X(10).\nWORKING-STORAGE SECTION.\n01 WS-NAME PIC X(8).\n01 G.\n05 N PIC X(8).\nPROCEDURE DIVISION.\n    STOP RUN.\n"
+             DATA DIVISION.\nFILE SECTION.\n{description} F.\n01 R PIC X(10).\n{other}WORKING-STORAGE SECTION.\n01 WS-NAME PIC X(8).\n01 G.\n05 N PIC X(8).\nPROCEDURE DIVISION.\n    STOP RUN.\n"
         );
         std::fs::write(root.join("src/w.cbl"), source).unwrap();
         analyze(&root, &out);
@@ -1234,6 +1235,10 @@ fn files_assigned_to_words_hrlhlhpdf209_hrcdrhcdir1d() {
         ("ibm", "", "WS-NAME", Some("NAME")),
         ("gc", "", "WS-NAME", None),
         ("gc", "", "dataf", None),
+        // The file-name of the SELECT itself: cobc 3.2 opens the file F.
+        ("gc", "", "F", Some("F")),
+        // The name of another file, which `run` refuses for Micro Focus, as it is no data item (HRLHLHPDF209).
+        ("mf", "", "OTHER-FILE.\n    SELECT OTHER-FILE ASSIGN TO DYNAMIC WS-NAME", None),
         // A word which only ASSIGN has: the name of the file by the page of 2.3 Update 1, 2.3 Update 2 and 6.0, else the point UFI027,
         // which the policy of the project decides.
         ("mf:2.3U1", "", "dataf", Some("dataf")),

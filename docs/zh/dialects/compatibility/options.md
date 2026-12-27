@@ -23,7 +23,7 @@ CICS 翻译器的选项见 [cics.md](../../execution/cics.md#翻译器选项)：
 
 1. `cobol.dir`（在当前文件夹中，否则在 `COBDIR` 的 `etc` 中；`NOCOBOLDIR` 时不读）。
 2. 仅在 UNIX 上（按规则的 `platform`）：`$COBDIR/etc/cobopt` 和 `COBOPT` 中的 `-C` 选项，在 `cobol.dir` 与下面这些之间生效。没有 `platform` 时，两者中任何一个存在都是错误。
-3. `--directives` 给出的，例如 `--directives 'IBMCOMP USE"proj"'`，或 `cobaltite.toml` 中 `[source]` 的 `directives`，例如 `directives = ["IBMCOMP", 'USE"proj"']`。
+3. `--directives` 给出的，例如 `--directives "IBMCOMP USE(proj)"`（[各个 shell 中的引号](../../using/input/README.md#quotation-marks-on-the-command-line)），或 `cobaltite.toml` 中 `[source]` 的 `directives`，例如 `directives = ["IBMCOMP", 'USE"proj"']`。
 4. `$SET`。
 
 **Micro Focus 源程序的格式。** `SOURCEFORMAT` 和 `DIALECT` 决定源程序的读取格式，在源程序之外和 `$SET` 中都有效。

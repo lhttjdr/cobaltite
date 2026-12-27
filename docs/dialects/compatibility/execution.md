@@ -1043,7 +1043,7 @@ also after `PRINTER`, unless `ASSIGN"EXTERNAL"` is on (HRLHLHPDF209, HRCDRHCDIR1
 - `SELECT F ASSIGN TO OUTNAME` opens the file which the program has put into `OUTNAME`, declared or not, not a file
   `OUTNAME`.
 - The program has to give the item its value before `OPEN` (BKFHFHNAMES005). Without one the name is only spaces; no
-  page tells what is done then, and the run ends at `OPEN` with that message.
+  page tells what is done then, and the run ends at `OPEN` with that message, whether `COBDATA` is set or not.
 - The size of the item, also with `DYNAMIC`:
   - PIC X(255) from Net Express 3.0 and Server Express 1.0 on (fhname of Net Express 3.0 to 5.1 and Server Express 1.0 to
     5.1, BKFHFHNAMES005);

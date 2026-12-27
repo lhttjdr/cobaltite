@@ -1440,6 +1440,32 @@ fn path_lists_bkfhfhnames009() {
     }
 }
 
+/// OPEN of a file whose name is only spaces, from an item which was never set or the literal of two quotes (HRRTRHRTCF11): in
+/// Java the message of the interpreter (UFI010, BKFHFHNAMES005), with COBDATA (HRENRHENVV01) and without it, and on Windows
+/// before 2.3 too, where COBDATA is reserved.
+#[test]
+fn only_spaces_name_no_file_with_cobdata_hrenrhenvv01_bkfhfhnames005() {
+    use cobaltite_semantics::Platform;
+    let program = |to: &str| {
+        let select = format!("SELECT F ASSIGN TO {to} FILE STATUS S.");
+        vec![with_files("NONAME", &select, "FD F.\n01 R PIC X(3).", "01 S PIC XX.\n01 N PIC X(20).", "OPEN OUTPUT F DISPLAY S CLOSE F STOP RUN.")]
+    };
+    let (none, cobdata): (&[(&str, &str)], &[(&str, &str)]) = (&[], &[("COBDATA", ".")]);
+    for (what, to, syntax, platform, env) in [
+        ("mf-no-name", "N", "MF:2.3U2", Platform::Unix, none),
+        ("mf-no-name-cobdata", "N", "MF:2.3U2", Platform::Unix, cobdata),
+        ("mf-no-name-relative", "N ORGANIZATION RELATIVE", "MF:2.3U2", Platform::Unix, cobdata),
+        ("mf-no-name-reserved", "N", "MF:2.2U2", Platform::Windows, cobdata),
+        ("mf-no-name-quotes", "'\"\"'", "MF:2.3U2", Platform::Unix, cobdata),
+    ] {
+        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+        rules.platform = Some(platform);
+        rules.syntax = Some(syntax.to_string());
+        let (_, failures) = common::with_rules(rules, || common::java_run_with(what, &[program(to)], Dialect::MicroFocus, env));
+        assert!(failures.contains("not supported: opening F, as its name is only spaces, and it is not known what the compiler does then"), "{what}: {failures}");
+    }
+}
+
 /// What a path list refuses (BKFHFHNAMES009, BKFHFHNAMES010), COBDATA on Windows before 2.3 (HRENRHENVV01 of 2.1 to 2.2
 /// Update 2), in Java with the words of the interpreter; and OPEN OUTPUT of a list where SEARCHONCREATE of a file handler
 /// configuration file, which Java does not read, would give another path (HRFLRHEXFH29).

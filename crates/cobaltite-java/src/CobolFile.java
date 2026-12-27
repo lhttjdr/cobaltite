@@ -2092,10 +2092,11 @@ class CobolFile {
 
     /**
      * OPEN of a file whose name is only spaces, which cobc 3.2 gives the status "31", whatever the file and the mode. What
-     * the other compilers do is not known, so the program ends. Gives whether the name is only spaces.
+     * the other compilers do is not known, so the program ends. Gives whether the name is only spaces. For Micro Focus it is
+     * looked at before the environment variables and COBDATA, and a name of two quotes is none either.
      */
     final boolean isNameless(boolean asGnuCobol) {
-        if (!assigned.isEmpty() || described != null) {
+        if (described != null || !(assigned.isEmpty() || microFocus && literalName().isEmpty())) {
             return false;
         }
         if (!asGnuCobol) {

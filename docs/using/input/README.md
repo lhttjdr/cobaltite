@@ -1218,6 +1218,37 @@ The item which the compiler makes for an undeclared word is `PIC X(255)`, and `P
   cobaltite run --dialect MF:9 --rules MF --unspecified UFI032=unguaranteed PROG.cbl
   ```
 
+### An item which has no name in it yet
+
+The program has to put the name of the file into the item of `ASSIGN` before `OPEN` (BKFHFHNAMES005). Without it the name is only spaces, and no manual says what `OPEN` does then.
+
+- Who is affected: programs which open a file whose item in `ASSIGN` was never set or has only spaces, with the environment variable `COBDATA` set or not. `FILE STATUS` does not change it: the program gets no status, such as 37, to go on with.
+- The message, at the `OPEN`, which ends the run:
+
+  ```
+  not supported: opening CUST, as its name is only spaces, and it is not known what the compiler does then
+  ```
+
+- What to write: move the name to the item before every `OPEN` which can come first. No setting accepts a file without a name.
+
+  ```cobol
+             SELECT CUST ASSIGN TO CUST-NAME
+                 FILE STATUS IS CUST-STATUS.
+        * …
+         WORKING-STORAGE SECTION.
+         01  CUST-NAME           PIC X(40).
+         01  CUST-STATUS         PIC XX.
+        * …
+             MOVE "cust.dat" TO CUST-NAME
+             OPEN OUTPUT CUST
+  ```
+
+- How to run it. With `COBDATA` set, `run` needs the platform, which tells how the folders in it are separated (HRENRHENVV01): here the rule file `unix.toml` of [a device before the name](#a-device-before-the-name).
+
+  ```
+  cobaltite run --dialect MF --rules unix.toml PROG.cbl
+  ```
+
 ## Directives of Micro Focus
 
 The project files of the IDE of Micro Focus (`.cblproj`, `.mfproj`) are not read, and the
@@ -1232,8 +1263,10 @@ directives = ['DIALECT"OSVS"', 'USE"proj"']
 ```
 
 ```
-cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
+cobaltite check --dialect MF --directives "DIALECT(OSVS) USE(proj)" PROG.cbl
 ```
+
+For a value with spaces the quotation marks depend on the shell: see [quotation marks on the command line](#quotation-marks-on-the-command-line).
 
 For copybooks which are not found, and where to write `FOLDCOPYNAME` and `COPYEXT`, see [copybooks](../copybooks.md).
 
@@ -1276,6 +1309,38 @@ COBOL 8.0), and what comes later overrides what comes before it:
   the project). Bytes which are no character of it, and a character which column 72 of fixed format cuts in two,
   are refused with the line and column, not read as U+FFFD (HHBUCHCOMP08; test
   `cobsql_pre_scan_in_shift_jis_and_euc_jp_hhbuchcomp08`, cobaltite-rules).
+
+### Quotation marks on the command line
+
+**Write a directive whose value has no spaces with parentheses: that form is the same in every shell.** Parentheses mean the same as quotation marks (HRCDRHCDIR0X), but a value in them cannot have spaces (HHBUCHCOMP08).
+
+```
+cobaltite check --dialect MF --directives "FOLDCOPYNAME(LOWER)" PROG.cbl
+```
+
+A value with spaces needs the quotation marks, which each shell passes on in its own way.
+
+bash, sh, and PowerShell 7.3 or later:
+
+```
+cobaltite check --dialect MF --directives 'PROTOTYPE"REQUIRED WARNING"' PROG.cbl
+```
+
+`cmd.exe` and batch files:
+
+```
+cobaltite check --dialect MF --directives "PROTOTYPE\"REQUIRED WARNING\"" PROG.cbl
+```
+
+Windows PowerShell 5.1, with `--%` right after `cobaltite`, which passes the rest of the line on as it is, so a variable such as `$dir` in it is not replaced:
+
+```
+cobaltite --% check --dialect MF --directives "PROTOTYPE\"REQUIRED WARNING\"" PROG.cbl
+```
+
+- In `cmd.exe` and Windows PowerShell 5.1 the form of bash loses its quotation marks: a message on `PROTOTYPEREQUIRED` tells it.
+- `directives` in `cobaltite.toml`, a `cobol.dir` and `$SET` go through no shell. Use one of them where several people with different shells work on the programs.
+- Tried in sh, bash, `cmd.exe`, Windows PowerShell 5.1 and PowerShell 7.6. Not tried: zsh, and PowerShell 7.0 to 7.2.
 
 ### The level: LANGLEVEL, MFLEVEL and MF
 
