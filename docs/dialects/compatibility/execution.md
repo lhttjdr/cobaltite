@@ -1226,7 +1226,7 @@ Two files of a run unit can have the same path open at once only if both are ope
 - The second byte of the status is the number 65, X"41" (BKFHFHSHAFS012). Without `FILE STATUS` and a declarative the run ends with `failed with the status 9/065`.
 - The same path is the same file on the disk: a symbolic link, a hard link, another way to write the path, and two printers without names on `LPT1` count too. A device such as `/dev/null` does not, as it holds no records.
 - After `CLOSE` of the other file, or `CANCEL` of its program, the `OPEN` succeeds. An `EXTERNAL` file is one file for all programs, so a second `OPEN` of it has the status 41. An `OPTIONAL` file which is not there is open on no file with `INPUT`; `I-O` and `EXTEND` make it, and it is then open as any other.
-- With `AUTOLOCK` or `FILESHARE` (HRCDRHCDIR1F, HRCDRHCDIR36) files open `INPUT`, `I-O` or `EXTEND` share the path, with a lock for each record. `run` does that for relative and indexed files, see [Locks for records](#locks-for-records-of-micro-focus). For sequential files, in Java and in compiled programs an `OPEN` which the table allows then, other than two for `INPUT`, is refused where it happens. `OUTPUT`, and `EXTEND` of a relative or indexed file, stay exclusive, with 9/065.
+- With `AUTOLOCK` or `FILESHARE` (HRCDRHCDIR1F, HRCDRHCDIR36) files open `INPUT`, `I-O` or `EXTEND` share the path, with a lock for each record. Relative and indexed files do that, see [Locks for records](#locks-for-records-of-micro-focus). For sequential files an `OPEN` which the table allows then, other than two for `INPUT`, is refused where it happens. `OUTPUT`, and `EXTEND` of a relative or indexed file, stay exclusive, with 9/065.
 - With the directive `MS` a relative or indexed file has `LOCKING IS AUTOMATIC`, or `MANUAL`, with locks for its records too (HRLHLHDMSO01U913), and it is the same. With `LOCKING IS EXCLUSIVE` in the `SELECT`, or `LOCKING IS EXCLUSIVE` or `NO LOCKING` in the `OPEN` (HRLHLHDMSO01U914), and for sequential files the table above holds.
 - `LOCK MODE`, `SHARING` and `WITH LOCK` of `OPEN` change the table, see [below](#lock-mode-and-sharing-of-micro-focus).
 - The programs which have an `EXTERNAL` file can differ in `AUTOLOCK`, `FILESHARE`, `MS`, `LOCKING`, `LOCK MODE` or `SHARING`. Which of them counts no page tells (HRCDRHCDIR1F, HRLHLHDMSO01U913), so an `OPEN` is refused if another file has the path open and the result depends on it: 9/065 by one program which was called, both open by another. Everywhere else the file is opened.
@@ -1239,7 +1239,7 @@ The search is in [evidence](../../evidence/README.md#mf-one-path-t0641).
 
 ### LOCK MODE and SHARING of Micro Focus
 
-`LOCK MODE`, `SHARING`, `WITH LOCK` of `OPEN`, the phrases for locks of `READ`, `COMMIT` and `ROLLBACK` are executed. For a file which is open once nothing has to be locked, as nobody else can have it open then. Where two relative or indexed files of one run unit are open together, `run` locks their records, see [below](#locks-for-records-of-micro-focus). For runs at the same time see [below](#two-runs-of-micro-focus-with-one-relative-or-indexed-file), which also tells what is not locked of sequential files. Everywhere else, and in Java and compiled programs, a second `OPEN` which could have the file too, with a lock for each record, is refused where it happens.
+`LOCK MODE`, `SHARING`, `WITH LOCK` of `OPEN`, the phrases for locks of `READ`, `COMMIT` and `ROLLBACK` are executed. For a file which is open once nothing has to be locked, as nobody else can have it open then. Where two relative or indexed files of one run unit are open together, their records are locked, see [below](#locks-for-records-of-micro-focus). For runs at the same time see [below](#two-runs-of-micro-focus-with-one-relative-or-indexed-file), which also tells what is not locked of sequential files. Everywhere else a second `OPEN` which could have the file too, with a lock for each record, is refused where it happens.
 
 What tells how a file is shared is the first of these which is there (HRLHLHCPRO01U019, BKFHFHSHAFS002):
 
@@ -1277,7 +1277,7 @@ The search is in [evidence](../../evidence/README.md#mf-record-locks).
 
 ### Locks for records of Micro Focus
 
-Two relative or indexed files of one run unit which are open together on one path lock records against each other in `run`. A `READ`, `REWRITE` or `DELETE` of a record which the other one has locked has the status 9/068 (BKFHFHSHAFS010, BKFHFHSHAFS012). Java and compiled programs have no locks for records yet and refuse the second `OPEN`. So does `run` for sequential files, between two runs, between the processes of OpenTP1, and for `SORT` or `MERGE` with `USING`.
+Two relative or indexed files of one run unit which are open together on one path lock records against each other, in `run`, in Java and in compiled programs. A `READ`, `REWRITE` or `DELETE` of a record which the other one has locked has the status 9/068 (BKFHFHSHAFS010, BKFHFHSHAFS012). There are no locks for records of sequential files, between two runs, between the processes of OpenTP1, and for `SORT` or `MERGE` with `USING`: the second `OPEN` is refused.
 
 Who locks a record, in a file which is open `I-O`; a file open `INPUT` locks none:
 

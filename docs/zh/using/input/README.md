@@ -619,7 +619,7 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
 | `as it is not known whether another file of the run unit still has it locked` | 没有手册说明在另一个文件的 `UNLOCK` 之后、在失败的语句之后，或在 `LOCK MODE IS AUTOMATIC` 的文件中使用 `WITH IGNORE LOCK` 之后，锁是否还在。请用 `COMMIT` 或 `CLOSE` 释放锁。或者加上消息中的代码，例如 `--unspecified UFI036=unguaranteed`：这时记录按未锁定处理 |
 | `UFI033` | 文件有 `SHARING` 而没有 `LOCK MODE`：加上 `LOCK MODE IS MANUAL` 或 `AUTOMATIC` |
 | `as its RELATIVE KEY has another number` | 没有手册说明在 `READ NEXT` 之后，相对文件的 `RELATIVE KEY` 是否为已锁定记录的编号。如果程序此后不使用该数据项，请加上 `--unspecified UFI037=unguaranteed`：它保持原值。或者对只按顺序读取的文件去掉 `RELATIVE KEY` |
-| `with locks for each record, which are not done here` | 这种情况下没有记录锁：顺序文件、Server Express 5.0 或级别 13 之前的版本、翻译成 Java 或编译后的程序、带 `USING` 的 `SORT`、同一文件的两个硬链接，或在第一个文件打开期间被另一个程序改动的索引文件。请在第二个 `OPEN` 之前关闭第一个文件，或使用 `cobaltite run` |
+| `with locks for each record, which are not done here` | 这种情况下没有记录锁：顺序文件、Server Express 5.0 或级别 13 之前的版本、带 `USING` 的 `SORT`、同一文件的两个硬链接，或在第一个文件打开期间被另一个程序改动的索引文件。请在第二个 `OPEN` 之前关闭第一个文件 |
 | `the system does not tell whether these are two names, hard links, of one file` | 出现在 Windows 上文件没有索引的驱动器，例如某些网络驱动器：两个文件同时打开，并且其中一个可以被修改。请把其中一个文件复制到本地驱动器，让程序使用这个副本 |
 
 ## 被本运行的另一个文件删除的记录

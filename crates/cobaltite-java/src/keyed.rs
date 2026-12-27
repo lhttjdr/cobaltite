@@ -137,10 +137,14 @@ impl<'a> Translator<'a> {
 
     /// The same with the RELATIVE KEY.
     fn at_number(&mut self, file: FileId) -> Result<String> {
-        let Some(place) = self.keyed(file).and_then(|k| k.number.as_ref()) else { return Ok(String::new()) };
+        Ok(self.relative_key(file)?.map_or(String::new(), |code| format!("at({code}).")))
+    }
+
+    /// The value of the RELATIVE KEY, if the file has one.
+    pub fn relative_key(&mut self, file: FileId) -> Result<Option<String>> {
+        let Some(place) = self.keyed(file).and_then(|k| k.number.as_ref()) else { return Ok(None) };
         let n = self.number(&Expression::Item(place.clone()))?;
-        let code = if n.kind == Type::Big { format!("{}.longValue()", n.primary()) } else { n.code };
-        Ok(format!("at({code})."))
+        Ok(Some(if n.kind == Type::Big { format!("{}.longValue()", n.primary()) } else { n.code }))
     }
 
     /// The statement which gives the RELATIVE KEY the number of a record which

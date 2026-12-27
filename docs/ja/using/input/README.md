@@ -619,7 +619,7 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
 | `as it is not known whether another file of the run unit still has it locked` | もう一方のファイルの `UNLOCK` の後、失敗した文の後、`LOCK MODE IS AUTOMATIC` のファイルでの `WITH IGNORE LOCK` の後に、ロックが残っているかを述べたマニュアルはありません。`COMMIT` か `CLOSE` でロックを解除してください。または `--unspecified UFI036=unguaranteed` のように、メッセージにあるコードを付けます。その場合、レコードはロックされていないものとします |
 | `UFI033` | ファイルに `SHARING` があり、`LOCK MODE` がありません。`LOCK MODE IS MANUAL` か `AUTOMATIC` を加えてください |
 | `as its RELATIVE KEY has another number` | `READ NEXT` の後、相対ファイルの `RELATIVE KEY` がロックされたレコードの番号になるかを述べたマニュアルはありません。その後でプログラムがこの項目を使わないなら、`--unspecified UFI037=unguaranteed` を付けてください。項目は元のままです。または、順に読むだけのファイルから `RELATIVE KEY` を外してください |
-| `with locks for each record, which are not done here` | この場合のレコードのロックはありません。順ファイル、Server Express 5.0 かレベル 13 より前の版、Java に変換またはコンパイルしたプログラム、`USING` のある `SORT`、1 つのファイルの 2 つのハード リンク、最初のファイルが開いている間に別のプログラムが変更した索引ファイルです。2 つ目の `OPEN` の前に最初のファイルを閉じるか、`cobaltite run` を使ってください |
+| `with locks for each record, which are not done here` | この場合のレコードのロックはありません。順ファイル、Server Express 5.0 かレベル 13 より前の版、`USING` のある `SORT`、1 つのファイルの 2 つのハード リンク、最初のファイルが開いている間に別のプログラムが変更した索引ファイルです。2 つ目の `OPEN` の前に最初のファイルを閉じてください |
 | `the system does not tell whether these are two names, hard links, of one file` | Windows で、一部のネットワーク ドライブのようにファイルのインデックスがないドライブの場合です。2 つのファイルが同時に開いていて、一方を変更できます。一方のファイルをローカル ドライブにコピーし、そのコピーでプログラムを実行してください |
 
 ## 同じ実行の別のファイルが削除したレコード

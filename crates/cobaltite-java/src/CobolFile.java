@@ -71,6 +71,9 @@ class CobolFile {
     /** The extended file status 9/065 of an OPEN: another file has the path (BKFHFHSHAFS012), see {@link #lockedOn}. */
     static final String FILE_LOCKED = "9" + (char) 65;
 
+    /** The extended file status 9/068 of a READ, REWRITE or DELETE: another file has locked the record (BKFHFHSHAFS012), see {@link RecordLocks}. */
+    static final String RECORD_LOCKED = "9" + (char) 68;
+
     /** EXTERNAL files, by their names. */
     private static final java.util.Map<String, CobolFile> EXTERNALS = new java.util.HashMap<>();
 
@@ -186,6 +189,15 @@ class CobolFile {
     private final java.util.Set<Shares> sharesFile = java.util.EnumSet.noneOf(Shares.class);
     private Shares nextLocking;
     private java.util.Set<Shares> shares = java.util.EnumSet.of(Shares.NONE);
+    /** What {@link #locksRecords} says, what {@link #lockingRecords} says for the next OPEN, or null, and how it was opened last. */
+    private final java.util.List<RecordLocks> locksRecords = new java.util.ArrayList<>();
+    private Boolean nextIsManual;
+    private java.util.List<RecordLocks> recordLocks = java.util.List.of();
+    /** What is decided at the points of locks for records. */
+    private String[][] pointsOfLocks = {};
+    /** The next OPEN is one of USING or GIVING of SORT. */
+    private boolean isNextForSort;
+    private boolean isForSort;
     /** Where it was opened last if that was no device, and how. */
     private Path openedAt;
     private OpenMode openedAs;
@@ -462,6 +474,139 @@ class CobolFile {
         return withPointOfSharing(point);
     }
 
+    /** The same for LOCKING IS MANUAL or AUTOMATIC, with MS (HRLHLHDMSO01U913). */
+    final CobolFile lockingRecords(boolean isManual) {
+        nextLocking = Shares.RECORDS;
+        nextIsManual = isManual;
+        return this;
+    }
+
+    /** What locks the records of a relative or indexed file, as `Locks` of cobaltite-runtime. */
+    enum Locks { MANUAL, AUTOMATIC, UNKNOWN }
+
+    /** The phrase for locks of a READ, as `ReadLock` of cobaltite-runtime (HRLHLHPDFB03). */
+    enum ReadLock { NONE, NO_LOCK, LOCK, WAIT, IGNORE }
+
+    /** How a relative or indexed file locks its records, as `RecordLocks` of cobaltite-runtime, which tells the rules and their pages. */
+    record RecordLocks(Locks by, boolean isMultiple, boolean onWrite, boolean detects, boolean retries) {
+
+        /** Whether a READ with this phrase locks the record. */
+        boolean byRead(boolean isInputOutput, ReadLock phrase) {
+            return isInputOutput && switch (by) {
+                case AUTOMATIC -> phrase != ReadLock.NO_LOCK;
+                case MANUAL -> phrase == ReadLock.LOCK || phrase == ReadLock.WAIT;
+                case UNKNOWN -> false;
+            };
+        }
+
+        /** Whether it looks at the locks of others. */
+        boolean looks(boolean isInputOutput, ReadLock phrase) {
+            return phrase != ReadLock.IGNORE && (detects || phrase == ReadLock.WAIT || byRead(isInputOutput, phrase));
+        }
+    }
+
+    /**
+     * By its description, of an EXTERNAL file by that of each program which was called: for a relative or indexed file which another one can have
+     * open with it. `points`: what is decided at UFI033 to UFI037, each as for {@link #onOnePath}. As `is_shared_as` of cobaltite-runtime, if
+     * the file is open together with another one and it is not known any more which locks count, the run is refused.
+     */
+    CobolFile locksRecords(Locks by, boolean isMultiple, boolean onWrite, boolean detects, boolean retries, String[]... points) {
+        pointsOfLocks = points;
+        RecordLocks own = new RecordLocks(by, isMultiple, onWrite, detects, retries);
+        if (locksRecords.contains(own)) {
+            return this;
+        }
+        locksRecords.add(own);
+        if (locksRecords.size() > 1 && isOpen() && !isNotThere() && openedAt != null) {
+            recordLocks = java.util.List.copyOf(locksRecords);
+            for (CobolFile other : OPEN) {
+                boolean read = openedAs == OpenMode.INPUT && other.openedAs == OpenMode.INPUT;
+                if (other != this && other.openedAt != null && !read && !other.isNotThere() && isOnePath(openedAt, other.openedAt)) {
+                    throw new IllegalStateException("not supported: the file " + name + " (" + openedAt + ") is open " + shown(openedAs) + ", and the file " + other.name
+                            + " of the same run unit has it open " + shown(other.openedAs) + ": " + programsDiffer(name));
+                }
+            }
+        }
+        return this;
+    }
+
+    private static boolean isOnePath(Path one, Path other) {
+        try {
+            return Files.isSameFile(one, other);
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /** As `programs_differ` of cobaltite-runtime. */
+    private static String programsDiffer(String name) {
+        return "AUTOLOCK, FILESHARE, RM, MS, WRITELOCK, DETECTLOCK, RETRYLOCK or the LOCKING or LOCK MODE clause is not the same in the programs which have"
+                + " the EXTERNAL file " + name + ", and no page tells by which of them its records are locked (HRLHLHPDF409, HRLHLHPDF209)";
+    }
+
+    /** How the file which is open locks its records, or null. */
+    final RecordLocks recordLocks() {
+        return isOpen() && !recordLocks.isEmpty() ? recordLocks.get(0) : null;
+    }
+
+    /** What is decided at a point of locks for records. */
+    final String[] pointOfLocks(String code) {
+        for (String[] point : pointsOfLocks) {
+            if (point[0].equals(code)) {
+                return point;
+            }
+        }
+        throw new IllegalStateException(code + " is not among the points of this program, which is a defect of Cobaltite");
+    }
+
+    /** Whether the point is accepted, which is noted then. */
+    static boolean isAccepted(String[] point) {
+        if (point[1].equals("refuse")) {
+            return false;
+        }
+        noted(point[2]);
+        return true;
+    }
+
+    /** The end of the run where a READ, REWRITE or DELETE of a record is not done; `rest` comes after the name of the file. */
+    final IllegalStateException refusedRecord(String statement, String rest) {
+        return new IllegalStateException("not supported: " + statement + " of a record of the file " + name + rest);
+    }
+
+    /** As `check_number_of_locked` of cobaltite-runtime, UFI037: the RELATIVE KEY has another number than the locked record. */
+    final void decideNumberOfLocked() {
+        decided(pointOfLocks("UFI037"), "not supported: READ NEXT or PREVIOUS of the file " + name + ", whose next record another file of the run unit has locked, as its"
+                + " RELATIVE KEY has another number");
+    }
+
+    /**
+     * [MF] For an OPEN of this file, which is relative or indexed, while `other` has the path open too: null if both would have their records
+     * together, an empty text if the status is 39, and else why they would not.
+     */
+    String apartFrom(CobolFile other, Path path, OpenMode newMode) {
+        throw new IllegalStateException("only a relative or indexed file has locks for its records");
+    }
+
+    /** The record of the last operation is locked by another file: neither the end of the file nor an invalid key. */
+    final boolean isRecordLocked() {
+        return status.equals(RECORD_LOCKED);
+    }
+
+    /** What UNLOCK and, with `all` false, COMMIT and ROLLBACK free in this file. */
+    void freeRecords(boolean byUnlock) {
+        // A sequential file has no locks for records.
+    }
+
+    /** COMMIT and ROLLBACK: no file of the run unit has a record locked any more (HRLHLHPDF808, HRLHLHPDFB06). */
+    static void freeAllRecords() {
+        OPEN.forEach(file -> file.freeRecords(false));
+    }
+
+    /** For the next OPEN: it is one of USING or GIVING of SORT, which cannot go together with locks for records. */
+    final void forSort() {
+        isNextForSort = true;
+    }
+
     private CobolFile withPointOfSharing(String[] point) {
         if (point.length > 0) {
             pointOfSharing = point;
@@ -565,6 +710,24 @@ class CobolFile {
                     decided(pointOfSharing != null ? pointOfSharing : other.pointOfSharing, place);
                     return true;
                 }
+                if (!isForSort && !recordLocks.isEmpty() && !other.recordLocks.isEmpty()) {
+                    String apart = apartFrom(other, path, newMode);
+                    if (apart != null && apart.isEmpty()) {
+                        // With 39 nothing is opened.
+                        continue;
+                    }
+                    if (apart != null) {
+                        throw new IllegalStateException(place + ", " + apart + ": both can have it open (HRLHLHPDFA07), with locks for each record, which are not done here");
+                    }
+                    if (recordLocks.size() > 1 || other.recordLocks.size() > 1) {
+                        throw new IllegalStateException(place + ": " + programsDiffer(recordLocks.size() > 1 ? name : other.name));
+                    }
+                    if (hasUnknownLocks() || other.hasUnknownLocks()) {
+                        // Its value is that it locks nothing.
+                        decided(pointOfLocks("UFI033"), place);
+                    }
+                    continue;
+                }
                 java.util.Set<Shares> both = java.util.EnumSet.copyOf(shares);
                 both.addAll(other.shares);
                 String why = both.contains(Shares.RECORDS)
@@ -579,6 +742,17 @@ class CobolFile {
             decided(point, place);
         }
         return false;
+    }
+
+    /** As `unsettled_locks` of cobaltite-runtime: only SHARING tells that others can have the file, and nothing what a READ locks. */
+    private boolean hasUnknownLocks() {
+        return openedAs == OpenMode.BOTH && recordLocks.stream().anyMatch(l -> l.by() == Locks.UNKNOWN);
+    }
+
+    /** As `locks` of `OnePath` in cobaltite-runtime: with the LOCKING of the OPEN itself, or null. */
+    private java.util.List<RecordLocks> locksWith(Boolean isManual) {
+        return isManual == null ? java.util.List.copyOf(locksRecords) : locksRecords.stream()
+                .map(l -> new RecordLocks(isManual ? Locks.MANUAL : Locks.AUTOMATIC, isManual, l.onWrite(), l.detects(), l.retries())).distinct().toList();
     }
 
     /** At an OPEN, after {@link #isLockedAt}: `can_be_shared` of cobaltite-runtime. */
@@ -723,8 +897,13 @@ class CobolFile {
         java.util.Set<Shares> locking = nextLocking != null ? java.util.EnumSet.of(nextLocking)
                 : sharesFile.isEmpty() ? java.util.EnumSet.of(Shares.NONE) : java.util.EnumSet.copyOf(sharesFile);
         nextLocking = null;
+        Boolean isManual = nextIsManual;
+        nextIsManual = null;
+        isForSort = isNextForSort;
+        isNextForSort = false;
         if (!isOpen()) {
             shares = locking;
+            recordLocks = locksWith(isManual);
             mode = newMode;
             // A device is at no path.
             openedAt = null;
@@ -3811,13 +3990,14 @@ class CobolFile {
     }
 
     /**
-     * UNLOCK. There is only one run unit, which has no records locked against itself, so it only sets the status. With
-     * Micro Focus the file has to be open (HRLHLHPDFC0A).
+     * UNLOCK, which frees the locks for records of Micro Focus (HRLHLHPDFC0A); for other dialects it only sets the status. With
+     * Micro Focus the file has to be open.
      */
     final void unlock(boolean isOpenNeeded) {
         if (isOpenNeeded && mode == null) {
             throw new IllegalStateException("not supported: unlocking " + name + ", as it is not open, and the page of UNLOCK of Micro Focus (HRLHLHPDFC0A) only says that it has to be");
         }
+        freeRecords(true);
         done("unlocking", "00");
     }
 
@@ -3864,6 +4044,7 @@ class CobolFile {
     }
 
     final void fail(String what) {
-        throw new IllegalStateException(what + " " + name + " (" + placeOrName() + ") failed with the status " + (status.equals(BROKEN_PIPE) ? "9/042" : status.equals(FILE_LOCKED) ? "9/065" : status));
+        throw new IllegalStateException(what + " " + name + " (" + placeOrName() + ") failed with the status " + (status.equals(BROKEN_PIPE) ? "9/042" : status.equals(FILE_LOCKED) ? "9/065"
+                : status.equals(RECORD_LOCKED) ? "9/068" : status));
     }
 }

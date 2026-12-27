@@ -867,6 +867,8 @@ impl<'a> Translator<'a> {
         // main reads the description of the input of every run (`CobolDescription.describe`), so every program with a
         // main has the runtime of EXEC SQL, whose rules the description uses.
         let (uses_floats, uses_functions, uses_sql) = (uses_floats, uses("Functions."), uses("CobolSql.") || uses("CobolDescription."));
+        // COMMIT and ROLLBACK of a program without files.
+        let calls_files = uses("CobolFile.");
         comments::javadoc(about, "", &mut lines);
         lines.push(format!("public class {}{} {{", self.class, self.entered()));
         lines.extend(without_gaps(body).into_iter().flat_map(wrap::wrapped));
@@ -881,7 +883,7 @@ impl<'a> Translator<'a> {
         Class {
             source,
             table: format!("{table_start}{} -\n", total + 1),
-            uses_files: files.clone().next().is_some(),
+            uses_files: files.clone().next().is_some() || calls_files,
             uses_keys: files.clone().any(|f| f.keyed.is_some()),
             uses_sort: files.clone().any(|f| f.is_for_sort),
             uses_floats,

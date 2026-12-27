@@ -70,10 +70,7 @@ pub(crate) type Opened = connection::Opened<Option<Sort>>;
 
 /// As it is when its program, `p`, is called anew.
 fn connected(f: &File, p: &cobaltite_ir::Program, organization: Organization) -> Connection<Option<Sort>> {
-    let mut shape = connection::Shape { organization, ..cobaltite_ir::shape(f, p) };
-    if let Some(one_path) = &mut shape.one_path {
-        one_path.locks.extend(f.record_locks);
-    }
+    let shape = connection::Shape { organization, ..cobaltite_ir::shape(f, p) };
     Connection::new(&shape, f.is_for_sort.then_some(None))
 }
 

@@ -758,7 +758,7 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 - 状态的第二个字节是数字 65，即 X"41"（BKFHFHSHAFS012）。没有 `FILE STATUS` 和声明部分时，运行以 `failed with the status 9/065` 结束。
 - 同一路径指磁盘上的同一文件：符号链接、硬链接、路径的其他写法，以及都在 `LPT1` 上的两个无名打印机也算在内。`/dev/null` 这样的设备不算，因为它不保存记录。
 - 另一个文件 `CLOSE` 之后，或其程序被 `CANCEL` 之后，`OPEN` 成功。`EXTERNAL` 文件对所有程序是同一个文件，所以第二次 `OPEN` 的状态是 41。不存在的 `OPTIONAL` 文件以 `INPUT` 打开时没有打开任何文件；`I-O` 和 `EXTEND` 会创建它，之后它与其他文件一样处于打开状态。
-- 使用 `AUTOLOCK` 或 `FILESHARE`（HRCDRHCDIR1F、HRCDRHCDIR36）时，以 `INPUT`、`I-O` 或 `EXTEND` 打开的文件共享该路径，并对每条记录加锁。`run` 对相对文件和索引文件这样做，见[记录锁](#micro-focus-的记录锁)。对顺序文件，以及在 Java 和编译后的程序中，此时表中允许的 `OPEN`，除两个都是 `INPUT` 的以外，在发生处被拒绝。`OUTPUT` 以及相对文件和索引文件的 `EXTEND` 仍然独占，状态为 9/065。
+- 使用 `AUTOLOCK` 或 `FILESHARE`（HRCDRHCDIR1F、HRCDRHCDIR36）时，以 `INPUT`、`I-O` 或 `EXTEND` 打开的文件共享该路径，并对每条记录加锁。相对文件和索引文件这样做，见[记录锁](#micro-focus-的记录锁)。对顺序文件，此时表中允许的 `OPEN`，除两个都是 `INPUT` 的以外，在发生处被拒绝。`OUTPUT` 以及相对文件和索引文件的 `EXTEND` 仍然独占，状态为 9/065。
 - 使用指令 `MS` 时，相对文件和索引文件为 `LOCKING IS AUTOMATIC` 或 `MANUAL`，也对记录加锁（HRLHLHDMSO01U913），处理相同。`SELECT` 中有 `LOCKING IS EXCLUSIVE`，或 `OPEN` 中有 `LOCKING IS EXCLUSIVE` 或 `NO LOCKING`（HRLHLHDMSO01U914）时，以及对顺序文件，以上表为准。
 - `LOCK MODE`、`SHARING` 和 `OPEN` 的 `WITH LOCK` 会改变上表，见[下文](#micro-focus-的-lock-mode-和-sharing)。
 - 拥有同一 `EXTERNAL` 文件的各程序，其 `AUTOLOCK`、`FILESHARE`、`MS`、`LOCKING`、`LOCK MODE` 或 `SHARING` 可以不同。没有页面说明以哪个程序为准（HRCDRHCDIR1F、HRLHLHDMSO01U913），因此当另一个文件已打开该路径，并且结果取决于此时，`OPEN` 被拒绝：按一个已调用的程序是 9/065，按另一个则两者都能打开。其他情况下文件正常打开。
@@ -771,7 +771,7 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 
 ### Micro Focus 的 LOCK MODE 和 SHARING
 
-`LOCK MODE`、`SHARING`、`OPEN` 的 `WITH LOCK`、`READ` 的锁短语以及 `COMMIT` 和 `ROLLBACK` 都会执行。只打开一次的文件不需要加任何锁，因为此时没有别人能打开它。一个运行单元的两个相对文件或索引文件同时打开时，`run` 对它们的记录加锁，见[下文](#micro-focus-的记录锁)。同时进行的运行见[下文](#两个运行使用同一个-micro-focus-相对文件或索引文件)，那里也说明顺序文件有哪些情况不加锁。在其他所有情况下，以及在 Java 和编译后的程序中，如果第二个 `OPEN` 也可以打开该文件，并需要对每条记录加锁，则在发生处拒绝。
+`LOCK MODE`、`SHARING`、`OPEN` 的 `WITH LOCK`、`READ` 的锁短语以及 `COMMIT` 和 `ROLLBACK` 都会执行。只打开一次的文件不需要加任何锁，因为此时没有别人能打开它。一个运行单元的两个相对文件或索引文件同时打开时，对它们的记录加锁，见[下文](#micro-focus-的记录锁)。同时进行的运行见[下文](#两个运行使用同一个-micro-focus-相对文件或索引文件)，那里也说明顺序文件有哪些情况不加锁。在其他所有情况下，如果第二个 `OPEN` 也可以打开该文件，并需要对每条记录加锁，则在发生处拒绝。
 
 文件如何共享，由下列各项中最先出现的一项决定（HRLHLHCPRO01U019、BKFHFHSHAFS002）：
 
@@ -809,7 +809,7 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 
 ### Micro Focus 的记录锁
 
-一个运行单元的两个相对文件或索引文件在同一路径上同时打开时，在 `run` 中它们相互锁定记录。对另一个文件已锁定的记录执行 `READ`、`REWRITE` 或 `DELETE`，状态为 9/068（BKFHFHSHAFS010、BKFHFHSHAFS012）。Java 和编译后的程序还没有记录锁，会拒绝第二个 `OPEN`。对顺序文件、两个运行之间、OpenTP1 的各进程之间，以及带 `USING` 的 `SORT` 或 `MERGE`，`run` 也这样拒绝。
+一个运行单元的两个相对文件或索引文件在同一路径上同时打开时，它们相互锁定记录，在 `run`、Java 和编译后的程序中都是如此。对另一个文件已锁定的记录执行 `READ`、`REWRITE` 或 `DELETE`，状态为 9/068（BKFHFHSHAFS010、BKFHFHSHAFS012）。顺序文件、两个运行之间、OpenTP1 的各进程之间，以及带 `USING` 的 `SORT` 或 `MERGE` 没有记录锁：第二个 `OPEN` 被拒绝。
 
 以 `I-O` 打开的文件中，锁定记录的是下列语句；以 `INPUT` 打开的文件不锁定记录：
 

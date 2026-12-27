@@ -97,6 +97,7 @@ final class CobolSort {
     }
 
     private boolean isOpened(CobolFile file, Runnable open) {
+        file.forSort();
         if (isGnuCobol) {
             return file.tryOpen(open);
         }

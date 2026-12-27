@@ -8,9 +8,10 @@
 //! changes.1 of the release notes of 3.2; 6.2.1 and 6.2.2 of fhmusr).
 //!
 //! The first run waits for a line of its standard input while it has the file open; the other one runs meanwhile. No run is waited for
-//! longer than LIMIT, so that one which waits for a lock, or for its input, fails its test.
+//! longer than the limit of `limit`, so that one which waits for a lock, or for its input, fails its test.
 //! Compiled programs need clang, as `tests/native` tells; without it they are left out.
 
+mod limit;
 mod native;
 mod parallel;
 
@@ -18,8 +19,8 @@ use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdout, Command, Output, Stdio};
-use std::sync::mpsc::{self, RecvTimeoutError, Sender};
-use std::time::Duration;
+
+use limit::{output_of, Limit};
 
 const MODES: [&str; 4] = ["INPUT", "OUTPUT", "I-O", "EXTEND"];
 const LOCK: &str = "data.cobaltite-lock";
@@ -29,31 +30,6 @@ const RELATIVE: &str = "RELATIVE ACCESS DYNAMIC RELATIVE KEY N";
 const INDEXED_IN_ORDER: &str = "INDEXED ACCESS SEQUENTIAL RECORD KEY K";
 const RELATIVE_IN_ORDER: &str = "RELATIVE ACCESS SEQUENTIAL RELATIVE KEY N";
 
-/// The longest that a run may take from its start. The first one has the file open while others are compiled, which takes long on a busy machine.
-const LIMIT: Duration = Duration::from_secs(600);
-
-/// Stops the process when LIMIT is over, unless it is dropped before. What waits for the process then goes on, and its test fails.
-struct Limit(#[allow(dead_code, reason = "Dropped, it ends the thread.")] Sender<()>);
-
-impl Limit {
-    fn of(child: &Child) -> Limit {
-        let (ended, end) = mpsc::channel::<()>();
-        let id = child.id().to_string();
-        std::thread::spawn(move || {
-            if end.recv_timeout(LIMIT) == Err(RecvTimeoutError::Timeout) {
-                eprintln!("The process {id} took longer than {LIMIT:?} and is stopped.");
-                let _ = if cfg!(windows) { Command::new("taskkill").args(["/F", "/PID", &id]).output() } else { Command::new("kill").args(["-9", &id]).output() };
-            }
-        });
-        Limit(ended)
-    }
-}
-
-/// What a process which was started wrote, at its end or at the LIMIT.
-fn output_of(child: Child) -> Output {
-    let _limit = Limit::of(&child);
-    child.wait_with_output().unwrap()
-}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Way {

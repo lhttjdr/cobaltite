@@ -264,8 +264,13 @@ impl<'a> Translator<'a> {
             }
             "searchStatement" => return self.search(s),
             "exitStatement" => return self.exit(s),
-            // COMMIT and ROLLBACK of Micro Focus: see the lowering.
-            "continueStatement" | "useStatement" | "commitStatement" | "rollbackStatement" => {}
+            "continueStatement" | "useStatement" => {}
+            // Of Micro Focus: they free the locks for records.
+            "commitStatement" | "rollbackStatement" => {
+                if self.operations(s).iter().any(|o| matches!(o, Operation::FreeRecordLocks)) {
+                    self.method.line("CobolFile.freeAllRecords();");
+                }
+            }
             "nextSentenceStatement" => {
                 self.method.skips_sentence = true;
                 self.method.line("break sentence;");
