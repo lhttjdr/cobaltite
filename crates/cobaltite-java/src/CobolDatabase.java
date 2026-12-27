@@ -6496,10 +6496,39 @@ final class CobolDatabase {
         }
         int[] chars = text.codePoints().toArray();
         StringBuilder out = new StringBuilder();
+        int written = 0;
+        for (RowPattern p : rowPatterns(chars)) {
+            if (p.special) {
+                out.append(new String(chars, written, p.start - written)).append("{\\ ").append(new String(chars, p.start, p.end - p.start)).append("\\}");
+                written = p.end;
+            }
+        }
+        return written == 0 ? text : out.append(new String(chars, written, chars.length - written)).toString();
+    }
+
+    /** A `PATTERN (...)` of a MATCH_RECOGNIZE from `start` to before `end`; `special`: with a question mark or a brace in it. */
+    record RowPattern(int start, int end, boolean special) {
+    }
+
+    /** Whether `i` is in one of `patterns`, where a question mark is a quantifier and no placeholder. */
+    static boolean inPattern(List<RowPattern> patterns, int i) {
+        for (RowPattern p : patterns) {
+            if (i >= p.start && i < p.end) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * `row_patterns` of sql/database.rs: each `PATTERN (...)` of a MATCH_RECOGNIZE in the text of a statement, where `?` is a quantifier
+     * and no placeholder (row_pattern_quantifier::= of SELECT, SQL Language Reference 26, page 62 of chapter 19).
+     */
+    static List<RowPattern> rowPatterns(int[] chars) {
+        List<RowPattern> out = new ArrayList<>();
         // The depths of the parentheses in which the PATTERN of a MATCH_RECOGNIZE is still to come.
         java.util.ArrayDeque<Integer> awaited = new java.util.ArrayDeque<>();
         int depth = 0;
-        int written = 0;
         // Where the word PATTERN before the parenthesis is, that parenthesis, and whether the pattern has such a character.
         int pattern = -1;
         int opened = 0;
@@ -6548,12 +6577,9 @@ final class CobolDatabase {
                 }
                 depth += 1;
             } else if (c == ')') {
-                depth -= 1;
+                depth = Math.max(depth - 1, 0);
                 if (pattern >= 0 && depth == opened) {
-                    if (special) {
-                        out.append(new String(chars, written, pattern - written)).append("{\\ ").append(new String(chars, pattern, i + 1 - pattern)).append("\\}");
-                        written = i + 1;
-                    }
+                    out.add(new RowPattern(pattern, i + 1, special));
                     pattern = -1;
                 }
             } else if (c == '?' || c == '{') {
@@ -6564,7 +6590,7 @@ final class CobolDatabase {
             }
             i += 1;
         }
-        return written == 0 ? text : out.append(new String(chars, written, chars.length - written)).toString();
+        return out;
     }
 
     /**

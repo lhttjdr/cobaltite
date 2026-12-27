@@ -664,9 +664,10 @@ E121-17，`DECLARE CURSOR` 的 `WITH HOLD`，属于预编译器，位于 `FOR` �
 - 表之后：`PARTITION` 和 `SUBPARTITION`（也可带 `FOR`），`SAMPLE`，`AS OF`，`VERSIONS`，`PIVOT` 和 `UNPIVOT`。
 - `NATURAL`、`OUTER`、`LATERAL` 和 `APPLY` 不是 Oracle 的保留字：后面没有连接或查询时，它们仍是名字。
 - 表或查询之后的 `MATCH_RECOGNIZE (...)`，包括 `row_pattern_clause::=` 的所有子句（第 60 到 64 页）。宿主变量可以在 `DEFINE` 中，它的条件就是 SQL 的条件（第 112 页）；不能在 `PATTERN` 中，因为它的语法图只有数字。`MEASURES` 中的宿主变量照样发送，由数据库决定：手册列出的度量可包含的内容有文字、列和函数，没有宿主变量（第 107 页；12.1，19-45）。Oracle Database Free 接受。在 Java 中，带 `?` 或 `{` 的模式放在驱动程序的转义 `{\ ... \}` 中发送（JDBC Developer's Guide 26，A.4.4，其中只提到 `?`），所以那里不知道解析错误的位置。
+- 在动态 SQL 中，该 `PATTERN` 中的 `?` 是量词（第 62 页），不是占位符。文字、带引号的名字或注释中的 `?` 也不是。
 - 凡是括号中可以写查询的地方，以及 `INSERT INTO` 之后，查询都可以以 `WITH` 开头（`with_clause`，第 64 页）；其中的查询可以是 `VALUES`（23），也可以带 `SEARCH` 和 `CYCLE`。按手册，嵌套在另一个 `WITH` 中的 `WITH` 不支持 `VALUES` 和递归，递归的 `WITH` 中也不支持嵌套的 `WITH`（第 64 页）；这样的语句照样发送，由数据库决定。`WITH` 的名字只在它自己的查询中有效，表和列的清单也是如此。
 - 尚未支持，因为语法中还没有：`GRAPH_TABLE`（它有自己的模式语言），`ANALYTIC VIEW (...)`，查询中的外部表（`EXTERNAL`，其语法图中没有表达式），以及 `WITH` 中的 `FUNCTION` 或 `PROCEDURE`。这样的文本里有宿主变量时，程序被拒绝（"not understood"）；没有时，文本原样发给数据库。
-- 测试：`tables_of_from_with_host_variables`、`tables_of_from_with_host_variables_with_the_database`、`names_of_tables_in_from`、`common_sql_of_oracle_is_understood`、`columns_of_queries_as_sources`、`the_pattern_of_match_recognize_in_java`。
+- 测试：`tables_of_from_with_host_variables`、`tables_of_from_with_host_variables_with_the_database`、`names_of_tables_in_from`、`common_sql_of_oracle_is_understood`、`columns_of_queries_as_sources`、`the_pattern_of_match_recognize_in_java`、`question_marks_of_dynamic_sql_which_are_no_placeholders`。
 
 ## Pro*COBOL 中 Oracle 自己的 SQL
 

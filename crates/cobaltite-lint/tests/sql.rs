@@ -106,6 +106,28 @@ fn host_length() {
     assert_eq!(ours(lint_schema(&quiet, &[], &[], &mut schema).unwrap()), [(11, Severity::Warning)]);
 }
 
+/// `lint.sql.host-length` after WITH (subquery_factoring_clause of SELECT, SQL Language Reference 26, page 65 of chapter 19): the
+/// columns which FETCH gets are those of the query after the WITH, not of a query in it, and a name of WITH is no table of the database.
+#[test]
+fn host_length_of_a_query_with_with() {
+    let tables: &[(&str, &[(&str, &str, u64, u64)])] =
+        &[("EMP", &[("NAME", "VARCHAR2", 20, 20), ("CODE", "CHAR", 5, 5)]), ("DEPT", &[("TITLE", "VARCHAR2", 30, 120)]), ("Q", &[("CODE", "CHAR", 40, 40)])];
+    let found = |sql: &str| {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X(10).\nPROCEDURE DIVISION.\n{sql}\n    STOP RUN.\n");
+        let mut schema = Fake::new(tables);
+        let found: Vec<i32> = lint_schema(&source, &[], &[], &mut schema).unwrap().into_iter().filter(|f| f.1 == HOST_LENGTH).map(|f| f.0).collect();
+        (found, schema.asked)
+    };
+    let cursor = |query: &str| found(&format!("    EXEC SQL DECLARE C1 CURSOR FOR {query} END-EXEC.\n    EXEC SQL FETCH C1 INTO :A END-EXEC."));
+    // The query in the WITH has a short column, the cursor's own a long one; and the other way round.
+    assert_eq!(cursor("WITH W AS (SELECT CODE FROM EMP) SELECT TITLE FROM DEPT WHERE TITLE IN (SELECT CODE FROM W)"), (vec![8], vec!["DEPT".to_string()]));
+    assert_eq!(cursor("WITH W AS (SELECT TITLE FROM DEPT) SELECT CODE FROM EMP WHERE CODE IN (SELECT TITLE FROM W)"), (vec![], vec!["EMP".to_string()]));
+    // Q is the query of the WITH, not the table Q of the schema, which is not asked for.
+    assert_eq!(cursor("WITH Q AS (SELECT CODE FROM EMP) SELECT CODE FROM Q"), (vec![], vec![]));
+    assert_eq!(found("    EXEC SQL WITH Q AS (SELECT CODE FROM EMP) SELECT CODE INTO :A FROM Q END-EXEC."), (vec![], vec![]));
+    assert_eq!(cursor("SELECT CODE FROM Q"), (vec![8], vec!["Q".to_string()]));
+}
+
 /// `lint.sql.no-where`: Oracle changes the rows of an inline view; a WHERE inside the view of
 /// `DELETE FROM (SELECT ... WHERE ...)` selects those rows, so the statement does not change
 /// every row; one without a WHERE in the view does.

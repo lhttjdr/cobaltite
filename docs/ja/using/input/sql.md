@@ -664,9 +664,10 @@ Oracle8 SQL Reference 8.0 がすでに持っているか、独自の構文を持
 - 表の後：`PARTITION` と `SUBPARTITION`（`FOR` も）、`SAMPLE`、`AS OF`、`VERSIONS`、`PIVOT`、`UNPIVOT`。
 - `NATURAL`、`OUTER`、`LATERAL`、`APPLY` は Oracle の予約語ではありません。後に結合や問合せが続かなければ、名前のままです。
 - 表または問合せの後の `MATCH_RECOGNIZE (...)`。`row_pattern_clause::=` のすべての句（60 から 64 ページ）を受け付けます。ホスト変数は `DEFINE` に書けます。その条件は SQL の条件です（112 ページ）。構文図に数字しかない `PATTERN` には書けません。`MEASURES` のホスト変数はそのまま送り、データベースが決めます。メジャーに書けるものの一覧にはリテラル、列、関数があり、ホスト変数はありません（107 ページ、12.1 の 19-45）。Oracle Database Free は受け付けます。Java では、`?` か `{` のあるパターンをドライバのエスケープ `{\ ... \}` に入れて送ります（JDBC Developer's Guide 26、A.4.4。書かれているのは `?` だけです）。そのため、解析エラーの位置は分かりません。
+- 動的 SQL では、その `PATTERN` の中の `?` は量指定子で（62 ページ）、プレースホルダではありません。リテラル、引用符付きの名前、コメントの中の `?` もプレースホルダではありません。
 - 括弧の中に問合せを書けるところと `INSERT INTO` の後では、問合せを `WITH` で始められます（`with_clause`、64 ページ）。その中の問合せは `VALUES`（23）でもよく、`SEARCH` と `CYCLE` も書けます。マニュアルでは、別の `WITH` の中の `WITH` で `VALUES` と再帰はサポートされず、再帰的な `WITH` の中の `WITH` もサポートされません（64 ページ）。そのような文もそのまま送り、データベースが決めます。`WITH` の名前は、その問合せの中だけで有効です。表と列の一覧でも同じです。
 - 文法にまだないため未対応：`GRAPH_TABLE`（独自のパターン言語）、`ANALYTIC VIEW (...)`、問合せの中の外部表（`EXTERNAL`。構文図に式がない）、`WITH` の中の `FUNCTION` と `PROCEDURE`。このようなテキストの中にホスト変数があると、プログラムは拒否されます（"not understood"）。なければ、テキストはそのままデータベースへ送られます。
-- テスト：`tables_of_from_with_host_variables`、`tables_of_from_with_host_variables_with_the_database`、`names_of_tables_in_from`、`common_sql_of_oracle_is_understood`、`columns_of_queries_as_sources`、`the_pattern_of_match_recognize_in_java`。
+- テスト：`tables_of_from_with_host_variables`、`tables_of_from_with_host_variables_with_the_database`、`names_of_tables_in_from`、`common_sql_of_oracle_is_understood`、`columns_of_queries_as_sources`、`the_pattern_of_match_recognize_in_java`、`question_marks_of_dynamic_sql_which_are_no_placeholders`。
 
 ## Pro*COBOL における Oracle 独自の SQL
 
