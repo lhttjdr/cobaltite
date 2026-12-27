@@ -61,7 +61,7 @@ Which level of `DBCS` applies:
   or the default does, which is `DBCS"3"` on Windows and `NODBCS` on UNIX (HRCDRHCDIR2I). So the rules must tell
   the `platform` (see semantic-rules.md); without it these items are refused.
 - On UNIX they are refused by default unless the program gives `DBCS` or `NODBCS`: the point `UDI007` of
-  [unspecified-behaviour.md](../../unspecified-behaviour.md). `unguaranteed` takes `DBCS"3"` with a warning.
+  [unspecified-behaviour.md](../../unspecified-behaviour.md). `unguaranteed` takes `DBCS"3"` with a warning. What to set: [directives](../../using/directives.md#pic-n-and-pic-g-without-dbcs).
   - The default dialect, `DIALECT"MF"`, sets `DBCS"3"` (HRCDRHCDIR2P, HRCDRHCDIRB7), against that page.
   - This holds from level 12 on, and for `MF` without a version.
   - Level 11: `NODBCS` is the default, and not the point, as `DIALECT"ANS85"`, the default dialect there, has `NODBCS` too (cyadir of Server Express 1.0 to 2.2 SP1). These items are refused as with `NODBCS` in the program.

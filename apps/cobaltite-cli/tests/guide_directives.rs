@@ -129,6 +129,76 @@ fn odoslide_with_boolean_data_items_guid_653c3e8b_hrcdrhcdir4n() {
     f.tells(&command, &rows[1]);
 }
 
+/// PIC N without DBCS or NODBCS (HRCDRHCDIR2I, rhcdir2i, HRCDRHCDIRB7, cyadir): the point UDI007 on UNIX at levels 8 to 10 and from
+/// level 12 on, and with 2.1 to 4.0 on every platform; NODBCS at level 11; refused by default. DBCS"3" in the program or in cobaltite.toml settles it at every version, NODBCS too,
+/// with which PIC N is refused for another reason; `unguaranteed` runs the program with a warning.
+#[test]
+fn pic_n_without_dbcs_udi007_hrcdrhcdir2i_hrcdrhcdirb7() {
+    let f = Folder::new("dbcs");
+    let (program, before) = (starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. NAMES."), starting("cobaltite run --dialect MF --encoding Shift_JIS --rules unix.toml NAMES.cbl"));
+    let (set, unix) = (starting("      $SET DBCS\"3\"\n"), starting("format = 1\n"));
+    let rows = quoted();
+    let [on_unix, everywhere, no_platform, level_7, level_11] = &rows[6..] else { panic!("{rows:?}") };
+    let at = |version: &str| changed(&before, "--dialect MF ", &format!("--dialect MF:{version} "));
+    let accepting = starting("cobaltite run --dialect MF --encoding Shift_JIS --rules unix.toml --unspecified ");
+    let accepting_at = |version: &str| changed(&accepting, "--dialect MF ", &format!("--dialect MF:{version} "));
+    f.write("unix.toml", &unix);
+    f.write("windows.toml", &changed(&changed(&unix, "platform = \"unix\"", "platform = \"windows\""), "unix-mf", "windows-mf"));
+    let windows = |command: &str| changed(command, "unix.toml", "windows.toml");
+
+    f.write("NAMES.cbl", &program);
+    f.tells(&before, on_unix);
+    f.tells(&changed(&before, "run ", "run --unspecified measured "), on_unix);
+    for version in ["3.2", "OC4.1", "12", "14", "5.0", "11.0"] {
+        f.tells(&at(version), on_unix);
+        f.shows(&windows(&at(version)), "done");
+    }
+    f.shows(&windows(&before), "done");
+    for version in ["2.1", "2.3U2", "4.0", "17"] {
+        f.tells(&at(version), everywhere);
+        f.tells(&windows(&at(version)), everywhere);
+    }
+    f.tells(&changed(&before, "--rules unix.toml ", ""), no_platform);
+    // At level 11 and up to level 7 it is not the point, and no level accepts it.
+    for version in ["11", "SX2.2", "7"] {
+        for command in [at(version), accepting_at(version)] {
+            f.tells(&command, if version == "7" { level_7 } else { level_11 });
+            assert!(!f.command(&command).2.contains("UDI007"), "{command}");
+        }
+    }
+    for version in ["7", "3.2", "11"] {
+        f.shows(&windows(&at(version)), "done");
+    }
+
+    // Accepted, with the warning.
+    for command in [accepting.clone(), accepting_at("3.2"), accepting_at("12"), accepting_at("2.3U2"), windows(&accepting_at("2.3U2")), accepting_at("5.0")] {
+        f.shows(&command, "done");
+        let errors = f.command(&command).2;
+        assert!(errors.contains("warning: ") && errors.contains("UDI007"), "{command}: {errors}");
+    }
+
+    // With the directive there is no question and no warning.
+    f.write("NAMES.cbl", &format!("{set}{program}"));
+    for command in [before.clone(), at("7"), at("3.2"), at("11"), at("12"), at("2.3U2"), at("5.0"), accepting.clone(), changed(&before, "--rules unix.toml ", "")] {
+        f.shows(&command, "done");
+        assert!(!f.command(&command).2.contains("UDI007"), "{command}");
+    }
+    f.write("NAMES.cbl", &format!("{}{program}", changed(&set, "DBCS\"3\"", "NODBCS")));
+    for command in [&before, &accepting] {
+        f.tells(command, "NODBCS is in effect");
+        assert!(!f.command(command).2.contains("UDI007"), "{command}");
+    }
+
+    // For the project.
+    f.write("NAMES.cbl", &program);
+    let settings = starting("[source]\n");
+    let in_project = "cobaltite run --project . NAMES.cbl";
+    f.write("cobaltite.toml", &format!("[project]\nsources = [\".\"]\n\n{settings}"));
+    f.shows(in_project, "done");
+    f.write("cobaltite.toml", &format!("[project]\nsources = [\".\"]\n\n{}", changed(&settings, "directives = ['DBCS\"3\"']\n", "")));
+    f.tells(in_project, on_unix);
+}
+
 /// Values by version: SSRANGE"3" came with 3.0 (HRCDRHCDIR6Q); SSRANGE"2" before 3.0 is the point UDI073, and COMP-6"3" before
 /// 2.2 Update 2 (GUID-338E190E, HRCDRHCDIR21) UDI074. The version is set in cobaltite.toml or on the command line, the value
 /// is left out, or the point is accepted.
@@ -138,8 +208,8 @@ fn values_which_came_with_a_version_hrcdrhcdir6q_guid_338e190e_hrcdrhcdir21() {
     let (program, before) = (starting("      $SET SSRANGE\"3\"\n"), starting("cobaltite run --dialect MF:2.3U2 PART.cbl"));
     let with_set = |set: &str| f.write("PART.cbl", &changed(&program, "SSRANGE\"3\"", set));
     let rows = quoted();
-    let [three, two, comp_6] = &rows[3..] else { panic!("{rows:?}") };
     let at = |version: &str| changed(&before, "MF:2.3U2", &format!("{version} --rules MF"));
+    let [three, two, comp_6] = &rows[3..6] else { panic!("{rows:?}") };
 
     f.write("PART.cbl", &program);
     f.tells(&before, three);
@@ -206,7 +276,7 @@ fn values_from_outside_the_source_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hhbuch
     let f = Folder::new("outside");
     f.write("PART.cbl", &changed(&starting("      $SET SSRANGE\"3\"\n"), "      $SET SSRANGE\"3\"\n", ""));
     let rows = quoted();
-    let [three, two, comp_6] = &rows[3..] else { panic!("{rows:?}") };
+    let [three, two, comp_6] = &rows[3..6] else { panic!("{rows:?}") };
     let cases = [
         ("SSRANGE\"3\"", ["MF:2.1", "MF:2.3U2"], "MF:3.0", three, None),
         ("SSRANGE\"2\"", ["MF:2.1", "MF:2.3U2"], "MF:3.0", two, Some("UDI073")),
