@@ -126,7 +126,7 @@ Pro\*COBOL 的 `FETCH` 没有 `INTO` 或 `USING` 时，无论游标有没有行�
 - "When SQLCHECK=SYNTAX ... No semantic checking is done. DECLARE TABLE statements are ignored and PL/SQL blocks are not allowed"（Programmer's Guide 19c，14.7.54，GUID-314BF652；10.2，14-28；8.0.5，7-35，NONE 也一样；Precompilers 1.8 Programmer's Guide 第 6 章）。"You must specify SQLCHECK=SEMANTICS when precompiling a program with an embedded PL/SQL block"（6.1.4，GUID-10E4FE55）。CALL 不是块，不报告。
 - SEMANTICS 下，SELECT、INSERT、UPDATE、DELETE 以及 DECLARE CURSOR 的查询（14.7.54 列出的语句）中的表，若没有给出 USERID，必须有 DECLARE TABLE："every table referenced in a data manipulation statement or PL/SQL block must be defined in a DECLARE TABLE statement"（D.3.1.2，GUID-5667B44F）。
 - 有 USERID 时 Pro*COBOL 从数据字典读取其他表，严格模式不读；但 "A DECLARE TABLE definition overrides a data dictionary definition"，所以已声明的表的列仍然检查（D.3，GUID-A93A8256）。
-- 列不在其表的 DECLARE TABLE 中时报告：用表名或别名限定的列；或者语句的所有表都声明了列时的未限定列。
+- 列不在其表的 DECLARE TABLE 中时报告：用表名或别名限定的列；或者语句的所有表都声明了列时的未限定列。列前的名字指包含它的最近一层、FROM 中有该名字的查询里的表，因为子查询可以再次使用同一个别名。INSERT 的查询看不到该 INSERT 所改的表。三段的名字是 `schema.table.column`，或对象类型的 `alias.column.attribute`（SQL Language Reference 19 第 5 章），由语句中的表来决定。
 - 程序中（EXEC ORACLE OPTION）降低的 SQLCHECK 从其所在位置起生效。
 - 测试 `sqlcheck_semantics_of_pro_cobol`。
 
@@ -136,7 +136,7 @@ Pro\*COBOL 的 `FETCH` 没有 `INTO` 或 `USING` 时，无论游标有没有行�
 - PL/SQL 块中的名字，它们可能是块自身的名字；MERGE 和其他语句，14.7.54 没有列出。
 - 与数据字典的表、公用表表达式、派生表或 JSON_TABLE 并列时的未限定列，严格模式不知道它们的列。
 - 带 `PIVOT`、`UNPIVOT`、`MATCH_RECOGNIZE`、`HIERARCHIES` 或列名清单的表的列，包括用别名限定的列：别名指的是结果，结果有自己的列。
-- SQL Language Reference 19 第 3 章的伪列和无参数函数（CURRENT_DATE、SYSTIMESTAMP 等），以及选择列表的别名。
+- SQL Language Reference 19 第 3 章的伪列和无参数函数（CURRENT_DATE、SYSTIMESTAMP 等），NULL，以及选择列表的别名。
 - 14.7.54 和 6.1.4 还要求 PL/SQL 块配合 USERID，而 D.3.1.2 说不连接数据库也能检查，"as long as your program does not call any stored procedures or functions from an anonymous PL/SQL block"。严格模式无法区分这类调用和块自身的子程序，因此不要求 USERID。
 
 程序中的 MAXLITERAL 只在第一条 EXEC SQL 语句之前生效一次："Otherwise, Pro*COBOL issues a warning message, ignores the extra or misplaced EXEC ORACLE statement"（14.7.31，GUID-EF5CB1FC）。严格模式报告这样的语句；它不改变程序的运行。
@@ -671,6 +671,17 @@ E121-17，`DECLARE CURSOR` 的 `WITH HOLD`，属于预编译器，位于 `FOR` �
 - 尚未支持，因为语法中还没有：`GRAPH_TABLE`（它有自己的模式语言），`ANALYTIC VIEW (...)`，查询中的外部表（`EXTERNAL`，其语法图中没有表达式），以及 `WITH` 中的 `FUNCTION` 或 `PROCEDURE`。这样的文本里有宿主变量时，程序被拒绝（"not understood"）；没有时，文本原样发给数据库。
 - 测试：`tables_of_from_with_host_variables`、`tables_of_from_with_host_variables_with_the_database`、`names_of_tables_in_from`、`common_sql_of_oracle_is_understood`、`columns_of_queries_as_sources`、`the_pattern_of_match_recognize_in_java`、`question_marks_of_dynamic_sql_which_are_no_placeholders`。
 
+## 带宿主变量的条件
+
+条件的操作数是表达式，每个表达式里都可以有宿主变量，如 `:A || 'X' IS NOT NULL`；`run` 和 Java 都把语句按程序中的写法发给数据库。语法见 SQL Language Reference 26 第 6 章。
+
+- 对一个表达式的测试：`IS [NOT] NULL`（第 21 页），`NAN` 和 `INFINITE`（第 8 页），`JSON`（第 24 页），`OF [TYPE] (...)`（第 41 页），`A SET` 和 `EMPTY`（第 12 和 13 页），`TRUE` 和 `FALSE`，也可用于括号中的条件（第 5 章第 43 页）；`MODEL` 中还有 `IS PRESENT` 和 `IS ANY`（第 10 和 11 页）。
+- 与其他表达式一起：比较，包括列表的比较以及 `ANY`、`SOME`、`ALL`（第 5 到 7 页）；`BETWEEN`（第 37 页）；`LIKE`、`LIKEC`、`LIKE2`、`LIKE4` 及 `ESCAPE`（第 15 页）；`IN` 后接列表、列表的列表、查询或 `VALUES`（第 39 页；Oracle Database Free 23.26.4 只在左边是列表时接受 `VALUES`，否则报 ORA-63813）；`MEMBER` 和 `SUBMULTISET`（第 13 和 15 页）。
+- 每个表达式中：`COLLATE` 加排序规则名，如 `:A COLLATE BINARY_CI LIKE ENAME`（"COLLATE Operator"，第 4 章第 4 和 5 页）；带表的模式名的列名 `SCOTT.EMP.ENAME`（第 5 章第 3 页），SQL Server 还可以带数据库名。
+- `LIKE` 之前语法中没有的文本，如 `AT TIME ZONE 'UTC'`，只要其中没有宿主变量就接受。
+- 语法图中没有的写法，若其中有宿主变量则拒绝（"not understood"）；没有宿主变量时，文本照样发给数据库。
+- 测试：`conditions_of_expressions_are_understood`、`collations_and_names_with_a_schema_are_understood`、`like_after_text_which_is_not_read`、`conditions_of_expressions_with_host_variables`、`conditions_of_expressions_with_host_variables_with_the_database`。
+
 ## Pro*COBOL 中 Oracle 自己的 SQL
 
 同样的语句中 Oracle 自己的 SQL 形式也以同样的方式报告：在最早有该形式的发行版之前报告，依据其 SQL Reference 的“What's New”（到 11.2 为止）或“Changes in This Release”（从 12.1 起）以及该语句的语法图（测试 `oracle_sql_of_pro_cobol` 和 `versions_of_pro_cobol`；页码在 `crates/cobaltite-grammars/src/pro_cobol/forms.rs` 和 `pro_cobol.rs` 中）。逐词比较了 SQL Reference 8.0 至 26（`reference/oracle`）：
@@ -691,6 +702,10 @@ E121-17，`DECLARE CURSOR` 的 `WITH HOLD`，属于预编译器，位于 `FOR` �
 | `PARTITION FOR`、`SUBPARTITION FOR` | 11.1（17-26） |
 | `AS OF` 和 `VERSIONS` 中的 `PERIOD FOR` | 12.1（19-7） |
 | `FROM` 中不带 `TABLE` 的表函数 | 18（PL/SQL Language Reference 18 的 12-56） |
+| `LIKEC`、`LIKE2`、`LIKE4` | 9.0（`like_condition::=`，5-12） |
+| `MEMBER OF`、`SUBMULTISET OF`；`IS A SET`、`IS EMPTY`；`IS NAN`、`IS INFINITE` | 10.1（p. xxxix；6-26、6-29；6-17、6-19；6-9） |
+| 运算符 `COLLATE` | 12.2（4-3） |
+| 带 `VALUES` 的 `IN` | 23（`in_condition::=`，第 6 章第 39 页） |
 | 作为 `FROM` 中的表的 `VALUES` | 23（第 19 章第 48 页） |
 | `QUALIFY` | 26 |
 | `JOIN TO ONE` | 26（第 19 章第 47 页） |

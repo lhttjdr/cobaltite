@@ -7849,6 +7849,79 @@ fn sqlcheck_semantics_of_pro_cobol() {
     }
     one(at(&semantics, &with(&format!("SELECT M.N, E.JOB INTO :X, :X FROM EMP {pattern}, EMP E"))), "E.JOB: JOB is no column of the DECLARE TABLE of EMP");
     one(at(&semantics, &sql(&format!("SELECT M.N INTO :X FROM EMP {pattern}"))), "EMP: no DECLARE TABLE declares it");
+    // A name before a column is that of the nearest query which has it: a subquery can use an alias again ("Using Subqueries",
+    // chapter 9 of the SQL Language Reference 19).
+    let no_job = "E.JOB: JOB is no column of the DECLARE TABLE of EMP";
+    for query in [
+        "SELECT E.N INTO :X FROM (SELECT EMPNO N FROM EMP) E WHERE EXISTS (SELECT 1 FROM EMP E WHERE E.EMPNO = 1)",
+        "SELECT ENAME INTO :X FROM EMP E WHERE EXISTS (SELECT 1 FROM (SELECT EMPNO N FROM EMP) E WHERE E.N = 1)",
+        "SELECT E.ENAME INTO :X FROM EMP E WHERE EXISTS (SELECT 1 FROM DUAL@FAR E WHERE E.JOB = 1)",
+        "WITH Q AS (SELECT EMPNO N FROM EMP) SELECT E.ENAME INTO :X FROM EMP E WHERE EXISTS (SELECT 1 FROM Q E WHERE E.N = 1)",
+        "UPDATE EMP E SET E.ENAME = (SELECT E.N FROM (SELECT ENAME N FROM EMP) E) WHERE E.EMPNO = 1",
+        "DECLARE C CURSOR FOR SELECT E.N FROM (SELECT ENAME N FROM EMP) E UNION SELECT E.ENAME FROM EMP E",
+        // A table of a database link without an alias is named by what is before the @.
+        "INSERT INTO EMP (ENAME) SELECT EMP.OLDNAME FROM EMP@FAR",
+        "INSERT INTO EMP (ENAME) SELECT EMP.OLDNAME FROM SCOTT.EMP@FAR.EXAMPLE.COM",
+        "SELECT ENAME INTO :X FROM EMP WHERE EXISTS (SELECT 1 FROM EMP@FAR WHERE EMP.JOB = 1)",
+        // The query of an INSERT does not see the table which the INSERT changes.
+        "INSERT INTO EMP (ENAME) SELECT EMP.JOB FROM DUAL@FAR",
+        // NULL is no column ("Nulls", chapter 2 of the SQL Language Reference 19).
+        "SELECT ENAME INTO :X FROM EMP WHERE ENAME IN ('A', NULL)",
+        "SELECT NVL(ENAME, NULL) INTO :X FROM EMP WHERE ENAME = NULL",
+        "UPDATE EMP SET ENAME = NULL",
+    ] {
+        none(at(&semantics, &with(query)));
+    }
+    // A scalar subquery in VALUES and CASE are taken with COMMON_PARSER=YES only.
+    let common = ["SQLCHECK=SEMANTICS", "COMMON_PARSER=YES"];
+    none(at(&common, &with("INSERT INTO EMP (ENAME) VALUES ((SELECT EMP.JOB FROM DUAL@FAR))")));
+    none(at(&common, &with("SELECT ENAME INTO :X FROM EMP WHERE CASE WHEN EMPNO = 1 THEN ENAME ELSE NULL END IS NULL")));
+    for query in [
+        "SELECT E.N INTO :X FROM (SELECT EMPNO N FROM EMP) E WHERE EXISTS (SELECT 1 FROM EMP E WHERE E.JOB = 1)",
+        "SELECT E.JOB INTO :X FROM EMP E WHERE EXISTS (SELECT 1 FROM (SELECT EMPNO N FROM EMP) E WHERE E.N = 1)",
+        "SELECT E.ENAME INTO :X FROM EMP E WHERE EXISTS (SELECT 1 FROM EMP F WHERE F.EMPNO = E.JOB)",
+        "UPDATE EMP E SET E.ENAME = (SELECT F.ENAME FROM EMP F WHERE F.EMPNO = E.JOB)",
+        // The other table is remote, but E is not; the query of the INSERT names its own table.
+        "SELECT E.ENAME INTO :X FROM EMP E WHERE EXISTS (SELECT 1 FROM EMP@FAR WHERE EMP.EMPNO = E.JOB)",
+        "INSERT INTO EMP (ENAME) SELECT E.JOB FROM EMP E",
+    ] {
+        one(at(&semantics, &with(query)), no_job);
+    }
+    // The nearest of two tables with the alias.
+    let two = format!("{} {}", sql("DECLARE DEPT TABLE (DEPTNO NUMBER(2), LOC VARCHAR2(13))"), with("SELECT E.ENAME INTO :X FROM EMP E WHERE EXISTS (SELECT 1 FROM DEPT E WHERE E.LOC = 'A')"));
+    none(at(&semantics, &two));
+    one(at(&semantics, &two.replace("E.LOC", "E.ENAME")), "E.ENAME: ENAME is no column of the DECLARE TABLE of DEPT");
+    // A name of three parts: schema.table.column, or alias.column.attribute ("Simple Expressions" and "Object Access
+    // Expressions", chapter 5 of the SQL Language Reference 19). An alias hides the name of the table.
+    for query in [
+        "SELECT SCOTT.EMP.ENAME INTO :X FROM SCOTT.EMP WHERE SCOTT.EMP.EMPNO = 1",
+        "SELECT SCOTT.EMP.ENAME INTO :X FROM EMP",
+        "SELECT HR.EMP.JOB INTO :X FROM SCOTT.EMP",
+        "SELECT HR.EMP.JOB INTO :X FROM SCOTT.EMP, HR.EMP@FAR",
+        "SELECT SCOTT.EMP.JOB INTO :X FROM SCOTT.EMP E",
+        "SELECT E.ENAME.JOB INTO :X FROM EMP E",
+        "SELECT E.ENAME.JOB.CITY INTO :X FROM EMP E",
+    ] {
+        none(at(&semantics, &with(query)));
+    }
+    for query in ["SELECT E.JOB.CITY INTO :X FROM EMP E", "SELECT E.JOB.CITY.NAME INTO :X FROM EMP E", "SELECT E.JOB COLLATE BINARY_CI INTO :X FROM EMP E"] {
+        one(at(&semantics, &with(query)), no_job);
+    }
+    // An alias before two names wins over a schema, of whichever query around: ENAME is a column of an object type and also a table.
+    let objects = |s: &str| format!("{} {}", sql("DECLARE ENAME TABLE (K NUMBER(2))"), with(s));
+    for query in [
+        "SELECT E.ENAME.CITY INTO :X FROM EMP E, ENAME",
+        "SELECT EMP.ENAME.CITY INTO :X FROM EMP, ENAME",
+        "SELECT K INTO :X FROM EMP E, ENAME WHERE EXISTS (SELECT 1 FROM ENAME WHERE E.ENAME.CITY = 'A')",
+        "SELECT E.ENAME.CITY INTO :X FROM (SELECT ENAME FROM EMP) E, ENAME",
+        // The schema of the table has the name of a table too.
+        "SELECT EMP.ENAME.CITY INTO :X FROM EMP, EMP.ENAME",
+    ] {
+        none(at(&semantics, &objects(query)));
+    }
+    one(at(&semantics, &objects("SELECT E.JOB.CITY INTO :X FROM EMP E, ENAME")), no_job);
+    one(at(&semantics, &with("SELECT SCOTT.EMP.JOB INTO :X FROM SCOTT.EMP")), "SCOTT.EMP.JOB: JOB is no column of the DECLARE TABLE of EMP");
+    one(at(&semantics, &with("SELECT ENAME INTO :X FROM EMP WHERE JOB COLLATE BINARY_CI LIKE :X")), "JOB: no column of the DECLARE TABLE of EMP");
     // Not columns: the pseudocolumns and functions without arguments, the aliases of the list.
     none(at(&semantics, &with("SELECT ENAME, ROWNUM, SYSTIMESTAMP, ORA_ROWSCN INTO :X, :X, :X, :X FROM EMP")));
     none(at(&semantics, &with("DECLARE C CURSOR FOR SELECT ENAME N FROM EMP ORDER BY N")));
@@ -8082,6 +8155,7 @@ fn oracle_sql_of_pro_cobol() {
         ("DECLARE C CURSOR FOR SELECT A FROM T ORDER BY A OFFSET 5 ROWS", "OFFSET and FETCH FIRST or NEXT in a query", "11.2", "12.1"),
         ("DECLARE C CURSOR FOR SELECT * FROM T MATCH_RECOGNIZE (ORDER BY A PATTERN (X+) DEFINE X AS A > 0)", "MATCH_RECOGNIZE", "11.2", "12.1"),
         ("SELECT A INTO :X FROM T WHERE B IS JSON", "IS JSON", "11.2", "12.1"),
+        ("SELECT A INTO :X FROM T WHERE B IS NOT JSON", "IS JSON", "11.2", "12.1"),
         ("DECLARE C CURSOR FOR SELECT J.A FROM T, JSON_TABLE(T.D, '$' COLUMNS (A NUMBER PATH '$.a')) J", "JSON_TABLE", "11.2", "12.1"),
         ("DECLARE C CURSOR FOR SELECT A, SUM(B) OVER W FROM T WINDOW W AS (ORDER BY A)", "the WINDOW clause", "19", "20"),
         ("DECLARE C CURSOR FOR SELECT * FROM GRAPH_TABLE (G MATCH (P) COLUMNS (P.A AS A))", "GRAPH_TABLE", "21", "23"),
@@ -8119,6 +8193,19 @@ fn oracle_sql_of_pro_cobol() {
         ("SELECT A INTO :X FROM T WHERE B = 1 AND FALSE", "TRUE, FALSE, a name or a host variable as a condition", "21", "23"),
         ("SELECT A INTO :X FROM T WHERE B OR C = 1", "TRUE, FALSE, a name or a host variable as a condition", "21", "23"),
         ("DECLARE C CURSOR FOR SELECT CASE WHEN :X THEN 1 END FROM T", "TRUE, FALSE, a name or a host variable as a condition", "21", "23"),
+        // The conditions of chapter 6 and the operator of chapter 4.
+        ("SELECT A INTO :X FROM T WHERE B LIKEC 'A%'", "LIKEC, LIKE2 and LIKE4", "8.1.7", "9.0"),
+        ("SELECT A INTO :X FROM T WHERE B NOT LIKE2 :X ESCAPE '!'", "LIKEC, LIKE2 and LIKE4", "8.1.7", "9.0"),
+        ("DELETE FROM T WHERE A = 1 AND B LIKE4 :X", "LIKEC, LIKE2 and LIKE4", "8.1.7", "9.0"),
+        ("SELECT A INTO :X FROM T WHERE :X MEMBER OF B", "MEMBER OF and SUBMULTISET OF", "9.2", "10.1"),
+        ("SELECT A INTO :X FROM T WHERE B NOT SUBMULTISET C", "MEMBER OF and SUBMULTISET OF", "9.2", "10.1"),
+        ("SELECT A INTO :X FROM T WHERE B IS NOT A SET", "IS A SET and IS EMPTY", "9.2", "10.1"),
+        ("SELECT A INTO :X FROM T WHERE B IS EMPTY", "IS A SET and IS EMPTY", "9.2", "10.1"),
+        ("SELECT A INTO :X FROM T WHERE B IS NAN", "IS NAN and IS INFINITE", "9.2", "10.1"),
+        ("SELECT A INTO :X FROM T WHERE B IS NOT INFINITE", "IS NAN and IS INFINITE", "9.2", "10.1"),
+        ("SELECT A INTO :X FROM T WHERE (A, B) IN (VALUES (1, 2), (3, 4))", "IN with VALUES", "21", "23"),
+        ("SELECT A INTO :X FROM T WHERE B COLLATE BINARY_CI LIKE :X", "the COLLATE operator", "12.1", "12.2"),
+        ("DECLARE C CURSOR FOR SELECT A FROM T ORDER BY A COLLATE BINARY_CI", "the COLLATE operator", "12.1", "12.2"),
         // The functions with clauses of their own in chapter 7 of the SQL Language Reference 26
         // (2026-12-19), each before the first release whose SQL Reference has it with them.
         ("SELECT TRANSLATE(A USING NCHAR_CS) INTO :X FROM T", "TRANSLATE ... USING", "1.8", "8.0.5"),
@@ -8225,6 +8312,9 @@ fn oracle_sql_of_pro_cobol() {
         ("11.2", "DECLARE C CURSOR FOR SELECT A FROM T START WITH B IS NULL CONNECT BY NOCYCLE PRIOR A = B"),
         ("11.2", "DELETE FROM T WHERE CURRENT OF C"),
         // The same functions with only expressions, which a function of the user can be.
+        // The words of the conditions and of COLLATE as names, and LIKE, which each release has.
+        ("8.0.5", "SELECT LIKEC, LIKE2, MEMBER, SUBMULTISET, NAN, T.COLLATE INTO :X, :X, :X, :X, :X, :X FROM T WHERE LIKE4 = MEMBER AND SUBMULTISET LIKE :X"),
+        ("8.0.5", "SELECT A COLLATE INTO :X FROM T WHERE EMPTY IN (1, LIKEC) AND A LIKE LIKEC"),
         ("8.1.7", "SELECT EXTRACT(A, '/a') + TRANSLATE(A, 'a', 'b') + CHR(65) INTO :X FROM T"),
         ("9.0", "SELECT XMLELEMENT(A, B) INTO :X FROM T"),
         ("10.2", "SELECT COLLECT(A) INTO :X FROM T"),

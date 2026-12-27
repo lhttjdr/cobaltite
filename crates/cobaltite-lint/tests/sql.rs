@@ -64,7 +64,8 @@ impl Fake {
 }
 
 impl Schema for Fake {
-    fn columns(&mut self, table: &str) -> Result<Vec<DbColumn>, String> {
+    fn columns(&mut self, owner: Option<&str>, table: &str) -> Result<Vec<DbColumn>, String> {
+        let table = &owner.map_or(table.to_string(), |o| format!("{o}.{table}"));
         self.asked.push(table.to_string());
         if let Some(e) = &self.fail {
             return Err(e.clone());
@@ -126,6 +127,43 @@ fn host_length_of_a_query_with_with() {
     assert_eq!(cursor("WITH Q AS (SELECT CODE FROM EMP) SELECT CODE FROM Q"), (vec![], vec![]));
     assert_eq!(found("    EXEC SQL WITH Q AS (SELECT CODE FROM EMP) SELECT CODE INTO :A FROM Q END-EXEC."), (vec![], vec![]));
     assert_eq!(cursor("SELECT CODE FROM Q"), (vec![8], vec!["Q".to_string()]));
+}
+
+/// `lint.sql.host-length` and the table which a column is of: `SCOTT.EMP` is EMP of the schema SCOTT; a table of a database link
+/// is not in this database; the measures of MATCH_RECOGNIZE, the columns of PIVOT and UNPIVOT, those of HIERARCHIES and the names after an
+/// alias are no columns of the table (table_reference::= and query_table_expression::= of SELECT, SQL Language Reference 26,
+/// chapter 19); an alias hides the name of its table; a subquery in ON has its own tables.
+#[test]
+fn host_length_and_the_table_of_a_column() {
+    let long: &[(&str, &str, u64, u64)] = &[("NAME", "VARCHAR2", 20, 20), ("DEPTNO", "NUMBER", 22, 22)];
+    let short: &[(&str, &str, u64, u64)] = &[("NAME", "VARCHAR2", 5, 5)];
+    let found = |query: &str| {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X(10).\nPROCEDURE DIVISION.\n    EXEC SQL {query} END-EXEC.\n    STOP RUN.\n");
+        let mut schema = Fake::new(&[("EMP", long), ("SCOTT.EMP", long), ("SCOTT.BONUS", short), ("BONUS", long), ("SCOTT", long), ("DEPT", short)]);
+        let found = lint_schema(&source, &[], &[], &mut schema).unwrap().into_iter().filter(|f| f.1 == HOST_LENGTH).count();
+        (found, schema.asked.join(" "))
+    };
+    let is = |query: &str, count: usize, asked: &str| assert_eq!(found(query), (count, asked.to_string()), "{query}");
+    is("SELECT NAME INTO :A FROM SCOTT.EMP", 1, "SCOTT.EMP");
+    is("SELECT E.NAME INTO :A FROM SCOTT.EMP E", 1, "SCOTT.EMP");
+    is("SELECT EMP.NAME INTO :A FROM SCOTT.EMP", 1, "SCOTT.EMP");
+    is("SELECT NAME INTO :A FROM SCOTT.BONUS", 0, "SCOTT.BONUS");
+    // [schema.]table.column ("Simple Expressions", page 3 of chapter 5); an attribute of an object is no column of a table.
+    is("SELECT SCOTT.EMP.NAME INTO :A FROM SCOTT.EMP", 1, "SCOTT.EMP");
+    is("SELECT SCOTT.EMP.NAME INTO :A FROM SCOTT.EMP, EMP E", 1, "SCOTT.EMP");
+    is("SELECT HR.EMP.NAME INTO :A FROM SCOTT.EMP, HR.EMP", 0, "HR.EMP");
+    is("SELECT E.EMP.NAME INTO :A FROM DEPT E, EMP", 0, "");
+    is("SELECT NAME INTO :A FROM BONUS", 1, "BONUS");
+    is("SELECT NAME INTO :A FROM EMP@FAR", 0, "");
+    is("SELECT NAME INTO :A FROM SCOTT.EMP@FAR", 0, "");
+    is("SELECT NAME INTO :A FROM EMP MATCH_RECOGNIZE (ORDER BY DEPTNO MEASURES MAX(B.DEPTNO) AS NAME PATTERN (B) DEFINE B AS B.DEPTNO > 1)", 0, "");
+    is("SELECT P.NAME INTO :A FROM EMP PIVOT (MAX(DEPTNO) FOR DEPTNO IN (10 AS NAME)) P", 0, "");
+    is("SELECT U.NAME INTO :A FROM EMP UNPIVOT (NAME FOR N IN (DEPTNO)) U", 0, "");
+    is("SELECT H.NAME INTO :A FROM EMP HIERARCHIES (NAME_HIER) H", 0, "");
+    is("SELECT V.NAME INTO :A FROM EMP V (NAME, N)", 0, "");
+    is("SELECT EMP.NAME INTO :A FROM EMP E, DEPT EMP", 0, "DEPT");
+    is("SELECT NAME INTO :A FROM DEPT D JOIN DUAL X ON D.NAME IN (SELECT NAME FROM EMP)", 0, "DEPT DUAL");
+    is("SELECT E.NAME INTO :A FROM (EMP E JOIN DEPT D ON E.NAME = D.NAME)", 1, "EMP");
 }
 
 /// `lint.sql.no-where`: Oracle changes the rows of an inline view; a WHERE inside the view of

@@ -119,8 +119,7 @@
 **`lint.sql.host-length` のデータベース：** `SELECT ... INTO` とカーソルの `FETCH INTO` で、選択リストがすべて
 単純な列参照のとき、選択リストの列と順に文字型ホスト変数（`PIC X`、`A`、英数字編集型：`PICTURE` の文字桁数）を
 比べます。`VARCHAR2` または `CHAR` の列で、`CHAR_LENGTH` がホスト変数の文字数より大きいものだけを調べます。
-`NUMBER` の列と数値型ホスト変数はまだ調べません。長さは `ALL_TAB_COLUMNS`（接続ユーザーのスキーマの表の
-`CHAR_LENGTH` と `DATA_LENGTH`）から取るので、このルールにはデータベースが必要です：
+`NUMBER` の列と数値型ホスト変数はまだ調べません。長さは `ALL_TAB_COLUMNS` の `CHAR_LENGTH` と `DATA_LENGTH` から取るので、このルールにはデータベースが必要です。表は `SCOTT.EMP` のようにプログラムが書いたスキーマのもの、書いていなければ接続ユーザーのスキーマのものです。`FROM` や `WITH` の問い合わせの列、データベース・リンク（`@`）の表の列、`PIVOT`、`UNPIVOT`、`MATCH_RECOGNIZE`、`HIERARCHIES` または列名のリストが付いた表の列は調べません：
 
 - `cobaltite lint --sql oracle --input <desc.toml>`：記述ファイルの `[database]` に `connect` があること。
   `--input` がない、`connect` がない、ルールが `off` のときは何もせず、接続もしません。`--project` で

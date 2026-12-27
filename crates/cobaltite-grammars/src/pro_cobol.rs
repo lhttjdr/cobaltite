@@ -975,6 +975,9 @@ pub fn objections(tree: &Rc<Tree>, version: &str, options: Options) -> Vec<(Toke
         if in_sql && !in_plsql && node.is_node_named("tableFunction") && !is_applied(&node) {
             out.extend(node.start_token().and_then(|t| of_form(&forms::TABLE_FUNCTION, version, options).map(|say| (t, say))));
         }
+        if in_sql && !in_plsql {
+            out.extend(forms::of_condition(&node).and_then(|(t, form)| of_form(form, version, options).map(|say| (t, say))));
+        }
         if let Some(alias) = node.child_named("correlationName").filter(|_| in_sql && !in_plsql && node.is_node_named("insertStatement")) {
             out.extend(alias.start_token().and_then(|t| of_form(&forms::INSERT_ALIAS, version, options).map(|say| (t, say))));
         }
@@ -1014,8 +1017,10 @@ pub fn objections(tree: &Rc<Tree>, version: &str, options: Options) -> Vec<(Toke
             }
             let delimited = node.children().iter().any(|c| c.is_node_named("delimitedIdentifier"));
             let word = name.to_uppercase();
+            // NULL as a value ("Nulls", chapter 2 of the SQL Language Reference 19), which the grammar takes for a column.
+            let is_null = word == "NULL" && node.parent().is_some_and(|p| p.is_node_named("columnReference") && !p.has_child("tableQualifier"));
             // With SQLCHECK=NONE of 1.8 and 8.0.5 the precompiler checks no syntax (7-35 of the guide 8.0.5).
-            if in_place && !in_plsql && !delimited && sqlcheck_now != SqlCheck::None && reserved.contains(&word.as_str())
+            if in_place && !in_plsql && !delimited && !is_null && sqlcheck_now != SqlCheck::None && reserved.contains(&word.as_str())
                 && !node.start_token().is_some_and(|t| literal_words.iter().any(|w| Rc::ptr_eq(w, &t))) {
                 if let Some(token) = node.start_token() {
                     let say = format!(

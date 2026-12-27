@@ -96,9 +96,10 @@ pub struct DbColumn {
 }
 
 /// What the rules which need the database ask it (docs/using/lint.md, lint.sql.host-length): the columns of a
-/// table, in the order of the table. A rule gets one only when a database is there.
+/// table, in the order of the table: of the schema `owner`, or without it of that of the user of the connection.
+/// A rule gets one only when a database is there.
 pub trait Schema {
-    fn columns(&mut self, table: &str) -> Result<Vec<DbColumn>, String>;
+    fn columns(&mut self, owner: Option<&str>, table: &str) -> Result<Vec<DbColumn>, String>;
 }
 
 /// An option of a rule: its name, what it is for, its default, and for a number the least it can be.

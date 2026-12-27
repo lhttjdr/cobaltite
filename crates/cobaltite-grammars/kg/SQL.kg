@@ -3489,9 +3489,9 @@ hiding def conjunction =
   where private def and =  %notnested AND  end
 
   # A BETWEEN owns the AND between its bounds, which the conjunct limit would otherwise
-  # treat as a conjunction split.
+  # treat as a conjunction split. It is tried only where there is one, as its first operand can be long.
   where hiding def conjunct =
-      ( betweenPredicate [ (unknown: _*) %upto { (and | eof) } ]
+      ( (%at ( --> ( %notnested BETWEEN ) )) [NOT] betweenPredicate [ (unknown: _*) %upto { (and | eof) } ]
       | negation %upto { (and | eof) }
       )
   end
@@ -3512,58 +3512,94 @@ hiding def term =
           ( searchCondition %upto { %notnested ')' } )
       ) 
       ')'
-      # A closing parenthesis followed by a comparison operator or a BETWEEN means
-      # the group was an operand - (A + B + C) > 0, (SUM...) NOT BETWEEN X AND Y. So does IS DISTINCT.
-      (%not ( comparisonOp | [NOT] BETWEEN | IS [NOT] DISTINCT ))
+      # A closing parenthesis followed by an operator or by what makes a condition of an expression means
+      # the group was an operand - (A + B + C) > 0, (A + B) * 2 > 0, (SUM...) NOT BETWEEN X AND Y, (A || B) IS NULL.
+      (%not afterOperand)
 
     | jsonExists
-    | isJson
     | jsonEqual
     | jsonTextcontains
     | existsPredicate
-    | inPredicate
-    | nullPredicate
-    | floatingPointCondition
-    | distinctPredicate
-    | likePredicate
+    # The operand of each is an expression, which is read again by each of them: they are tried only
+    # where their word is.
+    | (%at ( --> ( %notnested IS ) )) isCondition
+    | (%at ( --> ( %notnested IN ) )) inPredicate
+    | (%at ( --> ( %notnested likeOperator ) )) likePredicate
+    | (%at ( --> ( %notnested ( 'MEMBER' | 'SUBMULTISET' ) ) )) multisetCondition
     | comparison
     # Oracle: a BOOLEAN column or literal alone, as in WHERE C1 AND NOT C2 ("Boolean Data Type", pages
     # 35 to 37 of chapter 2 of the SQL Language Reference 23ai).
     | booleanCondition
+    | likeOfUnread
     | unknown: _*
     )
 
   where def booleanCondition =  comparand (%at eof)  end
+
+  where private def afterOperand =
+      ( comparisonOp | arithmeticOperator | collation | IS
+      | [NOT] ( BETWEEN | IN | likeOperator | 'MEMBER' | 'SUBMULTISET' )
+      )
+  end
+
+  where hiding def isCondition =
+      ( isJson
+      | nullPredicate
+      | floatingPointCondition
+      | distinctPredicate
+      | isOfTypeCondition
+      | collectionCondition
+      | booleanTest
+      | modelCondition
+      )
+  end
 end
+
+# Oracle: IS ANY of a dimension column and IS PRESENT of a cell, in the MODEL clause (is_any_condition::= and
+# is_present_condition::=, pages 10 and 11 of chapter 6 of the SQL Language Reference 26).
+def modelCondition =
+    ( cellReference IS 'PRESENT' | identifier IS ANY )
+end
+
+# Oracle: LIKEC, LIKE2 and LIKE4 too (like_condition::=, page 15 of chapter 6 of the SQL Language Reference 26).
+private def likeOperator =  ( LIKE | 'LIKEC' | 'LIKE2' | 'LIKE4' )  end
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # LIKE predicate (top down)
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 def likePredicate =
-    rowValuePredicand
-    [NOT] LIKE pattern
-    [escape]
-    
+    rowValuePredicand likeTail
+
+  # Expressions, all three (char1, char2 and esc_char of like_condition::= of Oracle). After the first one there can be text
+  # which is not read, as AT TIME ZONE 'UTC' or ->> 'name' of PostgreSQL, but no operator of a comparison: the LIKE of
+  # A = CASE WHEN B LIKE :X THEN 1 END is not of this condition. Words are taken whole, as names can have LIKE in them.
   where def rowValuePredicand =
-      ( comparand [unknown: _*]
-      | unknown: _*
-      ) %upto { [NOT] LIKE }
+      extendedValueExpression
+      [ unknown: ( ( (%not ( %notnested ( [NOT] likeOperator | comparisonOp ) )) ( arrow | word | _ ) )+ ) ]
   end
 
+  where private def arrow =  ( '-' | '#' ) ++ '>' [ ++ '>' ]  end
+end
+
+# LIKE after what is not read as an expression. It comes after the other conditions, as it looks for the word only, which is
+# also in names: REGEXP_LIKE (A, :X), COL_LIKE = :X.
+hiding def likeOfUnread =
+    likePredicate: ( ( rowValuePredicand: ( ( unknown: _* ) %upto { %notnested ( [NOT] likeOperator ) } ) ) likeTail )
+end
+
+hiding def likeTail =
+    [NOT] likeOperator pattern
+    [escape]
+
   where def pattern =
-      ( stringLiteral
-      | hostParameterSpecification
-      | '(' ( stringLiteral | hostParameterSpecification ) ')'
-      | extendedValueExpression
+      ( extendedValueExpression [unknown: _*]
       | unknown: _*
-      ) %before { (ESCAPE | eof) }
-      
-      [--> (ESCAPE | eof)]
+      ) %upto { ( %notnested ESCAPE | eof ) }
   end
   
   where def escape =
-      ESCAPE (stringLiteral | hostParameterSpecification | unknown: _*)
+      ESCAPE ( extendedValueExpression [unknown: _*] | unknown: _* )
   end
 end
 
@@ -3589,27 +3625,78 @@ end
 # The argument is a subquery, a value list, or a host variable; anything
 # else (and any structural mismatch) falls back to plain water, which
 # absorbs the rest of the term but never fails.
+#
+# Oracle: an expression, or some in parentheses, against a list of the same (in_condition::= and
+# expression_list::=, page 39 of chapter 6 of the SQL Language Reference 26).
 def inPredicate =
-    comparand [NOT] IN
+    ( extendedValueExpression | rowValue ) [NOT] IN
     ( subquery
+    | valuesTable [ [AS] valuesAlias ]
     | inValueList
     | hostParameterSpecification
     | unknown: _+
     )
 
+  # t_alias (c_alias, ...) of values_clause::= on the same page.
+  where def valuesAlias =  identifier '(' identifier (',' identifier)* ')'  end
+
   where def inValueList =
-      '(' comparand (',' comparand)* ')'
+      '(' ( extendedValueExpression | rowValue ) (',' ( extendedValueExpression | rowValue ))* ')'
   end
 end
 
+# (A, B) IN ((1, :X), (2, :Y)), (A, B) > (:X, :Y), (A, B) IS DISTINCT FROM (:X, :Y)
+def rowValue =
+    '(' extendedValueExpression (',' extendedValueExpression)+ ')'
+end
+
+# Oracle: of an expression (null_condition::=, page 21 of chapter 6 of the SQL Language Reference 26).
 def nullPredicate =
-    comparand IS [NOT] NULL
+    extendedValueExpression IS [NOT] NULL
 end
 
 # Oracle: IS [NOT] NAN and IS [NOT] INFINITE of a BINARY_FLOAT or BINARY_DOUBLE ("Floating-Point
 # Conditions" of chapter 6 of the SQL Language Reference 23).
 def floatingPointCondition =
-    comparand IS [NOT] ( 'NAN' | 'INFINITE' )
+    extendedValueExpression IS [NOT] ( 'NAN' | 'INFINITE' )
+end
+
+# Oracle: IS [NOT] OF [TYPE] ([ONLY] type, ...) of an object (is_of_type_condition::=, page 41 of chapter 6 of the
+# SQL Language Reference 26).
+def isOfTypeCondition =
+    extendedValueExpression IS [NOT] OF [ 'TYPE' ] '(' ofType (',' ofType)* ')'
+
+  where def ofType =  [ ONLY ] identifier [ '.' identifier ]  end
+end
+
+# Oracle: IS [NOT] A SET and IS [NOT] EMPTY of a nested table (is_a_set_condition::= and is_empty_condition::=, pages 12
+# and 13 of chapter 6 of the SQL Language Reference 26).
+def collectionCondition =
+    extendedValueExpression IS [NOT] ( 'A' SET | 'EMPTY' )
+end
+
+# Oracle: expr [NOT] MEMBER [OF] nested_table and nested_table1 [NOT] SUBMULTISET [OF] nested_table2
+# (member_condition::= and submultiset_condition::=, pages 13 and 15 of the same chapter).
+def multisetCondition =
+    extendedValueExpression [NOT] ( 'MEMBER' | 'SUBMULTISET' ) [ OF ] extendedValueExpression
+end
+
+# Oracle: IS [NOT] TRUE, FALSE or NULL of a condition or a BOOLEAN expression (boolean_test_condition::=, page 43 of
+# chapter 5 of the SQL Language Reference 26).
+def booleanTest =
+    ( extendedValueExpression | testedCondition ) IS [NOT] ( TRUE | FALSE | NULL )
+
+  where def testedCondition =
+      '('
+      ( %balancing
+            <{ '(' } { ')' }>
+            <{ '[' } { ']' }>
+            <{ '{' } { '}' }>
+            <{ leftBracketTrigraph } { rightBracketTrigraph }>
+          ( searchCondition %upto { %notnested ')' } )
+      )
+      ')'
+  end
 end
 
 # Db2: DISTINCT predicate, of expressions or of rows (page 309 of the Db2 12 for z/OS SQL Reference,
@@ -3623,15 +3710,10 @@ def distinctPredicate =
     | extendedValueExpression [unknown: _+]
     | unknown: _+
     )
-
-  # (A, B) IS DISTINCT FROM (:X, :Y)
-  where def rowValue =
-      '(' extendedValueExpression (',' extendedValueExpression)+ ')'
-  end
 end
 
 def betweenPredicate =
-    ( comparand | parenthesizedExpression )
+    extendedValueExpression
     [NOT] BETWEEN extendedValueExpression
     AND extendedValueExpression
 end
@@ -3666,20 +3748,22 @@ def comparison =
     # parenthesised search condition before a comparison is ever tried.
     ( subquery [unknown: _+]
     | rowValue
+    | rowValueList
     | extendedValueExpression [unknown: _+]
     | unknown: _+
     )
 
-  # (A, B) > (:X, :Y)
-  where def rowValue =
-      '(' extendedValueExpression (',' extendedValueExpression)+ ')'
+  # (A, B) = ANY ((:X, 1), (:Y, 2)): group_comparison_condition::= of Oracle (page 7 of chapter 6 of the SQL Language
+  # Reference 26).
+  where def rowValueList =
+      '(' rowValue (',' rowValue)* ')'
   end
 end
 
 # A sort key of ORDER BY: an expression, optionally with a direction and NULLS FIRST | LAST ("order_by_clause::=,
 # page 53 of chapter 19 of the SQL Language Reference 23ai").
 def sortKey =
-    ( caseExpression | extendedValueExpression )
+    extendedValueExpression
     [ ascending: ASC | descending: DESC ]
     [ nulls: NULLS ( FIRST | LAST ) ]
 end
@@ -3733,8 +3817,15 @@ end
 # Stops at the first thing it does not recognise, then falls to uniknown water.
 hiding def valueExpression =
     # [Fujitsu] A sign before each term (value expression, p. 449 of NetCOBOL V12.2).
-    [sign] comparand
-    ( arithmeticOperator [sign] ( interval | duration | comparand ) )*
+    [sign] comparand [collation]
+    ( arithmeticOperator [sign] ( interval | duration | comparand ) [collation] )*
+end
+
+# The collation of what is before it: a postfix operator, evaluated after the signs and PRIOR ("COLLATE Operator", pages 4 and 5
+# of chapter 4 of the SQL Language Reference 26; "COLLATE" of Transact-SQL; "Collation Expressions" of PostgreSQL, whose
+# collation can have a schema). The word is not reserved in Oracle: it can be the alias of a column, before FROM or INTO.
+def collation =
+    'COLLATE' (%not ( FROM | INTO | 'BULK' 'COLLECT' )) identifier [ '.' identifier ]
 end
 
 # PostgreSQL: INTERVAL '1 day'. Oracle: INTERVAL '2-3' YEAR TO MONTH, INTERVAL '4 05:06' DAY TO MINUTE,
@@ -4279,7 +4370,7 @@ end
 # [ WITH | WITHOUT UNIQUE KEYS ]. From 23, a modifier (ARRAY, OBJECT, SCALAR, VALUE) or the arguments
 # in parentheses, which may be VALIDATE [ CAST ] [ USING ] schema.
 def isJson =
-    comparand isJsonTail
+    extendedValueExpression isJsonTail
 end
 
 def isJsonTail =
@@ -4391,10 +4482,10 @@ end
 hiding def extendedValueExpression =
     # [Fujitsu] A sign before each term (value expression, p. 449 of NetCOBOL V12.2).
     [sign] ( caseExpression | aggregateFunction [aggregateSuffix] | comparand
-    | parenthesizedExpression )
+    | parenthesizedExpression ) [collation]
     ( arithmeticOperator
       [sign] ( interval | duration | caseExpression | aggregateFunction [aggregateSuffix] | comparand
-      | parenthesizedExpression )
+      | parenthesizedExpression ) [collation]
     )*
 end
 
@@ -5009,14 +5100,22 @@ def subquery =
   where private def notSubqueryHead =  (%not ( SELECT | WITH ))  end
 end
 
+# With the schema of the table ([schema.]table.column: simple_expression::=, page 3 of chapter 5 of the SQL Language
+# Reference 26), and with SQL Server its database too. A name of so many parts can also be an attribute of a column of an
+# object type, alias.column.attribute (object_access_expression::= of the same chapter): which it is depends on the tables
+# of the statement, so this is for the code which reads the tree.
 def columnReference =
-    ( tableQualifier . identifier
+    ( catalogQualifier . schemaQualifier . tableQualifier . identifier
+    |                    schemaQualifier . tableQualifier . identifier
+    |                                      tableQualifier . identifier
     | identifier (%not '.')
     )
     [ outerJoinMark ]
     (%not '(')
 
-  where def tableQualifier =  identifier  end
+  where def catalogQualifier =  identifier  end
+  where def schemaQualifier  =  identifier  end
+  where def tableQualifier   =  identifier  end
 
   # Oracle: the (+) of an outer join, as WHERE T.K = U.K (+) (joins of the SQL Language Reference 23ai).
   where def outerJoinMark =  '(' '+' ')'  end

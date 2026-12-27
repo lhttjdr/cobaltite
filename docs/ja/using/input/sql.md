@@ -126,7 +126,7 @@ SQL の中で Pro\*COBOL が名前として受け付けないのは PL/SQL の�
 - "When SQLCHECK=SYNTAX ... No semantic checking is done. DECLARE TABLE statements are ignored and PL/SQL blocks are not allowed"（Programmer's Guide 19c、14.7.54、GUID-314BF652。10.2、14-28。8.0.5、7-35、NONE も同じ。Precompilers 1.8 Programmer's Guide 第 6 章）。"You must specify SQLCHECK=SEMANTICS when precompiling a program with an embedded PL/SQL block"（6.1.4、GUID-10E4FE55）。CALL はブロックではないので報告しません。
 - SEMANTICS では、SELECT、INSERT、UPDATE、DELETE、DECLARE CURSOR の問合せ（14.7.54 が挙げる文）の表は、USERID がなければ DECLARE TABLE が必要です："every table referenced in a data manipulation statement or PL/SQL block must be defined in a DECLARE TABLE statement"（D.3.1.2、GUID-5667B44F）。
 - USERID があると Pro*COBOL はほかの表をデータ・ディクショナリから読みますが、厳格モードは読みません。ただし "A DECLARE TABLE definition overrides a data dictionary definition" なので、宣言した表の列は検査します（D.3、GUID-A93A8256）。
-- 列がその表の DECLARE TABLE にないと報告します。表名か別名で修飾した列、または文のすべての表が列とともに宣言されているときの修飾なしの列です。
+- 列がその表の DECLARE TABLE にないと報告します。表名か別名で修飾した列、または文のすべての表が列とともに宣言されているときの修飾なしの列です。列の前の名前は、その列を囲む問合せのうち、FROM にその名前を持つ最も内側のものの表を指します。副問合せは同じ別名をもう一度使えるからです。INSERT の問合せからは、その INSERT が変更する表は見えません。三つの部分からなる名前は `schema.table.column` か、オブジェクト型の `alias.column.attribute` で（SQL Language Reference 19 の第 5 章）、どちらかは文の表で決まります。
 - プログラム中（EXEC ORACLE OPTION）で下げた SQLCHECK は、その位置から有効です。
 - テスト `sqlcheck_semantics_of_pro_cobol`。
 
@@ -136,7 +136,7 @@ SQL の中で Pro\*COBOL が名前として受け付けないのは PL/SQL の�
 - PL/SQL ブロックの中の名前。ブロック自身の名前かもしれません。MERGE とほかの文は 14.7.54 にありません。
 - データ・ディクショナリの表、共通表式、導出表、JSON_TABLE と並ぶときの修飾なしの列。厳格モードはその列を知りません。
 - `PIVOT`、`UNPIVOT`、`MATCH_RECOGNIZE`、`HIERARCHIES`、列名の並びのいずれかが付いた表の列。別名で修飾した列も含みます。別名は結果を指し、結果には独自の列があります。
-- SQL Language Reference 19 第 3 章の擬似列と引数のない関数（CURRENT_DATE、SYSTIMESTAMP など）、選択リストの別名。
+- SQL Language Reference 19 第 3 章の擬似列と引数のない関数（CURRENT_DATE、SYSTIMESTAMP など）、NULL、選択リストの別名。
 - 14.7.54 と 6.1.4 は PL/SQL ブロックに USERID も求めますが、D.3.1.2 は接続せずに検査できるとし、"as long as your program does not call any stored procedures or functions from an anonymous PL/SQL block" と書きます。厳格モードはそのような呼出しとブロック自身のサブプログラムを区別できないので、USERID は求めません。
 
 プログラム中の MAXLITERAL は最初の EXEC SQL 文より前で 1 回だけ有効です："Otherwise, Pro*COBOL issues a warning message, ignores the extra or misplaced EXEC ORACLE statement"（14.7.31、GUID-EF5CB1FC）。厳格モードはそのような文を報告します。実行には影響しません。
@@ -671,6 +671,17 @@ Oracle8 SQL Reference 8.0 がすでに持っているか、独自の構文を持
 - 文法にまだないため未対応：`GRAPH_TABLE`（独自のパターン言語）、`ANALYTIC VIEW (...)`、問合せの中の外部表（`EXTERNAL`。構文図に式がない）、`WITH` の中の `FUNCTION` と `PROCEDURE`。このようなテキストの中にホスト変数があると、プログラムは拒否されます（"not understood"）。なければ、テキストはそのままデータベースへ送られます。
 - テスト：`tables_of_from_with_host_variables`、`tables_of_from_with_host_variables_with_the_database`、`names_of_tables_in_from`、`common_sql_of_oracle_is_understood`、`columns_of_queries_as_sources`、`the_pattern_of_match_recognize_in_java`、`question_marks_of_dynamic_sql_which_are_no_placeholders`。
 
+## ホスト変数のある条件
+
+条件のオペランドは式で、どの式にも `:A || 'X' IS NOT NULL` のようにホスト変数を書けます。`run` も Java も、文をプログラムのとおりにデータベースへ送ります。構文は SQL Language Reference 26 の第 6 章のものです。
+
+- 一つの式の検査：`IS [NOT] NULL`（21 ページ）、`NAN` と `INFINITE`（8 ページ）、`JSON`（24 ページ）、`OF [TYPE] (...)`（41 ページ）、`A SET` と `EMPTY`（12、13 ページ）、`TRUE` と `FALSE`（括弧の中の条件にも使えます。第 5 章の 43 ページ）。`MODEL` の中では `IS PRESENT` と `IS ANY`（10、11 ページ）も使えます。
+- ほかの式とともに使うもの：比較（並びの比較と `ANY`、`SOME`、`ALL` も。5 から 7 ページ）、`BETWEEN`（37 ページ）、`LIKE`、`LIKEC`、`LIKE2`、`LIKE4` と `ESCAPE`（15 ページ）、`IN` と並び、並びの並び、問合せ、`VALUES`（39 ページ。Oracle Database Free 23.26.4 が `VALUES` を受け付けるのは左が並びのときだけで、それ以外は ORA-63813）、`MEMBER` と `SUBMULTISET`（13、15 ページ）。
+- どの式の中でも：照合の名前を付けた `COLLATE`（`:A COLLATE BINARY_CI LIKE ENAME` など。"COLLATE Operator"、第 4 章の 4、5 ページ）と、表のスキーマを付けた名前 `SCOTT.EMP.ENAME`（第 5 章の 3 ページ）。SQL Server ではデータベースの名前も付けられます。
+- `LIKE` の前にある文法にないテキスト（`AT TIME ZONE 'UTC'` など）は、その中にホスト変数がなければ受け付けます。
+- 構文図にない書き方は、その中にホスト変数があれば拒否します（"not understood"）。なければテキストをそのままデータベースへ送ります。
+- テスト：`conditions_of_expressions_are_understood`、`collations_and_names_with_a_schema_are_understood`、`like_after_text_which_is_not_read`、`conditions_of_expressions_with_host_variables`、`conditions_of_expressions_with_host_variables_with_the_database`。
+
 ## Pro*COBOL における Oracle 独自の SQL
 
 同じ文の中の Oracle 独自の SQL の形も同じように報告します。その形を最初に持つリリースより前で、その SQL Reference の「What's New」（11.2 まで）か「Changes in This Release」（12.1 から）と文の構文図によります（テスト `oracle_sql_of_pro_cobol` と `versions_of_pro_cobol`。ページは `crates/cobaltite-grammars/src/pro_cobol/forms.rs` と `pro_cobol.rs` にあります）。SQL Reference 8.0 から 26（`reference/oracle`）を語ごとに比べました：
@@ -691,6 +702,10 @@ Oracle8 SQL Reference 8.0 がすでに持っているか、独自の構文を持
 | `PARTITION FOR`、`SUBPARTITION FOR` | 11.1（17-26） |
 | `AS OF` と `VERSIONS` の中の `PERIOD FOR` | 12.1（19-7） |
 | `FROM` の中の `TABLE` のない表関数 | 18（PL/SQL Language Reference 18 の 12-56） |
+| `LIKEC`、`LIKE2`、`LIKE4` | 9.0（`like_condition::=`、5-12） |
+| `MEMBER OF`、`SUBMULTISET OF`、`IS A SET`、`IS EMPTY`、`IS NAN`、`IS INFINITE` | 10.1（p. xxxix、6-26、6-29、6-17、6-19、6-9） |
+| 演算子 `COLLATE` | 12.2（4-3） |
+| `VALUES` を持つ `IN` | 23（`in_condition::=`、6 章 39 ページ） |
 | `FROM` の表としての `VALUES` | 23（19 章 48 ページ） |
 | `QUALIFY` | 26 |
 | `JOIN TO ONE` | 26（第 19 章 47 ページ） |

@@ -2267,6 +2267,26 @@ public class GivenValues {
             }
             System.out.println(ends);
         }
+        for (String t : new String[] {
+            "BEGIN SELECT ANY_VALUE(:A), MY_F(:B, S.G(:C)) INTO :D FROM TABLE(H(:E)); END;",
+            "BEGIN MERGE INTO T USING (SELECT F(:A) C FROM U) S ON (T.K = S.C) WHEN MATCHED THEN UPDATE SET V = G(:B); P(:C); END;",
+            "BEGIN SELECT 1 INTO N FROM T JOIN U USING (C) WHERE F(:A) = 1; DELETE FROM T WHERE K = F(:B); UPDATE T SET A = F(:C); INSERT INTO T VALUES (F(:D)); END;",
+            "BEGIN FOR R IN (SELECT F(:A) C FROM T) LOOP P(:B); END LOOP; OPEN C FOR WITH Q AS (SELECT F(:C) C FROM T) SELECT C FROM Q; P(:D); END;",
+            "BEGIN P(CURSOR(SELECT F(:A), :B FROM T), :C); UPDATE T SET A = F(:D) RETURNING G(A) INTO :E; END;",
+            "BEGIN ANY_VALUE(:A); USING(:B); DELETE(:C); MERGE(:D); X := USING(:E); IF USING(:F) THEN USING(:G); END IF; END;",
+            "BEGIN T.DELETE(:A); \"S\".SELECT(:B); IF DELETE THEN P(:C); END IF; FETCH MERGE INTO X; END;",
+            "BEGIN EXECUTE IMMEDIATE 'X' USING (:A), OUT :B; OPEN C FOR S USING (:C); EXECUTE IMMEDIATE :D USING (:E); EXECUTE IMMEDIATE F(:F) USING (:G), G(:H); END;",
+            "BEGIN OPEN C FOR USING(:A); EXECUTE IMMEDIATE USING(:B) USING (:C); FETCH C BULK COLLECT INTO T LIMIT USING(:D); IF X LIKE Y ESCAPE USING(:E) THEN NULL; END IF; FOR I IN REVERSE USING(:F) .. 9 LOOP NULL; END LOOP; END;",
+            "DECLARE N NUMBER DEFAULT (:A); BEGIN IF N BETWEEN (:B) AND (:C) OR N LIKE (:D) THEN NULL; END IF; END;",
+            "BEGIN INSERT INTO T VALUES (ARR(F(:A)), ARR(:B), A(1)(F(:C)), :V(F(:D))); END;",
+            "BEGIN INSERT INTO T (SELECT F(:A) FROM U UNION (SELECT F(:B) FROM U)); END;",
+            "DECLARE T TIMESTAMP WITH TIME ZONE := F(:A); BEGIN NULL; END;",
+            "DECLARE FUNCTION G RETURN TIMESTAMP WITH LOCAL TIME ZONE IS BEGIN P(:B); RETURN NULL; END; BEGIN NULL; END;",
+            "BEGIN IF X IS JSON WITH UNIQUE KEYS THEN P(:A); END IF; EXECUTE IMMEDIATE MERGE INTO X USING F(:B); X := TRIM(DELETE FROM F(:C)); END;",
+        }) {
+            System.out.println("called " + java.util.Arrays.toString(CobolDatabase.givenValues(t)));
+        }
+        System.out.println("only given " + CobolDatabase.onlyGiven("BEGIN SELECT A INTO :V(2) FROM T WHERE F(:V(1)) = 1; END;", "V"));
     }
 
     static CobolDatabase.Argument argument(String t) {
@@ -2408,6 +2428,24 @@ fn binds_a_block_may_give_values_in_java_guid_edb24807() {
             "AL32UTF8 true true true true false false false false false",
             "JA16SJIS true true true true false false false false false false",
             "JA16EUC false",
+            // What SQL calls has no OUT parameter (ORA-06572, Database Error Messages 19); names of the block; the clause USING and words
+            // before a parenthesis.
+            "called [false, false, true, true, false]",
+            "called [false, false, true]",
+            "called [false, false, false, false]",
+            "called [false, true, false, true]",
+            "called [false, false, true, false, true]",
+            "called [true, true, true, true, true, true, true]",
+            "called [true, true, true]",
+            "called [false, true, false, false, false, true, false, true]",
+            "called [true, true, false, true, true, true]",
+            "called [false, false, false, false]",
+            "called [true, false, true, false, true]",
+            "called [false, false]",
+            "called [true]",
+            "called [true]",
+            "called [true, true, true]",
+            "only given false",
         ],
         "{shown}"
     );

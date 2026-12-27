@@ -92,6 +92,12 @@ const APPLY: Form = oracle("CROSS APPLY and OUTER APPLY", "12.1", "\"Changes in 
 const VALID_TIME: Form = oracle("PERIOD FOR in the flashback query (Temporal Validity)", "12.1", "flashback_query_clause::= of SELECT, 19-7 of the SQL Language Reference 12.1");
 const PARTITION_FOR: Form = oracle("PARTITION FOR and SUBPARTITION FOR", "11.1", "partition_extension_clause::= of DELETE, 17-26 of the SQL Language Reference 11.1");
 const TABLE_VALUES: Form = oracle("VALUES as a table (the table value constructor)", "23", "values_clause::= of SELECT, page 48 of chapter 19 of the SQL Language Reference 23ai");
+const LIKEC: Form = oracle("LIKEC, LIKE2 and LIKE4", "9.0", "like_condition::=, \"LIKE Conditions\", 5-12 of the SQL Reference 9.0.1; the SQL References 8.1.5 and 8.1.7 have LIKE only");
+const MULTISET: Form = oracle("MEMBER OF and SUBMULTISET OF", "10.1", "the new conditions of \"What's New\", p. xxxix, \"MEMBER\", 6-26, and \"SUBMULTISET\", 6-29 of the SQL Reference 10.1");
+const COLLECTION: Form = oracle("IS A SET and IS EMPTY", "10.1", "the new conditions of \"What's New\", p. xxxix, \"IS A SET\", 6-17, and \"IS EMPTY\", 6-19 of the SQL Reference 10.1");
+const FLOATING_POINT: Form = oracle("IS NAN and IS INFINITE", "10.1", "the new conditions of \"What's New\", p. xxxix, and \"Floating-Point Conditions\", 6-9 of the SQL Reference 10.1");
+const IN_VALUES: Form = oracle("IN with VALUES", "23", "in_condition::=, page 39 of chapter 6 of the SQL Language Reference 23ai, which that of 21 has without values_clause");
+const COLLATE: Form = oracle("the COLLATE operator", "12.2", "\"COLLATE Operator\", 4-3 of the SQL Language Reference 12.2");
 pub(super) const TABLE_FUNCTION: Form = oracle("a table function in FROM without TABLE", "18", "\"The TABLE operator is optional\", 12-56 of the PL/SQL Language Reference 18");
 const ROW_LIMITING: Form = oracle("OFFSET and FETCH FIRST or NEXT in a query", "12.1", "\"Changes in This Release\" and row_limiting_clause of SELECT, 19-41 of the SQL Language Reference 12.1");
 const MATCH_RECOGNIZE: Form = oracle("MATCH_RECOGNIZE", "12.1", "\"Changes in This Release\" and row_pattern_clause of SELECT, 19-44 of the SQL Language Reference 12.1");
@@ -683,6 +689,10 @@ fn conditions(l: &[Lexeme]) -> Vec<(TokenRef, &'static Form)> {
             continue;
         }
         let w = word(i);
+        // The word of a condition on what is before IS: IS NOT NAN, IS NOT INFINITE, IS NOT JSON.
+        if i > 1 && word(i - 1) == "NOT" && word(i - 2) == "IS" && !matches!(w, "TRUE" | "FALSE") {
+            continue;
+        }
         if word(i + 1) == "(" {
             if let Some(form) = CONDITIONS.iter().find(|f| name_of(f) == w) {
                 if ends(close(i + 1) + 1) {
@@ -762,6 +772,23 @@ pub(super) fn not_names(statement: &Rc<Tree>) -> Vec<TokenRef> {
     });
     let defaults = forms(statement).into_iter().filter(|(_, f)| f.id == DEFAULT.id).map(|(t, _)| t);
     words.map(|i| l[i].token.clone()).chain(defaults).collect()
+}
+
+/// The form of a condition or operator which a node of the grammar is, whose words are names elsewhere (LIKEC, MEMBER, SET,
+/// EMPTY, NAN, COLLATE), and where it is.
+pub(super) fn of_condition(node: &Rc<Tree>) -> Option<(TokenRef, &'static Form)> {
+    // The words of the node itself, not those of its operands.
+    let words = || -> String { node.child_tokens().iter().filter(|t| t.has_tag(Tag::PROGRAM_TEXT_AREA)).map(|t| t.text().trim().to_uppercase()).collect() };
+    let form = match node.name()? {
+        "collation" => &COLLATE,
+        "multisetCondition" => &MULTISET,
+        "collectionCondition" => &COLLECTION,
+        "floatingPointCondition" => &FLOATING_POINT,
+        "inPredicate" if node.has_child("valuesTable") => &IN_VALUES,
+        "likePredicate" | "likeTail" if ["LIKEC", "LIKE2", "LIKE4"].iter().any(|w| words().ends_with(w)) => &LIKEC,
+        _ => return None,
+    };
+    Some((node.start_token()?, form))
 }
 
 /// Whether a node is the alias of a table after AS: in FROM, and after the table of UPDATE, DELETE

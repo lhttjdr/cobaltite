@@ -2149,6 +2149,29 @@ fn columns_of_names_with_white_space() {
     columns_of_statements("spaced-name", &cases);
 }
 
+/// Names of columns with the schema of their table, schema.table.column ("Simple Expressions", page 3 of chapter 5 of the SQL
+/// Language Reference 26), and with SQL Server its database; alias.column.attribute of an object type is the column ("Object
+/// Access Expressions" of the same chapter). A column before COLLATE ("COLLATE Operator", page 4 of chapter 4) is read as any.
+#[test]
+fn columns_of_names_with_a_schema() {
+    let one = ["READS column:S.T1.A", "READS column:S.T1.B", "READS table:S.T1"];
+    let cases: [(&str, &[&str]); 12] = [
+        ("SELECT S.T1.A INTO :X FROM S.T1 WHERE S.T1.B LIKE :X", &one),
+        ("SELECT S.T1.A INTO :X FROM S.T1 WHERE S.T1.B IN (:X) AND T1.B IS NULL", &one),
+        ("SELECT S.T1.A INTO :X FROM S.T1 E WHERE S.T1.B = :X", &one),
+        ("SELECT S.T1.A INTO :X FROM T1 WHERE T1.B = :X", &["READS column:T1.A", "READS column:T1.B", "READS table:T1"]),
+        ("SELECT S.T1.A, R.T1.C INTO :X, :X FROM S.T1, R.T1", &["READS column:R.T1.C", "READS column:S.T1.A", "READS table:R.T1", "READS table:S.T1"]),
+        ("SELECT DB.S.T1.A, S.T1.B INTO :X, :X FROM DB.S.T1", &["READS column:DB.S.T1.A", "READS column:DB.S.T1.B", "READS table:DB.S.T1"]),
+        ("SELECT E.A.CITY INTO :X FROM T1 E WHERE E.B.PLACE.TOWN LIKE :X", &["READS column:T1.A", "READS column:T1.B", "READS table:T1"]),
+        ("SELECT E.A INTO :X FROM T1 E WHERE EXISTS (SELECT 1 FROM T2 WHERE T2.K = E.B.CITY)", &["READS column:T1.A", "READS column:T1.B", "READS column:T2.K", "READS table:T1", "READS table:T2"]),
+        ("DELETE FROM S.T1 WHERE S.T1.B = :X", &["READS column:S.T1.B", "WRITES table:S.T1"]),
+        ("SELECT A INTO :X FROM T1 WHERE B COLLATE BINARY_CI LIKE :X", &["READS column:T1.A", "READS column:T1.B", "READS table:T1"]),
+        ("SELECT A COLLATE BINARY_CI INTO :X FROM T1 WHERE :X COLLATE BINARY_CI IN (B COLLATE BINARY_CI)", &["READS column:T1.A", "READS column:T1.B", "READS table:T1"]),
+        ("SELECT A INTO :X FROM T1 WHERE B AT TIME ZONE 'UTC' LIKE :X", &["READS column:T1.A", "READS column:T1.B", "READS table:T1"]),
+    ];
+    columns_of_statements("schema-name", &cases);
+}
+
 /// The columns of MERGE by the names of its table and of what USING names (merge_into_clause and merge_using_clause of
 /// MERGE, SQL Language Reference 26), in ON and in each branch. A query of USING gives the names in it to no other part.
 /// The columns which a branch sets or inserts are of the table of MERGE, also without a qualifier.
@@ -2400,8 +2423,13 @@ fn columns_beside_table_hints() {
 /// a name is, or which table is changed, the text does not tell. A statement of which all is exported has neither.
 #[test]
 fn tables_and_columns_left_out() {
-    let cases: [(&str, &[&str]); 41] = [
+    let cases: [(&str, &[&str]); 45] = [
         ("SELECT A INTO :X FROM T1 WHERE K = 1", &[]),
+        ("SELECT S.T1.A COLLATE BINARY_CI INTO :X FROM S.T1 WHERE S.T1.K COLLATE BINARY_CI LIKE :X", &[]),
+        ("SELECT E.A.CITY INTO :X FROM T1 E", &[]),
+        // No table of the statement has the name.
+        ("SELECT R.T1.A INTO :X FROM S.T1", &["sql-name"]),
+        ("SELECT A INTO :X FROM T1 WHERE K AT TIME ZONE 'UTC' LIKE :X", &["sql-text"]),
         ("UPDATE T1 SET A = T2.B FROM T2 WHERE T1.K = T2.K", &[]),
         ("INSERT ALL INTO T1 (A) VALUES (B) SELECT B FROM T2", &[]),
         ("UPDATE T1 SET A = SYSTIMESTAMP WHERE B IS DISTINCT FROM C", &[]),

@@ -116,7 +116,7 @@
 
 目前没有候选。
 
-**`lint.sql.host-length` 的数据库：** 对 `SELECT ... INTO` 以及游标的 `FETCH INTO`，当选择列表全都是普通列引用时，按顺序把每个字符型宿主变量（`PIC X`、`A` 或字母数字编辑型：其 `PICTURE` 的字符位数）和选择列表的列比较。只检查 `VARCHAR2` 或 `CHAR` 列，且其 `CHAR_LENGTH` 大于宿主变量的字符数；`NUMBER` 列和数值型宿主变量暂不检查。长度来自 `ALL_TAB_COLUMNS`（`CHAR_LENGTH` 和 `DATA_LENGTH`，连接用户的模式中的表），所以这条规则需要数据库：
+**`lint.sql.host-length` 的数据库：** 对 `SELECT ... INTO` 以及游标的 `FETCH INTO`，当选择列表全都是普通列引用时，按顺序把每个字符型宿主变量（`PIC X`、`A` 或字母数字编辑型：其 `PICTURE` 的字符位数）和选择列表的列比较。只检查 `VARCHAR2` 或 `CHAR` 列，且其 `CHAR_LENGTH` 大于宿主变量的字符数；`NUMBER` 列和数值型宿主变量暂不检查。长度来自 `ALL_TAB_COLUMNS`（`CHAR_LENGTH` 和 `DATA_LENGTH`，表取自程序写明的模式，如 `SCOTT.EMP`，没有写明时取自连接用户的模式），所以这条规则需要数据库。不检查的列：`FROM` 或 `WITH` 中查询的列、数据库链接（`@`）的表的列，以及带有 `PIVOT`、`UNPIVOT`、`MATCH_RECOGNIZE`、`HIERARCHIES` 或列名列表的表的列：
 
 - `cobaltite lint --sql oracle --input <desc.toml>`：描述文件中的 `[database]` 有 `connect`。没有 `--input`、没有 `connect`，或规则为 `off` 时，它什么也不做，也不连接数据库。`--project` 中设置为 `sql = "oracle"` 的文件暂不检查。
 - 凭据不写在文件里，而是环境变量 `COBALTITE_DATABASE_USER` 和 `COBALTITE_DATABASE_PASSWORD`。缺少其中任一个时，lint 给出明确消息并以退出码 2 停止；数据库连不上或拒绝凭据时以退出码 3 停止。

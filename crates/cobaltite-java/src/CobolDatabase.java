@@ -5297,17 +5297,54 @@ final class CobolDatabase {
             "UTL_RAW.LENGTH", "UTL_RAW.OVERLAY", "UTL_RAW.REVERSE", "UTL_RAW.SUBSTR", "UTL_RAW.TRANSLATE", "UTL_RAW.TRANSLITERATE",
             "UTL_RAW.XRANGE");
     private static final java.util.Set<String> NO_CALL = java.util.Set.of(
-            "ALL", "AND", "ANY", "CASE", "ELSE", "ELSIF", "EXISTS", "FROM", "IF", "IN", "NOT", "ON", "OR", "RETURN", "SELECT", "SOME", "THEN",
-            "VALUES", "WHEN", "WHERE", "WHILE");
+            "ALL", "AND", "ANY", "BETWEEN", "BY", "CASE", "DEFAULT", "DISTINCT", "ELSE", "ELSIF", "EXISTS", "FROM", "HAVING", "IF", "IN", "LIKE", "NOT",
+            "ON", "OR", "RETURN", "SELECT", "SOME", "TABLE", "THEN", "VALUES", "WHEN", "WHERE", "WHILE");
+    /** More words after which an operand or a statement begins: USING after them is a name, not the clause of EXECUTE IMMEDIATE or OPEN. */
+    private static final java.util.Set<String> BEFORE_OPERAND = java.util.Set.of(
+            "BEGIN", "ESCAPE", "FOR", "IMMEDIATE", "IS", "LIMIT", "LOOP", "MOD", "OUT", "REM", "REVERSE");
     private static final java.util.Set<String> END_INTO = java.util.Set.of(
             "BEGIN", "ELSE", "END", "FROM", "GROUP", "HAVING", "LOOP", "ORDER", "RETURNING", "SELECT", "SET", "THEN", "USING", "VALUES", "WHEN",
             "WHERE");
 
     /**
      * A token of `gives`: a word, a quoted identifier, the dot or @ of a name of more pieces, a bind variable (with whether it is an indicator),
-     * `:=`, `(`, `)`, `;` or another.
+     * a text literal, `:=`, `(`, `)`, `;` or another.
      */
     private record Token(String is, String name, boolean indicator) {
+    }
+
+    /** The word at `p`, "" for what is none. */
+    private static String word(List<Token> tokens, int p) {
+        return p >= 0 && p < tokens.size() && tokens.get(p).is.equals("Word") ? tokens.get(p).name : "";
+    }
+
+    /** Whether the word at `p` is a piece of a longer name, such as "S".LENGTH or P@LINK, but not the first. */
+    private static boolean isPiece(List<Token> tokens, int p) {
+        String before = word(tokens, p - 1);
+        return p > 0 && tokens.get(p - 1).is.equals("Joint") || before.endsWith(".") && !before.endsWith("..");
+    }
+
+    /**
+     * Whether a statement of SQL or a query begins at `p`: SELECT, INSERT and UPDATE are reserved words; DELETE and MERGE are not, so only where a
+     * statement surely begins. WITH begins no more than the SELECT after it does, and is also in TIMESTAMP WITH TIME ZONE.
+     */
+    private static boolean beginsSql(List<Token> tokens, int p) {
+        boolean first = p == 0 || tokens.get(p - 1).is.equals("End") || java.util.Set.of("BEGIN", "THEN", "ELSE", "LOOP").contains(word(tokens, p - 1));
+        return !isPiece(tokens, p) && switch (word(tokens, p)) {
+            case "SELECT", "INSERT", "UPDATE" -> true;
+            case "DELETE" -> first && word(tokens, p + 1).equals("FROM");
+            case "MERGE" -> first && word(tokens, p + 1).equals("INTO");
+            default -> false;
+        };
+    }
+
+    /** Whether the USING at `p` is the clause of EXECUTE IMMEDIATE and OPEN, which comes after an operand, and not a call of a name. */
+    private static boolean isUsing(List<Token> tokens, int p) {
+        return p > 0 && switch (tokens.get(p - 1).is) {
+            case "Bind", "Close", "Quoted", "Text" -> true;
+            case "Word" -> !NO_CALL.contains(tokens.get(p - 1).name) && !BEFORE_OPERAND.contains(tokens.get(p - 1).name);
+            default -> false;
+        };
     }
 
     private static boolean isNameChar(int c) {
@@ -5728,7 +5765,7 @@ final class CobolDatabase {
                 i += 1;
             } else if (c == '\'' || c == '"') {
                 i = quoteEnd(cs, i);
-                tokens.add(new Token(c == '"' ? "Quoted" : "Other", null, false));
+                tokens.add(new Token(c == '"' ? "Quoted" : "Text", null, false));
             } else if (c == '.' && i + 1 < cs.length && cs[i + 1] == '.') {
                 // The range of a loop, which joins no name.
                 tokens.add(new Token("Other", null, false));
@@ -5780,26 +5817,54 @@ final class CobolDatabase {
         java.util.ArrayDeque<Boolean> calls = new java.util.ArrayDeque<>();
         boolean into = false;
         int intoDepth = 0;
+        // In a statement of SQL or a query, how many parentheses are open around it, else -1: a function which SQL calls has no OUT parameter
+        // (ORA-06572, Database Error Messages 19), so that only INTO gives a value there. But the text does not tell a function from a
+        // collection of PL/SQL, whose index PL/SQL works out before (measured): a call in the parentheses of another name, ARR(F(:A)), counts as one
+        // of PL/SQL.
+        int sql = -1;
+        // For each open parenthesis, whether it can be a call or the index of a collection.
+        List<Boolean> holds = new ArrayList<>();
         for (int p = 0; p < tokens.size(); p++) {
             Token t = tokens.get(p);
+            if (sql < 0 && beginsSql(tokens, p)) {
+                sql = calls.size();
+            }
+            if (p > 0 && word(tokens, p).equals("SELECT") && tokens.get(p - 1).is.equals("Open")) {
+                // The parentheses of a query are neither a call nor an index.
+                calls.poll();
+                calls.push(false);
+                holds.set(holds.size() - 1, false);
+            }
             switch (t.is) {
                 case "Open" -> {
                     Token before = p > 0 ? tokens.get(p - 1) : null;
-                    // The last piece of a name of more pieces, such as "S".LENGTH or P@LINK, is that of no function of SQL.
-                    Token first = p > 1 ? tokens.get(p - 2) : null;
-                    boolean joined = first != null && (first.is.equals("Joint") || first.is.equals("Word") && first.name.endsWith(".") && !first.name.endsWith(".."));
-                    calls.push(before != null && (before.is.equals("Quoted")
-                            || before.is.equals("Word") && (joined || !NO_CALL.contains(before.name) && !READ_ONLY.contains(before.name))));
+                    // The last piece of a name of more pieces is that of no function of SQL.
+                    boolean joined = p > 0 && isPiece(tokens, p - 1);
+                    boolean using = word(tokens, p - 1).equals("USING") && !joined;
+                    calls.push(before != null && (before.is.equals("Quoted") || using && !isUsing(tokens, p - 1)
+                            || before.is.equals("Word") && !using && (joined || !NO_CALL.contains(before.name) && !READ_ONLY.contains(before.name))));
+                    holds.add(calls.peek() || before != null && (before.is.equals("Close") || before.is.equals("Bind")));
                 }
-                case "Close" -> calls.poll();
-                case "End" -> into = false;
+                case "Close" -> {
+                    calls.poll();
+                    if (!holds.isEmpty()) {
+                        holds.remove(holds.size() - 1);
+                    }
+                    if (calls.size() < sql) {
+                        sql = -1;
+                    }
+                }
+                case "End" -> {
+                    into = false;
+                    sql = -1;
+                }
                 case "Word" -> {
                     if (t.name.equals("INTO")) {
                         into = true;
                         intoDepth = calls.size();
                     } else if (END_INTO.contains(t.name)) {
                         into = false;
-                    } else if (t.name.equals("LIMIT") && p > 0 && !tokens.get(p - 1).is.equals("Other")
+                    } else if (t.name.equals("LIMIT") && p > 0 && !tokens.get(p - 1).is.equals("Other") && !tokens.get(p - 1).is.equals("Text")
                             && !(tokens.get(p - 1).is.equals("Word") && tokens.get(p - 1).name.equals("INTO"))) {
                         // LIMIT of FETCH ... BULK COLLECT INTO (PL/SQL Language Reference 19, "FETCH Statement"), whose number the block reads. It is no
                         // reserved word, so a target can have the name, after INTO or a comma (T0686).
@@ -5833,7 +5898,8 @@ final class CobolDatabase {
                     }
                     boolean out = p > 0 && tokens.get(p - 1).is.equals("Word") && tokens.get(p - 1).name.equals("OUT");
                     boolean surely = (q < tokens.size() && tokens.get(q).is.equals("Assign")) || into || out;
-                    Gives gets = surely ? Gives.SURELY : Boolean.TRUE.equals(calls.peek()) ? Gives.PERHAPS : Gives.NOT;
+                    boolean inPlsql = sql < 0 || holds.size() > sql && holds.subList(sql, holds.size() - 1).contains(true);
+                    Gives gets = surely ? Gives.SURELY : inPlsql && Boolean.TRUE.equals(calls.peek()) ? Gives.PERHAPS : Gives.NOT;
                     // In the subscript of a variable of INTO, INTO :1(:2(1)), it is read.
                     boolean subscript = into && calls.size() > intoDepth;
                     boolean inOut = out && p > 1 && tokens.get(p - 2).is.equals("Word") && tokens.get(p - 2).name.equals("IN");

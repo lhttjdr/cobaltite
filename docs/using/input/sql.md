@@ -157,7 +157,7 @@ Strict mode follows SQLCHECK as the page of the option says: with SYNTAX, the de
 - "When SQLCHECK=SYNTAX ... No semantic checking is done. DECLARE TABLE statements are ignored and PL/SQL blocks are not allowed" (Programmer's Guide 19c, 14.7.54, GUID-314BF652; 10.2, 14-28; 8.0.5, 7-35, also for NONE; chapter 6 of the Precompilers 1.8 Programmer's Guide). "You must specify SQLCHECK=SEMANTICS when precompiling a program with an embedded PL/SQL block" (6.1.4, GUID-10E4FE55). CALL is no block and is not reported.
 - With SEMANTICS the tables of SELECT, INSERT, UPDATE, DELETE and the query of DECLARE CURSOR (the statements which 14.7.54 names) must be in a DECLARE TABLE unless USERID is given: "every table referenced in a data manipulation statement or PL/SQL block must be defined in a DECLARE TABLE statement" (D.3.1.2, GUID-5667B44F).
 - With USERID Pro*COBOL reads the other tables from the data dictionary, which strict mode does not; but "A DECLARE TABLE definition overrides a data dictionary definition", so the columns of a declared table are still checked (D.3, GUID-A93A8256).
-- A column is reported when it is not in the DECLARE TABLE of its table: qualified by the table or its alias, or unqualified where every table of the statement is declared with its columns.
+- A column is reported when it is not in the DECLARE TABLE of its table: qualified by the table or its alias, or unqualified where every table of the statement is declared with its columns. The name before a column is that of the nearest query around it which has it in its FROM, as a subquery can use an alias again; the query of an INSERT does not see the table which the INSERT changes. A name of three parts is `schema.table.column`, or `alias.column.attribute` of an object type (chapter 5 of the SQL Language Reference 19), whichever the tables of the statement tell.
 - SQLCHECK lowered in the program (EXEC ORACLE OPTION) holds from where it stands.
 - Test `sqlcheck_semantics_of_pro_cobol`.
 
@@ -167,7 +167,7 @@ Not checked, and why:
 - The names in a block of PL/SQL, which may be those of the block itself; MERGE and the other statements, which 14.7.54 does not name.
 - Unqualified columns beside a table of the data dictionary, a common table expression, a derived table or JSON_TABLE, whose columns strict mode does not know.
 - Columns, also qualified by the alias, of a table with `PIVOT`, `UNPIVOT`, `MATCH_RECOGNIZE`, `HIERARCHIES` or a list of names for its columns: the alias names the result, which has columns of its own.
-- The pseudocolumns of chapter 3 of the SQL Language Reference 19 and the functions without arguments (CURRENT_DATE, SYSTIMESTAMP and the others), and the aliases of the select list.
+- The pseudocolumns of chapter 3 of the SQL Language Reference 19 and the functions without arguments (CURRENT_DATE, SYSTIMESTAMP and the others), NULL, and the aliases of the select list.
 - 14.7.54 and 6.1.4 also ask for USERID with a block of PL/SQL, while D.3.1.2 says a check without connecting works "as long as your program does not call any stored procedures or functions from an anonymous PL/SQL block". Strict mode cannot tell such calls from the block's own subprograms, so it does not ask for USERID.
 
 MAXLITERAL in the program counts once, before the first EXEC SQL statement: "Otherwise, Pro*COBOL issues a warning message, ignores the extra or misplaced EXEC ORACLE statement" (14.7.31, GUID-EF5CB1FC). Strict mode reports such a statement; it changes nothing when the program runs.
@@ -932,6 +932,17 @@ The tables of `FROM` can have host variables in them; the statement goes to the 
 - Not yet, as the grammar does not have them: `GRAPH_TABLE` (a language of patterns of its own), `ANALYTIC VIEW (...)`, external tables in the query (`EXTERNAL`, whose diagrams have no expression) and `FUNCTION` or `PROCEDURE` in `WITH`. With a host variable in such a text the program is refused ("not understood"); without one the text goes to the database.
 - Tests: `tables_of_from_with_host_variables`, `tables_of_from_with_host_variables_with_the_database`, `names_of_tables_in_from`, `common_sql_of_oracle_is_understood`, `columns_of_queries_as_sources`, `the_pattern_of_match_recognize_in_java`, `question_marks_of_dynamic_sql_which_are_no_placeholders`.
 
+## Conditions with host variables
+
+The operands of a condition are expressions, and each can have host variables, as `:A || 'X' IS NOT NULL`; `run` and Java send the statement to the database as the program has it. The syntax is that of chapter 6 of the SQL Language Reference 26.
+
+- Tests of one expression: `IS [NOT] NULL` (page 21), `NAN` and `INFINITE` (page 8), `JSON` (page 24), `OF [TYPE] (...)` (page 41), `A SET` and `EMPTY` (pages 12 and 13), `TRUE` and `FALSE`, also of a condition in parentheses (page 43 of chapter 5); in `MODEL`, `IS PRESENT` and `IS ANY` (pages 10 and 11).
+- With other expressions: comparisons, also of lists and with `ANY`, `SOME` and `ALL` (pages 5 to 7), `BETWEEN` (page 37), `LIKE`, `LIKEC`, `LIKE2` and `LIKE4` with `ESCAPE` (page 15), `IN` with a list, lists in a list, a query or `VALUES` (page 39; Oracle Database Free 23.26.4 takes `VALUES` only with a list on the left, else ORA-63813), `MEMBER` and `SUBMULTISET` (pages 13 and 15).
+- In each expression: `COLLATE` with the name of a collation, as `:A COLLATE BINARY_CI LIKE ENAME` ("COLLATE Operator", pages 4 and 5 of chapter 4), and names with the schema of the table, `SCOTT.EMP.ENAME` (page 3 of chapter 5), with SQL Server also with its database.
+- Before `LIKE`, text which the grammar does not have, as `AT TIME ZONE 'UTC'`, is taken if no host variable is in it.
+- What the diagrams do not have is refused with a host variable in it ("not understood"); without one the text goes to the database.
+- Tests: `conditions_of_expressions_are_understood`, `collations_and_names_with_a_schema_are_understood`, `like_after_text_which_is_not_read`, `conditions_of_expressions_with_host_variables`, `conditions_of_expressions_with_host_variables_with_the_database`.
+
 ## Oracle's own SQL in Pro*COBOL
 
 The forms of Oracle's own SQL in the same statements are reported in the same way, before the first
@@ -956,6 +967,10 @@ release whose SQL Reference has them, by its "What's New" (to 11.2) or "Changes 
 | `PARTITION FOR`, `SUBPARTITION FOR` | 11.1 (17-26) |
 | `PERIOD FOR` in `AS OF` and `VERSIONS` | 12.1 (19-7) |
 | a table function in `FROM` without `TABLE` | 18 (12-56 of the PL/SQL Language Reference 18) |
+| `LIKEC`, `LIKE2`, `LIKE4` | 9.0 (`like_condition::=`, 5-12) |
+| `MEMBER OF`, `SUBMULTISET OF`; `IS A SET`, `IS EMPTY`; `IS NAN`, `IS INFINITE` | 10.1 (p. xxxix; 6-26, 6-29; 6-17, 6-19; 6-9) |
+| the operator `COLLATE` | 12.2 (4-3) |
+| `IN` with `VALUES` | 23 (`in_condition::=`, page 39 of chapter 6) |
 | `VALUES` as a table of `FROM` | 23 (page 48 of chapter 19) |
 | `QUALIFY` | 26 |
 | `JOIN TO ONE` | 26 (page 47 of chapter 19) |

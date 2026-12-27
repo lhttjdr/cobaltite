@@ -337,6 +337,164 @@ fn names_of_tables_in_from() {
     }
 }
 
+/// The conditions of chapter 6 of the SQL Language Reference 26: each takes expressions (expr, char1, expr1, expression_list), with a host
+/// variable in them too, on both sides, after NOT, and beside another condition. The pages are those of that chapter.
+#[test]
+fn conditions_of_expressions_are_understood() {
+    let operands = [
+        "A", "A || :X", ":X || A", "NVL(A, :X) || 'B'", "- A + :X", "(A + :X) * 2", "(A || :X)", "((A + 1) * :X)", "CASE WHEN A = :X THEN 1 ELSE B END", "(SELECT MAX(B) FROM U WHERE K = :X)",
+        "MAX(A) + :X",
+        // "COLLATE Operator", pages 4 and 5 of chapter 4: after an expression, in quotes if the name has a blank.
+        "A COLLATE BINARY_CI", ":X COLLATE \"BINARY_CI\"", "(A || :X) COLLATE BINARY_AI", "UPPER(:X) COLLATE GENERIC_M || A COLLATE BINARY_CI", "CASE WHEN A = :X THEN B END COLLATE BINARY",
+        // [schema.]table.column (simple_expression, page 3 of chapter 5), and with the database (SQL Server).
+        "SCOTT.EMP.ENAME", "SCOTT.EMP.ENAME || :X", "DB.DBO.EMP.ENAME", "S . EMP . ENAME COLLATE BINARY_CI",
+    ];
+    let conditions = [
+        ("null_condition, page 21", "IS NULL"),
+        ("null_condition, page 21", "IS NOT NULL"),
+        ("floating_point_condition, page 8", "IS NAN"),
+        ("floating_point_condition, page 8", "IS NOT INFINITE"),
+        ("IS_JSON_condition, page 24", "IS JSON"),
+        ("IS_JSON_condition, page 24", "IS NOT JSON STRICT"),
+        ("is_of_type_condition, page 41", "IS OF (E_T)"),
+        ("is_of_type_condition, page 41", "IS NOT OF TYPE (ONLY S.E_T, F_T)"),
+        ("boolean_test_condition, page 43 of chapter 5", "IS TRUE"),
+        ("boolean_test_condition, page 43 of chapter 5", "IS NOT FALSE"),
+        ("is_a_set_condition, page 12", "IS A SET"),
+        ("is_empty_condition, page 13", "IS NOT EMPTY"),
+        ("member_condition, page 13", "MEMBER OF C"),
+        ("member_condition, page 13", "NOT MEMBER F(:X)"),
+        ("submultiset_condition, page 15", "SUBMULTISET OF C"),
+        ("like_condition, page 15", "LIKE :X"),
+        ("like_condition, page 15", "LIKE :X || '%'"),
+        ("like_condition, page 15", "LIKE '%' || :X || '%' ESCAPE '!'"),
+        ("like_condition, page 15", "NOT LIKE UPPER(:X) ESCAPE SUBSTR(:X, 1, 1)"),
+        ("like_condition, page 15", "LIKE ('%' || :X)"),
+        ("like_condition, page 15", "LIKEC :X || '%'"),
+        ("like_condition, page 15", "LIKE2 :X"),
+        ("like_condition, page 15", "NOT LIKE4 :X ESCAPE :X"),
+        ("between_condition, page 37", "BETWEEN :X AND :X + 1"),
+        ("between_condition, page 37", "NOT BETWEEN (B - :X) * 2 AND B"),
+        ("COLLATE Operator, page 4 of chapter 4", "BETWEEN :X COLLATE BINARY_CI AND S.T.B COLLATE BINARY_CI"),
+        ("COLLATE Operator, page 4 of chapter 4", "LIKE :X COLLATE BINARY_CI ESCAPE '!'"),
+        ("COLLATE Operator, page 4 of chapter 4", "NOT IN (:X COLLATE BINARY_CI, S.T.B)"),
+        ("in_condition, page 39", "IN (:X, :X + 1, UPPER(:X) || 'A')"),
+        ("in_condition, page 39", "NOT IN (-1, (:X), CASE WHEN B = :X THEN 1 END)"),
+        ("in_condition, page 39", "IN (SELECT B FROM U WHERE K = :X)"),
+        ("simple_comparison_condition, page 5", "= :X || 'A'"),
+        ("group_comparison_condition, page 7", ">= ALL (:X, :X + 1)"),
+    ];
+    let mut failures = Vec::new();
+    let mut check = |what: &str, condition: &str| {
+        for sql in [format!("SELECT A INTO :X FROM T WHERE {condition}"), format!("SELECT A INTO :X FROM T WHERE K = :X AND ({condition} OR NOT {condition}) AND J = 1")] {
+            let p = problems(&sql);
+            if !p.is_empty() {
+                failures.push(format!("({what}): {sql}\n    {}", p.join(" | ")));
+            }
+        }
+    };
+    for operand in operands {
+        for (what, condition) in conditions {
+            check(what, &format!("{operand} {condition}"));
+        }
+    }
+    for (what, condition) in [
+        ("in_condition, page 39", "(A, B + :X) IN ((:X, 1), (2, :X || 'A'))"),
+        ("in_condition, page 39", "(A, B) NOT IN (SELECT C, D FROM U WHERE K = :X)"),
+        ("in_condition, page 39", "(A) IN (:X)"),
+        ("in_condition, page 39", "A || :X IN (VALUES (:X), ('B'))"),
+        ("in_condition, page 39", "(A, B) NOT IN (VALUES (1, :X), (2, 3)) AS V (C, D)"),
+        ("is_present_condition, page 11", "A[:X, 2] IS PRESENT"),
+        ("is_any_condition, page 10", "A IS ANY"),
+        ("group_comparison_condition, page 7", "(A, B) = ANY ((:X, 1), (2, :X))"),
+        ("boolean_test_condition, page 43 of chapter 5", "(A = :X) IS TRUE"),
+        ("boolean_test_condition, page 43 of chapter 5", "(A = :X AND B > 1) IS NOT NULL"),
+        ("compound_condition, page 37", "((A = :X OR (B || :X) IS NULL))"),
+        ("exists_condition, page 38", "EXISTS (SELECT 1 FROM U WHERE U.K || :X IS NULL)"),
+        // The words of the conditions in names.
+        ("simple_comparison_condition, page 5", "A_LIKE = :X AND :X < B_IN + C_IS AND IS_LIKE(:X) > MEMBER"),
+        ("like_condition, page 15", "A_LIKE || :X LIKE :X"),
+        ("regexp_like_condition, page 19", "REGEXP_LIKE(A || :X, '^' || :X, 'i')"),
+    ] {
+        check(what, condition);
+    }
+    assert!(failures.is_empty(), "{} are not understood:\n{}", failures.len(), failures.join("\n"));
+}
+
+/// COLLATE and names with a schema outside of conditions; COLLATE is no reserved word ("Oracle SQL Reserved Words", appendix E), and
+/// a function of a package is no column.
+#[test]
+fn collations_and_names_with_a_schema_are_understood() {
+    let has = |sql: &str, nodes: &[(&str, &[&str])]| {
+        assert_eq!(problems(sql), Vec::<String>::new(), "{sql}");
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nP.\n    EXEC SQL {sql} END-EXEC.\n    STOP RUN.\n");
+        let tree = free(&source).tree.unwrap();
+        for (name, texts) in nodes {
+            let mut found = Vec::new();
+            named(&tree, name, &mut found);
+            assert_eq!(found, *texts, "{name} of {sql}");
+        }
+    };
+    has(
+        "SELECT A COLLATE BINARY_CI N, MAX(B COLLATE BINARY_AI) INTO :X, :X FROM T GROUP BY A COLLATE BINARY_CI ORDER BY A COLLATE \"BINARY_CI\" DESC NULLS LAST",
+        &[("collation", &["COLLATE BINARY_CI", "COLLATE BINARY_AI", "COLLATE BINARY_CI", "COLLATE \"BINARY_CI\""]), ("columnAlias", &["N"]), ("columnReference", &["A", "B", "A", "A"])],
+    );
+    has("SELECT A INTO :X FROM T ORDER BY CASE WHEN A = :X THEN B END COLLATE BINARY_CI", &[("collation", &["COLLATE BINARY_CI"])]);
+    has("UPDATE T SET A = :X COLLATE BINARY_CI WHERE B = 1", &[("collation", &["COLLATE BINARY_CI"])]);
+    has("SELECT A COLLATE INTO :X FROM T", &[("collation", &[]), ("columnAlias", &["COLLATE"])]);
+    has("SELECT A COLLATE, COLLATE INTO :X, :X FROM T WHERE COLLATE = :X", &[("collation", &[]), ("columnAlias", &["COLLATE"]), ("columnReference", &["A", "COLLATE", "COLLATE"])]);
+    has("SELECT A COLLATE_N INTO :X FROM T", &[("collation", &[]), ("columnAlias", &["COLLATE_N"])]);
+    has(
+        "SELECT S.T.A, D.S.T.B, S.P.F(:X), S.T.ROWID INTO :X, :X, :X, :X FROM S.T, U WHERE S.T.K = S.U.K (+)",
+        &[
+            ("columnReference", &["S.T.A", "D.S.T.B", "S.T.K", "S.U.K (+)"]),
+            ("catalogQualifier", &["D"]),
+            ("schemaQualifier", &["S", "S", "S", "S"]),
+            ("tableQualifier", &["T", "T", "T", "U"]),
+            ("functionName", &["S.P.F"]),
+            ("pseudocolumn", &["S.T.ROWID"]),
+        ],
+    );
+}
+
+fn named(t: &Rc<Tree>, name: &str, out: &mut Vec<String>) {
+    if t.is_node_named(name) {
+        out.push(words(&t.program_text()));
+    }
+    t.children().iter().for_each(|c| named(c, name, out));
+}
+
+/// LIKE after an expression with text behind it which the grammar does not have: the condition and the column are read, and the
+/// host variable of the pattern is known. The LIKE in a name, or in a CASE after =, is none of the condition.
+#[test]
+fn like_after_text_which_is_not_read() {
+    let of = |sql: &str, name: &str| {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nP.\n    EXEC SQL SELECT A INTO :X FROM T WHERE {sql} END-EXEC.\n    STOP RUN.\n");
+        let mut found = Vec::new();
+        named(&free(&source).tree.unwrap(), name, &mut found);
+        found
+    };
+    for (condition, unread) in [
+        ("B AT TIME ZONE 'UTC' LIKE :X", "AT TIME ZONE 'UTC'"),
+        ("B AT TIME ZONE 'UTC' NOT LIKE :X || '%' ESCAPE '!'", "AT TIME ZONE 'UTC'"),
+        ("B ->> 'n' LIKE :X", "->> 'n'"),
+        ("B #>> '{a,b}' LIKE :X", "#>> '{a,b}'"),
+        ("B FOO_LIKE (C = 1) LIKE :X", "FOO_LIKE (C = 1)"),
+    ] {
+        let sql = format!("SELECT A INTO :X FROM T WHERE {condition}");
+        assert_eq!(problems(&sql), [format!("skipped: {unread}")], "{sql}");
+        assert_eq!((of(condition, "likePredicate").len(), of(condition, "columnReference")), (1, vec!["A".to_string(), "B".to_string()]), "{sql}");
+    }
+    // What is before LIKE begins with text which is not read.
+    assert_eq!(problems("SELECT A INTO :X FROM T WHERE ~ B LIKE :X"), ["skipped: ~ B"]);
+    for condition in ["A_LIKE = B_LIKE", "A = CASE WHEN B LIKE :X THEN 1 END", "A > LIKE_B", "REGEXP_LIKE(A, :X)"] {
+        assert_eq!(problems(&format!("SELECT A INTO :X FROM T WHERE {condition}")), Vec::<String>::new(), "{condition}");
+        let likes = usize::from(condition.contains(" LIKE "));
+        assert_eq!(of(condition, "likePredicate").len(), likes, "{condition}");
+    }
+    assert_eq!(of("A = CASE WHEN B LIKE :X THEN 1 END", "comparison"), ["A = CASE WHEN B LIKE :X THEN 1 END"]);
+}
+
 #[test]
 fn common_sql_of_oracle_is_understood() {
     let mut failures = Vec::new();
