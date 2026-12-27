@@ -20,7 +20,6 @@ mod compiler;
 const NOT_YET: &[(&str, &str)] = &[
     ("whenever_do_call_has_the_convention_of_defaultcalls_hrcdrhcdir2m_hhmxchmixl19", "the call convention 1024 is refused in Java: Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)"),
     ("numbers_in_comp_with_notrunc_by_their_bytes_4_5_4_31_hrcdrhcdir73", "NOTRUNC binary items are not translated (rules.rs, storage of COMP by its bytes)"),
-    ("sqlerrd5_through_the_sqlca_8_3_3_4_usq076", "the Java runtime ends at a MOVE from storage which is not known (USQ076, T0532), the interpreter moves the marks on and ends at the use of the copy"),
     ("blocks_of_pl_sql_by_the_interpreter", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
     ("host_tables_in_blocks_by_the_interpreter", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
     ("host_tables_which_a_block_only_gives_values_by_the_interpreter_6_10", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
@@ -118,6 +117,8 @@ const NOT_YET: &[(&str, &str)] = &[
         "gen_sqlca_own_sqlcode_not_known_and_linkage_bkdbdbesqls015",
         "GEN-SQLCA of OpenESQL, with SQLCODE and SQLSTATE of the program's own (BKDBDBESQLS015): the translation refuses GEN-SQLCA (`gen_sqlca_is_refused_in_java_guid_f3afccf2`)",
     ),
+    ("the_sqlca_of_gen_sqlca_as_a_whole_guid_f3afccf2", "the translation refuses GEN-SQLCA of OpenESQL (`gen_sqlca_is_refused_in_java_guid_f3afccf2`)"),
+    ("the_sqlca_as_a_whole_after_an_own_error_of_open_esql_hqm1742952528237", "OpenESQL through ODBC is not in the Java runtime"),
     (
         "gen_sqlca_own_sqlcode_sqlstate_defined_by_sqlca_guid_f3afccf2",
         "GEN-SQLCA of OpenESQL, with one of SQLCODE and SQLSTATE of the program's own (GUID-F3AFCCF2): the translation refuses GEN-SQLCA (`gen_sqlca_is_refused_in_java_guid_f3afccf2`)",
@@ -147,6 +148,22 @@ const OTHER_WORDS: &[(&str, &str, &str)] = &[
     ),
     ("file_statements_reading_sqlerrd5_not_known_end_there_8_3_3_4_usq076", "ERRD5-X is used", "SQLERRD is used"),
     ("file_statements_reading_sqlerrd5_not_known_end_there_8_3_3_4_usq076", "ERRD5 is used", "SQLERRD is used"),
+    ("sqlerrd5_through_the_sqlca_8_3_3_4_usq076", "SAVE-SQLCA is used", "SQLERRD is used"),
+    ("invoke_after_sqlerrd5_not_known_8_3_3_4_usq076", "SAVED is used", "SQLERRD is used"),
+    ("the_sqlca_of_the_program_which_calls_8_9", "A-ROWS is used", "SQLERRD is used"),
+    ("the_sqlca_of_the_program_which_calls_8_9", "B-ROWS is used", "SQLERRD is used"),
+    ("the_sqlca_of_the_program_which_calls_8_9", "A-STATE is used", "SQLSTATE is used"),
+    ("the_sqlca_of_the_program_which_calls_8_9", "B-STATE is used", "SQLSTATE is used"),
+    ("the_sqlca_as_a_whole_goes_on_until_a_look_8_9", "S-ROWS is used", "SQLERRD is used"),
+    ("the_sqlca_as_a_whole_goes_on_until_a_look_8_9", "L-ROWS is used", "SQLERRD is used"),
+    ("the_sqlca_as_a_whole_goes_on_until_a_look_8_9", "OF-ROWS is used", "SQLERRD is used"),
+    ("the_sqlca_as_a_whole_goes_on_until_a_look_8_9", "S-STATE is used", "SQLSTATE is used"),
+    ("the_sqlca_as_a_whole_goes_on_until_a_look_8_9", "L-STATE is used", "SQLSTATE is used"),
+    ("the_sqlca_as_a_whole_goes_on_until_a_look_8_9", "OF-STATE is used", "SQLSTATE is used"),
+    ("the_sqlca_as_a_whole_goes_on_until_a_look_8_9", "SQLCA is used", "SQLSTATE is used"),
+    ("blocks_which_give_back_a_text_too_long", "SQL-OK is used", "SQLSTATE is used"),
+    ("blocks_which_give_back_a_text_too_long", "W-CUT is used", "SQLWARN is used"),
+    ("blocks_which_give_back_a_text_too_long", "SAVE-SQLCA is used", "SQLWARN is used"),
     ("blocks_which_give_back_a_text_too_long", "SQLWARN0 is used", "SQLWARN is used"),
     ("blocks_which_give_back_a_text_too_long", "W-ANY is used", "SQLWARN is used"),
     ("blocks_which_give_back_a_text_too_long", "VIEW-WARN is used", "SQLWARN is used"),
@@ -900,9 +917,10 @@ fn description_parameters_references_are_null_hrlhlhpdf40q_hrlhlhpdf620s008() {
     }
 }
 
-/// JSON GENERATE and JSON PARSE (GUID-EA039140, GUID-B0078DBA) of a parameter of which the description of the input leaves a
-/// part not known (docs/using/input/README.md, "Parameters") end the run in Java as in the interpreter (`unknown_somewhere`),
-/// before anything is stored: the bytes which are not known are characters of their own in Java, which no text may get.
+/// JSON GENERATE and JSON PARSE (GUID-EA039140, GUID-B0078DBA) with a parameter of which the description of the input leaves a
+/// part not known (docs/using/input/README.md, "Parameters") end the run in Java as in the interpreter where they read that part,
+/// before anything is stored: the bytes which are not known are characters of their own in Java, which no text may get. With
+/// other items they go on, and what JSON PARSE puts there is known.
 #[test]
 fn json_of_parameters_which_are_not_known() {
     MICRO_FOCUS.with(|m| m.set(true));
@@ -915,7 +933,10 @@ fn json_of_parameters_which_are_not_known() {
         run("JSON PARSE J INTO G. DISPLAY G.", "unknown"),
         run("JSON PARSE J INTO G. DISPLAY G '|'.", "spaces"),
     ];
-    assert_eq!(results[2], Ok("x y |\n".to_string()));
+    let why = |name: &str, parameter: &str| {
+        Err(format!("{name} is used, but what is in it is not known, as it comes from the parameter {parameter}, of which the description of the input does not tell all"))
+    };
+    assert_eq!(results, [why("B", "G"), Ok("x y \n".to_string()), Ok("x y |\n".to_string())]);
     // Something else which is not known: the number of occurrences, a subscript, or nothing which the statement uses.
     let main = |procedure: &str| {
         let source = format!(
@@ -925,12 +946,17 @@ fn json_of_parameters_which_are_not_known() {
         let (out, result, _) = ran(&[model_with(&source, None)], true, Some(&description("[[parameters]]\nname = 'P'\nrest = 'unknown'\n[parameters.values]\nK = 'k'\n")));
         result.map(|_| out)
     };
-    let others = [main("JSON GENERATE D FROM T."), main("JSON GENERATE D FROM V(N)."), main("JSON GENERATE D FROM G."), main("XML GENERATE D FROM G."), main("JSON PARSE D INTO G.")];
+    let others = [
+        main("JSON GENERATE D FROM T."),
+        main("JSON GENERATE D FROM V(N)."),
+        main("JSON GENERATE D FROM G. DISPLAY D(1:15)."),
+        main("XML GENERATE D FROM G. DISPLAY D(1:15)."),
+        main("MOVE '{\"G\":{\"B\":\"x\"}}' TO D. JSON PARSE D INTO G. DISPLAY B."),
+    ];
     let known = main("MOVE 1 TO N. MOVE 'e' TO E(1). JSON GENERATE D FROM T. DISPLAY D(1:25).");
     MICRO_FOCUS.with(|m| m.set(false));
-    for r in results[..2].iter().chain(&others) {
-        assert!(r.as_ref().is_err_and(|e| e.starts_with("the statement can use storage of which part is not known, as it comes from ")), "{r:?}");
-    }
+    let shown = |text: &str| Ok(format!("{text}\n"));
+    assert_eq!(others, [why("N", "P"), why("N", "P"), shown("{\"G\":{\"B\":\"b\"}}"), shown("<G><B>b</B></G>"), shown("x")]);
     assert_eq!(known, Ok("{\"T\":{\"A\":\"a\",\"E\":[\"e\"]}}\n".to_string()));
 }
 

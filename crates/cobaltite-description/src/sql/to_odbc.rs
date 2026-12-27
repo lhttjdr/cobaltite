@@ -1827,7 +1827,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 
     /// An error of OpenESQL itself, whose page gives no SQLSTATE (SQLCODE Values,
-    /// hqm1742952528237).
+    /// hqm1742952528237). A program which only moves or passes the SQLCA as a whole goes on, with SQLSTATE,
+    /// and SQLERRMC where the page gives two texts, not known.
     pub(super) fn own_code(&self, s: &Sql<M::Place>, code: i32, message: &str) -> Done<Answer> {
         if self.program.uses.state {
             return wrong(format!("not supported: SQLSTATE after SQLCODE {code}, \"{message}\", for which the page gives no SQLSTATE (hqm1742952528237 of the messages of Visual COBOL 12.0): {}", short(&s.text)));
@@ -1837,15 +1838,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // point USQ059 for a program which reads SQLERRM. Accepted, the text is that of the case:
         // "NULL connection name" for a statement without a connection, "Attempt to close
         // non-existent connection" for CONNECT RESET and DISCONNECT.
-        if self.program.uses.message && matches!(code, -19701 | -19702) {
+        let uses = self.program.uses;
+        let mut message_not_known = None;
+        if (uses.message || uses.passes || uses.whole) && matches!(code, -19701 | -19702) {
             let texts = if code == -19701 { "\"NULL connection name\" or \"Connection name not found\"" } else { "\"Connection name not found\" or \"Attempt to close non-existent connection\"" };
             let place = format!("not supported: SQLERRMC after SQLCODE {code}, for which the page gives two texts, {texts}, and not which one comes when (hqm1742952528237 of the messages of Visual COBOL 12.0): {}", short(&s.text));
             match self.decide("USQ059") {
                 Ok(Decision::Accept { notice, .. }) => cobaltite_rules::unspecified::note(&notice),
-                decision => return wrong(refused_at(decision, place)),
+                decision if uses.message => return wrong(refused_at(decision, place)),
+                decision => message_not_known = Some(refused_at(decision, place)),
             }
         }
-        Ok(Answer::of_database(None, Vec::new(), Ending { code, message: Some(message.into()), ..Ending::default() }))
+        Ok(Answer::of_database(None, Vec::new(), Ending { code, message: Some(message.into()), message_not_known, ..Ending::default() }))
     }
 
     /// Whether the text of dynamic SQL of PREPARE or EXECUTE IMMEDIATE goes to the driver: as the
@@ -1906,7 +1910,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// A program which reads SQLSTATE, or goes by it (TESTSQLSTATE), is refused before the driver
     /// executes a dynamic statement which returns a result set (`columns`): its rows are discarded
     /// with SQLCODE +1 when there are any (EXECUTE IMMEDIATE, ezh1742952515167 of Visual COBOL
-    /// 12.0), and the page gives no SQLSTATE for that; whether there are any is only known after.
+    /// 12.0), and the page gives no SQLSTATE for that; whether there are any is only known after. One which
+    /// only moves or passes the SQLCA as a whole goes on, and SQLSTATE is not known there after such a +1.
     fn rows_allowed(&self, s: &Sql<M::Place>, columns: usize) -> Done<()> {
         if columns > 0 && (self.program.uses.state || s.open_esql.is_some_and(|o| o.test_sqlstate)) {
             return wrong(format!(
@@ -2215,13 +2220,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             );
             return wrong(refused_at(self.decide("USQ084"), place));
         }
-        if self.program.uses.message {
+        let uses = self.program.uses;
+        let mut message_not_known = None;
+        if uses.message || uses.passes || uses.whole {
             let place = format!(
                 "not supported: SQLERRMC after a value cut to fit its host variable, SQLSTATE 01004, whose message is that of the driver (fne1742952527671 of Visual COBOL 12.0), which here does not cut it and gives none, and no page gives a message of OpenESQL for it: {text}"
             );
-            return wrong(refused_at(self.decide("USQ083"), place));
+            let why = refused_at(self.decide("USQ083"), place);
+            if uses.message {
+                return wrong(why);
+            }
+            message_not_known = Some(why);
         }
-        answer.ending = Ending { code: 1, state: Some("01004".into()), warnings: vec![1], ..answer.ending.clone() };
+        answer.ending = Ending { code: 1, state: Some("01004".into()), warnings: vec![1], message_not_known, ..answer.ending.clone() };
         Ok(())
     }
 

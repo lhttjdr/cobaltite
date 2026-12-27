@@ -903,7 +903,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 测试：`var_group_of_another_shape_usq054`（crates/cobaltite-interp/tests/sql/cases.rs，Java 运行时也运行：一个项的组、两个文本项、三个项、VARCHAR 下的 4 字节项和 LONG VARCHAR 下的 2 字节项，IBM 和 Micro Focus 规则，默认级别、`measured` 和 `unguaranteed`）和 `var_group_of_another_shape_guid_98db158d`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol-var-length-field-byte-order)。
 
-`USQ057`：Pro*COBOL 程序查看 SQLCA 的 SQLERRD(1)、(2)、(4) 或 (6)，或以非数字下标查看 SQLERRD。各版手册对这四个字段都说 "This field is reserved for future use"（Programmer's Guide 19 与 23，8.3.4.5，p. 8-9；日文版 GUID-FC85E714；8.0.5 至 26 及 Precompilers 1.8 相同），没有一处说明 SQLLIB 在其中留下什么。默认在程序运行前拒绝，没有自己语句的程序也一样。
+`USQ057`：Pro*COBOL 程序查看 SQLCA 的 SQLERRD(1)、(2)、(4) 或 (6)，或以非数字下标查看 SQLERRD；通过该存储区的其他名称查看也算，但只整体移动或传递 SQLCA 不算。各版手册对这四个字段都说 "This field is reserved for future use"（Programmer's Guide 19 与 23，8.3.4.5，p. 8-9；日文版 GUID-FC85E714；8.0.5 至 26 及 Precompilers 1.8 相同），没有一处说明 SQLLIB 在其中留下什么。默认在程序运行前拒绝，没有自己语句的程序也一样。
 
 - `measured`：预编译器没有可测量的来源（scope `SQL`；Pro*C 也不是来源，用户 2026-12-25），因此拒绝。
 - `unguaranteed`：取值 `zero`；每条语句在这四个字段中留下 0，并给出该点的警告。
@@ -927,7 +927,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 测试：`connect_reset_and_connection_texts_of_openesql_bcj1764777205979_hqm1742952528237`（crates/cobaltite-rules）、`connect_reset_with_changes_through_odbc_usq058`（crates/cobaltite-interp/tests/sql，用 PostgreSQL：两个级别，确认行没有提交，没有匹配行的 UPDATE 之后的 RESET 不是该点）。
 - 检索记录在 [evidence.md](evidence/sql.md#procobol手册未规定的-exec-sql-各点t03622026-12-24)。
 
-`USQ059`：OpenESQL 的 SQLCODE -19701 或 -19702 之后 SQLERRMC 中的文本。页面为每个代码各给出两个文本，"NULL connection name" 或 "Connection name not found"，以及 "Connection name not found" 或 "Attempt to close non-existent connection"（hqm1742952528237），没有说什么时候出现哪一个。只有读取 SQLERRM、SQLERRML、SQLERRMC 或 SQLCA 的程序会到达这里。
+`USQ059`：OpenESQL 的 SQLCODE -19701 或 -19702 之后 SQLERRMC 中的文本。页面为每个代码各给出两个文本，"NULL connection name" 或 "Connection name not found"，以及 "Connection name not found" 或 "Attempt to close non-existent connection"（hqm1742952528237），没有说什么时候出现哪一个。读取 SQLERRM、SQLERRML 或 SQLERRMC 的程序会到达这里。只整体移动或传递 SQLCA 的程序继续执行，在副本中查看该文本的地方停止（[整个 SQLCA](using/input/sql.md#整个-sqlca)）。
 
 - `measured`：Micro Focus（范围 `MF`）没有可实测的来源，因此拒绝。
 - `unguaranteed`：取值 `by-statement`：没有连接时的语句是 "NULL connection name"，没有连接时的 CONNECT RESET 或 DISCONNECT 是 "Attempt to close non-existent connection"。
@@ -986,7 +986,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 测试：`scrollable_cursors_through_odbc_wyi1742952484157`（crates/cobaltite-interp/tests/sql，使用 PostgreSQL：`SCROLL`，默认、`measured` 和 `unguaranteed`）、`scroll_and_optimistic_options_through_odbc_vrs1742952484075`（crates/cobaltite-description：两者的选择）、`option_of_the_driver_of_openesql_vrs1742952484075`（crates/cobaltite-rules）。
 - 检索记录见 [evidence.md](evidence/sql.md#openesql-cursor-options-t0539)。
 
-`USQ076`：Pro*COBOL 程序查看 SQLERRD(5)（解析错误的偏移），而手册没有确定其中的值。手册在 "the SQL statement" 中计算偏移，并规定没有解析错误的语句之后为 0（Programmer's Guide 19，8.3.3.4 "Parse Error Offset"，p. 8-7 与 8-8）。凡是这能确定的地方，Cobaltite 都设置 SQLERRD(5)；以下三种情况判定该点。拒绝时，该语句之后 SQLERRD(5) 的值未知：程序继续执行，在查看它的地方结束，也包括通过整个 SQLCA 查看（MOVE SQLCA 之后查看副本）；编译后的程序无法单独区分它，若查看 SQLERRD(5) 或 SQLCA，则在该语句处结束。三种情况：
+`USQ076`：Pro*COBOL 程序查看 SQLERRD(5)（解析错误的偏移），而手册没有确定其中的值。手册在 "the SQL statement" 中计算偏移，并规定没有解析错误的语句之后为 0（Programmer's Guide 19，8.3.3.4 "Parse Error Offset"，p. 8-7 与 8-8）。凡是这能确定的地方，Cobaltite 都设置 SQLERRD(5)；以下三种情况判定该点。拒绝时，该语句之后 SQLERRD(5) 的值未知：程序继续执行，在查看它的地方结束，也包括在整个 SQLCA 的副本中查看；编译后的程序无法单独区分它，若查看 SQLERRD(5)，则在该语句处结束，若只移动或传递 SQLCA，则继续执行（[整个 SQLCA](using/input/sql.md#整个-sqlca)）。三种情况：
 
 - 手册没有说 Oracle 会解析的语句："Statements parsed by Pro*COBOL, such as CONNECT, FETCH, and COMMIT"（10.2，8-20），以及 `USQ028` 的其他语句（CLOSE、DESCRIBE、LOB 语句等）。这时 Oracle 或 SQLLIB 是否设置 SQLERRD(5) 不得而知。
 - 数据库给出的解析错误偏移是在另一个文本中计算的，而不是程序中的语句本身，例如宿主变量作为绑定变量发送：没有手册给出预编译器发给 Oracle 的文本，而 ODPI-C 的偏移按客户端发送的文本的字节计算。

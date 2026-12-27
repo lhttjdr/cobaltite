@@ -387,6 +387,9 @@ final class CobolDescription {
         String offsetIn;
         /** `Ending::from_database`: what the database gave (`ofDatabase`), not an answer of the description. */
         boolean fromDatabase;
+        /** `Ending::rows_not_known` and `Ending::message_not_known`: why SQLERRD(3), or the text of SQLERRMC, is not known (null: it is). */
+        String rowsNotKnown;
+        String messageNotKnown;
         /** Why the offset of the database is not known in the Java runtime, which sent the database another text (null: it is). */
         String offsetRewritten;
 
@@ -401,6 +404,8 @@ final class CobolDescription {
             e.offset = offset;
             e.offsetIn = offsetIn;
             e.fromDatabase = fromDatabase;
+            e.rowsNotKnown = rowsNotKnown;
+            e.messageNotKnown = messageNotKnown;
             e.offsetRewritten = offsetRewritten;
             return e;
         }

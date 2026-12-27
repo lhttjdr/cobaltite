@@ -400,17 +400,6 @@ final class CobolMarkup {
 
     // -- bytes ---------------------------------------------------------------------------------------------------
 
-    /**
-     * Ends the run while anything is not known (a description of the input can leave parts of a parameter so), as the
-     * interpreter does: these statements do not tell it all the storage which they use.
-     */
-    static void needsKnown() {
-        String why = Cobol.anyUnknown();
-        if (why != null) {
-            throw wrong("the statement can use storage of which part is not known, as it comes from " + why);
-        }
-    }
-
     /** `statements::occurrences`: how many occurrences the table at the end of `name` has, for its length. */
     static int occurrences(BigDecimal count, long max, String name) {
         BigInteger n = count.stripTrailingZeros().scale() > 0 ? BigInteger.ONE.negate() : count.toBigInteger();
@@ -418,6 +407,15 @@ final class CobolMarkup {
             throw wrong("the number of occurrences in " + name + " is " + n + ", and has to be from 0 to " + max);
         }
         return n.intValueExact();
+    }
+
+    /** The bytes of `item`, which are in `area`: ends the run if some of them are not known, as the interpreter does. */
+    private static byte[] bytes(Item item, Cobol.Area area) {
+        String why = Cobol.unknownWhy(area);
+        if (why != null) {
+            throw wrong(Cobol.unknownText(item.name, why));
+        }
+        return bytes(area);
     }
 
     private static byte[] bytes(Cobol.Area area) {
@@ -440,7 +438,7 @@ final class CobolMarkup {
 
     /** `Shared::document` */
     private static byte[] document(Item item, Cobol.Area area) {
-        byte[] bytes = bytes(area);
+        byte[] bytes = bytes(item, area);
         return item.kind.isNational() ? charactersOfNational(bytes) : bytes;
     }
 
@@ -591,7 +589,7 @@ final class CobolMarkup {
         }
 
         private byte[] bytes(Item item, List<Integer> numbers) {
-            return CobolMarkup.bytes(item.in(root, numbers));
+            return CobolMarkup.bytes(item, item.in(root, numbers));
         }
 
         /** Whether an item has the value of a figurative constant. */
@@ -1073,7 +1071,6 @@ final class CobolMarkup {
 
     private static int generated(Generate g, Cobol.Order order, Cobol.Area into, Cobol.Area from, Cobol.Area count, IntFunction<BigDecimal> counts,
             IntFunction<Cobol.Area> names) {
-        needsKnown();
         if (Cobol.Area.overlap(into, from) || count != null && (Cobol.Area.overlap(count, into) || Cobol.Area.overlap(count, from))) {
             throw wrong(g.into.name + " overlaps another item of the same statement");
         }
@@ -1473,7 +1470,6 @@ final class CobolMarkup {
     }
 
     private static int parsed(Parse p, Cobol.Area text, Cobol.Area into, IntFunction<BigDecimal> counts) {
-        needsKnown();
         if (Cobol.Area.overlap(text, into)) {
             throw wrong(p.text.name + " overlaps " + p.place.name);
         }

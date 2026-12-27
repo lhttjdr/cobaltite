@@ -45,6 +45,7 @@ impl Machine<'_> {
             // Exactly the bytes of the fields which are read are sent, not FILLER: those which a
             // shorter record left undefined are refused, as by `sent` of other commands.
             self.check_defined(&(a..a + d.size), record)?;
+            self.check_known_at(&(a..a + d.size), &d.name)?;
             let bytes = &self.memory[a..a + d.size];
             if bytes.iter().all(|b| *b == 0) {
                 continue;

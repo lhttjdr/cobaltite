@@ -191,6 +191,7 @@
 | `check.objects.invoked` | INVOKED 的 verb-signature 没有 `<OBJECT>`、`<SELF>`、`<THIS>` 之一，或有不止一个（HRLHLHOOXT08） |
 | `check.objects.invoked-place` | INVOKED 出现在既不是外部类的方法、也不是调用原型的单元的 PROCEDURE DIVISION 首部（HRLHLHOOXT08） |
 | `check.cics.commarea-size` | COMMAREA 与 DFHCOMMAREA 长度不同 |
+| `check.sql.sqlca-not-filled` | 整体移动或传递的 SQLCA，其中有的字段不填写或值可能未知（[SQL](input/sql.md#整个-sqlca)） |
 | `check.unsupported.feature` | Cobaltite 不支持的，或规则没有说明的 |
 | `run.program.not-executable` | 源程序里无法执行的内容 |
 | `run.program.inherited-data` | 无法继承的类的数据 |

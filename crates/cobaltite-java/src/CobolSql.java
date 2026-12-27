@@ -1165,6 +1165,8 @@ final class CobolSql {
         boolean state;
         boolean count;
         boolean message;
+        boolean passes;
+        boolean whole;
         boolean total;
         boolean first;
         boolean reserved;
@@ -1221,6 +1223,8 @@ final class CobolSql {
         out.uses.state = bool(u.get("state"));
         out.uses.count = bool(u.get("count"));
         out.uses.message = bool(u.get("message"));
+        out.uses.passes = bool(u.get("passes"));
+        out.uses.whole = bool(u.get("whole"));
         out.uses.total = bool(u.get("total"));
         out.uses.first = bool(u.get("first"));
         out.uses.reserved = bool(u.get("reserved"));
@@ -6922,6 +6926,13 @@ final class CobolSql {
             };
         }
 
+        /** `Executing::sqlca_not_known`: a field of the SQLCA whose contents are not known after the statement. */
+        void sqlcaNotKnown(Place p, boolean looks, String why) {
+            if (looks || program.uses.whole || program.uses.passes) {
+                oracaNotKnown(List.of(p), looks || program.uses.whole, why);
+            }
+        }
+
         /** `Executing::oraca_not_known` */
         void oracaNotKnown(List<Place> places, boolean reads, String why) {
             if (!m.marksUnknown()) {
@@ -10770,16 +10781,18 @@ final class CobolSql {
             AreasUse uses = program.uses;
             String start = "not supported: a NULL for a host variable without an indicator ends with ORA-01405, and the program uses";
             String end = shortly(s.text);
+            String rows = refusedAt("USQ032", start + " SQLERRD, whose third element is undefined after a statement which failed, and for host tables the number of rows processed successfully, which the manual does not tell of the row with the NULL (Pro*COBOL Programmer's Guide 10.2, 8-9): " + end);
             if (uses.count) {
-                String why = "SQLERRD, whose third element is undefined after a statement which failed, and for host tables the number of rows processed successfully, which the manual does not tell of the row with the NULL (Pro*COBOL Programmer's Guide 10.2, 8-9)";
-                throw wrong(refusedAt("USQ032", start + " " + why + ": " + end));
+                throw wrong(rows);
             }
             String message;
+            String messageNotKnown = null;
             try {
                 message = fetchedNull(s.oracle == null ? new OracleOptions().release : s.oracle.release);
             } catch (CobolDescription.Why why) {
+                messageNotKnown = refusedAt("USQ017", start + " SQLERRM, whose text " + why.getMessage() + ": " + end);
                 if (uses.message) {
-                    throw wrong(refusedAt("USQ017", start + " SQLERRM, whose text " + why.getMessage() + ": " + end));
+                    throw wrong(messageNotKnown);
                 }
                 message = null;
             }
@@ -10787,6 +10800,10 @@ final class CobolSql {
             r.ending.code = -1405;
             r.ending.state = "22002";
             r.ending.message = message;
+            r.ending.messageNotKnown = messageNotKnown;
+            r.ending.rowsNotKnown = rows;
+            // An error of SQLLIB, for which there is no offset of a parse error: `parseOffset` as for one of the database.
+            r.ending.fromDatabase = true;
             return r;
         }
 
@@ -11392,8 +11409,14 @@ final class CobolSql {
                     switch (r.message) {
                         case KEPT -> {
                         }
-                        case CLEARED -> ending.message = "";
-                        default -> ending.message = r.messageText;
+                        case CLEARED -> {
+                            ending.message = "";
+                            ending.messageNotKnown = null;
+                        }
+                        default -> {
+                            ending.message = r.messageText;
+                            ending.messageNotKnown = null;
+                        }
                     }
                     return;
                 }
@@ -11433,6 +11456,7 @@ final class CobolSql {
          */
         Long parseOffset(CobolDescription.Ending ending, Sql s) {
             boolean reads = program.uses.offset;
+            boolean passes = program.uses.passes || program.uses.whole;
             String text = shortly(s.text);
             String page = "Pro*COBOL Programmer's Guide 19, 8.3.3.4, p. 8-7";
             List<String> w = CobolDescription.words(s.text);
@@ -11455,24 +11479,24 @@ final class CobolSql {
                         || n == 0 && sent.isEmpty() && statement.isEmpty()) {
                     return (long) n;
                 }
-                return offsetPoint(reads, "not supported: the program looks at SQLERRD(5) after " + text + ", which failed with a parse error at the offset " + n
+                return offsetPoint(reads || passes, "not supported: the program looks at SQLERRD(5) after " + text + ", which failed with a parse error at the offset " + n
                         + " of the text which Cobaltite gave the database, " + shortly(sent) + ", which is not the statement as the program has it, while the"
                         + " guide counts the offset in the SQL statement (" + page + ") and no guide tells the text which Pro*COBOL gives Oracle", n);
             }
             if (!parses) {
-                return offsetPoint(reads, "not supported: the program looks at SQLERRD(5) after " + text + ", of which the guide does not say whether Oracle parses"
+                return offsetPoint(reads || passes, "not supported: the program looks at SQLERRD(5) after " + text + ", of which the guide does not say whether Oracle parses"
                         + " it (\"Statements parsed by Pro*COBOL, such as CONNECT, FETCH, and COMMIT\", 10.2, 8-20), and so whether Oracle"
                         + " sets SQLERRD(5) (" + page + ")", 0);
             }
             if (ending.code >= 0) {
                 return 0L;
             }
-            if (ending.fromDatabase && ending.offsetRewritten != null && reads) {
+            if (ending.fromDatabase && ending.offsetRewritten != null && (reads || passes)) {
                 return offsetUnknown("not supported in Java yet: the program looks at SQLERRD(5) after " + text + ", which failed with an error of the database, whose"
                         + " offset counts in the text which the Java runtime sent, which is not Cobaltite's own, as " + ending.offsetRewritten);
             }
             if (ending.fromDatabase) {
-                return offsetPoint(reads, "not supported: the program looks at SQLERRD(5) after " + text + ", which failed with an error for which the database gave"
+                return offsetPoint(reads || passes, "not supported: the program looks at SQLERRD(5) after " + text + ", which failed with an error for which the database gave"
                         + " no offset of a parse error (one of SQLLIB, of host tables or of the interpreter of PL/SQL), so that what Oracle"
                         + " stores there is not known (" + page + ")", 0);
             }
@@ -11517,12 +11541,9 @@ final class CobolSql {
             if (area.code != null) {
                 setPlace(area.code, whole(ending.code));
             }
-            // Only a program which looks at them ends.
             String cutByBlock = ending.code == 0 ? session.cutByBlock : null;
             if (area.state != null && cutByBlock != null && ending.state == null) {
-                if (uses.state) {
-                    oracaNotKnown(List.of(area.state), true, cutByBlock);
-                }
+                sqlcaNotKnown(area.state, uses.state, cutByBlock);
             } else if (area.state != null) {
                 String state;
                 if (ending.state != null) {
@@ -11540,13 +11561,20 @@ final class CobolSql {
                     setPlace(area.state, CobolDescription.Value.text(state));
                 } else if (uses.state) {
                     throw wrong("the program uses SQLSTATE, so the description of the input needs `sqlstate` with the SQLCODE " + ending.code + " for " + shortly(s.text));
+                } else {
+                    String text = shortly(s.text);
+                    sqlcaNotKnown(area.state, false, ending.fromDatabase
+                            ? "SQLSTATE after " + text + ", which ended with SQLCODE " + ending.code + ", for which the pages of OpenESQL give no SQLSTATE"
+                            : "the description of the input, which has no `sqlstate` with the SQLCODE " + ending.code + " for " + text);
                 }
             }
             boolean changesRows = !what.isEmpty() && List.of("INSERT", "UPDATE", "DELETE", "MERGE").contains(what.get(0));
             Long oracleCount = oracleCount(result, s);
-            if (area.count != null && tooManyForTables(s, ending)) {
+            if (area.count != null && ending.rowsNotKnown != null) {
+                sqlcaNotKnown(area.count, uses.count, ending.rowsNotKnown);
+            } else if (area.count != null && tooManyForTables(s, ending)) {
                 String why = "SQLERRD(3) after SQL-02112 of SELECT INTO host tables, which the manuals do not tell: after an error it is \"undefined\", but for one \"during a table operation\" it has the rows processed before the row of the error, and they do not tell whether SQL-02112 is such an error, nor at which row (Pro*COBOL Programmer's Guide 23, 7-6, 8-9; Programmer's Guide to the Oracle Precompilers 1.8, chapter 8, \"SQLERRD\"): " + shortly(s.text);
-                oracaNotKnown(List.of(area.count), uses.count, refusedAt("USQ035", why));
+                sqlcaNotKnown(area.count, uses.count, refusedAt("USQ035", why));
             } else if (area.count != null && result.count != null) {
                 long n = ending.rows != null ? ending.rows : result.count;
                 setPlace(area.count, whole(n));
@@ -11558,6 +11586,8 @@ final class CobolSql {
                     setPlace(area.count, whole(count));
                 } else if (uses.count) {
                     throw wrong("the program uses SQLERRD, so the description of the input needs `row-count` for " + shortly(s.text));
+                } else {
+                    sqlcaNotKnown(area.count, false, "the description of the input, which has no `row-count` for " + shortly(s.text));
                 }
             }
             if (result.hasTotal && result.total != null && uses.first) {
@@ -11582,13 +11612,14 @@ final class CobolSql {
                 Long n = parseOffset(ending, s);
                 if (n != null) {
                     setPlace(area.offset, whole(n));
-                } else if (uses.offset) {
-                    // Ends the program where it looks at it, also through the SQLCA as a whole. A program which does not look at it
-                    // can leave it as it is: marked, other statements which can use any storage (OPEN of a file) would end.
-                    oracaNotKnown(List.of(area.offset), uses.offset, unknownOffset);
+                } else {
+                    sqlcaNotKnown(area.offset, uses.offset, unknownOffset);
                 }
             }
-            if (area.message != null) {
+            if (area.message != null && ending.messageNotKnown != null) {
+                sqlcaNotKnown(area.messageLength, uses.message, ending.messageNotKnown);
+                sqlcaNotKnown(area.message, uses.message, ending.messageNotKnown);
+            } else if (area.message != null) {
                 String message = ending.message == null ? "" : ending.message;
                 // Its size only: what is in it may not be known, and is replaced.
                 int size = m.rawBytes(area.message).length;
@@ -11611,9 +11642,7 @@ final class CobolSql {
                 throw wrong("`sqlwarn` in the description of the input is for Pro*COBOL and OpenESQL, whose flags it sets: " + shortly(s.text));
             }
             if (area.warnings != null && cutByBlock != null) {
-                if (uses.warnings) {
-                    oracaNotKnown(List.of(area.warnings), true, cutByBlock);
-                }
+                sqlcaNotKnown(area.warnings, uses.warnings, cutByBlock);
             } else if (area.warnings != null) {
                 int size = m.rawBytes(area.warnings).length;
                 char[] flags = "        ".toCharArray();

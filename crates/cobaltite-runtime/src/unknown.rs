@@ -21,11 +21,6 @@ impl Unknown {
         self.marks.is_empty()
     }
 
-    /// Why the first bytes which are not known are not.
-    pub fn first(&self) -> Option<&str> {
-        self.marks.first().map(|(_, why)| why.as_str())
-    }
-
     pub fn mark(&mut self, range: Range<usize>, why: &str) {
         if !range.is_empty() {
             self.knows(range.clone());

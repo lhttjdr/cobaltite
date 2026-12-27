@@ -296,6 +296,13 @@ pub struct Areas {
 }
 
 impl Areas {
+    /// What `areas_end` keeps for the tasks after the current one, with what it is.
+    pub fn kept(&self) -> Vec<(String, std::ops::Range<usize>)> {
+        let cwa = self.cwa.iter().map(|&(at, _, length)| ("the CWA".to_string(), at..at + length));
+        let held = self.loaded.iter().filter(|(_, l)| l.hold).map(|(name, l)| (format!("what LOAD loaded of {name}"), l.at..l.at + l.length));
+        cwa.chain(held).collect()
+    }
+
     fn of(&mut self, name: &str) -> &mut Option<(usize, u64, usize)> {
         match name {
             "CWA" => &mut self.cwa,

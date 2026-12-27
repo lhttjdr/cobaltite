@@ -48,9 +48,9 @@ structure one for each item in it. Tables get one row in each occurrence. `{ nul
 it was. These can be there as well:
 
 - `sqlstate`: without it `00000` or `02000` for 0 and "not found". For any other `SQLCODE` it is
-  an error if it is not there, and one of the programs uses `SQLSTATE`. In Pro*COBOL any name of its
-  storage counts: a condition (level 88) or an item under it, a group with it, and what redefines it.
-- `row-count`: for `SQLERRD(3)`, with the same rule, after `INSERT`, `UPDATE`, `DELETE` and `MERGE`.
+  an error if it is not there, and one of the programs uses `SQLSTATE`. Any name of its storage counts: a
+  condition (level 88) or an item under it, a group with it, and what redefines it. A program which only gives it a value, as with `INITIALIZE SQLCA`, or moves or passes the SQLCA as a whole, does not need it: see [The SQLCA as a whole](#the-sqlca-as-a-whole).
+- `row-count`: for `SQLERRD(3)`, with the same rule, by any name of its storage, after `INSERT`, `UPDATE`, `DELETE` and `MERGE`.
 - `rowid`: Pro*COBOL, the ROWID of the last row which the statement inserted, updated or selected, which `CALL "SQLROWIDGET"` gives (G 10.2, 4-27).
 - `parse-offset`: Pro*COBOL, the offset of the parse error of a statement which failed, for `SQLERRD(5)`; the first character is 0 (G 19, 8.3.3.4, p. 8-7). It is an error if it is not there after an error and one of the programs looks at `SQLERRD(5)`, and with a statement which did not fail it can only be 0.
 - `message`: for `SQLERRM`, which is empty without it.
@@ -113,6 +113,46 @@ documents do not tell it. `INSERT`, `UPDATE`, `DELETE` and `EXECUTE` with tables
 execution, for as many rows as the shortest table, `FOR :N INSERT`, `FOR :N ROWS` (Db2) or `BY :N ROWS`
 (`EXECUTE` of HiRDB) say. For `INSERT ... VALUES` the `row-count` is that number if its own entry does
 not have one. `statement` can leave out the `FOR :N` before the statement.
+
+## The SQLCA as a whole
+
+A program which moves the SQLCA as a whole (`MOVE SQLCA TO SAVED`) or passes it to another program (`CALL "ERR" USING SQLCA`) goes on, also after a statement which leaves a field of it not known. It is stopped where something looks at that field.
+
+- In run and Java the bytes of the field are marked, also in the copy and in the program which gets the SQLCA. A look at them ends the program: "S-ROWS is used, but what is in it is not known, as it comes from ...".
+- A compiled program cannot mark bytes. It goes on, and the field has what it had before the statement.
+- A look is any use of the field by any name of its storage, and of the SQLCA in another way, as `DISPLAY SQLCA` or `IF SQLCA = ...`. `INITIALIZE SQLCA` and `LENGTH OF SQLCA` are none.
+- A program which itself looks at the field anywhere is stopped at the statement, before the copy.
+- DISPLAY and ACCEPT of a screen, EXEC CICS, EXEC DLI, INVOKE, and the statements for JSON, XML and messages end the program only if an item which they read has marked bytes, as `EXEC CICS RETURN ... COMMAREA(SQLCA)`. With other items they go on. Java does the same for INVOKE, JSON and XML; it does not translate the others.
+- LINK and XCTL give the marks of the COMMAREA to the program which they start. For INVOKE each argument has to be known, also one which the method only fills: give it a value first.
+- When a CICS task ends while a START is pending, by RETURN or GOBACK, the CWA and what LOAD with HOLD loaded must have no marked bytes, as the next task gets a copy of them, even if it never looks at them. The run ends with "the CWA is used, but what is in it is not known, as it comes from ...", or "what LOAD loaded of TABLE1 is used, ...". Give the field a value there before the task ends, as `MOVE 0 TO CWA-ROWS`.
+- A program which gets its SQLCA from the program which calls it (`PROCEDURE DIVISION USING SQLCA`) and executes SQL marks the field too. The calling program is stopped where it looks at it, also by names of its own.
+
+These fields can be not known:
+
+| SQL | Field | After |
+| --- | --- | --- |
+| all | `SQLSTATE` | an error whose answer in the description has no `sqlstate` |
+| all | `SQLERRD(3)` | `INSERT`, `UPDATE`, `DELETE` or `MERGE` whose answer has no `row-count` |
+| Pro*COBOL | `SQLERRD(3)` | a NULL without an indicator, ORA-01405 (`USQ032`), and SQL-02112 of host tables (`USQ035`) |
+| Pro*COBOL | `SQLERRMC`, `SQLERRML` | ORA-01405 of the releases for which no manual gives the text (`USQ017`) |
+| Pro*COBOL | `SQLERRD(5)` | the cases of `USQ076` |
+| Pro*COBOL | `SQLSTATE`, `SQLWARN` | [a block which gives a longer text](#texts-which-a-block-gives) |
+| OpenESQL through ODBC | `SQLSTATE` | an error of OpenESQL itself, as -19701 (hqm1742952528237) |
+| OpenESQL through ODBC | `SQLERRMC`, `SQLERRML` | -19701 and -19702 (`USQ059`), and a value which was cut (`USQ083`) |
+
+**Who is affected.** `check`, `run`, `compile` and `java` give one warning for each such program, at the first move or CALL: "the SQLCA goes as a whole to a copy or to another program. ...". Its ID is `check.sql.sqlca-not-filled` ([json.md](../json.md#ids)). It is for a group with `SQLCODE` which is named `SQLCA` or has another field of the SQLCA, not for a record of the program's own with only an `SQLCODE`. It says what to do, names the fields above, and those which are never filled, in which the copy has what the program put there itself:
+
+| SQL | Not filled | Source |
+| --- | --- | --- |
+| Pro*COBOL | `SQLERRD(1)`, `(2)`, `(4)`, `(6)`, reserved for future use | Programmer's Guide 19 and 23, 8.3.4.5, p. 8-9 |
+| OpenESQL | `SQLERRD(1)`, `(2)`, `(4)`, `(5)`, `(6)`; the first two are the number and the severity of an error of the server | HRDBRHESQL15 of Visual COBOL 11.0, iaf1742952518103 of 12.0 |
+| Db2 | `SQLERRD(1)`, `(4)`, `(5)`, `(6)`, and `(2)` but after a `FETCH` which tells the rows of a static cursor | Db2 12 for z/OS SQL Reference, SC27-8859-02, Table 236, p. 2423 |
+
+There is no warning for HiRDB yet, as the fields which Cobaltite does not fill there are not compared with its manual.
+
+**What to do.** Nothing, if the copy is only asked for `SQLCODE` and what is always known. Otherwise give `sqlstate`, `row-count` and `parse-offset` in the answers of the description, and an indicator to each host variable which can get a NULL.
+
+Tests: `the_sqlca_as_a_whole_goes_on_until_a_look_8_9`, `the_sqlca_of_the_program_which_calls_8_9`, `the_sqlca_as_a_whole_after_an_own_error_of_open_esql_hqm1742952528237`, `the_sqlca_of_gen_sqlca_as_a_whole_guid_f3afccf2`, `the_sqlca_as_a_whole_warns_of_fields_not_filled_8_3_4_5` and `fields_of_the_sqlca_by_other_names_of_their_storage`, `json_and_xml_after_sqlerrd5_not_known_8_3_3_4_usq076` and `invoke_after_sqlerrd5_not_known_8_3_3_4_usq076` (`crates/cobaltite-interp/tests/sql/cases.rs`), `screens_after_sqlerrd5_not_known_8_3_3_4_usq076`, `exec_cics_after_sqlerrd5_not_known_8_3_3_4_usq076`, `exec_dli_after_sqlerrd5_not_known_8_3_3_4_usq076` and `copy_of_an_object_after_sqlerrd5_not_known_8_3_3_4_usq076` (`crates/cobaltite-interp/tests/sql.rs`), `the_sqlca_as_a_whole_goes_on_in_a_compiled_program_8_9_hqm1742952528237` (`apps/cobaltite-cli/tests/compile.rs`), `a_copy_of_the_sqlca_is_a_warning_of_each_command_8_3_4_5` (`apps/cobaltite-cli/tests/json.rs`).
 
 ## Keywords of Pro*COBOL as names
 
@@ -336,7 +376,7 @@ With `PICX=VARCHAR2`:
 
 - It says: "a block or CALL which gave :NAME a longer text than it holds: … tells that it is cut with no exception and that the indicator gets its length, but not whether SQLWARN and SQLSTATE 01004 tell it".
 - In run and in Java it stops where it looks at them. A compiled program stops at the block itself if it names one of them anywhere, also in a statement which is never executed.
-- By any name of their storage: SQLWARN0 to SQLWARN7, an item or a condition (level 88) under SQLSTATE or SQLWARN, an item which redefines them, and the SQLCA as a whole, as in `MOVE SQLCA` and `CALL ... USING SQLCA`.
+- By any name of their storage: SQLWARN0 to SQLWARN7, an item or a condition (level 88) under SQLSTATE or SQLWARN, and an item which redefines them. One which only moves or passes [the SQLCA as a whole](#the-sqlca-as-a-whole) goes on, also compiled.
 - The stop has no code, so `--unspecified` does not change it.
 - It concerns a program which reads SQLWARN or SQLSTATE, has WHENEVER SQLWARNING with an action, or has the ORACA save the text of the statement at a warning (ORASTXTF 2).
 - What to do: read the indicator instead, which is greater than 0 after a cut, or make the host variable long enough. The next SQL statement sets SQLWARN and SQLSTATE again.
@@ -784,7 +824,7 @@ These statements and directives are executed as the Pro\*COBOL 10.2 Programmer's
 | `EXEC ORACLE OPTION` | Left out where it only tells how the precompiler works; refuses the program where it changes what the program does, in any division ([options](procobol-options.md#options-of-procobol)) | G 14-5 to 14-7 | `oracle_options`, `options_of_pro_cobol_in_strict_mode` |
 | `EXEC ORACLE DEFINE`, `IFDEF`, `IFNDEF`, `ELSE`, `ENDIF` on a line of their own | Directives. CMS, MVS, UNIX and VMS, which Pro\*COBOL may define itself, refuse the program unless `--define` defines them; other symbols count as not defined, with a remark. Which symbols a Pro\*COBOL defines is not known beyond these four | G 2-18 | `conditional_precompilation` |
 | `PIC X(n) VARYING` | A VARCHAR, also as the text of a dynamic statement | | `varying_of_pro_cobol` |
-| NULL without an indicator | SQLCODE -1405 and SQLSTATE 22002, and no more rows are put; SQLERRMC as in [options](procobol-options.md#options-of-procobol) | G 14-30, 7-4, 7-7, 8-9 | `null_without_indicator`, `defaults_of_pro_cobol` |
+| NULL without an indicator | SQLCODE -1405 and SQLSTATE 22002, and no more rows are put; SQLERRD(3) is not known (`USQ032`), which stops a program that looks at it, but not one that only moves or passes [the SQLCA as a whole](#the-sqlca-as-a-whole); SQLERRMC as in [options](procobol-options.md#options-of-procobol) | G 14-30, 7-4, 7-7, 8-9 | `null_without_indicator`, `defaults_of_pro_cobol` |
 | `ROLLBACK TO sp`, with or without SAVEPOINT; `ROLLBACK FORCE` | End no cursor | G E-56, E-57 | `defaults_of_pro_cobol`, `rollback_force_of_pro_cobol` |
 | `COMMIT`, `ROLLBACK` | End only the cursors which are FOR UPDATE, or of CURRENT OF anywhere in the source, with CLOSE_ON_COMMIT=NO; with YES all without WITH HOLD. A FETCH of one FOR UPDATE then needs an answer, as the database gives its Fetch out of Sequence error (G 3-16); a FETCH of the others is the point `USQ077`, and a CLOSE of any of them is settled (below). From 11.2 on ROLLBACK also ends those WITH HOLD, unless CWH_SQL99=NO. With MODE=ANSI14 or ISO14 and no CLOSE_ON_COMMIT the pages disagree whether the others end: the next OPEN, FETCH or CLOSE of such a cursor is the point `USQ080`, refused by default | G 3-11, 3-12, 5-11, 14-11; 11.2, What's New xxvii; 26, E.14; 26, 3.6, 3.7 against Table 14-1, 14.8.6 | `defaults_of_pro_cobol`, `cursors_after_commit`, `cwh_sql99_rollback_closes_held_cursor`, `cursor_after_commit_with_mode_ansi14_usq080` |
 | `COMMIT ... RELEASE`, `ROLLBACK ... RELEASE`, then `CONNECT` | Free the cursors open at that database (AT) in that runtime context, and the statements prepared at it. Until OPEN or PREPARE again, FETCH and CLOSE of such a cursor, EXECUTE and DESCRIBE of such a statement and OPEN of a cursor for it are refused before they are sent, at every level, with the answers as with the database: no page says what they give. Before CONNECT they are the point `USQ067` | G 3-11, 3-12, 9-10 | `cursors_and_statements_after_release_3_11_9_10` |
@@ -795,7 +835,7 @@ These statements and directives are executed as the Pro\*COBOL 10.2 Programmer's
 | The end of the rows | SQLCODE +1403 with `--sql oracle`, or as END_OF_FETCH says, unless the description says `not-found` | G 14-14 | `defaults_of_pro_cobol` |
 | `SQLERRD(3)` | 1 or 0 after SELECT INTO; the running total after FETCH | G 8-6 | `defaults_of_pro_cobol` |
 | `SQLERRD(1)`, `(2)`, `(4)`, `(6)` | Reserved for future use: a program which looks at one, or at SQLERRD with a subscript which is not a number, is refused before it runs (`USQ057`); with `USQ057=unguaranteed` each statement leaves 0 in them. Giving one a value and moving the whole SQLCA are not refused | 19 and 23, 8.3.4.5, p. 8-9 | `sqlerrd_reserved_for_future_use_usq057` |
-| `SQLERRD(5)` | The offset of a parse error. 0 after a statement which Oracle parses and which ends without an error; after an error the `parse-offset` of the answer, or the offset which the database gives where the text went as the program has it. Where the guide leaves it open (CONNECT, FETCH, COMMIT, CLOSE and the like, which it does not say Oracle parses; an offset in a text with bind variables; an error without an offset), it is not known after the statement, and the program ends where it looks at it, also through the SQLCA as a whole, as MOVE SQLCA (`USQ076`); with `USQ076=unguaranteed` the offset of the database, or 0 | 19, 8.3.3.4, p. 8-7, 8-8; 10.2, 8-20 | `sqlerrd5_parse_error_offset_8_3_3_4_usq076`, `parse_error_offset_in_sqlerrd5_8_3_3_4` (Oracle) |
+| `SQLERRD(5)` | The offset of a parse error. 0 after a statement which Oracle parses and which ends without an error; after an error the `parse-offset` of the answer, or the offset which the database gives where the text went as the program has it. Where the guide leaves it open (CONNECT, FETCH, COMMIT, CLOSE and the like, which it does not say Oracle parses; an offset in a text with bind variables; an error without an offset), it is not known after the statement, and the program ends where it looks at it, also in a copy of [the SQLCA as a whole](#the-sqlca-as-a-whole) (`USQ076`); with `USQ076=unguaranteed` the offset of the database, or 0 | 19, 8.3.3.4, p. 8-7, 8-8; 10.2, 8-20 | `sqlerrd5_parse_error_offset_8_3_3_4_usq076`, `parse_error_offset_in_sqlerrd5_8_3_3_4` (Oracle) |
 | `MINUS`, `START WITH`, `CONNECT BY`; `LOCK TABLE` of one or more tables | Parsed and executed | G E-60, 3-17 | `start_with`, `sql_of_oracle`, `oracle_sql_of_pro_cobol` |
 | `EXECUTE IMMEDIATE` | Its text may be without quotes, or a host variable without its colon | G E-32, 10-17 | `execute_immediate_of_pro_cobol` |
 | `WHENEVER ... DO PERFORM`, `DO CALL ... USING`, `STOP`, `NOTFOUND` | As the Guide says ([WHENEVER](#whenever-of-procobol)) | G E-68, 8-11 to 8-13 | `whenever_of_pro_cobol` |

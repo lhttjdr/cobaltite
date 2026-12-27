@@ -450,6 +450,61 @@ PROCEDURE DIVISION.
     assert_eq!(document["sql"], sql);
 }
 
+/// The SQLCA which goes as a whole to a copy: one warning for the program, with the fields which are not filled, in check, run and java, as
+/// text and as JSON, for Pro*COBOL (Programmer's Guide 19 and 23, 8.3.4.5, p. 8-9), OpenESQL (HRDBRHESQL15 of Visual COBOL 11.0) and Db2 (SQL
+/// Reference SC27-8859-02, Table 236, p. 2423). The program runs. That of compile is in compile.rs.
+#[test]
+fn a_copy_of_the_sqlca_is_a_warning_of_each_command_8_3_4_5() {
+    let program = "IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SQLCA.
+   05 SQLCODE PIC S9(9) COMP-5.
+   05 SQLERRM.
+      49 SQLERRML PIC S9(4) COMP-5.
+      49 SQLERRMC PIC X(70).
+   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.
+   05 SQLSTATE PIC X(5).
+01 SAVED PIC X(105).
+PROCEDURE DIVISION.
+    EXEC SQL COMMIT END-EXEC.
+    MOVE SQLCA TO SAVED.
+    MOVE SQLCA TO SAVED.
+    DISPLAY 'DONE'.
+    STOP RUN.
+";
+    let program: String = program.lines().map(|l| format!("       {l}\n")).collect();
+    let f = Folder::new("sqlca-copy", &[("m.cob", &program), ("in.toml", "format = 1\nother-sql = { sqlcode = 0 }\n")]);
+    let text_of = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").current_dir(&f.0).args(args).output().unwrap();
+        (out.status.code(), String::from_utf8_lossy(&out.stdout).into_owned(), String::from_utf8_lossy(&out.stderr).into_owned())
+    };
+    for (sql, fields) in [
+        ("oracle", "SQLERRD(1), SQLERRD(2), SQLERRD(4) and SQLERRD(6) are not filled, which Pro*COBOL reserves for future use (Programmer's Guide 19 and 23, 8.3.4.5, p. 8-9)"),
+        ("openesql", "SQLERRD(1), SQLERRD(2), SQLERRD(4), SQLERRD(5) and SQLERRD(6) are not filled"),
+        ("db2", "SQLERRD(1), SQLERRD(4), SQLERRD(5) and SQLERRD(6) are not filled"),
+    ] {
+        let options = ["--format", "FIXED", "--sql", sql];
+        for (command, more, code) in [("check", &[][..], 0), ("run", &["--input", "in.toml"][..], 0)] {
+            let (document, errors, exit) = run(&f.0, &[&[command, "--json"][..], &options, more, &["m.cob"]].concat());
+            assert_eq!((errors.as_str(), exit), ("", Some(code)), "{command} {sql}: {document}");
+            let found: Vec<&Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == ids::SQL_SQLCA_NOT_FILLED).collect();
+            assert_eq!(found.len(), 1, "{command} {sql}: {document}");
+            let d = found[0];
+            assert_eq!((&d["severity"], &d["kind"]), (&json!("warning"), &json!("uncertain")), "{command} {sql}: {d}");
+            assert_eq!((&d["position"]["line"], &d["position"]["column"]), (&json!(15), &json!(17)), "{command} {sql}: {d}");
+            assert!(d["text"].as_str().is_some_and(|t| t.contains(fields)), "{command} {sql}: {d}");
+        }
+        let (code, out, errors) = text_of(&[&["run"][..], &options, &["--input", "in.toml", "m.cob"]].concat());
+        assert_eq!((code, out.as_str()), (Some(0), "DONE\n"), "{sql}: {errors}");
+        let is_it = |l: &&str| l.contains("m.cob:15:17: warning: the SQLCA goes as a whole to a copy or to another program.") && l.contains(fields);
+        assert_eq!(errors.lines().filter(is_it).count(), 1, "run {sql}: {errors}");
+        let (code, _, errors) = text_of(&[&["java"][..], &options, &["-o", "java", "m.cob"]].concat());
+        assert_eq!((code, errors.lines().filter(is_it).count()), (Some(0), 1), "java {sql}: {errors}");
+    }
+}
+
 /// The last statement with an error is shown without its password when it is a CONNECT (CONNECT, bcj1764777205979 of Visual
 /// COBOL 12.0).
 #[test]

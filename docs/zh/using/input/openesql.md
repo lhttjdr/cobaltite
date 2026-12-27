@@ -187,7 +187,8 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
   - 大于表的 `FOR` 就是表的大小，因为它是“处理的宿主数组元素的最大个数”（同一页，INSERT HRDBRHESQL0K，SELECT INTO HRDBRHESQL0T）。
   - 点 `USQ089`（没有值，见[手册未规定的行为](../../unspecified-behaviour.md)）：放进表的 `FETCH` 取到了行，但少于表的元素个数。页面给出“没有更多可取的行”时为 100，但没有页面给出这种情况的 SQLCODE。来自 `OPEN` 的行时在每个级别都被拒绝，在表得到任何值之前；它自己的回答需要 `sqlcode`。
 - 单独声明的 `MFSQLMESSAGETEXT`（`PIC X(n)`）在 SQLCODE 不为 0 时得到答案的整个 `message`，也包括超出 `SQLERRMC` 70 字节的部分；SQLCODE 为 0 时保持不变（BKDBDBESQLS015）。
-- `SQLERRD(1)` 和 `SQLERRD(2)` 是服务器错误的编号和严重程度。查看它们的程序会被拒绝，因为描述不提供它们。
+- `SQLERRD(1)` 和 `SQLERRD(2)` 是服务器错误的编号和严重程度。查看它们的程序会被拒绝，因为描述不提供它们；通过其存储区的其他名称（如重定义 SQLCA 的项）查看时也一样。整体移动或传递 SQLCA 的程序不会被拒绝，但会得到警告：这时这两个字段是程序自己放入的内容，而不是错误的编号和严重程度（[整个 SQLCA](sql.md#整个-sqlca)）。
+- OpenESQL 自身的错误（如 -19701）没有 SQLSTATE（hqm1742952528237）。它使查看 SQLSTATE 的程序停止，但不使只整体移动或传递 SQLCA 的程序停止。
 - `sqlwarn` 可以设置 `SQLWARN2` 到 `SQLWARN4`，与 Pro*COBOL 相同。
 
 仍然拒绝的内容见 [compatibility.md](../../dialects/compatibility/README.md#预编译器)。

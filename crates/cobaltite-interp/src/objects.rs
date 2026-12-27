@@ -197,6 +197,7 @@ impl<'a> Machine<'a> {
     fn put_object(&mut self, range: Range<usize>, object: Option<usize>) {
         let n = object.map_or(0, |o| o as u64 + 1).to_be_bytes();
         let size = range.len();
+        self.defines(&range);
         self.memory[range].copy_from_slice(&n[8 - size..]);
     }
 
@@ -458,6 +459,7 @@ impl<'a> Machine<'a> {
         match (&invoke.returning, &invoke.returning_type) {
             (Returning::Item(to), Some(Java::Boolean)) => {
                 let range = self.range(to)?;
+                self.defines(&range);
                 self.memory[range].copy_from_slice(&[is_same as u8]);
                 Ok(())
             }
@@ -1313,13 +1315,16 @@ impl<'a> Machine<'a> {
     }
 
     /// [MF] "Return a shallow copy of the receiver" (clbase03, clbase0d), of an object written in
-    /// COBOL: object references in it refer to the same objects.
+    /// COBOL: object references in it refer to the same objects, and what is not known of its data is
+    /// not known of the copy.
     fn shallow_copy(&mut self, object: usize) -> usize {
         let mut data = Vec::new();
         for &(unit, at) in &self.objects[object].data.clone() {
             let size = self.programs[unit].memory.len();
             let base = self.memory.len();
+            let taken = self.unknown.taken(&(at..at + size));
             self.memory.extend_from_within(at..at + size);
+            self.unknown.put(&taken, base..base + size);
             data.push((unit, base));
         }
         let class = self.objects[object].class;
@@ -2338,8 +2343,10 @@ impl Host for Call<'_, '_, '_> {
 
     fn put_returning(&mut self, bytes: &[u8]) -> Result1<()> {
         let Returning::Item(to) = &self.invoke.returning else { unreachable!("the method checked that INVOKE has RETURNING") };
-        let range = self.m.range(to)?;
-        self.m.memory[range.start..range.start + bytes.len()].copy_from_slice(bytes);
+        let start = self.m.range(to)?.start;
+        let range = start..start + bytes.len();
+        self.m.defines(&range);
+        self.m.memory[range].copy_from_slice(bytes);
         Ok(())
     }
 
@@ -2351,6 +2358,8 @@ impl Host for Call<'_, '_, '_> {
 
     fn put_address(&mut self, address: u64) -> Result1<()> {
         let Returning::Item(to) = &self.invoke.returning else { unreachable!("the method checked that INVOKE has RETURNING") };
+        let range = self.m.range(to)?;
+        self.m.defines(&range);
         self.m.put_address(to, address)
     }
 

@@ -38,8 +38,16 @@ pub trait Executes {
     /// one for each table of the group around it, each less one; if there are fewer, the
     /// subscripts of the statement give the rest.
     fn bytes(&mut self, i: &Item<Self>, numbers: &[usize]) -> Done<Vec<u8>>;
-    /// Changes the bytes of an occurrence of an item, found as by [`Executes::bytes`].
+    /// Changes all bytes of an occurrence of an item, found as by [`Executes::bytes`].
     fn change<R>(&mut self, i: &Item<Self>, numbers: &[usize], f: impl FnOnce(&mut [u8]) -> R) -> Done<R>;
+    /// How many bytes such an occurrence has, without a look at them.
+    fn length_of(&mut self, i: &Item<Self>, numbers: &[usize]) -> Done<usize> {
+        self.change(i, numbers, |bytes| bytes.len())
+    }
+    /// Puts bytes at the start of an item: what is after them stays.
+    fn put_first(&mut self, i: &Item<Self>, bytes: &[u8]) -> Done<()> {
+        self.change(i, &[], |all| all[..bytes.len()].copy_from_slice(bytes))
+    }
     /// How many occurrences a table has now, if that is an integer, and at most.
     fn occurrences(&mut self, t: &Table<Self>) -> Done<(Option<i128>, u64)>;
     /// The characters of a literal or an item, and whether they are national ones.
@@ -474,12 +482,13 @@ trait Shared: Executes {
         let length = text.bytes.len();
         let is_short = length + (is_gnucobol && g.xml.is_some()) as usize > size;
         let written = length.min(size);
-        self.change(&g.into, &[], |bytes| {
-            bytes[..written].copy_from_slice(&text.bytes[..written]);
-            if is_gnucobol {
+        match is_gnucobol {
+            true => self.change(&g.into, &[], |bytes| {
+                bytes[..written].copy_from_slice(&text.bytes[..written]);
                 bytes[written..].fill(b' ');
-            }
-        })?;
+            })?,
+            false => self.put_first(&g.into, &text.bytes[..written])?,
+        }
         if let Some(c) = &g.count {
             let count = match is_short {
                 // With the byte which ends a string in C.
@@ -662,7 +671,7 @@ trait Shared: Executes {
                 // Not a refusal: read_xml refused the event before any was told.
                 return Err(Problem::Text(format!("internal error: XML PARSE has {} characters for {}", text.len(), self.name(place))));
             }
-            self.change(place, &[], |bytes| bytes[..text.len()].copy_from_slice(&text))?;
+            self.put_first(place, &text)?;
             self.put_number(length, text.len() as i128)?;
         }
         p.empty.iter().try_for_each(|length| self.put_number(length, 0))?;
@@ -868,7 +877,7 @@ impl<E: Executes + ?Sized> Filler<'_, '_, E> {
 
     fn one(&mut self, e: &Element<E::Parts>, json: &Json, numbers: &mut Vec<usize>, in_table: bool) -> Filled {
         // That the item is there comes first.
-        self.machine.change(&e.place, numbers, |_| ())?;
+        self.machine.length_of(&e.place, numbers)?;
         if let Some(i) = &e.indicator {
             let value = if *json == Json::Null { i.flag.yes[0].0 } else { i.flag.no.expect("it has both") };
             self.machine.change(&i.place, numbers, |bytes| bytes[0] = value)?;
@@ -969,7 +978,7 @@ impl<E: Executes + ?Sized> Filler<'_, '_, E> {
             true => (Source::National(&wide), wide.len() / 2),
             false => (Source::Text(text), text.len()),
         };
-        let room = self.machine.bytes(&e.place, numbers)?.len();
+        let room = self.machine.length_of(&e.place, numbers)?;
         let size = match &kind {
             Kind::Edited(x) | Kind::NationalEdited(x) => x.places(),
             _ if is_national => room / 2,

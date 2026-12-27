@@ -203,15 +203,6 @@ pub(crate) fn changed(m: &Markup) -> Vec<&Place> {
     }
 }
 
-/// The places which the statement itself names.
-fn places(m: &Markup) -> Vec<&Place> {
-    match m {
-        Markup::Generate(g) => std::iter::once(&g.into).chain(&g.count).chain([&g.from.place]).collect(),
-        Markup::ParseJson(p) => vec![&p.text, &p.into.place],
-        Markup::StartXml(_) => Vec::new(),
-    }
-}
-
 /// The numbers of occurrences of its tables.
 pub(crate) fn counts(m: &Markup) -> Vec<&Expression> {
     fn of<'p>(e: &'p Element<InProgram>, out: &mut Vec<&'p Expression>) {
@@ -318,10 +309,6 @@ impl<'a> Translator<'a> {
         let json = json.as_bytes().chunks(20_000).map(quoted).collect::<Vec<_>>().join(", ");
         self.sql_statements.push(format!("    /** {about} */\n    private static final CobolMarkup.{class} {constant} = CobolMarkup.{}Of({json});", class.to_lowercase()));
 
-        // The interpreter looks at that before it finds the places.
-        if places(m).iter().any(|p| p.cut.is_some() || p.part.is_some() || !p.subscripts.is_empty()) {
-            self.method.line("CobolMarkup.needsKnown();");
-        }
         let outer = self.sql_indices.replace(Vec::new());
         let arguments = self.markup_arguments(m, &maker);
         let captured = std::mem::replace(&mut self.sql_indices, outer).unwrap_or_default();

@@ -511,7 +511,7 @@ impl<'a> Translator<'a> {
         if matches!(upper.as_str(), "CBLTDLI" | "AIBTDLI") || upper.starts_with("MQ") {
             return self.no(format!("CALL of {called}, which is not among the given programs"));
         }
-        let has_sql = self.world.all.iter().any(|(_, l)| l.blocks.iter().flat_map(|b| &b.operations).any(|(o, _)| matches!(o, Operation::Sql(_))));
+        let has_sql = self.has_sql();
         // A copy BY CONTENT has the bytes of what it copies; one of a literal is known.
         let given: Vec<&Place> = call
             .arguments
@@ -1077,7 +1077,27 @@ impl<'a> Translator<'a> {
             let code = match copy_of(a) {
                 Some(Operand::Number(..)) => self.give_number(id, p, a, copy_of(a), &object)?,
                 Some(_) if matches!(passing, Passing::Value(_)) => self.give_value(id, p, a, passing, &object)?,
-                Some(Operand::Item(from)) => self.pass(id, p, from, &object)?,
+                Some(Operand::Item(from)) => {
+                    // What is not known in an SQLCA goes with its characters (`unknown.rs`).
+                    let taken = if p.is_area { self.take_not_known(from)? } else { None };
+                    let code = self.pass(id, p, from, &object)?;
+                    let Some(taken) = taken else {
+                        match is_again {
+                            true => later.push(code),
+                            false => self.method.line(code + ";"),
+                        }
+                        continue;
+                    };
+                    let marks = format!("{taken}.to({object}.{})", p.name.as_ref().expect("a parameter which is used"));
+                    if is_again {
+                        later.extend([code, marks]);
+                    } else {
+                        self.method.line(code + ";");
+                        self.method.line(marks + ";");
+                    }
+                    self.method.line(format!("{taken}.back();"));
+                    continue;
+                }
                 Some(from) => {
                     let text = self.text(from, 1)?;
                     self.give(id, p, &a.name, text, &object)?

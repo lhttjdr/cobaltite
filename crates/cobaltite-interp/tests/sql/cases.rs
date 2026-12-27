@@ -2760,6 +2760,276 @@ fn null_without_indicator() {
     assert_eq!([release("8.0.5"), release("12.2"), release("26"), release("1.8"), release("x")], [Some(800), Some(1202), Some(2600), Some(108), None]);
 }
 
+/// What the program looks at of the SQLCA counts by its storage, in each kind of embedded SQL: a condition (level 88), what redefines it, and a part of the SQLCA. So
+/// SQLSTATE and SQLERRD(3) are asked of the answer, or the statement is refused, and no value of an earlier statement is read. SQLERRD(1) and SQLERRD(2) of OpenESQL are "SQL
+/// server error number" and "SQL server severity" (iaf1742952518103 of Visual COBOL 12.0); SQLERRD(1), (2), (4) and (6) of Pro*COBOL are reserved (Programmer's Guide 19
+/// and 23, 8.3.4.5, p. 8-9). The SQLCA as a whole does not count: `the_sqlca_as_a_whole_goes_on_until_a_look_8_9`.
+#[test]
+fn fields_of_the_sqlca_by_other_names_of_their_storage() {
+    // SQLERRMC is at byte 7 of this SQLCA, SQLERRD(1) at 77, (2) at 81, (3) at 85, and SQLSTATE at 102.
+    let with = |views: &str, procedure: &str| source(procedure).replacen("01 C PIC", &format!("{views}\n01 C PIC"), 1);
+    let view = "01 V REDEFINES SQLCA. 05 V-CODE PIC S9(9) COMP-5. 05 FILLER PIC X(2). 05 V-TEXT PIC X(70). 05 V-ONE PIC S9(9) COMP-5. 05 V-TWO PIC S9(9) COMP-5.
+        05 V-ROWS PIC S9(9) COMP-5. 88 NO-ROWS VALUE 0. 05 V-FOUR PIC S9(9) COMP-5. 05 FILLER PIC X(9). 05 V-STATE PIC X(5). 88 STATE-OK VALUE '00000'. 01 W REDEFINES SQLCA. 05 FILLER PIC X(76).
+        05 W-ERRD PIC S9(9) COMP-5 OCCURS 6. 01 SAVED PIC X(106).";
+    let state = "the program uses SQLSTATE, so the description of the input needs `sqlstate` with the SQLCODE -904 for DELETE FROM T1";
+    let rows = "the program uses SQLERRD, so the description of the input needs `row-count` for DELETE FROM T1";
+    let done = "other-sql = { sqlcode = 0 }";
+    let delete = |then: &str| with(view, &format!("SQL{{DELETE FROM T1}}. {then}"));
+    for pro_cobol in [false, true] {
+        let ends = |toml: &str, then: &str| outcome_for(toml, &delete(then), pro_cobol).1.unwrap_err();
+        let failed = answer("DELETE ...", "sqlcode = -904");
+        for then in [
+            "DISPLAY V-STATE.",
+            "MOVE SQLCA(102:5) TO NAME.",
+            // The parentheses are those of SAVED, and SQL-OK is all of SQLSTATE.
+            "IF V-STATE = SAVED(1:4) DISPLAY 'SAME' END-IF.",
+            "IF STATE-OK AND NAME(5:1) = 'X' DISPLAY 'OK' END-IF.",
+        ] {
+            assert_eq!(ends(&failed, then), state, "{then} {pro_cobol}");
+        }
+        for then in ["DISPLAY V-ROWS.", "DISPLAY W-ERRD(3).", "IF NO-ROWS DISPLAY 'NONE' END-IF."] {
+            assert_eq!(ends(done, then), rows, "{then} {pro_cobol}");
+        }
+        // Known, by the same names.
+        let toml = answer("DELETE ...", &format!("sqlcode = -904\nsqlstate = '57011'"));
+        let (out, result, _) = outcome_for(&toml, &delete("DISPLAY V-STATE V-ROWS."), pro_cobol);
+        assert_eq!((out.as_str(), result), ("57011+0000000000\n", Ok(0)), "{pro_cobol}");
+        // Another part of the same storage, or only a value given: no look at them.
+        for then in ["IF V-CODE = -904 DISPLAY 'A' END-IF.", "IF SQLCA(1:4) = SPACES DISPLAY 'B' END-IF. DISPLAY 'A'.", "INITIALIZE SQLCA. DISPLAY 'A'.", "IF LENGTH OF SQLCA = 106 DISPLAY 'A' END-IF.", "MOVE 'XXXXX' TO V-STATE. DISPLAY 'A'."] {
+            let (out, result, _) = outcome_for(&failed, &delete(then), pro_cobol);
+            assert_eq!((out.as_str(), result), ("A\n", Ok(0)), "{then} {pro_cobol}");
+        }
+    }
+    // The text of SQLERRMC, which is not known for ORA-01405 of 21 (USQ017).
+    let null = with(view, "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY V-TEXT.");
+    let toml = answer("SELECT NAME ...", "rows = [[{ null = true }]]");
+    let why = outcome_with(&toml, &null, Some(OracleOptions { release: 2100, ..OracleOptions::default() })).1.unwrap_err();
+    assert!(why.contains("the program uses SQLERRM, whose text is not known") && why.ends_with(&unspecified_text("USQ017", None)), "{why}");
+    // The reserved ones of Pro*COBOL, before the program runs.
+    for (then, name) in [("DISPLAY V-ONE.", "SQLERRD(1), by the name V-ONE,"), ("ADD V-TWO TO N.", "SQLERRD(2), by the name V-TWO,"), ("DISPLAY W-ERRD(4).", "SQLERRD(4), by the name W-ERRD,")] {
+        let errors = lowered_with(&delete(then), Some(OracleOptions::default())).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(&format!("the program looks at {name} of the SQLCA of Pro*COBOL")) && e.contains(&unspecified_text("USQ057", None))), "{then}: {errors:?}");
+    }
+    for then in ["MOVE 7 TO V-ONE.", "DISPLAY W-ERRD(3).", "MOVE SQLCA TO SAVED.", "DISPLAY V-CODE."] {
+        assert_eq!(lowered_with(&delete(then), Some(OracleOptions::default())).map(|_| ()), Ok(()), "{then}");
+    }
+    // The number and the severity of an error of the server of OpenESQL.
+    let of_the_server = |then: &str| open_esql(|| lowered_with(&delete(then), None).map(|_| ()));
+    for then in ["DISPLAY V-ONE.", "DISPLAY V-TWO.", "DISPLAY W-ERRD(2)."] {
+        let errors = of_the_server(then).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("a program of OpenESQL which looks at SQLERRD(1) or SQLERRD(2)")), "{then}: {errors:?}");
+    }
+    for then in ["DISPLAY V-ROWS.", "MOVE SQLCA TO SAVED.", "DISPLAY V-STATE."] {
+        assert_eq!(of_the_server(then), Ok(()), "{then}");
+    }
+}
+
+/// A program which only moves the SQLCA as a whole, or passes it to another program, goes on after a statement which leaves a field of it not
+/// known, and ends where something looks at that field, in the copy or in the program called: after ORA-01405 SQLERRD(3) is "undefined" or a
+/// number which the guide does not tell (Pro*COBOL Programmer's Guide 10.2, 8-9; the point USQ032), and an answer of the description of the
+/// input can be without `sqlstate` or `row-count`.
+#[test]
+fn the_sqlca_as_a_whole_goes_on_until_a_look_8_9() {
+    // SQLERRD(3) is at byte 85 of this SQLCA, and SQLSTATE at 102.
+    let layout = |x: &str| format!("05 {x}-CODE PIC S9(9) COMP-5. 05 FILLER PIC X(80). 05 {x}-ROWS PIC S9(9) COMP-5. 05 FILLER PIC X(13). 05 {x}-STATE PIC X(5).");
+    let views = format!("01 SAVED. {} 01 OF-ROWS PIC X(106). 01 OF-STATE PIC X(106). 01 C PIC", layout("S"));
+    let run = |toml: &str, procedure: &str, pro_cobol: bool| {
+        let (out, result, _) = outcome_for(toml, &source(procedure).replacen("01 C PIC", &views, 1), pro_cobol);
+        (out, result)
+    };
+    let shows = |what: &str| {
+        let linkage = layout("L");
+        format!("STOP RUN. IDENTIFICATION DIVISION. PROGRAM-ID. SHOW. DATA DIVISION. LINKAGE SECTION. 01 L. {linkage} PROCEDURE DIVISION USING L. DISPLAY {what}. END PROGRAM SHOW. END PROGRAM P.")
+    };
+    let null = answer("SELECT NAME ...", "rows = [[{ null = true }]]");
+    let failed = answer("DELETE ...", "sqlcode = -904");
+    let done = "other-sql = { sqlcode = 0 }".to_string();
+    let (select, delete) = ("SQL{SELECT NAME INTO :NAME FROM CUST}.", "SQL{DELETE FROM T1}.");
+    let state = "the description of the input, which has no `sqlstate` with the SQLCODE -904 for DELETE FROM T1";
+    let rows = "the description of the input, which has no `row-count` for DELETE FROM T1";
+    let undefined = format!("SQLERRD, whose third element is undefined after a statement which failed, {{}}{}", unspecified_text("USQ032", None));
+    let undefined: Vec<&str> = undefined.split("{}").collect();
+    for (toml, statement, code, field, why, pro_cobol) in [
+        (&null, select, "-0000001405\n", "ROWS", undefined, true),
+        (&failed, delete, "-0000000904\n", "STATE", vec![state], true),
+        (&failed, delete, "-0000000904\n", "STATE", vec![state], false),
+        (&done, delete, "+0000000000\n", "ROWS", vec![rows], true),
+        (&done, delete, "+0000000000\n", "ROWS", vec![rows], false),
+    ] {
+        let part = if field == "ROWS" { "85:4" } else { "102:5" };
+        let at = format!("{statement} {field} {pro_cobol}");
+        for then in [
+            "MOVE SQLCA TO SAVED. DISPLAY S-CODE.".to_string(),
+            "MOVE SQLCA TO OF-ROWS SAVED. MOVE SAVED TO OF-STATE. IF OF-STATE(1:4) = SQLCA(1:4) DISPLAY S-CODE END-IF.".to_string(),
+            format!("CALL 'SHOW' USING SQLCA. {}", shows("L-CODE")),
+            format!("CALL 'SHOW' USING BY CONTENT SQLCA. {}", shows("L-CODE")),
+            format!("MOVE SQLCA TO SAVED. CALL 'SHOW' USING SAVED. {}", shows("L-CODE")),
+        ] {
+            assert_eq!(run(toml, &format!("{statement} {then}"), pro_cobol), (code.to_string(), Ok(0)), "{at}: {then}");
+        }
+        // What the program puts there itself is known.
+        let set = format!("{statement} MOVE SQLCA TO SAVED. MOVE 7 TO S-ROWS. MOVE 'ABCDE' TO S-STATE. DISPLAY S-ROWS S-STATE.");
+        assert_eq!(run(toml, &set, pro_cobol), ("+0000000007ABCDE\n".to_string(), Ok(0)), "{at}");
+        for then in [
+            format!("MOVE SQLCA TO SAVED. DISPLAY 'B'. DISPLAY S-{field}."),
+            format!("MOVE SQLCA TO SAVED. MOVE SAVED TO OF-{field}. DISPLAY 'B'. DISPLAY OF-{field}({part})."),
+            format!("DISPLAY 'B'. CALL 'SHOW' USING SQLCA. {}", shows(&format!("L-{field}"))),
+            format!("DISPLAY 'B'. CALL 'SHOW' USING BY CONTENT SQLCA. {}", shows(&format!("L-{field}"))),
+        ] {
+            let (out, result) = run(toml, &format!("{statement} {then}"), pro_cobol);
+            assert_eq!(out, "B\n", "{at}: {then}: {result:?}");
+            let e = result.unwrap_err();
+            assert!(e.contains(&format!("-{field} is used, but what is in it is not known")) && why.iter().all(|w| e.contains(w)), "{at}: {then}: {e}");
+        }
+    }
+    // Looking at all of the SQLCA at once is a look at each field.
+    let (out, result) = run(&failed, &format!("{delete} DISPLAY SQLCA."), false);
+    assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.contains("SQLCA is used") && e.contains(state)), "{out} {result:?}");
+}
+
+/// A program which gets its SQLCA from the program which calls and executes SQL: that one can have the storage by names of its own, and ends where
+/// it looks at a field which is not known, as SQLERRD(3), "the number of rows processed" (Pro*COBOL Programmer's Guide 10.2, 8-9), of an answer
+/// without `row-count`. There is no warning at the header.
+#[test]
+fn the_sqlca_of_the_program_which_calls_8_9() {
+    let layout = |x: &str| format!("05 {x}-CODE PIC S9(9) COMP-5. 05 FILLER PIC X(80). 05 {x}-ROWS PIC S9(9) COMP-5. 05 FILLER PIC X(13). 05 {x}-STATE PIC X(5).");
+    let programs = format!(
+        "STOP RUN. IDENTIFICATION DIVISION. PROGRAM-ID. RUNS COMMON. DATA DIVISION. LINKAGE SECTION. {SQLCA} PROCEDURE DIVISION USING SQLCA. SQL{{DELETE FROM T1}}. END PROGRAM RUNS.
+         IDENTIFICATION DIVISION. PROGRAM-ID. MIDDLE. DATA DIVISION. LINKAGE SECTION. 01 M PIC X(106). PROCEDURE DIVISION USING M. CALL 'RUNS' USING M. END PROGRAM MIDDLE. END PROGRAM P."
+    );
+    let text = |then: &str| source(&format!("{then} {programs}")).replacen("01 C PIC", &format!("01 AREA-A. {} 01 AREA-B. {} 01 C PIC", layout("A"), layout("B")), 1);
+    let failed = answer("DELETE ...", "sqlcode = -904");
+    let done = "other-sql = { sqlcode = 0 }".to_string();
+    for pro_cobol in [false, true] {
+        for (toml, code, field) in [(&done, "+0000000000\n", "ROWS"), (&failed, "-0000000904\n", "STATE")] {
+            for called in ["RUNS", "MIDDLE"] {
+                let call = format!("CALL '{called}' USING AREA-A. DISPLAY A-CODE.");
+                let run = |then: &str| {
+                    let (out, result, _) = outcome_for(toml, &text(&format!("{call} {then}")), pro_cobol);
+                    (out, result)
+                };
+                assert_eq!(run(""), (code.to_string(), Ok(0)), "{called} {field} {pro_cobol}");
+                for (then, name) in [(format!("DISPLAY A-{field}."), "A"), (format!("MOVE AREA-A TO AREA-B. DISPLAY B-{field}."), "B")] {
+                    let (out, result) = run(&then);
+                    assert_eq!(out, code, "{called} {then} {pro_cobol}: {result:?}");
+                    assert!(result.as_ref().is_err_and(|e| e.contains(&format!("{name}-{field} is used, but what is in it is not known"))), "{called} {then} {pro_cobol}: {result:?}");
+                }
+            }
+        }
+    }
+    let model = model_with(&text("CALL 'RUNS' USING AREA-A."), Some(OracleOptions::default()));
+    assert!(model.programs.iter().all(|p| p.issues.iter().all(|i| i.id != cobaltite_semantics::ids::SQL_SQLCA_NOT_FILLED)));
+    // ENTRY gets it as the header does; another item of the program is not the SQLCA.
+    for (using, is_it) in [("SQLCA", true), ("OTHER", false)] {
+        let source = format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. E. DATA DIVISION. LINKAGE SECTION. {SQLCA} 01 OTHER PIC X(106). PROCEDURE DIVISION. GOBACK. ENTRY 'X' USING {using}. DISPLAY 'A'. GOBACK."
+        );
+        let model = model_with(&source, None);
+        let whole = cobaltite_semantics::sqlca::whole_sqlca(&[(0, &model.programs[0])], false);
+        assert_eq!((whole.received.is_some(), whole.carried.is_some(), whole.looked_at.is_some()), (is_it, false, false), "{using}");
+    }
+}
+
+/// An error of OpenESQL itself for which its page gives two texts, and no SQLSTATE: -19701, without a connection (hqm1742952528237 of the messages
+/// of Visual COBOL 12.0; the point USQ059). A program which moves the SQLCA as a whole or passes it goes on, and ends where something looks at one of them.
+#[test]
+fn the_sqlca_as_a_whole_after_an_own_error_of_open_esql_hqm1742952528237() {
+    let toml = "[database]\nkind = \"postgresql\"";
+    // SQLCODE is at byte 13 of this SQLCA, SQLERRMC at 19, and SQLSTATE after all else.
+    let show = |what: &str| {
+        format!(
+            "STOP RUN. IDENTIFICATION DIVISION. PROGRAM-ID. SHOW. DATA DIVISION. LINKAGE SECTION. 01 L. 05 FILLER PIC X(12). 05 L-CODE PIC S9(9) COMP-5. 05 FILLER PIC XX. 05 L-TEXT PIC X(70).
+             05 FILLER PIC X(43). 05 L-STATE PIC X(5). PROCEDURE DIVISION USING L. DISPLAY {what}. END PROGRAM SHOW. END PROGRAM P."
+        )
+    };
+    let run = |then: &str| odbc_outcome(toml, &format!("SQL{{DELETE FROM T}} DISPLAY 'B'. {then}"), "DSN=NONE");
+    for then in ["MOVE SQLCA TO OUT.".to_string(), format!("CALL 'SHOW' USING SQLCA. {}", show("'C'"))] {
+        let (out, result) = run(&then);
+        assert_eq!((out.trim_end_matches("C\n"), result), ("B\n", Ok(0)), "{then}");
+    }
+    assert_eq!(run(&format!("CALL 'SHOW' USING SQLCA. {}", show("L-CODE"))), ("B\n-0000019701\n".to_string(), Ok(0)));
+    for (then, name, why) in [
+        ("MOVE SQLCA TO OUT. DISPLAY OUT(19:70).".to_string(), "OUT", "NULL connection name"),
+        (format!("CALL 'SHOW' USING SQLCA. {}", show("L-TEXT")), "L-TEXT", "NULL connection name"),
+        (format!("CALL 'SHOW' USING SQLCA. {}", show("L-STATE")), "L-STATE", "SQLSTATE after DELETE FROM T, which ended with SQLCODE -19701, for which the pages of OpenESQL give no SQLSTATE"),
+    ] {
+        let (out, result) = run(&then);
+        assert_eq!(out, "B\n", "{then}: {result:?}");
+        assert!(result.as_ref().is_err_and(|e| e.contains(&format!("{name} is used, but what is in it is not known")) && e.contains(why)), "{then}: {result:?}");
+    }
+}
+
+/// INITIALIZE of the SQLCA of GEN-SQLCA, and LENGTH OF it, are no look at it (GUID-F3AFCCF2), and MOVE of it goes on until something looks at the copy.
+#[test]
+fn the_sqlca_of_gen_sqlca_as_a_whole_guid_f3afccf2() {
+    for (then, carried, looked_at) in [
+        ("INITIALIZE SQLCA.", false, false),
+        ("IF LENGTH OF SQLCA = 136 DISPLAY 'A' END-IF.", false, false),
+        ("MOVE SPACES TO SQLCA.", false, false),
+        ("MOVE SQLCA TO SAVED.", true, false),
+        ("CALL 'SHOW' USING SQLCA.", true, false),
+        ("DISPLAY SQLCA.", false, true),
+    ] {
+        MICRO_FOCUS.with(|m| m.set(true));
+        let model = model_with(&format!("$SET SQL(GEN-SQLCA)\n{}", source(&format!("SQL{{DELETE FROM T}} {then}")).replace(SQLCA, "01 SAVED PIC X(136).")), None);
+        MICRO_FOCUS.with(|m| m.set(false));
+        let scope = [(0, &model.programs[0])];
+        let whole = cobaltite_semantics::sqlca::whole_sqlca(&scope, true);
+        assert_eq!((whole.carried.is_some(), whole.looked_at.is_some()), (carried, looked_at), "{then}");
+    }
+    let failed = answer("DELETE ...", "sqlcode = -904");
+    let ran = gen_sqlca_run("01 SAVED PIC X(136).", &failed, "SQL{DELETE FROM T} MOVE SQLCA TO SAVED. DISPLAY 'A'.");
+    assert_eq!(ran, Ok(("A\n".to_string(), Ok(0))));
+    let (out, result) = gen_sqlca_run("01 SAVED PIC X(136).", &failed, "SQL{DELETE FROM T} MOVE SQLCA TO SAVED. DISPLAY 'A'. DISPLAY SAVED(132:5).").unwrap();
+    assert_eq!(out, "A\n");
+    assert!(result.as_ref().is_err_and(|e| e.contains("SAVED is used, but what is in it is not known")), "{result:?}");
+}
+
+/// The warning about the SQLCA which goes as a whole to a copy or to another program, once for each program, with the fields which are not filled: those
+/// which Pro*COBOL reserves (Programmer's Guide 19 and 23, 8.3.4.5, p. 8-9), the number and the severity of an error of the server of OpenESQL
+/// (HRDBRHESQL15 of Visual COBOL 11.0, iaf1742952518103 of 12.0), and those of Db2 (Db2 12 for z/OS SQL Reference, SC27-8859-02, Table 236, p. 2423).
+#[test]
+fn the_sqlca_as_a_whole_warns_of_fields_not_filled_8_3_4_5() {
+    let warnings = |source: &str, oracle: Option<OracleOptions>| -> Vec<Vec<String>> {
+        let model = model_with(source, oracle);
+        model.programs.iter().map(|p| p.issues.iter().filter(|i| i.id == cobaltite_semantics::ids::SQL_SQLCA_NOT_FILLED).map(|i| i.text.clone()).collect()).collect()
+    };
+    let with = |procedure: &str| source(procedure).replacen("01 C PIC", "01 SAVED PIC X(106).\n01 C PIC", 1);
+    let shown = "STOP RUN. IDENTIFICATION DIVISION. PROGRAM-ID. SHOW. DATA DIVISION. LINKAGE SECTION. 01 L PIC X(106). PROCEDURE DIVISION USING L. DISPLAY L(1:1). END PROGRAM SHOW. END PROGRAM P.";
+    let pro_cobol = "SQLERRD(1), SQLERRD(2), SQLERRD(4) and SQLERRD(6) are not filled, which Pro*COBOL reserves for future use (Programmer's Guide 19 and 23, 8.3.4.5, p. 8-9): the copy holds what the program had in them.";
+    let open = "SQLERRD(1), SQLERRD(2), SQLERRD(4), SQLERRD(5) and SQLERRD(6) are not filled";
+    let db2 = "SQLERRD(1), SQLERRD(4), SQLERRD(5) and SQLERRD(6) are not filled, nor is SQLERRD(2) except by a FETCH which tells the rows of a static cursor (Db2 12 for z/OS SQL Reference, SC27-8859-02, Table 236, p. 2423)";
+    for (expected, known) in [(pro_cobol, "SQLERRD(3), SQLERRD(5), SQLWARN and SQLERRM can be not known"), (open, "SQLSTATE, SQLERRD(3) and SQLERRM can be not known"), (db2, "SQLSTATE and SQLERRD(3) can be not known")] {
+        let of = |procedure: &str| {
+            let oracle = (expected == pro_cobol).then(OracleOptions::default);
+            if expected == open { open_esql(|| warnings(&with(procedure), oracle)) } else { warnings(&with(procedure), oracle) }
+        };
+        for text in ["SQL{COMMIT}. MOVE SQLCA TO SAVED.".to_string(), "SQL{COMMIT}. MOVE SQLCA TO SAVED. MOVE SQLCA TO SAVED.".to_string(), format!("SQL{{COMMIT}}. CALL 'SHOW' USING SQLCA. {shown}")] {
+            let found = of(&text);
+            assert_eq!(found[0].len(), 1, "{text}: {found:?}");
+            assert!(found[0][0].starts_with("the SQLCA goes as a whole to a copy or to another program.") && found[0][0].contains(expected) && found[0][0].contains(known), "{text}: {found:?}");
+            assert!(found[1..].iter().all(Vec::is_empty), "{text}: {found:?}");
+            // What to do.
+            let answers = if expected == pro_cobol { "otherwise give `sqlstate`, `row-count` and `parse-offset` in" } else { "otherwise give `sqlstate` and `row-count` in" };
+            assert!(found[0][0].contains("Nothing has to be done if the copy is only asked for SQLCODE and what is always known") && found[0][0].contains(answers), "{text}: {found:?}");
+            assert_eq!(found[0][0].contains("an indicator to each host variable"), expected == pro_cobol, "{text}: {found:?}");
+        }
+        for text in ["SQL{COMMIT}. DISPLAY SQLCODE.", "SQL{COMMIT}. INITIALIZE SQLCA. IF LENGTH OF SQLCA = 106 DISPLAY 'A' END-IF.", "SQL{COMMIT}. MOVE SQLCA(1:4) TO SAVED."] {
+            assert_eq!(of(text), [Vec::<String>::new()], "{text}");
+        }
+    }
+    // Without SQL an item of this name is one as any other.
+    assert_eq!(warnings(&with("MOVE SQLCA TO SAVED."), None), [Vec::<String>::new()]);
+    // A record of the program's own with an SQLCODE is no SQLCA, but one with another field of it is.
+    for (more, count) in [("05 LOG-TIME PIC X(8).", 0), ("05 SQLSTATE PIC X(5).", 1), ("05 FILLER. 10 SQLERRMC PIC X(70).", 1)] {
+        let logs = with("SQL{COMMIT}. MOVE ERR-LOG TO SAVED.").replacen("01 C PIC", &format!("01 ERR-LOG. 05 SQLCODE PIC S9(9) COMP-5. {more}\n01 C PIC"), 1);
+        assert_eq!(warnings(&logs, Some(OracleOptions::default()))[0].len(), count, "{more}");
+    }
+    // Where USQ057 is accepted for a program which looks at one of the reserved ones, they have 0.
+    let looks = warnings(&with("SQL{COMMIT}. MOVE SQLCA TO SAVED. DISPLAY SQLERRD(1)."), Some(OracleOptions::default()));
+    assert!(looks[0].len() == 1 && !looks[0][0].contains("not filled"), "{looks:?}");
+}
+
 /// Pro*COBOL: SQLERRMC "holds the message text for the error code stored in SQLCODE", and
 /// SQLERRML its length (Pro*COBOL Programmer's Guide 12.2, 8-9; the same in 8.0.5 and 26), also
 /// for +1403, or +100 with MODE=ANSI, "no data found" (8-13), which is "ORA-01403: no data found"
@@ -6006,6 +6276,63 @@ fn sqlerrd5_through_the_sqlca_8_3_3_4_usq076() {
     }
     let (_, result, _) = with_unspecified("USQ076=unguaranteed", || outcome_for(fetch, &program, true));
     assert_eq!(result, Ok(0));
+}
+
+/// A program of Pro*COBOL which connects, after which SQLERRD(5) is not known (USQ076, Pro*COBOL Programmer's Guide 19,
+/// 8.3.3.4, p. 8-7), moves the SQLCA to SAVED, and goes on with `procedure`.
+fn connected(environment: &str, data: &str, procedure: &str) -> String {
+    format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\n{environment}DATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n01 USR PIC X(5) VALUE 'SCOTT'.\n\
+         01 SAVED. 05 SAVED-ALL PIC X(106).\n{data}\nPROCEDURE DIVISION.\nEXEC SQL CONNECT :USR IDENTIFIED BY :USR END-EXEC. MOVE SQLCA TO SAVED. DISPLAY 'B'.\n{procedure}\n"
+    )
+}
+
+/// JSON GENERATE (GUID-EA039140), JSON PARSE (GUID-B0078DBA) and XML GENERATE after a statement which leaves SQLERRD(5) not
+/// known (USQ076, Pro*COBOL Programmer's Guide 19, 8.3.3.4, p. 8-7): they end the program only where an item which they read
+/// holds it, and what they put into an item is known.
+#[test]
+fn json_and_xml_after_sqlerrd5_not_known_8_3_3_4_usq076() {
+    let data = "01 D PIC X(60). 01 J. 05 JA PIC X VALUE 'a'.";
+    let run = |procedure: &str| {
+        let (out, result, _) = outcome_for("other-sql = { sqlcode = 0 }", &connected("", data, procedure), true);
+        (out, result)
+    };
+    for (procedure, expected) in [
+        ("JSON GENERATE D FROM J. DISPLAY D(1:16).", "B\n{\"J\":{\"JA\":\"a\"}}\n"),
+        ("XML GENERATE D FROM J. DISPLAY D(1:17).", "B\n<J><JA>a</JA></J>\n"),
+        ("MOVE '{\"J\":{\"JA\":\"x\"}}' TO D. JSON PARSE D INTO J. DISPLAY JA.", "B\nx\n"),
+        // It puts all of SAVED-ALL.
+        ("MOVE '{\"SAVED\":{\"SAVED-ALL\":\"x\"}}' TO D. JSON PARSE D INTO SAVED. DISPLAY SAVED(1:3) SAVED(93:4) '|'.", "B\nx      |\n"),
+    ] {
+        assert_eq!(run(procedure), (expected.to_string(), Ok(0)), "{procedure}");
+    }
+    for procedure in ["JSON GENERATE D FROM SAVED. DISPLAY 'NO'.", "XML GENERATE D FROM SAVED. DISPLAY 'NO'."] {
+        let (out, result) = run(procedure);
+        let e = result.unwrap_err();
+        assert_eq!(out, "B\n", "{procedure}: {e}");
+        assert!(e.starts_with("SAVED-ALL is used, but what is in it is not known") && e.contains(&unspecified_text("USQ076", None)), "{procedure}: {e}");
+    }
+}
+
+/// INVOKE of the class library of Micro Focus ("withLengthValue" of CharacterArray, clchar1f) after a statement which leaves
+/// SQLERRD(5) not known (USQ076, Pro*COBOL Programmer's Guide 19, 8.3.3.4, p. 8-7): it ends the program only if its object, the
+/// name of the method or an argument holds it, before the method is called.
+#[test]
+fn invoke_after_sqlerrd5_not_known_8_3_3_4_usq076() {
+    let environment = "ENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    CharacterArray IS CLASS \"chararry\".\n";
+    let data = "01 S OBJECT REFERENCE. 01 LN PIC S9(9) COMP-5 VALUE 3. 01 X PIC X(10) VALUE \"abc\".";
+    let run = |procedure: &str| {
+        MICRO_FOCUS.with(|m| m.set(true));
+        let (out, result, _) = outcome_for("other-sql = { sqlcode = 0 }", &connected(environment, data, procedure), true);
+        MICRO_FOCUS.with(|m| m.set(false));
+        (out, result)
+    };
+    let expected = ("B\nabc|\n".to_string(), Ok(0));
+    assert_eq!(run("INVOKE CharacterArray \"withLengthValue\" USING LN X RETURNING S. INVOKE S \"display\". DISPLAY \"|\". STOP RUN."), expected);
+    let (out, result) = run("INVOKE CharacterArray \"withLengthValue\" USING LN SAVED RETURNING S. DISPLAY \"NO\". STOP RUN.");
+    let e = result.unwrap_err();
+    assert_eq!(out, "B\n", "{e}");
+    assert!(e.contains(" is used, but what is in it is not known") && e.contains(&unspecified_text("USQ076", None)), "{e}");
 }
 
 /// A program of Pro*COBOL with the file OUTF, whose record OUTR has 10 bytes, and `procedure`.

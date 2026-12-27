@@ -109,6 +109,9 @@ pub fn translated_into(o: &Options, unit_test: bool, sink: &mut Sink) -> Result<
         noticed.get(k).into_iter().flatten().for_each(|notice| warn(sink, &files[k], notice));
         accepted.iter().filter(|(file, _)| file == name).for_each(|(_, notice)| warn(sink, &files[k], notice));
     }
+    if made.is_ok() {
+        models.iter().zip(&files).for_each(|(model, file)| crate::run::warn_of_sqlca_copies(model, file, sink));
+    }
     let classes = match made {
         Ok(classes) => classes,
         Err(errors) => {

@@ -5,7 +5,7 @@
 use std::ops::Range;
 
 use cobaltite_description::markup::{Executes, Markups, XmlReading};
-use cobaltite_ir::{BlockId, InProgram, Markup, Operand, ParseXml, Place, Table};
+use cobaltite_ir::{unknown, BlockId, InProgram, Markup, Operand, ParseXml, Place, Table};
 use cobaltite_runtime::{Collation, Decimal, Kind};
 
 use crate::{Machine, Outcome, Performed, Problem, Result1};
@@ -48,15 +48,29 @@ impl<'m> Executes for Machine<'m> {
     }
 
     fn bytes(&mut self, i: &Place, numbers: &[usize]) -> Result1<Vec<u8>> {
-        Ok(self.memory[self.range_at(i, numbers)?].to_vec())
+        Ok(self.memory[self.known_range_at(i, numbers)?].to_vec())
     }
 
     fn change<R>(&mut self, i: &Place, numbers: &[usize], f: impl FnOnce(&mut [u8]) -> R) -> Result1<R> {
         let range = self.range_at(i, numbers)?;
+        self.defines(&range);
         Ok(f(&mut self.memory[range]))
     }
 
+    fn length_of(&mut self, i: &Place, numbers: &[usize]) -> Result1<usize> {
+        Ok(self.range_at(i, numbers)?.len())
+    }
+
+    fn put_first(&mut self, i: &Place, bytes: &[u8]) -> Result1<()> {
+        let start = self.range(i)?.start;
+        let range = start..start + bytes.len();
+        self.defines(&range);
+        self.memory[range].copy_from_slice(bytes);
+        Ok(())
+    }
+
     fn occurrences(&mut self, t: &Table) -> Result1<(Option<i128>, u64)> {
+        self.check_known(&unknown::expression_uses(&t.count))?;
         Ok((self.evaluate(&t.count)?.to_integer(), t.max))
     }
 
@@ -66,10 +80,12 @@ impl<'m> Executes for Machine<'m> {
             Operand::Item(p) => p.kind.is_national(),
             _ => false,
         };
+        self.check_known(&unknown::operand_uses(t))?;
         Ok((self.characters(t, 1)?, is_national))
     }
 
     fn number_in(&mut self, i: &Place) -> Result1<Decimal> {
+        self.check_known(&unknown::place_uses(i))?;
         self.number(i)
     }
 

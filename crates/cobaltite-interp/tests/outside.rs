@@ -138,6 +138,7 @@ fn variables_of_micro_focus() {
     fails(Dialect::MicroFocus, "ACCEPT X FROM ENVIRONMENT NM ON EXCEPTION DISPLAY 'E' X END-ACCEPT.", &format!("not supported: DISPLAY 'E' X {read}"));
     fails(Dialect::MicroFocus, "ACCEPT X FROM ENVIRONMENT NM ON EXCEPTION IF X = SPACES DISPLAY 'S' END-IF END-ACCEPT.", read);
     fails(Dialect::MicroFocus, "ACCEPT X FROM ENVIRONMENT NM ON EXCEPTION MOVE X(2:1) TO W END-ACCEPT.", read);
+    fails(Dialect::MicroFocus, "ACCEPT X FROM ENVIRONMENT NM ON EXCEPTION DISPLAY X UPON ENVIRONMENT-NAME END-ACCEPT.", read);
     // A use of it after the statement ends the program, until something is put there.
     let used = "X is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there";
     fails(Dialect::MicroFocus, "MOVE 'NOPE' TO NM ACCEPT X FROM ENVIRONMENT NM END-ACCEPT DISPLAY 'A' X.", used);

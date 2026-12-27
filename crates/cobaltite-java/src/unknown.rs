@@ -64,6 +64,10 @@ impl Translator<'_> {
             let path = self.path(p)?;
             return Ok(crate::areas::text_of_number(&path).unwrap_or_else(|| format!("Cobol.pointerBytes({path}, {}, false, {})", p.size, quoted_text(&p.name))));
         }
+        // The bytes of a number in an area, which its value would not tell.
+        if let Some(item) = p.item.filter(|&i| matches!(&*p.kind, Kind::Number(_)) && self.is_viewed(i) && self.can_carry(p) && self.program.items[i].layout.is_some()) {
+            return Ok(format!("{}.text()", self.area_of(item, p)?));
+        }
         Ok(self.text_of(p)?.full)
     }
 
@@ -122,14 +126,10 @@ impl Translator<'_> {
         // The targets of the MOVEs before, with what each moved as characters.
         let mut written: Vec<(&Place, Option<&Place>)> = Vec::new();
         for o in operations {
-            // The statements for files check what they read of the storage of their file.
-            let Some(places) = unknown::places(o, Some(ir)) else {
-                // The interpreter refuses an operation whose storage is not all in it (the
-                // screen, messages, the command line and the environment, XML and JSON) while
-                // anything is not known. `CobolMarkup.needsKnown` does that for JSON and XML. Nothing in this test suite does the others, and their
-                // storage is not in the class which has the unknowable parts.
-                continue;
-            };
+            // The statements for files check what they read of the storage of their file, and
+            // `CobolMarkup` the items which XML and JSON read. The screen and messages are not
+            // translated.
+            let places = unknown::places(o, Some(ir)).expect("the files of a statement are in its program");
             let mut moved: Vec<&Place> = Vec::new();
             match o {
                 Operation::Move { from: Operand::Item(from), to } if to.iter().all(|t| unknown::moves_characters(from, t)) => moved.push(from),
@@ -188,6 +188,86 @@ impl Translator<'_> {
             self.method.line(line);
         }
         Ok(())
+    }
+}
+
+impl Translator<'_> {
+    /// Before an INVOKE, whose copies for BY CONTENT are `call`: ends the run if its object, the name of the method or an
+    /// argument is not known, as the interpreter does (`unknown::end_places`).
+    pub(crate) fn check_known_for_invoke(&mut self, s: &Rc<Tree>, call: &crate::calls::Call) -> Result<()> {
+        let has_sql = self.has_sql();
+        if !has_sql && !self.tracks_unknown() {
+            return Ok(());
+        }
+        let ends = self.ends.get(&crate::key(&crate::syntax::position(s))).cloned().unwrap_or_default();
+        let ir = self.ir;
+        for e in ends.iter().filter(|e| matches!(e, cobaltite_ir::End::Invoke(_))) {
+            for p in unknown::end_places(e, ir) {
+                // A copy has the bytes of what it copies; one of a literal is known.
+                let p = match call.copy_of(p) {
+                    Some(Operand::Item(from)) => from,
+                    Some(_) => continue,
+                    None => p,
+                };
+                let Some(item) = p.item else { continue };
+                if self.tracks_unknown() {
+                    for line in self.check_known_places(&[p])? {
+                        self.method.line(line);
+                    }
+                }
+                // EXEC SQL marks only items of a `Cobol.Area`. The number of an object is checked where it is read.
+                if has_sql && self.is_viewed(item) && self.can_carry(p) && self.program.items[item].layout.is_some() && !matches!(&*p.kind, Kind::Object) {
+                    let area = self.area_of(item, p)?;
+                    self.method.line(format!("Cobol.checkUnknown({area});"));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Whether any program of the run has EXEC SQL.
+    pub fn has_sql(&self) -> bool {
+        self.world.all.iter().any(|(_, l)| l.blocks.iter().flat_map(|b| &b.operations).any(|(o, _)| matches!(o, Operation::Sql(_))))
+    }
+
+    /// Before a MOVE or a CALL reads the characters of `from`, if they can be those of an SQLCA which EXEC SQL left not
+    /// known in part (`Sharing::sqlca`): takes the marks away, so that reading them does not end the program. The
+    /// variable with the marks, whose `to` gives them to what gets the characters, and whose `back` puts them back.
+    pub fn take_not_known(&mut self, from: &Place) -> Result<Option<String>> {
+        let Some(item) = from.item.filter(|&i| self.is_viewed(i) && self.can_carry(from) && self.world.has_sqlca(self.id, from) && self.program.items[i].layout.is_some()) else {
+            return Ok(None);
+        };
+        let area = self.area_of(item, from)?;
+        let name = self.method.names.add("notKnown");
+        self.method.line(format!("Cobol.NotKnown {name} = Cobol.takeNotKnown({area});"));
+        Ok(Some(name))
+    }
+
+    /// The same for the sending item of a MOVE, if all of its receiving items are areas which can get the marks. Of
+    /// another MOVE reading the characters ends the program, if some of them are not known.
+    pub fn take_not_known_for(&mut self, from: &Operand, to: &[Place]) -> Result<Option<String>> {
+        let Operand::Item(from) = from else { return Ok(None) };
+        let gets = |t: &Place| unknown::moves_characters(from, t) && self.can_carry(t) && t.item.is_some_and(|i| self.is_viewed(i) && self.program.items[i].layout.is_some());
+        match to.iter().all(gets) {
+            true => self.take_not_known(from),
+            false => Ok(None),
+        }
+    }
+
+    /// After that MOVE: gives the marks to its receiving items, and back to its sending item.
+    pub fn give_not_known(&mut self, taken: &str, to: &[Place]) -> Result<()> {
+        for t in to {
+            let area = self.area_of(t.item.expect("an item in an area"), t)?;
+            self.method.line(format!("{taken}.to({area});"));
+        }
+        self.method.line(format!("{taken}.back();"));
+        Ok(())
+    }
+
+    /// Whether the characters of a place are a `Cobol.Area` of a size which is known here.
+    pub fn can_carry(&self, p: &Place) -> bool {
+        let is_renames = p.item.is_some_and(|i| self.program.items[i].renames.is_some());
+        !is_renames && p.cut.is_none() && p.slides.is_none() && p.part.as_ref().is_none_or(|part| !part.may_be_empty)
     }
 }
 

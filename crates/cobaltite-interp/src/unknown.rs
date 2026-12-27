@@ -101,10 +101,7 @@ impl<'a> Machine<'a> {
             Operation::Tally { item, .. } | Operation::Replace { item, .. } | Operation::Convert { item, .. } if text(item) => moved.push(item),
             _ => {}
         }
-        let mut places = match unknown::places(operation, Some(&self.programs[self.current.program])) {
-            Some(places) => places,
-            None => return Err(Problem::Text(self.unknown_somewhere())),
-        };
+        let mut places = unknown::places(operation, Some(&self.programs[self.current.program])).expect("the files of a statement are in its program");
         places.retain(|p| !moved.iter().any(|m| std::ptr::eq(*p, *m)));
         self.check_known(&places)
     }
@@ -119,23 +116,34 @@ impl<'a> Machine<'a> {
         Ok(())
     }
 
-    /// Why a statement which does not tell which storage it uses cannot be executed.
-    pub(crate) fn unknown_somewhere(&self) -> String {
-        let why = self.unknown.first().unwrap_or_default();
-        format!("the statement can use storage of which part is not known, as it comes from {why}")
+    /// Ends the program if these bytes, which it reads as `name`, are not known.
+    pub(crate) fn check_known_at(&self, range: &Range<usize>, name: &str) -> Result1<()> {
+        self.unknown.check(range.clone(), name).map_err(Problem::Text)
+    }
+
+    /// Where a place is which the statement reads, found as by `range_at`: ends the program if
+    /// some of its bytes, or where it is, are not known.
+    pub(crate) fn known_range_at(&self, place: &Place, numbers: &[usize]) -> Result1<Range<usize>> {
+        if self.unknown.is_empty() {
+            return self.range_at(place, numbers);
+        }
+        let uses = unknown::place_uses(place);
+        self.check_known(&uses[..uses.len() - 1])?;
+        let range = self.range_at(place, numbers)?;
+        self.check_known_at(&range, &place.name)?;
+        Ok(range)
     }
 }
 
 impl<'a> Machine<'a> {
     /// Ends the program if the end of a block uses bytes which are not known. Those of a
-    /// condition, a CALL and GOBACK are checked where they are used; EXEC CICS, EXEC DLI,
-    /// INVOKE, and what SORT and XML PARSE do are not followed.
+    /// condition, a CALL and GOBACK are checked where they are used, and so is the storage which
+    /// EXEC CICS, EXEC DLI and XML PARSE read ([`unknown::end_places`]).
     pub(crate) fn check_known_at_end(&self, end: &End) -> Result1<()> {
         match end {
             End::Switch { .. } => self.check_known(&cobaltite_ir::undefined::end_uses(end)),
             End::Call { program, .. } => self.check_known(&unknown::operand_uses(program)),
-            End::Cics { .. } | End::Dli { .. } | End::Invoke(_) | End::XmlEvent(_) | End::StopSort { .. } => Err(Problem::Text(self.unknown_somewhere())),
-            _ => Ok(()),
+            _ => self.check_known(&unknown::end_places(end, &self.programs[self.current.program])),
         }
     }
 }

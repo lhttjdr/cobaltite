@@ -7,19 +7,24 @@
 //! - Any other use of bytes which are not known ends the program: those of [`uses`] of
 //!   MOVE, COMPUTE and DIVIDE, all places of [`places`] of other operations, and those of a
 //!   condition when it is evaluated. The statements for files use the storage of their file
-//!   which [`places`] gives with it. An operation whose storage is not all in it, such as one
-//!   for the screen or for messages, ends the program as long as anything is not known.
+//!   which [`places`] gives with it.
+//! - A statement for the screen, for messages, for XML and JSON, EXEC CICS, EXEC DLI and INVOKE
+//!   end the program only if something which they read is not known. What tells where their
+//!   storage is, and their names and numbers, is in [`places`] and [`end_places`]; the storage
+//!   itself is checked where it is read, as how much of it they read is known only then. What
+//!   they put into storage is known.
 //! - EXEC SQL tells by itself which of its host variables it uses, and puts what is not
 //!   known of the text of a dynamic statement into it as such.
 
-use crate::undefined::{expression, inside, operand, place};
-use crate::{Access, Address, Advance, File, FileId, Operation, Phrase, Place, Program, Reading, Region};
+use crate::undefined::{command_uses, expression, inside, operand, place};
+use crate::{Access, Address, Advance, End, Ending, Expression, File, FileId, Invoked, Markup, Operation, Outside, Passing, Phrase, Place, Program, Reading, Region, Returning};
 
 pub use crate::undefined::uses;
 
-/// All places which an operation uses or changes, with what they depend on. `None` if it
-/// has storage which is not in it, as that of the screen or of messages, or if it is for a
-/// file, without `program` (as while it is lowered).
+/// All places which an operation uses or changes, with what they depend on. Of a statement for
+/// the screen there are none, and of one for messages, for XML and JSON or for the command line
+/// and the environment those which it reads in any case: see above. `None` if it is for a file,
+/// without `program` (as while it is lowered).
 ///
 /// A statement for a file uses what the interpreter reads of the storage of its file
 /// ([`file_uses`]); what it only puts there (FILE STATUS, LINAGE-COUNTER, the record which
@@ -112,10 +117,91 @@ pub fn places<'a>(operation: &'a Operation, program: Option<&'a Program>) -> Opt
             let program = program?;
             file_uses(operation, program.files.get(*id)?, program, &mut out)?
         }
-        Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. } | Operation::SwitchPaths { .. } | Operation::MessageCount { .. } => return None,
-        Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) | Operation::Outside(_) | Operation::Markup(_) => return None,
+        // The area of the CD is checked where it is read, as it is the program which tells where it is.
+        Operation::Purge { .. } | Operation::MessageCount { .. } => {}
+        Operation::Receive { into, .. } => inside(into, &mut out),
+        Operation::Send { from, end, advance, .. } => {
+            from.iter().for_each(|p| place(p, &mut out));
+            if let Ending::Item(p) = end {
+                place(p, &mut out);
+            }
+            if let Some(Advance::Lines(e)) = advance {
+                expression(e, &mut out);
+            }
+        }
+        Operation::SwitchPaths { key, .. } => operand(key, &mut out),
+        Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) => {}
+        Operation::Outside(o) => outside(o, &mut out),
+        Operation::Markup(m) => markup(m, &mut out),
     }
     Some(out)
+}
+
+fn outside<'a>(o: &'a Outside, out: &mut Vec<&'a Place>) {
+    match o {
+        Outside::CountArguments(to) | Outside::NextArgument(to) | Outside::Line(to) | Outside::Value(to) => inside(to, out),
+        Outside::Variable { name, to } => {
+            operand(name, out);
+            inside(to, out);
+        }
+        Outside::ChooseArgument(n) => expression(n, out),
+        Outside::SetLine(o) | Outside::Name(o) | Outside::SetValue(o) => operand(o, out),
+        Outside::SetVariable { name, value } => [name, value].into_iter().for_each(|o| operand(o, out)),
+    }
+}
+
+/// Where the items of XML and JSON are, the numbers of occurrences of their tables, and the names
+/// which they write.
+fn markup<'a>(m: &'a Markup, out: &mut Vec<&'a Place>) {
+    match m {
+        Markup::Generate(g) => {
+            std::iter::once(&g.into).chain(&g.count).chain([&g.from.place]).for_each(|p| inside(p, out));
+            counts(&g.from.element, out);
+            g.xml.iter().flat_map(|x| x.namespace.iter().chain(&x.prefix)).for_each(|o| operand(o, out));
+        }
+        Markup::ParseJson(p) => {
+            [&p.text, &p.into.place].into_iter().for_each(|p| inside(p, out));
+            counts(&p.into.element, out);
+        }
+        Markup::StartXml(p) => inside(&p.items.from, out),
+    }
+}
+
+fn counts<'a>(e: &'a cobaltite_runtime::markup::Element<crate::cics::InProgram>, out: &mut Vec<&'a Place>) {
+    e.occurs.iter().for_each(|t| expression(&t.count, out));
+    e.items.iter().flatten().for_each(|i| counts(i, out));
+}
+
+/// What the end of a block uses of storage which has to be known, for those which the interpreter
+/// does not follow otherwise: see above.
+///
+/// - EXEC CICS and EXEC DLI: what finds their storage, and their names and numbers. The program
+///   which LINK and XCTL start gets the COMMAREA with what is not known of it.
+/// - INVOKE: the object, the name of the method and all arguments, as a method of the class
+///   library reads them.
+/// - SORT with INPUT or OUTPUT PROCEDURE: SORT-RETURN.
+/// - An event of XML PARSE: nothing, it is checked where the document is read.
+pub fn end_places<'a>(end: &'a End, program: &'a Program) -> Vec<&'a Place> {
+    let mut out = Vec::new();
+    match end {
+        End::Cics { .. } | End::Dli { .. } => out = command_uses(end),
+        End::Invoke(i) => {
+            if let Invoked::Object(p) = &i.target {
+                place(p, &mut out);
+            }
+            i.method.iter().for_each(|o| operand(o, &mut out));
+            match &i.cobol {
+                Some(all) => all.iter().filter(|a| !matches!(a.passing, Passing::Omitted)).for_each(|a| place(&a.place, &mut out)),
+                None => i.arguments.iter().for_each(|a| place(&a.place, &mut out)),
+            }
+            if let Returning::Item(p) = &i.returning {
+                inside(p, &mut out);
+            }
+        }
+        End::StopSort { .. } if !program.rules.sorts_without_files => program.sort_return.iter().for_each(|p| place(p, &mut out)),
+        _ => {}
+    }
+    out
 }
 
 /// What a statement for the file `f` reads of storage, as the interpreter does it
@@ -224,6 +310,20 @@ fn phrase<'a>(p: &'a Phrase, out: &mut Vec<&'a Place>) {
 
 fn region<'a>(r: &'a Region, out: &mut Vec<&'a Place>) {
     r.before.iter().chain(&r.after).for_each(|o| operand(o, out));
+}
+
+/// A place, with what it depends on.
+pub fn place_uses(p: &Place) -> Vec<&Place> {
+    let mut out = Vec::new();
+    place(p, &mut out);
+    out
+}
+
+/// The places which a number uses, with what they depend on.
+pub fn expression_uses(e: &Expression) -> Vec<&Place> {
+    let mut out = Vec::new();
+    expression(e, &mut out);
+    out
 }
 
 /// The places which an operand uses, with what they depend on.

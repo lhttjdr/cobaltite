@@ -369,6 +369,10 @@ impl<'a> Machine<'a> {
                     Some(CicsValue::Area(a)) => vec![a.clone()],
                     _ => Vec::new(),
                 };
+                // As many bytes as LENGTH passes.
+                if let (Some(a), Some(passed)) = (arguments.first(), self.commarea(c)?) {
+                    self.check_known_at(&passed, &a.place.name)?;
+                }
                 if self.call_described(&name, &arguments, None)? { Ok(None) } else { raised("PGMIDERR", 1) }
             }
         }
@@ -439,13 +443,14 @@ impl<'a> Machine<'a> {
         // The one which the program got stays where it is, so that the one before
         // gets what is put into it.
         let is_same = commarea == self.cics.levels[level].commarea;
-        let copy = commarea.clone().filter(|_| !is_same).map(|c| self.memory[c].to_vec());
+        let copy = commarea.clone().filter(|_| !is_same).map(|c| (self.unknown.taken(&c), self.memory[c].to_vec()));
         self.give_up_memory(start);
         let commarea = match copy {
-            Some(copy) => {
+            Some((taken, copy)) => {
                 // What GETMAIN gave can be there after the start.
                 let at = self.memory.len();
                 self.memory.extend(&copy);
+                self.unknown.put(&taken, at..at + copy.len());
                 Some(at..at + copy.len())
             }
             None => commarea,
@@ -582,7 +587,7 @@ impl<'a> Executes for Machine<'a> {
 
     /// What CICS puts there is not undefined any more, as with `bytes_mut`.
     fn set_number(&mut self, p: &Place, value: Decimal) -> Result1<()> {
-        self.undefined.defines(self.range(p)?);
+        self.defines(&self.range(p)?);
         self.put(p, value, false, false)
     }
 
@@ -592,12 +597,13 @@ impl<'a> Executes for Machine<'a> {
 
     /// Exactly the bytes sent, which can go on past the item (FROM with FROMLENGTH).
     fn sent(&self, a: &Argument, at: usize, length: usize) -> Result1<()> {
-        self.undefined.check(at..at + length, &a.place.name).map_err(Problem::Text)
+        self.undefined.check(at..at + length, &a.place.name).map_err(Problem::Text)?;
+        self.check_known_at(&(at..at + length), &a.place.name)
     }
 
-    /// What CICS puts there is not undefined any more, and only that (`undefined::end_forgotten`).
+    /// What CICS puts there is known and not undefined any more, and only that (`undefined::end_forgotten`).
     fn bytes_mut(&mut self, at: usize, length: usize) -> &mut [u8] {
-        self.undefined.defines(at..at + length);
+        self.defines(&(at..at + length));
         &mut self.memory[at..at + length]
     }
 
@@ -626,11 +632,12 @@ impl<'a> Executes for Machine<'a> {
 
     /// SET: what CICS puts there is not undefined any more, as with `bytes_mut`.
     fn put_pointer(&mut self, p: &Place, address: u64) -> Result1<()> {
-        self.undefined.defines(self.range(p)?);
+        self.defines(&self.range(p)?);
         self.put_address(p, address)
     }
 
     fn pointer_in(&self, p: &Place) -> Result1<u64> {
+        self.check_known(&[p])?;
         self.address(&Address::In(p.clone()))
     }
 

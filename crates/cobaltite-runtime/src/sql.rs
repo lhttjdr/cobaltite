@@ -771,8 +771,15 @@ pub struct SqlArea<P> {
     /// for the area of another one.
     pub uses_state: bool,
     pub uses_count: bool,
-    /// SQLERRM, SQLERRML, SQLERRMC or all of the SQLCA.
+    /// SQLERRM, SQLERRML or SQLERRMC.
     pub uses_message: bool,
+    /// The program moves all of the SQLCA at once, passes it to another program or gets it from one, or looks at all of it
+    /// in another way, as DISPLAY SQLCA. What a statement leaves unknown in it is then marked so; a compiled
+    /// program, which has no marks, ends only for the second.
+    #[serde(default)]
+    pub passes_sqlca: bool,
+    #[serde(default)]
+    pub looks_at_sqlca: bool,
     /// SQLERRD(1) or SQLERRD(2), or SQLERRD(1) alone, can be what the program looks at.
     pub reads_total: bool,
     pub reads_first: bool,
@@ -782,7 +789,7 @@ pub struct SqlArea<P> {
     /// SQLERRD(5) of Pro*COBOL, or SQLERRD with a subscript which is not a number: see `offset`.
     #[serde(default)]
     pub reads_offset: bool,
-    /// SQLWARN, one of its flags, or all of the SQLCA.
+    /// SQLWARN or one of its flags.
     #[serde(default)]
     pub reads_warnings: bool,
     /// The program has the names of the text, the file or the line of the ORACA, or of its
@@ -826,6 +833,8 @@ impl<P> Default for SqlArea<P> {
             uses_state: false,
             uses_count: false,
             uses_message: false,
+            passes_sqlca: false,
+            looks_at_sqlca: false,
             reads_total: false,
             reads_first: false,
             reads_reserved: false,
@@ -845,6 +854,10 @@ pub struct AreasUse {
     pub state: bool,
     pub count: bool,
     pub message: bool,
+    #[serde(default)]
+    pub passes: bool,
+    #[serde(default)]
+    pub whole: bool,
     pub total: bool,
     pub first: bool,
     pub reserved: bool,
@@ -862,6 +875,8 @@ impl AreasUse {
             out.state |= a.uses_state;
             out.count |= a.uses_count;
             out.message |= a.uses_message;
+            out.passes |= a.passes_sqlca;
+            out.whole |= a.looks_at_sqlca;
             out.total |= a.reads_total;
             out.first |= a.reads_first;
             out.reserved |= a.reads_reserved;
@@ -1138,6 +1153,8 @@ impl<P> SqlArea<P> {
             uses_state: self.uses_state,
             uses_count: self.uses_count,
             uses_message: self.uses_message,
+            passes_sqlca: self.passes_sqlca,
+            looks_at_sqlca: self.looks_at_sqlca,
             reads_total: self.reads_total,
             reads_first: self.reads_first,
             reads_reserved: self.reads_reserved,

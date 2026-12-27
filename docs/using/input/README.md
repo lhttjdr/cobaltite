@@ -394,6 +394,12 @@ which is not known, other functions, a call of a program which is not in the run
 for files. It can be put into the text of a dynamic SQL statement, which is then known only in
 part (see below). Compiled programs do not have it.
 
+A statement for something outside of the program ends it only if an item which it reads has a part
+which is not known: DISPLAY and ACCEPT of a screen, EXEC CICS, EXEC DLI, INVOKE, and those for JSON,
+XML and messages. What it puts into an item is known. Java does the same for INVOKE, JSON and XML,
+and does not translate the others. For INVOKE and for what one CICS task leaves to the next, see
+[The SQLCA as a whole](sql.md#the-sqlca-as-a-whole).
+
 A `COMMAREA` is described in the same way, if the program has it after `USING`.
 For a program with `EXEC CICS` it is in `cics.commarea` instead.
 

@@ -11,7 +11,8 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::ops::Range;
 
 use cobaltite_ir as ir;
-use cobaltite_ir::{Area, End, Operation, Place};
+use cobaltite_ir::{Area, End, Operand, Operation, Passing, Place};
+use cobaltite_runtime::Kind;
 use cobaltite_semantics::{DataItem, ItemId};
 
 use crate::areas::first_of;
@@ -58,6 +59,10 @@ pub(crate) struct Sharing {
     /// The numbers of the parameters of each program which are where a pointer says, as the
     /// program gets the address of the argument.
     pub based: Vec<HashSet<usize>>,
+    /// By the outermost program: the records with an SQLCA which its program moves or passes as a whole, and those
+    /// which get its characters from them, by MOVE or as parameters, or whose storage a program called has as its SQLCA.
+    /// What EXEC SQL leaves not known in it goes with the characters, which only areas know (`unknown.rs`).
+    sqlca: HashSet<(usize, ItemId)>,
     /// By the outermost program: records which can be the same storage.
     aliases: HashSet<(usize, ItemId, ItemId)>,
     /// What each program uses, also through those which it calls.
@@ -170,6 +175,7 @@ impl World<'_> {
         let reached = |i: usize| self.reached[i].iter().copied().chain([i]).flat_map(|j| direct[j].clone()).collect();
         self.sharing.accesses = (0..count).map(reached).collect();
         self.find_addressed();
+        self.find_sqlca();
 
         // Those which call others before these, as a parameter can be passed on.
         let mut left: Vec<usize> = (0..count).collect();
@@ -284,6 +290,84 @@ impl World<'_> {
         }
         self.sharing.addressed = addressed;
         self.sharing.based = all.iter().map(|(_, lowered)| lowered.based.iter().filter_map(|b| b.parameter).collect()).collect();
+    }
+
+    /// The record which a place of a program is in, with the outermost program around it.
+    fn record_with(&self, program: usize, p: &Place) -> Option<(usize, ItemId)> {
+        match self.root(program, p)? {
+            Root::Record(record) => Some((self.sharing.units[program], record)),
+            Root::Index(..) => None,
+        }
+    }
+
+    /// Whether a place can have characters of an SQLCA which are not known, see [`Sharing::sqlca`].
+    pub fn has_sqlca(&self, program: usize, p: &Place) -> bool {
+        self.record_with(program, p).is_some_and(|r| self.sharing.sqlca.contains(&r))
+    }
+
+    /// Finds the records of [`Sharing::sqlca`]. The copies are areas, and a parameter which is passed BY REFERENCE is
+    /// the storage of its argument, so that a CALL does not read it.
+    fn find_sqlca(&mut self) {
+        let all = self.all.clone();
+        for (i, (_, lowered)) in all.iter().enumerate().filter(|(_, (_, l))| l.sql_area.passes_sqlca) {
+            let record = lowered.sql_area.code.as_ref().and_then(|c| self.record_with(i, c));
+            self.sharing.sqlca.extend(record);
+        }
+        loop {
+            let before = self.sharing.sqlca.len();
+            for (i, (_, lowered)) in all.iter().enumerate() {
+                for b in &lowered.blocks {
+                    for (o, _) in &b.operations {
+                        let Operation::Move { from: Operand::Item(from), to } = o else { continue };
+                        if !to.iter().all(|t| ir::unknown::moves_characters(from, t)) || !self.has_sqlca(i, from) {
+                            continue;
+                        }
+                        for t in to {
+                            let Some(copy) = self.record_with(i, t) else { continue };
+                            if self.sharing.sqlca.insert(copy) {
+                                let owner = self.owner(i, t.area);
+                                self.sharing.areas[owner].insert(copy.1);
+                            }
+                        }
+                    }
+                    let End::Call { program: name, arguments, .. } = &b.end else { continue };
+                    for id in self.programs_called(i, name) {
+                        let (there, called) = all[id];
+                        for (n, a) in arguments.iter().enumerate().take(called.parameters.len()) {
+                            // BY CONTENT passes a copy, which an operation of the block made.
+                            let content = b.operations.iter().find_map(|(o, _)| match o {
+                                Operation::Move { from: Operand::Item(from), to } if a.place.item.is_none() && to.first().is_some_and(|t| t.address == a.place.address) => Some(from),
+                                _ => None,
+                            });
+                            let from = content.unwrap_or(&a.place);
+                            let is_text = matches!(a.passing, Passing::Reference) && matches!(*from.kind, Kind::Text);
+                            if !is_text || !self.sharing.parameters[id][n].0 {
+                                continue;
+                            }
+                            let Some(own) = parameter_of(there, called, n) else { continue };
+                            let own = first_of(there, own);
+                            // The SQLCA of the program called is the storage of the argument: what is not known there is so here.
+                            if let (None, Some(record)) = (content, self.record_with(i, from).filter(|_| self.sharing.sqlca.contains(&(self.sharing.units[id], own)))) {
+                                let owner = self.owner(i, from.area);
+                                self.sharing.sqlca.insert(record);
+                                self.sharing.areas[owner].insert(record.1);
+                            }
+                            if !self.has_sqlca(i, from) {
+                                continue;
+                            }
+                            self.sharing.sqlca.insert((self.sharing.units[id], own));
+                            self.sharing.areas[id].insert(own);
+                            if content.is_none() {
+                                self.sharing.shared[id].insert(n);
+                            }
+                        }
+                    }
+                }
+            }
+            if self.sharing.sqlca.len() == before {
+                return;
+            }
+        }
     }
 
     /// Whether a program is another one, or in it.
