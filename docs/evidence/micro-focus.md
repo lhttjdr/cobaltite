@@ -1279,7 +1279,7 @@ The Language Reference of Object COBOL 4.1 for UNIX (level 10) draws the syntax 
 
 ## Micro Focus: >>IF and >>EVALUATE in the books before Enterprise Developer 5.0
 
-The older books of levels 11 and 12 document `>>IF`, `>>ELSE`, `>>END-IF`, `>>EVALUATE`, `>>WHEN`, `>>END-EVALUATE` and `>>REPOSITORY UPDATE`; the later ones do not, until Enterprise Developer 5.0. Cobaltite flags the conditional directives at every level below 20; the older books are not followed yet, because level 12 is shared with books that lack the directives (Net Express 5.0, Server Express 5.0).
+The older books of levels 11 and 12 document `>>IF`, `>>ELSE`, `>>END-IF`, `>>EVALUATE`, `>>WHEN`, `>>END-EVALUATE` and `>>REPOSITORY UPDATE`; the later ones do not, until Enterprise Developer 5.0. Cobaltite follows these books: strict mode takes the directives at levels 11 and 12, and reports them at the other levels below 20 and for Net Express 5.0 and Server Express 5.0 (`MF:NE5.0`, `MF:SX5.0`). `MF:NE5.1` is the same version as `MF:12` and takes them, though its book lacks them.
 
 - With them: `lrcomp` of Net Express 3.0, 3.1 and 4.0, of Server Express 1.0, 2.0, 2.0.11 SP1, 2.2, 2.2 SP1 and 4.0, of 4.0 SP1 and 4.0 SP2 in Japanese, and of Mainframe Express 2.5 SP1 and 3.0; lhcomp04, lhcomp09 and lhcomp0b of Server Express 4.0 SP1 in English; the Net Express 4.0 J Language Reference, pages 583 to 588. "The IF directive provides for 1 or 2-way conditional compilation" (Net Express 3.0).
 - Without them: `lrcomp` of Object COBOL 4.1, 4.1.20 and 4.1.40; the English pages of Server Express 4.0 SP2 in `reference/`; Net Express 5.0 and 5.1, Server Express 5.0 and 5.1, REUZE Developer 6.0d; Enterprise Developer 2.1 to 4.0.

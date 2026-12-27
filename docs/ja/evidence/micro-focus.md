@@ -1279,7 +1279,7 @@ UNIX 版 Object COBOL 4.1（レベル 10）の言語リファレンスは、最�
 
 ## Micro Focus：Enterprise Developer 5.0 より前の本にある >>IF と >>EVALUATE
 
-レベル 11 と 12 の古い本には `>>IF`、`>>ELSE`、`>>END-IF`、`>>EVALUATE`、`>>WHEN`、`>>END-EVALUATE`、`>>REPOSITORY UPDATE` があります。新しい本にはなく、Enterprise Developer 5.0 で再び現れます。Cobaltite は条件付き翻訳の指令を 20 より低いすべてのレベルで指摘します。古い本にはまだ従っていません。レベル 12 には、これらの指令のない本（Net Express 5.0、Server Express 5.0）も含まれるためです。
+レベル 11 と 12 の古い本には `>>IF`、`>>ELSE`、`>>END-IF`、`>>EVALUATE`、`>>WHEN`、`>>END-EVALUATE`、`>>REPOSITORY UPDATE` があります。新しい本にはなく、Enterprise Developer 5.0 で再び現れます。Cobaltite はこれらの本に従います。厳格モードはレベル 11 と 12 でこれらの指令を受け付け、20 より低いほかのレベルと、Net Express 5.0、Server Express 5.0（`MF:NE5.0`、`MF:SX5.0`）では指摘します。`MF:NE5.1` は `MF:12` と同じ版なので、その本にはありませんが受け付けます。
 
 - あるもの：Net Express 3.0、3.1、4.0、Server Express 1.0、2.0、2.0.11 SP1、2.2、2.2 SP1、4.0、日本語の 4.0 SP1 と 4.0 SP2、Mainframe Express 2.5 SP1 と 3.0 の `lrcomp`。英語の Server Express 4.0 SP1 の lhcomp04、lhcomp09、lhcomp0b。Net Express 4.0 J 言語リファレンスの 583 ～ 588 ページ。"The IF directive provides for 1 or 2-way conditional compilation"（Net Express 3.0）。
 - ないもの：Object COBOL 4.1、4.1.20、4.1.40 の `lrcomp`。`reference/` にある Server Express 4.0 SP2 の英語のページ。Net Express 5.0 と 5.1、Server Express 5.0 と 5.1、REUZE Developer 6.0d。Enterprise Developer 2.1 ～ 4.0。

@@ -1278,7 +1278,7 @@ UNIX 版 Object COBOL 4.1（级别 10）的《语言参考》画的是最早规�
 
 ## Micro Focus：Enterprise Developer 5.0 之前的手册中的 >>IF 和 >>EVALUATE
 
-级别 11 和 12 中较旧的手册写有 `>>IF`、`>>ELSE`、`>>END-IF`、`>>EVALUATE`、`>>WHEN`、`>>END-EVALUATE` 和 `>>REPOSITORY UPDATE`；较新的手册没有，直到 Enterprise Developer 5.0。Cobaltite 在低于 20 的所有级别都标记这些条件编译指令；目前还没有按较旧的手册处理，因为级别 12 也包括没有这些指令的手册（Net Express 5.0、Server Express 5.0）。
+级别 11 和 12 中较旧的手册写有 `>>IF`、`>>ELSE`、`>>END-IF`、`>>EVALUATE`、`>>WHEN`、`>>END-EVALUATE` 和 `>>REPOSITORY UPDATE`；较新的手册没有，直到 Enterprise Developer 5.0。Cobaltite 遵循这些手册：严格模式在级别 11 和 12 接受这些指令，在低于 20 的其他级别以及 Net Express 5.0 和 Server Express 5.0（`MF:NE5.0`、`MF:SX5.0`）报告它们。`MF:NE5.1` 与 `MF:12` 是同一个版本，虽然其手册没有这些指令，也接受。
 
 - 有：Net Express 3.0、3.1、4.0，Server Express 1.0、2.0、2.0.11 SP1、2.2、2.2 SP1、4.0，日文的 4.0 SP1 和 4.0 SP2，以及 Mainframe Express 2.5 SP1 和 3.0 的 `lrcomp`；英文 Server Express 4.0 SP1 的 lhcomp04、lhcomp09 和 lhcomp0b；Net Express 4.0 J 语言参考第 583 到 588 页。"The IF directive provides for 1 or 2-way conditional compilation"（Net Express 3.0）。
 - 没有：Object COBOL 4.1、4.1.20、4.1.40 的 `lrcomp`；`reference/` 中 Server Express 4.0 SP2 的英文页面；Net Express 5.0 和 5.1、Server Express 5.0 和 5.1、REUZE Developer 6.0d；Enterprise Developer 2.1 到 4.0。
