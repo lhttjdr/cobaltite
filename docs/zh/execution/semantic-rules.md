@@ -140,7 +140,7 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 区分编译器的哪些发行版也是数据：[releases](../../../crates/cobaltite-rules/releases) 中每个厂商一个文件。`--dialect MF:VC-2.3-U2` 的名字取自那里，文法中的标记也是如此。如果级别已经存在，新增一个发行版只需在那里加几行。有两件事还需要修改 Rust：
 
 - 新的保留字表还要手工加入 `apps/cobaltite-lsp/src/words.rs` 的列表；
-- Micro Focus 的新级别还要加入 `crates/cobaltite-rules/src/options.rs` 中的指令表（`MF_LEVELS`、`MF_LEVELS_16_TO_19`），以及 `src/options/dump.rs` 的列表。
+- Micro Focus 的新级别还要加入 `src/options/dump.rs` 的列表；指令的作用在该级别有不同时，还要写入 `src/options.rs`。
 
 ```toml
 [release."VC-2.3-U2"]
@@ -162,6 +162,54 @@ title = "Visual COBOL and Enterprise Developer 2.3 Update 2"
 - 先后由 `parent` 决定，而不是由数字决定：Net Express 和 Server Express 都来自 Object COBOL 4.1。
 - 文件开头的 `latest` 是单独的 `MF` 所表示的发行版。
 - 以下都是错误，并给出行号（`tests/releases.rs`）：未知的键，不在前面的 `parent`，重复的名字，与文件名不符的 `vendor`，有 `level` 而没有 `words`，`was` 是另一个发行版的名字，以及 `stands-for` 不是该级别的最后一个发行版。
+
+#### 各发行版的指令
+
+哪个发行版有哪些指令、有指令的哪些值，指令可以写在源程序的什么位置，以及随发行版而不同的默认值，都写在 [directives](../../../crates/cobaltite-rules/directives) 中，每个厂商一个文件；目前只有 Micro Focus。指令的作用写在 `src/options.rs` 中。
+
+```toml
+[COMP5-BYTE-ORDER]
+has = false
+since."VC-2.1" = { has = true }
+since."VC-2.3" = { has = false, why = "comp5-byte-order-gone-with-2.3" }
+
+[[RECMODE.form]]
+value = ["ENTCOBOL", "MVS", "OS390", "VSC21", "VSC22", "VSC24"]
+has = false
+why = "recmode-came-with-level-12"
+since."level 12" = { has = true }
+
+[PRESERVECASE]
+page = "HRCDRHCDIRC9"
+has = false
+set = "any"
+since."VC-2.1" = { has = true, default = "NOPRESERVECASE" }
+since."VC-2.3-U1" = { default = "PRESERVECASE" }
+
+[[SSRANGE.form]]
+value = "2"
+point = "UDI073"
+why = "ssrange-2-untold"
+since."VC-3.0" = { has = true }
+```
+
+| 键 | 含义 |
+| --- | --- |
+| `has` | 第一个发行版是否有它；不写即为 true |
+| `since."<发行版>"` | 从该发行版起，对所有来自它的发行版成立，直到下一个 `since` |
+| `since."level 12"` | 对每条产品线上该级别及以上的所有发行版成立 |
+| `why` | 没有它时为何拒绝，指向 `[why]` 中的文本；不写则用 `[missing]` 中该发行版的文本 |
+| `[[<名字>.form]]` | 并非所有发行版都有的形式：`value`（一个值或列表）、`other-than`（这些以外的任何值）或 `no = true`（带 NO 的形式） |
+| `point` | 用在形式中，代替 `has`：没有页面说明该发行版是否有它，由 `unspecified/*.toml` 中的这个点决定；`why` 说明不知道的是什么 |
+| `page` | 指令的页面 |
+| `set` | `$SET` 可以在哪里写它：`any`，任何位置；`initial` 或 `first-line`，只能在第一行代码之前，按其页面的用词；`before-program`，有改变时只能在第一个程序之前，不写即为此；`never`，不能写 |
+| `set-why` | 位置不对时的理由，指向 `[why]` 中的文本；`never` 必须有它 |
+| `default` | 没有给出时成立的形式，如 `"NOFASTINIT"`；文件不说明时为 false |
+
+- 以上各项都不需要说明的指令不需要条目。
+- `set`、`set-why` 和 `default` 也可以写在 `since` 中。`since` 没有写的内容保持不变。
+- 只检查直接给出的内容，不检查由另一个指令设置的内容。
+- 以下都是错误，并给出行号（`tests/directive_files.rs`）：未知的键、发行版或文本，没有用到的文本，不按发行版顺序的 `since`，把级别当作发行版的 `since`（`LEVEL-12` 只是 Net Express 5.1），重复的指令或形式（包括带 NO 的，如 `[NOA]` 和 `[A]`），缺少 `why` 的缺失形式，不是大写的值，缺少所需页面或文本的 `set`，以及不是该指令形式的 `default`。
 
 有两个测试监督随发行版而不同的内容：
 

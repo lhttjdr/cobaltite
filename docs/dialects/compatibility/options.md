@@ -465,7 +465,7 @@ Formats 2 to 4 of `COPY`, the syntax of Hitachi and of Fujitsu, which Enterprise
 
 ## Directives of each level of Micro Focus
 
-Which directives a level of Micro Focus has is taken from its books. A level has what one of its products has. With `--dialect MF:LEVEL-n` below 24, a directive which is given, in `$SET` or from outside the source, and which the books of that level do not have is refused, and the reason names the books. 212 directives are not in all of them (`MF_LEVELS` in `crates/cobaltite-rules/src/options.rs`), as `DPC-IN-DATA`, from 6.0 (level 21) on, or `INITPTR`, `ACU` and `RTNCODE-TYPE`, which are in no book up to level 12. `MF` and `MFLEVEL` are older names of `LANGLEVEL`, which it still allows.
+Which directives a level of Micro Focus has is taken from its books. A level has what one of its products has. With `--dialect MF:LEVEL-n` below 24, a directive which is given, in `$SET` or from outside the source, and which the books of that level do not have is refused, and the reason names the books. 213 directives are not in all of them (`crates/cobaltite-rules/directives/MF.toml`), as `DPC-IN-DATA`, from 6.0 (level 21) on, or `INITPTR`, `ACU` and `RTNCODE-TYPE`, which are in no book up to level 12. `MF` and `MFLEVEL` are older names of `LANGLEVEL`, which it still allows.
 
 `LANGLEVEL` (HRCDRHCDIR4E of Visual COBOL 11.0) names the products of each level:
 
@@ -483,7 +483,7 @@ Which directives a level of Micro Focus has is taken from its books. A level has
 The books of each level:
 
 - Up to level 12 the books are those of the directives of Object COBOL 4.1 and Server Express 1.0, 2.0, 2.2 SP1 and 4.0 SP2 (cyadir, by the heading of each directive, 317 names).
-- For levels 16 to 19 the lists of the directives (HRCDRHCDIR0W) on amc.rocketsoftware.co.jp are used: of Enterprise Developer 2.1 and 2.2 for 16, of 2.2 Update 1 for 17, of 2.2 Update 2 and 2.3 for 18, and of Visual COBOL and Enterprise Developer 3.0 and 4.0 for 19 (`MF_LEVELS_16_TO_19`, 2026-12-17).
+- For levels 16 to 19 the lists of the directives (HRCDRHCDIR0W) on amc.rocketsoftware.co.jp are used: of Enterprise Developer 2.1 and 2.2 for 16, of 2.2 Update 1 for 17, of 2.2 Update 2 and 2.3 for 18, and of Visual COBOL and Enterprise Developer 3.0 and 4.0 for 19.
   - These lists leave some directives out, as all the IL directives up to 2.2 Update 1 and `DISPSIGN` in 4.0, so a directive whose own page (its ID in Visual COBOL 11.0) is on the site of one of these products counts for its level as well; 101 directives with such an ID were looked up so.
   - A directive which the lists of changes (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0) name as new in a product later than the one whose list is there counts from that product: `NATIONAL`, `COMMAND-LINE-LINKAGE` and `EBC-COL-SEQ` from 2.3 Update 2 (p. 72), of level 18.
   - So `ILPARAMS` is refused at 16 and not at 17, `EOF-1A` at 17 and not at 18, `DISPSIGN` at 18 and not at 19, and `TRUNCALLNAME`, of the books up to level 12, is in the lists of 2.1 to 2.3 but not in those of 3.0 and 4.0.

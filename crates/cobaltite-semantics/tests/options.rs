@@ -164,7 +164,7 @@ fn intlevel_in_set_hrcdrhcdir3t() {
         analyze(&results.tree.unwrap(), Options { rules: Rules::of(Dialect::MicroFocus).with_syntax(syntax), ..Options::of(Dialect::MicroFocus) })
     };
     let remarks = |m: &Model| m.programs[0].issues.iter().filter(|i| i.id == remarks::NOT_IN_SET).map(|i| (i.certainty, i.text.clone())).collect::<Vec<_>>();
-    for directive in ["INTLEVEL\"2\"", "NOINTLEVEL"] {
+    for directive in ["INTLEVEL\"2\"", "NOINTLEVEL", "INT-LEVEL\"2\""] {
         let m = at("MF:VC-2.1", directive);
         let found = remarks(&m);
         assert!(found.len() == 1 && found[0].0 == Certainty::Remark, "{:?}", m.programs[0].issues);

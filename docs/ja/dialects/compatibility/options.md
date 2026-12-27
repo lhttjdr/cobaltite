@@ -456,7 +456,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 
 ## Micro Focus の各レベルの指令
 
-Micro Focus のあるレベルにどの指令があるかは、その手引きから取ります。あるレベルには、その製品のどれかにあるものがあるとします。24 より下の `--dialect MF:LEVEL-n` では、`$SET` やソースの外から直接与えた指令がそのレベルの手引きになければ拒否し、理由にその手引きを書きます。すべての手引きにあるわけではない指令は 212 あります（`crates/cobaltite-rules/src/options.rs` の `MF_LEVELS`）。たとえば 6.0（レベル 21）からの `DPC-IN-DATA`、レベル 12 までのどの手引きにもない `INITPTR`、`ACU`、`RTNCODE-TYPE` です。`MF` と `MFLEVEL` は `LANGLEVEL` の旧名で、今も使えます。
+Micro Focus のあるレベルにどの指令があるかは、その手引きから取ります。あるレベルには、その製品のどれかにあるものがあるとします。24 より下の `--dialect MF:LEVEL-n` では、`$SET` やソースの外から直接与えた指令がそのレベルの手引きになければ拒否し、理由にその手引きを書きます。すべての手引きにあるわけではない指令は 213 あります（`crates/cobaltite-rules/directives/MF.toml`）。たとえば 6.0（レベル 21）からの `DPC-IN-DATA`、レベル 12 までのどの手引きにもない `INITPTR`、`ACU`、`RTNCODE-TYPE` です。`MF` と `MFLEVEL` は `LANGLEVEL` の旧名で、今も使えます。
 
 `LANGLEVEL`（Visual COBOL 11.0 の HRCDRHCDIR4E）は各レベルの製品を挙げています：
 
@@ -474,7 +474,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
 各レベルの手引き：
 
 - レベル 12 までは Object COBOL 4.1 と Server Express 1.0、2.0、2.2 SP1、4.0 SP2 の指令の手引き（cyadir。各指令の見出しによる 317 の名前）です。
-- レベル 16 から 19 には amc.rocketsoftware.co.jp にある指令の一覧（HRCDRHCDIR0W）を使います：16 は Enterprise Developer 2.1 と 2.2、17 は 2.2 Update 1、18 は 2.2 Update 2 と 2.3、19 は Visual COBOL と Enterprise Developer 3.0 と 4.0 のものです（`MF_LEVELS_16_TO_19`、2026-12-17）。
+- レベル 16 から 19 には amc.rocketsoftware.co.jp にある指令の一覧（HRCDRHCDIR0W）を使います：16 は Enterprise Developer 2.1 と 2.2、17 は 2.2 Update 1、18 は 2.2 Update 2 と 2.3、19 は Visual COBOL と Enterprise Developer 3.0 と 4.0 のものです。
   - これらの一覧には抜けている指令があります。たとえば 2.2 Update 1 までの IL 指令すべてと、4.0 の `DISPSIGN` です。そのため、指令自身のページ（Visual COBOL 11.0 でのその ID）がこれらの製品のどれかのサイトにあれば、その製品のレベルの指令とします。そのような ID のある 101 の指令をこうして調べました。
   - 変更点の一覧（Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0）が、一覧のある製品より後の製品で新しく加わったとする指令は、その製品から数えます：`NATIONAL`、`COMMAND-LINE-LINKAGE`、`EBC-COL-SEQ` はレベル 18 の 2.3 Update 2 からです（p. 72）。
   - したがって `ILPARAMS` は 16 では拒否し 17 では拒否せず、`EOF-1A` は 17 では拒否し 18 では拒否せず、`DISPSIGN` は 18 では拒否し 19 では拒否しません。レベル 12 までの手引きにある `TRUNCALLNAME` は、2.1 から 2.3 の一覧にはあり、3.0 と 4.0 の一覧にはありません。

@@ -456,7 +456,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 
 ## Micro Focus 各级别的指令
 
-Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有其任一产品所具有的。使用低于 24 的 `--dialect MF:LEVEL-n` 时，直接给出的指令（在 `$SET` 中或来自源程序之外）如果该级别的手册中没有，就会被拒绝，理由中写明是哪些手册。有 212 个指令并非所有手册都有（`crates/cobaltite-rules/src/options.rs` 中的 `MF_LEVELS`），例如从 6.0（级别 21）起才有的 `DPC-IN-DATA`，以及级别 12 及以下的手册中都没有的 `INITPTR`、`ACU` 和 `RTNCODE-TYPE`。`MF` 和 `MFLEVEL` 是 `LANGLEVEL` 的旧名字，仍然可以使用。
+Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有其任一产品所具有的。使用低于 24 的 `--dialect MF:LEVEL-n` 时，直接给出的指令（在 `$SET` 中或来自源程序之外）如果该级别的手册中没有，就会被拒绝，理由中写明是哪些手册。有 213 个指令并非所有手册都有（`crates/cobaltite-rules/directives/MF.toml`），例如从 6.0（级别 21）起才有的 `DPC-IN-DATA`，以及级别 12 及以下的手册中都没有的 `INITPTR`、`ACU` 和 `RTNCODE-TYPE`。`MF` 和 `MFLEVEL` 是 `LANGLEVEL` 的旧名字，仍然可以使用。
 
 `LANGLEVEL`（Visual COBOL 11.0 的 HRCDRHCDIR4E）列出了各级别的产品：
 
@@ -474,7 +474,7 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
 各级别所用的手册：
 
 - 级别 12 及以下用 Object COBOL 4.1 和 Server Express 1.0、2.0、2.2 SP1、4.0 SP2 的指令手册（cyadir，按每个指令的标题，共 317 个名字）。
-- 级别 16 至 19 用 amc.rocketsoftware.co.jp 上的指令列表（HRCDRHCDIR0W）：16 用 Enterprise Developer 2.1 和 2.2 的，17 用 2.2 Update 1 的，18 用 2.2 Update 2 和 2.3 的，19 用 Visual COBOL 和 Enterprise Developer 3.0、4.0 的（`MF_LEVELS_16_TO_19`，2026-12-17）。
+- 级别 16 至 19 用 amc.rocketsoftware.co.jp 上的指令列表（HRCDRHCDIR0W）：16 用 Enterprise Developer 2.1 和 2.2 的，17 用 2.2 Update 1 的，18 用 2.2 Update 2 和 2.3 的，19 用 Visual COBOL 和 Enterprise Developer 3.0、4.0 的。
   - 这些列表漏掉了一些指令，例如 2.2 Update 1 及以前的所有 IL 指令和 4.0 的 `DISPSIGN`，所以如果某个指令自己的页面（其在 Visual COBOL 11.0 中的 ID）在其中某个产品的站点上存在，它也算作该级别的指令；有这种 ID 的 101 个指令都这样查过。
   - 如果更改列表（Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0）说某个指令是在晚于有列表的那个产品中新增的，就从那个产品算起：`NATIONAL`、`COMMAND-LINE-LINKAGE` 和 `EBC-COL-SEQ` 从级别 18 的 2.3 Update 2 起（第 72 页）。
   - 因此 `ILPARAMS` 在 16 被拒绝、在 17 不被拒绝，`EOF-1A` 在 17 被拒绝、在 18 不被拒绝，`DISPSIGN` 在 18 被拒绝、在 19 不被拒绝；级别 12 及以下手册中的 `TRUNCALLNAME` 在 2.1 至 2.3 的列表中有，在 3.0 和 4.0 的列表中没有。

@@ -696,7 +696,7 @@ Wayback Machine で（その CDX、2026-12-17）：
 - HRCDRHCDIR6Y（`TERMPAGE`、デフォルト）：「レポート ファイルの最後のページの残り部分を、1 ページの最大行数に達するまで空白行で埋めます。」両者は矛盾しません。`RWHARDPAGE` が置き換えるのは次のページに備えて用紙を整える空白行で、`TERMPAGE` が述べているのはファイルの最後のページであり、次のページはありません。両方を実行します。ページの間はフォーム フィード、最後は空白行です。（T0217 の最初の版は両方の場合を拒否していましたが、事前レビューでページを読み直すよう求められました。）
 - HRCDRHCDIR0X（コンパイラ指令の読み方）：「最初の行」は COBOL のコードの第 1 行目の前の `$SET` でだけ指令を認めます。
 - 「初期」の 10 ページ：1F 1G 1M 1U 2F 2P 3M 5H 5I 7Z。拒否のメッセージはそれぞれのページの文言を引用します。
-- 同じマニュアルの 337 の `HRCDRHCDIR*.html` ページの `$SET` 行を走査：125 が「最初の行」、10 が「初期」、合計 135 の指令名（options.rs の表 `INITIAL`）。
+- 同じマニュアルの 337 の `HRCDRHCDIR*.html` ページの `$SET` 行を走査：125 が「最初の行」、10 が「初期」、合計 135 の指令名（`directives/MF.toml` の `set`）。
 - 残したもの：HRCDRHCDIR2S（`DIRECTIVES-IN-COMMENTS`、ソースの読み方の変更。T0226 で対応済み。[Micro Focus：DIRECTIVES-IN-COMMENTS](#micro-focusdirectives-in-commentst02262026-12-22) を参照）、HRCDRHCDIR64（`SPZERO`：対象の操作の一覧なし。「$SET: 任意」。T0227 で対応済み。[Micro Focus：SPZERO](#mf-spzero) を参照）、HRCDRHCDIR2J（`DBSPACE"MIXED"`：`SPACE` との新しい比較、`CHARSET(EBCDIC)` では未定義。T0228 で対応済み。[Micro Focus：DBSPACE"MIXED"](#dbspace-mixed) を参照）。
 
 ## Micro Focus：DIRECTIVES-IN-COMMENTS（T0226、2026-12-22）
@@ -1404,11 +1404,11 @@ sjz1742952238557 は DIALECT"RM" が必要な動作を約 45 項目挙げてい�
 
 ### 現在それぞれを拒否させているもの
 
-以下は `options.rs`（`RM_CAME_WITH_2_3_UPDATE_1`、`micro_focus_dialects_and_what_keeps_them_refused`、`micro_focus_dialect_rm_by_version`。T0594）から読んだものです。
+以下は `options.rs`（`directives/MF.toml` の `dialect-rm-came-with-2.3-u1`、`micro_focus_dialects_and_what_keeps_them_refused`、`micro_focus_dialect_rm_by_version`。T0594）から読んだものです。
 
 | 方言 | 拒否の理由 | マニュアルで解決できるか |
 | --- | --- | --- |
-| RM | 2.3 Update 1 より前、および Server Express と Net Express：`RM_CAME_WITH_2_3_UPDATE_1`。そこでは DIALECT の値ではないため（HRCDRHCDIR2P。GUID-FFB75D4D は 2.3 Update 1 で現れた） | 解決済み：拒否はマニュアルに従う |
+| RM | 2.3 Update 1 より前、および Server Express と Net Express：`dialect-rm-came-with-2.3-u1`。そこでは DIALECT の値ではないため（HRCDRHCDIR2P。GUID-FFB75D4D は 2.3 Update 1 で現れた） | 解決済み：拒否はマニュアルに従う |
 | RM | 2.3 Update 1 以降：リストのうち最初に拒否される指令 `FILETYPE"21"`。2.3 Update 1 ではその前に `COMP"UNPACKED"`（下の行）。リストのほかの IBMCOMP のサブセットは実装済み（T0596）、CALL の内部フラグが行うことも呼び出し規則 1024 によって実装済み（T0595）。リストがこの方言を拒否しなくなるとテストが失敗する | リストは下の行。ほかは大部分は可能：呼び出し規則 1024（rmz1742952253454、sjz1742952238557）。バイナリの大きさと SYNC（sjz、RM/COBOL User's Guide 12 の 315 ページ、Language Reference 12 の 139 ページ） |
 | RM | `ASSIGN-PRINTER""` | 決着済み（T0597）、実装済み（T0604）。[下の節](#mf-comp-unpacked-assign-printer)を参照：構文に `""` があり、説明は `ASSIGN-PRINTER()` が `select filename-1 assign to printer filename-1` と「同じ動作になる」、つまり内部ファイル名を出力ファイルとすると述べている（sej1742953123279）。説明は構文の `""` を `()` と書いている |
 | RM | `COMP"UNPACKED"` | 解決済み（T0597）で、2.3 Update 2 以降で実装済み（T0603）：RM/COBOL 12 のバイトを使う。[下の節](#mf-comp-unpacked-assign-printer) を参照。UDI016 は、ほかの数字バイトや符号バイトを読む場合だけになった |

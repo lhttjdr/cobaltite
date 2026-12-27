@@ -196,8 +196,8 @@ Which releases of a compiler are told apart is data too: one file for each vendo
 A new release of a level which is there already needs only a few lines there. Two things also need a change of Rust:
 
 - a new table of reserved words also goes into the list of `apps/cobaltite-lsp/src/words.rs`, by hand;
-- a new level of Micro Focus also goes into the tables of its directives in `crates/cobaltite-rules/src/options.rs`
-  (`MF_LEVELS`, `MF_LEVELS_16_TO_19`), and into the lists of `src/options/dump.rs`.
+- a new level of Micro Focus also goes into the lists of `src/options/dump.rs`, and what differs there in what a directive
+  does into `src/options.rs`.
 
 ```toml
 [release."VC-2.3-U2"]
@@ -221,6 +221,59 @@ title = "Visual COBOL and Enterprise Developer 2.3 Update 2"
 - These are errors, with their line (`tests/releases.rs`): an unknown key, a parent which is not above, a name given
   twice, a `vendor` which is not the name of the file, a `level` without `words`, a `was` which is a name of another
   release, and a `stands-for` which is not the last release of its level.
+
+#### Directives by release
+
+Which release has which directives and which of their values, where in a source they can be, and the defaults which differ by
+release are in [directives](../../crates/cobaltite-rules/directives), one file for each vendor; Micro Focus is the only one so
+far. What a directive does is told in `src/options.rs`.
+
+```toml
+[COMP5-BYTE-ORDER]
+has = false
+since."VC-2.1" = { has = true }
+since."VC-2.3" = { has = false, why = "comp5-byte-order-gone-with-2.3" }
+
+[[RECMODE.form]]
+value = ["ENTCOBOL", "MVS", "OS390", "VSC21", "VSC22", "VSC24"]
+has = false
+why = "recmode-came-with-level-12"
+since."level 12" = { has = true }
+
+[PRESERVECASE]
+page = "HRCDRHCDIRC9"
+has = false
+set = "any"
+since."VC-2.1" = { has = true, default = "NOPRESERVECASE" }
+since."VC-2.3-U1" = { default = "PRESERVECASE" }
+
+[[SSRANGE.form]]
+value = "2"
+point = "UDI073"
+why = "ssrange-2-untold"
+since."VC-3.0" = { has = true }
+```
+
+| Key | Meaning |
+| --- | --- |
+| `has` | whether the first release has it; true if it is not said |
+| `since."<release>"` | the same from that release on, for all which come from it, up to the next `since` |
+| `since."level 12"` | the same for every release of that level or above, on every line of products |
+| `why` | the text of `[why]` which tells why it is refused where it is missing; without it that of `[missing]` for the release |
+| `[[<name>.form]]` | a form which not all releases have: `value` (one or a list), `other-than` (any value but these) or `no = true` (the form with NO) |
+| `point` | in a form, in place of `has`: no page tells whether the release has it, and this point of `unspecified/*.toml` decides; `why` tells what is not known |
+| `page` | the page of the directive |
+| `set` | where `$SET` can have it: `any`; `initial` or `first-line`, only before the first line of code, by the word of its page; `before-program`, before the first program where it changes something, which holds if nothing is said; `never` |
+| `set-why` | the text of `[why]` for a wrong place; needed with `never` |
+| `default` | the form which holds if none is given, as `"NOFASTINIT"`; false if the file does not tell it |
+
+- A directive of which none of this has to be said needs no entry.
+- `set`, `set-why` and `default` can be in a `since` too. What a `since` does not say stays as it was.
+- Only what is given is checked, not what another directive sets.
+- These are errors, with their line (`tests/directive_files.rs`): an unknown key, release or text, a text which nothing uses, a
+  `since` out of the order of the releases, one which names a level as a release (`LEVEL-12` is only Net Express 5.1), a
+  directive or a form given twice, also with NO (`[NOA]` and `[A]`), a missing form without `why`, a value which is not in
+  capitals, a `set` without the page or text which it needs, and a `default` which is no form of the directive.
 
 Two tests watch over what differs by release:
 

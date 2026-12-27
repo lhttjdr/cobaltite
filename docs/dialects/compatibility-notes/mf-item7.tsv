@@ -27,7 +27,7 @@ version	level	page	item	kind	status
 2.3 U1	18	75	generic iterators	syntax	done: USING in ITERATOR-ID %only(MF>=VC-2.3-U1) (GUID-EE7AAA74), was missing
 2.3 U1	18	76	class conditions DBCS, KANJI, JAPANESE	syntax	done: %except(MF<18) DBCS KANJI, JAPANESE %only(MF>=18); ED 2.1 and NE/SX 5.0: not supported
 2.3 U1	18	76	RM/Panels syntax	syntax	done: nothing to mark: runpan2.cob, copybooks and ADISCTRL under DIALECT"RM" (GUID-30E5A736, GUID-3623E30C)
-2.3 U2	18	72	USAGE NATIONAL of numeric, edited and floating-point items (NATIONAL"2")	syntax	done: directive NATIONAL from level 18 (options.rs MF_CAME_WITH); national items refused at every level
+2.3 U2	18	72	USAGE NATIONAL of numeric, edited and floating-point items (NATIONAL"2")	syntax	done: directive NATIONAL from level 18 (directives/MF.toml of cobaltite-rules); national items refused at every level
 3.0	19	68	AS IF (managed conversion)	syntax	done: MF>=19
 5.0	20	57	>>DEFINE, >>IF, >>EVALUATE (ISO2002 conditional compilation)	syntax	done: MF<20 (Directives.kg)
 5.0	20	57	JSON PARSE	syntax	done: jsonParseStatement MF<20

@@ -140,7 +140,7 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 コンパイラのどのリリースを区別するかもデータです。[releases](../../../crates/cobaltite-rules/releases) にベンダーごとのファイルがあります。`--dialect MF:VC-2.3-U2` の名前はそこから取られ、文法の印も同じです。既にあるレベルのリリースなら、そこに数行を加えるだけです。次の二つには Rust の変更も要ります。
 
 - 新しい予約語の表は、`apps/cobaltite-lsp/src/words.rs` の一覧にも手で加えます。
-- Micro Focus の新しいレベルは、`crates/cobaltite-rules/src/options.rs` の指令の表（`MF_LEVELS`、`MF_LEVELS_16_TO_19`）と `src/options/dump.rs` の一覧にも加えます。
+- Micro Focus の新しいレベルは `src/options/dump.rs` の一覧にも加えます。指令の働きがそのレベルで異なるときは、`src/options.rs` にも書きます。
 
 ```toml
 [release."VC-2.3-U2"]
@@ -162,6 +162,54 @@ title = "Visual COBOL and Enterprise Developer 2.3 Update 2"
 - 前後を決めるのは番号ではなく `parent` です。Net Express と Server Express はどちらも Object COBOL 4.1 から来ています。
 - 先頭の `latest` は、`MF` だけを書いたときのリリースです。
 - 次のものは行番号付きのエラーです（`tests/releases.rs`）：未知のキー、前にない `parent`、同じ名前の重複、ファイル名と異なる `vendor`、`words` のない `level`、別のリリースの名前である `was`、そのレベルの最後のリリースではない `stands-for`。
+
+#### リリースごとの指令
+
+どのリリースにどの指令があり、そのどの値があるか、ソースのどこに書けるか、リリースによって異なる既定値は何かは、[directives](../../../crates/cobaltite-rules/directives) にベンダーごとのファイルとしてあります。今のところ Micro Focus だけです。指令の働きは `src/options.rs` にあります。
+
+```toml
+[COMP5-BYTE-ORDER]
+has = false
+since."VC-2.1" = { has = true }
+since."VC-2.3" = { has = false, why = "comp5-byte-order-gone-with-2.3" }
+
+[[RECMODE.form]]
+value = ["ENTCOBOL", "MVS", "OS390", "VSC21", "VSC22", "VSC24"]
+has = false
+why = "recmode-came-with-level-12"
+since."level 12" = { has = true }
+
+[PRESERVECASE]
+page = "HRCDRHCDIRC9"
+has = false
+set = "any"
+since."VC-2.1" = { has = true, default = "NOPRESERVECASE" }
+since."VC-2.3-U1" = { default = "PRESERVECASE" }
+
+[[SSRANGE.form]]
+value = "2"
+point = "UDI073"
+why = "ssrange-2-untold"
+since."VC-3.0" = { has = true }
+```
+
+| キー | 意味 |
+| --- | --- |
+| `has` | 最初のリリースにあるかどうか。書かなければ true |
+| `since."<リリース>"` | そのリリースと、そこから来るすべてのリリースについて、次の `since` まで |
+| `since."level 12"` | どの製品系列でも、そのレベル以上のすべてのリリースについて |
+| `why` | ないときに拒否する理由。`[why]` の文を指します。なければ `[missing]` のそのリリースの文です |
+| `[[<名前>.form]]` | すべてのリリースにはない形：`value`（一つの値または一覧）、`other-than`（これら以外の値）、`no = true`（NO の付いた形） |
+| `point` | 形の中で `has` の代わりに書きます。そのリリースにあるかどうかをどのページも述べておらず、`unspecified/*.toml` のこの点が決めます。`why` は何が分からないかを述べます |
+| `page` | 指令のページ |
+| `set` | `$SET` のどこに書けるか：`any` はどこでも、`initial` と `first-line` は最初のコード行より前だけ（ページの言葉による）、`before-program` は何かを変えるなら最初のプログラムより前だけ（書かなければこれ）、`never` は書けない |
+| `set-why` | 場所が正しくないときの理由。`[why]` の文を指します。`never` には必要です |
+| `default` | 何も与えないときの形。`"NOFASTINIT"` など。ファイルが述べないなら false |
+
+- 上のどれも述べる必要のない指令には項目が要りません。
+- `set`、`set-why`、`default` は `since` の中にも書けます。`since` が述べないものは前のままです。
+- 調べるのは直接与えられたものだけで、別の指令が設定するものは調べません。
+- 次のものは行番号付きのエラーです（`tests/directive_files.rs`）：未知のキー、リリース、文、使われない文、リリースの順ではない `since`、レベルをリリースとして書いた `since`（`LEVEL-12` は Net Express 5.1 だけを指します）、指令や形の重複（`[NOA]` と `[A]` のような NO の付いたものも）、`why` のない欠けた形、大文字ではない値、必要なページや文のない `set`、その指令の形ではない `default`。
 
 リリースによって異なるものは、二つのテストが見張ります：
 

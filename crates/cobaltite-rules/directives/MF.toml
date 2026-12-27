@@ -1,0 +1,1702 @@
+# The directives of Micro Focus: which release has them, and which of their values and forms, where in a source they can be, and
+# defaults which differ by release.
+#
+# The format, which all files of this folder have:
+# - `[<name>]`: a directive, as its page writes it. Its hyphens do not count, as in a program. One of which nothing
+#   here has to be said is not in the file.
+#   - `has`: whether the first release has it; true if it is not said.
+#   - `since."<release>" = { has = ... }`: the same from that release of releases/MF.toml on, and for all which come from
+#     it, up to the next one. `since."level 12"` is each release of level 12 or above, on every line of products. They are
+#     in the order of the releases. `set` and `default`, below, can be there too, with `has` or without it: what is not said
+#     stays as it was.
+#   - `why`: with `has = false`, the text of `[why]` which tells why it is refused there. Without it, that of `[missing]`.
+#   - `page`: its page, in the last release which has it.
+#   - `set`: where in a source `$SET` can have it, by "$SET" on its page; from outside the source each can be given.
+#     - `any`: anywhere ("任意");
+#     - `initial` and `first-line`: only before the first line of COBOL code. The pages have two words for it, "初期" and
+#       "最初の行" (HRCDRHCDIR0X; lEF4ca4sYyeWktZC6C4gow of Visual COBOL 12.0), and the message gives that of the page;
+#     - `before-program`: where it changes something only before the first program; so it is if nothing is said;
+#     - `never`: not in `$SET`. What that means for a program is told in options.rs, for each of them.
+#     What the directives set does not count here, and options.rs has more on some, as on those for the whole file.
+#   - `set-why`: the text of `[why]` which the message has: needed with `never`, and with `initial` and `first-line` in place of
+#     the usual one, which names the page.
+#   - `default`: the form which holds if none is given, where it differs by release: with NO, or with a value, as in a program;
+#     false: not said here.
+# - `[[<name>.form]]`: a form of the directive which not all releases have, with `has`, `why` and `since` as above; one
+#   which is missing must say why. In place of `has`, `point` has the code of the point of unspecified/*.toml which decides where no
+#   page tells whether the release has the form, with `why` too. It has one of
+#   - `value`: a value, or a list of values, in capitals;
+#   - `other-than`: any value but those of the list;
+#   - `no = true`: the form with NO, without a value.
+# - `[missing]`: why a directive is refused at a release which does not have it, from each release on; false: not here.
+# - `[why]`: the texts for `why` and `set-why`.
+#
+# Only what is given is checked, not what another directive sets, as DIALECT"ACU" sets SIGN"ACU".
+#
+# What the releases have, by level (`MFLEVEL`, HRCDRHCDIR4E). A level has what one of its products has:
+# - up to 12: the books of the directives of Object COBOL 4.1 and Server Express 1.0, 2.0, 2.2 SP1 and 4.0 SP2 (cyadir);
+# - 13 to 15, of which no list is here: what levels 12 and 16 both have;
+# - 16 (Enterprise Developer 2.1 and 2.2), 17 (2.2 Update 1), 18 (2.2 Update 2 and 2.3) and 19 (Visual COBOL and
+#   Enterprise Developer 3.0 and 4.0): a directive is there if the alphabetical list (HRCDRHCDIR0W) of one of the products
+#   on amc.rocketsoftware.co.jp has it, or if its page (its ID in Visual COBOL 11.0) is there for one of them, as the lists
+#   leave some out: all the IL directives up to 2.2 Update 1, and DISPSIGN in 4.0;
+# - 20 to 24: the contents (mf-toc.html) of Visual COBOL and Enterprise Developer 5.0; 6.0 and 7.0; 8.0 and 9.0; 10.0; and
+#   11.0, with the pages of its directives.
+#
+# Where the products of one level differ:
+# - NATIONAL, COMMAND-LINE-LINKAGE and EBC-COL-SEQ are in the list of 2.3 Update 2 (HRCDRHCDIR0W of VC23U2), not in those
+#   of 2.2 Update 2, 2.3 and 2.3 Update 1. CHECKREFMOD is in that of 2.2, not in that of 2.1.
+# - COMP5-BYTE-ORDER (HRCDRHCDIRCD) is in the books of 2.1 to 2.2 Update 2 and in none from 2.3 on
+#   (tools/mf-manuals/ja-editions-directives.tsv).
+# - The values and forms are by the pages of each Japanese edition of Enterprise Developer
+#   (tools/mf-manuals/ja-23-directive-changes.tsv); ROCKET by the Cumulative Changes of 12.0, p. 28.
+
+format = 1
+vendor = "MF"
+
+[missing]
+since."LEVEL-1" = "which is no directive up to level 12: the books of the directives of Object COBOL 4.1 and Server Express 1.0, 2.0, 2.2 SP1 and 4.0 SP2 (cyadir) do not have it"
+since."LEVEL-13" = "as no list of the directives of levels 13 to 15 (Net Express 5.1 WS2 to 6.0 SP1, Visual COBOL R1) is here, and such a directive is taken to be there only if those of level 12 (cyadir of Server Express 4.0 SP2) and of level 16 (HRCDRHCDIR0W of Enterprise Developer 2.1 and 2.2) both have it; searched: the books of Net Express 3.0 to 6.0 and Server Express 4.0 to 6.0 here, and the Wayback Machine"
+since."VC-2.1" = "which is no directive of level 16: the lists of the directives (HRCDRHCDIR0W) of Enterprise Developer 2.1 and 2.2 do not have it, nor are its pages there"
+since."VC-2.2-U1" = "which is no directive of level 17: the list of the directives (HRCDRHCDIR0W) of Enterprise Developer 2.2 Update 1 does not have it, nor is its page there"
+since."VC-2.2-U2" = "which is no directive of level 18: the lists of the directives (HRCDRHCDIR0W) of Enterprise Developer 2.2 Update 2 and 2.3 do not have it, nor are its pages there"
+since."VC-3.0" = "which is no directive of level 19: the lists of the directives (HRCDRHCDIR0W) of Visual COBOL and Enterprise Developer 3.0 and 4.0 do not have it, nor are its pages there"
+since."VC-5.0" = "which is no directive of level 20: the contents of Visual COBOL and Enterprise Developer 5.0 do not have it"
+since."VC-6.0" = "which is no directive of level 21: the contents of Visual COBOL and Enterprise Developer 6.0 and 7.0 do not have it"
+since."VC-8.0" = "which is no directive of level 22: the contents of Visual COBOL and Enterprise Developer 8.0 and 9.0 do not have it"
+since."VC-10.0" = "which is no directive of level 23: the contents of Visual COBOL and Enterprise Developer 10.0 do not have it"
+# At the last level the directives which it does not have are refused with what is known of each.
+since."VC-11.0" = false
+
+[why]
+"arithmetic-not-in-set" = "its page does not let it be in $SET (HRCDRHCDIR1A of Studio Enterprise Edition 6.0 SP1 and of Enterprise Developer 2.2 and 2.2 Update 1, rhcdir1a of REUZE Developer 6.0d, cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1)"
+"assign-printer-quotes-came-with-2.3-u1" = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of ASSIGN-PRINTER of 2.1 to 2.3 (HRCDRHCDIR1E of Enterprise Developer 2.1 to 2.3) and those of the products before it (cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1) write the empty value as ASSIGN-PRINTER()"
+"came-with-2.3-u2" = "which came with Visual COBOL and Enterprise Developer 2.3 Update 2, of level 18 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 72; the lists of the directives, HRCDRHCDIR0W, of 2.3 and 2.3 Update 1 do not have it)"
+"checkdiv-came-with-4.0" = "which came with Visual COBOL and Enterprise Developer 4.0: the page of CHECKDIV of 2.3 to 3.0 (HRCDRHCDIR1U of Enterprise Developer 2.3, 2.3 Update 1, 2.3 Update 2 and 3.0) has only ANSI, COBOL370, ENTCOBOL, MVS, OS390, OSVS and VSC2, and the books of the products before it have no ACOS or ISO2002 either"
+"checkrefmod-came-with-2.2" = "which came with Visual COBOL and Enterprise Developer 2.2: the list of the directives of Enterprise Developer 2.1 (HRCDRHCDIR0W) does not have it, nor do the books of the levels before 16"
+"comp-6-3-untold" = "as the page of COMP-6 up to 4.0 has only 1 and 2 (HRCDRHCDIR21), and the list of the directive ACU of Enterprise Developer 2.2 Update 2 is the first to name 3 (GUID-338E190E), so that no page tells whether it is there before"
+"comp-value-came-with-2.3-u2" = "which came with Visual COBOL and Enterprise Developer 2.3 Update 2: the page of COMP of 2.3 and 2.3 Update 1 (HRCDRHCDIR1Z of Enterprise Developer 2.3 and 2.3 Update 1) has only COMP and NOCOMP, with no parameter, as those of the products before it have"
+"comp5-byte-order-gone-with-2.3" = "which went with Visual COBOL and Enterprise Developer 2.3: its page (HRCDRHCDIRCD) is in the books of the directives of Enterprise Developer 2.1 to 2.2 Update 2 only, not in those of 2.3, 2.3 Update 1 and 2.3 Update 2, nor in their lists of the directives (HRCDRHCDIR0W)"
+"dbcheck-not-first" = "which is not before the first line of COBOL code (HRCDRHCDIR2H; Initial: lEF4ca4sYyeWktZC6C4gow)"
+"dbspace-mixed-came-with-2.3-u1" = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of DBSPACE of 2.3 (HRCDRHCDIR2J of Enterprise Developer 2.3) has only DBSPACE and NODBSPACE, and those of the levels before 18 have no MIXED either"
+"dialect-acu-came-with-2.3-u1" = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of DIALECT of 2.3 (HRCDRHCDIR2P of Enterprise Developer 2.3) does not have ACU, nor do the books of the products before it"
+"dialect-came-with-level-11" = "which is no directive of level 10: the book of the directives of Object COBOL 4.1 (cyadir) has no DIALECT, which the books of Server Express have from 1.0 on, and of the levels before 10 no book of the directives is here"
+"dialect-cob370-of-2.1-to-2.3-u2" = "which is the name of the dialect on its page in Enterprise Developer 2.1 to 2.3 Update 2 only (HRCDRHCDIRB3): from 3.0 on that page names it COBOL370, COBOL371 or COBOL372 (HRCDRHCDIRB3 of 3.0 to 11.0), and before 2.1 the list of DIALECT has COBOL370 (cyadir of Server Express 4.0 SP2)"
+"dialect-not-first" = "which is not before the first line of COBOL code (HRCDRHCDIR2P)"
+"dialect-rm-came-with-2.3-u1" = "which came with Enterprise Developer and Visual COBOL 2.3 Update 1 (GUID-FFB75D4D): the list of DIALECT of Enterprise Developer 2.1 to 2.3 has no RM (HRCDRHCDIR2P), nor have those of Server Express and Net Express"
+"intlevel-not-in-set" = "its page does not let it be in $SET (HRCDRHCDIR3T of Enterprise Developer 2.1 to 2.2 Update 1, cyadir of Server Express 1.0 to 5.1)"
+"no-sourcetabstop-came-with-2.3-u1" = 'which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of SOURCETABSTOP of 2.3 (HRCDRHCDIRCE of Enterprise Developer 2.3) has only SOURCETABSTOP"number", as those of the products before it have'
+"noprint-ext-came-with-2.3-u1" = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of PRINT-EXT of 2.3 (HRCDRHCDIR58 of Enterprise Developer 2.3) has no NO form, as those of the products before it have none"
+"perform-type-came-with-5.0" = 'which came with Visual COBOL and Enterprise Developer 5.0: the page of PERFORM-TYPE of 2.1 to 4.0 (HRCDRHCDIR53 of Enterprise Developer 2.1 to 4.0) has MF, RM, COB370, ENTCOBOL, OSVS and VSC2, as have those of level 12 (rhcdir53 of Server Express 4.0 to 5.1), and the pages up to level 11 describe only MF, OSVS and RM (cyadir of Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1): the DIALECT tables of the same books set PERFORM-TYPE"VSC2" and "COB370", which none of their pages describes'
+"perform-type-came-with-level-12" = 'which came with level 12: the pages of PERFORM-TYPE up to level 11 describe only MF, OSVS and RM (cyadir of Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1): the DIALECT tables of the same books set PERFORM-TYPE"VSC2" and "COB370", which none of their pages describes; that of Server Express 4.0 (rhcdir53) describes also COB370, ENTCOBOL and VSC2'
+"perform-type-cob370-up-to-4.0" = 'which is the name on the page of PERFORM-TYPE of Visual COBOL and Enterprise Developer 2.1 to 4.0 only (HRCDRHCDIR53): from 5.0 on it is COBOL370 (HRCDRHCDIR53 of 5.0 to 11.0); the pages of level 12 (rhcdir53 of Server Express 4.0 to 5.1) and of REUZE Developer 6.0d name it COB370 too, while the pages up to level 11 describe only MF, OSVS and RM (cyadir of Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1): the DIALECT tables of the same books set PERFORM-TYPE"VSC2" and "COB370", which none of their pages describes'
+"recmode-came-with-level-12" = "which came with level 12: the pages of RECMODE up to level 11 have F, V and OSVS, and VSC23 under Comments (cyadir of Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1), that of Server Express 4.0 (rhcdir5h) has also COB370, ENTCOBOL, MVS, OS390, VSC21, VSC22 and VSC24"
+"recmode-cob370-up-to-2.3" = "which is the name on the page of RECMODE of Enterprise Developer 2.1 to 2.3 only (HRCDRHCDIR5H): from 2.3 Update 1 on it is COBOL370 (HRCDRHCDIR5H of 2.3 Update 1 to 11.0); the pages of level 12 (rhcdir5h of Server Express 4.0 to 5.1) and of REUZE Developer 6.0d name it COB370 too, while those up to level 11 have F, V and OSVS, and VSC23 under Comments (cyadir of Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1)"
+"recmode-cobol370-came-with-2.3-u1" = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of RECMODE of 2.1 to 2.3 (HRCDRHCDIR5H of Enterprise Developer 2.1 to 2.3) names this format COB370, as do those of level 12 (rhcdir5h of Server Express 4.0 to 5.1), and those up to level 11 have F, V and OSVS, and VSC23 under Comments (cyadir of Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1)"
+"rmcobol-came-with-2.3-u1" = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of RECMODE of 2.3 (HRCDRHCDIR5H of Enterprise Developer 2.3) does not have RMCOBOL, nor do the books of the products before it"
+"rocket-came-with-11.0" = 'which came with Visual COBOL and Enterprise Developer 11.0, which renamed the parameter MF to ROCKET ("What was new in 11.0", p. 28 of the Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0: DIALECT, SIGN, PERFORM-TYPE, FLAG, COPYSEARCH, FP-ROUNDING and ARITHMETIC); the products before it do not have ROCKET'
+"sign-came-with-2.3-u1" = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of SIGN of 2.3 (HRCDRHCDIR61 of Enterprise Developer 2.3) has only ASCII and EBCDIC, as the books of the products before it have"
+"ssrange-2-untold" = "as the list of values of SSRANGE up to 2.3 Update 2 has only 1 (HRCDRHCDIR6Q; rhcdir6q of Net Express 5.1 and Server Express 5.1), while the list of changes of 3.0 calls only 3 additional, so that no page tells whether 2 is there before 3.0"
+"ssrange-3-came-with-3.0" = 'which came with Visual COBOL and Enterprise Developer 3.0 ("What was new in 3.0" in the Cumulative Changes of 12.0 calls it an additional option): the page of SSRANGE of 2.1 to 2.3 Update 2 (HRCDRHCDIR6Q) has only 1'
+"truncinc-not-first" = "which is not before the first line of COBOL code (BRiMJM_KwBhc0QKOTiep9A; Initial: lEF4ca4sYyeWktZC6C4gow)"
+
+[64KPARA]
+since."LEVEL-13" = { has = false }
+
+[64KSECT]
+since."LEVEL-13" = { has = false }
+
+[ACCEPTREFRESH]
+page = "HRCDRHCDIR10"
+set = "first-line"
+
+[ACTUAL-PARAMS]
+page = "HRCDRHCDIR11"
+set = "first-line"
+
+[ACU]
+has = false
+since."VC-2.1" = { has = true }
+
+[ACUCOMMENT]
+page = "GUID-200F1867"
+set = "any"
+has = false
+since."VC-2.1" = { has = true }
+
+[ACUOPT]
+has = false
+since."VC-2.1" = { has = true }
+
+[ACUSYNC]
+has = false
+since."VC-2.1" = { has = true }
+
+[ACUUNDERSCORE]
+has = false
+since."VC-2.1" = { has = true }
+
+[ADDRSV]
+page = "HRCDRHCDIR12"
+set = "first-line"
+
+[ADDSYN]
+page = "HRCDRHCDIR13"
+set = "first-line"
+
+[ALIGN]
+page = "HRCDRHCDIR14"
+set = "first-line"
+
+[ALPHA-LIT-CONT]
+page = "GUID-134D0D5E"
+set = "any"
+has = false
+since."VC-8.0" = { has = true }
+
+[ALPHASTART]
+page = "HRCDRHCDIR15"
+set = "first-line"
+
+[ALTER]
+page = "HRCDRHCDIR16"
+set = "first-line"
+
+[AMODE]
+page = "HRCDRHCDIR9E"
+set = "first-line"
+
+[ANALYZE]
+since."LEVEL-13" = { has = false }
+
+[ANIM]
+page = "HRCDRHCDIR17"
+set = "first-line"
+
+[ANS85]
+page = "HRCDRHCDIR18"
+set = "first-line"
+
+[APOST]
+page = "HRCDRHCDIR19"
+set = "any"
+
+[ARITH]
+has = false
+since."VC-3.0" = { has = true }
+
+# "$SET: No" in cyadir of Object COBOL 4.1 (level 10), as in the System Reference of 1994, and of Server Express 1.0 to
+# 2.2 SP1 (level 11), "$SET 不可" in that of 4.0 SP2 to 5.1 (level 12), "$SET: No" in rhcdir1a of REUZE Developer 6.0d (level
+# 14) and HRCDRHCDIR1A of Studio Enterprise Edition 6.0 SP1 (level 15), "$SET: 不可" on its page of Enterprise Developer 2.2
+# and 2.2 Update 1; level 13, of which no page is here, takes what levels 12 and 14 both have. "初期" in 2.1, 2.2 Update 2,
+# 2.3 and its updates, 3.0 and 4.0, "最初の行" from 5.0: the message names the word of 5.0 at all of them.
+[ARITHMETIC]
+page = "HRCDRHCDIR1A"
+set = "never"
+set-why = "arithmetic-not-in-set"
+since."VC-2.1" = { set = "first-line" }
+since."VC-2.2" = { set = "never", set-why = "arithmetic-not-in-set" }
+since."VC-2.2-U2" = { set = "first-line" }
+
+[[ARITHMETIC.form]]
+value = "ROCKET"
+has = false
+why = "rocket-came-with-11.0"
+since."VC-11.0" = { has = true }
+
+[ASMLIST]
+since."LEVEL-13" = { has = false }
+
+[ASSIGN]
+page = "HRCDRHCDIR1D"
+set = "any"
+
+# `ASSIGN-PRINTER()` has no value, so this is only `""`.
+[[ASSIGN-PRINTER.form]]
+value = ""
+has = false
+why = "assign-printer-quotes-came-with-2.3-u1"
+since."VC-2.3-U1" = { has = true }
+
+[ASSUME]
+since."LEVEL-13" = { has = false }
+
+[AUTOLOCK]
+page = "HRCDRHCDIR1F"
+set = "initial"
+
+[BADSIGNS]
+since."LEVEL-13" = { has = false }
+
+[BELL]
+page = "HRCDRHCDIR1G"
+set = "initial"
+
+[BINLIT]
+page = "GUID-9B910ADC"
+set = "any"
+has = false
+since."VC-2.1" = { has = true }
+
+[BOUND]
+page = "HRCDRHCDIR1H"
+set = "first-line"
+
+[BOUNDOPT]
+page = "HRCDRHCDIR1I"
+set = "first-line"
+
+[BROWSE]
+since."LEVEL-13" = { has = false }
+
+[BS2000]
+page = "HRCDRHCDIR1K"
+set = "first-line"
+
+[BYTE-MODE-MOVE]
+page = "HRCDRHCDIR8G"
+set = "first-line"
+
+[CALLADIS]
+since."LEVEL-13" = { has = false }
+
+[CALLFH]
+page = "HRCDRHCDIR1N"
+set = "first-line"
+
+[CALLMAP]
+since."LEVEL-13" = { has = false }
+
+[CALLMCS]
+since."VC-5.0" = { has = false }
+
+[CALL-RECOVERY]
+page = "HRCDRHCDIR1M"
+set = "initial"
+
+[CALLSORT]
+page = "HRCDRHCDIR1P"
+set = "first-line"
+
+[CANCEL]
+has = false
+since."VC-2.1" = { has = true }
+
+[CASE]
+page = "HRCDRHCDIR1R"
+set = "any"
+
+[CHARSET]
+page = "HRCDRHCDIR1T"
+set = "first-line"
+
+[CHECK]
+page = "HRCDRHCDIR8E"
+set = "first-line"
+
+[CHECKDIV]
+page = "HRCDRHCDIR1U"
+set = "initial"
+
+[[CHECKDIV.form]]
+value = ["ACOS", "ISO2002"]
+has = false
+why = "checkdiv-came-with-4.0"
+since."VC-4.0" = { has = true }
+
+[CHECKNUM]
+page = "HRCDRHCDIR1V"
+set = "first-line"
+
+[CHECKREFMOD]
+has = false
+why = "checkrefmod-came-with-2.2"
+since."VC-2.2" = { has = true }
+
+[CHECKSTACK]
+since."LEVEL-13" = { has = false }
+
+[CHIP]
+since."LEVEL-13" = { has = false }
+
+[CICSCPY]
+since."LEVEL-13" = { has = false }
+
+[CICSOPT]
+since."LEVEL-13" = { has = false }
+
+[CICSOPTIMIZE]
+since."LEVEL-13" = { has = false }
+
+[CMPR2]
+page = "HRCDRHCDIR8K"
+set = "first-line"
+
+[COBFSTATCONV]
+page = "HRCDRHCDIR1W"
+set = "first-line"
+
+[COBOL370]
+page = "HRCDRHCDIR8L"
+set = "first-line"
+
+[COLLECTION]
+has = false
+since."VC-3.0" = { has = true }
+
+[COMMAND-LINE-LINKAGE]
+has = false
+why = "came-with-2.3-u2"
+since."VC-2.3-U2" = { has = true }
+
+[COMP]
+page = "HRCDRHCDIR1Z"
+set = "first-line"
+
+[[COMP.form]]
+other-than = []
+has = false
+why = "comp-value-came-with-2.3-u2"
+since."VC-2.3-U2" = { has = true }
+
+[COMP1]
+has = false
+since."VC-2.1" = { has = true }
+
+[COMP2]
+has = false
+since."VC-2.1" = { has = true }
+
+[COMP-5]
+page = "HRCDRHCDIR20"
+set = "first-line"
+
+[COMP5-BYTE-ORDER]
+has = false
+since."VC-2.1" = { has = true }
+since."VC-2.3" = { has = false, why = "comp5-byte-order-gone-with-2.3" }
+since."VC-3.0" = { has = false }
+
+[COMP-6]
+page = "HRCDRHCDIR21"
+set = "first-line"
+
+[[COMP-6.form]]
+value = "3"
+point = "UDI074"
+why = "comp-6-3-untold"
+since."VC-2.2-U2" = { has = true }
+
+[COMS85]
+since."VC-5.0" = { has = false }
+
+[CONVERTPTR]
+since."LEVEL-13" = { has = false }
+
+[CONVERTRET]
+page = "HRCDRHCDIR25"
+set = "first-line"
+
+[CONVSPACE]
+page = "HRCDRHCDIR26"
+set = "first-line"
+
+[COPYEXT]
+page = "HRCDRHCDIR27"
+set = "first-line"
+
+[COPYPATH]
+has = false
+since."VC-2.1" = { has = true }
+
+[COPYSEARCH]
+has = false
+since."VC-2.1" = { has = true }
+
+[CSI]
+page = "HRCDRHCDIR2A"
+set = "first-line"
+
+[CURRENCY-SIGN]
+page = "HRCDRHCDIR2B"
+set = "first-line"
+
+[DATA]
+page = "HRCDRHCDIR9F"
+set = "first-line"
+has = false
+since."VC-2.1" = { has = true }
+
+[DATALIT]
+since."LEVEL-13" = { has = false }
+
+[DATAMAP]
+page = "HRCDRHCDIR2F"
+set = "initial"
+
+[DB2]
+page = "HRCDRHCDIR7Z"
+set = "initial"
+
+[DBCHECK]
+page = "HRCDRHCDIR2H"
+set = "first-line"
+set-why = "dbcheck-not-first"
+
+# Before 2.1 and from 5.0 on the default is told by the level and the platform, and in part by no page (UDI007): see
+# Settings::dbcs_level_noticed of options.rs. The pages of 2.1 to 4.0 give it with no platform (HRCDRHCDIR2I of ED21, ED22,
+# ED22U1, ED22U2, ED23, ED23U1, VC23U2, VC30, ED30, VC40).
+[DBCS]
+page = "HRCDRHCDIR2I"
+set = "first-line"
+since."VC-2.1" = { default = "NODBCS" }
+since."VC-5.0" = { default = false }
+
+# "$SET: Any" in cyadir of Object COBOL 4.1 (level 10) and Server Express 2.2 SP1 (level 11), "$SET 任意の行" in that of Server
+# Express 4.0 SP2 (level 12), "$SET: 任意" on its page of 2.1 to 2.3, "初期" from 2.3 Update 1, "最初の行" from 5.0
+# (HRCDRHCDIR2J of each). The levels before 10 have what the books up to 12 have, 13 to 15 what 12 and 16 both have.
+[DBSPACE]
+page = "HRCDRHCDIR2J"
+set = "any"
+since."VC-2.3-U1" = { set = "initial" }
+since."VC-5.0" = { set = "first-line" }
+
+[[DBSPACE.form]]
+value = "MIXED"
+has = false
+why = "dbspace-mixed-came-with-2.3-u1"
+since."VC-2.3-U1" = { has = true }
+
+[DECLARE]
+has = false
+since."VC-5.0" = { has = true }
+
+[DEFAULTBYTE]
+page = "HRCDRHCDIR2L"
+set = "first-line"
+
+[DEFFILE]
+since."LEVEL-13" = { has = false }
+
+[DEFFILETYPE]
+since."LEVEL-13" = { has = false }
+
+[DEFINE]
+has = false
+since."VC-5.0" = { has = true }
+
+[DETECT-LOCK]
+page = "HRCDRHCDIR2N"
+set = "first-line"
+
+[DG]
+page = "HRCDRHCDIR2O"
+set = "first-line"
+
+[DIALECT]
+page = "HRCDRHCDIR2P"
+set = "initial"
+set-why = "dialect-not-first"
+
+[[DIALECT.form]]
+value = "ROCKET"
+has = false
+why = "rocket-came-with-11.0"
+since."VC-11.0" = { has = true }
+
+[[DIALECT.form]]
+value = "ACU"
+has = false
+why = "dialect-acu-came-with-2.3-u1"
+since."VC-2.3-U1" = { has = true }
+
+# By its page (HRCDRHCDIRB3).
+[[DIALECT.form]]
+value = ["COB370", "COB371", "COB372"]
+has = false
+why = "dialect-cob370-of-2.1-to-2.3-u2"
+since."VC-2.1" = { has = true }
+since."VC-3.0" = { has = false, why = "dialect-cob370-of-2.1-to-2.3-u2" }
+
+# The list of DIALECT has no RM in 2.1 to 2.3 (HRCDRHCDIR2P), nor in Server Express and Net Express (cyadir of Server Express
+# 2.0 and 2.2 SP1, rhcdir2p of Server Express 4.0 to 5.1 and REUZE Developer 6.0d).
+[[DIALECT.form]]
+value = "RM"
+has = false
+why = "dialect-came-with-level-11"
+since."level 11" = { has = false, why = "dialect-rm-came-with-2.3-u1" }
+since."VC-2.3-U1" = { has = true }
+
+# Any other value: up to level 10 there is no DIALECT (cyadir of Object COBOL 4.1). Without a value it is refused at every level.
+[[DIALECT.form]]
+other-than = []
+has = false
+why = "dialect-came-with-level-11"
+since."level 11" = { has = true }
+
+[DISPLAY]
+has = false
+since."VC-2.1" = { has = true }
+
+[DISPLAYAT]
+has = false
+since."VC-6.0" = { has = true }
+
+[DISPLAYPICU]
+has = false
+since."VC-8.0" = { has = true }
+
+[DISPSIGN]
+has = false
+since."VC-3.0" = { has = true }
+
+[DLL]
+since."VC-5.0" = { has = false }
+
+[DOSVS]
+page = "HRCDRHCDIR8N"
+set = "first-line"
+
+[DOTNET]
+has = false
+since."VC-2.1" = { has = true }
+
+[DPC-IN-DATA]
+has = false
+since."VC-6.0" = { has = true }
+
+[DPC-IN-SUBSCRIPT]
+page = "HRCDRHCDIRCG"
+set = "first-line"
+has = false
+since."VC-2.1" = { has = true }
+
+[DYNAM]
+page = "HRCDRHCDIR8O"
+set = "first-line"
+
+[EANIM]
+since."LEVEL-13" = { has = false }
+
+[EARLY-RELEASE]
+since."LEVEL-13" = { has = false }
+
+[EBC-COL-SEQ]
+has = false
+why = "came-with-2.3-u2"
+since."VC-2.3-U2" = { has = true }
+
+[EDITOR]
+since."VC-3.0" = { has = false }
+
+[ENSUITE]
+since."VC-3.0" = { has = false }
+
+[ENTCOBOL]
+page = "HRCDRHCDIR9D"
+set = "first-line"
+
+[EOF-1A]
+page = "GUID-F58A04C3"
+set = "any"
+has = false
+since."VC-2.2-U2" = { has = true }
+
+[ERRFORMAT]
+has = false
+since."VC-2.1" = { has = true }
+
+[EXECSQL-FLAG]
+has = false
+since."VC-6.0" = { has = true }
+
+[EXIT-PROGRAM]
+has = false
+since."VC-2.1" = { has = true }
+
+[EXPANDDATA]
+since."LEVEL-13" = { has = false }
+
+[EXTINDEX]
+since."LEVEL-13" = { has = false }
+
+[FASTCALL]
+page = "HRCDRHCDIR30"
+set = "first-line"
+
+# "省略値： NOFASTINIT" on its page of Enterprise Developer 2.1 to 2.3 Update 2, "FASTINIT" from 3.0 (GUID-4ADDAE29 of ED30,
+# ED40, ED50 and ED110). Up to level 12 no book has it, and INITIALIZE leaves elementary FILLER items as they are (the
+# Language Reference of Object COBOL 4.1, lrpdf9.htm): as NOFASTINIT. Levels 13 to 15 take what 12 and 16 both have.
+[FASTINIT]
+page = "GUID-4ADDAE29"
+has = false
+default = "NOFASTINIT"
+since."VC-2.1" = { has = true }
+since."VC-3.0" = { default = "FASTINIT" }
+
+[FASTLINK]
+page = "HRCDRHCDIR31"
+set = "first-line"
+
+[FASTSORT]
+page = "HRCDRHCDIR32"
+set = "first-line"
+
+[FAULTFIND]
+since."VC-2.2-U1" = { has = false }
+
+[FCDALIGN]
+has = false
+since."VC-2.1" = { has = true }
+
+[FCDCAT]
+has = false
+since."VC-2.1" = { has = true }
+
+[FCDREG]
+page = "HRCDRHCDIR34"
+set = "first-line"
+
+[FILESHARE]
+page = "HRCDRHCDIR36"
+set = "first-line"
+
+[FIXING]
+since."LEVEL-13" = { has = false }
+
+[FIXOPT]
+page = "HRCDRHCDIR38"
+set = "first-line"
+
+[FLAG]
+page = "HRCDRHCDIR39"
+set = "any"
+
+[[FLAG.form]]
+value = "ROCKET"
+has = false
+why = "rocket-came-with-11.0"
+since."VC-11.0" = { has = true }
+
+[FLAGAS]
+page = "HRCDRHCDIR3A"
+set = "any"
+
+[FLAGCD]
+since."VC-2.2-U1" = { has = false }
+
+[FLAGCHIP]
+since."LEVEL-13" = { has = false }
+
+[FLAGEUC]
+has = false
+since."VC-2.1" = { has = true }
+
+[FLAGSTD]
+page = "HRCDRHCDIR3E"
+set = "first-line"
+
+[FOLD-CALL-NAME]
+page = "HRCDRHCDIR3F"
+set = "first-line"
+
+[FP-ROUNDING]
+page = "HRCDRHCDIR8R"
+set = "any"
+
+[GANIM]
+since."LEVEL-13" = { has = false }
+
+[GNTANLZ]
+since."VC-2.2-U1" = { has = false }
+
+[GNTLEVEL]
+since."LEVEL-13" = { has = false }
+
+[GNTLITLINKSTD]
+has = false
+since."VC-3.0" = { has = true }
+
+[HOSTCONTZERO]
+page = "HRCDRHCDIRCT"
+set = "first-line"
+has = false
+since."VC-2.1" = { has = true }
+
+[HOSTFD]
+page = "HRCDRHCDIR8S"
+set = "first-line"
+
+[HOSTRW]
+has = false
+since."VC-2.1" = { has = true }
+
+[HOSTSIGNS]
+since."VC-3.0" = { has = false }
+
+[IBMCOMP]
+page = "HRCDRHCDIR3M"
+set = "initial"
+
+[IBM-MS]
+page = "HRCDRHCDIR3L"
+set = "first-line"
+
+[IDENTIFIERLEN]
+has = false
+since."VC-2.1" = { has = true }
+
+[IDXFORMAT]
+page = "HRCDRHCDIR3N"
+set = "any"
+
+[IDYSRCPATH]
+has = false
+since."VC-2.1" = { has = true }
+
+[IGNOREEXEC]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILARRAYPROPERTY]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILASSEMBLY]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILCLR]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILCOMPANY]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILCONDITIONPARAM]
+has = false
+since."VC-6.0" = { has = true }
+
+[ILCOPYRIGHT]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILCULTURE]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILCUTPREFIX]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILDELAYSIGN]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILDESCRIPTION]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILDOC]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILDYNCALL]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILEXPONENTIATION]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILEXPOSEALPHA]
+has = false
+since."VC-8.0" = { has = true }
+
+[ILEXPOSEGROUP]
+has = false
+since."VC-8.0" = { has = true }
+
+[ILFILEVERSION]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILGEN]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILICON]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILINCREMENTALBUILD]
+has = false
+since."VC-2.2-U2" = { has = true }
+
+[ILKEYFILE]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILKEYNAME]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILMAIN]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILMANIFEST]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILNAMESPACE]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILNATIVE]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILNATIVERESOURCE]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILNORMALIZENAMES]
+has = false
+since."VC-5.0" = { has = true }
+
+[ILOPTIMIZEDATA]
+has = false
+since."VC-2.2-U2" = { has = true }
+
+[ILOUTPUT]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILPARAMS]
+has = false
+since."VC-2.2-U1" = { has = true }
+
+[ILPINVOKE]
+page = "HRCDRHCDIRBR"
+set = "first-line"
+has = false
+since."VC-2.1" = { has = true }
+
+[ILPRODUCT]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILPRODUCTVERSION]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILREF]
+page = "HRCDRHCDIRBT"
+set = "first-line"
+has = false
+since."VC-2.1" = { has = true }
+
+[ILRESOURCE]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILSHOWPERFORMOVERLAP]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILSMARTLINKAGE]
+has = false
+since."VC-2.2-U1" = { has = true }
+
+[ILSMARTNEST]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILSMARTRESTRICT]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILSMARTSERIAL]
+has = false
+since."VC-2.2-U2" = { has = true }
+
+[ILSMARTTRIM]
+has = false
+since."VC-3.0" = { has = true }
+
+[ILSOURCE]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILSTACKSIZE]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILSTATIC]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILSTRINGLOAD]
+has = false
+since."VC-8.0" = { has = true }
+
+[ILTARGET]
+page = "HRCDRHCDIRC7"
+set = "first-line"
+has = false
+since."VC-2.1" = { has = true }
+
+[ILTITLE]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILTRADEMARK]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILUSING]
+page = "HRCDRHCDIRCJ"
+set = "first-line"
+has = false
+since."VC-2.1" = { has = true }
+
+[ILVERIFY]
+has = false
+since."VC-2.1" = { has = true }
+
+[ILVERSION]
+has = false
+since."VC-2.1" = { has = true }
+
+[INC-FORMAT]
+has = false
+since."VC-8.0" = { has = true }
+
+[INCLUDEFILLER]
+since."LEVEL-13" = { has = false }
+
+[INDD]
+page = "HRCDRHCDIR3O"
+set = "first-line"
+
+[INIT-BY-TYPE]
+has = false
+since."VC-2.1" = { has = true }
+
+[INITCALL]
+page = "HRCDRHCDIR3Q"
+set = "first-line"
+
+[INITIAL]
+has = false
+since."VC-5.0" = { has = true }
+
+[INITPTR]
+has = false
+since."VC-2.1" = { has = true }
+
+[INTDATE]
+page = "HRCDRHCDIR3S"
+set = "any"
+
+# "$SET: No" in cyadir of Server Express 1.0 to 2.2 SP1, "$SET: 不可" in that of 4.0 SP2 to 5.1 and on its page of Enterprise
+# Developer 2.1 to 2.2 Update 1. From 2.2 Update 2 on every value is ignored (HRCDRHCDIR3T of 2.2 Update 2 to 2.3 Update 2).
+[INTLEVEL]
+page = "HRCDRHCDIR3T"
+since."level 11" = { set = "never", set-why = "intlevel-not-in-set" }
+since."VC-2.2-U2" = { set = "before-program" }
+
+[ISO2000]
+since."LEVEL-13" = { has = false }
+
+[ISO2002]
+page = "HRCDRHCDIR3V"
+set = "first-line"
+
+[JAPANESE]
+page = "HRCDRHCDIR8V"
+set = "first-line"
+
+[JAVA-CALLABLE]
+has = false
+since."VC-8.0" = { has = true }
+
+[JAVAGENPROGS]
+has = false
+since."VC-8.0" = { has = true }
+
+[JAVAGENSTRG]
+has = false
+since."VC-8.0" = { has = true }
+
+[JAVAOUTPUTPATH]
+has = false
+since."VC-8.0" = { has = true }
+
+[JAVAPACKAGENAME]
+has = false
+since."VC-8.0" = { has = true }
+
+[JVMDECIMAL]
+has = false
+since."VC-2.2-U2" = { has = true }
+
+[JVMGEN]
+has = false
+since."VC-2.1" = { has = true }
+
+[JVMSOURCEBASE]
+has = false
+since."VC-3.0" = { has = true }
+
+[JVMTARGET]
+has = false
+since."VC-5.0" = { has = true }
+
+[KEEPINT]
+since."VC-3.0" = { has = false }
+
+[KEYCHECK]
+page = "HRCDRHCDIR3Z"
+set = "any"
+
+[LANGLEVEL]
+page = "HRCDRHCDIR4E"
+set = "first-line"
+has = false
+since."VC-2.1" = { has = true }
+
+[LINE-COUNT]
+page = "HRCDRHCDIR41"
+set = "first-line"
+
+[LINKALIAS]
+page = "HRCDRHCDIR0Z"
+set = "first-line"
+has = false
+since."VC-2.1" = { has = true }
+
+[LINKCHECK]
+page = "HRCDRHCDIR42"
+set = "first-line"
+
+[LINKCOUNT]
+since."LEVEL-13" = { has = false }
+
+[LINKLIB]
+since."LEVEL-13" = { has = false }
+
+[LISTPATH]
+page = "HRCDRHCDIR44"
+set = "first-line"
+
+[LITLINK]
+page = "HRCDRHCDIR46"
+set = "first-line"
+
+[LITVAL-SIZE]
+page = "HRCDRHCDIR47"
+set = "any"
+
+[LOCALCOUNT]
+page = "HRCDRHCDIR49"
+set = "first-line"
+
+[LOCALSOURCEFORMAT]
+page = "GUID-7E443122"
+set = "any"
+has = false
+since."VC-2.1" = { has = true }
+
+[LOCKTYPE]
+page = "HRCDRHCDIR4A"
+set = "first-line"
+
+[LOGICOPT]
+since."LEVEL-13" = { has = false }
+
+[MAINFRAME-FLOATING-POINT]
+has = false
+since."VC-3.0" = { has = true }
+
+[MAKESYN]
+page = "HRCDRHCDIR4C"
+set = "first-line"
+
+[MANAGED-FNC-PARAM-BY]
+has = false
+since."VC-8.0" = { has = true }
+
+[MAPNAME]
+page = "HRCDRHCDIR8X"
+set = "first-line"
+
+[MASM]
+since."LEVEL-13" = { has = false }
+
+[METHODDEFAULT]
+has = false
+since."VC-2.1" = { has = true }
+
+[MF]
+page = "HRCDRHCDIR4E"
+set = "first-line"
+
+[MFCOMMENT]
+page = "HRCDRHCDIR4F"
+set = "any"
+
+[MFLEVEL]
+page = "HRCDRHCDIR4E"
+set = "first-line"
+
+[MFOO]
+since."LEVEL-13" = { has = false }
+
+[MFSCCS]
+since."LEVEL-13" = { has = false }
+
+[MFSYNC]
+page = "HRCDRHCDIR83"
+set = "first-line"
+has = false
+since."VC-2.1" = { has = true }
+
+[MODEL]
+since."LEVEL-13" = { has = false }
+
+[MS]
+page = "HRCDRHCDIR4H"
+set = "first-line"
+
+[MVS]
+page = "HRCDRHCDIR8Y"
+set = "first-line"
+
+[NATIONAL]
+has = false
+why = "came-with-2.3-u2"
+since."VC-2.3-U2" = { has = true }
+
+[NATIVE]
+page = "HRCDRHCDIR4I"
+set = "first-line"
+
+[NATIVE-FLOATING-POINT]
+page = "HRCDRHCDIRBD"
+set = "first-line"
+
+[NCHAR]
+page = "HRCDRHCDIR4J"
+set = "first-line"
+
+[NESTCALL]
+since."LEVEL-13" = { has = false }
+
+[NESTLOCALSTORAGE]
+since."LEVEL-13" = { has = false }
+
+[NLS]
+page = "HRCDRHCDIR4L"
+set = "first-line"
+
+[NULLESCAPE]
+page = "GUID-4B78F3D5"
+set = "any"
+has = false
+since."VC-2.2-U2" = { has = true }
+
+[NUMPROC]
+has = false
+since."VC-3.0" = { has = true }
+
+[OBJLITE]
+since."LEVEL-13" = { has = false }
+
+[ODOOSVS]
+page = "HRCDRHCDIR8Z"
+set = "first-line"
+
+[ODOSLIDE]
+page = "HRCDRHCDIR4N"
+set = "first-line"
+
+[OLDFILEIO]
+since."LEVEL-13" = { has = false }
+
+[OLDINDEX]
+page = "HRCDRHCDIR4P"
+set = "first-line"
+
+[OLDSTRSUB]
+since."LEVEL-13" = { has = false }
+
+[OPTIONAL-FILE]
+page = "HRCDRHCDIR4W"
+set = "first-line"
+
+[OPTSIZE]
+since."LEVEL-13" = { has = false }
+
+[OPTSPEED]
+since."LEVEL-13" = { has = false }
+
+[OS390]
+page = "HRCDRHCDIR91"
+set = "first-line"
+
+[OSVS]
+page = "HRCDRHCDIR4Y"
+set = "first-line"
+
+[OUTDD]
+page = "HRCDRHCDIR4Z"
+set = "first-line"
+
+[OVERRIDE]
+page = "HRCDRHCDIR50"
+set = "first-line"
+
+[P]
+has = false
+since."VC-2.1" = { has = true }
+
+[PANVALETINCLUDESINCOMMENTS]
+has = false
+since."VC-6.0" = { has = true }
+
+[PARAMCOUNTCHECK]
+page = "HRCDRHCDIR51"
+set = "first-line"
+
+[PARAS]
+since."LEVEL-13" = { has = false }
+
+[PC1]
+page = "HRCDRHCDIR52"
+set = "first-line"
+
+[PCOMP]
+has = false
+since."VC-2.1" = { has = true }
+
+[PERFORMOPT]
+page = "HRCDRHCDIR54"
+set = "first-line"
+
+[PERFORM-TYPE]
+page = "HRCDRHCDIR53"
+set = "first-line"
+
+[[PERFORM-TYPE.form]]
+value = "ROCKET"
+has = false
+why = "rocket-came-with-11.0"
+since."VC-11.0" = { has = true }
+
+# By the pages HRCDRHCDIR53, and rhcdir53 of Server Express 4.0 to 5.1 and REUZE Developer 6.0d.
+[[PERFORM-TYPE.form]]
+value = "COB370"
+has = false
+why = "perform-type-cob370-up-to-4.0"
+since."level 12" = { has = true }
+since."VC-5.0" = { has = false, why = "perform-type-cob370-up-to-4.0" }
+
+[[PERFORM-TYPE.form]]
+value = ["COBOL370", "OS390"]
+has = false
+why = "perform-type-came-with-5.0"
+since."VC-5.0" = { has = true }
+
+# The tables of DIALECT in the books up to level 11 set VSC2 and COB370, which no page of theirs describes.
+[[PERFORM-TYPE.form]]
+value = ["ENTCOBOL", "VSC2"]
+has = false
+why = "perform-type-came-with-level-12"
+since."level 12" = { has = true }
+
+[PPLITLINK]
+page = "HRCDRHCDIRCU"
+set = "first-line"
+has = false
+since."VC-2.1" = { has = true }
+
+# "NOPRESERVECASE (or PRESERVECASE if the DIALECT"ENTCOBOL" compiler directive is set)" on its page of Enterprise Developer
+# 2.1 to 2.3, PRESERVECASE from 2.3 Update 1 on (HRCDRHCDIRC9 of ED23U1, ED23U2, 3.0 to 11.0). DIALECT"ENTCOBOL" is refused
+# in any case, as it sets COBFSTATCONV. Names keep their case before 2.1, where no book has the directive.
+[PRESERVECASE]
+page = "HRCDRHCDIRC9"
+has = false
+set = "any"
+since."VC-2.1" = { has = true, default = "NOPRESERVECASE" }
+since."VC-2.3-U1" = { default = "PRESERVECASE" }
+
+[[PRINT-EXT.form]]
+no = true
+has = false
+why = "noprint-ext-came-with-2.3-u1"
+since."VC-2.3-U1" = { has = true }
+
+[PROGID-COMMENT]
+page = "HRCDRHCDIR94"
+set = "first-line"
+
+[PROGID-INT-NAME]
+has = false
+since."VC-2.1" = { has = true }
+
+[PROTECT-LINKAGE]
+page = "HRCDRHCDIR5A"
+set = "first-line"
+
+[PROTMODE]
+since."LEVEL-13" = { has = false }
+
+[PROTOTYPE]
+page = "HRCDRHCDIR7K"
+set = "any"
+
+[PUBLICENTRY]
+since."LEVEL-13" = { has = false }
+
+[QUOTE]
+page = "HRCDRHCDIR5E"
+set = "any"
+
+[RDEFPTR]
+since."LEVEL-13" = { has = false }
+
+[RDFPATH]
+page = "HRCDRHCDIR5G"
+set = "first-line"
+
+[REALOVL]
+since."LEVEL-13" = { has = false }
+
+[RECMODE]
+page = "HRCDRHCDIR5H"
+set = "initial"
+
+[[RECMODE.form]]
+value = "RMCOBOL"
+has = false
+why = "rmcobol-came-with-2.3-u1"
+since."VC-2.3-U1" = { has = true }
+
+# By the pages HRCDRHCDIR5H, and rhcdir5h of Server Express 4.0 to 5.1 and REUZE Developer 6.0d.
+[[RECMODE.form]]
+value = "COB370"
+has = false
+why = "recmode-cob370-up-to-2.3"
+since."level 12" = { has = true }
+since."VC-2.3-U1" = { has = false, why = "recmode-cob370-up-to-2.3" }
+
+[[RECMODE.form]]
+value = "COBOL370"
+has = false
+why = "recmode-cobol370-came-with-2.3-u1"
+since."VC-2.3-U1" = { has = true }
+
+# VSC23 is not in it: the books up to level 11 describe it under Comments, with the rule of rhcdir5h.
+[[RECMODE.form]]
+value = ["ENTCOBOL", "MVS", "OS390", "VSC21", "VSC22", "VSC24"]
+has = false
+why = "recmode-came-with-level-12"
+since."level 12" = { has = true }
+
+[RECURSECHECK]
+page = "HRCDRHCDIR9I"
+set = "first-line"
+
+[REENTRANT]
+page = "HRCDRHCDIR5I"
+set = "initial"
+
+[REGPARM]
+since."LEVEL-13" = { has = false }
+
+[REMAINDER]
+page = "HRCDRHCDIR96"
+set = "any"
+
+[REMOVE]
+page = "HRCDRHCDIR5L"
+set = "first-line"
+
+[REPORT-LINE]
+page = "HRCDRHCDIR5M"
+set = "first-line"
+
+[REPOSITORY]
+page = "HRCDRHCDIR5N"
+set = "first-line"
+
+[RESEQ]
+page = "HRCDRHCDIR5O"
+set = "first-line"
+
+[RESTRICTGOTO]
+has = false
+since."VC-2.1" = { has = true }
+
+[RM]
+page = "HRCDRHCDIR5R"
+set = "first-line"
+
+[RMFILEERRORS]
+has = false
+since."VC-6.0" = { has = true }
+
+[RNIM]
+since."LEVEL-13" = { has = false }
+
+[RTNCODE-SIZE]
+page = "HRCDRHCDIR5S"
+set = "first-line"
+
+[RTNCODE-TYPE]
+has = false
+since."VC-3.0" = { has = true }
+
+[RUNTIME-ENCODING]
+has = false
+since."VC-2.1" = { has = true }
+
+[RWHARDPAGE]
+page = "HRCDRHCDIR5T"
+set = "first-line"
+
+[SAA]
+page = "HRCDRHCDIR97"
+set = "any"
+
+[SCHEDULER]
+page = "HRCDRHCDIR5U"
+set = "first-line"
+has = false
+since."VC-2.1" = { has = true }
+
+[SEG]
+page = "HRCDRHCDIR5V"
+set = "first-line"
+
+[SEGCROSS]
+since."LEVEL-13" = { has = false }
+
+[SEGSIZE]
+since."LEVEL-13" = { has = false }
+
+[SEQUENTIAL]
+page = "HRCDRHCDIR5X"
+set = "first-line"
+
+[SERIAL]
+page = "HRCDRHCDIR5Y"
+set = "first-line"
+
+[SETTINGS]
+has = false
+since."VC-2.1" = { has = true }
+
+[SHARE-OUTDD]
+page = "HRCDRHCDIR82"
+set = "first-line"
+has = false
+since."VC-2.1" = { has = true }
+
+[SHOWPERFORMOVERLAP]
+has = false
+since."VC-8.0" = { has = true }
+
+[SHOWSHUFFLE]
+since."LEVEL-13" = { has = false }
+
+[SIGN]
+page = "HRCDRHCDIR61"
+set = "first-line"
+
+[[SIGN.form]]
+value = "ROCKET"
+has = false
+why = "rocket-came-with-11.0"
+since."VC-11.0" = { has = true }
+
+[[SIGN.form]]
+other-than = ["ASCII", "EBCDIC"]
+has = false
+why = "sign-came-with-2.3-u1"
+since."VC-2.3-U1" = { has = true }
+
+[SIGNCOMPARE]
+since."LEVEL-13" = { has = false }
+
+[SIGNDISCARD]
+has = false
+since."VC-2.1" = { has = true }
+
+[SIGN-FIXUP]
+page = "HRCDRHCDIR98"
+set = "first-line"
+
+[SMALLDD]
+since."LEVEL-13" = { has = false }
+
+[SORTTYPE]
+has = false
+since."VC-2.1" = { has = true }
+
+# "OEM" on its page of Enterprise Developer 2.1 to 2.3 Update 1, "ANSI" on that of 2.3 Update 2 and the later ones.
+[SOURCE-ENCODING]
+page = "GUID-8D8BB85B"
+has = false
+since."VC-2.1" = { has = true, default = 'SOURCE-ENCODING"OEM"' }
+since."VC-2.3-U2" = { default = 'SOURCE-ENCODING"ANSI"' }
+
+[SOURCEEXT]
+since."LEVEL-13" = { has = false }
+
+[SOURCETABSTOP]
+page = "HRCDRHCDIRCE"
+set = "first-line"
+has = false
+since."VC-2.1" = { has = true }
+
+[[SOURCETABSTOP.form]]
+no = true
+has = false
+why = "no-sourcetabstop-came-with-2.3-u1"
+since."VC-2.3-U1" = { has = true }
+
+[SPZERO]
+page = "HRCDRHCDIR64"
+set = "any"
+
+[SQL]
+page = "HRCDRHCDIR65"
+set = "first-line"
+
+[SSRANGE]
+page = "HRCDRHCDIR6Q"
+set = "first-line"
+
+# "This directive now has an additional option (3)" (What was new in 3.0). HRCDRHCDIR6Q of Visual COBOL 3.0 and 4.0 has 1,
+# 2 and 3; that of Enterprise Developer 3.0 and 4.0 for Eclipse has the older text, with 1 alone. For 2 see the point UDI073.
+[[SSRANGE.form]]
+value = "3"
+has = false
+why = "ssrange-3-came-with-3.0"
+since."VC-3.0" = { has = true }
+
+[[SSRANGE.form]]
+value = "2"
+point = "UDI073"
+why = "ssrange-2-untold"
+since."VC-3.0" = { has = true }
+
+[STICKY-LINKAGE]
+page = "HRCDRHCDIR6S"
+set = "first-line"
+
+[STICKY-PERFORM]
+page = "HRCDRHCDIR6T"
+set = "first-line"
+
+[STRUCT]
+since."LEVEL-13" = { has = false }
+
+[SWITCH-TYPE]
+page = "HRCDRHCDIR6V"
+set = "any"
+
+[SYMBSTART]
+page = "HRCDRHCDIR6W"
+set = "first-line"
+
+[SYSIN]
+since."LEVEL-13" = { has = false }
+
+[TABLESEGCROSS]
+since."LEVEL-13" = { has = false }
+
+[TARGET]
+since."LEVEL-13" = { has = false }
+
+[TERMPAGE]
+page = "HRCDRHCDIR6Y"
+set = "first-line"
+
+[TESTCOVER]
+has = false
+since."VC-2.1" = { has = true }
+
+[TRACE]
+page = "HRCDRHCDIR71"
+set = "first-line"
+
+[TRICKLECHECK]
+since."LEVEL-13" = { has = false }
+
+[TRUNC]
+page = "HRCDRHCDIR73"
+set = "first-line"
+
+[TRUNCALLNAME]
+since."VC-3.0" = { has = false }
+
+[TRUNCCALLNAME]
+page = "HRCDRHCDIR99"
+set = "first-line"
+has = false
+since."VC-2.1" = { has = true }
+
+[TRUNCCOPY]
+page = "HRCDRHCDIR9A"
+set = "first-line"
+
+[TRUNCINC]
+page = "HRCDRHCDIRCC"
+set = "first-line"
+set-why = "truncinc-not-first"
+has = false
+since."VC-2.1" = { has = true }
+
+[VSC2]
+page = "HRCDRHCDIR76"
+set = "first-line"
+
+[WARNINGS]
+has = false
+since."VC-2.1" = { has = true }
+
+[WRITELOCK]
+page = "HRCDRHCDIR7C"
+set = "first-line"
+
+[WRITETHRU]
+has = false
+since."VC-2.1" = { has = true }
+
+[XMLGEN]
+has = false
+since."VC-2.2-U2" = { has = true }
+
+[XMLPARSE]
+has = false
+since."VC-2.1" = { has = true }
+
+[XNIM]
+since."LEVEL-13" = { has = false }
+
+[XOPEN]
+page = "HRCDRHCDIR7E"
+set = "first-line"
+
+[XREF]
+page = "HRCDRHCDIR7F"
+set = "first-line"
+
+[ZEROLENGTHFALSE]
+page = "HRCDRHCDIR7G"
+set = "any"

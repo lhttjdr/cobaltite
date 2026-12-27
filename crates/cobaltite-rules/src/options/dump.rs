@@ -512,8 +512,8 @@ fn words_of(function: &str) -> Vec<String> {
 
 /// The lists of options have each once, and
 /// - every option and value which the functions name that tell what an option does ([`words_of`]);
-/// - every option of the constants: those without effect, those of the levels and of the places, alone, with NO and with
-///   a value, so that none can leave its constant unseen;
+/// - every option of the constants of those without effect, and of directives/MF.toml, alone, with NO and with a value, and each
+///   value, form with NO and default which that file names, so that none can leave them unseen;
 /// - what [`AFTER`] and [`DIALECTS`] name, whose own effect no other row tells.
 #[test]
 fn lists_of_options_are_whole() {
@@ -548,18 +548,17 @@ fn lists_of_options_are_whole() {
     let names = MF_WITHOUT_EFFECT
         .iter()
         .chain(MF_MANAGED)
-        .chain(ANYWHERE)
         .copied()
-        .chain(MF_LEVELS.iter().chain(MF_LEVELS_16_TO_19).map(|(name, _)| *name))
-        .chain(MF_CAME_WITH.iter().chain(MF_GONE_WITH).map(|(name, ..)| *name))
-        .chain(INITIAL.iter().chain(MF_DEFAULTS).chain(MF_PAGE_DEFAULTS).map(|(name, _)| *name));
+        .chain(MF_DEFAULTS.iter().chain(MF_PAGE_DEFAULTS).map(|(name, _)| *name));
+    let of_the_file = directive_files::micro_focus().names().map(|name| name.replace('-', ""));
     let mut wanted: Vec<String> = Vec::new();
-    for name in names {
-        wanted.extend([name.to_string(), with_no(name)]);
+    for name in names.map(str::to_string).chain(of_the_file) {
+        wanted.extend([name.clone(), with_no(&name)]);
         if !name.starts_with("NO") {
             wanted.push(format!("{name}\"1\""));
         }
     }
+    wanted.extend(directive_files::micro_focus().forms_and_defaults());
     wanted.extend(MF_DEFAULTS.iter().chain(MF_PAGE_DEFAULTS).filter(|(_, value)| !value.is_empty()).map(|(name, value)| format!("{name}\"{value}\"")));
     wanted.extend(MF_DIALECTS.iter().map(|(dialect, _)| *dialect).chain(DIALECTS.iter().copied()).map(|d| format!("DIALECT\"{d}\"")));
     wanted.extend(AFTER.iter().map(|a| a.to_string()));

@@ -696,7 +696,7 @@ Researched on 2026-12-22 (ledger T0228). Only HRCDRHCDIR2J defines `DBSPACE"MIXE
 - HRCDRHCDIR6Y (`TERMPAGE`, the default): 「レポート ファイルの最後のページの残り部分を、1 ページの最大行数に達するまで空白行で埋めます。」 They do not conflict: `RWHARDPAGE` replaces the empty lines that ready the paper for a next page, `TERMPAGE` speaks of the last page of the file, which has no next page. Both are carried out: a form feed between pages, empty lines at the end. (The first version of T0217 refused both cases; the pre-review asked to read the pages again.)
 - HRCDRHCDIR0X (コンパイラ指令の読み方): "最初の行" allows the directive only in a `$SET` before the first line of COBOL code.
 - The 10 pages with "初期": 1F 1G 1M 1U 2F 2P 3M 5H 5I 7Z; the refusal quotes the word of each page.
-- Scan of the 337 `HRCDRHCDIR*.html` pages of the same manual for the `$SET` line: 125 give "最初の行" and 10 "初期", 135 directive names in all (the table `INITIAL` in options.rs).
+- Scan of the 337 `HRCDRHCDIR*.html` pages of the same manual for the `$SET` line: 125 give "最初の行" and 10 "初期", 135 directive names in all (`set` in `directives/MF.toml`).
 - Left: HRCDRHCDIR2S (`DIRECTIVES-IN-COMMENTS`, a change to reading the source; done by T0226, see [Micro Focus: DIRECTIVES-IN-COMMENTS](#micro-focus-directives-in-comments-t0226-2026-12-22)), HRCDRHCDIR64 (`SPZERO`: no list of the operations it covers; "$SET: 任意"; done by T0227, see [Micro Focus: SPZERO](#mf-spzero)), HRCDRHCDIR2J (`DBSPACE"MIXED"`: new comparisons with `SPACE`, undefined with `CHARSET(EBCDIC)`; done by T0228, see [Micro Focus: DBSPACE"MIXED"](#dbspace-mixed)).
 
 ## Micro Focus: DIRECTIVES-IN-COMMENTS (T0226, 2026-12-22)
@@ -1404,11 +1404,11 @@ Changes by version of the chapter:
 
 ### What keeps each refused now
 
-These are read from `options.rs` (`RM_CAME_WITH_2_3_UPDATE_1`, `micro_focus_dialects_and_what_keeps_them_refused`, `micro_focus_dialect_rm_by_version`; T0594).
+These are read from `options.rs` (`dialect-rm-came-with-2.3-u1` of `directives/MF.toml`, `micro_focus_dialects_and_what_keeps_them_refused`, `micro_focus_dialect_rm_by_version`; T0594).
 
 | Dialect | Refused by | Can a manual settle it? |
 | --- | --- | --- |
-| RM | before 2.3 Update 1, and in Server Express and Net Express: `RM_CAME_WITH_2_3_UPDATE_1`, as it is no value of DIALECT there (HRCDRHCDIR2P; GUID-FFB75D4D came with 2.3 Update 1) | settled: the refusal follows the manuals |
+| RM | before 2.3 Update 1, and in Server Express and Net Express: `dialect-rm-came-with-2.3-u1`, as it is no value of DIALECT there (HRCDRHCDIR2P; GUID-FFB75D4D came with 2.3 Update 1) | settled: the refusal follows the manuals |
 | RM | from 2.3 Update 1 on: the first refused directive of its list, `FILETYPE"21"`, and in 2.3 Update 1 `COMP"UNPACKED"` before it (rows below). Beyond the list, the IBMCOMP subset is done (T0596), and so is what the internal CALL flag does, by the call convention 1024 (T0595); tests fail once the list stops refusing the dialect | the list rows below; the extras mostly: call convention 1024 (rmz1742952253454, sjz1742952238557); binary sizes and SYNC (sjz, RM/COBOL User's Guide 12 p. 315, Language Reference 12 p. 139) |
 | RM | `ASSIGN-PRINTER""` | settled (T0597) and done (T0604), see [the section below](#mf-comp-unpacked-assign-printer): the syntax has `""`, and the comments say `ASSIGN-PRINTER()` "results in the same behavior as" `select filename-1 assign to printer filename-1`, the internal file name as the output file (sej1742953123279); the comment writes `()` for the `""` of the syntax |
 | RM | `COMP"UNPACKED"` | settled (T0597) and done from 2.3 Update 2 on (T0603): the bytes of RM/COBOL 12, see [the section below](#mf-comp-unpacked-assign-printer); UDI016 is now only the reading of another digit or sign byte |

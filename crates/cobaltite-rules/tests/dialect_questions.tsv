@@ -52,28 +52,7 @@ crates/cobaltite-parser/src/preprocessing/basis.rs	name of a dialect compared	1
 crates/cobaltite-parser/src/preprocessing/copy_include.rs	micro_focus_level	1
 crates/cobaltite-parser/src/preprocessing/copy_include.rs	name of a dialect compared	6
 crates/cobaltite-parser/src/preprocessing/sql_include.rs	name of a dialect compared	1
-crates/cobaltite-rules/src/options.rs	const ASSIGN_PRINTER_QUOTES_CAME_WITH_2_3_UPDATE_1	1
 crates/cobaltite-rules/src/options.rs	const CALL_CONVENTION_1024_CAME_WITH_2_1	1
-crates/cobaltite-rules/src/options.rs	const CAME_WITH_2_3_UPDATE_2	1
-crates/cobaltite-rules/src/options.rs	const CHECKDIV_CAME_WITH_4_0	1
-crates/cobaltite-rules/src/options.rs	const CHECKREFMOD_CAME_WITH_2_2	1
-crates/cobaltite-rules/src/options.rs	const COMP5_BYTE_ORDER_GONE_WITH_2_3	1
-crates/cobaltite-rules/src/options.rs	const COMP_VALUE_CAME_WITH_2_3_UPDATE_2	1
-crates/cobaltite-rules/src/options.rs	const DIALECT_ACU_CAME_WITH_2_3_UPDATE_1	1
-crates/cobaltite-rules/src/options.rs	const DIALECT_CAME_WITH_LEVEL_11	1
-crates/cobaltite-rules/src/options.rs	const MF_CAME_WITH	1
-crates/cobaltite-rules/src/options.rs	const MF_GONE_WITH	1
-crates/cobaltite-rules/src/options.rs	const MIXED_CAME_WITH_2_3_UPDATE_1	1
-crates/cobaltite-rules/src/options.rs	const NOPRINT_EXT_CAME_WITH_2_3_UPDATE_1	1
-crates/cobaltite-rules/src/options.rs	const NO_SOURCETABSTOP_CAME_WITH_2_3_UPDATE_1	1
-crates/cobaltite-rules/src/options.rs	const PERFORM_TYPE_CAME_WITH_5_0	1
-crates/cobaltite-rules/src/options.rs	const PERFORM_TYPE_CAME_WITH_LEVEL_12	1
-crates/cobaltite-rules/src/options.rs	const RECMODE_CAME_WITH_LEVEL_12	1
-crates/cobaltite-rules/src/options.rs	const RECMODE_COBOL370_CAME_WITH_2_3_UPDATE_1	1
-crates/cobaltite-rules/src/options.rs	const RMCOBOL_CAME_WITH_2_3_UPDATE_1	1
-crates/cobaltite-rules/src/options.rs	const RM_CAME_WITH_2_3_UPDATE_1	1
-crates/cobaltite-rules/src/options.rs	const ROCKET_CAME_WITH_11_0	1
-crates/cobaltite-rules/src/options.rs	const SIGN_CAME_WITH_2_3_UPDATE_1	1
 crates/cobaltite-runtime/src/calls.rs	is_exact	1
 crates/cobaltite-runtime/src/configuration.rs	micro_focus_level	1
 crates/cobaltite-runtime/src/files.rs	micro_focus_level	1

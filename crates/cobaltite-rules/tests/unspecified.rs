@@ -211,6 +211,20 @@ fn codes_asked_in(text: &str) -> Vec<String> {
     codes
 }
 
+/// The codes which a file of directives (`directives/*.toml` of cobaltite-rules) names for `decide`: `point = "CODE"`, by itself
+/// or in a `since`, outside comments.
+fn codes_named_in(text: &str) -> Vec<String> {
+    let lines = text.lines().filter(|l| !l.trim_start().starts_with('#'));
+    let codes = lines.flat_map(|l| l.split("point = \"").skip(1)).filter_map(|rest| rest.split('"').next());
+    codes.filter(|code| is_code(code)).map(str::to_string).collect()
+}
+
+#[test]
+fn codes_of_the_files_of_directives_count_outside_comments() {
+    let text = "[[A.form]]\nvalue = \"2\"\npoint = \"UDI073\"\n# point = \"UDI001\"\nsince.\"VC-3.0\" = { point = \"UDI074\", why = \"x\" }\n";
+    assert_eq!(codes_named_in(text), ["UDI073", "UDI074"]);
+}
+
 /// The scan of [`every_point_is_asked_for_and_every_code_asked_is_registered`] on a fixture: the
 /// styles of a place count; a test module, a test function, a lookalike name, a comment and an
 /// escaped string do not (ledger T0515).
@@ -269,6 +283,8 @@ fn every_point_is_asked_for_and_every_code_asked_is_registered() {
                 }
             } else if (name.ends_with(".rs") || name.ends_with(".java")) && name != "tests.rs" && !left_out.contains(&path) {
                 asked.extend(codes_asked_in(&std::fs::read_to_string(&path).unwrap_or_default()));
+            } else if name.ends_with(".toml") && folder.ends_with("cobaltite-rules/directives") {
+                asked.extend(codes_named_in(&std::fs::read_to_string(&path).unwrap()));
             }
         }
     }

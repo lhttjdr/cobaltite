@@ -695,7 +695,7 @@
 - HRCDRHCDIR6Y（`TERMPAGE`，默认）：「レポート ファイルの最後のページの残り部分を、1 ページの最大行数に達するまで空白行で埋めます。」两者不冲突：`RWHARDPAGE` 代替的是为下一页准备纸张的空行，`TERMPAGE` 讲的是文件的最后一页，它没有下一页。两者都执行：页与页之间写换页符，最后填空行。（T0217 的第一版拒绝了这两种情况；预审要求重读页面。）
 - HRCDRHCDIR0X（コンパイラ指令の読み方）：“最初の行”只允许把指令写在 COBOL 代码第一行之前的 `$SET` 中。
 - 写“初期”的 10 个页面：1F 1G 1M 1U 2F 2P 3M 5H 5I 7Z；拒绝信息引用每个页面自己的原话。
-- 扫描同一手册 337 个 `HRCDRHCDIR*.html` 页面的 `$SET` 行：125 个写“最初の行”，10 个写“初期”，共 135 个指令名（options.rs 的 `INITIAL` 表）。
+- 扫描同一手册 337 个 `HRCDRHCDIR*.html` 页面的 `$SET` 行：125 个写“最初の行”，10 个写“初期”，共 135 个指令名（`directives/MF.toml` 的 `set`）。
 - 留下：HRCDRHCDIR2S（`DIRECTIVES-IN-COMMENTS`，改变源程序的读法；已由 T0226 完成，见 [Micro Focus：DIRECTIVES-IN-COMMENTS](#micro-focusdirectives-in-commentst02262026-12-22)）、HRCDRHCDIR64（`SPZERO`：没有列出涉及哪些操作；“$SET: 任意”；已由 T0227 完成，见 [Micro Focus：SPZERO](#mf-spzero)）、HRCDRHCDIR2J（`DBSPACE"MIXED"`：与 `SPACE` 的新比较，`CHARSET(EBCDIC)` 时未定义；已由 T0228 完成，见 [Micro Focus：DBSPACE"MIXED"](#dbspace-mixed)）。
 
 ## Micro Focus：DIRECTIVES-IN-COMMENTS（T0226，2026-12-22）
@@ -1403,11 +1403,11 @@ sjz1742952238557 列出约 45 项需要 DIALECT"RM" 的行为。除上述以外�
 
 ### 目前各自被什么拒绝
 
-以下读自 `options.rs`（`RM_CAME_WITH_2_3_UPDATE_1`、`micro_focus_dialects_and_what_keeps_them_refused`、`micro_focus_dialect_rm_by_version`；T0594）。
+以下读自 `options.rs`（`directives/MF.toml` 的 `dialect-rm-came-with-2.3-u1`、`micro_focus_dialects_and_what_keeps_them_refused`、`micro_focus_dialect_rm_by_version`；T0594）。
 
 | 方言 | 被拒原因 | 手册能否解决 |
 | --- | --- | --- |
-| RM | 2.3 Update 1 之前，以及 Server Express 和 Net Express：`RM_CAME_WITH_2_3_UPDATE_1`，因为在那里它不是 DIALECT 的值（HRCDRHCDIR2P；GUID-FFB75D4D 随 2.3 Update 1 出现） | 已解决：拒绝依据手册 |
+| RM | 2.3 Update 1 之前，以及 Server Express 和 Net Express：`dialect-rm-came-with-2.3-u1`，因为在那里它不是 DIALECT 的值（HRCDRHCDIR2P；GUID-FFB75D4D 随 2.3 Update 1 出现） | 已解决：拒绝依据手册 |
 | RM | 从 2.3 Update 1 起：其列表中第一个被拒绝的指令 `FILETYPE"21"`，在 2.3 Update 1 中它之前还有 `COMP"UNPACKED"`（见下面各行）。列表之外的 IBMCOMP 子集已实现（T0596），CALL 的内部标志所做的也已通过调用约定 1024 实现（T0595）；一旦列表不再使该方言被拒绝，测试就会失败 | 列表见下面各行；其余大部分能：调用约定 1024（rmz1742952253454、sjz1742952238557）；二进制大小与 SYNC（sjz，RM/COBOL User's Guide 12 第 315 页，Language Reference 12 第 139 页） |
 | RM | `ASSIGN-PRINTER""` | 已确定（T0597）并已实现（T0604），见[下面一节](#mf-comp-unpacked-assign-printer)：语法有 `""`，注释说 `ASSIGN-PRINTER()`“results in the same behavior as” `select filename-1 assign to printer filename-1`，即以内部文件名为输出文件（sej1742953123279）；注释写的是 `()`，语法写的是 `""` |
 | RM | `COMP"UNPACKED"` | 已解决（T0597），并从 2.3 Update 2 起实现（T0603）：采用 RM/COBOL 12 的字节，见[下面的章节](#mf-comp-unpacked-assign-printer)；UDI016 现在只针对读取其他数字字节或符号字节 |

@@ -243,7 +243,7 @@ title = "Visual COBOL and Enterprise Developer 2.3"
 # which 3.0 reserves at 19, their table of context-sensitive words (HRLHLHARES04) that of 2.3; so up to 18, their last
 # level, they take the table of 3.0. Unlike 2.3 they reserve JOINING, DISJOINING, PREFIXING and SUFFIXING at 13, BIT,
 # BOOLEAN and GROUP-USAGE at 14, DATE-AND-TIME and DAY-AND-TIME at 17, ATTRIBUTE at 18, TIMESTAMP-OFFSET and
-# TIMESTAMP-OFFSET-RECORD at 1, and not TRANSACTION. What they add besides is in options.rs (DBSPACE"MIXED", NATIONAL, ...).
+# TIMESTAMP-OFFSET-RECORD at 1, and not TRANSACTION. What they add besides is in directives/MF.toml (DBSPACE"MIXED", NATIONAL, ...).
 [release."VC-2.3-U1"]
 was = "2.3U1"
 parent = "VC-2.3"

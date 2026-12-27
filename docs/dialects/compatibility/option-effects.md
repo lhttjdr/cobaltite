@@ -601,7 +601,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - Its "$SET: Initial" keeps it before the first program; a later `$SET` is refused.
   - Its default is `NONATIVE-FLOATING-POINT`, although the Japanese cyadir of Server Express 4.0 SP2, 5.0 and 5.1 says `NATIVE-FLOATING-POINT`: the English original of 5.1 WrapPack 2 and every other page say `NONATIVE` ([evidence.md](../../evidence/micro-focus.md#native-floating-point-default)).
 - The 72 directives which only the books up to level 12 have (cyadir of Object COBOL 4.1 and Server Express 1.0 to
-  4.0 SP2; see `MF_LEVELS` in options.rs), each from its entry there (2026-12-17; the test
+  4.0 SP2; see `directives/MF.toml` of cobaltite-rules), each from its entry there (the test
   `micro_focus_directives_up_to_level_12` in options.rs pins each). From level 13 on they are refused where the
   lists of that level do not have them: at 16 to 19 by the lists of the directives of their products, which have
   `EDITOR`, `ENSUITE`, `HOSTSIGNS`, `KEEPINT` and `TRUNCALLNAME` up to 18 and `FAULTFIND`, `FLAGCD` and `GNTANLZ`
