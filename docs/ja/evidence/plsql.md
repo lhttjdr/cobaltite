@@ -103,7 +103,7 @@ Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれて
 - **日時書式。**
   - PL/SQL では桁数のない FF は 9 桁を書きます。値が 6 桁に丸められた TIMESTAMP(6) 変数でも同じです。
   - FX があると、RR はちょうど 2 桁を取ります。
-  - FX がなければ、書式の区切りの先頭にある空白は、テキストのその位置の空白をすべて取ります。残りの文字はそれぞれ、テキストの記号か空白を一つ取り、正負の符号も記号と見なします。`'Jan  5 2024'` は `Mon DD YYYY` にも `Mon  DD YYYY` にも合い、`'2024 -1'` に `YYYY HH24` は 1 時です。
+  - FX がなければ、書式の区切りの先頭にある空白は、テキストのその位置の空白をすべて取ります。残りの文字はそれぞれ、テキストの記号か空白を一つ取り、正負の符号も記号と見なします。`'Jan  5 2024'` は `Mon DD YYYY` にも `Mon  DD YYYY` にも合い、Oracle は `'2024 -1'` に `YYYY HH24` を 1 時と読みます。後者には月がないため、インタープリターは拒否します。
   - テキストのこれらの文字は書式より少なくてもかまいません（`'Jan 5 2024'` に `Mon  DD YYYY`）。一つもないときは数字の桁がすべて必要で、エラーはどれも ORA-01861 です。書式より少ないときも、合わない内容は ORA-01861 です（`'Jan 5 x'` に `Mon DD, YYYY`）。
   - FX がなければ、TO_DATE は要素より少ない桁数も受け付けます：`'31-JAN-2'` に `DD-MON-RR` は 2002-01-31 です。
   - FX がなければ、書式の区切り記号の代わりに別の記号を使うことも、省くこともできます（`'31/JAN/24'`、`'31JAN24'`）。MM は月の名前も受け付けます（String-to-Date Conversion Rules、第 2 章；tests/measured/dates-of-texts.txt）。
@@ -872,7 +872,7 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
     - `||` の CLOB や NCLOB が NULL なら、結果はもう一方のオペランドです。型は CLOB のままなので、NUMBER への代入など、CLOB を変換できない場所では使えません。
     - `||` の CLOB も、ほかの CLOB も、VARCHAR2 が必要な場所で使えます：DBMS_OUTPUT.PUT_LINE（PL/SQL Language Reference 19 第 9 章 Example 9-16）、RAISE_APPLICATION_ERROR のメッセージ、UTL_RAW.CAST_TO_RAW、HEXTORAW、DBMS_RANDOM の SEED と STRING、カーソルのパラメータ、コレクションの要素。BLOB は RAW が必要な場所で使え、RAWTOHEX には 16380 バイトまで渡せます（PL/SQL Language Reference 19 第 2 章）。
     - EXECUTE IMMEDIATE と OPEN FOR は CLOB と NCLOB を受け付け、32767 バイトを超えることもできます（PL/SQL Language Reference 19 第 14 章）。解放済みなら ORA-22275 です。
-    - EMPTY_CLOB() と EMPTY_BLOB() は NULL でない LOB です。DBMS_LOB では長さ 0 で、開いていません。これを変更するサブプログラムは ORA-22275、CLOSE は ORA-22289、READ は ORA-01403 です。CREATETEMPORARY と FREETEMPORARY は受け付けます。
+    - EMPTY_CLOB() と EMPTY_BLOB() は NULL でない LOB です。DBMS_LOB では長さ 0 で、開いていません。これを変更するサブプログラムは ORA-22275 で、LOB_READWRITE の OPEN も同じです。CLOSE は ORA-22289、READ は ORA-01403 です。読み取り専用の OPEN と CREATETEMPORARY は受け付け、FREETEMPORARY はそのまま残します。
     - TO_CLOB と TO_NCLOB はテキスト、数値、日付、RAW（その十六進文字）、CLOB、NCLOB を、TO_BLOB は RAW、十六進文字のテキスト、BLOB を受け付けます。結果は新しい LOB で、NULL なら NULL です（SQL Language Reference 19 第 7 章）。CLOB の TO_CLOB と NCLOB の TO_NCLOB は引数の開閉状態を引き継ぎ、ほかは開いていません。BOOLEAN は PLS-00306 で、TO_BLOB では CLOB と数値もそうです。
     - バイトのない BLOB の RAWTOHEX は NULL です。
     - LENGTH と INSTR は CLOB と NCLOB を受け付け、INSTR の部分文字列も CLOB にできます。どちらも文字数で数えます（SQL Language Reference 19 第 7 章）。U+FFFF を超える文字は二つと数えます。空の CLOB の LENGTH は 0、BLOB ではバイト数です。INSTR の位置 0 は結果が 0、1 未満の出現回数は ORA-01428、NULL の引数は NULL、BLOB は PLS-00306 です。解放済みの LOB は ORA-22275 です。
