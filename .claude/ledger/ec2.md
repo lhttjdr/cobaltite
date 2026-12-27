@@ -7,7 +7,6 @@ stale: check with `pgrep` before trusting them.
 
 ## In use
 
-- 2026-12-27 20:05 merge-tester: batch289 and merge-warm (full test, Oracle slot merge)
 
 
 
