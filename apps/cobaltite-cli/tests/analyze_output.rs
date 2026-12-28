@@ -333,6 +333,47 @@ fn an_output_which_was_not_finished_is_written_anew() {
     f.analyze_refused(&["-o", "mine"], &["holds links.jsonl"]);
 }
 
+/// After a run which did not finish, only what it wrote is from analyze, not what it would have written or had removed.
+#[test]
+fn a_file_put_into_an_output_which_was_not_finished_is_refused() {
+    let f = Folder::new();
+    f.accepted(&["-o", "out"]);
+    for out in ["out", "new"] {
+        assert_eq!(f.analyze(&["-o", out, "--program", "NOSUCH"]).status.code(), Some(3));
+        for name in ["apply.sql", "changes.json", "schema.sql", "links.jsonl", "graph.ndjson.gz", "manifest.json", "units/mine.txt"] {
+            f.write(&format!("{out}/{name}"), "mine");
+            f.analyze_refused(&["-o", out], &[name, "Nothing was removed"]);
+            fs::remove_file(f.at(out).join(name)).unwrap();
+        }
+        f.accepted(&["-o", out]);
+        assert_eq!(f.output(out).keys().map(String::as_str).collect::<Vec<_>>(), BASE);
+    }
+}
+
+/// A manifest which was edited names files of the user as those of the output, whose own files are gone.
+#[test]
+fn an_edited_manifest_brings_in_no_file_of_the_user() {
+    let f = Folder::new();
+    f.accepted(&["-o", "out"]);
+    let mut m: serde_json::Value = serde_json::from_str(&fs::read_to_string(f.at("out/manifest.json")).unwrap()).unwrap();
+    m["links"]["file"] = "graph.ndjson.bak".into();
+    m["graph"]["file"] = "changes.json".into();
+    m["units"]["src/a.cbl"]["file"] = "units/mine.txt".into();
+    m["units"]["src/b.cbl"]["file"] = "units/mine.jsonl".into();
+    f.write("out/manifest.json", &m.to_string());
+    for name in ["links.jsonl", "graph.ndjson.gz", "units/src/a.cbl.cgu.gz", "units/src/b.cbl.cgu.gz"] {
+        fs::remove_file(f.at("out").join(name)).unwrap();
+    }
+    f.write("out/graph.ndjson.bak", "mine");
+    for name in ["units/mine.txt", "units/mine.jsonl", "changes.json"] {
+        f.write(&format!("out/{name}"), "mine");
+        f.analyze_refused(&["-o", "out"], &[name]);
+        fs::remove_file(f.at("out").join(name)).unwrap();
+    }
+    f.accepted(&["-o", "out"]);
+    assert_eq!(fs::read_to_string(f.at("out/graph.ndjson.bak")).unwrap(), "mine");
+}
+
 #[test]
 fn two_runs_do_not_write_one_folder_at_once() {
     let f = Folder::new();
@@ -354,18 +395,18 @@ fn two_runs_do_not_write_one_folder_at_once() {
     // Started together, each ends well or is refused, and the output is whole.
     let whole = f.output("out");
     let start = || Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["analyze", "--project", "p", "-o", "out"]).env_remove("ORACLE_HOME").current_dir(&f.0).stderr(std::process::Stdio::piped()).spawn().unwrap();
-    let runs: Vec<_> = (0..6).map(|_| start()).collect();
-    let mut well = 0;
-    for run in runs {
-        let run = run.wait_with_output().unwrap();
-        let told = String::from_utf8_lossy(&run.stderr).into_owned();
-        match run.status.code() {
-            Some(0) => well += 1,
-            code => assert!(code == Some(3) && told.contains("another analyze"), "{code:?} {told}"),
+    for _ in 0..5 {
+        let runs: Vec<_> = (0..6).map(|_| start()).collect();
+        for run in runs {
+            let run = run.wait_with_output().unwrap();
+            let told = String::from_utf8_lossy(&run.stderr).into_owned();
+            let code = run.status.code();
+            assert!(code == Some(0) || code == Some(3) && told.contains("another analyze"), "{code:?} {told}");
         }
+        // The next run writes it, whoever was refused.
+        f.accepted(&["-o", "out"]);
+        assert_eq!(f.output("out"), whole);
     }
-    assert!(well > 0);
-    assert_eq!(f.output("out"), whole);
 }
 
 #[cfg(unix)]

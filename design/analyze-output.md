@@ -10,7 +10,7 @@ What `analyze -o` may write to and what it removes. What a user sees: [the graph
 
 - `apps/cobaltite-cli/src/analyze_output.rs`: `checked` (where the folder may be, and what is in it), `Output::begin` (takes the folder and removes the earlier output), `Output::finish`.
 - `apps/cobaltite-cli/src/analyze.rs`: `write_base` and `write_upper` call them; `write_upper` refuses an upper layer as `--base`.
-- `apps/cobaltite-cli/src/targets.rs`: `-o` of `parse`, `compile`, `sql` and `coverage report` is none of the files which they read.
+- `apps/cobaltite-cli/src/targets.rs`: `-o` of `parse`, `compile`, `sql` and `coverage report` is none of the program files, inputs and coverage files which they are given. Not yet: a copybook which was read is not looked for.
 
 ## Data and states
 
@@ -22,18 +22,19 @@ What `analyze -o` may write to and what it removes. What a user sees: [the graph
 | not finished | `analyze.unfinished`, not locked | removes the files it names, writes |
 | anything else | | refused |
 
-- `analyze.unfinished` has a first line which says what it is, then the name of each file which the run removes or can write, one JSON string on a line. It is only added to, so names of a run which was stopped stay.
+- `analyze.unfinished` has a first line which says what it is, then names of files, one JSON string on a line, each before its file is touched: those of the earlier output, `null` once they are gone, all unit files of the run, and each file beside `units/` just before it is written. Only the names after the last `null` count. It is only added to, so names of a run which was stopped stay.
+- The exception: after a run which was not finished, a file of the user with exactly the name of a unit file of that run (`units/<source>.cgu.gz` or `.jsonl`), or of the one file it was about to write, counts as written by `analyze`. The threads write the unit files, so their names are told together.
 - Files of a base layer: those the manifest names, `schema.sql` and the manifest. Files of an upper layer: the units of `changes.json` and `analyzed`, `upsert`, `changes.json`, `delete.jsonl`, the manifest, and `apply.sql` if it begins as `analyze` writes it. The manifest of an upper layer also names the units of its base, which are not in its folder.
-- A name counts only if it is a name of an output file or below `units/`, without `..` and not absolute: a manifest cannot name another file for removal.
+- A manifest only tells which names of `analyze` are there: the exact names of the files, and for a unit `units/<unit>.cgu.gz` or `.jsonl`. It cannot name another file for removal.
 
 ## Steps
 
 1. The path is resolved part by part, links and `..` as the disk has them. It is compared with the project, the working folder and the folders of the base, and with every folder above them, also by their identity on the disk.
-2. The folder is looked through. A link in it is never from `analyze`. Nothing was changed so far.
+2. The folder is looked through, again if another run began or ended meanwhile. A link in it is never from `analyze`. Nothing was changed so far.
 3. The sources are listed; `analyze.unfinished` is made and locked. If the run before removed it in the meantime, it is made again. The folder is looked through a second time.
-4. The names are added to `analyze.unfinished` and brought to the disk.
-5. The files of the earlier output are removed, the manifest first, then the folders in `units/` which are empty.
-6. The output is written, the manifest last.
+4. The names of the earlier output are added to `analyze.unfinished` and brought to the disk.
+5. The files of the earlier output are removed, the manifest first, then the folders in `units/` which are empty; `null` and the names of the unit files are added.
+6. The output is written, each file beside `units/` after its name was added, the manifest last.
 7. `analyze.unfinished` is removed.
 
 A run which ends in steps 5 or 6 leaves `analyze.unfinished`, and no manifest until the last step.

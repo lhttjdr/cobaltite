@@ -8,15 +8,19 @@ use std::path::{Component, Path, PathBuf};
 
 use serde_json::Value;
 
-/// In the output folder while a run writes there, with the names of the files which it can write or removes, one JSON
-/// string on a line. Its lock is held by the run. It goes when the output is whole, so one which is not locked tells
+/// In the output folder while a run writes there, with the names of the files which it removes and then of those which
+/// it writes, one JSON string on a line, each before its file is touched; [`REMOVED`] between them. Its lock is held by the run. It goes when the output is whole, so one which is not locked tells
 /// of a run which did not come to its end.
 const JOURNAL: &str = "analyze.unfinished";
 const HEADER: &str = "{\"cobaltite\":\"analyze\",\"output\":\"unfinished\"}\n";
+/// The line after the names of an earlier output, once those files are gone: a file of such a name is not from analyze.
+const REMOVED: &str = "null\n";
 const MANIFEST: &str = "manifest.json";
 /// The files of an output beside `units/`.
 const FILES: [&str; 11] =
     [MANIFEST, "links.jsonl", "shared.jsonl", "schema.sql", "graph.ndjson", "graph.ndjson.gz", "changes.json", "delete.jsonl", "upsert.jsonl", "upsert.jsonl.gz", "apply.sql"];
+/// The ends of the names of the unit files.
+const UNIT_FILES: [&str; 2] = [".cgu.gz", ".jsonl"];
 /// The first words of `apply.sql`, which no manifest names.
 pub const APPLY_SQL: &str = "-- Apply the upper layer: first delete.jsonl, then upsert.jsonl";
 
@@ -36,7 +40,18 @@ pub fn checked(out: &Path, root: &Path, base: &[PathBuf]) -> Result<PathBuf, Str
         }
     }
     if folder.exists() {
-        looked_through(&folder, left_by_a_run(&folder)?.as_deref())?;
+        // Another run can begin or end meanwhile: what is seen counts only if none did.
+        let state = || Ok::<_, String>((left_by_a_run(&folder)?, fs::metadata(folder.join(MANIFEST)).and_then(|m| m.modified()).ok()));
+        let mut before = state()?;
+        loop {
+            let seen = looked_through(&folder, before.0.as_deref());
+            let after = state()?;
+            if before == after {
+                seen?;
+                break;
+            }
+            before = after;
+        }
     }
     Ok(folder)
 }
@@ -78,7 +93,11 @@ fn left_by_a_run(folder: &Path) -> Result<Option<String>, String> {
         return Ok(None);
     }
     let told = |e: std::io::Error| format!("{JOURNAL}: {e}");
-    let mut file = File::open(&path).map_err(told)?;
+    let mut file = match File::open(&path) {
+        // Its run ended meanwhile.
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
+        opened => opened.map_err(told)?,
+    };
     locked(&file)?;
     let mut text = Vec::new();
     file.read_to_end(&mut text).map_err(told)?;
@@ -100,15 +119,15 @@ fn name_of(name: &str) -> Option<String> {
         }
     }
     let is_ours = match parts[..] {
-        [one] => FILES.contains(&one) || one.starts_with("graph.ndjson") || one.starts_with("upsert.jsonl"),
-        [first, ..] => first == "units",
+        [one] => FILES.contains(&one),
+        [first, .., last] => first == "units" && UNIT_FILES.iter().any(|e| last.ends_with(e)),
         [] => false,
     };
     is_ours.then(|| parts.join("/"))
 }
 
-/// The files which the output with this manifest has, if it is one: those the manifest names, and those which every
-/// output of its layer has.
+/// The files which the output with this manifest has, if it is one. The manifest only says which of the names that
+/// analyze gives are there: it cannot bring in another one.
 fn of_manifest(folder: &Path) -> Option<BTreeSet<String>> {
     let read = |name: &str| -> Option<Value> {
         let path = folder.join(name);
@@ -120,21 +139,24 @@ fn of_manifest(folder: &Path) -> Option<BTreeSet<String>> {
         return None;
     }
     let mut names = vec![MANIFEST.to_string()];
-    let mut add = |v: &Value| names.extend(v.as_str().map(String::from));
+    let mut one_of = |file: &Value, own: &[String]| names.extend(own.iter().filter(|n| file.as_str().and_then(name_of).is_some_and(|f| Some(f) == name_of(n))).cloned());
+    let of_unit = |unit: &str| UNIT_FILES.map(|e| format!("units/{unit}{e}"));
+    let packed = |name: &str| [name.to_string(), format!("{name}.gz")];
     match m["layer"].as_str()? {
         "base" => {
-            units.values().for_each(|u| add(&u["file"]));
-            ["links", "shared", "graph"].iter().for_each(|k| add(&m[*k]["file"]));
-            names.push("schema.sql".into());
+            units.iter().for_each(|(unit, u)| one_of(&u["file"], &of_unit(unit)));
+            one_of(&m["graph"]["file"], &packed("graph.ndjson"));
+            names.extend(["links.jsonl", "shared.jsonl", "schema.sql"].map(String::from));
         }
         // The manifest of an upper layer names the units of its base too: only those of changes.json have a file here.
         "upper" => {
             let changes = read("changes.json").unwrap_or_default();
             let touched = ["added", "changed"].iter().flat_map(|k| changes[*k].as_array().into_iter().flatten()).map(|u| &u["unit"]);
             for unit in touched.chain(m["analyzed"].as_array().into_iter().flatten()) {
-                add(unit.as_str().map_or(&Value::Null, |u| &m["units"][u]["file"]));
+                let unit = unit.as_str().unwrap_or_default();
+                one_of(&m["units"][unit]["file"], &of_unit(unit));
             }
-            add(&m["upsert"]["file"]);
+            one_of(&m["upsert"]["file"], &packed("upsert.jsonl"));
             names.extend(["changes.json", "delete.jsonl"].map(String::from));
             let mut start = Vec::new();
             let script = folder.join("apply.sql");
@@ -170,7 +192,8 @@ fn looked_through(folder: &Path, journal: Option<&str>) -> Result<BTreeSet<Strin
     }
     let mut ours = manifest.unwrap_or_default();
     // A last line which was cut is no JSON.
-    ours.extend(listed.into_iter().flat_map(str::lines).filter_map(|l| serde_json::from_str::<String>(l).ok()).filter_map(|n| name_of(&n)));
+    let listed_now = listed.map(|t| t.rsplit_once(&format!("\n{REMOVED}")).map_or(t, |(_, after)| after));
+    ours.extend(listed_now.into_iter().flat_map(str::lines).filter_map(|l| serde_json::from_str::<String>(l).ok()).filter_map(|n| name_of(&n)));
     let mut there = BTreeSet::new();
     let mut sort = |name: String, is_file: bool| if is_file && ours.contains(&name) { _ = there.insert(name) } else { foreign.push(name) };
     let mut folders = Vec::new();
@@ -216,12 +239,12 @@ fn some_of(mut names: Vec<String>) -> String {
 pub struct Output {
     journal: PathBuf,
     /// Holds the lock.
-    _file: File,
+    file: File,
 }
 
 impl Output {
-    /// Takes the folder, as [`checked`] gave it, for a run which writes `units` and the files beside them, and removes
-    /// what an earlier output has there.
+    /// Takes the folder, as [`checked`] gave it, for a run which writes `units`, and removes what an earlier output has
+    /// there. The files beside them are told by [`Output::writes`].
     pub fn begin(folder: &Path, units: &[String]) -> Result<Output, String> {
         // `units//a/b` is the file of a source outside the project; `..` would lead out of the folder.
         let units = units.iter().map(|u| name_of(u).ok_or_else(|| format!("{u} is no name for a file of the output"))).collect::<Result<Vec<_>, _>>()?;
@@ -264,10 +287,8 @@ impl Output {
             file.set_len(0).map_err(told)?;
             lines.push_str(HEADER);
         }
-        for name in old.iter().map(String::as_str).chain(FILES).chain(units.iter().map(String::as_str)) {
-            lines.push_str(&Value::from(name).to_string());
-            lines.push('\n');
-        }
+        let line = |name: &String| format!("{}\n", Value::from(name.as_str()));
+        lines.extend(old.iter().map(line));
         file.seek(SeekFrom::End(0)).and_then(|_| file.write_all(lines.as_bytes())).and_then(|()| file.sync_data()).map_err(told)?;
 
         // The manifest first: a folder without one is no layer.
@@ -282,8 +303,16 @@ impl Output {
                 }
             }
         }
+        let lines = format!("\n{REMOVED}{}", units.iter().map(line).collect::<String>());
+        file.write_all(lines.as_bytes()).and_then(|()| file.sync_data()).map_err(|e| format!("{JOURNAL}: {e}"))?;
         fs::create_dir_all(folder.join("units")).map_err(|e| e.to_string())?;
-        Ok(Output { journal, _file: file })
+        Ok(Output { journal, file })
+    }
+
+    /// Before the file `name`, one beside `units`, is written: from now on it is from analyze.
+    pub fn writes(&self, name: &str) -> Result<(), String> {
+        let mut file = &self.file;
+        file.write_all(format!("{}\n", Value::from(name)).as_bytes()).and_then(|()| file.sync_data()).map_err(|e| format!("{JOURNAL}: {e}"))
     }
 
     /// The output is whole: its manifest names its files from now on.

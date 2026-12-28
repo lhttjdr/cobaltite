@@ -1372,11 +1372,14 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
             filter_drill_links(&links, &unit_lines_all, &shared_lines)
         }
     };
+    output.writes("links.jsonl")?;
     write_plain_lines(&out.join("links.jsonl"), &links)?;
+    output.writes("shared.jsonl")?;
     write_plain_lines(&out.join("shared.jsonl"), &shared_lines)?;
 
     // graph.ndjson (or .gz): all vertices, then all edges, streamed from the unit files.
     let graph_file = if gzip { "graph.ndjson.gz" } else { "graph.ndjson" };
+    output.writes(graph_file)?;
     let mut gw = writer_big(&out.join(graph_file), gzip, threads).map_err(|e| e.to_string())?;
     let kinds = [NODE_TYPE, EDGE_TYPE];
     let unit_paths: Vec<UnitPart> = states.iter().map(|s| UnitPart::of(out, s)).collect();
@@ -1440,6 +1443,7 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
         }
         println!("{:<8} {:<14} {:>12} {:>14} {:>8.1}", "all", "", lines, bytes, bytes as f64 / 1e6);
     }
+    output.writes("schema.sql")?;
     std::fs::write(out.join("schema.sql"), schema_sql()).map_err(|e| e.to_string())?;
 
     let mut manifest_units = Map::new();
@@ -1463,6 +1467,7 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
     if let Some(w) = &want {
         manifest["program"] = json!(w);
     }
+    output.writes("manifest.json")?;
     std::fs::write(out.join("manifest.json"), serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())? + "\n").map_err(|e| e.to_string())?;
     output.finish()
 }
@@ -1891,6 +1896,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     // upsert.jsonl (or .gz), vertices first, then edges, streamed from the unit files.
     let upsert_file = if gzip { "upsert.jsonl.gz" } else { "upsert.jsonl" };
     let upsert_path = out.join(upsert_file);
+    output.writes(upsert_file)?;
     {
         let mut w = writer_big(&upsert_path, gzip, threads).map_err(|e| e.to_string())?;
         let touched_paths: Vec<UnitPart> = touched_units.iter().map(|unit| UnitPart::of(out, &states[current[unit]])).collect();
@@ -1995,11 +2001,15 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     manifest["analyzed"] = json!(states.iter().filter(|s| s.analyzed).map(|s| s.unit.clone()).collect::<Vec<_>>());
 
     // Write the upper folder. The analyzed units' files are already there; a copied one is too.
+    output.writes("changes.json")?;
     std::fs::write(out.join("changes.json"), serde_json::to_string_pretty(&changes).map_err(|e| e.to_string())? + "\n").map_err(|e| e.to_string())?;
+    output.writes("delete.jsonl")?;
     std::fs::write(out.join("delete.jsonl"), deletes.iter().map(|d| format!("{d}\n")).collect::<String>()).map_err(|e| e.to_string())?;
     if apply_sql {
+        output.writes("apply.sql")?;
         write_apply_sql(&out.join("apply.sql"), &deletes, &upsert_path, threads)?;
     }
+    output.writes("manifest.json")?;
     std::fs::write(out.join("manifest.json"), serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())? + "\n").map_err(|e| e.to_string())?;
     output.finish()
 }
