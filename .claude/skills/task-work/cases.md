@@ -4,6 +4,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- What refuses the first program: also cobaltite test, in all three ways.
+- A rule on items: also the special registers, in each size a directive gives them.
 - A remedy in a message: write it in the most literal way for each refused form, and run it.
 - A new 'not yet' or refusal in a rewritten branch: run its programs with the binary from before; did they run right?
 - A help text or list of commands: check each name of it against the program, both ways.

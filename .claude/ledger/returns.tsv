@@ -72,3 +72,4 @@ batch	task	first review	cause of each return
 292	T0882	pass	third look: code right; one sentence of the docs corrected by the PM in the merge
 292	T0926	pass	second look passed; written_files to run once with javac
 292	T0859	pass	fourth look passed, on condition of a clean precheck
+292	T0868	return	GIVING RETURN-CODE refused at size 2; cobaltite test differs between Java and the other two ways

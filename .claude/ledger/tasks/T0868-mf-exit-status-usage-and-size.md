@@ -101,3 +101,23 @@ In order: refusing a non-COMP-5 item is supported by every edition read (type an
 For the PM to decide: GOBACK in the first program refuses only when reached, so output, files and SQL are already done. The guide says so and main does it for parts and pointers, but it now hits whole COMP items. All three ways know the first program at the start, so refusing before the run looks possible.
 Later: with `unguaranteed`, `decide` runs when lowering, so a program that is only called also gets the UCA041 warning; "no point is asked" (GIV-045, unspecified-behaviour.md) is then not true.
 Proposed line for cases.md: "A rule from a sentence that only later editions have: a row at the last release without it."
+
+## Review 2 (RETURN)
+
+T0868, second look at b3be9f827 (tip not moved, tree clean): **RETURN**. By reading only; precheck counts still missing. The four points are closed in run, compiled and Java; two other places are wrong.
+
+Must change:
+1. **`GIVING RETURN-CODE` is refused with `RTNCODE-SIZE"2"` (missed before)**, `crates/cobaltite-ir/src/statements.rs:2334-2380`. `return_code()` (`rules.rs:11`) keeps the 2-byte register as `Binary`/`WholeBinary`, so `is_comp_5` is false. From 3.0 on, STOP RUN and GOBACK in the first program give UCA041. Before 3.0 its 2 bytes also miss `status_sizes` [4]. The guide (3 languages) says `RETURN-CODE` is not affected, GIV-002 has it as `ok`, and GUID-82574520 shows `goback returning return-code`. HRLHLHPDFC06 describes this MOVE for a run without GIVING, so take the register as it is there. Test sizes 2, 4 and 8, at 2.3 and 3.0, in all three ways; GIV-002 is tested only at size 4.
+2. **`cobaltite test`: Java differs from run and compiled (difference missed before; the new check widens it)**. The interpreter (`testing.rs:50` calls `start`) and `compile::build` now refuse a whole suite that has `goback returning` a non-COMP-5 item in any test case. Java counts the suite as called (`calls.rs:263`), so `starts(0)` is false: no refusal, no warning, and the test case gets the bytes. Decide whether the runner is a caller or the system, do the same in all three, and add a row, a test for each way and a line in `mfunit.md`.
+
+Closed:
+- Point 1: level 19 is the right border by the pages; 2.3 and 3.0 are tested in all three ways.
+- Point 2: the message has UCA041 and the caller's size; default, `measured` and `unguaranteed` are tested.
+- Points 3 and 4: STOP RUN is tested compiled and in Java; the guide's programs end with 4 in all three, and its command and TOML are run.
+- Nothing runs before a refusal, and a program that is only called is no longer warned.
+- The guide says who is affected, alike in en, zh and ja, apart from the `RETURN-CODE` claim in 1.
+
+May follow separately:
+- S9(9) COMP-5 with P64 at 2.3 (the usual 64-bit case, newly accepted) is tested only in run, by output; add the exit status, compiled and Java.
+- The guide could say that a `GOBACK GIVING` which is never reached also stops the first program; exit code 3 for Java has no test.
+- For cases.md: "A rule on items: also the special registers, in each size a directive gives them", and "What refuses the first program: also `cobaltite test`, in all three ways."

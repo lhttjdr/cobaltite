@@ -54,4 +54,4 @@ Design, by reading the code on 6f3b5353c; no code written. Case table: design/ca
 - Places: interp files.rs:184-196, 494-542; native lib.rs:1618-1638, 1810-1850; record_locks.rs:107-116; KeyedFile.java:1304, CobolFile.java:830; emitter files.rs `declare_points_of_locks`, `read`, `locking_read`, undefined.rs `undefined_before` (returns early for READ).
 - Tests that change: mf_record_locks/cases.rs:622, compile.rs:761, two_runs.rs `unsettled_locks_of_another_run_keyed…`; docs: unspecified-behaviour.md, compatibility/execution.md, using/input/README.md.
 
-- pm 2026-12-29: three points left by the last review of T0859 are done here, first of all 1 (a change lost without a word): Review 4 of tasks/T0859-*.md, "May follow".
+- pm 2026-12-29: three points left by the last review of T0859 are done here, first of all 1 (a change lost without a word): Review 3 of tasks/T0859-*.md, "May follow".
