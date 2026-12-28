@@ -4,6 +4,11 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- a refusal is lifted: what else did it keep from running?
+- a directive which counts from its place on is tried between the SELECT clauses, as on its page
+- code which takes every option with a value as one kind (label, file, item) is tried with RESP and RESP2
+- an analysis which relies on the resolver or the options is tried with each form check refuses: the graph still exports it and needs unknown
+- a table of names taken from one manual: a name which no row has (older synonyms) must not count as impossible
 - a check moved from the statement to the description is tried unused in each section (WORKING-STORAGE, LINKAGE, FILE, contained program) with the old binary
 - a refused row whose program is the example of its page is a defect: compare it with the page's result; the cited page has the directive as its title, and the title of the case the value of its $SET
 - words of an EXEC statement are taken from its text without comment lines (text_of), never from all_text
@@ -52,6 +57,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- a status given before the file is opened (name not mapped, locked, already open): does the USE for the mode of that OPEN run?
+- a USE procedure, by name and by mode: also for the files of SORT and MERGE (USING, GIVING), whose page says that it runs
 - an EXTERNAL file is shared by programs of two dialects: both orders
 - Text or records which wait in a buffer at an abnormal end: row and message.
 - A file opened by a directive goes through every check and refusal that counts the files of the program (EXTERNAL, RM, CLOSE at EXIT PROGRAM).
@@ -93,6 +100,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- a point is retired: its long name in a setting gets the same message as its code
 - A page that speaks against the chosen result stays cited, with the reason why it does not decide.
 - Who is affected: try the changed rule on group records and on several record descriptions before you write that nothing changes.
 - A changed rule: run the old binary on each dialect and record kind, and list old and new results in the guide.

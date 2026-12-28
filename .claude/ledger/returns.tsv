@@ -102,3 +102,7 @@ batch	task	first review	cause of each return
 293	T0975	return	U+3000 at line ends refused as own defect; WHENEVER action read with sequence numbers and comments; shared analysis changed with lint tests only
 293	T0976	return	U+3000 at line ends refused as own defect; WHENEVER action read with sequence numbers and comments; shared analysis changed with lint tests only
 293	T0927	pass	third round, by the pm
+293	T0959	return	a condition no row has loses its path; untyped pointer of DATA AT; refused FDCLEAR silent in the graph; RESP taken for a label
+293	T0977	return	see T0959, points 2, 3, 6, 7
+293	T0978	return	see T0959, points 2, 3, 6, 7
+294	T0921	return	USE not run for USING and GIVING of SORT, now reached; USE for a mode not run when the name gives the status

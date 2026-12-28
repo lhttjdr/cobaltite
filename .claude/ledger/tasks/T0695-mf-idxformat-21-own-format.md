@@ -3,8 +3,8 @@ id: T0695
 title: Micro Focus - indexed files of IDXFORMAT"21" in our own format, with a warning (split d)
 short: IDXFORMAT"21"
 state: running
-worktree: ../koopa-rs-t0794-relative-key-doubt
-branch: t0794-relative-key-doubt
+worktree: ../koopa-rs-t0695-idxformat-21
+branch: t0695-idxformat-21
 priority: high
 owner: runtime-engineer
 size: S
@@ -21,6 +21,8 @@ As IDXFORMAT 0 and 8 do now. The warning says that files of a real RM/COBOL or V
 Evidence: tasks/T0687-rm-file-formats-research.md, Result. Tests name the page IDs; docs in three languages.
 
 ## Time
+
+- 2026-12-29 06:49 → (open) runtime-engineer
 
 ## Log
 
