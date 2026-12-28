@@ -1,7 +1,9 @@
 ---
 id: T0864
 title: Oracle tests - a database (PDB) per test suite, then one shared Oracle service
-state: planned
+state: running
+worktree: ../koopa-rs-t0864-oracle-per-suite
+branch: t0864-oracle-per-suite
 priority: high
 owner: procobol-engineer
 size: M

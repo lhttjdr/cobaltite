@@ -7,9 +7,9 @@ size: S
 estimate_h: 1
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0570-plsql-bind-sizes
+branch: t0570-plsql-bind-sizes
 depends: T0551 T0571
 claims: crates/cobaltite-description/src/sql/interpreted.rs (text_bind)
 ---

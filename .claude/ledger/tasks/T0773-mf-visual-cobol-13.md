@@ -1,7 +1,7 @@
 ---
 id: T0773
 title: Micro Focus - Visual COBOL and Enterprise Developer 13.0: fetch the documentation, compare with 12.0, plan the level
-state: planned
+state: running
 priority: high
 owner: manual-researcher
 size: M
