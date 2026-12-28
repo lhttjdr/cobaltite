@@ -729,6 +729,37 @@ fn has_mark(path: &Path, of: &str, tries: usize) -> bool {
     place.exists() && !is_own() && !run_lock::is_free(&place, tries).unwrap_or(true)
 }
 
+/// A file which this run has without an OPEN of COBOL, as the DAM files and TAM tables of OpenTP1: together with other runs as long as all of them
+/// only read it, else alone. It has the lock and the marks of a file for INPUT which shares only with readers, or of one which shares with nobody, so that
+/// it is kept from an OPEN in another run too.
+#[derive(Debug)]
+pub struct Apart {
+    lock: RunLock,
+    _mark: Option<RunLock>,
+}
+
+impl Apart {
+    /// `None`: another run has the file. `Err`: no lock can be had beside it.
+    pub fn take(path: &Path, updates: bool) -> std::io::Result<Option<Apart>> {
+        let place = run_lock::beside(path, LOCK);
+        if updates {
+            return Ok(run_lock::wait(&place, run_lock::TRIES)?.map(|lock| Apart { lock, _mark: None }));
+        }
+        let run_lock::Taken::Lock(lock) = run_lock::take(&place, false, run_lock::TRIES)? else { return Ok(None) };
+        Ok(marked(path, READS, false, &[WRITES, FOR_READERS]).ok().map(|mark| Apart { lock, _mark: mark }))
+    }
+
+    /// Whether this run has the file alone now, before its first update.
+    pub fn for_updates(&self) -> std::io::Result<bool> {
+        self.lock.wait_to_strengthen(run_lock::TRIES)
+    }
+
+    /// Whether it still has the lock, see [`RunLock::strengthen`].
+    pub fn is_held(&self) -> bool {
+        self.lock.is_held()
+    }
+}
+
 fn refused_beside_a_run(name: &str, path: &Path, mode: OpenMode) -> String {
     format!("not supported: OPEN {} of the file {name} ({}), which another run has open", shown(mode), path.display())
 }

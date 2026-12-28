@@ -2225,6 +2225,364 @@ fn a_commit_changes_all_files_or_none_pcbl0144_prog0143_prog0155() {
     }
 }
 
+// -- two runs on the same DAM files and TAM tables -----------------------------
+
+/// A run which waits in its ACCEPT, as long as this is there.
+struct Waiting(std::process::Child, std::io::BufReader<std::process::ChildStdout>);
+
+impl Waiting {
+    /// Until it displays WAITS. Gives what it displayed before that.
+    fn waits(&mut self) -> String {
+        use std::io::BufRead;
+        let mut all = String::new();
+        loop {
+            let mut line = String::new();
+            if self.1.read_line(&mut line).unwrap() == 0 {
+                let mut errors = String::new();
+                std::io::Read::read_to_string(self.0.stderr.as_mut().unwrap(), &mut errors).unwrap();
+                panic!("it ended before its ACCEPT: {all}\n{errors}");
+            }
+            if line.trim_end() == "WAITS" {
+                return all;
+            }
+            all += &line.replace("\r\n", "\n");
+        }
+    }
+
+    fn go_on(&mut self) {
+        use std::io::Write;
+        self.0.stdin.as_mut().unwrap().write_all(b"go\n").unwrap();
+    }
+
+    /// Lets it go on to its end: the exit status, what it displays then, and its messages.
+    fn end(mut self) -> (i32, String, String) {
+        use std::io::Read;
+        self.go_on();
+        let (mut out, mut errors) = (String::new(), String::new());
+        self.1.read_to_string(&mut out).unwrap();
+        self.0.stderr.take().unwrap().read_to_string(&mut errors).unwrap();
+        (self.0.wait().unwrap().code().unwrap_or(-1), out.replace("\r\n", "\n"), of_the_run(&errors))
+    }
+}
+
+impl Drop for Waiting {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+/// The messages but the one of every run here, that rules are only assumed.
+fn of_the_run(messages: &str) -> String {
+    messages.lines().filter(|l| !l.starts_with("What the program does may depend on rules which are only assumed")).filter(|l| !l.is_empty()).map(|l| format!("{l}\n")).collect()
+}
+
+const WAIT: &str = "    DISPLAY 'WAITS'\n    ACCEPT WS-NAME\n";
+
+impl Place {
+    /// Starts a run of `procedure`, up to its first [`WAIT`], with what it displayed.
+    fn waiting(&self, procedure: &str) -> (Waiting, String) {
+        self.write("first.toml", &files().replacen("format = 1\n", "format = 1\naccept = \"standard-input\"\n", 1));
+        self.write("first.cbl", &program(procedure));
+        let arguments: Vec<&str> = RUN[..5].iter().copied().chain(["first.toml", "first.cbl"]).collect();
+        let mut child = self.command(&arguments).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+        let out = std::io::BufReader::new(child.stdout.take().unwrap());
+        let mut run = Waiting(child, out);
+        let shown = run.waits();
+        (run, shown)
+    }
+
+    /// The files beside the data which keep other runs from it.
+    fn locks(&self) -> Vec<String> {
+        let names = std::fs::read_dir(&self.0).unwrap().map(|f| f.unwrap().file_name().into_string().unwrap());
+        names.filter(|n| n.contains(".cobaltite-")).collect()
+    }
+}
+
+fn begun() -> String {
+    rpc1("OPEN", "OPEN") + &trn("BEGIN", "BEGIN")
+}
+
+const BEGUN: &str = "OPEN 00000\nBEGIN 00000\n";
+
+/// What the second run says at the call `code` of `name`, and that it did nothing of it.
+fn refused_beside(p: &Place, before: &str, shown: &str, call: &str, what: &str, case: &str) {
+    let (code, out, messages) = p.run(&files(), &(begun() + before + call));
+    let is_told = messages.contains(what) && messages.contains(", which another run has: separate runs can have it together only as long as all of them read it") && messages.contains("nothing of the call was executed");
+    assert!(code != 0 && out == format!("{BEGUN}{shown}") && is_told, "{case}: {code} {out}\n{messages}");
+}
+
+/// Two runs which only read have a DAM file and a TAM table together. An update of one of them beside the other one is refused at its call, and
+/// a use of another file is not. PCBL0043 (READ), PCBL0048 (WRIT), PCBL0042 (OPEN 'F'), PCBL0134, PCBL0137 and PCBL0133 of the calls; two systems with
+/// one file are in no page.
+#[test]
+fn a_run_beside_one_which_reads_dam_and_tam_files_pcbl0042_pcbl0043_pcbl0048_pcbl0133_pcbl0134_pcbl0137() {
+    let p = Place::new("runs-read").with_files();
+    let open = dam("OPEN", "BN", &[], "DAM OPEN");
+    let reads = [open.clone(), look(1, 0, "READ"), get("FCHR", "", "K001", "TAM")].concat();
+    let read = "DAM OPEN 00000\nREAD 00000\n  11\nTAM 00000 [K001AAAAAA]\n";
+    let (first, shown) = p.waiting(&(begun() + &reads + WAIT));
+    assert_eq!(shown, format!("{BEGUN}{read}"));
+    let (code, out, messages) = p.run(&files(), &(begun() + &reads));
+    assert_eq!((code, out, of_the_run(&messages)), (0, format!("{BEGUN}{read}"), String::new()));
+
+    let opened = "DAM OPEN 00000\n";
+    for (before, shown, call, what) in [
+        (open.as_str(), opened, dam("READ", "M", &[(2, 0)], "READ"), "CALL 'CBLDCDAM' with the request code 'READ' (PCBL0043) uses the DAM file ACCOUNT ("),
+        (&open, opened, dam("WRIT", "", &[(2, 0)], "WRIT"), "'WRIT' (PCBL0048) uses the DAM file ACCOUNT ("),
+        ("", "", dam("OPEN", "F", &[], "OPEN"), "'OPEN' (PCBL0042) uses the DAM file ACCOUNT ("),
+        ("", "", get("FCHU", "", "K001", "TAM"), "CALL 'CBLDCTAM' with the request code 'FCHU' (PCBL0134) uses the TAM table HASHED ("),
+        ("", "", put("MFY", "K003XXXXXX", "TAM"), "'MFY' (PCBL0137) uses the TAM table HASHED ("),
+        ("", "", get("ERS", "", "K003", "TAM"), "'ERS' (PCBL0133) uses the TAM table HASHED ("),
+    ] {
+        refused_beside(&p, before, shown, &call, what, &call);
+    }
+
+    let others = [named("TAM-NAME", "ONE"), put("STR", "K009ZZZZZZ", "ADD"), named("DAM-NAME", "WORK"), dam("STRT", "", &[], "STRT"), dam("OPEN", "BN", &[], "OPEN"), fill('x'), dam("WRIT", "", &[(0, 0)], "WRIT")];
+    let (code, out, messages) = p.run(&files(), &(begun() + &others.concat()));
+    assert_eq!((code, out), (0, format!("{BEGUN}ADD 00000 [K009ZZZZZZ]\nSTRT 00000\nOPEN 00000\nWRIT 00000\n")), "{messages}");
+    assert_eq!((p.read("ONE.tam").as_str(), p.blocks("WORK.dam").as_str()), ("K001AAAAAAK009ZZZZZZ", "xbcd"));
+
+    assert_eq!(first.end(), (0, String::new(), String::new()));
+    assert_eq!((p.blocks("ACCOUNT.dam").as_str(), p.read("HASHED.tam").as_str()), ("0123456789", "K001AAAAAAK003CCCCCCK005EEEEEE"));
+    assert_eq!(p.locks(), [""; 0]);
+}
+
+/// Beside a run which updated a file, any use of it is refused, before the commit (PCBL0140) and after it, until that run ends, also after a
+/// rollback (PCBL0145), and of a DAM file which is not recoverable (PROG0147). Then the next run has both changes in the files.
+#[test]
+fn a_run_beside_one_which_updates_dam_and_tam_files_pcbl0043_pcbl0048_pcbl0134_pcbl0137_pcbl0140_pcbl0145_prog0147() {
+    let open = dam("OPEN", "BN", &[], "DAM OPEN");
+    let work = named("DAM-NAME", "WORK") + &dam("STRT", "", &[], "STRT") + &open;
+    let updates = [open.clone(), fill('x'), dam("WRIT", "", &[(0, 0)], "WRIT"), put("MFY", "K001XXXXXX", "TAM"), work.clone(), dam("WRIT", "", &[(0, 0)], "WRIT")].concat();
+    for (end, rolls) in [("C-COMMIT", false), ("C-ROLL", true)] {
+        let p = Place::new(&format!("runs-update-{end}")).with_files();
+        let (mut first, shown) = p.waiting(&[&begun(), updates.as_str(), WAIT, &trn(end, end), WAIT].concat());
+        assert_eq!(shown, format!("{BEGUN}DAM OPEN 00000\nWRIT 00000\nTAM 00000 [K001XXXXXX]\nSTRT 00000\nDAM OPEN 00000\nWRIT 00000\n"));
+        let is_refused = |when: &str| {
+            refused_beside(&p, &open, "DAM OPEN 00000\n", &look(5, 0, "READ"), "the DAM file ACCOUNT (", when);
+            refused_beside(&p, &open, "DAM OPEN 00000\n", &dam("READ", "M", &[(5, 0)], "READ"), "the DAM file ACCOUNT (", when);
+            refused_beside(&p, "", "", &get("FCHR", "", "K003", "TAM"), "the TAM table HASHED (", when);
+            refused_beside(&p, "", "", &put("MFY", "K003YYYYYY", "TAM"), "the TAM table HASHED (", when);
+            refused_beside(&p, &work, "STRT 00000\nDAM OPEN 00000\n", &look(3, 0, "READ"), "the DAM file WORK (", when);
+        };
+        is_refused("before the end of the transaction");
+        first.go_on();
+        assert_eq!(first.waits(), format!("{end} 00000\n"));
+        is_refused("after it");
+        assert_eq!(first.end(), (0, String::new(), String::new()));
+        let second = [open.clone(), fill('y'), dam("WRIT", "", &[(1, 0)], "WRIT"), get("FCHR", "", "K001", "TAM"), put("MFY", "K003YYYYYY", "TAM")].concat();
+        let (code, out, messages) = p.run(&files(), &(begun() + &second));
+        let (block, record) = if rolls { ("0", "K001AAAAAA") } else { ("x", "K001XXXXXX") };
+        assert_eq!((code, out), (0, format!("{BEGUN}DAM OPEN 00000\nWRIT 00000\nTAM 00000 [{record}]\nTAM 00000 [K003YYYYYY]\n")), "{messages}");
+        assert_eq!((p.blocks("ACCOUNT.dam"), p.blocks("WORK.dam").as_str()), (format!("{block}y23456789"), "xbcd"));
+        assert_eq!(p.read("HASHED.tam"), format!("{record}K003YYYYYYK005EEEEEE"));
+        assert_eq!(p.locks(), [""; 0]);
+    }
+}
+
+/// A run which fails or is killed in a transaction leaves the files as they were (PROG0060), and keeps nobody from them.
+#[test]
+fn a_run_after_one_which_failed_or_was_killed_prog0060() {
+    for is_killed in [false, true] {
+        let p = Place::new(&format!("runs-gone-{is_killed}")).with_files();
+        let updates = [begun(), dam("OPEN", "BN", &[], "DAM OPEN"), fill('x'), dam("WRIT", "", &[(0, 0)], "WRIT"), put("MFY", "K001XXXXXX", "TAM"), WAIT.into(), rpc1("POLLANYR", "POLLANYR")].concat();
+        let (first, _) = p.waiting(&updates);
+        if is_killed {
+            drop(first);
+        } else {
+            let (code, _, messages) = first.end();
+            assert!(code != 0 && messages.contains("POLLANYR"), "{code} {messages}");
+        }
+        assert_eq!((p.blocks("ACCOUNT.dam").as_str(), p.read("HASHED.tam").as_str()), ("0123456789", "K001AAAAAAK003CCCCCCK005EEEEEE"));
+        let second = [dam("OPEN", "BN", &[], "DAM OPEN"), fill('y'), dam("WRIT", "", &[(1, 0)], "WRIT"), get("ERS", "", "K003", "TAM")].concat();
+        let (code, _, messages) = p.run(&files(), &(begun() + &second));
+        assert_eq!((code, of_the_run(&messages)), (0, String::new()));
+        assert_eq!((p.blocks("ACCOUNT.dam").as_str(), p.read("HASHED.tam").as_str()), ("0y23456789", "K001AAAAAAK005EEEEEE"));
+        assert_eq!(p.locks(), [""; 0]);
+    }
+}
+
+/// A run which started before another one changed a table, and uses it only after that one has ended, finds what is in the file then
+/// (PCBL0134), so that its commit keeps both changes (PCBL0137, PCBL0133).
+#[test]
+fn a_table_is_read_again_at_its_first_use_pcbl0133_pcbl0134_pcbl0137() {
+    let p = Place::new("runs-before").with_files();
+    let after = [get("FCHR", "", "K001", "TAM"), get("FCHR", "", "K003", "TAM"), put("STR", "K007GGGGGG", "ADD")].concat();
+    let (first, _) = p.waiting(&(begun() + WAIT + &after));
+    let (code, _, messages) = p.run(&files(), &[begun(), put("MFY", "K001XXXXXX", "TAM"), get("ERS", "", "K003", "TAM")].concat());
+    assert_eq!(code, 0, "{messages}");
+    assert_eq!(first.end(), (0, "TAM 00000 [K001XXXXXX]\nTAM 01731 [          ]\nADD 00000 [K007GGGGGG]\n".into(), String::new()));
+    assert_eq!(p.read("HASHED.tam"), "K001XXXXXXK005EEEEEEK007GGGGGG");
+}
+
+/// Two runs read one record, and then both want to update it: the first which tries is refused, as the other one has the table too. Once it has
+/// ended the other one can, and nothing is lost (PCBL0134, PCBL0137).
+#[test]
+fn of_two_runs_which_read_and_then_update_one_is_refused_pcbl0134_pcbl0137() {
+    let p = Place::new("runs-both").with_files();
+    let procedure = |record: &str| [begun(), get("FCHR", "", "K001", "TAM"), WAIT.into(), put("MFY", record, "UPDATE")].concat();
+    let (first, _) = p.waiting(&procedure("K001XXXXXX"));
+    let (second, _) = p.waiting(&procedure("K001YYYYYY"));
+    let (code, out, messages) = first.end();
+    assert!(code != 0 && out.is_empty() && messages.contains("the TAM table HASHED (") && messages.contains("which another run has"), "{code} {out}\n{messages}");
+    assert_eq!(second.end(), (0, "UPDATE 00000 [K001YYYYYY]\n".into(), String::new()));
+    assert_eq!(p.read("HASHED.tam"), "K001YYYYYYK003CCCCCCK005EEEEEE");
+}
+
+/// The lock is that of the files of COBOL: an OPEN I-O of the table in another run has the status 9/065 (HRLHLHPDFA07), and beside that OPEN the
+/// table cannot be used, also where the file shares its records with other runs (LOCK MODE IS AUTOMATIC, HRLHLHPDF209).
+#[test]
+fn a_cobol_file_of_another_run_on_a_table_hrlhlhpdfa07_hrlhlhpdf209_pcbl0134() {
+    let source = |mode: &str, open: &str, then: &str| {
+        fixed(&format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. PLAIN.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO 'HASHED.tam'\n    ORGANIZATION SEQUENTIAL {mode}\n    FILE STATUS S.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(10).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 A PIC X.\n\
+             PROCEDURE DIVISION.\n    OPEN {open} F\n    IF S = X'3941' DISPLAY '9/065' ELSE DISPLAY S END-IF\n{then}    STOP RUN.\n"
+        ))
+    };
+    let p = Place::new("runs-cobol").with_files();
+    let plain = |name: &str| p.command(&["run", "--dialect", "MF", name]);
+    let (first, _) = p.waiting(&(begun() + &get("FCHR", "", "K001", "TAM") + WAIT));
+    // OPEN INPUT goes with a run which reads, and not with one which updates.
+    let is = |open: &str, status: &str| {
+        p.write("plain.cbl", &source("", open, ""));
+        let (code, out, messages) = shown(plain("plain.cbl").output().unwrap());
+        assert_eq!((code, out.trim_end()), (0, status), "{open}: {messages}");
+    };
+    is("I-O", "9/065");
+    is("INPUT", "00");
+    assert_eq!(first.end().0, 0);
+    let (first, _) = p.waiting(&(begun() + &put("MFY", "K001XXXXXX", "TAM") + WAIT));
+    is("INPUT", "9/065");
+    assert_eq!(first.end().0, 0);
+    for mode in ["", "LOCK MODE IS AUTOMATIC"] {
+        p.write("plain.cbl", &source(mode, "I-O", "    DISPLAY 'WAITS'\n    ACCEPT A\n    CLOSE F\n"));
+        let mut child = plain("plain.cbl").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+        let out = std::io::BufReader::new(child.stdout.take().unwrap());
+        let mut first = Waiting(child, out);
+        assert_eq!(first.waits(), "00\n", "{mode}");
+        refused_beside(&p, "", "", &get("FCHR", "", "K001", "TAM"), "the TAM table HASHED (", mode);
+        assert_eq!(first.end().0, 0, "{mode}");
+    }
+}
+
+/// A run which is refused in the middle of a transaction: what it changed before in another file is as before (PROG0060), and only blocks of a DAM file which
+/// is not recoverable stay (PROG0147). Two runs which take two files in opposite orders do not wait for each other: one is refused, and the other goes on.
+#[test]
+fn a_run_refused_in_a_transaction_prog0060_prog0147_pcbl0048_pcbl0137() {
+    let p = Place::new("runs-middle").with_files();
+    let block = [dam("OPEN", "BN", &[], "DAM OPEN"), fill('x'), dam("WRIT", "", &[(0, 0)], "WRIT")].concat();
+    let work = [named("DAM-NAME", "WORK"), dam("STRT", "", &[], "STRT"), block.clone(), named("DAM-NAME", "ACCOUNT")].concat();
+    let record = |r: &str| put("MFY", r, "TAM");
+    let (first, _) = p.waiting(&(begun() + &work + &block + WAIT + &record("K001XXXXXX")));
+    let (second, _) = p.waiting(&(begun() + &record("K001YYYYYY") + WAIT + &block));
+    let (code, out, messages) = first.end();
+    assert!(code != 0 && out.is_empty() && messages.contains("the TAM table HASHED (") && messages.contains("which another run has"), "{code} {out}\n{messages}");
+    assert_eq!((p.blocks("ACCOUNT.dam").as_str(), p.blocks("WORK.dam").as_str()), ("0123456789", "xbcd"));
+    assert_eq!(second.end(), (0, "DAM OPEN 00000\nWRIT 00000\n".into(), String::new()));
+    assert_eq!((p.blocks("ACCOUNT.dam").as_str(), p.read("HASHED.tam").as_str()), ("x123456789", "K001YYYYYYK003CCCCCCK005EEEEEE"));
+}
+
+/// A run which starts while another one writes its commit can find a part of a record in the table: it is not refused then, and reads the table at its first
+/// use (PCBL0134). The test writes that part itself, as the moment cannot be hit. Without another run such a table is refused at the start (OPER0586), and
+/// what a run killed in its commit can leave beside it, an empty lock file and `.new`, is in nobody's way.
+#[test]
+fn a_run_starts_while_another_one_commits_pcbl0134_oper0586() {
+    let p = Place::new("runs-commit").with_files();
+    let whole = p.read("HASHED.tam");
+    let (first, _) = p.waiting(&(begun() + &put("MFY", "K001XXXXXX", "TAM") + WAIT));
+    p.write("HASHED.tam", &whole[..14]);
+    let (second, _) = p.waiting(&(begun() + WAIT + &get("FCHR", "", "K001", "TAM")));
+    p.write("HASHED.tam", &whole);
+    assert_eq!(first.end(), (0, String::new(), String::new()));
+    assert_eq!(second.end(), (0, "TAM 00000 [K001XXXXXX]\n".into(), String::new()));
+    p.write("HASHED.tam", &whole[..14]);
+    let (code, out, messages) = p.run(&files(), &begun());
+    assert!(code != 0 && out.is_empty() && messages.contains("HASHED.tam has 14 bytes") && messages.contains("nothing was executed"), "{code} {out}\n{messages}");
+    p.write("HASHED.tam", &whole);
+    p.write("HASHED.tam.cobaltite-lock", "");
+    p.write("HASHED.tam.999999.new", "K0");
+    let (code, _, messages) = p.run(&files(), &(begun() + &get("ERS", "", "K001", "TAM")));
+    assert_eq!((code, of_the_run(&messages).as_str(), p.read("HASHED.tam").as_str()), (0, "", "K003CCCCCCK005EEEEEE"));
+}
+
+/// The transaction which is still open at the normal end is committed (PROG0060) before other runs can have the files: one which comes then is
+/// refused or finds the new record, and never has the old one.
+#[test]
+fn the_commit_at_the_end_comes_before_other_runs_prog0060() {
+    for _ in 0..5 {
+        let p = Place::new("runs-end").with_files();
+        let (mut first, _) = p.waiting(&(begun() + &put("MFY", "K001XXXXXX", "TAM") + WAIT));
+        first.go_on();
+        let (code, out, messages) = p.run(&files(), &(begun() + &get("FCHR", "", "K001", "TAM")));
+        let found = code == 0 && out == format!("{BEGUN}TAM 00000 [K001XXXXXX]\n");
+        assert!(found || out == BEGUN && messages.contains("which another run has"), "{code} {out}\n{messages}");
+        assert!(first.0.wait().unwrap().success());
+    }
+}
+
+/// Calls which use no data of a DAM file go on beside a run which updates it: OPEN with locks of blocks (PCBL0042), STAT (PCBL0046), CLOS (PCBL0039), STRT and
+/// END (PCBL0047, PCBL0040). One file of the host is one also under another logical name, by a link, or as a DAM file and a TAM table.
+#[test]
+fn one_file_by_other_names_in_two_runs_pcbl0039_pcbl0040_pcbl0042_pcbl0046_pcbl0047() {
+    let p = Place::new("runs-names").with_files();
+    let opens = |name: &str| named("DAM-NAME", name) + &dam("OPEN", "BN", &[], "DAM OPEN");
+    let writes = fill('x') + &dam("WRIT", "", &[(0, 0)], "WRIT");
+    let updates = [begun(), opens("ACCOUNT"), writes.clone(), put("MFY", "K001XXXXXX", "TAM"), dam("STRT", "", &[], "STRT"), opens("WORK"), writes, WAIT.into()].concat();
+    let (first, _) = p.waiting(&updates);
+    let state = "    MOVE 'STAT' TO DAM-CODE\n    MOVE SPACES TO DAM-KINDS DAM-STATE DAM-PHYS\n    MOVE 0 TO DAM-D\n    CALL 'CBLDCDAM' USING DAM-AREA DAM-REQ DAM-PHYS\n    DISPLAY 'STAT ' DAM-STATUS\n";
+    let calls = [begun(), opens("ACCOUNT"), dam("CLOS", "", &[], "CLOS"), state.into(), dam("STRT", "", &[], "STRT"), opens("WORK"), dam("CLOS", "", &[], "CLOS"), dam("END", "", &[], "END")].concat();
+    let (code, out, messages) = p.run(&files(), &calls);
+    assert_eq!((code, out), (0, format!("{BEGUN}DAM OPEN 00000\nCLOS 00000\nSTAT 00000\nSTRT 00000\nDAM OPEN 00000\nCLOS 00000\nEND 00000\n")), "{messages}");
+
+    let is_refused = |description: String, call: String, what: &str| {
+        let (code, out, messages) = p.run(&description, &(begun() + &call));
+        assert!(code != 0 && out.starts_with(BEGUN) && messages.contains(what) && messages.contains("which another run has"), "{what}: {code} {out}\n{messages}");
+    };
+    let read = |name: &str| opens(name) + &look(1, 0, "READ");
+    is_refused(files().replace("name = \"ACCOUNT\"", "name = \"OTHER\""), read("OTHER"), "the DAM file OTHER (");
+    let as_table = "format = 1\n[opentp1]\natomic-update = true\n[[opentp1.tam]]\nname = \"HASHED\"\nfile = \"ACCOUNT.dam\"\nrecord-length = 504\nkey-length = 4\nkey-offset = 0\nrecords = 10\nindex = \"hash\"\n";
+    let get = get("FCHR", "", "1111", "TAM").replace("USING TAM-AREA TAM-REQ TAM-KEY\n        TAM-REC", "USING TAM-AREA TAM-REQ TAM-KEY\n        DAM-DATA");
+    is_refused(as_table.into(), "    MOVE 504 TO TAM-D\n".to_string() + &get, "the TAM table HASHED (");
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink("ACCOUNT.dam", p.0.join("LINK.dam")).unwrap();
+        is_refused(files().replace("ACCOUNT.dam", "LINK.dam"), read("ACCOUNT"), "LINK.dam), which another run has");
+    }
+    assert_eq!(first.end().0, 0);
+}
+
+/// In a folder where no lock can be made a run reads as ever, and an update is told once for each file: other runs are not kept from it.
+#[cfg(unix)]
+#[test]
+fn without_a_lock_the_run_goes_on_and_an_update_is_told_pcbl0043_pcbl0044() {
+    use std::os::unix::fs::PermissionsExt;
+    let p = Place::new("runs-no-lock").with_files();
+    let open = dam("OPEN", "BN", &[], "DAM OPEN");
+    p.write("in.toml", &files());
+    let allow = |mode: u32| std::fs::set_permissions(&p.0, std::fs::Permissions::from_mode(mode)).unwrap();
+    p.write("reads.cbl", &program(&(begun() + &open + &look(1, 0, "READ") + &get("FCHR", "", "K001", "TAM"))));
+    p.write("writes.cbl", &program(&[begun(), open, look(1, 0, "READ"), dam("READ", "M", &[(1, 0)], "READ"), fill('x'), dam("REWT", "U", &[(1, 0)], "REWT")].concat()));
+    allow(0o555);
+    if std::fs::write(p.0.join("x"), "").is_ok() {
+        allow(0o755);
+        eprintln!("Skipped: this user can write into a folder which is read-only");
+        return;
+    }
+    let run = |name: &str| {
+        let (code, out, messages) = shown(p.command(&[&RUN[..6], &[name]].concat()).output().unwrap());
+        (code, out, of_the_run(&messages))
+    };
+    let (reads, writes) = (run("reads.cbl"), run("writes.cbl"));
+    allow(0o755);
+    assert_eq!(reads, (0, format!("{BEGUN}DAM OPEN 00000\nREAD 00000\n  11\nTAM 00000 [K001AAAAAA]\n"), String::new()));
+    let (code, _, messages) = writes;
+    let told = "warning: other runs are not kept from the DAM file ACCOUNT (";
+    assert!(code == 0 && messages.matches(told).count() == 1 && messages.lines().count() == 1, "{code} {messages}");
+    assert_eq!(p.blocks("ACCOUNT.dam"), "0x23456789");
+}
+
 /// Service requests with `ends`: what the client does with the transaction of which the service program is a branch decides what the
 /// files have after it (PCBL0129, PCBL0030, PROG0062 of 3000-3-D51-A0); one which its branch rolled back is never committed.
 #[test]
