@@ -5860,7 +5860,7 @@ fn a_longer_value_read_back_in_a_block_6_1_3_2() {
     fs::write(&source, t0535_program("T0659", &hosts, &statements)).unwrap();
     let options = ["--precompiler-option", "PICX=VARCHAR2", "--precompiler-option", "VARCHAR=YES"].map(String::from);
     let program = work.join("t0659");
-    let compiled = cobaltite().args(["compile", "--dialect", "ibm", "--sql", "oracle"]).args(&options).arg(&source).arg("-o").arg(&program).output().unwrap();
+    let compiled = cobaltite().args(["compile", "--dialect", "ibm", "--sql", "oracle"]).args(native::options().unwrap_or_else(|why| panic!("{why}"))).args(&options).arg(&source).arg("-o").arg(&program).output().unwrap();
     assert!(compiled.status.success(), "{}", shown(&compiled));
     let mut wrong = Vec::new();
     for (at, connect) in &databases {
@@ -5916,7 +5916,7 @@ fn a_text_at_the_most_of_a_varchar2_of_plsql_guid_2a4c92cd() {
         let source = work.join(format!("{name}.cbl"));
         fs::write(&source, t0535_program("T0570", &hosts, &statements)).unwrap();
         let program = work.join(name);
-        let compiled = cobaltite().args(["compile", "--dialect", "ibm", "--sql", "oracle"]).args(&options).arg(&source).arg("-o").arg(&program).output().unwrap();
+        let compiled = cobaltite().args(["compile", "--dialect", "ibm", "--sql", "oracle"]).args(native::options().unwrap_or_else(|why| panic!("{why}"))).args(&options).arg(&source).arg("-o").arg(&program).output().unwrap();
         assert!(compiled.status.success(), "{}", shown(&compiled));
         for plsql in ["database", "interpreter"] {
             let database = work.join(format!("{name}-{plsql}.toml"));
