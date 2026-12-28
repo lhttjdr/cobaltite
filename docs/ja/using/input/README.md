@@ -1001,6 +1001,7 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
 | `as its RELATIVE KEY has another number` | `READ NEXT` の後、相対ファイルの `RELATIVE KEY` がロックされたレコードの番号になるかを述べたマニュアルはありません。その後でプログラムがこの項目を使わないなら、`--unspecified UFI037=unguaranteed` を付けてください。項目は元のままです。または、順に読むだけのファイルから `RELATIVE KEY` を外してください |
 | `with locks for each record, which are not done here` | この場合のレコードのロックはありません。編成の違う 2 つのファイル、Server Express 5.0 かレベル 13 より前の版、`USING` のある `SORT`、1 つのファイルの 2 つのハード リンク、最初のファイルが開いている間に別のプログラムが変更した索引ファイルです。2 つ目の `OPEN` の前に最初のファイルを閉じてください |
 | `the two do not describe its records in the same way` | 2 つの順ファイルです。`ORGANIZATION`、`RECORDING MODE`、レコードの長さを同じにしてください |
+| `they are gone, as something else removed the file` | プログラムが相対ファイルまたは索引ファイルを開いている間に `<name>.cobaltite-records` が削除されました。データファイルにまだ入っていない変更はその中にあります。プログラムの実行中は `<name>.cobaltite-…` のファイルを削除も移動もしないでください。変更が足りない場合はデータファイルを復元します |
 | `the system does not tell whether these are two names, hard links, of one file` | Windows で、一部のネットワーク ドライブのようにファイルのインデックスがないドライブの場合です。2 つのファイルが同時に開いていて、一方を変更できます。一方のファイルをローカル ドライブにコピーし、そのコピーでプログラムを実行してください |
 
 ## ディスクがいっぱいのとき（Micro Focus）

@@ -1001,6 +1001,7 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
 | `as its RELATIVE KEY has another number` | 没有手册说明在 `READ NEXT` 之后，相对文件的 `RELATIVE KEY` 是否为已锁定记录的编号。如果程序此后不使用该数据项，请加上 `--unspecified UFI037=unguaranteed`：它保持原值。或者对只按顺序读取的文件去掉 `RELATIVE KEY` |
 | `with locks for each record, which are not done here` | 这种情况下没有记录锁：组织不同的两个文件、Server Express 5.0 或级别 13 之前的版本、带 `USING` 的 `SORT`、同一文件的两个硬链接，或在第一个文件打开期间被另一个程序改动的索引文件。请在第二个 `OPEN` 之前关闭第一个文件 |
 | `the two do not describe its records in the same way` | 两个顺序文件：让两者的 `ORGANIZATION`、`RECORDING MODE` 和记录长度相同 |
+| `they are gone, as something else removed the file` | 程序还打开着相对文件或索引文件时，`<name>.cobaltite-records` 被删除了：尚未写入数据文件的修改就在其中。程序运行期间不要删除或移动 `<name>.cobaltite-…` 这些文件；如果缺少修改，请恢复数据文件 |
 | `the system does not tell whether these are two names, hard links, of one file` | 出现在 Windows 上文件没有索引的驱动器，例如某些网络驱动器：两个文件同时打开，并且其中一个可以被修改。请把其中一个文件复制到本地驱动器，让程序使用这个副本 |
 
 ## 磁盘已满（Micro Focus）

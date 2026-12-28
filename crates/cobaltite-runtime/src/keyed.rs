@@ -328,6 +328,17 @@ impl Ledger {
     }
 }
 
+/// What a file which other runs can have open too, and which joins the records of another file of the run, does with the changes beside the data file.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Joins {
+    /// They are read already, or no other run can have the file open.
+    AsItIs,
+    /// The one which has the records does not read them: no other run could change the file while it was the only one.
+    Begins,
+    /// They were read alone, or from a side file which this run has left. The last user of that can have put them into the data file since.
+    Moves,
+}
+
 /// Whether another file, of this run or of another one, has locked the record.
 enum LockSeen {
     Nobody,
@@ -356,7 +367,10 @@ struct Store {
     /// How an indexed file is described: the fixed file attributes.
     organization: Organization,
     keys: Vec<Key>,
-    largest: usize,
+    /// By which record length the data file is read and written. Descriptions of a relative file which only read can have others, see [`Store::lengths`].
+    largest: Cell<usize>,
+    /// The record length of each description which has it open, by [`Open::id`].
+    lengths: RefCell<Vec<(u64, usize)>>,
     /// How many of those who have it open can change it.
     writers: Cell<usize>,
     /// Whether one of those who have or had it open can change it: the CLOSE of the last one writes the data file then, also if that one only reads.
@@ -456,19 +470,21 @@ fn write_in_place(path: &Path, content: &[u8]) -> std::io::Result<()> {
 impl Open {
     /// Joins the descriptions which have the file open already, and takes what they have
     /// in it, unless it is written anew.
-    fn join(&mut self, store: Rc<Store>) {
+    fn join(&mut self, store: Rc<Store>, largest: usize) {
         let content = store.content.take();
         if let Some(content) = content.filter(|_| self.mode != OpenMode::Output) {
             self.take(content);
         }
-        self.enter(store);
+        self.enter(store, largest);
     }
 
-    /// Has its records in this store from now on.
-    fn enter(&mut self, store: Rc<Store>) {
+    /// Has its records in this store from now on; `largest`: the length of its longest record.
+    fn enter(&mut self, store: Rc<Store>, largest: usize) {
+        store.lengths.borrow_mut().push((self.id, largest));
         if self.mode != OpenMode::Input {
             store.writers.set(store.writers.get() + 1);
             store.was_writable.set(true);
+            store.largest.set(largest);
         }
         self.store = Some(store);
     }
@@ -500,6 +516,7 @@ impl Drop for Open {
         self.lend();
         if let Some(store) = self.store.take() {
             store.locks.borrow_mut().free_all(self.id);
+            store.lengths.borrow_mut().retain(|(id, _)| *id != self.id);
             if self.mode != OpenMode::Input {
                 store.writers.set(store.writers.get() - 1);
             }
@@ -613,10 +630,6 @@ impl KeyedFile {
     /// [MF] How it describes its records, for the runs which have the file open together and for the header of the changes beside it.
     pub(crate) fn keyed_layout(&self) -> KeyedLayout {
         KeyedLayout { is_relative: self.keys.is_empty(), organization: self.organization, largest: self.largest, keys: self.keys.clone() }
-    }
-
-    fn description(&self) -> run_records::Description {
-        self.keyed_layout().description()
     }
 
     /// [MF] Before OPEN: what it has with other runs which can have the data file open too.
@@ -847,7 +860,7 @@ impl KeyedFile {
         let is_relative = self.keys.is_empty();
         let all: Vec<Rc<Store>> = STORES.with_borrow(|s| s.get(path).into_iter().flatten().filter_map(Weak::upgrade).filter(|s| s.is_relative == is_relative).collect());
         if is_relative {
-            let differs = |s: &Rc<Store>| self.has_one_store && s.largest != self.largest && (mode != OpenMode::Input || s.writers.get() > 0);
+            let differs = |s: &Rc<Store>| self.has_one_store && s.lengths.borrow().iter().any(|(_, n)| *n != self.largest) && (mode != OpenMode::Input || s.writers.get() > 0);
             return match all.into_iter().next_back() {
                 Some(s) if differs(&s) => Found::Differs,
                 found => found.map_or(Found::None, Found::Store),
@@ -858,7 +871,7 @@ impl KeyedFile {
             return Found::None;
         }
         let current: Vec<Rc<Store>> = all.into_iter().rev().filter(|s| s.stamp.get() == now).collect();
-        let is_as_here = |s: &Rc<Store>| s.organization == self.organization && s.keys == self.keys && s.largest == self.largest;
+        let is_as_here = |s: &Rc<Store>| s.organization == self.organization && s.keys == self.keys && s.largest.get() == self.largest;
         if current.iter().any(|s| !is_as_here(s) && (mode != OpenMode::Input || s.writers.get() > 0)) {
             return Found::Differs;
         }
@@ -873,7 +886,8 @@ impl KeyedFile {
             is_relative: self.keys.is_empty(),
             organization: self.organization,
             keys: self.keys.clone(),
-            largest: self.largest,
+            largest: Cell::new(self.largest),
+            lengths: RefCell::default(),
             writers: Cell::new(0),
             was_writable: Cell::new(false),
             stamp: Cell::new(stamp),
@@ -907,6 +921,50 @@ impl KeyedFile {
         let ledger = led.as_ref()?;
         let runs = ledger.runs()?;
         Some((runs, open.mode == OpenMode::Both))
+    }
+
+    /// See [`Joins`]. Not where another file of the run writes: this run has the data file alone then until all of its files are closed, and what is in the store
+    /// is not what the data file has.
+    fn joins_changes(&self, store: &Store) -> Joins {
+        let Some(runs) = self.runs.as_ref().filter(|_| self.entries && store.writers.get() == 0) else { return Joins::AsItIs };
+        match store.ledger.borrow().as_ref().map(Ledger::runs) {
+            None => Joins::Begins,
+            Some(Some(theirs)) if Rc::ptr_eq(&theirs, runs) => Joins::AsItIs,
+            Some(_) => Joins::Moves,
+        }
+    }
+
+    /// This run was no user of the side file since `store` read it, and becomes one again. Meanwhile the last user can have put the changes into the data file,
+    /// whose state is `now`, the same as before if they took each other back: then this begins with that file, whose records are those in the store, as nobody
+    /// could change one while a description of this run had it open and shared it with readers only. Else the changes go on from where they were read to.
+    fn move_ledger(&mut self, open: &mut Open, store: &Rc<Store>, mode: OpenMode, now: (u64, u64), data_order: Vec<Vec<u8>>) -> Option<Status> {
+        let (Some(runs), Some(mut ledger)) = (self.runs.clone(), store.ledger.take()) else { return None };
+        if ledger.base != now || run_records::is_saved(ledger.file(), now) {
+            return self.setup_ledger(open, store, now, data_order, mode);
+        }
+        ledger.side = Side::Shared(runs.clone());
+        ledger.is_writable = true;
+        ledger.told = BTreeMap::new();
+        // What is there now is looked at anew.
+        ledger.has_header = false;
+        let moved = runs.turn(true).and_then(|_turn| {
+            self.sync_with(open, &mut ledger, true)?;
+            match ledger.had_entries && !ledger.has_header {
+                // The last user would have put them into the data file, and told it in the side file.
+                true => Err(io::Error::other("they are gone, as something else removed the file")),
+                false => Ok(()),
+            }
+        });
+        store.ledger.replace(Some(ledger));
+        let why = moved.err()?;
+        let (name, path) = self.called.as_ref().map_or(("F", open.path.as_path()), |(name, path)| (name, path));
+        self.open_refusal = Some(format!(
+            "not supported: OPEN {} of the file {name} ({}): the changes in {} cannot be read: {why}",
+            crate::one_path::shown(mode),
+            path.display(),
+            runs.path().display()
+        ));
+        Some(FAILED)
     }
 
     fn new_ledger(&self, side: Side, description: &run_records::Description, base: (u64, u64), data_order: &[Vec<u8>], is_writable: bool) -> Ledger {
@@ -945,7 +1003,7 @@ impl KeyedFile {
         if !self.entries {
             return None;
         }
-        let description = self.description();
+        let description = self.keyed_layout().description();
         let entries_at = run_records::entries_at(&description);
         let side_path = crate::run_lock::beside(&open.path, crate::one_path::RECORDS);
         let (name, shown_path) = match &self.called {
@@ -1111,6 +1169,8 @@ impl KeyedFile {
         if let Some(runs) = ledger.runs() {
             // Shared: with the gate alone the last run which can write puts the changes into the data file and removes the side file.
             match runs.turn(true) {
+                // Its last user has put the changes into the data file and removed it. One with the name now is that of others.
+                Ok(turn) if runs.is_removed() => drop(turn),
                 Ok(turn) => {
                     if let Err(e) = self.sync_with(open, &mut ledger, true) {
                         self.not_saved(open, &e.to_string());
@@ -1226,7 +1286,15 @@ impl KeyedFile {
             let header = { let file = ledger.file(); run_records::read_header(file) }?;
             let Some((desc, a, b)) = header else { return Ok(()) };
             if desc != ledger.description {
-                return Err(io::Error::other("the changes beside the file describe the records in another way"));
+                // Descriptions which only read a relative file can have several record lengths. The run which wrote these has looked whether the data file is as it
+                // describes it.
+                let store = open.store.as_ref().filter(|s| s.is_relative);
+                let length = store.and_then(|s| s.lengths.borrow().iter().map(|(_, n)| *n).find(|&n| KeyedLayout { largest: n, ..self.keyed_layout() }.description() == desc));
+                let (Some(store), Some(length)) = (store, length) else {
+                    return Err(io::Error::other("the changes beside the file describe the records in another way"));
+                };
+                store.largest.set(length);
+                ledger.description = desc;
             }
             if b != (0, 0) && ledger.base == b {
                 let (_, end, cut) = {
@@ -1356,6 +1424,8 @@ impl KeyedFile {
             record: record.map(|r| r.bytes.clone()).unwrap_or_default(),
         };
         if !ledger.has_header {
+            // The header is of the one who writes it: the file on the disk will be written by its record length.
+            ledger.description = self.keyed_layout().description();
             let header = (ledger.description.clone(), ledger.base, (0, 0));
             run_records::write_header(ledger.file(), &header)?;
             run_records::write_version_2(ledger.file())?;
@@ -1521,6 +1591,10 @@ impl KeyedFile {
             },
             false => None,
         };
+        let joins = store.as_ref().map_or(Joins::AsItIs, |s| self.joins_changes(s));
+        // [MF] One which can change a relative file writes it by its own record length. The records were read by another one, for a file which is closed since: the
+        // data file has to fit this one too, as if it were alone.
+        let is_by_another = self.has_one_store && self.keys.is_empty() && matches!(mode, OpenMode::Both | OpenMode::Extend) && store.as_ref().is_some_and(|s| s.largest.get() != self.largest);
         // Made if it is not there, and never emptied.
         let made = || std::fs::OpenOptions::new().write(true).create(true).truncate(false).open(path).map(drop);
         let content = match mode {
@@ -1531,7 +1605,7 @@ impl KeyedFile {
             _ if is_kept => made().map(|_| Vec::new()),
             OpenMode::Output => std::fs::write(path, []).map(|_| Vec::new()),
             // Its records are in the store, whose slots may be of another size than here.
-            _ if store.is_some() => std::fs::File::open(path).map(|_| Vec::new()),
+            _ if store.is_some() && joins == Joins::AsItIs && !is_by_another => std::fs::File::open(path).map(|_| Vec::new()),
             _ => std::fs::read(path),
         };
         let content = match content {
@@ -1547,6 +1621,11 @@ impl KeyedFile {
             let _ = std::fs::remove_file(crate::run_lock::beside(&real, crate::one_path::RECORDS));
         }
         let state_of_data = data_state(&content);
+        if is_by_another && self.records_in(&content, false).is_none() {
+            return DOES_NOT_FIT;
+        }
+        let is_joined_relative = store.is_some() && self.keys.is_empty();
+        let content = if is_joined_relative { Vec::new() } else { content };
         let mut open = Open {
             id: LAST_ID.replace(LAST_ID.get() + 1),
             path: real,
@@ -1605,14 +1684,31 @@ impl KeyedFile {
             self.keys_differ = true;
             return DOES_NOT_FIT;
         }
+        // Whose changes beside the data file are to be read from the beginning.
         let mut new_store: Option<Rc<Store>> = None;
         match store {
-            Some(store) => open.join(store),
+            Some(store) => {
+                open.join(store.clone(), self.largest);
+                // An indexed file has them in the order of the data file, which was read for that.
+                if is_joined_relative {
+                    data_order = open.records.keys().cloned().collect();
+                }
+                match joins {
+                    Joins::AsItIs => {}
+                    Joins::Begins => new_store = Some(store),
+                    Joins::Moves => {
+                        if let Some(status) = self.move_ledger(&mut open, &store, mode, state_of_data, data_order) {
+                            return status;
+                        }
+                        data_order = Vec::new();
+                    }
+                }
+            }
             None if is_stored && !is_uncreated => {
                 let is_made = was_missing || mode == OpenMode::Output;
                 let now = if looks && is_made { stamp(&open.path) } else { before };
                 let store = self.new_store(&open.path, now);
-                open.enter(store.clone());
+                open.enter(store.clone(), self.largest);
                 new_store = Some(store);
             }
             None => {}
@@ -1753,7 +1849,8 @@ impl KeyedFile {
         for (key, record) in order.into_iter().map(|k| (k, &open.records[k])) {
             let (length, record) = (record.length, &record.bytes);
             if self.keys.is_empty() {
-                let slot = 8 + self.largest;
+                // The last CLOSE can be that of a description which only reads, with another record length.
+                let slot = 8 + open.store.as_ref().filter(|_| self.has_one_store).map_or(self.largest, |s| s.largest.get());
                 out.resize((number_of(key) as usize - 1) * slot, 0);
                 out.extend((length as u64).to_le_bytes());
                 out.extend(record);
@@ -2588,7 +2685,7 @@ mod tests {
             assert_eq!((f.open(&data, OpenMode::Output), f.write(b"new.", 4, Some(1)).0, f.close()), (OK, OK, OK));
             let there = std::fs::read(&data).unwrap();
             let (before, after) = ((1, 1), data_state(&there));
-            let description = file().description();
+            let description = file().keyed_layout().description();
             let entries_at = run_records::entries_at(&description);
             {
                 let file = File::options().read(true).write(true).create(true).truncate(true).open(&side).unwrap();

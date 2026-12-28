@@ -968,13 +968,14 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 - 对每个版本都成立。COBOL 3.2、Object COBOL 4.1 和级别 10 及以前不检查自己运行单元的文件，但会检查其他运行单元的文件（[evidence](../../evidence/README.md#mf-two-runs)）。
 - 使用 `AUTOLOCK`、`FILESHARE`、`MS`、`RM`、`LOCK MODE` 或 `SHARING` 时，两个运行可以都打开该文件，并对每条记录加锁（HRCDRHCDIR1F、HRCDRHCDIR36、HRLHLHDMSO01U913、HRCDRHCDIR5R、HRLHLHPDF209），记录顺序文件、相对文件和索引文件都是如此。如果只有一个运行使用它们，状态为 9/065。`OUTPUT`，以及相对文件或索引文件的 `EXTEND` 也是如此，除非带有 `SHARING WITH ALL OTHER` 或 `READ ONLY`：那是 `UFI025`。
 - 使用 `LOCK MODE IS EXCLUSIVE`、`SHARING WITH NO OTHER` 或 `OPEN ... WITH LOCK` 时，运行独占该文件，`INPUT` 也是如此：另一个 `OPEN` 的状态为 9/065。
-- `I-O` 或 `EXTEND` 文件的 `SHARING WITH READ ONLY` 只供读取者写入，只与读取者共享的读取者只在读取：它们不能一起打开，也都不能与和所有人共享的写入者一起打开。每组在数据旁边留下一个标记（`.cobaltite-writes`、`.cobaltite-reads`、`.cobaltite-for-readers`），第二个 `OPEN` 如果找到它不能同处的组的标记，就得到 9/065。和所有人共享的读取者可以与任何和所有人共享的写入者一起打开。按表双方都可以、但一般规则不允许的情况（带 `SHARING` 的 `OUTPUT`，或相对文件或索引文件的 `EXTEND`）是 `UFI025`。
+- `I-O` 或 `EXTEND` 文件的 `SHARING WITH READ ONLY` 只供读取者写入，只与读取者共享的读取者只在读取：它们不能一起打开，也都不能与和所有人共享的写入者一起打开。每组在数据旁边留下一个标记（`.cobaltite-writes`、`.cobaltite-reads`、`.cobaltite-for-readers`），第二个 `OPEN` 如果找到它不能同处的组的标记，就得到 9/065。和所有人共享的读取者可以与任何和所有人共享的写入者一起打开。按表双方都可以、但一般规则不允许的情况（带 `SHARING` 的 `OUTPUT`，或相对文件或索引文件的 `EXTEND`）是 `UFI025`。如果第三个运行正在读取，并且只与读取者共享，则为 9/065。
 - 记录顺序文件、相对文件和索引文件都可以由几个运行一起打开：记录顺序文件用 `EXTEND` 和 `I-O`，相对文件和索引文件用 `I-O`，以及与之并存的 `INPUT`。为此两个运行都需要 `LOCK MODE IS MANUAL` 或 `AUTOMATIC`、`RM`、`AUTOLOCK` 或 `FILESHARE`；对行顺序文件只有 `AUTOLOCK` 或 `FILESHARE` 有效（HRLHLHPDF209、HRLHLHPDF611、HRCDRHCDIR1F）。
   - 只读取的运行如果也使用其中之一，也可以同时打开它；不使用的读取者得到 9/065。
   - 对记录顺序文件，每条记录立即完整写入文件，几个运行的记录之间没有确定的次序（HRLHLHPDFB03）。对相对文件和索引文件，每次修改写入 `<name>.cobaltite-records` 的条目表，最后由能写入的运行在 `CLOSE` 时把它们写入数据文件。
   - 其中一个以 `I-O` 打开时，记录按与一个运行内相同的规则锁定（[记录锁](#micro-focus-的记录锁)）：对另一个运行已锁定的记录执行 `READ`、`REWRITE` 或 `DELETE`，状态为 9/068（BKFHFHSHAFS010、BKFHFHSHAFS012、HRLHLHPDFB07、HRLHLHPDF80B）；`UFI033`、`UFI035`、`UFI036`、`UFI028` 和 `UFI037` 在到达该处的运行中决定。
   - `READ WITH WAIT`（HRLHLHPDFB03），以及使用 `RETRYLOCK` 时的每个 `READ`（HRCDRHCDIR5P），一直等到另一个运行释放记录，没有时限（"until no lock is found"，HRFLRHEXFH1T），并给出那时的记录。几个运行等待时下一个轮到谁，手册没有说明，这里不作保证。互相等待的两个运行永远不会结束。
   - 以 `INPUT` 打开的运行能读到另一个运行后来替换的内容，已经预读的记录也是如此；对相对文件和索引文件，也读到条目中的修改。任何运行都不会读到另一个运行正在写入的记录的一部分。
+  - 与同一运行中另一个 `SELECT` 共用记录的文件也是如此，即使那个 `SELECT` 是不带子句的 `INPUT`，在它 `CLOSE` 之前不让任何运行写入（HRLHLHCPRO01U019、HRLHLHPDFA07）。
   - 以下情况拒绝第二个 `OPEN`：双方对记录的描述不同（相对文件和索引文件是键、记录长度、相对还是索引）；带 `USING` 的 `SORT`；没有记录锁的版本（那里 `REWRITE` 需要独占文件）；使用同一个 `EXTERNAL` 文件的程序锁定的内容不同。在另一个运行旁边以 `I-O` 打开、没有 `LOCK MODE` 只有 `SHARING` 的文件是 `UFI033`：默认拒绝，`unguaranteed` 不锁定任何记录。
 - 其他方言的程序不加锁，也不检查锁，与以前相同。每个方言的每个 `OPEN` 都查看一次 `<name>.cobaltite-records`：不能应用未写入数据的条目时，程序以消息 `has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them` 拒绝。
 
