@@ -6,10 +6,10 @@ priority: high
 owner: runtime-engineer
 size: L
 estimate_h: 3
-actual_min: 373
+actual_min: 456
 progress: 85
 depends: [T0674]
-updated: 2026-12-28 22:21
+updated: 2026-12-28 22:45
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0844-record-locks
 branch: t0844-record-locks
 claims: [record locks in the runtimes, two_runs.rs]
@@ -35,6 +35,7 @@ Also here, from the review of T0674 (point 4): a writer with SHARING WITH READ O
 - 2026-12-28 03:38 → 04:53 runtime-engineer (review fixes; still blocked: needs EC2)
 - 2026-12-28 04:53 → 05:32 runtime-engineer (second look fixes; still blocked: needs EC2)
 - 2026-12-28 21:22 → 22:21 java agent of batch 290 (40 min; the other 19 min are in T0707)
+- 2026-12-28 21:22 → 22:45 runtime-engineer (batch 290: test failures)
 
 ## Log
 
@@ -98,6 +99,11 @@ Also here, from the review of T0674 (point 4): a writer with SHARING WITH READ O
 - 2026-12-28 09:43 pm: paused by the user; box stopped; patches as last renewed in C:/Users/lhttjdr/.cobaltite/patches/.
 
 - 2026-12-28 11:15 runtime-engineer: EC2 on the second start: cargo check --locked --workspace --tests EXIT=0, 0 warnings after fixing 7 test compile errors (two_runs ways/types). Box stopped again by PM before the test list; patch renewed (5b312ae15 tree), nothing committed. Waiting for box up.
+- 2026-12-28 22:45 runtime-engineer: batch 290. d7aaaaad0: CLOSE with side file, lost changes of other runs (sync_entries), header_and_entries. Pool: runtime 215/215, two_runs 78/78, json 25, unit_test 15, mf_record_locks run 41 and Java 41, micro_focus 129 (log ~/.cobaltite/patches/batch290/pool/locks-p2.log).
+- Not committed, one piece: one_path.rs (UFI025 told by marks), two_runs.rs, execution.md (en/zh/ja) and ~/.cobaltite/patches/batch290/T0844-java-CobolFile.patch (Entry.bytes 8 bytes too long; isMarkedBy inverted; the marks). two_runs is red without the Java patch.
+- Golden: the sources of KOOPA_JAVA need CR LF. Same test program: LF clone 3 failed, CR LF clone 3 passed (COBALTITE_GOLDEN=full).
+
+- 2026-12-28 22:49 pm: d7aaaaad0 + 01796c94a reviewed: RETURN. A run whose INPUT description is closed last leaves the data file old (regression against main); crash order of header and cut; 4 small points. Sent to the author.
 
 ## Result
 

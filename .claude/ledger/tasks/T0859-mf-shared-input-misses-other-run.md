@@ -27,4 +27,6 @@ First show both with failing tests in two_runs.rs (run, compiled, Java), with th
 
 - 2026-12-28 22:22 pm: created from the review of c9dda8ef3 (batch 290). Not part of batch 290.
 
+- 2026-12-28 22:49 pm: also from the review of T0844: three runs, INPUT without a clause + INPUT SHARING ALL OTHER + EXTEND SHARING ALL OTHER: the last gets the UFI025 refusal where the table gives 9/065 because of the first (.cobaltite-reads is not looked at).
+
 ## Result
