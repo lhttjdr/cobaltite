@@ -53,7 +53,7 @@ Both disagreements are inside one version, not between versions. Object COBOL 4.
 Language Reference (lrpdf2; in Japanese for 4.0 SP2) and book of Adis (uiadis), and so do Visual COBOL 8.0 and 11.0 (HRLHLHPDF205 and
 BKCICIADISS018, 032). The Language Reference of Visual COBOL and Enterprise Developer 3.0 to 11.0, Net Express 3.0 to
 4.0 and Server Express 2.0 and 2.2 SP1 says the same. The
-English pages of microfocus.com for Visual COBOL 2.3 to 5.0 agree with these. The search was done on 2026-12-17 with
+English pages of microfocus.com for Visual COBOL 2.3 to 5.0 agree with these. The search was done with
 "Micro Focus "CRT STATUS" "auto-skip" last field key-code-1 value 1" and "Micro Focus "CURSOR IS" ACCEPT
 position "does not correspond" input field "next such field" Adis "first field"". It found no page that settles
 either point.
@@ -212,7 +212,7 @@ What cobc does there, and we do too:
 | Backspace and Delete in a number | the rest moves to the left, and a 0 comes in at the end |
 | Left at the start of the first field, Right at the end of the last | to the end of the last field, or to the start of the first |
 
-The last seven rows were measured on 2026-12-24 for the rows of GnuCOBOL in the inventory of [behaviour no manual settles](../../unspecified-behaviour.md) (cases `u01a` to `u28e`).
+The last seven rows were measured for the rows of GnuCOBOL in the inventory of [behaviour no manual settles](../../unspecified-behaviour.md) (cases `u01a` to `u28e`).
 
 These are refused, each with the reason in the message:
 

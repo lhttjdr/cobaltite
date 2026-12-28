@@ -109,7 +109,7 @@ Micro Focus 的 UTF-8 数据项（`PIC U`、`U"…"`、`UX"…"`）在每个级�
   - Java 拒绝 DBCS 数据项；字面量只在 `unguaranteed` 下以折叠好的数到达 Java。测试 `dbcs_length_unc020_hrlhlhpdf70o`（cobaltite-java）。
 - 其他函数不接受 DBCS 字面量，因为其页面没有说明它们按一个字节还是两个字节取字符，而 `REVERSE` 和 `UPPER-CASE` 必须知道这一点（测试见 `micro_focus_dbcs.rs`）。
 
-指令 `NCHAR"2"`（以及不带值的 `NCHAR` 和 `JAPANESE`）自 2026-12-22 起被接受。从字母数字数据项到 NCHAR 数据项的 `MOVE` 也会执行：只有遇到空格以外的单字节字符时才使程序停止，因为任何版本的手册都没有“对应的双字节字符”对照表（[evidence.md](../../evidence/README.md)）。
+指令 `NCHAR"2"`（以及不带值的 `NCHAR` 和 `JAPANESE`）被接受。从字母数字数据项到 NCHAR 数据项的 `MOVE` 也会执行：只有遇到空格以外的单字节字符时才使程序停止，因为任何版本的手册都没有“对应的双字节字符”对照表（[evidence.md](../../evidence/README.md)）。
 
 - 由 `N` 组成的图形（也可带 `B`、`/` 或 `0`，即 NCHAR-EDITED，不带 `USAGE`），以及带这种图形的 `USAGE NCHAR` 或 `JAPANESE`，构成 NCHAR 类数据项，每个字符 2 个字节，采用源程序的代码页（Shift JIS 或 EUC）；`SYNCHRONIZED` 被忽略，`BLANK WHEN ZERO` 被拒绝（HRCDRHCDIR4J、HRCDRHCDIR8V、HRLHLHEDBC0O）。没有该指令时 `USAGE NCHAR` 被拒绝，因为这些扩展由该指令开启（HRLHLHEDBC01）。
 - “NCHAR 和 DBCS 是互斥的指令”（HRCDRHCDIR4J）：与 `NCHAR` 一起给出的 `DBCS` 无论顺序如何都被拒绝（`NODBCS` 不算），`PIC G` 和 G 字面量也被拒绝。默认的 `LANGLEVEL"24"` 立即设置的 `DBCS"3"`（HRCDRHCDIR4E）不是程序给出的 `DBCS`，因此单独的 `NCHAR"2"` 在 Windows 上也能执行。
@@ -233,11 +233,11 @@ IBM 某版本没有的函数：
 
 其他方言同样只认其手册中的函数（`crates/cobaltite-ir/src/functions.rs` 中的 `functions_of`），按 `syntax` 中的方言名称，对 ISO 还按其版本；别的名称被拒绝：方言有用户函数的（ISO 2002 起、GnuCOBOL），作为用户函数拒绝，否则作为该方言没有的函数拒绝。
 
-COBOL 85 的 1989 年修正（ISO 1989:1985/Amd 1）的 42 个函数，就是 COBOL 2002 最终委员会草案的 76 个（`iso/iso-iec-fcd-1989-2001.pdf` 的 15.6 到 15.81）减去其附录 D 第 77 项列为新增的 34 个；COBOL 85 本身没有函数（FIPS PUB 21-2）。各方言如下（2026-12-17 查）：
+COBOL 85 的 1989 年修正（ISO 1989:1985/Amd 1）的 42 个函数，就是 COBOL 2002 最终委员会草案的 76 个（`iso/iso-iec-fcd-1989-2001.pdf` 的 15.6 到 15.81）减去其附录 D 第 77 项列为新增的 34 个；COBOL 85 本身没有函数（FIPS PUB 21-2）。各方言如下：
 
 | 方言 | 函数 | 来源 |
 | --- | --- | --- |
-| `ISO:1985` | 这 42 个 | 这份修正，语法把它当作 COBOL 85 的一部分：ANSI X3.23a-1989，即 FIPS PUB 21-3（`iso/fips-21-3-ansi-x3.23a-1989.pdf`，2026-12-25 起），2.5 到 2.46 节（表 1，A-30 到 A-32 页），与 2001 年 Final Committee Draft 的 Annex D 给出的 42 个相同；拒绝时指明 FIPS PUB 21-3。测试：`iso_1985_functions_are_the_42_of_x3_23a_1989_sections_2_5_to_2_46_fips_21_3` |
+| `ISO:1985` | 这 42 个 | 这份修正，语法把它当作 COBOL 85 的一部分：ANSI X3.23a-1989，即 FIPS PUB 21-3（`iso/fips-21-3-ansi-x3.23a-1989.pdf`），2.5 到 2.46 节（表 1，A-30 到 A-32 页），与 2001 年 Final Committee Draft 的 Annex D 给出的 42 个相同；拒绝时指明 FIPS PUB 21-3。测试：`iso_1985_functions_are_the_42_of_x3_23a_1989_sections_2_5_to_2_46_fips_21_3` |
 | `ISO:2002` | 76 个：这 42 个和附录 D 第 77 项的 34 个 | 2001 年的最终委员会草案，第 15 章 |
 | `ISO:2014` | 87 个：以上加 11 个，其中有 `TRIM` | 2009 年的委员会草案 1.2，第 15 章和附录 D.2 第 4 项（第 855 页）；2010 年最终委员会草案 1.0（SC22 N4561）第 15 章也是这 87 个（15.7 到 15.93），拒绝时指明它。测试：`iso_2014_functions_are_the_87_of_n4561_clause_15` |
 | `ISO:2023`、`ISO` | 2014 年的 87 个；别的名称未知 | 这里只有 ISO/IEC 1989:2023 的目录，止于第 15 章之前 |
@@ -319,7 +319,7 @@ cobc 3.2 的某些行为被视为错误，不予遵循。它不遵循 `UPON` 和
 - IBM 的依据：参见 6.4 版 Language Reference 中的 "READ statement notes" 和 "Processing files with variable-length records or multiple record descriptions"，以及 6.4 版 Programming Guide 中的 "VLR"。顺序文件、相对文件和索引文件都是如此。
 - 例外是行顺序文件，其余部分为空格（6.4 版 Programming Guide 中的 "Reading records from line-sequential files"），这里对所有编译器都是如此。
 - 没有任何 IBM 手册说明这些字节的内容：从 1983 年的 OS/VS COBOL 到 Enterprise COBOL 6.4，凡提到它们的都称其为未定义。检索记录见 [evidence.md](../../evidence/README.md#ibm-rest-of-area)，错误消息也指明了这次检索。
-- 使用这些字节的程序继续拒绝：用户于 2026-12-22 作出这一决定（ANSI X3.23-1985 READ 通用规则 13；ISO/IEC FCD 1989:2001 B.2 第 39 项；CD 2009 A.2 第 42 项）。相关的 14 个 NIST 程序中没有一个让这些字节决定 PASS 或 FAIL；其中 12 个继续被拒绝，RL207A 和 RL209A 按下面的 `MOVE` 规则运行（表格见 [evidence.md](../../evidence/README.md#ibm-rest-of-area)）。
+- 使用这些字节的程序继续拒绝：用户作出这一决定（ANSI X3.23-1985 READ 通用规则 13；ISO/IEC FCD 1989:2001 B.2 第 39 项；CD 2009 A.2 第 42 项）。相关的 14 个 NIST 程序中没有一个让这些字节决定 PASS 或 FAIL；其中 12 个继续被拒绝，RL207A 和 RL209A 按下面的 `MOVE` 规则运行（表格见 [evidence.md](../../evidence/README.md#ibm-rest-of-area)）。
 
 这是规则 `rest-of-area = "undefined"`（`crates/cobaltite-ir/src/undefined.rs` 中有这些规则）：
 

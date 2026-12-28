@@ -130,7 +130,7 @@ HiRDB の警告はまだありません。Cobaltite が設定しないフィー�
 - マニュアル自身のプログラムや例がこれらの名前で変数を宣言して SQL の中で使っています：サンプル・プログラム ORACON（10.1、10.2、11.2、26 の第 12 章）の `CONTEXT`（`EXEC SQL CONTEXT ALLOCATE :CONTEXT`）、サンプル・プログラム 10（11-33）の `PRECISION` と `SCALE`、`FILENAME` と `DIRECTORY`（13-6、13-19）、`DATA`（10-15）、`HOUR` と `MINUTE`（4-17）。
 - 「データベース・オブジェクト（列など）の名前として使うとエラーになることがあります」（B-1）はデータベースの話で、ここにはデータベースはありません。
 
-すべてのバージョンで同じです（2026-12-18 に確認）：
+すべてのバージョンで同じです：
 
 - この規則は 8.1.5 から 9.2 の Programmer's Guide の付録 C（8.1.5 と 8.1.6 は「should not be used」、9.0 からは「cannot」）と 10.1 から 26 の付録 B にあり、どの一覧にも HOUR、PRECISION、SCALE、CONTEXT があります。
 - 8.0.5 から 26 のガイドは例にホスト変数 HOUR、PRECISION、SCALE を持ち、8.1.6 からは `:CONTEXT` もあります。
@@ -232,7 +232,7 @@ COMP-5 のホスト変数には、PICTURE に関係なく、そのバイトに�
 - Programmer's Guide 10.2 の 4-31 ページの表 4-9 では、RAW と VARRAW は内部型 RAW と I/O です。その注 3 は文字型に 16 進形式を定めています。"RAW data is like CHAR data, except that Oracle assumes nothing about the meaning of RAW data and does no character set conversions"（23、4.1.2.15。VARRAW は 4.1.2.22）。
 - そのため、SELECT INTO、カーソルの FETCH、カーソル変数の最初の FETCH が RAW または LONG RAW の列をそのようなホスト変数に入れるとき、Cobaltite はその列を元の型のまま定義します。RETURNING ... INTO はそのようなホスト変数を RAW としてバインドし、バイトを受け取ります。インタプリタ、コンパイルしたプログラム、Java で同じです。
 - `PIC N` と同じく、カーソルの列は OPEN で一度だけ定義します。何も取り出す前に拒否するもの：同じカーソルの別の FETCH、または同じカーソル変数の最初の FETCH と違う種類のホスト変数に列を入れる FETCH（どちらの向きも）、そして別の FETCH がそのようなホスト変数に入れるカーソルから ANSI 記述子または SQLDA への FETCH。
-- 静的または動的な PL/SQL ブロックと CALL（INTO も）では、そのようなホスト変数は RAW として送られ、ブロックが与える値のバイトを受け取ります。以前はブロックを拒否し、CALL は 16 進文字を与えていました。
+- 静的または動的な PL/SQL ブロックと CALL（INTO も）では、そのようなホスト変数は RAW として送られ、ブロックが与える値のバイトを受け取ります。
   - ホスト変数がそのまま持てない値は、ブロックの後、どのホスト変数も値を受け取る前に拒否します。ホスト変数より多いバイト（ブロックが切り詰めるとマニュアルが述べているのはテキストだけのため。26、6.1.3.2、6.5.2）、固定長の `RAW` より少ないバイト（`USQ070`）、ブロックの前の `VARRAW` の長さフィールドより多いバイト（`USQ096`）です。`VARRAW` のデータより少ないバイトは後述の `USQ078` です。
   - ブロックが読むだけのホスト変数は何も受け取らないので、`VARRAW` の長さより後のデータは元のままです。
     - これはブロックのテキストから分かります。SQL の関数と `UTL_RAW` の関数の引数でも同じです。
@@ -561,7 +561,7 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
   - SELDI にアドレスがないときは、標識変数のないホスト変数の規則に従います。MODE=ORACLE では、4-20 がエラーとし 5-5 がエラーでないとするため拒否します。DBMS=V7 か V8 では警告付きで切り詰めますが（7-4）、`FOR :n` では拒否します（8.0.5、10-6）。
   - NUMBER は文字のバッファに合わせて切り詰めません。"If the host variable is too short for the number, scientific notation is used"（12.2、4-8）とあるので、123456789 は 6 バイトでは 1.2E08 です。ガイドに書き方がない場合、FETCH を拒否します。
   - テスト：`oracle_method_4_cut_text_warns_8_8_8_9_4_20`（run と Java）。データベースを使うものは `tests/oracle/method4ind.cbl`、JA16SJIS では `tests/oracle-sjis/method4ind-82a0.cbl` です。
-- SELDI/BNDDI のアドレスの標識変数は 2 バイトの整数です。`PIC S9(4) COMP`、バイトスワップのプラットフォームでは COMP-5 で、FETCH、OPEN、EXECUTE とも同じです（以前は 4 バイトで読み書きしたため、切り詰めた長さが 0 に見え、NULL のバインド変数が NULL でないものとして送られることがありました）。
+- SELDI/BNDDI のアドレスの標識変数は 2 バイトの整数です。`PIC S9(4) COMP`、バイトスワップのプラットフォームでは COMP-5 で、FETCH、OPEN、EXECUTE とも同じです。
   - これは "data buffers that store indicator-variable values" であり（10.2、11-8。26、GUID-50504330）、"an indicator variable must be declared as a 2-byte integer" です（5-3）。Figure 11-1（11-4）、11-29 のホスト表、Sample Program 10（11-32、11-33。26、GUID-C057FFDB）もそう宣言しています。
   - 切り詰めたテキストの正の整数はその長さで、32767 を超えると -2 です。どちらも推定です。5-3 が標識変数についてそう述べ、第 11 章が挙げるのは -1、0、正の整数だけです。
   - 長さはバイト数で、これも推定です。5-3 は "in characters, instead of bytes, for multibyte Globalization Support host variables" と述べますが、それは PIC N と PIC G で（4-23）、動的 SQL はそれらを受け付けません（"No Dynamic SQL"、4-29）。したがって 5-3 との食い違いはありません。2 バイト文字のテキストを持つ `PIC X` のバッファは、静的な FETCH の `PIC X` のホスト変数と同じくバイト数を受け取ります。
@@ -584,7 +584,6 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
   - EXEC SQL VAR の長さフィールドも同じ順です。リトルエンディアンの規則での COMP の長さフィールドは点 `USQ053` です（「Pro*COBOL の EXEC SQL VAR と ARRAYLEN」を参照）。
 - FLOAT (4) のバッファはプログラムの COMP-1 または COMP-2 です（Table 11-2、11-12）。IBM の規則では 16 進浮動小数点、Micro Focus の規則では 2 進浮動小数点です（`run.floating-point`）。
   - "set SELDVTYP(J) to 4 and SELDVLN(J) to the length of COMP-1 numbers on your system"（10.2、11-14）。
-  - 2026-12-22 より前は、どの規則でも 2 進浮動小数点として読んでいました。
 - どちらも `crates/cobaltite-interp/tests/sql/cases.rs` の `oracle_method_4_length_fields` と `oracle_method_4_float` で固定し、Method 4 以外の COMP-1 と COMP-2 のホスト変数は `comp_1_and_comp_2_host_variables` で固定しています。Java ランタイムはこの 3 つを実行し、バイト単位で同じ結果になります。
 - 未解決：SQLDA 自体のフィールド（SQLDNUM、SELDV、SELDVLN など）は USAGE どおりに読むため、11-3 の同じ注記がそこにも COMP5 を求めているにもかかわらず、リトルエンディアンの規則でも COMP の SQLDA が動きます。そうしたプラットフォームの実際の SQLLIB はおそらく読み違えますが、その動作を述べたページはなく、ここでは SQLLIB より寛容です。
 - プレースホルダの数が SQLDNUM と違うときの OPEN や EXECUTE は、どうなるかマニュアルにないため拒否されます。
@@ -598,7 +597,7 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
 
 - Pro\*COBOL はそこに普通の PERFORM を生成し、「the usual rules for PERFORMing a paragraph or section」が適用されます（Programmer's Guide 26、GUID-CA276F71；19c 8.3.9.1、8-15）。`GOTO` は「branches to the specified paragraph or section」です（GUID-3BA38460；19c 8.3.8.9、8-14）。
 - COBOL コンパイラは宣言されていない手続き名を COBCH0348 として拒否します（Visual COBOL 12.0 Messages、ovb1742952362934；SE 4.0 SP2 emsynt 0348）。重大エラーは「the compiler will not generate code unless corrected」のエラーで（SE 4.0 SP2 emsynt）、指令で重大エラーに上げたものでない限り、CHANGE-MESSAGE でも重大エラーは下げられません（Object COBOL Developer Suite 4.2 と SE 4.0 SP2、cyadir.htm、CHANGE-MESSAGE）。
-- テスト用の代替プログラムのために拒否を遅らせる案は検討のうえ却下しました（ユーザー、2026-12-22）：コンパイラが受け付ける動作ではなく、マニュアルの根拠もありません。
+- テスト用の代替プログラムのために拒否を遅らせる案は検討のうえ却下しました（ユーザーの決定）：コンパイラが受け付ける動作ではなく、マニュアルの根拠もありません。
 - `cobaltite check` は実行の前にこれを報告します：ID `check.names.no-procedure` のエラーで、文は同じ、位置は WHENEVER のラベルです（プログラムに理解できなかったテキストがあるときは、注記つきの警告）。インタプリタ、Java、ネイティブコードはこの拒否を共有します：三つとも使う lowering で出るからです。テスト：`whenever_of_pro_cobol`、`check_a_whenever_of_pro_cobol_without_its_paragraph`。調査記録：[evidence.md](../../evidence/sql.md#procobol-areas-tabs-host-whenever)。
 
 ## Pro*COBOL の表としての副問合せ
@@ -627,7 +626,7 @@ SQL Language Reference 23（CREATE VIEW の「Notes on Updatable Views」と DEL
 
 ## Pro*COBOL の文と指令がここで行うこと
 
-これらの文と指令は Pro\*COBOL 10.2 Programmer's Guide（「G」）のとおりに実行します。どれも 10.2 と 10.1 の Guide に照らし、それらが詳しいところでは Pro\*COBOL 1.8 Supplement と Precompilers 1.8 Programmer's Guide にも照らしました（2026-12-16）。どれにもテストがあります。
+これらの文と指令は Pro\*COBOL 10.2 Programmer's Guide（「G」）のとおりに実行します。どれも 10.2 と 10.1 の Guide に照らし、それらが詳しいところでは Pro\*COBOL 1.8 Supplement と Precompilers 1.8 Programmer's Guide にも照らしました。どれにもテストがあります。
 
 | 文または指令 | ここで行うこと | ページ | テスト |
 | --- | --- | --- | --- |
@@ -663,8 +662,8 @@ SQL Language Reference 23（CREATE VIEW の「Notes on Updatable Views」と DEL
 
 次のものは、マニュアルが何をするかを述べていないので、理由を示して拒否します。「G」は Pro\*COBOL 10.2 Programmer's Guide です。
 
-- 名前を引用符で囲まない `WHENEVER ... DO CALL`。マニュアルは名前が「may have to be in double quotes」（G 8-13）と言うだけで、その例は引用符付きです。8.1.5 から 26 の Programmer's Guide も同じ文と例で（8.0.5 には DO CALL がありません）、11.1 と 26 の日本語版も同じ（「二重引用符で囲むことが必要な場合があります」）です。12.1 から 23 の Release Notes、Getting Started ガイド、Pro\*COBOL 1.8 Supplement には記載がなく、Precompilers 1.8 Programmer's Guide の DO CALL は FORTRAN のものです。2026-12-21 に docs.oracle.com でも調べました：26ai、21c、19c、12c、11.2、9.2 の Pro\*COBOL Programmer's Guide は同じ文です（Error Handling and Diagnostics。26ai の Embedded SQL Statements and Precompiler Directives：「The subprogram to be executed. It may have to be inside quotes」）。21c の Pro\*FORTRAN Supplement には `EXEC SQL WHENEVER <condition> DO CALL <subroutine_name>` があり、名前は FORTRAN の副プログラムです。Pro\*C/C++ には DO CALL がありません。COBOL で引用符のない名前が何かを述べたものはありません。
-- `RETURNING ... INTO` のホスト変数の表。マニュアルはその使い方を述べておらず（G 5-7、E-23、E-40、E-64）、8.1.5 から 26 の版（8.0.5 には RETURNING がありません）も、FOR 句とホスト表の章（G 7-12、26 の日本語版も）も、EXECUTE の `INTO DESCRIPTOR` が RETURNING を実装する ANSI 動的 SQL の表（26 の「Using Tables for Bulk Operations」）も同じです。19、23、26 の SQL Language Reference は、複数行では値が「bind arrays」に入るとしか言いません。2026-12-21 に docs.oracle.com でも調べました：26ai の Pro\*COBOL Programmer's Guide は DML Returning Clause（Embedded SQL）で同じ言葉で、Host Tables の章はホスト表を「input variables in the INSERT, UPDATE, and DELETE statements and as output variables in the INTO clause of SELECT and FETCH statements」とだけ挙げ、「in the VALUES, SET, INTO, or WHERE clause」でスカラーと混ぜないと言い、RETURNING には触れません。26ai の Pro\*C/C++ Programmer's Guide は Host Arrays について同じことを言い、DML Returning Clause については「Support for DML statements with a DML returning clause that affects more than a single row is not supported by ANSI DYNAMIC SQL」と言います。26ai の SQL Language Reference は INSERT、UPDATE、DELETE についても「in bind arrays」のままです。DML RETURNING の配列インタフェースは OCI のもので（Oracle Call Interface Programmer's Guide、「Array Interface for DML RETURNING Statements in OCI」）、Pro\*COBOL のものではありません。`RETURNING ... INTO` でホスト表をどう使うかを述べたものはありません。
+- 名前を引用符で囲まない `WHENEVER ... DO CALL`。マニュアルは名前が「may have to be in double quotes」（G 8-13）と言うだけで、その例は引用符付きです。8.1.5 から 26 の Programmer's Guide も同じ文と例で（8.0.5 には DO CALL がありません）、11.1 と 26 の日本語版も同じ（「二重引用符で囲むことが必要な場合があります」）です。12.1 から 23 の Release Notes、Getting Started ガイド、Pro\*COBOL 1.8 Supplement には記載がなく、Precompilers 1.8 Programmer's Guide の DO CALL は FORTRAN のものです。docs.oracle.com でも調べました：26ai、21c、19c、12c、11.2、9.2 の Pro\*COBOL Programmer's Guide は同じ文です（Error Handling and Diagnostics。26ai の Embedded SQL Statements and Precompiler Directives：「The subprogram to be executed. It may have to be inside quotes」）。21c の Pro\*FORTRAN Supplement には `EXEC SQL WHENEVER <condition> DO CALL <subroutine_name>` があり、名前は FORTRAN の副プログラムです。Pro\*C/C++ には DO CALL がありません。COBOL で引用符のない名前が何かを述べたものはありません。
+- `RETURNING ... INTO` のホスト変数の表。マニュアルはその使い方を述べておらず（G 5-7、E-23、E-40、E-64）、8.1.5 から 26 の版（8.0.5 には RETURNING がありません）も、FOR 句とホスト表の章（G 7-12、26 の日本語版も）も、EXECUTE の `INTO DESCRIPTOR` が RETURNING を実装する ANSI 動的 SQL の表（26 の「Using Tables for Bulk Operations」）も同じです。19、23、26 の SQL Language Reference は、複数行では値が「bind arrays」に入るとしか言いません。docs.oracle.com でも調べました：26ai の Pro\*COBOL Programmer's Guide は DML Returning Clause（Embedded SQL）で同じ言葉で、Host Tables の章はホスト表を「input variables in the INSERT, UPDATE, and DELETE statements and as output variables in the INTO clause of SELECT and FETCH statements」とだけ挙げ、「in the VALUES, SET, INTO, or WHERE clause」でスカラーと混ぜないと言い、RETURNING には触れません。26ai の Pro\*C/C++ Programmer's Guide は Host Arrays について同じことを言い、DML Returning Clause については「Support for DML statements with a DML returning clause that affects more than a single row is not supported by ANSI DYNAMIC SQL」と言います。26ai の SQL Language Reference は INSERT、UPDATE、DELETE についても「in bind arrays」のままです。DML RETURNING の配列インタフェースは OCI のもので（Oracle Call Interface Programmer's Guide、「Array Interface for DML RETURNING Statements in OCI」）、Pro\*COBOL のものではありません。`RETURNING ... INTO` でホスト表をどう使うかを述べたものはありません。
 - `q'...'` や `nq'...'`（独自の引用符を持つ Oracle のリテラル）を含む文。`--strict` の有無にかかわらず拒否します。Pro\*COBOL のどのガイドも、プリコンパイラがこれをどう読むかを述べていません。COBOL の字句はこのリテラルをその中の引用符ごとに切るので、その後ろ `END-EXEC` までの内容は当てになりません。PL/SQL には 10.1 からあります（PL/SQL User's Guide and Reference 10.1 の 2-6）。探して見つからなかった範囲：
   - Pro\*COBOL 1.8 と 8.0.5 から 26 までの Programmer's Guide（PDF と HTML、英語と日本語）、その Release Notes と Getting Started。
   - Pro\*C/C++ Programmer's Guide 19。
@@ -809,7 +808,7 @@ Oracle8 SQL Reference 8.0 がすでに持っているか、独自の構文を持
 
 プリコンパイラの `FETCH`（`FETCH NEXT C`、`FETCH NEXT ROWSET FROM C FOR n ROWS`）は行制限句ではなく、分析ビューの `QUALIFY(...)`（12.2）は 26 の `QUALIFY` ではありません。文法は表の後のフラッシュバック句（`AS OF`、`VERSIONS BETWEEN`）と結合のパーティションを受け付けるので、どちらも別名とはしません。`CONNECT BY` の `PRIOR`、`INSERT ALL` と `GROUP BY ALL` の `ALL`、`UPDATE` と `DELETE` の結合の `FROM` か `USING` は名前ではないので、PL/SQL の予約語として報告しません。
 
-ここで検査しないとしていた残りは、2026-12-19 に各リリースの SQL Reference で判定しました（テスト `oracle_sql_of_pro_cobol`）。
+ほかの形式は、各リリースの SQL Reference で判定します（テスト `oracle_sql_of_pro_cobol`）。
 
 報告するもの（この構文を持つ名前はないため）：
 
@@ -824,7 +823,7 @@ Oracle8 SQL Reference 8.0 がすでに持っているか、独自の構文を持
 - `CONNECT_BY_ISCYCLE` と `CONNECT_BY_ISLEAF`（10.1）、値としての `TRUE` と `FALSE`（23）。それより前のリリースの予約語にはどれもないので（9.2 の付録 C、C-1 から C-4）、列や引数のない関数でありえます（Name Precedence、9.2 の 6-224）。
 - 23 からは、条件としての任意の関数の呼出し。関数が `BOOLEAN` を返せるためです。
 
-SQL Language Reference 26 の第 7 章で独自の句を持つほかの関数も、同じように報告します。その句とともに初めて SQL Reference に載ったリリースによります（2026-12-19。同じテスト、ページは `forms.rs`）。式だけの呼出しは、上と同じく報告しません。
+SQL Language Reference 26 の第 7 章で独自の句を持つほかの関数も、同じように報告します。その句とともに初めて SQL Reference に載ったリリースによります（同じテスト、ページは `forms.rs`）。式だけの呼出しは、上と同じく報告しません。
 
 | 関数または句 | 最初のリリース |
 | --- | --- |

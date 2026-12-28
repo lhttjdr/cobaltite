@@ -49,7 +49,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
   - `STOP RUN` 的整数之后的 `SIZE` 会被拒绝：只有语法图中有它（HRLHLHPDFC20IMG）。
 - 如果另一程序的头部没有 `RETURNING`，`CALL ... GIVING`（或 `RETURNING`，带或不带 `INTO`）需要一个大小与系统区相同的数据项，并得到系统区的字节。没有 `GIVING` 时，`RETURN-CODE` 得到系统区，如同对该大小的 `COMP-5` 进行 `MOVE`。程序返回时，该数据项的类型和 `USAGE` 必须与对方返回的内容一致：整数或 `RETURN-CODE` 为 `COMP-5`，`ADDRESS OF` 为 `USAGE POINTER`，否则与 `GIVING` 之后的数据项相同。对于数字，只看 `USAGE`。否则运行以错误停止。`COMP-5` 和 `COMP-X` 靠字节顺序区分，因此在高位字节在前的机器上不行。另一程序有 `RETURNING` 时，两个数据项的描述必须相同，与 IBM 一样。
   - 编译后的程序尚未实现：字符、数据项的一部分、`USAGE POINTER` 的数据项或 `ADDRESS OF` 返回给没有 `GIVING` 的 `CALL`。`run` 和 Java 把它们送入 `RETURN-CODE`；编译后的程序在该处以消息结束。
-- 程序或方法首部的 `RETURNING` 数据项，用的就是 `CALL` 或 `INVOKE` 的 `RETURNING` 之后的数据项的存储：“the storage for the returning item is allocated in the activating source unit”（HRLHLHDPF602；较旧版本为 HRLHLHPDF307；[证据](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）。数字和其他数据项都是如此，所有版本都一样（T0661）：
+- 程序或方法首部的 `RETURNING` 数据项，用的就是 `CALL` 或 `INVOKE` 的 `RETURNING` 之后的数据项的存储：“the storage for the returning item is allocated in the activating source unit”（HRLHLHDPF602；较旧版本为 HRLHLHPDF307；[证据](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）。数字和其他数据项都是如此，所有版本都一样：
   - 被调用程序看到该数据项原有的值，第二次调用和递归调用时也是如此。如果它不设置该数据项，值保持不变。
   - 它放入的内容立即生效，用别的名称也能看到：例如同时在 `USING` 之后的同一数据项，或方法使用的对象数据。
   - 表的哪个元素，在程序运行之前确定，不管程序怎样改变下标。
@@ -283,7 +283,7 @@ COBOL2002（Hitachi）：
 - IBM 和 COBOL 85 标准为 `"error"`，依据为 `open`：这样的数据结果未定义。参见标准的 VI-70 和 XVII-96，以及 Enterprise COBOL 6.4 Programming Guide 第 53 页的 "Checking for incompatible data"，在默认的 `NOINVDATA` 下结果甚至取决于 `OPTIMIZE`（第 377 页）。程序出错终止，错误中给出数据项及其字节。数字必须是 `0` 到 `9`，含有符号的字符必须是该数据项的符号之一，单独的符号必须是 `+` 或 `-`。`INVDATA` 和 `NUMCHECK` 不予遵循。
 - Micro Focus 为 `"error-163"`，依据其手册：中间代码默认以运行时错误 163 终止，因为默认打开的运行时开关 `F` 会检查它（Visual COBOL 8.0 和 11.0 的 HRRTRHRTSW0E；COBRT163 "Illegal character in numeric field"）。不带 `CHECKNUM`（默认）的本机代码把数据当作有效，结果未定义（"Incompatible Data"，HRLHLHDPF60RU033；旧知识库文章 3791 和 2343），所以 `cobaltite run` 按中间代码的方式执行。哪些字符无效与 IBM 相同，错误中给出数据项及其字节，后接 `(error 163, COBRT163: the characters of a numeric item do not agree with its picture)`。空格也不算零，因为 `SPZERO` 不是默认值（HRCDRHCDIR64）。`CHECKNUM` 和开关 `-F` 不予遵循。源程序中的 `SPZERO` 予以遵循，见下文“SPZERO”。
 
-在线资料同样让 IBM 保持 open，并为 Micro Focus 找到了上述页面（2026-12-17 检索；页面在 `reference/` 中，见其 README）：
+在线资料同样让 IBM 保持 open，并为 Micro Focus 找到了上述页面（页面在 `reference/` 中，见其 README）：
 
 - IBM：ibm.com/docs 上 Enterprise COBOL 6.4 的 `ZONEDATA` 页面：默认的 `PFD` 下所有数据都被当作有效，只有 `MIG` 和 `INVDATA(FORCENUMCMP)` 在比较中忽略区位。IBM Support 上的 technote 531373（数据无效时结果不受保证，不同 `OPT` 级别之间也可能不同）和 APAR PH37328（`NOINVDATA`：程序不处理无效数据）。z/Architecture Principles of Operation SA22-7832-13 中的 `PACK` 忽略区位，但编译器不一定用它。
 - Micro Focus：运行时开关 `F`（amc.rocketsoftware.co.jp 上 Visual COBOL 8.0 和 11.0 的 HRRTRHRTSW0E）只检查中间代码和用 `CHECKNUM` 生成的代码，否则结果无效。旧知识库文章 3791 和 2343（现在在 community.rocketsoftware.com 上）：没有 `CHECKNUM` 的本机代码把数据当作有效，结果未定义。只有中间代码默认给出错误 163（COBRT163，见 microfocus.com 上 Reuze Developer 6.0 的帮助）。
@@ -296,7 +296,7 @@ COBOL2002（Hitachi）：
 
 对 GnuCOBOL，从 `USAGE DISPLAY` 的数值项 `MOVE` 到另一个这样的数据项时，按小数点对齐移动字符，字符不是数字时也一样（`run.zoned-moves = "by-characters"`）。Micro Focus、IBM 和标准是 `"by-value"`：移动的是数值，所以这样的字符按 `run.invalid-zoned` 使程序结束。
 
-用 cobc 3.2 于 2026-12-23 实测，`-std` 的每个值结果相同（`acu` 和 `acu-strict` 加 `-fno-console-is-crt`）：
+用 cobc 3.2 实测，`-std` 的每个值结果相同（`acu` 和 `acu-strict` 加 `-fno-console-is-crt`）：
 
 | 源 | 目标 | 结果 |
 | --- | --- | --- |
@@ -437,7 +437,7 @@ Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 和 
   - `XML INITIALIZE`、`XML EXPORT FILE`、`XML IMPORT TEXT`、`XML TRANSFORM FILE` 等语句不是编译器的语法。复制到 WORKING-STORAGE 中的副本 `lixmlall.cpy` 用 `REPLACE` 把它们变成对库 xmlif 的调用（GUID-A1EA9089、GUID-5C5BE432；RM/COBOL XML Extensions User's Guide 12.20 中的 "source text replacement"，`reference/rm-cobol/rm-cobol-12.20-xml-extensions.pdf`）。
   - 两本书都没有给出 `lixmlall.cpy` 和 `lixmlrpl.cpy` 的文本，`lixmldef.cpy` 只给出了数据项 `XML-data-group`（GUID-889B3758），也没有给出 xmlif 的入口点，而它们读写的文档遵循指令 XMLGEN 生成的模型文件，其格式没有说明（GUID-8813ACAB、GUID-F39B1215）。
   - 只有两个较小的副本给出了全文，但它们含的是 XML 语句而不是调用，所以帮不上忙：`lixmltrm.cpy` 显示 `XML-Status`，执行 `Display-Status`，运行 `XML TERMINATE`，再执行一次 `Display-Status`（GUID-4119B965）；`lixmldsp.cpy` 是段 `Display-Status`，在 `XML-IsSuccess` 为假时重复 `XML GET STATUS-TEXT` 和 `Display XML-StatusText`，直到 `XML-NoMore`（GUID-AAA1CAEE）。
-  - 查找记录：[evidence.md](../../evidence/micro-focus.md#mf-xml-extensions)，以及 [README.md](../../evidence/README.md) 中 T0449 一节。
+  - 查找记录：[evidence.md](../../evidence/micro-focus.md#mf-xml-extensions)，以及[对这些 copybook 的查找](../../../evidence/README.md#micro-focus-the-copybooks-of-the-xml-extensions-searched-again-t0449-2026-12-25)。
 - 对 GnuCOBOL：作为属性的 `COMP` 和 `COMP-3` 数据项（cobc 会按原样写出其字节）、`COMP-1` 和 `COMP-2`，以及无效的数字。还有 `SUPPRESS` 中 `WHEN` 与 `TYPE` `ATTRIBUTE` 或 `CONTENT` 一起使用的情况：此时 cobc 3.2 可能一直写到磁盘写满。
 
 依据的手册页什么也没写的拒绝，是“手册未规定的行为”登记表中的点：`UXJ001` 至 `UXJ028`（[unspecified-behaviour.md](../../unspecified-behaviour.md#已登记的点)）。
@@ -480,7 +480,7 @@ Enterprise Developer 3.0 和 4.0 甚至没有关于引用的那句话。较早�
 - Net Express 5.0 的 `XML GENERATE`（`lhpdfc0g.htm`，后来取得）是 IBM Enterprise COBOL 3 的文字，没有 `WITH XML-DECLARATION`，4 个点一个都没有说明。`hex.` 的例子只是由 0 组成的数字对，看不出字母的大小写。浮点数的转换与 Visual COBOL 的页面相同。
 - Net Express 的默认值 `COMPAT`（GUID-DC36414C）不是 Visual COBOL 的。
 
-这四点也在网上搜索过（2026-12-17），又在 Enterprise Developer 和 Visual COBOL 2.1 到 2.3 的页面（文字与 3.0 到 11.0 相同，没有 `GUID-958A71F1` 页面）、Net Express 5.1 WS1 和 6.0 以及 Server Express 5.1 和 6.0 中查过，没有能解决它们的结果。找到的内容中，Visual COBOL 4.0 的“XML considerations”（GUID-FC9A4AF5）讲的是 XML Extensions，不是这一语法。查找记录见 [evidence.md](../../evidence/micro-focus.md#mf-xml-four-points)。所以这些拒绝保持不变，每一项都由测试 `xml_of_micro_focus` 固定。
+这四点也在网上搜索过，又在 Enterprise Developer 和 Visual COBOL 2.1 到 2.3 的页面（文字与 3.0 到 11.0 相同，没有 `GUID-958A71F1` 页面）、Net Express 5.1 WS1 和 6.0 以及 Server Express 5.1 和 6.0 中查过，没有能解决它们的结果。找到的内容中，Visual COBOL 4.0 的“XML considerations”（GUID-FC9A4AF5）讲的是 XML Extensions，不是这一语法。查找记录见 [evidence.md](../../evidence/micro-focus.md#mf-xml-four-points)。所以这些拒绝保持不变，每一项都由测试 `xml_of_micro_focus` 固定。
 
 ## IBM 的面向对象 COBOL
 
@@ -555,7 +555,7 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 
 ## Micro Focus 中不存在的文件
 
-使用指令 `OPTIONAL-FILE`（默认，HRCDRHCDIR4W）时，`OPEN I-O` 和 `OPEN EXTEND` 把文件当作 `OPTIONAL`，除非它是 `NOT OPTIONAL`（HRLHLHPDFA07 中的 `OPEN`）：不存在的文件会被创建，状态为 05，即 `OPTIONAL` 文件原本不存在时的状态。顺序文件、行顺序文件、相对文件和索引文件都是如此。以前只有带 `OPTIONAL` 的文件会被创建，其他文件给出 35，与 IBM 和 GnuCOBOL 相同。使用 `NOOPTIONAL-FILE` 时，`I-O` 给出 35。这时对这样的文件 `EXTEND` 会被拒绝，因为 `OPEN` 说会创建文件，而该指令说这是错误。
+使用指令 `OPTIONAL-FILE`（默认，HRCDRHCDIR4W）时，`OPEN I-O` 和 `OPEN EXTEND` 把文件当作 `OPTIONAL`，除非它是 `NOT OPTIONAL`（HRLHLHPDFA07 中的 `OPEN`）：不存在的文件会被创建，状态为 05，即 `OPTIONAL` 文件原本不存在时的状态。顺序文件、行顺序文件、相对文件和索引文件都是如此。对 IBM 和 GnuCOBOL，只有带 `OPTIONAL` 的文件会被创建，其他文件给出 35。使用 `NOOPTIONAL-FILE` 时，`I-O` 给出 35。这时对这样的文件 `EXTEND` 会被拒绝，因为 `OPEN` 说会创建文件，而该指令说这是错误。
 
 ## IBM 中文件的环境变量
 
@@ -726,7 +726,7 @@ COBDATA 给出若干位置，Windows 上以 `;` 分隔，UNIX 上以 `:` 分隔�
 
 `cobaltite-runtime` 的测试 `filename_mapping_of_micro_focus` 和 `quotes_and_escapes_of_the_configuration` 固定了这些行为；解释器、原生代码和 Java 都这样做，Java 使用默认的引号，因为它不读取配置（见下文）。
 
-查过而没有说明的（2026-12-19）：Server Express 1.0 至 5.1、Net Express 3.0 至 5.1 WrapPack 1 和 Server Express 5.1 WrapPack 2 的 fhname，Object COBOL 4.1（fhname 2.3 和 2.3.5，pradva 2.4，prwrit 1.12），Enterprise Developer 3.0 至 11.0（BKFHFHNAMEU002、BKFHFHNAMES016 至 BKFHFHNAMES019、HRLHLHPDF209、HRLHLHCLANU005、HRRTRHRTCF06），Enterprise Developer 11.0 的英文 File Handling 页面，Server Express 4.0 SP2 的 cyaenv 和 cyconf，以及 Personal COBOL 1.1（1996）的示例和 `oocobol.err`：
+查过而没有说明的：Server Express 1.0 至 5.1、Net Express 3.0 至 5.1 WrapPack 1 和 Server Express 5.1 WrapPack 2 的 fhname，Object COBOL 4.1（fhname 2.3 和 2.3.5，pradva 2.4，prwrit 1.12），Enterprise Developer 3.0 至 11.0（BKFHFHNAMEU002、BKFHFHNAMES016 至 BKFHFHNAMES019、HRLHLHPDF209、HRLHLHCLANU005、HRRTRHRTCF06），Enterprise Developer 11.0 的英文 File Handling 页面，Server Express 4.0 SP2 的 cyaenv 和 cyconf，以及 Personal COBOL 1.1（1996）的示例和 `oocobol.err`：
 
 - `ASSIGN TO EXTERNAL` 的字用于 `dd_` 时的大小写：HRLHLHCLANU005 说 COBOL 字中小写等于大写，没有常量时外部名转为大写，但没有列出 external-file-reference；没有页面说明 `dd_` 得到的大小写。Cobaltite 按大写取这个字。
 - 映射器与环境变量给出不同值，以及仅大小写不同才匹配的名字：fhname 的 Mapper File Location 和 BKFHFHNAMES017 说没有文件时只看环境变量，BKFHFHNAMEU002 把映射器的条目叫作扩展环境变量，但没有页面说明两者都有这个名字时哪个优先。
@@ -1048,9 +1048,9 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 - `TRUE`、`True` 等 `true` 的其他写法会被拒绝，因为页面没有说明它们是否算作 `true`。
 - 在 JVM COBOL 中由 MAINFRAME-FLOATING-POINT 指令决定格式（GUID-1A961A27）。
 
-2026-12-19 查过：HRRTRHRTCF1I、HRCDRHCDIRBD、GUID-1A961A27、HRENRHENVV01、BKCYCYAENV、HCOMCMFLPT、HCOMCMFLTPUSING、HCOMCMFLTPS002、HCOMCMFLTPRUNNING、HCOMCMFLTPEVAR、HCOMCMFLTPS005 到 HCOMCMFLTPS008、HCOMCMFLTPS010（Enterprise Developer 11.0），以及 Server Express 4.0 SP2 的 cyaenv。
+查过：HRRTRHRTCF1I、HRCDRHCDIRBD、GUID-1A961A27、HRENRHENVV01、BKCYCYAENV、HCOMCMFLPT、HCOMCMFLTPUSING、HCOMCMFLTPS002、HCOMCMFLTPRUNNING、HCOMCMFLTPEVAR、HCOMCMFLTPS005 到 HCOMCMFLTPS008、HCOMCMFLTPS010（Enterprise Developer 11.0），以及 Server Express 4.0 SP2 的 cyaenv。
 
-其余 38 个调节项都按各自的页面逐个做了决定（2026-12-19）。按页面只影响速度、内存、跟踪、日志或转储、调试器，或程序之外的环境的调节项，接受其页面允许的任何值；语法不允许的值会像 COBRT079 那样终止运行：
+其余 38 个调节项都按各自的页面逐个做了决定。按页面只影响速度、内存、跟踪、日志或转储、调试器，或程序之外的环境的调节项，接受其页面允许的任何值；语法不允许的值会像 COBRT079 那样终止运行：
 
 | 调节项 | 页面 | 为什么运行结果不变 |
 | --- | --- | --- |
@@ -1149,7 +1149,7 @@ COBOL 3.2（`MF:COBOL-3.2`）有自己的 14 个运行时可调参数，而不�
 
 - 文件处理器配置文件的 `IDXFORMAT` 是这里不实现的格式时，若某个程序打开该文件，而描述它的某个程序没有 `IDXFORMAT`，则无论哪个程序在前，运行都在开始时被拒绝（`extfh-idxformat-external-mf`、`extfh-idxformat-external-first-mf`）。只在其内部程序中打开的 `GLOBAL` 文件同样被拒绝（`extfh-idxformat-global-mf`）。
 - 描述中格式与其他程序不同的程序在被调用时被拒绝，与 EXTERNAL 文件描述中的其他差异相同（`external-idxformat-differs-mf`）。`"0"`、`"8"` 和没有该指令视为同一格式（`external-idxformat-same-mf`）。
-- 查找过的：EXTERNAL 子句（HRLHLHPDF409）指向文件处理的手册，File Control Entry（HRLHLHPDF209）只列出必须相同的子句；见[检索记录](../../evidence/README.md)中 T0430 一节。
+- 查找过的：EXTERNAL 子句（HRLHLHPDF409）指向文件处理的手册，File Control Entry（HRLHLHPDF209）只列出必须相同的子句；见[检索记录](../../../evidence/README.md#micro-focus-idxformat-of-external-files-t0430-2026-12-25)。
 
 JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONVERTSTATUS`。`cobaltite-runtime` 的测试 `options_of_the_list_hrflrhexfh0p`、`lines_of_the_file_guid_040699e3` 和 `where_the_file_is_bkfhfhcnfgu002`，`cobaltite-interp` 的 `index_format_hrcdrhcdir3n`，以及 `cobaltite-cli` 编译测试的 `extfh-idxformat-mf`、`extfh-idxformat-sort-mf`、`extfh-idxformat-none-mf`、`extfh-idxformat-given-mf`、上述五个 EXTERNAL 和 GLOBAL 用例以及 `extfh-option-mf`（解释器和原生代码）固定了这些行为。
 
@@ -1164,7 +1164,7 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 | `ALTER` | ✔ 不能针对带 `DEPENDING ON` 的 `GO TO`，cobc 3.2 允许这样做。对 IBM 和标准，每当控制从编号不同的节进入时，编号 50 及以上的节都恢复初始状态，从其中的 `PERFORM` 返回时除外。对 GnuCOBOL，它们保持原样 |
 | `STRING`、`UNSTRING`、`INSPECT` | ✔ |
 | `SEARCH`、`SEARCH ALL` | ✔ 不能有不带语句的 `WHEN`，也不能 `VARYING` 存放元素个数的数据项 |
-| `DISPLAY` | ✔ 对 Micro Focus，不能是带符号的 `COMP-3`、非分离的 `SIGN LEADING`，也不能是 `COMP-X` |
+| `DISPLAY` | ✔ 对 Micro Focus，不能是带符号的 `COMP-3`、非分离的 `SIGN LEADING`，也不能是 `COMP-X`；从 4.0 起，使用[大型机方言](option-effects.md#可以运行的大型机方言)时也可以是带符号的 `COMP-3` 和 `SIGN LEADING` |
 | `CALL`、`CANCEL`、嵌套程序、`LOCAL-STORAGE` | ✔ 在给定的源程序之间，其他程序按 `--input` 的描述 |
 | 第一个程序的参数 | ✔ 按 `--input` 的描述，也可以作为 `PARM` |
 | Micro Focus 的 `ENTRY` | ◐ 只有名字，在最外层程序中，并且在程序本身被调用之后；不支持 `USING`，也不支持控制从前一条语句来到它，参见 [mfunit.md](../../execution/mfunit.md#entry) |
@@ -1193,7 +1193,7 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 | `READ PREVIOUS` | ✔ 适用于 [Micro Focus](#micro-focus-的-read-previous) 的相对文件和索引文件，以及 GnuCOBOL 的索引文件（参见上文） |
 | `LOCK MODE`、`SHARING`、`UNLOCK` 以及与锁有关的短语 | ◐ 适用于 GnuCOBOL（不起作用），以及 Micro Focus 中只打开一次的文件（[LOCK MODE 和 SHARING](#micro-focus-的-lock-mode-和-sharing)）和一个运行单元的相对文件与索引文件之间（[记录锁](#micro-focus-的记录锁)） |
 | 调试行、`USE FOR DEBUGGING`、`DEBUG-ITEM` | ✔ 对 IBM 只适用于过程，与其手册相同。对 GnuCOBOL 和标准也适用于数据项和文件，但不包括 cobc 略过数据项的地方：`STRING`、`UNSTRING`、`INSPECT`、`ACCEPT`、`CALL`、`INTO` 以及 `ADD` 或 `SUBTRACT CORRESPONDING` 所改变的内容，除非是 `ALL REFERENCES`；以及在后一种情况下 `INTO`、`FROM`、`RELEASE`、`SORT` 的键，以及 `PERFORM` 中 `UNTIL` 以外的短语。也不适用于数据项的一部分，也不适用于其他说明性过程中 |
-| 用于文件错误的说明性过程：`USE AFTER ERROR` | ✔ 不适用于 `USING` 和 `GIVING` 的文件 |
+| 用于文件错误的说明性过程：`USE AFTER ERROR` | ✔ 不适用于 `USING` 和 `GIVING` 的文件；对 Micro Focus，用于 `INPUT`、`OUTPUT`、`I-O` 或 `EXTEND` 的默认被拒绝（[`URR014`](../../unspecified-behaviour.md#已登记的点)） |
 | 报表：`REPORT SECTION`、`INITIATE`、`GENERATE`、`TERMINATE`、`SUPPRESS`、`USE BEFORE REPORTING` | ✔ COBOL 85 的报表，不包括 `CODE`、`GLOBAL` 以及后来的标准才有的内容，例如 `PRESENT WHEN`、`OCCURS`、多栏以及 `SOURCE` 的表达式。程序不能修改 `LINE-COUNTER`。对 GnuCOBOL 支持更少，参见上文 |
 | 其他说明性过程，从说明性过程中 `GO TO` 出去 | ✘ |
 | 从标准输入、日期和时间 `ACCEPT` | ✔ 也可以按 `--input` 的描述。对 IBM 和标准，超过 80 个字符的数据项获得多行，作为 80 个字符的记录，`FROM CONSOLE` 除外 |

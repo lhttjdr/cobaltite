@@ -43,7 +43,7 @@
 ## 拒否するオプション
 
 - `DBMAN=JDBC`。JVM COBOL 用だからです。
-- `NIST`。ページが ANSI 92 エントリ レベルの NIST 解釈に従うことしか述べていないからです（HRDBRHSQLO0R。Server Express 4.0 SP2 も同じで、2026-12-17 の検索でも Visual COBOL 2.3 から 5.0 のページにそれ以上の記述はありませんでした）。
+- `NIST`。ページが ANSI 92 エントリ レベルの NIST 解釈に従うことしか述べていないからです（HRDBRHSQLO0R。Server Express 4.0 SP2 も同じで、検索でも Visual COBOL 2.3 から 5.0 のページにそれ以上の記述はありませんでした）。
 - `TARGETDB=MSSQLSERVER`。そのとき既定の `BEHAVIOR=OPTIMIZED` で `AUTOFETCH` が有効になり、そのページは `OPEN` のエラーが次の `FETCH` まで延期されることを、一か所では UNIX だけとし、もう一か所ではそう限っていないからです（HRDBRHSQLO07）。
 - 前に `DB2`、`ORACLE` または `MSSQLSERVER` の `TARGETDB` がない `BEHAVIOR`。エラーです（COBES0201、GUID-34A47026）。
 - `TARGETDB=ORACLE` と `UPD_CURSOR=DYNAMIC` の組み合わせ（順序は問いません）。エラーです（COBES0208、GUID-BE5DA735）。
@@ -310,7 +310,7 @@ SQLCODE と SQLSTATE はドライバーの診断情報から来ます：
 - PostgreSQL と psqlODBC、unixODBC：オープンなのでビルド マシンで動かせます。最初です。PostgreSQL と MySQL に要る `WHERECURRENT` は Linux でも成り立ちます。
   - そのページは Visual COBOL 12.0 の Linux/UNIX 版のマニュアルにあり（`visualcoboleclux_ug_120` の hff1742952527287）、プラットフォームの注記はありません。
   - 「本トピックは Windows 環境にのみ該当します」という注記は、Visual COBOL と Enterprise Developer 4.0 の日本語のページ（GUID-DC52546D）では表示されます。5.0 から 11.0 では HTML のコメントの中にあって表示されず、9.0 の日本語のページと 5.0 から 12.0 の英語のページにはありません。新しいマニュアルに従います。
-- SQL Server、MySQL、Db2 はデータベースと照合しません（2026-12-22 の決定）。これらの kind は ◐「データベースと未照合」のままです。
+- SQL Server、MySQL、Db2 はデータベースと照合しません。これらの kind は ◐「データベースと未照合」のままです。
 - Java への翻訳は Pro\*COBOL と同じく各データベースの JDBC ドライバーを使い、クロスチェックのテストで Rust 側と同じに保ちます。OpenESQL 自身の JVM の経路 `DBMAN=JDBC` は拒否のままです。
 
 ### ODBC を通して動くもの

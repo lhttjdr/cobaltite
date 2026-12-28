@@ -88,9 +88,9 @@ Cobaltite 自身环境中的 ORACLE_HOME 会影响 Pro\*COBOL：该 Oracle 的 `
 - Micro Focus：FLAGEUC 的消息 1092，Shift_JIS 的半角片假名在 EUC 中扩展为两个字节，使源代码移位（Visual COBOL 8.0，HRCDRHCDIRCH）；可变格式的一行有“250 single-byte or 125 double-byte characters”（HRLHLHINTR01U999）。
 - IBM：列是“a byte position within a print line or within a reference format line”（Enterprise COBOL 6.4 Language Reference，SC27-8713-03，术语表，第 809 页）。
 - GnuCOBOL：cobc 3.2 按字节计数，实测了 `-std=default`、`mf`、`ibm`、`cobol85`、`cobol2002`、`cobol2014`、`rm`、`mvs`、`bs2000`、`xopen`、`ibm-strict`、`mf-strict` 和 `rm-strict`，可变格式（`-fformat=variable`）也一样。
-- Pro\*COBOL：按字节，这是用户于 2026-12-22 的决定（见 [COMP5 与 FORMAT](procobol-options.md#comp5-与-format)）。
+- Pro\*COBOL：按字节，这是用户的决定（见 [COMP5 与 FORMAT](procobol-options.md#comp5-与-format)）。
 - `COPY` 的副本文件和 `EXEC SQL INCLUDE` 的成员与程序本身一样计数。可变格式也一样，它的第 1 到 6 列和第 7 列与固定格式一样是序号和指示符。
-- UTF-8（自 2026-12-22 起）：MF、IBM 和 GC 也按它的字节计数，而不是按字符，也不是按 Koopa 的宽度（[evidence.md](../../evidence/README.md#utf8-source-columns)）：
+- UTF-8：MF、IBM 和 GC 也按它的字节计数，而不是按字符，也不是按 Koopa 的宽度（[evidence.md](../../evidence/README.md#utf8-source-columns)）：
   - Micro Focus，依据是间接的（◐）：没有页面给出 UTF-8 源程序中固定格式列的单位。它对 Unicode 源程序行唯一的度量是自由格式的“256 bytes of source when represented in UTF8 encoding”（Visual COBOL 12.0，`qEqyn_rdUHZxTI1S~ofKyA`；3.0 起的 `HRLHLHINTR01U008`），术语表把列定义为存放一个 USAGE DISPLAY 字符所需的存储（`UlZubuEfG3a7MzmmzMWEYg`）。
   - IBM：COBOL for Linux on x86 1.2 按区域设置（locale）的代码页编译，其中包括 UTF-8（SC28-3118-01，第 201 和 205 页），列是“a byte position”（SC28-3117-01，第 648 页）。Enterprise COBOL for z/OS 只读取 EBCDIC 源程序（SC27-8714-03，第 353 页）。
   - GnuCOBOL：cobc 3.2 在 `-std=default`、`mf` 和 `ibm` 下，固定格式和可变格式都按 UTF-8 的字节计数（实测）。

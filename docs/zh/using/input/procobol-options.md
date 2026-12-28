@@ -348,11 +348,11 @@ COPY 的副本文件中的 `EXEC SQL`（或 ORACLE、TOOLS、IAF）块被拒绝�
 
 | 取值 | 手册 | Cobaltite 的做法 |
 |---|---|---|
-| `ANSI`（默认） | 第 1 到 6 列为序号，第 7 列为指示区，A 区为 8 到 11 列，B 区为 12 到 72 列（26，Coding Areas，GUID-776F3ADD；10.2，2-8）。8.0.5 还写道：“You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)”（Programmer's Guide 8.0.5，3-2）；后来的指南删去了括号中的话，不再提第 73 到 80 列 | 只接受 FIXED 格式，它的程序正文同样到第 72 列为止。第 73 到 80 列按 8.0.5 所说被忽略：后来的指南没有说到时，以较早的指南为准；FIXED 格式同样略去这些列，因此 `run` 对它们不作提示，只有当 END-EXEC 本身越过第 72 列、语句没有结尾时，解析器才给出警告；lint 规则 `SQL008`（`lint.sql.identification-area`，info，[lint.md](../lint.md#lint-sql-identification-area)）显示 EXEC SQL 或 EXEC ORACLE 块各行在这些列中的文本。没有给出 FORMAT 时也一样（用户于 2026-12-22 决定）。按 FREE、VARIABLE 或 TANDEM 格式读取的行被拒绝，Micro Focus 的 `$SET SOURCEFORMAT` 之后的行也一样 |
+| `ANSI`（默认） | 第 1 到 6 列为序号，第 7 列为指示区，A 区为 8 到 11 列，B 区为 12 到 72 列（26，Coding Areas，GUID-776F3ADD；10.2，2-8）。8.0.5 还写道：“You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)”（Programmer's Guide 8.0.5，3-2）；后来的指南删去了括号中的话，不再提第 73 到 80 列 | 只接受 FIXED 格式，它的程序正文同样到第 72 列为止。第 73 到 80 列按 8.0.5 所说被忽略：后来的指南没有说到时，以较早的指南为准；FIXED 格式同样略去这些列，因此 `run` 对它们不作提示，只有当 END-EXEC 本身越过第 72 列、语句没有结尾时，解析器才给出警告；lint 规则 `SQL008`（`lint.sql.identification-area`，info，[lint.md](../lint.md#lint-sql-identification-area)）显示 EXEC SQL 或 EXEC ORACLE 块各行在这些列中的文本。没有给出 FORMAT 时也一样（由用户决定）。按 FREE、VARIABLE 或 TANDEM 格式读取的行被拒绝，Micro Focus 的 `$SET SOURCEFORMAT` 之后的行也一样 |
 | `TERMINAL` | 1.8 和 8.0.5：第 1 到 6 列“are dropped”（8.0.5 为“are omitted”），“making column 7 the leftmost column”（Pro\*COBOL Supplement 1.8，A42524-1，第 1 章 Coding Area；Programmer's Guide 8.0.5，3-2）。8.1.5 到 26：“COBOL statements can begin in column 1 (the left-most column), or column 1 can be the indicator area”（8.1.5，2-12；26，GUID-776F3ADD） | 拒绝：各版本的描述有两种，而且 Cobaltite 不读取 TERMINAL 格式（见 [compatibility.md](../../dialects/compatibility/README.md)） |
 | `VARIABLE` | 从 11.1 起才有（11.1，14-17；26，GUID-B054DAC4）。“Pro\*Cobol now supports B area length up to 253 when a Pro\*Cobol application is precompiled with the FORMAT=VARIABLE IRECLEN=300 options”（26，5.7 Flexible B Area Length，GUID-B871F7A4；11.1，5-16）。手册没有给出只有 VARIABLE 时的行长，所以行长就是 IRECLEN | VARIABLE 格式：没有给出格式时设为它；按其他格式读取的行被拒绝。11.1 之前的版本拒绝（`--sql oracle:10.2`）。一行有 IRECLEN 列，默认 80 列 |
 
-没有 FORMAT 时适用 ANSI，因为手册把它作为默认值（26，GUID-B054DAC4；10.2，14-16）。用户于 2026-12-22 这样决定。
+没有 FORMAT 时适用 ANSI，因为手册把它作为默认值（26，GUID-B054DAC4；10.2，14-16）。用户这样决定。
 
 <a id="procobol-ireclen"></a>
 
@@ -363,11 +363,11 @@ IRECLEN，即输入行的长度，按各版指南所写的接受。ORECLEN，即
 | 语法与默认值 | `IRECLEN=integer`，默认 80，“Specifies the record length of the input file”（8.0.5，7-25；9.2，14-25；10.2，14-19；11.1，14-20；26，14.8.25，GUID-251BA944；Programmer's Guide to the Oracle Precompilers 1.8，A42525-1，第 6 章） | 没有给出时为 80 |
 | 内联 | “Cannot be entered inline”（同上各页；ORECLEN 见 10.2，14-24 和 26，GUID-0CB1B401） | IRECLEN、ORECLEN 和 FORMAT 在 `EXEC ORACLE OPTION` 中被拒绝 |
 | 取值 | “The maximum value allowed is system-dependent”：没有哪一页给出最大值 | 任何正整数 |
-| 与 ORECLEN | “The value you specify for IRECLEN should not exceed the value of ORECLEN”（同上各页）；ORECLEN 默认 80（26，GUID-0CB1B401） | IRECLEN 大于 ORECLEN 时拒绝（用户于 2026-12-22 决定）。FORMAT=VARIABLE 的例子给了 IRECLEN=300 而没有给 ORECLEN（26，GUID-B871F7A4），与此矛盾；在这里它需要 ORECLEN=300 或更大 |
+| 与 ORECLEN | “The value you specify for IRECLEN should not exceed the value of ORECLEN”（同上各页）；ORECLEN 默认 80（26，GUID-0CB1B401） | IRECLEN 大于 ORECLEN 时拒绝（由用户决定）。FORMAT=VARIABLE 的例子给了 IRECLEN=300 而没有给 ORECLEN（26，GUID-B871F7A4），与此矛盾；在这里它需要 ORECLEN=300 或更大 |
 
 - 第 IRECLEN 列之后的文本被拒绝，因为没有哪一页说明 Pro\*COBOL 怎样处理它。FORMAT=ANSI 且取默认值 80 时，一行的第 73 到 80 列是标识区，其后不能再有文本。
 - 没有哪一页说明制表符之后的文本在哪一列，所以 EXEC SQL 块中的行含有制表符时被拒绝，Micro Focus 已把它换成空格时也一样，即使只换成一个空格；手册把输入行的格式交给编译器（GUID-776F3ADD、GUID-B054DAC4）。这是[手册未定的行为](../../unspecified-behaviour.md#exec-sql-的点)中的点 `USQ052`：使用 `--unspecified USQ052=unguaranteed` 且方言为 MF 时，该行按 SOURCETABSTOP（HRCDRHCDIRCE）读取，并在警告下运行。块中注释行第 7 列之后的制表符被接受，因为那里的文本全是注释（[见下](#procobol-block-area-ends)）。
-- 列、IRECLEN 和 ORECLEN 按读取源程序所用编码（`--encoding`）的字节计数，这是用户于 2026-12-22 的决定。依据是间接的，没有哪一页对输入行这样说（[evidence.md](../../evidence/sql.md#procobol-multibyte-columns)）：
+- 列、IRECLEN 和 ORECLEN 按读取源程序所用编码（`--encoding`）的字节计数，这是用户的决定。依据是间接的，没有哪一页对输入行这样说（[evidence.md](../../evidence/sql.md#procobol-multibyte-columns)）：
   - bug 265143 和 606918（8.0.5 与 10.1 的 README）按字节截断生成的行：“72 *bytes* not columns”；
   - Pro\*C 把源程序按 NLS_LANG 字符集的字节读取（COMP_CHARSET，Pro\*C/C++ 9.2）；
   - 编码区“can be overridden by your compiler's rules”（26，GUID-776F3ADD）。

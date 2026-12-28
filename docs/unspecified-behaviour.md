@@ -712,7 +712,7 @@ The points in the registry now, with the levels that can accept them. A test kee
   - Refused at the statement, and only when the value has more digits. `unguaranteed` takes the last digits, as many as the picture has, with a warning. `measured` refuses.
   - No point: `PIC X(n)` of `COMP-5` and `COMP-X`, whose digits are told (HRLHLHPDF40Q).
   - Tests: `arithmetic_cases` (`apps/cobaltite-cli/tests/arithmetic_cases.rs`, NUM-267, NUM-268, NUM-270, NUM-271, NUM-292, NUM-293).
-- `UAR002` to `UAR007` and `UAR012` (ledger T0361, MF): places of arithmetic and DISPLAY whose result no page of Visual COBOL tells. None has a value to take, so every level refuses them, when the program is lowered, before anything runs; `measured` refuses, as no source may be measured for MF.
+- `UAR002` to `UAR007` and `UAR012` (MF): places of arithmetic and DISPLAY whose result no page of Visual COBOL tells. None has a value to take, so every level refuses them, when the program is lowered, before anything runs; `measured` refuses, as no source may be measured for MF.
   - `UAR002`: DISPLAY of a numeric literal with a sign or decimal places (HRLHLHPDF402, HRLHLHCLANU014F002).
   - `UAR003`: COMP-2 with COMP2"DECIMAL" and SIGN"VAX" (GUID-01D331BD; 5-70 of the Reference Manual of ACUCOBOL-GT 8.1.3).
   - `UAR004`: an exponent which may not be an integer, and `UAR012`: an intrinsic function with an approximate result, with ARITHMETIC"MF" (HRLHLPDF603S005).
@@ -764,7 +764,7 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `unguaranteed` executes the method of the class of the object, as for any other method, with a warning.
   - What to write instead: [the user guide](using/methods.md#private).
 - `UDT059` (MF): with `LEVEL78-PREC`, which operator of the `VALUE` of a level 78 comes first where `AND`, `OR`, `EXCLUSIVE OR` or `NOT` is beside another one. "normal arithmetic rules (BODMAS)" (chq1747658133654) and the order of arithmetic expressions (3vJulV6IiNNG6rwOOvyK~w) do not have these four ([evidence](evidence/micro-focus.md#mf-level78-prec)). Refused where the constant is used, in the procedure division and in a PICTURE, OCCURS or VALUE clause, at every level, as no value is recorded. So is another operator after the operand of `NOT`, as in `6 AND NOT 3 AND 5`, where `NOT` can be that of `3` or of `3 AND 5`. Not concerned: one operator throughout, with `NOT` before the last operand at most, or parentheses around the part which comes first.
-- `UNC020` (ledger T0431, MF): what `FUNCTION LENGTH` gives for a DBCS literal (`G"..."`, `N"..."` under `DBCS`) or an NCHAR literal (`N"..."` under `NCHAR`, and up to level 15 a quoted literal of DBCS characters only). The Returned Values of `LENGTH` name only an "alphanumeric literal" and a "national literal" at every level (HRLHLHPDF70O, lhpdf70o.htm), so no page settles it ([evidence](evidence/README.md#length-nchar-t0443)).
+- `UNC020` (MF): what `FUNCTION LENGTH` gives for a DBCS literal (`G"..."`, `N"..."` under `DBCS`) or an NCHAR literal (`N"..."` under `NCHAR`, and up to level 15 a quoted literal of DBCS characters only). The Returned Values of `LENGTH` name only an "alphanumeric literal" and a "national literal" at every level (HRLHLHPDF70O, lhpdf70o.htm), so no page settles it ([evidence](evidence/README.md#length-nchar-t0443)).
   - Refused by default. `unguaranteed` counts characters, as for an item of the same class, with a warning; `measured` refuses, as no source may be measured for MF. Test `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`.
 - `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.
 - `UTP001` to `UTP005` (Hitachi OpenTP1): rules which the pages of 3000-3-D55-A0 state for the program, with no status code for breaking them. No level accepts them, as no source may be measured for OpenTP1 and no choice is recorded; the call is refused before anything of it is executed.
@@ -818,7 +818,7 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `URR055`: the directive NOKEYCHECK (HRCDRHCDIR3Z), by OPEN and by the open which SORT or MERGE `USING` does, in `run` and in compiled programs. Java refuses such a program before it runs.
   - Tests: `isam_open_key_check_of_cobol_3_2_language_reference_58_80_85` of `cobaltite-interp` (micro_focus_3_2_files), `key_check_hrcdrhcdir3z` and `key_check_sort_using_hrcdrhcdir3z` of `cobaltite-interp` (mf_run_time_directives), `sort_using_a_file_with_unchecked_keys_is_not_supported` of `cobaltite-cli` (compile), at the default level and at `unguaranteed`.
 - `USC003` to `USC046`: the screen of Micro Focus, 30 points (`USC025` retired, as no phrase of `DISPLAY WINDOW` reaches its place). None has a source or a choice, so every level refuses them; the refusal keeps its text and adds the code. The rows of GnuCOBOL are measured instead (next item); `USC026` (`BACK` and `FORE`) is no point, as the words are in no manual.
-- The 14 rows of GnuCOBOL (`USC001`, `USC002`, `USC006` to `USC014`, `USC027` to `USC029`) were measured with cobc 3.2 on 2026-12-24 (`tools/screens`, cases `u01a` to `u28e`). For GnuCOBOL the measurement is the evidence, so they are rules, not points of the registry.
+- The 14 rows of GnuCOBOL (`USC001`, `USC002`, `USC006` to `USC014`, `USC027` to `USC029`) were measured with cobc 3.2 (`tools/screens`, cases `u01a` to `u28e`). For GnuCOBOL the measurement is the evidence, so they are rules, not points of the registry.
   - Executed as measured: `BEFORE TIME` in seconds, as `TIMEOUT` (`USC007`); `UPDATE` with `SIZE` (`USC009`); `SECURE`, `NO ECHO`, `UPPER` and `LOWER` with unsigned integers (`USC010`); one ring for each entry with `BELL`, two for the field of an accepted screen with one field (`USC011`, `USC012`); in `ACCEPT`, `BLANK SCREEN` clears and `BLANK LINE` and `ERASE` do nothing (`USC014`); Backspace and Delete in a number pull in a 0 (`USC027`); Left and Right at the ends go round (`USC028`, `USC029`).
   - Measured, not yet executed, so still refused: `ACCEPT OMITTED` (`USC006`), `BLANK WHEN ZERO` with `UPDATE` (`USC008`), numeric-edited items typed into (`USC013`), Backspace and Delete in a number with spaces in it (`USC027`). `USC001` and `USC002` stay refused only where an item held no number before, which was not measured.
   - Test: `measured_points_of_gnucobol_usc` in `crates/cobaltite-interp/tests/screens_gnucobol.rs`.
@@ -878,7 +878,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ007` | OPEN of an internal LOB which is open already, in either mode | ORA-22293 "LOB already opened in the same transaction"; the LOB stays open as it was |
 | `USQ008` | READ or LOAD FROM FILE of a BFILE which its locator did not open | ORA-22289 "cannot perform FILEREAD operation on an unopened file or LOB", LOADFROMFILE for LOAD; the amount and the buffer stay as they were |
 
-- Measured on 2026-12-25 with DBMS_LOB.OPEN, READ and LOADFROMFILE, which `run` with a database sends, in SQL\*Plus and in a program.
+- Measured with DBMS_LOB.OPEN, READ and LOADFROMFILE, which `run` with a database sends, in SQL\*Plus and in a program.
 - After the end of the BFILE it is still ORA-22289, as measured: DBMS_LOB.READ from beyond the end of an unopened BFILE, and LOADFROMFILE of an amount from there, gave it, where an open BFILE gives NOT FOUND or loads nothing. With the database, Cobaltite then still asks it (ISOPEN, then one byte or the amount asked), so the database gives the error.
 - LOAD FROM FILE of an amount of 0 is no place of `USQ008`: it gives ORA-21560, from a BFILE opened or not, as DBMS_LOB documents for LOADFROMFILE ([LOBs](using/input/sql.md#lobs-of-procobol)).
 - DESCRIBE is no place of `USQ008`: the attributes of a BFILE need no OPEN (DBMS_LOB.GETLENGTH gave the length of an unopened BFILE).
@@ -929,7 +929,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 `USQ057`: a program of Pro*COBOL which looks at SQLERRD(1), (2), (4) or (6) of the SQLCA, or at SQLERRD with a subscript which is not a number, also by another name of that storage, but not one which only moves the SQLCA as a whole or passes it on. Every guide says "This field is reserved for future use" of the four (Programmer's Guide 19 and 23, 8.3.4.5, p. 8-9; ja GUID-FC85E714; the same in 8.0.5 to 26 and in the Precompilers 1.8), and none says what SQLLIB leaves there. By default it is refused before the program runs, also in a program without statements of its own.
 
-- `measured`: no source may be measured for the precompiler (scope `SQL`; Pro*C is not one either, user 2026-12-25), so it is refused.
+- `measured`: no source may be measured for the precompiler (scope `SQL`; Pro*C is not one either), so it is refused.
 - `unguaranteed`: the value `zero`; every statement leaves 0 in the four fields, with the warning of the point.
 - Not the point: a program which only gives one of them a value (`MOVE 0 TO SQLERRD(1)`), and a program which moves the whole SQLCA; such a move carries what is in the four fields as it is. SQLERRD(3) and SQLERRD(5) are other fields.
 - A SCROLL cursor of Pro*COBOL no longer meets the Db2 refusal of SQLERRD(1) and SQLERRD(2) as the rows of the cursor, which applied to Db2 only.
@@ -1052,7 +1052,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ061` | COPY or LOAD FROM FILE of more than 0 into a LOB whose row is not locked | ORA-22920 "row containing the LOB value is not locked prior to update"; the LOB stays as it was |
 | `USQ062` | COPY or LOAD FROM FILE of more than 0 into a temporary LOB opened READ ONLY | ORA-24823 "The write operation is not allowed for read-only LOB", also before ORA-22289 of a BFILE which is not open; the LOB stays open and as it was |
 
-- Measured on 2026-12-25 with DBMS_LOB.COPY and LOADFROMFILE, which `run` with a database sends, in SQL\*Plus and in a program, for a CLOB and a BLOB.
+- Measured with DBMS_LOB.COPY and LOADFROMFILE, which `run` with a database sends, in SQL\*Plus and in a program, for a CLOB and a BLOB.
 - What comes first, as measured: an amount of 0 (ORA-21560); then a BFILE which is not open (ORA-22289, `USQ008`) or a file which does not exist; then READ ONLY; then the lock. A LOB opened READ ONLY whose row is not locked is `USQ060`.
 - COPY with nothing left of the source (its offset after its end, or an empty source) is the same points with the same values: the guide says only that reaching the end of the source is no error (13-10, 13-14), while a LOB opened READ ONLY or a row not locked is still an error (13-15, 13-5), and DBMS_LOB.COPY gave them before ORA-22994 of an offset after the end. LOAD FROM FILE from an offset after the end of the file gives ORA-22994 first, at every level: the Database Error Messages name it (19, 84-38), and LOADFROMFILE gave it before ORA-22294 and ORA-22920.
 - Also refused at every level: a LOB whose row the statement which got it did not lock, when another statement of the transaction may have locked it (any but a query without FOR UPDATE, FETCH, CLOSE, the LOB statements, ALLOCATE, FREE, CONNECT, COMMIT, ROLLBACK, SAVEPOINT, DESCRIBE and PREPARE). The database looks at the lock of the row when the LOB is written, whichever statement took it: a locator got without FOR UPDATE was written after a SELECT ... FOR UPDATE or an UPDATE of its row, before or after it was got, and got ORA-22920 after a SELECT ... FOR UPDATE of another row. COMMIT and ROLLBACK end this, ROLLBACK TO SAVEPOINT does not. A dynamic statement of which only part of the text is known counts as one which may lock. Each runtime context has its own connection (12-6), so this is kept for each context and database.
@@ -1222,7 +1222,7 @@ All of them are refused before a host variable gets anything, but `WHENEVER`, wh
 - Tests: `the_warning_of_the_compilation_at_other_statements_8_9` (crates/cobaltite-rules), `the_units_of_plsql_which_a_program_makes_6_15_8_9` (apps/cobaltite-cli: run, compiled and Java, both levels).
 - What was searched is in [evidence/sql.md](evidence/sql.md).
 
-`USQ090` (ledger T0580): a host table in `USING` of `OPEN` of OpenESQL. Host arrays are for the input of `INSERT`, `UPDATE` and `DELETE`, `INTO` of `SELECT` and `FETCH`, and "multiple CALL, EXECUTE, INSERT, or UPDATE operations" (ホスト配列, BKDBDBHOSTU002 of Visual COBOL 11.0); `OPEN` has no `FOR`, and its page does not say what a table in its `USING` does (xth1742952515813 of 12.0, HRDBRHESQL0L of 11.0).
+`USQ090`: a host table in `USING` of `OPEN` of OpenESQL. Host arrays are for the input of `INSERT`, `UPDATE` and `DELETE`, `INTO` of `SELECT` and `FETCH`, and "multiple CALL, EXECUTE, INSERT, or UPDATE operations" (ホスト配列, BKDBDBHOSTU002 of Visual COBOL 11.0); `OPEN` has no `FOR`, and its page does not say what a table in its `USING` does (xth1742952515813 of 12.0, HRDBRHESQL0L of 11.0).
 
 - Refused when the program is lowered, before anything runs, with a database through ODBC as without.
 - No value: `measured` has no source (scope `MF`), `unguaranteed` no choice, so every level refuses it.
@@ -1299,7 +1299,7 @@ All of them are refused before a host variable gets anything, but `WHENEVER`, wh
 - Tests: `varraw_rest_is_not_known_usq078_4_8` (crates/cobaltite-interp/tests/sql/cases.rs, the interpreter: a RAW and a text into a `PIC X(n)` and a group of VARRAW and LONG VARRAW at the default, `USQ078=unguaranteed` and `USQ=measured`), `varraw-rest` of `apps/cobaltite-cli/tests/oracle-refused` (the database: run, compiled and Java), `sql_points_are_refused_at_every_level` (registry).
 - The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
 
-`USQ013` (RETURNING ... INTO of no row) is retired: no statement that Cobaltite takes reaches it (measured on Oracle Database Free 23ai, 2026-12-24).
+`USQ013` (RETURNING ... INTO of no row) is retired: no statement that Cobaltite takes reaches it (measured on Oracle Database Free 23ai).
 
 - UPDATE and DELETE of no row end with NOT FOUND, which comes first.
 - Only MERGE returns no row without an error (`SQL%ROWCOUNT` 0, the variable after INTO unchanged), and the grammar does not take RETURNING of MERGE yet. The place now reports a defect of Cobaltite; MERGE ... RETURNING will need a new code.
@@ -1309,7 +1309,7 @@ Rows of the inventory without a code:
 
 - The same point as another: `USQ009` to `USQ011` (`USQ001` to `USQ003` on the database), `USQ040` (`USQ039`), `USQ042` (`USQ038`), `USQ018` to `USQ020` (`USQ017`: the text of ORA-01405 for the releases 21, 22 to 25 and before 8.0.5, refused at the same place as that of 20).
 - No point, as the user can give what is missing (the encoding or the description of the input), or a value is not known before: `USQ016`, `USQ021` to `USQ023`, `USQ036`, `USQ045`.
-- No point, as it is a limit of Cobaltite: `USQ024` (Cobaltite sends and gets characters), `USQ026` (no setting for the code page of the client yet); `USQ025` is a label, not a refusal; `USQ049` is the user's decision of 2026-12-22.
+- No point, as it is a limit of Cobaltite: `USQ024` (Cobaltite sends and gets characters), `USQ026` (no setting for the code page of the client yet); `USQ025` is a label, not a refusal; `USQ049` is the user's decision.
 - Not moved yet: `USQ014` and `USQ015` (CALL "SQLROWIDGET" is a CALL, which carries no policy), `USQ012` (a decoder without the statement), `USQ048` (COMP5=NO, refused while the options are read), `USQ050` (COBSQL, in `cobaltite-semantics`).
 
 ## Points of the PL/SQL interpreter
@@ -1393,17 +1393,17 @@ The three must do the same at every level.
 | Prefix | Rows | Classes | Measured source |
 |---|---|---|---|
 | `URR` | 49 | 4 undefined, 6 unspecified, 39 unknown | GC values for `ISO1985` only |
-| `UAR` | 11 | 4 undefined, 7 unknown | none |
+| `UAR` | 12 | 4 undefined, 8 unknown | none |
 | `UDT` | 58 | 6 undefined, 52 unknown | 3 GnuCOBOL |
 | `UNC` | 20 | 1 undefined, 19 unknown | none |
 | `UFI` | 39 | 6 undefined, 33 unknown | 1 GnuCOBOL |
 | `UCA` | 31 | 4 undefined, 1 unspecified, 26 unknown | none |
-| `UCB` | 14 | 14 unknown | none |
-| `UDI` | 73 | 5 undefined, 68 unknown | none |
+| `UCB` | 15 | 15 unknown | none |
+| `UDI` | 76 | 5 undefined, 71 unknown | none |
 | `USC` | 47 | 47 unknown | 14 GnuCOBOL |
 | `UXJ` | 28 | 28 unknown | none |
 | `UOO` | 133 | 14 undefined, 119 unknown | none |
-| `USQ` | 105 | 4 undefined, 101 unknown | 52 perhaps Oracle Free, where the database answers |
+| `USQ` | 106 | 4 undefined, 102 unknown | 52 perhaps Oracle Free, where the database answers |
 | `UMQ` | 3 | 3 unknown | IBM MQ developer queue manager |
 | `UCI` | 52 | 52 unknown | none |
 | `UDL` | 3 | 3 unknown | none |
@@ -1421,7 +1421,7 @@ What the inventory shows:
 
 ## Open questions
 
-- Decided (2026-12-24): the 14 run-time rules executed today with evidence `open` or `assumed` join the registry, and are refused by default like every point. Tests and examples which need them set the level explicitly.
+- Decided: the 14 run-time rules executed today with evidence `open` or `assumed` join the registry, and are refused by default like every point. Tests and examples which need them set the level explicitly.
 - Entries with a GnuCOBOL source: measuring them makes them rules, which is the existing rule of evidence. The registry keeps them only until they are measured.
 
 ## Implementation

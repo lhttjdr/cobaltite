@@ -455,7 +455,7 @@ ByteArray 中 chararry.cbl 与 picx.cbl 不同或 picx.cbl 没有的方法：
 - `fromResource`、`ToOEM` 和 `ToOEMInLine`，涉及系统的资源和 OEM 字符集（clchar1u、clchar1w、clchar1x）；
 - `initializeClassExtension`，其页面放的是其他方法的文字（clchar1v）。
 
-这些方法在 Server Express 2.0 和 4.0 SP2 中的页面已于 2026-12-17 重读，没有更多信息；这里也没有其他书用到它们。Personal COBOL for Windows 1.1 有 CharacterArray 的源代码，但没有 ByteArray、Filename 和 DBCSCharacterArray 的（后者只有编译过的 DBCSARRY.GNT）。
+这些方法在 Server Express 2.0 和 4.0 SP2 中的页面重读，没有更多信息；这里也没有其他书用到它们。Personal COBOL for Windows 1.1 有 CharacterArray 的源代码，但没有 ByteArray、Filename 和 DBCSCharacterArray 的（后者只有编译过的 DBCSARRY.GNT）。
 
 ## DBCSCharacterArray
 
@@ -766,7 +766,7 @@ SortedCollection（`sortedcollection is class "srtdclln"`，Server Express 4.0 S
 - 这些方法都从 INVOKE 进入，返回后 INVOKE 继续执行，与类初始化之后相同。
 - "ofValues" 的元素按模板的 "lessThanOrEqualByLengthValue" 比较：COBOLComp5 和 cobolcompx 按无符号二进制数（clintr0g），SignedCobolComp5 按有符号数（clscm506），cobolpicx 按 COBOL 比较字符的方式（picx.cbl）。
 
-比较哪些元素、按什么顺序比较、相等元素放在哪里，页面都没有说明（2026-12-17 在本地手册和网上查过：Object COBOL 4.1、Server Express 2.0 和 REUZE 6.0d 的 opfwcl 只说 "duplicates allowed"）；按 Personal COBOL for Windows 1.1（1996）的 srtdclln.cbl 执行：
+比较哪些元素、按什么顺序比较、相等元素放在哪里，页面都没有说明（在本地手册和网上查过：Object COBOL 4.1、Server Express 2.0 和 REUZE 6.0d 的 opfwcl 只说 "duplicates allowed"）；按 Personal COBOL for Windows 1.1（1996）的 srtdclln.cbl 执行：
 
 - `add` 用二分法查找位置，把元素放在排序方法排在它前面的那些元素之后（"indexForInserting"），所以按 "lessThanOrEqual" 时放在相等元素之后；
 - `addAll` 先把元素加在末尾，`reSort` 和 `setSortMethod` 不动现有元素，然后都用它的快速排序（"sort"）对全部元素排序，因此 `setSortMethod` 也会重新排序已有的元素；
@@ -1114,4 +1114,4 @@ ExceptionManager（`Exceptionmanager is class "exptnmgr"`，clexpt00）：
 
 - 调用最多的是 `oopsindexeddataoffset`、`oopsnewindexedinstance`、`oopsallocmemory`、`oopsnewinstance`；另有 `oopsgrow`、`oopsbecomes`、`oopsshallowcopy` 等（源程序在 `reference/micro-focus/personal-cobol-1.1`）。
 - GUI 类还需要 PANELS2。
-- 查找范围：在 `reference/micro-focus` 中所有产品、所有版本的全部页面里搜索 `oops`（2026-12-21）；没有一页提到这些例程，类库参考只记载方法。
+- 查找范围：在 `reference/micro-focus` 中所有产品、所有版本的全部页面里搜索 `oops`；没有一页提到这些例程，类库参考只记载方法。

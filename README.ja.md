@@ -25,7 +25,7 @@ COBOL プログラムを読み、分析し、実行し、変換します。コ�
 
 ### 分析
 
-- レコードレイアウト：すべてのデータ項目のオフセットと長さを、IBM Enterprise COBOL（既定）、Micro Focus、Fujitsu NetCOBOL、Hitachi COBOL2002、GnuCOBOL のいずれかの記憶域の規則で求めます。
+- レコードレイアウト：すべてのデータ項目のオフセットと長さを、IBM Enterprise COBOL（既定）、Micro Focus、Fujitsu NetCOBOL、Hitachi COBOL2002、GnuCOBOL、RM/COBOL のいずれかの記憶域の規則で求めます。
 - 名前：データ名、ファイル名、節名、段落名がそれぞれ何を指すか、およびどれが未定義またはあいまいか。
 - 制御の流れ：`PERFORM`、`GO TO`、次への落ち込み（fall through）、および決して実行されないコード。
 - データの使用：項目が設定される場所と使用される場所、決して使われない値、値を持たないまま使われる項目。
@@ -99,7 +99,7 @@ COBOL プログラムを読み、分析し、実行し、変換します。コ�
 | Micro Focus | `MF` | あり | あり | あり |
 | GnuCOBOL | `GC` | あり | あり | あり、64 ビット |
 | ACUCOBOL-GT | `ACU` | あり | なし | なし |
-| RM/COBOL | `RM` | あり | なし | なし |
+| RM/COBOL | `RM` | あり | なし | あり |
 | Fujitsu NetCOBOL | `FUJITSU`、`FUJITSU64` | あり | あり | あり、32 ビットと 64 ビット |
 | Hitachi COBOL2002 | `HITACHI`、`HITACHI64` | あり | なし | あり、32 ビットと 64 ビット |
 | HP NonStop COBOL | `TANDEM` | あり | あり | なし |

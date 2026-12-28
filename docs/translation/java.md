@@ -152,7 +152,7 @@ interpreter decides what is right, and the tests compare with it.
   - the SQL side finds those characters as unknown ranges, for the partial text with PART;
   - only the first program with parameters has these checks, so other programs translate as before.
   Test: `text_known_in_part` of `cases.rs`.
-- Java keeps refusing `plsql = "interpreter"` for now (user decision of 2026-12-25): the database and the answers of the description (`"database"` and `"mock"`) run the blocks of PL/SQL in Java too, and the interpreter of PL/SQL is optional and comes second.
+- Java keeps refusing `plsql = "interpreter"` for now: the database and the answers of the description (`"database"` and `"mock"`) run the blocks of PL/SQL in Java too, and the interpreter of PL/SQL is optional and comes second.
 
 ### JSON and XML
 

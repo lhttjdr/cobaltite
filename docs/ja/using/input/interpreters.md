@@ -294,7 +294,7 @@ PROXY_USER = false        # false は NULL
   - CHAR(2000) の要素は OCI が渡した値の長さ、および同じ表の別の要素からコピーした長さを保ちます。それ以外の値を代入すると 2000 文字に空白で埋めます（実測：長さ 1 の "C" に `LENGTH(:T(3))` は 1、`:T(2) := 'ZZ'` は 2000 文字）。
   - テスト：`charf_host_variables_by_the_interpreter_guid_c6e97cc3`（cobaltite-interp）、`a_charf_bind_is_a_char_of_its_bytes_guid_c6e97cc3` と `a_charf_host_table_is_a_table_of_char_of_its_bytes_guid_f737a34f`（cobaltite-plsql）、`the_interpreter_binds_a_charf_as_the_database_does_guid_c6e97cc3`（tests/oracle.rs、データベースあり）。
   - 1 から n の範囲外の要素を読むと NO_DATA_FOUND です。書くと、ブロックがホスト表を返すときに ORA-06513 になり、そのときはどのバインド変数も返しません（実測）。
-  - データベースの経路（OCI）では、先頭以外の要素が 2000 文字に埋められ先頭がそうでないとき ORA-01405 にもなります。マニュアルに書かれていない動きで、インタープリターは PL/SQL の意味のままにします（[evidence.md](../../evidence/plsql.md#plsql-host-tables)、T0008 で未決）。
+  - データベースの経路（OCI）では、先頭以外の要素が 2000 文字に埋められ先頭がそうでないとき ORA-01405 にもなります。マニュアルに書かれていない動きで、インタープリターは PL/SQL の意味のままにします（[evidence.md](../../evidence/plsql.md#plsql-host-tables)）。
 - ブロックの外のホスト表の文（SELECT INTO、FETCH、INSERT、UPDATE、DELETE、MERGE）は前と同じです：`connect` があればデータベース、なければ入力の記述の答えです。`connect` があれば、インタープリターがブロックを、データベースがこれらの文を実行します。
 - テスト：`host_tables_in_blocks_by_the_interpreter`（crates/cobaltite-interp/tests/sql）、`host_tables_in_blocks`（crates/cobaltite-parser/tests/plsql.rs、文法）、apps/cobaltite-cli/tests/oracle/hosttab（答え、データベース、データベースとインタープリターで実行）。
 
@@ -313,7 +313,7 @@ PROXY_USER = false        # false は NULL
 
 ## T-SQL インタープリター
 
-調査済みで、今は実装を予定していません。ユーザーが 2026-12-22 に実装を見送り、下の設計は着手するときのために残しています。OpenESQL のプログラムが `CALL` か `EXECSP` で呼ぶ SQL Server のストアド プロシージャのための T-SQL インタープリターです（iaq1742951816041、gmc1742952483983）。PL/SQL インタープリターを手本に、独自の crate に置く想定です。調査、範囲、版、テスト、拒否するものは [evidence.md](../../evidence/sql.md#tsql) にあります。
+調査済みで、今は実装を予定していません。ユーザーが実装を見送り、下の設計は着手するときのために残しています。OpenESQL のプログラムが `CALL` か `EXECSP` で呼ぶ SQL Server のストアド プロシージャのための T-SQL インタープリターです（iaq1742951816041、gmc1742952483983）。PL/SQL インタープリターを手本に、独自の crate に置く想定です。調査、範囲、版、テスト、拒否するものは [evidence.md](../../evidence/sql.md#tsql) にあります。
 
 - `[database] tsql = "database" | "interpreter" | "mock"`（名前は提案）。Pro\*COBOL の `plsql` と同じです。`"interpreter"` には `kind = "sqlserver:2017"`、`"sqlserver:2019"`、`"sqlserver:2022"`、`"sqlserver:2025"` のどれかが要ります。Microsoft Learn の Transact-SQL リファレンスの版であり、Visual COBOL 12.0 の OpenESQL がテストされた版です（txg1742951277566）。
 - インタープリターはプロシージャの本体を実行します。変数、IF と WHILE、RETURN、他のプロシージャの EXECUTE、TRY...CATCH、RAISERROR、THROW、PRINT、その版の組み込み関数です。本体の SQL 文は、一時テーブルも含めて、`connect` があればデータベースに、なければ回答に渡します。自前の SQL エンジンはありません。

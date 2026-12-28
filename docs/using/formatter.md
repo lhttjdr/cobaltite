@@ -164,9 +164,8 @@ Micro Focus manuals, and check both guarantees on each.
 
 ## Validation on MF and Pro*COBOL code
 
-On 2026-12-21 the formatter was run on non-NIST code written for Micro Focus and Pro*COBOL. The
-run of 2026-12-20 was repeated after the parser learned the remaining Pro*COBOL SQL forms and
-placeholder paragraph names. **No defect remains**: after two fixes (below), every file that
+The formatter was run on non-NIST code written for Micro Focus and Pro*COBOL.
+**No defect is known**: every file that
 parsed was formatted with the same syntax tree and formatted again to the same bytes, in every
 variant (the default, `--renumber`, `--case upper`, `--case lower`). Every refusal was because the
 parser could not parse the file (8 inline fragments which are not complete programs); those files

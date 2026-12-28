@@ -88,9 +88,9 @@ Cobaltite 自身の環境にある ORACLE_HOME は Pro\*COBOL に影響します
 - Micro Focus：FLAGEUC のメッセージ 1092。Shift_JIS の半角カタカナは EUC で 2 バイトに拡張され、ソース コードがずれます（Visual COBOL 8.0、HRCDRHCDIRCH）。可変形式の 1 行は「250 single-byte or 125 double-byte characters」です（HRLHLHINTR01U999）。
 - IBM：桁（column）は「a byte position within a print line or within a reference format line」です（Enterprise COBOL 6.4 Language Reference、SC27-8713-03、用語集、809 ページ）。
 - GnuCOBOL：cobc 3.2 はバイトで数えます。`-std=default`、`mf`、`ibm`、`cobol85`、`cobol2002`、`cobol2014`、`rm`、`mvs`、`bs2000`、`xopen`、`ibm-strict`、`mf-strict`、`rm-strict` で実測し、可変形式（`-fformat=variable`）でも同じです。
-- Pro\*COBOL：バイト。ユーザーが 2026-12-22 に決めました（[COMP5 と FORMAT](procobol-options.md#comp5-と-format) を参照）。
+- Pro\*COBOL：バイト。ユーザーが決めました（[COMP5 と FORMAT](procobol-options.md#comp5-と-format) を参照）。
 - `COPY` の登録集と `EXEC SQL INCLUDE` のメンバーも、プログラムと同じように数えます。可変形式も同じで、1 桁目から 6 桁目と 7 桁目は固定形式と同じく一連番号と標識です。
-- UTF-8（2026-12-22 から）：MF、IBM、GC はそのバイトでも数えます。文字数でも Koopa の幅でもありません（[evidence.md](../../evidence/README.md#utf8-source-columns)）：
+- UTF-8：MF、IBM、GC はそのバイトでも数えます。文字数でも Koopa の幅でもありません（[evidence.md](../../evidence/README.md#utf8-source-columns)）：
   - Micro Focus は間接的な根拠です（◐）。UTF-8 のソースで固定形式の桁の単位を述べるページはありません。Unicode のソース行の唯一の尺度は、自由形式での「256 bytes of source when represented in UTF8 encoding」です（Visual COBOL 12.0、`qEqyn_rdUHZxTI1S~ofKyA`。3.0 からの `HRLHLHINTR01U008`）。用語集は桁を USAGE DISPLAY の 1 文字を格納する記憶域としています（`UlZubuEfG3a7MzmmzMWEYg`）。
   - IBM：COBOL for Linux on x86 1.2 はロケールのコード ページでコンパイルし、UTF-8 も含みます（SC28-3118-01、201、205 ページ）。桁は「a byte position」です（SC28-3117-01、648 ページ）。Enterprise COBOL for z/OS は EBCDIC のソースしか読みません（SC27-8714-03、353 ページ）。
   - GnuCOBOL：cobc 3.2 は `-std=default`、`mf`、`ibm` で、固定形式でも可変形式でも UTF-8 のバイトで数えます（実測）。

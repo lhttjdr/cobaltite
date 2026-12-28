@@ -883,7 +883,7 @@ gives that stream byte for byte, and IBM says it can change, so `SET` stays refu
 The conversion of containers. Code pages, `CONVERTST(NOCONVERT)` and data whose CCSID stays the same are executed;
 data whose CCSID would change is refused, as that needs conversion tables which no page gives, except between the
 CCSIDs of UTF-16 1200, 1201 and 1202. The CCSID of the region
-is `ccsid` in `cics` of the description (decided on 2026-12-22); a command which needs it while it is not set is
+is `ccsid` in `cics` of the description; a command which needs it while it is not set is
 refused with a message which names the setting.
 
 - Code pages: `FROMCODEPAGE` and `INTOCODEPAGE` take "an IANA-registered alphanumeric charset name or a Coded

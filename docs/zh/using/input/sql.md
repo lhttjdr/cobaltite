@@ -130,7 +130,7 @@ HiRDB 还没有这个警告，因为 Cobaltite 在那里不填写哪些字段尚
 - 手册自己的程序和示例就用这些名字声明变量，并在 SQL 中使用：示例程序 ORACON（10.1、10.2、11.2 和 26 的第 12 章）中的 `CONTEXT`（`EXEC SQL CONTEXT ALLOCATE :CONTEXT`）、示例程序 10（11-33）中的 `PRECISION` 和 `SCALE`、`FILENAME` 和 `DIRECTORY`（13-6、13-19）、`DATA`（10-15），以及 `HOUR` 和 `MINUTE`（4-17）。
 - 「如果用作数据库对象（如列）的名字，可能会出错」（B-1）说的是数据库，这里没有数据库。
 
-所有版本都一样（2026-12-18 检查）：
+所有版本都一样：
 
 - 这条规则在 8.1.5 到 9.2 的 Programmer's Guide 附录 C（8.1.5 和 8.1.6 为「should not be used」，从 9.0 起为「cannot」）和 10.1 到 26 的附录 B 中，这些列表都有 HOUR、PRECISION、SCALE 和 CONTEXT。
 - 8.0.5 到 26 的指南在示例中都有宿主变量 HOUR、PRECISION 和 SCALE，从 8.1.6 起还有 `:CONTEXT`。
@@ -232,7 +232,7 @@ HiRDB 还没有这个警告，因为 Cobaltite 在那里不填写哪些字段尚
 - Programmer's Guide 10.2 第 4-31 页的表 4-9 中，RAW 和 VARRAW 与内部类型 RAW 为 I/O；其注 3 规定字符类型取十六进制格式。"RAW data is like CHAR data, except that Oracle assumes nothing about the meaning of RAW data and does no character set conversions"（23，4.1.2.15；VARRAW 见 4.1.2.22）。
 - 因此，SELECT INTO、游标的 FETCH 或游标变量的第一次 FETCH 把 RAW 或 LONG RAW 列放入这种宿主变量时，Cobaltite 按原类型定义该列；RETURNING ... INTO 把这种宿主变量作为 RAW 绑定，取得其字节；解释器、编译后的程序和 Java 相同。
 - 与 `PIC N` 一样，游标的列在 OPEN 时定义一次。在取任何数据之前拒绝：把某列放入与同一游标的另一个 FETCH、或同一游标变量的第一次 FETCH 不同种类宿主变量的 FETCH（两个方向都拒绝）；以及从另一个 FETCH 把列放入这种宿主变量的游标 FETCH 到 ANSI 描述符或 SQLDA。
-- 在静态或动态的 PL/SQL 块以及 CALL（包括 INTO）中，这种宿主变量作为 RAW 发送，并取得块所赋值的字节。此前块被拒绝，CALL 则给出十六进制字符。
+- 在静态或动态的 PL/SQL 块以及 CALL（包括 INTO）中，这种宿主变量作为 RAW 发送，并取得块所赋值的字节。
   - 宿主变量不能原样容纳的值在块执行之后、任何宿主变量取得值之前拒绝：字节多于宿主变量，因为手册只写明块会截断文本（26，6.1.3.2、6.5.2）；字节少于定长 `RAW`（`USQ070`）；字节多于 `VARRAW` 的长度字段在块之前的值（`USQ096`）。少于 `VARRAW` 数据部分的是 `USQ078`，见下。
   - 块只读取的宿主变量不取得任何值，所以 `VARRAW` 在其长度之后的数据保持不变。
     - 这由块的文本判断，SQL 函数和 `UTL_RAW` 函数的参数也一样。
@@ -561,7 +561,7 @@ Method 4 在这里的其他做法：
   - SELDI 没有地址时，适用没有指示变量的宿主变量的规则：MODE=ORACLE 时拒绝，因为 4-20 说是错误而 5-5 说不是；DBMS=V7 或 V8 时截断并给出警告（7-4），但使用 `FOR :n` 时拒绝（8.0.5，10-6）。
   - NUMBER 不会为字符缓冲区而截断。"If the host variable is too short for the number, scientific notation is used"（12.2，4-8），因此 123456789 放入 6 字节是 1.2E08；手册没有给出写法时，FETCH 被拒绝。
   - 测试：`oracle_method_4_cut_text_warns_8_8_8_9_4_20`（run 和 Java）；使用数据库的是 `tests/oracle/method4ind.cbl`，JA16SJIS 的是 `tests/oracle-sjis/method4ind-82a0.cbl`。
-- SELDI/BNDDI 中地址处的指示变量是 2 字节整数，即 `PIC S9(4) COMP`，字节交换平台上为 COMP-5，FETCH、OPEN 和 EXECUTE 都一样（此前读写 4 字节，因此截断长度显示为 0，为 NULL 的绑定变量可能被当作非 NULL 发出）。
+- SELDI/BNDDI 中地址处的指示变量是 2 字节整数，即 `PIC S9(4) COMP`，字节交换平台上为 COMP-5，FETCH、OPEN 和 EXECUTE 都一样。
   - 它们是 "data buffers that store indicator-variable values"（10.2，11-8；26，GUID-50504330），而 "an indicator variable must be declared as a 2-byte integer"（5-3）。Figure 11-1（11-4）、11-29 的宿主表和 Sample Program 10（11-32、11-33；26，GUID-C057FFDB）都这样声明。
   - 截断文本的那个正整数是它的长度，超过 32767 时为 -2。两者都是推断：5-3 对指示变量这样说，第 11 章只提到 -1、0 和正整数。
   - 长度以字节计，也是推断。5-3 说 "in characters, instead of bytes, for multibyte Globalization Support host variables"，那是 PIC N 和 PIC G（4-23），而动态 SQL 不接受它们（"No Dynamic SQL"，4-29）。所以这里与 5-3 没有出入：存放双字节文本的 `PIC X` 缓冲区得到字节数，与静态 FETCH 的 `PIC X` 宿主变量相同。
@@ -584,7 +584,6 @@ Method 4 在这里的其他做法：
   - EXEC SQL VAR 的长度字段也按这个字节序；在小端规则下 COMP 的长度字段是点 `USQ053`（见“Pro*COBOL 的 EXEC SQL VAR 与 ARRAYLEN”）。
 - FLOAT (4) 的缓冲区是程序的 COMP-1 或 COMP-2（Table 11-2，11-12）：IBM 规则下是十六进制浮点，Micro Focus 规则下是二进制浮点（`run.floating-point`）。
   - "set SELDVTYP(J) to 4 and SELDVLN(J) to the length of COMP-1 numbers on your system"（10.2，11-14）。
-  - 2026-12-22 之前在所有规则下都按二进制浮点读取。
 - 两者都由 `crates/cobaltite-interp/tests/sql/cases.rs` 中的 `oracle_method_4_length_fields` 和 `oracle_method_4_float` 固定，Method 4 之外的 COMP-1 和 COMP-2 宿主变量由 `comp_1_and_comp_2_host_variables` 固定。Java 运行时运行这三个测试，结果逐字节相同。
 - 未决：SQLDA 自身的字段（SQLDNUM、SELDV、SELDVLN 等）按其 USAGE 读取，所以小端规则下 COMP 的 SQLDA 也能工作，尽管 11-3 的同一条注释要求那里用 COMP5。这类平台上真正的 SQLLIB 很可能会读错；没有页面说明它的行为，所以这里比 SQLLIB 宽松。
 - 占位符个数不等于 SQLDNUM 时的 OPEN 或 EXECUTE 会被拒绝，因为手册没有说此时会怎样。
@@ -598,7 +597,7 @@ Method 4 在这里的其他做法：
 
 - Pro\*COBOL 在那里生成普通的 PERFORM，适用“the usual rules for PERFORMing a paragraph or section”（Programmer's Guide 26，GUID-CA276F71；19c 8.3.9.1，8-15）；`GOTO`“branches to the specified paragraph or section”（GUID-3BA38460；19c 8.3.8.9，8-14）。
 - COBOL 编译器把未声明的过程名作为 COBCH0348 拒绝（Visual COBOL 12.0 Messages，ovb1742952362934；SE 4.0 SP2 emsynt 0348）。严重错误是“the compiler will not generate code unless corrected”的错误（SE 4.0 SP2 emsynt）；除非是由指令提升为严重错误的，CHANGE-MESSAGE 不能降低严重错误（Object COBOL Developer Suite 4.2 和 SE 4.0 SP2，cyadir.htm，CHANGE-MESSAGE）。
-- 曾考虑为测试替身推迟拒绝，已否决（用户，2026-12-22）：这不是编译器接受的行为，也没有手册依据。
+- 曾考虑为测试替身推迟拒绝，已否决（用户的决定）：这不是编译器接受的行为，也没有手册依据。
 - `cobaltite check` 在运行之前就报告它：ID 为 `check.names.no-procedure` 的错误，文字相同，位置在 WHENEVER 的标号处（程序中有未能理解的文字时为警告，并附说明）。解释器、Java 和原生代码共用这一拒绝：它来自三者都用的 lowering。测试：`whenever_of_pro_cobol`、`check_a_whenever_of_pro_cobol_without_its_paragraph`。查证记录：[evidence.md](../../evidence/sql.md#procobol-areas-tabs-host-whenever)。
 
 ## Pro*COBOL 中作为表的子查询
@@ -627,7 +626,7 @@ INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），
 
 ## Pro*COBOL 的语句和指令在这里做什么
 
-这些语句和指令按 Pro\*COBOL 10.2 Programmer's Guide（“G”）执行。每一项都对照过 10.2 和 10.1 的 Guide，在它们说得更多的地方也对照了 Pro\*COBOL 1.8 Supplement 和 Precompilers 1.8 Programmer's Guide（2026-12-16），每一项都有测试。
+这些语句和指令按 Pro\*COBOL 10.2 Programmer's Guide（“G”）执行。每一项都对照过 10.2 和 10.1 的 Guide，在它们说得更多的地方也对照了 Pro\*COBOL 1.8 Supplement 和 Precompilers 1.8 Programmer's Guide，每一项都有测试。
 
 | 语句或指令 | 在这里做什么 | 页码 | 测试 |
 | --- | --- | --- | --- |
@@ -663,8 +662,8 @@ INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），
 
 以下语句会被拒绝并给出理由，因为手册没有说明它们做什么。“G” 指 Pro\*COBOL 10.2 Programmer's Guide。
 
-- 名字不带引号的 `WHENEVER ... DO CALL`。手册只说这个名字“may have to be in double quotes”（G 8-13），其示例带有引号。8.1.5 到 26 的 Programmer's Guide 都是同一句话和同一示例（8.0.5 没有 DO CALL），11.1 和 26 的日文版也一样（“二重引用符で囲むことが必要な場合があります”）；12.1 到 23 的 Release Notes、Getting Started 指南和 Pro\*COBOL 1.8 Supplement 没有提到它，Precompilers 1.8 Programmer's Guide 中的 DO CALL 是针对 FORTRAN 的。2026-12-21 又在 docs.oracle.com 上查了：26ai、21c、19c、12c、11.2 和 9.2 的 Pro\*COBOL Programmer's Guide 有同一句话（Error Handling and Diagnostics；26ai 的 Embedded SQL Statements and Precompiler Directives：“The subprogram to be executed. It may have to be inside quotes”）；21c 的 Pro\*FORTRAN Supplement 有 `EXEC SQL WHENEVER <condition> DO CALL <subroutine_name>`，名字是 FORTRAN 的子程序；Pro\*C/C++ 没有 DO CALL。没有一处说明 COBOL 中不带引号的名字是什么。
-- `RETURNING ... INTO` 中的宿主变量表。手册没有说明如何使用它们（G 5-7、E-23、E-40、E-64），8.1.5 到 26 的各版本（8.0.5 没有 RETURNING）、FOR 子句和宿主表一章（G 7-12，26 的日文版也是），以及 EXECUTE 的 `INTO DESCRIPTOR` 用来实现 RETURNING 的 ANSI 动态 SQL 的表（26 的“Using Tables for Bulk Operations”）也都没有。19、23 和 26 的 SQL Language Reference 只说多行时值放入“bind arrays”。2026-12-21 又在 docs.oracle.com 上查了：26ai 的 Pro\*COBOL Programmer's Guide 在 DML Returning Clause（Embedded SQL）中仍是同样的话，其 Host Tables 一章只把宿主表列为“input variables in the INSERT, UPDATE, and DELETE statements and as output variables in the INTO clause of SELECT and FETCH statements”，并说不能与标量混用于“in the VALUES, SET, INTO, or WHERE clause”，没有提到 RETURNING；26ai 的 Pro\*C/C++ Programmer's Guide 对 Host Arrays 说同样的话，对 DML Returning Clause 说“Support for DML statements with a DML returning clause that affects more than a single row is not supported by ANSI DYNAMIC SQL”；26ai 的 SQL Language Reference 对 INSERT、UPDATE 和 DELETE 仍是“in bind arrays”。DML RETURNING 的数组接口是 OCI 的（Oracle Call Interface Programmer's Guide，“Array Interface for DML RETURNING Statements in OCI”），不是 Pro\*COBOL 的。没有一处说明 `RETURNING ... INTO` 中如何使用宿主表。
+- 名字不带引号的 `WHENEVER ... DO CALL`。手册只说这个名字“may have to be in double quotes”（G 8-13），其示例带有引号。8.1.5 到 26 的 Programmer's Guide 都是同一句话和同一示例（8.0.5 没有 DO CALL），11.1 和 26 的日文版也一样（“二重引用符で囲むことが必要な場合があります”）；12.1 到 23 的 Release Notes、Getting Started 指南和 Pro\*COBOL 1.8 Supplement 没有提到它，Precompilers 1.8 Programmer's Guide 中的 DO CALL 是针对 FORTRAN 的。又在 docs.oracle.com 上查了：26ai、21c、19c、12c、11.2 和 9.2 的 Pro\*COBOL Programmer's Guide 有同一句话（Error Handling and Diagnostics；26ai 的 Embedded SQL Statements and Precompiler Directives：“The subprogram to be executed. It may have to be inside quotes”）；21c 的 Pro\*FORTRAN Supplement 有 `EXEC SQL WHENEVER <condition> DO CALL <subroutine_name>`，名字是 FORTRAN 的子程序；Pro\*C/C++ 没有 DO CALL。没有一处说明 COBOL 中不带引号的名字是什么。
+- `RETURNING ... INTO` 中的宿主变量表。手册没有说明如何使用它们（G 5-7、E-23、E-40、E-64），8.1.5 到 26 的各版本（8.0.5 没有 RETURNING）、FOR 子句和宿主表一章（G 7-12，26 的日文版也是），以及 EXECUTE 的 `INTO DESCRIPTOR` 用来实现 RETURNING 的 ANSI 动态 SQL 的表（26 的“Using Tables for Bulk Operations”）也都没有。19、23 和 26 的 SQL Language Reference 只说多行时值放入“bind arrays”。又在 docs.oracle.com 上查了：26ai 的 Pro\*COBOL Programmer's Guide 在 DML Returning Clause（Embedded SQL）中仍是同样的话，其 Host Tables 一章只把宿主表列为“input variables in the INSERT, UPDATE, and DELETE statements and as output variables in the INTO clause of SELECT and FETCH statements”，并说不能与标量混用于“in the VALUES, SET, INTO, or WHERE clause”，没有提到 RETURNING；26ai 的 Pro\*C/C++ Programmer's Guide 对 Host Arrays 说同样的话，对 DML Returning Clause 说“Support for DML statements with a DML returning clause that affects more than a single row is not supported by ANSI DYNAMIC SQL”；26ai 的 SQL Language Reference 对 INSERT、UPDATE 和 DELETE 仍是“in bind arrays”。DML RETURNING 的数组接口是 OCI 的（Oracle Call Interface Programmer's Guide，“Array Interface for DML RETURNING Statements in OCI”），不是 Pro\*COBOL 的。没有一处说明 `RETURNING ... INTO` 中如何使用宿主表。
 - 含有 `q'...'` 或 `nq'...'`（Oracle 自带引号的字面量）的语句，无论是否使用 `--strict`。Pro\*COBOL 的指南都没有说明预编译器如何读它们，而 COBOL 的记号在这种字面量中的每个引号处断开，所以其后直到 `END-EXEC` 的内容都不可靠。PL/SQL 从 10.1 起有它们（PL/SQL User's Guide and Reference 10.1 的 2-6）。查找过、没有找到：
   - Pro\*COBOL 1.8 和 8.0.5 到 26 的 Programmer's Guide（PDF 和 HTML，英文和日文），及其 Release Notes 和 Getting Started；
   - Pro\*C/C++ Programmer's Guide 19；
@@ -809,7 +808,7 @@ E121-17，`DECLARE CURSOR` 的 `WITH HOLD`，属于预编译器，位于 `FOR` �
 
 预编译器的 `FETCH`（`FETCH NEXT C`、`FETCH NEXT ROWSET FROM C FOR n ROWS`）不是行限制子句，分析视图的 `QUALIFY(...)`（12.2）也不是 26 的 `QUALIFY`。语法在表之后接受闪回子句（`AS OF`、`VERSIONS BETWEEN`）和连接的分区，所以它们都不会被当作别名；`CONNECT BY` 的 `PRIOR`、`INSERT ALL` 和 `GROUP BY ALL` 的 `ALL`，以及 `UPDATE` 和 `DELETE` 连接用的 `FROM` 或 `USING` 不是名字，所以不会作为 PL/SQL 保留字报告。
 
-这里原先列为不检查的其余各项，已于 2026-12-19 按各发行版的 SQL Reference 判定（测试 `oracle_sql_of_pro_cobol`）。
+其余形式按各发行版的 SQL Reference 判定（测试 `oracle_sql_of_pro_cobol`）。
 
 报告，因为没有哪个名字有这种语法：
 
@@ -824,7 +823,7 @@ E121-17，`DECLARE CURSOR` 的 `WITH HOLD`，属于预编译器，位于 `FOR` �
 - `CONNECT_BY_ISCYCLE` 和 `CONNECT_BY_ISLEAF`（10.1），以及作为值的 `TRUE` 和 `FALSE`（23）。它们都不在之前各发行版的保留字中（9.2 的附录 C，C-1 至 C-4），所以都可以是列或没有参数的函数（Name Precedence，9.2 的 6-224）。
 - 从 23 起，作为条件的任何函数调用，因为那时函数可以返回 `BOOLEAN`。
 
-SQL Language Reference 26 第 7 章中其他带有自身子句的函数也同样报告，按其 SQL Reference 首次带有这些子句的发行版（2026-12-19；同一测试，页码在 `forms.rs` 中）。只有表达式的调用不报告，同上。
+SQL Language Reference 26 第 7 章中其他带有自身子句的函数也同样报告，按其 SQL Reference 首次带有这些子句的发行版（同一测试，页码在 `forms.rs` 中）。只有表达式的调用不报告，同上。
 
 | 函数或子句 | 首个发行版 |
 | --- | --- |

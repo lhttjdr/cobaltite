@@ -85,9 +85,9 @@ Micro Focus の指令の書き方（Visual COBOL 11.0 の HRCDRHCDIR0X と HHBUC
 - `CONSTANT` や `DEFINE` 自身の括弧に名前を書いたもの、名前がないもの、値が括弧にも引用符にも入っていないものは拒否します。
 - ページに挙がっていても、ここにそれを行う規則がない値は、理由を付けて拒否します：`SEQUENTIAL"ADVANCING"` と `"ANSI"`（HRCDRHCDIR5X はそのようなファイルの名前しか述べていません）。
 
-Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 376 の名前、430 ページ中 371 ページ、HRCDRHCDIR01）を 1 つずつ、名前、`NO` の形、パラメータの値でここのオプションと照らし合わせました。そのうち 103 には当時（2026-12-17）規則がなく、既定の形が効果なしで受け入れられる場合を除き、未知の指令として拒否していました：62 は .NET と JVM のコード用（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`）で、Cobaltite はそのようなコードを生成しません。残りは 41 で、まだ規則のないものは未知の指令として拒否されます。
+Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 376 の名前、430 ページ中 371 ページ、HRCDRHCDIR01）を 1 つずつ、名前、`NO` の形、パラメータの値でここのオプションと照らし合わせました。そのうち 62 は .NET と JVM のコード用（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`）で、Cobaltite はそのようなコードを生成しません。ここに規則のない指令は未知の指令として拒否します。
 
-**すべての指令を 1 つずつ実測（2026-12-19）。** Visual COBOL 11.0 日本語マニュアルにページがある 277 個の指令のうち、183 個は受け付け、35 個は一部を拒否、59 個は全体を拒否します（`ARITHMETIC"OSVS"` は 2026-12-22 から受け付けます。`LIBRARIAN` と `PANVALET` も同様で、`HOSTARITHMETIC`、`NATIVE-FLOATING-POINT`、`SSRANGE"3"`（下記の再監査を参照）も同様です。`NCHAR` と `JAPANESE` もレベル 1 以外は同様です。`PARAMCOUNTCHECK` と `PRESERVECASE` はその時から全体を受け付けます。「未定義の場合は起きたときに拒否」を参照。`KEYCHECK` と `STICKY-LINKAGE` も同様です。「実行時の指令、第 2 弾」を参照。`RWHARDPAGE` も同様です。「報告書のページと Initial の指令」を参照。`DIRECTIVES-IN-COMMENTS` も同様です。「注記行の指令」を参照。`DBSPACE"MIXED"`（2.3 Update 1 から）も同様です。「Micro Focus の国別項目と DBCS 項目」を参照）。拒否される形式にはすべて理由が付きます。理由なしで拒否されるのは、ページが許さない形式だけです（下記参照）。
+**すべての指令を 1 つずつ実測。** Visual COBOL 11.0 日本語マニュアルにページがある 277 個の指令のうち、183 個は受け付け、35 個は一部を拒否、59 個は全体を拒否します。`NCHAR` と `JAPANESE` を拒否するのはレベル 1 だけで、`DBSPACE"MIXED"` は 2.3 Update 1 から受け付けます。拒否される形式にはすべて理由が付きます。理由なしで拒否されるのは、ページが許さない形式だけです（下記参照）。
 
 テストの方法：
 
@@ -150,7 +150,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 | `XOPEN` | HRCDRHCDIR7E | `"1"`（ページにないレベル） |
 | ほか 4 個 | | `NO` 形式のみ、次のリストを参照 |
 
-デフォルトでオンの指令の `NO` 形式と値なしの `COMP` は、ページに従って 1 つずつ判定しました（2026-12-19）：
+デフォルトでオンの指令の `NO` 形式と値なしの `COMP` は、ページに従って 1 つずつ判定しています：
 
 - 受け付けて実装：
   - `NOALTER`（HRCDRHCDIR16）：`ALTER` を拒否します。ページはプログラムにそれがないとしか書いていないためです。
@@ -161,15 +161,15 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - `NOTERMPAGE`（6Y）：報告書の最後のページを埋めません（下の TERMPAGE を参照）。
   - `NOREWRITE-LS`（5Q）：行順ファイルの `OPEN I-O` を拒否します。ページが `$SET` での指定を認めないため、ソースの外からだけ受け付けます。
   - `NOCOBOLDIR`（1Y）：`cobol.dir` を読みません。同じ理由で、ソースの外からだけ受け付けます。
-  - `NOCHECKDIV`（1U）、`NOPARAMCOUNTCHECK`（51）、`NOPRESERVECASE`（C9）は 2026-12-22 から：下記の「未定義の場合は起きたときに拒否」を参照。
-  - `NOKEYCHECK`（3Z）と値なしの `COMP`（1Z）は 2026-12-22 から：下記の「実行時の指令、第 2 弾」を参照。
+  - `NOCHECKDIV`（1U）、`NOPARAMCOUNTCHECK`（51）、`NOPRESERVECASE`（C9）：下記の「未定義の場合は起きたときに拒否」を参照。
+  - `NOKEYCHECK`（3Z）と値なしの `COMP`（1Z）：下記の「実行時の指令、第 2 弾」を参照。
 - 受け付けるが効果なし（求める動作がここでの動作と同じため）：
   - `NOCANCELLBR`（1Q）：`COPYLBR` のときだけ効きますが、ここでは `.lbr` ライブラリを読みません。
   - `NODETECT-LOCK`（2N）：ここでは他のプログラムのレコードロックは見えません。
 - ソースを読むときにページどおり行うもの：
   - デフォルトの `CONVSPACE`（26）は `NODBSPACE` のとき：ソースの 2 バイト空白をそれぞれ 1 バイト空白 2 つにします。リテラルの中でもほかの場所でも同じです。UTF-8 のソースでは、空白の個数が効く場所で拒否します。
     - 2 つにするのは、`NODBSPACE` では 2 バイト空白が「two ASCII space characters (x"2020")」だったからです（2J）。これで行のバイト数と桁は変わりません。
-    - UTF-8 では拒否します（2026-12-22 から）：U+3000 は UTF-8 で 3 バイトあり、したがって 3 桁で、いくつの 1 バイト空白になるかを述べたページはありません（[evidence.md](../../evidence/README.md#convspace-utf8)）。そのまま残し、個数が効く場所ではプログラムを実行しません：一連番号領域か標識領域の中、リテラルの中、行のほかのテキストの前（プログラムテキストに入り込む 73、74 桁目のテキストも）です。注釈行、`*>` の後のテキスト、識別領域、後ろが空白だけの場合は拒否しません。`NOCONVSPACE` か `DBSPACE` なら常にそのままです。
+    - UTF-8 では拒否します：U+3000 は UTF-8 で 3 バイトあり、したがって 3 桁で、いくつの 1 バイト空白になるかを述べたページはありません（[evidence.md](../../evidence/README.md#convspace-utf8)）。そのまま残し、個数が効く場所ではプログラムを実行しません：一連番号領域か標識領域の中、リテラルの中、行のほかのテキストの前（プログラムテキストに入り込む 73、74 桁目のテキストも）です。注釈行、`*>` の後のテキスト、識別領域、後ろが空白だけの場合は拒否しません。`NOCONVSPACE` か `DBSPACE` なら常にそのままです。
     - `DBSPACE`（`MF"7"` より上の既定）では、ページのとおり何もしません（「only has an effect when the DBSPACE Compiler directive is off」）。
     - `$SET DBSPACE` と `NODBSPACE` はその行から効きます。`DBCS"2"`、`SAA`、`VSC2"2"` と `"3"`、`COBOL370`、7 より上の `MF` は `DBSPACE` を設定します（2I、2J）。
     - ページはどのバージョンも同じです：Visual COBOL 8.0 と 11.0 の HRCDRHCDIR26、Object COBOL 4.1、Server Express 2.0、4.0 SP2 の cyadir（テスト `double_byte_spaces_of_the_source`）。
@@ -186,13 +186,13 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 
 ページが許さない 50 個の形式も理由なしで拒否されますが、これは正しい動作です。例：必要な値のない指令（`ARITHMETIC`、`DIALECT` など）、ページにない値（`MFSYNC"1"`、`FDCLEAR"0"` など）。`ADDRSV`、`ADDSYN`、`MAKESYN`、`OVERRIDE`、`REMOVE` は語がないとコマンドがエラーで終わります。
 
-このテストで変えたこと：
+既定値と理由：
 
-- デフォルトの `CALLFH"EXTFH"` は拒否されていましたが、値なしの `CALLFH` と同じく受け付けるようになりました。
-- デフォルトの `NOILSTATIC` と `NODOTNET` は拒否されていましたが、受け付けるようになりました。`ILSTATIC` と `DOTNET` は、ほかの `IL…` 指令と同じく .NET と JVM のコード用として拒否します。
-- 次の形式に理由が付くようになりました：`CALLFH` のほかの値、`AMODE"24"`、`"31"`、`"64"`、`COMP"UNPACKED"`（`COMP"PACKED"` は 2026-12-22 から、`COMP"UNPACKED"` は受け付けます。下記を参照）。
+- デフォルトの `CALLFH"EXTFH"` は、値なしの `CALLFH` と同じく受け付けます。
+- デフォルトの `NOILSTATIC` と `NODOTNET` は受け付けます。`ILSTATIC` と `DOTNET` は、ほかの `IL…` 指令と同じく .NET と JVM のコード用として拒否します。
+- 理由を付けて拒否するもの：`CALLFH` のほかの値、`AMODE"24"`、`"31"`、`"64"`。
 
-**拒否の再監査（2026-12-22）。** Micro Focus の指令の拒否を、もう一度そのページと照合しました。古くなっていたり広すぎたりした拒否は受け付けるようになり、理由にはページを記しています。
+**ページによる拒否。** 各ページが許すものは受け付け、拒否の理由にはそのページを記します。
 
 - 受け付けるもの：
   - `INITIAL"1"`（GUID-757FB533）、既定値：`IS INITIAL` のプログラムは入るたびに `DEFAULTBYTE` で埋められ、次に `VALUE` を得ます。ここではそのとおりにしています。`INIT-BY-TYPE` と一緒なら順序によらず拒否します。ページが両者の併用をエラーとしているからです。`INITIAL"2"` は拒否のままです。
@@ -202,13 +202,13 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - レベル 12 以下の `ANALYZE`、`EANIM`、`EDITOR`、`GANIM`、`LOGICOPT`、`RNIM`、`STRUCT`、`XNIM`（Object COBOL 4.1 の cyadir）：`COBOLDIR` と同じくコマンド行と指令ファイルから受け付けます。ツール用で、項目が禁じているのは `$SET` だけだからです。`CICS-CPY`、`CICSOPT`、`CICSOPTIMIZE` は CICS の BLL セルの扱いを変えるので拒否のままです。
 - より狭い理由で拒否するもの：
   - `PICTURE` の記号を指す `CURRENCY-SIGN`（HRCDRHCDIR2B）。ページが認めていません：数字、大文字・小文字の `A B C D E G L N P R S V X Z`、`+ - , . * / ; ( ) " =`。`CURRENCY SIGN` 句の規則によります（Visual COBOL 11.0 の UzGKIpm87v9hkZzljl_NVA。方言によってはそこで認められる `C`、`L`、`R` も拒否します）。記号でない小文字（`"97"` から `"122"`）も拒否します。同じページに「小文字の英字は不可」の方言があり、小文字の記号を大文字として扱うためです。128 以上のコードは ANSI コード ページが分からないので拒否します。`"92"`、すなわちバックスラッシュ（Shift-JIS の円記号）は受け付けます。
-  - `CURRENCY-SIGN` がないとき、PICTURE の通貨記号は `$` だけで、HRCDRHCDIR2B（Enterprise Developer 2.3）の省略値 `CURRENCY-SIGN"36"` によります。`\` と `¥`（2026-12-25 までは受け付けていた）はそのとき PICTURE の誤りになります。`CURRENCY-SIGN"92"` では `\` だけです。Shift_JIS のソースでは、円記号と表示されるバイト X'5C' がそれで、編集ではそのバイトが入ります。
+  - `CURRENCY-SIGN` がないとき、PICTURE の通貨記号は `$` だけで、HRCDRHCDIR2B（Enterprise Developer 2.3）の省略値 `CURRENCY-SIGN"36"` によります。`\` と `¥` はそのとき PICTURE の誤りになります。`CURRENCY-SIGN"92"` では `\` だけです。Shift_JIS のソースでは、円記号と表示されるバイト X'5C' がそれで、編集ではそのバイトが入ります。
   - COBOL コードの最初の行より後の `DBCHECK` と `NODBCHECK`（HRCDRHCDIR2H、「Initial」）。
-- ページを記すようになった理由：`BS2000`（Server Express 4.0 SP2 と Net Express 5.0 の lhdsni01 が動作の変わる構文を挙げ、残りは Siemens のマニュアルに譲る）、`SWITCH-TYPE"3"`（6V）、`CHECKDIV"ILZERO"`（Visual COBOL 12.0 の Z6vC1BSsRIsd7rmAXRBZ4A：JVM COBOL だけ）、`DEFAULTBYTE"255"`（2L）、`FDCLEAR"2"` と `"3"`（35）、`NOCANCEL`（CF）、`TRUNCCALLNAME`（99）、`TRUNCCOPY`（9A）、`COPYEXT`（27）の範囲外の値。
-- `CHECKDIV"ANSI"` のゼロ除算は受け取り側をそのままにしていましたが、2026-12-22 から起きたときに拒否します：次の段落を参照。
+- ページを記す理由：`BS2000`（Server Express 4.0 SP2 と Net Express 5.0 の lhdsni01 が動作の変わる構文を挙げ、残りは Siemens のマニュアルに譲る）、`SWITCH-TYPE"3"`（6V）、`CHECKDIV"ILZERO"`（Visual COBOL 12.0 の Z6vC1BSsRIsd7rmAXRBZ4A：JVM COBOL だけ）、`DEFAULTBYTE"255"`（2L）、`FDCLEAR"2"` と `"3"`（35）、`NOCANCEL`（CF）、`TRUNCCALLNAME`（99）、`TRUNCCOPY`（9A）、`COPYEXT`（27）の範囲外の値。
+- `CHECKDIV"ANSI"` のゼロ除算は起きたときに拒否します：次の段落を参照。
 - テスト：options.rs の `micro_focus_directives_of_the_audits_t0204`、mf_directives.rs の各行、`micro_focus_parts_of_length_0_hrcdrhcdir6q`（interp の options.rs）、`literal_value_size_hrcdrhcdir47` と `comp_display_hrcdrhcdir1z`（interp の micro_focus.rs）。調べた記録：[evidence.md](../../evidence/micro-focus.md#mf-directive-audit-2026-12-22)。
 
-**未定義の場合は起きたときに拒否（2026-12-22）。** 次の指令は受け付けるようになりました。ページが未定義とする場合は、指令を最初から拒否するのではなく、プログラムがその場合に達したとき（または実行の開始前）に拒否します。
+**未定義の場合は起きたときに拒否。** 次の指令は受け付けます。ページが未定義とする場合は、指令を最初から拒否するのではなく、プログラムがその場合に達したとき（または実行の開始前）に拒否します。
 
 - `CHECKDIV`、`CHECKDIV"ANSI"`（既定値）、`"ISO2002"`、`NOCHECKDIV`（Visual COBOL 12.0 の Z6vC1BSsRIsd7rmAXRBZ4A、HRCDRHCDIR1U）：
   - `ON SIZE ERROR` のないゼロ除算は「未定義の結果で続行」し、`NOCHECKDIV` では「動作は未定義」です；
@@ -248,7 +248,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 
 - 値なしの `COMP`（HRCDRHCDIR1Z）：2 進の `COMP` 項目のコードは「数値オーバーフローの場合に ANSI 規格ではない方法で動作」し、その方法をページは述べていません。
   - `ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE`（`ON SIZE ERROR` の有無を問わない）または `MOVE` が、2 進の項目（`COMP`、`COMP-4`、`BINARY`）に収まらない数を格納するときに拒否します。`ACCEPT`（`FROM DATE` など、環境）と `INITIALIZE ... REPLACING` も同じです。2 進の項目への `UNSTRING` と 1 行の `ACCEPT` は、Micro Focus ではもともと拒否します（項目は「USAGE DISPLAY でなければならない」）。収まる数は指令なしと同じに格納します。
-  - 算術以外の格納と `COMP-4`、`BINARY` も対象とする理由、「COMP 項目を COMP-X として扱う」が結果を定めない理由：[evidence.md](../../evidence/README.md) の T0216。
+  - 算術以外の格納と `COMP-4`、`BINARY` も対象とする理由、「COMP 項目を COMP-X として扱う」が結果を定めない理由：[evidence.md](../../evidence/README.md)。
   - `COMP"DISPLAY"` か `"PACKED"` と一緒では効きません（「COMP は無効」）。デフォルトは `NOCOMP` で、`$SET` は最初のプログラムの前だけです（「最初の行」）。
   - Java とコンパイルしたプログラムはこれを検査しないので、これを指定したプログラムを拒否します。
 - `NOKEYCHECK`（HRCDRHCDIR3Z）：ファイル ハンドラーは `OPEN` で索引ファイルのキーを検査せず、一致しないキーを明示的に参照する入出力だけが 3/9 になります。
@@ -326,7 +326,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 - 11.0 より前の版にはこの指令がないので、どちらの形も拒否します。
 - テスト：interp micro_focus.rs の `level_78_*`、cobaltite-java micro_focus.rs の `level_78_in_normal_order_chq1747658133654`、cobaltite-cli compile の `level-78-order-mf.cbl`。
 
-**SPZERO（HRCDRHCDIR64、T0232、2026-12-22）。** `SPZERO` でコンパイルした文が `USAGE DISPLAY` の数字項目の値を使うとき、`cobaltite run` はその中の空白を数字 0 とします。バイトは空白のままです。マニュアルが述べていない場合は、空白に出会ったときにプログラムを終えます。調査の記録は [evidence.md](../../evidence/micro-focus.md#micro-focusspzerot02272026-12-22) にあります。
+**SPZERO（HRCDRHCDIR64）。** `SPZERO` でコンパイルした文が `USAGE DISPLAY` の数字項目の値を使うとき、`cobaltite run` はその中の空白を数字 0 とします。バイトは空白のままです。マニュアルが述べていない場合は、空白に出会ったときにプログラムを終えます。調査の記録は [evidence.md](../../evidence/micro-focus.md#micro-focusspzerot02272026-12-22) にあります。
 
 - ゼロとするもの：算術の演算対象（Micro Focus COBOL for UNIX のユーザーガイド第 15 章、旧 KB 3871 "calculations"）、`ZERO` との比較を含む数値比較（DG/UX の `changes.html`、KB 3871 "IF statements"）、数字項目または数字編集項目への `MOVE`（KB 3871 "MOVEs"）。
 - 数字の間の空白も含めて、空白はそれぞれ 0 です（`"1 2"` は 102）。Visual COBOL 3.0 から 11.0 と Server Express 5.0 のとおりです。Server Express 2.0.11 SP1 から 5.1 はすべて空白の項目についてだけ述べており、新しいページを優先します。
@@ -386,7 +386,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 - 構成節、`SOURCE-COMPUTER`、`OBJECT-COMPUTER` やその記述項の省略は `ANS85` `OSVS` の枠（GUID-D063F048、HRLHLHPDF203IMG、HRLHLHDEBU01IMG）、`IF` の条件の後の `THEN` は `OSVS` `ANS85` の枠（GUID-49AC93D0）です。どの方言にも `ANS85` があるので、これらを報告するのは `FLAG"ANS74"` だけです。
 - 手続き名のない、`ALTER` を待つ `GO TO` も同じで、その枠は `ANS85`、`OSVS`、`VSC2`、`COB370`、`ENT` です（HRLHLHPDF913IMG）。1974 年の規格にもこの形はありますが、FLAG は枠に従い、表記ではその規格にないものがすべて枠に入ります。
 
-`reference/micro-focus/boxes/boxes.all.tsv` の 953 行のうち、`marked.tsv` の 586 行がすべての枠で、残りの 367 行は構文でない図 13 枚と、枠のない図 353 枚（354 行）です。2026-12-17 にすべて見直しました。そこでマークのなかった 48 の枠のうち、上の三つには今はマークがあり、ほかはそれ以前に付いたか、この節でいらないと書いたものです。
+`reference/micro-focus/boxes/boxes.all.tsv` の 953 行のうち、`marked.tsv` の 586 行がすべての枠で、残りの 367 行は構文でない図 13 枚と、枠のない図 353 枚（354 行）です。すべて確認しました。そこでマークのなかった 48 の枠のうち、上の三つには今はマークがあり、ほかはそれ以前に付いたか、この節でいらないと書いたものです。
 
 宣言部分：
 
@@ -523,7 +523,6 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
   - 根拠は間接的です（◐）：ページにあるのは「指定された次のタブ位置」だけで、タブは領域を決める前に展開され（GUID-66D06BD6）、桁はバイトです（HRCDRHCDIRCH、HRLHLHINTR01U999）。
   - テスト：`tab_stops_count_bytes_of_the_encoding`（apps/cobaltite-cli/tests/input.rs）、`tab_stops_count_the_columns_of_the_characters_hrcdrhcdirce`（crates/cobaltite-core）。
 - `ALPHA-LIT-CONT"margin"` が継続するリテラルに足す空白も同じ桁で数えます：行の最後の文字の次の桁から 72 桁目までです。
-  - 2026-12-22より前は、その文字の次の行内の位置を桁としていたため、タブを展開した行では空白が多すぎました。
   - テスト：`literals_continued_after_tabs_hrcdrhcdirce`（crates/cobaltite-interp/tests/micro_focus.rs）、`columns_past_the_end_of_the_line_hrcdrhcdirce`（crates/cobaltite-core）。
 - `NO-SOURCETABSTOP` ではタブを埋めません：タブは 1 桁で、リテラルの中では x"09" のままです。これがそのページの説明する用途です。
 - `--dialect MF` では、`SOURCETABSTOP` のタブ位置と異なる `--tab-length`（`SOURCETABSTOP"4"` があるときの明示的な 8 も含む）と `--tab-stops` は、効果のないまま無視せず、すべてのコマンドで拒否します。

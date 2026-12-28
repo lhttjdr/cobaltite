@@ -299,7 +299,7 @@ What to write, in the same change:
 
 ## Validation on MF, Pro*COBOL and CICS code
 
-On 2026-12-21 the linter was run with the defaults of every rule on code written for Micro Focus
+The linter was run with the defaults of every rule on code written for Micro Focus
 and Pro*COBOL which is not NIST. The corpus has 355 programs which parsed, and 8 which did not
 parse and were left out. The rules reported 35,272 findings. False positives were fixed in six
 rules; the rest are findings which hold for the code found. The generated corpus is
@@ -348,7 +348,7 @@ The false positives fixed:
 
 ### CICS rules
 
-On 2026-12-21 `CIC001` to `CIC004` were run with their defaults on EXEC CICS programs: 409
+`CIC001` to `CIC004` were run with their defaults on EXEC CICS programs: 409
 parsed, and 69 were left out. They reported 482 findings, and none was a false positive.
 
 | Corpus | Files | Parsed | CIC findings | `CIC001` | `CIC002` | `CIC003` | `CIC004` |

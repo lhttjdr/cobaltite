@@ -617,7 +617,7 @@ API リファレンスは CICS TS 5.3 の PDF（SC34-7402-00）で読み、引�
 - できること：`SET` のあと、そのページを `SEND TEXT MAPPED`（Enterprise Developer はサポート、HRRHCAPIAS09）で送る往復。ただしインタープリターが、ページのバイトを読むプログラムを拒否できる場合です。
 
 <a id="conversion-of-containers"></a>
-コンテナの変換。コードページ、`CONVERTST(NOCONVERT)`、CCSID が変わらないデータは実行されます。CCSID が変わるデータは拒否されます。それにはどのページも示さない変換表が要るからです。ただし UTF-16 の CCSID 1200、1201、1202 の間は変換します。リージョンの CCSID は記述の `cics` の `ccsid` です（2026-12-22 決定）。それが要るのに設定されていないコマンドは、その設定を挙げるメッセージで拒否されます。
+コンテナの変換。コードページ、`CONVERTST(NOCONVERT)`、CCSID が変わらないデータは実行されます。CCSID が変わるデータは拒否されます。それにはどのページも示さない変換表が要るからです。ただし UTF-16 の CCSID 1200、1201、1202 の間は変換します。リージョンの CCSID は記述の `cics` の `ccsid` です。それが要るのに設定されていないコマンドは、その設定を挙げるメッセージで拒否されます。
 
 - コードページ：`FROMCODEPAGE` と `INTOCODEPAGE` は「an IANA-registered alphanumeric charset name or a Coded Character Set Identifier (CCSID)」を取り、「CICS converts the IANA name into a CCSID」です（PUT CONTAINER dfhp4_putcontainerchannel、GET CONTAINER dfhp4_getcontainerchannel）。
   - 名前は「CICS-supported conversions」（dfht8kn、Intercommunication Guide 5.3、SC34-7415-00、第 35 章、表 33 から 69）の「IANA character set name」の列のものです。たとえば 37 は `ibm037`、819 は `iso-8859-1` と `iso_8859-1`、1200 は `utf-16`、1208 は `utf-8` で、1047 にはありません。

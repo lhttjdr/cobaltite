@@ -687,7 +687,7 @@ the block gives back as many elements as the PL/SQL table has after it.
     gives the tables back, and no bind variable is given back then (measured).
   - The database path (OCI) also gives ORA-01405 when an element after the first is padded to 2000
     characters and the first is not, which no page tells; the interpreter keeps the semantics of
-    PL/SQL there ([evidence.md](../../evidence/plsql.md#plsql-host-tables), open in T0008).
+    PL/SQL there ([evidence.md](../../evidence/plsql.md#plsql-host-tables)).
 - Statements outside the blocks which have host tables (SELECT INTO, FETCH, INSERT, UPDATE, DELETE,
   MERGE) go where they went before: to the database with `connect`, to the answers of the
   description of the input without it. With `connect` the interpreter executes the blocks, and
@@ -713,7 +713,7 @@ The cases of the interpreter, which Oracle Database runs as well, are in
 
 ## The interpreter of T-SQL
 
-Researched, not planned now: the user shelved the implementation on 2026-12-22, and the design below is kept for when it is taken up. It is an interpreter of T-SQL for the stored procedures of SQL Server which an OpenESQL program calls with `CALL` or `EXECSP` (iaq1742951816041, gmc1742952483983). It would follow the model of the PL/SQL interpreter, in a crate of its own. Research, scope, versions, tests and refusals: [evidence.md](../../evidence/sql.md#tsql).
+Researched, not planned now: the user shelved the implementation, and the design below is kept for when it is taken up. It is an interpreter of T-SQL for the stored procedures of SQL Server which an OpenESQL program calls with `CALL` or `EXECSP` (iaq1742951816041, gmc1742952483983). It would follow the model of the PL/SQL interpreter, in a crate of its own. Research, scope, versions, tests and refusals: [evidence.md](../../evidence/sql.md#tsql).
 
 - `[database] tsql = "database" | "interpreter" | "mock"` (proposed name), as `plsql` is for Pro\*COBOL. `"interpreter"` needs `kind = "sqlserver:2017"`, `"sqlserver:2019"`, `"sqlserver:2022"` or `"sqlserver:2025"`. These are the versions of the Transact-SQL reference on Microsoft Learn and the versions OpenESQL of Visual COBOL 12.0 was tested with (txg1742951277566).
 - The interpreter runs the body of the procedure: variables, IF and WHILE, RETURN, EXECUTE of other procedures, TRY...CATCH, RAISERROR, THROW and PRINT, the built-in functions of its version. The statements of SQL in the body, temporary tables included, go to the database with `connect` and to the answers without it. There is no SQL engine of our own.

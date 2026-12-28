@@ -169,9 +169,9 @@ procedures and branches of each test case, in a session named after it, interpre
   each in `reference/micro-focus/visual-cobol-9.0-en-unix/sources.tsv`), and none of them shows these
   either: they say what the Japanese pages say, GUID-338FFB06 that a test case which runs to its end
   without a routine of failure or with return code zero passes, and GUID-5C286FF5 and GUID-82574520
-  use `goback returning MFU-FAIL-RETURN-CODE` without its value (2026-12-18). The other 17 were not
+  use `goback returning MFU-FAIL-RETURN-CODE` without its value. The other 17 were not
   kept.
-- The same, again on 2026-12-22, in the English and Japanese pages of Visual COBOL and Enterprise
+- The same, again, in the English and Japanese pages of Visual COBOL and Enterprise
   Developer 7.0 to 12.0 on docs.rocketsoftware.com, through its search
   ([evidence.md](../evidence/micro-focus.md#mfunit-failed-test-cases)):
   - GUID-F0EE10E3 of 12.0 still shows only test cases which passed or errored;
