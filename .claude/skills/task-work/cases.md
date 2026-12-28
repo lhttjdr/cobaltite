@@ -4,6 +4,12 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A list of phrases that hold statements: each exception in it is tried with a jump as its only way out.
+- A count with limits: one below the minimum as well as one above the maximum.
+- A register expected to be 0 or spaces after a statement gets another value before it.
+- A row that stops has words of its message (`told`); without them a syntax error passes as the refusal.
+- A row 'the example of the page runs': go through every line of the example, not only the statement of the row, and compare the program text in other editions.
+- A registered point that every execution of a statement meets (first execution, a message) makes the other rows of that statement unreachable at the default level: settle it, or name the level in those rows.
 - A condition that leaves out one kind of item (`cut`, `slides`, `part`) needs a row with that kind and the property the rule is about, together.
 - When an item is found before or after a statement, try each thing its place depends on by itself: subscript, address of a LINKAGE item, OCCURS DEPENDING ON, reference modification. The page may name only some of them.
 - a match on the kinds of storage with a catch-all: try a GLOBAL item of LINKAGE with SET ADDRESS
@@ -128,6 +134,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- "The manual does not tell" about one statement: read the page of the clause (OCCURS) and the Programming Guide too.
 - a point is retired: its long name in a setting gets the same message as its code
 - A page that speaks against the chosen result stays cited, with the reason why it does not decide.
 - Who is affected: try the changed rule on group records and on several record descriptions before you write that nothing changes.

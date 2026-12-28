@@ -2,7 +2,7 @@
 id: T1013
 title: ACUCOBOL-GT: may strict mode report H"nn" after GIVING
 short: ACU strict mode and hex literals
-state: planned
+state: running
 priority: medium
 size: S
 estimate_h: 1
@@ -22,6 +22,7 @@ A review doubt, not verified: an ACUCOBOL-GT manual has H"0A" in a VALUE clause,
 ## Log
 
 ## Time
+- 2026-12-29 07:16 → (open) manual-researcher
 
 ## Result
 

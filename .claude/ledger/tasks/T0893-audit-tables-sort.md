@@ -2,7 +2,7 @@
 id: T0893
 title: Audit of finished work - Tables, OCCURS DEPENDING ON, SEARCH, SORT and MERGE
 short: 补查：表和排序
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0893-audit-tables-sort
@@ -120,3 +120,7 @@ My folders are removed from both machines.
 - New defects: TABLE-229 (BOUNDOPT), 233 (MERGE with one file twice), 235 to 237 (USE of GIVING and of MERGE), 240 (SORT-RETURN in USE), 241 to 243 (SORT in declaratives and in procedures of SORT runs).
 - Outside the area: VALUE OF FILE-ID of an ordinary file with a literal in ASSIGN is ignored without a word, and the file of ASSIGN is written; HRLHLHPDF40S says that FILE-ID counts.
 - table_cases ran on the machine: 245 of 249 cases held with the changes of T0979. The other four were TABLE-054, 226 and 248 (`check` does not tell them) and TABLE-246, where the test looked for a warning in the output of the program and not of the translation. All are corrected in a632f396f, the commit of T0979, so the two are merged together. Precheck of a632f396f against bbe682b59: ok (708 s), all six steps; 40, 6, 21, 4, 6, 176 passed, 0 failed.
+
+## Review 1 (RETURN)
+
+Reviewed together with T0979: points 8 to 12 of the last review in tasks/T0979-*.md (26 rows that stop without `told`, count below the minimum, rows that cannot fail). Point 9 is T1014.
