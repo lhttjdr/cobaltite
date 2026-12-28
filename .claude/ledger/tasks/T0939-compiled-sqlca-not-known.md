@@ -2,7 +2,7 @@
 id: T0939
 title: Compiled programs stop at a failing statement if they look anywhere at a field of the SQLCA that is not known
 short: 编译版 SQLCA 其余字段
-state: planned
+state: running
 priority: high
 size: M
 estimate_h: 3
