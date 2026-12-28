@@ -912,7 +912,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             storage = storage_of(&named.syntax, &o.syntax)?;
             own_release = named.own.map(|_| v.clone());
             if let Some(text) = named.warning {
-                eprintln!("warning: {text}");
+                reading::tell_setting(ids::DIALECT_PATCH, &text);
             }
         }
     }
@@ -931,7 +931,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             o.syntax = Dialect::from_name(s).ok_or_else(|| format!("{}: unknown syntax {s}", all.name))?;
             own_release = all.own_release.as_ref().and_then(|_| all.full_release());
             if let Some(text) = all.syntax_warning() {
-                eprintln!("warning: {text}");
+                reading::tell_setting(ids::DIALECT_PATCH, &text);
             }
         }
         o.rules = Arc::new(all);
@@ -952,7 +952,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         o.directives = Arc::new(directives_of_inputs(&o, |compiled| cobaltite_semantics::Directives::gather_for(&current, cobdir.as_deref(), &rules_of_files, compiled, &directives))?);
         o.syntax = o.syntax.with_outside(&o.directives)?;
         if let Some(text) = o.syntax.cobcpy_instead(&o.config.cobcpy, "--cobcpy") {
-            eprintln!("warning: {text}");
+            reading::tell_setting(ids::DIALECT_COBCPY, &text);
         }
         // SOURCEFORMAT of these is the format of the sources (HRCDRHCDIR63); --format, which Micro
         // Focus does not have, may not say another.
@@ -1661,6 +1661,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
             shown.failed += certain;
             shown.diagnostics.extend(found.into_iter().map(|f| semantic::json_finding(f.certainty, f.id, &f.text, f.place)));
         }
+        shown.diagnostics.splice(0..0, reading::settings_diagnostics());
         let count = |s: &str| shown.diagnostics.iter().filter(|d| d["severity"] == s).count();
         let mut document = serde_json::json!({
             "version": json::VERSION,

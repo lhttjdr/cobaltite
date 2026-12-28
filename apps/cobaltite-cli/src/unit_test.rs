@@ -532,7 +532,8 @@ fn session_of(agent: &Agent, case: &TestCase) -> String {
 
 /// The document of `test --json` (docs/using/json.md).
 fn document(o: &crate::Options, sink: Sink, ran: &[Ran], code: u8) -> Result<ExitCode, Stop> {
-    let Sink::Json(paths, diagnostics) = sink else { unreachable!("document is only for --json") };
+    let Sink::Json(paths, mut diagnostics) = sink else { unreachable!("document is only for --json") };
+    diagnostics.splice(0..0, crate::reading::settings_diagnostics());
     let cases: Vec<serde_json::Value> = ran
         .iter()
         .map(|r| {

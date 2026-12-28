@@ -653,7 +653,8 @@ type Reached = cobaltite_rules::unspecified::Notices<(usize, Position)>;
 /// The document of `run --json` (docs/using/json.md). Without `ran` nothing was executed, as a source
 /// has mistakes.
 fn run_document(o: &Options, sink: Sink, ran: Option<(&Lowered, &Result<i32, Failure>, &Reached)>, described: Option<&Described>, written: &[u8], written_errors: &[u8]) -> Result<ExitCode, ExitCode> {
-    let Sink::Json(paths, diagnostics) = sink else { unreachable!("run_document is only for --json") };
+    let Sink::Json(paths, mut diagnostics) = sink else { unreachable!("run_document is only for --json") };
+    diagnostics.splice(0..0, crate::reading::settings_diagnostics());
     let files = inputs(o, 0)?;
     let (end, return_code, failure, exit) = match ran {
         None => ("not-run", None, None, json::exit::FOUND),

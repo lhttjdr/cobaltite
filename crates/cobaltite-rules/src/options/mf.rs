@@ -1055,8 +1055,10 @@ pub(crate) fn micro_focus(s: &Setting, given: &Rules) -> Effect {
     // FLAGCD and the others which are in the books of the directives up to level 12 only (cyadir of Object
     // COBOL 4.1 and Server Express 1.0 to 4.0 SP2), and not in the contents of Visual COBOL and Enterprise
     // Developer 5.0 to 11.0 (directives/MF.toml), at the last level; levels 13 to 23 which do not have them are
-    // refused by missing_at_level. Plain COMS85 is refused from VC-5.0 by the file, as its page says.
-    if level_of_micro_focus(given).is_none_or(|level| level >= 24) && only_up_to_level_12(&name) && !((name == "COMS85" || name == "NOCOMS85") && is_plain) {
+    // refused by missing_at_level. Plain COMS85 is refused from VC-5.0 by the file, as its page says. Where the file of a
+    // user says that the release has one, it does what it did up to level 12.
+    let is_said_to_be_there = given.layers.directives().find_map(|d| d.says_missing(&name, own_release(given))) == Some(None);
+    if !is_said_to_be_there && level_of_micro_focus(given).is_none_or(|level| level >= 24) && only_up_to_level_12(&name) && !((name == "COMS85" || name == "NOCOMS85") && is_plain) {
         return Refused("which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents");
     }
     let release = release_of_micro_focus(given);

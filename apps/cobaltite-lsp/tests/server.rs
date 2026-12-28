@@ -1077,3 +1077,22 @@ fn data_of_another_class_hrlhlhooxt02() {
     assert!(found.len() == 1 && found[0].starts_with("0:") && found[0].contains("the class \"account\" was not found"), "{found:?}");
     e.stop();
 }
+
+/// The rule file of a project and its release count in the editor (docs/using/rule-files.md): a directive which the file adds
+/// is known, and refused at the release which does not have it.
+#[test]
+fn a_directive_of_a_rule_file() {
+    let program = "      $SET OUR-TRACE\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       PROCEDURE DIVISION.\n           GOBACK.\n";
+    let ours = "format = 1\nname = 'our'\nextends = ['MF']\nvendor = 'MF'\n[release.'VC-2.3-U2-OURS']\nparent = 'VC-2.3-U2'\n[why]\nours = 'which only our release has'\n[directive.OUR-TRACE]\nhas = false\nwhy = 'ours'\nsince.'VC-2.3-U2-OURS' = { has = true }\n[[directive.OUR-TRACE.form]]\nplain = true\nnothing = true\n";
+    for (release, is_there) in [("VC-2.3-U2-OURS", true), ("VC-2.3-U2", false)] {
+        let config = format!("[source]\ndialect = \"MF:{release}\"\nrules = [\"our.toml\"]\n");
+        let f = Folder::new(&format!("rule-file-{is_there}"), &[("cobaltite.toml", &config), ("our.toml", ours), ("A.cbl", program)]);
+        let e = Editor::new(Some(&f), json!({}));
+        let uri = f.uri("A.cbl");
+        e.open(&uri, program);
+        let (_, told) = e.diagnostics(&uri);
+        let is_refused = told.iter().any(|d| d["message"].as_str().unwrap().contains("OUR-TRACE"));
+        assert_eq!(is_refused, !is_there, "{release}: {told:?}");
+        e.stop();
+    }
+}
