@@ -1,8 +1,6 @@
 base.cbl:123:31: INVOKE ... AS sends a message to data, but ANOBJECT is an object reference
 base.cbl:268:31: not supported: setting the address of RESULT, which is after RETURNING
 base.cbl:299:48: a part of DESCRIPTION cannot be after RETURNING
-base.cbl:365:60: RESULT is an object reference, which only SET, INVOKE and conditions can have
-base.cbl:386:60: RESULT is an object reference, which only SET, INVOKE and conditions can have
 base.cbl:524:27: AHASHVALUE after RETURNING must have level 01 or 77, and no REDEFINES
 base.cbl:526:62: not supported: RESULT, as it does not have storage of its own, nor is it a parameter
 base.cbl:529:16: not supported: HASHRESULT, as it does not have storage of its own, nor is it a parameter
@@ -12,8 +10,6 @@ collectn.cbl:234:51: not supported: DEPENDENT here
 collectn.cbl:516:47: not supported: DEPENDENT here
 collectn.cbl:1280:28: a part of LNKREALSTRING cannot be after RETURNING
 collectn.cbl:1284:28: a part of LNKREALSTRING cannot be after RETURNING
-sequence.cbl:44:52: ACOLLECTION is an object reference, which only SET, INVOKE and conditions can have
-sequence.cbl:73:52: ACOLLECTION is an object reference, which only SET, INVOKE and conditions can have
 intrnsic.cbl:129:25: not supported: INTRINSIC here
 associtn.cbl:49:16: KEYTEMPLATE is not defined
 associtn.cbl:50:16: DATATEMPLATE is not defined
@@ -26,30 +22,24 @@ associtn.cbl:405:34: a part of INSTANCEDATA cannot be after RETURNING
 associtn.cbl:412:38: a part of INSTANCEDATA cannot be after RETURNING
 guibase.cbl:46:45: THEEVENT is not defined
 guibase.cbl:47:35: THEEVENT is not an object reference, NULL or SELF
-guibase.cbl:339:21: not supported: WINAPI
-guibase.cbl:363:21: not supported: WINAPI
-guibase.cbl:368:21: not supported: WINAPI
+guibase.cbl:339:21: not supported: CALL-CONVENTION 2 IS WINAPI, as of the call conventions only 0 and 1024 are supported here: the bits 0 to 3, 6, 8 and 9 tell how machine code passes and removes parameters, how names are linked, and that RETURN-CODE is not updated (HRCDRHCDIR2M, HHMXCHMIXL19)
+guibase.cbl:363:21: not supported: CALL-CONVENTION 2 IS WINAPI, as of the call conventions only 0 and 1024 are supported here: the bits 0 to 3, 6, 8 and 9 tell how machine code passes and removes parameters, how names are linked, and that RETURN-CODE is not updated (HRCDRHCDIR2M, HHMXCHMIXL19)
+guibase.cbl:368:21: not supported: CALL-CONVENTION 2 IS WINAPI, as of the call conventions only 0 and 1024 are supported here: the bits 0 to 3, 6, 8 and 9 tell how machine code passes and removes parameters, how names are linked, and that RETURN-CODE is not updated (HRCDRHCDIR2M, HHMXCHMIXL19)
 guibase.cbl:391:12: not supported: if notCreated invoke self "CreatePanels" end-if
-guibase.cbl:1106:17: not supported: WINAPI
+guibase.cbl:1106:17: not supported: CALL-CONVENTION 2 IS WINAPI, as of the call conventions only 0 and 1024 are supported here: the bits 0 to 3, 6, 8 and 9 tell how machine code passes and removes parameters, how names are linked, and that RETURN-CODE is not updated (HRCDRHCDIR2M, HHMXCHMIXL19)
 guibase.cbl:1113:12: a method ends with EXIT METHOD or GOBACK, not EXIT PROGRAM
-guibase.cbl:1133:17: not supported: WINAPI
+guibase.cbl:1133:17: not supported: CALL-CONVENTION 2 IS WINAPI, as of the call conventions only 0 and 1024 are supported here: the bits 0 to 3, 6, 8 and 9 tell how machine code passes and removes parameters, how names are linked, and that RETURN-CODE is not updated (HRCDRHCDIR2M, HHMXCHMIXL19)
 guibase.cbl:1140:12: a method ends with EXIT METHOD or GOBACK, not EXIT PROGRAM
-guibase.cbl:1160:17: not supported: WINAPI
+guibase.cbl:1160:17: not supported: CALL-CONVENTION 2 IS WINAPI, as of the call conventions only 0 and 1024 are supported here: the bits 0 to 3, 6, 8 and 9 tell how machine code passes and removes parameters, how names are linked, and that RETURN-CODE is not updated (HRCDRHCDIR2M, HHMXCHMIXL19)
 guibase.cbl:1167:12: a method ends with EXIT METHOD or GOBACK, not EXIT PROGRAM
-guibase.cbl:1188:17: not supported: WINAPI
+guibase.cbl:1188:17: not supported: CALL-CONVENTION 2 IS WINAPI, as of the call conventions only 0 and 1024 are supported here: the bits 0 to 3, 6, 8 and 9 tell how machine code passes and removes parameters, how names are linked, and that RETURN-CODE is not updated (HRCDRHCDIR2M, HHMXCHMIXL19)
 guibase.cbl:1195:12: a method ends with EXIT METHOD or GOBACK, not EXIT PROGRAM
-guibase.cbl:1215:17: not supported: WINAPI
+guibase.cbl:1215:17: not supported: CALL-CONVENTION 2 IS WINAPI, as of the call conventions only 0 and 1024 are supported here: the bits 0 to 3, 6, 8 and 9 tell how machine code passes and removes parameters, how names are linked, and that RETURN-CODE is not updated (HRCDRHCDIR2M, HHMXCHMIXL19)
 guibase.cbl:1222:12: a method ends with EXIT METHOD or GOBACK, not EXIT PROGRAM
-guibase.cbl:1242:17: not supported: WINAPI
+guibase.cbl:1242:17: not supported: CALL-CONVENTION 2 IS WINAPI, as of the call conventions only 0 and 1024 are supported here: the bits 0 to 3, 6, 8 and 9 tell how machine code passes and removes parameters, how names are linked, and that RETURN-CODE is not updated (HRCDRHCDIR2M, HHMXCHMIXL19)
 guibase.cbl:1249:12: a method ends with EXIT METHOD or GOBACK, not EXIT PROGRAM
-behavior.cbl:541:34: LNKCLASS is an object reference, which only SET, INVOKE and conditions can have
-behavior.cbl:556:52: LNKCOLLECTION is an object reference, which only SET, INVOKE and conditions can have
-behavior.cbl:577:56: RESULT is an object reference, which only SET, INVOKE and conditions can have
-behavior.cbl:605:60: RESULT is an object reference, which only SET, INVOKE and conditions can have
-behavior.cbl:630:56: NEWOBJECT is an object reference, which only SET, INVOKE and conditions can have
 behavior.cbl:657:49: a part of LSCLASSDESCRIPTION cannot be after RETURNING
 callback.cbl:221:31: not supported: setting the address of BLOCKEVAL, which is after RETURNING
-chararry.cbl:220:52: LNKOBJECT is an object reference, which only SET, INVOKE and conditions can have
 chararry.cbl:573:21: a part of LNKWORKINGSTRING1 cannot be after RETURNING
 chararry.cbl:1075:57: (2 : lsSize) is not within lnkRealValue, which has 1 character
 chararry.cbl:1075:45: a part of LNKREALVALUE cannot be after RETURNING
@@ -90,6 +80,7 @@ p2emgr.cbl:112:49: SYSTEMEVENTS is not defined
 p2emgr.cbl:114:46: SYSTEMEVENTS is not defined
 p2emgr.cbl:116:19: SYSTEMEVENTS is not a class in the CLASS-CONTROL paragraph
 persist.cbl:10:18: PERSIST is not a class in the CLASS-CONTROL paragraph
+persist.cbl:12:34: not supported: a file assigned to DYNPRT, which the program neither declares nor has anywhere else, so that it never gets the name of a file: if DYNPRT is the name, write the literal "DYNPRT" in place of the word, else declare DYNPRT and move the name to it before OPEN (HRCDRHCDIR1D, HRLHLHPDF209) (UFI027 unspecified.files.assigned-word-only, unknown: which file ASSIGN TO a word opens without EXTERNAL and ASSIGN"EXTERNAL" when the program neither declares the word nor has it anywhere else: that of the name of the word, or none, as the word is an item which the program never sets is not settled by the manuals (searched: docs/evidence/README.md#mf-assign-undeclared-word: HRCDRHCDIR1D of Enterprise Developer 2.1 to 11.0 and Visual COBOL 2.3 Update 2 to 11.0 (with DYNAMIC the clause has a data name or literal, but in 2.3 Update 1, 2.3 Update 2 and 6.0 an external file reference), HRLHLHPDF209 and BKFHFHNAMES005 (an item which the compiler makes and the program has to set before OPEN), fhname of Object COBOL 4.1, Net Express 3.0 to 5.1 and Server Express 1.0 to 5.1 and Dynamic File Assignment of B2433-90044 (the same); none tells what OPEN does when the program could never set it); [unspecified] in cobaltite.toml or --unspecified UFI027=<level> accepts it with unguaranteed)
 persist.cbl:512:33: (5:moveLength) is not within recordBuffer, which has 4 characters
 persist.cbl:566:45: not supported: OBJECTDELETED, as it does not have storage of its own, nor is it a parameter
 picx.cbl:34:22: STORAGEREQUIREMENTS is not defined

@@ -491,8 +491,18 @@ pub fn carries(program: &Program, from: &Place, to: &[Place]) -> bool {
 ///
 /// [`Program::carries_undefined`] is this only for the first program of a run, where the run
 /// starts; another program carries no marks if it [`can_return`] ([`not_first`]).
+///
+/// STRING, UNSTRING and INSPECT change only some characters of their items ("STRING statement",
+/// p. 461 of the Language Reference of 6.4), and what ACCEPT and DISPLAY for the environment use is
+/// not checked: a program with one of them carries no marks, so that there the MOVE is the error.
 pub fn carries_marks(program: &Program) -> bool {
-    program.blocks.iter().all(|b| b.operations.iter().all(|(o, _)| is_followed(o) || forgotten(o).is_some()) && (end_is_followed(&b.end) || end_forgotten(&b.end).is_some()))
+    let in_part = |o: &Operation| {
+        matches!(
+            o,
+            Operation::String { .. } | Operation::Unstring { .. } | Operation::Tally { .. } | Operation::Replace { .. } | Operation::Convert { .. } | Operation::Outside(_)
+        )
+    };
+    program.blocks.iter().all(|b| b.operations.iter().all(|(o, _)| is_followed(o) || (!in_part(o) && forgotten(o).is_some())) && (end_is_followed(&b.end) || end_forgotten(&b.end).is_some()))
 }
 
 /// For a program which is not the first of the run: it carries no marks if it can go back to the

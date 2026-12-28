@@ -565,9 +565,8 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
 - That can only be told while all which changes the memory is seen. `ACCEPT` puts its value into the
   whole of its item, so it forgets only the marks of that item.
   - `STRING` changes only the part of its item which it fills ("STRING statement", p. 461), `INSPECT`
-    only some characters, and what `UNSTRING` changes is not followed either. So all that these use is
-    checked, their receiving items too, and then all marks are forgotten, as at `INVOKE`, `EXEC CICS`
-    and the like.
+    only some characters, and which ones `UNSTRING` changes is not followed either. So all that these use
+    is checked, their receiving items too, and then only the marks of those receiving items are forgotten.
   - A program with such a statement does not carry marks with `MOVE`: there a `MOVE` of undefined bytes
     is the error, as the use of undefined bytes stays refused.
   - Nor are marks carried into storage which other programs use: `LINKAGE`, `EXTERNAL` and `GLOBAL`

@@ -336,7 +336,7 @@ Personal COBOL 1.1 类库中有五个类按原样运行，每个都有一个注�
 
 - 它从 `reference/` 或 COBALTITE_PCW 指定的文件夹读取源程序；源程序不在仓库中，没有时输出 "Skipped"。
 - 类库的 76 个源程序都能用 `check --dialect MF:OC-4.1 --preprocess` 解析；最后一个是 guibase.cbl，其中有一个既没有 DATA DIVISION 标题也没有 WORKING-STORAGE SECTION 标题的方法（测试 `micro_focus_method_without_data_headers`）。
-- 按继承顺序运行它们（`run --dialect MF:OC-4.1 --rules MF --preprocess`）会给出 98 条消息，由测试 `class_library_refusals_pcw` 固定（`tests/pcw/library-refusals.txt`）。按原因逐一减少它们是 T0452。
+- 按继承顺序运行它们（`run --dialect MF:OC-4.1 --rules MF --preprocess`）会给出 89 条消息，由测试 `class_library_refusals_pcw` 固定（`tests/pcw/library-refusals.txt`）。
 
 拒绝：
 

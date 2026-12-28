@@ -618,7 +618,7 @@ fn ibm_rest_of_area_carried_by_move() {
 /// Language Reference of 6.4) stays undefined after ACCEPT of another item. STRING changes only the
 /// part of its item which it fills ("STRING statement", p. 461), and INSPECT REPLACING and
 /// CONVERTING only some characters, so what they and UNSTRING change is not known: all that they
-/// use, their receiving items too, is checked, and all marks are forgotten after them, as at CALL.
+/// use, their receiving items too, is checked, and only the marks of those items are forgotten after them.
 /// A program with such a statement does not carry marks: a MOVE of undefined bytes is the error
 /// there, as the use of undefined bytes stays refused ("READ statement notes"); a shorter
 /// receiving item still uses only what reaches it (p. 403). Nor are marks carried into storage
@@ -642,6 +642,10 @@ fn ibm_rest_of_area_forgetting() {
     run("UNSTRING R INTO T U DISPLAY 'NO'", &undefined("R"));
     run("INSPECT R TALLYING N FOR ALL 'A' DISPLAY 'NO'", &undefined("R"));
     run("INSPECT R REPLACING ALL 'A' BY 'B' DISPLAY 'NO'", &undefined("R"));
+    // They leave the marks of what they do not change.
+    run("STRING 'X' DELIMITED BY SIZE INTO W DISPLAY 'YES'\nDISPLAY R", &format!("YES\n{}", undefined("R")));
+    run("UNSTRING P DELIMITED BY 'S' INTO T U DISPLAY 'YES'\nDISPLAY R", &format!("YES\n{}", undefined("R")));
+    run("INSPECT P TALLYING N FOR ALL 'O' DISPLAY 'YES'\nDISPLAY R", &format!("YES\n{}", undefined("R")));
     run("MOVE 'ABCDEF' TO R\nINSPECT R REPLACING ALL 'A' BY 'B'\nDISPLAY R", "BBCDEF\n");
     let call = "\nCALL P ON EXCEPTION DISPLAY 'NONE' END-CALL";
     run(&format!("MOVE R TO T DISPLAY T\nMOVE R TO W DISPLAY 'NO'{call}"), &format!("ABC\n{}", undefined("R")));

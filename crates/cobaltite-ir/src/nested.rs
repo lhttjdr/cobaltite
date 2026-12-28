@@ -93,6 +93,12 @@ impl<'a> Lowerer<'a> {
 
     // -- files ---------------------------------------------------------------
 
+    /// [MF] The file in whose record area the item is, if that area is there only while the file is open (HOSTFD).
+    fn area_while_open_of(&self, item: usize) -> Option<usize> {
+        let file = self.program.items[self.program.record_of(item)].file?;
+        self.files[file].as_ref().is_some_and(|f| f.area_while_open).then_some(file)
+    }
+
     /// Adds the files of other programs which this one uses.
     pub fn describe_outer_files(&mut self) {
         for r in &self.program.references {
@@ -101,7 +107,10 @@ impl<'a> Lowerer<'a> {
             let file = match t.definition {
                 Definition::File(f) => Some(f),
                 // WRITE has the name of a record.
-                Definition::Item(i) => l.program.items[i].file.filter(|_| l.program.items[i].parent.is_none()),
+                Definition::Item(i) if l.program.items[i].parent.is_none() => l.program.items[i].file,
+                // [MF] HOSTFD (HRCDRHCDIR8S): a field, or a condition-name of one, reaches the record area too.
+                Definition::Item(i) => l.area_while_open_of(i),
+                Definition::Condition(c) => l.area_while_open_of(l.program.conditions[c].item),
                 _ => None,
             };
             let Some(file) = file.filter(|&f| !self.outer_files.contains(&(t.program, f))) else { continue };

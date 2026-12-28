@@ -357,7 +357,7 @@ fn hostfd_refuses_what_is_not_followed_hrcdrhcdir8s() {
         "{HOSTFD}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
          SELECT F ASSIGN TO '@/f.dat' ORGANIZATION SEQUENTIAL FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n\
          01 FR.\n 05 FA PIC X(3).\n 05 FB PIC X(3).\n 05 FD-DELIM PIC X.\n 05 FD-COUNT PIC 9.\nWORKING-STORAGE SECTION.\n\
-         01 S PIC XX.\n01 W PIC X(6) VALUE 'a,b'. \n01 T PIC X(3).\n 01 D PIC X.\nPROCEDURE DIVISION.\n\
+         01 S PIC XX.\n01 W PIC X(6) VALUE 'a,b'. \n01 T PIC X(3).\n 01 D PIC 9.\nPROCEDURE DIVISION.\n\
          OPEN OUTPUT F UNSTRING W DELIMITED BY ',' INTO T DELIMITER IN FD-DELIM COUNT IN D CLOSE F STOP RUN.\n"
     );
     for level in levels {
@@ -380,7 +380,7 @@ fn hostfd_refuses_what_is_not_followed_hrcdrhcdir8s() {
     let giving = format!(
         "{HOSTFD}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
          SELECT F ASSIGN TO '@/f.dat' ORGANIZATION SEQUENTIAL FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n\
-         01 FR.\n 05 FA PIC X(3).\n 05 FB PIC X(3).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n\
+         01 FR.\n 05 FA PIC X(3).\n 05 FB PIC X(4).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n\
          GOBACK GIVING FB.\nEND PROGRAM T.\n"
     );
     let r = ran_by(&giving, &[]);
@@ -389,7 +389,7 @@ fn hostfd_refuses_what_is_not_followed_hrcdrhcdir8s() {
     let open_giving = format!(
         "{HOSTFD}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
          SELECT F ASSIGN TO '@/f.dat' ORGANIZATION SEQUENTIAL FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n\
-         01 FR.\n 05 FA PIC X(3).\n 05 FB PIC X(3).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n\
+         01 FR.\n 05 FA PIC X(3).\n 05 FB PIC X(4).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n\
          OPEN OUTPUT F GOBACK GIVING FB.\nEND PROGRAM T.\n"
     );
     let r = ran_by(&open_giving, &[]);
@@ -408,23 +408,26 @@ fn hostfd_refuses_what_is_not_followed_hrcdrhcdir8s() {
     let r = ran_by(&markup_ran, &BOTH);
     assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, ""), "{:?}", r.ended);
 
-    // A GLOBAL file of the program around this one, used in a program inside it.
-    let global = format!(
-        "{HOSTFD}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
-         SELECT F ASSIGN TO '@/f.dat' ORGANIZATION SEQUENTIAL FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F GLOBAL.\n\
-         01 FR.\n 05 FA PIC X(3).\n 05 FB PIC X(3).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n\
-         PROCEDURE DIVISION.\nOPEN OUTPUT F CALL 'U' CLOSE F STOP RUN.\n\
-         IDENTIFICATION DIVISION.\nPROGRAM-ID. U.\nPROCEDURE DIVISION.\nMOVE 'abc' TO FA GOBACK.\nEND PROGRAM U.\nEND PROGRAM T.\n"
-    );
-    for level in levels {
-        let text = refused_lowering(&global, level);
-        assert!(
-            text.contains("not supported: the GLOBAL file F of T, whose record area is there only while it is open (HOSTFD, HRCDRHCDIR8S), used in the program U inside it"),
-            "{level:?}: {text}"
+    // A GLOBAL file of the program around this one, used in a program inside it: by a field, a condition-name
+    // of one, the record or the file.
+    for (statement, out) in [("MOVE 'abc' TO FA", ""), ("MOVE 'x' TO FB IF XB DISPLAY 'x' END-IF", "x"), ("IF XB DISPLAY 'x' END-IF", ""), ("MOVE 'abc' TO FR", ""), ("WRITE FR FROM 'abc'", "")] {
+        let global = format!(
+            "{HOSTFD}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '@/f.dat' ORGANIZATION SEQUENTIAL FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F GLOBAL.\n\
+             01 FR.\n 05 FA PIC X(3).\n 05 FB PIC X(3).\n  88 XB VALUE 'x'.\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n\
+             PROCEDURE DIVISION.\nOPEN OUTPUT F CALL 'U' CLOSE F STOP RUN.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. U.\nPROCEDURE DIVISION.\n{statement} GOBACK.\nEND PROGRAM U.\nEND PROGRAM T.\n"
         );
+        for level in levels {
+            let text = refused_lowering(&global, level);
+            assert!(
+                text.contains("not supported: the GLOBAL file F of T, whose record area is there only while it is open (HOSTFD, HRCDRHCDIR8S), used in the program U inside it"),
+                "{statement} {level:?}: {text}"
+            );
+        }
+        let r = ran_by(&global, &BOTH);
+        assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, out), "{statement}: {:?}", r.ended);
     }
-    let r = ran_by(&global, &BOTH);
-    assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, ""), "{:?}", r.ended);
 
     // An item of SELECT in the record area: FILE STATUS there.
     let status = format!(
