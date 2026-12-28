@@ -1924,6 +1924,7 @@ The page of Micro Focus leaves four points open. IBM's OS/VS COBOL, where the st
 | Between the items | one space | one space behind each value and each literal |
 
 - **Micro Focus:** HRLHLHPDF906 (Enterprise Developer 2.1 in English; Japanese pages up to 11.0), and the same statement in the language reference of HP MPE/iX 5.0, which marks it "For OSVS and MF only".
+- **OS/VS COBOL counts:** HRLHLHPDF906 carries the marks `OSVS` and `MF` at its title (Enterprise Developer 2.1 and 11.0), so the statement is that of OS/VS COBOL and the IBM guide speaks for the points on which the page is silent.
 - **Qualifiers, Micro Focus:** the tutorial of Enterprise Developer 12.0 (`urd1742952287901`, program in `omh1742952288002`) has `EXHIBIT NAMED TOWN OF COBOL-STRUCTURE`. Its picture shows `TOWN OF POSTALADDRESS OF COBOL-STRUCTURE = Westminster`. So the name is not taken as written. No output is shown for an item which the statement does not qualify at all; the same rule gives all its groups.
 - **IBM:** VS COBOL for OS/VS 2.4, GC26-3857-3, p. 402 to 404. The output of one identifier is the name, space, equal sign, space, value, space. The same rules are in OS Full American National Standard COBOL, GC28-6396-6 (1976), p. 327, and OS COBOL Language, GC28-6516-8 (1970).
 - **Fixed columns:** "The positions reserved for a given operand are blank when the value of the operand has not changed" (GC26-3857-3, p. 403). So an unchanged item takes as many spaces as its value would.
