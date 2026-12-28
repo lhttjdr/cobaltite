@@ -2,7 +2,7 @@
 id: T0934
 title: Pro*COBOL statements - valid code refused, invalid code accepted
 short: Pro*COBOL 语句误拒和误收
-state: running
+state: planned
 priority: high
 size: M
 estimate_h: 4
@@ -22,11 +22,17 @@ Details, programs and pages: "Defects" in tasks/T0897-audit-procobol-statements.
 
 ## Time
 
-- 2026-12-29 07:21 → (open) procobol-engineer
+- 2026-12-29 07:21 → 2026-12-29 07:27 procobol-engineer
 
 ## Log
 
 - 2026-12-29 07:21 procobol-engineer: branch cut from 8e8f41761 (T0933, T0954: the same code of PREPARE and OPEN). No machine: nothing is run or committed until the PM names one.
+- 2026-12-29 07:27 procobol-engineer: set aside for the returns of T0933 and T0954; pages, code and points read, no case table yet and no code. Found so far:
+  - 10-17, 10-19, E-32: INTO DESCRIPTOR of EXECUTE and OPEN is for RETURNING, so USQ027 can be retired; the items need REF DATA (10-14); Pro*C 26 (DML Returning Clause) has more than one row as not supported by ANSI dynamic SQL.
+  - Error Messages 19, 154-7: SQL-02145 to 02149; also 02150 (length 0 in SET), a neighbour without a row.
+  - ROLLBACK TO x RELEASE goes into `unknown` of rollbackStatement in SQL.kg and is passed over. ORACA is the only inline option followed (`oraca_inline` in cobaltite-ir/src/sql.rs): SELECT_ERROR needs the same walk.
+  - 5-9: 31 characters of a cursor name count, the same in 19 and 26. 3-5: AT :host-variable needs no DECLARE DATABASE.
+  - The web for PST-084 and PST-096: Bing gives a script only generic hits, DuckDuckGo a check page, Mojeek an error page of about 400 bytes, asktom and forums.oracle.com 403; Stack Overflow by the tag oracle-pro-c has no question on it. No Playwright browser in this session. The search is not finished.
 
 ## Result
 

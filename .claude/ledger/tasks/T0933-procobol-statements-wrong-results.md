@@ -38,6 +38,7 @@ Pages: Programmer's Guide 10.2 unless named. All rows: run, compiled, Java. Not 
 - 2026-12-29 04:28 → 2026-12-29 05:38 procobol-engineer (70 min, T0954 from 05:22 in it)
 - 2026-12-29 06:16 → 2026-12-29 06:17 procobol-engineer
 - 2026-12-29 06:17 → 2026-12-29 07:20 procobol-engineer (63 min, T0954 in it)
+- 2026-12-29 07:27 → (open) procobol-engineer, the corrections of Review 1
 
 ## Log
 
