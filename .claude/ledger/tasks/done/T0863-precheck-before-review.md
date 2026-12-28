@@ -1,15 +1,16 @@
 ---
 id: T0863
 title: Our own checks before a review - clippy, exhaustive matches, refusals without a test, docs in three languages
-state: running
+state: merged
 worktree: ../koopa-rs-t0863-precheck
 branch: t0863-precheck
 priority: high
 owner: general-purpose
 size: M
 estimate_h: 1.2
-actual_min: 0
-progress: 0
+actual_min: 55
+progress: 100
+commits: [b44721742]
 depends: []
 claims: [tools/dev/precheck.sh, workspace lints in Cargo.toml, skill task-work, rules/testing.md]
 ---
@@ -30,12 +31,13 @@ Beside it, for file sharing: tests that generate the order of OPEN/CLOSE of two 
 
 ## Time
 
-- 2026-12-29 00:01 → (open) general-purpose
+- 2026-12-29 00:01 → 00:56 general-purpose (55 min, about 25 of them waiting for the build lock)
 
 ## Log
 
 - 2026-12-28 23:13 pm: created at the user's question.
 - 2026-12-29 00:50 general-purpose: b44721742 on t0863-precheck (main 794f46937 taken in). Each check was run on the commits of batch 290, each against its parent, in a worktree of its own (removed).
+- 2026-12-29 00:55 general-purpose: precheck of b44721742 against 794f46937: ok (25 s), 31 rule tests; precheck_test.py 11/11.
 
 ## Result
 
