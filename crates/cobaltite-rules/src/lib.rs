@@ -13,6 +13,7 @@ pub mod directive_sets;
 pub mod directives;
 mod file;
 mod kinds;
+mod layers;
 pub mod options;
 pub mod oracle;
 pub mod oracle_config;
@@ -28,6 +29,7 @@ use std::sync::{Arc, OnceLock};
 
 pub use file::{check_format, line_at, Evidence, Known, Problem, RuleError, FORMAT};
 pub use kinds::{ItemKind, Pairs};
+pub use layers::{has_releases, Has, Layers, Named, OfDirective, Origin};
 pub use run::{point_of, Decided, FILE_RULES, POINTS, AdvancingNames, ByValue, DivisionByZero, FirstValue, InvalidZoned, ZonedMoves, MissingForUpdate, NotAlone, Objects, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, SizeErrors, Surroundings, VariableContents};
 
 /// How a compiler behaves.
@@ -36,6 +38,11 @@ pub struct Rules {
     pub name: String,
     /// The dialect whose syntax it has, as the grammars name them: `MF:LEVEL-12`.
     pub syntax: Option<String>,
+    /// The release which a rule file of a user adds (`[release]`), as `VC-2.3-U2-OURS`, where these rules are for one: `syntax`
+    /// then names the release of `releases/*.toml` from which it comes.
+    pub own_release: Option<String>,
+    /// What the rule files say by release, from which the values here were made.
+    pub layers: Arc<Layers>,
     /// The operating system the programs were compiled and executed on, where a compiler has other
     /// defaults for each, as Micro Focus has for DBCS (HRCDRHCDIR2I) and EOF-1A (GUID-F58A04C3).
     /// `None`: not known, and what depends on it is refused. No rules here tell it: it is the
@@ -750,18 +757,23 @@ impl Rules {
 
     /// These rules with the version of `syntax`, as `--dialect MF:LEVEL-12` tells it, if they are for
     /// the syntax of that dialect: the options in the source and the intrinsic functions depend
-    /// on it, and the rules which the built-in files have by release (`since`), where they are those of the last release:
-    /// what a rule file or an option gave is left as it is. Otherwise, or without a version, they are left as they are.
+    /// on it, and the rules which the built-in files have by release (`since`), where they are those of the release before:
+    /// what an option gave is left as it is, and what a rule file gives without `since` holds at every release. Otherwise, or without a version, they are left as they are.
     pub fn with_syntax(self: &Arc<Rules>, syntax: &str) -> Arc<Rules> {
-        let name = |s: &str| s.split(':').next().unwrap_or_default().to_string();
+        let name = |s: &str| s.split(':').next().unwrap_or_default().to_ascii_uppercase();
         let own = self.syntax.as_deref().unwrap_or_default();
-        if !syntax.contains(':') || name(syntax) != name(own) || own == syntax {
+        if !syntax.contains(':') || name(syntax) != name(own) {
             return self.clone();
         }
-        let mut rules = Rules { syntax: Some(syntax.to_string()), ..(**self).clone() };
-        if let Some((vendor, version)) = syntax.split_once(':').and_then(|(name, version)| Some((releases::vendor(name)?, version))) {
-            file::for_release(&mut rules, vendor, version);
+        let (syntax, own_release) = match self.named_release(syntax) {
+            Some(named) => (named.syntax, named.own),
+            None => (syntax.to_string(), None),
+        };
+        if own == syntax && own_release == self.own_release {
+            return self.clone();
         }
+        let mut rules = Rules { syntax: Some(syntax), own_release, ..(**self).clone() };
+        layers::for_release(&mut rules, self.release_in_layers());
         Arc::new(rules)
     }
 
