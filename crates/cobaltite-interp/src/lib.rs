@@ -666,7 +666,7 @@ impl<'a> Machine<'a> {
                 None => match self.next_task().map_err(|p| p.at(id, &block.end_position))? {
                     Some(entry) => at = entry,
                     None => {
-                        self.has_stopped = matches!(block.end, End::Stop);
+                        self.has_stopped = matches!(block.end, End::Stop { .. });
                         break;
                     }
                 },
@@ -1642,8 +1642,9 @@ impl<'a> Machine<'a> {
                 // The service program of OpenTP1 came back, and not one which it called.
                 return Ok(then.filter(|_| self.serving != Some(self.callers.len())));
             }
-            End::Stop => {
+            End::Stop { ref given } => {
                 self.stops_service()?;
+                self.given = given.as_ref();
                 return Ok(None);
             }
         }))
@@ -2334,6 +2335,7 @@ impl<'a> Machine<'a> {
             Condition::Characters(p, all) => statements::in_class(&self.memory[self.range(p)?], all),
             Condition::Switch(number, on) => self.switch(*number)? == *on,
             Condition::Debugging => self.debugs()?,
+            Condition::Called => self.callers.len() != self.cics.depth(),
             Condition::Failed => self.outcome == Outcome::Failed,
             Condition::Succeeded => self.outcome == Outcome::Succeeded,
             Condition::Sql(outcome) => self.sql.ended_if_known(*outcome).map_err(Problem::Text)?,

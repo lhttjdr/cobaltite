@@ -559,3 +559,68 @@ END;"""
 binds = [{ type = "text" }]
 gives = [{ value = "2020-01-02 00:00:00.000" }]
 database = true
+
+[[case]]
+name = "SELECT INTO single fields of a record converts each value to the type of its field"
+manual = "LR 23, ch. 14, SELECT INTO Statement; ch. 6, Record Variables; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE rec IS RECORD (d DATE, ts TIMESTAMP, n NUMBER(3), v VARCHAR2(20), f BINARY_DOUBLE, r RAW(3), b BOOLEAN, dt VARCHAR2(20));
+  V rec;
+BEGIN
+  SELECT SYSDATE INTO V.d FROM DUAL;
+  :1 := CASE WHEN V.d BETWEEN SYSDATE - 1 AND SYSDATE + 1 THEN 'now' ELSE 'other' END;
+  SELECT D, D, D, ID INTO V.d, V.ts, V.dt, V.v FROM CBL_ROW_T WHERE ID = 1;
+  :2 := TO_CHAR(V.d, 'YYYY-MM-DD') || ' ' || TO_CHAR(V.ts, 'YYYY-MM-DD HH24:MI:SS.FF3') || ' ' || V.dt || ' ' || V.v;
+  SELECT N, N, R, B INTO V.n, V.f, V.r, V.b FROM CBL_ROW_W;
+  :3 := V.n || ' ' || V.f || ' ' || V.r || ' ' || CASE WHEN V.b THEN 'TRUE' ELSE 'FALSE' END;
+END;"""
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "now" }, { value = "2020-01-02 2020-01-02 00:00:00.000 02-JAN-20 1" }, { value = "2 1.5E+000 A1B2C3 TRUE" }]
+database = true
+
+[[case]]
+name = "a value too long for a field of a record in INTO is ORA-06502"
+manual = "LR 23, ch. 14, SELECT INTO Statement; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE rec IS RECORD (v VARCHAR2(2)); V rec; BEGIN SELECT NAME INTO V.v FROM CBL_ROW_T WHERE ID = 1; END;"
+error = 6502
+database = true
+
+[[case]]
+name = "SELECT, FETCH and EXECUTE IMMEDIATE INTO a field which is a record, a value for each of its fields"
+manual = "LR 23, ch. 14, SELECT INTO Statement, FETCH Statement, EXECUTE IMMEDIATE Statement; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE inner_rec IS RECORD (n NUMBER, v VARCHAR2(10), d DATE);
+  TYPE rec IS RECORD (a NUMBER := 9, r inner_rec);
+  V rec;
+  CURSOR c IS SELECT ID, NAME, D FROM CBL_ROW_T WHERE ID = 2;
+BEGIN
+  SELECT ID, NAME, D INTO V.r FROM CBL_ROW_T WHERE ID = 1;
+  :1 := V.a || ' ' || V.r.n || ' ' || V.r.v || ' ' || TO_CHAR(V.r.d, 'YYYY-MM-DD');
+  OPEN c; FETCH c INTO V.r; CLOSE c;
+  :2 := V.a || ' ' || V.r.n || ' ' || V.r.v || ' ' || TO_CHAR(V.r.d, 'YYYY-MM-DD');
+  EXECUTE IMMEDIATE 'SELECT ID, NAME, D FROM CBL_ROW_T WHERE ID = 1' INTO V.r;
+  :3 := V.a || ' ' || V.r.n || ' ' || V.r.v || ' ' || TO_CHAR(V.r.d, 'YYYY-MM-DD');
+END;"""
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "9 1 one 2020-01-02" }, { value = "9 2 two 2021-03-04" }, { value = "9 1 one 2020-01-02" }]
+database = true
+
+[[case]]
+name = "RETURNING INTO single fields of a record and a field which is a record"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE inner_rec IS RECORD (n NUMBER, v VARCHAR2(10));
+  TYPE rec IS RECORD (d DATE, r inner_rec);
+  V rec;
+BEGIN
+  UPDATE CBL_ROW_T SET NAME = 'uno' WHERE ID = 1 RETURNING D INTO V.d;
+  :1 := TO_CHAR(V.d, 'YYYY-MM-DD');
+  UPDATE CBL_ROW_T SET NAME = 'ein' WHERE ID = 1 RETURNING ID, NAME INTO V.r;
+  :2 := V.r.n || ' ' || V.r.v;
+END;"""
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "2020-01-02" }, { value = "1 ein" }]
+database = true

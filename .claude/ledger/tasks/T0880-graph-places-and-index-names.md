@@ -1,6 +1,8 @@
 ---
 id: T0880
 title: Data flow - overlap by place, group writes, INITIALIZE, index-names, screens, DEPENDING ON
+short: 数据流：重叠、INITIALIZE
+after: [T0879]
 state: planned
 priority: high
 owner: runtime-engineer
@@ -32,3 +34,7 @@ design/cases/dataflow.tsv.
 ## Log
 
 ## Result
+
+## Added by the PM
+
+Defect 15 of T0873: XML PARSE performs its processing procedure once in the flow, so what one event leaves does not reach the next.

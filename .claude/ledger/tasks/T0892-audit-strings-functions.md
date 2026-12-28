@@ -1,6 +1,7 @@
 ---
 id: T0892
 title: Audit of finished work - STRING, UNSTRING, INSPECT, reference modification, intrinsic functions
+short: 补查：字符串和函数
 state: planned
 priority: high
 owner: runtime-engineer

@@ -42,6 +42,8 @@ cobaltite check --dialect MF:VC-2.3-U2 PROG.cbl
 
 The part before the first hyphen is the product: `OC` Object COBOL, `NE` Net Express, `SX` Server Express, `VC` Visual COBOL and Enterprise Developer. `LEVEL` is a level of the directive `MFLEVEL`. A level stands for the latest product which has it, if there is one: `MF:LEVEL-18` is `MF:VC-2.3-U2`. Upper and lower case are the same.
 
+A patch which is not listed, such as `MF:NE-5.1-WP7` or `MF:VC-2.3-U2-HF07`, is taken as the release before it, with a warning. How to add it with what it changes, or a release of your own: [your own rule files](rule-files.md#patches-which-are-not-listed).
+
 | Product | Old name | New name |
 | --- | --- | --- |
 | COBOL 3.2 | `MF:3.2` | `MF:COBOL-3.2` |

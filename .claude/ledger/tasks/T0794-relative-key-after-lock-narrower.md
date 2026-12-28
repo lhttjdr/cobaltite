@@ -1,14 +1,15 @@
 ---
 id: T0794
 title: Micro Focus - UFI037 (RELATIVE KEY after 9/068) asks only where the item is used, not at the READ
-state: running
+short: 相对键的疑点
+state: blocked
 worktree: ../koopa-rs-t0794-relative-key-doubt
 branch: t0794-relative-key-doubt
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.8
-progress: 0
+progress: 60
 depends: [T0672]
 claims: [record_locks.rs, unspecified marks]
 commits: []
@@ -20,13 +21,26 @@ By default a READ NEXT loop over a relative file with a RELATIVE KEY stops at a 
 
 ## Time
 
-- 2026-12-29 00:49 → (open) runtime-engineer
+- 2026-12-29 00:49 → 01:25 runtime-engineer (design only, beside T0859)
+- 2026-12-29 02:38 → 02:52 runtime-engineer (code and tests, nothing built)
 
 ## Log
 
 - 2026-12-27 03:47 pm: created from the second review of T0672.
 
+- 2026-12-29 02:40 runtime-engineer: design in Notes, case table in the worktree; no code; goes on after T0859.
+
+- 2026-12-29 02:52 runtime-engineer: code, tests, docs and case table written in the worktree, uncommitted. Nothing compiled or run: waits for a machine, after T0859.
+
 ## Result
+
+Not tested yet. As designed in Notes, with these choices:
+
+- `Marks::locked` (runtime), `followed_numbers`, `follows_number`, `number_uses` (IR undefined.rs), marked in interp files.rs, native lib.rs (`cbl_follow_number`), Java `Cobol.lockedKey`.
+- A program with a statement for the screen, messages, XML, JSON, CICS, DLI, INVOKE or USE FOR DEBUGGING is not followed at all, also if that statement does not name the key: its READ is refused as today.
+- An address of a LINKAGE item in the run counts only if a CALL passes the key, or an item before it in its record, BY REFERENCE.
+- Tests: mf_record_locks/relative_key.rs (cases for run, Java and compiled), cases.rs, compile.rs, two_runs.rs, sql/cases.rs, unit test in runtime undefined.rs.
+- To do with a machine: merge T0859 and main; link the table from design/unknown-contents.md and write the rule there, FBR-071 to "refused at the use"; compile; run the tests; precheck; inventory lines again.
 
 ## Notes for others
 

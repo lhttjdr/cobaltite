@@ -1,0 +1,6 @@
+id: loblofr
+page: GUID-CBBD87CE-DFB1-44E7-BFD8-5CC0D2C24440 LOB LOAD
+versions: 12.2-26
+---
+EXEC SQL [ AT { db_name | :host_variable } ] LOB LOAD :amt FROM FILE :file [ AT :src_offset ]
+  INTO :dst [ AT :dst_offset ] END-EXEC

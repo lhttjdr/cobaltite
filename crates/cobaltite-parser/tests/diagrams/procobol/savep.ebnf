@@ -1,0 +1,5 @@
+id: savep
+page: GUID-82F5BF19-BBE2-42E1-B090-D85FE70C0167 SAVEPOINT
+versions: 12.2-26
+---
+EXEC SQL [ AT { db_name | :host_variable } ] SAVEPOINT savepoint END-EXEC

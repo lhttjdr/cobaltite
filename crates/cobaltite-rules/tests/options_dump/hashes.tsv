@@ -101,6 +101,7 @@ mf	(none) osvs	b447d6738631ab38	-	-
 mf	(none) own_switches	516644d17fe8790a	-	-
 mf	(none) parameter_types	b447d6738631ab38	-	-
 mf	(none) passes_over_rejected_in_cobol_dir()	5afa564d1f1d7f56	-	-
+mf	(none) passes_returning	516644d17fe8790a	-	-
 mf	(none) perform_depth	af02599116823642	-	-
 mf	(none) preserves_case	5a91bf6af7627429	-	-
 mf	(none) prexml	b447d6738631ab38	-	-
@@ -4810,6 +4811,7 @@ ibm	(none) osvs	9f16d48883a23ad5	-	-
 ibm	(none) own_switches	9f16d48883a23ad5	-	-
 ibm	(none) parameter_types	9f16d48883a23ad5	-	-
 ibm	(none) passes_over_rejected_in_cobol_dir()	9f16d48883a23ad5	-	-
+ibm	(none) passes_returning	9f16d48883a23ad5	-	-
 ibm	(none) perform_depth	9c4837a4e989bbb5	-	-
 ibm	(none) preserves_case	4e308a55b750562d	-	-
 ibm	(none) prexml	9f16d48883a23ad5	-	-
@@ -7525,6 +7527,7 @@ gc	(none) osvs	dd9fa6fbe4afc75e	-	-
 gc	(none) own_switches	dd9fa6fbe4afc75e	-	-
 gc	(none) parameter_types	dd9fa6fbe4afc75e	-	-
 gc	(none) passes_over_rejected_in_cobol_dir()	dd9fa6fbe4afc75e	-	-
+gc	(none) passes_returning	dd9fa6fbe4afc75e	-	-
 gc	(none) perform_depth	09c20305f21caadb	-	-
 gc	(none) preserves_case	a485c5e166d3e465	-	-
 gc	(none) prexml	dd9fa6fbe4afc75e	-	-
@@ -9171,6 +9174,7 @@ iso	(none) osvs	7a9f4c0bd82d4bf5	-	-
 iso	(none) own_switches	7a9f4c0bd82d4bf5	-	-
 iso	(none) parameter_types	7a9f4c0bd82d4bf5	-	-
 iso	(none) passes_over_rejected_in_cobol_dir()	7a9f4c0bd82d4bf5	-	-
+iso	(none) passes_returning	7a9f4c0bd82d4bf5	-	-
 iso	(none) perform_depth	70a8df3be9975209	-	-
 iso	(none) preserves_case	87e9eef8f4cddcbd	-	-
 iso	(none) prexml	7a9f4c0bd82d4bf5	-	-

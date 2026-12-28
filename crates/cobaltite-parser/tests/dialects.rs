@@ -1082,6 +1082,78 @@ fn a_decimal_after_goback() {
     }
 }
 
+/// GIVING or RETURNING of EXIT PROGRAM takes one operand, as that of GOBACK does:
+/// - [MF] an identifier, with its qualifiers, subscripts and reference modification, ADDRESS OF an
+///   identifier or an integer (EXIT, format 4, HRLHLHPDF907 and its picture HRLHLHPDF911IMG), and no other literal;
+/// - [ACU] a numeric literal or item, also without GIVING (ACUCOBOL-GT 8.1.3 Reference Manual, EXIT PROGRAM, p. 6-227);
+/// - [GnuCOBOL] cobc 3.2 takes the same identifiers (measured 2026-12-29).
+#[test]
+fn exit_program_gives_one_operand_hrlhlhpdf907() {
+    let data = "01 I PIC 9. 01 G. 05 A PIC S9(9) COMP-5. 05 T PIC S9(9) COMP-5 OCCURS 3.";
+    let exit = |rest: &str| program(data, &format!("EXIT PROGRAM {rest}."));
+    let identifiers = ["A", "A OF G", "A IN G", "T(2)", "T(I)", "T OF G(I + 1)", "G(1:4)", "A OF G(1:2)"];
+    for phrase in ["GIVING", "RETURNING"] {
+        for operand in identifiers.into_iter().chain(["1", "-1"]) {
+            let source = exit(&format!("{phrase} {operand}"));
+            for dialect in ["MF", "MF:VC-2.3-U2", "ACU", "GC"] {
+                assert!(!complains(&source, dialect), "{dialect}: {phrase} {operand}");
+            }
+            // An identifier is one in the tree, and no integer of the name of a constant.
+            let xml = parse(&source, "MF").to_xml(false);
+            let given = xml.split("<returningPhrase>").nth(1).and_then(|x| x.split("</returningPhrase>").next()).unwrap();
+            assert_eq!(given.contains("<identifier>"), identifiers.contains(&operand), "{phrase} {operand}: {given}");
+            assert!(!given.contains("<integerConstant>"), "{phrase} {operand}: {given}");
+        }
+        for operand in ["ADDRESS OF A", "ADDRESS OF A OF G", "ADDRESS OF T(2)"] {
+            assert!(!complains(&exit(&format!("{phrase} {operand}")), "MF"), "MF: {phrase} {operand}");
+        }
+        // ZERO stands for a numeric literal (HRLHLHCLANU014F004), and `goback returning 0` is an example of GUID-3F646409.
+        for dialect in ["MF", "GC"] {
+            assert!(!complains(&exit(&format!("{phrase} ZERO")), dialect), "{dialect}: {phrase} ZERO");
+        }
+        // OF is underlined in the picture; and cobc 3.2 takes every literal (measured 2026-12-29).
+        for operand in ["\"1\"", "1.5"] {
+            assert!(!complains(&exit(&format!("{phrase} {operand}")), "GC"), "GC: {phrase} {operand}");
+        }
+        // H"nn" is a numeric literal of Micro Focus (HRLHLHCLANU014F002).
+        for operand in ["H\"07\"", "0"] {
+            assert!(!complains(&exit(&format!("{phrase} {operand}")), "MF"), "MF: {phrase} {operand}");
+        }
+        for operand in ["\"1\"", "1.5", "A + 1", "SPACE", "ADDRESS A"] {
+            assert!(complains(&exit(&format!("{phrase} {operand}")), "MF"), "MF: {phrase} {operand}");
+        }
+    }
+    for operand in identifiers {
+        assert!(!complains(&exit(operand), "ACU"), "ACU: {operand}");
+    }
+}
+
+/// GIVING or RETURNING of STOP RUN: an identifier, ADDRESS OF one, or an integer with SIZE (HRLHLHPDFC06, its picture HRLHLHPDFC20IMG, where OF is
+/// underlined at every level), or ZERO as a numeric literal (HRLHLHCLANU014F004). cobc 3.2 takes every literal (measured 2026-12-29).
+#[test]
+fn stop_run_gives_one_operand_hrlhlhpdfc06() {
+    let data = "01 I PIC 9. 01 G. 05 A PIC S9(9) COMP-5. 05 T PIC S9(9) COMP-5 OCCURS 3.";
+    let stop = |rest: &str| program(data, &format!("STOP RUN {rest}."));
+    for phrase in ["GIVING", "RETURNING"] {
+        for operand in ["A", "A OF G", "T(I)", "G(1:4)", "1", "-1", "0", "ZERO", "ZEROES"] {
+            for dialect in ["MF", "MF:VC-2.3-U2", "GC"] {
+                assert!(!complains(&stop(&format!("{phrase} {operand}")), dialect), "{dialect}: {phrase} {operand}");
+            }
+        }
+        for operand in ["ADDRESS OF A", "1 SIZE 2", "1 SIZE IS 2", "H\"07\""] {
+            assert!(!complains(&stop(&format!("{phrase} {operand}")), "MF"), "MF: {phrase} {operand}");
+        }
+        for operand in ["\"1\"", "1.5", "SPACE", "ADDRESS A"] {
+            assert!(complains(&stop(&format!("{phrase} {operand}")), "MF"), "MF: {phrase} {operand}");
+        }
+        // cobc 3.2 has no SIZE (measured 2026-12-29).
+        assert!(complains(&stop(&format!("{phrase} 1 SIZE 2")), "GC"), "GC: {phrase} 1 SIZE 2");
+        for operand in ["\"1\"", "1.5"] {
+            assert!(!complains(&stop(&format!("{phrase} {operand}")), "GC"), "GC: {phrase} {operand}");
+        }
+    }
+}
+
 /// GIVING or RETURNING of GOBACK takes one operand, not an arithmetic expression, in each dialect
 /// whose manual or compiler says what it takes:
 /// - [MF] an integer, an identifier or ADDRESS OF (GOBACK, HRLHLHPDF908);
@@ -1117,10 +1189,12 @@ fn goback_gives_one_operand() {
         for operand in ["\"1\"", "ZERO", "ADDRESS OF A"] {
             assert!(!takes("ACU", operand), "ACU: {phrase} {operand}");
         }
-        for operand in ["1", "A", "ADDRESS OF A"] {
+        // ZERO stands for a numeric literal (HRLHLHCLANU014F004), and `goback returning 0` is an example of GUID-3F646409.
+        // H"nn" is a numeric literal (HRLHLHCLANU014F002).
+        for operand in ["1", "0", "A", "ADDRESS OF A", "ZERO", "H\"07\""] {
             assert!(takes("MF", operand), "MF: {phrase} {operand}");
         }
-        for operand in ["\"1\"", "ZERO"] {
+        for operand in ["\"1\"", "SPACE"] {
             assert!(!takes("MF", operand), "MF: {phrase} {operand}");
         }
         for dialect in ["RM", "FUJITSU"] {

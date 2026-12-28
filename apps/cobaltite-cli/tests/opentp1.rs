@@ -936,8 +936,8 @@ fn service_groups_have_files_of_their_own_pcbl0114() {
 /// A file which one process of the run has open (PCBL0114, (9)) is not opened by another unless both
 /// only read it: each would have its own copy, and one would lose what the other wrote. With Micro Focus the OPEN has the
 /// status 9/065 (BKFHFHSHAFS012), as the file is shared with no other user (BKFHFHSHAFS002; Sharing Mode, HRLHLHCPRO01U019, and
-/// the table of OPEN, HRLHLHPDFA07), also for USING and GIVING of SORT. With AUTOLOCK, and in other dialects, the run is
-/// refused at the OPEN, by whichever process. Closed files are there for all, with what each wrote.
+/// the table of OPEN, HRLHLHPDFA07), also for USING and GIVING of SORT. With AUTOLOCK, FILESHARE and MS
+/// they have it together, but for SORT, and in other dialects the run is refused at the OPEN, by whichever process. Closed files are there for all, with what each wrote.
 #[test]
 fn processes_do_not_share_an_open_file_pcbl0114_hrlhlhcpro01u019_hrlhlhpdfa07_bkfhfhshafs012() {
     let p = Place::new("shared-file");
@@ -973,7 +973,6 @@ fn processes_do_not_share_an_open_file_pcbl0114_hrlhlhcpro01u019_hrlhlhpdfa07_bk
         .collect();
     let (code, out, messages) = p.run_programs(&[], &description, &(made.clone() + &procedure), &others);
     assert_eq!((code, out), (0, format!("{start}{expected}")), "{messages}");
-    let (run, g) = ("the run itself", "the process of the service group G");
     // Micro Focus: the status 9/065, whose second byte is X"41", and the file stays as the other one has it. SORT has none to give
     // it to.
     let answer = |group: &str| format!("{group} 00000\n  0002 [OK        ]\n");
@@ -989,8 +988,7 @@ fn processes_do_not_share_an_open_file_pcbl0114_hrlhlhcpro01u019_hrlhlhpdfa07_bk
         let (code, out, messages) = p.run_programs(&[], &description, &format!("{made}{first}    DISPLAY 'BEFORE'\n{last}"), &others);
         assert!(code != 0 && out.ends_with("BEFORE\n") && messages.contains(&format!("opening {file} (STORE) failed with the status 9/065")), "{code} {out}\n{messages}");
     }
-    // Where both can have it open by locks for each record, with AUTOLOCK (HRCDRHCDIR1F), FILESHARE (HRCDRHCDIR36) and MS
-    // (HRLHLHDMSO01U913), it is refused, and so it is with a version or dialect whose rule is another or not told.
+    // With a version or dialect whose rule is another or not told it is refused.
     for (dialect, rules) in [("MF:LEVEL-10", "MF"), ("GC", "GC")] {
         p.run_programs(&[], &description, "", &others);
         p.write("main.cbl", &program(&format!("{made}{}    DISPLAY 'BEFORE'\n{}", mine("UPDT--"), theirs("G", "UPDT--"))));
@@ -999,31 +997,276 @@ fn processes_do_not_share_an_open_file_pcbl0114_hrlhlhcpro01u019_hrlhlhpdfa07_bk
         let (code, out, messages) = shown(p.command(&arguments).output().unwrap());
         assert!(code != 0 && out.ends_with("BEFORE\n") && messages.contains("not supported: opening F (") && messages.contains("a file which the run itself has open"), "{dialect}: {code} {out}\n{messages}");
     }
-    let refused = [
-        (mine("UPDT--"), theirs("G", "UPDT--"), "F", run),
-        (mine("UPDT--"), theirs("G", "LOOK--"), "F", run),
-        (mine("LOOK--"), theirs("G", "UPDT--"), "F", run),
-        (mine("LOOK--"), theirs("G", "MAKE--"), "F", run),
-        (theirs("G", "UPDT--"), mine("UPDT--"), "F", g),
-        (theirs("G", "LOOK--"), mine("UPDT--"), "F", g),
-        (theirs("G", "UPDT--"), theirs("H", "UPDT--"), "F", g),
-        (mine("UPDT--"), call("G", "SORT", 0, 10, "SORT"), "FROM-F", run),
-        (mine("LOOK--"), call("G", "KEEP", 0, 10, "KEEP"), "TO-F", run),
-    ];
-    // The first three cases, I-O and I-O, I-O and INPUT, INPUT and I-O, are only of STORE, which has the last two directives alone: with
-    // MS the COMP items of the other programs would not be binary.
-    let directives: [(&str, &[&str], usize); 3] = [("AUTOLOCK", &["--directives", "AUTOLOCK"], refused.len()), ("FILESHARE", &[], 3), ("MS\"2\"", &[], 3)];
-    for (directive, options, cases) in directives {
+    // Where both can have it open by locks for each record, with AUTOLOCK (HRCDRHCDIR1F), FILESHARE (HRCDRHCDIR36) and MS (HRLHLHDMSO01U913), they have it
+    // together, but OUTPUT (HRLHLHPDFA07). SORT has no locks for records, and is refused. Only STORE has the last two directives: with MS the COMP
+    // items of the other programs would not be binary.
+    let steps = [("", "UPDT--", "00"), ("G", "UPDT--", "00"), ("H", "LOOK--", "00"), ("", "ADDSC1", "00"), ("G", "FINDC1", "00"), ("G", "SHUT--", "00"), ("G", "MAKE--", "9A"), ("", "SHUT--", "00")];
+    let procedure: String = steps.iter().map(|(g, act, _)| if g.is_empty() { mine(act) } else { theirs(g, act) }).collect();
+    for (directive, options) in [("AUTOLOCK", &["--directives", "AUTOLOCK"][..]), ("FILESHARE", &[]), ("MS\"2\"", &[])] {
         let mut others = others.clone();
         if options.is_empty() {
             others[0].insert_str(0, &format!("      $SET {directive}\n"));
         }
-        for (first, last, file, holder) in &refused[..cases] {
-            let (code, out, messages) = p.run_programs(options, &description, &format!("{made}{first}    DISPLAY 'BEFORE'\n{last}"), &others);
-            assert!(code != 0 && out.ends_with("BEFORE\n"), "{directive}: {code} {out}\n{messages}");
-            assert!(messages.contains(&format!("not supported: opening {file} (")) && messages.contains(&format!("a file which {holder} has open: processes of the run (PCBL0114, (9)) can have the same file open only if all of them read it")), "{directive}, {holder}\n{messages}");
-        }
+        // With MS a file which has no other one with it, H for INPUT, shares it too.
+        let (code, out, messages) = p.run_programs(options, &description, &(made.clone() + &procedure), &others);
+        let expected: String = steps.iter().map(|(g, act, status)| format!("{} {} {status}\n{}", &act[..4], &act[4..], if g.is_empty() { String::new() } else { answer(g) })).collect();
+        assert_eq!((code, out), (0, format!("{start}{expected}")), "{directive}: {messages}");
     }
+    let sorts = [
+        (mine("UPDT--"), call("G", "SORT", 0, 10, "SORT"), "OPEN INPUT of the file FROM-F (STORE), which the file F of another process of the run, a run unit of its own, has open I-O: with AUTOLOCK or FILESHARE both can have it open"),
+        (mine("LOOK--"), call("G", "KEEP", 0, 10, "KEEP"), "opening TO-F (STORE) failed with the status 9/065"),
+    ];
+    for (first, last, text) in sorts {
+        let (code, out, messages) = p.run_programs(&["--directives", "AUTOLOCK"], &description, &format!("{made}{first}    DISPLAY 'BEFORE'\n{last}"), &others);
+        assert!(code != 0 && out.ends_with("BEFORE\n") && messages.contains(text), "{code} {out}\n{messages}");
+    }
+}
+
+/// The program STORE, which does with the file F what its parameter tells: four letters and the key of a record. `more` has the actions which only some
+/// clauses have.
+fn keeper(head: &str, organization: &str, clauses: &str, more: &str) -> String {
+    let (kind, reads) = match organization {
+        "INDEXED" => ("INDEXED ACCESS DYNAMIC\n        RECORD KEY K", "READ F"),
+        "RELATIVE" => ("RELATIVE ACCESS DYNAMIC\n        RELATIVE KEY N", "READ F"),
+        _ => ("SEQUENTIAL", "READ F"),
+    };
+    let deletes = if organization == "SEQUENTIAL" { "" } else { "        WHEN 'DELE' DELETE F\n" };
+    head.to_string()
+        + &fixed(&format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. STORE.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO 'STORE'\n        ORGANIZATION {kind}\n        {clauses}\n        FILE STATUS S.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F.\n01 R.\n   02 K PIC X(2).\n   02 V PIC X(3).\nWORKING-STORAGE SECTION.\n01 S.\n   02 S1 PIC X.\n   02 S2 PIC X.\n01 N PIC 9(4).\nLINKAGE SECTION.\n01 ACT.\n   02 ACT-V PIC X(4).\n   02 ACT-K PIC 9(2).\n\
+             PROCEDURE DIVISION USING ACT.\n    MOVE ACT-K TO N\n    IF ACT-V = 'READ' MOVE SPACES TO R END-IF\n    IF ACT-V NOT = 'SHUT' AND 'FREE' AND 'COMM' AND 'ROLL'\n        MOVE ACT-K TO K\n        MOVE 'new' TO V\n    END-IF\n    EVALUATE ACT-V\n\
+             \x20       WHEN 'MAKE'\n            OPEN OUTPUT F\n            PERFORM VARYING N FROM 1 BY 1 UNTIL N > 3\n                MOVE N(3:2) TO K\n                MOVE 'old' TO V\n                WRITE R\n            END-PERFORM\n            CLOSE F\n\
+             \x20       WHEN 'UPDT' OPEN I-O F\n        WHEN 'LOOK' OPEN INPUT F\n        WHEN 'SHUT' CLOSE F\n        WHEN 'READ' {reads}\n        WHEN 'REWR' REWRITE R\n{deletes}{more}    END-EVALUATE\n\
+             \x20   EVALUATE TRUE\n        WHEN S1 = '9' AND S2 = X'44' DISPLAY ACT ' 9/068'\n        WHEN S1 = '9' AND S2 = X'41' DISPLAY ACT ' 9/065'\n        WHEN ACT-V = 'READ' AND S = '00' DISPLAY ACT ' ' R\n        WHEN OTHER DISPLAY ACT ' ' S\n    END-EVALUATE\n    EXIT PROGRAM.\n"
+        ))
+}
+
+const UNLOCKS: &str = "        WHEN 'FREE' UNLOCK F\n        WHEN 'COMM' COMMIT\n        WHEN 'ROLL' ROLLBACK\n";
+const LOCKS: &str = "        WHEN 'KEEP' READ F WITH LOCK\n        WHEN 'WAIT' READ F WITH WAIT\n";
+const ADDS: &str = "        WHEN 'ADDS' WRITE R\n";
+
+/// Steps of [`keeper`]: the group whose process does it, none for the run itself, what, and what that displays.
+type Steps<'s> = &'s [(&'s str, &'s str, &'s str)];
+
+/// The calls of STORE for the steps, and what they display.
+fn steps_of(steps: Steps) -> (String, String) {
+    let act = |g: &str, act: &str| match g {
+        "" => format!("    MOVE '{act}' TO WS-NAME\n    CALL 'STORE' USING WS-NAME\n"),
+        _ => format!("    MOVE '{act}' TO IN-DATA\n    MOVE 6 TO IN-LEN\n{}", call(g, "STORE", 0, 10, g)),
+    };
+    let shown = |g: &str, act: &str, what: &str| format!("{act} {what}\n{}", if g.is_empty() { String::new() } else { format!("{g} 00000\n  0002 [OK        ]\n") });
+    (steps.iter().map(|(g, a, _)| act(g, a)).collect(), steps.iter().map(|(g, a, what)| shown(g, a, what)).collect())
+}
+
+fn serves() -> String {
+    service("SERVES", &format!("    MOVE A(1:6) TO WS-NAME\n    CALL 'STORE' USING WS-NAME\n{OK}"))
+}
+
+fn of_the_store() -> String {
+    programs(&[("G", "STORE", "SERVES"), ("H", "STORE", "SERVES")]) + "[files]\nSTORE = \"STORE\"\n"
+}
+
+/// All steps have to go as told; with `refused` one more after them is refused with these texts.
+fn locks_of_processes(name: &str, options: &[&str], store: &str, steps: Steps, refused: Option<(&str, &str, &[&str])>) {
+    let p = Place::new(&format!("process-locks-{name}"));
+    let (procedure, shown) = steps_of(steps);
+    let last = refused.map(|(g, act, _)| steps_of(&[(g, act, "")]).0).unwrap_or_default();
+    let (code, out, messages) = p.run_programs(options, &of_the_store(), &(rpc1("OPEN", "OPEN") + &procedure + &last), &[store.to_string(), serves()]);
+    assert_eq!(out, format!("OPEN 00000\n{shown}"), "{name}: {code}\n{messages}");
+    match refused {
+        None => assert_eq!(code, 0, "{name}: {messages}"),
+        Some((_, _, texts)) => assert!(code != 0 && texts.iter().all(|t| messages.contains(t)) && !messages.contains("same run unit"), "{name}: {code}\n{messages}"),
+    }
+}
+
+/// The processes of the client and of the service groups are run units of their own (PCBL0114, (9)) which have a relative or indexed file together
+/// (HRLHLHPDFA07, HRLHLHPDF611): a record which one has locked gives READ, REWRITE and DELETE of another one the status 9/068 (BKFHFHSHAFS010,
+/// BKFHFHSHAFS012, HRLHLHPDFB07, HRLHLHPDF80B). The lock stays when the service program comes back, until the next I/O of its own process, REWRITE too
+/// (BKFHFHSHAFS008), or CLOSE. COMMIT, ROLLBACK (HRLHLHPDF808, HRLHLHPDFB06) and UNLOCK (HRLHLHPDFC0A) free only what their own run unit has locked. Each finds at
+/// once what another one wrote.
+#[test]
+fn record_locks_between_processes_pcbl0114_hrlhlhpdfa07_hrlhlhpdf611_bkfhfhshafs008_bkfhfhshafs010_bkfhfhshafs012_hrlhlhpdf808_hrlhlhpdfb06_hrlhlhpdfc0a() {
+    let automatic: Steps = &[
+        ("", "MAKE00", "00"), ("", "UPDT00", "00"), ("G", "UPDT00", "00"), ("H", "LOOK00", "00"),
+        ("", "READ01", "01old"), ("G", "READ01", "9/068"), ("G", "REWR01", "9/068"), ("G", "DELE01", "9/068"), ("H", "READ01", "9/068"),
+        ("G", "READ02", "02old"), ("", "READ03", "03old"), ("G", "READ01", "01old"), ("", "READ02", "02old"), ("", "REWR02", "00"), ("G", "READ02", "02new"),
+        ("H", "READ02", "9/068"), ("G", "ADDS04", "00"), ("H", "READ02", "02new"),
+        ("", "READ04", "04new"), ("G", "COMM00", "00"), ("G", "ROLL00", "00"), ("G", "FREE00", "00"), ("G", "READ04", "9/068"),
+        ("", "COMM00", "00"), ("G", "READ04", "04new"), ("", "FREE00", "00"), ("", "REWR04", "9/068"), ("G", "ROLL00", "00"), ("", "READ04", "04new"),
+        ("", "FREE00", "00"), ("G", "READ04", "04new"), ("G", "SHUT00", "00"), ("", "DELE04", "00"), ("", "READ01", "01old"), ("", "SHUT00", "00"), ("H", "READ01", "01old"), ("H", "READ04", "23"), ("H", "SHUT00", "00"),
+        ("G", "UPDT00", "00"), ("G", "REWR03", "00"),
+    ];
+    let manual: Steps = &[
+        ("", "MAKE00", "00"), ("", "UPDT00", "00"), ("G", "UPDT00", "00"), ("", "READ01", "01old"), ("G", "KEEP01", "00"), ("", "READ01", "9/068"), ("", "KEEP01", "9/068"), ("", "READ02", "02old"),
+        ("", "FREE00", "00"), ("", "REWR01", "9/068"), ("G", "FREE00", "00"), ("", "REWR01", "00"), ("G", "READ01", "01new"),
+    ];
+    for organization in ["INDEXED", "RELATIVE"] {
+        let of = |head: &str, clauses: &str, more: &str| keeper(head, organization, clauses, more);
+        locks_of_processes(&format!("automatic-{organization}"), &[], &of("", "LOCK MODE IS AUTOMATIC", &[ADDS, UNLOCKS].concat()), automatic, None);
+        locks_of_processes(&format!("autolock-{organization}"), &[], &of("      $SET AUTOLOCK\n", "", &[ADDS, UNLOCKS].concat()), automatic, None);
+        locks_of_processes(&format!("manual-{organization}"), &[], &of("", "LOCK MODE IS MANUAL", &[LOCKS, UNLOCKS].concat()), manual, None);
+    }
+}
+
+/// The same for a record sequential file, whose READ takes the next record and stays before one with 9/068 (HRLHLHPDFB03, HRLHLHPDF611, BKFHFHSHAFS012).
+#[test]
+fn record_locks_of_sequential_files_between_processes_pcbl0114_hrlhlhpdfb03_hrlhlhpdf611_bkfhfhshafs012() {
+    let steps: Steps = &[
+        ("", "MAKE00", "00"), ("", "UPDT00", "00"), ("G", "UPDT00", "00"), ("", "READ00", "01old"), ("G", "READ00", "9/068"), ("", "READ00", "02old"), ("G", "READ00", "01old"), ("G", "REWR01", "00"),
+        ("G", "READ00", "9/068"), ("", "SHUT00", "00"), ("G", "READ00", "02old"), ("", "LOOK00", "00"), ("", "READ00", "01new"),
+    ];
+    locks_of_processes("sequential", &[], &keeper("", "SEQUENTIAL", "LOCK MODE IS AUTOMATIC", UNLOCKS), steps, None);
+}
+
+/// READ WITH WAIT (HRLHLHPDFB03) and RETRYLOCK (HRCDRHCDIR5P) of a record which another process has locked are refused, as that one goes on only when
+/// this one gives back control. What no page settles is asked as inside a run unit, UFI033 at the OPEN, UFI034 and UFI035 at the record, and names the
+/// other process. UFI036 is not: UNLOCK frees what its own run unit has locked (HRLHLHPDFC0A).
+#[test]
+fn what_is_refused_of_locks_between_processes_hrlhlhpdfb03_hrcdrhcdir5p_ufi033_ufi034_ufi035_pcbl0114() {
+    let manual = keeper("", "INDEXED", "LOCK MODE IS MANUAL", LOCKS);
+    let both = [("", "MAKE00", "00"), ("", "UPDT00", "00"), ("G", "UPDT00", "00")];
+    let with = |more: Steps<'static>| [&both[..], more].concat();
+    let process = "a file of another process of the run (PCBL0114, (9))";
+    let waits: &[&str] = &["WITH WAIT: ", process, "has locked it, which cannot free it while the READ waits"];
+    locks_of_processes("wait-service", &[], &manual, &with(&[("", "KEEP01", "00")]), Some(("G", "WAIT01", waits)));
+    locks_of_processes("wait-client", &[], &manual, &with(&[("G", "KEEP01", "00"), ("", "WAIT02", "00")]), Some(("", "WAIT01", waits)));
+    let retries = keeper("      $SET AUTOLOCK RETRYLOCK\n", "RELATIVE", "", "");
+    locks_of_processes("retry", &[], &retries, &with(&[("", "READ01", "01old")]), Some(("G", "READ01", &["RETRYLOCK", process])));
+
+    let sharing = keeper("", "INDEXED", "SHARING WITH ALL OTHER", "");
+    let other = "which the file F of another process of the run, a run unit of its own, has open I-O";
+    locks_of_processes("sharing", &[], &sharing, &both[..2], Some(("G", "UPDT00", &["UFI033", other])));
+    locks_of_processes("sharing-accepted", &["--unspecified", "UFI033=unguaranteed"], &sharing, &with(&[("", "READ01", "01old"), ("G", "REWR01", "00"), ("", "READ01", "01new")]), None);
+    let automatic = keeper("", "INDEXED", "LOCK MODE IS AUTOMATIC", "");
+    let failed = with(&[("", "READ01", "01old"), ("", "READ09", "23")]);
+    locks_of_processes("failed", &[], &automatic, &failed, Some(("G", "READ01", &["UFI035", "as it is not known whether", process])));
+    let accepted = [&failed[..], &[("G", "READ01", "01old")]].concat();
+    locks_of_processes("failed-accepted", &["--unspecified", "UFI035=unguaranteed"], &automatic, &accepted, None);
+
+    let ignores = keeper("", "INDEXED", "LOCK MODE IS AUTOMATIC", "        WHEN 'IGNO' READ F WITH IGNORE LOCK\n");
+    let ignored = with(&[("", "IGNO01", "00")]);
+    locks_of_processes("ignored", &[], &ignores, &ignored, Some(("G", "READ01", &["UFI034", "as it is not known whether", process])));
+    locks_of_processes("ignored-accepted", &["--unspecified", "UFI034=unguaranteed"], &ignores, &[&ignored[..], &[("G", "READ01", "01old")]].concat(), None);
+
+    // In a version before the locks inside a run unit (HRFLRHEXFH1W) there are none here either.
+    let p = Place::new("process-locks-early");
+    p.run_programs(&[], &of_the_store(), &(rpc1("OPEN", "OPEN") + &steps_of(&both[..]).0), &[automatic, serves()]);
+    let arguments: Vec<&str> = RUN.iter().map(|a| if *a == "MF" { "MF:LEVEL-12" } else { *a }).chain(["--rules", "MF", "p0.cbl", "p1.cbl"]).collect();
+    let (code, out, messages) = shown(p.command(&arguments).output().unwrap());
+    assert!(code != 0 && out == format!("OPEN 00000\n{}", steps_of(&both[..2]).1) && messages.contains(other) && messages.contains("which are not done here"), "{code} {out}\n{messages}");
+
+    // Two descriptions of a sequential file which differ, in the program of the service.
+    let p = Place::new("process-locks-differ");
+    let store = keeper("", "SEQUENTIAL", "LOCK MODE IS AUTOMATIC", "");
+    let other_store = store.replace("PROGRAM-ID. STORE", "PROGRAM-ID. STORE2").replace("V PIC X(3)", "V PIC X(4)");
+    let (procedure, shown) = steps_of(&both[..2]);
+    let last = steps_of(&[("G", "UPDT00", "")]).0;
+    let sources = [store, serves().replace("CALL 'STORE'", "CALL 'STORE2'"), other_store];
+    let (code, out, messages) = p.run_programs(&[], &of_the_store(), &(rpc1("OPEN", "OPEN") + &procedure + &last), &sources);
+    assert!(code != 0 && out == format!("OPEN 00000\n{shown}") && messages.contains(other) && messages.contains("the two do not describe its records in the same way"), "{code} {out}\n{messages}");
+}
+
+/// READ NEXT or PREVIOUS of a relative file which comes to a record that another process has locked, while RELATIVE KEY has another number: whether the item gets
+/// that number no page tells (HRLHLHPDFB03), the point UFI037. It names the other process; accepted, the status is 9/068.
+#[test]
+fn the_number_of_a_record_locked_by_another_process_ufi037_hrlhlhpdfb03_pcbl0114() {
+    let store = keeper("", "RELATIVE", "LOCK MODE IS AUTOMATIC", "        WHEN 'NEXT' READ F NEXT\n");
+    let before: Steps = &[("", "MAKE00", "00"), ("", "UPDT00", "00"), ("G", "UPDT00", "00"), ("", "READ01", "01old")];
+    let texts: &[&str] = &["UFI037", "READ NEXT or PREVIOUS of the file F, whose next record a file of another process of the run (PCBL0114, (9)) has locked, as its RELATIVE KEY has another number"];
+    locks_of_processes("number", &[], &store, before, Some(("G", "NEXT09", texts)));
+    let accepted = [before, &[("G", "NEXT09", "9/068"), ("G", "NEXT01", "9/068")]].concat();
+    locks_of_processes("number-accepted", &["--unspecified", "UFI037=unguaranteed"], &store, &accepted, None);
+}
+
+/// How long a lock stays: START frees none (HRLHLHPDF209); with LOCK ON MULTIPLE RECORDS the next I/O of the process frees none either, but COMMIT, UNLOCK and
+/// CLOSE do (HRLHLHPDF209), and with WRITELOCK a REWRITE locks too (HRCDRHCDIR7C).
+#[test]
+fn how_long_a_process_keeps_its_locks_hrlhlhpdf209_hrcdrhcdir7c_pcbl0114() {
+    let starts = "        WHEN 'STRT' START F\n";
+    let single: Steps = &[
+        ("", "MAKE00", "00"), ("", "UPDT00", "00"), ("G", "UPDT00", "00"), ("", "READ01", "01old"), ("", "STRT02", "00"), ("G", "READ01", "9/068"), ("", "READ02", "02old"), ("G", "READ01", "01old"),
+    ];
+    let several: Steps = &[
+        ("", "MAKE00", "00"), ("", "UPDT00", "00"), ("G", "UPDT00", "00"), ("", "READ01", "01old"), ("", "READ02", "02old"), ("G", "READ01", "9/068"), ("G", "READ02", "9/068"), ("G", "READ03", "03old"),
+        ("", "REWR01", "00"), ("G", "READ01", "9/068"), ("G", "READ03", "03old"), ("G", "COMM00", "00"), ("", "READ03", "03old"), ("G", "READ02", "9/068"), ("", "COMM00", "00"), ("G", "READ01", "01new"), ("G", "READ02", "02old"),
+        ("", "READ02", "9/068"), ("G", "FREE00", "00"), ("", "READ02", "02old"), ("", "SHUT00", "00"), ("G", "READ02", "02old"),
+    ];
+    let writes: Steps = &[("", "MAKE00", "00"), ("", "UPDT00", "00"), ("G", "UPDT00", "00"), ("", "REWR03", "00"), ("G", "READ03", "9/068"), ("", "COMM00", "00"), ("G", "READ03", "03new")];
+    const MANY: &str = "LOCK MODE IS AUTOMATIC WITH LOCK ON MULTIPLE RECORDS";
+    for organization in ["INDEXED", "RELATIVE"] {
+        locks_of_processes(&format!("start-{organization}"), &[], &keeper("", organization, "LOCK MODE IS AUTOMATIC", starts), single, None);
+        locks_of_processes(&format!("many-{organization}"), &[], &keeper("", organization, MANY, UNLOCKS), several, None);
+        locks_of_processes(&format!("write-lock-{organization}"), &[], &keeper("      $SET WRITELOCK\n", organization, MANY, UNLOCKS), writes, None);
+    }
+}
+
+/// What two processes have open together as two files of one run unit do: a record sequential file EXTEND and EXTEND, EXTEND and INPUT, where AUTOLOCK shares it
+/// (HRLHLHPDFB02, HRLHLHPDFA07); a line sequential file I-O, which has no locks for records (HRLHLHPDF209). EXTEND of a relative or indexed file has it alone, and
+/// one side without the clause keeps the other one from it: 9/065 (HRLHLHPDFA07).
+#[test]
+fn which_files_processes_have_together_hrlhlhpdfa07_hrlhlhpdfb02_hrlhlhpdf209_pcbl0114() {
+    let more = [ADDS, "        WHEN 'EXTE' OPEN EXTEND F\n"].concat();
+    let sequential = keeper("      $SET AUTOLOCK\n", "SEQUENTIAL", "", &more);
+    let steps: Steps = &[
+        ("", "MAKE00", "00"), ("", "EXTE00", "00"), ("G", "EXTE00", "00"), ("H", "LOOK00", "00"), ("", "ADDS04", "00"), ("G", "ADDS05", "00"), ("", "SHUT00", "00"), ("G", "SHUT00", "00"), ("H", "SHUT00", "00"),
+        ("", "LOOK00", "00"), ("", "READ00", "01old"), ("", "READ00", "02old"), ("", "READ00", "03old"), ("", "READ00", "04new"), ("", "READ00", "05new"), ("", "READ00", "10"),
+    ];
+    locks_of_processes("extend", &[], &sequential, steps, None);
+    let lines = sequential.replace("ORGANIZATION SEQUENTIAL", "ORGANIZATION LINE SEQUENTIAL");
+    let steps: Steps = &[
+        ("", "MAKE00", "00"), ("", "UPDT00", "00"), ("G", "UPDT00", "00"), ("", "READ00", "01old"), ("G", "READ00", "01old"), ("G", "REWR01", "00"), ("", "READ00", "02old"), ("", "SHUT00", "00"), ("G", "SHUT00", "00"),
+        ("", "LOOK00", "00"), ("", "READ00", "01new"),
+    ];
+    // How the lines end has to be told.
+    let rules = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("opentp1-unix-{}.toml", std::process::id()));
+    std::fs::write(&rules, "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n").unwrap();
+    locks_of_processes("lines", &["--rules", rules.to_str().unwrap()], &lines, steps, None);
+    std::fs::remove_file(&rules).unwrap();
+    for organization in ["INDEXED", "RELATIVE"] {
+        let store = keeper("", organization, "LOCK MODE IS AUTOMATIC", &more).replace("ACCESS DYNAMIC", "ACCESS SEQUENTIAL");
+        let steps: Steps = &[("", "MAKE00", "00"), ("", "UPDT00", "00"), ("G", "EXTE00", "9/065"), ("", "SHUT00", "00"), ("G", "EXTE00", "00"), ("", "UPDT00", "9/065"), ("", "LOOK00", "9/065"), ("G", "ADDS04", "00"), ("G", "SHUT00", "00")];
+        locks_of_processes(&format!("extend-{organization}"), &[], &store, steps, None);
+
+        let p = Place::new(&format!("process-locks-one-side-{organization}"));
+        let store = keeper("", organization, "LOCK MODE IS AUTOMATIC", "");
+        let without = store.replace("LOCK MODE IS AUTOMATIC", "").replace("PROGRAM-ID. STORE", "PROGRAM-ID. STORE2");
+        let (procedure, shown) = steps_of(&[("", "MAKE00", "00"), ("", "UPDT00", "00"), ("G", "UPDT00", "9/065"), ("", "SHUT00", "00"), ("G", "UPDT00", "00"), ("", "UPDT00", "9/065")]);
+        let sources = [store, serves().replace("CALL 'STORE'", "CALL 'STORE2'"), without];
+        let (code, out, messages) = p.run_programs(&[], &of_the_store(), &(rpc1("OPEN", "OPEN") + &procedure), &sources);
+        assert_eq!((code, out), (0, format!("OPEN 00000\n{shown}")), "{messages}");
+    }
+}
+
+/// A record which a process has read without a lock, and another one deletes before the REWRITE in sequential access: the point UFI028, as inside a run unit
+/// (HRLHLHPDFB07).
+#[test]
+fn a_record_deleted_by_another_process_ufi028_hrlhlhpdfb07_pcbl0114() {
+    let store = keeper("", "INDEXED", "LOCK MODE IS MANUAL", "").replace("ACCESS DYNAMIC", "ACCESS SEQUENTIAL");
+    let before: Steps = &[("", "MAKE00", "00"), ("", "UPDT00", "00"), ("G", "UPDT00", "00"), ("", "READ00", "01old"), ("G", "READ00", "01old"), ("G", "DELE01", "00")];
+    locks_of_processes("deleted", &[], &store, before, Some(("", "REWR01", &["UFI028", "REWRITE of the record of the file F which was read last, as another file deleted it meanwhile"])));
+    let accepted = [before, &[("", "REWR01", "23")]].concat();
+    locks_of_processes("deleted-accepted", &["--unspecified", "UFI028=unguaranteed"], &store, &accepted, None);
+}
+
+/// Another run beside one with two processes which have the file open: it finds the locks of both (BKFHFHSHAFS012), and what they left open is written at the end of
+/// the run (HRLHLHCPRO01U019).
+#[test]
+fn another_run_beside_two_processes_bkfhfhshafs012_hrlhlhcpro01u019() {
+    let p = Place::new("process-locks-run");
+    let sources = [keeper("", "INDEXED", "LOCK MODE IS AUTOMATIC", ""), serves()];
+    let (procedure, shown_first) = steps_of(&[("", "MAKE00", "00"), ("", "UPDT00", "00"), ("G", "UPDT00", "00"), ("", "READ01", "01old"), ("G", "REWR03", "00"), ("G", "READ02", "02old")]);
+    let description = of_the_store();
+    let accepts = description.replacen("format = 1\n", "format = 1\naccept = \"standard-input\"\n", 1);
+    let (first, out) = p.waiting_with(&accepts, &(rpc1("OPEN", "OPEN") + &procedure + WAIT), &sources);
+    assert_eq!(out, format!("OPEN 00000\n{shown_first}"));
+    let (procedure, shown_second) = steps_of(&[("", "UPDT00", "00"), ("", "READ01", "9/068"), ("", "READ02", "9/068"), ("", "READ03", "03new")]);
+    let (code, out, messages) = p.run_programs(&[], &description, &procedure, &sources);
+    assert_eq!((code, out), (0, shown_second), "{messages}");
+    assert_eq!(first.end().0, 0);
+    let (procedure, shown_last) = steps_of(&[("", "UPDT00", "00"), ("", "READ01", "01old"), ("", "READ02", "02old"), ("", "READ03", "03new")]);
+    let (code, out, messages) = p.run_programs(&[], &description, &procedure, &sources);
+    assert_eq!((code, out), (0, shown_last), "{messages}");
 }
 
 /// A service program is a branch of the client's transaction (PCBL0030): INFO gives 00001, and
@@ -2223,6 +2466,455 @@ fn a_commit_changes_all_files_or_none_pcbl0144_prog0143_prog0155() {
         assert!(messages.contains("cannot write ") && messages.contains("HASHED.tam: ") && messages.contains("; the transaction was not committed, and no file has a change of it"), "{name}: {messages}");
         assert_eq!((p.blocks("ACCOUNT.dam").as_str(), p.read("HASHED.tam").as_str(), files_there()), ("0123456789", "K001AAAAAAK003CCCCCCK005EEEEEE", before), "{name}");
     }
+}
+
+// -- two runs on the same DAM files and TAM tables -----------------------------
+
+/// A run which waits in its ACCEPT, as long as this is there.
+struct Waiting(std::process::Child, std::io::BufReader<std::process::ChildStdout>);
+
+impl Waiting {
+    /// Until it displays WAITS. Gives what it displayed before that.
+    fn waits(&mut self) -> String {
+        use std::io::BufRead;
+        let mut all = String::new();
+        loop {
+            let mut line = String::new();
+            if self.1.read_line(&mut line).unwrap() == 0 {
+                let mut errors = String::new();
+                std::io::Read::read_to_string(self.0.stderr.as_mut().unwrap(), &mut errors).unwrap();
+                panic!("it ended before its ACCEPT: {all}\n{errors}");
+            }
+            if line.trim_end() == "WAITS" {
+                return all;
+            }
+            all += &line.replace("\r\n", "\n");
+        }
+    }
+
+    fn go_on(&mut self) {
+        use std::io::Write;
+        self.0.stdin.as_mut().unwrap().write_all(b"go\n").unwrap();
+    }
+
+    /// Lets it go on to its end: the exit status, what it displays then, and its messages.
+    fn end(mut self) -> (i32, String, String) {
+        use std::io::Read;
+        self.go_on();
+        let (mut out, mut errors) = (String::new(), String::new());
+        self.1.read_to_string(&mut out).unwrap();
+        self.0.stderr.take().unwrap().read_to_string(&mut errors).unwrap();
+        (self.0.wait().unwrap().code().unwrap_or(-1), out.replace("\r\n", "\n"), of_the_run(&errors))
+    }
+}
+
+impl Drop for Waiting {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+/// The messages but the one of every run here, that rules are only assumed.
+fn of_the_run(messages: &str) -> String {
+    messages.lines().filter(|l| !l.starts_with("What the program does may depend on rules which are only assumed")).filter(|l| !l.is_empty()).map(|l| format!("{l}\n")).collect()
+}
+
+const WAIT: &str = "    DISPLAY 'WAITS'\n    ACCEPT WS-NAME\n";
+
+impl Place {
+    /// Starts a run of `procedure`, up to its first [`WAIT`], with what it displayed.
+    fn waiting(&self, procedure: &str) -> (Waiting, String) {
+        self.waiting_with(&files().replacen("format = 1\n", "format = 1\naccept = \"standard-input\"\n", 1), procedure, &[])
+    }
+
+    /// The same with this description, which takes ACCEPT from the standard input, and other programs.
+    fn waiting_with(&self, description: &str, procedure: &str, others: &[String]) -> (Waiting, String) {
+        self.write("first.toml", description);
+        self.write("first.cbl", &program(procedure));
+        let names: Vec<String> = (0..others.len()).map(|i| format!("f{i}.cbl")).collect();
+        others.iter().zip(&names).for_each(|(text, name)| self.write(name, text));
+        let arguments: Vec<&str> = RUN[..5].iter().copied().chain(["first.toml", "first.cbl"]).chain(names.iter().map(String::as_str)).collect();
+        let mut child = self.command(&arguments).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+        let out = std::io::BufReader::new(child.stdout.take().unwrap());
+        let mut run = Waiting(child, out);
+        let shown = run.waits();
+        (run, shown)
+    }
+
+    /// The files beside the data which keep other runs from it.
+    fn locks(&self) -> Vec<String> {
+        let names = std::fs::read_dir(&self.0).unwrap().map(|f| f.unwrap().file_name().into_string().unwrap());
+        names.filter(|n| n.contains(".cobaltite-")).collect()
+    }
+}
+
+fn begun() -> String {
+    rpc1("OPEN", "OPEN") + &trn("BEGIN", "BEGIN")
+}
+
+const BEGUN: &str = "OPEN 00000\nBEGIN 00000\n";
+
+/// What the second run says at the call `code` of `name`, and that it did nothing of it.
+fn refused_beside(p: &Place, before: &str, shown: &str, call: &str, what: &str, case: &str) {
+    let (code, out, messages) = p.run(&files(), &(begun() + before + call));
+    let is_told = messages.contains(what) && messages.contains(", which another run has: separate runs can have it together only as long as all of them read it") && messages.contains("nothing of the call was executed");
+    assert!(code != 0 && out == format!("{BEGUN}{shown}") && is_told, "{case}: {code} {out}\n{messages}");
+}
+
+/// Two runs which only read have a DAM file and a TAM table together. An update of one of them beside the other one is refused at its call, and
+/// a use of another file is not. PCBL0043 (READ), PCBL0048 (WRIT), PCBL0042 (OPEN 'F'), PCBL0134, PCBL0137 and PCBL0133 of the calls; two systems with
+/// one file are in no page.
+#[test]
+fn a_run_beside_one_which_reads_dam_and_tam_files_pcbl0042_pcbl0043_pcbl0048_pcbl0133_pcbl0134_pcbl0137() {
+    let p = Place::new("runs-read").with_files();
+    let open = dam("OPEN", "BN", &[], "DAM OPEN");
+    let reads = [open.clone(), look(1, 0, "READ"), get("FCHR", "", "K001", "TAM")].concat();
+    let read = "DAM OPEN 00000\nREAD 00000\n  11\nTAM 00000 [K001AAAAAA]\n";
+    let (first, shown) = p.waiting(&(begun() + &reads + WAIT));
+    assert_eq!(shown, format!("{BEGUN}{read}"));
+    let (code, out, messages) = p.run(&files(), &(begun() + &reads));
+    assert_eq!((code, out, of_the_run(&messages)), (0, format!("{BEGUN}{read}"), String::new()));
+
+    let opened = "DAM OPEN 00000\n";
+    for (before, shown, call, what) in [
+        (open.as_str(), opened, dam("READ", "M", &[(2, 0)], "READ"), "CALL 'CBLDCDAM' with the request code 'READ' (PCBL0043) uses the DAM file ACCOUNT ("),
+        (&open, opened, dam("WRIT", "", &[(2, 0)], "WRIT"), "'WRIT' (PCBL0048) uses the DAM file ACCOUNT ("),
+        ("", "", dam("OPEN", "F", &[], "OPEN"), "'OPEN' (PCBL0042) uses the DAM file ACCOUNT ("),
+        ("", "", get("FCHU", "", "K001", "TAM"), "CALL 'CBLDCTAM' with the request code 'FCHU' (PCBL0134) uses the TAM table HASHED ("),
+        ("", "", put("MFY", "K003XXXXXX", "TAM"), "'MFY' (PCBL0137) uses the TAM table HASHED ("),
+        ("", "", get("ERS", "", "K003", "TAM"), "'ERS' (PCBL0133) uses the TAM table HASHED ("),
+        ("", "", put("STR", "K009ZZZZZZ", "TAM"), "'STR' (PCBL0137) uses the TAM table HASHED ("),
+    ] {
+        refused_beside(&p, before, shown, &call, what, &call);
+    }
+
+    let others = [named("TAM-NAME", "ONE"), put("STR", "K009ZZZZZZ", "ADD"), named("DAM-NAME", "WORK"), dam("STRT", "", &[], "STRT"), dam("OPEN", "BN", &[], "OPEN"), fill('x'), dam("WRIT", "", &[(0, 0)], "WRIT")];
+    let (code, out, messages) = p.run(&files(), &(begun() + &others.concat()));
+    assert_eq!((code, out), (0, format!("{BEGUN}ADD 00000 [K009ZZZZZZ]\nSTRT 00000\nOPEN 00000\nWRIT 00000\n")), "{messages}");
+    assert_eq!((p.read("ONE.tam").as_str(), p.blocks("WORK.dam").as_str()), ("K001AAAAAAK009ZZZZZZ", "xbcd"));
+
+    assert_eq!(first.end(), (0, String::new(), String::new()));
+    assert_eq!((p.blocks("ACCOUNT.dam").as_str(), p.read("HASHED.tam").as_str()), ("0123456789", "K001AAAAAAK003CCCCCCK005EEEEEE"));
+    assert_eq!(p.locks(), [""; 0]);
+}
+
+/// A lock for updates keeps other runs from a file as a change does, though nothing is changed: READ 'M' (PCBL0043), OPEN 'F' (PCBL0042) and FCHU (PCBL0134).
+#[test]
+fn a_run_beside_one_which_locks_for_updates_pcbl0042_pcbl0043_pcbl0134() {
+    let open = dam("OPEN", "BN", &[], "DAM OPEN");
+    let read_block = open.clone() + &look(5, 0, "READ");
+    for (name, locks, call, shown, what) in [
+        ("read", open.clone() + &dam("READ", "M", &[(1, 0)], "READ"), read_block.clone(), "DAM OPEN 00000\n", "the DAM file ACCOUNT ("),
+        ("open", dam("OPEN", "F", &[], "OPEN"), read_block, "DAM OPEN 00000\n", "the DAM file ACCOUNT ("),
+        ("fchu", get("FCHU", "", "K001", "TAM"), get("FCHR", "", "K003", "TAM"), "", "the TAM table HASHED ("),
+    ] {
+        let p = Place::new(&format!("runs-lock-{name}")).with_files();
+        let (first, _) = p.waiting(&(begun() + &locks + WAIT));
+        refused_beside(&p, "", shown, &call, what, name);
+        assert_eq!(first.end().0, 0, "{name}");
+        let (code, _, messages) = p.run(&files(), &(begun() + &call));
+        assert_eq!(code, 0, "{name}: {messages}");
+    }
+}
+
+/// A DAM file which got another length after the run started has the blocks which are in it at its first use: 01606 for one behind its end (PCBL0043,
+/// PCBL0044, PCBL0048), which is not made, and 00000 for one which was added. STAT tells their number (PCBL0046) without a lock.
+#[test]
+fn blocks_are_counted_again_at_the_first_use_pcbl0043_pcbl0046_pcbl0048() {
+    let blocks = |all: &str| all.chars().map(|c| c.to_string().repeat(504)).collect::<String>();
+    let open = dam("OPEN", "BN", &[], "DAM OPEN");
+    let state = "    MOVE 'STAT' TO DAM-CODE\n    MOVE SPACES TO DAM-KINDS DAM-STATE DAM-PHYS\n    MOVE 0 TO DAM-D\n    CALL 'CBLDCDAM' USING DAM-AREA DAM-REQ DAM-PHYS\n    MOVE DAM-H TO SHOW-LEN\n    DISPLAY 'STAT ' DAM-STATUS ' ' SHOW-LEN\n";
+    let write = |k: u32| fill('x') + &dam("WRIT", "", &[(k, 0)], "WRIT");
+    let work = named("DAM-NAME", "WORK") + &dam("STRT", "", &[], "STRT") + &open;
+    let opened = "DAM OPEN 00000\n";
+    let started = "STRT 00000\nDAM OPEN 00000\n";
+    for (name, file, now, calls, shown, after) in [
+        ("write", "ACCOUNT.dam", "0123", open.clone() + &write(9) + &write(3), format!("{opened}WRIT 01606\nWRIT 00000\n"), "012x"),
+        ("range", "ACCOUNT.dam", "0123", open.clone() + &fill('x') + &dam("WRIT", "", &[(2, 4)], "WRIT"), format!("{opened}WRIT 01606\n"), "0123"),
+        ("read", "ACCOUNT.dam", "0123", open.clone() + &look(4, 0, "READ") + &dam("READ", "M", &[(9, 0)], "READ"), format!("{opened}READ 01606\n    \nREAD 01606\n"), "0123"),
+        ("not-recoverable", "WORK.dam", "ab", work + &write(3) + &write(1), format!("{started}WRIT 01606\nWRIT 00000\n"), "ax"),
+        ("longer", "ACCOUNT.dam", "0123456789ab", open.clone() + &write(11) + &write(12), format!("{opened}WRIT 00000\nWRIT 01606\n"), "0123456789ax"),
+        ("state", "ACCOUNT.dam", "0123", state.to_string(), "STAT 00000 0004\n".into(), "0123"),
+    ] {
+        let p = Place::new(&format!("runs-length-{name}")).with_files();
+        let (first, _) = p.waiting(&(begun() + WAIT + &calls));
+        p.write(file, &blocks(now));
+        assert_eq!(first.end(), (0, shown, String::new()), "{name}");
+        assert_eq!(p.blocks(file), after, "{name}");
+    }
+}
+
+/// A table or DAM file which cannot be right at its first use, as after a kill in the middle of a commit in place, stops the run at that call, of which
+/// nothing is done (PCBL0134, PCBL0043, OPER0586).
+#[test]
+fn a_file_damaged_after_the_start_is_told_at_its_first_use_pcbl0043_pcbl0134_oper0586() {
+    for (name, content, before, call, shown, text) in [
+        ("HASHED.tam", "K001AAAAAAK003", String::new(), get("FCHR", "", "K001", "TAM"), "", "HASHED.tam has 14 bytes"),
+        ("HASHED.tam", "K001AAAAAAK001BBBBBB", String::new(), put("MFY", "K001XXXXXX", "TAM"), "", "has two records with the same key"),
+        ("ACCOUNT.dam", "0123", dam("OPEN", "BN", &[], "DAM OPEN"), look(0, 0, "READ"), "DAM OPEN 00000\n", "ACCOUNT.dam has 4 bytes"),
+    ] {
+        let p = Place::new("runs-damaged").with_files();
+        let (first, _) = p.waiting(&(begun() + WAIT + &before + &call));
+        p.write(name, content);
+        let (code, out, messages) = first.end();
+        assert!(code != 0 && out == shown && messages.contains(text) && messages.contains("nothing of the call was executed"), "{text}: {code} {out}\n{messages}");
+        assert_eq!(p.read(name), content);
+    }
+}
+
+/// What the lock does not see, as the guide tells: a program of another dialect which has the file as a file of COBOL (GnuCOBOL here), and one file by two hard
+/// links.
+#[test]
+fn what_the_lock_between_runs_does_not_see_pcbl0043_pcbl0137() {
+    let p = Place::new("runs-unseen").with_files();
+    let updates = [begun(), put("MFY", "K001XXXXXX", "TAM"), dam("OPEN", "BN", &[], "DAM OPEN"), fill('x'), dam("WRIT", "", &[(0, 0)], "WRIT"), WAIT.into()].concat();
+    let (first, _) = p.waiting(&updates);
+    p.write(
+        "plain.cbl",
+        &fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. PLAIN.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO 'HASHED.tam'\n    ORGANIZATION SEQUENTIAL FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(10).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n    OPEN I-O F\n    READ F\n    DISPLAY S ' ' R\n    STOP RUN.\n"),
+    );
+    let (code, out, messages) = shown(p.command(&["run", "--dialect", "GC", "plain.cbl"]).output().unwrap());
+    assert_eq!((code, out.trim_end()), (0, "00 K001AAAAAA"), "{messages}");
+    std::fs::hard_link(p.0.join("ACCOUNT.dam"), p.0.join("SAME.dam")).unwrap();
+    let (code, out, messages) = p.run(&files().replace("ACCOUNT.dam", "SAME.dam"), &(begun() + &dam("OPEN", "BN", &[], "DAM OPEN") + &look(0, 0, "READ")));
+    assert_eq!((code, out), (0, format!("{BEGUN}DAM OPEN 00000\nREAD 00000\n  00\n")), "{messages}");
+    assert_eq!(first.end().0, 0);
+}
+
+/// Beside a run which updated a file, any use of it is refused, before the commit (PCBL0140) and after it, until that run ends, also after a
+/// rollback (PCBL0145), and of a DAM file which is not recoverable (PROG0147). Then the next run has both changes in the files.
+#[test]
+fn a_run_beside_one_which_updates_dam_and_tam_files_pcbl0043_pcbl0048_pcbl0134_pcbl0137_pcbl0140_pcbl0145_prog0147() {
+    let open = dam("OPEN", "BN", &[], "DAM OPEN");
+    let work = named("DAM-NAME", "WORK") + &dam("STRT", "", &[], "STRT") + &open;
+    let updates = [open.clone(), fill('x'), dam("WRIT", "", &[(0, 0)], "WRIT"), put("MFY", "K001XXXXXX", "TAM"), work.clone(), dam("WRIT", "", &[(0, 0)], "WRIT")].concat();
+    for (end, rolls) in [("C-COMMIT", false), ("C-ROLL", true)] {
+        let p = Place::new(&format!("runs-update-{end}")).with_files();
+        let (mut first, shown) = p.waiting(&[&begun(), updates.as_str(), WAIT, &trn(end, end), WAIT].concat());
+        assert_eq!(shown, format!("{BEGUN}DAM OPEN 00000\nWRIT 00000\nTAM 00000 [K001XXXXXX]\nSTRT 00000\nDAM OPEN 00000\nWRIT 00000\n"));
+        let is_refused = |when: &str| {
+            refused_beside(&p, &open, "DAM OPEN 00000\n", &look(5, 0, "READ"), "the DAM file ACCOUNT (", when);
+            refused_beside(&p, &open, "DAM OPEN 00000\n", &dam("READ", "M", &[(5, 0)], "READ"), "the DAM file ACCOUNT (", when);
+            refused_beside(&p, "", "", &get("FCHR", "", "K003", "TAM"), "the TAM table HASHED (", when);
+            refused_beside(&p, "", "", &put("MFY", "K003YYYYYY", "TAM"), "the TAM table HASHED (", when);
+            refused_beside(&p, &work, "STRT 00000\nDAM OPEN 00000\n", &look(3, 0, "READ"), "the DAM file WORK (", when);
+        };
+        is_refused("before the end of the transaction");
+        first.go_on();
+        assert_eq!(first.waits(), format!("{end} 00000\n"));
+        is_refused("after it");
+        assert_eq!(first.end(), (0, String::new(), String::new()));
+        let second = [open.clone(), fill('y'), dam("WRIT", "", &[(1, 0)], "WRIT"), get("FCHR", "", "K001", "TAM"), put("MFY", "K003YYYYYY", "TAM")].concat();
+        let (code, out, messages) = p.run(&files(), &(begun() + &second));
+        let (block, record) = if rolls { ("0", "K001AAAAAA") } else { ("x", "K001XXXXXX") };
+        assert_eq!((code, out), (0, format!("{BEGUN}DAM OPEN 00000\nWRIT 00000\nTAM 00000 [{record}]\nTAM 00000 [K003YYYYYY]\n")), "{messages}");
+        assert_eq!((p.blocks("ACCOUNT.dam"), p.blocks("WORK.dam").as_str()), (format!("{block}y23456789"), "xbcd"));
+        assert_eq!(p.read("HASHED.tam"), format!("{record}K003YYYYYYK005EEEEEE"));
+        assert_eq!(p.locks(), [""; 0]);
+    }
+}
+
+/// A run which fails or is killed in a transaction leaves the files as they were (PROG0060), and keeps nobody from them.
+#[test]
+fn a_run_after_one_which_failed_or_was_killed_prog0060() {
+    for is_killed in [false, true] {
+        let p = Place::new(&format!("runs-gone-{is_killed}")).with_files();
+        let updates = [begun(), dam("OPEN", "BN", &[], "DAM OPEN"), fill('x'), dam("WRIT", "", &[(0, 0)], "WRIT"), put("MFY", "K001XXXXXX", "TAM"), WAIT.into(), rpc1("POLLANYR", "POLLANYR")].concat();
+        let (first, _) = p.waiting(&updates);
+        if is_killed {
+            drop(first);
+        } else {
+            let (code, _, messages) = first.end();
+            assert!(code != 0 && messages.contains("POLLANYR"), "{code} {messages}");
+        }
+        assert_eq!((p.blocks("ACCOUNT.dam").as_str(), p.read("HASHED.tam").as_str()), ("0123456789", "K001AAAAAAK003CCCCCCK005EEEEEE"));
+        let second = [dam("OPEN", "BN", &[], "DAM OPEN"), fill('y'), dam("WRIT", "", &[(1, 0)], "WRIT"), get("ERS", "", "K003", "TAM")].concat();
+        let (code, _, messages) = p.run(&files(), &(begun() + &second));
+        assert_eq!((code, of_the_run(&messages)), (0, String::new()));
+        assert_eq!((p.blocks("ACCOUNT.dam").as_str(), p.read("HASHED.tam").as_str()), ("0y23456789", "K001AAAAAAK005EEEEEE"));
+        assert_eq!(p.locks(), [""; 0]);
+    }
+}
+
+/// A run which started before another one changed a table, and uses it only after that one has ended, finds what is in the file then
+/// (PCBL0134), so that its commit keeps both changes (PCBL0137, PCBL0133).
+#[test]
+fn a_table_is_read_again_at_its_first_use_pcbl0133_pcbl0134_pcbl0137() {
+    let p = Place::new("runs-before").with_files();
+    let after = [get("FCHR", "", "K001", "TAM"), get("FCHR", "", "K003", "TAM"), put("STR", "K007GGGGGG", "ADD")].concat();
+    let (first, _) = p.waiting(&(begun() + WAIT + &after));
+    let (code, _, messages) = p.run(&files(), &[begun(), put("MFY", "K001XXXXXX", "TAM"), get("ERS", "", "K003", "TAM")].concat());
+    assert_eq!(code, 0, "{messages}");
+    assert_eq!(first.end(), (0, "TAM 00000 [K001XXXXXX]\nTAM 01731 [          ]\nADD 00000 [K007GGGGGG]\n".into(), String::new()));
+    assert_eq!(p.read("HASHED.tam"), "K001XXXXXXK005EEEEEEK007GGGGGG");
+}
+
+/// Two runs read one record, and then both want to update it: the first which tries is refused, as the other one has the table too. Once it has
+/// ended the other one can, and nothing is lost (PCBL0134, PCBL0137).
+#[test]
+fn of_two_runs_which_read_and_then_update_one_is_refused_pcbl0134_pcbl0137() {
+    let p = Place::new("runs-both").with_files();
+    let procedure = |record: &str| [begun(), get("FCHR", "", "K001", "TAM"), WAIT.into(), put("MFY", record, "UPDATE")].concat();
+    let (first, _) = p.waiting(&procedure("K001XXXXXX"));
+    let (second, _) = p.waiting(&procedure("K001YYYYYY"));
+    let (code, out, messages) = first.end();
+    assert!(code != 0 && out.is_empty() && messages.contains("the TAM table HASHED (") && messages.contains("which another run has"), "{code} {out}\n{messages}");
+    assert_eq!(second.end(), (0, "UPDATE 00000 [K001YYYYYY]\n".into(), String::new()));
+    assert_eq!(p.read("HASHED.tam"), "K001YYYYYYK003CCCCCCK005EEEEEE");
+}
+
+/// The lock is that of the files of COBOL: an OPEN I-O of the table in another run has the status 9/065 (HRLHLHPDFA07), and beside that OPEN the
+/// table cannot be used, also where the file shares its records with other runs (LOCK MODE IS AUTOMATIC, HRLHLHPDF209).
+#[test]
+fn a_cobol_file_of_another_run_on_a_table_hrlhlhpdfa07_hrlhlhpdf209_pcbl0134() {
+    let source = |mode: &str, open: &str, then: &str| {
+        fixed(&format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. PLAIN.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO 'HASHED.tam'\n    ORGANIZATION SEQUENTIAL {mode}\n    FILE STATUS S.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(10).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 A PIC X.\n\
+             PROCEDURE DIVISION.\n    OPEN {open} F\n    IF S = X'3941' DISPLAY '9/065' ELSE DISPLAY S END-IF\n{then}    STOP RUN.\n"
+        ))
+    };
+    let p = Place::new("runs-cobol").with_files();
+    let plain = |name: &str| p.command(&["run", "--dialect", "MF", name]);
+    let (first, _) = p.waiting(&(begun() + &get("FCHR", "", "K001", "TAM") + WAIT));
+    // OPEN INPUT goes with a run which reads, and not with one which updates.
+    let is = |open: &str, status: &str| {
+        p.write("plain.cbl", &source("", open, ""));
+        let (code, out, messages) = shown(plain("plain.cbl").output().unwrap());
+        assert_eq!((code, out.trim_end()), (0, status), "{open}: {messages}");
+    };
+    is("I-O", "9/065");
+    is("INPUT", "00");
+    assert_eq!(first.end().0, 0);
+    let (first, _) = p.waiting(&(begun() + &put("MFY", "K001XXXXXX", "TAM") + WAIT));
+    is("INPUT", "9/065");
+    assert_eq!(first.end().0, 0);
+    for mode in ["", "LOCK MODE IS AUTOMATIC"] {
+        p.write("plain.cbl", &source(mode, "I-O", "    DISPLAY 'WAITS'\n    ACCEPT A\n    CLOSE F\n"));
+        let mut child = plain("plain.cbl").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+        let out = std::io::BufReader::new(child.stdout.take().unwrap());
+        let mut first = Waiting(child, out);
+        assert_eq!(first.waits(), "00\n", "{mode}");
+        refused_beside(&p, "", "", &get("FCHR", "", "K001", "TAM"), "the TAM table HASHED (", mode);
+        assert_eq!(first.end().0, 0, "{mode}");
+    }
+}
+
+/// A run which is refused in the middle of a transaction: what it changed before in another file is as before (PROG0060), and only blocks of a DAM file which
+/// is not recoverable stay (PROG0147). Two runs which take two files in opposite orders do not wait for each other: one is refused, and the other goes on.
+#[test]
+fn a_run_refused_in_a_transaction_prog0060_prog0147_pcbl0048_pcbl0137() {
+    let p = Place::new("runs-middle").with_files();
+    let block = [dam("OPEN", "BN", &[], "DAM OPEN"), fill('x'), dam("WRIT", "", &[(0, 0)], "WRIT")].concat();
+    let work = [named("DAM-NAME", "WORK"), dam("STRT", "", &[], "STRT"), block.clone(), named("DAM-NAME", "ACCOUNT")].concat();
+    let record = |r: &str| put("MFY", r, "TAM");
+    let (first, _) = p.waiting(&(begun() + &work + &block + WAIT + &record("K001XXXXXX")));
+    let (second, _) = p.waiting(&(begun() + &record("K001YYYYYY") + WAIT + &block));
+    let (code, out, messages) = first.end();
+    assert!(code != 0 && out.is_empty() && messages.contains("the TAM table HASHED (") && messages.contains("which another run has"), "{code} {out}\n{messages}");
+    assert_eq!((p.blocks("ACCOUNT.dam").as_str(), p.blocks("WORK.dam").as_str()), ("0123456789", "xbcd"));
+    assert_eq!(second.end(), (0, "DAM OPEN 00000\nWRIT 00000\n".into(), String::new()));
+    assert_eq!((p.blocks("ACCOUNT.dam").as_str(), p.read("HASHED.tam").as_str()), ("x123456789", "K001YYYYYYK003CCCCCCK005EEEEEE"));
+}
+
+/// A run which starts while another one writes its commit can find a part of a record in the table: it is not refused then, and reads the table at its first
+/// use (PCBL0134). The test writes that part itself, as the moment cannot be hit. Without another run such a table is refused at the start (OPER0586), and
+/// what a run killed in its commit can leave beside it, an empty lock file and `.new`, is in nobody's way.
+#[test]
+fn a_run_starts_while_another_one_commits_pcbl0134_oper0586() {
+    let p = Place::new("runs-commit").with_files();
+    let whole = p.read("HASHED.tam");
+    let (first, _) = p.waiting(&(begun() + &put("MFY", "K001XXXXXX", "TAM") + WAIT));
+    p.write("HASHED.tam", &whole[..14]);
+    let (second, _) = p.waiting(&(begun() + WAIT + &get("FCHR", "", "K001", "TAM")));
+    p.write("HASHED.tam", &whole);
+    assert_eq!(first.end(), (0, String::new(), String::new()));
+    assert_eq!(second.end(), (0, "TAM 00000 [K001XXXXXX]\n".into(), String::new()));
+    p.write("HASHED.tam", &whole[..14]);
+    let (code, out, messages) = p.run(&files(), &begun());
+    assert!(code != 0 && out.is_empty() && messages.contains("HASHED.tam has 14 bytes") && messages.contains("nothing was executed"), "{code} {out}\n{messages}");
+    p.write("HASHED.tam", &whole);
+    p.write("HASHED.tam.cobaltite-lock", "");
+    p.write("HASHED.tam.999999.new", "K0");
+    let (code, _, messages) = p.run(&files(), &(begun() + &get("ERS", "", "K001", "TAM")));
+    assert_eq!((code, of_the_run(&messages).as_str(), p.read("HASHED.tam").as_str()), (0, "", "K003CCCCCCK005EEEEEE"));
+}
+
+/// The transaction which is still open at the normal end is committed (PROG0060) before other runs can have the files: one which comes then is
+/// refused or finds the new record, and never has the old one.
+#[test]
+fn the_commit_at_the_end_comes_before_other_runs_prog0060() {
+    for _ in 0..5 {
+        let p = Place::new("runs-end").with_files();
+        let (mut first, _) = p.waiting(&(begun() + &put("MFY", "K001XXXXXX", "TAM") + WAIT));
+        first.go_on();
+        let (code, out, messages) = p.run(&files(), &(begun() + &get("FCHR", "", "K001", "TAM")));
+        let found = code == 0 && out == format!("{BEGUN}TAM 00000 [K001XXXXXX]\n");
+        assert!(found || out == BEGUN && messages.contains("which another run has"), "{code} {out}\n{messages}");
+        assert!(first.0.wait().unwrap().success());
+    }
+}
+
+/// Calls which use no data of a DAM file go on beside a run which updates it: OPEN with locks of blocks (PCBL0042), STAT (PCBL0046), CLOS (PCBL0039), STRT and
+/// END (PCBL0047, PCBL0040). One file of the host is one also under another logical name, by a link, or as a DAM file and a TAM table.
+#[test]
+fn one_file_by_other_names_in_two_runs_pcbl0039_pcbl0040_pcbl0042_pcbl0046_pcbl0047() {
+    let p = Place::new("runs-names").with_files();
+    let opens = |name: &str| named("DAM-NAME", name) + &dam("OPEN", "BN", &[], "DAM OPEN");
+    let writes = fill('x') + &dam("WRIT", "", &[(0, 0)], "WRIT");
+    let updates = [begun(), opens("ACCOUNT"), writes.clone(), put("MFY", "K001XXXXXX", "TAM"), dam("STRT", "", &[], "STRT"), opens("WORK"), writes, WAIT.into()].concat();
+    let (first, _) = p.waiting(&updates);
+    let state = "    MOVE 'STAT' TO DAM-CODE\n    MOVE SPACES TO DAM-KINDS DAM-STATE DAM-PHYS\n    MOVE 0 TO DAM-D\n    CALL 'CBLDCDAM' USING DAM-AREA DAM-REQ DAM-PHYS\n    DISPLAY 'STAT ' DAM-STATUS\n";
+    let calls = [begun(), opens("ACCOUNT"), dam("CLOS", "", &[], "CLOS"), state.into(), dam("STRT", "", &[], "STRT"), opens("WORK"), dam("CLOS", "", &[], "CLOS"), dam("END", "", &[], "END")].concat();
+    let (code, out, messages) = p.run(&files(), &calls);
+    assert_eq!((code, out), (0, format!("{BEGUN}DAM OPEN 00000\nCLOS 00000\nSTAT 00000\nSTRT 00000\nDAM OPEN 00000\nCLOS 00000\nEND 00000\n")), "{messages}");
+
+    let is_refused = |description: String, call: String, what: &str| {
+        let (code, out, messages) = p.run(&description, &(begun() + &call));
+        assert!(code != 0 && out.starts_with(BEGUN) && messages.contains(what) && messages.contains("which another run has"), "{what}: {code} {out}\n{messages}");
+    };
+    let read = |name: &str| opens(name) + &look(1, 0, "READ");
+    is_refused(files().replace("name = \"ACCOUNT\"", "name = \"OTHER\""), read("OTHER"), "the DAM file OTHER (");
+    let as_table = "format = 1\n[opentp1]\natomic-update = true\n[[opentp1.tam]]\nname = \"HASHED\"\nfile = \"ACCOUNT.dam\"\nrecord-length = 504\nkey-length = 4\nkey-offset = 0\nrecords = 10\nindex = \"hash\"\n";
+    let get = get("FCHR", "", "1111", "TAM").replace("USING TAM-AREA TAM-REQ TAM-KEY\n        TAM-REC", "USING TAM-AREA TAM-REQ TAM-KEY\n        DAM-DATA");
+    is_refused(as_table.into(), "    MOVE 504 TO TAM-D\n".to_string() + &get, "the TAM table HASHED (");
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink("ACCOUNT.dam", p.0.join("LINK.dam")).unwrap();
+        is_refused(files().replace("ACCOUNT.dam", "LINK.dam"), read("ACCOUNT"), "LINK.dam), which another run has");
+    }
+    assert_eq!(first.end().0, 0);
+}
+
+/// In a folder where no lock can be made a run reads as ever, and an update is told once for each file: other runs are not kept from it.
+#[cfg(unix)]
+#[test]
+fn without_a_lock_the_run_goes_on_and_an_update_is_told_pcbl0043_pcbl0044() {
+    use std::os::unix::fs::PermissionsExt;
+    let p = Place::new("runs-no-lock").with_files();
+    let open = dam("OPEN", "BN", &[], "DAM OPEN");
+    p.write("in.toml", &files());
+    let allow = |mode: u32| std::fs::set_permissions(&p.0, std::fs::Permissions::from_mode(mode)).unwrap();
+    p.write("reads.cbl", &program(&(begun() + &open + &look(1, 0, "READ") + &get("FCHR", "", "K001", "TAM"))));
+    p.write("writes.cbl", &program(&[begun(), open, look(1, 0, "READ"), dam("READ", "M", &[(1, 0)], "READ"), fill('x'), dam("REWT", "U", &[(1, 0)], "REWT")].concat()));
+    allow(0o555);
+    if std::fs::write(p.0.join("x"), "").is_ok() {
+        allow(0o755);
+        eprintln!("Skipped: this user can write into a folder which is read-only");
+        return;
+    }
+    let run = |name: &str| {
+        let (code, out, messages) = shown(p.command(&[&RUN[..6], &[name]].concat()).output().unwrap());
+        (code, out, of_the_run(&messages))
+    };
+    let (reads, writes) = (run("reads.cbl"), run("writes.cbl"));
+    allow(0o755);
+    assert_eq!(reads, (0, format!("{BEGUN}DAM OPEN 00000\nREAD 00000\n  11\nTAM 00000 [K001AAAAAA]\n"), String::new()));
+    let (code, _, messages) = writes;
+    let told = "warning: other runs are not kept from the DAM file ACCOUNT (";
+    assert!(code == 0 && messages.matches(told).count() == 1 && messages.lines().count() == 1, "{code} {messages}");
+    assert_eq!(p.blocks("ACCOUNT.dam"), "0x23456789");
 }
 
 /// Service requests with `ends`: what the client does with the transaction of which the service program is a branch decides what the

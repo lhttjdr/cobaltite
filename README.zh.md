@@ -31,14 +31,15 @@
 - 数据使用：数据项在哪里被赋值和使用，从未被使用的值，以及未赋值就被使用的数据项。
 - 类型：按各编译器所接受的规则，找出类型或长度与其用法不符的数据项和常量。
 - 程序间调用：`CALL` 的实参是否与被调程序的 `USING` 相符，`EXEC CICS LINK` 和 `XCTL` 的 `COMMAREA` 是否与其 `DFHCOMMAREA` 相符，以及被调程序如何使用它们。
-- 执行程序（`cobaltite run`），按 IBM、GnuCOBOL 或 COBOL 85 标准（`--dialect ISO:1985`）的规则，使用 ASCII 而非 EBCDIC 字符：算术运算、`STRING`、`UNSTRING`、`INSPECT`、`ACCEPT`、常用内部函数、可变长度的表、顺序文件、索引文件和相对文件、`SORT`、报表、给定源程序之间的 `CALL`，以及对 IBM 而言用 COBOL 编写的类和方法。[尚缺少](#进行中)的内容会被报告，此时什么都不执行。输入可以[在文件中描述](docs/zh/using/input/README.md)：`ACCEPT`、文件、参数、日期、不存在的程序的返回值，以及 `EXEC SQL` 的结果。
+- 执行程序（`cobaltite run`），按 IBM、Micro Focus、GnuCOBOL 或 COBOL 85 标准（`--dialect ISO:1985`）的规则，使用 ASCII 而非 EBCDIC 字符：算术运算、`STRING`、`UNSTRING`、`INSPECT`、`ACCEPT`、常用内部函数、可变长度的表、顺序文件、索引文件和相对文件、`SORT`、报表、给定源程序之间的 `CALL`，以及对 IBM 和 Micro Focus 而言用 COBOL 编写的类和方法。[尚缺少](#进行中)的内容会被报告，此时什么都不执行。输入可以[在文件中描述](docs/zh/using/input/README.md)：`ACCEPT`、文件、参数、日期、不存在的程序的返回值，以及 `EXEC SQL` 的结果。
 - 执行 COBOL 85 的[通信模块](docs/zh/execution/communication.md)（不适用于 IBM）：`RECEIVE`、`SEND` 和队列，也可以在同时运行的程序之间进行（`cobaltite mcs`）。
 - 通过以这类输入[执行程序](docs/zh/using/input/README.md#查找动态-sql)来找出动态 SQL（`cobaltite sql`），并将其与程序本身给出的内容区分开来。
-- 将程序翻译为 Java（`cobaltite java`），生成的代码便于阅读和维护：段落变成方法，组项变成类，注释得以保留。适用于计算、条件、循环、段落、文件、`SORT` 和 `CALL`，按 IBM 或 GnuCOBOL 的规则；[支持的内容](docs/zh/dialects/compatibility/README.md#翻译为-java)。注释会指出程序可能丢失数位的地方。
-- 用 LLVM 将程序编译为本机程序（`cobaltite compile`），其行为与 `cobaltite run` 相同。此项工作已经开始：计算、条件、循环、段落、`CALL` 和顺序文件，其余的会被拒绝（报错）；[支持的内容](docs/zh/dialects/compatibility/README.md#编译程序)和[工作原理](docs/zh/translation/native.md)。
+- 将程序翻译为 Java（`cobaltite java`），生成的代码便于阅读和维护：段落变成方法，组项变成类，注释得以保留。适用于计算、条件、循环、段落、文件、`SORT`、报表、`CALL` 和 `EXEC SQL`，按 IBM、Micro Focus、GnuCOBOL 或 COBOL 85 标准的规则；[支持的内容](docs/zh/dialects/compatibility/README.md#翻译为-java)。注释会指出程序可能丢失数位的地方。
+- 用 LLVM 将程序编译为本机程序（`cobaltite compile`），其行为与 `cobaltite run` 相同：计算、条件、循环、段落、`CALL`、文件、`SORT`、报表，以及带输入描述的 `EXEC SQL` 和 `EXEC CICS`。不支持的内容会被拒绝（报错）；[支持的内容](docs/zh/dialects/compatibility/README.md#编译程序)和[工作原理](docs/zh/translation/native.md)。
 - 用解释器运行 Micro Focus Unit Testing Framework 的单元测试（`cobaltite test`）：作为入口点的测试用例、设置和拆卸、断言，以及 `mfurun` 的文本报告和 JUnit 报告；[功能说明](docs/zh/execution/mfunit.md)。
 - 把项目的调用、外部程序、缺失的拷贝簿和拷贝簿的使用者导出为 CSV（`cobaltite export`），并借助桌面应用程序的索引查找调用者、被调用者、两个程序之间的路径、使用某个表的程序，以及谁复制了某个拷贝簿（`cobaltite find`）；[各列的说明](docs/zh/dialects/compatibility/README.md#导出项目以及在其中查找)。
-
+- 报告合法但可疑的代码（`cobaltite lint`，[规则](docs/zh/using/lint.md)），以及在不改变内容的前提下整理源程序的版面（`cobaltite format`，[formatter](docs/zh/using/formatter.md)）。
+- 面向工具和 AI 代理：以 [JSON](docs/zh/using/json.md) 给出 `check`、`lint`、`run`、`test` 和 `rules` 的结果，并把项目的控制流和数据流写成供图数据库使用的 JSON lines（`cobaltite analyze`，[格式](docs/zh/ai/graph-export/README.md)）。
 - 内置拷贝簿，涵盖 CICS、Db2、Pro\*COBOL、HiRDB、IBM MQ、OpenTP1、Micro Focus 的 Dialog System 和 Language Environment，供手头没有厂商拷贝簿时使用。项目自身的拷贝簿始终优先。SQL 预编译器需要选择：在 `cobaltite.toml` 中用 `sql`，或者用 `--sql`。
 
 ### 桌面应用程序
@@ -58,8 +59,8 @@
 
 尚未完成，你手上的版本可能还没有：
 
-- 执行程序：部分 `EXEC CICS` 和 DL/I、Micro Focus 和 GnuCOBOL 以外的屏幕、IBM 以外的国家字符数据项、Micro Focus 的指针，以及部分内部函数尚不支持。全部内容见 [compatibility.md](docs/zh/dialects/compatibility/execution.md#执行程序)。
-- 翻译为 Java 支持的更少，例如没有报表。
+- 执行程序：部分 `EXEC CICS` 和 DL/I、Micro Focus 和 GnuCOBOL 以外的屏幕、GnuCOBOL 的国家字符数据项和 Micro Focus 中带 `USAGE NATIONAL` 的数据项，以及部分内部函数尚不支持。全部内容见 [compatibility.md](docs/zh/dialects/compatibility/execution.md#执行程序)。
+- 翻译为 Java 支持的更少，例如没有 `EXEC CICS`。
 
 ### 与 Java 版本的比较
 
@@ -135,9 +136,9 @@
 | Oracle Pro\*COBOL | `EXEC SQL`；`VARYING` 字符串；拷贝簿 `SQLCA`、`ORACA` | `sql = "oracle"` |
 | Hitachi HiRDB | `EXEC SQL`；其预处理器添加的 SQLCA；拷贝簿 `SQLDA`、`SQLCSNA` | `sql = "hirdb"` |
 | Micro Focus OpenESQL | `EXEC SQL` 及 OpenESQL 的语句；拷贝簿 `SQLCA` | `sql = "openesql"` |
-| IBM MQ | 拷贝簿 `CMQV`、`CMQMD`、`CMQOD`、`CMQGMO`、`CMQPMO` 等 | 无需设置 |
+| IBM MQ | 拷贝簿 `CMQV`、`CMQMD`、`CMQOD`、`CMQGMO`、`CMQPMO` 等；[对真实队列管理器的调用](docs/zh/execution/communication.md#ibm-mq模式-ibm-mq) | 拷贝簿无需设置；调用用输入描述中的 `[mq]` |
 | Language Environment，COBOL 运行时 | 拷贝簿 `CEEIGZCT`、`IGZIGZCT` | 无需设置 |
-| OpenTP1 | XATMI 和 TX 的拷贝簿，例如 `TPSTATUS` 和 `TXINFDEF` | 无需设置 |
+| OpenTP1 | XATMI 和 TX 的拷贝簿，例如 `TPSTATUS` 和 `TXINFDEF`；`cobaltite run` 中的 [`CALL` 接口](docs/zh/using/input/README.md#opentp1) | 拷贝簿无需设置；接口用输入描述中的 `[opentp1]` |
 | Micro Focus Dialog System | 拷贝簿 `DS-CNTRL.MF`，以及用于字符模式的 `DS-CNTRL.ANS`。其屏幕不会被执行。 | 无需设置，或 `dialog-system` |
 | Micro Focus Unit Testing Framework | 拷贝簿 `mfunit.cpy`，用于 `cobaltite test`（[mfunit.md](docs/zh/execution/mfunit.md)） | 无需设置 |
 
@@ -151,10 +152,10 @@
 | --- | --- | --- |
 | ISO | `ISO:1985`、`ISO:2002`、`ISO:2014`、`ISO:2023` | 2014 年的草案；2023 年版的新功能列表，未与任何东西做过比较 |
 | IBM Enterprise COBOL | `IBM:4.2`、`5.1`、`5.2`、`6.1`、`6.2`、`6.3`、`6.4` | 语言参考和迁移指南。各版本均包含其更新（PTF）所添加的内容 |
-| Micro Focus | `MF:LEVEL-1` 至 `MF:LEVEL-22` | 这些是指令 `MFLEVEL` 的级别：12 为 Net Express 4.0 至 5.1，16 为 Visual COBOL R3，19 为 Visual COBOL 3.0，22 为 Visual COBOL 8.0。保留字来自其手册和发行说明。缺少级别 23 和 24 |
+| Micro Focus | 产品，例如 `MF:NE-5.1`（Net Express）、`MF:SX-5.0`（Server Express）、`MF:VC-2.1` 至 `MF:VC-12.0`（Visual COBOL 和 Enterprise Developer），以及 `MF:LEVEL-1` 至 `MF:LEVEL-24`，即指令 `MFLEVEL` 的级别（[名称](docs/zh/using/versions.md)） | 保留字来自其手册和发行说明 |
 | Fujitsu NetCOBOL | `FUJITSU:10.2`、`10.4`、`11`、`11.1`、`12`、`13` | V10.2 至 V12.2 的保留字和发行说明；V13 新增的内容未经核对 |
 
-其他方言只有一套语法，根据其手册整理而成。记录布局不依赖于版本。手册对应哪些版本、哪些内容与编译器做过比较、各功能支持哪些内容，列于 [compatibility.md](docs/zh/dialects/compatibility/README.md)。各版本的发布时间见 [dialect-history.md](docs/zh/dialects/dialect-history.md)。
+其他方言只有一套语法，根据其手册整理而成。手册对应哪些版本、哪些内容与编译器做过比较、各功能支持哪些内容，列于 [compatibility.md](docs/zh/dialects/compatibility/README.md)。各版本的发布时间见 [dialect-history.md](docs/zh/dialects/dialect-history.md)。
 
 GnuCOBOL 的布局是 3.2 版在默认配置下的布局；`-std=ibm`、`-std=mf` 等选项会以其他大小存储二进制数据项。
 
@@ -175,6 +176,13 @@ cobaltite sql --input in.toml PROG.CBL         # SQL which is put together, by e
 cobaltite unknown -r src/                      # text the grammar does not know
 cobaltite dialects -r src/                     # syntax which not all dialects have
 cobaltite detect -r src/                       # for which compiler these were written
+cobaltite lint -r src/                         # what is legal but doubtful
+cobaltite format PROG.CBL                      # lay out, without changing what it says
+cobaltite run --input in.toml PROG.CBL         # execute a program
+cobaltite java -o out/ PROG.CBL                # translate to Java
+cobaltite compile PROG.CBL -o prog             # native program, with clang
+cobaltite analyze --project . -o graph/        # control flow and data flow as JSON lines
+cobaltite rules --dialect MF --why run.quote   # where the value of a rule is from
 cobaltite check --strict --dialect GC PROG.CBL # also what GnuCOBOL does not have
 cobaltite check --strict --dialect ISO:1985 PROG.CBL # ... or the standard of 1985
 cobaltite help                                 # all options
@@ -239,7 +247,7 @@ vim.lsp.enable("cobaltite")
 
 所有方言共用这套文法，无论哪种方言，所有内容都会被解析。文法标出并非所有方言都有的部分：在规则的某部分之前写 `%only(MF GC)` 或 `%except(IBM)`。`%except(ISO<2002)` 用于 2002 年标准引入的内容，`%except(ISO>=2002)` 用于该标准删除的内容。使用 `--strict` 时，所选方言没有的语法会被报告，属于其保留字的名称也会被报告（除 ACUCOBOL-GT、RM/COBOL、Hitachi 和 2023 年标准外，其余方言的保留字均已知）。这并不完整：没有标记的语法也可能在某些方言中缺失。
 
-方言的名称及其[版本](#版本)在 `crates/cobaltite-grammars/src/dialects.rs` 中。
+方言的名称在 `crates/cobaltite-grammars/src/dialects.rs` 中，IBM、Micro Focus、Fujitsu 和 ISO 的[版本](#版本)在 `crates/cobaltite-rules/releases` 中。
 
 ## 源代码编码
 
@@ -253,7 +261,7 @@ vim.lsp.enable("cobaltite")
 
 - 解释器在没有真实中间件的情况下执行 `EXEC CICS`、IMS 的 DL/I、通信模块和 `EXEC SQL`。中间件本应返回的内容来自输入描述；SQL 也可以交给 Oracle 数据库，过程 SQL（Oracle 的 PL/SQL，以后还有 Db2 的 SQL PL 和 T-SQL）也可以交给 Cobaltite 对应语言的解释器：它代替数据库中执行该语言的引擎，并以真实的数据库核对。
 - 实线箭头表示调用或使用，虚线箭头通向外部数据库。
-- 灰色虚线框是已计划、尚未实现的模块：供 IDE 使用的调试器（DAP）、IMS TM、IBM MQ、日立的 OpenTP1、SQL PL 和 T-SQL 的解释器，以及 Db2 和经 ODBC 连接的其他数据库。
+- 灰色虚线框是已计划、尚未实现的模块：供 IDE 使用的调试器（DAP）、IMS TM、SQL PL 和 T-SQL 的解释器，以及 Db2。ODBC 只用于 OpenESQL，已实现一部分，需要 cargo feature `odbc`（[可执行的内容](docs/zh/using/input/openesql.md#通过-odbc-连接数据库)）。
 
 
 ## Crate
@@ -273,6 +281,10 @@ vim.lsp.enable("cobaltite")
 | `cobaltite-rules` | 编译器之间的不同之处，作为[规则文件](docs/zh/execution/semantic-rules.md) |
 | `cobaltite-semantics` | 数据项、记录布局、名称解析 |
 | `cobaltite-project` | 项目：`cobaltite.toml`，以及其程序的索引 |
+| `cobaltite-lint` | `cobaltite lint` 的规则 |
+| `cobaltite-graph` | `cobaltite analyze` 写出的控制流和数据流的图 |
+| `cobaltite-description` | 程序的[输入描述](docs/zh/using/input/README.md) |
+| `cobaltite-plsql`、`cobaltite-plsql-base` | PL/SQL 解释器，以及它与文法和数据库共用的部分 |
 | `cobaltite-ir`、`cobaltite-interp`、`cobaltite-runtime` | 执行程序：中间表示、解释器、算术运算和 `MOVE` |
 | `cobaltite-java` | 将程序翻译为 Java |
 | `cobaltite-llvm`、`cobaltite-native` | 用 LLVM 编译程序，以及编译后程序的运行时 |

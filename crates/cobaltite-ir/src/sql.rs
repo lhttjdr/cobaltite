@@ -1116,7 +1116,7 @@ impl Lowerer<'_> {
             let end = match (action, label) {
                 (WheneverAction::Perform(_), Some(to)) => End::Perform { first: self.starts[to], last: to, then: next, again: false },
                 (WheneverAction::Call(call), _) => self.whenever_call(&call, next)?,
-                _ => End::Stop,
+                _ => End::Stop { given: None },
             };
             self.end(end, exec, next);
         }

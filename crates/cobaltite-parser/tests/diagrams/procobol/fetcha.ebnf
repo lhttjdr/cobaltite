@@ -1,0 +1,6 @@
+id: fetcha
+page: GUID-C085A6BD-6D45-4A0E-9813-DD40C8457B26 FETCH DESCRIPTOR
+versions: 12.2-26
+---
+EXEC SQL [ FOR { integer | :array_size } ] FETCH { cursor | :cursor_variable }
+  INTO [ SQL ] DESCRIPTOR [ GLOBAL | LOCAL ] { :descriptor_name | "'" ~ descriptor-name ~ "'" } END-EXEC

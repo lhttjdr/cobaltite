@@ -3160,6 +3160,10 @@ mod tests {
         // HRCDRHCDIR8B: the byte order of national items, which are refused for Micro Focus.
         assert_eq!(mf("UNICODE\"PORTABLE\" UNICODE\"NATIVE\""), [""; 0]);
         refused("UNICODE\"UTF8\"", "");
+        // HRLHLHDPF602: the item of RETURNING in a header has the storage of that of the CALL, only told by Micro Focus.
+        for (dialect, passes) in [(Dialect::MicroFocus, true), (Dialect::Ibm, false), (Dialect::GnuCobol, false), (Dialect::Fujitsu, false)] {
+            assert_eq!(Settings::new(Rules::of(dialect)).passes_returning, passes);
+        }
         // HRCDRHCDIR6V: SWITCH-TYPE"1", the default, gives each program its own switches; with "2" all share them (T0216).
         assert!(set("SWITCH-TYPE\"1\"").own_switches && !Settings::new(Rules::of(Dialect::Ibm)).own_switches);
         let iso = set("SWITCH-TYPE\"2\"");

@@ -127,8 +127,25 @@ plsql = "interpreter"
   - その文字セットがそのままでは持たない文字（JA16SJIS の é と ¥。Oracle ではそこで別の文字になります）は拒否します。ブロックとブロックに渡す値では実行前に、バイト数を数えるところでも拒否します。
   - 空白で埋めると 32,767 バイトを超える `CHAR(n CHAR)` は拒否します。そのとき Oracle がどうするかを書いたマニュアルはありません。
   - テキストのバインド変数は、データベースの経路が PL/SQL に与えるバイト数を持ちます。OCI のガイドはこれを決めていないため（OCI Programmer's Guide 19c、GUID-2A4C92CD）、AL32UTF8 と JA16SJIS のデータベースで NLS_LANG を各文字セットにして Oracle Database Free で実測しました：クライアントはその文字セットの 8191 文字をバインドします（AL32UTF8 で 32764 バイト、JA16SJIS で 16382、US7ASCII で 8191）。NLS_LANG がデータベース文字セットと同じなら PL/SQL はそのバイト数、違えば AL32UTF8 ではその 3 倍、JA16SJIS では 2 倍で、最大 32767 です。それより長い値は ORA-06502 です。
+    - 値または宣言の長さがそれより長ければ、データベースを使うとき（下記）と同じようにバインドも大きくなります。ブロック、CALL、ホスト表の要素に当てはまります。
+    - NLS_LANG がデータベース文字セットと同じとき、PICX=VARCHAR2 の `PIC X(32767)` が受け取るのは AL32UTF8 で最大 32764 バイト、JA16SJIS で最大 32766 バイトです。それより長い値は ORA-06502 で、`plsql = "database"` でも同じです。
+    - `EXECUTE IMMEDIATE` が実行するブロックでは、`USING OUT` か `IN OUT` のテキストはその変数の長さ、パラメータはその実引数の長さを持ちます。OUT だけの CHAR と NCHAR は 2000 バイトと 1000 文字です。Oracle Database Free 23.26.4 での実測によります。
+    - 32767 バイトを超えて送る値は Oracle では LONG で、インタプリタにはこの型がありません。そのようなホスト変数を使うブロックや CALL は、実行前に `not supported yet in PL/SQL: the value of the text bind variable 1 of a block of PL/SQL or CALL has 40000 bytes` で拒否します。対象は、AL32UTF8 で 32765 バイト以上、JA16SJIS、UTF8、JA16EUC で 32767 バイト以上、US7ASCII で 32768 バイト以上のテキストと、32768 バイト以上の RAW です。そのようなプログラムのブロックはデータベースに実行させてください：
+
+      ```toml
+      [database]
+      kind = "oracle:23"
+      connect = "//localhost:1521/FREEPDB1"
+      plsql = "database"
+      ```
+
+    - 次の三つも、ブロックが値を読むだけの場合を含めて、実行前に拒否します：
+      - 最大のバインドより長いホスト表の要素（たとえば 40000 バイト）。`plsql = "database"` でも拒否します。表の要素を短くするか、表でないホスト変数でテキストを渡してください。
+      - 32767 バイトを超える CHARF のホスト変数。`plsql = "database"` では実行できます。
+      - NLS_LANG では 32767 バイト以下でも、データベース文字セットではそれを超えるテキスト。たとえば JA16SJIS の半角カタカナ 10923 文字は、AL32UTF8 で 32769 バイトです。`plsql = "database"` では ORA-01460 になります。
+
     - NLS_LANG がデータベース文字セットでないとき、Oracle はクライアントのバインドより長い値をエラーなしに切ります。インタプリタも同じように切り、点 `USQ056` が既定ではブロックの後で拒否します（[マニュアルが定めていない動作](../../unspecified-behaviour.md#exec-sql-の点)）。
-    - ほかの文字セットのデータベースでは、テキストのバインド変数に値を与えうるブロックを実行前に拒否します。
+    - ほかの文字セットのデータベースでは、テキストのバインド変数やホスト表の要素に値を与えうるブロックを実行前に拒否します。
     - データベースを使うとき（`plsql = "database"` と SQL 文）、テキストのバインドはその値に合わせた大きさにします。OCI のガイドはバインドの大きさをプログラムに任せているからです（T0551）。そのため 8191 文字より長いホスト変数の値もデータベースに送り、残るのは Oracle 自身の制限だけです：
       - そのバイト数が NLS_LANG の 8191 文字に収まるなら 8191 文字：上のバインドで、その大きさと切り方は実測済みです。
       - そうでなければ 32767 バイトに収まる最大の文字数（US7ASCII で 32767、JA16SJIS で 16383、UTF8 で 10922）。ブロックはこれを VARCHAR2 として受け取ります。
@@ -268,7 +285,7 @@ PROXY_USER = false        # false は NULL
 
 - ブロックが要素に値を与えるだけの表は、データベースと同じく OUT です。ブロックの開始時に要素はなく、値を得た最後の要素より前の要素は NULL で戻り、それより後の要素はプログラムの中でそのままです。ブロックが読むだけの表は、空のテキストも含めてそのままです（Oracle Database Free 23.26.4 で実測。テストは cobaltite-plsql の `a_host_table_which_a_block_only_gives_values_6_10` と `a_host_table_which_a_block_only_gives_values_t0656`）。
 - ブロックは `:T(i)` を要素として読み書きし、ブロック内の SQL 文でも（値として、または `SELECT ... INTO` の対象として）使えます。`:T` だけなら表全体です（Pro\*COBOL はサブプログラムの表にバインドします）。インタープリターはブロックの `:T(i)` を受け付け、文法（SQL.kg：`plsqlHostParameter`、`comparand` と SELECT の INTO の対象）も受け付けます。
-- 要素の型はデータベースがバインドするものと同じです（Pro\*COBOL Programmer's Guide 10.2、6-11、Table 6-1）：数値のホスト表は NUMBER、PIC X のホスト表（CHARF）は要素のバイト数の CHAR（19c、4.1.2.2 GUID-C6E97CC3、6.6 GUID-F737A34F、T0387、T0391）、CHAR として送るほかのテキスト（EXEC SQL VAR の STRING など）は CHAR(2000)、PICX=VARCHAR2 または EXEC SQL VAR VARCHAR2 は VARCHAR2(8000) です。長い要素のためのデータベースの経路のより大きい大きさは、インタープリターにはまだありません（T0569、T0570）。表の外の CHARF ホスト変数も、ブロックではそのバイト数の CHAR です。
+- 要素の型はデータベースがバインドするものと同じです（Pro\*COBOL Programmer's Guide 10.2、6-11、Table 6-1）：数値のホスト表は NUMBER、PIC X のホスト表（CHARF）は要素のバイト数の CHAR（19c、4.1.2.2 GUID-C6E97CC3、6.6 GUID-F737A34F、T0387、T0391）、CHAR として送るほかのテキスト（EXEC SQL VAR の STRING など）は CHAR(2000)、PICX=VARCHAR2 または EXEC SQL VAR VARCHAR2 は VARCHAR2(8000) です。それより長い要素では、データベースの経路のより大きい大きさと同じです（[上記](#plsql-インタープリター)）。表の外の CHARF ホスト変数も、ブロックではそのバイト数の CHAR です。
   - CHARF の要素や変数の値は渡されたままで、データ項目の末尾の空白を持ちます。ブロックが与えた値はバイト数まで空白で埋め、比較は空白埋めの意味規則で行います（実測：PIC X(4) で "AB  " の `LENGTH(:T(1))` は 4、`:T(2) := 'ZZ'` と `:C := 'Q'` の後も 4）。
   - それより長い値は VALUE_ERROR で、ブロックの例外ハンドラが捕捉します。ブロックを終わらせたものは、データベースと同じく `USQ051` です（[未規定の動作](../../unspecified-behaviour.md#exec-sql-の点)）。
   - インタプリタは CHAR のバイト数をデータベース文字セットで数えます（下記）。そのため NLS_LANG がデータベースの文字セットと同じとき（どちらも JA16SJIS：PIC X(4) の U+30A2 は X'8341' と空白 2 つ、T0455）、そのような変数や要素に値を与えるブロックも実行します。異なるときは、値を与えうるブロックを実行前に拒否します。既定のレベルでは `USQ051` が、`measured` ではインタプリタが拒否します。そのとき Oracle が PL/SQL に与える大きい CHAR はどのマニュアルにもないからです。読むだけのブロックは実行します。テスト：`a_charf_given_a_value_with_the_interpreter_at_this_database_t0391`（tests/oracle_sjis.rs）、`a_database_in_ja16sjis_counts_the_bytes_of_its_set_t0455`（cobaltite-description）。

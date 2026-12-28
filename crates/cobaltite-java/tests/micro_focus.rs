@@ -158,6 +158,174 @@ fn giving() {
     check_groups_by("mf-giving", &[group], &[], Dialect::MicroFocus);
 }
 
+/// GIVING of EXIT PROGRAM takes an identifier with its qualifiers and subscripts, as that of
+/// GOBACK (EXIT, format 4, HRLHLHPDF907; GOBACK, HRLHLHPDF908). G and H have items of the same names, so the
+/// qualifier decides which one is given.
+#[test]
+fn exit_program_gives_a_qualified_item_hrlhlhpdf907() {
+    let data = "01 E PIC -9(10).";
+    let items = "01 I PIC 9 VALUE 3.\n\
+                 01 G.\n   05 A PIC S9(9) COMP-5 VALUE 11.\n   05 T PIC S9(9) COMP-5 OCCURS 3 VALUE 12.\n\
+                 01 H.\n   05 A PIC S9(9) COMP-5 VALUE -21.\n   05 T PIC S9(9) COMP-5 OCCURS 3 VALUE 22.";
+    let operands = ["A OF G", "A IN H", "T OF H(2)", "T OF G(I)"];
+    let numbers = [11, -21, 22, 33];
+    let calls: String = (0..operands.len()).map(|n| format!("CALL 'XQ{n}' MOVE RETURN-CODE TO E DISPLAY E ")).collect();
+    let mut group = vec![program("XQM", data, "", "", &format!("{calls}MOVE 0 TO RETURN-CODE STOP RUN."))];
+    for (n, operand) in operands.iter().enumerate() {
+        group.push(program(&format!("XQ{n}"), items, "", "", &format!("MOVE 33 TO T OF G(3) EXIT PROGRAM GIVING {operand}.")));
+    }
+    let expected: String = numbers.iter().map(|n: &i32| format!("{}{:010}\n", if *n < 0 { '-' } else { ' ' }, n.abs())).collect();
+    assert_eq!(common::interpreted_by(&group, Dialect::MicroFocus), expected);
+    check_groups_by("mf-exit-giving-qualified", &[group], &[], Dialect::MicroFocus);
+}
+
+/// HRLHLHPDF907, format 4: EXIT PROGRAM in a program which is not under the control of another one goes on with the next
+/// statement, so nothing of its GIVING is evaluated: a wrong subscript is no error there. In a program which was called it is.
+/// A constant-name (level 78) is an integer.
+#[test]
+fn exit_program_giving_without_a_caller_hrlhlhpdf907() {
+    let data = "01 I PIC 9 VALUE 9.\n01 G.\n   05 T PIC S9(9) COMP-5 OCCURS 3 VALUE 12.\n01 E PIC -9(4).\n78 K VALUE 42.";
+    let sub = |name: &str, operand: &str| program(name, data, "", "", &format!("MOVE 2 TO I EXIT PROGRAM GIVING {operand}."));
+    let main = "EXIT PROGRAM GIVING T(I) DISPLAY 'ON' EXIT PROGRAM GIVING T OF G(I) DISPLAY 'ON' EXIT PROGRAM GIVING K DISPLAY 'ON' \
+                CALL 'XNA' MOVE RETURN-CODE TO E DISPLAY E CALL 'XNB' MOVE RETURN-CODE TO E DISPLAY E MOVE 0 TO RETURN-CODE STOP RUN.";
+    let group = vec![program("XNM", data, "", "", main), sub("XNA", "T(I)"), sub("XNB", "K")];
+    assert_eq!(common::interpreted_by(&group, Dialect::MicroFocus), "ON\nON\nON\n 0012\n 0042\n");
+    check_groups_by("mf-exit-giving-uncalled", &[group], &[], Dialect::MicroFocus);
+    let called = vec![program("XNW", data, "", "", "CALL 'XNX' DISPLAY 'NO' STOP RUN."), program("XNX", data, "", "", "EXIT PROGRAM GIVING T(I).")];
+    let ours = common::interpreted_failure(&called, Dialect::MicroFocus);
+    assert!(ours.contains("a subscript of T is 9, and has to be from 1 to 3"), "{ours}");
+    check_groups_by("mf-exit-giving-called-wrong", &[called], &[], Dialect::MicroFocus);
+}
+
+/// "Continue with the next executable statement" (HRLHLHPDF907, format 4): in the program which runs first nothing which the operand needs
+/// is done, be it the storage at the address in a pointer (6fVuN8Enwj7ZJXsKAYELdw) or a parameter which the run does not have. In a program which was called all of it is.
+#[test]
+fn exit_program_giving_evaluates_nothing_without_a_caller_hrlhlhpdf907() {
+    let data = "01 G.\n   05 T PIC S9(9) COMP-5 OCCURS 3 VALUE 12.\n01 TD TYPEDEF.\n   03 F1 PIC S9(9) COMP-5.\n01 N1 TD.\n01 P1 POINTER TD.\n01 E PIC -9(4).";
+    let main = "SET P1 TO NULL EXIT PROGRAM GIVING P1::F1 DISPLAY 'ON' CALL 'XEB' MOVE RETURN-CODE TO E DISPLAY E MOVE 0 TO RETURN-CODE STOP RUN.";
+    let group = vec![
+        program("XEM", data, "", "", main),
+        program("XEB", data, "", "", "MOVE 31 TO F1 OF N1 SET P1 TO ADDRESS OF N1 EXIT PROGRAM GIVING P1::F1."),
+    ];
+    assert_eq!(common::interpreted_by(&group, Dialect::MicroFocus), "ON\n 0031\n");
+    check_groups_by("mf-exit-giving-nothing", &[group], &[], Dialect::MicroFocus);
+    // GOBACK dereferences too, in a program which was called and in the one which runs first (HRLHLHPDF908).
+    let back = program("XGD", data, "", "", "MOVE 33 TO F1 OF N1 SET P1 TO ADDRESS OF N1 GOBACK GIVING P1::F1.");
+    common::check_exit_code("mf-goback-giving-dereferenced", &back, Dialect::MicroFocus, 33);
+    let parameters = vec![program("XPM", data, "01 L PIC S9(9) COMP-5.\n01 I PIC 9.", "USING L I", "EXIT PROGRAM GIVING L DISPLAY 'ON' EXIT PROGRAM GIVING T(I) DISPLAY 'ON' STOP RUN.")];
+    assert_eq!(common::interpreted_by(&parameters, Dialect::MicroFocus), "ON\nON\n");
+    check_groups_by("mf-exit-giving-parameters", &[parameters], &[], Dialect::MicroFocus);
+}
+
+/// HRLHLHPDF907, HRLHLHPDF908: identifier-1 after GIVING or RETURNING, which are equivalent, can have reference modification.
+/// Its bytes come back as those of an item of PICTURE X; a pointer as a pointer. The length can be computed.
+#[test]
+fn giving_a_part_of_an_item_hrlhlhpdf907_hrlhlhpdf908() {
+    let items = "01 I PIC 99 VALUE 3.\n01 N PIC 99 VALUE 4.\n01 E PIC X(8) VALUE 'abcdefgh'.\n01 G.\n   05 T PIC X(6) OCCURS 3 VALUE 'uvwxyz'.\n\
+                 01 P USAGE POINTER.";
+    for (n, statement) in ["GOBACK GIVING", "GOBACK RETURNING", "EXIT PROGRAM GIVING", "EXIT PROGRAM RETURNING"].into_iter().enumerate() {
+        let operands = ["E(1:4)", "E(I:4)", "E(5:)", "E(I + 2:)", "E(2:N)", "T(2)(3:4)", "T OF G(I)(1:N)"];
+        let calls: String = (0..operands.len()).map(|k| format!("CALL 'GP{n}{k}' {} R DISPLAY R ", if n % 2 == 0 { "GIVING" } else { "RETURNING" })).collect();
+        let data = "01 R PIC X(4).\n01 Q USAGE POINTER.";
+        let main = format!("{calls}CALL 'GP{n}P' GIVING Q IF Q = NULL DISPLAY 'NULL' END-IF MOVE 0 TO RETURN-CODE STOP RUN.");
+        let mut group = vec![program(&format!("GP{n}M"), data, "", "", &main)];
+        for (k, operand) in operands.iter().enumerate() {
+            group.push(program(&format!("GP{n}{k}"), items, "", "", &format!("{statement} {operand}.")));
+        }
+        group.push(program(&format!("GP{n}P"), items, "", "", &format!("SET P TO NULL {statement} P.")));
+        assert_eq!(common::interpreted_by(&group, Dialect::MicroFocus), "abcd\ncdef\nefgh\nefgh\nbcde\nwxyz\nuvwx\nNULL\n", "{statement}");
+        check_groups_by(&format!("mf-giving-part-{n}"), &[group], &[], Dialect::MicroFocus);
+    }
+    // Of another type and usage than the item of the CALL (HRLHLHPDF804), and a computed length which is not that of the system area.
+    let wrong = |id: &str, result: &str, statement: &str| {
+        vec![program(&format!("{id}M"), &format!("01 R {result}."), "", "", &format!("CALL '{id}' GIVING R DISPLAY 'NO' STOP RUN.")), program(id, items, "", "", &format!("{statement}."))]
+    };
+    let of = "after GIVING has to have the 4 bytes of the system area";
+    let groups = [
+        (wrong("GWA", "PIC S9(9) COMP-5", "GOBACK GIVING E(1:4)"), "R after RETURNING does not have its type and usage".to_string()),
+        (wrong("GWB", "PIC X(4)", "GOBACK GIVING E(1:I)"), format!("E(1:I) {of}")),
+        (wrong("GWC", "PIC X(4)", "EXIT PROGRAM GIVING E(I:)"), format!("E(I:) {of}")),
+        (wrong("GWD", "PIC X(4)", "EXIT PROGRAM GIVING T(2)(1:I)"), format!("T(2)(1:I) {of}")),
+    ];
+    for (group, text) in &groups {
+        let ours = common::interpreted_failure(group, Dialect::MicroFocus);
+        assert!(ours.contains(text), "{text}: {ours}");
+    }
+    check_groups_by("mf-giving-part-wrong", &groups.map(|g| g.0), &[], Dialect::MicroFocus);
+}
+
+/// What the system gets of a part of an item or of a pointer HRLHLHPDFC06 does not tell, so GOBACK in the program which runs first refuses it
+/// when it comes there (HRLHLHPDF908); EXIT PROGRAM goes on there and reads nothing (HRLHLHPDF907), also with a wrong length.
+#[test]
+fn giving_a_part_of_an_item_without_a_caller_hrlhlhpdfc06() {
+    let data = "01 I PIC 99 VALUE 9.\n01 E PIC X(8) VALUE 'abcdefgh'.\n01 P USAGE POINTER.";
+    for (n, (operand, shown)) in [("E(1:4)", "E(1:4)"), ("E(1:I)", "E(1:I)"), ("P", "P")].into_iter().enumerate() {
+        let group = vec![program(&format!("GN{n}"), data, "", "", &format!("DISPLAY 'ON' GOBACK GIVING {operand}."))];
+        assert_eq!(common::interpreted_by(&group, Dialect::MicroFocus), "ON\nFAILED");
+        let ours = common::interpreted_failure(&group, Dialect::MicroFocus);
+        assert!(ours.contains(&format!("not supported: {shown} after GIVING as the status of the run")), "{ours}");
+        check_groups_by(&format!("mf-giving-first-{n}"), &[group], &[], Dialect::MicroFocus);
+        let goes_on = vec![program(&format!("GO{n}"), data, "", "", &format!("EXIT PROGRAM GIVING {operand} DISPLAY 'ON' STOP RUN."))];
+        assert_eq!(common::interpreted_by(&goes_on, Dialect::MicroFocus), "ON\n");
+        check_groups_by(&format!("mf-giving-first-on-{n}"), &[goes_on], &[], Dialect::MicroFocus);
+    }
+}
+
+/// HRLHLHPDFC06: GIVING or RETURNING of STOP RUN gives the system an integer or an item, and not RETURN-CODE, also in a program which
+/// was called, or which has RETURNING in its header. ZERO stands for
+/// a numeric literal (HRLHLHCLANU014F004), 0 is in an example (GUID-3F646409), and H"nn" (HRLHLHCLANU014F002) and a level 78 are integers.
+/// GOBACK in the program which runs first does the same (HRLHLHPDF908), and EXIT PROGRAM with EXITPROGRAM"GOBACK" (GUID-4C982429).
+#[test]
+fn stop_run_giving_hrlhlhpdfc06() {
+    let data = "01 I PIC 9 VALUE 2.\n01 G.\n   05 F PIC S9(9) COMP-5 VALUE 21.\n   05 T PIC S9(9) COMP-5 OCCURS 3 VALUE 22.\n01 L PIC X(23).\n78 K VALUE 24.";
+    let operands = [("7", 7), ("0", 0), ("ZERO", 0), ("ZEROES", 0), ("H\"07\"", 7), ("H\"0010\"", 16), ("K", 24), ("F", 21), ("F OF G", 21), ("T(I)", 25), ("T OF G(2)", 25), ("LENGTH OF L", 23), ("RETURN-CODE", 3)];
+    for (n, (operand, code)) in operands.into_iter().enumerate() {
+        let word = if n % 2 == 0 { "GIVING" } else { "RETURNING" };
+        let source = |statement: &str| program("SG", data, "", "", &format!("MOVE 25 TO T(2) MOVE 3 TO RETURN-CODE DISPLAY 'A' {statement} {word} {operand} DISPLAY 'B'."));
+        common::check_exit_code(&format!("mf-stop-giving-{n}"), &source("STOP RUN"), Dialect::MicroFocus, code);
+        common::check_exit_code(&format!("mf-goback-giving-{n}"), &source("GOBACK"), Dialect::MicroFocus, code);
+        let goes_back = format!("$SET EXITPROGRAM\"GOBACK\"\n{}", source("EXIT PROGRAM"));
+        common::check_exit_code(&format!("mf-exit-goes-back-{n}"), &goes_back, Dialect::MicroFocus, code);
+    }
+    // With addresses of 8 bytes the area has 8 bytes, of which the system gets the low ones.
+    let wide = "01 I PIC 9 VALUE 2.\n01 G.\n   05 T PIC S9(18) COMP-5 OCCURS 3 VALUE 22.";
+    for (n, (operand, code)) in [("T(I)", 22), ("7", 7), ("LENGTH OF G", 24)].into_iter().enumerate() {
+        for statement in ["STOP RUN", "GOBACK"] {
+            let source = format!("$SET P64\n{}", program("SG", wide, "", "", &format!("DISPLAY 'A' {statement} GIVING {operand}.")));
+            on_unix(|| common::check_exit_code(&format!("mf-stop-giving-8-{n}"), &source, Dialect::MicroFocus, code));
+        }
+    }
+    // In a program which was called: the run ends, with neither RETURN-CODE.
+    let main = program("SCM", "01 R PIC S9(9) COMP-5.", "", "", "MOVE 3 TO RETURN-CODE CALL 'SCS' RETURNING R DISPLAY 'NO' STOP RUN.");
+    for (n, (header, linkage)) in [("", ""), ("RETURNING L", "01 L PIC S9(9) COMP-5.")].into_iter().enumerate() {
+        let sub = program("SCS", "01 F PIC S9(9) COMP-5 VALUE 9.", linkage, header, "MOVE 5 TO RETURN-CODE DISPLAY 'IN' STOP RUN GIVING F.");
+        common::check_exit_code(&format!("mf-stop-giving-called-{n}"), &format!("{main}{sub}"), Dialect::MicroFocus, 9);
+        common::check_exit_code(&format!("mf-stop-giving-zero-{n}"), &format!("{main}{}", sub.replace("GIVING F.", "GIVING 0.")), Dialect::MicroFocus, 0);
+    }
+}
+
+/// EXITPROGRAM"GOBACK" (GUID-4C982429): EXIT PROGRAM ends the run in the program which runs first, in Java as in `cobaltite run`, and reads
+/// the item of its GIVING, so a wrong subscript is an error; with "ANSI" it goes on.
+#[test]
+fn exit_program_goes_back_guid_4c982429() {
+    let data = "01 I PIC 9 VALUE 9.\n01 G.\n   05 T PIC S9(9) COMP-5 OCCURS 3 VALUE 12.";
+    for (n, (set, statement, expected)) in [
+        ("GOBACK", "EXIT PROGRAM", "A\n"),
+        ("GOBACK", "IF I = 9 EXIT PROGRAM END-IF", "A\n"),
+        ("GOBACK", "EXIT PROGRAM GIVING 0", "A\n"),
+        ("GOBACK", "EXIT PROGRAM GIVING T(I)", "A\nFAILED"),
+        ("ANSI", "EXIT PROGRAM", "A\nB\n"),
+        ("ANSI", "EXIT PROGRAM GIVING T(I)", "A\nB\n"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let group = vec![format!("$SET EXITPROGRAM\"{set}\"\n{}", program(&format!("XG{n}"), data, "", "", &format!("DISPLAY 'A' {statement} DISPLAY 'B' STOP RUN.")))];
+        assert_eq!(common::interpreted_by(&group, Dialect::MicroFocus), expected, "{set}: {statement}");
+        check_groups_by(&format!("mf-exit-goes-back-shown-{n}"), &[group], &[], Dialect::MicroFocus);
+    }
+}
+
 /// GIVING of other items puts their bytes into the system area (HRLHLHPDF804): the item after
 /// GIVING of the CALL gets them if it has the same type and usage, else the program ends, and
 /// RETURN-CODE gets them as a MOVE of what was given. An item which is not a number is one of them (HRLHLHPDF907).

@@ -35,8 +35,16 @@ final class Cobol {
     static final class StopRun extends RuntimeException {
         private static final long serialVersionUID = 1L;
 
+        /** [MF] What GIVING of STOP RUN gives the system instead of RETURN-CODE (HRLHLHPDFC06), or null. */
+        final transient Integer given;
+
         StopRun() {
+            this(null);
+        }
+
+        StopRun(Integer given) {
             super("STOP RUN", null, false, false);
+            this.given = given;
         }
     }
 

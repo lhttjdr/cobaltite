@@ -193,7 +193,7 @@ fn write_settings(out: &mut Out, before: Option<&Settings>, after: &Settings) {
         next_sentence_continues own_switches iso_switches checks_keys shares_files locks_files write_locks writes_through
         detects_locks retries_locks retries_unless_rm sees_record_locks index_format file_type
         comp_overflow_undefined alphabet_start symbol_start old_blank_line external_indexes init_by_type osvs
-        rm_file_errors sign_discard command_line_linkage checks_parameter_count default_returning_first
+        rm_file_errors sign_discard command_line_linkage checks_parameter_count default_returning_first passes_returning
         preserves_case cics_linkage cics_default_length cics_ecm_function declare_in_local_storage display_at
         cobsql prexml initial_given literal_value_size prototypes_are_no_programs prototype
         ; without rules flags

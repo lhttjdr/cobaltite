@@ -25,7 +25,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [your own rule files](using/rule-files.md): how to add a release, rules by release or a directive which Cobaltite does not know, and where a rule is from.
 - [formatter](using/formatter.md): `cobaltite format`, which changes only the layout.
 - [lint](using/lint.md): `cobaltite lint`, its rules, codes and suppressions.
-- [json](using/json.md): the JSON output of `check`, `lint`, `run` and `test`.
+- [json](using/json.md): the JSON output of `check`, `lint`, `run`, `test` and `rules`.
 
 ## 3. For AI and the indexer
 
@@ -67,12 +67,12 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 
 ## Translations
 
-The translations in `docs/zh` and `docs/ja` follow the English, which is authoritative. Each names in its first lines
-the commit of the English it is up to date with; every document in `docs` has them.
+The translations in `docs/zh` and `docs/ja` follow the English, which is authoritative, and change in the same commit.
+`docs/evidence` and `docs/unspecified-inventory.tsv` are kept in English only: the copies of the evidence in `docs/zh` and `docs/ja` are not brought up to date.
 
 To update a translation after the English changes:
 
-- translate the diff of the English file since the commit it names;
+- translate the diff of the English file;
 - keep code blocks, tables and the number of headings as in the English;
 - check every relative link and anchor (GitHub anchors keep CJK characters and drop punctuation);
 - do not wrap lines inside Chinese or Japanese paragraphs, as GitHub shows the line break as a space;

@@ -1,6 +1,7 @@
 ---
 id: T0718
 title: Docs - evidence records and unspecified inventory: shorten to question, places, result; no task ids; a test that keeps ids out
+short: 证据记录精简
 state: planned
 priority: high
 owner: docs-writer

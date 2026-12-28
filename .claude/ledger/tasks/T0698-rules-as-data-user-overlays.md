@@ -1,6 +1,7 @@
 ---
 id: T0698
 title: Rules as data - overlays by user files, rules --why, unlisted patches (step 13)
+short: 用户规则文件
 state: running
 worktree: ../koopa-rs-t0698-rules-overlays
 branch: t0698-rules-overlays
@@ -8,8 +9,11 @@ priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.6
-actual_min: 0
-progress: 0
+actual_min: 126
+progress: 60
+started: 2026-12-29 00:41
+commits: [9089ead09, b32cc5c6f, fed083380, a5d07465b, 222a804a8, 631d65196]
+updated: 2026-12-29 02:52
 depends: [T0690, T0853]
 ---
 
@@ -19,7 +23,8 @@ Step 13: a user adds releases, statements and directives in the same format; cob
 
 ## Time
 
-- 2026-12-29 00:41 → (open) runtime-engineer
+- 2026-12-29 00:41 → 01:55 runtime-engineer (74 min)
+- 2026-12-29 02:00 → 02:52 runtime-engineer (52 min, partly with T0877)
 
 ## Cases
 
@@ -58,5 +63,63 @@ Design, as far as the code of today decides it:
 
 - 2026-12-26 17:27 pm: created from the design; the user agreed to it.
 - 2026-12-29 00:48 runtime-engineer: case table written ("## Cases"), after reading the code; three points of the T0853 review done first, in one commit. progress 10.
+- 2026-12-29 01:55 runtime-engineer: precheck of a5d07465b against 288011fba ok (727 s); against f00c13e53 only the text step fails, on docs/{zh,ja}/evidence: b32cc5c6f takes back what a7525441f..f00c13e53 (T0853) changed there. progress 100, state review.
+- 2026-12-29 01:59 rules-reviewer: RETURN (9089ead09, b32cc5c6f, fed083380; read, not run). Before the merge: names.words under since is taken for the wrong release on the command line; own_release and the patch warning stay when a later file extends a built-in one; evidence of the built-in value is lost below a since of the user; --why says of values "has it" or "does not have it" where the file or the pages do not. 9089ead09 is right. Details in the report to the PM.
+- 2026-12-29 02:27 runtime-engineer: points 1 to 4 of review 1 are 222a804a8 (on a5d07465b), ready for batch 291; points 5 to 10 follow as a second commit. precheck of 222a804a8 against a5d07465b ok (284 s): 31, 15 and 147 passed, 0 failed. `COBALTITE_GOLDEN=full cargo test -p cobaltite-rules -p cobaltite-project`: 368 passed (29 binaries). cobaltite-cli `--test rules settings project unspecified check_for guide_versions guide_directives user_rules`: all passed (one wrong expectation in the new test corrected, user_rules 7 of 7 after it). Whole workspace, golden of cli and NIST not run. Run on i-066288a22ad88002b: the disk of i-039d74b59e1fcab2b was full (96 GB; t-batch291 21 GB, t-t0859 15 GB, t-t0854 9.5 GB).
+- 2026-12-29 02:48 runtime-engineer: points 5 to 11 are 631d65196 (on 222a804a8). user_rules 11, user_rule_files 16, unit_test 16, json 25, copybooks 12, lsp server 27 passed, 0 failed; before point 11 `COBALTITE_GOLDEN=full -p cobaltite-rules -p cobaltite-project` and the settings, project and guide tests: 456 passed, 1 failed (a wrong expectation of the new test, corrected). Its precheck is running on i-066288a22ad88002b; nothing else is started there.
+- 2026-12-29 02:52 runtime-engineer: precheck of 631d65196 against 222a804a8 ok (512 s): 31, 47, 27, 151 and 35 passed, 0 failed. State review for this commit, for batch 293; 222a804a8 stays passed for 291.
 
 ## Result
+
+- Rule files of users take vendor, [release], [since], [directive], [why]; `rules --why`; patches HF/WP/PU which are not listed. Design: design/user-rule-files.md, cases: design/cases/user-rule-files.tsv (26), guide: docs/using/rule-files.md.
+- Changes for old rule files: a value equal to that of the last release now stays at older ones; `syntax` with a version in a file gives the other rules the values of that release. `cobaltite rules` shows the values of the release asked for.
+- options_dump: 48 rows changed, all only in the value text of `rules.known` at older releases (compared with the text of 9089ead09 for P64, INTLEVEL, IBMCOMP, DIALECT).
+- Other than the design: a user's release is its built-in ancestor for the code, without level or words of its own; of a known directive a file says only which releases have it.
+- Not covered: the language server does not show the patch warning; --why not with --project; whole workspace, golden of cli and NIST not run.
+
+## Review 1 (RETURN, fed083380)
+
+Before the merge:
+1. main.rs:939, :943: `o.syntax.with_rules(&o.rules)` takes the words before `with_syntax` chooses the release; a project chooses first (`rules_of`). `[since."VC-2.3-U2-OURS".names.words] TRACE-ITEM = "reserved"` counts with `--project` and not with `--dialect`; words under `since."VC-3.0"` count with `--dialect MF:VC-2.3-U2`. Choose the release first; tests both ways.
+2. rules file.rs:175: `syntax` of a built-in file goes through `put`: `own_release` and the patch warning of an earlier file stay (`a.toml` syntax OURS or HF07, `b.toml` extends MF): grammar of the latest, rules of OURS. Reset both.
+3. layers.rs:129, :273: evidence is kept by rule, not by file and release: a value of the built-in file shows `-` or the user's "measured", and the warning on uncertain rules is lost. `origins_of_values` does not check evidence.
+4. directive_files.rs:276-289 `values`: `--why` ignores `says_state` ("ACOS": "this release has it" though refused) and prints `State::Untold` as "does not have it" (COMP-6"3" before VC-2.2-U2, UDI074); JSON `missing` the same. States of their own, tests, json.md in three languages.
+Same branch, second commit (may follow the merge):
+5. The warning for an unlisted patch is not in the JSON of check and run, nor in the language server: PM: put it into the JSON (AI loop) and json.md; COBCPY's too.
+6. main.rs:900-914: one unlisted `--dialect` given twice warns twice.
+7. mf.rs:1010: `[directive.FLAGCD] has = true` is refused with the built-in reason while `--why` says the release has it: refuse the file, or say the limit in the guide.
+8. file.rs:527-538: one rule spelled in two ways under two `since` loses the first without a message.
+9. Guide: a second file with `extends = ["MF"]` puts the built-in values over those of the file before.
+10. Tests missing: a file that is not UTF-8; a user's directive in a directive file; lint, graph, format, language server.
+
+## Review 2 (PASS)
+
+T0698 review 2 of 222a804a8 (points 1 to 4): **PASS** for batch 291
+
+I read the whole diff. I built the commit on i-066288a22ad88002b and ran about 60 probe commands of my own on it. The author's tests were not repeated; golden and NIST were not run.
+
+**Points of review 1**
+1. Met. main.rs:940-944 chooses the release before `with_rules`, the same order as a project. `words_of_a_release` tests both ways for the own release, its parent and VC-3.0. My probes also gave the right result for:
+   - `check`, `lint`, `layout` and `run`
+   - lower case names
+   - `syntax =` in the rule file with `--dialect` absent, `MF`, older or newer
+2. Met. file.rs:175 sends `syntax` of every file through `set_syntax`, which resets the release and the warning. Test: `a_later_syntax_replaces_the_release`.
+3. Met. The evidence is now on the step of its file. Test: `evidence_goes_with_the_value`. Two user files, in the forms "evidence only", "extends MF" and "since only", each show the evidence of the value that holds.
+4. Met for a user file over the built-in one, and for UDI073 and UDI074, in text and JSON. Test: `whether_a_release_has_a_directive`. One case with two user files is left (11 below).
+
+Docs (json.md and rule-files.md in en, zh, ja) and the case table (URF-27 to URF-30) are in the commit.
+
+**Before the merge:** nothing.
+
+**May follow, with points 5 to 10**
+
+11. layers.rs:245-252 (confirmed, missed before): `is_known` looks only at the built-in file, not at other user files. The comment at directive_files.rs:277 promises "another file under this one".
+    - Example: `a.toml` has `[directive.OUR-MODE] has = false, why = 'gone'`. `b.toml` has only the form `FAST` with `nothing = true`.
+    - `rules --rules a.toml,b.toml --dialect MF:VC-3.0 --why OUR-MODE` puts `b.toml: this release has it` first, also for `"FAST"`. `check` refuses `$SET OUR-MODE"FAST"` with a.toml's reason. The same happens where a.toml says `has = false` only for the value.
+    - Execution is right, and a.toml's line below shows the refusal. Only the first entry is wrong; by the code, `has: true` in the JSON is too (not run).
+    - Correction: `NotSaid` where any file below has the directive. It needs a test with two user files and a line in the case table.
+
+**Not checked:** the language server, the indexer (graph) and the desktop application were not run. By reading, the project path (`rules_uncached`, `syntax_uncached`) is not changed by this commit. Point 10 still covers their tests.
+
+My worktree and the folders on the machine are removed.
+Needs: none; please add 11 to the second commit of the branch.

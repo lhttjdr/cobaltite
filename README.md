@@ -46,11 +46,11 @@ All the docs are listed by chapter in [docs/README.md](docs/README.md): using Co
 - Calls between programs: whether the arguments of `CALL` fit the `USING` of the
   program, the `COMMAREA` of `EXEC CICS LINK` and `XCTL` its `DFHCOMMAREA`, and what
   it does with them.
-- Executes programs (`cobaltite run`), by the rules of IBM, GnuCOBOL or the COBOL 85
+- Executes programs (`cobaltite run`), by the rules of IBM, Micro Focus, GnuCOBOL or the COBOL 85
   standard (`--dialect ISO:1985`), with ASCII
   instead of EBCDIC characters: arithmetic, `STRING`, `UNSTRING`, `INSPECT`,
   `ACCEPT`, common intrinsic functions, tables of variable length, sequential,
-  indexed and relative files, `SORT`, reports, `CALL` between the given sources, and for IBM classes and methods written in COBOL. What is [missing](#in-progress) is
+  indexed and relative files, `SORT`, reports, `CALL` between the given sources, and for IBM and Micro Focus classes and methods written in COBOL. What is [missing](#in-progress) is
   reported, and then nothing is executed. The input can be
   [described in a file](docs/using/input/README.md): `ACCEPT`, files, parameters, the date, what
   programs return which are not there, and what `EXEC SQL` gives.
@@ -60,13 +60,13 @@ All the docs are listed by chapter in [docs/README.md](docs/README.md): using Co
   inputs (`cobaltite sql`), and tells it apart from what the program itself tells.
 - Translates programs to Java (`cobaltite java`) which is meant to be read and
   maintained: paragraphs become methods, groups classes, and comments are kept.
-  This is for calculations, conditions, loops, paragraphs, files, `SORT` and
-  `CALL`, by the rules of IBM or GnuCOBOL;
+  This is for calculations, conditions, loops, paragraphs, files, `SORT`, reports,
+  `CALL` and `EXEC SQL`, by the rules of IBM, Micro Focus, GnuCOBOL or the COBOL 85 standard;
   [what is supported](docs/dialects/compatibility/README.md#translating-to-java).
   Notes tell where the program can lose digits.
 - Compiles programs to native programs with LLVM (`cobaltite compile`), which do what
-  `cobaltite run` does. This has begun: calculations, conditions, loops, paragraphs, `CALL` and
-  sequential files, the rest is refused; [what is supported](docs/dialects/compatibility/README.md#compiling-programs)
+  `cobaltite run` does: calculations, conditions, loops, paragraphs, `CALL`, files, `SORT`, reports,
+  and `EXEC SQL` and `EXEC CICS` with a description of the input. What is not supported is refused; [what is supported](docs/dialects/compatibility/README.md#compiling-programs)
   and [how it works](docs/translation/native.md).
 - Runs the unit tests of the Micro Focus Unit Testing Framework with the interpreter (`cobaltite test`):
   test cases as entry points, set-up and teardown, the assertions, and the text and JUnit reports of
@@ -75,7 +75,11 @@ All the docs are listed by chapter in [docs/README.md](docs/README.md): using Co
   to CSV (`cobaltite export`), and finds callers, callees, a path between two programs, the
   programs which use a table, and who copies a copybook (`cobaltite find`), with the index of the
   desktop application; [the columns](docs/dialects/compatibility/README.md#exporting-a-project-and-finding-in-it).
-
+- Reports what is legal but doubtful (`cobaltite lint`, [rules](docs/using/lint.md)), and lays out sources without
+  changing what they say (`cobaltite format`, [formatter](docs/using/formatter.md)).
+- For tools and AI agents: the outcome of `check`, `lint`, `run`, `test` and `rules` as [JSON](docs/using/json.md), and the
+  control flow and data flow of a project as JSON lines for a graph database
+  (`cobaltite analyze`, [format](docs/ai/graph-export/README.md)).
 - Built-in copybooks for CICS, Db2, Pro\*COBOL, HiRDB, IBM MQ, OpenTP1,
   Dialog System of Micro Focus and Language Environment, for when the vendor's are not at hand. Those of a project
   always come first. The SQL precompiler has to be chosen: `sql` in a
@@ -106,10 +110,10 @@ All the docs are listed by chapter in [docs/README.md](docs/README.md): using Co
 
 Not finished, and may be missing from the version you have:
 
-- Executing programs: some of `EXEC CICS` and of DL/I, screens other than those of Micro Focus and GnuCOBOL, national items except for IBM, pointers for Micro Focus
+- Executing programs: some of `EXEC CICS` and of DL/I, screens other than those of Micro Focus and GnuCOBOL, the national items of GnuCOBOL and those with `USAGE NATIONAL` of Micro Focus,
   and some intrinsic functions are not supported yet. All of it is in
   [docs/dialects/compatibility/README.md](docs/dialects/compatibility/execution.md#executing-programs).
-- Translating to Java has less than that, such as no reports.
+- Translating to Java has less than that, such as no `EXEC CICS`.
 
 ### Compared with the Java version
 
@@ -208,9 +212,9 @@ Many more are in `crates/cobaltite-semantics/tests/understood`.
 | Oracle Pro\*COBOL | `EXEC SQL`; `VARYING` strings; copybooks `SQLCA`, `ORACA` | `sql = "oracle"` |
 | Hitachi HiRDB | `EXEC SQL`; the SQLCA which its preprocessor adds; copybooks `SQLDA`, `SQLCSNA` | `sql = "hirdb"` |
 | Micro Focus OpenESQL | `EXEC SQL` with the statements of OpenESQL; copybook `SQLCA` | `sql = "openesql"` |
-| IBM MQ | copybooks `CMQV`, `CMQMD`, `CMQOD`, `CMQGMO`, `CMQPMO` and others | none needed |
+| IBM MQ | copybooks `CMQV`, `CMQMD`, `CMQOD`, `CMQGMO`, `CMQPMO` and others; [calls to a real queue manager](docs/execution/communication.md#ibm-mq-the-mode-ibm-mq) | none for the copybooks; `[mq]` in the description of the input |
 | Language Environment, COBOL run-time | copybooks `CEEIGZCT`, `IGZIGZCT` | none needed |
-| OpenTP1 | copybooks of XATMI and TX, such as `TPSTATUS` and `TXINFDEF` | none needed |
+| OpenTP1 | copybooks of XATMI and TX, such as `TPSTATUS` and `TXINFDEF`; its [`CALL` interface](docs/using/input/README.md#opentp1) in `cobaltite run` | none for the copybooks; `[opentp1]` in the description of the input |
 | Micro Focus Dialog System | copybooks `DS-CNTRL.MF` and, for character mode, `DS-CNTRL.ANS`. Its screens are not executed. | none needed, or `dialog-system` |
 | Micro Focus Unit Testing Framework | copybook `mfunit.cpy`, for `cobaltite test` ([mfunit.md](docs/execution/mfunit.md)) | none needed |
 
@@ -227,11 +231,10 @@ Without one it is the latest:
 | --- | --- | --- |
 | ISO | `ISO:1985`, `ISO:2002`, `ISO:2014`, `ISO:2023` | a draft of 2014; lists of new features for 2023, which nothing was compared with |
 | IBM Enterprise COBOL | `IBM:4.2`, `5.1`, `5.2`, `6.1`, `6.2`, `6.3`, `6.4` | language references and migration guide. Each with what its updates (PTFs) added |
-| Micro Focus | `MF:LEVEL-1` to `MF:LEVEL-22` | these are the levels of the directive `MFLEVEL`: 12 is Net Express 4.0 to 5.1, 16 Visual COBOL R3, 19 Visual COBOL 3.0, 22 Visual COBOL 8.0. Reserved words from its manuals, and release notes. Levels 23 and 24 are missing |
+| Micro Focus | products, such as `MF:NE-5.1` (Net Express), `MF:SX-5.0` (Server Express) and `MF:VC-2.1` to `MF:VC-12.0` (Visual COBOL and Enterprise Developer), and `MF:LEVEL-1` to `MF:LEVEL-24`, the levels of the directive `MFLEVEL` ([names](docs/using/versions.md)) | reserved words from its manuals, and release notes |
 | Fujitsu NetCOBOL | `FUJITSU:10.2`, `10.4`, `11`, `11.1`, `12`, `13` | reserved words of V10.2 to V12.2 and release notes; what V13 added is not checked |
 
-The others have one set of syntax, put together from their manuals. Record layouts
-do not depend on the version. Which versions the manuals are for, what was
+The others have one set of syntax, put together from their manuals. Which versions the manuals are for, what was
 compared with a compiler, and what is supported of each feature is listed in
 [docs/dialects/compatibility/README.md](docs/dialects/compatibility/README.md). When each version came out is in
 [docs/dialects/dialect-history.md](docs/dialects/dialect-history.md).
@@ -256,6 +259,13 @@ cobaltite sql --input in.toml PROG.CBL         # SQL which is put together, by e
 cobaltite unknown -r src/                      # text the grammar does not know
 cobaltite dialects -r src/                     # syntax which not all dialects have
 cobaltite detect -r src/                       # for which compiler these were written
+cobaltite lint -r src/                         # what is legal but doubtful
+cobaltite format PROG.CBL                      # lay out, without changing what it says
+cobaltite run --input in.toml PROG.CBL         # execute a program
+cobaltite java -o out/ PROG.CBL                # translate to Java
+cobaltite compile PROG.CBL -o prog             # native program, with clang
+cobaltite analyze --project . -o graph/        # control flow and data flow as JSON lines
+cobaltite rules --dialect MF --why run.quote   # where the value of a rule is from
 cobaltite check --strict --dialect GC PROG.CBL # also what GnuCOBOL does not have
 cobaltite check --strict --dialect ISO:1985 PROG.CBL # ... or the standard of 1985
 cobaltite help                                 # all options
@@ -379,7 +389,7 @@ reserved words (known for all but ACUCOBOL-GT, RM/COBOL, Hitachi and the
 standard of 2023). This is not complete: syntax without a mark may be missing
 from some dialects too.
 
-The names of the dialects and their [versions](#versions) are in `crates/cobaltite-grammars/src/dialects.rs`.
+The names of the dialects are in `crates/cobaltite-grammars/src/dialects.rs`, and the [versions](#versions) of IBM, Micro Focus, Fujitsu and ISO in `crates/cobaltite-rules/releases`.
 
 ## Source encoding
 
@@ -400,7 +410,7 @@ Cobaltite that take the place of the middleware and the databases when there are
   Cobaltite's interpreter of that language, which takes the place of the database's engine and is checked
   against the real database.
 - Solid arrows are calls or uses; dashed ones lead to the external databases.
-- Grey dashed boxes are planned and not built yet: the debugger for IDEs (DAP), IMS TM, IBM MQ, OpenTP1 of Hitachi, the interpreters of SQL PL and T-SQL, and Db2 and other databases through ODBC.
+- Grey dashed boxes are planned and not built yet: the debugger for IDEs (DAP), IMS TM, the interpreters of SQL PL and T-SQL, and Db2. ODBC is there for OpenESQL only, in part and with the cargo feature `odbc` ([what runs](docs/using/input/openesql.md#a-database-through-odbc)).
 
 
 ## Crates
@@ -421,6 +431,10 @@ The programs are in [apps](apps), and the libraries they are made of in
 | `cobaltite-rules` | What compilers do differently, as [rule files](docs/execution/semantic-rules.md) |
 | `cobaltite-semantics` | Data items, record layouts, name resolution |
 | `cobaltite-project` | Projects: `cobaltite.toml`, and the index of their programs |
+| `cobaltite-lint` | The rules of `cobaltite lint` |
+| `cobaltite-graph` | The graph of control flow and data flow which `cobaltite analyze` writes |
+| `cobaltite-description` | The [description of the input](docs/using/input/README.md) of a program |
+| `cobaltite-plsql`, `cobaltite-plsql-base` | The interpreter of PL/SQL, and what it shares with the grammars and the database |
 | `cobaltite-ir`, `cobaltite-interp`, `cobaltite-runtime` | Executing programs: intermediate representation, interpreter, arithmetic and `MOVE` |
 | `cobaltite-java` | Translating programs to Java |
 | `cobaltite-llvm`, `cobaltite-native` | Compiling programs with LLVM, and the runtime of compiled programs |

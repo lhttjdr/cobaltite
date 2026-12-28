@@ -7,6 +7,8 @@
 //! A DAM file is a file of the host with its blocks one after another, a TAM table one with its records. What a
 //! transaction changes goes to them when it commits; its locks are released then. The rules of transactions
 //! and locks are in the guide (プログラム作成の手引 3000-3-D51-A0): PROG0143 to PROG0147 for DAM, PROG0151 to PROG0156 for TAM.
+//!
+//! These locks are those of one run. Separate runs have a file together only as long as all of them read it ([`Call::has_file`]).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::{Read as _, Seek, SeekFrom, Write};
@@ -19,6 +21,7 @@ use super::super::mq::Arguments;
 use super::super::{choice, integer, tables, text, unknown, yes_or_no, Read};
 use super::{field, long_at, refusal, set_long_at, set_status, Around, Does, OpenTp1, Session, State, REQUESTS};
 use cobaltite_rules::unspecified::{registry, Policy};
+use cobaltite_runtime::one_path::Apart;
 
 // -- the description ----------------------------------------------------------
 
@@ -355,6 +358,47 @@ impl Records {
         let high = by_key.keys().any(|k| is_high(k));
         Records { stored, by_key, high }
     }
+
+    /// The records of the file. `end` tells for a message what was not executed.
+    fn read(t: &TamTable, end: &str) -> Result<Records, String> {
+        let bytes = std::fs::read(&t.file).map_err(|e| format!("the TAM table {}: cannot read {}: {e}; {end}", t.name, t.file.display()))?;
+        let n = bytes.len() / t.record_length;
+        if bytes.len() % t.record_length != 0 || n > t.most {
+            return Err(format!("the TAM table {}: {} has {} bytes, which are not at most {} records of {} bytes; {end}", t.name, t.file.display(), bytes.len(), t.most, t.record_length));
+        }
+        let records = Records::of(t, bytes.chunks(t.record_length).map(<[u8]>::to_vec).collect());
+        if records.by_key.len() != n {
+            return Err(format!("the TAM table {}: {} has two records with the same key; {end}", t.name, t.file.display()));
+        }
+        Ok(records)
+    }
+
+    /// Whether these are still the records of the file.
+    fn are_in(&self, t: &TamTable) -> bool {
+        let is_same = |bytes: Vec<u8>| bytes.len() == self.stored.len() * t.record_length && bytes.chunks(t.record_length).eq(self.stored.iter().map(Vec::as_slice));
+        std::fs::read(&t.file).is_ok_and(is_same)
+    }
+}
+
+/// What a message of a file read at its first use says.
+const END: &str = "nothing of the call was executed";
+
+/// How many blocks the DAM file has. `end` as in [`Records::read`].
+fn blocks_of(f: &DamFile, end: &str) -> Result<u32, String> {
+    let size = std::fs::metadata(&f.file).map_err(|e| format!("the DAM file {}: cannot read {}: {e}; {end}", f.name, f.file.display()))?.len();
+    let n = size / f.block_length as u64;
+    if n == 0 || size % f.block_length as u64 != 0 || n > i32::MAX as u64 {
+        return Err(format!("the DAM file {}: {} has {size} bytes, which are not 1 or more blocks of {} bytes; {end}", f.name, f.file.display(), f.block_length));
+    }
+    Ok(n as u32)
+}
+
+/// What keeps other runs from a file which this run uses, until it ends.
+#[derive(Debug)]
+enum FromRuns {
+    Apart(Apart),
+    /// No lock can be had beside the file; whether that was told.
+    Unlocked(bool),
 }
 
 /// The user files of the run, which all of its processes share.
@@ -376,6 +420,10 @@ pub struct Files {
     changed_records: BTreeMap<(usize, Vec<u8>), (u64, Option<Vec<u8>>)>,
     /// Some key of them has, or had, a byte from X"80" on.
     changed_high: bool,
+    /// The files which the run uses, TAM tables with `true`.
+    from_runs: HashMap<(bool, usize), FromRuns>,
+    /// What the run has to be told, with the next call.
+    warnings: Vec<String>,
     /// The transactions which used a TAM table.
     tam_transactions: HashSet<u64>,
     /// The branches and the processes which used recoverable DAM files (`false`) or TAM tables (`true`).
@@ -401,8 +449,18 @@ fn read_blocks(path: &Path, length: usize, blocks: &[u32]) -> Result<Vec<u8>, St
 enum Change {
     /// Parts of the file: where, what comes there, and what is there now, less or nothing at the end of the file.
     Parts { path: PathBuf, file: std::fs::File, size: u64, parts: Vec<(u64, Vec<u8>, Vec<u8>)> },
-    /// All of it: `new` is the file which takes its place, `old` what it has now.
-    Whole { path: PathBuf, new: PathBuf, old: Vec<u8>, is_done: bool },
+    /// All of it: `new` is the file which takes its place, and `old` a copy of the one which is there now. So nothing has to be written to take
+    /// the change back, which a full disk would not let.
+    Whole { path: PathBuf, new: PathBuf, old: PathBuf, step: Step },
+}
+
+/// Where a [`Change::Whole`] is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Step {
+    Prepared,
+    Applied,
+    /// The old file could not be put back: it stays as the copy.
+    Kept,
 }
 
 impl Change {
@@ -426,8 +484,11 @@ impl Change {
         std::fs::OpenOptions::new().write(true).open(path)?;
         // Of a link the file it leads to is replaced.
         let path = std::fs::canonicalize(path)?;
-        let change = Change::Whole { new: beside(&path), old: std::fs::read(&path)?, path, is_done: false };
-        change.write_beside(content)?;
+        let change = Change::Whole { new: beside(&path, "new"), old: copy_beside(&path)?, path, step: Step::Prepared };
+        if let Change::Whole { path, new, .. } = &change {
+            std::fs::write(new, content)?;
+            std::fs::set_permissions(new, std::fs::metadata(path)?.permissions())?;
+        }
         Ok(change)
     }
 
@@ -435,13 +496,6 @@ impl Change {
         match self {
             Change::Parts { path, .. } | Change::Whole { path, .. } => path,
         }
-    }
-
-    /// Writes the file which takes the place of the old one, with its permissions.
-    fn write_beside(&self, content: &[u8]) -> std::io::Result<()> {
-        let Change::Whole { path, new, .. } = self else { return Ok(()) };
-        std::fs::write(new, content)?;
-        std::fs::set_permissions(new, std::fs::metadata(path)?.permissions())
     }
 
     fn apply(&mut self) -> std::io::Result<()> {
@@ -452,9 +506,9 @@ impl Change {
                     file.write_all(bytes)?;
                 }
             }
-            Change::Whole { path, new, is_done, .. } => {
+            Change::Whole { path, new, step, .. } => {
                 cobaltite_runtime::run_lock::replace(new, path)?;
-                *is_done = true;
+                *step = Step::Applied;
             }
         }
         Ok(())
@@ -471,31 +525,61 @@ impl Change {
                 if file.metadata()?.len() > *size {
                     file.set_len(*size)?;
                 }
-                return Ok(());
             }
-            Change::Whole { is_done: false, .. } => return Ok(()),
+            Change::Whole { path, old, step, .. } if *step == Step::Applied => {
+                *step = Step::Kept;
+                cobaltite_runtime::run_lock::replace(old, path)?;
+                *step = Step::Prepared;
+            }
             Change::Whole { .. } => {}
         }
-        if let Change::Whole { old, .. } = &*self {
-            self.write_beside(old)?;
+        Ok(())
+    }
+
+    /// What a message tells of what the file had before, after `undo` failed.
+    fn before(&self) -> String {
+        match self {
+            Change::Whole { old, .. } => format!("what it had before the transaction is in {}", old.display()),
+            Change::Parts { .. } => "there is no copy of what it had before the transaction".into(),
         }
-        self.apply()
     }
 }
 
 impl Drop for Change {
-    /// The file beside is gone if it took the place of the old one.
+    /// The files beside are gone, but the old one if it could not be put back.
     fn drop(&mut self) {
-        if let Change::Whole { new, .. } = self {
+        if let Change::Whole { new, old, step, .. } = self {
             let _ = std::fs::remove_file(new);
+            if *step != Step::Kept {
+                let _ = std::fs::remove_file(old);
+            }
         }
     }
 }
 
+/// Makes a copy of the file at `path` beside it, which has its name only once it is whole. It is no hard link: after a kill that would change with
+/// the file. A copy which is there stays as it is, as it can have what an earlier run could not put back.
+fn copy_beside(path: &Path) -> std::io::Result<PathBuf> {
+    let mut n = 1;
+    let old = loop {
+        let old = beside(path, &if n == 1 { "old".into() } else { format!("old{n}") });
+        if std::fs::symlink_metadata(&old).is_err() {
+            break old;
+        }
+        n += 1;
+    };
+    let part = beside(path, "new");
+    if let Err(e) = std::fs::copy(path, &part).and_then(|_| std::fs::rename(&part, &old)) {
+        let _ = std::fs::remove_file(&part);
+        return Err(e);
+    }
+    Ok(old)
+}
+
 /// The name of the file which is written before it takes the place of `path`, as at the CLOSE of an indexed file.
-fn beside(path: &Path) -> PathBuf {
+fn beside(path: &Path, end: &str) -> PathBuf {
     let mut name = path.file_name().unwrap_or_default().to_os_string();
-    name.push(format!(".{}.new", std::process::id()));
+    name.push(format!(".{}.{end}", std::process::id()));
     path.with_file_name(name)
 }
 
@@ -510,17 +594,21 @@ const NOTHING_WRITTEN: &str = "; the transaction was not committed, and no file 
 fn apply_all(mut changes: Vec<Change>) -> Result<(), String> {
     for k in 0..changes.len() {
         let Err(e) = changes[k].apply() else { continue };
-        let mut text = not_written(changes[k].path(), &e);
-        let mut kept = false;
-        for c in changes[..=k].iter_mut().rev() {
-            if let Err(e) = c.undo() {
-                kept = true;
-                text += &format!("; what the transaction changed in {} could not be taken back: {e}", c.path().display());
-            }
-        }
-        return Err(if kept { text } else { text + NOTHING_WRITTEN });
+        let text = not_written(changes[k].path(), &e);
+        return Err(take_back(&mut changes[..=k], text));
     }
     Ok(())
+}
+
+/// Gives the files back what they had, the last one first. `text` tells why, and gets what became of them.
+fn take_back(changes: &mut [Change], mut text: String) -> String {
+    let mut is_whole = true;
+    for c in changes.iter_mut().rev() {
+        let Err(e) = c.undo() else { continue };
+        is_whole = false;
+        text += &format!("; what the transaction changed in {} could not be taken back: {e}; {}", c.path().display(), c.before());
+    }
+    if is_whole { text + NOTHING_WRITTEN } else { text }
 }
 
 /// Writes parts of a file, each at its place.
@@ -545,24 +633,17 @@ impl Files {
                 return Err(format!("{what} and {other} have the same file {}; nothing was executed", path.display()));
             }
         }
+        const END: &str = "nothing was executed";
         for f in o.files.dam() {
-            let size = std::fs::metadata(&f.file).map_err(|e| format!("the DAM file {}: cannot read {}: {e}; nothing was executed", f.name, f.file.display()))?.len();
-            let n = size / f.block_length as u64;
-            if n == 0 || size % f.block_length as u64 != 0 || n > i32::MAX as u64 {
-                return Err(format!("the DAM file {}: {} has {size} bytes, which are not 1 or more blocks of {} bytes; nothing was executed", f.name, f.file.display(), f.block_length));
-            }
-            files.blocks.push(n as u32);
+            files.blocks.push(blocks_of(f, END)?);
         }
         for t in o.files.tam() {
-            let bytes = std::fs::read(&t.file).map_err(|e| format!("the TAM table {}: cannot read {}: {e}; nothing was executed", t.name, t.file.display()))?;
-            let n = bytes.len() / t.record_length;
-            if bytes.len() % t.record_length != 0 || n > t.most {
-                return Err(format!("the TAM table {}: {} has {} bytes, which are not at most {} records of {} bytes; nothing was executed", t.name, t.file.display(), bytes.len(), t.most, t.record_length));
-            }
-            let records = Records::of(t, bytes.chunks(t.record_length).map(<[u8]>::to_vec).collect());
-            if records.by_key.len() != n {
-                return Err(format!("the TAM table {}: {} has two records with the same key; nothing was executed", t.name, t.file.display()));
-            }
+            // Another run which writes the table now can have a part of it there. Then nothing is known of it before this run has it for
+            // itself, which reads it again.
+            let records = Records::read(t, END).or_else(|e| match Apart::take(&t.file, false) {
+                Ok(None) => Ok(Records::default()),
+                _ => Records::read(t, END).map_err(|_| e),
+            })?;
             files.tables.push(records);
         }
         Ok(files)
@@ -783,6 +864,62 @@ impl Call<'_> {
         ))
     }
 
+    /// Before the first use of a file, and before the first one which locks it for updates: keeps other runs from it until this run ends. As long
+    /// as all of them only read, they have it together. No page tells of two systems with one file, so this is no status code.
+    ///
+    /// What another run wrote before that is read now. Where the lock cannot be made, as in a folder which is read-only, the run goes on, and an update
+    /// is told, as at the OPEN of a file of COBOL.
+    fn has_file(&self, tam: bool, file: usize, updates: bool, files: &mut Files) -> Ends<()> {
+        let (path, name) = match tam {
+            true => (&self.services.tam()[file].file, format!("the TAM table {}", self.services.tam()[file].name)),
+            false => (&self.services.dam()[file].file, format!("the DAM file {}", self.services.dam()[file].name)),
+        };
+        let elsewhere = || {
+            refused(format!(
+                "not supported: {} uses {name} ({}), which another run has: separate runs can have it together only as long as all of them read it, and each one has it until it ends; nothing of the call was executed",
+                self.what,
+                path.display()
+            ))
+        };
+        // No program reaches this: the lock was had for reading, and to change it needs nothing new of the system.
+        let no_lock = |e: std::io::Error| Stop::Refused(format!("internal error: the lock on {name} ({}) cannot be changed: {e}", path.display()));
+        let warning = |e: Option<std::io::Error>| {
+            let why = e.map(|e| format!(": {e}")).unwrap_or_default();
+            format!("warning: other runs are not kept from {name} ({}), so what one of them writes can be lost: no lock can be had beside it{why}", path.display())
+        };
+        // Where the system had to give back a lock to change it, another run can have come between.
+        if matches!(files.from_runs.get(&(tam, file)), Some(FromRuns::Apart(a)) if !a.is_held()) {
+            files.from_runs.remove(&(tam, file));
+        }
+        match files.from_runs.get_mut(&(tam, file)) {
+            Some(FromRuns::Apart(a)) => return if !updates || a.for_updates().map_err(no_lock)? { Ok(()) } else { elsewhere() },
+            Some(FromRuns::Unlocked(is_told)) => {
+                if updates && !std::mem::replace(is_told, true) {
+                    files.warnings.push(warning(None));
+                }
+                return Ok(());
+            }
+            None => {}
+        }
+        let had = match Apart::take(path, updates) {
+            Ok(Some(apart)) => FromRuns::Apart(apart),
+            Ok(None) => return elsewhere(),
+            Err(e) => {
+                if updates {
+                    files.warnings.push(warning(Some(e)));
+                }
+                FromRuns::Unlocked(updates)
+            }
+        };
+        if !tam {
+            files.blocks[file] = blocks_of(&self.services.dam()[file], END)?;
+        } else if !files.tables[file].are_in(&self.services.tam()[file]) {
+            files.tables[file] = Records::read(&self.services.tam()[file], END)?;
+        }
+        files.from_runs.insert((tam, file), had);
+        Ok(())
+    }
+
     /// Refuses an access after the rollback of the branch: whether it finds what the branch changed, and its locks, no page tells.
     fn not_rolled_back(&self, session: &Session) -> Ends<()> {
         if session.in_transaction && session.branch_rolled_back {
@@ -849,6 +986,9 @@ pub(super) fn execute(name: &str, code: &str, args: &mut dyn Arguments, session:
     let call = Call { what, services, policy, atomic_update: around.atomic_update, has_sql: around.has_sql };
     let files = &mut *around.files;
     let done = if is_dam { call.dam(code, args, session, files) } else { call.tam(code, args, session, files) };
+    for line in files.warnings.drain(..) {
+        writeln!(around.log, "{line}").map_err(|e| e.to_string())?;
+    }
     match done {
         Ok(()) => put(args, "00000"),
         Err(Stop::Status(s)) => put(args, s),
@@ -959,6 +1099,9 @@ impl Call<'_> {
                 return if waits && !recoverable { self.waits() } else { status("01602") };
             }
         }
+        if owner.is_some() && whole {
+            self.has_file(false, file, true, files)?;
+        }
         field(args, self.policy, 0, 32..36)?;
         let descriptor = files.last_descriptor + 1;
         set_long_at(args, 0, 32, descriptor)?;
@@ -1003,30 +1146,44 @@ impl Call<'_> {
     }
 
     /// The blocks which a call names: D pairs of the first and the last block, I and J, from byte 12 of id2.
-    fn dam_blocks(&self, args: &dyn Arguments, session: &Session, files: &Files) -> Ends<Blocks> {
+    fn dam_blocks(&self, args: &dyn Arguments, session: &Session, files: &mut Files) -> Ends<Blocks> {
         let opened = files.opened[self.opened(args, session, files)?].clone();
         let file = &self.services.dam()[opened.file];
         let (d, e) = (long_at(args, self.policy, 0, 24)?, long_at(args, self.policy, 0, 28)?);
         if d < 1 {
             return status("01609");
         }
-        let count = files.blocks[opened.file];
-        let mut blocks = Vec::new();
+        let mut parts = Vec::new();
         for k in 0..d as usize {
             let (i, j) = (long_at(args, self.policy, 1, 12 + 8 * k)?, long_at(args, self.policy, 1, 16 + 8 * k)?);
             // J = 0 is for the block I only.
             let last = if j == 0 { i } else { j };
-            if i < 0 || last < i || last as u32 >= count {
+            if i < 0 || last < i {
                 return status("01606");
             }
-            blocks.extend(i as u32..=last as u32);
+            parts.push(i as u32..=last as u32);
         }
+        // How many blocks the file has is known only once no other run can change it.
+        self.has_file(false, opened.file, false, files)?;
+        if parts.iter().any(|p| *p.end() >= files.blocks[opened.file]) {
+            return status("01606");
+        }
+        let blocks: Vec<u32> = parts.into_iter().flatten().collect();
         let owner = if file.recoverable { self.branch(session) } else { Some(Owner::Process(session.process)) };
         if file.recoverable {
             self.not_rolled_back(session)?;
         }
         let length = blocks.len() * file.block_length;
         Ok(Blocks { opened, owner, blocks, length, given: e.into() })
+    }
+
+    /// [`Call::has_file`] for updates of the blocks. Where the system had to give back the lock to change it, another run can have left a shorter file.
+    fn has_blocks(&self, b: &Blocks, files: &mut Files) -> Ends<()> {
+        self.has_file(false, b.opened.file, true, files)?;
+        if b.blocks.iter().any(|&k| k >= files.blocks[b.opened.file]) {
+            return status("01606");
+        }
+        Ok(())
     }
 
     /// Whether the call waits for a lock: `item` of the call, or data name G of OPEN for a space.
@@ -1112,6 +1269,9 @@ impl Call<'_> {
             return self.decide("UTP015", &format!("with {} blocks to read for reference in one call, where dam_update_block is {}: DEFI0104 counts the blocks of one call of any kind, PCBL0043 has 01648 only for reading for update; the value is dam-update-block in [opentp1]", b.blocks.len(), self.most_blocks()));
         } else if let Some(k) = b.blocks.iter().find(|&&k| files.changed_blocks.get(&(b.opened.file, k)).is_some_and(|(o, _)| Some(*o) != b.owner)) {
             return self.decide("UTP017", &format!("without a lock of the block {k}, which another branch of a transaction has changed and not committed: what is read depends on the state of that (PCBL0043)"));
+        }
+        if for_update {
+            self.has_blocks(&b, files)?;
         }
         let mut data = read_blocks(&file.file, file.block_length, &b.blocks)?;
         for (part, &k) in data.chunks_mut(file.block_length).zip(&b.blocks) {
@@ -1238,9 +1398,12 @@ impl Call<'_> {
     /// Writes blocks: at once, or where the file is recoverable with the commit.
     fn dam_store(&self, b: &Blocks, owner: Owner, data: &[u8], files: &mut Files) -> Ends<()> {
         let file = &self.services.dam()[b.opened.file];
-        let parts = data.chunks(file.block_length).zip(&b.blocks);
         if file.recoverable {
             self.can_be_committed()?;
+        }
+        self.has_blocks(b, files)?;
+        let parts = data.chunks(file.block_length).zip(&b.blocks);
+        if file.recoverable {
             for (part, &k) in parts {
                 files.changed_blocks.insert((b.opened.file, k), (owner, part.to_vec()));
             }
@@ -1270,8 +1433,10 @@ impl Call<'_> {
         let Some(name) = &file.physical_name else {
             return refused(format!("{} needs the physical file name of the logical file {}, which the description of the input does not tell: physical-name; nothing of the call was executed", self.what, file.name));
         };
+        // It takes no lock, as it uses no data: before the first use of the file another run can have changed its length.
+        let count = if files.from_runs.contains_key(&(false, i)) { files.blocks[i] } else { blocks_of(file, END)? };
         set_long_at(args, 0, 28, file.block_length as i32)?;
-        set_long_at(args, 0, 32, files.blocks[i] as i32)?;
+        set_long_at(args, 0, 32, count as i32)?;
         let attribute = match file {
             DamFile { deferred: true, .. } => b'D',
             DamFile { cacheless: true, .. } => b'C',
@@ -1457,6 +1622,7 @@ impl Call<'_> {
         if matches!(asks, Asks::Store { .. }) && !t.without_key && t.key(&area) != key {
             return status("01706");
         }
+        self.has_file(true, table, asks.updates(), files)?;
         let transaction = session.transaction;
         let owner = Owner::Transaction(transaction);
         let locks_table = t.locks_table();
@@ -1634,15 +1800,40 @@ mod tests {
         let count = || std::fs::read_dir(&folder).unwrap().count();
         let changes = prepare();
         assert_eq!(all(), ["aabbcc", "old", "last"]);
-        std::fs::remove_file(beside(&std::fs::canonicalize(at("last")).unwrap())).unwrap();
+        std::fs::remove_file(beside(&std::fs::canonicalize(at("last")).unwrap(), "new")).unwrap();
         let text = apply_all(changes).unwrap_err();
         assert!(text.starts_with("cannot write ") && text.ends_with(NOTHING_WRITTEN), "{text}");
         assert_eq!((all(), count()), (["aabbcc", "old", "last"].map(String::from), 3));
         apply_all(prepare()).unwrap();
         assert_eq!((all(), count()), (["aaXXccYY", "renewed", ""].map(String::from), 3));
+        // The copy is no other name of the file: after a kill at this point an update in place leaves it as it is.
+        let prepared = prepare();
+        write("renamed", "NEW");
+        assert_eq!(std::fs::read_to_string(beside(&std::fs::canonicalize(at("renamed")).unwrap(), "old")).unwrap(), "old");
+        write("renamed", "old");
         // Prepared and not applied.
-        drop(prepare());
+        drop(prepared);
         assert_eq!((all(), count()), (["aabbcc", "old", "last"].map(String::from), 3));
+        // The old table cannot be put back, here as a folder has its name meanwhile: it stays beside it, and the message names it. Nor does a
+        // second failure overwrite it.
+        for name in ["old", "old2"] {
+            let mut changes = prepare();
+            changes[..2].iter_mut().for_each(|c| c.apply().unwrap());
+            std::fs::remove_file(at("renamed")).unwrap();
+            std::fs::create_dir_all(at("renamed").join("in")).unwrap();
+            let text = take_back(&mut changes, "it failed".into());
+            drop(changes);
+            let old = beside(&std::fs::canonicalize(&folder).unwrap().join("renamed"), name);
+            assert!(text.starts_with("it failed; what the transaction changed in ") && text.ends_with(&format!("; what it had before the transaction is in {}", old.display())), "{text}");
+            assert_eq!((read("blocks"), std::fs::read_to_string(old).unwrap(), read("last")), ("aabbcc".into(), "old".into(), "last".into()));
+            std::fs::remove_dir_all(at("renamed")).unwrap();
+        }
+        assert_eq!(count(), 4);
+        // Blocks which cannot be put back, here as the file is open for reading only, have no copy.
+        let file = std::fs::File::open(at("blocks")).unwrap();
+        let mut changes = [Change::Parts { path: at("blocks"), file, size: 6, parts: vec![(0, b"XX".to_vec(), b"aa".to_vec())] }];
+        let text = take_back(&mut changes, "it failed".into());
+        assert!(text.contains("blocks could not be taken back: ") && text.ends_with("; there is no copy of what it had before the transaction"), "{text}");
         std::fs::remove_dir_all(&folder).unwrap();
     }
 }

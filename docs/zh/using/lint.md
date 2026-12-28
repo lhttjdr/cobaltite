@@ -49,7 +49,7 @@
 |---|---|---|---|---|---|
 | `FLW001` | `lint.flow.never-executed` | warning | check | 没有路径能到达的段落、节或语句（只有 `EXIT` 的段落除外） | `check` 的控制流分析 |
 | `DAT001` | `lint.data.never-used` | warning | check | 赋给数据项后从未使用的值 | `check` 的数据流 |
-| `DAT002` | `lint.data.used-before-set` | warning | check | 在任何语句赋值之前使用、且没有 `VALUE` 的数据项 | `check` 的数据流 |
+| `DAT002` | `lint.data.used-before-set` | warning | check | 在任何语句赋值之前使用、且没有 `VALUE` 的数据项。同一条 CALL 在多个位置传递该项、且被调用程序给其中任何一个赋值时不报告：不考察被调用程序内的先后顺序 | `check` 的数据流 |
 | `DAT003` | `lint.data.never-set` | warning | check | 被使用但从未被赋值的数据项 | `check` 的数据流 |
 | `DAT004` | `lint.data.impossible-value` | warning | check | 条件名的值是其数据项不可能取到的 | `check` |
 | `DAT005` | `lint.data.never-equal` | warning | check | 与数据项永远不可能相等的字面量做相等比较 | `check` |

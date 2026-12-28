@@ -2,6 +2,7 @@
 //! parse statistics. See `cobaltite help`.
 
 mod analyze;
+mod analyze_output;
 mod unit_file;
 mod compile;
 mod coverage;
@@ -21,6 +22,7 @@ mod rules;
 mod run;
 mod schema;
 mod sql;
+mod targets;
 mod terminal;
 mod unit_test;
 mod with_data;
@@ -195,6 +197,8 @@ Commands:
                                    source in units, all in graph.ndjson,
                                    schema.sql and manifest.json. With --base
                                    <manifest> only what differs from that base.
+                                   The folder is absent, empty or an earlier
+                                   output of analyze; any other is refused.
                                    See docs/ai/graph-export/README.md.
   analyze --base <manifest> -o <folder> [--whole-callers] [--apply-sql]
                                    Write an upper layer: changes.json,
@@ -1406,6 +1410,13 @@ fn cmd_parse(o: &Options) -> ExitCode {
     if many && o.output.is_none() {
         eprintln!("Use -o <folder> when parsing more than one file.");
         return ExitCode::from(2);
+    }
+
+    if let Some(target) = &o.output {
+        if let Err(e) = files.iter().try_for_each(|f| targets::not_a_source(&xml_target(f, target, into_folder), &files)) {
+            eprintln!("{e}");
+            return ExitCode::from(2);
+        }
     }
 
     let mut failed = 0;

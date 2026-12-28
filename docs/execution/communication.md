@@ -180,7 +180,7 @@ Lines are ended before or after the text as `ADVANCING` says, and by one line be
 <a id="ibm-mq-against-a-real-queue-manager"></a>
 ## IBM MQ against a real queue manager
 
-Cobaltite's own MQI, when it is written, is checked against a real IBM MQ queue manager, as the PL/SQL interpreter is checked against Oracle Database Free. The mode `"ibm-mq"` passes the calls to the queue manager, and tests run the same programs both ways and compare. The queue manager is IBM MQ Advanced for Developers in a container on the build machine on EC2. The setup is built and tested since 2026-12-22 ([what is built](#ibm-mq-what-is-built)), and the mode `"ibm-mq"` since 2026-12-23 ([the mode](#ibm-mq-the-mode-ibm-mq)); Cobaltite's own MQI is not built yet.
+The mode `"ibm-mq"` passes the calls to a real IBM MQ queue manager ([the mode](#ibm-mq-the-mode-ibm-mq)). The tests use IBM MQ Advanced for Developers in a container on a build machine ([what is built](#ibm-mq-what-is-built)). An MQI of Cobaltite's own, which would be checked against that queue manager, is not built yet.
 
 - A modern broker (RabbitMQ, Kafka, Artemis) may later be a transport, never the source of what MQ does.
 - The IBM MQ manuals stay the specification. A difference from the queue manager is a defect of Cobaltite, not a rule taken from it.

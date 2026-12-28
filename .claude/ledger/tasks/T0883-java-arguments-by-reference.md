@@ -1,18 +1,20 @@
 ---
 id: T0883
 title: Java - arguments are copied in and out instead of sharing storage
-state: planned
+short: Java 参数共用内存
+state: running
+worktree: ../koopa-rs-t0883-java-call-back
+branch: t0883-java-call-back
 priority: high
 owner: java-engineer
-worktree: 
-branch: 
 depends: [T0882]
-claims: []
+claims: [cobaltite-java: calls.rs and the storage of arguments, methods with RETURNING; interp tests/sql/cases.rs model_with]
 size: L
 estimate_h: 4
-actual_min: 0
-progress: 0
-updated: 2026-12-29
+actual_min: 24
+progress: 60
+updated: 2026-12-29 03:07
+started: 2026-12-29 02:33
 ---
 
 ## Brief
@@ -27,6 +29,41 @@ Defects 3, 4, 5 and 7 of T0869 (`tasks/T0869-audit-calls.md`, "## Defects": prog
 
 design/cases/calls.tsv; new rows there.
 
+## Time
+
+- 2026-12-29 02:33 → 02:43 java-engineer (10 min; interrupted by the return of T0882)
+- 2026-12-29 02:53 → 03:07 java-engineer (14 min; code written, not built)
+
 ## Log
 
+- 2026-12-29 02:33 java-engineer: started; build folder of T0882 on the pool machine reused under the new name.
+- 2026-12-29 02:37 java-engineer: PM: no build until a machine is named (that of T0882 ends at 02:48); rows and code are written without building, nothing committed before it is tested.
+- 2026-12-29 02:41 java-engineer: tried with the binary of the main checkout (no build), run against Java. Also wrong in Java, same cause: WORKING-STORAGE of a recursive program passed on (also mutual recursion, USING W W there), INVOKE USING X X, INVOKE with an EXTERNAL item or data of the object, GIVING of a group's item, T(I) with I EXTERNAL or GLOBAL, an index-name, T(I + 1), T(U(I)), GIVING T(I) with I GLOBAL, SAME RECORD AREA, RETURN-CODE passed to a contained program which uses it.
+- 2026-12-29 02:41 java-engineer: found beside it, high: a parameter which the called program sets only by EXEC SQL (SELECT INTO :A) is not brought back in Java, as `changed_by` of calls.rs leaves out Operation::Sql. Corrected here.
+- 2026-12-29 02:43 java-engineer: stopped for the return of T0882; no code written yet, worktree clean. Design:
+  - sharing.rs: storage known by record or EXTERNAL name across all programs (now only within one source unit); each parameter has the set of storage it can be, over all CALL and INVOKE to a fixpoint; what a program reaches includes INVOKE; a match shares as today; records of SAME RECORD AREA have one root; the order of the calls is repeated until nothing is added (mutual recursion).
+  - calls.rs `call_one`: `take_back` of the arguments before GIVING and `returnCode` (defects 5, 7); subscripts of an argument or GIVING which the call can change are kept before it with `held_place` (defect 4); refusal where a contained program uses RETURN-CODE and gets it as argument; EXEC SQL in `changed_places` (only there, not in areas.rs).
+  - Probes: scratchpad T0883/{gen.py,both.sh,p,q,s}.
+- 2026-12-29 03:07 java-engineer: all code, tests, rows and docs written in the worktree, uncommitted; neither compiled nor tested, no machine named. Progress by steps: written; left: check, tests, five commits, precheck.
+  - EXEC SQL: `Sql::each_changed` (cobaltite-runtime sql.rs), used by `changed_places` (calls.rs) and `is_set_in_loop` (statements.rs). Seen with the old binary: SELECT INTO, FETCH INTO and a parameter given twice did not come back.
+  - sharing.rs: storage by record or EXTERNAL name (`Storage`), `held` of each parameter, reach through INVOKE, SAME RECORD AREA one root, repeated until nothing is added.
+  - calls.rs `call_one`: arguments come back before GIVING and RETURN-CODE; `can_move` and `held_place` for subscripts; refusals `cannot_share` and `tells_return_code`.
+  - Endless loops: `go_on` and `constant` in statements.rs. Unused RETURNING item: objects.rs. `model_with` keeps the trees.
+  - Rows calls-401 to 437; 401 to 429 with the output of `run` of the main checkout's binary of 00:53. That compiled programs give the same is assumed, not seen.
+  - To look at once it builds: EXTERNAL E(1:4) moved to a parameter which is E at another place (scratchpad T0883/p/extmove.cbl): run stops there with "not supported"; Java must not go on in silence.
+
 ## Result
+
+Refused now, translated before (Java): a CALL which gives one object reference twice, or beside a name the program has for it, if one of them is changed; for INVOKE the run stops there. RETURN-CODE given to a contained program, if that names it and one of the two is changed. Such programs could show a wrong value before.
+
+GIVING T(I) where the callee changes I (calls-161): `1 7 3` for Micro Focus and IBM, `1 2 7` for GnuCOBOL. The code is that of T0884 (`found` in `call_one`, before the arguments are given); this branch alone still gives `1 2 7`, so **T0884 is merged before or together with it**. Tried as a file merge, not built: one conflict in calls.rs, the line `if let (Some(Returning::Item(a)), Some(p)) = (returning, &to.returning)`, where `returning` of T0884 is to be kept and the `take_back` loop above it, which moved up, is to go; the arguments coming back earlier do not touch the held place. Then calls-161 becomes `ok`, and java.md says it.
+
+## Added by the PM
+
+From T0882 ("Notes for others" in its file: places in calls.rs for defects 4, 5, 7). Two small ones with it: a method that never uses its RETURNING item gives Java that does not compile (`return this.;`); the test helper `model_with` (crates/cobaltite-interp/tests/sql/cases.rs) drops the tree, so WHENEVER has no effect in the second of two programs in one source.
+
+- From the review of T0882, point 5: `perform until 1 = 2 ... end-perform display "no"` gives Java that javac refuses (unreachable statement), also without a CALL.
+
+## From the audit T0897
+
+PST150, PST160 and PST161 (branch t0897-audit-procobol) are the same defect: a parameter which only SQL changes does not come back to the caller in Java. Not tried there: FETCH, blocks, CALL ... INTO, GET DESCRIPTOR, CICS INTO.

@@ -31,6 +31,7 @@ mod oracle;
 #[cfg(feature = "oracle")]
 pub use oracle::Oracle;
 mod interpreted;
+mod sizes;
 mod to_database;
 pub mod odbc;
 mod to_odbc;

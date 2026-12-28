@@ -1005,6 +1005,8 @@ impl Translator<'_> {
                 Test::simple(format!("CobolSwitches.on[{number}]"), negated == *on)
             }
             Condition::Debugging => return self.no("USE FOR DEBUGGING"),
+            // Only of EXIT PROGRAM, which `give_back` writes.
+            Condition::Called => return self.no("this condition"),
             Condition::Addresses(a, relation, b) => {
                 let code = self.addresses_test(a, *relation, b)?;
                 Test::simple(code, negated)

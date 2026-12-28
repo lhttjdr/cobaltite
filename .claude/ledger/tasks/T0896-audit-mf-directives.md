@@ -1,6 +1,7 @@
 ---
 id: T0896
 title: Audit of finished work - Micro Focus directives
+short: 补查：MF 指令
 state: planned
 priority: high
 owner: runtime-engineer

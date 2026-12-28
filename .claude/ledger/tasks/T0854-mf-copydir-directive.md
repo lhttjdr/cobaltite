@@ -1,6 +1,7 @@
 ---
 id: T0854
 title: Micro Focus - COPYDIR (new in 11.0)
+short: COPYDIR
 state: running
 worktree: ../koopa-rs-t0854-copydir-level78
 branch: t0854-copydir-level78
@@ -8,9 +9,10 @@ priority: high
 owner: grammar-engineer
 size: S
 estimate_h: 0.5
-actual_min: 0
-progress: 0
+actual_min: 50
+progress: 100
 depends: [T0690, T0850, T0853]
+commits: [206f2a48a]
 ---
 
 ## Brief
@@ -35,7 +37,7 @@ Pages: nge = nge1742953117033 (COPYDIR, 11.0 and 12.0), mtq = mtq1742953117195 (
 | 10 | `$X` in it | refused: no page tells | nge silent; mtq forbids it for COPYPATH |
 | 11 | `$SET COPYDIR` before COPY; between two COPY; after | for the COPY after it | nge "$SET: Any" |
 | 12 | command line, `cobol.dir`, project | same | - |
-| 13 | `COPY X OF LIB`, X under D and under D/LIB | D as it is, like L; where D/LIB has another file, refused | cso, table 6-1 of cycomp; searched |
+| 13 | `COPY X OF LIB`, X under D and under D/LIB | refused where D has X or LIB/X: no page tells whether LIB is a folder under D | searched |
 | 14 | `COPY "sub/x.cpy"` | D not searched | cso |
 | 15 | COPYSEARCH"RM", "RM-EXPANDED" | RM: current folder; a book only in D refused; RM-EXPANDED: as L, place refused where files differ | GUID-FBE3DF53 |
 | 16 | `EXEC SQL INCLUDE` of OpenESQL; of Pro*COBOL | as COPY; D not searched | HRDBRHESQL0J |
@@ -50,10 +52,72 @@ Pages: nge = nge1742953117033 (COPYDIR, 11.0 and 12.0), mtq = mtq1742953117195 (
 
 ## Time
 
-- 2026-12-29 00:41 → (open) runtime-engineer
+- 2026-12-29 00:41 → 2026-12-29 02:20 runtime-engineer (one session for T0865 and T0854, 99 min together, 50 counted here)
 
 ## Log
 
 - 2026-12-27 pm: created from the open points of T0850.
+- 2026-12-29 02:20 runtime-engineer: committed 206f2a48a; main merged (8c95da32f); precheck.sh f00c13e53: every step ok at 6c8323a8c without the tests; the tests of the changed crates at 8c95da32f (one line of the inventory less): 713 passed, 0 failed, 7 ignored. Golden full 3 of 3, parser and semantics all passed, before the merge of main.
+- 2026-12-29 02:43 runtime-engineer: return: points 2 to 6 written, not built, not committed: place of COPYDIR by index and not by folder; the key counts programs only in the folders of COPYDIR (recorded in copybooks.rs `readings_with_copy_dirs`); docs and CDR-010 corrected, CDR-026 to CDR-031 new; compiled program tests/compile/copydir-mf. Lines of UCB001, 002, 006 to 008 and UDI002 in the inventory were off and are corrected. Next: main merged in, tests, one commit, precheck.
 
 ## Result
+
+- `COPYDIR"folder"` from 11.0 on: a list, searched before COPYPATH or COBCPY; NOCOPYDIR empties it; `$SET` anywhere, for the COPY after it. `Dialect::copy_later`, `Later.copy_dirs`, `readings_with_copy_dirs`.
+- Refused where no page tells and two files differ (UCB012 to UCB014 of the inventory): against the folder of the program and the copybook paths, the library, COPYSEARCH"RM"; `$` in the folder (UCB015). Search record: `docs/evidence/micro-focus.md#mf-copydir`.
+- The key of the index cache lists all files of a folder which only a `$SET` names. `find copybooks` and `export` without expanding apply the `$SET` lines before each COPY.
+- Cases: `design/cases/mf-copydir.tsv` (25). Preprocessing is shared, so the cases are tested with run only.
+
+## Notes for others
+
+- The Java test `close_puts_changes_beside_a_file_into_it_…` failed in 2 of 4 full runs of `cobaltite-java --test micro_focus` on this branch on a loaded machine: Rust left `there.cobaltite-writes`, Java did not. It passed 6 of 6 when run alone, and on main 1 full run and 6 alone. The branch changes nothing in cobaltite-runtime or in the Java runtime but the registry, so a race in the marks (T0844) is likely, not proved.
+- A directive without a value is taken with `()` too (the reader drops it), as `LEVEL78-PREC()`; no test of the reader pins that but the one of this task.
+
+## Review 1 (RETURN)
+
+T0865 **RETURN** (1 point), T0854 **RETURN** (2 points). All three are small. First review, tip 6c8323a8c, main diffs 7fb148669 and 206f2a48a. I tried about 70 small programs on i-062e733718aeab4a7 with `run`, `find copybooks` and `analyze`, plus one `java` translation. I did not repeat the precheck or run the test suites.
+
+Before the merge
+
+**1. T0865: with LEVEL78-PREC, NOT beside an operator that occurs twice is computed, not refused.**
+- Place: `crates/cobaltite-semantics/src/constant_expressions.rs:199` (`is_untold`). It refuses only if two different operators occur, so NOT beside a repeated `+` or `-` passes.
+- Program: `$SET LEVEL78-PREC`, `78 K VALUE 20 + NOT 3 + 2.`, `DISPLAY K` shows 18 (MF and MF:VC-11.0). If NOT covers `3 + 2`, it is 14. `20 - NOT 3 - 2` also runs (22).
+- This contradicts the UDT059 text and the guide ("NOT beside another operator is refused"). `1 + NOT 3 * 2` is refused for the same doubt.
+- Fix: refuse NOT when another operator follows its operand, with a test.
+- `6 AND NOT 3 AND 5` has the same doubt (4, or 6 if NOT covers `3 AND 5`). Refuse it, or give the page that puts NOT first.
+
+**2. T0854: the refusal UCB012 is skipped if one folder is both a copybook path and in COBCPY or COPYPATH.**
+- Place: `crates/cobaltite-cobol/src/copybooks.rs:377`. `(0..end).find(...)` finds the copybook path instead of the later folder, so the reading "path before COPYDIR" is never tried.
+- Program: BOOK.cpy differs in c1 and d1, and the source has `COPY BOOK`:
+  - `run --preprocess --dialect MF --directives 'COPYDIR"d1"' -I $PWD/c1`: refused, correct.
+  - The same with `--cobcpy $PWD/c1`, or with `COPYPATH"$PWD/c1"`: runs silently with d1.
+- It needs both paths spelled alike: with relative `c1` it is still refused.
+- Fix: take the place of the later folders from how the list is built, not by comparing folders. Add a test with the folder in both roles.
+
+**3. T0854: docs and case table say the opposite of code and test for `COPY X OF LIB`.**
+- The docs table says X directly in the COPYDIR folder is "Taken, as for COBCPY": `docs/dialects/compatibility/sources.md:330`, zh `:212`, ja `:212`. So does `design/cases/mf-copydir.tsv` CDR-010 (state `ok`).
+- `COPY ONE OF L` with only d1/ONE.cpy is refused ("d1/ONE.cpy by one reading and none by the other"). The test asserts that refusal (`apps/cobaltite-cli/tests/copybooks.rs:568`).
+- The refusal fits the rule. Correct the three docs and CDR-010, and row 13 of the task file.
+
+May follow
+
+4. **T0854, index keys:** `apps/cobaltite-cli/src/index_cache.rs:233` lists programs in every folder once COPYDIR is used, not only in the COPYDIR folders. Adding an unrelated `src/zed.cbl` marks `main.cbl` as changed; without COPYDIR it does not. Results stay right, but the indexer redoes every unit that looks up a copybook with COPYDIR.
+5. **T0854, coverage:** the table says compiled `yes` and Java `yes`, but every test uses `run`. Java translated the right copybook in my trial. Compiled is not checked: the native library was not built there.
+6. **T0854, SQL INCLUDE:** the UCB012 refusal works for OpenESQL `EXEC SQL INCLUDE` (tried), but no test holds it.
+7. **T0865, grammar:** `('ABC')`, `(TRUE)` and `(ZERO)` now match the new `'(' value ')'` alternative by its text. Using one is refused with only "not supported: K". No wrong value found; no case row.
+8. **Both:** `design/` has the case tables but no area page. The branch has no area page at all yet, so this is for the design archive tasks.
+
+Checked, nothing wrong
+
+- **T0865 values:** the default is left to right, and the PREC order matches chq1747658133654 and 3vJulV6IiNNG6rwOOvyK~w. I found no program that ran before and now gives another value.
+- **T0865 `$SET` and grammar:** `$SET` in a copybook works. `(6 AND 3) + 1` is read, also 18 parentheses deep.
+- **UDT059:** refused before anything runs in a reference modification, subscript, PICTURE, OCCURS DEPENDING, PERFORM TIMES, IF and LENGTH OF. Tests cover the default, `measured` and `unguaranteed`.
+- **T0854 search:** COPYDIR comes before COPYPATH and COBCPY. `$SET` works before the program, between COPY statements (author's test) and inside a copybook.
+- **T0854 folder names:** blanks (author's test) and `COPYDIR("a;b")` or `("a:b")`, the remedy in the message, work.
+- **T0854 keys:** the key changes when the named folder is created, a copybook in it changes, a link gets another target, or a rival file appears beside the source.
+- **UCB012 to UCB015:** the pages say what the evidence claims, and the search is sufficient. They are inventory rows, not registry points, as UCB006 to UCB011 are, so no policy level applies to them.
+- **Versions and docs:** both directives are refused before 11.0 by tests. Compatibility pages, zh/ja and commit trailers are in order, except point 3.
+
+**Proposed line for `cases.md`, Rules/directives:** "One folder or file given in two roles (copybook path and COBCPY or COPYPATH), spelled alike and differently."
+
+Needs: author fixes 1 to 3 with tests; the second look can be limited to those places.
+Details: trial scripts and outputs in /tmp/claude-1000/s/124976812947/scratchpad/review-t0865/ (`try.sh`, `two.sh`, `three.sh`, `out.txt`, `out2.txt`, `out3.txt`). Nothing in the worktree was changed; I removed only my own folder on the machine.
