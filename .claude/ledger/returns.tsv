@@ -138,3 +138,4 @@ batch	task	first review	cause of each return
 294	T1022	return	three tables before the code: the later manual (ED 7.0) was not read; it settles many rows; rows for the call itself missing
 294	T1021	return	case table, with T1022
 294	T1023	return	case table, with T1022
+293	T0939	return	by reading: OpenESQL still refuses at the statement, its test would fail; inlined arithmetic lost without need; Affected missing

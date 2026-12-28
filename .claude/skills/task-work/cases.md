@@ -132,6 +132,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- A rule moved from the statement to the look: search every early refusal by `uses.<field>`, also in the ODBC and database files, not only in `tell`.
 - A state that makes one statement refused (stale cursor): go through every other statement that reads the same state (FETCH, CLOSE, CURRENT OF, DESCRIBE).
 - A message with one text for a database and one for answers: each needs a test.
 - "Is it a block or a table operation" decided by the statement text: try it as EXECUTE of a prepared text too.

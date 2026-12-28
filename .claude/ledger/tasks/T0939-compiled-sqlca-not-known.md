@@ -2,7 +2,7 @@
 id: T0939
 title: Compiled programs stop at a failing statement if they look anywhere at a field of the SQLCA that is not known
 short: 编译版 SQLCA 其余字段
-state: review
+state: running
 priority: high
 size: M
 estimate_h: 3
@@ -61,3 +61,44 @@ G = Pro*COBOL Programmer's Guide 10.2. "Goes on / ends" is for run, compiled and
 - Open: C16 (host variables not known, still refused at the statement); a byte not known in dynamic text ends a compiled program, `run` goes on; arithmetic is not inlined in most programs of Pro*COBOL, cost not measured.
 
 ## Notes for others
+
+## Review 1 (RETURN)
+
+T0939, uncommitted diff on 99ca27a8b, by reading only. I compiled and ran nothing.
+**Verdict: RETURN, 3 must-fix points.** The marking itself is right for Pro*COBOL. I found no way there by which an unknown field of the SQLCA or ORACA is taken as known in a compiled program.
+
+**Must-fix**
+1. OpenESQL is not done (case C06), and the new test will fail.
+   - `own_code` (crates/cobaltite-description/src/sql/to_odbc.rs:1833, unchanged) still refuses at the statement if any program names SQLSTATE. `run` and compiled programs share this code.
+   - Input: MF with `--sql openesql`, `DELETE` without a connection (-19701), SQLSTATE looked at only in a branch not taken. Expected by C06: goes on. Now: stops at the DELETE.
+   - The same "stop if named" is at :1848 (SQLERRMC, USQ059), :1916 (result set of a dynamic statement; here it is before the driver executes, so decide it on its own) and :2230 (USQ083).
+   - In apps/cobaltite-cli/tests/compile.rs:1235-1273, `own-error` fails three times, in run and compiled. `looks` gets the refusal without "SQLSTATE is used, ...". `copy` and `callee` get "SQLSTATE after DELETE FROM T, which ended with SQLCODE -19701, ..." (sql.rs:6412), not "not supported: SQLSTATE after SQLCODE -19701".
+   - The table "Compiled programs" of docs/using/input/sql.md (en, zh, ja) says "goes on" for all fields. Mark the field instead of refusing, or limit C06, PCR-100 and the guide.
+2. "Affected" is missing in the Result. Programs change in both directions: those which stopped at the statement and now go on, and those which went on with an old value in a copy and now end. The guide has both in a table, but no example to copy with a test. Add one in en, zh and ja.
+3. Arithmetic: remove the loss of inlining (next part), or measure it and tell it in the guide. Now only design/unknown-contents.md tells it.
+
+**Arithmetic no longer inlined**
+- Cause: `!can_arise(programs)` in `inlines` (crates/cobaltite-llvm/src/emit/inline.rs:98). It holds for the whole run unit.
+- Hit: each run unit with SQL where any program looks at SQLSTATE, SQLWARN, SQLERRD(3) or (5), SQLERRM or the ORACA, or moves or passes the SQLCA. That includes OpenESQL, and Db2 where the SQLCA is moved, passed or looked at as a whole; the design page names only Pro*COBOL. Before, SQLERRD(3), a moved or passed SQLCA and blocks with host variables did it, for Pro*COBOL only.
+- It looks like a small change, without an analysis of items. Operands are already checked before each operation and condition (`check_known_in`, `before_condition`). What is missing is only that an inlined store clears the mark.
+- Proposal: drop `can_arise` from `inlines`, and call `self.knows(ptr, len)` after each store in `store_integer`, on the ON SIZE ERROR path only where it stores. The one call per store returns at once without marks.
+- Tests: COMPUTE into an item with a mark, then DISPLAY; ON SIZE ERROR keeps the mark; an operand and a subscript with a mark; each compared with `COBALTITE_NO_INLINE`.
+
+**Ways to look or copy (question 1)**
+- Right by reading: MOVE of the group, REDEFINES and level 88, CALL by reference and by content, STRING, UNSTRING, INSPECT, the four functions, conditions, arithmetic, WRITE, EXEC SQL input. JUSTIFIED items are a kind of their own and end the program.
+- Known ones refused: only point 1. A byte not known in dynamic text ends a compiled program where `run` goes on; the design page says so, the guide should too.
+
+**T0911 (0845060c4): no contradicting rule, but the merge needs work**
+- It calls `marks_unknown()` (its sql.rs:6691), which is removed here, so the merge does not compile. Its marking branch must hold for compiled programs too.
+- That branch calls `not_known_part`, which in crates/cobaltite-native/src/sql.rs always refuses. Add `mark_not_known_part`, as the Result says; without it a look at SQLWARN1 alone still stops.
+- Its rows (PHV-098 and others), design page and guide say "stops at the statement" for compiled programs. The author merged second changes them, in three languages.
+- Row ids do not clash: PCR-095 and UKC-057 on are free in both, and T0909 uses PCR-090 to 094.
+
+**Minor**
+1. crates/cobaltite-native/src/calls.rs, `cbl_text_function`: the early return of `skips()` and the fault path leave `undefined.argument` set, so a later function could take it. I found no program that reaches it; clear it there.
+2. crates/cobaltite-ir/src/sql.rs:3142: the comment "a compiled program refuses" is out of date.
+3. No test for WRITE, CALL BY CONTENT or EXEC SQL input of a marked field other than SQLERRD(3) in a compiled program. One row each would do.
+4. UKC-051, 057, 058 and PCR-095, 098 to 100 have Java only as `read`. STRING and the functions should run in Java too.
+
+**Before a commit**: `cargo check --workspace --tests`, then the list in the Result, with the output searched for `Skipped`: the compile tests pass without native options.
+**For cases.md**: "A rule moved from the statement to the look: search every early refusal by `uses.<field>`, also in the ODBC and database files, not only in `tell`."
