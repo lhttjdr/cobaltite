@@ -9,8 +9,8 @@ estimate_h: 2
 owner: procobol-engineer
 worktree:
 branch:
-depends: [[T1028]]
-claims: [[crates/cobaltite-description, crates/cobaltite-java]]
+depends: [T1028]
+claims: [crates/cobaltite-description, crates/cobaltite-java]
 progress: 0
 batch: 294
 ---
