@@ -2,7 +2,7 @@
 id: T0695
 title: Micro Focus - indexed files of IDXFORMAT"21" in our own format, with a warning (split d)
 short: IDXFORMAT"21"
-state: review
+state: running
 worktree: ../koopa-rs-t0695-idxformat-21
 branch: t0695-idxformat-21
 priority: high
@@ -23,6 +23,7 @@ Evidence: tasks/T0687-rm-file-formats-research.md, Result. Tests name the page I
 ## Time
 
 - 2026-12-29 06:49 → 07:18 runtime-engineer (part of it for T0794)
+- 2026-12-29 07:18 → (open) runtime-engineer: evidence search
 
 ## Log
 
