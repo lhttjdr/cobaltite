@@ -28,7 +28,7 @@ Tab-separated, with this header:
 
 - `id`: the area's prefix in capitals, a hyphen and a number (`FBR-012`), never used again.
 - `source`: page ID of the manual, or `measured:` and the file of the measurement (its path in the repository). A choice of our own, which no page asks for, says `ours:` and why.
-- `run`, `compiled`, `java`: `yes`, `no` (refused there as not yet), `n/a`.
+- `run`, `compiled`, `java`: `yes` (a named test runs it that way, or tests the code before the three ways part), `read` (known only from reading the code: no named test runs it that way), `no` (refused there as not yet), `n/a`. In a row of state `defect` without a test, `yes` means that the defect was seen by hand.
 - `test`: the test that fails when the result is wrong, as `path/of/the/file.rs::name_of_the_function`; several with `; ` between them. Empty for `no-test`, and allowed to be empty for `defect` and `unsettled`.
 - `state`: `ok`, `defect`, `no-test`, `refused`, `unsettled`.
 

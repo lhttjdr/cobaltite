@@ -7,7 +7,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 const COLUMNS: [&str; 9] = ["id", "situation", "expected", "source", "run", "compiled", "java", "test", "state"];
-const WAYS: [&str; 3] = ["yes", "no", "n/a"];
+const WAYS: [&str; 4] = ["yes", "read", "no", "n/a"];
 const STATES: [&str; 5] = ["ok", "defect", "no-test", "refused", "unsettled"];
 
 fn root() -> PathBuf {
@@ -154,6 +154,7 @@ fn faults_of_a_case_table_are_found() {
     for right in [
         "X-1|s|e|HRX|yes|no|n/a|a.rs::holds|ok",
         "X-1|s|e|measured: probe.txt|yes|yes|yes|a.rs::holds; a.rs::holds|refused",
+        "X-1|s|e|HRX|yes|read|read|a.rs::holds|ok",
         "X-1|s|e|HRX|yes|yes|yes||no-test",
         "X-1|s|e|HRX|yes|yes|yes||unsettled",
         "",
