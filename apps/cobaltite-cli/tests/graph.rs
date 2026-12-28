@@ -3543,3 +3543,48 @@ fn refused_directive_that_stops_a_copy_is_told_10_2_2_1_2() {
         let _ = std::fs::remove_dir_all(dir);
     }
 }
+
+/// Each PASSES edge has an id of its own, also where a program passes its own parameter to itself, by USING or, with Micro Focus,
+/// by RETURNING (HRLHLHDPF602), and where a CALL can go to two entries of one program.
+#[test]
+fn ids_of_passes_are_unique_hrlhlhdpf602() {
+    let program = |name: &str, header: &str, statements: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC 9(5).\n01 W PIC X(4).\nLINKAGE SECTION.\n\
+             01 L PIC 9(5).\nPROCEDURE DIVISION{header}.\n{statements}"
+        )
+    };
+    let itself = |passing: &str, order: usize| -> Vec<String> {
+        let edge = |back: &str| format!("data:SUB/L PASSES[statement:SUB//#1#{order}{back}] data:SUB/L {passing}{}", if back.is_empty() { "" } else { " back" });
+        vec![edge("<"), edge("")]
+    };
+    for (sources, expected) in [
+        (vec![program("SUB", " RETURNING L", "    CALL 'SUB' RETURNING L.\n    GOBACK.\n")], itself("returning", 0)),
+        (vec![program("SUB", " USING L", "    CALL 'SUB' USING L.\n    GOBACK.\n")], itself("reference", 1)),
+        (
+            vec![
+                program("MAIN", "", "    MOVE 'E1' TO W.\n    IF R = 1 MOVE 'E2' TO W.\n    CALL W USING R.\n    STOP RUN.\n"),
+                program("SUB", "", "    GOBACK.\n    ENTRY 'E1' USING L.\n    GOBACK.\n    ENTRY 'E2' USING L.\n    GOBACK.\n"),
+            ],
+            vec!["data:MAIN/R PASSES data:SUB/L reference".to_string(), "data:SUB/L PASSES data:MAIN/R reference back".to_string()],
+        ),
+    ] {
+        let root = std::env::temp_dir().join(format!("cobaltite-graph-passes-ids-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let out = root.join("out");
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"t\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+        for (i, source) in sources.iter().enumerate() {
+            std::fs::write(root.join(format!("src/p{i}.cbl")), source).unwrap();
+        }
+        analyze(&root, &out);
+        let mut passes: Vec<String> = json_lines(&out.join("graph.ndjson"))
+            .iter()
+            .filter(|v| v["label"] == "PASSES")
+            .map(|v| format!("{} {}{}", v["properties"]["id"].as_str().unwrap(), v["properties"]["passing"].as_str().unwrap(), if v["properties"]["back"] == true { " back" } else { "" }))
+            .collect();
+        passes.sort();
+        assert_eq!(passes, expected, "{sources:?}");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+}

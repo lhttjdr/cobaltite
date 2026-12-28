@@ -479,7 +479,8 @@ program (see [Units](units.md#units-keys-and-the-manifest)).
     Programs with different call conventions have none either, as no page tells what the program gets then;
   - BY REFERENCE arguments and COMMAREA are passed both ways: the return edge has `back: true`;
   - where a statement is in several CALLS edges, or a pair of items in several PASSES edges, the id
-    has it in brackets: `PASSES[<statement id>#<order>]`;
+    has it in brackets: `PASSES[<statement id>#<order>]`; where a program passes its own parameter to itself, the return edge
+    has `<` after the order: `PASSES[<statement id>#<order><]`;
   - a program called that no unit has is a `Program` with `found: false`; the CALLS edge is left
     out and the statement has `unknown`: `not-found`;
   - a name which more than one program enters (two programs of one PROGRAM-ID in the files of the

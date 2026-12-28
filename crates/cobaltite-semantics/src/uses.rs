@@ -1006,6 +1006,7 @@ impl<'a> Judge<'a> {
                         if_none_reads: unread,
                         if_none_writes: unwritten,
                         if_needed: needed,
+                        if_set: u.argument.filter(|_| is_unused),
                     });
                 }
                 is_certain
@@ -1013,8 +1014,16 @@ impl<'a> Judge<'a> {
             let arguments = |of: &[&Use]| of.iter().filter_map(|u| u.argument).collect::<Vec<_>>();
             let mut sets = self.own(item, &[Access::Write, Access::Update]);
             if f.all_written {
-                if let (Some((u, _)), false) = (sets.next(), unused.iter().any(|&i| self.contains(i, item))) {
-                    say(u, "it is never used", true, arguments(passed), Vec::new());
+                match sets.next() {
+                    _ if unused.iter().any(|&i| self.contains(i, item)) => {}
+                    Some((u, _)) => {
+                        say(u, "it is never used", true, arguments(passed), Vec::new());
+                    }
+                    None => {
+                        for u in passed.iter().filter(|u| self.is_returned(u, item)) {
+                            say(u, "it is never used", true, arguments(passed), Vec::new());
+                        }
+                    }
                 }
                 if passed.is_empty() {
                     unused.push(item);
@@ -1048,6 +1057,11 @@ impl<'a> Judge<'a> {
             }
         }
         (out, pending)
+    }
+
+    /// [MF] Whether a CALL has the item itself after RETURNING, so that the program it calls may give it a value.
+    fn is_returned(&self, u: &Use, item: ItemId) -> bool {
+        u.item == item && u.step.is_some() && u.argument.is_some_and(|(_, a)| a == calls::RETURNED)
     }
 
     /// What is done with a parameter by the program, when it is entered at a
@@ -1423,6 +1437,12 @@ pub(crate) fn of_storage(p: &Program, item: ItemId) -> impl Iterator<Item = &Use
     p.uses.iter().filter(move |u| first_there(p, p.record_of(u.item)) == root && overlap(p, u.item, item))
 }
 
+/// Whether two items have a part of their storage in common.
+pub(crate) fn share(p: &Program, a: ItemId, b: ItemId) -> bool {
+    let root = |i: ItemId| first_there(p, p.record_of(i));
+    root(a) == root(b) && overlap(p, a, b)
+}
+
 /// For two items with the same root.
 fn overlap(p: &Program, a: ItemId, b: ItemId) -> bool {
     if p.items[a].level == 66 || p.items[b].level == 66 {
@@ -1670,6 +1690,7 @@ mod tests {
                             if_none_reads: unread,
                             if_none_writes: unwritten,
                             if_needed: needed,
+                            if_set: u.argument.filter(|_| is_unused),
                         });
                     }
                     is_certain
@@ -1684,8 +1705,16 @@ mod tests {
                 };
                 let mut sets = own(&[Access::Write, Access::Update]);
                 if others.iter().all(|o| matches!(o.access, Access::Write | Access::Update | Access::Length)) {
-                    if let (Some((u, _)), false) = (sets.next(), unused.iter().any(|&i| self.contains(i, item))) {
-                        say(u, "it is never used", true, arguments(&passed), Vec::new());
+                    match sets.next() {
+                        _ if unused.iter().any(|&i| self.contains(i, item)) => {}
+                        Some((u, _)) => {
+                            say(u, "it is never used", true, arguments(&passed), Vec::new());
+                        }
+                        None => {
+                            for u in passed.iter().filter(|u| self.is_returned(u, item)) {
+                                say(u, "it is never used", true, arguments(&passed), Vec::new());
+                            }
+                        }
                     }
                     if passed.is_empty() {
                         unused.push(item);

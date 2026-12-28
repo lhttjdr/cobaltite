@@ -366,10 +366,15 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
         props.insert("ambiguous".into(), json!(ambiguous.contains(&(statement.clone(), target.clone()))));
         g.edge("CALLS", ("Statement", &statement), (label, &target), props);
     }
-    for ((from, to), all) in passes {
+    for ((from, to), mut all) in passes {
+        // A CALL that can go to two entries of one program joins the same two items twice.
+        let mut seen = BTreeSet::new();
+        all.retain(|props| seen.insert(Value::Object(props.clone()).to_string()));
         for props in &all {
             let label = if all.len() > 1 {
-                format!("PASSES[{}#{}]", props["statement"].as_str().unwrap_or_default(), props["order"])
+                // A program that passes its own parameter to itself has both ways between the same two ends.
+                let back = if from == to && props.contains_key("back") { "<" } else { "" };
+                format!("PASSES[{}#{}{back}]", props["statement"].as_str().unwrap_or_default(), props["order"])
             } else {
                 "PASSES".to_string()
             };

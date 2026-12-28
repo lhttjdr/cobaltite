@@ -316,7 +316,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - `PASSES` 从每个实参指向被调程序或 ENTRY 的 USING 里同一位置的形参，带 `order`（从 1）、`passing`（`reference`、`content`、`value`、`commarea`）和 `statement`（CALL 的 ID）；
   - 对 Micro Focus，`PASSES` 还把 CALL 的 RETURNING 或 GIVING 之后的项与被调程序头部的 RETURNING 项双向连接，`order` 为 0，`passing` 为 `returning`。头部没有 RETURNING 的程序没有这种边：该项得到它的 RETURN-CODE，或 GOBACK GIVING 指定的值（HRLHLHPDF804）。调用约定不同的程序之间也没有，因为没有资料说明被调程序此时得到什么；
   - BY REFERENCE 的实参和 COMMAREA 是双向传递的：返回边带 `back: true`；
-  - 一个语句在多条 CALLS 边里，或一对项在多条 PASSES 边里时，ID 里用方括号带上区分：`PASSES[<语句 ID>#<order>]`；
+  - 一个语句在多条 CALLS 边里，或一对项在多条 PASSES 边里时，ID 里用方括号带上区分：`PASSES[<语句 ID>#<order>]`；程序把自己的参数传给自己时，返回边在序号后带 `<`：`PASSES[<语句 ID>#<order><]`；
   - 所有单元里都没有的被调程序是一个 `found: false` 的 `Program`；CALLS 边不输出，该语句带 `unknown`：`not-found`；
   - 不止一个程序以该名字进入时（项目的几个文件里 PROGRAM-ID 相同的程序，见 [程序的名字](#程序的名字)，或几个程序的同一 ENTRY 名），到每一个都有 CALLS 边，带 `ambiguous: true`，并有到各自 USING 的 PASSES：运行单元载入哪一个取决于构建和载入方式，源代码里看不出。
 - **文件：**
