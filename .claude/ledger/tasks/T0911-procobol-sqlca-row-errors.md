@@ -2,7 +2,7 @@
 id: T0911
 title: Pro*COBOL - SQLCA warnings and errors in a row of a host table
 short: Pro*COBOL 状态区与行内错误
-state: review
+state: running
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0911-procobol-sqlca
@@ -153,3 +153,17 @@ The nine points of Review 1 are done. I found no difference between Rust and Jav
 ### PM decision, 2026-12-29 (after review 2)
 
 Rows fetched ahead are no registered point. 5-13 and 14-26 state that n rows come at OPEN, and the rows are fetched by Oracle's own client and database, not by rules of ours. What is measured only (n + 1 rows in later batches, the extra NEXTVAL, the statement that gets the error of a later row) is told in the guide as measured with Oracle Database Free, and design/ records this reason. The reading after COMMIT and ROLLBACK (point 2) is different: 3-16 states a result, so it is followed or registered.
+
+## Review 3 (RETURN)
+
+T0911 third look: RETURN, for point 2 only. By reading; nothing compiled or run, and `m8.py` is still unmeasured.
+1. **Passes.** USQ077 names PREFETCH and the ORA number, and `untested`, `unclosed` and `untestedok` go through run, compiled and Java. The guide has the stop, message and remedy in en, zh and ja.
+2. **Must fix: FETCH of a FOR UPDATE cursor is not always ORA-01002.** `out_of_sequence` needs `ended_by`, which only COMMIT, ROLLBACK and DDL statements of the program set. After a COMMIT in a PL/SQL block or a procedure it calls, nothing is marked. Input: PREFETCH=1; OPEN; FETCH; FETCH; `EXECUTE BEGIN COMMIT; END; END-EXEC`; FETCH. The buffer still holds row 3: Java's `Ahead` gives it, OCI probably too, against 3-16. After REQUEST BEGIN/END the comment says "only the database tells", but a buffered row comes without asking it. Fetch nothing ahead for FOR UPDATE and CURRENT OF cursors (needs a decision, as 14-26 names no such exception), or ask the database whether the transaction still lives. Add rows, a test in three ways, and `m8.py` with a block.
+   By reading, these are right in Rust and Java: several open cursors, COMMIT in another program (the session keeps the cursors), COMMIT at another connection (not closed), and an ordinary cursor. WITH HOLD with FOR UPDATE or CURRENT OF closes too. The test never has two cursors open at once and has no second program, second connection or WITH HOLD: add them.
+3. **Passes.** PSU-029, its comment and PHV-208 agree with the code, and ON PREBUILT TABLE is out in both languages. SQL Language Reference 19 supports it ("to avoid the expense of executing the query").
+4. **Passes.** `sumfirst` looks after the SELECT (W) and after the INSERT (blank), and the guide says so in en, zh and ja.
+**Minor:** ROLLBACK TO a savepoint set before the OPEN also gives buffered rows. No page I read settles it; `m8.py` measures it, so add a row with the result.
+
+### PM decision, 2026-12-29 (after the third look)
+
+Nothing is fetched ahead for a FOR UPDATE cursor or one that CURRENT OF names: PREFETCH only saves round trips (14-26), and a row given after the transaction ended contradicts 3-16. The database then answers each FETCH itself, whatever ended the transaction. The guide says that an error of such a cursor comes at the FETCH of its row.
