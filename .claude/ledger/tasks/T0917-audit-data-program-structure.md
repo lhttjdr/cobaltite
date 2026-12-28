@@ -2,11 +2,11 @@
 id: T0917
 title: Audit of finished work - data description entries and the structure of programs
 short: 补查：数据定义和程序结构
-state: planned
+state: running
 priority: high
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t0917-audit-data-descriptions
+branch: t0917-audit-data-descriptions
 depends: [T0889]
 claims: []
 size: M

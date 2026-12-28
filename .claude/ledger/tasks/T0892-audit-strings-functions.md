@@ -2,11 +2,11 @@
 id: T0892
 title: Audit of finished work - STRING, UNSTRING, INSPECT, reference modification, intrinsic functions
 short: 补查：字符串和函数
-state: planned
+state: running
 priority: high
 owner: runtime-engineer
-worktree: 
-branch: 
+worktree: ../koopa-rs-t0892-audit-strings-functions
+branch: t0892-audit-strings-functions
 depends: []
 claims: [design/cases/strings-functions.tsv]
 size: M

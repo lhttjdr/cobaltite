@@ -2,11 +2,11 @@
 id: T0901
 title: Audit of finished work - OpenTP1 and OpenESQL
 short: 补查：OpenTP1、OpenESQL
-state: planned
+state: running
 priority: high
 owner: runtime-engineer
-worktree: 
-branch: 
+worktree: ../koopa-rs-t0901-audit-opentp1-openesql
+branch: t0901-audit-opentp1-openesql
 depends: []
 claims: [design/cases/opentp1-openesql.tsv]
 size: M
