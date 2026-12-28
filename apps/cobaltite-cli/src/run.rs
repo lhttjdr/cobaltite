@@ -582,6 +582,8 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     };
     let world = World { input: &mut input, out: &mut out, errors: &mut errors, now: &cobaltite_interp::now, switches: o.switches.clone().unwrap_or_default(), arguments: o.arguments.clone(), debugging: o.debugging, mcs, described: described.as_mut(), terminal: console.as_mut().map(|c| c as &mut dyn Terminal) };
     let mut counts = cobaltite_interp::Coverage::default();
+    let recorded = crate::flow_trace::file();
+    let mut flow = cobaltite_interp::Flow::default();
     let result = match &agent {
         Some(a) if listener.is_some() => {
             let listener = listener.take().expect("listening");
@@ -613,9 +615,15 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
             r
         }
         Some(_) => cobaltite_interp::run_counted(&all.programs, world, &mut counts),
+        None if recorded.is_some() => cobaltite_interp::run_recording(&all.programs, world, &mut flow),
         None => cobaltite_interp::run_in(&all.programs, world),
     };
     drop(console);
+    if let Some(file) = &recorded {
+        if let Err(e) = crate::flow_trace::write(file, &all, &flow) {
+            complain(&format!("{}: {e}", file.display()));
+        }
+    }
     // The points of behaviour no manual settles which the run reached and accepted.
     let reached = cobaltite_interp::reached();
     // Also after a failure, as JaCoCo writes at the end of the run, whatever its end.

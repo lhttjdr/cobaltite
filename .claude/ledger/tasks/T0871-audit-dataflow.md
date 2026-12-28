@@ -1,15 +1,15 @@
 ---
 id: T0871
 title: Audit of finished work - data flow and graph for the indexer
-state: running
+state: review
 worktree: ../koopa-rs-t0871-audit-dataflow
 branch: t0871-audit-dataflow
 priority: high
 owner: runtime-engineer
 size: M
 estimate_h: 2.0
-actual_min: 0
-progress: 0
+actual_min: 26
+progress: 100
 depends: []
 claims: [design/cases/dataflow.tsv]
 ---
@@ -64,12 +64,36 @@ Low (false edges, one direction only)
 25. README: "an edge for each, `USES[read]` and `USES[write]`"; `MOVE T1(I) TO T1(J)` has one `update`.
 
 ## Time
-- 2026-12-29 00:50 → (open) runtime-engineer
+- 2026-12-29 00:50 → 01:16 runtime-engineer (26 min)
 
 ## Log
 - 2026-12-29 00:50 runtime-engineer: started
 - 2026-12-29 01:07 runtime-engineer: 261 rows written and run by script on the build of main of 00:53, 78 rows with a defect (25 defects); test graph_cases.rs building
+- 2026-12-29 01:16 runtime-engineer: commit 6fd45567f; precheck.sh on i-062e733718aeab4a7 ok: 31/31 and 71/71 (2 ignored)
+- 2026-12-29 01:21 rules-reviewer: RETURN of 6fd45567f: DFL-012, 020 to 024 (keys still `any`) and 046, 051, 064, 005 expect wrong edges; ok rows 082, 128, 169, 183, 211, 213 pin wrong ones; 37 `defect` lines already hold and are not checked; a missing program is skipped in silence; the cache .cobaltite-analyze is committed
 
 ## Result
 
+- Commit 6fd45567f in t0871-audit-dataflow: `design/cases/dataflow.tsv` (261 rows: 183 ok, 78 defect), `apps/cobaltite-cli/tests/graph_cases.rs` (2 tests), programs and expectations in `apps/cobaltite-cli/tests/graph/cases/`. No product code changed.
+- About 225 rows had no test (compared with the existing tests by hand, so approximate). The 183 rows that hold are now tested. With the `defect` lines switched to `ok` the test fails, so it does compare them.
+- 25 defects, above: 11 high, 10 medium, 4 low. Witness by `cobaltite run` where the defect says "run"; the others rest on the page alone.
+- The same mistakes elsewhere: 1, 6, 8 and 16 are probably missing already in the uses and the overlap of cobaltite-semantics, which `check` and `lint` read too (not traced). `check` said nothing false on five small programs; not looked at further.
+- Not covered: OO beyond INVOKE, EXEC DLI and EXEC HTML, message control (CD), HiRDB and OpenESQL, Fujitsu and Hitachi, the upper layer, the summary level. Page IDs of CICS and Db2 rows name the command, not the page.
+
 ## Notes for others
+
+## Review 1 (RETURN, 6fd45567f; corrected in the branch of T0878, whose base it is)
+
+A. Expectations for T0878, first:
+1. DFL-020 022 023 024 expect `ia:RK` / `ia:RL`, the defect itself. The key is read by a random READ (HRLHLHPDFB02 formats 4, 5), REWRITE and DELETE with random or dynamic access (HRLHLHPDFB05, HRLHLHPDF80B), relative WRITE with random access (HRLHLHPDFC0E): `ir:RK` for 020 and 023, `ir:RL` for both statements of 024. 022 (WRITE FROM) reads RK after the implied MOVE. `any` may stay for NEXT/PREVIOUS (021, 032) and OPEN/CLOSE (176). START (177) follows the same rule. DELETE, REWRITE, START, relative READ/WRITE need a `reach` line.
+2. DFL-012: `reach 4:RB2<1,3` must be `<3` (RA covers RB2, as in 013).
+3. DFL-030, 014: older write as a source after an unsuccessful READ. PM: it stays. The area is undefined there, so its old contents are possible, and the graph tells what may reach; one sentence in the README.
+4. Missing neighbours: READ NEXT/PREVIOUS and a sequential WRITE in OUTPUT mode write RELATIVE KEY (HRLHLHPDFB02 format 3, HRLHLHPDFC0E); OPEN OUTPUT reads LINAGE (HRLHLHPDF40E), TOP and BOTTOM; REWRITE FROM, ALTERNATE and split keys, RELEASE/RETURN with DEPENDING ON.
+
+B. Others: 046 `HN<2` -> `<1,2`; 051 `u:A` -> `w:A` (MAXLENGTH overrides LENGTH as input, SC34-7402-00 p. 498); 064 also reads OC (HRLHLHPDF40F), 204 does not check it; 005 `u:KX` -> `w:KX` (HRLHLHPDFC01). `ok` rows that pin a wrong edge: 082 (`unknown` of 047), 128 (`w:G` for REPLACING NUMERIC, against defect 5), 169 (`X(1:)` is all of X: only 2 reaches), 183 (CRT STATUS only by ACCEPT formats 4, 5: HRLHLHPDF205, HRLHLHPDF801), 211 (`r:Y` for LENGTH, against 063), 213 (no `u:IX`, against 004).
+
+C. The test: 37 of 152 `defect` lines hold today: mark them `ok`, and a `defect` line that holds fails the test. A name without a program, or a program not in the graph, fails. 101, 103 have no line, 261 neither program nor line. Extra edges are found only for a kind which has a line; `host`, `into`, `from` of READS/WRITES are never compared. Four `.cobaltite-analyze/names.json` are committed: remove, ignore, run on a copy.
+
+D. Rows without a page ID are not marked (40 CICS, 49 Pro*COBOL, Db2). COLLECT STATISTICS (107), INQUIRE FILE and PROGRAM (053, 101) are not in the manual named. `design/dataflow.md` is missing.
+
+E. Ordinary situations without a row: COPY REPLACING, the read loop with an AT END switch, EXTERNAL files, USE GLOBAL, SORT USING/GIVING with a USE procedure; Pro*COBOL: FETCH loop on SQLCODE, SQLSTATE, `AT :db`, OPEN USING, descriptors (method 4), indicators in a PL/SQL block.

@@ -1,0 +1,73 @@
+# The data flow graph against a run
+
+## Purpose and limits
+
+`cobaltite graph` tells which statements read and write which items, and which writes reach which reads ([docs/ai/graph-export](../docs/ai/graph-export/README.md)). A run knows the truth for the way it took. The tests record it and look for each such edge in the graph, so that an edge which is missing without a word fails a test.
+
+- An edge which the run shows and the graph lacks is a defect of the graph, unless `unknown` of the graph tells it.
+- An edge which the graph has and the run does not show is only counted: another run may take that way.
+- Contents are not followed through files, databases and terminals: the writer of a record area is the READ, that of a host variable the EXEC SQL.
+- Only `cobaltite run` records. Compiled programs and Java have no recorder.
+
+## Parts
+
+| Where | What |
+| --- | --- |
+| `crates/cobaltite-interp/src/memory.rs` | `Memory`, the storage of a run, and its recorder; `run_recording` gives a `Flow` |
+| `apps/cobaltite-cli/src/flow_trace.rs` | With `COBALTITE_FLOW_TRACE=<file>`, `cobaltite run` writes the graph of each source and the record of the run. For tests, not in the user's documentation |
+| `apps/cobaltite-cli/tests/flow/mod.rs` | Compares the two |
+| `apps/cobaltite-cli/tests/flow/known.tsv` | The defects which are known, by cause |
+| `apps/cobaltite-cli/tests/flow/programs` | The smallest program for a cause, where `tests/compile` has none |
+| `apps/cobaltite-cli/tests/flow_trace.rs`, `nist.rs` | The programs which are compared: `tests/compile`, the small ones, and the COBOL 85 suite |
+
+## Data and states
+
+- **Access**: `memory[range]` is a read and a mutable one a write, so no statement gets past the recorder, whatever it does (files, SQL, CICS, SORT, screens). `peek` is for what the interpreter looks at for itself; `part` and `wrote` are for statements which fill only some of the bytes (STRING, INITIALIZE); `renewed` is for first values (start, CANCEL).
+- **Item**: the last place which the statement found and which contains the bytes, with the range in the storage of its program.
+- **Statement**: the innermost statement around the position of the operation, with its COPY statements. The graph has the same position.
+- **Last writer**: for each byte the activation of the program, the statement, its execution, and the statement which called the program. First values have none.
+
+## Steps
+
+1. Before each operation the recorder gets the statement and how many programs wait for this one.
+2. A write sets the writer of its bytes. It is also a write of the CALL in each program above, for bytes which that program can name: its arguments, and its own items which are GLOBAL.
+3. A read is split by the last writers. Writer and reader are compared in the innermost activation which both have: in the caller the CALL stands for all that is below it. A writer in an earlier activation is a flow from one call to the next.
+4. What a statement reads of what it wrote itself is no edge.
+5. The test looks for `USES` with the access (`update` is both) to an item which has some of the bytes, and for `REACHES` from the writer to the reader for such an item. Where the `USES` is missing, the `REACHES` is not asked for: that is one defect, not two.
+
+## Decisions
+
+- **Told** is `analysed: false`, `sql-text` and `mq-arguments` of the statement, `layout` and `storage-rules` of the item, and for `REACHES` an `alter` in the program. `any` is not told: it has no flow, and the graph does not say so there.
+- **Known defects** are lines of `known.tsv`: the edge, what the graph has instead, the verbs, the kind of item, and the programs where it may be (`*` for all). A finding which no line covers fails. A line fails when the program it names no longer shows it, so the list gets shorter with each correction.
+- **What the graph has instead** of a `REACHES`: `no-path`, its control flow has no way from the writer to the reader; `ended`, each way goes through a statement which it has as writing the item; `later-call`; `-`, the way is open.
+- **No cost for a run**: without the recorder each access asks once whether there is one.
+- **A run which is too long** is cut after 20 million records, and the test then fails instead of comparing a part.
+
+## Known limits
+
+The causes of `known.tsv`, each not yet right in the graph:
+
+| Cause | What the graph lacks |
+| --- | --- |
+| `nested-perform` | The way back from a paragraph which ends with a PERFORM, or whose statements are left by a handler |
+| `index-names` | Index-names |
+| `registers` | Special registers, the EIB and the fields of DEBUG-ITEM |
+| `perform-evaluates` | What PERFORM evaluates after its first test |
+| `later-call` | What one call of a program leaves for the next |
+| `read-record`, `return-record` | READ and RETURN as writers of the record area |
+| `file-records`, `same-record-area` | That the records of one file, and of files with one area, have the same storage |
+| `file-keys` | Keys, RECORD DEPENDING ON and LINAGE items are `any`: no flow |
+| `declarative-status` | The status which the I/O statement gives the declarative |
+| `global-across-call` | GLOBAL and EXTERNAL items used by a called program |
+| `depending-on`, `after-a-table` | The number of occurrences as read; that a move to such a group leaves what is behind its present end; that what is behind the table moves |
+| `initialize` | That INITIALIZE leaves FILLER and pointers |
+| `sort-status` | That SORT leaves the FILE STATUS of its USING and GIVING files as it is in `run`. Which of the two is right is not settled |
+| `communication` | The items of a CD |
+| `debugging` | What USE FOR DEBUGGING reads (docs/ai/graph-export tells it) |
+| `screens`, `accept-old-contents`, `windows` | The items of a screen, the old contents which ACCEPT shows, window handles |
+| `exec-sql`, `sql-context`, `sql-locators` | Descriptors, contexts and locators, which are `any`, missing or only written |
+| `exec-cics`, `link-commarea`, `exec-dli` | Options which are `any`, and the COMMAREA as written by LINK |
+| `address-of`, `allocate` | Addresses of LINKAGE items, pointers of ALLOCATE and FREE |
+| `invoke`, `returning` | Arguments of INVOKE, the item whose intrinsic method changes it, and the item of RETURNING as read by the called program |
+| `section-parameters` | Parameters and results of sections |
+| `signs-in-the-source` | That MOVE makes a wrong sign of its source valid (GnuCOBOL) |

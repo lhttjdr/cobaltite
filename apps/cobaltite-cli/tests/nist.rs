@@ -64,6 +64,7 @@
 //! `java.tsv` there has what became of each program, and `messages.tsv` what keeps how many from
 //! being translated.
 
+mod flow;
 mod native;
 
 /// How many threads for the programs of a dialect: COBALTITE_TEST_JOBS if it is set, else as many
@@ -603,6 +604,7 @@ impl Suite {
             .args(self.called[program].iter().map(|p| source(p)))
             // DB102A is the one for when this is switched off. A description has it itself.
             .args(is_debugging.then_some("--debugging"))
+            .env("COBALTITE_FLOW_TRACE", file(program, "flow"))
             .current_dir(folder)
             .stdin(input)
             .stdout(File::create(file(program, "out")).unwrap())
@@ -1027,6 +1029,8 @@ fn check(dialect: &'static str) {
     let mut expected: BTreeMap<String, String> =
         text.lines().skip(1).map(|l| (l.split('\t').next().unwrap().to_string(), l.to_string())).collect();
 
+    // What the runs read and wrote against the graph of the programs, see `tests/flow`.
+    let flows: Mutex<BTreeMap<String, (Vec<flow::Finding>, flow::Counts)>> = Mutex::default();
     // The chains run on several threads ([`jobs`]): the programs run as processes. A chain is one
     // after another, as each needs the files of those before it.
     let outcomes: Vec<Vec<(String, String, String, Vec<String>, Option<(String, (&'static str, String))>)>> =
@@ -1045,6 +1049,12 @@ fn check(dialect: &'static str) {
                     true => before("compiled"),
                     false => suite.execute(program, &folder),
                 };
+                let recorded = folder.join(format!("{program}.flow"));
+                if let Some(differences) = flow::compare(&recorded) {
+                    flows.lock().unwrap().insert(program.clone(), differences);
+                }
+                // It has some MB.
+                let _ = fs::remove_file(recorded);
                 is_refused = is_compiled() && result.row.split('\t').nth(1) == Some("refused");
                 let java = is_java().then(|| {
                     let translated = match is_refused_in_java {
@@ -1091,6 +1101,15 @@ fn check(dialect: &'static str) {
         fs::write(work.join("messages.tsv"), summary(&errors)).unwrap();
     }
     print_totals(dialect, &rows);
+    let (mut found, mut total) = (flow::Found::new(), flow::Counts::default());
+    for (name, (findings, counts)) in flows.into_inner().unwrap() {
+        total.add(&counts);
+        found.insert(name, findings);
+    }
+    if !is_compiled() {
+        println!("{dialect}: data flow of {} programs: {total:?}", found.len());
+        assert!(!found.is_empty(), "{dialect}: no run was recorded");
+    }
     let mut rows = rows;
     if is_compiled() {
         // Those which were compiled have to do what they do with run.
@@ -1131,6 +1150,8 @@ fn check(dialect: &'static str) {
         differences.join("\n"),
         work.display()
     );
+    let wrong = flow::differences(&found);
+    assert!(wrong.is_empty(), "{dialect}: {} differences between the runs and the graph (tests/flow/known.tsv):\n{}", wrong.len(), wrong.join("\n"));
     // What javac (or the compiler which failed) said is shown whole, not only its first line.
     let wrong: Vec<String> = java
         .iter()

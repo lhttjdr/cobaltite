@@ -1,0 +1,11 @@
+id	situation	expected	source	run	compiled	java	test	state
+FLT-001	Two writes, then a read	the last one reaches the read, the first does not	docs/ai/graph-export/README.md	yes	n/a	n/a	cobaltite-interp/tests/recording.rs a_statement_reads_what_the_last_one_wrote	ok
+FLT-002	A statement reads and writes one item (ADD 1 TO Y)	both accesses; nothing reaches it from itself	docs/ai/graph-export/README.md	yes	n/a	n/a	cobaltite-interp/tests/recording.rs a_statement_reads_what_the_last_one_wrote	ok
+FLT-003	STRING fills the start of an item	a later read has both writers	HRLHLHPDFC07	yes	n/a	n/a	cobaltite-interp/tests/recording.rs a_string_writes_only_what_it_fills	ok
+FLT-004	A called program uses an argument	the CALL reads and writes it in the caller, the statements in the callee	docs/ai/graph-export/README.md	yes	n/a	n/a	cobaltite-interp/tests/recording.rs a_call_uses_what_the_called_program_does	ok
+FLT-005	A program is called twice	what the first call left reaches the second	docs/ai/graph-export/README.md	yes	n/a	n/a	cobaltite-interp/tests/recording.rs a_call_uses_what_the_called_program_does	ok
+FLT-006	CANCEL between the two calls	nothing reaches the second	docs/ai/graph-export/README.md	yes	n/a	n/a	cobaltite-interp/tests/recording.rs a_call_uses_what_the_called_program_does	ok
+FLT-007	A run with and without the recorder	the same output	docs/ai/graph-export/README.md	yes	n/a	n/a	cobaltite-interp/tests/recording.rs	ok
+FLT-008	The graph lacks a USES or a REACHES of the run	the comparison names program, statement and item	docs/ai/graph-export/README.md	yes	n/a	n/a	cobaltite-cli/tests/flow_trace.rs an_edge_taken_out_is_found	ok
+FLT-009	A known defect is corrected	its line in known.tsv fails	docs/ai/graph-export/README.md	yes	n/a	n/a	cobaltite-cli/tests/flow_trace.rs a_known_defect_which_is_gone_is_found	ok
+FLT-010	A program leaves no record	the test fails, unless run refuses the program	docs/ai/graph-export/README.md	yes	n/a	n/a	cobaltite-cli/tests/flow_trace.rs the_graph_has_what_the_runs_show	ok
