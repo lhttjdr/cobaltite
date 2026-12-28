@@ -2,7 +2,7 @@
 id: T0885
 title: CALL - valid code refused: parameters in WORKING-STORAGE, COMMON programs, PROGRAM-ID AS, ADDRESS OF, OMITTED, ENTRY
 short: CALL 正确写法被拒绝
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0885-call-refused
@@ -145,3 +145,56 @@ Found by the tests and corrected:
 3. "there are several entry points": rows 408 (CALL) and 409 (SET TO ENTRY), and check_for.rs.
 
 The binary of main gives the expected output for the `run` side of rows 395 to 409; 409 stops there with another message, as main does not look for entry points in SET.
+
+## Review 3 (RETURN)
+
+T0885 third review (a2cde51ea, b7c16292f): **RETURN**, 3 must-fix, 3 minor.
+Basis: I read the code. "On main" below means a run of the older binary in the main checkout. The branch itself was not run.
+The ledger's "Review 2" section holds the author's report, not that review's findings, so I took its points from "Third round".
+
+**Must fix**
+
+1. **Two copies of one program that has AS are refused before the run.** This is the case the commit wants to leave to the run.
+   - Place: `crates/cobaltite-ir/src/programs.rs`, `is_shared_by_as`, used by `refused_calls` in `conventions.rs`.
+   - Input (MF): `PROGRAM-ID. DATEUTIL AS "DU".` twice, and `IF F = "Y" CALL "DU"` that is never reached.
+   - Main shows `a b`, exit 0. On the branch, "DU" finds nothing without AS, so the clash counts as made by AS and the run is refused.
+   - `CALL "DATEUTIL"` for the same two copies only warns.
+   - The guide's table and section only cover `S2 AS "EXTY"` beside a program `EXTY`. No row has this case.
+   - Fix: treat it as a shared name without AS, or tell it in the guide in en, zh and ja. Either way add a row.
+
+2. **The new warning gives a wrong reason for contained programs.**
+   - Place: `apps/cobaltite-cli/src/refusals.rs`, `shared_names`, the `why` text.
+   - Input: M contains two programs S and has `CALL "S"`. Main's run stops with "there are several programs S".
+   - The branch's check will say "two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)". Both S are in M.
+   - The page for this case is HRLHLHPDFX02: a contained program must not have the name of any other program contained in the same compilation unit.
+   - No row and no `check_for` test has this case.
+
+3. **Java does not stop at the statement; it refuses the translation.** Your criterion "in all three ways, with the same message" is not met.
+   - Places: `crates/cobaltite-java/src/calls.rs:132` for programs; `Err(text) => return self.no(text)` in the CALL code and in `program_address` for entry points.
+   - Rows CALLS-403 to 409 all have `no` for Java. 403 and 407 end with status 0 in run and compiled.
+   - Main's `java` refuses two programs of one name too, so for programs this is not a regression.
+   - The docs do not say so. `docs/using/program-names.md` (en, zh, ja) names Java only for the AS case. Its text without AS, "treated in the same way" for ENTRY, the compatibility README and `design/calls.md` ("In the run…") read as if they held for Java.
+   - Fix: throw at the statement, or decide "not yet" and write it in those places.
+
+**Minor**
+
+4. **Shared names without AS are tested only with literals and separate programs.** There is no row for CALL, CANCEL or SET by identifier (392 is with AS), nor for contained or COMMON namesakes. By reading, run and compiled share `find_program` and stop there; main's run does so for `CALL N`.
+5. **`crates/cobaltite-semantics/src/ids.rs:153`:** `RUN_SHARED_NAME` stands under "Of run and test only", but only `check --for` gives it.
+6. **State of rows 403 to 409:** `ok` with `no` for Java follows `design/README.md` and 58 rows in total, but `cases.md` calls that a defect. The PM should settle which one holds.
+
+**In order**
+- **Review 2, point 1 (CANCEL in Java):** done. A program marks itself in `run` and `enterAt`, and `finally` removes the mark; recursion is counted. The message is the interpreter's. Rows 032, 033, 388, 389 and 395 to 402 fit the code.
+- **Point 2 (names without AS):** done for run and compiled, except findings 1 and 2. **Point 3 (several entry points):** done, rows 408 and 409 and `check_for.rs`.
+- **Merge:** only the three `docs/README.md` files conflicted, and both sides' lines are there. The `fn` lists of the 49 Rust files that differ between the merge and either parent are complete, except `is_common` in `prototypes/called_as.rs`. Only main's side has it, and that file was not changed on both sides, so the branch had removed it before.
+- **INITIAL program entered by an entryCallback:** rows 410 and 411 would show other output without the correction (`12`; a second OPEN of an open file).
+- **`test --java`:** no new test, but the existing `--java` runs in `tests/json.rs` compile `Cobol.java` and fail without the correction. The `CobolSql` reference was the branch's own; main has none.
+- **Pages:** I read HRLHLHCLANU008, HRLHLHPDFX02, HRLHLHPDF902 and p. 355 of the IBM 6.4 Language Reference. They support rows 402 to 404, 407, 408, 410 and 411. I did not reread HRLHLHPDF805 or HRLHLHPDFC03.
+- **Docs:** the changed passages say the same in en, zh and ja. The guide has who, old, new and what to do, except for findings 1 and 3.
+- **A program found as a file:** a short search for a lookup by file name in run found none, so I checked only several source files given together.
+
+**For cases.md (Common)**
+- A clash of names: also two copies of the same program with the same AS name, called by each of its names, reached and not reached.
+- A message that gives a reason: try it on contained programs too; the rule for separate programs has another page than the one for contained programs.
+- "The run stops there" in a guide: say for Java too whether it is the run or the translation.
+
+My test programs are in `/tmp/claude-1000/s/124976812947/scratchpad/t0885-r3/` (`du.cbl`, `dup-in.cbl`, `dupitem.cbl`). I first wrote two work files, `p` and `files`, into the shared scratchpad root and then moved them there. If another agent had files of those names, they were overwritten.

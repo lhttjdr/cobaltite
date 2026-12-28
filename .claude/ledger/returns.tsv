@@ -107,3 +107,5 @@ batch	task	first review	cause of each return
 293	T0978	return	see T0959, points 2, 3, 6, 7
 294	T0921	return	USE not run for USING and GIVING of SORT, now reached; USE for a mode not run when the name gives the status
 293	T0794	return	the mark carried by a group MOVE is not seen by file statements; STICKY-LINKAGE 2 keeps a link; a failed CALL RETURNING clears it; three refused rows without a test
+293	T0885	return	two copies with one AS refused before the run; wrong reason for contained programs; docs do not say that Java refuses the translation
+293	T0916	return	the sentence after the cited one speaks against the result (BLANK WHEN ZERO); check wrong under RM and silent for level 78, hex and signed VALUE; two points tested at the default only

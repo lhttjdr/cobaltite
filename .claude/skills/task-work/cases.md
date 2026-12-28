@@ -4,6 +4,14 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- one statement per refused row
+- a message with the name of an item is tried where a hidden item takes its place (TRUNC"ACU")
+- a refusal because a count or size is not known: does the result depend on it at all?
+- a rule built in both check and the lowering is tried with each directive that switches it off in one of them (RM) and each form only one of them can read (level 78, hexadecimal, ALL, floating point)
+- a sentence cited for a result: read the sentences before and after it on the page; one that limits it gets its own row
+- "the run stops there" in a guide says for Java whether it is the run or the translation
+- a message that gives a reason is tried on contained programs too: their rule has another page than that of separate programs
+- a clash of names: also two copies of the same program with the same AS name, called by each of its names, reached and not reached
 - a receiving item of a statement that fails (CALL RETURNING with ON EXCEPTION, SIZE ERROR, end of input) keeps its old value, and so its mark
 - a called program can keep the address also by a directive (STICKY-LINKAGE) and when it is called again before it came back, not only by ADDRESS OF
 - a mark a MOVE carries to a copy: the copy is used in every kind of statement which checks the original (files, ADVANCING, DEPENDING ON, key of another file), not only in DISPLAY

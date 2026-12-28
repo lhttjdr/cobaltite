@@ -36,3 +36,4 @@ Six entries, three of them examples of the pages: CONSTANT EXP_DATE (2024), $set
 
 ## Notes for others
 - 2026-12-29 06:48 pm: blocked: written, waits for a machine (golden full). 21 to 23 are T0993, defect 19 is T0994.
+- 2026-12-29 06:55 pm: COMP-6"1": null bytes on the left (compatibility-guide-32 and -37 of HP MPE/iX 5.0; docs/evidence/micro-focus.md in 9e6393163, branch t0993-mf-points). The refusal of PIC 9(7) becomes a result.

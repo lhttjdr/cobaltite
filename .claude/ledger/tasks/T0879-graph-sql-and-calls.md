@@ -39,16 +39,21 @@ design/cases/dataflow.tsv.
 
 - 2026-12-29 runtime-engineer: commits, on ca9279d5d: 4770e3c49 (defect 4), e81b6bc4d (10), 022e3dba4 (20 and the note's INVOKE RETURNING, RM GIVING), 6d3779ce9 (21), 51a92f7c0 (18), 000fe8ba4 (19 and DFL-300, DFL-011), then the test of FINAL TABLE executed and the rule calls.giving-by-reference.
 - New parts: `cobaltite-graph/src/shared.rs` (GLOBAL and EXTERNAL over CALL), `address.rs` (SET ADDRESS OF), `again.rs` (what one call leaves for the next), `Node::Test` in control.rs (conditions of PERFORM VARYING after FROM).
-- New reasons in `unknown`: `external`, `address`. FORMAT stays 21.
+- New reasons in `unknown`: `address` and `alias` (Statement), `external` (DataItem), `next-call` (Program). FORMAT 22.
 - cobc 3.2: PERFORM VARYING without BY adds 1 (DFL-382).
 
 ## Result
 
-- Defects 4, 10, 18, 19, 20, 21, RIF-027 and DFL-300, DFL-011: their rows are `ok`; rows DFL-332 to 382 are new. DFL-288 (T0880) holds as well. Docs in en, zh, ja and design/dataflow.md say what holds.
-- Tip 3e15d679d. Passed: semantics, interp, ir, lint, parser, grammars, graph, java, rules (all); cli graph, graph_cases, calls, check_for, lint, lint_file, json, analyze_sources, with_data; golden full. interp, ir, lint, parser, java and golden ran before the last commit (rule calls.giving-by-reference).
-- precheck on the tip: commit, text, check, clippy, rules ok; its tests step failed for want of disk on the machine (two groups not built: rules, semantics). Both had passed whole on the same source just before.
-- Not run: NIST, native.
-- Not covered, told in the README: a program that calls itself while it runs, a program whose source does not tell that it is called again (DFL-379), storage shared between files (`external`). In design/dataflow.md only: a program that is passed a GLOBAL item and writes it by its own name.
+- Defects 4, 10, 18, 19, 20, 21, RIF-027, DFL-300, DFL-011: `ok`; rows DFL-332 to 403 are new. DFL-288 (T0880) holds as well.
+- Merge of main 3f53c385f: f02d54f33. known.tsv: `returning` gone, `later-call` only for parameters (linkage), `invoke` only for WORKING-STORAGE.
+- Review 1, all points:
+  1. `external` on the DataItem (357, 386 program without a CALL, 387 file, 403 method); so nothing on calls of run-time routines.
+  2. EXEC CICS, READ INTO: the pointer is not known, `address`, no write ended (388, 389, 390). 3. REDEFINES (391).
+  4. STICKY-LINKAGE by entry (393 to 396). "1" follows HRCDRHCDIR6S: only the parameters of the entry called are unlinked; `run` unlinks more (T0967, item 5).
+  5. INITIAL keeps EXTERNAL; CICS subprogram with USING is called again (397, 398, 399).
+  6. `next-call` (379, 385, 399, 401), a program which calls itself is followed (400), `alias` (402).
+  7. FORMAT 22. 8. the rule calls.giving-by-reference is gone, `run.by-value` tells it.
+  9. docs/using/unused-values.md (en, zh, ja), test `unused_values_as_the_guide_tells`; graph: section "A graph written by an older version" of docs/ai/graph-export.
 
 ## Note of the PM
 
