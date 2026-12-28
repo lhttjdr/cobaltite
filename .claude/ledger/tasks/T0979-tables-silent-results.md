@@ -2,7 +2,7 @@
 id: T0979
 title: Tables: SEARCH before the first paragraph in Java, INITIALIZE of a group with OCCURS DEPENDING ON
 short: 表：3 处静默错误结果
-state: review
+state: blocked
 priority: high
 size: S
 estimate_h: 3
@@ -164,3 +164,7 @@ Uncommitted in the worktree on a632f396f; the same as a patch: ~/.cobaltite/logs
 ### Decision (PM, 2026-12-29)
 
 IBM: the refusal of the group stays (LR 6.5 p. 360 with the Glossary p. 864, PG 6.4 p. 74); my earlier reading of p. 210 is withdrawn. T1014 is done on this branch and merged together with it, so that TABLE-266 is no step back.
+
+## Review 2 (PASS)
+
+By reading, with T1014: points 1 to 7 and 10 to 12 are answered. Text: last review in tasks/T1014-*.md.

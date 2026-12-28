@@ -2,18 +2,18 @@
 id: T0911
 title: Pro*COBOL - SQLCA warnings and errors in a row of a host table
 short: Pro*COBOL 状态区与行内错误
-state: running
+state: review
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0911-procobol-sqlca
 branch: t0911-procobol-sqlca
 depends: [T0870]
-claims: [crates/cobaltite-ir/src/sql.rs, crates/cobaltite-ir/src/lower.rs, crates/cobaltite-runtime/src/sql.rs, crates/cobaltite-description, crates/cobaltite-java/src/CobolDatabase.java, crates/cobaltite-java/src/CobolSql.java, crates/cobaltite-java/src/CobolDescription.java, crates/cobaltite-java/src/Unspecified.java, crates/cobaltite-rules, crates/cobaltite-interp/tests/sql, apps/cobaltite-cli/src/schema.rs, apps/cobaltite-cli/tests/oracle, apps/cobaltite-cli/tests/oracle-refused, apps/cobaltite-cli/tests/oracle-defects, apps/cobaltite-cli/tests/oracle.rs, vendor/oracle, vendor/odpic-sys, Cargo.toml, Cargo.lock, AGENTS.md, design, docs]
+claims: [crates/cobaltite-ir/src/sql.rs, crates/cobaltite-ir/src/lower.rs, crates/cobaltite-runtime/src/sql.rs, crates/cobaltite-description, crates/cobaltite-java/src/CobolDatabase.java, crates/cobaltite-java/src/CobolSql.java, crates/cobaltite-java/src/CobolDescription.java, crates/cobaltite-java/src/Unspecified.java, crates/cobaltite-rules, crates/cobaltite-interp/tests/sql, apps/cobaltite-cli/src/schema.rs, apps/cobaltite-cli/tests/oracle, apps/cobaltite-cli/tests/oracle-refused, apps/cobaltite-cli/tests/oracle-defects, apps/cobaltite-cli/tests/oracle.rs, vendor/oracle, vendor/odpic-sys, Cargo.toml, Cargo.lock, AGENTS.md, design, docs, crates/cobaltite-java/src/sharing.rs, crates/cobaltite-java/tests/sql.rs, crates/cobaltite-semantics/src/build.rs]
 size: M
 estimate_h: 5
 progress: 95
-actual_min: 126
-commits: [20344cbcb, dcd85443f, debdb8dad]
+actual_min: 349
+commits: [20344cbcb, dcd85443f, debdb8dad, 0845060c4, 369fc56a9]
 ---
 
 ## Brief
@@ -52,7 +52,7 @@ Also answers without a database
 
 ## Time
 - 2026-12-29 02:03 → 2026-12-29 04:09 procobol-engineer (126 min)
-- 2026-12-29 04:16 → (open) procobol-engineer
+- 2026-12-29 04:16 → 2026-12-29 07:59 procobol-engineer (223 min, much of it waiting for loaded machines)
 
 ## Log
 - 2026-12-29 02:19 Rust side written and compiles; case table written after it (order wrong); Java next
@@ -61,6 +61,7 @@ Also answers without a database
 - 2026-12-29 03:35 All related suites green, committed 20344cbcb (one commit: the test of the defects ties code, programs and table together, so D and E are in it)
 - 2026-12-29 03:52 main (batch 291) merged, all of it run again and green, dcd85443f. Database user T0911 dropped, probe folders removed
 - 2026-12-29 04:09 Precheck of debdb8dad ok (counts of the inventory corrected); new tests shown to fail on main
+- 2026-12-29 07:59 Round 2 done, main bdf588081 merged, 0845060c4 and 369fc56a9. All 78 Oracle tests green, precheck ok
 
 ## Result
 
@@ -97,6 +98,8 @@ The web search on USQ115 to 119, FOR 0 and P in a picture is in docs/evidence/sq
 - T0906: when it merges, `defects_with_the_database` fails for PHV122, 145, 166 and 169 on purpose: move these programs to tests/oracle and set the rows to ok. It conflicts with this branch in lib.rs, sql.rs, sql/oracle.rs, CobolDatabase.java, CobolSql.java and sqlca.md (three languages); both change the warning ORA-24344.
 - main merges without a conflict since dcd85443f.
 - Found, not changed here: a NUMBER with 39 or 40 digits, as the database gives for `SELECT 1 / 3 INTO :D`, is refused ("is no NUMBER of Oracle", oracle_number in sql/database.rs and in CobolDatabase.java; also on main since 731e88b72). Valid code refused: goes into T0912.
+- sccache does not look at C libraries which a crate links: a change in a vendored C source was not in the build, also after cargo ran build.rs. vendor/odpic-sys now has a hash of its sources as a constant; vendored C elsewhere needs the same.
+- Tests which run `cobaltite compile` without `native::options()` take the library next to cobaltite, which may be built without Oracle. Three in tests/oracle.rs corrected.
 
 ## Review 1 (RETURN)
 

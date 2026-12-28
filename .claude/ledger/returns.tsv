@@ -144,3 +144,6 @@ batch	task	first review	cause of each return
 294	T1019	return	points 2 to 4
 294	T1010	pass	by reading; alias of two constant elements to be left out
 294	T0981	pass	by reading
+293	T1014	return	by reading: CALL BY REFERENCE, WRITE FROM and ADDRESS OF stop though only the address or the maximum length is needed; Java raised too early; guide incomplete
+293	T0979	pass	second look, by reading
+293	T0893	return	second look, by reading

@@ -79,3 +79,74 @@ Written, **nothing compiled or tested**. Uncommitted in the worktree together wi
 
 - IBM calls a count outside the limits undefined, so it is a registered point: refused by default, at `unguaranteed` it runs with a warning as today. The same wherever the page does not say that the run stops. Programs with `1 TO n` and a count of 0 are common, and one setting has to be enough for them.
 - The limits come from one place: T0989 uses `rules.occurs_count.least(..)`; whoever is merged second does it.
+
+## Review 1 (RETURN)
+
+Round 2 of T0979, T0893 and T1014. I read the uncommitted worktree /home/demo/Workspaces/koopa-rs-t0893-audit-tables-sort. The new code is not compiled. The runs below used the older main binary, on code paths the patch does not change.
+
+**T0979: PASS by reading** (still to be compiled and tested). Points 1 to 7 and 10 to 12 are answered. The IBM refusal follows LR p. 360 with the Glossary p. 864, and the guides say the same in en, zh and ja.
+**T0893: RETURN**, for one small point (4). Point 8 is answered.
+**T1014: RETURN**, for 1, 2, 3, 5 and 6. URR060 is not in the tree yet, so I did not review it.
+
+Must fix
+
+1. **T1014: CALL BY REFERENCE stops a program that is right by IBM's page, and Java differs.**
+   - Page: LR 6.5 p. 210 (4.2 p. 199). If nothing follows the group, CALL ... BY REFERENCE uses the maximum length, so the count "does not need to be set".
+   - Code: `argument_of` (cobaltite-ir/src/calls.rs, near line 886) keeps the cut. `argument_range` then evaluates it (cobaltite-interp/src/lib.rs:1356, cobaltite-llvm/src/emit.rs:4218).
+   - Input: `CALL "FILLS" USING N T`, where the called program sets N, or a group with its own count.
+   - Run: with a count of 9, IBM, MF and GC all stop at the CALL. By the new code IBM also stops at 0 for `1 TO`, the usual state before such a call. MF stops at 0 or 1 for `2 TO`.
+   - Java drops the cut (cobaltite-java/src/calls.rs:1141). Its generated code has no check, so it goes on.
+   - Fix: no cut for this argument where nothing follows the group. Add rows for the count outside and inside, for IBM and MF, in all three ways. I did not look up what the MF pages say of CALL.
+
+2. **T1014: WRITE FROM does not treat the record as a receiver.** The data loss is older and was missed before; the new stop makes it worse.
+   - Code: `record_of` (cobaltite-ir/src/files.rs:1458-1474) moves into `self.place`, not `target()`. RELEASE FROM uses the same function; check REWRITE FROM too.
+   - Page: LR 6.5 p. 210 names WRITE, REWRITE and RELEASE `identifier FROM`. HRLHLHPDF40F, rule 4b, gives a receiver with its own count the maximum length.
+   - Run: `VN` = 1, `VE OCCURS 1 TO 5 DEPENDING ON VN`, `WRITE VR FROM "3ABC"`. The record is `3A` and two X'00' under IBM, MF and GC. `MOVE` then `WRITE` gives `3ABC`.
+   - With 9 in `VN` it stops, though the source brings the right count. By the new code, 0 before the first WRITE FROM also stops (IBM `1 TO`, MF `2 TO`).
+   - Java has the same loss: `vr.part(1, 1 + vr.vn()).set(w)`.
+   - Rows 294 to 296 have no FROM. Add WRITE, REWRITE and RELEASE FROM, READ and RETURN INTO, and STRING and UNSTRING INTO, with a wrong count before the statement.
+
+3. **T1014: `SET P TO ADDRESS OF T` stops for a wrong count.** The address does not depend on the length.
+   - Code: `Address::Of` calls `within` (cobaltite-interp/src/pointers.rs:157), and `place` in LLVM.
+   - Run: it stops at 9 under IBM, MF and GC. By the new code it also stops below integer-1. Java refuses the statement. There is no row.
+
+4. **T0893: four `ok` rows expect contents above a lowered count**, the same fault as my point 5.
+   - TABLE-255 (FILLER `c`), 256 and 258 (`a(3)` = 3), and 262 (third occurrence `3`).
+   - HRLHLHPDF40F calls these contents unpredictable.
+   - design/tables-sort.md:49 says such rows do not lower the count, which is not true of these. Set the bytes through the REDEFINES after lowering the count, or do not show them.
+
+5. **T1014: Java is raised to ✔ too early** (docs/dialects/compatibility/README.md:1044, also zh and ja).
+   - Still refused: comparing such a group with a figurative constant (`what_is_refused` in cobaltite-java/tests/programs.rs keeps that test), ADDRESS OF it, and CALL with a part of it.
+   - Keep ◐ and name these. The sign restriction is lifted.
+
+6. **T1014: guide and "Affected" are incomplete.**
+   - docs/using/occurs-count.md (en, zh, ja) does not mention CALL, READ and RETURN INTO, WRITE and RELEASE FROM, UNSTRING, JSON and XML, or ADDRESS OF.
+   - Add what holds after 1 to 3, with a tested example of a count that the called program or the FROM item sets.
+
+For URR060
+
+- LR p. 210 wants the count in range also when an item **subordinate** to the table is referenced. So `E(1)` with a count of 0 is undefined for IBM too, and runs without a word. TABLE-291 covers MF only. Your decision: include it in the point, or state it in the guide and add an IBM row.
+- /home/demo/Workspaces/koopa-rs/.claude/ledger/tasks/T1014-*.md still says "not a registered point" under Notes, against your decision.
+- The IBM comment and `"run.occurs-count" = "manual"` in IBM-run.toml must then change too.
+
+Minor
+
+- design/tables-sort.md:527 says each table in JSON and XML is checked in the same way. In this tree the interpreter passes only `t.max` for them (cobaltite-interp/src/markup.rs:72), so a low count of a table that is not last goes unnoticed until T0989 is merged.
+- TABLE-045 is `refused`, while 266, 267 and 269 to 280, with the same behaviour, are `ok`. Use one state.
+- No row has an MF group with an item behind the table (NOODOSLIDE) and a low count.
+
+Checked, nothing found (by reading)
+
+- MOVE both ways, READ INTO, STRING and UNSTRING INTO: the receiver goes through `target()`, except where GnuCOBOL's rule differs.
+- READ itself does not look at the count, and FD records of different lengths are read whole. SEARCH and `ALL` pass `least` in run, compiled and Java.
+- FUJITSU and HITACHI programs were not executed before either, so the missing rule stops nothing new.
+
+Lines for .claude/skills/task-work/cases.md
+
+- A check added to a length: list each statement that needs only the address or the maximum length (CALL BY REFERENCE, ADDRESS OF, every INTO and FROM), with a wrong value before it that the statement itself or the called program corrects.
+- A receiver rule: every implicit MOVE (WRITE, REWRITE and RELEASE FROM; READ and RETURN INTO) gives the same bytes as the written MOVE.
+
+### Decisions on the review (PM, 2026-12-29)
+
+- The older loss of bytes in WRITE, REWRITE and RELEASE FROM (point 2) is corrected here.
+- An item inside the table used while the count is outside its limits (IBM LR p. 210) is not refused: filling E(I) before the count is raised is common. The guide states it as a known limit, with an IBM row.

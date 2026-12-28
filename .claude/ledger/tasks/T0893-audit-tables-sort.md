@@ -2,7 +2,7 @@
 id: T0893
 title: Audit of finished work - Tables, OCCURS DEPENDING ON, SEARCH, SORT and MERGE
 short: 补查：表和排序
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0893-audit-tables-sort
@@ -126,3 +126,7 @@ My folders are removed from both machines.
 Reviewed together with T0979: points 8 to 12 of the last review in tasks/T0979-*.md (26 rows that stop without `told`, count below the minimum, rows that cannot fail). Point 9 is T1014.
 
 Answered with T0979 ("Answer to review 1" there, points 8 and 10 to 12). 267 rows, 36 of them defects. Affected: only through T0979.
+
+## Review 3 (RETURN)
+
+By reading, with T1014: point 4: four rows expect contents above a lowered count. Text: last review in tasks/T1014-*.md.

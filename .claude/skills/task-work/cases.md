@@ -4,6 +4,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A receiver rule: every implicit MOVE (WRITE, REWRITE and RELEASE FROM; READ and RETURN INTO) gives the same bytes as the written MOVE.
+- A check added to a length: list each statement that needs only the address or the maximum length (CALL BY REFERENCE, ADDRESS OF, every INTO and FROM), with a wrong value before it that the statement itself or the called program corrects.
 - An argument without BY: what does the page say is the default, and does the header of the called method decide it?
 - A refusal for "the first program": the same programs in the other order, and in one source with the called one in front. Did a way start another program than the first, and was it right before?
 - A routine or subprogram interface: name in lower case, in an item, with trailing spaces; RETURNING given; RETURN-CODE before and after; too few, too many or short parameters.

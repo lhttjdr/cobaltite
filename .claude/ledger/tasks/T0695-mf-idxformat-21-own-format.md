@@ -2,15 +2,15 @@
 id: T0695
 title: Micro Focus - indexed files of IDXFORMAT"21" in our own format, with a warning (split d)
 short: IDXFORMAT"21"
-state: running
+state: blocked
 worktree: ../koopa-rs-t0695-idxformat-21
 branch: t0695-idxformat-21
 priority: high
 owner: runtime-engineer
 size: M
 estimate_h: 8
-actual_min: 28
-progress: 25
+actual_min: 64
+progress: 75
 depends: [T0693]
 ---
 
@@ -24,12 +24,13 @@ Evidence: tasks/T0687-rm-file-formats-research.md, Result. Tests name the page I
 
 - 2026-12-29 06:49 → 07:18 runtime-engineer (part of it for T0794)
 - 2026-12-29 07:18 → 07:21 runtime-engineer: evidence search
-- 2026-12-29 07:24 → runtime-engineer: corrections of the table, code
+- 2026-12-29 07:24 → 08:00 runtime-engineer: corrections of the table, code, docs
 
 ## Log
 
 - 2026-12-26 17:26 pm: created from the split of T0598.
 - 2026-12-29 07:18 runtime-engineer: case table and design page written, handed over for a review; no code since the draft.
+- 2026-12-29 08:00 runtime-engineer: table corrected (132 rows), code, tests and docs written; nothing compiled, nothing committed. Waits for a machine.
 
 ## Added (pm, 2026-12-29 06:51)
 KEYCHECK and NOKEYCHECK (MDR-353, 354; tasks/T0967 defects 4 and 25): READ or START by a key the file does not have gives 39, not 00. For this the file must know its keys. Decide it with the format: a header of its own, or a file beside it; existing files without it are read as now, and the guide says so.
@@ -133,3 +134,18 @@ Nothing was built. I did not compile or review the draft code. Not read: the EXT
 - IXF-063 (old file without the record): a warning once for each file when KEYCHECK is written by the user; with the default only the guide says it.
 - A file cut inside its header is refused; look at run-time error 041 (9/041) first.
 - IXF-068: the guide gives no way that changes the order of duplicates without saying so.
+
+## Written, not compiled (runtime-engineer, 2026-12-29 08:00)
+
+- All of it is uncommitted in the worktree; a copy with the new files is `target/t0695/t0695.patch` there (base 3c50d95ab).
+- Table: 91 ok, 20 refused, 20 no-test, 1 defect (IXF-111, T1015). `target/t0695/table2.py` writes the table and `apps/cobaltite-cli/tests/indexed_cases.txt` (175 programs). The states are what the tests are to show; none has run.
+- All ten points are done, one in another way than asked: a file cut in its header gives 9/041 from its 9th byte on; a shorter one is read as records, as `cobaltit` can be some.
+- New points: UFI045 (sizes of varying records), UFI046 (LINE SEQUENTIAL), UFI047 (GnuCOBOL), UFI048 (NOKEYCHECK of Server Express 4.0). IXNUMKEY has no point: it is refused wherever it is given (IXF-131).
+- Corrected on the way: SX-2.2 counted as Server Express 2.0 for NOKEYCHECK; READ without KEY where the record key of the program is an alternate key of the file is refused too (URR055), in Rust and Java.
+- Guide: `docs/using/indexed-files.md` (en, zh, ja).
+
+To run on a machine:
+1. `cargo check --locked --workspace --tests`; javac by the Java tests.
+2. `-p cobaltite-runtime`, `-p cobaltite-rules` (design_cases, manual_pages, docs_contents, unspecified_files, options_dump: regenerate its four files), `-p cobaltite-java --test unspecified --test micro_focus`, `-p cobaltite-interp --test mf_run_time_directives --test micro_focus_3_2_files`.
+3. `-p cobaltite-cli --test file_cases --test two_runs --test compile`.
+4. `tools/dev/precheck.sh` after the commit.
