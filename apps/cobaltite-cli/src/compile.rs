@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
 use crate::json::Sink;
-use crate::run::{lowered, report_assumed, Lowered};
+use crate::run::{lowered, report_assumed, warn_as_first, Lowered};
 use crate::targets::{self, Made};
 use crate::terminal::complain;
 use crate::Options;
@@ -29,6 +29,7 @@ fn compile(o: &Options) -> Result<ExitCode, ExitCode> {
         return Err(wrong("--input and --mcs are for run; compiled programs do not have them.".into()));
     }
     let all = lowered(o)?;
+    warn_as_first(&all, &mut Sink::Text);
     report_assumed(&all, &mut Sink::Text);
     build(o, &all, output).map(|()| ExitCode::SUCCESS)
 }

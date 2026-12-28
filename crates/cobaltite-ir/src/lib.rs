@@ -69,7 +69,7 @@ pub use conventions::{check_called_by_system, refused_calls, returning_first, Co
 pub use calls::{check_main_program, check_parameter_count, check_return_codes, check_returning, is_little, is_of_type, misplaced, not_of_type, passed, returns_bytes, system_area, with_giving, Passed};
 pub use syntax::{copies, Copies};
 pub use data::Datum;
-pub use lower::{join, lower, lower_debugging, Options};
+pub use lower::{join, lower, lower_debugging, lower_suite, Options};
 pub use cobaltite_rules::{ByValue, Objects, Pointers, ProgramNames, Screens, Surroundings};
 pub use markup::{Element, Flag, Generate, Indicator, Markup, ParseJson, ParseXml, Role, Shape, XmlForm, XmlItems};
 pub use objects::{check_classes, ClassFaults, Invoke, Invoked, Java, Method, Sent, Unit, BASE, ROOT};
@@ -316,6 +316,23 @@ pub struct Program {
     /// The points of behaviour no manual settles which the policy accepted when the program was lowered,
     /// each with its warning (docs/unspecified-behaviour.md): those of run-time rules without a value.
     pub unspecified_notices: Vec<cobaltite_rules::unspecified::Notice>,
+    /// What counts only for a run which starts with this program.
+    pub as_first: AsFirst,
+    /// [MF] It is the test suite which `cobaltite test` runs: the test runner calls it and its entry points, so it starts no run, and
+    /// what it gives back is for the runner, which gets it as the RETURN-CODE of a program whose CALL has no GIVING (HRLHLHPDF804,
+    /// GUID-338FFB06).
+    pub is_suite: bool,
+}
+
+/// What only a run which starts with the program meets, known before it: the status of the run from an item after GIVING
+/// or RETURNING of GOBACK, or of EXIT PROGRAM with EXITPROGRAM"GOBACK" ([MF] HRLHLHPDFC06). For a program which is
+/// called it does not count.
+#[derive(Clone, Debug, Default)]
+pub struct AsFirst {
+    /// Why such a run is refused, before anything is executed.
+    pub refused: Vec<Error>,
+    /// The points which the policy accepted for it, with their warnings.
+    pub notices: Vec<cobaltite_rules::unspecified::Notice>,
 }
 
 /// [MF] An entry point which an ENTRY statement sets, another way into the program which is called

@@ -331,6 +331,10 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
         let text = format!("{} gives back {r} with RETURNING, so it has to be called by another program", programs[0].name);
         return Err(Failure::Program { program: 0, position: Position::default(), text });
     }
+    // [MF] The status which GOBACK cannot give (HRLHLHPDFC06, UCA041).
+    if let Some(e) = programs[0].as_first.refused.first() {
+        return Err(Failure::Program { program: 0, position: e.position.clone(), text: e.text.clone() });
+    }
     m.main_parameters()?;
     let given = m.current.parameters.iter().filter(|p| p.is_some()).count();
     if let Err(text) = cobaltite_ir::check_main_program(&programs[0], given) {
@@ -1380,6 +1384,10 @@ impl<'a> Machine<'a> {
             return Ok(Some(then));
         }
         let Some(caller) = self.callers.pop() else {
+            // The runner called this test suite.
+            if by_exit && self.programs[self.current.program].exit_closes_files {
+                self.close_files(self.current.program)?;
+            }
             self.given = giving;
             return Ok(None);
         };
@@ -1651,7 +1659,7 @@ impl<'a> Machine<'a> {
                 }
                 next
             }
-            End::Leave { or: Some(or), .. } if self.callers.len() == self.cics.depth() => or,
+            End::Leave { or: Some(or), .. } if self.callers.len() == self.cics.depth() && !self.programs[self.current.program].is_suite => or,
             End::Leave { ref given, or } => {
                 let then = self.leave(given.as_ref(), or.is_some())?;
                 // The service program of OpenTP1 came back, and not one which it called.

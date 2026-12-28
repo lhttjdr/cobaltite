@@ -305,7 +305,7 @@ The list can be incomplete once something is refused. After the fixes, run the s
 
 The files are taken together, as the commands take them. What depends on more than the sources is told only by the commands themselves:
 
-- which program starts the run: a program which another one has to call can be checked alone;
+- which program starts the run: a program which another one has to call can be checked alone, and the [status which `GOBACK GIVING` gives](status.md) of the program which runs first is not told;
 - the description of the input (`--input`), without which EXEC SQL, EXEC CICS and EXEC DLI are not executed;
 - the message control system (`--mcs`), without which a program with a COMMUNICATION SECTION is not executed;
 - the run-time configuration.

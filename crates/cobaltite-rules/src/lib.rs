@@ -674,6 +674,14 @@ impl Rules {
         !self.mf_level().is_some_and(|l| l < 12)
     }
 
+    /// [MF] Whether the size of the status of a run, from an item after GIVING of STOP RUN or GOBACK, is that which RTNCODE-SIZE gives:
+    /// from Visual COBOL 3.0 on, level 19 (HRLHLHPDFC06). The page of 2.3 Update 2 and of Enterprise Developer 2.1 to 2.3, Net Express
+    /// and Server Express only has "typically" S9(9) COMP-5; that of Enterprise Developer 3.0 and 4.0 names the directive in its
+    /// edition for Visual Studio 2017.
+    pub fn mf_status_has_rtncode_size(&self) -> bool {
+        !self.mf_level().is_some_and(|l| l < 19)
+    }
+
     /// [MF] Whether the end of a section is the same place as that of its last paragraph with PERFORM-TYPE"OSVS" and those like it:
     /// so in the books up to Server Express 4.0 (cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1, rhcdir53 of
     /// Server Express 4.0), between which are Net Express 3.0 to 4.0. From Server Express 4.0 SP2 on they are separate (rhcdir53

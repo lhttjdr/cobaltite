@@ -29,6 +29,7 @@ cobaltite test [-<ランナーのオプション>]... <テスト スイート> [
 - テスト ケースは、戻りコードが 0 で、どの単体テスト ルーチンも失敗を伝えなかったときに合格です（GUID-338FFB06、
   GUID-530BEEE6）。`GOBACK RETURNING` はその呼び出しのコードだけを返します（HRLHLHPDF907）。`MOVE … TO RETURN-CODE`
   はティアダウンまで残ります。
+- スイートはランナーが呼び出すので、`GOBACK RETURNING` が指すものは[実行の状態](../using/status.md)ではありません。戻りコードは、`GIVING` のない `CALL` と同じく、それを `MOVE` した値です（HRLHLHPDF804）。`COMP-5` でない項目でも同じです。大きさは `RTNCODE-SIZE` にかかわらずアドレスの大きさです。数字でない文字やアドレスは、テスト ケースをエラーで終わらせます。`EXIT PROGRAM` もランナーに戻ります。3 つの実行方法はどれも同じです（テスト `a_test_case_gives_back_to_the_runner_as_to_a_caller_hrlhlhpdf804_guid_338ffb06`）。
 - テスト ケースはソースの順に実行します。順序を示すページはありません。
 - `mfunit.cpy` を組み込みで持っています。接頭辞、ルーチンの名前、`MFU-PASS-RETURN-CODE` があります。`--project`
   がないとき、`cobaltite test` は `--dialect MF` と `--preprocess` を加えます。

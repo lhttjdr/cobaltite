@@ -18,6 +18,7 @@
 - [copybooks](using/copybooks.md)：Micro Focus プロジェクトのコピーブックが見つからないときに設定するもの：大文字と小文字、フォルダー、拡張子。
 - [input](using/input/README.md)：`cobaltite run` のプログラムの入力と `EXEC SQL`：Pro*COBOL、Oracle データベース、PL/SQL インタープリター、OpenESQL、動的 SQL の発見、Micro Focus の指令。
 - [calls](using/calls.md)：Micro Focus の `CALL` がプロトタイプのために拒否されるとき、何を直し、何を設定するか。
+- [status](using/status.md)：Micro Focus の `STOP RUN` や `GOBACK` の `GIVING` の後の項目が拒否されるとき、何を直し、何を設定するか。
 - [methods](using/methods.md)：Micro Focus の `METHOD-ID` の句が拒否されるとき、代わりに何を書くか。
 - [numbers](using/numbers.md)：Micro Focus のプログラムが数の `MOVE` や比較で止まるとき、何を直し、何を設定するか。
 - [directives](using/directives.md)：Micro Focus の指令やその値が拒否されるとき、何を直し、何を設定するか。

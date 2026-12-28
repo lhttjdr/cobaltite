@@ -209,6 +209,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA036` | `unspecified.calls.delimited-only-spaces-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA037` | `unspecified.calls.literal-of-a-program-prototype-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA040` | `unspecified.calls.returning-from-run-time-routine-mf` | undefined | MF | refuse, unguaranteed |
+| `UCA041` | `unspecified.calls.status-of-run-not-comp-5-mf` | undefined | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -667,6 +668,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 対象のルーチン：単体テスト、DL/I、Pro*COBOL の SQLLIB、OpenTP1、MQI のルーチンと `X"AF"`。どの方言のプログラムが呼んでも同じです。
   - 既定では、`CALL` を実行するところで、ルーチンが何かをする前に拒否します。`CALL X"AF"` は実行の前に拒否します。
   - `unguaranteed` は、`CALL` に `RETURNING` がないかのように項目をそのままにし、警告を出します。コンパイルしたプログラムと Java も同じで、この警告は実行の終わりに出します。
+- `UCA041`（MF）：`STOP RUN` の、または最初に実行されるプログラムの `GOBACK` の、`GIVING` か `RETURNING` の後にある `COMP-5` でない項目による実行の状態。何かが動く前に拒否し、呼び出されるだけのプログラムはこの点に達しません。項目は "must be of the type and usage that is expected by the operating system"（HRLHLHPDFC06）とあり、ほかの項目からシステムが何を受け取るかを述べるページはありません。検索の記録は[証拠](../evidence/README.md#status-of-the-run-from-an-item-which-is-not-comp-5)にあります。
+  - 状態と同じ大きさの項目が対象です：`COMP`、`COMP-3`、`DISPLAY`、`COMP-X`、浮動小数点、文字、集団項目、項目の一部、そして `PICTURE` に小数部や `P` のある `COMP-5`。`MOVE` で数字に送れないポインターとアドレスは、どのレベルでも拒否します。
+  - 既定では拒否します。`STOP RUN` は実行の前に、`GOBACK` はそこに達したときです。呼び出されたプログラムは項目を返し、この点は問われません。対処は[使い方のページ](using/status.md)にあります。
+  - `unguaranteed` では、項目を `COMP-5` の項目に `MOVE` した結果をシステムに渡し、警告を出します。コンパイルしたプログラムと Java も同じです。
 - `UCI001` から `UCI052`（CICS）：受け入れるレベルはありません。CICS には許可された実測元がなく、記録された選択もないためです。各点の調査記録は [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles) にあります。
   - 実行中に見つかる点はプログラムのポリシーを使わずに判定し、どのレベルでも同じ拒否になります。lowering 時に見つかる点（`UCI051`、`UCI052`）はプログラムのポリシーを使います。
   - `--unspecified unguaranteed`（または `measured`）を指定しても CICS の点は拒否されます。実行中に見つかる点は `refuse` レベルのテキストを、lowering 時に見つかる点はそのレベルが求められたが記録された選択がない（または実測してよい情報源がない）ことを示し、どちらも「no level accepts it」で終わります（`cics_points_are_refused_at_every_level`）。

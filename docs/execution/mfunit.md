@@ -29,6 +29,7 @@ cobaltite test [-<runner option>]... <test suite> [<other source>]...
 - A test case passes when its return code is 0 and no unit test routine said that it failed
   (GUID-338FFB06, GUID-530BEEE6). `GOBACK RETURNING` gives the code of that call only
   (HRLHLHPDF907); `MOVE … TO RETURN-CODE` stays for the teardown.
+- The runner calls the suite, so what `GOBACK RETURNING` names is not [the status of a run](../using/status.md): the return code is what a `MOVE` of it gives, as for a `CALL` without `GIVING` (HRLHLHPDF804), also of an item which is not `COMP-5`. It has the size of an address, whatever `RTNCODE-SIZE` says. Characters or an address which are no number end the test case with an error. `EXIT PROGRAM` goes back to the runner too. All three runs do the same (test `a_test_case_gives_back_to_the_runner_as_to_a_caller_hrlhlhpdf804_guid_338ffb06`).
 - Test cases run in the order of the source; no page tells the order.
 - `mfunit.cpy` is built in, with the prefixes, the names of the routines and `MFU-PASS-RETURN-CODE`.
   Without `--project`, `cobaltite test` adds `--dialect MF` and `--preprocess`.

@@ -655,26 +655,24 @@ impl<'a> Translator<'a> {
                 }
             }
         }
-        // What the IR asks before it takes the item: whether the status of the run can be of its usage, and a length
-        // which is only known now. Each has its text in the operations, in this order.
+        // What the IR asks before it takes the item, of a length or of characters which are only known now, each with its text
+        // in the operations, in this order; and the text of an end which is always reached.
         let mut texts = self.operations(s).into_iter().filter_map(|o| if let Operation::Fail(text) = o { Some(text.clone()) } else { None });
         let conditions: Vec<ir::Condition> = self.ends.get(&key(&position(s))).into_iter().flatten().filter_map(|e| if let End::Branch { condition, .. } = e { Some(condition.clone()) } else { None }).collect();
-        for condition in conditions.iter().filter(|c| !matches!(c, ir::Condition::Called)) {
+        for condition in conditions.iter().filter(|c| of_called(c).is_none()) {
             let Some(text) = texts.next() else { return unsupported(s) };
-            let text = crate::encoded::quoted_text(&text);
-            match condition {
-                ir::Condition::Not(c) if matches!(**c, ir::Condition::Called) => {
-                    if !self.is_called() {
-                        self.method.line(format!("throw new IllegalStateException({text});"));
-                        return Ok(Reach::No);
-                    }
-                }
-                _ => {
-                    let test = self.test(condition, false)?.code;
-                    self.method.line(format!("if ({test}) Cobol.fail({text});"));
-                }
-            }
+            let test = self.test(condition, false)?.code;
+            self.method.line(format!("if ({test}) Cobol.fail({});", crate::encoded::quoted_text(&text)));
         }
+        if let Some(text) = texts.next() {
+            self.method.line(format!("throw new IllegalStateException({});", crate::encoded::quoted_text(&text)));
+            return Ok(Reach::No);
+        }
+        // The status of the run is what a MOVE gives, a caller gets the bytes.
+        let moved = self.operations(s).into_iter().find_map(|o| match o {
+            Operation::Move { from: Operand::Item(_), to } if matches!(to[..], [Place { ref kind, .. }] if matches!(**kind, Kind::Number(_))) => Some(to[0].clone()),
+            _ => None,
+        });
         let from = self.operations(s).into_iter().find_map(|o| match o {
             Operation::Move { from, .. } => Some(from.clone()),
             _ => None,
@@ -697,6 +695,27 @@ impl<'a> Translator<'a> {
                 Some(n) => (format!("{n}L"), false),
                 None => return unsupported(s),
             },
+            Some(from @ Operand::Item(_)) if moved.is_some() => {
+                let area = moved.expect("it is there");
+                // A group is moved by its bytes, which are COMP-5.
+                let group = match &from {
+                    Operand::Item(p) if p.part.is_none() && p.item.is_some_and(|i| self.program.items[i].is_group() || self.program.items[i].renames.is_some_and(|(first, last)| first != last)) => Some(p),
+                    _ => None,
+                };
+                if let Some(p) = group {
+                    let bytes = self.bytes_of(&Place { kind: Rc::new(Kind::Text), ..p.clone() })?.full;
+                    let cast = match p.size {
+                        2 => "(short) ",
+                        4 => "(int) ",
+                        _ if given.size < 8 => "(int) ",
+                        _ => "",
+                    };
+                    return self.end_giving(&given, format!("{cast}Cobol.pointerOf({bytes}, {})", self.ir.rules.is_little_endian), !cast.is_empty(), is_exit, is_stop);
+                }
+                let n = self.numeric(&from)?;
+                let is_int = given.size < 8 || n.kind == Type::Int && n.scale == 0;
+                (self.stored_any(n, &area, false)?, is_int)
+            }
             // The address in an item of USAGE POINTER.
             Some(Operand::Item(p)) if matches!(*given.kind, Kind::Pointer(_)) => {
                 let value = self.pointer_value(&Address::In(Place { kind: given.kind.clone(), ..p.clone() }))?;
@@ -730,6 +749,11 @@ impl<'a> Translator<'a> {
             }
             _ => return self.no("GIVING of an address"),
         };
+        self.end_giving(&given, value, is_int, is_exit, is_stop)
+    }
+
+    /// The end of a statement with GIVING whose value is known: of the run, or of this program. `is_int`: the value is an int in Java.
+    fn end_giving(&mut self, given: &Place, value: String, is_int: bool, is_exit: bool, is_stop: bool) -> Result<Reach> {
         if is_stop {
             // The system gets the low 4 bytes of the area, whichever program ends the run.
             let value = if is_int { value } else { format!("(int) ({value})") };
@@ -2100,6 +2124,51 @@ fn is_told_apart(program: &ir::Program, n: usize) -> bool {
 fn parameter_number(to: &Interface, p: &Parameter) -> usize {
     // That of RETURNING is after them, see `parameter_of`.
     to.parameters.iter().position(|q| q.item == p.item).unwrap_or(to.parameters.len())
+}
+
+/// Whether a condition asks for a program which was called (true), or for one which was not (false).
+fn of_called(c: &ir::Condition) -> Option<bool> {
+    match c {
+        ir::Condition::Called => Some(true),
+        ir::Condition::Not(c) if matches!(**c, ir::Condition::Called) => Some(false),
+        _ => None,
+    }
+}
+
+/// [MF] The blocks of GOBACK, EXIT PROGRAM and STOP RUN with GIVING which are for a program which was called, or for one which
+/// was not (HRLHLHPDFC06, HRLHLHPDF907), while this one is the other: Java knows that when it is translated.
+pub(crate) fn never_given(program: &ir::Program, is_called: bool) -> HashSet<ir::BlockId> {
+    let blocks = &program.blocks;
+    let given: HashSet<_> = blocks.iter().filter(|b| matches!(b.end, End::Leave { given: Some(_), .. } | End::Stop { given: Some(_) })).map(|b| crate::key(&b.end_position)).collect();
+    // The blocks of the statement from this one on.
+    let from = |start: ir::BlockId| {
+        let at = crate::key(&blocks[start].end_position);
+        let (mut seen, mut work) = (HashSet::new(), vec![start]);
+        while let Some(b) = work.pop() {
+            if crate::key(&blocks[b].end_position) != at || !seen.insert(b) {
+                continue;
+            }
+            match &blocks[b].end {
+                End::Jump(to) => work.push(*to),
+                End::Branch { yes, no, .. } => work.extend([*yes, *no]),
+                _ => {}
+            }
+        }
+        seen
+    };
+    let mut never = HashSet::new();
+    for b in blocks {
+        let End::Branch { condition, yes, no } = &b.end else { continue };
+        let Some(asks) = of_called(condition).filter(|_| given.contains(&crate::key(&b.end_position))) else { continue };
+        let (taken, other) = if asks == is_called { (*yes, *no) } else { (*no, *yes) };
+        let (here, there) = (from(taken), from(other));
+        let only: Vec<ir::BlockId> = there.difference(&here).copied().collect();
+        // Not EXIT PROGRAM itself, which leaves on one of the two sides.
+        if !only.iter().any(|&b| matches!(blocks[b].end, End::Leave { .. } | End::Stop { .. })) {
+            never.extend(only);
+        }
+    }
+    never
 }
 
 /// Whether an item is COMP-5 of this machine, an integer, which so has the bytes of the

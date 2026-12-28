@@ -1897,6 +1897,22 @@ What the bit does is settled: the item of `RETURNING` is the first parameter of 
   - Bing: no hits, or none about COBOL.
   - Google answered with a CAPTCHA (429), and DuckDuckGo with an image challenge. Neither was gone round.
 
+<a id="status-of-the-run-from-an-item-which-is-not-comp-5"></a>
+
+## Status of the run from an item which is not COMP-5
+
+No page tells what the operating system gets of an item after `GIVING` of `STOP RUN`, or of `GOBACK` in the program which runs first, which is not `COMP-5` (`UCA041`).
+
+- HRLHLHPDFC06 (`lhpdfc06.htm`, `lrpdfc.htm`), in the books from Object COBOL 4.1 and Server Express 2.0.11 to Visual COBOL and Enterprise Developer 12.0:
+  - The item "must describe the same number of character positions as is required to hold the return value in the system area and must be of the type and usage that is expected by the operating system. Typically identifier-1 needs to be declared explicitly or implicitly as PIC S9 (9) USAGE COMP-5."
+  - "The run unit operates as if a MOVE statement had been executed with identifier-1 as the sending item and the system area as the receiving item." It does not say whether this holds for an item of another usage, nor how the area is described.
+  - Visual COBOL 3.0 to 12.0 and most books of Enterprise Developer from 3.0 for Visual Studio 2017 on add that the declaration depends on `RTNCODE-SIZE`.
+- HRLHLHPDF908: `GOBACK` without a caller is `STOP RUN` with the same clauses. HRCDRHCDIR5S and HRCDRHCDIR92: the sizes of `RETURN-CODE`, nothing on the item.
+- The other pages in `reference/micro-focus/` with `STOP RUN` or `GOBACK` and `GIVING` or `RETURNING`: the examples for unit tests (GUID-5C286FF5, GUID-03EA7C79, GUID-82574520, GUID-0BEAA445) give integers, constants and items without telling their usage; zT1DeO05piHeLOQeb9MuKA and the compatibility guide of COBOL for UNIX 5.0 tell nothing of the usage.
+- The web, in English, Japanese and Chinese, six queries on `STOP RUN GIVING`, `GOBACK GIVING`, `RTNCODE-SIZE` and `COMP-5`, fetched without a browser:
+  - Yahoo! JAPAN: HRLHLHPDFC06 of amc.rocketsoftware.co.jp, and pages on OpenCOBOL and GnuCOBOL, which are no evidence for Micro Focus.
+  - Bing and DuckDuckGo: no usable hit in what they answered. Google was not asked.
+
 <a id="returning-of-a-call-of-a-run-time-routine"></a>
 
 ## RETURNING of a CALL of a run-time routine

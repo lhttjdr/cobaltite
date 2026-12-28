@@ -1253,25 +1253,29 @@ fn giving_of_a_section_as_a_function_refused_guid_7241be36() {
     }
 }
 
-/// HRLHLHPDFC06: what follows GIVING of STOP RUN has the size of the system area and the type and usage which the system expects, "typically"
-/// S9(9) COMP-5. What it gets of another usage the page does not tell, so nothing runs; nor what SIZE does, which only the picture has (HRLHLHPDFC20IMG).
+/// HRLHLHPDFC06: what follows GIVING of STOP RUN has the size of the status, which RTNCODE-SIZE gives (4 bytes by default, HRCDRHCDIR5S), and
+/// the type and usage which the system expects, "typically" S9(9) COMP-5. What the system gets of another usage is UCA041, see
+/// `micro_focus_conventions.rs`; what no MOVE sends to a number is refused at every level. What SIZE does no rule tells, only the picture
+/// has it (HRLHLHPDFC20IMG).
 #[test]
 fn stop_run_giving_refused_hrlhlhpdfc06() {
     let data = "01 X PIC X(4).\n01 D PIC S9(4).\n01 B PIC S9(9) COMP.\n01 P PIC S9(7) COMP-3.\n01 A USAGE POINTER.\n01 S PIC S9(4) COMP-5.\n01 W PIC X(9).";
     let status = "after GIVING as the status of the run, as it is not COMP-5";
+    let size = "after GIVING has to have the 4 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)";
     for (operand, text) in [
-        ("X", format!("X {status}")),
-        ("X(1:4)", format!("X(1:4) {status}")),
-        ("D", format!("D {status}")),
-        ("B", format!("B {status}")),
-        ("P", format!("P {status}")),
-        ("A", format!("A {status}")),
-        ("ADDRESS OF X", format!("ADDRESS OF X {status}")),
-        ("S", "S after GIVING has to have the 4 bytes of the system area".into()),
+        ("X", format!("X {status} (UCA041 ")),
+        ("X(1:4)", format!("X(1:4) {status} (UCA041 ")),
+        ("D", format!("D {status} (UCA041 ")),
+        ("B", format!("B {status} (UCA041 ")),
+        ("P", format!("P {status} (UCA041 ")),
+        ("A", format!("A {status} and cannot be moved to a number")),
+        ("ADDRESS OF X", format!("ADDRESS OF X {status} and cannot be moved to a number")),
+        ("S", format!("S {size}")),
+        ("W", format!("W {size}")),
         ("SPACE", "SPACE after GIVING is neither an identifier nor an integer".into()),
         ("'abcd'", "'abcd' after GIVING is neither an identifier nor an integer".into()),
         ("1.5", "1.5 after GIVING is neither an identifier nor an integer".into()),
-        ("3000000000", "3000000000 does not fit in the 4 bytes of the system area".into()),
+        ("3000000000", "3000000000 does not fit in the 4 bytes of the status of the run, which RTNCODE-SIZE gives".into()),
         ("7 SIZE 2", "not supported: STOP RUN GIVING 7 SIZE 2".into()),
         ("NULL", "not supported".into()),
     ] {
@@ -1390,7 +1394,8 @@ fn system_area_of_addresses() {
     assert_eq!(run(&lowered_as(&first, SourceFormat::FREE, Some(8)).unwrap(), &mut Vec::new(), &mut Vec::new()).unwrap(), 7);
 
     let errors = lowered_as(&source("CALL 'SUB'", "GOBACK GIVING H."), SourceFormat::FREE, Some(8)).map(|p| p[0].to_string()).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("H after GIVING has to have the 8 bytes of the system area")), "{errors:?}");
+    // Text is not the status of the run at the default either (UCA041, HRLHLHPDFC06).
+    assert!(errors.iter().any(|e| e.contains("H after GIVING as the status of the run, as it is not COMP-5, and a program which called this one can only get 8 bytes (UCA041 ")), "{errors:?}");
     let errors = lowered_as(&source("CALL 'SUB'", "GOBACK GIVING K."), SourceFormat::FREE, Some(8)).map(|_| ());
     assert!(errors.is_ok(), "{errors:?}");
     // A text of 8 bytes, which is more than the area of 4 has (UCA022, HRLHLHDPF602).

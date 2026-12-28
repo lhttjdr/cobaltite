@@ -24,7 +24,7 @@ use cobaltite_interp::{run_entries, run_entries_counted, Came, Coverage, Failure
 
 use crate::coverage::Agent;
 use crate::json::{self, Sink};
-use crate::run::{lowered_into, Lowered};
+use crate::run::{lowered_suite, Lowered};
 use crate::targets::{self, Made};
 use crate::terminal::complain;
 
@@ -440,7 +440,7 @@ fn test(args: &[String]) -> Result<ExitCode, Stop> {
         o.coverage = Some(PathBuf::from(&agent.destfile));
     }
     let mut sink = Sink::new(runner.json.is_some(), o.project.as_deref());
-    let all = match lowered_into(&o, &mut sink) {
+    let all = match lowered_suite(&o, &mut sink) {
         Ok(all) => all,
         // The sources have mistakes: the document tells them.
         Err(code) if runner.json.is_some() && code == ExitCode::from(1) => return document(&o, sink, &[], NOT_LOADED),

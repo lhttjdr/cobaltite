@@ -209,6 +209,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UCA036` | `unspecified.calls.delimited-only-spaces-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA037` | `unspecified.calls.literal-of-a-program-prototype-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA040` | `unspecified.calls.returning-from-run-time-routine-mf` | undefined | MF | refuse, unguaranteed |
+| `UCA041` | `unspecified.calls.status-of-run-not-comp-5-mf` | undefined | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -667,6 +668,10 @@ The points in the registry now, with the levels that can accept them. A test kee
   - The routines: those for unit tests, DL/I, the SQLLIB of Pro*COBOL, OpenTP1, the MQI, and `X"AF"`. It counts for the programs of every dialect which call them.
   - Refused by default where the `CALL` is executed, before the routine does anything; `CALL X"AF"` before the run.
   - `unguaranteed` leaves the item as it is, as if the `CALL` had no `RETURNING`, with a warning. Compiled programs and Java do the same, and tell the warning when the run ends.
+- `UCA041` (MF): the status of the run from an item which is not `COMP-5`, after `GIVING` or `RETURNING` of `STOP RUN`, or of `GOBACK` in the program which runs first. It is refused before anything runs, and a program which is only called does not reach the point. The item "must be of the type and usage that is expected by the operating system" (HRLHLHPDFC06), and no page tells what the system gets of another one. The search is in [evidence](evidence/README.md#status-of-the-run-from-an-item-which-is-not-comp-5).
+  - It counts for an item with the size of the status: `COMP`, `COMP-3`, `DISPLAY`, `COMP-X`, floating point, text, a group or a part of an item, and `COMP-5` with decimals or `P` in the `PICTURE`. A pointer or an address, which no `MOVE` sends to a number, is refused at every level.
+  - Refused by default: `STOP RUN` before the run, `GOBACK` when it is reached. A program which was called gives the item back, and no point is asked. The remedies are in the [user guide](using/status.md).
+  - `unguaranteed` gives the system what a `MOVE` of the item to a `COMP-5` item gives, with a warning. Compiled programs and Java do the same.
 - `UCI001` to `UCI052` (CICS): no level accepts them, as no source may be measured for CICS and none has a recorded choice. The search of each is in [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles).
   - The places found while running decide without the policy of the program, which gives the same refusal at every level; those found when lowering (`UCI051`, `UCI052`) use it.
   - With `--unspecified unguaranteed` (or `measured`) a CICS point still refuses: a place found while running gives the text of level `refuse`, one found when lowering says that the level was asked but no choice is recorded (or no source may be measured), and both end with "no level accepts it" (`cics_points_are_refused_at_every_level`).

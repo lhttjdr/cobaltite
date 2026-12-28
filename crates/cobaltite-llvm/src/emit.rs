@@ -539,6 +539,14 @@ impl<'a> Gen<'a> {
         if let Some(r) = programs[0].returned_by_header().filter(|_| self.first_starts) {
             self.refuse(format_args!("{} gives back {r} with RETURNING, so it has to be called by another program", programs[0].name));
         }
+        // [MF] The status which GOBACK of the first program cannot give (HRLHLHPDFC06, UCA041).
+        let starts = self.first_starts;
+        for e in programs[0].as_first.refused.iter().filter(|_| starts) {
+            let (before, at) = (self.program, self.position.clone());
+            (self.program, self.position) = (0, e.position.clone());
+            self.refuse(e.text.strip_prefix("not supported: ").unwrap_or(&e.text));
+            (self.program, self.position) = (before, at);
+        }
         // [MF] NOPARAMCOUNTCHECK (HRCDRHCDIR51): a call with fewer arguments, and a main program whose parameters get no
         // storage, which the interpreter refuses when they happen, are not checked by compiled code, so such a program
         // with parameters is refused.
@@ -3000,7 +3008,9 @@ impl<'a> Gen<'a> {
                 if let Some(or) = or {
                     let leave = self.label();
                     let or = self.to(*or);
-                    self.line(format!("br i1 %main, label %{or}, label %{leave}"));
+                    // The runner called a test suite, which `main` does here.
+                    let goes_on = if self.programs[program].is_suite { "false" } else { "%main" };
+                    self.line(format!("br i1 {goes_on}, label %{or}, label %{leave}"));
                     self.start(&leave);
                     // EXIT PROGRAM with RM, see `Program::exit_closes_files` in cobaltite-ir.
                     if self.programs[program].exit_closes_files {

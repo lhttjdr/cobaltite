@@ -3,6 +3,8 @@
 //! --compiled` (GUID-E3D17BF8 of Visual COBOL 9.0 and 11.0), and CALL of the unit test routines
 //! (GUID-D6AC86CD), as the interpreter's `call_unit_test` does them.
 
+use std::fmt::Write;
+
 use cobaltite_ir::{Argument, BlockId, Passing, Returning};
 use cobaltite_runtime::unit_test::{routine, ROUTINES};
 
@@ -23,7 +25,9 @@ impl Gen<'_> {
         if count > 0 {
             out.push_str("  call void @cbl_entered(ptr %ctx, i32 0, i32 %k)\n");
             out.push_str("  %ptrs = alloca [1 x ptr]\n  %lens = alloca [1 x i64]\n  %declarative = sub i32 -2, %k\n");
-            out.push_str("  call void @p0(ptr %ctx, ptr %ptrs, ptr %lens, i64 0, i1 false, i32 %declarative)\n");
+            // No program of COBOL called it, as for the program itself (`Program::is_suite`).
+            let main = self.programs[0].is_suite;
+            let _ = writeln!(out, "  call void @p0(ptr %ctx, ptr %ptrs, ptr %lens, i64 0, i1 {main}, i32 %declarative)");
         }
         out.push_str("  ret void\n}\n\n");
         out

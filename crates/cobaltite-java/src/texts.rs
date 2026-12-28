@@ -741,7 +741,7 @@ impl Translator<'_> {
     }
 
     /// What is moved to a number.
-    fn numeric(&mut self, from: &Operand) -> Result<Num> {
+    pub(crate) fn numeric(&mut self, from: &Operand) -> Result<Num> {
         match from {
             Operand::Number(n, _) => Ok(Num::literal(*n)),
             Operand::Figurative(Figurative::Zero) => Ok(Num::literal(Decimal::ZERO)),
